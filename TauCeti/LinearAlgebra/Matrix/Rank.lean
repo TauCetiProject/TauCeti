@@ -124,7 +124,7 @@ theorem ker_mulVecLin_row_replacement_lt {K p q : Type*} [CommRing K] [IsDomain 
       δ *ᵥ v - Function.update (0 : p → K) i ((δ *ᵥ v) i) +
         Function.update (0 : p → K) i (c * (β *ᵥ v) i) := by
     simp [Matrix.add_mulVec, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, single_mulVec]
-  refine IsConcreteLE.lt_iff_le_and_exists.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
   · simp only [LinearMap.mem_ker, mulVecLin_apply, hmulVec] at hv ⊢
     -- Off `i` the new matrix agrees with `δ`, and at `i` it reads `c (β v)ᵢ`.
     have hoff (m : p) (hm : m ≠ i) : (δ *ᵥ v) m = 0 := by
@@ -778,7 +778,7 @@ theorem exists_eq_mul_fin_rank (A : Matrix m n K) :
     ext v i
     simp [l, r, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' r, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', LinearMap.toMatrix'_toLin']
+  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- A rank bound gives a factorization through `Fin r`, padding an exact-rank factorization
 with zero columns and rows when necessary. -/

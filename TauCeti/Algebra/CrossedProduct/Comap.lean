@@ -197,9 +197,9 @@ private theorem matrixLinearMap_one [IsGalois K M] : matrixLinearMap f hf c m 1 
       ∑ i, m.traceDual i * g (m i) = if g = 1 then 1 else 0 := by
     have hfix (x : L) : g (algebraMap L M x) = algebraMap L M x := by
       simpa only [hg, AlgEquiv.one_apply, IsScalarTower.coe_toAlgHom'] using (hf g x).symm
-    have h1 : AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hfix = 1 ↔ g = 1 := by
+    have h1 : AlgEquiv.ofCommutes (f := g.toRingEquiv) hfix = 1 ↔ g = 1 := by
       simp [AlgEquiv.ext_iff]
-    simpa [h1] using m.sum_traceDual_mul_apply (AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hfix)
+    simpa [h1] using m.sum_traceDual_mul_apply (AlgEquiv.ofCommutes (f := g.toRingEquiv) hfix)
   set F := Finset.univ.filter (fun g : M ≃ₐ[K] M ↦ f g = 1)
   set z := algebraMap L M (((c.toFun 1 1)⁻¹ : Lˣ) : L)
   calc matrixLinearMap f hf c m 1

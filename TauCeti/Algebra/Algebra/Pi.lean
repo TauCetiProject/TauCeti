@@ -346,7 +346,7 @@ theorem AlgHom.pi_bijective_of_isUnit_det {s : ι → B →ₐ[A] A} (b : Module
   have he (x : B) : e x = AlgHom.pi s x := by
     ext i
     simp only [e, LinearEquiv.trans_apply, Matrix.toLinearEquiv_apply,
-      Matrix.toLin_eq_toLin', Matrix.toLin'_apply, Module.Basis.equivFun_apply,
+      Matrix.toLin_eq_toLin', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply,
       Matrix.mulVec, dotProduct, Matrix.of_apply, _root_.AlgHom.pi_apply]
     simpa [map_smul, Algebra.smul_def, mul_comm] using congrArg (s i) (b.sum_repr x)
   exact (funext he : (e : B → ι → A) = AlgHom.pi s) ▸ e.bijective

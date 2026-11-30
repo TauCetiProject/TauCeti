@@ -141,7 +141,7 @@ theorem BigradedUnblockedHomologyIsomorphic.of_semilinearMap
     LinearMap.isHomogeneous_def.mpr fun g y hy ↦ ?_⟩
   rw [OddComponentGridDiagram.bigradedUnblockedHomologyGrading_piece] at hy
   rw [add_zero, OddComponentGridDiagram.bigradedUnblockedHomologyGrading_piece,
-    LinearEquiv.coe_coe, LinearEquiv.ofBijective_apply, coe_unblockedHomologyLinearMapOfSemilinear]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply, coe_unblockedHomologyLinearMapOfSemilinear]
   exact hg g y hy
 
 /-- Knot grids whose `GH⁻` are isomorphic as bigraded `R[U]`-modules have isomorphic `GH⁻` as

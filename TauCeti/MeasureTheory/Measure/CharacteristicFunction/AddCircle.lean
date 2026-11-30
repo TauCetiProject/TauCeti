@@ -30,11 +30,11 @@ namespace MeasureTheory
 the character `fourier n m` of the location `m` times the characteristic function of `μ` at the
 frequency `2 * π * n / T`. -/
 theorem integral_fourier_map_add_coe {T : ℝ} (μ : Measure ℝ) (m : AddCircle T) (n : ℤ) :
-    ∫ θ, fourier n θ ∂μ.map (fun x : ℝ ↦ m + (x : AddCircle T)) =
-      fourier n m * charFun μ (2 * π * n / T) := by
+    ∫ θ, AddCircle.fourier n θ ∂μ.map (fun x : ℝ ↦ m + (x : AddCircle T)) =
+      AddCircle.fourier n m * charFun μ (2 * π * n / T) := by
   rw [integral_map (by fun_prop) (by fun_prop), charFun_apply_real, ← integral_const_mul]
   congr 1; funext x
-  rw [fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul, ← fourier_apply,
+  rw [AddCircle.fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul, ← fourier_apply,
     ← fourier_apply, fourier_coe_apply]
   congr 2; push_cast; ring
 

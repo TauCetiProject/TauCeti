@@ -515,7 +515,7 @@ theorem restrict_eq_iff_integers_le (P : Place k F) :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro rfl f hf
     exact (mem_integers_restrict_iff k F P' f).mp hf
-  · refine (eq_of_integers_le (IsConcreteLE.le_iff.mpr fun f hf ↦ ?_)).symm
+  · refine (eq_of_integers_le (IsMemLE.le_iff_mem_imp_mem.mpr fun f hf ↦ ?_)).symm
     exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
 
 /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation

@@ -103,7 +103,7 @@ theorem toLin'_symplecticTransvection (v : Fin 2 → ℤ) :
     Matrix.toLin' (symplecticTransvection v : Matrix (Fin 2) (Fin 2) ℤ) =
       LinearMap.transvection (v 0 • LinearMap.proj 1 - v 1 • LinearMap.proj 0) v := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [Matrix.toLin'_apply, symplecticTransvection_mulVec, LinearMap.transvection.apply]
+  rw [Matrix.mulVecLin_apply, symplecticTransvection_mulVec, LinearMap.transvection.apply]
   simp
 
 /-- **Conjugating a transvection moves its vector**: `g τ_v g⁻¹ = τ_{g v}` in `SL(2, ℤ)`. This is

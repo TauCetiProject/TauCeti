@@ -63,14 +63,14 @@ def prod : HermitianMetric K (E × F) where
   form_self_pos σ u hu := by
     have hne : Codomain.prodEquiv σ E F u ≠ 0 := (LinearEquiv.map_ne_zero_iff _).mpr hu
     simp only [LinearMap.add_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearMap.fst_apply, LinearMap.snd_apply]
+      LinearEquiv.coe_toLinearMap, LinearMap.fst_apply, LinearMap.snd_apply]
     rcases eq_or_ne (Codomain.prodEquiv σ E F u).1 0 with h₁ | h₁
     · have h₂ : (Codomain.prodEquiv σ E F u).2 ≠ 0 := fun h₂ ↦ hne (Prod.ext h₁ h₂)
       exact add_pos_of_nonneg_of_pos (h.form_self_nonneg σ _) (h'.form_self_pos σ h₂)
     · exact add_pos_of_pos_of_nonneg (h.form_self_pos σ h₁) (h'.form_self_nonneg σ _)
   form_conjugate_tmul σ x y := by
     simp only [LinearMap.add_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, Codomain.prodEquiv_tmul, LinearMap.fst_apply, LinearMap.snd_apply,
+      LinearEquiv.coe_toLinearMap, Codomain.prodEquiv_tmul, LinearMap.fst_apply, LinearMap.snd_apply,
       map_add, h.form_conjugate_tmul, h'.form_conjugate_tmul]
 
 /-- The form of the orthogonal sum at `σ`, through the identification `(E × F)_σ = E_σ × F_σ`. -/

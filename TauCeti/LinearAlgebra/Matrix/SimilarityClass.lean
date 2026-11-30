@@ -136,7 +136,7 @@ theorem ofEnd_eq_mk_toMatrix {n : ℕ} (b : Basis (Fin n) k V) (g : Module.End k
 theorem ofEnd_toLin' {n : ℕ} (M : Matrix (Fin n) (Fin n) k) :
     ofEnd (Matrix.toLin' M) = ⟨n, .mk M⟩ := by
   rw [ofEnd_eq_mk_toMatrix (Pi.basisFun k (Fin n)), LinearMap.toMatrix_eq_toMatrix',
-    LinearMap.toMatrix'_toLin']
+    Matrix.toMatrix'_mulVecLin]
 
 /-- Endomorphisms intertwined by a linear isomorphism have the same class. -/
 theorem ofEnd_eq_of_apply_eq {g : Module.End k V} {g' : Module.End k V'} (e : V ≃ₗ[k] V')

@@ -214,7 +214,7 @@ theorem map_snd_semilinearAut :
     rw [MonoidHom.coe_snd] at hpg
     subst hpg
     -- The isomorphism `X^g ≅ X` is `φ`, read on the underlying field of the conjugate.
-    refine ⟨AlgEquiv.ofRingEquiv (f := (conjRingEquiv (p.2 : k ≃+* k) X).symm.trans p.1)
+    refine ⟨AlgEquiv.ofCommutes (f := (conjRingEquiv (p.2 : k ≃+* k) X).symm.trans p.1)
       fun r ↦ ?_⟩
     rw [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
       mem_semilinearAut_iff.mp hp, ← RatFunc.mapRingEquiv_symm, RingEquiv.apply_symm_apply]
@@ -344,8 +344,8 @@ private theorem eq_one_of_smul_eq_self_of_snd_eq_one {p : semilinearAut X} (hp :
     rw [mem_semilinearAut_iff.mp p.property r, h1, AlgEquiv.toRingEquiv_one,
         RatFunc.mapRingEquiv_refl,
       RingEquiv.refl_apply]
-  let σ : X ≃ₐ[RatFunc k] X := AlgEquiv.ofRingEquiv hφ
-  have hσφ (x : X) : σ x = (p : RingAut X × (k ≃ₐ[ℚ] k)).1 x := AlgEquiv.ofRingEquiv_apply hφ x
+  let σ : X ≃ₐ[RatFunc k] X := AlgEquiv.ofCommutes hφ
+  have hσφ (x : X) : σ x = (p : RingAut X × (k ≃ₐ[ℚ] k)).1 x := AlgEquiv.ofCommutes_apply hφ x
   have hσP : σ • P = P := Place.ext <| Valuation.ext fun z ↦ by
     rw [Place.valuation_smul, ← smul_eq_self_iff_valuation_apply_eq.mp hp (σ.symm z), ← hσφ,
       AlgEquiv.apply_symm_apply]

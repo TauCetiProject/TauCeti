@@ -165,7 +165,7 @@ private theorem scalarExtensionRingEquiv_includeRight (a : CrossedProduct c) :
 crossed product of the transported cocycle. This is the tensor-defined algebra transport. -/
 def scalarExtensionEquiv : R ⊗[K] CrossedProduct c ≃ₐ[R]
     CrossedProduct (c.comap (R := R) π ι hπ) :=
-  AlgEquiv.ofRingEquiv (f := scalarExtensionRingEquiv c ι π hπ hbase) (by
+  AlgEquiv.ofCommutes (f := scalarExtensionRingEquiv c ι π hπ hbase) (by
     intro r
     obtain ⟨k, rfl⟩ := hbase.surjective r
     apply (comapRingEquiv c ι π hπ).injective

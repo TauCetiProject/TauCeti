@@ -162,7 +162,7 @@ theorem BigradedSimplyBlockedHomologyIsomorphic.of_semilinearMap
   refine ⟨ModuleCat.restrictScalarsLinearEquivOfBijective _ _ f hσ hf,
     LinearMap.isHomogeneous_def.mpr fun g y hy ↦ ?_⟩
   rw [OddComponentGridDiagram.bigradedHatHomologyGrading_piece] at hy
-  rw [add_zero, OddComponentGridDiagram.bigradedHatHomologyGrading_piece, LinearEquiv.coe_coe,
+  rw [add_zero, OddComponentGridDiagram.bigradedHatHomologyGrading_piece, LinearEquiv.coe_toLinearMap,
     ModuleCat.restrictScalarsLinearEquivOfBijective_apply]
   exact hg g y hy
 

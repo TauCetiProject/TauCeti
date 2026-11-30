@@ -167,7 +167,7 @@ across `U`. -/
 private theorem ker_nonRealToSupportedModuleH (U : Opens ℝ) :
     LinearMap.ker (nonRealToSupportedModuleH U) = throughReal U := by
   ext f
-  rw [LinearMap.mem_ker, nonRealToSupportedModuleH, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.mem_ker, nonRealToSupportedModuleH, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).exact_map_supportedModuleHSectionsδ _ _ _),
     mem_throughReal_iff]
   constructor
@@ -207,7 +207,7 @@ theorem oneDimBoundaryToSupportedModuleH_mk_of_forall_apply_eq (U : Opens ℝ)
       (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ realAxis
         (complexNeighborhood U) s := by
   rw [oneDimBoundaryToSupportedModuleH, Submodule.liftQ_apply, nonRealToSupportedModuleH,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact congrArg _ (holomorphicStructureSheafModules.ext fun x ↦ by
     rw [nonRealSectionsEquiv_apply, hs])
 

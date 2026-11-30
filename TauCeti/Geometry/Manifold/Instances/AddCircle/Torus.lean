@@ -296,6 +296,6 @@ theorem mfderiv_generalLinearGroup_smul_apply (A : GL ι ℤ) (x : ι → AddCir
     mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       (fun y ↦ A • y) x v = (A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ) *ᵥ v := by
   rw [(hasMFDerivAt_generalLinearGroup_smul p A x).mfderiv]
-  exact Matrix.toLin'_apply _ v
+  exact Matrix.mulVecLin_apply _ v
 
 end AddCircle

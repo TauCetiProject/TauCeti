@@ -51,7 +51,7 @@ theorem exists_mul_eq_mul_diagonal_of_separable {F : Type*} [Field F] (M : Matri
   set f := Matrix.toLin' M
   set s := M.charpoly.roots.toFinset
   have hev (μ : s) : Module.End.HasEigenvalue f μ := by
-    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin]
     have := μ.property
     rw [Multiset.mem_toFinset, mem_roots hM.ne_zero] at this
     exact this
@@ -67,7 +67,7 @@ theorem exists_mul_eq_mul_diagonal_of_separable {F : Type*} [Field F] (M : Matri
   refine ⟨unitOfInvertible ((Pi.basisFun F ι).toMatrix b), fun i ↦ (e i : F), ?_⟩
   ext r c
   have h := congrFun (hv (e c)).apply_eq_smul r
-  simp only [f, Matrix.toLin'_apply, mulVec, dotProduct] at h
+  simp only [f, Matrix.mulVecLin_apply, mulVec, dotProduct] at h
   simp [Matrix.mul_apply, Module.Basis.toMatrix_apply, b, h, diagonal_apply, mul_comm]
 
 /-- If an invertible matrix `M` satisfies `M * P = P * diagonal d` for an invertible `P`, then every

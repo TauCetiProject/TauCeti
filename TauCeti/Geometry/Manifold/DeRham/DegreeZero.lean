@@ -162,14 +162,14 @@ theorem const_eq_mk (r : ℝ) :
   have hconst : LocallyConstant.constₗ ℝ r = LocallyConstant.const M r := by
     ext x
     exact LocallyConstant.constₗ_apply_apply ℝ r x
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, hconst,
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hconst,
     deRhamCohomologyZeroEquiv_symm_apply]
 
 /-- The degree-zero identification takes a constant class to its constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_const (r : ℝ) :
     deRhamCohomologyZeroEquiv I M (const I M r) = LocallyConstant.const M r := by
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   ext x
   exact LocallyConstant.constₗ_apply_apply ℝ r x
 

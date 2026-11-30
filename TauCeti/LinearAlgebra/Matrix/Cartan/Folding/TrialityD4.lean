@@ -278,7 +278,7 @@ theorem trialityFoldedReflection_mul_pow_three
       _ →ₗ[ℤ] _) = -LinearMap.id from DFunLike.congr_fun this v
   refine b.ext fun k ↦ ?_
   fin_cases k <;>
-    simp only [Fin.zero_eta, Fin.mk_one, hb, LinearEquiv.coe_coe, pow_succ, pow_zero, one_mul,
+    simp only [Fin.zero_eta, Fin.mk_one, hb, LinearEquiv.coe_toLinearMap, pow_succ, pow_zero, one_mul,
       mul_apply_eq_comp, map_add, map_neg, map_zsmul,
       trialityFoldedReflection_foldedCoroot_self,
       trialityFoldedReflection_zero_foldedCoroot_one,

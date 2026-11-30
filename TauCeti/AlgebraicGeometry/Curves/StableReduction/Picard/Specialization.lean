@@ -484,7 +484,7 @@ theorem genericFiberPicSpecialization_pullback (a : LineBundleClass X) :
         (Additive.ofMul (LineBundleClass.pullback (genericFiberι R K toBase) a)) =
       toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul a) := by
   rw [genericFiberPicSpecialization, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    LinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap,
     toBase.specialFiberPicardSpecialization_pullback K hX hη
       toBase.specialFiberCohomologyFiniteDimensional_zero
       hC.finiteDimensional_one a,
@@ -512,7 +512,7 @@ theorem mem_ker_genericFiberPicSpecialization_iff
             toBase.specialFiberCohomologyFiniteDimensional_zero
             hC.finiteDimensional_one (Additive.ofMul a) = 0 := by
   rw [AddMonoidHom.mem_ker, genericFiberPicSpecialization, AddMonoidHom.comp_apply,
-    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
   exact toBase.mem_ker_specialFiberPicardSpecialization_iff K hX hη
     toBase.specialFiberCohomologyFiniteDimensional_zero
     hC.finiteDimensional_one

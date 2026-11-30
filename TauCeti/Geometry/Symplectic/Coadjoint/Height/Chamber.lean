@@ -234,7 +234,7 @@ def chamberCoadjointOrbitHomeomorph
     refine ⟨fun p q hpq ↦ Subtype.ext ?_, fun y ↦ ?_⟩
     · exact hD.eq_of_mem_closedChamber_of_orbitRel_coadjointRepresentation hT hB hsep hF ht hX
         p.property q.property (Quotient.exact hpq)
-    · induction y using Quotient.inductionOn' with | h ν => ?_
+    · induction y using Quotient.inductionOn with | h ν => ?_
       obtain ⟨p, ⟨hpX, hpν⟩, -⟩ :=
         hD.existsUnique_mem_closedChamber_and_orbitRel_coadjointRepresentation hT hB hsep hF ht hX ν
       exact ⟨⟨p, hpX⟩, (Quotient.sound' hpν).symm⟩

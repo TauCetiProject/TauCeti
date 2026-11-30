@@ -446,7 +446,7 @@ def mapAlgEquiv (e : α ≃o β) : StrandsAlgebra R α ≃ₐ[R] StrandsAlgebra 
         StrandDiagram.map_idOn, ← Equiv.finsetCongr_apply]
       exact Equiv.sum_comp (e.toEquiv.finsetCongr) fun t ↦ basis R β (StrandDiagram.idOn t))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, ← basis_apply, Module.Basis.equiv_apply,
+      simp only [LinearEquiv.coe_toLinearMap, ← basis_apply, Module.Basis.equiv_apply,
         StrandDiagram.mapEquiv_apply]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_map_iff,
         ← StrandDiagram.map_trans]
@@ -502,7 +502,7 @@ def reverseAlgEquiv : StrandsAlgebra R α ≃ₐ[R] (StrandsAlgebra R αᵒᵈ)�
         ← Equiv.finsetCongr_apply]
       exact Equiv.sum_comp (toDual.finsetCongr) fun t ↦ op (basis R αᵒᵈ (StrandDiagram.idOn t)))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, ← basis_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, ← basis_apply,
         Module.Basis.equiv_apply, StrandDiagram.reverseEquiv_apply, coe_opLinearEquiv, ← op_mul]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_reverse_iff,
         ← StrandDiagram.reverse_trans]

@@ -693,7 +693,7 @@ noncomputable def homologyRestrictScalarsEquiv (hd : d ∘ₗ d = 0) :
   (Submodule.Quotient.equiv _ _ (d.kerRestrictScalarsEquiv R).symm (by
     ext z
     simp only [Submodule.mem_map, Submodule.restrictScalars_mem, mem_boundariesInKer,
-      LinearEquiv.coe_coe, range_restrictScalars]
+      LinearEquiv.coe_toLinearMap, range_restrictScalars]
     exact ⟨fun ⟨w, hw, h⟩ => h ▸ (d.coe_kerRestrictScalarsEquiv_symm_apply R w).symm ▸ hw,
       fun hz => ⟨d.kerRestrictScalarsEquiv R z, by rwa [d.coe_kerRestrictScalarsEquiv_apply R],
         (d.kerRestrictScalarsEquiv R).symm_apply_apply z⟩⟩)).trans
@@ -767,10 +767,10 @@ theorem refl_skewProd_refl_comp_mappingCone {S M N : Type*} [Semiring S]
       mappingCone d e g ∘ₗ
         ((LinearEquiv.refl S M).skewProd (LinearEquiv.refl S N) h).toLinearMap := by
   refine LinearMap.ext fun ⟨a, b⟩ => Prod.ext ?_ ?_
-  · simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply,
+  · simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
       LinearEquiv.skewProd_apply, LinearEquiv.refl_apply]
   · have ha : e (h a) + h (d a) = f a - g a := congr($hhom a)
-    simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply,
+    simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
       LinearEquiv.skewProd_apply, LinearEquiv.refl_apply, map_neg, map_add,
       eq_sub_of_add_eq ha]
     abel
@@ -796,7 +796,7 @@ noncomputable def mappingConeHomologyEquivOfHomotopy :
 theorem mappingConeHomologyEquivOfHomotopy_mk (z : ker (mappingCone d e f)) :
     mappingConeHomologyEquivOfHomotopy hd he hf hg hhom (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk ⟨(z.val.1, h z.val.1 + z.val.2), by
-        simpa only [LinearEquiv.coe_coe, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
+        simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
           add_comm z.val.2] using
           map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone hhom) z.property⟩ :=
   (LinearEquiv.homologyEquiv_mk ((LinearEquiv.refl S M).skewProd (LinearEquiv.refl S N) h)
@@ -809,7 +809,7 @@ of `(a, -h a + b)`. -/
 theorem mappingConeHomologyEquivOfHomotopy_symm_mk (z : ker (mappingCone d e g)) :
     (mappingConeHomologyEquivOfHomotopy hd he hf hg hhom).symm (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk ⟨(z.val.1, -h z.val.1 + z.val.2), by
-        simpa only [LinearEquiv.coe_coe, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
+        simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
           LinearMap.neg_apply, add_comm z.val.2] using
           map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone
             (h := -h) (by rw [comp_neg, neg_comp, ← neg_add, hhom, neg_sub])) z.property⟩ := by

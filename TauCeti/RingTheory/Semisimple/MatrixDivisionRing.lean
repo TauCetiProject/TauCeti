@@ -271,7 +271,7 @@ This is the algebra-linear refinement of `TauCeti.Matrix.mulOppositeRingEquivEnd
 because the image of `K` is central in every `K`-algebra. -/
 noncomputable def Matrix.mulOppositeAlgEquivEnd [Nonempty ι] :
     Dᵐᵒᵖ ≃ₐ[K] Module.End (Matrix ι ι D) (ι → D) :=
-  AlgEquiv.ofRingEquiv (f := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
+  AlgEquiv.ofCommutes (f := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
     ext v i
     simpa [Matrix.rightMul_apply, Algebra.smul_def] using (Algebra.commutes k (v i)).symm
 
@@ -323,7 +323,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
     [RingHomInvPair (f.toRingEquiv.symm : S →+* R) f.toRingEquiv]
     (e : M ≃ₛₗ[(f.toRingEquiv : R →+* S)] N) :
     Module.End R M ≃ₐ[K] Module.End S N :=
-  AlgEquiv.ofRingEquiv (R := K) (f := e.conjRingEquiv) fun k => by
+  AlgEquiv.ofCommutes (R := K) (f := e.conjRingEquiv) fun k => by
     apply LinearMap.ext
     intro x
     simp only [LinearEquiv.conjRingEquiv_apply_apply, Module.algebraMap_end_apply]

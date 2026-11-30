@@ -236,7 +236,7 @@ theorem _root_.Orientation.mpullback_unitSphereEquiv_sphereVolumeForm
     Orientation.sphereVolumeForm_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
     smul_eq_mul, ← Orientation.volumeForm_comp_linearMap, Fin.comp_cons]
   simp_rw [LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv, Function.comp_def,
-    LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- **A linear isometry of positive determinant preserves the outward-normal orientation of the
 unit sphere.** -/

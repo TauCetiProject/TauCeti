@@ -78,14 +78,14 @@ already rewrite the left-hand side to `exteriorPower.map n (Matrix.mulVecLin ↑
 theorem extPowerRep_self_apply (g : GL (Fin n) k) :
     extPowerRep k n n g = Matrix.det (g : Matrix (Fin n) (Fin n) k) • LinearMap.id := by
   rw [Representation.exteriorPower_apply, stdRep_apply, ← Matrix.toLin'_apply',
-    (Pi.basisFun k (Fin n)).map_exteriorPower_top_eq_det_smul, LinearMap.det_toLin']
+    (Pi.basisFun k (Fin n)).map_exteriorPower_top_eq_det_smul, Matrix.det_mulVecLin]
 
 /-- **The top exterior power of the standard representation is the determinant representation.**
 The identification sends a wedge of `n` vectors to the determinant of the matrix they form. -/
 noncomputable def topExtPowerEquivDet : (extPowerRep k n n).Equiv (detRep k n) :=
   .mk ((Pi.basisFun k (Fin n)).exteriorPowerTopEquiv) fun g ↦ by
     refine LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       extPowerRep_self_apply, LinearMap.smul_apply, LinearMap.id_coe, id_eq, map_smul,
       smul_eq_mul, detPowerRep_apply, zpow_one, Matrix.GeneralLinearGroup.val_det_apply]
 

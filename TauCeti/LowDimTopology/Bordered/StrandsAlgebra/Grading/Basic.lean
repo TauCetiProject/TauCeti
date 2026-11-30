@@ -1014,7 +1014,7 @@ theorem mem_gradedPartBy_iff_of_basis {γ G' : Type*} [LinearOrder γ]
   have hmap : (gradedPartBy R d g).map (L : StrandsAlgebra R α →ₗ[R] StrandsAlgebra R γ) =
       gradedPartBy R d' (F g) := by
     rw [gradedPartBy_eq_span, gradedPartBy_eq_span, Submodule.map_span, Set.image_image]
-    simp only [LinearEquiv.coe_coe, hL]
+    simp only [LinearEquiv.coe_toLinearMap, hL]
     rw [← Set.image_image of E, himage]
   rw [← hmap, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 

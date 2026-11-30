@@ -319,7 +319,7 @@ theorem spinCUnitary_unitaryTorusHom_mulSingle_one (z : Circle) :
       have hrot := b.complexCoords_toSpecialOrthogonal_spinCUnitary_apply hQ hQ₀
         (unitaryTorusHom (Fin 2) (Pi.mulSingle 1 w)) (b i)
       rw [← LinearEquiv.eq_symm_apply] at hrot
-      simp only [MonoidHom.comp_apply, LinearEquiv.coe_coe, OrthonormalBasis.coe_toBasis,
+      simp only [MonoidHom.comp_apply, LinearEquiv.coe_toLinearMap, OrthonormalBasis.coe_toBasis,
         MonoidHom.mulSingle_apply, φ]
       rw [hrot]
       fin_cases i <;> simp only [Fin.reduceFinMk, Fin.isValue]

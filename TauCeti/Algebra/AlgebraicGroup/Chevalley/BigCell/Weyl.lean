@@ -47,7 +47,7 @@ weights in a single block. The value ring may have arbitrary characteristic and 
 theorem isUnit_leading_weight_minors_weylWord_iff {β : Type*} [PartialOrder β] [DecidableLE β]
     (l : List (Fin t.rank)) (A : Type v) [CommRing A] [Nontrivial A]
     (r : Set.range D.weight ≃ β) :
-    (∀ a, IsUnit ((Matrix.toSquareBlockProp
+    (∀ a, IsUnit ((Matrix.toBlock
       ((((l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod :
         Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A))
       fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ a).det)) ↔

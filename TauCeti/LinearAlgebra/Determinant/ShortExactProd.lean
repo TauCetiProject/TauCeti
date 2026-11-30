@@ -162,7 +162,7 @@ private theorem detLineDualProdEquiv_comp_detLineShortExactEquiv (φ₁ : Dual K
           detLineShortExactEquiv hf₂ hfg₂ hg₂ (c₂ ⊗ₜ w₂)) := by
     rw [h, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_coe, LinearMap.smul_apply, h', map_smul, detLineDualProdEquiv_tmul_apply]
+    LinearEquiv.coe_toLinearMap, LinearMap.smul_apply, h', map_smul, detLineDualProdEquiv_tmul_apply]
 
 variable {U₁' V₁' U₂' V₂' : Type*} [AddCommGroup U₁'] [Module K U₁'] [AddCommGroup V₁']
   [Module K V₁'] [AddCommGroup U₂'] [Module K U₂'] [AddCommGroup V₂'] [Module K V₂']

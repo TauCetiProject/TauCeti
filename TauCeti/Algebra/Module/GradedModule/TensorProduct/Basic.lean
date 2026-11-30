@@ -234,7 +234,7 @@ theorem isHomogeneous_assoc_symm {ι : Type*} [DecidableEq ι] [AddMonoid ι]
     (C := (((G.tensorProduct H).tensorProduct K).piece (n + 0)).comap
       ((TensorProduct.assoc R M N P).symm.toLinearMap ∘ₗ TensorProduct.mk R M (N ⊗[R] P) x))
     (fun r u hru y hy v hv ↦ ?_) ht
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.assoc_symm_tmul]
   have hdeg : n + 0 = p + r + u := by rw [add_zero, ← hps, ← hru, add_assoc]
   rw [hdeg]
@@ -269,7 +269,7 @@ theorem isHomogeneous_tensorTensorTensorComm {M' : Type v'} {N' : Type w'}
         (C := target.comap ((TensorProduct.tensorTensorTensorComm R M M' N N').toLinearMap ∘ₗ
           TensorProduct.mk R (M ⊗[R] M') (N ⊗[R] N') (x₁ ⊗ₜ[R] x₂)))
         (fun r y₁ hy₁ y₂ hy₂ ↦ ?_) ht₂) ht₁) hz
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.tensorTensorTensorComm_tmul]
   have hdeg : n + 0 = (q + r) + ((p - q) + (n - p - r)) := by ring
   rw [htarget, hdeg]

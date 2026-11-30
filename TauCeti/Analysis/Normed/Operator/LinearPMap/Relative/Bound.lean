@@ -217,7 +217,7 @@ theorem exists_dual_apply_eq_of_isRelativelyBounded {A : E →ₗ.[𝕜] F} {V :
     have hx : (LinearEquiv.ofInjective L hL).symm ⟨L x, x, rfl⟩ = x :=
       (LinearEquiv.ofInjective L hL).symm_apply_eq.2
         (Subtype.ext (LinearEquiv.ofInjective_apply L x).symm)
-    simp only [ψ, Φ, LinearMap.comp_apply, LinearEquiv.coe_coe, hx, ContinuousLinearMap.coe_coe,
+    simp only [ψ, Φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx, ContinuousLinearMap.coe_coe,
       LinearPMap.toFun_eq_coe, Submodule.inclusion_apply]
   have hbound (s : LinearMap.range L) : ‖ψ s‖ ≤ ‖f‖ * (|a| + |b|) * ‖s‖ := by
     obtain ⟨_, x, rfl⟩ := s

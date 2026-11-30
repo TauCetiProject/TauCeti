@@ -282,7 +282,7 @@ theorem isFractionRing_tensorProduct_of_linearDisjoint
       (k := k) (F := F) (K := k') (Q := FractionRing (F ⊗[k] k')),
       IntermediateField.adjoin_map, hrange, ← constantCompositum_def, h]
   exact IsLocalization.isLocalization_of_algEquiv (nonZeroDivisors (F ⊗[k] k'))
-    (AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective ψ.toRingHom
+    (AlgEquiv.ofCommutes (f := RingEquiv.ofBijective ψ.toRingHom
       ⟨ψ.injective, fun y ↦ (htop ▸ IntermediateField.mem_top : y ∈ ψ.fieldRange)⟩)
       fun z ↦ (IsFractionRing.lift_algebraMap hg z).trans (congrFun hg_eq z))
 

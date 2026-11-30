@@ -316,7 +316,7 @@ theorem isLeftCointegral_comp_opLinearEquiv_symm_iff (φ : Module.Dual k H) :
     (by simp only [MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_one])
     (TensorProduct.comm k Hᵐᵒᵖ Hᵐᵒᵖ).toLinearMap (TensorProduct.comm k H H).toLinearMap
     (fun x ↦ by
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [MulOpposite.comul_opLinearEquiv_symm, TensorProduct.map_comm])
     φ
 
@@ -351,7 +351,7 @@ theorem isRightCointegral_comp_coopLinearEquiv_iff (φ : Module.Dual k H) :
     ((Coop.linearEquiv_apply (R := k) (1 : Coop H)).trans Coop.val_one)
     LinearMap.id (TensorProduct.comm k H H).toLinearMap
     (fun x ↦ by
-      simp only [LinearMap.id_apply, LinearEquiv.coe_coe, Coop.comul_linearEquiv,
+      simp only [LinearMap.id_apply, LinearEquiv.coe_toLinearMap, Coop.comul_linearEquiv,
         ← TensorProduct.map_comm]
       simp)
     φ

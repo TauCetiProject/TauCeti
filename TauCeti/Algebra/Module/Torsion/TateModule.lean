@@ -827,7 +827,7 @@ theorem eq_one_of_isOfFinOrder_of_forall_proj_eq [hp : Fact p.Prime]
       exact ⟨y, by rw [hy, _root_.natCast_apply_eq_smul]⟩
     refine ⟨(LinearEquiv.ofInjective g hg).symm.toLinearMap ∘ₗ (φ - 1).codRestrict _ hrange,
       LinearMap.ext fun t ↦ ?_⟩
-    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← LinearEquiv.ofInjective_apply (f := g) (h := hg), LinearEquiv.apply_symm_apply,
       LinearMap.codRestrict_apply]
 

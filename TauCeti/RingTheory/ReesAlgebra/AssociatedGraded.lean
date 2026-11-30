@@ -248,7 +248,7 @@ variable (I) in
 `R ⧸ I`-algebras `R[It] ⧸ I R[It] ≃ gr_I R`, sending the class of a Rees polynomial `∑ aₙ tⁿ` to
 the family of classes `[aₙ] ∈ Iⁿ ⧸ Iⁿ⁺¹`. -/
 noncomputable def equivAssociatedGraded : I.ReesQuotient ≃ₐ[R ⧸ I] I.AssociatedGraded :=
-  AlgEquiv.ofRingEquiv
+  AlgEquiv.ofCommutes
     (f := ((Ideal.quotientEquivAlgOfEq R (reesAlgebra.ker_toAssociatedGraded I).symm).trans
       (Ideal.quotientKerAlgEquivOfSurjective (reesAlgebra.toAssociatedGraded_surjective I))
       ).toRingEquiv) fun r ↦ by

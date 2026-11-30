@@ -252,7 +252,7 @@ theorem forgetGradingK0Equiv_apply
     forgetGradingK0Equiv k x =
       LaurentK0.forgetGrading.{u, u} (isConflationExact_finiteTotal k)
         (finiteTotalCommShift k) x := by
-  rw [← LinearEquiv.coe_coe, forgetGradingK0Equiv_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, forgetGradingK0Equiv_toLinearMap]
 
 /-- At `q = 1`, the specialized class of a finite graded vector space is sent to the class of its
 underlying vector space. -/

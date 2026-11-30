@@ -85,7 +85,7 @@ theorem dualDistribEquiv_map_symm_dualMap_apply (α : E ≃ₗ[R] E') (β : F �
       dualDistribEquiv R E F ψ ((congr α β).symm.toLinearMap t) := by
   have hα : α.symm.dualMap.toLinearMap = α.symm.toLinearMap.dualMap := by ext; simp
   have hβ : β.symm.dualMap.toLinearMap = β.symm.toLinearMap.dualMap := by ext; simp
-  simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_coe, LinearMap.comp_apply,
+  simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
     LinearMap.dualMap_apply, congr_symm, toLinearMap_congr, hα, hβ] using
     congr($(LinearMap.dualDistrib_comp_map_dualMap α.symm.toLinearMap β.symm.toLinearMap) ψ t)
 

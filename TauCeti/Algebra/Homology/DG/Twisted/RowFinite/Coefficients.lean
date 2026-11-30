@@ -82,7 +82,7 @@ theorem finsuppScalarRight_mem_rowFiniteTotalGrading {n : ℤ}
     _ ≤ (rowFiniteTotalGrading ℳ ind n).comap (finsuppScalarRight R A M P).toLinearMap) hz
   rw [InternalGrading.ofDecomposition_piece] at hα hg
   rw [mem_rowFiniteTotalGrading_iff] at hg
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, mk_apply, mem_rowFiniteTotalGrading_iff]
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mk_apply, mem_rowFiniteTotalGrading_iff]
   intro y
   rw [finsuppScalarRight_tmul_apply]
   have := op_smul_mem_of_mem_graded (hg y) hα

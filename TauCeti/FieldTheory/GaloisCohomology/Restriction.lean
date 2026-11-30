@@ -151,7 +151,7 @@ private theorem galoisRes_eq_trivialF2Map_of_ringEquiv
     galoisRes K L σ n = trivialF2Map φ n := by
   let e := separableClosureRingEquiv K L σ
   -- `γ = E ∘ e⁻¹` fixes `K`, so it is an element of `G_K`.
-  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofRingEquiv (f := e.symm.trans E) fun c => by
+  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofCommutes (f := e.symm.trans E) fun c => by
     rw [RingEquiv.trans_apply, e.symm_apply_eq.2 (separableClosureRingEquiv_algebraMap_base
       K L σ c).symm, hE]
   have hγ (w : SeparableClosure L) : γ (e w) = E w := by simp [γ]

@@ -96,7 +96,7 @@ isometric equivalence `e : E ≃ₗᵢ[ℝ] E'`. -/
     traceL (H.bilinearComp (e : E →L[ℝ] E') (e : E →L[ℝ] E')) = traceL H := by
   have he : ((e : E →L[ℝ] E') : E →ₗ[ℝ] E') = e.toLinearEquiv.toLinearMap :=
     LinearMap.ext fun _ ↦ by
-      simp only [ContinuousLinearMap.coe_coe, LinearIsometryEquiv.coe_coe'', LinearEquiv.coe_coe,
+      simp only [ContinuousLinearMap.coe_coe, LinearIsometryEquiv.coe_coe'', LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.coe_toLinearEquiv]
   rw [ContinuousLinearMap.traceL_apply_eq_metricTrace,
     ContinuousLinearMap.traceL_apply_eq_metricTrace,

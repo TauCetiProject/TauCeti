@@ -145,7 +145,7 @@ theorem lowerSemicontinuous_sobolevReducedFunctional {P : Polynomial ℂ} (hm : 
   have hℓc : Continuous fun v : WeakSpace ℝ
       (Lp ℝ 2 ((volume : Measure ℂ).restrict ((⊤ : Opens ℂ) : Set ℂ))) ↦
       ℓ ((toWeakSpace ℝ _).symm v) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ _).flip ℓ
+    LinearMap.IsWeak.continuous_eval (topDualPairing ℝ _).flip ℓ
   have hlin := (continuous_coe_real_ereal.comp hℓc).comp
     (WeakSpace.map (W1p.valueL (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
   simp only [Function.comp_def, hval, hℓ] at hlin

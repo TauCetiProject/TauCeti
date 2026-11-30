@@ -103,7 +103,7 @@ private theorem dirichletChart_swap_eq_affine (r s : ι) :
       Matrix.det_updateRow_sum (1 : Matrix {i // i ≠ r} {i // i ≠ r} ℝ) k (-1)
   let L := (Matrix.toLin' M).toContinuousLinearMap
   have hL (x : {i // i ≠ r} → ℝ) : L x = Function.update x k (-∑ j, x j) := by
-    simp [L, M, Matrix.toLin'_apply, Matrix.updateRow_mulVec, neg_dotProduct, one_dotProduct]
+    simp [L, M, Matrix.mulVecLin_apply, Matrix.updateRow_mulVec, neg_dotProduct, one_dotProduct]
   refine ⟨L, Pi.single k 1, ?_, ?_⟩
   · ext x j
     by_cases hjs : (j : ι) = s
@@ -112,7 +112,7 @@ private theorem dirichletChart_swap_eq_affine (r s : ι) :
       simp [hL, k, sub_eq_add_neg]
     · have hj : j ≠ k := fun h ↦ hjs (congrArg Subtype.val h)
       simp [Equiv.swap_apply_of_ne_of_ne j.property hjs, hL, hj]
-  · simp [L, LinearMap.det_toLin', hdet]
+  · simp [L, Matrix.det_mulVecLin, hdet]
 
 /-- The absolute Jacobian of a deleted-coordinate chart transition is one. The target
 coordinates are reindexed by swapping the reference categories, so the derivative is an

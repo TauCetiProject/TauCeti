@@ -69,7 +69,7 @@ theorem map_eq_baseChange_map_rid (I : Ideal R) :
       (I.baseChange S).map (AlgebraTensorModule.rid R S S).toLinearMap := by
   rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe,
     Set.image_image]
-  simp only [LinearEquiv.coe_coe, TensorProduct.mk_apply,
+  simp only [LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,
     AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_one]
   rfl
 
@@ -184,7 +184,7 @@ theorem sup_subtype_rTensor_injective {I J : Ideal R}
       exact ⟨a, rfl⟩
     · rw [eq_neg_of_add_eq_zero_left ht, map_neg, ← subtype_rTensor_range]
       exact neg_mem ⟨b, rfl⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, (TensorProduct.lid R M).injective.eq_iff] at hs
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, (TensorProduct.lid R M).injective.eq_iff] at hs
   -- Since `I ⊗ M → R ⊗ M` and `J ⊗ M → R ⊗ M` are injective, `a` and `-b` both come from `s`.
   have ha : (Submodule.inclusion inf_le_left).rTensor M s = a := hI (by
     rw [← LinearMap.rTensor_comp_apply, Submodule.subtype_comp_inclusion, hs])

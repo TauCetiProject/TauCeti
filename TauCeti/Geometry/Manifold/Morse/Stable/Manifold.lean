@@ -133,7 +133,7 @@ theorem coord_negativeExtend_of_weight_neg (c : {i // φ.weight i < 0} → ℝ)
 /-- The coordinates of positive weight of `φ.negativeExtend c` vanish. -/
 theorem coord_negativeExtend_of_not_weight_neg (c : {i // φ.weight i < 0} → ℝ)
     {i : Fin (Module.finrank ℝ E)} (hi : ¬φ.weight i < 0) : φ.coord (φ.negativeExtend c) i = 0 := by
-  simp only [negativeExtend, LinearMap.coe_comp, LinearEquiv.coe_coe, comp_apply,
+  simp only [negativeExtend, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, comp_apply,
     LinearEquiv.apply_symm_apply]
   exact Function.ExtendByZero.linearMap_apply_of_notMem_range ℝ c fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property)
 

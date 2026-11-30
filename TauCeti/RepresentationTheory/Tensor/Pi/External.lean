@@ -88,7 +88,7 @@ noncomputable def Equiv.piExternalTensor {W : ι → Type*} [∀ i, AddCommMonoi
     (piExternalTensor ρ).Equiv (piExternalTensor σ) :=
   .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv) fun g ↦
     PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
-      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         piExternalTensor_apply_tprod, PiTensorProduct.congr_tprod]
       exact congrArg (PiTensorProduct.tprod R)
         (funext fun i ↦ IntertwiningMap.isIntertwining (ρ i) (σ i)
@@ -157,7 +157,7 @@ theorem isIrreducible_piExternalTensor [IsAlgClosed k]
     rw [← Set.range_comp]
     congr 1
     funext g
-    rw [Function.comp_apply, LinearEquiv.coe_coe, piExternalTensor_apply]
+    rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, piExternalTensor_apply]
     exact (PiTensorProduct.piTensorHomEquiv_tprod _).symm
   rw [himage, Submodule.span_image, hspan, Submodule.map_top, LinearMap.range_eq_top]
   exact e.surjective

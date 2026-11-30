@@ -130,7 +130,7 @@ private theorem eigenspace_toLin'_threeParticleForceMatrix_eq_span {μ : ℝ} {v
     (hx : ∀ x, threeParticleForceMatrix *ᵥ x = μ • x → x 0 • v = x) :
     End.eigenspace (toLin' threeParticleForceMatrix) μ = ℝ ∙ v := by
   ext x
-  rw [End.mem_eigenspace_iff, toLin'_apply, Submodule.mem_span_singleton]
+  rw [End.mem_eigenspace_iff, mulVecLin_apply, Submodule.mem_span_singleton]
   refine ⟨fun h ↦ ⟨x 0, hx x h⟩, ?_⟩
   rintro ⟨a, rfl⟩
   rw [mulVec_smul, hv, smul_comm]

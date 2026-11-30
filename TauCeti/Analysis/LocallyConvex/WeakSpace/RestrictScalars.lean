@@ -46,14 +46,14 @@ noncomputable def restrictScalars : WeakSpace 𝕜 E ≃L[ℝ] WeakSpace ℝ E w
     have h : Continuous (fun x : WeakSpace 𝕜 E ↦
         RCLike.re (StrongDual.extendRCLike (𝕜 := 𝕜) f ((toWeakSpace 𝕜 E).symm x))) :=
       RCLike.continuous_re.comp
-        (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip
+        (LinearMap.IsWeak.continuous_eval (topDualPairing 𝕜 E).flip
           (StrongDual.extendRCLike (𝕜 := 𝕜) f))
     -- The target still contains the linear-equivalence and flipped-pairing projections.
     change Continuous (fun x : WeakSpace 𝕜 E ↦ f ((toWeakSpace 𝕜 E).symm x))
     simpa only [StrongDual.re_extendRCLike_apply] using h
   continuous_invFun :=
     WeakBilin.continuous_of_continuous_eval_re (topDualPairing 𝕜 E).flip fun f ↦
-      WeakBilin.eval_continuous (topDualPairing ℝ E).flip
+      LinearMap.IsWeak.continuous_eval (topDualPairing ℝ E).flip
         (RCLike.reCLM.comp (f.restrictScalars ℝ))
 
 /-- Real restriction does not change the underlying vector. -/

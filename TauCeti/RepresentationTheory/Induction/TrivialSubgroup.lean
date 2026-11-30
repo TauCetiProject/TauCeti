@@ -620,7 +620,7 @@ def resIndBotIso (X : Type u) [AddCommGroup X] [Module k X] :
         -- through the coset decomposition of `G`; the action of `s` is right translation.
         rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
           indBotEquivFinsupp_ρ_apply]
-        simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+        simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
           Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.curryLinearEquiv_apply,
           Finsupp.curry_apply, Finsupp.equivMapDomain_apply, Equiv.symm_trans_apply,
           Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap_prod_mk,

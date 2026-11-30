@@ -62,14 +62,14 @@ theorem isVonNBounded_toWeakSpace_iff {s : Set E} :
   · intro hs
     apply (isBounded_iff_forall_dual_isBounded 𝕜).mpr
     intro f
-    have hf := hs.image (WeakBilin.eval (topDualPairing 𝕜 E).flip f)
+    have hf := hs.image (LinearMap.IsWeak.eval (topDualPairing 𝕜 E).flip f)
     apply (NormedSpace.isVonNBounded_iff 𝕜).mp
     -- Evaluation after the topology change is the original functional.
     convert hf using 1
     rw [image_image]
     congr 1
   · intro hs
-    simpa only [toWeakSpaceCLM_eq_toWeakSpace] using
+    simpa only [toWeakSpaceCLM_apply] using
       ((NormedSpace.isVonNBounded_iff 𝕜).mpr hs).image (toWeakSpaceCLM 𝕜 E)
 
 end TauCeti.NormedSpace

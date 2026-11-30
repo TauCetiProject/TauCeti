@@ -363,7 +363,7 @@ noncomputable instance instCoalgebra [Coalgebra R A] : Coalgebra R (Coop A) wher
       TensorProduct.ext' fun a b ↦ by simp [TensorProduct.smul_tmul', counit_def, e]
     refine LinearMap.ext fun x ↦ ?_
     have heq := LinearMap.congr_fun hL (Coalgebra.comul (R := R) (e x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.lTensor_counit_comul] at heq
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.lTensor_counit_comul] at heq
     simpa [comul_def, e] using heq
   lTensor_counit_comp_comul := by
     let e : Coop A ≃ₗ[R] A := linearEquiv R A
@@ -377,7 +377,7 @@ noncomputable instance instCoalgebra [Coalgebra R A] : Coalgebra R (Coop A) wher
       TensorProduct.ext' fun a b ↦ by simp [← TensorProduct.tmul_smul, counit_def, e]
     refine LinearMap.ext fun x ↦ ?_
     have heq := LinearMap.congr_fun hL (Coalgebra.comul (R := R) (e x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul] at heq
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul] at heq
     simpa [comul_def, e] using heq
 
 instance instIsCocomm [Coalgebra R A] [Coalgebra.IsCocomm R A] :

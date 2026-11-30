@@ -1080,7 +1080,7 @@ private theorem signedMorseBoundaryAt_zero_comp_domLCongr_circleCosTwoMaxSwap :
         hX.signedMorseBoundaryAt 𝔬 hf R 0 := by
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
   obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.domLCongr_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
     Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, circleCosTwoMinSwap_symm_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD,
     circleCosTwoMaxSwap_symm_apply]
@@ -1093,7 +1093,7 @@ private theorem signedMorseBoundaryAt_zero_comp_circleCosTwoHomotopyMap_add_id :
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
   obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
-    LinearEquiv.coe_coe, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMinSwap_symm_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD,
@@ -1108,7 +1108,7 @@ private theorem circleCosTwoHomotopyMap_comp_signedMorseBoundaryAt_zero_add_id :
   refine LinearMap.ext fun c ↦ Finsupp.ext fun p ↦ ?_
   obtain ⟨j, rfl⟩ := (circleCosTwoMaxEquiv hδ r).surjective p
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
-    LinearEquiv.coe_coe, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMaxSwap_symm_apply, circleCosTwoHomotopyMap_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD]

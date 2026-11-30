@@ -435,7 +435,7 @@ def weightLieSubmodule (S : Set ℤ) (hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + 
   lie_mem {M v} hv := by
     replace hv := Submodule.mem_comap.1 hv
     refine Submodule.mem_comap.2 ?_
-    rw [LinearEquiv.coe_coe] at hv ⊢
+    rw [LinearEquiv.coe_toLinearMap] at hv ⊢
     rw [equivFinsupp_lie, compactRep_apply]
     simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self]
     refine add_mem (add_mem (add_mem (Submodule.smul_mem _ _ ?_) (Submodule.smul_mem _ _ ?_))
@@ -517,7 +517,7 @@ theorem reflection_lie (M : Matrix (Fin 2) (Fin 2) ℂ) (v : CompactWeightModule
       LieModule.toEnd ℂ _ _ (compactCartanReflection * M * compactCartanReflection) ∘ₗ
         (reflection k μ).toLinearMap := by
     refine (weightBasis k μ).ext fun ℓ ↦ ?_
-    simp only [weightBasis_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [weightBasis_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LieModule.toEnd_apply_apply, reflection_weightVector, lie_weightVector, map_add, map_smul,
       compactCoordH_compactCartanReflection_mul_mul, compactCoordX_compactCartanReflection_mul_mul,
       compactCoordY_compactCartanReflection_mul_mul,

@@ -295,7 +295,7 @@ theorem map_range_singularHomologyMap_mk_zero :
         (singularHomologyOneLinearEquiv : _ →ₗ[ℤ] ℤ × ZMod 2) =
       LinearMap.range (LinearMap.inr ℤ ℤ (ZMod 2)) := by
   ext ⟨a, b⟩
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe, LinearMap.inr_apply]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap, LinearMap.inr_apply]
   constructor
   · rintro ⟨_, ⟨y, rfl⟩, h⟩
     rw [singularHomologyOneLinearEquiv_singularHomologyMap_mk_zero] at h

@@ -61,7 +61,7 @@ theorem uniqueFactorizationMonoid (h : ringKrullDim R ≤ 2) : UniqueFactorizati
   · let := hR.toField
     infer_instance
   -- Outside the field case, Nakayama's lemma gives a parameter `x ∈ 𝔪 \ 𝔪²`.
-  obtain ⟨x, hxm, hx2⟩ := IsConcreteLE.exists_of_lt ((maximalIdeal_sq_lt_maximalIdeal R).mpr hR)
+  obtain ⟨x, hxm, hx2⟩ := exists_mem_notMem_of_lt ((maximalIdeal_sq_lt_maximalIdeal R).mpr hR)
   have hx0 : x ≠ 0 := by
     rintro rfl
     exact hx2 (zero_mem _)

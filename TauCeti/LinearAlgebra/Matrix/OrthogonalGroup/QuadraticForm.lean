@@ -89,7 +89,7 @@ theorem toMatrix_mem_orthogonalGroup_iff (R : Type u) [CommRing R]
         (2 : R) • B x y := by
     simp only [polar_toQuadraticForm'_one, B, Matrix.toLinearMap₂'_apply', Matrix.one_mulVec,
       smul_eq_mul]
-  simp only [hpolar, h2.eq_iff, BilinForm.isIsometry_iff, LinearEquiv.coe_coe]
+  simp only [hpolar, h2.eq_iff, BilinForm.isIsometry_iff, LinearEquiv.coe_toLinearMap]
 
 /-- The orthogonal group of the standard quadratic form is the matrix orthogonal group,
 provided multiplication by two is injective. -/

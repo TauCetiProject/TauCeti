@@ -229,7 +229,7 @@ instance instIsScalarTowerIsRestrictedSubringOption : IsScalarTower R Inner Flat
 /-- Splitting off one variable is an algebra equivalence over the restricted series in the
 remaining variables. -/
 noncomputable def restrictedOptionCoeffAlgEquiv : Flat ≃ₐ[Inner] Iter :=
-  AlgEquiv.ofRingEquiv (f := restrictedOptionEquiv.toRingEquiv) restrictedOptionEquiv_algebraMap
+  AlgEquiv.ofCommutes (f := restrictedOptionEquiv.toRingEquiv) restrictedOptionEquiv_algebraMap
 
 /-- This compatibility lemma rewrites the coefficient-algebra equivalence to
 `restrictedOptionEquiv` on elements, so its coefficient formulas apply without unfolding. -/

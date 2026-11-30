@@ -463,7 +463,7 @@ theorem isFractionRing_nsmulSaturation_inf_closure (S : AddSubmonoid G) (R K : T
     (nsmulSaturationInfClosureToFractionRing_apply S R K f).symm
   have := S_sat.isLocalization_addMonoidAlgebra_groupClosure R
   let e : C₀ ≃ₐ[B] C :=
-    AlgEquiv.ofRingEquiv
+    AlgEquiv.ofCommutes
       (f := mapDomainRingEquiv R
         (AddEquiv.addSubgroupCongr S.addSubgroupClosure_nsmulSaturation_inf_closure))
       fun f => by

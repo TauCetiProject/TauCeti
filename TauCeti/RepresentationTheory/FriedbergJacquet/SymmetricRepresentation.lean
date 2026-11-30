@@ -416,7 +416,7 @@ theorem leftContraction_standard_toLin' [RingHomInvPair σ σ] {m n : Type*} [Fi
     [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m n K) :
     leftContraction (SignedHermitianSpace.standard σ m) (SignedHermitianSpace.standard σ n)
         (Matrix.toLin' A) = Matrix.toLin' (-(A * (A.map σ).transpose)) := by
-  rw [leftContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.toLin'_mul,
+  rw [leftContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.mulVecLin_mul,
     map_neg]
 
 /-- Between standard hermitian spaces the second contraction of a matrix `A` is `-Aᴴ A`, where
@@ -425,7 +425,7 @@ theorem rightContraction_standard_toLin' [RingHomInvPair σ σ] {m n : Type*} [F
     [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m n K) :
     rightContraction (SignedHermitianSpace.standard σ m) (SignedHermitianSpace.standard σ n)
         (Matrix.toLin' A) = Matrix.toLin' (-((A.map σ).transpose * A)) := by
-  rw [rightContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.toLin'_mul,
+  rw [rightContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.mulVecLin_mul,
     map_neg]
 
 end TauCeti.FriedbergJacquet

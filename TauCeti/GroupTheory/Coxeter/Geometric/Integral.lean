@@ -822,7 +822,7 @@ theorem repr_baseChange_reflectionRepresentationOfBasis (S : Type*) [CommRing S]
         cs.mapReflectionRepresentation hR hA (algebraMap R S) w ∘ₗ
           (b.baseChange S).repr.toLinearMap := by
     refine (b.baseChange S).ext fun j ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       Module.Basis.baseChange_apply, Representation.baseChange_apply, LinearMap.baseChange_tmul,
       b.baseChange_repr_one_tmul, cs.repr_reflectionRepresentationOfBasis, b.repr_self,
       cs.mapRange_ringHom_reflectionRepresentation hR hA (algebraMap R S) w]

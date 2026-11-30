@@ -70,7 +70,7 @@ namespace ModularGroup
 domain. -/
 lemma exists_rep_mem_fd (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     ∃ p : ℍ, Quotient.mk'' p = q ∧ p ∈ 𝒟 := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     obtain ⟨g, hg⟩ := _root_.ModularGroup.exists_smul_mem_fd z
     exact ⟨g • z, Quotient.sound' ⟨g, rfl⟩, hg⟩

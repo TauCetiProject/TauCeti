@@ -431,6 +431,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_resid
     Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) := by
   let e : Y.residueField (f x) ≃+* X.residueField x :=
     (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
-  exact (AlgEquiv.ofRingEquiv (f := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+  exact (AlgEquiv.ofCommutes (f := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
 
 end TauCeti.AlgebraicGeometry

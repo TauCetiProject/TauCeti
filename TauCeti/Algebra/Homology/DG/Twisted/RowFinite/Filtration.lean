@@ -630,7 +630,7 @@ noncomputable def indexCochainComplexProj (p : ℤ) :
       (rowFiniteIndexGradedPieceComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
     ext x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, rowFiniteIndexProjection_apply,
       Submodule.coe_inclusion, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     exact (m.coefficientDifferential_apply_of_eq hM hm
@@ -644,7 +644,7 @@ theorem indexCochainComplexProj_f_apply (p n : ℤ) (f : (m.indexCochainComplex 
       rowFiniteIndexProjection ind p ⟨_, rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n
         (m.indexCochainComplexXEquiv hM hm p n f).property⟩ := by
   simp only [indexCochainComplexProj, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
     Submodule.inclusion_apply]
 
 @[reassoc (attr := simp)]

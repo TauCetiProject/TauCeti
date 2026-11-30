@@ -108,7 +108,7 @@ variable (v : InfinitePlace K)
 carrying `w` to `w'`: the continuous extension of `σ`. -/
 def completionCongr (σ : L ≃ₐ[K] L) {w w' : InfinitePlace L} [w.LiesOver v] [w'.LiesOver v]
     (h : w' = σ • w) : w.Completion ≃ₐ[v.Completion] w'.Completion :=
-  AlgEquiv.ofRingEquiv
+  AlgEquiv.ofCommutes
     (f := AbsoluteValue.Completion.congr σ.toRingEquiv (apply_eq_of_eq_smul σ h)) fun a ↦ by
     -- both sides are continuous in `a`, and `σ` fixes the image of `K`
     induction a using AbsoluteValue.Completion.induction_on with

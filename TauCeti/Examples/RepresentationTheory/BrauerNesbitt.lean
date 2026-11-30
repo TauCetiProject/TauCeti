@@ -58,7 +58,7 @@ def unipotent : Representation k (Multiplicative k) (Fin 2 → k) where
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   map_mul' a b := by
-    rw [Module.End.mul_eq_comp, ← Matrix.toLin'_mul, toAdd_mul]
+    rw [Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, toAdd_mul]
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm]
@@ -73,7 +73,7 @@ theorem unipotent_apply (a : Multiplicative k) :
 theorem charpoly_unipotent_apply (a : Multiplicative k) :
     (unipotent k a).charpoly = (X - 1) ^ 2 := by
   nontriviality k
-  rw [unipotent_apply, Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+  rw [unipotent_apply, Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
   simp [Matrix.trace_fin_two, Matrix.det_fin_two]
   ring
 
@@ -92,7 +92,7 @@ theorem isEmpty_equiv_unipotent_trivial [Nontrivial k] :
     (Pi.single 1 1)
   rw [trivial_apply, Equiv.coe_toIntertwiningMap] at h
   have := congrArg (· 0) (φ.toLinearEquiv.injective h)
-  simp [unipotent_apply, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
+  simp [unipotent_apply, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
 
 /-- **Semisimplicity is needed in Brauer–Nesbitt.** Over `𝔽₂ = ℤ/2`, the trivial action of `ℤ/2`
 on `𝔽₂²` and the action through `(1 1; 0 1)` have the same characteristic polynomials at every

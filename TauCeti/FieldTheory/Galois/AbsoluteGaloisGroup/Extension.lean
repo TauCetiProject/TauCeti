@@ -121,7 +121,7 @@ It is named so that the structure field and the continuity proofs below refer to
 term rather than to separately built copies identified by definitional unfolding. -/
 private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange.fixingSubgroup where
   toFun g :=
-    ⟨AlgEquiv.ofRingEquiv (R := K)
+    ⟨AlgEquiv.ofCommutes (R := K)
       (f := (separableClosureRingEquiv K L σ).symm.trans
         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
       fun c ↦ by
@@ -133,7 +133,7 @@ private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange
         rintro _ ⟨x, rfl⟩
         simp⟩
   invFun h :=
-    AlgEquiv.ofRingEquiv (R := L)
+    AlgEquiv.ofCommutes (R := L)
       (f := (separableClosureRingEquiv K L σ).trans
         ((h : AbsoluteGaloisGroup K).toRingEquiv.trans (separableClosureRingEquiv K L σ).symm))
       fun x ↦ by
@@ -222,7 +222,7 @@ theorem absoluteGaloisGroupEquivFixingSubgroup_symm_apply (h : ↥σ.fieldRange.
 `absoluteGaloisGroupMap` realizes `G_L` as the subgroup of `G_K` fixing `σ(L)`
 (`absoluteGaloisGroupMap_separableClosureAlgEquiv`). -/
 def separableClosureAlgEquiv : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-  AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
+  AlgEquiv.ofCommutes (f := (separableClosureRingEquiv K L σ).symm)
     (separableClosureRingEquiv_symm_algebraMap_base K L σ)
 
 /-- `separableClosureAlgEquiv K L σ` is the inverse of `separableClosureRingEquiv K L σ`. -/

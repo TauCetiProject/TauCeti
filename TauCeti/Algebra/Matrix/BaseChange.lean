@@ -77,7 +77,7 @@ variable (R : Type*) [CommSemiring R] (S : Type*) [CommSemiring S] [Algebra R S]
 Mathlib's `matrixEquivTensor` is this isomorphism read as an `R`-algebra isomorphism; the content
 here is that it is `S`-linear. -/
 def matrixBaseChangeAlgEquiv : S ⊗[R] Matrix n n R ≃ₐ[S] Matrix n n S :=
-  AlgEquiv.ofRingEquiv (f := (matrixEquivTensor n R S).symm.toRingEquiv) fun s ↦ by
+  AlgEquiv.ofCommutes (f := (matrixEquivTensor n R S).symm.toRingEquiv) fun s ↦ by
     simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def, TensorProduct.smul_tmul',
       Matrix.map_one]
 

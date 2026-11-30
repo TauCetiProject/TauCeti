@@ -297,7 +297,7 @@ theorem lieAnnihilator_specialOrthogonalThreeDualEquiv_toSubmodule_eq {m : Fin 3
   rw [LieSubalgebra.mem_toSubmodule, lieAnnihilator_specialOrthogonalThreeDualEquiv,
     LieSubalgebra.mem_comap, ← LieSubalgebra.mem_toSubmodule,
     lieAnnihilator_soThreeDualEquiv_toSubmodule_eq_span_soThreeEquiv hm, Submodule.mem_comap,
-    LieEquiv.coe_toLieHom, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- **The coadjoint stabilizers of nonzero functionals on the Lie algebra of `SO(3)` are lines**:
 for `m ≠ 0` the infinitesimal rotations fixing `ν_m` are those about the axis `m`. -/

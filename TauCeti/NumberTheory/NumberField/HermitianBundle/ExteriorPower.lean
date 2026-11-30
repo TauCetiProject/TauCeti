@@ -253,7 +253,7 @@ def exteriorPower (e : IsometryEquiv h h') (n : ℕ) :
     IsometryEquiv (h.exteriorPower n) (h'.exteriorPower n) where
   toLinearEquiv := e.toLinearEquiv.exteriorPower n
   form_tmul σ := form_tmul_map_eq_of_ιMulti _ σ fun a b ↦ by
-    simp only [LinearEquiv.coe_coe, LinearEquiv.exteriorPower_apply_ιMulti,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.exteriorPower_apply_ιMulti,
       exteriorPower_form_tmul_ιMulti, Function.comp_apply, coe_toLinearEquiv, form_tmul_map]
 
 @[simp]

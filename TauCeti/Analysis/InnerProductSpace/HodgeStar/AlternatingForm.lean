@@ -308,7 +308,7 @@ theorem eigenspace_formHodgeStar {k : ℕ} (hkk : k + k = finrank ℝ V) (μ : �
         (alternatingFormEquiv V k : ⋀[ℝ]^k V →ₗ[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := by
   ext α
   obtain ⟨a, rfl⟩ := (alternatingFormEquiv V k).surjective α
-  simp only [Module.End.mem_eigenspace_iff, LinearEquiv.coe_coe,
+  simp only [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap,
     formHodgeStar_alternatingFormEquiv, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply,
     ← map_smul, (alternatingFormEquiv V k).injective.eq_iff]
 

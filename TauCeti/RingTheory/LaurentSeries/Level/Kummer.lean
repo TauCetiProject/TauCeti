@@ -99,7 +99,7 @@ variable (K) (d : ℕ+)
 attached to the `d`-th roots of unity `η` of the coefficient field. On underlying Laurent series
 the automorphism attached to `η` is the rescaling `f (u) ↦ f (η u)`. -/
 noncomputable def kummer : rootsOfUnity d K →* Gal(Level K d/K⸨X⸩) where
-  toFun η := AlgEquiv.ofRingEquiv
+  toFun η := AlgEquiv.ofCommutes
     (f := ((ringEquivLaurentSeries K d).trans (rescale (η : Kˣ)).toRingEquiv).trans
       (ringEquivLaurentSeries K d).symm)
     fun f ↦ (ringEquivLaurentSeries K d).injective <| by

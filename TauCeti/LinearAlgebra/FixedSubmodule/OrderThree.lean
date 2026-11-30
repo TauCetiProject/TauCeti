@@ -66,7 +66,7 @@ theorem toMatrix'_automorphism :
 @[simp]
 theorem automorphism_apply (x : Fin 2 → R) :
     automorphism R x = ![-x 1, x 0 - x 1] := by
-  simp [automorphism, Matrix.toLin_eq_toLin', Matrix.toLin'_apply, matrix,
+  simp [automorphism, Matrix.toLin_eq_toLin', Matrix.mulVecLin_apply, matrix,
     dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- The third iterate is the identity after every specialization. -/
@@ -101,7 +101,7 @@ theorem mul_matrix_sub_one_mul_eq_diagonal :
 theorem mem_fixedSubmodule_iff (x : Fin 2 → R) :
     x ∈ (automorphism R).toLinearMap.fixedSubmodule ↔
       x 0 + x 1 = 0 ∧ (3 : R) * x 1 = 0 := by
-  simp only [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_coe, automorphism_apply,
+  simp only [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_toLinearMap, automorphism_apply,
     funext_iff, Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   constructor
   · rintro ⟨h0, h1⟩

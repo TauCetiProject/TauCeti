@@ -151,7 +151,7 @@ theorem isOpen_singleton_augmentation_of_forall_mul_eq {e : A} (he : ∀ a : A, 
     simp [← not_iff_not, ne_augmentation_iff_apply_inr_eq_one he]
   rw [heq]
   exact isClosed_singleton.isOpen_compl.preimage
-    ((WeakDual.eval_continuous (e : Unitization 𝕜 A)).comp continuous_subtypeVal)
+    ((WeakDual.continuous_eval (e : Unitization 𝕜 A)).comp continuous_subtypeVal)
 
 /-- When `A` is a subsingleton, the augmentation character is the unique character of
 `Unitization 𝕜 A`. -/
@@ -285,11 +285,11 @@ noncomputable def unitizationComplAugmentationHomeomorph :
         (g := fun χ : characterSpace 𝕜 A ↦
           ((unitizationExtend χ).val : WeakDual 𝕜 (Unitization 𝕜 A)))
         fun u ↦ continuous_const.add
-          ((WeakDual.eval_continuous u.snd).comp continuous_subtypeVal)) _) _
+          ((WeakDual.continuous_eval u.snd).comp continuous_subtypeVal)) _) _
   continuous_invFun := by
     rw [continuous_induced_rng]
     refine WeakDual.continuous_of_continuous_eval fun a ↦ ?_
-    exact (WeakDual.eval_continuous (a : Unitization 𝕜 A)).comp
+    exact (WeakDual.continuous_eval (a : Unitization 𝕜 A)).comp
       (continuous_subtypeVal.comp continuous_subtypeVal)
 
 /-- `unitizationComplAugmentationHomeomorph 𝕜 A` applies `unitizationExtend`. -/
@@ -316,7 +316,7 @@ instance instCompactSpaceCharacterSpaceUnitization [ProperSpace 𝕜] [CompleteS
       (toCLM (Unitization.augmentation 𝕜 A) + (WeakDual.toStrongDual ψ).comp sndCLM)
   have hg : Continuous g :=
     WeakDual.continuous_of_continuous_eval fun u ↦
-      continuous_const.add (WeakDual.eval_continuous u.snd)
+      continuous_const.add (WeakDual.continuous_eval u.snd)
   have hg0 : g 0 = (Unitization.augmentation 𝕜 A).val :=
     DFunLike.ext _ _ fun u ↦ by simp [g, sndCLM]
   have hg_extend (χ : characterSpace 𝕜 A) : g χ.val = (unitizationExtend χ).val.val :=

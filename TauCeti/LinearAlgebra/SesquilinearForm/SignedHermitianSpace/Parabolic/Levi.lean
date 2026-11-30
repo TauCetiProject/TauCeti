@@ -87,7 +87,7 @@ theorem det_hyperbolicLevi (a : GL ι R) :
       σ (((a⁻¹ : GL ι R) : Matrix ι ι R).det) * (a : Matrix ι ι R).det := by
   rw [hyperbolicLevi_toLinearMap, LinearMap.det_prodMap]
   rw [← Matrix.toLin'_apply', ← Matrix.toLin'_apply',
-    LinearMap.det_toLin', LinearMap.det_toLin', Matrix.det_transpose,
+    Matrix.det_mulVecLin, Matrix.det_mulVecLin, Matrix.det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {σ} {ε : ℤˣ} [RingHomInvPair σ σ]
@@ -190,7 +190,7 @@ theorem levi_toLinearMap (e : IsometryEquiv (hyperbolic R σ ε ι) H) (a : GL �
     ((e.levi a : V ≃ₗ[R] V) : Module.End R V) =
       e.toLinearEquiv.conj (hyperbolicLevi σ a : Module.End R ((ι → R) × (ι → R))) := by
   ext v
-  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.coe_coe,
+  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.coe_toLinearMap,
     coe_toLinearEquiv, coe_symm_toLinearEquiv] using e.levi_apply a v
 
 /-- The determinant of a Levi element is independent of the complete splitting. -/

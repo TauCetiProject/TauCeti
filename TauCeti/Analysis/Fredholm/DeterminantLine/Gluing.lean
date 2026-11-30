@@ -436,13 +436,13 @@ theorem detLineGluingEquiv_eq_of_kerCoprodMap (h₁ : Function.Surjective (D₁.
     refine LinearMap.ext fun v ↦ g'.injective ?_
     have hv := hg (g.symm (kerCoprodHom D j v)).1 (g.symm (kerCoprodHom D j v)).2
     rw [Prod.mk.eta, LinearEquiv.apply_symm_apply] at hv
-    simp only [fK, fK', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_coe,
+    simp only [fK, fK', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_toLinearMap,
       coe_coe, LinearEquiv.apply_symm_apply]
     rw [hv]
     exact Subtype.ext (by simp [coe_kerCoprodMap, kerCoprodHom_apply])
   have hbJ : b' ∘ₗ (kerCoprodMap D₁ hκ₁).prodMap (kerCoprodMap D₂ hκ₂) = κ₁.prodMap κ₂ ∘ₗ b := by
     refine LinearMap.ext fun k ↦ ?_
-    simp only [b, b', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_coe,
+    simp only [b, b', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_toLinearMap,
       hg k.1 k.2]
     simp [parameterProj_apply, coe_kerCoprodMap]
   -- Both gluing isomorphisms are four-term isomorphisms of these sequences, up to sign, and the

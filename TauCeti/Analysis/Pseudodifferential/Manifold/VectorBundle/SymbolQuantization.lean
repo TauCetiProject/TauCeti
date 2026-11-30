@@ -191,14 +191,14 @@ private theorem apply_inverseSymbol_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : Function.Bijective (s x ξ)) (y : F x) : s x ξ (inverseSymbol s x ξ y) = y := by
   simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
-    LinearEquiv.coe_coe, LinearEquiv.apply_ofBijective_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply]
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
 private theorem inverseSymbol_apply_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : Function.Bijective (s x ξ)) (u : E x) : inverseSymbol s x ξ (s x ξ u) = u := by
   simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
-    LinearEquiv.coe_coe, LinearEquiv.ofBijective_symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply]
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
 /-- Where `s` is positively homogeneous of degree `m` at `ξ`, its fibrewise inverse is positively

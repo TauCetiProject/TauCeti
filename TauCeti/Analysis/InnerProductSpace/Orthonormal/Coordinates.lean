@@ -156,7 +156,7 @@ theorem toBasis_equiv_refl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
     d₀.toBasis.equiv c.toBasis (Equiv.refl ι) = (d₀.repr.trans c.repr.symm).toLinearEquiv := by
   classical
   refine LinearEquiv.toLinearMap_injective (d₀.toBasis.ext fun i ↦ ?_)
-  rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
   simp
 
 end OrthonormalBasis

@@ -277,7 +277,7 @@ theorem mgf_inner_multivariateGaussian (m θ : EuclideanSpace ℝ ι)
       Real.exp (t * ⟪θ, m⟫ + t ^ 2 / 2 * ⟪θ, S.toEuclideanLin θ⟫) := by
   have hnonneg : 0 ≤ ⟪θ, S.toEuclideanLin θ⟫ := by
     simpa [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg θ.ofLp
+      Matrix.mulVecLin_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg θ.ofLp
   rw [← mgf_id_map (by fun_prop), map_inner_multivariateGaussian m θ hS,
     mgf_id_gaussianReal, Real.coe_toNNReal _ hnonneg]
   ring_nf

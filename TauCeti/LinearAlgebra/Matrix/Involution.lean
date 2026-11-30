@@ -177,7 +177,7 @@ theorem exists_algEquiv_inv_mul_transpose_mul_eq_neg_J_mul_transpose_mul_J [NeZe
   have hψ : ∀ X, ψ X = P' * X * P := fun X => by
     have h := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b)
       (b' := Pi.basisFun K n) (c := b) (c' := Pi.basisFun K n) (toLin' X)
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at h
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] at h
     rw [hP', hP, h, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply]
     congr 1
   have hJ : Pᵀ * Cm * P = J (Fin m) K := by

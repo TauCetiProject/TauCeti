@@ -145,8 +145,8 @@ theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
   have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
   have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
   have hμ' : End.HasEigenvalue (e A) μ := by
-    have heA : e A = toLin' A := LinearMap.ext fun v ↦ by simp [e, toLin'_apply]
-    rwa [End.hasEigenvalue_iff_isRoot_charpoly, heA, charpoly_toLin']
+    have heA : e A = toLin' A := LinearMap.ext fun v ↦ by simp [e, mulVecLin_apply]
+    rwa [End.hasEigenvalue_iff_isRoot_charpoly, heA, charpoly_mulVecLin]
   refine LinearIndependent.of_comp e.toLinearMap ?_
   convert End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hTF hF hμ' hdist using 1
   ext1 p

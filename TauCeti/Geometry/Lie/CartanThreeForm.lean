@@ -160,10 +160,10 @@ theorem not_nullhomotopic_of_injective_lieMap [FiniteDimensional ℝ F] [Compact
     B.compl₁₂ eG.symm.toLinearEquiv.toLinearMap eG.symm.toLinearEquiv.toLinearMap
   refine φ.not_nullhomotopic_of_lie_eq_of_apply_ne_zero hk B' (fun x y z ↦ ?_)
     (x := eK ⁅y, z⁆) (y := eK y) (z := eK z) (LieEquiv.map_lie _ _ _).symm ?_
-  · simp only [B', LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  · simp only [B', LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       LieEquiv.map_lie]
     exact hinv _ _ _
-  · simp only [B', LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  · simp only [B', LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       eG, eK, leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap]
     exact (hpos _ ((map_ne_zero_iff _ hφ).mpr hyz)).ne'
 

@@ -285,7 +285,7 @@ coordinatewise. -/
 theorem toLinProd_apply {K : Type*} [CommSemiring K] (M : Matrix (Fin 2) (Fin 2) K)
     (q : K × K) :
     toLinProd M q = (M 0 0 * q.1 + M 0 1 * q.2, M 1 0 * q.1 + M 1 1 * q.2) := by
-  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.toLin'_apply, Matrix.mulVec,
+  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.mulVecLin_apply, Matrix.mulVec,
     dotProduct, Fin.sum_univ_two]
 
 /-- Applying `toLinProd M` commutes with `finTwoArrowEquiv K` and `M.mulVec`. -/

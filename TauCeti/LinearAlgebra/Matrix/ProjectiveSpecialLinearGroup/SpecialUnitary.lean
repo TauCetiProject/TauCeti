@@ -138,7 +138,7 @@ noncomputable instance instMulDistribMulActionRangeToPSL :
       ⟨(MulDistribMulAction.toMulAut (ConjAct (specialUnitaryGroup n α))
           (specialUnitaryGroup n α)).comp ConjAct.toConjAct.toMonoidHom, by
         rw [MonoidHom.ker_rangeRestrict]
-        refine IsConcreteLE.le_iff.mpr fun u hu => MonoidHom.mem_ker.mpr <| MulEquiv.ext fun A => ?_
+        refine IsMemLE.le_iff_mem_imp_mem.mpr fun u hu => MonoidHom.mem_ker.mpr <| MulEquiv.ext fun A => ?_
         simpa [ConjAct.toConjAct_smul_eq_self_iff, commute_iff_eq] using
           (Subgroup.mem_center_iff.mp (ker_toPSL_le_center hu) A).symm⟩
 

@@ -230,7 +230,7 @@ theorem IsFundamentalClass.singularHomologyCross
   let f := φ.toLinearMap ∘ₗ c.hom
   let g := (retraction c).hom ∘ₗ φ.symm.toLinearMap
   have hgf : Function.LeftInverse g f := fun a ↦ by
-    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     rw [← ModuleCat.comp_apply, IsSplitMono.id, ModuleCat.id_apply]
   exact f.span_singleton_apply_eq_top_of_leftInverse eT
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf

@@ -168,7 +168,7 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
       (N.card : ℝ) ≤ (1 + 2 * r / ε) ^ finrank ℝ E := by
   have hA_top : packingNumber ε A ≠ ⊤ :=
     ENat.toENNReal_ne_top.1 <| ne_top_of_le_ne_top
-      (ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top, ENNReal.mul_eq_top, hε]))
+      (ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top_iff, ENNReal.mul_eq_top, hε]))
       (packingNumber_le_of_subset_closedBall hε hA)
   have hNf : (maximalSeparatedSet ε A).Finite := by
     rw [← Set.encard_ne_top_iff, encard_maximalSeparatedSet hA_top]

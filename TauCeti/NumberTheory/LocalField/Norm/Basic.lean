@@ -335,7 +335,7 @@ theorem not_map_normUnits_unitFiltration_le_succ (hn : IsUnit (Module.finrank K 
     ¬(unitFiltration L (ramificationIndex K L * i)).map (Algebra.normUnits K) ≤
       unitFiltration K (i + 1) := by
   intro h
-  obtain ⟨x, hx, hx'⟩ := IsConcreteLE.exists_of_lt (unitFiltration_succ_lt (K := K) hi)
+  obtain ⟨x, hx, hx'⟩ := exists_mem_notMem_of_lt (unitFiltration_succ_lt (K := K) hi)
   have hN : Algebra.normUnits K (Units.map (algebraMap K L : K →* L) x) =
       x ^ Module.finrank K L := Units.ext <| by simp
   have hxn := h (Subgroup.mem_map_of_mem _ (unitsMap_algebraMap_mem_unitFiltration hx))

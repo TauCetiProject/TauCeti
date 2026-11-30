@@ -624,7 +624,7 @@ theorem jacobsonRadicalSubmodule_map_homCongr (e : X ≅ X') (e' : Y ≅ Y') :
   refine le_antisymm ?_ fun g hg => ?_
   · rw [Submodule.map_le_iff_le_comap]
     intro f hf
-    simp only [Submodule.mem_comap, LinearEquiv.coe_coe, Linear.homCongr_apply,
+    simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Linear.homCongr_apply,
       mem_jacobsonRadicalSubmodule] at hf ⊢
     exact comp_mem_jacobsonRadical_right (comp_mem_jacobsonRadical_left e.inv hf) e'.hom
   · refine ⟨(Linear.homCongr k e e').symm g, ?_, by simp⟩
@@ -641,7 +641,7 @@ theorem jacobsonRadicalSqSubmodule_map_homCongr (e : X ≅ X') (e' : Y ≅ Y') :
   refine le_antisymm ?_ fun g hg => ?_
   · rw [Submodule.map_le_iff_le_comap]
     intro f hf
-    simp only [Submodule.mem_comap, LinearEquiv.coe_coe, Linear.homCongr_apply,
+    simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Linear.homCongr_apply,
       mem_jacobsonRadicalSqSubmodule] at hf ⊢
     exact comp_mem_jacobsonRadicalSq_right (comp_mem_jacobsonRadicalSq_left e.inv hf) e'.hom
   · refine ⟨(Linear.homCongr k e e').symm g, ?_, by simp⟩

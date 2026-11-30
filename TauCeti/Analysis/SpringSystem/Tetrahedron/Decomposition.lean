@@ -102,7 +102,7 @@ noncomputable def tetrahedronRotationMap :
   (tetrahedronAffineFieldEquiv.toLinearMap ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ
       crossProductMatrix ℝ).intertwiningMap_of_isIntertwiningMap _ _ fun σ ω ↦ by
     simp only [charTwist_apply, coe_signLinearCharacter_apply, LinearMap.smul_apply,
-      tetrahedronSymmetryRep_apply, map_smul, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      tetrahedronSymmetryRep_apply, map_smul, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       LinearMap.coe_inr, Function.comp_apply, tetrahedronDisplacementRep_affineFieldEquiv,
       mulVec_zero, tetrahedronSymmetryMatrix_mul_crossProductMatrix_mul]
     rw [← map_smul, Prod.smul_mk, smul_zero]
@@ -322,7 +322,7 @@ noncomputable def tetrahedronModeEquiv :
       tetrahedronDisplacementRep :=
   .mk (LinearEquiv.ofBijective tetrahedronModeMap tetrahedronModeMap_bijective) fun σ ↦
     LinearMap.ext fun x ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.ofBijective_apply, LinearMap.coprod_apply, prod_apply_apply,
         IntertwiningMap.toLinearMap_apply, IntertwiningMap.isIntertwining, map_add]
 

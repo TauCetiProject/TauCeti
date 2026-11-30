@@ -372,7 +372,7 @@ theorem wittenCodifferential_eq_add_smul_gradInteriorₗ (o : Manifold.Orientati
   have h1 := ContMDiffMap.expMul_mul_expMul_neg f t
   simp only [ContMDiffMap.expMul_apply] at h1
   have he := LinearMap.congr_fun (expSMulEquiv_eq_funSMulₗ (k := k + 1) f (-t)) β
-  rw [LinearEquiv.coe_coe] at he
+  rw [LinearEquiv.coe_toLinearMap] at he
   rw [wittenCodifferential_def, he, SmoothForm.codifferential_funSMulₗ]
   apply Subtype.ext
   funext x

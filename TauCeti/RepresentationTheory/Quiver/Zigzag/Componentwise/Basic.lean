@@ -167,7 +167,7 @@ theorem zigzagAlgebraPiAlgEquiv_symm_apply
 unique factor. -/
 private noncomputable def algEquivPiUnique {ι : Type*} [Unique ι] (A : ι → AlgCat k) :
     (∀ i, A i) ≃ₐ[k] A default :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.piUnique fun i ↦ A i) (by intro; rfl)
+  AlgEquiv.ofCommutes (f := RingEquiv.piUnique fun i ↦ A i) (by intro; rfl)
 
 /-- The product evaluation equivalence evaluates at the unique index. -/
 private theorem algEquivPiUnique_apply {ι : Type*} [Unique ι] (A : ι → AlgCat k)

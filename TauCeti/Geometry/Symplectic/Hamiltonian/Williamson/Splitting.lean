@@ -319,7 +319,7 @@ theorem comp_prodEquivOfIsCompl_eq_prod (hL : ω.IsSymplectic L) {R : QuadraticF
   have hab : QuadraticMap.polar R a b = 0 := by
     rw [← ω.apply_hamiltonianEnd]
     exact mem_orthogonal_iff.1 b.property _ ((Module.End.mem_invtSubmodule _).1 hR a.property)
-  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, Submodule.coe_prodEquivOfIsCompl',
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_prodEquivOfIsCompl',
     QuadraticMap.prod_apply, Submodule.subtype_apply]
   rw [QuadraticMap.map_add R, hab, add_zero]
 

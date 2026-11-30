@@ -190,7 +190,7 @@ private theorem tensorHom_tmul (e : Aut (affineDualNumberDeformation R A)) (x : 
 /-- The ring automorphism of `A ⊗[R] R[ε]` underlying an automorphism of `(Spec A)[ε]`. -/
 private def tensorAlgEquiv (e : Aut (affineDualNumberDeformation R A)) :
     A ⊗[R] R[ε] ≃ₐ[R] A ⊗[R] R[ε] :=
-  AlgEquiv.ofRingEquiv (f := (tensorAut R A e).asIso.unop.commRingCatIsoToRingEquiv) fun r ↦ by
+  AlgEquiv.ofCommutes (f := (tensorAut R A e).asIso.unop.commRingCatIsoToRingEquiv) fun r ↦ by
     rw [Algebra.TensorProduct.algebraMap_apply']
     exact tensorHom_tmul R e _
 

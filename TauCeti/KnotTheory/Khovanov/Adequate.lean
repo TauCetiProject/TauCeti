@@ -139,7 +139,7 @@ theorem homologyπ_khovanovBracketHomologyAllAIso_hom (hA : D.IsAAdequate) :
     XIsoHomologyOfDEqZero_inv, eqToIso.hom, LinearEquiv.toModuleIso_hom, Category.assoc]
   rw [isoHomologyπ_hom_inv_id_assoc]
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     Khovanov.circlePieceEquivOfUnique_apply, Module.Basis.coord_apply, Submodule.subtype_apply]
 
 /-- **The highest quantum degree of a B-adequate diagram**: its bracket homology in height `n` and
@@ -180,7 +180,7 @@ theorem homologyπ_khovanovBracketHomologyAllBIso_hom (hB : D.IsBAdequate) :
     XIsoHomologyOfDEqZero_inv, eqToIso.hom, LinearEquiv.toModuleIso_hom, Category.assoc]
   rw [isoHomologyπ_hom_inv_id_assoc]
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     Khovanov.circlePieceEquivOfUnique_apply, Module.Basis.coord_apply, Submodule.subtype_apply]
 
 end PDCode

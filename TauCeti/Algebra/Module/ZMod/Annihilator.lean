@@ -89,7 +89,7 @@ theorem eq_ker_compl₂_subtype_iff_forall_eq_zero_and_natCard_mul_eq_zmod [Fini
   have : Finite (N →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have : Finite M := Finite.of_injective e he.1
   have hle : U ≤ (e.compl₂ H.subtype).ker ↔ ∀ x ∈ U, ∀ y ∈ H, e x y = 0 := by
-    simp only [IsConcreteLE.le_iff, mem_ker, AddMonoidHom.ext_iff, compl₂_apply, zero_apply,
+    simp only [IsMemLE.le_iff_mem_imp_mem, mem_ker, AddMonoidHom.ext_iff, compl₂_apply, zero_apply,
       Subtype.forall, AddSubgroup.subtype_apply]
   constructor
   · intro h

@@ -203,7 +203,7 @@ private theorem extend_descendedMatrixLinearEquiv
     apply (Matrix.stdBasis (finiteSplittingField K A e) (Fin n) (Fin n)).ext
     rintro ⟨i, j⟩
     simp only [f, g, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-      AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_coe]
+      AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap]
     rw [Matrix.stdBasis_eq_single]
     rw [descendedMatrixLinearEquiv_single, extendToSplittingField_descendedMatrixUnit]
     congr 1

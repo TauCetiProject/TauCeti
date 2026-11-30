@@ -252,7 +252,7 @@ theorem firstJetMatrix_mulVec [Fintype σ] [DecidableEq σ] (f : restrictTotalDe
       Function.uncurry (firstJetMap P d f) := by
   -- `MvPolynomial.jetEval_eq_mulVec` needs the column instance on the set of exponents.
   let _ : Fintype {s : σ →₀ ℕ | s.degree ≤ d} := Finsupp.fintypeDegreeLe d
-  simp only [firstJetMap, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [firstJetMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.coe_curry, Function.uncurry_curry, jetEval_eq_mulVec]
   congr 1
   funext s

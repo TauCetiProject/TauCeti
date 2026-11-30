@@ -153,7 +153,7 @@ theorem oneEquiv_torusFamilyHomologyMarking
     exact exteriorPower.oneEquiv_naturality _
   have happ := LinearMap.congr_fun hnat
     ((LinearMap.range (P y)).orbitRelQuotientHomologyEquiv 1 d)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at happ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at happ
   rw [torusFamilyHomologyMarking_apply, torusFamilyMarking_apply, happ]
   exact congrArg _ (Subtype.ext
     (Submodule.coe_oneEquiv_orbitRelQuotientHomologyEquiv (LinearMap.range (P y)) d))
@@ -240,7 +240,7 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
   have happ := LinearMap.congr_fun hexterior
     ((LinearMap.range (P₀ y₀)).orbitRelQuotientHomologyEquiv n
       (ContinuousMap.singularHomologyMap ℤ n e₀s c))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at happ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at happ
   rw [torusFamilyHomologyMarking_apply, torusFamilyHomologyMarking_apply, hhom, happ]
 
 /-- **An affine map of torus fibers is homotopic to its linear part.** If a continuous map `g`

@@ -195,7 +195,7 @@ theorem quotientJacobsonMulOppositeRingEquiv_symm_op_mk (x : R) :
 algebra `R` over a commutative ring `k`. -/
 noncomputable def quotientJacobsonMulOppositeAlgEquiv (k : Type*) [CommRing k] [Algebra k R] :
     (Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) ≃ₐ[k] (R ⧸ Ring.jacobson R)ᵐᵒᵖ :=
-  .ofRingEquiv (f := quotientJacobsonMulOppositeRingEquiv R) fun c ↦ by
+  .ofCommutes (f := quotientJacobsonMulOppositeRingEquiv R) fun c ↦ by
     rw [← Ideal.Quotient.mk_algebraMap, MulOpposite.algebraMap_apply,
       quotientJacobsonMulOppositeRingEquiv_mk, Ideal.Quotient.mk_algebraMap,
       MulOpposite.algebraMap_apply]

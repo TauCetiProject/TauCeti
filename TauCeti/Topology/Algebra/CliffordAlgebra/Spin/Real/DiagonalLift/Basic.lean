@@ -224,7 +224,7 @@ theorem coe_symm_spinToSpecialOrthogonal_matrixSpecialOrthogonalSpinDiagonalLift
   apply _root_.Matrix.toLin'.injective
   rw [_root_.Matrix.toLin'_toMatrix']
   refine LinearMap.ext fun x ↦ ?_
-  rw [← Fin.append_castAdd_natAdd (m := k) (n := k) (f := x), LinearEquiv.coe_coe]
+  rw [← Fin.append_castAdd_natAdd (m := k) (n := k) (f := x), LinearEquiv.coe_toLinearMap]
   simp [realCliffordSpecialOrthogonalBlockSum_apply_append, LinearMap.funLeft,
     _root_.Matrix.fromBlocks_mulVec, Fin.append_comp_finSumFinEquiv,
     Fin.sumElim_comp_finSumFinEquiv_symm]

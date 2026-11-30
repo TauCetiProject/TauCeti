@@ -257,7 +257,7 @@ theorem isFiniteProductOfStandardTameCovers_of_etale (K A : Type*) [Field K] [Is
   let eAlg : A ≃ₐ[K[T;T⁻¹]]
       ∀ C : ConnectedComponents (PrimeSpectrum A),
         A ⧸ PrimeSpectrum.connectedComponentsIdeal C :=
-    AlgEquiv.ofRingEquiv (f := PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal (R := A))
+    AlgEquiv.ofCommutes (f := PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal (R := A))
       fun r ↦ funext fun C ↦ by
         rw [PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal_apply, Pi.algebraMap_apply,
           IsScalarTower.algebraMap_apply K[T;T⁻¹] A (A ⧸ PrimeSpectrum.connectedComponentsIdeal C),

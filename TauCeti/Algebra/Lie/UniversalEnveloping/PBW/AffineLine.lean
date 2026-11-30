@@ -117,7 +117,7 @@ theorem orderedEval_ι_bijective :
         Finsupp.equivFunOnFinite.symm ![s 1, s 0] := by
       ext i
       fin_cases i <;> simp
-    rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, coe_basisMonomials, orderedEval_monomial,
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, coe_basisMonomials, orderedEval_monomial,
       one_smul, hs, Module.Basis.pbwBasis_eq_prod_pow_fin]
     simp [List.finRange_succ, translationFirstBasis_zero, translationFirstBasis_one]
   rw [h]

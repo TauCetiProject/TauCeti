@@ -254,7 +254,7 @@ theorem coverEquiv_lie
         (coverEquiv D D' φ g hg γ).toLinearMap := by
     refine linearMap_ext (fun y => linearMap_ext (fun z => ?_) fun b => ?_)
       fun a => linearMap_ext (fun z => ?_) fun b => ?_ <;>
-      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
         bracketBilin_apply_apply]
     · simp
     · simp only [cartan_lie_root, map_zsmul, coverEquiv_cartan, coverEquiv_root,
@@ -275,7 +275,7 @@ theorem coverEquiv_id :
     coverEquiv D D (MonoidHom.id (SignCover B)) (LinearEquiv.refl ℤ (I → ℤ)) (by simp)
       (LinearEquiv.refl ℤ Y) = LinearEquiv.refl ℤ _ := by
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => by simp) fun a => ?_)
-  rw [LinearEquiv.coe_coe, coverEquiv_root, SignCover.sectionSign_id, one_smul]
+  rw [LinearEquiv.coe_toLinearMap, coverEquiv_root, SignCover.sectionSign_id, one_smul]
   congr 1
   ext
   simp
@@ -290,7 +290,7 @@ theorem coverEquiv_trans (ψ : SignCover B' →* SignCover B'') (g' : (J → ℤ
     (coverEquiv D D' φ g hg γ).trans (coverEquiv D' D'' ψ g' hg' γ') =
       coverEquiv D D'' (ψ.comp φ) (g.trans g') (fun a b => by simp [hg', hg]) (γ.trans γ') := by
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => by simp) fun a => ?_)
-  rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.trans_apply, coverEquiv_root,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, coverEquiv_root,
     map_zsmul_unit, coverEquiv_root, coverEquiv_root, smul_smul,
     SignCover.sectionSign_comp ψ φ (g := g.toLinearMap) hinl hright,
     coe_normTwoShellEquivOfIsometry_apply]
@@ -402,7 +402,7 @@ theorem reindex_eq_coverEquiv (hB : B.IsSymm) :
         (LinearEquiv.funCongrLeft ℤ ℤ e.symm)
         (fun a b => by subst he; exact comp_equiv_symm_dotProduct_reindex_mulVec e B a b) γ := by
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => by simp) fun a => ?_)
-  rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, reindex_root, coverEquiv_root,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, reindex_root, coverEquiv_root,
     SignCover.sectionSign_reindex, normTwoShellEquivOfIsometry_funCongrLeft he]
 
 variable {D D' γ}
@@ -446,7 +446,7 @@ variable (D) in
 theorem reindex_refl :
     reindex D D (Equiv.refl I) (by simp) (LinearEquiv.refl ℤ Y) = LinearEquiv.refl ℤ _ := by
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => by simp) fun a => ?_)
-  simp only [LinearEquiv.coe_coe, reindex_root, inversionSign_refl, one_smul,
+  simp only [LinearEquiv.coe_toLinearMap, reindex_root, inversionSign_refl, one_smul,
     LinearEquiv.refl_apply]
   congr 1
   exact Subtype.ext (by simp)
@@ -458,9 +458,9 @@ theorem reindex_trans (hB : B.IsSymm) (f : J ≃ K) (hf : B'.reindex f f = B'')
       reindex D D'' (e.trans f) (by rw [← hf, ← he]; ext; simp) (γ.trans γ') := by
   subst he hf
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => ?_) fun a => ?_)
-  · rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.trans_apply, reindex_cartan,
+  · rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, reindex_cartan,
       reindex_cartan, reindex_cartan, LinearEquiv.trans_apply]
-  rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.trans_apply, reindex_root,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, reindex_root,
     map_zsmul_unit, reindex_root, reindex_root, smul_smul, coe_normTwoShellCongr_apply,
     inversionSign_trans B e hB f]
   congr 2

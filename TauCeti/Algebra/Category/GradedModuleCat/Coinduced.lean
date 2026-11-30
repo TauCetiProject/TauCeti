@@ -171,7 +171,7 @@ private theorem map_coinducedSingleSubmodule_restrictScalars :
       (coinducedSingleCarrier 𝒜 V).comap (coextendScalarsBaseEquiv k A V).toLinearMap := by
     ext ψ
     rw [Submodule.restrictScalars_mem, mem_coinducedSingleSubmodule_iff, Submodule.mem_comap,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
   rw [hcomap]
   exact Submodule.map_comap_eq_of_surjective (coextendScalarsBaseEquiv k A V).surjective _
 
@@ -247,7 +247,7 @@ private theorem coinducedSingleApply_eq_baseEquiv (x : coinducedSingle 𝒜 V) :
     coinducedSingleApply x =
       coextendScalarsBaseEquiv k A V
         (x.val : (ModuleCat.coextendScalars (algebraMap k A)).obj (ModuleCat.of k V)) := by
-  rw [coinducedSingleApply, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe]
+  rw [coinducedSingleApply, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
   exact coinducedSingleCarrierEquiv_apply_val 𝒜 V x
 
 /-- Elements of `coinducedSingle` are determined by their underlying `k`-linear maps. -/
@@ -493,7 +493,7 @@ private theorem coinducedSingleApply_coinducedSingleShiftLiftCarrier
     {M : GradedModuleCat.{max uA v} 𝒜} (n : ℤ) (f : M.grading.piece n →ₗ[k] V) (x : M) (b : A) :
     coinducedSingleApply (coinducedSingleShiftLiftCarrier n f x) b =
       f (DirectSum.decompose M.grading.piece (b • x) n) := by
-  rw [coinducedSingleShiftLiftCarrier, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [coinducedSingleShiftLiftCarrier, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     coinducedSingleApply_toCoinducedSingle, LinearMap.codRestrict_apply,
     coinducedSingleShiftLiftLinear_apply]
 

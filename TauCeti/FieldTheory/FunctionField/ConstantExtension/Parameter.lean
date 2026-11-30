@@ -906,7 +906,7 @@ theorem isFractionRing_ratFunc_tensorProduct_tensorProduct [IsDomain (F ⊗[k] K
   let _ := towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   have := isScalarTower_towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   exact _root_.IsFractionRing.of_algEquiv <|
-    AlgEquiv.ofRingEquiv
+    AlgEquiv.ofCommutes
       (f := (fractionFieldTowerTensorEquiv (k := k) (K := K) (Q₂ := FractionRing (F ⊗[k] K))
         (algebraMap_towerFractionRingAlgebra_comm
           (k := k) (K := K) (E := RatFunc k) F (RatFunc K))).symm.toRingEquiv) fun x ↦ by

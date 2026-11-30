@@ -366,7 +366,7 @@ private theorem hasOrderedTriangularization_of_basis {ρ : G →* GL (Fin n) F}
   have hconj : ((B⁻¹ * ρ g * B : GL (Fin n) F) : Matrix (Fin n) (Fin n) F) =
       LinearMap.toMatrix b b (Matrix.toLin' (ρ g : Matrix (Fin n) (Fin n) F)) := by
     rw [← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b e b e,
-      LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin', Units.val_mul, Units.val_mul,
+      LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin, Units.val_mul, Units.val_mul,
       val_inv_unitOfInvertible, val_unitOfInvertible,
       invOf_eq_right_inv (e.toMatrix_mul_toMatrix_flip b)]
   rw [hconj]
@@ -384,7 +384,7 @@ theorem IsDetOrdinary.hasOrderedTriangularization {ρ : G →* GL (Fin n) F}
     (Matrix.toLinAlgEquiv' : Matrix (Fin n) (Fin n) F ≃ₐ[F] _).toRingEquiv.toMonoidHom.comp
       ((Units.coeHom _).comp ρ)
   have hlin (M : Matrix (Fin n) (Fin n) F) : Matrix.toLinAlgEquiv' M = Matrix.toLin' M :=
-    LinearMap.ext fun v ↦ by rw [Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply]
+    LinearMap.ext fun v ↦ by rw [Matrix.toLinAlgEquiv'_apply, Matrix.mulVecLin_apply]
   have hρV (g : G) : ρV g = Matrix.toLin' (ρ g : Matrix (Fin n) (Fin n) F) := by
     simp [ρV, hlin]
   set χV : Fin n → G →* F := fun i ↦ (Units.coeHom F).comp (χ i)
@@ -401,7 +401,7 @@ theorem IsDetOrdinary.hasOrderedTriangularization {ρ : G →* GL (Fin n) F}
     refine Fintype.linearIndependent_iff.mp
       ((linearIndependent_monoidHom G F).comp χV hχV) _ (funext fun g ↦ ?_)
     have htr := hctr g
-    rw [hρV, Matrix.trace_toLin'_eq, trace_eq_neg_charpoly_nextCoeff, h.charpoly_eq,
+    rw [hρV, Matrix.trace_mulVecLin_eq, trace_eq_neg_charpoly_nextCoeff, h.charpoly_eq,
       prod_X_sub_C_nextCoeff, neg_neg] at htr
     simp only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, smul_eq_mul, sub_mul,
       one_mul, Finset.sum_sub_distrib, Pi.zero_apply]

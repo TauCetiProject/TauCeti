@@ -209,7 +209,7 @@ theorem toMatrix_eq_transpose_iff (c : Basis ι R V) (c' : Basis ι' R V') (e : 
     e'.ext fun l ↦ c.ext fun k ↦ by
       have hkl := _root_.congr_fun₂ h k l
       rw [toMatrix_apply, transpose_apply, toMatrix_apply] at hkl
-      conv_lhs => rw [comp_apply, LinearEquiv.coe_coe, ← e.sum_repr (g (e' l)), map_sum]
+      conv_lhs => rw [comp_apply, LinearEquiv.coe_toLinearMap, ← e.sum_repr (g (e' l)), map_sum]
       simp [hkl, Finsupp.single_apply]
   refine ⟨key g, fun hg ↦ ?_⟩
   -- The map with the transposed matrix satisfies the same identity, so it is `g`.

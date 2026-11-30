@@ -87,7 +87,7 @@ private theorem evalOne_injective : Function.Injective (evalOne M I) :=
 
 private theorem range_evalOne :
     Set.range (evalOne M I) = Submodule.torsionBySet R M (I : Set R) := by
-  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype]
   rw [((I.quotientLinearMapEquivTorsionBySet M).surjective.comp
     ModuleCat.homLinearEquiv.surjective).range_comp, Subtype.range_coe]

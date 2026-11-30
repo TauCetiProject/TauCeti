@@ -113,7 +113,7 @@ private noncomputable def tensorShearMulRightBaseChangeAux :
 `A ⊗[R] H`: pullback by `(x, g, h) ↦ (x, g, gh)` fixes the coordinates `(x, g)`. -/
 noncomputable def tensorShearMulRightBaseChange :
     (A ⊗[R] H) ⊗[R] H ≃ₐ[A ⊗[R] H] (A ⊗[R] H) ⊗[R] H :=
-  AlgEquiv.ofRingEquiv (f := (tensorShearMulRightBaseChangeAux A).toRingEquiv) fun z ↦ by
+  AlgEquiv.ofCommutes (f := (tensorShearMulRightBaseChangeAux A).toRingEquiv) fun z ↦ by
     simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
     induction z with
     | tmul a h => simp [tensorShearMulRightBaseChangeAux]

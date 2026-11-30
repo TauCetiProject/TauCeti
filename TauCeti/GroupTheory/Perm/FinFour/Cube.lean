@@ -98,7 +98,7 @@ theorem mem_cubeRotationGroup_iff {A : SpecialLinearGroup (Fin 3) ℤ} :
   have key (ε : Fin 3 → ℤˣ) (σ : Perm (Fin 3)) : monomialEquiv ε σ = SpecialLinearGroup.toLin' A ↔
       ∀ i j, A i j = if σ j = i then (ε j : ℤ) else 0 := by
     rw [eq_comm, ← LinearEquiv.toLinearMap_inj, SpecialLinearGroup.toLin'_to_linearMap,
-      ← LinearMap.toMatrix'.injective.eq_iff, LinearMap.toMatrix'_toLin', ← Matrix.ext_iff]
+      ← LinearMap.toMatrix'.injective.eq_iff, Matrix.toMatrix'_mulVecLin, ← Matrix.ext_iff]
     simp only [toMatrix'_monomialEquiv]
   simp only [cubeRotationGroup, Subgroup.mem_comap, mem_monomialGroup, key]
   exact exists_comm
@@ -114,7 +114,7 @@ theorem mulVec_mul_self_of_mem_cubeRotationGroup {A : SpecialLinearGroup (Fin 3)
     (hA : A ∈ cubeRotationGroup) (v : Fin 3 → ℤˣ) (i : Fin 3) :
     (A *ᵥ fun j ↦ (v j : ℤ)) i * (A *ᵥ fun j ↦ (v j : ℤ)) i = 1 := by
   obtain ⟨ε, σ, h⟩ := exists_monomialEquiv_eq_of_mem_cubeRotationGroup hA
-  rw [← Matrix.toLin'_apply, ← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
+  rw [← Matrix.mulVecLin_apply, ← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
     ← Units.val_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one]
 
 /-- A rotation of the cube is an orthogonal matrix: `Aᵀ A = 1`. -/
@@ -150,7 +150,7 @@ theorem cubeRotationGroup_smul_apply_of_monomialEquiv {A : cubeRotationGroup}
     {ε : Fin 3 → ℤˣ} {σ : Perm (Fin 3)} (h : monomialEquiv ε σ = SpecialLinearGroup.toLin' A.val)
     (v : Fin 3 → ℤˣ) (i : Fin 3) : (A • v) i = ε (σ.symm i) * v (σ.symm i) :=
   Units.ext <| by
-    rw [coe_cubeRotationGroup_smul_apply, ← Matrix.toLin'_apply, ← SpecialLinearGroup.toLin'_apply,
+    rw [coe_cubeRotationGroup_smul_apply, ← Matrix.mulVecLin_apply, ← SpecialLinearGroup.toLin'_apply,
       ← h, monomialEquiv_apply, Units.val_mul]
 
 instance : MulAction cubeRotationGroup (Fin 3 → ℤˣ) where
@@ -358,7 +358,7 @@ theorem cubeBodyDiagonalHom_injective : Function.Injective cubeBodyDiagonalHom :
     exact LinearEquiv.ext fun x ↦ funext fun i ↦ by simp [← Perm.inv_def]
   · -- The antipodal map `-1` has determinant `-1`, so it is not in `SL(3, ℤ)`.
     have hA1 : (A.val : Matrix (Fin 3) (Fin 3) ℤ) = -1 := by
-      rw [← LinearMap.toMatrix'_toLin' (A.val : Matrix (Fin 3) (Fin 3) ℤ),
+      rw [← Matrix.toMatrix'_mulVecLin (A.val : Matrix (Fin 3) (Fin 3) ℤ),
         ← SpecialLinearGroup.toLin'_to_linearMap, ← h]
       ext i j
       rw [toMatrix'_monomialEquiv]

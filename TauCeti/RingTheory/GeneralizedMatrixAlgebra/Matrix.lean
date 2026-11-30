@@ -48,7 +48,7 @@ variable (A n : Type*) [CommSemiring A] [Fintype n] [DecidableEq n]
 entry followed by Mathlib's `Matrix.uniqueRingEquiv`, upgraded to an `A`-algebra isomorphism. -/
 private def scalarCornerEquiv (i : n) :
     (isIdempotentElem_single_one (α := A) i).Corner ≃ₐ[A] Matrix (Fin 1) (Fin 1) A :=
-  (cornerSingleOneAlgEquiv A i).trans <| AlgEquiv.ofRingEquiv (f := uniqueRingEquiv.symm) fun a ↦ by
+  (cornerSingleOneAlgEquiv A i).trans <| AlgEquiv.ofCommutes (f := uniqueRingEquiv.symm) fun a ↦ by
     ext k l
     simp only [Subsingleton.elim k l, algebraMap_matrix_apply, ↓reduceIte]
     -- `uniqueRingEquiv` multiplies matrices over `Fin 1` with the instances `Unique.fintype` and

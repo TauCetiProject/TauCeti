@@ -146,8 +146,8 @@ private lemma exists_extension_pair [FiniteDimensional ℝ V] [FiniteDimensional
       simp only [map_sub]
       exact sub_eq_zero.2 (h₁.symm.trans h₂)
     simpa using add_mem (hco hmem) s₀.property
-  · obtain ⟨v, hv, hvS⟩ := IsConcreteLE.not_le_iff_exists.1 hco
-    obtain ⟨v', hv', hv'T⟩ := IsConcreteLE.not_le_iff_exists.1
+  · obtain ⟨v, hv, hvS⟩ := not_le_iff_exists_mem_notMem.1 hco
+    obtain ⟨v', hv', hv'T⟩ := not_le_iff_exists_mem_notMem.1
       (mt (orthogonal_domain_le g hdim hinj hiso) hco)
     exact ⟨v, hvS, v', hv'T, fun s => (mem_orthogonal_iff.1 hv' _
       (LinearMap.mem_range_self g.toFun s)).trans (mem_orthogonal_iff.1 hv _ s.property).symm⟩
@@ -299,9 +299,9 @@ theorem exists_isSymplectomorphism_map_eq [FiniteDimensional ℝ V] [FiniteDimen
         hL'.symplecticForm_apply_eq_zero (f x).property (f y).property]
   refine ⟨e, he, le_antisymm ?_ fun y hy ↦ ⟨f.symm ⟨y, hy⟩, (f.symm ⟨y, hy⟩).property, ?_⟩⟩
   · rintro _ ⟨x, hx, rfl⟩
-    rw [LinearEquiv.coe_coe, hext ⟨x, hx⟩]
+    rw [LinearEquiv.coe_toLinearMap, hext ⟨x, hx⟩]
     exact (f ⟨x, hx⟩).property
-  · rw [LinearEquiv.coe_coe, hext, LinearEquiv.apply_symm_apply]
+  · rw [LinearEquiv.coe_toLinearMap, hext, LinearEquiv.apply_symm_apply]
 
 end SymplecticForm
 

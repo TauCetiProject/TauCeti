@@ -63,7 +63,7 @@ private theorem map_homSelfLinearEquiv_range (X : ModuleCat.{u} R) (f : R) :
     rw [Linear.smul_comp, Category.id_comp, map_smul]
   ext x
   simp only [Submodule.mem_map, LinearMap.mem_range, Linear.leftComp_apply,
-    smulShortComplex_f_eq_smul_id, LinearEquiv.coe_coe, Submodule.mem_smul_pointwise_iff_exists,
+    smulShortComplex_f_eq_smul_id, LinearEquiv.coe_toLinearMap, Submodule.mem_smul_pointwise_iff_exists,
     Submodule.mem_top, true_and]
   constructor
   · rintro ⟨_, ⟨g, rfl⟩, rfl⟩

@@ -872,7 +872,7 @@ noncomputable def typeDGraphHalfSpinLieModuleEquiv (hn : 2 ≤ n) (hline : P.lin
     map_lie' := fun {A s} => by
       simp only [LieRingModule.compLieHom_apply, LieHom.coe_comp, Function.comp_apply,
         LieEquiv.coe_toLieHom, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [typeDGraphHalfSpinEquiv_typeDSpinPlusLieRep, typeDGraphLieEquiv_typeDGraphLieEquiv] }
 
 /-- The Lie module form of the fork exchange is the linear fork exchange of the half-spin

@@ -131,8 +131,8 @@ theorem card_quotient_range_mulVecLin_eq_card_quotient_span_det [IsPrincipalIdea
     {A : Matrix ι ι R} (hA : A.det ≠ 0) :
     Nat.card ((ι → R) ⧸ LinearMap.range A.mulVecLin) = Nat.card (R ⧸ Ideal.span {A.det}) := by
   have h := LinearMap.card_quotient_range_eq_card_quotient_span_det
-    (f := toLin' A) (by rwa [LinearMap.det_toLin'])
-  rwa [LinearMap.det_toLin', toLin'_apply'] at h
+    (f := toLin' A) (by rwa [Matrix.det_mulVecLin])
+  rwa [Matrix.det_mulVecLin, toLin'_apply'] at h
 
 /-- **The index of an image lattice over a discrete valuation ring.** For a square matrix `A`
 over a discrete valuation ring whose determinant is associated to `ϖ ^ k` for a uniformizer `ϖ`,

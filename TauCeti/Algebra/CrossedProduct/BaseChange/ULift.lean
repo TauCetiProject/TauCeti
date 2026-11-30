@@ -180,7 +180,7 @@ private theorem uliftEquiv_crossedProductClass (c : TwoCocycle K E) :
   -- `ULift K ⊗[K] A ≃ ULift A ≃ (crossed product of the lifted cocycle) ≃ (crossed product on F)`
   let A := CrossedProduct c
   let tensorEquiv : ULift.{w} K ⊗[K] A ≃ₐ[ULift.{w} K] ULift.{w} A :=
-    AlgEquiv.ofRingEquiv
+    AlgEquiv.ofCommutes
       (f := (((Algebra.TensorProduct.congr (ULift.algEquiv (R := K) (A := K)) AlgEquiv.refl).trans
         (Algebra.TensorProduct.lid K A)).trans ULift.algEquiv.symm).toRingEquiv) fun r ↦ by
       apply ULift.down_injective

@@ -275,7 +275,7 @@ theorem IsContactForm.exists_linearEquiv_eq_stdContact [FiniteDimensional ℝ E]
         ∀ v w, mextDeriv α.val x ![v, w] = stdContactBilinForm ℝ n (e v) (e w) := by
   obtain ⟨n, e, ha, hB⟩ := (hα x).exists_linearEquiv_eq_stdContact (isAlt_bilinFormAt _ x)
   refine ⟨n, e, fun v ↦ ?_, fun v w ↦ ?_⟩
-  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   · simpa [bilinFormAt_apply, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply] using
       (LinearMap.congr_fun₂ hB v w).symm
 

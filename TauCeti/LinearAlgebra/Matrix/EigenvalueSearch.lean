@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 -- supplies `Matrix.isUnit_iff_isUnit_det` and `Matrix.coe_units_inv`. Not `public` for the same
 -- reason.
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
--- `Matrix.spectrum_toLin'`, `Matrix.spectrum_diagonal`,
+-- `Matrix.spectrum_mulVecLin`, `Matrix.spectrum_diagonal`,
 -- `Module.End.hasEigenvalue_iff_mem_spectrum`, and the `spectrum` API itself, including
 -- `spectrum.units_conjugate`.
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
@@ -123,7 +123,7 @@ theorem mem_eigenvalueSearch_iff_mem_spectrum : a ∈ eigenvalueSearch A ↔ a �
 /-- The search finds the eigenvalues of the endomorphism that `A` defines on `n → F`. -/
 theorem mem_eigenvalueSearch_iff_hasEigenvalue :
     a ∈ eigenvalueSearch A ↔ Module.End.HasEigenvalue (Matrix.toLin' A) a := by
-  rw [mem_eigenvalueSearch_iff_mem_spectrum, ← Matrix.spectrum_toLin',
+  rw [mem_eigenvalueSearch_iff_mem_spectrum, ← Matrix.spectrum_mulVecLin,
     Module.End.hasEigenvalue_iff_mem_spectrum]
 
 /-- A scalar is found by the search exactly when it has a nonzero eigenvector. -/

@@ -298,7 +298,7 @@ def derivative (Y : LeftInvariantDerivation I G) (hY : Y ∈ Submodule.span ℝ 
     refine WithSeminorms.continuous_of_isBounded (withSeminorms I π X) (withSeminorms I π X) _
       (Seminorm.IsBounded.of_real fun k ↦ ⟨{k + 1}, ∑ i, |c i|, fun v ↦ ?_⟩)
     simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply]
+      LinearEquiv.coe_toLinearMap, linearEquiv_apply, linearEquiv_symm_apply]
     exact wordSeminorm_lieSmoothVectorsDerivative_le_of_eq_sum X k c hc.symm v.toSmooth
 
 /-- The continuous derived action `dπ(Y)` is the derived action on the smooth vectors. -/

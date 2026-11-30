@@ -151,7 +151,7 @@ theorem fiberwiseSplit_sum_map [DecidableEq σ'] [DecidableEq τ']
         (TensorProduct.map (fiberwiseSplit f) (fiberwiseSplit g)) := by
   refine TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_)
   simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TensorProduct.map_tmul]
+    LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
   apply (circleDuality R (σ ⊕ τ)).injective
   apply LinearMap.ext
   intro z
@@ -442,7 +442,7 @@ theorem isHomogeneous_insertCircle (b : Bool) :
     convert circleBasis_mem_circleQuantumGrading_piece (R := R) fun _ : Unit ↦ b using 2
     simp [labelingQuantumDegree_def]
   rw [insertCircle_apply]
-  simpa only [add_zero, LinearEquiv.coe_coe] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
     (InternalGrading.tmul_mem_tensorProduct _ _ hx hb)
 
 /-- Deleting a circle labelled `1` lowers the quantum degree by one, and deleting it labelled

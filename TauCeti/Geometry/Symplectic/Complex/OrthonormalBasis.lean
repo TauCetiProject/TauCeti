@@ -842,7 +842,7 @@ private theorem frameRotation_mem_specialOrthogonalGroup (hQ : ∀ v, Q v = -‖
       exact hg
     refine (LinearMap.det_restrictScalars_eq_normSq
       (Matrix.toLin' (g : Matrix (Fin 2) (Fin 2) ℂ))).trans ?_
-    rw [LinearMap.det_toLin']
+    rw [Matrix.det_mulVecLin]
     exact_mod_cast hn
 
 /-- The rotation `frameRotation e g` commutes with `J` for a unitary frame `e`, because the complex
@@ -896,7 +896,7 @@ theorem exists_complexCoords_apply_eq_mulVec_of_norm_map (h₀ : J (e 0) = e 1)
         C.symm.toLinearMap ∘ₗ (WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).toLinearMap
       norm_map' x := by
         obtain ⟨z, rfl⟩ := (WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).symm.surjective x
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           IsComplexLinearMap.toComplexLinearMap_apply, WithLp.coe_symm_linearEquiv,
           WithLp.coe_linearEquiv, hCv]
         rw [OrthonormalBasis.norm_toLp_complexCoords (n := 2), hA, hC] }
@@ -908,7 +908,7 @@ theorem exists_complexCoords_apply_eq_mulVec_of_norm_map (h₀ : J (e 0) = e 1)
   rw [MulEquiv.apply_symm_apply, LinearIsometry.toLinearIsometryEquiv_apply] at h
   dsimp only at h
   rw [← h]
-  simp only [L, LinearIsometry.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [L, LinearIsometry.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     IsComplexLinearMap.toComplexLinearMap_apply, WithLp.coe_linearEquiv,
     WithLp.coe_symm_linearEquiv, WithLp.ofLp_toLp, hCv]
   rw [← hCv v, LinearEquiv.symm_apply_apply]
@@ -942,7 +942,7 @@ noncomputable def unitaryGroupFrameEquiv (hQ : ∀ v, Q v = -‖v‖ ^ 2) (h₀ 
         obtain ⟨v, rfl⟩ := (e.complexCoords 2).surjective z
         have h' := congrArg (fun A : J.unitaryGroup Q ↦ e.complexCoords 2
           (((A : QuadraticMap.specialOrthogonalGroup Q) : V ≃ₗ[ℝ] V) v)) h
-        simpa only [Matrix.toLin'_apply] using
+        simpa only [Matrix.mulVecLin_apply] using
           (complexCoords_frameRotation_apply g v).symm.trans
             (h'.trans (complexCoords_frameRotation_apply g' v)),
       fun A ↦ by

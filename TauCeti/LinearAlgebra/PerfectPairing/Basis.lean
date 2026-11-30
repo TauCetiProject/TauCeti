@@ -71,7 +71,7 @@ theorem isPerfPair_of_apply_eq_ite (b : Basis ι R M) (c : Basis κ R N) (B : M 
   have : Module.Free R N := .of_basis c
   have key : B = (b.equiv c.dualBasis e).toLinearMap :=
     b.ext fun i => c.ext fun j => by
-      rw [LinearEquiv.coe_coe, equiv_apply, dualBasis_apply_self, h]
+      rw [LinearEquiv.coe_toLinearMap, equiv_apply, dualBasis_apply_self, h]
   rw [key]
   infer_instance
 

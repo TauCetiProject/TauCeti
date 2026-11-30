@@ -120,7 +120,7 @@ instance [Algebra.IsAlgebraic K L] [Subsingleton (X ≃ₐ[RatFunc L] X)]
   have : Algebra.IsAlgebraic E₀ L := .tower_top (K := K) E₀
   refine DescentDatum.IsContinuous.of_openSubgroup_fixes_embedding
     (DescentDatum.ofSubsingleton K h) M₀ E₀.fixingSubgroup_isOpen fun σ hσ y ↦ ?_
-  let σ' : L ≃ₐ[E₀] L := AlgEquiv.ofRingEquiv (f := (σ : L ≃+* L))
+  let σ' : L ≃ₐ[E₀] L := AlgEquiv.ofCommutes (f := (σ : L ≃+* L))
     fun c ↦ (IntermediateField.mem_fixingSubgroup_iff E₀ σ).mp hσ c c.property
   have : Subsingleton (X.conj (σ : L ≃+* L) ≃ₐ[RatFunc L] X) :=
     AlgEquiv.subsingleton_of_subsingleton_aut

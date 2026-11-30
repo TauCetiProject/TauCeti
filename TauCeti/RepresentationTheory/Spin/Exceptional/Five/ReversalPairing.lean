@@ -79,7 +79,7 @@ theorem exists_eq_mul_stdSymplecticBilinForm_of_isInvariantForm
     rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
   refine ⟨c, fun s t => ?_⟩
   have h := LinearMap.BilinForm.congr_fun hc (e s) (e t)
-  simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+  simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
     LinearMap.smul_apply, smul_eq_mul] at h
   rwa [he, he] at h
 

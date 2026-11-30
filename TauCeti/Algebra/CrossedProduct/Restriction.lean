@@ -165,7 +165,7 @@ theorem repr_restrictHom (a : CrossedProduct (c.restrict L)) :
     (basis c).repr (restrictHom (L := L) c a) =
       Finsupp.mapDomain (AlgEquiv.restrictScalars K) ((basis (c.restrict L)).repr a) := by
   simp only [restrictHom, AlgHom.ofLinearMap_apply, LinearMap.restrictScalars_apply,
-    restrictionLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    restrictionLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Finsupp.lmapDomain_apply]
 
 /-- Restriction of crossed products is injective. -/
@@ -222,7 +222,7 @@ theorem range_restrictHom_eq_centralizer [NoZeroDivisors E] :
       have h := congrArg (fun b => (basis c).repr b σ) (ha _ ⟨x, rfl⟩)
       simp only [← smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_mul_inc] at h
       exact mul_left_cancel₀ hn (h.symm.trans (mul_comm _ _))
-    exact hσ ⟨AlgEquiv.ofRingEquiv (f := σ.toRingEquiv) hfix,
+    exact hσ ⟨AlgEquiv.ofCommutes (f := σ.toRingEquiv) hfix,
       AlgEquiv.ext fun _ => rfl⟩
 
 /-- The restricted crossed product is canonically equivalent as a `K`-algebra to the

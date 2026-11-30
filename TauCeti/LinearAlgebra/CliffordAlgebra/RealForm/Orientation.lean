@@ -47,9 +47,9 @@ theorem det_realCliffordFormZeroReindex (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       Matrix.toLin' (σ.permMatrix ℝ) :=
     LinearMap.ext fun x ↦ funext fun i ↦ by
       rw [LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv,
-        realCliffordFormZeroReindex_apply, Matrix.toLin'_apply, Matrix.permMatrix_mulVec,
+        realCliffordFormZeroReindex_apply, Matrix.mulVecLin_apply, Matrix.permMatrix_mulVec,
         Function.comp_apply]
-  rw [hlin, LinearMap.det_toLin', Matrix.det_permutation]
+  rw [hlin, Matrix.det_mulVecLin, Matrix.det_permutation]
 
 /-- Composing a coordinate reindexing `realCliffordFormZeroReindex e` with the order-preserving
 rank cast `realCliffordFormCongr h rfl` has determinant equal to the sign of the forward permutation

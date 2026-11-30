@@ -136,7 +136,7 @@ private theorem exteriorPowerToHomology_naturality (n : ℕ) (w : ⋀[ℤ]^n L) 
     ext l
     apply (firstHomologyEquiv L').injective
     apply Subtype.ext
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.apply_symm_apply, LinearMap.coe_restrict_apply]
     exact (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
       L'.toAddSubgroup f.toAddMonoidHom hf ⟨_, L.continuous_orbitRelQuotientMap L' hfL hf⟩

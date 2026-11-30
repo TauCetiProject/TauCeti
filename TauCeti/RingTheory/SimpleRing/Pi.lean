@@ -222,6 +222,6 @@ theorem AlgEquiv.exists_equiv_factors {K : Type*} [CommSemiring K]
   obtain ⟨σ, hσ⟩ := f.toRingEquiv.exists_equiv_factors
   refine ⟨σ, fun i ↦ ?_⟩
   obtain ⟨e, he⟩ := hσ i
-  refine ⟨AlgEquiv.ofRingEquiv (f := e) (fun r ↦ ?_), he⟩
+  refine ⟨AlgEquiv.ofCommutes (f := e) (fun r ↦ ?_), he⟩
   exact (he (algebraMap K (∀ i, A i) r)).symm.trans
     (congrFun (f.commutes r) (σ i))

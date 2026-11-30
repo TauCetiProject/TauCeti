@@ -138,7 +138,7 @@ theorem compatibleEquiv_symm_naturality
         (D.compatibleEquiv I hc).symm.toLinearMap := by
   ext x : 1
   apply D.compatibleMap_injective I'
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     D.compatibleMap_compatibleEquiv_symm I hc,
     D.compatibleMap_compatibleEquiv_symm I' hc] using
     D.compatibleMap_naturality_apply η ((D.compatibleEquiv I hc).symm x)
@@ -163,7 +163,7 @@ theorem sectionsEquiv_symm_naturality
       (SemimoduleCat.sectionsMap η).comp (D.sectionsEquiv I hc hinj).symm.toLinearMap := by
   ext s : 1
   apply D.sectionsPullback_injective_of_nonempty_faces I'
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     sectionsPullback_sectionsEquiv_symm] using
     D.sectionsPullback_naturality_apply η ((D.sectionsEquiv I hc hinj).symm s)
 

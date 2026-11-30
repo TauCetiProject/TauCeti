@@ -92,13 +92,13 @@ theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemi
     {A : Matrix n n R} {B : Matrix m m R} {V : Matrix n m R} (h : A * V = V * B) (q : R[X]) :
     aeval A q * V = V * aeval B q := by
   have hA (C : Matrix n n R) : toLin' C = toLinAlgEquiv' C :=
-    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
+    LinearMap.ext fun v ↦ by rw [mulVecLin_apply, toLinAlgEquiv'_apply]
   have hB (C : Matrix m m R) : toLin' C = toLinAlgEquiv' C :=
-    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
+    LinearMap.ext fun v ↦ by rw [mulVecLin_apply, toLinAlgEquiv'_apply]
   have hAV := congr(toLin' $h)
-  rw [toLin'_mul, toLin'_mul, hA, hB] at hAV
+  rw [mulVecLin_mul, mulVecLin_mul, hA, hB] at hAV
   apply toLin'.injective
-  rw [toLin'_mul, toLin'_mul, hA, hB, ← aeval_algHom_apply, ← aeval_algHom_apply]
+  rw [mulVecLin_mul, mulVecLin_mul, hA, hB, ← aeval_algHom_apply, ← aeval_algHom_apply]
   exact Module.End.aeval_comp_of_comp_eq hAV q
 
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial

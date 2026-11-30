@@ -163,7 +163,7 @@ theorem isEtaleAt_of_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMul
         IsScalarTower.algebraMap_apply (FixedPoints.subring B G) B (Localization.AtPrime q)]
       simp [RingHom.algebraMap_toAlgebra, Algebra.algebraMap_ofSubsemiring_apply, he]
   have : Algebra.FormallyEtale R (FixedPoints.subring B G) :=
-    .of_equiv (AlgEquiv.ofRingEquiv (f := e) fun r ↦ by simp [RingHom.algebraMap_toAlgebra])
+    .of_equiv (AlgEquiv.ofCommutes (f := e) fun r ↦ by simp [RingHom.algebraMap_toAlgebra])
   exact Algebra.FormallyEtale.comp R (FixedPoints.subring B G) (Localization.AtPrime q)
 
 end Ideal

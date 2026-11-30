@@ -568,7 +568,7 @@ theorem axisReflection_apply (u : Fin 4 → ℝ) :
 theorem toMatrix'_axisReflection :
     LinearMap.toMatrix' (axisReflection : (Fin 4 → ℝ) →ₗ[ℝ] Fin 4 → ℝ) =
       diagonal ![1, -1, 1, -1] :=
-  LinearMap.toMatrix'_toLin' _
+  Matrix.toMatrix'_mulVecLin _
 
 /-- The **reflection in the perpendicular bisector** `x = 1/2` of the spring: it exchanges the two
 particles and reverses horizontal displacements, acting on `(x₁, y₁, x₂, y₂)` by the matrix
@@ -593,7 +593,7 @@ theorem bisectorReflection_apply (u : Fin 4 → ℝ) :
 theorem toMatrix'_bisectorReflection :
     LinearMap.toMatrix' (bisectorReflection : (Fin 4 → ℝ) →ₗ[ℝ] Fin 4 → ℝ) =
       !![0, 0, -1, 0; 0, 0, 0, 1; -1, 0, 0, 0; 0, 1, 0, 0] :=
-  LinearMap.toMatrix'_toLin' _
+  Matrix.toMatrix'_mulVecLin _
 
 /-- The axis reflection is an involution. -/
 theorem axisReflection_sq : axisReflection ^ 2 = 1 := by

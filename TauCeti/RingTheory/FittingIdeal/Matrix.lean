@@ -163,7 +163,7 @@ by the minors of a finite matrix of relations. -/
 theorem fittingIdeal_fg [Module.FinitePresentation R M] (k : ℕ) : (fittingIdeal R M k).FG := by
   obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' R M
   have hex : Function.Exact (LinearMap.toMatrix' g).mulVecLin f := by
-    rwa [← Matrix.toLin'_apply', Matrix.toLin'_toMatrix']
+    rwa [← Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
   rw [hex.fittingIdeal_eq_minorsIdeal_range_mulVecLin hf k,
     Matrix.minorsIdeal_range_eq_span_det_submatrix]
   exact Submodule.fg_span (Set.finite_range _)

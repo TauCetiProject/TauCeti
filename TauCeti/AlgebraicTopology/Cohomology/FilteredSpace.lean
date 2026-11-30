@@ -466,7 +466,7 @@ theorem isCompleteFiltration_singularCochainFiltration
   -- `Iso.toLinearMap_toLinearEquiv` unwraps the coordinate equivalence; the two sides then
   -- differ only in the instances of the coercion to functions, closed by `rfl`.
   refine forall_congr' fun σ ↦ imp_congr ?_ (by
-    rw [LinearMap.proj_apply, LinearEquiv.coe_coe, cochainComponentsLinearEquiv_apply,
+    rw [LinearMap.proj_apply, LinearEquiv.coe_toLinearMap, cochainComponentsLinearEquiv_apply,
       Iso.toLinearMap_toLinearEquiv]; rfl)
   rw [Nat.lt_succ_iff, Nat.find_le_iff]
   exact ⟨fun h ↦ ⟨j, le_rfl, h⟩, fun ⟨i, hi, h⟩ ↦ h.trans (hX (by lia))⟩

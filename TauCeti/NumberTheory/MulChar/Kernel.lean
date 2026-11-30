@@ -52,7 +52,7 @@ theorem forall_apply_eq_one_of_pow_eq_one_iff [Finite Mˣ] (χ : MulChar M R) (d
     conv_lhs => arg 2; rw [← hcard]
     exact Nat.mul_dvd_mul_iff_left (MulChar.orderOf_pos χ)
   rw [hdiv, ← IsCyclic.card_powMonoidHom_ker, ← IsCyclic.subgroup_le_iff_card_dvd]
-  simp only [IsConcreteLE.le_iff, MonoidHom.mem_ker, powMonoidHom_apply]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, powMonoidHom_apply]
   exact ⟨fun h u hu ↦ Units.val_eq_one.mp (by simpa only [coe_toUnitHom] using h u hu),
     fun h u hu ↦ by simpa only [← coe_toUnitHom] using Units.val_eq_one.mpr (h hu)⟩
 

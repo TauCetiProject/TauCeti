@@ -58,7 +58,7 @@ theorem exists_one_le_forall_exists_ne_zero_abs_aeval_le_supNorm_le {n : ℕ}
   set V := Matrix.vandermonde β
   have hdet : V.det ≠ 0 := Matrix.det_vandermonde_ne_zero_iff.2 hβ
   let e : (Fin (n + 1) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ) :=
-    ((Matrix.toLin' V).equivOfDetNeZero (by rwa [LinearMap.det_toLin'])).toContinuousLinearEquiv
+    ((Matrix.toLin' V).equivOfDetNeZero (by rwa [Matrix.det_mulVecLin])).toContinuousLinearEquiv
   set c := max 1 ‖(e.symm : (Fin (n + 1) → ℝ) →L[ℝ] (Fin (n + 1) → ℝ))‖
   refine ⟨c, le_max_left _ _, fun a ha hprod ↦ ?_⟩
   obtain ⟨z, hz0, hz⟩ := V.exists_ne_zero_int_abs_sum_mul_le hdet ha hprod

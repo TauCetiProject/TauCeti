@@ -78,7 +78,7 @@ instance nonUnitalRing (I : TwoSidedIdeal A) : NonUnitalRing (A ⧸ I) :=
 
 instance nonUnitalCommRing {A : Type*} [NonUnitalCommRing A] (I : TwoSidedIdeal A) :
     NonUnitalCommRing (A ⧸ I) where
-  mul_comm := Quotient.ind₂' fun a b => congrArg Quotient.mk'' (mul_comm a b)
+  mul_comm := Quotient.ind₂ fun a b => congrArg Quotient.mk'' (mul_comm a b)
 
 -- Verify that the ring additive group agrees definitionally with the subgroup quotient.
 example (I : TwoSidedIdeal A) : (nonUnitalRing I).toAddCommGroup = addCommGroup I := by
@@ -103,7 +103,7 @@ theorem mk_surjective (I : TwoSidedIdeal A) : Function.Surjective (mk I) :=
 @[elab_as_elim]
 protected theorem induction_on {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} (x : A ⧸ I)
     (h : ∀ a : A, p (mk I a)) : p x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 protected theorem «forall» {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} :
     (∀ x : A ⧸ I, p x) ↔ ∀ a : A, p (mk I a) :=
@@ -134,7 +134,7 @@ theorem nonUnitalRingHom_ext [NonUnitalNonAssocSemiring B] {I : TwoSidedIdeal A}
 def lift (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)
     (hf : ∀ a ∈ I, f a = 0) : A ⧸ I →ₙ+* B :=
   { QuotientAddGroup.lift (AddSubgroup.ofClass I) f.toAddMonoidHom hf with
-    map_mul' := fun x y => Quotient.inductionOn₂' x y (map_mul f) }
+    map_mul' := fun x y => Quotient.inductionOn₂ x y (map_mul f) }
 
 @[simp]
 theorem lift_mk (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)

@@ -173,7 +173,7 @@ theorem finiteKummerRatio_equivOfRingEquiv {R' : Type*} [CommRing R'] [IsDedekin
       simp [σ, he]
     exact congr($h x)
   let c : v.adicCompletion K ≃ₐ[K] w.adicCompletion K :=
-    AlgEquiv.ofRingEquiv (f := adicCompletionCongr v w σ
+    AlgEquiv.ofCommutes (f := adicCompletionCongr v w σ
       (valuation_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v))) fun x ↦ by
       rw [adicCompletionCongr_algebraMap, hσ]
   rw [finiteKummerRatio, finiteKummerRatio, ← kummerRatio_baseChange, ← kummerRatio_baseChange]
@@ -248,7 +248,7 @@ theorem realKummerRatio_eq_kummerRatio_baseChange_completion
     φ.realKummerRatio = (φ.baseChange w.Completion).kummerRatio := by
   have hw : w.IsReal := Subsingleton.elim Rat.infinitePlace w ▸ Rat.isReal_infinitePlace
   let c : w.Completion ≃ₐ[ℚ] ℝ :=
-    AlgEquiv.ofRingEquiv (f := InfinitePlace.Completion.ringEquivRealOfIsReal hw) fun x ↦ by
+    AlgEquiv.ofCommutes (f := InfinitePlace.Completion.ringEquivRealOfIsReal hw) fun x ↦ by
       rw [eq_ratCast (algebraMap ℚ w.Completion), map_ratCast, eq_ratCast (algebraMap ℚ ℝ)]
   rw [realKummerRatio_def, ← kummerRatio_baseChange]
   exact (kummerRatio_baseChange_congr φ c).symm

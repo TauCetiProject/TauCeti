@@ -75,7 +75,7 @@ private theorem tensorProduct_tate_piece_le_comap (hs : HodgeStructureOn W ω n)
       (hs.piece (p + m)).comap (TensorProduct.rid ℂ W).toLinearMap := by
   rw [tensorProduct_piece_eq_iSup]
   refine iSup_le fun r ↦ Submodule.map₂_le.mpr fun x hx z hz ↦ ?_
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, TensorProduct.mk_apply, TensorProduct.rid_tmul]
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply, TensorProduct.rid_tmul]
   rw [tate_piece] at hz
   split_ifs at hz with hr
   · -- The Tate factor lies in `H^{-m,-m}`, so the degree of `x` is exactly `p + m`.
@@ -96,7 +96,7 @@ theorem tateTwist_piece_eq_comap (hs : HodgeStructureOn W ω n) (m p : ℤ) :
     intro q x hx
     rw [comap_piece] at hx
     have hmem := tensorProduct_tate_piece_le_comap hs m q hx
-    rwa [Submodule.mem_comap, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rwa [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, ← tateTwist_piece] at hmem
   rw [← congrFun (((hs.tateTwist m).piece_iSupIndep.le_iff_eq_of_iSup_eq_top
     ((hs.tensorProduct (tate m)).comap (TensorProduct.rid ℂ W).symm

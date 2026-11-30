@@ -295,7 +295,7 @@ instance : Module.Finite C(AddCircle (1 : ℝ), A) (mobiusSections A) :=
 instance : Module.Projective C(AddCircle (1 : ℝ), A) (mobiusSections A) :=
   .of_split ((mobiusSectionsProdEquiv A).toLinearMap ∘ₗ LinearMap.inl _ _ _)
     (LinearMap.fst _ _ _ ∘ₗ (mobiusSectionsProdEquiv A).symm.toLinearMap) <|
-      LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.inl_apply, LinearEquiv.symm_apply_apply, LinearMap.fst_apply, LinearMap.id_apply]
 
 /-! ### The Möbius module as the image of an idempotent -/
@@ -465,7 +465,7 @@ private theorem apply_section (a : mobiusSections ℝ) :
     LinearMap.inl 𝓒 _ _ ∘ₗ LinearMap.fst 𝓒 _ _ ∘ₗ (mobiusSectionsProdEquiv ℝ).symm.toLinearMap
   have h : φ (a, 0) = L a := by simp [L]
   rw [h, LinearMap.pi_apply_eq_sum_univ L]
-  simp only [L, sectionImage, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.fst_apply,
+  simp only [L, sectionImage, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.fst_apply,
     LinearMap.inl_apply]
 
 private theorem apply_free (r : Fin N → 𝓒) : φ (0, r) = ∑ l, r l • freeImage φ l := by

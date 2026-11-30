@@ -609,10 +609,10 @@ theorem orientedJacobian_eq_det_comp_mul_div_abs_volumeForm_of_map_eq_of_linearI
     simpa only [hmap, hcomp] using oV.volumeForm_map_comp_pos_iff (eV.trans eW.symm) (eV.symm ∘ v)
   have hWne : oW.volumeForm (eW.symm ∘ v) ≠ 0 :=
     oW.volumeForm_apply_ne_zero_iff.mpr
-      (by simpa only [LinearEquiv.coe_coe] using hv.map' eW.symm.toLinearMap eW.symm.ker)
+      (by simpa only [LinearEquiv.coe_toLinearMap] using hv.map' eW.symm.toLinearMap eW.symm.ker)
   have hVne : oV.volumeForm (eV.symm ∘ v) ≠ 0 :=
     oV.volumeForm_apply_ne_zero_iff.mpr
-      (by simpa only [LinearEquiv.coe_coe] using hv.map' eV.symm.toLinearMap eV.symm.ker)
+      (by simpa only [LinearEquiv.coe_toLinearMap] using hv.map' eV.symm.toLinearMap eV.symm.ker)
   by_cases hWpos : 0 < oW.volumeForm (eW.symm ∘ v)
   · rw [abs_of_pos hWpos, abs_of_pos (hpos.mp hWpos)]
   · have hWneg : oW.volumeForm (eW.symm ∘ v) < 0 :=

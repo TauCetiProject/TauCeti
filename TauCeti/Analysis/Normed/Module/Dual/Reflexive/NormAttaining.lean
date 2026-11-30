@@ -71,7 +71,7 @@ theorem exists_norm_apply_eq_norm_of_surjective_inclusionInDoubleDual
     ∃ x, ‖x‖ ≤ 1 ∧ ‖f x‖ = ‖f‖ := by
   -- `f` is weakly continuous, so `‖f‖` has a maximum on the weakly compact closed unit ball.
   have hcont : Continuous fun z : WeakSpace 𝕜 E ↦ ‖f ((toWeakSpace 𝕜 E).symm z)‖ :=
-    (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).norm
+    (LinearMap.IsWeak.continuous_eval (topDualPairing 𝕜 E).flip f).norm
   obtain ⟨_, ⟨x, hx, rfl⟩, hmax⟩ := (isCompact_toWeakSpace_closedBall hE 0 1).exists_isMaxOn
     ⟨_, 0, mem_closedBall_self zero_le_one, rfl⟩ hcont.continuousOn
   rw [mem_closedBall_zero_iff] at hx
@@ -127,7 +127,7 @@ theorem surjective_inclusionInDoubleDual_of_forall_exists_norm_apply_eq_norm [Co
   have := tendsto_toWeakSpace_of_forall_exists_norm_apply_eq_norm hE (f := fun n ↦ v (ψ n))
     (g := WeakDual.toStrongDual φ)
     (isBounded_closedBall.subset (range_subset_iff.2 fun n ↦ hv (ψ n))) fun x ↦ by
-      simpa [comp_def] using ((WeakDual.eval_continuous x).tendsto φ).comp hlim
+      simpa [comp_def] using ((WeakDual.continuous_eval x).tendsto φ).comp hlim
   simpa [comp_def, ← hvu] using this
 
 /-- **James's theorem for separable spaces.** A separable Banach space is reflexive exactly when

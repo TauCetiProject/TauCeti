@@ -452,7 +452,7 @@ private theorem twoCapSphereKerCoeff_eq_zero_iff
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [twoCapSphereKerCoeff, h]⟩
   rw [twoCapSphereKerCoeff, LinearMap.comp_apply, LinearMap.comp_apply] at h
   rw [← (twoCapSpherePolesEquiv R).map_eq_zero_iff]
-  simp only [LinearEquiv.coe_coe, Submodule.subtype_apply, LinearMap.fst_apply] at h
+  simp only [LinearEquiv.coe_toLinearMap, Submodule.subtype_apply, LinearMap.fst_apply] at h
   exact Prod.ext h (by simpa [h] using hz)
 
 variable (R) in

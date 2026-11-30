@@ -732,7 +732,7 @@ noncomputable def restrictedMvPowerSeriesIterateGaussAlgEquiv :
     restrictedMvPowerSeriesCompletion m (restrictedMvPowerSeriesCompletion k R) ≃ₐ[R] Iter₁ :=
   letI := (iterateStructureHom (k := k) (m := m) (A := R) isWeightFamily_one_weight
     isWeightFamily_one_weight).toAlgebra
-  AlgEquiv.ofRingEquiv (f := restrictedMvPowerSeriesIterateGaussEquiv) fun a ↦ by
+  AlgEquiv.ofCommutes (f := restrictedMvPowerSeriesIterateGaussEquiv) fun a ↦ by
     rw [RingHom.algebraMap_toAlgebra,
       restrictedMvPowerSeriesIterateGaussEquiv_iterateStructureHom]
 
@@ -847,7 +847,7 @@ noncomputable def weightedRestrictedIterateGaussAlgEquiv :
     letI := (iterateStructureHom (isWeightFamily_units fun i ↦ u (Fin.castAdd m i)) hW).toAlgebra
     Completion (weightedRestrictedSubring W hW) ≃ₐ[R] Iter :=
   letI := (iterateStructureHom (isWeightFamily_units fun i ↦ u (Fin.castAdd m i)) hW).toAlgebra
-  AlgEquiv.ofRingEquiv (f := weightedRestrictedIterateGaussEquiv u hu hc hW hUW) fun a ↦ by
+  AlgEquiv.ofCommutes (f := weightedRestrictedIterateGaussEquiv u hu hc hW hUW) fun a ↦ by
     rw [RingHom.algebraMap_toAlgebra,
       weightedRestrictedIterateGaussEquiv_iterateStructureHom]
 

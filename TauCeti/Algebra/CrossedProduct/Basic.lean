@@ -511,10 +511,10 @@ noncomputable def lift (f : L →ₐ[K] R) (u : (L ≃ₐ[K] L) → R)
   AlgHom.ofLinearMap ((Finsupp.lsum K fun σ ↦ LinearMap.mulRight K (u σ) ∘ₗ f.toLinearMap) ∘ₗ
       (basis c).repr.toLinearMap.restrictScalars K)
     (by
-      rw [LinearMap.comp_apply, one_def, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, hsb,
+      rw [LinearMap.comp_apply, one_def, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hsb,
         hu₁, ← map_mul, Units.inv_mul, map_one])
     fun a b ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
       induction a using induction_on with
       | zero => simp
       | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']

@@ -327,7 +327,7 @@ theorem mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt
     DFunLike.congr_fun he u
   let φ : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I' (f x) :=
     e.toLinearEquiv.isometryOfInner fun u w ↦ by
-      simpa only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, he_apply] using
+      simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, he_apply] using
         hinner u w
   have hcomp : (fun i ↦ mfderiv I I' f x (v i)) = φ ∘ v :=
     funext fun i ↦ (he_apply (v i)).symm

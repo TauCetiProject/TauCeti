@@ -146,7 +146,7 @@ theorem Topology.IsInducing.isOpenMap_rangeFactorization_snd_comp [TopologicalSp
   obtain ⟨U, V, hU, hV, hwU, hwV, hUV⟩ := isOpen_prod_iff.1 hT _ _ hw
   obtain ⟨O, hO, hOU⟩ := isOpen_induced_iff.1 (hf U hU)
   have hfU : f '' U = O ∩ range f := by
-    simpa only [image_image, rangeFactorization_coe, image_preimage_eq_inter_range,
+    simpa only [image_image, subtypeVal_rangeFactorization, image_preimage_eq_inter_range,
       Subtype.range_coe] using (congrArg (Subtype.val '' ·) hOU).symm
   refine Filter.mem_of_superset ((hV.inter (hO.preimage hg)).preimage continuous_subtypeVal
     |>.mem_nhds ⟨hwV, ?_⟩) ?_

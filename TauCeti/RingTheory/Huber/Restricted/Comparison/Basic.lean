@@ -542,7 +542,7 @@ noncomputable def quotientIsRestrictedPowEquivMvPolynomialQuotient (hI : IsAdic 
   let e := (Ideal.quotEquivOfEq (ker_isRestrictedReduction_pow (k := k) hI hfg m).symm).trans
     (((I ^ m).isRestrictedReduction (hI.isOpen_pow m)).quotientKerEquivOfSurjective
       ((I ^ m).isRestrictedReduction_surjective (hI.isOpen_pow m)))
-  refine AlgEquiv.ofRingEquiv (f := e) fun r ↦ ?_
+  refine AlgEquiv.ofCommutes (f := e) fun r ↦ ?_
   have he : e (algebraMap R _ r) =
       (I ^ m).isRestrictedReduction (hI.isOpen_pow m) (algebraMap R _ r) := by
     rw [← Ideal.Quotient.mk_algebraMap]

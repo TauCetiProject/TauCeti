@@ -316,7 +316,7 @@ theorem coe_invariantsBaseChangeEquiv [Monoid.FG G]
     ((ρ.invariantsBaseChangeEquiv (A := A) x :
         (baseChange A ρ).invariants) : A ⊗[R] V) =
       ρ.invariants.subtype.lTensor A x := by
-  rw [← LinearEquiv.coe_coe, toLinearMap_invariantsBaseChangeEquiv, coe_invariantsBaseChangeMap]
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquiv, coe_invariantsBaseChangeMap]
 
 end Invariants
 
@@ -719,7 +719,7 @@ private theorem comap_ker_intertwiningDefect_baseChange [Finite G]
   classical
   let _ := Fintype.ofFinite G
   ext x
-  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap,
     intertwiningDefect_homBaseChangeEquiv]
   exact ((TensorProduct.piRight K L L (fun _ : G ↦ V →ₗ[K] W)).trans
     (LinearEquiv.piCongrRight fun _ : G ↦

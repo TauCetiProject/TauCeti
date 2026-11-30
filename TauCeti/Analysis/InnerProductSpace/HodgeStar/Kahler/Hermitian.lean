@@ -250,7 +250,7 @@ theorem hermitianForm_apply_of_hodgeStar_eq_self {η : ⋀[ℝ]^2 V} (hη : o.ho
   have h := congrArg (⟪η, ·⟫) (ιMulti_sub_ιMulti_add_hodgeStar h₀ h₂ hkl he v w)
   have hs := o.isSymmetric_hodgeStar_of_even even_two hkl η
     (ιMulti ℝ 2 ![v, J w] - ιMulti ℝ 2 ![J v, w])
-  simp only [LinearEquiv.coe_coe, hη] at hs
+  simp only [LinearEquiv.coe_toLinearMap, hη] at hs
   simp only [inner_add_right, ← hs, inner_sub_right, real_inner_smul_right] at h
   -- Antisymmetry `η(w, J v) = -η(J v, w)`, read through the skew contraction by `η`.
   rw [hermitianForm_apply, ← inner_twoVectorContraction_apply η w,

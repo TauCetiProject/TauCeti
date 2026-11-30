@@ -240,7 +240,7 @@ theorem length_quotient_comap_subtype_range_map {M' : Type*} [AddCommGroup M'] [
   refine (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).length_eq.symm
   ext ⟨x, hx⟩
   simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearEquiv.coe_coe, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
+    LinearEquiv.coe_toLinearMap, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
 
 /-- **The colength identity.** For submodules `S ≤ X` and `P`, the image of `X` in `M ⧸ P` is
 filtered by the image of `S` and by `X ⧸ (S ⊔ X ⊓ P)`: in `ℕ∞`,
@@ -349,12 +349,12 @@ theorem length_le_of_forall_fg {c : ℕ∞} (h : ∀ N : Submodule A M, N.FG →
   intro l _
   -- Pick a witness for each strict step of `l`, and span them: the chain survives inside that span.
   have hx : ∀ i : Fin l.length, ∃ x : M, x ∈ l i.succ ∧ x ∉ l i.castSucc := fun i =>
-    IsConcreteLE.exists_of_lt (l.strictMono i.castSucc_lt_succ)
+    exists_mem_notMem_of_lt (l.strictMono i.castSucc_lt_succ)
   choose x hx1 hx2 using hx
   set N : Submodule A M := Submodule.span A (Set.range x)
   have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
   have hmono : StrictMono (fun i => Submodule.comap N.subtype (l i)) :=
-    Fin.strictMono_iff_lt_succ.mpr fun i => IsConcreteLE.lt_iff_le_and_exists.mpr
+    Fin.strictMono_iff_lt_succ.mpr fun i => lt_iff_le_and_exists_mem_notMem.mpr
       ⟨Submodule.comap_mono (l.strictMono i.castSucc_lt_succ).le, ⟨x i, hxN i⟩, hx1 i, hx2 i⟩
   refine le_trans ?_ (h N (Submodule.fg_span (Set.finite_range x)))
   rw [Module.length_eq_height]

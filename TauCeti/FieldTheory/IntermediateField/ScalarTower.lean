@@ -212,7 +212,7 @@ def restrictScalarsAlgEquivEquiv (E₁ E₂ : IntermediateField L' L) :
     ⟨(restrictScalarsAlgEquiv K E₁).trans
         ((f.restrictScalars K).trans (restrictScalarsAlgEquiv K E₂).symm),
      fun x ↦ congrArg Subtype.val (f.commutes x)⟩
-  invFun e := AlgEquiv.ofRingEquiv
+  invFun e := AlgEquiv.ofCommutes
     (f := ((restrictScalarsAlgEquiv K E₁).symm.trans
       (e.val.trans (restrictScalarsAlgEquiv K E₂))).toRingEquiv)
     fun x ↦ Subtype.ext (e.property x)
@@ -234,7 +234,7 @@ theorem coe_restrictScalarsAlgEquivEquiv_symm_apply (E₁ E₂ : IntermediateFie
       ∀ x : L', (e ⟨algebraMap L' L x, E₁.algebraMap_mem x⟩ : L) = algebraMap L' L x})
     (x : E₁) :
     ((restrictScalarsAlgEquivEquiv K E₁ E₂).symm e x : L) = e.val ⟨x.val, x.property⟩ := by
-  simp only [restrictScalarsAlgEquivEquiv, Equiv.coe_fn_symm_mk, AlgEquiv.ofRingEquiv_apply,
+  simp only [restrictScalarsAlgEquivEquiv, Equiv.coe_fn_symm_mk, AlgEquiv.ofCommutes_apply,
     AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply, coe_restrictScalarsAlgEquiv_apply]
   exact congrArg (fun z : E₁.restrictScalars K ↦ (e.val z : L))
     (Subtype.ext (coe_restrictScalarsAlgEquiv_symm_apply K E₁ x))

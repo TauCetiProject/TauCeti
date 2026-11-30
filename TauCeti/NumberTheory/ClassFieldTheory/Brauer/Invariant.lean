@@ -267,7 +267,7 @@ theorem invMap_brRes (x : Br K) :
   -- multiplies the unramified invariant by `[L : K]`.
   obtain ⟨f, y, rfl⟩ := (mem_unramifiedBr_iff K).1 (unramifiedBr_eq_top K ▸ AddSubgroup.mem_top x)
   let ψ : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-    AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
+    AlgEquiv.ofCommutes (f := (separableClosureRingEquiv K L σ).symm)
       (separableClosureRingEquiv_symm_algebraMap_base K L σ)
   have hψ (e : 𝓤 f) : ψ (e : SeparableClosure K) ∈ 𝓥 f :=
     unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f

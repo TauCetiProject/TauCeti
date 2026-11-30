@@ -145,7 +145,7 @@ private theorem shiftedModuleComplexXEquiv_coefficientEvalX (x : P) (n : ℤ)
     (f : (m.coefficientCochainComplex hM).X n) :
     (shiftedModuleComplexXEquiv hM (ind x) n (m.coefficientEvalX hM x n f) : M) =
       (m.coefficientCochainComplexXEquiv hM n f : P →₀ M) x := by
-  simp only [coefficientEvalX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [coefficientEvalX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   exact LinearMap.codRestrict_apply _ _ _
 
@@ -169,7 +169,7 @@ private theorem coefficientCochainComplexXEquiv_coefficientSingleX (x : P) (n : 
     (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM (ind x)).X n) :
     (m.coefficientCochainComplexXEquiv hM n (m.coefficientSingleX hM x n α) : P →₀ M) =
       Finsupp.single x (shiftedModuleComplexXEquiv hM (ind x) n α : M) := by
-  simp only [coefficientSingleX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [coefficientSingleX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   exact LinearMap.codRestrict_apply _ _ _
 

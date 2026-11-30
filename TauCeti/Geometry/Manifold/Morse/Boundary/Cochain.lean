@@ -286,7 +286,7 @@ theorem morseCochainToNegChain_d_comp (i k : ℕ)
       (Finsupp.basisSingleOne.toDual_injective ?_)
     have key := LinearMap.congr_fun (h.toDual_comp_morseBoundaryAt_neg hf (j := k) (n := i)
       (by omega)) (h.morseCochainToNegChain hf i (k + 1) a)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at key
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at key
     rw [key, h.toDual_domLCongr_morseCochainToNegChain hf (by omega),
       h.toDual_domLCongr_morseCochainToNegChain hf (by omega)]
     refine LinearMap.ext fun c ↦ ?_

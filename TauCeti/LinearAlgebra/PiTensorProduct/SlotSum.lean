@@ -193,7 +193,7 @@ theorem slotSum_comp_reindex [Fintype κ] [DecidableEq κ]
       (PiTensorProduct.reindex R M σ).toLinearMap ∘ₗ slotSum ι f := by
   apply LinearMap.ext
   intro z
-  simp only [slotSum, LinearMap.comp_apply, LinearMap.sum_apply, LinearEquiv.coe_coe, map_sum]
+  simp only [slotSum, LinearMap.comp_apply, LinearMap.sum_apply, LinearEquiv.coe_toLinearMap, map_sum]
   rw [← Equiv.sum_comp σ]
   apply Finset.sum_congr rfl
   intro i _
@@ -339,7 +339,7 @@ theorem isHomogeneous_reindex [Fintype κ] (σ : ι ≃ κ) :
   refine (totalDegreePiece_le_iff
     (P := (totalDegreePiece κ (fun j ↦ ℳ (σ.symm j)) (n + 0)).comap _).2 ?_) hx
   rintro p m hm rfl
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod, add_zero,
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod, add_zero,
     ← σ.symm.sum_comp p]
   exact tprod_mem_totalDegreePiece fun k ↦ hm (σ.symm k)
 
@@ -357,17 +357,17 @@ theorem reindex_mem_totalDegreePiece_iff [Fintype κ]
       intro p m hm hp
       obtain ⟨m, rfl⟩ := (Equiv.piCongrLeft' M σ).surjective m
       rw [funext (Equiv.piCongrLeft'_apply M σ m)] at hm ⊢
-      simp only [Submodule.mem_comap, LinearEquiv.coe_coe,
+      simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
         PiTensorProduct.reindex_symm_tprod]
       rw [← hp, ← σ.sum_comp p]
       apply tprod_mem_totalDegreePiece
       intro i
       obtain ⟨j, rfl⟩ := σ.symm.surjective i
       simpa only [σ.apply_symm_apply] using hm j
-    simpa only [Submodule.mem_comap, LinearEquiv.coe_coe,
+    simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply] using h hz
   · intro hz
-    simpa only [LinearEquiv.coe_coe, add_zero] using (isHomogeneous_reindex σ).map_mem hz
+    simpa only [LinearEquiv.coe_toLinearMap, add_zero] using (isHomogeneous_reindex σ).map_mem hz
 
 /-- A factorwise map of degree zero in every factor but one, where it has degree `a`, shifts the
 total degree by `a`. -/
@@ -440,7 +440,7 @@ theorem isHomogeneous_subsingletonEquiv [Subsingleton ι] (i₀ : ι) :
   intro n x hx
   refine (totalDegreePiece_le_iff (P := (ℳ i₀ (n + 0)).comap _).2 ?_) hx
   rintro p m hm rfl
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, PiTensorProduct.subsingletonEquiv_apply_tprod,
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, PiTensorProduct.subsingletonEquiv_apply_tprod,
     add_zero, Fintype.sum_subsingleton _ i₀]
   exact hm i₀
 

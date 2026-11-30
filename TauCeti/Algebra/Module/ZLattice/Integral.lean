@@ -126,7 +126,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
 @[simp]
 theorem isEven_comap_iff [NormedSpace ℝ E] [NormedSpace ℝ F] (L : Submodule ℤ E)
     (e : F ≃ₗᵢ[ℝ] E) : IsEven (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsEven L := by
-  simp only [isEven_iff, mem_comap, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [isEven_iff, mem_comap, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ e.norm_map x ▸ h _ hx⟩
   simpa using h (e.symm y) (by rwa [e.apply_symm_apply])
 
@@ -150,7 +150,7 @@ theorem isIntegral_iff_le_dual {L : Submodule ℤ E} : IsIntegral L ↔ L ≤ du
 integer. -/
 theorem isIntegral_iff {L : Submodule ℤ E} :
     IsIntegral L ↔ ∀ x ∈ L, ∀ y ∈ L, ∃ m : ℤ, ⟪x, y⟫ = m := by
-  simp only [isIntegral_iff_le_dual, IsConcreteLE.le_iff, mem_dual]
+  simp only [isIntegral_iff_le_dual, IsMemLE.le_iff_mem_imp_mem, mem_dual]
 
 /-- A sublattice of an integral lattice is integral. -/
 theorem IsIntegral.mono {L M : Submodule ℤ E} (hM : IsIntegral M) (h : L ≤ M) : IsIntegral L :=
@@ -320,7 +320,7 @@ variable (L : Submodule ℤ E) (e : F ≃ₗᵢ[ℝ] E)
 theorem isIntegral_comap_iff :
     IsIntegral (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsIntegral L := by
   rw [isIntegral_iff_le_dual, isIntegral_iff_le_dual, dual_comap]
-  simp only [IsConcreteLE.le_iff, mem_comap, LinearEquiv.coe_coe,
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   exact (e.surjective.forall (p := fun y ↦ y ∈ L → y ∈ dual L)).symm
 
@@ -329,7 +329,7 @@ theorem isIntegral_comap_iff :
 theorem isUnimodular_comap_iff :
     IsUnimodular (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsUnimodular L := by
   rw [isUnimodular_iff_eq_dual, isUnimodular_iff_eq_dual, dual_comap]
-  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_coe,
+  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   exact (e.surjective.forall (p := fun y ↦ y ∈ L ↔ y ∈ dual L)).symm
 

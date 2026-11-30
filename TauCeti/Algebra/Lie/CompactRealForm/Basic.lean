@@ -227,13 +227,13 @@ theorem complexBasis_repr_coe (y : hτ.realForm) (i : ι) :
 form. -/
 theorem eq_coordConj_complexBasis : τ = (hτ.complexBasis b).coordConj.toLinearMap :=
   (hτ.complexBasis b).ext fun i ↦ by
-    rw [apply_complexBasis, LinearEquiv.coe_coe, Module.Basis.coordConj_self]
+    rw [apply_complexBasis, LinearEquiv.coe_toLinearMap, Module.Basis.coordConj_self]
 
 /-- `τ` conjugates the coordinates in the complex basis built from a basis of the real form. -/
 @[simp]
 theorem complexBasis_repr_map (x : L) (i : ι) :
     (hτ.complexBasis b).repr (τ x) i = star ((hτ.complexBasis b).repr x i) := by
-  rw [LinearMap.congr_fun (hτ.eq_coordConj_complexBasis b) x, LinearEquiv.coe_coe,
+  rw [LinearMap.congr_fun (hτ.eq_coordConj_complexBasis b) x, LinearEquiv.coe_toLinearMap,
     Module.Basis.repr_coordConj]
 
 /-- **The Killing form of the real form is the restriction of the Killing form of `L`.** In a
@@ -366,7 +366,7 @@ theorem isLieConjugation_coordConj (h : ∀ i j, c.coordConj ⁅c i, c j⁆ = �
       induction hy using Submodule.span_induction with
       | mem y hy =>
         obtain ⟨j, rfl⟩ := hy
-        rw [LinearEquiv.coe_coe, h, coordConj_self, coordConj_self]
+        rw [LinearEquiv.coe_toLinearMap, h, coordConj_self, coordConj_self]
       | zero => simp
       | add y y' _ _ hy hy' => rw [lie_add, map_add, hy, hy', map_add, lie_add]
       | smul a y _ hy => rw [lie_smul, LinearMap.map_smulₛₗ, hy, LinearMap.map_smulₛₗ, lie_smul]

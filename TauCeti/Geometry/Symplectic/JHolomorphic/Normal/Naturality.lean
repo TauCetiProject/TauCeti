@@ -109,7 +109,7 @@ theorem normalCauchyRiemannLinearization_comp_right_of_surjective
         (normalCauchyRiemannLinearization j' J (u ∘ ψ) (ξ ∘ ψ) y) =
       (normalCauchyRiemannLinearization j J u ξ (ψ y)).comp (fderiv ℝ ψ y).toLinearMap := by
   ext w
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, normalCauchyRiemannLinearization_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, normalCauchyRiemannLinearization_apply,
     Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk, ContinuousLinearMap.coe_coe,
     cauchyRiemannLinearization_comp_right j' j J u ξ ψ y hu hξ hψ hj,
     ContinuousLinearMap.comp_apply]

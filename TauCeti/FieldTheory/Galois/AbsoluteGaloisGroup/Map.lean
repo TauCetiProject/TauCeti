@@ -239,7 +239,7 @@ theorem bijective_absoluteGaloisGroup_mapOfAlgebra (h : Function.Bijective (alge
     let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
       AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _) hφ
     let g : Field.absoluteGaloisGroup L :=
-      AlgEquiv.ofRingEquiv (f := E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E))
+      AlgEquiv.ofCommutes (f := E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E))
         fun l ↦ by
           obtain ⟨k, rfl⟩ := h.2 l
           rw [← IsScalarTower.algebraMap_apply]

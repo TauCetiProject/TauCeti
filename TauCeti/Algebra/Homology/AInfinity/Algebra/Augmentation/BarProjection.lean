@@ -189,7 +189,7 @@ private theorem deconcatenation_comp_leftUnitTerm (ε : 𝒜.Augmentation) :
   rw [ε.leftUnitTerm_eq, ← LinearMap.comp_assoc]
   refine ReducedTensorWords.comp_deconcatenation_eq_of_lTensor_eq_assoc_rTensor R A (F := M₁) ?_ ?_
   · refine TensorProduct.ext' fun x y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, map_smul, LinearMap.lTensor_tmul, M₁]
     rw [hπ.deconcatenation_apply]
   · have hleft : TensorProduct.map (fL ∘ₗ ReducedTensorWords.deconcatenation R A) π =
@@ -232,7 +232,7 @@ private theorem deconcatenation_comp_rightUnitTerm (ε : 𝒜.Augmentation) :
           TensorProduct.map (TensorProduct.map (π ∘ₗ τ) (π ∘ₗ τ)) ε.scalarPart ∘ₗ
           LinearMap.rTensor _ (ReducedTensorWords.deconcatenation R A) := by
       refine TensorProduct.ext' fun x y ↦ ?_
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
         TensorProduct.rid_tmul, map_smul, LinearMap.rTensor_tmul, fR]
       rw [← LinearMap.comp_apply π τ, hπτ.deconcatenation_apply]
     have hassoc : (TensorProduct.rid R _).toLinearMap ∘ₗ
@@ -389,7 +389,7 @@ private theorem taylor_map_reducedPart_two (ε : 𝒜.Augmentation) (a b : A) :
   simp only [map_add, map_smul, ε.reducedPart_coe, ε.reducedPart_unit, smul_zero, add_zero,
     leftUnitTerm, rightUnitTerm, LinearMap.comp_apply,
     ReducedTensorWords.deconcatenation_of_two, TensorProduct.map_tmul,
-    ReducedTensorWords.letter_ofLetter, ReducedTensorWords.map_ofLetter, LinearEquiv.coe_coe,
+    ReducedTensorWords.letter_ofLetter, ReducedTensorWords.map_ofLetter, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul, TensorProduct.rid_tmul, htwist_red, smul_neg, neg_one_smul, neg_neg]
   abel
 

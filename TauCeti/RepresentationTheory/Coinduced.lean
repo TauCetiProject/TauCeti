@@ -263,7 +263,7 @@ theorem coind'_asAlgebraHom_hom_apply (A : Rep k H) (r : k[G])
       Rep.hom_comp, IntertwiningMap.comp_apply]
     apply congrArg f.hom
     rw [← IntertwiningMap.toLinearMap_apply, Rep.resMap_hom_toLinearMap,
-      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_coe,
+      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       Rep.leftRegularHomEquiv_symm_apply]
   | add r r' hr hr' => simp [Rep.add_hom, hr, hr', mul_add]
   | smul c r hr =>

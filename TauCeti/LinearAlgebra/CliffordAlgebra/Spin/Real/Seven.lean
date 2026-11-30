@@ -438,7 +438,7 @@ private theorem toLinearMap_spinVectorAction_spinBasis (s : Finset (Fin (0 + 7))
     (spinVectorAction _ (spinBasis s hs)).toLinearMap =
       Matrix.toLin' (Matrix.diagonal fun i ↦ if i ∈ s then -1 else 1) := by
   refine (Pi.basisFun ℝ (Fin (0 + 7))).ext fun i ↦ ?_
-  simp only [Pi.basisFun_apply, LinearEquiv.coe_coe, Matrix.toLin'_apply,
+  simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply,
     Matrix.diagonal_mulVec_single, mul_one, spinVectorAction_spinBasis_single]
   split_ifs <;> simp [Pi.single_neg]
 
@@ -488,7 +488,7 @@ private theorem toLinearMap_spinVectorAction_eq_toLin' {x : realCliffordSpinGrou
     (spinVectorAction _ x).toLinearMap =
       Matrix.toLin' (Matrix.diagonal fun i ↦ if i ∈ negSupport x then -1 else 1) := by
   refine (Pi.basisFun ℝ (Fin (0 + 7))).ext fun i ↦ ?_
-  simp only [Pi.basisFun_apply, LinearEquiv.coe_coe, Matrix.toLin'_apply,
+  simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply,
     Matrix.diagonal_mulVec_single, negSupport, Finset.mem_filter, Finset.mem_univ, true_and,
     mul_one]
   rcases spinVectorAction_single_eq_or hx i with h | h <;> split_ifs <;>

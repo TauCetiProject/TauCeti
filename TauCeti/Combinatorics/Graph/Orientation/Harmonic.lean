@@ -150,7 +150,7 @@ theorem harmonicProjectionOnto_swap (K : Type w) [Field K] [CharZero K]
       piSignChange K s (harmonicProjectionOnto K tail head length hpos c : G.edgeSet → K) := by
   have hs (f : G.edgeSet → K) : (piSignChange K s).toLinearMap.toAddMonoidHom f =
       piSignChange K s f := by
-    simp only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe]
+    simp only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
   simp only [harmonicProjectionOnto_def, Submodule.coe_projectionOnto_apply, ← hs]
   refine Submodule.projection_map_apply_of_mem (isCompl_harmonic_exact K tail head length hpos)
     (isCompl_harmonic_exact K _ _ length hpos)
@@ -163,7 +163,7 @@ theorem harmonicProjectionOnto_swap (K : Type w) [Field K] [CharZero K]
     rw [mem_exactCochains_iff] at hr ⊢
     obtain ⟨f, rfl⟩ := hr
     refine ⟨f, ?_⟩
-    simpa only [edgeDifferentialLinear_apply, LinearMap.comp_apply, LinearEquiv.coe_coe] using
+    simpa only [edgeDifferentialLinear_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       LinearMap.congr_fun (edgeDifferentialLinear_swap K tail head s) f
 
 /-- Harmonic projection commutes with the change of cochain coordinates induced by reversing

@@ -69,7 +69,7 @@ theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R
         (LinearMap.toMatrix b b A).map star := by
     ext i j
     simp only [LinearMap.toMatrix_apply, Matrix.map_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, hb,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, hb,
       hrepr]
   rw [hsplit, LinearMap.det_conj, ← LinearMap.det_toMatrix b, hmat, ← LinearMap.det_toMatrix b A,
     ← starRingEnd_apply]

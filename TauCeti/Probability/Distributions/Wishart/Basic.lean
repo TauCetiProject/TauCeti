@@ -122,7 +122,7 @@ theorem trace_mul_coe_wishartGram (Θ : Matrix (Fin p) (Fin p) ℝ)
   rw [coe_wishartGram, Matrix.mul_sum, Matrix.trace_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec]
-  simp [PiLp.inner_apply, Matrix.toLin'_apply, dotProduct]
+  simp [PiLp.inner_apply, Matrix.mulVecLin_apply, dotProduct]
 
 /-- The Gram sum of a family of Euclidean vectors is positive semidefinite. -/
 theorem posSemidef_coe_wishartGram (X : ι → EuclideanSpace ℝ (Fin p)) :
@@ -165,7 +165,7 @@ theorem wishartGram_toEuclideanLin {q : ℕ} (M : Matrix (Fin q) (Fin p) ℝ)
   rw [Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.vecMul_transpose]
-  simp only [Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+  simp only [Matrix.ofLp_toLpLin, Matrix.mulVecLin_apply]
 
 /-- The Gram sum is continuous in the family of vectors. -/
 theorem continuous_wishartGram : Continuous (wishartGram (p := p) (ι := ι)) := by

@@ -347,7 +347,7 @@ theorem mem_cubicalChainModuleGrading_iff {i : ℤ} {m : cubicalChainModule Y G 
     m ∈ cubicalChainModuleGrading Y G R i ↔
       m = 0 ∨ ∃ (n : ℕ) (c : NormalizedCubicalChain Y R n), (n : ℤ) = -i ∧
         cubicalChainModuleLof Y G R n c = m := by
-  rw [cubicalChainModuleGrading, Submodule.mem_comap, LinearEquiv.coe_coe,
+  rw [cubicalChainModuleGrading, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     mem_cubicalChainGrading_iff, ← (cubicalChainModuleEquiv Y G R).map_eq_zero_iff]
   refine or_congr Iff.rfl (exists_congr fun n ↦ exists_congr fun c ↦ and_congr Iff.rfl ?_)
   rw [← cubicalChainModuleEquiv_lof (G := G), (cubicalChainModuleEquiv Y G R).injective.eq_iff]

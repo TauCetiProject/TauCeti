@@ -191,7 +191,7 @@ theorem minimalStretch_mul_norm_symm [Nontrivial E] (A : E ≃ₗ[𝕜] F) :
   · -- A unit vector `v` with `‖A v‖ = ℓ` gives `1 = ‖A⁻¹ (A v)‖ ≤ ‖A⁻¹‖ ℓ`.
     obtain ⟨v, hv, hAv⟩ := (A : E →ₗ[𝕜] F).exists_mem_sphere_norm_apply_eq_minimalStretch
     have h := (toContinuousLinearMap (A.symm : F →ₗ[𝕜] E)).le_opNorm (A v)
-    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       mem_sphere_zero_iff_norm.mp hv] at h hAv
     rwa [hAv, mul_comm] at h
 

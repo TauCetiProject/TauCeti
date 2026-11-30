@@ -220,7 +220,7 @@ theorem of_prod_fst {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algeb
 `of_prod_fst`. -/
 theorem of_prod_snd {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (h : IsTotallySplit R (A × B)) : IsTotallySplit R B :=
-  (h.of_algEquiv (AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ by simp)).of_prod_fst
+  (h.of_algEquiv (AlgEquiv.ofCommutes (f := RingEquiv.prodComm) fun _ ↦ by simp)).of_prod_fst
 
 /-- A totally split algebra with injective structure map, for example a faithfully flat one, has
 a section: injectivity says that the components `D(e j)` cover `Spec R`, and a section is
@@ -271,7 +271,7 @@ theorem isFiniteSplit [PreconnectedSpace (PrimeSpectrum R)] (h : IsTotallySplit 
   -- Split the product along `e j = 1`; `algebraMap` into a product is componentwise, so the
   -- splitting `RingEquiv` commutes with it by `rfl`.
   exact .of_algEquiv <| (φ.trans <|
-    (AlgEquiv.ofRingEquiv (f := RingEquiv.piEquivPiSubtypeProd (fun j ↦ e j = 1) Q)
+    (AlgEquiv.ofCommutes (f := RingEquiv.piEquivPiSubtypeProd (fun j ↦ e j = 1) Q)
       fun _ ↦ rfl).trans <| AlgEquiv.prodUnique.trans (AlgEquiv.piCongrRight ψ)).symm
 
 open TensorProduct in

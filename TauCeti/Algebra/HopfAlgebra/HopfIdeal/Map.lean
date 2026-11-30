@@ -153,7 +153,7 @@ theorem map_le_iff {f : H →ₐc[R] K} {I : HopfIdeal R H} {J : HopfIdeal R K}
     [(Ideal.map (f : H →+* K) I.toIdeal).IsTwoSided] :
     I.map f ≤ J ↔ ∀ ⦃x : H⦄, x ∈ I → f x ∈ J := by
   rw [← toIdeal_le_toIdeal, map_toIdeal, Ideal.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Ideal.mem_comap, mem_toIdeal, RingHom.coe_coe]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap, mem_toIdeal, RingHom.coe_coe]
 
 /-- For a surjective morphism, membership in the image Hopf ideal means being the value
 of a member. -/

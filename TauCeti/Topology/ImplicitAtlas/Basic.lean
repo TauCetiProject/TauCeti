@@ -417,7 +417,7 @@ theorem isOpen_footprint (I : Finset A) : IsOpen (𝒜.footprint I) := by
   have hopen : IsOpen (rangeFactorization ψ '' W) :=
     ((𝒜.isQuotientMap_footprintMap _).isOpen_preimage).1 (by rwa [hsat])
   have himage : ψ '' W = Subtype.val '' (rangeFactorization ψ '' W) := by
-    simp only [image_image, rangeFactorization_coe]
+    simp only [image_image, subtypeVal_rangeFactorization]
   exact 𝒜.baseHomeomorph.isOpenMap _ (himage ▸
     (𝒜.isOpen_range_footprintMap _).isOpenMap_subtypeVal _ hopen)
 

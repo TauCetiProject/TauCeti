@@ -188,10 +188,10 @@ theorem matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm_symm_coe (n : 
         Matrix.specialOrthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
       LinearMap.toMatrix' (g : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)).toLinearMap := by
   apply Matrix.toLin'.injective
-  rw [Matrix.toLin'_toMatrix']
+  rw [LinearMap.mulVecLin_toMatrix']
   refine LinearMap.ext fun x => ?_
   rw [← matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm_apply,
-    ContinuousMulEquiv.apply_symm_apply, LinearEquiv.coe_coe]
+    ContinuousMulEquiv.apply_symm_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Membership in the positive-definite `realCliffordForm n 0` special-orthogonal carrier is matrix
 special-orthogonal membership. -/

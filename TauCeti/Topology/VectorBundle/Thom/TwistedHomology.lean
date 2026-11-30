@@ -125,7 +125,7 @@ def preimageThomPairIso :
 theorem preimageThomPairIso_hom_fst_apply
     (v : (TopPair.ofSubset (liftHom F E ι ⁻¹' zeroSectionCompl F E)).fst) :
     TopPair.Hom.fst (preimageThomPairIso F E ι).hom v = v := by
-  simp only [preimageThomPairIso, TopPair.ofSubsetIso_hom, Homeomorph.coe_refl, TopCat.ofHom_id,
+  simp only [preimageThomPairIso, TopPair.ofSubsetIso_hom, Homeomorph.toContinuousMap_refl, TopCat.ofHom_id,
     TopPair.ofSubsetMap_fst_apply, TopCat.hom_id, ContinuousMap.coe_id]
   exact id_eq v
 

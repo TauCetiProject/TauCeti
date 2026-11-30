@@ -354,7 +354,7 @@ theorem dual_comap (L : Submodule ℤ E) (e : F ≃ₗᵢ[ℝ] E) :
     dual (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) =
       ZLattice.comap ℝ (dual L) e.toLinearEquiv.toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h z hz ↦ ?_, fun h y hy ↦ e.inner_map_map x y ▸ h _ hy⟩
   obtain ⟨m, hm⟩ := h (e.symm z) (by rwa [e.apply_symm_apply])
   exact ⟨m, by rwa [← e.inner_map_map, e.apply_symm_apply] at hm⟩
@@ -388,7 +388,7 @@ theorem dual_comap_continuousLinearEquiv [CompleteSpace E] [CompleteSpace F] (L 
     dual (ZLattice.comap ℝ L e.toLinearMap) =
       ZLattice.comap ℝ (dual L) (ContinuousLinearMap.adjoint (e.symm : E →L[ℝ] F)).toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     ContinuousLinearMap.coe_coe]
   refine ⟨fun h y hy ↦ ?_, fun h z hz ↦ ?_⟩
   · obtain ⟨m, hm⟩ := h (e.symm y) (by simpa using hy)

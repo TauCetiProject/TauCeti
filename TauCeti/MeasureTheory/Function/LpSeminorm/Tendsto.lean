@@ -85,7 +85,7 @@ theorem tendsto_eLpNorm_top_sub_of_continuousAt_of_eq {X α E : Type*} [Topologi
   filter_upwards [ae_restrict_mem hS] with z hz
   rw [eNorm_one, mul_one, Pi.sub_apply, ← eDist_eq_eNorm_sub]
   by_cases hzK : z ∈ K
-  · exact (edist_lt_coe.2 (by simpa [nndist_comm] using hν z hzK)).le
+  · exact (edist_lt_coe.2 (by simpa [nnDist_comm] using hν z hzK)).le
   · rw [hνK z hz hzK, edist_self]
     exact zero_le
 

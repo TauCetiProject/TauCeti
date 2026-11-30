@@ -196,7 +196,7 @@ theorem gradedExtForget_zero (X Y : GradedModuleCat.{uA} 𝒜) [GradedAlgebra �
   obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective X (((shift 𝒜) ^ j).functor.obj Y)).2 x
   have hf : Ext.linearEquiv₀ (R := k) (Ext.mk₀ f) = f :=
     (Ext.linearEquiv₀ (R := k)).apply_symm_apply f
-  simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     gradedExtZeroForgetEquiv_of, gradedExtForget_of, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀,
     hf, homShiftPowEquiv_apply]
   congr 1

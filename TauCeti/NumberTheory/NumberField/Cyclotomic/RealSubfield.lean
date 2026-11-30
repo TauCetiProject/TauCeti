@@ -85,7 +85,7 @@ theorem realCyclotomicSubfield_le_iff (h : m ∣ N) (E : IntermediateField ℚ L
   have := _root_.IsCyclotomicExtension.isGalois {N} ℚ L
   rw [← IsGalois.fixedField_fixingSubgroup (realCyclotomicSubfield h),
     IsGalois.fixedField_le_iff_fixingSubgroup_le]
-  simp only [IsConcreteLE.le_iff, mem_fixingSubgroup_realCyclotomicSubfield_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_fixingSubgroup_realCyclotomicSubfield_iff]
 
 /-- The real subfield of level `m` is the image of the maximal real subfield of an embedded
 `m`-th cyclotomic field. -/

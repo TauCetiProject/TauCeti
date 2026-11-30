@@ -632,7 +632,7 @@ theorem depth_eq_depth_of_bijective {T : Type*} [CommRing T] [IsLocalRing T] [Al
     congr 1
     ext n
     exact forall₂_congr fun i _ ↦ (E.extAddEquiv X Y i).toEquiv.subsingleton_congr
-  let eR : R ≃ₐ[R] T := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let eR : R ≃ₐ[R] T := AlgEquiv.ofCommutes (f := e) fun _ ↦ rfl
   let k := (Ideal.quotientEquivAlg (maximalIdeal R) (maximalIdeal T) eR
     (map_ringEquiv_maximalIdeal e).symm).toLinearEquiv
   -- Transfer the quotient's scalar tower to the small model used in the definition of depth.
@@ -755,7 +755,7 @@ variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsLocalRing R] [Is
 theorem depth_self_eq (e : R ≃+* S) :
     depth (ModuleCat.of R R) = depth (ModuleCat.of S S) := by
   let : Algebra R S := e.toRingHom.toAlgebra
-  let eR : R ≃ₐ[R] S := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let eR : R ≃ₐ[R] S := AlgEquiv.ofCommutes (f := e) fun _ ↦ rfl
   -- Lift the regular module to a universe containing both scalar rings.
   let N := ULift.{u} S
   calc

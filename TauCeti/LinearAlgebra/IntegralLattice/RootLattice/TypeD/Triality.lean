@@ -142,7 +142,7 @@ noncomputable def checkerboardTriality :
     { toLinearEquiv := trialityLinearEquiv
       map_app' x y := by
         rw [checkerboardLattice_form_apply, checkerboardLattice_form_apply]
-        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, trialityLinearEquiv_apply]
+        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, trialityLinearEquiv_apply]
         exact sum_trialityLinearMap_mul_trialityLinearMap x y }
   map_carrier := by
     rw [checkerboardLattice_carrier]

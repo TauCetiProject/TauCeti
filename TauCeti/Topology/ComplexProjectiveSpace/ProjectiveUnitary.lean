@@ -115,13 +115,13 @@ theorem forall_smul_eq_iff_mem_range_scalarHom {A : unitaryGroup (Fin (n + 1)) �
     (f := (UnitaryGroup.toLinearIsometryEquiv A).toLinearEquiv.toLinearMap) fun v hli ↦ by
       obtain ⟨c, hc⟩ := exists_toLinearIsometryEquiv_apply_eq_smul hA v
       have h := (LinearIndependent.pair_iff.1 hli) c (-1)
-        (by simp only [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, hc]; simp)
+        (by simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, hc]; simp)
       exact neg_ne_zero.2 one_ne_zero h.2
   refine UnitaryGroup.mem_range_scalarHom_iff.2 ⟨a, ?_⟩
   ext i j
   have h := congrArg (fun v : EuclideanSpace ℂ (Fin (n + 1)) ↦ v i)
     (LinearMap.congr_fun ha (EuclideanSpace.single j 1))
-  simp only [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+  simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
     UnitaryGroup.toLinearIsometryEquiv_single] at h
   simpa [scalar_apply, diagonal_apply, Pi.single_apply, eq_comm] using h
 

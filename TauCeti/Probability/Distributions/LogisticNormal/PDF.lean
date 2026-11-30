@@ -124,7 +124,7 @@ theorem hasFDerivAt_logisticNormalChart_coords (r : ι) (y : {i // i ≠ r} → 
   refine (hnum.mul ((hasFDerivAt_inv hD).comp y hden)).congr_fderiv ?_
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-    LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, Matrix.sub_mulVec, Pi.sub_apply,
+    LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, Matrix.sub_mulVec, Pi.sub_apply,
     Matrix.mulVec_diagonal, add_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.toSpanSingleton_apply, FunLike.coe_sum, Finset.sum_apply,
     Function.comp_apply, smul_eq_mul, Matrix.vecMulVec_mulVec, dotProduct, op_smul_eq_mul,
@@ -149,7 +149,7 @@ theorem det_fderiv_logisticNormalChart_coords (r : ι) (y : {i // i ≠ r} → �
   have hsum := sum_logisticNormalChart r (WithLp.toLp 2 y)
   rw [Fintype.sum_eq_add_sum_subtype_ne _ r] at hsum
   rw [(hasFDerivAt_logisticNormalChart_coords r y).fderiv, LinearMap.det_toContinuousLinearMap,
-    LinearMap.det_toLin', hfac, Matrix.det_mul, Matrix.det_diagonal, TauCeti.det_one_sub_vecMulVec,
+    Matrix.det_mulVecLin, hfac, Matrix.det_mul, Matrix.det_diagonal, TauCeti.det_one_sub_vecMulVec,
     Fintype.prod_eq_mul_prod_subtype_ne _ r, mul_comm]
   congr 1
   simp only [dotProduct, Pi.one_apply, mul_one, p]

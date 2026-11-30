@@ -110,7 +110,7 @@ theorem continuous_weylDensity (K : Subgroup G) : Continuous (weylDensity (I := 
   rw [continuous_clm_apply]
   intro x
   simp only [c, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, Function.comp_apply,
-    Submodule.coe_subtype, LinearMap.sub_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    Submodule.coe_subtype, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     LinearMap.id_apply]
   have hproj : Continuous (q.projectionOnto _ hq.symm) :=
     (q.projectionOnto _ hq.symm).continuous_of_finiteDimensional

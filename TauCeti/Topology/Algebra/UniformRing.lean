@@ -242,7 +242,7 @@ directions, lifts to an `R`-algebra isomorphism between their completions. Its u
 isomorphism is `UniformSpace.Completion.mapRingEquiv` (`toRingEquiv_mapAlgEquiv`). -/
 noncomputable def mapAlgEquiv (f : α ≃ₐ[R] β) (hf : Continuous f) (hf' : Continuous f.symm) :
     Completion α ≃ₐ[R] Completion β :=
-  .ofRingEquiv (f := mapRingEquiv f.toRingEquiv (by rwa [AlgEquiv.coe_toRingEquiv])
+  .ofCommutes (f := mapRingEquiv f.toRingEquiv (by rwa [AlgEquiv.coe_toRingEquiv])
       (by rwa [AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv])) fun r ↦ by
     simp [mapRingEquiv_apply, algebraMap_def,
       map_coe (uniformContinuous_addMonoidHom_of_continuous (f := f) hf)]
@@ -498,7 +498,7 @@ uniformly continuous (`UniformContinuousConstSMul R S`, which is what gives the 
 `R`-algebra structure), the extension of the identity is an `R`-algebra equivalence from the
 completion: `completeRingEquivSelf` is `R`-linear, since it fixes the image of `R`. -/
 noncomputable def completeAlgEquivSelf : UniformSpace.Completion S ≃ₐ[R] S :=
-  AlgEquiv.ofRingEquiv (f := completeRingEquivSelf S) fun r ↦ by
+  AlgEquiv.ofCommutes (f := completeRingEquivSelf S) fun r ↦ by
     rw [algebraMap_def]
     exact completeRingEquivSelf_coe S _
 

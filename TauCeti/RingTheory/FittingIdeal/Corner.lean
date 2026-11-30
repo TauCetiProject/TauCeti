@@ -89,7 +89,7 @@ theorem minorsIdeal_range_eq_span_det_submatrix_castSucc
   rw [minorsIdeal_range_eq_minorsIdeal_range_submatrix_castSucc A hu hw huunit hwunit]
   have hdet :=
     (Matrix.toLin' (A.submatrix Fin.castSucc Fin.castSucc)).minorsIdeal_range_finrank_eq_span_det
-  rw [LinearMap.det_toLin'] at hdet
+  rw [Matrix.det_mulVecLin] at hdet
   simpa only [Module.finrank_fin_fun, Matrix.toLin'_apply'] using hdet
 
 end Matrix

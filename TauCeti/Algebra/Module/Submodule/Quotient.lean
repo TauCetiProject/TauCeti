@@ -185,7 +185,7 @@ theorem mapSubquotientEquivOfInjective_symm_apply (f : M →ₗ[R] N) (hf : Func
     (mapSubquotientEquivOfInjective f hf A B).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (Submodule.equivMapOfInjective f hf B x) := by
   rw [mapSubquotientEquivOfInjective, LinearEquiv.symm_symm, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- `LinearMap.mapSubquotientEquivOfInjective` read on representatives, in the forward direction:
 it undoes the restriction `Submodule.equivMapOfInjective` of `f` to `B`. -/
@@ -349,7 +349,7 @@ theorem map_equivFun_span_range_smul [Finite ι] (b : Basis ι R M) (a : ι → 
   let _ := Fintype.ofFinite ι
   ext x
   simp only [Submodule.mem_map, Submodule.mem_pi, b.mem_span_range_smul_iff, Set.mem_univ,
-    Ideal.mem_span_singleton, forall_true_left, LinearEquiv.coe_coe, Basis.equivFun_apply]
+    Ideal.mem_span_singleton, forall_true_left, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply]
   constructor
   · rintro ⟨y, hy, rfl⟩
     exact hy

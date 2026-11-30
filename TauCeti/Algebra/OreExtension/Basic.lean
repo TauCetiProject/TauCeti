@@ -286,7 +286,7 @@ private theorem xOperator_monomial (a : R) (n : ℕ) :
     xOperator (σ := σ) (δ := δ) (monomial n a) =
       monomial (n + 1) (σ a) + monomial n (δ a) := by
   simp only [xOperator, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
     LinearMap.add_apply, AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap]
 
 private def regularRepresentation : OreExtension σ δ →ₗ[k] Module.End k (OreExtension σ δ) :=
@@ -300,7 +300,7 @@ private theorem regularRepresentation_monomial (a : R) (n : ℕ) :
     regularRepresentation (σ := σ) (δ := δ) (monomial n a) =
       Algebra.lsmul k k (OreExtension σ δ) a * xOperator ^ n := by
   simp only [regularRepresentation, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
     LinearMap.flip_apply, LinearMap.mul_apply', AlgHom.toLinearMap_apply]
 
 @[no_expose] instance : Mul (OreExtension σ δ) := ⟨fun p q => regularRepresentation p q⟩

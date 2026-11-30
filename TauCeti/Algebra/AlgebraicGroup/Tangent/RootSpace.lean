@@ -550,7 +550,7 @@ theorem _root_.BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective (φ
   ext x
   obtain ⟨y, rfl⟩ := hφ.surjective x
   rw [← ofBijective_dualCotangentMap_toLinearMap φ hφ,
-    Submodule.mem_map_equiv, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    Submodule.mem_map_equiv, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact (φ.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective hφ.injective π α y).symm
 
 /-- A bijective differential preserves nontrivial adjoint weights, indexed by the characters

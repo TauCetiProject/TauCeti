@@ -357,7 +357,7 @@ theorem integral_mk (k : ℕ) {c : 𝒮[M].X (k + 1)} {c' : 𝒮[W].X k}
       (integrationCochain z.val.1.val).hom c - (integrationCochain z.val.2.val).hom c' := by
   obtain ⟨⟨α, β⟩, hz⟩ := z
   rw [integral, LinearMap.equivOfSurjective_apply, cocycleIntegral, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
   exact relativeSmoothCochainComplex.eval_relativeDeRhamIntegration_f_coord_symm I W k c c' α β
 
 end relativeDeRhamCohomology

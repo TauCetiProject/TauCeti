@@ -568,7 +568,7 @@ theorem IsContactForm.charpoly_mfderiv_flowOf_reebVectorField (hα : α.IsContac
   have hQ : e.conj (K.mapQ K Mo hK) = 1 := by
     refine LinearMap.ext fun ⟨u, hu⟩ ↦ ?_
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
-    simp only [e, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, comp_apply,
+    simp only [e, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, comp_apply,
       Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
       Submodule.quotientEquivOfIsCompl_apply_mk, map_smul, hfix,
       Submodule.projectionOnto_apply_of_mem_left _ hu, one_apply_eq_self]

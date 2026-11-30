@@ -107,7 +107,7 @@ theorem mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal {F : Type*} 
   let _ : Algebra F ℝ := e.toRingHom.toAlgebra
   let eqv : W.toAffine.Point ≃+ (W⁄ℝ).toAffine.Point :=
     (Affine.Point.equivBaseChangeSelf W.toAffine).trans
-      (Affine.Point.mapEquiv W (AlgEquiv.ofRingEquiv (f := e) fun _ => rfl))
+      (Affine.Point.mapEquiv W (AlgEquiv.ofCommutes (f := e) fun _ => rfl))
   rw [eqv.index_range_nsmulAddMonoidHom n, (W⁄ℝ).mul_index_range_nsmul_eq_natCard_torsionBy hn,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, eqv.card_ker_nsmulAddMonoidHom]

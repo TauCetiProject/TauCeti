@@ -147,7 +147,7 @@ theorem isHorizontal_lid_symm :
       (TensorProduct.lid A M).symm.toLinearMap := by
   rw [isHorizontal_iff]
   intro m
-  simp only [LinearEquiv.coe_coe, lid_symm_apply, baseChange_tmul, Derivation.map_one_eq_zero,
+  simp only [LinearEquiv.coe_toLinearMap, lid_symm_apply, baseChange_tmul, Derivation.map_one_eq_zero,
     tmul_zero, add_zero]
   generalize c m = t
   induction t using TensorProduct.inductionOn with
@@ -171,7 +171,7 @@ theorem isHorizontal_cancelBaseChange_symm :
       (AlgebraTensorModule.cancelBaseChange A B C C M).symm.toLinearMap := by
   apply (isHorizontal_iff_one_tmul ..).2
   intro m
-  simp only [LinearEquiv.coe_coe, AlgebraTensorModule.cancelBaseChange_symm_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, AlgebraTensorModule.cancelBaseChange_symm_tmul,
     baseChange_tmul, Derivation.map_one_eq_zero, tmul_zero, add_zero]
   generalize c m = t
   induction t using TensorProduct.inductionOn with

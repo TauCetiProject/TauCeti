@@ -359,7 +359,7 @@ theorem of_finiteDimensional [FiniteDimensional k A]
     have h := congrArg (LinearMap.tensorComponent (Coalgebra.counit (R := k))) ht
     rw [LinearMap.tensorComponent_map, LinearMap.tensorComponent_map, LinearMap.comp_id,
       LinearMap.tensorComponent_def (Coalgebra.counit (R := k) (A := H))] at h
-    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul] at h
     rw [← h]
     exact (LinearMap.tensorComponent _ t).property

@@ -326,7 +326,7 @@ theorem signedMorseBoundary_eq_signReversal_comp (R : Type*) [Ring R]
       (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap ∘ₗ hX.signedMorseBoundary 𝔬 hf R ∘ₗ
         (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundary_single_apply,
       signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp
@@ -343,7 +343,7 @@ theorem signedMorseBoundaryAt_eq_signReversal_comp (R : Type*) [Ring R]
         hX.signedMorseBoundaryAt 𝔬 hf R n ∘ₗ
           (Finsupp.signReversal R {p | ↑p ∈ 𝔬.reversalSet 𝔬'}).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundaryAt_single_apply,
       signedMorseBoundaryAt_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp_all
@@ -361,7 +361,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_iff_eq_zero (R : Ty
     LinearMap.ext fun c ↦ by
       rw [LinearEquiv.conjRingEquiv_apply_apply, Finsupp.signReversal_symm,
         signedMorseBoundary_eq_signReversal_comp 𝔬 𝔬' hf, LinearMap.comp_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe]
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [h, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, ← map_mul,
     map_eq_zero_iff _ (RingEquiv.injective _)]
 
@@ -402,7 +402,7 @@ noncomputable def signedMorseComplexIso [DecidablePred (· ∈ 𝔬.reversalSet 
     change hX.signedMorseBoundaryAt 𝔬' hf R n (Finsupp.signReversal R _ c) =
       Finsupp.signReversal R _ (hX.signedMorseBoundaryAt 𝔬 hf R n c)
     rw [signedMorseBoundaryAt_eq_signReversal_comp 𝔬 𝔬' hf R n, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_signReversal]
 
 variable [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]

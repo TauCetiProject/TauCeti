@@ -67,7 +67,7 @@ private def untwist : H ⊗[R] M →ₗ[R] H ⊗[R] M :=
 
 private theorem untwist_tmul (a : H) (m : M) :
     untwist R H M (a ⊗ₜ m) = (orbit R m ∘ₗ antipode R).lTensor H (comul a) := by
-  simp only [untwist, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe]
+  simp only [untwist, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap]
   induction comul (R := R) a using TensorProduct.inductionOn with
   | tmul x y => simp
   | add x y hx hy => simp [TensorProduct.add_tmul, hx, hy]
@@ -86,7 +86,7 @@ private theorem untwistRight_tmul (hS : Function.Bijective (antipode R : H →�
     untwistRight R H M hS (m ⊗ₜ a) =
       (orbit R m ∘ₗ inverseAntipode hS).lTensor H
         (TensorProduct.comm R H H (comul a)) := by
-  simp only [untwistRight, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+  simp only [untwistRight, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
     LinearMap.rTensor_tmul]
   induction comul (R := R) a using TensorProduct.inductionOn with
   | tmul x y => simp

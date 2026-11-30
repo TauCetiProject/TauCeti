@@ -90,7 +90,7 @@ theorem su2PauliForm_posDef (weights : Fin 3 → ℝ) (hweights : ∀ i, 0 < wei
     (map_ne_zero_iff SU2.pauliLieAlgebraEquiv.symm
       SU2.pauliLieAlgebraEquiv.symm.injective).mpr hX
   simpa only [LinearMap.BilinMap.toQuadraticMap_apply, su2PauliForm,
-    LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, Matrix.toBilin'_apply', star_trivial] using
+    LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, Matrix.toBilin'_apply', star_trivial] using
     (Matrix.posDef_diagonal_iff.mpr hweights).dotProduct_mulVec_pos hx
 
 local notation "A" => LeftInvariantDerivation

@@ -257,7 +257,7 @@ theorem simpleRepToIndecInjRep_ne_zero (i : Q) : simpleRepToIndecInjRep k i ≠ 
   have hzero : (simpleRepSelfEquiv k i).toLinearMap = 0 := by
     rw [← indecInjRepHomEquiv_simpleRepToIndecInjRep k i, h, map_zero]
   have h1 := congrArg (fun φ : Module.Dual k _ ↦ φ (simpleRepGenerator k i)) hzero
-  simp only [LinearEquiv.coe_coe, simpleRepSelfEquiv_apply_generator, LinearMap.zero_apply] at h1
+  simp only [LinearEquiv.coe_toLinearMap, simpleRepSelfEquiv_apply_generator, LinearMap.zero_apply] at h1
   exact one_ne_zero h1
 
 /-- **`Sᵢ ↪ Iᵢ` is a monomorphism.** It is nonzero, and a nonzero morphism out of a simple object is

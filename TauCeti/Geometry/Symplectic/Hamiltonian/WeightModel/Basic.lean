@@ -769,7 +769,7 @@ theorem finrank_range_weightInfinitesimalAction (α : ι → StrongDual ℝ 𝔱
       -((weightInfinitesimalAction α x).dualMap ∘ₗ D.toLinearMap) := by
     refine LinearMap.ext fun v ↦ LinearMap.ext fun ξ ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.dualMap_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
       ContinuousLinearMap.coe_coe, D, J]
     rw [← stdSymplecticForm_weightInfinitesimalAction, ← SymplecticForm.neg_eq]
   rw [← range_fderiv_weightMomentMap, (Submodule.equivMapOfInjective J hJ _).finrank_eq,

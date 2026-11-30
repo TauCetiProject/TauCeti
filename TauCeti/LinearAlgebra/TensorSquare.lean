@@ -159,7 +159,7 @@ theorem tensorProductEquivTensorSquare_comp_comm :
       (tensorSwap R M).toLinearMap ∘ₗ (tensorProductEquivTensorSquare R M).toLinearMap := by
   apply TensorProduct.ext'
   intro x y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
     tensorProductEquivTensorSquare_tmul, tensorSwap_tprod]
   refine congrArg (PiTensorProduct.tprod R) (funext fun i ↦ ?_)
   fin_cases i <;> rfl
@@ -180,7 +180,7 @@ theorem tensorProductEquivTensorSquare_comp_map {N : Type w} [AddCommMonoid N] [
         (tensorProductEquivTensorSquare R M).toLinearMap := by
   apply TensorProduct.ext'
   intro x y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
     tensorProductEquivTensorSquare_tmul, PiTensorProduct.map_tprod]
   refine congrArg (PiTensorProduct.tprod R) (funext fun i ↦ ?_)
   fin_cases i <;> rfl
@@ -322,7 +322,7 @@ theorem tensorSwap_comp_exteriorPower_toTensorPower {R : Type} {M : Type*}
   apply AlternatingMap.ext
   intro v
   simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearMap.neg_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [exteriorPower.toTensorPower_ιMulti_two, map_sub, tensorSwap_tprod, tensorSwap_tprod]
   simp only [Equiv.swap_apply_self, neg_sub]
 
@@ -332,7 +332,7 @@ theorem tensorSwap_exteriorPower_toTensorPower {R : Type} {M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^2 M) :
     tensorSwap R M (exteriorPower.toTensorPower R M 2 x) =
       -exteriorPower.toTensorPower R M 2 x := by
-  simpa only [LinearMap.comp_apply, LinearMap.neg_apply, LinearEquiv.coe_coe] using
+  simpa only [LinearMap.comp_apply, LinearMap.neg_apply, LinearEquiv.coe_toLinearMap] using
     LinearMap.congr_fun (tensorSwap_comp_exteriorPower_toTensorPower (R := R) (M := M)) x
 
 end TauCeti
@@ -346,7 +346,7 @@ theorem mk_comp_tensorSwap {R : Type} {M : Type*}
       = mk R (Fin 2) M := by
   apply LinearMap.ext_on (PiTensorProduct.span_tprod_eq_top (R := R))
   rintro _ ⟨v, rfl⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, TauCeti.tensorSwap_tprod]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TauCeti.tensorSwap_tprod]
   simpa only [tprod, LinearMap.compMultilinearMap_apply] using
     tprod_equiv (Equiv.swap (0 : Fin 2) 1) v
 
@@ -355,7 +355,7 @@ theorem mk_comp_tensorSwap {R : Type} {M : Type*}
 theorem mk_tensorSwap {R : Type} {M : Type*}
     [CommSemiring R] [AddCommMonoid M] [Module R M] (x : ⨂[R]^2 M) :
     mk R (Fin 2) M (TauCeti.tensorSwap R M x) = mk R (Fin 2) M x := by
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
     LinearMap.congr_fun (mk_comp_tensorSwap (R := R) (M := M)) x
 
 end SymmetricPower
@@ -701,7 +701,7 @@ theorem tensorSwap_comp_symmetricPower_toTensorSquare :
   apply LinearMap.ext_on
     (SymmetricPower.span_tprod_eq_top (R := R) (ι := Fin 2) (M := M))
   rintro _ ⟨f, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, SymmetricPower.toTensorSquare_tprod,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, SymmetricPower.toTensorSquare_tprod,
     map_smul, map_add, tensorSwap_tprod, Equiv.swap_apply_self]
   rw [add_comm]
 
@@ -725,7 +725,7 @@ theorem toTensorSquare_comp_mk :
   rintro _ ⟨f, rfl⟩
   have hmk : mk R (Fin 2) M (PiTensorProduct.tprod R f) = ⨂ₛ[R] i, f i := rfl
   simp only [LinearMap.comp_apply, hmk, toTensorSquare_tprod,
-    LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+    LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.tensorSwap_tprod]
 
 end SymmetricPower
@@ -742,7 +742,7 @@ theorem toTensorSquare_comp_lift_ιMulti :
   rintro _ ⟨f, rfl⟩
   simp only [LinearMap.comp_apply, PiTensorProduct.lift.tprod,
     AlternatingMap.coe_multilinearMap, toTensorSquare_ιMulti,
-    LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+    LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.tensorSwap_tprod]
 
 end exteriorPower
@@ -756,7 +756,7 @@ theorem symmetricPower_toTensorSquare_mk_of_tensorSwap_eq {y : ⨂[R]^2 M}
   have h := DFunLike.congr_fun (SymmetricPower.toTensorSquare_comp_mk R M) y
   rw [LinearMap.comp_apply] at h
   rw [h]
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
     hy]
   rw [← two_smul R y, invOf_smul_smul]
 
@@ -768,7 +768,7 @@ theorem exteriorPower_toTensorSquare_lift_ιMulti_of_tensorSwap_eq_neg {y : ⨂[
   have h := DFunLike.congr_fun (exteriorPower.toTensorSquare_comp_lift_ιMulti R M) y
   rw [LinearMap.comp_apply] at h
   rw [h]
-  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
     hy, sub_neg_eq_add]
   rw [← two_smul R y, invOf_smul_smul]
 
@@ -814,7 +814,7 @@ noncomputable def symmetricTensorsEquivSymmetricPower :
     (by
       refine LinearMap.ext fun x ↦ ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, SymmetricPower.mk_toTensorSquare,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, SymmetricPower.mk_toTensorSquare,
         LinearMap.id_apply])
     (by
       refine LinearMap.ext fun z ↦ ?_
@@ -824,7 +824,7 @@ noncomputable def symmetricTensorsEquivSymmetricPower :
         exact congrArg _ (mem_symmetricTensors.mp z.property)
       refine Subtype.ext ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_coe, LinearMap.id_apply,
+        LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
         symmetricPower_toTensorSquare_mk_of_tensorSwap_eq R M hz,
         LinearEquiv.symm_apply_apply])
 
@@ -895,7 +895,7 @@ noncomputable def antisymmetricTensorsEquivExteriorPower :
     (by
       refine LinearMap.ext fun x ↦ ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         exteriorPower.lift_ιMulti_toTensorSquare, LinearMap.id_apply])
     (by
       refine LinearMap.ext fun z ↦ ?_
@@ -904,7 +904,7 @@ noncomputable def antisymmetricTensorsEquivExteriorPower :
         rw [← tensorProductEquivTensorSquare_comm, mem_antisymmetricTensors.mp z.property, map_neg]
       refine Subtype.ext ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_coe, LinearMap.id_apply,
+        LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
         exteriorPower_toTensorSquare_lift_ιMulti_of_tensorSwap_eq_neg R M hz,
         LinearEquiv.symm_apply_apply])
 

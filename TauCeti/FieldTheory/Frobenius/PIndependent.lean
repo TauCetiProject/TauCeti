@@ -228,7 +228,7 @@ theorem isPIndependent_iff_finset (b : ι → k) :
   have : NeZero p := ⟨expChar_ne_zero k p⟩
   refine ⟨fun hb s ↦ hb.comp Subtype.val_injective, fun h ↦ ?_⟩
   classical
-  rw [IsPIndependent, linearIndependent_iff_finset_linearIndependent]
+  rw [IsPIndependent, linearIndependent_iff_linearIndepOn_finset]
   intro t
   let s : Finset ι := t.biUnion Finsupp.support
   have hs : ∀ f ∈ t, (↑f.support : Set ι) ⊆ (s : Set ι) := fun f hf _ ha ↦

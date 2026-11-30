@@ -46,7 +46,7 @@ theorem lift_bijective_of_basis {R S U T : Type*} [CommSemiring R] [CommSemiring
   have hψ : (lift (Algebra.ofId S T) u fun _ _ ↦ .all _ _).toLinearMap =
       (b.equiv bT (Equiv.refl ι)).toLinearMap :=
     b.ext fun i ↦ by
-      rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
       simp [b, hb]
   rw [← AlgHom.coe_toLinearMap, hψ]
   exact (b.equiv bT (Equiv.refl ι)).bijective

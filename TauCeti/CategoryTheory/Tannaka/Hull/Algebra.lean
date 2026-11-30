@@ -226,7 +226,7 @@ private noncomputable def subEnd {ι : Type} [Fintype ι] {Z : C} (i : Z ⟶ ⨁
 private lemma map_subEnd {ι : Type} [Fintype ι] {Z : C} (i : Z ⟶ ⨁ fun _ : ι ↦ X) [Mono i]
     [ω.PreservesMonomorphisms] (z : ω.obj Z) :
     (ω.map i).hom (subEnd hf i z) = ω.powerAlgHom X ι f ((ω.map i).hom z) := by
-  simp only [subEnd, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [subEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofInjective_symm_apply, LinearMap.coe_restrict_apply,
     LinearEquiv.ofInjective_apply]
 

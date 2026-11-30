@@ -314,7 +314,7 @@ variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
 its stabilizer. -/
 theorem mem_invariants_comp_subtype_iff {H : Subgroup G} {v : V} :
     v ∈ invariants (ρ.comp H.subtype) ↔ H ≤ ρ.stabilizer v := by
-  simp [mem_invariants, IsConcreteLE.le_iff]
+  simp [mem_invariants, IsMemLE.le_iff_mem_imp_mem]
 
 /-- The invariants of the restriction to a subgroup shrink as the subgroup grows. -/
 theorem invariants_comp_subtype_antitone :

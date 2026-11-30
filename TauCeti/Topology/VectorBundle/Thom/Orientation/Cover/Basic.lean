@@ -399,7 +399,7 @@ def homologyThomMapDeckEquiv :
       (ModuleCat.of K K) h).hom x)
   ext w
   simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.add_apply,
-    LinearMap.id_apply, sub_eq_zero, LinearEquiv.coe_coe]
+    LinearMap.id_apply, sub_eq_zero, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [← neg_eq_iff_add_eq_zero, ← hrel, hx]

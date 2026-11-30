@@ -158,7 +158,7 @@ theorem trace_eq_sum_of_range_le_of_apply_single_eq {R M ι : Type*} [CommRing R
     ext j l
     have hj : ρ (φ (Pi.single j 1)) = a j := hφ (by rw [← LinearMap.comp_apply, hφρ, hLa])
     simp [hj]
-  rw [← hφρ, LinearMap.trace_comp_comm', hmat, Matrix.trace_toLin'_eq]
+  rw [← hφρ, LinearMap.trace_comp_comm', hmat, Matrix.trace_mulVecLin_eq]
   simp [Matrix.trace]
 
 /-- **The trace of an endomorphism that maps a basis into itself** is the number of basis vectors

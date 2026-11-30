@@ -460,7 +460,7 @@ noncomputable def circleMappingTorusHomologyZeroEquiv :
     (show Function.Surjective _ from fun r ↦ ⟨⟨(circleMappingTorusDegreeZeroEquiv u).symm r,
       by simp [circleMappingTorusComplex_d_zero_neg_one]⟩, by simp⟩)
     (fun z ↦ by
-      rw [circleMappingTorusComplex_d_one_zero, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [circleMappingTorusComplex_d_one_zero, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.map_eq_zero_iff, Submodule.subtype_apply, Submodule.coe_eq_zero]
       simp)
 
@@ -493,7 +493,7 @@ noncomputable def circleMappingTorusHomologyOneEquiv :
       obtain ⟨b, rfl⟩ := Submodule.mkQ_surjective _ q
       exact ⟨⟨(circleMappingTorusDegreeOneEquiv u).symm (a, b), by simp⟩, by simp⟩)
     (fun z ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         LinearMap.prodMap_apply, LinearMap.id_apply, Prod.mk_eq_zero, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
       constructor
@@ -537,7 +537,7 @@ noncomputable def circleMappingTorusHomologyTwoEquiv :
   (circleMappingTorusComplex R u).homologyLinearEquivOfSurjective (m := 1) (by simp)
     (p := 3) (by simp)
     ((circleMappingTorusDegreeTwoEquiv u).toLinearMap.restrict fun x hx ↦ by
-      rw [LinearEquiv.coe_coe]
+      rw [LinearEquiv.coe_toLinearMap]
       exact (hcyc x).1 hx)
     (show Function.Surjective _ by
       rintro ⟨r, hr⟩

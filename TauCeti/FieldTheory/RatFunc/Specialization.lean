@@ -111,7 +111,7 @@ theorem algebraMap_mem_regularSubring (t : K) (q : K[X]) :
 of each of its elements does not vanish at `t`. -/
 theorem le_regularSubring_iff {t : K} {A : Subring (RatFunc K)} :
     A ≤ regularSubring t ↔ ∀ f ∈ A, f.denom.eval t ≠ 0 := by
-  simp [IsConcreteLE.le_iff]
+  simp [IsMemLE.le_iff_mem_imp_mem]
 
 /-- A polynomial over `K(T)` has coefficients in `Rₜ` exactly when the reduced denominator of each
 of its coefficients does not vanish at `t`. -/

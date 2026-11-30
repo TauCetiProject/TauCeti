@@ -286,7 +286,7 @@ theorem comap_mixedDual (L : Submodule ℤ (mixedSpace K)) :
     ZLattice.comap ℝ (mixedDual K L) (euclidean.toMixed K).toLinearMap =
       ZLattice.dual (ZLattice.comap ℝ L (euclidean.toMixed K).toLinearMap) := by
   ext y
-  simp only [ZLattice.mem_comap, ZLattice.mem_dual, mem_mixedDual, LinearEquiv.coe_coe,
+  simp only [ZLattice.mem_comap, ZLattice.mem_dual, mem_mixedDual, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv]
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
   · obtain ⟨n, hn⟩ := h _ hx

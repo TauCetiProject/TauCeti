@@ -287,7 +287,7 @@ theorem topComponentCohomology_homologyπ (x : {x // ind x = q + 1}) {k : ℤ}
       Submodule.Quotient.mk ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM k f : P → M) x,
         hM.mem_cycles.mpr (m.dM_twistedCochainComplexXEquiv_apply_eq_zero dM hM hq x f hf)⟩ := by
   rw [topComponentCohomology, LinearMap.comp_apply, homologyMap_homologyπ_moduleCatCyclesMk,
-    LinearEquiv.coe_coe, shiftedModuleComplexHomologyEquiv_homologyπ]
+    LinearEquiv.coe_toLinearMap, shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
 
 /-- `topComponentCohomology` vanishes on the class of a cycle `f` exactly when the component `f x`
@@ -311,7 +311,7 @@ theorem topComponentCohomology_eq_zero_iff (x : {x // ind x = q + 1})
     (α : (m.twistedCochainComplex dM hM).homology k) :
     m.topComponentCohomology dM hM hq x k α = 0 ↔
       α ∈ LinearMap.range (homologyMap (m.twistedIndexCochainComplexι hM q) k).hom := by
-  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff, m.homologyMap_topComponent_eq_zero_iff dM hM hq x hx]
 
 /-- **Classes detected on the top column, by their component at the top generator.** If `x` is the

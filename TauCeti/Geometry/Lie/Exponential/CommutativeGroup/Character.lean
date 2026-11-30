@@ -334,7 +334,7 @@ theorem lieWeight_Ad (χ : G →ₜ* Circle) (g : G) (X : LeftInvariantDerivatio
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have h := eq_lieWeight (I := I) (χ := χ)
     (α := (lieWeight χ).comp (Lie.Ad (I := I) g).toLinearEquiv.toLinearMap) (fun Y ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
       rw [← apply_lieExp_eq_circleExp_lieWeight, ← Lie.conj_lieExp (I := I) g Y]
       simp only [map_mul, map_inv]
       rw [mul_comm (χ g), mul_inv_cancel_right])
@@ -380,7 +380,7 @@ Lie algebra of the circle with `ℝ`. -/
 theorem lieWeight_id_circle :
     lieWeight (I := 𝓡 1) (ContinuousMonoidHom.id Circle) = circleLieAlgebraEquiv.toLinearMap :=
   (eq_lieWeight fun X ↦ by
-    rw [coe_id, id_eq, LinearEquiv.coe_coe, ← lieExp_circle, LinearEquiv.symm_apply_apply]).symm
+    rw [coe_id, id_eq, LinearEquiv.coe_toLinearMap, ← lieExp_circle, LinearEquiv.symm_apply_apply]).symm
 
 /-- **The degree of a circle endomorphism is its weight at the generator**: a continuous
 endomorphism `f` of the circle is `z ↦ z ^ n` exactly when its weight at the generator of
@@ -400,7 +400,7 @@ theorem lieWeight_circleExpGenerator_eq_intCast_iff (f : Circle →ₜ* Circle) 
   · intro hf
     have h : f = ContinuousMonoidHom.id Circle ^ n := ext fun z ↦ by
       rw [hf, ContinuousMonoidHom.zpow_apply, coe_id, id_eq]
-    rw [h, lieWeight_zpow, lieWeight_id_circle, LinearMap.smul_apply, LinearEquiv.coe_coe,
+    rw [h, lieWeight_zpow, lieWeight_id_circle, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
       circleLieAlgebraEquiv_apply_generator, zsmul_one]
 
 /-! ### Integrality of weights -/

@@ -100,7 +100,7 @@ theorem mulCoact_antipodeShear_coact (n : N) (h : H) :
       | tmul m' c' => simp [K, mul_comm]
   rw [hK, ← (TensorProduct.assoc R N H H).symm_apply_apply
     ((Comodule.coact (R := R) (C := H)).rTensor H (Comodule.coact n)), Comodule.coassoc_apply]
-  simp only [K, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [K, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc, HopfAlgebra.mul_antipode_lTensor_comul]
   rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_apply, Comodule.lTensor_counit_coact]
   simp
@@ -123,7 +123,7 @@ theorem antipodeShear_mulCoact (h : H) (m : N) :
     ← (TensorProduct.assoc R N H H).symm_apply_apply
       ((Comodule.coact (R := R) (C := H)).rTensor H (Comodule.coact m)), Comodule.coassoc_apply]
   have := congr($hshear ((Coalgebra.comul (R := R) (A := H)).lTensor N (Comodule.coact m)))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
   have hm : m = TensorProduct.rid R N ((Coalgebra.counit (R := R) (A := H)).lTensor N
       (Comodule.coact (R := R) (C := H) m)) := by simp
   rw [this]

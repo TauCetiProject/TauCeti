@@ -133,10 +133,10 @@ def monObjBaseHom : DGAlgHom hA (monObj_isDGAlgebra M) where
     (((MonObj.one (X := M)).val.toLinearMap.restrictScalars R).comp
       (tensorUnitEquiv hA).toLinearMap)
     (by
-      simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
         DGRightModuleHom.coe_toLinearMap, DGBimoduleHom.coe_val] using (monObj_one_def M).symm)
     (fun a b ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
         DGRightModuleHom.coe_toLinearMap, DGBimoduleHom.coe_val]
       rw [monObj_one_apply_mul]
       rw [← map_smul_left]
@@ -146,7 +146,7 @@ def monObjBaseHom : DGAlgHom hA (monObj_isDGAlgebra M) where
   map_mem {p a} ha := by
     apply Graded.map_mem (MonObj.one (X := M))
     exact (mem_tensorUnit_grading_iff hA p _).2
-      (by simpa only [LinearEquiv.coe_coe, tensorUnitEquiv_apply, ULift.down_up] using ha)
+      (by simpa only [LinearEquiv.coe_toLinearMap, tensorUnitEquiv_apply, ULift.down_up] using ha)
   map_d' a := by
     -- Expose evaluation through the graded homomorphism and composed linear map wrappers.
     change M.differential (MonObj.one (X := M) (tensorUnitEquiv hA a)) =

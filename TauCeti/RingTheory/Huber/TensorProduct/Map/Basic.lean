@@ -169,7 +169,7 @@ variable [Algebra A B'] [Algebra A C'] [IsAdicHom (algebraMap A B')] [IsAdicHom 
 /-- The isomorphism `B ⊗̂_A C ≃A[A] B' ⊗̂_A C'` of completed tensor rings induced by continuous
 `A`-algebra isomorphisms `B ≃A[A] B'` and `C ≃A[A] C'`. -/
 noncomputable def congr : CompletedTensor A B C ≃A[A] CompletedTensor A B' C' where
-  toAlgEquiv := AlgEquiv.ofRingEquiv (f := RingEquiv.ofRingHom
+  toAlgEquiv := AlgEquiv.ofCommutes (f := RingEquiv.ofRingHom
     (map (RingHom.id A) e f (by ext; simp [AlgHomClass.commutes])
       (by ext; simp [AlgHomClass.commutes]) (by rw [RingHom.coe_coe]; fun_prop)
       (by rw [RingHom.coe_coe]; fun_prop))

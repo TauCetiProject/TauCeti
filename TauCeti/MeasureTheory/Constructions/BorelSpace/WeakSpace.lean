@@ -49,7 +49,7 @@ theorem comap_borel_toWeakSpace :
   refine evalMeasurableSpace_le_iff.2 fun φ _ ↦ ?_
   borelize (WeakSpace 𝕜 X)
   have hφ : Continuous fun y : WeakSpace 𝕜 X ↦ φ ((toWeakSpace 𝕜 X).symm y) :=
-    WeakBilin.eval_continuous (topDualPairing 𝕜 X).flip φ
+    LinearMap.IsWeak.continuous_eval (topDualPairing 𝕜 X).flip φ
   simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
     hφ.measurable.comp (comap_measurable (toWeakSpace 𝕜 X))
 

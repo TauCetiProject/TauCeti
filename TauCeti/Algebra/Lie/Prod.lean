@@ -422,7 +422,7 @@ noncomputable def prodEquivOfIsCompl : (I × J) ≃ₗ⁅R⁆ L :=
       (LieSubmodule.isCompl_toSubmodule.mpr h) with
     map_lie' := by
       rintro ⟨a, b⟩ ⟨c, d⟩
-      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         Submodule.coe_prodEquivOfIsCompl', LieAlgebra.Prod.bracket_apply, lie_add, add_lie,
         lie_eq_zero_of_disjoint h.disjoint a.property d.property,
         lie_eq_zero_of_disjoint h.symm.disjoint b.property c.property]

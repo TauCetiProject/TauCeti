@@ -286,7 +286,7 @@ theorem fixedPoints_stabilizer_eq_singleton (a : X) (ha : stabilizer G a ≠ ⊥
   by_contra hga
   have : (stabilizer G a).Normal := by
     rw [← Subgroup.normalizer_eq_top_iff]
-    refine hco.2 _ (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨Subgroup.le_normalizer, g, ?_, hga⟩)
+    refine hco.2 _ (lt_iff_le_and_exists_mem_notMem.mpr ⟨Subgroup.le_normalizer, g, ?_, hga⟩)
     rw [Subgroup.mem_normalizer_iff]
     intro h
     conv_rhs => rw [← heq]

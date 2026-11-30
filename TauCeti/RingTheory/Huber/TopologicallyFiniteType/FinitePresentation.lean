@@ -158,7 +158,7 @@ theorem isTopologicallyFinitePresentation_self [IsAdicRing O] :
   let f := weightedRestrictedSubringFinZeroEquiv (fun _ : Fin 0 ↦ ({1} : Set O))
   let e : restrictedMvPowerSeriesCompletion 0 O ≃ₐ[O] O :=
     (restrictedMvPowerSeriesCompletionAlgEquiv 0 O).trans
-      (AlgEquiv.ofRingEquiv (f := f) fun a ↦ by simp [f])
+      (AlgEquiv.ofCommutes (f := f) fun a ↦ by simp [f])
   exact (isTopologicallyFinitePresentation_restrictedMvPowerSeriesCompletion O 0).of_algEquiv e
 
 /-! ### The adic topology of a presentation -/

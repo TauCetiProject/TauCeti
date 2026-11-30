@@ -229,20 +229,20 @@ theorem IsMinimal.exists_linearPart_eq_id_of_isIso (hℋ : ℋ.IsMinimal)
   have hθ : LinearMap.IsHomogeneous θ.toLinearMap ℋ.grading.piece ℋ.grading.piece 0 := by
     rw [LinearMap.isHomogeneous_def]
     intro p a ha
-    rw [add_zero, LinearEquiv.coe_coe, LinearEquiv.ofBijective_apply]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
     exact f.linearPart_mem (by rwa [hG])
   have hθm : ∀ a b, θ (ℋ.m 2 ![a, b]) = ℋ.m 2 ![θ a, θ b] := fun a b ↦ by
     have hab := f.linearPart_m_two h𝒜 hℋ a b
     rwa [h₂] at hab
   let s : AInfinityStrictHom ℋ ℋ := .ofMapMTwo hℋ hℋ hm hm θ.symm.toLinearMap
     (by simpa only [neg_zero] using hθ.linearEquiv_symm) fun a b ↦ θ.injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, hθm, LinearEquiv.apply_symm_apply,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hθm, LinearEquiv.apply_symm_apply,
         LinearEquiv.apply_symm_apply]
   refine ⟨s.toAInfinityHom.comp f, ?_⟩
   rw [AInfinityHom.linearPart_comp, AInfinityStrictHom.linearPart_toAInfinityHom]
   exact LinearMap.ext fun a ↦ by
     simp only [s, LinearMap.comp_apply, AInfinityStrictHom.coe_toLinearMap,
-      AInfinityStrictHom.coe_ofMapMTwo, LinearEquiv.coe_coe, LinearMap.id_apply]
+      AInfinityStrictHom.coe_ofMapMTwo, LinearEquiv.coe_toLinearMap, LinearMap.id_apply]
     exact θ.symm_apply_apply a
 
 /-- **The quartic obstruction of an `A∞` structure isomorphic to a graded algebra is a Hochschild

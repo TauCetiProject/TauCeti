@@ -537,7 +537,7 @@ private theorem abs_det_approxBodyLin (L : AbsoluteValue K ℝ → ι → Dual K
       ext i j
       simp [M, LinearMap.toMatrix'_apply]
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, normAtPlace_mixedDiag, hMdet]
-  rw [approxBodyLin, LinearMap.det_restrictScalars, LinearMap.det_toLin', abs_algebraNorm,
+  rw [approxBodyLin, LinearMap.det_restrictScalars, Matrix.det_mulVecLin, abs_algebraNorm,
     mixedEmbedding.norm_apply]
   exact Finset.prod_congr rfl fun v _ ↦ by rw [hnorm_det]
 

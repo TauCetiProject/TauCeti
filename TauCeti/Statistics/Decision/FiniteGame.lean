@@ -195,7 +195,7 @@ theorem isCompact_convex_range_risk [Finite Θ] [Finite A] (P : Θ → Measure X
       (surjective_inclusionInDoubleDual_of_uniformConvexSpace)
       (isClosed_feasibleActions μ) hconv (isBounded_feasibleActions μ)
   have hcont : Continuous (T ∘ W.symm) :=
-    continuous_pi fun θ ↦ WeakBilin.eval_continuous _ ((ContinuousLinearMap.proj θ).comp T)
+    continuous_pi fun θ ↦ LinearMap.IsWeak.continuous_eval _ ((ContinuousLinearMap.proj θ).comp T)
   rw [hrange]
   refine ⟨?_, hconv.linear_image T.toLinearMap⟩
   simpa only [image_image, comp_def, LinearEquiv.symm_apply_apply] using hc.image hcont

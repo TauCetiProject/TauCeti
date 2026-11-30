@@ -212,7 +212,7 @@ theorem algebraMap_surjective [IsEmpty σ] :
 `e : σ ≃ τ` is an `R`-algebra isomorphism `R⟨X_σ⟩† ≃ R⟨X_τ⟩†`. -/
 noncomputable def renameAlgEquiv {τ : Type*} (e : σ ≃ τ) :
     washnitzerAlgebra σ R ≃ₐ[R] washnitzerAlgebra τ R :=
-  AlgEquiv.ofRingEquiv
+  AlgEquiv.ofCommutes
     (f := (MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ fun f ↦ by
       simp only [mem_washnitzerAlgebra, AlgEquiv.coe_toRingEquiv]
       exact exists_congr fun ρ ↦ and_congr_right fun _ ↦
@@ -512,7 +512,7 @@ a proper subring of the Tate algebra. -/
 theorem washnitzerAlgebra_toSubring_lt [Nonempty σ] :
     (washnitzerAlgebra σ K).toSubring < IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ)) := by
   obtain ⟨f, hf, hfW⟩ := exists_isRestricted_one_notMem_washnitzerAlgebra (σ := σ) (K := K)
-  exact IsConcreteLE.lt_iff_le_and_exists.2 ⟨washnitzerAlgebra_toSubring_le, f, hf, hfW⟩
+  exact lt_iff_le_and_exists_mem_notMem.2 ⟨washnitzerAlgebra_toSubring_le, f, hf, hfW⟩
 
 end NontriviallyNormedField
 

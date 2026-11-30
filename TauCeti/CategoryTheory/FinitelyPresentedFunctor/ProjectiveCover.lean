@@ -210,7 +210,7 @@ theorem MorphismIdeal.isRepresentableProjectiveCover_preadditiveYonedaMap_quotie
     (I : MorphismIdeal C) (X : C) :
     IsRepresentableProjectiveCover (preadditiveYonedaMap I.quotientFunctor X) ↔
       I.hom X X ≤ jacobsonRadical X X := by
-  rw [isRepresentableProjectiveCover_preadditiveYonedaMap_iff, IsConcreteLE.le_iff]
+  rw [isRepresentableProjectiveCover_preadditiveYonedaMap_iff, IsMemLE.le_iff_mem_imp_mem]
   simp only [MorphismIdeal.quotientFunctor_map_eq_zero_iff]
 
 /-- **The radical top of a representable functor.** For every object `X`, the quotient

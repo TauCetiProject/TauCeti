@@ -94,7 +94,7 @@ theorem metrizableSpace_toWeakSpace_of_isSeparable_of_isCompact {K : Set E} (hse
   -- Evaluations at the `f n` are continuous for the weak topology, which they generate.
   refine Metric.PiNatEmbed.TopologicalSpace.MetrizableSpace.of_countable_separating
     (fun n (w : toWeakSpace 𝕜 E '' K) ↦ f n ((toWeakSpace 𝕜 E).symm w))
-    (fun n ↦ (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip (f n)).comp
+    (fun n ↦ (LinearMap.IsWeak.continuous_eval (topDualPairing 𝕜 E).flip (f n)).comp
       continuous_subtypeVal) ?_
   rintro ⟨-, x, hx, rfl⟩ ⟨-, y, hy, rfl⟩ hne
   by_contra! h

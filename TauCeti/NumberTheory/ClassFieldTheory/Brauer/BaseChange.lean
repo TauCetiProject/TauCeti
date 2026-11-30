@@ -253,7 +253,7 @@ theorem brBaseChange_eq_brRes (σ : L →ₐ[K] SeparableClosure K) :
     brBaseChange K L = brRes K L σ := by
   -- Base change along the inverse of the identification `Lˢ ≃ Kˢ` extending `σ`.
   let ψ : SeparableClosure K →ₐ[K] SeparableClosure L :=
-    (AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
+    (AlgEquiv.ofCommutes (f := (separableClosureRingEquiv K L σ).symm)
       (separableClosureRingEquiv_symm_algebraMap_base K L σ) :
         SeparableClosure K →ₐ[K] SeparableClosure L)
   refine AddMonoidHom.ext fun x ↦ ?_

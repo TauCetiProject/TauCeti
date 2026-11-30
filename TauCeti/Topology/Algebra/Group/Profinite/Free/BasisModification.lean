@@ -598,7 +598,7 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
         ∑ i, gradedBracketLinear p (freeProP p X) m 0 (v i) ∘ₗ degreeOneDeriv p X i := by
     refine (degreeOneBasis p X).ext fun b ↦ ?_
     simp only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-      LinearMap.smulRight_apply, LinearEquiv.coe_coe, Module.Basis.repr_self, Finsupp.lapply_apply,
+      LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, Finsupp.lapply_apply,
       AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply,
       Finsupp.single_apply]
     rcases b with j | jk
@@ -620,7 +620,7 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
           (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left rfl]
   have h := LinearMap.congr_fun key ρ
   simpa only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply,
+    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
     AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply]
     using h
 

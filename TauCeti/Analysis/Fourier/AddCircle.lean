@@ -239,7 +239,7 @@ noncomputable def fourierAddChar (n : ℤ) : AddChar (AddCircle T) ℂ :=
 @[simp]
 theorem fourierAddChar_apply (n : ℤ) (x : AddCircle T) :
     fourierAddChar n x = fourier n x := by
-  rw [fourierAddChar, MonoidHom.compAddChar_apply, Function.comp_apply,
+  rw [fourierAddChar, MonoidHom.coe_compAddChar, Function.comp_apply,
     AddChar.compAddMonoidHom_apply, toCircle_addChar, AddChar.coe_mk, fourier_apply]
   rfl
 

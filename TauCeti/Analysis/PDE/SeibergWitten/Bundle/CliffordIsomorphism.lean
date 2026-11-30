@@ -160,7 +160,7 @@ omit [Fact (finrank ℝ V = 4)] in
 @[simp]
 theorem mem_selfDualForms_iff (s : SpinCStructure F E 4) {x : X} {α : ⋀[ℝ]^2 (E x)} :
     α ∈ s.selfDualForms o b x ↔ ⋆[s, x] α = α := by
-  rw [selfDualForms, mem_eigenspace_iff, one_smul, LinearEquiv.coe_coe]
+  rw [selfDualForms, mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap]
 
 /-- The self-dual two-forms `Λ⁺_x` on the fibre `E x`. -/
 local notation "Λ⁺[" s ", " x "]" => SpinCStructure.selfDualForms o b s x
@@ -194,14 +194,14 @@ theorem map_vectorFrame_mem_eigenspace_hodgeStar (s : SpinCStructure F E 4) {x :
     (p : s.P x) {α : ⋀[ℝ]^2 (E x)} (hα : α ∈ Λ⁺[s, x]) :
     exteriorPower.map 2 (s.vectorFrame b p).toLinearMap α ∈ Λ⁺V := by
   rw [mem_selfDualForms_iff] at hα
-  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_coe, ← map_vectorFrame_hodgeStar, hα]
+  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap, ← map_vectorFrame_hodgeStar, hα]
 
 /-- `⋀² κ_p⁻¹` maps the self-dual forms of `V` to those of `E x`. -/
 theorem map_vectorFrame_symm_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
     (p : s.P x) {α : ⋀[ℝ]^2 V} (hα : α ∈ Λ⁺V) :
     exteriorPower.map 2 (s.vectorFrame b p).symm.toLinearMap α ∈ Λ⁺[s, x] := by
   set κ := s.vectorFrame b p
-  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_coe] at hα
+  rw [mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap] at hα
   rw [mem_selfDualForms_iff]
   apply exteriorPower.map_injective_field κ.injective
   rw [map_vectorFrame_hodgeStar, LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm,

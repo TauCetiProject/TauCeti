@@ -314,7 +314,7 @@ noncomputable def residueAlgAction (hπ : ∀ g : G, (σ g).asIso.hom ≫ π = �
     letI := (π.residueFieldMap y).hom.toAlgebra
     decomposition σ y →* (Y.residueField y ≃ₐ[X.residueField (π y)] Y.residueField y) :=
   letI := (π.residueFieldMap y).hom.toAlgebra
-  { toFun g := AlgEquiv.ofRingEquiv (f := (residueAction σ y g).asIso.commRingCatIsoToRingEquiv)
+  { toFun g := AlgEquiv.ofCommutes (f := (residueAction σ y g).asIso.commRingCatIsoToRingEquiv)
       fun a ↦ congr(($(residueFieldMap_comp_residueAction σ π y g (hπ g))).hom a)
     map_one' := by ext; simp [Iso.commRingCatIsoToRingEquiv]
     map_mul' g h := by ext; simp [Iso.commRingCatIsoToRingEquiv] }

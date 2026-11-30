@@ -210,14 +210,14 @@ theorem limπ_limReductionEquiv_symm_apply {x : AdicCompletion I M} {n : ℕ} {m
 theorem toLimReduction_eq :
     toLimReduction I M = (limReductionEquiv I M).symm.toLinearMap ∘ₗ AdicCompletion.of I M :=
   LinearMap.ext fun x ↦ by
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.eq_symm_apply,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.eq_symm_apply,
       limReductionEquiv_toLimReduction]
 
 /-- The canonical map to the limit of the reduction is injective exactly when `M` is
 `I`-adically Hausdorff. -/
 theorem toLimReduction_injective_iff :
     Function.Injective (toLimReduction I M) ↔ IsHausdorff I M := by
-  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact ((limReductionEquiv I M).symm.toEquiv.comp_injective _).trans
     AdicCompletion.of_injective_iff
 
@@ -225,7 +225,7 @@ theorem toLimReduction_injective_iff :
 `I`-adically precomplete. -/
 theorem toLimReduction_surjective_iff :
     Function.Surjective (toLimReduction I M) ↔ IsPrecomplete I M := by
-  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact ((limReductionEquiv I M).symm.toEquiv.comp_surjective _).trans
     AdicCompletion.of_surjective_iff
 

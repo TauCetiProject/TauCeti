@@ -319,12 +319,12 @@ theorem iInf_eigenspace_ad_eq_bot (hspan : lieSpan R L (Set.range E ∪ Set.rang
     refine eq_top_iff.2 fun x _ => ?_
     obtain ⟨a, ha, b, hb, c, hc, rfl⟩ := h.exists_add_add_eq hspan x
     refine add_mem (add_mem ?_ ?_) ?_
-    · exact IsConcreteLE.le_iff.1 (biSup_mono fun ψ hψ => Or.inl hψ) ha
+    · exact IsMemLE.le_iff_mem_imp_mem.1 (biSup_mono fun ψ hψ => Or.inl hψ) ha
     · have h0T : (0 : B → ℤ) ∈ T := Or.inr (Or.inl rfl)
-      refine IsConcreteLE.le_iff.1
+      refine IsMemLE.le_iff_mem_imp_mem.1
         (le_biSup (fun ψ : B → ℤ => ⨅ i, (ad R L (H i)).eigenspace (ψ i : R)) h0T) ?_
       simpa using h.span_H_le_iInf_eigenspace_ad_zero hb
-    · exact IsConcreteLE.le_iff.1 (biSup_mono fun ψ hψ => Or.inr (Or.inr hψ)) hc
+    · exact IsMemLE.le_iff_mem_imp_mem.1 (biSup_mono fun ψ hψ => Or.inr (Or.inr hψ)) hc
   have hχT : χ ∉ T := by simp [T, hneg, h0, hpos]
   have hd := h.iSupIndep_iInf_eigenspace_ad.disjoint_biSup hχT
   rwa [htop, disjoint_top] at hd
@@ -355,8 +355,8 @@ theorem iInf_eigenspace_ad_zero_eq_span (hspan : lieSpan R L (Set.range E ∪ Se
       have := sub_mem hx hb'
       rw [add_right_comm, add_sub_cancel_right] at this
       simpa using this
-    · exact add_mem (IsConcreteLE.le_iff.1 (biSup_mono fun ψ hψ => Or.inl hψ) ha)
-        (IsConcreteLE.le_iff.1 (biSup_mono fun ψ hψ => Or.inr hψ) hc)
+    · exact add_mem (IsMemLE.le_iff_mem_imp_mem.1 (biSup_mono fun ψ hψ => Or.inl hψ) ha)
+        (IsMemLE.le_iff_mem_imp_mem.1 (biSup_mono fun ψ hψ => Or.inr hψ) hc)
   rwa [add_right_comm, hac, zero_add]
 
 end Weights

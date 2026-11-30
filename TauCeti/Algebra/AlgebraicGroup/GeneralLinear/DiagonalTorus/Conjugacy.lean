@@ -85,7 +85,7 @@ private theorem sum_mul_algebraMap_eq_of_coact_eq {Q : Type u} [CommRing Q] [Bia
       ∑ l, π (genericMatrix k n i l) * algebraMap k Q (v l) := by
     conv_lhs => rw [hsum]
     simp only [T, map_sum, map_smul, standardCoact_apply_basisFun, TensorProduct.map_tmul,
-      LinearMap.id_coe, id_eq, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      LinearMap.id_coe, id_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.rTensor_tmul, LinearMap.proj_apply, TensorProduct.lid_tmul, Pi.single_apply,
       ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
       CoalgHom.coe_linearMapOfClass]

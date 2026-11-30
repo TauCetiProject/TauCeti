@@ -128,18 +128,18 @@ theorem nonempty_layerTateModule (K L : Type u) [Field L] [Field K] [Algebra K L
       rw [halg, RingEquiv.apply_symm_apply]
     rw [hk, AlgEquiv.commutes, ← hk, RingEquiv.apply_symm_apply]
   let φ : (L ≃ₐ[K] L) ≃* (Shrink.{0} L ≃ₐ[Shrink.{0} K] Shrink.{0} L) :=
-    { toFun σ := AlgEquiv.ofRingEquiv (f := (eL.trans σ.toRingEquiv).trans eL.symm) (hfix σ)
-      invFun σ' := AlgEquiv.ofRingEquiv (f := (eL.symm.trans σ'.toRingEquiv).trans eL) (hfix' σ')
+    { toFun σ := AlgEquiv.ofCommutes (f := (eL.trans σ.toRingEquiv).trans eL.symm) (hfix σ)
+      invFun σ' := AlgEquiv.ofCommutes (f := (eL.symm.trans σ'.toRingEquiv).trans eL) (hfix' σ')
       left_inv σ := AlgEquiv.ext fun y ↦ by
-        -- `AlgEquiv.ofRingEquiv` applies its ring equivalence, a conjugate by `eL`.
+        -- `AlgEquiv.ofCommutes` applies its ring equivalence, a conjugate by `eL`.
         change eL (eL.symm (σ (eL (eL.symm y)))) = σ y
         simp
       right_inv σ' := AlgEquiv.ext fun y ↦ by
-        -- `AlgEquiv.ofRingEquiv` applies its ring equivalence, a conjugate by `eL`.
+        -- `AlgEquiv.ofCommutes` applies its ring equivalence, a conjugate by `eL`.
         change eL.symm (eL (σ' (eL.symm (eL y)))) = σ' y
         simp
       map_mul' σ τ := AlgEquiv.ext fun y ↦ by
-        -- `AlgEquiv.ofRingEquiv` applies its ring equivalence, a conjugate by `eL`.
+        -- `AlgEquiv.ofCommutes` applies its ring equivalence, a conjugate by `eL`.
         change eL.symm ((σ * τ) (eL y)) = eL.symm (σ (eL (eL.symm (τ (eL y)))))
         simp [AlgEquiv.mul_apply] }
   obtain ⟨Y⟩ := @nonempty_layerTateModule_of_type p _ (Shrink.{0} L) (Shrink.{0} K) _ _ _ _ hL _ hst

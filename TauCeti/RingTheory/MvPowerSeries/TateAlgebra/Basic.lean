@@ -825,7 +825,7 @@ an `R`-algebra isomorphism from the series restricted at the reindexed polyradii
 series restricted at `c`. -/
 noncomputable def IsRestricted.renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) :
     IsRestricted.subring (R := R) (c ∘ e) ≃ₐ[R] IsRestricted.subring (R := R) c :=
-  AlgEquiv.ofRingEquiv (f := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
+  AlgEquiv.ofCommutes (f := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
     (isRestricted_renameEquiv_iff e).symm) fun r ↦ Subtype.ext (rename_C _ r)
 
 /-- The renaming isomorphism of restricted series is `MvPowerSeries.renameEquiv` on the

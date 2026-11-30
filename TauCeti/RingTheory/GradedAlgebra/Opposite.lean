@@ -348,10 +348,10 @@ theorem op_mul_op_of_even_right {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : E
   have key : (LinearMap.mulRight R (op G b)).comp (opLinearEquiv G).toLinearMap =
       (opLinearEquiv G).toLinearMap.comp (LinearMap.mulLeft R b) := by
     refine G.linearMap_ext fun p a ha ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply]
     rw [op_mul G ha hb, Int.negOnePow_even _ (hq.mul_left p), one_smul]
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply] using
     LinearMap.congr_fun key a
 
@@ -362,10 +362,10 @@ theorem op_mul_op_of_even_left {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : Ev
   have key : (LinearMap.mulLeft R (op G b)).comp (opLinearEquiv G).toLinearMap =
       (opLinearEquiv G).toLinearMap.comp (LinearMap.mulRight R b) := by
     refine G.linearMap_ext fun p a ha ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply]
     rw [op_mul G hb ha, Int.negOnePow_even _ (hq.mul_right p), one_smul]
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply] using
     LinearMap.congr_fun key a
 
@@ -429,7 +429,7 @@ private theorem map_mul_aux (f : G.piece →ₐᵍ[R] H.piece) :
     | zero => simp
     | add y y' hy hy' => simp [mul_add, hy, hy']
     | homogeneous y =>
-      simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         opLinearEquiv_apply, opLinearEquiv_symm_apply, AlgHom.toLinearMap_apply,
         GradedAlgHom.coe_toAlgHom]
       rw [unop_mul G x.property y.property, op_mul H
@@ -445,7 +445,7 @@ private theorem map_algHom_apply (f : G.piece →ₐᵍ[R] H.piece) (x : GradedO
         f.toAlgHom.toLinearMap ∘ₗ (opLinearEquiv G).symm.toLinearMap)
       (by simp) (map_mul_aux G H f) x = op H (f (unop G x)) := by
   exact (AlgHom.ofLinearMap_apply _ _ _ x).trans (by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       opLinearEquiv_apply, opLinearEquiv_symm_apply, AlgHom.toLinearMap_apply,
       GradedAlgHom.coe_toAlgHom])
 

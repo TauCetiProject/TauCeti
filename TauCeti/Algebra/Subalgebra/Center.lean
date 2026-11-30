@@ -178,7 +178,7 @@ section Prod
 def centerProdAlgEquiv :
     Subalgebra.center R (A × B) ≃ₐ[R] Subalgebra.center R A × Subalgebra.center R B :=
   (Subalgebra.equivOfEq _ _ Subalgebra.center_prod).trans
-    (AlgEquiv.ofRingEquiv (f := Subsemiring.prodEquiv (Subalgebra.center R A).toSubsemiring
+    (AlgEquiv.ofCommutes (f := Subsemiring.prodEquiv (Subalgebra.center R A).toSubsemiring
       (Subalgebra.center R B).toSubsemiring) fun _ => rfl)
 
 -- As for `centerPiAlgEquiv`, these three lemmas are the defining equations of the unexposed

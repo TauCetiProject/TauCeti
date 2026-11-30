@@ -125,7 +125,7 @@ theorem cardQuot_map_equiv {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M
 theorem cardQuot_span_singleton_map_equiv {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) (x : M) :
     (span R {e x}).cardQuot = (span R {x}).cardQuot := by
-  rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_coe]
+  rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap]
 
 /-- Pulling a submodule back along a surjective linear map preserves its index. Adapted from
 `cardQuot_comap_of_surjective` in `src/New/Spanning/RemainingTerms/Discriminants.lean` of
@@ -211,7 +211,7 @@ theorem absNorm_map_of_ringEquiv_eq_natCard {A : Type*} [CommRing A] [Infinite R
     {F : Type*} [EquivLike F A R'] [RingEquivClass F A R'] (e : F) (I : Ideal A) :
     absNorm (I.map e) = Nat.card (A ⧸ I) := by
   rw [absNorm_eq_natCard]
-  exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquivClass.toRingEquiv e) rfl).toEquiv.symm
+  exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquiv.ofClass e) rfl).toEquiv.symm
 
 /-- In a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal stays
 nonzero when cast into any `AddMonoidWithOne` of characteristic zero, such as `ℝ` or `ℂ`. -/

@@ -110,8 +110,8 @@ theorem tendsto_fourierCoeffOn_circleMap [NormedSpace ℂ E] {f : ℂ → E} {c 
     (hρ : 0 < ρ) (hρr : ρ < r) {S : Set ℂ} (hSfin : S.Finite) (hS : S ⊆ sphere c r)
     (hc : ContinuousOn f ((closedBall c r \ ball c ρ) \ S))
     (hO : ∀ w ∈ S, ∃ σ > (0 : ℝ), f =O[𝓝[ball c r] w] fun z ↦ ‖z - w‖ ^ (σ - 1)) (n : ℤ) :
-    Tendsto (fun s ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c s θ)) n) (𝓝[<] r)
-      (𝓝 (fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c r θ)) n)) := by
+    Tendsto (fun s ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c s θ)) n) (𝓝[<] r)
+      (𝓝 (AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c r θ)) n)) := by
   obtain ⟨bound, hbound_int, hbound⟩ :=
     exists_intervalIntegrable_bound_norm_circleMap hρ hSfin hS hc hO
   have hmem (s θ : ℝ) (hs : s ∈ Icc ρ r) (hsr : s < r ∨ circleMap c s θ ∉ S) :
@@ -119,7 +119,7 @@ theorem tendsto_fourierCoeffOn_circleMap [NormedSpace ℂ E] {f : ℂ → E} {c 
     refine ⟨circleMap_mem_closedBall_diff_ball hρ.le hs θ, hsr.elim (fun hsr h ↦ ?_) id⟩
     exact ((norm_circleMap_sub_center c (hρ.le.trans hs.1) θ).symm.trans
       (mem_sphere_iff_norm.1 (hS h))).not_lt hsr
-  simp only [fourierCoeffOn_eq_integral _ _ Real.two_pi_pos]
+  simp only [AddCircle.fourierCoeffOn_eq_integral _ _ Real.two_pi_pos]
   -- Dominated convergence, with the common bound and the continuity of `f` off `S`.
   refine Tendsto.const_smul (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     bound ?_ ?_ hbound_int ?_) _

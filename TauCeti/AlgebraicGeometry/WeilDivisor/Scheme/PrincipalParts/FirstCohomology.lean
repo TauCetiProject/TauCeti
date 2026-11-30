@@ -81,7 +81,7 @@ lemma globalToPrincipalPartsBaseLinear_apply (D : SchemeWeilDivisor X)
     globalToPrincipalPartsBaseLinear R D f =
       Scheme.Modules.Hom.app (toPrincipalParts D) ⊤ f := by
   rw [globalToPrincipalPartsBaseLinear, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     Scheme.Modules.cohomologyZeroBaseLinearEquiv_naturality, LinearEquiv.apply_symm_apply]
 
 variable (hclosed : ∀ x : CodimensionOnePoint X, IsClosed ({(x : X)} : Set X))
@@ -100,7 +100,7 @@ private def globalPrincipalPartsQuotientEquiv (D : SchemeWeilDivisor X) :
         e₂.symm.toLinearMap := by
     ext f
     apply e₃.injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, e₂, e₃,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, e₂, e₃,
       Scheme.Modules.cohomologyZeroBaseLinearEquiv_naturality,
       globalToPrincipalPartsBaseLinear_apply]
   rw [hcomp]

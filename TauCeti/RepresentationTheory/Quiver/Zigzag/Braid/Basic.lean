@@ -372,7 +372,7 @@ theorem smul_mem_zigzagBimoduleGrade {m n : ℤ} {u : 𝒵ᵉ} {z : Bimodule (Al
     refine iSup_le fun p => Submodule.map₂_le.mpr fun x hx y' hy' => ?_
     obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hy'
     simp only [Submodule.mem_comap, TensorProduct.mk_apply, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe, coe_opLinearEquiv, μ, AlgHom.toLinearMap_apply,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, μ, AlgHom.toLinearMap_apply,
       LinearMap.applyₗ_apply_apply, Bimodule.toEnd_tmul_apply, AlgHom.id_apply, unop_op]
     have hdeg : m + n = p + n + (m - p) := by abel
     rw [hdeg]

@@ -227,7 +227,7 @@ private theorem torsionBracket_towerBoundaryBasis {j : ℤ} (h : C.ExactAt (j + 
           (chosenBoundaryBasis C c (j + 1 + 1) (j + 1) k : C.X (j + 1)) :=
       funext (coe_towerBoundaryBasis hd (j + 1))
     simp only [Function.comp_apply, hb, append_towerVec (j + 1) hn hnm,
-      semilinearMap_towerBasis, LinearEquiv.coe_coe, Equiv.symm_apply_apply, V]
+      semilinearMap_towerBasis, LinearEquiv.coe_toLinearMap, Equiv.symm_apply_apply, V]
   rw [torsionBracket_eq_det_append e _ _ _ _ _ _ _ hnm,
     torsionBracket_eq_det_append c _ _ _ _ _ _ _ hn,
     hfam, Basis.det_comp_semilinearMap, RingHom.id_apply, towerBasis, Basis.det_reindex,

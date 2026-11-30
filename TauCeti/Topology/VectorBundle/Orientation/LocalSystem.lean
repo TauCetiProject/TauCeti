@@ -293,7 +293,7 @@ theorem signLocalSystemFiberEquiv_neg_symm {b : B} (o : Orientation ℝ (E b) ι
   refine LinearMap.ext fun r ↦ (signLocalSystemFiberEquiv hι o).injective ?_
   have h := signLocalSystemFiberEquiv_neg hι o ((signLocalSystemFiberEquiv hι (-o)).symm r)
   rw [LinearEquiv.apply_symm_apply] at h
-  rw [LinearMap.neg_apply, map_neg, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [LinearMap.neg_apply, map_neg, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   exact (neg_eq_iff_eq_neg.2 h).symm
 

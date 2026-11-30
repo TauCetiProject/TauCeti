@@ -118,7 +118,7 @@ open Classical in
       euclideanLogSpaceEquiv K x ∈ fullUnitLattice K := by
   rw [fullUnitLattice_eq_comap, euclideanUnitLattice]
   simp only [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearEquiv.coe_toContinuousLinearEquiv,
     euclideanLogCoordinates_eq_unitLogCoordinates]
 

@@ -521,7 +521,7 @@ end BaseChangeAut
 the field `K` of a model `M`. -/
 noncomputable def conjAlgEquiv (M : Model K X) (σ : k ≃ₐ[K] k) :
     X.conj (σ : k ≃+* k) ≃ₐ[RatFunc k] X :=
-  AlgEquiv.ofRingEquiv (f := (conjRingEquiv (σ : k ≃+* k) X).symm.trans (M.baseChangeAut σ))
+  AlgEquiv.ofCommutes (f := (conjRingEquiv (σ : k ≃+* k) X).symm.trans (M.baseChangeAut σ))
     fun r ↦ by
       rw [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
         baseChangeAut_algebraMap_ratFunc, ← RatFunc.mapRingEquiv_symm,
@@ -538,7 +538,7 @@ isomorphism class of `X`. -/
 theorem smul_mk_eq_mk (M : Model K X) {g : k ≃ₐ[ℚ] k}
     (hg : ∀ c : K, g (algebraMap K k c) = algebraMap K k c) :
     g • IsoClass.mk X = IsoClass.mk X :=
-  IsoClass.smul_mk_eq_mk_iff.mpr ⟨M.conjAlgEquiv (AlgEquiv.ofRingEquiv (f := (g : k ≃+* k)) hg)⟩
+  IsoClass.smul_mk_eq_mk_iff.mpr ⟨M.conjAlgEquiv (AlgEquiv.ofCommutes (f := (g : k ≃+* k)) hg)⟩
 
 end Model
 

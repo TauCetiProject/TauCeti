@@ -90,7 +90,7 @@ noncomputable def _root_.ModuleCat.realPointsComplexificationEquiv (W : ModuleCa
   LinearEquiv.ofLinearMap
     ((TensorProduct.mk ℝ ℂ W 1).codRestrict _ (fun w => by
       apply mem_realPoints.mpr
-      simpa only [LinearEquiv.coe_coe, starLinearEquiv_apply, TensorProduct.mk_apply, map_one]
+      simpa only [LinearEquiv.coe_toLinearMap, starLinearEquiv_apply, TensorProduct.mk_apply, map_one]
         using W.star_complexificationFunctor_obj_tmul (1 : ℂ) w))
     ((realPart W).comp (Submodule.subtype _))
     (by

@@ -65,7 +65,7 @@ private theorem scalarExtensionLinearEquiv_mul
   apply b.ext
   intro j
   simp only [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-    LinearMap.mul_apply', LinearEquiv.coe_coe, b, Algebra.TensorProduct.basis_apply,
+    LinearMap.mul_apply', LinearEquiv.coe_toLinearMap, b, Algebra.TensorProduct.basis_apply,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, zigzagAlgebraBasis_mul]
   cases hmul : zigzagBasisMul G i j <;>
     simp [e, hmul, scalarExtensionLinearEquiv_tmul_basis]

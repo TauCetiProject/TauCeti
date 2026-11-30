@@ -170,7 +170,7 @@ example {α : Type*} [MeasurableSpace α] (ρ : Measure (Fin 4 → α)) [IsProba
 -- The exact error `5/8` is below the union bound `choose 3 2 / 4 = 3/4`.
 example : (5 / 8 : ℝ≥0∞) <
     (Fintype.card (Fin 3)).choose 2 / (Fintype.card (Fin 4) : ℝ≥0∞) := by
-  rw [← ENNReal.toReal_lt_toReal (by simp [ENNReal.div_eq_top]) (by simp [ENNReal.div_eq_top])]
+  rw [← ENNReal.toReal_lt_toReal (by simp [ENNReal.div_eq_top_iff]) (by simp [ENNReal.div_eq_top_iff])]
   norm_num [Nat.choose, ENNReal.toReal_div]
 
 /-! ### Exact-collision finite de Finetti -/

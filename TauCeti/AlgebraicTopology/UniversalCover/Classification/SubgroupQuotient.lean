@@ -181,9 +181,9 @@ group, because the orbits of that action are exactly the fibres of the endpoint 
 theorem subgroupQuotientProj_top_injective :
     Function.Injective (subgroupQuotientProj x₀ (⊤ : Subgroup (FundamentalGroup X x₀))) := by
   intro a b hab
-  induction a using Quotient.inductionOn' with
+  induction a using Quotient.inductionOn with
   | h e₁ =>
-    induction b using Quotient.inductionOn' with
+    induction b using Quotient.inductionOn with
     | h e₂ =>
       rw [subgroupQuotientProj_mk, subgroupQuotientProj_mk] at hab
       obtain ⟨g, hg⟩ := proj_eq_iff_mem_orbit.mp hab

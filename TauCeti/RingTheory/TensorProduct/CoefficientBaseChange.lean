@@ -182,13 +182,13 @@ noncomputable def lid : R ⊗[R] N ≃ₗ[R ⊗[k] Λ] N where
       induction x using TensorProduct.inductionOn with
       | tmul r n =>
         simp only [tmul_smul_tmul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-          LinearEquiv.coe_coe, TensorProduct.lid_tmul, RingHom.id_apply, smul_comm _ r, mul_smul]
+          LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, RingHom.id_apply, smul_comm _ r, mul_smul]
         rw [← smul_assoc c, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       | add x y hx hy =>
-        simp_all only [smul_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+        simp_all only [smul_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           _root_.map_add]
     | add t t' ht ht' =>
-      simp_all only [add_smul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp_all only [add_smul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         _root_.map_add]
 
 @[simp]
@@ -224,12 +224,12 @@ noncomputable def cancelBaseChange (e : S ⊗[R] N ≃ₗ[S ⊗[k] Λ] M) :
         | tmul s n => simp [← _root_.map_smul e]
         | add y y' hy hy' =>
           simp_all only [_root_.map_add, TensorProduct.tmul_add, smul_add, AddHom.toFun_eq_coe,
-            LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+            LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       | add x y hx hy =>
-        simp_all only [smul_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+        simp_all only [smul_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           _root_.map_add]
     | add t t' ht ht' =>
-      simp_all only [add_smul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp_all only [add_smul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         _root_.map_add]
 
 @[simp]

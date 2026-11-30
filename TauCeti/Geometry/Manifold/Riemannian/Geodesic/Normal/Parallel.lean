@@ -573,7 +573,7 @@ def radialTransverseIsometry (h : IsNormalDomain I M p U)
       TangentSpace I (riemannianExp I M p (t • v))) =
       (ℝ ∙ curveVelocity I (fun u : ℝ ↦ riemannianExp I M p (u • v)) t)ᗮ := by
     rw [Submodule.map_orthogonal_equiv, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
       hev]
   exact (LinearIsometryEquiv.submoduleMap (ℝ ∙ v)ᗮ e).trans
     (LinearIsometryEquiv.ofEq _ _ hmap)

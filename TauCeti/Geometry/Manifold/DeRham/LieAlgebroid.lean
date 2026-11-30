@@ -108,7 +108,7 @@ def tangentCochainComplexIso : (tangent I M).cochainComplex ≅ deRhamComplex I 
       ext s : 2
       apply SmoothForm.toContMDiffSection_injective
       simp only [ModuleCat.hom_comp, LinearEquiv.toModuleIso_hom, LinearMap.comp_apply,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, SmoothForm.toContMDiffSectionEquiv_symm_apply]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, SmoothForm.toContMDiffSectionEquiv_symm_apply]
       rw [← tangent_extDeriv_toContMDiffSection, SmoothForm.toContMDiffSection_ofContMDiffSection,
         SmoothForm.toContMDiffSection_ofContMDiffSection]
     rw [(Iso.eq_comp_inv _).mpr (deRhamComplex_d I (M := M) k),

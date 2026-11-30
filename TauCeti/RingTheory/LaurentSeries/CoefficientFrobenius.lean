@@ -134,7 +134,7 @@ noncomputable def coefficientFrobeniusAlgEquiv
     letI := coefficientAlgebra ℤ k₀ k
     k⸨X⸩ ≃ₐ[k₀⸨X⸩] k⸨X⸩ := by
   letI := coefficientAlgebra ℤ k₀ k
-  refine AlgEquiv.ofRingEquiv (f := coefficientFrobenius p f) fun x => ?_
+  refine AlgEquiv.ofCommutes (f := coefficientFrobenius p f) fun x => ?_
   ext j
   rw [algebraMap_coefficientAlgebra, coeff_coefficientFrobenius, coeff_mapRingHom, hfix]
 

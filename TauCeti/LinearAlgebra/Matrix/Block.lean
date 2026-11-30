@@ -116,7 +116,7 @@ public theorem toBlocks₂₂_eq_submatrix {m n p q α : Type*} (M : Matrix (m �
 
 /-- The square block on `{a | p a}` is the submatrix along the subtype inclusion. -/
 public theorem toSquareBlockProp_eq_submatrix {m α : Type*} (M : Matrix m m α) (p : m → Prop) :
-    M.toSquareBlockProp p = M.submatrix (Subtype.val : {a // p a} → m) Subtype.val :=
+    M.toBlock p = M.submatrix (Subtype.val : {a // p a} → m) Subtype.val :=
   (rfl)
 
 /-- A matrix with vanishing off-diagonal blocks is the block-diagonal matrix of its diagonal
@@ -168,14 +168,14 @@ public theorem submatrix_blockDiagonal_mul_mul_blockDiagonal {n ι R : Type*} [F
 /-- Restricting to a square block commutes with any entrywise map. -/
 @[simp]
 public theorem map_toSquareBlockProp {m R S : Type*} (M : Matrix m m R) (p : m → Prop)
-    (f : R → S) : (M.map f).toSquareBlockProp p = (M.toSquareBlockProp p).map f :=
+    (f : R → S) : (M.map f).toBlock p = (M.toBlock p).map f :=
   (rfl)
 
 /-- A square block with unit determinant retains that property under a ring homomorphism. -/
 public theorem _root_.IsUnit.det_map_toSquareBlockProp {m R S : Type*} [Fintype m]
     [DecidableEq m] [CommRing R] [CommRing S] {M : Matrix m m R} {p : m → Prop}
-    [DecidablePred p] (h : IsUnit (M.toSquareBlockProp p).det) (f : R →+* S) :
-    IsUnit ((M.map f).toSquareBlockProp p).det := by
+    [DecidablePred p] (h : IsUnit (M.toBlock p).det) (f : R →+* S) :
+    IsUnit ((M.map f).toBlock p).det := by
   rw [map_toSquareBlockProp, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   exact h.map f
 
@@ -266,7 +266,7 @@ square block of `A * B` on `p` is the product of the square blocks of `A` and `B
 public theorem BlockTriangular.toSquareBlockProp_mul_of_toDual [NonUnitalNonAssocSemiring R]
     {A : Matrix m m R} (hA : A.BlockTriangular (toDual ∘ b)) {p : m → Prop} [DecidablePred p]
     (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) (B : Matrix m m R) :
-    (A * B).toSquareBlockProp p = A.toSquareBlockProp p * B.toSquareBlockProp p := by
+    (A * B).toBlock p = A.toBlock p * B.toBlock p := by
   ext i j
   simp only [toSquareBlockProp_def, of_apply, Matrix.mul_apply]
   refine (Fintype.sum_subtype_add_sum_subtype p fun k => A i k * B k j).symm.trans ?_
@@ -280,7 +280,7 @@ square block of `B * A` on `p` is the product of the square blocks of `B` and `A
 public theorem BlockTriangular.toSquareBlockProp_mul [NonUnitalNonAssocSemiring R]
     {A : Matrix m m R} (hA : A.BlockTriangular b) {p : m → Prop} [DecidablePred p]
     (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) (B : Matrix m m R) :
-    (B * A).toSquareBlockProp p = B.toSquareBlockProp p * A.toSquareBlockProp p := by
+    (B * A).toBlock p = B.toBlock p * A.toBlock p := by
   ext i j
   simp only [toSquareBlockProp_def, of_apply, Matrix.mul_apply]
   refine (Fintype.sum_subtype_add_sum_subtype p fun k => B i k * A k j).symm.trans ?_
@@ -306,12 +306,12 @@ public theorem submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular
 /-- If every leading block of `M` has a unit determinant, so does every leading block on a strict
 initial segment `{j | b j < b i}`: that segment is either empty or a leading segment itself. -/
 public theorem isUnit_det_toSquareBlockProp_lt [DecidableEq m] [CommRing R] (M : Matrix m m R)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) (i : m) :
-    IsUnit (M.toSquareBlockProp fun j => b j < b i).det := by
+    (hM : ∀ i, IsUnit (M.toBlock fun j => b j ≤ b i).det) (i : m) :
+    IsUnit (M.toBlock fun j => b j < b i).det := by
   rcases isEmpty_or_nonempty {j // b j < b i} with _ | _
   · simp
   obtain ⟨k, hk⟩ := Finite.exists_max fun j : {j // b j < b i} => b j
-  rw [equiv_block_det M (q := fun j => b j ≤ b k) fun j =>
+  rw [det_toBlock_congr M (q := fun j => b j ≤ b k) fun j =>
     ⟨fun hj => hj.trans_lt k.property, fun hj => hk ⟨j, hj⟩⟩]
   exact hM k
 
@@ -322,15 +322,15 @@ upper triangular `U`, the determinant of the square block of `L * M * U` on a do
 indices is the product of the determinants of the square blocks of `L`, `M` and `U`. -/
 public theorem det_toSquareBlockProp_mul_mul (hL : L.BlockTriangular (toDual ∘ b))
     (hU : U.BlockTriangular b) (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) :
-    ((L * M * U).toSquareBlockProp p).det =
-      (L.toSquareBlockProp p).det * (M.toSquareBlockProp p).det * (U.toSquareBlockProp p).det := by
+    ((L * M * U).toBlock p).det =
+      (L.toBlock p).det * (M.toBlock p).det * (U.toBlock p).det := by
   rw [hU.toSquareBlockProp_mul hp, hL.toSquareBlockProp_mul_of_toDual hp, det_mul, det_mul]
 
 /-- A leading block of a block upper triangular matrix with unit determinant also has unit
 determinant. The set of indices may be any down-closed union of blocks. -/
 public theorem BlockTriangular.isUnit_det_toSquareBlockProp (hA : A.BlockTriangular b)
     (hdet : IsUnit A.det) (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) :
-    IsUnit (A.toSquareBlockProp p).det := by
+    IsUnit (A.toBlock p).det := by
   rw [twoBlockTriangular_det A p fun i hi j hj =>
     hA (lt_of_not_ge fun hij => hi (hp hij hj))] at hdet
   exact isUnit_of_mul_isUnit_left hdet
@@ -340,7 +340,7 @@ determinant. The set of indices may be any down-closed union of blocks. -/
 public theorem BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual
     (hA : A.BlockTriangular (toDual ∘ b)) (hdet : IsUnit A.det)
     (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) :
-    IsUnit (A.toSquareBlockProp p).det := by
+    IsUnit (A.toBlock p).det := by
   rw [twoBlockTriangular_det' A p fun i hi j hj =>
     hA (toDual_lt_toDual.mpr (lt_of_not_ge fun hij => hj (hp hij hi)))] at hdet
   exact isUnit_of_mul_isUnit_left hdet
@@ -352,8 +352,8 @@ public theorem isUnit_det_toSquareBlockProp_mul_mul_iff
     (hL : L.BlockTriangular (toDual ∘ b)) (hU : U.BlockTriangular b)
     (hLdet : IsUnit L.det) (hUdet : IsUnit U.det)
     (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) :
-    IsUnit ((L * M * U).toSquareBlockProp p).det ↔
-      IsUnit (M.toSquareBlockProp p).det := by
+    IsUnit ((L * M * U).toBlock p).det ↔
+      IsUnit (M.toBlock p).det := by
   rw [hU.toSquareBlockProp_mul hp, hL.toSquareBlockProp_mul_of_toDual hp]
   simp only [det_mul, IsUnit.mul_iff,
     hL.isUnit_det_toSquareBlockProp_of_toDual hLdet hp,
@@ -365,8 +365,8 @@ leading-minor criterion for the block matrix big cell, invariant under its trian
 public theorem forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff
     (hL : L.BlockTriangular (toDual ∘ b)) (hU : U.BlockTriangular b)
     (hLdet : IsUnit L.det) (hUdet : IsUnit U.det) :
-    (∀ i, IsUnit ((L * M * U).toSquareBlockProp fun j => b j ≤ b i).det) ↔
-      ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det := by
+    (∀ i, IsUnit ((L * M * U).toBlock fun j => b j ≤ b i).det) ↔
+      ∀ i, IsUnit (M.toBlock fun j => b j ≤ b i).det := by
   exact forall_congr' fun _ => isUnit_det_toSquareBlockProp_mul_mul_iff hL hU hLdet hUdet
     fun _ _ hji hi => hji.trans hi
 

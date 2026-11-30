@@ -167,7 +167,7 @@ theorem homologyBaseChange_surjective [Module.Flat R (M₃ ⧸ range g)] (hfg : 
   obtain ⟨t, ht⟩ := hw
   refine ⟨t, Subtype.ext ?_⟩
   have := LinearMap.congr_fun (subtype_comp_homologyBaseChange S f g) t
-  simp only [comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe] at this
+  simp only [comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap] at this
   rw [this, ht, LinearEquiv.apply_symm_apply]
 
 /-- **The base change map on homology is injective when the image of the outgoing map is
@@ -185,7 +185,7 @@ theorem homologyBaseChange_injective [Module.Flat R (range g)] (hfg : g ∘ₗ f
   have := congrArg (fun z ↦ f.cokernelBaseChangeEquiv.symm
     (((ker (g.baseChange S)).map (range (f.baseChange S)).mkQ).subtype z)) hxy
   simpa only [← comp_apply (Submodule.subtype _), subtype_comp_homologyBaseChange, comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using this
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using this
 
 /-- **Homology commutes with every base change when the outgoing terms are flat.** For a complex
 `M₁ → M₂ → M₃` with `M₃` and `M₃ ⧸ range g` flat, the base change map

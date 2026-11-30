@@ -276,7 +276,7 @@ private theorem oneVariableSpecializationChainMapOfIntertwining_comp_d :
   ext z
   apply (H.simplyBlockedChainEquiv R j).injective
   simp only [oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, simplyBlockedChainEquiv_d]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, simplyBlockedChainEquiv_d]
   exact h _
 
 /-- An intertwining semilinear map of explicit one-variable chains restricts to cycles.
@@ -296,7 +296,7 @@ theorem simplyBlockedChainEquiv_oneVariableSpecializationCyclesMapOfIntertwining
         (oneVariableSpecializationCyclesMapOfIntertwining R i j σ f h z) =
       f (G.simplyBlockedChainEquiv R i z) := by
   simp only [oneVariableSpecializationCyclesMapOfIntertwining, LinearMap.coe_restrict_apply,
-    oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
 /-- An intertwining semilinear chain map descends to the homology of the one-variable
@@ -320,7 +320,7 @@ theorem oneVariableSpecializationHomologyMapOfIntertwining_oneVariableSpecializa
       H.oneVariableSpecializationHomologyClass R j
         (oneVariableSpecializationCyclesMapOfIntertwining R i j σ f h z) := by
   simp only [oneVariableSpecializationHomologyMapOfIntertwining, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq]
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
     HomologicalComplex.moduleCatHomologyIso_hom_moduleCatKerHomologyClass,
     HomologicalComplex.moduleCatHomologyIso_hom_moduleCatKerHomologyClass,
@@ -356,7 +356,7 @@ theorem oneVariableSpecializationHomologyMapOfIntertwining_bijective
       apply (range_iff G i x).2
       apply hinj ((G.mem_ker_simplyBlockedComplex_d_iff R i x).mp hx)
       simpa only [oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using (range_iff H j _).1 hfx
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using (range_iff H j _).1 hfx
     · apply (LinearMap.homologyMap_surjective_iff _ _ _ _).2
       intro y hy
       obtain ⟨x, hx, hxy⟩ :=
@@ -365,7 +365,7 @@ theorem oneVariableSpecializationHomologyMapOfIntertwining_bijective
       · rw [G.mem_ker_simplyBlockedComplex_d_iff, LinearEquiv.apply_symm_apply]
         exact hx
       · simpa only [map_sub, oneVariableSpecializationChainMapOfIntertwining,
-          LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hxy
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hxy
   exact (H.simplyBlockedComplex R j).moduleCatHomologyIso.toLinearEquiv.symm.bijective.comp
     (hmap.comp (G.simplyBlockedComplex R i).moduleCatHomologyIso.toLinearEquiv.bijective)
 

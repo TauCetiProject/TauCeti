@@ -539,7 +539,7 @@ def torsionByUnitsEquivKummerCoeff
   refine .mk (AddEquiv.ofBijective _ (bijective_torsionByUnitsToKummerCoeff sigma n hN)
     ).toIntLinearEquiv fun tau ↦ LinearMap.ext fun x ↦ ?_
   obtain ⟨g, rfl⟩ := sigma.restrictNormalHom_surjective tau
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv,
     AddEquiv.ofBijective_apply, Representation.restrictScalars_apply]
   rw [kummerCoeffFiniteRepresentation_restrictNormalHom]
   apply Additive.toMul.injective

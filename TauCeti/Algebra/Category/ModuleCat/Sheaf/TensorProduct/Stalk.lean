@@ -236,7 +236,7 @@ theorem tensorStalkEquiv_naturality
             (m ⊗ₜ[↑(TopCat.Presheaf.stalk R.obj x)] n))) =
     _
   conv_rhs =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have hmap := TensorProduct.map_tmul
     (show ↑(TopCat.Presheaf.stalk M.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)]
       ↑(TopCat.Presheaf.stalk M'.val.presheaf x) from

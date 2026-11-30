@@ -294,7 +294,7 @@ positive-time visits to it. -/
 theorem isRecurrent_iff_lintegral_encard_setOf_succ_eq_eq_top :
     κ.IsRecurrent x ↔
       ∫⁻ ω, ({n | ω (n + 1) = x}.encard : ℝ≥0∞) ∂markovChainLaw (Measure.dirac x) κ = ∞ := by
-  rw [lintegral_encard_setOf_succ_eq_markovChainLaw_dirac, ENNReal.div_eq_top, tsub_eq_zero_iff_le,
+  rw [lintegral_encard_setOf_succ_eq_markovChainLaw_dirac, ENNReal.div_eq_top_iff, tsub_eq_zero_iff_le,
     isRecurrent_iff]
   refine ⟨fun h => Or.inl ⟨by simp [h], h.ge⟩, ?_⟩
   rintro (⟨-, h⟩ | ⟨h, -⟩)

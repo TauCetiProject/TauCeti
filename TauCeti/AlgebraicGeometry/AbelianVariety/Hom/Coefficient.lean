@@ -113,7 +113,7 @@ def comp : CoefficientHom R A B →ₗ[R] CoefficientHom R B C →ₗ[R] Coeffic
 @[simp] lemma comp_tmul (r s : R) (f : A ⟶ B) (g : B ⟶ C) :
     comp (r ⊗ₜ[ℤ] Additive.ofMul f) (s ⊗ₜ[ℤ] Additive.ofMul g) =
       (r * s) ⊗ₜ[ℤ] Additive.ofMul (f ≫ g) := by
-  simp only [comp, TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [comp, TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
     TensorProduct.lift.tmul, integralComp, AddMonoidHom.coe_toIntLinearMap,
     AddMonoidHom.coe_mk, ZeroHom.coe_mk, MonoidHom.coe_toAdditive, Function.comp_apply,

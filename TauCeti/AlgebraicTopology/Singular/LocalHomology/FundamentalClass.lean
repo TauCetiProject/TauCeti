@@ -713,7 +713,7 @@ theorem rationalFundamentalClassEquiv_neg_apply (c : ℚ) :
     apply LinearMap.ext
     intro z
     simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, ModuleCat.hom_neg,
-      LinearMap.neg_apply, LinearEquiv.coe_coe, fundamentalClassEquiv_apply,
+      LinearMap.neg_apply, LinearEquiv.coe_toLinearMap, fundamentalClassEquiv_apply,
       fundamentalClass_neg]
     exact zsmul_neg (o.fundamentalClass hn) z
   rw [hz, F.map_neg]

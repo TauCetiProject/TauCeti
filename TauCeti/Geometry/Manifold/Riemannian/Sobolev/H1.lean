@@ -258,7 +258,7 @@ def liftSmooth (L : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] F)
       obtain ⟨u, rfl⟩ := toPreSobolevH1.surjective w
       have h := hC u
       rw [ofSmooth_apply u, UniformSpace.Completion.norm_coe] at h
-      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         ofPreSobolevH1_toPreSobolevH1] using h).fromCompletion
 
 /-- On a smooth function `u`, `liftSmooth L hL` agrees with `L u`. -/

@@ -446,7 +446,7 @@ noncomputable def iterateAlgEquiv :
     letI := (iterateStructureHom hT hW).toAlgebra
     Completion (weightedRestrictedSubring U hU) ≃ₐ[A] Completion (weightedRestrictedSubring W hW) :=
   letI := (iterateStructureHom hT hW).toAlgebra
-  AlgEquiv.ofRingEquiv (f := iterateRingEquiv hT hW hU hTU hUW) fun a ↦ by
+  AlgEquiv.ofCommutes (f := iterateRingEquiv hT hW hU hTU hUW) fun a ↦ by
     rw [RingHom.algebraMap_toAlgebra, iterateRingEquiv_apply, ← RingHom.comp_apply,
       iterateSplitHom_comp_algebraMap]
 

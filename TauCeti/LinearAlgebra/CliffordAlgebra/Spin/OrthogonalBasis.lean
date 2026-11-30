@@ -65,7 +65,7 @@ theorem basis_repr_spinVectorAction_of_coe_eq (hb : (QuadraticMap.associated Q).
     b.repr (spinVectorAction Q g v) i = (if i ∈ s then -1 else 1) * b.repr v i := by
   refine LinearMap.congr_fun (b.ext (f₁ := b.coord i ∘ₗ (spinVectorAction Q g).toLinearMap)
     (f₂ := (if i ∈ s then -1 else 1 : R) • b.coord i) fun j ↦ ?_) v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, spinVectorAction_basis_of_coe_eq hb hs hg,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, spinVectorAction_basis_of_coe_eq hb hs hg,
     map_smul, LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul]
   by_cases hij : i = j
   · subst hij

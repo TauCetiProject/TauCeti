@@ -386,13 +386,13 @@ theorem continuous_circleMap (γ : PeriodicTrajectory ϕ) : Continuous γ.circle
 
 theorem circleMap_add_coe (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period) (t : ℝ) :
     γ.circleMap (θ + t) = ϕ t (γ.circleMap θ) :=
-  Quotient.inductionOn' θ fun s ↦ by
+  Quotient.inductionOn θ fun s ↦ by
     rw [← QuotientAddGroup.mk_add, circleMap_coe, circleMap_coe, add_comm, ϕ.map_add]
 
 @[simp]
 theorem circleMap_vadd (s : ℝ) (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period) :
     (s +ᵥ γ).circleMap θ = γ.circleMap (θ + s) :=
-  Quotient.inductionOn' θ fun t ↦ by
+  Quotient.inductionOn θ fun t ↦ by
     rw [← QuotientAddGroup.mk_add, circleMap_coe, point_vadd, ← ϕ.map_add, circleMap_coe]
 
 @[simp]
@@ -488,7 +488,7 @@ theorem mk_surjective : Function.Surjective (mk : PeriodicTrajectory ϕ → Clos
 
 @[elab_as_elim]
 theorem ind {p : ClosedOrbit ϕ → Prop} (h : ∀ γ, p (mk γ)) (γ : ClosedOrbit ϕ) : p γ :=
-  Quotient.ind' h γ
+  Quotient.ind h γ
 
 theorem mk_eq_mk_iff {γ γ' : PeriodicTrajectory ϕ} : mk γ = mk γ' ↔ ∃ s : ℝ, s +ᵥ γ' = γ :=
   Quotient.eq''.trans AddAction.orbitRel_apply

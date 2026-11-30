@@ -150,7 +150,7 @@ theorem exists_hasWeakLineDerivOn_and_norm_le_of_tendsto [IsLocallyFiniteMeasure
       Tendsto (fun k ↦ ⟪Gl (φs k), Ψ⟫_ℝ) atTop (𝓝 ⟪g, Ψ⟫_ℝ) := by
     have hc : Continuous fun w : WeakSpace ℝ (Lp H 2 (μ.restrict Ω)) ↦
         innerSL ℝ Ψ ((toWeakSpace ℝ _).symm w) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ _).flip (innerSL ℝ Ψ)
+      LinearMap.IsWeak.continuous_eval (topDualPairing ℝ _).flip (innerSL ℝ Ψ)
     simpa [Function.comp_def, real_inner_comm] using (hc.tendsto _).comp hweak
   refine ⟨g, hasWeakLineDerivOn_of_tendsto_inner_toLp (F := fun k ↦ F (φs k))
     (G := fun k ↦ G (φs k)) (fun k ↦ hF (φs k)) (fun k ↦ hFm (φs k)) hf (fun k ↦ hGm (φs k))

@@ -215,7 +215,7 @@ theorem exists_relationModule_surjective_of_tameFrame_of_exact
     intro x
     obtain ⟨⟨y, z⟩, rfl⟩ := eP.symm.surjective x
     rw [hφ', LinearEquiv.map_eq_zero_iff, Prod.mk_eq_zero, hrel y]
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearMap.inl_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.inl_apply,
       Set.mem_range, EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨r, rfl⟩, rfl⟩

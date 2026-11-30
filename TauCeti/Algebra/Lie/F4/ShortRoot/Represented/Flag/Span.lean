@@ -131,7 +131,7 @@ private theorem f4ShortRootAdjointMatrixBaseChangeLinearMap_apply
   ext i j
   delta f4ShortRootAdjointMatrixBaseChangeLinearMap
   rw [f4ShortRootAdjointMatrixBaseChange_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.mapMatrix_apply, Matrix.map_apply, Algebra.linearMap_apply, LinearEquiv.coe_coe,
+    LinearMap.mapMatrix_apply, Matrix.map_apply, Algebra.linearMap_apply, LinearEquiv.coe_toLinearMap,
     f4ShortRootAdjointMatrix_apply, LinearMap.toMatrix_apply,
     f4ShortRootLieIdealBasis_repr_apply, ← coe_f4ShortRootAdjoint_apply]
   rfl
@@ -378,11 +378,11 @@ theorem f4ShortRootCotangentFlagIdeal_map :
   · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
     refine ⟨i, ?_⟩
     simpa only [Module.Basis.baseChange_apply, f4ShortRootCotangentFlagBasis_apply,
-      LinearEquiv.coe_coe] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _).symm
+      LinearEquiv.coe_toLinearMap] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _).symm
   · rintro ⟨i, rfl⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
     simpa only [Module.Basis.baseChange_apply, f4ShortRootCotangentFlagBasis_apply,
-      LinearEquiv.coe_coe] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _)
+      LinearEquiv.coe_toLinearMap] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _)
 
 /-- Under cotangent-dual matrix coordinates, the first two adapted basis blocks are exactly the
 scalar-extended represented range. -/
@@ -398,11 +398,11 @@ theorem f4ShortRootCotangentFlagRange_map :
   · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
     refine ⟨i, ?_⟩
     simpa only [Module.Basis.baseChange_apply, f4ShortRootCotangentFlagBasis_apply,
-      LinearEquiv.coe_coe] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _).symm
+      LinearEquiv.coe_toLinearMap] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _).symm
   · rintro ⟨i, rfl⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
     simpa only [Module.Basis.baseChange_apply, f4ShortRootCotangentFlagBasis_apply,
-      LinearEquiv.coe_coe] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _)
+      LinearEquiv.coe_toLinearMap] using (f4ShortRootCotangentBaseChangeMatrixEquiv_basis (A := A) _)
 
 /-- A cotangent vector belongs to the ideal flag term exactly when its matrix coordinates
 belong to the base-changed represented ideal. -/

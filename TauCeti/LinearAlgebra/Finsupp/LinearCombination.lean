@@ -218,7 +218,7 @@ theorem Fintype.linearCombination_comp_equiv (e : κ ≃ ι) (v : ι → M) :
     Fintype.linearCombination R (v ∘ e) =
       Fintype.linearCombination R v ∘ₗ (LinearEquiv.funCongrLeft R R e.symm).toLinearMap := by
   ext c
-  simp only [Fintype.linearCombination_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [Fintype.linearCombination_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.funCongrLeft_apply]
   exact Fintype.sum_equiv e _ _ fun k ↦ by simp
 

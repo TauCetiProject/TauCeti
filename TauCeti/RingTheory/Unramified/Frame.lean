@@ -636,7 +636,7 @@ theorem FrameAlgebra.bijective_universalFrame_baseChange_iff [Module.FaithfullyF
           (t ⊗ₜ[R] p) * ((1 : T) ⊗ₜ[R] singleAlgHom R S i s) := by
         simp [Algebra.TensorProduct.tmul_mul_tmul]
       simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.restrictScalars_apply,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe, eSrc, eTgt, u,
+        LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, eSrc, eTgt, u,
         LinearEquiv.trans_apply, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
         TensorProduct.congr_tmul, AlgEquiv.toLinearEquiv_apply, LinearEquiv.refl_apply,
         universalFrame_tmul, LinearEquiv.restrictScalars_apply, AlgEquiv.trans_apply,
@@ -900,7 +900,7 @@ theorem FrameAlgebra.bijective_universalFrame_pi :
   have hlin : eTgt.toLinearMap.comp ((universalFrame R (ι → R) ι).restrictScalars R).toLinearMap =
       twist.toLinearMap.comp eSrc.toLinearMap :=
     TensorProduct.ext' fun p f ↦ funext fun i ↦ funext fun τ ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
         AlgHom.restrictScalars_apply, eTgt, eSrc, twist, LinearMap.coe_mk,
         AddHom.coe_mk, LinearEquiv.piCongrRight_apply, AlgEquiv.toLinearEquiv_apply,
         universalFrame_tmul, map_mul, Pi.mul_apply, permEquiv_singleAlgHom, LinearEquiv.trans_apply,

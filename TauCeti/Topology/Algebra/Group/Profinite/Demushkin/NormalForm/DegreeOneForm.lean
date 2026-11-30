@@ -300,12 +300,12 @@ private theorem exists_apply_eq_gradedMap_eq_altClass_of_basis
     have hcoord : (dualBasis p (Fin n)).coord ⟨0, hn0⟩ ∘ₗ (interleaveEquiv hn b).toLinearMap =
         (dualBasis p (Fin n)).coord ⟨0, hn0⟩ := by
       refine (dualBasis p (Fin n)).ext fun k ↦ ?_
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, interleaveEquiv_dualBasis,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, interleaveEquiv_dualBasis,
         Module.Basis.coord_apply, dualBasis_repr, ← hx₀, hb0, Module.Basis.coord_apply,
         Module.Basis.repr_self, Finsupp.single_apply]
       simp only [interleave_eq_inr_zero_iff, Fin.ext_iff]
     have h := LinearMap.congr_fun hcoord χ
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.coord_apply, dualBasis_repr,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.coord_apply, dualBasis_repr,
       Module.Basis.coord_apply, dualBasis_repr] at h
     exact Multiplicative.toAdd.injective h
   obtain ⟨e, he, hfix⟩ :=

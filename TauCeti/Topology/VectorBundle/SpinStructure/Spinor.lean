@@ -645,7 +645,7 @@ theorem cliffordMul_mk (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) 
       AssociatedBundle.mk SpinC p
         (Orientation.HalfSpinModel.cliffordMul hε (s.vectorFrame b p v) ψ) := by
   simp only [cliffordMul, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_coe, LinearEquiv.arrowCongr_apply, LinearIsometryEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply, LinearIsometryEquiv.coe_toLinearEquiv,
     AssociatedBundle.mkLinearIsometryEquiv_apply]
   -- Compare the chosen frame `p₀` with `p = p₀ • g`.
   generalize (Classical.arbitrary (s.P x)) = p₀

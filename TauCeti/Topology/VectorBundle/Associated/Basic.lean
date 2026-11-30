@@ -310,7 +310,7 @@ theorem alternatingMap_mk {η : F [⋀^ι]→ₗ[𝕜] F'}
     (v : ι → F) :
     alternatingMap G P η b (fun i ↦ mk G p (v i)) = mk G p (η v) := by
   simp only [alternatingMap, LinearMap.compAlternatingMap_apply,
-    AlternatingMap.compLinearMap_apply, LinearEquiv.coe_coe,
+    AlternatingMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv,
     mkContinuousLinearEquiv_symm_apply_mk, hη, mkContinuousLinearEquiv_apply]
   rw [← mk_smul, PrincipalBundle.smul_division]

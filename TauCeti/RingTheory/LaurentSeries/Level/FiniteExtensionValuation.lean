@@ -110,7 +110,7 @@ noncomputable def valuationSubringEquivOfFinrankEq (h : finrank K⸨X⸩ L = e)
     (φ : L ≃ₐ[K⸨X⸩] Level K e) :
     (valuationOfFinrankEq h).valuationSubring ≃ₐ[
       (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).valuationSubring] (valuation K e).valuationSubring :=
-  AlgEquiv.ofRingEquiv
+  AlgEquiv.ofCommutes
     (f := φ.toRingEquiv.restrict _ _ fun x ↦ by
       simp [Valuation.mem_valuationSubring_iff, valuationOfFinrankEq_apply h φ])
     fun a ↦ Subtype.ext (φ.commutes a)

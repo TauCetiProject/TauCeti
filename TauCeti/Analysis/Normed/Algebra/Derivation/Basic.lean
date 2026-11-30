@@ -145,7 +145,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_forall_apply_left_eq_zero
       (D.le_opNorm e).trans (mul_le_mul_of_nonneg_left he (norm_nonneg D))
   obtain ⟨φ, -, hφ⟩ := (Ultrafilter.of l).exists_tendsto_toWeakDual D hC₁
   have hφ_eval (x : E) : Tendsto (fun e ↦ D e x) (Ultrafilter.of l) (𝓝 (φ x)) :=
-    ((WeakDual.eval_continuous x).tendsto (StrongDual.toWeakDual φ)).comp hφ
+    ((WeakDual.continuous_eval x).tendsto (StrongDual.toWeakDual φ)).comp hφ
   have hφR (a : A) (x : E) : φ (R a x) = D a x := by
     refine tendsto_nhds_unique (hφ_eval (R a x)) ?_
     have hlim : Tendsto (fun e ↦ D (a * e) x) (Ultrafilter.of l) (𝓝 (D a x)) :=

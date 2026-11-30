@@ -213,7 +213,7 @@ theorem orbit_mk_reducedForms_bijective :
   -- `by exact` defers the two memberships until `h` has fixed the forms: checked first, they make
   -- the unifier solve for the forms inside `IsReducedForm`, which is slow
   refine ⟨fun f g h ↦ Subtype.ext <| Subtype.mk.inj <|
-    orbit_mk_injOn_isReducedForm (by exact hr f) (by exact hr g) h, Quotient.ind' fun f ↦ ?_⟩
+    orbit_mk_injOn_isReducedForm (by exact hr f) (by exact hr g) h, Quotient.ind fun f ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := exists_smul_isReducedForm f
   exact ⟨⟨(γ • f).val, (mem_reducedForms (NeZero.ne D)).2 ⟨(mem_posDef.1 (γ • f).property).1, hγ⟩⟩,
     Quotient.sound' ⟨γ, rfl⟩⟩

@@ -113,8 +113,8 @@ theorem isClosed_range_toWeakDual :
     simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h]
   exact (isClosed_iInter fun f => isClosed_iInter fun _ =>
-    isClosed_le continuous_const (WeakDual.eval_continuous (𝕜 := ℝ) f)).inter
-      (isClosed_eq (WeakDual.eval_continuous (𝕜 := ℝ) (1 : UCB G)) continuous_const)
+    isClosed_le continuous_const (WeakDual.continuous_eval (𝕜 := ℝ) f)).inter
+      (isClosed_eq (WeakDual.continuous_eval (𝕜 := ℝ) (1 : UCB G)) continuous_const)
 
 /-- The means form a weak-* compact set, by the Banach–Alaoglu theorem. -/
 theorem isCompact_range_toWeakDual :
@@ -140,7 +140,7 @@ theorem continuous_toWeakDual : Continuous (toWeakDual : Mean G → WeakDual ℝ
 instance : ContinuousEvalConst (Mean G) (UCB G) ℝ where
   continuous_eval_const f := by
     simpa only [Function.comp_def, toWeakDual_apply] using
-      (WeakDual.eval_continuous f).comp continuous_toWeakDual
+      (WeakDual.continuous_eval f).comp continuous_toWeakDual
 
 instance : T2Space (Mean G) :=
   isEmbedding_toWeakDual.t2Space

@@ -80,8 +80,8 @@ variable [CommRing R] {f : ℕ} {M : Matrix ι ι R} {b : ι → ZMod f}
 strictly block triangular for the order of the residues `b r - a`. -/
 private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M r c = 0)
     (a : ZMod f) :
-    (M.toSquareBlockProp fun r ↦ b r ≠ a).charpoly = X ^ Fintype.card {r // b r ≠ a} := by
-  set N := M.toSquareBlockProp fun r ↦ b r ≠ a
+    (M.toBlock fun r ↦ b r ≠ a).charpoly = X ^ Fintype.card {r // b r ≠ a} := by
+  set N := M.toBlock fun r ↦ b r ≠ a
   let β : {r // b r ≠ a} → ℕᵒᵈ := fun r ↦ OrderDual.toDual (b r - a).val
   -- an entry of `N` is nonzero only if its row is one step after its column along the cycle
   have hN : ∀ r c, N r c ≠ 0 → (b c - a).val < (b r - a).val := by
@@ -102,7 +102,7 @@ private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b 
     ext r c
     by_contra h
     exact (hN r c h).ne (by simpa [β] using (r.property.trans c.property.symm).symm)
-  simp_rw [hβ.charpoly, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
+  simp_rw [hβ.charpoly_eq, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
   congr 1
   rw [← Finset.card_univ, Finset.card_eq_sum_card_image β]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [Fintype.card_subtype]
@@ -132,11 +132,11 @@ private lemma det_cyclicColumnOp [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M
     simp
   rw [twoBlockTriangular_det' W (b · = a) fun r hr c hc ↦ by
     simp [W, cyclicColumnOp, hc, one_apply_ne (fun h : r = c ↦ hc (h ▸ hr))]]
-  have h1 : W.toSquareBlockProp (fun r ↦ ¬b r = a) = 1 := by
+  have h1 : W.toBlock (fun r ↦ ¬b r = a) = 1 := by
     ext r c : 1
     simp [W, cyclicColumnOp, toSquareBlockProp_def, c.property, Matrix.one_apply, Subtype.ext_iff]
   -- on the block at `a`, only the term `X ^ (f - 1)` of the sum survives
-  have h2 : W.toSquareBlockProp (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
+  have h2 : W.toBlock (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
     ext r c : 1
     simp only [W, cyclicColumnOp, toSquareBlockProp_def, of_apply, c.property, ite_true,
       Matrix.sum_apply, hxy]

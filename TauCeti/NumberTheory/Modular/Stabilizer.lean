@@ -274,7 +274,7 @@ it is what relates `ellipticOrder` to the generic `TauCeti.cardStabilizerOnOrbit
 theorem cardStabilizerOnOrbit_eq_two_mul_ellipticOrder
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     TauCeti.cardStabilizerOnOrbit q = 2 * ellipticOrder q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ z => simpa only [TauCeti.cardStabilizerOnOrbit_mk, ellipticOrder_mk] using
       card_stabilizer_eq_two_mul_card_stabilizer_psl z
 
@@ -294,14 +294,14 @@ theorem ellipticOrder_ρ :
 theorem ellipticOrder_eq_one_of_orbit_ne_I_of_orbit_ne_ρ
     {q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ}
     (hI : q ≠ Quotient.mk'' I) (hρ : q ≠ Quotient.mk'' ρ) : ellipticOrder q = 1 := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ z =>
     rw [ellipticOrder_mk]
     exact card_stabilizer_psl_eq_one_of_orbit_ne_I_of_orbit_ne_ρ z hI hρ
 
 /-- **The elliptic order is positive**, so the weight `1 / e_P` is defined and nonzero. -/
 theorem ellipticOrder_pos (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) : 0 < ellipticOrder q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ z =>
     have h := card_stabilizer_eq_two_mul_card_stabilizer_psl z
     have : 0 < Nat.card (stabilizer SL(2, ℤ) z) := Nat.card_pos
@@ -374,7 +374,7 @@ theorem cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     cardStabilizerOnOrbit o =
       Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) * ellipticOrderOnSubgroupOrbit o := by
-  induction o using Quotient.inductionOn' with
+  induction o using Quotient.inductionOn with
   | h p =>
     rw [cardStabilizerOnOrbit_mk, ellipticOrderOnSubgroupOrbit_mk,
       ← card_stabilizer_eq_card_center_mul_card_stabilizer_psl]
@@ -388,7 +388,7 @@ theorem cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit
 theorem ellipticOrderOnSubgroupOrbit_pos
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     0 < ellipticOrderOnSubgroupOrbit o := by
-  induction o using Quotient.inductionOn' with
+  induction o using Quotient.inductionOn with
   | h p =>
     have h := card_stabilizer_eq_card_center_mul_card_stabilizer_psl (Γ := Γ) p
     have : 0 < Nat.card (stabilizer Γ p) := Nat.card_pos

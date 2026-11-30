@@ -186,7 +186,7 @@ theorem map_eq_zero_of_hom_apply_eq_sum {A B : Rep k G} (f : A ⟶ B) (φ : A.V 
   let ψ : coindBot k G A.V ⟶ B := Rep.ofHom <|
     ψ₀.intertwiningMap_of_isIntertwiningMap (ρ := (coindBot k G A.V).ρ) (σ := B.ρ) fun g u ↦ by
       simp only [ψ₀, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, coindBotEquivPi_apply, LinearMap.proj_apply, map_sum]
+        LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply, LinearMap.proj_apply, map_sum]
       refine Fintype.sum_equiv (Equiv.mulRight g) _ _ fun h ↦ ?_
       simp only [Equiv.coe_mulRight, ← _root_.mul_apply_eq_comp, ← map_mul, mul_inv_rev,
         mul_inv_cancel_left]
@@ -195,7 +195,7 @@ theorem map_eq_zero_of_hom_apply_eq_sum {A B : Rep k G} (f : A ⟶ B) (φ : A.V 
     ext x
     simp only [Representation.IntertwiningMap.coe_toLinearMap, Rep.comp_apply, hf, ψ, ψ₀,
       ConcreteCategory.hom_ofHom, LinearMap.toIntertwiningMap, LinearMap.coe_sum,
-      LinearMap.coe_comp, LinearMap.coe_proj, LinearEquiv.coe_coe, Finset.sum_apply,
+      LinearMap.coe_comp, LinearMap.coe_proj, LinearEquiv.coe_toLinearMap, Finset.sum_apply,
       Function.comp_apply, Function.eval, coindBotEquivPi_apply, coindBotUnit_hom_apply_coe]
     exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ by simp
   rw [hfac, CategoryTheory.Functor.map_comp, (isZero_coindBot A.V n).eq_zero_of_src
@@ -239,7 +239,7 @@ theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
       LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap with hφ
   have hφ_coe : ∀ v : coindBot k G X, (φ v).val = Pi.single 1 (v.val 1) := fun v ↦ by
     rw [hφ, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, coindBotEquivPi_apply, LinearMap.proj_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply, LinearMap.proj_apply,
       LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
   refine isZero_tensor_of_forall_eq_sum φ (fun f ↦ ?_) M n
   refine Subtype.ext (funext fun h ↦ ?_)

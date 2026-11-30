@@ -151,7 +151,7 @@ private noncomputable def ellipticEquivOfIsRatio (z₀ : ℍ) (e : ℕ) (P : ZMo
       rw [hrep] at h
       exact Subtype.ext ((isRatio_lowerRep x.val).eq h),
     fun ⟨q, hq⟩ ↦ by
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h z =>
         rw [cardStabilizerOnOrbit_mk] at hq
         obtain ⟨γ, rfl⟩ := horbit z hq

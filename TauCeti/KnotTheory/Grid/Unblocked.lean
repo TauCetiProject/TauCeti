@@ -150,7 +150,7 @@ theorem relabelColumnsRenameEquiv_apply (κ : Equiv.Perm (Fin n)) (c : GridChain
     (y : GridState n) :
     (relabelColumnsRenameEquiv R κ).toLinearMap c y =
       rename κ (c (y.relabelColumns κ.symm)) := by
-  rw [LinearEquiv.coe_coe, relabelColumnsRenameEquiv, LinearEquiv.trans_apply,
+  rw [LinearEquiv.coe_toLinearMap, relabelColumnsRenameEquiv, LinearEquiv.trans_apply,
     relabelColumnsEquiv_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
     RingEquiv.toSemilinearEquiv_apply, AlgEquiv.coe_toRingEquiv, renameEquiv_apply]
 
@@ -161,7 +161,7 @@ theorem relabelColumnsRenameEquiv_single (κ : Equiv.Perm (Fin n)) (x : GridStat
     (a : MvPolynomial (Fin n) R) :
     (relabelColumnsRenameEquiv R κ).toLinearMap (Finsupp.single x a) =
       Finsupp.single (x.relabelColumns κ) (rename κ a) := by
-  rw [LinearEquiv.coe_coe, relabelColumnsRenameEquiv, LinearEquiv.trans_apply,
+  rw [LinearEquiv.coe_toLinearMap, relabelColumnsRenameEquiv, LinearEquiv.trans_apply,
     Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_single, relabelColumnsEquiv_single,
     RingEquiv.toSemilinearEquiv_apply, AlgEquiv.coe_toRingEquiv, renameEquiv_apply]
 
@@ -182,7 +182,7 @@ coefficient. -/
 theorem relabelColumnsRenameEquiv_apply_relabelColumns (κ : Equiv.Perm (Fin n))
     (c : GridChainMinus R n) (y : GridState n) :
     relabelColumnsRenameEquiv R κ c (y.relabelColumns κ) = rename κ (c y) := by
-  rw [← LinearEquiv.coe_coe, relabelColumnsRenameEquiv_apply,
+  rw [← LinearEquiv.coe_toLinearMap, relabelColumnsRenameEquiv_apply,
     GridState.relabelColumns_relabelColumns, Equiv.self_trans_symm, GridState.relabelColumns_refl]
 
 /-- The monomials of a relabeled and renamed chain at a relabeled state are the renamed monomials
@@ -254,7 +254,7 @@ theorem renameMatrixMap_single (σ : Equiv.Perm (Fin n))
     renameMatrixMap R σ M (Finsupp.single x p) =
       rename σ p • ∑ y : GridState n, Finsupp.single y (M x y) := by
   rw [renameMatrixMap, Finsupp.lsum_single, LinearMap.comp_apply, LinearMap.smulRight_apply,
-    LinearMap.id_apply, LinearEquiv.coe_coe, RingEquiv.toSemilinearEquiv_apply,
+    LinearMap.id_apply, LinearEquiv.coe_toLinearMap, RingEquiv.toSemilinearEquiv_apply,
     AlgEquiv.coe_toRingEquiv, renameEquiv_apply]
 
 /-- The coefficient formula for the map with matrix coefficients `M` on an arbitrary chain. -/

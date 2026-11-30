@@ -52,7 +52,7 @@ private lemma regularSubgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal_a
   let := hreg.fiber_isPretransitive b
   let := fiber_isCancelSMul (b := b) hp
   apply (Subgroup.normalizerQuotientEquivQuotientOfNormal H).injective
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ, ← subgroupFiberOrbitClass_eq_mk H (φ • e),
@@ -81,7 +81,7 @@ private lemma subgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal_eq
       TauCeti.MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal
         (G := deck p) (X := p ⁻¹' {b}) H e := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ, ← subgroupFiberOrbitClass_eq_mk H (φ • e),

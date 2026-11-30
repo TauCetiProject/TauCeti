@@ -135,7 +135,7 @@ theorem exists_notMem_forall_smul_eq_zero {P : Ideal A} [P.IsPrime] (M : Type*)
     [AddCommGroup M] [Module A M] [Module.Finite A M] (h : ∀ m : M, ∃ r ∉ P, r • m = 0) :
     ∃ r ∉ P, ∀ m : M, r • m = 0 := by
   have hP := (Module.notMem_support_iff' (p := ⟨P, inferInstance⟩)).mpr h
-  rw [Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists] at hP
+  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at hP
   obtain ⟨r, hr, hrP⟩ := hP
   exact ⟨r, hrP, Module.mem_annihilator.mp hr⟩
 

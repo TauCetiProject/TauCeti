@@ -43,7 +43,7 @@ theorem IsSemisimple.tensorPower (hf : f.IsSemisimple) (m : ℕ) :
     exact TensorProduct.ext (LinearMap.ext fun x ↦
       PiTensorProduct.ext (MultilinearMap.ext fun v ↦ by
         simpa only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-          TensorProduct.mk_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_def,
+          TensorProduct.mk_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_def,
           TensorProduct.map_tmul, PiTensorProduct.map_tprod, e, PiTensorProduct.finConsEquiv_tmul]
           using congrArg (PiTensorProduct.tprod K) (Fin.comp_cons f x v).symm))
 

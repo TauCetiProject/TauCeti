@@ -257,7 +257,7 @@ noncomputable def typeDGraphAut (n : ℕ) (hn : 4 ≤ n) :
   weight_coweight_transpose := by
     ext y x
     simp only [LinearMap.coe_comp, LinearMap.dualMap_apply, Function.comp_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     -- `ext` tests equality of the dual maps on the standard basis; expose those evaluations as
     -- the pinned dot-product pairing before reindexing the finite sum.
     change (typeDSimplyConnectedRootDatum n hn).toLinearMap

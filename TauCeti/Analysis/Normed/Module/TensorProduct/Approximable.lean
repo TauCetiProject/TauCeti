@@ -114,7 +114,7 @@ variable (𝕜 E F) in
 noncomputable def toOperator : InjectiveTensor 𝕜 (StrongDual 𝕜 E) F →ₗᵢ[𝕜] E →L[𝕜] F where
   toLinearMap := TensorProduct.toOperator ∘ₗ (linearEquiv 𝕜 (StrongDual 𝕜 E) F).toLinearMap
   norm_map' u := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, linearEquiv_apply, norm_def] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_apply, norm_def] using
       (TensorProduct.injectiveSeminorm_eq_norm_toOperator u.toTensorProduct).symm
 
 /-- The embedding sends a wrapped algebraic tensor to its evaluation operator. -/

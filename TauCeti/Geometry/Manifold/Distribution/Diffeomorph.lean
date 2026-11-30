@@ -279,7 +279,7 @@ theorem mfderivQuotientEquiv_mk (hf : IsLocalDiffeomorphAt I J n f x) (hn : n �
     hf.mfderivQuotientEquiv hn hD (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk (mfderiv I J f x u) := by
   rw [mfderivQuotientEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe,
     hf.mfderivToContinuousLinearEquiv_coe hn]
 
 /-- As a linear map, the induced map of normal spaces is the quotient map `Submodule.mapQ` of

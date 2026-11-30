@@ -42,7 +42,7 @@ theorem squareTrace_apply (a b : T) :
   -- The underlying map of the composite equivalence is dualDistrib after the two trace duals.
   rw [squareTrace, LinearEquiv.trans_apply, ← TensorProduct.toLinearMap_congr,
     ← TensorProduct.toLinearMap_dualDistribEquiv]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
 
 /-- On pure tensors the square trace is the product of the factor trace forms. -/
 @[simp] theorem squareTrace_tmul (x y u v : V) :
@@ -72,7 +72,7 @@ noncomputable def squareTraceEquiv : Representation.Equiv σ (Representation.dua
 
 /-- The equivariant square trace identification evaluates by the square trace pairing. -/
 @[simp] theorem squareTraceEquiv_apply (a b : T) : squareTraceEquiv a b = squareTrace a b := by
-  rw [squareTraceEquiv, TauCeti.Representation.IsInvariantForm.equivDual_apply, LinearEquiv.coe_coe]
+  rw [squareTraceEquiv, TauCeti.Representation.IsInvariantForm.equivDual_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Swapping the factors on one side of the tensor pairing swaps them on the other side. -/
 theorem squareTrace_comm (a b : T) :

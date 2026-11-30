@@ -46,6 +46,6 @@ theorem projectiveTrace_nonfree :
 /-- On `R²`, the trace of the endomorphism with matrix `!![a, b; c, d]` is `a + d`. -/
 example {R : Type*} [CommRing R] (a b c d : R) :
     projectiveTrace R (Fin 2 → R) (Matrix.toLin' !![a, b; c, d]) = a + d := by
-  rw [projectiveTrace_eq_trace, Matrix.trace_toLin'_eq, Matrix.trace_fin_two_of]
+  rw [projectiveTrace_eq_trace, Matrix.trace_mulVecLin_eq, Matrix.trace_fin_two_of]
 
 end LinearMap

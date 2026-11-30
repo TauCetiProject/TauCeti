@@ -69,7 +69,7 @@ to `b (e ⟨i, h⟩)`. -/
 def freeEquivOfBasis : (free k G ι).Equiv ρ :=
   .mk ((Finsupp.basis fun _ ↦ MonoidAlgebra.basis G k).equiv b e) fun g ↦
     (Finsupp.basis fun _ ↦ MonoidAlgebra.basis G k).ext fun x ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, Finsupp.coe_basis,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, Finsupp.coe_basis,
         MonoidAlgebra.basis_apply, free_single_single, basisEquiv_single, hb]
 
 /-- The generator `single i (single h r)` of the free representation corresponds to

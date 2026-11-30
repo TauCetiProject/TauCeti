@@ -135,7 +135,7 @@ theorem dualExt1EquivCostableHom_naturality (h₁ : e.f ≫ a₂ = a ≫ e'.f)
           contravariantDefectMap R k₂ X := by
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, contravariantDefectEquivExt1_mk,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, contravariantDefectEquivExt1_mk,
       Ext1.pushoutLinearMap_apply, contravariantDefectMap_mk]
     rw [← Ext1.pushout_pullback, Ext1.pushout_mk_eq_pullback_mk a₂ h₁ h₂.symm,
       Ext1.pullback_pullback]
@@ -182,7 +182,7 @@ theorem bijective_costablePairing_auslanderReitenForm (N : ModuleCat.{max u v w}
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨a, rfl⟩ :=
     (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.map_surjective x
-  rw [LinearEquiv.coe_coe, LinearEquiv.eq_symm_apply]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.eq_symm_apply]
   -- Extend `a` to a morphism from `N ⟶ I ⟶ N'` to the chosen sequence of `τX`.
   let a₂ := hT.factorThru ((ExactStructure.abelian _).isInflation_f Q.conflation) (a ≫ T.f)
   have h₁ : Q.f ≫ a₂ = a ≫ T.f := isInjective.comp_factorThru _ _ _

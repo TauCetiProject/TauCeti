@@ -265,7 +265,7 @@ theorem _root_.Representation.exists_retract_free_of_projective
     (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
       ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
   simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
 
 variable (ρ σ) in

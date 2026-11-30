@@ -302,7 +302,7 @@ local notation "𝔫" => IsLocalRing.maximalIdeal S
 theorem taylorSeries_faithfullyFlat : (taylorSeries x).FaithfullyFlat := by
   let := (taylorSeries x).toAlgebra
   let e : AdicCompletion 𝔪 A ≃ₐ[A] S :=
-    AlgEquiv.ofRingEquiv (f := adicCompletionEquiv x) (adicCompletionEquiv_of x)
+    AlgEquiv.ofCommutes (f := adicCompletionEquiv x) (adicCompletionEquiv_of x)
   exact Module.FaithfullyFlat.of_linearEquiv A (AdicCompletion 𝔪 A) e.symm.toLinearEquiv
 
 /-- The maximal ideal of the holomorphic stalk extends to the variable ideal of the

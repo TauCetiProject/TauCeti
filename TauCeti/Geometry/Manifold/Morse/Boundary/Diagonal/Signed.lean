@@ -518,7 +518,7 @@ theorem finsuppTensorFinsupp'_signedMorseDiagonalMap_apply (c : criticalPoints �
       c.sum fun p a ↦ a * (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r : R) := by
   have := hf₁.finite_criticalPoints.to_subtype
   have := hf₂.finite_criticalPoints.to_subtype
-  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Finsupp.intMatrixMap_apply]
 
 /-- The coefficient of `q ⊗ r` in the integral Morse diagonal of `a • p` is `a` times the
@@ -546,7 +546,7 @@ theorem signedMorseDiagonalMap_reverse (S₀ : Set (criticalPoints 𝓘(ℝ, E) 
   refine Finsupp.lhom_ext fun p a ↦
     (finsuppTensorFinsupp' R _ _).injective <| Finsupp.ext fun ⟨q, r⟩ ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, finsuppTensorFinsupp'_map_signReversal_apply,
-    LinearEquiv.coe_coe, Finsupp.signReversal_single,
+    LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply, signedMorseDiagonalCoeff_reverse]
   by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> by_cases hr : r ∈ S₂ <;> simp [hp, hq, hr]

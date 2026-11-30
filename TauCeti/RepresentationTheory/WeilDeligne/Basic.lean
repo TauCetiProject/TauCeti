@@ -346,7 +346,7 @@ variable (D) in
   comp_N := by
     ext v
     apply f.injective
-    simp only [Representation.Equiv.toLinearMap_symm, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [Representation.Equiv.toLinearMap_symm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, coe_toLinearEquiv, map_N_apply]
     rw [← coe_toLinearEquiv, LinearEquiv.apply_symm_apply]
 

@@ -307,7 +307,7 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
     (hK : IsAdic K) (hKfg : K.FG) {f : R →+* S} :
     Continuous f ↔ ∀ a ∈ I, IsTopologicallyNilpotent (f a) := by
   rw [hI.continuous_iff_map_le_radical hJ hK hKfg, Ideal.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Ideal.mem_comap, hJ.isTopologicallyNilpotent_iff_mem_radical]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap, hJ.isTopologicallyNilpotent_iff_mem_radical]
 
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains
@@ -416,7 +416,7 @@ theorem adicTopology_eq_iInf_induced_pow (I : Ideal R) :
   cases n with
   | zero =>
     have : Subsingleton (R ⧸ I ^ 0) :=
-      ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
+      ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
     rw [Subsingleton.elim (⊥ : TopologicalSpace (R ⧸ I ^ 0)) ⊤, induced_top]
     exact le_top
   | succ n => exact iInf_le _ n

@@ -299,7 +299,7 @@ theorem comp_tensorComponent (psi : M →ₗ[R] R) (phi : N →ₗ[R] R) :
       phi ∘ₗ (TensorProduct.lid R N).toLinearMap ∘ₗ psi.rTensor N := by
   refine TensorProduct.ext' fun m n ↦ ?_
   simp only [comp_apply, tensorComponent_tmul, map_smul,
-    smul_eq_mul, rTensor_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul,
+    smul_eq_mul, rTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
     mul_comm]
 
 /-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
@@ -603,7 +603,7 @@ theorem outerComm_comp_assoc_comp_rTensor (f : M →ₗ[R] N ⊗[R] P) :
       ((TensorProduct.comm R N P).toLinearMap ∘ₗ f).lTensor Q ∘ₗ
         (TensorProduct.comm R M Q).toLinearMap := by
   refine TensorProduct.ext' fun m q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
     LinearMap.lTensor_tmul, comm_tmul]
   induction f m using TensorProduct.inductionOn with
   | add u v hu hv => simp only [add_tmul, tmul_add, map_add, hu, hv]
@@ -618,7 +618,7 @@ theorem outerComm_comp_lTensor (f : Q →ₗ[R] N ⊗[R] P) :
         ((TensorProduct.comm R N P).toLinearMap ∘ₗ f).rTensor M ∘ₗ
         (TensorProduct.comm R M Q).toLinearMap := by
   refine TensorProduct.ext' fun m q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
     LinearMap.rTensor_tmul, comm_tmul]
   induction f q using TensorProduct.inductionOn with
   | add u v hu hv => simp only [tmul_add, add_tmul, map_add, hu, hv]
@@ -639,7 +639,7 @@ variable (M) in
 is. -/
 theorem injective_mk_one_iff (A : Type*) [Semiring A] [Algebra R A] :
     Function.Injective (mk R A M 1) ↔ Function.Injective ((Algebra.linearMap R A).rTensor M) := by
-  rw [mk_one_eq_rTensor_comp_lid_symm, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  rw [mk_one_eq_rTensor_comp_lid_symm, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     EquivLike.injective_comp]
 
 section CompatibleSMul

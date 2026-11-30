@@ -322,7 +322,7 @@ private theorem det_realPlaceGramMatrix {W : Submodule K (ι → K)} {p : ℕ} (
   have hmat : realPlaceGramMatrix b w = Matrix.of xr * (Matrix.of xr).transpose := by
     ext k₂ k₁
     simp [realPlaceGramMatrix, xr, Matrix.mul_apply]
-  rw [LinearMap.det_toLin', hmat, det_mul_transpose_eq_sum_plucker_mul, mult_isReal, pow_one]
+  rw [Matrix.det_mulVecLin, hmat, det_mul_transpose_eq_sum_plucker_mul, mult_isReal, pow_one]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   have hp : plucker xr s = embedding_of_isReal w.property (plucker (fun k ↦ (b k : ι → K)) s) :=
     plucker_map (embedding_of_isReal w.property) _ s
@@ -344,7 +344,7 @@ private theorem det_restrictScalars_complexPlaceGramMatrix {W : Submodule K (ι 
       complexPlaceGramMatrix b w = (Matrix.of xc * (Matrix.of xc).conjTranspose).transpose := by
     ext k₂ k₁
     simp [complexPlaceGramMatrix, xc, Matrix.mul_apply]
-  rw [LinearMap.det_restrictScalars, LinearMap.det_toLin', hmat, Matrix.det_transpose,
+  rw [LinearMap.det_restrictScalars, Matrix.det_mulVecLin, hmat, Matrix.det_transpose,
     det_mul_conjTranspose_eq_sum_plucker_mul_star, Algebra.norm_complex_apply,
     Complex.normSq_eq_norm_sq, mult_isComplex]
   have hsum :

@@ -329,7 +329,7 @@ def residueFieldAlgEquivOfIsOpenImmersion
         φ ≫ CommRingCat.ofHom (algebraMap R y.asIdeal.ResidueField) :=
     (congrArg (· ≫ (Scheme.Spec.residueFieldIso R y).hom) h₁).trans
       ((Category.assoc _ _ _).trans (congrArg (φ ≫ ·) h₂))
-  AlgEquiv.ofRingEquiv (f := e.commRingCatIsoToRingEquiv) fun c ↦ by
+  AlgEquiv.ofCommutes (f := e.commRingCatIsoToRingEquiv) fun c ↦ by
     have hc : algebraMap k (X.residueField (g y)) c =
         X.Γevaluation (g y) ((X ↘ Spec (.of k)).appTop ((Scheme.ΓSpecIso (.of k)).inv c)) := by
       rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
@@ -377,7 +377,7 @@ def functionFieldAlgEquivOfIsOpenImmersion : Y.functionField ≃ₐ[k] L :=
   haveI : Nonempty (ι ''ᵁ ⊤) := ⟨⟨ι (Classical.arbitrary _), ⟨_, trivial, rfl⟩⟩⟩
   haveI := functionField_isFractionRing_of_isAffineOpen Y _
     ((isAffineOpen_top _).image_of_isOpenImmersion ι)
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv
+  AlgEquiv.ofCommutes (f := IsFractionRing.ringEquivOfRingEquiv
       ((ι.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv)
     fun c ↦ by
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
@@ -514,7 +514,7 @@ theorem stalkMap_algebraMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) (c :
 the local ring of `X` at `x`, as `k`-algebras. -/
 def stalkAlgEquivOfIsOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (x : X) : Y.presheaf.stalk (f x) ≃ₐ[k] X.presheaf.stalk x :=
-  AlgEquiv.ofRingEquiv (f := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
+  AlgEquiv.ofCommutes (f := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
     (stalkMap_algebraMap k f x)
 
 /-- `stalkAlgEquivOfIsOpenImmersion` is the stalk map. -/

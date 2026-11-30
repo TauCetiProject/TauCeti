@@ -619,7 +619,7 @@ noncomputable def twistedIndexCochainComplexProj (p : ℤ) :
       (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded 0) (TwistingCocycle.twisting 0) hM
         (i + 1)).injective (Subtype.ext ?_))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      twistedCochainComplexXEquiv_d, twistedIndexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      twistedCochainComplexXEquiv_d, twistedIndexCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.restrict_apply]
     exact twistedDifferential_funLeft_val m.m m.one_sided dM
       (mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p i f).property).1

@@ -141,7 +141,7 @@ theorem simplyBlockedHomologyEquivOfIntertwining_oneVariableSpecializationHomolo
     LinearEquiv.symm_apply_eq]
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
     simplyBlockedHomologyIsoQuotient_hom_class, simplyBlockedHomologyIsoQuotient_hom_class,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-! ### The bigrading -/
 
@@ -207,7 +207,7 @@ private theorem simplyBlockedHomologyCoefficientEquivOfIntertwining_homogeneous 
   rw [LinearMap.isHomogeneous_def]
   intro g y hy
   simp only [OddComponentGridDiagram.bigradedHatHomologyGrading_piece] at hy ⊢
-  rw [add_zero, LinearEquiv.coe_coe, simplyBlockedHomologyCoefficientEquivOfIntertwining_apply]
+  rw [add_zero, LinearEquiv.coe_toLinearMap, simplyBlockedHomologyCoefficientEquivOfIntertwining_apply]
   exact hG.simplyBlockedHomologyEquivOfIntertwining_mem_bigradedHatHomologyPiece R hG' e he
     hpiece hy
 
@@ -228,7 +228,7 @@ theorem simplyBlockedHomologyEquivOfIntertwining_mem_bigradedHatHomologyPiece_if
   rw [← OddComponentGridDiagram.bigradedHatHomologyGrading_piece,
     ← simplyBlockedHomologyCoefficientEquivOfIntertwining_apply hG R hG' e he hσ] at hy
   have hm := hinv.map_mem hy
-  rwa [add_zero, OddComponentGridDiagram.bigradedHatHomologyGrading_piece, LinearEquiv.coe_coe,
+  rwa [add_zero, OddComponentGridDiagram.bigradedHatHomologyGrading_piece, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply] at hm
 
 /-- The restriction of the induced equivalence to a homogeneous piece, as a coefficient-linear

@@ -744,7 +744,7 @@ theorem exists_eq_mulVec_add_of_actionAngle [PreconnectedSpace B] (hΦi : Inject
       (Filter.eventually_of_mem (hVo.mem_nhds ⟨b, rfl⟩) hMb)
     refine Matrix.map_injective (Int.cast_injective (α := ℝ))
       (Matrix.toLin'.injective (LinearMap.ext fun u ↦ ?_))
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← hfd b, hd.fderiv]
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← hfd b, hd.fderiv]
     simp
   refine ⟨N b₁, b₀, fun b ↦ by rw [← hA'a, hMb _ ⟨b, rfl⟩, hM, id], fun b v ↦ ?_⟩
   rw [hN b v, ← hM, hM b₁]

@@ -174,7 +174,7 @@ noncomputable def unitizationSndL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] A :
   ((Unitization.sndHom 𝕜 𝕜 A).comp
     (WithLp.linearEquiv 1 𝕜 (Unitization 𝕜 A)).toLinearMap).mkContinuous
     1 fun u ↦ by
-      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_toLinearMap,
         WithLp.coe_linearEquiv,
         one_mul, unitization_norm_def] using
           (le_add_of_nonneg_left (norm_nonneg (ofLp u).fst) :

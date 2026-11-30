@@ -49,6 +49,6 @@ instance instIsScalarTower {R S : Type*} [Monoid R] [Monoid S] [SMul R S]
 theorem isClosed_setOf_map_nonneg [Preorder 𝕜] [ClosedIciTopology 𝕜] [LE E] :
     IsClosed {φ : WeakDual 𝕜 E | ∀ a, 0 ≤ a → 0 ≤ φ a} := by
   simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun a => isClosed_iInter fun _ => isClosed_Ici.preimage (eval_continuous a)
+  exact isClosed_iInter fun a => isClosed_iInter fun _ => isClosed_Ici.preimage (continuous_eval a)
 
 end WeakDual

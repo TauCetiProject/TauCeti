@@ -39,7 +39,7 @@ theorem linearIndependent_zpow_iff (e : M ≃ₗ[R] M) (v : M) :
       h.comp (fun n : ℕ ↦ (n : ℤ)) Nat.cast_injective
   · intro h
     classical
-    apply linearIndependent_iff_finset_linearIndependent.mpr
+    apply linearIndependent_iff_linearIndepOn_finset.mpr
     intro s
     obtain ⟨m, hm⟩ := s.exists_ge
     have hnonneg (i : s) : 0 ≤ (i : ℤ) - m := sub_nonneg.mpr (hm i i.property)

@@ -83,7 +83,7 @@ theorem isCompact_image_coe_mass_le (C : ℝ≥0) :
       {T | mass T ≤ C}) := by
   let r : WeakDual ℝ (E →ᵇ F) → (𝓓^{n}(Ω, F) → ℝ) :=
     fun L φ => L (φ : E →ᵇ F)
-  have hr : Continuous r := continuous_pi fun φ => WeakDual.eval_continuous (φ : E →ᵇ F)
+  have hr : Continuous r := continuous_pi fun φ => WeakDual.continuous_eval (φ : E →ᵇ F)
   convert (WeakDual.isCompact_closedBall (0 : StrongDual ℝ (E →ᵇ F)) C).image hr using 1
   ext t
   constructor

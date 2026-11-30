@@ -465,7 +465,7 @@ private theorem injective_coeLinearMap_iSup_fiber {R M ι κ : Type*} [Semiring 
         (decomposeLinearEquiv P).toLinearMap
   have projection_piece (j : κ) (i : ι) (x : P i) :
       projection j x = if degree i = j then (x : M) else 0 := by
-    simp only [projection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [projection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       decomposeLinearEquiv_apply_coe, toModule_lof]
     split <;> simp
   have projection_mem (j k : κ) {x : M} (hx : x ∈ Q k) :

@@ -299,7 +299,7 @@ theorem exteriorPowerStalkEquiv_naturality
   -- Germ computations retain explicit module carriers, while the stalk uses additive carriers.
   erw [LinearMap.comp_apply, stalkMapCommRing_germ,
     PresheafOfModulesOfCommRing.exteriorPower_map_app, ModuleCat.exteriorPower.map_mk]
-  simp only [LinearEquiv.coe_coe, exteriorPowerStalkEquiv_apply, LinearMap.comp_apply]
+  simp only [LinearEquiv.coe_toLinearMap, exteriorPowerStalkEquiv_apply, LinearMap.comp_apply]
   erw [exteriorPowerStalkComparison_germ_mk, exteriorPowerStalkComparison_germ_mk,
     exteriorPower.map_apply_ιMulti]
   congr 1

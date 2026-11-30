@@ -360,7 +360,7 @@ theorem continuous_orthonormalize :
   have h := congrArg (Submodule.map (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).toLinearMap)
     ((span_gramSchmidtNormed_range (𝕜 := 𝕜)
       (fun j ↦ (WithLp.toLp 2 (f.val j) : EuclideanSpace 𝕜 (Fin N)))).trans (span_gramSchmidt 𝕜 _))
-  simpa only [Submodule.map_span, ← range_comp, LinearEquiv.coe_coe, WithLp.coe_linearEquiv,
+  simpa only [Submodule.map_span, ← range_comp, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv,
     Function.comp_def, WithLp.ofLp_toLp, coe_orthonormalize] using h
 
 end finiteFullRankFrame

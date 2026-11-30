@@ -366,7 +366,7 @@ private theorem linearIndependent_and_span_sum_smul (hb : ⇑b = (u · x)) {Ω :
         Module.End.pointSpectralSubspace (A x).toLinearMap Ω := by
   have h : (fun i ↦ ∑ j, c i j • u j x) = b.repr.symm.toLinearEquiv.toLinearMap ∘ c := by
     funext i
-    simp only [Function.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
       ← b.sum_repr_symm, hb]
   rw [h, range_comp, Submodule.span_image, hc.2]
   exact ⟨hc.1.map' _ (LinearEquiv.ker _), map_pointSpectralSubspace_frameMatrix hb Ω⟩

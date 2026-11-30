@@ -270,7 +270,7 @@ private theorem map_range_d {i : ℤ} (hi : i + 1 = 0) :
         (xZeroEquiv h𝓕 γ : _ →ₗ[R] 𝓕) =
       LinearMap.range (h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1) := by
   ext α
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
     refine ⟨((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule i x :
@@ -351,10 +351,10 @@ theorem loopCellCocycleHomologyZeroIso_hom_homologyπ
   simp only [ConcreteCategory.comp_apply] at h
   simp only [loopCellCocycleHomologyZeroIso, Iso.trans_hom, ConcreteCategory.comp_apply,
     HomologicalComplex.isoHomologyι_hom, h, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, Submodule.Quotient.equiv_apply]
+    LinearEquiv.coe_toLinearMap, Submodule.Quotient.equiv_apply]
   -- Unfold `HomologicalComplex.pOpcycles` to the `pOpcycles` of the short complex `sc 0`.
   rw [HomologicalComplex.pOpcycles, ShortComplex.pOpcycles_comp_moduleCatOpcyclesIso_hom_apply]
-  rw [Submodule.mapQ_apply, LinearEquiv.coe_coe, xZeroEquiv_apply]
+  rw [Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, xZeroEquiv_apply]
 
 /-- The isomorphism `TauCeti.loopCellCocycleHomologyNegOneIso` sends the class of a cycle to its
 coefficient of `e₁`. -/
@@ -370,7 +370,7 @@ theorem coe_loopCellCocycleHomologyNegOneIso_hom_homologyπ
   rw [← ConcreteCategory.comp_apply]
   simp only [loopCellCocycleHomologyNegOneIso, Iso.trans_hom, Iso.symm_hom,
     HomologicalComplex.isoHomologyπ_hom_inv_id_assoc, ConcreteCategory.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   have hz := congr($((((loopCellCocycle R γ).coefficientCochainComplex
     𝓕.isDGRightModule).sc (-1)).moduleCatCyclesIso_hom_i) z)
   simp only [ConcreteCategory.comp_apply, ShortComplex.moduleCatLeftHomologyData_i_hom] at hz

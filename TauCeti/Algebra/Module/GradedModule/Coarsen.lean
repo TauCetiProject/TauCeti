@@ -204,7 +204,7 @@ private theorem coarsenGradingProj_apply (k : κ) (y : M) (i : {i : ι // f i = 
   induction y using Decomposition.inductionOn ℳ with
   | zero => simp
   | @homogeneous j y =>
-    simp only [coarsenGradingProj, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [coarsenGradingProj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [decomposeLinearEquiv_apply_coe ℳ j y, toModule_lof]
     by_cases hj : j = i.val
     · subst hj
@@ -231,7 +231,7 @@ noncomputable def coarsenGradingEquiv (k : κ) :
         coarsenGrading_induction hx
           (fun i hi y hy ↦ by
             simp only [coarsenGradingProj, coarsenGradingToSubmodule, LinearMap.comp_apply,
-              LinearEquiv.coe_coe]
+              LinearEquiv.coe_toLinearMap]
             rw [decomposeLinearEquiv_apply_coe ℳ i ⟨y, hy⟩, toModule_lof, dite_eq_left hi,
               toModule_lof]
             simp)
@@ -242,7 +242,7 @@ noncomputable def coarsenGradingEquiv (k : κ) :
       classical
       refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ ?_
       simp only [coarsenGradingProj, coarsenGradingToSubmodule, LinearMap.comp_apply,
-        LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_coe, toModule_lof,
+        LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, toModule_lof,
         Submodule.coe_inclusion]
       rw [decomposeLinearEquiv_apply_coe ℳ i.val x, toModule_lof, dite_eq_left i.property])
 

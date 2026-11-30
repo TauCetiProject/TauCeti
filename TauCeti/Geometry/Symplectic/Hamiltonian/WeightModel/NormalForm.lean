@@ -125,7 +125,7 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
         b.darbouxBasisEquiv.toLinearMap := by
     refine b.ext fun ⟨k, j⟩ ↦ ?_
     rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
-      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
         (hbχ g k).1, (hbχ g k).2, map_add, map_smul, Module.Basis.darbouxBasisEquiv_apply_zero,
         Module.Basis.darbouxBasisEquiv_apply_one] <;>
       ext m <;> by_cases hm : m = k <;> simp [hm, hcos, hsin]

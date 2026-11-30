@@ -201,7 +201,7 @@ theorem isPerfPair_scaledDualForm_one [Q.IsPerfPair] :
       Q.one_smul_mem_range_of_isPerfPair).IsPerfPair := by
   refine IsPerfPair.congr (p := Q) Q.toPerfPair.symm Q.toPerfPair.symm _
     (LinearMap.ext₂ fun x y ↦ ?_)
-  simp only [compl₁₂_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm, toLinearMap_toPerfPair]
+  simp only [compl₁₂_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm, toLinearMap_toPerfPair]
   rw [scaledDualForm_apply_right, one_mul]
 
 /-! ### Comparison with the dual form over a field -/

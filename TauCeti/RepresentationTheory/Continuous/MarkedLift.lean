@@ -114,7 +114,7 @@ theorem IsLiftOf.trans_iff (h : IsLiftOf ρ ρbar ι) {s : V ≃ₗ[ResidueField
     IsLiftOf ρ ρbar (ι.trans s) ↔
       ρbar.toRepresentation.IsIntertwiningMap ρbar.toRepresentation s.toLinearMap := by
   have h' := h.isIntertwining
-  simp only [Representation.baseChange_apply, coe_toRepresentation, LinearEquiv.coe_coe] at h'
+  simp only [Representation.baseChange_apply, coe_toRepresentation, LinearEquiv.coe_toLinearMap] at h'
   refine ⟨fun hs ↦ ⟨fun g v ↦ ?_⟩, fun hs ↦ ⟨fun g x ↦ ?_⟩⟩
   · obtain ⟨x, rfl⟩ := ι.surjective v
     simpa [h'] using hs.isIntertwining g x

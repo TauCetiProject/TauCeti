@@ -24,7 +24,7 @@ variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 /-- In the standard basis, the linear equivalence of a matrix acts by `mulVec`. -/
 theorem toLinearEquiv_basisFun_apply (N : Matrix ι ι R) (hN : IsUnit N.det)
     (x : ι → R) : N.toLinearEquiv (Pi.basisFun R ι) hN x = N *ᵥ x := by
-  rw [toLinearEquiv_apply, toLin_eq_toLin', toLin'_apply]
+  rw [toLinearEquiv_apply, toLin_eq_toLin', mulVecLin_apply]
 
 /-- In the standard basis, the inverse linear equivalence acts by the inverse matrix. -/
 @[simp]

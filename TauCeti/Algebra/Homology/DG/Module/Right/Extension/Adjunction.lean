@@ -133,7 +133,7 @@ noncomputable def fromExtendScalars (hP : IsDGRightModule hB ℳP dP)
       φ.toLinearMap.restrictScalars R
   have hF (m : M) (x : Bimodule f.toGradedAlgHom.toAlgHom) :
       F m x = op ((Bimodule.of f.toGradedAlgHom.toAlgHom).symm x) • (φ m).val := by
-    simp only [F, LinearMap.comp_apply, actRight_apply, LinearEquiv.coe_coe,
+    simp only [F, LinearMap.comp_apply, actRight_apply, LinearEquiv.coe_toLinearMap,
       DGRightModule.RestrictScalars.linearEquiv_apply, LinearMap.coe_restrictScalars,
       coe_toLinearMap]
   have hFb (a : A) (m : M) (x : Bimodule f.toGradedAlgHom.toAlgHom) :
@@ -190,7 +190,7 @@ theorem fromExtendScalars_tmul (φ : DGRightModuleHom hM (hP.restrictScalars f))
     φ.fromExtendScalars f hP (BalancedTensorProduct.tmul R A m x) =
       op ((Bimodule.of f.toGradedAlgHom.toAlgHom).symm x) • (φ m).val := by
   simp only [fromExtendScalars, coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-    BalancedTensorProduct.lift_tmul, LinearMap.comp_apply, actRight_apply, LinearEquiv.coe_coe,
+    BalancedTensorProduct.lift_tmul, LinearMap.comp_apply, actRight_apply, LinearEquiv.coe_toLinearMap,
     DGRightModule.RestrictScalars.linearEquiv_apply, LinearMap.coe_restrictScalars,
     coe_toLinearMap]
 

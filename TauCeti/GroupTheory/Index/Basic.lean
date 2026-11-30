@@ -444,7 +444,7 @@ theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer 
     simp [QuotientGroup.leftRel_apply, mem_subgroupOf]
   refine (Nat.card_congr (Equiv.ofBijective
     (Quotient.map' (inclusion hle) fun x y ↦ (key x y).1) ⟨?_, ?_⟩)).symm
-  · refine Quotient.ind' fun x ↦ Quotient.ind' fun y h ↦ ?_
+  · refine Quotient.ind fun x ↦ Quotient.ind fun y h ↦ ?_
     exact Quotient.sound' ((key x y).2 (Quotient.exact' h))
   · -- Write `g = h * n` with `h ∈ H` and `n ∈ N`: then `g` lies in the coset of `h * n * h⁻¹ ∈ N`.
     rintro ⟨g, hg⟩

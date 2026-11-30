@@ -287,7 +287,7 @@ theorem morseTensorDifferential_comp_tensor [DecidableEq ι] :
             boundary) := by
   refine TensorProduct.ext' fun φ x ↦ ?_
   funext D
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     TensorProduct.comm_tmul, LinearMap.add_apply, TensorProduct.map_tmul, map_add,
     TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
     morseTensorDifferential_apply, Pi.add_apply, LinearMap.id_apply, LinearMap.pi_apply,

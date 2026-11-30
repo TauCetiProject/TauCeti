@@ -106,7 +106,7 @@ theorem card_jointEigenvalueSearch_le (A : Fin m → Matrix (Fin n) (Fin n) F) :
     iSupIndep_iInf_eigenspace (fun i => Matrix.toLin' (A i))
   have hmem (a : Fin m → F) : a ∈ jointEigenvalueSearch A ↔ p a ≠ ⊥ := by
     rw [mem_jointEigenvalueSearch, Submodule.ne_bot_iff]
-    simp only [p, Submodule.mem_iInf, Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+    simp only [p, Submodule.mem_iInf, Module.End.mem_eigenspace_iff, Matrix.mulVecLin_apply]
     exact ⟨fun ⟨v, hv, h⟩ => ⟨v, h, hv⟩, fun ⟨v, h, hv⟩ => ⟨v, hv, h⟩⟩
   calc
     (jointEigenvalueSearch A).card = Fintype.card {a // p a ≠ ⊥} := by

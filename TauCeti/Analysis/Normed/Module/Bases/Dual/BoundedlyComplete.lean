@@ -80,7 +80,7 @@ theorem IsShrinking.isBoundedlyComplete_dualBasis [ProperSpace 𝕜]
         simpa only [Set.mem_preimage, Metric.mem_closedBall, dist_zero_right,
           StrongDual.toStrongDual_toWeakDual] using hbound n)
   refine ⟨WeakDual.toStrongDual f, fun i ↦ ?_⟩
-  have hc := hf.continuousAt_comp (WeakDual.eval_continuous (b i)).continuousAt
+  have hc := hf.continuousAt_comp (WeakDual.continuous_eval (b i)).continuousAt
   have ht : Tendsto (fun n ↦ s n (b i)) atTop (𝓝 (a i)) := by
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_gt_atTop i] with n hn

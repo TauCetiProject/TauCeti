@@ -117,7 +117,7 @@ its associated place. -/
 def _root_.AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv (X : Scheme.{u}) [IsIntegral X]
     [X.Over (Spec (.of k))] (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     X.presheaf.stalk x ≃ₐ[k] (X.toPlace (k := k) x).integers :=
-  AlgEquiv.ofRingEquiv
+  AlgEquiv.ofCommutes
     (f := (IsDiscreteValuationRing.equivValuationSubring
       (A := X.presheaf.stalk x) (K := X.functionField)).trans
         (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
@@ -134,7 +134,7 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
       algebraMap (X.presheaf.stalk x) X.functionField a := by
   -- Mathlib has no coercion lemma for `IsDiscreteValuationRing.equivValuationSubring`, so it is
   -- unfolded into its constituent equivalences, each of which has one.
-  simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofRingEquiv_apply,
+  simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofCommutes_apply,
     RingEquiv.trans_apply, IsDiscreteValuationRing.equivValuationSubring]
   rw [RingEquiv.coe_subringCongr_apply, RingEquiv.coe_subringCongr_apply,
     Subring.coe_equivMapOfInjective_apply, Subring.topEquiv_symm_apply_coe]

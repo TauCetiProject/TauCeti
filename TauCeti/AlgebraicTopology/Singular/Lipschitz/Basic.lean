@@ -276,14 +276,14 @@ def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →�
 @[simp] theorem lipschitzZeroChainAugmentation_ι (σ : LipschitzSingularSimplex Y 0) (a : ℤ) :
     lipschitzZeroChainAugmentation ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
       (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) = a := by
-  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     lipschitzSingularChainCoefficients_ι, Finsupp.lsum_single, LinearMap.id_apply]
 
 /-- The augmentation is the sum of the coefficients of the chain. -/
 theorem lipschitzZeroChainAugmentation_apply (c : (lipschitzSingularChainComplex Y).X 0) :
     lipschitzZeroChainAugmentation c =
       (lipschitzSingularChainCoefficients c).sum (fun _ a ↦ a) := by
-  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lsum_apply]
   rfl
 

@@ -494,7 +494,7 @@ noncomputable def yonedaEval (he : e ∈ AA.grading.piece 0) (hde : AA.different
       (Subtype.ext ?_))
     rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
       gradedCochainComplexXEquiv_d]
-    simp only [ConcreteCategory.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [ConcreteCategory.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, coe_evalUnitCochains, homComplexXEquiv_d]
     exact (evalUnit_homDifferential MM hde _).symm
 
@@ -521,7 +521,7 @@ noncomputable def yoneda : MM.cochainComplex ⟶ homComplex AA.toRightModule MM 
           MM.differential_mem_piece (gradedCochainComplexXEquiv i x).property⟩ :=
       Subtype.ext (gradedCochainComplexXEquiv_d i x)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ConcreteCategory.hom_ofHom,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, homComplexXEquiv_d, hd]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, homComplexXEquiv_d, hd]
     exact homDifferential_yonedaCochains MM _
 
 /-- In degree `p`, the Yoneda map of complexes is the degree-`p` Yoneda cochains. -/
@@ -566,7 +566,7 @@ noncomputable def homotopyYonedaEvalCompYoneda (he : AA.StrictUnit e) :
     simp only [HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply, ModuleCat.hom_add,
       ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply, HomologicalComplex.comp_f,
       homComplexXEquiv_yoneda_f, gradedCochainComplexXEquiv_yonedaEval_f,
-      ConcreteCategory.hom_ofHom, LinearEquiv.coe_coe, map_add, LinearEquiv.apply_symm_apply,
+      ConcreteCategory.hom_ofHom, LinearEquiv.coe_toLinearMap, map_add, LinearEquiv.apply_symm_apply,
       homComplexXEquiv_d, Submodule.coe_add, coe_yonedaCochains, coe_evalUnitCochains]
     rw [eq_sub_iff_add_eq] at h
     exact h.symm.trans (by abel)

@@ -305,9 +305,9 @@ noncomputable def embedding :
   EnrichedFunctor.ofDGMap (ofObj R) (fun {X Y} n ↦ (embeddingHomEquiv R X Y n).toLinearMap)
     (fun n f ↦ embeddingHomEquiv_dgDifferential R n f)
     (fun X ↦ (dgHomEquiv R _ _ 0).injective <| by
-      rw [LinearEquiv.coe_coe, dgHomEquiv_embeddingHomEquiv, dgHomEquiv_dgId])
+      rw [LinearEquiv.coe_toLinearMap, dgHomEquiv_embeddingHomEquiv, dgHomEquiv_dgId])
     (fun {X Y Z p q n} f g h ↦ (dgHomEquiv R _ _ n).injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgHomEquiv_dgComp,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, dgHomEquiv_dgComp,
         dgHomEquiv_embeddingHomEquiv, dgHomEquiv_embeddingHomEquiv, dgHomEquiv_embeddingHomEquiv])
 
 /-- The embedding sends `X` to the twisted object `(X, 0)`. -/

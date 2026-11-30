@@ -334,7 +334,7 @@ effective image of `Γ` has a stabilizer of order `2`. -/
 theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ) :
     Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 := by
   refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-  induction q using Quotient.inductionOn' with | h z => ?_
+  induction q using Quotient.inductionOn with | h z => ?_
   rw [cardStabilizerOnOrbit_mk] at hq
   rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by rw [hq]; decide) with
     ⟨γ, rfl, -⟩ | ⟨γ, rfl, h3⟩
@@ -348,7 +348,7 @@ theorem _root_.Subgroup.card_orderThreeElliptic_map_eq_zero
     (h : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) :
     Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3} = 0 := by
   refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-  induction q using Quotient.inductionOn' with | h z => ?_
+  induction q using Quotient.inductionOn with | h z => ?_
   rw [cardStabilizerOnOrbit_mk] at hq
   rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by rw [hq]; decide) with
     ⟨γ, rfl, h2⟩ | ⟨γ, rfl, -⟩

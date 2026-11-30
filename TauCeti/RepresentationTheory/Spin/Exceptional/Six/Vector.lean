@@ -151,7 +151,7 @@ theorem spinSixVectorEquivExteriorSquare_basis (a : Fin 3) :
           b.spinSixEvenMonomialBasis (spinPlus_def P) (![2, 3, 3] a)] := by
   rw [spinSixVectorEquivExteriorSquare_apply, vectorCoordEquiv_basis,
     exteriorPower.map_apply_ιMulti_two]
-  simp only [LinearEquiv.coe_coe, Basis.equivFun_symm_single]
+  simp only [LinearEquiv.coe_toLinearMap, Basis.equivFun_symm_single]
 
 /-- The comparison sends `f₀, f₁, f₂` to `e₁e₂ ∧ 1`, `1 ∧ e₀e₂` and `e₀e₁ ∧ 1`. -/
 @[simp]
@@ -162,7 +162,7 @@ theorem spinSixVectorEquivExteriorSquare_dualVector (a : Fin 3) :
           b.spinSixEvenMonomialBasis (spinPlus_def P) (![0, 2, 0] a)] := by
   rw [spinSixVectorEquivExteriorSquare_apply, vectorCoordEquiv_dualVector,
     exteriorPower.map_apply_ιMulti_two]
-  simp only [LinearEquiv.coe_coe, Basis.equivFun_symm_single]
+  simp only [LinearEquiv.coe_toLinearMap, Basis.equivFun_symm_single]
 
 variable [Invertible (2 : K)]
 
@@ -184,10 +184,10 @@ of which needs only part of the lemma list. -/
 local macro "prove_liftIntertwines" : tactic => `(tactic|
   (refine (P.typeDBasis b hline).ext fun k ↦ ?_
    rcases k with a | a <;>
-   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, P.typeDBasis_inl, P.typeDBasis_inr,
+   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, P.typeDBasis_inl, P.typeDBasis_inr,
      spinVectorAction_spinSixTransvectionLift_apply] <;>
    fin_cases a <;>
-   simp [-exteriorPower.map_apply_ιMulti, -Matrix.toLin'_apply,
+   simp [-exteriorPower.map_apply_ιMulti, -Matrix.mulVecLin_apply,
      spinSixTransvectionFirstVector_apply, spinSixTransvectionSecondVector_apply,
      vectorCoordEquiv_basis, vectorCoordEquiv_dualVector, exteriorPower.map_apply_ιMulti_two,
      Matrix.toLin'_transvection_single, P.polar_W_eq_zero, P.polar_W'_eq_zero,
@@ -279,7 +279,7 @@ private theorem spinSixVectorEquivExteriorSquare_apply_of_toMatrix_eq (A : V ≃
       exteriorPower.map 2 φ (spinSixVectorEquivExteriorSquare P hline b x) := by
   subst hφ
   have hx := LinearMap.congr_fun hA x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
   exact (spinSixVectorEquivExteriorSquare_apply P hline b (A x)).trans <|
     (congrArg (exteriorPower.map 2 _) hx).trans <|
       (exteriorPower.map_apply_map_of_comp_eq
@@ -362,12 +362,12 @@ theorem spinSixVectorEquivExteriorSquare_spinVectorAction (g : spinGroup Q) (v :
     have h := spinSixVectorEquivExteriorSquare_spinVectorAction_lift P hline b t.hij t.c
       (Ψ.symm y)
     rw [LinearEquiv.apply_symm_apply] at h
-    simp only [σ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [σ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Representation.exteriorPower_apply, MonoidHom.coe_comp, Function.comp_apply,
       AlgHom.coe_toMonoidHom]
     exact h
   have h := LinearMap.congr_fun (congrArg (fun ρ ↦ ρ g) hσ) (Ψ v)
-  simpa only [σ, Ψ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [σ, Ψ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, Representation.exteriorPower_apply, MonoidHom.coe_comp,
     Function.comp_apply, AlgHom.coe_toMonoidHom] using h
 

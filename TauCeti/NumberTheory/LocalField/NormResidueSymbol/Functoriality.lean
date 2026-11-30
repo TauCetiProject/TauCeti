@@ -171,7 +171,7 @@ theorem restrictRootsOfUnity_normResidueSymbol_of_vle_iff {K K' : Type} [Field K
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   have hf : ∀ x : K', e.symm (algebraMap K' K' x) = algebraMap K' K x :=
     fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
-  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofRingEquiv (f := e.symm) hf
+  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (f := e.symm) hf
   have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
   have : ValuativeExtension K' K := ⟨fun {x y} ↦ by
     rw [RingHom.algebraMap_toAlgebra, ← hvle]

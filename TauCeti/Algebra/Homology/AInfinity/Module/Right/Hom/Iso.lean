@@ -160,7 +160,7 @@ theorem linearPart_inverse (f : AInfinityRightModuleHom MM NN)
   rw [linearPart_comp, linearPart_id] at h
   refine LinearMap.ext fun y ↦ ?_
   obtain ⟨x, rfl⟩ := hf.2 y
-  rw [LinearEquiv.coe_coe, LinearEquiv.ofBijective_symm_apply_apply, ← LinearMap.comp_apply, h,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply, ← LinearMap.comp_apply, h,
     LinearMap.id_apply]
 
 /-- The linear part of the inverse is bijective. -/

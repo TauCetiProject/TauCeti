@@ -65,6 +65,6 @@ theorem exists_strictMono_tendsto_apply_of_isSeparable {g : ℕ → StrongDual �
   have hWy : W y = w₀ ⟨y, hy⟩ := by simpa using hW ⟨y, hy⟩
   rw [hWy]
   simpa [w, Function.comp_def] using
-    ((WeakDual.eval_continuous (⟨y, hy⟩ : X₀)).tendsto w₀).comp hlim
+    ((WeakDual.continuous_eval (⟨y, hy⟩ : X₀)).tendsto w₀).comp hlim
 
 end TauCeti

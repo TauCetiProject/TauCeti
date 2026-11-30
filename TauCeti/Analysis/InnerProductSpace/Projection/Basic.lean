@@ -878,7 +878,7 @@ vector orthogonal to `P` has nonzero inner product with some vector of `S`. -/
 theorem exists_mem_orthogonal_inner_ne_zero_of_not_le {S P : Submodule 𝕜 E}
     [P.HasOrthogonalProjection] (h : ¬ S ≤ P) : ∃ w ∈ Pᗮ, ∃ s ∈ S, ⟪w, s⟫_𝕜 ≠ 0 := by
   rw [← P.orthogonal_orthogonal] at h
-  obtain ⟨s, hs, hsP⟩ := IsConcreteLE.not_le_iff_exists.mp h
+  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp h
   rw [Submodule.mem_orthogonal] at hsP
   push Not at hsP
   obtain ⟨w, hw, hne⟩ := hsP

@@ -412,7 +412,7 @@ private theorem forkAction_arrow (hn : 3 ≤ n) (a b : Fin (DynkinType.D n).rank
     signlessPreprojectiveLift_signlessPreprojectiveMk, ofArrow_eq_ofPath,
     QuiverRep.toEnd_ofPath, QuiverRep.pathEnd_apply]
   simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self, forkRep_arrow,
-    vertexEquiv_symm_vertex, LinearEquiv.coe_coe]
+    vertexEquiv_symm_vertex, LinearEquiv.coe_toLinearMap]
 
 /-! ### The fork words act on the empty word -/
 
@@ -508,7 +508,7 @@ private theorem forkDetect_of_eq (hn : 3 ≤ n) {z : Π} {x : ForkCoord k}
     forkDetect k hn z = x := by
   simp only [forkDetect, LinearMap.coe_mk, AddHom.coe_mk]
   rw [h]
-  simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self, LinearEquiv.coe_coe,
+  simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- The coordinate detecting each reduced fork word. -/

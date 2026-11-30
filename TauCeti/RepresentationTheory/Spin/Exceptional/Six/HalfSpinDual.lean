@@ -293,7 +293,7 @@ theorem exists_spinMinusSubrep_equiv_dual_spinPlusSubrep_of_finrank_eq_six
       rw [reverseEven_spinGroupToEven, inv_inv, LinearEquiv.apply_symm_apply] at h
       -- Both restricted actions act through `spinGroupToEven Q`, and the dual one at `g⁻¹`.
       simp only [MonoidHom.comp_apply, AlgHom.coe_toMonoidHom, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, Representation.dual_apply, ← LinearMap.dualMap_def]
+        LinearEquiv.coe_toLinearMap, Representation.dual_apply, ← LinearMap.dualMap_def]
       exact T.symm_apply_eq.2 h.symm
   exact ⟨(spinMinusSubrepEquiv P hline).symm.trans (E.trans (spinPlusSubrepEquiv P hline).dual)⟩
 

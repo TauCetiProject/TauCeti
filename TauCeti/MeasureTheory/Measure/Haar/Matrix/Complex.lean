@@ -100,7 +100,7 @@ theorem lintegral_comp_mulVec {κ : Type*} [Fintype κ] [DecidableEq κ]
     {u : Matrix κ κ ℂ} (hu : u.det ≠ 0) (g : (κ → ℂ) → ENNReal) :
     ∫⁻ y : κ → ℂ, g (u *ᵥ y) = ENNReal.ofReal (‖u.det‖⁻¹ ^ 2) * ∫⁻ y : κ → ℂ, g y := by
   let f : (κ → ℂ) →ₗ[ℝ] (κ → ℂ) := u.toLin'.restrictScalars ℝ
-  have hf (y : κ → ℂ) : f y = u *ᵥ y := Matrix.toLin'_apply u y
+  have hf (y : κ → ℂ) : f y = u *ᵥ y := Matrix.mulVecLin_apply u y
   have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
     simp [f, LinearMap.det_restrictScalars, Algebra.norm_complex_eq, ← Complex.sq_norm]
   have h_pos : 0 < ‖u.det‖ ^ 2 := pow_pos (norm_pos_iff.2 hu) 2
@@ -122,8 +122,8 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
     e.toLinearMap ∘ₗ (Matrix.kroneckerMap (· * ·) P Qᵀ).toLin' ∘ₗ e.symm.toLinearMap
   have hf (A : ι → κ → ℂ) : f A = of.symm (P * of A * Q) := by
     ext a b
-    simp only [f, e, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-      LinearEquiv.coe_curry_symm, Matrix.toLin'_apply, LinearEquiv.coe_curry,
+    simp only [f, e, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      LinearEquiv.coe_curry_symm, Matrix.mulVecLin_apply, LinearEquiv.coe_curry,
       Function.curry_apply, Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply,
       Matrix.transpose_apply, Fintype.sum_prod_type, Function.uncurry_apply_pair, Matrix.symm_of,
       Matrix.coe_rowEquiv, Matrix.row_apply, Matrix.mul_apply, Matrix.of_apply, Finset.sum_mul]
@@ -131,7 +131,7 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   have h_det : LinearMap.det (f.restrictScalars ℝ) =
       ‖P.det‖ ^ (2 * card κ) * ‖Q.det‖ ^ (2 * card ι) := by
-    rw [LinearMap.det_restrictScalars, LinearMap.det_conj, LinearMap.det_toLin', det_kronecker,
+    rw [LinearMap.det_restrictScalars, LinearMap.det_conj, Matrix.det_mulVecLin, det_kronecker,
       det_transpose, Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, norm_mul, norm_pow,
       norm_pow]
     ring

@@ -140,7 +140,7 @@ theorem spinSixWedgeForm_invariant (g : Matrix.SpecialLinearGroup (Fin 4) K) :
   rw [Representation.exteriorPower_apply]
   rw [spinSixWedgeForm_comp_exteriorPower_map_eq_det_smul]
   rw [stdSLRep_apply, ← Matrix.toLin'_apply',
-    LinearMap.det_toLin', g.property, one_smul]
+    Matrix.det_mulVecLin, g.property, one_smul]
 
 /-- The exterior-square action of `SL₄(K)` lands in the isometry group of the wedge form. -/
 noncomputable def spinSixSpecialLinearToIsometryGroup :

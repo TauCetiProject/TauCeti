@@ -260,7 +260,7 @@ theorem basisModificationDeltaZero_eq_sum_gradedPow_add_sum_add_sum [Fintype X]
             (gradedBracket p (freeProP p X) 0 0 (ω ij.val.1) (ω ij.val.2)) := by
     refine (degreeOneBasis p X).ext fun b ↦ ?_
     simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-      LinearMap.smulRight_apply, LinearEquiv.coe_coe, Module.Basis.repr_self, Finsupp.lapply_apply,
+      LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, Finsupp.lapply_apply,
       gradedBracketLinear_apply, Finsupp.single_apply]
     rcases b with j | jk
     · rw [basisModificationDeltaZero_degreeOneBasis_inl]
@@ -283,7 +283,7 @@ theorem basisModificationDeltaZero_eq_sum_gradedPow_add_sum_add_sum [Fintype X]
           (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left rfl]
   have h := LinearMap.congr_fun key ρ
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply,
+    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
     gradedBracketLinear_apply] using h
 
 /-! ### The polarization identity -/

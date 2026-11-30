@@ -47,7 +47,7 @@ theorem ae_discr_ne_zero {ν : Measure E} [ν.IsAddHaarMeasure]
   obtain ⟨q, hq⟩ :=
     Matrix.exists_eval_eq_linearMap_discr (F 0) (F.linear ∘ₗ b.equivFun.symm.toLinearMap) f
   have hqL (x : E) : MvPolynomial.eval (b.equivFun x) q = f (F x).discr := by
-    rw [hq, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, add_comm]
+    rw [hq, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, add_comm]
     exact congrArg (fun A ↦ f A.discr) (congrFun F.decomp x).symm
   have hq₀ : q ≠ 0 := by
     rintro rfl

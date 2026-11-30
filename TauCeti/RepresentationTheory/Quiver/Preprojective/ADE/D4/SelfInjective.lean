@@ -318,7 +318,7 @@ private theorem signlessPreprojectiveD4FrobeniusFunctional_mk_ofPath
   have h := (π).toLinearMap.quotKerEquivOfSurjective_symm_apply
     (signlessPreprojectiveMk_surjective k _) (ofPath x)
   rw [AlgHom.toLinearMap_apply] at h
-  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply, LinearEquiv.coe_coe, h,
+  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     Submodule.liftQ_apply, d4SocleFunctionalAux_ofPath]
 
 /-- The socle sign of the reversal of a list of vertices vanishes unless the list is a walk. -/

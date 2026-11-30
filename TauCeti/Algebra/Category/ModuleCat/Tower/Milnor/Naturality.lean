@@ -142,7 +142,7 @@ theorem productHomologyEquiv_naturality (f : C ⟶ D) (i : ι) :
         (HomologicalComplex.homologyFunctor _ c i)) ∘ₗ
           (C.productHomologyEquiv i).toLinearMap := by
   ext x n
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, productHomologyEquiv_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, productHomologyEquiv_apply,
     ModuleTower.productMap_apply, Functor.whiskerRight_app]
   simp only [← ModuleCat.comp_apply, ← HomologicalComplex.homologyMap_comp,
     productComplexMap_comp_π]
@@ -194,7 +194,7 @@ theorem limOneToHomology_naturality (f : C ⟶ D)
     apply (D.productHomologyEquiv i).injective
     have hn := LinearMap.congr_fun (productHomologyEquiv_naturality f i)
       ((C.productHomologyEquiv i).symm x)
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hn
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hn
   exact congrArg ((D.shortComplex_shortExact hD).δ i j hij) hp
 
 end TauCeti.ComplexTower

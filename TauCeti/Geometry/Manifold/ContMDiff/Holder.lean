@@ -222,7 +222,7 @@ theorem contMDiffHolderAt_zero_iff :
   obtain ⟨r, hr, hrD⟩ := Metric.mem_nhdsWithin_iff.1 hnear
   let u := range I ∩ Metric.ball z (min r R)
   have hus : u ⊆ s := inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-  obtain ⟨C, hC⟩ := Metric.isBounded_iff_nndist.1 (Metric.isBounded_ball (x := D z) (r := 1))
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff_nnDist.1 (Metric.isBounded_ball (x := D z) (r := 1))
   refine ⟨hf.continuousAt, min r R, lt_min hr hR, C, hus.trans hdom, hs.mono hus, ?_⟩
   intro y hy w hw
   have hderiv {a} (ha : a ∈ u) : iteratedFDerivWithin ℝ k F u a = D a :=
@@ -231,7 +231,7 @@ theorem contMDiffHolderAt_zero_iff :
   have hm (a : E) (ha : a ∈ u) : D a ∈ Metric.ball (D z) 1 :=
     hrD ⟨Metric.ball_subset_ball (min_le_left _ _) ha.2, ha.1⟩
   have hbound : edist (D y) (D w) ≤ (C : ℝ≥0∞) * edist y w ^ (0 : ℝ) := by
-    simpa only [ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
+    simpa only [ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe]
       using hC (hm y hy) (hm w hw)
   -- The chart witness uses the relative ball named u above.
   change edist (iteratedFDerivWithin ℝ k F u y) (iteratedFDerivWithin ℝ k F u w) ≤ _
@@ -248,10 +248,10 @@ theorem ContMDiffHolderAt.of_exponent_le {β : ℝ≥0}
     (hf : ContMDiffHolderAt I J k α f x) (hβα : β ≤ α) :
     ContMDiffHolderAt I J k β f x := by
   obtain ⟨hc, r, hr, C, hdom, hd, hH⟩ := hf
-  obtain ⟨D, hD⟩ := Metric.isBounded_iff_nndist.1
+  obtain ⟨D, hD⟩ := Metric.isBounded_iff_nnDist.1
     (Metric.isBounded_ball (x := extChartAt I x x) (r := r))
   exact ⟨hc, r, hr, _, hdom, hd, HolderOnWith.of_le
-    (fun y hy w hw ↦ by simpa only [edist_nndist, ENNReal.coe_le_coe] using hD hy.2 hw.2) hH hβα⟩
+    (fun y hy w hw ↦ by simpa only [eDist_nnDist, ENNReal.coe_le_coe] using hD hy.2 hw.2) hH hβα⟩
 
 /-- Lowering the order and exponent preserves local Hölder regularity when the new exponent
 is at most one and the combined order does not increase. -/

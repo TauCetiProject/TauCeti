@@ -39,7 +39,7 @@ theorem exists_semiconjBy_of_isIdempotentElem {p q : Matrix n n K} (hp : IsIdemp
   have hg : (g : Matrix n n K).mulVecLin = e := LinearMap.ext fun x ↦ by
     have := TauCeti.matrixGeneralLinearEquiv_apply g x
     rw [← MulEquiv.trans_apply, MulEquiv.apply_symm_apply] at this
-    rw [mulVecLin_apply, ← this, LinearEquiv.coe_coe]
+    rw [mulVecLin_apply, ← this, LinearEquiv.coe_toLinearMap]
   refine ⟨g, toLin'.injective ?_⟩
   rw [toLin'_mul, toLin'_mul, toLin'_apply', toLin'_apply', toLin'_apply', hg]
   exact he

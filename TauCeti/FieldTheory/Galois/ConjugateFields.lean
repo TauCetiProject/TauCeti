@@ -173,7 +173,7 @@ theorem quotientNormalizerEquivConjugateFields_smul (E : IntermediateField K L)
     (q : (L ≃ₐ[K] L) ⧸ Subgroup.normalizer (E.fixingSubgroup : Set (L ≃ₐ[K] L))) :
     (quotientNormalizerEquivConjugateFields E (σ • q)).val =
       σ • (quotientNormalizerEquivConjugateFields E q).val := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ τ => simp [mul_smul]
 
 /-- The number of distinct conjugates of an intermediate field is the index of the normalizer

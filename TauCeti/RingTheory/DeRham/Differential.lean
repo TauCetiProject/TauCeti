@@ -129,7 +129,7 @@ theorem d_elementary (c : B) (v : Fin n → B) :
     d A B n (elementary A c v) =
       ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) := by
   rw [← symbolMap_sym, ← symbolQuotientEquiv_mk]
-  simp only [d, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+  simp only [d, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
     Submodule.liftQ_apply, freeDifferential_sym]
 
 /-- `d` composed with the evaluation of symbols is the free differential. -/

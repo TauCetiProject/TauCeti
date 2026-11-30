@@ -131,7 +131,7 @@ variable [ContinuousSMul R S]
 `TauCeti.AdicRing.CompletedTensorProduct.restrictedEquiv` via `mapRingHom` and
 `restrictedMvPowerSeriesCompletionGaussAlgEquiv`). -/
 noncomputable def restrictedGaussEquiv : CompletedTensorProduct R (Tate k R) S ≃ₐ[R] Tate k S :=
-  AlgEquiv.ofRingEquiv (f := (completedTensorGaussRingEquiv k R S).trans
+  AlgEquiv.ofCommutes (f := (completedTensorGaussRingEquiv k R S).trans
       ((restrictedEquiv k R S).trans (GEquiv k S))) fun r ↦ by
     rw [← (inl R (Tate k R) S).commutes r, RingEquiv.trans_apply, RingEquiv.trans_apply,
       completedTensorGaussRingEquiv_apply, toHuberCompletedTensor_apply, mapRingHom_inl,
@@ -159,7 +159,7 @@ theorem restrictedGaussEquiv_eq_restrictedEquiv (z : CompletedTensorProduct R (T
           (RingHom.comp_id _).symm)
         rfl (by simpa [RingEquiv.coe_toRingHom] using
           continuous_restrictedMvPowerSeriesCompletionGaussEquiv_symm) continuous_id z)) := by
-  rw [restrictedGaussEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
+  rw [restrictedGaussEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
     RingEquiv.trans_apply, completedTensorGaussRingEquiv_apply, toHuberCompletedTensor_apply]
 
 /-- Cross-carrier commutativity from the Huber completed tensor product via `mapRingHom`. -/

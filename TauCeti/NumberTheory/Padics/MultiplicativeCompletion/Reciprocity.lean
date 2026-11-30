@@ -202,7 +202,7 @@ private theorem padicCompletionUnitsEquivAbelianizationProP_of_smul
   -- `σ'` of the Artin symbol of `τ x`, by naturality of the Artin map.
   obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap L x)
   let σ' : Field.absoluteGaloisGroup L :=
-    AlgEquiv.ofRingEquiv (f := (e.symm.trans σ.toRingEquiv).trans e) fun c ↦ by
+    AlgEquiv.ofCommutes (f := (e.symm.trans σ.toRingEquiv).trans e) fun c ↦ by
       rw [RingEquiv.trans_apply, RingEquiv.trans_apply, he_symm]
       exact (congrArg e (AlgEquiv.commutes (R := L) σ _)).trans
         ((conjAlgebraicClosure_algebraMap K L ι g _).trans (congrArg _ (τ.apply_symm_apply c)))
