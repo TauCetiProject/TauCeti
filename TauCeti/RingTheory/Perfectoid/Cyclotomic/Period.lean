@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.IteratedFontaineTheta
+public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
