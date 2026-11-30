@@ -104,7 +104,8 @@ smooth, hence `B^{s - m}_{p,q}`.
   (pseudodifferential operators on manifolds and between sections of vector bundles, and the wave
   front sets of their values).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I,
-  Proposition 7.3 and §8.
+  Proposition 7.3, (3.32)–(3.34) (the Zygmund spaces) and §8.
+* H. Triebel, *Theory of Function Spaces II*, Birkhäuser, 1992, §7.2 (Besov spaces on manifolds).
 -/
 
 public section
