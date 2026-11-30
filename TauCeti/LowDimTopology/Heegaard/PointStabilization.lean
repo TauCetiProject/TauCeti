@@ -123,6 +123,12 @@ theorem pointStabilizationDomain_def (z : Basepoint) :
       H.alphaComponentDomain (H.basepoint z) - H.swap.alphaComponentDomain (H.basepoint z) :=
   (rfl)
 
+/-- Exchanging the two kinds of curves negates a point-stabilization domain: `B(z) - A(z)`. -/
+@[simp]
+theorem pointStabilizationDomain_swap (z : Basepoint) :
+    H.swap.pointStabilizationDomain z = -H.pointStabilizationDomain z := by
+  simp [pointStabilizationDomain_def]
+
 /-- The `α`-boundary of a point-stabilization domain is a combination of whole `α`-curves. -/
 @[simp]
 theorem alphaArcBoundary_alphaBoundary_pointStabilizationDomain (z : Basepoint) :
