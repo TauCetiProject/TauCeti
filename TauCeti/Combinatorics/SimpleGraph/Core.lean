@@ -99,12 +99,9 @@ theorem IsCore.nonempty_iso {H : SimpleGraph V} {K : SimpleGraph W} [Finite H.ed
     (hH : H.IsCore) (hK : K.IsCore) (f : H →g K) (g : K →g H) : Nonempty (H ≃g K) := by
   have hgf : Function.Bijective (g ∘ f) := hH (g.comp f)
   have hfg : Function.Bijective (f ∘ g) := hK (f.comp g)
-  -- `f` reflects adjacency because the automorphism `g ∘ f` of `H` does.
-  refine ⟨.ofBijective f ⟨hgf.injective.of_comp, hfg.surjective.of_comp⟩ fun u v =>
-    ⟨fun h => ?_, f.map_adj⟩⟩
-  have hα := ((g.comp f).isoOfBijective (hH _)).map_adj_iff (v := u) (w := v)
-  rw [Hom.coe_isoOfBijective] at hα
-  exact hα.mp (g.map_adj h)
+  -- `f` reflects adjacency because the injective endomorphism `g ∘ f` of `H` does.
+  exact ⟨.ofBijective f ⟨hgf.injective.of_comp, hfg.surjective.of_comp⟩ fun u v =>
+    ⟨fun h => ((g.comp f).map_adj_iff_of_injective hgf.injective).mp (g.map_adj h), f.map_adj⟩⟩
 
 /-- A set `s` is a core retract of `G` exactly when `G.induce s` is a core and some homomorphism
 `G →g G.induce s` fixes each vertex of `s`. -/
