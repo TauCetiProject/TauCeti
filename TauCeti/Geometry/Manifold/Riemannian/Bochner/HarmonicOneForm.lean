@@ -107,6 +107,7 @@ theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactS
         (Filter.eventually_of_mem (hp.isOpen.mem_nhds hxU) hΔ) hmax (hRic x)
     apply Subtype.ext
     funext y
+    rw [Submodule.coe_zero, Pi.zero_apply]
     apply (RoughForm.metricDual_eq_zero_iff (α := α)).1
     have hmax' : ‖α.metricDual y‖ ≤ ‖α.metricDual x‖ := hx (mem_univ y)
     rw [hz, norm_zero] at hmax'
