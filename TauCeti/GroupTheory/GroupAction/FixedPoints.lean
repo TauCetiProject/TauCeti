@@ -69,8 +69,9 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `Subgroup.fixedPointsAddSubmonoidPairing` and `Subgroup.fixedPointsPairing`: the pairings induced
   on the fixed points of an equivariant biadditive pairing, with a commutative target, for additive
   monoids and additive groups respectively.
-* `FixedPoints.subgroup_quotient_map_subtype`: quotient fixed points on the normal subgroup's
-  fixed subgroup give the original group's fixed subgroup inside the group acted on.
+* `FixedPoints.mem_subgroup_quotient_iff` and `FixedPoints.subgroup_quotient_map_subtype`:
+  quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
+  original group, elementwise and as the original fixed subgroup inside the group acted on.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
@@ -250,6 +251,21 @@ theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup
     (((g : G ⧸ H) • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
   rfl
 
+/-- A point of the normal subgroup's fixed subgroup is fixed by the quotient action exactly when
+it is fixed by the original group. It has high priority so that `simp` uses it before unfolding
+the membership with `FixedPoints.mem_subgroup`, which would leave a statement over `G ⧸ H`. -/
+@[simp high] theorem _root_.FixedPoints.mem_subgroup_quotient_iff {y : FixedPoints.subgroup H α} :
+    y ∈ FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α) ↔
+      (y : α) ∈ FixedPoints.subgroup G α := by
+  simp only [FixedPoints.mem_subgroup]
+  constructor
+  · intro hy g
+    simpa only [coe_quotient_smul_fixedPoints_subgroup] using congrArg Subtype.val (hy g)
+  · intro hy q
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective H q
+    exact Subtype.ext <| by
+      simpa only [QuotientGroup.mk'_apply, coe_quotient_smul_fixedPoints_subgroup] using hy g
+
 /-- The quotient fixed points inside the normal subgroup's fixed points are the original
 group's fixed points, as subgroups of the group acted on. -/
 @[simp] theorem _root_.FixedPoints.subgroup_quotient_map_subtype :
@@ -258,18 +274,11 @@ group's fixed points, as subgroups of the group acted on. -/
   ext x
   constructor
   · rintro ⟨y, hy, rfl⟩
-    refine (FixedPoints.mem_subgroup G α _).2 fun g ↦ ?_
-    simpa only [coe_quotient_smul_fixedPoints_subgroup, Subgroup.subtype_apply] using
-      congrArg Subtype.val
-      ((FixedPoints.mem_subgroup (G ⧸ H) (FixedPoints.subgroup H α) y).1 hy (g : G ⧸ H))
+    exact FixedPoints.mem_subgroup_quotient_iff.1 hy
   · intro hx
     let y : FixedPoints.subgroup H α :=
       ⟨x, (FixedPoints.mem_subgroup H α x).2 fun h ↦ (FixedPoints.mem_subgroup G α x).1 hx h.val⟩
-    refine ⟨y, (FixedPoints.mem_subgroup (G ⧸ H) (FixedPoints.subgroup H α) y).2 fun q ↦ ?_, rfl⟩
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective H q
-    apply Subtype.ext
-    simpa only [QuotientGroup.mk'_apply, coe_quotient_smul_fixedPoints_subgroup]
-      using ((FixedPoints.mem_subgroup G α x).1 hx g)
+    exact ⟨y, FixedPoints.mem_subgroup_quotient_iff.2 hx, rfl⟩
 
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
