@@ -135,8 +135,8 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
   have hform (x : V → ℝ) (hx : x ∈ LinearMap.ker M.mulVecLin) :
       x ⬝ᵥ G.adjMatrix ℝ *ᵥ x = 0 := by
     have hX (k : ι) : ∑ v ∈ X k, x v = 0 := by
-      rw [← indicator_one_dotProduct]
-      exact congrFun (LinearMap.mem_ker.1 hx) k
+      simpa [M, Matrix.mulVecLin_apply, Matrix.mulVec, Matrix.of_apply] using
+        congrFun (LinearMap.mem_ker.1 hx) k
     simp [h.dotProduct_mulVec_adjMatrix_self, hX]
   -- This kernel has codimension at most the number of bicliques.
   have hW : Fintype.card V ≤ Fintype.card ι + finrank ℝ (LinearMap.ker M.mulVecLin) := by
