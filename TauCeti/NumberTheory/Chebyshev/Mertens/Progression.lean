@@ -203,28 +203,22 @@ private theorem eq_zero_of_forall_Ioi_psiAP_zero {a : ZMod 0} {x : ℝ}
   exact ⟨hψx, hlog x, hm⟩
 
 private theorem integrableOn_Ioi_one_of_integrableOn_psiAP_sub_div_totient_div_sq
-    {q : ℕ} {a : ZMod q} {x : ℝ} (hx : 0 < x)
+    {q : ℕ} {a : ZMod q} {x : ℝ}
     (hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x)) :
     IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi 1) := by
-  rcases le_or_gt x 1 with hxy | hxy
-  · exact hI.mono_set (Ioi_subset_Ioi hxy)
-  · have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (uIcc 1 x) :=
-      (continuousOn_id.pow 2).inv₀ fun t ht ↦
-        pow_ne_zero 2 (ordConnected_Ioi.uIcc_subset zero_lt_one hx ht).ne'
-    have hsmall : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioc 1 x) := by
-      simpa only [div_eq_mul_inv, smul_eq_mul, mul_comm] using
-        (intervalIntegrable_iff_integrableOn_Ioc_of_le hxy.le).1
-          (((psiAP_mono q a).intervalIntegrable.sub
-            (Continuous.intervalIntegrable (by fun_prop) 1 x)).continuousOn_smul hc)
-    rw [← Ioc_union_Ioi_eq_Ioi hxy.le]
-    exact hsmall.union hI
+  have h := TauCeti.integrableOn_Ioi_inv_sq_smul_of_intervalIntegrable
+    (f := fun t : ℝ ↦ psiAP q a t - t / q.totient) (y := 1) (x := x) zero_lt_one
+    (fun _ ↦ (psiAP_mono q a).intervalIntegrable.sub
+      ((continuous_id.div_const _).intervalIntegrable 1 x))
+    (hI.congr_fun (fun t _ ↦ by dsimp only; rw [smul_eq_mul, inv_mul_eq_div]) measurableSet_Ioi)
+  exact h.congr_fun (fun t _ ↦ by dsimp only; rw [smul_eq_mul, inv_mul_eq_div]) measurableSet_Ioi
 
 private theorem isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq {q : ℕ} [NeZero q]
-    {a : ZMod q} {x : ℝ} (hx : 0 < x)
+    {a : ZMod q} {x : ℝ}
     (hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x)) :
     IsUnit a := by
   by_contra hnot
-  have hI₁ := integrableOn_Ioi_one_of_integrableOn_psiAP_sub_div_totient_div_sq hx hI
+  have hI₁ := integrableOn_Ioi_one_of_integrableOn_psiAP_sub_div_totient_div_sq hI
   have htend := MeasureTheory.intervalIntegral_tendsto_integral_Ioi (a := (1 : ℝ)) hI₁ tendsto_id
   let L := ∫ t in Ioi (1 : ℝ), (psiAP q a t - t / q.totient) / t ^ 2
   have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr (NeZero.pos q))
@@ -313,7 +307,7 @@ theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le {q : ℕ} {a 
       ((((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).div
         (measurable_id.pow_const 2)).aestronglyMeasurable)
       (ae_restrict_of_forall_mem measurableSet_Ioi hpt)
-  have ha : IsUnit a := isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq hx hI
+  have ha : IsUnit a := isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq hI
   have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
       (q.totient : ℝ)⁻¹ * ∫ t in Ioi x, ε t / t := by
     rw [← Real.norm_eq_abs, ← integral_const_mul]
@@ -345,8 +339,7 @@ theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_inv_log_sq
     refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
     dsimp only
     rw [smul_eq_mul, inv_mul_eq_div]
-  have ha : IsUnit a :=
-    isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq (zero_lt_one.trans hx) hI
+  have ha : IsUnit a := isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq hI
   have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
       η / (q.totient * Real.log x) := by
     have hnorm := TauCeti.norm_integral_Ioi_inv_sq_smul_le_of_log_rpow
