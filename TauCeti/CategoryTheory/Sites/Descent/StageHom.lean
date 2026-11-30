@@ -594,7 +594,8 @@ theorem sourceRowHomCocone_ι_app_app_apply (a : Under i) (W : F.obj (.mk (D.obj
   F.stageHomComparison_app_apply (i := op i) D.leftOp V (coneLeftOpOfCocone c)
     ((TauCeti.underEquivOpOverOp i).functor.obj a) W g
 
-/-- Fixed-stage Hom descent at an object makes the source-row Hom cocone colimiting there. -/
+/-- If the fixed-stage Hom cocone is colimiting at `W`, so is the source-row Hom cocone, by
+reindexing along `underEquivOpOverOp`. -/
 def isColimitSourceRowHomCoconeAt (W : F.obj (.mk (D.obj i)))
     (h : IsColimit (((evaluation _ _).obj W).mapCocone
       (F.stageHomCocone (i := op i) D.leftOp V (coneLeftOpOfCocone c)))) :
