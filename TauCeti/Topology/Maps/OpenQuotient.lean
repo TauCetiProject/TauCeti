@@ -205,7 +205,7 @@ noncomputable def Topology.IsQuotientMap.quotientComapHomeomorphImage {r : Setoi
     congrFun Set.imageFactorization_eq w
   have hker : ∀ w₁ w₂ : W, (r.comap (Subtype.val : W → X)) w₁ w₂ ↔ Setoid.ker g w₁ w₂ :=
     fun w₁ w₂ ↦ by
-      rw [Setoid.comap_rel, Setoid.ker_def, Subtype.ext_iff, himg w₁, himg w₂, Quotient.eq]
+      simp [Setoid.comap_rel, Subtype.ext_iff, himg, Quotient.eq]
   (Homeomorph.Quotient.congrRight hker).trans (IsQuotientMap.homeomorph (f := g) hq)
 
 /-- The underlying equivalence of `Topology.IsQuotientMap.quotientComapHomeomorphImage` is
@@ -215,9 +215,8 @@ theorem Topology.IsQuotientMap.toEquiv_quotientComapHomeomorphImage {r : Setoid 
     (hq : IsQuotientMap (Set.imageFactorization (Quotient.mk r) W)) :
     hq.quotientComapHomeomorphImage.toEquiv = Setoid.comapValQuotientEquiv r W := by
   refine Equiv.ext <| Quotient.ind fun w ↦ Subtype.ext ?_
-  rw [Homeomorph.coe_toEquiv, quotientComapHomeomorphImage, Homeomorph.trans_apply,
-    Homeomorph.Quotient.congrRight_mk, IsQuotientMap.homeomorph_apply, Setoid.kerLift_mk,
-    Setoid.comapValQuotientEquiv_mk]
+  suffices (Set.imageFactorization (Quotient.mk r) W w : Quotient r) = Quotient.mk r w.val by
+    simpa [quotientComapHomeomorphImage, Homeomorph.Quotient.congrRight_mk]
   exact congrFun Set.imageFactorization_eq w
 
 /-- `Topology.IsQuotientMap.quotientComapHomeomorphImage` maps the equivalence class of `w : W` to

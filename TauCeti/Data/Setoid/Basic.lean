@@ -105,9 +105,7 @@ theorem comapQuotientEquiv_mk {α β : Type*} (s : Setoid β) (f : α → β) (x
     comapQuotientEquiv f s ⟦x⟧ =
       ⟨Quotient.mk s (f x), Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x⟩ := by
   apply Subtype.ext
-  rw [comapQuotientEquiv, Equiv.trans_apply, TauCeti.Quotient.congrRight_mk,
-    TauCeti.Setoid.quotientKerEquivRange_mk]
-  exact congrFun (Quotient.mk''_eq_mk (s := s)) (f x)
+  simp [comapQuotientEquiv]
 
 /-- The inverse of `Setoid.comapQuotientEquiv` sends the range point represented by `x : α`
 back to `⟦x⟧`. -/
@@ -143,7 +141,7 @@ theorem comapValQuotientEquiv_mk {α : Type*} (s : Setoid α) (K : Set α) (x : 
     comapValQuotientEquiv s K ⟦x⟧ =
       ⟨Quotient.mk s x.val, Set.mem_image_of_mem (Quotient.mk s) x.property⟩ := by
   apply Subtype.ext
-  rw [comapValQuotientEquiv, Equiv.trans_apply, comapQuotientEquiv_mk, Set.equivOfEq_apply]
+  simp [comapValQuotientEquiv]
 
 /-- The inverse of `Setoid.comapValQuotientEquiv` sends the image point represented by `x : K`
 back to `⟦x⟧`. -/
