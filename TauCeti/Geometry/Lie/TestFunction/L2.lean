@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Lie.TestFunction.Basic
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
 /-!
