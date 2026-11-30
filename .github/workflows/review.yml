@@ -17,7 +17,8 @@ jobs:
     # Fire after the sandboxed pr-build succeeds, or on a `/review` comment. The job-level `if`
     # filters only by event type; ALL authorization happens inside the step (the repository
     # permission API, reliable regardless of public/private org membership, with author_association
-    # as a fallback so /review never regresses). Author CONTESTS (a reply in a rubric thread) are no
+    # as a fallback so /review never regresses). A description command (description-from-comment.yml)
+    # is description text, never a /review. Author CONTESTS (a reply in a rubric thread) are no
     # longer handled here: the local worker (tauceti) owns contest re-reviews so they have a single
     # execution owner and one durable watermark, rather than racing a CI run.
     if: >
@@ -26,6 +27,7 @@ jobs:
         && github.event.workflow_run.event == 'pull_request_target')
       || (github.event_name == 'issue_comment'
         && github.event.issue.pull_request != null
+        && !startsWith(github.event.comment.body, '<!--tauceti-description:v1-->')
         && contains(github.event.comment.body, '/review'))
     outputs:
       pr: ${{ steps.r.outputs.pr }}

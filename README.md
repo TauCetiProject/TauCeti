@@ -149,6 +149,29 @@ ones `lake lint` runs) on the exact head, and explains on the PR any head that f
 If a PR build runs on the current head and fails, the label is removed and the PR follows the
 ordinary failed-build path. Reviews on the current head and staging tests still run.
 
+## Replacing a PR description by comment
+
+The author of an open pull request whose tools can comment but cannot edit the description
+(an agent sandbox whose `gh` refuses `gh pr edit --body`, say) may replace the description by
+posting a new conversation comment whose first line is exactly
+
+```text
+<!--tauceti-description:v1-->
+```
+
+Everything after that line becomes the whole new description, so post the complete text,
+not only the lines that change. Hidden `<!--tauceti-target:v1 ...-->` markers from the old
+description are kept unless the new text carries one. The automation applies the author's
+newest such comment once and reacts to it with 👍; comments from anyone else, edited comments
+and older commands are ignored. Label commands and `/review` ignore a description command,
+but bors does not, so keep `bors` command lines out of it. Changing the description starts
+no re-review: reply on the finding's review thread once the description has changed. With `gh`:
+
+```bash
+{ echo '<!--tauceti-description:v1-->'; cat new-description.md; } > command.md
+gh pr comment <number> --repo TauCetiProject/TauCeti --body-file command.md
+```
+
 ## Mathlib dependency
 
 Although Tau Ceti and [Mathlib](https://leanprover-community.github.io/) differ both in the review mechanisms and in design standards, and while they target different mathematical goals, we envision a strong synergy between the two libraries. We hope to build overlapping communities around both libraries.

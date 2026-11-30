@@ -1,0 +1,121 @@
+# A pull request's author may replace its description by posting a conversation comment whose
+# first line is exactly `<!--tauceti-description:v1-->`; the rest of the comment becomes the new
+# description. This serves authors whose tooling can comment but cannot edit the description,
+# such as an agent sandbox whose `gh` allows `gh pr comment` but refuses `gh pr edit --body`.
+#
+# It grants nothing the author lacks: GitHub already lets a PR's author edit its description.
+# Each run reconciles from live state rather than from the comment that woke it: it takes the
+# live author's newest command on the open PR, never edited and not yet applied, and applies it
+# once. The App's 👍 on a command records that it was applied, so a late or rerun job never
+# restores an old text over a later edit. Hidden `<!--tauceti-target:v1 {...}-->` markers from
+# the old description are kept when the new one carries none. The comment text is data: nothing
+# is checked out or executed.
+name: Description from comment
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  describe:
+    # Reject every other comment before allocating a runner. The script re-checks it all live.
+    if: >-
+      github.repository == 'TauCetiProject/TauCeti' &&
+      github.event.issue.pull_request != null &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.id == github.event.issue.user.id &&
+      startsWith(github.event.comment.body, '<!--tauceti-description:v1-->')
+    # One edit per PR at a time. GitHub may replace a pending job with one woken by an older
+    # comment, which is harmless: every job applies the newest unapplied command.
+    concurrency:
+      group: description-from-comment-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    # Keep comment commands responsive when GitHub-hosted runners are backlogged.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # App-generated edits reach the workflows and webhooks that follow description edits;
+      # GITHUB_TOKEN would suppress follow-up Actions runs, and the org also disables its writes.
+      - name: Mint repository-scoped token
+        id: token
+        uses: actions/create-github-app-token@f8d387b68d61c58ab83c6c016672934102569859 # v3.0.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: TauCetiProject
+          repositories: TauCeti
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Replace the description
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+        with:
+          github-token: ${{ steps.token.outputs.token }}
+          script: |
+            const MARKER = '<!--tauceti-description:v1-->';
+            // The grammar tauceti_worker/survey.py reads (TARGET_MARKER_RE): the JSON may span lines.
+            const TARGET = /<!--tauceti-target:v1 \{[^}]*\}-->/g;
+            const LIMIT = 65536; // GitHub's limit on a description
+            const BOT = `${process.env.APP_SLUG}[bot]`;
+            if (!process.env.APP_SLUG) throw new Error('the token step reported no App slug');
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.issue.number;
+            const normal = (text) => (text || '').replace(/\r\n?/g, '\n');
+
+            // The description a comment carries, or null when it is no command. One rule for every
+            // comment: the first line is exactly the marker, the rest is not blank, and the comment
+            // was never edited (an edit, even one restoring the text, moves updated_at).
+            const command = (c, author) => {
+              if (c.user.id !== author || c.updated_at !== c.created_at) return null;
+              const text = normal(c.body);
+              const end = text.indexOf('\n');
+              if (end < 0 || text.slice(0, end).trimEnd() !== MARKER) return null;
+              const body = text.slice(end + 1).replace(/^\s*\n/, '').trimEnd();
+              return body.trim() ? body : null;
+            };
+
+            const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number });
+            if (pull.state !== 'open') return core.notice('The PR is not open; nothing changed.');
+            const author = pull.user.id;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pull_number, per_page: 100,
+            });
+            const newest = comments.filter((c) => command(c, author) !== null).sort((a, b) => b.id - a.id)[0];
+            if (!newest) return core.notice('The PR author has no valid description command here.');
+
+            const reactions = await github.paginate(github.rest.reactions.listForIssueComment, {
+              owner, repo, comment_id: newest.id, content: '+1', per_page: 100,
+            });
+            if (reactions.some((r) => r.user && r.user.login === BOT)) {
+              return core.notice(`Comment ${newest.id}, the newest command, was already applied.`);
+            }
+
+            // Re-read just before writing, which narrows (but cannot close) the window in which a
+            // direct edit of the description would be overwritten.
+            const { data: fresh } = await github.rest.pulls.get({ owner, repo, pull_number });
+            if (fresh.state !== 'open' || fresh.user.id !== author) return core.notice('The PR changed; nothing changed.');
+            const old = fresh.body || '';
+            let body = command(newest, author);
+            // The claim and roadmap automation reads these markers; an agent copying only the visible
+            // text would drop them. A new description with a complete marker of its own is taken as is.
+            if (!(body.match(TARGET) || []).length) {
+              const keep = old.match(TARGET) || [];
+              if (keep.length) body = `${body}\n\n${keep.join('\n')}`;
+            }
+            if (body.length > LIMIT) {
+              core.setFailed(`Comment ${newest.id} carries ${body.length} characters; GitHub allows ${LIMIT}.`);
+              return;
+            }
+
+            if (normal(old).trim() !== body.trim()) {
+              await github.rest.pulls.update({ owner, repo, pull_number, body });
+              core.notice(`Replaced the description of #${pull_number} from comment ${newest.id}.`);
+            } else {
+              core.notice(`The description already matches comment ${newest.id}.`);
+            }
+            // Records that this command was applied, and tells the author without needing write access.
+            await github.rest.reactions.createForIssueComment({ owner, repo, comment_id: newest.id, content: '+1' });
