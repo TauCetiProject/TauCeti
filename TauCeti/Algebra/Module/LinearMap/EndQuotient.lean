@@ -241,8 +241,9 @@ theorem restrictScalars_endMapQuot (f : Module.End R M) :
 @[simp]
 theorem endMapQuot_eq_zero_iff {f : Module.End R M} :
     endMapQuot I M f = 0 ↔ LinearMap.range f ≤ I • (⊤ : Submodule R M) := by
-  rw [← mem_ker_endMapQ_iff, RingHom.mem_ker, ← restrictScalars_endMapQuot]
-  exact ⟨fun h => by rw [h]; rfl, fun h => LinearMap.restrictScalars_injective R (h.trans rfl)⟩
+  rw [← mem_ker_endMapQ_iff, RingHom.mem_ker, ← restrictScalars_endMapQuot,
+    ← LinearMap.restrictScalars_zero (R := R) (S := R ⧸ I),
+    (LinearMap.restrictScalars_injective R).eq_iff]
 
 end Residue
 
