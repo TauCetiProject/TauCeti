@@ -20,12 +20,6 @@ The only pairs of a power of `2` and a power of `3` that differ by `1` are `(2, 
 `(1, 0)`, `(1, 1)`, `(2, 1)` and `(3, 2)`. This was proved by Levi ben Gershon in 1343; it is the
 case of the bases `2` and `3` of Catalan's equation.
 
-For `2 ^ a + 1 = 3 ^ b`: modulo `4`, an odd `b` forces `a = 1`; for `b = 2 * c` the two factors
-of `2 ^ a = (3 ^ c - 1) * (3 ^ c + 1)` are powers of `2` that differ by `2`, so they are `2` and
-`4`. For `3 ^ b + 1 = 2 ^ a` with `b ≥ 1`: modulo `3`, `a` is even, `a = 2 * c`, and the two
-factors of `3 ^ b = (2 ^ c - 1) * (2 ^ c + 1)` are powers of `3` that differ by `2`, so they are
-`1` and `3`.
-
 ## Main results
 
 * `TauCeti.two_pow_add_one_eq_three_pow_iff`: `2 ^ a + 1 = 3 ^ b` exactly for
