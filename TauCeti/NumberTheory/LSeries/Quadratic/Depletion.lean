@@ -29,7 +29,7 @@ namespace DirichletCharacter
 /-- The clipped depletion factor at `x ≥ 1` is bounded below by the clipped logarithmic
 weight times `conductor ^ (-1/2 - ε)`. The estimate depends on the conductor, not the level
 used to present the quadratic character. -/
-theorem mul_rpow_conductor_le_min_one_gap_mul_log {N : ℕ} [NeZero N]
+theorem min_mul_rpow_conductor_le_min_one_sub_mul_log_of_LFunction_eq_zero {N : ℕ} [NeZero N]
     {χ : DirichletCharacter ℂ N} (hq : χ.IsQuadratic) (hχ : χ ≠ 1)
     {ε β x : ℝ} (hε : 0 ≤ ε) (hβ : χ.LFunction β = 0) (hx : 1 ≤ x) :
     min 1 (log goldenRatio * ε ^ 2 / 128 * log x) *
@@ -63,29 +63,38 @@ end DirichletCharacter
 
 namespace TauCeti
 
-/-- Uniform inverse-level lower bound for the depletion factor in prime counts on a
-square-root window. This also bounds that factor by a fixed positive multiple of `1 / N`
-when the exceptional character is imprimitive modulo `N`. -/
-theorem exists_pos_div_level_le_min_one_gap_mul_log :
+/-- There is an absolute `C > 0` such that for every nonprincipal quadratic character `χ`, every
+real zero `β` of `L(s, χ)` and every `x ≥ 2`, `C / conductor χ ≤ min 1 ((1 - β) * log x)`. -/
+theorem exists_pos_div_conductor_le_min_one_sub_mul_log_of_LFunction_eq_zero :
     ∃ C > (0 : ℝ), ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N),
       χ.IsQuadratic → χ ≠ 1 → ∀ {β x : ℝ}, χ.LFunction β = 0 → 2 ≤ x →
-        C / N ≤ min 1 ((1 - β) * log x) := by
+        C / χ.conductor ≤ min 1 ((1 - β) * log x) := by
   let C := min 1 (log goldenRatio * (1 / 2 : ℝ) ^ 2 / 128 * log 2)
   have hphi := log_pos one_lt_goldenRatio
   have hC : 0 < C := lt_min one_pos (by positivity)
   refine ⟨C, hC, fun N _ χ hq hχ β x hβ hx ↦ ?_⟩
-  have hgap := χ.mul_rpow_conductor_le_min_one_gap_mul_log hq hχ
+  have hgap := χ.min_mul_rpow_conductor_le_min_one_sub_mul_log_of_LFunction_eq_zero hq hχ
     (ε := 1 / 2) (by norm_num) hβ (one_le_two.trans hx)
   have hexp : -(1 / 2 : ℝ) - 1 / 2 = -1 := by norm_num
   have hcond : (0 : ℝ) < χ.conductor :=
     Nat.cast_pos.mpr ((by decide : 0 < 3).trans_le (χ.three_le_conductor_of_ne_one hχ))
   rw [hexp, rpow_neg_one, ← div_eq_mul_inv] at hgap
   calc
-    C / N ≤ C / χ.conductor :=
-      div_le_div_of_nonneg_left hC.le hcond (Nat.cast_le.mpr χ.conductor_le_level)
-    _ ≤ min 1 (log goldenRatio * (1 / 2 : ℝ) ^ 2 / 128 * log x) / χ.conductor :=
+    C / χ.conductor ≤ min 1 (log goldenRatio * (1 / 2 : ℝ) ^ 2 / 128 * log x) / χ.conductor :=
       div_le_div_of_nonneg_right (min_le_min_left 1
         (mul_le_mul_of_nonneg_left (log_le_log zero_lt_two hx) (by positivity))) hcond.le
     _ ≤ _ := hgap
+
+/-- There is an absolute `C > 0` such that for every nonprincipal quadratic character `χ` modulo
+`N`, every real zero `β` of `L(s, χ)` and every `x ≥ 2`, `C / N ≤ min 1 ((1 - β) * log x)`. This
+holds even when `χ` is imprimitive modulo `N`. -/
+theorem exists_pos_div_level_le_min_one_sub_mul_log_of_LFunction_eq_zero :
+    ∃ C > (0 : ℝ), ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N),
+      χ.IsQuadratic → χ ≠ 1 → ∀ {β x : ℝ}, χ.LFunction β = 0 → 2 ≤ x →
+        C / N ≤ min 1 ((1 - β) * log x) := by
+  obtain ⟨C, hC, h⟩ := exists_pos_div_conductor_le_min_one_sub_mul_log_of_LFunction_eq_zero
+  refine ⟨C, hC, fun N _ χ hq hχ β x hβ hx ↦ (div_le_div_of_nonneg_left hC.le ?_
+    (Nat.cast_le.mpr χ.conductor_le_level)).trans (h N χ hq hχ hβ hx)⟩
+  exact Nat.cast_pos.mpr ((by decide : 0 < 3).trans_le (χ.three_le_conductor_of_ne_one hχ))
 
 end TauCeti
