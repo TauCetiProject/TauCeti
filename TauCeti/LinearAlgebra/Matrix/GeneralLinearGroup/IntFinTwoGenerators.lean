@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 # Three generators of `GL₂(ℤ)`
 
 The matrices `W = [[0, 1], [1, 0]]`, `D = diag(-1, 1)` and `U = [[1, 0], [1, 1]]` generate
-`GL₂(ℤ)` (`TauCeti.closure_swap_diagGL_transvectionUnit_GL_fin_two_int`). They are the images on
-the abelianization `ℤ²` of the Nielsen generators of `Aut(F₂)`: the cyclic shift and the
+`GL₂(ℤ)` (`TauCeti.closure_permutationGL_swap_diagGL_transvectionUnit_eq_top`). They are the
+images on the abelianization `ℤ²` of the Nielsen generators of `Aut(F₂)`: the cyclic shift and the
 transposition of the two basis elements both give `W`, the inversion of the first basis element
 gives `D`, and the transvection `x₁ ↦ x₁ x₂` gives `U`. So this is the check that the map
 `Aut(F₂) → GL₂(ℤ)` is surjective on these generators.
@@ -32,7 +32,7 @@ determinant `-1`.
 * `TauCeti.toGL_modularGroup_S_eq_diagGL_mul_permutationGL` and
   `TauCeti.toGL_modularGroup_T_eq_permutationGL_mul_transvectionUnit_mul_permutationGL`: `S = D W`
   and `T = W U W`.
-* `TauCeti.closure_swap_diagGL_transvectionUnit_GL_fin_two_int`: `W`, `D` and `U` generate
+* `TauCeti.closure_permutationGL_swap_diagGL_transvectionUnit_eq_top`: `W`, `D` and `U` generate
   `GL₂(ℤ)`.
 -/
 
@@ -63,7 +63,7 @@ theorem toGL_modularGroup_T_eq_permutationGL_mul_transvectionUnit_mul_permutatio
 /-- **`W`, `D` and `U` generate `GL₂(ℤ)`**: the swap matrix, `diag(-1, 1)` and the lower
 unipotent matrix `[[1, 0], [1, 1]]`, which are the images of the Nielsen generators of `Aut(F₂)`
 on the abelianization, generate `GL₂(ℤ)`. -/
-theorem closure_swap_diagGL_transvectionUnit_GL_fin_two_int :
+theorem closure_permutationGL_swap_diagGL_transvectionUnit_eq_top :
     Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1), diagGL ![-1, 1],
       transvectionUnit (show (1 : Fin 2) ≠ 0 by decide) (1 : ℤ)} = ⊤ := by
   set H := Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1), diagGL ![-1, 1],
