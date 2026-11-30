@@ -293,15 +293,8 @@ theorem twistedDifferential_circleCos_eq_zero_iff_of_swap (e : (R × R) ≃ₗ[R
         𝓕.differential u = 0 ↔
       (e.symm (u circleCosMaxCrit)).1 = (e.symm (u circleCosMaxCrit)).2 := by
   rw [hX.twistedDifferential_circleCos_eq_zero_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr]
-  obtain ⟨⟨a, b⟩, hab⟩ := e.surjective (u circleCosMaxCrit)
-  -- The vectors fixed by the swap are the diagonal.
-  have h := SetLike.ext_iff.1 (ker_sub_one_eq_range_of_swap he) (e (a, b))
-  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at h
-  rw [← hab, h, e.symm_apply_apply]
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun (hab : a = b) ↦ ⟨a, by simp [hab]⟩⟩
-  simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply, LinearMap.id_apply,
-    LinearEquiv.coe_coe, e.injective.eq_iff, Prod.mk.injEq] at hc
-  exact hc.1.symm.trans hc.2
+  obtain ⟨⟨a, b⟩, hu⟩ := e.surjective (u circleCosMaxCrit)
+  rw [← hu, e.symm_apply_apply, apply_eq_self_iff_of_swap he]
 
 /-- **With a swap of two basis vectors, the boundaries at the minimum are the vectors of coordinate
 sum zero, up to `g`.** Let `t` act on `𝓕 ≅ R²` by exchanging the two coordinates, as for the DG

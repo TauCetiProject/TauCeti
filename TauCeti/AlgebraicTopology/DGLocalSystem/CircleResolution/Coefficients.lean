@@ -510,20 +510,13 @@ theorem nonempty_loopCellCocycle_homology_iso_addCircleDoubleCover
   set e' := fibPairEquiv.trans e
   have hT (a b : R) : T (e' (a, b)) = e' (b, a) := by
     simp [e', fibPairEquiv_apply, hT₀, hT₁, add_comm]
-  have hsurj : Function.Surjective
-      ((LinearMap.fst R R R + LinearMap.snd R R R) ∘ₗ e'.symm.toLinearMap) := fun r ↦
-    ⟨e' (r, 0), by simp⟩
-  have hinj : Function.Injective (e'.toLinearMap ∘ₗ (LinearMap.id : R →ₗ[R] R).prod LinearMap.id) :=
-    fun r s hrs ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        LinearMap.id_apply, LinearEquiv.coe_coe, e'.injective.eq_iff, Prod.mk.injEq] at hrs
-      exact hrs.1
   exact ⟨⟨loopCellCocycleHomologyZeroIso h𝓕 γ ≪≫
       ((Submodule.quotEquivOfEq _ _ (range_sub_one_eq_ker_of_swap hT)).trans
-        (LinearMap.quotKerEquivOfSurjective _ hsurj)).toModuleIso⟩,
+        (LinearMap.quotKerEquivOfSurjective _
+          (surjective_fst_add_snd_comp_symm e'))).toModuleIso⟩,
     ⟨loopCellCocycleHomologyNegOneIso h𝓕 γ ≪≫
       ((LinearEquiv.ofEq _ _ (ker_sub_one_eq_range_of_swap hT)).trans
-        (LinearEquiv.ofInjective _ hinj).symm).toModuleIso⟩⟩
+        (LinearEquiv.ofInjective _ (injective_comp_id_prod_id e')).symm).toModuleIso⟩⟩
 
 end DoubleCover
 

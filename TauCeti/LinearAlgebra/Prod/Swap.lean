@@ -20,9 +20,13 @@ fundamental group exchanges the two sheets.
 
 ## Main results
 
+* `TauCeti.apply_eq_self_iff_of_swap`: a vector is fixed by the swap exactly when its two
+  coordinates agree.
 * `TauCeti.ker_sub_one_eq_range_of_swap`: the invariants of the swap are the diagonal.
 * `TauCeti.range_sub_one_eq_ker_of_swap`: the range of `T - 1` is the kernel of the sum of the
   two coordinates.
+* `TauCeti.injective_comp_id_prod_id`, `TauCeti.surjective_fst_add_snd_comp_symm`: the diagonal is
+  injective and the sum of the coordinates is surjective, so both modules above are `R`.
 -/
 
 public section
@@ -32,6 +36,31 @@ namespace TauCeti
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {e : (R × R) ≃ₗ[R] M}
   {T : M →ₗ[R] M}
 
+/-- The diagonal of `R × R`, read through `e`, sends `a` to `e (a, a)`. -/
+theorem comp_id_prod_id_apply (e : (R × R) ≃ₗ[R] M) (a : R) :
+    (e.toLinearMap ∘ₗ (LinearMap.id : R →ₗ[R] R).prod LinearMap.id) a = e (a, a) :=
+  by simp
+
+/-- The diagonal of `R × R`, read through `e`, is injective. -/
+theorem injective_comp_id_prod_id (e : (R × R) ≃ₗ[R] M) :
+    Function.Injective (e.toLinearMap ∘ₗ (LinearMap.id : R →ₗ[R] R).prod LinearMap.id) :=
+  fun a b hab ↦ by
+    rw [comp_id_prod_id_apply, comp_id_prod_id_apply, e.injective.eq_iff, Prod.mk.injEq] at hab
+    exact hab.1
+
+/-- The sum of the two coordinates of `R × R`, read through `e`, is surjective. -/
+theorem surjective_fst_add_snd_comp_symm (e : (R × R) ≃ₗ[R] M) :
+    Function.Surjective ((LinearMap.fst R R R + LinearMap.snd R R R) ∘ₗ e.symm.toLinearMap) :=
+  fun r ↦ ⟨e (r, 0), by simp⟩
+
+/-- **A vector is fixed by the swap of two coordinates exactly when they agree.** If `T`
+exchanges the two coordinates of `M ≃ R × R`, then `T (e (a, b)) = e (a, b)` exactly when
+`a = b`. -/
+theorem apply_eq_self_iff_of_swap (hT : ∀ a b, T (e (a, b)) = e (b, a)) {a b : R} :
+    T (e (a, b)) = e (a, b) ↔ a = b := by
+  rw [hT, e.injective.eq_iff, Prod.mk.injEq]
+  exact and_iff_right_of_imp Eq.symm
+
 /-- **The invariants of the swap of two coordinates are the diagonal.** If `T` exchanges the two
 coordinates of `M ≃ R × R`, the vectors fixed by `T` are the vectors `e (a, a)`. -/
 theorem ker_sub_one_eq_range_of_swap (hT : ∀ a b, T (e (a, b)) = e (b, a)) :
@@ -39,16 +68,14 @@ theorem ker_sub_one_eq_range_of_swap (hT : ∀ a b, T (e (a, b)) = e (b, a)) :
       LinearMap.range (e.toLinearMap ∘ₗ (LinearMap.id : R →ₗ[R] R).prod LinearMap.id) := by
   ext α
   obtain ⟨⟨a, b⟩, rfl⟩ := e.surjective α
-  rw [LinearMap.mem_ker, LinearMap.sub_apply, hT, one_apply_eq_self, sub_eq_zero,
-    e.injective.eq_iff, Prod.mk.injEq]
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero,
+    apply_eq_self_iff_of_swap hT, LinearMap.mem_range]
   constructor
-  · rintro ⟨rfl, -⟩
-    exact ⟨b, by simp⟩
+  · rintro rfl
+    exact ⟨a, comp_id_prod_id_apply e a⟩
   · rintro ⟨c, hc⟩
-    simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-      LinearMap.id_apply, LinearEquiv.coe_coe, e.injective.eq_iff, Prod.mk.injEq] at hc
-    obtain ⟨rfl, rfl⟩ := hc
-    exact ⟨rfl, rfl⟩
+    rw [comp_id_prod_id_apply, e.injective.eq_iff, Prod.mk.injEq] at hc
+    exact hc.1.symm.trans hc.2
 
 /-- **The range of `T - 1` for the swap of two coordinates is the kernel of their sum.** If `T`
 exchanges the two coordinates of `M ≃ R × R`, a vector is of the form `T z - z` exactly when its
