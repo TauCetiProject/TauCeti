@@ -14,9 +14,10 @@ import Mathlib.RingTheory.WittVector.Domain
 # Injectivity and algebraic structure of the ring of a chart
 
 Let `A` be a `p`-adically complete ring in which `p` is not a unit, with tilt `A♭ = PreTilt A p`,
-and let `c : TauCeti.Perfectoid.Chart p A f` be a chart in `A_inf = W(A♭)` with constants
-`Λ = W(𝔽_{p^f})`, uniformizer `z = [ϖ♭]`, Eisenstein element `E = z ^ e A(z) + p`, and chart
-ring `S = range c.seriesMap ⊆ A_inf`.
+and let `c : TauCeti.Perfectoid.Chart p A f` be a chart in `A_inf = W(A♭)` with constant ring
+`Λ = W(frobeniusFixedSubring A♭ p f)` (equal to `W(𝔽_{p^f})` when `A♭` is absolutely integrally
+closed, as for `A = O_C`), uniformizer `z = [ϖ♭]`, Eisenstein element `E = z ^ e A(z) + p`, and
+chart ring `S = range c.seriesMap ⊆ A_inf`.
 
 This file establishes the basic algebraic properties of `S` and `c.seriesMap : Λ⟦X⟧ →+* A_inf`:
 * For any chart, `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every element of `S` decomposes as a constant
@@ -26,7 +27,8 @@ This file establishes the basic algebraic properties of `S` and `c.seriesMap : �
   `(p : A) ≠ 0`, the map `c.seriesMap : Λ⟦X⟧ →+* A_inf` is injective and therefore induces a ring
   isomorphism `Λ⟦X⟧ ≃+* S`. The proof factors a nonzero power series as `X ^ n * G` with nonzero
   constant term and reduces modulo a maximal ideal `M ⊆ A♭` containing the nonunit `ϖ♭`: reduction
-  kills `z = [ϖ♭]`, while it is injective on the finite field `𝔽_{p^f}` and hence on `Λ`.
+  kills `z = [ϖ♭]`, while it is injective on the field `frobeniusFixedSubring A♭ p f` and hence
+  on `Λ`.
 
 ## Main definitions
 
