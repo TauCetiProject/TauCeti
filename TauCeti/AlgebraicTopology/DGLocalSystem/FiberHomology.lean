@@ -46,6 +46,8 @@ with coefficients in the DG local system of the Hopf fibration `S³ → S²`.
 
 ## Main results
 
+* `TauCeti.quasiIso_normalizedCubicalChainComplex_map_fiberIncl`: for a Hurewicz fibration, the
+  inclusion of the fibre of `p` into `F'` induces a quasi-isomorphism of normalized cubical chains.
 * `TauCeti.fibrationLocalSystemCohomologyEquiv_apply`: it is the map induced by the inclusion of the
   fibre of `p` into `F'`.
 * `TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot`: the DG local system of a Hurewicz
@@ -76,6 +78,17 @@ section Fibration
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] (R : Type u) [CommRing R]
   {p : C(E, B)}
 
+/-- For a Hurewicz fibration `p`, the inclusion `f ↦ (f, const)` of the fibre `p⁻¹(b)` into the
+fibre `F'` of the Moore-path replacement induces a quasi-isomorphism of normalized cubical chains:
+it is the homotopy equivalence `TauCeti.MooreReplacement.fiberHomotopyEquivFiber`. -/
+theorem quasiIso_normalizedCubicalChainComplex_map_fiberIncl (hp : IsHurewiczFibration.{u} p)
+    (b : B) :
+    QuasiIso ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (MooreLiftingFunction.fiberIncl p b))) := by
+  rw [← ContinuousMap.ext (MooreReplacement.fiberHomotopyEquivFiber_apply hp b)]
+  exact ContinuousMap.HomotopyEquiv.quasiIso_normalizedCubicalChainComplex_map
+    (MooreReplacement.fiberHomotopyEquivFiber hp b)
+
 /-- **The cohomology of the DG local system of a Hurewicz fibration is the homology of its
 fibre**: for a Hurewicz fibration `p : E → B` and `b ∈ B`, the piece of degree `-n` of the
 cohomology of the DG local system `C_*(F')` of `p` at `b` is the normalized cubical homology
@@ -85,11 +98,7 @@ the fibre of `p` to the fibre `F'` of the Moore-path replacement
 def fibrationLocalSystemCohomologyEquiv (hp : IsHurewiczFibration.{u} p) (b : B) (n : ℕ) :
     ((normalizedCubicalChainComplex R).obj (TopCat.of {e // p e = b})).homology n ≃ₗ[R]
       (fibrationLocalSystem R p b).isDGRightModule.cohomologyGrading (-(n : ℤ)) :=
-  haveI : QuasiIso ((normalizedCubicalChainComplex R).map
-      (TopCat.ofHom (MooreLiftingFunction.fiberIncl p b))) :=
-    ContinuousMap.ext (MooreReplacement.fiberHomotopyEquivFiber_apply hp b) ▸
-      ContinuousMap.HomotopyEquiv.quasiIso_normalizedCubicalChainComplex_map (k := R)
-        (MooreReplacement.fiberHomotopyEquivFiber hp b)
+  haveI := quasiIso_normalizedCubicalChainComplex_map_fiberIncl R hp b
   (asIso (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
       (TopCat.ofHom (MooreLiftingFunction.fiberIncl p b))) n)).toLinearEquiv ≪≫ₗ
     cubicalChainModuleCohomologyEquiv (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R n
@@ -117,9 +126,10 @@ theorem fibrationLocalSystem_cohomologyGrading_eq_bot (hp : IsHurewiczFibration.
     (h : Limits.IsZero
       (((normalizedCubicalChainComplex R).obj (TopCat.of {e // p e = b})).homology n)) :
     (fibrationLocalSystem R p b).isDGRightModule.cohomologyGrading (-(n : ℤ)) = ⊥ :=
-  cubicalChainModule_cohomologyGrading_eq_bot_of_isZero _ _ _ <| h.of_iso
-    ((ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R
-      (MooreReplacement.fiberHomotopyEquivFiber hp b)).toHomologyIso n).symm
+  have := ModuleCat.isZero_iff_subsingleton.1 h
+  have := (fibrationLocalSystemCohomologyEquiv R hp b n).toEquiv.symm.subsingleton
+  Submodule.eq_bot_of_subsingleton
+    (p := (fibrationLocalSystem R p b).isDGRightModule.cohomologyGrading (-(n : ℤ)))
 
 end Fibration
 

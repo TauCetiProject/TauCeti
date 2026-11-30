@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
+public import Mathlib.Algebra.Homology.Embedding.HomEquiv
 
 /-!
 # The cohomology of the DG module of cubical chains is cubical homology
@@ -22,12 +25,14 @@ chain complex `TauCeti.normalizedCubicalChainComplex` in degree `n`
 (`TauCeti.cubicalChainModuleCohomologyEquiv`): the class of a cubical cycle goes to its class in
 the DG module (`TauCeti.cubicalChainModuleCohomologyEquiv_homologyπ`).
 
-The two sides have the same cycles and the same boundaries, read through the inclusion
-`C^□_n(Y; R) → ⨁ m, C^□_m(Y; R)`. A cycle of the DG module of degree `-n` is a cubical `n`-cycle
-(`TauCeti.cubicalChainModuleLof_mem_cycles_iff`), and it is a boundary of the DG module exactly
-when it is a cubical boundary: if `z = d w` for some `w`, the component of `w` of degree `-n - 1`
-already has boundary `z`. The cohomology vanishes in positive degrees, where the module has no
-nonzero elements (`TauCeti.cubicalChainModule_cohomologyGrading_eq_bot`).
+The cohomology of the DG module in degree `-n` is the homology in degree `-n` of its complex
+`TauCeti.shiftedModuleComplex` (`TauCeti.shiftedModuleComplexHomologyEquiv`). Through the
+inclusions `C^□_n(Y; R) → ⨁ m, C^□_m(Y; R)`, under which a cycle of the DG module of degree `-n`
+is a cubical `n`-cycle (`TauCeti.cubicalChainModuleLof_mem_cycles_iff`), that complex is the
+extension of the normalized cubical chain complex along `n ↦ -n`: its terms of degree `-n` are the
+chains of dimension `n`, and it vanishes in positive degrees. The homology of the extension in
+degree `-n` is `H_n^□(Y; R)`. The cohomology of the DG module vanishes in positive degrees
+(`TauCeti.cubicalChainModule_cohomologyGrading_eq_bot`).
 
 This is how statements about the DG local system `C_*(F')` of a map, a DG module of cubical
 chains, are read as statements about the cubical homology of the space `F'`.
@@ -85,7 +90,9 @@ theorem cubicalChainModuleDifferential_lof_eq_zero_iff {n m : ℕ}
     obtain rfl : m = 0 := by simpa using hm.symm
     simp only [cubicalChainModuleDifferential_lof_zero, true_iff]
     rw [HomologicalComplex.shape _ _ _ (by simp)]
-    rfl
+    -- The zero morphism of `ModuleCat` is the zero linear map; the two sides differ only by the
+    -- carrier `↥(TopCat.of Y)` of `Y`.
+    exact LinearMap.zero_apply c
   | succ k =>
     obtain rfl : k = m := by simpa using hm
     rw [cubicalChainModuleDifferential_lof_succ, normalizedCubicalChainComplex_obj_d_apply,
@@ -109,87 +116,91 @@ theorem cubicalChainModuleLof_mem_cycles_iff {n m : ℕ} (hm : (ComplexShape.dow
       ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).d n m c = 0 :=
   (IsDGRightModule.mem_cycles _).trans (cubicalChainModuleDifferential_lof_eq_zero_iff hm c)
 
-/-- The class in the DG module of cubical chains of a cycle of the normalized cubical chain
-complex. -/
-private def cyclesToCohomologyGrading (n : ℕ) :
-    ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).cycles n →ₗ[R]
-      (cubicalChainModule_isDGRightModule Y G R).cohomologyGrading (-(n : ℤ)) where
-  toFun z := ⟨Submodule.Quotient.mk ⟨(cubicalChainModuleLof Y G R n ∘ₗ
-      (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).iCycles n).hom) z,
-      (cubicalChainModuleLof_mem_cycles_iff rfl _).2
-        (HomologicalComplex.moduleCat_d_iCycles_apply _ n _ z)⟩,
-    IsDGRightModule.quotientMk_mem_cohomologyGrading _ (cubicalChainModuleLof_mem _)⟩
-  map_add' z w := by
-    apply Subtype.ext
-    rw [Submodule.coe_add, ← Submodule.Quotient.mk_add]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp only [map_add, Submodule.coe_add]
-  map_smul' r z := by
-    apply Subtype.ext
-    rw [Submodule.coe_smul_of_tower, RingHom.id_apply, ← Submodule.Quotient.mk_smul]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp only [map_smul, Submodule.coe_smul_of_tower]
+/-- The chains of dimension `n`, as the term of degree `-n` of the complex
+`TauCeti.shiftedModuleComplex` of the DG module of cubical chains. -/
+private def shiftedXEquiv (n : ℕ) :
+    ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).X n ≃ₗ[R]
+      (shiftedModuleComplex.{_, _, _, 0} (cubicalChainModule_isDGRightModule Y G R) 0).X
+        (-(n : ℤ)) :=
+  LinearEquiv.ofBijective ((cubicalChainModuleLof Y G R n).codRestrict
+      (cubicalChainModuleGrading Y G R (-(n : ℤ) + 0)) fun c ↦ by
+        rw [add_zero]
+        exact cubicalChainModuleLof_mem c)
+    ⟨fun c c' h ↦ cubicalChainModuleLof_injective n (congrArg Subtype.val h),
+      fun x ↦ (exists_cubicalChainModuleLof_eq x.property n (by simp)).imp
+        fun _ hc ↦ Subtype.ext hc⟩ ≪≫ₗ
+    (shiftedModuleComplexXEquiv _ 0 (-(n : ℤ))).symm
 
-private theorem coe_cyclesToCohomologyGrading_apply (n : ℕ)
-    (z : ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).cycles n) :
-    (cyclesToCohomologyGrading Y G R n z :
-        (cubicalChainModule_isDGRightModule Y G R).Cohomology) =
-      Submodule.Quotient.mk ⟨cubicalChainModuleLof Y G R n
-        (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).iCycles n z),
-        (cubicalChainModuleLof_mem_cycles_iff rfl _).2
-          (HomologicalComplex.moduleCat_d_iCycles_apply _ n _ z)⟩ :=
-  (rfl)
+/-- The value in the DG module of the term `shiftedXEquiv Y G R n c` is the image of `c`. -/
+private theorem coe_shiftedModuleComplexXEquiv_shiftedXEquiv (n : ℕ)
+    (c : ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).X n) :
+    (shiftedModuleComplexXEquiv _ 0 (-(n : ℤ)) (shiftedXEquiv Y G R n c) :
+      cubicalChainModule Y G R) = cubicalChainModuleLof Y G R n c :=
+  congrArg Subtype.val ((shiftedModuleComplexXEquiv _ 0 (-(n : ℤ))).apply_symm_apply _)
 
-/-- Every class of degree `-n` of the DG module of cubical chains is the class of a cubical
-`n`-cycle. -/
-private theorem cyclesToCohomologyGrading_surjective (n : ℕ) :
-    Function.Surjective (cyclesToCohomologyGrading Y G R n) := by
-  set K := (normalizedCubicalChainComplex R).obj (TopCat.of Y)
-  rintro ⟨x, hx⟩
-  obtain ⟨z, hz, rfl⟩ := (IsDGRightModule.mem_cohomologyGrading _).1 hx
-  obtain ⟨c, hc⟩ := exists_cubicalChainModuleLof_eq hz n (by simp)
-  have hcd : K.d n ((ComplexShape.down ℕ).next n) c = 0 :=
-    (cubicalChainModuleLof_mem_cycles_iff rfl c).1 (hc ▸ z.property)
-  refine ⟨K.moduleCatCyclesMk c _ rfl hcd, Subtype.ext ?_⟩
-  refine (coe_cyclesToCohomologyGrading_apply Y G R n _).trans
-    (congrArg Submodule.Quotient.mk (Subtype.ext ?_))
-  exact (congrArg (cubicalChainModuleLof Y G R n)
-    (K.iCycles_moduleCatCyclesMk n c _ rfl hcd)).trans hc
+/-- The normalized cubical chain complex is the restriction of the complex
+`TauCeti.shiftedModuleComplex` of the DG module of cubical chains to the degrees `-n`. -/
+private def restrictionIso :
+    (normalizedCubicalChainComplex R).obj (TopCat.of Y) ≅
+      (shiftedModuleComplex.{_, _, _, 0} (cubicalChainModule_isDGRightModule Y G R) 0).restriction
+        ComplexShape.embeddingDownNat :=
+  HomologicalComplex.Hom.isoOfComponents (fun n ↦ (shiftedXEquiv Y G R n).toModuleIso) <| by
+    rintro _ n rfl
+    ext c
+    refine (shiftedModuleComplexXEquiv _ 0 (-(n : ℤ))).injective (Subtype.ext ?_)
+    -- The differential of the restriction is that of the complex of the DG module, from degree
+    -- `-(n + 1)` to degree `-(n + 1) + 1 = -n`.
+    have hd : ∀ (i j : ℤ) (_ : i + 1 = j) (x : (shiftedModuleComplex.{_, _, _, 0}
+        (cubicalChainModule_isDGRightModule Y G R) 0).X i),
+        (shiftedModuleComplexXEquiv _ 0 j (((shiftedModuleComplex.{_, _, _, 0}
+          (cubicalChainModule_isDGRightModule Y G R) 0).d i j).hom x) :
+            cubicalChainModule Y G R) =
+          cubicalChainModuleDifferential Y G R (shiftedModuleComplexXEquiv _ 0 i x) := by
+      rintro i _ rfl x
+      exact shiftedModuleComplexXEquiv_d _ 0 i x
+    have hd' := hd (-((n + 1 : ℕ) : ℤ)) (-(n : ℤ)) (by push_cast; ring)
+    simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+      LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      HomologicalComplex.restriction_d, ComplexShape.embeddingDownNat_f]
+    rw [hd', coe_shiftedModuleComplexXEquiv_shiftedXEquiv,
+      coe_shiftedModuleComplexXEquiv_shiftedXEquiv]
+    exact (cubicalChainModuleDifferential_lof_succ n c).trans (congrArg _
+      (normalizedCubicalChainComplex_obj_d_apply (TopCat.of Y) n c).symm)
 
-/-- A cubical `n`-cycle has zero class in the DG module of cubical chains exactly when it has zero
-class in cubical homology: a boundary `d w` of the DG module of degree `-n` is already the boundary
-of the component of `w` of degree `-n - 1`. -/
-private theorem ker_cyclesToCohomologyGrading (n : ℕ) :
-    LinearMap.ker (cyclesToCohomologyGrading Y G R n) =
-      LinearMap.ker (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).homologyπ n).hom := by
-  set K := (normalizedCubicalChainComplex R).obj (TopCat.of Y)
-  set hM := cubicalChainModule_isDGRightModule Y G R
-  ext z
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Subtype.coe_inj,
-    coe_cyclesToCohomologyGrading_apply, Submodule.coe_zero, hM.quotientMk_eq_zero_iff,
-    hM.mem_boundaries]
-  refine Iff.trans ?_ (K.moduleCat_homologyπ_eq_zero_iff (m := n + 1) (by simp) z).symm
-  constructor
-  · rintro ⟨w, hw⟩
-    have hw' : cubicalChainModuleDifferential Y G R w =
-        cubicalChainModuleLof Y G R n (K.iCycles n z) := hw
-    -- Only the component of `w` of degree `-n - 1` contributes to the boundary.
-    have hdec := decompose_cubicalChainModuleDifferential Y G R (-(n : ℤ)) w
-    rw [hw', DirectSum.decompose_of_mem_same _
-      (cubicalChainModuleLof_mem (G := G) (K.iCycles n z))] at hdec
-    obtain ⟨y, hy⟩ := exists_cubicalChainModuleLof_eq
-      (SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading Y G R) w (-(n : ℤ) - 1)))
-      (n + 1) (by push_cast; ring)
-    rw [← hy, cubicalChainModuleDifferential_lof_succ] at hdec
-    refine ⟨y, K.moduleCat_iCycles_injective n ?_⟩
-    exact (K.moduleCat_iCycles_toCycles_apply n (n + 1) y).trans
-      ((normalizedCubicalChainComplex_obj_d_apply (TopCat.of Y) n y).trans
-        (cubicalChainModuleLof_injective n hdec).symm)
-  · rintro ⟨y, rfl⟩
-    exact ⟨cubicalChainModuleLof Y G R (n + 1) y,
-      (cubicalChainModuleDifferential_lof_succ n y).trans (congrArg (cubicalChainModuleLof Y G R n)
-        ((normalizedCubicalChainComplex_obj_d_apply (TopCat.of Y) n y).symm.trans
-          (K.moduleCat_iCycles_toCycles_apply n (n + 1) y).symm))⟩
+/-- The degrees `-n` contain the degrees below them, so the inverse of `restrictionIso` lifts to the
+extension along `n ↦ -n`. -/
+private theorem hasLift_restrictionIso_inv :
+    ComplexShape.embeddingDownNat.HasLift (restrictionIso Y G R).inv :=
+  fun _ hj ↦ hj.false_of_isTruncLE.elim
+
+/-- The comparison of the complex `TauCeti.shiftedModuleComplex` of the DG module of cubical
+chains with the extension of the normalized cubical chain complex along `n ↦ -n`. -/
+private def toExtend :
+    shiftedModuleComplex.{_, _, _, 0} (cubicalChainModule_isDGRightModule Y G R) 0 ⟶
+      ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extend
+        ComplexShape.embeddingDownNat :=
+  ComplexShape.embeddingDownNat.liftExtend _ (hasLift_restrictionIso_inv Y G R)
+
+/-- The comparison `toExtend` is an isomorphism: in the degrees `-n` it is the inverse of
+`shiftedXEquiv`, and in positive degrees both terms vanish. -/
+private instance : IsIso (toExtend Y G R) := by
+  suffices ∀ i, IsIso ((toExtend Y G R).f i) from HomologicalComplex.Hom.isIso_of_components _
+  intro i
+  by_cases h : ∃ n, ComplexShape.embeddingDownNat.f n = i
+  · obtain ⟨n, rfl⟩ := h
+    exact (ComplexShape.Embedding.isIso_liftExtend_f_iff _ _ _ rfl).2 inferInstance
+  · -- In positive degrees both terms vanish.
+    have hi : 0 < i := by
+      by_contra hi
+      exact h ⟨(-i).toNat, by rw [ComplexShape.embeddingDownNat_f]; omega⟩
+    have : Subsingleton (cubicalChainModuleGrading Y G R (i + 0)) :=
+      ⟨fun x y ↦ Subtype.ext <| by
+        rw [eq_zero_of_mem_cubicalChainModuleGrading x.property (by omega),
+          eq_zero_of_mem_cubicalChainModuleGrading y.property (by omega)]⟩
+    have := (shiftedModuleComplexXEquiv (cubicalChainModule_isDGRightModule Y G R) 0 i).toEquiv
+      |>.subsingleton
+    exact (ModuleCat.isZero_of_subsingleton _).isIso
+      (HomologicalComplex.isZero_extend_X _ _ i (by simpa using h)) _
 
 /-- **The cohomology of the DG module of cubical chains is cubical homology**: for a space `Y` with
 a right action of a topological monoid `G`, the piece of degree `-n` of the cohomology of the DG
@@ -199,11 +210,10 @@ cycle goes to the class of the same chain
 def cubicalChainModuleCohomologyEquiv (n : ℕ) :
     ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).homology n ≃ₗ[R]
       (cubicalChainModule_isDGRightModule Y G R).cohomologyGrading (-(n : ℤ)) :=
-  (LinearMap.quotKerEquivOfSurjective _
-      (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).moduleCat_homologyπ_surjective n)).symm
-    ≪≫ₗ Submodule.quotEquivOfEq _ _ (ker_cyclesToCohomologyGrading Y G R n).symm ≪≫ₗ
-    (cyclesToCohomologyGrading Y G R n).quotKerEquivOfSurjective
-      (cyclesToCohomologyGrading_surjective Y G R n)
+  (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extendHomologyIso
+      ComplexShape.embeddingDownNat rfl).symm.toLinearEquiv ≪≫ₗ
+    (HomologicalComplex.homologyMapIso (asIso (toExtend Y G R)) (-(n : ℤ))).symm.toLinearEquiv ≪≫ₗ
+    shiftedModuleComplexHomologyEquiv _ 0 (-(n : ℤ)) ≪≫ₗ LinearEquiv.ofEq _ _ (by rw [add_zero])
 
 variable {Y G R} in
 /-- The identification `TauCeti.cubicalChainModuleCohomologyEquiv` sends the class of a cubical
@@ -218,10 +228,34 @@ theorem cubicalChainModuleCohomologyEquiv_homologyπ {n : ℕ}
         (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).iCycles n z),
         (cubicalChainModuleLof_mem_cycles_iff rfl _).2
           (HomologicalComplex.moduleCat_d_iCycles_apply _ n _ z)⟩ := by
+  set S := shiftedModuleComplex.{_, _, _, 0} (cubicalChainModule_isDGRightModule Y G R) 0
+  have hα : (S.d (-(n : ℤ)) (-(n : ℤ) + 1)).hom (shiftedXEquiv Y G R n
+      (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).iCycles n z)) = 0 := by
+    rw [shiftedModuleComplexXEquiv_d_eq_zero_iff, coe_shiftedModuleComplexXEquiv_shiftedXEquiv]
+    exact (cubicalChainModuleDifferential_lof_eq_zero_iff rfl _).2
+      (HomologicalComplex.moduleCat_d_iCycles_apply _ n _ z)
+  -- The class of `z` is the image of the class of the same chain in the complex of the DG module.
+  have key : (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extendHomologyIso
+      ComplexShape.embeddingDownNat (j' := -(n : ℤ)) rfl).inv
+        (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).homologyπ n z) =
+      (HomologicalComplex.homologyMapIso (asIso (toExtend Y G R)) (-(n : ℤ))).hom
+        (S.homologyπ _ (S.moduleCatCyclesMk _ _ (by simp) hα)) := by
+    rw [HomologicalComplex.homologyMapIso_hom, asIso_hom,
+      HomologicalComplex.moduleCat_homologyMap_homologyπ, ← ConcreteCategory.comp_apply,
+      HomologicalComplex.homologyπ_extendHomologyIso_inv, ConcreteCategory.comp_apply]
+    congr 1
+    apply HomologicalComplex.moduleCat_iCycles_injective
+    rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
+      HomologicalComplex.iCycles_moduleCatCyclesMk, ← ConcreteCategory.comp_apply,
+      HomologicalComplex.extendCyclesIso_inv_iCycles, ConcreteCategory.comp_apply, toExtend,
+      ComplexShape.Embedding.liftExtend_f _ _ _ (i' := -(n : ℤ)) rfl]
+    simp [restrictionIso, HomologicalComplex.restrictionXIso]
   rw [cubicalChainModuleCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    (LinearEquiv.symm_apply_eq _).2 (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ z).symm,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk,
-    coe_cyclesToCohomologyGrading_apply]
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, Iso.toLinearEquiv_apply,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Iso.symm_hom, key, Iso.hom_inv_id_apply,
+    shiftedModuleComplexHomologyEquiv_homologyπ]
+  exact congrArg Submodule.Quotient.mk
+    (Subtype.ext (coe_shiftedModuleComplexXEquiv_shiftedXEquiv Y G R n _))
 
 /-- The cohomology of the DG module of cubical chains vanishes in degree `-n` when the cubical
 homology `H_n^□(Y; R)` vanishes. -/
