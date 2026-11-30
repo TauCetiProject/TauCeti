@@ -139,18 +139,13 @@ theorem cartanP_eq_ker :
   ext x
   simp [add_eq_zero_iff_eq_neg]
 
-/-- An involutive Lie algebra automorphism is involutive as a linear endomorphism. -/
-theorem involutive_toLinearEquiv (hθ : Function.Involutive θ) :
-    Function.Involutive (θ.toLinearEquiv : Module.End R L) := fun x ↦ by
-  simp only [LinearEquiv.coe_coe, coe_toLinearEquiv, hθ x]
-
 variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra
 `𝔨` and the `-1`-eigenspace `𝔭` are complementary: `L = 𝔨 ⊕ 𝔭`. -/
 theorem isCompl_fixedSubalgebra_cartanP (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ) :
     IsCompl θ.toLieHom.fixedSubalgebra.toSubmodule θ.cartanP := by
   have := TauCeti.isCompl_eigenspace_one_neg_one h2
-    (T := (θ.toLinearEquiv : Module.End R L)) (involutive_toLinearEquiv hθ)
+    (T := (θ.toLinearEquiv : Module.End R L)) hθ
   rw [Module.End.eigenspace_one_eq_fixedSubmodule] at this
   rw [LieHom.fixedSubalgebra_toSubmodule]
   exact this
@@ -162,17 +157,20 @@ theorem projection_fixedSubalgebra_cartanP_eq_eigenProjOfInvolutive [Invertible 
     (h : IsCompl θ.toLieHom.fixedSubalgebra.toSubmodule θ.cartanP) :
     θ.toLieHom.fixedSubalgebra.toSubmodule.projection θ.cartanP h =
       (Module.End.eigenspace (θ.toLinearEquiv : Module.End R L) 1).subtype.comp
-        (Module.End.eigenProjOfInvolutive (involutive_toLinearEquiv hθ) (one_mul 1)) := by
+        (Module.End.eigenProjOfInvolutive (g := (θ.toLinearEquiv : Module.End R L)) hθ
+          (one_mul 1)) := by
   ext x
-  let hg := involutive_toLinearEquiv hθ
-  let u := Module.End.eigenProjOfInvolutive hg (one_mul (1 : R)) x
-  let v := Module.End.eigenProjOfInvolutive hg ((neg_mul_neg (1 : R) 1).trans (one_mul 1)) x
+  let u := Module.End.eigenProjOfInvolutive (g := (θ.toLinearEquiv : Module.End R L)) hθ
+    (one_mul (1 : R)) x
+  let v := Module.End.eigenProjOfInvolutive (g := (θ.toLinearEquiv : Module.End R L)) hθ
+    ((neg_mul_neg (1 : R) 1).trans (one_mul 1)) x
   have hu : (u : L) ∈ θ.toLieHom.fixedSubalgebra.toSubmodule := by
     rw [LieHom.fixedSubalgebra_toSubmodule, ← Module.End.eigenspace_one_eq_fixedSubmodule]
     exact u.property
   have hv : (v : L) ∈ θ.cartanP := v.property
   have huv : (u : L) + v = x :=
-    Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hg _ _ x
+    Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg
+      (g := (θ.toLinearEquiv : Module.End R L)) hθ _ _ x
   conv_lhs =>
     rw [← huv, map_add, Submodule.projection_apply_of_mem_left h hu,
       Submodule.projection_apply_of_mem_right h hv, add_zero]
@@ -185,9 +183,9 @@ theorem projection_fixedSubalgebra_cartanP_apply [Invertible (2 : R)]
     (h : IsCompl θ.toLieHom.fixedSubalgebra.toSubmodule θ.cartanP) (x : L) :
     θ.toLieHom.fixedSubalgebra.toSubmodule.projection θ.cartanP h x = (⅟2 : R) • (x + θ x) := by
   rw [LinearMap.congr_fun (θ.projection_fixedSubalgebra_cartanP_eq_eigenProjOfInvolutive hθ h) x,
-    LinearMap.comp_apply, Submodule.coe_subtype,
-    Module.End.coe_eigenProjOfInvolutive_apply (hg := involutive_toLinearEquiv hθ), one_smul]
-  simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
+    LinearMap.comp_apply, Submodule.coe_subtype]
+  exact (Module.End.coe_eigenProjOfInvolutive_apply
+    (g := (θ.toLinearEquiv : Module.End R L)) hθ (one_mul 1) x).trans (by simp)
 
 variable (θ) in
 /-- The Cartan projection onto `𝔭` along `𝔨` is the `-1`-eigenprojection of `θ`. -/
@@ -196,13 +194,14 @@ theorem projection_cartanP_fixedSubalgebra_eq_eigenProjOfInvolutive [Invertible 
     (h : IsCompl θ.cartanP θ.toLieHom.fixedSubalgebra.toSubmodule) :
     θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule h =
       (Module.End.eigenspace (θ.toLinearEquiv : Module.End R L) (-1)).subtype.comp
-        (Module.End.eigenProjOfInvolutive (involutive_toLinearEquiv hθ)
+        (Module.End.eigenProjOfInvolutive (g := (θ.toLinearEquiv : Module.End R L)) hθ
           ((neg_mul_neg (1 : R) 1).trans (one_mul 1))) := by
   ext x
   rw [Submodule.projection_eq_self_sub_projection h.symm x,
     LinearMap.congr_fun (θ.projection_fixedSubalgebra_cartanP_eq_eigenProjOfInvolutive hθ h.symm) x]
   exact sub_eq_of_eq_add'
-    (Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg (involutive_toLinearEquiv hθ)
+    (Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg
+      (g := (θ.toLinearEquiv : Module.End R L)) hθ
       (one_mul (1 : R)) ((neg_mul_neg (1 : R) 1).trans (one_mul 1)) x).symm
 
 variable (θ) in
@@ -212,10 +211,10 @@ theorem projection_cartanP_fixedSubalgebra_apply [Invertible (2 : R)]
     (h : IsCompl θ.cartanP θ.toLieHom.fixedSubalgebra.toSubmodule) (x : L) :
     θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule h x = (⅟2 : R) • (x - θ x) := by
   rw [LinearMap.congr_fun (θ.projection_cartanP_fixedSubalgebra_eq_eigenProjOfInvolutive hθ h) x,
-    LinearMap.comp_apply, Submodule.coe_subtype,
-    Module.End.coe_eigenProjOfInvolutive_apply (hg := involutive_toLinearEquiv hθ),
-    neg_one_smul, ← sub_eq_add_neg]
-  simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
+    LinearMap.comp_apply, Submodule.coe_subtype]
+  exact (Module.End.coe_eigenProjOfInvolutive_apply
+    (g := (θ.toLinearEquiv : Module.End R L)) hθ
+    ((neg_mul_neg (1 : R) 1).trans (one_mul 1)) x).trans (by simp [sub_eq_add_neg])
 
 /-- For an involutive automorphism `θ`, `x + θ x` lies in the fixed subalgebra `𝔨`. -/
 theorem add_apply_mem_fixedSubalgebra (hθ : Function.Involutive θ) (x : L) :
