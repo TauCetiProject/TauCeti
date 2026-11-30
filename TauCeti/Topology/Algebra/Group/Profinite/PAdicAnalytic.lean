@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Characteristic
-public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.MaximalSubgroup
 
 /-!
@@ -153,9 +150,7 @@ theorem isOpen_profiniteFrattini (hG : IsCompactPAdicAnalytic p G) :
   have hOpen : IsOpen (profiniteFrattini U.toSubgroup : Set U.toSubgroup) := by
     rw [← hU.isProP.proPFrattini_eq_profiniteFrattini]
     exact hU.isTopologicallyFinitelyGenerated.isOpen_proPFrattini p
-  refine Subgroup.isOpen_mono U.toSubgroup.map_subtype_profiniteFrattini_le ?_
-  rw [Subgroup.coe_map, Subgroup.coe_subtype]
-  exact U.isOpen.isOpenMap_subtypeVal _ hOpen
+  exact U.toSubgroup.isOpen_profiniteFrattini_of_isOpen U.isOpen hOpen
 
 /-- **An open subgroup of a compact `p`-adic analytic group is compact `p`-adic analytic.** -/
 theorem of_isOpen (hG : IsCompactPAdicAnalytic p G) {H : Subgroup G}

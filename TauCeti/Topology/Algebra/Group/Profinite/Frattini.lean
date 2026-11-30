@@ -51,8 +51,11 @@ this needs no finiteness of the family, and the lift is arbitrary.
   subgroup lies in that of the ambient group.
 * `TauCeti.profiniteFrattini_eq_frattini`: for a discrete group, the Frattini subgroup is Mathlib's
   `frattini`.
-* `TauCeti.eq_top_of_sup_profiniteFrattini_eq_top`: the Frattini subgroup of a profinite group
-  consists of non-generators.
+* `Subgroup.isOpen_profiniteFrattini_of_isOpen`: openness transfers from a compact open
+  normal subgroup to the ambient group.
+* `TauCeti.eq_top_of_isOpen_of_sup_profiniteFrattini_eq_top` and
+  `TauCeti.eq_top_of_sup_profiniteFrattini_eq_top`: the Frattini subgroup consists of
+  non-generators for open finite-index subgroups and for closed subgroups of profinite groups.
 * `TauCeti.topologicalClosure_closure_eq_top_iff_of_ker_le_profiniteFrattini`: along a continuous
   surjection with kernel in the Frattini subgroup, a set topologically generates the source exactly
   when its image topologically generates the target.
@@ -163,6 +166,15 @@ theorem profiniteFrattini_eq_frattini [DiscreteTopology G] : profiniteFrattini G
   rw [profiniteFrattini_def, frattini, Order.radical]
   simp only [isOpen_discrete, iInf_true, Set.mem_ofPred_eq]
 
+/-- An open finite-index subgroup that generates the group together with its Frattini subgroup
+is the whole group: otherwise a maximal open subgroup contains both. -/
+theorem eq_top_of_isOpen_of_sup_profiniteFrattini_eq_top [SeparatelyContinuousMul G]
+    {H : Subgroup G} [H.FiniteIndex] (hH : IsOpen (H : Set G))
+    (hsup : H ⊔ profiniteFrattini G = ⊤) : H = ⊤ := by
+  by_contra hproper
+  obtain ⟨M, hMo, hM, hHM⟩ := Subgroup.exists_isOpen_isCoatom_le_of_isOpen hH hproper
+  exact hM.1 (top_unique (hsup ▸ sup_le hHM (profiniteFrattini_le hMo hM)))
+
 /-- The Frattini subgroup of a compact normal subgroup `N` is contained in the Frattini subgroup
 of the ambient group. See Masser–Zannier (2020), proof of Lemma 5.1. -/
 theorem _root_.Subgroup.map_subtype_profiniteFrattini_le [SeparatelyContinuousMul G]
@@ -175,22 +187,29 @@ theorem _root_.Subgroup.map_subtype_profiniteFrattini_le [SeparatelyContinuousMu
   by_contra hxM
   have hxSup : x ∈ M ⊔ K := (le_sup_right : K ≤ M ⊔ K) hx
   have hsup : M ⊔ K = ⊤ := (SetLike.isCoatom_iff.mp hM).2 _ x le_sup_left hxM hxSup
-  have hproper : M.comap N.subtype ≠ ⊤ := by
-    intro h
-    have hx' := (Subgroup.eq_top_iff' _).mp h (⟨x, hKN hx⟩ : N)
-    exact hxM (Subgroup.mem_comap.mp hx')
-  -- Intersect the join with `N` to see that `M ∩ N` and the Frattini subgroup generate `N`.
   have hMeet : (N ⊓ M) ⊔ K = N := by
     rw [Subgroup.inf_sup_assoc_of_le (Subgroup.mul_normal M K) hKN, hsup, inf_top_eq]
-  have hlocal : M.comap N.subtype ⊔ profiniteFrattini N = ⊤ := by
-    apply Subgroup.map_subtype_inj.mp
-    simpa only [Subgroup.map_sup, Subgroup.map_comap_eq, Subgroup.map_top, N.range_subtype]
-      using hMeet
-  have hOpen : IsOpen (M.comap N.subtype : Set N) := hMo.preimage continuous_subtypeVal
-  let U : OpenSubgroup N := ⟨M.comap N.subtype, hOpen⟩
-  have : (M.comap N.subtype).FiniteIndex := U.finiteIndex_toSubgroup
-  obtain ⟨L, hLo, hL, hML⟩ := Subgroup.exists_isOpen_isCoatom_le_of_isOpen hOpen hproper
-  exact hL.1 (top_unique (hlocal ▸ sup_le hML (profiniteFrattini_le hLo hL)))
+  have hlocal : M.subgroupOf N ⊔ profiniteFrattini N = ⊤ := by
+    have hKrestrict : K.subgroupOf N = profiniteFrattini N :=
+      Subgroup.comap_map_eq_self_of_injective N.subtype_injective _
+    have hRestrict := congrArg (fun H : Subgroup G ↦ H.subgroupOf N) hMeet
+    rw [Subgroup.subgroupOf_sup inf_le_left hKN, Subgroup.inf_subgroupOf_left,
+      Subgroup.subgroupOf_self, hKrestrict] at hRestrict
+    exact hRestrict
+  have : M.IsFiniteRelIndex N :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hMo
+      (isCompact_iff_compactSpace.mpr inferInstance)
+  exact hxM (Subgroup.subgroupOf_eq_top.mp
+    (eq_top_of_isOpen_of_sup_profiniteFrattini_eq_top (N.subgroupOf_isOpen M hMo) hlocal) (hKN hx))
+
+/-- If a compact open normal subgroup `N` has open Frattini subgroup, the ambient group's
+Frattini subgroup is open as well. See Masser–Zannier (2020), proof of Lemma 5.1. -/
+theorem _root_.Subgroup.isOpen_profiniteFrattini_of_isOpen [SeparatelyContinuousMul G]
+    (N : Subgroup G) [N.Normal] [CompactSpace N] (hN : IsOpen (N : Set G))
+    (hΦ : IsOpen (profiniteFrattini N : Set N)) : IsOpen (profiniteFrattini G : Set G) := by
+  refine Subgroup.isOpen_mono N.map_subtype_profiniteFrattini_le ?_
+  rw [Subgroup.coe_map, Subgroup.coe_subtype]
+  exact hN.isOpenMap_subtypeVal _ hΦ
 
 /-! ### Non-generators -/
 
@@ -200,19 +219,14 @@ variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
 `H` with `H ⊔ Φ(G) = G` is all of `G`. -/
 theorem eq_top_of_sup_profiniteFrattini_eq_top {H : Subgroup G} (hH : IsClosed (H : Set G))
     (hsup : H ⊔ profiniteFrattini G = ⊤) : H = ⊤ := by
-  by_contra hHtop
-  -- `H` is the intersection of the open subgroups `H ⊔ U`, `U` open normal, so one of them is
-  -- proper; a maximal open subgroup above it contains both `H` and `Φ(G)`.
-  obtain ⟨U, hU⟩ : ∃ U : OpenNormalSubgroup G, H ⊔ U.toSubgroup ≠ ⊤ := by
-    by_contra! hall
-    exact hHtop (by
-      rw [H.eq_iInf_sup_openNormalSubgroup hH]
-      exact top_unique (le_iInf fun U ↦ (hall U).ge))
+  rw [H.eq_iInf_sup_openNormalSubgroup hH]
+  apply top_unique (le_iInf fun U ↦ ?_)
   have : (H ⊔ U.toSubgroup).FiniteIndex := Subgroup.finiteIndex_of_le le_sup_right
-  obtain ⟨M, hMo, hM, hHM⟩ :=
-    Subgroup.exists_isOpen_isCoatom_le_of_isOpen (Subgroup.isOpen_mono le_sup_right U.isOpen) hU
-  exact hM.1 (top_unique (hsup ▸ sup_le (le_sup_left.trans hHM) (profiniteFrattini_le hMo hM)))
-
+  have hOpen : IsOpen (↑(H ⊔ U.toSubgroup) : Set G) :=
+    Subgroup.isOpen_mono le_sup_right U.isOpen
+  have hSup : (H ⊔ U.toSubgroup) ⊔ profiniteFrattini G = ⊤ :=
+    top_unique (hsup ▸ sup_le_sup_right le_sup_left _)
+  exact (eq_top_of_isOpen_of_sup_profiniteFrattini_eq_top hOpen hSup).ge
 /-- **The Frattini subgroup of a nontrivial profinite group is proper.** Otherwise the trivial
 subgroup would generate together with it. -/
 theorem profiniteFrattini_ne_top [Nontrivial G] : profiniteFrattini G ≠ ⊤ := fun h ↦
