@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Artinian.Module
-public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
 import Mathlib.Algebra.Category.ModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
