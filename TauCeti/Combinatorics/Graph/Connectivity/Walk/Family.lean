@@ -12,9 +12,9 @@ public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Decomposition
 
 This file develops the operations on indexed families of edge-labelled multigraph walks that
 preserve vertex or edge disjointness. Reversal preserves both notions exactly, concatenation
-preserves edge-disjointness when all four constituent families are mutually compatible, and
-bypassing repeated vertices preserves both notions by taking sublists of the original supports
-and edge lists.
+preserves edge-disjointness when both families are pairwise edge-disjoint and distinct members of
+the first are edge-disjoint from distinct members of the second, and bypassing repeated vertices
+preserves both notions by taking sublists of the original supports and edge lists.
 
 The injectivity results make explicit when an indexed disjoint family really consists of distinct
 walks. For internally disjoint families this needs distinct nonadjacent terminals: a direct walk
