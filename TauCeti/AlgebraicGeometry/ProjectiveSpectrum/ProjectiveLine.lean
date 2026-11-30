@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Algebra.Operations
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
@@ -43,14 +44,14 @@ setting `Xᵢ = 1` and the other coordinate to `X`, identifies it with the polyn
 the fraction `p / Xᵢⁿ` of a form `p` of degree `n` goes to `p` with `Xᵢ = 1`.
 Each chart `Spec R[X] ⟶ ℙ¹_R` is a schematically dense open immersion over any ring.
 The projective line `ℙ¹_R` is proper over `R`, as the Proj of the symmetric algebra of a finite
-module
-(`TauCeti.SymmetricAlgebra.instIsProperOver`), and smooth of relative dimension one over `R`, since
-each chart is the affine line `Spec R[X]`; it is integral when `R` is a domain, and its local
-rings are regular when `R` is a regular ring. Its formation commutes with every change of base
-ring `R → S`: `ℙ¹_S` is the fibre product `ℙ¹_R ×_{Spec R} Spec S`, and each chart `Spec S[X]` of
-`ℙ¹_S` is the preimage of the corresponding chart `Spec R[X]` of `ℙ¹_R`. Over a domain, its function
-field is the fraction field `R(X)` of the ring `R[X]` of functions on the chart `D₊(X₀)`, the
-function `X₁ / X₀` on that chart going to `X`.
+module (`TauCeti.SymmetricAlgebra.instIsProperOver`), and smooth of relative dimension one over
+`R`, as the case `n = 1` of the smoothness of `ℙⁿ_R`
+(`TauCeti.SymmetricAlgebra.instSmoothOfRelativeDimensionOverFin`); it is integral when `R` is a
+domain, and its local rings are regular when `R` is a regular ring. Its formation commutes with
+every change of base ring `R → S`: `ℙ¹_S` is the fibre product `ℙ¹_R ×_{Spec R} Spec S`, and each
+chart `Spec S[X]` of `ℙ¹_S` is the preimage of the corresponding chart `Spec R[X]` of `ℙ¹_R`.
+Over a domain, its function field is the fraction field `R(X)` of the ring `R[X]` of functions on
+the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
 
 ## Main definitions
 
@@ -107,9 +108,6 @@ function `X₁ / X₀` on that chart going to `X`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isIntegral`: `ℙ¹_R` is integral over a domain.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isRegularLocalRing_stalk`: its local rings are
   regular over a regular ring.
-* `TauCeti.AlgebraicGeometry.projectiveLine.smoothOfRelativeDimension`: `ℙ¹_R` is smooth of
-  relative dimension one over `Spec R`, so in particular it is smooth
-  (`TauCeti.AlgebraicGeometry.projectiveLine.smooth`) and locally of finite presentation.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_baseChangeProjection`: `ℙ¹_S` is the base
   change of `ℙ¹_R` along `Spec S ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_polynomialChartι_baseChangeProjection`:
@@ -828,41 +826,6 @@ theorem val_map_baseRingToGlobalSections (r : R) (U : (projectiveLine R).Opens) 
     IsScalarTower.algebraMap_apply _ _ _ r
   rw [HomogeneousLocalization.val_algebraMap, hR, hR]
   exact IsLocalization.map_eq _ _
-
-/-! ### Smoothness -/
-
-/-- The chart ring `R[X₀, X₁]_(Xᵢ)` is standard smooth of relative dimension one over `R`: it is
-the polynomial ring `R[X]` (`awayEquivPolynomial`). -/
-instance isStandardSmoothOfRelativeDimension_away (i : Fin 2) :
-    Algebra.IsStandardSmoothOfRelativeDimension 1 R (Away 𝒜 (coord R i)) := by
-  have := Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial R PUnit.{u + 1}
-  rw [Nat.card_unique] at this
-  exact .of_algEquiv 1
-    ((MvPolynomial.uniqueAlgEquiv (R := R) PUnit.{u + 1}).trans (awayEquivPolynomial R i).symm)
-
-/-- On the chart `D₊(Xᵢ)`, the structure morphism of the projective line is smooth of relative
-dimension one. -/
-theorem smoothOfRelativeDimension_awayι (i : Fin 2) :
-    SmoothOfRelativeDimension 1 (awayι R i ≫ (projectiveLine R ↘ Spec (.of R))) := by
-  rw [awayι_over, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
-  exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-    ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap 1).mpr inferInstance)
-
-/-- **The projective line is smooth of relative dimension one** over `Spec R`: it is covered by
-the two charts `D₊(Xᵢ)`, each of which is the affine line `Spec R[X]` over `Spec R`. -/
-instance smoothOfRelativeDimension :
-    SmoothOfRelativeDimension 1 (projectiveLine R ↘ Spec (.of R)) := by
-  let 𝒰 : (projectiveLine R).OpenCover :=
-    Scheme.Cover.mkOfCovers (Fin 2) _ (awayι R) (exists_eq_awayι R)
-  have (i : 𝒰.I₀) : IsAffine (𝒰.X i) := inferInstanceAs (IsAffine (Spec _))
-  exact HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension 1) 𝒰
-    fun i ↦ (HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension 1)).mp
-      (smoothOfRelativeDimension_awayι R i)
-
-/-- The projective line is smooth over `Spec R`; in particular it is locally of finite
-presentation over `Spec R`. -/
-instance smooth : Smooth (projectiveLine R ↘ Spec (.of R)) :=
-  SmoothOfRelativeDimension.smooth 1 _
 
 /-! ### Base change -/
 

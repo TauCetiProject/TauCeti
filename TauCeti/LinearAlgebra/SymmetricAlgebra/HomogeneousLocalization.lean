@@ -220,11 +220,15 @@ noncomputable def symmetricAlgebraAwayEquiv :
       simp [mvPolynomialToAway, awayToMvPolynomial_mk])
     (Away.algHom_ext (ι_mem_homogeneousSubmodule R M (b k)) fun n a ha ↦ by
       have ha' : a ∈ homogeneousSubmodule R M n := by simpa using ha
+      -- the composite fixes every linear form `m / b k`, so both sides evaluate `a` alike
+      have hm (m : M) : (b.mvPolynomialToAway k).comp (b.awayToMvPolynomial k)
+          (Away.mk _ (ι_mem_homogeneousSubmodule R M (b k)) 1 (SymmetricAlgebra.ι R M m)
+            (by simp)) = awayLinearMap R (b k) m := by
+        rw [AlgHom.comp_apply, awayToMvPolynomial_mk,
+          mvPolynomialToAway_symmetricAlgebraDehomogenize_ι, awayLinearMap_apply]
       rw [((b.mvPolynomialToAway k).comp (b.awayToMvPolynomial k)).apply_awayMk_eq_lift
-          (awayLinearMap R (b k)) (fun m ↦ ?_) ha',
-        (AlgHom.id R _).apply_awayMk_eq_lift (awayLinearMap R (b k)) (fun m ↦ by simp) ha']
-      rw [AlgHom.comp_apply, awayToMvPolynomial_mk,
-        mvPolynomialToAway_symmetricAlgebraDehomogenize_ι, awayLinearMap_apply])
+          (awayLinearMap R (b k)) hm ha',
+        (AlgHom.id R _).apply_awayMk_eq_lift (awayLinearMap R (b k)) (fun m ↦ by simp) ha'])
 
 /-- The chart isomorphism sends `a / (b k)ⁿ` to the dehomogenization of `a` at `b k`. -/
 @[simp]

@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 # Projective spaces over `ℚ` have everywhere Witt good reduction
 
 For a finite-dimensional `ℚ`-vector space `V`, the projective space `Proj (Sym V)` over `ℚ` is the
-generic fibre of the projective space `ℙⁿ_ℤ = Proj (Sym ℤⁿ)` with `n = dim V`, which is smooth
+generic fibre of the projective space `ℙⁿ⁻¹_ℤ = Proj (Sym ℤⁿ)` with `n = dim V`, which is smooth
 (`TauCeti.SymmetricAlgebra.instSmoothProjToSpec`) and proper over `ℤ`. Hence `Proj (Sym V)` has
 Witt good reduction at every prime
 (`TauCeti.SymmetricAlgebra.hasEverywhereWittGoodReduction_proj`). This covers `ℙⁿ_ℚ` for
@@ -39,7 +39,8 @@ namespace TauCeti.SymmetricAlgebra
 
 /-- **Projective spaces over `ℚ` have everywhere Witt good reduction.** For a finite-dimensional
 `ℚ`-vector space `V`, the projective space `Proj (Sym V)` is the generic fibre of the smooth proper
-`ℤ`-scheme `ℙⁿ_ℤ`, `n = dim V`, so it has Witt good reduction at every prime. -/
+`ℤ`-scheme `Proj (Sym ℤⁿ)` (that is, `ℙⁿ⁻¹_ℤ`), `n = dim V`, so it has Witt good reduction at
+every prime. -/
 theorem hasEverywhereWittGoodReduction_proj (V : Type) [AddCommGroup V] [Module ℚ V]
     [FiniteDimensional ℚ V] :
     HasEverywhereWittGoodReduction (Proj (homogeneousSubmodule ℚ V) ↘ Spec (.of ℚ)) := by
