@@ -488,8 +488,8 @@ theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (
     rw [sub_zero] at h
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [← Subtype.coe_mk y hy, Pi.sub_apply, Pi.sub_apply, extend_apply, extend_apply,
-      extend_apply, coe_sub, Pi.sub_apply, sub_sub_sub_cancel_right]
+    simp only [Pi.sub_apply, extend_apply_of_mem _ hy, coe_sub]
+    abel
   · have hy := Ω.isOpen.mem_nhds y.property
     have hLwy := nonDivergenceOperatorL_apply hΩ hΩb hα₁.le (a := a) (b := b) (c := c) w
       w.extend_apply y

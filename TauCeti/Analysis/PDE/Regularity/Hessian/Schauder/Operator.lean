@@ -280,7 +280,9 @@ theorem exists_norm_nonDivergenceOperatorL_le :
 `c ≤ 0` on `Ω`. Let `v` be a function that is `C²` on `Ω` and tends to `0` at every frontier point
 of `Ω` from inside `Ω`. If `|L v| ≤ F` on `Ω`, where `L v = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv + ∑ᵢ bⁱ ∂ᵢv + c v`, then
 `|v| ≤ D F` on `Ω`, where `D = (exp ((β / λ + 1) diam Ω) - 1) / λ` and `β = ∑ᵢ ‖bⁱ‖`. Nothing is
-assumed of `v` outside `Ω`. -/
+assumed of `v` outside `Ω`. This is
+`TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier`
+with the coefficients extended by zero. -/
 theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le [Nonempty ι]
     (hΩb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
     (hint : interior (closure (Ω : Set (EuclideanSpace ℝ ι))) = Ω) {lam : ℝ} (hlam : 0 < lam)
@@ -307,33 +309,13 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le [N
       fun y hy ↦ by simp only [hy, dite_true]⟩
   obtain ⟨C', hC'⟩ : ∃ C' : EuclideanSpace ℝ ι → ℝ, ∀ y (hy : y ∈ Ω), C' y = c ⟨y, hy⟩ :=
     ⟨fun y ↦ if hy : y ∈ Ω then c ⟨y, hy⟩ else 0, fun y hy ↦ by simp only [hy, dite_true]⟩
-  -- `v` cut off to zero outside `Ω`, which is continuous on `closure Ω` and vanishes on `∂Ω`.
-  set w := (Ω : Set (EuclideanSpace ℝ ι)).piecewise v 0
-  have hwv : ∀ y ∈ Ω, w =ᶠ[𝓝 y] v := fun y hy ↦ by
-    filter_upwards [Ω.isOpen.mem_nhds hy] with z hz using piecewise_eq_of_mem _ _ _ hz
-  have hw : ContinuousOn w (closure (Ω : Set (EuclideanSpace ℝ ι))) := by
-    refine ContinuousOn.piecewise' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
-      (hv.continuousOn.mono inter_subset_right) continuousOn_const
-    · rw [inter_eq_right.2 subset_closure, piecewise_eq_of_notMem _ _ _
-        (Ω.isOpen.frontier_eq ▸ hz.2).2]
-      exact hbdry z hz.2
-    · rw [piecewise_eq_of_notMem _ _ _ (Ω.isOpen.frontier_eq ▸ hz.2).2]
-      exact tendsto_const_nhds
-  have h := PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
-    (a := A) (b := B) (c := C') (f := w) hΩb hint hlam
-    (fun y hy ξ ↦ hA y hy ▸ ha ⟨y, hy⟩ ξ)
+  refine PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier
+    (a := A) (b := B) (c := C') Ω.isOpen hΩb hint hlam (fun y hy ξ ↦ hA y hy ▸ ha ⟨y, hy⟩ ξ)
     (fun y hy ↦ hB y hy ▸ HolderSpace.norm_sum_apply_smul_single_le_sum_norm b _)
-    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩)
-    (Finset.sum_nonneg fun i _ ↦ norm_nonneg (b i)) hF hw
-    (fun y hy ↦ ((hv.contDiffAt (Ω.isOpen.mem_nhds hy)).congr_of_eventuallyEq (hwv y hy)))
-    (fun y hy ↦ by
-      have h := hL ⟨y, hy⟩
-      rw [hA y hy, hB y hy, hC' y hy, (hwv y hy).fderiv.fderiv_eq, (hwv y hy).fderiv_eq,
-        (hwv y hy).eq_of_nhds]
-      simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using h)
-    (fun y hy ↦ piecewise_eq_of_notMem _ _ _ (Ω.isOpen.frontier_eq ▸ hy).2)
-    (subset_closure x.property)
-  rwa [(hwv x x.property).eq_of_nhds] at h
+    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩) (Finset.sum_nonneg fun i _ ↦ norm_nonneg (b i)) hF hv
+    (fun y hy ↦ ?_) hbdry x.property
+  rw [hA y hy, hB y hy, hC' y hy]
+  simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using hL ⟨y, hy⟩
 
 /-- **The a priori bound by the maximum principle.** Let `a` be uniformly elliptic with constant
 `λ > 0` on `Ω` and let `c ≤ 0` on `Ω`. Every `u ∈ C^{2,α}(Ω)` vanishing on the frontier of `Ω`
