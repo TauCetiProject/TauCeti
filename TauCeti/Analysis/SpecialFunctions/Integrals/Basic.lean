@@ -63,6 +63,12 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_exp_mul_pos`, `TauCeti.integral_exp_mul_le`: the exponential integral
   `E_λ(T) = ∫₀ᵀ e^{λr} dr` is positive for `T > 0` and at most `T e^{|λ|T}`;
   `TauCeti.hasDerivAt_integral_exp_mul_sub`: `z ↦ E_λ(z - t)` has derivative `1` at `t`.
+* `TauCeti.integral_exp_neg_mul_le`: `∫ t in 0..T, exp (-(r t)) ≤ 1 / r` for `0 < r`.
+* `TauCeti.norm_integral_le_of_exp_bound`, `TauCeti.norm_integral_le_of_exp_terminal_bound`:
+  a function bounded by `M e^{-r t}` (or by `M e^{-r (T - t)}`) on `[0, T]` has integral of norm
+  at most `M / r`; `TauCeti.norm_integral_sub_integral_le_of_exp_bound` and
+  `TauCeti.norm_integral_sub_integral_le_of_exp_terminal_bound` bound the distance between the
+  integrals of two integrable functions in the same way.
 * `TauCeti.integral_inv_mul_one_add_mul`:
   `∫ σ in s..t, 1 / (σ (1 + C σ)) = log (t / (1 + C t)) - log (s / (1 + C s))` when
   `σ (1 + C σ)` does not vanish on `[[s, t]]`.
@@ -371,6 +377,66 @@ theorem integral_exp_mul_le (lam T : ℝ) :
         nlinarith [le_abs_self lam, abs_nonneg lam, hr.1, hr.2]
     simp only [intervalIntegral.integral_const, smul_eq_mul, zero_sub] at this
     linarith
+
+/-- The decaying exponential integrates to at most `1 / r` from zero to any real `T`. -/
+theorem integral_exp_neg_mul_le {r : ℝ} (hr : 0 < r) (T : ℝ) :
+    ∫ t in 0..T, Real.exp (-(r * t)) ≤ 1 / r := by
+  simp_rw [← neg_mul]
+  rw [integral_exp_mul (neg_ne_zero.2 hr.ne'), mul_zero, Real.exp_zero, div_neg, ← neg_div,
+    neg_sub, div_le_div_iff_of_pos_right hr]
+  linarith [Real.exp_pos (-r * T)]
+
+open MeasureTheory Set in
+/-- A function bounded by `M e^{-r t}` on `[0, T]` has integral over `[0, T]` of norm at most
+`M / r`, uniformly in `T`. -/
+theorem norm_integral_le_of_exp_bound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u : ℝ → E} {M r T : ℝ} (hr : 0 < r) (hT : 0 ≤ T)
+    (hbound : ∀ t ∈ Icc 0 T, ‖u t‖ ≤ M * Real.exp (-(r * t))) :
+    ‖∫ t in 0..T, u t‖ ≤ M / r := by
+  have hM : 0 ≤ M := by
+    simpa using (norm_nonneg _).trans (hbound 0 ⟨le_rfl, hT⟩)
+  calc
+    _ ≤ ∫ t in 0..T, M * Real.exp (-(r * t)) :=
+      intervalIntegral.norm_integral_le_of_norm_le hT
+        (ae_of_all _ fun t ht ↦ hbound t (Ioc_subset_Icc_self ht))
+        ((by fun_prop : Continuous fun t : ℝ ↦ M * Real.exp (-(r * t))).intervalIntegrable _ _)
+    _ ≤ M * (1 / r) := by
+      rw [intervalIntegral.integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (integral_exp_neg_mul_le hr T) hM
+    _ = M / r := mul_one_div M r
+
+open Set in
+/-- A function bounded by `M e^{-r (T - t)}` on `[0, T]`, decaying backwards from the end of the
+segment, has integral over `[0, T]` of norm at most `M / r`. -/
+theorem norm_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : ℝ → E} {M r T : ℝ} (hr : 0 < r) (hT : 0 ≤ T)
+    (hbound : ∀ t ∈ Icc 0 T, ‖u t‖ ≤ M * Real.exp (-(r * (T - t)))) :
+    ‖∫ t in 0..T, u t‖ ≤ M / r := by
+  have hb := norm_integral_le_of_exp_bound (u := fun t ↦ u (T - t)) hr hT fun t ht ↦ by
+    simpa only [sub_sub_cancel] using hbound (T - t) ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
+  simpa only [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero] using hb
+
+open MeasureTheory Set in
+/-- Two integrable functions whose difference is bounded by `M e^{-r t}` on `[0, T]` have
+integrals over `[0, T]` at distance at most `M / r`, uniformly in `T`. -/
+theorem norm_integral_sub_integral_le_of_exp_bound {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f h : ℝ → E} {M r T : ℝ} (hf : IntervalIntegrable f volume 0 T)
+    (hh : IntervalIntegrable h volume 0 T) (hr : 0 < r) (hT : 0 ≤ T)
+    (hbound : ∀ t ∈ Icc 0 T, ‖f t - h t‖ ≤ M * Real.exp (-(r * t))) :
+    ‖(∫ t in 0..T, f t) - ∫ t in 0..T, h t‖ ≤ M / r := by
+  rw [← intervalIntegral.integral_sub hf hh]
+  exact norm_integral_le_of_exp_bound hr hT hbound
+
+open MeasureTheory Set in
+/-- Two integrable functions whose difference is bounded by `M e^{-r (T - t)}` on `[0, T]` have
+integrals over `[0, T]` at distance at most `M / r`. -/
+theorem norm_integral_sub_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f h : ℝ → E} {M r T : ℝ} (hf : IntervalIntegrable f volume 0 T)
+    (hh : IntervalIntegrable h volume 0 T) (hr : 0 < r) (hT : 0 ≤ T)
+    (hbound : ∀ t ∈ Icc 0 T, ‖f t - h t‖ ≤ M * Real.exp (-(r * (T - t)))) :
+    ‖(∫ t in 0..T, f t) - ∫ t in 0..T, h t‖ ≤ M / r := by
+  rw [← intervalIntegral.integral_sub hf hh]
+  exact norm_integral_le_of_exp_terminal_bound hr hT hbound
 
 /-- The integral of `σ ↦ 1 / (σ (1 + C σ))` between limits `s` and `t` such that `σ (1 + C σ)`
 does not vanish on `[[s, t]]`: an antiderivative is `σ ↦ log (σ / (1 + C σ))` (recall that
