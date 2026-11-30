@@ -26,8 +26,8 @@ natural extension of a product is the product of the natural extensions,
 ## Main results
 
 * `TauCeti.naturalExtensionProdEquiv_forward`, `TauCeti.naturalExtensionProdEquiv_backward`,
-  `TauCeti.naturalExtensionProjection_naturalExtensionProdEquiv`: compatibility with the forward
-  and backward maps and with the present projections.
+  `TauCeti.naturalExtensionProjection_naturalExtensionProdEquiv`, and their `_symm` versions:
+  compatibility with the forward and backward maps and with the present projections.
 * `TauCeti.measurePreserving_naturalExtensionProdEquiv`: the history law of a product is the
   product of the history laws.
 -/
@@ -93,6 +93,7 @@ theorem naturalExtensionCoordinate_naturalExtensionProdEquiv_symm
   rfl
 
 /-- The correspondence intertwines the forward maps of histories. -/
+@[simp]
 theorem naturalExtensionProdEquiv_forward (x : NaturalExtensionSpace (Prod.map T S)) :
     naturalExtensionProdEquiv (naturalExtensionForward x) =
       Prod.map naturalExtensionForward naturalExtensionForward (naturalExtensionProdEquiv x) := by
@@ -100,6 +101,7 @@ theorem naturalExtensionProdEquiv_forward (x : NaturalExtensionSpace (Prod.map T
     cases k <;> simp
 
 /-- The correspondence intertwines the backward maps of histories. -/
+@[simp]
 theorem naturalExtensionProdEquiv_backward (x : NaturalExtensionSpace (Prod.map T S)) :
     naturalExtensionProdEquiv (naturalExtensionBackward x) =
       Prod.map naturalExtensionBackward naturalExtensionBackward (naturalExtensionProdEquiv x) := by
@@ -113,6 +115,33 @@ theorem naturalExtensionProjection_naturalExtensionProdEquiv
     Prod.map naturalExtensionProjection naturalExtensionProjection (naturalExtensionProdEquiv x) =
       naturalExtensionProjection x := by
   ext <;> simp
+
+/-- The inverse correspondence intertwines the forward maps of histories. -/
+@[simp]
+theorem naturalExtensionForward_naturalExtensionProdEquiv_symm
+    (p : NaturalExtensionSpace T × NaturalExtensionSpace S) :
+    naturalExtensionForward (naturalExtensionProdEquiv.symm p) =
+      naturalExtensionProdEquiv.symm
+        (Prod.map naturalExtensionForward naturalExtensionForward p) := by
+  rw [MeasurableEquiv.eq_symm_apply, naturalExtensionProdEquiv_forward,
+    MeasurableEquiv.apply_symm_apply]
+
+/-- The inverse correspondence intertwines the backward maps of histories. -/
+@[simp]
+theorem naturalExtensionBackward_naturalExtensionProdEquiv_symm
+    (p : NaturalExtensionSpace T × NaturalExtensionSpace S) :
+    naturalExtensionBackward (naturalExtensionProdEquiv.symm p) =
+      naturalExtensionProdEquiv.symm
+        (Prod.map naturalExtensionBackward naturalExtensionBackward p) := by
+  rw [MeasurableEquiv.eq_symm_apply, naturalExtensionProdEquiv_backward,
+    MeasurableEquiv.apply_symm_apply]
+
+/-- The present of the history paired from two histories is the pair of their presents. -/
+theorem naturalExtensionProjection_naturalExtensionProdEquiv_symm
+    (p : NaturalExtensionSpace T × NaturalExtensionSpace S) :
+    naturalExtensionProjection (naturalExtensionProdEquiv.symm p) =
+      Prod.map naturalExtensionProjection naturalExtensionProjection p := by
+  rw [← naturalExtensionProjection_naturalExtensionProdEquiv, MeasurableEquiv.apply_symm_apply]
 
 variable [StandardBorelSpace X] [StandardBorelSpace Y] {μ : Measure X} {ν : Measure Y}
   [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -129,16 +158,11 @@ theorem measurePreserving_naturalExtensionProdEquiv (hT : MeasurePreserving T μ
       NaturalExtensionSpace T × NaturalExtensionSpace S := naturalExtensionProdEquiv
   let P := (naturalExtensionHistoryLaw hT).prod (naturalExtensionHistoryLaw hS)
   have hB : naturalExtensionBackward ∘ e.symm =
-      e.symm ∘ Prod.map naturalExtensionBackward naturalExtensionBackward := by
-    funext p
-    obtain ⟨x, rfl⟩ := e.surjective p
-    simp only [e, Function.comp_apply, MeasurableEquiv.symm_apply_apply,
-      ← naturalExtensionProdEquiv_backward]
+      e.symm ∘ Prod.map naturalExtensionBackward naturalExtensionBackward :=
+    funext naturalExtensionBackward_naturalExtensionProdEquiv_symm
   have h₀ : naturalExtensionProjection ∘ e.symm =
-      Prod.map naturalExtensionProjection naturalExtensionProjection := by
-    funext p
-    rw [Function.comp_apply, ← naturalExtensionProjection_naturalExtensionProdEquiv,
-      e.apply_symm_apply]
+      Prod.map naturalExtensionProjection naturalExtensionProjection :=
+    funext naturalExtensionProjection_naturalExtensionProdEquiv_symm
   have hlaw : P.map e.symm = naturalExtensionHistoryLaw (hT.prod hS) := by
     refine eq_naturalExtensionHistoryLaw_of_backward (hT.prod hS)
       ⟨measurable_naturalExtensionBackward, ?_⟩ ⟨measurable_naturalExtensionProjection, ?_⟩
