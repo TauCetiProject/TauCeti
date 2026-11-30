@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Charpoly.Roots
+import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
@@ -104,19 +105,9 @@ theorem exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots (f : End ℝ
     have hh := hf z⁻¹ ((Module.End.hasEigenvalue_baseChange_iff f).1 hi)
     rw [norm_inv] at hh
     exact (one_lt_inv₀ (norm_pos_iff.2 hz0)).1 hh
-  -- The finitely many inverse roots lie in a disc of radius `m < 1`.
-  set m : NNReal := ((e.symm : End ℝ E).charpoly.aroots ℂ).toFinset.sup (‖·‖₊)
-  have hm : m < 1 := (Finset.sup_lt_iff zero_lt_one).2 fun z hz ↦ by
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
-    exact hroots z (Multiset.mem_toFinset.1 hz)
-  have hm' : (m : ℝ) < 1 := by exact_mod_cast hm
-  have hr : ∀ z ∈ (e.symm : End ℝ E).charpoly.aroots ℂ, ‖z‖ < (1 + m) / 2 := fun z hz ↦ by
-    have : ‖z‖₊ ≤ m := Finset.le_sup (f := (‖·‖₊)) (Multiset.mem_toFinset.2 hz)
-    have : ‖z‖ ≤ m := by exact_mod_cast this
-    linarith
-  have hr0 : 0 < (1 + (m : ℝ)) / 2 := by positivity
+  obtain ⟨r, hr0, hr1, hr⟩ := (e.symm : End ℝ E).exists_lt_one_forall_aroots_lt hroots
   obtain ⟨C, hC, h⟩ := (e.symm : End ℝ E).exists_norm_pow_apply_le_of_aroots hr0 hr
-  exact ⟨e, hcoe, C, (1 + m) / 2, hC, hr0, by linarith, h⟩
+  exact ⟨e, hcoe, C, r, hC, hr0, hr1, h⟩
 
 /-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
 powers are uniformly bounded. -/
