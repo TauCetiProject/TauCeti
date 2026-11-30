@@ -56,8 +56,6 @@ The proof proceeds in two stages:
 
 * `IsPrimitiveRoot.powerResidueSymbolIdeal_span_intCast_mk_one_add_toInteger`:
   `((1 + i) / m)₄ = i ^ ((m - 1) / 4)` for rational integers `m ≡ 1 (mod 4)`.
-* `TauCeti.IsPrimaryGaussian.four_dvd_sub_sub_sq_sub_one`:
-  `4 ∣ a - b - b² - 1` for primary `a + b i`.
 * `TauCeti.IsPrimaryGaussian.powerResidueSymbolIdeal_mk_one_add_toInteger`:
   `((1 + i) / (a + b i))₄ = i ^ ((a - b - b² - 1) / 4)` for every primary `a + b i`.
 * `IsPrimitiveRoot.powerResidueSymbolIdeal_span_intCast_mk_one_add_toInteger_of_odd`:
@@ -328,7 +326,7 @@ namespace TauCeti
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
   {ζ : K} {hζ : IsPrimitiveRoot ζ 4}
 
-/-! ### Integrality and multiplicativity of the exponent -/
+/-! ### Primary elements with coprime coordinates -/
 
 /-- Congruence modulo `4` matching the exponent recovered from `((1 + i) / π)₄ ^ (2 k + 1)` to
 `(a - b - b² - 1) / 4` when `π = a + b i` is primary and `b = 2 ^ k * b'` with `k ≥ 1` and `b'`
