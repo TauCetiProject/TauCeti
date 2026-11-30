@@ -77,6 +77,12 @@ def characterDual (f : IntertwiningMap ρ σ) : IntertwiningMap σ.characterDual
     change η (σ g⁻¹ (f m)) = η (f (ρ g⁻¹ m))
     exact congrArg η (f.isIntertwining ρ σ g⁻¹ m).symm
 
+/-- Forgetting equivariance recovers the character-dual linear map. -/
+@[simp]
+theorem toLinearMap_characterDual (f : IntertwiningMap ρ σ) :
+    f.characterDual.toLinearMap = CharacterModule.dual f.toLinearMap :=
+  (rfl)
+
 /-- The character-dual coefficient map is precomposition. -/
 @[simp]
 theorem characterDual_apply (f : IntertwiningMap ρ σ) (η : CharacterModule N) (m : M) :

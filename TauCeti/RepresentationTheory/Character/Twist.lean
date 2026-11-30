@@ -313,6 +313,13 @@ def charTwist (e : ρ.Equiv σ) (χ : G →* kˣ) :
   .mk e.toLinearEquiv fun g ↦
     (comp_charTwist_eq_charTwist_comp_iff χ _ g).mpr (e.toIntertwiningMap.isIntertwining' g)
 
+/-- Forgetting invertibility commutes with a common character twist. -/
+@[simp]
+theorem toIntertwiningMap_charTwist (e : ρ.Equiv σ) (χ : G →* kˣ) :
+    (e.charTwist χ).toIntertwiningMap =
+      IntertwiningMap.charTwistLinearEquiv χ e.toIntertwiningMap :=
+  (rfl)
+
 /-- A common character twist preserves the underlying linear equivalence. -/
 @[simp]
 theorem toLinearEquiv_charTwist (e : ρ.Equiv σ) (χ : G →* kˣ) :

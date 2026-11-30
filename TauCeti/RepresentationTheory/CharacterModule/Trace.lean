@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterModule.Basic
 public import TauCeti.Algebra.Module.CharacterModule.Trace.Dual
+public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Equivariant trace comparison of finite coefficient duals
@@ -68,5 +69,16 @@ unit-scaling API apply directly. -/
 theorem matlisDualEquiv_toLinearEquiv (ρ : Representation R G M) (hℓ : ℓ.IsMatlisGenerator) :
     (ρ.matlisDualEquiv hℓ).toLinearEquiv = hℓ.dualEquiv M :=
   (rfl)
+
+/-- The equivariant Matlis comparison commutes with contravariant coefficient maps. -/
+theorem matlisDualEquiv_comp_dualMap (ρ : Representation R G M)
+    {N : Type*} [AddCommGroup N] [Module R N] {σ : Representation R G N}
+    (hℓ : ℓ.IsMatlisGenerator) (f : IntertwiningMap ρ σ) :
+    (ρ.matlisDualEquiv hℓ).toIntertwiningMap.comp f.dualMap =
+      f.characterDual.comp (σ.matlisDualEquiv hℓ).toIntertwiningMap := by
+  ext φ m
+  simp only [IntertwiningMap.coe_toLinearMap, IntertwiningMap.comp_apply,
+    Equiv.coe_toIntertwiningMap, matlisDualEquiv_apply, IntertwiningMap.characterDual_apply,
+    IntertwiningMap.dualMap_apply_apply]
 
 end Representation
