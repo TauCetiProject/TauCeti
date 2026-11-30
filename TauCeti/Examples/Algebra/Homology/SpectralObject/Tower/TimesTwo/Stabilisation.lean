@@ -106,10 +106,9 @@ theorem isZero_H_bot_neg_two (m : ℤ) :
 
 /-- The boundary-side hypothesis at `j = 0`: `H^m(0 ≤ ⊤) = H^m(K/G_0) = 0`, since `G_0 = K`. -/
 theorem isZero_H_zero_top (m : ℤ) :
-    IsZero ((spectralObject.H m).obj (mk₁ (homOfLE (le_top : ((0 : ℤ) : EInt) ≤ ⊤)))) := by
-  have := (Subobject.isIso_arrow_iff_eq_top (filtration 0)).2 (filtration_of_nonneg le_rfl)
-  exact isZero_spectralObject_H_top filtration monotone_filtration 0 m
-    (acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
+    IsZero ((spectralObject.H m).obj (mk₁ (homOfLE (le_top : ((0 : ℤ) : EInt) ≤ ⊤)))) :=
+  isZero_spectralObject_H_top filtration monotone_filtration 0 m
+    ((filtration 0).isZero_homology_cokernel_of_eq_top (filtration_of_nonneg le_rfl) m)
 
 /-- **`E` stabilises at `(3, -2)` from page `3`**, the page `max (q - i + 2) (j - q + 1)` for
 `q = -2`, `i = -2` and `j = 0`. -/
@@ -134,6 +133,9 @@ theorem not_stabilisesAt_two :
       ((-2 : ℤ) : EInt) ((-1 : ℤ) : EInt) ((0 : ℤ) : EInt) rfl (by norm_num) (by norm_num) (0 + 1)
       (by norm_num)] at hB
   rw [imageSubobject_eq_bot_iff] at hB
+  -- The source degree `0 + 1 - 1` is the form produced by
+  -- `boundariesSubobject_spectralSequence_eq_imageSubobject_δ`; it reduces to `0`
+  -- definitionally, so `mono_δ`, stated in degree `0`, applies.
   have : Mono (spectralObject.δ
       (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-2 : ℤ) ≤ -1)))
       (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-1 : ℤ) ≤ 0))) (0 + 1 - 1) (0 + 1)) :=

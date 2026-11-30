@@ -104,7 +104,7 @@ theorem isZero_H_zero : IsZero ((spectralObject.H 0).obj
       (homologyMapIso (filtrationFunctorObjIsoOfEqMk _ _ _ filtration_zero) 0)
   have hbot : IsZero ((filtrationFunctor.obj ((-2 : ℤ) : EInt)).homology 1) := by
     rw [CochainComplex.filtrationFunctor_obj_coe]
-    exact Subobject.isZero_homology_of_eq_bot _ (by simp [filtration]) 1
+    exact Subobject.isZero_homology_of_eq_bot _ (filtration_of_le_neg_two le_rfl) 1
   refine IsZero.of_iso ?_ (spectralObjectHIsoCokernel filtrationFunctor f 0)
   exact (hS.homology_exact₃ 0 1 (by simp)).isZero_X₂ (hK.eq_of_src _ _) (hbot.eq_of_tgt _ _)
 
