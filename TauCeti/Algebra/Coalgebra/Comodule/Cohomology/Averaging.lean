@@ -110,26 +110,12 @@ theorem d_signedContractLast_of_cocycle {I : H →ₗ[R] R} (hI : I.IsLeftInvari
     d R H M n (signedContractLast M I n z) = I 1 • z := by
   simpa [hz] using signedContractLast_d_add_d_signedContractLast M hI n z
 
-private theorem exactAt_succ_iff (n : ℕ) :
-    (cochainComplex R H M).ExactAt (n + 1) ↔
-      ∀ z : cochains R H M (n + 1), d R H M (n + 1) z = 0 →
-        ∃ w : cochains R H M n, d R H M n w = z := by
-  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp),
-    ShortComplex.moduleCat_exact_iff]
-  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g, cochainComplex_d_succ]
-  -- The applications have dependent types over the short-complex objects. Identify them
-  -- with the explicit cochains via `cochainComplex_X` before simplifying the applications.
-  change (∀ z : cochains R H M (n + 1), (ModuleCat.ofHom (d R H M (n + 1))).hom z = 0 →
-    ∃ w : cochains R H M n, (ModuleCat.ofHom (d R H M n)).hom w = z) ↔ _
-  simp only [ModuleCat.hom_ofHom]
-
 /-- A left invariant integral of invertible mass makes the Hochschild complex of every comodule
 exact in all positive degrees. -/
 theorem exactAt_succ_of_isLeftInvariantIntegral_of_isUnit {I : H →ₗ[R] R}
     (hI : I.IsLeftInvariantIntegral) (h1 : IsUnit (I 1)) (n : ℕ) :
     (cochainComplex R H M).ExactAt (n + 1) := by
-  refine (exactAt_succ_iff M n).mpr fun z hz ↦ ?_
+  refine (exactAt_cochainComplex_succ_iff R H M n).mpr fun z hz ↦ ?_
   obtain ⟨a, ha⟩ := h1
   refine ⟨(↑a⁻¹ : R) • signedContractLast M I n z, ?_⟩
   exact (map_smul (d R H M n) _ _).trans (by
