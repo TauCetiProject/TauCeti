@@ -38,13 +38,23 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {f w : M → ℂ}
 
-/-- A logarithm `w` of `f` near `x` within `s`, continuous at `x` within `s` and a logarithm of `f`
-at `x` itself, is `C^n` at `x` within `s` when `f` is: near `x` within `s` it is the constant `w x`
-plus the principal logarithm of `f / exp (w x)` (`TauCeti.eventuallyEq_add_log_div_exp`). -/
+/-- A logarithm `w` of `f` near `x` within `s`, continuous at `x` within `s`, is `C^n` at `x` within
+`s` when `f` is: near `x` within `s` it is the constant `w x` plus the principal logarithm of
+`f / exp (w x)` (`TauCeti.eventuallyEq_add_log_div_exp`). Away from the closure of `s` there is
+nothing to prove. -/
 theorem ContMDiffWithinAt.of_continuousWithinAt_of_exp_eq {s : Set M} {x : M}
     (hf : ContMDiffWithinAt I 𝓘(𝕜, ℂ) n f s x) (hw : ContinuousWithinAt w s x)
-    (hexp : ∀ᶠ y in 𝓝[s] x, exp (w y) = f y) (hx : exp (w x) = f x) :
+    (hexp : ∀ᶠ y in 𝓝[s] x, exp (w y) = f y) :
     ContMDiffWithinAt I 𝓘(𝕜, ℂ) n w s x := by
+  by_cases hcl : x ∈ closure s
+  swap
+  · -- Away from the closure of `s`, the germ of `w` within `s` is that of a constant.
+    have hbot : 𝓝[s] x = ⊥ := notMem_closure_iff_nhdsWithin_eq_bot.1 hcl
+    exact contMDiffWithinAt_const.congr_of_eventuallyEq (by rw [hbot]; exact eventually_bot) rfl
+  -- At a point of the closure of `s`, the equation `exp ∘ w = f` passes to the limit.
+  have := mem_closure_iff_nhdsWithin_neBot.1 hcl
+  have hx : exp (w x) = f x := tendsto_nhds_unique
+    (((Complex.continuous_exp.tendsto _).comp hw).congr' hexp) hf.continuousWithinAt
   have hx1 : f x / exp (w x) = 1 := by rw [← hx, div_self (Complex.exp_ne_zero _)]
   -- The principal logarithm is smooth at `f x / exp (w x) = 1`.
   have hlog : ContDiffAt 𝕜 n (fun z ↦ w x + log z) (f x / exp (w x)) := by
@@ -62,7 +72,6 @@ theorem ContMDiffAt.of_continuousAt_of_exp_eq {x : M} (hf : ContMDiffAt I 𝓘(�
     ContMDiffAt I 𝓘(𝕜, ℂ) n w x := by
   rw [← contMDiffWithinAt_univ] at hf ⊢
   exact hf.of_continuousWithinAt_of_exp_eq hw.continuousWithinAt (by rwa [nhdsWithin_univ])
-    hexp.self_of_nhds
 
 /-- A continuous logarithm of a `C^n` function on a manifold is `C^n`
 (`ContMDiffAt.of_continuousAt_of_exp_eq` at each point). -/

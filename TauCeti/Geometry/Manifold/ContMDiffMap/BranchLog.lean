@@ -8,8 +8,6 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
-import Mathlib.Analysis.Complex.CoveringMap
-import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Complex.ContinuousLog.Lift
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.ComplexLog
@@ -26,7 +24,9 @@ base point `x₀` is fixed; the branch `ContMDiffMap.branchLog f x₀` takes the
 
 If `f` is `1` near a connected set `s` containing `x₀`, its branch vanishes near `s`, so
 `exp ((1 - t) • branchLog f x₀)` stays among the nowhere-vanishing functions equal to `1` near `s`
-(`ContMDiffMap.nonvanishingEqOneNear`); this formula is `C^n` in the time and the point jointly.
+(`ContMDiffMap.nonvanishingEqOneNear`); this formula is `C^n` in the time and the point jointly,
+and for each time it is the postcomposition of the scaled branch with the `C^n` map
+`ContMDiffMap.expMap`.
 Its continuity in `f`, and the resulting contractibility of `ContMDiffMap.nonvanishingEqOneNear` in
 the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.BranchLog`.
 
@@ -36,6 +36,7 @@ the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.
   with principal value at `x₀`.
 * `ContMDiffMap.nonvanishingEqOneNear I n s`: the nowhere-vanishing `C^n` functions `M → ℂ` equal
   to `1` on a neighbourhood of `s`.
+* `ContMDiffMap.expMap`: the complex exponential, as a `C^n` map `ℂ → ℂ`.
 
 ## Main results
 
@@ -43,7 +44,9 @@ the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.
   properties, and `ContMDiffMap.coe_branchLog_eq`: they characterize the branch among continuous
   functions.
 * `ContMDiffMap.eventually_branchLog_eq_zero`: the branch of a function equal to `1` near a
-  preconnected set containing the base point vanishes near that set.
+  preconnected set containing the base point vanishes near that set, so
+  `ContMDiffMap.expMap_comp_smul_branchLog_mem`: scaling the branch and exponentiating stays in
+  `ContMDiffMap.nonvanishingEqOneNear`.
 * `ContMDiffMap.contMDiff_exp_smul_branchLog`: the contraction formula
   `(t, x) ↦ exp ((1 - t) • branchLog f x₀ x)` is `C^n` in the time and the point jointly.
 -/
@@ -83,33 +86,36 @@ theorem one_mem_nonvanishingEqOneNear (s : Set M) :
     (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) ∈ nonvanishingEqOneNear I n s :=
   ⟨by simp, by simp⟩
 
+/-- The complex exponential, as a `C^n` map `ℂ → ℂ`. -/
+def expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯ := ⟨exp, Complex.contDiff_exp.contMDiff⟩
+
+/-- The `C^n` map `ContMDiffMap.expMap` is the complex exponential. -/
+@[simp]
+theorem expMap_apply (z : ℂ) : (expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯) z = exp z :=
+  (rfl)
+
 /-! ### The branch of the logarithm -/
 
 variable [SimplyConnectedSpace M] [LocallyPathConnectedSpace M]
-
-/-- A nowhere-vanishing continuous function on a simply connected, locally path connected space
-has a unique continuous logarithm with principal value at `x₀`. -/
-private theorem existsUnique_lift {f : M → ℂ} (hf : Continuous f) (h0 : ∀ x, f x ≠ 0) (x₀ : M) :
-    ∃! w : C(M, ℂ), w x₀ = log (f x₀) ∧ exp ∘ w = f :=
-  isCoveringMapOn_exp.existsUnique_continuousMap_lifts ⟨f, hf⟩ (exp_log (h0 x₀)) fun x ↦ h0 x
 
 open scoped Classical in
 /-- **The branch of the logarithm** of a nowhere-vanishing `C^n` function `f : M → ℂ` on a simply
 connected manifold, normalized at `x₀`: the unique continuous `w : M → ℂ` with `exp ∘ w = f` and
 `w x₀ = log (f x₀)`, which is again `C^n`. If `f` has a zero it is `0`, by convention. -/
 def branchLog (f : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) (x₀ : M) : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯ :=
-  ⟨if hf : ∀ x, f x ≠ 0 then ⇑(existsUnique_lift f.contMDiff.continuous hf x₀).exists.choose
+  ⟨if hf : ∀ x, f x ≠ 0 then
+      ⇑(f.contMDiff.continuous.existsUnique_continuousMap_exp_comp_eq hf x₀).exists.choose
     else fun _ ↦ 0, by
     split_ifs with hf
-    · exact f.contMDiff.of_continuous_of_exp_eq (map_continuous _) fun x ↦
-        congrFun (existsUnique_lift f.contMDiff.continuous hf x₀).exists.choose_spec.2 x
+    · exact f.contMDiff.of_continuous_of_exp_eq (map_continuous _) fun x ↦ congrFun
+        (f.contMDiff.continuous.existsUnique_continuousMap_exp_comp_eq hf x₀).exists.choose_spec.2 x
     · exact contMDiff_const⟩
 
 private theorem branchLog_spec (hf : ∀ x, f x ≠ 0) (x₀ : M) :
     branchLog f x₀ x₀ = log (f x₀) ∧ ∀ x, exp (branchLog f x₀ x) = f x := by
-  have h := (existsUnique_lift f.contMDiff.continuous hf x₀).exists.choose_spec
-  have hc : ⇑(branchLog f x₀) = ⇑(existsUnique_lift f.contMDiff.continuous hf x₀).exists.choose :=
-    by rw [branchLog, coeFn_mk, dite_eq_left hf]
+  have hu := f.contMDiff.continuous.existsUnique_continuousMap_exp_comp_eq hf x₀
+  have h := hu.exists.choose_spec
+  have hc : ⇑(branchLog f x₀) = ⇑hu.exists.choose := by rw [branchLog, coeFn_mk, dite_eq_left hf]
   rw [hc]
   exact ⟨h.1, fun x ↦ congrFun h.2 x⟩
 
@@ -127,7 +133,7 @@ principal value at `x₀`. -/
 theorem coe_branchLog_eq {x₀ : M} {g : M → ℂ} (hg : Continuous g)
     (hexp : ∀ x, exp (g x) = f x) (h₀ : g x₀ = log (f x₀)) : ⇑(branchLog f x₀) = g := by
   have hf (x : M) : f x ≠ 0 := hexp x ▸ Complex.exp_ne_zero (g x)
-  have h := (existsUnique_lift f.contMDiff.continuous hf x₀).unique
+  have h := (f.contMDiff.continuous.existsUnique_continuousMap_exp_comp_eq hf x₀).unique
     (y₁ := ⟨branchLog f x₀, (branchLog f x₀).contMDiff.continuous⟩)
     (y₂ := ⟨g, hg⟩) ⟨branchLog_apply_self hf x₀, funext (exp_branchLog_apply hf x₀)⟩
     ⟨h₀, funext hexp⟩
@@ -149,9 +155,15 @@ theorem branchLog_one (x₀ : M) : branchLog (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), �
 /-- **The branch of the logarithm vanishes near a set where the function is `1`.** If `f` is `1`
 on a neighbourhood of a preconnected set `s` containing the base point, then the branch of its
 logarithm normalized there is `0` on a neighbourhood of `s`. -/
-theorem eventually_branchLog_eq_zero (hf : ∀ x, f x ≠ 0) {s : Set M} (hs : IsPreconnected s)
-    {x₀ : M} (hx₀ : x₀ ∈ s) (h1 : ∀ᶠ x in 𝓝ˢ s, f x = 1) :
+theorem eventually_branchLog_eq_zero {s : Set M} (hs : IsPreconnected s) {x₀ : M}
+    (hx₀ : x₀ ∈ s) (h1 : ∀ᶠ x in 𝓝ˢ s, f x = 1) :
     ∀ᶠ x in 𝓝ˢ s, branchLog f x₀ x = 0 := by
+  -- A function with a zero has branch `0` by convention.
+  by_cases hf : ∀ x, f x ≠ 0
+  swap
+  · push Not at hf
+    rw [branchLog_eq_zero_of_exists_eq_zero hf]
+    exact Eventually.of_forall fun _ ↦ rfl
   set w := branchLog f x₀
   have hexp1 : ∀ x ∈ s, exp (w x) = 1 := fun x hx ↦
     (exp_branchLog_apply hf x₀ x).trans (h1.self_of_nhdsSet x hx)
@@ -166,6 +178,16 @@ theorem eventually_branchLog_eq_zero (hf : ∀ x, f x ≠ 0) {s : Set M} (hs : I
       (Metric.ball_mem_nhds (w x) (by positivity : (0 : ℝ) < 2 * π))] with y hy1 hyb
   rw [dist_eq_norm, hs0 x hx] at hyb
   exact eq_of_exp_eq_of_norm_sub_lt (by rw [exp_branchLog_apply hf, hy1, Complex.exp_zero]) hyb
+
+/-- If `f` is `1` near a preconnected set `s` containing `x₀`, then exponentiating any scalar
+multiple of its branch normalized at `x₀` gives a nowhere-vanishing function equal to `1`
+near `s`. -/
+theorem expMap_comp_smul_branchLog_mem {s : Set M} (hs : IsPreconnected s) {x₀ : M}
+    (hx₀ : x₀ ∈ s) (h1 : ∀ᶠ x in 𝓝ˢ s, f x = 1) (t : 𝕜) :
+    expMap.comp (t • branchLog f x₀) ∈ nonvanishingEqOneNear I n s := by
+  refine mem_nonvanishingEqOneNear.2 ⟨fun x ↦ by simp [Complex.exp_ne_zero], ?_⟩
+  filter_upwards [eventually_branchLog_eq_zero hs hx₀ h1] with x hx
+  simp [hx]
 
 /-- **The contraction is smooth in the time and the point jointly**: on `𝕜 × M` its formula
 `(t, x) ↦ exp ((1 - t) • branchLog f x₀ x)` is `C^n`. -/

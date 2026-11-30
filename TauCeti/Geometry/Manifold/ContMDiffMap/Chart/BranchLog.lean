@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Manifold.ContMDiffMap.BranchLog
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
@@ -64,69 +63,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [SimplyConnectedSpace M] [LocallyPathConnectedSpace M]
 
-/-- The exponential map of `ℂ`, as a `C^n` map. -/
-private def expMap : C^n⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ, ℂ), ℂ⟯ := ⟨exp, Complex.contDiff_exp.contMDiff⟩
-
-@[simp]
-private theorem expMap_apply (z : ℂ) : (expMap : C^n⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ, ℂ), ℂ⟯) z = exp z := rfl
-
-private theorem expMap_comp_smul_branchLog_mem {s : Set M} (hs : IsPreconnected s) {x₀ : M}
-    (hx₀ : x₀ ∈ s) (t : ℝ) (f : nonvanishingEqOneNear I n s) :
-    expMap.comp (t • branchLog (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x₀) ∈ nonvanishingEqOneNear I n s := by
-  obtain ⟨hf, h1⟩ := mem_nonvanishingEqOneNear.1 f.property
-  refine mem_nonvanishingEqOneNear.2 ⟨fun x ↦ by simp [Complex.exp_ne_zero], ?_⟩
-  filter_upwards [eventually_branchLog_eq_zero hf hs hx₀ h1] with x hx
-  simp [hx]
-
 /-! ### Continuity in the function -/
-
-/-- A bump function on `ℂ`, equal to `1` on the closed disc of radius `1 / 4` about `1` and
-supported in the disc of radius `1 / 2`. -/
-private def bumpOne : ContDiffBump (1 : ℂ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-
-/-- A smooth function on `ℂ` which is the principal logarithm near `1`. -/
-private def logNearOne (z : ℂ) : ℂ := log (1 + (bumpOne z : ℂ) * (z - 1))
-
-private theorem one_add_bumpOne_mem_slitPlane (z : ℂ) :
-    1 + (bumpOne z : ℂ) * (z - 1) ∈ slitPlane := by
-  have hlt : ‖(bumpOne z : ℂ) * (z - 1)‖ < 1 := by
-    by_cases hz : dist z 1 < 1 / 2
-    · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg bumpOne.nonneg, ← dist_eq_norm]
-      calc bumpOne z * dist z 1 ≤ 1 * dist z 1 :=
-            mul_le_mul_of_nonneg_right bumpOne.le_one dist_nonneg
-        _ < 1 := by linarith
-    · rw [bumpOne.zero_of_le_dist (not_lt.1 hz)]
-      simp
-  refine mem_slitPlane_iff.2 (Or.inl ?_)
-  have := neg_abs_le ((bumpOne z : ℂ) * (z - 1)).re
-  rw [add_re, one_re]
-  linarith [abs_re_le_norm ((bumpOne z : ℂ) * (z - 1))]
-
-private theorem contDiff_logNearOne [ENat.LEInfty n] : ContDiff ℝ n logNearOne := by
-  have hb : ContDiff ℝ n fun z : ℂ ↦ (bumpOne z : ℂ) :=
-    ofRealCLM.contDiff.comp ((bumpOne.contDiff (n := ⊤)).of_le ENat.LEInfty.out)
-  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-  exact (ContDiffAt.restrict_scalars ℝ (contDiffAt_log (one_add_bumpOne_mem_slitPlane z))).comp z
-    (contDiff_const.add (hb.mul (contDiff_id.sub contDiff_const))).contDiffAt
-
-private theorem logNearOne_eq {z : ℂ} (hz : ‖z - 1‖ ≤ 1 / 4) : logNearOne z = log z := by
-  rw [logNearOne, bumpOne.one_of_mem_closedBall (by rwa [Metric.mem_closedBall, dist_eq_norm])]
-  simp
-
-/-- Near a logarithm `w₀` of `z₀`, the function `z ↦ w₀ + logNearOne (z * exp (-w₀))` is a
-logarithm of `z`, for `z` within `‖z₀‖ / 4` of `z₀`. -/
-private theorem exp_add_logNearOne {z z₀ w₀ : ℂ} (hw₀ : exp w₀ = z₀) (hz : z ≠ 0)
-    (h : dist z z₀ < ‖z₀‖ / 4) : exp (w₀ + logNearOne (z * exp (-w₀))) = z := by
-  have hz₀ : z₀ ≠ 0 := hw₀ ▸ Complex.exp_ne_zero w₀
-  have hinv : exp (-w₀) = z₀⁻¹ := by rw [Complex.exp_neg, hw₀]
-  have hn : ‖z * exp (-w₀) - 1‖ ≤ 1 / 4 := by
-    rw [dist_eq_norm] at h
-    rw [hinv, show z * z₀⁻¹ - 1 = (z - z₀) / z₀ by field_simp, norm_div,
-      div_le_iff₀ (norm_pos_iff.2 hz₀)]
-    linarith
-  rw [Complex.exp_add, logNearOne_eq hn, exp_log (mul_ne_zero hz (Complex.exp_ne_zero _)), hw₀,
-    hinv]
-  field_simp
 
 variable [IsManifold I n M] [LocallyCompactSpace E] [CompactSpace M] [ENat.LEInfty n]
 
@@ -142,7 +79,7 @@ theorem continuousAt_branchLog {f₀ : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf�
   -- Near `f₀`, the branch of `f` is `w₀ + log (f / f₀)`, a postcomposition with a fixed map.
   let G : C^n⟮𝓘(ℝ, ℂ).prod I, ℂ × M; 𝓘(ℝ, ℂ), ℂ⟯ :=
     ⟨fun p ↦ w₀ p.2 + logNearOne (p.1 * exp (-w₀ p.2)),
-      (contDiff_snd.add (contDiff_logNearOne.comp
+      (contDiff_snd.add ((contDiff_logNearOne.of_le ENat.LEInfty.out).comp
         (contDiff_fst.mul (Complex.contDiff_exp.comp contDiff_snd.neg)))).comp_contMDiff
         (contMDiff_fst.prodMk_space (w₀.contMDiff.comp contMDiff_snd))⟩
   let Φ (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ := G.comp (f.prodMk ContMDiffMap.id)
@@ -169,16 +106,12 @@ theorem continuousAt_branchLog {f₀ : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf�
     exact ht.norm.eventually (gt_mem_nhds (by simpa using Real.two_pi_pos))
   have hEq : ∀ᶠ f in 𝓝 f₀, branchLog f x₀ = Φ f := by
     filter_upwards [h1, h2] with f hf1 hf2
-    -- Being uniformly close to `f₀` relative to `‖f₀‖`, `f` is nowhere zero.
-    have hf (x : M) : f x ≠ 0 := fun h ↦ by
-      have hx := hf1 x (mem_univ x)
-      rw [h, dist_zero_left] at hx
-      linarith [norm_pos_iff.2 (hf₀ x)]
     have hexp (x : M) : exp (Φ f x) = f x := by
       rw [hΦ_apply]
-      exact exp_add_logNearOne (exp_branchLog_apply hf₀ x₀ x) (hf x) (hf1 x (mem_univ x))
+      exact exp_add_logNearOne (exp_branchLog_apply hf₀ x₀ x) (hf1 x (mem_univ x))
     exact ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq (Φ f).contMDiff.continuous hexp
-      (eq_of_exp_eq_of_norm_sub_lt (by rw [hexp, exp_log (hf x₀)]) hf2)) x
+      (eq_of_exp_eq_of_norm_sub_lt (by rw [hexp, exp_log (hexp x₀ ▸ Complex.exp_ne_zero _)])
+        hf2)) x
   exact hΦ.continuousAt.congr (hEq.mono fun _ h ↦ h.symm)
 
 /-- On compact `M` and for `n ≤ ∞`, the branch of the logarithm is continuous in the function on
@@ -198,7 +131,7 @@ def nonvanishingEqOneNearContraction {s : Set M} (hs : IsPreconnected s) {x₀ :
       (ContinuousMap.const _ ⟨1, one_mem_nonvanishingEqOneNear s⟩)
       {⟨1, one_mem_nonvanishingEqOneNear s⟩} where
   toFun p := ⟨expMap.comp (((1 : ℝ) - p.1) • branchLog (p.2 : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x₀),
-    expMap_comp_smul_branchLog_mem hs hx₀ _ p.2⟩
+    expMap_comp_smul_branchLog_mem hs hx₀ (mem_nonvanishingEqOneNear.1 p.2.property).2 _⟩
   continuous_toFun := by
     have hb : Continuous fun f : nonvanishingEqOneNear I n s ↦
         branchLog (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x₀ :=
@@ -221,7 +154,7 @@ theorem nonvanishingEqOneNearContraction_apply {s : Set M} (hs : IsPreconnected 
     (hx₀ : x₀ ∈ s) (t : unitInterval) (f : nonvanishingEqOneNear I n s) (x : M) :
     (nonvanishingEqOneNearContraction hs hx₀ (t, f) : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x =
       exp ((1 - t : ℝ) • branchLog (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x₀ x) :=
-  (rfl)
+  expMap_apply _
 
 /-- **The nowhere-vanishing functions equal to `1` near a connected set form a contractible
 space**, on a compact, simply connected, locally path connected manifold, in the weak Whitney

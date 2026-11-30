@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.Complex.CoveringMap
+import Mathlib.Topology.Homotopy.Lifting
 
 /-!
-# Continuous logarithms on a topological space: local form and uniqueness
+# Continuous logarithms on a topological space: local form, uniqueness and existence
 
 A continuous logarithm of `g : X → ℂ` is a continuous `L : X → ℂ` with `exp ∘ L = g`. This file
-records two facts about such lifts along `Complex.exp` which hold on an arbitrary topological
-space, with no analytic structure on `X`.
+records facts about such lifts along `Complex.exp` which need no analytic structure on `X`: the
+first two hold on an arbitrary topological space, and the third on a simply connected, locally
+path connected one.
 
 ## Main statements
 
@@ -57,5 +61,15 @@ theorem _root_.ContinuousOn.eqOn_of_eqOn_exp_comp {X : Type*} [TopologicalSpace 
     (hx₀_eq : L₁ x₀ = L₂ x₀) : EqOn L₁ L₂ s :=
   Complex.isCoveringMap_exp.eqOn_of_comp_eqOn hs hL₁ hL₂ (fun _ hx ↦ Subtype.ext (heq hx))
     hx₀ hx₀_eq
+
+/-- **Continuous logarithms on simply connected spaces.** A nowhere-vanishing continuous function
+on a simply connected, locally path connected space has a unique continuous logarithm with
+principal value at `x₀`, since `Complex.exp` is a covering map of `{0}ᶜ`. -/
+theorem _root_.Continuous.existsUnique_continuousMap_exp_comp_eq {X : Type*} [TopologicalSpace X]
+    [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] {f : X → ℂ} (hf : Continuous f)
+    (h0 : ∀ x, f x ≠ 0) (x₀ : X) :
+    ∃! w : C(X, ℂ), w x₀ = Complex.log (f x₀) ∧ Complex.exp ∘ w = f :=
+  Complex.isCoveringMapOn_exp.existsUnique_continuousMap_lifts ⟨f, hf⟩ (Complex.exp_log (h0 x₀))
+    fun x ↦ h0 x
 
 end TauCeti

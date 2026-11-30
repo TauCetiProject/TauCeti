@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.BranchLog
 public import TauCeti.Geometry.Manifold.Instances.Rectangle
 import TauCeti.Topology.Order.Interval.Contractible
+import TauCeti.Topology.Order.Interval.LocallyPathConnected
 
 /-!
 # Nowhere-vanishing vector fields on a rectangle standard near the boundary

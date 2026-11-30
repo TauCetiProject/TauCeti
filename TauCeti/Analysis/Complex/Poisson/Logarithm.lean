@@ -19,10 +19,11 @@ import TauCeti.MeasureTheory.Integral.Circle.Prod
 # Herglotz representations of analytic logarithms and logarithmic derivatives
 
 Let `g : ℂ → ℂ` be analytic and zero-free on a neighbourhood of a closed disc `closedBall c R`.
-By `AnalyticOnNhd.exists_eqOn_exp_comp_closedBall` and `ContinuousOn.eqOn_of_eqOn_exp_comp` (in
-`TauCeti.Analysis.Complex.BranchLogRoot`), `g` admits a holomorphic logarithm `L` on a
-neighbourhood of `closedBall c R`, unique among continuous branches on `closedBall c R` once its
-value at a single point of the closed disc is fixed.
+By `AnalyticOnNhd.exists_eqOn_exp_comp_closedBall` (in `TauCeti.Analysis.Complex.BranchLogRoot`),
+`g` admits a holomorphic logarithm `L` on a neighbourhood of `closedBall c R`, and by
+`ContinuousOn.eqOn_of_eqOn_exp_comp` (in `TauCeti.Analysis.Complex.ContinuousLog.Lift`) it is
+unique among continuous branches on `closedBall c R` once its value at a single point of the
+closed disc is fixed.
 
 Because `(L w).re = Real.log ‖g w‖` wherever `Complex.exp (L w) = g w`, applying the Herglotz
 formula `DiffContOnCl.circleAverage_herglotzRieszKernel_smul_re_add` to `L` expresses `L`, `g`,

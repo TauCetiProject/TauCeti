@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Homotopy.Contractible
-public import Mathlib.Topology.Order.Real
 import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Topology.Algebra.Module.LocallyConvex
 
 /-!
-# Contractibility and local path-connectedness of closed real intervals
+# Contractibility of closed real intervals
 
-A closed interval `[a, b]` of `ℝ` is a convex subset of `ℝ`, so it is locally path connected
-(`Set.Icc.locallyPathConnectedSpace`) and, when it is nonempty, contractible
-(`Set.Icc.contractibleSpace`). Products of intervals, such as rectangles, inherit both properties
-from Mathlib's product instances.
+A closed interval `[a, b]` of `ℝ` is a convex subset of `ℝ`, so when it is nonempty it is
+contractible (`Set.Icc.contractibleSpace`). Products of intervals, such as rectangles, inherit
+this from Mathlib's product instance. Local path-connectedness of closed intervals is in
+`TauCeti.Topology.Order.Interval.LocallyPathConnected`.
 -/
 
 public section
@@ -30,9 +27,5 @@ variable {a b : ℝ}
 hypothesis is found, for instance, from `Fact (a ≤ b)`. -/
 instance contractibleSpace [Nonempty (Icc a b)] : ContractibleSpace (Icc a b) :=
   (convex_Icc a b).contractibleSpace (nonempty_coe_sort.1 ‹_›)
-
-/-- The interval `[a, b]` is locally path connected, as a convex subset of `ℝ`. -/
-instance locallyPathConnectedSpace : LocallyPathConnectedSpace (Icc a b) :=
-  Convex.locallyPathConnectedSpace ℝ (convex_Icc a b)
 
 end Set.Icc
