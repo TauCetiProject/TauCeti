@@ -88,7 +88,7 @@ private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
   have key (q : U) : ∃ b u w : B, u ∉ q.val.asIdeal ∧ w ∉ q.val.asIdeal ∧
       w * (b * t) = w * (u * x) := by
     obtain ⟨_, _⟩ := hU q.val q.property
-    exact IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' hT x t he q.val.asIdeal
+    exact IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' hT x t he q.val.asIdeal.primeCompl
   choose b u w hu hw hbu using key
   -- These fractions glue to a section of `Spec B` over `U`.
   let s : (structureSheafInType B B).obj.obj (op U) :=

@@ -49,8 +49,8 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `IsLocalization.finite_localizedModule_integralClosure`: if `B` is the localization of `A` at
   `M`, the integral closure of `A` in `B` becomes finite after localizing at `M`.
 * `TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk'`: an element of a localization of
-  `R` at nonzerodivisors which is integral over `R` lies in `R_q` for every prime `q` with `R_q`
-  an integrally closed domain.
+  `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
+  `P⁻¹R` integrally closed.
 -/
 
 public section
@@ -296,36 +296,36 @@ open scoped nonZeroDivisors
 variable {B : Type*} [CommRing B] {T : Submonoid B} {E : Type*} [CommRing E] [Algebra B E]
   [IsLocalization T E]
 
-/-- Let `q` be a prime of `B` with `B_q` an integrally closed domain, and `x / t` an element of a
-localization of `B` at nonzerodivisors which is integral over `B`. Then `x / t` lies in `B_q`:
-there are `b, u, w ∈ B` with `u, w ∉ q` and `w b t = w u x`. -/
+/-- Let `P` be a submonoid of `B` with `P⁻¹B` integrally closed, and `x / t` an element of a
+localization of `B` at nonzerodivisors which is integral over `B`. Then `x / t` lies in `P⁻¹B`:
+there are `b ∈ B` and `u, w ∈ P` with `w b t = w u x`. For `P` the complement of a prime `q`, this
+says that `x / t` lies in `B_q` when `B_q` is integrally closed. -/
 theorem IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' (hT : T ≤ B⁰) (x : B) (t : T)
-    (hx : IsIntegral B (IsLocalization.mk' E x t)) (q : Ideal B) [q.IsPrime]
-    [IsDomain (Localization.AtPrime q)] [IsIntegrallyClosed (Localization.AtPrime q)] :
-    ∃ b u w : B, u ∉ q ∧ w ∉ q ∧ w * (b * t) = w * (u * x) := by
-  let Bq := Localization.AtPrime q
-  let K := FractionRing Bq
-  -- Elements of `T` stay nonzero in the domain `B_q`, so they become units in its fraction field.
+    (hx : IsIntegral B (IsLocalization.mk' E x t)) (P : Submonoid B)
+    [IsIntegrallyClosed (Localization P)] :
+    ∃ b u w : B, u ∈ P ∧ w ∈ P ∧ w * (b * t) = w * (u * x) := by
+  let BP := Localization P
+  let K := FractionRing BP
+  -- Elements of `T` stay nonzerodivisors in `P⁻¹B`, so they become units in its total ring of
+  -- fractions.
   have hunit (s : T) : IsUnit (algebraMap B K s) := by
-    rw [IsScalarTower.algebraMap_apply B Bq K, isUnit_iff_ne_zero,
-      map_ne_zero_iff _ (IsFractionRing.injective Bq K)]
-    intro h
-    obtain ⟨c, hc⟩ := (IsLocalization.map_eq_zero_iff q.primeCompl Bq _).mp h
-    exact c.property (by rw [(mem_nonZeroDivisors_iff_right.mp (hT s.property)) c hc]; exact
-        q.zero_mem)
+    rw [IsScalarTower.algebraMap_apply B BP K]
+    exact IsLocalization.map_units K
+      (⟨_, IsLocalization.nonZeroDivisors_le_comap P BP (hT s.property)⟩ : BP⁰)
   let φ : E →ₐ[B] K := IsLocalization.liftAlgHom (M := T) (f := Algebra.ofId B K) hunit
-  -- The image of `x / t` in the fraction field of `B_q` is integral, hence lies in `B_q`.
-  obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := Bq) (K := K)).mp
-    ((hx.map φ).tower_top (A := Bq))
-  obtain ⟨⟨b, u⟩, rfl⟩ := IsLocalization.mk'_surjective q.primeCompl y
+  -- The image of `x / t` in the total ring of fractions of `P⁻¹B` is integral, hence lies in
+  -- `P⁻¹B`.
+  obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := BP) (K := K)).mp
+    ((hx.map φ).tower_top (A := BP))
+  obtain ⟨⟨b, u⟩, rfl⟩ := IsLocalization.mk'_surjective P y
   have hxt : φ (IsLocalization.mk' E x t) * algebraMap B K t = algebraMap B K x := by
     rw [← φ.commutes, ← map_mul, IsLocalization.mk'_spec, φ.commutes]
-  rw [← hy, IsScalarTower.algebraMap_apply B Bq K, IsScalarTower.algebraMap_apply B Bq K,
-    ← map_mul, (IsFractionRing.injective Bq K).eq_iff] at hxt
-  have hbt : algebraMap B Bq (b * t) = algebraMap B Bq (u * x) := by
-    rw [map_mul, map_mul, ← hxt, ← mul_assoc, mul_comm (algebraMap B Bq u),
+  rw [← hy, IsScalarTower.algebraMap_apply B BP K, IsScalarTower.algebraMap_apply B BP K,
+    ← map_mul, (IsFractionRing.injective BP K).eq_iff] at hxt
+  have hbt : algebraMap B BP (b * t) = algebraMap B BP (u * x) := by
+    rw [map_mul, map_mul, ← hxt, ← mul_assoc, mul_comm (algebraMap B BP u),
       IsLocalization.mk'_spec_mk]
-  obtain ⟨w, hw⟩ := (IsLocalization.eq_iff_exists q.primeCompl Bq).mp hbt
+  obtain ⟨w, hw⟩ := (IsLocalization.eq_iff_exists P BP).mp hbt
   exact ⟨b, u, w, u.property, w.property, hw⟩
 
 end IsIntegral
