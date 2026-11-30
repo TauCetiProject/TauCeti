@@ -70,7 +70,7 @@ private theorem bijective_fderiv_fst [FiniteDimensional ℝ E] [FiniteDimensiona
     have hv' : (WithLp.ofLp (R (fderiv ℝ f a v))).1 = 0 := by
       rw [← hv, hT]
       simp [R.comp_fderiv]
-    set c := (WithLp.ofLp (R (fderiv ℝ f a v))).2 with hc_def
+    set c := (WithLp.ofLp (R (fderiv ℝ f a v))).2
     have hvert : R (fderiv ℝ f a v) = c • R w := by
       rw [hR]
       apply WithLp.ofLp_injective
