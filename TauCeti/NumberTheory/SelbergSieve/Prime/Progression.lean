@@ -40,8 +40,8 @@ The upper bounds for primes in progressions obtained from this sieve are in
   and the remainder at `d`, as a count of supported multiples.
 * `BoundingSieve.abs_rem_primeProgression_le`: for `x ≥ 0` and `d` coprime to `k`, the remainder
   at `d` is at most `2` in absolute value, for every modulus including `0`.
-* `BoundingSieve.card_primesLE_filter_modEq_le`: the number of primes `p ≤ x` with
-  `p ≡ a (mod k)` is at most the sifted sum plus `⌊z⌋₊`.
+* `BoundingSieve.card_primesLE_filter_modEq_le_siftedSum_primeProgression_add`:
+  the number of primes `p ≤ x` with `p ≡ a (mod k)` is at most the sifted sum plus `⌊z⌋₊`.
 
 ## References
 
@@ -189,21 +189,20 @@ theorem siftedSum_primeProgression :
 /-- **Primes of a progression survive its sieve, except for those at most the cutoff.** The
 number of primes `p ≤ x` with `p ≡ a (mod k)` is at most the sifted sum plus `⌊z⌋₊`. No
 coprimality of `a` and `k` is needed. -/
-theorem card_primesLE_filter_modEq_le :
+theorem card_primesLE_filter_modEq_le_siftedSum_primeProgression_add :
     (#((Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD k])) : ℝ) ≤
       (primeProgression k a x z).siftedSum + ⌊z⌋₊ := by
   have hA : (Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD k]) =
       ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k])).filter Nat.Prime := by
     rw [Nat.primesLE_eq_filter_Ioc_zero, filter_comm]
-  have h : (#(((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k])).filter Nat.Prime) : ℝ) ≤
-      (primeProgression k a x z).siftedSum + Nat.primeCounting ⌊z⌋₊ :=
-    card_filter_prime_le_siftedSum_unitWeight_add ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k]))
-    (Nat.squarefree_prod_of_prime fun _ hp ↦ (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2) (x / k)
-    (N := ⌊z⌋₊) fun p hp hdvd ↦ ((prime_dvd_primeProgression_prodPrimes_iff (k := k) (a := a)
-      (x := x) (z := z) hp).1 (by rwa [primeProgression_prodPrimes])).1
-  have hπ : (Nat.primeCounting ⌊z⌋₊ : ℝ) ≤ ⌊z⌋₊ := by
-    exact_mod_cast Nat.primeCounting_le_self _
-  rw [hA]
-  exact h.trans (by linarith)
+  -- A prime of the progression is coprime to the sieving product or at most `⌊z⌋₊`.
+  have hsub := filter_prime_subset_filter_coprime_union ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k]))
+    (P := (primeProgression k a x z).prodPrimes) (N := ⌊z⌋₊) fun p hp hdvd ↦
+      ((prime_dvd_primeProgression_prodPrimes_iff (k := k) (a := a) (x := x) (z := z) hp).1
+        hdvd).1
+  have hcard := (card_le_card hsub).trans (card_union_le _ _)
+  rw [Nat.primesLE_card_eq_primeCounting] at hcard
+  rw [hA, siftedSum_primeProgression]
+  exact_mod_cast hcard.trans (Nat.add_le_add_left (Nat.primeCounting_le_self _) _)
 
 end BoundingSieve

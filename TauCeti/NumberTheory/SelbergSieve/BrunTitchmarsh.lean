@@ -282,7 +282,7 @@ theorem primeCountAP_le_div_log_add (k : ℕ) (a : ZMod k) {x z : ℝ} (hx : 0 �
       _ = x / (k.totient * Real.log z) := by
           field_simp
   calc (Chebyshev.primeCountAP k a x : ℝ) ≤ s.siftedSum + ⌊z⌋₊ :=
-        hcount ▸ BoundingSieve.card_primesLE_filter_modEq_le
+        hcount ▸ BoundingSieve.card_primesLE_filter_modEq_le_siftedSum_primeProgression_add
     _ ≤ (s.totalMass / s.diagonalMass z +
           ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < z ^ 2),
             (3 : ℝ) ^ ω d * |s.rem d|) + z :=

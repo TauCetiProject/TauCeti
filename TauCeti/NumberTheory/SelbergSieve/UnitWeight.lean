@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Arend Mellendijk, The Tau Ceti contributors
 -/
 module
 
@@ -33,6 +33,14 @@ primes in `A` with the sifted sum that every application to counting primes uses
   `P`.
 * `BoundingSieve.card_filter_prime_le_siftedSum_unitWeight_add`: if every prime factor of `P` is
   at most `N`, the number of primes in `A` is at most the sifted sum plus `π(N)`.
+
+## References
+
+* The construction (unit weights with the density `(ζ).pdiv .id`) and the comparison of primes
+  with the sifted sum are adapted from
+  [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
+  (https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/7c7892801a0937aa6925e531a5e2c105bd20690b/PrimeNumberTheoremAnd/BrunTitchmarsh.lean),
+  where they are stated for the sieve of an interval.
 -/
 
 public noncomputable section
@@ -132,7 +140,7 @@ theorem siftedSum_unitWeight :
 variable {P} in
 /-- If every prime factor of `P` is at most `N`, a prime of `A` is coprime to `P` or at most
 `N`. -/
-theorem filter_prime_subset_filter_coprime_union {N : ℕ}
+theorem _root_.Finset.filter_prime_subset_filter_coprime_union {N : ℕ}
     (hN : ∀ p : ℕ, p.Prime → p ∣ P → p ≤ N) :
     A.filter Nat.Prime ⊆ A.filter (Nat.Coprime P) ∪ Nat.primesLE N := by
   intro p hp
