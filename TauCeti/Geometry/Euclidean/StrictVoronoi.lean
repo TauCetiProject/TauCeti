@@ -70,6 +70,13 @@ theorem affineIndependent_of_pairwise_norm_sub_eq {ι : Type*}
     exact Finset.sum_congr rfl fun j hjS ↦ (hall j hjS).symm
   exact (mul_eq_zero.mp hz).resolve_left hcard
 
+/-- Comparing distances from two sites is equivalent to a strict affine bisector inequality. -/
+theorem norm_sub_lt_norm_sub_iff_inner_lt {x p q : E} :
+    ‖x - p‖ < ‖x - q‖ ↔ ⟪x, q - p⟫ < (‖q‖ ^ 2 - ‖p‖ ^ 2) / 2 := by
+  rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real x p, norm_sub_sq_real x q,
+    inner_sub_right]
+  constructor <;> intro h <;> linarith
+
 /-- Relative to an equidistant centre, the strict Voronoi comparison is a strict affine
 half-space. -/
 theorem norm_sub_lt_norm_sub_iff_inner_sub_lt_zero {x p q c : E}
@@ -78,15 +85,10 @@ theorem norm_sub_lt_norm_sub_iff_inner_sub_lt_zero {x p q c : E}
   have hp : x - p = (x - c) - (p - c) := by abel
   have hq : x - q = (x - c) - (q - c) := by abel
   have hqp : q - p = (q - c) - (p - c) := by abel
-  have hin : ⟪x - c, q - p⟫ = ⟪x - c, q - c⟫ - ⟪x - c, p - c⟫ := by
-    rw [hqp]
-    exact inner_sub_right ..
-  rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), hp, hq,
-    norm_sub_sq_real (x - c) (p - c), norm_sub_sq_real (x - c) (q - c), h, hin]
-  constructor <;> intro h <;> linarith
+  rw [hp, hq, norm_sub_lt_norm_sub_iff_inner_lt, h, sub_self, zero_div, hqp]
 
-/-- The open Voronoi cell consists of the points strictly closer to the selected centre
-than to every other centre. -/
+/-- The strict Voronoi cell consists of the points strictly closer to the selected centre
+than to every other centre. For finite families see `isOpen_strictVoronoiCell`. -/
 def strictVoronoiCell {ι : Type*} (p : ι → E) (i : ι) : Set E :=
   {x | ∀ j, j ≠ i → ‖x - p i‖ < ‖x - p j‖}
 
@@ -105,7 +107,7 @@ theorem exists_norm_sub_eq_of_pairwise_norm_sub_eq {n : ℕ}
   exact ⟨s.circumcenter, s.circumradius, fun i ↦
     (dist_eq_norm (p i) s.circumcenter).symm.trans (s.dist_circumcenter_eq_circumradius i)⟩
 
-/-- When the centres lie on a common sphere, each open Voronoi cell is an intersection
+/-- When the centres lie on a common sphere, each strict Voronoi cell is an intersection
 of strict half-spaces through the circumcentre. -/
 theorem strictVoronoiCell_eq_iInter {ι : Type*} (p : ι → E) (i : ι)
     {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) :
@@ -116,7 +118,7 @@ theorem strictVoronoiCell_eq_iInter {ι : Type*} (p : ι → E) (i : ι)
   exact forall_congr' fun j ↦ forall_congr' fun _ ↦
     norm_sub_lt_norm_sub_iff_inner_sub_lt_zero ((h i).trans (h j).symm)
 
-/-- Positive homotheties of the centres about their circumcentre preserve each open
+/-- Positive homotheties of the centres about their circumcentre preserve each strict
 Voronoi cell. -/
 theorem strictVoronoiCell_homothety {ι : Type*} (p : ι → E) (i : ι) {c : E} {r t : ℝ}
     (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
@@ -144,17 +146,16 @@ theorem isOpen_strictVoronoiCell {ι : Type*} [Finite ι] (p : ι → E) (i : ι
   rw [he]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (by fun_prop) (by fun_prop)
 
-/-- If all centres are at a common distance from `c`, every open Voronoi cell is convex. -/
-theorem convex_strictVoronoiCell {ι : Type*} (p : ι → E) (i : ι)
-    {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) : Convex ℝ (strictVoronoiCell p i) := by
-  rw [strictVoronoiCell_eq_iInter p i h]
-  refine convex_iInter fun j ↦ ?_
-  have he : {x | ⟪x - c, p j.val - p i⟫ < 0} =
-      {x | ⟪x, p j.val - p i⟫ < ⟪c, p j.val - p i⟫} := by
+/-- Strict Voronoi cells are convex for arbitrary families of centres. -/
+theorem convex_strictVoronoiCell {ι : Type*} (p : ι → E) (i : ι) :
+    Convex ℝ (strictVoronoiCell p i) := by
+  have he : strictVoronoiCell p i = ⋂ j : {j : ι // j ≠ i},
+      {x | ⟪x, p j.val - p i⟫ < (‖p j.val‖ ^ 2 - ‖p i‖ ^ 2) / 2} := by
     ext x
-    simp only [mem_ofPred_eq, inner_sub_left, sub_neg]
+    simp only [mem_strictVoronoiCell, mem_iInter, mem_ofPred_eq, Subtype.forall]
+    exact forall_congr' fun j ↦ forall_congr' fun _ ↦ norm_sub_lt_norm_sub_iff_inner_lt
   rw [he]
-  exact convex_halfSpace_lt (f := fun x ↦ ⟪x, p j.val - p i⟫)
+  exact convex_iInter fun j ↦ convex_halfSpace_lt (f := fun x ↦ ⟪x, p j.val - p i⟫)
     ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
 
 /-- The cell is a cone from its circumcentre: moving along a ray by a positive factor
