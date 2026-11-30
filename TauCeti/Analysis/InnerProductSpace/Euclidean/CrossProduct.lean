@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.SkewAdjoint
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Orientation
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.CrossProduct
@@ -41,6 +42,8 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
 * `TauCeti.coe_euclideanSoThreeEquiv`: the hat map sends `u` to the infinitesimal rotation
   `TauCeti.euclideanCrossProduct u`.
+* `TauCeti.sub_adjoint_apply_eq_euclideanCrossProduct`: for an operator `A` on `ℝ³`, the operator
+  `A - A†` is an explicit cross product, the pointwise form of the curl.
 * `TauCeti.lie_euclideanSoThreeEquiv`: the hat map carries the cross product to the commutator.
 -/
 
@@ -132,6 +135,26 @@ theorem euclideanSoThreeEquiv_symm_apply
   obtain ⟨u, rfl⟩ := euclideanSoThreeEquiv.surjective A
   ext i
   fin_cases i <;> simp [cross_apply]
+
+/-- **For an operator `A` on `ℝ³`, the operator `A - A†` is a cross product**: it is the cross
+product with the vector of differences of opposite entries of `A`. For the derivative `A = Du` of
+a vector field this vector is the curl `(∂₁u₂ - ∂₂u₁, ∂₂u₀ - ∂₀u₂, ∂₀u₁ - ∂₁u₀)`. -/
+theorem sub_adjoint_apply_eq_euclideanCrossProduct
+    (A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) (v : EuclideanSpace ℝ (Fin 3)) :
+    (A - ContinuousLinearMap.adjoint A) v = euclideanCrossProduct (toLp 2
+      ![A (EuclideanSpace.single 1 1) 2 - A (EuclideanSpace.single 2 1) 1,
+        A (EuclideanSpace.single 2 1) 0 - A (EuclideanSpace.single 0 1) 2,
+        A (EuclideanSpace.single 0 1) 1 - A (EuclideanSpace.single 1 1) 0]) v := by
+  have hA (i : Fin 3) : A v i = ∑ k, v k * A (EuclideanSpace.single k 1) i := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin 3) ℝ).sum_repr v]
+    simp [map_sum]
+  have hA' (i : Fin 3) : ContinuousLinearMap.adjoint A v i =
+      ∑ k, v k * A (EuclideanSpace.single i 1) k := by
+    have h := ContinuousLinearMap.adjoint_inner_right A (EuclideanSpace.single i (1 : ℝ)) v
+    simpa [PiLp.inner_apply, EuclideanSpace.inner_single_left] using h
+  ext i
+  rw [sub_apply, PiLp.sub_apply, hA, hA']
+  fin_cases i <;> simp [cross_apply, Fin.sum_univ_three] <;> ring
 
 /-- **The hat map carries the cross product to the commutator**: `⁅û, v̂⁆ = (u ⨯₃ v)^`. This is
 the matrix identity `TauCeti.lie_soThreeEquiv` transported along the standard basis. -/

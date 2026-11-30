@@ -12,11 +12,13 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.MeasureTheory.Function.Morrey
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.CompactSupport
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Kernel
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
@@ -82,8 +84,9 @@ homogeneous of degree `1 - d`. This is how zero-order terms with Morrey coeffici
 Pairing the convolution with `∂ᵢφ` and exchanging the integrals
 (`TauCeti.integral_mul_convolution_eq_integral_mul_integral_left_comp_sub`) moves the derivative
 onto the kernel with pole `t`. Summed over an orthonormal basis, the kernel terms give
-`-(d μ(B(0, 1)))⁻¹ ∫ ‖x - t‖⁻ᵈ φ'(x)(x - t) dx`, which is `φ(t)` by the radial fundamental theorem
-of calculus (`TauCeti.integral_norm_rpow_neg_finrank_mul_fderiv_apply_self`). The norm of the
+`-(d μ(B(0, 1)))⁻¹ ∫ ‖x - t‖⁻ᵈ φ'(x)(x - t) dx`, which is `φ(t)` because the divergence of
+`-K = TauCeti.divergenceKernel μ` is the Dirac mass
+(`TauCeti.integral_inner_divergenceKernel_gradient`). The norm of the
 field is pointwise at most a multiple of the Riesz potential `I₁ |h|`
 (`TauCeti.rieszPotential`), which the Hardy–Littlewood–Sobolev inequality
 (`TauCeti.exists_eLpNorm_rieszPotential_le`) bounds in `Lᵖ`.
@@ -117,62 +120,38 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
   {μ : Measure E}
 
 /-- The component in the direction `v` of the kernel `-(d μ(B(0, 1)))⁻¹ ‖x‖⁻ᵈ x`, the gradient of
-the Newtonian kernel normalized by `μ`. -/
+the Newtonian kernel normalized by `μ`. This is minus a component of
+`TauCeti.divergenceKernel`. -/
 private noncomputable def divKernel (μ : Measure E) (v x : E) : ℝ :=
-  -(((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (‖x‖ ^ (-(finrank ℝ E : ℝ)) * ⟪x, v⟫_ℝ))
+  -⟪divergenceKernel μ x, v⟫_ℝ
 
-private theorem measurable_divKernel [BorelSpace E] (μ : Measure E) (v : E) :
-    Measurable (divKernel μ v) := by
-  unfold divKernel
-  exact (((continuous_norm.measurable.pow_const _).mul
-    (continuous_id.inner continuous_const).measurable).const_mul _).neg
+private theorem measurable_divKernel [FiniteDimensional ℝ E] [BorelSpace E] (μ : Measure E)
+    (v : E) : Measurable (divKernel μ v) :=
+  ((measurable_divergenceKernel μ).inner measurable_const).neg
 
 private theorem divKernel_neg (μ : Measure E) (v x : E) :
     divKernel μ v (-x) = -divKernel μ v x := by
-  simp only [divKernel, norm_neg, inner_neg_left, mul_neg, neg_neg]
+  simp [divKernel]
 
 /-- The kernel component is bounded by a multiple of `‖x‖ ^ (1 - d)`. -/
 private theorem abs_divKernel_le (μ : Measure E) (v x : E) :
     |divKernel μ v x| ≤
       ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * ‖v‖ * ‖x‖ ^ (1 - (finrank ℝ E : ℝ)) := by
-  have hc : 0 ≤ ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ := by positivity
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp only [divKernel, inner_zero_left, mul_zero, neg_zero, abs_zero]
-    positivity
-  have hx' : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  rw [divKernel, abs_neg, abs_mul, abs_of_nonneg hc, abs_mul,
-    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _), mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ hc
-  calc ‖x‖ ^ (-(finrank ℝ E : ℝ)) * |⟪x, v⟫_ℝ| ≤ ‖x‖ ^ (-(finrank ℝ E : ℝ)) * (‖x‖ * ‖v‖) := by
-        gcongr
-        exact abs_real_inner_le_norm x v
-    _ = ‖v‖ * ‖x‖ ^ (1 - (finrank ℝ E : ℝ)) := by
-        rw [show 1 - (finrank ℝ E : ℝ) = -(finrank ℝ E : ℝ) + 1 by ring,
-          Real.rpow_add_one hx'.ne']
-        ring
+  rw [divKernel, abs_neg, mul_right_comm]
+  exact (abs_real_inner_le_norm _ _).trans <|
+    mul_le_mul_of_nonneg_right (norm_divergenceKernel_le μ x) (norm_nonneg v)
 
-private theorem locallyIntegrable_divKernel [FiniteDimensional ℝ E] [BorelSpace E] [Nontrivial E]
-    (μ : Measure E) [μ.IsAddHaarMeasure]
-    (v : E) : LocallyIntegrable (divKernel μ v) μ := by
-  refine locallyIntegrable_of_norm_le_rpow (μ := μ) finrank_pos
-    (C := ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * ‖v‖)
-    (α := (finrank ℝ E : ℝ) - 1) (by linarith) (ae_of_all _ fun x ↦ ?_)
-    (measurable_divKernel μ v).aestronglyMeasurable
-  rw [Real.norm_eq_abs, neg_sub]
-  exact abs_divKernel_le μ v x
+private theorem locallyIntegrable_divKernel [FiniteDimensional ℝ E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] (v : E) : LocallyIntegrable (divKernel μ v) μ :=
+  ((locallyIntegrable_divergenceKernel μ).inner_const (𝕜 := ℝ) v).neg
 
-/-- Summed over an orthonormal basis, the kernel components pair with the derivative of `φ` to the
-radial integrand `-(d μ(B(0, 1)))⁻¹ ‖x‖⁻ᵈ φ'(y)(x)`. -/
+/-- Summed over an orthonormal basis, the kernel components pair with the derivative of `φ` to
+minus the pairing of the kernel with the gradient. -/
 private theorem sum_fderiv_mul_divKernel {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (μ : Measure E) (L : E →L[ℝ] ℝ) (x : E) :
-    ∑ i, L (b i) * divKernel μ (b i) x =
-      -((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (‖x‖ ^ (-(finrank ℝ E : ℝ)) * L x) := by
-  have hx : L x = ∑ i, ⟪x, b i⟫_ℝ * L (b i) := by
-    conv_lhs => rw [← b.sum_repr' x]
-    simp [map_sum, real_inner_comm]
-  simp_rw [divKernel, hx, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ring
+    ∑ i, L (b i) * divKernel μ (b i) x = -L (divergenceKernel μ x) := by
+  conv_rhs => rw [← b.sum_repr' (divergenceKernel μ x)]
+  simp [divKernel, real_inner_comm, mul_comm]
 
 /-- The pairing of the kernel with pole `t` against the derivatives of `φ` along an orthonormal
 basis gives back `φ(t)`: `-div K = δ` in the sense of distributions. -/
@@ -194,20 +173,14 @@ private theorem sum_integral_fderiv_mul_divKernel_sub [FiniteDimensional ℝ E] 
     simpa only [sub_add_cancel] using hy.comp_sub_right t
   rw [← integral_finsetSum _ fun i _ ↦ hint i]
   simp_rw [sum_fderiv_mul_divKernel b μ]
-  rw [integral_const_mul]
-  -- The radial fundamental theorem of calculus, with the pole moved to `t`.
-  have hrad := integral_norm_rpow_neg_finrank_mul_fderiv_apply_self (μ := μ)
-    (f := fun y ↦ φ (y + t)) (hφ.comp (contDiff_id.add contDiff_const))
-    (hφc.comp_homeomorph (Homeomorph.addRight t))
-  simp only [fderiv_comp_add_right, zero_add] at hrad
+  -- The kernel has divergence `δ₀`; move the pole to `t`.
+  have hdiv := integral_inner_divergenceKernel_gradient (μ := μ) (φ := fun y ↦ φ (y + t))
+    (hφ.comp (contDiff_id.add contDiff_const)) (hφc.comp_homeomorph (Homeomorph.addRight t))
+  simp only [inner_gradient_right, conj_trivial, fderiv_comp_add_right, zero_add] at hdiv
   have hshift := integral_add_right_eq_self (μ := μ)
-    (fun x ↦ ‖x - t‖ ^ (-(finrank ℝ E : ℝ)) * fderiv ℝ φ x (x - t)) t
+    (fun x ↦ fderiv ℝ φ x (divergenceKernel μ (x - t))) t
   simp only [add_sub_cancel_right] at hshift
-  rw [← hshift, hrad]
-  have hvol : 0 < μ.real (ball (0 : E) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-  have hd : (0 : ℝ) < finrank ℝ E := by exact_mod_cast finrank_pos
-  field_simp
+  rw [integral_neg, ← hshift, hdiv, neg_neg]
 
 /-- The gradient of the Newtonian potential of `h`, assembled from its components along an
 orthonormal basis. -/
@@ -268,7 +241,7 @@ private theorem enorm_divField_le [FiniteDimensional ℝ E] [BorelSpace E] [μ.I
 /-- Pairing the kernel with pole `t` against a continuous compactly supported `ψ` is continuous in
 the pole: up to sign it is the convolution of the kernel with `ψ`. -/
 private theorem continuous_integral_mul_divKernel_sub [FiniteDimensional ℝ E] [BorelSpace E]
-    [Nontrivial E] [μ.IsAddHaarMeasure] (v : E) {ψ : E → ℝ} (hψ : Continuous ψ)
+    [μ.IsAddHaarMeasure] (v : E) {ψ : E → ℝ} (hψ : Continuous ψ)
     (hψc : HasCompactSupport ψ) : Continuous fun t ↦ ∫ x, ψ x * divKernel μ v (x - t) ∂μ := by
   have hcont := hψc.continuous_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ)
     (locallyIntegrable_divKernel μ v) hψ
@@ -346,7 +319,7 @@ private theorem abs_divKernel_sub_le (μ : Measure E) (v : E) {z w : E}
   have heq : divKernel μ v z - divKernel μ v w =
       -(((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ *
         ⟪‖z‖ ^ (-(finrank ℝ E : ℝ)) • z - ‖w‖ ^ (-(finrank ℝ E : ℝ)) • w, v⟫_ℝ) := by
-    simp only [divKernel, inner_sub_left, real_inner_smul_left]
+    simp only [divKernel, divergenceKernel_apply, inner_sub_left, real_inner_smul_left]
     ring
   rw [heq, abs_neg, abs_mul, abs_of_nonneg hc, mul_assoc]
   gcongr
@@ -661,7 +634,7 @@ theorem exists_holderWith_and_integral_inner_gradient_eq_of_morreyNormPow_le
 /-- The field of an integrable, compactly supported datum is almost everywhere strongly
 measurable. -/
 private theorem aestronglyMeasurable_divField [FiniteDimensional ℝ E] [BorelSpace E]
-    [Nontrivial E] [μ.IsAddHaarMeasure] {h : E → ℝ} (hhi : Integrable h μ)
+    [μ.IsAddHaarMeasure] {h : E → ℝ} (hhi : Integrable h μ)
     (hhc : HasCompactSupport h) : AEStronglyMeasurable (divField μ h) μ := by
   simp only [funext (divField_apply μ h)]
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦

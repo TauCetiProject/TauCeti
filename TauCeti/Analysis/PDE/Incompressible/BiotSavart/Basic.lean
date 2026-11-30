@@ -44,6 +44,9 @@ splitting at the radii `2r` and `max 1 (2r)` around `x`, where `r = ‖x - y‖`
 kernels are integrated separately, and further out the difference of the kernels is at most
 `r / (π ‖x - z‖²)`, whose integral over the annulus `2r < ‖x - z‖ < 1` is `2 r log (1 / (2r))`.
 
+For every integrable `ω`, the field `K ⋆ ω` is solenoidal with vorticity `ω`; this and the
+Biot–Savart law itself are in `TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar`.
+
 The log-Lipschitz modulus satisfies Osgood's condition, which is what makes the flow of `u`
 unique; this is the basis of Yudovich's theory of two-dimensional Euler flows with bounded
 vorticity.
