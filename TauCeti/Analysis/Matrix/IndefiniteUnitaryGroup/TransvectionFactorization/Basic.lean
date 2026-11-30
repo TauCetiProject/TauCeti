@@ -12,12 +12,13 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Data.Fintype.Sort
+import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
@@ -350,6 +351,37 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
         exact mul_nonneg hτ (hx_sign k))
       linarith
     exact log_character_bound_of_nonneg hB hB₂ hsum_all hsign hsum_pos hlog_ge hy
+
+/-- Positivity of any down-closed prefix factor `1 - c * ∑ l ∈ S with q l, x l` for a zero-sum
+signed family satisfying `1 - c * ∑ l ∈ S with s l = 1, x l = r` with `0 < r`. -/
+private theorem one_sub_mul_sum_filter_pos {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {S : Finset ι} {s : ι → ℤˣ} {x : ι → R} {c r : R}
+    (hx_sign : ∀ k ∈ S, 0 ≤ (s k : R) * x k) (hsum_x : ∑ k ∈ S, x k = 0)
+    (hpos_eq : 1 - c * ∑ l ∈ S with s l = 1, x l = r) (hr : 0 < r)
+    (q : ι → Prop) [DecidablePred q] (hq : ∀ i ∈ S, ∀ j ∈ S, s i = 1 → s j = -1 → q j → q i) :
+    0 < 1 - c * ∑ l ∈ S with q l, x l := by
+  have := nontrivial_of_lt _ _ hr
+  have hnn : 0 ≤ ∑ l ∈ S with q l, x l :=
+    sum_filter_nonneg_of_sum_eq_zero (S := S) (p := fun k ↦ s k = 1) (q := q)
+      (fun i hi j hj hsi hsj hqj ↦ hq i hi j hj hsi (Int.units_ne_iff_eq_neg.mp hsj) hqj)
+      hsum_x (fun k hk hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)).1 hsk)
+      (fun k hk hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)).2 hsk)
+  have hle : ∑ l ∈ S with q l, x l ≤ ∑ l ∈ S with s l = 1, x l := by
+    rw [Finset.sum_filter, Finset.sum_filter]
+    refine Finset.sum_le_sum fun l hl ↦ ?_
+    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l hl)
+    split_ifs with hql hsl hsl
+    · exact le_rfl
+    · exact hs.2 hsl
+    · exact hs.1 hsl
+    · exact le_rfl
+  rcases le_total c 0 with hc | hc
+  · have hcmul : c * ∑ l ∈ S with q l, x l ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hc hnn
+    exact lt_of_lt_of_le zero_lt_one (by
+      rw [sub_eq_add_neg]; exact le_add_of_nonneg_right (neg_nonneg.mpr hcmul))
+  · have hcmul : c * ∑ l ∈ S with q l, x l ≤ c * ∑ l ∈ S with s l = 1, x l :=
+      mul_le_mul_of_nonneg_left hle hc
+    exact hr.trans_le (hpos_eq ▸ sub_le_sub_left hcmul 1)
 
 /-- **Completing-squares factorization with diagonal character decay.** Let `o : n → α` be an
 injective ranking into a linear order putting signs `+1` before `-1`, let `u : n → ℤ` have gap `1`

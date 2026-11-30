@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Data.Fin.Rev
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Fintype.Sort
 
 /-!

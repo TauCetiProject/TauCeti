@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import TauCeti.Data.Fintype.Sort
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Filtered products

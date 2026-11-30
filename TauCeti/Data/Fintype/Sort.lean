@@ -19,9 +19,7 @@ order (`Equiv.Perm.existsUnique_strictMono_comp`). It is obtained from the order
 the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
 
 Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
-the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`). For any
-injective map `o : n → α` into a linear order, `{j | o j ≤ o k} = insert k {j | o j < o k}`
-(`Finset.filter_le_eq_insert_filter_lt`).
+the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
 -/
 
 public section
@@ -65,15 +63,5 @@ theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
     ← Finset.card_image_of_injective T e.injective]
   have h := (Fin.lt_card_filter_univ_iff_apply_of_imp p hp (j := j)).symm
   simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
-
-/-- For an injective map `o : n → α` into a linear order, the closed initial segment
-`{j | o j ≤ o k}` is `insert k {j | o j < o k}`. -/
-theorem filter_le_eq_insert_filter_lt {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α]
-    {o : n → α} (ho : Function.Injective o) (k : n) :
-    Finset.univ.filter (fun j : n ↦ o j ≤ o k) =
-      insert k (Finset.univ.filter fun j : n ↦ o j < o k) := by
-  ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, le_iff_lt_or_eq,
-    ho.eq_iff, or_comm]
 
 end Finset
