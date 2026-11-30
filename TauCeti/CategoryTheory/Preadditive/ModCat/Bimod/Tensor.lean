@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Currying
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Opposite
 
