@@ -257,6 +257,21 @@ theorem spectralSequence_first_page_d_homologyπ (p q k : ℤ) (hn : p + (q + 1)
   rw [h]
   exact B.chainComplexOnShortComplex_δ_homologyπ _ _ _ _ _ _ _ _ _ _ k z z' hz'
 
+include hboundary hpushforward in
+/-- The part on a band `t` of the Bott differential of a chain of total degree `k + 1` is a chain
+of total degree `k` on the band. -/
+theorem restrictProj_differential_mem_totalDegree (t : Set ℝ) [t.OrdConnected]
+    [DecidablePred (· ∈ t)] {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S (k + 1)) :
+    restrictProj R (fun C ↦ v C ∈ t) (B.differential x) ∈
+      (B.restrict (fun C ↦ v C ∈ t)
+        (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv t)).totalDegree
+          (restrictGrading (fun C ↦ v C ∈ t) S) k := by
+  have hdx := B.differential_mem_totalDegree hboundary hpushforward hx
+  refine (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
+    (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial
+  rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
+  simpa using (mem_totalDegree_iff _ _).1 hdx C
+
 /-! ### Bott data with zero boundary -/
 
 section ZeroBoundary
@@ -322,13 +337,9 @@ private theorem spectralSequenceFirstPageXIsoX_hom_page_two_d_aux (p q k : ℤ)
   -- the part of the Bott differential of `x` on the lower band, as a chain of the lower band
   obtain ⟨y, hy⟩ : ∃ y : (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).X k,
       y.val =
-      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) := by
-    have hx := B.differential_mem_totalDegree hboundary hpushforward
-      (B.restrict_totalDegree_le_totalDegree _ _ (k + 1) x.property)
-    refine ⟨⟨_, (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
-      (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial⟩, rfl⟩
-    rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
-    simpa using (mem_totalDegree_iff _ _).1 hx C
+      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) :=
+    ⟨⟨_, B.restrictProj_differential_mem_totalDegree v hv hboundary hpushforward
+      (Ioc (a q) (a (q + 1))) (B.restrict_totalDegree_le_totalDegree _ _ (k + 1) x.property)⟩, rfl⟩
   -- the cycle `z'` of the lower band with underlying chain `y`
   set z' := ((B.complexOn v hv hboundary hpushforward
     (Ioc (a q) (a (q + 1)))).iCyclesIso k _ rfl

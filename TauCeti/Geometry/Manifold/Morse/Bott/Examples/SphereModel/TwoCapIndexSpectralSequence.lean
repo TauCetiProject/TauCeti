@@ -40,9 +40,9 @@ degree and `Eʳ` the page numbered `r + 1`, so that `(p, q)` is `(s, t) = (q + 1
   `TauCeti.BottChainData.twoCapSphereIndexEquatorOnePageThreeEquiv`).
 * **The second differential** `d₂ : E²_(2,0) = R² → E²_(0,1) = R` is `(a, b) ↦ a + b`
   (`TauCeti.BottChainData.twoCapSphereIndexEquatorOnePageThreeEquiv_page_three_d`): by
-  `TauCeti.BottChainData.page_d_toSpectralSequencePageX_homologyπ` it is read off the Bott
-  differential `(a + b) [C]` of the chain `a N + b S`. It is onto, with kernel spanned by `N - S`.
-  In the critical-value filtration the same map is the first differential
+  `TauCeti.BottChainData.page_d_toSpectralSequencePageX_XIsoHomologyOfDEqZero` it is read off the
+  Bott differential `(a + b) [C]` of the chain `a N + b S`. It is onto, with kernel spanned by
+  `N - S`. In the critical-value filtration the same map is the first differential
   (`TauCeti.BottChainData.twoCapSphereEquatorOneEquiv_page_two_d`).
 * **`E³ = E^∞`.** From the page numbered `4` on, only `R` at `(-3, 1)`, the multiples of `N - S`,
   and `R` at `(1, -1)`, the point class of the equator, survive
@@ -155,14 +155,6 @@ private noncomputable abbrev polesBand :=
     ((twoCapSphere R).pushforward_eq_zero_of_natCast_rank_le
       twoCapSphere_pushforward_eq_zero_of_rank_le) twoCapSphere_boundary_mem
     twoCapSphere_pushforward_mem (Ioc ((0 : ℤ) : ℝ) ((2 : ℤ) : ℝ))
-
-variable (R) in
-/-- The Bott complex of the band `Ioc (-2) 0` of the equator. -/
-private noncomputable abbrev equatorBand :=
-  (twoCapSphere R).complexOn (fun C ↦ ((twoCapSphere R).rank C : ℝ))
-    ((twoCapSphere R).pushforward_eq_zero_of_natCast_rank_le
-      twoCapSphere_pushforward_eq_zero_of_rank_le) twoCapSphere_boundary_mem
-    twoCapSphere_pushforward_mem (Ioc ((-2 : ℤ) : ℝ) ((0 : ℤ) : ℝ))
 
 variable (R) in
 /-- The representatives of the third page at the poles, by the band `Ioc 0 2` of the poles. -/
@@ -306,42 +298,13 @@ private theorem twoCapSphereIndexEquatorOnePageThreeXIso_hom_page_three_d
       restrictProj R (fun C ↦ ((twoCapSphere R).rank C : ℝ) ∈ Ioc ((-2 : ℤ) : ℝ) ((0 : ℤ) : ℝ))
         ((twoCapSphere R).differential c.val) := by
   have := isIso_equatorRep (R := R)
-  -- the cycle `z` of the poles with underlying chain `c`
-  set z := ((polesBand R).iCyclesIso 2 _ rfl ((twoCapSphere R).complexOn_d_eq_zero _ _ _ _
-    twoCapSphere_boundary _ rank_eq_of_mem_Ioc_zero_two _ _)).inv.hom c
-  have hz : ((polesBand R).iCycles 2).hom z = c := by
-    simp only [z, ← ModuleCat.comp_apply, iCyclesIso_inv_hom_id, ModuleCat.id_apply]
-  -- the part of the Bott differential of `c` on the equator, as a chain of the equator
-  obtain ⟨y, hy⟩ : ∃ y : (equatorBand R).X 1, y.val = restrictProj R
-      (fun C ↦ ((twoCapSphere R).rank C : ℝ) ∈ Ioc ((-2 : ℤ) : ℝ) ((0 : ℤ) : ℝ))
-      ((twoCapSphere R).differential c.val) := by
-    have hx := (twoCapSphere R).differential_mem_totalDegree twoCapSphere_boundary_mem
-      twoCapSphere_pushforward_mem
-      ((twoCapSphere R).restrict_totalDegree_le_totalDegree _ _ 2 c.property)
-    refine ⟨⟨_, (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
-      (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial⟩, rfl⟩
-    rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
-    simpa using (mem_totalDegree_iff _ _).1 hx C
-  -- the cycle `z'` of the equator with underlying chain `y`
-  set z' := ((equatorBand R).iCyclesIso 1 _ rfl ((twoCapSphere R).complexOn_d_eq_zero _ _ _ _
-    twoCapSphere_boundary _ rank_eq_of_mem_Ioc_neg_two_zero _ _)).inv.hom y
-  have hz' : ((equatorBand R).iCycles 1).hom z' = y := by
-    simp only [z', ← ModuleCat.comp_apply, iCyclesIso_inv_hom_id, ModuleCat.id_apply]
-  have hd := (twoCapSphere R).page_d_toSpectralSequencePageX_homologyπ _
+  exact (twoCapSphere R).page_d_toSpectralSequencePageX_XIsoHomologyOfDEqZero _
     ((twoCapSphere R).pushforward_eq_zero_of_natCast_rank_le
       twoCapSphere_pushforward_eq_zero_of_rank_le) twoCapSphere_boundary_mem
-    twoCapSphere_pushforward_mem (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono 3 (by norm_num) (-3) 1 0
-    (-1) (-2) 0 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (-2) (-1)
-    (by norm_num) (by norm_num) 2 1 (by norm_num) (by norm_num) z z' (by rw [hz', hz, hy])
-  -- under the identifications of the third page with the chains, `c` is the class of `z`, and the
-  -- class of `z'` is its underlying chain `y`
-  simp only [twoCapSphereIndexPolesPageThreeXIso, twoCapSphereIndexEquatorOnePageThreeXIso,
-    Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, asIso_hom, asIso_inv,
-    XIsoHomologyOfDEqZero_hom, XIsoHomologyOfDEqZero_inv, ModuleCat.hom_comp,
-    LinearMap.comp_apply, polesRep, equatorRep]
-  rw [hd]
-  rw [← ModuleCat.comp_apply _ (inv _), IsIso.hom_inv_id, ModuleCat.id_apply,
-    ← ModuleCat.comp_apply _ (Iso.inv _), isoHomologyπ_hom_inv_id, ModuleCat.id_apply, hz', hy]
+    twoCapSphere_pushforward_mem (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono twoCapSphere_boundary 3 _
+    (-3) 1 0 (-1) (-2) 0 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (-2) (-1) (by norm_num) (by norm_num) 2 1 (by norm_num) (by norm_num)
+    rank_eq_of_mem_Ioc_neg_two_zero rank_eq_of_mem_Ioc_zero_two c
 
 /-- **The second differential of the index spectral sequence of the two-cap model**,
 `d₂ : E²_(2,0) → E²_(0,1)`, is `(a, b) ↦ a + b` in the bases `(N, S)` and `[C]`: the element with
