@@ -119,29 +119,25 @@ theorem singletonSmallEtaleGaCech_exactAt_succ
   exact ((Scheme.Etale.forget (Spec R)).exactAt_cechComplexFunctor_obj_comp_iff U'
     (P) (fun _ _ ↦ inferInstance) (n + 1)).mpr (singletonGaCech_exactAt_succ R B n)
 
+/-- An affine small étale object over `Spec R` is the spectrum of its global sections, with
+structure map the spectrum of the induced algebra map. -/
+private theorem exists_spec_iso_of_isAffine (V : (Spec R).Etale) [IsAffine V.left] :
+    ∃ (D : CommAlgCat.{u} R) (e : Spec (.of D) ≅ V.left),
+      Spec.map (CommRingCat.ofHom (algebraMap R D)) = e.hom ≫ V.hom := by
+  let _ : Algebra R Γ(V.left, ⊤) := (Spec.preimage (V.left.isoSpec.inv ≫ V.hom)).hom.toAlgebra
+  exact ⟨CommAlgCat.of R Γ(V.left, ⊤), V.left.isoSpec.symm, Spec.map_preimage _⟩
+
 /-- Positive-degree singleton Čech exactness also holds when the affine covering
 object is given intrinsically in the small étale site. -/
 theorem singletonSmallEtaleGaCech_exactAt_succ_of_isAffine
     (V : (Spec R).Etale) [IsAffine V.left] [Surjective V.hom] (n : ℕ) :
     ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ V)).obj
       ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) := by
-  let e := V.left.isoSpec
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (e.inv ≫ V.hom)
-  let _ : Algebra R Γ(V.left, ⊤) := φ.hom.toAlgebra
-  let D := CommAlgCat.of R Γ(V.left, ⊤)
-  have hmap : CommRingCat.ofHom (algebraMap R D) = φ := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact CommRingCat.ofHom_hom φ
-  have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := by
-    rw [hmap, hφ]
-    infer_instance
-  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D))) := by
-    rw [hmap, hφ]
-    infer_instance
+  obtain ⟨D, e, hW⟩ := exists_spec_iso_of_isAffine R V
+  have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
+  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
   let W := Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D)))
-  let e' : W ≅ V := MorphismProperty.Over.isoMk e.symm (by
-    -- The structure map of `W` is the spectrum map used in its construction.
-    exact hφ.symm.trans (congrArg Spec.map hmap).symm)
+  let e' : W ≅ V := MorphismProperty.Over.isoMk e hW.symm
   let U₁ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ V
   let U₂ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ W
   let Q := ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj
