@@ -41,8 +41,7 @@ For the regular sublevel `D = {f ≤ a}` of a smooth function on a boundaryless 
 
 ## References
 
-* J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8,
-  the convention reference of the RiemannianManifoldsWithConvexBoundary roadmap (Section 3.6).
+* J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8.
 -/
 
 public section
