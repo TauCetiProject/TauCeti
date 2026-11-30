@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.BilinearForm.WittExtension
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 
 /-!
 # Witt's extension theorem for symplectic vector spaces
@@ -19,9 +19,9 @@ dimension, `S` a subspace of `V` and `f : S → W` an injective linear map prese
 restricted forms, `ω₂ (f x) (f y) = ω₁ x y`. **Witt's extension theorem** says that `f` is the
 restriction of a linear symplectomorphism `e : V ≃ₗ[ℝ] W`
 (`TauCeti.SymplecticForm.exists_isSymplectomorphism_extend`). The subspace `S` is arbitrary: it may
-be isotropic, symplectic, or degenerate of any rank. The case `S = 0` is the linear Darboux
-theorem, that any two symplectic vector spaces of the same dimension are symplectomorphic
-(`TauCeti.SymplecticForm.exists_isSymplectomorphism`).
+be isotropic, symplectic, or degenerate, with no hypothesis on the rank of the restricted form. The
+case `S = 0` is the linear Darboux theorem, that any two symplectic vector spaces of the same
+dimension are symplectomorphic (`TauCeti.SymplecticForm.exists_isSymplectomorphism`).
 
 This is the real case of `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend`, Witt's extension
 theorem for nondegenerate alternating forms over an arbitrary field, where the proof is.
@@ -62,7 +62,7 @@ variable {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W}
 /-- **Witt's extension theorem** for symplectic vector spaces. Between two finite-dimensional
 symplectic vector spaces of the same dimension, an injective linear map from an arbitrary subspace
 `S` preserving the restricted forms extends to a linear symplectomorphism. The subspace `S` need
-not be symplectic: the restricted form may be degenerate of any rank. -/
+not be symplectic: the restricted form may be degenerate, with no hypothesis on its rank. -/
 theorem exists_isSymplectomorphism_extend [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
     (ω₁ : SymplecticForm V) (ω₂ : SymplecticForm W) (hdim : finrank ℝ V = finrank ℝ W)
     {S : Submodule ℝ V} (f : S →ₗ[ℝ] W) (hf : Function.Injective f)
