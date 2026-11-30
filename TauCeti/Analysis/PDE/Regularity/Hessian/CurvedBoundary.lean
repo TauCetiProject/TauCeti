@@ -115,7 +115,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 `TauCeti.PDE.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_add_inner_add_mul_eq` on
 `Ω'`, for a change of variables `Φ` of class `C^{1,1}` from `Ω'` into `Ω ∩ U` and right inverses
 `N(x)` of `DΦ(x)`. -/
-private theorem ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq {ι : Type*}
+theorem ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq {ι : Type*}
     [Fintype ι] (e : OrthonormalBasis ι ℝ F) (hΦ : IsChangeOfVariables 1 Ω' (Omega ⊓ U) Φ L c)
     (hM : LipschitzOnWith M (fderiv ℝ Φ) Ω') {N : F → F →L[ℝ] F}
     (hN : ∀ x ∈ (Ω' : Set F), fderiv ℝ Φ x ∘L N x = ContinuousLinearMap.id ℝ F) (hp : p ≠ ⊤)
