@@ -27,9 +27,10 @@ in Floer–Novikov torsion: when `ν` takes the value `d` on a slide class `A` a
 becomes a slide between distinct generators upstairs.
 
 **Lifting.** A loop of seamed paths lifts to a loop of the cover exactly when `m` divides the value
-of `ν` on the torus it sweeps out (`TauCeti.Floer.mem_range_mapOfEq_cyclicTorusClassCoverProj_iff`);
-more precisely, transport around a loop `a` fixes a point of the cover, any point, exactly when `m`
-divides `ν` of the torus class of `a` (`TauCeti.Floer.CyclicTorusClassCover.mk_smul_eq_mk_iff`).
+of `ν` on the torus it sweeps out (`TauCeti.Floer.mem_range_mapOfEq_cyclicTorusClassCoverProj_iff`).
+Equivalently, the deck transformation labelled by the cyclic torus class of a loop `a` fixes some,
+equivalently every, point of the cover exactly when `m` divides `ν` of the torus class of `a`
+(`TauCeti.Floer.CyclicTorusClassCover.mk_smul_eq_mk_iff`).
 Loops sweeping out torsion classes always lift
 (`TauCeti.Floer.pi1MulEquivFundamentalGroup_mem_cyclicTorusClassCoverSubgroup_of_mem_torsion`): the
 covers kill the torsion subgroup of `H`. The torus-class cover covers every cyclic
@@ -40,16 +41,19 @@ torus class in `ℤ/m` (`TauCeti.Floer.cyclicTorusClassGroup`,
 `TauCeti.Floer.cyclicTorusClassCoverDeckEquiv`), which is the image of `ν` reduced modulo `m`
 (`TauCeti.Floer.cyclicTorusClassGroup_eq_map_range`). Its degree is the order of that image
 (`TauCeti.Floer.card_cyclicTorusClassCoverProj_fiber`). Only when the reduction of `ν` is onto, for
-instance when `ν` is primitive (onto `ℤ`), is the cover a connected cover of degree `m` with deck
-group `ℤ/m` (`TauCeti.Floer.card_cyclicTorusClassCoverProj_fiber_of_surjective`,
-`TauCeti.Floer.cyclicTorusClassCoverDeckEquivOfSurjective`). For a nonprimitive `ν` with
-`ν(H) = 4ℤ` and `m = 2` the image is trivial and the connected cover has degree `1`.
+instance when `ν` is primitive (onto `ℤ`), is the deck group all of `ℤ/m` and are the fibres of
+`Nat.card` equal to `m` (`TauCeti.Floer.card_cyclicTorusClassCoverProj_fiber_of_surjective`,
+`TauCeti.Floer.cyclicTorusClassCoverDeckEquivOfSurjective`): for `0 < m` the cover is connected of
+degree `m`, while for `m = 0`, where `ℤ/0 = ℤ`, it is the infinite cyclic cover, whose fibres have
+`Nat.card` zero only because they are infinite. For a nonprimitive `ν` with `ν(H) = 4ℤ` and `m = 2`
+the image is trivial and the connected cover has degree `1`.
 
 **Slide-breaking covers.** When `H` is finitely generated, as it is when `F` has finite CW type,
 for instance when it is a compact manifold, every class `A ∈ H` of infinite order has a primitive
 `ν` with `ν(A) = div(A)`, the divisibility of `A` in `H` modulo torsion. For every modulus `m` the
-cover attached to `ν` and `m` is connected of degree `m`, and a loop of class `A` lifts to a loop
-of it exactly when `m` divides `div(A)`
+fibres of the cover attached to `ν` and `m` have `Nat.card` equal to `m` (so for `0 < m` it is
+connected of degree `m`), and a loop of class `A` lifts to a loop of it exactly when `m` divides
+`div(A)`
 (`TauCeti.Floer.exists_cyclicTorusClassCover_of_notMem_torsion`). For `div(A) = 2` the cover of
 degree `3` breaks the slide, while that of degree `2` does not.
 
@@ -131,11 +135,9 @@ def cyclicTorusClassGroup : AddSubgroup (ZMod m) :=
 being the torus class of a loop. -/
 theorem cyclicTorusClassGroup_eq_map_range :
     cyclicTorusClassGroup γ₀ ν m = ν.range.map (Int.castAddHom (ZMod m)) := by
-  have hcast : ν.castZMod m = (Int.castAddHom (ZMod m)).comp ν := AddMonoidHom.ext fun x ↦ by
-    rw [AddMonoidHom.castZMod_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom]
   rw [cyclicTorusClassGroup, cyclicTorusClassHom, ← AddMonoidHom.map_range,
     AddMonoidHom.range_eq_top.2 (seamedTorusClass_surjective γ₀), ← AddMonoidHom.range_eq_map,
-    hcast, ← AddMonoidHom.map_range]
+    AddMonoidHom.castZMod_eq_comp, ← AddMonoidHom.map_range]
 
 /-- When the reduction of `ν` modulo `m` is onto, the image of the cyclic torus class is all of
 `ℤ/m`. -/
@@ -153,7 +155,7 @@ def cyclicTorusClass :
 theorem coe_cyclicTorusClass
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
     (cyclicTorusClass γ₀ ν m a : ZMod m) = cyclicTorusClassHom γ₀ ν m a :=
-  (rfl)
+  AddMonoidHom.coe_rangeRestrict _ _
 
 theorem cyclicTorusClass_surjective : Function.Surjective (cyclicTorusClass γ₀ ν m) :=
   AddMonoidHom.rangeRestrict_surjective _
@@ -360,10 +362,11 @@ theorem CyclicTorusClassCover.vadd_eq_self_iff (g : cyclicTorusClassGroup γ₀ 
   Deck.addActionOfMulEquiv_vadd_eq_self_iff (isCoveringMap_cyclicTorusClassCoverProj γ₀ ν m)
     (cyclicTorusClassCoverDeckEquiv γ₀ ν m) g e
 
-/-- **Transport around a loop of seamed paths fixes a point of the cyclic torus-class cover exactly
-when `m` divides the value of `ν` on the torus the loop sweeps out.** This holds at every point of
-the cover, not only at the base point. When it fails, the lift of the loop joins two distinct
-points of a fibre. -/
+/-- **The deck transformation labelled by the cyclic torus class of a loop `a` of seamed paths at
+`γ₀` fixes a point of the cyclic torus-class cover exactly when `m` divides the value of `ν` on the
+torus `a` sweeps out.** The criterion is the same at every point of the cover, so that deck
+transformation fixes some point exactly when it fixes every point. The statement that `a` itself
+lifts to a loop at the base point is `mem_range_mapOfEq_cyclicTorusClassCoverProj_iff`. -/
 theorem CyclicTorusClassCover.mk_smul_eq_mk_iff
     (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
     (e : UniversalCover (pathComponentSelf γ₀)) :
@@ -378,10 +381,13 @@ class**: every fibre is a torsor under it. -/
 theorem card_cyclicTorusClassCoverProj_fiber (γ : pathComponent γ₀) :
     Nat.card (cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) =
       Nat.card (cyclicTorusClassGroup γ₀ ν m) :=
-  card_subgroupQuotientProj_additiveKerSubgroup_fiber _ _ (cyclicTorusClass_surjective γ₀ ν m) γ
+  Deck.natCard_fiber_of_mulEquiv (isCoveringMap_cyclicTorusClassCoverProj γ₀ ν m)
+    (isRegular_cyclicTorusClassCoverProj γ₀ ν m) (cyclicTorusClassCoverDeckEquiv γ₀ ν m) γ
 
-/-- **The cyclic torus-class cover is a connected cover of degree `m`** when the reduction of `ν`
-modulo `m` is onto, for instance when `ν` is onto `ℤ`. -/
+/-- **The fibres of the cyclic torus-class cover have `Nat.card` equal to `m`** when the reduction
+of `ν` modulo `m` is onto, for instance when `ν` is onto `ℤ`. For `0 < m` the cover is then a
+connected cover of degree `m`; for `m = 0` it is the infinite cyclic cover, whose fibres are
+infinite and so have `Nat.card` zero. -/
 theorem card_cyclicTorusClassCoverProj_fiber_of_surjective
     (hν : Function.Surjective (ν.castZMod m)) (γ : pathComponent γ₀) :
     Nat.card (cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) = m := by
@@ -420,10 +426,13 @@ theorem cyclicTorusClassCoverDeckEquivOfSurjective_apply_mk
         (Multiplicative.ofAdd (ν (seamedTorusClass γ₀ (Additive.ofMul a)) : ZMod m))).val
         (Quotient.mk'' e) =
       Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) := by
-  rw [cyclicTorusClassCoverDeckEquivOfSurjective_apply,
-    ← cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_apply_mk γ₀ ν m a e]
-  congr 4
-  exact Subtype.ext (cyclicTorusClassHom_apply γ₀ ν m _).symm
+  have hlabel : (Multiplicative.ofAdd ⟨(ν (seamedTorusClass γ₀ (Additive.ofMul a)) : ZMod m),
+      by rw [cyclicTorusClassGroup_eq_top γ₀ ν m hν]; trivial⟩ :
+        Multiplicative (cyclicTorusClassGroup γ₀ ν m)) =
+      Multiplicative.ofAdd (cyclicTorusClass γ₀ ν m (Additive.ofMul a)) :=
+    congrArg Multiplicative.ofAdd (Subtype.ext (cyclicTorusClassHom_apply γ₀ ν m _).symm)
+  rw [cyclicTorusClassCoverDeckEquivOfSurjective_apply, hlabel,
+    cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_apply_mk]
 
 /-- The inverse of the deck transformation of the cyclic torus class of a loop `a`, for `ν` with
 onto reduction modulo `m`, acts on the cover through the action of `a⁻¹` on the universal cover
@@ -446,9 +455,11 @@ be finitely generated, as it is when `F` has finite CW type, for instance when i
 manifold (`TauCeti.Floer.fg_seamedTorusClassGroup_of_finiteCWType`), and let `A` be a swept class
 of infinite order. There is an integral
 homomorphism `ν` onto `ℤ` with `ν(A) = d > 0`, where `d` is the divisibility of `A` in the group of
-swept classes modulo torsion, such that for every modulus `m` the cyclic torus-class cover of `ν`
-and `m` is connected of degree `m`, and a loop of seamed paths of class `A` lifts to a loop of it
-exactly when `m` divides `d`. So every `m` not dividing `d` breaks the slide class `A`. -/
+swept classes modulo torsion, such that for every modulus `m` the fibres of the cyclic torus-class
+cover of `ν` and `m` have `Nat.card` equal to `m` (for `0 < m` it is connected of degree `m`; for
+`m = 0` it is the infinite cyclic cover, with infinite fibres), and a loop of seamed paths of class
+`A` lifts to a loop of it exactly when `m` divides `d`. So every `m` not dividing `d` breaks the
+slide class `A`. -/
 theorem exists_cyclicTorusClassCover_of_notMem_torsion (hH : (seamedTorusClassGroup γ₀).FG)
     {A : seamedTorusClassGroup γ₀} (hA : A ∉ AddCommGroup.torsion (seamedTorusClassGroup γ₀)) :
     ∃ (d : ℕ) (ν : seamedTorusClassGroup γ₀ →+ ℤ), 0 < d ∧ Function.Surjective ν ∧ ν A = d ∧

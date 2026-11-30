@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Connected.Torsor
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Regular.Basic
 
@@ -29,6 +30,8 @@ structure keeps track of both.
   fibre of a regular preconnected covering an `A`-torsor.
 * `TauCeti.Deck.addActionOfMulEquiv_vadd_eq_self_iff`: on a preconnected covering that action is
   free.
+* `TauCeti.Deck.natCard_fiber_of_mulEquiv`: each fibre of a regular preconnected covering then
+  has the cardinality of `A`.
 
 ## References
 
@@ -104,8 +107,11 @@ lemma addActionOfMulEquiv_vadd_eq_self_iff [PreconnectedSpace E] (hp : IsCoverin
     (φ : Multiplicative A ≃* deck p) (a : A) (e : E) :
     letI := addActionOfMulEquiv φ
     a +ᵥ e = e ↔ a = 0 := by
-  rw [addActionOfMulEquiv_vadd, ← ofAdd_eq_one, ← φ.map_eq_one_iff]
-  exact ⟨fun h ↦ eq_of_apply_eq hp _ 1 h, fun h ↦ by rw [h]; rfl⟩
+  let := addActionOfMulEquiv φ
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_vadd A e⟩
+  rw [addActionOfMulEquiv_vadd] at h
+  rw [← ofAdd_eq_one, ← φ.map_eq_one_iff]
+  exact eq_of_apply_eq hp _ 1 h
 
 /-- An isomorphism `Multiplicative A ≃* deck p` makes each fibre of a regular preconnected
 covering a torsor for the additive group `A`: `a` acts by the deck transformation labelled by
@@ -140,6 +146,14 @@ lemma fiberAddTorsorOfMulEquiv_vsub [PreconnectedSpace E] (hp : IsCoveringMap p)
     letI := fiberAddTorsorOfMulEquiv hp hreg φ b
     e₁ -ᵥ e₂ = Multiplicative.toAdd (φ.symm ((deckEquivFiber hp hreg e₂).symm e₁)) :=
   (rfl)
+
+/-- Each fibre of a regular preconnected covering whose deck group is labelled by
+`Multiplicative A ≃* deck p` has the cardinality of `A`: it is an `A`-torsor. -/
+lemma natCard_fiber_of_mulEquiv [PreconnectedSpace E] (hp : IsCoveringMap p) (hreg : IsRegular p)
+    (φ : Multiplicative A ≃* deck p) (b : B) : Nat.card (p ⁻¹' {b}) = Nat.card A := by
+  let := fiberAddTorsorOfMulEquiv hp hreg φ b
+  obtain ⟨e⟩ := hreg.nonempty_fiber b
+  exact Nat.card_congr (Equiv.vaddConst e).symm
 
 end OfMulEquiv
 
