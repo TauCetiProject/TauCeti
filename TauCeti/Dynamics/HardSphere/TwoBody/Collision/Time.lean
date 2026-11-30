@@ -166,6 +166,13 @@ theorem eventually_collisionDiscriminant_pos {ε : ℝ} {p : E × E}
     ∀ᶠ z in 𝓝 p, 0 < collisionDiscriminant ε z.fst z.snd :=
   (isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous).mem_nhds hD
 
+/-- The reduced discriminant is a smooth function of the relative displacement and velocity. -/
+theorem contDiff_collisionDiscriminant {n : WithTop ℕ∞} (ε : ℝ) :
+    ContDiff ℝ n (fun p : E × E ↦ collisionDiscriminant ε p.fst p.snd) := by
+  simp only [collisionDiscriminant_def]
+  exact ((contDiff_fst.inner ℝ contDiff_snd).pow 2).sub
+    ((contDiff_snd.norm_sq ℝ).mul ((contDiff_fst.norm_sq ℝ).sub contDiff_const))
+
 /-- For positive discriminant the collision time depends smoothly on displacement and velocity. -/
 theorem contDiffOn_collisionTime {n : WithTop ℕ∞} (ε : ℝ) :
     ContDiffOn ℝ n (fun p : E × E ↦ collisionTime ε p.1 p.2)
