@@ -33,7 +33,9 @@ The characteristic formula on a homogeneous elementary vector is
 `D(single x α) = single x (dM α) + (-1)^|α| ∑_y single y (α · m x y)`,
 where the sum is over the finite support of the row. The tensor identification preserves
 total degree. For finite `P`, the finite-support/function equivalence recovers the existing
-finite twisted differential with the same right action and Koszul sign.
+finite twisted differential with the same right action and Koszul sign. With the algebra itself
+as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -153,6 +155,24 @@ theorem coefficientDifferential_single (x : P) {q : ℤ} {α : M} (hα : α ∈ 
     m.differential_single_one hA]
   rw [negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
   simp
+
+/-- **With coefficients in the algebra itself, the twisted complex is the free module `K_m`.** For
+`A` acting on itself by right multiplication (`TauCeti.IsDGAlgebra.isDGRightModule`), the
+coefficient differential is the differential of the free left module `K_m = P →₀ A`,
+`D(single x a) = single x (d a) + (-1)^|a| a • m x`. -/
+theorem coefficientDifferential_isDGRightModule :
+    m.coefficientDifferential hA.isDGRightModule =
+      rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.m := by
+  classical
+  refine Finsupp.lhom_ext fun x a ↦ ?_
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous q a =>
+    rw [m.coefficientDifferential_single _ x a.property,
+      rowFiniteTwistedDifferential_single _ x a.property]
+    conv_rhs => rw [← Finsupp.sum_single (m.m x), Finsupp.smul_sum]
+    simp [Finsupp.smul_single]
+  | add a a' ha ha' => rw [Finsupp.single_add, map_add, map_add, ha, ha']
 
 /-- On an elementary vector at `x`, the twisting part of the differential is carried by the
 generators occurring in the row of `x`: it vanishes at every `z` with `m x z = 0`. -/
