@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Holomorphic
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.VectorBundle.RestrictScalars
 
@@ -25,7 +26,7 @@ exactly its zero set.
 
 public section
 
-open Bundle Filter Set Topology
+open Bundle Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -70,11 +71,6 @@ theorem finite_setOf_eq_zero_of_holomorphicSection
     (hne : ∃ y, σ y ≠ 0) : {x | σ x = 0}.Finite := by
   let : ConnectedSpace X := ConnectedSpace.mk (toPreconnectedSpace := inferInstance)
     (hne.elim fun x _ ↦ ⟨x⟩)
-  let : ∀ x : X, Module ℝ (L x) := fun x ↦ Module.compHom (L x) Complex.ofRealHom
-  let : ∀ x : X, IsScalarTower ℝ ℂ (L x) := fun _ ↦
-    ⟨fun r c v ↦ by
-      change ((r : ℂ) * c) • v = (r : ℂ) • (c • v)
-      exact mul_smul _ _ _⟩
   let : VectorBundle ℝ ℂ L := VectorBundle.restrictScalars ℝ ℂ ℂ L
   refine finite_setOf_section_eq_zero_of_eventually_eq_mul (chartAt ℂ) (trivializationAt ℂ L)
     (mem_chart_source ℂ) (mem_baseSet_trivializationAt ℂ L) (fun x ↦ ?_) hne
@@ -90,15 +86,16 @@ theorem analyticOrderAt_ne_top_of_holomorphicSection
   let c := chartAt ℂ x
   let e := trivializationAt ℂ L x
   have hcx : x ∈ c.source := mem_chart_source ℂ x
-  have hex : x ∈ e.baseSet := mem_baseSet_trivializationAt ℂ L x
-  intro htop
-  have hz : {w | w ∈ c.target ∧ c.symm w ∈ e.baseSet ∧
-      preferredChartReading ℂ ℂ σ x w = 0} ∈ 𝓝 (c x) := by
-    exact inter_mem (c.open_target.mem_nhds (c.map_source hcx))
-      (inter_mem (c.tendsto_symm hcx (e.open_baseSet.mem_nhds hex)) (analyticOrderAt_eq_top.1 htop))
+  have hcenter : c x ∈ c.target ∩ c.symm ⁻¹' e.baseSet := by
+    refine ⟨c.map_source hcx, ?_⟩
+    change c.symm (c x) ∈ e.baseSet
+    rw [c.left_inv hcx]
+    exact mem_baseSet_trivializationAt ℂ L x
   have hf := (finite_setOf_eq_zero_of_holomorphicSection hσ hne).image c
-  refine (infinite_of_mem_nhds (c x) hz) (hf.subset fun w hw ↦ ⟨c.symm w, ?_, c.right_inv hw.1⟩)
-  exact (trivializationAt_reading_eq_zero_iff x (c.symm w) hw.2.1).1 hw.2.2
+  refine analyticOrderAt_ne_top_of_zeros_subset (U := c.target ∩ c.symm ⁻¹' e.baseSet)
+    (S := hf.toFinset) (c.isOpen_inter_preimage_symm e.open_baseSet) hcenter fun w hw h0 ↦ ?_
+  rw [Finite.mem_toFinset]
+  exact ⟨c.symm w, (trivializationAt_reading_eq_zero_iff x (c.symm w) hw.2).1 h0, c.right_inv hw.1⟩
 
 /-- The support of the natural multiplicities of a nonzero holomorphic line section
 is its finite zero set. -/
