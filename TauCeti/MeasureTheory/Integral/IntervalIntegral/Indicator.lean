@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Interval integrals of indicator functions
 
-For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the indicator `1_s` is
-interval integrable (`TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` its integral
+For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the indicator of a
+constant on `s` is interval integrable (`TauCeti.intervalIntegrable_indicator_const`, with the
+case `1_s` as `TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` the integral of `1_s`
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
 For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
@@ -25,13 +26,20 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} {s : Set ℝ}
 
+/-- The indicator of a constant on a null-measurable set is interval integrable for a locally
+finite measure. -/
+theorem intervalIntegrable_indicator_const {E : Type*} [NormedAddCommGroup E]
+    [IsLocallyFiniteMeasure μ] (hs : NullMeasurableSet s μ) (z : E) (a b : ℝ) :
+    IntervalIntegrable (s.indicator fun _ ↦ z) μ a b :=
+  (intervalIntegrable_const (c := z)).mono_fun
+    (aestronglyMeasurable_const.indicator₀ (hs.mono Measure.restrict_le_self))
+    (Filter.Eventually.of_forall fun y => by by_cases hy : y ∈ s <;> simp [hy])
+
 /-- The indicator of a null-measurable set is interval integrable for a locally finite
 measure. -/
 theorem intervalIntegrable_indicator_one [IsLocallyFiniteMeasure μ] (hs : NullMeasurableSet s μ)
     (a b : ℝ) : IntervalIntegrable (s.indicator (1 : ℝ → ℝ)) μ a b :=
-  (intervalIntegrable_const (c := (1 : ℝ))).mono_fun
-    (aestronglyMeasurable_const.indicator₀ (hs.mono Measure.restrict_le_self))
-    (Filter.Eventually.of_forall fun y => by by_cases hy : y ∈ s <;> simp [hy])
+  intervalIntegrable_indicator_const hs 1 a b
 
 namespace intervalIntegral
 
@@ -50,8 +58,7 @@ theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedS
     [CompleteSpace E] (a b c : ℝ) (z : E) :
     (∫ t in a..b, (Iio c).indicator (fun _ ↦ z) t) = (min b c - min a c) • z := by
   have hint (x y : ℝ) : IntervalIntegrable ((Iio c).indicator (fun _ ↦ z)) volume x y :=
-    intervalIntegrable_iff.mpr
-      ((intervalIntegrable_iff.mp (intervalIntegrable_const (c := z))).indicator measurableSet_Iio)
+    intervalIntegrable_indicator_const measurableSet_Iio.nullMeasurableSet z x y
   have h (x : ℝ) : (∫ t in c..x, (Iio c).indicator (fun _ ↦ z) t) = (min x c - c) • z := by
     rcases le_total x c with hxc | hcx
     · rw [integral_symm, integral_congr_Ioo_of_le hxc (g := fun _ ↦ z)
