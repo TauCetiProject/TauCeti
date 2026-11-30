@@ -134,7 +134,7 @@ include t in
 /-- A functional on a submodule extends whenever the inclusion splits over the base ring.
 The retraction need not be algebra-linear. This gives the surjectivity at the right end
 of the dual of a short exact sequence of base-ring lattices. -/
-theorem exists_comp_eq_of_retraction_of_dualTransfer (i : M →ₗ[A] N) (r : N →ₗ[R] M)
+theorem exists_comp_eq_of_retraction_of_perfectTrace (i : M →ₗ[A] N) (r : N →ₗ[R] M)
     (hr : r.comp (i.restrictScalars R) = .id) (f : M →ₗ[A] A) :
     ∃ g : N →ₗ[A] A, g.comp i = f := by
   refine ⟨t.dualTransferEquiv.symm ((t.dualTransferEquiv f).comp r), ?_⟩
@@ -170,7 +170,7 @@ include t in
 /-- Reflexivity over the algebra and over the base ring are equivalent when the trace
 multiplication pairing is perfect. In particular every finite free base-ring lattice
 is reflexive over a Gorenstein order equipped with a dual generator. -/
-theorem isReflexive_iff_of_dualTransfer : Module.IsReflexive A M ↔ Module.IsReflexive R M := by
+theorem isReflexive_iff_of_perfectTrace : Module.IsReflexive A M ↔ Module.IsReflexive R M := by
   have he : ⇑(Module.Dual.eval R M) =
       t.dualTransferBidualEquiv ∘ (Module.Dual.eval A M) := by
     funext m
@@ -200,7 +200,7 @@ include t in
 /-- Dualizing a short exact sequence with base-ring-projective quotient is surjective
 on the right. Thus order-valued duality is exact on short exact sequences of lattices
 over a Gorenstein order; no module need be projective over the order. -/
-theorem dualMap_surjective_of_exact_of_projective_of_dualTransfer [Module.Projective R P]
+theorem dualMap_surjective_of_exact_of_projective_of_perfectTrace [Module.Projective R P]
     (i : M →ₗ[A] N) (p : N →ₗ[A] P) (hi : Function.Injective i)
     (hp : Function.Surjective p) (hex : Function.Exact i p) :
     Function.Surjective i.dualMap := by
@@ -213,7 +213,7 @@ theorem dualMap_surjective_of_exact_of_projective_of_dualTransfer [Module.Projec
     ext m
     simp
   intro f
-  exact t.exists_comp_eq_of_retraction_of_dualTransfer i ((fst R M P).comp e.toLinearMap) hr f
+  exact t.exists_comp_eq_of_retraction_of_perfectTrace i ((fst R M P).comp e.toLinearMap) hr f
 
 end Exact
 
