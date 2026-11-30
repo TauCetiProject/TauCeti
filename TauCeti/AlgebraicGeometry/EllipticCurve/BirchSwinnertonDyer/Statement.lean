@@ -64,14 +64,13 @@ public section
 
 namespace WeierstrassCurve
 
-variable (E : WeierstrassCurve ℚ)
-
 /-- **The weak Birch–Swinnerton-Dyer conjecture** for an elliptic curve `E` over `ℚ`: the
 `L`-series `∑ aₙ n⁻ˢ` of `E` has an analytic continuation to a connected open set containing
 `s = 1` (`LSeries.IsContinuationOn`), and the order of vanishing at `s = 1` of every such
-continuation is the rank of `E(ℚ)`. The statement does not use that `E` is nonsingular, so it is
-made for every Weierstrass curve; it is the conjecture when `E` is elliptic. -/
-structure WeakBirchSwinnertonDyer : Prop where
+continuation is the rank of `E(ℚ)`. The curve is required to be elliptic although the two fields
+elaborate without it: for a singular equation the Euler factors of `WeierstrassCurve.LFunction`
+depend on a choice of minimal model, so the statement would not be about `E` alone. -/
+structure WeakBirchSwinnertonDyer (E : WeierstrassCurve ℚ) [E.IsElliptic] : Prop where
   /-- The `L`-series has an analytic continuation to a connected open set containing `s = 1`. -/
   exists_isContinuationOn : ∃ (F : ℂ → ℂ) (U : Set ℂ),
     LSeries.IsContinuationOn ((↑) ∘ E.LFunction) F U ∧ 1 ∈ U
@@ -79,6 +78,8 @@ structure WeakBirchSwinnertonDyer : Prop where
   analyticOrderAt_eq_finrank : ∀ ⦃F : ℂ → ℂ⦄ ⦃U : Set ℂ⦄,
     LSeries.IsContinuationOn ((↑) ∘ E.LFunction) F U → 1 ∈ U →
       analyticOrderAt F 1 = Module.finrank ℤ E.toAffine.Point
+
+variable (E : WeierstrassCurve ℚ) [E.IsElliptic]
 
 namespace WeakBirchSwinnertonDyer
 
@@ -100,8 +101,6 @@ theorem apply_one_ne_zero_iff (h : E.WeakBirchSwinnertonDyer)
     (hF.analyticOnNhd 1 h₁).analyticOrderAt_eq_zero]
 
 end WeakBirchSwinnertonDyer
-
-variable [E.IsElliptic]
 
 /-- **The Birch–Swinnerton-Dyer conjecture** for an elliptic curve `E` over `ℚ`, in its strong
 form: the weak conjecture `WeierstrassCurve.WeakBirchSwinnertonDyer E` holds, `Sha(E/ℚ)` is finite,
