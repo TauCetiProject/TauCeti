@@ -342,6 +342,7 @@ theorem toGradedObjectFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
 variable {M N} {M' N' : GradedModuleCat.{u} (trivialGrading R R)}
 
 /-- The graded tensor comparison is natural in both internally graded modules. -/
+@[reassoc]
 theorem toGradedObjectFunctorTensorIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
     tensorHom (toGradedObjectFunctor.map f) (toGradedObjectFunctor.map g) ≫
       (toGradedObjectFunctorTensorIso M' N').hom =
