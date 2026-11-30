@@ -15,9 +15,9 @@ import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 
 When the conjugate Wirtinger derivative of a function `f` factors as `(z - a) • η z`
 near `a`, the local Cauchy transform removes the inhomogeneous term. Holomorphic division
-of the remainder then factors `f z - f a` as `(z - a) • g z`. The quotient has the regularity
-of `η` and its conjugate Wirtinger derivative is `η`. This is the local smooth division used
-for exactness of the positive point twist.
+of the remainder then factors `f z - f a` as `(z - a) • g z`. The quotient is `C^n` at `a`
+when `η` is `C^n` near `a`, and its conjugate Wirtinger derivative is `η` near `a`. This is the
+local smooth division used for exactness of the positive point twist.
 -/
 
 public noncomputable section
@@ -70,10 +70,8 @@ private theorem exists_contDiffAt_sub_smul_and_conjWirtingerDeriv_apply_one_even
     rw [conjWirtingerDeriv_add (hz'.restrictScalars ℝ) (hu' z), hz'.conjWirtingerDeriv_eq_zero]
     simp [huz]
 
-/-- The canonical divided difference `dslope f a` is the `C^n` quotient, including at `a`,
-and satisfies the divided conjugate Wirtinger equation near `a`. -/
-theorem
-    contDiffAt_dslope_and_eventually_conjWirtingerDeriv_eq_of_conjWirtingerDeriv_apply_one_eq_smul
+/-- The canonical divided difference `dslope f a` is the quotient of the previous lemma. -/
+private theorem contDiffAt_dslope_and_conjWirtingerDeriv_dslope_apply_one_eventually_eq
     {n : ℕ∞} (hn : 1 ≤ n) {U : Set ℂ} (hU : IsOpen U) {f η : ℂ → F} {a : ℂ} (ha : a ∈ U)
     (hf : DifferentiableOn ℝ f U) (hη : ContDiffOn ℝ n η U)
     (heq : ∀ᶠ z in 𝓝 a, conjWirtingerDeriv f z 1 = (z - a) • η z) :
@@ -99,5 +97,23 @@ theorem
   refine ⟨hg.congr_of_eventuallyEq hfull, ?_⟩
   filter_upwards [hfull.eventuallyEq_nhds, hq] with z hz he
   rw [hz.conjWirtingerDeriv_eq, he.2]
+
+/-- If `∂bar f z = (z - a) • η z` near `a`, with `f` real-differentiable and `η` `C^n` on an
+open neighbourhood `U` of `a` (`1 ≤ n`), then `dslope f a` is `C^n` at `a`. -/
+theorem contDiffAt_dslope_of_conjWirtingerDeriv_apply_one_eq_smul
+    {n : ℕ∞} (hn : 1 ≤ n) {U : Set ℂ} (hU : IsOpen U) {f η : ℂ → F} {a : ℂ} (ha : a ∈ U)
+    (hf : DifferentiableOn ℝ f U) (hη : ContDiffOn ℝ n η U)
+    (heq : ∀ᶠ z in 𝓝 a, conjWirtingerDeriv f z 1 = (z - a) • η z) :
+    ContDiffAt ℝ n (dslope f a) a :=
+  (contDiffAt_dslope_and_conjWirtingerDeriv_dslope_apply_one_eventually_eq hn hU ha hf hη heq).1
+
+/-- If `∂bar f z = (z - a) • η z` near `a`, with `f` real-differentiable and `η` `C^n` on an
+open neighbourhood `U` of `a` (`1 ≤ n`), then `∂bar (dslope f a) = η` near `a`. -/
+theorem conjWirtingerDeriv_dslope_apply_one_eventually_eq_of_conjWirtingerDeriv_apply_one_eq_smul
+    {n : ℕ∞} (hn : 1 ≤ n) {U : Set ℂ} (hU : IsOpen U) {f η : ℂ → F} {a : ℂ} (ha : a ∈ U)
+    (hf : DifferentiableOn ℝ f U) (hη : ContDiffOn ℝ n η U)
+    (heq : ∀ᶠ z in 𝓝 a, conjWirtingerDeriv f z 1 = (z - a) • η z) :
+    ∀ᶠ z in 𝓝 a, conjWirtingerDeriv (dslope f a) z 1 = η z :=
+  (contDiffAt_dslope_and_conjWirtingerDeriv_dslope_apply_one_eventually_eq hn hU ha hf hη heq).2
 
 end TauCeti
