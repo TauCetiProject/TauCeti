@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian
+public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 public import TauCeti.Analysis.BoundedVariation.Compactness
 import Mathlib.MeasureTheory.Measure.TightNormed
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
