@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
+public import Mathlib.NumberTheory.ModularForms.SlashActions
 
 /-!
 # The holomorphic discrete series action on weighted Bergman spaces
@@ -20,26 +21,24 @@ functions by the inverse-matrix convention
 
 `(π_n(g) f)(z) = j(g⁻¹, z) ^ (-n) f(g⁻¹ • z)`
 
-(`TauCeti.discreteSeriesFun`), which makes `π_n` a representation: `π_n(g h) = π_n(g) π_n(h)` on
-the upper half-plane by the cocycle relation of `j`. Since `Im (g • z) = Im z / |j(g, z)|²`, the
-weight `y ^ (n - 2) dx dy = y ^ n · (y ^ (-2) dx dy)` and Mathlib's `SL(2, ℝ)`-invariance of the
-hyperbolic measure `y ^ (-2) dx dy` give `‖π_n(g) f‖ = ‖f‖`. So `π_n` is a group homomorphism
+(`TauCeti.discreteSeriesFun`). On the upper half-plane this is Mathlib's weight-`n` slash action
+`f ∣[n] g⁻¹`, so `π_n(g h) = π_n(g) π_n(h)` there by the slash action law, which encodes the
+cocycle relation of `j`. Since `Im (g • z) = Im z / |j(g, z)|²`, the weight
+`y ^ (n - 2) dx dy = y ^ n · (y ^ (-2) dx dy)` and the `SL(2, ℝ)`-invariance of the hyperbolic
+measure `y ^ (-2) dx dy` (from `TauCeti/Analysis/Complex/UpperHalfPlane/PSL/Action.lean`, derived
+from Mathlib's `GL(2, ℝ)`-invariance) give `‖π_n(g) f‖ = ‖f‖`. So `π_n` is a group homomorphism
 from `SL(2, ℝ)` to the linear isometric automorphisms of `A²_n`
 (`TauCeti.holomorphicDiscreteSeries`). The center `{±1}` acts by `(±1) ^ n`, so for even `n` the
 representation descends to `PSL(2, ℝ)` (`TauCeti.holomorphicDiscreteSeriesPSL`).
 
 ## Main results
 
-* `TauCeti.lintegral_upperHalfPlaneWeightedMeasure`: integrals against `y ^ α dx dy` as
-  integrals over `ℍ` against Mathlib's invariant measure `volume`, with the factor `y ^ (α + 2)`.
+* `TauCeti.discreteSeriesFun_coe_eq_slash`: on `ℍ` the action is Mathlib's slash action of `g⁻¹`.
 * `TauCeti.discreteSeriesFun_mul`, `TauCeti.discreteSeriesFun_one`: the action law on `ℍ`.
 * `TauCeti.differentiableOn_discreteSeriesFun`: the action preserves holomorphy on `ℍ`.
 * `TauCeti.eLpNorm_discreteSeriesFun`: the action preserves the norm of `L²(y ^ (n - 2) dx dy)`.
 * `TauCeti.holomorphicDiscreteSeries n : SL(2, ℝ) →* (A²_n ≃ₗᵢ[ℂ] A²_n)` and its descent
   `TauCeti.holomorphicDiscreteSeriesPSL` to `PSL(2, ℝ)` for even `n`.
-
-This is the automorphy-factor and unitarity step of the holomorphic discrete series of
-VonNeumannAlgebras Layer 9.
 
 ## References
 
@@ -50,54 +49,9 @@ VonNeumannAlgebras Layer 9.
 public noncomputable section
 
 open MeasureTheory Set UpperHalfPlane Matrix.SpecialLinearGroup
-open scoped ENNReal NNReal MatrixGroups
+open scoped ENNReal NNReal MatrixGroups ModularForm
 
 namespace TauCeti
-
-/-- **Weighted area integrals on the upper half-plane as hyperbolic integrals.** The integral of
-any function against `y ^ α dx dy` is the integral over `ℍ`, against Mathlib's invariant measure
-`y ^ (-2) dx dy`, of the function times `y ^ (α + 2)`. -/
-theorem lintegral_upperHalfPlaneWeightedMeasure (α : ℝ) (h : ℂ → ℝ≥0∞) :
-    ∫⁻ z, h z ∂upperHalfPlaneWeightedMeasure α =
-      ∫⁻ τ : ℍ, ENNReal.ofReal (τ.im ^ (α + 2)) * h τ := by
-  have hd : Measurable fun z : ℂ ↦ ENNReal.ofReal (z.im ^ α) :=
-    (Complex.measurable_im.pow_const α).ennreal_ofReal
-  have hdens : (fun τ : ℍ ↦ (((1 / NNReal.mk τ.im τ.im_pos.le) ^ 2 : ℝ≥0) : ℝ≥0∞)) =
-      fun τ ↦ ENNReal.ofReal ((τ.im ^ 2)⁻¹) := by
-    funext τ
-    rw [← ENNReal.ofReal_coe_nnreal]
-    congr 1
-    simp
-  rw [upperHalfPlaneWeightedMeasure_def, weightedAreaMeasure_eq_withDensity,
-    lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top), coe_upperHalfPlaneOpens,
-    ← UpperHalfPlane.range_coe, ← measurableEmbedding_coe.map_comap,
-    measurableEmbedding_coe.lintegral_map, UpperHalfPlane.volume_def, hdens,
-    lintegral_withDensity_eq_lintegral_mul_non_measurable _
-      (show Measurable fun τ : ℍ ↦ ENNReal.ofReal ((τ.im ^ 2)⁻¹) from
-        (UpperHalfPlane.continuous_im.measurable.pow_const 2).inv.ennreal_ofReal)
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine lintegral_congr fun τ ↦ ?_
-  simp only [Pi.mul_apply]
-  rw [← mul_assoc]
-  congr 1
-  have hy := τ.im_pos
-  rw [← ENNReal.ofReal_mul (inv_nonneg.2 (pow_nonneg hy.le 2))]
-  congr 1
-  rw [UpperHalfPlane.coe_im, Real.rpow_add hy, Real.rpow_two]
-  field_simp
-
-/-- For `g ∈ SL(2, ℝ)` and `τ ∈ ℍ`, the point `g • τ` is the Möbius value
-`num g τ / denom g τ` of the image of `g` in `GL(2, ℝ)`. -/
-theorem coe_specialLinearGroup_smul_eq_num_div_denom (g : SL(2, ℝ)) (τ : ℍ) :
-    ((g • τ : ℍ) : ℂ) = num (mapGL ℝ g) τ / denom (mapGL ℝ g) τ := by
-  rw [MulAction.compHom_smul_def, coe_smul_of_det_pos (by simp [det_mapGL])]
-
-/-- For `g ∈ SL(2, ℝ)`, `Im (g • τ) = Im τ / |j(g, τ)|²`. -/
-theorem im_specialLinearGroup_smul (g : SL(2, ℝ)) (τ : ℍ) :
-    (g • τ).im = τ.im / Complex.normSq (denom (mapGL ℝ g) τ) := by
-  rw [MulAction.compHom_smul_def, UpperHalfPlane.im_smul_eq_div_normSq, det_mapGL]
-  simp
 
 /-- The holomorphic discrete series action of weight `n` on functions on the upper half-plane:
 `(π_n(g) f)(z) = j(g⁻¹, z) ^ (-n) f(g⁻¹ • z)`, with the automorphy factor
@@ -117,20 +71,27 @@ variable {n : ℕ}
 /-- On the upper half-plane, `(π_n(g) f)(τ) = j(g⁻¹, τ) ^ (-n) f(g⁻¹ • τ)`. -/
 theorem discreteSeriesFun_coe (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n g f τ = (denom (mapGL ℝ g⁻¹) τ ^ n)⁻¹ * f ↑(g⁻¹ • τ) := by
-  rw [discreteSeriesFun_def, coe_specialLinearGroup_smul_eq_num_div_denom]
+  rw [discreteSeriesFun_def, UpperHalfPlane.coe_specialLinearGroup_smul_eq_num_div_denom]
+
+/-- On the upper half-plane, `π_n(g) f` is Mathlib's weight-`n` slash action of `g⁻¹ ∈ GL(2, ℝ)`
+on the restriction of `f` to `ℍ`. -/
+theorem discreteSeriesFun_coe_eq_slash (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
+    discreteSeriesFun n g f τ = ((f ∘ ((↑) : ℍ → ℂ)) ∣[(n : ℤ)] mapGL ℝ g⁻¹) τ := by
+  rw [discreteSeriesFun_coe, ModularForm.slash_apply, det_mapGL, ← MulAction.compHom_smul_def]
+  simp [σ, zpow_neg, mul_comm]
 
 /-- The identity acts trivially on the upper half-plane. -/
 theorem discreteSeriesFun_one (f : ℂ → ℂ) (τ : ℍ) : discreteSeriesFun n 1 f τ = f τ := by
-  rw [discreteSeriesFun_coe, inv_one, one_smul, map_one, denom_one, one_pow, inv_one, one_mul]
+  rw [discreteSeriesFun_coe_eq_slash, inv_one, map_one, SlashAction.slash_one, Function.comp_apply]
 
-/-- **The action law** `π_n(g h) = π_n(g) π_n(h)` on the upper half-plane, from the cocycle
-relation `j(h⁻¹ g⁻¹, τ) = j(h⁻¹, g⁻¹ • τ) j(g⁻¹, τ)`. -/
+/-- **The action law** `π_n(g h) = π_n(g) π_n(h)` on the upper half-plane, from the slash action
+law `f ∣[n] (h⁻¹ g⁻¹) = (f ∣[n] h⁻¹) ∣[n] g⁻¹`. -/
 theorem discreteSeriesFun_mul (g h : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n (g * h) f τ = discreteSeriesFun n g (discreteSeriesFun n h f) τ := by
-  rw [discreteSeriesFun_coe, discreteSeriesFun_coe, discreteSeriesFun_coe, mul_inv_rev, mul_smul,
-    map_mul, denom_cocycle _ _ (ne_of_gt τ.im_pos),
-    ← coe_specialLinearGroup_smul_eq_num_div_denom, mul_pow, mul_inv]
-  ring
+  have hh : discreteSeriesFun n h f ∘ ((↑) : ℍ → ℂ) = (f ∘ (↑)) ∣[(n : ℤ)] mapGL ℝ h⁻¹ :=
+    funext (discreteSeriesFun_coe_eq_slash h f)
+  rw [discreteSeriesFun_coe_eq_slash, discreteSeriesFun_coe_eq_slash, hh, mul_inv_rev, map_mul,
+    SlashAction.slash_mul]
 
 /-- The action preserves holomorphy on the upper half-plane. -/
 theorem differentiableOn_discreteSeriesFun (g : SL(2, ℝ)) {f : ℂ → ℂ}
@@ -138,19 +99,18 @@ theorem differentiableOn_discreteSeriesFun (g : SL(2, ℝ)) {f : ℂ → ℂ}
     DifferentiableOn ℂ (discreteSeriesFun n g f) upperHalfPlaneSet := by
   set γ := mapGL ℝ g⁻¹
   have hden : Differentiable ℂ (denom γ) := by
-    rw [show denom γ = fun z : ℂ ↦ (γ 1 0 : ℂ) * z + γ 1 1 from rfl]
+    unfold denom
     fun_prop
   have hnum : Differentiable ℂ (num γ) := by
-    rw [show num γ = fun z : ℂ ↦ (γ 0 0 : ℂ) * z + γ 0 1 from rfl]
+    unfold num
     fun_prop
   have hne : ∀ z ∈ upperHalfPlaneSet, denom γ z ≠ 0 := fun z hz ↦
     denom_ne_zero_of_im γ (ne_of_gt hz)
   have hmaps : MapsTo (fun z ↦ num γ z / denom γ z) upperHalfPlaneSet upperHalfPlaneSet :=
     fun z hz ↦ by
-      have : 0 < z.im := hz
-      change 0 < (num γ z / denom γ z).im
+      simp only [upperHalfPlaneSet, mem_ofPred_eq] at hz ⊢
       rw [moebius_im, det_mapGL]
-      exact div_pos (by simpa using this) (normSq_denom_pos γ (ne_of_gt this))
+      exact div_pos (by simpa using hz) (normSq_denom_pos γ (ne_of_gt hz))
   refine fun z hz ↦ DifferentiableWithinAt.mul ?_ ?_
   · exact ((hden z).pow n).differentiableWithinAt.inv (pow_ne_zero n (hne z hz))
   · exact (hf.comp (fun w hw ↦ ((hnum w).div (hden w) (hne w hw)).differentiableWithinAt)
@@ -162,8 +122,9 @@ theorem ofReal_im_pow_mul_enorm_discreteSeriesFun_sq (g : SL(2, ℝ)) (f : ℂ �
       ENNReal.ofReal ((g⁻¹ • τ).im ^ n) * ‖f ↑(g⁻¹ • τ)‖ₑ ^ 2 := by
   have hD : denom (mapGL ℝ g⁻¹) τ ≠ 0 := denom_ne_zero _ τ
   have hy := τ.im_pos
-  rw [discreteSeriesFun_coe, im_specialLinearGroup_smul, ← ofReal_norm, ← ofReal_norm,
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
+  rw [discreteSeriesFun_coe, UpperHalfPlane.im_specialLinearGroup_smul_eq_div_normSq,
+    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_mul (pow_nonneg hy.le n),
     ← ENNReal.ofReal_mul (pow_nonneg (div_nonneg hy.le (Complex.normSq_nonneg _)) n)]
   congr 1
@@ -183,16 +144,6 @@ theorem lintegral_enorm_discreteSeriesFun_sq (g : SL(2, ℝ)) (f : ℂ → ℂ) 
   exact (measurePreserving_smul g⁻¹ (volume : Measure ℍ)).lintegral_comp_emb
     (MeasurableEquiv.smul g⁻¹).measurableEmbedding
     fun τ ↦ ENNReal.ofReal (τ.im ^ n) * ‖f τ‖ₑ ^ 2
-
-/-- A function continuous on the upper half-plane is almost everywhere strongly measurable for
-`y ^ α dx dy`, which is concentrated on the upper half-plane. -/
-theorem aestronglyMeasurable_upperHalfPlaneWeightedMeasure {α : ℝ} {f : ℂ → ℂ}
-    (hf : ContinuousOn f upperHalfPlaneSet) :
-    AEStronglyMeasurable f (upperHalfPlaneWeightedMeasure α) := by
-  rw [upperHalfPlaneWeightedMeasure_def, weightedAreaMeasure_eq_withDensity,
-    coe_upperHalfPlaneOpens]
-  exact (hf.aestronglyMeasurable isOpen_upperHalfPlaneSet.measurableSet).mono_ac
-    (withDensity_absolutelyContinuous _ _)
 
 /-- **Unitarity**: the action preserves the norm of `L²(y ^ (n - 2) dx dy)` on functions
 holomorphic on the upper half-plane. -/
@@ -255,6 +206,7 @@ def actLinearMap (n : ℕ) (g : SL(2, ℝ)) : discreteSeriesSpace n →ₗ[ℂ] 
 
 /-- The holomorphic representative of `π_n(g) u` is `π_n(g)` of the representative of `u`, on the
 upper half-plane. -/
+@[simp]
 theorem representative_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) (τ : ℍ) :
     WeightedBergmanSpace.representative (actLinearMap n g u) τ =
       discreteSeriesFun n g (WeightedBergmanSpace.representative u) τ :=
@@ -263,9 +215,15 @@ theorem representative_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n)
 /-- The action preserves norms. -/
 theorem norm_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     ‖actLinearMap n g u‖ = ‖u‖ := by
-  rw [actLinearMap, LinearMap.coe_mk, AddHom.coe_mk, norm_of,
-    eLpNorm_discreteSeriesFun g (differentiableOn_representative u), ← Submodule.norm_coe,
-    Lp.norm_def, eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
+  have hae : representative (actLinearMap n g u) =ᵐ[upperHalfPlaneWeightedMeasure ((n : ℝ) - 2)]
+      discreteSeriesFun n g (representative u) := by
+    filter_upwards [IsBergmanMeasure.ae_mem (U := upperHalfPlaneOpens)] with z hz
+    lift z to ℍ using mem_upperHalfPlaneOpens.1 hz
+    exact representative_actLinearMap g u z
+  rw [← Submodule.norm_coe, ← Submodule.norm_coe, Lp.norm_def, Lp.norm_def,
+    eLpNorm_congr_ae ((coeFn_ae_eq_representative _).trans hae),
+    eLpNorm_discreteSeriesFun g (differentiableOn_representative u),
+    eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
 
 /-- The identity acts trivially on `A²_n`. -/
 theorem actLinearMap_one (u : discreteSeriesSpace n) : actLinearMap n 1 u = u :=
@@ -289,21 +247,20 @@ the linear isometric automorphisms of `A²_n`: `(π_n(g) f)(z) = j(g⁻¹, z) ^ 
 def holomorphicDiscreteSeries (n : ℕ) :
     SL(2, ℝ) →* (discreteSeriesSpace n ≃ₗᵢ[ℂ] discreteSeriesSpace n) where
   toFun g :=
-    { toLinearEquiv :=
-        { actLinearMap n g with
-          invFun := actLinearMap n g⁻¹
-          left_inv u := by
-            change actLinearMap n g⁻¹ (actLinearMap n g u) = u
-            rw [← actLinearMap_mul, inv_mul_cancel, actLinearMap_one]
-          right_inv u := by
-            change actLinearMap n g (actLinearMap n g⁻¹ u) = u
-            rw [← actLinearMap_mul, mul_inv_cancel, actLinearMap_one] }
-      norm_map' := norm_actLinearMap g }
+    { toLinearEquiv := LinearEquiv.ofLinearMap (actLinearMap n g) (actLinearMap n g⁻¹)
+        (LinearMap.ext fun u ↦ by
+          rw [LinearMap.comp_apply, ← actLinearMap_mul, mul_inv_cancel, actLinearMap_one,
+            LinearMap.id_apply])
+        (LinearMap.ext fun u ↦ by
+          rw [LinearMap.comp_apply, ← actLinearMap_mul, inv_mul_cancel, actLinearMap_one,
+            LinearMap.id_apply])
+      norm_map' u := by rw [LinearEquiv.coe_ofLinearMap, norm_actLinearMap] }
   map_one' := LinearIsometryEquiv.ext actLinearMap_one
   map_mul' g h := LinearIsometryEquiv.ext (actLinearMap_mul g h)
 
 /-- On the upper half-plane, the holomorphic representative of `π_n(g) u` is
 `j(g⁻¹, τ) ^ (-n) u(g⁻¹ • τ)`. -/
+@[simp]
 theorem representative_holomorphicDiscreteSeries (g : SL(2, ℝ)) (u : discreteSeriesSpace n)
     (τ : ℍ) :
     WeightedBergmanSpace.representative (holomorphicDiscreteSeries n g u) τ =
@@ -311,25 +268,24 @@ theorem representative_holomorphicDiscreteSeries (g : SL(2, ℝ)) (u : discreteS
   rw [← discreteSeriesFun_coe]
   exact DiscreteSeries.representative_actLinearMap g u τ
 
-/-- For even `n`, the center `{±1}` of `SL(2, ℝ)` acts trivially. -/
+/-- For even `n`, the center `{±1}` of `SL(2, ℝ)` acts trivially: `-1` acts by Mathlib's
+`f ∣[n] (-1) = (-1) ^ n f`. -/
 theorem holomorphicDiscreteSeries_eq_one_of_mem_center (hn : Even n) {c : SL(2, ℝ)}
     (hc : c ∈ Subgroup.center SL(2, ℝ)) : holomorphicDiscreteSeries n c = 1 := by
   obtain ⟨r, hr, hrc⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hc
-  have hr2 : r ^ 2 = 1 := by simpa using hr
+  obtain rfl | rfl : r = 1 ∨ r = -1 := mul_self_eq_one_iff.mp (by simpa [sq] using hr)
+  · rw [show c = 1 from Subtype.ext (by simp [← hrc]), map_one]
+  have hc' : mapGL ℝ c⁻¹ = -1 := by
+    rw [show c = -1 from Subtype.ext (by rw [← hrc, map_neg, map_one, coe_neg, coe_one]),
+      inv_neg_one]
+    ext i j
+    simp
   refine LinearIsometryEquiv.ext fun u ↦ WeightedBergmanSpace.ext fun z hz ↦ ?_
   lift z to ℍ using mem_upperHalfPlaneOpens.1 hz
-  rw [representative_holomorphicDiscreteSeries, LinearIsometryEquiv.coe_one, id,
-    smul_eq_self_of_mem_center _ (Subgroup.inv_mem _ hc)]
-  have hden : denom (mapGL ℝ c⁻¹) (z : ℂ) = r := by
-    have hinv : (c⁻¹ : SL(2, ℝ)) = c := by
-      ext i j
-      rw [Matrix.SpecialLinearGroup.coe_inv, ← hrc, Matrix.adjugate_fin_two]
-      fin_cases i <;> fin_cases j <;> simp
-    simp [hinv, denom, ← hrc, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  have hrn : (r : ℂ) ^ n = 1 := by
-    obtain ⟨k, hk⟩ := hn
-    rw [hk, ← two_mul, pow_mul, ← Complex.ofReal_pow, hr2, Complex.ofReal_one, one_pow]
-  rw [hden, hrn, inv_one, one_mul]
+  rw [representative_holomorphicDiscreteSeries, ← discreteSeriesFun_coe,
+    discreteSeriesFun_coe_eq_slash, hc', ModularForm.slash_neg_one, Pi.mul_apply,
+    Even.neg_one_zpow ((Int.even_natCast n).2 hn), Pi.one_apply, one_mul, Function.comp_apply,
+    LinearIsometryEquiv.coe_one, id]
 
 /-- **The holomorphic discrete series of `PSL(2, ℝ)`** of even weight `n`: the descent of
 `TauCeti.holomorphicDiscreteSeries n` along the central quotient. -/
