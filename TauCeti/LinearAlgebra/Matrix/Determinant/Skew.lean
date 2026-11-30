@@ -105,7 +105,7 @@ theorem isSquare_det_of_transpose_eq_neg {M : Matrix ι ι ℤ} (hM : Mᵀ = -M)
 /-- **Congruence of a `2 × 2` skew-symmetric matrix multiplies it by the determinant.** For a
 skew-symmetric matrix `S` with zero diagonal and any `M`, `M S Mᵀ = det M • S`: `S` is a multiple
 of the standard alternating form `JFin 1`, for which this is
-`TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`. -/
+`Matrix.mul_JFin_one_mul_transpose_eq_det_smul`. -/
 theorem mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero {R : Type*}
     [CommRing R] (M : Matrix (Fin 2) (Fin 2) R) {S : Matrix (Fin 2) (Fin 2) R} (hS : Sᵀ = -S)
     (hd : ∀ i, S i i = 0) : M * S * Mᵀ = M.det • S := by
@@ -114,7 +114,7 @@ theorem mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero {R : T
     ext i j
     fin_cases i <;> fin_cases j <;> simp [TauCeti.JFin_one_eq, hd, h01]
   rw [hJ, Matrix.mul_smul, Matrix.smul_mul,
-    TauCeti.mul_JFin_one_mul_transpose_eq_det_smul, smul_comm]
+    Matrix.mul_JFin_one_mul_transpose_eq_det_smul, smul_comm]
 
 /-! ### The determinant of `S + Sᵀ` modulo `4` -/
 
