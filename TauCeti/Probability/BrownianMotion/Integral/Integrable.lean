@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
+public import TauCeti.Probability.StochasticIntegral.Elementary
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 
@@ -30,7 +31,9 @@ domain, and, for s-finite `P`, the pathwise-energy domain. A finite initial-meas
 variable, held constant in time, belongs to the pathwise domain without any moment assumption,
 while on any finite deterministic grid, left-measurable `L²` heights belong to `BrownianIntegrable`
 for s-finite `P` (`TauCeti.BrownianIntegrable.simpleHolding`), and bounded left-measurable heights
-belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`).
+belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`),
+and every canonical bounded elementary integrand belongs to `BrownianIntegrable` on any finite
+measure space (`TauCeti.ElementaryIntegrand.brownianIntegrable`).
 The pathwise domain transfers to an absolutely continuous measure and is unchanged under
 an equivalent measure on the same filtration. This does not assert preservation of expected
 square energy or that the original driver remains Brownian.
@@ -306,5 +309,15 @@ theorem BrownianIntegrable.simpleHolding_of_bdd [IsFiniteMeasure P]
   BrownianIntegrable.simpleHolding ha fun j hj ↦
     let ⟨C, hC⟩ := hb j hj
     MemLp.of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC)
+
+/-- Every canonical bounded elementary integrand is `BrownianIntegrable` on any finite measure
+space. -/
+theorem ElementaryIntegrand.brownianIntegrable
+    (K : ElementaryIntegrand ℱ) [IsFiniteMeasure P] :
+    BrownianIntegrable ℱ P K.toProcess := by
+  obtain ⟨C, hC⟩ := K.exists_bound_toProcess
+  refine ⟨K.isStronglyPredictable, fun T ↦ MemLp.of_bound
+    ((K.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable) C
+    (Eventually.of_forall fun p ↦ by rw [Real.norm_eq_abs]; exact hC p.1 p.2)⟩
 
 end TauCeti
