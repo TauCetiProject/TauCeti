@@ -24,7 +24,7 @@ coordinate `τ(v) ↦ v`, followed by the inclusion of `ℝᵏ` into its one-poi
 point `x` is the only preimage of the image of the origin, so when `M` is a compact oriented
 `k`-manifold, `k ≥ 1`, the collapse onto the sphere has degree `±1`
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`). In particular
-every closed oriented manifold of positive dimension `k` has a map of degree `±1` onto `Sᵏ`
+every nonempty closed oriented manifold of positive dimension `k` has a map of degree `±1` onto `Sᵏ`
 (`TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`).
 
 ## Main results
@@ -34,8 +34,8 @@ every closed oriented manifold of positive dimension `k` has a map of degree `±
   tube around a point is a local homeomorphism on the tube.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`: the collapse
   of a point of a compact oriented manifold onto the sphere has degree `±1`.
-* `TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`: a compact oriented `k`-manifold, `k ≥ 1`,
-  has a map of degree `±1` onto `Sᵏ`.
+* `TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`: a nonempty compact oriented `k`-manifold,
+  `k ≥ 1`, has a map of degree `±1` onto `Sᵏ`.
 
 ## References
 
