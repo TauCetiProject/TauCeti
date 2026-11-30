@@ -37,8 +37,8 @@ theorem isTNilpotent_singleObjOrderIso_iff (I : Ideal A) :
     induction n with
     | zero => simp [SingleObj.id_as_one]
     | succ n ih =>
-      rw [← homOfLE_comp (Nat.zero_le n) (n.le_add_right 1), Functor.map_comp,
-        Functor.ofSequence_map_homOfLE_succ, SingleObj.comp_as_mul, MulOpposite.unop_mul, ih,
+      rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le n),
+        SingleObj.comp_as_mul, MulOpposite.unop_mul, ih,
         List.prod_range_succ]
   rw [isTNilpotent_iff, isLeftTNilpotent_iff]
   constructor

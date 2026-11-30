@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.OfSequence
+public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.OneSided
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Mul
 
@@ -60,8 +60,7 @@ theorem isTNilpotent_of_pow_eq_bot {I : MorphismIdeal C} {n : ℕ} (hI : I ^ n =
     induction k with
     | zero => simp [MorphismIdeal.one_eq_top]
     | succ k ih =>
-      rw [← homOfLE_comp (Nat.zero_le k) (k.le_add_right 1), Functor.map_comp,
-        Functor.ofSequence_map_homOfLE_succ, pow_succ']
+      rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le k), pow_succ']
       exact MorphismIdeal.comp_mem_mul ih (by simpa using hf k)
   exact ⟨n, by simpa [hI] using hmem n⟩
 
@@ -73,8 +72,7 @@ theorem IsTNilpotent.isNilpotent {I : LeftMorphismIdeal C} (hI : I.IsTNilpotent)
     induction n with
     | zero => simp [F]
     | succ n ih =>
-      rw [← homOfLE_comp (Nat.zero_le n) (n.le_add_right 1), F.map_comp, ih, pow_succ']
-      simp [F]
+      rw [Functor.ofSequence_map_homOfLE_le_succ _ (Nat.zero_le n), ih, pow_succ', End.mul_asHom]
   obtain ⟨n, hn⟩ := hI (fun _ ↦ X) (fun _ ↦ f.asHom) fun _ ↦ hf
   exact ⟨n, End.ext ((hpow n).symm.trans hn)⟩
 

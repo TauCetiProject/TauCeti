@@ -40,9 +40,8 @@ theorem isTNilpotent_iff_isZero_bassModule {I : LeftMorphismIdeal C} :
       induction n with
       | zero => simp
       | succ n ih =>
-        rw [← homOfLE_comp (Nat.zero_le n) (n.le_add_right 1), Functor.map_comp,
-          ← homOfLE_comp (Nat.le_add_right i n) ((i + n).le_add_right 1), Functor.map_comp, ih]
-        simp [g]
+        rw [Functor.ofSequence_map_homOfLE_le_succ g (Nat.zero_le n),
+          Functor.ofSequence_map_homOfLE_le_succ f (Nat.le_add_right i n), ih]
     obtain ⟨n, hn⟩ := h (fun k ↦ c (i + k)) g (fun k ↦ hf (i + k))
     exact ⟨i + n, Nat.le_add_right i n, htail n ▸ hn⟩
   · obtain ⟨j, _, hj⟩ := (ModCat.isZero_bassModule_iff c f).1 (h c f hf) 0

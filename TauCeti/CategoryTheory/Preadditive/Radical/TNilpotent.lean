@@ -36,14 +36,13 @@ theorem isTNilpotent_jacobsonRadicalIdeal_of_forall_isFactorizable
   have hrad (i : ℕ) : f i ∈ jacobsonRadical (c i) (c (i + 1)) := by simpa using hf i
   obtain ⟨j, hj, hfac⟩ := (Functor.isFactorizable_iff.mp (h c f hrad)) 0
   obtain ⟨t, ht⟩ := hfac (j + 1) (j.le_add_right 1)
-  let back : c (j + 1) ⟶ c j := t
+  simp only [Functor.ofSequence_obj] at t
   let q : c 0 ⟶ c j := (Functor.ofSequence f).map (homOfLE hj)
-  have hq : q ≫ f j ≫ back = q := by
-    rwa [← homOfLE_comp hj (j.le_add_right 1), Functor.map_comp,
-      Functor.ofSequence_map_homOfLE_succ, assoc] at ht
-  -- Radicality makes `𝟙 - f j ≫ back` invertible, so the composite it annihilates vanishes.
-  have := mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mp (hrad j) back
-  have hz : q ≫ (𝟙 (c j) - f j ≫ back) = 0 ≫ (𝟙 (c j) - f j ≫ back) := by
+  have hq : q ≫ f j ≫ t = q := by
+    simpa only [Functor.ofSequence_map_homOfLE_le_succ f hj, assoc] using ht
+  -- Radicality makes `𝟙 - f j ≫ t` invertible, so the composite it annihilates vanishes.
+  have := mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mp (hrad j) t
+  have hz : q ≫ (𝟙 (c j) - f j ≫ t) = 0 ≫ (𝟙 (c j) - f j ≫ t) := by
     simp [Preadditive.comp_sub, hq]
   exact ⟨j, (cancel_mono _).mp hz⟩
 
