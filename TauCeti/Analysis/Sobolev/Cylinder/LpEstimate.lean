@@ -92,7 +92,7 @@ namespace TauCeti.CylinderSobolev
 
 open StripSobolev (jet stripMeasure jet_apply jet_smul_fst jetLp coeFn_jetLp norm_jetLp
   eLpNorm_le_eLpNorm_jet
-  eLpNorm_fderiv_le_two_mul_eLpNorm_jet continuous_jet)
+  eLpNorm_fderiv_le_two_mul_eLpNorm_jet continuous_jet lintegral_comp_fst_stripMeasure)
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
@@ -465,15 +465,6 @@ private theorem eLpNorm_weight_smul_jet_le {M : ℝ × ℝ → F × F × F →L[
     _ ≤ 2 * (2 * (C₀ * eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure)) := by
         rw [ENNReal.ofReal_ofNat]; gcongr; exact eLpNorm_jet_weight_smul_le hM0 h2 hξ c
     _ = _ := by ring
-
-/-! ### Averaging over windows -/
-
-/-- The integral over the strip of a function of `s` alone is its integral over the line. -/
-private theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by
-  rw [stripMeasure_eq_prod, lintegral_prod (fun z : ℝ × ℝ ↦ h z.1)
-    (hh.comp measurable_fst).aemeasurable]
-  simp
 
 /-! ### The estimate on a window -/
 

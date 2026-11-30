@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 
 /-!
-# The stationary cylinder operator on `W^{1,2}` and its invertibility
+# The stationary cylinder operator on `W^{1,2}` and `W^{1,p}`, and its invertibility
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `J_t` a continuous loop of
 `ω`-compatible complex structures and `S_t` a continuous loop of infinitesimally symplectic maps,
@@ -30,7 +30,7 @@ Floer theory regular and what gluing at an orbit is built on.
 This file realizes `D` on the Sobolev space `W^{1,2}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.H1`).
 At a nondegenerate orbit, `det (1 - Ψ(1)) ≠ 0` for the return map `Ψ(1)` of `ζ' = S_t ζ`, it
 proves that `D` is bounded below, and that in a unitary frame (`J_t = i`) it is an isomorphism onto
-`L²(ℝ × S¹, V)`.
+`L²(ℝ × S¹, V)` and is bounded below on `W^{1,p}(ℝ × S¹, V)` for every `2 < p < ∞`.
 
 * `TauCeti.Floer.stationaryJetCoeff` is the coefficient field of `D` on jets,
   `(v, v_s, v_t) ↦ v_s + J_t (v_t - S_t v)`, so that on the jet of a section it gives `D ξ`
