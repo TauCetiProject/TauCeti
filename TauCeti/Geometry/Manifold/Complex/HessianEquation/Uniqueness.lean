@@ -8,12 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Complex.HessianEquation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
-import TauCeti.Analysis.Matrix.PosDef
-import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.LinearEquiv
 import TauCeti.Analysis.PDE.FullyNonlinear.SpectralLinearization
+import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Chart
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Comparison
-import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm.Continuity
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -163,129 +160,8 @@ end IsNormalizedSolution
 
 section Potential
 
-/-- The matrix of the forms `H y` on the coordinate frame of the chart at `x₀`, transported to
-`y` by the tangent coordinate change. -/
-private noncomputable def chartMatrix (x₀ : X) (H : X → E → E → ℂ) (y : X) :
-    Matrix (Fin (finrank ℂ E)) (Fin (finrank ℂ E)) ℂ :=
-  Matrix.of fun i j ↦ H y (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E i))
-    (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E j))
-
-/-- On the source of the chart at `x₀`, the tangent coordinate change to the chart at `y` is a
-linear equivalence `e`. The coordinate matrix of `H` at `y` is then the matrix, in the basis
-`Module.finBasis ℂ E`, of any sesquilinear form agreeing with `H y`, pulled back along `e`. -/
-private theorem exists_toMatrix₂_eq_chartMatrix {x₀ y : X} (hy : y ∈ (chartAt E x₀).source) :
-    ∃ e : E ≃ₗ[ℂ] E, (∀ v, e v = tangentCoordChange 𝓘(ℂ, E) x₀ y y v) ∧
-      ∀ (H : X → E → E → ℂ) (s : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ), (∀ u v, s u v = H y u v) →
-        LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E)
-          ((s.comp (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)) = chartMatrix x₀ H y := by
-  obtain ⟨e, he⟩ : ∃ e : E ≃ₗ[ℂ] E, ∀ v, e v = tangentCoordChange 𝓘(ℂ, E) x₀ y y v :=
-    ⟨_, fun v ↦ congrArg (fun L : E →L[ℂ] E ↦ L v)
-      (TangentBundle.coordChangeL_trivializationAt_eq_tangentCoordChange hy (mem_chart_source E y))⟩
-  refine ⟨e, he, fun H s hs ↦ ?_⟩
-  ext i j
-  simp [chartMatrix, LinearMap.toMatrix₂_apply, he, hs]
-
-/-- The coordinate matrix of `H_{α + i ∂∂bar u}` is Hermitian where `α` has type (1,1) and `u` is
-`C²`. -/
-private theorem isHermitian_chartMatrix_ddbarHermitianForm {x₀ y : X}
-    (hχ : ∀ u v : E, χ y ![I • u, I • v] = χ y ![u, v])
-    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ y) :
-    (chartMatrix x₀ (ddbarHermitianForm E χ φ) y).IsHermitian := by
-  ext i j
-  simp only [chartMatrix, Matrix.conjTranspose_apply, Matrix.of_apply, ← ddbarSesqForm_apply hχ]
-  exact LinearMap.isSymm_def.mp (isSymm_ddbarSesqForm hχ hφ) _ _
-
-/-- The coordinate matrix of a Hermitian metric is positive definite on the chart source. -/
-private theorem posDef_chartMatrix_twoFormHermitianForm
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) {x₀ y : X}
-    (hy : y ∈ (chartAt E x₀).source) :
-    (chartMatrix x₀ (twoFormHermitianForm E κ.val) y).PosDef := by
-  obtain ⟨e, -, he⟩ := exists_toMatrix₂_eq_chartMatrix hy
-  rw [← he _ (twoFormSesqForm E κ.val y (hκ.invariant.apply_I_smul_I_smul y)) fun _ _ ↦ by simp]
-  refine (Module.finBasis ℂ E).posDef_toMatrix₂ (LinearMap.isSymm_def.mpr fun u v ↦ ?_)
-    fun v hv ↦ ?_
-  · exact LinearMap.isSymm_def.mp (hκ.invariant.isSymm_twoFormSesqForm y) _ _
-  · exact hκ.re_twoFormSesqForm_apply_self_pos y (e.map_ne_zero_iff.mpr hv)
-
 local notation "Hermitian" =>
   selfAdjoint.submodule ℝ (Matrix (Fin (finrank ℂ E)) (Fin (finrank ℂ E)) ℂ)
-
-/-- The coordinate matrix of `H_{α + i ∂∂bar u}`, as a Hermitian matrix. -/
-private noncomputable def chartHermitian
-    (hχ : ∀ (x : X) (u v : E), χ x ![I • u, I • v] = χ x ![u, v])
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 φ) (x₀ y : X) : Hermitian :=
-  ⟨chartMatrix x₀ (ddbarHermitianForm E χ φ) y,
-    (isHermitian_chartMatrix_ddbarHermitianForm (hχ y) hφ.contMDiffAt).isSelfAdjoint⟩
-
-/-- On the source of the chart at `x₀`, the eigenvalue function is the sorted spectrum of the
-coordinate matrix of `H_{α + i ∂∂bar u}` normalized by the coordinate matrix of the metric. -/
-private theorem relEigenvalueFunction_eq_chartMatrix
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
-    (hχ : ∀ (x : X) (u v : E), χ x ![I • u, I • v] = χ x ![u, v])
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 φ) {x₀ y : X} (hy : y ∈ (chartAt E x₀).source) :
-    relEigenvalueFunction E κ χ φ y =
-      (Matrix.relativeHermitianMatrix (chartMatrix x₀ (twoFormHermitianForm E κ.val) y)
-        (chartHermitian hχ hφ x₀ y)).property.isHermitian.eigenvalues₀ ∘
-        Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) := by
-  obtain ⟨e, he, hmat⟩ := exists_toMatrix₂_eq_chartMatrix hy
-  let s := ((twoFormSesqForm E κ.val y (hκ.invariant.apply_I_smul_I_smul y)).comp
-    (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)
-  let a := ((ddbarSesqForm E φ (hχ y)).comp (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)
-  have hs : LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) s =
-      chartMatrix x₀ (twoFormHermitianForm E κ.val) y :=
-    hmat _ _ fun _ _ ↦ by simp
-  have ha : LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) a =
-      chartMatrix x₀ (ddbarHermitianForm E χ φ) y :=
-    hmat _ _ fun _ _ ↦ by simp
-  have hasymm : a.IsSymm := LinearMap.isSymm_def.mpr fun u v ↦
-    LinearMap.isSymm_def.mp (isSymm_ddbarSesqForm (hχ y) hφ.contMDiffAt) _ _
-  have h := (Module.finBasis ℂ E).relEigenvalueVector_eq_relativeHermitianMatrix s a
-    (hs ▸ posDef_chartMatrix_twoFormHermitianForm hκ hy) hasymm
-  have hA : (⟨LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) a,
-      ((LinearMap.isSymm_iff_isHermitian_toMatrix _).mp hasymm).isSelfAdjoint⟩ :
-        Hermitian) = chartHermitian hχ hφ x₀ y :=
-    Subtype.ext ha
-  dsimp only at h
-  rw [hA, hs] at h
-  rw [relEigenvalueFunction_def, ← relEigenvalueVector_comp_linearEquiv e, ← h]
-  congr 1 <;> ext u v <;> simp [s, a, he]
-
-/-- The coordinate matrix of a continuous two-form is continuous on the chart source. -/
-private theorem continuousOn_chartMatrix_twoFormHermitianForm {α : RoughForm 𝓘(ℝ, E) X ℝ 2}
-    (hα : IsSmoothForm 𝓘(ℝ, E) 0 α) (x₀ : X) :
-    ContinuousOn (chartMatrix x₀ (twoFormHermitianForm E α)) (chartAt E x₀).source :=
-  continuousOn_pi.2 fun _ ↦ continuousOn_pi.2 fun _ ↦
-    hα.continuousOn_twoFormHermitianForm_tangentCoordChange x₀ _ _
-
-/-- The coordinate matrix of `H_{α + i ∂∂bar u}` is continuous on the chart source for a
-continuous two-form `α` and a `C²` function `u`. -/
-private theorem continuousOn_chartMatrix_ddbarHermitianForm (hχc : IsSmoothForm 𝓘(ℝ, E) 0 χ)
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 φ) (x₀ : X) :
-    ContinuousOn (chartMatrix x₀ (ddbarHermitianForm E χ φ)) (chartAt E x₀).source := by
-  refine continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_
-  simp only [chartMatrix, Matrix.of_apply, ddbarHermitianForm_def]
-  exact (hχc.continuousOn_twoFormHermitianForm_tangentCoordChange x₀ _ _).add
-    (continuousOn_const.mul
-      (continuousOn_manifoldLeviForm_tangentCoordChange hφ.contMDiffOn _ _))
-
-/-- On the chart source, the difference of the coordinate matrices of `H_{α + i ∂∂bar ψ}` and
-`H_{α + i ∂∂bar φ}` is twice the coordinate Levi matrix of `ψ - φ` in the chart at `x₀`. -/
-private theorem chartMatrix_ddbarHermitianForm_sub {x₀ y : X} (hy : y ∈ (chartAt E x₀).source)
-    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ y) (hψ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 ψ y) :
-    chartMatrix x₀ (ddbarHermitianForm E χ ψ) y - chartMatrix x₀ (ddbarHermitianForm E χ φ) y =
-      (2 : ℂ) • Matrix.of fun i j ↦ leviForm ((ψ - φ) ∘ (chartAt E x₀).symm) (chartAt E x₀ y)
-        (Module.finBasis ℂ E i) (Module.finBasis ℂ E j) := by
-  ext i j
-  have hw : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (ψ - φ) y := hψ.sub hφ
-  have hL : manifoldLeviForm E (ψ - φ) y = manifoldLeviForm E ψ y - manifoldLeviForm E φ y := by
-    rw [sub_eq_add_neg ψ φ, manifoldLeviForm_add (g := -φ) hψ hφ.neg, manifoldLeviForm_neg,
-      ← sub_eq_add_neg]
-  have h := manifoldLeviForm_tangentCoordChange hy hw (Module.finBasis ℂ E i)
-    (Module.finBasis ℂ E j)
-  rw [hL] at h
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply, chartMatrix,
-    ddbarHermitianForm_def, smul_eq_mul, ← h, LinearMap.sub_apply]
-  ring
 
 /-- The admissible pair and its convex cone, reindexed along the cast to the indices of the
 normalized coordinate spectrum; an instance of `TauCeti.IsAdmissiblePair.comp_equiv`. -/
@@ -308,20 +184,20 @@ private noncomputable def chartLinearization (κ : SmoothTwoForm 𝓘(ℝ, E) X)
   relativeSpectralLinearization
     {μ | μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) ∈ Γ}
     (fun μ ↦ f (μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E))))
-    (chartMatrix x₀ (twoFormHermitianForm E κ.val) y) (chartHermitian hχ hφ x₀ y)
-    (chartHermitian hχ hψ x₀ y)
+    (chartFormMatrix x₀ (twoFormHermitianForm E κ.val) y) (ddbarChartHermitian hχ hφ x₀ y)
+    (ddbarChartHermitian hχ hψ x₀ y)
 
 /-- On the chart source, the normalized coordinate spectrum of an admissible potential lies in the
 transported cone. -/
-private theorem eigenvalues₀_chartHermitian_mem
+private theorem eigenvalues₀_ddbarChartHermitian_mem
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
     (hχ : ∀ (x : X) (u v : E), χ x ![I • u, I • v] = χ x ![u, v])
     (hφ : IsAdmissiblePotential κ χ Γ φ) {x₀ y : X} (hy : y ∈ (chartAt E x₀).source) :
-    (Matrix.relativeHermitianMatrix (chartMatrix x₀ (twoFormHermitianForm E κ.val) y)
-      (chartHermitian hχ hφ.contMDiff x₀ y)).property.isHermitian.eigenvalues₀ ∈
+    (Matrix.relativeHermitianMatrix (chartFormMatrix x₀ (twoFormHermitianForm E κ.val) y)
+      (ddbarChartHermitian hχ hφ.contMDiff x₀ y)).property.isHermitian.eigenvalues₀ ∈
         {μ | μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) ∈ Γ} := by
   have h := hφ.mem_cone y
-  rwa [relEigenvalueFunction_eq_chartMatrix hκ hχ hφ.contMDiff hy] at h
+  rwa [relEigenvalueFunction_eq_chartFormMatrix hκ hχ hφ.contMDiff hy] at h
 
 /-- The coordinate linearization is continuous on the chart source. -/
 private theorem continuousOn_chartLinearization
@@ -334,14 +210,16 @@ private theorem continuousOn_chartLinearization
       (chartAt E x₀).source := by
   obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
   have hH (u : X → ℝ) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) :
-      ContinuousOn (chartHermitian hχ hu x₀) (chartAt E x₀).source :=
+      ContinuousOn (ddbarChartHermitian hχ hu x₀) (chartAt E x₀).source :=
     Topology.IsInducing.subtypeVal.continuousOn_iff.mpr
-      (continuousOn_chartMatrix_ddbarHermitianForm hχc hu x₀)
+      ((continuousOn_chartFormMatrix_ddbarHermitianForm hχc hu x₀).congr fun y _ ↦
+        coe_ddbarChartHermitian hχ hu x₀ y)
   exact (hf'.continuousOn_relativeSpectralLinearization hconv').comp
-    ((continuousOn_chartMatrix_twoFormHermitianForm (κ.isSmoothForm.of_le (by simp)) x₀).prodMk
+    ((continuousOn_chartFormMatrix_twoFormHermitianForm (κ.isSmoothForm.of_le (by simp)) x₀).prodMk
       ((hH φ hφ.contMDiff).prodMk (hH ψ hψ.contMDiff)))
-    fun y hy ↦ ⟨posDef_chartMatrix_twoFormHermitianForm hκ hy,
-      eigenvalues₀_chartHermitian_mem hκ hχ hφ hy, eigenvalues₀_chartHermitian_mem hκ hχ hψ hy⟩
+    fun y hy ↦ ⟨posDef_chartFormMatrix_twoFormHermitianForm hκ hy,
+      eigenvalues₀_ddbarChartHermitian_mem hκ hχ hφ hy,
+      eigenvalues₀_ddbarChartHermitian_mem hκ hχ hψ hy⟩
 
 /-- The coordinate linearization is strictly positive on nonzero rank-one directions. -/
 private theorem chartLinearization_rankOne_pos
@@ -355,8 +233,9 @@ private theorem chartLinearization_rankOne_pos
         (Matrix.posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩ := by
   obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
   exact hf'.relativeSpectralLinearization_rankOne_pos hconv'
-    (posDef_chartMatrix_twoFormHermitianForm hκ hy) (eigenvalues₀_chartHermitian_mem hκ hχ hφ hy)
-    (eigenvalues₀_chartHermitian_mem hκ hχ hψ hy) hv
+    (posDef_chartFormMatrix_twoFormHermitianForm hκ hy)
+    (eigenvalues₀_ddbarChartHermitian_mem hκ hχ hφ hy)
+    (eigenvalues₀_ddbarChartHermitian_mem hκ hχ hψ hy) hv
 
 /-- At a point where `f` takes the same value on the two eigenvalue functions, the coordinate
 linearization annihilates the coordinate Levi matrix of `ψ - φ`. -/
@@ -372,22 +251,24 @@ private theorem chartLinearization_leviFormMatrix
       (leviFormMatrix ((ψ - φ) ∘ (chartAt E x₀).symm) (chartAt E x₀ y)
         (Module.finBasis ℂ E) hcd) = 0 := by
   obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
-  have hdiff : chartHermitian hχ hψ.contMDiff x₀ y - chartHermitian hχ hφ.contMDiff x₀ y =
+  have hdiff : ddbarChartHermitian hχ hψ.contMDiff x₀ y - ddbarChartHermitian hχ hφ.contMDiff x₀ y =
       (2 : ℝ) • leviFormMatrix ((ψ - φ) ∘ (chartAt E x₀).symm) (chartAt E x₀ y)
         (Module.finBasis ℂ E) hcd := by
     ext1
-    rw [Submodule.coe_sub, Submodule.coe_smul, coe_leviFormMatrix, chartHermitian, chartHermitian,
-      chartMatrix_ddbarHermitianForm_sub hy hφ.contMDiff.contMDiffAt hψ.contMDiff.contMDiffAt]
+    rw [Submodule.coe_sub, Submodule.coe_smul, coe_leviFormMatrix, coe_ddbarChartHermitian,
+      coe_ddbarChartHermitian,
+      chartFormMatrix_ddbarHermitianForm_sub hy hφ.contMDiff.contMDiffAt hψ.contMDiff.contMDiffAt]
     ext i j
     simp
   have h := hf'.relativeSpectralLinearization_sub hconv'
-    (eigenvalues₀_chartHermitian_mem hκ hχ hφ hy) (eigenvalues₀_chartHermitian_mem hκ hχ hψ hy)
+    (eigenvalues₀_ddbarChartHermitian_mem hκ hχ hφ hy)
+    (eigenvalues₀_ddbarChartHermitian_mem hκ hχ hψ hy)
   have hval (u : X → ℝ) (hu : IsAdmissiblePotential κ χ Γ u) :
-      f ((Matrix.relativeHermitianMatrix (chartMatrix x₀ (twoFormHermitianForm E κ.val) y)
-        (chartHermitian hχ hu.contMDiff x₀ y)).property.isHermitian.eigenvalues₀ ∘
+      f ((Matrix.relativeHermitianMatrix (chartFormMatrix x₀ (twoFormHermitianForm E κ.val) y)
+        (ddbarChartHermitian hχ hu.contMDiff x₀ y)).property.isHermitian.eigenvalues₀ ∘
           Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E))) =
         f (relEigenvalueFunction E κ χ u y) := by
-    rw [relEigenvalueFunction_eq_chartMatrix hκ hχ hu.contMDiff hy]
+    rw [relEigenvalueFunction_eq_chartFormMatrix hκ hχ hu.contMDiff hy]
   rw [hdiff, map_smul, hval φ hφ, hval ψ hψ, heq, sub_self] at h
   exact (smul_eq_zero.mp h).resolve_left two_ne_zero
 

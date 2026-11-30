@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -19,11 +18,6 @@ vector at `x` whose coordinates in the chart at `x₀` are `u` is `tangentCoordC
 read in the chart at `x`. These tangent vectors converge to `u` at `x₀` in the tangent bundle
 (`TangentBundle.tendsto_mk_tangentCoordChange`): in the canonical trivialization at `x₀` their
 fibre coordinates are eventually constant, equal to `u`.
-
-On the sources of the charts at `x` and `y`, the tangent coordinate change
-`tangentCoordChange I x y` is the coordinate change between the preferred tangent trivializations
-at `x` and `y`, a continuous linear equivalence
-(`TangentBundle.coordChangeL_trivializationAt_eq_tangentCoordChange`).
 -/
 
 public section
@@ -54,15 +48,6 @@ theorem tendsto_mk_tangentCoordChange (x₀ : M) (u : E) :
     ((trivializationAt_snd_eq_tangentCoordChange _).trans
       ((TauCeti.tangentCoordChange_tangentCoordChange hx (mem_extChartAt_source x) u).trans
         (TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self x₀ u).symm))
-
-/-- On the sources of the charts at `x` and `y`, the coordinate change between the preferred
-tangent trivializations at `x` and `y`, a continuous linear equivalence, is the tangent coordinate
-change from the chart at `x` to the chart at `y`. -/
-theorem coordChangeL_trivializationAt_eq_tangentCoordChange {x y z : M}
-    (hx : z ∈ (chartAt H x).source) (hy : z ∈ (chartAt H y).source) :
-    ((trivializationAt E (TangentSpace I) x).coordChangeL 𝕜
-      (trivializationAt E (TangentSpace I) y) z : E →L[𝕜] E) = tangentCoordChange I x y z :=
-  (tangentBundleCore I M).trivializationAt_coordChangeL ⟨hx, hy⟩
 
 /-- Tangent vectors with fixed coordinates in a chart form a continuous section over that
 chart's source. -/

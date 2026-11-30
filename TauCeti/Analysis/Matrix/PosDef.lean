@@ -183,12 +183,9 @@ theorem Module.Basis.posDef_toMatrix₂ {𝕜 E ι : Type*} [RCLike 𝕜] [AddCo
     [Fintype ι] [DecidableEq ι] (b : Module.Basis ι 𝕜 E) {g : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜}
     (hg : g.IsSymm) (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (g v v)) :
     (LinearMap.toMatrix₂ b b g).PosDef := by
-  refine Matrix.posDef_iff_dotProduct_mulVec.mpr
-    ⟨(LinearMap.isSymm_iff_isHermitian_toMatrix b).mp hg, fun x hx ↦ ?_⟩
-  rw [star_dotProduct_toMatrix₂_mulVec]
-  have hv : b.equivFun.symm x ≠ 0 := fun h ↦
-    hx (b.equivFun.symm.injective (h.trans (map_zero _).symm))
-  exact RCLike.pos_iff.mpr ⟨hpos _ hv, RCLike.conj_eq_iff_im.mp (LinearMap.isSymm_def.mp hg _ _)⟩
+  have hH := (LinearMap.isSymm_iff_isHermitian_toMatrix b).mp hg
+  exact Matrix.PosDef.of_dotProduct_mulVec_pos hH fun x hx ↦ RCLike.pos_iff.mpr
+    ⟨(LinearMap.forall_re_pos_iff_toMatrix₂ b).mp hpos x hx, hH.im_star_dotProduct_mulVec_self x⟩
 
 /-- Every real convex combination of positive-definite matrices is positive definite. -/
 theorem Matrix.PosDef.one_sub_smul_add_smul {ι R : Type*} [Ring R] [PartialOrder R]

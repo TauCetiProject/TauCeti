@@ -192,15 +192,6 @@ def relativeSpectralLinearization
     (Matrix.relativeHermitianMatrix G B)).comp
     (LinearMap.toContinuousLinearMap (Matrix.selfAdjointConjugate ℝ ((CFC.sqrt G)⁻¹)ᴴ))
 
-/-- The normalizing congruence, as a continuous linear map, is `Matrix.relativeHermitianMatrix`. -/
-private theorem toContinuousLinearMap_selfAdjointConjugate_apply (G : Matrix ι ι 𝕜)
-    (H : Hermitian) :
-    LinearMap.toContinuousLinearMap (Matrix.selfAdjointConjugate ℝ ((CFC.sqrt G)⁻¹)ᴴ) H =
-      Matrix.relativeHermitianMatrix G H := by
-  ext1
-  rw [LinearMap.coe_toContinuousLinearMap', Matrix.coe_selfAdjointConjugate_apply,
-    Matrix.coe_relativeHermitianMatrix, Matrix.conjTranspose_conjTranspose]
-
 /-- The relative linearization applies the linearization between the normalized endpoints to the
 normalized direction. -/
 theorem relativeSpectralLinearization_apply
@@ -210,7 +201,7 @@ theorem relativeSpectralLinearization_apply
       admissibleSpectralLinearization Γ f (Matrix.relativeHermitianMatrix G A)
         (Matrix.relativeHermitianMatrix G B) (Matrix.relativeHermitianMatrix G H) := by
   rw [relativeSpectralLinearization, ContinuousLinearMap.comp_apply,
-    toContinuousLinearMap_selfAdjointConjugate_apply]
+    Matrix.toContinuousLinearMap_selfAdjointConjugate_apply]
 
 /-- The relative linearization evaluates on `B - A` as the difference of the admissible values of
 the relative spectra of `B` and `A`. -/
@@ -277,7 +268,7 @@ theorem IsAdmissiblePair.continuousOn_relativeSpectralLinearization
   have hnorm : ContinuousOn (fun p : Matrix ι ι 𝕜 × Hermitian × Hermitian ↦
       LinearMap.toContinuousLinearMap (Matrix.selfAdjointConjugate ℝ ((CFC.sqrt p.1)⁻¹)ᴴ)) S := by
     refine continuousOn_clm_apply.mpr fun H ↦ (hrel (fun _ ↦ H) continuous_const).congr ?_
-    exact fun p _ ↦ toContinuousLinearMap_selfAdjointConjugate_apply p.1 H
+    exact fun p _ ↦ Matrix.toContinuousLinearMap_selfAdjointConjugate_apply p.1 H
   exact hlin.clm_comp hnorm
 
 end TauCeti
