@@ -48,7 +48,8 @@ acting on `L`.
 * `TauCeti.HallAlgebra.moebius_ofEnd_lsmul`: `μ(g) = N(0)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul`: `C_η(g) = -N'(1) · ∑_α η(α)`.
 * `TauCeti.HallAlgebra.greenCuspidal_mul_moebius_ofEnd_lsmul`:
-  `C_η(g) μ(g) (|V| - 1) = ∑_α η(α) · |{h ∈ GL_k(V) : h z = z h}|`.
+  `C_η(g) μ(g) (|V| - 1) = ∑_α η(α) · |{h ∈ GL_k(V) : h z = z h}|`, for any `z ∈ F`, by applying
+  the generator case to `k(z)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius`: the torus identity
   `⟨C_η, B · μ⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · B(z ·)`.
 
@@ -68,6 +69,7 @@ acting on `L`.
 public section
 
 open Module TauCeti.SimilarityClass ComplexConjugate Polynomial Lagrange Finset
+open scoped IntermediateField
 open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
@@ -284,12 +286,11 @@ private theorem neg_derivative_nodal_mul_eval_zero (Q : ℂ) (n : ℕ) :
   linear_combination Q ^ (n + 1).choose 2 * (∏ i ∈ range n, (Q ^ (i + 1) - 1)) *
     (Q ^ (n + 1) - 1) * h_sq
 
-/-- Let `z` generate the finite extension `F = k[z]`, and let `g` be multiplication by `z` on a
-nonzero `F`-vector space `V`, viewed as a `k`-linear map. Then
-`C_η(g) μ(g) (|V| - 1) = ∑_α η(α) · |{h ∈ GL_k(V) : h z = z h}|`, the sum over the roots `α` in
-`K` of the minimal polynomial of `z`, with multiplicity. -/
-theorem greenCuspidal_mul_moebius_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) [Nontrivial V]
-    {K : Type*} [Field K] [Algebra k K] (η : K → ℂ) :
+/-- `greenCuspidal_mul_moebius_ofEnd_lsmul` when `z` generates `F`: there the centraliser of `z`
+is `GL_F(V)`, whose order is compared with the values of `C_η` and `μ` at multiplication by `z`. -/
+private theorem greenCuspidal_mul_moebius_ofEnd_lsmul_of_adjoin_eq_top
+    (hz : Algebra.adjoin k {z} = ⊤) [Nontrivial V] {K : Type*} [Field K] [Algebra k K]
+    (η : K → ℂ) :
     greenCuspidal K η (ofEnd (Algebra.lsmul k k V z)) * moebius (ofEnd (Algebra.lsmul k k V z)) *
         (Nat.card V - 1 : ℕ) =
       (((minpoly k z).aroots K).map η).sum *
@@ -314,6 +315,29 @@ theorem greenCuspidal_mul_moebius_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) 
   push_cast
   rw [← neg_derivative_nodal_mul_eval_zero]
   ring
+
+/-- Let `z` be an element of a field `F`, and let `g` be multiplication by `z` on a nonzero
+`F`-vector space `V`, viewed as a `k`-linear map. Then
+`C_η(g) μ(g) (|V| - 1) = ∑_α η(α) · |{h ∈ GL_k(V) : h z = z h}|`, the sum over the roots `α` in
+`K` of the minimal polynomial of `z`, with multiplicity. -/
+theorem greenCuspidal_mul_moebius_ofEnd_lsmul [Nontrivial V] {K : Type*} [Field K] [Algebra k K]
+    (η : K → ℂ) :
+    greenCuspidal K η (ofEnd (Algebra.lsmul k k V z)) * moebius (ofEnd (Algebra.lsmul k k V z)) *
+        (Nat.card V - 1 : ℕ) =
+      (((minpoly k z).aroots K).map η).sum *
+        Nat.card {h : V ≃ₗ[k] V // ∀ x, h (z • x) = z • h x} := by
+  -- `z` acts faithfully on `V`, which is finite over `k`, so `z` is integral over `k`.
+  have h_inj : Function.Injective (Algebra.lsmul k k V : F →ₐ[k] Module.End k V) := fun a b h ↦ by
+    obtain ⟨x, hx⟩ := exists_ne (0 : V)
+    exact smul_left_injective F hx (LinearMap.congr_fun h x)
+  have hz : IsIntegral k z := (isIntegral_algHom_iff _ h_inj).1 (.of_finite k _)
+  -- Apply the generator case to the field `k⟮z⟯` acting on `V`.
+  have : IsScalarTower k k⟮z⟯ V := ⟨fun a b x ↦ smul_assoc a (b : F) x⟩
+  have h := greenCuspidal_mul_moebius_ofEnd_lsmul_of_adjoin_eq_top (V := V)
+    (IntermediateField.adjoin.powerBasis hz).adjoin_gen_eq_top η
+  rw [IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen] at h
+  -- `AdjoinSimple.gen k z` acts on `V` as `z` does, so `h` is the claim.
+  exact h
 
 end Generator
 
@@ -367,19 +391,16 @@ private instance : Finite (L ≃ₗ[k] L) :=
 
 /-- At multiplication by `y` on `L`, `|Lˣ| C_η μ` is the sum of `η` over the roots in `K` of the
 minimal polynomial of `y`, times the order of the centraliser of `y` in `GL_k(L)`; this is
-`greenCuspidal_mul_moebius_ofEnd_lsmul` for the field `k(y)` acting on `L`. -/
+`greenCuspidal_mul_moebius_ofEnd_lsmul` for `y` acting on `L`. -/
 private theorem card_units_mul_greenCuspidal_mul_moebius_lmul (y : L) :
     Nat.card Lˣ * (greenCuspidal K η (ofEnd (Algebra.lmul k L y)) *
       moebius (ofEnd (Algebra.lmul k L y))) =
       (((minpoly k y).aroots K).map η).sum *
         Nat.card {h : L ≃ₗ[k] L // ∀ x, h (y * x) = y * h x} := by
-  have hy : IsIntegral k y := .of_finite k y
-  let pb := IntermediateField.adjoin.powerBasis hy
-  have h_lmul : Algebra.lmul k L y = Algebra.lsmul k k L pb.gen := LinearMap.ext fun x ↦ by
-    simp [pb, IntermediateField.adjoin.powerBasis_gen, Algebra.smul_def]
-  have h_card := greenCuspidal_mul_moebius_ofEnd_lsmul (V := L) pb.adjoin_gen_eq_top η
-  rw [← h_lmul, IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen,
-    ← Nat.card_units] at h_card
+  have h_lmul : Algebra.lmul k L y = Algebra.lsmul k k L y :=
+    LinearMap.ext fun x ↦ (smul_eq_mul y x).symm
+  have h_card := greenCuspidal_mul_moebius_ofEnd_lsmul (k := k) (V := L) (z := y) η
+  simp only [← h_lmul, smul_eq_mul, ← Nat.card_units] at h_card
   rw [mul_comm]
   exact h_card
 
