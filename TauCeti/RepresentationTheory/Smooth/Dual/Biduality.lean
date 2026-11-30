@@ -20,8 +20,9 @@ The inverse extends a functional by precomposing with the averaging projector. A
 identification twice turns smooth bidual evaluation on `U`-fixed vectors into ordinary bidual
 evaluation on `Vᵁ`.
 
-Over a field, when such subgroups form a neighbourhood basis, the smooth dual separates
-points and evaluation into the smooth bidual is bijective exactly for admissible representations.
+When such subgroups form a neighbourhood basis, the smooth dual separates points of a
+representation on a projective module. Over a field, evaluation into the smooth bidual is
+bijective exactly for admissible representations.
 
 ## References
 
@@ -58,28 +59,44 @@ private theorem mem_smoothDual_comp_invariants_iff (f : ρ.dual.smoothVectors.to
     simpa only [MonoidHom.comp_apply, smoothDual, Subrepresentation.coe_toRepresentation_apply]
       using hf u
 
+private def smoothDualInvariantsEquivAlgebraic :
+    invariants (V := ρ.dual.smoothVectors.toSubmodule)
+        (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
+      (dual (ρ.comp U.toSubgroup.subtype)).invariants where
+  toFun f := ⟨f.val.val, (ρ.mem_smoothDual_comp_invariants_iff U f.val).mp f.property⟩
+  invFun f :=
+    let hs := (mem_smoothVectors_iff_exists_openSubgroup_mem_invariants (ρ := ρ.dual)).mpr
+      ⟨U, dual_comp ρ U.toSubgroup.subtype ▸ f.property⟩
+    ⟨⟨f.val, hs⟩, (ρ.mem_smoothDual_comp_invariants_iff U _).mpr f.property⟩
+  -- Both maps preserve the underlying linear functional. The smooth fixed vectors
+  -- have two subtype layers (smoothness and invariance), while the algebraic ones have one.
+  left_inv _ := Subtype.ext (Subtype.ext rfl)
+  right_inv _ := Subtype.ext rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [IsSmooth ρ] [CompactSpace U] in
+private theorem smoothDualInvariantsEquivAlgebraic_apply
+    (f : invariants (V := ρ.dual.smoothVectors.toSubmodule)
+      (ρ.smoothDual.comp U.toSubgroup.subtype)) :
+    (ρ.smoothDualInvariantsEquivAlgebraic U f).val = f.val.val := rfl
+
+omit [IsSmooth ρ] [CompactSpace U] in
+private theorem smoothDualInvariantsEquivAlgebraic_symm_apply
+    (f : (dual (ρ.comp U.toSubgroup.subtype)).invariants) :
+    ((ρ.smoothDualInvariantsEquivAlgebraic U).symm f).val.val = f.val := rfl
+
 /-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
 coefficient ring, restriction identifies the `U`-fixed smooth functionals with the dual of the
 `U`-fixed vectors. The inverse extends a functional by averaging its argument over `U`. -/
 noncomputable def smoothDualInvariantsEquiv :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
-      Dual A (invariants (ρ.comp U.toSubgroup.subtype)) := by
+      Dual A (invariants (ρ.comp U.toSubgroup.subtype)) :=
   let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
   letI : IsSmooth σ := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
-  let e : invariants (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A] σ.dual.invariants :=
-    { toFun := fun f ↦ ⟨f.val.val, (ρ.mem_smoothDual_comp_invariants_iff U f.val).mp f.property⟩
-      invFun := fun f ↦
-        let hs := (mem_smoothVectors_iff_exists_openSubgroup_mem_invariants (ρ := ρ.dual)).mpr
-          ⟨U, dual_comp ρ U.toSubgroup.subtype ▸ f.property⟩
-        ⟨⟨f.val, hs⟩, (ρ.mem_smoothDual_comp_invariants_iff U _).mpr f.property⟩
-      -- Both maps preserve the underlying linear functional. The smooth fixed vectors
-      -- have two subtype layers (smoothness and invariance), while the algebraic ones have one.
-      left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
-      right_inv := fun _ ↦ Subtype.ext rfl
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  exact e ≪≫ₗ σ.dualInvariantsEquivOfProjection (σ.isProj_smoothAverage hU)
+  ρ.smoothDualInvariantsEquivAlgebraic U ≪≫ₗ
+    σ.dualInvariantsEquivOfProjection (σ.isProj_smoothAverage hU)
     (σ.smoothAverage_apply_apply hU) fun f hf v ↦
       σ.map_smoothAverage_of_forall_apply_eq hU f
         (fun u ↦ TauCeti.Representation.apply_of_mem_invariants_dual hf u v)
@@ -92,7 +109,8 @@ theorem smoothDualInvariantsEquiv_apply
       (ρ.smoothDual.comp U.toSubgroup.subtype))
     (v : invariants (ρ.comp U.toSubgroup.subtype)) :
     ρ.smoothDualInvariantsEquiv U hU f v = f.val.val v := by
-  simp [smoothDualInvariantsEquiv]
+  simp only [smoothDualInvariantsEquiv, LinearEquiv.trans_apply,
+    dualInvariantsEquivOfProjection_apply, smoothDualInvariantsEquivAlgebraic_apply]
 
 /-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
 over `U` before evaluation. -/
@@ -101,7 +119,8 @@ theorem smoothDualInvariantsEquiv_symm_apply (l : Dual A (invariants (ρ.comp U.
     (v : V) :
     ((ρ.smoothDualInvariantsEquiv U hU).symm l).val.val v =
       l ((isProj_smoothAverage (ρ.comp U.toSubgroup.subtype) hU).codRestrict v) := by
-  simp [smoothDualInvariantsEquiv]
+  simp only [smoothDualInvariantsEquiv, LinearEquiv.symm_trans_apply,
+    smoothDualInvariantsEquivAlgebraic_symm_apply, dualInvariantsEquivOfProjection_symm_apply]
 
 /-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
 coefficient ring, the `U`-fixed smooth bidual vectors identify with the algebraic bidual of the
@@ -150,6 +169,30 @@ theorem smoothBidualInvariantsEquiv_eval (v : invariants (ρ.comp U.toSubgroup.s
 
 end Invariants
 
+/-- The smooth dual of a smooth representation on a projective module separates points if
+compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
+theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    Function.Injective ρ.smoothDualEval := by
+  apply (injective_iff_map_eq_zero ρ.smoothDualEval.toLinearMap).2
+  intro v hv
+  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
+    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
+  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+  let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
+  have : IsSmooth σ := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
+  have hp := σ.isProj_smoothAverage hU
+  have : Module.Projective A σ.invariants :=
+    Module.Projective.of_split σ.invariants.subtype hp.codRestrict
+      (LinearMap.ext hp.codRestrict_apply_cod)
+  let w : σ.invariants := ⟨v, mem_invariants_comp_subtype_iff.mpr hfix⟩
+  have hz : (ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule) w = 0 := by
+    apply Subtype.ext
+    simpa [w] using hv
+  have h := ρ.smoothBidualInvariantsEquiv_eval U hU w
+  rw [hz, map_zero, ← (Dual.eval A _).map_zero] at h
+  exact congrArg Subtype.val (eval_apply_injective A h.symm)
+
 section Field
 
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
@@ -170,24 +213,6 @@ theorem smoothDualEval_invariantsMap_surjective_iff (U : OpenSubgroup G) [Compac
     funext (ρ.smoothBidualInvariantsEquiv_eval U hU)
   rw [← EquivLike.comp_surjective _ (ρ.smoothBidualInvariantsEquiv U hU), he,
     TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional]
-
-/-- For a smooth representation over a field, the smooth dual separates points if compact open
-subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
-theorem smoothDualEval_injective (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    Function.Injective ρ.smoothDualEval := by
-  apply (injective_iff_map_eq_zero ρ.smoothDualEval.toLinearMap).2
-  intro v hv
-  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
-  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  let w : invariants (ρ.comp U.toSubgroup.subtype) := ⟨v, mem_invariants_comp_subtype_iff.mpr hfix⟩
-  have hz : (ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
-      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule) w = 0 := by
-    apply Subtype.ext
-    simpa [w] using hv
-  have h := ρ.smoothBidualInvariantsEquiv_eval U hU w
-  rw [hz, map_zero, ← (Dual.eval k _).map_zero] at h
-  exact congrArg Subtype.val (eval_apply_injective k h.symm)
 
 /-- A smooth representation over a field is isomorphic to its smooth bidual by evaluation
 exactly when it is admissible, provided the compact open subgroups of invertible pro-order
