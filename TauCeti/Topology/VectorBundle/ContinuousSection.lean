@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.FiberBundle.Trivial
 
 /-!
 # The Banach space of continuous sections of a vector bundle
@@ -23,8 +23,8 @@ or Riemannian metric), the sup norm `‖s‖ = ⨆ x, ‖s x‖` makes it a norm
 finite-dimensional model fibre over `ℝ` or `ℂ` it is a Banach space
 (`TauCeti.ContinuousSection.instCompleteSpace`): a uniform limit of continuous sections is
 continuous, because near each point the fibre norms bound the coordinates in a trivialization
-(`Bundle.Trivialization.eventually_norm_le_mul_norm_symm`). On a trivial bundle `B × F` it is the
-space `C(B, F)` with its sup norm (`TauCeti.ContinuousSection.trivialEquiv`).
+(`Bundle.Trivialization.exists_eventually_norm_le_mul_norm_symm`). On a trivial bundle `B × F` it is
+the space `C(B, F)` with its sup norm (`TauCeti.ContinuousSection.trivialEquiv`).
 
 A bundle map `A y : E (ψ y) →L[𝕜] E' y` covering a map of bases `ψ : N → M` which carries
 continuous sections to continuous sections transports them,
@@ -47,7 +47,10 @@ each orbit is continuous since the base is compact.
 
 * `TauCeti.ContinuousSection 𝕜 F E`: the continuous sections of `E`, a `𝕜`-module, normed by the
   sup norm over a compact base.
-* `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map.
+* `TauCeti.ContinuousSection.toSubmodule`: the identification with
+  `TauCeti.VectorBundle.continuousSectionsSubmodule`.
+* `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
+  `TauCeti.ContinuousSection.compBundleMap_comp` and `TauCeti.ContinuousSection.compBundleMap_id`.
 * `TauCeti.ContinuousSection.compBundleMapₗᵢ`: transport along an isometric bundle map covering a
   surjective map, as a linear isometry.
 * `TauCeti.ContinuousSection.trivialEquiv`: continuous sections of a trivial bundle are continuous
@@ -78,60 +81,6 @@ noncomputable section
 open Bundle Filter Set Topology
 open scoped NNReal
 
-/-! ### Local comparison of fibre norms with the model fibre -/
-
-namespace Bundle.Trivialization
-
-variable {𝕜 B F : Type*} [RCLike 𝕜] [TopologicalSpace B] [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
-  [TauCeti.ContinuousFiberNorm F E]
-
-variable (𝕜) in
-/-- **Local lower bound of the fibre norms.** For a linear trivialization `e` of a vector bundle
-with finite-dimensional model fibre `F` and continuous fibre norm, near each point `x₀` of the base
-set the norm of `F` is bounded by a fixed multiple of the fibre norm: `‖v‖ ≤ C ‖e.symm x v‖` for
-all `v : F` and all `x` near `x₀`. Compactness of the base is not needed, unlike for the comparison
-`Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact` on a compact set. -/
-theorem eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) [e.IsLinear 𝕜] {x₀ : B}
-    (hx₀ : x₀ ∈ e.baseSet) : ∃ C : ℝ, ∀ᶠ x in 𝓝 x₀, ∀ v : F, ‖v‖ ≤ C * ‖e.symm x v‖ := by
-  have := FiniteDimensional.proper_rclike 𝕜 F
-  -- At `x₀` itself, the comparison on the compact set `{x₀}` gives `‖v‖ ≤ C' ‖e.symm x₀ v‖`.
-  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 isCompact_singleton
-    (singleton_subset_iff.2 hx₀)
-  refine ⟨C' + 1, ?_⟩
-  have hφ : ContinuousOn (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (e.baseSet ×ˢ univ) :=
-    e.continuousOn_symm.norm_bundle_of_continuousFiberNorm
-  -- On the compact unit sphere, the strict lower bound at `x₀` persists near `x₀`.
-  have hsphere : ∀ᶠ x in 𝓝 x₀, ∀ u ∈ Metric.sphere (0 : F) 1, 1 < (C' + 1) * ‖e.symm x u‖ := by
-    refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u hu ↦ ?_
-    have hcont : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (x₀, u) :=
-      hφ.continuousAt (prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) univ_mem)
-    have h₀ : 1 < (C' + 1) * ‖e.symm x₀ u‖ := by
-      have h₁ := (hC' x₀ rfl u).2
-      rw [mem_sphere_zero_iff_norm.1 hu] at h₁
-      have h₂ : (0 : ℝ) ≤ C' := C'.property
-      nlinarith [norm_nonneg (e.symm x₀ u)]
-    exact ((continuous_const.mul continuous_id).continuousAt.comp hcont).eventually
-      (lt_mem_nhds h₀)
-  filter_upwards [hsphere, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
-  rcases eq_or_ne v 0 with rfl | hv
-  · simpa using by positivity
-  -- Writing `v = ‖v‖ • u` with `‖u‖ = 1`, linearity of `e.symm x` reduces the bound to `u`.
-  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  set u : F := ((‖v‖⁻¹ : ℝ) : 𝕜) • v
-  have hu : u ∈ Metric.sphere (0 : F) 1 := by simp [u, norm_smul, hv']
-  have hnorm : ‖e.symm x u‖ = ‖v‖⁻¹ * ‖e.symm x v‖ := by
-    rw [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hxe, map_smul, norm_smul]
-    simp
-  have h := hx u hu
-  rw [hnorm, ← mul_assoc, mul_comm _ ‖v‖⁻¹, mul_assoc] at h
-  calc ‖v‖ = ‖v‖ * 1 := (mul_one _).symm
-    _ ≤ ‖v‖ * (‖v‖⁻¹ * ((C' + 1) * ‖e.symm x v‖)) := by gcongr
-    _ = (C' + 1) * ‖e.symm x v‖ := by field_simp
-
-end Bundle.Trivialization
-
 namespace TauCeti
 
 /-! ### The module of continuous sections -/
@@ -161,6 +110,22 @@ instance : Module 𝕜 (ContinuousSection 𝕜 F E) :=
 instance : DFunLike (ContinuousSection 𝕜 F E) B E where
   coe s := (s : VectorBundle.continuousSectionsSubmodule 𝕜 F E).val
   coe_injective := Subtype.val_injective
+
+variable (𝕜 F E) in
+/-- The identification of `TauCeti.ContinuousSection 𝕜 F E` with the submodule
+`TauCeti.VectorBundle.continuousSectionsSubmodule 𝕜 F E` of all sections that it is built from. -/
+def toSubmodule : ContinuousSection 𝕜 F E ≃ₗ[𝕜] VectorBundle.continuousSectionsSubmodule 𝕜 F E :=
+  LinearEquiv.refl 𝕜 (VectorBundle.continuousSectionsSubmodule 𝕜 F E)
+
+@[simp]
+theorem toSubmodule_apply_coe (s : ContinuousSection 𝕜 F E) :
+    ((toSubmodule 𝕜 F E s : VectorBundle.continuousSectionsSubmodule 𝕜 F E) : ∀ x, E x) = s :=
+  (rfl)
+
+@[simp]
+theorem toSubmodule_symm_apply (s : VectorBundle.continuousSectionsSubmodule 𝕜 F E) :
+    ⇑((toSubmodule 𝕜 F E).symm s) = s :=
+  (rfl)
 
 variable {s t : ContinuousSection 𝕜 F E}
 
@@ -304,7 +269,7 @@ theorem continuous_of_uniform_approx {f : ∀ x, E x}
   set e := trivializationAt F E x₀
   have he : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
   -- Near `x₀`, the coordinates read in `e` are bounded by `|C|` times the fibre norm.
-  obtain ⟨C, hC⟩ := e.eventually_norm_le_mul_norm_symm 𝕜 he
+  obtain ⟨C, hC⟩ := e.exists_eventually_norm_le_mul_norm_symm 𝕜 he
   set U := {x | x ∈ e.baseSet ∧ ∀ v : F, ‖v‖ ≤ C * ‖e.symm x v‖}
   have hU : U ∈ 𝓝 x₀ := (e.open_baseSet.eventually_mem he).and hC
   have hUe : U ⊆ e.baseSet := fun _ hx ↦ hx.1
@@ -401,6 +366,28 @@ theorem compBundleMap_apply (A : ∀ y, E (ψ y) →L[𝕜] E' y)
     compBundleMap A hA s y = A y (s (ψ y)) :=
   (rfl)
 
+variable (𝕜 F E) in
+/-- Transport along the identity bundle map is the identity. -/
+theorem compBundleMap_id :
+    compBundleMap (ψ := id) (fun x ↦ ContinuousLinearMap.id 𝕜 (E x)) (fun _ hs ↦ hs) =
+      LinearMap.id (R := 𝕜) (M := ContinuousSection 𝕜 F E) :=
+  LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
+
+/-- Transport along `A` followed by transport along `A₂` is transport along the composite bundle
+map `z ↦ A₂ z ∘ A (ψ₂ z)`, covering `ψ ∘ ψ₂`. -/
+theorem compBundleMap_comp {P F'' : Type*} [TopologicalSpace P] [NormedAddCommGroup F'']
+    [NormedSpace 𝕜 F''] {E'' : P → Type*} [TopologicalSpace (TotalSpace F'' E'')]
+    [∀ z, NormedAddCommGroup (E'' z)] [∀ z, NormedSpace 𝕜 (E'' z)] [FiberBundle F'' E'']
+    [VectorBundle 𝕜 F'' E''] {ψ₂ : P → N} {A : ∀ y, E (ψ y) →L[𝕜] E' y}
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun y ↦ TotalSpace.mk' F' y (A y (s (ψ y))))
+    {A₂ : ∀ z, E' (ψ₂ z) →L[𝕜] E'' z}
+    (hA₂ : ∀ s : ∀ y, E' y, Continuous (fun y ↦ TotalSpace.mk' F' y (s y)) →
+      Continuous fun z ↦ TotalSpace.mk' F'' z (A₂ z (s (ψ₂ z)))) :
+    (compBundleMap A₂ hA₂).comp (compBundleMap A hA) =
+      compBundleMap (ψ := ψ ∘ ψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z))) fun s hs ↦ hA₂ _ (hA s hs) :=
+  LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
+
 variable [CompactSpace B] [CompactSpace N] [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E']
 
 /-- Transport along a bundle map whose fibre maps have norm at most `C` has norm at most `C`. -/
@@ -427,8 +414,8 @@ def compBundleMapₗᵢ (hψ : Function.Surjective ψ) (A : ∀ y, E (ψ y) →�
       ((norm_le_iff (norm_nonneg _)).2 fun x ↦ ?_)
     · simpa using s.norm_apply_le (ψ y)
     · obtain ⟨y, rfl⟩ := hψ x
-      simpa using (compBundleMap (fun y ↦ (A y).toContinuousLinearMap) fun s hs ↦
-        (hA s hs).congr fun _ ↦ rfl).toFun s |>.norm_apply_le y
+      refine le_trans ?_ (norm_apply_le _ y)
+      simp
 
 @[simp]
 theorem compBundleMapₗᵢ_apply (hψ : Function.Surjective ψ) (A : ∀ y, E (ψ y) →ₗᵢ[𝕜] E' y)
@@ -437,6 +424,32 @@ theorem compBundleMapₗᵢ_apply (hψ : Function.Surjective ψ) (A : ∀ y, E (
     (s : ContinuousSection 𝕜 F E) (y : N) :
     compBundleMapₗᵢ hψ A hA s y = A y (s (ψ y)) :=
   (rfl)
+
+variable (𝕜 F E) in
+/-- Transport along the identity bundle map of isometries is the identity. -/
+theorem compBundleMapₗᵢ_id :
+    compBundleMapₗᵢ (F := F) (F' := F) Function.surjective_id
+      (fun x ↦ LinearIsometry.id (R := 𝕜) (E := E x)) (fun _ hs ↦ hs) =
+      (LinearIsometry.id : ContinuousSection 𝕜 F E →ₗᵢ[𝕜] ContinuousSection 𝕜 F E) :=
+  LinearIsometry.ext fun _ ↦ ext fun _ ↦ rfl
+
+/-- Transport along `A` followed by transport along `A₂` is transport along the composite isometric
+bundle map `z ↦ A₂ z ∘ A (ψ₂ z)`, covering `ψ ∘ ψ₂`. -/
+theorem compBundleMapₗᵢ_comp {P F'' : Type*} [TopologicalSpace P] [CompactSpace P]
+    [NormedAddCommGroup F''] [NormedSpace 𝕜 F''] {E'' : P → Type*}
+    [TopologicalSpace (TotalSpace F'' E'')] [∀ z, NormedAddCommGroup (E'' z)]
+    [∀ z, NormedSpace 𝕜 (E'' z)] [FiberBundle F'' E''] [VectorBundle 𝕜 F'' E'']
+    [ContinuousFiberNorm F'' E''] {ψ₂ : P → N} (hψ : Function.Surjective ψ)
+    (hψ₂ : Function.Surjective ψ₂) {A : ∀ y, E (ψ y) →ₗᵢ[𝕜] E' y}
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun y ↦ TotalSpace.mk' F' y (A y (s (ψ y))))
+    {A₂ : ∀ z, E' (ψ₂ z) →ₗᵢ[𝕜] E'' z}
+    (hA₂ : ∀ s : ∀ y, E' y, Continuous (fun y ↦ TotalSpace.mk' F' y (s y)) →
+      Continuous fun z ↦ TotalSpace.mk' F'' z (A₂ z (s (ψ₂ z)))) :
+    (compBundleMapₗᵢ hψ₂ A₂ hA₂).comp (compBundleMapₗᵢ hψ A hA) =
+      compBundleMapₗᵢ (hψ.comp hψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z))) fun s hs ↦
+        hA₂ _ (hA s hs) :=
+  LinearIsometry.ext fun _ ↦ ext fun _ ↦ rfl
 
 end Single
 
@@ -459,14 +472,11 @@ theorem continuous_compBundleMap_apply (s : ContinuousSection 𝕜 F E) :
   refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   have hΦ := hcont s s.continuous
   -- The fibre norm of the difference of the transported sections is continuous in `(g, y)`.
-  have hsub : Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2
-      (A q.1 q.2 (s (ψ q.1 q.2)) + (-1 : 𝕜) • A g₀ q.2 (s (ψ g₀ q.2))) :=
-    hΦ.add_totalSpace 𝕜 (Continuous.smul_totalSpace (c := fun _ ↦ (-1 : 𝕜)) continuous_const
-      (hΦ.comp (continuous_const.prodMk continuous_snd)))
+  have hΦ₀ : Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A g₀ q.2 (s (ψ g₀ q.2))) :=
+    hΦ.comp (continuous_const.prodMk continuous_snd)
   have hD : Continuous fun q : G × N ↦
-      ‖A q.1 q.2 (s (ψ q.1 q.2)) - A g₀ q.2 (s (ψ g₀ q.2))‖ := by
-    simpa [neg_one_smul, ← sub_eq_add_neg, Function.comp_def] using
-      (ContinuousFiberNorm.continuous_norm (F := F') (E := E')).comp hsub
+      ‖A q.1 q.2 (s (ψ q.1 q.2)) - A g₀ q.2 (s (ψ g₀ q.2))‖ :=
+    (hΦ.sub_totalSpace 𝕜 hΦ₀).norm_bundle_of_continuousFiberNorm
   -- By compactness of `N`, the difference is uniformly small for `g` near `g₀`.
   have hunif : ∀ᶠ g in 𝓝 g₀, ∀ y ∈ (univ : Set N),
       ‖A g y (s (ψ g y)) - A g₀ y (s (ψ g₀ y))‖ < ε / 2 :=
@@ -501,16 +511,8 @@ end BundleMap
 
 section Trivial
 
-variable {𝕜 B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F]
-
-/-- A section of the trivial bundle `B × F` is continuous into the total space exactly when it is
-continuous as a map `B → F`. -/
-theorem _root_.Bundle.Trivial.continuous_section_iff {f : B → F} :
-    Continuous (fun x ↦ TotalSpace.mk' F (E := Trivial B F) x (f x)) ↔ Continuous f := by
-  rw [(Trivial.isInducing_toProd B F).continuous_iff]
-  exact continuous_prodMk.trans (and_iff_right continuous_id)
-
-variable (𝕜 B F) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [CompactSpace B]
+variable (𝕜 B F : Type*) [TopologicalSpace B] [NormedAddCommGroup F] [NontriviallyNormedField 𝕜]
+  [NormedSpace 𝕜 F] [CompactSpace B]
 
 namespace ContinuousSection
 
