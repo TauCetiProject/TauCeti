@@ -19,7 +19,7 @@ A small measurable perturbation of the Cauchy–Riemann operator on the upper ha
 coordinate domain satisfies an `Lᵖ` estimate on smaller half-domains, including at the flat side.
 The target real boundary subspace is the fixed subspace of an isometric conjugation. Conjugation
 reflects the error of the coefficient from multiplication by `I` with the same pointwise bound:
-below the axis the reflected coefficient is `-R A(z̄) R`, as in McDuff–Salamon's reflection.
+below the axis the reflected coefficient is `-R A(conj z) R`, as in McDuff–Salamon's reflection.
 
 ## References
 
