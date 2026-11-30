@@ -67,6 +67,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the dimension.
 * `nonempty_linearEquiv_homology_zero_signedMorseCochainComplex`: with a unique minimum and zero
   boundary into degree `0`, the Morse cohomology in degree `0` is `R`.
+* `intLinearMapEquiv_signedMorseBoundaryAt`: over a commutative ring `R`, the `R`-linear form of
+  an integral cochain composed with the boundary is the `R`-linear form of its coboundary.
 * `signedMorseCochainComplexIso`: over a commutative ring `R`, the integral Morse cochain complex
   is the `R`-dual of the Morse chain complex with coefficients in `R`.
 * `signedMorseCochainComplexIso_hom_f_apply_single`,
@@ -229,24 +231,26 @@ section CommRing
 
 variable {R : Type v} [CommRing R]
 
-/-- The `R`-linear form associated with an integral cochain `a`, evaluated on the boundary of
-`r • p` with coefficients in `R`, is `r` times the value of `a` on the integral boundary of `p`:
-it is the value at `r • p` of the form associated with the coboundary `a ∘ ∂`. -/
-private theorem intLinearMapEquiv_signedMorseBoundaryAt {n : ℕ}
+/-- **The `R`-linear form of a coboundary.** The `R`-linear form associated with an integral
+cochain `a`, evaluated on the graded boundary of a chain `c` with coefficients in `R`, is the value
+at `c` of the `R`-linear form associated with the coboundary `a ∘ ∂`. -/
+theorem intLinearMapEquiv_signedMorseBoundaryAt {n : ℕ}
     (a : ({q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = n} →₀ ℤ) →ₗ[ℤ] R)
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1}) (r : R) :
-    (Finsupp.intLinearMapEquivModuleCat _ R a
-        (hX.signedMorseBoundaryAt 𝔬 hf R n (Finsupp.single p r))).down =
-      (Finsupp.intLinearMapEquivModuleCat _ R (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n)
-        (Finsupp.single p r)).down := by
-  have hp : hX.signedMorseBoundaryAt 𝔬 hf R n (Finsupp.single p r) =
-      r • Finsupp.mapRange (Int.castAddHom R) (map_zero _)
-        (hX.signedMorseBoundaryAt 𝔬 hf ℤ n (Finsupp.single p 1)) := by
-    rw [mapRange_signedMorseBoundaryAt, ← map_smul]
-    simp
-  rw [Finsupp.intLinearMapEquivModuleCat_apply, Finsupp.intLinearMapEquivModuleCat_apply, hp,
-    map_smul, Finsupp.intLinearMapEquiv_apply_mapRange, Finsupp.intLinearMapEquiv_apply_single,
-    LinearMap.comp_apply]
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} →₀ R) :
+    Finsupp.intLinearMapEquiv _ R R a (hX.signedMorseBoundaryAt 𝔬 hf R n c) =
+      Finsupp.intLinearMapEquiv _ R R (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n) c := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => rw [map_add, map_add, hc, hc', map_add]
+  | single p r =>
+    -- The boundary of `r • p` is `r` times the integral boundary of `p`, cast into `R`.
+    have hp : hX.signedMorseBoundaryAt 𝔬 hf R n (Finsupp.single p r) =
+        r • Finsupp.mapRange (Int.castAddHom R) (map_zero _)
+          (hX.signedMorseBoundaryAt 𝔬 hf ℤ n (Finsupp.single p 1)) := by
+      rw [mapRange_signedMorseBoundaryAt, ← map_smul]
+      simp
+    rw [hp, map_smul, Finsupp.intLinearMapEquiv_apply_mapRange,
+      Finsupp.intLinearMapEquiv_apply_single, LinearMap.comp_apply]
 
 variable (R) in
 /-- **The integral Morse cochains are the `R`-dual of the Morse chains with coefficients in `R`.**
@@ -271,7 +275,9 @@ noncomputable def signedMorseCochainComplexIso :
       -- The terms of both complexes are the modules of `Finsupp.intLinearMapEquivModuleCat` only by
       -- definition (`signedMorseCochainComplex_X`, `signedMorseComplex_X`), so the elementwise
       -- identity is applied with `exact` rather than rewritten into the goal.
-      exact intLinearMapEquiv_signedMorseBoundaryAt a p r
+      exact (Finsupp.intLinearMapEquivModuleCat_apply _ _).trans
+        ((intLinearMapEquiv_signedMorseBoundaryAt a (Finsupp.single p r)).trans
+          (Finsupp.intLinearMapEquivModuleCat_apply _ _).symm)
 
 /-- The `R`-linear form associated with an integral cochain `a` of index `n` takes the value
 `r * a p` at `r • p`, for every critical point `p` of index `n`. -/
@@ -329,7 +335,9 @@ noncomputable def signedMorseCochainComplexIsoMorseCochainComplex (h : hX.IsMors
       refine ModuleCat.hom_ext (Finsupp.lhom_ext fun p r ↦ ULift.ext ?_)
       -- As in `signedMorseCochainComplexIso`, the mod-two boundary being the integral one cast
       -- into `ZMod 2`.
-      exact intLinearMapEquiv_signedMorseBoundaryAt a p r
+      exact (Finsupp.intLinearMapEquivModuleCat_apply _ _).trans
+        ((intLinearMapEquiv_signedMorseBoundaryAt a (Finsupp.single p r)).trans
+          (Finsupp.intLinearMapEquivModuleCat_apply _ _).symm)
 
 /-- The mod-two linear form associated with an integral cochain `a` of index `n` takes the value
 `r * a p` at `r • p`, for every critical point `p` of index `n`. -/
@@ -447,9 +455,8 @@ theorem signedMorseCochainRestriction_apply (n : ℕ)
     (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) :
     signedMorseCochainRestriction f R n φ c =
       φ ((Finsupp.mapRange (Int.castAddHom R) (map_zero _) c).mapDomain Subtype.val) := by
-  rw [← Finsupp.intLinearMapEquiv_apply_mapRange (R := R), signedMorseCochainRestriction,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-    LinearMap.lcomp_apply', LinearMap.comp_apply, Finsupp.lmapDomain_apply]
+  rw [← Finsupp.intLinearMapEquiv_apply_mapRange (R := R)]
+  simp [signedMorseCochainRestriction]
 
 /-- The restriction of a linear form `φ` takes at `k • p`, for a critical point `p` of index `n`,
 the value `k • φ p`. -/
@@ -459,9 +466,7 @@ theorem signedMorseCochainRestriction_single (n : ℕ)
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) (k : ℤ) :
     signedMorseCochainRestriction f R n φ (Finsupp.single p k) =
       k • φ (Finsupp.single p.val 1) := by
-  rw [signedMorseCochainRestriction, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    Finsupp.intLinearMapEquiv_symm_apply_single, LinearMap.lcomp_apply', LinearMap.comp_apply,
-    Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+  simp [signedMorseCochainRestriction, Finsupp.intLinearMapEquiv_symm_apply_single]
 
 /-- **Restriction undoes extension.** Restricting to the chains of index `i` the extension of an
 integral cochain `a` of index `i` gives back `a`. -/
@@ -488,29 +493,9 @@ theorem signedMorseCochainExtension_comp_signedMorseBoundaryAt (i : ℕ)
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) :
     signedMorseCochainExtension f R (i + 1) (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ i) =
       signedMorseCochainExtension f R i a ∘ₗ hX.signedMorseBoundary 𝔬 hf R := by
-  refine Finsupp.lhom_ext fun p r ↦ ?_
-  rw [LinearMap.comp_apply]
-  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1
-  · -- The boundary of `r • p` is the graded boundary of `r • p`, cast from the integral one.
-    have hb : hX.signedMorseBoundaryAt 𝔬 hf R i (Finsupp.single ⟨p, hp⟩ r) =
-        r • Finsupp.mapRange (Int.castAddHom R) (map_zero _)
-          (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single ⟨p, hp⟩ 1)) := by
-      rw [mapRange_signedMorseBoundaryAt, ← map_smul]
-      simp
-    rw [signedMorseCochainExtension_single_of_eq _ _ hp, ← Finsupp.mapDomain_single
-      (f := Subtype.val) (b := r)
-      (a := (⟨p, hp⟩ : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1})),
-      ← mapDomain_signedMorseBoundaryAt, signedMorseCochainExtension_mapDomain, hb, map_smul,
-      Finsupp.intLinearMapEquiv_apply_mapRange, smul_eq_mul, LinearMap.comp_apply]
-  · -- The boundary of `r • p` has no part of index `i`.
-    have hb : (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p r)).subtypeDomain
-        (fun q : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f q = i) = 0 := by
-      ext q
-      rw [Finsupp.subtypeDomain_apply, signedMorseBoundary_single_apply,
-        signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by rw [q.property]; exact hp),
-        Int.cast_zero, mul_zero, Finsupp.coe_zero, Pi.zero_apply]
-    rw [signedMorseCochainExtension_single_of_ne _ _ hp, signedMorseCochainExtension_apply, hb,
-      map_zero]
+  refine LinearMap.ext fun c ↦ ?_
+  rw [LinearMap.comp_apply, signedMorseCochainExtension_apply, signedMorseCochainExtension_apply,
+    ← signedMorseBoundaryAt_subtypeDomain, intLinearMapEquiv_signedMorseBoundaryAt]
 
 /-- **Restriction and the coboundary.** The coboundary `φ| ∘ ∂` of the restriction of a linear
 form `φ` to the chains of index `n` is the restriction of `φ ∘ ∂` to the chains of index
