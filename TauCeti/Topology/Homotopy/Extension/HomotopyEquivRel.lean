@@ -200,18 +200,16 @@ theorem HasHomotopyExtensionProperty.exists_basedInverse_homotopicRel {x₀ : X}
         rw [Set.mem_singleton_iff.1 a.property, hh, Set.mem_singleton_iff.1 (Subtype.prop _)]
   exact ⟨g, (hg ⟨y₀, rfl⟩).trans (Set.mem_singleton_iff.1 (Subtype.prop _)), hgh, hhg⟩
 
-/-- **Extending a homotopy inverse from the subspaces.** Let `A ⊆ X` and `B ⊆ Y` have the
+/-- **Making a homotopy inverse agree with a given one on the subspace.** Let `B ⊆ Y` have the
 homotopy extension property, and let `h : X ≃ₕ Y` restrict to a homotopy equivalence
-`h₀ : A ≃ₕ B`. Given a left homotopy inverse `g₀ : B → A` of `h₀` together with a homotopy
-`H₀ : g₀ ∘ h₀ ≃ id`, there is a homotopy inverse `g : Y → X` of `h` which is `g₀` on `B`, with a
-homotopy `H : g ∘ h ≃ id` which is `H₀` on `A`. -/
-theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
-    (hA : HasHomotopyExtensionProperty A) (hB : HasHomotopyExtensionProperty B) (h : X ≃ₕ Y)
-    (h₀ : A ≃ₕ B) (hh₀ : ∀ a : A, (h₀ a : Y) = h a) (g₀ : C(B, A))
+`h₀ : A ≃ₕ B`. Given a left homotopy inverse `g₀ : B → A` of `h₀`, the homotopy inverse `h⁻¹` of
+`h` is homotopic to a map `g₁ : Y → X` which is `g₀` on `B`. On `B`, `h⁻¹` is homotopic to `g₀`
+(`h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`), and that homotopy extends from `B` to `Y`. -/
+theorem HasHomotopyExtensionProperty.exists_homotopic_invFun_eq_on
+    (hB : HasHomotopyExtensionProperty B) (h : X ≃ₕ Y) (h₀ : A ≃ₕ B)
+    (hh₀ : ∀ a : A, (h₀ a : Y) = h a) (g₀ : C(B, A))
     (H₀ : (g₀.comp h₀.toFun).Homotopy (ContinuousMap.id A)) :
-    ∃ (g : C(Y, X)) (H : (g.comp h.toFun).Homotopy (ContinuousMap.id X)),
-      (∀ b : B, g b = g₀ b) ∧ (∀ (t : I) (a : A), H (t, a) = H₀ (t, a)) ∧
-        (h.toFun.comp g).Homotopic (ContinuousMap.id Y) := by
+    ∃ g₁ : C(Y, X), h.invFun.Homotopic g₁ ∧ ∀ b : B, g₁ b = g₀ b := by
   -- `g₀` is also a right homotopy inverse of `h₀`.
   have hg₀ := h₀.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id ⟨H₀⟩
   -- On `B`, the homotopy inverse `h⁻¹` is homotopic to `g₀`: `h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`.
@@ -232,6 +230,22 @@ theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
     ⟨{ toContinuousMap := G₁
        map_zero_left := hG₁₀
        map_one_left := fun _ => rfl }⟩
+  exact ⟨g₁, hg₁h, hg₁⟩
+
+/-- **Extending a homotopy inverse from the subspaces.** Let `A ⊆ X` and `B ⊆ Y` have the
+homotopy extension property, and let `h : X ≃ₕ Y` restrict to a homotopy equivalence
+`h₀ : A ≃ₕ B`. Given a left homotopy inverse `g₀ : B → A` of `h₀` together with a homotopy
+`H₀ : g₀ ∘ h₀ ≃ id`, there is a homotopy inverse `g : Y → X` of `h` which is `g₀` on `B`, with a
+homotopy `H : g ∘ h ≃ id` which is `H₀` on `A`. -/
+theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
+    (hA : HasHomotopyExtensionProperty A) (hB : HasHomotopyExtensionProperty B) (h : X ≃ₕ Y)
+    (h₀ : A ≃ₕ B) (hh₀ : ∀ a : A, (h₀ a : Y) = h a) (g₀ : C(B, A))
+    (H₀ : (g₀.comp h₀.toFun).Homotopy (ContinuousMap.id A)) :
+    ∃ (g : C(Y, X)) (H : (g.comp h.toFun).Homotopy (ContinuousMap.id X)),
+      (∀ b : B, g b = g₀ b) ∧ (∀ (t : I) (a : A), H (t, a) = H₀ (t, a)) ∧
+        (h.toFun.comp g).Homotopic (ContinuousMap.id Y) := by
+  -- Deform `h⁻¹` to a map `g₁` which is `g₀` on `B`.
+  obtain ⟨g₁, hg₁h, hg₁⟩ := hB.exists_homotopic_invFun_eq_on h h₀ hh₀ g₀ H₀
   -- `φ = g₁ h` is homotopic to the identity and is `g₀ h₀` on `A`. Extend `H₀` to a homotopy `K`
   -- from `φ` to a map `φ₁` fixing `A`.
   set φ := g₁.comp h.toFun with hφ_def
