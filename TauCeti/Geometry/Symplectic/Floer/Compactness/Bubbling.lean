@@ -106,7 +106,12 @@ of the pair-of-pants product; the fixed-data statement is its case of a one-poin
 space. For smooth solutions, energy densities bounded only eventually near every point, as off the
 bubbling points, are bounded along the whole sequence on every compact set, and the same conclusion
 holds (in the namespace `IsNondegenerate`,
-`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`).
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`). The solutions
+may even live on their own domains `Ωₙ`, as when the punctures of the domain move with the
+parameter, provided every point of `S` has a neighbourhood which eventually lies in the `Ωₙ`
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_eventually_subset`): on a disc about each
+point of `S`, the previous statement applies to the tail of the sequence, over the compact set of
+its parameters and their limit.
 
 The energy of the limit is accounted for at the bubbling points, as for a symplectic vector space in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Limit` and for solutions in a single symplectic chart
@@ -834,6 +839,146 @@ theorem
       (fun x _ ↦ (hXt x).of_le one_le_two) he he_inj hp (fun z hz ↦ hCW ⟨hp₀, hz⟩)
       (fun n ↦ hJt _ (hpC n)) (hJt _ hp₀) hu huK hfl hbd' hv hvK hconv hpt
   exact ⟨hvC1, hdconv, hvfl, hbd'⟩
+
+omit [NormedSpace ℝ F] in
+/-- **The local step of the regularity of limits on varying domains.** Under the hypotheses of
+`contMDiffOn_and_isComplexLinearMap_of_eventually_subset`, every point `y ∈ S` has an open
+neighbourhood `B` on which the limit `v` is `C¹`, the derivatives of the coordinate expressions
+converge in every chart at a point of `K`, and `v` solves the Floer equation for the limit datum:
+on a disc about `y` contained in the domains `Ωₙ` of the tail of the sequence, this is
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric` for the tail,
+over the compact set of its parameters and their limit. -/
+private theorem exists_isOpen_contMDiffOn_and_isComplexLinearMap_of_eventually_subset
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hK : IsCompact K) {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hJ : ∀ x ∈ K, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x (uncurry J))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {Ω : ℕ → Set (ℝ × ℝ)}
+    (hΩ : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∀ᶠ n in atTop, N ⊆ Ω n) (hΩW : ∀ n, ∀ z ∈ Ω n, (p n, z) ∈ W)
+    (hp₀ : ∀ z ∈ S, (p₀, z) ∈ W)
+    (hJt : ∀ n, ∀ z ∈ Ω n, ∀ y, (hω.symplecticFormAt y).Tames (J (p n) z y))
+    (hJt₀ : ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J p₀ z y))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (Ω n)) (huK : ∀ n, MapsTo (u n) (Ω n) K)
+    (hfl : ∀ n, ∀ z ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
+    (hbd : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ z ∈ N,
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) {y : ℝ × ℝ} (hy : y ∈ S) :
+    ∃ B, IsOpen B ∧ y ∈ B ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v B ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (B ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ z ∈ B, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ z (v z))
+        (ω.perturbedMFDeriv (Ks p₀) (Kt p₀) v z).toLinearMap := by
+  -- A disc `B` about `y` in `S` lies in the domains of the tail `n ↦ u (n + N₀)`.
+  obtain ⟨N, hN, hNΩ⟩ := hΩ y hy
+  obtain ⟨r, hr, hrN⟩ := Metric.mem_nhds_iff.1 (inter_mem hN (hS.mem_nhds hy))
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hNΩ
+  have hBΩ (n : ℕ) : ball y r ⊆ Ω (n + N₀) :=
+    (hrN.trans inter_subset_left).trans (hN₀ _ (Nat.le_add_left _ _))
+  have hBS : ball y r ⊆ S := hrN.trans inter_subset_right
+  have htail : Tendsto (· + N₀) atTop atTop := tendsto_add_atTop_nat N₀
+  -- The parameters of the tail and their limit form a compact set `C` with `C × B ⊆ W`, over
+  -- which the structures are tamed on `B`.
+  have hCW : insert p₀ (range fun n ↦ p (n + N₀)) ×ˢ ball y r ⊆ W := by
+    rintro ⟨q, z⟩ ⟨rfl | ⟨n, rfl⟩, hz⟩
+    exacts [hp₀ z (hBS hz), hΩW _ z (hBΩ n hz)]
+  have hJtC : ∀ q ∈ insert p₀ (range fun n ↦ p (n + N₀)), ∀ z ∈ ball y r, ∀ x,
+      (hω.symplecticFormAt x).Tames (J q z x) := by
+    rintro q (rfl | ⟨n, rfl⟩) z hz x
+    exacts [hJt₀ z (hBS hz) x, hJt _ z (hBΩ n hz) x]
+  obtain ⟨hvC1, hdconv, hvfl, -⟩ :=
+    hω.contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
+      isOpen_ball hK hW hCW hJ hXs hXt he he_inj hJtC
+      (fun n ↦ mem_insert_of_mem _ (mem_range_self n)) (mem_insert _ _) (hp.comp htail)
+      (fun n ↦ (hu _).mono (hBΩ n)) (fun n ↦ (huK _).mono_left (hBΩ n))
+      (fun n z hz ↦ hfl _ z (hBΩ n hz))
+      (fun z hz ↦ (hbd z (hBS hz)).imp fun _ ⟨hN', A, hA⟩ ↦ ⟨hN', A, htail.eventually hA⟩)
+      (hv.mono hBS) (hvK.mono_left hBS) ((hconv.mono hBS).comp_tendsto htail)
+      (fun z hz ↦ (hpt z (hBS hz)).comp htail)
+  refine ⟨ball y r, isOpen_ball, mem_ball_self hr, hvC1, fun α hα ↦ ?_, hvfl⟩
+  -- Convergence of the tail is convergence of the sequence.
+  rw [← map_add_atTop_eq_nat N₀, tendstoLocallyUniformlyOn_map_iff]
+  exact hdconv α hα
+
+omit [NormedSpace ℝ F] in
+/-- **Limits of Floer solutions on varying domains are `C¹` Floer solutions.** Let `ω` be a
+nondegenerate two-form on a boundaryless manifold `M` with finite-dimensional model space, `K ⊆ M`
+compact and `S` an open set of the domain. Let the structures `J_p(z, x)` and the Hamiltonian
+vector fields of `K_{s,p}` and `K_{t,p}` depend on a parameter `p` in a finite-dimensional real
+normed space `P` and, read in the chart at every point, be `C²` jointly in `(p, z, y)` on `W` times
+the chart target, for an open set `W ⊆ P × (ℝ × ℝ)`. Let `e : M → F` be continuous and injective
+on `K`. Let `pₙ → p₀`, and let `uₙ` be smooth solutions of the Floer equation
+`(du - X_{K_{s,pₙ}} ds - X_{K_{t,pₙ}} dt)^{0,1} = 0` for `J_{pₙ}(z, u)` on their own domains `Ωₙ`,
+with values in `K`, where `(pₙ, z) ∈ W` and `J_{pₙ}` is tamed by `ω` for `z ∈ Ωₙ`, and
+`(p₀, z) ∈ W` and `J_{p₀}` is tamed by `ω` for `z ∈ S`. Suppose that every point of `S` has a
+neighbourhood which eventually lies in the domains `Ωₙ`, that the energy densities are eventually
+bounded near every point of `S`, and that the `uₙ` converge to a map `v : S → K`, continuous on `S`,
+locally uniformly through `e` and pointwise in `M`. Then
+
+* `v` is `C¹` on `S`;
+* the convergence holds in `C¹`: for every `α ∈ K`, the derivatives of the coordinate expressions
+  `extChartAt I α ∘ uₙ` converge to the derivative of `extChartAt I α ∘ v` locally uniformly on
+  the open set of points of `S` at which `v` lies in the source of the chart at `α`;
+* `v` solves the Floer equation on `S` for the limit data `K_{s,p₀}`, `K_{t,p₀}` and `J_{p₀}`.
+
+This is the form needed when the domain of the solutions moves with the parameter, as for spheres
+whose input punctures move, behind the associativity of the pair-of-pants product: the limit lives
+on the domain of the limit parameter, which no domain of the sequence need contain. When all the
+domains are `S`, this is
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`. -/
+theorem contMDiffOn_and_isComplexLinearMap_of_eventually_subset
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hK : IsCompact K) {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hJ : ∀ x ∈ K, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x (uncurry J))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {Ω : ℕ → Set (ℝ × ℝ)}
+    (hΩ : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∀ᶠ n in atTop, N ⊆ Ω n) (hΩW : ∀ n, ∀ z ∈ Ω n, (p n, z) ∈ W)
+    (hp₀ : ∀ z ∈ S, (p₀, z) ∈ W)
+    (hJt : ∀ n, ∀ z ∈ Ω n, ∀ y, (hω.symplecticFormAt y).Tames (J (p n) z y))
+    (hJt₀ : ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J p₀ z y))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (Ω n)) (huK : ∀ n, MapsTo (u n) (Ω n) K)
+    (hfl : ∀ n, ∀ z ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
+    (hbd : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ z ∈ N,
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+        (ω.perturbedMFDeriv (Ks p₀) (Kt p₀) v y).toLinearMap := by
+  -- Every point of `S` has an open neighbourhood in `S` on which the conclusion holds.
+  choose! B hBo hyB hvC1 hdconv hvfl using fun y (hy : y ∈ S) ↦
+    exists_isOpen_contMDiffOn_and_isComplexLinearMap_of_eventually_subset hω hS hK hW hJ hXs hXt
+      he he_inj hp hΩ hΩW hp₀ hJt hJt₀ hu huK hfl hbd hv hvK hconv hpt hy
+  refine ⟨contMDiffOn_of_locally_contMDiffOn fun y hy ↦
+      ⟨B y, hBo y hy, hyB y hy, (hvC1 y hy).mono inter_subset_right⟩,
+    fun α hα ↦ ?_, fun y hy ↦ hvfl y hy y (hyB y hy)⟩
+  -- The convergence of the derivatives is local.
+  refine (tendstoLocallyUniformlyOn_biUnion (s := S)
+    (fun y hy ↦ (hvC1 y hy).continuousOn.isOpen_inter_preimage (hBo y hy)
+      (isOpen_extChartAt_source α)) fun y hy ↦ hdconv y hy α hα).mono fun z hz ↦ ?_
+  exact mem_biUnion hz.1 ⟨hyB z hz.1, hz.2⟩
 
 end IsNondegenerate
 
