@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.Sheafy
 import TauCeti.RingTheory.Huber.LocalizationTopology.IdealQuotient
 import TauCeti.Topology.Algebra.Ring.Ideal
 

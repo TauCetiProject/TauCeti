@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Coverage
 public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Rational.Localization
-public import TauCeti.RingTheory.Huber.AdicHom.Basic
 
 import Mathlib.Basic.Finite.Sigma
 import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Emptiness
@@ -42,8 +41,9 @@ presheaf of `Spa(A, A⁺)` is a sheaf — and defines the site-theoretic sheafin
   quasi-compactness of `Spa`.
 * `TauCeti.CAff.mem_ratTopology_iff`: a sieve on `op X` belongs to `ratTopology (op X)` if and only
   if it contains a finite rational covering presieve of `X`.
-* `TauCeti.CAff.isSheaf_iff`: a presheaf valued in any category on `CAffᵒᵖ` is a sheaf for
-  `ratTopology` if and only if it satisfies `Presieve.IsSheafFor` objectwise on every finite
+* `TauCeti.CAff.isSheaf_of_type_iff` and `TauCeti.CAff.isSheaf_iff`: a `Type*`-valued presheaf (and
+  hence a presheaf valued in any category) on `CAffᵒᵖ` is a sheaf for `ratTopology` if and only if
+  it (respectively its `coyoneda` compositions) satisfies `Presieve.IsSheafFor` on every finite
   family of rational localizations whose rational subsets cover `Spa(X)`.
 * `TauCeti.CAff.exists_mem_range_spaComap_of_mem_ratTopology` and
   `TauCeti.CAff.bot_mem_ratTopology_iff`: every covering sieve in `ratTopology (op X)` is jointly
@@ -285,6 +285,30 @@ theorem isSheafFor_ofArrows_iff_rationalCoverPresieve {X : CAff.{u}} {ι : Type*
     (iff_of_eq (congrArg (Presieve.IsSheafFor P) hgen))).trans
     (Presieve.isSheafFor_iff_generate (R := X.rationalCoverPresieve _ _ _)).symm
 
+/-- A `Type*`-valued presheaf `F : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ Type*` is a sheaf for `CAff.ratTopology` if
+and only if it satisfies `Presieve.IsSheafFor` on every finite family of rational localizations
+`(φ i : X ⟶ Y i)` whose rational subsets cover `Spa(X)`. -/
+theorem isSheaf_of_type_iff (F : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ Type*) :
+    Presieve.IsSheaf ratTopology.{u} F ↔
+      ∀ (X : CAff.{u}) {ι : Type u} [Finite ι] {Y : ι → CAff.{u}}
+        (φ : ∀ i, X ⟶ Y i) (T : ι → Finset X.ring) (s : ι → X.ring),
+        (∀ i, IsRationalLocalization (φ i) (T i) (s i)) →
+        (⋃ i, Subtype.val ⁻¹' rationalSubset X.pair.plus (T i) (s i) :
+          Set ↥(ValuationSpectrum.spa X.pair.plus)) = Set.univ →
+        Presieve.IsSheafFor F
+          (Presieve.ofArrows (fun i ↦ op (Y i)) fun i ↦ (φ i).op) := by
+  rw [ratTopology_eq, Presieve.isSheaf_coverage]
+  refine ⟨fun h X ι _ Y φ T s hφ hcov ↦ ?_, fun h U R hR ↦ ?_⟩
+  · exact (isSheafFor_ofArrows_iff_rationalCoverPresieve hφ _).mpr <|
+      h (R := X.rationalCoverPresieve T s fun i ↦ (hφ i).isOpen_span)
+        ⟨ι, ‹_›, T, s, ⟨fun i ↦ (hφ i).isOpen_span, hcov⟩, rfl⟩
+  · rcases U with ⟨X⟩
+    rcases hR with ⟨ι, _, T, s, hcov, rfl⟩
+    rw [rationalCoverPresieve_eq_ofArrows]
+    exact h X (fun i ↦ X.rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)) T s
+      (fun i ↦ isRationalLocalization_rationalLocalizationHom X (T i) (s i) (hcov.isOpen_span i))
+      hcov.iUnion_eq_univ
+
 /-- A presheaf `F : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ D` valued in any category `D` is a sheaf for
 `CAff.ratTopology` if and only if for every `E : D`, `F ⋙ coyoneda.obj (op E)` satisfies
 `Presieve.IsSheafFor` on every finite family of rational localizations `(φ i : X ⟶ Y i)` whose
@@ -297,19 +321,8 @@ theorem isSheaf_iff {D : Type*} [Category D] (F : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ D) 
         (⋃ i, Subtype.val ⁻¹' rationalSubset X.pair.plus (T i) (s i) :
           Set ↥(ValuationSpectrum.spa X.pair.plus)) = Set.univ →
         Presieve.IsSheafFor (F ⋙ coyoneda.obj (op E))
-          (Presieve.ofArrows (fun i ↦ op (Y i)) fun i ↦ (φ i).op) := by
-  refine forall_congr' fun E ↦ ?_
-  rw [ratTopology_eq, Presieve.isSheaf_coverage]
-  refine ⟨fun h X ι _ Y φ T s hφ hcov ↦ ?_, fun h U R hR ↦ ?_⟩
-  · exact (isSheafFor_ofArrows_iff_rationalCoverPresieve hφ _).mpr <|
-      h (R := X.rationalCoverPresieve T s fun i ↦ (hφ i).isOpen_span)
-        ⟨ι, ‹_›, T, s, ⟨fun i ↦ (hφ i).isOpen_span, hcov⟩, rfl⟩
-  · rcases U with ⟨X⟩
-    rcases hR with ⟨ι, _, T, s, hcov, rfl⟩
-    rw [rationalCoverPresieve_eq_ofArrows]
-    exact h X (fun i ↦ X.rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)) T s
-      (fun i ↦ isRationalLocalization_rationalLocalizationHom X (T i) (s i) (hcov.isOpen_span i))
-      hcov.iUnion_eq_univ
+          (Presieve.ofArrows (fun i ↦ op (Y i)) fun i ↦ (φ i).op) :=
+  forall_congr' fun E ↦ isSheaf_of_type_iff (F ⋙ coyoneda.obj (op E))
 
 /-- A sieve `S` on `op X` belongs to `CAff.ratTopology (op X)` if and only if it contains the
 covering presieve of some finite rational covering `(T, s)` of `X`. -/

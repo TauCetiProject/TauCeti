@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.Sieves.Presieve
 public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PresentationIndependence
+public import TauCeti.RingTheory.Huber.AdicHom.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
@@ -16,6 +17,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Emptiness
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.OpenEmbedding
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PlusComparison
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+import TauCeti.RingTheory.Huber.AdicHom.Localization
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -54,6 +56,11 @@ composition, and base-change pullback APIs.
 * `TauCeti.CAff.isRationalLocalization_rationalLocalizationHom`: the canonical morphism
   `X ⟶ X.rationalLocalization T s hT` satisfies `IsRationalLocalization` (Wedhorn Lemma 8.1
   upgraded to Huber pairs via `comap_mem_spa_completedPlusSubring`).
+* `TauCeti.CAff.IsRationalLocalization.isAdicHom`,
+  `TauCeti.CAff.IsRationalLocalization.isRationalLocalization_restrict`, and
+  `TauCeti.CAff.isRationalLocalization_rationalLocalizationRestrict`: every rational localization
+  induces an adic ring homomorphism, and restriction morphisms along `R(T₂/s₂) ⊆ R(T₁/s₁)` are
+  themselves rational localizations for the image data in the covering piece.
 * `TauCeti.CAff.IsRationalLocalization.isOpenEmbedding_spaComap` and
   `TauCeti.CAff.IsRationalLocalization.range_spaComap`: any rational localization induces an open
   embedding on `Spa` with range `R(T/s)`.
@@ -618,6 +625,67 @@ theorem comp_isoCanonical_inv {X Y : CAff.{u}} {φ : X ⟶ Y} {T : Finset X.ring
     φ ≫ hφ.isoCanonical.inv = X.rationalLocalizationHom T s hφ.isOpen_span :=
   comp_iso_inv _ hφ
 
+/-- Every rational localization `φ : X ⟶ Y` in `CAff` induces an adic ring homomorphism
+`X.ring →+* Y.ring`. -/
+theorem isAdicHom {X Y : CAff.{u}} {φ : X ⟶ Y} {T : Finset X.ring} {s : X.ring}
+    (hφ : IsRationalLocalization φ T s) :
+    IsAdicHom φ.toRingHom := by
+  let P := X.pairOfDefinition
+  let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hφ.isOpen_span
+  let _ := locUniformSpace P T s (Localization.Away s) hden
+  have _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+  have _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  have _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+  have hring : (X.rationalLocalizationHom T s hφ.isOpen_span).toRingHom =
+      P.toCompletionLoc T s (Localization.Away s) hden :=
+    RingHom.ext (rationalLocalizationHom_toRingHom_apply X T s hφ.isOpen_span)
+  have hadic₀ : IsAdicHom (X.rationalLocalizationHom T s hφ.isOpen_span).toRingHom := by
+    rw [hring]
+    exact P.isAdicHom_toCompletionLoc T s (Localization.Away s) hden
+  have hadic₁ : IsAdicHom hφ.isoCanonical.hom.toRingHom :=
+    IsAdicHom.of_continuous_isOpen_map hφ.isoCanonical.hom.continuous_toRingHom fun I hI ↦ by
+      simpa only [ringEquivOfIso_toRingHom] using
+        (ringEquivOfIso hφ.isoCanonical).isOpen_map_ideal
+          (continuous_ringEquivOfIso_symm hφ.isoCanonical) I hI
+  rw [← hφ.rationalLocalizationHom_comp_isoCanonical_hom, comp_toRingHom]
+  exact hadic₁.comp hadic₀
+
+open scoped Classical in
+/-- Restricting along a containment `R(T₂/s₂) ⊆ R(T₁/s₁)` realizes `h₁.restrict h₂ hsub : Y₁ ⟶ Y₂`
+as a rational localization of `Y₁` at the image `(φ₁ '' T₂, φ₁ s₂)`. -/
+theorem isRationalLocalization_restrict {X Y₁ Y₂ : CAff.{u}} {φ₁ : X ⟶ Y₁} {φ₂ : X ⟶ Y₂}
+    {T₁ : Finset X.ring} {s₁ : X.ring} {T₂ : Finset X.ring} {s₂ : X.ring}
+    (h₁ : IsRationalLocalization φ₁ T₁ s₁) (h₂ : IsRationalLocalization φ₂ T₂ s₂)
+    (hsub : rationalSubset X.pair.plus T₂ s₂ ⊆ rationalSubset X.pair.plus T₁ s₁) :
+    IsRationalLocalization (h₁.restrict h₂ hsub)
+      (T₂.image φ₁.toRingHom) (φ₁.toRingHom s₂) where
+  isOpen_span := by
+    rw [Finset.coe_image, ← Ideal.map_span]
+    exact h₁.isAdicHom.isOpen_map h₂.isOpen_span
+  mapsTo_spaComap w := by
+    have hw : φ₁.spaComap ((h₁.restrict h₂ hsub).spaComap w) ∈
+        (Subtype.val ⁻¹' rationalSubset X.pair.plus T₂ s₂ :
+          Set ↥(ValuationSpectrum.spa X.pair.plus)) := by
+      rw [← Function.comp_apply (f := φ₁.spaComap) (g := (h₁.restrict h₂ hsub).spaComap),
+        ← comp_spaComap, comp_restrict]
+      exact h₂.mapsTo_spaComap w
+    exact Set.mem_preimage.mp
+      ((Set.ext_iff.mp (Pair.Hom.spaComap_preimage_rationalSubset φ₁ T₂ s₂)
+        ((h₁.restrict h₂ hsub).spaComap w)).mp hw)
+  existsUnique_factorization {Z} ψ hψ := by
+    have hψ' : ∀ w : ValuationSpectrum.spa Z.pair.plus,
+        ((φ₁ ≫ ψ).spaComap w).val ∈ rationalSubset X.pair.plus T₂ s₂ := fun w ↦ by
+      rw [comp_spaComap]
+      have hw : ψ.spaComap w ∈
+          (Subtype.val ⁻¹' rationalSubset Y₁.pair.plus (T₂.image φ₁.toRingHom) (φ₁.toRingHom s₂) :
+            Set ↥(ValuationSpectrum.spa Y₁.pair.plus)) := hψ w
+      rwa [← Pair.Hom.spaComap_preimage_rationalSubset φ₁ T₂ s₂] at hw
+    refine ⟨h₂.lift (φ₁ ≫ ψ) hψ', ?_, fun χ hχ ↦ ?_⟩
+    · refine h₁.hom_ext ?_
+      rw [← Category.assoc, comp_restrict, h₂.fac]
+    · refine h₂.lift_unique (φ₁ ≫ ψ) hψ' ?_
+      rw [← comp_restrict h₁ h₂ hsub, Category.assoc, hχ]
+
 private theorem spaComap_eq_spaComapLoc {X Y : CAff.{u}} {φ : X ⟶ Y}
     {T : Finset X.ring} {s : X.ring} (hφ : IsRationalLocalization φ T s)
     (y : ValuationSpectrum.spa Y.pair.plus) :
@@ -1011,6 +1079,19 @@ theorem isPullback_rationalLocalizationRestrict {X : CAff.{u}}
   (isRationalLocalization_rationalLocalizationHom X T₁ s₁ hT₁).isPullback
     (isRationalLocalization_rationalLocalizationHom X T₂ s₂ hT₂)
     (isRationalLocalization_rationalLocalizationHom X T' s' hT') hinter
+
+open scoped Classical in
+/-- The canonical restriction morphism `rationalLocalizationRestrict hT₁ hT₂ hsub` is a rational
+localization at the image of `(T₂, s₂)` in `(X.rationalLocalization T₁ s₁ hT₁).ring`. -/
+theorem isRationalLocalization_rationalLocalizationRestrict {X : CAff.{u}}
+    {T₁ : Finset X.ring} {s₁ : X.ring} (hT₁ : IsOpen (Ideal.span (T₁ : Set X.ring) : Set X.ring))
+    {T₂ : Finset X.ring} {s₂ : X.ring} (hT₂ : IsOpen (Ideal.span (T₂ : Set X.ring) : Set X.ring))
+    (hsub : rationalSubset X.pair.plus T₂ s₂ ⊆ rationalSubset X.pair.plus T₁ s₁) :
+    IsRationalLocalization (rationalLocalizationRestrict hT₁ hT₂ hsub)
+      (T₂.image (X.rationalLocalizationHom T₁ s₁ hT₁).toRingHom)
+      ((X.rationalLocalizationHom T₁ s₁ hT₁).toRingHom s₂) :=
+  (isRationalLocalization_rationalLocalizationHom X T₁ s₁ hT₁).isRationalLocalization_restrict
+    (isRationalLocalization_rationalLocalizationHom X T₂ s₂ hT₂) hsub
 
 end TauCeti.CAff
 

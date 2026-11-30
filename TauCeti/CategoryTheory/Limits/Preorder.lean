@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic

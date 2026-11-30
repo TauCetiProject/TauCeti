@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.IsSheafFor
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.KanExtension
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.Topology.Category.TopCommRingCat.Sheaf
-import TauCeti.Topology.Homeomorph.Inducing
 
 /-!
 # Topological sheafhood from set-level sheafhood over a Tate ring
