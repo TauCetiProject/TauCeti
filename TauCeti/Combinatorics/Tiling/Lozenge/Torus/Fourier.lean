@@ -90,8 +90,7 @@ private theorem kronecker_vandermonde_apply (a b : Fin 2) (u j : Fin n₁ × Fin
     ((Matrix.vandermonde (twistedRoot n₁ a)).transpose ⊗ₖ
         (Matrix.vandermonde (twistedRoot n₂ b)).transpose) u j =
       twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) u := by
-  rw [Matrix.kroneckerMap_apply, Matrix.transpose_apply, Matrix.transpose_apply,
-    Matrix.vandermonde_apply, Matrix.vandermonde_apply, twistedTorusCharacter_def]
+  simp [Matrix.vandermonde_apply, twistedTorusCharacter_def]
 
 /-- **`det K_{ab}` is the product of the eigenvalues** `w₃ + w₂ z₁ + w₁ z₂⁻¹` over the twisted
 roots `z₁^{n₁} = (−1)^a`, `z₂^{n₂} = (−1)^b`, for type weights `w₁, w₂, w₃` (the Lean `w 0`,
@@ -121,6 +120,6 @@ theorem det_twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
   have hdet := congrArg Matrix.det hKP
   rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, mul_comm] at hdet
   have hK : K.det = ∏ j, ev j := mul_left_cancel₀ hP hdet
-  rw [← hK]
-  exact (ofRealHom).map_det _
+  have hcoe : ⇑ofRealHom = ((↑) : ℝ → ℂ) := funext ofRealHom_eq_coe
+  rw [← hK, ← ofRealHom_eq_coe, RingHom.map_det, RingHom.mapMatrix_apply, hcoe]
 end TauCeti
