@@ -126,12 +126,12 @@ theorem smul_mem_torsionBySet_supportIdeal_compl {Z : Set X} {g : A}
   rintro ⟨k, hk⟩
   rw [← mul_smul]
   have hz : k * g = 0 := by
-    refine Subtype.ext <| funext fun y ↦ ?_
-    rw [← evalAlgHom_comp_val_apply, ← evalAlgHom_comp_val_apply, map_mul, map_zero,
-      evalAlgHom_comp_val_apply, evalAlgHom_comp_val_apply]
+    apply Subtype.ext
+    ext y
+    change (k : X → O) y * (g : X → O) y = 0
     by_cases hy : y ∈ Z
-    · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (Set.notMem_compl_iff.mpr hy), zero_mul]
-    · rw [mem_supportIdeal.mp hg y hy, mul_zero]
+    · simp [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (Set.notMem_compl_iff.mpr hy)]
+    · simp [mem_supportIdeal.mp hg y hy]
   rw [hz, zero_smul]
 
 variable [Module O M] [IsScalarTower O A M]
@@ -159,12 +159,19 @@ theorem relCongruenceSubmodule_compl (Z : Set X) :
     A.relCongruenceSubmodule M Zᶜ = A.relCongruenceSubmodule M Z := by
   rw [relCongruenceSubmodule_eq_sup, relCongruenceSubmodule_eq_sup, compl_compl, sup_comm]
 
+omit [Module O M] [IsScalarTower O A M] in
+/-- Every element is torsion by the functions supported on the empty set. -/
+theorem torsionBySet_supportIdeal_empty :
+    torsionBySet A M (A.supportIdeal ∅) = ⊤ := by
+  rw [supportIdeal_empty]
+  ext m
+  simp
+
 /-- The relative congruence quotient for an empty cut is zero. -/
 @[simp]
 theorem relCongruenceSubmodule_empty : A.relCongruenceSubmodule M ∅ = ⊤ := by
-  rw [relCongruenceSubmodule_eq_sup, supportIdeal_empty]
-  have hzero : torsionBy A M 0 = ⊤ := by ext m; simp
-  simp [hzero]
+  rw [relCongruenceSubmodule_eq_sup, torsionBySet_supportIdeal_empty]
+  simp
 
 /-- The relative congruence quotient for the full cut is zero. -/
 @[simp]
@@ -222,11 +229,12 @@ theorem smul_sub_smul_mem_torsionBySet_supportIdeal_insert {S : Set X} {x : X} {
   have hd : k * (algebraMap O A ((g : X → O) x) - g) ∈ A.supportIdeal S := by
     apply mem_supportIdeal.mpr
     intro y hy
-    rw [← evalAlgHom_comp_val_apply, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-      RingHom.id_apply, evalAlgHom_comp_val_apply, evalAlgHom_comp_val_apply]
     by_cases hyx : y = x
-    · rw [hyx, sub_self, mul_zero]
-    · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (by simp [hyx, hy]), zero_mul]
+    · subst y
+      simp [Pi.mul_apply]
+    · have hky : (k : X → O) y = 0 :=
+        mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (by simp [hyx, hy])
+      simp [Pi.mul_apply, hky]
   simpa only [mul_smul, sub_smul, algebraMap_smul] using hm ⟨_, SetLike.mem_coe.mpr hd⟩
 
 /-- For an element in the torsion of the functions supported on `S`, membership in the next
@@ -257,13 +265,15 @@ theorem smul_mem_torsionBySet_eval_eq_zero {S : Set X} {x : X} {b : A}
     (smul_sub_smul_mem_torsionBySet_supportIdeal_insert hm (k : A)) ⟨b, hb⟩
   rwa [hk, zero_smul, zero_sub, smul_neg, neg_eq_zero, smul_comm b (k : A) m] at heq
 
-/-- If the singleton relative ideal is nonzero, the singleton relative quotient of a torsion-free
-module agrees with the congruence module of coordinate evaluation. -/
-noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O)) (M : Type*)
+/-- The singleton relative congruence submodule is the kernel of the coordinate congruence map.
+This identifies the quotient used by `relCongruenceModuleSingletonEquiv` with the congruence
+module of evaluation at the selected point. -/
+theorem relCongruenceSubmodule_singleton_eq_ker_congruenceModuleMk
+    (A : Subalgebra O (X → O)) (M : Type*)
     [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M] [Module.IsTorsionFree O M]
     [IsDomain O] (x : X) (h : A.relCongruenceIdeal {x} x ≠ ⊥) :
-    (M ⧸ A.relCongruenceSubmodule M {x}) ≃ₗ[O]
-      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModule M := by
+    A.relCongruenceSubmodule M {x} =
+      LinearMap.ker (((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModuleMk M) := by
   let φ := (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
   have hker : A.supportIdeal {x}ᶜ = RingHom.ker φ := supportIdeal_compl_singleton_eq_ker x
   have hle : (RingHom.ker φ • ⊤ : Submodule A M) ≤ torsionBySet A M (A.supportIdeal {x}) := by
@@ -289,8 +299,19 @@ noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O))
       have hk := (mem_torsionBySet_iff _ _).mp (hle h) k
       rw [smul_comm (k : A) a (m - n)] at hk
       exact (IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero ha)) (hk.trans (smul_zero _).symm)
-  exact (Submodule.quotEquivOfEq _ _ heq).trans
-    ((φ.congruenceModuleMk M).quotKerEquivOfSurjective (φ.congruenceModuleMk_surjective M))
+  exact heq
+
+/-- If the singleton relative ideal is nonzero, the singleton relative quotient of a torsion-free
+module agrees with the congruence module of coordinate evaluation. -/
+noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O)) (M : Type*)
+    [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M] [Module.IsTorsionFree O M]
+    [IsDomain O] (x : X) (h : A.relCongruenceIdeal {x} x ≠ ⊥) :
+    (M ⧸ A.relCongruenceSubmodule M {x}) ≃ₗ[O]
+      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModule M := by
+  let φ := (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
+  exact (Submodule.quotEquivOfEq _ _
+    (relCongruenceSubmodule_singleton_eq_ker_congruenceModuleMk A M x h)).trans
+      ((φ.congruenceModuleMk M).quotKerEquivOfSurjective (φ.congruenceModuleMk_surjective M))
 
 @[simp]
 theorem relCongruenceModuleSingletonEquiv_mk [Module.IsTorsionFree O M] [IsDomain O] {x : X}
@@ -397,10 +418,8 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
       rw [Finset.sum_insert hx, ← add_assoc]
       exact ih.trans (add_le_add_left hstep _)
   have htop : T ∅ = ⊤ := by
-    apply eq_top_iff.mpr
-    intro m _
-    simp only [T, Finset.coe_empty, supportIdeal_empty, Submodule.restrictScalars_mem]
-    simp [mem_torsionBy_iff]
+    dsimp only [T, Finset.coe_empty]
+    simpa using (torsionBySet_supportIdeal_empty (A := A) (M := M))
   have hTZ : T Z ≤ P := by
     rw [hP_def, relCongruenceSubmodule_eq_sup]
     exact le_sup_right
