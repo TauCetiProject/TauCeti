@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.NormLeOneLipschitz
 public import TauCeti.NumberTheory.NumberField.Global.Counting.RayFundamentalDomain.Basic
+public import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # A Lipschitz parametrization of the frontier of the ray fundamental domain
@@ -78,24 +79,18 @@ namespace TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- **The frontier of the positivity region lies in the prescribed coordinate hyperplanes.** The
-region is cut out by finitely many strict inequalities, so a boundary point satisfies all of them
-non-strictly yet must fail one of them: that coordinate vanishes. Mathlib's
-`frontier_lt_subset_eq` is the single-inequality case; the content here is that a finite
-intersection of such regions still confines its frontier to those level sets. -/
+region is the finite intersection of the open half spaces `0 < x.1 w`, so this is the instance of
+`TauCeti.frontier_iInter_lt_subset` for the coordinates of the infinite part of `𝔪`. -/
 theorem frontier_posRegion_subset (𝔪 : Modulus K) :
     frontier (posRegion 𝔪) ⊆ ⋃ w ∈ 𝔪.infinitePart, {x : mixedSpace K | x.1 w = 0} := by
-  intro x hx
-  -- The closure side: each half space `0 ≤ · w` is closed and contains the region.
-  have hx1 : ∀ w ∈ 𝔪.infinitePart, 0 ≤ x.1 w := fun w hw ↦
-    closure_minimal (fun _ hy ↦ (mem_posRegion.mp hy w hw).le)
-      (isClosed_le continuous_const ((continuous_apply w).comp continuous_fst))
-      (frontier_subset_closure hx)
-  -- The interior side: the region is open, so a boundary point misses it outright.
-  rw [(isOpen_posRegion 𝔪).frontier_eq] at hx
-  have hx2 : ¬ ∀ w ∈ 𝔪.infinitePart, 0 < x.1 w := fun h ↦ hx.2 (mem_posRegion.mpr h)
-  push Not at hx2
-  obtain ⟨w, hw, hle⟩ := hx2
-  exact Set.mem_biUnion hw (hle.antisymm (hx1 w hw))
+  have h : posRegion 𝔪 = ⋂ w : 𝔪.infinitePart, {x : mixedSpace K | 0 < x.1 w.val} := by
+    ext x
+    simp
+  rw [h, ← Finset.set_biUnion_coe, Set.biUnion_eq_iUnion]
+  exact (TauCeti.frontier_iInter_lt_subset (f := fun _ _ ↦ 0)
+    (g := fun (w : 𝔪.infinitePart) (x : mixedSpace K) ↦ x.1 w.val) (fun _ ↦ continuous_const)
+    fun w ↦ (continuous_apply w.val).comp continuous_fst).trans
+    (Set.iUnion_mono fun _ _ hx ↦ hx.symm)
 
 open scoped Classical in
 /-- A bounded set of the mixed space on which one real coordinate vanishes is Lipschitz
