@@ -35,8 +35,9 @@ rotation is `g` (`TauCeti.toSpecialOrthogonal_axisSpinCLift_apply`), so it lifts
 along the rotation homomorphism `Spinᶜ(3) → SO(3)`
 (`TauCeti.toSpecialOrthogonal_comp_axisSpinCLift`), and its determinant character is the angle
 (`TauCeti.det_axisSpinCLift`). So the determinant line of the associated `Spinᶜ` structure is
-expected to be the plane field, as a complex line; that identification of line bundles is not
-constructed here. Continuity is in
+the plane field, as a complex line; that identification of line bundles is
+`TauCeti.OrthonormalFrameBundle.planeFieldDeterminantLineEquivPlane`, in
+`TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Determinant`. Continuity is in
 `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.AxisRotation`.
 
 ## Main definitions
