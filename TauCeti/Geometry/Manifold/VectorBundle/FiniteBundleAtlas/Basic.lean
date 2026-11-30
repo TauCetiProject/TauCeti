@@ -376,6 +376,31 @@ theorem isCompact_chart_image_of_isClosed {i : Fin A.n} {L : Set M} (hL : IsClos
     (hLi.trans subset_closure)).image_of_continuousOn
       ((A.chart i).continuousOn.mono (hLi.trans (A.dom_subset_chart_source i)))
 
+/-- The points of the closure of the domain of chart `i` that chart `i` reads in a closed set `K`
+form a closed set. -/
+theorem isClosed_closure_dom_inter_preimage (i : Fin A.n) {K : Set E} (hK : IsClosed K) :
+    IsClosed (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
+  ((A.chart i).continuousOn.mono (A.closure_dom_subset_source i)).preimage_isClosed_of_isClosed
+    isClosed_closure hK
+
+/-- For `K` inside the image of chart `i`, the points of the closure of the domain read in `K` lie
+in the domain itself, since the chart is injective on its source. -/
+theorem closure_dom_inter_preimage_subset_dom {i : Fin A.n} {K : Set E}
+    (hKi : K ⊆ A.image i) : closure (A.dom i) ∩ A.chart i ⁻¹' K ⊆ A.dom i := by
+  rintro x ⟨hx, hxK⟩
+  obtain ⟨x', hx', hxx'⟩ := A.mem_image.1 (hKi hxK)
+  rwa [← (A.chart i).injOn (A.dom_subset_chart_source i hx') (A.closure_dom_subset_source i hx)
+    hxx']
+
+/-- The inverse chart takes the points of `K ⊆ A.image i` to points of the closure of the domain
+read in `K`. -/
+theorem symm_mem_closure_dom_inter_preimage {i : Fin A.n} {K : Set E}
+    (hKi : K ⊆ A.image i) {y : E} (hy : y ∈ K) :
+    (A.chart i).symm y ∈ closure (A.dom i) ∩ A.chart i ⁻¹' K := by
+  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 (hKi hy)
+  rw [mem_inter_iff, mem_preimage, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
+  exact ⟨subset_closure hx, hy⟩
+
 /-- The image of chart `i` lies in the image of the closure of the chart domain. -/
 theorem image_subset_chart_image_closure_dom (i : Fin A.n) :
     (A.image i : Set E) ⊆ A.chart i '' closure (A.dom i) := fun _ hy ↦
