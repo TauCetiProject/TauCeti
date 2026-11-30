@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
@@ -47,6 +48,8 @@ and it satisfies `IsRiemannianManifold`. This follows the construction of the ro
 
 * `TauCeti.FlatTorus.mem_lattice_iff`: the points of the lattice are the vectors with integer
   coordinates.
+* `TauCeti.FlatTorus.successiveMin_lattice`: in positive dimension the first successive minimum
+  of `ℤⁿ` for the closed unit ball is one.
 * `TauCeti.FlatTorus.mk_eq_mk_iff`: `π x = π y` exactly when `x - y ∈ ℤⁿ`.
 * `TauCeti.FlatTorus.isCoveringMap_mk`, `TauCeti.FlatTorus.isLocalDiffeomorph_mk`: the projection
   is a covering map and a local diffeomorphism.
@@ -135,6 +138,16 @@ theorem covolume_lattice : ZLattice.covolume (lattice n) MeasureTheory.volume = 
     (ZSpan.isAddFundamentalDomain (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
       MeasureTheory.volume)]
   simp only [OrthonormalBasis.volume_real_fundamentalDomain]
+
+/-- In positive dimension the first successive minimum of the integer lattice `ℤⁿ` for the
+closed unit ball is one. -/
+theorem successiveMin_lattice (h : 0 < finrank ℝ (ℝ^n)) :
+    ZLattice.successiveMin (lattice n) (ConvexBody.closedUnitBall (ℝ^n)) ⟨0, h⟩ = 1 := by
+  have hn : 0 < n := by rwa [finrank_euclideanSpace_fin] at h
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n) h
+    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
+  have hb0 : EuclideanSpace.single (⟨0, hn⟩ : Fin n) ((1 : ℤ) : ℝ) ≠ 0 := by simp
+  simpa using ZLattice.firstMinimum_le_norm (lattice n) h (single_mem_lattice ⟨0, hn⟩ 1) hb0
 
 end FlatTorus
 
