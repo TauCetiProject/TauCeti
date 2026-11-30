@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Data.Set.Countable
 public import Mathlib.Order.Antichain
-public import Mathlib.Order.PFilter
-public import Mathlib.Order.UpperLower.Closure
+public import TauCeti.Order.Cofinal
+public import TauCeti.Order.PFilter
 
-import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Logic.Encodable.Basic
-import Mathlib.Order.Cofinal
 import Mathlib.Order.Zorn
 
 /-!
@@ -25,27 +23,25 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
 * **Density and dense-open sets.** Density is Mathlib's `IsCoinitial`, local density below `p` is
   `IsCoinitialFor (Set.Iic p) D`, and dense-open sets are `IsCoinitial D ∧ IsLowerSet D`.
   Finite intersections of dense-open sets remain dense-open
-  (`IsCoinitial.inter_of_isLowerSet_left`, `IsCoinitial.iInter_of_finite`).
+  (`IsCoinitial.inter_of_isLowerSet_left`, `IsCoinitial.biInter_of_finite`).
 * **Compatibility and predensity.** Two conditions `p, q : P` are compatible
   (`TauCeti.Forcing.Compatible p q`) when they have a common strengthening `r ≤ p` and `r ≤ q`.
   A set `A` is predense (`TauCeti.Forcing.IsPredense A`) when every condition is compatible with
   some member of `A`, equivalently when its downward closure `(lowerClosure A : Set P)` is dense
   (`TauCeti.Forcing.isPredense_iff_isCoinitial_lowerClosure`).
-* **Filters and genericity.** A forcing filter is `Order.PFilter P`. Meeting a set is equivalent
-  to meeting its downward closure (`Order.PFilter.exists_mem_lowerClosure_iff`), and meeting a
-  lower set can be localized below any condition in the filter
-  (`Order.PFilter.exists_mem_le_of_isLowerSet`). Genericity relative to a family of tests
-  `𝒟 : Set (Set P)` (`TauCeti.Forcing.GenericFor 𝒟 G`) enjoys monotonicity, transport under
-  refinements, and the countable Rasiowa–Sikorski existence theorem through any condition
-  (`TauCeti.Forcing.genericFilterOfCountable`, `TauCeti.Forcing.exists_genericFor`), derived from
-  Mathlib's `Order.idealOfCofinals` in `Pᵒᵈ`.
+* **Filters and genericity.** A forcing filter is `Order.PFilter P`. Genericity relative to a
+  family of tests `𝒟 : Set (Set P)` (`TauCeti.Forcing.GenericFor 𝒟 G`) enjoys monotonicity,
+  transport under refinements and filter `map`/`comap`, and the countable Rasiowa–Sikorski
+  existence theorem through any condition (`TauCeti.Forcing.genericFilterOfCountable`,
+  `TauCeti.Forcing.exists_genericFor`), derived from Mathlib's `Order.idealOfCofinals` in `Pᵒᵈ`
+  via `IsCoinitial.toCofinal`.
 * **Incompatibility antichains.** A maximal `Compatible`-antichain is a predense
-  `Compatible`-antichain (`TauCeti.Forcing.maximalAntichain_iff`). Every dense set contains a
-  maximal `Compatible`-antichain (`TauCeti.Forcing.exists_isMaxAntichain_subset`), yielding the
-  equivalence between dense-test (and dense-open-test) genericity and maximal-antichain genericity
-  (`TauCeti.Forcing.genericFor_isCoinitial_iff_isMaxAntichain`,
-  `TauCeti.Forcing.genericFor_denseOpen_iff_isMaxAntichain`) via the general refinement criterion
-  `TauCeti.Forcing.genericFor_iff_of_refinement`.
+  `Compatible`-antichain (`TauCeti.Forcing.isMaxAntichain_compatible_iff`). Every dense set
+  contains a maximal `Compatible`-antichain (`TauCeti.Forcing.exists_isMaxAntichain_subset`),
+  yielding the equivalence between dense-test (and dense-open-test) genericity and
+  maximal-antichain genericity (`TauCeti.Forcing.genericFor_isCoinitial_iff_isMaxAntichain`,
+  `TauCeti.Forcing.genericFor_isCoinitial_isLowerSet_iff_isMaxAntichain`) via the general
+  refinement criterion `TauCeti.Forcing.genericFor_iff_of_refinement`.
 
 ## References
 
@@ -58,109 +54,6 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
 public section
 
 open Set
-
-/-! ### Coinitiality and forcing-filter adapters on Mathlib types -/
-
-/-- The empty set is coinitial if and only if the ambient type is empty. -/
-theorem isCoinitial_empty_iff {P : Type*} [LE P] : IsCoinitial (∅ : Set P) ↔ IsEmpty P :=
-  isCofinal_empty_iff (α := Pᵒᵈ)
-
-namespace IsCoinitial
-
-section LE
-
-variable {P : Type*} [LE P] {s t : Set P}
-
-/-- A superset of a coinitial set is coinitial. -/
-theorem mono (hs : IsCoinitial s) (hst : s ⊆ t) : IsCoinitial t :=
-  IsCofinal.mono (α := Pᵒᵈ) hst hs
-
-/-- A coinitial set in a nonempty type is nonempty. -/
-theorem nonempty [Nonempty P] (hs : IsCoinitial s) : s.Nonempty :=
-  IsCofinal.nonempty (α := Pᵒᵈ) hs
-
-end LE
-
-section Preorder
-
-variable {P : Type*} [Preorder P] {s t : Set P}
-
-/-- Every coinitial set is coinitial below any element. -/
-theorem isCoinitialFor_Iic (hs : IsCoinitial s) (p : P) : IsCoinitialFor (Set.Iic p) s :=
-  fun q _ ↦ hs q
-
-/-- The intersection of a coinitial lower set and a coinitial set is coinitial. -/
-theorem inter_of_isLowerSet_left (hs : IsCoinitial s) (hsL : IsLowerSet s) (ht : IsCoinitial t) :
-    IsCoinitial (s ∩ t) := by
-  intro p
-  obtain ⟨q, hq, hqp⟩ := hs p
-  obtain ⟨r, hr, hrq⟩ := ht q
-  exact ⟨r, ⟨hsL hrq hq, hr⟩, hrq.trans hqp⟩
-
-/-- The intersection of a coinitial set and a coinitial lower set is coinitial. -/
-theorem inter_of_isLowerSet_right (hs : IsCoinitial s) (ht : IsCoinitial t) (htL : IsLowerSet t) :
-    IsCoinitial (s ∩ t) :=
-  inter_comm t s ▸ ht.inter_of_isLowerSet_left htL hs
-
-/-- A finite intersection of coinitial lower sets is coinitial. -/
-theorem iInter_of_finite {ι : Type*} {u : Set ι} (hu : u.Finite) {D : ι → Set P}
-    (hd : ∀ i ∈ u, IsCoinitial (D i)) (hl : ∀ i ∈ u, IsLowerSet (D i)) :
-    IsCoinitial (⋂ i ∈ u, D i) := by
-  induction u, hu using Set.Finite.induction_on with
-  | empty =>
-    simp only [mem_empty_iff_false, iInter_of_empty, iInter_univ]
-    exact fun p ↦ ⟨p, mem_univ p, le_rfl⟩
-  | @insert a s _ _ ih =>
-    simp only [mem_insert_iff, forall_eq_or_imp] at hd hl
-    simp only [biInter_insert]
-    exact (hd.1).inter_of_isLowerSet_left hl.1 (ih hd.2 hl.2)
-
-/-- A finite intersection of a family of coinitial lower sets is coinitial. -/
-theorem sInter_of_finite {𝒟 : Set (Set P)} (h𝒟 : 𝒟.Finite)
-    (hd : ∀ D ∈ 𝒟, IsCoinitial D) (hl : ∀ D ∈ 𝒟, IsLowerSet D) :
-    IsCoinitial (⋂₀ 𝒟) := by
-  rw [sInter_eq_biInter]
-  exact iInter_of_finite h𝒟 hd hl
-
-end Preorder
-
-end IsCoinitial
-
-namespace IsCoinitialFor
-
-variable {P : Type*} [Preorder P] {p : P} {s t : Set P}
-
-/-- Local density below `p` is preserved under intersecting a locally dense lower set with another
-locally dense set. -/
-theorem inter_of_isLowerSet_left_Iic (hs : IsCoinitialFor (Set.Iic p) s) (hsL : IsLowerSet s)
-    (ht : IsCoinitialFor (Set.Iic p) t) : IsCoinitialFor (Set.Iic p) (s ∩ t) := by
-  intro q hqp
-  obtain ⟨r, hr, hrq⟩ := hs hqp
-  obtain ⟨w, hw, hwr⟩ := ht (hrq.trans hqp)
-  exact ⟨w, ⟨hsL hwr hr, hw⟩, hwr.trans hrq⟩
-
-end IsCoinitialFor
-
-namespace Order.PFilter
-
-variable {P : Type*} [Preorder P]
-
-/-- A filter meets a set `A` if and only if it meets the downward closure `lowerClosure A`. -/
-theorem exists_mem_lowerClosure_iff (G : Order.PFilter P) (A : Set P) :
-    (∃ p ∈ G, p ∈ (lowerClosure A : Set P)) ↔ ∃ q ∈ G, q ∈ A := by
-  refine ⟨fun ⟨p, hpG, q, hqA, hpq⟩ ↦ ⟨q, G.mem_of_le hpq hpG, hqA⟩,
-    fun ⟨q, hqG, hqA⟩ ↦ ⟨q, hqG, subset_lowerClosure hqA⟩⟩
-
-/-- If a filter `G` meets a lower set `D`, it meets `D` below any condition `p ∈ G`. -/
-theorem exists_mem_le_of_isLowerSet (G : Order.PFilter P) {D : Set P} (hD : IsLowerSet D)
-    {p : P} (hp : p ∈ G) : (∃ q ∈ G, q ∈ D) ↔ ∃ r ∈ G, r ≤ p ∧ r ∈ D := by
-  refine ⟨fun ⟨q, hqG, hqD⟩ ↦ ?_, fun ⟨r, hrG, _, hrD⟩ ↦ ⟨r, hrG, hrD⟩⟩
-  obtain ⟨r, hrG, hrp, hrq⟩ := G.directed p hp q hqG
-  exact ⟨r, hrG, hrp, hD hrq hqD⟩
-
-end Order.PFilter
-
-/-! ### Compatibility, predensity, genericity, and antichains -/
 
 namespace TauCeti.Forcing
 
@@ -192,13 +85,9 @@ theorem compatible_comm [LE P] {p q : P} : Compatible p q ↔ Compatible q p :=
 instance [LE P] : Std.Symm (Compatible (P := P)) where
   symm _ _ := Compatible.symm
 
-@[refl]
+@[simp, refl]
 theorem Compatible.refl [Preorder P] (p : P) : Compatible p p :=
   ⟨p, le_rfl, le_rfl⟩
-
-@[simp]
-theorem compatible_self [Preorder P] (p : P) : Compatible p p :=
-  Compatible.refl p
 
 theorem compatible_of_le [Preorder P] {p q : P} (h : p ≤ q) : Compatible p q :=
   ⟨p, le_rfl, h⟩
@@ -347,33 +236,58 @@ theorem GenericFor.exists_mem_le_of_isLowerSet {𝒟 : Set (Set P)} {G : Order.P
     ∃ r ∈ G, r ≤ p ∧ r ∈ D :=
   (G.exists_mem_le_of_isLowerSet hL hp).1 (hG D hD)
 
-private noncomputable def genericCofinalFamily {ι : Type*} (D : ι → Set P)
-    (hdense : ∀ i, IsCoinitial (D i)) (i : ι) : Order.Cofinal Pᵒᵈ where
-  carrier := OrderDual.ofDual ⁻¹' D i
-  isCofinal x := by
-    obtain ⟨q, hq, hqx⟩ := hdense i (OrderDual.ofDual x)
-    exact ⟨OrderDual.toDual q, hq, hqx⟩
+/-- General transport of `GenericFor` along `Order.PFilter.map`: a pushed-forward filter
+`G.map f` is `𝒟`-generic iff `G` meets the preimage under `f` of the downward closure of every
+test in `𝒟`. -/
+theorem genericFor_map_iff {Q : Type*} [Preorder Q] (f : P →o Q)
+    (𝒟 : Set (Set Q)) (G : Order.PFilter P) :
+    GenericFor 𝒟 (G.map f) ↔
+      GenericFor ((fun D : Set Q ↦ f ⁻¹' (lowerClosure D : Set Q)) '' 𝒟) G := by
+  simp only [genericFor_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun D _ ↦ ⟨fun ⟨q, hq, hqD⟩ ↦ ?_, fun ⟨p, hpG, q, hqD, hpq⟩ ↦ ?_⟩
+  · obtain ⟨p, hpG, hpq⟩ := (Order.PFilter.mem_map_iff f G q).1 hq
+    exact ⟨p, hpG, q, hqD, hpq⟩
+  · exact ⟨q, (Order.PFilter.mem_map_iff f G q).2 ⟨p, hpG, hpq⟩, hqD⟩
+
+/-- Whenever `(G : Set P) = f ⁻¹' (H : Set Q)`, `H` is generic for `Set.image f '' 𝒟` iff `G` is
+generic for `𝒟`. -/
+theorem genericFor_image_iff_of_coe_eq_preimage {Q : Type*} [Preorder Q]
+    {f : P → Q} {𝒟 : Set (Set P)} {G : Order.PFilter P} {H : Order.PFilter Q}
+    (h : (G : Set P) = f ⁻¹' (H : Set Q)) :
+    GenericFor (Set.image f '' 𝒟) H ↔ GenericFor 𝒟 G := by
+  simp only [genericFor_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun D _ ↦ ⟨fun ⟨q, hqH, p, hpD, hpq⟩ ↦ ?_, fun ⟨p, hpG, hpD⟩ ↦ ?_⟩
+  · exact ⟨p, (Set.ext_iff.1 h p).2 (show f p ∈ (H : Set Q) from hpq.symm ▸ hqH), hpD⟩
+  · exact ⟨f p, (Set.ext_iff.1 h p).1 hpG, p, hpD, rfl⟩
+
+/-- Transport of `GenericFor` along `Order.PFilter.comap`: a pulled-back filter `H.comap f` is
+`𝒟`-generic iff `H` is generic for `Set.image f '' 𝒟`. -/
+theorem genericFor_comap_iff {Q : Type*} [Preorder Q] (f : P →o Q)
+    (𝒟 : Set (Set P)) (H : Order.PFilter Q) (hne : ∃ p, f p ∈ H)
+    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) :
+    GenericFor 𝒟 (H.comap f hne hdir) ↔ GenericFor (Set.image f '' 𝒟) H :=
+  (genericFor_image_iff_of_coe_eq_preimage (H.coe_comap f hne hdir)).symm
 
 /-- Countable Rasiowa–Sikorski construction for an indexed family of dense sets, built from
 Mathlib's `Order.idealOfCofinals` on `Pᵒᵈ`. -/
 noncomputable def genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) : Order.PFilter P :=
   letI := Encodable.ofCountable ι
-  ⟨Order.idealOfCofinals (OrderDual.toDual p) (genericCofinalFamily D hdense)⟩
+  ⟨Order.idealOfCofinals (OrderDual.toDual p) fun i ↦ (hdense i).toCofinal⟩
 
 theorem mem_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) :
     p ∈ genericFilterOfCountable D hdense p := by
   let := Encodable.ofCountable ι
-  exact Order.mem_idealOfCofinals (OrderDual.toDual p) (genericCofinalFamily D hdense)
+  exact Order.mem_idealOfCofinals (OrderDual.toDual p) fun i ↦ (hdense i).toCofinal
 
 theorem exists_mem_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) (i : ι) :
     ∃ q ∈ genericFilterOfCountable D hdense p, q ∈ D i := by
   let := Encodable.ofCountable ι
   obtain ⟨x, hxD, hx⟩ :=
-    Order.cofinal_meets_idealOfCofinals (OrderDual.toDual p) (genericCofinalFamily D hdense) i
-  exact ⟨OrderDual.ofDual x, hx, hxD⟩
+    Order.cofinal_meets_idealOfCofinals (OrderDual.toDual p) (fun j ↦ (hdense j).toCofinal) i
+  exact ⟨OrderDual.ofDual x, hx, (IsCoinitial.mem_toCofinal_iff _ _).1 hxD⟩
 
 theorem genericFor_range_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) :
@@ -400,7 +314,7 @@ variable {P : Type*} [Preorder P]
 
 /-- A `Compatible`-antichain is a maximal `Compatible`-antichain if and only if it is a
 predense `Compatible`-antichain. -/
-theorem maximalAntichain_iff (A : Set P) :
+theorem isMaxAntichain_compatible_iff (A : Set P) :
     IsMaxAntichain Compatible A ↔ IsAntichain Compatible A ∧ IsPredense A := by
   refine ⟨fun ⟨hA, hmax⟩ ↦ ⟨hA, fun p ↦ ?_⟩, fun ⟨hA, hpred⟩ ↦ ⟨hA, fun B hB hAB ↦ ?_⟩⟩
   · by_cases hp : p ∈ A
@@ -445,7 +359,7 @@ theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
     ∃ A ⊆ D, IsMaxAntichain Compatible A := by
   obtain ⟨A, _, hAD, hA, hmax⟩ :=
     exists_maximal_isAntichain_subset_of_subset (empty_subset D) IsAntichain.empty
-  refine ⟨A, hAD, (maximalAntichain_iff A).2 ⟨hA, fun p ↦ ?_⟩⟩
+  refine ⟨A, hAD, (isMaxAntichain_compatible_iff A).2 ⟨hA, fun p ↦ ?_⟩⟩
   obtain ⟨d, hdD, hdp⟩ := hD p
   by_contra! hincomp
   have hins : IsAntichain Compatible (insert d A) :=
@@ -474,17 +388,18 @@ theorem genericFor_isCoinitial_iff_isMaxAntichain {G : Order.PFilter P} :
   genericFor_iff_of_refinement
     (fun _ hD ↦ let ⟨A, hAD, hA⟩ := exists_isMaxAntichain_subset hD; ⟨A, hA, hAD⟩)
     (fun A hA ↦ ⟨(lowerClosure A : Set P),
-      isPredense_iff_isCoinitial_lowerClosure.1 ((maximalAntichain_iff A).1 hA).2, Subset.rfl⟩)
+      isPredense_iff_isCoinitial_lowerClosure.1 ((isMaxAntichain_compatible_iff A).1 hA).2,
+      Subset.rfl⟩)
 
-/-- A filter is generic for all dense open sets if and only if it is generic for all maximal
+/-- A filter is generic for all dense lower sets if and only if it is generic for all maximal
 `Compatible`-antichains. -/
-theorem genericFor_denseOpen_iff_isMaxAntichain {G : Order.PFilter P} :
+theorem genericFor_isCoinitial_isLowerSet_iff_isMaxAntichain {G : Order.PFilter P} :
     GenericFor {D : Set P | IsCoinitial D ∧ IsLowerSet D} G ↔
       GenericFor {A : Set P | IsMaxAntichain Compatible A} G :=
   genericFor_iff_of_refinement
     (fun _ hD ↦ let ⟨A, hAD, hA⟩ := exists_isMaxAntichain_subset hD.1; ⟨A, hA, hAD⟩)
     (fun A hA ↦ ⟨(lowerClosure A : Set P),
-      ⟨isPredense_iff_isCoinitial_lowerClosure.1 ((maximalAntichain_iff A).1 hA).2,
+      ⟨isPredense_iff_isCoinitial_lowerClosure.1 ((isMaxAntichain_compatible_iff A).1 hA).2,
         (lowerClosure A).lower⟩,
       Subset.rfl⟩)
 
