@@ -60,6 +60,8 @@ seminorms `LinearMap.endSobolevSeminorm` along the operators `dπ(X_i)` (in
   `P_k(dπ(Y) v) ≤ (∑ i, |b.repr Y i|) P_{k+1}(v)`.
 * `ContRepresentation.wordSeminorm_trivial`, `ContRepresentation.sobolevSeminorm_trivial`: for
   the trivial representation, every nonempty word acts by zero, so `P_k = Q_k = ‖·‖`.
+* `ContIntertwiningMap.mapLieSmoothVectors_wordAction`: a continuous intertwiner commutes with
+  the operator of every word.
 
 ## References
 
@@ -133,6 +135,19 @@ theorem wordAction_trivial_of_ne_nil (X : ι → LeftInvariantDerivation I G) {w
     (hw : w ≠ []) : wordAction I (trivial R G V) X w = 0 := by
   obtain ⟨i, w, rfl⟩ := List.exists_cons_of_ne_nil hw
   simp
+
+/-- A continuous intertwiner commutes with the operator of every word on smooth vectors. -/
+theorem _root_.ContIntertwiningMap.mapLieSmoothVectors_wordAction {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [Module R W] [SMulCommClass ℝ R W]
+    [ContinuousConstSMul R W] {ρ : ContRepresentation R G W} (f : ContIntertwiningMap π ρ)
+    (X : ι → LeftInvariantDerivation I G) (w : List ι) (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (wordAction I π X w v) =
+      wordAction I ρ X w (f.mapLieSmoothVectors v) := by
+  induction w with
+  | nil => simp only [wordAction_nil, one_apply_eq_self]
+  | cons j w ih =>
+    rw [wordAction_cons, wordAction_cons, mul_apply_eq_comp, mul_apply_eq_comp, ← ih,
+      ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsDerivative]
 
 end WordAction
 
