@@ -112,6 +112,12 @@ noncomputable abbrev stabilizerHom :
     specialOrthogonalGroup Q_W →* specialOrthogonalGroup Q_V :=
   F.toOrthogonalRelevantPair.stabilizerHom
 
+/-- On the embedded subspace `range F.embed`, `F.stabilizerHom g` acts via `g`. -/
+@[simp]
+theorem stabilizerHom_apply_embed (g : specialOrthogonalGroup Q_W) (w : W) :
+    (F.stabilizerHom g : V ≃ₗ[K] V) (F.embed w) = F.embed ((g : W ≃ₗ[K] W) w) :=
+  F.toOrthogonalRelevantPair.stabilizerHom_apply_embed g w
+
 /-- The stabilizer embedding fixes the distinguished line vector `F.lineVector`. -/
 @[simp]
 theorem stabilizerHom_apply_lineVector (g : specialOrthogonalGroup Q_W) :

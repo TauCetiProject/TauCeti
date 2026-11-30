@@ -1282,11 +1282,8 @@ variable {K W V : Type*} [Field K] [Invertible (2 : K)]
 `range f` and its polar orthogonal complement are complementary in `V`. -/
 theorem Isometry.isCompl_orthogonal_range (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) :
     IsCompl (LinearMap.range f.toLinearMap)
-      (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)) := by
-  have : FiniteDimensional K (LinearMap.range f.toLinearMap) :=
-    Module.Finite.equiv
-      (f.equivRestrictRange (f.injective_of_radical_eq_bot hW.radical_eq_bot)).toLinearEquiv
-  exact (f.nondegenerate_restrict_range hW).isCompl_orthogonal
+      (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)) :=
+  (f.nondegenerate_restrict_range hW).isCompl_orthogonal
 
 /-- The orthogonal splitting `Q_W ⊥ Q_V|_{(range f)^⊥} ≃qᵢ Q_V` induced by an isometry
 `f : Q_W →qᵢ Q_V` out of a finite-dimensional nondegenerate quadratic space. -/
