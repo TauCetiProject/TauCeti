@@ -15,6 +15,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.Topology.Homotopy.GenLoop.Contractible
 import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Extend.Basic
 import TauCeti.Topology.Path.Map
 import TauCeti.Topology.PathSpace.Loop
 import TauCeti.Topology.PathSpace.Prepend
@@ -681,37 +682,17 @@ private def halfPathR : Path (1 / 2 : ℝ) 1 where
   source' := by simp
   target' := by norm_num
 
+private theorem halfPathL_apply (t : I) : halfPathL t = (t : ℝ) / 2 := rfl
+
+private theorem halfPathR_apply (t : I) : halfPathR t = (1 + t : ℝ) / 2 := rfl
+
 private theorem extend_trans_comp_halfPathL (p : Path x y) (q : Path y z) :
-    (p.trans q).extend ∘ halfPathL = p := by
-  funext t
-  have ht : (t : ℝ) / 2 ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by linarith [unitInterval.nonneg t], by linarith [unitInterval.le_one t]⟩
-  rw [Function.comp_apply, show halfPathL t = (t : ℝ) / 2 from rfl, extend_apply _ ht,
-    trans_apply]
-  split_ifs with h
-  · congr 1
-    ext
-    simp only
-    ring
-  · simp only at h
-    linarith [unitInterval.le_one t]
+    (p.trans q).extend ∘ halfPathL = p :=
+  funext fun t => by rw [Function.comp_apply, halfPathL_apply, extend_trans_div_two]
 
 private theorem extend_trans_comp_halfPathR (p : Path x y) (q : Path y z) :
-    (p.trans q).extend ∘ halfPathR = q := by
-  funext t
-  have ht : (1 + t : ℝ) / 2 ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by linarith [unitInterval.nonneg t], by linarith [unitInterval.le_one t]⟩
-  rw [Function.comp_apply, show halfPathR t = (1 + t : ℝ) / 2 from rfl, extend_apply _ ht,
-    trans_apply]
-  split_ifs with h
-  · -- the junction `t = 0`, where both paths are at `y`
-    have h0 : (t : ℝ) = 0 := by simp only at h; linarith [unitInterval.nonneg t]
-    obtain rfl : t = 0 := Subtype.ext h0
-    rw [Path.source, ← extend_extends', extend_of_one_le _ (by simp)]
-  · congr 1
-    ext
-    simp only
-    ring
+    (p.trans q).extend ∘ halfPathR = q :=
+  funext fun t => by rw [Function.comp_apply, halfPathR_apply, extend_trans_one_add_div_two]
 
 /-- The comparison of the contractions for paths `p`, `q` that run along the two halves of the
 segment `[0, 1]` under a map `f : ℝ → X`. -/
@@ -739,7 +720,13 @@ private theorem mk_conjLoopTransPath_comp_map_conjLoopContraction_aux (f : C(ℝ
     fun γ' γ h => L.fromPath_heq_pathClass γ' γ fun s => (Path.ext ((hL _).trans (h s))).symm
   have h₁ := hpath (conjLoopTransPath halfPathL halfPathR (refl 0))
     (conjLoopTransPath p q (refl (f 0))) fun s => funext fun t => by
-      simp only [Function.comp_apply, conjLoopTransPath_apply, Path.extend]
+      have hmem : ((σ s : ℝ) * t + s * conjTransReparam t) ∈ Set.Icc (0 : ℝ) 1 := by
+        rw [unitInterval.coe_symm_eq]
+        constructor <;> nlinarith [unitInterval.nonneg s, unitInterval.le_one s,
+          unitInterval.nonneg t, unitInterval.le_one t, unitInterval.nonneg (conjTransReparam t),
+          unitInterval.le_one (conjTransReparam t)]
+      rw [Function.comp_apply, conjLoopTransPath_apply, conjLoopTransPath_apply,
+        extend_apply _ hmem, extend_apply _ hmem]
       exact congrFun (comp_conjLoop_eq hpq (hr 0)) _
   have h₂ := hpath (halfPathL.conjLoopContraction.map halfPathR.conjLoop.continuous)
     (p.conjLoopContraction.map q.conjLoop.continuous) fun s =>

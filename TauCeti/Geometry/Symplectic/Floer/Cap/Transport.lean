@@ -61,8 +61,9 @@ Consequently, transport along a free homotopy of loops `F` followed by transport
 from the end of its seam is transport along the concatenated seam `F.basepointPath.trans p`,
 glued to the based homotopy `F.conjLoopTransHom p`
 (`TauCeti.Floer.SphericalCapClass.transport_transportAlong`): a cylinder followed by a seam is a
-seam, which is how a cylinder glued into an end of a seamed pair of pants is read as a seamed pair
-of pants.
+seam, which is how a cylinder glued into an input of a seamed pair of pants is read as a seamed
+pair of pants.
+
 Measured against a cap class `q₁` of the output, a cylinder `F` with input cap class `q₀` has the
 class `q₁ -ᵥ transportAlong F q₀` in `Γ`.
 
