@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Polarizations of representations of an index-two pair
@@ -87,12 +88,6 @@ public section
 
 open LinearMap (BilinForm)
 
-/-- Conjugation by `c` is an involution of `G` when `c * c = 1`. -/
-private theorem conjNormal_conjNormal_of_mul_self_eq_one {H : Type*} [Group H] {G : Subgroup H}
-    [G.Normal] {c : H} (hc : c * c = 1) (g : G) :
-    MulAut.conjNormal c (MulAut.conjNormal c g) = g := by
-  rw [← MulAut.mul_apply, ← map_mul, hc, map_one, MulAut.one_apply]
-
 namespace TauCeti
 
 section Companion
@@ -129,7 +124,7 @@ variable {c}
 /-- When `c * c = 1`, the companion character evaluated at `c g c⁻¹` is `ν(g) χ(g)⁻¹`. -/
 theorem companionCharacter_apply_conjNormal (hc : c * c = 1) (g : G) :
     companionCharacter c ν χ (MulAut.conjNormal c g) = ν g * (χ g)⁻¹ := by
-  rw [companionCharacter_apply, conjNormal_conjNormal_of_mul_self_eq_one hc]
+  rw [companionCharacter_apply, MulAut.conjNormal_conjNormal_of_mul_self_eq_one hc]
   simp [mul_inv_cancel_comm]
 
 /-- **Taking the companion is an involution** when `c * c = 1`: the companion of `χ' = ν χ⁻ᶜ` is
@@ -216,7 +211,7 @@ theorem flip (h : IsPolarization ρ c ψ Φ) (hc : c * c = 1) : IsPolarization �
   refine ⟨h.nondegenerate.flip, fun g v w ↦ ?_⟩
   have key := h.apply_left (MulAut.conjNormal c g⁻¹) w v
   have hcc : MulAut.conjNormal c (MulAut.conjNormal c g⁻¹)⁻¹ = g := by
-    rw [← map_inv, inv_inv, conjNormal_conjNormal_of_mul_self_eq_one hc]
+    rw [← map_inv, inv_inv, MulAut.conjNormal_conjNormal_of_mul_self_eq_one hc]
   have hψ : (ψ (MulAut.conjNormal c g⁻¹ : G) : A) = ((ψ g)⁻¹ : Aˣ) := by
     simp
   rw [hcc, hψ] at key
@@ -328,9 +323,9 @@ theorem exists_mul_self_eq_one_and_flip_eq_smul [Module.Free A V] [Nontrivial V]
     Finsupp.single_eq_same, mul_one] at this
   exact this.symm
 
-/-- **Polarizations are symmetric or alternating.** Over a domain, if every endomorphism commuting
-with `ρ` is a scalar and `Φ` is a perfect `ψ`-polarization of `ρ` on a nonzero free module, with
-`c * c = 1`, then `Φᵗ = Φ` or `Φᵗ = -Φ` (Skinner–Urban, §4.2.2). -/
+/-- **Polarizations are symmetric or skew-symmetric.** Over a domain, if every endomorphism
+commuting with `ρ` is a scalar and `Φ` is a perfect `ψ`-polarization of `ρ` on a nonzero free
+module, with `c * c = 1`, then `Φᵗ = Φ` or `Φᵗ = -Φ` (Skinner–Urban, §4.2.2). -/
 theorem flip_eq_or_flip_eq_neg [IsDomain A] [Module.Free A V] [Nontrivial V]
     (h : IsPolarization ρ c ψ Φ) (hc : c * c = 1) (hΦ : Function.Surjective Φ.flip)
     (hρ : Function.Surjective (algebraMap A (IntertwiningMap ρ ρ))) :
