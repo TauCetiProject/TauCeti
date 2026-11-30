@@ -40,10 +40,11 @@ This file completes that bridge in three directions:
   `MeasureTheory.integrable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.integral_eq_subtype_comap_of_ae_eq_zero`: agreement with ambient quantities when
   `f =ᵐ[μ.restrict sᶜ] 0`, together with the two-carrier congruence corollaries `*_congr`.
-* `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero₀`,
+* `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero'`,
   `MeasureTheory.setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero`,
-  `MeasureTheory.integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero`: the ambient indicator,
-  set integral and integrability statements for a null-measurable `s`.
+  `MeasureTheory.integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero`: the ambient indicator
+  statement for any `s`, and the set integral and integrability statements for a null-measurable
+  `s`.
 -/
 
 public section
@@ -95,14 +96,16 @@ end RestrictBridge
 
 section AmbientAgreement
 
-/-- Null-measurable version of `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero`: if `f`
-vanishes `μ.restrict sᶜ`-almost everywhere for a null-measurable set `s`, then `s.indicator f`
-agrees `μ`-almost everywhere with `f`. -/
-theorem indicator_ae_eq_of_restrict_compl_ae_eq_zero₀ {β : Type*} [Zero β] {f : α → β}
-    (hs : NullMeasurableSet s μ) (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    s.indicator f =ᵐ[μ] f :=
-  ae_of_ae_restrict_of_ae_restrict_compl s (indicator_ae_eq_restrict hs)
-    ((indicator_ae_eq_restrict_compl hs).trans hf.symm)
+/-- Version of `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero` for an arbitrary set:
+if `f` vanishes `μ.restrict sᶜ`-almost everywhere, then `s.indicator f` agrees `μ`-almost
+everywhere with `f`. -/
+theorem indicator_ae_eq_of_restrict_compl_ae_eq_zero' {β : Type*} [Zero β] {f : α → β}
+    (hf : f =ᵐ[μ.restrict sᶜ] 0) :
+    s.indicator f =ᵐ[μ] f := by
+  filter_upwards [ae_imp_of_ae_restrict hf] with x hx
+  by_cases hxs : x ∈ s
+  · exact Set.indicator_of_mem hxs f
+  · rw [Set.indicator_of_notMem hxs, hx (Set.mem_compl hxs), Pi.zero_apply]
 
 /-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere on the complement of a null-measurable set
 `s`, its set lower Lebesgue integral on `s` equals its ambient lower Lebesgue integral. -/
@@ -110,7 +113,7 @@ theorem setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero {f : α → ℝ�
     (hs : NullMeasurableSet s μ) (hf : f =ᵐ[μ.restrict sᶜ] 0) :
     ∫⁻ x in s, f x ∂μ = ∫⁻ x, f x ∂μ := by
   rw [← lintegral_indicator₀ hs,
-    lintegral_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero₀ hs hf)]
+    lintegral_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero' hf)]
 
 /-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere outside a null-measurable set `s`, then `f`
 is integrable on `α` if and only if it is integrable on `s`. -/
@@ -118,7 +121,7 @@ theorem integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero {ε : Type*} [T
     [ESeminormedAddMonoid ε] {f : α → ε} (hs : NullMeasurableSet s μ)
     (hf : f =ᵐ[μ.restrict sᶜ] 0) :
     Integrable f μ ↔ IntegrableOn f s μ :=
-  (integrable_congr (indicator_ae_eq_of_restrict_compl_ae_eq_zero₀ hs hf)).symm.trans
+  (integrable_congr (indicator_ae_eq_of_restrict_compl_ae_eq_zero' hf)).symm.trans
     (integrable_indicator_iff₀ hs)
 
 /-- A function vanishing `μ`-almost everywhere outside a measurable set `s` is almost everywhere
