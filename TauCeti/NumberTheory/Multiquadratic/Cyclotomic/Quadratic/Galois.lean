@@ -49,18 +49,6 @@ theorem mem_fixingSubgroup_adjoin_sqrt_iff {D : ℤ} (hD : IsPrimeDiscriminant D
   · rw [h]
   · simp [h, g, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
 
-/-- On a nonzero residue, the character of an odd prime discriminant `p*` is `1` exactly when
-the residue is a square. -/
-theorem primeDiscriminantChar_oddPrimeDiscriminant_eq_one_iff {p : ℕ} [Fact p.Prime]
-    (hp : Odd p) {x : ZMod (oddPrimeDiscriminant p).natAbs} (hx : x ≠ 0) :
-    primeDiscriminantChar (oddPrimeDiscriminant p)
-        (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hp) x = 1 ↔ IsSquare x := by
-  obtain ⟨n, rfl⟩ := ZMod.intCast_surjective x
-  rw [primeDiscriminantChar_apply_int, primeDiscriminantCharFun_oddPrimeDiscriminant hp,
-    ← jacobiSym.legendreSym.to_jacobiSym, legendreSym]
-  rw [oddPrimeDiscriminant_natAbs] at hx ⊢
-  exact quadraticChar_one_iff_isSquare hx
-
 /-- For an odd prime `p`, an automorphism fixes the square root of `p*` exactly when its
 cyclotomic exponent reduces to a square modulo `p`. -/
 theorem mem_fixingSubgroup_adjoin_sqrt_oddPrimeDiscriminant_iff {p : ℕ} [Fact p.Prime]
