@@ -50,7 +50,7 @@ The object and arrow maps are exposed because they index its mapped cells. -/
 def verticalLeftPathEvaluation : StrictPseudofunctor
     (leftAdjointDoubleCategory B).VerticalBicategory (Co (Paths B)) :=
   (leftAdjointDoubleProjection B).transpose.mapHorizontalBicategory.comp
-    (quintet.verticalEvaluation (Paths B))
+    (quintet.verticalBicategoryEvaluation (Paths B))
 
 @[simp]
 theorem verticalLeftPathEvaluation_obj (a : (leftAdjointDoubleCategory B).VerticalBicategory) :

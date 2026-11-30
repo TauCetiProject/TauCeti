@@ -42,10 +42,42 @@ open scoped Bicategory
 
 variable (B : Type u) [Bicategory.{w, v} B] [Bicategory.Strict B]
 
+/-- Removing horizontal identity boundaries takes left whiskering to left whiskering. -/
+theorem verticalCellEquiv_whiskerLeft_cell {a b c : (quintet B).VerticalBicategory}
+    (f : a ⟶ b) {g h : b ⟶ c} (α : g ⟶ h) :
+    verticalCellEquiv _ _ (f ◁ α).cell = f.edge ◁ verticalCellEquiv _ _ α.cell := by
+  rw [VerticalBicategory.whiskerLeft_cell]
+  -- Apply the pasting law with explicit boundaries: the cell carrier comes from the transpose.
+  calc
+    _ = verticalCellEquiv f.edge f.edge ((quintet B).hId f.edge) ▷ h.edge ≫
+        f.edge ◁ verticalCellEquiv g.edge h.edge α.cell :=
+      by simpa only [HorizontalBicategory.comp_edge, edgeComp,
+        VerticalGlobular.homEquiv_apply] using
+          (verticalCellEquiv_vComp ((quintet B).hId f.edge) (VerticalGlobular.homEquiv g h α))
+    _ = _ := by
+      simp only [verticalCellEquiv_apply, cellEquiv_hId]
+      bicategory
+
+/-- Removing horizontal identity boundaries takes right whiskering to right whiskering. -/
+theorem verticalCellEquiv_whiskerRight_cell {a b c : (quintet B).VerticalBicategory}
+    {f g : a ⟶ b} (α : f ⟶ g) (h : b ⟶ c) :
+    verticalCellEquiv _ _ (α ▷ h).cell = verticalCellEquiv _ _ α.cell ▷ h.edge := by
+  rw [VerticalBicategory.whiskerRight_cell]
+  -- Apply the pasting law with explicit boundaries: the cell carrier comes from the transpose.
+  calc
+    _ = verticalCellEquiv f.edge g.edge α.cell ▷ h.edge ≫
+        f.edge ◁ verticalCellEquiv h.edge h.edge ((quintet B).hId h.edge) :=
+      by simpa only [HorizontalBicategory.comp_edge, edgeComp,
+        VerticalGlobular.homEquiv_apply] using
+          (verticalCellEquiv_vComp (VerticalGlobular.homEquiv f g α) ((quintet B).hId h.edge))
+    _ = _ := by
+      simp only [verticalCellEquiv_apply, cellEquiv_hId]
+      bicategory
+
 /-- Evaluate vertical globular quintet cells in the 2-cell dual. Both 1-cell composition
 and whiskering are preserved strictly. -/
 @[expose]
-def verticalEvaluation :
+def verticalBicategoryEvaluation :
     StrictPseudofunctor (quintet B).VerticalBicategory (TauCeti.Bicategory.Co B) :=
   StrictPseudofunctor.mk'' {
     obj a := ⟨a.obj⟩
@@ -61,43 +93,39 @@ def verticalEvaluation :
       -- The constructor's object maps must compute before the Co whiskering API applies.
       change verticalCellEquiv _ _ ((f ◁ α).cell) =
         f.edge ◁ verticalCellEquiv _ _ α.cell
-      rw [VerticalBicategory.whiskerLeft_cell]
-      erw [verticalCellEquiv_vComp]
-      simp only [verticalCellEquiv_apply, cellEquiv_hId]
-      bicategory
+      exact verticalCellEquiv_whiskerLeft_cell B f α
     map₂_whisker_right α g := by
       apply Quiver.Hom.unop_inj
       erw [Category.id_comp, Category.comp_id]
       -- Compute the constructor's mapped edges before rewriting Co whiskering.
       change verticalCellEquiv _ _ ((α ▷ g).cell) =
         verticalCellEquiv _ _ α.cell ▷ g.edge
-      rw [VerticalBicategory.whiskerRight_cell]
-      erw [verticalCellEquiv_vComp]
-      simp only [verticalCellEquiv_apply, cellEquiv_hId]
-      bicategory }
+      exact verticalCellEquiv_whiskerRight_cell B α g }
 
 @[simp]
-theorem verticalEvaluation_obj (a : (quintet B).VerticalBicategory) :
-    ((verticalEvaluation B).obj a).unco = a.obj := (rfl)
+theorem verticalBicategoryEvaluation_obj (a : (quintet B).VerticalBicategory) :
+    ((verticalBicategoryEvaluation B).obj a).unco = a.obj := (rfl)
 
 @[simp]
-theorem verticalEvaluation_map {a b : (quintet B).VerticalBicategory} (f : a ⟶ b) :
-    Opposite.unop ((verticalEvaluation B).map f) = f.edge := (rfl)
+theorem verticalBicategoryEvaluation_map {a b : (quintet B).VerticalBicategory} (f : a ⟶ b) :
+    Opposite.unop ((verticalBicategoryEvaluation B).map f) = f.edge := (rfl)
 
 /-- Evaluation removes the two horizontal identity boundaries with their unitors. -/
 @[simp]
-theorem verticalEvaluation_map₂_unop {a b : (quintet B).VerticalBicategory}
+theorem verticalBicategoryEvaluation_map₂_unop {a b : (quintet B).VerticalBicategory}
     {f g : a ⟶ b} (α : f ⟶ g) :
-    ((verticalEvaluation B).map₂ α).unop = verticalCellEquiv f.edge g.edge α.cell := (rfl)
+    ((verticalBicategoryEvaluation B).map₂ α).unop = verticalCellEquiv f.edge g.edge α.cell := (rfl)
 
 /-- On each hom-category, vertical bicategory evaluation is the original globular
 evaluation functor. -/
-theorem verticalEvaluation_mapFunctor (a b : (quintet B).VerticalBicategory) :
-    (verticalEvaluation B).mapFunctor a b = verticalGlobularEvaluation a.obj b.obj := (rfl)
+theorem verticalBicategoryEvaluation_mapFunctor (a b : (quintet B).VerticalBicategory) :
+    (verticalBicategoryEvaluation B).mapFunctor a b =
+      verticalGlobularEvaluation a.obj b.obj := (rfl)
 
-/-- Insert reversed 2-cells into vertical globular quintet squares. -/
+/-- Insert reversed 2-cells into vertical globular quintet squares. The object and arrow
+maps are exposed because they index the characteristic arrow and cell formulas. -/
 @[expose]
-def verticalInclusion :
+def verticalBicategoryInclusion :
     StrictPseudofunctor (TauCeti.Bicategory.Co B) (quintet B).VerticalBicategory :=
   StrictPseudofunctor.mk'' {
     obj a := ⟨a.unco⟩
@@ -109,55 +137,62 @@ def verticalInclusion :
         (X := ⟨Opposite.unop f⟩) (Y := ⟨Opposite.unop g⟩) (Z := ⟨Opposite.unop h⟩) α β
     map_id _ := rfl
     map_comp _ _ := rfl
-    map₂_whisker_left {a b c} f {g g'} α := by
+    map₂_whisker_left {a b c} f g g' α := by
+      -- The constructor's reflexive boundary transports compute to identity 2-cells.
       erw [Category.id_comp, Category.comp_id]
       apply (fullyFaithfulVerticalGlobularEvaluation _ _).map_injective
-      erw [Functor.FullyFaithful.map_preimage]
-      have h := (verticalEvaluation B).map₂_whisker_left (c := ⟨c.unco⟩)
-        (⟨Opposite.unop f⟩ : (⟨a.unco⟩ : (quintet B).VerticalBicategory) ⟶ ⟨b.unco⟩)
-        (g := ⟨Opposite.unop g⟩) (h := ⟨Opposite.unop g'⟩)
-        ((fullyFaithfulVerticalGlobularEvaluation b.unco c.unco).preimage
-          (X := ⟨Opposite.unop g⟩) (Y := ⟨Opposite.unop g'⟩) α)
-      simp only [verticalEvaluation,
-        StrictPseudofunctor.mk'', eqToIso.hom, eqToIso.inv, eqToHom_refl] at h
-      erw [Category.id_comp, Category.comp_id, Functor.FullyFaithful.map_preimage] at h
-      exact h.symm
+      refine (Functor.FullyFaithful.map_preimage _ _).trans ?_
+      apply Quiver.Hom.unop_inj
+      refine (TauCeti.Bicategory.Co.unop_whiskerLeft f α).trans ?_
+      refine Eq.trans ?_
+        (verticalCellEquiv_whiskerLeft_cell B (a := ⟨a.unco⟩) (b := ⟨b.unco⟩)
+          (c := ⟨c.unco⟩) ⟨Opposite.unop f⟩
+          ((fullyFaithfulVerticalGlobularEvaluation b.unco c.unco).preimage
+            (X := ⟨Opposite.unop g⟩) (Y := ⟨Opposite.unop g'⟩) α)).symm
+      exact congrArg (fun η ↦ Opposite.unop f ◁ η.unop)
+        ((fullyFaithfulVerticalGlobularEvaluation b.unco c.unco).map_preimage
+          (X := ⟨Opposite.unop g⟩) (Y := ⟨Opposite.unop g'⟩) α).symm
     map₂_whisker_right {a b c} {f f'} α g := by
+      -- The constructor's reflexive boundary transports compute to identity 2-cells.
       erw [Category.id_comp, Category.comp_id]
       apply (fullyFaithfulVerticalGlobularEvaluation _ _).map_injective
-      erw [Functor.FullyFaithful.map_preimage]
-      have h := (verticalEvaluation B).map₂_whisker_right
-        (a := ⟨a.unco⟩) (b := ⟨b.unco⟩) (c := ⟨c.unco⟩)
-        (f := ⟨Opposite.unop f⟩) (g := ⟨Opposite.unop f'⟩)
-        ((fullyFaithfulVerticalGlobularEvaluation a.unco b.unco).preimage
-          (X := ⟨Opposite.unop f⟩) (Y := ⟨Opposite.unop f'⟩) α)
-        (⟨Opposite.unop g⟩ : (⟨b.unco⟩ : (quintet B).VerticalBicategory) ⟶ ⟨c.unco⟩)
-      simp only [verticalEvaluation,
-        StrictPseudofunctor.mk'', eqToIso.hom, eqToIso.inv, eqToHom_refl] at h
-      erw [Category.id_comp, Category.comp_id, Functor.FullyFaithful.map_preimage] at h
-      exact h.symm }
+      refine (Functor.FullyFaithful.map_preimage _ _).trans ?_
+      apply Quiver.Hom.unop_inj
+      refine (TauCeti.Bicategory.Co.unop_whiskerRight α g).trans ?_
+      refine Eq.trans ?_
+        (verticalCellEquiv_whiskerRight_cell B (a := ⟨a.unco⟩) (b := ⟨b.unco⟩)
+          (c := ⟨c.unco⟩)
+          ((fullyFaithfulVerticalGlobularEvaluation a.unco b.unco).preimage
+            (X := ⟨Opposite.unop f⟩) (Y := ⟨Opposite.unop f'⟩) α)
+          ⟨Opposite.unop g⟩).symm
+      exact congrArg (fun η ↦ η.unop ▷ Opposite.unop g)
+        ((fullyFaithfulVerticalGlobularEvaluation a.unco b.unco).map_preimage
+          (X := ⟨Opposite.unop f⟩) (Y := ⟨Opposite.unop f'⟩) α).symm }
 
 @[simp]
-theorem verticalInclusion_obj (a : TauCeti.Bicategory.Co B) :
-    ((verticalInclusion B).obj a).obj = a.unco := (rfl)
+theorem verticalBicategoryInclusion_obj (a : TauCeti.Bicategory.Co B) :
+    ((verticalBicategoryInclusion B).obj a).obj = a.unco := (rfl)
 
 @[simp]
-theorem verticalInclusion_map {a b : TauCeti.Bicategory.Co B} (f : a ⟶ b) :
-    ((verticalInclusion B).map f).edge = Opposite.unop f := (rfl)
+theorem verticalBicategoryInclusion_map {a b : TauCeti.Bicategory.Co B} (f : a ⟶ b) :
+    ((verticalBicategoryInclusion B).map f).edge = Opposite.unop f := (rfl)
 
-/-- Insertion recovers the prescribed reversed 2-cell under globular evaluation. -/
+/-- Insertion fills the horizontal identity boundaries using the inverse cell equivalence. -/
 @[simp]
-theorem verticalInclusion_map₂ {a b : TauCeti.Bicategory.Co B} {f g : a ⟶ b} (α : f ⟶ g) :
-    verticalCellEquiv (B := B) (Opposite.unop f) (Opposite.unop g)
-      ((verticalInclusion B).map₂ α).cell = α.unop :=
-  congrArg Quiver.Hom.unop
+theorem verticalBicategoryInclusion_map₂ {a b : TauCeti.Bicategory.Co B}
+    {f g : a ⟶ b} (α : f ⟶ g) :
+    ((verticalBicategoryInclusion B).map₂ α).cell =
+      (verticalCellEquiv (B := B) (Opposite.unop f) (Opposite.unop g)).symm α.unop := by
+  apply (verticalCellEquiv (Opposite.unop f) (Opposite.unop g)).injective
+  rw [Equiv.apply_symm_apply]
+  exact congrArg Quiver.Hom.unop
     ((fullyFaithfulVerticalGlobularEvaluation a.unco b.unco).map_preimage
       (X := ⟨Opposite.unop f⟩) (Y := ⟨Opposite.unop g⟩) α)
 
 /-- Insertion followed by evaluation is the identity strict 2-functor. -/
 @[simp]
-theorem verticalInclusion_comp_verticalEvaluation :
-    (verticalInclusion B).comp (verticalEvaluation B) =
+theorem verticalBicategoryInclusion_comp_verticalBicategoryEvaluation :
+    (verticalBicategoryInclusion B).comp (verticalBicategoryEvaluation B) =
       StrictPseudofunctor.id (TauCeti.Bicategory.Co B) := by
   apply StrictPseudofunctor.hext
   · intro a; rfl
@@ -171,8 +206,8 @@ theorem verticalInclusion_comp_verticalEvaluation :
 
 /-- Evaluation followed by insertion recovers every vertical globular square. -/
 @[simp]
-theorem verticalEvaluation_comp_verticalInclusion :
-    (verticalEvaluation B).comp (verticalInclusion B) =
+theorem verticalBicategoryEvaluation_comp_verticalBicategoryInclusion :
+    (verticalBicategoryEvaluation B).comp (verticalBicategoryInclusion B) =
       StrictPseudofunctor.id (quintet B).VerticalBicategory := by
   apply StrictPseudofunctor.hext
   · intro a; rfl
