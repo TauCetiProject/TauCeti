@@ -106,7 +106,7 @@ private theorem sum_moebius_invtQuot_ge_eq_zero (g : Module.End k V) [Fintype g.
   exact Finset.sum_congr rfl fun W _ ↦ by
     rw [ofEnd_invtQuot_comap _ hp (Submodule.mkQ_surjective _)]
 
-variable {F : Type*} [Field F] [Finite F] [Algebra k F] [Module F V] [IsScalarTower k F V]
+variable {F : Type*} [Field F] [Algebra k F] [Module F V] [IsScalarTower k F V]
   {z : F}
 
 omit [Finite k] in
@@ -129,7 +129,6 @@ private theorem eigenvalueSum_ofEnd_invtRestrict_lsmul (hz : Algebra.adjoin k {z
   rw [h, eigenvalueSum_ofEnd, Module.End.charpoly_lsmul_eq_minpoly_pow hz, aroots_pow,
     Multiset.map_nsmul, Multiset.sum_nsmul, nsmul_eq_mul]
 
-omit [Finite F] in
 open scoped Classical in
 /-- With `g` multiplication by a generator `z` of `F`, the polynomial `∑_W μ(g|_{V/W}) X ^ dim_F W`
 over the `g`-invariant subspaces `W` vanishes at `|F| ^ j` for `j < dim_F V`: there
@@ -202,6 +201,8 @@ private theorem sum_monomial_moebius_eq_nodal (hz : Algebra.adjoin k {z} = ⊤)
     · rw [coeff_monomial_same, h_one, ← hN, (nodal_monic : N.Monic).coeff_natDegree, sub_self]
     · rw [coeff_monomial_of_ne _ hn.ne', coeff_eq_zero_of_natDegree_lt (hN ▸ hn), sub_zero]
   -- `N` and the sum agree in degrees `≥ dim_F V` and at the `dim_F V` nodes `|F| ^ j`.
+  have := Module.Finite.of_adjoin_singleton_eq_top hz
+  have : Finite F := Module.finite_of_finite k
   have h_card : 1 < Nat.card F := Finite.one_lt_card
   refine (eq_of_degree_sub_lt_of_eval_index_eq (range (finrank F V))
     (v := fun i ↦ (Nat.card F : ℂ) ^ i) ?_ ?_ ?_).symm
@@ -294,6 +295,8 @@ theorem greenCuspidal_mul_moebius_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) 
       (((minpoly k z).aroots K).map η).sum *
         Nat.card {h : V ≃ₗ[k] V // ∀ x, h (z • x) = z • h x} := by
   have : Module.Finite F V := .of_restrictScalars_finite k F V
+  have := Module.Finite.of_adjoin_singleton_eq_top hz
+  have : Finite F := Module.finite_of_finite k
   have := Fintype.ofFinite F
   obtain ⟨n, hn⟩ : ∃ n, finrank F V = n + 1 := Nat.exists_eq_add_one.2 finrank_pos
   -- The centraliser of `z` is `GL_F(V)`, of order
