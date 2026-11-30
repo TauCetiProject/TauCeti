@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Fin.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Defs
+import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.Ring
@@ -185,16 +186,6 @@ theorem twistSign_def (n : ℕ) (c : Fin 2) (i : Fin n) :
   rw [twistSign_def]
   split_ifs <;> simp [← pow_add, ← two_mul, pow_mul]
 
-/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
-private theorem fin_add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
-    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
-  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
-  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
-  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
-    omega
-  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
-    simp
-
 variable [NeZero n₁] [NeZero n₂]
 
 variable (n₁ n₂) in
@@ -255,17 +246,6 @@ theorem twistedShiftSnd_mul_transpose (b : Fin 2) :
   · have : ¬ (u.1, u.2 + 1) = (u''.1, u''.2 + 1) := by simpa [Prod.ext_iff] using h
     simp [h, this]
 
-omit [NeZero n₁] [NeZero n₂] in
-/-- A matrix commuting with an orthogonal matrix commutes with its transpose. -/
-private theorem commute_transpose_of_commute
-    {A B : Matrix (Fin n₁ × Fin n₂) (Fin n₁ × Fin n₂) ℝ} (h : Commute A B)
-    (hB : B * B.transpose = 1) :
-    Commute A B.transpose := by
-  have hB' : B.transpose * B = 1 := mul_eq_one_comm.1 hB
-  calc A * B.transpose = B.transpose * B * A * B.transpose := by rw [hB', one_mul]
-    _ = B.transpose * (A * B) * B.transpose := by rw [h.eq]; simp only [Matrix.mul_assoc]
-    _ = B.transpose * A := by rw [Matrix.mul_assoc, Matrix.mul_assoc, hB, Matrix.mul_one]
-
 /-- **`K_{ab}` for type weights**: for the edge weight `w₁, w₂, w₃` on the edges of directions
 `e₁, e₂, e₃` (the Lean `w 0`, `w 1`, `w 2`), `K_{ab} = w₃ + w₁ S₂ᵀ + w₂ S₁`. -/
 theorem twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
@@ -279,7 +259,7 @@ theorem twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
     constructor <;> rintro rfl <;> simp
   have hseam : u' = (u.1, u.2 - 1) → ((u'.2 : ℕ) + 1 = n₂ ↔ (u.2 : ℕ) = 0) := by
     rintro rfl
-    rw [← fin_add_one_eq_zero_iff, sub_add_cancel, ← Fin.val_zero n₂,
+    rw [← Fin.add_one_eq_zero_iff, sub_add_cancel, ← Fin.val_zero n₂,
       Fin.val_eq_val]
   have h₁ : (if u = (u'.1, u'.2 + 1) then
       (if (u'.2 : ℕ) + 1 = n₂ then (-1) ^ (b : ℕ) else 1) else 0 : ℝ) =
@@ -298,8 +278,9 @@ theorem commute_twistedKasteleyn_twistedShiftFst (w : Fin 3 → ℝ) (a b : Fin 
     Commute (twistedKasteleyn n₁ n₂ (fun e => w e.k) a b) (twistedShiftFst n₁ n₂ a) := by
   have h₀ : Commute (twistedShiftFst n₁ n₂ a) (twistedShiftSnd n₁ n₂ b) :=
     commute_twistedShiftFst_twistedShiftSnd a b
+  have hB := twistedShiftSnd_mul_transpose (n₁ := n₁) (n₂ := n₂) b
   have h₁ : Commute (twistedShiftFst n₁ n₂ a) (twistedShiftSnd n₁ n₂ b).transpose :=
-    commute_transpose_of_commute h₀ (twistedShiftSnd_mul_transpose b)
+    h₀.units_inv_right (u := ⟨_, _, hB, mul_eq_one_comm.1 hB⟩)
   have h₂ : Commute (twistedShiftSnd n₁ n₂ b).transpose (twistedShiftFst n₁ n₂ a) := h₁.symm
   rw [twistedKasteleyn_typeWeight]
   exact (((Commute.one_left _).smul_left _).add_left (h₂.smul_left _)).add_left
@@ -308,8 +289,9 @@ theorem commute_twistedKasteleyn_twistedShiftFst (w : Fin 3 → ℝ) (a b : Fin 
 /-- **For type weights `K_{ab}` commutes with the twisted translation `S₂`.** -/
 theorem commute_twistedKasteleyn_twistedShiftSnd (w : Fin 3 → ℝ) (a b : Fin 2) :
     Commute (twistedKasteleyn n₁ n₂ (fun e => w e.k) a b) (twistedShiftSnd n₁ n₂ b) := by
+  have hB := twistedShiftSnd_mul_transpose (n₁ := n₁) (n₂ := n₂) b
   have h₂ : Commute (twistedShiftSnd n₁ n₂ b).transpose (twistedShiftSnd n₁ n₂ b) :=
-    (commute_transpose_of_commute (Commute.refl _) (twistedShiftSnd_mul_transpose b)).symm
+    (mul_eq_one_comm.1 hB).trans hB.symm
   rw [twistedKasteleyn_typeWeight]
   exact (((Commute.one_left _).smul_left _).add_left (h₂.smul_left _)).add_left
     ((commute_twistedShiftFst_twistedShiftSnd a b).smul_left _)
