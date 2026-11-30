@@ -27,7 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   `TauCeti.FiniteField.natCard_ne_three_of_sq_add_one_eq_zero`: a field with a root of
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
 * `TauCeti.FiniteField.card_sub_one_ne_zero`, `TauCeti.FiniteField.card_pow_sub_one_ne_zero`: for a
-  finite field with `q` elements, `q - 1 ≠ 0`, and `q ^ d - 1 ≠ 0` for `d ≠ 0`.
+  nontrivial finite type (such as a finite field) with `q` elements, `q - 1 ≠ 0`, and
+  `q ^ d - 1 ≠ 0` for `d ≠ 0`.
 * `TauCeti.FiniteField.map_pow_card_sub_one_eq_one`: the image of a unit of a finite field with `q`
   elements under a ring homomorphism is a `(q - 1)`-th root of unity.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
@@ -99,17 +100,19 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
 
 section Fintype
 
-variable (L : Type*) [Field L] [Fintype L]
+variable (L : Type*) [Fintype L]
 
-/-- A finite field `L` with `q` elements has `q - 1 ≠ 0`. -/
-theorem card_sub_one_ne_zero : Fintype.card L - 1 ≠ 0 :=
+/-- A nontrivial finite type `L` with `q` elements, such as a finite field, has `q - 1 ≠ 0`. -/
+theorem card_sub_one_ne_zero [Nontrivial L] : Fintype.card L - 1 ≠ 0 :=
   Nat.sub_ne_zero_of_lt Fintype.one_lt_card
 
-/-- A finite field `L` with `q` elements has `q ^ d - 1 ≠ 0` for `d ≠ 0`. -/
-theorem card_pow_sub_one_ne_zero {d : ℕ} (hd : d ≠ 0) : Fintype.card L ^ d - 1 ≠ 0 :=
+/-- A nontrivial finite type `L` with `q` elements, such as a finite field, has `q ^ d - 1 ≠ 0`
+for `d ≠ 0`. -/
+theorem card_pow_sub_one_ne_zero [Nontrivial L] {d : ℕ} (hd : d ≠ 0) :
+    Fintype.card L ^ d - 1 ≠ 0 :=
   Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hd Fintype.one_lt_card)
 
-variable {L}
+variable {L} [Field L]
 
 /-- The image under a ring homomorphism of a unit `a` of a finite field `L` with `q` elements is a
 `(q - 1)`-th root of unity. -/
