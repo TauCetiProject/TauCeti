@@ -62,9 +62,8 @@ form used by its explicit Dixon-prime certificate.
   has index `2` and cardinality `2 * n`.
 * `TauCeti.conj_eq_inv_of_notMem_quaternionRotations`: an element outside the rotation subgroup
   conjugates every rotation to its inverse.
-* `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`,
-  `TauCeti.mem_quaternionRotations_of_sq_eq_one`: for nonzero `n`, `QuaternionGroup.a n` is the
-  unique element of order two and every element squaring to `1` lies in the rotation subgroup.
+* `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
+  nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
 * `TauCeti.center_quaternionGroup_eq_zpowers`,
   `TauCeti.center_quaternionGroup_le_quaternionRotations`,
   `TauCeti.isMulCommutative_quaternionGroup_iff`: for `n ≠ 1` the centre is
@@ -358,14 +357,6 @@ theorem sq_eq_one_quaternionGroup_iff [NeZero n] {g : QuaternionGroup n} :
   · rintro (rfl | rfl)
     · exact one_pow 2
     · exact quaternionGroup_a_self_sq n
-
-/-- Every element of `QuaternionGroup n` (`n ≠ 0`) squaring to `1` belongs to the rotation
-subgroup. -/
-theorem mem_quaternionRotations_of_sq_eq_one {n : ℕ} [NeZero n] {x : QuaternionGroup n}
-    (hx : x ^ 2 = 1) : x ∈ quaternionRotations n := by
-  rcases sq_eq_one_quaternionGroup_iff.1 hx with rfl | rfl
-  · exact one_mem _
-  · exact a_mem_quaternionRotations _
 
 /-- **Unique involution.** For nonzero `n`, `QuaternionGroup.a n` is the unique element of order
 two in `QuaternionGroup n`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Res
-import TauCeti.Algebra.GroupAction.Equiv
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -14,14 +13,10 @@ import TauCeti.RepresentationTheory.Invariants
 
 Given a multiplicative distributive action of a monoid `G` on a commutative group `M`, Mathlib's
 `Rep.ofMulDistribMulAction G M` views `Additive M` as a `ℤ`-linear representation of `G`. This file
-supplies evaluation, kernel, norm, and coefficient-transport lemmas for
-`Rep.ofMulDistribMulAction`:
+supplies evaluation, kernel, and coefficient-transport lemmas for `Rep.ofMulDistribMulAction`:
 
 * `Rep.toAdditive_ofMulDistribMulAction_ρ_apply`: pointwise action in `Rep.toAdditive`
   coordinates;
-* `Rep.toAdditive_ofMulDistribMulAction_norm`: pointwise norm in `Rep.toAdditive` coordinates;
-* `Rep.norm_ofMulDistribMulAction_apply` and `Rep.mem_range_norm_ofMulDistribMulAction_iff`:
-  explicit evaluation and range membership of the norm in multiplicative coordinates;
 * `Rep.ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv`: an element acting by inversion on `M` acts
   by negation on `Rep.ofMulDistribMulAction G M`;
 * `Rep.mem_ker_applyAsHom_sub_of_smul_eq_self`: fixed points of `g : G` in `M` lie in the kernel
@@ -48,44 +43,6 @@ theorem toAdditive_ofMulDistribMulAction_ρ_apply [Monoid G] [CommGroup M]
     Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ g x) =
       Additive.ofMul (g • Additive.toMul (Rep.toAdditive (M := G) (G := M) x)) :=
   Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
-
-/-- Evaluating the norm on `Rep.ofMulDistribMulAction G M` in `Rep.toAdditive` coordinates. -/
-theorem toAdditive_ofMulDistribMulAction_norm [Group G] [Fintype G] [CommGroup M]
-    [MulDistribMulAction G M] (x : Rep.ofMulDistribMulAction G M) :
-    Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ.norm x) =
-      Additive.ofMul (∏ g : G, g • Additive.toMul (Rep.toAdditive (M := G) (G := M) x)) := by
-  rw [Representation.norm, LinearMap.sum_apply, map_sum, ofMul_prod]
-  simp only [toAdditive_ofMulDistribMulAction_ρ_apply]
-
-/-- On `Rep.ofMulDistribMulAction G M`, the norm sends `Additive.ofMul m` to
-`Additive.ofMul (∏ x : G, x • m)`. -/
-theorem norm_ofMulDistribMulAction_apply [Group G] [Fintype G] [CommGroup M]
-    [MulDistribMulAction G M] (m : M) :
-    (Rep.ofMulDistribMulAction G M).norm.asHom.hom.toLinearMap
-        ((Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul m)) =
-      (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul (∏ x : G, x • m)) := by
-  apply (Rep.toAdditive (M := G) (G := M)).injective
-  rw [Representation.IntertwiningMap.toLinearMap_apply, Rep.norm_apply,
-    toAdditive_ofMulDistribMulAction_norm]
-  simp
-
-/-- An element `Additive.ofMul a` lies in the range of the norm on
-`Rep.ofMulDistribMulAction G M` if and only if `a` is a norm `∏ x : G, x • m` in `M`. -/
-theorem mem_range_norm_ofMulDistribMulAction_iff [Group G] [Fintype G] [CommGroup M]
-    [MulDistribMulAction G M] (a : M) :
-    (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul a) ∈
-        LinearMap.range (Rep.ofMulDistribMulAction G M).norm.asHom.hom.toLinearMap ↔
-      ∃ m : M, ∏ x : G, x • m = a := by
-  rw [LinearMap.mem_range]
-  constructor
-  · rintro ⟨m, hm⟩
-    let m' : M := Additive.toMul (Rep.toAdditive (M := G) (G := M) m)
-    refine ⟨m', Additive.ofMul.injective ((Rep.toAdditive (M := G) (G := M)).symm.injective ?_)⟩
-    rw [← norm_ofMulDistribMulAction_apply (G := G) m']
-    simpa only [m', ofMul_toMul, AddEquiv.symm_apply_apply] using hm
-  · rintro ⟨m, rfl⟩
-    exact ⟨(Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul m),
-      norm_ofMulDistribMulAction_apply (G := G) m⟩
 
 /-- If `g : G` acts on `M` by inversion, then `g` acts by negation on the additive representation
 `Rep.ofMulDistribMulAction G M`. -/
@@ -164,7 +121,7 @@ theorem ofMulDistribMulActionLinearEquiv_isIntertwining {G M G' M' : Type*}
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
       toAdditive_ofMulDistribMulActionLinearEquiv, Rep.toAdditive_ofMulDistribMulAction_ρ_apply,
       toMul_ofMul]
-    exact congrArg Additive.ofMul (eM.symm_smul_of_intertwining eG hsmul g _)
+    exact congrArg Additive.ofMul (by simpa using (congrArg eM.symm (hsmul g (eM.symm _))).symm)
 
 /-- The intertwining morphism `Rep.res eG.symm (Rep.ofMulDistribMulAction G M) ⟶
 Rep.ofMulDistribMulAction G' M'` induced by action-intertwining equivalences `eM` and `eG`. -/

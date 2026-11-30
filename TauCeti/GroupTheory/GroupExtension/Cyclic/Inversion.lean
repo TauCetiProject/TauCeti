@@ -47,7 +47,7 @@ theorem
       (x.val * n : ℕ) = a := by
   have ha' : S.inl (Multiplicative.ofAdd a) =
       e ^ orderOf (Multiplicative.ofAdd (1 : ZMod 2)) := by
-    rw [TauCeti.orderOf_ofAdd_one_zmod, ha]
+    rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one, ha]
   rw [σ.cohomologyClass_factorSet_eq_groupCohomologyπEven hσ hact
       Multiplicative.mem_zpowers_ofAdd_one he ha',
     groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven]

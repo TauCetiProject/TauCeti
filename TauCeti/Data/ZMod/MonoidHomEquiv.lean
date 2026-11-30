@@ -34,8 +34,6 @@ multiplicatively, as `Multiplicative (ZMod N)` and `Multiplicative (ZMod N × ZM
   `Multiplicative.ofAdd_intCast`: power and cast identities for `ofAdd`.
 * `MonoidHom.ext_mzmod`: two monoid homomorphisms out of `Multiplicative (ZMod N)` agreeing on
   `ofAdd 1` are equal (for arbitrary `N : ℕ`).
-* `TauCeti.orderOf_ofAdd_one_zmod`: `Multiplicative.ofAdd 1` has order `n` in
-  `Multiplicative (ZMod n)`.
 * `TauCeti.zmodLift_ofAdd_one`, `TauCeti.zmodLift_ofAdd_natCast`,
   `TauCeti.zmodLift_ofAdd_intCast`: evaluation of `zmodLift` at `1` and integer/natural casts.
 * `TauCeti.zmodMonoidHomEquiv_symm_apply` and `TauCeti.zmodProdMonoidHomEquiv_symm_apply`: the
@@ -80,11 +78,6 @@ theorem MonoidHom.ext_mzmod {G : Type*} [Monoid G] {f g : Multiplicative (ZMod N
     (by rintro _ rfl; exact h)
 
 namespace TauCeti
-
-/-- In `Multiplicative (ZMod n)`, the generator `ofAdd 1` has order `n`. -/
-theorem orderOf_ofAdd_one_zmod (n : ℕ) :
-    orderOf (Multiplicative.ofAdd (1 : ZMod n)) = n := by
-  rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
 
 /-- The homomorphism `Multiplicative (ZMod N) →* G` sending `ofAdd 1` to an element `g` of a
 monoid `G` killed by `N` and invertible when `N = 0` (valid for all `N : ℕ`, including `N = 0`). -/

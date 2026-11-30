@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.Quotient.Inversion.Action
+public import TauCeti.GroupTheory.GroupExtension.Quotient.Inversion
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 
 /-!

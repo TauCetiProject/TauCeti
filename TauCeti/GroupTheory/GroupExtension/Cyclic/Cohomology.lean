@@ -9,8 +9,6 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Cyclic.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
-import TauCeti.GroupTheory.GroupAction.Norm
-import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Cohomology of extensions with finite cyclic quotient
@@ -25,16 +23,7 @@ literally `Rep.FiniteCyclicGroup.carryCocycle` of `Additive.ofMul a`. By
 `Rep.FiniteCyclicGroup.groupCohomologyπEven_two_apply` and section-independence of the extension
 class, the cohomology class of any normalized section of `S` in `H²(G, M)` is
 `groupCohomologyπEven ... 2 even_two ⟨(Rep.toAdditive.symm (Additive.ofMul a)), _⟩`
-(`GroupExtension.Section.cohomologyClass_factorSet_eq_groupCohomologyπEven`). Consequently:
-
-* `S` splits if and only if `a` is a norm `∏ x : G, x • m`
-  (`TauCeti.GroupExtension.nonempty_splitting_iff_exists_prod_smul_eq`);
-* two extensions `S` and `S'` over the same `G` and `M` with the same action are equivalent if and
-  only if `a / a'` is a norm (`TauCeti.GroupExtension.nonempty_equiv_iff_exists_prod_smul_eq`);
-* when `orderOf g` is even and `g` acts on `M` by inversion (`g • m = m⁻¹`), the norm vanishes,
-  `Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy` evaluates the extension class directly
-  to `Additive.ofMul a ∈ M[2]`, and the general norm criteria specialize to `a = 1`, `e ^ n = 1`,
-  and `a = a'`.
+(`GroupExtension.Section.cohomologyClass_factorSet_eq_groupCohomologyπEven`).
 
 ## Main results
 
@@ -42,15 +31,6 @@ class, the cohomology class of any normalized section of `S` in `H²(G, M)` is
   section is `Rep.FiniteCyclicGroup.carryCocycle` of `a`.
 * `GroupExtension.Section.cohomologyClass_factorSet_eq_groupCohomologyπEven`: the extension class
   in `H²(G, M)` is the periodic-resolution class of `a`.
-* `TauCeti.GroupExtension.nonempty_splitting_iff_exists_prod_smul_eq`: norm criterion for
-  splitting of a cyclic-quotient extension.
-* `TauCeti.GroupExtension.nonempty_equiv_iff_exists_prod_smul_eq`: norm criterion for equivalence
-  of cyclic-quotient extensions.
-* `GroupExtension.Section.groupCohomologyEvenEquivTorsionBy_cohomologyClass_factorSet`,
-  `GroupExtension.Section.cohomologyClass_factorSet_eq_zero_iff_eq_one_of_smul_eq_inv`,
-  `TauCeti.GroupExtension.nonempty_splitting_iff_pow_orderOf_eq_one_of_smul_eq_inv`,
-  `TauCeti.GroupExtension.nonempty_equiv_iff_eq_of_smul_eq_inv`: explicit evaluation, splitting,
-  and equivalence criteria for even-order inversion actions.
 
 ## References
 
@@ -108,111 +88,6 @@ theorem _root_.GroupExtension.Section.cohomologyClass_factorSet_eq_groupCohomolo
   rw [cohomologyClass_factorSet_eq σ (S.cyclicPowerSection g hg he) hσ
     (S.cyclicPowerSection_one g hg he) hact, FactorSet.cohomologyClass_def,
     toCocycles₂_factorSet_cyclicPowerSection hact hg he ha, groupCohomologyπEven_two_apply]
-
-/-- The class of a cyclic-quotient extension in `H²(G, M)` vanishes if and only if `a` (where
-`S.inl a = e ^ orderOf g`) is a norm `∏ x : G, x • m`. -/
-theorem _root_.GroupExtension.Section.cohomologyClass_factorSet_eq_zero_iff_exists_prod_smul_eq
-    [Fintype G] (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {e : E} (he : S.rightHom e = g)
-    {a : M} (ha : S.inl a = e ^ orderOf g) :
-    (factorSet σ hσ hact).cohomologyClass = 0 ↔ ∃ m : M, ∏ x : G, x • m = a := by
-  rw [σ.cohomologyClass_factorSet_eq_groupCohomologyπEven hσ hact hg he ha,
-    groupCohomologyπEven_eq_zero_iff, Rep.mem_range_norm_ofMulDistribMulAction_iff]
-
-/-- **Norm criterion for splitting of a cyclic-quotient extension.** An extension of a finite
-cyclic group `G = ⟨g⟩` by an abelian group `M` splits if and only if `a` (where
-`S.inl a = e ^ orderOf g` for a lift `e` of `g`) is a norm `∏ x : G, x • m`. -/
-theorem nonempty_splitting_iff_exists_prod_smul_eq [Fintype G] (hact : S.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {e : E} (he : S.rightHom e = g)
-    {a : M} (ha : S.inl a = e ^ orderOf g) :
-    Nonempty S.Splitting ↔ ∃ m : M, ∏ x : G, x • m = a := by
-  let σ := S.cyclicPowerSection g hg he
-  have hσ := S.cyclicPowerSection_one g hg he
-  rw [(factorSetToGroupExtensionEquiv σ hσ hact).nonempty_splitting_iff.symm,
-    FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero,
-    σ.cohomologyClass_factorSet_eq_zero_iff_exists_prod_smul_eq hσ hact hg he ha]
-
-/-- **Norm criterion for equivalence of cyclic-quotient extensions.** Two extensions `S`, `S'` of
-a finite cyclic group `G = ⟨g⟩` by `M` inducing the same action, with lifts `e`, `e'` of `g` and
-`S.inl a = e ^ orderOf g`, `S'.inl a' = e' ^ orderOf g`, are equivalent if and only if `a / a'`
-is a norm `∏ x : G, x • m`. -/
-theorem nonempty_equiv_iff_exists_prod_smul_eq [Fintype G] {E' : Type*} [Group E']
-    {S' : GroupExtension M E' G} (hact : S.InducesAction) (hact' : S'.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
-    {e : E} (he : S.rightHom e = g) {a : M} (ha : S.inl a = e ^ orderOf g)
-    {e' : E'} (he' : S'.rightHom e' = g) {a' : M} (ha' : S'.inl a' = e' ^ orderOf g) :
-    Nonempty (S.Equiv S') ↔ ∃ m : M, ∏ x : G, x • m = a / a' := by
-  rw [nonempty_equiv_iff_cohomologyClass_factorSet_eq (S.cyclicPowerSection g hg he)
-      (S'.cyclicPowerSection g hg he') (S.cyclicPowerSection_one g hg he)
-      (S'.cyclicPowerSection_one g hg he') hact hact',
-    (S.cyclicPowerSection g hg he).cohomologyClass_factorSet_eq_groupCohomologyπEven
-      (S.cyclicPowerSection_one g hg he) hact hg he ha,
-    (S'.cyclicPowerSection g hg he').cohomologyClass_factorSet_eq_groupCohomologyπEven
-      (S'.cyclicPowerSection_one g hg he') hact' hg he' ha',
-    groupCohomologyπEven_eq_iff, ← map_sub, ← ofMul_div,
-    Rep.mem_range_norm_ofMulDistribMulAction_iff]
-
-/-! ### Even-order cyclic quotients acting by inversion -/
-
-section InversionAction
-
-/-- When `g` has even order and acts on `M` by inversion, `groupCohomologyEvenEquivTorsionBy`
-evaluates the cohomology class of a cyclic-quotient extension `S` (with `S.inl a = e ^ orderOf g`)
-directly to `Additive.ofMul a` in the `2`-torsion of `Additive M`. -/
-theorem _root_.GroupExtension.Section.groupCohomologyEvenEquivTorsionBy_cohomologyClass_factorSet
-    [Fintype G] (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (hord : Even (orderOf g))
-    (hinv : ∀ m : M, g • m = m⁻¹) {e : E} (he : S.rightHom e = g)
-    {a : M} (ha : S.inl a = e ^ orderOf g) :
-    Rep.toAdditive (M := G) (G := M)
-        ((groupCohomologyEvenEquivTorsionBy (Rep.ofMulDistribMulAction G M) g hg hord
-          (Rep.ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv hinv) 2 even_two
-          (factorSet σ hσ hact).cohomologyClass).val) =
-      Additive.ofMul a := by
-  rw [σ.cohomologyClass_factorSet_eq_groupCohomologyπEven hσ hact hg he ha,
-    groupCohomologyEvenEquivTorsionBy_groupCohomologyπEven]
-  exact (Rep.toAdditive (M := G) (G := M)).apply_symm_apply (Additive.ofMul a)
-
-/-- When `G = ⟨g⟩` has even order and `g` acts by inversion on `M`, the cohomology class of a
-cyclic-quotient extension `S` with `S.inl a = e ^ orderOf g` vanishes if and only if `a = 1`. -/
-theorem _root_.GroupExtension.Section.cohomologyClass_factorSet_eq_zero_iff_eq_one_of_smul_eq_inv
-    [Finite G] (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (hord : Even (orderOf g))
-    (hinv : ∀ m : M, g • m = m⁻¹) {e : E} (he : S.rightHom e = g)
-    {a : M} (ha : S.inl a = e ^ orderOf g) :
-    (factorSet σ hσ hact).cohomologyClass = 0 ↔ a = 1 := by
-  let _ : Fintype G := Fintype.ofFinite G
-  rw [σ.cohomologyClass_factorSet_eq_zero_iff_exists_prod_smul_eq hσ hact hg he ha,
-    TauCeti.exists_prod_smul_eq_iff_of_smul_eq_inv hg hord hinv]
-
-/-- **Splitting criterion for even-order inversion actions.** When `G = ⟨g⟩` has even order and `g`
-acts on `M` by inversion, an extension `S` splits if and only if `e ^ orderOf g = 1` for a (hence
-every) lift `e` of `g`. -/
-theorem nonempty_splitting_iff_pow_orderOf_eq_one_of_smul_eq_inv [Finite G]
-    (hact : S.InducesAction) {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (hord : Even (orderOf g))
-    (hinv : ∀ m : M, g • m = m⁻¹) {e : E} (he : S.rightHom e = g) :
-    Nonempty S.Splitting ↔ e ^ orderOf g = 1 := by
-  let _ : Fintype G := Fintype.ofFinite G
-  obtain ⟨a, ha⟩ := S.pow_orderOf_mem_range_inl g he
-  rw [nonempty_splitting_iff_exists_prod_smul_eq hact hg he ha,
-    TauCeti.exists_prod_smul_eq_iff_of_smul_eq_inv hg hord hinv, ← ha, ← map_one S.inl,
-    S.inl_injective.eq_iff]
-
-/-- **Equivalence criterion for even-order inversion actions.** When `G = ⟨g⟩` has even order and
-`g` acts on `M` by inversion, two extensions `S` and `S'` with lifts `e`, `e'` of `g` and
-`S.inl a = e ^ orderOf g`, `S'.inl a' = e' ^ orderOf g` are equivalent if and only if `a = a'`. -/
-theorem nonempty_equiv_iff_eq_of_smul_eq_inv [Finite G] {E' : Type*} [Group E']
-    {S' : GroupExtension M E' G} (hact : S.InducesAction) (hact' : S'.InducesAction)
-    {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (hord : Even (orderOf g))
-    (hinv : ∀ m : M, g • m = m⁻¹)
-    {e : E} (he : S.rightHom e = g) {a : M} (ha : S.inl a = e ^ orderOf g)
-    {e' : E'} (he' : S'.rightHom e' = g) {a' : M} (ha' : S'.inl a' = e' ^ orderOf g) :
-    Nonempty (S.Equiv S') ↔ a = a' := by
-  let _ : Fintype G := Fintype.ofFinite G
-  rw [nonempty_equiv_iff_exists_prod_smul_eq hact hact' hg he ha he' ha',
-    TauCeti.exists_prod_smul_eq_iff_of_smul_eq_inv hg hord hinv, div_eq_one]
-
-end InversionAction
 
 end Cohomology
 
