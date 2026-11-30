@@ -15,10 +15,13 @@ import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.AddCircle
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.LiftIco
+import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # Weyl's equidistribution criteria on circles and tori
 
+Irrationality on `UnitAddTorus d` (`TauCeti.TorusIrrational`,
+`TauCeti.torusIrrational_iff_mFourier`, and `UnitAddTorus.torusIrrational_of_isEmpty`) and
 Fourier-analytic equidistribution criteria on `AddCircle T` (`T > 0`) and `UnitAddTorus d`:
 `TauCeti.asympEquidistributed_addCircle_iff`, `TauCeti.weyl_criterion_addCircle`,
 `TauCeti.asympEquidistributed_unitAddTorus_iff`, `TauCeti.weyl_criterion`,
@@ -38,6 +41,60 @@ open Filter Finset MeasureTheory Set Topology
 open scoped BoundedContinuousFunction ENNReal
 
 namespace TauCeti
+
+section TorusIrrational
+
+variable {d : Type*} [Fintype d]
+
+/-- A point `α : UnitAddTorus d` is irrational if no nonzero integer frequency vector annihilates
+it under the pairing `k ↦ ∑ i, k i • α i`. -/
+def TorusIrrational (α : UnitAddTorus d) : Prop := ∀ k : d → ℤ, k ≠ 0 → ∑ i, k i • α i ≠ 0
+
+/-- Unfolding characterization of `TorusIrrational`. -/
+theorem torusIrrational_def {α : UnitAddTorus d} :
+    TorusIrrational α ↔ ∀ k : d → ℤ, k ≠ 0 → ∑ i, k i • α i ≠ 0 := Iff.rfl
+
+/-- On a one-dimensional torus, `TorusIrrational` coincides with having infinite additive order. -/
+theorem torusIrrational_unique_iff [Unique d] {α : UnitAddTorus d} :
+    TorusIrrational α ↔ addOrderOf (α default) = 0 := by
+  rw [torusIrrational_def, addOrderOf_eq_zero_iff, isOfFinAddOrder_iff_zsmul_eq_zero]
+  simp only [Fintype.sum_unique, not_exists, not_and]
+  refine ⟨fun h n hn ↦ h (fun _ ↦ n) (fun hk ↦ hn (congrFun hk default)),
+    fun h k hk ↦ h (k default) (fun h0 ↦ hk (funext fun i ↦ Unique.eq_default i ▸ h0))⟩
+
+/-- Scaling a torus point by a nonzero integer preserves and reflects irrationality. -/
+@[simp] theorem torusIrrational_zsmul_iff {α : UnitAddTorus d} {m : ℤ} (hm : m ≠ 0) :
+    TorusIrrational (m • α) ↔ TorusIrrational α := by
+  refine ⟨fun h k hk hsum ↦ h k hk ?_, fun h k hk hsum ↦ h (m • k) (smul_ne_zero hm hk) ?_⟩
+  · rw [← UnitAddTorus.pairing_apply, map_zsmul, UnitAddTorus.pairing_apply, hsum, smul_zero]
+  · rw [← UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, ← map_zsmul,
+      UnitAddTorus.pairing_apply]; exact hsum
+
+/-- A nonzero integer multiple of an irrational torus point is irrational. -/
+theorem TorusIrrational.zsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {m : ℤ} (hm : m ≠ 0) :
+    TorusIrrational (m • α) := (torusIrrational_zsmul_iff hm).mpr hα
+
+/-- Scaling a torus point by a nonzero natural number preserves and reflects irrationality. -/
+@[simp] theorem torusIrrational_nsmul_iff {α : UnitAddTorus d} {m : ℕ} (hm : m ≠ 0) :
+    TorusIrrational (m • α) ↔ TorusIrrational α := by
+  simpa [natCast_zsmul] using
+    torusIrrational_zsmul_iff (α := α) (m := (m : ℤ)) (Int.natCast_ne_zero.mpr hm)
+
+/-- A nonzero natural-number multiple of an irrational torus point is irrational. -/
+theorem TorusIrrational.nsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {m : ℕ} (hm : m ≠ 0) :
+    TorusIrrational (m • α) := (torusIrrational_nsmul_iff hm).mpr hα
+
+/-- A torus point `α` is irrational iff every nontrivial Fourier character takes a value other
+than `1` at `α`. -/
+theorem torusIrrational_iff_mFourier {α : _root_.UnitAddTorus d} :
+    TorusIrrational α ↔ ∀ k : d → ℤ, k ≠ 0 → _root_.UnitAddTorus.mFourier k α ≠ 1 := by
+  rw [torusIrrational_def]
+  refine forall₂_congr fun k _ ↦ not_congr ?_
+  rw [_root_.UnitAddTorus.mFourier_eq_fourier_sum, fourier_one, Circle.coe_eq_one,
+    ← AddCircle.toCircle_zero (T := 1),
+    (AddCircle.injective_toCircle (T := 1) one_ne_zero).eq_iff]
+
+end TorusIrrational
 
 /-- **Weyl's criterion on `AddCircle T`** (`T > 0`): equidistribution for `μ` iff all Fourier
 character averages converge to their `μ`-integrals. -/
@@ -249,3 +306,12 @@ theorem uniformDistribution_mod_one_tfae (u : ℕ → ℝ) :
   tfae_finish
 
 end TauCeti
+
+namespace UnitAddTorus
+
+/-- On an empty coordinate type, every torus point is vacuously irrational. -/
+theorem torusIrrational_of_isEmpty {d : Type*} [Fintype d] [IsEmpty d] (α : UnitAddTorus d) :
+    TauCeti.TorusIrrational α :=
+  fun k hk ↦ (hk (Subsingleton.elim k 0)).elim
+
+end UnitAddTorus

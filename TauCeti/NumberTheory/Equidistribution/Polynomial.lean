@@ -136,6 +136,22 @@ private theorem forall_exists_pairing_ne_zero_of_asympEquidistributed_poly
     (norm_ne_zero_iff.mp <| by rw [UnitAddTorus.norm_mFourier_apply k (α 0)]; exact one_ne_zero)
     hconst_term h1
 
+/-- If no nonzero integer frequency annihilates all points of a finite family `α` over `S`, then
+every nonzero frequency produces an infinite-order pairing at some `j ∈ S`. -/
+private theorem forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero {d ι : Type*}
+    [Fintype d] (S : Finset ι) (α : ι → UnitAddTorus d)
+    (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
+    ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, addOrderOf (∑ i, k i • α j i) = 0 := by
+  intro k hk; by_contra hfin; push Not at hfin
+  have hpi : IsOfFinAddOrder (fun j : S ↦ ∑ i, k i • α j.val i) :=
+    IsOfFinAddOrder.pi fun j ↦ addOrderOf_pos_iff.mp (Nat.pos_of_ne_zero (hfin j.val j.property))
+  obtain ⟨M, hMpos, hM⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hpi
+  obtain ⟨j, hj, hne⟩ := h ((M : ℤ) • k) (smul_ne_zero (Int.natCast_ne_zero.mpr hMpos.ne') hk)
+  refine hne ?_
+  rw [← TauCeti.UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
+    TauCeti.UnitAddTorus.pairing_apply, natCast_zsmul]
+  exact congrFun hM ⟨j, hj⟩
+
 /-- **Full equidistribution criterion for polynomial sequences on `UnitAddTorus d`**: equivalence
 of equidistribution and total equidistribution for Haar probability on `UnitAddTorus d` (on `ℕ`
 and `ℤ`), the condition that no single nonzero frequency annihilates every nonconstant coefficient
@@ -162,7 +178,7 @@ theorem polynomial_equidistribution_tfae {d : Type*} [Fintype d] (s : ℕ) (α :
   tfae_have 3 → 1 := fun h ↦ by simpa only [hcast] using h.natCast
   tfae_have 2 → 1 := TotallyAsympEquidistributed.asympEquidistributed
   tfae_have 1 → 5 := forall_exists_pairing_ne_zero_of_asympEquidistributed_poly s α
-  tfae_have 5 → 6 := (Icc 1 s).forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero α
+  tfae_have 5 → 6 := forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero (Icc 1 s) α
   tfae_finish
 
 /-- A polynomial sequence in `UnitAddTorus d` is Haar-equidistributed iff no nonzero frequency

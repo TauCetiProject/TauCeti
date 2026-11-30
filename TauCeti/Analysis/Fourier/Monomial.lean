@@ -60,8 +60,6 @@ integrates term by term against an `L¹` function.
   `TauCeti.UnitAddTorus.mFourier_coe_apply` and `UnitAddTorus.norm_mFourier_apply`: the same
   pointwise facts for the multivariate monomials `mFourier n` on the torus `UnitAddTorus d`, whose
   value at the image of `x : d → ℝ` is `exp (2πi ∑ i, n i * x i)`.
-* `TauCeti.torusIrrational_iff_mFourier`: `TorusIrrational α` iff every nontrivial `mFourier k`
-  takes a value other than `1` at `α`.
 * `TauCeti.UnitAddTorus.exp_two_pi_I_mul_equivFun_symm_eq_mFourier`: in the coordinates of a real
   basis, the character `exp (2πi f)` of a real linear form `f` with integer values `n` on the basis
   is `mFourier n`.
@@ -361,14 +359,6 @@ theorem mFourier_zsmul (m : ℤ) (k : d → ℤ) (x : UnitAddTorus d) :
     one_zsmul]
 
 end UnitAddTorus
-
-/-- A torus point `α` is irrational iff every nontrivial Fourier character takes a value other
-than `1` at `α`. -/
-theorem TauCeti.torusIrrational_iff_mFourier {d : Type*} [Fintype d] {α : _root_.UnitAddTorus d} :
-    TauCeti.TorusIrrational α ↔ ∀ k : d → ℤ, k ≠ 0 → _root_.UnitAddTorus.mFourier k α ≠ 1 := by
-  rw [TauCeti.torusIrrational_def]
-  exact forall₂_congr fun _ _ ↦ by
-    simp [_root_.UnitAddTorus.mFourier_eq_fourier_sum, (one_ne_zero : (1 : ℝ) ≠ 0)]
 
 namespace TauCeti.UnitAddTorus
 

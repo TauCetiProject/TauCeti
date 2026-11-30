@@ -82,10 +82,6 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   consecutive factors or terms, `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`.
 * `Finset.prod_range_ite_lt`, `Finset.sum_range_ite_lt`: a product or sum over `range n` whose
   factors past `x ≤ n` are replaced by `1` or `0` is the product or sum over `range x`.
-* `Finset.sum_range_sum_range_ite_sub_lt`: summing a zero-padded shifted sequence over
-  `h < H` and `m < N + H - 1` gives `H` times the sum over `range N`.
-* `Finset.sum_range_pairing_ite_sub_lt`: correlating two zero-padded shifted windows at
-  `h₁ ≤ h₂ < H` under a zero-preserving pairing reduces to the lag-`(h₂ - h₁)` sum.
 * `Finset.prod_range_ite_add_eq`, `Finset.sum_range_ite_add_eq`: a product or sum over `r ≤ n`
   supported on `r + d = k` is the factor or term at `r = k - d`, if those beyond `n` are trivial.
 * `Finset.prod_range_eq_mul_prod_range_succ`, `Finset.sum_range_eq_add_sum_range_succ`: shift
@@ -201,48 +197,6 @@ theorem prod_range_ite_lt {M : Type*} [CommMonoid M] (f : ℕ → M) {x n : ℕ}
   ext r
   simp only [mem_filter, mem_range]
   omega
-
-/-- Summing a zero-padded sequence `if h ≤ m then (if m - h < N then b (m - h) else 0) else 0`
-over shifts `h < H` and positions `m < N + H - 1` counts each term `b n` (`n < N`) `H` times. -/
-theorem sum_range_sum_range_ite_sub_lt {M : Type*} [AddCommMonoid M] (N H : ℕ) (b : ℕ → M) :
-    ∑ m ∈ range (N + H - 1),
-        ∑ h ∈ range H, (if h ≤ m then (if m - h < N then b (m - h) else 0) else 0) =
-      H • ∑ n ∈ range N, b n := by
-  rw [sum_comm]
-  refine (sum_congr rfl (g := fun _ ↦ ∑ n ∈ range N, b n) fun h hh ↦ ?_).trans
-    (by rw [sum_const, card_range])
-  have hhH : h < H := mem_range.mp hh
-  rw [← sum_range_add_sum_Ico _ (by omega : h ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge], zero_add, sum_Ico_eq_sum_range]
-  simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
-  exact sum_range_ite_lt b (by omega)
-
-/-- Correlation of two zero-padded shifted windows of `b : ℕ → A` at shifts `h₁ ≤ h₂ < H` under
-a zero-preserving pairing `P`: the sum over `m < N + H - 1` reduces to the lag-`(h₂ - h₁)`
-correlation sum over `n < N - (h₂ - h₁)`. -/
-theorem sum_range_pairing_ite_sub_lt {A M : Type*} [Zero A] [AddCommMonoid M]
-    (P : A → A → M) (hP₀ : ∀ y, P 0 y = 0) (hP₁ : ∀ x, P x 0 = 0)
-    {N H : ℕ} (b : ℕ → A) {h₁ h₂ : ℕ} (h12 : h₁ ≤ h₂) (h2H : h₂ < H) :
-    ∑ m ∈ range (N + H - 1),
-        P (if h₁ ≤ m then (if m - h₁ < N then b (m - h₁) else 0) else 0)
-          (if h₂ ≤ m then (if m - h₂ < N then b (m - h₂) else 0) else 0) =
-      ∑ n ∈ range (N - (h₂ - h₁)), P (b (n + (h₂ - h₁))) (b n) := by
-  rw [← sum_range_add_sum_Ico _ (by omega : h₂ ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge, hP₁], zero_add, sum_Ico_eq_sum_range]
-  have hite :
-      ∑ x ∈ range (N + H - 1 - h₂),
-          P (if h₁ ≤ h₂ + x then if h₂ + x - h₁ < N then b (h₂ + x - h₁) else 0 else 0)
-            (if h₂ ≤ h₂ + x then if h₂ + x - h₂ < N then b (h₂ + x - h₂) else 0 else 0) =
-        ∑ n ∈ range (N + H - 1 - h₂),
-          if n < N - (h₂ - h₁) then P (b (n + (h₂ - h₁))) (b n) else 0 := by
-    refine sum_congr rfl fun n _ ↦ ?_
-    by_cases hn : n < N - (h₂ - h₁)
-    · simp [hn, (by omega : h₁ ≤ h₂ + n), (by omega : h₂ + n - h₁ = n + (h₂ - h₁)),
-        (by omega : n + (h₂ - h₁) < N), (by omega : n < N)]
-    · rw [ite_eq_right_iff.mpr fun _ ↦ ite_eq_right_iff.mpr fun hlt ↦ False.elim (by omega),
-        hP₀, ite_eq_right hn]
-  rw [hite]
-  exact sum_range_ite_lt (fun n ↦ P (b (n + (h₂ - h₁))) (b n)) (by omega)
 
 /-- A product over `r ≤ n` of factors supported on `r + d = k` picks out the factor at `r = k - d`,
 provided the factors are `1` beyond `n`. -/

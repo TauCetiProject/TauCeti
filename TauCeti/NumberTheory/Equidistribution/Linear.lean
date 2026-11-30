@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Equidistribution.Weyl
-public import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecificLimits.Normed
 

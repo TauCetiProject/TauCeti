@@ -14,11 +14,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
-# Quotient map, integer pairing, and irrationality on the unit torus
+# Quotient map and integer pairing on the unit torus
 
 The unit torus `UnitAddTorus d = (ℝ / ℤ)^d` is the image of `d → ℝ` under the map
-`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file develops three
-foundational pieces for harmonic analysis and equidistribution on `UnitAddTorus d`:
+`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file develops two
+foundational pieces for harmonic analysis on `UnitAddTorus d`:
 
 * The quotient map from `d → ℝ` onto `UnitAddTorus d` is a surjective open quotient map whose
   fibres are the cosets of `ℤ^d`, identifying (continuous) functions on the torus with (continuous)
@@ -26,10 +26,6 @@ foundational pieces for harmonic analysis and equidistribution on `UnitAddTorus 
 * The biadditive integer pairing `TauCeti.UnitAddTorus.pairing : (d → ℤ) →+ UnitAddTorus d →+
   UnitAddCircle`, sending `(k, α) ↦ ∑ i, k i • α i` and continuous in `α`, which relates torus
   monomial characters and `ℤ`-linear combinations of torus points to 1D circle elements.
-* Irrationality on the torus (`TauCeti.TorusIrrational`) and a `Finset` non-annihilation lemma
-  (`Finset.forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero`), which express the
-  non-annihilation conditions that feed Weyl's criterion and the linear and polynomial
-  equidistribution theorems on `UnitAddTorus d`.
 
 ## Main results
 
@@ -45,11 +41,6 @@ foundational pieces for harmonic analysis and equidistribution on `UnitAddTorus 
   `d → ℝ` descends to a continuous function on the torus.
 * `TauCeti.UnitAddTorus.pairing`, `TauCeti.UnitAddTorus.continuous_pairing`: the biadditive integer
   pairing `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
-* `Finset.forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero`: non-annihilation
-  of a finite family of torus points implies existence of an infinite-order pairing for every
-  nonzero frequency.
-* `TauCeti.TorusIrrational`: irrationality on `UnitAddTorus d` via non-annihilation by nonzero
-  integer frequency vectors, with singleton, empty-type, and nonzero-scaling characterizations.
 -/
 
 public section
@@ -148,77 +139,4 @@ end Pairing
 
 end UnitAddTorus
 
-section TorusIrrational
-
-variable {d : Type*} [Fintype d]
-
-/-- A point `α : UnitAddTorus d` is irrational if no nonzero integer frequency vector annihilates
-it under the pairing `k ↦ ∑ i, k i • α i`. -/
-def TorusIrrational (α : UnitAddTorus d) : Prop := ∀ k : d → ℤ, k ≠ 0 → ∑ i, k i • α i ≠ 0
-
-/-- Unfolding characterization of `TorusIrrational`. -/
-theorem torusIrrational_def {α : UnitAddTorus d} :
-    TorusIrrational α ↔ ∀ k : d → ℤ, k ≠ 0 → ∑ i, k i • α i ≠ 0 := Iff.rfl
-
-/-- On a one-dimensional torus, `TorusIrrational` coincides with having infinite additive order. -/
-theorem torusIrrational_unique_iff [Unique d] {α : UnitAddTorus d} :
-    TorusIrrational α ↔ addOrderOf (α default) = 0 := by
-  rw [torusIrrational_def, addOrderOf_eq_zero_iff, isOfFinAddOrder_iff_zsmul_eq_zero]
-  simp only [Fintype.sum_unique, not_exists, not_and]
-  refine ⟨fun h n hn ↦ h (fun _ ↦ n) (fun hk ↦ hn (congrFun hk default)),
-    fun h k hk ↦ h (k default) (fun h0 ↦ hk (funext fun i ↦ Unique.eq_default i ▸ h0))⟩
-
-/-- Scaling a torus point by a nonzero integer preserves and reflects irrationality. -/
-@[simp] theorem torusIrrational_zsmul_iff {α : UnitAddTorus d} {m : ℤ} (hm : m ≠ 0) :
-    TorusIrrational (m • α) ↔ TorusIrrational α := by
-  refine ⟨fun h k hk hsum ↦ h k hk ?_, fun h k hk hsum ↦ h (m • k) (smul_ne_zero hm hk) ?_⟩
-  · rw [← UnitAddTorus.pairing_apply, map_zsmul, UnitAddTorus.pairing_apply, hsum, smul_zero]
-  · rw [← UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, ← map_zsmul,
-      UnitAddTorus.pairing_apply]; exact hsum
-
-/-- A nonzero integer multiple of an irrational torus point is irrational. -/
-theorem TorusIrrational.zsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {m : ℤ} (hm : m ≠ 0) :
-    TorusIrrational (m • α) := (torusIrrational_zsmul_iff hm).mpr hα
-
-/-- Scaling a torus point by a nonzero natural number preserves and reflects irrationality. -/
-@[simp] theorem torusIrrational_nsmul_iff {α : UnitAddTorus d} {m : ℕ} (hm : m ≠ 0) :
-    TorusIrrational (m • α) ↔ TorusIrrational α := by
-  simpa [natCast_zsmul] using
-    torusIrrational_zsmul_iff (α := α) (m := (m : ℤ)) (Int.natCast_ne_zero.mpr hm)
-
-/-- A nonzero natural-number multiple of an irrational torus point is irrational. -/
-theorem TorusIrrational.nsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {m : ℕ} (hm : m ≠ 0) :
-    TorusIrrational (m • α) := (torusIrrational_nsmul_iff hm).mpr hα
-
-end TorusIrrational
-
 end TauCeti
-
-namespace Finset
-
-/-- If no nonzero integer frequency annihilates all points of a finite family `α` over `S`, then
-every nonzero frequency produces an infinite-order pairing at some `j ∈ S`. -/
-theorem forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero {d ι : Type*}
-    [Fintype d] (S : Finset ι) (α : ι → UnitAddTorus d)
-    (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
-    ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, addOrderOf (∑ i, k i • α j i) = 0 := by
-  intro k hk; by_contra hfin; push Not at hfin
-  have hpi : IsOfFinAddOrder (fun j : S ↦ ∑ i, k i • α j.val i) :=
-    IsOfFinAddOrder.pi fun j ↦ addOrderOf_pos_iff.mp (Nat.pos_of_ne_zero (hfin j.val j.property))
-  obtain ⟨M, hMpos, hM⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hpi
-  obtain ⟨j, hj, hne⟩ := h ((M : ℤ) • k) (smul_ne_zero (Int.natCast_ne_zero.mpr hMpos.ne') hk)
-  refine hne ?_
-  rw [← TauCeti.UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
-    TauCeti.UnitAddTorus.pairing_apply, natCast_zsmul]
-  exact congrFun hM ⟨j, hj⟩
-
-end Finset
-
-namespace UnitAddTorus
-
-/-- On an empty coordinate type, every torus point is vacuously irrational. -/
-theorem torusIrrational_of_isEmpty {d : Type*} [Fintype d] [IsEmpty d] (α : UnitAddTorus d) :
-    TauCeti.TorusIrrational α :=
-  fun k hk ↦ (hk (Subsingleton.elim k 0)).elim
-
-end UnitAddTorus
