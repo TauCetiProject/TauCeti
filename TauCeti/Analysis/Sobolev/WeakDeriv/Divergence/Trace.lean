@@ -280,8 +280,9 @@ theorem exists_testFunction_norm_le_and_integral_trace_fderiv_fun_smul_mul_le
   have hA : 0 < A := by positivity
   -- A test vector field `φ` bounded by `ρ` and `C¹`-close to `X`, to within `η = ε / A`.
   obtain ⟨φ, hφL, hφρ, hφ⟩ := hX.exists_testFunction_norm_le_and_dist_le_and_dist_fderiv_le
-    hXc.isCompact subset_rfl hδ hδΩ (hρ.mono hδΩ) (fun x hx => hρ0 x (hδΩ hx)) hXρ
-    (div_pos hε hA)
+    hXc.isCompact subset_rfl hδ hδΩ
+    (fun x hx => (hρ.continuousAt (Ω.isOpen.mem_nhds (hXΩ hx))).lowerSemicontinuousAt)
+    (fun x hx => hρ0 x (hXΩ hx)) hXρ (div_pos hε hA)
   have hφ1 : ContDiff ℝ 1 (φ : E → E) := φ.contDiff.of_le (by simp)
   -- By the Leibniz estimate, the derivatives of `g X` and `g φ` are within `2 B η`.
   have hD (x : E) : dist (fderiv ℝ (fun y => g y • X y) x) (fderiv ℝ (fun y => g y • φ y) x) ≤
