@@ -99,6 +99,26 @@ theorem exists_index_dvd_characterPairing_of_dvd_stable_coefficients (hp : N.ind
     (mem_fixedPoints_quotient_irreducibleCharacters_iff.mp (Finset.mem_filter.mp hθ).2)
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 (Int.cast_injective ((hweight θ).trans heq) ▸ hm)
 
+omit [IsAlgClosed k] in
+/-- If `X` pairs to zero on the coset `xN` with an irreducible extension `ψ` of `θ`, then the
+product of the coefficients of `X|ₙ` and of a virtual character `Y` at `θ` is a multiple of the
+prime index. -/
+private theorem exists_index_dvd_coefficient_mul_of_coset_pairing_eq_zero (hp : N.index.Prime)
+    {x : G} {X : ClassFunction k G} (hX : X.val ∈ virtualCharacters k G)
+    {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
+    {θ : ClassFunction k N} (hθ : θ.val ∈ irreducibleCharacters k N)
+    {ψ : G → k} (hψ : ψ ∈ irreducibleCharacters k G) (hψres : ψ ∘ N.subtype = θ.val)
+    (hcos : ∑ n : N, X.val (x * n) * ψ (x * n)⁻¹ = 0) :
+    ∃ m : ℤ, (N.index : ℤ) ∣ m ∧
+      characterPairing (comap N.subtype X) θ * characterPairing Y θ = m := by
+  obtain ⟨a, ha, ha'⟩ := index_dvd_pairing_of_coset_pairing_eq_zero hp hX
+    (irreducibleCharacters_subset_virtualCharacters hψ) x hcos
+  obtain ⟨c, hc⟩ := exists_characterPairing_eq_intCast hY
+    (irreducibleCharacters_subset_virtualCharacters hθ)
+  refine ⟨a * c, dvd_mul_of_dvd_left ha _, ?_⟩
+  rw [Int.cast_mul, hc, characterPairing_apply (comap N.subtype X), ← hψres]
+  simp only [comap_apply, Function.comp_apply, Subgroup.subtype_apply, ha']
+
 /-- Suppose `X` agrees on `xN` with a scalar multiple of a character `χ` whose restriction is
 irreducible. If the pairing of `X|ₙ` with an `x`-stable virtual character `Y` is not divisible by
 the prime index, the pairing of `χ|ₙ` with `Y` is nonzero. In particular, when `Y` is a character,
@@ -143,17 +163,10 @@ theorem characterPairing_ne_zero_of_index_not_dvd_of_eq_on_coset (hp : N.index.P
         (hψN.symm ▸ hθ) (fun h ↦ heq (Subtype.ext (hψN.symm.trans (hχN.trans h).symm))) x
       have hcos : ∑ n : N, X.val (x * n) * ρψ.character (x * n)⁻¹ = 0 := by
         simp only [hcoset, ← FDRep.character_ρ Z, mul_assoc, ← Finset.mul_sum, horth, mul_zero]
-      obtain ⟨a, ha, ha'⟩ := index_dvd_pairing_of_coset_pairing_eq_zero hp hX
-        (irreducibleCharacters_subset_virtualCharacters (character_mem_irreducibleCharacters ρψ))
-        x hcos
-      obtain ⟨c, hc⟩ := exists_characterPairing_eq_intCast hY
-        (irreducibleCharacters_subset_virtualCharacters hθ)
-      refine ⟨a * c, dvd_mul_of_dvd_left ha _, ?_⟩
-      rw [Int.cast_mul, hc, characterPairing_apply (comap N.subtype X), ← hψres]
-      simp only [comap_apply, Function.comp_apply, Subgroup.subtype_apply, ha'])
+      exact exists_index_dvd_coefficient_mul_of_coset_pairing_eq_zero hp hX hY hθ hψ hψres hcos)
   exact hnd (Int.cast_injective (hm.symm.trans hpair) ▸ hd)
 
-private theorem index_dvd_characterPairing_of_vanishes_on_coset_aux
+private theorem exists_index_dvd_characterPairing_of_vanishes_on_coset_aux
     (hp : N.index.Prime) {x : G} {X : ClassFunction k G}
     (hX : X.val ∈ virtualCharacters k G) (hvan : ∀ n : N, X.val (x * n) = 0)
     {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
@@ -171,18 +184,12 @@ private theorem index_dvd_characterPairing_of_vanishes_on_coset_aux
   intro θ hθ hθinv
   obtain ⟨ψ, hψ, hres⟩ := exists_irreducibleCharacter_extension_of_index_prime hp hx hθ
     (funext (hθinv x))
-  obtain ⟨a, ha, ha'⟩ := index_dvd_pairing_of_coset_pairing_eq_zero hp hX
-    (irreducibleCharacters_subset_virtualCharacters hψ) x (by simp [hvan])
-  obtain ⟨c, hc⟩ := exists_characterPairing_eq_intCast hY
-    (irreducibleCharacters_subset_virtualCharacters hθ)
-  refine ⟨a * c, dvd_mul_of_dvd_left ha _, ?_⟩
-  rw [Int.cast_mul, hc, characterPairing_apply (comap N.subtype X), ← hres]
-  simpa only [comap_apply, Function.comp_apply, Subgroup.subtype_apply] using
-    congrArg (· * (c : k)) ha'
+  exact exists_index_dvd_coefficient_mul_of_coset_pairing_eq_zero (x := x) hp hX hY hθ hψ hres
+    (by simp [hvan])
 
 /-- If a virtual character vanishes on a coset `xN` of a normal subgroup of prime index, its
 restriction pairs to a multiple of the index with every `x`-stable virtual character of `N`. -/
-theorem index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Field k] [CharZero k]
+theorem exists_index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Field k] [CharZero k]
     (hp : N.index.Prime) {x : G} {X : ClassFunction k G}
     (hX : X.val ∈ virtualCharacters k G) (hvan : ∀ n : N, X.val (x * n) = 0)
     {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
@@ -195,7 +202,7 @@ theorem index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Field k] [C
   have hYmap : (map i Y).val ∈ virtualCharacters _ N := by
     rw [funext (map_apply i Y)]
     exact i.comp_mem_virtualCharacters hY
-  obtain ⟨a, ha, hpair⟩ := index_dvd_characterPairing_of_vanishes_on_coset_aux
+  obtain ⟨a, ha, hpair⟩ := exists_index_dvd_characterPairing_of_vanishes_on_coset_aux
     (x := x) hp hXmap (fun n ↦ by rw [map_apply, hvan, map_zero]) hYmap
     (fun n ↦ by simp only [map_apply, hYx])
   have hmap : comap N.subtype (map i X) = map i (comap N.subtype X) := by
@@ -206,7 +213,7 @@ theorem index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Field k] [C
 /-- When `X` is `s` times `Z` on `xN`, the pairing of `X|ₙ` against an `x`-stable virtual
 character is `s` times the corresponding pairing for `Z|ₙ`, modulo the prime index. In particular,
 if the first pairing is nonzero modulo the index, the second pairing is nonzero. -/
-theorem characterPairing_modEq_of_eq_smul_on_coset {k : Type*} [Field k] [CharZero k]
+theorem exists_int_modEq_of_characterPairing_eq_smul_on_coset {k : Type*} [Field k] [CharZero k]
     (hp : N.index.Prime) {x : G} {X Z : ClassFunction k G}
     (hX : X.val ∈ virtualCharacters k G) (hZ : Z.val ∈ virtualCharacters k G)
     {s : ℤ} (hcos : ∀ n : N, X.val (x * n) = (s : k) * Z.val (x * n))
@@ -219,7 +226,7 @@ theorem characterPairing_modEq_of_eq_smul_on_coset {k : Type*} [Field k] [CharZe
   have hD : (X - (s : k) • Z).val ∈ virtualCharacters k G := by
     simpa only [Submodule.coe_sub, Submodule.coe_smul, Int.cast_smul_eq_zsmul] using
       (virtualCharacters k G).sub_mem hX ((virtualCharacters k G).zsmul_mem hZ s)
-  obtain ⟨r, hr, hpair⟩ := index_dvd_characterPairing_of_vanishes_on_coset hp hD (x := x)
+  obtain ⟨r, hr, hpair⟩ := exists_index_dvd_characterPairing_of_vanishes_on_coset hp hD (x := x)
     (by simp [hcos, smul_eq_mul]) hY hYx
   have heq : a - s * c = r := Int.cast_injective (α := k) (by
     simpa only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, ha, hc,
