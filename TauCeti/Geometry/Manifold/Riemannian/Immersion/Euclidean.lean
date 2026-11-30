@@ -341,8 +341,7 @@ theorem det_immersionShapeOperatorAt_subtypeVal_sphere (x : sphere (0 : E) 1)
       ((↑) : sphere (0 : E) 1 → E) x ν) = (-⟪(x : E), ν⟫_ℝ) ^ n := by
   rw [immersionShapeOperatorAt_subtypeVal_sphere, LinearMap.det_smul, Module.End.one_eq_id,
     LinearMap.det_id, mul_one]
-  change _ ^ finrank ℝ (EuclideanSpace ℝ (Fin n)) = _
-  rw [finrank_euclideanSpace_fin]
+  exact congrArg _ (finrank_euclideanSpace_fin (𝕜 := ℝ))
 
 /-- **The outward Gauss–Kronecker curvature of the unit sphere `Sⁿ` is `(-1)ⁿ`**: the
 determinant of `S_x = -id`. For the two-sphere it is `(-1) · (-1) = 1`. -/

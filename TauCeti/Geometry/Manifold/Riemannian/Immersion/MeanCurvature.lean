@@ -247,8 +247,8 @@ theorem trace_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : 
   (isSymmetric_immersionShapeOperatorAt ht ν).trace_eq_sum_eigenvalues _
 
 /-- The determinant of the shape operator `S_ν` is the product of the principal curvatures in the
-direction `ν`. For a hypersurface with unit normal `ν` this is the Gauss–Kronecker curvature; for a
-surface in a flat ambient space it is the Gauss curvature. -/
+direction `ν`. For a unit normal `ν` of a hypersurface this is the Gauss–Kronecker curvature; for
+a surface in a 3-dimensional flat ambient space and a unit normal `ν` it is the Gauss curvature. -/
 theorem det_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)
     (ν : TangentSpace J (f x)) :
     LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) =
