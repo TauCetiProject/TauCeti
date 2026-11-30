@@ -157,6 +157,15 @@ def openCoverSmallSingularAugmentation :
     (((SimplicialObject.Augmented.whiskering SSet.{u} (ChainComplex C ℕ)).obj
       ((SSet.chainComplexFunctor C).obj R)).obj (openCoverSmallAugmentedSingularNerve U))
 
+/-- The small-chain augmentation is obtained by applying singular chains and the
+alternating face map complex to the small augmented singular nerve. -/
+theorem openCoverSmallSingularAugmentation_def :
+    openCoverSmallSingularAugmentation U R =
+      AlternatingFaceMapComplex.ε.app
+        (((SimplicialObject.Augmented.whiskering SSet.{u} (ChainComplex C ℕ)).obj
+          ((SSet.chainComplexFunctor C).obj R)).obj (openCoverSmallAugmentedSingularNerve U)) := by
+  rw [openCoverSmallSingularAugmentation]
+
 /-- In Čech degree zero, the augmentation onto small chains is the chain map induced by the
 augmentation of the small augmented singular nerve. -/
 @[simp]
