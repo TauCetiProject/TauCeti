@@ -122,27 +122,24 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
       (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem
         (hc' := hc) (φ := ψ) hP hψ hsr htr ht le_rfl) y
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hy, hx, ← hy] at h
-    rw [← h, map_smul, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
-      chartSobolevInclusion_comp_chartSobolevInclusion,
-      chartSobolevInclusion_comp_chartSobolevInclusion]
+    rw [← h, map_smul, chartSobolevInclusion_chartSobolevInclusion_apply,
+      chartSobolevInclusion_chartSobolevInclusion_apply]
   -- By elliptic regularity, `x` lies in `H^{s + k m}(M)` for every `k`.
   have hk (k : ℕ) : ∃ y : chartSobolevSpace hc ψ (s + k * m),
       chartSobolevInclusion hc ψ (le_add_of_nonneg_right (by positivity)) y = x := by
     induction k with
     | zero =>
       refine ⟨chartSobolevInclusion hc ψ (by simp) x, ?_⟩
-      rw [← ContinuousLinearMap.comp_apply, chartSobolevInclusion_comp_chartSobolevInclusion,
-        chartSobolevInclusion_self, one_apply_eq_self]
+      rw [chartSobolevInclusion_chartSobolevInclusion_apply, chartSobolevInclusion_self,
+        one_apply_eq_self]
     | succ k ih =>
       obtain ⟨y, hy⟩ := ih
       have hr : s + k * m ≤ s + (k + 1 : ℕ) * m := by push_cast; linarith
       obtain ⟨y', hy'⟩ := hPe.exists_chartSobolevInclusion_eq hP hψ hψ hr
         (y := chartSobolevInclusion hc ψ (by push_cast; linarith) (a • y)) <| by
-          rw [heq _ hy, ← map_smul, ← ContinuousLinearMap.comp_apply,
-            chartSobolevInclusion_comp_chartSobolevInclusion]
+          rw [heq _ hy, ← map_smul, chartSobolevInclusion_chartSobolevInclusion_apply]
       refine ⟨y', ?_⟩
-      rw [← hy, ← hy', ← ContinuousLinearMap.comp_apply,
-        chartSobolevInclusion_comp_chartSobolevInclusion]
+      rw [← hy, ← hy', chartSobolevInclusion_chartSobolevInclusion_apply]
   -- So `x` lies in every `H^t(M)`, and is smooth.
   have hxt (r : ℝ) (hr : s ≤ r) : x ∈ range (chartSobolevInclusion hc ψ hr) := by
     obtain ⟨k, hk'⟩ := exists_nat_ge ((r - s) / m)
@@ -151,7 +148,7 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
       linarith
     obtain ⟨y, hy⟩ := hk k
     refine ⟨chartSobolevInclusion hc ψ hrk y, ?_⟩
-    rw [← hy, ← ContinuousLinearMap.comp_apply, chartSobolevInclusion_comp_chartSobolevInclusion]
+    rw [← hy, chartSobolevInclusion_chartSobolevInclusion_apply]
   obtain ⟨u, rfl⟩ := (mem_range_toChartSobolevSpace_iff hc ψ hψ x).2 hxt
   refine ⟨u, toChartSobolevSpace_injective hc ψ hψ t ?_, rfl⟩
   rw [← chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ ht, hx,
