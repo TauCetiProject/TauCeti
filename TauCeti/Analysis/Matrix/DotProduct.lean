@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -60,6 +61,26 @@ theorem sum_mul_norm_sq_eq_zero_of_isotropic {d : n → ℝ} {v : n → 𝕜}
   RCLike.ofReal_eq_zero.mp <| by
     rw [star_dotProduct_diagonal_mulVec] at hv
     simpa only [RCLike.ofReal_sum, RCLike.ofReal_mul] using hv
+
+/-- An isotropic vector `v : n → 𝕜` for a `±1` diagonal Hermitian form with `0 < ∑ i, ‖v i‖ ^ 2`
+forces both signs `+1` and `-1` to occur among `s`. -/
+theorem exists_sign_eq_one_and_neg_one_of_isotropic {s : n → ℤˣ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (s i : 𝕜)) *ᵥ v = 0)
+    (hsum_pos : 0 < ∑ i : n, ‖v i‖ ^ 2) :
+    (∃ i : n, s i = 1) ∧ (∃ j : n, s j = -1) := by
+  have hsum_sign : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = 0 :=
+    sum_mul_norm_sq_eq_zero_of_isotropic (by simpa using hv)
+  refine ⟨?_, ?_⟩
+  · by_contra hno
+    have hall : ∀ k : n, s k = -1 := fun k ↦ Int.units_ne_iff_eq_neg.mp fun hk ↦ hno ⟨k, hk⟩
+    have hneg : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = -(∑ k : n, ‖v k‖ ^ 2) := by
+      simp [hall, Finset.sum_neg_distrib]
+    linarith
+  · by_contra hno
+    have hall : ∀ k : n, s k = 1 := fun k ↦ by
+      by_contra hk; exact hno ⟨k, Int.units_ne_iff_eq_neg.mp hk⟩
+    have hpos : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = ∑ k : n, ‖v k‖ ^ 2 := by simp [hall]
+    linarith
 
 /-- The form of `B * diagonal d * Bᴴ` at `v` is the weighted sum of the squared moduli of the
 coordinates of `Bᴴ *ᵥ v`. -/

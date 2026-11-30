@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Block `LDU` factorization
@@ -476,6 +477,41 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
 end CommRing
+
+/-- Extracting the diagonal entry `D k k = d k * (p_le / p_lt)` of a block-triangular matrix `D`
+(for an injective ranking `o`) from its closed and strict initial-segment determinants. -/
+theorem diag_eq_of_det_toSquareBlockProp {K : Type*} [Field K] [Fintype m] [LinearOrder α]
+    {d : m → K} {o : m → α} {D : Matrix m m K} {p_lt p_le : K} {k : m} (hd : ∀ i : m, d i ≠ 0)
+    (ho : Function.Injective o) (hD : D.BlockTriangular o) (hp_lt : p_lt ≠ 0)
+    (hdet_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
+      (∏ j : {j // o j ≤ o k}, d j) * p_le)
+    (hdet_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det =
+      (∏ j : {j // o j < o k}, d j) * p_lt) :
+    D k k = d k * (p_le / p_lt) := by
+  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  rw [hD_le] at hdet_le
+  rw [hD_lt] at hdet_lt
+  have hprod_split (f : m → K) :
+      ∏ j : {j // o j ≤ o k}, f j = f k * ∏ j : {j // o j < o k}, f j := by
+    rw [← Finset.prod_subtype (Finset.univ.filter fun j : m ↦ o j ≤ o k)
+        (fun _ ↦ Finset.mem_filter_univ _),
+      Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
+      Finset.prod_subtype (Finset.univ.filter fun j : m ↦ o j < o k)
+        (fun _ ↦ Finset.mem_filter_univ _)]
+  rw [hprod_split (fun j ↦ D j j), hprod_split d, hdet_lt] at hdet_le
+  have hne : (∏ j : {j // o j < o k}, d j) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦ hd i
+  have hDkk : D k k * p_lt = d k * p_le := by
+    apply mul_left_cancel₀ hne
+    calc (∏ j : {j // o j < o k}, d j) * (D k k * p_lt)
+        = D k k * ((∏ j : {j // o j < o k}, d j) * p_lt) := by ring
+      _ = d k * (∏ j : {j // o j < o k}, d j) * p_le := hdet_le
+      _ = (∏ j : {j // o j < o k}, d j) * (d k * p_le) := by ring
+  rw [← mul_div_assoc]
+  exact eq_div_of_mul_eq hp_lt hDkk
 
 end Matrix
 

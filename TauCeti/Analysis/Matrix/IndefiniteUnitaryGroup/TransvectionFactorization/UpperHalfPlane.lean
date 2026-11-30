@@ -38,26 +38,6 @@ namespace TauCeti
 
 open Finset Matrix Real UpperHalfPlane
 
-/-- An isotropic vector `v` for a `±1` diagonal Hermitian form with `0 < ∑ i, ‖v i‖ ^ 2` forces
-both signs `+1` and `-1` to occur among `s`. -/
-private theorem exists_sign_eq_one_and_neg_one_of_isotropic {n : Type*} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {v : n → ℂ} (hv : star v ⬝ᵥ diagonal (fun i ↦ (s i : ℂ)) *ᵥ v = 0)
-    (hsum_pos : 0 < ∑ i : n, ‖v i‖ ^ 2) :
-    (∃ i : n, s i = 1) ∧ (∃ j : n, s j = -1) := by
-  have hsum_sign : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = 0 :=
-    Matrix.sum_mul_norm_sq_eq_zero_of_isotropic (by simpa using hv)
-  refine ⟨?_, ?_⟩
-  · by_contra hno
-    have hall : ∀ k : n, s k = -1 := fun k ↦ Int.units_ne_iff_eq_neg.mp fun hk ↦ hno ⟨k, hk⟩
-    have hneg : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = -(∑ k : n, ‖v k‖ ^ 2) := by
-      simp [hall, Finset.sum_neg_distrib]
-    linarith
-  · by_contra hno
-    have hall : ∀ k : n, s k = 1 := fun k ↦ by
-      by_contra hk; exact hno ⟨k, Int.units_ne_iff_eq_neg.mp hk⟩
-    have hpos : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = ∑ k : n, ‖v k‖ ^ 2 := by simp [hall]
-    linarith
-
 /-- **Upper-half-plane specialization of
 `exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le`.** Under the
 same ordering, gap-`1` weight, and isotropy hypotheses as the preceding theorem, for purely
@@ -93,7 +73,7 @@ theorem
   · have hsum_pos : 0 < ∑ i : n, ‖v i‖ ^ 2 :=
       (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _).lt_of_ne' fun h0 ↦
         hη_pos.ne' (by rw [hη_eq, h0, mul_zero])
-    obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ := exists_sign_eq_one_and_neg_one_of_isotropic hv hsum_pos
+    obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ := Matrix.exists_sign_eq_one_and_neg_one_of_isotropic hv hsum_pos
     have hB₂ : 2⁻¹ ≤ B := by
       have hgap : (u i : ℝ) + 1 ≤ u j := by exact_mod_cast hu i j hi hj
       linarith [(abs_le.mp (hB i)).1, (abs_le.mp (hB j)).2]

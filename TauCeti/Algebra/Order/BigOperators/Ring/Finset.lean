@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -210,5 +213,49 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
   refine (Finset.sum_le_sum hterm).trans_eq ?_
   simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
     zero_mul, zero_sub]
+
+/-- For a sign-coherent zero-sum family (`0 ≤ (s k : R) * x k` on `S` and `∑ k ∈ S, x k = 0`), the
+`L¹` sum `∑ k ∈ S, |x k|` equals twice the sum over the `+1` indices. -/
+theorem sum_abs_eq_two_mul_sum_filter_eq_one {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {S : Finset ι} {s : ι → ℤˣ} {x : ι → R}
+    (hx_sign : ∀ k ∈ S, 0 ≤ (s k : R) * x k) (hsum : ∑ k ∈ S, x k = 0) :
+    ∑ k ∈ S, |x k| = 2 * ∑ k ∈ S with s k = 1, x k := by
+  have hterm (k : ι) (hk : k ∈ S) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
+    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)
+    split_ifs with hsk
+    · rw [abs_of_nonneg (hs.1 hsk)]; ring
+    · rw [abs_of_nonpos (hs.2 hsk)]; ring
+  rw [Finset.sum_congr rfl hterm]
+  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_filter, hsum, sub_zero]
+
+/-- Positivity of any down-closed prefix factor `1 - c * ∑ l ∈ S with q l, x l` for a zero-sum
+signed family satisfying `1 - c * ∑ l ∈ S with s l = 1, x l = r` with `0 < r`. -/
+theorem one_sub_mul_sum_filter_pos {ι R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    [Nontrivial R] {S : Finset ι} {s : ι → ℤˣ} {x : ι → R} {c r : R}
+    (hx_sign : ∀ k ∈ S, 0 ≤ (s k : R) * x k) (hsum_x : ∑ k ∈ S, x k = 0)
+    (hpos_eq : 1 - c * ∑ l ∈ S with s l = 1, x l = r) (hr : 0 < r)
+    (q : ι → Prop) [DecidablePred q] (hq : ∀ i ∈ S, ∀ j ∈ S, s i = 1 → s j = -1 → q j → q i) :
+    0 < 1 - c * ∑ l ∈ S with q l, x l := by
+  have hnn : 0 ≤ ∑ l ∈ S with q l, x l :=
+    sum_filter_nonneg_of_sum_eq_zero (S := S) (p := fun k ↦ s k = 1) (q := q)
+      (fun i hi j hj hsi hsj hqj ↦ hq i hi j hj hsi (Int.units_ne_iff_eq_neg.mp hsj) hqj)
+      hsum_x (fun k hk hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)).1 hsk)
+      (fun k hk hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)).2 hsk)
+  have hle : ∑ l ∈ S with q l, x l ≤ ∑ l ∈ S with s l = 1, x l := by
+    rw [Finset.sum_filter, Finset.sum_filter]
+    refine Finset.sum_le_sum fun l hl ↦ ?_
+    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l hl)
+    split_ifs with hql hsl hsl
+    · exact le_rfl
+    · exact hs.2 hsl
+    · exact hs.1 hsl
+    · exact le_rfl
+  rcases le_total c 0 with hc | hc
+  · have hcmul : c * ∑ l ∈ S with q l, x l ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hc hnn
+    exact lt_of_lt_of_le zero_lt_one (by
+      rw [sub_eq_add_neg]; exact le_add_of_nonneg_right (neg_nonneg.mpr hcmul))
+  · have hcmul : c * ∑ l ∈ S with q l, x l ≤ c * ∑ l ∈ S with s l = 1, x l :=
+      mul_le_mul_of_nonneg_left hle hc
+    exact hr.trans_le (hpos_eq ▸ sub_le_sub_left hcmul 1)
 
 end TauCeti

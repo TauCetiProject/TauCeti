@@ -132,4 +132,12 @@ theorem signAddHom_ofMul (u : Rˣ) :
   · simp only [hu.not_gt, ↓reduceIte]
     exact Subgroup.toAdd_indexTwoCharacter_of_mem _ ((Units.mem_posSubgroup u).2 hu)
 
+/-- From `0 ≤ (s : R) * x` for a sign `s : ℤˣ`, extract `0 ≤ x` when `s = 1` and `x ≤ 0` when
+`s ≠ 1`. -/
+theorem nonneg_and_nonpos_of_intUnits_mul_nonneg {R : Type*} [Ring R] [Preorder R]
+    [IsOrderedAddMonoid R] {s : ℤˣ} {x : R} (h : 0 ≤ (s : R) * x) :
+    (s = 1 → 0 ≤ x) ∧ (s ≠ 1 → x ≤ 0) :=
+  ⟨fun hs ↦ by simpa [hs] using h,
+    fun hs ↦ by simpa [Int.units_ne_iff_eq_neg.mp hs] using h⟩
+
 end Units
