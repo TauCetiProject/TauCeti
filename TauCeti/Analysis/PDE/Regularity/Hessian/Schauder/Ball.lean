@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Frontier
 public import TauCeti.Analysis.Holder.OpenSet.Laplacian
+public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
+import TauCeti.Analysis.Holder.C2HolderBoundary.Ball
 import TauCeti.Analysis.Holder.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Basic
 import TauCeti.Analysis.PDE.Perron.Poisson
@@ -26,7 +28,15 @@ maps the elements of `C^{2,α}(B)` vanishing on `∂B` onto `C^{0,α}(B)`
 (`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`). This is the hypothesis
 under which the method of continuity solves the Dirichlet problem in `C^{2,α}` for a general
 uniformly elliptic operator with Hölder coefficients and `c ≤ 0`
-(`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL`).
+(`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL`). Together they give
+the Schauder theory of the Dirichlet problem on balls (Gilbarg–Trudinger, Theorem 6.14, for balls):
+for `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u` with coefficients in `C^{0,α}(B)`, `a` uniformly
+elliptic and `c ≤ 0`, the operator `L` is an isomorphism of Banach spaces from the elements of
+`C^{2,α}(B)` vanishing on `∂B` onto `C^{0,α}(B)`
+(`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL_of_eq_ball`), and for
+all `f ∈ C^{0,α}(B)` and `φ ∈ C^{2,α}(B)` the problem `L u = f` in `B`, `u = φ` on `∂B` has exactly
+one solution `u ∈ C^{2,α}(B)` (in the `TauCeti.CkHolderSpaceOn` namespace,
+`existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq_of_eq_ball`).
 
 Perron's method produces a solution that is only `C²` in `B` and continuous on its closure
 (`TauCeti.PDE.exists_contDiffOn_laplacian_eq_continuousOn_closure_eqOn_frontier`). The content is
@@ -71,6 +81,10 @@ places the Perron solution in `C^{2,α}(B)`.
   second derivative on `B`.
 * `TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`: Kellogg's theorem on a
   ball, in `C^{2,α}(B)`.
+* `TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL_of_eq_ball` and
+  `existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq_of_eq_ball`:
+  the Dirichlet problem for a uniformly elliptic `L` with `c ≤ 0` on a ball is well posed in
+  `C^{2,α}`.
 
 ## References
 
@@ -577,6 +591,51 @@ theorem surjective_laplacianL_comp_subtypeL_of_eq_ball {α : ℝ≥0} (hα : 0 <
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   rw [laplacianL_apply u x (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds x.property) hu),
     hΔv x x.property, hgf]
+
+section MethodOfContinuity
+
+variable {α : ℝ≥0} {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))} {E' : Type*}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  (hΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E')
+  (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (hα₁ : α < 1)
+
+include hΩ hb in
+/-- **The Dirichlet problem on a ball is well posed in `C^{2,α}`.** Let `0 < α < 1`, let
+`Ω ⊆ ℝ^{n+1}` be a ball, and let `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u` have coefficients in
+`C^{0,α}(Ω)` with `a` uniformly elliptic and `c ≤ 0`. Then `L` is an isomorphism of Banach spaces
+from the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto `C^{0,α}(Ω)`. -/
+theorem isInvertible_nonDivergenceOperatorL_comp_subtypeL_of_eq_ball (hα₀ : 0 < α) {x₀ : E}
+    {R : ℝ} (hball : (Ω : Set E) = ball x₀ R)
+    {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
+    {c : HolderSpace α Ω ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ (x : Ω) (ξ : E), lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
+    (hc : ∀ x, c x ≤ 0) :
+    (nonDivergenceOperatorL hΩ hb hα₁.le a b c ∘L
+      (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL).IsInvertible :=
+  isInvertible_nonDivergenceOperatorL_comp_subtypeL hΩ hb hα₁ hα₀
+    (hball ▸ hasC2HolderBoundary_ball x₀ R hα₁.le) hlam ha hc
+    (surjective_laplacianL_comp_subtypeL_of_eq_ball hα₀ hα₁ hball)
+
+include hΩ hb in
+/-- **The Dirichlet problem on a ball with boundary values in `C^{2,α}`** (Gilbarg–Trudinger,
+Theorem 6.14, for balls). Under the hypotheses of
+`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL_of_eq_ball`, for every
+`f ∈ C^{0,α}(Ω)` and every `φ ∈ C^{2,α}(Ω)` there is exactly one `u ∈ C^{2,α}(Ω)` with
+`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u = f` in `Ω` and `u = φ` on `∂Ω`, in the sense that `u - φ`
+vanishes on `∂Ω`. -/
+theorem existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq_of_eq_ball
+    (hα₀ : 0 < α) {x₀ : E} {R : ℝ} (hball : (Ω : Set E) = ball x₀ R)
+    {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
+    {c : HolderSpace α Ω ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ (x : Ω) (ξ : E), lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
+    (hc : ∀ x, c x ≤ 0) (f : HolderSpace α Ω ℝ) (φ : CkHolderSpaceOn 2 α Ω ℝ) :
+    ∃! u : CkHolderSpaceOn 2 α Ω ℝ, u - φ ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+      nonDivergenceOperatorL hΩ hb hα₁.le a b c u = f :=
+  existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq hΩ hb hα₁ hα₀
+    (hball ▸ hasC2HolderBoundary_ball x₀ R hα₁.le) hlam ha hc
+    (surjective_laplacianL_comp_subtypeL_of_eq_ball hα₀ hα₁ hball) f φ
+
+end MethodOfContinuity
 
 end CkHolderSpaceOn
 
