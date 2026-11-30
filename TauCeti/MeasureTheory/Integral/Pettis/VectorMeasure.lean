@@ -101,8 +101,7 @@ private theorem hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral
     have hBm : MeasurableSet (⋃ n ∈ B, A n) := .biUnion (to_countable B) fun n _ ↦ hA n
     have h := hasSum_integral_iUnion (fun n : B ↦ hA n)
       (hd.comp_of_injective Subtype.val_injective) (hw x').integrableOn
-    change HasSum (x' ∘ B.indicator fun n ↦ v (A n)) _
-    rw [← indicator_comp_of_zero (map_zero x'), ← hasSum_subtype_iff_indicator]
+    rw [← comp_def x', ← indicator_comp_of_zero (map_zero x'), ← hasSum_subtype_iff_indicator]
     simpa only [comp_def, iUnion_coe_set, hv _ hBm, hv _ (hA _)] using h
   refine hasSum_of_forall_hasSum_strongDual_indicator (𝕜 := 𝕜) (fun B ↦ ⟨_, key B⟩) fun x' ↦ ?_
   simpa using key univ x'
