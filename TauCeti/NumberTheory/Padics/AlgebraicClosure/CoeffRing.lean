@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 
 import Mathlib.NumberTheory.Padics.ProperSpace
@@ -21,7 +22,6 @@ import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
-import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -90,26 +90,9 @@ noncomputable section
 open IsDiscreteValuationRing IsLocalRing Valued
 open scoped NNReal
 
-variable {p : ℕ} [Fact p.Prime]
-
-private lemma one_lt_p : (1 : ℝ) < p :=
-  Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-
-namespace PadicAlgCl
-
-/-- Multiplying any element `x : PadicAlgCl p` by a sufficiently large power of `p` puts it in the
-closed unit ball. -/
-theorem exists_pow_mul_norm_le_one (x : PadicAlgCl p) :
-    ∃ m : ℕ, ‖(p : PadicAlgCl p) ^ m * x‖ ≤ 1 := by
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖x‖ (one_lt_p (p := p))
-  refine ⟨m, ?_⟩
-  rw [norm_mul, norm_pow, TauCeti.norm_natCast_p, inv_pow,
-    inv_mul_le_iff₀ (pow_pos (zero_lt_one.trans one_lt_p) m), mul_one]
-  exact hm.le
-
-end PadicAlgCl
-
 namespace TauCeti.PadicAlgCl
+
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The valuation ring `𝒪[PadicAlgCl p]` viewed as a `ℤ_p`-subalgebra of `PadicAlgCl p`. -/
 def integerSubalgebra (p : ℕ) [Fact p.Prime] : Subalgebra ℤ_[p] (PadicAlgCl p) :=
@@ -170,7 +153,7 @@ theorem ofField_le_iff {K₁ K₂ : FiniteGaloisIntermediateField ℚ_[p] (Padic
     ofField K₁ ≤ ofField K₂ ↔ K₁ ≤ K₂ := by
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦
     mem_ofField_iff.2 ⟨(mem_ofField_iff.1 hx).1, h (mem_ofField_iff.1 hx).2⟩⟩
-  obtain ⟨m, hm⟩ := PadicAlgCl.exists_pow_mul_norm_le_one x
+  obtain ⟨m, hm⟩ := TauCeti.exists_pow_mul_norm_le_one (p := p) x
   have hpx_mem : (p : PadicAlgCl p) ^ m * x ∈ (ofField K₁).val :=
     mem_ofField_iff.2 ⟨hm, mul_mem (pow_mem (natCast_mem _ p) m) hx⟩
   have hpx_K₂ : (p : PadicAlgCl p) ^ m * x ∈ K₂.toIntermediateField :=
@@ -230,6 +213,16 @@ theorem dvd_iff_norm_le {O : CoeffRing p} {x y : O.val} :
 theorem isUnit_iff_norm_eq_one {O : CoeffRing p} {x : O.val} :
     IsUnit x ↔ ‖(x : PadicAlgCl p)‖ = 1 := by
   simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
+
+/-- A nonzero element of a coefficient ring has positive norm in `PadicAlgCl p`. -/
+theorem norm_pos_of_ne_zero {O : CoeffRing p} {x : O.val} (hx : x ≠ 0) :
+    0 < ‖(x : PadicAlgCl p)‖ :=
+  norm_pos_iff.2 fun h ↦ hx (Subtype.ext h)
+
+/-- A nonunit of a coefficient ring has norm strictly less than `1` in `PadicAlgCl p`. -/
+theorem norm_lt_one_of_not_isUnit {O : CoeffRing p} {x : O.val} (hx : ¬IsUnit x) :
+    ‖(x : PadicAlgCl p)‖ < 1 :=
+  lt_of_le_of_ne (norm_le_one x) fun h ↦ hx (isUnit_iff_norm_eq_one.2 h)
 
 /-- Every coefficient ring is a discrete valuation ring. -/
 instance instIsDiscreteValuationRing (O : CoeffRing p) : IsDiscreteValuationRing O.val :=
@@ -351,26 +344,20 @@ private lemma neg_logb_norm_pos {O : CoeffRing p} {x : O.val}
     (hx₀ : x ≠ 0) (hxu : ¬IsUnit x) :
     0 < -Real.logb p ‖(x : PadicAlgCl p)‖ :=
   neg_pos.2 <|
-    Real.logb_neg one_lt_p
-      (norm_pos_iff.2 fun h ↦ hx₀ (Subtype.ext h))
-      (lt_of_le_of_ne (norm_le_one x) fun h ↦ hxu (isUnit_iff_norm_eq_one.2 h))
+    Real.logb_neg TauCeti.one_lt_natCast_p (norm_pos_of_ne_zero hx₀)
+      (norm_lt_one_of_not_isUnit hxu)
 
 /-- The canonical normalized length `O.normLength : ℕ∞ →+ WithTop ℝ` of a coefficient ring `O`:
 it sends `n : ℕ` to `n * (-Real.logb p ‖ϖ‖)` for any uniformizer `ϖ` of `O.val`, and `⊤` to `⊤`.
 Because any two uniformizers have the same norm, this map is independent of the choice of `ϖ`. -/
 def normLength (O : CoeffRing p) : ℕ∞ →+ WithTop ℝ where
-  toFun g := g.map fun n : ℕ ↦
-    (n : ℝ) * (-Real.logb p ‖((exists_irreducible O.val).choose : PadicAlgCl p)‖)
+  toFun := ENat.map
+    ({ toFun := fun n : ℕ ↦
+        (n : ℝ) * (-Real.logb p ‖((exists_irreducible O.val).choose : PadicAlgCl p)‖)
+       map_zero' := by simp
+       map_add' := fun _ _ ↦ by push_cast; ring } : ℕ →+ ℝ)
   map_zero' := by simp
-  map_add' a b := by
-    cases a with
-    | top => simp
-    | coe m =>
-      cases b with
-      | top => simp
-      | coe n =>
-        rw [← ENat.natCast_add, ENat.map_natCast, ENat.map_natCast, ENat.map_natCast, Nat.cast_add,
-          add_mul, WithTop.coe_add]
+  map_add' a b := WithTop.map_add _ a b
 
 /-- The normalized length of `⊤` is `⊤`. -/
 @[simp]
@@ -390,26 +377,28 @@ theorem normLength_natCast_of_irreducible {O : CoeffRing p} {ϖ : O.val} (hϖ : 
 @[simp]
 theorem normLength_addVal (O : CoeffRing p) (x : O.val) :
     O.normLength (addVal O.val x) =
-      AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-        (x : PadicAlgCl p) := by
+      AddValuation.ofNorm (p : ℝ) TauCeti.one_lt_natCast_p (x : PadicAlgCl p) := by
   set ϖ := (exists_irreducible O.val).choose
   have hϖ : Irreducible ϖ := (exists_irreducible O.val).choose_spec
-  have hϖ_pos : 0 < ‖(ϖ : PadicAlgCl p)‖ := norm_pos_iff.2 fun h ↦ hϖ.ne_zero (Subtype.ext h)
-  have hϖ_lt : ‖(ϖ : PadicAlgCl p)‖ < 1 :=
-    lt_of_le_of_ne (norm_le_one ϖ) fun h ↦ hϖ.not_isUnit (isUnit_iff_norm_eq_one.2 h)
-  have hb : 1 < ‖(ϖ : PadicAlgCl p)‖⁻¹ := (one_lt_inv₀ hϖ_pos).2 hϖ_lt
+  have hb : 1 < ‖(ϖ : PadicAlgCl p)‖⁻¹ :=
+    (one_lt_inv₀ (norm_pos_of_ne_zero hϖ.ne_zero)).2 (norm_lt_one_of_not_isUnit hϖ.not_isUnit)
   have hval : AddValuation.ofNorm ‖(ϖ : PadicAlgCl p)‖⁻¹ hb (x : PadicAlgCl p) =
       (addVal O.val x).map ((↑) : ℕ → ℝ) :=
     AddValuation.ofNorm_map_eq_addVal O.val.val.toRingHom norm_le_one hb hϖ (inv_inv _).symm x
-  rw [AddValuation.ofNorm_eq_map_ofNorm hb one_lt_p (x : PadicAlgCl p), hval]
-  cases addVal O.val x <;> simp [normLength, ϖ, Real.logb, Real.log_inv, neg_div, mul_comm]
+  have hcoeff : Real.log ‖(ϖ : PadicAlgCl p)‖⁻¹ / Real.log p =
+      -Real.logb p ‖(ϖ : PadicAlgCl p)‖ := by
+    rw [Real.log_inv, neg_div, Real.logb]
+  rw [AddValuation.ofNorm_eq_map_ofNorm hb TauCeti.one_lt_natCast_p (x : PadicAlgCl p), hval]
+  cases addVal O.val x with
+  | top => rfl
+  | coe n =>
+    rw [normLength_natCast_of_irreducible hϖ n, ENat.map_natCast, WithTop.map_coe, hcoeff,
+      mul_comm]
 
 /-- For any uniformizer `ϖ` of `O.val`, `O.normLength 1` equals `AddValuation.ofNorm (p : ℝ)` of
 `ϖ`. -/
 theorem normLength_one_of_irreducible {O : CoeffRing p} {ϖ : O.val} (hϖ : Irreducible ϖ) :
-    O.normLength 1 =
-      AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-        (ϖ : PadicAlgCl p) := by
+    O.normLength 1 = AddValuation.ofNorm (p : ℝ) TauCeti.one_lt_natCast_p (ϖ : PadicAlgCl p) := by
   rw [← addVal_uniformizer hϖ, normLength_addVal]
 
 /-- The normalized length of `addVal O.val (n : O.val)` for a nonzero natural number `n` is the
@@ -454,7 +443,7 @@ of the corresponding value in `𝒪[PadicAlgCl p]`. -/
 theorem normLength_addVal_eval₂ {O O' : CoeffRing p} (hO : O ≤ O') {σ : Type*}
     (P : MvPolynomial σ O.val) (x : σ → O'.val) :
     O'.normLength (addVal O'.val (P.eval₂ (Subalgebra.inclusion hO).toRingHom x)) =
-      AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
+      AddValuation.ofNorm (p : ℝ) TauCeti.one_lt_natCast_p
         (MvPolynomial.eval (fun j : σ ↦ O'.toInteger (x j)) (P.map O.toInteger) :
           PadicAlgCl p) := by
   rw [normLength_addVal, ← coe_toInteger, MvPolynomial.eval₂_comp_left, toInteger_comp_inclusion,
