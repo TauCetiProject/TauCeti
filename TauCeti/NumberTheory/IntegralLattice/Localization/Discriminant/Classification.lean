@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
+import TauCeti.Algebra.Group.Even
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
@@ -48,6 +51,9 @@ signatures agree, their discriminant bilinear modules are isometric, and their l
 
 ## Main results
 
+* `TauCeti.IntegralLattice.exists_int_isometry_pi_oddCyclic_of_isometry_primaryComponent`:
+  given diagonal Jordan bases of `L_p` and `M_p` at an odd prime `p` and a `p`-primary
+  discriminant bilinear isometry, integer unit lifts yield isometric odd cyclic orthogonal sums.
 * `TauCeti.IntegralLattice.localIntegralForm_equivalent_iff_nonempty_isometry_primaryComponent`:
   at an odd prime, the localization of a nondegenerate lattice is determined up to isometry by
   the rank, the determinant square class and the `p`-primary discriminant bilinear form.
@@ -76,6 +82,45 @@ variable {V W : Type*} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module 
 
 variable {L : IntegralLattice V} {M : IntegralLattice W} [L.IsNondegenerate] [M.IsNondegenerate]
 
+/-- Given diagonal Jordan bases of `L_p` and `M_p` at an odd prime `p` and an isometry between
+the `p`-primary components of their discriminant bilinear modules, there exist integer lifts
+`θᵢ ≡ uᵢ (mod p)` and `ηⱼ ≡ vⱼ (mod p)` together with a bilinear isometry between the
+corresponding orthogonal sums of odd cyclic generators. -/
+theorem exists_int_isometry_pi_oddCyclic_of_isometry_primaryComponent
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {b : Basis ι ℤ_[p] (L.LocalCarrier p)} {c : Basis κ ℤ_[p] (M.LocalCarrier p)}
+    {u : ι → ℤ_[p]ˣ} {v : κ → ℤ_[p]ˣ} {k : ι → ℕ} {l : κ → ℕ}
+    (hp_odd : Odd p)
+    (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i)
+    (hc : (M.localIntegralForm p).iIsOrtho c)
+    (hcv : ∀ j, M.localIntegralForm p (c j) (c j) = v j * (p : ℤ_[p]) ^ l j)
+    (f : FiniteBilinearModule.Isometry
+      (L.discriminantBilinearModule.restrict (primaryComponent L.discriminantBilinearModule p))
+      (M.discriminantBilinearModule.restrict (primaryComponent M.discriminantBilinearModule p))) :
+    ∃ (θ : ι → ℤ) (η : κ → ℤ),
+      (∀ i, (p : ℤ_[p]) ∣ (u i : ℤ_[p]) - θ i) ∧
+      (∀ j, (p : ℤ_[p]) ∣ (v j : ℤ_[p]) - η j) ∧
+      Nonempty (FiniteBilinearModule.Isometry
+        (FiniteQuadraticModule.pi fun i ↦
+          FiniteQuadraticModule.oddCyclic (p ^ k i) hp_odd.pow (θ i)).toFiniteBilinearModule
+        (FiniteQuadraticModule.pi fun j ↦
+          FiniteQuadraticModule.oddCyclic (p ^ l j) hp_odd.pow (η j)).toFiniteBilinearModule) := by
+  choose θ _ hθ using fun i ↦
+    _root_.PadicInt.exists_int_isCoprime_and_pow_dvd_sub (u i).isUnit (k i)
+  choose η _ hη using fun j ↦
+    _root_.PadicInt.exists_int_isCoprime_and_pow_dvd_sub (v j).isUnit (l j)
+  obtain ⟨g⟩ := L.nonempty_isometry_pi_oddCyclic_primaryComponent hp_odd hb hbu fun i ↦
+    (pow_dvd_pow (p : ℤ_[p]) (le_max_left (k i) 1)).trans (hθ i)
+  obtain ⟨g'⟩ := M.nonempty_isometry_pi_oddCyclic_primaryComponent hp_odd hc hcv fun j ↦
+    (pow_dvd_pow (p : ℤ_[p]) (le_max_left (l j) 1)).trans (hη j)
+  exact ⟨θ, η,
+    fun i ↦ by simpa only [pow_one] using
+      (pow_dvd_pow (p : ℤ_[p]) (le_max_right (k i) 1)).trans (hθ i),
+    fun j ↦ by simpa only [pow_one] using
+      (pow_dvd_pow (p : ℤ_[p]) (le_max_right (l j) 1)).trans (hη j),
+    ⟨g.trans (f.trans g'.symm)⟩⟩
+
 /-- From a `p`-primary discriminant bilinear isometry between two nondegenerate lattices equipped
 with diagonal Jordan bases at an odd prime `p`, every positive exponent `m ≥ 1` has equal
 multiplicity and unit product in the same square class of `ℤ_p`. -/
@@ -93,21 +138,10 @@ theorem forall_pos_card_filter_eq_and_isSquare_of_isometry_primaryComponent
       (M.discriminantBilinearModule.restrict (primaryComponent M.discriminantBilinearModule p))) :
     ∀ m, 0 < m → #{i | k i = m} = #{j | l j = m} ∧
       IsSquare ((∏ i with k i = m, u i) * ∏ j with l j = m, v j) := by
-  choose θ _ hθ using fun i ↦
-    _root_.PadicInt.exists_int_isCoprime_and_pow_dvd_sub (u i).isUnit (k i)
-  choose η _ hη using fun j ↦
-    _root_.PadicInt.exists_int_isCoprime_and_pow_dvd_sub (v j).isUnit (l j)
-  obtain ⟨g⟩ := L.nonempty_isometry_pi_oddCyclic_primaryComponent hp_odd hb hbu fun i ↦
-    (pow_dvd_pow (p : ℤ_[p]) (le_max_left (k i) 1)).trans (hθ i)
-  obtain ⟨g'⟩ := M.nonempty_isometry_pi_oddCyclic_primaryComponent hp_odd hc hcv fun j ↦
-    (pow_dvd_pow (p : ℤ_[p]) (le_max_left (l j) 1)).trans (hη j)
+  obtain ⟨_, _, hθ, hη, hdisc⟩ :=
+    exists_int_isometry_pi_oddCyclic_of_isometry_primaryComponent hp_odd hb hbu hc hcv f
   exact FiniteQuadraticModule.forall_pos_card_filter_eq_and_isSquare_of_isometry_pi_oddCyclic
-    hp_odd
-    (fun i ↦ by simpa only [pow_one] using
-      (pow_dvd_pow (p : ℤ_[p]) (le_max_right (k i) 1)).trans (hθ i))
-    (fun j ↦ by simpa only [pow_one] using
-      (pow_dvd_pow (p : ℤ_[p]) (le_max_right (l j) 1)).trans (hη j))
-    ⟨g.trans (f.trans g'.symm)⟩
+    hp_odd hθ hη hdisc
 
 /-! ### The classification -/
 
@@ -146,15 +180,18 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
   refine LinearMap.BilinForm.iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod
     (PadicInt.isUnit_two hp) hb hc hbu hcv hcard fun m ↦ ?_
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · set T : Finset ℕ := insert 0 (univ.image k ∪ univ.image l)
-    have hsplit : (∏ i, u i) * ∏ j, v j =
-        ∏ m ∈ T, (∏ i with k i = m, u i) * ∏ j with l j = m, v j := by
-      rw [prod_mul_distrib, prod_fiberwise_of_maps_to (g := k) fun i _ ↦ by simp [T],
-        prod_fiberwise_of_maps_to (g := l) fun j _ ↦ by simp [T]]
-    rw [hsplit, ← mul_prod_erase T _ (mem_insert_self 0 _)] at htot
-    have hrest := isSquare_prod (s := T.erase 0) _ fun m hm ↦
-      (hpos m (Nat.pos_of_ne_zero (ne_of_mem_erase hm))).2
-    simpa using htot.div hrest
+  · have hsum : IsSquare (∏ x with Sum.elim k l x = 0, Sum.elim u v x) :=
+      Finset.isSquare_prod_filter_of_isSquare_prod Finset.univ (Sum.elim k l) (Sum.elim u v) 0
+        (by simpa [Fintype.prod_sum_type] using htot)
+        (fun a ha ↦ by
+          obtain ⟨r, hr⟩ := (hpos a (Nat.pos_of_ne_zero ha)).2
+          refine ⟨r, Units.ext ?_⟩
+          have hr' := congrArg Units.val hr
+          simp only [Units.val_mul, Units.coe_prod, Finset.prod_filter,
+            Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr] at hr' ⊢
+          convert hr' <;> split_ifs <;> simp [*])
+    simp only [Finset.prod_filter, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr] at hsum ⊢
+    convert hsum <;> split_ifs <;> simp [*]
   · exact (hpos m hm).2
 
 /-- **Localizations at odd primes from the discriminant bilinear form.** At an odd prime `p`, the

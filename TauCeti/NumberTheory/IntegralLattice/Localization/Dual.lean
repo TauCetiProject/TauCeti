@@ -41,9 +41,12 @@ every `ℤ_p`-linear functional on the localized carrier.
   with the completed rational form.
 * `TauCeti.IntegralLattice.range_localizationDualToCompletion`: equality of the localized dual
   and the dual of the localized carrier.
-* `TauCeti.IntegralLattice.diagonalDualVec` and
-  `TauCeti.IntegralLattice.localDualPairingEquiv_basis`:
-  dual basis vectors `p^{-kᵢ} bᵢ` for a diagonal Jordan basis.
+* `TauCeti.IntegralLattice.diagonalDualVec`,
+  `TauCeti.IntegralLattice.localDualPairingEquiv_basis`,
+  `TauCeti.IntegralLattice.localDualPairingEquiv_diagonalDualVec`,
+  `TauCeti.IntegralLattice.pow_nsmul_diagonalDualVec`, and
+  `TauCeti.IntegralLattice.pow_nsmul_mkQ_diagonalDualVec`:
+  dual basis vectors `p^{-kᵢ} bᵢ` for a diagonal Jordan basis and their `pᵏⁱ`-torsion classes.
 
 ## References
 
@@ -273,6 +276,14 @@ theorem localDualPairingEquiv_basis [DecidableEq ι]
     field_simp
   · simp [LinearMap.BilinForm.iIsOrtho_def.mp hb i j hij]
 
+/-- The chosen dual vector `diagonalDualVec hb hbu i` pairs with `b j` to `δᵢⱼ uᵢ`. -/
+theorem localDualPairingEquiv_diagonalDualVec [DecidableEq ι]
+    (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) (i j : ι) :
+    L.localDualPairingEquiv p (L.diagonalDualVec hb hbu i) (b j) =
+      if i = j then (u i : ℤ_[p]) else 0 :=
+  localDualPairingEquiv_basis hb hbu (localizationDualToCompletion_diagonalDualVec hb hbu) i j
+
 omit [L.IsNondegenerate] in
 /-- `pᵏⁱ` times the dual vector `p^{-kᵢ} bᵢ` is `bᵢ`. -/
 theorem pow_nsmul_eq_localCarrierToDual
@@ -284,6 +295,23 @@ theorem pow_nsmul_eq_localCarrierToDual
   rw [map_nsmul, localizationDualToCompletion_localCarrierToDual, hy,
     ← Nat.cast_smul_eq_nsmul ℚ_[p], smul_smul, Nat.cast_pow, mul_inv_cancel₀ (pow_ne_zero _ hp),
     one_smul]
+
+/-- `pᵏⁱ` times `diagonalDualVec hb hbu i` is `bᵢ` in the localized dual. -/
+theorem pow_nsmul_diagonalDualVec
+    (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) (i : ι) :
+    p ^ k i • L.diagonalDualVec hb hbu i = L.localCarrierToDual p (b i) :=
+  pow_nsmul_eq_localCarrierToDual (localizationDualToCompletion_diagonalDualVec hb hbu) i
+
+/-- The local discriminant class of `diagonalDualVec hb hbu i` is killed by `pᵏⁱ`. -/
+theorem pow_nsmul_mkQ_diagonalDualVec
+    (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) (i : ι) :
+    p ^ k i • (LinearMap.range (L.localCarrierToDual p)).mkQ (L.diagonalDualVec hb hbu i) =
+      0 := by
+  rw [← map_nsmul, pow_nsmul_diagonalDualVec hb hbu i, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero]
+  exact LinearMap.mem_range_self _ (b i)
 
 end DiagonalDual
 

@@ -337,18 +337,11 @@ theorem exists_unit_sq_mul_determinant_eq_prod_localIntegralForm {ι : Type*} [F
     ∃ d : ℤ_[p]ˣ, (d : ℤ_[p]) ^ 2 * (L.determinant : ℤ_[p]) =
       ∏ i, L.localIntegralForm p (b i) (b i) := by
   classical
-  let b₀ := (Module.finBasis ℤ L).baseChange ℤ_[p]
-  let e : Fin (finrank ℤ L) ≃ ι := b₀.indexEquiv b
-  have hdet₀ : ((L.localIntegralForm p).toMatrix b₀).det = (L.determinant : ℤ_[p]) :=
-    L.det_toMatrix_localIntegralForm p _
-  have hdet_b : ((L.localIntegralForm p).toMatrix (b.reindex e.symm)).det =
-      ∏ i, L.localIntegralForm p (b i) (b i) := by
-    rw [LinearMap.BilinForm.det_toMatrix_reindex, hb.det_toMatrix]
-  have hchg := LinearMap.BilinForm.det_toMatrix_eq_det_sq_mul_det b₀ (b.reindex e.symm)
-    (L.localIntegralForm p)
-  have hu_chg : IsUnit (b₀.toMatrix (b.reindex e.symm)).det := b₀.isUnit_det _
-  refine ⟨hu_chg.unit, ?_⟩
-  rw [IsUnit.unit_spec, ← hdet₀, ← hchg, hdet_b]
+  obtain ⟨d, hd⟩ := (LinearMap.BilinForm.Equivalent.refl
+    (L.localIntegralForm p)).exists_det_eq_unit_sq_mul_det b
+      ((Module.finBasis ℤ L).baseChange ℤ_[p])
+  rw [hb.det_toMatrix, L.det_toMatrix_localIntegralForm] at hd
+  exact ⟨d, hd.symm⟩
 
 /-- **Local determinant in a diagonal Jordan basis.** At any prime `p`, if `b` is an orthogonal
 basis of `L_p` with diagonal entries `uᵢ · p^{kᵢ}`, then `(∏ᵢ uᵢ) · p^{∑ᵢ kᵢ}` equals the signed

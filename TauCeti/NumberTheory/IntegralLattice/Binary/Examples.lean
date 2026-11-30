@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.LinearAlgebra.IntegralLattice.StandardCoordinates
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Binary lattice examples
@@ -394,12 +395,11 @@ theorem not_isEven_binaryDeterminantFive : ¬binaryDeterminantFive.IsEven := by
 
 /-- The lattice `binaryDeterminantFive` is positive definite. -/
 theorem binaryDeterminantFive_isPosDef : binaryDeterminantFive.IsPosDef := by
-  rw [binaryDeterminantFive.isPosDef_iff]
-  intro x hx
-  rw [binaryDeterminantFive_form_apply]
-  by_cases hx0 : x 0 = 0
-  · have hx1 : x 1 ≠ 0 := fun hx1 ↦ hx (funext fun i ↦ by fin_cases i <;> simp [hx0, hx1])
-    nlinarith [sq_pos_iff.mpr hx1, sq_nonneg (x 0 + x 1), sq_nonneg (x 0)]
-  · nlinarith [sq_pos_iff.mpr hx0, sq_nonneg (x 0 + x 1), sq_nonneg (x 1)]
+  rw [binaryDeterminantFive, isPosDef_ofGramMatrix_iff]
+  refine (Matrix.IsSymm.ext fun i j ↦ by
+    simp [binaryFiveMatrix_isSymm.apply i j]).posDef_of_card_le_two (by simp)
+    (fun i ↦ by fin_cases i <;> norm_num [binaryFiveMatrix]) ?_
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> simp_all [binaryFiveMatrix] <;> norm_num
 
 end TauCeti.IntegralLattice

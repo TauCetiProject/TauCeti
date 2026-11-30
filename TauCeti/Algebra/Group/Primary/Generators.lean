@@ -87,13 +87,8 @@ theorem rank_primaryComponent_le (A : Type*) [AddCommGroup A] [Finite A] (n : �
     AddGroup.rank (AddCommGroup.primaryComponent A n) ≤ AddGroup.rank A := by
   set P := AddCommGroup.primaryComponent A n
   have hcop : (Nat.card P).Coprime P.index :=
-    Nat.coprime_of_dvd fun p hp hpP hpI ↦ hp.not_dvd_one <|
-      (TauCeti.AddCommGroup.coprime_index_primaryComponent (A := A) n).gcd_eq_one ▸
-        Nat.dvd_gcd hpI (TauCeti.AddCommGroup.dvd_of_prime_dvd_natCard_primaryComponent hp hpP)
-  let π : A →+ P :=
-    { toFun := fun x ↦ ⟨P.index • x, P.nsmul_index_mem x⟩
-      map_zero' := Subtype.ext (nsmul_zero P.index)
-      map_add' := fun x y ↦ Subtype.ext (nsmul_add x y P.index) }
+    TauCeti.AddCommGroup.coprime_natCard_primaryComponent_index (A := A) (B := A) n
+  let π : A →+ P := (nsmulAddMonoidHom P.index).codRestrict P P.nsmul_index_mem
   have hsurj : Function.Surjective π := fun y ↦ by
     obtain ⟨z, rfl⟩ := hcop.nsmul_right_bijective.surjective y
     exact ⟨z, rfl⟩

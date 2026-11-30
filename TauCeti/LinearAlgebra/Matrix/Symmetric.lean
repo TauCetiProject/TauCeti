@@ -453,12 +453,12 @@ end SubTranspose
 private theorem IsSymm.exists_vecMul_eq_diag_zmod_two {ι : Type*} [Fintype ι]
     {A : Matrix ι ι (ZMod 2)} (hA : A.IsSymm) :
     ∃ c : ι → ZMod 2, c ᵥ* A = A.diag := by
+  have hc_sq : ∀ c : ZMod 2, c * c = c := by decide
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hB : A.toBilin'.IsSymm := Matrix.isSymm_toBilin'_iff_isSymm.mpr hA
   have hB_flip : LinearMap.flip A.toBilin' = A.toBilin' :=
     LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ hB.eq y x
-  have hc_sq : ∀ c : ZMod 2, c * c = c := fun | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl
   let φ : (ι → ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
     { toFun := fun x ↦ A.toBilin' x x
       map_add' := fun x y ↦ by

@@ -245,7 +245,11 @@ theorem IsSymm.exists_apply_eq_apply_self_zmod_two [Module (ZMod 2) M] [Module.F
     ∃ w : M, ∀ x : M, B w x = B x x := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have : Free (ZMod 2) M := Module.Free.of_divisionRing (ZMod 2) M
-  exact hB.exists_apply_eq_apply_self fun | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl
+  have hsq : ∀ c : ZMod 2, c * c = c := fun c ↦ by
+    rw [← ZMod.natCast_zmod_val c]
+    have hc : c.val = 0 ∨ c.val = 1 := by have := ZMod.val_lt c; omega
+    rcases hc with h | h <;> simp [h]
+  exact hB.exists_apply_eq_apply_self fun c ↦ (sq c).trans (hsq c)
 
 /-- **Two characteristic vectors differ by twice a vector** when the form is perfect and the
 module is free. -/

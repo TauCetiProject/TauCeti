@@ -24,6 +24,8 @@ For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` d
 ## Main results
 
 * `TauCeti.AddCommGroup.coprime_index_primaryComponent`: `[A : A[n^∞]]` is prime to `n`.
+* `TauCeti.AddCommGroup.coprime_natCard_primaryComponent_index`: `#A[n^∞]` and `[A : A[n^∞]]` are
+  coprime.
 * `TauCeti.AddCommGroup.dvd_of_prime_dvd_natCard_primaryComponent`: a prime dividing `#A[n^∞]`
   divides `n`.
 * `TauCeti.AddCommGroup.odd_natCard_primaryComponent`: for odd `n`, `#A[n^∞]` is odd whenever
@@ -89,6 +91,17 @@ theorem odd_natCard_primaryComponent {n : ℕ} [Finite (AddCommGroup.primaryComp
     Nat.not_even_iff_odd.mpr hn <| even_iff_two_dvd.mpr <|
       dvd_of_prime_dvd_natCard_primaryComponent Nat.prime_two (even_iff_two_dvd.mp heven)
 
+/-- **The `n`-primary component order of a group is prime to the `n`-primary component index of
+another group**, whenever the former component and the latter index are finite. -/
+theorem coprime_natCard_primaryComponent_index (n : ℕ)
+    [Finite (AddCommGroup.primaryComponent A n)]
+    [(AddCommGroup.primaryComponent B n).FiniteIndex] :
+    (Nat.card (AddCommGroup.primaryComponent A n)).Coprime
+      (AddCommGroup.primaryComponent B n).index :=
+  Nat.coprime_of_dvd fun _p hp hpA hpB ↦ hp.not_dvd_one <|
+    (coprime_index_primaryComponent (A := B) n).gcd_eq_one ▸
+      Nat.dvd_gcd hpB (dvd_of_prime_dvd_natCard_primaryComponent hp hpA)
+
 /-- **The order of the `n`-primary component is monotone in the order of the group**: if
 `#A ∣ #B` for commutative groups with `B` finite, then `#A[n^∞] ∣ #B[n^∞]` (`A` is then finite
 too). -/
@@ -99,12 +112,7 @@ theorem natCard_primaryComponent_dvd_of_natCard_dvd [Finite B]
   have : Finite A :=
     Nat.finite_of_card_ne_zero (ne_zero_of_dvd_ne_zero (Nat.card_pos (α := B)).ne' h)
   -- `#A[n^∞]` divides `#B = #B[n^∞] · [B : B[n^∞]]` and is prime to the index
-  have hcop : (Nat.card (AddCommGroup.primaryComponent A n)).Coprime
-      (AddCommGroup.primaryComponent B n).index :=
-    Nat.coprime_of_dvd fun p hp hpA hpB ↦ hp.not_dvd_one <|
-      (coprime_index_primaryComponent (A := B) n).gcd_eq_one ▸
-        Nat.dvd_gcd hpB (dvd_of_prime_dvd_natCard_primaryComponent hp hpA)
-  refine hcop.dvd_of_dvd_mul_right ?_
+  refine (coprime_natCard_primaryComponent_index (A := A) (B := B) n).dvd_of_dvd_mul_right ?_
   rw [AddSubgroup.card_mul_index]
   exact (AddSubgroup.card_addSubgroup_dvd_card _).trans h
 

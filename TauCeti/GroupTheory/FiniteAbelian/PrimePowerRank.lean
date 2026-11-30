@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.Rank
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.Torsion
 import Mathlib.Data.Fintype.EquivFin
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Finite abelian groups of prime-power exponent and given rank
@@ -127,16 +128,13 @@ theorem rank_pi_zmod_pow {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] (k :
   classical
   have hp : p.Prime := Fact.out
   have : ∀ j : {i // k i ≠ 0}, NeZero (p ^ k j.val) := fun j ↦ ⟨pow_ne_zero _ hp.ne_zero⟩
+  have : ∀ j : {i // ¬k i ≠ 0}, Unique (ZMod (p ^ k j.val)) := fun j ↦ by
+    have h0 : k j.val = 0 := not_not.mp j.property
+    rw [h0, pow_zero]
+    infer_instance
   let e : (∀ i, ZMod (p ^ k i)) ≃+ (∀ j : {i // k i ≠ 0}, ZMod (p ^ k j.val)) :=
-    { toFun := fun x j ↦ x j.val
-      invFun := fun y i ↦ if hi : k i ≠ 0 then y ⟨i, hi⟩ else 0
-      left_inv := fun x ↦ funext fun i ↦ by
-        by_cases hi : k i = 0
-        · have : Subsingleton (ZMod (p ^ k i)) := by rw [hi, pow_zero]; infer_instance
-          exact Subsingleton.elim _ _
-        · simp [hi]
-      right_inv := fun y ↦ funext fun ⟨i, hi⟩ ↦ by simp [hi]
-      map_add' := fun _ _ ↦ rfl }
+    ((LinearEquiv.piEquivPiSubtypeProd ℤ (fun i ↦ k i ≠ 0) (fun i ↦ ZMod (p ^ k i))).trans
+      LinearEquiv.prodUnique).toAddEquiv
   calc
     AddGroup.rank (∀ i, ZMod (p ^ k i))
       = AddGroup.rank (∀ j : {i // k i ≠ 0}, ZMod (p ^ k j.val)) := AddGroup.rank_congr e

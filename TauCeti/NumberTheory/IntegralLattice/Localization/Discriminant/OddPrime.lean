@@ -8,11 +8,12 @@ module
 public import TauCeti.GroupTheory.Rank
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Quadratic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
+public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Classification
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
-import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Classification
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Diagonal.Group
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
+import TauCeti.NumberTheory.Padics.BilinearForm.OddPrime
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Basic
@@ -107,18 +108,12 @@ theorem localIntegralForm_equivalent_iff_of_finrank_eq_rank
     L.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp L.form_nondegenerate
   obtain ⟨c, v, l, hc, hcv⟩ :=
     M.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp M.form_nondegenerate
-  have hpos := forall_pos_card_filter_eq_and_isSquare_of_isometry_primaryComponent
-    hp_odd hb hbu hc hcv fLM
+  obtain ⟨θ, η, hθ, hη, hdisc⟩ :=
+    exists_int_isometry_pi_oddCyclic_of_isometry_primaryComponent hp_odd hb hbu hc hcv fLM
   have hk := L.jordanExponent_ne_zero_of_finrank_eq_rank hb hbu hLrank
   have hl := M.jordanExponent_ne_zero_of_finrank_eq_rank hc hcv hMrank
-  refine hb.equivalent_of_card_eq_of_isSquare_prod_mul_prod (_root_.PadicInt.isUnit_two hp)
-    hc hbu hcv (fun m ↦ ?_) (fun m ↦ ?_)
-  · obtain rfl | hm := Nat.eq_zero_or_pos m
-    · simp [hk, hl]
-    · exact (hpos m hm).1
-  · obtain rfl | hm := Nat.eq_zero_or_pos m
-    · simp [hk, hl]
-    · exact (hpos m hm).2
+  exact (L.localIntegralForm p).equivalent_of_iIsOrtho_of_isometry_pi_oddCyclic
+    (M.localIntegralForm p) hb hc hbu hcv hk hl hp_odd hθ hη hdisc
 
 /-- **Even-lattice minimal-rank uniqueness at odd primes.** If `p` is an odd prime, `L` and `M`
 are even nondegenerate lattices, and both achieve the minimal rank

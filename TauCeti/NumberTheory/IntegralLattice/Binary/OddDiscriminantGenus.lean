@@ -122,47 +122,33 @@ private noncomputable def discriminantHom_one_thirtyNine_three_thirteen :
           (rankOne 39).discriminantBilinearModule))
   refine { toAddMonoidHom := φ, map_pairing' := fun x y ↦ ?_ }
   have := subsingleton_discriminantBilinearModule_rankOne_one
-  -- Express any element's `39`-component and its image under `φ` in terms of an integer `k`.
-  have hcoord (z : (rankOne 1).discriminantBilinearModule.prod
-      (rankOne 39).discriminantBilinearModule) :
-      ∃ k : ℤ,
-        (z.2 : (rankOne 39).DiscriminantGroup) = k • rankOneClass 39 ∧
-          ((φ z).1 : (rankOne 3).DiscriminantGroup) = k • rankOneClass 3 ∧
-          ((φ z).2 : (rankOne 13).DiscriminantGroup) = (3 * k) • rankOneClass 13 := by
-    let k : ℤ := (rankOneDiscriminantEquiv 39 z.2).val
-    have hz2 : (z.2 : (rankOne 39).DiscriminantGroup) = k • rankOneClass 39 :=
-      (zsmul_val_rankOneDiscriminantEquiv_rankOneClass 39 z.2).symm
-    have hgz : φ z = (k • rankOneClass 3, (3 * k) • rankOneClass 13) := by
-      have hφz : φ z = zmodThirtyNineHomProd (rankOneDiscriminantEquiv 39 z.2) := by
-        dsimp only [φ]
-        exact (AddMonoidHom.comp_apply _ _ z).trans <| congrArg zmodThirtyNineHomProd <|
-          (AddMonoidHom.comp_apply _ _ z).trans <|
-            congrArg (rankOneDiscriminantEquiv 39) (congrFun AddMonoidHom.coe_snd z)
-      rw [hφz, hz2, rankOneDiscriminantEquiv_zsmul_rankOneClass, zmodThirtyNineHomProd_intCast]
-    exact ⟨k, hz2, congrArg Prod.fst hgz, congrArg Prod.snd hgz⟩
-  obtain ⟨kx, hx2, hφx1, hφx2⟩ := hcoord x
-  obtain ⟨ky, hy2, hφy1, hφy2⟩ := hcoord y
-  -- Evaluate both pairings in `ℚ/ℤ`; `kx * ky / 3 + 9 * kx * ky / 13 - kx * ky / 39 = kx * ky`.
-  have hLHS :
-      ((rankOne 3).discriminantBilinearModule.prod
-          (rankOne 13).discriminantBilinearModule).pairing (φ x) (φ y) =
-        (((kx : ℚ) * ky / (3 : ℤ) + ((3 * kx : ℤ) : ℚ) * ((3 * ky : ℤ) : ℚ) / (13 : ℤ) : ℚ) :
-          AddCircle (1 : ℚ)) := by
-    rw [FiniteBilinearModule.prod_pairing, hφx1, hφy1, hφx2, hφy2,
+  let A := (rankOne 1).discriminantBilinearModule.prod (rankOne 39).discriminantBilinearModule
+  let B := (rankOne 3).discriminantBilinearModule.prod (rankOne 13).discriminantBilinearModule
+  let g₀ : A := (0, rankOneClass 39)
+  have hgen : B.pairing (φ g₀) (φ g₀) = A.pairing g₀ g₀ := by
+    have hφg₀ : φ g₀ = (((1 : ℤ) • rankOneClass 3, (3 : ℤ) • rankOneClass 13) : B) := by
+      have harg : (rankOneDiscriminantEquiv 39) (rankOneClass 39) = (1 : ℤ) := by
+        simpa using rankOneDiscriminantEquiv_zsmul_rankOneClass 39 1
+      change zmodThirtyNineHomProd (rankOneDiscriminantEquiv 39 (rankOneClass 39)) = _
+      rw [harg, zmodThirtyNineHomProd_intCast, mul_one]; rfl
+    have hg₀ : g₀.2 = (1 : ℤ) • rankOneClass 39 := (one_zsmul _).symm
+    rw [hφg₀, FiniteBilinearModule.prod_pairing, FiniteBilinearModule.prod_pairing,
+      Subsingleton.elim g₀.1 0, FiniteBilinearModule.pairing_zero_left, zero_add, hg₀,
       (rankOne 3).discriminantBilinearModule_pairing,
       (rankOne 13).discriminantBilinearModule_pairing,
-      discriminantPairing_zsmul_rankOneClass,
-      discriminantPairing_zsmul_rankOneClass, ← AddCircle.coe_add]
-  have hRHS :
-      ((rankOne 1).discriminantBilinearModule.prod
-          (rankOne 39).discriminantBilinearModule).pairing x y =
-        (((kx : ℚ) * ky / (39 : ℤ) : ℚ) : AddCircle (1 : ℚ)) := by
-    rw [FiniteBilinearModule.prod_pairing, Subsingleton.elim x.1 0,
-      FiniteBilinearModule.pairing_zero_left, zero_add, hx2, hy2,
       (rankOne 39).discriminantBilinearModule_pairing,
-      discriminantPairing_zsmul_rankOneClass]
-  rw [hLHS, hRHS, AddCircle.coe_eq_coe_iff_exists_zsmul]
-  exact ⟨kx * ky, by rw [zsmul_one]; push_cast; ring⟩
+      discriminantPairing_zsmul_rankOneClass, discriminantPairing_zsmul_rankOneClass,
+      discriminantPairing_zsmul_rankOneClass, ← AddCircle.coe_add,
+      AddCircle.coe_eq_coe_iff_exists_zsmul]
+    exact ⟨1, by rw [zsmul_one]; push_cast; norm_num⟩
+  have hcoord (z : A) : ∃ k : ℤ, z = k • g₀ := by
+    refine ⟨(rankOneDiscriminantEquiv 39 z.2).val, Prod.ext (Subsingleton.elim _ _) ?_⟩
+    rw [Prod.smul_snd]
+    exact (zsmul_val_rankOneDiscriminantEquiv_rankOneClass 39 z.2).symm
+  obtain ⟨kx, rfl⟩ := hcoord x
+  obtain ⟨ky, rfl⟩ := hcoord y
+  simp only [map_zsmul]
+  exact congrArg (fun t ↦ ky • (kx • t)) hgen
 
 /-- An explicit bilinear isometry between the discriminant forms of `⟨1⟩ ⊕ ⟨39⟩` and
 `⟨3⟩ ⊕ ⟨13⟩`. -/

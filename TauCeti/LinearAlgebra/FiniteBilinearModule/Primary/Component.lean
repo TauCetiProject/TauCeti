@@ -330,6 +330,16 @@ theorem Isometry.restrictHom_restrictPrimaryComponent_apply {B : FiniteQuadratic
   f.restrictHom_restrict_apply _ x
 
 variable {A} in
+/-- The restricted quadratic isometry on `n`-primary components acts as `f` on subtypes. -/
+@[simp]
+theorem Isometry.coe_restrictPrimaryComponent_apply {B : FiniteQuadraticModule}
+    (f : Isometry A B) (n : ℕ) (x : AddCommGroup.primaryComponent A n) :
+    (f.restrictPrimaryComponent n x).val = f x.val :=
+  (B.restrictHom_apply _ (f.restrictPrimaryComponent n x)).symm.trans <|
+    (f.restrictHom_restrictPrimaryComponent_apply n x).trans <|
+      congrArg f (A.restrictHom_apply _ x)
+
+variable {A} in
 /-- Forgetting the quadratic map on a primary-component restriction gives the primary-component
 restriction of the underlying bilinear isometry. -/
 @[simp]

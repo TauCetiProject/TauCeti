@@ -60,15 +60,7 @@ theorem sameGenus_iff_of_isUnimodular (hLu : L.IsUnimodular) (hMu : M.IsUnimodul
       (M.isUnimodular_iff_subsingleton_discriminantGroup.mp hMu)
   have hiso : FiniteBilinearModule.Isometry
       L.discriminantBilinearModule M.discriminantBilinearModule :=
-    { toAddEquiv :=
-        { toFun := 0
-          invFun := 0
-          left_inv := fun _ ↦ Subsingleton.elim _ _
-          right_inv := fun _ ↦ Subsingleton.elim _ _
-          map_add' := fun _ _ ↦ Subsingleton.elim _ _ }
-      map_pairing' := fun x _ ↦ by
-        rw [Subsingleton.elim x 0, FiniteBilinearModule.pairing_zero_left]
-        simp }
+    FiniteBilinearModule.Isometry.ofSubsingleton
   rw [L.sameGenus_iff_of_odd_discriminant M hodd]
   exact ⟨fun ⟨hsig, heven, _⟩ ↦ ⟨hsig, heven⟩, fun ⟨hsig, heven⟩ ↦ ⟨hsig, heven, ⟨hiso⟩⟩⟩
 
