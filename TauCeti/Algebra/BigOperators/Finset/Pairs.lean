@@ -14,6 +14,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Sums and products over pairs
@@ -363,9 +364,8 @@ theorem sum_univ_prod_eq_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
     ∑ ij : l × l, F ij =
       ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
   classical
-  rw [← univ_product_univ, ← diag_union_offDiag, sum_union (disjoint_diag_offDiag _), sum_diag,
-    sum_offDiag_eq_sum_lt_add_swap, diag_union_offDiag]
-  simp only [hdiag, sum_const_zero, zero_add]
+  rw [← univ_product_univ, ← sum_offDiag_eq_sum_product _ fun a _ ↦ hdiag a,
+    sum_offDiag_eq_sum_lt_add_swap]
 
 /-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/
 theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCommMonoid G]

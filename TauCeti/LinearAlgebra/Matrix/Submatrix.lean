@@ -23,9 +23,11 @@ and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`.
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
 (`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
-`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`). It also
-gives the corank-one left-kernel criterion `Matrix.vecMul_eq_zero_iff_of_null` for a matrix
-indexed by `Option α` whose `some × some` submatrix has trivial left kernel.
+`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`). A left
+inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
+(`Matrix.submatrix_mul_submatrix_eq_one`). It also gives the corank-one left-kernel criterion
+`Matrix.vecMul_eq_zero_iff_of_null` for a matrix indexed by `Option α` whose `some × some`
+submatrix has trivial left kernel.
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
 
@@ -101,6 +103,18 @@ theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableE
     [DecidableEq n] [NonAssocSemiring α] (f : m ↪ n) :
     (1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one_embedding]
+
+/-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
+injective `e`.
+
+The case `e = Fin.castSucc` is adapted from
+`New.DiscreteSeries.IsPosition.exists_mul_eq_zero_and_mul_initCols_eq_one` in
+`src/New/Appendix/DiscreteSeries/Positions.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [DecidableEq l]
+    [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
+    (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
+  rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hT, submatrix_one _ he]
 
 /-- A left null vector `v` of an `Option α`-indexed matrix `A` is `v none • n` whenever `n` is a
 left null vector with `n none = 1` and `A.submatrix some some` has trivial left kernel. -/
