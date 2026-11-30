@@ -137,6 +137,15 @@ def halfDiscChartTraceL (hp : p ≠ ⊤) (i : Fin A.n) {x : ℂ} (hx : x.im = 0)
         (frontier (halfDisc r : Set (WithLp 2 (ℝ × ℝ))))).restrict (halfDiscFlatSegment r)) :=
   (W1p.halfDiscFlatTrace hp r).comp (halfDiscChartFunctionalL A i hx hxr ℓ)
 
+/-- Computing the scalar chart trace amounts to applying the model half-disc trace to the
+restricted chart functional. -/
+theorem halfDiscChartTraceL_apply (hp : p ≠ ⊤) (i : Fin A.n) {x : ℂ} (hx : x.im = 0) {r : ℝ}
+    (hxr : closedBall x r ∩ {z | 0 ≤ z.im} ⊆ A.halfClosedImage i) (ℓ : F →L[ℝ] ℝ)
+    (w : BorderedSobolevSection A p 1) :
+    halfDiscChartTraceL A hp i hx hxr ℓ w =
+      W1p.halfDiscFlatTrace hp r (halfDiscChartFunctionalL A i hx hxr ℓ w) :=
+  (rfl)
+
 /-- The real subspace of order-one Sobolev sections whose trace in each chart lies in the
 specified closed subspace of the model fibre. -/
 def withBoundaryTraceIn (hp : p ≠ ⊤) (L : Fin A.n → ClosedSubmodule ℝ F) :
@@ -148,6 +157,7 @@ def withBoundaryTraceIn (hp : p ≠ ⊤) (L : Fin A.n → ClosedSubmodule ℝ F)
 
 /-- Membership in the chart trace domain is vanishing of the scalar traces of all
 functionals annihilating the prescribed subspace. -/
+@[simp]
 theorem mem_withBoundaryTraceIn_iff {hp : p ≠ ⊤} {L : Fin A.n → ClosedSubmodule ℝ F}
     {w : BorderedSobolevSection A p 1} :
     w ∈ withBoundaryTraceIn A hp L ↔
@@ -168,7 +178,7 @@ theorem isClosed_withBoundaryTraceIn (hp : p ≠ ⊤) (L : Fin A.n → ClosedSub
         (halfDiscChartTraceL A hp i (x := x) hx (r := r) hxr ℓ).isClosed_ker
 
 /-- The trace domain of a complete bordered Sobolev space is complete. -/
-instance instCompleteSpaceWithBoundaryTraceIn [IsManifold closedUpperHalfPlaneModel 1 M]
+instance instCompleteSpaceWithBoundaryTraceIn [CompleteSpace (BorderedSobolevSection A p 1)]
     (hp : p ≠ ⊤) (L : Fin A.n → ClosedSubmodule ℝ F) :
     CompleteSpace (withBoundaryTraceIn A hp L) :=
   (isClosed_withBoundaryTraceIn A hp L).completeSpace_coe
@@ -188,9 +198,10 @@ theorem mem_withBoundaryTraceIn_iff_hasRealAxisTraceIn (hp : p ≠ ⊤)
     intro x hx r hr hxr
     refine ⟨halfDiscChartFunctionalL A i hx hxr ℓ w, ?_,
       value_halfDiscChartFunctionalL_ae A i hx hxr ℓ w⟩
-    exact (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_eq_zero hp).2
-      (h i ℓ hℓ x hx r hr hxr)
+    apply (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_eq_zero hp).2
+    simpa only [halfDiscChartTraceL_apply] using h i ℓ hℓ x hx r hr hxr
   · intro h i ℓ hℓ x hx r hr hxr
+    rw [halfDiscChartTraceL_apply]
     exact (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_eq_zero hp).1 <|
       (h i ℓ hℓ).mem_of_value_ae_eq hx hr hxr (value_halfDiscChartFunctionalL_ae A i hx hxr ℓ w)
 
@@ -231,6 +242,7 @@ theorem halfDiscChartTraceL_ae_eq_of_continuousRepresentative
   have hs' := (ℓ.continuous.comp_continuousOn (A.continuousOn_halfCoord hs i)).comp
     (halfDiscChart x).symm.continuous.continuousOn
     (halfDiscChart_symm_mapsTo_closure hx |>.mono_right hxr)
+  rw [halfDiscChartTraceL_apply]
   exact W1p.halfDiscFlatTrace_ae_eq_of_continuousOn hp hs'
     ((value_halfDiscChartFunctionalL_ae A i hx hxr ℓ w).trans
       (ae_eq_comp_halfDiscChart_symm hx (upperHalfDisc_le_halfImage A i hxr) (hw.fun_comp ℓ)))

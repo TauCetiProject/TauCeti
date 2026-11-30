@@ -27,19 +27,19 @@ namespace TauCeti.Examples.BorderedTraceDisc
 
 open BorderedSobolevSection CenteredClosedDisc
 
-private abbrev atlas := fiveChartAtlas ℂ
-
-private def realLine : ClosedSubmodule ℝ ℂ :=
-  (⊥ : ClosedSubmodule ℝ ℝ).comap Complex.imCLM
-
 private def constantSection (a : ℂ) :
     Cₛ^(1 : ℕ)⟮closedUpperHalfPlaneModel; ℂ, Trivial CenteredClosedDisc ℂ⟯ :=
   ⟨fun _ ↦ a, fun x ↦ (contMDiffAt_section_iff x).2 contMDiffAt_const⟩
 
-private theorem halfCoord_constantSection (a : ℂ) (i : Fin atlas.n) (z : ℂ) :
-    atlas.halfCoord i (constantSection a) z = a := by
-  rw [FiniteBundleAtlas.halfCoord_def, FiniteBundleAtlas.coord_def]
-  rfl
+private theorem constantSection_apply (a : ℂ) (x : CenteredClosedDisc) :
+    constantSection a x = a :=
+  (rfl)
+
+private theorem halfCoord_constantSection (a : ℂ) (i : Fin (fiveChartAtlas ℂ).n) (z : ℂ) :
+    (fiveChartAtlas ℂ).halfCoord i (constantSection a) z = a := by
+  rw [FiniteBundleAtlas.halfCoord_def, FiniteBundleAtlas.coord_def,
+    Trivial.eq_trivialization CenteredClosedDisc ℂ ((fiveChartAtlas ℂ).triv i)]
+  simp only [Trivial.trivialization_apply, constantSection_apply]
 
 /-- On the closed disc at exponent two, a constant section of the trivial complex line
 satisfies the real boundary condition exactly when its value is real. -/
@@ -49,29 +49,24 @@ theorem exists_constSection_mem_realTrace_iff (a : ℂ) :
         (ofContMDiffSection (fiveChartAtlas ℂ) 2 1 s ∈
           withBoundaryTraceIn (fiveChartAtlas ℂ) (by simp)
             (fun _ ↦ (⊥ : ClosedSubmodule ℝ ℝ).comap Complex.imCLM) ↔ a.im = 0) := by
-  refine ⟨constantSection a, fun _ ↦ rfl, ?_⟩
-  change ofContMDiffSection atlas 2 1 (constantSection a) ∈
-    withBoundaryTraceIn atlas (by simp) (fun _ ↦ realLine) ↔ a.im = 0
+  refine ⟨constantSection a, constantSection_apply a, ?_⟩
   rw [ofContMDiffSection_mem_withBoundaryTraceIn_iff]
   constructor
   · intro h
-    let j : Fin atlas.n := (1 : Fin 5)
-    have hzero : (0 : ℂ) ∈ atlas.halfClosedImage j := by
-      refine atlas.mem_halfClosedImage.2 ⟨?_, by simp⟩
-      have hs : (atlas.image j : Set ClosedUpperHalfPlane) =
-          {y : ClosedUpperHalfPlane | ‖(y : ℂ)‖ < 1} :=
-        fiveChartAtlas_image_of_ne_zero ℂ (1 : Fin 5) (by decide)
-      have hmem : closedUpperHalfPlaneModel.symm 0 ∈
-          {y : ClosedUpperHalfPlane | ‖(y : ℂ)‖ < 1} := by
-        change ‖(closedUpperHalfPlaneModel.symm 0 : ℂ)‖ < 1
-        rw [coe_closedUpperHalfPlaneModel_symm_of_im_nonneg (by simp)]
-        simp
-      change closedUpperHalfPlaneModel.symm 0 ∈ (atlas.image j : Set ClosedUpperHalfPlane)
-      exact hs.symm ▸ hmem
-    have ha : a ∈ realLine := (halfCoord_constantSection a j 0) ▸ h j 0 hzero (by simp)
-    simpa [realLine] using ha
+    let j : Fin (fiveChartAtlas ℂ).n := (1 : Fin 5)
+    have hImage : ((fiveChartAtlas ℂ).image j : Set ClosedUpperHalfPlane) =
+        {y : ClosedUpperHalfPlane | ‖(y : ℂ)‖ < 1} :=
+          fiveChartAtlas_image_of_ne_zero ℂ (1 : Fin 5) (by decide)
+    have hmem : (⟨0, by simp⟩ : ClosedUpperHalfPlane) ∈
+        ((fiveChartAtlas ℂ).image j : Set ClosedUpperHalfPlane) := by
+      rw [hImage]
+      simp
+    have hzero : (0 : ℂ) ∈ (fiveChartAtlas ℂ).halfClosedImage j :=
+      ((fiveChartAtlas ℂ).coe_mem_halfClosedImage (y := ⟨0, by simp⟩)).2 hmem
+    have ha := h j 0 hzero (by simp)
+    rw [halfCoord_constantSection a j 0] at ha
+    simpa using ha
   · intro ha i z _ _
-    rw [halfCoord_constantSection]
-    simpa [realLine] using ha
+    simpa [halfCoord_constantSection] using ha
 
 end TauCeti.Examples.BorderedTraceDisc
