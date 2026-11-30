@@ -187,7 +187,7 @@ theorem iteratedDeriv_expiryTaper_eq_zero_of_notMem_Ioo (hε : 0 ≤ ε) {n : �
     · simp
     rw [mem_Ioo, div_pos_iff_of_pos_right hε, div_lt_one hε]
     exact fun h ↦ ht ⟨by linarith [h.2], by linarith [h.1]⟩
-  simp only [smoothTransition.iteratedDeriv_of_notMem_Ioo hn hθ, mul_zero, smul_zero] at h
+  simp only [smoothTransition.iteratedDeriv_eq_zero_of_notMem_Ioo hn hθ, mul_zero, smul_zero] at h
   rwa [show expiryTaper T ε = fun s ↦ smoothTransition (ε⁻¹ * (T - s)) from
     funext fun s ↦ by rw [expiryTaper_def, div_eq_inv_mul]]
 

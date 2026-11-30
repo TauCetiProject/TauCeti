@@ -69,8 +69,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.one_sub`: reflection exchanges the two plateaus.
 * `Real.smoothTransition.half` and `Real.smoothTransition.hasDerivAt_half`: at the midpoint `1 / 2`
   the smooth transition is `1 / 2` and has slope `2`.
-* `Real.smoothTransition.iteratedDeriv_of_notMem_Ioo`: every derivative of positive order vanishes
-  outside `(0, 1)`, so the transition is flat at both ends.
+* `Real.smoothTransition.iteratedDeriv_eq_zero_of_notMem_Ioo`: every derivative of positive order
+  vanishes outside `(0, 1)`, so the transition is flat at both ends.
 * `Real.smoothTransition.exists_le_mul_abs_pow`: `Real.smoothTransition x ≤ C |x| ^ n`, so the
   transition vanishes at `0` faster than every power.
 * `Real.smoothTransition.deriv_nonneg`: the derivative is nonnegative.
@@ -289,7 +289,7 @@ theorem deriv_half : deriv smoothTransition (1 / 2) = 2 :=
 
 /-- Every derivative of positive order of the smooth transition vanishes outside `(0, 1)`, in
 particular at both ends `0` and `1` of the transition. -/
-theorem iteratedDeriv_of_notMem_Ioo {n : ℕ} (hn : n ≠ 0) {x : ℝ} (hx : x ∉ Ioo 0 1) :
+theorem iteratedDeriv_eq_zero_of_notMem_Ioo {n : ℕ} (hn : n ≠ 0) {x : ℝ} (hx : x ∉ Ioo 0 1) :
     iteratedDeriv n smoothTransition x = 0 := by
   -- The iterated derivative is continuous and vanishes on every open set where the smooth
   -- transition is constant, hence on its closure.
