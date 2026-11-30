@@ -43,6 +43,8 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
 * `TauCeti.Real.hasDerivAt_logIntegral`, `TauCeti.Real.deriv_logIntegral` —
   its derivative `(log x)⁻¹` for `x > 1`.
 * `TauCeti.Real.le_logIntegral` — the elementary lower bound `(x - 2) / log x ≤ Li x`.
+* `TauCeti.Real.logIntegral_le_sub_div_log_two` — the elementary upper bound
+  `Li x ≤ (x - 2) / log 2`.
 * `TauCeti.Real.logIntegral_eq_div_log_sub_add`,
   `TauCeti.Real.logIntegral_eq_mul_sum_sub_mul_sum_add_mul_integral`,
   `TauCeti.Real.isBigO_logIntegral_sub_mul_sum` — the antiderivative identity, exact `n`-fold
@@ -156,6 +158,12 @@ theorem logIntegral_nonneg {x : ℝ} (hx : 2 ≤ x) : 0 ≤ logIntegral x := by
 theorem le_logIntegral {x : ℝ} (hx : 2 ≤ x) : (x - 2) / Real.log x ≤ logIntegral x := by
   rw [logIntegral_def]
   simpa using le_integral_inv_log_pow 1 one_lt_two hx
+
+/-- The elementary upper bound `Li x ≤ (x - 2) / log 2`, by monotonicity of the logarithm. -/
+theorem logIntegral_le_sub_div_log_two {x : ℝ} (hx : 2 ≤ x) :
+    logIntegral x ≤ (x - 2) / Real.log 2 := by
+  rw [logIntegral_def]
+  simpa using integral_inv_log_pow_le 1 one_lt_two hx
 
 /-! ### The asymptotic `Li x ~ x / log x` -/
 
