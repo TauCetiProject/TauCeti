@@ -15,6 +15,7 @@ import TauCeti.Data.ENat.ENNReal
 import TauCeti.Analysis.InnerProductSpace.NormDet
 import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -56,7 +57,7 @@ negative.
 * `LipschitzWith.ae_finite_inter_preimage_singleton`: a finite-volume parameter set has finite
   fibers almost everywhere.
 * `TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul`: signed area on
-  measurable regions for Lipschitz maps.
+  measurable regions for measurable maps.
 * `TauCeti.measurable_encard_inter_preimage_singleton`: fibre counts over a set of regular points
   are measurable.
 * `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`: on a set of regular points,
@@ -507,10 +508,11 @@ theorem integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul (hs : Measurab
   refine h.congr (hfin.mono fun y hy ↦ ?_)
   simp [← hy.cast_ncard_eq]
 
-/-- On a measurable region, a Lipschitz map integrates the signed determinant against a
-test function by counting the positive and negative regular preimages in that region. -/
+/-- On a measurable region, a measurable map integrates the signed determinant of its totalized
+derivative against a test function by counting the positive and negative regular preimages in that
+region. -/
 theorem setIntegral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul
-    {K : ℝ≥0} (hf : LipschitzWith K f) (hs : MeasurableSet s)
+    (hfm : Measurable f) (hs : MeasurableSet s)
     (hfin : ∀ᵐ y, (s ∩ f ⁻¹' {y}).Finite) {g : E → F} (hg : StronglyMeasurable g)
     (hint : IntegrableOn (fun x ↦ (fderiv ℝ f x).det • g (f x)) s) :
     let P := s ∩ {x | DifferentiableAt ℝ f x ∧ 0 < (fderiv ℝ f x).det}
@@ -522,7 +524,6 @@ theorem setIntegral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul
   have hD := measurableSet_of_differentiableAt ℝ f
   have hP : MeasurableSet P := hs.inter (hD.inter (measurableSet_lt measurable_const hJ))
   have hN : MeasurableSet N := hs.inter (hD.inter (measurableSet_lt hJ measurable_const))
-  have hfm := hf.continuous.measurable
   have hfinP : ∀ᵐ y, (P ∩ f ⁻¹' {y}).Finite :=
     hfin.mono fun y hy ↦ hy.subset (inter_subset_inter_left _ inter_subset_left)
   have hfinN : ∀ᵐ y, (N ∩ f ⁻¹' {y}).Finite :=
@@ -531,35 +532,32 @@ theorem setIntegral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul
   have hdN (x : E) (hx : x ∈ N) := hx.2.1
   have hpos (x : E) (hx : x ∈ P) := hx.2.2
   have hneg (x : E) (hx : x ∈ N) := hx.2.2
-  have hIP := hint.mono_set (show P ⊆ s from inter_subset_left)
-  have hIN := hint.mono_set (show N ⊆ s from inter_subset_left)
+  have hPs : P ⊆ s := inter_subset_left
+  have hNs : N ⊆ s := inter_subset_left
   have hintP : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) P :=
-    hIP.congr_fun (fun x hx ↦ by rw [abs_of_pos (hpos x hx)]) hP
+    (hint.mono_set hPs).congr_fun (fun x hx ↦ by rw [abs_of_pos (hpos x hx)]) hP
   have hintN : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) N :=
-    hIN.neg.congr_fun (fun x hx ↦ by simp only [abs_of_neg (hneg x hx), neg_smul, Pi.neg_apply]) hN
-  have hd0 : ∀ᵐ x, x ∈ s \ (P ∪ N) → (fderiv ℝ f x).det • g (f x) = 0 := by
-    filter_upwards [hf.ae_differentiableAt] with x hx hx'
-    have hle : (fderiv ℝ f x).det ≤ 0 :=
-      le_of_not_gt fun h ↦ hx'.2 (Or.inl ⟨hx'.1, hx, h⟩)
-    have hge : 0 ≤ (fderiv ℝ f x).det :=
-      le_of_not_gt fun h ↦ hx'.2 (Or.inr ⟨hx'.1, hx, h⟩)
-    rw [le_antisymm hle hge, zero_smul]
-  have hPN : Disjoint P N :=
-    disjoint_left.2 fun x hxP hxN ↦ lt_asymm (hpos x hxP) (hneg x hxN)
+    (hint.mono_set hNs).neg.congr_fun
+      (fun x hx ↦ by simp only [abs_of_neg (hneg x hx), neg_smul, Pi.neg_apply]) hN
+  -- Off `P ∪ N` the determinant vanishes: a nonzero determinant forces differentiability.
+  have hd0 : ∀ x ∈ s \ (P ∪ N), (fderiv ℝ f x).det • g (f x) = 0 := fun x hx ↦ by
+    by_contra h
+    obtain hlt | hgt := (left_ne_zero_of_smul h).lt_or_gt
+    · exact hx.2 (Or.inr ⟨hx.1, differentiableAt_of_det_fderiv_ne_zero hlt.ne, hlt⟩)
+    · exact hx.2 (Or.inl ⟨hx.1, differentiableAt_of_det_fderiv_ne_zero hgt.ne', hgt⟩)
+  have hPN : Disjoint P N := disjoint_left.2 fun x hxP hxN ↦ lt_asymm (hpos x hxP) (hneg x hxN)
   rw [setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hs.nullMeasurableSet
-      (union_subset inter_subset_left inter_subset_left) hd0,
-    setIntegral_union hPN hN hIP hIN]
+      (union_subset hPs hNs) (ae_of_all _ hd0),
+    setIntegral_union hPN hN (hint.mono_set hPs) (hint.mono_set hNs)]
   have eP := setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul hP hfm hdP
     (fun x hx ↦ ne_of_gt (hpos x hx)) hfinP hg
   have eN := setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul hN hfm hdN
     (fun x hx ↦ ne_of_lt (hneg x hx)) hfinN hg
-  have eqP :
-      (∫ x in P, (fderiv ℝ f x).det • g (f x)) =
-        ∫ x in P, |(fderiv ℝ f x).det| • g (f x) :=
+  have eqP : (∫ x in P, (fderiv ℝ f x).det • g (f x)) =
+      ∫ x in P, |(fderiv ℝ f x).det| • g (f x) :=
     setIntegral_congr_fun hP fun x hx ↦ by rw [abs_of_pos (hpos x hx)]
-  have eqN :
-      (∫ x in N, (fderiv ℝ f x).det • g (f x)) =
-        ∫ x in N, -(|(fderiv ℝ f x).det| • g (f x)) :=
+  have eqN : (∫ x in N, (fderiv ℝ f x).det • g (f x)) =
+      ∫ x in N, -(|(fderiv ℝ f x).det| • g (f x)) :=
     setIntegral_congr_fun hN fun x hx ↦ by rw [abs_of_neg (hneg x hx), neg_smul, neg_neg]
   rw [eqP, eqN, integral_neg, eP, eN, ← sub_eq_add_neg]
   simp_rw [sub_smul]
