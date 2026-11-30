@@ -12,7 +12,13 @@ import TauCeti.Analysis.LocallyConvex.WithSeminorms
 /-!
 # Real continuous functionals on the smooth-vector topology
 
-A continuous real functional factors through one finite derived-word jet.
+A continuous real functional on the word-seminorm space factors through one finite
+derived-word jet (`ContRepresentation.LieSmoothSpace.exists_comp_wordJet_eq`). The factor is a
+continuous real functional on the whole finite product `BoundedWord ι k → V` of copies of the
+ambient normed space, not only on the range of the jet. So a property of maps into `V` that is
+preserved by finite products and continuous linear maps, such as smoothness of an orbit, passes
+from the coordinates of the jet to the original functional.
+
 First `Seminorm.bound_of_continuous` controls the functional by finitely many
 word seminorms. Hahn–Banach then extends its factor on the range of the jet
 with `LinearMap.exists_comp_eq_of_norm_le`. Compare van Dijk, Neeb, Salmasian,
@@ -31,8 +37,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
-  [IsScalarTower ℝ 𝕜 V]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
   {π : ContRepresentation 𝕜 G V} {ι : Type*} [Fintype ι]
   {X : ι → LeftInvariantDerivation I G}
 
@@ -67,8 +72,11 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
         simpa only [p, Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply,
           NNReal.smul_def, smul_eq_mul] using hC z
       _ ≤ (C : ℝ) * q k z := mul_le_mul_of_nonneg_left (hsup z) C.coe_nonneg
-      _ ≤ (C : ℝ) * ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) :=
-        mul_le_mul_of_nonneg_left (seminormFamily_le_card_mul_norm_wordJet k z) C.coe_nonneg
+      _ ≤ (C : ℝ) * ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) := by
+        have hj : q k z ≤ (Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖ := by
+          simpa only [q, J, Seminorm.coe_restrictScalars, LinearMap.restrictScalars_apply] using
+            seminormFamily_le_card_mul_norm_wordJet k z
+        exact mul_le_mul_of_nonneg_left hj C.coe_nonneg
       _ = D * ‖J z‖ := (mul_assoc _ _ _).symm
   obtain ⟨L, hL, -⟩ := ℓ.toLinearMap.exists_comp_eq_of_norm_le J (by positivity) hbound
   exact ⟨k, L, hL⟩

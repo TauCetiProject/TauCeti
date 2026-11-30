@@ -12,8 +12,13 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 # Smoothness of translated derived words
 
 Every derived word evaluated on a translated smooth vector gives a smooth orbit
-coordinate with values in the original normed space. The proof uses
-`wordAction_mul_lieSmoothVectorsAction` in its pointwise form.
+coordinate with values in the original normed space
+(`ContRepresentation.contMDiff_wordAction_lieSmoothVectorsAction_apply`). The theorem allows
+an arbitrary family of derivations, with no finiteness or spanning hypothesis. For a finite
+family, finitely many of these coordinates assemble into a smooth orbit of a finite word jet,
+which is how `TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.SmoothOrbit`
+tests the lifted orbit against continuous real functionals. The proof rewrites the translated
+word by `wordAction_mul_lieSmoothVectorsAction` in its pointwise form.
 -/
 
 open scoped ContDiff Manifold
@@ -27,7 +32,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {R : Type*} [CommRing R] [Algebra ℝ R] [Module R V] [IsScalarTower ℝ R V]
-  [SMulCommClass ℝ R V] [ContinuousConstSMul R V]
+  [ContinuousConstSMul R V]
   {π : ContRepresentation R G V} {ι : Type*}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -50,9 +55,11 @@ private theorem contMDiff_translate_varyingWord [T2Space G]
     let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
     have h (i : _) : ContMDiff I 𝓘(ℝ, V) ∞ fun g ↦
         (b.repr (Y g j) i) • π g
-          (L (lieSmoothVectorsDerivative I π (b i) (wordAction I π (Y g) w v)) : V) :=
-      ((b.coord i).toContinuousLinearMap.contDiff.contMDiff.comp (hY j)).smul
-        (ih (L ∘ₗ lieSmoothVectorsDerivative I π (b i)))
+          (L (lieSmoothVectorsDerivative I π (b i) (wordAction I π (Y g) w v)) : V) := by
+      simpa only [Pi.smul_def', Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
+        Module.Basis.coord_apply, LinearMap.comp_apply] using
+        ((b.coord i).toContinuousLinearMap.contDiff.contMDiff.comp (hY j)).smul
+          (ih (L ∘ₗ lieSmoothVectorsDerivative I π (b i)))
     refine (ContMDiff.sum (t := Finset.univ) fun i _ ↦ h i).congr fun g ↦ ?_
     rw [wordAction_cons, mul_apply_eq_comp]
     conv_lhs => rw [← b.sum_repr (Y g j), lieSmoothVectorsDerivative_sum_smul]
