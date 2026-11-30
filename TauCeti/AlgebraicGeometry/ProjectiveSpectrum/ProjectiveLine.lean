@@ -332,25 +332,12 @@ theorem natDegree_dehomogenize_le (i : Fin 2) {j : ℕ} {p : _root_.SymmetricAlg
 
 /-! ### The standard affine charts -/
 
-/-- The chart rings away from equal elements agree; this reads the chart ring at the standard
-basis vector `eᵢ` as the chart ring at `Xᵢ`. -/
-private noncomputable def awayEquivOfEq {x y : _root_.SymmetricAlgebra R (Fin 2 → R)}
-    (h : x = y) : Away 𝒜 x ≃ₐ[R] Away 𝒜 y :=
-  h ▸ AlgEquiv.refl
-
-/-- Transport along `x = y` keeps the fraction `a / xⁿ` unchanged. -/
-private theorem awayEquivOfEq_mk {x y : _root_.SymmetricAlgebra R (Fin 2 → R)} (h : x = y)
-    (hx : x ∈ 𝒜 1) {n : ℕ} {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 (n • 1)) :
-    awayEquivOfEq R h (Away.mk 𝒜 hx n a ha) = Away.mk 𝒜 (h ▸ hx) n a ha := by
-  subst h
-  rfl
-
 /-- **The chart ring of `D₊(Xᵢ)` is a polynomial ring**: dehomogenization identifies the
 degree-zero part `R[X₀, X₁]_(Xᵢ)` of the localization away from `Xᵢ` with `R[X]`. This is the
 chart isomorphism `Module.Basis.symmetricAlgebraAwayEquiv` at the standard basis vector `eᵢ`, with
 its single variable renamed `X`. -/
 noncomputable def awayEquivPolynomial (i : Fin 2) : Away 𝒜 (coord R i) ≃ₐ[R] R[X] :=
-  ((awayEquivOfEq R (coord_eq_ι_basisFun R i)).trans
+  ((Away.equivOfEq 𝒜 (coord_eq_ι_basisFun R i)).trans
     ((Pi.basisFun R (Fin 2)).symmetricAlgebraAwayEquiv i)).trans (mvPolynomialEquiv R i)
 
 /-- The chart isomorphism sends `p / Xᵢⁿ` to the dehomogenization of `p`. -/
@@ -358,7 +345,7 @@ noncomputable def awayEquivPolynomial (i : Fin 2) : Away 𝒜 (coord R i) ≃ₐ
 theorem awayEquivPolynomial_mk (i : Fin 2) {n : ℕ} {a : _root_.SymmetricAlgebra R (Fin 2 → R)}
     (ha : a ∈ 𝒜 (n • 1)) :
     awayEquivPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a := by
-  simp [awayEquivPolynomial, awayEquivOfEq_mk, dehomogenize]
+  simp [awayEquivPolynomial, dehomogenize]
 
 /-- **Dehomogenization is injective on forms of a fixed degree**: a form of degree `j` vanishes
 once it does after setting `Xᵢ = 1`. -/
