@@ -1041,10 +1041,8 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
     (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le hreg₁ hn₁ hn h₁ hreg₂ hn₂
     Quotient.mk_surjective (hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN)
     (hμ.quotientMk_eq_smul_quotientMk_subtypeLevel hN) hμ₁
-    Quotient.mk_surjective (fun _ _ ↦ by rw [Quotient.eq, orbitRel_levelSubMulAction_iff,
-      MulAction.orbitRel_apply, MulAction.mem_orbit_iff])
-    Quotient.mk_surjective (fun _ _ ↦ by rw [Quotient.eq, orbitRel_levelSubMulAction_iff,
-      MulAction.orbitRel_apply, MulAction.mem_orbit_iff])
+    Quotient.mk_surjective h₁.quotientMk_eq_quotientMk_iff_levelSubMulAction
+    Quotient.mk_surjective hμ.quotientMk_eq_quotientMk_iff_levelSubMulAction
     (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
       (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN)
     (h₁.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂)
