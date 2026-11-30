@@ -26,6 +26,8 @@ Integrability and exact evaluation of complex Laplace transforms on `(0, ∞)`:
   `|E v| ≤ C * Real.exp v` on `[0, ∞)` and that `∫ v in Set.Ioi 0, E v * exp ((1 - s) * v)`
   continues from `2 < s.re` to a meromorphic function on `ℂ` with at most simple poles of residue
   `r ρ` in `0 < ρ.re`.
+* `TauCeti.isPolar_const_one`: witness that `E v = 1` is polar with continuation `Φ(s) = (s - 1)⁻¹`
+  and residue `1` at `ρ = 1` and `0` elsewhere.
 
 ## Provenance
 
@@ -89,5 +91,32 @@ def IsPolar (E : ℝ → ℝ) (r : ℂ → ℂ) : Prop :=
     (∀ v ≥ (0 : ℝ), |E v| ≤ C * Real.exp v) ∧
     (∀ s : ℂ, 2 < s.re → Φ s = ∫ v : ℝ in Ioi 0, (E v : ℂ) * Complex.exp ((1 - s) * v)) ∧
     ∀ ρ : ℂ, 0 < ρ.re → Tendsto (fun z ↦ (z - ρ) * Φ z) (𝓝[≠] ρ) (𝓝 (r ρ))
+
+/-- The constant function `1` is polar with continuation `s ↦ (s - 1)⁻¹` and residue `1` at `1`
+and `0` elsewhere. -/
+theorem isPolar_const_one :
+    IsPolar (fun _ ↦ (1 : ℝ)) (fun ρ ↦ if ρ = 1 then 1 else 0) := by
+  classical
+  refine ⟨measurable_const, 1, fun s ↦ (s - 1)⁻¹, ?_, ?_, ?_, ?_⟩
+  · intro s
+    fun_prop
+  · intro v hv
+    simpa using Real.one_le_exp hv
+  · intro s hs
+    have hre : 0 < (s - 1).re := by simp; linarith
+    have h := integral_pow_mul_exp_neg_mul_Ioi hre 0
+    simpa [neg_sub] using h.symm
+  · intro ρ _
+    by_cases hρ : ρ = 1
+    · subst hρ
+      simp only [↓reduceIte]
+      have h_ev : (fun z : ℂ ↦ (z - 1) * (z - 1)⁻¹) =ᶠ[𝓝[≠] (1 : ℂ)] fun _ ↦ (1 : ℂ) :=
+        eventually_nhdsWithin_of_forall fun z hz ↦ mul_inv_cancel₀ (sub_ne_zero.mpr hz)
+      exact tendsto_const_nhds.congr' h_ev.symm
+    · simp only [hρ, ↓reduceIte]
+      have hcont : ContinuousAt (fun z : ℂ ↦ (z - ρ) * (z - 1)⁻¹) ρ :=
+        (continuousAt_id.sub continuousAt_const).mul
+          ((continuousAt_id.sub continuousAt_const).inv₀ (sub_ne_zero.mpr hρ))
+      simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
 
 end TauCeti
