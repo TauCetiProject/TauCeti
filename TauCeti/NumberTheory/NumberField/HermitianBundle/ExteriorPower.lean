@@ -41,10 +41,10 @@ vector bundle of higher rank.
 * `TauCeti.HermitianMetric.exteriorPower_form_tmul_ιMulti`: the Gram-determinant formula.
 * `TauCeti.HermitianMetric.ext_ιMulti`: metrics on `⋀ⁿ E` are determined by their values on
   decomposable vectors.
-* `TauCeti.HermitianMetric.exteriorPowerBaseChangeIso`: the canonical comparison
-  `TauCeti.exteriorPower.equivBaseChange` preserves the Gram metrics after scalar extension.
 * `TauCeti.HermitianMetric.exteriorPower_rescale`: `⋀ⁿ (Ē(c)) = (⋀ⁿ Ē)(n c)`.
 * `TauCeti.HermitianBundle.rank_det`: the determinant of a hermitian vector bundle is a line.
+* `TauCeti.HermitianMetric.exteriorPowerBaseChangeIso`: the canonical comparison
+  `TauCeti.exteriorPower.equivBaseChange` preserves the Gram metrics after scalar extension.
 * `TauCeti.HermitianBundle.detBaseChangeIso`: the top-degree exterior-power comparison and
   `TauCeti.HermitianBundle.rank_baseChange` identify the determinant before and after base change.
   The formula `TauCeti.HermitianBundle.detBaseChangeIso_tmul_ιMulti` computes this isometry on
@@ -420,12 +420,12 @@ theorem detBaseChangeIso_tmul_ιMulti (E : HermitianBundle K) (a : 𝓞 L) (x : 
       a • exteriorPower.ιMulti (𝓞 L) (E.baseChange (L := L)).rank
         (fun i ↦ (1 : 𝓞 L) ⊗ₜ x (Fin.cast (E.rank_baseChange (L := L)) i)) := by
   refine (DFunLike.congr_fun (E.toLinearEquiv_detBaseChangeIso (L := L)) _).trans ?_
-  -- The projection is stated on the bundled determinant carriers.
-  erw [LinearEquiv.trans_apply,
-    HermitianMetric.IsometryEquiv.coe_toLinearEquiv (E.metric.exteriorPowerBaseChangeIso E.rank),
-    HermitianMetric.exteriorPowerBaseChangeIso_tmul_ιMulti, map_smul,
-    exteriorPower.ofEq_ιMulti (E.rank_baseChange (L := L)).symm]
-  rfl
+  refine (LinearEquiv.trans_apply _).trans ?_
+  refine (congrArg _ (E.metric.exteriorPowerBaseChangeIso_tmul_ιMulti E.rank a x)).trans ?_
+  refine (LinearEquiv.map_smul (N₂ := ⋀[𝓞 L]^(E.baseChange (L := L)).rank
+    (𝓞 L ⊗[𝓞 K] E)) _ a _).trans ?_
+  exact congrArg (a • ·) (exteriorPower.ofEq_ιMulti (R := 𝓞 L)
+    (E.rank_baseChange (L := L)).symm (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i))
 
 end HermitianBundle
 
