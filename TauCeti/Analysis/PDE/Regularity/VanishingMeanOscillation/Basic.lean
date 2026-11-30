@@ -11,11 +11,13 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -100,6 +102,8 @@ functions whose gradient vanishes outside a small ball, so the work is the local
 * `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`: the interior
   `W^{1,p}` estimate, `2 < p < ∞`, for coefficients of small mean oscillation below a radius, with
   the `L²` norm of `∇u` on the right.
+* `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_norm_sub_le`: the same estimate on a
+  ball where the coefficients are uniformly close to a constant elliptic matrix.
 * `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le`: the same estimate
   for uniformly elliptic coefficients, with the `Lᵖ` norm of `u` on the right.
 * `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`: the `W^{1,p}` estimate
@@ -388,9 +392,11 @@ section Step
 
 variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-- The `Lᵖ` norm of the divergence datum `ζ G + v a ∇ζ` of a cutoff, for `|ζ| ≤ 1` and
-`‖∇ζ‖ ≤ L`. -/
-private theorem eLpNorm_indicator_cutoffField_le
+/-- On a measurable set `V`, the divergence datum `ζ G + v (a ∇ζ)` cut off to `V` satisfies
+`‖1_V (ζ G + v (a ∇ζ))‖_{Lᵖ} ≤ ‖G‖_{Lᵖ(V)} + Λ L ‖v‖_{Lᵖ(V)}`, for a cutoff `ζ` with
+`|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, and a coefficient field `a` whose bilinear forms have norm at most
+`Λ`. -/
+theorem eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -421,8 +427,11 @@ private theorem eLpNorm_indicator_cutoffField_le
     gcongr
     exact (norm_toEuclideanCLM_apply_le _ _).trans (by gcongr; exacts [hbd y, hgradL y])
 
-/-- The `L^q` norm of the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff, for `‖∇ζ‖ ≤ L`. -/
-private theorem eLpNorm_indicator_cutoffForcing_le
+/-- On a measurable set `V`, the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫` cut off to `V` satisfies
+`‖1_V (⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫)‖_{L^q} ≤ L ‖G‖_{L^q(V)} + Λ L ‖g‖_{L^q(V)}`, for any vector
+fields `G` and `g`, a function `ζ` with `‖∇ζ‖ ≤ L`, and a coefficient field `a` whose bilinear
+forms have norm at most `Λ`. -/
+theorem eLpNorm_indicator_inner_sub_matrixBilinearForm_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {q : ℝ≥0∞} [Fact (1 ≤ q)]
@@ -535,9 +544,9 @@ theorem exists_wholeSpace_cutoff
     ⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y)
   have hvc : MemLp (fun x => W1p.value u x - c) p (volume.restrict (ball x₀ t)) :=
     hv.sub (memLp_const c)
-  have hG₁le := eLpNorm_indicator_cutoffField_le (p := p) ha hbd hU hζ.continuous hζ1 hgζ
-    hgradL hG.aestronglyMeasurable hvc.aestronglyMeasurable
-  have hhle := eLpNorm_indicator_cutoffForcing_le (q := q) ha hbd hU hgζ hgradL
+  have hG₁le := eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le (p := p) ha hbd hU hζ.continuous
+    hζ1 hgζ hgradL hG.aestronglyMeasurable hvc.aestronglyMeasurable
+  have hhle := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := q) ha hbd hU hgζ hgradL
     hG.aestronglyMeasurable hg.aestronglyMeasurable
   have hG₁ : MemLp G₁ p volume :=
     hG₁le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
@@ -953,6 +962,87 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le {p : ℝ≥
     fun {a r₀} ha hbd hosc {Ω x₀ R} hR hRr₀ hball u G hu hv hg hG => ?_⟩
   exact eLpNorm_ball_half_le_of_step hp hθ0 hθ1 hqinv hδ0 hC₁ habs hR hg hG
     (fun hs hst htR => hstep ha hbd hosc hRr₀ hball u G hu hv hg hG hs hst htR)
+
+/-- **The local `W^{1,p}` estimate at an interior point, near an elliptic matrix.** Let
+`2 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ`
+and `Λ`, with the following property. Let `B(x₀, ρ) ⊆ Ω`, let `A` be a constant matrix, uniformly
+elliptic with constants `λ, Λ`, and let `a` be measurable on `B(x₀, ρ)` with bilinear form within
+`δ` of that of `A` there. If `u ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, and `u`, `∇u`
+and `G` lie in `Lᵖ(B(x₀, ρ))`, then
+
+`‖∇u‖_{Lᵖ(B(x₀, ρ/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(B(x₀, ρ))})`.
+
+The coefficient equal to `a` on the ball and to `A` elsewhere is within `δ` of `A` everywhere, so
+the interior estimate for coefficients of small mean oscillation applies to the restriction of `u`
+to the ball. -/
+theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_norm_sub_le {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {ρ : ℝ}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+        0 < ρ → ball x₀ ρ ⊆ Ω → AEStronglyMeasurable a (volume.restrict (ball x₀ ρ)) →
+        UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => A) lam Lam →
+        (∀ x ∈ ball x₀ ρ, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) →
+          MemLp (W1p.value u) p (volume.restrict (ball x₀ ρ)) →
+          MemLp (W1p.gradient u) p (volume.restrict (ball x₀ ρ)) →
+          MemLp G p (volume.restrict (ball x₀ ρ)) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (ρ / 2))) ≤
+            C * (eLpNorm G p (volume.restrict (ball x₀ ρ)) +
+              volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
+                eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ ρ))) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le (n := n) hp hp_top lam (Lam + 1)
+  have hm : 0 ≤ min δ 1 := (lt_min hδ one_pos).le
+  refine ⟨C, min δ 1, lt_min hδ one_pos, ?_⟩
+  intro Ω x₀ ρ a A hρ hball ham hA haA u G hu hvp hgp hGp
+  classical
+  let B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball x₀ ρ, isOpen_ball⟩
+  have hBΩ : B ≤ Ω := hball
+  have : IsFiniteMeasure (volume.restrict (ball x₀ ρ)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  -- The coefficient equal to `a` on the ball and to `A` elsewhere is within `min δ 1` of `A`.
+  set a' := (ball x₀ ρ).piecewise a (fun _ => A) with ha'def
+  have ha'A (y : EuclideanSpace ℝ (Fin (n + 1))) :
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ 1 := by
+    by_cases hy : y ∈ ball x₀ ρ
+    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
+      exact haA y hy
+    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
+      refine ContinuousLinearMap.opNorm_le_bound₂ _ hm fun η ξ => ?_
+      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
+      positivity
+  have ha'm : AEStronglyMeasurable a' volume :=
+    ham.piecewise measurableSet_ball.nullMeasurableSet aestronglyMeasurable_const
+  -- The restriction of `u` to the ball solves the equation with `a'`.
+  have hbd (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ ball x₀ ρ) :
+      ‖matrixBilinearForm (a x)‖ ≤ Lam + 1 :=
+    hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((haA x hx).trans (min_le_right _ _))
+  have hu' := forall_energyFormH1_restrictL_eq_of_eqOn hBΩ
+    (fun x hx => piecewise_eq_of_mem _ _ _ hx : EqOn a' a (ball x₀ ρ))
+    (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + 1) ham hbd hu (hGp.mono_exponent hp.le)
+  have hosc (c : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ) (_ : 0 < r) (_ : r ≤ 4 * ρ) :
+      ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (ball c r) (fun _ => A') lam (Lam + 1) ∧
+          ⨍ x in ball c r, ‖matrixBilinearForm (a' x) - matrixBilinearForm A'‖ ≤ δ :=
+    ⟨A, (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith),
+      (Real.le_norm_self _).trans ((norm_setAverage_le_of_norm_le_const hm fun x _ => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        exact ha'A x).trans (min_le_left _ _))⟩
+  have hmain := h ha'm
+    (fun x => hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((ha'A x).trans (min_le_right _ _)))
+    hosc (Ω := B) (x₀ := x₀) hρ le_rfl subset_rfl (W1p.restrictL hBΩ u) G hu'
+    (hvp.ae_eq (W1p.value_restrictL_ae hBΩ u).symm)
+    (hgp.ae_eq (W1p.gradient_restrictL_ae hBΩ u).symm) hGp
+  -- On the ball the gradient of the restriction is that of `u`.
+  have hg' : W1p.gradient (W1p.restrictL hBΩ u) =ᵐ[volume.restrict (ball x₀ ρ)] W1p.gradient u :=
+    W1p.gradient_restrictL_ae hBΩ u
+  rwa [eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
+    (ball_subset_ball (by linarith)) hg'), eLpNorm_congr_ae hg'] at hmain
 
 /-! ### The lower-order term in `Lᵖ`, and the estimate on the whole space -/
 
