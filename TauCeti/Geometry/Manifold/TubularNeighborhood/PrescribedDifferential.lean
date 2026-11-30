@@ -563,7 +563,6 @@ private theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian [
   let := i.normalSpaceFiberBundle hn hdim
   let ν : Q → Type _ := fun q ↦ i.isImmersion.NormalSpace q hn
   let : RiemannianBundle ν := ⟨i.normalRiemannianMetric hn⟩
-  let : ∀ q, NormedAddCommGroup (ν q) := fun q ↦ inferInstance
   have hd (q : Q) (a : Γ) : MDifferentiableAt J J (fun x : M ↦ a • x) (i q) :=
     ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) a _
   -- `Φ_M`: the equivariant normal-exponential coordinates around the image of `i`, inside `O`.
