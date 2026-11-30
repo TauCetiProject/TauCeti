@@ -20,12 +20,12 @@ are additional losses, with different formulas below and above the depth thresho
 bounds here sum all three types of losses with weight `log p`, over any eligible subset
 of the primes.
 
-The decomposition into losses follows L. Alpöge's
-`Formalism.MainNotions.AuxBlock8.Pf.G5.PrimeSumNumericFacts` in
-[`SecondConstantNonneg.lean`][second-constant], and the weighted prime-sum bound that the three
-estimates feed follows his `Formalism.MainNotions.AuxBlock8.WeightedPrimeSumBound` in
-[`SmallOrderPrimes.lean`][small-order], both in his Lean formalization of the Riemann hypothesis
-for Dirichlet L-functions.
+Both sources are in L. Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet
+L-functions. The rounding and sandwich estimates bound the two served-prime sums of his
+`Formalism.MainNotions.AuxBlock8.WeightedPrimeSumBound` in [`SmallOrderPrimes.lean`][small-order].
+The decomposition of the losses below the intermediate cutoff, with the `log 4 * P` and
+`log 4 * X` budgets, follows his `Formalism.MainNotions.AuxBlock8.Pf.G5.PrimeSumNumericFacts` in
+[`SecondConstantNonneg.lean`][second-constant].
 
 [second-constant]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/LogarithmicSums/SecondConstantNonneg.lean
 [small-order]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/SmallOrderPrimes.lean
