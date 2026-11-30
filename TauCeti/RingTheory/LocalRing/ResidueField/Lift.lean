@@ -15,7 +15,7 @@ import Mathlib.RingTheory.LocalRing.Quotient
 /-!
 # Lifting separable minimal polynomials from the residue field of a local ring
 
-For a local ring `R`, a nontrivial commutative `ResidueField R`-algebra `Ω`, and an element
+For a local ring `R`, a commutative `ResidueField R`-algebra `Ω`, and an element
 `α : Ω` separable over `ResidueField R`, the minimal polynomial of `α` lifts to a monic polynomial
 over `R` whose reduction has `α` as a simple root. When `S` is a local `R`-algebra and `a : S` has
 residue class separable over `ResidueField R`, `a` is therefore a simple root of a polynomial over
@@ -41,19 +41,22 @@ namespace TauCeti.IsLocalRing
 ring `R` gives a monic polynomial `p : R[X]` reducing to `minpoly (ResidueField R) α` whose
 reduction has `α` as a simple root. -/
 theorem exists_monic_lifts_minpoly_of_isSeparable {R Ω : Type*} [CommRing R] [IsLocalRing R]
-    [CommRing Ω] [Nontrivial Ω] [Algebra (ResidueField R) Ω] (α : Ω)
+    [CommRing Ω] [Algebra (ResidueField R) Ω] (α : Ω)
     (hsep : IsSeparable (ResidueField R) α) :
     ∃ p : R[X], p.Monic ∧ p.map (residue R) = minpoly (ResidueField R) α ∧
-      aeval α (p.map (residue R)) = 0 ∧ aeval α ((derivative p).map (residue R)) ≠ 0 := by
+      aeval α (p.map (residue R)) = 0 ∧ IsUnit (aeval α ((derivative p).map (residue R))) := by
   obtain ⟨p, hp, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic
     ((lifts_iff_coeff_lifts (f := residue R)
       (minpoly (ResidueField R) α)).mpr fun _ ↦ Ideal.Quotient.mk_surjective _)
     (minpoly.monic hsep.isIntegral)
   have hroot : aeval α (p.map (residue R)) = 0 := by
     rw [hp, minpoly.aeval]
-  have hderiv : aeval α ((derivative p).map (residue R)) ≠ 0 := by
+  have hderiv : IsUnit (aeval α ((derivative p).map (residue R))) := by
     rw [← derivative_map, hp]
-    exact hsep.aeval_derivative_ne_zero (minpoly.aeval _ _)
+    obtain ⟨a, b, e⟩ := hsep
+    apply_fun aeval α at e
+    simp only [map_add, map_mul, minpoly.aeval, mul_zero, zero_add, map_one] at e
+    exact .of_mul_eq_one_right _ e
   exact ⟨p, hmonic, hp, hroot, hderiv⟩
 
 variable {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
@@ -77,6 +80,7 @@ theorem exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (a : S)
     (R := R) (residue S a) hsep
   refine ⟨g, ?_, ?_⟩
   · rwa [← residue_eq_zero_iff, map_aeval_eq_aeval_map residue_comp_algebraMap]
-  · rwa [← residue_ne_zero_iff_isUnit, map_aeval_eq_aeval_map residue_comp_algebraMap]
+  · rwa [← residue_ne_zero_iff_isUnit, ← isUnit_iff_ne_zero,
+      map_aeval_eq_aeval_map residue_comp_algebraMap]
 
 end TauCeti.IsLocalRing

@@ -146,7 +146,7 @@ theorem toTarget_surjective : Function.Surjective (toTarget R Ω) := by
   rw [← IsLocalRing.ResidueField.algebraMap_eq, aeval_map_algebraMap] at hroot hderiv
   let P : StandardEtalePair R :=
     { f := p, monic_f := hmonic, g := derivative p, cond := ⟨1, 0, 1, by simp⟩ }
-  have hP : P.HasMap α := ⟨hroot, isUnit_iff_ne_zero.mpr hderiv⟩
+  have hP : P.HasMap α := ⟨hroot, hderiv⟩
   obtain ⟨f, hf⟩ := (toTarget_comp_bijective R Ω P.Ring).2 (P.lift α hP)
   exact ⟨f P.X, by rw [← AlgHom.comp_apply, hf, P.lift_X]⟩
 
