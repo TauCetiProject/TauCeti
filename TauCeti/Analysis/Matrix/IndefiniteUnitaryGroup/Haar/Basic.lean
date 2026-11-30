@@ -14,7 +14,6 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.MeasureTheory.Group.LIntegral
-import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 
 /-!
 # The Cayley measure is a Haar measure on the unitary group of a Hermitian form
