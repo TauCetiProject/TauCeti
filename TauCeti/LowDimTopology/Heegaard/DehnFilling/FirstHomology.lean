@@ -304,8 +304,7 @@ theorem LensSpace.nonempty_linearEquiv_zmod_firstHomology (p : ℕ) [NeZero p]
     Nonempty (((singularChains ℤ).obj (TopCat.of (LensSpace p ℓ))).homology 1 ≃ₗ[ℤ] ZMod p) := by
   -- `ℓ₁ = -q ℓ₀` for an integer `q` lifting `-ℓ₁ ℓ₀⁻¹`, a unit modulo `p`.
   obtain ⟨q, hq⟩ := ZMod.intCast_surjective ((-(ℓ 1 * (ℓ 0)⁻¹) : (ZMod p)ˣ) : ZMod p)
-  have hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0 := by
-    rw [hq, Units.val_neg, Units.val_mul, neg_neg, mul_assoc, Units.inv_mul, mul_one]
+  have hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0 := by simp [hq]
   obtain ⟨s, t, hst⟩ := (ZMod.isUnit_intCast_iff_isCoprime q p).1 (hq ▸ Units.isUnit _)
   have hs : isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.value
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
