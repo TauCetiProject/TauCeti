@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
-public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
@@ -77,17 +76,6 @@ open Polynomial IsLocalRing
 open scoped IntermediateField
 
 namespace TauCeti
-
-/-- The binomial `X ^ q + π X` is a Lubin–Tate polynomial for `π` when `π` lies in the maximal
-ideal and `q ≥ 2`. -/
-theorem isLubinTatePolynomial_uniformizerPolynomial {O : Type*} [CommRing O] [IsLocalRing O]
-    {π : O} (hπ : π ∈ maximalIdeal O) {q : ℕ} (hq : 2 ≤ q) :
-    IsLubinTatePolynomial π q (LubinTate.uniformizerPolynomial π q) where
-  monic := by
-    simpa using (LubinTate.isMonicOfDegree_iterate_comp_uniformizerPolynomial π q 1 hq).monic
-  isLubinTateSeries := by
-    rw [LubinTate.coe_uniformizerPolynomial]
-    exact isLubinTateSeries_C_mul_X_add_X_pow hπ hq
 
 namespace IsLubinTatePolynomial
 

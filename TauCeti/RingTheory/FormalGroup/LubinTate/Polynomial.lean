@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
+public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
 
@@ -18,10 +19,13 @@ Let `f` be a Lubin–Tate polynomial for `π` and `q` over a local ring `O`
 (`TauCeti.IsLubinTatePolynomial`): monic, with zero constant coefficient, linear coefficient `π`
 and reduction `X ^ q`. Its `m`-th iterate `f^{∘m}` is monic of degree `q ^ m`, reduces to
 `X ^ q ^ m` and is distinguished at the maximal ideal. The roots of `f^{∘k}` are roots of every
-higher iterate, and in particular every iterate vanishes at `0`.
+higher iterate, and in particular every iterate vanishes at `0`. The binomial `X ^ q + π X` is
+a Lubin–Tate polynomial when `π` lies in the maximal ideal and `q ≥ 2`.
 
 ## Main results
 
+* `TauCeti.isLubinTatePolynomial_uniformizerPolynomial`: `X ^ q + π X` is a Lubin–Tate
+  polynomial.
 * `TauCeti.IsLubinTatePolynomial.isMonicOfDegree_iterate`: `f^{∘m}` is monic of degree `q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.map_residue_iterate`: `f^{∘m}` reduces to `X ^ q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.aeval_iterate_eq_zero_of_le`: a root of `f^{∘k}` is a root of
@@ -39,7 +43,20 @@ public section
 
 open Polynomial IsLocalRing
 
-namespace TauCeti.IsLubinTatePolynomial
+namespace TauCeti
+
+/-- The binomial `X ^ q + π X` is a Lubin–Tate polynomial for `π` when `π` lies in the maximal
+ideal and `q ≥ 2`. -/
+theorem isLubinTatePolynomial_uniformizerPolynomial {O : Type*} [CommRing O] [IsLocalRing O]
+    {π : O} (hπ : π ∈ maximalIdeal O) {q : ℕ} (hq : 2 ≤ q) :
+    IsLubinTatePolynomial π q (LubinTate.uniformizerPolynomial π q) where
+  monic := by
+    simpa using (LubinTate.isMonicOfDegree_iterate_comp_uniformizerPolynomial π q 1 hq).monic
+  isLubinTateSeries := by
+    rw [LubinTate.coe_uniformizerPolynomial]
+    exact isLubinTateSeries_C_mul_X_add_X_pow hπ hq
+
+namespace IsLubinTatePolynomial
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ} {f : O[X]}
   {B : Type*} [CommRing B] [Algebra O B]
@@ -81,4 +98,6 @@ theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) 
   .of_monic_of_map_residue_eq_X_pow (hf.isMonicOfDegree_iterate m).monic
     (by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq])
 
-end TauCeti.IsLubinTatePolynomial
+end IsLubinTatePolynomial
+
+end TauCeti
