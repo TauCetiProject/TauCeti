@@ -50,11 +50,12 @@ metrics they do not depend on the metric, since any two are uniformly equivalent
 
 ## References
 
-The definition follows README §7.1 of the TauCetiRoadmap roadmap
-`HyperbolicDynamicsAndThermodynamicFormalism`.
+* S. Smale, *Differentiable dynamical systems*, Bull. Amer. Math. Soc. 73 (1967), Part I, §1.3.
+* A. Katok, B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems* (1995),
+  §6.4.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -96,13 +97,13 @@ structure HyperbolicSplitting (f : M ≃ₘ^1⟮I, I⟯ M) (Λ : Set M) where
 
 /-- A compact set `Λ` with `f(Λ) = Λ` is a hyperbolic set of a `C¹` diffeomorphism `f`, for the
 norms of the Riemannian metric on the tangent bundle, when this metric varies continuously and
-`f` has a hyperbolic splitting over `Λ` (README §7.1). -/
+`f` has a hyperbolic splitting over `Λ`. -/
 def IsHyperbolicSet [IsManifold I 1 M] (f : M ≃ₘ^1⟮I, I⟯ M) (Λ : Set M) : Prop :=
   IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) ∧ IsCompact Λ ∧ ⇑f '' Λ = Λ ∧
     Nonempty (HyperbolicSplitting I f Λ)
 
 /-- A `C¹` diffeomorphism `f` is Anosov when `M` is compact and is itself a hyperbolic set of
-`f` (README §7.1). -/
+`f`. -/
 def IsAnosov [IsManifold I 1 M] (f : M ≃ₘ^1⟮I, I⟯ M) : Prop :=
   CompactSpace M ∧ IsHyperbolicSet I f univ
 
@@ -114,7 +115,7 @@ variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
 
 /-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'`, with the same
 subspaces and constants. -/
-@[simps]
+@[expose, simps]
 def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) : HyperbolicSplitting I f Λ' where
   C := S.C
   rate := S.rate
@@ -132,6 +133,7 @@ def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) : HyperbolicSplitting
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and
 `λ = 1 / 2`. -/
+@[expose]
 def empty : HyperbolicSplitting I f ∅ where
   C := 1
   rate := 1 / 2
@@ -146,19 +148,21 @@ def empty : HyperbolicSplitting I f ∅ where
   norm_stable_le _ hx := hx.elim
   norm_unstable_le _ hx := hx.elim
 
-/-- A nonnegative number bounded by `Cλⁿ` times itself for every `n`, with `0 < λ < 1`, is
-zero. -/
-theorem eq_zero_of_le_mul_rate_pow (S : HyperbolicSplitting I f Λ) {a : ℝ} (ha : 0 ≤ a)
-    (h : ∀ n : ℕ, a ≤ S.C * S.rate ^ n * a) : a = 0 := by
-  have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * a) atTop (𝓝 (S.C * 0 * a)) :=
-    ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul S.C).mul_const
-      a
-  rw [mul_zero, zero_mul] at hlim
-  exact le_antisymm (ge_of_tendsto' hlim h) ha
-
 end HyperbolicSplitting
 
 variable [IsManifold I 1 M] {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
+
+theorem isHyperbolicSet_iff : IsHyperbolicSet I f Λ ↔
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) ∧ IsCompact Λ ∧
+      ⇑f '' Λ = Λ ∧ Nonempty (HyperbolicSplitting I f Λ) :=
+  Iff.rfl
+
+/-- A compact set `Λ` with `f(Λ) = Λ` carrying a hyperbolic splitting of `f` is a hyperbolic set
+of `f`, for a continuous Riemannian metric. -/
+theorem IsHyperbolicSet.mk [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (hcompact : IsCompact Λ) (himage : ⇑f '' Λ = Λ) (S : HyperbolicSplitting I f Λ) :
+    IsHyperbolicSet I f Λ :=
+  ⟨inferInstance, hcompact, himage, ⟨S⟩⟩
 
 theorem IsHyperbolicSet.isContinuousRiemannianBundle (h : IsHyperbolicSet I f Λ) :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
@@ -178,27 +182,47 @@ theorem IsHyperbolicSet.nonempty_hyperbolicSplitting (h : IsHyperbolicSet I f Λ
 splitting and the same constants. -/
 theorem IsHyperbolicSet.subset (h : IsHyperbolicSet I f Λ) (hcl : IsClosed Λ') (hsub : Λ' ⊆ Λ)
     (himage : ⇑f '' Λ' = Λ') : IsHyperbolicSet I f Λ' :=
-  ⟨h.isContinuousRiemannianBundle, h.isCompact.of_isClosed_subset hcl hsub, himage,
-    ⟨h.nonempty_hyperbolicSplitting.some.mono hsub⟩⟩
+  have := h.isContinuousRiemannianBundle
+  .mk (h.isCompact.of_isClosed_subset hcl hsub) himage
+    (h.nonempty_hyperbolicSplitting.some.mono hsub)
+
+theorem isAnosov_iff : IsAnosov I f ↔ CompactSpace M ∧ IsHyperbolicSet I f univ :=
+  Iff.rfl
+
+/-- A `C¹` diffeomorphism of a compact manifold for which the whole manifold is a hyperbolic set
+is Anosov. -/
+theorem IsAnosov.mk [CompactSpace M] (h : IsHyperbolicSet I f univ) : IsAnosov I f :=
+  ⟨inferInstance, h⟩
+
+theorem IsAnosov.compactSpace (h : IsAnosov I f) : CompactSpace M :=
+  h.1
+
+theorem IsAnosov.isHyperbolicSet (h : IsAnosov I f) : IsHyperbolicSet I f univ :=
+  h.2
+
+theorem IsAnosov.isContinuousRiemannianBundle (h : IsAnosov I f) :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  h.isHyperbolicSet.isContinuousRiemannianBundle
 
 variable (I f) in
 /-- For a continuous Riemannian metric, the empty set is a hyperbolic set of every `C¹`
 diffeomorphism. -/
+@[simp]
 theorem isHyperbolicSet_empty [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] :
     IsHyperbolicSet I f ∅ :=
-  ⟨inferInstance, isCompact_empty, image_empty _, ⟨HyperbolicSplitting.empty I f⟩⟩
+  .mk isCompact_empty (image_empty _) (HyperbolicSplitting.empty I f)
 
 omit [IsManifold I 1 M] in
 /-- The derivative of an iterate of the identity diffeomorphism preserves norms. -/
 theorem norm_mfderiv_iterate_refl (n : ℕ) {x : M} (v : TangentSpace I x) :
     ‖mfderiv I I (⇑(Diffeomorph.refl I M 1))^[n] x v‖ = ‖v‖ := by
   have h : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
-  rw [h, mfderiv_id]
-  rfl
+  rw [h, mfderiv_id, ContinuousLinearMap.id_apply]
 
 /-- If the model space is nontrivial and the metric continuous, the identity has no nonempty
 hyperbolic set: `D(idⁿ)` is the identity, so the estimates force `E^s_x = E^u_x = 0`, which
 cannot be complementary in a nonzero tangent space. -/
+@[simp]
 theorem isHyperbolicSet_refl_iff [Nontrivial E]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] :
     IsHyperbolicSet I (Diffeomorph.refl I M 1) Λ ↔ Λ = ∅ := by
@@ -210,7 +234,10 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
         ‖mfderiv I I (⇑(Diffeomorph.refl I M 1))^[n] x v‖ ≤ S.C * S.rate ^ n * ‖v‖) → p = ⊥ := by
     intro p hp
     refine (Submodule.eq_bot_iff p).2 fun v hv ↦ norm_eq_zero.1 ?_
-    refine S.eq_zero_of_le_mul_rate_pow (norm_nonneg v) fun n ↦ ?_
+    have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * ‖v‖) atTop (𝓝 0) := by
+      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
+        S.C).mul_const ‖v‖
+    refine le_antisymm (ge_of_tendsto' hlim fun n ↦ ?_) (norm_nonneg v)
     simpa only [norm_mfderiv_iterate_refl] using hp n v hv
   have hs := hzero (S.stable x) fun n ↦ S.norm_stable_le x hx n
   have hu := hzero (S.unstable x) fun n v hv ↦ by
@@ -219,13 +246,13 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
   have hcompl := S.isCompl x hx
   have htop := hcompl.sup_eq_top
   rw [hs, hu, bot_sup_eq] at htop
-  have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
+  have : Nontrivial (TangentSpace I x) := inferInstanceAs (Nontrivial E)
   exact bot_ne_top htop
 
 /-- The identity of a nonempty manifold modelled on a nontrivial space is not Anosov. -/
 theorem not_isAnosov_refl [Nontrivial E] [Nonempty M] : ¬ IsAnosov I (Diffeomorph.refl I M 1) :=
   fun h ↦
-    have := h.2.isContinuousRiemannianBundle
-    univ_nonempty.ne_empty (isHyperbolicSet_refl_iff.1 h.2)
+    have := h.isContinuousRiemannianBundle
+    univ_nonempty.ne_empty (isHyperbolicSet_refl_iff.1 h.isHyperbolicSet)
 
 end TauCeti
