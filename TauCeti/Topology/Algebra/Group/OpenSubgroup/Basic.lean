@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Small.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Logic.Small.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
@@ -20,9 +22,9 @@ directly on `U : OpenSubgroup G`, nor does the open-subset theorem `IsOpen.local
 
 This file registers those instances directly on `OpenSubgroup G` (and `OpenAddSubgroup G`):
 separate and joint continuity of multiplication, continuity of inversion, `IsTopologicalGroup`,
-`LocallyCompactSpace` (using openness alone), and `WeaklyLocallyCompactSpace` and `CompactSpace`
+`LocallyCompactSpace` (using openness alone), `WeaklyLocallyCompactSpace` and `CompactSpace`
 (using that an open subgroup of a topological group with separately continuous multiplication is
-also closed).
+also closed), and `Small` when the ambient group is small.
 
 The continuity criteria `OpenSubgroup.continuous_mk_inf_iff` and
 `OpenSubgroup.continuous_mk_comap_iff` describe maps into coset spaces of intersections and
@@ -41,6 +43,8 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `OpenSubgroup.instLocallyCompactSpace`, `OpenSubgroup.instWeaklyLocallyCompactSpace`,
   `OpenSubgroup.instCompactSpace`: local compactness and compactness inherited from the ambient
   group, with additive versions on `OpenAddSubgroup`.
+* `OpenSubgroup.instSmall`: `Small.{w} (OpenSubgroup G)` whenever `Small.{w} G`, with additive
+  version `OpenAddSubgroup.instSmall`.
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
@@ -52,6 +56,8 @@ A compact set meets only finitely many left cosets of an open subgroup
 public section
 
 namespace OpenSubgroup
+
+universe w
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
@@ -103,6 +109,13 @@ addition is compact, since it is closed. -/]
 instance instCompactSpace [SeparatelyContinuousMul G] [CompactSpace G] (U : OpenSubgroup G) :
     CompactSpace U :=
   isCompact_iff_compactSpace.mp U.isClosed.isCompact
+
+/-- The type of open subgroups of a `w`-small topological group is `w`-small. -/
+@[to_additive /-- The type of open additive subgroups of a `w`-small topological additive group is
+`w`-small. -/]
+instance instSmall [Small.{w} G] : Small.{w} (OpenSubgroup G) :=
+  small_of_injective
+    (SetLike.coe_injective : Function.Injective fun U : OpenSubgroup G ↦ (U : Set G))
 
 /-- For any open subgroup `U₀`, the compact open subgroups contained in `U₀` are downward-directed
 (directed under `≥`). -/

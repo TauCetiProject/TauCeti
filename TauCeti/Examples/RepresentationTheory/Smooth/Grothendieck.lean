@@ -8,29 +8,33 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.NumberTheory.Padics.QuotientTower
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
-public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.RepresentationTheory.Smooth.Induction
 
 /-!
 # Examples for the Grothendieck abelian category of smooth representations
 
 We exercise the Grothendieck abelian structure on `SmoothRep A G` established in
-`TauCeti.RepresentationTheory.Smooth.Grothendieck`:
+`TauCeti.RepresentationTheory.Smooth.Grothendieck` and its companion modules:
 
-* In full generality, `SmoothRep.{w} A G` satisfies `AB5OfSize.{w, w}` and `AB4OfSize.{w}`, and
-  whenever `A` and `G` are `w`-small, `IsGrothendieckAbelian.{w} (SmoothRep.{w} A G)` supplies
-  `EnoughInjectives`, `HasExt.{w}`, and the derived category.
-* For a locally profinite group `G`, the coproduct `∐ U, A[G ⧸ U]` over compact open subgroups is
-  a separator of `SmoothRep.{max u v} A G`, and restriction to any open subgroup preserves
-  injective objects.
-* For `G = ℤ_p` (written multiplicatively) over `ℤ`, `SmoothRep.{0} ℤ (Multiplicative ℤ_[p])` is
-  Grothendieck abelian with enough injectives and `w = 0` `Ext` groups, and restriction to the
-  open congruence subgroup `ker (ℤ_p → ℤ_p ⧸ p ℤ_p)` preserves injective smooth representations.
+* For every carrier universe `w`, `SmoothRep.{w} A G` satisfies `AB5OfSize.{w, w}` (filtered
+  colimits with objects and morphisms in universe `w` are exact) and `AB4OfSize.{w}` (coproducts
+  indexed by types in universe `w` are exact). Whenever `A` and `G` are `w`-small,
+  `IsGrothendieckAbelian.{w} (SmoothRep.{w} A G)` gives `EnoughInjectives` and `HasExt.{w}`, while
+  `HasDerivedCategory.standard` comes from the abelian structure `Abelian (SmoothRep A G)`.
+* For a locally profinite group `G` and `w`-small `A` and `G`, the coproduct
+  `∐ U, SmoothRep.cosetRep.{w} A U` over compact open subgroups is a separator of
+  `SmoothRep.{w} A G`, and whenever `G` is `w`-small (independently of the universe of `A`),
+  restriction `SmoothRep.resFunctor.{w} A (U : Subgroup G).subtype continuous_subtypeVal` to any
+  open subgroup preserves injective objects.
+* For `G = ℤ_p` (written multiplicatively) over `ℤ` (and even over `ULift.{1} ℤ`),
+  `SmoothRep.{0} _ (Multiplicative ℤ_[p])` is Grothendieck abelian with enough injectives,
+  `Type 0` `Ext` groups, a `w = 0` compact-open separator, `cosetHomEquiv`, and
+  injective-preserving restriction to `ker (ℤ_p → ℤ_p ⧸ p ℤ_p)`.
 -/
 
 public section
 
 open CategoryTheory Limits Representation
-open scoped MonoidAlgebra
 
 universe w u v
 
@@ -41,7 +45,8 @@ section General
 variable (A : Type u) [CommRing A] (G : Type v) [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
 
-/-- Smooth representations satisfy AB5 and AB4 in every universe `w`. -/
+/-- Smooth representations satisfy AB5 (for filtered diagrams with objects and morphisms in universe
+`w`) and AB4 (for coproducts indexed by types in universe `w`) in every carrier universe `w`. -/
 example : AB5OfSize.{w, w} (SmoothRep.{w} A G) := inferInstance
 example : AB4OfSize.{w} (SmoothRep.{w} A G) := inferInstance
 
@@ -51,26 +56,30 @@ example : IsGrothendieckAbelian.{max u v} (SmoothRep.{max u v} A G) := inferInst
 example : EnoughInjectives (SmoothRep.{max u v} A G) := inferInstance
 example : HasExt.{max u v} (SmoothRep.{max u v} A G) := inferInstance
 
-/-- The standard derived category exists for `SmoothRep.{max u v} A G`. -/
+/-- The standard derived category exists for `SmoothRep.{max u v} A G` from its abelian
+structure. -/
 noncomputable example : HasDerivedCategory (SmoothRep.{max u v} A G) :=
   HasDerivedCategory.standard _
 
-/-- For locally profinite `G`, the coproduct of `A[G ⧸ U]` over compact open subgroups is a
-separator of `SmoothRep.{max u v} A G`. -/
-example [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] :
-    IsSeparator (C := SmoothRep.{max u v} A G)
-      (∐ fun U : {U : OpenSubgroup G // IsCompact (U : Set G)} ↦
-        SmoothRep.of (ofMulAction A G (G ⧸ (U.val : Subgroup G)))) :=
+/-- For locally profinite `G` and `w`-small `A` and `G`, the coproduct of `cosetRep.{w} A U` over
+compact open subgroups is a separator of `SmoothRep.{w} A G`. -/
+example [Small.{w} A] [Small.{w} G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] :
+    IsSeparator (C := SmoothRep.{w} A G)
+      (∐ fun U : {U : OpenSubgroup G // IsCompact (U : Set G)} ↦ SmoothRep.cosetRep.{w} A U.val) :=
   SmoothRep.isSeparator_coproduct_compactOpen A G
 
-/-- Restriction to an open subgroup `U ≤ G` preserves injective smooth representations. -/
-example (U : OpenSubgroup G) :
-    (SmoothRep.resFunctor.{max u v} A (U : Subgroup G)).PreservesInjectiveObjects :=
+/-- When `G` is `w`-small (independently of the universe of `A`), restriction to an open subgroup
+`U ≤ G` preserves injective smooth representations. -/
+example [Small.{w} G] (U : OpenSubgroup G) :
+    (SmoothRep.resFunctor.{w} A (U : Subgroup G).subtype
+      continuous_subtypeVal).PreservesInjectiveObjects :=
   inferInstance
 
-/-- Morphisms `A[G ⧸ U] ⟶ V` are `A`-linearly equivalent to the `U`-invariants `V^U`. -/
-noncomputable example (U : OpenSubgroup G) (V : SmoothRep.{max u v} A G) :
-    (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) ≃ₗ[A]
+/-- Morphisms `cosetRep.{w} A U ⟶ V` are `A`-linearly equivalent to the `U`-invariants `V^U`
+whenever `A` and `G` are `w`-small. -/
+noncomputable example [Small.{w} A] [Small.{w} G] (U : OpenSubgroup G)
+    (V : SmoothRep.{w} A G) :
+    (SmoothRep.cosetRep.{w} A U ⟶ V) ≃ₗ[A]
       Representation.invariants (V.obj.ρ.comp (U : Subgroup G).subtype) :=
   SmoothRep.cosetHomEquiv U V
 
@@ -87,12 +96,29 @@ example : IsGrothendieckAbelian.{0} (SmoothRep.{0} ℤ (Multiplicative ℤ_[p]))
 example : EnoughInjectives (SmoothRep.{0} ℤ (Multiplicative ℤ_[p])) := inferInstance
 example : HasExt.{0} (SmoothRep.{0} ℤ (Multiplicative ℤ_[p])) := inferInstance
 
-/-- Restriction of smooth `ℤ`-representations of `ℤ_p` to the open congruence subgroup
-`p ℤ_p` preserves injective objects. -/
+/-- Even over `ULift.{1} ℤ`, smooth representations of `ℤ_p` in universe `0` have
+`IsGrothendieckAbelian`, an open-subgroup separator, and injective-preserving open-subgroup
+restriction. -/
+example : IsGrothendieckAbelian.{0} (SmoothRep.{0} (ULift.{1} ℤ) (Multiplicative ℤ_[p])) :=
+  inferInstance
+example :
+    IsSeparator (C := SmoothRep.{0} (ULift.{1} ℤ) (Multiplicative ℤ_[p]))
+      (∐ fun U : OpenSubgroup (Multiplicative ℤ_[p]) ↦
+        SmoothRep.cosetRep.{0} (ULift.{1} ℤ) U) :=
+  SmoothRep.isSeparator_coproduct_openSubgroup (ULift.{1} ℤ) (Multiplicative ℤ_[p])
+example :
+    (SmoothRep.resFunctor.{0} (ULift.{1} ℤ)
+      ((FiniteQuotientTower.padicTower p).ker 1).toSubgroup.subtype
+      continuous_subtypeVal).PreservesInjectiveObjects :=
+  inferInstance
+
+/-- Restriction of smooth `ℤ`-representations of `ℤ_p` to the open congruence subgroup `p ℤ_p`
+preserves injective objects. -/
 example :
     (SmoothRep.resFunctor.{0} ℤ
-      ((FiniteQuotientTower.padicTower p).ker 1).toSubgroup).PreservesInjectiveObjects :=
-  SmoothRep.preservesInjectiveObjects_resFunctor ℤ
+      ((FiniteQuotientTower.padicTower p).ker 1).toSubgroup.subtype
+      continuous_subtypeVal).PreservesInjectiveObjects :=
+  SmoothRep.preservesInjectiveObjects_resFunctor_openSubgroup ℤ
     ((FiniteQuotientTower.padicTower p).ker 1).toOpenSubgroup
 
 end PadicGroup

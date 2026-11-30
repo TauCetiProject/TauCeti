@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Abelian
+import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.RepresentationTheory.Rep.Colimits
 
 /-!
@@ -28,6 +29,8 @@ colimits, computed in `Rep A G`, and the inclusion `SmoothRep A G ⥤ Rep A G` p
 * `TauCeti.SmoothRep.isClosedUnderColimitsOfShape`: smoothness is closed under colimits in
   `Rep A G`.
 * `TauCeti.SmoothRep.hasColimitsOfSize`: `SmoothRep A G` has all colimits.
+* `TauCeti.SmoothRep.hasColimitsOfShape_discrete`: `SmoothRep.{w} A G` has coproducts indexed by
+  any `w`-small type.
 * `TauCeti.SmoothRep.preservesColimitsOfSize_ι`: the inclusion into `Rep A G` preserves all
   colimits.
 
@@ -63,6 +66,12 @@ instance isClosedUnderColimitsOfShape (J : Type*) [Category* J] :
 /-- The category of smooth representations has all colimits, computed in `Rep A G`. -/
 instance hasColimitsOfSize : HasColimitsOfSize.{w, w} (SmoothRep.{w} A G) where
   has_colimits_of_shape _ _ := inferInstance
+
+/-- `SmoothRep.{w} A G` has coproducts indexed by any `w`-small type. -/
+instance hasColimitsOfShape_discrete (ι : Type*) [Small.{w} ι] :
+    HasColimitsOfShape (Discrete ι) (SmoothRep.{w} A G) :=
+  have : HasCoproducts.{w} (SmoothRep.{w} A G) := ⟨fun _ ↦ inferInstance⟩
+  Limits.hasCoproductsOfShape_of_small.{w} (SmoothRep.{w} A G) ι
 
 /-- The inclusion `SmoothRep A G ⥤ Rep A G` preserves all colimits. -/
 instance preservesColimitsOfSize_ι : PreservesColimitsOfSize.{w, w} (ι.{w} A G) where
