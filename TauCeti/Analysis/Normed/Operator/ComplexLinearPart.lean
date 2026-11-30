@@ -74,6 +74,8 @@ symplectic map is moved into place by complex-linear automorphisms in
 * `ContinuousLinearMap.restrictScalars_complexLinearPart`: the underlying real-linear operator
   `½ (Ψ - i ∘ Ψ ∘ i)`.
 * `ContinuousLinearMap.continuous_complexLinearPart`: continuity in the operator.
+* `ContinuousLinearMap.complexLinearPartL`: the complex-linear part as a continuous real-linear
+  retraction of scalar restriction.
 * `Submodule.ClosedComplemented.of_restrictScalars`: a complex submodule with a continuous
   real-linear projection onto it has a continuous complex-linear one.
 * `ContinuousLinearMap.complexAntilinearPart_add`, `ContinuousLinearMap.complexAntilinearPart_smul`,
@@ -321,6 +323,7 @@ section Normed
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
+variable [NormedSpace ℝ E] [IsScalarTower ℝ ℂ E] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] in
 /-- **The complex-linear part depends continuously on the operator.** -/
 theorem continuous_complexLinearPart :
     Continuous (complexLinearPart : (E →L[ℝ] F) → E →L[ℂ] F) := by
@@ -332,6 +335,33 @@ theorem continuous_complexLinearPart :
   have hJF : Continuous fun _ : E →L[ℝ] F => (Complex.smulIEquiv F : F →L[ℝ] F) :=
     continuous_const
   exact (continuous_id.sub (hJF.clm_comp (continuous_id.clm_comp hJE))).const_smul (2⁻¹ : ℝ)
+
+section CompatibleRealStructure
+
+variable [NormedSpace ℝ E] [IsScalarTower ℝ ℂ E] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
+
+/-- Taking the complex-linear part is a continuous real-linear retraction of scalar restriction. -/
+def complexLinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℂ] F where
+  toFun := complexLinearPart
+  map_add' := complexLinearPart_add
+  map_smul' := complexLinearPart_smul
+  cont := continuous_complexLinearPart
+
+@[simp]
+theorem complexLinearPartL_apply (f : E →L[ℝ] F) : complexLinearPartL f = f.complexLinearPart := by
+  simp [complexLinearPartL]
+
+variable (E F)
+
+/-- The complex-linear part is a left inverse to scalar restriction. -/
+theorem complexLinearPartL_comp_restrictScalarsL :
+    complexLinearPartL.comp (restrictScalarsL ℂ E F ℝ ℝ) = ContinuousLinearMap.id ℝ _ := by
+  apply ContinuousLinearMap.ext
+  intro f
+  simp only [comp_apply, complexLinearPartL_apply, coe_restrict_scalarsL',
+    complexLinearPart_restrictScalars, id_apply]
+
+end CompatibleRealStructure
 
 /-- **The complex-antilinear part depends continuously on the operator.** -/
 theorem continuous_complexAntilinearPart :

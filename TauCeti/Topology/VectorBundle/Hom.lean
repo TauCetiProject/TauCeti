@@ -73,6 +73,37 @@ public section
 open Bundle FiberBundle Set
 open scoped Topology
 
+namespace Bundle.Pretrivialization
+
+variable {B 𝕜 𝕝 F₁ F₂ : Type*} [TopologicalSpace B]
+  [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedSpace 𝕝 F₁] [IsScalarTower 𝕜 𝕝 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedSpace 𝕝 F₂] [IsScalarTower 𝕜 𝕝 F₂]
+  {V₁ V₂ : B → Type*}
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, Module 𝕝 (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, Module 𝕝 (V₂ x)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [TopologicalSpace (TotalSpace F₂ V₂)]
+
+/-- Restricting scalars on the model Hom space commutes with a coordinate change. -/
+theorem restrictScalars_continuousLinearMapCoordChange_apply
+    {e₁ e₁' : Trivialization F₁ (π F₁ V₁)} {e₂ e₂' : Trivialization F₂ (π F₂ V₂)}
+    [e₁.IsLinear 𝕜] [e₁.IsLinear 𝕝] [e₁'.IsLinear 𝕜] [e₁'.IsLinear 𝕝]
+    [e₂.IsLinear 𝕜] [e₂.IsLinear 𝕝] [e₂'.IsLinear 𝕜] [e₂'.IsLinear 𝕝]
+    (b : B) (L : F₁ →L[𝕝] F₂) :
+    (continuousLinearMapCoordChange (RingHom.id 𝕝) e₁ e₁' e₂ e₂' b L).restrictScalars 𝕜 =
+      continuousLinearMapCoordChange (RingHom.id 𝕜) e₁ e₁' e₂ e₂' b (L.restrictScalars 𝕜) := by
+  ext v
+  simp only [continuousLinearMapCoordChange, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.arrowCongrSL_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
+  have h₁ (v : F₁) : (e₁'.coordChangeL 𝕝 e₁ b) v = (e₁'.coordChangeL 𝕜 e₁ b) v :=
+    DFunLike.congr_fun (Trivialization.restrictScalars_coordChangeL 𝕜 𝕝 e₁' e₁) v
+  have h₂ (v : F₂) : (e₂.coordChangeL 𝕝 e₂' b) v = (e₂.coordChangeL 𝕜 e₂' b) v :=
+    DFunLike.congr_fun (Trivialization.restrictScalars_coordChangeL 𝕜 𝕝 e₂ e₂') v
+  rw [h₁, h₂]
+
+end Bundle.Pretrivialization
+
 section OfInCoordinates
 
 /-! ### Fibre maps between moving base points
