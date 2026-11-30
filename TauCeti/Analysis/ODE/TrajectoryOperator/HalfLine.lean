@@ -307,7 +307,8 @@ private theorem squareIntegrableSolutionsOn_Iio_eq_top {B : ℝ → E →L[ℝ] 
   refine ⟨v, by simp [v], hv, ?_⟩
   rw [memLp_two_iff_integrable_sq_norm hvc.aestronglyMeasurable]
   have hexp (τ : ℝ) (hτ : τ ≤ -1) : v τ = Real.exp (1 * (τ - -1)) • v (-1) :=
-    eq_exp_smul_of_hasDerivAt_smul_of_le (fun σ hσ ↦ by simpa [hB₁ σ hσ] using hv σ) hτ
+    eq_exp_smul_of_hasDerivWithinAt_smul_of_le
+      (fun σ hσ ↦ by simpa [hB₁ σ hσ] using (hv σ).hasDerivWithinAt) hτ
   -- Split `(-∞, 0)` at `-1`: an exponential tail and a compact piece.
   have hsplit : Iio (0 : ℝ) ⊆ Iic (-1) ∪ Icc (-1) 0 := fun τ hτ ↦ by
     rcases le_total τ (-1) with h | h
