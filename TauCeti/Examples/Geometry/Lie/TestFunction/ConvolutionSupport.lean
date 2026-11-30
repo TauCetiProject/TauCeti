@@ -76,10 +76,15 @@ theorem support_unitBump : support unitBump = Multiplicative.toAdd ⁻¹' Ioo 0 
   simp only [mem_support, unitBump_apply, ne_eq, Complex.ofReal_eq_zero, mem_preimage]
   exact bump_ne_zero_iff
 
+/-- Read through `toAdd`, the closure of an open interval of `ℝ` is the closed interval. -/
+private theorem closure_toAdd_preimage_Ioo {a b : ℝ} (h : a ≠ b) :
+    closure (Multiplicative.toAdd ⁻¹' Ioo a b) = Multiplicative.toAdd ⁻¹' Icc a b := by
+  rw [← closure_Ioo h]
+  exact (Homeomorph.ofAdd.symm.preimage_closure _).symm
+
 /-- The support closure of `ψ` is `[0, 1]`. -/
 theorem tsupport_unitBump : tsupport unitBump = Multiplicative.toAdd ⁻¹' Icc 0 1 := by
-  rw [tsupport, support_unitBump, ← closure_Ioo zero_ne_one]
-  exact (Homeomorph.ofAdd.symm.preimage_closure _).symm
+  rw [tsupport, support_unitBump, closure_toAdd_preimage_Ioo zero_ne_one]
 
 /-- **`ψ * ψ` is nonzero exactly on `(0, 2)`**, for Lebesgue measure. -/
 theorem support_convolution_unitBump :
@@ -111,21 +116,17 @@ theorem support_convolution_unitBump :
 theorem tsupport_convolution_unitBump :
     tsupport (LieTestFunction.convolution lebesgue unitBump unitBump) =
       tsupport unitBump * tsupport unitBump := by
-  rw [tsupport, support_convolution_unitBump, tsupport_unitBump]
-  have hcl : closure (Multiplicative.toAdd ⁻¹' Ioo (0 : ℝ) 2) =
-      Multiplicative.toAdd ⁻¹' Icc 0 2 := by
-    rw [← closure_Ioo two_ne_zero.symm]
-    exact (Homeomorph.ofAdd.symm.preimage_closure _).symm
-  rw [hcl]
+  rw [tsupport, support_convolution_unitBump, tsupport_unitBump,
+    closure_toAdd_preimage_Ioo two_ne_zero.symm]
   ext g
   simp only [mem_preimage, mem_mul, mem_Icc]
   refine ⟨fun hg ↦ ?_, ?_⟩
-  · refine ⟨Multiplicative.ofAdd (g.toAdd / 2), ?_, Multiplicative.ofAdd (g.toAdd / 2), ?_, ?_⟩
-    · simp only [toAdd_ofAdd]
+  · have hhalf : 0 ≤ (Multiplicative.ofAdd (g.toAdd / 2)).toAdd ∧
+        (Multiplicative.ofAdd (g.toAdd / 2)).toAdd ≤ 1 := by
+      rw [toAdd_ofAdd]
       exact ⟨by linarith [hg.1], by linarith [hg.2]⟩
-    · simp only [toAdd_ofAdd]
-      exact ⟨by linarith [hg.1], by linarith [hg.2]⟩
-    · rw [← ofAdd_add, add_halves, ofAdd_toAdd]
+    refine ⟨_, hhalf, _, hhalf, ?_⟩
+    rw [← ofAdd_add, add_halves, ofAdd_toAdd]
   · rintro ⟨x, hx, y, hy, rfl⟩
     rw [toAdd_mul]
     exact ⟨by linarith [hx.1, hy.1], by linarith [hx.2, hy.2]⟩
