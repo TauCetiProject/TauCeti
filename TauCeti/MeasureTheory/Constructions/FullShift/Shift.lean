@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Probability.ProductMeasure
@@ -21,7 +22,9 @@ with inverse `mulShift g⁻¹` (`SymbolicDynamics.FullShift.mulShiftEquiv`). The
 left-cancellative monoid the shift reindexes coordinates injectively, so it preserves every
 Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulShift`). For
 `G = ℤ`, the shift `shift 1`, `x ↦ (n ↦ x (n + 1))`, is invertible with inverse the right shift
-`x ↦ (n ↦ x (n - 1))` (`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`).
+`x ↦ (n ↦ x (n - 1))` (`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`). For any measure
+on `G → A`, the shift by `g⁻¹` is ergodic whenever the shift by `g` is (`Ergodic.mulShift_inv`,
+additively `Ergodic.shift_neg`).
 
 ## Main results
 
@@ -34,6 +37,8 @@ Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulS
   (additively `SymbolicDynamics.FullShift.measurePreserving_shiftEquiv`).
 * `SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`: the inverse of the two-sided shift.
 * `SymbolicDynamics.FullShift.eval_zero_shiftEquiv_zpow`: evaluation of integer powers at zero.
+* `Ergodic.mulShift_inv`: the inverse of an ergodic shift is ergodic
+  (additively `Ergodic.shift_neg`).
 -/
 
 public section
@@ -116,3 +121,18 @@ theorem measurePreserving_mulShiftEquiv [Group G] (p : Measure A) [IsProbability
   exact measurePreserving_mulShift p g
 
 end SymbolicDynamics.FullShift
+
+namespace Ergodic
+
+open SymbolicDynamics.FullShift
+
+variable {A G : Type*} [MeasurableSpace A] [Group G] {μ : Measure (G → A)} {g : G}
+
+/-- If the shift by `g` is ergodic, so is the shift by `g⁻¹`. -/
+@[to_additive /-- If the shift by `g` is ergodic, so is the shift by `-g`. -/]
+theorem mulShift_inv (h : Ergodic (mulShift g) μ) : Ergodic (mulShift g⁻¹) μ := by
+  have h' : Ergodic (mulShiftEquiv (A := A) g) μ := by
+    rwa [coe_mulShiftEquiv]
+  simpa using h'.symm
+
+end Ergodic
