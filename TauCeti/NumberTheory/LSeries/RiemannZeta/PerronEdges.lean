@@ -10,9 +10,10 @@ public import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
-import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Weight
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
 
@@ -34,6 +35,11 @@ open scoped Topology
 
 namespace TauCeti
 
+private theorem norm_logDeriv_riemannZeta_le_of_le_re {s : ℂ} {σ : ℝ}
+    (hσ : 1 < σ) (hs : σ ≤ s.re) : ‖logDeriv riemannZeta s‖ ≤ -(logDeriv riemannZeta σ).re := by
+  simpa only [DirichletCharacter.LFunction_modOne_eq] using
+    (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re hσ hs
+
 private theorem norm_logDeriv_riemannZeta_reflected_le {s : ℂ} (hs : s.re ≤ -1 / 2)
     (hint : ∀ n : ℤ, s ≠ n) :
     ‖logDeriv riemannZeta s‖ ≤ -(logDeriv riemannZeta ((3 / 2 : ℝ) : ℂ)).re +
@@ -48,15 +54,14 @@ private theorem norm_logDeriv_riemannZeta_reflected_le {s : ℂ} (hs : s.re ≤ 
   have hζ := riemannZeta_ne_zero_of_one_lt_re (show 1 < (1 - s).re by linarith)
   have h := logDeriv_riemannZeta_one_sub hne hζ
   have ht : (Real.pi : ℂ) * (1 - s) / 2 = Real.pi / 2 - Real.pi * s / 2 := by ring
-  rw [ht, tan_pi_div_two_sub, tan_eq_sin_div_cos, inv_div, ← cot_eq_cos_div_sin,
-    sub_sub_cancel] at h
-  have hright := (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re
-    (by norm_num : (1 : ℝ) < 3 / 2) hr
-  rw [DirichletCharacter.LFunction_modOne_eq] at hright
+  have htan : tan ((Real.pi : ℂ) * (1 - s) / 2) = cot (Real.pi * s / 2) := by
+    simp [ht, tan_eq_sin_div_cos, cot_eq_cos_div_sin, sin_pi_div_two_sub, cos_pi_div_two_sub]
+  have hright := norm_logDeriv_riemannZeta_le_of_le_re (by norm_num) hr
   have harg : |arg (1 - s)| ≤ Real.pi / 2 := abs_arg_le_pi_div_two_iff.mpr (by linarith)
-  have hψ := norm_digamma_sub_log_le_of_abs_arg_le (s := 1 - s) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) (by linarith only [harg])
-  norm_num [Real.cos_pi_div_two] at hψ
+  have hψ : ‖digamma (1 - s) - Complex.log (1 - s)‖ ≤ 5 / ‖1 - s‖ := by
+    have hd := norm_digamma_sub_log_le_of_abs_arg_le (s := 1 - s) (δ := Real.pi / 2)
+      (by positivity) (by linarith [Real.pi_pos]) (by linarith only [harg])
+    simpa [Real.cos_pi_div_two, show (1 + 4 : ℝ) = 5 by norm_num] using hd
   have h1 : 1 ≤ ‖1 - s‖ := by linarith [re_le_norm (1 - s)]
   have hlog : ‖Complex.log (1 - s)‖ ≤ Real.log (‖s‖ + 2) + Real.pi := by
     calc
@@ -71,12 +76,13 @@ private theorem norm_logDeriv_riemannZeta_reflected_le {s : ℂ} (hs : s.re ≤ 
     linarith [hψ.trans (div_le_self (by norm_num : (0 : ℝ) ≤ 5) h1)]
   have he : logDeriv riemannZeta s = -logDeriv riemannZeta (1 - s) +
       Complex.log (2 * Real.pi) - digamma (1 - s) + Real.pi / 2 * cot (Real.pi * s / 2) := by
+    rw [htan, sub_sub_cancel] at h
     linear_combination h
   rw [he]
   refine (norm_add_le _ _).trans (add_le_add_left ((norm_sub_le _ _).trans ?_) _)
   exact add_le_add ((norm_add_le _ _).trans (by rw [norm_neg]; gcongr)) hψ'
 
-private theorem norm_cot_riemannZeta_left_abscissa_le (M : ℕ) (t : ℝ) :
+private theorem norm_cot_on_left_perron_abscissa_le (M : ℕ) (t : ℝ) :
     ‖cot ((Real.pi : ℂ) * (-(2 * (M : ℝ) + 1 / 2 : ℝ) + t * I) / 2)‖ ≤ 4 := by
   let z : ℂ := (Real.pi : ℂ) * (-(2 * (M : ℝ) + 1 / 2 : ℝ) + t * I) / 2
   have hz : z.re = -Real.pi / 4 + Int.cast (R := ℝ) (-(M : ℤ)) * Real.pi := by
@@ -84,21 +90,15 @@ private theorem norm_cot_riemannZeta_left_abscissa_le (M : ℕ) (t : ℝ) :
     simp [Complex.div_ofNat_re, Complex.mul_re]
     ring
   have hs : |Real.sin z.re| = Real.sqrt 2 / 2 := by
-    rw [hz, Real.sin_add_int_mul_pi _ (-(M : ℤ)), abs_mul, abs_neg_one_zpow, one_mul,
-      neg_div, Real.sin_neg, abs_neg, Real.sin_pi_div_four, abs_of_nonneg (by positivity)]
-  have hc : ‖cos z‖ ≤ Real.exp |z.im| := by
-    simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+    rw [hz, Real.sin_add_int_mul_pi]
+    simp [abs_mul, neg_div, Real.sin_pi_div_four, abs_of_nonneg (by positivity :
+      0 ≤ Real.sqrt 2 / 2)]
   have hs' : (1 / 2 : ℝ) ≤ |Real.sin z.re| := by
     rw [hs]
     linarith [Real.one_le_sqrt.mpr (by norm_num : (1 : ℝ) ≤ 2)]
-  have hsin : Real.sin z.re ≠ 0 := by intro h; norm_num [h] at hs'
-  calc
-    ‖cot z‖ = ‖cos z‖ * ‖(sin z)⁻¹‖ := by rw [cot_eq_cos_div_sin, div_eq_mul_inv, norm_mul]
-    _ ≤ Real.exp |z.im| * (2 / |Real.sin z.re| * Real.exp (-|z.im|)) :=
-      mul_le_mul hc (norm_inv_sin_le hsin) (norm_nonneg _) (Real.exp_pos _).le
-    _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
-      mul_one]
-    _ ≤ 4 := (div_le_iff₀ (by linarith)).mpr (by linarith)
+  have hpos : 0 < |Real.sin z.re| := lt_of_lt_of_le (by norm_num) hs'
+  exact (norm_cot_le_two_div_abs_sin_re (abs_pos.mp hpos)).trans
+    ((div_le_iff₀ hpos).mpr (by linarith))
 
 /-- On the negative half-integer lines used to shift the Perron contour, and on the far-left
 part of horizontal lines of height at least two, the logarithmic derivative has uniform
@@ -143,7 +143,7 @@ theorem exists_norm_logDeriv_riemannZeta_le_on_left_perron_edges :
         (by norm_num : (1 : ℝ) ≤ 2), Real.pi_pos]
     · have he : s = -(↑(2 * (M : ℝ) + 1 / 2) : ℂ) + s.im * I := by
         apply Complex.ext <;> simp [hM]
-      have hb := norm_cot_riemannZeta_left_abscissa_le M s.im
+      have hb := norm_cot_on_left_perron_abscissa_le M s.im
       rw [← he] at hb
       rw [norm_mul, norm_div, Complex.norm_two, Complex.norm_real,
         Real.norm_of_nonneg Real.pi_pos.le]
@@ -207,8 +207,7 @@ private theorem norm_logDeriv_riemannZeta_div_le_left_horizontal {s : ℂ} {T B 
   have hT₀ : 0 < T := by linarith
   have hB : 0 ≤ B := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hb)
     (Real.log_pos (by linarith))
-  have hlog : 1 ≤ Real.log (T + 2) :=
-    (Real.le_log_iff_exp_le (by positivity)).2 (by linarith [Real.exp_one_lt_three])
+  have hlog := (Real.one_lt_log_of_three_le (by linarith : 3 ≤ T + 2)).le
   have hd := Real.log_div_self_antitoneOn (show Real.exp 1 ≤ T + 2 by
     linarith [Real.exp_one_lt_three])
     (show Real.exp 1 ≤ ‖s‖ + 2 by linarith [Real.exp_one_lt_three]) (add_le_add_left hn' 2)
@@ -246,12 +245,9 @@ private theorem exists_riemannZeta_perron_safe_height :
   by_cases hσ : σ ≤ 2
   swap
   · have hre : 2 ≤ s.re := by rw [hr]; exact le_of_not_ge hσ
-    have hb := (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re
-      (by norm_num : (1 : ℝ) < 2) hre
-    rw [DirichletCharacter.LFunction_modOne_eq] at hb
+    have hb := norm_logDeriv_riemannZeta_le_of_le_re (by norm_num) hre
     have hb' : ‖logDeriv riemannZeta s‖ ≤ D := hb.trans (neg_le_abs _)
-    have hl : 1 ≤ Real.log (T + 2) :=
-      (Real.le_log_iff_exp_le (by positivity)).2 (by linarith [Real.exp_one_lt_three])
+    have hl := (Real.one_lt_log_of_three_le (by linarith : 3 ≤ T + 2)).le
     refine ⟨riemannZeta_ne_zero_of_one_lt_re (by linarith), ?_⟩
     rw [norm_div]
     refine (div_le_div₀ (by positivity) hb' hT₀ hn).trans ?_
@@ -294,24 +290,9 @@ theorem exists_norm_integral_riemannZeta_perron_horizontal_le :
   obtain ⟨H, hH, hbound⟩ := hheight T hT
   refine ⟨H, hH, fun t ht ↦ ⟨fun σ ↦ (hbound t ht σ).1, ?_⟩⟩
   intro x a c hx hac
-  let D := C * Real.log (T + 2) ^ 2 / T
-  have hD : 0 ≤ D := by dsimp [D]; positivity
-  have hcont : Continuous (fun σ : ℝ ↦ D * (x ^ σ * (1 + c - σ))) := by
-    exact continuous_const.mul ((Real.continuous_const_rpow (by linarith)).mul (by fun_prop))
-  calc
-    _ ≤ ∫ σ in a..c, D * (x ^ σ * (1 + c - σ)) := by
-      refine intervalIntegral.norm_integral_le_of_norm_le hac
-        (Eventually.of_forall fun σ hσ ↦ ?_) (hcont.intervalIntegrable _ _)
-      let s : ℂ := σ + t * I
-      have he : -logDeriv riemannZeta s * ((x : ℂ) ^ s / s) =
-          -(logDeriv riemannZeta s / s) * (x : ℂ) ^ s := by ring
-      dsimp only
-      rw [he, norm_mul, norm_neg, norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans hx),
-        show s.re = σ by simp [s]]
-      exact (mul_le_mul_of_nonneg_right (hbound t ht σ).2 (by positivity)).trans
-        (mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (by positivity) (by linarith [hσ.2])) hD)
-    _ ≤ _ := by
-      rw [intervalIntegral.integral_const_mul]
-      exact mul_le_mul_of_nonneg_left (Real.intervalIntegral_rpow_mul_one_add_sub_le hx hac) hD
+  refine norm_intervalIntegral_mul_cpow_div_le (f := fun s ↦ -logDeriv riemannZeta s)
+    hx hac fun σ hσ ↦ ?_
+  rw [neg_div, norm_neg]
+  exact (hbound t ht σ).2.trans (le_mul_of_one_le_right (by positivity) (by linarith [hσ.2]))
 
 end TauCeti

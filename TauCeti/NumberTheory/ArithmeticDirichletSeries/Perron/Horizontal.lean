@@ -10,15 +10,16 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Weight
 
 /-!
-# Horizontal edges for the subtracted Perron kernel
+# Horizontal edges for Perron kernels
 
 Integrate the kernel `(x^s - y^s) / s` on a horizontal segment. Exponential decay in the
 real coordinate compensates for linear growth of the multiplier, giving a bound independent
 of how far left the contour is shifted. The half-interval specialization uses `y = x / 2`
-and the Perron abscissa `1 + 1 / log x`.
+and the Perron abscissa `1 + 1 / log x`. For the single kernel `x^s / s`, a bound on the
+multiplier after division by `s` also gives a uniform edge estimate.
 
 For the contour argument see Koukoulopoulos, *The Distribution of Prime Numbers*, Chapter 8,
-proof of Theorem 5.1; the kernel here is the difference of the two endpoint kernels.
+proof of Theorem 5.1; the subtracted kernel is the difference of the two endpoint kernels.
 -/
 
 public section
@@ -27,6 +28,34 @@ open Complex (I add_re add_im ofReal_re ofReal_im mul_re mul_im norm_cpow_eq_rpo
 open Real Set
 
 namespace TauCeti
+
+/-- Bound the horizontal integral of `f(s) x^s / s` when `‖f(s) / s‖` grows at most linearly
+with the distance from the right endpoint `c`. The bound is uniform in the left endpoint. -/
+theorem norm_intervalIntegral_mul_cpow_div_le {f : ℂ → ℂ} {x a c t M : ℝ}
+    (hx : 1 < x) (hac : a ≤ c)
+    (hf : ∀ σ ∈ Icc a c, ‖f (σ + t * I) / (σ + t * I)‖ ≤ M * (1 + c - σ)) :
+    ‖∫ σ in a..c, let s : ℂ := σ + t * I; f s * ((x : ℂ) ^ s / s)‖ ≤
+      M * (x ^ c * ((log x)⁻¹ + (log x)⁻¹ ^ 2)) := by
+  have hx₀ : 0 < x := zero_lt_one.trans hx
+  have hM : 0 ≤ M := by simpa using (norm_nonneg _).trans (hf c ⟨hac, le_rfl⟩)
+  have hcont : Continuous (fun σ : ℝ ↦ M * (x ^ σ * (1 + c - σ))) :=
+    continuous_const.mul ((Real.continuous_const_rpow hx₀.ne').mul (by fun_prop))
+  calc
+    _ ≤ ∫ σ in a..c, M * (x ^ σ * (1 + c - σ)) := by
+      refine intervalIntegral.norm_integral_le_of_norm_le hac
+        (Filter.Eventually.of_forall fun σ hσ ↦ ?_) (hcont.intervalIntegrable _ _)
+      let s : ℂ := σ + t * I
+      have he : f s * ((x : ℂ) ^ s / s) = f s / s * (x : ℂ) ^ s := by ring
+      dsimp only
+      have hsre : s.re = σ := by simp [s, mul_re]
+      rw [he, norm_mul, norm_cpow_eq_rpow_re_of_pos hx₀, hsre]
+      calc
+        _ ≤ (M * (1 + c - σ)) * x ^ σ :=
+          mul_le_mul_of_nonneg_right (hf σ ⟨hσ.1.le, hσ.2⟩) (by positivity)
+        _ = _ := by ring
+    _ ≤ _ := by
+      rw [intervalIntegral.integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (Real.intervalIntegral_rpow_mul_one_add_sub_le hx hac) hM
 
 /-- Bound a horizontal integral of a subtracted Perron kernel with an arbitrary multiplier.
 The multiplier may grow linearly with the distance from the right endpoint `c`. -/
