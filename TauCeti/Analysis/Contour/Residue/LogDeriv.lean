@@ -75,19 +75,6 @@ theorem residue_logDeriv_eq_meromorphicOrderAt {f : ℂ → ℂ} {z₀ : ℂ} {n
         = (fun z => (n : ℂ) * (z - z₀)⁻¹) + logDeriv g from rfl,
     residue_add hA hB, residue_const_mul_sub_inv, residue_eq_zero_of_analyticAt hlogg_an, add_zero]
 
-/-- Multiplying a logarithmic derivative by a holomorphic weight multiplies its residue by
-  the value of the weight at the pole or zero, including the case where the weight vanishes. -/
-theorem residue_logDeriv_mul_of_analyticAt {f g : ℂ → ℂ} {z₀ : ℂ} {n : ℤ}
-    (hf : MeromorphicAt f z₀) (hn : meromorphicOrderAt f z₀ = (n : WithTop ℤ))
-    (hg : AnalyticAt ℂ g z₀) :
-    residue (fun z ↦ logDeriv f z * g z) z₀ = (n : ℂ) * g z₀ := by
-  have hlim := (tendsto_sub_mul_nhds_residue hf.logDeriv
-    (by simpa using neg_one_le_meromorphicOrderAt_logDeriv hf)).mul
-      (hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-  rw [residue_logDeriv_eq_meromorphicOrderAt hf hn] at hlim
-  exact residue_eq_of_tendsto_sub_mul (hf.logDeriv.mul hg.meromorphicAt)
-    (hlim.congr fun _ ↦ by rw [mul_assoc])
-
 end TauCeti.Contour
 
 open TauCeti.Contour in
