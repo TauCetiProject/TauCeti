@@ -179,8 +179,10 @@ open Classical in
 /-- Deuring–Heilbronn repulsion from local divisor counts and Taylor estimates. Suppose the
 radius-three discs centred at `2` for the characters `1` and `ψ`, and centred at `2 + i ρ.im`
 for the characters `χ` and `χ ψ`, each contain at most `B` zeros, and that the local Taylor
-errors of these four pairs are at most `B / 2^k`. Then a real zero `β` of a nonprincipal
-quadratic character `ψ` repels the zero `ρ` of `χ`. The same zero may be tested only if it is
+errors of these four pairs are at most `B / 2^k`. Let `β ≥ 0` be a real zero of a nonprincipal
+quadratic character `ψ`, and let `ρ` be a zero of `χ` with `1 / 2 ≤ Re ρ`. Then, with
+`C = 2016 (8 B + 2)`, the zero `ρ` is repelled from the line `Re s = 1`:
+`log (1 / (C (1 - β))) / C ≤ 1 - Re ρ`. When `χ = ψ`, the zero `ρ = β` may be tested only if it is
 multiple. The local estimates refer to the entire functions with the principal pole removed. -/
 theorem one_sub_re_ge_of_exceptional_zero_of_taylor_bounds {N : ℕ} [NeZero N]
     (χ ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hquad : ψ.IsQuadratic)
