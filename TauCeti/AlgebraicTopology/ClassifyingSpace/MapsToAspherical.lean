@@ -39,8 +39,9 @@ arbitrary point, and `X` and `Y` lie in independent universes.
 
 When `{x}` has the homotopy extension property in `X` — as holds at every point of a Hausdorff CW
 complex (`TauCeti.hasHomotopyExtensionProperty_singleton`) — transporting along a pointed homotopy
-equivalence to a Hausdorff CW complex (where `{d}` is closed, allowing a homotopy with trace `γ`
-at `d` to be extended) produces a basepoint-preserving map `(X, x) → (Y, y)` inducing `φ` on the
+equivalence to a Hausdorff CW complex `D` (where the singleton `{d}` of the image `d` of `x` is
+closed, allowing a homotopy with trace `γ` at `d` to be extended) produces a basepoint-preserving
+map `(X, x) → (Y, y)` inducing `φ` on the
 nose (`TauCeti.HasHomotopyExtensionProperty.exists_mapOfEq_of_subsingleton_homotopyGroup`,
 `TauCeti.exists_mapOfEq`, `TauCeti.exists_mapOfEq_of_cwComplex`). Combined with pointed uniqueness
 (`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`), this establishes Hatcher's Proposition 1B.9 in
@@ -236,9 +237,7 @@ theorem HasHomotopyExtensionProperty.exists_mapOfEq_of_subsingleton_homotopyGrou
   refine ⟨f.comp e.toFun, by rw [ContinuousMap.comp_apply, hf], MonoidHom.ext fun a ↦ ?_⟩
   rw [← mapOfEq_comp f e.toFun rfl hf a, hfπ, MonoidHom.comp_apply,
     mapOfEq_comp u e.toFun rfl hu a]
-  exact congrArg φ
-    ((DFunLike.congr_fun (mapOfEq_eq_of_homotopicRel _ rfl (mem_singleton _) hu_left) a).trans
-      (mapOfEq_id rfl a))
+  exact congrArg φ (mapOfEq_apply_eq_self_of_homotopicRel _ (mem_singleton _) hu_left a)
 
 section CW
 
