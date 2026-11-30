@@ -8,10 +8,10 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.Cyclotomic.CompatibleTower
+public import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.NumberTheory.Cyclotomic.NormRelation
 import TauCeti.RingTheory.Norm.Basic
 
@@ -31,11 +31,12 @@ computes `c_m` at each level:
 
 * if `p ∣ m`, then `c_m = 1 - ζ_m`;
 * if `p` is a prime not dividing `m` and `p * p' ≡ 1 [MOD m]`, then
-  `c_m * (1 - ζ_m ^ p') = 1 - ζ_m`, so for `m > 1` the number `c_m` is `(1 - ζ_m) ^ (1 - σ_p⁻¹)`;
-  this is how the extra norm loses information when `p ∤ m`, and it can make an individual `c_m` a
-  root of unity;
-* `c_1 = p` for `p` prime (when `Φ_p` is irreducible over `K`), and `c_2 = 1` for an odd prime `p`
-  (when `Φ_{2p}` is irreducible over `K`).
+  `c_m * (1 - ζ_m ^ p') = 1 - ζ_m`, so for `m > 1` the number `c_m` is `(1 - ζ_m) ^ (1 - σ_p⁻¹)`
+  where `σ_p` is the exponent-`p` automorphism `ζ_m ↦ ζ_m ^ p` (the arithmetic Frobenius over `ℚ`,
+  or at a prime of `K` with residue cardinality `p`); this is how the extra norm loses information
+  when `p ∤ m`, and it can make an individual `c_m` a root of unity;
+* `c_1 = p` for `p` prime (when `Φ_p` is irreducible over `K`), and `c_2 = 1` when `p` has an odd
+  prime divisor (and `Φ_{2p}` is irreducible over `K`).
 
 When the relevant cyclotomic polynomials are irreducible over `K` (for instance `K = ℚ`), the
 family `(c_m)_m` satisfies the norm relations of an Euler system with Euler polynomial `1 - X`:
@@ -45,7 +46,9 @@ family `(c_m)_m` satisfies the norm relations of an Euler system with Euler poly
   irreducible over `K`;
 * `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m` for every prime `ℓ` coprime to `mp` (for
   `mp > 1`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)`), including `m = 1`, provided
-  `Φ_{mℓp}` and `Φ_m` are irreducible over `K`.
+  `Φ_{mℓp}` is irreducible over `K` (which also implies `Φ_m` is irreducible over `K`); here
+  `σ_ℓ⁻¹` is the inverse of the exponent-`ℓ` automorphism `ζ_m ↦ ζ_m ^ ℓ` on `K(ζ_m)` (the inverse
+  arithmetic Frobenius over `ℚ`, or at a prime of `K` with residue cardinality `ℓ`).
 
 When `Φ_{mp}` is irreducible over `K`, the norm of `c_m` down to `K` is `Φ_{mp}(1)`. In particular
 `N_{K(ζ_{p^k})/K}(c_{p^k}) = p` whenever `Φ_{p^{k+1}}` is irreducible over `K`, so when `K` has
@@ -65,8 +68,8 @@ characteristic zero none of those numbers `c_{p^k}` is a root of unity: unlike t
   over `K`).
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_one`: `c_1 = p` (for prime `p` with
   `Φ_p` irreducible over `K`).
-* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_two`: `c_2 = 1` for odd prime `p`
-  (with `Φ_{2p}` irreducible over `K`).
+* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_two`: `c_2 = 1` when `p` has an odd
+  prime divisor (with `Φ_{2p}` irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_ne_zero`: `c_m ≠ 0` unless
   `m = p = 1`.
 * `TauCeti.CompatibleCyclotomicTower.norm_zeta_mul_sub_one`: Rubin's normalization
@@ -82,8 +85,9 @@ characteristic zero none of those numbers `c_{p^k}` is a root of unity: unlike t
   `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m` when `ℓ ∣ mp` (and `Φ_{mℓp}` is irreducible over `K`).
 * `CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply` and
   `CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply`:
-  the auxiliary-prime norm relation with the inverse arithmetic Frobenius when `ℓ` is prime to `mp`
-  (and `Φ_{mℓp}`, `Φ_m` are irreducible over `K`).
+  the auxiliary-prime norm relation with the inverse of the exponent-`ℓ` automorphism
+  `ζ_m ↦ ζ_m ^ ℓ` (the inverse arithmetic Frobenius over `ℚ`, or at a prime of `K` with residue
+  cardinality `ℓ`) when `ℓ` is prime to `mp` and `Φ_{mℓp}` is irreducible over `K`.
 
 ## References
 
@@ -150,8 +154,9 @@ theorem extendedCyclotomicNumber_of_dvd (hirr : Irreducible (cyclotomic (m * p) 
 
 /-- **`c_m` when `p ∤ m`**: if the prime `p` does not divide `m` and `p * p' ≡ 1 [MOD m]`, then
 `c_m * (1 - ζ_m ^ p') = 1 - ζ_m`, provided `Φ_{mp}` is irreducible over `K`. Here `ζ_m ^ p'` is
-the image of `ζ_m` under the inverse of the arithmetic Frobenius at `p`, so for `m > 1` this says
-`c_m = (1 - ζ_m) ^ (1 - σ_p⁻¹)`. -/
+the image of `ζ_m` under the inverse of the exponent-`p` automorphism `ζ_m ↦ ζ_m ^ p` (which equals
+the inverse arithmetic Frobenius over `ℚ`, or at a prime of `K` with residue cardinality `p`), so
+for `m > 1` this says `c_m = (1 - ζ_m) ^ (1 - σ_p⁻¹)`. -/
 theorem extendedCyclotomicNumber_mul_one_sub_pow_of_not_dvd [Fact p.Prime]
     (hirr : Irreducible (cyclotomic (m * p) K)) (h : ¬p ∣ m) {p' : ℕ} (hp' : p * p' ≡ 1 [MOD m]) :
     T.extendedCyclotomicNumber K p m * (1 - T.zeta K m ^ p') = 1 - T.zeta K m := by
@@ -202,11 +207,12 @@ theorem not_isOfFinOrder_extendedCyclotomicNumber_pow [CharZero K] [Fact p.Prime
   have := (Fact.out : p.Prime).one_lt
   omega
 
-/-- **The conductor-two value** `c_2 = 1`, for an odd prime `p` with `Φ_{2p}` irreducible over
-`K`. -/
-theorem extendedCyclotomicNumber_two [hp : Fact p.Prime] (hp2 : p ≠ 2)
+/-- **The conductor-two value** `c_2 = 1`, when `p` has an odd prime divisor and `Φ_{2p}` is
+irreducible over `K`. -/
+theorem extendedCyclotomicNumber_two (hp : ∃ q : ℕ, q.Prime ∧ q ≠ 2 ∧ q ∣ p)
     (hirr : Irreducible (cyclotomic (2 * p) K)) :
     T.extendedCyclotomicNumber K p 2 = 1 := by
+  obtain ⟨q₀, hq₀, hq₀2, hq₀p⟩ := hp
   obtain ⟨a, ha⟩ : (T.extendedCyclotomicNumber K p 2 : Ω) ∈ (⊥ : IntermediateField K Ω) :=
     T.field_two K ▸ (T.extendedCyclotomicNumber K p 2).property
   have hx : T.extendedCyclotomicNumber K p 2 = algebraMap K (T.field K 2) a := Subtype.ext ha.symm
@@ -214,9 +220,9 @@ theorem extendedCyclotomicNumber_two [hp : Fact p.Prime] (hp2 : p ≠ 2)
   have hnp : ∀ {q : ℕ}, q.Prime → ∀ k : ℕ, q ^ k ≠ 2 * p := fun {q} hq k hk ↦ by
     have h2q : 2 = q := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).1
       (Nat.prime_two.dvd_of_dvd_pow (hk ▸ dvd_mul_right 2 p))
-    have hpq : p = q := (Nat.prime_dvd_prime_iff_eq hp.out hq).1
-      (hp.out.dvd_of_dvd_pow (hk ▸ dvd_mul_left p 2))
-    exact hp2 (hpq.trans h2q.symm)
+    have hq₀q : q₀ = q := (Nat.prime_dvd_prime_iff_eq hq₀ hq).1
+      (hq₀.dvd_of_dvd_pow (hk ▸ dvd_mul_of_dvd_right hq₀p 2))
+    exact hq₀2 (hq₀q.trans h2q.symm)
   rw [eval_one_cyclotomic_not_prime_pow hnp, hx, Algebra.norm_algebraMap,
     finrank_eq_one_iff.2 (T.field_two K), pow_one] at hnorm
   rw [hx, hnorm, map_one]
@@ -280,17 +286,22 @@ theorem norm_extendedCyclotomicNumber_mul_of_dvd
     (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m) h
 
 /-- **Auxiliary-prime norm relation for `c` when `ℓ` is prime to `mp`**:
-`N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m`, where `σ_ℓ⁻¹` is the inverse arithmetic
-Frobenius on `K(ζ_m)` (`ζ_m ↦ ζ_m ^ ℓ⁻¹`). Holds at `m = 1` as well. -/
+`N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m` provided `Φ_{mℓp}` is irreducible over `K`
+(which also implies `Φ_m` is irreducible over `K`), where `σ_ℓ⁻¹` is the inverse of the
+exponent-`ℓ` automorphism `ζ_m ↦ ζ_m ^ ℓ` on `K(ζ_m)` (the inverse arithmetic Frobenius over `ℚ`,
+or at a prime of `K` with residue cardinality `ℓ`). Holds at `m = 1` as well. -/
 theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply [Fact ℓ.Prime]
-    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hirr_m : Irreducible (cyclotomic m K))
-    (hcop : ℓ.Coprime (m * p)) :
+    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hcop : ℓ.Coprime (m * p)) :
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+    haveI := IsCyclotomicExtension.neZero' (m * ℓ * p) K (T.field K (m * ℓ * p))
     Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * ℓ)) *
-        (IsCyclotomicExtension.autEquivPow (T.field K m) hirr_m).symm
+        (IsCyclotomicExtension.autEquivPow (T.field K m)
+          (TauCeti.irreducible_cyclotomic_of_dvd hirr
+            (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p))).symm
           (ZMod.unitOfCoprime ℓ (hcop.coprime_dvd_right (dvd_mul_right m p)))⁻¹
           (T.extendedCyclotomicNumber K p m) =
       T.extendedCyclotomicNumber K p m := by
+  have := IsCyclotomicExtension.neZero' (m * ℓ * p) K (T.field K (m * ℓ * p))
   have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
     rw [Nat.mul_right_comm m p ℓ]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
   have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by
@@ -299,21 +310,28 @@ theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply [Fact ℓ.P
     hζ.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
       (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
       (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m)
-      hirr_m (dvd_mul_right m p) hcop
+      (TauCeti.irreducible_cyclotomic_of_dvd hirr (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p))
+      (dvd_mul_right m p) hcop
 
 /-- **Auxiliary-prime norm relation for `c` as a quotient**: for `mp > 1` and a prime `ℓ`
-coprime to `mp`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)`. -/
+coprime to `mp`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)` provided `Φ_{mℓp}` is
+irreducible over `K` (which also implies `Φ_m` is irreducible over `K`), where `σ_ℓ⁻¹` is the
+inverse of the exponent-`ℓ` automorphism `ζ_m ↦ ζ_m ^ ℓ` on `K(ζ_m)` (the inverse arithmetic
+Frobenius over `ℚ`, or at a prime of `K` with residue cardinality `ℓ`). -/
 theorem norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply [Fact ℓ.Prime]
-    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hirr_m : Irreducible (cyclotomic m K))
-    (hcop : ℓ.Coprime (m * p)) (hmp : 1 < m * p) :
+    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hcop : ℓ.Coprime (m * p))
+    (hmp : 1 < m * p) :
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+    haveI := IsCyclotomicExtension.neZero' (m * ℓ * p) K (T.field K (m * ℓ * p))
     Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * ℓ)) =
       T.extendedCyclotomicNumber K p m /
-        (IsCyclotomicExtension.autEquivPow (T.field K m) hirr_m).symm
+        (IsCyclotomicExtension.autEquivPow (T.field K m)
+          (TauCeti.irreducible_cyclotomic_of_dvd hirr
+            (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p))).symm
           (ZMod.unitOfCoprime ℓ (hcop.coprime_dvd_right (dvd_mul_right m p)))⁻¹
           (T.extendedCyclotomicNumber K p m) := by
   refine eq_div_of_mul_eq ?_
-    (T.norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply K m hirr hirr_m hcop)
+    (T.norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply K m hirr hcop)
   exact (_root_.map_ne_zero _).2 (T.extendedCyclotomicNumber_ne_zero K p m hmp.ne')
 
 end NormRelations
@@ -353,8 +371,8 @@ example : T.extendedCyclotomicNumber ℚ 5 3 = -T.zeta ℚ 3 := by
   linear_combination (-T.zeta ℚ 3) * h - T.extendedCyclotomicNumber ℚ 5 3 * hζ.pow_eq_one
 
 example : T.extendedCyclotomicNumber ℚ 5 2 = 1 :=
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  T.extendedCyclotomicNumber_two ℚ (by norm_num) (cyclotomic.irreducible_rat (by norm_num))
+  T.extendedCyclotomicNumber_two ℚ ⟨5, Nat.prime_five, by decide, dvd_rfl⟩
+    (cyclotomic.irreducible_rat (by norm_num))
 
 example :
     letI := T.fieldAlgebra ℚ (dvd_mul_right 1 2)
@@ -363,8 +381,7 @@ example :
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   let _ := T.fieldAlgebra ℚ (dvd_mul_right 1 2)
   have h := T.norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply ℚ (p := 5) 1
-    (ℓ := 2) (cyclotomic.irreducible_rat (by norm_num)) (cyclotomic.irreducible_rat (by norm_num))
-    (by decide) (by norm_num)
+    (ℓ := 2) (cyclotomic.irreducible_rat (by norm_num)) (by decide) (by norm_num)
   rw [T.extendedCyclotomicNumber_one ℚ (cyclotomic.irreducible_rat (by norm_num)),
     map_natCast, div_self (by norm_num)] at h
   exact h
@@ -376,8 +393,7 @@ example :
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   let _ := T.fieldAlgebra ℚ (dvd_mul_right 1 3)
   have h := T.norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply ℚ (p := 2) 1
-    (ℓ := 3) (cyclotomic.irreducible_rat (by norm_num)) (cyclotomic.irreducible_rat (by norm_num))
-    (by decide) (by norm_num)
+    (ℓ := 3) (cyclotomic.irreducible_rat (by norm_num)) (by decide) (by norm_num)
   rw [T.extendedCyclotomicNumber_one ℚ (cyclotomic.irreducible_rat (by norm_num)),
     map_natCast, div_self (by norm_num)] at h
   exact h

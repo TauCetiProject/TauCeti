@@ -312,8 +312,8 @@ variable {Ω : Type*} [Field Ω] (T : CompatibleCyclotomicTower Ω)
 variable (K : Type*) [Field K] [Algebra K Ω]
 
 /-- The real cyclotomic intermediate field `K(ζ_m + ζ_m⁻¹)` of a compatible cyclotomic tower,
-an intermediate field of `Ω / K`. Over a totally real base `K` it is the maximal real subfield of
-`K(ζ_m)`. -/
+an intermediate field of `Ω / K`. Over a totally real number field `K` it is the maximal real
+subfield of `K(ζ_m)`. -/
 def realField (m : ℕ) [NeZero m] : IntermediateField K Ω :=
   K⟮T.root m + (T.root m)⁻¹⟯
 
