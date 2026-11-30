@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Basic
 public import TauCeti.AlgebraicTopology.Singular.Relative
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 
 /-!
 # Relative Lipschitz singular chains
@@ -59,7 +58,7 @@ theorem lipschitzSingularChainSubtypeInclusion_comp_inclusion :
   have hι : TopCat.ofHom ⟨Subtype.val, isometry_subtypeVal.lipschitzWith.continuous⟩ =
       TopCat.ofHom (ContinuousMap.subtypeVal A) :=
     TopCat.ext fun _ ↦ rfl
-  rw [lipschitzSingularChainSubtypeInclusion, LipschitzWith.lipschitzSingularChainMap_inclusion,
+  rw [lipschitzSingularChainSubtypeInclusion_def, LipschitzWith.lipschitzSingularChainMap_inclusion,
     hι, TopPair.ofSubset_singularChainComplexShortComplex_f]
   -- The remaining sides differ only in writing the subspace as `{x // x ∈ A}` or `↥A`.
   rfl
@@ -81,17 +80,12 @@ instance mono_lipschitzSingularChainSubtypeInclusion :
 def relativeLipschitzSingularChainInclusion :
     relativeLipschitzSingularChainComplex A ⟶
       (TopPair.ofSubset (X := TopCat.of X) A).singularChainComplex (ModuleCat.of ℤ (ULift.{u} ℤ)) :=
-  cokernel.desc _
-    (lipschitzSingularChainInclusion X ≫
-      (ordinaryPair A).singularChainComplexπ (ModuleCat.of ℤ (ULift.{u} ℤ)))
-    (by
-      let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-      let S := (ordinaryPair A).singularChainComplexShortComplex R
-      let π := (ordinaryPair A).singularChainComplexπ R
-      have hzero : S.f ≫ π = 0 := by
-        simpa only [S, π, TopPair.singularChainComplexShortComplex_g] using S.zero
-      refine (lipschitzSingularChainSubtypeInclusion_comp_inclusion_assoc A π).trans ?_
-      exact (congrArg (lipschitzSingularChainInclusion A ≫ ·) hzero).trans comp_zero)
+  cokernel.map (lipschitzSingularChainSubtypeInclusion A)
+      (((AlgebraicTopology.singularChainComplexFunctor _).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).map
+        (ordinaryPair A).map)
+      (lipschitzSingularChainInclusion A) (lipschitzSingularChainInclusion X)
+      (lipschitzSingularChainSubtypeInclusion_comp_inclusion A).symm ≫
+    ((ordinaryPair A).cokernelSingularChainComplexIso (ModuleCat.of ℤ (ULift.{u} ℤ))).hom
 
 /-- The relative comparison commutes with passage to the quotient complex. -/
 @[reassoc (attr := simp)]
@@ -101,18 +95,8 @@ theorem cokernel_π_relativeLipschitzSingularChainInclusion :
       lipschitzSingularChainInclusion X ≫
         ((TopPair.ofSubset (X := TopCat.of X) A).singularChainComplexπ
           (ModuleCat.of ℤ (ULift.{u} ℤ))) :=
-  cokernel.π_desc _ _ _
-
-private def relativeLipschitzSingularShortComplexHom :
-    ShortComplex.cokernelSequence (lipschitzSingularChainSubtypeInclusion A) ⟶
-      (ordinaryPair A).singularChainComplexShortComplex (ModuleCat.of ℤ (ULift.{u} ℤ)) where
-  τ₁ := lipschitzSingularChainInclusion A
-  τ₂ := lipschitzSingularChainInclusion X
-  τ₃ := relativeLipschitzSingularChainInclusion A
-  comm₁₂ := (lipschitzSingularChainSubtypeInclusion_comp_inclusion A).symm
-  comm₂₃ := by
-    rw [TopPair.singularChainComplexShortComplex_g]
-    exact (cokernel_π_relativeLipschitzSingularChainInclusion A).symm
+  (cokernel.π_desc_assoc _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
+    congrArg (_ ≫ ·) (TopPair.π_cokernelSingularChainComplexIso_hom _ _)
 
 /-- Quasi-isomorphisms of absolute Lipschitz chains on the ambient space and subspace
 induce a quasi-isomorphism of the relative complexes. -/
@@ -120,9 +104,19 @@ theorem quasiIso_relativeLipschitzSingularChainInclusion
     (hX : QuasiIso (lipschitzSingularChainInclusion X))
     (hA : QuasiIso (lipschitzSingularChainInclusion A)) :
     QuasiIso (relativeLipschitzSingularChainInclusion A) := by
-  have h := TauCeti.cokernelSequence_shortExact (lipschitzSingularChainSubtypeInclusion A)
-  exact HomologicalComplex.HomologySequence.quasiIso_τ₃ (relativeLipschitzSingularShortComplexHom A)
-    h ((ordinaryPair A).shortExact_singularChainComplexShortComplex (ModuleCat.of ℤ (ULift.{u} ℤ)))
+  let f := ((AlgebraicTopology.singularChainComplexFunctor _).obj
+    (ModuleCat.of ℤ (ULift.{u} ℤ))).map (ordinaryPair A).map
+  have : Mono f := by
+    have h := ((ordinaryPair A).shortExact_singularChainComplexShortComplex
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).mono_f
+    rwa [TopPair.ofSubset_singularChainComplexShortComplex_f, ← TopPair.ofSubset_map] at h
+  -- The absolute comparisons are passed explicitly: their codomains are written with
+  -- `TopCat.of` rather than the fields of the pair, so instance search does not find them.
+  have := @HomologicalComplex.quasiIso_cokernel_map _ _ _ _ _ _ _ _ _
+    (lipschitzSingularChainSubtypeInclusion A) f _ _ (lipschitzSingularChainInclusion A)
+    (lipschitzSingularChainInclusion X) (lipschitzSingularChainSubtypeInclusion_comp_inclusion A)
     hA hX
+  rw [relativeLipschitzSingularChainInclusion]
+  infer_instance
 
 end TauCeti.TopCat
