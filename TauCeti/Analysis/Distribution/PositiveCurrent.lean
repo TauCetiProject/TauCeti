@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCon
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
-import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -168,8 +167,9 @@ end Positive
 
 section Mass
 
-variable [NormedSpace ℝ E] {J : E → AlmostComplexStructure E}
-  {T : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ}
+variable [NormedSpace ℝ E] {J : E → AlmostComplexStructure E} {𝓕 : Type*}
+  [FunLike 𝓕 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) ℝ] [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) ℝ]
+  {T : 𝓕}
 
 /-- **The mass of a positive current is controlled by its pairing with a taming form.** Let `θ` be
 a test two-form that is nonnegative on the complex lines of `J` over `Ω` and tames `J` on a set
