@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalSum
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.LocalField.Topology
 
 /-!

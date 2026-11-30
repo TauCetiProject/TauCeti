@@ -7,21 +7,19 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Orthogonal sums of quadratic maps on coordinate spaces
 
 For quadratic maps `Q` on `ι → M` and `Q'` on `ι' → M`, their orthogonal sum is the quadratic map
 `x ↦ Q (x ∘ inl) + Q' (x ∘ inr)` on `ι ⊕ ι' → M` (`QuadraticMap.orthogonalSum`): Mathlib's
-`QuadraticMap.prod` transported along `LinearEquiv.sumArrowLequivProdArrow`. Its polar form is the
-sum of the two polar forms (`QuadraticMap.polar_orthogonalSum`). For quadratic forms on `ι → R`,
-the Gram matrix of the polar form of the sum is the block diagonal matrix of the two Gram matrices
-(`QuadraticMap.toMatrix'_polarBilin_orthogonalSum`). Over a domain, a bilinear form on `ι → R` is
-nondegenerate exactly when the determinant of its Gram matrix is nonzero
-(`LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`), so the polar form of the sum is
-nondegenerate exactly when both polar forms are
-(`QuadraticMap.nondegenerate_polarBilin_orthogonalSum_iff`).
+`QuadraticMap.prod` transported along `LinearEquiv.sumArrowLequivProdArrow`
+(`QuadraticMap.orthogonalSum_eq_comp`). Its polar form is the sum of the two polar forms
+(`QuadraticMap.polar_orthogonalSum`), so it is nondegenerate exactly when both polar forms are
+(`QuadraticMap.nondegenerate_polarBilin_orthogonalSum_iff`). For quadratic forms on `ι → R`, the
+Gram matrix of the polar form of the sum is the block diagonal matrix of the two Gram matrices
+(`QuadraticMap.toMatrix'_polarBilin_orthogonalSum`).
 
 ## Main definitions
 
@@ -36,18 +34,6 @@ nondegenerate exactly when both polar forms are
 -/
 
 public section
-
-namespace LinearMap.BilinForm
-
-variable {R ι : Type*} [CommRing R] [IsDomain R] [Fintype ι] [DecidableEq ι]
-
-/-- A bilinear form on `ι → R` over a domain is nondegenerate if and only if the determinant of its
-Gram matrix is nonzero. -/
-theorem nondegenerate_iff_det_toMatrix'_ne_zero {B : LinearMap.BilinForm R (ι → R)} :
-    B.Nondegenerate ↔ (toMatrix' B).det ≠ 0 := by
-  rw [← Matrix.nondegenerate_iff_det_ne_zero, nondegenerate_toMatrix'_iff]
-
-end LinearMap.BilinForm
 
 namespace QuadraticMap
 
@@ -70,6 +56,13 @@ theorem orthogonalSum_apply (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap
     Q.orthogonalSum Q' x = Q (fun i ↦ x (.inl i)) + Q' (fun i ↦ x (.inr i)) :=
   (rfl)
 
+/-- An orthogonal sum is `QuadraticMap.prod` pulled back along
+`LinearEquiv.sumArrowLequivProdArrow`. -/
+theorem orthogonalSum_eq_comp (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap R (ι' → M) N) :
+    Q.orthogonalSum Q' =
+      (Q.prod Q').comp (LinearEquiv.sumArrowLequivProdArrow ι ι' R M).toLinearMap :=
+  (rfl)
+
 end Semiring
 
 section Ring
@@ -87,6 +80,25 @@ theorem polar_orthogonalSum (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap
   simp only [polarBilin_apply_apply, LinearMap.compl₁₂_apply, polar_prod] at h
   exact h
 
+/-- The polar form of an orthogonal sum is nondegenerate if and only if the polar forms of both
+halves are. -/
+theorem nondegenerate_polarBilin_orthogonalSum_iff {Q : QuadraticMap R (ι → M) N}
+    {Q' : QuadraticMap R (ι' → M) N} :
+    (polarBilin (Q.orthogonalSum Q')).Nondegenerate ↔
+      (polarBilin Q).Nondegenerate ∧ (polarBilin Q').Nondegenerate := by
+  simp only [(isRefl_polarBilin _).nondegenerate_iff_separatingLeft]
+  refine ⟨fun h ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩, fun ⟨h, h'⟩ x hx ↦ ?_⟩
+  · have := h (Sum.elim x 0) fun y ↦ by simpa [polar_orthogonalSum, ← Pi.zero_def] using hx _
+    exact funext fun i ↦ congrFun this (.inl i)
+  · have := h (Sum.elim 0 x) fun y ↦ by simpa [polar_orthogonalSum, ← Pi.zero_def] using hx _
+    exact funext fun i ↦ congrFun this (.inr i)
+  · have hl := h _ fun y ↦ by
+      simpa [polar_orthogonalSum, ← Pi.zero_def] using hx (Sum.elim y 0)
+    have hr := h' _ fun y ↦ by
+      simpa [polar_orthogonalSum, ← Pi.zero_def] using hx (Sum.elim 0 y)
+    ext (i | i)
+    exacts [congrFun hl i, congrFun hr i]
+
 section Matrix
 
 variable [Fintype ι] [Fintype ι'] [DecidableEq ι] [DecidableEq ι']
@@ -97,27 +109,9 @@ theorem toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
     LinearMap.BilinForm.toMatrix' (polarBilin (Q.orthogonalSum Q')) =
       Matrix.fromBlocks (LinearMap.BilinForm.toMatrix' (polarBilin Q)) 0 0
         (LinearMap.BilinForm.toMatrix' (polarBilin Q')) := by
-  have hl : ∀ i : ι, (fun i' ↦ (Pi.single (.inl i) (1 : R) : ι ⊕ ι' → R) (.inl i')) =
-      Pi.single i 1 := fun i ↦ by
-    ext i'
-    simp [Pi.single_apply]
-  have hl0 : ∀ i : ι', (fun i' ↦ (Pi.single (.inr i) (1 : R) : ι ⊕ ι' → R) (.inl i')) = 0 :=
-    fun i ↦ by
-      ext i'
-      simp
-  have hr : ∀ i : ι', (fun i' ↦ (Pi.single (.inr i) (1 : R) : ι ⊕ ι' → R) (.inr i')) =
-      Pi.single i 1 := fun i ↦ by
-    ext i'
-    simp [Pi.single_apply]
-  have hr0 : ∀ i : ι, (fun i' ↦ (Pi.single (.inl i) (1 : R) : ι ⊕ ι' → R) (.inr i')) = 0 :=
-    fun i ↦ by
-      ext i'
-      simp
   ext (i | i) (j | j) <;>
-    simp only [LinearMap.BilinForm.toMatrix'_apply, polar_orthogonalSum, hl, hl0, hr, hr0,
-      polarBilin_apply_apply, polar_zero_left, polar_zero_right, add_zero, zero_add,
-      Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁,
-      Matrix.fromBlocks_apply₂₂, Matrix.zero_apply]
+    simp [LinearMap.BilinForm.toMatrix'_apply, polar_orthogonalSum, ← Sum.elim_single_zero,
+      ← Sum.elim_zero_single, ← Pi.zero_def]
 
 /-- The polar determinant of an orthogonal sum is the product of the two polar determinants. -/
 theorem det_toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
@@ -128,18 +122,6 @@ theorem det_toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
   rw [toMatrix'_polarBilin_orthogonalSum, Matrix.det_fromBlocks_zero₂₁]
 
 end Matrix
-
-/-- Over a domain, the polar form of an orthogonal sum of forms in finitely many variables is
-nondegenerate if and only if the polar forms of both halves are. -/
-theorem nondegenerate_polarBilin_orthogonalSum_iff [IsDomain R] [Finite ι] [Finite ι']
-    {Q : QuadraticForm R (ι → R)} {Q' : QuadraticForm R (ι' → R)} :
-    (polarBilin (Q.orthogonalSum Q')).Nondegenerate ↔
-      (polarBilin Q).Nondegenerate ∧ (polarBilin Q').Nondegenerate := by
-  classical
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite ι'
-  simp only [LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero,
-    det_toMatrix'_polarBilin_orthogonalSum, ne_eq, mul_eq_zero, not_or]
 
 end Ring
 

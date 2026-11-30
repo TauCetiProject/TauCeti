@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.QuadraticCharacter
 public import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
