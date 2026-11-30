@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -25,6 +27,8 @@ The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitio
 textbook versions* (22 October 2026), Definition 32.2(b) and Remark 32(3). That scalar definition
 uses admissible compact charts. Here the local chart test applies to maps between manifolds
 with corners.
+
+The pair of two `C^{k,α}` maps is `C^{k,α}` into the product (`TauCeti.ContMDiffHolderAt.prodMk`).
 -/
 
 public section
@@ -309,6 +313,65 @@ theorem contMDiffHolder_fst (hα : α ≤ 1) :
 theorem contMDiffHolder_snd (hα : α ≤ 1) :
     ContMDiffHolder (I.prod J) J k α (@Prod.snd M N) :=
   contMDiff_snd.contMDiffHolder_of_top hα
+
+section ProdMk
+
+variable {E'' H'' N' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+  [TopologicalSpace N'] [ChartedSpace H'' N'] {J' : ModelWithCorners ℝ E'' H''} {g' : M → N'}
+
+/-- The pair of two maps that are `C^{k,α}` at `x` is `C^{k,α}` at `x` into the product. -/
+theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
+    (hg : ContMDiffHolderAt I J' k α g' x) :
+    ContMDiffHolderAt I (J.prod J') k α (fun y ↦ (f y, g' y)) x := by
+  obtain ⟨hcf, r₁, hr₁, C₁, hdom₁, hd₁, hH₁⟩ := hf
+  obtain ⟨hcg, r₂, hr₂, C₂, hdom₂, hd₂, hH₂⟩ := hg
+  let z := extChartAt I x x
+  let s := range I ∩ Metric.ball z (min r₁ r₂)
+  have hs₁ : s ⊆ range I ∩ Metric.ball z r₁ :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
+  have hU (r : ℝ) : UniqueDiffOn ℝ (range I ∩ Metric.ball z r) :=
+    I.uniqueDiffOn.inter Metric.isOpen_ball
+  -- The representative of the pair is the pair of the representatives.
+  have hrep : writtenInExtChartAt I (J.prod J') x (fun y ↦ (f y, g' y)) =
+      fun w ↦ (writtenInExtChartAt I J x f w, writtenInExtChartAt I J' x g' w) := by
+    ext w <;> simp [writtenInExtChartAt]
+  refine ⟨hcf.prodMk hcg, min r₁ r₂, lt_min hr₁ hr₂, max C₁ C₂, fun y hy ↦ ?_, ?_, ?_⟩
+  · refine ⟨(hdom₁ (hs₁ hy)).1, ?_⟩
+    simp only [mem_preimage, extChartAt_prod, PartialEquiv.prod_source, mem_prod]
+    exact ⟨(hdom₁ (hs₁ hy)).2, (hdom₂ (hs₂ hy)).2⟩
+  · rw [hrep]
+    exact (hd₁.mono hs₁).prodMk (hd₂.mono hs₂)
+  · -- The pair of derivatives is Hölder, and `ContinuousMultilinearMap.prodL` is an isometry.
+    have hpair := (hH₁.mono hs₁).prodMk (hH₂.mono hs₂)
+    intro a ha b hb
+    have hderiv {c} (hc : c ∈ s) :
+        iteratedFDerivWithin ℝ k (writtenInExtChartAt I (J.prod J') x fun y ↦ (f y, g' y)) s c =
+          ContinuousMultilinearMap.prodL ℝ (fun _ : Fin k ↦ E) E' E''
+            (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball z r₁) c,
+              iteratedFDerivWithin ℝ k (writtenInExtChartAt I J' x g')
+                (range I ∩ Metric.ball z r₂) c) := by
+      rw [hrep, iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc
+          le_rfl, iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
+        iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ hc, ContinuousMultilinearMap.prodL_apply,
+        Equiv.toFun_as_coe, ContinuousMultilinearMap.prodEquiv_apply]
+    rw [hderiv ha, hderiv hb, LinearIsometryEquiv.edist_map]
+    exact hpair a ha b hb
+
+/-- The pair of two maps that are `C^{k,α}` on `s` is `C^{k,α}` on `s`. -/
+theorem ContMDiffHolderOn.prodMk (hf : ContMDiffHolderOn I J k α f s)
+    (hg : ContMDiffHolderOn I J' k α g' s) :
+    ContMDiffHolderOn I (J.prod J') k α (fun y ↦ (f y, g' y)) s :=
+  fun x hx ↦ (hf x hx).prodMk (hg x hx)
+
+/-- The pair of two `C^{k,α}` maps is `C^{k,α}`. -/
+theorem ContMDiffHolder.prodMk (hf : ContMDiffHolder I J k α f)
+    (hg : ContMDiffHolder I J' k α g') :
+    ContMDiffHolder I (J.prod J') k α (fun y ↦ (f y, g' y)) :=
+  fun x ↦ (hf x).prodMk (hg x)
+
+end ProdMk
 
 /-- An extended chart has local Hölder regularity at every point of its source. -/
 theorem contMDiffHolderOn_extChartAt [IsManifold I (k + 1 : ℕ) M] (x : M) (hα : α ≤ 1) :
