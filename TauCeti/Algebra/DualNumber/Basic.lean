@@ -34,9 +34,9 @@ their value on `ε`. In particular an `R`-algebra endomorphism `f` of `R[ε]` mu
 `ε`-coefficients by that of `f ε`, and over a reduced semiring `f ε` has zero `R`-component, so
 `f ε = (f ε).snd • ε`. Over a nontrivial semiring `ε` is a nonzero nilpotent, so the dual numbers
 are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero.
-`DualNumber.kerIdeal_eq_span_eps` identifies the augmentation kernel with `(ε)` using
-`DualNumber.fst_eq_zero_iff_eps_dvd`. The dual numbers are free of rank two on the basis `1, ε`,
-so linear maps out of them are determined by their values on `1` and `ε`.
+`DualNumber.kerIdeal_eq_span_eps` identifies the augmentation kernel with `(ε)`.
+The dual numbers are free of rank two on the basis `1, ε`, so linear maps out of them are
+determined by their values on `1` and `ε`.
 -/
 
 public section
@@ -214,8 +214,8 @@ theorem not_isField : ¬IsField R[ε] := fun h ↦ by
 @[simp]
 theorem maximalIdeal_sq_eq_bot {k : Type*} [Field k] :
     IsLocalRing.maximalIdeal (DualNumber k) ^ 2 = ⊥ := by
-  rw [maximalIdeal_eq_span_singleton_eps, Ideal.span_singleton_pow, sq, eps_mul_eps,
-    Ideal.span_singleton_zero]
+  rw [maximalIdeal_eq_span_singleton_eps, ← kerIdeal_eq_span_eps,
+    TrivSqZeroExt.kerIdeal_sq]
 
 end DualNumber
 

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.TrivSqZeroExt
 import Mathlib.RingTheory.Filtration
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Pure
+import TauCeti.RingTheory.Ideal.Pure
 
 /-!
-# Non-flatness of trivial square-zero extensions by the residue field
+# Flatness and trivial square-zero extensions
 
 Over a Noetherian local ring `R` which is not a field, `TrivSqZeroExt R (R ⧸ 𝔪)` is not flat:
 its direct summand `R ⧸ 𝔪` would be flat, making `𝔪` idempotent and hence zero by Krull's
@@ -20,7 +23,9 @@ intersection theorem.
 ## Main results
 
 * `TrivSqZeroExt.not_flat`: over a Noetherian local ring that is not a field,
-  `TrivSqZeroExt R (R ⧸ 𝔪)` is not flat.
+  `TrivSqZeroExt R (R ⧸ 𝔪)` is not flat as an `R`-module.
+* `TrivSqZeroExt.not_flat_fstHom`: the projection `TrivSqZeroExt R M →+* R` is not flat
+  when `M` is nontrivial.
 -/
 
 public section
@@ -40,5 +45,28 @@ theorem not_flat [IsNoetherianRing R] (h : ¬ IsField R) :
     (maximalIdeal R).isIdempotentElem_of_pure with h' | h'
   · exact h (isField_iff_maximalIdeal_eq.2 h')
   · exact (maximalIdeal.isMaximal R).ne_top h'
+
+end TrivSqZeroExt
+
+namespace TrivSqZeroExt
+
+/-- The projection of a trivial square-zero extension onto its base ring is not flat
+when its square-zero summand is nontrivial. -/
+theorem not_flat_fstHom (R M : Type*) [CommRing R] [AddCommGroup M]
+    [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M] [Nontrivial M] :
+    ¬ (fstHom R R M).toRingHom.Flat := by
+  intro hflat
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  have hx : (inr m : TrivSqZeroExt R M) ∈ kerIdeal R M := by
+    rw [mem_kerIdeal_iff_inr, snd_inr]
+  obtain ⟨y, hy, heq⟩ :=
+    (AlgHom.flat_iff_forall_exists_eq_mul_of_surjective _ fst_surjective).mp hflat
+      (inr m) (fst_inr R m)
+  have hy_mem : y ∈ kerIdeal R M := hy
+  have hprod : inr m * y ∈ kerIdeal R M ^ 2 := by
+    rw [pow_two]
+    exact Ideal.mul_mem_mul hx hy_mem
+  rw [kerIdeal_sq, Ideal.mem_bot] at hprod
+  exact hm (by simpa only [snd_inr, snd_zero] using congrArg snd (heq.trans hprod))
 
 end TrivSqZeroExt
