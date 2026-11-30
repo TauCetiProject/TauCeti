@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
 import TauCeti.RingTheory.Polynomial.Radical
 
