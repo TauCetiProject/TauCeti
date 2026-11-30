@@ -73,13 +73,8 @@ theorem mdifferentiableAt_section_fiberEquiv (J : ContinuousComplexStructure F V
       b₀ := by
   rw [mdifferentiableAt_section] at hσ ⊢
   have hc : MDiffAt (J.coord b₀) b₀ := by
-    refine ((mdifferentiableAt_hom_bundle _).1 hJ).2.congr_of_eventuallyEq ?_
-    filter_upwards [(trivializationAt F V b₀).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F V b₀)] with b hb
-    ext w
-    rw [← (trivializationAt F V b₀).continuousLinearMapAt_symmL (R := ℝ) hb w, J.coord_apply hb,
-      (trivializationAt F V b₀).continuousLinearMapAt_symmL (R := ℝ) hb w]
-    simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+    rw [funext (J.coord_eq_inCoordinates b₀)]
+    exact ((mdifferentiableAt_hom_bundle _).1 hJ).2
   have hA : MDiffAt (J.complexLinearPart b₀) b₀ := by
     refine ((mdifferentiableAt_const (c := ContinuousLinearMap.id ℝ F)).sub
       (hc.clm_comp (mdifferentiableAt_const (c := J.coord b₀ b₀)))).const_smul
