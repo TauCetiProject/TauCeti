@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
-import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Lévy inversion on intervals
@@ -134,41 +134,17 @@ private theorem levyInversionIntegral_eq_integral (μ : Measure ℝ) [IsFiniteMe
   push_cast
   field_simp
 
-private theorem tendsto_levyWeight {a b : ℝ} (hab : a < b) (x : ℝ) :
+private theorem tendsto_levyWeight (a b x : ℝ) :
     Tendsto (fun T ↦ (Real.sineIntegral (T * (x - a)) -
       Real.sineIntegral (T * (x - b))) / Real.pi) atTop
-      (𝓝 ((Ioo a b).indicator (1 : ℝ → ℝ) x +
-        (({a} : Set ℝ).indicator (1 : ℝ → ℝ) x +
-          ({b} : Set ℝ).indicator (1 : ℝ → ℝ) x) / 2)) := by
+      (𝓝 ((Real.sign (b - x) - Real.sign (a - x)) / 2)) := by
   have h := ((Real.tendsto_sineIntegral_mul_atTop (x - a)).sub
     (Real.tendsto_sineIntegral_mul_atTop (x - b))).div_const Real.pi
   convert h using 1
   congr 1
-  rw [← Real.sign_sub_sub_sign_sub_div_two hab x, ← neg_sub a x, ← neg_sub b x,
-    Real.sign_neg, Real.sign_neg]
+  rw [← neg_sub a x, ← neg_sub b x, Real.sign_neg, Real.sign_neg]
   field_simp [Real.pi_ne_zero]
   ring
-
-private theorem integral_levyWeight (μ : Measure ℝ) [IsFiniteMeasure μ] (a b : ℝ) :
-    (∫ x, (Ioo a b).indicator (1 : ℝ → ℝ) x +
-      (({a} : Set ℝ).indicator (1 : ℝ → ℝ) x +
-        ({b} : Set ℝ).indicator (1 : ℝ → ℝ) x) / 2 ∂μ) =
-      μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2 := by
-  have h1 : Integrable (1 : ℝ → ℝ) μ := integrable_const 1
-  have hi := h1.indicator (s := Ioo a b) measurableSet_Ioo
-  have ha := h1.indicator (measurableSet_singleton a)
-  have hb := h1.indicator (measurableSet_singleton b)
-  calc
-    _ = (∫ x, (Ioo a b).indicator (1 : ℝ → ℝ) x ∂μ) +
-        ∫ x, (({a} : Set ℝ).indicator (1 : ℝ → ℝ) x +
-          ({b} : Set ℝ).indicator (1 : ℝ → ℝ) x) / 2 ∂μ :=
-      integral_add hi ((ha.add hb).div_const 2)
-    _ = _ := by
-      rw [integral_div]
-      have hs := integral_add ha hb
-      rw [hs, integral_indicator_one measurableSet_Ioo,
-        integral_indicator_one (measurableSet_singleton a),
-        integral_indicator_one (measurableSet_singleton b)]
 
 /-- **Lévy's inversion formula** for finite measures on the line. The truncated inversion
 integrals recover the mass of the open interval, together with half of each endpoint mass. -/
@@ -179,10 +155,10 @@ theorem tendsto_levyInversionIntegral (μ : Measure ℝ) [IsFiniteMeasure μ] {a
   have hlim : Tendsto (fun T ↦ ∫ x, (Real.sineIntegral (T * (x - a)) -
       Real.sineIntegral (T * (x - b))) / Real.pi ∂μ) atTop
       (𝓝 (μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2)) := by
-    rw [← integral_levyWeight μ a b]
+    rw [← μ.integral_sign_sub_sub_sign_sub_div_two hab (measure_ne_top μ _)]
     refine tendsto_integral_filter_of_dominated_convergence (μ := μ)
       (fun _ ↦ 2 * Real.sineIntegral Real.pi / Real.pi) ?_ ?_ (integrable_const _)
-      (ae_of_all _ fun x ↦ tendsto_levyWeight hab x)
+      (ae_of_all _ fun x ↦ tendsto_levyWeight a b x)
     · exact Eventually.of_forall fun T ↦ (by fun_prop : Continuous _).aestronglyMeasurable
     · refine Eventually.of_forall fun T ↦ ae_of_all _ fun x ↦ ?_
       rw [Real.norm_eq_abs, abs_div, abs_of_pos Real.pi_pos,
