@@ -52,8 +52,8 @@ abbrev AmbientMappingClassGroup (X : Type*) [TopologicalSpace X] :=
 
 namespace AmbientMappingClassGroup
 
-/-- Forgetting the continuity of the inverse of the isotopy's total map sends ambient
-mapping classes to topological mapping classes. -/
+/-- Every ambient isotopy is an isotopy, so ambient mapping classes map to topological mapping
+classes of the same homeomorphism. -/
 noncomputable def toMappingClassGroupFull (X : Type*) [TopologicalSpace X] :
     AmbientMappingClassGroup X →* MappingClassGroupFull X :=
   QuotientGroup.lift _ (MappingClassGroupFull.mk X) fun f hf ↦ by

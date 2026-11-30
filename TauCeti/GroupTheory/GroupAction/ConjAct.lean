@@ -33,13 +33,18 @@ subgroup is the conjugate by `g` of the stabilizer of `a`.
 
 Monoid homomorphisms into a group carry the conjugation action in their codomain.
 Precomposition induces pullback on the quotient by this action, with identity and composition
-laws. Source automorphisms act on that quotient by pullback along their inverses.
+laws. Postcomposition by a target homomorphism is likewise functorial on the quotient, and a
+source isomorphism transports classes by pullback along its inverse. Source automorphisms act on
+that quotient by pullback along their inverses.
 
 ## Main statements
 
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
+* `MonoidHom.ConjugacyClass.postcomp`: the map of conjugacy classes induced by a target
+  homomorphism, with identity and composition laws.
+* `MonoidHom.ConjugacyClass.congr`: transport of conjugacy classes along a source isomorphism.
 * `ConjAct.toConjAct_smul_eq_self_iff`: conjugation by `u` fixes `a` iff `u` and `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
