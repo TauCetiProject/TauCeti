@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.Analysis.Normed.Module.OrliczPettis
+import TauCeti.MeasureTheory.Integral.Pettis.Convex
 
 /-!
 # The vector measure of Pettis set integrals
@@ -73,15 +74,6 @@ open MeasureTheory Set Function
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- The real scalar tests of a weakly integrable function are integrable: each real functional is
-the real part of a functional over `𝕜`. -/
-theorem integrable_strongDual_real_apply {𝕜 S X : Type*} [RCLike 𝕜] [TopologicalSpace X]
-    [AddCommGroup X] [Module 𝕜 X] [ContinuousConstSMul 𝕜 X] [Module ℝ X] [IsScalarTower ℝ 𝕜 X]
-    {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
-    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) (ℓ : StrongDual ℝ X) :
-    Integrable (fun s ↦ ℓ (f s)) μ := by
-  simpa using (hw (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ)).re
 
 variable {𝕜 S X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
@@ -190,11 +182,9 @@ of the real scalar tests over `A`. -/
 @[simp]
 theorem _root_.MeasurableSet.strongDual_real_pettisVectorMeasure_apply (hA : MeasurableSet A)
     (ℓ : StrongDual ℝ X) :
-    ℓ (pettisVectorMeasure f μ hw hP A) = ∫ s in A, ℓ (f s) ∂μ := by
-  have h := congrArg RCLike.re
-    (hA.strongDual_pettisVectorMeasure_apply (hw := hw) (hP := hP) (StrongDual.extendRCLike ℓ))
-  rw [StrongDual.re_extendRCLike_apply, ← integral_re (hw _).integrableOn] at h
-  simpa using h
+    ℓ (pettisVectorMeasure f μ hw hP A) = ∫ s in A, ℓ (f s) ∂μ :=
+  strongDual_real_apply_eq_integral (fun x' ↦ (hw x').integrableOn)
+    (hA.strongDual_pettisVectorMeasure_apply (hw := hw) (hP := hP)) ℓ
 
 /-- The image of the Pettis vector measure under a real functional `ℓ` is the signed measure with
 density `ℓ ∘ f`. -/
