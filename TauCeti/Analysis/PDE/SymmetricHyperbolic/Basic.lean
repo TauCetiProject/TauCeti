@@ -14,6 +14,9 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ext
 
@@ -196,41 +199,109 @@ theorem LinearSystem.apply_eq_fderiv_uncurry (S : LinearSystem n N)
         (∑ j : Fin n, S.A j t x *ᵥ
           fderiv ℝ (uncurry u) (t, x) (0, EuclideanSpace.single j 1)) +
         S.B t x *ᵥ u t x := by
-  have ht : HasDerivAt (fun s : ℝ ↦ (s, x)) (1, 0) t :=
-    (hasDerivAt_id' t).prodMk (hasDerivAt_const t x)
-  have hx := hu.hasFDerivAt.comp x (hasFDerivAt_prodMk_right (𝕜 := ℝ) t x)
-  have ht' : deriv (fun s ↦ u s x) t = fderiv ℝ (uncurry u) (t, x) (1, 0) :=
-    by simpa only [Function.comp_def, uncurry_apply_pair] using
-      (hu.hasFDerivAt.comp_hasDerivAt t ht).deriv
-  have hx' : fderiv ℝ (u t) x =
-      fderiv ℝ (uncurry u) (t, x) ∘SL ContinuousLinearMap.inr ℝ ℝ _ :=
-    by simpa only [Function.comp_def, uncurry_apply_pair] using hx.fderiv
-  simp only [LinearSystem.apply, ht', hx', ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.inr_apply]
+  simp only [LinearSystem.apply_def, TauCeti.fderiv_uncurry_apply hu,
+    one_smul, zero_smul, map_zero, add_zero, zero_add]
+
+/-- The zero profile solves the homogeneous equation. -/
+theorem LinearSystem.isClassicalSolution_zero (S : LinearSystem n N) (T : ℝ) :
+    S.IsClassicalSolution 0 T 0 :=
+  ⟨contDiffOn_const, fun t _ x ↦ S.apply_zero t x⟩
+
+namespace LinearSystem.IsClassicalSolution
+
+variable {S : LinearSystem n N} {F G u v : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)}
+  {T t : ℝ}
+
+/-- A classical solution is jointly continuously differentiable on its closed slab. -/
+theorem contDiffOn (hu : S.IsClassicalSolution F T u) :
+    ContDiffOn ℝ 1 (uncurry u) (Icc 0 T ×ˢ univ) := hu.1
+
+/-- A classical solution satisfies the equation at every point of the open slab. -/
+theorem apply_eq (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T)
+    (x : EuclideanSpace ℝ (Fin n)) : S.apply u t x = F t x := hu.2 t ht x
+
+/-- The joint derivative exists at points in the open slab. -/
+theorem differentiableAt_uncurry (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T)
+    (x : EuclideanSpace ℝ (Fin n)) : DifferentiableAt ℝ (uncurry u) (t, x) :=
+  (hu.contDiffOn.contDiffAt
+    (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)).differentiableAt one_ne_zero
+
+/-- The time slice of a classical solution is differentiable on the open slab. -/
+theorem differentiableAt_time (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T)
+    (x : EuclideanSpace ℝ (Fin n)) : DifferentiableAt ℝ (fun s ↦ u s x) t := by
+  simpa using (TauCeti.hasDerivAt_slice_left (hu.differentiableAt_uncurry ht x)).differentiableAt
+
+/-- The spatial slice of a classical solution is differentiable on the open slab. -/
+theorem differentiableAt_space (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T)
+    (x : EuclideanSpace ℝ (Fin n)) : DifferentiableAt ℝ (u t) x := by
+  simpa using (hu.differentiableAt_uncurry ht x).hasFDerivAt_slice_snd.differentiableAt
+
+/-- Adding classical solutions adds their forcing terms. -/
+theorem add (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution G T v) :
+    S.IsClassicalSolution (F + G) T (u + v) := by
+  refine ⟨hu.contDiffOn.add hv.contDiffOn, ?_⟩
+  intro t ht x
+  exact (S.apply_add (hu.differentiableAt_time ht x) (hv.differentiableAt_time ht x)
+    (hu.differentiableAt_space ht x) (hv.differentiableAt_space ht x)).trans
+    (congrArg₂ (· + ·) (hu.apply_eq ht x) (hv.apply_eq ht x))
+
+/-- Subtracting classical solutions subtracts their forcing terms. -/
+theorem sub (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution G T v) :
+    S.IsClassicalSolution (F - G) T (u - v) := by
+  refine ⟨hu.contDiffOn.sub hv.contDiffOn, ?_⟩
+  intro t ht x
+  exact (S.apply_sub (hu.differentiableAt_time ht x) (hv.differentiableAt_time ht x)
+    (hu.differentiableAt_space ht x) (hv.differentiableAt_space ht x)).trans
+    (congrArg₂ (· - ·) (hu.apply_eq ht x) (hv.apply_eq ht x))
 
 /-- Two classical solutions with the same forcing have a homogeneous difference. -/
-theorem LinearSystem.IsClassicalSolution.sub
-    {S : LinearSystem n N} {F u v : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)}
-    {T : ℝ} (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution F T v) :
-    S.IsClassicalSolution 0 T (fun s y ↦ u s y - v s y) := by
-  refine ⟨hu.1.sub hv.1, ?_⟩
+theorem sub_of_same_source (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution F T v) :
+    S.IsClassicalSolution 0 T (u - v) := by
+  simpa only [sub_self] using hu.sub hv
+
+/-- Multiplying the solution by a scalar multiplies its forcing by the same scalar. -/
+theorem smul (hu : S.IsClassicalSolution F T u) (c : ℝ) :
+    S.IsClassicalSolution (c • F) T (c • u) := by
+  refine ⟨hu.contDiffOn.const_smul c, ?_⟩
   intro t ht x
-  have hpartials {w : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)}
-      (hw : ContDiffOn ℝ 1 (uncurry w) (Icc 0 T ×ˢ univ)) :
-      DifferentiableAt ℝ (fun s ↦ w s x) t ∧ DifferentiableAt ℝ (w t) x := by
-    have hopen : (Ioo 0 T ×ˢ univ : Set (ℝ × EuclideanSpace ℝ (Fin n))) ∈ 𝓝 (t, x) :=
-      (isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨ht, mem_univ _⟩
-    have hdWithin := hw.differentiableOn one_ne_zero (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ _⟩
-    have hd : DifferentiableAt ℝ (uncurry w) (t, x) :=
-      hdWithin.differentiableAt (mem_of_superset hopen (prod_mono Ioo_subset_Icc_self Subset.rfl))
-    constructor
-    · simpa only [Function.comp_def, uncurry_apply_pair] using
-        hd.comp t (hasFDerivAt_prodMk_left (𝕜 := ℝ) t x).differentiableAt
-    · simpa only [Function.comp_def, uncurry_apply_pair] using
-        hd.comp x (hasFDerivAt_prodMk_right (𝕜 := ℝ) t x).differentiableAt
-  obtain ⟨hut, hux⟩ := hpartials hu.1
-  obtain ⟨hvt, hvx⟩ := hpartials hv.1
-  rw [S.apply_sub hut hvt hux hvx, hu.2 t ht x, hv.2 t ht x, sub_self]
-  rfl
+  exact (S.apply_smul u t x c).trans (congrArg (c • ·) (hu.apply_eq ht x))
+
+/-- Negating the solution negates the forcing. -/
+theorem neg (hu : S.IsClassicalSolution F T u) : S.IsClassicalSolution (-F) T (-u) := by
+  simpa only [neg_one_smul] using hu.smul (-1)
+
+end LinearSystem.IsClassicalSolution
+
+/-- A spatial quadratic-form bound of `M` gives propagation speed `√n * M / lowerBound`. -/
+theorem LinearSystem.IsSymmetricHyperbolic.isPropagationSpeed_of_bound
+    {n N : ℕ} {S : LinearSystem n N} {lowerBound M : ℝ}
+    (hS : S.IsSymmetricHyperbolic lowerBound) (hM : 0 ≤ M)
+    (hA : ∀ j t x (v : Fin N → ℝ), |v ⬝ᵥ (S.A j t x *ᵥ v)| ≤ M * (v ⬝ᵥ v)) :
+    S.IsPropagationSpeed (Real.sqrt n * M / lowerBound) := by
+  obtain ⟨hLower, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).mp hS
+  have hc : 0 ≤ Real.sqrt n * M / lowerBound :=
+    div_nonneg (mul_nonneg (Real.sqrt_nonneg _) hM) hLower.le
+  apply (S.isPropagationSpeed_iff _).mpr
+  refine ⟨hc, ?_⟩
+  intro t x direction hd v
+  have hsum : (∑ j : Fin n, |direction j|) ≤ Real.sqrt n := by
+    simpa [Real.norm_eq_abs] using (PiLp.sum_norm_le_sqrt_card_mul_norm direction).trans
+      (mul_le_of_le_one_right (Real.sqrt_nonneg _) hd)
+  have hv : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i)
+  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul]
+  calc
+    |∑ j : Fin n, direction j * (v ⬝ᵥ (S.A j t x *ᵥ v))| ≤
+        ∑ j : Fin n, |direction j * (v ⬝ᵥ (S.A j t x *ᵥ v))| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j : Fin n, |direction j| * (M * (v ⬝ᵥ v)) := by
+      apply Finset.sum_le_sum
+      intro j _
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hA j t x v) (abs_nonneg _)
+    _ ≤ Real.sqrt n * (M * (v ⬝ᵥ v)) := by
+      rw [← Finset.sum_mul]
+      exact mul_le_mul_of_nonneg_right hsum (mul_nonneg hM hv)
+    _ = (Real.sqrt n * M / lowerBound) * (lowerBound * (v ⬝ᵥ v)) := by
+      field_simp [hLower.ne']
+    _ ≤ _ := mul_le_mul_of_nonneg_left ((hco t x).2.2 v) hc
 
 end TauCeti.SymmetricHyperbolic

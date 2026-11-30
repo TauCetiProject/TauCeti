@@ -71,4 +71,4 @@ example :
 example {S : LinearSystem 1 1} {F u v : ℝ → EuclideanSpace ℝ (Fin 1) → Fin 1 → ℝ}
     {T T' : ℝ} (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution F T v)
     (hT : T' ≤ T) : S.IsClassicalSolution 0 T' (fun t x ↦ u t x - v t x) :=
-  (hu.sub hv).mono hT
+  (hu.sub_of_same_source hv).mono hT
