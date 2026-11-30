@@ -66,8 +66,11 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Publ. Math. IHÉS 128 (2018),
   §4, for Breuil–Kisin rings inside `A_inf`.
 * The definition follows `New.Lift.Chart` of the formal proof grh-lean
-  (https://github.com/lsernau/grh-lean, `src/Lib/PadicHodge/Kisin/Charts.lean`, Apache 2.0), with
-  the condition on `E` stated through the kernel of `θ` instead of a chosen `ξ`.
+  (https://github.com/lsernau/grh-lean, `src/Lib/PadicHodge/Kisin/Charts.lean`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), with the condition on `E` stated through the kernel of `θ`
+  instead of a chosen `ξ`; `z_dvd_E_sub_p`, `z_pow_mem_span_E_p`, `seriesMap_eq_const_add_z_mul`,
+  and `exists_eq_const_add_z_mul` are adapted from `New.Lift.Chart.z_dvd_E_sub_p`,
+  `New.Lift.Chart.z_pow_mem_span`, and `New.Lift.Chart.exists_eq_const_add_z_mul` in the same file.
 -/
 
 public section
