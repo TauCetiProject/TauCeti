@@ -344,6 +344,13 @@ theorem range_chartSobolevToLp_subset {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
   rintro _ ⟨x, rfl⟩
   exact ⟨chartSobolevInclusion he ψ hst x, chartSobolevToLp_chartSobolevInclusion ..⟩
 
+/-- Equal Sobolev orders have equal images in `L²(M, μ)`, for orders that are equal but not
+definitionally so, such as `t + 0 * m` and `t`. -/
+theorem range_chartSobolevToLp_congr {s s' : ℝ} (h : s = s') (hs : 0 ≤ s) (hs' : 0 ≤ s') :
+    range (chartSobolevToLp μ he ψ hμ hψ hs) = range (chartSobolevToLp μ he ψ hμ hψ hs') := by
+  subst h
+  rfl
+
 /-- **Smooth functions are the elements of every Sobolev space.** An element of `L²(M, μ)` is the
 class of a smooth function exactly when it lies in the image of `H^s(M)` for every `s ≥ 0`. -/
 theorem exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp (f : Lp ℂ 2 μ) :
