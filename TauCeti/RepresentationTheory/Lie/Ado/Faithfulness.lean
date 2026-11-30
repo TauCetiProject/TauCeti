@@ -26,5 +26,11 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M]
 
+/-- An element lies in the kernel of a Lie representation `ρ` if and only if its
+endomorphism vanishes on every vector. -/
+theorem mem_ker_iff_forall_apply_eq_zero (ρ : L →ₗ⁅R⁆ Module.End R M) (x : L) :
+    x ∈ ρ.ker ↔ ∀ m : M, ρ x m = 0 := by
+  rw [LieHom.mem_ker, LinearMap.ext_iff]
+  simp only [LinearMap.zero_apply]
 
 end LieHom
