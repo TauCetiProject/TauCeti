@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Log
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -201,13 +202,6 @@ private lemma one_sub_exp_two_mul_I_mem_slitPlane {θ : ℝ} (hθ : sin θ ≠ 0
     cos_two_mul, cos_sq']
   linarith [sq_pos_of_ne_zero hθ]
 
-/-- The real part of `log (1 - e^{2iθ})` is `log |2 sin θ|`, the logarithm of the chord length. -/
-private lemma re_log_one_sub_exp_two_mul_I (θ : ℝ) :
-    (Complex.log (1 - Complex.exp (2 * θ * Complex.I))).re = log (2 * sin θ) := by
-  rw [Complex.log_re, norm_sub_rev, two_mul_ofReal_mul_I, mul_comm _ Complex.I,
-    Complex.norm_exp_I_mul_ofReal_sub_one, mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs,
-    log_abs]
-
 /-- The function `θ ↦ Im Li₂(e^{2iθ}) / 2` has derivative `-log |2 sin θ|` away from the multiples
 of `π`, like Lobachevsky's function. -/
 private lemma hasDerivAt_im_polylog_two_exp {θ : ℝ} (hθ : sin θ ≠ 0) :
@@ -228,7 +222,8 @@ private lemma hasDerivAt_im_polylog_two_exp {θ : ℝ} (hθ : sin θ ≠ 0) :
         -Complex.log (1 - Complex.exp (2 * θ * Complex.I)) * (2 * Complex.I) := by
     rw [show ((2 : ℤ) - 1) = 1 by norm_num, polylog_one]
     field_simp
-  rw [halg, Complex.imCLM_apply, him, re_log_one_sub_exp_two_mul_I]
+  rw [halg, Complex.imCLM_apply, him, two_mul_ofReal_mul_I, Real.re_log_one_sub_exp_ofReal_mul_I,
+    mul_div_cancel_left₀ _ two_ne_zero]
   ring
 
 /-- **Lobachevsky's function as a dilogarithm value**: `Λ(θ) = Im Li₂(e^{2iθ}) / 2`. -/
