@@ -17,11 +17,12 @@ The endpoint differentials at bottom and top define cycles and boundaries in the
 page. Their subquotient is the spectral object's `EInfty`. They bound the cycle and boundary
 towers even if neither tower stabilizes.
 
-The file also proves when the towers reach these bounds. The cycles equal the terminal cycles
-once `H^{n+1}(⊥ ≤ i)` vanishes, and the boundaries equal the terminal boundaries once
-`H^n(i ≤ j) ⟶ H^n(i ≤ ⊤)` is a monomorphism for some `i ≤ q`, for instance `i = ⊥`. Together
-these give a page from which the spectral sequence stabilises at a position
-(`stabilisesAt_of_vanishing_of_mono`).
+The file also proves when the towers reach these bounds at a position `(p, q)`, where
+`n = p + q`. If `H^{n+1}(⊥ ≤ i)` vanishes for an integer `i ≤ q`, the cycles equal the terminal
+cycles from page `q - i + 2` on. If `H^n(i' ≤ j) ⟶ H^n(i' ≤ ⊤)` is a monomorphism for some
+`i' ≤ q`, for instance `i' = ⊥`, and an integer `j ≥ q + 1`, the boundaries equal the terminal
+boundaries from page `j - q + 1` on. Together these give the page `max (q - i + 2) (j - q + 1)`
+from which the spectral sequence stabilises at `(p, q)` (`stabilisesAt_of_vanishing_of_mono`).
 
 See the Stacks Project, Tags 012Q and 012V, for filtered complexes.
 -/

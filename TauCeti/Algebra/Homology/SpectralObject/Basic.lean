@@ -118,8 +118,8 @@ include h₁ h₂ hn₁ in
 lemma isIso_H_map_twoδ₂Toδ₁' : IsIso ((X'.H n₁).map (twoδ₂Toδ₁' i₀ i₁ i₂ h₀₁ h₁₂)) :=
   X'.isIso_H_map_twoδ₂Toδ₁ _ _ hn₁ _ _ _ _ h₁ h₂
 
-/-- Variant of `mono_H_map_twoδ₂Toδ₁_of_mono` for preorders: for `i₀ ≤ i₁ ≤ j ≤ k`, if
-`H^n(i₀ ≤ j) ⟶ H^n(i₀ ≤ k)` is a monomorphism, then so is `H^n(i₁ ≤ j) ⟶ H^n(i₁ ≤ k)`. -/
+/-- Variant of `mono_H_map_twoδ₂Toδ₁_of_mono` for preorders: for `j₀ ≤ j₁ ≤ j ≤ k`, if
+`H^n(j₀ ≤ j) ⟶ H^n(j₀ ≤ k)` is a monomorphism, then so is `H^n(j₁ ≤ j) ⟶ H^n(j₁ ≤ k)`. -/
 lemma mono_H_map_twoδ₂Toδ₁'_of_mono (n : ℤ) {j₀ j₁ j k : ι'} (h₀₁ : j₀ ≤ j₁) (h₁j : j₁ ≤ j)
     (hjk : j ≤ k) (h : Mono ((X'.H n).map (twoδ₂Toδ₁' j₀ j k (h₀₁.trans h₁j) hjk))) :
     Mono ((X'.H n).map (twoδ₂Toδ₁' j₁ j k h₁j hjk)) :=
