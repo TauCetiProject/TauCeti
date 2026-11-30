@@ -158,12 +158,59 @@ local notation "a" => D.act
 local notation "r" => pullback.snd p (X.hom ≫ p)
 local notation "l" => pullback.fst p (X.hom ≫ p)
 
+private theorem composeActionArrows_lift_condition :
+    (pullback.fst r a ≫ l) ≫ p = pullback.snd r a ≫ l ≫ p := by
+  rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
+    pullback.condition (f := r) (g := a), Category.assoc, D.act_hom_assoc,
+    pullback.condition (f := p) (g := X.hom ≫ p)]
+
+/-- The inverse of an action arrow `(s, x)` goes from `s · x` back to `x`. -/
+noncomputable def invActionArrow : A ⟶ A :=
+  pullback.lift (r ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
+
+/-- The base point of the inverse action arrow is the projection of its original source. -/
+@[reassoc (attr := simp)]
+theorem invActionArrow_comp_fst : D.invActionArrow ≫ l = r ≫ X.hom :=
+  pullback.lift_fst _ _ _
+
+/-- The source of the inverse action arrow is the original target. -/
+@[reassoc (attr := simp)]
+theorem invActionArrow_comp_snd : D.invActionArrow ≫ r = a :=
+  pullback.lift_snd _ _ _
+
+/-- The target of the inverse action arrow is the original source. -/
+@[reassoc (attr := simp)]
+theorem invActionArrow_comp_act : D.invActionArrow ≫ a = r :=
+  D.lift_act_comp_act
+
+/-- Taking the inverse of an action arrow twice is the identity. -/
+@[reassoc (attr := simp)]
+theorem invActionArrow_comp_invActionArrow : D.invActionArrow ≫ D.invActionArrow = 𝟙 _ := by
+  apply pullback.hom_ext <;> simp
+
+/-- Inverting action arrows defines an involutive isomorphism of the action pullback. -/
+noncomputable def invActionArrowIso : A ≅ A where
+  hom := D.invActionArrow
+  inv := D.invActionArrow
+  hom_inv_id := D.invActionArrow_comp_invActionArrow
+  inv_hom_id := D.invActionArrow_comp_invActionArrow
+
+/-- The forward map of the inversion isomorphism is the inverse-arrow map. -/
+@[simp]
+theorem invActionArrowIso_hom : D.invActionArrowIso.hom = D.invActionArrow := by
+  unfold invActionArrowIso
+  rfl
+
+/-- The inverse map of the inversion isomorphism is the same inverse-arrow map. -/
+@[simp]
+theorem invActionArrowIso_inv : D.invActionArrowIso.inv = D.invActionArrow := by
+  unfold invActionArrowIso
+  rfl
+
 /-- Composition of two action arrows whose target and source agree. -/
 noncomputable def composeActionArrows : pullback r a ⟶ A :=
   pullback.lift (pullback.fst r a ≫ l) (pullback.snd r a ≫ r) (by
-    rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
-      pullback.condition (f := r) (g := a), Category.assoc, D.act_comp_hom_comp,
-      Category.assoc])
+    rw [D.composeActionArrows_lift_condition, Category.assoc, pullback.condition])
 
 /-- The first projection of a composite records its final point over the base. -/
 @[reassoc (attr := simp)]
@@ -172,43 +219,19 @@ theorem composeActionArrows_comp_fst :
 
 /-- The source of a composite is the source of the first action arrow. -/
 @[reassoc (attr := simp)]
-theorem composeActionArrows_comp_source :
+theorem composeActionArrows_comp_snd :
     D.composeActionArrows ≫ r = pullback.snd r a ≫ r := pullback.lift_snd _ _ _
 
 /-- The target of a composite is the target of the second action arrow. -/
 @[reassoc (attr := simp)]
-theorem composeActionArrows_comp_target :
+theorem composeActionArrows_comp_act :
     D.composeActionArrows ≫ a = pullback.fst r a ≫ a := by
-  let B := pullback r a
-  let i : B ⟶ A := pullback.fst r a
-  let j : B ⟶ A := pullback.snd r a
-  have hij : i ≫ r = j ≫ a := pullback.condition
-  let g : B ⟶ pullback p (l ≫ p) :=
-    pullback.lift (i ≫ l) j (by
-      rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
-        hij, Category.assoc, D.act_hom_assoc, pullback.condition])
-  have hg₁ : g ≫ pullback.fst p (l ≫ p) = i ≫ l := pullback.lift_fst _ _ _
-  have hg₂ : g ≫ pullback.snd p (l ≫ p) = j := pullback.lift_snd _ _ _
+  -- Evaluate the cocycle condition at the final base point together with the first arrow.
+  let g : pullback r a ⟶ pullback p (l ≫ p) :=
+    pullback.lift (pullback.fst r a ≫ l) (pullback.snd r a) D.composeActionArrows_lift_condition
   have h := g ≫= D.act_assoc
   simp only [← Category.assoc] at h
-  let l' := pullback.fst p (l ≫ p)
-  let r' := pullback.snd p (l ≫ p)
-  have hleft : g ≫ pullback.lift l' (r' ≫ a)
-      (by rw [Category.assoc, D.act_hom_assoc]; exact pullback.condition) = i := by
-    apply pullback.hom_ext
-    · simp only [Category.assoc, pullback.lift_fst, l', hg₁]
-    · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂]
-      exact hij.symm
-  have hright : g ≫ pullback.lift l' (r' ≫ r)
-      (by
-        rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
-        exact pullback.condition) = D.composeActionArrows := by
-    apply pullback.hom_ext
-    · simp only [Category.assoc, pullback.lift_fst, l', hg₁, D.composeActionArrows_comp_fst, i]
-    · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂,
-      D.composeActionArrows_comp_source, j]
-  rw [hleft, hright] at h
-  exact h.symm
+  convert h.symm using 2 <;> apply pullback.hom_ext <;> simp [g, pullback.condition]
 
 end Composition
 

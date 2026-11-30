@@ -28,29 +28,14 @@ variable {S S' : Scheme.{u}} {p : S' ⟶ S} {X : Over S'} (D : DescentDatum p X)
 local notation "A" => pullback p (X.hom ≫ p)
 local notation "a" => D.act
 local notation "r" => pullback.snd p (X.hom ≫ p)
-local notation "l" => pullback.fst p (X.hom ≫ p)
-
-private noncomputable def actionSwap : A ⟶ A :=
-  pullback.lift (r ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
-
-private theorem actionSwap_comp_self : D.actionSwap ≫ D.actionSwap = 𝟙 _ := by
-  apply pullback.hom_ext
-  · simp only [Category.assoc, actionSwap, pullback.lift_fst, pullback.lift_snd_assoc, D.act_hom,
-      Category.id_comp]
-  · simp only [Category.assoc, actionSwap, pullback.lift_snd, D.lift_act_comp_act,
-      Category.id_comp]
-
-private noncomputable def actionSwapIso : A ≅ A where
-  hom := D.actionSwap
-  inv := D.actionSwap
-  hom_inv_id := D.actionSwap_comp_self
-  inv_hom_id := D.actionSwap_comp_self
 
 /-- The action map of a descent datum is open if the change of base is universally open. -/
 theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
-  have hsnd : D.actionSwap ≫ r = a := by simp only [actionSwap, pullback.lift_snd]
-  rw [← hsnd]
-  exact (Scheme.Hom.isOpenMap r).comp (Scheme.homeoOfIso D.actionSwapIso).isOpenMap
+  rw [← D.invActionArrow_comp_snd]
+  have h : IsOpenMap D.invActionArrow := by
+    rw [← D.invActionArrowIso_hom, ← Scheme.coe_homeoOfIso]
+    exact (Scheme.homeoOfIso D.invActionArrowIso).isOpenMap
+  exact (Scheme.Hom.isOpenMap r).comp h
 
 /-- The saturation of an open under a descent datum with universally open change of base. -/
 noncomputable def saturation [UniversallyOpen p] (U : X.left.Opens) : X.left.Opens :=
@@ -71,6 +56,7 @@ theorem le_saturation [UniversallyOpen p] (U : X.left.Opens) : U ≤ D.saturatio
     rfl
 
 /-- The saturation of an open is stable under the descent datum. -/
+@[simp]
 theorem isStable_saturation [UniversallyOpen p] (U : X.left.Opens) :
     D.IsStable (D.saturation U) := by
   apply isStable_of_forall_mem
@@ -78,9 +64,9 @@ theorem isStable_saturation [UniversallyOpen p] (U : X.left.Opens) :
   obtain ⟨v, hv, hvr⟩ := (D.mem_saturation U _).mp hz
   obtain ⟨w, hw₁, hw₂⟩ := Scheme.Pullback.exists_preimage_pullback z v hvr.symm
   refine (D.mem_saturation U _).mpr ⟨D.composeActionArrows w, ?_, ?_⟩
-  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_source, Scheme.Hom.comp_apply]
+  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_snd, Scheme.Hom.comp_apply]
     exact (congrArg r hw₂).symm ▸ hv
-  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_target, Scheme.Hom.comp_apply]
+  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_act, Scheme.Hom.comp_apply]
     exact congrArg a hw₁
 
 /-- A stable open contains a saturation exactly when it contains the original open. -/
@@ -108,7 +94,6 @@ theorem saturation_eq_self_iff [UniversallyOpen p] {U : X.left.Opens} :
   ⟨fun h ↦ h ▸ D.isStable_saturation U, D.saturation_eq_self⟩
 
 /-- Saturating an open twice gives the same open as saturating it once. -/
-@[simp]
 theorem saturation_saturation [UniversallyOpen p] (U : X.left.Opens) :
     D.saturation (D.saturation U) = D.saturation U :=
   D.saturation_eq_self (D.isStable_saturation U)
@@ -119,14 +104,9 @@ theorem isCompact_saturation [UniversallyOpen p] [QuasiCompact p] (U : X.left.Op
     (hU : IsCompact (U : Set X.left)) : IsCompact (D.saturation U : Set X.left) := by
   exact (Scheme.Hom.isCompact_preimage r hU).image (Scheme.Hom.continuous a)
 
-
 /-- Saturations of affine opens give a stable open cover. -/
 theorem iSup_saturation_affineOpens_eq_top [UniversallyOpen p] :
-    (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset
-    (U := (⊤ : X.left.Opens)) (x := x) (by simp)
-  exact Opens.mem_iSup.mpr ⟨⟨U, hU⟩, D.le_saturation U hxU⟩
+    (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ :=
+  top_unique ((iSup_affineOpens_eq_top X.left).ge.trans (iSup_mono fun U ↦ D.le_saturation U.val))
 
 end TauCeti.DescentDatum
