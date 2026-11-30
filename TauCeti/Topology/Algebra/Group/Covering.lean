@@ -27,6 +27,7 @@ its source as a central extension of the compact group `G ⧸ f.ker` by a discre
 * `MonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`: a surjective homomorphism
   which is a local homeomorphism is a covering map, with its additive counterpart
   `AddMonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`.
+* `IsCoveringMap.discreteTopology_ker`: the kernel of a covering homomorphism is discrete.
 
 ## References
 
@@ -72,3 +73,8 @@ theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
   f.ker.le_center_of_discreteTopology
 
 end MonoidHom
+
+/-- The kernel of a covering homomorphism of topological groups is discrete. -/
+theorem IsCoveringMap.discreteTopology_ker {G K : Type*} [Group G] [TopologicalSpace G] [Group K]
+    [TopologicalSpace K] {f : G →* K} (hf : IsCoveringMap f) : DiscreteTopology f.ker :=
+  (f.isDiscrete_ker_of_isLocalHomeomorph hf.isLocalHomeomorph).to_subtype

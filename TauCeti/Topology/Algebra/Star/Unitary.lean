@@ -44,6 +44,8 @@ from; see `TauCeti/Geometry/Lie/Subgroup/Unitary/Basic.lean`.
 * `TauCeti.isClosed_unitarySubgroup_units`: the unitary subgroup of `Mˣ` is closed.
 * `TauCeti.isCompact_unitarySubgroup_units_iff`: the unitary subgroup of `Mˣ` is compact exactly
   when `unitary M` is.
+* `TauCeti.continuous_starInv`: the automorphism `g ↦ (star g)⁻¹` of a topological star group is
+  continuous.
 * `Subgroup.isClosed_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is closed in
   `unitary M`.
 * `Subgroup.isCompact_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is compact when
@@ -133,6 +135,12 @@ theorem isCompact_unitarySubgroup_units_iff {M : Type*} [Monoid M] [StarMul M]
   · simpa [← Set.range_comp, Function.comp_def] using h.image Units.continuous_val
   · have : CompactSpace (unitary M) := isCompact_iff_compactSpace.mp h
     exact isCompact_range Unitary.continuous_toUnits
+
+/-- The automorphism `g ↦ (star g)⁻¹` of a topological star group is continuous. -/
+theorem continuous_starInv {G : Type*} [Group G] [StarMul G] [TopologicalSpace G]
+    [ContinuousStar G] [ContinuousInv G] : Continuous (starInv G) := by
+  rw [funext starInv_apply]
+  fun_prop
 
 end TauCeti
 
