@@ -243,8 +243,8 @@ theorem complexNegLaplacian_smul_of_contMDiffAt (c : ℂ) {u : M → ℂ} {x : M
     (hu : ContMDiffAt I 𝓘(ℝ, ℂ) 2 u x) :
     complexNegLaplacian I (c • u) x = c * complexNegLaplacian I u x := by
   have hsm (a : ℝ) {f : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
-      ContMDiffAt I 𝓘(ℝ) 2 (a • f) x :=
-    contMDiffAt_const.mul hf
+      ContMDiffAt I 𝓘(ℝ) 2 (a • f) x := by
+    simpa only [Pi.smul_def, smul_eq_mul, Pi.mul_def] using contMDiffAt_const.mul hf
   have hsr := laplaceBeltrami_add_of_contMDiffAt I (hsm c.re (hu.re)) (hsm (-c.im) (hu.im))
   have hsi := laplaceBeltrami_add_of_contMDiffAt I (hsm c.re (hu.im)) (hsm c.im (hu.re))
   apply Complex.ext <;>
@@ -308,8 +308,9 @@ protected theorem _root_.HasCompactSupport.complexNegLaplacian {u : M → ℂ}
     (hu : HasCompactSupport u) : HasCompactSupport (complexNegLaplacian I u) := by
   have hre := (hu.re.laplaceBeltrami I).comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
   have him := (hu.im.laplaceBeltrami I).comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-  rw [show complexNegLaplacian I u = _ from funext (complexNegLaplacian_def I u)]
-  exact (hre.add (him.mul_left (f := fun _ ↦ Complex.I))).neg
+  convert (hre.add (him.mul_left (f := fun _ ↦ Complex.I))).neg using 1
+  funext x
+  simp [complexNegLaplacian_def]
 
 variable {I} in
 /-- On a `C^m` manifold with a `C^k` Riemannian metric, the nonnegative Laplacian of a
@@ -321,8 +322,9 @@ theorem contMDiff_complexNegLaplacian {n m k : ℕ∞ω} [IsManifold I m M]
   have hre := Complex.ofRealCLM.contDiff.comp_contMDiff (contMDiff_laplaceBeltrami hm hk hu.re)
   have him := ((ContinuousLinearMap.mul ℝ ℂ Complex.I).comp
     Complex.ofRealCLM).contDiff.comp_contMDiff (contMDiff_laplaceBeltrami hm hk hu.im)
-  rw [show complexNegLaplacian I u = _ from funext (complexNegLaplacian_def I u)]
-  exact (hre.add him).neg
+  convert (hre.add him).neg using 1
+  funext x
+  simp [complexNegLaplacian_def]
 
 variable {I} in
 /-- For a `C¹` Riemannian metric, the nonnegative Laplacian of a `C²` complex function is
