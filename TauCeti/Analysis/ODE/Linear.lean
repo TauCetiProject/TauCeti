@@ -13,7 +13,9 @@ public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Flows of bounded linear operators
@@ -361,30 +363,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- If `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0`, the path `cos (ω s) • v + sin (ω s) • w`
-vanishes at some `s` only if `v = 0` and `w = 0`. -/
-private theorem eq_zero_and_eq_zero_of_cos_smul_add_sin_smul_eq_zero {B : E →L[ℝ] E} {ω : ℝ}
-    {v w : E} (hv : B v = -ω • w) (hw : B w = ω • v) (hω : ω ≠ 0) {s : ℝ}
-    (h0 : Real.cos (ω * s) • v + Real.sin (ω * s) • w = 0) : v = 0 ∧ w = 0 := by
-  -- Applying `B` to the zero gives `d • v - c • w = 0`, and with `c ^ 2 + d ^ 2 = 1` the two
-  -- equations force `v = w = 0`.
-  set c := Real.cos (ω * s)
-  set d := Real.sin (ω * s)
-  have h1 : ω • (d • v - c • w) = 0 := by
-    have := congrArg B h0
-    simp only [map_add, map_smul, hv, hw, map_zero] at this
-    rw [← this]
-    module
-  have h2 : d • v - c • w = 0 := (smul_eq_zero.1 h1).resolve_left hω
-  have hcd : c ^ 2 + d ^ 2 = 1 := by rw [add_comm]; exact Real.sin_sq_add_cos_sq _
-  constructor
-  · calc v = c • (c • v + d • w) + d • (d • v - c • w) := by
-          linear_combination (norm := module) -(hcd • v)
-      _ = 0 := by rw [h0, h2, smul_zero, smul_zero, add_zero]
-  · calc w = d • (c • v + d • w) - c • (d • v - c • w) := by
-          linear_combination (norm := module) -(hcd • w)
-      _ = 0 := by rw [h0, h2, smul_zero, smul_zero, sub_zero]
-
 /-- A pair `v, w`, not both zero, with `B v = -ω • w` and `B w = ω • v` gives a `C¹` solution `e` of
 `e' = -B e`, bounded with bounded derivative and bounded away from `0`. For `ω = 0` it is constant;
 otherwise it is `e(s) = cos (ω s) • v + sin (ω s) • w`, a periodic path which never vanishes. -/
@@ -408,9 +386,12 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
     convert h using 1
     simp only [he_def, map_add, map_smul, hv, hw]
     module
-  -- The path never vanishes: at a zero, applying `B` would force `v = w = 0`.
-  have hne (s : ℝ) : e s ≠ 0 := fun h0 ↦
-    hvw (eq_zero_and_eq_zero_of_cos_smul_add_sin_smul_eq_zero hv hw hω h0)
+  -- The path never vanishes: `v` and `w` are linearly independent and `cos² + sin² = 1`.
+  have hli := linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul
+    (B := B.toLinearMap) hv hw hω hvw
+  have hne (s : ℝ) : e s ≠ 0 := fun h0 ↦ by
+    obtain ⟨hc, hs⟩ := LinearIndependent.pair_iff.1 hli _ _ h0
+    simpa [hc, hs] using Real.cos_sq_add_sin_sq (ω * s)
   have hcont : Continuous e := by fun_prop
   -- A periodic nonvanishing path is bounded away from `0`.
   have hper : Function.Periodic e (ω⁻¹ * (2 * Real.pi)) := fun s ↦ by
@@ -421,10 +402,10 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
   have hT : 0 < |ω⁻¹ * (2 * Real.pi)| := abs_pos.2 (by positivity)
   obtain ⟨s₀, -, hs₀⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT.le)
     (hcont.norm.continuousOn (s := Icc 0 |ω⁻¹ * (2 * Real.pi)|))
-  have hle (s : ℝ) : ‖e s‖ ≤ ‖v‖ + ‖w‖ := by
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;>
-      exact mul_le_of_le_one_left (norm_nonneg _) (by simp [Real.abs_cos_le_one,
-        Real.abs_sin_le_one])
+  have hle (s : ℝ) : ‖e s‖ ≤ ‖v‖ + ‖w‖ :=
+    norm_add_le_of_le
+      (norm_smul_le_of_norm_le_one (by rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _) v)
+      (norm_smul_le_of_norm_le_one (by rw [Real.norm_eq_abs]; exact Real.abs_sin_le_one _) w)
   refine ⟨e, ‖e s₀‖, (1 + ‖B‖) * (‖v‖ + ‖w‖), by fun_prop, norm_pos_iff.2 (hne s₀),
     fun s ↦ ?_, fun s ↦ ?_, fun s ↦ ?_, fun s ↦ (hderiv s).deriv⟩
   · obtain ⟨y, hy, hey⟩ := hperT.exists_mem_Ico₀ hT s
@@ -432,8 +413,7 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
     exact hs₀ (Ico_subset_Icc_self hy)
   · nlinarith [norm_nonneg B, norm_nonneg v, norm_nonneg w, hle s]
   · rw [(hderiv s).deriv, norm_neg]
-    calc ‖B (e s)‖ ≤ ‖B‖ * ‖e s‖ := B.le_opNorm _
-      _ ≤ ‖B‖ * (‖v‖ + ‖w‖) := by gcongr; exact hle s
+    calc ‖B (e s)‖ ≤ ‖B‖ * (‖v‖ + ‖w‖) := B.le_opNorm_of_le (hle s)
       _ ≤ _ := by nlinarith [norm_nonneg v, norm_nonneg w]
 
 /-- Along a bounded solution `e` of `e' = -B e`, the defect `e' + A e = (A - B) e` tends to `0`

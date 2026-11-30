@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Algebra.Equiv
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.Tactic.Module
 
 /-!
 # Basic facts about module endomorphisms
@@ -34,6 +40,10 @@ A finite nontrivial module has more than one endomorphism (`Module.End.one_lt_na
 
 Of two endomorphisms conjugate by a linear equivalence, one squares to `κ • 1` exactly when the
 other does (`Module.End.mul_self_eq_smul_one_iff_of_forall_apply_eq`).
+
+Over a linearly ordered field, two vectors `v`, `w`, not both zero, that an endomorphism `B`
+rotates as `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0` are linearly independent
+(`TauCeti.linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul`).
 
 Scalar restriction of endomorphisms is packaged as a ring homomorphism, with identity, product,
 power and nilpotence compatibility (`Module.End.restrictScalarsRingHom`).
@@ -79,6 +89,33 @@ theorem injective_one_sub_of_pow_eq_smul_one {A M : Type*} [CommRing A] [IsDomai
     rw [sub_smul, one_smul]
     simpa [h] using hn
   exact (smul_eq_zero.mp hmv).resolve_left (sub_ne_zero.mpr hm.symm)
+
+/-- **Rotation pairs are linearly independent.** Over a linearly ordered field, if an
+endomorphism `B` satisfies `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0`, and `v`, `w` are not
+both zero, then `v` and `w` are linearly independent. -/
+theorem linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul {K E : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup E] [Module K E] {B : E →ₗ[K] E}
+    {ω : K} {v w : E} (hv : B v = -ω • w) (hw : B w = ω • v) (hω : ω ≠ 0)
+    (hvw : ¬ (v = 0 ∧ w = 0)) : LinearIndependent K ![v, w] := by
+  refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
+  -- Applying `B` to `a • v + b • w = 0` gives `ω • (b • v - a • w) = 0`.
+  have h1 : ω • (b • v - a • w) = 0 := by
+    have := congrArg B hab
+    simp only [map_add, map_smul, hv, hw, map_zero] at this
+    rw [← this]
+    module
+  have h2 : b • v - a • w = 0 := by simpa [hω] using congrArg (ω⁻¹ • ·) h1
+  -- Hence `(a ^ 2 + b ^ 2) • v = 0` and `(a ^ 2 + b ^ 2) • w = 0`, which forces `a = b = 0`.
+  have hv0 : (a ^ 2 + b ^ 2) • v = 0 := by
+    rw [show (a ^ 2 + b ^ 2) • v = a • (a • v + b • w) + b • (b • v - a • w) by module]
+    simp [hab, h2]
+  have hw0 : (a ^ 2 + b ^ 2) • w = 0 := by
+    rw [show (a ^ 2 + b ^ 2) • w = b • (a • v + b • w) - a • (b • v - a • w) by module]
+    simp [hab, h2]
+  by_contra hne
+  have hab2 : a ^ 2 + b ^ 2 ≠ 0 := fun h ↦ hne (sq_add_sq_eq_zero.1 h)
+  exact hvw ⟨by rw [← inv_smul_smul₀ hab2 v, hv0, smul_zero],
+    by rw [← inv_smul_smul₀ hab2 w, hw0, smul_zero]⟩
 
 end TauCeti
 
