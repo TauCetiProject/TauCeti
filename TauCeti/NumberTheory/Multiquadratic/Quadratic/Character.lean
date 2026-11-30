@@ -42,6 +42,8 @@ Dedekind zeta function of `K`.
 
 * `TauCeti.Multiquadratic.fundamentalDiscriminantChar_discr_eq_zero_iff`: `χ_D(p) = 0` iff `p`
   ramifies.
+* `TauCeti.Multiquadratic.fundamentalDiscriminantChar_discr_eq_zero_iff_dvd`: `χ_D(p) = 0` iff
+  `p ∣ D`.
 * `TauCeti.Multiquadratic.isUnramifiedIn_iff_fundamentalDiscriminantChar_discr_ne_zero`: `p` is
   unramified, as `Algebra.IsUnramifiedIn`, iff `χ_D(p) ≠ 0`.
 * `TauCeti.Multiquadratic.fundamentalDiscriminantChar_discr_eq_one_iff`: `χ_D(p) = 1` iff `p`
@@ -83,6 +85,15 @@ theorem fundamentalDiscriminantChar_discr_eq_zero_iff (hK : finrank ℚ K = 2) (
   rw [← Int.cast_natCast, DirichletCharacter.apply_eq_zero_iff, Int.natCast_natAbs,
     IsCoprime.abs_right_iff, (Nat.prime_iff_prime_int.mp hp.out).coprime_iff_not_dvd, not_not,
     NumberField.mem_ramifiedPrimes_iff_dvd_discr hp.out]
+
+/-- **`χ_D` vanishes exactly at the primes dividing `D`.** For a quadratic field `K` with
+discriminant `D`, the character `χ_D` vanishes at a prime `p` iff `p ∣ D`. -/
+theorem fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (hK : finrank ℚ K = 2) (p : ℕ)
+    [hp : Fact p.Prime] :
+    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
+      (p : ℤ) ∣ NumberField.discr K :=
+  (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).trans
+    (NumberField.mem_ramifiedPrimes_iff_dvd_discr hp.out)
 
 /-- At an unramified prime, `χ_D` is `1` with two primes above `p`, or `-1` with one. -/
 private theorem fundamentalDiscriminantChar_discr_of_notMem_ramifiedPrimes
