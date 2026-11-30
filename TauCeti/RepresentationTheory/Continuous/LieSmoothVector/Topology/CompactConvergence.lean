@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Compact convergence of orbit derivatives of smooth vectors
@@ -16,6 +17,11 @@ Convergence in the smooth-vector topology is uniform convergence on every compac
 set of the orbit maps and all their left-invariant word derivatives. The forward
 implication uses the uniform operator bound on a compact set. For the reverse
 implication it suffices to evaluate each word derivative at the identity.
+
+## References
+
+* W. Casselman, *Canonical Extensions of Harish-Chandra Modules to Representations of G*,
+  Canadian Journal of Mathematics 41 (1989), Lemmas 1.1–1.2.
 -/
 
 open scoped ContDiff Manifold
@@ -57,14 +63,14 @@ public theorem tendsto_nhds_iff_tendstoUniformlyOn_frameDerivWord [CompleteSpace
   constructor
   · intro hu w K hK
     obtain ⟨B, hB, hbound⟩ := exists_norm_apply_le_of_isCompact hπ hK
-    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, hBδ⟩ := exists_pos_mul_lt hε B
-    have hword := ((withSeminorms I π X).tendsto_nhds u v).1 hu w.length δ hδ
-    filter_upwards [hword] with a ha g hg
-    rw [seminormFamily_apply] at ha
-    rw [dist_comm, dist_eq_norm, ← map_sub, ← Submodule.coe_sub, ← map_sub, ← toSmooth_sub]
-    exact (hbound g hg _).trans_lt <| (mul_le_mul_of_nonneg_left
-      ((norm_wordAction_le_wordSeminorm X le_rfl _).trans ha.le) hB).trans_lt hBδ
+    refine tendstoUniformlyOn_of_dist_le
+      (u := fun a ↦ B * seminormFamily I π X w.length (u a - v)) ?_
+      (.of_forall fun a g hg ↦ ?_)
+    · simpa only [mul_zero] using ((tendsto_nhds.1 hu) w.length).const_mul B
+    · rw [dist_eq_norm, ← map_sub, ← Submodule.coe_sub, ← map_sub, ← toSmooth_sub,
+        seminormFamily_apply]
+      exact (hbound g hg _).trans (mul_le_mul_of_nonneg_left
+        (norm_wordAction_le_wordSeminorm X le_rfl _) hB)
   · intro hu
     refine tendsto_nhds.2 fun k ↦ ?_
     simp only [seminormFamily_apply, wordSeminorm_apply, toSmooth_sub, map_sub, Submodule.coe_sub]
