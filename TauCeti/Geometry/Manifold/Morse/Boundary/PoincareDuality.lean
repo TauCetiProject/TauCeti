@@ -249,14 +249,8 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
       exact P.property
     -- The value of `a` on the boundary of `P` is the sum of its values at the critical points `q`
     -- of index `i` weighted by the boundary coefficients from `P` to `q`.
-    have ha : a (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single P 1)) =
-        ∑ q, a (Finsupp.single q 1) * (hX.signedMorseBoundaryCoeff 𝔬 P q : R) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ i _)]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id, ← Finsupp.smul_single_one,
-        map_zsmul, zsmul_eq_mul']
-    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply, ha,
+    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply,
+      apply_signedMorseBoundaryAt_single, finsum_eq_sum_of_fintype,
       signedMorseBoundaryAt_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finset.sum_mul]
     refine Fintype.sum_equiv e.symm _ _ fun q ↦ ?_
     rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), e.apply_symm_apply,
