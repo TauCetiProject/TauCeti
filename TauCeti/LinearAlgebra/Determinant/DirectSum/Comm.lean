@@ -76,9 +76,9 @@ theorem detLineDualProdEquiv_comm (φ₁ : Dual K (detLine K V₁)) (φ₂ : Dua
   | add s t hs ht => simp only [map_add, hs, ht]
   | tmul c₂ c₁ =>
     rw [LinearEquiv.dualMap_apply, LinearEquiv.detLineCongr_symm, LinearEquiv.symm_prodComm,
-      detLineCongr_prodComm_detLineProdEquiv, map_smul, comm_tmul, detLineDualProdEquiv_tmul_apply,
-      LinearMap.smul_apply, detLineDualProdEquiv_tmul_apply, smul_eq_mul, smul_eq_mul,
-      mul_comm (finrank K V₂), mul_comm (φ₁ c₁)]
+      detLineCongr_prodComm_detLineProdEquiv]
+    simp [detLineDualProdEquiv_tmul_apply]
+    ring
 
 /-- **Exchanging the two pairs of `TauCeti.detLineTensorDualProdEquiv`.** Transporting the gathered
 tensor of `x₁ ⊗ x₂` along the swaps `U₁ × U₂ ≃ U₂ × U₁` and `V₁ × V₂ ≃ V₂ × V₁` gives
@@ -126,8 +126,8 @@ theorem rTensor_detLineCongr_detLineTensorDualProdEquiv_comm (g : (U₁ × U₂)
         TensorProduct.congr (LinearEquiv.prodComm K U₁ U₂).detLineCongr
           (LinearEquiv.prodComm K V₁ V₂).detLineCongr.symm.dualMap
           (detLineTensorDualProdEquiv K U₁ V₁ U₂ V₂ (x₁ ⊗ₜ x₂)) := by
-    rw [congr_detLineCongr_prodComm_detLineTensorDualProdEquiv, smul_smul, ← mul_pow,
-      neg_one_mul, neg_neg, one_pow, one_smul]
+    rw [congr_detLineCongr_prodComm_detLineTensorDualProdEquiv, smul_smul, ← mul_pow]
+    simp
   rw [hA, map_smul]
   congr 1
   generalize detLineTensorDualProdEquiv K U₁ V₁ U₂ V₂ (x₁ ⊗ₜ x₂) = z
