@@ -171,10 +171,10 @@ instance : Add hP.Classes :=
 instance : Mul hP.Classes :=
   ⟨Quotient.map₂ (· * ·) fun _ _ h₁ _ _ h₂ => ⟨hP.mul_le_mul h₁.1 h₂.1, hP.mul_le_mul h₁.2 h₂.2⟩⟩
 
-instance : LE hP.Classes :=
-  ⟨Quotient.lift₂ le fun _ _ _ _ h₁ h₂ => propext
-    ⟨fun h => hP.trans_le _ _ _ h₁.2 (hP.trans_le _ _ _ h h₂.1),
-      fun h => hP.trans_le _ _ _ h₁.1 (hP.trans_le _ _ _ h h₂.2)⟩⟩
+/-- The partial order of the classes is Mathlib's order on the antisymmetrization of `le`. -/
+instance : PartialOrder hP.Classes :=
+  letI : Preorder R := { le, le_refl := hP.refl_le, le_trans := hP.trans_le }
+  instPartialOrderAntisymmetrization
 
 @[simp]
 theorem toClasses_zero : hP.toClasses 0 = 0 := rfl
@@ -192,17 +192,6 @@ theorem toClasses_mul (a b : R) : hP.toClasses (a * b) = hP.toClasses a * hP.toC
 @[simp]
 theorem toClasses_le_toClasses {a b : R} : hP.toClasses a ≤ hP.toClasses b ↔ le a b := Iff.rfl
 
-instance : PartialOrder hP.Classes where
-  le_refl := Classes.ind hP fun a => hP.toClasses_le_toClasses.2 (hP.refl_le a)
-  le_trans := hP.toClasses_surjective.forall₃.2 fun a b c => by
-    simpa only [toClasses_le_toClasses] using hP.trans_le a b c
-  le_antisymm := hP.toClasses_surjective.forall₂.2 fun a b => by
-    simpa only [toClasses_le_toClasses, toClasses_eq_toClasses] using fun h₁ h₂ => ⟨h₁, h₂⟩
-
-private theorem antisymmRel_trans {a b c : R} (h₁ : AntisymmRel le a b)
-    (h₂ : AntisymmRel le b c) : AntisymmRel le a c :=
-  ⟨hP.trans_le _ _ _ h₁.1 h₂.1, hP.trans_le _ _ _ h₂.2 h₁.2⟩
-
 private theorem add_comm' (a b : R) : AntisymmRel le (a + b) (b + a) :=
   ⟨hP.add_comm_le a b, hP.add_comm_le b a⟩
 
@@ -217,8 +206,9 @@ instance : CommSemiring hP.Classes where
     simpa only [← toClasses_zero, ← toClasses_add, toClasses_eq_toClasses] using
       hP.zero_add_equiv a
   add_zero := hP.toClasses_surjective.forall.2 fun a => by
+    have := hP.isPreorder
     simpa only [← toClasses_zero, ← toClasses_add, toClasses_eq_toClasses] using
-      hP.antisymmRel_trans (hP.add_comm' a 0) (hP.zero_add_equiv a)
+      (hP.add_comm' a 0).trans (hP.zero_add_equiv a)
   add_comm := hP.toClasses_surjective.forall₂.2 fun a b => by
     simpa only [← toClasses_add, toClasses_eq_toClasses] using hP.add_comm' a b
   mul_assoc := hP.toClasses_surjective.forall₃.2 fun a b c => by
@@ -227,20 +217,23 @@ instance : CommSemiring hP.Classes where
     simpa only [← toClasses_one, ← toClasses_mul, toClasses_eq_toClasses] using
       hP.one_mul_equiv a
   mul_one := hP.toClasses_surjective.forall.2 fun a => by
+    have := hP.isPreorder
     simpa only [← toClasses_one, ← toClasses_mul, toClasses_eq_toClasses] using
-      hP.antisymmRel_trans (hP.mul_comm' a 1) (hP.one_mul_equiv a)
+      (hP.mul_comm' a 1).trans (hP.one_mul_equiv a)
   zero_mul := hP.toClasses_surjective.forall.2 fun a => by
     simpa only [← toClasses_zero, ← toClasses_mul, toClasses_eq_toClasses] using
       hP.zero_mul_equiv a
   mul_zero := hP.toClasses_surjective.forall.2 fun a => by
+    have := hP.isPreorder
     simpa only [← toClasses_zero, ← toClasses_mul, toClasses_eq_toClasses] using
-      hP.antisymmRel_trans (hP.mul_comm' a 0) (hP.zero_mul_equiv a)
+      (hP.mul_comm' a 0).trans (hP.zero_mul_equiv a)
   left_distrib := hP.toClasses_surjective.forall₃.2 fun a b c => by
     simpa only [← toClasses_add, ← toClasses_mul, toClasses_eq_toClasses] using
       hP.mul_add_equiv a b c
   right_distrib := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    have := hP.isPreorder
     simpa only [← toClasses_add, ← toClasses_mul, toClasses_eq_toClasses] using
-      hP.antisymmRel_trans (hP.mul_comm' _ c) <| hP.antisymmRel_trans (hP.mul_add_equiv c a b)
+      (hP.mul_comm' _ c).trans <| (hP.mul_add_equiv c a b).trans
         ⟨hP.add_le_add (hP.mul_comm_le c a) (hP.mul_comm_le c b),
           hP.add_le_add (hP.mul_comm_le a c) (hP.mul_comm_le b c)⟩
   mul_comm := hP.toClasses_surjective.forall₂.2 fun a b => by
