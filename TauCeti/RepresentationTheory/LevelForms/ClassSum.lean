@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 public import TauCeti.RepresentationTheory.LevelForms.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Map
 
 /-!
 # Rational Gram matrices for unweighted class sums
@@ -69,12 +70,7 @@ theorem levelForms_classSum_rationalGram {M : Type*} [SeminormedAddCommGroup M]
     A.PosDef ∧ ∀ f g : ρ.levelForms Γ,
       ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_ℂ = star (coord f) ⬝ᵥ (A *ᵥ coord g) := by
   dsimp only
-  let C := DoubleCoset.Quotient (Γ : Set G) J
-  have hmap : ((1 : Matrix C C ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ) =
-      (1 : Matrix C C ℂ) ⊗ₖ Q.map (algebraMap ℚ ℂ) := by
-    ext ⟨q, i⟩ ⟨r, j⟩
-    by_cases h : q = r <;> simp [h]
-  rw [hmap]
+  rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
   refine ⟨hQ.one_kronecker, fun f g ↦ ?_⟩
   rw [Matrix.star_dotProduct_one_kronecker_mulVec]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
