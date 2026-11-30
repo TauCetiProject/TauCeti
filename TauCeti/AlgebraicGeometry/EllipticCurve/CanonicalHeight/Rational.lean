@@ -68,8 +68,7 @@ noncomputable def canonicalHeightRat : QuadraticMap ℚ (ℚ ⊗[ℤ] W.Point) �
 @[simp]
 theorem canonicalHeightRat_tmul (q : ℚ) (P : W.Point) :
     canonicalHeightRat W (q ⊗ₜ P) = (q : ℝ) ^ 2 * P.canonicalHeight := by
-  rw [canonicalHeightRat, QuadraticMap.liftBaseChange_tmul, canonicalHeightQuadratic_apply,
-    Rat.smul_def, Rat.cast_mul, sq]
+  simp [canonicalHeightRat, Rat.smul_def, sq]
 
 theorem canonicalHeightRat_one_tmul (P : W.Point) :
     canonicalHeightRat W (1 ⊗ₜ P) = P.canonicalHeight := by
@@ -131,15 +130,13 @@ noncomputable def neronTatePairingRat : LinearMap.BilinMap ℚ (ℚ ⊗[ℤ] W.P
 @[simp]
 theorem neronTatePairingRat_tmul (a b : ℚ) (P Q : W.Point) :
     neronTatePairingRat W (a ⊗ₜ P) (b ⊗ₜ Q) = a * b * neronTatePairing W P Q := by
-  rw [neronTatePairingRat, LinearMap.BilinMap.liftBaseChange_tmul, Rat.smul_def, Rat.cast_mul]
+  simp [neronTatePairingRat, Rat.smul_def]
 
 /-- The extended pairing is the bilinear map associated with the extended height. -/
 theorem neronTatePairingRat_eq_associated :
     neronTatePairingRat W = QuadraticMap.associated (canonicalHeightRat W) := by
-  have h : neronTatePairing W = QuadraticMap.associated (canonicalHeightQuadratic W) :=
-    LinearMap.ext₂ fun P Q ↦ by
-      simp [neronTatePairing_apply, QuadraticMap.associated_apply, div_eq_inv_mul]
-  rw [neronTatePairingRat, h, canonicalHeightRat, QuadraticMap.associated_liftBaseChange]
+  rw [neronTatePairingRat, neronTatePairing_eq_associated, canonicalHeightRat,
+    QuadraticMap.associated_liftBaseChange]
 
 /-- **The extended pairing recovers the extended height on the diagonal.** -/
 @[simp]
