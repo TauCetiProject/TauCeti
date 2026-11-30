@@ -217,16 +217,19 @@ theorem torusCauchyRiemannOperator_quotientMk_apply (σ : ℂ ⧸ Λ → ℂ) (z
     conjWirtingerDeriv_apply_eq_conj_smul_apply_one, smul_eq_mul]
   ring
 
+/-- A function on `ℂ ⧸ Λ` is real differentiable exactly when its lift to `ℂ` is. -/
+theorem differentiable_comp_quotientMk_iff {σ : ℂ ⧸ Λ → ℂ} :
+    Differentiable ℝ (fun z : ℂ ↦ σ z) ↔ MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ := by
+  rw [← mdifferentiable_iff_differentiable]
+  exact (Λ.mdifferentiable_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) (by simp) σ).symm
+
 /-- **Solutions on the torus are periodic solutions on the plane.** A function `σ` on `ℂ ⧸ Λ` is
 real differentiable with `torusCauchyRiemannOperator Λ ν μ σ = 0` exactly when its lift
 `σ ∘ (↑)` solves `∂bar v + ν v + μ conj v = 0` on `ℂ` for the lifted coefficients. -/
 theorem comp_quotientMk_mem_cauchyRiemannKernel_iff {σ : ℂ ⧸ Λ → ℂ} :
     (fun z : ℂ ↦ σ z) ∈ cauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) ↔
       MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ ∧ ∀ x, torusCauchyRiemannOperator Λ ν μ σ x = 0 := by
-  have hdiff : Differentiable ℝ (fun z : ℂ ↦ σ z) ↔ MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ := by
-    rw [← mdifferentiable_iff_differentiable]
-    exact (Λ.mdifferentiable_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) (by simp) σ).symm
-  rw [mem_cauchyRiemannKernel, hdiff]
+  rw [mem_cauchyRiemannKernel, differentiable_comp_quotientMk_iff]
   refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h z ↦ ?_⟩
   · obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     refine ContinuousLinearMap.ext fun v ↦
