@@ -104,8 +104,8 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
 * `Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
   `n / φ(n) = ∑_{d ∈ n.divisors} μ(d)² / φ(d)` for every `n`, in a field of characteristic zero.
-* `Nat.Coprime.mul_div_totient_mul`, `Nat.Coprime.moebius_sq_div_totient_mul`: `n / φ(n)` and
-  `μ(n)² / φ(n)` are multiplicative on coprime arguments.
+* `Nat.Coprime.moebius_sq_div_totient_mul`: `μ(n)² / φ(n)` is multiplicative on coprime
+  arguments.
 
 ## References
 
@@ -463,11 +463,6 @@ theorem coe_zeta_mul_dilateSq_moebius_apply [Ring R] (n : ℕ) :
 section Totient
 
 variable {K : Type*}
-
-/-- For coprime `m` and `n`, `m n / φ(m n) = (m / φ(m)) (n / φ(n))` in a semifield. -/
-theorem _root_.Nat.Coprime.mul_div_totient_mul [Semifield K] {m n : ℕ} (h : m.Coprime n) :
-    ((m * n : ℕ) : K) / (m * n).totient = (m : K) / m.totient * ((n : K) / n.totient) := by
-  rw [Nat.totient_mul h, Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
 
 /-- For coprime `m` and `n`, `μ(m n)² / φ(m n) = (μ(m)² / φ(m)) (μ(n)² / φ(n))` in a field. -/
 theorem _root_.Nat.Coprime.moebius_sq_div_totient_mul [Field K] {m n : ℕ} (h : m.Coprime n) :

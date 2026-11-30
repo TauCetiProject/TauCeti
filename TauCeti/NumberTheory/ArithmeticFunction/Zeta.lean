@@ -31,8 +31,9 @@ submultiplicativity `τ(d e) ≤ τ(d) τ(e)` (`Nat.card_divisors_mul_le`).
 The prime-power argument is adapted from `d_apply_prime_pow` in
 [Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*][PNT].
 
-The squared-divisor comparison is adapted from `ramanujan_tau_sq_le_zeta_pow_four` in
-[Prime Number Theorem and More][PNT-square].
+The squared-divisor comparison is the statement of `ramanujan_tau_sq_le_zeta_pow_four` in
+[Prime Number Theorem and More][PNT-square]; it is proved here as the case `j = 2` of the general
+comparison.
 
 [PNT-square]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/3d28926f52e7cfcb2f872dcff7c6a5266579f7e5/PrimeNumberTheoremAnd/IwaniecKowalskiCh1.lean#L622-L654
 
@@ -104,43 +105,9 @@ theorem two_pow_cardDistinctFactors_le_two_mul_sqrt {n : ℕ} (hn : n ≠ 0) :
   (two_pow_cardDistinctFactors_le_sigma_zero hn).trans <|
     (sigma_zero_apply n).trans_le (Nat.card_divisors_le_two_mul_sqrt n)
 
-/-- The fourth fixed-order divisor coefficient dominates the squared divisor count. -/
-theorem sigma_zero_sq_le_zeta_pow_four (n : ℕ) :
-    (sigma 0 n) ^ 2 ≤ (ζ ^ 4 : ArithmeticFunction ℕ) n := by
-  have hbound (a : ℕ) :
-      (a + 1) ^ 2 ≤ (a + 3).choose 3 := by
-    induction a with
-    | zero => norm_num
-    | succ a ih =>
-      have h2 : 2 * a + 3 ≤ (a + 3).choose 2 := by
-        rw [Nat.choose_two_right]
-        have h : 2 * (2 * a + 3) ≤ (a + 3) * (a + 3 - 1) := by
-          have ha : a + 3 - 1 = a + 2 := by omega
-          rw [ha]
-          nlinarith
-        omega
-      have hindex : a + 1 + 3 = (a + 3) + 1 := by omega
-      rw [hindex, Nat.choose_succ_succ]
-      nlinarith
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have ht : ((sigma 0).pmul (sigma 0)).IsMultiplicative :=
-    (isMultiplicative_sigma (k := 0)).pmul (isMultiplicative_sigma (k := 0))
-  have hsq : (sigma 0).pmul (sigma 0) n = (sigma 0 n) ^ 2 := by
-    simp only [ArithmeticFunction.pmul_apply, pow_two]
-  rw [← hsq, ht.multiplicative_factorization _ hn,
-    (isMultiplicative_zeta.pow (k := 4)).multiplicative_factorization _ hn,
-    prod_factorization_eq_prod_primeFactors, prod_factorization_eq_prod_primeFactors]
-  apply Finset.prod_le_prod
-  intro p hp
-  have hpp := prime_of_mem_primeFactors hp
-  simp only [ArithmeticFunction.pmul_apply]
-  rw [← pow_two, sigma_zero_apply_prime_pow hpp, zeta_pow_succ_apply_prime_pow 3 _ hpp]
-  exact hbound _
-
 /-- For `n ≠ 0`, the `j`-th power of the number of divisors of `n` is at most the value at `n` of
 the `2 ^ j`-fold Dirichlet convolution power of `ζ`. For `j = 1` this is the equality
-`σ₀ = ζ * ζ`, and for `j = 2` it is `sigma_zero_sq_le_zeta_pow_four`. -/
+`σ₀ = ζ * ζ`. -/
 theorem card_divisors_pow_le_zeta_pow (j : ℕ) {n : ℕ} (hn : n ≠ 0) :
     #n.divisors ^ j ≤ (ζ ^ 2 ^ j : ArithmeticFunction ℕ) n := by
   induction j generalizing n with
@@ -156,5 +123,13 @@ theorem card_divisors_pow_le_zeta_pow (j : ℕ) {n : ℕ} (hn : n ≠ 0) :
     rw [Nat.mul_div_cancel_left e (Nat.pos_of_ne_zero (left_ne_zero_of_mul hn))]
     exact ((Nat.pow_le_pow_left (Nat.card_divisors_mul_le d e) j).trans_eq (mul_pow _ _ j)).trans
       (Nat.mul_le_mul (ih (left_ne_zero_of_mul hn)) (ih (right_ne_zero_of_mul hn)))
+
+/-- The fourth fixed-order divisor coefficient dominates the squared divisor count: the case
+`j = 2` of `card_divisors_pow_le_zeta_pow`, valid also at `n = 0`, where both sides are `0`. -/
+theorem sigma_zero_sq_le_zeta_pow_four (n : ℕ) :
+    (sigma 0 n) ^ 2 ≤ (ζ ^ 4 : ArithmeticFunction ℕ) n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simpa [sigma_zero_apply] using card_divisors_pow_le_zeta_pow 2 hn
 
 end ArithmeticFunction

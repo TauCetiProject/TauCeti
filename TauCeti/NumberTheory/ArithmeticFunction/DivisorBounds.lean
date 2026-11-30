@@ -64,13 +64,15 @@ The ordered divisor functions also satisfy coefficient-one harmonic and summator
 bounds, with natural cutoffs including zero and real cutoffs at least one. The pointwise
 coefficient comparisons give explicit mean bounds for three to the number of distinct prime
 factors and for the squared ordinary divisor count. The ordinary divisor count itself satisfies
-`∑_{n ≤ Z} σ₀(n) ≤ Z (1 + log Z)`, and its `j`-th power satisfies the harmonic bound
+`∑_{n ≤ Z} σ₀(n) ≤ Z (1 + log Z)`. Over the integers, the pairs `(c, d)` with `d ∣ c` and
+`0 < |c| < Y` therefore number at most `4 Y (1 + log Y)`, where a pointwise bound for each
+`σ₀(|c|)` would lose a power of `Y`.
+
+The `j`-th power of the divisor count `τ(n)` satisfies the harmonic bound
 `∑_{n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`
 (`ArithmeticFunction.sum_Ioc_card_divisors_pow_div_le_harmonic_pow`, from the pointwise
-comparison `ArithmeticFunction.card_divisors_pow_le_zeta_pow`). The weight `τ(n) ^ j / n` is
-submultiplicative (`Nat.card_divisors_pow_div_mul_le`). Over the integers, the pairs `(c, d)`
-with `d ∣ c` and `0 < |c| < Y` therefore number at most `4 Y (1 + log Y)`, where a pointwise bound
-for each `σ₀(|c|)` would lose a power of `Y`.
+comparison `ArithmeticFunction.card_divisors_pow_le_zeta_pow`), and the weight `τ(n) ^ j / n` is
+submultiplicative (`Nat.card_divisors_pow_div_mul_le`).
 
 These mean bounds extend Arend Mellendijk's 2023 formalization of the squarefree divisor
 majorants in [Prime Number Theorem and More][PNT-Aux]. Heath-Brown's Lemma 3.1, in notes by
