@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 public import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
+import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -25,7 +27,7 @@ vector `e_k`. In integral form, for every measurable `g ≥ 0` on `ℂ^κ`,
 coordinates "sphere times radius" for a norm, the radial variable is the squared norm
 `r = ∑ i, ‖ω i‖ ^ 2`, and the angular part is the image of the measure of the unitary group.
 This is the form in which polar coordinates enter the integrals over the unitary groups of the
-complex place, and the Haar probability measure of `U(n)` satisfies its hypotheses
+complex place, and the Haar probability measure of `U(κ)` satisfies its hypotheses
 (`Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure`).
 
 ## Proof
@@ -33,16 +35,21 @@ complex place, and the Haar probability measure of `U(n)` satisfies its hypothes
 Every `h ∈ U(κ)` has a determinant of norm one, so `ω ↦ h ω` preserves Lebesgue measure
 (`Matrix.unitaryGroupOf.measurePreserving_mulVec`). Averaging over `h` and exchanging the
 integrals writes `∫ g` as the integral of `Φ(ω) = ∫ g(h ω) dh`. A unitary matrix carries
-`√r e_k` to any vector `ω` of squared norm `r` (`TauCeti.exists_mem_unitaryGroup_mulVec_eq`), and
-`Φ` is invariant under right translation of `h`, so `Φ(ω)` depends only on `r`. The law of the
-squared norm (`TauCeti.measurePreserving_sum_norm_sq`) then gives the radial density.
+`√r e_k` to any vector `ω` of squared norm `r`, `ω = u (√r e_k)`
+(`TauCeti.exists_mem_unitaryGroup_mulVec_single_eq`), and right invariance of the measure on
+`U(κ)` gives `Φ(u v) = Φ(v)` by the substitution `h ↦ h u`, so `Φ(ω)` depends only on `r`. The
+radial profile `r ↦ Φ(√r e_k)` is measurable
+(`Matrix.unitaryGroupOf.measurable_lintegral_mulVec_single`), and the law of the squared norm
+(`TauCeti.measurePreserving_sum_norm_sq`) then gives the radial density.
 
 ## Main results
 
 * `Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single`: polar coordinates
   for a right invariant probability measure on `U(κ)`.
 * `Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure`:
-  polar coordinates for the Haar probability measure of `U(n)`.
+  polar coordinates for the Haar probability measure of `U(κ)`.
+* `Matrix.unitaryGroupOf.measurable_lintegral_mulVec_single`: the radial profile
+  `r ↦ ∫ g(h (√r e_k)) dh` is measurable.
 
 ## Provenance
 
@@ -72,23 +79,18 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
   [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
   [BorelSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
 
-/-- The action `(h, ω) ↦ h ω` of `U(κ)` on `ℂ^κ` is measurable. -/
-private theorem measurable_mulVec_uncurry :
-    Measurable fun p : unitaryGroupOf (1 : Matrix κ κ ℂ) × (κ → ℂ) ↦
-      ((p.1 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ p.2 :=
-  ((continuous_val.comp continuous_fst).matrix_mulVec continuous_snd).measurable
-
-/-- The radial profile `r ↦ ∫ g(h (√r e_k)) dh` of a measurable `g` is measurable. -/
-private theorem measurable_lintegral_mulVec_single
+/-- The radial profile `r ↦ ∫ g(h (√r e_k)) dh` of a measurable `g` is measurable, for any
+s-finite measure on `U(κ)`. -/
+theorem measurable_lintegral_mulVec_single
     (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [SFinite μ] (k : κ)
     {g : (κ → ℂ) → ℝ≥0∞} (hg : Measurable g) :
     Measurable fun r : ℝ ↦
       ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
   refine Measurable.lintegral_prod_right' (f := fun p : ℝ × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
-    g (((p.2 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√p.1 : ℝ) : ℂ))) (hg.comp ?_)
-  exact ((continuous_val.comp continuous_snd).matrix_mulVec
-    ((continuous_single k).comp (Complex.continuous_ofReal.comp
-      (Real.continuous_sqrt.comp continuous_fst)))).measurable
+    g (((p.2 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√p.1 : ℝ) : ℂ)))
+    (hg.comp (measurable_mulVec_uncurry.comp (measurable_snd.prodMk ?_)))
+  exact ((continuous_single k).comp (Complex.continuous_ofReal.comp
+    (Real.continuous_sqrt.comp continuous_fst))).measurable
 
 /-- Averaging over a probability measure on `U(κ)` does not change the integral of `g`:
 `∫ ∫ g(h ω) dh dω = ∫ g(ω) dω`, because each `h` preserves Lebesgue measure. -/
@@ -112,10 +114,8 @@ private theorem lintegral_mulVec_eq_lintegral_mulVec_single
       ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ
         Pi.single k ((√(∑ i, ‖ω i‖ ^ 2) : ℝ) : ℂ)) ∂μ := by
   set v : κ → ℂ := Pi.single k ((√(∑ i, ‖ω i‖ ^ 2) : ℝ) : ℂ)
-  have hv : ∑ i, ‖v i‖ ^ 2 = ∑ i, ‖ω i‖ ^ 2 := by
-    rw [Finset.sum_eq_single k (fun i _ hik ↦ by simp [v, hik]) (by simp)]
-    simp [v, Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖ω i‖)]
-  obtain ⟨U, hU, hUv⟩ := TauCeti.exists_mem_unitaryGroup_mulVec_eq hv
+  obtain ⟨U, hU, hUv⟩ : ∃ U ∈ unitaryGroup κ ℂ, U *ᵥ v = ω :=
+    TauCeti.exists_mem_unitaryGroup_mulVec_single_eq k ω
   have hU' : star U * 1 * U = 1 := by rw [Matrix.mul_one, Unitary.star_mul_self_of_mem hU]
   let u : unitaryGroupOf (1 : Matrix κ κ ℂ) := ofMatrix isUnit_one U hU'
   have hu : ((u : GL κ ℂ) : Matrix κ κ ℂ) = U := val_ofMatrix isUnit_one U hU'
@@ -151,27 +151,28 @@ end Polar
 
 section HaarProbability
 
-variable {n : ℕ} [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ))]
-  [BorelSpace (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ))]
-  (μ : Measure (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ)))
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+  [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
+  [BorelSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
+  (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ)))
 
-/-- **Polar coordinates on `ℂⁿ` for the Haar probability measure of `U(n)`.** For `k : Fin n`
-and every measurable `g ≥ 0` on `ℂⁿ`,
+/-- **Polar coordinates on `ℂ^κ` for the Haar probability measure of `U(κ)`.** Let
+`m = card κ` and `k ∈ κ`. For every measurable `g ≥ 0` on `ℂ^κ`,
 
-`∫ g(ω) dω = ∫_0^∞ (π ^ n r ^ (n - 1) / (n - 1)!) ∫_{U(n)} g(h (√r e_k)) dh dr`,
+`∫ g(ω) dω = ∫_0^∞ (π ^ m r ^ (m - 1) / (m - 1)!) ∫_{U(κ)} g(h (√r e_k)) dh dr`,
 
-where `dh` is the Haar probability measure of `U(n)`. Being a finite Haar measure on a locally
+where `dh` is the Haar probability measure of `U(κ)`. Being a finite Haar measure on a locally
 compact group, `dh` is right invariant
 (`MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure`). -/
 theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure
-    [IsProbabilityMeasure μ] [μ.IsHaarMeasure] (k : Fin n) {g : (Fin n → ℂ) → ℝ≥0∞}
+    [IsProbabilityMeasure μ] [μ.IsHaarMeasure] (k : κ) {g : (κ → ℂ) → ℝ≥0∞}
     (hg : Measurable g) :
-    ∫⁻ ω, g ω = ∫⁻ r in Ioi 0, ENNReal.ofReal (π ^ n * r ^ (n - 1) / (n - 1)!) *
-      ∫⁻ h, g (((h : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) *ᵥ
-        Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  have := (isClosedEmbedding_val (isUnit_one (M := Matrix (Fin n) (Fin n) ℂ))).locallyCompactSpace
+    ∫⁻ ω, g ω = ∫⁻ r in Ioi 0,
+      ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
+        ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
+  have := (isClosedEmbedding_val (isUnit_one (M := Matrix κ κ ℂ))).locallyCompactSpace
   have := Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
-  simpa only [Fintype.card_fin] using lintegral_eq_lintegral_Ioi_lintegral_mulVec_single μ k hg
+  exact lintegral_eq_lintegral_Ioi_lintegral_mulVec_single μ k hg
 
 end HaarProbability
 

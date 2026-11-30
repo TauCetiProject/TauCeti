@@ -387,8 +387,9 @@ theorem continuous_negBlock_det :
   ((Units.continuous_val.comp continuous_subtypeVal).matrix_submatrix _ _).matrix_det
 
 theorem measurePreserving_smul (g : unitaryGroup ε) :
-    MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) :=
-  unitaryGroupOf.measurePreserving_mulVec isUnit_signMatrix g (measure ι)
+    MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) := by
+  simpa only [smul_def] using
+    unitaryGroupOf.measurePreserving_mulVec isUnit_signMatrix g (measure ι)
 
 variable (ε) in
 /-- The multiplier `Δ_∞(u) = conj (det u₋₋)` of `U(ε)` for `β_ε` and `π^{-|ι|} dx`. -/
