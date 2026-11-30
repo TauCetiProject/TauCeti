@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.Pushforward
 import TauCeti.Algebra.Module.ZLattice.Summable
-import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.Analysis.Fourier.Parametric
 import TauCeti.Analysis.Normed.Module.Cone
 
 /-!
@@ -228,24 +227,6 @@ section Measurable
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-omit [FiniteDimensional ℝ E'] in
-/-- The Fourier coefficients `𝓕 (χ₁ 𝐞 (-⟪Φ ·, η⟫)) (m)` depend continuously on `η`. -/
-private theorem continuous_fourier_mul_fourierChar {χ₁ : E → ℝ} (hχ₁ : Continuous χ₁)
-    (hχ₁c : HasCompactSupport χ₁) {Φ : E → E'}
-    (hg : ∀ η : E', Continuous fun x ↦ (χ₁ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) (m : E) :
-    Continuous fun η : E' ↦ 𝓕 (fun x ↦ (χ₁ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m := by
-  simp_rw [Real.fourier_eq]
-  refine MeasureTheory.continuous_of_dominated
-    (bound := fun x ↦ ‖(χ₁ x : ℂ)‖) (fun η ↦ ?_) (fun η ↦ .of_forall fun x ↦ ?_)
-    ((continuous_ofReal.comp hχ₁).integrable_of_hasCompactSupport
-      (hχ₁c.comp_left ofReal_zero)).norm (.of_forall fun x ↦ ?_)
-  · exact ((Real.continuous_fourierChar.comp (continuous_inner.comp
-      (continuous_id.prodMk continuous_const)).neg).smul (hg η)).aestronglyMeasurable
-  · simp [Circle.smul_def]
-  · exact continuous_const.smul (continuous_const.mul
-      (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-        (continuous_inner.comp (continuous_const.prodMk continuous_id)).neg)))
-
 /-- **The decay estimate on one piece.** Let `φ` be a test function supported in an open set `U`
 over which no point of `Γ` lies in a direction of a closed cone `A`, and suppose that for `x ∈ U`
 and `η` in a closed set `V` the pulled-back covector `ξ = DΦ(x)ᵀ η` satisfies `c ‖η‖ ≤ ‖ξ‖` and has
@@ -267,7 +248,6 @@ private theorem exists_seminorm_complexPairing_le_of_phase {φ : 𝓓(Ω, ℂ)} 
     (hΦ.inner ℝ contDiffOn_const).neg.fourierChar
   obtain ⟨M, hM, hgood, hbad⟩ := exists_bounds_fourier_mul_fourierChar hχ₁ hχ₁c hχ₁UΩ hΦ hc hUV N
   set g : E' → E → ℂ := fun η x ↦ (χ₁ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)
-  have hgc (η : E') : Continuous (g η) := (hexp (hphase η)).1.continuous
   set κ : ℂ := (ZLattice.covolume L : ℂ)⁻¹
   set r := Module.finrank ℤ (ZLattice.dual L) + 1
   have hr := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := r) (by omega)
@@ -279,7 +259,10 @@ private theorem exists_seminorm_complexPairing_le_of_phase {φ : 𝓓(Ω, ℂ)} 
   obtain ⟨p', hp', hbadle⟩ :=
     exists_continuous_seminorm_mul_norm_complexPairing_tsum_le (Γ := Γ) χ Λ L hV N
       (c := bad) (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ a) (ξ := id)
-        (continuous_fourier_mul_fourierChar hχ₁.continuous hχ₁c hgc m))
+        (continuous_fourier_mul_fourierChar (continuous_ofReal.comp hχ₁.continuous)
+          (hχ₁c.comp_left ofReal_zero) Ω.isOpen
+          ((tsupport_comp_subset ofReal_zero χ₁).trans (hχ₁UΩ.trans inter_subset_right))
+          hΦ.continuousOn m))
       (exists_one_add_add_pow_mul_norm_offConeCoeff_le L hbad)
   -- The seminorm of the source on the cone `A`.
   let i : WaveFrontSeminormIndex Ω Γ :=

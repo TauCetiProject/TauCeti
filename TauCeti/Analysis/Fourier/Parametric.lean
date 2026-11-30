@@ -35,6 +35,9 @@ operators.
   direction.
 * `TauCeti.continuousAt_integral_fourierChar_smul`: joint continuity of the Fourier integral, with
   `TauCeti.continuous_integral_fourierChar_smul` its global form.
+* `TauCeti.continuous_fourier_mul_fourierChar`: continuity in `η` of the Fourier transform of
+  `ψ 𝐞 (-⟪Φ ·, η⟫)`, for `ψ` continuous with compact support in an open set on which `Φ` is
+  continuous.
 -/
 
 public section
@@ -125,5 +128,27 @@ theorem continuous_integral_fourierChar_smul (hg : Continuous g) (hK : IsCompact
     Continuous fun q : E × P ↦ ∫ y, (𝐞 (-⟪y, q.1⟫) : ℂ) • g (y, q.2) :=
   continuous_iff_continuousAt.2 fun _ ↦
     continuousAt_integral_fourierChar_smul hg hK (.of_forall fun ξ y hy ↦ hKg y hy ξ)
+
+/-- The Fourier transform at `m` of `ψ 𝐞 (-⟪Φ ·, η⟫)` depends continuously on `η`, for `ψ`
+continuous with compact support in an open set `s` on which `Φ` is continuous. -/
+theorem continuous_fourier_mul_fourierChar {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace ℝ E'] {ψ : E → ℂ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
+    {s : Set E} (hs : IsOpen s) (hψs : tsupport ψ ⊆ s) {Φ : E → E'} (hΦ : ContinuousOn Φ s)
+    (m : E) : Continuous fun η : E' ↦ 𝓕 (fun x ↦ ψ x * 𝐞 (-⟪Φ x, η⟫)) m := by
+  -- The integrand is jointly continuous: near `supp ψ` because `Φ` is continuous on `s`, and
+  -- elsewhere because it vanishes.
+  have hΦ' : ContinuousOn (fun q : E × E' ↦ Φ q.1) (s ×ˢ Set.univ) :=
+    hΦ.comp continuousOn_fst fun _ hq ↦ (Set.mem_prod.1 hq).1
+  have hg : Continuous fun q : E × E' ↦ ψ q.1 * 𝐞 (-⟪Φ q.1, q.2⟫) :=
+    ContinuousOn.continuous_of_tsupport_subset ((hψ.comp continuous_fst).continuousOn.mul
+      (continuous_subtypeVal.comp_continuousOn
+        (continuous_fourierChar.comp_continuousOn (hΦ'.inner continuousOn_snd).neg)))
+      (hs.prod isOpen_univ) (tsupport_mul_subset_left.trans
+        ((tsupport_comp_subset_preimage ψ continuous_fst).trans
+          fun _ hq ↦ ⟨hψs hq, Set.mem_univ _⟩))
+  simpa only [fourier_eq, Circle.smul_def, Function.comp_def] using
+    (continuous_integral_fourierChar_smul hg hψc fun y hy η ↦ by
+      simp [image_eq_zero_of_notMem_tsupport hy]).comp
+      (continuous_const.prodMk continuous_id : Continuous fun η : E' ↦ (m, η))
 
 end TauCeti

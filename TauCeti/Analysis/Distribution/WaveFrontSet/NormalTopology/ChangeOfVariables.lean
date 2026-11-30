@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Basic
 import TauCeti.Analysis.Normed.Module.Cone
 
@@ -118,17 +118,6 @@ private def coeff (ψ : E → ℂ) (g : E → E) (ξ m : E) : ℂ :=
 private theorem norm_coeff_le (ψ : E → ℂ) (g : E → E) (ξ m : E) :
     ‖coeff ψ g ξ m‖ ≤ ∫ x, ‖ψ x‖ :=
   (norm_integral_le_integral_norm _).trans_eq (by simp)
-
-/-- The coefficients depend continuously on the frequency `ξ`. -/
-private theorem continuous_coeff {ψ : E → ℂ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
-    {g : E → E} (hg : Continuous g) (m : E) : Continuous fun ξ ↦ coeff ψ g ξ m := by
-  refine continuous_of_dominated (bound := fun x ↦ ‖ψ x‖) (fun ξ ↦ ?_) (fun ξ ↦ ?_)
-    (hψ.norm.integrable_of_hasCompactSupport hψc.norm) (ae_of_all _ fun x ↦ ?_)
-  · exact (hψ.mul (Real.continuous_fourierChar.comp (((hg.inner continuous_const).add
-      (continuous_id.inner continuous_const)).neg)).subtypeVal).aestronglyMeasurable
-  · exact ae_of_all _ fun x ↦ by simp
-  · exact continuous_const.mul (Real.continuous_fourierChar.comp
-      ((continuous_const.add (continuous_const.inner continuous_id)).neg)).subtypeVal
 
 /-- **The coefficients off the cone, and at large frequencies.** Let `De(x)ᵀ = Dg(x)ᵀ` stay within
 `ε / 2` of `P` and below `M₁ ≥ 1` in norm on the support of `ψ`. If `ξ ∈ V` and `-m` lies outside
@@ -344,10 +333,21 @@ private theorem exists_seminorm_localFourier_le_of_cutoff
       ψ.hasCompactSupport hg hε hM₁ hgP hgM M
     exact ⟨C, fun m ξ hξ hm ↦ hC m ξ (Or.inl ⟨hξ, not_le.1 fun h ↦ hm (mem_nearCone.2 h)⟩)⟩
   have ha' := exists_one_add_add_pow_mul_norm_offConeCoeff_le (L := L) ha
+  -- `a(·, m)` is the Fourier transform of `ψ 𝐞(-⟪g ·, m⟫)`, so it is continuous.
+  have hac (m : E) : Continuous fun ξ ↦ coeff (ψ : E → ℂ) g ξ m := by
+    have hψm : Integrable fun x ↦ ψ x * (𝐞 (-⟪g x, m⟫) : ℂ) :=
+      (ψ.continuous.mul (Real.continuous_fourierChar.comp
+        (hg.continuous.inner continuous_const).neg).subtypeVal).integrable_of_hasCompactSupport
+        ψ.hasCompactSupport.mul_right
+    refine hψm.continuous_fourier.congr fun ξ ↦ ?_
+    simp only [Real.fourier_eq, coeff, Circle.smul_def, smul_eq_mul, neg_add,
+      AddChar.map_add_eq_mul, Circle.coe_mul]
+    congr 1
+    funext x
+    ring
   obtain ⟨p', hp', hp'le⟩ := exists_continuous_seminorm_mul_norm_complexPairing_tsum_le (Γ := Γ)
     χ (ofSupportedInCLM ℂ hKΩ) L hV N
-    (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ coeff (ψ : E → ℂ) g) (ξ := id)
-      (continuous_coeff ψ.continuous ψ.hasCompactSupport hg.continuous m)) ha'
+    (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ coeff (ψ : E → ℂ) g) (ξ := id) (hac m)) ha'
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
   set K₀ : ℝ := ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C₁ *

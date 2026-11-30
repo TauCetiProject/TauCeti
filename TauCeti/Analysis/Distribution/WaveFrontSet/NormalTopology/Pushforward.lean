@@ -29,8 +29,15 @@ When `Γ` contains no zero covectors, as for every wave front set, this is the s
 covectors `(A x, η)` with `x ∈ supp χ` and `(x, Aᵀ η) ∈ Γ ∪ (supp χ × {0})`: the target cone
 that Hörmander's bound gives for the fixed cone `Γ` on the fixed support `supp χ`.
 
-This file proves that the pushforward is continuous for the normal topologies of Hörmander's spaces
-(`TauCeti.WaveFrontSpace.cutoffPushforwardCLM`):
+For any map `Φ` smooth on `Ω`, the pushforward `T ↦ Φ_* (χ T)` is a linear map
+`𝓓'_Γ(Ω) → 𝓓'_{Γ'}(Ω')`, `Γ' = TauCeti.pushforwardCone (supp χ) Φ Γ`
+(`TauCeti.WaveFrontSpace.cutoffPushforwardₗ`), continuous into `𝓓'(Ω')`. Its continuity in the
+normal topologies is proved here for a linear map `A`, and in
+`TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothPushforward` for a smooth map `Φ`
+when `Γ` is a closed cone of nonzero covectors.
+
+This file proves that the pushforward along `A` is continuous for the normal topologies of
+Hörmander's spaces (`TauCeti.WaveFrontSpace.cutoffPushforwardCLM`):
 
 `A_* (χ ·) : 𝓓'_Γ(Ω) →L[ℂ] 𝓓'_{Γ'}(Ω')`, `Γ' = TauCeti.pushforwardCone (supp χ) A Γ`.
 
@@ -53,6 +60,11 @@ cutoff vanishes and so does the seminorm.
 
 * `TauCeti.WaveFrontSeminormIndex.cutoffPushforward`: the seminorm data `(χ (f ∘ A), Aᵀ V, N)` on
   `Ω` for the seminorm data `(f, V, N)` on `Ω'`.
+* `TauCeti.WaveFrontSpace.cutoffPushforwardₗ`: the pushforward along a map `Φ` smooth on `Ω` as a
+  linear map `𝓓'_Γ(Ω) → 𝓓'_{pushforwardCone (supp χ) Φ Γ}(Ω')`, with
+  `TauCeti.WaveFrontSpace.toDistribution_cutoffPushforwardₗ` its underlying distribution.
+* `TauCeti.WaveFrontSpace.continuous_toDistribution_comp_cutoffPushforwardₗ`: it is continuous into
+  `𝓓'(Ω')`.
 * `TauCeti.WaveFrontSpace.cutoffPushforwardCLM`: the pushforward
   `𝓓'_Γ(Ω) →L[ℂ] 𝓓'_{pushforwardCone (supp χ) A Γ}(Ω')`, continuous in the normal topologies.
 * `TauCeti.WaveFrontSpace.exists_seminorm_cutoffPushforwardCLM_le`: the seminorm estimate behind
@@ -148,7 +160,8 @@ namespace WaveFrontSpace
 
 /-- The pushforward `T ↦ Φ_* (χ T)` along a map `Φ` smooth on `Ω` as a linear map
 `𝓓'_Γ(Ω) → 𝓓'_{Γ'}(Ω')`, `Γ' = pushforwardCone (supp χ) Φ Γ`, before its continuity is proved.
-Its continuity is proved below for a linear map (`cutoffPushforwardCLM`), and for a smooth map
+Its continuity is proved below for a linear map (`cutoffPushforwardCLM`), and in
+`TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothPushforward` for a smooth map
 when `Γ` is a closed cone of nonzero covectors (`cutoffPushforwardCLMOfContDiffOn`). -/
 def cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) :
     WaveFrontSpace Ω Γ →ₗ[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) Φ Γ) where
