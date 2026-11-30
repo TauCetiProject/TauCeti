@@ -238,10 +238,9 @@ and even otherwise. -/
 private theorem natCast_toNat_two_mul_add_sub_add_one {e : ℤ} {i j : Fin 2}
     (h : 0 ≤ 2 * e + ((j : ℤ) - i) + 1) :
     (((2 * e + ((j : ℤ) - i) + 1).toNat : ℕ) : ZMod 2) = if i = j then 1 else 0 := by
-  have h2 : (2 : ZMod 2) = 0 := rfl
   rw [← Int.cast_natCast, Int.toNat_of_nonneg h]
   push_cast
-  fin_cases i <;> fin_cases j <;> simp [h2] <;> rfl
+  fin_cases i <;> fin_cases j <;> simp [CharTwo.two_eq_zero, CharTwo.add_self_eq_zero]
 
 /-- Modulo two, the fibre over an old domain of the domains counted by the minus differential of
 the connected sum from `(x, i)` to `(y, j)` counts once when `i = j` and not at all otherwise. -/
@@ -273,6 +272,7 @@ that of the original diagram from `x` to `y` when `i = j`, and zero otherwise. A
 the same new point. Between `p` and `q`, an old domain of Maslov index `0` or `2` lifts in
 `2 E(r₀) + 2` or `2 E(r₀)` ways, an even number, so these lifts cancel modulo two. All lifts have
 the multiplicities of `E` at the basepoints. -/
+@[simp]
 theorem minusCoefficient_sumCircleTimesSphere (x y : H.Generator) (i j : Fin 2) :
     (H.sumCircleTimesSphere r₀).minusCoefficient (sumCircleTimesSphereEuler χ r₀)
         (H.addBasepointGenerator r₀ x i) (H.addBasepointGenerator r₀ y j) =
@@ -320,7 +320,7 @@ theorem addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere :
   obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   rw [addBasepointGeneratorEquiv_apply]
   refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_) <;>
-    fin_cases k <;> simp [minusCoefficient_sumCircleTimesSphere]
+    fin_cases k <;> simp
 
 /-- **The infinity complex of the connected sum with `S¹ × S²`.** Under the splitting of the chains
 of the connected sum with `S¹ × S²` in any region into their components at the generators
@@ -335,7 +335,7 @@ theorem addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSpher
   obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   rw [addBasepointGeneratorEquiv_apply]
   refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_) <;>
-    fin_cases k <;> simp [minusCoefficient_sumCircleTimesSphere]
+    fin_cases k <;> simp
 
 /-- **The plus complex of the connected sum with `S¹ × S²`.** The plus differential of the
 connected sum with `S¹ × S²` in any region sends the class of the chain of `CF^∞` with components
@@ -362,12 +362,12 @@ theorem minusDifferential_sumCircleTimesSphere_eq_zero_iff :
   rw [minusDifferential_eq_zero_iff, minusDifferential_eq_zero_iff]
   constructor
   · intro h x y
-    simpa [minusCoefficient_sumCircleTimesSphere] using
+    simpa using
       h (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 0)
   · intro h g g'
     obtain ⟨⟨x, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
     obtain ⟨⟨y, j⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g'
-    simp [minusCoefficient_sumCircleTimesSphere, h]
+    simp [h]
 
 /-- The infinity differential of the connected sum with `S¹ × S²` in any region vanishes exactly
 when that of the original diagram does. -/
@@ -417,6 +417,7 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoin
 /-- **The minus coefficients of the `k`-fold connected sum with `S¹ × S²`.** The coefficient of the
 minus differential of the `k`-fold connected sum with `S¹ × S²` in the region `r₀` from `(x, ε)` to
 `(y, δ)` is that of the original diagram from `x` to `y` when `ε = δ`, and zero otherwise. -/
+@[simp]
 theorem minusCoefficient_iterateSumCircleTimesSphere (x y : H.Generator) :
     ∀ k (ε δ : Fin k → Fin 2),
       (H.iterateSumCircleTimesSphere r₀ k).minusCoefficient
