@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
-public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair
+public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
 
 /-!
 # Checks: compact maps and the direct method on `ℓ²`
@@ -18,8 +18,8 @@ Checks of compact diagonal maps and of minimization problems with and without mi
 `ℓ² = ℓ²(ℕ, ℝ)` with the unit vectors `eₙ = lp.single 2 n 1`.
 
 Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))`
-(`TauCeti.Examples.WeightedPair.j`, `TauCeti.Examples.WeightedPair.isCompactOperator_j`,
-`TauCeti.Examples.WeightedPair.injective_j`, here over `ℝ`):
+(`TauCeti.Examples.HarmonicDiagonal.j`, `TauCeti.Examples.HarmonicDiagonal.isCompactOperator_j`,
+`TauCeti.Examples.HarmonicDiagonal.injective_j`, here over `ℝ`):
 
 * `‖j eₙ‖ = 1/(n + 1) → 0` (`norm_j_single`, `tendsto_norm_j_single`);
 * the unbounded sequence `uₙ = (n + 1) eₙ` has `‖j uₙ‖ = 1` (`norm_smul_single`,
@@ -43,7 +43,7 @@ open scoped lp ENNReal NNReal Topology RealInnerProductSpace
 
 namespace TauCeti.DirectMethodChecks
 
-open Examples.WeightedPair
+open Examples.HarmonicDiagonal
 
 /-! ### Compact maps -/
 
