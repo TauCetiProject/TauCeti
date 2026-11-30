@@ -32,11 +32,11 @@ components of `a` and `b` are `H^{k,p}` near `x` for an integer `k ≥ 1`, then 
 `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
 algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`).
 
-The products are stated for the regular distributions `Distribution.ofFun` of an add Haar measure
-`μ`; local regularity does not depend on which one
-(`Distribution.isLocallyMemSobolevAt_ofFun_iff_volume`). In this form they apply to the
-components of a section of a vector bundle read in a chart and a frame, where the measure is the
-Haar measure of a fixed basis of the model.
+The products are stated for the regular distributions `Distribution.ofFun` of `volume`. Local
+regularity of `Distribution.ofFun` does not depend on the add Haar measure
+(`Distribution.isLocallyMemSobolevAt_ofFun_iff_volume`), which carries them over to any add Haar
+measure. This is how they apply to the components of a section of a vector bundle read in a chart
+and a frame, where the measure is the Haar measure of a fixed basis of the model.
 
 ## References
 
@@ -57,25 +57,6 @@ namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x : E} {s : ℝ}
-
-/-- Finitely many distributions `H^{s,p}` near `x` have a common neighbourhood of `x` on which all
-their cut-off distributions are `H^{s,p}`. -/
-private theorem exists_nhds_forall_memSobolev {ι : Type*} [Finite ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {T : ι → 𝓓'(Ω, ℂ)} (h : ∀ i, (T i).IsLocallyMemSobolevAt s p x) :
-    ∃ U ∈ 𝓝 x, ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U → ∀ i,
-      TemperedDistribution.MemSobolev s p ((T i).cutoffTempered φ) := by
-  choose U hU _ hT using fun i ↦ isLocallyMemSobolevAt_iff.1 (h i)
-  exact ⟨⋂ i, U i, iInter_mem.2 hU, fun φ hφ i ↦ hT i φ (hφ.trans (iInter_subset _ i))⟩
-
-/-- A cut-off `φ f` of a locally integrable function with `φ f ∈ H^{s,p}`, `s ≥ 0`, is an `Lᵖ`
-function. -/
-private theorem exists_lp_ae_eq_cutoff {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) {f : E → ℂ}
-    (hf : LocallyIntegrableOn f Ω) {φ : 𝓓(Ω, ℂ)}
-    (h : TemperedDistribution.MemSobolev s p ((ofFun Ω f volume ⊤).cutoffTempered φ)) :
-    ∃ F : Lp ℂ p (volume : Measure E), (F =ᵐ[volume] fun y ↦ φ y * f y) ∧
-      TemperedDistribution.MemSobolev s p (F : 𝓢'(E, ℂ)) := by
-  obtain ⟨F, hF⟩ := TemperedDistribution.memSobolev_zero_iff.1 (h.of_le hs)
-  exact ⟨F, ae_eq_of_cutoffTempered_ofFun_eq hf φ hF, hF ▸ h⟩
 
 variable {A B : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
   [NormedAddCommGroup B] [NormedSpace ℝ B] [FiniteDimensional ℝ B]
@@ -133,14 +114,14 @@ private theorem isLocallyMemSobolevAt_ofFun_bilin_of {p q r : ℝ≥0∞} [Fact 
   let cB (j) : B →L[ℝ] ℝ := (eB.coord j).toContinuousLinearMap
   -- A cutoff `χ`, equal to one on a neighbourhood `V` of `x`, under which the components of `a`
   -- and `b` are `Lᵖ` and `L^q` functions `α i` and `β j`, in `H^{s,p}` and `H^{s,q}`.
-  obtain ⟨U, hU, hUa⟩ := exists_nhds_forall_memSobolev fun i ↦ ha' (cA i)
-  obtain ⟨U', hU', hUb⟩ := exists_nhds_forall_memSobolev fun j ↦ hb' (cB j)
+  obtain ⟨U, hU, hUa⟩ := exists_nhds_forall_memSobolev_cutoffTempered fun i ↦ ha' (cA i)
+  obtain ⟨U', hU', hUb⟩ := exists_nhds_forall_memSobolev_cutoffTempered fun j ↦ hb' (cB j)
   obtain ⟨χ, V, hV, hxV, hχ1, hχU⟩ :=
     exists_eqOn_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (inter_mem hU hU') hx
-  choose α hα hαS using fun i ↦ exists_lp_ae_eq_cutoff hs
+  choose α hα hαS using fun i ↦ exists_lp_ae_eq_mul_of_memSobolev_cutoffTempered hs
     ((Complex.ofRealCLM.comp (cA i)).locallyIntegrableOn_comp ha)
     (hUa χ (hχU.trans inter_subset_left) i)
-  choose β hβ hβS using fun j ↦ exists_lp_ae_eq_cutoff hs
+  choose β hβ hβS using fun j ↦ exists_lp_ae_eq_mul_of_memSobolev_cutoffTempered hs
     ((Complex.ofRealCLM.comp (cB j)).locallyIntegrableOn_comp hb)
     (hUb χ (hχU.trans inter_subset_right) j)
   choose w hw hwS using fun ij : Fin (finrank ℝ A) × Fin (finrank ℝ B) ↦
