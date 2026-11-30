@@ -42,11 +42,9 @@ commutative ring `k`:
   (`TauCeti.bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2`).
 
 So the action of the attaching cycle sends the generator `[x₀]` of `H₀(F')` to a generator of
-`H₁(F')`. These results are meant as the input of the Wang sequence, which should make the twisted
-homology of `S²` with coefficients in the DG local system of the Hopf fibration the homology of
-`S³`. That conclusion still needs the identification of the cohomology of the DG module
-`TauCeti.fibrationLocalSystem` with the cubical homology of `F'`, and the vanishing of `H_q(F')`
-for `q ≥ 2`; neither is proved here.
+`H₁(F')`. These results are the input of the Wang sequence that makes the twisted homology of `S²`
+with coefficients in the DG local system of the Hopf fibration the homology of `S³`
+(`TauCeti.isZero_sphereCellCocycle_hopfSphere2_homology`).
 
 ## Main results
 
