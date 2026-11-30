@@ -34,6 +34,10 @@ pro-étale cohomology, then applies the inverse image of the inclusion of sites.
   sheaves. Its forward and inverse maps are described by
   `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_hom` and
   `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_inv`.
+* `Scheme.proetaleComparisonConstantSheafIso`: likewise, the comparison for modules over `Λ`
+  sends the constant sheaf with value `M` to the constant pro-étale sheaf with value the universe
+  lift of `M`, as the universe lift of modules preserves sheafification on the small étale site
+  (`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
 -/
 
 public section
@@ -140,5 +144,23 @@ theorem proetaleComparisonAddCommGrpConstantSheafIso_inv (M : AddCommGrpCat.{u})
           ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).inv.app M) ≫
         (proetaleComparisonAddCommGrpIso X).inv.app _ := by
   rfl
+
+/-- **The comparison of constant sheaves of modules.** The étale to pro-étale comparison for
+modules over `Λ` sends the constant étale sheaf with value `M` to the constant pro-étale sheaf with
+value the universe lift of `M`: the universe lift commutes with constant sheaves, as it preserves
+sheafification, and the inverse image along the final inclusion `toProEt X` preserves constant
+sheaves. -/
+noncomputable def proetaleComparisonConstantSheafIso (M : ModuleCat.{u} Λ) :
+    (proetaleComparison X Λ).obj ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M) ≅
+      (constantSheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)).obj
+        ((ModuleCat.uliftFunctor.{u + 1, u} Λ).obj M) :=
+  -- Instance search for `HasLimits (ModuleCat.{u + 1} Λ)` gets stuck on a universe constraint
+  -- here, so Mathlib's instance is supplied directly.
+  haveI : Limits.HasLimits (ModuleCat.{u + 1} Λ) := ModuleCat.hasLimits
+  (proetalePullback X (ModuleCat.{u + 1} Λ)).mapIso
+      ((constantCommuteCompose (smallEtaleTopology X) (ModuleCat.uliftFunctor.{u + 1, u} Λ)).app
+        M) ≪≫
+    (toProEt X).sheafPullbackConstantSheafIso (ModuleCat.{u + 1} Λ) (smallEtaleTopology X)
+      (ProEt.topology X) _
 
 end AlgebraicGeometry.Scheme
