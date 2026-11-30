@@ -366,8 +366,18 @@ end Comp
 theorem mapSemilinearOfRingEquiv_refl_eq_mapSemilinear_apply (e : A ≃ₐ[R] B)
     (h : ∀ r : R, algebraMap R B (RingEquiv.refl R r) = e.toRingEquiv (algebraMap R A r))
     (ω : Ω[A⁄R]) :
-    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω :=
-  (rfl)
+    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω := by
+  induction (span_range_derivation R A ▸ Submodule.mem_top :
+      ω ∈ Submodule.span A (Set.range (D R A))) using Submodule.span_induction with
+  | mem ω hω =>
+    obtain ⟨x, rfl⟩ := hω
+    rw [mapSemilinearOfRingEquiv_D, mapSemilinear_D, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.toAlgHom_apply]
+  | zero => rw [map_zero, map_zero]
+  | add ω₁ ω₂ _ _ ih₁ ih₂ => rw [map_add, map_add, ih₁, ih₂]
+  | smul a ω _ ih =>
+    rw [LinearMap.map_smulₛₗ, mapSemilinear_smul, ih, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.toAlgHom_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- **The semilinear isomorphism of Kähler differentials along commuting ring isomorphisms**

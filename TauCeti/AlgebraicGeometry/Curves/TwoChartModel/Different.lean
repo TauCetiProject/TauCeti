@@ -248,6 +248,18 @@ section PerfectField
 
 variable [PerfectField k]
 
+private theorem with_perfectField_instances {P : Prop}
+    (hxt : Transcendental k x) (hx't : Transcendental k x')
+    (h : ∀ [Smooth (twoChartModel hF hx ↘ Spec (.of k))]
+        [Smooth (twoChartModel hF' hx' ↘ Spec (.of k))]
+        [FiniteDimensional F F'],
+      (∀ P' : Place k F', Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) →
+        P) : P :=
+  have := (smoothOfRelativeDimension_one_of_perfectField (hF := hF) (hx := hx) hxt).smooth
+  have := (smoothOfRelativeDimension_one_of_perfectField (hF := hF') (hx := hx') hx't).smooth
+  have := hF.finiteDimensional_of_isFunctionField hF'
+  h (Place.isSeparable_residueField_restrict_of_perfectField hF)
+
 /-- Over a perfect field `k`, for any finite separable extension `F' / F` of function fields, the
 Weil divisor of `ramificationCartierDivisor k (homOfAlgHom ...)` matches
 `Divisor.different k F' hF`. -/
@@ -268,17 +280,8 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_homOfAlgHom_of_per
     equivDivisor hx't (ramificationCartierDivisor k
         (homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F'))).toWeilDivisor =
       Divisor.different k F' hF :=
-  have := smoothOfRelativeDimension_one_of_perfectField (hF := hF) (hx := hx) hxt
-  have := smoothOfRelativeDimension_one_of_perfectField (hF := hF') (hx := hx') hx't
-  have := _root_.TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials
-    (X := twoChartModel hF hx) k
-  have := _root_.TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials
-    (X := twoChartModel hF' hx') k
-  have := hF.finiteDimensional_of_isFunctionField hF'
-  equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMap hF hF' hx hx' hxt hx't _
-    (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
-      (IsScalarTower.toAlgHom k F F') z)
-    (Place.isSeparable_residueField_restrict_of_perfectField hF)
+  with_perfectField_instances hF hF' hx hx' hxt hx't fun hsep ↦
+    equivDivisor_toWeilDivisor_ramificationCartierDivisor_homOfAlgHom hF hF' hx hx' hxt hx't hsep
 
 /-- Over a perfect field `k`, `dim_k Γ(R_f, 𝒪_{R_f}) = deg Diff(F'/F)` for `f = homOfAlgHom`. -/
 theorem finrank_ramificationIdealSheaf_homOfAlgHom_eq_degree_different_of_perfectField
@@ -292,17 +295,8 @@ theorem finrank_ramificationIdealSheaf_homOfAlgHom_eq_degree_different_of_perfec
         (IsScalarTower.toAlgHom k F F'))).subschemeι ≫
           twoChartModel hF' hx' ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k F' hF) :=
-  have := smoothOfRelativeDimension_one_of_perfectField (hF := hF) (hx := hx) hxt
-  have := smoothOfRelativeDimension_one_of_perfectField (hF := hF') (hx := hx') hx't
-  have := _root_.TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials
-    (X := twoChartModel hF hx) k
-  have := _root_.TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials
-    (X := twoChartModel hF' hx') k
-  have := hF.finiteDimensional_of_isFunctionField hF'
-  finrank_ramificationIdealSheaf_of_functionFieldMap_eq_degree_different hF hF' hx hx' hxt hx't _
-    (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
-      (IsScalarTower.toAlgHom k F F') z)
-    (Place.isSeparable_residueField_restrict_of_perfectField hF)
+  with_perfectField_instances hF hF' hx hx' hxt hx't fun hsep ↦
+    finrank_ramificationIdealSheaf_homOfAlgHom_eq_degree_different hF hF' hx hx' hxt hx't hsep
 
 end PerfectField
 

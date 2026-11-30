@@ -247,21 +247,16 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
     (Ideal.quotEquivOfEq hcmB).trans (P'.quotientRingEquivResidueField hB)
   have he : (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).comp e₀.toRingHom =
       e.toRingHom.comp (algebraMap (O ⧸ IsLocalRing.maximalIdeal O) (B ⧸ q.asIdeal)) := by
-    have hcomm := quotientRingEquivResidueField_comm (R := O) k F P' hB
     have := center_liesOver (R := O) k F P' hB
-    have hquot :
-        (algebraMap (O ⧸ ((P'.restrict k F).center (R := O)
-            (algebraMap_mem_integers_restrict (R := O) k F P' hB)).asIdeal)
-            (B ⧸ (P'.center hB).asIdeal)).comp
-          (Ideal.quotEquivOfEq hcmO).toRingHom =
-        (Ideal.quotEquivOfEq hcmB).toRingHom.comp
-          (algebraMap (O ⧸ IsLocalRing.maximalIdeal O) (B ⧸ q.asIdeal)) := by
-      refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
-      simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
-        RingHom.coe_coe, Ideal.quotEquivOfEq_mk, Ideal.Quotient.algebraMap_mk_of_liesOver]
-    dsimp only [e₀, e]
-    rw [RingEquiv.toRingHom_trans', RingEquiv.toRingHom_trans', ← RingHom.comp_assoc, hcomm,
-      RingHom.comp_assoc, hquot, ← RingHom.comp_assoc]
+    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+    have hq : Ideal.quotEquivOfEq hcmB (algebraMap O (B ⧸ q.asIdeal) r) =
+        algebraMap O (B ⧸ (P'.center hB).asIdeal) r := by
+      rw [IsScalarTower.algebraMap_apply O B (B ⧸ q.asIdeal), Ideal.Quotient.algebraMap_eq,
+        Ideal.quotEquivOfEq_mk, ← Ideal.Quotient.algebraMap_eq,
+        ← IsScalarTower.algebraMap_apply O B (B ⧸ (P'.center hB).asIdeal)]
+    simpa [e₀, e, Ideal.Quotient.algebraMap_mk_of_liesOver, hq] using
+      RingHom.congr_fun (quotientRingEquivResidueField_comm (R := O) k F P' hB)
+        (Ideal.Quotient.mk _ r)
   exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place
