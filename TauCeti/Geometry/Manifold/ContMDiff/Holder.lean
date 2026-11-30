@@ -131,6 +131,19 @@ theorem contMDiffHolder_of_iUnion_eq_univ {ι : Type*} {U : ι → Set M}
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hU ▸ mem_univ x)
   exact hf i x hi
 
+/-- Shrinking a relative chart ball keeps a Hölder bound for the top derivative: on the smaller
+ball, the derivative within it agrees with the derivative within a larger ball on which the map
+is `C^k`. -/
+theorem holderOnWith_iteratedFDerivWithin_inter_ball_of_le {G : E → E'} {z : E} {r R : ℝ}
+    {C : ℝ≥0} (hrR : r ≤ R) (hG : ContDiffOn ℝ k G (range I ∩ Metric.ball z R))
+    (hH : HolderOnWith C α (iteratedFDerivWithin ℝ k G (range I ∩ Metric.ball z R))
+      (range I ∩ Metric.ball z r)) :
+    HolderOnWith C α (iteratedFDerivWithin ℝ k G (range I ∩ Metric.ball z r))
+      (range I ∩ Metric.ball z r) :=
+  hH.congr fun _ ha ↦ (iteratedFDerivWithin_subset
+    (inter_subset_inter_right _ (Metric.ball_subset_ball hrR))
+    (I.uniqueDiffOn.inter Metric.isOpen_ball) (I.uniqueDiffOn.inter Metric.isOpen_ball) hG ha).symm
+
 /-- Equality near a point preserves the chart Hölder condition at that point. -/
 theorem ContMDiffHolderAt.congr_of_eventuallyEq (hf : ContMDiffHolderAt I J k α f x)
     (hfg : g =ᶠ[𝓝 x] f) : ContMDiffHolderAt I J k α g x := by
@@ -158,14 +171,8 @@ theorem ContMDiffHolderAt.congr_of_eventuallyEq (hf : ContMDiffHolderAt I J k α
   · intro y hy
     obtain ⟨hy₁, hy₂⟩ := hdom (hst hy)
     exact ⟨hy₁, by simpa only [mem_preimage, h₀, he y hy] using hy₂⟩
-  · intro y hy w hw
-    have hderiv {a} (ha : a ∈ s) :
-        iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x g) s a =
-          iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) t a :=
-      (iteratedFDerivWithin_congr hrep ha _).trans (iteratedFDerivWithin_subset hst
-        (I.uniqueDiffOn.inter Metric.isOpen_ball) (I.uniqueDiffOn.inter Metric.isOpen_ball) hd ha)
-    rw [hderiv hy, hderiv hw]
-    exact hH.edist_le (hst hy) (hst hw)
+  · exact (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hd
+      (hH.mono hst)).congr fun a ha ↦ (iteratedFDerivWithin_congr hrep ha _).symm
 
 /-- The local Hölder condition depends only on the germ of the map. -/
 theorem contMDiffHolderAt_congr (hfg : f =ᶠ[𝓝 x] g) :
@@ -194,14 +201,9 @@ theorem _root_.ContMDiffAt.contMDiffHolderAt_one (hf : ContMDiffAt I J (k + 1 : 
   let u := range I ∩ Metric.ball z (min r R)
   have hus : u ⊆ s := inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
   have hsu : ContDiffOn ℝ k F s := hs.of_le (by exact_mod_cast Nat.le_succ k)
-  refine ⟨hc, min r R, lt_min hr hR, C, hus.trans hdom, hsu.mono hus, ?_⟩
-  intro y hy w hw
-  have hderiv {a} (ha : a ∈ u) :=
-    iteratedFDerivWithin_subset hus (I.uniqueDiffOn.inter Metric.isOpen_ball)
-      (I.uniqueDiffOn.inter Metric.isOpen_ball) hsu ha
-  rw [hderiv hy, hderiv hw]
-  exact hL.holderOnWith.edist_le (hrV ⟨Metric.ball_subset_ball (min_le_left _ _) hy.2, hy.1⟩)
-    (hrV ⟨Metric.ball_subset_ball (min_le_left _ _) hw.2, hw.1⟩)
+  refine ⟨hc, min r R, lt_min hr hR, C, hus.trans hdom, hsu.mono hus,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hsu
+      (hL.holderOnWith.mono fun a ha ↦ hrV ⟨Metric.ball_subset_ball (min_le_left _ _) ha.2, ha.1⟩)⟩
 
 /-- A map with one additional continuous derivative has locally Lipschitz top derivative
 in the preferred manifold charts. -/
@@ -230,19 +232,13 @@ theorem contMDiffHolderAt_zero_iff :
   let u := range I ∩ Metric.ball z (min r R)
   have hus : u ⊆ s := inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
   obtain ⟨C, hC⟩ := Metric.isBounded_iff_nndist.1 (Metric.isBounded_ball (x := D z) (r := 1))
-  refine ⟨hf.continuousAt, min r R, lt_min hr hR, C, hus.trans hdom, hs.mono hus, ?_⟩
-  intro y hy w hw
-  have hderiv {a} (ha : a ∈ u) : iteratedFDerivWithin ℝ k F u a = D a :=
-    iteratedFDerivWithin_subset hus (I.uniqueDiffOn.inter Metric.isOpen_ball)
-      (I.uniqueDiffOn.inter Metric.isOpen_ball) hs ha
   have hm (a : E) (ha : a ∈ u) : D a ∈ Metric.ball (D z) 1 :=
     hrD ⟨Metric.ball_subset_ball (min_le_left _ _) ha.2, ha.1⟩
-  have hbound : edist (D y) (D w) ≤ (C : ℝ≥0∞) * edist y w ^ (0 : ℝ) := by
-    simpa only [ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
+  have hbound : HolderOnWith C 0 D u := fun y hy w hw ↦ by
+    simpa only [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
       using hC (hm y hy) (hm w hw)
-  -- The chart witness uses the relative ball named u above.
-  change edist (iteratedFDerivWithin ℝ k F u y) (iteratedFDerivWithin ℝ k F u w) ≤ _
-  exact (hderiv hy).symm ▸ (hderiv hw).symm ▸ hbound
+  exact ⟨hf.continuousAt, min r R, lt_min hr hR, C, hus.trans hdom, hs.mono hus,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hs hbound⟩
 
 /-- At exponent zero the global local class agrees with ordinary manifold differentiability. -/
 @[simp]
@@ -347,8 +343,7 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
     inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
   have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
     inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-  have hU (r : ℝ) : UniqueDiffOn ℝ (range I ∩ Metric.ball z r) :=
-    I.uniqueDiffOn.inter Metric.isOpen_ball
+  have hU : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
   have hrep : writtenInExtChartAt I 𝓘(ℝ, F) x (u + v) =
       writtenInExtChartAt I 𝓘(ℝ, F) x u + writtenInExtChartAt I 𝓘(ℝ, F) x v := by
     simp only [writtenInExtChartAt_modelWithCornersSelf, Pi.add_comp]
@@ -356,10 +351,11 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
   · exact ⟨(hdom₁ (hs₁ hy)).1, by simp⟩
   · rw [hrep]
     exact (hd₁.mono hs₁).add (hd₂.mono hs₂)
-  · refine ((hH₁.mono hs₁).add (hH₂.mono hs₂)).congr fun a ha ↦ ?_
-    rw [hrep, iteratedFDerivWithin_add_apply (hd₁.mono hs₁ a ha) (hd₂.mono hs₂ a ha) (hU _) ha,
-      iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ ha,
-      iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ ha, Pi.add_apply]
+  · refine ((holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd₁
+      (hH₁.mono hs₁)).add (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _)
+      hd₂ (hH₂.mono hs₂))).congr fun a ha ↦ ?_
+    rw [hrep, iteratedFDerivWithin_add_apply (hd₁.mono hs₁ a ha) (hd₂.mono hs₂ a ha) hU ha,
+      Pi.add_apply]
 
 /-- Composing a map into a normed space that is `C^{k,α}` at `x` with a continuous linear map of
 the values gives a map that is `C^{k,α}` at `x`. -/
