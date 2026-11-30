@@ -45,7 +45,7 @@ fixes `g(χ, ψ) ^ m`.
 * `TauCeti.map_gaussSum_of_apply_eq_pow`: `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)` if
   `σ μ = μ ^ t`, `σ ζ = ζ ^ c` and `c` is a unit of `R`.
 * `TauCeti.map_gaussSum_eq_inv_apply_mul`: `σ_c (g(χ, ψ)) = χ⁻¹ (c) g(χ, ψ)` if `σ` fixes `μ`.
-* `TauCeti.map_gaussSum_eq_gaussSum_pow`: `τ_t (g(χ, ψ)) = g(χ ^ t, ψ)` if `σ` fixes `ζ`.
+* `TauCeti.map_gaussSum_eq_gaussSum_pow_left`: `τ_t (g(χ, ψ)) = g(χ ^ t, ψ)` if `σ` fixes `ζ`.
 * `AddChar.gaussSum_pow_mem_algebraAdjoin`: over a finite field, `g(χ, ψ) ^ m ∈ ℤ[μ]`.
 
 ## References
@@ -100,8 +100,8 @@ theorem map_gaussSum_eq_inv_apply_mul {χ : MulChar R R'} {ψ : AddChar R R'} {m
 
 /-- **The endomorphism `τ_t`.** If `σ` sends the primitive `m`-th root of unity `μ` to `μ ^ t`,
 with `χ ^ m = 1`, and fixes `ζ`, then `σ (g(χ, ψ)) = g(χ ^ t, ψ)`. -/
-theorem map_gaussSum_eq_gaussSum_pow {χ : MulChar R R'} {ψ : AddChar R R'} {m n : ℕ} [NeZero m]
-    [NeZero n] (hχ : χ ^ m = 1) (hψ : ψ ^ n = 1) {μ ζ : R'} (hμ : IsPrimitiveRoot μ m)
+theorem map_gaussSum_eq_gaussSum_pow_left {χ : MulChar R R'} {ψ : AddChar R R'} {m n : ℕ}
+    [NeZero m] [NeZero n] (hχ : χ ^ m = 1) (hψ : ψ ^ n = 1) {μ ζ : R'} (hμ : IsPrimitiveRoot μ m)
     (hζ : IsPrimitiveRoot ζ n) {σ : R' →+* R'} {t : ℕ} (hσμ : σ μ = μ ^ t) (hσζ : σ ζ = ζ) :
     σ (gaussSum χ ψ) = gaussSum (χ ^ t) ψ := by
   simpa using map_gaussSum_of_apply_eq_pow hχ hψ hμ hζ (c := 1) hσμ (by rw [hσζ, pow_one])
