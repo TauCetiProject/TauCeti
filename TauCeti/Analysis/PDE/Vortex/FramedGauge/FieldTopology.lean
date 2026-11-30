@@ -165,7 +165,7 @@ private theorem mem_realSobolevFunctions_sub (x : SobolevFieldSpace f m s) (j : 
 
 /-- **The `j`-th coordinate of `x - x_m` in `H^s(ℂ)`**: the element of the Bessel-potential space
 whose `L²` function is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`
-(`SobolevFieldSpace.coeFn_toLp_inclusion_subRef`). -/
+(`SobolevFieldSpace.coeFn_inclusionLp_subRef`). -/
 def subRef (x : SobolevFieldSpace f m s) (j : Fin 4) : H^{s}(ℂ) :=
   (mem_realSobolevFunctions.1
     (mem_realSobolevFunctions_sub x j)).choose_spec.2.toBesselPotentialSpace
@@ -200,20 +200,12 @@ private theorem continuous_ofReal_sub (x : SobolevFieldSpace f m s) (j : Fin 4) 
       ((EuclideanSpace.proj j).continuous.comp (contDiff_referenceField f m).continuous))
 
 /-- The `L²` function of `subRef x j` is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
-theorem coeFn_toLp_inclusion_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
-    ⇑(inclusion h (subRef x j)).toLp =ᵐ[volume]
-      fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
-  obtain ⟨u, hu, hux, hae⟩ := exists_eq_subRef x j
-  rw [← hux, toLp_inclusion_toBesselPotentialSpace h _ rfl]
-  exact hae
-
-/-- The `inclusionLp` function of `subRef x j` is the complexification of
-`z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
 theorem coeFn_inclusionLp_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
     ⇑(inclusionLp h (subRef x j)) =ᵐ[volume]
       fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
-  rw [← toLp_inclusion]
-  exact coeFn_toLp_inclusion_subRef h x j
+  obtain ⟨u, hu, hux, hae⟩ := exists_eq_subRef x j
+  rw [← hux, ← toLp_inclusion, toLp_inclusion_toBesselPotentialSpace h _ rfl]
+  exact hae
 
 /-- **The Sobolev embedding of the coordinate `subRef x j`**: for `s > 1`, the continuous
 representative of `subRef x j` is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`, at every
@@ -233,7 +225,8 @@ everywhere the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
 theorem subRef_eq_iff (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) (e : H^{s}(ℂ)) :
     subRef x j = e ↔
       ⇑(inclusion h e).toLp =ᵐ[volume] fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
-  refine ⟨fun hxe ↦ hxe ▸ coeFn_toLp_inclusion_subRef h x j, fun he ↦ ?_⟩
+  refine ⟨fun hxe ↦ by rw [← hxe, toLp_inclusion]; exact coeFn_inclusionLp_subRef h x j,
+    fun he ↦ ?_⟩
   rw [subRef_eq_toBesselPotentialSpace x j (memSobolev_inclusionLp h e) (by rwa [← toLp_inclusion])]
   exact toBesselPotentialSpace_memSobolev_inclusionLp h e
 
@@ -269,9 +262,9 @@ theorem subRef_injective (h : 0 ≤ s) :
   ext z j
   -- The complexified coordinates of `x - x_m` and `y - x_m` agree almost everywhere, and they are
   -- continuous, so they agree everywhere.
-  have hae := (coeFn_toLp_inclusion_subRef h x j).symm.trans
-    ((congrArg (fun a ↦ ⇑(inclusion h (a j)).toLp) hxy).eventuallyEq.trans
-      (coeFn_toLp_inclusion_subRef h y j))
+  have hae := (coeFn_inclusionLp_subRef h x j).symm.trans
+    ((congrArg (fun a ↦ ⇑(inclusionLp h (a j))) hxy).eventuallyEq.trans
+      (coeFn_inclusionLp_subRef h y j))
   have heq := congrFun
     ((continuous_ofReal_sub x j).ae_eq_iff_eq volume (continuous_ofReal_sub y j) |>.1 hae) z
   exact sub_left_inj.1 (Complex.ofReal_injective heq)
@@ -353,9 +346,8 @@ difference `z ↦ x(z)ⱼ - y(z)ⱼ`. -/
 theorem coeFn_inclusionLp_subRef_sub_subRef (h : 0 ≤ s) (x y : SobolevFieldSpace f m s)
     (j : Fin 4) :
     ⇑(inclusionLp h (subRef x j - subRef y j)) =ᵐ[volume] fun z ↦ ((x z j - y z j : ℝ) : ℂ) := by
-  filter_upwards [coeFn_toLp_inclusion_subRef h x j, coeFn_toLp_inclusion_subRef h y j,
+  filter_upwards [coeFn_inclusionLp_subRef h x j, coeFn_inclusionLp_subRef h y j,
     Lp.coeFn_sub (inclusionLp h (subRef x j)) (inclusionLp h (subRef y j))] with z h₁ h₂ h₃
-  rw [toLp_inclusion] at h₁ h₂
   rw [map_sub, h₃, Pi.sub_apply, h₁, h₂]
   push_cast
   ring
