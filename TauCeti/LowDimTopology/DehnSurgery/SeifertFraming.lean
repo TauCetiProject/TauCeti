@@ -249,18 +249,11 @@ private def openToTorus (h : IsSolidTorusNeighborhood f Φ) :
     C(↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1}), Circle × Circle) :=
   ⟨fun y ↦ (1, (h.openSolidTorusHomeomorph.symm y).2), by fun_prop⟩
 
-private theorem openToTorus_puncturedToOpen (h : IsSolidTorusNeighborhood f Φ)
-    (q : Circle × Circle) :
-    h.openToTorus (puncturedToOpen f Φ (h.torusHomotopyEquiv q)) = (1, q.2) := by
-  have : h.openSolidTorusHomeomorph.symm (puncturedToOpen f Φ (h.torusHomotopyEquiv q)) =
-      (⟨(2⁻¹ : ℂ) * q.1, by simp; norm_num⟩, q.2) := by
-    rw [Homeomorph.symm_apply_eq]
-    apply Subtype.ext
-    rw [coe_openSolidTorusHomeomorph_apply]
-    simp only [ContinuousMap.inclusion_apply_coe, coe_torusHomotopyEquiv_apply,
-      openSolidTorusMap]
-    exact congrArg Φ (Prod.ext (Subtype.ext (by simp [radialPoint])) rfl)
-  simp [openToTorus, this]
+private theorem openToTorus_halveMap (h : IsSolidTorusNeighborhood f Φ) (x : SolidTorus) :
+    h.openToTorus (h.halveMap x) = (1, x.2) := by
+  have hx := h.isEmbedding.injective
+    (congrArg Subtype.val (h.openSolidTorusHomeomorph.apply_symm_apply (h.halveMap x)))
+  exact Prod.ext rfl ((congrArg Prod.snd hx).trans (SolidTorus.halve_snd x))
 
 /-- The meridian at radius `1 / 2` dies in the open solid torus. -/
 private theorem singularHomologyMap_puncturedToOpen_torusClass_eq_zero
@@ -277,16 +270,9 @@ private theorem eq_zero_of_singularHomologyMap_puncturedToOpen_torusClass_eq_zer
     (hpq : singularHomologyMap ℤ 1 (puncturedToOpen f Φ)
       (singularHomologyMap ℤ 1 h.torusHomotopyEquiv.toFun (torusClass p q)) = 0) :
     q = 0 := by
-  have hprojection : (h.openToTorus.comp (puncturedToOpen f Φ)).comp
-      h.torusHomotopyEquiv.toFun = ⟨fun q ↦ (1, q.2), by fun_prop⟩ :=
-    ContinuousMap.ext h.openToTorus_puncturedToOpen
-  have hq : singularHomologyMap ℤ 1 h.openToTorus (singularHomologyMap ℤ 1 (puncturedToOpen f Φ)
-      (singularHomologyMap ℤ 1 h.torusHomotopyEquiv.toFun (torusClass p q))) = torusClass 0 q := by
-    rw [← singularHomologyMap_comp, ← singularHomologyMap_comp,
-      hprojection, singularHomologyMap_torusClass, torusClass_def]
-    exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ by simp)
-  rw [hpq, map_zero, eq_comm, torusClass_eq_zero_iff] at hq
-  exact hq.2
+  rw [← singularHomologyMap_comp, puncturedToOpen_comp_torusHomotopyEquiv] at hpq
+  exact SolidTorus.eq_zero_of_singularHomologyMap_comp_boundaryInclusion_torusClass_eq_zero
+    h.halveMap h.openToTorus h.openToTorus_halveMap hpq
 
 /-! ### The Mayer–Vietoris computation -/
 

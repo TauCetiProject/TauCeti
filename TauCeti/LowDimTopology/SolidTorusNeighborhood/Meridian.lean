@@ -38,6 +38,9 @@ circles `α` and `β` of the Heegaard diagram.
 
 ## Main results
 
+* `TauCeti.SolidTorus.eq_zero_of_singularHomologyMap_comp_boundaryInclusion_torusClass_eq_zero`:
+  a map of the solid torus that retracts onto a longitude kills the `(p, q)` curve only when
+  `q = 0`.
 * `TauCeti.SolidTorus.singularHomologyMap_boundaryInclusion_torusClass_eq_zero_iff`: the
   `(p, q)` curve of the boundary torus is null-homologous in the solid torus exactly when `q = 0`.
 * `TauCeti.SolidTorus.ker_singularHomologyMap_boundaryInclusion`: the kernel of
@@ -87,16 +90,24 @@ private def contractHomotopy : boundaryInclusionContinuousMap.Homotopy toCore wh
   map_zero_left q := Prod.ext (Subtype.ext (by simp)) (boundaryInclusion_snd q).symm
   map_one_left q := Prod.ext (Subtype.ext (by simp [toCore])) rfl
 
-/-- The inclusion of the boundary torus followed by the projection onto a longitude sends the
-class of the `(p, q)` curve to that of the `(0, q)` curve. -/
-private theorem singularHomologyMap_toLongitude_boundaryInclusion_torusClass (p q : ℤ) :
-    singularHomologyMap ℤ 1 toLongitude (singularHomologyMap ℤ 1 boundaryInclusionContinuousMap
-      (torusClass p q)) = torusClass 0 q := by
-  rw [← ContinuousMap.singularHomologyMap_comp, singularHomologyMap_torusClass, torusClass_def]
-  congr 1
-  refine loopClass_eq_of_apply_eq _ _ fun t ↦ ?_
-  rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
-  simp [toLongitude]
+/-- **A map of the solid torus that retracts onto a longitude keeps the `(p, q)` curve with
+`q ≠ 0`.** If a map `g` of the solid torus `D² × S¹` admits a map `r` with `r (g x) = (1, x₂)`,
+then the class of the `(p, q)` curve of the boundary torus vanishes under `g` only when `q = 0`:
+`r ∘ g` projects the `(p, q)` curve to the `(0, q)` curve of the torus. -/
+theorem eq_zero_of_singularHomologyMap_comp_boundaryInclusion_torusClass_eq_zero {Y : Type}
+    [TopologicalSpace Y] (g : C(SolidTorus, Y)) (r : C(Y, Circle × Circle))
+    (hr : ∀ x, r (g x) = (1, x.2)) {p q : ℤ}
+    (h : singularHomologyMap ℤ 1 (g.comp boundaryInclusionContinuousMap) (torusClass p q) = 0) :
+    q = 0 := by
+  have hq : singularHomologyMap ℤ 1 ((r.comp g).comp boundaryInclusionContinuousMap)
+      (torusClass p q) = torusClass 0 q := by
+    rw [singularHomologyMap_torusClass, torusClass_def]
+    refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
+    rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
+    simp [hr]
+  rw [ContinuousMap.comp_assoc, ContinuousMap.singularHomologyMap_comp, h, map_zero, eq_comm,
+    torusClass_eq_zero_iff] at hq
+  exact hq.2
 
 /-- The meridian of the solid torus is null-homologous in it. -/
 private theorem singularHomologyMap_boundaryInclusion_torusClass_one_zero :
@@ -115,9 +126,8 @@ circle. -/
 theorem singularHomologyMap_boundaryInclusion_torusClass_eq_zero_iff (p q : ℤ) :
     singularHomologyMap ℤ 1 boundaryInclusionContinuousMap (torusClass p q) = 0 ↔ q = 0 := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have h' := singularHomologyMap_toLongitude_boundaryInclusion_torusClass p q
-    rw [h, map_zero, eq_comm, torusClass_eq_zero_iff] at h'
-    exact h'.2
+  · exact eq_zero_of_singularHomologyMap_comp_boundaryInclusion_torusClass_eq_zero
+      (ContinuousMap.id _) toLongitude (fun _ ↦ rfl) (by rwa [ContinuousMap.id_comp])
   · rintro rfl
     rw [torusClass_eq, zero_smul, add_zero, map_zsmul,
       singularHomologyMap_boundaryInclusion_torusClass_one_zero, zsmul_zero]
