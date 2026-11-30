@@ -95,10 +95,9 @@ private theorem continuousOn_pushOffBand
     (hBT : c '' (univ ×ˢ Icc (-r) r) ⊆ c.target)
     (hFB : range f ⊆ c '' (univ ×ˢ Icc (-r) r)) :
     ContinuousOn (pushOffBand c r) (range f)ᶜ := by
-  let D := (range f)ᶜ
   let B := c '' (univ ×ˢ Icc (-r) r)
   let T := c.target
-  have hDbc : D = (D ∩ T) ∪ Bᶜ := by
+  have hDbc : (range f)ᶜ = ((range f)ᶜ ∩ T) ∪ Bᶜ := by
     ext y
     constructor
     · intro hy
@@ -106,13 +105,12 @@ private theorem continuousOn_pushOffBand
       · exact Or.inl ⟨hy, hBT hyB⟩
       · exact Or.inr hyB
     · exact fun h ↦ h.elim And.left (fun hy hf ↦ hy (hFB hf))
-  change ContinuousOn (pushOffBand c r) D
   rw [hDbc, continuousOn_union_iff_of_isOpen (hD.inter c.open_target) hB.isOpen_compl]
   constructor
   · have hcoord : ContinuousOn (coordinate c) T :=
       (continuous_snd.comp_continuousOn c.symm.continuousOn).congr (fun y _ ↦ coordinate_def y)
     have hp : ContinuousOn (fun y : N ↦ ((c.symm y).1, clampDepth r (coordinate c y)))
-        (D ∩ T) := by
+        ((range f)ᶜ ∩ T) := by
       refine (continuous_fst.comp_continuousOn c.symm.continuousOn).mono inter_subset_right
         |>.prodMk ((continuousOn_clampDepth r).comp (hcoord.mono inter_subset_right) ?_)
       exact fun y hy ↦ fun hz ↦ hy.1 ((mem_range_iff hc hc0 hy.2).2 hz)
@@ -135,11 +133,9 @@ private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
       ∀ x, R (c (x, r)) = c (x, r) ∧ R (c (x, -r)) = c (x, -r) := by
   classical
   let B := c '' (univ ×ˢ Icc (-r) r)
-  have Hsub : univ ×ˢ Icc (-r) r ⊆ c.source :=
-    hc ▸ prod_mono_right (Icc_subset_Ioo (neg_lt_neg hre) hre)
-  have hB : IsClosed B :=
-    ((isCompact_univ.prod isCompact_Icc).image_of_continuousOn (c.continuousOn.mono Hsub)).isClosed
-  have hBT : B ⊆ c.target := image_subset_iff.2 fun _ h ↦ c.map_source (Hsub h)
+  have Hsub := band_subset_source hc (neg_lt_neg hre) hre
+  have hB : IsClosed B := isClosed_image_band hc (neg_lt_neg hre) hre
+  have hBT : B ⊆ c.target := image_band_subset_target hc (neg_lt_neg hre) hre
   have hFB : range f ⊆ B := by
     rintro _ ⟨x, rfl⟩
     exact ⟨(x, 0), ⟨mem_univ _, neg_nonpos.mpr hr.le, hr.le⟩, hc0 x⟩
@@ -162,8 +158,8 @@ private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
     · simp only [pushOffBand, ite_eq_right ht]
       rintro ⟨p, hp, rfl⟩
       exact ht (hBT ⟨p, ⟨hp.1, (neg_le_neg hs.le).trans hp.2.1, hp.2.2.trans hs.le⟩, rfl⟩)
-  · have hp : (x, r) ∈ c.source := Hsub ⟨mem_univ _, by linarith, le_rfl⟩
-    have hm : (x, -r) ∈ c.source := Hsub ⟨mem_univ _, le_rfl, by linarith⟩
+  · have hp := mem_source_of_abs_lt hc x ((abs_of_pos hr).symm ▸ hre)
+    have hm := mem_source_of_abs_lt hc x (by rwa [abs_neg, abs_of_pos hr])
     exact ⟨pushOffBand_eq_self hr.le (c.map_source hp) (Or.inr (coordinate_apply hp).ge),
       pushOffBand_eq_self hr.le (c.map_source hm) (Or.inl (coordinate_apply hm).le)⟩
 
@@ -179,5 +175,19 @@ theorem joinedIn_compl_band [CompactSpace M] [T2Space N]
   let p := γ.map' (hcont.mono (range_subset_iff.2 hγ))
   refine ⟨p.cast (hfix x).1.symm (hfix x).2.symm, fun t ↦ ?_⟩
   exact hR (hγ t)
+
+open scoped ContDiff Manifold in
+/-- The path push-off lemma for a smooth collar, with its radii and endpoints unchanged. -/
+theorem joinedIn_compl_band_partialDiffeomorph
+    {E V H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace H] [TopologicalSpace G]
+    {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
+    [ChartedSpace H M] [ChartedSpace G N] [CompactSpace M] [T2Space N] {n : ℕ∞ω}
+    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n}
+    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hc0 : ∀ x, c (x, 0) = f x)
+    (hr : 0 < r) (hre : r < ε) {s : ℝ} (hs : s < r) (x : M)
+    (h : JoinedIn (range f)ᶜ (c (x, r)) (c (x, -r))) :
+    JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
+  joinedIn_compl_band (c := c.toOpenPartialHomeomorph) hc hc0 hr hre hs x h
 
 end TauCeti.NormalCollar

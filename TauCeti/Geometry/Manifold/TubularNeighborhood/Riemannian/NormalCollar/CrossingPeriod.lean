@@ -69,12 +69,10 @@ private theorem pathClassIntegral_normalSegment {α : RoughForm J N ℝ 1}
     (p : Path (c (x, -r)) (c (x, r))) (hp : ∀ t, p t ∈ c.target) :
     pathClassIntegral α (.mk p) = 1 := by
   rw [pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hα hd hcut p hp]
-  have hp' : (x, r) ∈ c.source := by rw [hc]; exact ⟨mem_univ _, by linarith, hre⟩
-  have hm' : (x, -r) ∈ c.source := by rw [hc]; exact ⟨mem_univ _, neg_lt_neg hre, by linarith⟩
-  have hp'' : coordinate c.toOpenPartialHomeomorph (c (x, r)) = r :=
-    coordinate_apply (p := (x, r)) (by simpa using hp')
-  have hm'' : coordinate c.toOpenPartialHomeomorph (c (x, -r)) = -r :=
-    coordinate_apply (p := (x, -r)) (by simpa using hm')
+  have hp' := mem_source_of_abs_lt_partialDiffeomorph hc x ((abs_of_pos hr).symm ▸ hre)
+  have hm' := mem_source_of_abs_lt_partialDiffeomorph hc x (by rwa [abs_neg, abs_of_pos hr])
+  have hp'' := coordinate_apply_partialDiffeomorph hp'
+  have hm'' := coordinate_apply_partialDiffeomorph hm'
   simp only [Function.comp_apply, hp'', hm'', hχpos, hχneg, sub_zero]
 
 /-- If a path in the complement joins the two sides, the crossing form has period one on
@@ -108,8 +106,7 @@ theorem exists_period_eq_one_of_joinedIn_compl
     exact hy (subset_tsupport _ (Function.mem_support.mpr hne))
   obtain ⟨p, hp⟩ := exists_path_normalSegment hc hr.le hre x
   have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
-    joinedIn_compl_band (c := c.toOpenPartialHomeomorph) (by simpa using hc)
-      (fun y ↦ by simpa using hc0 y) hr hre hsr x (by simpa using h)
+    joinedIn_compl_band_partialDiffeomorph hc hc0 hr hre hsr x h
   obtain ⟨q, hq⟩ := hreturn
   have hpint := pathClassIntegral_normalSegment hα₁ hd hc hr hre x
     (hχb r hsr) (hχa (-r) (neg_lt_neg hsr)) hcut p hp
@@ -118,11 +115,10 @@ theorem exists_period_eq_one_of_joinedIn_compl
       (fun t hc' ↦ hq t (hband hc'))]
     simp
   let φ : closedForms J N 1 := ⟨⟨α, hα.mem_smoothBundleForms⟩, (mem_closedForms J _).2 hd⟩
-  refine ⟨φ, Additive.ofMul (.of (.mk (p.trans q))), ?_⟩
-  rw [periodHom_apply]
-  change pathClassIntegral α ((Path.Homotopic.Quotient.mk p).trans
-    (Path.Homotopic.Quotient.mk q)) = 1
-  rw [pathClassIntegral_trans, hpint, hqint, add_zero]
+  refine ⟨φ, Additive.ofMul (FundamentalGroup.fromPath (.mk (p.trans q))), ?_⟩
+  rw [periodHom_apply, toMul_ofMul]
+  -- The fundamental group's path presentation sends `fromPath` back to the same path class.
+  rw [Path.Homotopic.Quotient.mk_trans, pathClassIntegral_trans, hpint, hqint, add_zero]
 
 /-- Opposite collar points cannot be joined in the complement of the hypersurface if the first
 de Rham cohomology vanishes. The obstruction is the period of the crossing form. -/

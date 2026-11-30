@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Connected.Basic
+public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
+import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
 # The two sides of a normal collar
@@ -189,6 +191,85 @@ theorem isPreconnected_sideNeg [PreconnectedSpace M] (hc : c.source = univ ×ˢ 
   (isPreconnected_univ.prod isPreconnected_Ioo).image _
     (c.continuousOn.mono (prod_Ioo_neg_subset_source hc))
 
+/-- A point at signed depth strictly less than the collar radius is in its source. -/
+theorem mem_source_of_abs_lt (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    (x : M) {t : ℝ} (ht : |t| < ε) : (x, t) ∈ c.source :=
+  hc ▸ ⟨mem_univ _, abs_lt.1 ht⟩
+
+/-- A closed depth interval lying strictly inside the collar gives a subset of its source. -/
+theorem band_subset_source (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    {a b : ℝ} (ha : -ε < a) (hb : b < ε) : univ ×ˢ Icc a b ⊆ c.source :=
+  hc ▸ prod_mono_right (Icc_subset_Ioo ha hb)
+
+/-- A closed collar band lying in the source maps into the target. -/
+theorem image_band_subset_target (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    {a b : ℝ} (ha : -ε < a) (hb : b < ε) : c '' (univ ×ˢ Icc a b) ⊆ c.target :=
+  image_subset_iff.2 fun _ h ↦ c.map_source (band_subset_source hc ha hb h)
+
+/-- A closed collar band over a compact base has closed image in a Hausdorff space. -/
+theorem isClosed_image_band [CompactSpace M] [T2Space N]
+    (hc : c.source = univ ×ˢ Ioo (-ε) ε) {a b : ℝ} (ha : -ε < a) (hb : b < ε) :
+    IsClosed (c '' (univ ×ˢ Icc a b)) :=
+  ((isCompact_univ.prod isCompact_Icc).image_of_continuousOn
+    (c.continuousOn.mono (band_subset_source hc ha hb))).isClosed
+
+/-- Reparametrize an open interval collar by the real line, preserving its two sides. -/
+theorem exists_sideBicollar (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    (hε : 0 < ε) (hc0 : ∀ x, c (x, 0) = f x) :
+    ∃ b : M × ℝ → N, IsBicollar f b ∧
+      ∀ x, b (x, 1) ∈ sidePos c ε ∧ b (x, -1) ∈ sideNeg c ε := by
+  let e := OpenPartialHomeomorph.univBall (0 : ℝ) ε
+  let E := (OpenPartialHomeomorph.refl M).prod e
+  have he : e.target = Ioo (-ε) ε := by
+    rw [OpenPartialHomeomorph.univBall_target 0 hε, Real.ball_eq_Ioo]
+    simp
+  have hE : E.target = c.source := by
+    rw [OpenPartialHomeomorph.prod_target, he, hc]
+    rfl
+  let b := E.trans' c hE
+  have hb : b.source = univ := by
+    change E.source = univ
+    rw [OpenPartialHomeomorph.prod_source, OpenPartialHomeomorph.univBall_source]
+    exact univ_prod_univ
+  have hb_apply (x : M) (t : ℝ) : b (x, t) = c (x, e t) := rfl
+  have he_sign (t : ℝ) : e t = ε * ((√(1 + ‖t‖ ^ 2))⁻¹ * t) := by
+    simp only [e, OpenPartialHomeomorph.univBall, dite_eq_left hε]
+    change (OpenPartialHomeomorph.unitBallBall (0 : ℝ) ε hε)
+      (OpenPartialHomeomorph.univUnitBall t) = _
+    simp [OpenPartialHomeomorph.unitBallBall_apply, OpenPartialHomeomorph.univUnitBall_apply,
+      smul_eq_mul]
+  refine ⟨b, ⟨b.isOpenEmbedding hb, fun x ↦ ?_⟩, fun x ↦ ?_⟩
+  · rw [hb_apply, OpenPartialHomeomorph.univBall_apply_zero, hc0]
+  · have hmem (t : ℝ) : e t ∈ Ioo (-ε) ε :=
+      he ▸ e.map_source (by simp [e])
+    rw [hb_apply, hb_apply, sidePos_def, sideNeg_def]
+    refine ⟨⟨(x, e 1), ⟨mem_univ _, ?_, (hmem 1).2⟩, rfl⟩,
+      ⟨(x, e (-1)), ⟨mem_univ _, (hmem (-1)).1, ?_⟩, rfl⟩⟩
+    · rw [he_sign]
+      positivity
+    · rw [he_sign]
+      exact mul_neg_of_pos_of_neg hε (mul_neg_of_pos_of_neg (by positivity) (by norm_num))
+
+/-- The two complementary components of a separating interval collar contain its
+positive and negative sides, respectively. -/
+theorem exists_components_of_not_isPreconnected_compl
+    [ConnectedSpace M] [PreconnectedSpace N]
+    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hε : 0 < ε)
+    (hc0 : ∀ x, c (x, 0) = f x) (hclosed : IsClosed (range f))
+    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    ∃ A B : Set N, IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
+      A ∪ B = (range f)ᶜ ∧ sidePos c ε ⊆ A ∧ sideNeg c ε ⊆ B ∧
+      closure A = A ∪ range f ∧ closure B = B ∪ range f := by
+  obtain ⟨b, hb, hsign⟩ := exists_sideBicollar hc hε hc0
+  let x := Classical.arbitrary M
+  obtain ⟨hA, hB, ha, hb', hd, hu, -, -, hca, hcb⟩ :=
+    hb.components_of_not_isPreconnected_compl hclosed x hsep
+  exact ⟨_, _, hA, hB, ha, hb', hd, hu,
+    (isPreconnected_sidePos hc).subset_connectedComponentIn (hsign x).1
+      (disjoint_range_sidePos hc hc0).subset_compl_left,
+    (isPreconnected_sideNeg hc).subset_connectedComponentIn (hsign x).2
+      (disjoint_range_sideNeg hc hc0).subset_compl_left, hca, hcb⟩
+
 end Topological
 
 section Smooth
@@ -198,6 +279,27 @@ variable {E V H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N] {n : ℕ∞ω}
+
+/-- Source membership in a smooth collar, expressed using the absolute depth. -/
+theorem mem_source_of_abs_lt_partialDiffeomorph
+    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {ε t : ℝ}
+    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (x : M) (ht : |t| < ε) :
+    (x, t) ∈ c.source :=
+  mem_source_of_abs_lt (c := c.toOpenPartialHomeomorph) hc x ht
+
+/-- The coordinate of a point presented by the smooth collar is its signed depth. -/
+theorem coordinate_apply_partialDiffeomorph
+    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {p : M × ℝ}
+    (hp : p ∈ c.source) : coordinate c.toOpenPartialHomeomorph (c p) = p.2 :=
+  coordinate_apply (c := c.toOpenPartialHomeomorph) hp
+
+/-- Within the smooth collar the embedded image is precisely the zero-coordinate locus. -/
+theorem mem_range_iff_partialDiffeomorph
+    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {ε : ℝ}
+    {f : M → N} (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    (hc0 : ∀ x, c (x, 0) = f x) {y : N} (hy : y ∈ c.target) :
+    y ∈ range f ↔ coordinate c.toOpenPartialHomeomorph y = 0 :=
+  mem_range_iff (c := c.toOpenPartialHomeomorph) hc hc0 hy
 
 /-- **The collar coordinate is smooth**: the collar coordinate of a `C^n` partial
 diffeomorphism `c : M × ℝ → N` is `C^n` on the image of `c`. -/
