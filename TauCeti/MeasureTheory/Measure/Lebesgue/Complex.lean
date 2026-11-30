@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -67,18 +68,6 @@ theorem MeasurableSet.reProdIm {s t : Set ℝ} (hs : MeasurableSet s) (ht : Meas
   exact (Complex.continuous_re.measurable hs).inter (Complex.continuous_im.measurable ht)
 
 namespace Complex
-
-/-- The real-linear isometry that reflects the complex plane across the imaginary axis. -/
-noncomputable def negConjLIE : ℂ ≃ₗᵢ[ℝ] ℂ :=
-  conjLIE.trans (LinearIsometryEquiv.neg ℝ (E := ℂ))
-
-@[simp]
-theorem negConjLIE_apply (z : ℂ) : negConjLIE z = -starRingEnd ℂ z := by
-  simp [negConjLIE]
-
-@[simp]
-theorem negConjLIE_symm_apply (z : ℂ) : negConjLIE.symm z = -starRingEnd ℂ z := by
-  simp [LinearIsometryEquiv.symm_apply_eq]
 
 /-- Reflection across the imaginary axis preserves integrability on the preimage of a set. -/
 theorem integrableOn_comp_negConj_preimage {E : Type*} [NormedAddCommGroup E]
