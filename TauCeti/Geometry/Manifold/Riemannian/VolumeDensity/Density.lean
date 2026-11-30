@@ -61,23 +61,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {m : ℕ} [Fact (finrank ℝ E = m)]
 
+omit [RiemannianBundle fun x : M ↦ TangentSpace I x] in
+/-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
+private theorem fact_finrank_tangentSpace (x : M) :
+    Fact (finrank ℝ (TangentSpace I x) = m) :=
+  ⟨(finrank_tangentSpace x).trans Fact.out⟩
+
 variable (I M m) in
 /-- The Riemannian density: at each point, the volume density `v ↦ √(det ⟪vᵢ, vⱼ⟫)` of the tangent
 space, which takes the value `1` on every orthonormal basis. -/
 def riemannianDensity : RoughDensity I M m := fun x ↦
-  haveI : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  haveI := fact_finrank_tangentSpace (I := I) (m := m) x
   volumeDensity (TangentSpace I x) m
 
 /-- The Riemannian density of `v` is the square root of the Gram determinant of `v`. -/
 theorem riemannianDensity_apply (x : M) (v : Fin m → TangentSpace I x) :
     riemannianDensity I M m x v = √(Matrix.gram ℝ v).det :=
-  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  have := fact_finrank_tangentSpace (I := I) (m := m) x
   volumeDensity_apply v
 
 /-- The Riemannian density is nonnegative. -/
 theorem riemannianDensity_apply_nonneg (x : M) (v : Fin m → TangentSpace I x) :
     0 ≤ riemannianDensity I M m x v :=
-  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  have := fact_finrank_tangentSpace (I := I) (m := m) x
   volumeDensity_apply_nonneg v
 
 /-- The Riemannian density takes the value `1` on every orthonormal basis of a tangent space. -/
@@ -85,7 +91,7 @@ theorem riemannianDensity_apply_nonneg (x : M) (v : Fin m → TangentSpace I x) 
 theorem riemannianDensity_apply_orthonormal (x : M)
     (b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x)) :
     riemannianDensity I M m x b = 1 :=
-  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  have := fact_finrank_tangentSpace (I := I) (m := m) x
   volumeDensity_apply_orthonormal b
 
 variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
@@ -95,7 +101,7 @@ orientation. -/
 theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
     (o : Manifold.Orientation I M (Fin m)) (x : M) (v : Fin m → TangentSpace I x) :
     riemannianDensity I M m x v = |riemannianVolumeForm o x v| := by
-  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  have := fact_finrank_tangentSpace (I := I) (m := m) x
   rw [riemannianVolumeForm_apply]
   exact volumeDensity_apply_eq_abs_volumeForm _ v
 
@@ -105,7 +111,7 @@ form. -/
 theorem toDensity_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) :
     (riemannianVolumeForm o).toDensity o = riemannianDensity I M m := by
   funext x
-  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  have := fact_finrank_tangentSpace (I := I) (m := m) x
   -- At `x` this is `toDensity_volumeForm` for the tangent orientation, compared on a basis.
   refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).density_ext ?_
   rw [RoughForm.toDensity_apply_basis, riemannianVolumeForm_apply,

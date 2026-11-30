@@ -158,16 +158,8 @@ theorem integralTopForm_smul_riemannianVolumeForm
       ∫ x, f x ∂riemannianVolume I M := by
   obtain ⟨l, -⟩ := o.exists_lift
   have : Fact (finrank ℝ E = m) := ⟨by simpa using l.card_eq.symm⟩
-  -- The density of `f dV` is `f ρ_g`, compared on a basis of each tangent space.
-  have h : RoughForm.toDensity (fun x ↦ f x • riemannianVolumeForm o x) o =
-      fun x ↦ f x • riemannianDensity I M m x := by
-    funext x
-    have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
-    refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).density_ext ?_
-    rw [RoughForm.toDensity_apply_basis, Density.smul_apply, ← toDensity_riemannianVolumeForm o,
-      RoughForm.toDensity_apply_basis, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-      smul_eq_mul, mul_left_comm]
-  rw [integralTopForm_eq_integralDensity, h,
+  rw [integralTopForm_eq_integralDensity, RoughForm.toDensity_fun_smul,
+    toDensity_riemannianVolumeForm,
     integral_riemannianVolume_eq_integralDensity (m := m) hf hc]
 
 omit [LindelofSpace M] in
