@@ -70,7 +70,7 @@ theorem exists_crossingForm (hc : c.source = univ ×ˢ Ioo (-ε) ε)
   let g := χ ∘ coordinate c.toOpenPartialHomeomorph
   let α := (mextDeriv (RoughForm.ofFunction J g)).indicator c.target
   let C := c '' (univ ×ˢ Icc a b)
-  have hs : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε := hc
+  have hs := c.toOpenPartialHomeomorph_source.trans hc
   have hC : IsClosed C := isClosed_image_band hs ha hb
   have hCt : C ⊆ c.target := image_band_subset_target hs ha hb
   have hg : ContMDiffOn J 𝓘(ℝ, ℝ) ∞ g c.target :=

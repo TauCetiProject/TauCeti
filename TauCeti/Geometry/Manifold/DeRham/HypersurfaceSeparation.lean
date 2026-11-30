@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Smooth
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Period
+public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Separation
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -66,24 +68,24 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
   have hclosed : IsClosed (range f) := (isCompact_range f.contMDiff.continuous).isClosed
   have : LocallyPathConnectedSpace G := J.locallyPathConnectedSpace
   have : LocallyPathConnectedSpace N := ChartedSpace.locallyPathConnectedSpace G N
+  have hs := c.toOpenPartialHomeomorph_source.trans hc
+  have hc0' (x : M) : c.toOpenPartialHomeomorph (x, 0) = f x :=
+    (congrFun c.toFun'_toOpenPartialHomeomorph _).trans (hc0 x)
   refine ⟨ε, hε, c, hc, hc0, ?_, ?_⟩
   · intro p hp
     rw [he p hp, f.normalExp_apply, map_smul, huν]
-  · apply NormalCollar.exists_components_of_not_isPreconnected_compl
-      (c := c.toOpenPartialHomeomorph) hc hε hc0 hclosed
+  · apply NormalCollar.exists_components_of_not_isPreconnected_compl hs hε hc0' hclosed
     intro h
     let x : M := Classical.arbitrary M
     let r := ε / 2
     have hr : 0 < r := half_pos hε
     have hre : r < ε := half_lt_self hε
     have hp : c (x, r) ∉ range f := by
-      refine (NormalCollar.disjoint_range_sidePos (c := c.toOpenPartialHomeomorph) hc hc0)
-        |>.subset_compl_left ?_
+      refine (NormalCollar.disjoint_range_sidePos hs hc0').subset_compl_left ?_
       rw [NormalCollar.sidePos_def]
       exact mem_image_of_mem _ ⟨mem_univ _, hr, hre⟩
     have hm : c (x, -r) ∉ range f := by
-      refine (NormalCollar.disjoint_range_sideNeg (c := c.toOpenPartialHomeomorph) hc hc0)
-        |>.subset_compl_left ?_
+      refine (NormalCollar.disjoint_range_sideNeg hs hc0').subset_compl_left ?_
       rw [NormalCollar.sideNeg_def]
       exact mem_image_of_mem _ ⟨mem_univ _, neg_lt_neg hre, neg_neg_of_pos hr⟩
     have hpath := (hclosed.isOpen_compl.isConnected_iff_isPathConnected).1 ⟨⟨_, hp⟩, h⟩

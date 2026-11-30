@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Connected.Basic
-public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
-import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
 # The two sides of a normal collar
@@ -76,7 +74,7 @@ theorem coordinate_def (y : N) : coordinate c y = (c.symm y).2 := by
   rw [coordinate]
 
 /-- The source of a collar consists of the points with depth in `(-ε, ε)`. -/
-private theorem mem_source_iff (hc : c.source = univ ×ˢ Ioo (-ε) ε) {p : M × ℝ} :
+theorem mem_source_iff (hc : c.source = univ ×ˢ Ioo (-ε) ε) {p : M × ℝ} :
     p ∈ c.source ↔ p.2 ∈ Ioo (-ε) ε := by
   simp [hc]
 
@@ -191,21 +189,6 @@ theorem isPreconnected_sideNeg [PreconnectedSpace M] (hc : c.source = univ ×ˢ 
   (isPreconnected_univ.prod isPreconnected_Ioo).image _
     (c.continuousOn.mono (prod_Ioo_neg_subset_source hc))
 
-/-- A point at signed depth strictly less than the collar radius is in its source. -/
-theorem mem_source_of_abs_lt (hc : c.source = univ ×ˢ Ioo (-ε) ε)
-    (x : M) {t : ℝ} (ht : |t| < ε) : (x, t) ∈ c.source :=
-  hc ▸ ⟨mem_univ _, abs_lt.1 ht⟩
-
-/-- A nonnegative coordinate below the radius is in the collar source. -/
-theorem mem_source_pos (hc : c.source = univ ×ˢ Ioo (-ε) ε)
-    (x : M) {r : ℝ} (hr : 0 ≤ r) (hre : r < ε) : (x, r) ∈ c.source :=
-  mem_source_of_abs_lt hc x ((abs_of_nonneg hr).symm ▸ hre)
-
-/-- The negative of a nonnegative coordinate below the radius is in the collar source. -/
-theorem mem_source_neg (hc : c.source = univ ×ˢ Ioo (-ε) ε)
-    (x : M) {r : ℝ} (hr : 0 ≤ r) (hre : r < ε) : (x, -r) ∈ c.source :=
-  mem_source_of_abs_lt hc x (by rwa [abs_neg, abs_of_nonneg hr])
-
 /-- A closed depth interval lying strictly inside the collar gives a subset of its source. -/
 theorem band_subset_source (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     {a b : ℝ} (ha : -ε < a) (hb : b < ε) : univ ×ˢ Icc a b ⊆ c.source :=
@@ -222,61 +205,6 @@ theorem isClosed_image_band [CompactSpace M] [T2Space N]
     IsClosed (c '' (univ ×ˢ Icc a b)) :=
   ((isCompact_univ.prod isCompact_Icc).image_of_continuousOn
     (c.continuousOn.mono (band_subset_source hc ha hb))).isClosed
-
-/-- Reparametrize an open interval collar by the real line, preserving its two sides. -/
-theorem exists_sideBicollar (hc : c.source = univ ×ˢ Ioo (-ε) ε)
-    (hε : 0 < ε) (hc0 : ∀ x, c (x, 0) = f x) :
-    ∃ b : M × ℝ → N, IsBicollar f b ∧
-      ∀ x, b (x, 1) ∈ sidePos c ε ∧ b (x, -1) ∈ sideNeg c ε := by
-  let e := OpenPartialHomeomorph.univBall (0 : ℝ) ε
-  let E := (OpenPartialHomeomorph.refl M).prod e
-  have he : e.target = Ioo (-ε) ε := by
-    rw [OpenPartialHomeomorph.univBall_target 0 hε, Real.ball_eq_Ioo]
-    simp
-  have hE : E.target = c.source := by
-    rw [OpenPartialHomeomorph.prod_target, OpenPartialHomeomorph.refl_target, he, hc]
-  let b := E.trans' c hE
-  have hb : b.source = univ := by
-    rw [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.prod_source,
-      OpenPartialHomeomorph.refl_source, OpenPartialHomeomorph.univBall_source, univ_prod_univ]
-  have hb_apply (x : M) (t : ℝ) : b (x, t) = c (x, e t) := by
-    rw [OpenPartialHomeomorph.trans'_apply, OpenPartialHomeomorph.prod_apply,
-      OpenPartialHomeomorph.refl_apply]
-    simp only [id_eq]
-  have he_sign (t : ℝ) : e t = (ε / √(1 + ‖t‖ ^ 2)) * t := by
-    rw [OpenPartialHomeomorph.univBall_apply hε]
-    simp only [vadd_eq_add, add_zero, smul_eq_mul]
-  refine ⟨b, ⟨b.isOpenEmbedding hb, fun x ↦ ?_⟩, fun x ↦ ?_⟩
-  · rw [hb_apply, OpenPartialHomeomorph.univBall_apply_zero, hc0]
-  · have hmem (t : ℝ) : e t ∈ Ioo (-ε) ε :=
-      he ▸ e.map_source (by simp [e])
-    rw [hb_apply, hb_apply, sidePos_def, sideNeg_def]
-    refine ⟨⟨(x, e 1), ⟨mem_univ _, ?_, (hmem 1).2⟩, rfl⟩,
-      ⟨(x, e (-1)), ⟨mem_univ _, (hmem (-1)).1, ?_⟩, rfl⟩⟩
-    · rw [he_sign]
-      positivity
-    · rw [he_sign]
-      exact mul_neg_of_pos_of_neg (by positivity) (by norm_num)
-
-/-- The two complementary components of a separating interval collar contain its
-positive and negative sides, respectively. -/
-theorem exists_components_of_not_isPreconnected_compl
-    [ConnectedSpace M] [PreconnectedSpace N]
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hε : 0 < ε)
-    (hc0 : ∀ x, c (x, 0) = f x) (hclosed : IsClosed (range f))
-    (hsep : ¬ IsPreconnected (range f)ᶜ) :
-    ∃ A B : Set N, IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
-      A ∪ B = (range f)ᶜ ∧ sidePos c ε ⊆ A ∧ sideNeg c ε ⊆ B ∧
-      closure A = A ∪ range f ∧ closure B = B ∪ range f := by
-  obtain ⟨b, hb, hsign⟩ := exists_sideBicollar hc hε hc0
-  let x := Classical.arbitrary M
-  obtain ⟨hA, hB, ha, hb', hd, hu, -, -, hca, hcb⟩ :=
-    hb.components_of_not_isPreconnected_compl hclosed x hsep
-  exact ⟨_, _, hA, hB, ha, hb', hd, hu,
-    (isPreconnected_sidePos hc).subset_connectedComponentIn (hsign x).1
-      (disjoint_range_sidePos hc hc0).subset_compl_left,
-    (isPreconnected_sideNeg hc).subset_connectedComponentIn (hsign x).2
-      (disjoint_range_sideNeg hc hc0).subset_compl_left, hca, hcb⟩
 
 end Topological
 

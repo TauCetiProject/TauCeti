@@ -28,15 +28,11 @@ private noncomputable def clampDepth (r t : ℝ) : ℝ :=
   if 0 < t then max r t else min (-r) t
 
 private theorem continuousOn_clampDepth (r : ℝ) : ContinuousOn (clampDepth r) ({0}ᶜ : Set ℝ) := by
-  rw [show ({0}ᶜ : Set ℝ) = Ioi 0 ∪ Iio 0 by
-    ext t
-    simp only [mem_compl_iff, mem_singleton_iff, mem_union, mem_Ioi, mem_Iio]
-    exact ne_iff_lt_or_gt.trans or_comm]
-  rw [continuousOn_union_iff_of_isOpen isOpen_Ioi isOpen_Iio]
-  exact ⟨(continuous_const.max continuous_id).continuousOn.congr (fun t ht ↦
-    ite_eq_left (show 0 < t from ht)),
-    (continuous_const.min continuous_id).continuousOn.congr (fun t ht ↦
-    ite_eq_right (not_lt_of_ge (show t < 0 from ht).le))⟩
+  rw [← Iio_union_Ioi, continuousOn_union_iff_of_isOpen isOpen_Iio isOpen_Ioi]
+  exact ⟨(continuous_const.min continuous_id).continuousOn.congr (fun t ht ↦
+    ite_eq_right (not_lt_of_ge (show t < 0 from ht).le)),
+    (continuous_const.max continuous_id).continuousOn.congr (fun t ht ↦
+    ite_eq_left (show 0 < t from ht))⟩
 
 private theorem clampDepth_mem (hr : r < ε) (ht : t ∈ Ioo (-ε) ε) :
     clampDepth r t ∈ Ioo (-ε) ε := by
@@ -145,21 +141,22 @@ private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
       (fun x _ ↦ Hsub ⟨mem_univ _, neg_nonpos.mpr hr.le, hr.le⟩)).congr
       (fun x _ ↦ (hc0 x).symm)
   have hD : IsOpen (range f)ᶜ := (isCompact_range hf).isClosed.isOpen_compl
+  have hsr : (univ : Set M) ×ˢ Icc (-s) s ⊆ univ ×ˢ Icc (-r) r :=
+    prod_mono_right (Icc_subset_Icc (neg_le_neg hs.le) hs.le)
   refine ⟨pushOffBand c r, continuousOn_pushOffBand hc hr.le hre hc0 hD hB hBT hFB, ?_,
     fun x ↦ ?_⟩
   · intro y _
     by_cases ht : y ∈ c.target
     · rw [pushOffBand_target ht]
       rintro ⟨p, hp, heq⟩
-      have hp' : p ∈ c.source := Hsub
-        ⟨hp.1, (neg_le_neg hs.le).trans hp.2.1, hp.2.2.trans hs.le⟩
+      have hp' : p ∈ c.source := Hsub (hsr hp)
       have he := c.injOn hp' (clampCollar_mem_source hc hre ht) heq
       exact clampDepth_notMem_band hs (congrArg Prod.snd he ▸ hp.2)
     · simp only [pushOffBand, ite_eq_right ht]
       rintro ⟨p, hp, rfl⟩
-      exact ht (hBT ⟨p, ⟨hp.1, (neg_le_neg hs.le).trans hp.2.1, hp.2.2.trans hs.le⟩, rfl⟩)
-  · have hp := mem_source_pos hc x hr.le hre
-    have hm := mem_source_neg hc x hr.le hre
+      exact ht (hBT ⟨p, hsr hp, rfl⟩)
+  · have hp : (x, r) ∈ c.source := (mem_source_iff hc).2 ⟨by linarith, hre⟩
+    have hm : (x, -r) ∈ c.source := (mem_source_iff hc).2 ⟨neg_lt_neg hre, by linarith⟩
     exact ⟨pushOffBand_eq_self hr.le (c.map_source hp) (Or.inr (coordinate_apply hp).ge),
       pushOffBand_eq_self hr.le (c.map_source hm) (Or.inl (coordinate_apply hm).le)⟩
 
