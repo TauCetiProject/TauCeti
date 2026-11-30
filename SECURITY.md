@@ -7,15 +7,16 @@ code that does harm when the library is built or imported. Do not depend on an u
 commit of `main`. Depend only on one of these tags:
 
 - **A nightly snapshot tag `main-YYYY-MM-DD`.** Its commit is both
-  - *nightly-verified*: the nightly run created on that UTC date built it, then the head of
-    `main`, from source with no cached Tau Ceti output, passed its build audits and published
+  - *nightly-verified*: a nightly verification run on `main` created on that UTC date built
+    it, then the head of `main`, from source with no cached Tau Ceti output, passed its build audits and published
     that build to the trusted Lake cache channel; and
   - *security-audited*: it lies on `main`'s first-parent history at or behind the protected
     `security-audit` cursor.
 
   The security-audit GitHub App creates these tags. They are annotated, name the nightly run
   and the cursor commit, and are never moved or deleted. A day with no new verified commit
-  has no tag, and a tag may appear days after its date if the audit lags.
+  has no tag, and a tag may appear days after its date if the audit lags (a nightly the audit
+  has not reached within 30 days is never tagged).
 - **A toolchain tag `vX`**, such as `v4.36.0`, when you want a Lean release. Toolchain tags
   are never moved or deleted, and new ones must lie on `main`'s first-parent history at or
   behind the `security-audit` cursor. Of the existing tags, `v4.35.0` and later are covered
