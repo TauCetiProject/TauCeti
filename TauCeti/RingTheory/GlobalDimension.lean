@@ -10,14 +10,13 @@ public import Mathlib.RingTheory.LocalProperties.ProjectiveDimension
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.CategoryTheory.Abelian.GlobalDimension
-import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Algebra.Module.PseudoCoherent.FaithfullyFlat
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
-import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Universe
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 
@@ -198,30 +197,16 @@ theorem globalDimension_eq_zero_of_isSemisimpleRing [IsSemisimpleRing R] [Nontri
     exact ((projectiveDimension_ge_zero_iff _).mpr hR).trans
       (Abelian.projectiveDimension_le_globalDimension _)
 
-/-- One inequality of `TauCeti.globalDimension_eq_globalDimension`: both sides are detected on
-the cyclic modules `R ⧸ I`, whose projective dimension does not depend on the universe. -/
-private theorem globalDimension_le_globalDimension [Small.{v} R] [Small.{v'} R] :
-    globalDimension.{v} R ≤ globalDimension.{v'} R := by
-  induction h : globalDimension.{v'} R using WithBot.recBotCoe with
-  | bot =>
-    exact ((globalDimension_eq_bot_iff.{v} R).mpr ((globalDimension_eq_bot_iff.{v'} R).mp h)).le
-  | coe d =>
-    induction d with
-    | top => exact le_top
-    | coe n =>
-      refine ((globalDimension_le_tfae.{v} R n).out 3 1).mp fun I ↦ ?_
-      let M := ModuleCat.of R (Shrink.{v'} (R ⧸ I))
-      have :=
-        (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{v'} R) n).mp h.le M
-      exact ModuleCat.hasProjectiveDimensionLE_of_linearEquiv.{v', v} (M := M)
-        ((Shrink.linearEquiv.{v'} R (R ⧸ I)).trans (Shrink.linearEquiv.{v} R (R ⧸ I)).symm) n
-
 /-- **The global dimension does not depend on the universe of the modules**, as long as the ring
 is small in both universes. -/
 theorem globalDimension_eq_globalDimension [Small.{v} R] [Small.{v'} R] :
-    globalDimension.{v} R = globalDimension.{v'} R :=
-  le_antisymm (globalDimension_le_globalDimension.{v, v'} R)
-    (globalDimension_le_globalDimension.{v', v} R)
+    globalDimension.{v} R = globalDimension.{v'} R := by
+  calc
+    _ = Abelian.globalDimension (ModCat.{v} (SingleObj Rᵐᵒᵖ)) :=
+      globalDimension_moduleCat_eq_singleObj R
+    _ = Abelian.globalDimension (ModCat.{v'} (SingleObj Rᵐᵒᵖ)) :=
+      ModCat.globalDimension_eq_globalDimension _
+    _ = _ := (globalDimension_moduleCat_eq_singleObj R).symm
 
 end Ring
 
