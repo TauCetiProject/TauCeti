@@ -130,22 +130,21 @@ theorem conleyZehnderIndex_eq_of_coe_eq_submatrix {A B : GLSymplectic n ℝ}
         (e.sumCongr e)) :
     conleyZehnderIndex γ' = conleyZehnderIndex γ := by
   -- The reindexed unitary graph frames of `γ` frame the straightened graphs of `γ'`.
-  let f : I → unitaryGroup (m ⊕ m) ℂ := fun t ↦
-    ⟨(graphUnitaryFrame (γ t) : Matrix (n ⊕ n) (n ⊕ n) ℂ).submatrix (e.sumCongr e) (e.sumCongr e),
-      submatrix_equiv_mem_unitary.2 (graphUnitaryFrame (γ t)).property⟩
-  have hf : Continuous f := Continuous.subtype_mk
-    ((continuous_subtypeVal.comp (continuous_graphUnitaryFrame.comp γ.continuous)).matrix_submatrix
-      _ _) _
-  let δ : Path (f 0) (f 1) := ⟨⟨f, hf⟩, rfl, rfl⟩
+  let δ := (γ.map continuous_graphUnitaryFrame).map
+    (map_continuous (unitaryReindexContinuousMulEquiv ℂ (e.sumCongr e).symm))
   have hδ (t : I) : (δ t : Matrix (m ⊕ m) (m ⊕ m) ℂ) =
       (graphUnitaryFrame (γ t) : Matrix (n ⊕ n) (n ⊕ n) ℂ).submatrix (e.sumCongr e)
-        (e.sumCongr e) :=
-    rfl
-  rw [conleyZehnderIndex_eq_neg_maslovIndex γ' δ fun t ↦ ?_, conleyZehnderIndex_def,
+        (e.sumCongr e) := by
+    simp only [δ, Path.map_coe, Function.comp_apply, coe_unitaryReindexContinuousMulEquiv_apply,
+      reindex_apply, Equiv.symm_symm]
+  have hframe (t : I) : realImage (δ t : Matrix (m ⊕ m) (m ⊕ m) ℂ) =
+      realImage (diagonalStraightening m *
+        graphFrame ((γ' t : GL (m ⊕ m) ℝ) : Matrix (m ⊕ m) (m ⊕ m) ℝ)) := by
+    rw [hδ t, h t, graphFrame_submatrix, ← diagonalStraightening_submatrix e, submatrix_mul_equiv,
+      realImage_submatrix, realImage_submatrix, realImage_graphUnitaryFrame]
+  rw [conleyZehnderIndex_eq_neg_maslovIndex γ' δ hframe, conleyZehnderIndex_def,
     Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_submatrix (γ.map continuous_graphUnitaryFrame) δ
       (e.sumCongr e) hδ]
-  rw [hδ t, h t, graphFrame_submatrix, ← diagonalStraightening_submatrix e, submatrix_mul_equiv,
-    realImage_submatrix, realImage_submatrix, realImage_graphUnitaryFrame]
 
 /-- **Naturality of the Maslov index under reindexing.** A loop `γ'` of symplectic matrices on
 the coordinates `m ⊕ m` that is pointwise the reindexing of a loop `γ` on the coordinates `n ⊕ n`

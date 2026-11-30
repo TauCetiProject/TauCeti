@@ -179,17 +179,6 @@ theorem spectralAngleSum_fromBlocks_zero₂₁ (A : Matrix n n ℂ) (B : Matrix 
     roots_mul (mul_ne_zero (charpoly_monic A).ne_zero (charpoly_monic D).ne_zero),
     Multiset.map_add, Multiset.sum_add, spectralAngleSum, spectralAngleSum]
 
-/-- The spectral angle sum is additive under symplectic direct sums, which are block-diagonal sums
-read in regrouped coordinates. -/
-@[simp]
-theorem spectralAngleSum_symplecticSum (A : Matrix (n ⊕ n) (n ⊕ n) ℂ)
-    (B : Matrix (m ⊕ m) (m ⊕ m) ℂ) :
-    spectralAngleSum (symplecticSum A B) = spectralAngleSum A + spectralAngleSum B := by
-  have h : symplecticSum A B = reindex (Equiv.sumSumSumComm n m n m).symm
-      (Equiv.sumSumSumComm n m n m).symm (fromBlocks A 0 0 B) := by
-    rw [symplecticSum_def, reindex_apply, Equiv.symm_symm]
-  rw [h, spectralAngleSum, charpoly_reindex, ← spectralAngleSum, spectralAngleSum_fromBlocks_zero₂₁]
-
 /-- The spectral angle sum is invariant under reindexing along an equivalence of the index
 types. -/
 @[simp]
@@ -197,6 +186,14 @@ theorem spectralAngleSum_submatrix (A : Matrix n n ℂ) (e : m ≃ n) :
     spectralAngleSum (A.submatrix e e) = spectralAngleSum A := by
   rw [spectralAngleSum, show A.submatrix e e = reindex e.symm e.symm A by
     rw [reindex_apply, Equiv.symm_symm], charpoly_reindex, ← spectralAngleSum]
+
+/-- The spectral angle sum is additive under symplectic direct sums, which are block-diagonal sums
+read in regrouped coordinates. -/
+@[simp]
+theorem spectralAngleSum_symplecticSum (A : Matrix (n ⊕ n) (n ⊕ n) ℂ)
+    (B : Matrix (m ⊕ m) (m ⊕ m) ℂ) :
+    spectralAngleSum (symplecticSum A B) = spectralAngleSum A + spectralAngleSum B := by
+  rw [symplecticSum_def, spectralAngleSum_submatrix, spectralAngleSum_fromBlocks_zero₂₁]
 
 /-- The spectral angle sum is invariant under conjugation by an invertible matrix `P` with
 inverse `Q`. -/

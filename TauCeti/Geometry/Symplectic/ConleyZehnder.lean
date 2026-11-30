@@ -258,8 +258,7 @@ theorem toMatrix_reindex_eq_J {κ : Type*} [Fintype κ] [DecidableEq κ] {b : Ba
   have h := congrFun (congrFun hb ((e.sumCongr e) i)) ((e.sumCongr e) j)
   rw [LinearMap.BilinForm.toMatrix_apply] at h ⊢
   rw [Basis.reindex_apply, Basis.reindex_apply, Equiv.symm_symm, h]
-  rcases i with i | i <;> rcases j with j | j <;>
-    simp [J, Matrix.one_apply, e.injective.eq_iff]
+  exact congrFun (congrFun (Matrix.reindex_sumCongr_J ℝ e.symm) i) j
 
 /-- In a reindexed symplectic basis, the matrix of a linear symplectic map is the reindexed
 matrix. -/
