@@ -41,6 +41,8 @@ action on elementary tensors (`TauCeti.MinTensorProduct.eq_assoc`), since maps o
 * `TauCeti.MinTensorProduct.assoc_of_of_tmul`: the associator on elementary tensors.
 * `TauCeti.MinTensorProduct.assoc_symm_of_tmul_of`: its inverse on elementary tensors.
 * `TauCeti.MinTensorProduct.eq_assoc`: uniqueness of the associator.
+* `TauCeti.MinTensorProduct.assoc_map`, `TauCeti.MinTensorProduct.assoc_symm_map`: naturality of
+  the associator and of its inverse.
 
 ## References
 
@@ -186,6 +188,30 @@ theorem eq_assoc {e : MinTensorProduct (MinTensorProduct A B) C ≃⋆ₐ[ℂ]
   StarAlgEquiv.ext fun u ↦ DFunLike.congr_fun (starAlgHom_ext_threefold minCStarTensorNorm_tmul_le
     (φ := e.toNonUnitalStarAlgHom) (ψ := (assoc A B C).toNonUnitalStarAlgHom)
     fun a b c ↦ by simp [he]) u
+
+section Map
+
+variable {A' B' C' : Type*} [NonUnitalCStarAlgebra A'] [NonUnitalCStarAlgebra B']
+  [NonUnitalCStarAlgebra C']
+
+/-- **Naturality of the associator**: `assoc ∘ ((φ ⊗ ψ) ⊗ χ) = (φ ⊗ (ψ ⊗ χ)) ∘ assoc`. -/
+theorem assoc_map (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') (χ : C →⋆ₙₐ[ℂ] C')
+    (u : MinTensorProduct (MinTensorProduct A B) C) :
+    assoc A' B' C' (map (map φ ψ) χ u) = map φ (map ψ χ) (assoc A B C u) := by
+  have h : (assoc A' B' C').toNonUnitalStarAlgHom.comp (map (map φ ψ) χ) =
+      (map φ (map ψ χ)).comp (assoc A B C).toNonUnitalStarAlgHom :=
+    starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun a b c ↦ by
+      simp
+  exact DFunLike.congr_fun h u
+
+/-- **Naturality of the inverse associator**:
+`assoc⁻¹ ∘ (φ ⊗ (ψ ⊗ χ)) = ((φ ⊗ ψ) ⊗ χ) ∘ assoc⁻¹`. -/
+theorem assoc_symm_map (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') (χ : C →⋆ₙₐ[ℂ] C')
+    (u : MinTensorProduct A (MinTensorProduct B C)) :
+    (assoc A' B' C').symm (map φ (map ψ χ) u) = map (map φ ψ) χ ((assoc A B C).symm u) := by
+  rw [StarAlgEquiv.symm_apply_eq, assoc_map, StarAlgEquiv.apply_symm_apply]
+
+end Map
 
 end Assoc
 
