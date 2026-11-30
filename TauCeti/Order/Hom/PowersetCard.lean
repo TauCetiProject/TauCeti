@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Sort
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Hom.PowersetCard
@@ -422,6 +423,45 @@ theorem sign_mul_sign_fin (S T : powersetCard (Fin m) r) :
   rw [sign_fin_eq_neg_one_pow_add S, sign_fin_eq_neg_one_pow_add T, ← pow_add, hsum,
     pow_add, pow_mul]
   simp
+
+/-- **The relative sign of two shuffles.** For `r`-subsets `I` and `J` of `Fin m`, the permutation
+of `Fin m` that compares the listing of `J` followed by `Jᶜ` with the listing of `I` followed by
+`Iᶜ` has sign `(-1) ^ (∑ I + ∑ J)`, the product of the shuffle signs of `I` and `J`. -/
+theorem _root_.TauCeti.sign_symm_trans_finSumEquivOfFinset {I J : _root_.Finset (Fin m)}
+    (hI : #I = r) (hJ : #J = r) :
+    Equiv.Perm.sign ((finSumEquivOfFinset (n := m - r) hJ
+        (by rw [card_compl, Fintype.card_fin, hJ])).symm.trans
+        (finSumEquivOfFinset (n := m - r) hI (by rw [card_compl, Fintype.card_fin, hI]))) =
+      (-1) ^ (∑ i ∈ I, (i : ℕ) + ∑ j ∈ J, (j : ℕ)) := by
+  have hr : r + (m - r) = m := by
+    have := I.card_le_univ
+    rw [Fintype.card_fin, hI] at this
+    omega
+  have hI' : #Iᶜ = m - r := by rw [card_compl, Fintype.card_fin, hI]
+  have hJ' : #Jᶜ = m - r := by rw [card_compl, Fintype.card_fin, hJ]
+  set E := finSumFinEquiv.trans (finCongr hr)
+  -- Read through `E`, the shuffle listing an `r`-subset `S` followed by `Sᶜ` is a permutation of
+  -- `Fin m` whose sign is the shuffle sign `powersetCard.sign S`.
+  have hshuffle (S : _root_.Finset (Fin m)) (hS : #S = r) (hS' : #Sᶜ = m - r) :
+      Equiv.Perm.sign (E.symm.trans (finSumEquivOfFinset hS hS')) = powersetCard.sign ⟨S, hS⟩ := by
+    rw [TauCeti.sign_shuffle hr (finSumEquivOfFinset hS hS')
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inl] using
+        (S.orderEmbOfFin hS).strictMono)
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inr] using
+        (Sᶜ.orderEmbOfFin hS').strictMono),
+      sign_fin_eq_neg_one_pow_add]
+    simp only [finSumEquivOfFinset_inl, Fin.sum_univ_eq_sum_range (fun a : ℕ ↦ a),
+      _root_.Finset.sum_range_id]
+    -- Rewrite only the sum on the right; on the left, `S` occurs under `orderEmbOfFin`.
+    conv_rhs => rw [← S.map_orderEmbOfFin_univ hS, sum_map, RelEmbedding.coe_toEmbedding]
+  -- Precomposing both shuffles with `E.symm` makes them permutations of `Fin m`, and the common
+  -- indexing cancels in their relative permutation.
+  have hcomp : (finSumEquivOfFinset hJ hJ').symm.trans (finSumEquivOfFinset hI hI') =
+      (E.symm.trans (finSumEquivOfFinset hJ hJ')).symm.trans
+        (E.symm.trans (finSumEquivOfFinset hI hI')) := by
+    ext; simp
+  rw [hcomp, Equiv.Perm.sign_trans, Equiv.Perm.sign_symm, hshuffle I hI hI', hshuffle J hJ hJ']
+  exact sign_mul_sign_fin ⟨I, hI⟩ ⟨J, hJ⟩
 
 end Fin
 
