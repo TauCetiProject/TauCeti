@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 
 /-!
@@ -13,10 +14,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 A sanity computation for `TauCeti.GlobalNumberFields.infiniteAdeleHaar`, the normalized Haar
 measure on the infinite adeles, which is twice Lebesgue measure at each complex place. Let `K` be
 an imaginary quadratic field, that is a number field of degree `2` with a complex place `w`, so
-that `K_∞ = K_w ≅ ℂ`. The unit square
-`Set.Ico 0 1 ×ℂ Set.Ico 0 1` at `w` (`unitSquare`) has `infiniteAdeleHaar` mass `2`
-(`infiniteAdeleHaar_unitSquare`), whereas Lebesgue measure `dx dy` gives the unit square in `ℂ`
-mass `1`.
+that `K_∞ = K_w ≅ ℂ`. The unit square `Set.Ico 0 1 ×ℂ Set.Ico 0 1` at `w` (`unitSquare`) has
+`infiniteAdeleHaar` mass `2` (`infiniteAdeleHaar_unitSquare`), whereas Lebesgue measure `dx dy`
+gives the unit square in `ℂ` mass `1` (`Complex.volume_reProdIm`).
 -/
 
 public section
@@ -27,12 +27,6 @@ open MeasureTheory Measure NumberField NumberField.InfinitePlace NumberField.mix
   TauCeti.GlobalNumberFields
 
 namespace TauCeti.Examples.ComplexPlaceHaar
-
-/-- Lebesgue measure `dx dy` gives the unit square `Set.Ico 0 1 ×ℂ Set.Ico 0 1` in `ℂ` mass `1`. -/
-private theorem volume_Ico_reProdIm_Ico : volume (Set.Ico (0 : ℝ) 1 ×ℂ Set.Ico 0 1) = 1 := by
-  refine (Complex.volume_preserving_equiv_real_prod.measure_preimage
-    (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet).trans ?_
-  simp [Measure.volume_eq_prod, Real.volume_Ico]
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -75,7 +69,7 @@ theorem infiniteAdeleHaar_unitSquare (hK : Module.finrank ℚ K = 2)
   -- That product has Lebesgue mass `1`.
   have hVol : volume (Set.univ ×ˢ Set.univ.pi fun _ ↦ Set.Ico 0 1 ×ℂ Set.Ico 0 1 :
       Set (mixedSpace K)) = 1 := by
-    simp [volume_eq_prod, volume_pi, volume_Ico_reProdIm_Ico]
+    simp [volume_eq_prod, volume_pi]
   rw [infiniteAdeleHaar_apply, hImage, hVol, h1]
   norm_num
 
