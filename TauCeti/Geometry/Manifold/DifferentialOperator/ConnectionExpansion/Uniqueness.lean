@@ -36,9 +36,10 @@ difference of the two families with a linear functional on `W_x` gives an expans
 operator into the trivial line bundle, whose leading coefficient vanishes; so its top coefficient
 vanishes and the expansion has one degree less.
 
-The symmetry cannot be dropped in any degree `j ≤ m`. For the trivial connections on the trivial
-bundle over `ℝ²`, the second covariant derivative is the symmetric second derivative, so the
-coefficient `T ↦ T(e₁, e₂) - T(e₂, e₁)` in degree `2` gives the zero operator.
+The symmetry cannot be dropped in general. It is automatic in degrees `0` and `1`, but not in
+degree `2`: for the trivial connections on the trivial bundle over `ℝ²`, the second covariant
+derivative is the symmetric second derivative, so the coefficient `T ↦ T(e₁, e₂) - T(e₂, e₁)` in
+degree `2` gives the zero operator.
 
 ## Main results
 
