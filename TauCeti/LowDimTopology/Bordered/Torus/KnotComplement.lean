@@ -277,10 +277,11 @@ private theorem mat₂_mul_mat₃ : mat₂ C n * mat₃ C n = 0 := by
       split_ifs <;> first | omega | simp
 
 /-- **The type `D` structure with framing `n` of the arrow data**, over the torus algebra: the basis
-`ξ` at `ι₀` and the chains at `ι₁`, with the coefficients of Lipshitz, Ozsváth and Thurston
-described in the module docstring and computed by the `typeD_coeff_*` lemmas. When the data are
-the simplified bases of `CFK⁻(K)` and `τ = τ(K)`, this is their type `D` structure of the
-complement of `K`. -/
+`ξ` at `ι₀` and the chains at `ι₁`, with the coefficients described in the module docstring and
+computed by the `typeD_coeff_*` lemmas. When the data come from simplified bases of `CFK⁻(K)` with
+`τ = τ(K)`, these are the coefficients of the construction of Lipshitz, Ozsváth and Thurston
+(Theorem A.11); the identification with the type `D` structure of the complement of `K` is not
+proved here. -/
 def typeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
     (oneStrandIdem R genusOne.pair) (C.Gen n) where
   idem := Sum.elim (fun _ ↦ Set.rangeFactorization genusOne.pair 0)
@@ -307,16 +308,9 @@ def typeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
       ext
       simp
     rw [hd, zero_add]
-    simp only [Matrix.add_mul, Matrix.mul_add, Matrix.map_smul_mul_map_smul,
-      oneStrandChord_mul_oneStrandChord, mat₁_mul_mat₂, mat₁_mul_mat₂₃, mat₁₂_mul_mat₃,
-      mat₂_mul_mat₃,
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (1 : Fin 4) ≠ 0),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (1 : Fin 4) ≠ 2),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 1),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 0),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1),
-      oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 2)]
+    simp (disch := decide) only [Matrix.add_mul, Matrix.mul_add, Matrix.map_smul_mul_map_smul,
+      oneStrandChord_mul_oneStrandChord, oneStrandChord_mul_oneStrandChord_of_ne, mat₁_mul_mat₂,
+      mat₁_mul_mat₂₃, mat₁₂_mul_mat₃, mat₂_mul_mat₃]
     ext
     simp
 
@@ -501,82 +495,27 @@ private theorem horizTarget_notMem_range (h : H) : C.horizTarget h ∉ Set.range
   rintro ⟨h', hh⟩
   exact C.horizTarget_ne_horizSource h h' hh.symm
 
-omit [Fintype V] [DecidableEq V] [DecidableEq H] in
-private theorem height_inl_le (a : G) :
-    height C n (.inl a) ≤ Finset.univ.sup C.horizLength + (n - 2 * C.tau).natAbs + 2 := by
-  simp only [height]
-  split_ifs <;> omega
-
 /-- The coefficients out of the knot complex increase the height. -/
 private theorem height_inl_lt (hP : C.basisChange = 1)
     (h : n < 2 * C.tau ∨ C.vertUnpaired ≠ C.horizUnpaired) {a : G} {y : C.Gen n}
     (hy : (C.typeD n).coeff (.inl a) y ≠ 0) : height C n (.inl a) < height C n y := by
   have hη := C.horizUnpaired_notMem_range
-  rcases y with b | ⟨v', k'⟩ | ⟨h', k'⟩ | j' <;>
-    simp only [typeD_coeff_inl_inl, typeD_coeff_inl_vertChain, typeD_coeff_inl_horizChain,
-      typeD_coeff_inl_unstableChain, hP, Units.val_one, inv_one, Matrix.one_apply, ne_eq,
-      ite_smul, one_smul, zero_smul, ite_eq_right_iff, and_imp, not_imp] at hy
-  · -- `ξ₀ → ρ₁₂ ⊗ η₀`, with `ξ₀ ≠ η₀`.
-    obtain ⟨hn, rfl, rfl, -⟩ := hy
-    have hξ : C.vertUnpaired ≠ C.horizUnpaired := h.resolve_left (by omega)
-    simp only [height, hη, hξ, ↓reduceIte]
-    split_ifs <;> omega
-  · exact (height_inl_le C n a).trans_lt (by simp only [height]; omega)
-  · -- `η s → ρ₃ ⊗ λ₀`
-    obtain ⟨hk, rfl, -⟩ := hy
-    simp only [height, Set.mem_range_self, ↓reduceIte]
-    omega
-  · rcases lt_trichotomy n (2 * C.tau) with hlt | heq | hgt
-    · exact (height_inl_le C n a).trans_lt
-        (by simp only [height, show ¬2 * C.tau < n by omega, ↓reduceIte]; omega)
-    · exact absurd j'.isLt (by simp [heq])
-    · -- `ξ₀ → ρ₁₂₃ ⊗ μ₀`, with `ξ₀ ≠ η₀`.
-      simp only [show ¬n < 2 * C.tau by omega, false_and, ↓reduceIte, add_zero, zero_add] at hy
-      obtain ⟨-, rfl, hj⟩ := (ite_ne_right_iff.mp hy).1
-      have hξ : C.vertUnpaired ≠ C.horizUnpaired := h.resolve_left (by omega)
-      simp only [height, hξ, hgt, ↓reduceIte]
-      split_ifs <;> omega
+  have hξ : 2 * C.tau ≤ n → C.vertUnpaired ≠ C.horizUnpaired := fun hn ↦ h.resolve_left (by omega)
+  contrapose! hy
+  rcases y with b | ⟨v', k'⟩ | ⟨h', k'⟩ | j' <;> simp [hP, Matrix.one_apply] <;> grind [height]
 
 /-- The coefficients out of the chains increase the height. -/
 private theorem height_inr_lt (hP : C.basisChange = 1) {x y : C.Gen n} (hx : x.isRight)
     (hy : (C.typeD n).coeff x y ≠ 0) : height C n x < height C n y := by
+  have hsup (h : H) := Finset.le_sup (f := C.horizLength) (Finset.mem_univ h)
+  have hη := C.horizUnpaired_notMem_range
+  have hT := C.horizTarget_notMem_range
+  have hTη := C.horizTarget_ne_horizUnpaired
+  contrapose! hy
   rcases x with a | ⟨v, k⟩ | ⟨h, k⟩ | j
   · simp at hx
-  all_goals rcases y with b | ⟨v', k'⟩ | ⟨h', k'⟩ | j' <;>
-    simp only [typeD_coeff_vertChain_inl, typeD_coeff_vertChain_vertChain,
-      typeD_coeff_vertChain_horizChain, typeD_coeff_vertChain_unstableChain,
-      typeD_coeff_horizChain_inl, typeD_coeff_horizChain_vertChain,
-      typeD_coeff_horizChain_horizChain, typeD_coeff_horizChain_unstableChain,
-      typeD_coeff_unstableChain_inl, typeD_coeff_unstableChain_vertChain,
-      typeD_coeff_unstableChain_horizChain, typeD_coeff_unstableChain_unstableChain, hP,
-      Units.val_one, Matrix.one_apply, ne_eq, ite_smul, one_smul, zero_smul, ite_eq_right_iff,
-      and_imp, not_imp, not_true_eq_false] at hy
-  · -- `κ_{k+1} → ρ₂₃ ⊗ κ_k`
-    obtain ⟨rfl, hk, -⟩ := hy
-    have := k.isLt
-    simp only [height]
-    omega
-  · -- `λ_{ℓ-1} → ρ₂ ⊗ η t`
-    obtain ⟨hk, rfl, -⟩ := hy
-    have := Finset.le_sup (f := C.horizLength) (Finset.mem_univ h)
-    simp only [height, C.horizTarget_notMem_range h, C.horizTarget_ne_horizUnpaired h,
-      ↓reduceIte]
-    omega
-  · -- `λ_k → ρ₂₃ ⊗ λ_{k+1}`
-    obtain ⟨rfl, hk, -⟩ := hy
-    simp only [height]
-    omega
-  · -- `μ_{m-1} → ρ₂ ⊗ η₀`
-    obtain ⟨hn, hj, rfl, -⟩ := hy
-    simp only [height, C.horizUnpaired_notMem_range, hn, ↓reduceIte]
-    omega
-  · -- `μ_{j+1} → ρ₂₃ ⊗ μ_j` or `μ_j → ρ₂₃ ⊗ μ_{j+1}`
-    obtain ⟨⟨hn, hj⟩ | ⟨hn, hj⟩, -⟩ := hy
-    · have := j.isLt
-      simp only [height, show ¬2 * C.tau < n by omega, ↓reduceIte]
-      omega
-    · simp only [height, hn, ↓reduceIte]
-      omega
+  all_goals rcases y with b | ⟨v', k'⟩ | ⟨h', k'⟩ | j' <;> simp [hP, Matrix.one_apply] <;>
+    grind [height]
 
 /-- **The type `D` structure is bounded** when the vertically and horizontally simplified bases
 coincide, unless the framing is at least `2τ` and the distinguished elements `ξ₀` and `η₀` agree.
@@ -637,17 +576,9 @@ theorem exists_reindex_typeD_unknot_neg_eq_torusChainTypeD (n : ℕ) :
         · exact v.elim
         · exact h.elim
         · rfl }
-  have hK' : (-((n : ℤ) + 1)).natAbs = n + 1 := by omega
   refine ⟨f.symm, TypeDStructure.ext (funext fun x ↦ ?_) (Matrix.ext fun x y ↦ ?_)⟩
   · cases x <;> simp [f]
-  · rcases x with _ | l <;> rcases y with _ | l' <;>
-      simp only [TypeDStructure.reindex_coeff, Equiv.symm_symm, f, Equiv.coe_fn_mk,
-        typeD_coeff_inl_inl, typeD_coeff_inl_unstableChain, typeD_coeff_unstableChain_inl,
-        typeD_coeff_unstableChain_unstableChain, unknot_tau, unknot_basisChange, mul_zero,
-        sub_zero, hK', Units.val_one, inv_one, Matrix.one_apply_eq, one_smul, Fin.val_cast,
-        and_true, true_and, torusChainTypeD_coeff_none_right, torusChainTypeD_coeff_none_some,
-        torusChainTypeD_coeff_some_some, Fin.ext_iff, Fin.val_last, Fin.val_zero] <;>
-      split_ifs <;> first | omega | simp
+  · rcases x with _ | l <;> rcases y with _ | l' <;> simp [f] <;> grind
 
 /-- **The unknot complement with framing `0`** is the type `D` structure `δ¹ x = ρ₁₂ ⊗ x`. -/
 theorem exists_reindex_typeD_unknot_zero_eq_torusRho₁₂TypeD :
