@@ -343,6 +343,15 @@ theorem depth_eq_depth_self_of_free (M : Type v) [AddCommGroup M] [Module R M] [
   rw [depth_eq_of_linearEquiv (b.equivFun.trans
     (LinearEquiv.funCongrLeft R R (Fintype.equivFin _).symm)), key _ Fintype.card_pos]
 
+/-- A finite free module, including the zero module, has depth at least that of the local ring. -/
+theorem depth_self_le_depth_of_free (M : Type v) [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] :
+    depth (ModuleCat.of R R) ≤ depth (ModuleCat.of R M) := by
+  rcases subsingleton_or_nontrivial M with hM | hM
+  · rw [depth_eq_top_of_subsingleton (ModuleCat.of R M)]
+    exact le_top
+  · exact (depth_eq_depth_self_of_free M).ge
+
 open CategoryTheory Abelian in
 /-- If `0 → K → F → M → 0` is a free presentation with `K` finite free and `K ⊆ 𝔪 F`, then
 `depth M + 1 ≤ depth K`. -/

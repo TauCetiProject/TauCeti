@@ -80,10 +80,8 @@ theorem exists_finiteResolution_free_of_depth_le_depth_add (M : ModuleCat.{u} R)
     have : Module.Finite R S.X₁ := inferInstanceAs (Module.Finite R (LinearMap.ker f))
     -- A finite free module has depth at least that of the ring.
     have hF : IsLocalRing.depth (ModuleCat.of R R) ≤
-        IsLocalRing.depth (ModuleCat.of R (Fin d → R)) := by
-      cases subsingleton_or_nontrivial (Fin d → R)
-      · simp only [IsLocalRing.depth, Ideal.depth_eq_top_of_subsingleton, le_top]
-      · exact (depth_eq_depth_self_of_free _).ge
+        IsLocalRing.depth (ModuleCat.of R (Fin d → R)) :=
+      depth_self_le_depth_of_free (Fin d → R)
     -- The depth lemma for `0 → ker f → Rᵈ → M → 0`.
     have hK := depth_min_snd_trd_add_one_le_fst_of_exact (LinearMap.ker f).subtype f
       (LinearMap.exact_subtype_ker_map f) (LinearMap.ker f).injective_subtype hf
