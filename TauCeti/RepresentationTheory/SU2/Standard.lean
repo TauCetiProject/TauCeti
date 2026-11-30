@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Restriction
 public import TauCeti.RepresentationTheory.FDRep.Basic
-public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.SU2.Basic
 
 /-!
@@ -119,13 +118,12 @@ private theorem stdFDRepConjLinearEquiv_symm_apply (g : SU2) (v : Fin 2 → ℂ)
 
 private theorem stdFDRepConjLinearEquiv_equivariant {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (h : H) (v : Fin 2 → ℂ) :
-    stdFDRepConjLinearEquiv g (stdRep K (((conjSubgroupEquiv g H).symm.trans
-        (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)) h) v) =
+    stdFDRepConjLinearEquiv g (stdRep K ((((MulAut.conj g).subgroupMap H).trans
+        (MulEquiv.subgroupCongr hK.symm)) h) v) =
       stdRep H h (stdFDRepConjLinearEquiv g v) := by
-  have hval : ((((conjSubgroupEquiv g H).symm.trans
-      (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm) h : K) : SU2)) =
-      g * h.val * g⁻¹ := by
-    simp only [MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, coe_conjSubgroupEquiv_symm_apply]
+  have hval : (((((MulAut.conj g).subgroupMap H).trans
+      (MulEquiv.subgroupCongr hK.symm) h : K) : SU2)) = g * h.val * g⁻¹ := by
+    simp [MulEquiv.coe_subgroupMap_apply]
   have hconj : g⁻¹ * (g * h.val * g⁻¹) = h.val * g⁻¹ := by rw [← mul_assoc, inv_mul_cancel_left]
   rw [stdRep_apply_eq, stdRep_apply_eq, hval, stdFDRepConjLinearEquiv_apply,
     stdFDRepConjLinearEquiv_apply, ← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp,
@@ -133,8 +131,8 @@ private theorem stdFDRepConjLinearEquiv_equivariant {H K : Subgroup SU2} {g : SU
 
 private noncomputable def stdFDRepConjEquiv {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) :
-    ((Action.res (FGModuleCat ℂ) ((((conjSubgroupEquiv g H).symm.trans
-        (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)) : H →* K))).obj
+    ((Action.res (FGModuleCat ℂ) ((((MulAut.conj g).subgroupMap H).trans
+        (MulEquiv.subgroupCongr hK.symm) : H →* K))).obj
       (stdFDRep K)) ≃ₗ[ℂ] stdFDRep H :=
   (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) _ (stdFDRep K)))).trans
     ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))).trans
@@ -163,13 +161,12 @@ private theorem stdFDRepConjEquiv_symm_apply {H K : Subgroup SU2} {g : SU2}
 `stdFDRep H`. -/
 noncomputable def stdFDRepConjIso {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) :
-    (Action.res (FGModuleCat ℂ) ((((conjSubgroupEquiv g H).symm.trans
-      (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)) : H →* K))).obj
+    (Action.res (FGModuleCat ℂ) ((((MulAut.conj g).subgroupMap H).trans
+      (MulEquiv.subgroupCongr hK.symm) : H →* K))).obj
       (stdFDRep K) ≅ stdFDRep H :=
   LinearEquiv.toFDRepIso (stdFDRepConjEquiv hK) fun h v ↦ by
     apply (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).injective
-    let φ : H →* K := (conjSubgroupEquiv g H).symm.trans
-      (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)
+    let φ : H →* K := ((MulAut.conj g).subgroupMap H).trans (MulEquiv.subgroupCongr hK.symm)
     rw [stdFDRep_def_intertwine, FDRep.res_ρ_eqToIso φ (stdFDRep K) h v]
     dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
     rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,

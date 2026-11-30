@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Semisimple.Finrank
 public import TauCeti.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Simple.Basic
-import TauCeti.RepresentationTheory.FDRep.DirectSum
+import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 
 /-!
 # Semisimple decompositions in `FDRep`
@@ -40,21 +40,12 @@ closed field `k` in which `|G|` is nonzero, every `W : FDRep k G` has dimension
 theorem finrank_eq_sum_finrankHom_mul_finrank {k : Type u} {G : Type v} [Field k] [IsAlgClosed k]
     [Group G] [NeZero (Nat.card G : k)] [Fintype (SimpleClasses (FDRep k G))] (W : FDRep k G) :
     Module.finrank k W = ∑ S : SimpleClasses (FDRep k G), S.finrankHom W * S.finrank := by
-  classical
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples W
-  let := hι; let := hf; let := hbf
-  rw [(FDRep.isoToLinearEquiv e).finrank_eq, FDRep.finrank_biproduct f]
-  have hsum : ∑ i : ι, Module.finrank k (f i) = ∑ i : ι, (SimpleClasses.classOf (f i)).finrank :=
-    Finset.sum_congr rfl fun i _ ↦ (SimpleClasses.finrank_classOf (f i)).symm
-  rw [hsum, ← Finset.sum_fiberwise (Finset.univ : Finset ι) fun i ↦ SimpleClasses.classOf (f i)]
-  refine Finset.sum_congr rfl fun S _ ↦ ?_
-  rw [Finset.sum_congr rfl fun i hi ↦ congrArg SimpleClasses.finrank (Finset.mem_filter.mp hi).2,
-    Finset.sum_const, smul_eq_mul]
-  have hcard : (Finset.univ.filter fun i : ι ↦ SimpleClasses.classOf (f i) = S).card =
-      S.finrankHom W := by
-    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-      ← simpleMultiplicities_apply_eq_card f e S, ← SimpleClasses.classOf_repr S,
-      ← finrank_hom_simple_eq_simpleMultiplicities k S.repr W, SimpleClasses.finrankHom_classOf]
-  rw [hcard]
+  have : Invertible (Nat.card G : k) := invertibleOfNonzero (NeZero.ne _)
+  rw [Representation.finrank_eq_sum_intrinsicMultiplicity_mul_characterDegree W.ρ,
+    ← Equiv.sum_comp (SimpleClasses.equivFinCardConjClasses k G).symm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [SimpleClasses.finrankHom_equivFinCardConjClasses_symm,
+    SimpleClasses.equivFinCardConjClasses_symm_apply, SimpleClasses.finrank_classOf,
+    FDRep.finrank_of, Module.finrank_fin_fun]
 
 end FDRep

@@ -19,19 +19,19 @@ For a nontrivial finite group `G` and a faithful two-dimensional complex represe
 `SimpleClasses (FDRep ℂ G)` form `2I - C` for the Cartan matrix `C` of a valid affine simply-laced
 Dynkin diagram (`Aₙ` for `n ≥ 1`, `Dₙ` for `n ≥ 4`, or `E₆`, `E₇`, `E₈`), with the irreducible
 dimensions as marks and the trivial representation at `t.affineNode` (McKay 1980). Following
-Steinberg (1985), `TauCeti.exists_isMcKayLabelling` proves this directly from symmetry,
+Steinberg (1985), `FDRep.exists_isMcKayLabelling` proves this directly from symmetry,
 loop-freeness, the eigenvector equation `M *ᵥ δ = 2 • δ` (so the integer cast of `δ` is a null
 vector of `2I - M.map Nat.cast`), and reachability to the trivial class via
 `Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul`.
 
 ## Main definitions and results
 
-* `TauCeti.IsMcKayLabelling`: affine ADE labelling of `SimpleClasses (FDRep ℂ G)` relative to `V`,
-  characterized by `TauCeti.isMcKayLabelling_iff` and `TauCeti.isMcKayLabelling_iff_mckayMatrix`,
-  with transport along `Iso` and `MulEquiv` (`TauCeti.IsMcKayLabelling.of_iso`,
-  `TauCeti.isMcKayLabelling_res_iff`, `TauCeti.IsMcKayLabelling.res`,
-  `TauCeti.IsMcKayLabelling.of_mulEquiv`).
-* `TauCeti.exists_isMcKayLabelling` and `TauCeti.IsMcKayLabelling.type_eq_of_valid`: existence and
+* `FDRep.IsMcKayLabelling`: affine ADE labelling of `TauCeti.SimpleClasses (FDRep ℂ G)` relative
+  to `V`, characterized by `FDRep.isMcKayLabelling_iff` and
+  `FDRep.isMcKayLabelling_iff_mckayMatrix`, with transport along `Iso` and `MulEquiv`
+  (`FDRep.IsMcKayLabelling.of_iso`, `FDRep.isMcKayLabelling_res_iff`,
+  `FDRep.IsMcKayLabelling.res`, `FDRep.IsMcKayLabelling.of_mulEquiv`).
+* `FDRep.exists_isMcKayLabelling` and `FDRep.IsMcKayLabelling.type_eq_of_valid`: existence and
   uniqueness of the valid affine diagram `t`.
 
 ## References
@@ -44,18 +44,18 @@ vector of `2I - M.map Nat.cast`), and reachability to the trivial class via
 
 public section
 
-open CategoryTheory MonoidalCategory Finset
+open CategoryTheory MonoidalCategory Finset TauCeti
 
 universe u v
 
-namespace TauCeti
+namespace FDRep
 
 /-- A **McKay labelling** of the simple complex representations of `G` by an affine simply-laced
-diagram `t`, relative to `V`: a bijection `e` from `SimpleClasses (FDRep ℂ G)` to `Fin t.nodes`
-such that `dim_ℂ Hom_G(X, V ⊗ Y) = 2 δ_{e [X], e [Y]} - C_{e [X], e [Y]}`,
+diagram `t`, relative to `V`: a bijection `e` from `TauCeti.SimpleClasses (FDRep ℂ G)` to
+`Fin t.nodes` such that `dim_ℂ Hom_G(X, V ⊗ Y) = 2 δ_{e [X], e [Y]} - C_{e [X], e [Y]}`,
 `dim_ℂ X = t.marks (e [X])`, and any simple trivial representation sits at `t.affineNode`. -/
-def IsMcKayLabelling {G : Type u} [Group G] (V : FDRep ℂ G) (t : TauCeti.AffineDynkinType)
-    (e : TauCeti.SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes) : Prop :=
+def IsMcKayLabelling {G : Type u} [Group G] (V : FDRep ℂ G) (t : AffineDynkinType)
+    (e : SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes) : Prop :=
   (∀ (X Y : FDRep ℂ G) [Simple X] [Simple Y],
       (Module.finrank ℂ (X ⟶ V ⊗ Y) : ℤ) =
         2 * (if e (SimpleClasses.classOf X) = e (SimpleClasses.classOf Y) then 1 else 0) -
@@ -65,7 +65,7 @@ def IsMcKayLabelling {G : Type u} [Group G] (V : FDRep ℂ G) (t : TauCeti.Affin
     ∀ (X : FDRep ℂ G) [Simple X], (∀ g : G, X.ρ g = 1) →
       e (SimpleClasses.classOf X) = t.affineNode
 
-/-- Defining characterization of `TauCeti.IsMcKayLabelling` on simple objects of `FDRep ℂ G`. -/
+/-- Defining characterization of `FDRep.IsMcKayLabelling` on simple objects of `FDRep ℂ G`. -/
 theorem isMcKayLabelling_iff {G : Type u} [Group G] (V : FDRep ℂ G)
     (t : AffineDynkinType) (e : SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes) :
     IsMcKayLabelling V t e ↔
@@ -153,8 +153,8 @@ theorem type_eq_of_valid {t₁ t₂ : AffineDynkinType}
 
 end IsMcKayLabelling
 
-/-- `TauCeti.IsMcKayLabelling V t e` is equivalent to the three isomorphism-class identities on
-`V.mckayMatrix`, `SimpleClasses.finrank`, and `SimpleClasses.trivial ℂ G`. -/
+/-- `FDRep.IsMcKayLabelling V t e` is equivalent to the three isomorphism-class identities on
+`V.mckayMatrix`, `TauCeti.SimpleClasses.finrank`, and `TauCeti.SimpleClasses.trivial ℂ G`. -/
 theorem isMcKayLabelling_iff_mckayMatrix {G : Type u} [Group G] (V : FDRep ℂ G)
     (t : AffineDynkinType) (e : SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes) :
     IsMcKayLabelling V t e ↔
@@ -184,7 +184,7 @@ theorem isMcKayLabelling_congr {G : Type u} [Group G] {V₁ V₂ : FDRep ℂ G} 
   ⟨fun h ↦ h.of_iso iso, fun h ↦ h.of_iso iso.symm⟩
 
 /-- Restricting along a group isomorphism `φ : G₁ ≃* G₂` preserves McKay labellings via
-`SimpleClasses.equiv (Action.resEquiv (FGModuleCat ℂ) φ)`. -/
+`TauCeti.SimpleClasses.equiv (CategoryTheory.Action.resEquiv (FGModuleCat ℂ) φ)`. -/
 theorem isMcKayLabelling_res_iff {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group G₂]
     (φ : G₁ ≃* G₂) (V : FDRep ℂ G₂) (t : AffineDynkinType)
     (e : SimpleClasses (FDRep ℂ G₂) ≃ Fin t.nodes) :
@@ -204,7 +204,7 @@ theorem isMcKayLabelling_res_iff {G₁ : Type u} {G₂ : Type v} [Group G₁] [G
       Equiv.symm_apply_apply]
 
 /-- Transport a McKay labelling of `V : FDRep ℂ G₂` along a group isomorphism `φ : G₁ ≃* G₂` to
-the restricted representation `(Action.res (FGModuleCat ℂ) (φ : G₁ →* G₂)).obj V`. -/
+the restricted representation `(CategoryTheory.Action.res (FGModuleCat ℂ) (φ : G₁ →* G₂)).obj V`. -/
 theorem IsMcKayLabelling.res {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group G₂]
     (φ : G₁ ≃* G₂) {V : FDRep ℂ G₂} {t : AffineDynkinType}
     {e : SimpleClasses (FDRep ℂ G₂) ≃ Fin t.nodes} (h : IsMcKayLabelling V t e) :
@@ -213,7 +213,7 @@ theorem IsMcKayLabelling.res {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group
   (isMcKayLabelling_res_iff φ V t e).mpr h
 
 /-- Transport a McKay labelling along a group isomorphism `φ : G₁ ≃* G₂` and an intertwiner
-`(Action.res (FGModuleCat ℂ) (φ : G₁ →* G₂)).obj V₂ ≅ V₁`. -/
+`(CategoryTheory.Action.res (FGModuleCat ℂ) (φ : G₁ →* G₂)).obj V₂ ≅ V₁`. -/
 theorem IsMcKayLabelling.of_mulEquiv {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group G₂]
     (φ : G₁ ≃* G₂) {V₁ : FDRep ℂ G₁} {V₂ : FDRep ℂ G₂}
     (iso : (Action.res (FGModuleCat ℂ) (φ : G₁ →* G₂)).obj V₂ ≅ V₁)
@@ -231,7 +231,7 @@ affine node. -/
 theorem exists_isMcKayLabelling {G : Type u} [Group G] [Finite G] [Nontrivial G]
     (V : FDRep ℂ G) (hdim : Module.finrank ℂ V = 2) (hfaithful : Function.Injective V.ρ)
     (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) :
-    ∃ (t : TauCeti.AffineDynkinType) (e : TauCeti.SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes),
+    ∃ (t : AffineDynkinType) (e : SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes),
       t.Valid ∧ IsMcKayLabelling V t e := by
   classical
   have : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -246,4 +246,4 @@ theorem exists_isMcKayLabelling {G : Type u} [Group G] [Finite G] [Nontrivial G]
       (hdim ▸ FDRep.mckayMatrix_mulVec_finrank V)
   exact ⟨t, e, ht, (isMcKayLabelling_iff_mckayMatrix V t e).mpr hLab⟩
 
-end TauCeti
+end FDRep

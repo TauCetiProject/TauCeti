@@ -197,12 +197,6 @@ noncomputable def tensorPowerZeroIsoTensorUnit (V : FDRep k G) :
     rw [FDRep.of_ρ', FDRep.tensorUnit_ρ, Representation.tensorPower_zero_apply,
       LinearMap.id_apply, LinearMap.id_apply]
 
-private theorem isoToLinearEquiv_eqToIso_tensorPower_def_symm (V : FDRep k G) (n : ℕ)
-    (x : ⨂[k]^n V) :
-    isoToLinearEquiv (eqToIso (tensorPower_def V n)).symm x = (V.tensorPowerEquiv n).symm x := by
-  rw [isoToLinearEquiv_symm, ← toLinearEquiv_tensorPowerEquiv,
-    ← _root_.Representation.Equiv.coe_symm]
-
 /-- Underlying linear equivalence of `tensorPowerZeroIsoTensorUnit`, phrased via
 `V.tensorPowerEquiv 0`. -/
 private theorem isoToLinearEquiv_tensorPowerZeroIsoTensorUnit (V : FDRep k G) :
@@ -278,7 +272,8 @@ theorem isoToLinearEquiv_tensorPowerSuccIso_tprod (V : FDRep k G) (n : ℕ)
     _root_.Representation.Equiv.coe_toIntertwiningMap,
     _root_.Representation.Equiv.apply_symm_apply]
   rw [_root_.Representation.tensorPowerSuccEquiv_tprod,
-    FDRep.isoToLinearEquiv_whiskerLeftIso_tmul, isoToLinearEquiv_eqToIso_tensorPower_def_symm]
+    FDRep.isoToLinearEquiv_whiskerLeftIso_tmul, isoToLinearEquiv_symm,
+    ← toLinearEquiv_tensorPowerEquiv, ← _root_.Representation.Equiv.coe_symm]
 
 /-- Prepending a factor to a pure tensor via the inverse of `tensorPowerSuccIso`. -/
 -- Match before `Action.tensorObj_V` rewrites `(V ⊗ V.tensorPower n).V`.

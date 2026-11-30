@@ -71,10 +71,9 @@ does not drag in the semisimple isotypic-component theory that only the comparis
 * `Rep.simple_of_isIrreducible` and `Rep.isIrreducible_of_simple`: the two directions as an
   instance and a theorem, respectively.
 * `FDRep.simple_iff_isIrreducible`: the same for `FDRep k G`.
-* `FDRep.simple_of_isIrreducible`, `FDRep.simple_of`, `FDRep.simple_of_trivial`,
-  `FDRep.simple_tensorUnit`, and `FDRep.isIrreducible_of_simple`: the corresponding instances (for
-  an object of `FDRep k G`, `FDRep.of ρ`, the trivial representation, and `𝟙_ (FDRep k G)`) and
-  theorem for `FDRep`.
+* `FDRep.simple_of_isIrreducible`, `FDRep.simple_of`, `FDRep.simple_tensorUnit`, and
+  `FDRep.isIrreducible_of_simple`: the corresponding instances (for an object of `FDRep k G`,
+  `FDRep.of ρ`, and `𝟙_ (FDRep k G)`) and theorem for `FDRep`.
 * `FDRep.isSimpleModule_asModule_of_simple`: the instance making Mathlib's simple-module API on
   `X.ρ.asModule` available from `Simple X` alone.
 * `TauCeti.SimpleClasses.equiv_actionResEquiv_symm` and friends: behaviour of
@@ -188,15 +187,10 @@ instance FDRep.isSimpleModule_asModule_of_simple (X : FDRep k G) [Simple X] :
   haveI := FDRep.isIrreducible_of_simple X
   inferInstance
 
-/-- The one-dimensional trivial representation on `k` is a simple object of `FDRep k G`. -/
-instance FDRep.simple_of_trivial :
-    Simple (FDRep.of (_root_.Representation.trivial k G k)) :=
-  FDRep.simple_of _
-
 open MonoidalCategory in
 /-- The monoidal unit `𝟙_ (FDRep k G)` is a simple object of `FDRep k G`. -/
 instance FDRep.simple_tensorUnit : Simple (𝟙_ (FDRep k G)) :=
-  FDRep.of_trivial k G ▸ FDRep.simple_of_trivial
+  FDRep.of_trivial k G ▸ FDRep.simple_of (_root_.Representation.trivial k G k)
 
 end FDRep
 
@@ -214,11 +208,13 @@ instance _root_.FDRep.simple_res (φ : G₁ ≃* G₂) (X : FDRep k G₂) [Simpl
 
 namespace SimpleClasses
 
-/-- Applying `(SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).symm` equals
-applying `SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm)`. -/
-theorem equiv_actionResEquiv_symm_apply (φ : G₁ ≃* G₂) (S : SimpleClasses (FDRep k G₁)) :
-    (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).symm S =
-      equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm) S := by
+/-- The inverse equivalence of `SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ)` is
+`SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm)`. -/
+@[simp]
+theorem equiv_actionResEquiv_symm (φ : G₁ ≃* G₂) :
+    (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).symm =
+      equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm) := by
+  refine Equiv.ext fun S ↦ ?_
   induction S using SimpleClasses.ind with | h Y =>
     apply (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).injective
     simp only [Equiv.apply_symm_apply, equiv_apply_classOf]
@@ -229,14 +225,6 @@ theorem equiv_actionResEquiv_symm_apply (φ : G₁ ≃* G₂) (S : SimpleClasses
       _root_.CategoryTheory.simple_obj (Action.resEquiv (FGModuleCat.{u} k) φ).functor _
     exact (classOf_eq_iff_nonempty_iso _ _).mpr
       ⟨((Action.resEquiv (FGModuleCat.{u} k) φ).counitIso.app Y).symm⟩
-
-/-- The inverse equivalence of `SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ)` is
-`SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm)`. -/
-@[simp]
-theorem equiv_actionResEquiv_symm (φ : G₁ ≃* G₂) :
-    (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).symm =
-      equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm) :=
-  Equiv.ext (equiv_actionResEquiv_symm_apply φ)
 
 /-- Restricting along the identity monoid isomorphism is the identity equivalence on simple
 isomorphism classes. -/
