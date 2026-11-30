@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.Mixed
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -343,18 +344,9 @@ theorem mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv {E' : Type*} [Nor
         ContinuousMultilinearMap.norm_compContinuous_linearIsometryEquiv g fun _ ↦ L
     have hG : V.mixedIteratedFDeriv n a (f ∘ L) = fun x ↦ Φ (G (L x)) :=
       funext fun x ↦ V.mixedIteratedFDeriv_comp_right L n a f x
-    rw [← toReal_eLpNorm, ← toReal_eLpNorm, hG]
-    by_cases hm : AEStronglyMeasurable G volume
-    · have h₁ : AEStronglyMeasurable (G ∘ L) volume := hm.comp_measurePreserving hL
-      have hc : eLpNorm (fun x ↦ Φ (G (L x))) 2 volume = eLpNorm (G ∘ L) 2 volume :=
-        eLpNorm_congr_norm_ae (hΦ.continuous.comp_aestronglyMeasurable h₁) h₁
-          (.of_forall fun x ↦ hΦ.norm_map_of_map_zero (by ext; simp [Φ]) _)
-      rw [hc, ← hme.eLpNorm_map_measure, hL.map_eq]
-    · -- Neither side is a.e. strongly measurable, so both `Lᵖ` norms are the junk value.
-      have h₁ : ¬AEStronglyMeasurable (fun x ↦ Φ (G (L x))) volume := by
-        rw [hΦ.isEmbedding.aestronglyMeasurable_comp_iff]
-        exact fun h ↦ hm ((hL.aestronglyMeasurable_comp_iff hme).1 h)
-      rw [eLpNorm_of_not_aestronglyMeasurable h₁, eLpNorm_of_not_aestronglyMeasurable hm]
+    rw [← toReal_eLpNorm, ← toReal_eLpNorm, hG,
+      hΦ.eLpNorm_comp_of_map_zero (by ext; simp [Φ]) fun x ↦ G (L x),
+      ← Function.comp_def G L, ← hme.eLpNorm_map_measure, hL.map_eq]
   simp only [mixedSemiclassicalSobolevNorm_def, hl, LinearEquiv.finrank_map_eq]
 
 /-- **The mixed norm along the whole space is the isotropic semiclassical norm.** When every
@@ -366,10 +358,10 @@ theorem mixedSemiclassicalSobolevNorm_top (j : ℕ) (h : ℝ) (f : E → F) :
   rw [mixedSemiclassicalSobolevNorm_def, TauCeti.semiclassicalSobolevNorm_def, finrank_top]
   congr 1
   refine sum_congr rfl fun n _ ↦ ?_
-  rw [sum_range_succ', sum_eq_zero fun a _ ↦ ?_, zero_add]
+  rw [sum_range_succ', sum_eq_zero fun a ha ↦ ?_, zero_add]
   · simp [funext (mixedIteratedFDeriv_top_zero n f)]
   · rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp at *
+    · simp at ha
     · simp [funext (mixedIteratedFDeriv_top_eq_zero_of_pos hn a.succ_pos f)]
 
 /-- **Change of variables under the normal dilation.** Composing with the normal dilation by

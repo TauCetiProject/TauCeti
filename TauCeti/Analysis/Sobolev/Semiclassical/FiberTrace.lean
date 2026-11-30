@@ -99,9 +99,9 @@ private theorem mixedSemiclassicalSobolevNorm_fiber_eq_of_subsingleton (V : Subm
     ext y
     exact congrArg u ((congrArg (WithLp.toLp 2 ∘ (·, y)) (Subsingleton.elim b 0)).trans
       (WithLp.inrL2_apply ℝ B E y).symm)
-  -- `L` is built from `inrL2`, so its underlying linear map is `inrL2` by construction.
   rw [hu, V.mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv L
-    (W := V.map (WithLp.inrL2 ℝ B E).toLinearMap) rfl]
+    (W := V.map (WithLp.inrL2 ℝ B E).toLinearMap) (congrArg (V.map ·) (LinearMap.ext fun y ↦
+      (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) y).trans (by simp)))]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- A unit vector `e` of the base splits the tube `B × E` isometrically as
@@ -124,11 +124,12 @@ private theorem exists_linearIsometryEquiv_tube (V : Submodule ℝ E) {B : Type*
       (LinearIsometryEquiv.withLpProdAssoc 2 ℝ ℝ (ℝ ∙ e)ᗮ E)
   have hΦs (z : WithLp 2 (ℝ × WithLp 2 ((ℝ ∙ e)ᗮ × E))) : Φ.symm z =
       WithLp.toLp 2 (ψ.symm (WithLp.toLp 2 (z.fst, z.snd.fst)), z.snd.snd) := by
+    -- The second factor is moved by the identity isometry.
+    have hrefl (y : E) : (LinearIsometryEquiv.refl ℝ E).symm y = y :=
+      (LinearIsometryEquiv.refl ℝ E).symm_apply_eq.2 (by simp)
     simp only [Φ, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
       LinearIsometryEquiv.withLpProdAssoc_symm_apply,
-      LinearIsometryEquiv.withLpProdCongr_symm_apply]
-    -- The second factor is moved by the identity isometry.
-    rfl
+      LinearIsometryEquiv.withLpProdCongr_symm_apply, hrefl, WithLp.toLp_fst, WithLp.toLp_snd]
   refine ⟨Φ, ?_, fun b ↦ ⟨(ψ b).fst, (ψ b).snd, fun y ↦ ?_⟩⟩
   · simp only [map_inrL2_eq_comap_bot_prod]
     ext z
@@ -178,8 +179,7 @@ private theorem mixedSemiclassicalSobolevNorm_fiber_le_aux (V : Submodule ℝ E)
       ext y
       simp [U, hab]
     rw [hres, prod_range_succ, mul_assoc, ← add_assoc]
-    refine (ih hB' hU' hUc' b').trans (mul_le_mul_of_nonneg_left ?_
-      (prod_nonneg fun i _ ↦ by positivity))
+    refine (ih hB' hU' hUc' b').trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
     simpa [U, Function.comp_assoc] using htr
 
 variable {B : Type*} [NormedAddCommGroup B] [InnerProductSpace ℝ B] [FiniteDimensional ℝ B]
@@ -245,7 +245,7 @@ theorem bddAbove_mixedSemiclassicalSobolevNorm_localization_fiber
   refine ⟨(∏ i ∈ range (finrank ℝ B), ((j + i + 1 : ℝ) * 2 ^ (j + i + 2))) * M,
     Set.forall_mem_range.2 fun x ↦ ?_⟩
   exact (V.mixedSemiclassicalSobolevNorm_localization_fiber_le hη hηc hf hh b x).trans
-    (mul_le_mul_of_nonneg_left (hM (Set.mem_range_self _)) (prod_nonneg fun _ _ ↦ by positivity))
+    (mul_le_mul_of_nonneg_left (hM (Set.mem_range_self _)) (by positivity))
 
 /-- **The fibre trace for the uniformly local mixed norms, uniformly in the scale.** Let `V` be a
 subspace of `E`, read as the normal directions of the tube `B × E`, `m = dim B`. For `h > 0`, a
@@ -269,7 +269,7 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_fiber_le
     (V.mixedSemiclassicalSobolevNorm_localization_fiber_le hη hηc hf hh b x).trans
       (mul_le_mul_of_nonneg_left
         (mixedSemiclassicalSobolevNorm_le_uniformlyLocalMixedSemiclassicalSobolevNorm _ hb _)
-        (prod_nonneg fun _ _ ↦ by positivity))
+        (by positivity))
 
 end Fiber
 
