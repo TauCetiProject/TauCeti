@@ -575,7 +575,7 @@ theorem smoothVanishingIdeal_eq_span {E : Type*} [NormedAddCommGroup E] [NormedS
   apply le_antisymm
   · intro f hf
     rw [mem_smoothVanishingIdeal_iff] at hf
-    obtain ⟨a, -, h⟩ := f.sub_algebraMap_eq_sum_mul_sub_algebraMap x b
+    obtain ⟨a, -, h⟩ := f.exists_sub_algebraMap_eq_sum_mul_sub_algebraMap x b
     rw [hf, map_zero, sub_zero] at h
     rw [h]
     exact sum_mem fun i _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, by simp⟩)

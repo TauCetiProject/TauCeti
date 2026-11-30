@@ -22,8 +22,8 @@ subtracting its Taylor polynomial of order `n` at `x`, it is a combination of th
 ## Main results
 
 * `ContMDiffMap.exists_hadamard_coords`: Hadamard's lemma in the coordinates of a finite basis.
-* `ContMDiffMap.sub_algebraMap_eq_sum_mul_sub_algebraMap`: the coordinate identity in the algebra
-  of smooth functions, using `Module.Basis.smoothCoord`.
+* `ContMDiffMap.exists_sub_algebraMap_eq_sum_mul_sub_algebraMap`: the coordinate identity in the
+  algebra of smooth functions, using `Module.Basis.smoothCoord`.
 * `ContMDiffMap.exists_taylor_coords`: Taylor's formula of order `n` with the remainder written
   in the same coordinates.
 -/
@@ -65,11 +65,10 @@ theorem exists_hadamard_coords {E : Type*} [NormedAddCommGroup E]
         simp [mul_comm]
 
 /-- **Bundled Hadamard identity.** For a smooth real-valued function `f` on a finite-dimensional
-real normed space, `f - f x` is a sum of the coordinate differences of the basis `b` times smooth
-coefficients. At `x`, those coefficients are the directional derivatives along `b`. This is the
-finite-dimensional Hadamard lemma; see Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 2.2.
-Its pointwise factorization is provided by `ContMDiffMap.exists_hadamard_coords`. -/
-theorem sub_algebraMap_eq_sum_mul_sub_algebraMap {E : Type*} [NormedAddCommGroup E]
+real normed space, `f - f x` is a sum of basis-coordinate differences with smooth coefficients.
+At `x`, those coefficients are the directional derivatives along the basis. The pointwise
+factorization is provided by `ContMDiffMap.exists_hadamard_coords`. -/
+theorem exists_sub_algebraMap_eq_sum_mul_sub_algebraMap {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
     (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) (x : E) (b : Module.Basis ι ℝ E) :
     ∃ a : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯,
