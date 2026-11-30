@@ -16,11 +16,13 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 /-!
 # Coordinates of tangent fields along curves
 
-For a tangent field along a curve, the coordinate readings `TauCeti.Manifold.sectionCoord` in the
-preferred tangent-bundle trivializations at two points differ by the tangent coordinate change
-between the two charts, wherever the curve lies in both base sets
-(`TauCeti.Manifold.sectionCoord_coordChange`, stated for tangent fields along any map). This gives
-the derivative of the reading in a fixed chart along the curve.
+This file computes the derivative along a curve of the coordinate reading
+`TauCeti.Manifold.sectionCoord` of a tangent field in a fixed chart
+(`TauCeti.Manifold.derivWithin_sectionCoord_eq`). The proof differentiates the chart-change
+relation `TauCeti.Manifold.sectionCoord_coordChange`, proved for tangent fields along any map in
+`TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent`: readings in the preferred
+tangent-bundle trivializations at two points differ by the tangent coordinate change between the
+two charts, wherever the curve lies in both base sets.
 
 Transporting a tangent field along `γ` by the differential of a map `f` which is `C^n` at the base
 point, with `2 ≤ n`, gives a tangent field along `f ∘ γ`, and differentiability in local
