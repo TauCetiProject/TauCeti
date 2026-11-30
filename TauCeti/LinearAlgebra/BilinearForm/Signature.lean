@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Real
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -69,19 +70,6 @@ open LinearMap (BilinForm)
 open Module
 
 section OrderedFieldBridge
-
-section Semiring
-
-variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
-
-/-- Restricting a bilinear form to a submodule commutes with taking its associated quadratic map. -/
-@[simp]
-theorem toQuadraticMap_restrict (B : BilinForm R V) (W : Submodule R V) :
-    (B.restrict W).toQuadraticMap = B.toQuadraticMap.restrict W := by
-  ext x
-  rfl
-
-end Semiring
 
 section LinearOrder
 
@@ -261,22 +249,6 @@ theorem IsSymm.equivalent_realSignature {B : BilinForm ℝ V} (hB : B.IsSymm)
       (_root_.sigNeg B.toQuadraticMap)) :=
   (hB.equivalent_realSignature_iff hnd _ _).mpr ⟨rfl, rfl⟩
 
-omit [FiniteDimensional ℝ V] in
-private theorem exists_basis_toMatrix_eq_diagonal_of_equivalent {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {B : BilinForm ℝ V} {w : ι → ℝ}
-    (hequiv : B.Equivalent (Matrix.toBilin' (Matrix.diagonal w))) :
-    ∃ b : Basis ι ℝ V, B.toMatrix b = Matrix.diagonal w ∧ B.iIsOrtho b := by
-  obtain ⟨e⟩ := hequiv
-  let b : Basis ι ℝ V := (Pi.basisFun ℝ ι).map e.symm.toLinearEquiv
-  have hval (i j : ι) : B (b i) (b j) = Matrix.diagonal w i j := by
-    simp only [b, Basis.map_apply, Pi.basisFun_apply, IsometryEquiv.coe_toLinearEquiv,
-      e.symm.map_app, Matrix.toBilin'_single]
-  refine ⟨b, ?_, fun i j hij ↦ ?_⟩
-  · ext i j
-    rw [toMatrix_apply, hval]
-  · dsimp [Function.onFun]
-    rw [hval, Matrix.diagonal_apply_ne _ hij]
-
 /-- Every nondegenerate real symmetric bilinear form admits an orthogonal basis indexed by
 `Fin p ⊕ Fin q` with diagonal values `1` and `-1`. -/
 theorem IsSymm.exists_basis_toMatrix_eq_diagonal_sumElim {B : BilinForm ℝ V} (hB : B.IsSymm)
@@ -345,8 +317,8 @@ theorem eventually_sigPos_toBilinForm_eq_of_continuousAt {X : Type*} [Topologica
   have hq (z : X) :
       _root_.sigNeg (((-1 : ℝ) • V z).toBilinForm.toQuadraticMap) =
         _root_.sigPos (V z).toBilinForm.toQuadraticMap := by
-    change _root_.sigNeg ((-1 : ℝ) • (V z).toBilinForm).toQuadraticMap = _
-    rw [LinearMap.BilinMap.toQuadraticMap_smul, QuadraticForm.sigNeg_smul_of_neg _ (by norm_num)]
+    rw [ContinuousLinearMap.toBilinForm_smul, LinearMap.BilinMap.toQuadraticMap_smul,
+      QuadraticForm.sigNeg_smul_of_neg _ (by norm_num)]
   simpa only [hq] using hy
 
 /-- Along a family of continuous bilinear forms that is continuous, symmetric, and nondegenerate

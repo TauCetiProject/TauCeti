@@ -45,6 +45,8 @@ maps valued in an arbitrary module.
 * `TauCeti.BilinForm.nondegenerate_neg_iff`: negating a bilinear form preserves nondegeneracy.
 * `Module.Basis.dualBasis_smul_apply`: the dual basis of a scalar multiple of a form.
 * `LinearMap.BilinForm.restrict_eq_compl₁₂`: restriction is pullback along inclusion.
+* `LinearMap.BilinForm.toQuadraticMap_restrict`: restricting a bilinear form commutes with taking
+  its associated quadratic map.
 * `LinearMap.BilinForm.anisotropic_toQuadraticMap_iff`: anisotropy is diagonal vanishing
   only at zero.
 * `LinearMap.BilinForm.nondegenerate_of_anisotropic`: an anisotropic diagonal implies
@@ -61,6 +63,7 @@ maps valued in an arbitrary module.
   by a regular element `a` is `a` times a form.
 * `LinearMap.BilinForm.eq_of_smul_eq`: rescaling by a left-regular element determines a bilinear
   form uniquely.
+* `LinearMap.BilinForm.toDual_symm_neg`: the inverse duality of `-B` negates that of `B`.
 * `LinearMap.BilinForm.IsRefl.compl₁₂`: pullback preserves reflexivity.
 * `LinearMap.BilinForm.IsSymm.compl₁₂`: pullback preserves symmetry.
 * `LinearMap.BilinForm.IsSymm.apply_add_self`: polarization of a symmetric bilinear form.
@@ -137,6 +140,14 @@ theorem IsAlt.add_flip_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M] 
 theorem restrict_eq_compl₁₂ {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     (B : LinearMap.BilinForm R M) (W : Submodule R M) :
     B.restrict W = B.compl₁₂ W.subtype W.subtype := by
+  rfl
+
+/-- Restricting a bilinear form to a submodule commutes with taking its associated quadratic map. -/
+@[simp]
+theorem toQuadraticMap_restrict {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (B : LinearMap.BilinForm R M) (W : Submodule R M) :
+    (B.restrict W).toQuadraticMap = B.toQuadraticMap.restrict W := by
+  ext x
   rfl
 
 /-- The diagonal of a bilinear form is anisotropic exactly when it vanishes only at zero. -/
@@ -231,6 +242,17 @@ theorem inf_eq_bot_of_forall_apply_self_eq_zero {R M : Type*} [CommSemiring R] [
     (hN : ∀ x ∈ N, x ≠ 0 → B x x ≠ 0) (hW : ∀ x ∈ W, B x x = 0) : N ⊓ W = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx0 ↦
     hN x (Submodule.mem_inf.1 hx).1 hx0 (hW x (Submodule.mem_inf.1 hx).2)
+
+/-- Applying the inverse duality of `-B` to a covector negates the inverse duality of `B`. -/
+theorem toDual_symm_neg {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hnd : B.Nondegenerate)
+    (hndNeg : (-B).Nondegenerate) (ξ : Module.Dual K V) :
+    ((-B).toDual hndNeg).symm ξ = -((B.toDual hnd).symm ξ) := by
+  apply ((-B).toDual hndNeg).injective
+  rw [LinearEquiv.apply_symm_apply]
+  ext x
+  simp only [map_neg, LinearMap.neg_apply, toDual_def, neg_neg,
+    BilinForm.apply_toDual_symm_apply]
 
 end LinearMap.BilinForm
 

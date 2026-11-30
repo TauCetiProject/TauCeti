@@ -26,20 +26,16 @@ subspaces, hyperplane duality and null-hyperplane quotient signatures, sharp adm
 
 ## Main results
 
-* `LinearMap.BilinForm.IsRefl.map_subtype_ker_restrict_eq_inf_orthogonal`: for a reflexive form,
-  the radical of `B.restrict W` inside `V` is `W ⊓ B.orthogonal W`.
-* `LinearMap.BilinForm.IsSymm.sigPos_restrict_add_sigPos_restrict_orthogonal` and
+* `LinearMap.BilinForm.IsSymm.equivalent_prod_restrict_orthogonal`,
+  `LinearMap.BilinForm.IsSymm.sigPos_restrict_add_sigPos_restrict_orthogonal`, and
   `LinearMap.BilinForm.IsSymm.sigNeg_restrict_add_sigNeg_restrict_orthogonal`: signatures add across
   `W` and `B.orthogonal W` whenever `B.restrict W` is nondegenerate.
-* `LinearMap.BilinForm.orthogonal_span_singleton_toDual_symm`,
-  `LinearMap.BilinForm.IsRefl.orthogonal_ker_eq_span_singleton_toDual_symm`,
-  `LinearMap.BilinForm.IsRefl.nondegenerate_restrict_ker_iff`, and
-  `LinearMap.BilinForm.IsRefl.map_subtype_ker_restrict_ker_eq_span_singleton`: duality for
-  hyperplanes `LinearMap.ker ξ`, showing degeneracy occurs exactly when `(B.toDual hnd).symm ξ` is
-  null, with radical equal to its span.
+* `LinearMap.BilinForm.IsRefl.nondegenerate_restrict_ker_iff` and
+  `LinearMap.BilinForm.IsRefl.map_subtype_ker_restrict_ker_eq_span_singleton`: causal
+  characterization of degeneracy on hyperplanes `LinearMap.ker ξ`, showing degeneracy occurs
+  exactly when `(B.toDual hnd).symm ξ` is null, with radical equal to its span.
 * Hyperplane signature formulas for positive, negative, and null normals (`sigPos` and `sigNeg` on
-  `LinearMap.ker ξ`, and nondegeneracy and signature `(p - 1, q - 1)` on the radical quotient in
-  the null case).
+  `LinearMap.ker ξ`, and signature `(p - 1, q - 1)` on the radical quotient in the null case).
 * `LinearMap.BilinForm.IsSymm.sigPos_restrict_add_finrank_ker_le` and
   `LinearMap.BilinForm.IsSymm.sigNeg_restrict_add_finrank_ker_le`: the sharp admissibility bounds
   `p' + r' ≤ p` and `q' + r' ≤ q` for arbitrary subspaces over any ordered field.
@@ -63,56 +59,6 @@ open LinearMap (BilinForm)
 open Module
 
 section RadicalAndAdditivity
-
-section CommRing
-
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-
-/-- For a reflexive bilinear form `B`, a vector of `W` belongs to the kernel of `B.restrict W` if
-and only if it lies in `B.orthogonal W`. -/
-theorem IsRefl.mem_ker_restrict_iff_mem_orthogonal {B : BilinForm R V} (hB : B.IsRefl)
-    {W : Submodule R V} (x : W) :
-    x ∈ LinearMap.ker (B.restrict W) ↔ (x : V) ∈ B.orthogonal W := by
-  simp only [LinearMap.mem_ker, LinearMap.ext_iff, restrict_apply, LinearMap.zero_apply,
-    mem_orthogonal_iff, Subtype.forall]
-  exact forall₂_congr fun w _ ↦ ⟨fun h ↦ hB _ _ h, fun h ↦ hB _ _ h⟩
-
-/-- For a reflexive bilinear form `B`, the kernel of `B.restrict W` is the preimage of
-`B.orthogonal W` under the subspace inclusion. -/
-theorem IsRefl.ker_restrict_eq_comap_orthogonal {B : BilinForm R V} (hB : B.IsRefl)
-    (W : Submodule R V) :
-    LinearMap.ker (B.restrict W) = (B.orthogonal W).comap W.subtype := by
-  ext x
-  exact hB.mem_ker_restrict_iff_mem_orthogonal x
-
-/-- For a reflexive bilinear form `B`, the radical of `B.restrict W` inside `V` is
-`W ⊓ B.orthogonal W`. -/
-theorem IsRefl.map_subtype_ker_restrict_eq_inf_orthogonal {B : BilinForm R V} (hB : B.IsRefl)
-    (W : Submodule R V) :
-    (LinearMap.ker (B.restrict W)).map W.subtype = W ⊓ B.orthogonal W := by
-  rw [hB.ker_restrict_eq_comap_orthogonal W, Submodule.map_comap_subtype]
-
-end CommRing
-
-section Field
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- Scaling a bilinear form by a nonzero field element preserves orthogonal complements. -/
-@[simp]
-theorem orthogonal_smul_of_ne_zero (B : BilinForm K V) {a : K} (ha : a ≠ 0)
-    (W : Submodule K V) : (a • B).orthogonal W = B.orthogonal W := by
-  ext x
-  simp [mem_orthogonal_iff, ha]
-
-/-- The radical dimension of `B.restrict W` equals the dimension of `W ⊓ B.orthogonal W`. -/
-theorem IsRefl.finrank_ker_restrict_eq_finrank_inf_orthogonal {B : BilinForm K V} (hB : B.IsRefl)
-    (W : Submodule K V) :
-    finrank K (LinearMap.ker (B.restrict W)) = finrank K ↥(W ⊓ B.orthogonal W) := by
-  rw [← hB.map_subtype_ker_restrict_eq_inf_orthogonal W,
-    Submodule.finrank_map_subtype_eq W (LinearMap.ker (B.restrict W))]
-
-end Field
 
 section OrderedField
 
@@ -174,34 +120,6 @@ section Hyperplanes
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-/-- Under a nondegenerate bilinear form `B`, the orthogonal complement of the line spanned by the
-dual vector `(B.toDual hnd).symm ξ` is `LinearMap.ker ξ`. -/
-theorem orthogonal_span_singleton_toDual_symm {B : BilinForm K V} (hnd : B.Nondegenerate)
-    (ξ : Module.Dual K V) :
-    B.orthogonal (K ∙ (B.toDual hnd).symm ξ) = LinearMap.ker ξ := by
-  ext x
-  simp only [mem_orthogonal_iff, Submodule.mem_span_singleton, LinearMap.mem_ker]
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · simpa only [BilinForm.apply_toDual_symm_apply] using h _ ⟨1, one_smul _ _⟩
-  · rintro hx _ ⟨a, rfl⟩
-    simp only [smul_left, BilinForm.apply_toDual_symm_apply, hx, mul_zero]
-
-/-- For a reflexive nondegenerate bilinear form `B`, the orthogonal complement of `LinearMap.ker ξ`
-is the line spanned by `(B.toDual hnd).symm ξ`. -/
-theorem IsRefl.orthogonal_ker_eq_span_singleton_toDual_symm {B : BilinForm K V} (hB : B.IsRefl)
-    (hnd : B.Nondegenerate) (ξ : Module.Dual K V) :
-    B.orthogonal (LinearMap.ker ξ) = K ∙ (B.toDual hnd).symm ξ := by
-  rw [← orthogonal_span_singleton_toDual_symm hnd ξ, orthogonal_orthogonal hnd hB]
-
-/-- For a reflexive nondegenerate bilinear form `B`, the radical of `B` restricted to
-`LinearMap.ker ξ` is `LinearMap.ker ξ ⊓ (K ∙ (B.toDual hnd).symm ξ)`. -/
-theorem IsRefl.map_subtype_ker_restrict_ker {B : BilinForm K V} (hB : B.IsRefl)
-    (hnd : B.Nondegenerate) (ξ : Module.Dual K V) :
-    (LinearMap.ker (B.restrict (LinearMap.ker ξ))).map (LinearMap.ker ξ).subtype =
-      LinearMap.ker ξ ⊓ (K ∙ (B.toDual hnd).symm ξ) := by
-  rw [hB.map_subtype_ker_restrict_eq_inf_orthogonal,
-    hB.orthogonal_ker_eq_span_singleton_toDual_symm hnd ξ]
 
 /-- For a reflexive nondegenerate bilinear form `B`, `B` restricts nondegenerately to
 `LinearMap.ker ξ` if and only if `(B.toDual hnd).symm ξ` is not null (covering both `ξ = 0` and
@@ -306,16 +224,6 @@ theorem IsSymm.sigNeg_restrict_ker_eq_of_pos {B : BilinForm K V} (hB : B.IsSymm)
   have hadd := hB.sigNeg_restrict_add_sigNeg_restrict_orthogonal hndv
   rw [orthogonal_span_singleton_toDual_symm hnd ξ, hn, zero_add] at hadd
   exact hadd
-
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-private theorem toDual_symm_neg {B : BilinForm K V} (hnd : B.Nondegenerate)
-    (hndNeg : (-B).Nondegenerate) (ξ : Module.Dual K V) :
-    ((-B).toDual hndNeg).symm ξ = -((B.toDual hnd).symm ξ) := by
-  apply ((-B).toDual hndNeg).injective
-  rw [LinearEquiv.apply_symm_apply]
-  ext x
-  change ξ x = (-B) (-((B.toDual hnd).symm ξ)) x
-  simp [BilinForm.apply_toDual_symm_apply]
 
 /-- If `(B.toDual hnd).symm ξ` is timelike (`B v v < 0`), then `B.restrict (LinearMap.ker ξ)` has
 the same positive index as `B`. -/
@@ -474,17 +382,6 @@ theorem IsSymm.sigNeg_restrict_ker_add_one_of_isNull {B : BilinForm K V} (hB : B
     simp
   rwa [hq, _root_.sigPos_neg, LinearMap.BilinMap.toQuadraticMap_neg, _root_.sigPos_neg] at h
 
-omit [FiniteDimensional K V] in
-/-- For a null hyperplane `LinearMap.ker ξ`, descending
-`(B.restrict (LinearMap.ker ξ)).toQuadraticMap` to the quotient by its radical produces a
-nondegenerate quadratic form. -/
-theorem IsSymm.nondegenerate_lift_radical_restrict_ker {B : BilinForm K V} (_ : B.IsSymm)
-    (_ : B.Nondegenerate) (ξ : Module.Dual K V) :
-    ((B.restrict (LinearMap.ker ξ)).toQuadraticMap.lift
-      (B.restrict (LinearMap.ker ξ)).toQuadraticMap.radical le_rfl).Nondegenerate := by
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  exact QuadraticMap.nondegenerate_lift_radical _
-
 /-- For a null hyperplane `LinearMap.ker ξ`, the descended regular quadratic form on
 `LinearMap.ker ξ ⧸ radical` has positive index `sigPos B.toQuadraticMap - 1` (written
 additively). -/
@@ -604,6 +501,18 @@ private def subspaceModelVec {p q p' q' r' : ℕ} (hp' : p' + r' ≤ p) (hq' : q
     (Sum.elim (fun i ↦ e (Sum.inl ⟨i, by omega⟩)) (fun j ↦ e (Sum.inr ⟨j, by omega⟩)))
     (fun k ↦ e (Sum.inl ⟨p' + k, by omega⟩) + e (Sum.inr ⟨q' + k, by omega⟩))
 
+omit [Module ℝ V] [FiniteDimensional ℝ V] in
+private theorem subspaceModelVec_inl_inl {p q p' q' r' : ℕ} (hp' : p' + r' ≤ p) (hq' : q' + r' ≤ q)
+    (e : Fin p ⊕ Fin q → V) (i : Fin p') :
+    subspaceModelVec hp' hq' e (Sum.inl (Sum.inl i)) = e (Sum.inl ⟨i.val, by omega⟩) :=
+  rfl
+
+omit [Module ℝ V] [FiniteDimensional ℝ V] in
+private theorem subspaceModelVec_inl_inr {p q p' q' r' : ℕ} (hp' : p' + r' ≤ p) (hq' : q' + r' ≤ q)
+    (e : Fin p ⊕ Fin q → V) (j : Fin q') :
+    subspaceModelVec hp' hq' e (Sum.inl (Sum.inr j)) = e (Sum.inr ⟨j.val, by omega⟩) :=
+  rfl
+
 private theorem fin_inl_val_eq {p q i j : ℕ} {hi : i < p} {hj : j < p}
     (h : (Sum.inl ⟨i, hi⟩ : Fin p ⊕ Fin q) = Sum.inl ⟨j, hj⟩) : i = j := by
   cases h; rfl
@@ -663,15 +572,13 @@ private theorem linearIndependent_subspaceModelVec {B : BilinForm ℝ V} {p q p'
     rw [Finset.sum_eq_single (Sum.inl (Sum.inl i))] at h0
     · simpa [subspaceModelVec, hee] using h0
     · intro x _ hne
-      rw [show e (Sum.inl ⟨i.val, by omega⟩) =
-        subspaceModelVec hp' hq' e (Sum.inl (Sum.inl i)) from rfl, hvOrtho hne.symm, mul_zero]
+      rw [← subspaceModelVec_inl_inl hp' hq' e i, hvOrtho hne.symm, mul_zero]
     · simp
   · have h0 := hpair (Sum.inr ⟨j.val, by omega⟩)
     rw [Finset.sum_eq_single (Sum.inl (Sum.inr j))] at h0
     · simpa [subspaceModelVec, hee] using h0
     · intro x _ hne
-      rw [show e (Sum.inr ⟨j.val, by omega⟩) =
-        subspaceModelVec hp' hq' e (Sum.inl (Sum.inr j)) from rfl, hvOrtho hne.symm, mul_zero]
+      rw [← subspaceModelVec_inl_inr hp' hq' e j, hvOrtho hne.symm, mul_zero]
     · simp
   · have h0 := hpair (Sum.inl ⟨p' + k.val, by omega⟩)
     rw [Finset.sum_eq_single (Sum.inr k)] at h0
