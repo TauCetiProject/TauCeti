@@ -1149,14 +1149,10 @@ theorem norm_integral_smul_sub_le {X 𝕜 F : Type*} [TopologicalSpace X] [Measu
       (mul_le_mul_of_nonneg_right (by simpa only [dist_eq_norm] using hfg x hxK) (norm_nonneg _))
   · rw [hvan x hxK, norm_zero]; positivity
 
-/-- **Averaging against a kernel supported in `[-ε, 0]` samples only `[t, t + ε]`.** If `ψ` is a
-nonnegative probability density with respect to `μ` vanishing outside `[-ε, 0]`, and `F` is antitone
-on `[t, t + ε]`, then the average `∫ s, ψ s * F (t - s) ∂μ` lies between `F (t + ε)` and `F t`.
-
-Use this to bound a mollification of a monotone function by two of its values. No separate
-integrability hypotheses or sign assumption on `ε` are needed. -/
-theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ → ℝ} {ε t : ℝ}
-    (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : ∀ s, 0 ≤ ψ s)
+/-- `integral_kernel_mem_Icc_of_antitoneOn` for a kernel that is nonnegative and supported in
+`[-ε, 0]` everywhere. -/
+private theorem integral_kernel_mem_Icc_of_antitoneOn_of_forall {μ : Measure ℝ} {ψ F : ℝ → ℝ}
+    {ε t : ℝ} (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : ∀ s, 0 ≤ ψ s)
     (hψint : ∫ s, ψ s ∂μ = 1)
     (hsupp : ∀ s : ℝ, ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0) :
     (∫ s, ψ s * F (t - s) ∂μ) ∈ Set.Icc (F (t + ε)) (F t) := by
@@ -1201,6 +1197,30 @@ theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ →
     exact integral_mono (hψi.mul_const _) hintF fun s => (hbounds s).1
   · rw [← hmass (F t)]
     exact integral_mono hintF (hψi.mul_const _) fun s => (hbounds s).2
+
+/-- **Averaging against a kernel supported in `[-ε, 0]` samples only `[t, t + ε]`.** If `ψ` is a
+probability density with respect to `μ`, nonnegative and vanishing outside `[-ε, 0]` almost
+everywhere, and `F` is antitone on `[t, t + ε]`, then the average `∫ s, ψ s * F (t - s) ∂μ` lies
+between `F (t + ε)` and `F t`.
+
+Use this to bound a mollification of a monotone function by two of its values. No separate
+integrability or measurability hypotheses, and no sign assumption on `ε`, are needed. -/
+theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ → ℝ} {ε t : ℝ}
+    (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : 0 ≤ᵐ[μ] ψ)
+    (hψint : ∫ s, ψ s ∂μ = 1)
+    (hsupp : ∀ᵐ s ∂μ, ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0) :
+    (∫ s, ψ s * F (t - s) ∂μ) ∈ Set.Icc (F (t + ε)) (F t) := by
+  -- Cut `ψ` off where a hypothesis fails: this changes it only on a null set.
+  set S := {s | 0 ≤ ψ s ∧ (ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0)}
+  have hS : ∀ᵐ s ∂μ, s ∈ S := hψ0.and hsupp
+  have hψ' : S.indicator ψ =ᵐ[μ] ψ := hS.mono fun s hs ↦ Set.indicator_of_mem hs ψ
+  have key := integral_kernel_mem_Icc_of_antitoneOn_of_forall (μ := μ) hFanti
+    (Set.indicator_nonneg fun _ (hs : _ ∈ S) ↦ hs.1) ((integral_congr_ae hψ').trans hψint)
+    fun s hs ↦ by
+      have hsS : s ∈ S := Set.mem_of_indicator_ne_zero hs
+      rw [Set.indicator_of_mem hsS] at hs
+      exact hsS.2 hs
+  rwa [integral_congr_ae (hψ'.mono fun s hs ↦ by rw [hs])] at key
 
 /-- **A Bochner integral over a finite almost-everywhere disjoint union splits as a sum.**
 
