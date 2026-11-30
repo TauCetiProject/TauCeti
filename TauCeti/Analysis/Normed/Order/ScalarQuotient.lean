@@ -78,22 +78,28 @@ private theorem quotient_norm_at_extrema (h : IsOrderUnitNorm e) (a : E)
     have : b = a - c • e := by rw [hc]; abel
     exact (this ▸ lower c : radius ≤ ‖b‖).trans hn.le
 
+/-- Evaluation at `a` attains its maximum and its minimum on the compact state space. -/
+private theorem exists_extreme_states (h : IsOrderUnitNorm e) (a : E) :
+    ∃ φ ψ : OrderUnit.stateSpace e, (∀ θ : OrderUnit.stateSpace e, θ.val a ≤ φ.val a) ∧
+      ∀ θ : OrderUnit.stateSpace e, ψ.val a ≤ θ.val a := by
+  have hc : ContinuousOn (fun φ : WeakDual ℝ E => φ a) (OrderUnit.stateSpace e) :=
+    (eval_continuous a).continuousOn
+  obtain ⟨φ, hφ, hmax⟩ := h.isCompact_stateSpace.exists_isMaxOn h.stateSpace_nonempty hc
+  obtain ⟨ψ, hψ, hmin⟩ := h.isCompact_stateSpace.exists_isMinOn h.stateSpace_nonempty hc
+  exact ⟨⟨φ, hφ⟩, ⟨ψ, hψ⟩, fun θ => hmax θ.property, fun θ => hmin θ.property⟩
+
 private theorem quotient_norm_formulas (h : IsOrderUnitNorm e) (a : E) :
     let upper := ⨆ φ : OrderUnit.stateSpace e, φ.val a
     let lower := ⨅ φ : OrderUnit.stateSpace e, φ.val a
     let q := (Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))
     ‖q‖ = (upper - lower) / 2 ∧ ‖a - ((upper + lower) / 2) • e‖ = ‖q‖ := by
   dsimp
-  have hc : ContinuousOn (fun φ : WeakDual ℝ E => φ a) (OrderUnit.stateSpace e) :=
-    (eval_continuous a).continuousOn
-  obtain ⟨φ, hφ, hmax⟩ := h.isCompact_stateSpace.exists_isMaxOn h.stateSpace_nonempty hc
-  obtain ⟨ψ, hψ, hmin⟩ := h.isCompact_stateSpace.exists_isMinOn h.stateSpace_nonempty hc
-  have hs : (⨆ θ : OrderUnit.stateSpace e, θ.val a) = φ a :=
-    IsGreatest.csSup_eq ⟨⟨⟨φ, hφ⟩, rfl⟩, by rintro _ ⟨θ, rfl⟩; exact hmax θ.property⟩
-  have hi : (⨅ θ : OrderUnit.stateSpace e, θ.val a) = ψ a :=
-    IsLeast.csInf_eq ⟨⟨⟨ψ, hψ⟩, rfl⟩, by rintro _ ⟨θ, rfl⟩; exact hmin θ.property⟩
-  obtain ⟨hq, ha⟩ := h.quotient_norm_at_extrema a (φ := ⟨φ, hφ⟩) (ψ := ⟨ψ, hψ⟩)
-    (fun θ => hmax θ.property) (fun θ => hmin θ.property)
+  obtain ⟨φ, ψ, hmax, hmin⟩ := h.exists_extreme_states a
+  have hs : (⨆ θ : OrderUnit.stateSpace e, θ.val a) = φ.val a :=
+    IsGreatest.csSup_eq ⟨⟨φ, rfl⟩, by rintro _ ⟨θ, rfl⟩; exact hmax θ⟩
+  have hi : (⨅ θ : OrderUnit.stateSpace e, θ.val a) = ψ.val a :=
+    IsLeast.csInf_eq ⟨⟨ψ, rfl⟩, by rintro _ ⟨θ, rfl⟩; exact hmin θ⟩
+  obtain ⟨hq, ha⟩ := h.quotient_norm_at_extrema a hmax hmin
   rw [hs, hi]
   exact ⟨hq, ha.trans hq.symm⟩
 
@@ -109,6 +115,42 @@ theorem norm_sub_midpoint_smul_eq_norm_quotient_mk (h : IsOrderUnitNorm e) (a : 
       (⨅ φ : OrderUnit.stateSpace e, φ.val a)) / 2) • e‖ =
       ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ :=
   (h.quotient_norm_formulas a).2
+
+/-- Some pair of states realizes twice the quotient norm of `a` modulo the order unit as the
+difference of their values at `a`. -/
+theorem exists_apply_sub_apply_eq_two_mul_norm_quotient_mk (h : IsOrderUnitNorm e) (a : E) :
+    ∃ φ ∈ OrderUnit.stateSpace e, ∃ ψ ∈ OrderUnit.stateSpace e,
+      φ a - ψ a = 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ := by
+  obtain ⟨φ, ψ, hmax, hmin⟩ := h.exists_extreme_states a
+  refine ⟨φ, φ.property, ψ, ψ.property, ?_⟩
+  rw [(h.quotient_norm_at_extrema a hmax hmin).1]
+  ring
+
+/-- The values of two states at `a` differ by at most twice the quotient norm of `a` modulo the
+order unit. -/
+theorem abs_apply_sub_apply_le_two_mul_norm_quotient_mk (h : IsOrderUnitNorm e)
+    {φ ψ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (hψ : ψ ∈ OrderUnit.stateSpace e)
+    (a : E) : |φ a - ψ a| ≤ 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ := by
+  set b := a - (((⨆ θ : OrderUnit.stateSpace e, θ.val a) +
+    (⨅ θ : OrderUnit.stateSpace e, θ.val a)) / 2) • e
+  have hab : φ a - ψ a = φ b - ψ b := by
+    simp [b, OrderUnit.apply_eq_one_of_mem_stateSpace hφ,
+      OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
+  rw [hab, ← h.norm_sub_midpoint_smul_eq_norm_quotient_mk a]
+  linarith [abs_sub (φ b) (ψ b), h.abs_apply_le_of_mem_stateSpace hφ b,
+    h.abs_apply_le_of_mem_stateSpace hψ b]
+
+/-- The state space is a subsingleton exactly when the order unit spans the whole space. -/
+theorem stateSpace_subsingleton_iff (h : IsOrderUnitNorm e) :
+    (OrderUnit.stateSpace e).Subsingleton ↔ (ℝ ∙ e) = ⊤ := by
+  refine ⟨fun hs => Submodule.eq_top_iff'.2 fun a => ?_, fun htop φ hφ ψ hψ => ?_⟩
+  · obtain ⟨ψ, hψ⟩ := h.stateSpace_nonempty
+    have ha : a = ψ a • e := h.eq_iff_forall_mem_stateSpace.2 fun φ hφ => by
+      simp [hs hφ hψ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
+    exact ha ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)
+  · refine DFunLike.ext _ _ fun a => ?_
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (htop ▸ Submodule.mem_top : a ∈ ℝ ∙ e)
+    simp [OrderUnit.apply_eq_one_of_mem_stateSpace hφ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
 
 /-- The line spanned by the order unit is closed in the order-unit norm. -/
 theorem isClosed_span_singleton (h : IsOrderUnitNorm e) :
