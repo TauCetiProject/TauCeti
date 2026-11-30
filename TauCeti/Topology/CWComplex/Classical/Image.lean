@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Finite
-import TauCeti.Topology.Maps.DomRestrict
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Extending and pushing forward relative CW complexes along embeddings
