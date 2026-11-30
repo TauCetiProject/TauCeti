@@ -330,6 +330,8 @@ theorem injective_iff (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) :
     rw [← hπ.range_eq hK] at ha hb
     obtain ⟨α, rfl⟩ := ha
     obtain ⟨β, rfl⟩ := hb
+    -- the term `0` of `Stream'.cons k η` is `k` by definition; `Stream'.get_zero_cons` cannot
+    -- rewrite here, as `η : ℕ → ι` is a `Stream' ι` only after unfolding `Stream'`
     have := congrFun (h ((hπ.apply_cons j β).trans
       (hb'.trans (hπ.apply_cons i α).symm))) 0
     exact hij this.symm
@@ -337,6 +339,8 @@ theorem injective_iff (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) :
     obtain ⟨α, rfl⟩ := ha
     obtain ⟨β, rfl⟩ := hb
     have := h ((hπ.apply_cons i α).trans (hab.trans (hπ.apply_cons i β).symm))
+    -- `Stream'.tail (Stream'.cons i η)` is `η` by definition (`Stream'.tail_cons` cannot rewrite
+    -- here, for the same reason as above)
     exact congrArg (π ∘ Stream'.tail) this
   · rintro ⟨hd, hinj⟩
     -- Equal images force equal first terms, by disjointness, and then equal images of the shifts,
