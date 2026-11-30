@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
+public import TauCeti.Topology.MetricSpace.Holder
+
+import TauCeti.Analysis.Holder.MeanValue
+
+/-!
+# Hölder derivatives of the two-term reflection across a hyperplane
+
+The two-term higher-order reflection of Hestenes,
+`TauCeti.HalfSpaceExtension.halfSpaceReflection 2 f`, extends a `C¹` function `f` from the closed
+upper half-space of `ℝ × E` to a `C¹` function on `ℝ × E`. This file proves that it also keeps a
+Hölder bound on the derivative.
+
+* `TauCeti.HalfSpaceExtension.exists_holderOnWith_fderiv_halfSpaceReflection_two`: below the
+  hyperplane the derivative of the reflection is `∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ`
+  (`TauCeti.HalfSpaceExtension.fderiv_halfSpaceReflection_of_nonpos`), where the `Tⱼ` are time
+  dilations by negative factors of size at most one, so a `β`-Hölder derivative of `f` near a point
+  of the hyperplane gives a `β`-Hölder derivative of the extension there. The bounds on the two
+  sides glue across the hyperplane by `HolderOnWith.of_inter_le_of_inter_ge`.
+* `TauCeti.HalfSpaceExtension.exists_local_contDiff_holderOnWith_extension_halfSpace`: cutting `f`
+  off near a boundary point, a function that is `C¹` near that point of the half-space with
+  `β`-Hölder derivative agrees there with a `C¹` function on `ℝ × E` with `β`-Hölder derivative
+  near the point. This is the `C^{1,β}` counterpart of
+  `TauCeti.HalfSpaceExtension.exists_local_contDiff_extension_halfSpace`, and the local step of the
+  extension of `C^{1,β}` functions across a boundary.
+
+## References
+
+* M. R. Hestenes, *Extension of the range of a differentiable function*, Duke Math. J. 8 (1941),
+  183–192.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+open scoped NNReal
+
+namespace TauCeti.HalfSpaceExtension
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The time dilations of the two-term reflection map the part of a ball `B(p, r)` centred on the
+hyperplane in the closed lower half-space into its part in the closed upper half-space. -/
+private theorem timeScale_higherReflectionNode_mem_inter_ball {p y : ℝ × E} (hp : p.1 = 0)
+    {r : ℝ} (j : Fin 2) (hy : y ∈ Metric.ball p r) (hy0 : y.1 ≤ 0) :
+    timeScale (higherReflectionNode j) y ∈ upperHalfSpace E ∩ Metric.ball p r := by
+  refine ⟨timeScale_higherReflectionNode_mem_upperHalfSpace j hy0, ?_⟩
+  have hTp : timeScale (higherReflectionNode j) p = p := by ext <;> simp [hp]
+  rw [Metric.mem_ball, dist_eq_norm, ← hTp, ← map_sub]
+  exact ((timeScale (E := E) (higherReflectionNode j)).le_opNorm _).trans_lt (by
+    nlinarith [norm_timeScale_higherReflectionNode_le (E := E) j, norm_nonneg (y - p),
+      Metric.mem_ball.1 hy, dist_eq_norm y p])
+
+/-- **The derivative of the two-term reflection is Hölder near the hyperplane.** Let `f` be `C¹`
+on the closed upper half-space `{0 ≤ t}` of `ℝ × E`, let `p` lie on the hyperplane `t = 0`, and
+suppose that on the part of the ball `B(p, r)` in the closed upper half-space `f` has derivative
+`f' y` within the half-space, with `f'` `β`-Hölder there. Then the derivative of the two-term
+reflection `halfSpaceReflection 2 f`, a `C¹` function on all of `ℝ × E`, is `β`-Hölder on the whole
+ball `B(p, r)`. -/
+theorem exists_holderOnWith_fderiv_halfSpaceReflection_two {f : ℝ × E → F}
+    (hf : ContDiffOn ℝ 1 f (upperHalfSpace E)) {f' : ℝ × E → (ℝ × E) →L[ℝ] F} {p : ℝ × E}
+    (hp : p.1 = 0) {r : ℝ} {C β : ℝ≥0}
+    (hf' : ∀ y ∈ upperHalfSpace E ∩ Metric.ball p r,
+      HasFDerivWithinAt f (f' y) (upperHalfSpace E) y)
+    (hH : HolderOnWith C β f' (upperHalfSpace E ∩ Metric.ball p r)) :
+    ∃ K, HolderOnWith K β (fderiv ℝ (halfSpaceReflection 2 f)) (Metric.ball p r) := by
+  set T : Fin 2 → (ℝ × E) →L[ℝ] ℝ × E := fun j => timeScale (higherReflectionNode j)
+  have hT := fun j {y} => timeScale_higherReflectionNode_mem_inter_ball (E := E) (y := y) hp
+    (r := r) j
+  -- On the lower half of the ball, the derivative is a sum of terms `cⱼ f'(Tⱼ y) ∘ Tⱼ`, each
+  -- Hölder there since `Tⱼ` is `1`-Lipschitz.
+  set L : Fin 2 → ((ℝ × E) →L[ℝ] F) →L[ℝ] (ℝ × E) →L[ℝ] F := fun j =>
+    higherReflectionCoeff 2 j • (ContinuousLinearMap.compL ℝ (ℝ × E) (ℝ × E) F).flip (T j)
+  have hterm (j : Fin 2) : HolderOnWith (‖L j‖₊ * (C * 1 ^ (β : ℝ))) β
+      (fun y => higherReflectionCoeff 2 j • (f' (T j y)).comp (T j))
+      (Metric.ball p r ∩ {y | y.1 ≤ 0}) := by
+    have hlip : LipschitzOnWith 1 (T j) (Metric.ball p r ∩ {y | y.1 ≤ 0}) :=
+      ((T j).lipschitzWith.weaken
+        (by exact_mod_cast norm_timeScale_higherReflectionNode_le j)).lipschitzOnWith
+    exact (L j).lipschitzWith.comp_holderOnWith
+      (hH.comp_lipschitzOnWith hlip fun y hy => hT j hy.1 hy.2)
+  have hup : HolderOnWith C β (fderiv ℝ (halfSpaceReflection 2 f))
+      (upperHalfSpace E ∩ Metric.ball p r) := hH.congr fun y hy =>
+    (fderiv_halfSpaceReflection_of_nonneg (by norm_num) hf (mem_upperHalfSpace.1 hy.1)
+      (hf' y hy)).symm
+  refine ⟨_, HolderOnWith.of_inter_le_of_inter_ge (convex_ball p r) continuous_fst
+    ((HolderOnWith.sum (s := Finset.univ) fun j _ => hterm j).congr fun y hy => ?_)
+    (hup.mono fun y hy => ⟨mem_upperHalfSpace.2 hy.2, hy.1⟩)⟩
+  exact (fderiv_halfSpaceReflection_of_nonpos (by norm_num) hf hy.2 fun j =>
+    hf' _ (hT j hy.1 hy.2)).symm
+
+/-- **Local `C^{1,β}` extension across a hyperplane.** Let `f` be `C¹` on the part of an open set
+`W` in the closed upper half-space of `ℝ × E`, with derivative `f' y` within the half-space, and let
+`p ∈ W` lie on the hyperplane `t = 0`. If `f'` is `β`-Hölder on the part of a ball `B(p, r)` in the
+half-space, then near `p` the function `f` agrees on the half-space with a function `g` that is
+`C¹` on all of `ℝ × E` and whose derivative is `β`-Hölder on a ball around `p`. -/
+theorem exists_local_contDiff_holderOnWith_extension_halfSpace [HasContDiffBump (ℝ × E)]
+    {f : ℝ × E → F} {W : Set (ℝ × E)} (hW : IsOpen W) (hf : ContDiffOn ℝ 1 f (upperHalfSpace E ∩ W))
+    {f' : ℝ × E → (ℝ × E) →L[ℝ] F}
+    (hf' : ∀ y ∈ upperHalfSpace E ∩ W, HasFDerivWithinAt f (f' y) (upperHalfSpace E) y)
+    {p : ℝ × E} (hp : p.1 = 0) (hpW : p ∈ W) {r : ℝ} (hr : 0 < r) {C β : ℝ≥0}
+    (hH : HolderOnWith C β f' (upperHalfSpace E ∩ Metric.ball p r)) :
+    ∃ δ > 0, ∃ g : ℝ × E → F, ContDiff ℝ 1 g ∧
+      (∃ K, HolderOnWith K β (fderiv ℝ g) (Metric.ball p δ)) ∧
+      EqOn g f (upperHalfSpace E ∩ Metric.ball p δ) := by
+  -- Cut `f` off near `p`, keeping it unchanged on a ball `B(p, ε)` with `ε ≤ r`.
+  obtain ⟨ε₀, hε₀, hε₀W, H, hHc, hHf₀⟩ := exists_contDiffOn_upperHalfSpace_eqOn_ball hW hf hpW
+  set ε := min ε₀ r
+  have hε : 0 < ε := lt_min hε₀ hr
+  have hεε₀ : Metric.ball p ε ⊆ Metric.ball p ε₀ := Metric.ball_subset_ball (min_le_left _ _)
+  have hHf : EqOn H f (Metric.ball p ε) := hHf₀.mono hεε₀
+  have hεW : Metric.ball p ε ⊆ W := hεε₀.trans hε₀W
+  -- Near `p`, `H = f`, so it has the derivative `f'` there, and the two-term reflection applies.
+  obtain ⟨K, hK⟩ := exists_holderOnWith_fderiv_halfSpaceReflection_two hHc hp
+    (fun y hy => (hf' y ⟨hy.1, hεW hy.2⟩).congr_of_eventuallyEq
+      (eventually_nhdsWithin_of_eventually_nhds (Filter.eventually_of_mem
+        (Metric.isOpen_ball.mem_nhds hy.2) hHf)) (hHf hy.2))
+    (hH.mono (inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))))
+  exact ⟨ε, hε, halfSpaceReflection 2 H, contDiff_halfSpaceReflection (by norm_num) H hHc, ⟨K, hK⟩,
+    fun y hy => (halfSpaceReflection_eqOn_upperHalfSpace 2 H hy.1).trans (hHf hy.2)⟩
+
+end TauCeti.HalfSpaceExtension

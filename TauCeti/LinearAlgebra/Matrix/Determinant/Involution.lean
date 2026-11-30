@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -28,6 +29,9 @@ ring `R` without zero divisors in which `2 ≠ 0`, such as the ring of integers 
   involutions and both reduce to `1`, so `ρ` is odd at `c` as soon as `ρ(c)` does not reduce to `1`.
   The converse fails: `diag(1, -1)` is odd and reduces to `1` modulo `2`.
 
+Over a normed commutative ring with multiplicative norm, such as `ℂ`, an involution has
+determinant of norm `1`, since `‖det M‖ ^ 2 = ‖det (M * M)‖ = 1`.
+
 The hypothesis that `R` has no zero divisors cannot be dropped: over `ℤ × ℤ`, the involution
 `diag((1, 1), (-1, 1))` has determinant `(-1, 1) ≠ -1`, although its image under the first
 projection has determinant `-1`.
@@ -39,6 +43,8 @@ projection has determinant `-1`.
   determinant `-1` exactly when its image under `f : R →+* k` does.
 * `Matrix.det_eq_neg_one_of_mul_self_eq_one_of_two_eq_zero`: if `2 = 0` in `R`, every involution
   has determinant `-1`.
+* `Matrix.norm_det_eq_one_of_mul_self_eq_one`: over a normed commutative ring with multiplicative
+  norm, an involution has determinant of norm `1`.
 * `Matrix.trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two`,
   `Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two`: an involution in size two has
   determinant `-1` exactly when its characteristic polynomial is `X ^ 2 - 1`, and is then
@@ -89,6 +95,13 @@ theorem det_eq_neg_one_of_mul_self_eq_one_of_two_eq_zero [NoZeroDivisors R] {M :
   have h : (-1 : R) = 1 := neg_eq_iff_add_eq_zero.mpr (by rw [one_add_one_eq_two, h2])
   rcases det_eq_one_or_neg_one_of_mul_self_eq_one hM with h1 | h1 <;> rw [h1]
   exact h.symm
+
+/-- An involution `J * J = 1` over a normed commutative ring with multiplicative norm, such as a
+Hermitian involution over `ℂ`, has determinant of norm `1`. -/
+theorem norm_det_eq_one_of_mul_self_eq_one {S : Type*} [NormedCommRing S] [NormMulClass S]
+    [NormOneClass S] {J : Matrix n n S} (hJ : J * J = 1) : ‖J.det‖ = 1 :=
+  (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 <| by
+    rw [← norm_pow, sq, ← det_mul, hJ, det_one, norm_one]
 
 section FinTwo
 

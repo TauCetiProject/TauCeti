@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.RingTheory.Flat.Amitsur
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
 # Faithfully flat descent of sections of the big presheaf of a quasi-coherent module

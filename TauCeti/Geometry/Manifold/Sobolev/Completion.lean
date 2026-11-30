@@ -187,6 +187,15 @@ theorem chartSobolevInclusion_comp_chartSobolevInclusion {t : ℝ} (h₁ : r ≤
       chartSobolevInclusion he ψ (h₂.trans h₁) :=
   LinearMap.rangeClosure_ext _ fun u ↦ by simp
 
+/-- The inclusions `H^s(M) ⊆ H^r(M) ⊆ H^t(M)`, applied in turn to `x`, give the inclusion
+`H^s(M) ⊆ H^t(M)` applied to `x`. -/
+@[simp]
+theorem chartSobolevInclusion_chartSobolevInclusion_apply {t : ℝ} (h₁ : r ≤ s) (h₂ : t ≤ r)
+    (x : chartSobolevSpace he ψ s) :
+    chartSobolevInclusion he ψ h₂ (chartSobolevInclusion he ψ h₁ x) =
+      chartSobolevInclusion he ψ (h₂.trans h₁) x := by
+  rw [← ContinuousLinearMap.comp_apply, chartSobolevInclusion_comp_chartSobolevInclusion]
+
 /-- The inclusion `H^s(M) ⊆ H^r(M)` is injective. -/
 theorem chartSobolevInclusion_injective (h : r ≤ s) :
     Function.Injective (chartSobolevInclusion he ψ h) :=
