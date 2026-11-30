@@ -43,6 +43,15 @@ theorem finite_setOf_level_le (Q : ℕ) :
     subst ψ
     rfl
 
+/-- The primitive sources of the characters modulo `q` are exactly the primitive characters whose
+conductors divide `q`. -/
+theorem range_of_eq_setOf_level_dvd (q : ℕ) [NeZero q] :
+    Set.range (of (N := q)) = {ψ : PrimitiveDirichletCharacter | (ψ.level : ℕ) ∣ q} := by
+  ext ψ
+  refine ⟨?_, fun h ↦ ⟨changeLevel h ψ.character, of_eq_iff.mpr ⟨h, rfl⟩⟩⟩
+  rintro ⟨χ, rfl⟩
+  exact level_of_dvd χ
+
 /-- Summing a weight over the primitive sources of all characters modulo `q` gives the sum over
 those primitive characters whose conductors divide `q`, each counted once. -/
 theorem sum_comp_of_eq_finsum_setOf_level_dvd {q : ℕ} [NeZero q] {A : Type*} [AddCommMonoid A]
@@ -52,12 +61,7 @@ theorem sum_comp_of_eq_finsum_setOf_level_dvd {q : ℕ} [NeZero q] {A : Type*} [
   classical
   let i : DirichletCharacter ℂ q ↪ PrimitiveDirichletCharacter := ⟨of, of_injective⟩
   have hmem (ψ : PrimitiveDirichletCharacter) : ψ ∈ Finset.univ.map i ↔ (ψ.level : ℕ) ∣ q := by
-    simp only [Finset.mem_map, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨χ, rfl⟩
-      exact level_of_dvd χ
-    · intro h
-      exact ⟨changeLevel h ψ.character, of_eq_iff.mpr ⟨h, rfl⟩⟩
+    simpa [i] using Set.ext_iff.mp (range_of_eq_setOf_level_dvd q) ψ
   calc
     _ = ∑ ψ ∈ Finset.univ.map i, w ψ := (Finset.sum_map _ _ _).symm
     _ = _ := (finsum_mem_eq_sum_of_subset w
