@@ -89,6 +89,11 @@ instance isProbabilityMeasure_restrict_Icc_zero_one :
     IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
   ⟨by simp⟩
 
+/-- Lebesgue measure on `(0, 1]` is a probability measure. -/
+instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
+    IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
+  ⟨by simp [Real.volume_Ioc]⟩
+
 /-- Centering intervals can only decrease the length of a one-sided difference. -/
 theorem volume_eball_sdiff_le (s u : Set ℝ) :
     volume (Metric.eball (0 : ℝ) (volume s / 2) \ Metric.eball 0 (volume u / 2)) ≤
