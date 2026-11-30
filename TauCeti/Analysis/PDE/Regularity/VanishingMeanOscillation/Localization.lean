@@ -231,7 +231,7 @@ smooth cutoff with compact support in `U`, and let `v ∈ H¹(ℝ^{n+1})` have w
 integrable, then for every `κ` the function `v` solves `-∂ᵢ(aⁱʲ ∂ⱼv) + κ v = f' - div G'` on the
 whole space, with `f' = ⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫ + κ v`. -/
 private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hLam : 0 ≤ Lam) (u : W1p volume Ω 2)
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (u : W1p volume Ω 2)
     {U : Opens E} (hUΩ : U ≤ Ω) [IsFiniteMeasure (volume.restrict (U : Set E))]
     (hG : MemLp G 2 (volume.restrict (U : Set E)))
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
@@ -250,8 +250,7 @@ private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume
         ∫ x, ⟪ζ x • G x + (W1p.value u x - m) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x),
           ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
   have hoff : ∀ x ∉ (U : Set E), ζ x = 0 ∧ ∇ ζ x = 0 := fun x hx =>
-    ⟨image_eq_zero_of_notMem_tsupport fun h => hx (hζU h),
-      gradient_of_notMem_tsupport fun h => hx (hζU h)⟩
+    eq_zero_and_gradient_eq_zero_of_notMem_tsupport (notMem_subset hζU hx)
   -- The gradient of `v` vanishes off `U`, so `v` is the extension by zero of `ζ (u - m)`.
   have hw : ∀ᵐ x, W1p.gradient v x = (U : Set E).indicator
       (fun y => ζ y • W1p.gradient u y + (W1p.value u y - m) • ∇ ζ y) x := hv2.mono fun x hx => by
@@ -260,34 +259,16 @@ private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume
     · rw [hx, indicator_of_notMem hxU, (hoff x hxU).1, (hoff x hxU).2, zero_smul, smul_zero,
         add_zero]
   have heq := energyFormH1_extendByZero_cutoff_eq ha hbd hUΩ hG hu hζ hζc hζU m hw φ
-  rw [show (0 : E → ℝ) = fun _ => 0 from rfl] at heq
+  rw [Pi.zero_def (M := fun _ : E => ℝ)] at heq
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [(hoff x hx).1, (hoff x hx).2]] at heq
   have h0 := energyFormH1_ofTestFunctionₗ_eq_integral a 0 v φ
   simp only [zero_mul, add_zero] at h0
-  -- The integrands are integrable: `φ` and `∇φ` are bounded with compact support.
-  obtain ⟨P, -, -, hgφP⟩ :=
-    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  have hφ2 : MemLp (φ : E → ℝ) 2 volume :=
-    φ.continuous.memLp_of_hasCompactSupport φ.hasCompactSupport
-  have hgv := W1p.memLp_gradient v
-  have iA : Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-      (W1p.gradient v x)) volume :=
-    MemLp.integrable_of_norm_le_mul_of_isCompact hgv one_le_two φ.hasCompactSupport
-      (aestronglyMeasurable_matrixBilinearForm_apply
-        (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha)
-        (ContDiff.continuous_gradient φ.contDiff (by simp)).aestronglyMeasurable
-        hgv.aestronglyMeasurable) (M := Lam * P)
-      (fun x _ => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans (by
-        gcongr
-        · exact hbd x
-        · exact hgφP x))
-      (fun x hx => by simp [gradient_of_notMem_tsupport hx])
-  have iB : Integrable (fun x => κ * W1p.value v x * φ x) volume :=
-    ((W1p.memLp_value v).const_mul κ).integrable_mul hφ2
+  -- The integrands are integrable.
+  obtain ⟨iA, iB⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v φ
   have iC : Integrable (fun x => (⟪G x, ∇ ζ x⟫_ℝ -
       matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) volume :=
-    hf.integrable_mul hφ2
+    hf.integrable_mul (φ.continuous.memLp_of_hasCompactSupport (p := 2) φ.hasCompactSupport)
   have e2 : ∫ x, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x) +
       κ * W1p.value v x) * φ x =
       (∫ x, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) +
@@ -298,37 +279,26 @@ private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume
     integral_add (integrable_inner_gradient_testFunction hG' φ) iC, e2]
   ring
 
-/-- The data of the equation of a cutoff `ζ (u - m)` supported in a ball `V ⊆ Ω` are bounded in
-every `L^q`, `1 ≤ q`, by the norms of `G`, `u - m` and `∇u` on `V`: for `|ζ| ≤ 1` and
-`‖∇ζ‖ ≤ L`, `‖ζ G + (u - m) a ∇ζ‖_{L^q} ≤ ‖G‖_{L^q(V)} + Λ L ‖u - m‖_{L^q(V)}` and
-`‖⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫‖_{L^q} ≤ L ‖G‖_{L^q(V)} + Λ L ‖∇u‖_{L^q(V)}`. -/
-private theorem eLpNorm_cutoffData_le (ha : AEStronglyMeasurable a volume)
+/-- The divergence datum `ζ G + (u - m) a ∇ζ` of the equation of a cutoff `ζ (u - m)` supported in
+`V ⊆ Ω` is bounded in every `L^q`, `1 ≤ q`, by the norms of `G` and `u - m` on `V`: for
+`|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, `‖ζ G + (u - m) a ∇ζ‖_{L^q} ≤ ‖G‖_{L^q(V)} + Λ L ‖u - m‖_{L^q(V)}`.
+The scalar datum is bounded by `TauCeti.PDE.memLp_and_eLpNorm_le_scalarDatum`. -/
+private theorem eLpNorm_divergenceDatum_cutoff_le (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {V : Set E} (hV : MeasurableSet V)
     (hΩ : V ⊆ Ω) (u : W1p volume Ω 2) (hG : AEStronglyMeasurable G (volume.restrict V)) (m : ℝ)
     (hζ : ContDiff ℝ ∞ ζ) (hζ1 : ∀ x, |ζ x| ≤ 1) (hζV : tsupport ζ ⊆ V) {L : ℝ}
     (hL : ∀ x, ‖∇ ζ x‖ ≤ L) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
     eLpNorm (fun x => ζ x • G x + (W1p.value u x - m) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x)) q
         volume ≤ eLpNorm G q (volume.restrict V) +
-        ENNReal.ofReal (Lam * L) * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) ∧
-      eLpNorm (fun x => ⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) q
-        volume ≤ ENNReal.ofReal L * eLpNorm G q (volume.restrict V) +
-        ENNReal.ofReal (Lam * L) * eLpNorm (W1p.gradient u : E → E) q (volume.restrict V) := by
-  have hres : volume.restrict V ≤ volume.restrict (Ω : Set E) := Measure.restrict_mono hΩ le_rfl
-  have hgζ : Continuous (∇ ζ) := ContDiff.continuous_gradient hζ (by simp)
-  have hζ0 : ∀ x ∉ V, ζ x = 0 := fun x hx =>
-    image_eq_zero_of_notMem_tsupport fun h => hx (hζV h)
-  have hgζ0 : ∀ x ∉ V, ∇ ζ x = 0 := fun x hx => gradient_of_notMem_tsupport fun h => hx (hζV h)
-  -- Both data vanish off `V`, so they are their own indicators of `V`.
-  constructor
-  · refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) q).trans_le
-      (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζ.continuous hζ1 hgζ hL hG
-        (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure hres).sub
-          aestronglyMeasurable_const))
-    simp only [hζ0 x hx, hgζ0 x hx, zero_smul, map_zero, smul_zero, add_zero]
-  · refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) q).trans_le
-      (eLpNorm_indicator_inner_sub_matrixBilinearForm_le ha hbd hV hgζ hL hG
-        ((Lp.aestronglyMeasurable (W1p.gradient u)).mono_measure hres))
-    simp only [hgζ0 x hx, inner_zero_right, map_zero, zero_apply, sub_zero]
+        ENNReal.ofReal (Lam * L) * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) := by
+  -- The datum vanishes off `V`, so it is its own indicator of `V`.
+  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) q).trans_le
+    (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζ.continuous hζ1
+      (ContDiff.continuous_gradient hζ (by simp)) hL hG
+      (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl)).sub
+        aestronglyMeasurable_const))
+  obtain ⟨hζ0, hgζ0⟩ := eq_zero_and_gradient_eq_zero_of_notMem_tsupport (notMem_subset hζV hx)
+  simp only [hζ0, hgζ0, zero_smul, map_zero, smul_zero, add_zero]
 
 /-- A function `v` with value `ζ (u - m)`, for a cutoff `|ζ| ≤ 1` supported in `V ⊆ Ω`, is bounded
 in `Lᵖ` by `u - m` on `V`. -/
@@ -340,7 +310,7 @@ private theorem eLpNorm_value_le_of_cutoff {V : Set E} (hV : MeasurableSet V) (h
       eLpNorm (fun x => W1p.value u x - m) p (volume.restrict V) := by
   rw [eLpNorm_congr_ae hv1]
   refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) p).trans_le ?_
-  · rw [image_eq_zero_of_notMem_tsupport fun h => hx (hζV h), zero_mul]
+  · rw [image_eq_zero_of_notMem_tsupport (notMem_subset hζV hx), zero_mul]
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hV.nullMeasurableSet]
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) (f := fun x => ζ x * (W1p.value u x - m))
     (hζ.aestronglyMeasurable.mul (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure
@@ -389,29 +359,32 @@ private theorem eLpNorm_gradient_ball_le_of_cutoff {p : ℝ≥0∞} [Fact (1 ≤
   -- The cutoff `v = ζ (u - m)` on the whole space, and the `L² ∩ Lᵖ` bounds for its data.
   obtain ⟨v, hv1, hv2⟩ :=
     W1p.exists_top_value_gradient_ae_eq_mul_sub_const (by simp) u hζ hζc (hζt.trans hΩ) m
-  obtain ⟨hG'2, hf₁2⟩ := eLpNorm_cutoffData_le ha hbd measurableSet_ball hΩ u
+  have hG'2 := eLpNorm_divergenceDatum_cutoff_le ha hbd measurableSet_ball hΩ u
     hG.aestronglyMeasurable m hζ hζabs hζt hL 2
-  obtain ⟨hG'p, hf₁p⟩ := eLpNorm_cutoffData_le ha hbd measurableSet_ball hΩ u
+  have hG'p := eLpNorm_divergenceDatum_cutoff_le ha hbd measurableSet_ball hΩ u
     hG.aestronglyMeasurable m hζ hζabs hζt hL p
-  have hfin : ∀ {F : Type _} [NormedAddCommGroup F] {g : E → F} {q : ℝ≥0∞} (k : ℝ), q ≤ 2 →
-      MemLp g 2 (volume.restrict V) → ENNReal.ofReal k * eLpNorm g q (volume.restrict V) < ⊤ :=
-    fun _ hq hg => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hg.mono_exponent hq).eLpNorm_lt_top
+  have hgζ0 : ∀ x ∉ V, ∇ ζ x = 0 := fun x hx => gradient_of_notMem_tsupport (notMem_subset hζt hx)
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL x₀)
+  obtain ⟨hf₁2', -⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
+    one_le_two hL0 hL hgζ0 hgu2 hG
+  obtain ⟨hf₁p', hf₁p⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
+    Fact.out hL0 hL hgζ0 (hgu2.mono_exponent hp2) (hG.mono_exponent hp2)
+  have hfin : ∀ {q : ℝ≥0∞} (k : ℝ), q ≤ 2 →
+      ENNReal.ofReal k * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) < ⊤ :=
+    fun _ hq => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hu2.mono_exponent hq).eLpNorm_lt_top
   have hvle := eLpNorm_value_le_of_cutoff measurableSet_ball hΩ u m hζ.continuous hζabs hζt hv1 p
   have hvp : MemLp (W1p.value v : E → ℝ) p volume :=
     memLp_iff.2 (hvle.trans_lt (hu2.mono_exponent hp2).eLpNorm_lt_top)
-  have hf₁2' := memLp_iff.2 (hf₁2.trans_lt (ENNReal.add_lt_top.2 ⟨hfin _ le_rfl hG,
-    hfin _ le_rfl hgu2⟩))
   have hG'2' := memLp_iff.2 (hG'2.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
-    hfin _ le_rfl hu2⟩))
+    hfin _ le_rfl⟩))
   -- The whole-space estimate for `v`.
   have hw := hest v _ (fun x => ⟪G x, ∇ ζ x⟫_ℝ -
       matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x) + κ * W1p.value v x) hG'2'
     (hf₁2'.add ((W1p.memLp_value v).const_mul κ))
     (memLp_iff.2 (hG'p.trans_lt (ENNReal.add_lt_top.2
-      ⟨(hG.mono_exponent hp2).eLpNorm_lt_top, hfin _ hp2 hu2⟩)))
-    ((memLp_iff.2 (hf₁p.trans_lt (ENNReal.add_lt_top.2 ⟨hfin _ hp2 hG, hfin _ hp2 hgu2⟩))).add
-      (hvp.const_mul κ))
-    (energyFormH1_shift_cutoff_eq ha hbd hLam u (U := ⟨V, isOpen_ball⟩) hΩ hG hu hζ hζc hζt m
+      ⟨(hG.mono_exponent hp2).eLpNorm_lt_top, hfin _ hp2⟩)))
+    (hf₁p'.add (hvp.const_mul κ))
+    (energyFormH1_shift_cutoff_eq ha hbd u (U := ⟨V, isOpen_ball⟩) hΩ hG hu hζ hζc hζt m
       hv2 hG'2' hf₁2' κ)
   -- The scalar datum gains the zero-order term `κ v`.
   have hf'le := (eLpNorm_add_le (g := fun x => κ * W1p.value v x) (Fact.out : 1 ≤ p)).trans

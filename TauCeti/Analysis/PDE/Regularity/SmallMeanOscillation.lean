@@ -940,7 +940,7 @@ private theorem norm_smul_add_smul_le {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- The scalar datum `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff solution lies in `L^q`, with norm at most
 `k (‖G‖_{q,B} + Λ ‖∇u‖_{q,B})` when `‖∇ζ‖ ≤ k` and `ζ` is supported in `B`. -/
-private theorem memLp_and_eLpNorm_le_scalarDatum
+theorem memLp_and_eLpNorm_le_scalarDatum
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
       (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hLam : 0 ≤ Lam)

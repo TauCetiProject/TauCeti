@@ -86,11 +86,6 @@ section Cutoff
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- A function vanishes, together with its gradient, off its topological support. -/
-private theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport {ψ : E → ℝ} {x : E}
-    (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-  ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
-
 variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
   {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
   {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -419,7 +414,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
 function `φ`, are integrable. -/
-private theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
+theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
