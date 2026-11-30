@@ -291,9 +291,10 @@ theorem floerJetCoeff_fun_add_eq_comp_add_right (ω : SymplecticForm V)
   rw [floerJetCoeff_def, floerJetCoeff_def,
     ω.floerLinearizationCoeff_fun_add_eq_comp_add_right J Ks Kt hu hd hKt]
 
-/-- **Moving the map is moving the data.** Along a map `u + d`, with `u` and `d` differentiable,
-the Sobolev realization of the linearized Floer operator is that along `u` of the data read at the
-moved target point `y + d(z)`, with `K_t` corrected by the linear function `-ω(∂t d(z), ·)`
+/-- **Moving the map is moving the data.** Along a map `u + d`, with `u` and `d` differentiable
+and each `K_t(z, ·)` differentiable near `u z + d z`, the Sobolev realization of the linearized
+Floer operator is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
+corrected by the linear function `-ω(∂t d(z), ·)`
 (`TauCeti.SymplecticForm.floerJetCoeff_fun_add_eq_comp_add_right`). -/
 theorem floerSobolevOperator_fun_add_eq_comp_add_right (ω : SymplecticForm V) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u d : ℝ × ℝ → V}

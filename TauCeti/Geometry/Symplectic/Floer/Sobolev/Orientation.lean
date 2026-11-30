@@ -353,18 +353,16 @@ private theorem contDiff_comp_add_right (ω : SymplecticForm F)
     ContDiff ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) ∧
     ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) -
       ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y) := by
-  have hg (n : WithTop ℕ∞) (hn : n ≤ 3) :
-      ContDiff ℝ n fun q : (ℝ × (ℝ × ℝ)) × F ↦ (q.1, q.2 + d q.1) :=
-    contDiff_fst.prodMk (contDiff_snd.add ((hd.of_le hn).comp contDiff_fst))
   -- The `t`-derivative of the maps of the path is `C²` jointly in the parameter and the point.
   have hc : ContDiff ℝ 2 fun p : ℝ × (ℝ × ℝ) ↦
-      fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag :=
-    (ContDiff.fderiv (f := fun (p : ℝ × (ℝ × ℝ)) (w : ℝ × ℝ) ↦ d (p.1, w))
-      (hd.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)).clm_apply
-      contDiff_const
-  refine ⟨hJ.comp (hg 1 (by norm_num)), hKs.comp (hg 2 (by norm_num)),
-    (hKt.comp (hg 2 (by norm_num))).sub (contDiff_iff_contDiffAt.2 fun q ↦ ?_)⟩
-  exact ω.contDiffAt_apply_comp (hc.comp contDiff_fst).contDiffAt contDiffAt_snd
+      fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag := contDiff_iff_contDiffAt.2 fun _ ↦
+    (hd.contDiffAt.fderiv_slice (m := 2) (by norm_num)).clm_apply contDiffAt_const
+  refine ⟨contDiff_iff_contDiffAt.2 fun _ ↦ ?_, contDiff_iff_contDiffAt.2 fun _ ↦ ?_,
+    contDiff_iff_contDiffAt.2 fun _ ↦ ?_⟩
+  · exact hJ.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
+  · exact hKs.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
+  · exact (hKt.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt).sub
+      (ω.contDiffAt_apply_comp (hc.comp contDiff_fst).contDiffAt contDiffAt_snd)
 
 /-- The member at `μ` of a path of Floer data, cylindrical near the ends along the map
 `u + d(μ, ·)` for a path of maps `d` vanishing for `|s| ≥ R_d`, read at the target point moved by
@@ -510,18 +508,7 @@ theorem detLineOrientationTransport_floerSobolevOperator_fun_add_congr (ω : Sym
     (fun μ hμ ↦ hop₁ μ ▸ hF₁ μ hμ) (hT₂.congr fun μ _ ↦ (hop₂ μ).symm)
     (fun μ hμ ↦ hop₂ μ ▸ hF₂ μ hμ)
   -- Transport along the original paths is transport along the paths of moved data.
-  funext o
-  have k := congrFun key (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (hop₁ a))) o)
-  rw [Function.comp_apply, Function.comp_apply,
-    detLineOrientationTransport_map_detLineCongrOfEq hop₁ hT₁ hF₁,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at k
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (hop₂ b)))).injective
-  rw [Function.comp_apply, Function.comp_apply,
-    ← detLineOrientationTransport_map_detLineCongrOfEq hop₂ hT₂ hF₂,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
-  exact k
+  exact detLineOrientationTransport_comp_map_eq_map_comp_of_forall_eq hop₁ hop₂ key
 
 /-- **Orientation transport around a loop of Floer data and maps is trivial.** Under the
 hypotheses of
@@ -568,25 +555,31 @@ theorem detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map (ω : Sy
       (fun w ↦ Kt (μ, w)) fun w ↦ u w + d (μ, w)).IsFredholm) :
     ∀ o, detLineOrientationTransport a b hT hF o =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hKsab, hKtab, hdab])) o := by
-  -- Along `u` the path of moved data has the operators of the original path.
-  have hop (μ : ℝ) := floerSobolevOperator_fun_add_path ω J Ks hKt hu (hd.of_le (by norm_num)) μ
-  obtain ⟨hJ', hKs', hKt'⟩ := contDiff_comp_add_right ω hJ hKs hKt hd
-  have hT' := hT.congr fun μ _ ↦ (hop μ).symm
-  have hF' (μ : ℝ) (hμ : μ ∈ uIcc a b) := hop μ ▸ hF μ hμ
-  have key := detLineOrientationTransport_floerSobolevOperator_eq_map ω hω
-    (J := fun p y ↦ J p (y + d p)) (Ks := fun p y ↦ Ks p (y + d p))
-    (Kt := fun p y ↦ Kt p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
-    (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl μ hμ) hd₀ hJ' hKs' hKt')
-    hJ' hKs' hKt' (fun p y ↦ hJc p _) hu hXm hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper
-    hxp hxpper hndp huxp hδp (fun w ↦ by simp only [hJab, hdab])
-    (fun w ↦ by simp only [hKsab, hdab]) (fun w ↦ by simp only [hKtab, hdab])
-    hT' hF'
-  -- Transport along the original path is transport along the path of moved data.
   intro o
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (hop b)))).injective
-  rw [← detLineOrientationTransport_map_detLineCongrOfEq hop hT hF hT' hF', key,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq,
-    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
+  have hT₀ := hF a left_mem_uIcc
+  -- Compare the path with the constant path at the data and the map at `a`, along which transport
+  -- is the identity: its operator at `μ` is that at `a`.
+  have hconst (μ : ℝ) :
+      ω.floerSobolevOperator 2 (fun w y ↦ (J (a, (μ, w).2) y).toLinearMap.toContinuousLinearMap)
+          (fun w ↦ Ks (a, (μ, w).2)) (fun w ↦ Kt (a, (μ, w).2)) (fun w ↦ u w + d (a, (μ, w).2)) =
+        ω.floerSobolevOperator 2 (fun w y ↦ (J (a, w) y).toLinearMap.toContinuousLinearMap)
+          (fun w ↦ Ks (a, w)) (fun w ↦ Kt (a, w)) fun w ↦ u w + d (a, w) := by
+    simp only
+  have hg : ContDiff ℝ ⊤ fun p : ℝ × (ℝ × ℝ) ↦ (a, p.2) := contDiff_const.prodMk contDiff_snd
+  have hg' : ContDiff ℝ ⊤ fun p : (ℝ × (ℝ × ℝ)) × F ↦ ((a, p.1.2), p.2) :=
+    (contDiff_const.prodMk contDiff_fst.snd).prodMk contDiff_snd
+  have key := detLineOrientationTransport_floerSobolevOperator_fun_add_congr ω hω
+    (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2)) (Kt₂ := fun p ↦ Kt (a, p.2))
+    (d₂ := fun p ↦ d (a, p.2)) (Jm₂ := fun _ ↦ Jm a) (Jp₂ := fun _ ↦ Jp a) hcyl
+    (fun _ _ ↦ hcyl a left_mem_uIcc) hJ (hJ.comp (hg'.of_le le_top)) hKs hKt
+    (hKs.comp (hg'.of_le le_top)) (hKt.comp (hg'.of_le le_top)) hJc (fun p ↦ hJc (a, p.2)) hu hd
+    (hd.comp (hg.of_le le_top)) hd₀ (fun _ ↦ hd₀ a) hXm hHm hHmper hxm hxmper hndm huxm hδm hXp
+    hHp hHpper hxp hxpper hndp huxp hδp (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun w ↦ (hJab w).symm) (fun w ↦ (hKsab w).symm) (fun w ↦ (hKtab w).symm)
+    (fun w ↦ (hdab w).symm) hT hF (continuousOn_const.congr fun μ _ ↦ hconst μ)
+    (fun μ _ ↦ by rw [hconst μ]; exact hT₀)
+  exact detLineOrientationTransport_eq_map_of_comp_eq_of_forall_eq hT _ _ _
+    (fun μ _ ↦ (hconst μ).trans (hconst a).symm) _ _ key o
 
 end Map
 
