@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.Index
 
 /-!
 # The additive fixed points of a subgroup
@@ -60,6 +62,10 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `Subgroup.fixedPointsAddSubmonoidPairing` and `Subgroup.fixedPointsPairing`: the pairings induced
   on the fixed points of an equivariant biadditive pairing, with a commutative target, for additive
   monoids and additive groups respectively.
+* `FixedPoints.subgroup_quotient_map_subtype`: quotient fixed points on the normal subgroup's
+  fixed subgroup give the original group's fixed subgroup inside the group acted on.
+* `FixedPoints.coprime_natCard_quotient`: the quotient acting group and the normal subgroup's
+  fixed subgroup have coprime orders when the original groups do.
 -/
 
 public section
@@ -235,6 +241,35 @@ so does not fire on `FixedPoints.subgroup`. -/
 theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
     (((g : G ⧸ H) • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
   rfl
+
+/-- The quotient fixed points inside the normal subgroup's fixed points are the original
+group's fixed points, as subgroups of the group acted on. -/
+@[simp] theorem _root_.FixedPoints.subgroup_quotient_map_subtype :
+    (FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α)).map
+      (FixedPoints.subgroup H α).subtype = FixedPoints.subgroup G α := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    refine (FixedPoints.mem_subgroup G α _).2 fun g ↦ ?_
+    simpa only [coe_quotient_smul_fixedPoints_subgroup, Subgroup.subtype_apply] using
+      congrArg Subtype.val
+      ((FixedPoints.mem_subgroup (G ⧸ H) (FixedPoints.subgroup H α) y).1 hy (g : G ⧸ H))
+  · intro hx
+    let y : FixedPoints.subgroup H α :=
+      ⟨x, (FixedPoints.mem_subgroup H α x).2 fun h ↦ (FixedPoints.mem_subgroup G α x).1 hx h.val⟩
+    refine ⟨y, (FixedPoints.mem_subgroup (G ⧸ H) (FixedPoints.subgroup H α) y).2 fun q ↦ ?_, rfl⟩
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective H q
+    apply Subtype.ext
+    simpa only [QuotientGroup.mk'_apply, coe_quotient_smul_fixedPoints_subgroup]
+      using ((FixedPoints.mem_subgroup G α x).1 hx g)
+
+omit [H.Normal] in
+/-- A coprime action induces a coprime quotient action on the normal subgroup's fixed points. -/
+theorem _root_.FixedPoints.coprime_natCard_quotient (h : (Nat.card α).Coprime (Nat.card G)) :
+    (Nat.card (FixedPoints.subgroup H α)).Coprime (Nat.card (G ⧸ H)) := by
+  rw [← H.index_eq_card]
+  exact (h.coprime_dvd_left (FixedPoints.subgroup H α).card_subgroup_dvd_card).coprime_dvd_right
+    H.index_dvd_card
 
 variable (G α) in
 /-- **Only the image of `G` in `MulAut α` matters** for the fixed-point subgroup: `C_α(G)` is the
