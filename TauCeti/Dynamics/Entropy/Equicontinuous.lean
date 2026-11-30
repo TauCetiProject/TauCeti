@@ -30,6 +30,9 @@ the circle.
 
 ## Main results
 
+* `TauCeti.coverEntropyEntourage_nonpos_of_coverMincard_le`,
+  `TauCeti.coverEntropy_eq_zero_of_forall_exists_coverMincard_le`: bounded minimal dynamical
+  covers give zero entropy.
 * `TauCeti.coverEntropy_nonpos_of_uniformEquicontinuous`,
   `TauCeti.coverEntropy_eq_zero_of_uniformEquicontinuous`: zero entropy on totally bounded sets
   for uniformly equicontinuous iterates.
@@ -49,7 +52,26 @@ namespace TauCeti
 open Dynamics Set Filter ExpGrowth
 open scoped Uniformity ENNReal
 
-variable {X : Type*} [UniformSpace X] {T : X → X} {F : Set X}
+variable {X : Type*} {T : X → X} {F : Set X}
+
+/-- If the minimal dynamical covers of `F` at an entourage `U` have bounded cardinality, the cover
+entropy of `T` at `U` on `F` is at most `0`. -/
+theorem coverEntropyEntourage_nonpos_of_coverMincard_le {U : SetRel X X} {b : ℕ}
+    (hb : ∀ n, coverMincard T F U n ≤ b) : coverEntropyEntourage T F U ≤ 0 :=
+  calc coverEntropyEntourage T F U ≤ expGrowthSup fun _ ↦ (1 : ℝ≥0∞) :=
+        expGrowthSup_le_of_eventually_le (b := b) (ENNReal.natCast_ne_top b)
+          (Eventually.of_forall fun n ↦ by simpa using ENat.toENNReal_le.2 (hb n))
+    _ = 0 := expGrowthSup_const one_ne_zero ENNReal.one_ne_top
+
+variable [UniformSpace X]
+
+/-- If at every entourage the minimal dynamical covers of a nonempty set `F` have bounded
+cardinality, the topological entropy of `T` on `F` is `0`. -/
+theorem coverEntropy_eq_zero_of_forall_exists_coverMincard_le
+    (h : ∀ U ∈ 𝓤 X, ∃ b : ℕ, ∀ n, coverMincard T F U n ≤ b) (hne : F.Nonempty) :
+    coverEntropy T F = 0 :=
+  (iSup₂_le fun U hU ↦ (h U hU).elim fun _ hb ↦
+    coverEntropyEntourage_nonpos_of_coverMincard_le hb).antisymm (coverEntropy_nonneg T hne)
 
 /-- If the iterates of `T` are uniformly equicontinuous and `F` is totally bounded, the minimal
 dynamical covers of `F` at an entourage of `X` have bounded cardinality. -/
@@ -66,12 +88,9 @@ theorem exists_coverMincard_le_of_uniformEquicontinuous
 on a totally bounded set is at most `0`. -/
 theorem coverEntropyEntourage_nonpos_of_uniformEquicontinuous
     (hT : UniformEquicontinuous fun n : ℕ ↦ T^[n]) (hF : TotallyBounded F) {U : SetRel X X}
-    (hU : U ∈ 𝓤 X) : coverEntropyEntourage T F U ≤ 0 := by
-  obtain ⟨b, hb⟩ := exists_coverMincard_le_of_uniformEquicontinuous hT hF hU
-  calc coverEntropyEntourage T F U ≤ expGrowthSup fun _ ↦ (1 : ℝ≥0∞) :=
-        expGrowthSup_le_of_eventually_le (b := b) (ENNReal.natCast_ne_top b)
-          (Eventually.of_forall fun n ↦ by simpa using ENat.toENNReal_le.2 (hb n))
-    _ = 0 := expGrowthSup_const one_ne_zero ENNReal.one_ne_top
+    (hU : U ∈ 𝓤 X) : coverEntropyEntourage T F U ≤ 0 :=
+  (exists_coverMincard_le_of_uniformEquicontinuous hT hF hU).elim fun _ hb ↦
+    coverEntropyEntourage_nonpos_of_coverMincard_le hb
 
 /-- If the iterates of `T` are uniformly equicontinuous, the topological entropy of `T` on a
 totally bounded set is at most `0`. It is `⊥` on the empty set. -/
