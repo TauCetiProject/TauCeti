@@ -86,22 +86,42 @@ end Normed
 
 section Minima
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+
+/-- If the `i`-th Euclidean minimum is at least `r`, then at most `i` independent vectors can
+have norm strictly less than `r`. The subgroup need not span or be discrete. -/
+theorem finrank_shortVectorSpan_le_of_le_successiveMin (L : Submodule ℤ E)
+    (i : Fin (finrank ℝ E)) {r : ℝ} (hr : r ≤ successiveMin L (ConvexBody.closedUnitBall E) i) :
+    finrank ℝ (shortVectorSpan L r) ≤ (i : ℕ) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos i.pos
+  by_contra! h
+  rw [shortVectorSpan_def, ← Nat.succ_le_iff,
+    Submodule.le_finrank_span_iff_exists_linearIndependent] at h
+  obtain ⟨v, hv, hvL⟩ := h
+  obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ (fun j ↦ ‖v j‖)
+    ⟨0, Finset.mem_univ _⟩
+  have hj₀ := norm_nonneg (v j)
+  have hmin := successiveMin_le hj₀ hv (fun k ↦ (hvL k).1) fun k ↦
+    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall hj₀).mpr
+      (hj k (Finset.mem_univ _))
+  exact hr.not_gt (hmin.trans_lt (hvL j).2)
 
 /-- The short-vector span at `r` has dimension greater than `i` exactly when the zero-indexed
 `i`-th successive minimum for the norm is strictly less than `r`. The subgroup must span,
 but need not be discrete. -/
 theorem successiveMin_closedBall_lt_iff (L : Submodule ℤ E)
     (hspan : span ℝ (L : Set E) = ⊤) (i : Fin (finrank ℝ E)) (r : ℝ) :
-    successiveMin L (ConvexBody.closedBall 0 1 zero_le_one) i < r ↔
+    successiveMin L (ConvexBody.closedUnitBall E) i < r ↔
       (i : ℕ) < finrank ℝ (shortVectorSpan L r) := by
-  let K : ConvexBody E := ConvexBody.closedBall 0 1 zero_le_one
-  have hK : (K : Set E) = Metric.closedBall 0 1 := ConvexBody.coe_closedBall ..
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos i.pos
+  let K := ConvexBody.closedUnitBall E
+  have hK : (K : Set E) = Metric.closedBall 0 1 := ConvexBody.coe_closedUnitBall
   have hi := ConvexBody.zero_mem_interior_of_coe_eq_closedBall hK
-  rw [shortVectorSpan_def, ← Nat.succ_le_iff,
-    Submodule.le_finrank_span_iff_exists_linearIndependent]
-  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hvL⟩ ↦ ?_⟩
-  · -- A spanning subgroup has an admissible dilate, even if the infimum is not attained.
+  refine ⟨fun h ↦ ?_, fun h ↦ lt_of_not_ge fun hr ↦
+    h.not_ge (finrank_shortVectorSpan_le_of_le_successiveMin L i hr)⟩
+  -- A spanning subgroup has an admissible dilate, even if the infimum is not attained.
+  · rw [shortVectorSpan_def, ← Nat.succ_le_iff,
+      Submodule.le_finrank_span_iff_exists_linearIndependent]
     have hdim : i.val + 1 ≤ finrank ℝ (span ℝ (L : Set E)) := by
       rw [hspan, finrank_top]
       exact i.isLt
@@ -116,12 +136,6 @@ theorem successiveMin_closedBall_lt_iff (L : Submodule ℤ E)
     obtain ⟨t, ⟨ht, v, hv, hvL⟩, htr⟩ := exists_lt_of_csInf_lt hne h
     exact ⟨v, hv, fun j ↦ ⟨(hvL j).1,
       ((ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK ht).mp (hvL j).2).trans_lt htr⟩⟩
-  · obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ (fun j ↦ ‖v j‖)
-        ⟨0, Finset.mem_univ _⟩
-    have hj₀ := norm_nonneg (v j)
-    refine (successiveMin_le hj₀ hv (fun k ↦ (hvL k).1) fun k ↦ ?_).trans_lt (hvL j).2
-    exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK hj₀).mpr
-      (hj k (Finset.mem_univ _))
 
 end Minima
 
@@ -141,18 +155,16 @@ theorem mem_orthogonal_shortVectorSpan_iff {L : Submodule ℤ E} {r : ℝ} {x : 
       Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (h y hy hyr)
     exact fun y hy ↦ Submodule.mem_orthogonal_singleton_iff_inner_left.mp (hle hy)
 
-/-- For thresholds at most oppositely indexed successive minima of a full lattice and its inner
+/-- For thresholds at most oppositely indexed successive minima of a subgroup and its inner
 product dual, the two short-vector spans have a common perpendicular of any nonnegative norm. -/
-theorem exists_mem_orthogonal_shortVectorSpan_dual [FiniteDimensional ℝ E]
-    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (i : Fin (finrank ℝ E))
-    {r s t : ℝ} (hr : r ≤ successiveMin L (ConvexBody.closedBall 0 1 zero_le_one) i)
-    (hs : s ≤ successiveMin (dual L) (ConvexBody.closedBall 0 1 zero_le_one) i.rev) (ht : 0 ≤ t) :
+theorem exists_mem_orthogonal_shortVectorSpan_dual [ProperSpace E]
+    (L : Submodule ℤ E) (i : Fin (finrank ℝ E))
+    {r s t : ℝ} (hr : r ≤ successiveMin L (ConvexBody.closedUnitBall E) i)
+    (hs : s ≤ successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev) (ht : 0 ≤ t) :
     ∃ x ∈ (shortVectorSpan L r)ᗮ ⊓ (shortVectorSpan (dual L) s)ᗮ, ‖x‖ = t := by
-  have hL : finrank ℝ (shortVectorSpan L r) ≤ (i : ℕ) :=
-    not_lt.mp fun h ↦ hr.not_gt ((successiveMin_closedBall_lt_iff L IsZLattice.span_top i r).mpr h)
-  have hD : finrank ℝ (shortVectorSpan (dual L) s) ≤ (i.rev : ℕ) :=
-    not_lt.mp fun h ↦ hs.not_gt
-      ((successiveMin_closedBall_lt_iff (dual L) IsZLattice.span_top i.rev s).mpr h)
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos i.pos
+  have hL := finrank_shortVectorSpan_le_of_le_successiveMin L i hr
+  have hD := finrank_shortVectorSpan_le_of_le_successiveMin (dual L) i.rev hs
   refine (shortVectorSpan L r).exists_mem_orthogonal_inf_norm_eq_of_finrank_add_lt _ ?_ ht
   rw [Fin.val_rev] at hD
   omega
