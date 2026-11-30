@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
 # Traces and determinant pencils under rectangular congruence
@@ -101,8 +102,7 @@ theorem submatrix_one_mul_mul_submatrix_one {m n R : Type*} [Fintype n] [Decidab
     [NonAssocSemiring R] (f : m → n) (A : Matrix n n R) :
     (1 : Matrix n n R).submatrix f id * A * (1 : Matrix n n R).submatrix id f =
       A.submatrix f f := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply, Finset.sum_ite_eq, Finset.sum_ite_eq']
+  rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
 
 /-- **Congruence from a double expansion of the weights.** Pushing a matrix `M` through both
 indices of a doubly indexed family `T` in a module turns the weight matrix `A` into the congruate

@@ -22,8 +22,9 @@ It then builds the surjection `exteriorPower.fromTensorPower : ⨂[R]^n M →ₗ
 left inverse, up to the factor `n!`, to Mathlib's antisymmetrization
 `exteriorPower.toTensorPower`: composing the antisymmetrization with it is `n! • id` on the exterior
 power, while composing the two the other way round is the antisymmetrization operator
-`∑_σ sgn(σ) σ` on the tensor power. Consequently the antisymmetrization is injective once `n!` is a
-unit in the base ring, and its image is the image of that operator. That is the statement a Young
+`∑_σ sgn(σ) σ` on the tensor power. Consequently the antisymmetrization is injective once
+multiplication by `n!` is injective on the exterior power, for instance when `n!` is a unit in the
+base ring, and its image is the image of that operator. That is the statement a Young
 symmetrizer of a one-column shape consumes.
 
 Finally, it describes images of exterior powers under induced maps: inside the exterior algebra,
@@ -257,15 +258,16 @@ theorem fromTensorPower_comp_toTensorPower :
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
     LinearMap.smul_apply, LinearMap.id_apply]
 
-/-- The antisymmetrization is injective as soon as `n!` is a unit in the base ring, for instance
-over a `ℚ`-algebra. -/
-theorem toTensorPower_injective (h : IsUnit (n.factorial : R)) :
-    Function.Injective (toTensorPower R M n) := by
-  obtain ⟨u, hu⟩ := h
-  -- Rescaling the canonical surjection by `u⁻¹` makes it a left inverse of the antisymmetrization.
-  refine LinearMap.injective_of_comp_eq_id _ (((u⁻¹ : Rˣ) : R) • fromTensorPower R M n) ?_
-  rw [LinearMap.smul_comp, fromTensorPower_comp_toTensorPower, ← Nat.cast_smul_eq_nsmul R,
-    smul_smul, ← hu, u.inv_mul, one_smul]
+/-- The antisymmetrization is injective as soon as multiplication by `n!` is injective on the
+exterior power, for instance when `n!` is a unit in the base ring, as over a `ℚ`-algebra (see
+`IsUnit.isSMulRegular`). -/
+theorem toTensorPower_injective (h : IsSMulRegular (⋀[R]^n M) (n.factorial : R)) :
+    Function.Injective (toTensorPower R M n) := fun x y hxy => h <| by
+  -- Projecting back with the canonical surjection multiplies by `n!`.
+  have hxy' : ((fromTensorPower R M n) ∘ₗ toTensorPower R M n) x =
+      ((fromTensorPower R M n) ∘ₗ toTensorPower R M n) y :=
+    congrArg (fromTensorPower R M n) hxy
+  simpa [Nat.cast_smul_eq_nsmul] using hxy'
 
 /-- Projecting a tensor to the exterior power and antisymmetrizing it back is the
 antisymmetrization operator `∑_σ sgn(σ) σ` of the tensor power. -/
@@ -801,16 +803,16 @@ end ExteriorAlgebra
 
 namespace exteriorPower
 
-variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V]
-  [AddCommGroup W] [Module K W]
+section
 
-/-- A positive exterior power of an infinite-dimensional vector space over a field is
-infinite-dimensional: it has a basis indexed by the `n`-element subsets of a basis index set. -/
-theorem _root_.exteriorPower.not_finite_of_not_finite (hV : ¬ Module.Finite K V) {n : ℕ}
-    (hn : n ≠ 0) : ¬ Module.Finite K (⋀[K]^n V) := by
+/-- A positive exterior power of an infinite-rank free module over a nontrivial commutative ring is
+not finitely generated: it has a basis indexed by the `n`-element subsets of a basis index set. -/
+theorem _root_.exteriorPower.not_finite_of_not_finite {R V : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup V] [Module R V] [Module.Free R V] (hV : ¬ Module.Finite R V) {n : ℕ}
+    (hn : n ≠ 0) : ¬ Module.Finite R (⋀[R]^n V) := by
   intro h
   classical
-  have ⟨I, b⟩ := Module.Free.exists_basis K V
+  have ⟨I, b⟩ := Module.Free.exists_basis R V
   have : Infinite I := by
     by_contra hI
     have := not_infinite_iff_finite.1 hI
@@ -819,6 +821,11 @@ theorem _root_.exteriorPower.not_finite_of_not_finite (hV : ¬ Module.Finite K V
   have : NeZero n := ⟨hn⟩
   have := Module.Finite.finite_basis (b.exteriorPower n)
   exact not_finite (Set.powersetCard I n)
+
+end
+
+variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V]
+  [AddCommGroup W] [Module K W]
 
 /-- Over a field, the image of the `n`th exterior power of `V` under the map induced by an
 injective linear map has dimension `(dim V).choose n`. For an infinite-dimensional `V`, where

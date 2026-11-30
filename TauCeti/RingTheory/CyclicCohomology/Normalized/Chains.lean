@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.Module.BigOperators
 
@@ -253,6 +254,21 @@ theorem b_tensor (n : ℕ) (a : Fin (n + 2) → A) :
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val • tensor R A n (hochschildFace i a) := by
   rw [b, lift_tensor, hochschildCoboundary_apply]
 
+/-- The three multiplication faces of the Hochschild boundary on a normalized degree-two
+tensor. The cyclic face multiplies the last entry by the first. -/
+theorem b_tensor_pair (a₀ x y : A) :
+    b R A 1 (tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))) =
+      tensor R A 1 (Fin.cons (a₀ * x) (fun _ ↦ y)) -
+      tensor R A 1 (Fin.cons a₀ (fun _ ↦ x * y)) +
+      tensor R A 1 (Fin.cons (y * a₀) (fun _ ↦ x)) := by
+  rw [b, lift_tensor, hochschildCoboundary_one_apply]
+  have h_pair (u v : A) : (![u, v] : Fin 2 → A) = Fin.cons u (fun _ ↦ v) := by
+    funext i
+    fin_cases i <;> rfl
+  simp only [h_pair]
+  -- The numerical indices of the common input tuple now evaluate definitionally.
+  rfl
+
 /-- On a constant idempotent tensor, the Hochschild boundary is zero in odd chain degree
 and the same constant tensor in even chain degree. -/
 theorem b_tensor_const {n : ℕ} {e : A} (he : IsIdempotentElem e) :
@@ -339,6 +355,31 @@ theorem b_B_zero : b R A 0 ∘ₗ B R A 0 = 0 := by
 
 end Operators
 
+section Commutative
+
+variable (R A : Type*) [CommRing R] [NonAssocCommRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+
+/-- For commutative multiplication, the boundary into degree zero vanishes. -/
+@[simp]
+theorem b_zero_eq_zero : b R A 0 = 0 := by
+  apply hom_ext
+  intro a
+  rw [LinearMap.zero_apply, b_tensor, Fin.sum_univ_two]
+  have h : hochschildFace 0 a = hochschildFace 1 a := by
+    have hlast : (1 : Fin 2) = Fin.last 1 := rfl
+    rw [hlast, hochschildFace_last, ← Fin.castSucc_zero, hochschildFace_castSucc,
+      Fin.castSucc_zero]
+    funext j
+    rw [Fin.fin_one_eq_zero j]
+    have hz : ((0 : Fin 1) : ℕ) = ((0 : Fin 2) : ℕ) := rfl
+    rw [Fin.contractNth_apply_of_eq _ _ _ _ hz, Fin.cons_zero]
+    exact mul_comm _ _
+  simp only [h, Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_zsmul, neg_one_zsmul,
+    add_neg_cancel]
+
+end Commutative
+
 section Associative
 
 variable (R A : Type*) [CommRing R] [Ring A] [Module R A]
@@ -378,7 +419,30 @@ theorem chainComplex_d (n : ℕ) :
       (chainComplexXIso R A (n + 1)).hom ≫ ModuleCat.ofHom (b R A n) := by
   simp [chainComplex, chainComplexXIso]
 
+open CategoryTheory in
+/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
+theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
+      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
+  (chainComplex R A).moduleCat_iCycles_injective n
+    ((chainComplexXIso R A n).toLinearEquiv.injective h)
+
 end Associative
+
+section CommutativeComplex
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+
+open CategoryTheory in
+/-- For commutative multiplication, every normalized one-chain is a cycle. -/
+theorem d_one_chainComplexXIso_inv (t : normalizedHochschildChains R A 1) :
+    (chainComplex R A).d 1 0 ((chainComplexXIso R A 1).inv t) = 0 := by
+  rw [← (chainComplexXIso R A 0).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    chainComplex_d_apply, Iso.inv_hom_id_apply, b_zero_eq_zero]
+  exact LinearMap.zero_apply t
+
+end CommutativeComplex
 
 end normalizedHochschildChains
 
