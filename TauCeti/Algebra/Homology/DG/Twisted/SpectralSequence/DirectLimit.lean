@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Continuation
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.SecondPageMap
 public import TauCeti.Algebra.Homology.SpectralSequence.Colimit
 public import TauCeti.Algebra.Homology.SpectralSequence.Reindex
 
@@ -40,10 +41,19 @@ spectral sequences of the system, from `E₂` on, is the colimit over `ι` of th
 of the index spectral sequences (`TauCeti.ContinuationSystem.isColimitPageXMapCocone`). For a
 system of Floer complexes of Hamiltonians of increasing slopes, with coefficients in a DG local
 system `𝓕`, this colimit is the spectral sequence of symplectic homology with DG coefficients of
-Barraud–Damian–Humilière–Oancea (Theorem 3.49(i)). The `E₂` term of each index spectral sequence
-is the homology of its classical complex
-(`TauCeti.TwistingCocycle.indexSpectralSequenceSecondPageXIso`); the maps between these `E₂` terms
-are not compared here with the classical continuation maps, and the convergence of the colimit
+Barraud–Damian–Humilière–Oancea (Theorem 3.49(i)).
+
+The `E₂` term of each index spectral sequence is the homology of its classical complex
+(`TauCeti.TwistingCocycle.indexSpectralSequenceSecondPageXIso`), and under these identifications
+the maps of the functor on `E₂` are induced by the classical continuation maps
+(`TauCeti.ContinuationSystem.indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom`).
+These classical continuation maps compose only up to homotopy, but on homology they therefore form
+a functor on `ι`, the classical homology of the system
+(`TauCeti.ContinuationSystem.indexClassicalHomologyFunctor`). So the `E₂` term of the colimit
+spectral sequence is the colimit of the classical homology
+(`TauCeti.ContinuationSystem.isColimitColimitSecondPageXCocone`). For Floer complexes with
+coefficients in `𝓕` this is the identification of `E₂` with the classical symplectic homology with
+coefficients in the local system `H(𝓕)` in Theorem 3.49(i). The convergence of the colimit
 (Theorem 3.49(ii)) is not treated.
 
 For a constant continuation system the functor has identity maps
@@ -55,6 +65,12 @@ For a constant continuation system the functor has identity maps
   continuation system from `E₂` on, as a functor on `ι`.
 * `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorObjPageXIso`: its terms are those of the
   index spectral sequences.
+* `TauCeti.ContinuationSystem.indexClassicalHomologyFunctor`: the homology of the classical
+  complexes of a continuation system along the classical continuation maps, as a functor on `ι`.
+* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorSecondPageXNatIso`: it is isomorphic to
+  the functor of the `E₂` terms of the index spectral sequences.
+* `TauCeti.ContinuationSystem.colimitSecondPageXCocone`: the `E₂` term of the colimit spectral
+  sequence, as a cocone over the classical homology.
 
 ## Main results
 
@@ -64,6 +80,10 @@ For a constant continuation system the functor has identity maps
   those of the continuation cocycles.
 * `TauCeti.ContinuationSystem.isColimitPageXMapCocone`: from `E₂` on, a term of a page of the
   colimit of the functor is the colimit of the corresponding terms.
+* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom`:
+  on `E₂`, the maps of the functor are induced by the classical continuation maps.
+* `TauCeti.ContinuationSystem.isColimitColimitSecondPageXCocone`: the `E₂` term of the colimit
+  spectral sequence is the colimit of the classical homology (Theorem 3.49(i)).
 
 ## References
 
@@ -226,6 +246,166 @@ noncomputable def isColimitPageXMapCocone (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × 
   isColimitOfPreserves _ (colimit.isColimit _)
 
 end Colimit
+
+/-! ### The second page -/
+
+section SecondPage
+
+/-- The term at `(a, b)` of the second page `E₂` (page `3` in Mathlib's numbering) of
+`indexSpectralSequenceFunctor` at `i` is the homology in degree `b + 1` of the classical complex of
+`m i` in coefficient degree `a + 2 * b + 1`. -/
+noncomputable def indexSpectralSequenceFunctorObjSecondPageXIso (i : ι) (a b : ℤ) :
+    (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page 3).X (a, b) ≅
+      ((S.m i).indexClassicalComplex hM (a + 2 * b + 1)).homology (b + 1) :=
+  S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i 3 le_rfl (a, b) ≪≫
+    (S.m i).indexSpectralSequenceSecondPageXIso hM a b
+
+/-- `indexSpectralSequenceFunctorObjSecondPageXIso` is `indexSpectralSequenceFunctorObjPageXIso`
+on page `3` followed by the second-page isomorphism of the index spectral sequence of `m i`. -/
+theorem indexSpectralSequenceFunctorObjSecondPageXIso_eq (i : ι) (a b : ℤ) :
+    S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b =
+      S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i 3 le_rfl (a, b) ≪≫
+        (S.m i).indexSpectralSequenceSecondPageXIso hM a b :=
+  (rfl)
+
+/-- **On the second page, the maps of `indexSpectralSequenceFunctor` are the classical continuation
+maps**: under the identifications `indexSpectralSequenceFunctorObjSecondPageXIso` of the terms of
+the second pages with the homology of the classical complexes, the map of `i ≤ j` at `(a, b)` is
+the map induced on homology by the classical continuation map of `ν`. -/
+@[reassoc]
+theorem indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom {i j : ι}
+    (g : i ⟶ j) (a b : ℤ) :
+    (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom 3).f (a, b) ≫
+        (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 j a b).hom =
+      (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).hom ≫
+        HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
+          (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1) := by
+  simp only [indexSpectralSequenceFunctorObjSecondPageXIso_eq, Iso.trans_hom, Category.assoc]
+  rw [S.indexSpectralSequenceFunctor_map_hom_f_assoc hM h𝒜 g 3 le_rfl (a, b),
+    ContinuationCocycle.indexSpectralSequenceMap_hom_three_f_comp_secondPageXIso_hom]
+
+/-- The map induced on the homology of the classical complexes by the classical continuation map
+of `i ≤ j` is the map of `indexSpectralSequenceFunctor` on the second pages, conjugated by
+`indexSpectralSequenceFunctorObjSecondPageXIso`. -/
+private theorem homologyMap_indexClassicalMap_eq {i j : ι} (g : i ⟶ j) (a b : ℤ) :
+    HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
+        (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1) =
+      (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).inv ≫
+        (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom 3).f (a, b) ≫
+          (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 j a b).hom := by
+  rw [indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom, Iso.inv_hom_id_assoc]
+
+/-- **The classical homology of a continuation system** at `(a, b)`: the functor on `ι` sending
+`i` to the homology in degree `b + 1` of the classical complex of `m i` in coefficient degree
+`a + 2 * b + 1`, and `i ≤ j` to the map induced by the classical continuation map of `ν`. The
+classical continuation maps compose only up to homotopy, but on homology they are functorial, since
+they are the maps of `indexSpectralSequenceFunctor` on the second pages. For a system of Floer
+complexes with coefficients in a DG local system `𝓕`, its colimit is the algebraic form of the
+classical symplectic homology with coefficients in the local system `H(𝓕)`. The body is exposed
+because the statement of `indexClassicalHomologyFunctor_map` only typechecks by unfolding its
+values. -/
+@[expose]
+noncomputable def indexClassicalHomologyFunctor (a b : ℤ) : ι ⥤ ModuleCat.{max uP uM} R where
+  obj i := ((S.m i).indexClassicalComplex hM (a + 2 * b + 1)).homology (b + 1)
+  map g := HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
+    (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1)
+  map_id i := by
+    simp [S.homologyMap_indexClassicalMap_eq hM h𝒜 (𝟙 i), -indexSpectralSequenceFunctor_map]
+  map_comp g g' := by
+    simp [S.homologyMap_indexClassicalMap_eq hM h𝒜 (g ≫ g'),
+      S.homologyMap_indexClassicalMap_eq hM h𝒜 g, S.homologyMap_indexClassicalMap_eq hM h𝒜 g',
+      -indexSpectralSequenceFunctor_map]
+
+/-- The value of `indexClassicalHomologyFunctor` at `i` is the homology of the classical complex
+of `m i`. -/
+@[simp]
+theorem indexClassicalHomologyFunctor_obj (a b : ℤ) (i : ι) :
+    (S.indexClassicalHomologyFunctor hM h𝒜 a b).obj i =
+      ((S.m i).indexClassicalComplex hM (a + 2 * b + 1)).homology (b + 1) :=
+  (rfl)
+
+/-- The maps of `indexClassicalHomologyFunctor` are induced by the classical continuation maps. -/
+@[simp]
+theorem indexClassicalHomologyFunctor_map (a b : ℤ) {i j : ι} (g : i ⟶ j) :
+    (S.indexClassicalHomologyFunctor hM h𝒜 a b).map g =
+      HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
+        (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1) :=
+  (rfl)
+
+/-- **The second pages of the index spectral sequences of a continuation system are its classical
+homology**: the functor of the terms at `(a, b)` of the second pages of
+`indexSpectralSequenceFunctor` is isomorphic to `indexClassicalHomologyFunctor`, through the
+identifications `indexSpectralSequenceFunctorObjSecondPageXIso`. -/
+noncomputable def indexSpectralSequenceFunctorSecondPageXNatIso (a b : ℤ) :
+    S.indexSpectralSequenceFunctor hM h𝒜 ⋙ SpectralSequence.pageFunctor _ _ 3 3 le_rfl ⋙
+        HomologicalComplex.eval _ _ (a, b) ≅
+      S.indexClassicalHomologyFunctor hM h𝒜 a b :=
+  NatIso.ofComponents (fun i ↦ S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b)
+    fun g ↦ S.indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom hM h𝒜 g a b
+
+/-- The components of `indexSpectralSequenceFunctorSecondPageXNatIso` are the identifications
+`indexSpectralSequenceFunctorObjSecondPageXIso`. -/
+@[simp]
+theorem indexSpectralSequenceFunctorSecondPageXNatIso_hom_app (a b : ℤ) (i : ι) :
+    (S.indexSpectralSequenceFunctorSecondPageXNatIso hM h𝒜 a b).hom.app i =
+      (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).hom :=
+  (rfl)
+
+/-- The components of the inverse of `indexSpectralSequenceFunctorSecondPageXNatIso` are the
+inverses of the identifications `indexSpectralSequenceFunctorObjSecondPageXIso`. -/
+@[simp]
+theorem indexSpectralSequenceFunctorSecondPageXNatIso_inv_app (a b : ℤ) (i : ι) :
+    (S.indexSpectralSequenceFunctorSecondPageXNatIso hM h𝒜 a b).inv.app i =
+      (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).inv :=
+  (rfl)
+
+variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
+  [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
+
+/-- The cocone over `indexClassicalHomologyFunctor` with vertex the term at `(a, b)` of the second
+page `E₂` (page `3` in Mathlib's numbering) of the colimit of `indexSpectralSequenceFunctor`: its
+leg at `i` is the inverse of `indexSpectralSequenceFunctorObjSecondPageXIso` followed by the map of
+second pages into the colimit. The body is exposed because the statements of
+`colimitSecondPageXCocone_pt` and `colimitSecondPageXCocone_ι_app` only typecheck by unfolding its
+values. -/
+@[expose]
+noncomputable def colimitSecondPageXCocone (a b : ℤ) :
+    Cocone (S.indexClassicalHomologyFunctor hM h𝒜 a b) :=
+  (Cocone.precompose (S.indexSpectralSequenceFunctorSecondPageXNatIso hM h𝒜 a b).inv).obj
+    ((SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 3 le_rfl ⋙
+      HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ (a, b)).mapCocone
+        (colimit.cocone (S.indexSpectralSequenceFunctor hM h𝒜)))
+
+/-- The vertex of `colimitSecondPageXCocone` is the term at `(a, b)` of the second page of the
+colimit spectral sequence. -/
+@[simp]
+theorem colimitSecondPageXCocone_pt (a b : ℤ) :
+    (S.colimitSecondPageXCocone hM h𝒜 a b).pt =
+      ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page 3).X (a, b) :=
+  (rfl)
+
+/-- The leg of `colimitSecondPageXCocone` at `i` is the inverse of
+`indexSpectralSequenceFunctorObjSecondPageXIso` followed by the map of second pages into the
+colimit spectral sequence. -/
+@[simp]
+theorem colimitSecondPageXCocone_ι_app (a b : ℤ) (i : ι) :
+    (S.colimitSecondPageXCocone hM h𝒜 a b).ι.app i =
+      (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).inv ≫
+        ((colimit.ι (S.indexSpectralSequenceFunctor hM h𝒜) i).hom 3).f (a, b) :=
+  (rfl)
+
+/-- **The second page of the direct limit spectral sequence is the direct limit of the classical
+homology** (BDHO, Theorem 3.49(i)): the term at `(a, b)` of the second page `E₂` (page `3` in
+Mathlib's numbering) of the colimit of `indexSpectralSequenceFunctor` is the colimit over `ι` of the
+homology in degree `b + 1` of the classical complexes in coefficient degree `a + 2 * b + 1`, along
+the classical continuation maps, through the cocone `colimitSecondPageXCocone`. For Floer complexes
+of Hamiltonians of increasing slopes with coefficients in a DG local system `𝓕`, this identifies
+`E₂` with the classical symplectic homology with coefficients in the local system `H(𝓕)`. -/
+noncomputable def isColimitColimitSecondPageXCocone (a b : ℤ) :
+    IsColimit (S.colimitSecondPageXCocone hM h𝒜 a b) :=
+  (IsColimit.precomposeInvEquiv _ _).symm (S.isColimitPageXMapCocone hM h𝒜 3 le_rfl (a, b))
+
+end SecondPage
 
 end ContinuationSystem
 
