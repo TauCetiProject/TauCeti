@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The Floer equation in a chart of a manifold
@@ -726,6 +727,37 @@ theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt [I.Boundaryles
   ω.continuousOn_floerEnergyDensity hU hu
     (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXs)
     (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXt)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Eventual local bounds on the energy densities over converging parameters are uniform bounds
+on compact sets.** Let `(K_{s,p}, K_{t,p})` be Hamiltonian perturbations depending on a parameter
+`p`, whose Hamiltonian vector fields read in the chart at every point of `M` are continuous on `W`
+times the chart target, for a set `W ⊇ C × S` with `S` open. Let `uₙ` be `C¹` maps on `S` and
+`pₙ ∈ C`. If near every point of `S` the energy densities of `uₙ` for the data at `pₙ` are bounded
+from some index on, then they are bounded on every compact subset of `S`, uniformly in `n`: each
+energy density is continuous, so it is bounded on a compact set, and finitely many of the local
+bounds cover it. -/
+theorem forall_isCompact_exists_forall_floerEnergyDensity_le_parametric [I.Boundaryless]
+    {P : Type*} [TopologicalSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))}
+    {C : Set P} {S : Set (ℝ × ℝ)} (hS : IsOpen S) (hCSW : C ×ˢ S ⊆ W)
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    {p : ℕ → P} (hpC : ∀ n, p n ∈ C) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) S)
+    (hbd : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in Filter.atTop, ∀ z ∈ N,
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A) :
+    ∀ B, IsCompact B → B ⊆ S →
+      ∃ A, ∀ n, ∀ z ∈ B, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A := by
+  have hT (n : ℕ) (α : M) : MapsTo (fun q : (ℝ × ℝ) × E ↦ ((p n, q.1), q.2))
+      (S ×ˢ (extChartAt I α).target) (W ×ˢ (extChartAt I α).target) :=
+    fun q hq ↦ ⟨hCSW ⟨hpC n, hq.1⟩, hq.2⟩
+  exact fun B hB hBS ↦ hB.exists_forall_le_of_eventually_nhds (fun n ↦
+    (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS (hu n)
+      (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α) (hT n α))
+      (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α) (hT n α))).mono hBS)
+    fun y hy ↦ hbd y (hBS hy)
 
 end SmoothTwoForm
 
