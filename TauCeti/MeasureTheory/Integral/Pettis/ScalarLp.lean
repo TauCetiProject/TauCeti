@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import Mathlib.MeasureTheory.Function.Holder
-public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
@@ -59,16 +57,6 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
   measurable sets, for `φ ∈ L^q(μ)`.
 * `TauCeti.exists_forall_strongDual_apply_eq_setIntegral`: Pettis integrals of `f` over measurable
   sets of finite measure.
-
-## Implementation notes
-
-Pairing `φ` with `T_f` gives the functional `x' ↦ ∫ φ * x' ∘ f` on `X*`, an element of the bidual
-`X**` depending continuously on `φ`. The canonical image of `X` in `X**` is closed because `X` is
-complete. For the indicator `𝟙_A` of a set of finite measure, the truncations `𝟙_{A ∩ {‖f‖ ≤ n}}`
-converge to `𝟙_A` in `L^q` because `q < ∞`, and on `A ∩ {‖f‖ ≤ n}` the function `f` is bounded, so
-its Bochner integral represents the functional there. Closedness of the image then puts the
-functional of every indicator, and by density of simple functions in `L^q` that of every `φ`, in
-the image of `X`.
 
 ## References
 
