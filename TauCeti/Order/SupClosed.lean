@@ -20,7 +20,8 @@ frame. A property satisfying binary Mayer–Vietoris gluing extends from an inf-
 to its finite joins, provided it also holds at bottom. In a frame, a property that holds at bottom
 and passes to joins of two disjoint elements and to joins of monotone families holds at the join of
 every pairwise disjoint family on which it holds. These are the lattice ingredients of
-Mayer–Vietoris induction on open sets.
+Mayer–Vietoris induction on open sets. Finally, finite joins of members of a family containing
+bottom lie in its sup-closure.
 -/
 
 public section
@@ -73,6 +74,15 @@ theorem iSup_of_pairwise_disjoint {α ι : Type*} [Order.Frame α] (P : α → P
     refine hsup _ _ ?_ (h a) ih
     simp only [disjoint_iSup_iff]
     exact fun i hi ↦ hs fun hai ↦ ha (hai ▸ hi)
+
+/-- The join of a finite family of members of a set `s` containing `⊥` lies in the sup-closure of
+`s`. Unlike `finsetSup'_mem_supClosure`, the family may be empty. -/
+theorem finsetSup_mem_supClosure {α ι : Type*} [SemilatticeSup α] [OrderBot α] {s : Set α}
+    (hs : ⊥ ∈ s) {t : Finset ι} {f : ι → α} (hf : ∀ i ∈ t, f i ∈ s) :
+    t.sup f ∈ supClosure s := by
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · simpa using subset_supClosure hs
+  · exact supClosed_supClosure.finsetSup_mem ht fun i hi ↦ subset_supClosure (hf i hi)
 
 end TauCeti
 
