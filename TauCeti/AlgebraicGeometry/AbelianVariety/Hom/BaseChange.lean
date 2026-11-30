@@ -97,6 +97,24 @@ lemma Hom.toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
         eqToHom (baseChange_toOver B L).symm).left :=
   congrArg Over.Hom.left (Hom.toOverHom_baseChange f L)
 
+/-- A property invariant under isomorphisms holds for the underlying scheme morphism of a
+base-changed homomorphism exactly when it holds for the pullback morphism. -/
+lemma baseChange_property_iff {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L]
+    (P : MorphismProperty Scheme) [P.RespectsIso] :
+    P (Hom.toSchemeHom (Hom.baseChange f L)) ↔
+      P ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map
+        (Hom.toOverHom f)).left := by
+  rw [Hom.toSchemeHom_baseChange, Over.comp_left, Over.comp_left, Over.eqToHom_left,
+    Over.eqToHom_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+
+/-- Extending the ground field preserves closed immersions of abelian varieties. -/
+instance isClosedImmersion_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] [IsClosedImmersion (Hom.toSchemeHom f)] :
+    IsClosedImmersion (Hom.toSchemeHom (Hom.baseChange f L)) :=
+  (baseChange_property_iff f L @IsClosedImmersion).mpr
+    (MorphismProperty.overPullbackMap _ (Hom.toOverHom f) inferInstance)
+
 /-- Base change preserves identity homomorphisms. -/
 @[simp]
 lemma Hom.baseChange_id (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :

@@ -79,7 +79,9 @@ Let `dφ_w` be complex linear, so that it is multiplication by a complex number 
   structure and `φ` has period one in `t`, the form `η'` is `C^n` when the end structure, `u` and
   `η` are, and has period one
   (`TauCeti.Floer.contDiff_covectorPullback_of_eqOn`,
-  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). For a holomorphic chart the norms of
+  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). It depends on the map `u` only on
+  the support of `η` (`TauCeti.Floer.covectorPullback_congr_map_of_support`). For a holomorphic
+  chart the norms of
   `η'(w)` and `η (φ w)` agree up to the Jacobian and the factor `(1 + ‖J‖)²`
   (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`).
 
@@ -160,6 +162,16 @@ theorem covectorPullback_eq_zero_of_apply_eq_zero (φ : ℝ × ℝ → ℝ × �
     (h : η (φ w) = 0) : covectorPullback φ J u η w = 0 := by
   simp only [covectorPullback_apply, h, ContinuousLinearMap.zero_comp]
 
+/-- The pulled-back covector field depends on the map only on the support of the covector field. -/
+theorem covectorPullback_congr_map_of_support (φ : ℝ × ℝ → ℝ × ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {u u' : ℝ × ℝ → V} (η : ℝ × ℝ → V →L[ℝ] ℝ) (h : ∀ z ∈ support η, u z = u' z) :
+    covectorPullback φ J u η = covectorPullback φ J u' η := by
+  funext w
+  by_cases hw : φ w ∈ support η
+  · rw [covectorPullback_apply, covectorPullback_apply, h _ hw]
+  · rw [covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw),
+      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw)]
+
 /-- The pulled-back covector field has period `c` in the second coordinate when `φ` has, as an end
 chart `(s, t) ↦ φ (s, t)` of a cylindrical end does for `c = 1`. -/
 theorem covectorPullback_add_snd_of_periodic_snd {φ : ℝ × ℝ → ℝ × ℝ} {c : ℝ}
@@ -191,6 +203,30 @@ theorem contDiff_covectorPullback_of_eqOn {φ : ℝ × ℝ → ℝ × ℝ} {J : 
   filter_upwards [hU.mem_nhds hζ] with ζ' hζ'
   simp only [Pi.smul_apply', ← hJeq hζ', Function.comp_apply]
 
+/-- The pulled-back covector field is `C^n` when `φ` is `C^(n+1)`, `η` is `C^n` with support in a
+set `S`, and on `S` the map `u` is `C^n` and `J` is `C^n` along `u`: near a point whose image lies
+off the support of `η`, the pulled-back field vanishes. -/
+theorem contDiff_covectorPullback {φ : ℝ × ℝ → ℝ × ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ} {n : WithTop ℕ∞} {S : Set (ℝ × ℝ)}
+    (hφ : ContDiff ℝ (n + 1) φ) (hJ : ∀ z ∈ S, ContDiffAt ℝ n (uncurry J) (z, u z))
+    (hu : ∀ z ∈ S, ContDiffAt ℝ n u z) (hη : ContDiff ℝ n η) (hηS : tsupport η ⊆ S) :
+    ContDiff ℝ n (covectorPullback φ J u η) := by
+  refine contDiff_iff_contDiffAt.2 fun ζ ↦ ?_
+  have hφn : ContDiffAt ℝ n φ ζ := (hφ.of_le le_self_add).contDiffAt
+  by_cases hζ : φ ζ ∈ tsupport η
+  · have hS := hηS hζ
+    have hdφ : ContDiffAt ℝ n (fun w ↦ fderiv ℝ φ w stdComplexLineReal) ζ :=
+      ((hφ.fderiv_right le_rfl).clm_apply contDiff_const).contDiffAt
+    have hJu : ContDiffAt ℝ n (fun w ↦ J (φ w) (u (φ w))) ζ :=
+      (hJ _ hS).comp (f := fun w ↦ (φ w, u (φ w))) ζ (hφn.prodMk ((hu _ hS).comp ζ hφn))
+    rw [show covectorPullback φ J u η = _ from funext (covectorPullback_apply φ J u η)]
+    exact (hη.contDiffAt.comp ζ hφn).clm_comp ((hdφ.fst.smul
+      (contDiffAt_const (c := (1 : V →L[ℝ] V)))).add (hdφ.snd.smul hJu))
+  · refine contDiffAt_const (c := (0 : V →L[ℝ] ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [((isClosed_tsupport η).isOpen_compl.preimage hφ.continuous).mem_nhds hζ]
+      with ζ' hζ'
+    exact covectorPullback_eq_zero_of_apply_eq_zero φ J u (image_eq_zero_of_notMem_tsupport hζ')
+
 /-- **Covectors through a holomorphic chart.** Let `φ = realChart f`, where `f` has complex
 derivative `f' ≠ 0` at `ζ`, so that `det dφ_ζ = a² + b² = |f'|²`. The form
 `η'(ζ) = η (φ ζ) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`) and the covector `η (φ ζ)` have
@@ -219,9 +255,7 @@ theorem det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le [FiniteDime
   set b := (fderiv ℝ φ ζ stdComplexLineReal).2
   set θ := η (φ ζ)
   have hab : a ^ 2 + b ^ 2 = (fderiv ℝ φ ζ).det := by
-    rw [TauCeti.Complex.det_fderiv_realChart hf, Complex.normSq_apply]
-    simp only [a, b, φ, TauCeti.Complex.fderiv_realChart_apply hf]
-    simp [stdComplexLineReal, sq]
+    rw [← TauCeti.Complex.sq_add_sq_fderiv_realChart hf, ← stdComplexLineReal_eq]
   have hdet : 0 < (fderiv ℝ φ ζ).det := by
     rw [TauCeti.Complex.det_fderiv_realChart hf]
     exact Complex.normSq_pos.2 hf'

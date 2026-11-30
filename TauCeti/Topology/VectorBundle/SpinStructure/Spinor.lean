@@ -187,6 +187,12 @@ theorem ofCircle_smul (z : Circle) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
 instance instSMulCommClass : SMulCommClass SpinC ℂ (HalfSpinModel o hQ b ρ hρ ε) where
   smul_comm x c ψ := (realSpinCHalfSpinSmoothHom o hQ b ρ ε x).map_smul c (toEigenspace ψ)
 
+/-- The half-spin action commutes with real scalars, so the half-spinor bundles are real vector
+bundles. -/
+instance instSMulCommClassReal : SMulCommClass SpinC ℝ (HalfSpinModel o hQ b ρ hρ ε) where
+  smul_comm x c ψ := by
+    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
+
 instance instContinuousSMul : ContinuousSMul SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨(contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε).continuous⟩
 
@@ -562,6 +568,13 @@ coordinates of the orthonormal basis `b`. -/
 def vectorFrame (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V) {x : X}
     (p : s.P x) : E x ≃ₗᵢ[ℝ] V :=
   (s.frameAt p).symm.trans b.repr.symm
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- `κ_p⁻¹` sends `v` to the frame of `E x` at `p` applied to the coordinates of `v` in `b`. -/
+@[simp]
+theorem vectorFrame_symm_apply (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V)
+    {x : X} (p : s.P x) (v : V) : (s.vectorFrame b p).symm v = s.frameAt p (b.repr v) :=
+  (rfl)
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- `κ_p` is `b.repr.symm` applied to the coordinates of `v` in the frame `p`. -/

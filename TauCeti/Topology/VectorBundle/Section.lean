@@ -29,6 +29,7 @@ multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
 fibrewise sums along a varying base map from another space, use `Continuous.add_totalSpace`.
+The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
 `Bundle.Trivialization.sectionFromCoordinates`, with the two coordinate inverse laws on its base
@@ -251,6 +252,27 @@ theorem Bundle.Trivialization.continuousOn_mk_symmL (e : Trivialization F (π F 
   (e.continuousOn_symm_prodMk_left (v := v)).congr fun x hx ↦ by
     rw [e.symmL_apply hx]
     exact e.mk_symm hx v
+
+namespace TauCeti.VectorBundle
+
+variable (𝕜 F E)
+
+/-- The submodule of sections whose maps into the total space are continuous. -/
+def continuousSectionsSubmodule : Submodule 𝕜 (∀ b, E b) where
+  carrier := {s | Continuous fun b ↦ TotalSpace.mk' F b (s b)}
+  zero_mem' := Bundle.Trivialization.continuous_zeroSection 𝕜
+  add_mem' hs ht := Continuous.add_section 𝕜 hs ht
+  smul_mem' c {_} hs :=
+    (continuous_smul 𝕜 F E).comp ((continuous_const (y := c)).prodMk hs)
+
+/-- Membership in the submodule means continuity of the section as a map into the total space. -/
+@[simp]
+theorem mem_continuousSectionsSubmodule (s : ∀ b, E b) :
+    s ∈ continuousSectionsSubmodule 𝕜 F E ↔
+      Continuous fun b ↦ TotalSpace.mk' F b (s b) := by
+  rfl
+
+end TauCeti.VectorBundle
 
 end Operations
 
