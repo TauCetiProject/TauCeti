@@ -39,8 +39,7 @@ example (τ : L →+* ℂ) (a : 𝓞 L) (x : E) (y : F) :
 
 /-- The inverse sends `(a ⊗ x, a ⊗ y)` to `a ⊗ (x, y)`. -/
 example (a : 𝓞 L) (x : E) (y : F) :
-    (h.isometryEquivBaseChangeProd h').symm (a ⊗ₜ x, a ⊗ₜ y) = a ⊗ₜ (x, y) :=
-  (HermitianMetric.IsometryEquiv.symm_apply_eq _).2
-    (isometryEquivBaseChangeProd_tmul h h' a (x, y)).symm
+    (h.isometryEquivBaseChangeProd h').symm (a ⊗ₜ x, a ⊗ₜ y) = a ⊗ₜ (x, y) := by
+  simp
 
 end TauCeti.Examples.HermitianBaseChangeProd
