@@ -125,8 +125,7 @@ theorem IsSymm.hasDerivAt_dotProduct_mulVec_self (hS : (M t).IsSymm)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
       (u t ⬝ᵥ (M' *ᵥ u t) + 2 * (u t ⬝ᵥ (M t *ᵥ u'))) t := by
-  have hswap : u' ⬝ᵥ (M t *ᵥ u t) = u t ⬝ᵥ (M t *ᵥ u') := by
-    simpa only [hS.eq] using dotProduct_transpose_mulVec (M t) u' (u t)
+  have hswap := hS.dotProduct_mulVec_comm (x := u') (y := u t)
   simpa only [hswap, two_mul, add_left_comm, add_assoc] using
     Matrix.hasDerivAt_dotProduct_mulVec_self hM hu
 
