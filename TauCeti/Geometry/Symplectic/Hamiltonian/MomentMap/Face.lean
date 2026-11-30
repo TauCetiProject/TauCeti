@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
@@ -131,9 +130,8 @@ theorem exists_pos_add_smul_mem_range_of_mem_dualAnnihilator [I.Boundaryless] [P
     exact convexHull_min (fun ν hν ↦ hf ν hν)
       (convex_halfSpace_ge (Module.Dual.eval ℝ _ ξ).isLinear (μ x ξ)) hy
   have hξ : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x :=
-    (h.mem_criticalPoints_iff_mem_isotropy (hσ.isNondegenerate.nondegenerate_bilinFormAt x) ξ).1
-      (IsLocalMin.mem_criticalPoints (hmin.isLocalMin Filter.univ_mem)
-        BoundarylessManifold.isInteriorPoint)
+    h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
+      (hmin.isLocalMin Filter.univ_mem) BoundarylessManifold.isInteriorPoint
   exact ((Submodule.mem_dualAnnihilator v).1 hv ξ hξ).ge
 
 /-- **Two-sided directions of the moment polytope annihilate the isotropy algebra.** Let a compact

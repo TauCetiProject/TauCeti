@@ -267,9 +267,8 @@ theorem span_setOf_isMinOn_eq_isotropy [FaithfulSMul G M]
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   refine le_antisymm (Submodule.span_le.2 fun ξ hξ ↦ ?_) ?_
   -- A minimum of `μ^ξ` is a critical point, so `ξ ∈ 𝔤_x`.
-  · exact (h.mem_criticalPoints_iff_mem_isotropy (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
-      ξ).1 (IsLocalMin.mem_criticalPoints (hξ.isLocalMin univ_mem)
-        BoundarylessManifold.isInteriorPoint)
+  · exact h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
+      (hξ.isLocalMin univ_mem) BoundarylessManifold.isInteriorPoint
   -- For an effective action the linearized isotropy action is injective, so its semidefinite
   -- members span `𝔤_x`, and each of them is minimized at `x`.
   obtain ⟨A, J, hJ, hcomm, hskew, hAJ, hW, hAW, hdim', hAv⟩ :=
