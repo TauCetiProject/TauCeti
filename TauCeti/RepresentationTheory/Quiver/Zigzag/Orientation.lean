@@ -276,7 +276,7 @@ theorem underlyingGraphIso_apply (i : V) : underlyingGraphIso G o i = vertex G o
 
 @[simp]
 theorem underlyingGraphIso_symm_vertex (i : V) : (underlyingGraphIso G o).symm (vertex G o i) = i :=
-  (rfl)
+  vertexEquiv_symm_vertex G o i
 
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
 and the vertices are adjacent. -/
