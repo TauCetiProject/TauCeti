@@ -327,10 +327,7 @@ theorem frobeniusModPow_injective {π : A} (h : π ^ p ∣ (p : A)) [IsAdicCompl
   have hϖy : ϖ.untilt ^ p ∣ y ^ p := (pow_dvd_pow_of_dvd hassoc.symm.dvd p).trans hy
   refine hassoc.dvd.trans ?_
   -- Write `y = x♯ + p z`; then `ϖ♯ ^ p ∣ (x ^ p)♯`, so `ϖ ^ p ∣ x ^ p` and `ϖ ∣ x` in `A♭`.
-  obtain ⟨x, hx⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) y)
-  have hpy : (p : A) ∣ y - x.untilt := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.eq, PreTilt.mk_untilt_eq_coeff_zero]
-    exact hx.symm
+  obtain ⟨x, hpy⟩ := exists_natCast_dvd_sub_untilt (p := p) y
   have hxp : (ϖ ^ p).untilt ∣ (x ^ p).untilt := by
     rw [map_pow, map_pow, ← sub_sub_cancel (y ^ p) (x.untilt ^ p)]
     exact dvd_sub hϖy (hϖp.trans (hpy.trans (sub_dvd_pow_sub_pow _ _ p)))

@@ -74,10 +74,7 @@ private theorem exists_associated_untilt_of_not_dvd {a : A} (ha : ¬(p : A) ∣ 
     ∃ b : PreTilt A p, Associated a b.untilt := by
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- Write `a ≡ b♯` modulo `p` and `p♭ = b e`; then `a = b♯ (1 + e♯ c)` for some `c`.
-  obtain ⟨b, hb⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) a)
-  obtain ⟨c, hc⟩ : (p : A) ∣ a - b.untilt := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.eq, PreTilt.mk_untilt_eq_coeff_zero]
-    exact hb.symm
+  obtain ⟨b, c, hc⟩ := exists_natCast_dvd_sub_untilt (p := p) a
   -- `p♭ ∤ b`, since otherwise `p ∣ b♯` and hence `p ∣ a`.
   have htb : ¬t ∣ b := fun h ↦ ha <| by
     simpa using dvd_add (ht.symm.dvd.trans (map_dvd PreTilt.untilt h)) ⟨c, hc⟩
