@@ -17,9 +17,8 @@ import TauCeti.NumberTheory.LSeries.Liouville
 A completely multiplicative arithmetic function `f` with `‖f n‖ ≤ 1` for every `n` belongs to the
 class `C(1)` of Granville, Harper and Soundararajan (`TauCeti.HalaszCoefficientClass 1 f`), and its
 logarithmic-derivative coefficient is `Λ_f = f Λ`; at a prime power, `Λ_f(p ^ j) = f(p) ^ j log p`.
-These are the basic members of `C(1)`: the class `C(1)` is where Halász's theorem is stated, and
-a general multiplicative function is reduced to a completely multiplicative one. The Liouville
-function is an example.
+These are the basic examples of members of `C(1)`; the constant function `1` and the Liouville
+function are among them.
 
 The two analytic inputs, the exponential identity for the `L`-series of `f` and the identity for
 its logarithmic derivative, are in `TauCeti.NumberTheory.LSeries.CompletelyMultiplicative`.
