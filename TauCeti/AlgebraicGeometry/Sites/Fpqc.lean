@@ -84,6 +84,12 @@ instance (S : Scheme.{u}) :
   TauCeti.CategoryTheory.isContinuous_id_of_le
     (GrothendieckTopology.over_mono etaleTopology_le_fppfTopology S)
 
+/-- A sheaf on the big fpqc site over a scheme is a sheaf for the coarser fppf topology. -/
+instance (S : Scheme.{u}) :
+    (𝟭 (Over S)).IsContinuous (fppfTopology.over S) (fpqcTopology.over S) :=
+  TauCeti.CategoryTheory.isContinuous_id_of_le
+    (GrothendieckTopology.over_mono fppfTopology_le_fpqcTopology S)
+
 /-- Every sheaf on the big fpqc site `Over S` is a sheaf for the étale topology, which is
 coarser. -/
 instance (S : Scheme.{u}) :
