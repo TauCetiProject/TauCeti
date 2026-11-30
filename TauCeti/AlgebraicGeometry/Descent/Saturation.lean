@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.Open
-import TauCeti.CategoryTheory.EquivalenceRelation
 
 /-!
 # Saturating opens of a descent datum
 
-The smallest stable open containing an open subset is its image under the descent action.
-If the change of base is universally open and quasi-compact, saturating an affine open
-produces a quasi-compact stable open, as used in [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
+If the change of base `p` is universally open, the saturation of an open `U` is the image under
+the descent action of the inverse image of `U` along the second projection `S' ×_S X ⟶ X`. It is
+the smallest stable open containing `U`. If `p` is moreover quasi-compact, saturating an affine
+open produces a quasi-compact stable open, as used in [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
 -/
 
 public section
@@ -43,21 +43,23 @@ noncomputable def saturation [UniversallyOpen p] (U : X.left.Opens) : X.left.Ope
 source lies in the open. -/
 @[simp]
 theorem coe_saturation [UniversallyOpen p] (U : X.left.Opens) :
-    (D.saturation U : Set X.left) = a '' (r ⁻¹' (U : Set X.left)) :=
-  (rfl)
+    (D.saturation U : Set X.left) = a '' (r ⁻¹' (U : Set X.left)) := by
+  rw [saturation, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage]
 
 /-- A point lies in the saturation when it is the image of an action with source in the open. -/
 @[simp]
 theorem mem_saturation [UniversallyOpen p] (U : X.left.Opens) (x : X.left) :
-    x ∈ D.saturation U ↔ ∃ z : (A : Scheme.{u}), r z ∈ U ∧ a z = x :=
-  Iff.rfl
+    x ∈ D.saturation U ↔ ∃ z : (A : Scheme.{u}), r z ∈ U ∧ a z = x := by
+  rw [← SetLike.mem_coe, coe_saturation, Set.mem_image]
+  simp only [Set.mem_preimage, SetLike.mem_coe]
 
 /-- Every open is contained in its saturation. -/
 theorem le_saturation [UniversallyOpen p] (U : X.left.Opens) : U ≤ D.saturation U := by
   intro x hx
-  refine (D.mem_saturation U x).mpr ⟨pullback.lift X.hom (𝟙 _) (by simp) x, ?_, ?_⟩
-  · rwa [← Scheme.Hom.comp_apply, pullback.lift_snd]
-  · rw [← Scheme.Hom.comp_apply, D.lift_act]
+  refine (D.mem_saturation U x).mpr ⟨D.isEquivalenceRelation.refl x, ?_, ?_⟩
+  · rw [← Scheme.Hom.comp_apply, IsEquivalenceRelation.reflexivity₂]
+    simpa using hx
+  · rw [← Scheme.Hom.comp_apply, IsEquivalenceRelation.reflexivity₁]
     simp
 
 /-- The saturation of an open is stable under the descent datum. -/
@@ -138,7 +140,7 @@ theorem saturation_saturation [UniversallyOpen p] (U : X.left.Opens) :
   D.saturation_eq_self (D.isStable_saturation U)
 
 /-- Saturating a quasi-compact open preserves quasi-compactness when the base change
-is quasi-compact. -/
+is universally open and quasi-compact. -/
 theorem isCompact_saturation [UniversallyOpen p] [QuasiCompact p] (U : X.left.Opens)
     (hU : IsCompact (U : Set X.left)) : IsCompact (D.saturation U : Set X.left) := by
   rw [coe_saturation]

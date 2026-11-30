@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
-import TauCeti.CategoryTheory.EquivalenceRelation
 
 /-!
 # Descent of stable open subschemes

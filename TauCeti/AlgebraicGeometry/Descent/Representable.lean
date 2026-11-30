@@ -94,7 +94,11 @@ theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p] [Qua
 
 /-- A sheaf on the big fppf site of an affine scheme is representable by a quasi-affine scheme
 if its restriction to a faithfully flat affine cover of finite presentation is representable
-by a quasi-affine scheme. This is the quasi-affine descent step in
+by a quasi-affine scheme. It combines effective descent of quasi-affine schemes
+([Stacks Project, Lemma 35.38.1](https://stacks.math.columbia.edu/tag/0247)) with the passage
+from effective descent data to representable sheaves
+([Stacks Project, Lemma 35.39.1 (2)](https://stacks.math.columbia.edu/tag/02W5)). It is motivated
+by the representability argument of
 [Stacks Project, Lemma 65.10.4](https://stacks.math.columbia.edu/tag/0265). -/
 theorem exists_isQuasiAffine_nonempty_representableBy [IsAffine S] [IsAffine S']
     [Surjective p] [Flat p] [LocallyOfFinitePresentation p]

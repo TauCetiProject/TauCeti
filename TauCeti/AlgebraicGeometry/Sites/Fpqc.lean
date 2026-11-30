@@ -37,7 +37,7 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
   coverings.
 * `AlgebraicGeometry.Scheme.Hom.generate_singleton_counit_mem_fppfTopology_over`: the base change
-  `T ×_S S' ⟶ T` of an fppf morphism generates a covering sieve of the big fppf site.
+  `T ×_S S' ⟶ T` of a surjective fppf morphism generates a covering sieve of the big fppf site.
 * `AlgebraicGeometry.Scheme.Hom.isSheafFor_singleton_counit`: fppf sheaves satisfy the sheaf
   condition for this base change.
 * `AlgebraicGeometry.Scheme.etaleTopology_le_fppfTopology`: étale coverings are fppf coverings.

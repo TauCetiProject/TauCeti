@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.CategoryTheory.EquivalenceRelation
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -90,9 +90,9 @@ to it.
 
 public section
 
-namespace TauCeti
-
 open CategoryTheory Limits
+
+namespace TauCeti
 
 universe v u
 

@@ -12,11 +12,12 @@ public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 /-!
 # Stable affine-open saturations of separated locally quasi-finite descent data
 
-Over affine bases, a separated locally quasi-finite descent datum has a stable cover with
-effective restrictions. Over a universally open, quasi-compact change of base,
-saturating affine opens gives stable quasi-compact opens.
-Zariski's main theorem then makes each saturation quasi-affine over the affine covering scheme,
-so quasi-affine descent applies. This is the local step of [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
+Let `p : S' ⟶ S` be a faithfully flat morphism of affine schemes, and let `D` be a descent datum
+on a scheme `X` over `S'` whose structure morphism is separated, locally of finite type and locally
+quasi-finite. If `p` is universally open, saturating the affine opens of `X` gives a cover of `X`
+by stable quasi-compact opens, and the restriction of `D` to each of them is effective. Indeed,
+Zariski's main theorem makes each quasi-compact stable open quasi-affine, so quasi-affine descent
+applies. This is the local step of [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
 -/
 
 public section
@@ -29,8 +30,9 @@ universe u
 
 variable {S S' : Scheme.{u}} {p : S' ⟶ S} {X : Over S'} (D : DescentDatum p X)
 
-/-- The restriction of a separated locally quasi-finite descent datum to any quasi-compact stable
-open is effective over an affine faithfully flat cover of an affine scheme. -/
+/-- The restriction of a descent datum on a scheme that is separated, locally of finite type and
+locally quasi-finite over the cover to any quasi-compact stable open is effective, with
+quasi-affine descended scheme, when the cover is a faithfully flat morphism of affine schemes. -/
 theorem exists_isQuasiAffine_baseChange_hom_isIso_restrict [IsAffine S] [IsAffine S']
     [Flat p] [Surjective p] [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
     [LocallyQuasiFinite X.hom] (U : X.left.Opens) (hU : D.IsStable U)
@@ -43,9 +45,10 @@ theorem exists_isQuasiAffine_baseChange_hom_isIso_restrict [IsAffine S] [IsAffin
     Scheme.IsQuasiAffine.of_locallyQuasiFinite (X := U.toScheme) (U.ι ≫ X.hom)
   exact (D.restrict U hU).exists_isQuasiAffine_baseChange_hom_isIso
 
-/-- The restriction of a separated locally quasi-finite descent datum to the saturation of an
-affine open descends to a quasi-affine scheme. The saturations cover the scheme by
-`iSup_saturation_affineOpens_eq_top`. -/
+/-- The restriction of a descent datum on a scheme that is separated, locally of finite type and
+locally quasi-finite over the cover to the saturation of an affine open descends to a quasi-affine
+scheme, when the cover is a faithfully flat, universally open morphism of affine schemes. The
+saturations cover the scheme by `iSup_saturation_affineOpens_eq_top`. -/
 theorem exists_isQuasiAffine_baseChange_hom_isIso_saturation [IsAffine S] [IsAffine S']
     [Flat p] [Surjective p] [UniversallyOpen p] [IsSeparated X.hom]
     [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] (U : X.left.affineOpens) :
