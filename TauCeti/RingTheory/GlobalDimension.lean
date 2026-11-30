@@ -122,7 +122,7 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n 
   have : Epi q := by dsimp [q]; infer_instance
   obtain ⟨I', ⟨j⟩⟩ := (Shrink.ringEquiv.{v} R).symm.toRingHom
     |>.exists_restrictScalars_linearEquiv_quotient (Shrink.ringEquiv.{v} R).symm.surjective
-      q ((ModuleCat.epi_iff_surjective q).mp this)
+      q.hom ((ModuleCat.epi_iff_surjective q).mp this)
   have := h I'
   -- Transport along `F.symm`, then along `E`, whose functor is restriction of scalars.
   refine (F.symm.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp

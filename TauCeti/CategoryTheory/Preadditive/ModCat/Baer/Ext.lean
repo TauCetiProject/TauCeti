@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Baer.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.Baer.Basic
 
 /-!
 # Baer's criterion in terms of `Ext`

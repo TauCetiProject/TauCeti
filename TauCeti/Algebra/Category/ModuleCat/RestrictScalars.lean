@@ -417,13 +417,13 @@ end ModuleCat
 /-- A quotient of the regular `S`-module, after restriction along a surjective ring homomorphism
 `f : R →+* S`, is linearly equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
 theorem RingHom.exists_restrictScalars_linearEquiv_quotient (f : R →+* S)
-    (hf : Function.Surjective f) {Y : ModuleCat.{u₂} S}
-    (q : ModuleCat.of S S ⟶ Y) (hq : Function.Surjective q) :
+    (hf : Function.Surjective f) {Y : ModuleCat.{v} S}
+    (q : S →ₗ[S] Y) (hq : Function.Surjective q) :
     ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars f).obj Y) := by
   let i := (ModuleCat.restrictScalarsId R).app (ModuleCat.of R R)
   let g : R →ₗ[R] (ModuleCat.restrictScalars f).obj Y :=
     (ModuleCat.restrictScalarsLinearMap (M₁ := ModuleCat.of R R) (M₂ := Y)
-      (RingHom.id R) f (q.hom.comp f.toSemilinearMap) (fun _ ↦ rfl)).comp i.inv.hom
+      (RingHom.id R) f (q.comp f.toSemilinearMap) (fun _ ↦ rfl)).comp i.inv.hom
   have hi : Function.Surjective i.inv := (ModuleCat.epi_iff_surjective _).mp inferInstance
   have hg : Function.Surjective g := by
     simpa only [g, LinearMap.coe_comp, Function.comp_def, ModuleCat.restrictScalarsLinearMap_apply,
