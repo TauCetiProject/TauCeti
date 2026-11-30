@@ -428,9 +428,7 @@ theorem norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le {s : ℂ} {δ : �
     ‖digamma s - Complex.log s + (2 * s)⁻¹‖ ≤ 1 / (8 * Real.sin (δ / 2) ^ 3 * ‖s‖ ^ 2) := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp [digamma_def, logDeriv_apply]
-  have hδπ : δ ≤ Real.pi := by linarith [abs_nonneg s.arg]
-  have : 0 < Real.sin (δ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
+  have : 0 < Real.sin (δ / 2) := TauCeti.sin_half_pos_of_abs_arg_le hδ hs
   have : Real.sin (δ / 2) ≤ Real.cos (s.arg / 2) :=
     sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hs
   have : 0 < ‖s‖ := norm_pos_iff.mpr hs0
