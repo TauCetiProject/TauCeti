@@ -89,9 +89,9 @@ theorem toFun_eq_coe (p : ProjectivePointRep F r) : p.toFun = ⇑p := (rfl)
 theorem ext {p q : ProjectivePointRep F r} (h : ∀ i, p i = q i) : p = q :=
   DFunLike.ext p q h
 
-/-- Coercing a constructed `ProjectivePointRep` to `Fin r → F` recovers its underlying vector. -/
+/-- Evaluating a constructed `ProjectivePointRep` at `i` recovers `v i`. -/
 @[simp]
-theorem coe_mk (v : Fin r → F) (hv : ∃ i : Fin r, v i = 1 ∧ ∀ j : Fin r, j < i → v j = 0)
+theorem mk_apply (v : Fin r → F) (hv : ∃ i : Fin r, v i = 1 ∧ ∀ j : Fin r, j < i → v j = 0)
     (i : Fin r) : (mk v hv : Fin r → F) i = v i := (rfl)
 
 /-- Coercion of a `ProjectivePointRep` to `Fin r → F` is injective. -/
@@ -229,7 +229,7 @@ theorem equivProjectivization_apply {F : Type*} [DivisionRing F] {r : ℕ}
 /-- Evaluating the inverse of `equivProjectivization` on the line spanned by `v`: if `i` is the
 first nonzero coordinate of `v`, then `(equivProjectivization F r).symm (mk F v hv)` coerces to
 `(v i)⁻¹ • v`. -/
-theorem equivProjectivization_symm_mk {F : Type*} [DivisionRing F] {r : ℕ}
+theorem coe_equivProjectivization_symm_apply_mk {F : Type*} [DivisionRing F] {r : ℕ}
     (v : Fin r → F) (hv : v ≠ 0) {i : Fin r} (hi : v i ≠ 0) (hfirst : ∀ j < i, v j = 0) :
     ((equivProjectivization F r).symm (Projectivization.mk F v hv) : Fin r → F) =
       (v i)⁻¹ • v := by
