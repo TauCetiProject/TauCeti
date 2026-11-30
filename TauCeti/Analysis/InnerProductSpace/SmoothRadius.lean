@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Tactic.FieldSimp
+public import TauCeti.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -15,7 +13,8 @@ import Mathlib.Tactic.Linarith
 
 The radius `√(ε² + ‖x - a‖²)` is smooth for nonzero `ε`. Its gradient is the displacement
 from the center divided by the smoothed radius, so it has norm strictly less than one.
-This regularization can be used in smooth cutoffs adapted to propagation cones.
+For the derivative, specialize `TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq` at
+`b = ε ^ 2`. The regularization is useful in smooth cutoffs for propagation cones.
 -/
 
 public section
@@ -66,23 +65,5 @@ theorem contDiff_smoothRadius {ε : ℝ} (hε : ε ≠ 0) (a : E) {k : WithTop �
   change ContDiff ℝ k (fun x : E ↦ √(ε ^ 2 + ‖x - a‖ ^ 2))
   exact (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt
     fun x ↦ (add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero hε) (sq_nonneg ‖x - a‖)).ne'
-
-/-- The derivative of the smoothed radius pairs the direction with the displacement
-from the center, divided by the smoothed radius. -/
-theorem hasFDerivAt_smoothRadius {ε : ℝ} (hε : ε ≠ 0) (a x : E) :
-    HasFDerivAt (smoothRadius ε a) ((smoothRadius ε a x)⁻¹ • innerSL ℝ (x - a)) x := by
-  have hpos : 0 < ε ^ 2 + ‖x - a‖ ^ 2 :=
-    add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero hε) (sq_nonneg _)
-  have hsq := ((hasFDerivAt_id x).sub_const a).norm_sq
-  rw [ContinuousLinearMap.comp_id] at hsq
-  have hsq' : HasFDerivAt (fun y : E ↦ ‖y - a‖ ^ 2) ((2 : ℝ) • innerSL ℝ (x - a)) x := by
-    simpa only [id_eq, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_ofNat] using hsq
-  have h := (hsq'.const_add (ε ^ 2)).sqrt hpos.ne'
-  have hscalar : 1 / (2 * √(ε ^ 2 + ‖x - a‖ ^ 2)) * 2 =
-      (√(ε ^ 2 + ‖x - a‖ ^ 2))⁻¹ := by
-    field_simp [ne_of_gt (Real.sqrt_pos.2 hpos)]
-  change HasFDerivAt (fun y : E ↦ √(ε ^ 2 + ‖y - a‖ ^ 2))
-    ((smoothRadius ε a x)⁻¹ • innerSL ℝ (x - a)) x
-  simpa only [smoothRadius_def, smul_smul, hscalar] using h
 
 end TauCeti
