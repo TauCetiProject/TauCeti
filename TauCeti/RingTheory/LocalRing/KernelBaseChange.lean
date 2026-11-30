@@ -118,10 +118,8 @@ theorem free_iff_free_ker_of_surjective_tensorKer_residueField
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
   · have := (projective_iff_projective_ker_of_projective_range f).mp inferInstance
     -- `ker f` is a direct summand of the finite module `M`, hence finite.
-    obtain ⟨e, -, -⟩ := (exact_subtype_rangeRestrict f).exists_linearEquiv_prod_of_projective
-      (ker f).injective_subtype f.surjective_rangeRestrict
-    have : Module.Finite R (ker f) :=
-      .of_surjective (fst R _ _ ∘ₗ e.toLinearMap) fun x ↦ ⟨e.symm (x, 0), by simp⟩
+    obtain ⟨r, hr⟩ := exists_leftInverse_subtype_ker_of_projective_range f
+    have : Module.Finite R (ker f) := .of_surjective r fun x ↦ ⟨x, LinearMap.congr_fun hr x⟩
     exact Module.free_of_projective_of_isLocalRing
   · have := (projective_iff_projective_ker_of_projective_range f).mpr inferInstance
     exact Module.free_of_projective_of_isLocalRing

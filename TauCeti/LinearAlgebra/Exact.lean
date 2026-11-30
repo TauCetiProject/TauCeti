@@ -31,7 +31,8 @@ exactness of products with an identity factor (`Function.Exact.prodMap_id_comp_f
 `G ⊓ P → G → G ⧸ (G ⊓ P)` for submodules `G` and `P`
 (`Submodule.exists_exact_codRestrict_mkQ`), the short exact sequence `0 → ker f → M → range f → 0`
 of a linear map (`LinearMap.exact_subtype_rangeRestrict`), which splits when `range f` is
-projective (`LinearMap.projective_iff_projective_ker_of_projective_range`), the isomorphisms on
+projective (`LinearMap.exists_leftInverse_subtype_ker_of_projective_range`,
+`LinearMap.projective_iff_projective_ker_of_projective_range`), the isomorphisms on
 kernels and cokernels induced by a map of two-term complexes whose cone `K₀ → C₀ × K₁ → C₁` is
 short exact (`Function.Exact.bijective_restrict_ker_of_prod_coprod`,
 `Function.Exact.bijective_mapQ_range_of_prod_coprod`), the exact sequence
@@ -652,15 +653,23 @@ theorem exact_subtype_rangeRestrict (f : M →ₗ[R] N) :
     Function.Exact (ker f).subtype f.rangeRestrict := by
   rw [exact_iff, ker_rangeRestrict, Submodule.range_subtype]
 
+/-- If the range of a linear map `f : M → N` is projective, then the inclusion of `ker f` into `M`
+has a left inverse: the short exact sequence `0 → ker f → M → range f → 0` splits. -/
+theorem exists_leftInverse_subtype_ker_of_projective_range (f : M →ₗ[R] N)
+    [Module.Projective R (range f)] : ∃ r : M →ₗ[R] ker f, r ∘ₗ (ker f).subtype = .id := by
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property f.rangeRestrict .id
+    f.surjective_rangeRestrict
+  exact (((exact_subtype_rangeRestrict f).split_tfae (ker f).injective_subtype
+    f.surjective_rangeRestrict).out 1 2 rfl rfl).mp ⟨s, hs⟩
+
 /-- If the range of a linear map `f : M → N` is projective, then `M` is projective exactly when
 `ker f` is: the short exact sequence `0 → ker f → M → range f → 0` splits, so
 `M ≃ ker f × range f`. -/
 theorem projective_iff_projective_ker_of_projective_range (f : M →ₗ[R] N)
     [Module.Projective R (range f)] : Module.Projective R M ↔ Module.Projective R (ker f) := by
-  obtain ⟨e, -, -⟩ := (exact_subtype_rangeRestrict f).exists_linearEquiv_prod_of_projective
-    (ker f).injective_subtype f.surjective_rangeRestrict
-  exact ⟨fun _ ↦ .of_split (e.symm.toLinearMap ∘ₗ inl R _ _) (fst R _ _ ∘ₗ e.toLinearMap)
-    (by ext; simp), fun _ ↦ .of_equiv e.symm⟩
+  obtain ⟨r, hr⟩ := exists_leftInverse_subtype_ker_of_projective_range f
+  exact ⟨fun _ ↦ .of_split _ r hr, fun _ ↦ .of_equiv ((exact_subtype_rangeRestrict f)
+    |>.splitInjectiveEquiv f.surjective_rangeRestrict ⟨r, hr⟩).val.symm⟩
 
 /-- For linear maps `f : M → N` and `g : M → P`, the kernel of `g` contains that of `(f, g)` with
 quotient the range of `f` on it: the inclusion `ker (f, g) → ker g` followed by the restriction of
