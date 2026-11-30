@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Divisor
 public import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
-import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # The residue of a meromorphic `1`-form
@@ -23,8 +22,8 @@ of a function, the residue is attached to the `1`-form `f(z) dz` and not to the 
 
 The residue is additive on meromorphic `1`-forms, homogeneous, and vanishes where `ω` is
 holomorphic, in particular off the support of the divisor of `ω` on a compact Riemann surface
-(`TauCeti.RiemannSurface.OneForm.residue_eq_zero_of_notMem_support`). The differential of a
-meromorphic function has residue `0` (`TauCeti.RiemannSurface.OneForm.residue_mvfderiv`), and the
+(`TauCeti.RiemannSurface.OneForm.residue_eq_zero_of_notMem_support`). The differential of any
+function has residue `0` (`TauCeti.RiemannSurface.OneForm.residue_mvfderiv`), and the
 logarithmic differential `df / f` has residue the order of `f`
 (`TauCeti.RiemannSurface.OneForm.residue_inv_smul_mvfderiv`). These are the local facts behind the
 residue pairing of Serre duality and the vanishing of the degree of a principal divisor. On a
@@ -156,15 +155,14 @@ end Compact
 
 variable {f : X → ℂ}
 
-/-- **The differential of a meromorphic function has residue `0`.** -/
+/-- **The differential of a function has residue `0`.** No hypothesis on `f` is needed: in the
+chart at `x`, the coefficient of `df` is the derivative of the chart representative of `f`, and a
+derivative has residue `0` (`TauCeti.Contour.residue_deriv_eq_zero`). -/
 @[simp]
-theorem residue_mvfderiv (hf : RiemannSurface.MeromorphicAt f x) :
-    residue (mvfderiv 𝓘(ℂ) f) x = 0 := by
+theorem residue_mvfderiv (f : X → ℂ) (x : X) : residue (mvfderiv 𝓘(ℂ) f) x = 0 := by
   rw [residue_def, Contour.residue_congr_nhdsNE
     (coeff_mvfderiv_eventuallyEq.filter_mono nhdsWithin_le_nhds)]
-  exact Contour.residue_deriv_eq_zero
-    (((RiemannSurface.meromorphicAt_def f x).1 hf).eventually_analyticAt.mono
-      fun _ h ↦ h.differentiableAt)
+  exact Contour.residue_deriv_eq_zero _ _
 
 /-- **The residue of `df / f` is the order of `f`.** For a function `f` meromorphic at `x` of
 finite order `n`, the logarithmic differential `f⁻¹ df` has residue `n` at `x`. -/

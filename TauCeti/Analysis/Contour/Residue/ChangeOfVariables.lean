@@ -6,8 +6,10 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Analysis.Contour.Residue.LogDeriv
+import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.StarConvex
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
@@ -20,18 +22,18 @@ the residue of the pulled-back function `(f ∘ φ) · φ'` at `p` equals the re
 `1`-form `f(w) dw` at an isolated singularity does not depend on the holomorphic coordinate `w` used
 to compute it, which is what makes the residue of a `1`-form on a Riemann surface well defined.
 
-More generally, if `φ` is merely analytic at `p`, with `φ − φ p` vanishing to some order `m`, and
-`f` is differentiable on a punctured neighbourhood of `φ p` (an isolated singularity of any kind:
-removable, a pole or essential), then `Res_p ((f ∘ φ) · φ') = m · Res_{φ p} f`. This is the local
-form of the statement that pullback along a holomorphic map multiplies residues by the local
-multiplicity. The proof is by contour integration: `φ` maps a small circle about `p` to a closed
-curve winding `m` times about `φ p`, its winding number being the residue `m` of the logarithmic
-derivative `φ' / (φ − φ p)`, and the residue theorem along that curve gives `m · Res_{φ p} f`.
+More generally, if `φ` is merely analytic at `p`, with `φ − φ p` vanishing to some order `m`, then
+`Res_p ((f ∘ φ) · φ') = m · Res_{φ p} f` for every `f`. This is the local form of the statement that
+pullback along a holomorphic map multiplies residues by the local multiplicity. When `f` has an
+isolated singularity at `φ p` (removable, a pole or essential) and `φ` is not constant near `p`,
+`φ` maps a small circle about `p` to a closed curve winding `m` times about `φ p`, its winding
+number being the residue `m` of the logarithmic derivative `φ' / (φ − φ p)`, and the residue
+theorem along that curve gives `m · Res_{φ p} f`.
 
 ## Main results
 
-* `TauCeti.Contour.residue_deriv_eq_zero`: `Res_p g' = 0` for `g` differentiable on a punctured
-  neighbourhood of `p`: exact differentials have no residue.
+* `TauCeti.Contour.residue_deriv_eq_zero`: `Res_p g' = 0` for every `g`: exact differentials have
+  no residue.
 * `TauCeti.Contour.residue_deriv_div_sub_pow_of_analyticOrderAt_eq`: if `φ − φ p` vanishes to
   order `m` at `p`, then `Res_p (φ' / (φ − φ p) ^ (k + 1))` is `m` for `k = 0` and `0` otherwise.
 * `TauCeti.Contour.residue_deriv_div_sub_pow`: `Res_p (φ' / (φ − φ p) ^ (k + 1))` is `1` for
@@ -39,7 +41,7 @@ derivative `φ' / (φ − φ p)`, and the residue theorem along that curve gives
 * `TauCeti.Contour.residue_comp_mul_deriv_eq_analyticOrderNatAt_mul`: the branched
   change-of-variables formula `Res_p ((f ∘ φ) · φ') = m · Res_{φ p} f`.
 * `TauCeti.Contour.residue_comp_mul_deriv`: the change-of-variables formula
-  `Res_p ((f ∘ φ) · φ') = Res_{φ p} f`.
+  `Res_p ((f ∘ φ) · φ') = Res_{φ p} f`, the case `m = 1`.
 * `TauCeti.Contour.residue_comp_add_const`, `TauCeti.Contour.residue_comp_const_mul`: the
   translation and dilation special cases.
 
@@ -57,22 +59,54 @@ open scoped Real Interval
 
 namespace TauCeti.Contour
 
-/-- **Exact differentials have no residue.** If `g` is differentiable on a punctured neighbourhood
-of `z₀` (for instance meromorphic at `z₀`), then the residue of its derivative `g'` at `z₀`
-vanishes: around a small circle, `∮ g' = 0`. -/
+/-- **Exact differentials have no residue.** For every `g : ℂ → E`, the residue of its derivative
+`g'` at `z₀` vanishes. No hypothesis on `g` is needed: if `g'` is not differentiable on any
+punctured neighbourhood of `z₀`, the residue is the junk value `0`; otherwise either `g'` vanishes
+near `z₀`, or `g`, which is differentiable wherever `g' ≠ 0`, is differentiable on small circles
+about `z₀` avoiding the isolated zeros of `g'`, and `∮ g' = 0` around them. -/
 @[simp]
-theorem residue_deriv_eq_zero {g : ℂ → ℂ} {z₀ : ℂ}
-    (hg : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ g z) : residue (deriv g) z₀ = 0 := by
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hg)
+theorem residue_deriv_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (g : ℂ → E)
+    (z₀ : ℂ) : residue (deriv g) z₀ = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact residue_of_not_completeSpace hE _ _
+  by_cases hd : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ (deriv g) z
+  swap
+  · exact residue_of_not_eventually_differentiableAt hd
+  -- `g'` is analytic on a punctured disc about `z₀`, which is connected.
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hd)
   have hV : IsOpen (ball z₀ ε \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
-  have hgV : DifferentiableOn ℂ g (ball z₀ ε \ {z₀}) :=
+  have hgV : DifferentiableOn ℂ (deriv g) (ball z₀ ε \ {z₀}) :=
     fun z hz ↦ (hball hz.1 hz.2).differentiableWithinAt
-  have hsub : closedBall z₀ (ε / 2) \ {z₀} ⊆ ball z₀ ε \ {z₀} :=
-    fun z hz ↦ ⟨(mem_closedBall.1 hz.1).trans_lt (half_lt_self hε), hz.2⟩
-  rw [residue_eq_circleIntegral (half_pos hε) ((hgV.deriv hV).mono hsub),
-    circleIntegral.integral_eq_zero_of_hasDerivWithinAt (half_pos hε).le fun z hz ↦
-      (hgV.differentiableAt (hV.mem_nhds (hsub ⟨sphere_subset_closedBall hz,
-        ne_of_mem_sphere hz (half_pos hε).ne'⟩))).hasDerivAt.hasDerivWithinAt, smul_zero]
+  rcases (hgV.analyticOnNhd hV).eqOn_zero_or_eventually_ne_zero_of_preconnected
+    (isConnected_ball_sdiff_singleton (by simp [Complex.rank_real_complex]) z₀ hε).isPreconnected
+    with h0 | hne
+  · -- Either `g'` vanishes on the punctured disc,
+    rw [residue_congr_nhdsNE (show deriv g =ᶠ[𝓝[≠] z₀] fun _ ↦ (0 : E) from
+      eventually_of_mem (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ hε) _) fun z hz ↦ h0 hz)]
+    exact residue_eq_zero_of_analyticAt analyticAt_const
+  -- or its zeros there are isolated, and only finitely many lie in the closed annulus
+  -- `ε / 4 ≤ |z - z₀| ≤ ε / 2`: some circle `|z - z₀| = r` in it avoids them all.
+  have hKV : closedBall z₀ (ε / 2) \ ball z₀ (ε / 4) ⊆ ball z₀ ε \ {z₀} := fun z hz ↦
+    ⟨(mem_closedBall.1 hz.1).trans_lt (half_lt_self hε), fun h ↦ hz.2 (by
+      rw [mem_singleton_iff.1 h]
+      exact mem_ball_self (by positivity))⟩
+  have hK : IsCompact (closedBall z₀ (ε / 2) \ ball z₀ (ε / 4)) :=
+    (isCompact_closedBall z₀ (ε / 2)).diff isOpen_ball
+  have hfin := hK.finite_sdiff_of_mem_codiscreteWithin (codiscreteWithin_mono hKV hne)
+  obtain ⟨r, ⟨hr₁, hr₂⟩, hr⟩ :=
+    ((Ioo_infinite (by linarith : ε / 4 < ε / 2)).sdiff (hfin.image (dist · z₀))).nonempty
+  have hr₀ : 0 < r := (by positivity : (0 : ℝ) < ε / 4).trans hr₁
+  -- On that circle `g'` has no zero, so `g` is differentiable there.
+  have hsph : ∀ z ∈ sphere z₀ r, HasDerivWithinAt g (deriv g z) (sphere z₀ r) z := by
+    intro z hz
+    have hzr : dist z z₀ = r := mem_sphere.1 hz
+    have hz₀ : deriv g z ≠ 0 := fun h0 ↦ hr ⟨z, ⟨⟨mem_closedBall.2 (hzr.trans_le hr₂.le),
+      fun h ↦ by linarith [mem_ball.1 h]⟩, fun h ↦ h h0⟩, hzr⟩
+    exact (differentiableAt_of_deriv_ne_zero hz₀).hasDerivAt.hasDerivWithinAt
+  rw [residue_eq_circleIntegral hr₀ (hgV.mono fun z hz ↦
+      ⟨(mem_closedBall.1 hz.1).trans_lt (hr₂.trans (half_lt_self hε)), hz.2⟩),
+    circleIntegral.integral_eq_zero_of_hasDerivWithinAt hr₀.le hsph, smul_zero]
 
 /-- **Residue of a pulled-back Laurent monomial along a branched map.** If `φ` is analytic at `p`
 and `φ − φ p` vanishes to finite order `m` at `p`, then `φ' / (φ − φ p) ^ (k + 1)`, the pull-back
@@ -100,10 +134,6 @@ theorem residue_deriv_div_sub_pow_of_analyticOrderAt_eq {φ : ℂ → ℂ} {p : 
     have hne : ∀ᶠ z in 𝓝[≠] p, φ z - φ p ≠ 0 :=
       (Tendsto.eventually (hφ.map_nhdsNE hnc) self_mem_nhdsWithin).mono fun _ hz ↦ sub_ne_zero.2 hz
     set G : ℂ → ℂ := fun z ↦ -((k : ℂ) + 1)⁻¹ * ((φ z - φ p) ^ (k + 1))⁻¹
-    have hG : ∀ᶠ z in 𝓝[≠] p, DifferentiableAt ℂ G z := by
-      filter_upwards [hne, hφ.eventually_analyticAt.filter_mono nhdsWithin_le_nhds] with z hz hφz
-      exact (differentiableAt_const _).mul
-        (((hφz.differentiableAt.sub_const _).pow _).inv (pow_ne_zero _ hz))
     have heq : (fun z ↦ deriv φ z / (φ z - φ p) ^ (k + 1 + 1)) =ᶠ[𝓝[≠] p] deriv G := by
       filter_upwards [hne, nhdsWithin_le_nhds hφ.eventually_analyticAt] with z hsub hφz
       rw [(((hφz.differentiableAt.hasDerivAt.sub_const (φ p)).fun_pow (k + 1)).fun_inv
@@ -112,7 +142,7 @@ theorem residue_deriv_div_sub_pow_of_analyticOrderAt_eq {φ : ℂ → ℂ} {p : 
       field_simp
       push_cast
       ring
-    rw [residue_congr_nhdsNE heq, residue_deriv_eq_zero hG]
+    rw [residue_congr_nhdsNE heq, residue_deriv_eq_zero]
     simp
 
 /-- **Residue of a pulled-back Laurent monomial.** If `φ` is analytic at `p` with `φ'(p) ≠ 0`,
@@ -186,17 +216,39 @@ private theorem residue_comp_mul_deriv_eq_mul_of_closedBall {f φ : ℂ → ℂ}
     hpull f, hres, Finset.sum_singleton, hwind,
     inv_smul_smul₀ Complex.two_pi_I_ne_zero, smul_eq_mul]
 
-/-- **Change of variables for residues along a branched map.** If `φ` is analytic at `p` and `f` is
-differentiable on a punctured neighbourhood of `φ p` (an isolated singularity of any kind), then
-the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p` multiplied by the order `m` of
-vanishing of `φ − φ p` at `p`:
+/-- If `φ` is analytic at `z` with `φ' z ≠ 0` and the pull-back `(f ∘ φ) · φ'` is differentiable
+at `z`, then `f` is differentiable at `φ z`: near `φ z`, `f` is the pull-back composed with the
+local inverse `ψ` of `φ`, divided by `φ' ∘ ψ`. -/
+private theorem differentiableAt_of_differentiableAt_comp_mul_deriv {f φ : ℂ → ℂ} {z : ℂ}
+    (hφ : AnalyticAt ℂ φ z) (hφ' : deriv φ z ≠ 0)
+    (hf : DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) z) : DifferentiableAt ℂ f (φ z) := by
+  set ψ := hφ.hasStrictDerivAt.localInverse _ _ _ hφ'
+  have hψ : AnalyticAt ℂ ψ (φ z) := hφ.analyticAt_localInverse hφ'
+  have hψz : ψ (φ z) = z := HasStrictFDerivAt.localInverse_apply_image ..
+  have hright : ∀ᶠ w in 𝓝 (φ z), φ (ψ w) = w := HasStrictDerivAt.eventually_right_inverse ..
+  have hfψ : DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) (ψ (φ z)) := by rwa [hψz]
+  have hdψ : DifferentiableAt ℂ (deriv φ) (ψ (φ z)) := by
+    rw [hψz]
+    exact hφ.deriv.differentiableAt
+  have hψ' : deriv φ (ψ (φ z)) ≠ 0 := by rwa [hψz]
+  have hne : ∀ᶠ w in 𝓝 (φ z), deriv φ (ψ w) ≠ 0 :=
+    (hdψ.continuousAt.comp hψ.continuousAt).eventually_ne hψ'
+  -- Near `φ z`, `f` is the pull-back along `ψ` divided by `φ' ∘ ψ`.
+  have heq : f =ᶠ[𝓝 (φ z)] fun w ↦ f (φ (ψ w)) * deriv φ (ψ w) / deriv φ (ψ w) := by
+    filter_upwards [hright, hne] with w hw hw'
+    rw [mul_div_cancel_right₀ _ hw', hw]
+  exact ((hfψ.comp (φ z) hψ.differentiableAt).div (hdψ.comp (φ z) hψ.differentiableAt)
+    hψ').congr_of_eventuallyEq heq
+
+/-- **Change of variables for residues along a branched map.** If `φ` is analytic at `p`, then for
+every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p` multiplied by
+the order `m` of vanishing of `φ − φ p` at `p`:
 `Res_p ((f ∘ φ) · φ') = m · Res_{φ p} f`.
-Near a point where `φ` is not constant, `φ` maps a small circle about `p` to a closed curve winding
-`m` times about `φ p`, and the residue theorem along that curve gives `m · Res_{φ p} f`. If `φ` is
-constant near `p`, then `analyticOrderNatAt` takes the value `0`, and so does the residue, since
-`φ' = 0` near `p`. -/
+If `φ` is constant near `p`, then `analyticOrderNatAt` takes the value `0`, and so does the residue,
+since `φ' = 0` near `p`. If `f` is not differentiable on any punctured neighbourhood of `φ p`, then
+neither is `(f ∘ φ) · φ'` on one of `p`, unless `φ' = 0` near `p`, and both sides are `0`. -/
 theorem residue_comp_mul_deriv_eq_analyticOrderNatAt_mul {f φ : ℂ → ℂ} {p : ℂ}
-    (hf : ∀ᶠ w in 𝓝[≠] φ p, DifferentiableAt ℂ f w) (hφ : AnalyticAt ℂ φ p) :
+    (hφ : AnalyticAt ℂ φ p) :
     residue (fun z ↦ f (φ z) * deriv φ z) p =
       analyticOrderNatAt (fun z ↦ φ z - φ p) p * residue f (φ p) := by
   generalize hm' : analyticOrderAt (fun z ↦ φ z - φ p) p = r
@@ -216,59 +268,53 @@ theorem residue_comp_mul_deriv_eq_analyticOrderNatAt_mul {f φ : ℂ → ℂ} {p
   have hnc : ¬ EventuallyConst φ (𝓝 p) := by
     rw [eventuallyConst_iff_analyticOrderAt_sub_eq_top, hm']
     exact ENat.natCast_ne_top m
-  -- `f` is differentiable on a punctured disc of radius `R` about `φ p`; on a punctured closed
-  -- disc of radius `ρ / 2` about `p`, `φ` is analytic, maps into that disc and misses `φ p`.
-  obtain ⟨R, hR, hfR⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hf)
-  obtain ⟨ρ, hρ, hρP⟩ := Metric.mem_nhdsWithin_iff.1 (((hφ.eventually_analyticAt.and
-    (hφ.continuousAt.eventually_mem (ball_mem_nhds _ hR))).filter_mono nhdsWithin_le_nhds).and
-    (Tendsto.eventually (hφ.map_nhdsNE hnc) self_mem_nhdsWithin))
   rw [analyticOrderNatAt, hm', ENat.toNat_natCast]
-  exact residue_comp_mul_deriv_eq_mul_of_closedBall hφ hm' hfR (half_pos hρ) fun z hz ↦
-    hρP ⟨(mem_closedBall.1 hz.1).trans_lt (half_lt_self hρ), hz.2⟩
+  by_cases hf : ∀ᶠ w in 𝓝[≠] φ p, DifferentiableAt ℂ f w
+  · -- `f` is differentiable on a punctured disc of radius `R` about `φ p`; on a punctured closed
+    -- disc of radius `ρ / 2` about `p`, `φ` is analytic, maps into that disc and misses `φ p`.
+    obtain ⟨R, hR, hfR⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hf)
+    obtain ⟨ρ, hρ, hρP⟩ := Metric.mem_nhdsWithin_iff.1 (((hφ.eventually_analyticAt.and
+      (hφ.continuousAt.eventually_mem (ball_mem_nhds _ hR))).filter_mono nhdsWithin_le_nhds).and
+      (Tendsto.eventually (hφ.map_nhdsNE hnc) self_mem_nhdsWithin))
+    exact residue_comp_mul_deriv_eq_mul_of_closedBall hφ hm' hfR (half_pos hρ) fun z hz ↦
+      hρP ⟨(mem_closedBall.1 hz.1).trans_lt (half_lt_self hρ), hz.2⟩
+  -- Otherwise both residues are `0`.
+  rw [residue_of_not_eventually_differentiableAt hf, mul_zero]
+  rcases hφ.deriv.eventually_eq_zero_or_eventually_ne_zero with h0 | hφ'
+  · -- If `φ' = 0` near `p`, so is the pulled-back function.
+    have hzero : (fun z ↦ f (φ z) * deriv φ z) =ᶠ[𝓝[≠] p] fun _ ↦ (0 : ℂ) := by
+      filter_upwards [nhdsWithin_le_nhds h0] with z hz
+      simp [hz]
+    rw [residue_congr_nhdsNE hzero]
+    exact residue_eq_zero_of_analyticAt analyticAt_const
+  -- Otherwise `φ` maps every neighbourhood of `p` onto a neighbourhood of `φ p`, and at the points
+  -- `z ≠ p` near `p`, where `φ' z ≠ 0`, differentiability of the pull-back at `z` gives that of `f`
+  -- at `φ z`: the pull-back is not differentiable on any punctured neighbourhood of `p`.
+  refine residue_of_not_eventually_differentiableAt fun hg ↦ hf ?_
+  have hopen : 𝓝 (φ p) ≤ map φ (𝓝 p) :=
+    hφ.eventually_constant_or_nhds_le_map_nhds.resolve_left fun h ↦
+      hnc (eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, h⟩)
+  have hgood : ∀ᶠ z in 𝓝 p, z ≠ p → (AnalyticAt ℂ φ z ∧ deriv φ z ≠ 0) ∧
+      DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) z := by
+    filter_upwards [hφ.eventually_analyticAt, eventually_nhdsWithin_iff.1 hφ',
+      eventually_nhdsWithin_iff.1 hg] with z h₁ h₂ h₃ hz
+    exact ⟨⟨h₁, h₂ hz⟩, h₃ hz⟩
+  filter_upwards [nhdsWithin_le_nhds (hopen (image_mem_map hgood)), self_mem_nhdsWithin]
+    with w ⟨z, hz, hzw⟩ hw
+  subst hzw
+  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hz fun h ↦ hw (congrArg φ h)
+  exact differentiableAt_of_differentiableAt_comp_mul_deriv h₁ h₂ h₃
 
 /-- **Change of variables for residues.** If `φ` is analytic at `p` with `φ'(p) ≠ 0`, then for
 every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p`. Equivalently,
 the residue of the `1`-form `f(w) dw` at an isolated singularity is independent of the local
-coordinate.
-
-No hypothesis on `f` is needed: since `φ` is a local biholomorphism, `(f ∘ φ) · φ'` is
-differentiable on a punctured neighbourhood of `p` exactly when `f` is on one of `φ p`, and
-otherwise both residues take the junk value `0`. -/
+coordinate. This is the case `m = 1` of `residue_comp_mul_deriv_eq_analyticOrderNatAt_mul`. -/
 theorem residue_comp_mul_deriv {f φ : ℂ → ℂ} {p : ℂ} (hφ : AnalyticAt ℂ φ p)
     (hφ' : deriv φ p ≠ 0) :
     residue (fun z ↦ f (φ z) * deriv φ z) p = residue f (φ p) := by
-  by_cases hf : ∀ᶠ w in 𝓝[≠] φ p, DifferentiableAt ℂ f w
-  · rw [residue_comp_mul_deriv_eq_analyticOrderNatAt_mul hf hφ, analyticOrderNatAt,
-      hφ.analyticOrderAt_sub_eq_one_of_deriv_ne_zero hφ']
-    simp
-  · rw [residue_of_not_eventually_differentiableAt hf]
-    refine residue_of_not_eventually_differentiableAt fun hg ↦ hf ?_
-    -- Near `φ p`, `f` is the pull-back composed with the local inverse `ψ` of `φ`, divided by
-    -- `φ' ∘ ψ`, so it is differentiable on a punctured neighbourhood of `φ p` too.
-    set ψ := hφ.hasStrictDerivAt.localInverse _ _ _ hφ'
-    have hψ : AnalyticAt ℂ ψ (φ p) := hφ.analyticAt_localInverse hφ'
-    have hψp : ψ (φ p) = p := HasStrictFDerivAt.localInverse_apply_image ..
-    have hright : ∀ᶠ w in 𝓝 (φ p), φ (ψ w) = w := HasStrictDerivAt.eventually_right_inverse ..
-    have hψt : Tendsto ψ (𝓝 (φ p)) (𝓝 p) := by
-      have h := hψ.continuousAt.tendsto
-      rwa [hψp] at h
-    -- `ψ` maps a punctured neighbourhood of `φ p` into one of `p`.
-    have hψt' : Tendsto ψ (𝓝[≠] φ p) (𝓝[≠] p) := tendsto_nhdsWithin_iff.2
-      ⟨hψt.mono_left nhdsWithin_le_nhds, by
-        filter_upwards [hright.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with w hw hw₀ h
-        exact hw₀ (by rw [mem_singleton_iff, ← hw, mem_singleton_iff.1 h])⟩
-    -- Near `p`, `φ` is analytic with nonvanishing derivative.
-    have hnear : ∀ᶠ z in 𝓝 p, AnalyticAt ℂ φ z ∧ deriv φ z ≠ 0 :=
-      hφ.eventually_analyticAt.and (hφ.deriv.continuousAt.eventually_ne hφ')
-    filter_upwards [hψt'.eventually hg, (hψ.eventually_analyticAt.and (hright.eventually_nhds.and
-      (hψt.eventually hnear).eventually_nhds)).filter_mono nhdsWithin_le_nhds]
-      with w hgw ⟨hψw, hrw, hnw⟩
-    -- Near `w`, `f` is the pull-back along `ψ` divided by `φ' ∘ ψ`.
-    have heq : f =ᶠ[𝓝 w] fun v ↦ f (φ (ψ v)) * deriv φ (ψ v) / deriv φ (ψ v) := by
-      filter_upwards [hrw, hnw] with v hv hv'
-      rw [mul_div_cancel_right₀ _ hv'.2, hv]
-    exact ((hgw.comp w hψw.differentiableAt).div (hnw.self_of_nhds.1.deriv.differentiableAt.comp w
-      hψw.differentiableAt) hnw.self_of_nhds.2).congr_of_eventuallyEq heq
+  rw [residue_comp_mul_deriv_eq_analyticOrderNatAt_mul hφ, analyticOrderNatAt,
+    hφ.analyticOrderAt_sub_eq_one_of_deriv_ne_zero hφ']
+  simp
 
 /-- **Translation invariance of the residue.** The residue of `z ↦ f (z + c)` at `p` is the residue
 of `f` at `p + c`. -/
