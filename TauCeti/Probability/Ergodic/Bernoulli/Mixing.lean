@@ -28,7 +28,8 @@ finite index sets `I` and `J`, the event `(m • ·)⁻¹' B` is determined by t
 `σ m '' J`, eventually disjoint from `I`, so under the product measure it is independent of `A`
 and the correlation `ν^{⊗ι}(A ∩ (m • ·)⁻¹' B)` is eventually equal to `ν^{⊗ι}(A) ν^{⊗ι}(B)`.
 Cylinders form a π-system generating the product σ-algebra, so the π-system test for mixing
-applies. Along a nontrivial filter the action is therefore weakly mixing, hence ergodic
+applies. If every finite set of indices can be moved off every finite set by some `σ m`, the sets
+of such `m` form a filter base, so the action is weakly mixing, hence ergodic
 (`TauCeti.WeakMixingSMul.ergodicSMul`).
 
 This covers:
@@ -96,6 +97,14 @@ private theorem measurePreserving_smul_infinitePi_const_of_reindex
   rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]
   exact measurePreserving_infinitePi_comp_of_injective (fun _ => ν) (hσ m)
 
+/-- An action by injective reindexing acts measurably and leaves the product measure invariant. -/
+private theorem measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
+    (hσ : ∀ m, Function.Injective (σ m)) (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
+    MeasurableConstSMul M (ι → S) ∧
+      SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
+  have hmp := measurePreserving_smul_infinitePi_const_of_reindex (ν := ν) hσ hsmul
+  ⟨⟨fun m => (hmp m).measurable⟩, ⟨fun m _ hs => (hmp m).measure_preimage hs.nullMeasurableSet⟩⟩
+
 /-- **Reindexing actions on a product measure are mixing.** Let `M` act on `ι → S` by reindexing,
 `m • x = x ∘ σ m` with each `σ m` injective, and let `l` be a filter on `M` along which, for all
 finite sets of indices `I` and `J`, eventually no `σ m j` with `j ∈ J` lies in `I`. Then the action
@@ -105,9 +114,8 @@ theorem mixingAlong_infinitePi_const_of_reindex (hσ : ∀ m, Function.Injective
     (hl : ∀ I J : Finset ι, ∀ᶠ m in l, ∀ j ∈ J, σ m j ∉ I) :
     MixingAlong M (ι → S) (Measure.infinitePi fun _ => ν) l := by
   have hmp := measurePreserving_smul_infinitePi_const_of_reindex (ν := ν) hσ hsmul
-  have : MeasurableConstSMul M (ι → S) := ⟨fun m => (hmp m).measurable⟩
-  have : SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
-    ⟨fun m _ hs => (hmp m).measure_preimage hs.nullMeasurableSet⟩
+  obtain ⟨_, _⟩ :=
+    measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
   refine .of_isPiSystem generateFrom_measurableCylinders.symm isPiSystem_measurableCylinders ?_
   intro _ hA _ hB
   obtain ⟨I, s, hs, rfl⟩ := (mem_measurableCylinders _).1 hA
@@ -126,22 +134,36 @@ theorem mixingAlong_infinitePi_const_of_reindex (hσ : ∀ m, Function.Injective
     obtain ⟨j, hj⟩ := hb
     have hji : σ m j = i := hj
     exact hm j j.property (hji ▸ i.property)
-  rw [measureReal_def, measureReal_def, measureReal_def, hpre, cylinder,
-    hind.measure_inter_preimage_eq_mul s t hs ht, ENNReal.toReal_mul, ← hpre,
-    (hmp m).measure_preimage (MeasurableSet.cylinder J ht).nullMeasurableSet]
+  have h : (Measure.infinitePi fun _ => ν) (cylinder I s ∩ (m • ·) ⁻¹' cylinder J t) =
+      (Measure.infinitePi fun _ => ν) (cylinder I s) *
+        (Measure.infinitePi fun _ => ν) (cylinder J t) := by
+    rw [← (hmp m).measure_preimage (MeasurableSet.cylinder J ht).nullMeasurableSet, hpre]
+    exact hind.measure_inter_preimage_eq_mul s t hs ht
+  simp only [measureReal_def, h, ENNReal.toReal_mul]
 
 /-- **Reindexing actions on a product measure are weakly mixing.** An action by injective
-reindexing which, along a nontrivial filter, eventually moves every finite set of indices off every
-finite set is weakly mixing for the product `ν^{⊗ι}` of a probability measure `ν`. -/
+reindexing, `m • x = x ∘ σ m`, such that for all finite sets of indices `I` and `J` some `σ m`
+sends no `j ∈ J` into `I`, is weakly mixing for the product `ν^{⊗ι}` of a probability measure
+`ν`. -/
 theorem weakMixingSMul_infinitePi_const_of_reindex (hσ : ∀ m, Function.Injective (σ m))
-    (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) {l : Filter M} [l.NeBot]
-    (hl : ∀ I J : Finset ι, ∀ᶠ m in l, ∀ j ∈ J, σ m j ∉ I) :
+    (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m)
+    (hmove : ∀ I J : Finset ι, ∃ m, ∀ j ∈ J, σ m j ∉ I) :
     WeakMixingSMul M (ι → S) (Measure.infinitePi fun _ => ν) := by
-  have hmp := measurePreserving_smul_infinitePi_const_of_reindex (ν := ν) hσ hsmul
-  have : MeasurableConstSMul M (ι → S) := ⟨fun m => (hmp m).measurable⟩
-  have : SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
-    ⟨fun m _ hs => (hmp m).measure_preimage hs.nullMeasurableSet⟩
-  exact (mixingAlong_infinitePi_const_of_reindex hσ hsmul hl).weakMixingSMul
+  classical
+  obtain ⟨_, _⟩ :=
+    measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
+  -- The sets of `m` sending no `j ∈ J` into `I` form a filter base: the set for
+  -- `(I₁ ∪ I₂, J₁ ∪ J₂)` lies in those for `(I₁, J₁)` and `(I₂, J₂)`.
+  let l := ⨅ p : Finset ι × Finset ι, 𝓟 {m | ∀ j ∈ p.2, σ m j ∉ p.1}
+  have : l.NeBot := iInf_neBot_of_directed'
+    (fun p q => ⟨(p.1 ∪ q.1, p.2 ∪ q.2),
+      principal_mono.2 fun _ hm j hj hjI =>
+        hm j (Finset.mem_union_left _ hj) (Finset.mem_union_left _ hjI),
+      principal_mono.2 fun _ hm j hj hjI =>
+        hm j (Finset.mem_union_right _ hj) (Finset.mem_union_right _ hjI)⟩)
+    fun p => principal_neBot_iff.2 (hmove p.1 p.2)
+  exact (mixingAlong_infinitePi_const_of_reindex (l := l) hσ hsmul
+    fun I J => mem_iInf_of_mem (I, J) (mem_principal_self _)).weakMixingSMul
 
 end Reindex
 
@@ -149,13 +171,10 @@ section Group
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ ι]
 
-/-- If `g` eventually moves every finite set of indices off every finite set, then so, read
-backwards, does `g⁻¹`: no `g⁻¹ • j` with `j ∈ J` lies in `I`. -/
-private theorem eventually_forall_inv_smul_notMem {l : Filter Γ}
-    (hl : ∀ F Λ : Finset ι, ∀ᶠ g in l, ∀ i ∈ F, g • i ∉ Λ) (I J : Finset ι) :
-    ∀ᶠ g in l, ∀ j ∈ J, g⁻¹ • j ∉ I := by
-  filter_upwards [hl I J] with g hg j hj hjI
-  exact hg _ hjI (by simpa using hj)
+/-- If `g` moves `I` off `J`, then `g⁻¹` moves `J` off `I`. -/
+private theorem forall_inv_smul_notMem {g : Γ} {I J : Finset ι} (hg : ∀ i ∈ I, g • i ∉ J) :
+    ∀ j ∈ J, g⁻¹ • j ∉ I :=
+  fun j hj hjI => hg _ hjI (by simpa using hj)
 
 /-- **Bernoulli actions are mixing.** Let a group `Γ` act on `ι` and on configurations by
 `(g • x) i = x (g⁻¹ • i)` (Mathlib's `arrowAction`). If, along a filter `l` on `Γ`, every finite
@@ -167,25 +186,20 @@ theorem mixingAlong_arrowAction_infinitePi_const {l : Filter Γ}
     MixingAlong Γ (ι → S) (Measure.infinitePi fun _ => ν) l := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
   exact mixingAlong_infinitePi_const_of_reindex (σ := fun g i => g⁻¹ • i)
-    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl) (eventually_forall_inv_smul_notMem hl)
+    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl)
+    fun I J => (hl I J).mono fun _ => forall_inv_smul_notMem
 
-/-- **Bernoulli actions are weakly mixing.** If, along a nontrivial filter on `Γ`, every finite set
-of indices is eventually moved off every finite set, then the Bernoulli action
-`(g • x) i = x (g⁻¹ • i)` is weakly mixing for `ν^{⊗ι}`. -/
-theorem weakMixingSMul_arrowAction_infinitePi_const {l : Filter Γ} [l.NeBot]
-    (hl : ∀ F Λ : Finset ι, ∀ᶠ g in l, ∀ i ∈ F, g • i ∉ Λ) :
+/-- **Bernoulli actions are weakly mixing.** If every finite set of indices can be moved off every
+finite set by some element of `Γ`, then the Bernoulli action `(g • x) i = x (g⁻¹ • i)` is weakly
+mixing for `ν^{⊗ι}`. -/
+theorem weakMixingSMul_arrowAction_infinitePi_const
+    (hmove : ∀ F Λ : Finset ι, ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ) :
     letI := arrowAction (G := Γ) (A := ι) (B := S)
     WeakMixingSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
   exact weakMixingSMul_infinitePi_const_of_reindex (σ := fun g i => g⁻¹ • i)
-    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl) (eventually_forall_inv_smul_notMem hl)
-
-/-- For a proper action, every finite set of indices is moved off every finite set by all but
-finitely many group elements. -/
-private theorem eventually_cofinite_forall_smul_notMem_of_proper
-    (hproper : ∀ F F' : Finset ι, {g : Γ | ∃ i ∈ F, g • i ∈ F'}.Finite) (F Λ : Finset ι) :
-    ∀ᶠ g : Γ in cofinite, ∀ i ∈ F, g • i ∉ Λ :=
-  eventually_cofinite.2 (by simpa using hproper F Λ)
+    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl)
+    fun I J => (hmove I J).imp fun _ => forall_inv_smul_notMem
 
 /-- **Bernoulli actions of proper actions are mixing along `cofinite`.** If `Γ` acts properly on
 `ι` (for finite `F, F' ⊆ ι`, only finitely many `g` move a point of `F` into `F'`), then the
@@ -204,8 +218,7 @@ theorem weakMixingSMul_arrowAction_infinitePi_const_of_proper [Infinite Γ]
     (hproper : ∀ F F' : Finset ι, {g : Γ | ∃ i ∈ F, g • i ∈ F'}.Finite) :
     letI := arrowAction (G := Γ) (A := ι) (B := S)
     WeakMixingSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) :=
-  weakMixingSMul_arrowAction_infinitePi_const (l := cofinite)
-    (eventually_cofinite_forall_smul_notMem_of_proper hproper)
+  weakMixingSMul_arrowAction_infinitePi_const (exists_forall_smul_notMem_of_proper hproper)
 
 /-- **The Bernoulli action of a group is mixing along `cofinite`.** For a probability measure `ν`
 on `S`, the action `(g • x) h = x (g⁻¹ * h)` of a group `Γ` on `Γ → S` is mixing along `cofinite`
@@ -231,12 +244,6 @@ section Multiplicative
 
 variable {Λ : Type*} [AddGroup Λ]
 
-/-- `Multiplicative Λ` acts freely on `Λ`: `g • i = toAdd g + i` is injective in `g`. -/
-private theorem finite_setOf_exists_multiplicative_smul_mem (F F' : Finset Λ) :
-    {g : Multiplicative Λ | ∃ i ∈ F, g • i ∈ F'}.Finite :=
-  finite_setOf_exists_smul_mem_of_injective
-    (fun i => (add_left_injective i).comp Multiplicative.toAdd.injective) F F'
-
 /-- **The Bernoulli action of an additive group is mixing along `cofinite`.** For an additive
 group `Λ` acting on itself by translation, and a probability measure `ν` on `S`, the action
 `(g • x) n = x (-toAdd g + n)` of `Multiplicative Λ` on `Λ → S` is mixing along `cofinite` for
@@ -253,7 +260,6 @@ action `(g • x) n = x (-toAdd g + n)` of `Multiplicative Λ` on `Λ → S` is 
 theorem weakMixingSMul_arrowAction_multiplicative_infinitePi_const [Infinite Λ] :
     letI := arrowAction (G := Multiplicative Λ) (A := Λ) (B := S)
     WeakMixingSMul (Multiplicative Λ) (Λ → S) (Measure.infinitePi fun _ => ν) :=
-  have : Infinite (Multiplicative Λ) := inferInstanceAs (Infinite Λ)
   weakMixingSMul_arrowAction_infinitePi_const_of_proper finite_setOf_exists_multiplicative_smul_mem
 
 end Multiplicative
@@ -308,8 +314,8 @@ theorem weakMixingSMul_iterateMulAct_shift_infinitePi_const (μ : Measure α)
     [IsProbabilityMeasure μ] :
     WeakMixingSMul (IterateMulAct (shift α)) (ℕ → α) (Measure.infinitePi fun _ : ℕ => μ) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => k + n.val)
-    (l := Filter.map IterateMulAct.mk atTop) (fun _ => add_left_injective _)
-    (fun ⟨n⟩ x => by ext k; simp) eventually_forall_add_notMem_nat
+    (fun _ => add_left_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    fun I J => (eventually_forall_add_notMem_nat I J).exists
 
 end OneSided
 
@@ -325,12 +331,10 @@ private theorem eventually_forall_add_notMem_int (I J : Finset ℤ) :
     ∀ᶠ n : IterateMulAct (shift (A := A) (1 : ℤ)) in Filter.map IterateMulAct.mk atTop,
       ∀ j ∈ J, (n.val : ℤ) + j ∉ I := by
   rw [eventually_map, ← Nat.cofinite_eq_atTop, Filter.eventually_cofinite]
-  refine (J.finite_toSet.biUnion fun j _ => (I.finite_toSet.preimage
-    ((add_left_injective j).comp Nat.cast_injective).injOn)).subset ?_
-  intro n hn
+  refine ((finite_setOf_exists_multiplicative_smul_mem J I).preimage
+    (Multiplicative.ofAdd.injective.comp Nat.cast_injective).injOn).subset fun n hn => ?_
   push Not at hn
-  obtain ⟨j, hj, hjI⟩ := hn
-  exact mem_biUnion hj (by simpa using hjI)
+  exact hn
 
 /-- **The two-sided Bernoulli shift is mixing.** For a probability measure `p` on `A`, the action
 of the iterates of the shift `x ↦ (n ↦ x (1 + n))` on `ℤ → A` is mixing along `atTop` for the
@@ -362,8 +366,8 @@ theorem weakMixingSMul_iterateMulAct_shift_one_infinitePi_const (p : Measure A)
     WeakMixingSMul (IterateMulAct (shift (A := A) (1 : ℤ))) (ℤ → A)
       (Measure.infinitePi fun _ : ℤ => p) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => (n.val : ℤ) + k)
-    (l := Filter.map IterateMulAct.mk atTop) (fun _ => add_right_injective _)
-    (fun ⟨n⟩ x => by ext k; simp) eventually_forall_add_notMem_int
+    (fun _ => add_right_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    fun I J => (eventually_forall_add_notMem_int I J).exists
 
 end TwoSided
 
