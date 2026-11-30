@@ -36,52 +36,6 @@ universe v u
 variable {I B : Type*} [Category I] [Category B]
 variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) {D : I ⥤ B} (c : Cocone D)
 
-/-- The base change from a stage to the cone point. -/
-abbrev stageLimitFunctor (i : I) :
-    F.obj (.mk (D.obj i)) ⥤ F.obj (.mk c.pt) :=
-  (F.map (c.ι.app i).toLoc).toFunctor
-
-/-- The comparison from a stage transition followed by base change to the direct
-base change to the cone point. -/
-abbrev stageLimitFunctorIso {i j : I} (a : i ⟶ j) :
-    F.stageFunctor D a ⋙ F.stageLimitFunctor c j ≅ F.stageLimitFunctor c i :=
-  (Cat.Hom.toNatIso
-    (F.mapComp' (D.map a).toLoc (c.ι.app j).toLoc (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (c.w a)))).symm
-
-/-- Base change along an identity removes its unit comparison. -/
-@[reassoc]
-theorem stageLimitFunctorIso_id_hom (i : I) (V : F.obj (.mk (D.obj i))) :
-    (F.stageLimitFunctorIso c (𝟙 i)).hom.app V =
-      (F.stageLimitFunctor c i).map ((F.stageFunctorId D i).hom.app V) := by
-  apply (cancel_epi ((F.stageLimitFunctorIso c (𝟙 i)).inv.app V)).mp
-  rw [Iso.inv_hom_id_app]
-  exact (F.mapComp'_hom_app_comp_map_mapId'_hom_app (D.map (𝟙 i)).toLoc
-    (congrArg Quiver.Hom.toLoc (D.map_id i)) (c.ι.app i).toLoc
-    (congrArg Quiver.Hom.toLoc (c.w (𝟙 i))) V).symm
-
-/-- Base-change comparisons compose along a pair of stage arrows. -/
-@[reassoc]
-theorem stageLimitFunctorIso_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
-    (V : F.obj (.mk (D.obj i))) :
-    (F.stageLimitFunctor c k).map ((F.stageFunctorComp D a b).hom.app V) ≫
-        (F.stageLimitFunctorIso c b).hom.app ((F.stageFunctor D a).obj V) ≫
-        (F.stageLimitFunctorIso c a).hom.app V =
-      (F.stageLimitFunctorIso c (a ≫ b)).hom.app V := by
-  have h : (F.stageLimitFunctorIso c (a ≫ b)).inv.app V ≫
-        (F.stageLimitFunctor c k).map ((F.stageFunctorComp D a b).hom.app V) =
-      (F.stageLimitFunctorIso c a).inv.app V ≫
-        (F.stageLimitFunctorIso c b).inv.app ((F.stageFunctor D a).obj V) :=
-    F.mapComp'_hom_app_comp_map_mapComp'_hom_app
-      (D.map a).toLoc (D.map b).toLoc (c.ι.app k).toLoc (D.map (a ≫ b)).toLoc
-      (c.ι.app j).toLoc (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)
-      (congrArg Quiver.Hom.toLoc (c.w b))
-      (congrArg Quiver.Hom.toLoc (c.w (a ≫ b)))
-      (congrArg Quiver.Hom.toLoc (c.w a)) V
-  apply (cancel_epi ((F.stageLimitFunctorIso c (a ≫ b)).inv.app V)).mp
-  simp only [reassoc_of% h, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
-
 private theorem stageLimitFunctorIso_factor {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
     (r : i ⟶ k) (hr : a ≫ b = r) (V : F.obj (.mk (D.obj i))) :
     (F.stageLimitFunctor c k).map ((stageFunctorFactorization F (D := D) a b r hr).hom.app V) ≫
@@ -229,7 +183,7 @@ def stageArrowKanComparison :
 
 /-- The arrow-to-limit Kan comparison sends each generator to its pointwise
 Kan structure map indexed by the base-changed morphism. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_stageArrowKanComparison (x : (F.stageArrowWeight D U a).Elementsᵒᵖ) :
     colimit.ι ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P) x ≫
       F.stageArrowKanComparison c U X δ a P E hE =
@@ -239,8 +193,10 @@ theorem ι_stageArrowKanComparison (x : (F.stageArrowWeight D U a).Elementsᵒ�
   rw [Elements.ι_mapWeightedColimit_assoc]
   simp only [Functor.leftUnitor_inv_app,
     LeftExtension.IsPointwiseLeftKanExtensionAt.ι_isoColimitHomElements_inv]
-  erw [Category.id_comp]
-  rfl
+  -- The leading identity is on the diagram object at `x`, which is `P` at its stage object, and
+  -- the left unitor contributes an identity component to the weight comparison; both sides
+  -- agree after unfolding these.
+  exact Category.id_comp _
 
 end KanComparison
 
@@ -345,7 +301,7 @@ def stageArrowKanDiagramComparison :
       q (P a.left) (P b.left) _ _ (hE a.left) (hE b.left) (p q.left) (G.map q.left) (hG q.left)
       (F.stageArrowLimitWeightComparison_naturality c U X δ (fun {_ _} h ↦ μ h)
         (fun {_ _} f ↦ hδ f) q)]
-    rfl
+    simp only [Functor.comp_map, Arrow.leftFunc_map, evaluation_obj_map]
 
 local notation "kanComp" => stageArrowKanDiagramComparison F c U X δ P G η hE
   (fun {_ _} h ↦ μ h) μId μComp (fun {_ _} f ↦ hδ f)
@@ -359,7 +315,7 @@ theorem stageArrowKanDiagramComparison_app (a : Arrow I) :
   rfl
 
 /-- A generator of the arrow weight maps to the corresponding pointwise Kan leg. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_stageArrowKanDiagramComparison_app (a : Arrow I)
     (x : (F.stageArrowWeight D U a).Elementsᵒᵖ) :
     colimit.ι ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left) x ≫
@@ -392,6 +348,7 @@ theorem stageSectionKanCocone_pt (s : Cocone (G ⋙ (evaluation _ _).obj (op X))
 
 /-- The stage-section cocone sends the section at a stage, through the diagonal
 comparison, to the arrow comparison at the identity arrow. -/
+@[simp]
 theorem stageSectionKanCocone_ι_app (s : Cocone (G ⋙ (evaluation _ _).obj (op X))) (i : I) :
     (F.stageSectionKanCocone c U X δ P G η hE (fun {_ _} h ↦ μ h) μId μComp
       (fun {_ _} f ↦ hδ f) (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)

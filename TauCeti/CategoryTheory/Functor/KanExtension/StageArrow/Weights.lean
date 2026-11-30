@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Pseudofunctor
 public import TauCeti.CategoryTheory.Comma.Arrow.StageColimits
 public import TauCeti.CategoryTheory.Elements.WeightedColimit.Diagram
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
@@ -30,28 +30,6 @@ universe v u
 
 variable {I B : Type*} [Category I] [Category B]
 variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) (D : I ⥤ B)
-
-/-- The category-valued transition along an arrow of the index category. -/
-abbrev stageFunctor {i j : I} (a : i ⟶ j) :
-    F.obj (.mk (D.obj i)) ⥤ F.obj (.mk (D.obj j)) :=
-  (F.map (D.map a).toLoc).toFunctor
-
-/-- The unit comparison for the category-valued transition. -/
-abbrev stageFunctorId (i : I) : F.stageFunctor D (𝟙 i) ≅ 𝟭 (F.obj (.mk (D.obj i))) :=
-  Cat.Hom.toNatIso (F.mapId' (D.map (𝟙 i)).toLoc (congrArg Quiver.Hom.toLoc (D.map_id i)))
-
-/-- The pseudofunctor's comparison from a composite transition to its factors. -/
-abbrev stageFunctorComp {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
-    F.stageFunctor D (a ≫ b) ≅ F.stageFunctor D a ⋙ F.stageFunctor D b :=
-  Cat.Hom.toNatIso (F.mapComp' (D.map a).toLoc (D.map b).toLoc (D.map (a ≫ b)).toLoc
-    (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm))
-
-/-- The pseudofunctor comparison for a specified factorization of a stage arrow. -/
-abbrev stageFunctorFactorization {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
-    (r : i ⟶ k) (hr : a ≫ b = r) :
-    F.stageFunctor D r ≅ F.stageFunctor D a ⋙ F.stageFunctor D b :=
-  Cat.Hom.toNatIso (F.mapComp' (D.map a).toLoc (D.map b).toLoc (D.map r).toLoc
-    (congrArg Quiver.Hom.toLoc ((D.map_comp a b).symm.trans (congrArg D.map hr))))
 
 private theorem stageArrowCommSq {a b : Arrow I} (g : a ⟶ b) :
     CommSq (D.map a.hom) (D.map g.left) (D.map g.right) (D.map b.hom) :=
@@ -325,7 +303,7 @@ def identityArrowWeightColimitIso :
 
 /-- On a colimit leg the identity-arrow comparison evaluates the morphism
 classified by the given element of the Hom weight. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_identityArrowWeightColimitIso_hom
     (x : (F.stageArrowWeight D U (.mk (𝟙 i))).Elementsᵒᵖ) :
     colimit.ι ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
@@ -378,6 +356,9 @@ theorem identityArrowWeightColimitIso_inv :
   -- Evaluating the inverse unit and then the unit gives the identity on the chosen object.
   have h : eqToHom (F.identityArrowWeightElement_diagram_obj D U i Q).symm = 𝟙 _ := by
     exact eqToHom_refl (Q.obj (op (U i))) _
+  -- `erw`: the identity in `h` is on `Q.obj (op (U i))`, while the goal composes it with a map
+  -- out of the diagram object at the distinguished generator; these objects agree only after
+  -- unfolding `identityArrowWeightElement`.
   erw [h, Category.id_comp]
   unfold identityArrowWeightElement
   change 𝟙 _ = Q.map (((F.stageFunctorId D i).inv.app (U i)) ≫
@@ -426,8 +407,7 @@ def stageArrowWeightedDiagramDiagonalIso
     apply colimit.hom_ext
     intro x
     rw [Elements.ι_mapWeightedColimit_assoc]
-    erw [
-      F.ι_identityArrowWeightColimitIso_hom D U j (P j),
+    simp only [F.ι_identityArrowWeightColimitIso_hom D U j (P j),
       F.ι_identityArrowWeightColimitIso_hom_assoc D U i (P i)]
     let s := x.unop.val ≫ (F.stageFunctorId D i).hom.app x.unop.obj
     have h := (p f).naturality s.op
@@ -482,6 +462,9 @@ theorem stageSectionDiagram_map {i j : I} (f : i ⟶ j) :
       eqToHom (F.stageSectionDiagram_obj D U (fun {_ _} h ↦ μ h) μId μComp P
         (fun {_ _} h ↦ p h) pId (fun {_ _ _} a b ↦ pComp a b) j).symm := by
   unfold stageSectionDiagram
+  -- `erw`: both transports come from `stageSectionDiagram_obj`, whose two sides agree only after
+  -- reducing the `obj` projection of the unfolded functor, so `eqToHom_refl` does not match
+  -- syntactically (`dsimp` would leave the proofs ill-typed at implicit transparency).
   erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
 
 /-- Each arrow gives the weighted colimit in its source stage. -/
@@ -502,6 +485,9 @@ theorem stageArrowWeightedDiagram_map {a b : Arrow I} (q : a ⟶ b) :
         (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q) (p q.left) ≫
       eqToHom (wObj b).symm := by
   unfold stageArrowWeightedDiagram TauCeti.weightedColimitDiagram
+  -- `erw`: both transports come from `stageArrowWeightedDiagram_obj`, whose two sides agree only
+  -- after reducing the `obj` projection of the unfolded diagram, so `eqToHom_refl` does not
+  -- match syntactically.
   erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
 
 /-- At each stage the diagonal comparison is the identity-arrow evaluation. -/
@@ -515,8 +501,14 @@ theorem stageArrowWeightedDiagramDiagonalIso_hom_app (i : I) :
   dsimp only [stageArrowWeightedDiagramDiagonalIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoCopyObj,
     NatIso.ofComponents, eqToIso.hom]
+  -- `erw`: the copied identity-arrow functor maps by an `eqToHom` whose target is the
+  -- `copyObj` object, which is `Arrow.mk (𝟙 i)` only after unfolding `copyObj`.
   erw [eqToHom_map]
+  -- `erw`: the trailing transport `sObj i` is reflexive only after unfolding
+  -- `stageSectionDiagram`.
   erw [eqToHom_refl, Category.comp_id]
+  -- The two remaining transports have the same source and target up to unfolding the copied
+  -- functor and the weighted diagram, so they coincide by proof irrelevance.
   rfl
 
 /-- At each stage the inverse diagonal comparison is the inverse identity-arrow evaluation,

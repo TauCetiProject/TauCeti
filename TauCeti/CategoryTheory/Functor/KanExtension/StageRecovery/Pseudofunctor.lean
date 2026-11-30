@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Diagram
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Pseudofunctor
 
 /-!
 # Presheaf recovery along a pseudofunctor
@@ -31,32 +31,27 @@ variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) {D : I ⥤ B} (c : Cocone D)
 /-- The presheaf-domain functor from a stage to the cone point. -/
 abbrev stageRestriction (i : I) :
     (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ (F.obj (.mk c.pt))ᵒᵖ :=
-  (F.map (c.ι.app i).toLoc).toFunctor.op
+  (F.stageLimitFunctor c i).op
 
 /-- The presheaf-domain functor along a stage arrow. -/
 abbrev stageTransition {i j : I} (a : i ⟶ j) :
     (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ (F.obj (.mk (D.obj j)))ᵒᵖ :=
-  (F.map (D.map a).toLoc).toFunctor.op
+  (F.stageFunctor D a).op
 
 /-- The comparison of a stage transition followed by a cone leg with the direct cone leg. -/
 abbrev stageComparison {i j : I} (a : i ⟶ j) :
     F.stageTransition (D := D) a ⋙ F.stageRestriction c j ≅ F.stageRestriction c i :=
-  NatIso.op (Cat.Hom.toNatIso
-    (F.mapComp' (D.map a).toLoc (c.ι.app j).toLoc (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (c.w a))))
+  NatIso.op (F.stageLimitFunctorIso c a).symm
 
 /-- The identity comparison for the presheaf-domain transition. -/
 abbrev stageIdentityIso (i : I) :
     F.stageTransition (D := D) (𝟙 i) ≅ 𝟭 (F.obj (.mk (D.obj i)))ᵒᵖ :=
-  (NatIso.op (Cat.Hom.toNatIso
-    (F.mapId' (D.map (𝟙 i)).toLoc (congrArg Quiver.Hom.toLoc (D.map_id i))))).symm
+  (NatIso.op (F.stageFunctorId D i)).symm
 
 /-- The composition comparison for presheaf-domain transitions. -/
 abbrev stageCompositionIso {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
     F.stageTransition (D := D) (a ≫ b) ≅ F.stageTransition a ⋙ F.stageTransition b :=
-  (NatIso.op (Cat.Hom.toNatIso
-    (F.mapComp' (D.map a).toLoc (D.map b).toLoc (D.map (a ≫ b)).toLoc
-      (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)))).symm
+  (NatIso.op (F.stageFunctorComp D a b)).symm
 
 /-- The cone comparison on opposite objects is the hom of the underlying map-composition
 comparison. -/
