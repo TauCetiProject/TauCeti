@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Analysis.Complex.Coordinates
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Exp.Oscillation
 
 /-!
@@ -27,9 +26,7 @@ resulting complex exponential integrals with `integral_exp_mul_complex_Iic` and
 ## Main results
 
 * `TauCeti.integral_exp_mul_I_mul_exp_neg_mul_abs`: the Lorentzian pairing;
-* `TauCeti.fourier_exp_neg_mul_abs`: the Fourier transform itself;
-* `TauCeti.fourier_exp_neg_mul_abs_div` and `TauCeti.fourier_const_mul_exp_neg_mul_abs`: the
-  transforms of the resolvent and unit-mass normalizations.
+* `TauCeti.fourier_exp_neg_mul_abs`: the Fourier transform itself.
 -/
 
 public section
@@ -101,35 +98,5 @@ theorem fourier_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
     _ = _ := by
       rw [integral_exp_mul_I_mul_exp_neg_mul_abs ha]
       norm_num
-
-/-- The Fourier multiplier of the normalized kernel of `a² - D²`. -/
-theorem fourier_exp_neg_mul_abs_div {a : ℝ} (ha : 0 < a) (ξ : ℝ) :
-    𝓕 (fun x : ℝ ↦ (↑(Real.exp (-a * |x|) / (2 * a)) : ℂ)) ξ =
-      (((a ^ 2 + (2 * π * ξ) ^ 2)⁻¹ : ℝ) : ℂ) := by
-  have hk :
-      (fun x : ℝ ↦ (↑(Real.exp (-a * |x|) / (2 * a)) : ℂ)) =
-        (↑((2 * a)⁻¹) : ℂ) • (fun x : ℝ ↦ (↑(Real.exp (-(a * |x|))) : ℂ)) := by
-    funext x
-    simp only [neg_mul, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul, Complex.ofReal_mul]
-  rw [hk, Real.fourier_const_smul, Pi.smul_apply, fourier_exp_neg_mul_abs ha, smul_eq_mul,
-    ← Complex.ofReal_mul]
-  congr 1
-  field_simp [ha.ne']
-
-/-- The unit-mass exponential kernel supplies one reciprocal quadratic factor. -/
-theorem fourier_const_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (ξ : ℝ) :
-    𝓕 (fun x : ℝ ↦ (↑(a / 2 * Real.exp (-a * |x|)) : ℂ)) ξ =
-      (((1 + (2 * π * ξ / a) ^ 2)⁻¹ : ℝ) : ℂ) := by
-  have hk :
-      (fun x : ℝ ↦ (↑(a / 2 * Real.exp (-a * |x|)) : ℂ)) =
-        (↑(a ^ 2) : ℂ) • (fun x : ℝ ↦ (↑(Real.exp (-a * |x|) / (2 * a)) : ℂ)) := by
-    funext x
-    rw [Pi.smul_apply, smul_eq_mul, ← Complex.ofReal_mul]
-    congr 1
-    field_simp
-  rw [hk, Real.fourier_const_smul, Pi.smul_apply, fourier_exp_neg_mul_abs_div ha, smul_eq_mul,
-    ← Complex.ofReal_mul]
-  congr 1
-  field_simp [ha.ne']
 
 end TauCeti

@@ -56,7 +56,7 @@ public theorem reciprocalQuadraticProduct_eq_inv_tprod (w : ℕ → ℝ) (x : �
   simp [reciprocalQuadraticProduct_eq_inv_tprod]
 
 /-- The quadratic product converges uniformly on every compact subset of the real axis. -/
-public theorem hasProdUniformlyOn_quadratic (w : ℕ → ℝ) (hw : Summable w)
+public theorem hasProdUniformlyOn_one_add_mul_sq (w : ℕ → ℝ) (hw : Summable w)
     {K : Set ℝ} (hK : IsCompact K) :
     HasProdUniformlyOn (fun j x ↦ 1 + w j * x ^ 2)
       (fun x ↦ ∏' j, (1 + w j * x ^ 2)) K := by
@@ -70,7 +70,7 @@ public theorem hasProdUniformlyOn_quadratic (w : ℕ → ℝ) (hw : Summable w)
 /-- The quadratic factors are multipliable at every real point for summable weights. -/
 public theorem multipliable_one_add_mul_sq (w : ℕ → ℝ) (hw : Summable w) (x : ℝ) :
     Multipliable fun j ↦ (1 + w j * x ^ 2) :=
-  ((hasProdUniformlyOn_quadratic w hw isCompact_singleton).hasProd (mem_singleton x)).multipliable
+  Real.multipliable_one_add_of_summable (hw.mul_right (x ^ 2))
 
 /-- Every finite prefix bounds the infinite product from below for nonnegative weights. -/
 public theorem prod_le_tprod_one_add_mul_sq (w : ℕ → ℝ) (hw : Summable w)
@@ -120,7 +120,7 @@ public theorem continuous_prod_one_add_mul_sq (w : ℕ → ℝ) (s : Finset ℕ)
 public theorem continuous_tprod_one_add_mul_sq (w : ℕ → ℝ) (hw : Summable w) :
     Continuous fun x ↦ ∏' j, (1 + w j * x ^ 2) := by
   have h := hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ
-    fun K _ hK ↦ hasProdUniformlyOn_quadratic w hw hK
+    fun K _ hK ↦ hasProdUniformlyOn_one_add_mul_sq w hw hK
   exact continuousOn_univ.mp (h.tendstoLocallyUniformlyOn_finsetRange.continuousOn
     (Eventually.of_forall fun n ↦ (continuous_prod_one_add_mul_sq w (Finset.range n)).continuousOn
       ).frequently)
