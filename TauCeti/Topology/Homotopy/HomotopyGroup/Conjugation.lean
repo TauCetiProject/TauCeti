@@ -330,35 +330,7 @@ private theorem conjTransReparamAux_cases (t : ℝ) :
         (1 / 2 ≤ t ∧ t ≤ 3 / 4 ∧ conjTransReparamAux t = t / 4 + 1 / 2) ∨
           (3 / 4 ≤ t ∧ t ≤ 7 / 8 ∧ conjTransReparamAux t = t / 2 + 5 / 16) ∨
             (7 / 8 ≤ t ∧ conjTransReparamAux t = 2 * t - 1) := by
-  rcases le_total t (1 / 4) with ha | ha
-  · refine .inl ⟨ha, ?_⟩
-    rw [conjTransReparamAux, min_eq_left ha, min_eq_left (by linarith), max_eq_right ha,
-      min_eq_left (by linarith), max_eq_right (by linarith), min_eq_left (by linarith),
-      max_eq_right (by linarith), max_eq_right (by linarith)]
-    ring
-  rcases le_total t (1 / 2) with hb | hb
-  · refine .inr (.inl ⟨ha, hb, ?_⟩)
-    rw [conjTransReparamAux, min_eq_right ha, min_eq_left hb, max_eq_left ha,
-      min_eq_left (by linarith), max_eq_right hb, min_eq_left (by linarith),
-      max_eq_right (by linarith), max_eq_right (by linarith)]
-    ring
-  rcases le_total t (3 / 4) with hc | hc
-  · refine .inr (.inr (.inl ⟨hb, hc, ?_⟩))
-    rw [conjTransReparamAux, min_eq_right (by linarith), min_eq_right hb,
-      max_eq_left (by linarith), min_eq_left hc, max_eq_left hb, min_eq_left (by linarith),
-      max_eq_right hc, max_eq_right (by linarith)]
-    ring
-  rcases le_total t (7 / 8) with hd | hd
-  · refine .inr (.inr (.inr (.inl ⟨hc, hd, ?_⟩)))
-    rw [conjTransReparamAux, min_eq_right (by linarith), min_eq_right (by linarith),
-      max_eq_left (by linarith), min_eq_right hc, max_eq_left (by linarith), min_eq_left hd,
-      max_eq_left hc, max_eq_right hd]
-    ring
-  · refine .inr (.inr (.inr (.inr ⟨hd, ?_⟩)))
-    rw [conjTransReparamAux, min_eq_right (by linarith), min_eq_right (by linarith),
-      max_eq_left (by linarith), min_eq_right (by linarith), max_eq_left (by linarith),
-      min_eq_right hd, max_eq_left (by linarith), max_eq_left hd]
-    ring
+  grind [conjTransReparamAux]
 
 private theorem conjTransReparamAux_mem (t : I) : conjTransReparamAux t ∈ I := by
   obtain ⟨t, h0, h1⟩ := t
@@ -462,8 +434,7 @@ theorem conjLoop_map (p : Path x y) (ℓ : Ω X x) :
 theorem conjLoopContraction_map_apply (p : Path x y) (a : I) :
     (p.map hf).conjLoopContraction a = (p.conjLoopContraction a).map hf := by
   ext t
-  simp only [conjLoopContraction_apply, map_trans]
-  rfl
+  simp [conjLoopContraction_apply, map_trans, subpath, Path.trans_apply]
 
 /-- The reparametrization of iterated conjugation is natural for continuous maps. -/
 theorem conjLoopTransPath_map_apply (p : Path x y) (q : Path y z) (ℓ : Ω X x) (s : I) :
@@ -800,13 +771,9 @@ theorem inv_conjLoopHomTrans {z : X} (p : Path y z) :
         FundamentalGroupoid.fromPath
           (Path.Homotopic.Quotient.mk (F.basepointPath.conjLoopTransPath p γ₀)) := by
   refine IsIso.inv_eq_of_hom_inv_id ?_
+  rw [conjLoopHomTrans_def, Category.assoc, IsIso.inv_comp_eq, Category.comp_id]
   -- conjugation by `p` carries the inverse of `F.conjLoopHom` to the inverse of its image
-  have h : FundamentalGroupoid.fromPath (F.conjLoopHom.map p.conjLoop) ≫
-      FundamentalGroupoid.fromPath ((inv F.conjLoopHom).map p.conjLoop) = 𝟙 _ := by
-    have h := (FundamentalGroupoid.map p.conjLoop).map_comp F.conjLoopHom (inv F.conjLoopHom)
-    rw [IsIso.hom_inv_id, CategoryTheory.Functor.map_id] at h
-    exact h.symm
-  rw [conjLoopHomTrans_def, Category.assoc, reassoc_of% h, IsIso.inv_hom_id]
+  exact IsIso.hom_inv_id_map_assoc F.conjLoopHom (FundamentalGroupoid.map p.conjLoop) _
 
 section Based
 

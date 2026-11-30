@@ -65,7 +65,7 @@ contractions of the conjugated constant loops with the reparametrization
 path `p` a cap class lifted along a free homotopy `F` is transporting along the seam of `F`
 followed by `p` and then gluing backwards `F.conjLoopHomTrans p`, the based homotopy class of `F`
 conjugated along `p` (`TauCeti.Floer.SphericalCapClass.transport_transportAlong`): a cylinder glued
-into an end of a seamed pair of pants extends the seam of that end.
+into an input of a seamed pair of pants extends the seam of that input.
 
 ## Main definitions
 
