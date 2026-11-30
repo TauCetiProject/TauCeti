@@ -310,39 +310,41 @@ theorem inductionObj_map_hom_ext {D : Type*} [Category* D]
     f₁ = f₂ :=
   (isLimitOfPreserves F (biproduct.isLimit (inductionSummand X))).hom_ext fun ⟨S⟩ ↦ h S
 
-/-- Assemble a morphism `W ⟶ F.obj (inductionObj X)` from the components `w S.repr` on the
-simple summands of `inductionObj X`, via the preserved product limit. See
+/-- Assemble a morphism `W ⟶ F.obj (inductionObj X)` from the components `w S` on the simple
+summands of `inductionObj X`, via the preserved product limit. See
 `CategoryTheory.Center.inductionMapLift_comp_map_endπ` for factorization of a dinatural family
 under a product-preserving functor `F : C ⥤ D` when `C` is finite semisimple and monoidal
 preadditive. -/
 def inductionMapLift {D : Type*} [Category* D]
     {F : C ⥤ D} {W : D} {X : C}
     [PreservesLimit (Discrete.functor (inductionSummand X)) F]
-    (w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)) :
+    (w : ∀ S : SimpleClasses C, W ⟶ F.obj (S.repr ⊗ X ⊗ S.reprᘁ)) :
     W ⟶ F.obj (inductionObj X) :=
   (isLimitOfPreserves F (biproduct.isLimit (inductionSummand X))).lift
-    (Cone.mk W (Discrete.natTrans fun S ↦ w S.as.repr))
+    (Cone.mk W (Discrete.natTrans fun S ↦ w S.as))
 
-/-- Evaluating `inductionMapLift w` at the `S`-summand projection recovers `w S.repr`. -/
+/-- Evaluating `inductionMapLift w` at the `S`-summand projection recovers `w S`. -/
 @[reassoc (attr := simp)]
 theorem inductionMapLift_comp_map_π {D : Type*} [Category* D]
     {F : C ⥤ D} {W : D} {X : C}
     [PreservesLimit (Discrete.functor (inductionSummand X)) F]
-    (w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)) (S : SimpleClasses C) :
-    inductionMapLift w ≫ F.map (biproduct.π (inductionSummand X) S) = w S.repr :=
+    (w : ∀ S : SimpleClasses C, W ⟶ F.obj (S.repr ⊗ X ⊗ S.reprᘁ)) (S : SimpleClasses C) :
+    inductionMapLift w ≫ F.map (biproduct.π (inductionSummand X) S) = w S :=
   (isLimitOfPreserves F (biproduct.isLimit (inductionSummand X))).fac
-    (Cone.mk W (Discrete.natTrans fun T ↦ w T.as.repr)) ⟨S⟩
+    (Cone.mk W (Discrete.natTrans fun T ↦ w T.as)) ⟨S⟩
 
-/-- Assemble a morphism `W ⟶ inductionObj X` from the components `w S.repr` on the simple
-summands of `inductionObj X`. See `CategoryTheory.Center.inductionLift_comp_endπ` for
-factorization of a dinatural family when `C` is finite semisimple and monoidal preadditive. -/
-def inductionLift {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ) : W ⟶ inductionObj X :=
+/-- Assemble a morphism `W ⟶ inductionObj X` from the components `w S` on the simple summands of
+`inductionObj X`. See `CategoryTheory.Center.inductionLift_comp_endπ` for factorization of a
+dinatural family when `C` is finite semisimple and monoidal preadditive. -/
+def inductionLift {W X : C} (w : ∀ S : SimpleClasses C, W ⟶ S.repr ⊗ X ⊗ S.reprᘁ) :
+    W ⟶ inductionObj X :=
   inductionMapLift (F := 𝟭 C) w
 
-/-- Evaluating `inductionLift w` at the `S`-summand projection recovers `w S.repr`. -/
+/-- Evaluating `inductionLift w` at the `S`-summand projection recovers `w S`. -/
 @[reassoc (attr := simp)]
-theorem inductionLift_comp_π {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ) (S : SimpleClasses C) :
-    inductionLift w ≫ biproduct.π (inductionSummand X) S = w S.repr :=
+theorem inductionLift_comp_π {W X : C}
+    (w : ∀ S : SimpleClasses C, W ⟶ S.repr ⊗ X ⊗ S.reprᘁ) (S : SimpleClasses C) :
+    inductionLift w ≫ biproduct.π (inductionSummand X) S = w S :=
   inductionMapLift_comp_map_π (F := 𝟭 C) w S
 
 variable [IsFiniteSemisimpleCategory C]
@@ -378,7 +380,8 @@ theorem inductionObj_hom_ext_endπ {W X : C}
 variable [MonoidalPreadditive C]
 
 /-- Universal property of `inductionEndπ` under a product-preserving functor `F : C ⥤ D`: any
-dinatural family `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through `inductionMapLift w`. -/
+dinatural family `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through
+`inductionMapLift fun S ↦ w S.repr`. -/
 @[reassoc]
 theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D]
     {F : C ⥤ D} {W : D} {X : C}
@@ -390,24 +393,17 @@ theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D]
     [PreservesLimit (Discrete.functor fun i ↦
       (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ⊗
         X ⊗ Yᘁ) F] :
-    inductionMapLift w ≫ F.map (inductionEndπ X Y) = w Y := by
+    inductionMapLift (fun S ↦ w S.repr) ≫ F.map (inductionEndπ X Y) = w Y := by
   let a := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
   let e := IsFiniteSemisimpleCategory.chosenSimpleIso Y
-  let B : Bicone fun i ↦ (SimpleClasses.classOf (a i)).repr ⊗ X ⊗ Yᘁ :=
-    { pt := Y ⊗ X ⊗ Yᘁ
-      π := fun i ↦ SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ)
-      ι := fun i ↦ SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ)
-      ι_π := fun i j ↦ by
-        rw [← comp_whiskerRight]
-        split_ifs with h
-        · subst h
-          rw [SimpleClasses.decompIncl_comp_decompProj_self, id_whiskerRight, eqToHom_refl]
-        · rw [SimpleClasses.decompIncl_comp_decompProj_ne a e h,
-            MonoidalPreadditive.zero_whiskerRight] }
-  have hB : B.IsBilimit := isBilimitOfTotal B <| by
-    dsimp only [B]
-    simp_rw [← comp_whiskerRight]
-    rw [← sum_whiskerRight, SimpleClasses.sum_decompProj_comp_decompIncl_eq_id, id_whiskerRight]
+  have hB : ((tensorRight (X ⊗ Yᘁ)).mapBicone (SimpleClasses.decompBicone a e)).IsBilimit :=
+    isBilimitOfPreserves (tensorRight (X ⊗ Yᘁ)) (SimpleClasses.isBilimitDecompBicone a e)
+  let : PreservesLimit
+      (Discrete.functor ((tensorRight (X ⊗ Yᘁ)).obj ∘ fun i ↦
+        (SimpleClasses.classOf (a i)).repr)) F :=
+    ‹PreservesLimit (Discrete.functor fun i ↦
+      (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ⊗
+        X ⊗ Yᘁ) F›
   refine (isLimitOfPreserves F hB.isLimit).hom_ext fun ⟨i⟩ ↦ ?_
   have hπ : inductionEndπ X Y ≫ SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ) =
       biproduct.π (inductionSummand X) (SimpleClasses.classOf (a i)) ≫
@@ -422,20 +418,20 @@ theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D]
         MonoidalPreadditive.zero_whiskerRight, zero_comp, comp_zero]
     · intro hi
       exact absurd (Finset.mem_univ i) hi
-  change (inductionMapLift w ≫ F.map (inductionEndπ X Y)) ≫
+  change (inductionMapLift (fun S ↦ w S.repr) ≫ F.map (inductionEndπ X Y)) ≫
       F.map (SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ)) =
     w Y ≫ F.map (SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ))
   rw [Category.assoc, ← F.map_comp, hπ, F.map_comp, inductionMapLift_comp_map_π_assoc,
     ← hw (SimpleClasses.decompProj a e i)]
 
-/-- Composing `inductionLift w` with `inductionEndπ X Y` recovers `w Y` whenever `w` is
-dinatural. -/
+/-- Composing `inductionLift fun S ↦ w S.repr` with `inductionEndπ X Y` recovers `w Y` whenever `w`
+is dinatural. -/
 @[reassoc]
 theorem inductionLift_comp_endπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ)
     (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
       w Y ≫ g ▷ (X ⊗ Yᘁ) = w Y' ≫ Y' ◁ X ◁ gᘁ)
     (Y : C) :
-    inductionLift w ≫ inductionEndπ X Y = w Y :=
+    inductionLift (fun S ↦ w S.repr) ≫ inductionEndπ X Y = w Y :=
   inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
 
 end UniversalEnd
@@ -487,35 +483,11 @@ theorem inductionBifunctor_map_app (X : C) {Y₁' Y₂' : Cᵒᵖ} (g : Y₁' �
     ((inductionBifunctor X).map g).app Y = Y ◁ X ◁ g.unopᘁ :=
   rfl
 
-/-- The natural transformation `inductionBifunctor X ⟶ inductionBifunctor X'` induced by
-`f : X ⟶ X'`. -/
-def inductionBifunctorMap {X X' : C} (f : X ⟶ X') :
-    inductionBifunctor X ⟶ inductionBifunctor X' :=
-  (inductionBifunctorFunctor (C := C)).map f
-
-/-- Evaluating `inductionBifunctorFunctor` on `f : X ⟶ X'` gives `inductionBifunctorMap f`. -/
+/-- The component of `inductionBifunctorFunctor.map f` at `(op Y', Y)` is `Y ◁ f ▷ Y'ᘁ`. -/
 @[simp]
-theorem inductionBifunctorFunctor_map {X X' : C} (f : X ⟶ X') :
-    (inductionBifunctorFunctor (C := C)).map f = inductionBifunctorMap f :=
+theorem inductionBifunctorFunctor_map_app_app {X X' : C} (f : X ⟶ X') (Y' : Cᵒᵖ) (Y : C) :
+    (((inductionBifunctorFunctor (C := C)).map f).app Y').app Y = Y ◁ f ▷ Y'.unopᘁ :=
   (rfl)
-
-/-- The component of `inductionBifunctorMap f` at `(op Y', Y)` is `Y ◁ f ▷ Y'ᘁ`. -/
-@[simp]
-theorem inductionBifunctorMap_app_app {X X' : C} (f : X ⟶ X') (Y' : Cᵒᵖ) (Y : C) :
-    ((inductionBifunctorMap f).app Y').app Y = Y ◁ f ▷ Y'.unopᘁ :=
-  (rfl)
-
-/-- `inductionBifunctorMap` preserves identities. -/
-@[simp]
-theorem inductionBifunctorMap_id (X : C) :
-    inductionBifunctorMap (𝟙 X) = 𝟙 (inductionBifunctor X) :=
-  (inductionBifunctorFunctor (C := C)).map_id X
-
-/-- `inductionBifunctorMap` preserves composition. -/
-@[simp]
-theorem inductionBifunctorMap_comp {X₁ X₂ X₃ : C} (f : X₁ ⟶ X₂) (g : X₂ ⟶ X₃) :
-    inductionBifunctorMap (f ≫ g) = inductionBifunctorMap f ≫ inductionBifunctorMap g :=
-  (inductionBifunctorFunctor (C := C)).map_comp f g
 
 end Bifunctor
 
@@ -548,18 +520,18 @@ theorem inductionWedge_ι (X Y : C) : (inductionWedge k X).ι Y = inductionEndπ
 `∫_{Y ∈ C} Y ⊗ X ⊗ Yᘁ`. -/
 def isLimitInductionWedge (X : C) : Limits.IsLimit (inductionWedge k X) :=
   Limits.Multifork.IsLimit.mk (inductionWedge k X)
-    (fun s ↦ inductionLift fun Y : C ↦ s.ι Y)
+    (fun s ↦ inductionLift fun S : SimpleClasses C ↦ s.ι S.repr)
     (fun s Y ↦ inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
       (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y)
     (fun s _m hm ↦ inductionObj_hom_ext_endπ fun Y ↦
       (hm Y).trans (inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
         (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y).symm)
 
-/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `inductionLift` on the legs
-of `s`. -/
+/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `inductionLift` on the simple
+representative legs of `s`. -/
 @[simp]
 theorem isLimitInductionWedge_lift (X : C) (s : Limits.Wedge (inductionBifunctor X)) :
-    (isLimitInductionWedge k X).lift s = inductionLift fun Y : C ↦ s.ι Y :=
+    (isLimitInductionWedge k X).lift s = inductionLift fun S : SimpleClasses C ↦ s.ι S.repr :=
   (rfl)
 
 omit [Fintype (SimpleClasses C)] in
@@ -596,24 +568,28 @@ theorem inductionObjIsoEnd_inv_comp_inductionEndπ (X Y : C)
     (Limits.limit.isLimit _) (Limits.WalkingMulticospan.left Y)
 
 /-- `inductionObjIsoEnd` is natural in `X`: `inductionMap f` corresponds to
-`Limits.end_.map (inductionBifunctorMap f)`. -/
+`Limits.end_.map ((inductionBifunctorFunctor (C := C)).map f)`. -/
 @[reassoc (attr := simp)]
 theorem inductionMap_comp_inductionObjIsoEnd_hom {X X' : C} (f : X ⟶ X')
     [Limits.HasEnd (inductionBifunctor X)] [Limits.HasEnd (inductionBifunctor X')] :
     inductionMap f ≫ (inductionObjIsoEnd k X').hom =
-      (inductionObjIsoEnd k X).hom ≫ Limits.end_.map (inductionBifunctorMap f) := by
+      (inductionObjIsoEnd k X).hom ≫
+        Limits.end_.map (F := inductionBifunctor X) (F' := inductionBifunctor X')
+          ((inductionBifunctorFunctor (C := C)).map f) := by
   refine Limits.end_.hom_ext fun Y ↦ ?_
-  rw [Category.assoc, inductionObjIsoEnd_hom_comp_end_π,
-    Category.assoc, Limits.end_.map_π, inductionObjIsoEnd_hom_comp_end_π_assoc,
-    inductionBifunctorMap_app_app]
+  rw [Category.assoc, inductionObjIsoEnd_hom_comp_end_π, Category.assoc,
+    Limits.end_.map_π (F := inductionBifunctor X) (F' := inductionBifunctor X')
+      ((inductionBifunctorFunctor (C := C)).map f) Y,
+    inductionObjIsoEnd_hom_comp_end_π_assoc, inductionBifunctorFunctor_map_app_app]
   exact inductionMap_comp_inductionEndπ f Y
 
 /-- Inverse comparison form of naturality for `inductionObjIsoEnd`:
-`Limits.end_.map (inductionBifunctorMap f)` corresponds to `inductionMap f`. -/
+`Limits.end_.map ((inductionBifunctorFunctor (C := C)).map f)` corresponds to `inductionMap f`. -/
 @[reassoc (attr := simp)]
 theorem end_map_comp_inductionObjIsoEnd_inv {X X' : C} (f : X ⟶ X')
     [Limits.HasEnd (inductionBifunctor X)] [Limits.HasEnd (inductionBifunctor X')] :
-    Limits.end_.map (inductionBifunctorMap f) ≫ (inductionObjIsoEnd k X').inv =
+    Limits.end_.map (F := inductionBifunctor X) (F' := inductionBifunctor X')
+        ((inductionBifunctorFunctor (C := C)).map f) ≫ (inductionObjIsoEnd k X').inv =
       (inductionObjIsoEnd k X).inv ≫ inductionMap f := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
     inductionMap_comp_inductionObjIsoEnd_hom]

@@ -379,6 +379,16 @@ theorem endAlgEquivOfSimple_globalDim [IsFiniteSemisimpleCategory (Center C)]
             rw [sum_simpleMultiplicities_mul_leftDimChar_eq k S, mul_assoc],
           ← Finset.mul_sum, ← hd, sq]
 
+/-- **Global dimension of the Drinfeld centre (scalar multiplication form)**: whenever `Center C`
+is finite semisimple with finitely many simple classes, `globalDim (Center C)` acts on
+`𝟙_ (Center C)` as scalar multiplication by `(dim C)²`. -/
+theorem globalDim_eq_smul_id [IsFiniteSemisimpleCategory (Center C)]
+    [Fintype (SimpleClasses (Center C))] :
+    globalDim (Center C) =
+      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
+  (endAlgEquivOfSimple_apply_eq_iff (End.of (globalDim (Center C))) _).mp
+    (endAlgEquivOfSimple_globalDim k C)
+
 include k in
 /-- For a pivotal fusion category `C` over an algebraically closed field `k` such that `Center C`
 is finite semisimple with finitely many simple classes, on underlying endomorphisms of the unit
@@ -390,20 +400,9 @@ theorem globalDim_f [IsFiniteSemisimpleCategory (Center C)]
   have hd : globalDim C = d • 𝟙 (𝟙_ C) :=
     (endAlgEquivOfSimple_smul_id (k := k) (End.of (globalDim C))).symm
   have hZ : (globalDim (Center C)).f = d ^ 2 • 𝟙 (𝟙_ C) := by
-    have h1 := congrArg Hom.f
-      (endAlgEquivOfSimple_smul_id (k := k) (End.of (globalDim (Center C)))).symm
-    rwa [endAlgEquivOfSimple_globalDim k C, smul_f, id_f] at h1
+    have h1 := congrArg Hom.f (globalDim_eq_smul_id k C)
+    rwa [smul_f, id_f] at h1
   rw [hZ, hd, Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul, sq]
-
-/-- **Global dimension of the Drinfeld centre (scalar multiplication form)**: whenever `Center C`
-is finite semisimple with finitely many simple classes, `globalDim (Center C)` acts on
-`𝟙_ (Center C)` as scalar multiplication by `(dim C)²`. -/
-theorem globalDim_eq_smul_id [IsFiniteSemisimpleCategory (Center C)]
-    [Fintype (SimpleClasses (Center C))] :
-    globalDim (Center C) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
-  (endAlgEquivOfSimple_apply_eq_iff (End.of (globalDim (Center C))) _).mp
-    (endAlgEquivOfSimple_globalDim k C)
 
 /-- **Global dimension of the Drinfeld centre (scalar form, nondegenerate global dimension)**:
 whenever `globalDim C ≠ 0`, `dim(Center C) = dim(C)²`. -/

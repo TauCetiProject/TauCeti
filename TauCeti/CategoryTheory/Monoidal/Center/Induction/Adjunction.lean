@@ -150,7 +150,7 @@ variable [Fintype (SimpleClasses C)]
 /-- Underlying morphism `A ⟶ inductionObj A` of
 `(forgetInductionAdjunction k C).unit.app ⟨A, b⟩`. -/
 private def unitF {A : C} (b : HalfBraiding A) : A ⟶ inductionObj A :=
-  inductionLift (unitWedge b)
+  inductionLift fun S ↦ unitWedge b S.repr
 
 omit [Linear k C] [MonoidalLinear k C] in
 @[reassoc]
@@ -232,7 +232,8 @@ end FiniteSimpleClasses
 variable [Fintype (SimpleClasses C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
 private theorem inductionβHom_eq_inductionMapLift (X U : C) :
-    inductionβHom k X U = inductionMapLift (F := tensorLeft U) (βHomWedge X U) := by
+    inductionβHom k X U =
+      inductionMapLift (F := tensorLeft U) fun S ↦ βHomWedge X U S.repr := by
   refine inductionObj_hom_ext X fun S T ↦ ?_
   rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, ← curriedTensor_obj_map,
     inductionMapLift_comp_map_π]

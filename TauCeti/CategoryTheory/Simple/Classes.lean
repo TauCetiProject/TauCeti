@@ -39,10 +39,12 @@ distinct simple classes hom orthogonal.
   `TauCeti.SimpleClasses.decompIncl_comp_decompProj_self`,
   `TauCeti.SimpleClasses.decompIncl_comp_decompProj_ne`,
   `TauCeti.SimpleClasses.sum_decompProj_comp_decompIncl_eq_id`,
+  `TauCeti.SimpleClasses.decompBicone`,
+  `TauCeti.SimpleClasses.isBilimitDecompBicone`,
   `TauCeti.SimpleClasses.hom_eq_sum_comp_decompProj_comp_decompIncl`, and
   `TauCeti.SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp`: projections and inclusions
   through the chosen representatives of a biproduct decomposition into simple objects, their
-  orthogonality, and the resolution of the identity.
+  orthogonality, the resulting bilimit bicone, and the resolution of the identity.
 -/
 
 public section
@@ -231,6 +233,46 @@ theorem sum_decompProj_comp_decompIncl_eq_id {D : Type u₁} [Category.{v₁} D]
       = e.hom ≫ (∑ i, biproduct.π a i ≫ biproduct.ι a i) ≫ e.inv := by
           simp only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc]
     _ = 𝟙 Y := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
+
+/-- The bicone on `Y` over the chosen simple representatives `(classOf (a i)).repr` induced by a
+simple biproduct decomposition `e : Y ≅ ⨁ a`. -/
+@[expose] noncomputable def decompBicone {D : Type u₁} [Category.{v₁} D] [Preadditive D]
+    {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
+    (e : Y ≅ ⨁ a) : Bicone (fun i ↦ (classOf (a i)).repr) where
+  pt := Y
+  π := decompProj a e
+  ι := decompIncl a e
+  ι_π i j := by
+    split_ifs with h
+    · subst h; simp
+    · simp [h]
+
+/-- The cone point of `decompBicone a e` is `Y`. -/
+@[simp]
+theorem decompBicone_pt {D : Type u₁} [Category.{v₁} D] [Preadditive D]
+    {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
+    (e : Y ≅ ⨁ a) : (decompBicone a e).pt = Y :=
+  rfl
+
+/-- The `i`-th projection of `decompBicone a e` is `decompProj a e i`. -/
+@[simp]
+theorem decompBicone_π {D : Type u₁} [Category.{v₁} D] [Preadditive D]
+    {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
+    (e : Y ≅ ⨁ a) (i : ι) : (decompBicone a e).π i = decompProj a e i :=
+  rfl
+
+/-- The `i`-th inclusion of `decompBicone a e` is `decompIncl a e i`. -/
+@[simp]
+theorem decompBicone_ι {D : Type u₁} [Category.{v₁} D] [Preadditive D]
+    {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
+    (e : Y ≅ ⨁ a) (i : ι) : (decompBicone a e).ι i = decompIncl a e i :=
+  rfl
+
+/-- `decompBicone a e` is a bilimit bicone. -/
+noncomputable def isBilimitDecompBicone {D : Type u₁} [Category.{v₁} D] [Preadditive D]
+    {Y : D} {ι : Type*} [Fintype ι] (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
+    (e : Y ≅ ⨁ a) : (decompBicone a e).IsBilimit :=
+  isBilimitOfTotal _ (sum_decompProj_comp_decompIncl_eq_id a e)
 
 /-- Factoring a morphism `f : Z ⟶ Y` through the chosen representatives `(classOf (a i)).repr`
 of a simple biproduct decomposition `e : Y ≅ ⨁ a`. -/
