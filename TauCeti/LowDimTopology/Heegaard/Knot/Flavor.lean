@@ -155,9 +155,10 @@ theorem knotInfinityForget_mem_minusLattice_iff {c : H.Generator × ℤ × ℤ �
   constructor
   · intro h g hg
     by_contra hpos
-    have hgA : g.2.2 - g.2.1 = A g.1 := mem_knotInfinityAlexanderSubmodule_iff.mp hc g hg
-    have hg' : g = (g.1, -(-g.2.1), A g.1 - -g.2.1) := by ext <;> simp; omega
-    exact Finsupp.mem_support_iff.mp hg (hg' ▸ h g.1 (-g.2.1) (by omega))
+    have hc0 := h g.1 (-g.2.1) (by omega)
+    rw [neg_neg, sub_neg_eq_add] at hc0
+    rw [eq_of_mem_knotInfinityAlexanderSubmodule hc hg] at hg
+    exact Finsupp.mem_support_iff.mp hg hc0
   · intro h x k hk
     by_contra hne
     have := h _ (Finsupp.mem_support_iff.mpr hne)
@@ -220,10 +221,13 @@ forgetting the second index: the image of `c` in `CF^∞` is its image in `CF⁻
 theorem mapRange_toLaurent_knotInfinityMinusEquiv (c : H.knotInfinityMinusSubmodule A) :
     Finsupp.mapRange toLaurent (map_zero _) (H.knotInfinityMinusEquiv A c) =
       H.knotInfinityForget (c : H.knotInfinityAlexanderSubmodule A) := by
-  rw [← knotInfinityAlexanderEquiv_apply]
-  exact LinearEquiv.ofInjective_symm_apply
-    (Finsupp.mapRange.linearMap (toLaurentAlg (R := ZMod 2)).toLinearMap)
-    (h := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective) _
+  have h := LinearEquiv.ofInjective_symm_apply
+    (Finsupp.mapRange.linearMap (α := H.Generator) (toLaurentAlg (R := ZMod 2)).toLinearMap)
+    (h := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective)
+  simp only [Finsupp.mapRange.linearMap_apply, AlgHom.coe_toLinearMap, coe_toLaurentAlg] at h
+  simp only [knotInfinityMinusEquiv, LinearEquiv.trans_apply]
+  rw [h, LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply,
+    knotInfinityAlexanderEquiv_apply]
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.knotInfinityMinusEquiv` places a chain `d` of
 `CF⁻` in `C{i ≤ 0}`: the image in `CF^∞` of the chain it produces is `d`, viewed in `CF^∞`. So
@@ -394,10 +398,9 @@ theorem mem_ker_knotInfinityHatMap_iff {c : H.knotInfinityMinusSubmodule A} :
   constructor
   · intro h g hg
     have hg0 : g.2.1 ≤ 0 := h0 g hg
-    have hgA : g.2.2 - g.2.1 = A g.1 := mem_knotInfinityAlexanderSubmodule_iff.mp hA g hg
     by_contra hne
-    have hg' : g = (g.1, 0, A g.1) := by ext <;> simp <;> omega
-    exact Finsupp.mem_support_iff.mp hg (hg' ▸ h g.1)
+    rw [eq_of_mem_knotInfinityAlexanderSubmodule hA hg, show g.2.1 = 0 by omega, add_zero] at hg
+    exact Finsupp.mem_support_iff.mp hg (h g.1)
   · intro h x
     by_contra hne
     have := h _ (Finsupp.mem_support_iff.mpr hne)

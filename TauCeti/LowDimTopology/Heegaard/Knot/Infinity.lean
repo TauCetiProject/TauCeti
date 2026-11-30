@@ -453,6 +453,14 @@ theorem mem_knotInfinityAlexanderSubmodule_iff {A : H.Generator → ℤ}
     c ∈ H.knotInfinityAlexanderSubmodule A ↔ ∀ g ∈ c.support, g.2.2 - g.2.1 = A g.1 :=
   Iff.rfl
 
+/-- Every cell of the support of a chain of `CFK^∞` for the Alexander grading `A` is determined by
+its generator `x` and first index `i`: it is the cell `[x, i, A(x) + i]`. -/
+theorem eq_of_mem_knotInfinityAlexanderSubmodule {A : H.Generator → ℤ}
+    {c : H.Generator × ℤ × ℤ →₀ ZMod 2} (hc : c ∈ H.knotInfinityAlexanderSubmodule A)
+    {g : H.Generator × ℤ × ℤ} (hg : g ∈ c.support) : g = (g.1, g.2.1, A g.1 + g.2.1) := by
+  have hgA : g.2.2 - g.2.1 = A g.1 := mem_knotInfinityAlexanderSubmodule_iff.mp hc g hg
+  ext <;> simp; omega
+
 /-- The shifts by `(a, a)`, in particular the action of `U` of Ozsváth and Szabó, preserve
 `CFK^∞`. -/
 @[simp]
