@@ -424,12 +424,12 @@ theorem constantCompositumBotEquiv_algebraMap (F k' F' : Type*) [Field k] [Field
         ((IntermediateField.botEquiv k k').symm c) := by
   let := constantCompositumAlgebra F (⊥ : IntermediateField k k') F'
   have := isScalarTower_constantCompositum F (⊥ : IntermediateField k k') F'
-  exact Subtype.ext <| by
-    rw [coe_constantCompositumBotEquiv_apply, ← IsScalarTower.algebraMap_apply k F F',
-      ← IntermediateField.algebraMap_apply
-        (S := constantCompositum F (⊥ : IntermediateField k k') F'),
-      ← IsScalarTower.algebraMap_apply (⊥ : IntermediateField k k') _ F']
-    exact IsScalarTower.algebraMap_apply k k' F' c
+  refine Subtype.ext ?_
+  rw [coe_constantCompositumBotEquiv_apply, ← IsScalarTower.algebraMap_apply k F F',
+    ← IntermediateField.algebraMap_apply
+      (S := constantCompositum F (⊥ : IntermediateField k k') F'),
+    ← IsScalarTower.algebraMap_apply (⊥ : IntermediateField k k') _ F']
+  exact IsScalarTower.algebraMap_apply k k' F' c
 
 /-- The compositum `F · k'` is the same subfield of `F'` whether it is formed by adjoining `k'` to
 `F` or by adjoining the image of `F` to `k'`. -/
@@ -560,7 +560,8 @@ theorem restrictScalarsConstantCompositumEquiv_algebraMap (L : IntermediateField
   have := isScalarTower_constantCompositum F (N.restrictScalars k) F'
   apply Subtype.ext
   rw [coe_restrictScalarsConstantCompositumEquiv_apply,
-    ← IntermediateField.algebraMap_apply (S := constantCompositum (constantCompositum F L F') N F'),
+    ← IntermediateField.algebraMap_apply
+      (S := constantCompositum (constantCompositum F L F') N F'),
     ← IsScalarTower.algebraMap_apply N _ F',
     ← IntermediateField.algebraMap_apply (S := constantCompositum F (N.restrictScalars k) F'),
     ← IsScalarTower.algebraMap_apply (N.restrictScalars k) _ F',
@@ -585,8 +586,8 @@ tower. -/
 theorem isScalarTower_base_constantCompositum :
     letI := constantCompositumAlgebra F k' F'
     IsScalarTower k k' (constantCompositum F k' F') :=
-  letI := constantCompositumAlgebra F k' F'
-  .of_algebraMap_eq fun c ↦ Subtype.ext (IsScalarTower.algebraMap_apply k k' F' c)
+  letI := constantCompositumAlgebra F k' F'; .of_algebraMap_eq fun c ↦ Subtype.ext <|
+    IsScalarTower.algebraMap_apply k k' F' c
 
 end ConstantCompositumAlgebra
 
@@ -611,18 +612,18 @@ theorem exists_intermediateField_isIntegrallyClosedIn_constantCompositum
   let _ : Algebra M₁ EM := ((algebraMap M₁ F').codRestrict EM fun c ↦ by
     rw [IsScalarTower.algebraMap_apply M₁ k'' F', IntermediateField.algebraMap_apply]
     exact c.property).toAlgebra
-  have hstEM : IsScalarTower M₁ EM F' := .of_algebraMap_eq fun c ↦ by
-    simp [IntermediateField.algebraMap_apply, RingHom.algebraMap_toAlgebra]
+  have hstEM : IsScalarTower M₁ EM F' :=
+    .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
   have hstM : IsScalarTower M M₁ EM := .of_algebraMap_eq fun m ↦ (algebraMap EM F').injective <| by
     simp [← IsScalarTower.algebraMap_apply _ _ F']
   refine ⟨M₁, inferInstance, hstM, hstEM,
     isIntegrallyClosedIn_iff.2 ⟨(algebraMap M₁ EM).injective, fun {y} hy ↦ ?_⟩⟩
   obtain ⟨c, hc⟩ := IsIntegrallyClosedIn.isIntegral_iff.1
     ((hy.map (IsScalarTower.toAlgHom M₁ EM F')).tower_top : IsIntegral k'' (y : F'))
-  have hc' : algebraMap k'' F' c = (y : F') := hc
-  refine ⟨⟨c, show algebraMap k'' F' c ∈ EM from hc'.symm ▸ y.property⟩, Subtype.ext ?_⟩
+  rw [IsScalarTower.toAlgHom_apply, IntermediateField.algebraMap_apply] at hc
+  refine ⟨⟨c, (hc.symm ▸ y.property : algebraMap k'' F' c ∈ EM)⟩, Subtype.ext ?_⟩
   rw [← IntermediateField.algebraMap_apply (S := EM), ← IsScalarTower.algebraMap_apply M₁ EM F',
-    IsScalarTower.algebraMap_apply M₁ k'' F', IntermediateField.algebraMap_apply, hc']
+    IsScalarTower.algebraMap_apply M₁ k'' F', IntermediateField.algebraMap_apply, hc]
 
 /-! ### The degree of `F' / F` when `[F·k' : F]` is known -/
 

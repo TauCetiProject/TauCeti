@@ -82,9 +82,9 @@ private theorem shift_mul_shift_apply {f : R[X]} {c : R} {A : Matrix (Fin n) (Fi
     natDegree_pow_le.trans_lt (by rw [natDegree_X_add_C, mul_one]; exact i.isLt)
   have hsum : (taylor c f - C (f.eval c)) ^ (i : ℕ) =
       ∑ m ∈ Finset.range n, C (((X + C (-f.eval c)) ^ (i : ℕ)).coeff m) * (taylor c f) ^ m := by
-    rw [show (taylor c f - C (f.eval c)) ^ (i : ℕ) =
-        ((X + C (-f.eval c)) ^ (i : ℕ)).comp (taylor c f) by simp [sub_eq_add_neg],
-      comp_eq_sum_left, sum_over_range' _ _ n hdeg]; simp
+    have hcomp : (taylor c f - C (f.eval c)) ^ (i : ℕ) =
+        ((X + C (-f.eval c)) ^ (i : ℕ)).comp (taylor c f) := by simp [sub_eq_add_neg]
+    rw [hcomp, comp_eq_sum_left, sum_over_range' _ _ n hdeg]; simp
   rw [hsum, finsetSum_coeff, ← Fin.sum_univ_eq_sum_range]
   exact Finset.sum_congr rfl fun m _ ↦ by rw [coeff_C_mul, mul_comm]
 
@@ -106,11 +106,12 @@ theorem det_of_X_sub_C_pow_dvd_pow_sub_sum {f : R[X]} {c : R} {A : Matrix (Fin n
   have hlow : (P * A * Q).IsLowerTriangular := fun k i hki ↦ by
     dsimp only [P, Q]; rw [shift_mul_shift_apply hA]
     exact coeff_taylor_sub_C_eval_pow_of_lt f c hki
-  rw [← show (P * A * Q).det = A.det by rw [det_mul, det_mul, hP, hQ, one_mul, mul_one],
-    det_of_isLowerTriangular _ hlow]
-  simp_rw [show ∀ i : Fin n, (P * A * Q) i i = f.derivative.eval c ^ (i : ℕ) from fun i ↦ by
-    dsimp only [P, Q]; rw [shift_mul_shift_apply hA, coeff_taylor_sub_C_eval_pow_self]]
-  rw [Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i ↦ i) n, Finset.sum_range_id]
+  have hdet : (P * A * Q).det = A.det := by rw [det_mul, det_mul, hP, hQ, one_mul, mul_one]
+  have hdiag (i : Fin n) : (P * A * Q) i i = f.derivative.eval c ^ (i : ℕ) := by
+    dsimp only [P, Q]; rw [shift_mul_shift_apply hA, coeff_taylor_sub_C_eval_pow_self]
+  rw [← hdet, det_of_isLowerTriangular _ hlow]
+  simp_rw [hdiag, Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i ↦ i) n,
+    Finset.sum_range_id]
 
 end Matrix
 
@@ -124,14 +125,12 @@ theorem det_coeff_pow_modByMonic_X_sub_C_pow {R : Type*} [CommRing R] (n : ℕ) 
     (Matrix.of fun j i : Fin n ↦ ((f ^ (i : ℕ)) %ₘ ((X - C c) ^ n)).coeff j).det =
       f.derivative.eval c ^ (n * (n - 1) / 2) := by
   nontriviality R
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
+  rcases Nat.eq_zero_or_pos n with rfl | hn; · simp
   refine Matrix.det_of_X_sub_C_pow_dvd_pow_sub_sum fun i ↦ ?_
-  have hm : ((X - C c) ^ n).Monic := (monic_X_sub_C c).pow n
   have hnd : ((X - C c) ^ n).natDegree = n := by
     rw [(monic_X_sub_C c).natDegree_pow, natDegree_X_sub_C, mul_one]
   have hdeg : ((f ^ (i : ℕ)) %ₘ ((X - C c) ^ n)).natDegree < n :=
-    (natDegree_modByMonic_lt _ hm fun h1 ↦ by
+    (natDegree_modByMonic_lt _ ((monic_X_sub_C c).pow n) fun h1 ↦ by
       have := congrArg natDegree h1; rw [hnd, natDegree_one] at this; omega).trans_eq hnd
   have hsum : ∑ j : Fin n, C (((f ^ (i : ℕ)) %ₘ ((X - C c) ^ n)).coeff j) * X ^ (j : ℕ) =
       (f ^ (i : ℕ)) %ₘ ((X - C c) ^ n) := by

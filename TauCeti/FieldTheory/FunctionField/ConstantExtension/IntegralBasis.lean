@@ -216,15 +216,15 @@ theorem constantSpanSubmodule_eq_span [FiniteDimensional k k']
     rw [← mul_one (algebraMap k' F' (b i)), ← map_one (algebraMap F F'), ← Algebra.smul_def]
     exact Submodule.smul_mem _ (b i) (Place.algebraMap_mem_constantSpanIntegers k' F' (one_mem _)))
   have hcoord := (P.mem_constantSpanIntegers_iff h hn b).1 ((mem_constantSpanSubmodule_iff P').1 hx)
-  rw [show x = ∑ i, (⟨cF.repr (x : F') i, hcoord i⟩ : P.integers) •
+  suffices h : x = ∑ i, (⟨cF.repr (x : F') i, hcoord i⟩ : P.integers) •
       (⟨algebraMap k' F' (b i), P'.algebraMap_mem_integers (b i)⟩ : P'.integers) from
-      Subtype.ext <| by
-    conv_lhs => rw [← cF.sum_repr (x : F')]
-    rw [AddSubmonoidClass.coe_finsetSum]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [Algebra.smul_def, Algebra.smul_def, Subring.coe_mul, Place.coe_algebraMap_integers,
-        constantBasisOfFinrankEq_apply]]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+    h ▸ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  refine Subtype.ext ?_
+  conv_lhs => rw [← cF.sum_repr (x : F')]
+  rw [AddSubmonoidClass.coe_finsetSum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [Algebra.smul_def, Algebra.smul_def, Subring.coe_mul, Place.coe_algebraMap_integers,
+      constantBasisOfFinrankEq_apply]
 
 end Submodule
 

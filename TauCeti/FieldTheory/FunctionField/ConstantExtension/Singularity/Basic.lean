@@ -151,9 +151,8 @@ private noncomputable def singularityIntegersEquiv [Algebra.IsIntegral k k']
     right_inv := fun y ↦ Subtype.ext <| by simp [toIC]
     map_add' := fun x y ↦ Subtype.ext <| by simp
     map_smul' := fun c x ↦ Subtype.ext <| by
-      rw [RingHom.id_apply, Submodule.coe_smul_of_tower, he, Algebra.smul_def, Algebra.smul_def,
-        Subring.coe_mul, IsScalarTower.algebraMap_apply k k' P'.integers,
-        Place.coe_algebraMap_constants, ← IsScalarTower.algebraMap_apply k k' F', he] }
+      simp [he, Algebra.smul_def, IsScalarTower.algebraMap_apply k k' P'.integers,
+        Place.coe_algebraMap_constants, ← IsScalarTower.algebraMap_apply k k' F'] }
 
 private theorem coe_singularityIntegersEquiv_apply [Algebra.IsIntegral k k']
     [IsPurelyInseparable F F'] (hF' : IsFunctionField k' F') (P' : Place k' F')
@@ -186,9 +185,7 @@ private theorem singularityIntegersEquiv_map_constantSpan [Algebra.IsIntegral k 
   · have hxz' : (x : F') = z :=
       (coe_singularityIntegersEquiv_apply k F hF' P' x).symm.trans (congrArg Subtype.val hxz)
     exact hxz' ▸ hx
-  · have hz_eq := (coe_singularityIntegersEquiv_apply k F hF' P'
-      ((singularityIntegersEquiv k F hF' P').symm ⟨z, hz⟩)).symm
-    rw [LinearEquiv.apply_symm_apply] at hz_eq; rwa [hz_eq]
+  · rwa [← coe_singularityIntegersEquiv_apply k F hF' P', LinearEquiv.apply_symm_apply]
 
 /-- When `F' / F` is purely inseparable, `P'` is the unique place over `P = P'|_F`, so `𝒪'_P`
 coincides with `𝒪_{P'}` and `P'.integers ⧸ P'.constantSpanSubmodule k F` is `k`-linearly isomorphic

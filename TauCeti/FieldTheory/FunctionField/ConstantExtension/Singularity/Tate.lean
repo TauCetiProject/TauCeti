@@ -135,8 +135,7 @@ private theorem Place.two_mul_ramificationIdx_mul_toNat_ord_eq {p : ℕ}
       p * (p - 1) * (P'.ord (d : F')).toNat := by
   have h := Place.ramificationIdx_mul_toNat_ord_eq_of_algebraMap_eq_pow k F P'
     x.property d.property (congrArg Subtype.val hxd)
-  have h2 := Nat.two_mul_div_two_of_even (Nat.even_mul_pred_self p)
-  nlinarith
+  nlinarith [Nat.two_mul_div_two_of_even (Nat.even_mul_pred_self p)]
 
 /-- **Local Tate–Schröer formula**: for a purely inseparable constant field extension `F' = F · k'`
 of prime degree `p` over a function field `F / k` with exact constants, given an `𝒪_P`-power
@@ -194,8 +193,9 @@ theorem Place.two_mul_singularityDegree_restrict_eq_of_finrank_eq_prime {p : ℕ
           (p * (P'.restrict k F).singularityDegree k' F') := by rw [hef]; ring
     _ = 2 * Place.ramificationIdx F P' * ((P'.restrict k F).ord _).toNat *
           (Place.relativeDegree k F P' * (P'.restrict k F).degree) := by rw [hlen]; ring
-    _ = p * p * ((p - 1) * (P'.ord (aeval pb.gen f.derivative : P'.integers)).toNat *
-          P'.degree) := by rw [hord_eq, hfdeg]; ring
+    _ = p * p * ((p - 1) *
+          (P'.ord (aeval pb.gen f.derivative : P'.integers)).toNat * P'.degree) := by
+          rw [hord_eq, hfdeg]; ring
 
 /-- **Local Tate–Schröer formula** (existential form): for a purely inseparable constant field
 extension `F' = F · k'` of prime degree `p` over a function field `F / k` with exact constants, at

@@ -66,9 +66,8 @@ private theorem linearDisjoint_fieldRange_restrictScalars (L : IntermediateField
   let eN := (IntermediateField.restrictScalarsAlgEquiv k N).symm
   let eF := restrictScalarsConstantCompositumEquiv F F' L N
   have hσ (c : N) : algebraMap M F' (eN.toRingEquiv c) = algebraMap N F' c := by
-    rw [AlgEquiv.coe_toRingEquiv, IsScalarTower.algebraMap_apply M k' F',
-      IsScalarTower.algebraMap_apply N k' F', IntermediateField.algebraMap_apply,
-      IntermediateField.algebraMap_apply, IntermediateField.coe_restrictScalarsAlgEquiv_symm_apply]
+    simp [eN, IsScalarTower.algebraMap_apply M k' F', IsScalarTower.algebraMap_apply N k' F',
+      IntermediateField.algebraMap_apply]
   have hτ (x : FLN) : algebraMap FM F' (eF.toRingEquiv x) = algebraMap FLN F' x := by
     simp [eF, IntermediateField.algebraMap_apply]
   exact ⟨eN.toLinearEquiv.finiteDimensional,
@@ -96,9 +95,8 @@ private theorem exists_finiteDimensional_linearDisjoint_aux (n : ℕ) :
     let := constantCompositumAlgebra E L F'; have := isScalarTower_constantCompositum E L F'
     let eK := (IntermediateField.botEquiv K k').symm
     let eE := constantCompositumBotEquiv E k' F' (k := K)
-    have hσ (c : K) : algebraMap L F' (eK.toRingEquiv c) = algebraMap K F' c := by
-      rw [AlgEquiv.coe_toRingEquiv, IntermediateField.botEquiv_symm,
-        ← IsScalarTower.algebraMap_apply K L F']
+    have hσ (c : K) : algebraMap L F' (eK.toRingEquiv c) = algebraMap K F' c :=
+      (IsScalarTower.algebraMap_apply K L F' c).symm
     have hτ (y : E) : algebraMap EL F' (eE.toRingEquiv y) = algebraMap E F' y := by
       simp [eE, IntermediateField.algebraMap_apply]
     exact ⟨L, inferInstance,

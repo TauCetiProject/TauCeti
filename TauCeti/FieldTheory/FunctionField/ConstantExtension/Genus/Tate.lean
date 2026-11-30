@@ -104,10 +104,11 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_finrank_eq_prime {k : Typ
       Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
     by_cases hg0 : genus k'' F' = 0 <;> [omega; nlinarith]
   have hdvd_z : ((p : ℤ) - 1) ∣ 2 * ((genus k F : ℤ) - genus k'' F') := by
-    rw [show (2 * ((genus k F : ℤ) - genus k'' F') : ℤ) =
+    have hz : (2 * ((genus k F : ℤ) - genus k'' F') : ℤ) =
         2 * ((finrank k' k'' : ℤ) - 1) * ((genus k'' F' : ℤ) - 1) +
-          ∑ P ∈ hfin.toFinset, (2 * (P.singularityDegree k' F' : ℤ)) by
-      rw [← Finset.mul_sum]; linarith]
+          ∑ P ∈ hfin.toFinset, (2 * (P.singularityDegree k' F' : ℤ)) := by
+      rw [← Finset.mul_sum]; linarith
+    rw [hz]
     refine dvd_add ?_ (Finset.dvd_sum fun P _ ↦ ?_)
     · rw [hm, Nat.cast_pow]
       exact (dvd_mul_of_dvd_right (by simpa using sub_dvd_pow_sub_pow (p : ℤ) 1 m) 2).mul_right _
@@ -143,8 +144,8 @@ private theorem exists_step_of_finrank_eq_prime {K M : Type u'} {E F' : Type v'}
     sub_one_dvd_two_mul_genus_sub_genus_of_finrank_eq_prime hL hE hexK hEL (k'' := L₁) hexL₁
   have hlt : finrank L₁ M < finrank K M := by
     have := finrank_mul_finrank K L M; have := finrank_mul_finrank L L₁ M
-    have := (Fact.out : p.Prime).one_lt; have := finrank_pos (R := L) (M := L₁)
-    have := finrank_pos (R := L₁) (M := M); nlinarith
+    have := finrank_pos (R := L) (M := L₁); have := finrank_pos (R := L₁) (M := M)
+    nlinarith [(Fact.out : p.Prime).one_lt]
   exact ⟨L₁, EL, inferInstance, inferInstance, inferInstance, hst, hlt,
     (hE.of_constantCompositum_eq_top hEL).of_isAlgebraic, hexL₁,
     constantCompositum_eq_top_of_eq_top E M F' EL hEM, hgle₁, hdvd₁⟩
@@ -189,7 +190,8 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_finite_of_isIntegrallyClo
     (hFM : constantCompositum F M FM = ⊤) (hexM : IsIntegrallyClosedIn M FM) :
     (p - 1) ∣ 2 * (genus k F - genus M FM) := by
   let S : IntermediateField k M := separableClosure k M; let FS := constantCompositum F S FM
-  let := constantCompositumAlgebra F S FM; have := isScalarTower_constantCompositum F S FM
+  let := constantCompositumAlgebra F S FM
+  have := isScalarTower_constantCompositum F S FM
   have := isScalarTower_base_constantCompositum k F S FM
   have hFS : constantCompositum F S FS = ⊤ := (constantCompositum_eq_top_iff F S FM FS).2 rfl
   have : CharP S p := charP_of_injective_algebraMap (algebraMap k S).injective p
@@ -309,10 +311,9 @@ theorem isIntegrallyClosedIn_of_one_le_genus_of_two_mul_genus_lt_sub_one {p : �
     (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤)
     (hg1 : 1 ≤ genus k F) (hlt : 2 * genus k F < p - 1) :
     IsIntegrallyClosedIn k' F' :=
-  isIntegrallyClosedIn_of_one_le_genus_of_genus_eq hF hex h hg1
-    (isIntegrallyClosedIn_algebraicClosure (k := k') (F := F'))
-    (genus_eq_genus_of_two_mul_genus_lt_sub_one hF hex h hlt
-      (isIntegrallyClosedIn_algebraicClosure (k := k') (F := F')))
+  have hex_ac := isIntegrallyClosedIn_algebraicClosure (k := k') (F := F')
+  isIntegrallyClosedIn_of_one_le_genus_of_genus_eq hF hex h hg1 hex_ac
+    (genus_eq_genus_of_two_mul_genus_lt_sub_one hF hex h hlt hex_ac)
 
 end Tate
 

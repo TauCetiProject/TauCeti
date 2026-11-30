@@ -502,10 +502,7 @@ theorem linearDisjoint_fieldRange_of_ringEquiv {k' F' K₁ K₂ E₁ E₂ : Type
       simp only [AddSubmonoidClass.coe_finsetSum, ZeroMemClass.coe_zero] at h0 ⊢
       have h1 (c : K₁) :
           ((algebraMap K₂ A₂ (σ c) : A₂) : F') = ((algebraMap K₁ A₁ c : A₁) : F') := by
-        rw [← IntermediateField.algebraMap_apply (S := A₂),
-          ← IsScalarTower.algebraMap_apply K₂ A₂ F',
-          ← IntermediateField.algebraMap_apply (S := A₁),
-          ← IsScalarTower.algebraMap_apply K₁ A₁ F', hσ]
+        simp [← IntermediateField.algebraMap_apply, ← IsScalarTower.algebraMap_apply _ _ F', hσ]
       simpa only [Algebra.smul_def, MulMemClass.coe_mul, h1, u] using h0
     exact σ.injective
       (by simpa using linearIndependent_iff'.1 b₂.linearIndependent s (σ ∘ g) hg' i hi)

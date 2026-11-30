@@ -251,9 +251,8 @@ theorem exists_adjoin_integers_eq_top_of_finrank_eq_prime {p : ℕ} (hp : p.Prim
     obtain ⟨bar_b, hbar⟩ := Field.exists_adjoin_simple_eq_top_of_finrank_prime (hfp ▸ hp)
     obtain ⟨β, hβ⟩ := IsLocalRing.residue_surjective (R := P'.integers) bar_b
     obtain ⟨t₀, ht₀⟩ := (P'.restrict k F).exists_isUniformizer
-    let π₀ : (P'.restrict k F).integers :=
-      ⟨t₀, (P'.restrict k F).mem_integers_iff_ord_nonneg.2 (by
-        rw [(P'.restrict k F).isUniformizer_iff_ord_eq_one.1 ht₀]; norm_num)⟩
+    let π₀ : (P'.restrict k F).integers := ⟨t₀, (P'.restrict k F).mem_integers_iff_ord_nonneg.2 <|
+      by rw [(P'.restrict k F).isUniformizer_iff_ord_eq_one.1 ht₀]; norm_num⟩
     have hπ₀_unif : P'.valuation.IsUniformizer
         ((algebraMap (P'.restrict k F).integers P'.integers π₀ : P'.integers) : F') := by
       rw [P'.isUniformizer_iff_ord_eq_one, coe_algebraMap_integers,
@@ -281,8 +280,8 @@ theorem exists_powerBasis_integers_of_finrank_eq_prime {p : ℕ} [Fact p.Prime]
       (algebraMap F F').injective
         (by simpa [coe_algebraMap_integers] using congrArg Subtype.val hxy)
   have : IsScalarTower (P'.restrict k F).integers P'.integers F' := .of_algebraMap_eq fun _ ↦ by
-    rw [IsScalarTower.algebraMap_apply _ F F', ValuationSubring.algebraMap_apply,
-      ValuationSubring.algebraMap_apply, coe_algebraMap_integers]
+    simp [IsScalarTower.algebraMap_apply _ F F', ValuationSubring.algebraMap_apply,
+      coe_algebraMap_integers]
   refine ⟨PowerBasis.ofAdjoinEqTop' (IsIntegral.of_finite _ β) hβ, ?_⟩
   rw [← PowerBasis.finrank, ← IsFractionRing.finrank_eq (P'.restrict k F).integers F P'.integers F',
     hFF']

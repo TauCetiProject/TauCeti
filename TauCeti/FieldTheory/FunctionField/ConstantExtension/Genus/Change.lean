@@ -160,11 +160,10 @@ private theorem localMap_apply (P : Place k F) (z : riemannRochSpace (Divisor.co
         (mem_riemannRochSpace_conorm_iff_forall_smul_mem hF' hs0 hs).1 z.property P⟩ :=
   (rfl)
 
-private theorem localMap_eq_zero_iff (P : Place k F) (z : riemannRochSpace
-    (Divisor.conorm k' F' D)) :
+private theorem localMap_eq_zero_iff (P : Place k F)
+    (z : riemannRochSpace (Divisor.conorm k' F' D)) :
     localMap hF' hs0 hs P z = 0 ↔ s P • (z : F') ∈ P.constantSpanIntegers k' F' := by
-  rw [localMap_apply, Place.singularityQuotientMkQ_eq_zero_iff]
-  simp only [Algebra.smul_def]
+  rw [localMap_apply, Place.singularityQuotientMkQ_eq_zero_iff]; simp only [Algebra.smul_def]
 
 include h hn in
 /-- **The local maps are jointly surjective** on any finite set of places, as soon as `A_F(D) + F`
@@ -306,9 +305,7 @@ private theorem exists_divisor_adeleFiltration_sup_eq_of_isAlgebraic
       Divisor.degree (Divisor.conorm k'' F' (Divisor.conorm k' F' E)) = Divisor.degree E := by
     simpa [hdeg'] using Divisor.finrank_mul_degree_conorm k'' F' hF' (Divisor.conorm k' F' E)
   have hpos : (0 : ℤ) < finrank k' k'' := Nat.cast_pos.2 finrank_pos
-  have hc_le : c ≤ Divisor.degree (Divisor.conorm k'' F' (Divisor.conorm k' F' E)) := by
-    have := hm.trans (Divisor.degree_le_of_le hle); nlinarith
-  have hdim'' := hc _ hc_le
+  have hdim'' := hc _ (by have := hm.trans (Divisor.degree_le_of_le hle); nlinarith)
   have hdim' : ((Divisor.conorm k' F' E).dim : ℤ) = (finrank k' k'' : ℤ) *
       ((Divisor.conorm k'' F' (Divisor.conorm k' F' E)).dim : ℤ) :=
     mod_cast Divisor.dim_eq_finrank_mul_dim_conorm (Divisor.conorm k' F' E)
@@ -339,10 +336,8 @@ private theorem finrank_ker_pi_localMap_eq_dim (hn : finrank F F' = finrank k k'
     (hreg : ∀ P ∉ S, P.constantSpanIntegers k' F' = P.integralClosureSubmodule k' F') :
     finrank k' (LinearMap.ker (LinearMap.pi fun P : S ↦
       localMap (hF.of_constantCompositum_eq_top h) hs0 hs (P : Place k F))) = D.dim := by
-  have hker := le_antisymm
-    (ker_pi_localMap_le_span h hn (hF.of_constantCompositum_eq_top h) hs0 hs S hreg)
-    (span_le_ker_pi_localMap (hF.of_constantCompositum_eq_top h) hs0 hs S)
-  rw [hker, finrank_span_comap_eq_dim hF h hn D]
+  rw [le_antisymm (ker_pi_localMap_le_span h hn _ hs0 hs S hreg)
+    (span_le_ker_pi_localMap _ hs0 hs S), finrank_span_comap_eq_dim hF h hn D]
 
 /-- The core count with constant growth: on a finite set `S` of places, the local quotients are
 finite-dimensional and `∑_{P ∈ S} δ_P + [k'' : k'] (g(F' / k'') - 1) ≤ g(F / k) - 1`, with
@@ -385,8 +380,8 @@ theorem Place.finiteDimensional_singularityQuotient (hn : finrank F F' = finrank
     (P : Place k F) :
     FiniteDimensional k' (P.singularityQuotient k' F') :=
   (sum_singularityDegree_le_and_eq hF hex h hn
-    (isIntegrallyClosedIn_algebraicClosure (k := k') (F := F')) {P}).1 P
-    (Finset.mem_singleton_self P)
+    (isIntegrallyClosedIn_algebraicClosure (k := k') (F := F')) {P}).1
+    P (Finset.mem_singleton_self P)
 
 /-- **The singularity degree vanishes at almost every place**: only finitely many places `P` of
 `F / k` have `𝒪_P ⊗_k k'` not integrally closed in `F'`, without assuming `k'` is exact in `F'`. -/
@@ -427,8 +422,7 @@ theorem genus_sub_one_eq_finrank_mul_genus_sub_one_add_finsum_singularityDegree
   have heq := (sum_singularityDegree_le_and_eq hF hex h hn hex'' hfin.toFinset).2.2
     fun _ ↦ constantSpanIntegers_eq_of_not_mem_toFinset hF hex h hn
   rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)
-    (fun _ hP ↦ by simpa [Function.mem_support] using hP)]
-  linarith
+    (fun _ hP ↦ by simpa [Function.mem_support] using hP)]; linarith
 
 /-- **Schröer's genus-change formula in `ℕ`**: subtraction-free form of
 `TauCeti.genus_sub_one_eq_finrank_mul_genus_sub_one_add_finsum_singularityDegree`, stating
@@ -489,12 +483,11 @@ theorem finrank_le_finsum_singularityDegree_add_one (hn : finrank F F' = finrank
   have := hF'.finiteDimensional_algebraicClosure
   let g := IsScalarTower.toAlgHom k' k'' F'
   have : Algebra.IsAlgebraic k' g.fieldRange := g.equivFieldRange.isAlgebraic
-  let hle := le_algebraicClosure k' F' g.fieldRange
   have hk''_le : finrank k' k'' ≤ finrank k' (algebraicClosure k' F') :=
     g.equivFieldRange.toLinearEquiv.finrank_eq.trans_le
       (LinearMap.finrank_le_finrank_of_injective
-        (f := (IntermediateField.inclusion hle).toLinearMap)
-        (IntermediateField.inclusion_injective hle))
+        (f := (IntermediateField.inclusion (le_algebraicClosure k' F' g.fieldRange)).toLinearMap)
+        (IntermediateField.inclusion_injective (le_algebraicClosure k' F' g.fieldRange)))
   rw [finsum_eq_sum_of_support_subset _ (s := S) (by simp [S, Function.support])]; omega
 
 /-- **Local normality everywhere forces exactness of `k'` in `F'`**: if `k` is the exact constant
@@ -507,10 +500,9 @@ theorem isIntegrallyClosedIn_of_forall_constantSpanIntegers_eq (hn : finrank F F
   have := (hF.of_constantCompositum_eq_top h).finiteDimensional_algebraicClosure
   have hle :=
     finrank_le_finsum_singularityDegree_add_one hF hex h hn (k'' := algebraicClosure k' F')
-  have h0 (P : Place k F) : P.singularityDegree k' F' = 0 := by
-    have := P.finiteDimensional_singularityQuotient hF hex h hn
-    exact (P.singularityDegree_eq_zero_iff k' F').2 (hreg P)
-  simp only [h0, finsum_zero, zero_add] at hle
+  have (P : Place k F) := P.finiteDimensional_singularityQuotient hF hex h hn
+  simp only [fun P : Place k F ↦ (P.singularityDegree_eq_zero_iff k' F').2 (hreg P),
+    finsum_zero, zero_add] at hle
   exact isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one.2
     (le_antisymm hle (finrank_pos (R := k') (M := algebraicClosure k' F')))
 
@@ -628,8 +620,7 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus_aux {k'' : Type*} [F
     exact finrank_constantCompositum_eq_finrank_of_isSeparable E k' F' hexK
   obtain ⟨α, hα⟩ := not_forall.1 hsurj
   let L : IntermediateField K k' := K⟮α⟯
-  have : FiniteDimensional K L := IntermediateField.adjoin.finiteDimensional
-    (Algebra.IsIntegral.isIntegral α)
+  have := IntermediateField.adjoin.finiteDimensional (K := K) (Algebra.IsIntegral.isIntegral α)
   have : FiniteDimensional L k' := FiniteDimensional.right K L k'
   have hKL_ne1 : finrank K L ≠ 1 := fun h1 ↦ hα <| IntermediateField.mem_bot.1 <|
     (IntermediateField.finrank_eq_one_iff.1 h1).le (IntermediateField.mem_adjoin_simple_self K α)
@@ -670,7 +661,8 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus [FiniteDimensional k
     (hg : genus k'' F' = genus k F) :
     IsIntegrallyClosedIn k' F' ∧ finrank F F' = finrank k k' := by
   let L₀ : IntermediateField k k' := ⊥; let E₀ := constantCompositum F L₀ F'
-  let := constantCompositumAlgebra F L₀ F'; have := isScalarTower_constantCompositum F L₀ F'
+  let := constantCompositumAlgebra F L₀ F'
+  have := isScalarTower_constantCompositum F L₀ F'
   have := isScalarTower_base_constantCompositum k F L₀ F'
   have hE₀ : constantCompositum F L₀ E₀ = ⊤ := (constantCompositum_eq_top_iff F L₀ F' E₀).2 rfl
   let eK := (IntermediateField.botEquiv k k').symm
@@ -683,7 +675,7 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus [FiniteDimensional k
     (hF.of_constantCompositum_eq_top hE₀) (hex.of_ringEquiv eK.toRingEquiv eF.toRingEquiv hστ)
     (hg₀.symm ▸ hg1) (constantCompositum_eq_top_of_eq_top F k' F' E₀ h) (hg.trans hg₀.symm)
   have hE₀_fin : finrank F E₀ = 1 := by
-    rw [show E₀ = ⊥ from constantCompositum_bot, IntermediateField.finrank_bot]
+    have hbot : E₀ = ⊥ := constantCompositum_bot; rw [hbot, IntermediateField.finrank_bot]
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) hE₀
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) h
   have : FiniteDimensional E₀ F' := FiniteDimensional.right F E₀ F'
@@ -748,8 +740,8 @@ theorem forall_constantSpanIntegers_eq_of_one_le_genus_of_genus_eq [Algebra.IsAl
   have hFM : constantCompositum F M FM = ⊤ := (constantCompositum_eq_top_iff F M F' FM).2 rfl
   have hregM := (genus_eq_genus_iff_forall_constantSpanIntegers_eq hF hex hFM hexM hnM).1 hgM P
   have : IsScalarTower P.integers FM F' := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply P.integers F F',
-      IsScalarTower.algebraMap_apply P.integers F FM, IsScalarTower.algebraMap_apply F FM F']
+    simp [IsScalarTower.algebraMap_apply P.integers F F',
+      IsScalarTower.algebraMap_apply P.integers F FM]
   have hzM_span : (⟨z, hzM⟩ : FM) ∈ P.constantSpanIntegers M FM := by
     rw [hregM, P.mem_integralClosureSubmodule_iff M FM]
     exact (isIntegral_algHom_iff (IsScalarTower.toAlgHom P.integers FM F')

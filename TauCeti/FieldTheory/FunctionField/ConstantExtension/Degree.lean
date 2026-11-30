@@ -160,7 +160,7 @@ theorem finrank_over_constantCompositum_eq_finrank_of_constantCompositum_eq_top 
     [IsScalarTower E F F'] [Algebra.IsSeparable k k']
     (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤) :
     Module.finrank (constantCompositum E k' F') F' = Module.finrank E F := by
-  have : IsScalarTower k E F' := IsScalarTower.of_algebraMap_eq fun c ↦ by
+  have : IsScalarTower k E F' := .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply E F F', ← IsScalarTower.algebraMap_apply k E F,
       ← IsScalarTower.algebraMap_apply k F F']
   -- Identify the external subfield with its image in `F` to apply the basis transport.
@@ -173,11 +173,7 @@ theorem finrank_over_constantCompositum_eq_finrank_of_constantCompositum_eq_top 
   let C' := IntermediateField.adjoin k' (Set.range (algebraMap C F'))
   have hrange : Set.range (algebraMap C F') = Set.range (algebraMap E F') := by
     rw [← e.surjective.range_comp]
-    congr 1
-    ext c
-    -- The field-range equivalence sends `c` to its image in `F`.
-    change algebraMap F F' (algebraMap E F c) = algebraMap E F' c
-    exact (IsScalarTower.algebraMap_apply E F F' c).symm
+    congr 1; ext c; exact (IsScalarTower.algebraMap_apply E F F' c).symm
   -- Adjoining `C` to `k'` and adjoining `k'` to `E` give the same subfield of `F'`.
   have hsubfield : C'.toSubfield = (constantCompositum E k' F').toSubfield := by
     rw [constantCompositum_def, IntermediateField.adjoin_toSubfield,
@@ -196,7 +192,7 @@ theorem finrank_over_constantCompositum_eq_finrank_of_isPurelyInseparable {E : T
     [IsScalarTower E F F'] [IsPurelyInseparable k k'] [Algebra.IsSeparable E F]
     (h : constantCompositum F k' F' = ⊤) :
     Module.finrank (constantCompositum E k' F') F' = Module.finrank E F := by
-  have : IsScalarTower k E F' := IsScalarTower.of_algebraMap_eq fun c ↦ by
+  have : IsScalarTower k E F' := .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply E F F', ← IsScalarTower.algebraMap_apply k E F,
       ← IsScalarTower.algebraMap_apply k F F']
   let C := constantCompositum E k' F'

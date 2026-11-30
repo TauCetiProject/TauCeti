@@ -149,8 +149,7 @@ theorem Divisor.dim_nsmul_poles_le_of_forall_exists {M E : Type*} [Field M] [Fie
     fun i ↦ ⟨y i, (mem_riemannRochSpace_nsmul_poles_map_iff hFE hF' l
       (Units.map (algebraMap F E : F →* E) z) (y i)).1 (by rw [hy i, hz_eq]; exact (b i).property)⟩
   have hcomp : ((IsScalarTower.toAlgHom M E F').toLinearMap.comp
-      (riemannRochSpace _).subtype) ∘ v = (riemannRochSpace _).subtype ∘ b :=
-    funext fun i ↦ hy i
+      (riemannRochSpace _).subtype) ∘ v = (riemannRochSpace _).subtype ∘ b := funext hy
   have hli : LinearIndependent M v :=
     .of_comp ((IsScalarTower.toAlgHom M E F').toLinearMap.comp (riemannRochSpace _).subtype) <|
       hcomp.symm ▸ ((b.linearIndependent.map' (riemannRochSpace _).subtype
@@ -247,9 +246,8 @@ theorem restrictScalars_riemannRochSpace_conorm [Algebra k' F] [IsScalarTower k 
   rcases eq_or_ne f 0 with rfl | hf; · simp
   rw [Submodule.restrictScalars_mem, mem_riemannRochSpace_iff_neg_le_ord hf,
     mem_riemannRochSpace_iff_neg_le_ord hf]
-  have hord (P' : Place k' F) :
-      P'.ord f = Place.ramificationIdx F P' * (P'.restrict k F).ord f := by
-    simpa using Place.ord_algebraMap_restrict k F P' f
+  have hord (P' : Place k' F) : P'.ord f = Place.ramificationIdx F P' * (P'.restrict k F).ord f :=
+    by simpa using Place.ord_algebraMap_restrict k F P' f
   refine ⟨fun h P ↦ ?_, fun h P' ↦ ?_⟩
   · set P' : Place k' F := Place.constantsEquiv k k' F P
     have hP' : P'.restrict k F = P := (Place.restrict_eq_iff_integers_le k F P' P).2 fun _ hx ↦

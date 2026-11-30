@@ -99,10 +99,8 @@ theorem exists_intermediateField_finrank_eq_expChar {K M : Type*} [Field K] [Fie
       IntermediateField.mem_bot.1 (hbot ▸ IntermediateField.mem_top)
     obtain ⟨x, -, hx⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.2 hne.symm)
     obtain ⟨m, y, hmin⟩ := _root_.IsPurelyInseparable.minpoly_eq_X_pow_sub_C K p x
-    have hm0 : m ≠ 0 := by
-      rintro rfl
-      exact hx (IntermediateField.mem_bot.2
-        ⟨y, Eq.symm <| sub_eq_zero.1 <| by simpa [hmin] using minpoly.aeval K x⟩)
+    have hm0 : m ≠ 0 := fun h0 ↦ hx <| IntermediateField.mem_bot.2
+      ⟨y, Eq.symm <| sub_eq_zero.1 <| by simpa [hmin, h0] using minpoly.aeval K x⟩
     obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm0
     let z : M := x ^ p ^ d
     have hz_not_bot : z ∉ (⊥ : IntermediateField K M) := by
@@ -125,9 +123,9 @@ theorem exists_intermediateField_finrank_eq_expChar {K M : Type*} [Field K] [Fie
     have : _root_.IsPurelyInseparable K K⟮z⟯ := _root_.IsPurelyInseparable.tower_bot K K⟮z⟯ M
     obtain ⟨r, hr⟩ := _root_.IsPurelyInseparable.finrank_eq_pow K K⟮z⟯ p
     have hr0 : r ≠ 0 := fun h0 ↦ hz_ne1 (by rw [hr, h0, pow_zero])
-    have hr1 : r = 1 := le_antisymm
-      ((Nat.pow_le_pow_iff_right hp.one_lt).1 (by simpa [hr] using hz_le)) (Nat.pos_of_ne_zero hr0)
-    exact ⟨K⟮z⟯, by rw [hr, hr1, pow_one]⟩
+    exact ⟨K⟮z⟯, by
+      rw [hr, le_antisymm ((Nat.pow_le_pow_iff_right hp.one_lt).1 (by simpa [hr] using hz_le))
+        (Nat.pos_of_ne_zero hr0), pow_one]⟩
 
 /-- In a purely inseparable field extension `F' / F` over a field `k` integrally closed in `F`,
 any algebraic enlargement `k'' / k'` inside `F'` (with `k' / k` algebraic) is purely inseparable
@@ -148,8 +146,7 @@ theorem of_isIntegrallyClosedIn {k k' F : Type*} (F' : Type*) {k'' : Type*}
   have : IsScalarTower k k'' F' := .of_algebraMap_eq fun c ↦ by
     simp [Algebra.compHom_algebraMap_apply, ← IsScalarTower.algebraMap_apply _ _ F']
   have : Algebra.IsAlgebraic k k'' := Algebra.IsAlgebraic.trans k k' k''
-  rw [isPurelyInseparable_iff_pow_mem k' p]
-  intro c
+  rw [isPurelyInseparable_iff_pow_mem k' p]; intro c
   obtain ⟨n, y, hy⟩ := _root_.IsPurelyInseparable.pow_mem F p (algebraMap k'' F' c)
   obtain ⟨c₀, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.1 <|
     (isIntegral_algHom_iff (IsScalarTower.toAlgHom k F F') (algebraMap F F').injective).1 <| by

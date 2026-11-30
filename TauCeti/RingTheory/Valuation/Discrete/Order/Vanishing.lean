@@ -52,10 +52,9 @@ theorem ringOrd_valuationSubring_eq_toNat_ord {F : Type*} [Field F]
     (fun h0 ↦ hx (congrArg Subtype.val h0)) hπ
   have hu0 : ((u : v.valuationSubring) : F) ≠ 0 := fun h0 ↦ u.ne_zero (Subtype.ext h0)
   have hord : ord v (((u : v.valuationSubring) * π ^ n : v.valuationSubring) : F) = n := by
-    rw [Subring.coe_mul, Subring.coe_pow]
-    simp only [π]
-    rw [ord_mul v (v.ne_zero_iff.2 hu0) (v.ne_zero_iff.2 (pow_ne_zero n ht0)),
-      (isUnit_iff_ord_eq_zero v hu0).1 u.isUnit, ord_pow v t n, ht_ord]; omega
+    rw [Subring.coe_mul, Subring.coe_pow, ord_mul v (v.ne_zero_iff.2 hu0)
+      (v.ne_zero_iff.2 (pow_ne_zero n ht0)), (isUnit_iff_ord_eq_zero v hu0).1 u.isUnit,
+      ord_pow v _ n, ht_ord]; omega
   rw [Ring.ord_eq_addVal, IsDiscreteValuationRing.addVal_def' u hπ n, hord, Int.toNat_natCast]
 
 end Valuation

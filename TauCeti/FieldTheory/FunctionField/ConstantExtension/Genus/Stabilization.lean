@@ -65,9 +65,9 @@ private theorem isIntegrallyClosedIn_and_genus_restrictScalars (L : Intermediate
         genus M (constantCompositum F M F') = g := by
   let FL := constantCompositum F L F'; let := constantCompositumAlgebra F L F'
   let FLN := constantCompositum FL N F'; let := constantCompositumAlgebra FL N F'
-  have := isScalarTower_constantCompositum FL N F'
   let M := N.restrictScalars k; let FM := constantCompositum F M F'
-  let := constantCompositumAlgebra F M F'; have := isScalarTower_constantCompositum F M F'
+  let := constantCompositumAlgebra F M F'
+  have := isScalarTower_constantCompositum FL N F'; have := isScalarTower_constantCompositum F M F'
   have : FiniteDimensional k N := Module.Finite.trans L N
   let eN := (IntermediateField.restrictScalarsAlgEquiv k N).symm
   let eF := restrictScalarsConstantCompositumEquiv F F' L N
@@ -110,10 +110,10 @@ private theorem exists_finiteDimensional_isIntegrallyClosedIn_genus_eq_of_linear
   have hexM := isIntegrallyClosedIn_constantCompositum_of_linearDisjoint H hex' M
   set BM := Divisor.poles hFFM (Units.map (algebraMap F FM : F →* FM) z)
   have hHM : (IsScalarTower.toAlgHom k M FM).fieldRange.LinearDisjoint F :=
-    linearDisjoint_fieldRange_of_finrank_constantCompositum_eq (by
+    linearDisjoint_fieldRange_of_finrank_constantCompositum_eq <| by
       rw [hFM, IntermediateField.finrank_top']
       exact finrank_constantCompositum_eq_finrank_of_linearDisjoint F M F'
-        (H.fieldRange_intermediateField M))
+        (H.fieldRange_intermediateField M)
   have hdegBM : Divisor.degree BM = Divisor.degree B' :=
     (Divisor.degree_poles_eq_of_linearDisjoint hF hFM hHM hFFM hx).trans hdegB'.symm
   have hdim_le : (l • B').dim ≤ (l • BM).dim :=

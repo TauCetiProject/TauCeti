@@ -92,8 +92,7 @@ theorem PowerBasis.basis_repr_aeval {R S : Type*} [CommRing R] [Ring S] [Algebra
       ∑ j : Fin pb.dim, (q %ₘ pb.minpolyGen).coeff j • pb.basis j := by
     rw [← aeval_modByMonic_eq_self_of_root pb.aeval_minpolyGen, aeval_eq_sum_range' hdeg,
       Finset.sum_range]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [pb.basis_eq_pow]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [pb.basis_eq_pow]
   rw [haeval, map_sum, Finsupp.finsetSum_apply]
   simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, pb.basis.repr_self, Finsupp.single_apply,
     mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -104,9 +103,9 @@ open Polynomial in
 theorem PowerBasis.minpolyGen_eq_X_pow_sub_C {R S : Type*} [CommRing R] [Ring S] [Nontrivial S]
     [Algebra R S] (pb : PowerBasis R S) {b : R} (hb : algebraMap R S b = pb.gen ^ pb.dim) :
     pb.minpolyGen = X ^ pb.dim - C b := by
-  rw [minpolyGen, ← hb, Algebra.algebraMap_eq_smul_one,
-    ← show pb.basis ⟨0, pb.dim_pos⟩ = 1 by rw [pb.basis_eq_pow, pow_zero],
-    map_smul, pb.basis.repr_self, Finsupp.smul_single_one]
+  have h1 : pb.basis ⟨0, pb.dim_pos⟩ = 1 := by rw [pb.basis_eq_pow, pow_zero]
+  rw [minpolyGen, ← hb, Algebra.algebraMap_eq_smul_one, ← h1, map_smul, pb.basis.repr_self,
+    Finsupp.smul_single_one]
   simp [Finsupp.single_apply, apply_ite C]
 
 open Polynomial in
