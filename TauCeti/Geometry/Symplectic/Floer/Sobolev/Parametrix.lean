@@ -290,7 +290,7 @@ theorem isFredholm_floerWeightedSobolevOperator_of_cylindrical (ω : SymplecticF
       (ω.floerJetCoeff (fun _ _ ↦ J₀) Ks' Kt' u' z - r • fst ℝ F (F × F)) (0, a, b) =
         a + J₀ b := by
     simp [floerJetCoeff_apply]
-  refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible
+  refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible ENNReal.ofNat_ne_top
     (memLp_floerJetCoeff_sub_smul_fst ω (memLp_floerJetCoeff_const ω J₀ hu
       hcyl.contDiffAt_hamiltonianS hcyl.contDiffAt_hamiltonianT hHm₂ hxm.continuous huxm hm hHp₂
       hxp.continuous huxp hp) hc.measurable hB)
