@@ -74,7 +74,9 @@ given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradi
 product `L (f x) (g x)` is globally `C^k` when `g` is supported inside an open set on which `f` and
 `g` are `C^k` (`ContinuousLinearMap.contDiff_of_tsupport_subset_right`), and satisfies the usual
 derivative rule when `g` is differentiable and `f` is differentiable on that set
-(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`).
+(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`). A compact set disjoint from a closed set
+has a smooth compactly supported Urysohn function, equal to one exactly on the compact set and
+vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`).
 
 It also provides radial cutoffs between two concentric closed balls of radii `r < R` whose gradient
 is at most `c / (R - r)` and whose second derivative is at most `c / (R - r)²` for a universal
@@ -179,6 +181,24 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
         (∀ x ∈ K, ∀ᶠ y in 𝓝 x, ψ y = 1) ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U := by
   obtain ⟨ψ, hψ, hr, h1, hc, hs⟩ := hK.exists_contDiff_cutoff hU hKU
   exact ⟨ψ, hψ, hr, fun x hx => mem_interior_iff_mem_nhds.1 (h1 hx), hc, hs⟩
+
+/-- **A smooth Urysohn function for a compact set.** If the compact set `s` is disjoint from the
+closed set `t`, there is a compactly supported `C^n` function with values in `[0, 1]` that is equal
+to `1` exactly on `s` and vanishes on `t`. -/
+theorem _root_.IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {n : ℕ∞} {s t : Set E} (hs : IsCompact s) (ht : IsClosed t)
+    (hst : Disjoint s t) :
+    ∃ f : E → ℝ, ContDiff ℝ n f ∧ HasCompactSupport f ∧ range f ⊆ Icc 0 1 ∧
+      (∀ y, y ∈ s ↔ f y = 1) ∧ ∀ y ∈ t, f y = 0 := by
+  obtain ⟨f, hf, hfr, hfs, hf1⟩ := exists_contDiff_support_eq_eq_one_iff (n := n)
+    (Metric.isOpen_thickening.inter ht.isOpen_compl) hs.isClosed
+    (subset_inter (Metric.self_subset_thickening one_pos s) hst.subset_compl_right)
+  refine ⟨f, hf, HasCompactSupport.intro (hs.cthickening (r := 1)) fun y hy => ?_, hfr, hf1,
+    fun y hy => ?_⟩
+  · rw [← notMem_support, hfs]
+    exact fun h => hy (Metric.thickening_subset_cthickening 1 s h.1)
+  · rw [← notMem_support, hfs]
+    exact fun h => h.2 hy
 
 /-- **A cutoff between sublevel sets.** Let `ν : E → ℝ` be continuous with compact sublevel set
 `{ν ≤ a}`, and let `a < b`. There is a smooth function `ψ` with values in `[0, 1]`, equal to `1`
