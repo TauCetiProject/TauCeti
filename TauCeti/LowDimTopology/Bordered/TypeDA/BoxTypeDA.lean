@@ -12,11 +12,17 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 
 Gluing two bordered three-manifolds, each with two boundary components, along one boundary
 component gives a bordered three-manifold with two boundary components, and its type `DA`
-bimodule is the box tensor product of theirs. This file constructs the box tensor product
-`P ⊠ Q` of type `DA` bimodules `P = ^B P_A` and `Q = ^A Q_C` (`TauCeti.TypeDAStructure`) over
-ungraded differential algebras and a ring of characteristic two, when the operations of `P` vanish
-from some arity on, and proves its associativity with differential right `B`-modules and with type
-`D` structures.
+bimodule is the box tensor product of theirs over the idempotents of the algebra of the glued
+boundary. This file constructs the box tensor product `P ⊠ Q` over `R` of type `DA` bimodules
+`P = ^B P_A` and `Q = ^A Q_C` (`TauCeti.TypeDAStructure`) over ungraded differential algebras and a
+ring of characteristic two, when the operations of `P` vanish from some arity on, and proves its
+associativity with differential right `B`-modules and with type `D` structures.
+
+As for `P ⊠ N` in `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, the tensor product in `P ⊠ Q` is
+taken over `R` on all the generator pairs `y ⊗ z`: the elementary tensors whose idempotents over `A`
+do not match are among the generators of `P ⊠ Q`, while they vanish in the tensor product over the
+idempotents. That tensor product over the idempotents, the bimodule of the glued manifold, is not
+built in this file.
 
 On the generators `y ⊗ z`, written `(y, z)`, the operation `δ¹(y ⊗ z, c₁, …, cₙ)` of `P ⊠ Q` cuts
 `c₁, …, cₙ` into `k` consecutive, possibly empty, blocks, applies the operations of `Q` to `z` and
@@ -393,7 +399,9 @@ theorem boxTypeDACoeff_mul_idem (hdB : IsUngradedDGAlgebra dB)
 and the coefficient matrices `TauCeti.TypeDAStructure.boxTypeDACoeff`:
 `δ¹(y ⊗ z, c₁, …, cₙ)` feeds the outputs of the operations of `Q` on consecutive, possibly empty,
 blocks of `c₁, …, cₙ` to the operations of `P`. It is defined when `dB` is a differential and the
-operations of `P` vanish from some arity on, over a ring of characteristic two. -/
+operations of `P` vanish from some arity on, over a ring of characteristic two. The tensor product
+is taken over `R` on all the generator pairs, including those whose idempotents over `A` do not
+match, which vanish in the box tensor product over the idempotents. -/
 noncomputable def boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : TypeDAStructure dC dB ιB (Y × Z) where
   idem p := P.idem p.1
