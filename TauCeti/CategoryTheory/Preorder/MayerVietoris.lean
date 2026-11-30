@@ -16,21 +16,21 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 
 For a functor `F : P ⥤ AddCommGrpCat` from a preorder `P` and a commutative square
 `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c` in `P`, this file defines the canonical Mayer–Vietoris short complex
-`TauCeti.mayerVietorisShortComplex F l₁ l₂ h₁ h₂` (`F a ⟶ F b₁ × F b₂ ⟶ F c`), the pointwise
-exactness predicate `TauCeti.IsMayerVietorisExact F l₁ l₂ h₁ h₂`, and proves their equivalence
-(`TauCeti.shortExact_mayerVietorisShortComplex_iff`).
+`TauCeti.Preorder.mayerVietorisShortComplex F l₁ l₂ h₁ h₂` (`F a ⟶ F b₁ × F b₂ ⟶ F c`), the
+pointwise exactness predicate `TauCeti.Preorder.IsMayerVietorisExact F l₁ l₂ h₁ h₂`, and proves
+their equivalence (`TauCeti.Preorder.shortExact_mayerVietorisShortComplex_iff`).
 
 ## Main definitions
 
-* `TauCeti.mayerVietorisShortComplex`: the short complex `F a ⟶ F b₁ × F b₂ ⟶ F c` with
+* `TauCeti.Preorder.mayerVietorisShortComplex`: the short complex `F a ⟶ F b₁ × F b₂ ⟶ F c` with
   `x ↦ (F l₁ x, F l₂ x)` and `(x, y) ↦ F h₁ x - F h₂ y`.
-* `TauCeti.IsMayerVietorisExact`: pointwise exactness of `0 → F a → F b₁ × F b₂ → F c → 0` for a
-  functor `F : P ⥤ AddCommGrpCat` from a preorder.
+* `TauCeti.Preorder.IsMayerVietorisExact`: pointwise exactness of
+  `0 → F a → F b₁ × F b₂ → F c → 0` for a functor `F : P ⥤ AddCommGrpCat` from a preorder.
 
 ## Main results
 
-* `TauCeti.shortExact_mayerVietorisShortComplex_iff`: `(mayerVietorisShortComplex …).ShortExact`
-  is equivalent to `IsMayerVietorisExact`.
+* `TauCeti.Preorder.shortExact_mayerVietorisShortComplex_iff`:
+  `(mayerVietorisShortComplex …).ShortExact` is equivalent to `IsMayerVietorisExact`.
 
 ## Provenance
 
@@ -41,7 +41,7 @@ Adapted from `New.Variety.IsMayerVietorisExact` in
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Preorder
 
 open CategoryTheory
 
@@ -49,6 +49,7 @@ universe u v
 
 /-- The canonical Mayer–Vietoris short complex `F a ⟶ F b₁ × F b₂ ⟶ F c` for a functor
 `F : P ⥤ AddCommGrpCat` from a preorder `P` and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. -/
+@[expose]
 def mayerVietorisShortComplex {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
     {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) :
     ShortComplex AddCommGrpCat.{u} where
@@ -65,6 +66,43 @@ def mayerVietorisShortComplex {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat
       rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← ConcreteCategory.comp_apply, ← F.map_comp,
         Subsingleton.elim (l₁.hom ≫ h₁.hom) (l₂.hom ≫ h₂.hom)]
     simp [hcomp]
+
+/-- The first object of `mayerVietorisShortComplex F l₁ l₂ h₁ h₂` is `F.obj a`. -/
+@[simp]
+theorem mayerVietorisShortComplex_X₁ {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
+    {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) :
+    (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).X₁ = F.obj a :=
+  (rfl)
+
+/-- The middle object of `mayerVietorisShortComplex F l₁ l₂ h₁ h₂` is `F.obj b₁ × F.obj b₂`. -/
+@[simp]
+theorem mayerVietorisShortComplex_X₂ {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
+    {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) :
+    (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).X₂ = AddCommGrpCat.of (F.obj b₁ × F.obj b₂) :=
+  (rfl)
+
+/-- The third object of `mayerVietorisShortComplex F l₁ l₂ h₁ h₂` is `F.obj c`. -/
+@[simp]
+theorem mayerVietorisShortComplex_X₃ {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
+    {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) :
+    (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).X₃ = F.obj c :=
+  (rfl)
+
+/-- The first map of `mayerVietorisShortComplex` sends `x` to `(F.map l₁.hom x, F.map l₂.hom x)`. -/
+@[simp]
+theorem mayerVietorisShortComplex_f_apply {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
+    {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) (x : F.obj a) :
+    (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).f x = (F.map l₁.hom x, F.map l₂.hom x) :=
+  (rfl)
+
+/-- The second map of `mayerVietorisShortComplex` sends `(x, y)` to
+`F.map h₁.hom x - F.map h₂.hom y`. -/
+@[simp]
+theorem mayerVietorisShortComplex_g_apply {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
+    {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c)
+    (p : F.obj b₁ × F.obj b₂) :
+    (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).g p = F.map h₁.hom p.1 - F.map h₂.hom p.2 :=
+  (rfl)
 
 /-- Exactness of the Mayer–Vietoris sequence `0 → F a → F b₁ × F b₂ → F c → 0` for a functor
 `F : P ⥤ AddCommGrpCat` from a preorder `P` and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. -/
@@ -87,19 +125,17 @@ theorem shortExact_mayerVietorisShortComplex_iff {P : Type v} [Preorder P]
     (mayerVietorisShortComplex F l₁ l₂ h₁ h₂).ShortExact ↔
       IsMayerVietorisExact F l₁ l₂ h₁ h₂ := by
   let S := mayerVietorisShortComplex F l₁ l₂ h₁ h₂
-  have hf (x : F.obj a) : S.f x = (F.map l₁.hom x, F.map l₂.hom x) := rfl
-  have hg (p : F.obj b₁ × F.obj b₂) : S.g p = F.map h₁.hom p.1 - F.map h₂.hom p.2 := rfl
   constructor
   · intro h
     have hinj : Function.Injective S.f := (AddCommGrpCat.mono_iff_injective S.f).mp h.mono_f
     have hsurj : Function.Surjective S.g := (AddCommGrpCat.epi_iff_surjective S.g).mp h.epi_g
     have hexact := (ShortComplex.ab_exact_iff S).mp h.exact
     refine ⟨fun x hx₁ hx₂ ↦ hinj ?_, fun x y hxy ↦ ?_, fun z ↦ ?_⟩
-    · exact Prod.ext (by simpa [hf] using hx₁) (by simpa [hf] using hx₂)
-    · obtain ⟨f, hfx⟩ := hexact (x, y) (by rw [hg]; exact sub_eq_zero.mpr hxy)
+    · exact Prod.ext (by simpa [S] using hx₁) (by simpa [S] using hx₂)
+    · obtain ⟨f, hfx⟩ := hexact (x, y) (by
+        rw [mayerVietorisShortComplex_g_apply]; exact sub_eq_zero.mpr hxy)
       exact ⟨f, congrArg Prod.fst hfx, congrArg Prod.snd hfx⟩
     · obtain ⟨⟨x, y⟩, hxy⟩ := hsurj z
-      rw [hg] at hxy
       exact ⟨x, y, hxy.symm⟩
   · intro h
     have : Mono S.f := (AddCommGrpCat.mono_iff_injective S.f).mpr <|
@@ -109,8 +145,7 @@ theorem shortExact_mayerVietorisShortComplex_iff {P : Type v} [Preorder P]
       obtain ⟨x, y, rfl⟩ := h.exists_eq_sub z
       exact ⟨(x, y), rfl⟩
     refine ShortComplex.ShortExact.mk ((ShortComplex.ab_exact_iff S).mpr fun ⟨x, y⟩ hxy ↦ ?_)
-    rw [hg] at hxy
     obtain ⟨f, hf₁, hf₂⟩ := h.exists_glue x y (sub_eq_zero.mp hxy)
-    exact ⟨f, by rw [hf]; exact Prod.ext hf₁ hf₂⟩
+    exact ⟨f, Prod.ext hf₁ hf₂⟩
 
-end TauCeti
+end TauCeti.Preorder

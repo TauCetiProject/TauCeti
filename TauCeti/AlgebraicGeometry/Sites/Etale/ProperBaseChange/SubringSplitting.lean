@@ -183,6 +183,7 @@ theorem exists_mem_extendedIdeal_dvd [PreValuationRing D] (J : Ideal D)
   exact ⟨toRingHom B d, Ideal.mem_map_of_mem _ hd, hdx⟩
 
 /-- The functor `B ↦ B / J B` on `absolutelyIntegrallyClosedSubrings γ`, ordered by inclusion. -/
+@[expose]
 def quotientFunctor (J : Ideal D) (γ : D →+* K) :
     absolutelyIntegrallyClosedSubrings γ ⥤ CommRingCat where
   obj B := CommRingCat.of (B.val ⧸ extendedIdeal J B)
@@ -207,20 +208,14 @@ theorem quotientFunctor_obj (J : Ideal D) (γ : D →+* K) (B : absolutelyIntegr
     (quotientFunctor J γ).obj B = CommRingCat.of (B.val ⧸ extendedIdeal J B) :=
   (rfl)
 
-/-- On morphisms, transporting `(quotientFunctor J γ).map l` along `quotientFunctor_obj` gives
-`Ideal.quotientMap`. -/
+/-- On morphisms, `quotientFunctor J γ` sends `B ≤ B'` to `Ideal.quotientMap`. -/
 @[simp]
 theorem quotientFunctor_map (J : Ideal D) (γ : D →+* K)
     {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
-    eqToHom (quotientFunctor_obj J γ B).symm ≫ (quotientFunctor J γ).map l ≫
-        eqToHom (quotientFunctor_obj J γ B') =
+    (quotientFunctor J γ).map l =
       CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
-        (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) := by
-  calc eqToHom (quotientFunctor_obj J γ B).symm ≫ (quotientFunctor J γ).map l ≫
-        eqToHom (quotientFunctor_obj J γ B')
-      = 𝟙 _ ≫ CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
-          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) ≫ 𝟙 _ := rfl
-    _ = _ := by simp
+        (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) :=
+  (rfl)
 
 /-- Every prime `p` of `B / J B` lifts to `Spec (B' / J B')` for every
 `B' ∈ absolutelyIntegrallyClosedSubrings γ` with `B ≤ B' ≤ V`, for a suitable valuation subring
@@ -444,7 +439,6 @@ theorem isLocalization_away_overlapChart_right [IsAlgClosed K]
 theorem overlapChart_val_eq_sup [IsAlgClosed K]
     (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht : t ≠ 0) :
     (overlapChart B ht).val = (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val := by
-  let u : Kˣ := Units.mk0 t ht
   have h1 : (adjoinChart B t).val ≤ (overlapChart B ht).val := adjoinChart_le_overlapChart B ht
   have h2 : (adjoinChart B t⁻¹).val ≤ (overlapChart B ht).val :=
     adjoinChart_inv_le_overlapChart B ht
@@ -452,9 +446,8 @@ theorem overlapChart_val_eq_sup [IsAlgClosed K]
   let : Algebra (adjoinChart B t).val (overlapChart B ht).val := (Subring.inclusion h1).toAlgebra
   have : IsScalarTower (adjoinChart B t).val (overlapChart B ht).val K :=
     IsScalarTower.of_algebraMap_eq' rfl
-  let t₁ : (adjoinChart B t).val := u.integralClosureAdjoinGen B.val
-  have hloc := isLocalization_away_overlapChart_left B ht t₁
-    (u.coe_integralClosureAdjoinGen (R := B.val))
+  let t₁ : (adjoinChart B t).val := adjoinChartGen B t
+  have hloc := isLocalization_away_overlapChart_left B ht t₁ (coe_adjoinChartGen B t)
   intro x hx
   obtain ⟨n, y, hy⟩ := IsLocalization.Away.surj t₁ (⟨x, hx⟩ : (overlapChart B ht).val)
   have hval : x * t ^ n = y := by
@@ -462,8 +455,8 @@ theorem overlapChart_val_eq_sup [IsAlgClosed K]
     rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply (adjoinChart B t).val _ K,
       ← IsScalarTower.algebraMap_apply (adjoinChart B t).val _ K] at this
     -- Both `algebraMap _ K` maps are `Subtype.val` on the `integralClosure` subrings.
-    change x * ((u.integralClosureAdjoinGen B.val : _) : K) ^ n = (y : K) at this
-    rwa [u.coe_integralClosureAdjoinGen (R := B.val)] at this
+    change x * (t₁ : K) ^ n = (y : K) at this
+    rwa [coe_adjoinChartGen] at this
   have hxeq : x = (y : K) * (t⁻¹) ^ n := by
     rw [← hval, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one]
   rw [hxeq]
@@ -505,6 +498,7 @@ theorem isSplitting_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedS
 
 /-- The functor `B ↦ LocallyConstant (Spec (B / J B)) Λ` on
 `absolutelyIntegrallyClosedSubrings γ`. -/
+@[expose]
 def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ] :
     absolutelyIntegrallyClosedSubrings γ ⥤ AddCommGrpCat where
   obj B := AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ)
@@ -544,29 +538,17 @@ theorem locallyConstantFunctor_obj (J : Ideal D) (γ : D →+* K) (Λ : Type*) [
       AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ) :=
   (rfl)
 
-/-- On morphisms, transporting `(locallyConstantFunctor J γ Λ).map l` along
-`locallyConstantFunctor_obj` gives `LocallyConstant.comap` along `PrimeSpectrum.comap` of
-`Ideal.quotientMap`. -/
+/-- On morphisms, `locallyConstantFunctor J γ Λ` acts by `LocallyConstant.comap` along
+`PrimeSpectrum.comap` of `Ideal.quotientMap`. -/
 @[simp]
-theorem locallyConstantFunctor_map (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ]
-    {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
-    eqToHom (locallyConstantFunctor_obj J γ Λ B).symm ≫ (locallyConstantFunctor J γ Λ).map l ≫
-        eqToHom (locallyConstantFunctor_obj J γ Λ B') =
-      AddCommGrpCat.ofHom
-        { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
-              (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
-            PrimeSpectrum.continuous_comap _⟩
-          map_zero' := LocallyConstant.ext fun _ ↦ rfl
-          map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } := by
-  calc eqToHom (locallyConstantFunctor_obj J γ Λ B).symm ≫ (locallyConstantFunctor J γ Λ).map l ≫
-        eqToHom (locallyConstantFunctor_obj J γ Λ B')
-      = 𝟙 _ ≫ AddCommGrpCat.ofHom
-          { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
-                (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
-              PrimeSpectrum.continuous_comap _⟩
-            map_zero' := LocallyConstant.ext fun _ ↦ rfl
-            map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } ≫ 𝟙 _ := rfl
-    _ = _ := by simp
+theorem locallyConstantFunctor_map_apply (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ]
+    {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B')
+    (f : LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ) :
+    (locallyConstantFunctor J γ Λ).map l f =
+      f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
+          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
+        PrimeSpectrum.continuous_comap _⟩ :=
+  (rfl)
 
 end absolutelyIntegrallyClosedSubrings
 
@@ -792,22 +774,22 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
     (B : absolutelyIntegrallyClosedSubrings γ) (hB : ¬∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
     ∃ (B₁ B₂ B₃ : absolutelyIntegrallyClosedSubrings γ)
       (h_split : absolutelyIntegrallyClosedSubrings.IsSplitting B B₁ B₂ B₃),
-      IsMayerVietorisExact (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ))
+      Preorder.IsMayerVietorisExact
+        (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ))
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   obtain ⟨t, ht, ht_inv, h_case⟩ :=
     IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem (S := B.val)
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) hB
   have ht0 : t ≠ 0 := TauCeti.ne_zero_of_notMem ht
-  let u : Kˣ := Units.mk0 t ht0
   let B₁ := absolutelyIntegrallyClosedSubrings.adjoinChart B t
   let B₂ := absolutelyIntegrallyClosedSubrings.adjoinChart B t⁻¹
   let B₃ := absolutelyIntegrallyClosedSubrings.overlapChart B ht0
   have h_split : absolutelyIntegrallyClosedSubrings.IsSplitting B B₁ B₂ B₃ :=
     absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart B ht ht_inv
-  let t₁ : B₁.val := u.integralClosureAdjoinGen B.val
-  let t₂ : B₂.val := u⁻¹.integralClosureAdjoinGen B.val
-  have ht₁_val : (t₁ : K) = t := u.coe_integralClosureAdjoinGen (R := B.val)
-  have ht₂_val : (t₂ : K) = t⁻¹ := by simp [t₂, u]
+  let t₁ : B₁.val := absolutelyIntegrallyClosedSubrings.adjoinChartGen B t
+  let t₂ : B₂.val := absolutelyIntegrallyClosedSubrings.adjoinChartGen B t⁻¹
+  have ht₁_val : (t₁ : K) = t := absolutelyIntegrallyClosedSubrings.coe_adjoinChartGen B t
+  have ht₂_val : (t₂ : K) = t⁻¹ := absolutelyIntegrallyClosedSubrings.coe_adjoinChartGen B t⁻¹
   let : Algebra B.val B₁.val := (Subring.inclusion h_split.lt_left.le).toAlgebra
   let : Algebra B.val B₂.val := (Subring.inclusion h_split.lt_right.le).toAlgebra
   let : Algebra B.val B₃.val :=
