@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commute.Hom
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
@@ -22,8 +23,8 @@ counterpart of that refinement: for a distributive action on an additive monoid 
 Mathlib's `MulAction`s to `DistribMulAction`s on `FixedPoints.addSubmonoid H M`, records the
 coercion lemmas that characterise the two actions on the `AddSubgroup` carrier, computes the fixed
 points of `⊥` and `⊤`, and supplies the inclusion and map API for additive fixed points. It also
-compares the fixed points of related actions: restriction along a map of monoids and componentwise
-actions on products.
+compares the fixed points of related actions: restriction along a map of monoids, componentwise
+actions on products, and successive versus joint fixed points of a product action on a group.
 
 Nothing here is specific to topology or cohomology. The topology of these actions and pairings is
 developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
@@ -60,6 +61,10 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `Subgroup.fixedPointsAddSubmonoidPairing` and `Subgroup.fixedPointsPairing`: the pairings induced
   on the fixed points of an equivariant biadditive pairing, with a commutative target, for additive
   monoids and additive groups respectively.
+* `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
+  `MonoidHom.fixedFirstOfSecondMulEquiv`: for a product action `φ : P × E →* MulAut Γ`, the
+  first factor acts on the fixed subgroup of the second, and its fixed points there are the
+  fixed points `MonoidHom.fixedProductSubgroup` of the joint action.
 -/
 
 public section
@@ -526,3 +531,122 @@ theorem fixedPointsPairing_quotient_smul (H : Subgroup G) [H.Normal] (μ : M →
 end PairingAddGroup
 
 end Subgroup
+
+namespace MonoidHom
+
+section ProductAction
+
+variable {Γ P E : Type*} [Group Γ] [Monoid P] [Monoid E] (φ : P × E →* MulAut Γ)
+
+/-- The subgroup of `Γ` fixed by the second factor of a product action of `P × E`. -/
+def fixedSecondSubgroup : Subgroup Γ :=
+  @FixedPoints.subgroup E Γ _ _ (MulDistribMulAction.compHom Γ (φ.comp (inr P E)))
+
+/-- `MonoidHom.fixedSecondSubgroup` is the fixed-point subgroup of the action of `E` through
+`φ.comp (inr P E)`. -/
+theorem fixedSecondSubgroup_def :
+    φ.fixedSecondSubgroup =
+      @FixedPoints.subgroup E Γ _ _ (MulDistribMulAction.compHom Γ (φ.comp (inr P E))) := by
+  rfl
+
+/-- Membership in `MonoidHom.fixedSecondSubgroup` means being fixed by every element of the
+second factor. -/
+@[simp]
+theorem mem_fixedSecondSubgroup (x : Γ) :
+    x ∈ φ.fixedSecondSubgroup ↔ ∀ e : E, φ (1, e) x = x := by
+  let := MulDistribMulAction.compHom Γ (φ.comp (inr P E))
+  rw [fixedSecondSubgroup_def, FixedPoints.mem_subgroup]
+  simp only [MulAction.compHom_smul_def, MulAut.smul_def, comp_apply, inr_apply]
+
+/-- An automorphism commuting with the second factor preserves its fixed subgroup. -/
+private theorem apply_mem_fixedSecondSubgroup {f : MulAut Γ} (hf : ∀ e : E, Commute f (φ (1, e)))
+    {x : Γ} (hx : x ∈ φ.fixedSecondSubgroup) : f x ∈ φ.fixedSecondSubgroup := by
+  rw [mem_fixedSecondSubgroup] at hx ⊢
+  intro e
+  rw [← MulAut.mul_apply, ← (hf e).eq, MulAut.mul_apply, hx e]
+
+/-- The first factor of a product action acts on the fixed subgroup of the second factor. -/
+def firstFactorActionOnFixed : P →* MulAut φ.fixedSecondSubgroup where
+  toFun p :=
+    { toFun x := ⟨φ (p, 1) x, φ.apply_mem_fixedSecondSubgroup
+        (fun e ↦ Commute.map (commute_inl_inr p e) φ) x.property⟩
+      invFun x := ⟨(φ (p, 1)).symm x, φ.apply_mem_fixedSecondSubgroup
+        (fun e ↦ (Commute.map (commute_inl_inr p e) φ).inv_left) x.property⟩
+      left_inv x := Subtype.ext ((φ (p, 1)).symm_apply_apply x)
+      right_inv x := Subtype.ext ((φ (p, 1)).apply_symm_apply x)
+      map_mul' x y := Subtype.ext (map_mul (φ (p, 1)) (x : Γ) y) }
+  map_one' := by
+    ext x
+    simp [← Prod.one_eq_mk]
+  map_mul' p q := by
+    ext x
+    simp only [MulEquiv.coe_mk, Equiv.coe_fn_mk, MulAut.mul_apply]
+    rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, one_mul]
+
+/-- `MonoidHom.firstFactorActionOnFixed` acts through the product action on the underlying
+elements of `Γ`. -/
+@[simp]
+theorem coe_firstFactorActionOnFixed_apply (p : P) (x : φ.fixedSecondSubgroup) :
+    (φ.firstFactorActionOnFixed p x : Γ) = φ (p, 1) x := by
+  rfl
+
+/-- The subgroup of `Γ` fixed by the joint action of both factors of a product action. -/
+def fixedProductSubgroup : Subgroup Γ :=
+  @FixedPoints.subgroup (P × E) Γ _ _ (MulDistribMulAction.compHom Γ φ)
+
+/-- `MonoidHom.fixedProductSubgroup` is the fixed-point subgroup of the action of `P × E`
+through `φ`. -/
+theorem fixedProductSubgroup_def :
+    φ.fixedProductSubgroup =
+      @FixedPoints.subgroup (P × E) Γ _ _ (MulDistribMulAction.compHom Γ φ) := by
+  rfl
+
+/-- Membership in `MonoidHom.fixedProductSubgroup` means being fixed by every element of
+`P × E`. -/
+@[simp]
+theorem mem_fixedProductSubgroup (x : Γ) :
+    x ∈ φ.fixedProductSubgroup ↔ ∀ pe : P × E, φ pe x = x := by
+  let := MulDistribMulAction.compHom Γ φ
+  rw [fixedProductSubgroup_def, FixedPoints.mem_subgroup]
+  simp only [MulAction.compHom_smul_def, MulAut.smul_def]
+
+/-- Taking the fixed points of the second factor and then of the first factor gives the
+fixed subgroup of the product action. -/
+def fixedFirstOfSecondMulEquiv :
+    @FixedPoints.subgroup P φ.fixedSecondSubgroup _ _
+      (MulDistribMulAction.compHom _ φ.firstFactorActionOnFixed) ≃* φ.fixedProductSubgroup := by
+  letI := MulDistribMulAction.compHom φ.fixedSecondSubgroup φ.firstFactorActionOnFixed
+  have hfirst (t : FixedPoints.subgroup P φ.fixedSecondSubgroup) (p : P) :
+      φ (p, 1) (t : Γ) = t := by
+    rw [← coe_firstFactorActionOnFixed_apply, ← MulAut.smul_def, ← MulAction.compHom_smul_def,
+      (FixedPoints.mem_subgroup P _ _).1 t.property p]
+  exact
+    { toFun t := ⟨t, (φ.mem_fixedProductSubgroup _).2 fun pe ↦ by
+        rw [← Prod.fst_mul_snd pe, map_mul, MulAut.mul_apply,
+          (φ.mem_fixedSecondSubgroup _).1 (t : φ.fixedSecondSubgroup).property, hfirst]⟩
+      invFun t := ⟨⟨t, (φ.mem_fixedSecondSubgroup _).2 fun e ↦
+          (φ.mem_fixedProductSubgroup _).1 t.property (1, e)⟩,
+        (FixedPoints.mem_subgroup P _ _).2 fun p ↦ Subtype.ext <| by
+          rw [MulAction.compHom_smul_def, MulAut.smul_def, coe_firstFactorActionOnFixed_apply]
+          exact (φ.mem_fixedProductSubgroup _).1 t.property (p, 1)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_mul' _ _ := Subtype.ext (by simp only [Subgroup.coe_mul]) }
+
+/-- `MonoidHom.fixedFirstOfSecondMulEquiv` keeps the underlying element of `Γ`. -/
+@[simp]
+theorem coe_fixedFirstOfSecondMulEquiv_apply
+    (t : @FixedPoints.subgroup P φ.fixedSecondSubgroup _ _
+      (MulDistribMulAction.compHom _ φ.firstFactorActionOnFixed)) :
+    (φ.fixedFirstOfSecondMulEquiv t : Γ) = ((t : φ.fixedSecondSubgroup) : Γ) := by
+  rfl
+
+/-- The inverse of `MonoidHom.fixedFirstOfSecondMulEquiv` keeps the underlying element of `Γ`. -/
+@[simp]
+theorem coe_fixedFirstOfSecondMulEquiv_symm_apply (t : φ.fixedProductSubgroup) :
+    ((φ.fixedFirstOfSecondMulEquiv.symm t : φ.fixedSecondSubgroup) : Γ) = t := by
+  rfl
+
+end ProductAction
+
+end MonoidHom
