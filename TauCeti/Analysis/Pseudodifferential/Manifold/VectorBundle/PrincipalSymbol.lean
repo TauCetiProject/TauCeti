@@ -121,6 +121,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
   `TauCeti.sectionClassicalPrincipalSymbol_smul_covector`: homogeneity in the covector.
 * `TauCeti.sectionClassicalPrincipalSymbol_id`, `TauCeti.isSectionClassicalElliptic_id`: the
   identity of `Γ(E)` has principal symbol the identity of `E_x` and is elliptic of order `0`.
+* `TauCeti.isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id`: an operator
+  whose principal symbol is a nowhere vanishing scalar times the identity is elliptic.
 * `TauCeti.sectionClassicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators`: the principal
   symbol of a differential operator at `df_x` is `i ^ k / k!` times its `k`-fold commutator with
   `f`, evaluated at `x`.
@@ -881,6 +883,18 @@ theorem isSectionClassicalElliptic_id :
     IsSectionClassicalElliptic 0 (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) := fun x ξ hξ ↦ by
   rw [sectionClassicalPrincipalSymbol_id x hξ]
+  exact Function.bijective_id
+
+omit [FiniteDimensional ℂ W] in
+/-- **Scalar principal symbols.** An operator `Λ : Γ(E) → Γ(E)` whose principal symbol is
+`σ_m(Λ)(x, ξ) = a(x, ξ) • 1` for a scalar function `a` vanishing at no nonzero covector is
+elliptic. -/
+theorem isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id
+    {Λ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hΛ : ∀ x ξ, sectionClassicalPrincipalSymbol m Λ x ξ = a x ξ • LinearMap.id)
+    (ha : ∀ x ξ, ξ ≠ 0 → a x ξ ≠ 0) : IsSectionClassicalElliptic m Λ := fun x ξ hξ ↦ by
+  rw [hΛ, LinearMap.bijective_smul_iff (isUnit_iff_ne_zero.2 (ha x ξ hξ))]
   exact Function.bijective_id
 
 /-! ### Differential operators and their geometric principal symbols -/

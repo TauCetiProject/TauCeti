@@ -92,6 +92,10 @@ Neumann series.
   symbols are smooth homogeneous symbols.
 * `TauCeti.ker_sectionClassicalPrincipalSymbolLinearMap`: the kernel of the principal symbol map
   is the operators of order `m - 1`.
+* `TauCeti.smul_mem_sectionHomogeneousCotangentSymbols`,
+  `TauCeti.smul_id_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous scalar function
+  `a` of degree `m` times a smooth homogeneous symbol of degree `m'` is one of degree `m + m'`; in
+  particular `a • 1_E` is a smooth homogeneous `Hom(E, E)`-valued symbol of degree `m`.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
@@ -169,6 +173,23 @@ theorem mem_sectionHomogeneousCotangentSymbols_iff
           ℓ (t'.continuousLinearMapAt ℂ x (s x ξ (t.symm x v)))) ∈
             homogeneousCotangentSymbols n M m :=
   Iff.rfl
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Scalar multiples of homogeneous symbols.** If `a` is a smooth positively homogeneous function
+of degree `m` on the cotangent bundle and `s` a smooth positively homogeneous `Hom(E, F)`-valued
+symbol of degree `m'`, then `(x, ξ) ↦ a(x, ξ) s(x, ξ)` is a smooth positively homogeneous
+`Hom(E, F)`-valued symbol of degree `m + m'`. -/
+theorem smul_mem_sectionHomogeneousCotangentSymbols {m' : ℝ}
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (ha : a ∈ homogeneousCotangentSymbols n M m)
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m') :
+    (fun x ξ ↦ a x ξ • s x ξ) ∈ sectionHomogeneousCotangentSymbols n V E W F (m + m') :=
+  fun t _ ψ hψ v t' _ χ hχ ℓ ↦ by
+    convert mul_mem_homogeneousCotangentSymbols ha (hs t ψ hψ v t' χ hχ ℓ) using 1
+    ext x ξ
+    simp only [LinearMap.smul_apply, map_smul, smul_eq_mul]
+    ring
 
 /-! ### The inverse of a bijective symbol -/
 
@@ -425,6 +446,28 @@ theorem sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols :
       funext fun x ↦ funext fun ξ ↦ sectionClassicalPrincipalSymbol_of_notMem hP x ξ
     rw [h0]
     exact zero_mem _
+
+omit [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Scalar symbols act on every bundle.** If `a` is a smooth positively homogeneous function of
+degree `m` on the cotangent bundle, then `(x, ξ) ↦ a(x, ξ) • 1_{E_x}` is a smooth positively
+homogeneous `Hom(E, E)`-valued symbol of degree `m`: it is `a` times the principal symbol of the
+identity, which is `1` at nonzero covectors, while `a` vanishes at the zero covector. -/
+theorem smul_id_mem_sectionHomogeneousCotangentSymbols
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (ha : a ∈ homogeneousCotangentSymbols n M m) :
+    (fun x ξ ↦ a x ξ • (LinearMap.id : E x →ₗ[ℂ] E x)) ∈
+      sectionHomogeneousCotangentSymbols n V E V E m := by
+  have h := smul_mem_sectionHomogeneousCotangentSymbols ha
+    (sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols (m := 0)
+      (P := (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)))
+  rw [add_zero] at h
+  convert h using 1
+  ext x ξ : 2
+  by_cases hξ : ξ = 0
+  · simp [hξ, (mem_homogeneousCotangentSymbols_iff.1 ha).1 x]
+  · rw [sectionClassicalPrincipalSymbol_id x hξ]
 
 /-! ### The principal symbol map -/
 
