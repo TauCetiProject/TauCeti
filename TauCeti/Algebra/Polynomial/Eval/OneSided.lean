@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Polynomial.Eval.Sign
 public import TauCeti.Algebra.Polynomial.LinearFactor
 public import TauCeti.Algebra.Polynomial.Thom.Basic
 public import TauCeti.Data.Nat.Factorial.NatCast
-public import TauCeti.Analysis.Polynomial.SignRight
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Polynomial.SignRight
 import Mathlib.Topology.Algebra.Order.Field
