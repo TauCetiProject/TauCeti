@@ -142,13 +142,10 @@ theorem semilinearMapEquivFun_symm_apply_basis (v : ι → M') (i : ι) :
 vector `x : M`. -/
 theorem semilinearMapEquivFun_symm_apply (v : ι → M') (x : M) :
     (b.semilinearMapEquivFun K σ).symm v x = (b.repr x).sum fun i r ↦ σ r • v i := by
-  let _ : Module R M' := Module.compHom M' σ
-  have hM' : ∀ (a : R) (m : M'), a • m = σ a • m := fun a m ↦
-    MulAction.compHom_smul_def σ.toMonoidHom a m
-  have _ : SMulCommClass R K M' :=
-    ⟨fun r k m ↦ by rw [hM', hM', smul_comm]⟩
-  simpa only [semilinearMapEquivFun, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearMap.semilinearEquivLinearOfCompHom_symm_apply, hM'] using b.constr_apply K v x
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
+  rw [Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smulₛₗ, semilinearMapEquivFun_symm_apply_basis]
 
 end SemilinearMapEquivFun
 

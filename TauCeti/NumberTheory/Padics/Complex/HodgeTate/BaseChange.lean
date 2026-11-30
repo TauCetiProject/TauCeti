@@ -76,16 +76,8 @@ private theorem hodgeTateMaps.baseChangeLift_apply (γ' : R' →+* ℂ_[p])
     [RingHomCompTriple (algebraMap R R') γ' γ] (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
     (f : T →ₛₗ[γ] ℂ_[p]) (x : T) :
     hodgeTateMaps.baseChangeLift γ' h hbc f (h x) = f x := by
-  let _ : Module R' ℂ_[p] := Module.compHom ℂ_[p] γ'
-  let _ : Module R ℂ_[p] := Module.compHom ℂ_[p] (algebraMap R R')
-  have _ : IsScalarTower R R' ℂ_[p] := IsScalarTower.of_compHom R R' ℂ_[p]
-  have hcompat : ∀ (r : R) (c : ℂ_[p]), r • c = γ r • c := fun r c ↦ by
-    rw [MulAction.compHom_smul_def (algebraMap R R').toMonoidHom,
-      MulAction.compHom_smul_def γ'.toMonoidHom]
-    exact congrArg (· • c)
-      (RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ))
-  simpa only [baseChangeLift, LinearMap.coe_toSemilinearMapOfCompHom,
-    LinearMap.coe_toLinearMapOfCompHom] using hbc.lift_eq (f.toLinearMapOfCompHom hcompat) x
+  simp only [baseChangeLift, LinearMap.coe_toSemilinearMapOfCompHom, hbc.lift_eq,
+    LinearMap.coe_toLinearMapOfCompHom]
 
 /-- Extension of scalars for Hodge–Tate weight spaces: if `h : T →ₗ[R] T'` is a base change to
 `R'` (`IsBaseChange R' h`), with compatible scalar maps `γ = γ'.comp (algebraMap R R')`
