@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.RationalPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.SchemeMap
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Map
 import Mathlib.CategoryTheory.Comma.Over.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Torsor
 
