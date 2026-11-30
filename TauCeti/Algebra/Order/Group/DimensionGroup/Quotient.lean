@@ -243,6 +243,12 @@ theorem lift_mk (I : OrderIdeal G) (f : G →+o H) (hf : ∀ x ∈ I, f x = 0) (
     lift I f hf (mk I x) = f x := by
   rfl
 
+@[simp]
+theorem lift_comp_mk (I : OrderIdeal G) (f : G →+o H) (hf : ∀ x ∈ I, f x = 0) :
+    (lift I f hf).comp (mk I) = f := by
+  ext x
+  exact lift_mk I f hf x
+
 /-- Two monotone homomorphisms out of `G ⧸ I` agree when their compositions with `mk I` agree. -/
 @[ext 1100]
 theorem hom_ext {I : OrderIdeal G} ⦃f g : (G ⧸ I) →+o H⦄
@@ -287,9 +293,8 @@ theorem factor_mk {I J : OrderIdeal G} (hIJ : I ≤ J) (x : G) :
 
 @[simp]
 theorem factor_comp_mk {I J : OrderIdeal G} (hIJ : I ≤ J) :
-    (factor hIJ).comp (mk I) = mk J := by
-  ext x
-  simp
+    (factor hIJ).comp (mk I) = mk J :=
+  lift_comp_mk I (mk J) _
 
 end UniversalProperty
 
