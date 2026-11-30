@@ -231,11 +231,6 @@ theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsAdic J) : IsAdic (I * J) := by
   rw [pow_succ']
   exact Ideal.mul_mono_right hn
 
-/-- A positive power of an ideal of definition is an ideal of definition. -/
-theorem pow (hI : IsAdic I) {m : ℕ} (hm : m ≠ 0) : IsAdic (I ^ m) :=
-  hI.isAdic_iff_isOpen_and_exists_pow_le.mpr ⟨hI.isOpen_pow m, 1, by
-    simpa using Ideal.pow_le_self hm⟩
-
 /-- A continuous ring homomorphism carries some positive power of an ideal of definition of its
 source into any open ideal of its target. -/
 theorem exists_pow_succ_le_comap {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal S}
