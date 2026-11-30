@@ -26,15 +26,17 @@ even when the grid extends beyond `t`. Together these identify the finite-grid i
 native predictable `L²` norm used for completion, without introducing an integral operator or
 assuming that the general stochastic integral exists.
 
-At an arbitrary observation time `t`, the `L²(P)` norm of the elementary integral equals the
-`L²` norm of its holding for Lebesgue time on `(0,t]` times `P`
-(`TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains`, and for two grids
-`eLpNorm_simpleGains_sub`); the grid may extend beyond `t`. This is the form used to show that
-elementary integrals of `L²`-approximating holdings are Cauchy in `L²(P)` at every time.
-
-Both isometries require a nondecreasing grid (`MonotoneOn τ (Set.Iic n)`), which may be empty or
+For two grids, `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains_sub` identifies
+the `L²(P)` distance between two elementary Brownian integrals at time `t` with the `L²` distance
+between their holdings against `(timeMeasure t).prod P`, even when the grids extend beyond `t`.
+These isometries require nondecreasing grids (`MonotoneOn τ (Set.Iic n)`), which may be empty or
 have repeated dates; heights need only be square integrable and measurable at their left endpoints,
 and Brownian path regularity and usual conditions on the filtration are not needed.
+
+Under an almost sure path-continuity hypothesis on `W`,
+`TauCeti.Probability.IsFilteredPreBrownianReal.exists_martingale_simpleGains_eq_on_Iic` shows that
+clipped square-integrable heights realize the gains of any left-measurable simple holding in
+`L²((timeMeasure T).prod P)` on `[0, T]` as an almost surely continuous martingale.
 
 ## References
 
