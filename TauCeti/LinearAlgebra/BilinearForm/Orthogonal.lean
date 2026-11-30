@@ -10,10 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.Algebra.DirectSum.Module
-import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
-import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -108,6 +105,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.restrict_nondegenerate_iff_disjoint_orthogonal`: for a reflexive form, a
   restriction is nondegenerate exactly when the submodule meets its orthogonal complement in zero,
   in any dimension.
+* `LinearMap.BilinForm.IsRefl.orthogonal_eq_ker_of_sup_eq_top`: a submodule spanning the ambient
+  module together with the kernel of a reflexive form has orthogonal complement equal to the kernel.
 * `LinearMap.BilinForm.IsRefl.nondegenerate_restrict_of_isCompl_ker`: a reflexive form is
   nondegenerate on every complement of its kernel.
 * `LinearMap.IsRefl.apply_add_add_of_mem`: a reflexive form splits on `W + W^⊥`.
@@ -392,6 +391,14 @@ namespace LinearMap.BilinForm
 
 variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
 
+/-- For a reflexive form, a submodule spanning the module together with the kernel has
+orthogonal complement equal to the kernel. -/
+theorem IsRefl.orthogonal_eq_ker_of_sup_eq_top {B : LinearMap.BilinForm K V}
+    (hB : B.IsRefl) {W : Submodule K V} (hW : W ⊔ LinearMap.ker B = ⊤) :
+    B.orthogonal W = LinearMap.ker B := by
+  rw [orthogonal, ← Submodule.orthogonalBilin_sup_ker B W, hW, ← orthogonal,
+    B.orthogonal_top_eq_ker hB]
+
 /-- Adjoining a vector whose self-pairing is a right non-zero-divisor from the orthogonal complement
 of a left-separating subspace preserves nondegeneracy. -/
 theorem restrict_nondegenerate_sup_span_singleton
@@ -469,12 +476,9 @@ complement of the kernel is nondegenerate. This extends
 `LinearMap.IsSymm.nondegenerate_restrict_of_isCompl_ker` from symmetric to reflexive forms. -/
 theorem IsRefl.nondegenerate_restrict_of_isCompl_ker {B : LinearMap.BilinForm R M}
     (hB : B.IsRefl) {W : Submodule R M} (hW : IsCompl W (LinearMap.ker B)) :
-    (B.restrict W).Nondegenerate := by
-  -- Since `W ⊔ ker B = ⊤`, the orthogonal complement of `W` is that of `⊤`, namely `ker B`.
-  have h : B.orthogonal W = LinearMap.ker B := by
-    rw [orthogonal, ← Submodule.orthogonalBilin_sup_ker B W, hW.sup_eq_top, ← orthogonal,
-      B.orthogonal_top_eq_ker hB]
-  exact B.nondegenerate_restrict_of_disjoint_orthogonal hB (h ▸ hW.disjoint)
+    (B.restrict W).Nondegenerate :=
+  B.nondegenerate_restrict_of_disjoint_orthogonal hB
+    (hB.orthogonal_eq_ker_of_sup_eq_top hW.sup_eq_top ▸ hW.disjoint)
 
 /-- A submodule with perfect flipped restricted pairing is complementary to its right orthogonal
 complement. -/

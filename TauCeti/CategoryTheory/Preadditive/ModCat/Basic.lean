@@ -19,7 +19,7 @@ additive functors `C ⥤ AddCommGrpCat` are the objects of `ModCat Cᵒᵖ`. For
 `ModCat (SingleObj Aᵐᵒᵖ)` is the category of left `A`-modules.
 
 The additive functors contain zero and are closed under kernels, cokernels, and the limits and
-colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor.lean`). Mathlib's
+colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor/Basic.lean`). Mathlib's
 `CategoryTheory/Abelian/Subcategory.lean` then makes `ModCat C` abelian, and it has every shape of
 colimit that `AddCommGrpCat.{w}` has.
 
@@ -79,6 +79,10 @@ example {J : Type*} [Category J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
   inferInstance
 
 namespace ModCat
+
+/-- Finite products in the abelian category of additive modules are biproducts. -/
+instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
+  HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`

@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
+import TauCeti.MeasureTheory.VectorMeasure.WithDensity
+
+/-!
+# Duality of Bochner spaces gives the Radon–Nikodým property of the dual
+
+Let `X` be a normed space over `𝕜 = ℝ` or `ℂ`, let `μ` be a σ-finite measure and let `p, q` be
+Hölder conjugate exponents. The integral pairing
+
+`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) →L[𝕜] (Lᵖ(μ; X))⋆`, `g ↦ (f ↦ ∫ g s (f s) dμ)`,
+
+is an isometry, so it identifies `L^q(μ; X⋆)` with a closed subspace of the dual of `Lᵖ(μ; X)`.
+This file proves that if it is onto, then the dual `X⋆` has the Radon–Nikodým property with
+respect to `μ` (`TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`). For `1 ≤ p < ∞`
+this is the converse of the representation of functionals on `Lᵖ(μ; X)` by `X⋆`-valued densities
+when `X⋆` has the Radon–Nikodým property. The implication from surjectivity to the Radon–Nikodým
+property proved here also holds at `p = ∞`, and `X` need not be complete.
+
+The proof turns a vector measure into a functional. Let `m` be an `X⋆`-valued vector measure of
+finite variation `|m| ≪ μ`. Since `|m|` and `μ` are σ-finite, the space is exhausted by measurable
+sets `U n` of finite measure on which `|m| ≤ n • μ`
+(`MeasureTheory.Measure.exists_monotone_restrict_le_smul_restrict`). On such a set `s`, with
+`|m| ≤ C • μ` there, the set function `t ↦ m (t ∩ s)` is dominated by `C • μ`, so
+`MeasureTheory.L1.setToL1'` extends `𝟙_t x ↦ m (t ∩ s) x` to a bounded functional on
+`L¹(μ|_s; X)`. Composing with the restriction `Lᵖ(μ; X) → Lᵖ(μ|_s; X)` and the inclusion
+`Lᵖ(μ|_s; X) ⊆ L¹(μ|_s; X)`, valid because `μ s < ∞`, gives a functional `Φ` on `Lᵖ(μ; X)`. If
+`Φ = bochnerDualMap g`, then `m (t ∩ s) x = ∫_{t ∩ s} g(·) x dμ` for all `t` and `x`, so `g` is a
+density of `m` on `s`. The densities on the sets `U n` glue to a single integrable density
+(`MeasureTheory.VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict`).
+
+The σ-finiteness of `μ` cannot be dropped for `p < ∞`: if `μ` gives a single point infinite mass,
+then `Lᵖ(μ; X) = 0` and the pairing is onto, but a vector measure on that point with a nonzero
+value has no integrable density.
+
+## Main results
+
+* `MeasureTheory.VectorMeasure.exists_strongDual_apply_indicatorConstLp_eq`: an `X⋆`-valued
+  vector measure dominated by `C • μ` on a set `s` of finite measure defines a functional on
+  `Lᵖ(μ; X)` sending `𝟙_t x` to `m (t ∩ s) x`.
+* `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`: for a σ-finite measure `μ`,
+  surjectivity of the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` implies that `X⋆` has the
+  Radon–Nikodým property with respect to `μ`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Theorem 1.3.10.
+* J. Diestel and J. J. Uhl, Jr., *Vector Measures*, Mathematical Surveys 15, American Mathematical
+  Society, 1977, Chapter IV, §1.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped ENNReal NNReal
+
+variable {𝕜 S X : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S}
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+namespace MeasureTheory.VectorMeasure
+
+/-- An `X⋆`-valued vector measure `m` with `‖m (t ∩ s)‖ ≤ C μ (t ∩ s)` for every measurable `t`,
+on a measurable set `s` of finite measure, defines a functional `Φ` on `Lᵖ(μ; X)` with
+`Φ (𝟙_t x) = m (t ∩ s) x` for every measurable set `t` of finite measure and every `x`. -/
+theorem exists_strongDual_apply_indicatorConstLp_eq
+    (m : VectorMeasure S (StrongDual 𝕜 X)) {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    {C : ℝ≥0} (hC : ∀ t, MeasurableSet t → ‖m (t ∩ s)‖ₑ ≤ C * μ (t ∩ s)) :
+    ∃ Φ : StrongDual 𝕜 (Lp X p μ), ∀ (t : Set S) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : X),
+      Φ (indicatorConstLp p ht hμt x) = m (t ∩ s) x := by
+  -- `MeasureTheory.L1.setToL1'` extends real-linear set functions, so view `X` as a real space.
+  let _ : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  -- The set function `t ↦ m (t ∩ s)`, as real-linear maps `X → 𝕜`, is dominated by `C • μ|_s`.
+  set T : Set S → X →L[ℝ] 𝕜 := fun t ↦ (m.restrict s t).restrictScalars ℝ with hT_def
+  have hT : DominatedFinMeasAdditive (μ.restrict s) T C := by
+    refine ⟨fun t u ht hu _ _ htu ↦ ?_, fun t ht _ ↦ ?_⟩
+    · simp [hT_def, (m.restrict s).of_union htu ht hu]
+    · have hle : ‖m.restrict s t‖ₑ ≤ C * μ.restrict s t := by
+        rw [VectorMeasure.restrict_apply _ hs ht, Measure.restrict_apply ht]
+        exact hC t ht
+      rw [ContinuousLinearMap.norm_restrictScalars, ← toReal_eNorm, measureReal_def,
+        ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
+      exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)) hle
+  have h_smul : ∀ (c : 𝕜) (t : Set S) (x : X), T t (c • x) = c • T t x := fun c t x ↦ by
+    simp [hT_def]
+  -- Restrict to `s`, lower the exponent to `1`, and apply the extension of `T`.
+  refine ⟨(L1.setToL1' 𝕜 hT h_smul).comp ((Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)).comp
+    (LpToLpRestrictCLM S X 𝕜 μ p s)), fun t ht hμt x ↦ ?_⟩
+  have hμt' : μ.restrict s t ≠ ∞ := measure_ne_top _ _
+  have hind : Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)
+      (LpToLpRestrictCLM S X 𝕜 μ p s (indicatorConstLp p ht hμt x)) =
+      indicatorConstLp 1 ht hμt' x := by
+    refine Lp.ext ?_
+    rw [Lp.coeFn_ofExponentLEL]
+    exact ((LpToLpRestrictCLM_coeFn 𝕜 s _).trans (ae_restrict_of_ae indicatorConstLp_coeFn)).trans
+      indicatorConstLp_coeFn.symm
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hind,
+    ← L1.setToL1_eq_setToL1' hT h_smul, L1.setToL1_indicatorConstLp hT ht hμt' x]
+  simp [hT_def, VectorMeasure.restrict_apply _ hs ht]
+
+end MeasureTheory.VectorMeasure
+
+namespace TauCeti
+
+variable [q.HolderConjugate p]
+
+/-- If the integral pairing with `g ∈ L^q(μ; X⋆)` takes `𝟙_t x` to `m (t ∩ s) x` for every
+measurable set `t` of finite measure and every `x`, for a measurable set `s` of finite measure, then
+`g` is a density of the restriction of `m` to `s`. -/
+private theorem restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorConstLp
+    (m : VectorMeasure S (StrongDual 𝕜 X)) {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (g : Lp (StrongDual 𝕜 X) q μ)
+    (hg : ∀ (t : Set S) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : X),
+      bochnerDualMap 𝕜 X μ p q g (indicatorConstLp p ht hμt x) = m (t ∩ s) x) :
+    m.restrict s = (μ.restrict s).withDensityᵥ g := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  have hgi : IntegrableOn g s μ := ((Lp.memLp g).restrict s).integrable Fact.out
+  refine VectorMeasure.ext fun t ht ↦ ?_
+  have hts : MeasurableSet (t ∩ s) := ht.inter hs
+  rw [VectorMeasure.restrict_apply _ hs ht, withDensityᵥ_apply hgi ht, Measure.restrict_restrict ht]
+  ext x
+  have hμts : μ (t ∩ s) ≠ ∞ := measure_inter_ne_top_of_right_ne_top hμs
+  have hgx := hg (t ∩ s) hts hμts x
+  rw [inter_assoc, inter_self,
+    bochnerDualMap_apply_of_ae_eq (Filter.EventuallyEq.refl _ _) indicatorConstLp_coeFn] at hgx
+  rw [ContinuousLinearMap.integral_apply (hgi.mono_set inter_subset_right) x, ← hgx,
+    ← integral_indicator hts]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
+  by_cases hy : y ∈ t ∩ s <;> simp [hy]
+
+/-- **Duality of Bochner spaces gives the Radon–Nikodým property of the dual.** If, for a σ-finite
+measure `μ` and Hölder conjugate exponents `p, q`, every functional on `Lᵖ(μ; X)` is the integral
+pairing with some `g ∈ L^q(μ; X⋆)`, then `X⋆` has the Radon–Nikodým property with respect to
+`μ`. -/
+theorem hasRNPWith_strongDual_of_bochnerDualMap_surjective [SigmaFinite μ]
+    (hJ : Function.Surjective (bochnerDualMap 𝕜 X μ p q)) :
+    HasRNPWith (StrongDual 𝕜 X) μ := by
+  rw [hasRNPWith_def]
+  intro m _ hac
+  -- Exhaust the space by sets `U n` of finite measure on which `|m| ≤ n • μ`.
+  obtain ⟨U, -, hU, hcover, hμU, -, hle⟩ :=
+    Measure.exists_monotone_restrict_le_smul_restrict (μ := μ) (ν := m.variation) hac
+  have hbound (n : ℕ) (t : Set S) (ht : MeasurableSet t) :
+      ‖m (t ∩ U n)‖ₑ ≤ (n : ℝ≥0) * μ (t ∩ U n) := by
+    calc ‖m (t ∩ U n)‖ₑ ≤ m.variation (t ∩ U n) := m.eNorm_measure_le_variation _
+      _ = m.variation.restrict (U n) t := (Measure.restrict_apply ht).symm
+      _ ≤ ((n : ℝ≥0∞) • μ.restrict (U n)) t := hle n t
+      _ = (n : ℝ≥0) * μ (t ∩ U n) := by simp [Measure.restrict_apply ht]
+  -- On each `U n`, the vector measure gives a functional, represented by some `g n`.
+  choose Φ hΦ using fun n ↦ m.exists_strongDual_apply_indicatorConstLp_eq (p := p) (hU n)
+    (hμU n).ne (hbound n)
+  choose g hg using fun n ↦ hJ (Φ n)
+  -- Each `g n` is a density of `m` on `U n`, and these densities glue.
+  exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hU hcover fun n ↦
+    restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorConstLp m (hU n) (hμU n).ne (g n)
+      fun t ht hμt x ↦ by rw [hg n, hΦ n]
+
+end TauCeti
