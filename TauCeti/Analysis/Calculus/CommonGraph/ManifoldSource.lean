@@ -66,7 +66,7 @@ theorem exists_isGraphPresentation_subset_of_isInteriorPoint {Φ : N → WithLp 
   let ν : WithLp 2 (E × ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.snd ℝ E ℝ).comp
       (WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ).toContinuousLinearMap
-  set pr : N → E := fun y ↦ (WithLp.ofLp (Φ y)).1 with hpr_def
+  set pr : N → E := fun y ↦ (WithLp.ofLp (Φ y)).1
   have hpr : ContMDiff J 𝓘(ℝ, E) n pr := π.contMDiff.comp hΦ
   have hd (v : TangentSpace J y₀) :
       mfderiv J 𝓘(ℝ, E) pr y₀ v = (WithLp.ofLp (mvfderiv J Φ y₀ v)).1 :=
@@ -177,7 +177,7 @@ theorem exists_common_isGraphPresentation_of_le_of_isInteriorPoint
   obtain ⟨V₂, hV₂W, hV₂, haV₂, D₂, hD₂, u₂, hu₂, hG₂⟩ :=
     exists_isGraphPresentation_subset_of_isInteriorPoint hn hΦ₂ hy₂ hbij₂ (hW₂.mem_nhds hy₂W₂)
   set x₀ : E := (WithLp.ofLp (Φ₁ y₁)).1 with hx₀
-  set t₀ : ℝ := (WithLp.ofLp (Φ₁ y₁)).2 with ht₀
+  set t₀ : ℝ := (WithLp.ofLp (Φ₁ y₁)).2
   have hx₀₂ : (WithLp.ofLp (Φ₂ y₂)).1 = x₀ := by rw [hx₀, hp]
   have hx₀D₁ : x₀ ∈ D₁ := hG₁.mapsTo haV₁
   have hx₀D₂ : x₀ ∈ D₂ := hx₀₂ ▸ hG₂.mapsTo haV₂
