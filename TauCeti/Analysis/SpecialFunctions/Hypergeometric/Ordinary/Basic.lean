@@ -92,6 +92,12 @@ theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] 
       FormalMultilinearSeries.ofScalarsSum (ordinaryHypergeometricCoefficient a b c) :=
   rfl
 
+/-- The `0`-th hypergeometric coefficient `(a)₀ (b)₀ / ((c)₀ 0!)` is `1`. -/
+@[simp]
+theorem ordinaryHypergeometricCoefficient_zero {K : Type*} [Field K] (a b c : K) :
+    ordinaryHypergeometricCoefficient a b c 0 = 1 := by
+  simp [ordinaryHypergeometricCoefficient]
+
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/
 theorem ordinaryHypergeometricCoefficient_eq_div {K : Type*} [Field K] (a b c : K) (n : ℕ) :

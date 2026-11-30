@@ -6,7 +6,8 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
-import TauCeti.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
 /-!
 # Norm bounds for the denominator-one ordinary hypergeometric series
@@ -56,11 +57,13 @@ theorem norm_ordinaryHypergeometric_one_le {𝕜 : Type*} [RCLike 𝕜] {a b x :
   have hs := hasSum_ordinaryHypergeometric a b 1 hx
   have hgeom : HasSum (fun n : ℕ ↦ ‖x‖ ^ n) (1 - ‖x‖)⁻¹ :=
     hasSum_geometric_of_lt_one (norm_nonneg x) hx
+  have hle : ∀ n : ℕ, ‖ordinaryHypergeometricCoefficient a b 1 n • x ^ n‖ ≤ ‖x‖ ^ n := fun n ↦ by
+    rw [smul_eq_mul, norm_mul, norm_pow]
+    exact mul_le_of_le_one_left (pow_nonneg (norm_nonneg x) n)
+      (norm_ordinaryHypergeometricCoefficient_one_le_one ha hb n)
+  have hnsum : Summable fun n : ℕ ↦ ‖ordinaryHypergeometricCoefficient a b 1 n • x ^ n‖ :=
+    hgeom.summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle
   rw [← hs.tsum_eq, ← hgeom.tsum_eq]
-  refine (norm_tsum_le_tsum_norm hs.summable.norm).trans ?_
-  refine hs.summable.norm.tsum_le_tsum (fun n ↦ ?_) hgeom.summable
-  rw [smul_eq_mul, norm_mul, norm_pow]
-  exact mul_le_of_le_one_left (pow_nonneg (norm_nonneg x) n)
-    (norm_ordinaryHypergeometricCoefficient_one_le_one ha hb n)
+  exact (norm_tsum_le_tsum_norm hnsum).trans (hnsum.tsum_le_tsum hle hgeom.summable)
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.GaussSeries
 import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Analysis.Complex.NegNatTopology
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
@@ -22,9 +22,11 @@ gives the sharp Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ 
 `Complex.norm_digamma_add_sub_digamma_add_le` and
 `Complex.norm_digamma_add_one_sub_digamma_add_le`.
 
-For real arguments, the series yields strict antitonicity and antitonicity of the shifted
-difference `t ↦ ψ(t + b) - ψ(t + a)` and uniform two-sided bounds on shifted differences
-(`Real.digamma_add_sub_digamma_add_le`, `Real.digamma_add_sub_digamma_add_bounds`,
+For real arguments, the series shows that the shifted difference `t ↦ ψ(t + b) - ψ(t + a)` is
+strictly antitone for `a < b` (`Real.strictAntiOn_digamma_add_sub_digamma_add`) and antitone for
+`a ≤ b` (`Real.antitoneOn_digamma_add_sub_digamma_add`), in both cases on `(-a, ∞)`, yielding
+uniform two-sided bounds on shifted differences (`Real.digamma_add_sub_digamma_add_le`,
+`Real.digamma_add_sub_digamma_add_bounds`,
 `Real.antitoneOn_digamma_nat_add_one_sub_digamma_add`,
 `Real.digamma_nat_add_one_sub_digamma_add_bounds`).
 

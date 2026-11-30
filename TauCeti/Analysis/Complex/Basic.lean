@@ -133,6 +133,11 @@ Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particu
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
 lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 `Complex.exists_ball_re_add_ne_neg_natCast_and_lt_iff`).
+
+Points with `0 < Re b` or `-1 < Re z` and `z ≠ 0` avoid `-ℕ` (`Complex.ne_neg_natCast_of_re_pos`,
+`Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`), points with `-1 < Re b` avoid `-ℕ - 1`
+(`Complex.ne_neg_succ_of_neg_one_lt_re`), and a real number avoids `-ℕ` in `ℂ` iff it avoids `-ℕ`
+in `ℝ` (`Complex.forall_ofReal_ne_neg_natCast_iff`).
 -/
 
 public section
@@ -776,6 +781,34 @@ theorem exists_ball_re_add_ne_neg_natCast_and_lt_iff (w₀ : ℂ) {σ : ℝ}
   have h := (hav w hw).2 (-(k : ℝ) - σ) ⟨k, by ring⟩
   simp only [sub_re, neg_re, natCast_re]
   exact ⟨fun _ => by linarith [h.1 (by linarith)], fun _ => by linarith [h.2 (by linarith)]⟩
+
+/-- A complex number with positive real part is not a nonpositive integer. -/
+theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
+    b ≠ -(n : ℂ) := by
+  intro h
+  have heq := congrArg re h
+  simp only [neg_re, natCast_re] at heq
+  linarith [n.cast_nonneg (α := ℝ)]
+
+/-- A complex number with `-1 < b.re` is not a negative integer `-1, -2, …`. -/
+theorem ne_neg_succ_of_neg_one_lt_re {b : ℂ} (hb : -1 < b.re) (m : ℕ) :
+    b ≠ -((m + 1 : ℕ) : ℂ) := by
+  intro hm
+  have hre := congrArg re hm
+  simp only [neg_re, Nat.cast_add, Nat.cast_one, add_re, natCast_re, one_re] at hre
+  linarith [m.cast_nonneg (α := ℝ)]
+
+/-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
+theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
+    (n : ℕ) : z ≠ -(n : ℂ) := by
+  rcases n with _ | k
+  · simpa using hz
+  · exact ne_neg_succ_of_neg_one_lt_re hz₀ k
+
+/-- A real number avoids `-ℕ` in `ℂ` if and only if it avoids `-ℕ` in `ℝ`. -/
+theorem forall_ofReal_ne_neg_natCast_iff {x : ℝ} :
+    (∀ m : ℕ, (x : ℂ) ≠ -(m : ℂ)) ↔ ∀ m : ℕ, x ≠ -(m : ℝ) :=
+  forall_congr' fun _ ↦ by exact_mod_cast Iff.rfl
 
 end Complex
 

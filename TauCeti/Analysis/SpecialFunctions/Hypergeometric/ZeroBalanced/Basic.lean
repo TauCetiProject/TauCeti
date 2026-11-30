@@ -116,7 +116,7 @@ theorem zeroBalancedSeries_zero_right (a : ℂ) :
         (2 * (Complex.digamma 1 - Complex.digamma a)) := by
   simp only [zeroBalancedSeries, zeroBalancedTerm, Complex.log_zero, neg_zero, zero_add]
   rw [tsum_eq_single 0 fun k hk ↦ by simp [zero_pow hk]]
-  simp [ordinaryHypergeometricCoefficient]
+  simp
 
 private theorem norm_coeff_mul_two_mul_digamma_sub_le {b : ℂ} {R : ℝ} (hb : ‖b‖ ≤ R)
     {k : ℕ} (hk : ⌈R⌉₊ + 1 ≤ k) :
@@ -259,8 +259,7 @@ theorem zeroBalancedTail_eq_log_mul_add (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
           2 * (Complex.digamma 1 - Complex.digamma a)) := by
   have hsum := (summable_zeroBalancedSeries a hx).tsum_eq_zero_add
   rw [← zeroBalancedTail_def, tsum_inner_zeroBalanced_eq_split a hx] at hsum
-  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_zero, Polynomial.eval_one,
-    Nat.factorial_zero, Nat.cast_one, inv_one, mul_one, pow_zero, CharP.cast_eq_zero,
+  simp only [ordinaryHypergeometricCoefficient_zero, pow_zero, mul_one, CharP.cast_eq_zero,
     zero_add] at hsum
   linear_combination -hsum
 
@@ -274,8 +273,7 @@ theorem zeroBalancedSeries_eq_add_zeroBalancedTail (a : ℂ) {x : ℂ} (hx : ‖
   rw [zeroBalancedSeries_def, (summable_zeroBalancedSeries a hx).tsum_eq_zero_add,
     ← zeroBalancedTail_def]
   congr 1
-  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_zero, Polynomial.eval_one,
-    Nat.factorial_zero, Nat.cast_one, inv_one, mul_one, pow_zero, CharP.cast_eq_zero,
+  simp only [ordinaryHypergeometricCoefficient_zero, pow_zero, mul_one, CharP.cast_eq_zero,
     zero_add, Complex.digamma_one]
   ring
 
@@ -389,7 +387,7 @@ theorem continuousAt_zeroBalancedTail_zero (a : ℂ) :
           (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * (0 : ℂ) ^ k) -
         2 * (Complex.digamma 1 - Complex.digamma a) = 0 := by
       rw [tsum_eq_single 0 fun k hk ↦ by simp [zero_pow hk]]
-      simp [ordinaryHypergeometricCoefficient]
+      simp
     simpa [h0] using hc
   have hadd := hlog_mul.add hdig_lim
   rw [add_zero] at hadd

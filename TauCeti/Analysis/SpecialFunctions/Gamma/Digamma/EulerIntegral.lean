@@ -22,8 +22,6 @@ proved by dominated convergence from Gauss' series for `digamma`.
 
 * `Real.integral_rpow_sub_one_div_one_sub`: Euler's integral representation
   `∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w) = digamma 1 - digamma a`.
-* `Real.tendsto_integral_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow`: the regularized
-  Euler-kernel limit as `x → 0⁺` for `0 < a ≤ 1`.
 
 ## References
 
@@ -89,46 +87,5 @@ theorem integral_rpow_sub_one_div_one_sub {a : ℝ} (ha : 0 < a) :
         digamma_one]; ring]
     exact (summable_gaussSeries a).hasSum.neg.congr_fun fun k ↦ by rw [neg_sub, add_comm a]
   exact (hdct.congr_fun fun k ↦ (hterm k).symm).unique hgauss
-
-/-- Regularized Euler-kernel limit: for `0 < a ≤ 1`, as `x → 0⁺`,
-`∫ s in (0 : ℝ)..1, ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a)`
-converges to `digamma 1 - digamma a`. -/
-theorem tendsto_integral_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow {a : ℝ}
-    (ha₀ : 0 < a) (ha₁ : a ≤ 1) :
-    Tendsto (fun x ↦ ∫ s in (0 : ℝ)..1,
-      ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a))
-      (𝓝[>] 0) (𝓝 (digamma 1 - digamma a)) := by
-  have hb_int : IntervalIntegrable (fun s : ℝ ↦ (1 - s) ^ (a - 1)) volume 0 1 := by
-    simpa using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
-      (by linarith : -1 < a - 1)).comp_sub_left 1).symm
-  have hdct := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (l := 𝓝[>] (0 : ℝ))
-    (F := fun x s ↦ ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a))
-    (f := fun s ↦ ((1 - s) ^ (a - 1) - 1) / s) (fun s ↦ (1 - s) ^ (a - 1)) ?_ ?_ hb_int ?_
-  · have h := intervalIntegral.integral_comp_sub_left
-      (fun w ↦ (w ^ (a - 1) - 1) / (1 - w)) 1 (a := 0) (b := 1)
-    simp only [sub_self, sub_zero, sub_sub_cancel] at h
-    rwa [h.trans (integral_rpow_sub_one_div_one_sub ha₀)] at hdct
-  · filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-    exact (intervalIntegrable_iff.mp
-      (TauCeti.intervalIntegrable_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow
-        ha₀ ha₀ hx.1 (-a))).aestronglyMeasurable
-  · filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-    filter_upwards [Measure.ae_ne volume (1 : ℝ)] with s hs1 hs
-    rw [uIoc_of_le zero_le_one] at hs
-    simpa only [Real.norm_eq_abs] using
-      abs_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow_le ha₀ ha₁ hx.1.le
-        hs.1 (lt_of_le_of_ne hs.2 hs1)
-  · refine Eventually.of_forall fun s hs ↦ ?_
-    rw [uIoc_of_le zero_le_one] at hs
-    have hlim : Tendsto
-        (fun x : ℝ ↦ ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a))
-        (𝓝[>] 0) (𝓝 (((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (0 + (1 - 0) * s) ^ (-a))) :=
-      ((continuousAt_const.mul (ContinuousAt.rpow_const (by fun_prop)
-        (Or.inl (by simp [hs.1.ne'])))).continuousWithinAt (s := Ioi (0 : ℝ))).tendsto
-    rwa [(by rw [zero_add, sub_zero, one_mul, mul_assoc, ← rpow_add hs.1,
-        (by ring : a - 1 + -a = -1), rpow_neg_one, div_eq_mul_inv] :
-      ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (0 + (1 - 0) * s) ^ (-a) =
-        ((1 - s) ^ (a - 1) - 1) / s)] at hlim
 
 end Real

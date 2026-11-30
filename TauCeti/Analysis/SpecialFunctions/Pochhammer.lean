@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.RingTheory.Binomial
 
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.Linarith
@@ -19,8 +20,9 @@ import Mathlib.Tactic.Ring
 
 This file complements `Mathlib.Analysis.SpecialFunctions.Pochhammer` with norm bounds for the
 evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1) ⋯ (x + n - 1)`
-in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
-complex vertical line by the evaluated ascending Pochhammer polynomial.
+in a seminormed ring satisfying `‖(1 : R)‖ = 1`, as well as generalized multichoose norm bounds over
+`ℝ` or `ℂ`. It also bounds the two endpoint factors on a complex vertical line by the evaluated
+ascending Pochhammer polynomial.
 
 ## Main results
 
@@ -32,6 +34,10 @@ complex vertical line by the evaluated ascending Pochhammer polynomial.
   `‖(ascPochhammer R n).eval x‖ ≤ M.ascFactorial n`.
 * `TauCeti.norm_ascPochhammer_eval_le_factorial_mul_pow`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ n! (M + n) ^ M`.
+* `TauCeti.norm_multichoose_le_of_norm_le`: norm bound
+  `‖Ring.multichoose w n‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
+* `TauCeti.norm_eval_ascPochhammer_div_factorial_le`: norm bound
+  `‖(ascPochhammer 𝕂 n).eval w / n !‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
 * `TauCeti.norm_endpoints_le_norm_ascPochhammer_eval`: the first and last factor norms are
   bounded by the polynomial norm when every intermediate real factor has absolute value at
   least one.
@@ -88,6 +94,26 @@ theorem norm_ascPochhammer_eval_le_factorial_mul_pow {R : Type*} [SeminormedRing
   calc ‖(ascPochhammer R n).eval x‖ ≤ ((n ! * (M + n).choose n : ℕ) : ℝ) := h
     _ ≤ ((n ! * (M + n) ^ M : ℕ) : ℝ) := by exact_mod_cast Nat.mul_le_mul_left _ hc
     _ = n ! * ((M : ℝ) + n) ^ M := by push_cast; ring
+
+/-- Generalized multichoose norm bound: `‖Ring.multichoose w n‖ ≤ Ring.multichoose r n` whenever
+`‖w‖ ≤ r`. -/
+theorem norm_multichoose_le_of_norm_le {𝕂 : Type*} [RCLike 𝕂]
+    {w : 𝕂} {r : ℝ} (hr : ‖w‖ ≤ r) (n : ℕ) :
+    ‖Ring.multichoose w n‖ ≤ Ring.multichoose r n := by
+  have hp : ‖(ascPochhammer 𝕂 n).eval w‖ ≤ (ascPochhammer ℝ n).eval r :=
+    norm_ascPochhammer_eval_le_of_norm_le n hr
+  rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
+    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, norm_mul, norm_inv,
+    RCLike.norm_natCast]
+  exact mul_le_mul_of_nonneg_left hp (by positivity)
+
+/-- Bound `‖(ascPochhammer 𝕂 n).eval w / n.factorial‖` by `Ring.multichoose r n` whenever
+`‖w‖ ≤ r`. -/
+theorem norm_eval_ascPochhammer_div_factorial_le {𝕂 : Type*} [RCLike 𝕂]
+    {w : 𝕂} {r : ℝ} (hr : ‖w‖ ≤ r) (n : ℕ) :
+    ‖(ascPochhammer 𝕂 n).eval w / (n.factorial : 𝕂)‖ ≤ Ring.multichoose r n := by
+  rw [div_eq_inv_mul, ← TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
+  exact norm_multichoose_le_of_norm_le hr n
 
 /-- If the intermediate real factors have absolute value at least one, the norm of the
 ascending Pochhammer polynomial bounds the product of its first and last factor norms on a
