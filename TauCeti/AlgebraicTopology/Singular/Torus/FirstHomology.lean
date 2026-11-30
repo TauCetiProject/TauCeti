@@ -309,16 +309,22 @@ theorem torusClass_eq (p q : ℤ) :
   ext i
   fin_cases i <;> simp
 
-/-- Every first integral homology class of the torus is represented by a torus curve. -/
-theorem exists_eq_torusClass
+/-- Every first integral homology class of the torus is the class of the torus curve whose winding
+numbers are its coordinates. -/
+theorem torusClass_circleProdFirstHomologyEquiv
     (x : ((singularChains ℤ).obj (TopCat.of (Circle × Circle))).homology 1) :
-    ∃ p q : ℤ, x = torusClass p q := by
-  refine ⟨circleProdFirstHomologyEquiv (Homeomorph.refl _) x 0,
-    circleProdFirstHomologyEquiv (Homeomorph.refl _) x 1, ?_⟩
+    torusClass (circleProdFirstHomologyEquiv (Homeomorph.refl _) x 0)
+      (circleProdFirstHomologyEquiv (Homeomorph.refl _) x 1) = x := by
   apply (circleProdFirstHomologyEquiv (Homeomorph.refl (Circle × Circle))).injective
   rw [circleProdFirstHomologyEquiv_torusClass]
   ext i
   fin_cases i <;> rfl
+
+/-- Every first integral homology class of the torus is represented by a torus curve. -/
+theorem exists_eq_torusClass
+    (x : ((singularChains ℤ).obj (TopCat.of (Circle × Circle))).homology 1) :
+    ∃ p q : ℤ, x = torusClass p q :=
+  ⟨_, _, (torusClass_circleProdFirstHomologyEquiv x).symm⟩
 
 /-- A torus curve has zero first integral homology class exactly when both winding numbers
 vanish. -/
@@ -339,6 +345,16 @@ theorem singularHomologyMap_prodMk_const_torusClass (p q : ℤ) :
   rw [ContinuousMap.singularHomologyMap_torusClass, torusClass_def]
   congr 1
   refine loopClass_eq_of_apply_eq _ _ fun t ↦ ?_
+  rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
+  simp
+
+/-- Exchanging the two circles of the torus sends the class of the `(p, q)` curve to the class of
+the `(q, p)` curve. -/
+@[simp]
+theorem singularHomologyMap_prodSwap_torusClass (p q : ℤ) :
+    singularHomologyMap ℤ 1 ContinuousMap.prodSwap (torusClass p q) = torusClass q p := by
+  rw [ContinuousMap.singularHomologyMap_torusClass, torusClass_def]
+  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
   rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
   simp
 
