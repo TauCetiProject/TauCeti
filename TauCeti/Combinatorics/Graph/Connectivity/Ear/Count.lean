@@ -48,15 +48,15 @@ theorem kindCount_eq_card_filter (d : G.EarDecomposition H) (k : Graph.EarKind) 
 /-- The open and closed ear counts partition all steps of a decomposition. -/
 theorem openEarCount_add_closedEarCount (d : G.EarDecomposition H) :
     d.openEarCount + d.closedEarCount = d.length := by
-  simp only [kindCount, ← Finset.sum_add_distrib]
-  calc
-    ∑ i : Fin d.length,
-        ((if d.kindAt i = .open then 1 else 0) + if d.kindAt i = .closed then 1 else 0) =
-        ∑ _i : Fin d.length, 1 := by
-          apply Finset.sum_congr rfl
-          intro i _
-          cases d.kindAt i <;> simp
-    _ = d.length := by simp
+  change d.kindCount .open + d.kindCount .closed = d.length
+  rw [kindCount_eq_card_filter, kindCount_eq_card_filter]
+  have hfilter : (Finset.univ.filter fun i : Fin d.length ↦ d.kindAt i = .closed) =
+      Finset.univ.filter fun i ↦ ¬ d.kindAt i = .open := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    cases d.kindAt i <;> simp
+  rw [hfilter, Finset.card_filter_add_card_filter_not]
+  simp
 
 /-- The number of ears of either kind is at most the total number of ears. -/
 theorem kindCount_le_length (d : G.EarDecomposition H) (k : Graph.EarKind) :
@@ -79,29 +79,10 @@ theorem kindCount_pos_iff (d : G.EarDecomposition H) (k : Graph.EarKind) :
 /-- The count of `k` is the total length exactly when every added ear has kind `k`. -/
 theorem kindCount_eq_length_iff (d : G.EarDecomposition H) (k : Graph.EarKind) :
     d.kindCount k = d.length ↔ ∀ i, d.kindAt i = k := by
-  constructor
-  · intro hcount i
-    cases k
-    · have hopen : d.openEarCount = d.length := hcount
-      have hsum := d.openEarCount_add_closedEarCount
-      have hclosed : d.closedEarCount = 0 := by
-        omega
-      have hi := (d.kindCount_eq_zero_iff .closed).mp hclosed i
-      cases h : d.kindAt i
-      · rfl
-      · exact (hi h).elim
-    · have hclosed : d.closedEarCount = d.length := hcount
-      have hsum := d.openEarCount_add_closedEarCount
-      have hopen : d.openEarCount = 0 := by
-        omega
-      have hi := (d.kindCount_eq_zero_iff .open).mp hopen i
-      cases h : d.kindAt i
-      · exact (hi h).elim
-      · rfl
-  · intro h
-    simp only [kindCount]
-    simp_rw [h]
-    simp
+  rw [kindCount_eq_card_filter]
+  simpa using
+    (Finset.card_filter_eq_iff
+      (s := (Finset.univ : Finset (Fin d.length))) (p := fun i ↦ d.kindAt i = k))
 
 /-- An open ear decomposition has as many open ears as steps. -/
 @[simp]
@@ -149,24 +130,11 @@ theorem kindCount_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H'
 theorem kindCount_snoc (d : G.EarDecomposition H) (ear : G.Ear H) (k : Graph.EarKind) :
     (d.snoc ear).kindCount k = d.kindCount k + if ear.kind = k then 1 else 0 := by
   unfold kindCount
-  let e : Fin (d.snoc ear).length ≃ Fin (d.length + 1) :=
-    finCongr (length_snoc d ear)
-  calc
-    (∑ i : Fin (d.snoc ear).length, if (d.snoc ear).kindAt i = k then 1 else 0) =
-        ∑ i : Fin (d.length + 1),
-          if (d.snoc ear).kindAt (e.symm i) = k then 1 else 0 := by
-      exact Fintype.sum_equiv e _ _ fun i ↦ by simp
-    _ = (∑ i : Fin d.length, if d.kindAt i = k then 1 else 0) +
-        if ear.kind = k then 1 else 0 := by
-      rw [Fin.sum_univ_castSucc]
-      congr 1
-      · apply Finset.sum_congr rfl
-        intro i _
-        have he : e.symm i.castSucc =
-            Fin.cast (length_snoc d ear).symm i.castSucc := rfl
-        rw [he, kindAt_snoc_castSucc]
-      · have he : e.symm (Fin.last d.length) =
-            Fin.cast (length_snoc d ear).symm (Fin.last d.length) := rfl
-        rw [he, kindAt_snoc_last]
+  rw [← Fin.sum_congr' _ (length_snoc d ear).symm, Fin.sum_univ_castSucc]
+  congr 1
+  · apply Finset.sum_congr rfl
+    intro i _
+    rw [kindAt_snoc_castSucc]
+  · rw [kindAt_snoc_last]
 
 end Graph.EarDecomposition
