@@ -19,9 +19,12 @@ smooth real-valued map. The finite jet factorization uses
 `exists_comp_wordJet_eq`. Ambient coordinates use
 `wordAction_mul_lieSmoothVectorsAction`.
 
-For a Fréchet target, the scalarwise criterion gives convenient smoothness by testing
-smooth curves. See Kriegl and Michor, *The Convenient Setting of Global Analysis*,
-[§§2.14 and 3.11](https://www.mat.univie.ac.at/~kriegl/Skripten/apbook.pdf).
+These are weak (scalarwise) smoothness statements only: this file does not prove that the
+orbit map itself is smooth into `LieSmoothSpace I π X`. Upgrading them to smoothness of the
+orbit would need further input not assumed here, such as completeness of `V`, so that the
+word-seminorm space is Fréchet and the scalarwise criterion of Kriegl and Michor,
+*The Convenient Setting of Global Analysis*,
+[§§2.14 and 3.11](https://www.mat.univie.ac.at/~kriegl/Skripten/apbook.pdf), applies.
 -/
 
 open scoped ContDiff Manifold

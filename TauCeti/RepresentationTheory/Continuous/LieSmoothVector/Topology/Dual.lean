@@ -60,21 +60,15 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
     refine Seminorm.finset_sup_apply_le (apply_nonneg _ _) fun i hi ↦ ?_
     simp only [q, Seminorm.coe_restrictScalars, seminormFamily_apply]
     exact wordSeminorm_mono X (Finset.le_sup (f := id) hi) _
-  have hj (z : LieSmoothSpace I π X) : q k z ≤
-      (Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖ := by
-    simpa only [q, J, Seminorm.coe_restrictScalars, LinearMap.restrictScalars_apply,
-      seminormFamily_apply, wordSeminorm_apply, wordJet_apply, nsmul_eq_mul]
-      using Pi.sum_norm_apply_le_norm (J z)
   let D := (C : ℝ) * (Fintype.card (BoundedWord ι k) : ℝ)
-  have hbound (z : LieSmoothSpace I π X) : ‖ℓ.toLinearMap z‖ ≤ D * ‖J z‖ := by
-    have hz : ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := by
-      simpa only [p, Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply,
-        NNReal.smul_def, smul_eq_mul] using hC z
+  have hbound (z : LieSmoothSpace I π X) : ‖ℓ.toLinearMap z‖ ≤ D * ‖J z‖ :=
     calc
-      ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := hz
+      ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := by
+        simpa only [p, Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply,
+          NNReal.smul_def, smul_eq_mul] using hC z
       _ ≤ (C : ℝ) * q k z := mul_le_mul_of_nonneg_left (hsup z) C.coe_nonneg
       _ ≤ (C : ℝ) * ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) :=
-        mul_le_mul_of_nonneg_left (hj z) C.coe_nonneg
+        mul_le_mul_of_nonneg_left (seminormFamily_le_card_mul_norm_wordJet k z) C.coe_nonneg
       _ = D * ‖J z‖ := (mul_assoc _ _ _).symm
   obtain ⟨L, hL, -⟩ := ℓ.toLinearMap.exists_comp_eq_of_norm_le J (by positivity) hbound
   exact ⟨k, L, hL⟩
