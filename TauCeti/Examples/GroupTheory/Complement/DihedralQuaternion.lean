@@ -166,15 +166,14 @@ theorem subsingleton_groupCohomology_zmodThree_kleinFour (V : Type) [CommGroup V
       ((Rep.toAdditive (M := Multiplicative (ZMod 3)) (G := V)).toEquiv.trans Additive.toMul)
   exact Nat.Coprime.nsmul_right_bijective (hcard ▸ (coprime_card_zmodThree_kleinFour V).symm)
 
-/-- In particular, `H²(C₃, V) = 0` for every Klein four-group `V` and every action of `C₃` on `V`,
-so `H²` cannot distinguish between the trivial action and a nontrivial action in the coprime case
-`gcd(3, 4) = 1`. -/
-theorem groupCohomology_two_class_eq_zero_of_zmodThree_kleinFour (V : Type) [CommGroup V]
-    [IsKleinFour V] [MulDistribMulAction (Multiplicative (ZMod 3)) V]
+-- In particular, `H²(C₃, V) = 0` for every Klein four-group `V` and every action of `C₃` on `V`,
+-- so `H²` cannot distinguish between the trivial action and a nontrivial action in the coprime
+-- case `gcd(3, 4) = 1`.
+example (V : Type) [CommGroup V] [IsKleinFour V]
+    [MulDistribMulAction (Multiplicative (ZMod 3)) V]
     (c : groupCohomology (Rep.ofMulDistribMulAction (Multiplicative (ZMod 3)) V) 2) :
-    c = 0 := by
-  have := subsingleton_groupCohomology_zmodThree_kleinFour V 1
-  exact Subsingleton.elim c 0
+    c = 0 :=
+  (subsingleton_groupCohomology_zmodThree_kleinFour V 1).elim c 0
 
 end OrderEightAndContrast
 

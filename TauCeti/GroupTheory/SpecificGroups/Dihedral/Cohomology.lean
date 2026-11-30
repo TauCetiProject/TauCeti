@@ -42,8 +42,6 @@ recognition API of `DihedralGroup` does not pull in group cohomology.
 * `TauCeti.relabelCohomologyIso_dihedral_cohomologyClass`: relabelling sends the quotient
   extension class of `DihedralGroup m` to `dihedralExtensionClass m`.
 * `TauCeti.dihedralExtensionClass_eq_zero`: `dihedralExtensionClass m = 0` for every `m : ℕ`.
-* `TauCeti.groupCohomologyTwoInvEquivZModTwo_dihedralExtensionClass`: for `n ≠ 0`,
-  `dihedralExtensionClass (2 * n)` maps to `0 : ZMod 2`.
 -/
 
 public section
@@ -110,12 +108,5 @@ theorem dihedralExtensionClass_eq_zero (m : ℕ) : dihedralExtensionClass m = 0 
   have hσ : σ 1 = 1 := GroupExtension.normalizeSection_one _
   rw [← relabelCohomologyIso_dihedral_cohomologyClass m σ hσ,
     cohomologyClass_dihedralRotations_eq_zero m σ hσ, map_zero]
-
-/-- For nonzero `n : ℕ`, the even-order dihedral extension class `dihedralExtensionClass (2 * n)`
-maps to `0 : ZMod 2` under `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n`. -/
-theorem groupCohomologyTwoInvEquivZModTwo_dihedralExtensionClass (n : ℕ) [NeZero n] :
-    Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n
-      (dihedralExtensionClass (2 * n)) = 0 := by
-  rw [dihedralExtensionClass_eq_zero, map_zero]
 
 end TauCeti
