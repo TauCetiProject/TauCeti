@@ -7,12 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
+public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Haar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
@@ -29,7 +32,10 @@ pushes `μ` forward to `(distribHaarChar _ x)⁻¹ • μ`.
   `μ_v(𝒪_v) = 1` (`TauCeti.GlobalNumberFields.finiteAdeleHaar_eq_restrictedAddHaar`). A finite
   idele `a` has Haar character `∏ᶠ_v ‖a_v‖`, so multiplication by `a` pushes `μ_f` forward to
   `(∏ᶠ_v ‖a_v‖)⁻¹ • μ_f`. These are the general results of
-  `TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing/Haar.lean`, specialized to `𝓞 K`.
+  `TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing/Haar.lean`, specialized to `𝓞 K`. The adelic
+  ideal `t Ô` of a finite idele `t` therefore has volume the Haar character of `t`; an integral
+  ideal `N` has `μ_f(N Ô) = N(N)⁻¹`, since `N Ô` has index `[𝓞 K : N]` in `Ô`, and with
+  Mathlib's `N(𝔇) = |d_K|` the inverse different gives `μ_f(𝔇⁻¹ Ô) = |d_K|`.
 * **The infinite adeles.** `μ_∞` on `K_∞ = ∏_{w | ∞} K_w` is `2^{r₂}` times the transport of the
   volume of the Minkowski space `ℝ^{r₁} × ℂ^{r₂}`; it is Lebesgue measure at the real places and
   twice Lebesgue measure at the complex places. A unit `x` of `K_∞` has Haar character
@@ -52,6 +58,12 @@ The Haar characters do not depend on the normalizations; those enter only in the
 
 * `TauCeti.GlobalNumberFields.finiteAdeleHaar_integralAdeles`,
   `TauCeti.GlobalNumberFields.finiteAdeleHaar_eq_restrictedAddHaar`.
+* `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal`: the volume of the adelic ideal
+  `t Ô` is the Haar character of the finite idele `t`.
+* `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal_mk0`,
+  `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_dual_one`:
+  `μ_f(N Ô) = N(N)⁻¹` for a nonzero integral ideal `N`, and `μ_f(𝔇⁻¹ Ô) = |d_K|` for the inverse
+  different `𝔇⁻¹`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_apply`, `TauCeti.GlobalNumberFields.adeleHaar_prod`:
   evaluation of the infinite and full adelic measures.
 * `TauCeti.GlobalNumberFields.distribHaarChar_finiteAdeleRing`: main's
@@ -115,6 +127,61 @@ instance regular_finiteAdeleHaar : (finiteAdeleHaar K).Regular := by
 theorem finiteAdeleHaar_integralAdeles :
     finiteAdeleHaar K (FiniteAdeleRing.integralAdeles (𝓞 K) K) = 1 :=
   FiniteAdeleRing.coe_integralAdelesPositiveCompacts (𝓞 K) K ▸ addHaarMeasure_self
+
+section AdelicIdeal
+
+/-! ### Volumes of adelic ideals -/
+
+open FiniteAdeleRing
+open scoped nonZeroDivisors
+
+variable {K}
+
+local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
+
+/-- The inverse different `𝔇⁻¹ = FractionalIdeal.dual ℤ ℚ 1` of `K`, as a unit. -/
+local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
+  (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
+
+/-- The normalized Haar measure of `t Ô` is the Haar character of the finite idele `t`. -/
+theorem finiteAdeleHaar_finiteAdelicIdeal (t : 𝔸fˣ) :
+    finiteAdeleHaar K (finiteAdelicIdeal (toFractionalIdeal t)) = distribHaarChar 𝔸f t := by
+  have h : (fun x : 𝔸f ↦ (t : 𝔸f) * x) = (t • ·) := funext fun x ↦ (Units.smul_def t x).symm
+  rw [t.coe_finiteAdelicIdeal_eq_image rfl, h, Set.image_smul, ← distribHaarChar_mul,
+    finiteAdeleHaar_integralAdeles, mul_one]
+
+/-- **The normalized volume of an integral adelic ideal**: for a nonzero ideal `N` of `𝓞 K`,
+`μ_f(N Ô) = N(N)⁻¹`, because `N Ô` has index `[𝓞 K : N]` in `Ô`. -/
+theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ ⊥) :
+    finiteAdeleHaar K
+        (finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)) =
+      (Ideal.absNorm N : ENNReal)⁻¹ := by
+  have _ : Finite (𝓞 K ⧸ N) := Ring.HasFiniteQuotients.finiteQuotient hN
+  have h := natCard_mul_measure_image_completedIdeal (finiteAdeleHaar K) hN
+  rw [image_coe_completedIdeal hN, finiteAdeleHaar_integralAdeles, ← Submodule.cardQuot_apply,
+    ← Ideal.absNorm_apply] at h
+  exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm] at h)
+
+/-- **The volume of the adelic inverse different is the discriminant**: `μ_f(𝔇⁻¹ Ô) = |d_K|`.
+Indeed `𝔇 Ô` has volume `N(𝔇)⁻¹ = |d_K|⁻¹`, and `𝔇⁻¹ Ô` and `𝔇 Ô` are `d Ô` and `d⁻¹ Ô` for one
+finite idele `d`, whose volumes are inverse Haar characters. -/
+theorem finiteAdeleHaar_real_finiteAdelicIdeal_dual_one :
+    (finiteAdeleHaar K).real (finiteAdelicIdeal 𝔇⁻¹) = |(discr K : ℝ)| := by
+  set D := differentIdeal ℤ (𝓞 K)
+  have hD : D ≠ ⊥ := differentIdeal_ne_bot
+  obtain ⟨d, hd⟩ := toFractionalIdeal_surjective (𝔇⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+  have hDd : FractionalIdeal.mk0 K ⟨D, mem_nonZeroDivisors_of_ne_zero hD⟩ =
+      toFractionalIdeal d⁻¹ := by
+    refine Units.ext ?_
+    rw [map_inv, hd, FractionalIdeal.coe_mk0, Units.val_inv_eq_inv_val, Units.val_mk0,
+      coeIdeal_differentIdeal ℤ ℚ]
+  have h := finiteAdeleHaar_finiteAdelicIdeal_mk0 hD
+  rw [hDd, finiteAdeleHaar_finiteAdelicIdeal, map_inv, ENNReal.coe_inv
+    (distribHaarChar_pos (A := 𝔸f)).ne', inv_inj, absNorm_differentIdeal (K := K)] at h
+  rw [measureReal_def, ← hd, finiteAdeleHaar_finiteAdelicIdeal, h]
+  simp [Nat.cast_natAbs]
+
+end AdelicIdeal
 
 /-- An additive Haar measure on `𝔸_{K,f}` giving the integral adeles mass `1` is
 `finiteAdeleHaar`. -/
