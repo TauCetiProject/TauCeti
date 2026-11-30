@@ -58,9 +58,9 @@ supported on the cells `[x, i, j]` with `(i, j) ∈ S`
 (`knotInfinityFiltration_le_comap_knotInfinityDifferential`), and the differential descends to the
 quotient (`TauCeti.HeegaardRegionSystem.knotInfinityQuotientDifferential`). The shift by `(a, b)`
 moves the filtration by `(a, b)` (`knotInfinityShift_mem_knotInfinityFiltration_iff`). Intersected
-with `CFK^∞`, the set `S = {(i, j) | i < 0}` gives the subcomplex `C{i < 0}` and the quotient
-`C{i ≥ 0}` of Ozsváth and Szabó, from which the minus and plus flavors are cut out; that
-intersection is not formed here.
+with `CFK^∞`, the sets `S = {(i, j) | i ≤ k}` give the subcomplexes and quotients from which the
+minus, plus and hat flavors are cut out; they are identified with `CF⁻`, `CF⁺` and `CF̂` in
+`TauCeti.LowDimTopology.Heegaard.Knot.Flavor`.
 
 **The Alexander grading and the ambient complex.** For an Alexander grading `A` of the generators,
 `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to `y`
@@ -414,8 +414,8 @@ theorem knotInfinityFiltration_le_comap_knotInfinityDifferential {S : Set (ℤ �
 variable (H) in
 /-- The differential of the quotient of the full infinity knot complex by the subcomplex over a
 lower set `S` of filtration levels, induced by the infinity knot differential. For
-`S = {(i, j) | i < 0}`, intersecting with `CFK^∞` would give the complex `C{i ≥ 0}` of Ozsváth and
-Szabó; that intersection is not formed here. -/
+`S = {(i, j) | i ≤ 0}`, intersecting with `CFK^∞` gives the complex `C{i > 0}`, identified with
+`CF⁺` in `TauCeti.LowDimTopology.Heegaard.Knot.Flavor`. -/
 noncomputable def knotInfinityQuotientDifferential (χ : Region → ℤ) (w z : Basepoint)
     {S : Set (ℤ × ℤ)} (hS : IsLowerSet S) :
     ((H.Generator × ℤ × ℤ →₀ ZMod 2) ⧸ H.knotInfinityFiltration S) →ₗ[ZMod 2]
