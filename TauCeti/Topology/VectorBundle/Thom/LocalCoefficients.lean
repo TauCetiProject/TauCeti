@@ -194,10 +194,7 @@ def twistedThomCapChainMap (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)
       (α_ _ _ _).hom) n
     (((thomPair F E).twistedChainComplexCoefficientMap
       (eqToHom (thomPairSignLocalSystem_def hι).symm)).f n ≫ ψ)
-    ((((thomPair F E).twistedChainComplexCoefficientMap
-      (eqToHom (thomPairSignLocalSystem_def hι).symm)).comm_assoc (n + 1) n ψ).symm.trans
-        -- the two zero morphisms differ only in how the pull-back along `π` is written
-        (by rw [hψ, Limits.comp_zero]; rfl))
+    (TauCeti.ChainComplex.d_comp_f_comp_eq_zero _ hψ)
 
 /-- `TauCeti.twistedThomCapChainMap` is the twisted push-forward cap product with the cocycle, read
 with coefficients in `π^*o(E)`, along the copairing `L ⟶ o(E) ⊗ (o(E) ⊗ L)`. -/
@@ -216,10 +213,7 @@ lemma twistedThomCapChainMap_def (L : LocalCoefficientSystem.{w, w, w} R (TopCat
           (α_ _ _ _).hom) n
         (((thomPair F E).twistedChainComplexCoefficientMap
           (eqToHom (thomPairSignLocalSystem_def hι).symm)).f n ≫ ψ)
-        ((((thomPair F E).twistedChainComplexCoefficientMap
-          (eqToHom (thomPairSignLocalSystem_def hι).symm)).comm_assoc (n + 1) n ψ).symm.trans
-            -- the two zero morphisms differ only in how the pull-back along `π` is written
-            (by rw [hψ, Limits.comp_zero]; rfl)) :=
+        (TauCeti.ChainComplex.d_comp_f_comp_eq_zero _ hψ) :=
   (rfl)
 
 /-- **The chain-level Thom map computes `TauCeti.twistedHomologyThomMap`**: for a relative cocycle

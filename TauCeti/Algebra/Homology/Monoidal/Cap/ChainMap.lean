@@ -63,6 +63,17 @@ namespace TauCeti.ChainComplex
 
 variable {C : Type*} [Category* C]
 
+section Cocycle
+
+variable [HasZeroMorphisms C] {A A' : ChainComplex C ℕ} {M : C} {p : ℕ}
+
+/-- A cocycle pulls back to a cocycle along a chain map: if `φ ∘ ∂ = 0`, then `φ ∘ f ∘ ∂ = 0`. -/
+lemma d_comp_f_comp_eq_zero (f : A' ⟶ A) {φ : A.X p ⟶ M} (hφ : A.d (p + 1) p ≫ φ = 0) :
+    A'.d (p + 1) p ≫ f.f p ≫ φ = 0 := by
+  rw [← f.comm_assoc, hφ, comp_zero]
+
+end Cocycle
+
 section Chain
 
 variable [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
@@ -154,7 +165,7 @@ lemma capChainMap_naturality {A' B₁ B₁' E' : ChainComplex C ℕ} [A'.HasTens
     (ha : a' ≫ g' = ((tensorLeft M).mapHomologicalComplex _).map g ≫ a)
     (hφ : A.d (p + 1) p ≫ φ = 0) :
     e ≫ capChainMap k D a p φ hφ =
-      capChainMap k D' a' p (f.f p ≫ φ) (by rw [← f.comm_assoc, hφ, comp_zero]) ≫
+      capChainMap k D' a' p (f.f p ≫ φ) (d_comp_f_comp_eq_zero f hφ) ≫
         extendMap g' (embeddingDownNatAdd p) := by
   ext n : 1
   by_cases hn : p ≤ n
