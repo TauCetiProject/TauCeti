@@ -171,6 +171,15 @@ section Group
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ ι]
 
+omit [MeasurableSpace S] in
+/-- The Bernoulli action reindexes coordinates: `g • x = x ∘ (g⁻¹ • ·)`. This is the defining
+equation of `arrowAction`, so it holds by `rfl`; Mathlib's simps lemma `arrowAction_smul` is stated
+with a bare `SMul.smul` and does not rewrite `g • x`. -/
+private theorem arrowAction_smul_eq_comp (g : Γ) (x : ι → S) :
+    letI := arrowAction (G := Γ) (A := ι) (B := S)
+    g • x = x ∘ (g⁻¹ • ·) :=
+  rfl
+
 /-- If `g` moves `I` off `J`, then `g⁻¹` moves `J` off `I`. -/
 private theorem forall_inv_smul_notMem {g : Γ} {I J : Finset ι} (hg : ∀ i ∈ I, g • i ∉ J) :
     ∀ j ∈ J, g⁻¹ • j ∉ I :=
@@ -186,7 +195,7 @@ theorem mixingAlong_arrowAction_infinitePi_const {l : Filter Γ}
     MixingAlong Γ (ι → S) (Measure.infinitePi fun _ => ν) l := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
   exact mixingAlong_infinitePi_const_of_reindex (σ := fun g i => g⁻¹ • i)
-    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl)
+    (fun g => MulAction.injective g⁻¹) arrowAction_smul_eq_comp
     fun I J => (hl I J).mono fun _ => forall_inv_smul_notMem
 
 /-- **Bernoulli actions are weakly mixing.** If every finite set of indices can be moved off every
@@ -198,7 +207,7 @@ theorem weakMixingSMul_arrowAction_infinitePi_const
     WeakMixingSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
   exact weakMixingSMul_infinitePi_const_of_reindex (σ := fun g i => g⁻¹ • i)
-    (fun g => MulAction.injective g⁻¹) (fun _ _ => rfl)
+    (fun g => MulAction.injective g⁻¹) arrowAction_smul_eq_comp
     fun I J => (hmove I J).imp fun _ => forall_inv_smul_notMem
 
 /-- **Bernoulli actions of proper actions are mixing along `cofinite`.** If `Γ` acts properly on
@@ -288,6 +297,14 @@ private theorem eventually_forall_add_notMem_nat (I J : Finset ℕ) :
   simp only [id] at this
   omega
 
+omit [MeasurableSpace α] in
+/-- The `n`th iterate of the one-sided shift reindexes coordinates by `k ↦ k + n`. -/
+private theorem iterateMulAct_shift_smul_eq_comp (n : IterateMulAct (shift α)) (x : ℕ → α) :
+    n • x = x ∘ fun k => k + n.val := by
+  obtain ⟨n⟩ := n
+  ext k
+  simp only [IterateMulAct.mk_smul, shift_iterate_apply, Function.comp_apply]
+
 /-- **The one-sided Bernoulli shift is mixing.** For a probability measure `μ` on `α`, the action
 of the iterates of the shift on `ℕ → α` is mixing along `atTop` for the Bernoulli measure
 `μ^{⊗ℕ}`. -/
@@ -295,7 +312,7 @@ theorem mixingAlong_iterateMulAct_shift_infinitePi_const (μ : Measure α) [IsPr
     MixingAlong (IterateMulAct (shift α)) (ℕ → α) (Measure.infinitePi fun _ : ℕ => μ)
       (Filter.map IterateMulAct.mk atTop) :=
   mixingAlong_infinitePi_const_of_reindex (σ := fun n k => k + n.val)
-    (fun _ => add_left_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    (fun _ => add_left_injective _) iterateMulAct_shift_smul_eq_comp
     eventually_forall_add_notMem_nat
 
 /-- **The one-sided Bernoulli shift is strongly mixing.** For a probability measure `μ` on `α` and
@@ -314,7 +331,7 @@ theorem weakMixingSMul_iterateMulAct_shift_infinitePi_const (μ : Measure α)
     [IsProbabilityMeasure μ] :
     WeakMixingSMul (IterateMulAct (shift α)) (ℕ → α) (Measure.infinitePi fun _ : ℕ => μ) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => k + n.val)
-    (fun _ => add_left_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    (fun _ => add_left_injective _) iterateMulAct_shift_smul_eq_comp
     fun I J => (eventually_forall_add_notMem_nat I J).exists
 
 end OneSided
@@ -333,8 +350,19 @@ private theorem eventually_forall_add_notMem_int (I J : Finset ℤ) :
   rw [eventually_map, ← Nat.cofinite_eq_atTop, Filter.eventually_cofinite]
   refine ((finite_setOf_exists_multiplicative_smul_mem J I).preimage
     (Multiplicative.ofAdd.injective.comp Nat.cast_injective).injOn).subset fun n hn => ?_
-  push Not at hn
-  exact hn
+  -- `Multiplicative ℤ` acts on `ℤ` by translation: `ofAdd a • b = a + b`.
+  simpa only [mem_preimage, Function.comp_apply, mem_ofPred_eq, ofAdd_smul, vadd_eq_add,
+    not_forall, not_not, exists_prop] using hn
+
+omit [MeasurableSpace A] in
+/-- The `n`th iterate of the two-sided shift `shift 1` reindexes coordinates by `k ↦ n + k`. -/
+private theorem iterateMulAct_shift_one_smul_eq_comp
+    (n : IterateMulAct (shift (A := A) (1 : ℤ))) (x : ℤ → A) :
+    n • x = x ∘ fun k => (n.val : ℤ) + k := by
+  obtain ⟨n⟩ := n
+  ext k
+  simp only [IterateMulAct.mk_smul, SymbolicDynamics.FullShift.shift_iterate, Int.nsmul_eq_mul,
+    mul_one, SymbolicDynamics.FullShift.shift_apply, Function.comp_apply]
 
 /-- **The two-sided Bernoulli shift is mixing.** For a probability measure `p` on `A`, the action
 of the iterates of the shift `x ↦ (n ↦ x (1 + n))` on `ℤ → A` is mixing along `atTop` for the
@@ -344,7 +372,7 @@ theorem mixingAlong_iterateMulAct_shift_one_infinitePi_const (p : Measure A)
     MixingAlong (IterateMulAct (shift (A := A) (1 : ℤ))) (ℤ → A)
       (Measure.infinitePi fun _ : ℤ => p) (Filter.map IterateMulAct.mk atTop) :=
   mixingAlong_infinitePi_const_of_reindex (σ := fun n k => (n.val : ℤ) + k)
-    (fun _ => add_right_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    (fun _ => add_right_injective _) iterateMulAct_shift_one_smul_eq_comp
     eventually_forall_add_notMem_int
 
 /-- **The two-sided Bernoulli shift is strongly mixing.** For a probability measure `p` on `A` and
@@ -366,7 +394,7 @@ theorem weakMixingSMul_iterateMulAct_shift_one_infinitePi_const (p : Measure A)
     WeakMixingSMul (IterateMulAct (shift (A := A) (1 : ℤ))) (ℤ → A)
       (Measure.infinitePi fun _ : ℤ => p) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => (n.val : ℤ) + k)
-    (fun _ => add_right_injective _) (fun ⟨n⟩ x => by ext k; simp)
+    (fun _ => add_right_injective _) iterateMulAct_shift_one_smul_eq_comp
     fun I J => (eventually_forall_add_notMem_int I J).exists
 
 end TwoSided

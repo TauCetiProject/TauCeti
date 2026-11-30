@@ -94,8 +94,7 @@ theorem ergodicSMul_arrowAction_infinitePi_const
     letI := arrowAction (G := Γ) (A := ι) (B := S)
     ErgodicSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
-  have : MeasurableConstSMul Γ (ι → S) :=
-    ⟨fun g => (measurePreserving_infinitePi_comp_inv_smul (ν := ν) g).measurable⟩
+  have : MeasurableConstSMul Γ (ι → S) := measurableConstSMul_of_smul_apply arrowAction_smul
   exact (weakMixingSMul_arrowAction_infinitePi_const hmove).ergodicSMul
 
 /-- **Bernoulli product measures are ergodic under proper actions.** If an infinite group `Γ` acts
