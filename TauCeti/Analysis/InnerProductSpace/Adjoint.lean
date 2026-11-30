@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -28,7 +29,8 @@ operator is injective (`ContinuousLinearMap.isUnit_adjoint_comp_self_iff`).
 An operator on a Hilbert space is invertible exactly when its adjoint is
 (`ContinuousLinearMap.isUnit_adjoint_iff`), and inversion commutes with the adjoint
 (`ContinuousLinearMap.ringInverse_adjoint`). Likewise an operator between two Hilbert spaces is
-invertible exactly when its adjoint is (`ContinuousLinearMap.isInvertible_adjoint_iff`).
+invertible (`ContinuousLinearMap.isInvertible_adjoint_iff`) or of finite rank
+(`ContinuousLinearMap.hasFiniteRange_adjoint_iff`) exactly when its adjoint is.
 An operator on a Hilbert space that is bounded below by `M⁻¹` and has injective adjoint is
 invertible with `‖T⁻¹‖ ≤ M`
 (`ContinuousLinearMap.isUnit_and_norm_ringInverse_le_of_forall_norm_le`); in particular a real
@@ -59,7 +61,8 @@ Compression is its inverse on this corner, and extension preserves composition a
 
 * `ContinuousLinearMap.compression A X`: the compression `X† A X` of `A` along `X`.
 * `LinearIsometry.cornerEmbedding`: extension by zero `T ↦ e T e†`, an isometric embedding
-  of operator spaces along an isometric inclusion.
+  of operator spaces along an isometric inclusion; `LinearIsometry.cornerNonUnitalStarAlgHom` is
+  the same map bundled as a non-unital star homomorphism.
 * `ContinuousLinearEquiv.adjointEquiv`: the adjoint as a continuous linear equivalence, with the
   same operator norm (`ContinuousLinearEquiv.norm_adjointEquiv`), bounded below by `‖A⁻¹‖⁻¹`
   (`ContinuousLinearEquiv.norm_le_norm_symm_mul_norm_adjointEquiv`).
@@ -73,6 +76,8 @@ Compression is its inverse on this corner, and extension preserves composition a
 * `ContinuousLinearMap.adjointCompL`, `ContinuousLinearMap.compAdjointL`: the real-bilinear
   continuous maps `(S, T) ↦ S† ∘ T` and `(T, S) ↦ S ∘ T†`; sandwiched compositions obey
   `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖` (`ContinuousLinearMap.norm_adjoint_comp_comp_le`).
+* `ContinuousLinearMap.finiteRankOperators`: the nonunital star subalgebra of finite-rank
+  bounded operators on a Hilbert space.
 
 The adjoint commutes with real scalars whenever these act on operators through `𝕜`
 (`ContinuousLinearMap.starModule_real`).
@@ -607,6 +612,57 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
 
+/-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
+theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}
+    (hA : (A : E →ₗ[𝕜] F).HasFiniteRange) :
+    ((ContinuousLinearMap.adjoint A : F →L[𝕜] E) : F →ₗ[𝕜] E).HasFiniteRange := by
+  let W : Submodule 𝕜 F := LinearMap.range (A : E →ₗ[𝕜] F)
+  have : FiniteDimensional 𝕜 W := .of_fg hA
+  have hfac : A = W.subtypeL ∘L A.rangeRestrict :=
+    (ContinuousLinearMap.subtypeL_comp_codRestrict A W (LinearMap.mem_range_self _)).symm
+  rw [hfac, ContinuousLinearMap.adjoint_comp]
+  exact LinearMap.HasFiniteRange.of_finite_dom.comp_right _
+
+/-- A bounded operator between Hilbert spaces has finite rank if and only if its adjoint does. -/
+@[simp]
+theorem hasFiniteRange_adjoint_iff {A : E →L[𝕜] F} :
+    ((adjoint A : F →L[𝕜] E) : F →ₗ[𝕜] E).HasFiniteRange ↔ (A : E →ₗ[𝕜] F).HasFiniteRange :=
+  ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, LinearMap.HasFiniteRange.adjoint⟩
+
+omit [CompleteSpace F] in
+/-- On a Hilbert space, the star (adjoint) of a finite-rank bounded operator has finite rank. -/
+theorem _root_.LinearMap.HasFiniteRange.star {A : E →L[𝕜] E}
+    (hA : (A : E →ₗ[𝕜] E).HasFiniteRange) :
+    ((star A : E →L[𝕜] E) : E →ₗ[𝕜] E).HasFiniteRange := by
+  rw [star_eq_adjoint]
+  exact hA.adjoint
+
+omit [CompleteSpace F] in
+/-- On a Hilbert space, a bounded operator has finite rank if and only if its star does. -/
+@[simp]
+theorem hasFiniteRange_star_iff {A : E →L[𝕜] E} :
+    ((star A : E →L[𝕜] E) : E →ₗ[𝕜] E).HasFiniteRange ↔ (A : E →ₗ[𝕜] E).HasFiniteRange := by
+  rw [star_eq_adjoint, hasFiniteRange_adjoint_iff]
+
+omit [CompleteSpace F] in
+variable (𝕜 E) in
+/-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
+def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
+  carrier := {F | (F : E →ₗ[𝕜] E).HasFiniteRange}
+  add_mem' hF₁ hF₂ := hF₁.add hF₂
+  zero_mem' := LinearMap.HasFiniteRange.zero
+  mul_mem' hF₁ _ := hF₁.comp_right _
+  smul_mem' c _ hF := hF.smul c
+  star_mem' hF := hF.star
+
+omit [CompleteSpace F] in
+/-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if
+its underlying linear map has finite rank. -/
+@[simp]
+theorem mem_finiteRankOperators {T : E →L[𝕜] E} :
+    T ∈ finiteRankOperators 𝕜 E ↔ (T : E →ₗ[𝕜] E).HasFiniteRange :=
+  Iff.rfl
+
 end ContinuousLinearMap
 
 /-! ### Operator corners -/
@@ -678,6 +734,21 @@ theorem cornerEmbedding_comp (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
 theorem cornerEmbedding_mul (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
     e.cornerEmbedding (T * S) = e.cornerEmbedding T * e.cornerEmbedding S := by
   simp only [ContinuousLinearMap.mul_def, cornerEmbedding_comp]
+
+/-- Extension by zero as a non-unital star homomorphism of operator algebras. -/
+def cornerNonUnitalStarAlgHom (e : E →ₗᵢ[𝕜] F) : (E →L[𝕜] E) →⋆ₙₐ[𝕜] (F →L[𝕜] F) where
+  toFun := e.cornerEmbedding
+  map_zero' := map_zero _
+  map_add' := map_add _
+  map_smul' := map_smul _
+  map_mul' := e.cornerEmbedding_mul
+  map_star' := e.cornerEmbedding_star
+
+/-- The bundled star homomorphism evaluates as extension by zero. -/
+@[simp]
+theorem cornerNonUnitalStarAlgHom_apply (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    e.cornerNonUnitalStarAlgHom T = e.cornerEmbedding T :=
+  (rfl)
 
 /-- The identity extends to the orthogonal projection onto the included space, not in general
  to the ambient identity. -/
