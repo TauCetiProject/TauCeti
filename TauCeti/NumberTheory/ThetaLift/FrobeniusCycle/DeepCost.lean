@@ -582,11 +582,7 @@ theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : 
     exact hF_ne (funext h)
   have hprime : ∃ I : Ideal K, I.IsPrime ∧ F β ∉ I := by
     by_contra! h
-    apply hβ
-    have hn : F β ∈ nilradical K := by
-      rw [nilradical_eq_sInf, Ideal.mem_sInf]
-      exact fun _ hI ↦ h _ hI
-    simpa [nilradical_eq_zero] using hn
+    exact hβ (nilpotent_iff_mem_prime.mpr h).eq_zero
   obtain ⟨I, hI, hbI⟩ := hprime
   let q := Ideal.Quotient.mk I
   have : CharP (K ⧸ I) (T.map q).p := by
