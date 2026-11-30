@@ -83,12 +83,7 @@ in which no ideal contains an earlier one. -/
 private theorem false_of_forall_not_le (hJ : J.IsSeparatingIdeal) (P : ℕ → Ideal B)
     (hP : ∀ n, (P n).IsPrimitive) (hJP : ∀ n, ¬ J ≤ (P n).restrictScalars ℂ)
     (hPP : ∀ m n, m < n → ¬ P m ≤ P n) : False := by
-  -- Given `c` outside every `P m` with `m ≥ n`, some `b ∈ P n` has `c * b` outside every `P m`
-  -- with `m > n`.
-  have step (n : ℕ) (c : B) (hc : ∀ m, n ≤ m → c ∉ P m) :
-      ∃ b ∈ P n, ∀ m, n < m → c * b ∉ P m :=
-    exists_mem_forall_mul_notMem P hP hPP n c hc
-  choose g hgP hg using step
+  choose g hgP hg using exists_mem_forall_mul_notMem P hP hPP
   -- The partial products `C n = b 0 ⋯ b (n - 1)` lie outside every `P m` with `m ≥ n`.
   let C : (n : ℕ) → {c : B // ∀ m, n ≤ m → c ∉ P m} := fun n ↦
     Nat.rec ⟨1, fun m _ h ↦ (hP m).ne_top ((P m).eq_top_of_isUnit_mem h isUnit_one)⟩
