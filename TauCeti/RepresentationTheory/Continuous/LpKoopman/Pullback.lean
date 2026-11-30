@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.RepresentationTheory.Continuous.Basic
+public import TauCeti.Dynamics.Ergodic.Action.Factor
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
@@ -31,13 +32,16 @@ this one along `g ↦ op g⁻¹`, so that `π(g) = C_(g⁻¹)` (`TauCeti.lpKoopm
 * `TauCeti.lpPullback_op_mul`: `C_(m * n) = C_n ∘ C_m`.
 * `TauCeti.norm_lpPullback_apply`: each `C_m` is an isometry.
 * `TauCeti.mem_invariants_lpPullback_iff`: the invariant vectors.
+* `TauCeti.IsFactorMapSMul.lpPullback_compMeasurePreserving`,
+  `TauCeti.IsFactorMapSMul.compMeasurePreserving_mem_invariants`: pulling back along a factor map
+  intertwines the pullback representations, so it sends invariant vectors to invariant vectors.
 -/
 
 public section
 
 namespace TauCeti
 
-open MeasureTheory MulOpposite
+open MeasureTheory MulOpposite Filter
 open scoped ENNReal
 
 variable {M X 𝕜 E : Type*} [Monoid M] [MulAction M X] [MeasurableSpace X] [NormedRing 𝕜]
@@ -103,5 +107,36 @@ theorem mem_invariants_lpPullback_iff {f : Lp E p μ} :
   refine forall_congr' fun m ↦ ?_
   rw [Lp.ext_iff]
   exact (coeFn_lpPullback (𝕜 := 𝕜) (hμ := hμ) (op m) f).congr_left
+
+namespace IsFactorMapSMul
+
+variable {Y : Type*} [MulAction M Y] [MeasurableSpace Y] {ν : Measure Y} {π : X → Y}
+
+/-- **Factor compatibility.** Pulling back along a factor map `π` of the actions intertwines the
+pullback representations: `C_m (f ∘ π) = (C_m f) ∘ π`. -/
+theorem lpPullback_compMeasurePreserving (h : IsFactorMapSMul M π μ ν)
+    (hν : ∀ m : M, MeasurePreserving (m • ·) ν ν) (m : Mᵐᵒᵖ) (f : Lp E p ν) :
+    lpPullback 𝕜 E p μ hμ m (Lp.compMeasurePreserving π h.measurePreserving f) =
+      Lp.compMeasurePreserving π h.measurePreserving (lpPullback 𝕜 E p ν hν m f) := by
+  have hπ := h.measurePreserving
+  refine Lp.ext ?_
+  have hL := (coeFn_lpPullback (𝕜 := 𝕜) (hμ := hμ) m (Lp.compMeasurePreserving π hπ f)).trans
+    ((hμ m.unop).quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_compMeasurePreserving f hπ))
+  have hR := (Lp.coeFn_compMeasurePreserving (lpPullback 𝕜 E p ν hν m f) hπ).trans
+    (hπ.quasiMeasurePreserving.ae_eq_comp (coeFn_lpPullback (hμ := hν) m f))
+  refine hL.trans (EventuallyEq.trans ?_ hR.symm)
+  filter_upwards [h.comp_smul_ae_eq m.unop] with x hx
+  exact congrArg f hx
+
+/-- Pulling back an invariant vector along a factor map of the actions gives an invariant
+vector. -/
+theorem compMeasurePreserving_mem_invariants (h : IsFactorMapSMul M π μ ν)
+    {hν : ∀ m : M, MeasurePreserving (m • ·) ν ν} {f : Lp E p ν}
+    (hf : f ∈ (lpPullback 𝕜 E p ν hν).invariants) :
+    Lp.compMeasurePreserving π h.measurePreserving f ∈ (lpPullback 𝕜 E p μ hμ).invariants :=
+  (ContRepresentation.mem_invariants _).2 fun m ↦ by
+    rw [h.lpPullback_compMeasurePreserving hν, (ContRepresentation.mem_invariants _).1 hf m]
+
+end IsFactorMapSMul
 
 end TauCeti
