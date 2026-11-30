@@ -63,7 +63,8 @@ theorem intCast_dvd_intCast_add_intCast_mul_toInteger_iff (hn : 2 ≤ n.totient)
     have : IsCyclotomicExtension {n} ℚ F := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
     have hζF : IsPrimitiveRoot (AdjoinSimple.gen ℚ ζ) n :=
       hζ.of_map_of_injective (f := F.val) Subtype.val_injective
-    have hζK : ((hζF.toInteger : F) : K) = ζ := rfl
+    have hζK : ((hζF.toInteger : F) : K) = ζ := by
+      rw [hζF.coe_toInteger, AdjoinSimple.coe_gen]
     have hyK : (a + b * ζ : K) = m * y := by
       have := congrArg (algebraMap (𝓞 K) K) hy
       simp only [map_add, map_mul, map_intCast, ← RingOfIntegers.coe_eq_algebraMap] at this
@@ -75,9 +76,13 @@ theorem intCast_dvd_intCast_add_intCast_mul_toInteger_iff (hn : 2 ≤ n.totient)
       rw [← mul_div_cancel_left₀ (y : K) (Int.cast_ne_zero.mpr hm), ← hyK]
       exact div_mem (add_mem (intCast_mem _ _)
         (mul_mem (intCast_mem _ _) (mem_adjoin_simple_self ℚ ζ))) (intCast_mem _ _)
+    have hyI : IsIntegral ℤ (⟨y, hyF⟩ : F) := by
+      rw [← isIntegral_algebraMap_iff (B := K), IntermediateField.algebraMap_apply,
+        Subtype.coe_mk, RingOfIntegers.coe_eq_algebraMap]
+      exact y.isIntegral_coe
     obtain ⟨y', hy'⟩ : ∃ y' : 𝓞 F, (algebraMap (𝓞 F) F y' : K) = y :=
-      ⟨⟨⟨y, hyF⟩, (isIntegral_algHom_iff (F.val : F →+* K).toIntAlgHom (RingHom.injective _)).mp
-        y.isIntegral_coe⟩, rfl⟩
+      ⟨⟨⟨y, hyF⟩, (mem_integralClosure_iff ℤ F).mpr hyI⟩, by
+        rw [RingOfIntegers.map_mk, Subtype.coe_mk]⟩
     rw [← hy'] at hyK
     exact Dvd.intro y' <| RingOfIntegers.ext <| Subtype.ext <| by simpa [hζK] using hyK.symm
   · exact dvd_add (Int.cast_dvd_cast _ _ ha) (dvd_mul_of_dvd_left (Int.cast_dvd_cast _ _ hb) _)
