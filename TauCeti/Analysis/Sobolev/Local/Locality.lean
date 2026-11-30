@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.Basic
-import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.Local.Completion
 
 /-!
 # Locality of the local Sobolev classes
@@ -36,13 +36,9 @@ derivative to supply the completeness that the weak-derivative predicate demands
 
 ## Implementation notes
 
-Order-zero locality (`TauCeti.memLpLoc_iff_forall_inter`, in
-`TauCeti.MeasureTheory.Function.MemLpLoc`) handles the base case. At positive order the local
-weak derivatives are glued by `TauCeti.exists_hasWeakFDerivOn_iSup` on the interior of `U`, which
-is covered by the interiors of the sets `U ∩ O i`. The glued field is only determined almost
-everywhere on that interior, and the class on `U` also bounds it on the part of `U` outside its
-interior, which may have positive measure. The glued field is therefore set to zero off the interior
-of `U`; each local field may be replaced in the same way without leaving its class.
+The gluing for completion-tested derivatives is proved in
+`TauCeti.memWkpLocInCompletion_iff_forall_inter`.
+The complete-target results follow from `TauCeti.memWkpLocInCompletion_iff_memWkpLoc`.
 
 ## References
 
@@ -52,25 +48,12 @@ of `U`; each local field may be replaced in the same way without leaving its cla
 
 public section
 
-open MeasureTheory Set TopologicalSpace Filter
+open Set TopologicalSpace Filter
 open scoped Topology
 
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ENNReal} {U : Set ℂ} {f : ℂ → F}
-
-/-- Zeroing a function off the interior of `U` keeps it in its local Sobolev class: the weak
-derivatives only see the interior, and the `Lᵖ` bounds only improve. -/
-private theorem MemWkpLoc.indicator_interior {k : ℕ} (hf : MemWkpLoc p U k f) :
-    MemWkpLoc p U k ((interior U).indicator f) := by
-  have hLp : MemLpLoc p U ((interior U).indicator f) := memLpLoc_iff.2 fun K hK hc =>
-    (memLpLoc_iff.1 hf.memLpLoc K hK hc).indicator measurableSet_interior.nullMeasurableSet
-  cases k with
-  | zero => exact memWkpLoc_zero_iff.2 hLp
-  | succ k =>
-    obtain ⟨D, hD, hk⟩ := hf.exists_weakFDeriv
-    exact memWkpLoc_succ_iff.2 ⟨hLp, D, hD.congr_ae (indicator_ae_eq_restrict
-      measurableSet_interior.nullMeasurableSet).symm, hk⟩
 
 /-- Positive-order local Sobolev membership on `U` can be checked on the traces `U ∩ O i` of an
 open cover. The local weak derivatives need not agree; they are glued on the interior of `U`.
@@ -78,39 +61,14 @@ Completeness of the codomain is needed for an empty cover. -/
 theorem memWkpLoc_iff_forall_inter [CompleteSpace F] {ι : Type*} (O : ι → Opens ℂ)
     (hU : U ⊆ ⋃ i, (O i : Set ℂ)) {k : ℕ} :
     MemWkpLoc p U k f ↔ ∀ i, MemWkpLoc p (U ∩ O i) k f := by
-  refine ⟨fun hf i => hf.mono inter_subset_left, fun h => ?_⟩
-  induction k generalizing F with
-  | zero =>
-    exact memWkpLoc_zero_iff.2 <| (memLpLoc_iff_forall_inter O hU).2 fun i => (h i).memLpLoc
-  | succ k ih =>
-    choose D hD hDk using fun i => (h i).exists_weakFDeriv
-    obtain ⟨G, hG, hGD⟩ := exists_hasWeakFDerivOn_iSup _ D hD
-    have hint : ∀ i, interior (U ∩ O i) = interior U ∩ O i := fun i => by
-      rw [interior_inter, (O i).isOpen.interior_eq]
-    have hsup : (⨆ i, Opens.interior (U ∩ O i)) = Opens.interior U := by
-      ext z
-      simp only [Opens.coe_iSup, Opens.coe_interior, hint, ← inter_iUnion]
-      exact ⟨fun hz => hz.1, fun hz => ⟨hz, hU (interior_subset hz)⟩⟩
-    refine memWkpLoc_succ_iff.2 ⟨(memLpLoc_iff_forall_inter O hU).2 fun i => (h i).memLpLoc,
-      (interior U).indicator G, ?_, ih fun i => ?_⟩
-    · rw [hsup] at hG
-      exact hG.congr_ae_deriv
-        (indicator_ae_eq_restrict measurableSet_interior.nullMeasurableSet).symm
-    · refine (hDk i).indicator_interior.congr_ae ?_
-      have hGDi := (ae_restrict_iff' measurableSet_interior).1 (hGD i)
-      filter_upwards [ae_restrict_of_ae hGDi, ae_restrict_of_ae_restrict_of_subset
-        inter_subset_right (ae_restrict_mem (O i).isOpen.measurableSet)] with z hz hzO
-      by_cases hzU : z ∈ interior U
-      · have hzi : z ∈ interior (U ∩ O i) := (hint i).symm ▸ ⟨hzU, hzO⟩
-        simp only [indicator_of_mem hzi, indicator_of_mem hzU, hz hzi]
-      · have hzi : z ∉ interior (U ∩ O i) := fun hzi => hzU ((hint i ▸ hzi).1)
-        simp only [indicator_of_notMem hzi, indicator_of_notMem hzU]
+  simpa only [memWkpLocInCompletion_iff_memWkpLoc] using
+    (memWkpLocInCompletion_iff_forall_inter (p := p) (k := k) (f := f) O hU)
 
 /-- Local Sobolev membership on the union of open sets is membership on each of them. -/
 theorem memWkpLoc_iSup_iff [CompleteSpace F] {ι : Type*} (V : ι → Opens ℂ) {k : ℕ} :
     MemWkpLoc p (⨆ i, V i : Opens ℂ) k f ↔ ∀ i, MemWkpLoc p (V i) k f := by
-  rw [memWkpLoc_iff_forall_inter V (by simp)]
-  simp only [Opens.coe_iSup, inter_eq_right.2 (subset_iUnion (fun i => (V i : Set ℂ)) _)]
+  simpa only [memWkpLocInCompletion_iff_memWkpLoc] using
+    (memWkpLocInCompletion_iSup_iff (p := p) (k := k) (f := f) V)
 
 /-- Local Sobolev membership is a local property: it holds on `U` exactly when every point of
 `U` has a neighbourhood within `U` on which it holds. -/

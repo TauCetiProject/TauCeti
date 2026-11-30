@@ -127,6 +127,7 @@ theorem memWkpLocInCompletion_zero_fun : MemWkpLocInCompletion p U k (0 : ℂ �
   | succ k ih => exact ⟨memLpLoc_zero, 0, hasWeakFDerivInCompletionOn_zero, ih⟩
 
 /-- Constant functions into any real normed space are locally Sobolev at every order. -/
+@[simp]
 theorem memWkpLocInCompletion_const (c : F) :
     MemWkpLocInCompletion p U k (fun _ ↦ c) := by
   cases k with
@@ -161,6 +162,16 @@ theorem MemWkpLocInCompletion.const_smul (h : MemWkpLocInCompletion p U k f) (c 
   | succ k ih =>
     obtain ⟨D, hD, hDk⟩ := h.exists_weakFDeriv
     exact ⟨h.memLpLoc.const_smul c, c • D, hD.const_smul c, ih hDk⟩
+
+/-- Negation preserves the completion-tested local Sobolev class. -/
+theorem MemWkpLocInCompletion.neg (h : MemWkpLocInCompletion p U k f) :
+    MemWkpLocInCompletion p U k (-f) := by
+  simpa only [neg_one_smul] using h.const_smul (-1)
+
+/-- Subtraction preserves the completion-tested local Sobolev class. -/
+theorem MemWkpLocInCompletion.sub (h : MemWkpLocInCompletion p U k f)
+    (h' : MemWkpLocInCompletion p U k g) : MemWkpLocInCompletion p U k (f - g) := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- Continuous linear maps preserve all orders of the local Sobolev class for arbitrary
 normed-space targets. -/

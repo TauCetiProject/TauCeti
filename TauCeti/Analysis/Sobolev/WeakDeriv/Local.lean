@@ -213,11 +213,10 @@ section Gluing
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace F]
 
-/-- The gluing step shared by weak directional and Fréchet derivatives. Let `P Ω w` say that `w` is
-a derivative field on `Ω`, monotone in `Ω`, determined almost everywhere by `Ω`, insensitive to
-changes of `w` on null sets, and local on open covers indexed by types. Then fields satisfying `P`
-on the members of any open cover glue to one satisfying `P` on its union. -/
-private theorem exists_iSup_of_ae_eq {G : Type*} [Zero G] (P : Opens E → (E → G) → Prop)
+/-- Glue fields satisfying `P Ω w` over an open cover to a field on its union. The predicate
+must restrict to smaller open sets, determine the field almost everywhere, respect changes on null
+sets, and satisfy the open-cover locality law for a fixed field. -/
+theorem exists_iSup_of_ae_eq {G : Type*} [Zero G] (P : Opens E → (E → G) → Prop)
     (mono : ∀ {Ω Ω' : Opens E} {w : E → G}, P Ω w → Ω' ≤ Ω → P Ω' w)
     (ae_eq : ∀ {Ω : Opens E} {w w' : E → G}, P Ω w → P Ω w' → w =ᵐ[μ.restrict Ω] w')
     (congr : ∀ {Ω : Opens E} {w w' : E → G}, P Ω w → w =ᵐ[μ.restrict Ω] w' → P Ω w')

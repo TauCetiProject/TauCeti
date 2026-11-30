@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Topology.Algebra.LinearMapCompletion
 
 /-!
 # Weak Fréchet derivatives tested in the completion
@@ -57,9 +58,7 @@ theorem HasWeakFDerivInCompletionOn.clm_comp_of_completeSpace [OpensMeasurableSp
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     (h : HasWeakFDerivInCompletionOn μ Ω u D) (A : F →L[ℝ] G) :
     HasWeakFDerivOn μ Ω (A ∘ u) (fun x ↦ A.comp (D x)) := by
-  have hA : A.fromCompletion.comp toComplL = A := by
-    ext v
-    exact A.fromCompletion_apply_coe v
+  have hA := (ContinuousLinearMap.comp_toComplL_eq_iff A A.fromCompletion).2 rfl
   have hD (x : E) : A.fromCompletion.comp (toComplL.comp (D x)) = A.comp (D x) := by
     rw [← ContinuousLinearMap.comp_assoc, hA]
   simpa only [Function.comp_def, coe_toComplL, A.fromCompletion_apply_coe, hD] using
@@ -100,6 +99,18 @@ theorem HasWeakFDerivInCompletionOn.const_smul
   apply hasWeakFDerivInCompletionOn_iff.2
   simpa only [Function.comp_def, Pi.smul_def, map_smul, ContinuousLinearMap.comp_smul] using
     (hasWeakFDerivInCompletionOn_iff.1 h).const_smul c
+
+/-- Negating a function negates its completion-tested weak derivative. -/
+theorem HasWeakFDerivInCompletionOn.neg (h : HasWeakFDerivInCompletionOn μ Ω u D) :
+    HasWeakFDerivInCompletionOn μ Ω (-u) (-D) := by
+  simpa only [neg_one_smul] using h.const_smul (-1)
+
+/-- Subtracting functions subtracts their completion-tested weak derivatives. -/
+theorem HasWeakFDerivInCompletionOn.sub [OpensMeasurableSpace E]
+    (h : HasWeakFDerivInCompletionOn μ Ω u D) {w : E → F} {D' : E → E →L[ℝ] F}
+    (h' : HasWeakFDerivInCompletionOn μ Ω w D') :
+    HasWeakFDerivInCompletionOn μ Ω (u - w) (D - D') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- The zero function into any real normed space has completion-tested weak derivative zero. -/
 @[simp]
