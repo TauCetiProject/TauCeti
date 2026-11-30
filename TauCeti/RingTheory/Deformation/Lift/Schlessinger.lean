@@ -70,8 +70,11 @@ instance (hρ : IsLocallyConstant ρbar) :
     simp only [liftFunctor_map_apply Λ ρbar _ ρ, liftFunctor_map_apply Λ ρbar _ σ] at h
     exact Lift.eq_of_map_pullback_eq f g hg h.1 h.2
   · intro ρ σ h
-    simp only [liftFunctor_map_apply Λ ρbar _ ρ, liftFunctor_map_apply Λ ρbar _ σ] at h
-    have h' : ρ.map f = σ.map g := h
+    have h' : ρ.map f = σ.map g := by
+      -- The equality from Types.isPullback_iff is over the functor's object at B.
+      -- Expose the Lift carrier because simp leaves Eq's implicit type argument alone.
+      change @Eq (Lift ρbar B) _ _ at h
+      simpa only [liftFunctor_map_apply Λ ρbar _ ρ, liftFunctor_map_apply Λ ρbar _ σ] using h
     obtain ⟨τ, hτ⟩ := (Lift.existsUnique_map_pullback f g hg h').exists
     refine ⟨τ, ?_⟩
     simp only [liftFunctor_map_apply Λ ρbar _ τ]
