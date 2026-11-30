@@ -29,10 +29,10 @@ weak derivative composed with multiplication by `i`. By the chart formula of the
 (`TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ae`), the realization
 `W^{1,p}(Σ, V) → L^p(Σ, Λ^{0,1} ⊗ V)` of `D` intertwines the two complex structures
 (`TauCeti.IsRealCauchyRiemannOperator.isComplexLinearMap_sobolevL`). Its determinant line therefore
-carries the complex orientation `TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine`. Any two
-smooth real Cauchy–Riemann operators on `V` differ by a compact operator
-(`TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub`), so given a complex-linear
-reference, an orientation can be transported from it.
+carries the complex orientation `TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine`. For finite
+`p`, the realizations of any two smooth real Cauchy–Riemann operators on `V` differ by a compact
+operator (`TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub`), so given a
+complex-linear reference, an orientation can be transported from it.
 
 ## Main results
 

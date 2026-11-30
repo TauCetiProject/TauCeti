@@ -21,7 +21,7 @@ space, and this file constructs this complex structure as an almost complex stru
 The trivializations of a complex vector bundle are complex linear, so in every chart it acts on the
 chart data by multiplication by `i` in the model fibre `F`
 (`TauCeti.SobolevSection.chartValueL_complexStructureL_ae`): it is the constant fibre map
-`TauCeti.SectionChartData.constMapL` of the reading `TauCeti.FiniteBundleAtlas.coord_complex_smul`.
+`TauCeti.SectionChartData.constMapL` of the reading `TauCeti.FiniteBundleAtlas.coord_smul`.
 It is continuous, but not an isometry for the norm of the Sobolev space, which is built from real
 components in a basis of `F`.
 
@@ -60,7 +60,7 @@ def complexStructureL : SobolevSection A μ p k →L[ℝ] SobolevSection A μ p 
   SectionChartData.constMapL μ p k (Complex.I • ContinuousLinearMap.id ℝ F)
     (fun s x ↦ Complex.I • s x) fun i s y hy ↦ by
       rw [A.sectionChartData_coord_of_mem _ hy, A.sectionChartData_coord_of_mem _ hy]
-      exact A.coord_complex_smul i Complex.I s hy
+      exact A.coord_smul i Complex.I s hy
 
 variable {A μ p k}
 

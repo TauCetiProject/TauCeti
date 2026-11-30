@@ -22,7 +22,8 @@ on the trivial line over `C` (`TauCeti.torusCauchyRiemannOperator`), with Fredho
 `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` (`TauCeti.torusCauchyRiemannSobolevL`). Its determinant sign
 compares the orientation of its determinant line given by invertibility with the complex
 orientation of a complex-linear reference operator, transported along a path of Fredholm
-operators to `D`. This file supplies the reference and the path:
+operators to `D`. This file supplies the reference and the compact difference from which the
+existing API builds the path:
 
 * the operator `∂bar σ + ν σ dzbar`, with no `conj σ` term, commutes with multiplication by `i`
   (`TauCeti.isComplexLinearOperator_torusCauchyRiemannOperator`);

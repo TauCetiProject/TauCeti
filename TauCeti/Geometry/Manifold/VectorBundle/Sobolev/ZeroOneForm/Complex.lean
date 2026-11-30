@@ -22,7 +22,7 @@ almost complex structure `TauCeti.zeroOneSobolevSections.almostComplexStructure 
 In every chart it acts on the chart data by multiplication by `i` in the model fibre `F`
 (`TauCeti.zeroOneSobolevSections.chartValueL_complexStructureL_ae`): it is the constant fibre map
 `TauCeti.SectionChartData.constMapL` of the reading
-`TauCeti.FiniteBundleAtlas.coord_tangentHom_complex_smul`.
+`TauCeti.FiniteBundleAtlas.coord_tangentHom_smul`.
 
 ## Main definitions
 
@@ -64,7 +64,7 @@ private def complexStructureEnd :
     (fun θ x ↦ Complex.I • θ x) fun i θ y hy ↦ by
       rw [A.tangentHom.sectionChartData_coord_of_mem _ hy,
         A.tangentHom.sectionChartData_coord_of_mem _ hy]
-      exact A.coord_tangentHom_complex_smul i Complex.I θ y
+      exact A.coord_tangentHom_smul i Complex.I θ y
 
 variable {A μ p k}
 
