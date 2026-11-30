@@ -92,16 +92,8 @@ theorem bddAbove_seminorm_sharpRemainder_toSymbol (c : WeakParameterSymbol n R W
     {b : Symbol n V W ν} (hb : b.HasCompactSpatialSupport) (N : ℕ)
     (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
     BddAbove (Set.range fun r : R ↦
-      Symbol.seminorm K α β ((c.toSymbol r.property).sharpRemainder b hb N)) := by
-  obtain ⟨K₀, hK₀, hbK₀⟩ := Symbol.hasCompactSpatialSupport_iff.1 hb
-  obtain ⟨s, t, C, hC, hR⟩ := Symbol.exists_seminorm_sharpRemainder_le (U := U) (V := V)
-    (W := W) (m' := μ) (m := ν) ⟨K₀, hK₀⟩ K N α β
-  choose M hM using fun i : List (Fin n) × List (Fin n) ↦ c.bddAbove_seminorm_toSymbol K i.1 i.2
-  refine ⟨C * (∑ i ∈ s, M i) * ∑ i ∈ t, Symbol.seminorm ⟨K₀, hK₀⟩ i.1 i.2 b, ?_⟩
-  rintro _ ⟨r, rfl⟩
-  refine (hR _ _ _ hbK₀).trans ?_
-  gcongr with i
-  exact hM i ⟨r, rfl⟩
+      Symbol.seminorm K α β ((c.toSymbol r.property).sharpRemainder b hb N)) :=
+  Symbol.bddAbove_seminorm_sharpRemainder c.bddAbove_seminorm_toSymbol hb N K α β
 
 end Remainder
 
