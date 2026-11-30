@@ -16,8 +16,6 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
 import TauCeti.Analysis.LocallyConvex.Mazur
-import TauCeti.Analysis.Normed.Ring.ApproximateUnit
-import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -53,8 +51,7 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 
 * `TwoSidedIdeal.isQuasicentralApproximateUnit_top_iff`,
   `TwoSidedIdeal.IsQuasicentralApproximateUnit.isIncreasingApproximateUnit_comap_subtypeVal`,
-  `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff'`,
-  `TwoSidedIdeal.IsQuasicentralApproximateUnit.top_pure_one`, and
+  `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff'`, and
   `Filter.IsIncreasingApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: C⋆-ideal
   characterizations and subtype pullback/pushforward equivalences, automatic in commutative
   C⋆-algebras.
@@ -137,11 +134,6 @@ theorem isQuasicentralApproximateUnit_map_subtypeVal_iff'
   rw [isQuasicentralApproximateUnit_map_subtypeVal_iff]
   exact ⟨fun ⟨hl, hn, hno, hc⟩ => ⟨⟨hl, hn, hno⟩, hc⟩,
     fun ⟨hl, hc⟩ => ⟨hl.toIsApproximateUnit, hl.eventually_nonneg, hl.eventually_norm, hc⟩⟩
-
-/-- In a star-ordered unital C⋆-algebra, `pure 1` is a quasicentral approximate unit for `⊤`. -/
-theorem IsQuasicentralApproximateUnit.top_pure_one {A : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] : (⊤ : TwoSidedIdeal A).IsQuasicentralApproximateUnit (pure 1) :=
-  isQuasicentralApproximateUnit_top_iff.mpr (.pure_one A)
 
 /-- In a commutative C⋆-algebra, every increasing approximate unit of a closed two-sided ideal
 pushed forward along `Subtype.val` to the ambient algebra is automatically quasicentral. -/
@@ -583,55 +575,38 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
   have hu_prop : ∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1 := fun n =>
     ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq n).val.property,
       (seq n).property.1, (seq n).property.2⟩
-  -- Extend left and right approximate-unit convergence from `dI` to all of `I`.
-  have hS_lim : ∀ x : S, Tendsto (fun n => (seq n).val * x) atTop (𝓝 x) :=
-    TauCeti.tendsto_mul_right_of_dense hdI (C := 1)
-      (.of_forall fun n => (seq n).property.2.le) <| by
-      rintro _ ⟨k, rfl⟩
-      refine tendsto_sub_nhds_zero_iff.mp <| (tendsto_add_atTop_iff_nat 1).mp <|
-        squeeze_zero_norm' ?_
-          (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-      filter_upwards [Filter.eventually_ge_atTop k] with m hm
-      simpa only [Nat.cast_add, Nat.cast_one] using
-        (hf_approx m (seq m).val (seq m).property.1 (seq m).property.2 k hm).le
-  have hu_mul_right : ∀ a ∈ I, Tendsto (fun n => u n * a) atTop (𝓝 a) := fun a ha =>
-    ((continuous_subtypeVal.tendsto _).comp
-      (hS_lim ⟨a, I.mem_toNonUnitalStarSubalgebra.mpr ha⟩)).congr fun n => by
-        simp only [Function.comp_apply, MulMemClass.coe_mul, u]
-  have hS_approx : (atTop.map (fun n => (seq n).val)).IsIncreasingApproximateUnit :=
-    .of_tendsto_mul_right
-      (eventually_map.mpr (Eventually.of_forall fun n => (seq n).property.1))
-      (eventually_map.mpr (Eventually.of_forall fun n => (seq n).property.2.le))
-      (fun x => tendsto_map'_iff.mpr (hS_lim x))
-  have hu_mul_left : ∀ a ∈ I, Tendsto (fun n => a * u n) atTop (𝓝 a) := fun a ha =>
-    ((continuous_subtypeVal.tendsto _).comp
-      (tendsto_map'_iff.mp
-        (hS_approx.tendsto_mul_left ⟨a, I.mem_toNonUnitalStarSubalgebra.mpr ha⟩))).congr
-      fun n => by simp only [Function.comp_apply, MulMemClass.coe_mul, u]
-  -- Extend commutator convergence from `dA` to all of `A`.
-  have hu_comm : ∀ a : A, Tendsto (fun n => u n * a - a * u n) atTop (𝓝 0) := fun a =>
-    tendsto_map'_iff.mp <|
-      TauCeti.tendsto_commutator_of_mem_closure (l := atTop.map u) (K := 1)
-        (eventually_map.mpr <| Eventually.of_forall fun n => by
-          exact_mod_cast (hu_prop n).2.2.le)
-        (sA := Set.range dA)
-        (by
-          rintro _ ⟨k, rfl⟩
-          rw [tendsto_map'_iff]
-          refine (tendsto_add_atTop_iff_nat 1).mp <|
-            squeeze_zero_norm' ?_
-              (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-          filter_upwards [Filter.eventually_ge_atTop k] with m hm
-          simpa only [Function.comp_apply, u, Nat.cast_add, Nat.cast_one] using
-            (hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm).le)
-        (hdA a)
-  exact ⟨u, hu_mono, hu_prop, isQuasicentralApproximateUnit_iff.mpr
-    ⟨atTop_neBot.map u,
-      eventually_map.mpr (Eventually.of_forall fun n =>
-        ⟨(hu_prop n).1, (hu_prop n).2.1, (hu_prop n).2.2.le⟩),
-      fun x hx => tendsto_map'_iff.mpr (hu_mul_right x hx),
-      fun x hx => tendsto_map'_iff.mpr (hu_mul_left x hx),
-      fun a => tendsto_map'_iff.mpr (hu_comm a)⟩⟩
+  have hsI : (I : Set A) ⊆ closure (Set.range fun k => ((dI k : S) : A)) := by
+    intro x hx
+    have hx' : (⟨x, I.mem_toNonUnitalStarSubalgebra.mpr hx⟩ : S) ∈ closure (Set.range dI) :=
+      hdI ⟨x, I.mem_toNonUnitalStarSubalgebra.mpr hx⟩
+    have himg := image_closure_subset_closure_image continuous_subtypeVal ⟨_, hx', rfl⟩
+    rwa [← Set.range_comp] at himg
+  have hdiag (k : ℕ) {g : ℕ → A} {y : A}
+      (hg : ∀ m, k ≤ m → ‖g (m + 1) - y‖ < ((m + 1 : ℕ) : ℝ)⁻¹) :
+      Tendsto g atTop (𝓝 y) :=
+    tendsto_sub_nhds_zero_iff.mp <| (tendsto_add_atTop_iff_nat 1).mp <|
+      squeeze_zero_norm'
+        ((eventually_ge_atTop k).mono fun m hm => by
+          simpa only [Nat.cast_add, Nat.cast_one] using (hg m hm).le)
+        (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  refine ⟨u, hu_mono, hu_prop, ?_⟩
+  have : (atTop.map u).NeBot := atTop_neBot.map u
+  refine IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense
+    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).1))
+    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).2.1))
+    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).2.2.le))
+    hsI hdA ?_ ?_
+  · rintro _ ⟨k, rfl⟩
+    rw [tendsto_map'_iff]
+    exact hdiag k fun m hm => by
+      simpa only [Function.comp_def, u, seq, ← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
+        AddSubgroupClass.coe_norm] using
+        hf_approx m (seq m).val (seq m).property.1 (seq m).property.2 k hm
+  · rintro _ ⟨k, rfl⟩
+    rw [tendsto_map'_iff]
+    exact hdiag k fun m hm => by
+      simpa only [Function.comp_def, sub_zero, u, seq] using
+        hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm
 
 end Quasicentral
 

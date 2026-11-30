@@ -43,6 +43,8 @@ and ambient commutators `e * a - a * e → 0` for every `a : A`.
   `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff`, and
   `Filter.IsApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: subtype pullback and
   pushforward characterizations for an arbitrary two-sided ideal `I` of a seminormed ring.
+* `TwoSidedIdeal.IsQuasicentralApproximateUnit.top_pure_one`: `pure 1` is a quasicentral
+  approximate unit for `⊤` in any unital seminormed ring with `0 ≤ 1` and `‖1‖ ≤ 1`.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map_of_continuous`: pushforward along
   continuous, dense-range, nonnegativity-preserving homomorphisms that send contractions to
   contractions.
@@ -374,6 +376,20 @@ theorem IsQuasicentralApproximateUnit.map_of_continuous {B F : Type*} [NonUnital
       (hfc.tendsto 0).comp (hl.tendsto_commutator a)
 
 end Basic
+
+/-- In a unital seminormed ring with `0 ≤ 1` and `‖1‖ ≤ 1`, `pure 1` is a quasicentral
+approximate unit for `⊤`. -/
+theorem IsQuasicentralApproximateUnit.top_pure_one {A : Type*} [SeminormedRing A] [PartialOrder A]
+    [ZeroLEOneClass A] (hnorm : ‖(1 : A)‖ ≤ 1 := by nontriviality A; simp) :
+    (⊤ : TwoSidedIdeal A).IsQuasicentralApproximateUnit (pure 1) where
+  eventually_mem := by simp
+  eventually_nonneg := by simp
+  eventually_norm := by simp [hnorm]
+  tendsto_mul_right {x} _ := by simpa only [one_mul] using tendsto_pure_nhds (· * x) 1
+  tendsto_mul_left {x} _ := by simpa only [mul_one] using tendsto_pure_nhds (x * ·) 1
+  tendsto_commutator a := by
+    simpa only [one_mul, mul_one, sub_self] using
+      tendsto_pure_nhds (fun e : A => e * a - a * e) 1
 
 section QuasicentralSet
 
