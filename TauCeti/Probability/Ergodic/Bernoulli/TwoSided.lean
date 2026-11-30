@@ -33,10 +33,10 @@ action of `Multiplicative ℤ` on `ℤ → A`, with `ℤ` acting on itself by tr
 Bernoulli action of a countable infinite group
 (`TauCeti.Probability.ergodicSMul_arrowAction_multiplicative_infinitePi_const`).
 
-On any group the shift by `g⁻¹` is ergodic whenever the shift by `g` is (`Ergodic.mulShift_inv`,
-`Ergodic.shift_neg`), so the two-sided Bernoulli shift is also ergodic for its inverse
-`x ↦ (n ↦ x (n - 1))` (`MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`). Each
-coordinate of `Bern(s)^{⊗ℤ}` on `ℤ → Bool` equals `true` with probability `s`
+Since the shift by `-g` is ergodic whenever the shift by `g` is (`Ergodic.shift_neg`), the
+two-sided Bernoulli shift is also ergodic for its inverse `x ↦ (n ↦ x (n - 1))`
+(`MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`). Each coordinate of
+`Bern(s)^{⊗ℤ}` on `ℤ → Bool` equals `true` with probability `s`
 (`MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`).
 
 ## Main results
@@ -50,21 +50,6 @@ coordinate of `Bern(s)^{⊗ℤ}` on `ℤ → Bool` equals `true` with probabilit
 public section
 
 open MeasureTheory Set
-
-namespace Ergodic
-
-open SymbolicDynamics.FullShift
-
-variable {A G : Type*} [MeasurableSpace A] [Group G] {μ : Measure (G → A)} {g : G}
-
-/-- If the shift by `g` is ergodic, so is the shift by `g⁻¹`. -/
-@[to_additive /-- If the shift by `g` is ergodic, so is the shift by `-g`. -/]
-theorem mulShift_inv (h : Ergodic (mulShift g) μ) : Ergodic (mulShift g⁻¹) μ := by
-  have h' : Ergodic (mulShiftEquiv (A := A) g) μ := by
-    rwa [coe_mulShiftEquiv]
-  simpa using h'.symm
-
-end Ergodic
 
 namespace MeasureTheory.Measure
 

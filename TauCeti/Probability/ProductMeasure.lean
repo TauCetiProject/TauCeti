@@ -167,7 +167,9 @@ theorem infinitePi_real_setOf_mem_and_mem {ι : Type*} {X : ι → Type*}
   have hmp : MeasurePreserving (fun ε : ∀ i, X i => (ε i, ε j)) (Measure.infinitePi μ)
       ((μ i).prod (μ j)) :=
     ⟨by fun_prop, Measure.infinitePi_map_eval_prod hij⟩
-  rw [← measureReal_prod_prod, ← hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet]
-  rfl
+  have hset : {ε : ∀ i, X i | ε i ∈ a ∧ ε j ∈ b} = (fun ε => (ε i, ε j)) ⁻¹' (a ×ˢ b) := by
+    ext
+    simp
+  rw [hset, hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet, measureReal_prod_prod]
 
 end TauCeti

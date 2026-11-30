@@ -64,6 +64,10 @@ and `2k + 1`. -/
 def interleavePairs {A : Type*} (p : ℤ → A × A) (x : ℤ) : A :=
   if Even x then (p (x / 2)).1 else (p (x / 2)).2
 
+theorem interleavePairs_apply {A : Type*} (p : ℤ → A × A) (x : ℤ) :
+    interleavePairs p x = if Even x then (p (x / 2)).1 else (p (x / 2)).2 :=
+  (rfl)
+
 @[simp]
 theorem interleavePairs_two_mul {A : Type*} (p : ℤ → A × A) (k : ℤ) :
     interleavePairs p (2 * k) = (p k).1 := by
@@ -190,7 +194,8 @@ theorem measurePreserving_shift_neg_one_phaseBlockBernoulli :
   refine ⟨measurable_shift _, ?_⟩
   -- `σ_*β_s = (σ_*β + σ²_*β)/2`, and `σ² = shift (-2)` preserves `β`.
   have h2 : shift (A := Bool) (-1) ∘ shift (-1) = shift (-2) := by
-    rw [show shift (A := Bool) (-1) ∘ shift (-1) = (shift (-1))^[2] from rfl, shift_iterate]
+    funext x
+    rw [Function.comp_apply, ← shift_add]
     norm_num
   rw [phaseBlockBernoulli, Measure.map_smul, Measure.map_add _ _ (measurable_shift _),
     Measure.map_map (measurable_shift _) (measurable_shift _), h2,
