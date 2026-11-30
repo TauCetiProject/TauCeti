@@ -26,8 +26,8 @@ The map is defined using a chosen short exact sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 
 Then `H¹(I) = 0`, so every class of `H¹(D, F)` is `δ y` for a section `y` of `Q`, and `R¹ f_* F`
 is the cokernel of `f_* I ⟶ f_* Q` (`Functor.rightDerivedOneIsoCokernel`, for any left exact
 functor). The map sends `δ y` to the image in the cokernel of `y`, read as a section of `f_* Q`
-(`Sheaf.H.lerayFiveTermMap`). Its independence of `I` and its agreement with the map of the
-spectral sequence are not proved here. Exactness at `H¹(D, F)` uses the short exact sequences
+(`Sheaf.H.lerayFiveTermMap`). Naturality in the coefficient sheaf is in `FiveTerm/Naturality.lean`.
+Exactness at `H¹(D, F)` uses the short exact sequences
 `0 ⟶ f_* F ⟶ f_* I ⟶ f_* I / f_* F ⟶ 0` and
 `0 ⟶ f_* I / f_* F ⟶ f_* Q ⟶ coker (f_* I ⟶ f_* Q) ⟶ 0` on `C`, the second from left exactness of
 `f_*` (`Functor.shortExact_cokernelMapFToMapX₃`), and the compatibility of the edge map with the
@@ -155,7 +155,7 @@ variable [EnoughInjectives (Sheaf K AddCommGrpCat.{w})]
 sequence, defined using the chosen short exact sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` with `I` injective:
 the map `lerayFiveTermCokernelMap` to `H⁰(C, coker (f_* I ⟶ f_* Q))` followed by the identification
 `coker (f_* I ⟶ f_* Q) ≅ R¹ f_* F` (`Functor.rightDerivedOneIsoCokernel`). Its independence of `I`
-and its agreement with the map of the spectral sequence are not proved here. -/
+is proved in `FiveTerm/Naturality.lean`. -/
 def lerayFiveTermMap : H S.X₁ 1 →+ H ((pf.rightDerived 1).obj S.X₁) 0 :=
   (H.map (pf.rightDerivedOneIsoCokernel hS).inv 0).comp (lerayFiveTermCokernelMap adj c hS)
 

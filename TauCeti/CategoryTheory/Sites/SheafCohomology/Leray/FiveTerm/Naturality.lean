@@ -11,7 +11,8 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 # Naturality of the low-degree Leray map
 
 A morphism between two short exact sequences with injective middle terms commutes with the
-first non-edge map of the Leray sequence, in its cokernel presentation.
+first non-edge map of the Leray sequence. This gives naturality in the coefficient sheaf
+and independence of its injective presentation.
 -/
 
 public section
@@ -60,5 +61,51 @@ theorem lerayFiveTermCokernelMap_naturality (hS : S.ShortExact) (hT : T.ShortExa
   obtain ⟨y, rfl⟩ := δ_surjective hS 0 1 rfl inferInstance x
   rw [← δ_naturality 0 1 rfl hS hT φ, lerayFiveTermCokernelMap_δ, lerayFiveTermCokernelMap_δ]
   exact lerayFiveTermAux_naturality adj c φ y
+
+variable [EnoughInjectives (Sheaf K AddCommGrpCat.{w})]
+
+/-- The Leray map to degree-zero cohomology of the first derived direct image
+commutes with maps of injective presentations. -/
+theorem lerayFiveTermMap_naturality_of_shortComplexHom
+    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
+    (φ : S ⟶ T) (x : H S.X₁ 1) :
+    lerayFiveTermMap adj c hT (H.map φ.τ₁ 1 x) =
+      H.map ((pf.rightDerived 1).map φ.τ₁) 0 (lerayFiveTermMap adj c hS x) := by
+  obtain ⟨y, rfl⟩ := δ_surjective hS 0 1 rfl inferInstance x
+  rw [← δ_naturality 0 1 rfl hS hT φ, lerayFiveTermMap_δ, lerayFiveTermMap_δ,
+    lerayFiveTermAux_naturality adj c φ y, ← H.map_comp_apply, ← H.map_comp_apply,
+    pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
+
+/-- The Leray map is natural in the coefficient sheaf, for any injective
+presentations of its source and target. -/
+theorem lerayFiveTermMap_naturality
+    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
+    (f : S.X₁ ⟶ T.X₁) (x : H S.X₁ 1) :
+    lerayFiveTermMap adj c hT (H.map f 1 x) =
+      H.map ((pf.rightDerived 1).map f) 0 (lerayFiveTermMap adj c hS x) := by
+  let : Mono S.f := hS.mono_f
+  let : Epi S.g := hS.epi_g
+  let g := Injective.factorThru (f ≫ T.f) S.f
+  have hfg : S.f ≫ g = f ≫ T.f := Injective.comp_factorThru _ _
+  have hzero : S.f ≫ (g ≫ T.g) = 0 := by
+    rw [← Category.assoc, hfg, Category.assoc, T.zero, comp_zero]
+  let φ : S ⟶ T :=
+    { τ₁ := f
+      τ₂ := g
+      τ₃ := hS.exact.desc (g ≫ T.g) hzero
+      comm₁₂ := hfg.symm
+      comm₂₃ := (hS.exact.g_desc (g ≫ T.g) hzero).symm }
+  exact lerayFiveTermMap_naturality_of_shortComplexHom adj c hS hT φ x
+
+/-- Two injective presentations of the same coefficient sheaf give the same
+Leray map after identifying their left objects. -/
+theorem lerayFiveTermMap_eq_of_left_eq
+    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
+    (h : S.X₁ = T.X₁) (x : H S.X₁ 1) :
+    lerayFiveTermMap adj c hT (H.map (eqToHom h) 1 x) =
+      H.map (eqToHom (congrArg (pf.rightDerived 1).obj h)) 0
+        (lerayFiveTermMap adj c hS x) := by
+  rw [← eqToHom_map (pf.rightDerived 1)]
+  exact lerayFiveTermMap_naturality adj c hS hT (eqToHom h) x
 
 end CategoryTheory.Sheaf.H
