@@ -76,14 +76,8 @@ theorem measureEntropy_bernoulliShift_twoSided (p : Measure A) [IsProbabilityMea
     simpa [a, e, shift_iterate, shift_apply] using h
   have he' : measureEntropy ρ e = countablePartitionEntropy ρ a := by
     refine measureEntropy_eq_of_iIndepFun_of_entropy_ne_top hT ha hind fun hfin ↦ ?_
-    have hgen (s : Set (ℤ → A)) (hs : MeasurableSet s) :
-        ∃ t : Set (ℤ → A), MeasurableSet[⨆ k : ℤ,
-          MeasurableSpace.comap (fun x ↦ a ((e.toEquiv ^ k) x)) inferInstance] t ∧ s =ᵐ[ρ] t := by
-      have he : (⨆ k : ℤ, MeasurableSpace.comap (fun x ↦ a ((e.toEquiv ^ k) x)) inferInstance) =
-          (inferInstance : MeasurableSpace (ℤ → A)) := by
-        simp only [a, e, eval_zero_shiftEquiv_zpow, MeasurableSpace.pi]
-      exact ⟨s, he.symm ▸ hs, Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
-    exact measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator e hT ha hfin hgen
+    exact measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator e hT ha hfin fun s hs ↦
+      ⟨s, by rwa [iSup_comap_shiftEquiv_zpow_apply_zero], by rfl⟩
   simpa only [e, coe_shiftEquiv, hH] using he'
 
 end TauCeti
