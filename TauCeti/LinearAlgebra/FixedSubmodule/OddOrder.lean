@@ -39,8 +39,8 @@ twisted maps of a double cover (`TauCeti.even_finrank_signTwisted_domRestrict_ke
 
 * `LinearMap.even_finrank_of_pow_eq_one_of_fixedSubmodule_eq_bot`: an endomorphism of odd order
   with no nonzero fixed vector lives on a space of even dimension.
-* `LinearMap.fixedSubmodule_mapQ_fixedSubmodule_eq_bot`: an endomorphism of finite order over a
-  field of characteristic zero fixes no nonzero vector modulo its fixed submodule.
+* `LinearMap.fixedSubmodule_mapQ_fixedSubmodule_eq_bot`: an endomorphism whose order is invertible
+  in the field fixes no nonzero vector modulo its fixed submodule.
 * `LinearMap.finrank_fixedSubmodule_modEq_of_pow_eq_one`: the fixed submodule of an endomorphism
   of odd order has the dimension of the space modulo `2`.
 -/
@@ -83,10 +83,10 @@ theorem even_finrank_of_pow_eq_one_of_fixedSubmodule_eq_bot [IsRealClosed K] (hn
   rw [hfix] at hmem
   exact hv.2 ((Submodule.mem_bot K).1 hmem)
 
-/-- An endomorphism with `f ^ n = 1`, `n ≠ 0` invertible in `K`, induces on
+/-- An endomorphism with `f ^ n = 1`, where `n` is invertible in `K`, induces on
 `V ⧸ fixedSubmodule f` an endomorphism without nonzero fixed vectors: if `f v - v` is fixed, the
 powers `f ^ k v = v + k (f v - v)` return to `v` at `k = n` only when `f v = v`. -/
-theorem fixedSubmodule_mapQ_fixedSubmodule_eq_bot [CharZero K] (hn : n ≠ 0) (hf : f ^ n = 1) :
+theorem fixedSubmodule_mapQ_fixedSubmodule_eq_bot (hn : (n : K) ≠ 0) (hf : f ^ n = 1) :
     (f.fixedSubmodule.mapQ f.fixedSubmodule f
       f.fixedSubmodule_le_comap_fixedSubmodule).fixedSubmodule = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun q hq ↦ ?_
@@ -104,7 +104,7 @@ theorem fixedSubmodule_mapQ_fixedSubmodule_eq_bot [CharZero K] (hn : n ≠ 0) (h
   have h₀ : (n : K) • (f v - v) = 0 := by
     have := hpow n
     rwa [hf, one_apply_eq_self, left_eq_add] at this
-  have hfix : f v = v := sub_eq_zero.1 ((smul_eq_zero.1 h₀).resolve_left (Nat.cast_ne_zero.2 hn))
+  have hfix : f v = v := sub_eq_zero.1 ((smul_eq_zero.1 h₀).resolve_left hn)
   exact (Submodule.Quotient.mk_eq_zero _).2 (mem_fixedSubmodule_iff.2 hfix)
 
 /-- **Fixed vectors of an endomorphism of odd order.** Over a real closed field such as `ℝ`, if
@@ -118,7 +118,7 @@ theorem finrank_fixedSubmodule_modEq_of_pow_eq_one [IsRealClosed K] [FiniteDimen
     ext v
     simp [hf]
   obtain ⟨k, hk⟩ := even_finrank_of_pow_eq_one_of_fixedSubmodule_eq_bot hn hfq
-    (fixedSubmodule_mapQ_fixedSubmodule_eq_bot hn.pos.ne' hf)
+    (fixedSubmodule_mapQ_fixedSubmodule_eq_bot (Nat.cast_ne_zero.2 hn.pos.ne') hf)
   have := Submodule.finrank_quotient_add_finrank f.fixedSubmodule
   rw [Nat.ModEq]
   omega

@@ -91,17 +91,18 @@ theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_le (hΛ : Λ' ≤ Λ)
   refine eq_bot_mono (inf_le_inf_right _ fun v hv ↦ ?_) h
   exact mem_signTwisted_zero.2 fun g z ↦ mem_signTwisted_zero.1 hv ⟨g, hΛ g.property⟩ z
 
-/-- **The kernel on a cover of odd degree.** Let `H` be a subgroup of odd index of the lattice
-`Λ` and `Λ'` its image in `ℂ`, so that `ℂ ⧸ Λ'` is a cover of the torus `ℂ ⧸ Λ` of odd degree,
-and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on `ℂ ⧸ Λ`. For
-`1 < p < ∞`, the kernels of the realizations on `ℂ ⧸ Λ` and of the pulled-back operator on
-`ℂ ⧸ Λ'` have the same dimension modulo `2`. -/
-theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index {H : AddSubgroup Λ}
-    (hΛ' : Λ' = H.map Λ.subtype) (hH : Odd H.index) (hν''_eq : ∀ z : ℂ, ν'' z = ν z)
+/-- **The kernel on a cover of odd degree.** Let `Λ' ⊆ Λ` have odd index, so that `ℂ ⧸ Λ'` is a
+cover of the torus `ℂ ⧸ Λ` of odd degree, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be
+pulled back from `ν`, `μ` on `ℂ ⧸ Λ`. For `1 < p < ∞`, the kernels of the realizations on
+`ℂ ⧸ Λ` and of the pulled-back operator on `ℂ ⧸ Λ'` have the same dimension modulo `2`. -/
+theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index (hΛ : Λ' ≤ Λ)
+    (hodd : Odd (Λ'.relIndex Λ)) (hν''_eq : ∀ z : ℂ, ν'' z = ν z)
     (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     finrank ℝ (torusCauchyRiemannSobolevL A hν hμ p).ker ≡
       finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker [MOD 2] := by
-  subst hΛ'
+  -- `Λ'` is the image of the subgroup `Λ' ∩ Λ` of `Λ`, whose index is the relative index.
+  obtain ⟨H, rfl, hH⟩ : ∃ H : AddSubgroup Λ, Λ' = H.map Λ.subtype ∧ Odd H.index :=
+    ⟨Λ'.addSubgroupOf Λ, by rw [AddSubgroup.addSubgroupOf_map_subtype, inf_of_le_left hΛ], hodd⟩
   -- The periodic maps along the image of `H` are those along `H`, twisted by the trivial sign.
   have hz : (0 : Λ →+ ZMod 2).domRestrict H = 0 := by ext; simp
   have e' := kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp
