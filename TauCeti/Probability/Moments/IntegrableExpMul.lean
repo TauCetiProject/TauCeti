@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+public import TauCeti.Probability.Moments.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-import Mathlib.Probability.Moments.Basic
 
 /-!
 # Exponential moments of a statistic that is bounded below, and from even moments
