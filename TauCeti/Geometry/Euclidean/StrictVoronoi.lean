@@ -8,12 +8,11 @@ module
 public import Mathlib.Geometry.Euclidean.Circumcenter
 
 /-!
-# Strict Voronoi cells of equidistant centres
+# Strict Voronoi cells
 
-In a Euclidean affine space, pairwise equidistant points with nonzero separation are affinely
-independent, and every finite equidistant family is cospherical. Strict Voronoi cells are
-defined in any pseudometric space and transported by homotheties of the sites together with
-the test point. In a real inner product space, each strict Voronoi cell is an intersection of
+Strict Voronoi cells are defined in any pseudometric space. Distinct cells of the same centres
+are disjoint, and cells are transported by homotheties of the sites together with the test
+point. In a real inner product space, each strict Voronoi cell is an intersection of
 strict affine half-spaces, hence convex. For centres on a common sphere these half-spaces pass
 through its centre, and positive scaling of the centres about it leaves each cell unchanged.
 
@@ -48,6 +47,15 @@ theorem mem_strictVoronoiCell {p : ι → X} {i : ι} {x : X} :
     x ∈ strictVoronoiCell p i ↔ ∀ j, j ≠ i → dist x (p i) < dist x (p j) :=
   Iff.rfl
 
+open Function in
+/-- Distinct strict Voronoi cells of the same centres are disjoint. -/
+theorem pairwise_disjoint_strictVoronoiCell (p : ι → X) :
+    Pairwise (Disjoint on strictVoronoiCell p) := by
+  intro i j hij
+  rw [onFun, Set.disjoint_left]
+  intro x hi hj
+  exact lt_asymm (hi j hij.symm) (hj i hij)
+
 /-- For finitely many centres, the strict Voronoi cells are open. -/
 theorem isOpen_strictVoronoiCell [Finite ι] (p : ι → X) (i : ι) :
     IsOpen (strictVoronoiCell p i) := by
@@ -57,6 +65,14 @@ theorem isOpen_strictVoronoiCell [Finite ι] (p : ι → X) (i : ι) :
     simp [Subtype.forall]
   rw [he]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (by fun_prop) (by fun_prop)
+
+/-- In a metric space, each of pairwise distinct centres lies in its own strict Voronoi
+cell. -/
+theorem mem_strictVoronoiCell_self {Y : Type*} [MetricSpace Y] {p : ι → Y}
+    (hp : Function.Injective p) (i : ι) : p i ∈ strictVoronoiCell p i := by
+  intro j hji
+  rw [dist_self]
+  exact dist_pos.mpr fun h ↦ hji (hp h).symm
 
 end Metric
 
@@ -76,83 +92,6 @@ theorem homothety_mem_strictVoronoiCell_homothety_comp_iff {p : ι → P} {i : �
 
 end Homothety
 
-section EuclideanAffine
-
-variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
-  [NormedAddTorsor V P]
-
-/-- A family of vectors with a common nonzero distance between distinct members is affinely
-independent. -/
-private theorem affineIndependent_of_pairwise_norm_sub_eq {p : ι → V} {r : ℝ} (hr : r ≠ 0)
-    (hp : Pairwise fun i j ↦ ‖p i - p j‖ = r) : AffineIndependent ℝ p := by
-  classical
-  rw [affineIndependent_iff]
-  intro s w hw hsum i hiS
-  have hi (i : ι) :
-      ∑ j ∈ s, w j * ‖p j - p i‖ ^ 2 = ∑ j ∈ s, w j * ‖p j‖ ^ 2 := by
-    simp_rw [norm_sub_sq_real, mul_add, mul_sub, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, ← Finset.sum_mul, hw, zero_mul, add_zero]
-    have hinner : ∑ j ∈ s, w j * ⟪p j, p i⟫ = 0 := by
-      simp_rw [← real_inner_smul_left, ← sum_inner, hsum, inner_zero_left]
-    have hzero : ∑ j ∈ s, w j * (2 * ⟪p j, p i⟫) = 0 := by
-      calc
-        _ = 2 * ∑ j ∈ s, w j * ⟪p j, p i⟫ := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl (fun j _ ↦ by ring)
-        _ = 0 := by rw [hinner, mul_zero]
-    rw [hzero, sub_zero]
-  have hj (i : ι) (hi : i ∈ s) : ∑ j ∈ s, w j * ‖p j - p i‖ ^ 2 = -(w i) * r ^ 2 := by
-    have he : (∑ j ∈ s.erase i, w j) = -(w i) := by
-      have h := Finset.sum_erase_add (s := s) w hi
-      linarith
-    rw [← Finset.sum_erase_add _ _ hi, sub_self, norm_zero, zero_pow (by decide),
-      mul_zero, add_zero, ← he, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j hj ↦ by rw [hp (Finset.ne_of_mem_erase hj)]
-  have hall (j : ι) (hjS : j ∈ s) : w j = w i := by
-    have h : -(w j) * r ^ 2 = -(w i) * r ^ 2 := (hj j hjS).symm.trans
-      ((hi j).trans ((hi i).symm.trans (hj i hiS)))
-    exact neg_injective ((mul_right_cancel₀ (pow_ne_zero 2 hr)) h)
-  have hcard : (s.card : ℝ) ≠ 0 := (Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨i, hiS⟩)).ne'
-  have hz : (s.card : ℝ) * w i = 0 := by
-    rw [← nsmul_eq_mul, ← Finset.sum_const, ← hw]
-    exact Finset.sum_congr rfl fun j hjS ↦ (hall j hjS).symm
-  exact (mul_eq_zero.mp hz).resolve_left hcard
-
-include V in
-/-- A family of points with a common nonzero distance between distinct members is affinely
-independent. -/
-theorem affineIndependent_of_pairwise_dist_eq {p : ι → P} {r : ℝ} (hr : r ≠ 0)
-    (hp : Pairwise fun i j ↦ dist (p i) (p j) = r) : AffineIndependent ℝ p := by
-  let f : P →ᵃ[ℝ] V := (AffineEquiv.vaddConst ℝ (AddTorsor.nonempty (G := V)).some).symm.toAffineMap
-  refine AffineIndependent.of_comp f (affineIndependent_of_pairwise_norm_sub_eq hr ?_)
-  intro i j hij
-  simp only [Function.comp_apply, f, AffineEquiv.coe_toAffineMap, AffineEquiv.vaddConst_symm_apply,
-    vsub_sub_vsub_cancel_right, ← dist_eq_norm_vsub V, hp hij]
-
-include V in
-/-- The points of a finite equidistant family are cospherical: they have a circumcentre
-equidistant from all of them. -/
-theorem cospherical_range_of_pairwise_dist_eq [Finite ι] {p : ι → P} {d : ℝ}
-    (hp : Pairwise fun i j ↦ dist (p i) (p j) = d) :
-    EuclideanGeometry.Cospherical (Set.range p) := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · exact ⟨(AddTorsor.nonempty (G := V)).some, 0, by simp⟩
-  by_cases hd : d = 0
-  · refine ⟨p i₀, 0, ?_⟩
-    rintro _ ⟨i, rfl⟩
-    rcases eq_or_ne i i₀ with rfl | hi
-    · simp
-    · exact (hp hi).trans hd
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by rintro rfl; exact (e i₀).elim0)
-  let s : Affine.Simplex ℝ P m :=
-    ⟨p ∘ e.symm, (affineIndependent_of_pairwise_dist_eq hd hp).comp_embedding e.symm.toEmbedding⟩
-  refine ⟨s.circumcenter, s.circumradius, ?_⟩
-  rintro _ ⟨i, rfl⟩
-  simpa [s] using s.dist_circumcenter_eq_circumradius (e i)
-
-end EuclideanAffine
-
 section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -170,7 +109,7 @@ theorem norm_sub_lt_norm_sub_iff_inner_sub_lt {x p q c : E} :
 
 /-- Relative to an equidistant centre, the strict Voronoi comparison is a strict affine
 half-space. -/
-theorem norm_sub_lt_norm_sub_iff_inner_sub_lt_zero {x p q c : E}
+theorem norm_sub_lt_norm_sub_iff_inner_sub_neg {x p q c : E}
     (h : ‖p - c‖ = ‖q - c‖) :
     ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫ < 0 := by
   rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := c), h, sub_self, zero_div]
@@ -186,7 +125,7 @@ theorem strictVoronoiCell_eq_iInter_inner_sub_lt (p : ι → E) (i : ι) (c : E)
 
 /-- When the centres lie on a common sphere, each strict Voronoi cell is an intersection
 of strict half-spaces through the circumcentre. -/
-theorem strictVoronoiCell_eq_iInter (p : ι → E) (i : ι)
+theorem strictVoronoiCell_eq_iInter_inner_sub_neg (p : ι → E) (i : ι)
     {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) :
     strictVoronoiCell p i = ⋂ j : {j : ι // j ≠ i},
       {x | ⟪x - c, p j - p i⟫ < 0} := by
@@ -204,7 +143,7 @@ does not change cell membership. -/
 theorem homothety_mem_strictVoronoiCell_iff (p : ι → E) (i : ι)
     {c x : E} {r t : ℝ} (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
     AffineMap.homothety c t x ∈ strictVoronoiCell p i ↔ x ∈ strictVoronoiCell p i := by
-  rw [strictVoronoiCell_eq_iInter p i h]
+  rw [strictVoronoiCell_eq_iInter_inner_sub_neg p i h]
   simp only [mem_iInter, mem_ofPred_eq, AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add,
     add_sub_cancel_right, real_inner_smul_left]
   exact forall_congr' fun _ ↦
@@ -212,7 +151,7 @@ theorem homothety_mem_strictVoronoiCell_iff (p : ι → E) (i : ι)
 
 /-- Positive homotheties of the centres about their circumcentre preserve each strict
 Voronoi cell. -/
-theorem strictVoronoiCell_homothety (p : ι → E) (i : ι) {c : E} {r t : ℝ}
+theorem strictVoronoiCell_homothety_comp (p : ι → E) (i : ι) {c : E} {r t : ℝ}
     (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
     strictVoronoiCell (AffineMap.homothety c t ∘ p) i = strictVoronoiCell p i := by
   ext x
