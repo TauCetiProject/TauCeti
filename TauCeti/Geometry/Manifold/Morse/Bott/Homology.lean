@@ -700,8 +700,7 @@ theorem exists_isIso_singularHomologyMap_negativeDiscBundle_of_normalForm [T2Spa
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   -- The normal form takes the value `c` on the zero section, hence along `i`.
-  have hc (s : S) : f (i s) = c := by
-    rw [← hΘi s, hΘf _ (hΘz s), zeroSection_snd, LinearMap.map_zero₂, mul_zero, add_zero]
+  have hc (s : S) : f (i s) = c := h.apply_eq_of_normalForm hn hdim (hΘz s) (hΘi s) hΘf
   by_cases hS : CompactSpace S
   swap
   · -- If `S` is not compact, no `ε` satisfies the hypotheses.

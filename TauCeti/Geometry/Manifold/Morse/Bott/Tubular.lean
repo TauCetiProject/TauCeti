@@ -185,6 +185,21 @@ theorem exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq
     (k := ⊤) (by simp) hdim isOpen_univ (subset_univ _) (hfs.contMDiffOn.of_le (by simp))
   exact ⟨Θ, hΘz, hΘi, fun x hx ↦ by rw [hΘf x hx, hc]⟩
 
+omit [T2Space M] in
+/-- A Morse–Bott normal form `f (Θ x) = c + ½ Hessₛ (x, x)` whose source contains the zero section
+over `s` and which sends it to `i s` gives `f (i s) = c`. -/
+theorem apply_eq_of_normalForm [FiniteDimensional ℝ E'] [IsManifold J ∞ S] [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') {c : ℝ}
+    {Θ : letI := i.normalSpaceFiberBundle hn hdim
+      PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞} {s : S}
+    (hz : zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ.source)
+    (hi : Θ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
+    (hΘf : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
+    f (i s) = c := by
+  rw [← hi, hΘf _ hz, zeroSection_snd, LinearMap.map_zero₂, mul_zero, add_zero]
+
 end IsNondegenerateCriticalSubmanifold
 
 end TauCeti.SmoothEmbedding
