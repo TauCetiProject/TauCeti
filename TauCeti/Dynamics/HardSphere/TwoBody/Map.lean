@@ -17,6 +17,12 @@ A free relative trajectory that reaches a nongrazing collision is reflected at t
 contact. The velocity at the contact time is the outgoing velocity. The map retains a free
 trajectory through a grazing contact.
 
+The map is total. Its contact condition `HasCollisionBy` and the reflection use the
+smaller-root formulas `collisionTime` and `collisionPoint` for every input. These describe the
+physical hard-sphere flow only on the hard-core region: collision radius `0 ≤ ε`, initial
+displacement with `ε ≤ ‖a‖` and time `0 ≤ s`. The branch lemmas below are stated through
+`HasCollisionBy`, and the physical statements carry these hypotheses explicitly.
+
 ## References
 
 * I. Gallagher, L. Saint-Raymond and B. Texier, *From Newton to Boltzmann: Hard Spheres and
@@ -53,7 +59,7 @@ theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
 theorem HasCollisionBy.ne_zero {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) : u ≠ 0 :=
   ne_zero_of_collisionDiscriminant_pos h.2.1
 
-/-- A nongrazing collision by time `s` has occurred by every later time. -/
+/-- The condition `HasCollisionBy ε s a u` is monotone in the time `s`. -/
 theorem HasCollisionBy.mono {ε s s' : ℝ} {a u : E} (h : HasCollisionBy ε s a u) (hss' : s ≤ s') :
     HasCollisionBy ε s' a u :=
   ⟨h.1, h.2.1, h.2.2.trans hss'⟩
@@ -72,7 +78,9 @@ def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
     (q + (s - t) • w, w)
   else (a + s • u, u)
 
-/-- The two-body map follows the reflected trajectory from the first contact when it occurs. -/
+/-- When `HasCollisionBy ε s a u` holds, the two-body map reflects the velocity at
+`collisionPoint ε a u` and moves freely from there for the remaining time
+`s - collisionTime ε a u`. -/
 theorem twoBodyMap_of_hasCollisionBy {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) :
     twoBodyMap ε s a u =
       (collisionPoint ε a u +
@@ -80,7 +88,7 @@ theorem twoBodyMap_of_hasCollisionBy {ε s : ℝ} {a u : E} (h : HasCollisionBy 
         (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) := by
   simp [twoBodyMap, h]
 
-/-- Without a nongrazing collision by the given time, the two-body map is free transport. -/
+/-- When `HasCollisionBy ε s a u` fails, the two-body map is free transport. -/
 theorem twoBodyMap_of_not_hasCollisionBy {ε s : ℝ} {a u : E} (h : ¬ HasCollisionBy ε s a u) :
     twoBodyMap ε s a u = (a + s • u, u) := by
   simp [twoBodyMap, h]
@@ -104,7 +112,8 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
   exact ⟨happ, collisionDiscriminant_pos_of_norm_add_smul_lt hu h,
     (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
 
-/-- Reflection of the incoming velocity at a nongrazing contact has positive radial component. -/
+/-- At positive reduced discriminant, the velocity reflected across the orthogonal complement of
+`collisionPoint ε a u` has positive inner product with that point. -/
 theorem inner_collisionPoint_reflection_pos {ε : ℝ} {a u : E}
     (hD : 0 < collisionDiscriminant ε a u) :
     0 < inner ℝ (collisionPoint ε a u) ((ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) := by
@@ -130,7 +139,8 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
   · rw [twoBodyMap_of_not_hasCollisionBy h]
     exact le_of_not_gt fun hn ↦ h (hasCollisionBy_of_norm_lt ha hs hn)
 
-/-- On the hard-core region the map scatters at time zero exactly at incoming contacts. -/
+/-- For a collision radius `0 ≤ ε` and a displacement with `ε ≤ ‖a‖`, `HasCollisionBy ε 0 a u`
+holds exactly when the pair is on the collision sphere and approaching. -/
 theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) :
     HasCollisionBy ε 0 a u ↔ ‖a‖ = ε ∧ inner ℝ a u < 0 := by
   rw [hasCollisionBy_iff]
@@ -144,7 +154,8 @@ theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
     exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi.ne,
       (collisionTime_eq_zero_of_norm_eq hn hi).le⟩
 
-/-- With no incoming contact by time zero, the two-body map leaves the state unchanged. -/
+/-- When `HasCollisionBy ε 0 a u` fails, the two-body map at time zero leaves the state
+unchanged. -/
 theorem twoBodyMap_zero_of_not_hasCollisionBy {ε : ℝ} {a u : E}
     (h : ¬ HasCollisionBy ε 0 a u) : twoBodyMap ε 0 a u = (a, u) := by
   rw [twoBodyMap_of_not_hasCollisionBy h, zero_smul, add_zero]
@@ -158,18 +169,16 @@ private theorem hasCollisionBy_shift_iff {ε s r : ℝ} {a u : E} (hs : 0 ≤ s)
     collisionTime_add_smul _ _ _ hu]
   constructor
   · rintro ⟨hi, hD, ht⟩
-    rw [inner_add_smul_self_right] at hi
-    have hn : 0 ≤ s * ‖u‖ ^ 2 := mul_nonneg hs (sq_nonneg _)
-    exact ⟨by linarith, hD, by linarith⟩
+    refine ⟨?_, hD, by linarith⟩
+    simpa only [zero_smul, add_zero] using
+      (monotone_inner_add_smul_self_right a u hs).trans_lt hi
   · rintro ⟨hi, hD, ht⟩
     have hst : s < collisionTime ε a u := by
       by_contra! ht'
       exact h₀ ⟨hi, hD, ht'⟩
     have hAt := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
-    rw [collisionPoint_def, inner_add_smul_self_right] at hAt
-    have hm := mul_le_mul_of_nonneg_right hst.le (sq_nonneg ‖u‖)
-    rw [inner_add_smul_self_right]
-    exact ⟨by linarith, hD, by linarith⟩
+    rw [collisionPoint_def] at hAt
+    exact ⟨(monotone_inner_add_smul_self_right a u hst.le).trans_lt hAt, hD, by linarith⟩
 
 /-- The right-continuous two-body map satisfies the semigroup law at nonnegative times. -/
 theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
@@ -185,9 +194,9 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     have hout : 0 ≤ inner ℝ q w := (inner_collisionPoint_reflection_pos hD).le
     have hn : ¬ HasCollisionBy ε r (q + (s - t) • w) w := by
       intro hc
-      have hh := hc.1
-      rw [inner_add_smul_self_right] at hh
-      exact hh.not_ge (add_nonneg hout (mul_nonneg (sub_nonneg.2 ht) (sq_nonneg _)))
+      have hmono := monotone_inner_add_smul_self_right q w (sub_nonneg.2 ht)
+      simp only [zero_smul, add_zero] at hmono
+      exact hc.1.not_ge (hout.trans hmono)
     dsimp only
     rw [twoBodyMap_of_not_hasCollisionBy hn]
     congr 1

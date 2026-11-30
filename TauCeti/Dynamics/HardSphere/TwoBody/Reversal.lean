@@ -11,9 +11,12 @@ import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 /-!
 # Reversal of the Euclidean two-body map
 
-Negating the final velocity reverses the two-body trajectory from an initially strictly
-separated state. An outgoing flight reverses to an incoming flight with the same contact point;
-the orthogonal reflection then recovers the negated original velocity.
+For a collision radius `0 ≤ ε`, an initially strictly separated displacement `ε < ‖a‖` and a
+time `0 ≤ s`, running the two-body map for time `s` from the final position with negated final
+velocity returns `(a, -u)`. An outgoing flight reverses to an incoming flight with the same
+contact point. At that reverse impact the map records the outgoing reverse velocity: the
+reflection of the negated forward outgoing velocity, which is the negated incoming forward
+velocity `-u`.
 
 ## References
 
@@ -63,10 +66,10 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
   have hrTime : collisionTime ε b (-w) = d := by
     rw [hpr, collisionTime_add_smul _ _ _ hwn, collisionTime_eq_zero_of_norm_eq hq hqw]
     exact zero_sub (-d) |>.trans (neg_neg d)
-  have hhit : HasCollisionBy ε d b (-w) := (hasCollisionBy_iff ε d b (-w)).2 ⟨by
-    rw [hpr, inner_add_smul_self_right]
-    exact add_neg_of_neg_of_nonpos hqw (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hd)
-      (sq_nonneg _)), by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
+  have hmono := monotone_inner_add_smul_self_right q (-w) (neg_nonpos.2 hd)
+  simp only [zero_smul, add_zero] at hmono
+  have hhit : HasCollisionBy ε d b (-w) := (hasCollisionBy_iff ε d b (-w)).2
+    ⟨hpr ▸ hmono.trans_lt hqw, by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
   have hq' : collisionPoint ε b (-w) = q := by
     rw [hpr, collisionPoint_add_smul, collisionPoint_eq_self_of_norm_eq hq hqw]
   have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
@@ -110,8 +113,10 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   rw [collisionPoint_def]
   module
 
-/-- Reversing the final velocity retraces the two-body trajectory from a strictly separated
-initial pair, including when the final position lies on the collision sphere. -/
+/-- For `0 ≤ ε < ‖a‖` and `0 ≤ s`, running the two-body map for time `s` from the final
+position with negated final velocity returns `(a, -u)`, including when the final position lies on
+the collision sphere. At the reverse impact the recorded velocity is the outgoing reverse velocity,
+the negation of the incoming forward velocity. -/
 theorem twoBodyMap_reverse {ε s : ℝ} {a u : E}
     (hε : 0 ≤ ε) (ha : ε < ‖a‖) (hs : 0 ≤ s) :
     twoBodyMap ε s (twoBodyMap ε s a u).1 (-(twoBodyMap ε s a u).2) = (a, -u) := by

@@ -126,6 +126,21 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
     inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
+/-- The inner product with the direction vector is monotone along an affine line. -/
+theorem monotone_inner_add_smul_self_right (a u : F) :
+    Monotone fun t : ℝ ↦ inner ℝ (a + t • u) u := by
+  intro s t hst
+  simp only [inner_add_smul_self_right]
+  gcongr
+
+/-- The inner product with a nonzero direction vector is strictly monotone along an affine
+line. -/
+theorem strictMono_inner_add_smul_self_right (a : F) {u : F} (hu : ‖u‖ ≠ 0) :
+    StrictMono fun t : ℝ ↦ inner ℝ (a + t • u) u := by
+  intro s t hst
+  simp only [inner_add_smul_self_right]
+  gcongr
+
 /-- The norm along an affine line is nondecreasing for nonnegative parameters when the
 inner product of the starting point and the direction is nonnegative. -/
 theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) :
