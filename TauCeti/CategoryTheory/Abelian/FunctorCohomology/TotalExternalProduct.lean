@@ -58,8 +58,7 @@ of flat values: the Yoneda composite of `M ⊗ y` and `x ⊗ G` in `TotalExt (M 
 noncomputable def externalProduct [M.HasFlatValues] [G.HasFlatValues] :
     TotalExt.{t} M F →+ TotalExt.{t} N G →+
       TotalExt.{t} (((T).obj M).obj N) (((T).obj F).obj G) :=
-  AddMonoidHom.mk' (fun x ↦ (comp.flip (map ((T).flip.obj G) x)).comp (map ((T).obj M)))
-    (fun _ _ ↦ by ext; simp)
+  (comp.flip.comp (map ((T).flip.obj G))).compl₂ (map ((T).obj M))
 
 lemma externalProduct_apply [M.HasFlatValues] [G.HasFlatValues]
     (x : TotalExt.{t} M F) (y : TotalExt.{t} N G) :
@@ -74,7 +73,7 @@ lemma externalProduct_of_of [M.HasFlatValues] [G.HasFlatValues] {a b n : ℕ}
     externalProduct (DirectSum.of _ a x) (DirectSum.of _ b y) =
       DirectSum.of _ n (Ext.externalProduct (𝟙 (((T).obj F).obj G)) x y h) := by
   rw [externalProduct_apply, map_of, map_of, Ext.externalProduct_def]
-  exact (comp_of_of (Y := ((T).obj M).obj G) _ _ (add_comm b a ▸ h)).trans
+  exact (comp_of_of (Y := ((T).obj M).obj G) _ _ (by omega)).trans
     (congrArg (DirectSum.of _ n) (Ext.comp_mk₀_id _).symm)
 
 /-- Pushing `externalProduct` of homogeneous classes forward along a pairing `μ : F ⊗ G ⟶ K`
@@ -93,6 +92,8 @@ lemma externalProduct_comp_mk₀_left [M.HasFlatValues] [G.HasFlatValues]
     externalProduct (comp x (mk₀ β)) y = comp (externalProduct x y) (mk₀ (((T).map β).app G)) := by
   rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, comp_assoc,
     Functor.flip_obj_map]
+  -- `((T).flip.obj G).obj F` and `((T).flip.obj G).obj F'` are definitionally `((T).obj F).obj G`
+  -- and `((T).obj F').obj G` (`Functor.flip_obj_obj`).
   rfl
 
 /-- Pushing the second factor forward along `γ : G ⟶ G'` pushes `externalProduct` along `F ⊗ γ`. -/
@@ -146,12 +147,13 @@ lemma map_whiskeringLeft_externalProduct {C' : Type u'} [Category.{v'} C']
   rw [externalProduct_apply, externalProduct_apply, map_comp]
   refine congrArg₂ (fun a b ↦ comp a b) ?_ ?_
   · rw [map_map, map_map]
-    -- `(T).obj M ⋙ whiskeringLeft φ` and `whiskeringLeft φ ⋙ (objectwiseTensor C').obj (φ ⋙ M)`
-    -- are definitionally equal (`objectwiseTensor.obj_comp_whiskeringLeft`).
+    -- The type of `TotalExt.map` depends on the functor through its exactness instances, so
+    -- `objectwiseTensor.obj_comp_whiskeringLeft` cannot be rewritten under `map`; both sides are
+    -- definitionally equal.
     rfl
-  · -- `(T).flip.obj G ⋙ whiskeringLeft φ` and
-    -- `whiskeringLeft φ ⋙ (objectwiseTensor C').flip.obj (φ ⋙ G)` are definitionally equal
-    -- (`objectwiseTensor.flip_obj_comp_whiskeringLeft`).
+  · -- The type of `TotalExt.map` depends on the functor through its exactness instances, so
+    -- `objectwiseTensor.flip_obj_comp_whiskeringLeft` cannot be rewritten under `map`; the two
+    -- `map_map` equalities meet definitionally.
     exact (map_map ((T).flip.obj G)
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x).trans
       (map_map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
