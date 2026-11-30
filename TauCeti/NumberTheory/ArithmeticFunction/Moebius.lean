@@ -492,7 +492,7 @@ theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [Field K] 
     (n : ℕ) : (n : K) / n.totient = ∑ d ∈ n.divisors, (μ d : K) ^ 2 / d.totient := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hn]
+  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hn)]
   -- With `f = μ / φ`, each Euler factor `(1 - 1 / p)⁻¹` is `1 - f(p)`, and the product of the
   -- `1 - f(p)` over the primes of `n` expands as `∑_{d ∣ n} μ(d) f(d)`.
   calc ∏ p ∈ n.primeFactors, (1 - (p : K)⁻¹)⁻¹
