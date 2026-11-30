@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import Mathlib.Tactic.Linarith
-import TauCeti.Topology.Order.Sublevel
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Regular values, critical bands and collars
@@ -26,9 +26,11 @@ This file collects helper lemmas about regular values and critical points on ban
   `TauCeti.exists_mem_Icc_isCompact_forall_mfderiv_ne_zero`: a compact band starting at a regular
   value begins with a compact collar free of critical points, in both strict (`a < b`) and
   possibly degenerate (`a ≤ b`) forms.
-* `TauCeti.mfderiv_ne_zero_of_notMem_Icc` and
+* `TauCeti.mfderiv_ne_zero_of_notMem_Icc`,
+  `TauCeti.isCompact_and_mfderiv_ne_zero_of_notMem_Icc`,
+  `TauCeti.isCompact_and_mfderiv_ne_zero_subBand_collars` and
   `TauCeti.isCompact_and_mfderiv_ne_zero_lowerCollar`: compactness and critical-point freeness of
-  sub-bands and common lower collars around an isolated critical value.
+  sub-bands, two-sided subband collars, and common lower collars around an isolated critical value.
 -/
 
 public section
@@ -132,6 +134,33 @@ theorem mfderiv_ne_zero_of_notMem_Icc {a b c : ℝ}
   rw [← hcrit x (mem_criticalPoints_iff_mfderiv_eq_zero.2 h₀) ⟨ha₁.trans h₁, h₂.trans hb₁⟩]
   exact ⟨h₁, h₂⟩
 
+/-- If `f` is continuous, the band `f⁻¹[a, b]` is compact and every critical point of `f` in
+`f⁻¹[a, b]` lies on the level `c`, then any sub-band `f⁻¹[a₁, b₁]` missing `c` is compact and free
+of critical points. -/
+theorem isCompact_and_mfderiv_ne_zero_of_notMem_Icc (hfc : Continuous f) {a b c : ℝ}
+    (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c)
+    {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) (hc : c ∉ Icc a₁ b₁) :
+    IsCompact (f ⁻¹' Icc a₁ b₁) ∧ ∀ x, a₁ ≤ f x → f x ≤ b₁ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
+  ⟨isCompact_preimage_Icc_of_subset hfc hcompact ha₁ hb₁,
+    mfderiv_ne_zero_of_notMem_Icc hcrit ha₁ hb₁ hc⟩
+
+/-- For a compact band `f⁻¹[s, t]` around an isolated critical value `c`, the lower and upper
+collars `f⁻¹[s, u]` and `f⁻¹[v, t]` around a subband `[u, v]` (`u < c < v`) are compact and free
+of critical points. -/
+lemma isCompact_and_mfderiv_ne_zero_subBand_collars (hfc : Continuous f)
+    {c s t u v : ℝ} (hsc : s < c) (hct : c < t) (huc : u < c) (hcv : c < v)
+    (hcompact : IsCompact (f ⁻¹' Icc s t))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
+    IsCompact (f ⁻¹' Icc s u) ∧ IsCompact (f ⁻¹' Icc v t) ∧
+      (∀ x, s ≤ f x → f x ≤ u → mfderiv I 𝓘(ℝ) f x ≠ 0) ∧
+      (∀ x, v ≤ f x → f x ≤ t → mfderiv I 𝓘(ℝ) f x ≠ 0) :=
+  have h₁ := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hfc hcompact hcrit le_rfl
+    (huc.trans hct).le fun h ↦ huc.not_ge h.2
+  have h₂ := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hfc hcompact hcrit (hsc.trans hcv).le
+    le_rfl fun h ↦ hcv.not_ge h.1
+  ⟨h₁.1, h₂.1, h₁.2, h₂.2⟩
+
 /-- For three compact bands around an isolated critical value `c`, the common lower collar
 `[min (min s₁ s₂) s₃, s₀]` up to any `s₀ < c` lies in whichever band achieves the minimum lower
 endpoint, so it is compact and free of critical points. -/
@@ -150,8 +179,8 @@ lemma isCompact_and_mfderiv_ne_zero_lowerCollar (hfc : Continuous f)
       (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
       IsCompact (f ⁻¹' Icc (min (min s₁ s₂) s₃) s₀) ∧
         ∀ x, min (min s₁ s₂) s₃ ≤ f x → f x ≤ s₀ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
-    ⟨isCompact_preimage_Icc_of_subset hfc hc hs (hs₀c.trans hct).le,
-      mfderiv_ne_zero_of_notMem_Icc hcrit hs (hs₀c.trans hct).le fun hx ↦ hs₀c.not_ge hx.2⟩
+    isCompact_and_mfderiv_ne_zero_of_notMem_Icc hfc hc hcrit hs (hs₀c.trans hct).le
+      fun hx ↦ hs₀c.not_ge hx.2
   rcases min_choice (min s₁ s₂) s₃ with h | h
   · rcases min_choice s₁ s₂ with h' | h'
     · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁

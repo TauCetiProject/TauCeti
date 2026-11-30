@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
 public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -23,16 +22,9 @@ the homology of `S` shifted by the index and twisted by the orientation local sy
 `Hᵣ₊ₚ({f ≤ b}, {f ≤ a}; K) ≅ Hₚ(S; o(ν⁻) ⊗ K)`
 (`nonempty_singularHomology_sublevelPair_iso_twistedHomology`, in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`, in
-`TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology`). This file treats the degrees up to
-the index:
-
-* below the index the relative homology vanishes, with coefficients in any abelian category with
-  coproducts (`isZero_singularHomology_sublevelPair_of_lt`), since the homology of the Thom pair
-  `(ν⁻, ν⁻₀)` vanishes below the rank over the compact base `S`
-  (`TauCeti.isZero_singularHomology_thomPair_of_compactSpace`), and the relative cohomology
-  vanishes as well whenever the chain coefficients are projective
-  (`isZero_singularCohomology_sublevelPair_of_lt`);
-* in the degree of the index the relative homology is `H₀(S; o(ν⁻) ⊗ K)`.
+`TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology`). While
+`TauCeti.Geometry.Manifold.Morse.Bott.Thom.Vanishing` treats the degrees below the index, this file
+treats the degree of the index, where the relative homology is `H₀(S; o(ν⁻) ⊗ K)`.
 
 For a connected critical submanifold the group `H₀(S; o(ν⁻) ⊗ K)` is `K` when `ν⁻` is orientable
 and `K ⧸ 2K` when it is not, so the relative homology across the level in the degree of the index
@@ -80,58 +72,6 @@ variable {E M S : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {a b c : ℝ}
   (hc : ∀ s, f (i s) = c) (hac : a < c) (hcb : c < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
   (hcrit : criticalPoints I f ∩ f ⁻¹' Icc a b ⊆ range i)
-
-include h hfs hc hac hcb hcompact hcrit in
-/-- **Across a Morse–Bott level the relative homology vanishes below the index.** Let
-`i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a Hausdorff,
-second-countable, finite-dimensional, boundaryless manifold, with `f = c` along `i` and Morse
-index `r` at every point of `i`. Let `a < c < b` be such that the band `f⁻¹[a, b]` is compact and
-all its critical points lie on `i`. Then `Hₖ({f ≤ b}, {f ≤ a}) = 0` for `k < r`, with coefficients
-in any abelian category with coproducts. -/
-theorem isZero_singularHomology_sublevelPair_of_lt {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r)
-    {C : Type*} [Category C] [Abelian C] [HasCoproducts.{u} C] (R : C) {k : ℕ} (hk : k < r) :
-    IsZero ((sublevelPair f (hac.trans hcb).le).singularHomology R k) := by
-  cases isEmpty_or_nonempty S with
-  | inl _ =>
-    exact isZero_singularHomology_sublevelPair_of_isEmpty hfs (hac.trans hcb).le hcompact hcrit R k
-  | inr _ =>
-    have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-    have := h.toIsCriticalSubmanifold.compactSpace_of_isCompact_preimage_Icc (hfs.of_le (by simp))
-      hc hac.le hcb.le hcompact hcrit
-    have : T2Space S := i.isEmbedding.t2Space
-    -- Choose a smooth fibre metric `g` on the normal bundle, modelled on a Euclidean space; the
-    -- negative normal spaces relative to `g` form a vector bundle of rank `r`.
-    have hdim : finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E - finrank ℝ E'))) =
-        finrank ℝ E - finrank ℝ E' := finrank_euclideanSpace_fin
-    let := i.normalSpaceFiberBundle hn hdim
-    let := i.normalSpaceVectorBundle hn hdim
-    obtain ⟨g⟩ := i.nonempty_contMDiffRiemannianMetric_normalSpace hn hdim
-    let := subbundleTopology (EuclideanSpace ℝ (Fin (finrank ℝ E - finrank ℝ E')))
-      (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    have hV := h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr
-    let := hV.fiberBundle
-    have := hV.vectorBundle
-    obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_thomPair hn hfs hc hac hcb hcompact
-      hcrit hdim g hr R k
-    exact (isZero_singularHomology_thomPair_of_compactSpace R (by simpa using hk)).of_iso e
-
-include h hfs hc hac hcb hcompact hcrit in
-/-- **Across a Morse–Bott level the relative cohomology vanishes below the index.** Let
-`i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a Hausdorff,
-second-countable, finite-dimensional, boundaryless manifold, with `f = c` along `i` and Morse
-index `r` at every point of `i`. Let `a < c < b` be such that the band `f⁻¹[a, b]` is compact and
-all its critical points lie on `i`. Then the relative singular cohomology
-`Hᵐ({f ≤ b}, {f ≤ a}; R, N)` vanishes for every `m < r` whenever the chain coefficient object
-`R` is projective. -/
-theorem isZero_singularCohomology_sublevelPair_of_lt {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r)
-    {C : Type*} [Category C] [Abelian C] [HasCoproducts.{u} C] (R : C) [Projective R]
-    (k : Type*) [Ring k] [Linear k C] (N : C) {m : ℕ} (hmr : m < r) :
-    IsZero ((sublevelPair f (hac.trans hcb).le).singularCohomology R k N m) :=
-  TopPair.isZero_singularCohomology_of_isZero_singularHomology _ R N m fun _ hj ↦
-    h.isZero_singularHomology_sublevelPair_of_lt hfs hc hac hcb hcompact hcrit hr R
-      (hj.trans_lt hmr)
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')

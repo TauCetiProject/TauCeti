@@ -251,10 +251,9 @@ the inclusion of `t` into `w`. -/
 lemma innerToTotal_app_ofInclusions {X : TopCat.{u}} {s t w : Set X} (hst : s ⊆ t) (htw : t ⊆ w) :
     innerToTotal.app (ofInclusions hst htw) =
       TopPair.ofInclusionMap hst (hst.trans htw) (ContinuousMap.inclusion htw)
-        fun _ hx ↦ (hx : _ ∈ s) := by
-  ext x : 2
-  · exact Subtype.ext (TopPair.ofInclusionMap_snd_apply (g := ContinuousMap.inclusion htw) _ x).symm
-  · exact (TopPair.ofInclusionMap_fst_apply _ _ x).symm
+        fun _ hx ↦ (hx : _ ∈ s) :=
+  TopPair.hom_ext_of_fst _ (innerToTotal_app_fst.trans <|
+    (of_outerMap _ _ _ _).trans (TopPair.ofInclusionMap_fst _ _).symm)
 
 /-- For nested subsets `s ⊆ t ⊆ w`, the map of pairs `(w, s) ⟶ (w, t)` of the triple is induced by
 the identity of `w`. -/

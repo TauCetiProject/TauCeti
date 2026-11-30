@@ -140,24 +140,10 @@ theorem isIso_homologyMap_map_sublevelPair_of_mfderiv_ne_zero (hf : ContMDiff I 
     (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
     (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) (R : C) (n : ℕ) :
     IsIso (SSet.homologyMap (TopCat.toSSet.map (sublevelPair f hab).map) R n) := by
-  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv hf hab hcompact hreg
-  have h : (sublevelPair f hab).map = TopCat.ofHom e.toFun := by
-    ext x
-    exact Subtype.ext (he x).symm
+  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv_map_eq hf hab hcompact hreg
   have := (e.singularHomologyIso R n).isIso_hom
   rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom, singularHomologyFunctor_obj_map] at this
-  rwa [h]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- A collar `f⁻¹[a, a']` which the flow `φ` crosses at unit speed carries no homology relative to
-its lower level `f⁻¹(a)`: following the flow down to the level `a` is a strong deformation
-retraction. -/
-private theorem isZero_singularHomology_collar {a' : ℝ} (hf : Continuous f) (φ : Flow ℝ M)
-    (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ a' → f (φ t x) = f x - t)
-    (hLN : f ⁻¹' {a} ⊆ f ⁻¹' Icc a a') (R : C) (n : ℕ) :
-    IsZero ((TopPair.ofInclusion (X := TopCat.of M) hLN).singularHomology R n) := by
-  obtain ⟨r, ⟨G⟩⟩ := exists_collarDeformation hf φ hφf hLN
-  exact TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel hLN r G R n
+  rwa [he]
 
 variable {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A]
 
@@ -262,20 +248,15 @@ def singularHomologySublevelPairIsoOfCriticalValue (hf : ContMDiff I 𝓘(ℝ) �
       (sublevelPair f (hs'c.trans hct').le).singularHomology R n :=
   have hu : max s s' < c := max_lt hsc hs'c
   have hv : c < min t t' := lt_min hct hct'
-  have hfc := hf.continuous
+  have hc := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hsc hct hu hv hcompact
+    hcrit
+  have hc' := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hs'c hct' hu hv hcompact'
+    hcrit'
   -- Below `max s s'` and above `min t t'` the bands are compact and hold no critical point.
   singularHomologySublevelPairIsoOfCollars hf (le_max_left s s') (hu.trans hv).le
-      (min_le_left t t') (isCompact_preimage_Icc_of_subset hfc hcompact le_rfl (hu.trans hct).le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hv).le le_rfl)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (hu.trans hct).le fun h ↦ hu.not_ge h.2)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
-      R n ≪≫
+      (min_le_left t t') hc.1 hc.2.1 hc.2.2.1 hc.2.2.2 R n ≪≫
     (singularHomologySublevelPairIsoOfCollars hf (le_max_right s s') (hu.trans hv).le
-      (min_le_right t t') (isCompact_preimage_Icc_of_subset hfc hcompact' le_rfl (hu.trans hct').le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact' (hs'c.trans hv).le le_rfl)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit' le_rfl (hu.trans hct').le fun h ↦ hu.not_ge h.2)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit' (hs'c.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
-      R n).symm
+      (min_le_right t t') hc'.1 hc'.2.1 hc'.2.2.1 hc'.2.2.2 R n).symm
 
 omit [T2Space M] in
 /-- **Narrowing a band.** If the band `f⁻¹[a, b]` of a continuous function is compact and
@@ -438,13 +419,10 @@ theorem isIso_singularHomologyMap_sublevelPair_of_collar (hf : ContMDiff I 𝓘(
 `TauCeti.singularHomologySublevelPairIsoOfCriticalValue` is the identity isomorphism. -/
 @[simp]
 lemma singularHomologySublevelPairIsoOfCriticalValue_self (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    {c s t : ℝ} (hsc : s < c) (hct : c < t)
-    (hcompact : IsCompact (f ⁻¹' Icc s t)) (hcompact' : IsCompact (f ⁻¹' Icc s t))
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
-    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
-    (R : A) (n : ℕ) :
-    singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hsc hct hcompact hcompact'
-        hcrit hcrit' R n = Iso.refl _ :=
+    {c s t : ℝ} (hsc : s < c) (hct : c < t) (hcompact : IsCompact (f ⁻¹' Icc s t))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) (R : A) (n : ℕ) :
+    singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hsc hct hcompact hcompact
+        hcrit hcrit R n = Iso.refl _ :=
   Iso.ext (by simp [singularHomologySublevelPairIsoOfCriticalValue])
 
 /-- Transporting the relative homology of a band around an isolated critical value through an
@@ -478,10 +456,8 @@ lemma singularHomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have hvt₃ : v ≤ t₃ := min_le_right _ _
   have hcollar := isCompact_and_mfderiv_ne_zero_lowerCollar hf.continuous hct₁ hct₂ hct₃ hs₁c
     hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃
-  have hcompact_vt₁ : IsCompact (f ⁻¹' Icc v t₁) :=
-    isCompact_preimage_Icc_of_subset hf.continuous hcompact₁ (hs₁c.trans hcv).le le_rfl
-  have hreg_vt₁ : ∀ x, v ≤ f x → f x ≤ t₁ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
-    mfderiv_ne_zero_of_notMem_Icc hcrit₁ (hs₁c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
+  have hvt₁_collar := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hcompact₁ hcrit₁
+    (hs₁c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
   let ι : sublevelPair f hlv ⟶ sublevelPair f (hs₁c.trans hct₁).le :=
     TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) (sublevel_mono f hlv)
       (sublevel_mono f (hs₁c.trans hct₁).le) (ContinuousMap.inclusion (sublevel_mono f hvt₁))
@@ -490,7 +466,7 @@ lemma singularHomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   -- `[l, v]` to `[s₁, t₁]` induces an isomorphism on relative homology.
   have : IsIso (TopPair.singularHomologyMap ι R n) :=
     isIso_singularHomologyMap_sublevelPair_of_collar hf hls₁ (hs₁c.trans hcv).le hvt₁
-      hcollar.1 hcompact_vt₁ hcollar.2 hreg_vt₁ R n
+      hcollar.1 hvt₁_collar.1 hcollar.2 hvt₁_collar.2 R n
   have h12 := singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom hf
     hs₁c hct₁ hs₂c hct₂ hcompact₁ hcompact₂ hcrit₁ hcrit₂ (sublevel_mono f hlv)
     (sublevel_mono f hvt₁) (sublevel_mono f hvt₂) (sublevel_mono f hls₁) (sublevel_mono f hls₂) R n
@@ -541,8 +517,7 @@ lemma singularHomologySublevelPairIsoOfCriticalValue_symm (hf : ContMDiff I 𝓘
   have h := congrArg Iso.hom <|
     (singularHomologySublevelPairIsoOfCriticalValue_trans hf hsc hct hs'c hct' hsc hct
       hcompact hcompact' hcompact hcrit hcrit' hcrit R n).trans
-    (singularHomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcompact hcrit hcrit
-      R n)
+    (singularHomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcrit R n)
   rw [Iso.trans_hom, Iso.refl_hom] at h
   exact Iso.ext (Iso.inv_ext h)
 

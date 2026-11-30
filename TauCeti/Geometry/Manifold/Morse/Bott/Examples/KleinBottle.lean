@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.RankDegreeHomology
 public import TauCeti.Geometry.Manifold.Morse.Bott.Splitting
+public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Vanishing
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Basic

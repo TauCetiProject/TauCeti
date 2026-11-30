@@ -95,6 +95,16 @@ open CategoryTheory
 
 universe u
 
+namespace ContinuousMap
+
+/-- The continuous inclusion of a set into itself is the identity continuous map. -/
+@[simp]
+lemma inclusion_rfl {X : Type*} [TopologicalSpace X] {s : Set X} :
+    ContinuousMap.inclusion (le_refl s) = ContinuousMap.id s := by
+  ext; rfl
+
+end ContinuousMap
+
 namespace TopPair
 
 /-- The ambient component of the identity map of a topological pair is the identity. -/
@@ -294,8 +304,9 @@ lemma ofInclusionMap_inclusion_comp {s t s' t' s'' t'' : Set X} (hst : s ⊆ t) 
       ofInclusionMap hst hst'' (ContinuousMap.inclusion (htt'.trans ht't''))
         (fun x hx ↦ hs's'' (ContinuousMap.inclusion htt' x) (hss' x hx)) := by
   rw [← ofInclusionMap_comp]
-  exact hom_ext_of_fst _
-    (congrArg TopCat.ofHom (ContinuousMap.inclusion_comp_inclusion ht't'' htt'))
+  exact hom_ext_of_fst _ ((ofInclusionMap_fst _ _).trans <|
+    (congrArg TopCat.ofHom (ContinuousMap.inclusion_comp_inclusion ht't'' htt')).trans
+      (ofInclusionMap_fst _ _).symm)
 
 variable {hst''} in
 /-- Two composites `(t, s) ⟶ (t', s') ⟶ (t'', s'')` and `(t, s) ⟶ (t₀, s₀) ⟶ (t'', s'')` of maps

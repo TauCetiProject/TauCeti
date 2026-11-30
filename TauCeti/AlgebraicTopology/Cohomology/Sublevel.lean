@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.Topology.Order.Sublevel
 import TauCeti.AlgebraicTopology.Cohomology.Excision
+import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 
 /-!
 # Singular cohomology of sublevel and band pairs
@@ -16,7 +17,9 @@ For a continuous function `f : X → ℝ` and `a' ≤ b` with `a < a'` or `a' = 
 from the sublevel pair `({f ≤ b}, {f ≤ a'})` shows that the inclusion of pairs
 `TauCeti.bandCollarPairInclusion f a ha'b : (f⁻¹[a, b], f⁻¹[a, a']) ⟶ ({f ≤ b}, {f ≤ a'})`
 induces isomorphisms on relative singular cohomology in every degree
-(`TopPair.isIso_singularCohomologyMap_bandCollarPairInclusion`).
+(`TopPair.isIso_singularCohomologyMap_bandCollarPairInclusion`), and a collar `f⁻¹[a, a']`
+traversed at unit speed by a flow carries no cohomology relative to `f⁻¹(a)`
+(`TauCeti.isZero_singularCohomology_collar`).
 
 ## References
 
@@ -27,9 +30,25 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Set
 
 universe w v u
+
+namespace TauCeti
+
+/-- A collar `f⁻¹[a, a']` which the flow `φ` crosses at unit speed carries no cohomology relative
+to its lower level `f⁻¹(a)`: following the flow down to the level `a` is a strong deformation
+retraction. -/
+theorem isZero_singularCohomology_collar {X : Type w} [TopologicalSpace X] {f : X → ℝ}
+    {a a' : ℝ} (hf : Continuous f) (φ : Flow ℝ X)
+    (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ a' → f (φ t x) = f x - t)
+    (hLN : f ⁻¹' {a} ⊆ f ⁻¹' Icc a a') {C : Type u} [Category.{v} C] [HasCoproducts.{w} C]
+    [Abelian C] (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
+    IsZero ((TopPair.ofInclusion (X := TopCat.of X) hLN).singularCohomology R k N n) := by
+  obtain ⟨r, ⟨G⟩⟩ := exists_collarDeformation hf φ hφf hLN
+  exact TopPair.isZero_singularCohomology_ofInclusion_of_homotopyRel hLN r G R k N n
+
+end TauCeti
 
 namespace TopPair
 

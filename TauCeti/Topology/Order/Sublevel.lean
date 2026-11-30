@@ -46,8 +46,7 @@ Conversely, restricting a function to a set `S` which is not closed can destroy 
 sublevels: if `S` accumulates at a point `p ∉ S` with `f p < r`, then `{x ∈ S | f x ≤ r}` is not
 compact (`TauCeti.not_isCompact_inter_preimage_Iic`). A compact sublevel `{f ≤ b}`, on which `f`
 is lower semicontinuous, lies strictly above some value `a < b`, whose sublevel is then empty
-(`IsCompact.exists_lt_forall_lt_of_sublevel`). Any sub-band `f⁻¹[a₁, b₁]` inside a compact
-band `f⁻¹[a, b]` of a continuous function is compact (`TauCeti.isCompact_preimage_Icc_of_subset`).
+(`IsCompact.exists_lt_forall_lt_of_sublevel`).
 
 Along levels `a i` unbounded above, the sublevels `{f ≤ a i}` cover the space
 (`TauCeti.iUnion_sublevel_eq_univ`), and when `f` is continuous each point lies in the open
@@ -222,13 +221,6 @@ theorem not_isCompact_inter_preimage_Iic {X β : Type*} [TopologicalSpace X] [T2
 theorem sublevel_mono {X β : Type*} [Preorder β] (f : X → β) :
     Monotone fun a : β ↦ {x | f x ≤ a} :=
   fun _ _ hab ↦ ofPred_subset_ofPred.2 fun _ hx ↦ hx.trans hab
-
-/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
-theorem isCompact_preimage_Icc_of_subset {X β : Type*} [TopologicalSpace X] [Preorder β]
-    [TopologicalSpace β] [OrderClosedTopology β] {f : X → β} {a b : β} (hf : Continuous f)
-    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : β} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
-    IsCompact (f ⁻¹' Icc a₁ b₁) :=
-  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 /-- Along a family of levels `a` that is unbounded above, the sublevels `{f ≤ a i}` cover `X`. -/
 theorem iUnion_sublevel_eq_univ {X β ι : Type*} [LinearOrder β] (f : X → β) {a : ι → β}
@@ -503,15 +495,13 @@ theorem exists_open_cover_bandCollarPairInclusion {X : Type u} [TopologicalSpace
           U i ⊆ range (TopPair.Hom.fst (bandCollarPairInclusion f a ha'b)) := by
   have hWb : f ⁻¹' Icc a b ⊆ {x | f x ≤ b} := fun _ hx ↦ hx.2
   have hι : ⇑(TopPair.Hom.fst (bandCollarPairInclusion f a ha'b)) = ContinuousMap.inclusion hWb :=
-    by rw [bandCollarPairInclusion_fst]; rfl
+    funext fun x ↦ Subtype.ext (bandCollarPairInclusion_fst_apply f a ha'b x)
   refine ⟨hι ▸ IsEmbedding.inclusion hWb, ?_,
     fun i ↦ bif i then {x : {x | f x ≤ b} | f x.val < a' ∨ b ≤ a'}
       else {x : {x | f x ≤ b} | a < f x.val}, ?_, ?_, ?_⟩
-  · rintro x ⟨y, hy⟩
-    have hy' : f x.val ≤ a' := by
-      have h := congrArg Subtype.val (hy.trans (congrFun hι x))
-      exact h ▸ y.property
-    exact ⟨⟨x.val, x.property.1, hy'⟩, rfl⟩
+  · intro x hx
+    rw [TopPair.range_ofInclusion_map] at hx ⊢
+    exact ⟨x.property.1, (congrArg Subtype.val (congrFun hι x) ▸ hx : f x.val ≤ a')⟩
   · intro i
     cases i
     · exact isOpen_lt continuous_const (hf.comp continuous_subtypeVal)
@@ -525,12 +515,10 @@ theorem exists_open_cover_bandCollarPairInclusion {X : Type u} [TopologicalSpace
   · intro i
     cases i
     · refine Or.inr fun x (hx : a < f x.val) ↦ ⟨⟨x.val, hx.le, x.property⟩, ?_⟩
-      rw [hι]
-      rfl
-    · refine Or.inl fun x (hx : f x.val < a' ∨ b ≤ a') ↦ ⟨⟨x.val, ?_⟩, rfl⟩
-      rcases hx with hx | hx
-      · exact hx.le
-      · exact (x.property : f x.val ≤ b).trans hx
+      exact Subtype.ext (bandCollarPairInclusion_fst_apply f a ha'b _)
+    · exact Or.inl fun x (hx : f x.val < a' ∨ b ≤ a') ↦
+        (TopPair.range_ofInclusion_map (X := TopCat.of X) (sublevel_mono f ha'b)).ge
+          (hx.elim le_of_lt (x.property.trans ·))
 
 section Neg
 

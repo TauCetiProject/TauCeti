@@ -181,12 +181,11 @@ def singularCohomologySublevelPairIsoSymmetricBand (hf : ContMDiff I 𝓘(ℝ) �
       (sublevelPair f (a := c - ε) (b := c + ε) (by linarith)).singularCohomology R k N n :=
   have ha : a ≤ c - ε := by linarith [hεδ.trans (min_le_left _ _)]
   have hb : c + ε ≤ b := by linarith [hεδ.trans (min_le_right _ _)]
+  have hc := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hac hcb
+    (by linarith : c - ε < c) (by linarith : c < c + ε) hcompact hcrit
   -- The collars below `c - ε` and above `c + ε` are compact and hold no critical point.
-  singularCohomologySublevelPairIsoOfCollars R k N hf ha (by linarith) hb
-    (isCompact_preimage_Icc_of_subset hf.continuous hcompact le_rfl (by linarith))
-    (isCompact_preimage_Icc_of_subset hf.continuous hcompact (by linarith) le_rfl)
-    (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (by linarith) fun h ↦ by linarith [h.2])
-    (mfderiv_ne_zero_of_notMem_Icc hcrit (by linarith) le_rfl fun h ↦ by linarith [h.1]) n
+  singularCohomologySublevelPairIsoOfCollars R k N hf ha (by linarith) hb hc.1 hc.2.1 hc.2.2.1
+    hc.2.2.2 n
 
 /-- The narrowed-band identification `TauCeti.singularCohomologySublevelPairIsoSymmetricBand`
 cuts off the regular collars `f⁻¹[a, c - ε]` and `f⁻¹[c + ε, b]` by
@@ -198,12 +197,11 @@ lemma singularCohomologySublevelPairIsoSymmetricBand_def (hf : ContMDiff I 𝓘(
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c)
     (hε : 0 < ε) (hεδ : ε ≤ min (c - a) (b - c)) (n : ℕ) :
     singularCohomologySublevelPairIsoSymmetricBand R k N hf hac hcb hcompact hcrit hε hεδ n =
+      have hc := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hac hcb
+        (by linarith : c - ε < c) (by linarith : c < c + ε) hcompact hcrit
       singularCohomologySublevelPairIsoOfCollars R k N hf (le_sub_comm.1 (hεδ.trans
           (min_le_left _ _))) (by linarith) (le_sub_iff_add_le'.1 (hεδ.trans (min_le_right _ _)))
-        (isCompact_preimage_Icc_of_subset hf.continuous hcompact le_rfl (by linarith))
-        (isCompact_preimage_Icc_of_subset hf.continuous hcompact (by linarith) le_rfl)
-        (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (by linarith) fun h ↦ by linarith [h.2])
-        (mfderiv_ne_zero_of_notMem_Icc hcrit (by linarith) le_rfl fun h ↦ by linarith [h.1]) n :=
+        hc.1 hc.2.1 hc.2.2.1 hc.2.2.2 n :=
   (rfl)
 
 end
@@ -216,24 +214,9 @@ theorem isIso_singularCohomologyMap_map_sublevelPair_of_mfderiv_ne_zero
     (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) (R : C)
     (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := N) (sublevelPair f hab).map n) := by
-  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv hf hab hcompact hreg
-  have h : (sublevelPair f hab).map = TopCat.ofHom e.toFun := by
-    ext x
-    exact Subtype.ext (he x).symm
-  rw [h]
+  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv_map_eq hf hab hcompact hreg
+  rw [he]
   exact e.isIso_singularCohomologyMap R k N n
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- A collar `f⁻¹[a, a']` which the flow `φ` crosses at unit speed carries no cohomology relative
-to its lower level `f⁻¹(a)`: following the flow down to the level `a` is a strong deformation
-retraction. -/
-private theorem isZero_singularCohomology_collar {a' : ℝ} (hf : Continuous f) (φ : Flow ℝ M)
-    (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ a' → f (φ t x) = f x - t)
-    (hLN : f ⁻¹' {a} ⊆ f ⁻¹' Icc a a') (R : C) (k : Type*) [Ring k] [Linear k C] (N : C)
-    (n : ℕ) :
-    IsZero ((TopPair.ofInclusion (X := TopCat.of M) hLN).singularCohomology R k N n) := by
-  obtain ⟨r, ⟨G⟩⟩ := exists_collarDeformation hf φ hφf hLN
-  exact TopPair.isZero_singularCohomology_ofInclusion_of_homotopyRel hLN r G R k N n
 
 /-- **The relative cohomology of a band over a regular level** (Milnor, *Lectures on the
 h-cobordism theorem*, §3). If `a ≤ b`, the band `f⁻¹[a, b]` is compact and `a` is a regular value
@@ -285,22 +268,6 @@ theorem isIso_singularCohomologyMap_bandPairInclusion (hf : ContMDiff I 𝓘(ℝ
     exact IsIso.comp_isIso' h₃ h₂
   exact IsIso.of_isIso_comp_left
     (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) ψ₁ n) _
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
-/-- For a compact band `[s, t]` around an isolated critical value `c`, the lower and upper
-collars `[s, u]` and `[v, t]` around a subband `[u, v]` (`u < c < v`) are compact and free of
-critical points. -/
-private lemma isCompact_and_mfderiv_ne_zero_subBand_collars (hfc : Continuous f)
-    {c s t u v : ℝ} (hsc : s < c) (hct : c < t) (huc : u < c) (hcv : c < v)
-    (hcompact : IsCompact (f ⁻¹' Icc s t))
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
-    IsCompact (f ⁻¹' Icc s u) ∧ IsCompact (f ⁻¹' Icc v t) ∧
-      (∀ x, s ≤ f x → f x ≤ u → mfderiv I 𝓘(ℝ) f x ≠ 0) ∧
-      (∀ x, v ≤ f x → f x ≤ t → mfderiv I 𝓘(ℝ) f x ≠ 0) :=
-  ⟨isCompact_preimage_Icc_of_subset hfc hcompact le_rfl (huc.trans hct).le,
-    isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hcv).le le_rfl,
-    mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (huc.trans hct).le fun h ↦ huc.not_ge h.2,
-    mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hcv).le le_rfl fun h ↦ hcv.not_ge h.1⟩
 
 /-- Restrict a compact band `[s, t]` around an isolated critical value `c` to a subband `[u, v]`
 around `c`. -/
@@ -361,7 +328,8 @@ private lemma singularCohomologySublevelPairIsoSubBand_refl (hf : ContMDiff I �
       (sublevel_mono f (hsu.trans (huc.trans hcv).le)) (sublevel_mono f hvt)) = 𝟙 _ := by
     refine TopPair.hom_ext_of_fst _ ?_
     rw [TopTriple.innerToTotal_app_fst, TopPair.Hom.fst_id]
-    rfl
+    exact (TopTriple.of_outerMap _ _ _ _).trans
+      ((congrArg TopCat.ofHom ContinuousMap.inclusion_rfl).trans TopCat.ofHom_id)
   have hT₁ : TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
       (TopTriple.totalToOuter.app (TopTriple.ofInclusions (X := TopCat.of M)
         (sublevel_mono f hsu) (sublevel_mono f (huc.trans hcv).le))) n = 𝟙 _ := by
@@ -533,13 +501,11 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomolo
 `TauCeti.singularCohomologySublevelPairIsoOfCriticalValue` is the identity isomorphism. -/
 @[simp]
 lemma singularCohomologySublevelPairIsoOfCriticalValue_self (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    {c s t : ℝ} (hsc : s < c) (hct : c < t)
-    (hcompact : IsCompact (f ⁻¹' Icc s t)) (hcompact' : IsCompact (f ⁻¹' Icc s t))
+    {c s t : ℝ} (hsc : s < c) (hct : c < t) (hcompact : IsCompact (f ⁻¹' Icc s t))
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
-    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
     (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
-    singularCohomologySublevelPairIsoOfCriticalValue hf hsc hct hsc hct hcompact hcompact'
-        hcrit hcrit' R k N n = Iso.refl _ :=
+    singularCohomologySublevelPairIsoOfCriticalValue hf hsc hct hsc hct hcompact hcompact
+        hcrit hcrit R k N n = Iso.refl _ :=
   Iso.ext (by simp [singularCohomologySublevelPairIsoOfCriticalValue])
 
 /-- **The inclusion across regular collars induces an isomorphism on relative cohomology.** If
@@ -620,10 +586,8 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have hvt₃ : v ≤ t₃ := min_le_right _ _
   have hcollar := isCompact_and_mfderiv_ne_zero_lowerCollar hf.continuous hct₁ hct₂ hct₃ hs₃c
     hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃
-  have hcompact_vt₃ : IsCompact (f ⁻¹' Icc v t₃) :=
-    isCompact_preimage_Icc_of_subset hf.continuous hcompact₃ (hs₃c.trans hcv).le le_rfl
-  have hreg_vt₃ : ∀ x, v ≤ f x → f x ≤ t₃ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
-    mfderiv_ne_zero_of_notMem_Icc hcrit₃ (hs₃c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
+  have hvt₃_collar := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hcompact₃ hcrit₃
+    (hs₃c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
   let ι : sublevelPair f hlv ⟶ sublevelPair f (hs₃c.trans hct₃).le :=
     TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) (sublevel_mono f hlv)
       (sublevel_mono f (hs₃c.trans hct₃).le) (ContinuousMap.inclusion (sublevel_mono f hvt₃))
@@ -632,7 +596,7 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   -- `[l, v]` to `[s₃, t₃]` induces an isomorphism on relative cohomology.
   have : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) ι n) :=
     isIso_singularCohomologyMap_sublevelPair_of_collar hf hls₃ (hs₃c.trans hcv).le hvt₃
-      hcollar.1 hcompact_vt₃ hcollar.2 hreg_vt₃ R k N n
+      hcollar.1 hvt₃_collar.1 hcollar.2 hvt₃_collar.2 R k N n
   have h12 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap hf
     hs₁c hct₁ hs₂c hct₂ hcompact₁ hcompact₂ hcrit₁ hcrit₂ (sublevel_mono f hlv)
     (sublevel_mono f hvt₁) (sublevel_mono f hvt₂) (sublevel_mono f hls₁) (sublevel_mono f hls₂)
@@ -686,8 +650,7 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_symm (hf : ContMDiff I �
   have h := congrArg Iso.hom <|
     (singularCohomologySublevelPairIsoOfCriticalValue_trans hf hsc hct hs'c hct' hsc hct
       hcompact hcompact' hcompact hcrit hcrit' hcrit R k N n).trans
-    (singularCohomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcompact hcrit hcrit
-      R k N n)
+    (singularCohomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcrit R k N n)
   rw [Iso.trans_hom, Iso.refl_hom] at h
   exact Iso.ext (Iso.inv_ext h)
 

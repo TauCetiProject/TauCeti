@@ -234,6 +234,20 @@ theorem exists_sublevelHomotopyEquiv (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hab : a
   exact ⟨.ofDeformationRetraction (.inclusion _) r hr (ContinuousMap.HomotopicRel.homotopic ⟨F⟩),
     fun _ ↦ by simp⟩
 
+/-- Under the hypotheses of `TauCeti.exists_sublevelDeformation`, there is a homotopy equivalence
+between `{f ≤ a}` and `{f ≤ b}` whose forward map equals `(sublevelPair f hab).map` as a bundled
+morphism in `TopCat`. -/
+theorem exists_sublevelHomotopyEquiv_map_eq (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hab : a ≤ b)
+    (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) :
+    ∃ e : ContinuousMap.HomotopyEquiv {x | f x ≤ a} {x | f x ≤ b},
+      (sublevelPair f hab).map = TopCat.ofHom e.toFun := by
+  obtain ⟨r, hr, ⟨F⟩⟩ := exists_sublevelDeformation hf hab hcompact hreg
+  rw [sublevelInclusion_eq_inclusion] at hr F
+  exact ⟨.ofDeformationRetraction (.inclusion _) r hr (ContinuousMap.HomotopicRel.homotopic ⟨F⟩),
+    congrArg TopCat.ofHom
+      (ContinuousMap.HomotopyEquiv.ofDeformationRetraction_toFun _ _ _ _).symm⟩
+
 /-- **Retractions across a band without critical points are unique up to homotopy.** Under the
 hypotheses of `TauCeti.exists_sublevelDeformation`, any two retractions of `{f ≤ b}` onto
 `{f ≤ a}` are homotopic relative to `{f ≤ a}`. In particular, the deformation retraction does not

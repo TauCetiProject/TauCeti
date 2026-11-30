@@ -21,7 +21,9 @@ point has a neighbourhood on which the functions are eventually bounded above
 (`IsCompact.exists_forall_le_of_eventually_nhds`): finitely many such neighbourhoods cover the set,
 and each of the finitely many earlier functions is bounded on the compact set. A finite family of
 functions continuous on a compact set has a common upper bound
-(`IsCompact.exists_forall_le_of_finite_continuousOn`).
+(`IsCompact.exists_forall_le_of_finite_continuousOn`). Any sub-band `f⁻¹[a₁, b₁]` inside a
+compact band `f⁻¹[a, b]` of a continuous function is compact
+(`TauCeti.isCompact_preimage_Icc_of_subset`).
 -/
 
 public section
@@ -101,3 +103,14 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+namespace TauCeti
+
+/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
+theorem isCompact_preimage_Icc_of_subset {X β : Type*} [TopologicalSpace X] [Preorder β]
+    [TopologicalSpace β] [OrderClosedTopology β] {f : X → β} {a b : β} (hf : Continuous f)
+    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : β} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
+    IsCompact (f ⁻¹' Icc a₁ b₁) :=
+  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
+
+end TauCeti
