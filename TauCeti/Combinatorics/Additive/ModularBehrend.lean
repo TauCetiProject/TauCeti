@@ -45,7 +45,11 @@ theorem exists_dyadic_digit_bound {n B o : ℕ} {W : ℝ} (hn : 0 < n)
     obtain ⟨k, hlo, hhi⟩ := exists_nat_pow_near ((one_le_div hW₀).mpr hWo)
       (one_lt_pow₀ (one_lt_two : (1 : ℝ) < 2) hn.ne')
     rw [pow_right_comm] at hlo
-    rw [pow_succ', pow_right_comm (2 : ℝ) n k, ← mul_pow, div_lt_iff₀ hW₀, mul_comm] at hhi
+    have h2 : ((2 : ℝ) ^ n) ^ (k + 1) = (2 * 2 ^ k) ^ n := by ring
+    have hhi' : (o : ℝ) < W * (2 * 2 ^ k) ^ n := by
+      calc
+        (o : ℝ) < ((2 : ℝ) ^ n) ^ (k + 1) * W := (div_lt_iff₀ hW₀).mp hhi
+        _ = W * (2 * 2 ^ k) ^ n := by rw [h2, mul_comm ((2 * 2 ^ k) ^ n) W]
     let H : ℕ := 2 ^ k
     have hpow : (H : ℝ) ^ n ≤ o / W := by
       simpa only [H, Nat.cast_pow, Nat.cast_ofNat] using hlo
@@ -58,7 +62,7 @@ theorem exists_dyadic_digit_bound {n B o : ℕ} {W : ℝ} (hn : 0 < n)
     · apply le_of_pow_le_pow_left₀ hn.ne' hW₀.le
       rw [le_div_iff₀ hW₀] at hpow
       exact le_of_mul_le_mul_right (hpow.trans (by simpa only [pow_succ] using ho)) hW₀
-    · simpa only [H, Nat.cast_pow, Nat.cast_ofNat] using hhi
+    · simpa only [H, Nat.cast_pow, Nat.cast_ofNat] using hhi'
   · refine ⟨1, Nat.one_pos, by simpa only [mul_one] using hmod, by exact_mod_cast hW, ?_, 0, rfl⟩
     simp only [Nat.cast_one, mul_one]
     exact (lt_of_not_ge hWo).trans_le (le_mul_of_one_le_right (zero_le_one.trans hW)
