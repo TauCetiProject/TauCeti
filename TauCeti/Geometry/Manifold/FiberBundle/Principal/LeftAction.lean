@@ -14,8 +14,8 @@ import TauCeti.Geometry.Manifold.Algebra.LieGroup
 For a left action on a total space `M` over `B` with projection `π : M → B`, the converted
 right action is the `MulAction Gᵐᵒᵖ (LeftToRightAction G M)` from
 `TauCeti.Algebra.Group.Action.LeftToRight`: `op g • equiv G M x = equiv G M (g⁻¹ • x)`.
-The right-action law `op (g * h) • u = op h • (op g • u)` follows by rewriting with
-`MulOpposite.op_mul` and `mul_smul`.
+The right-action law `op (g * h) • u = op h • (op g • u)` is Mathlib’s
+`op_smul_mul u g h`.
 
 The converted action preserves the transported projection by
 `LeftToRightAction.comp_equiv_symm_op_smul_of_smul`, and points over the same base point
@@ -45,9 +45,6 @@ namespace LeftToRightAction
 
 variable {G M B : Type*} [Group G] [MulAction G M]
 
-/-- The converted action satisfies the right-action law. -/
-theorem op_mul_smul (g h : G) (u : LeftToRightAction G M) : op (g * h) • u = op h • (op g • u) := by
-  rw [MulOpposite.op_mul, mul_smul]
 /-- If the left action preserves `π`, then the converted right action preserves the
 transported projection `π ∘ (equiv G M).symm`. -/
 theorem comp_equiv_symm_op_smul_of_smul (π : M → B) (hπ : ∀ (g : G) (x : M), π (g • x) = π x)
