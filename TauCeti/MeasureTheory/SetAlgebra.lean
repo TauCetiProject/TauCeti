@@ -104,11 +104,10 @@ theorem isSetAlgebra_measurableSet : IsSetAlgebra {s : Set α | MeasurableSet s}
 theorem isSetRing_measurableSet : IsSetRing {s : Set α | MeasurableSet s} :=
   isSetAlgebra_measurableSet.isSetRing
 
-/-- The null-measurable sets of a measure form an algebra of sets. -/
+/-- The null-measurable sets of a measure form an algebra of sets: they are the measurable sets of
+the completed σ-algebra on `NullMeasurableSpace α μ`. -/
 theorem isSetAlgebra_nullMeasurableSet {μ : Measure α} :
-    IsSetAlgebra {s : Set α | NullMeasurableSet s μ} where
-  empty_mem := nullMeasurableSet_empty
-  compl_mem _ hs := hs.compl
-  union_mem _ _ hs ht := hs.union ht
+    IsSetAlgebra {s : Set α | NullMeasurableSet s μ} :=
+  isSetAlgebra_measurableSet (α := NullMeasurableSpace α μ)
 
 end MeasureTheory
