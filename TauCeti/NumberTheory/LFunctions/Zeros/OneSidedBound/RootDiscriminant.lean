@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscriminant
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
@@ -20,15 +21,17 @@ discriminant of `K` is at most `√d` (`TauCeti.NumberField.rootDiscr_le_sqrt_ab
 `rd_E ≤ q₁ √d` (`rootDiscr_le_mul_sqrt`) and `1 ≤ rd_E ≤ q₁ d` (`rootDiscr_mem_Icc`), the
 bounds needed when comparing the scale of an auxiliary prime level to the weights and principal
 level. Stating them for every model of `K` lets them apply to `ℚ(√-d)` realized inside `ℂ` as
-well as to `QuadraticAlgebra`.
+well as to `QuadraticAlgebra`. The uniform cutoff `eventually_rootDiscr_mem_Icc_cutoff` uses
+`isLittleO_rpow_exp_atTop` to place the root discriminant below the auxiliary scale.
 
 The latter estimate is `New.rootDiscr_mem_Icc` in lsernau/grh-lean,
-`New/Reduction/Data/AdmissibleData.lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
+`New/Reduction/Data/AdmissibleData.lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open NumberField
+open Filter NumberField Real
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -44,6 +47,8 @@ theorem discr_quadraticAlgebra :
     have := P.d_mod_eight
     omega
   exact QuadraticAlgebra.discr_eq_of_mod_four_eq_one hsf hd4
+
+section
 
 variable (s : ℕ) {K : Type*} (E : Type*) [Field K] [NumberField K] [Field E] [NumberField E]
   [Algebra K E] [IsCyclotomicExtension {P.q₁ s} K E]
@@ -66,5 +71,34 @@ theorem rootDiscr_mem_Icc (hK : discr K = -(P.d : ℤ)) :
   have hd : (1 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.one_lt.le
   refine ⟨TauCeti.NumberField.one_le_rootDiscr E, (P.rootDiscr_le_mul_sqrt s E hK).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (Real.sqrt_le_self_iff.mpr (Or.inr hd)) (Nat.cast_nonneg _)
+
+end
+
+/-- At sufficiently large cutoffs `x`, the root discriminant of a `q₁(s)`-cyclotomic
+extension of a field of discriminant `-d` is between `1` and the scale `b`, provided `q₂(s)`
+is polynomially bounded in `x` and `b` is at least `exp (x ^ ε)` for `0 < ε`. -/
+theorem eventually_rootDiscr_mem_Icc_cutoff {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x : ℕ in atTop, ∀ (s b : ℕ) {K : Type*} (E : Type*)
+      [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
+      [IsCyclotomicExtension {P.q₁ s} K E], discr K = -(P.d : ℤ) →
+      P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
+      exp ((x : ℝ) ^ ε) ≤ b → rootDiscr E ∈ Set.Icc 1 (b : ℝ) := by
+  let k : ℕ := 33 * (P.q₀ * P.d)
+  have htop := (tendsto_rpow_atTop hε).comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  have hdecay := (isLittleO_rpow_exp_atTop ((k : ℝ) / ε)).eventuallyLE
+  filter_upwards [htop.eventually hdecay] with x hx s b K E _ _ _ _ _ _ hK hs hb
+  have hxn : 0 ≤ (x : ℝ) := Nat.cast_nonneg x
+  have hexponent : ε * ((k : ℝ) / ε) = k := by field_simp
+  have hle : (x : ℝ) ^ k ≤ exp ((x : ℝ) ^ ε) := by
+    simpa only [Function.comp_apply, ← rpow_mul hxn, hexponent, rpow_natCast,
+      Real.norm_of_nonneg (pow_nonneg hxn k),
+      Real.norm_of_nonneg (exp_pos _).le] using hx
+  have hs' : (P.q₁ s : ℝ) * P.d ≤ (x : ℝ) ^ k := by
+    have hq₂ : 0 < P.q₂ s := by
+      rw [P.q₂_def]
+      exact pow_pos (Nat.mul_pos P.q₀_pos P.prime_d.pos) _
+    exact_mod_cast (Nat.le_of_dvd hq₂ (P.q₁_mul_d_dvd_q₂ s)).trans hs
+  have hd := P.rootDiscr_mem_Icc s E hK
+  exact ⟨hd.1, hd.2.trans (hs'.trans (hle.trans hb))⟩
 
 end TauCeti.OneSidedBound.Parameters

@@ -32,8 +32,9 @@ The norm witness for `N` lives in the tower's CM field, while the auxiliary norm
 lives in the quadratic base.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
-`New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+`New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`.
+The level-prime norm argument follows `New.Parameters.exists_prime_log_mem_Icc_mul_star_eq`.
+These are from [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1) (`72fead1`)
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -134,30 +135,6 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
 
 namespace Parameters
 
-/-- At the rounded cutoffs, the root discriminant of this host fits in the scale `b`.
-The exponential lower bound for `b` dominates the polynomial bound for `P.q₂ s`, which
-is a multiple of `P.q₁ s * P.d`. -/
-private theorem eventually_rootDiscr_mem_Icc_cutoff (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x : ℕ in atTop, ∀ s b : ℕ, P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
-      exp ((x : ℝ) ^ ε) ≤ b → rootDiscr (P.hostField s) ∈ Icc 1 (b : ℝ) := by
-  let k : ℕ := 33 * (P.q₀ * P.d)
-  have htop := (tendsto_rpow_atTop hε).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have hdecay := (isLittleO_rpow_exp_atTop ((k : ℝ) / ε)).eventuallyLE
-  filter_upwards [htop.eventually hdecay] with x hx s b hs hb
-  have hxn : 0 ≤ (x : ℝ) := Nat.cast_nonneg x
-  have hexponent : ε * ((k : ℝ) / ε) = k := by field_simp
-  have hle : (x : ℝ) ^ k ≤ exp ((x : ℝ) ^ ε) := by
-    simpa only [Function.comp_apply, ← rpow_mul hxn, hexponent, rpow_natCast,
-      Real.norm_of_nonneg (pow_nonneg hxn k),
-      Real.norm_of_nonneg (exp_pos _).le] using hx
-  have hs' : (P.q₁ s : ℝ) * P.d ≤ (x : ℝ) ^ k := by
-    have hq₂ : 0 < P.q₂ s := by
-      rw [P.q₂_def]
-      exact pow_pos (Nat.mul_pos P.q₀_pos P.prime_d.pos) _
-    exact_mod_cast (Nat.le_of_dvd hq₂ (P.q₁_mul_d_dvd_q₂ s)).trans hs
-  have hd := P.rootDiscr_mem_Icc s (P.hostField s) P.discr_baseField
-  exact ⟨hd.1, hd.2.trans (hs'.trans (hle.trans hb))⟩
-
 /-- Construct both auxiliary primes and the level prime on the same tower, for the sparse
 labels and cutoffs already chosen. `Nat.Prime.exists_mul_ringOfIntegersComplexConj_eq`
 gives a norm witness for the prime supplied in the window of width `(x : ℝ) ^ (ε / 6)`.
@@ -211,7 +188,7 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
       (p : ℝ) ∈ Icc ((b : ℝ) ^ 10) ((b : ℝ) ^ 11) :=
     ⟨by exact_mod_cast hp.1, by exact_mod_cast hp.2⟩
   have hU := logLevelMin_twoCutoff_weights_mem_Icc Finset.univ B hm hxx₁
-    (hbπ.trans hb) (hdisc s b hq₂ hb) (hcast hpI) (hcast hqI)
+    (hbπ.trans hb) (hdisc s b (P.hostField s) P.discr_baseField hq₂ hb) (hcast hpI) (hcast hqI)
   obtain ⟨hU', hw, _⟩ := hwidth s m (log b) _ hq₂ (by omega) hm' hlo hhi hU.1 hU.2
   have h₄Q := h₄.trans ((dvd_mul_right (P.q₁ s) P.d).trans hQ)
   obtain ⟨N, hN, hNQ, hNI⟩ :=
