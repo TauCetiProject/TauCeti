@@ -120,11 +120,7 @@ theorem unitaryIdealWeight_apply_of_mem_idealsPrimeTo (χ : HeckeCharacter K) {�
   have hgood : Ideal.IsPrimeTo (𝔟 : Ideal (𝓞 K))
       ((⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩ :
         Modulus K).support : Set (HeightOneSpectrum (𝓞 K))) :=
-    NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp
-      (NumberFieldArithmetic.mem_integralIdealsAway_iff_count_eq_zero.mpr
-        ⟨nonZeroDivisors.coe_ne_zero 𝔟, fun v hv ↦ by
-          simpa [FractionalIdeal.coe_mk0] using
-            NumberFieldArithmetic.mem_idealsAway_iff.mp h𝔟 v hv⟩)
+    NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mp h𝔟
   rw [unitaryIdealWeight,
     MultiplicativeIdealWeight.ofIntegralIdealsAway_apply_of_isPrimeTo _ hgood,
     unitaryOnIntegralIdeals, MonoidHom.comp_apply]

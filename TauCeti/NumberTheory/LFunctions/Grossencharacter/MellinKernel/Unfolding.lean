@@ -52,8 +52,8 @@ integral `integral_archGaussian_mul_archWeight_mul_archNorm_cpow`.
   presentation modulus and ideal class.
 * `TauCeti.LFunctions.Grossencharacter.unitaryPartialCompletion_eq_completedPartialZeta`:
   specialization to `completedPartialZeta` when the unitary weight is `1` and `Tr(p) = 0`.
-* `hasMellin_heckeMellinKernel_sub_eq_mul_unitaryPartialCompletion`,
-  `TauCeti.LFunctions.Grossencharacter.hasMellin_inv_mul_heckeMellinKernel_sub`, and
+* `TauCeti.LFunctions.Grossencharacter.hasMellin_heckeMellinKernel_sub_mul_unitaryPartialCompletion`
+  and `TauCeti.LFunctions.Grossencharacter.hasMellin_inv_mul_heckeMellinKernel_sub`,
   `TauCeti.LFunctions.Grossencharacter.unitaryPartialCompletion_eq_mellin`: Neukirch VII (8.3),
   the Mellin-transform unfolding of the centered Hecke Mellin kernel at `Re s > 1`.
 
@@ -169,21 +169,6 @@ theorem unitaryPartialCompletion_eq_completedPartialZeta (χ : Grossencharacter 
   have hne : (𝔟.val : Ideal (𝓞 K)) ≠ ⊥ := nonZeroDivisors.coe_ne_zero 𝔟.val
   simp [hne]
 
-/-- A principal ideal `(a)` is prime to the finite conductor of `χ.toHeckeCharacter.unitaryPart`
-exactly when `a` is a unit at all primes dividing `χ.conductor`. -/
-theorem toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff (χ : Grossencharacter K 𝔪) (a : Kˣ) :
-    toPrincipalIdeal (𝓞 K) K a ∈ idealsPrimeTo ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-      χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ ↔
-      a ∈ primeToSubgroup χ.conductor := by
-  have hsupp : (⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-      χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ : Modulus K).support =
-      χ.conductor.support := by
-    ext v
-    simp only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-      χ.finitePart_conductor]
-  rw [idealsPrimeTo, hsupp]
-  exact NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff
-
 /-! ### Orbit unfolding over the unit cone -/
 
 section Unfolding
@@ -233,6 +218,14 @@ private theorem finiteCharacterField_mul_harmonicFactor_unit_smul (χ : Grossenc
   rw [hmul, hharm, ← hu]
   ring
 
+private theorem toPrincipalIdeal_coneGen (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (𝔟 : InvClassIdeal J) :
+    toPrincipalIdeal (𝓞 K) K (Units.mk0 (coneGen J 𝔟) (coneGen_ne_zero J 𝔟)) =
+      FractionalIdeal.mk0 K 𝔟.val * J := by
+  apply Units.ext
+  rw [Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, FractionalIdeal.coe_mk0,
+    mul_eq_spanSingleton_coneGen J 𝔟]
+
 -- Prime-to branch of `finiteCharacterField_mul_harmonicFactor_coneGen`.
 private theorem finiteCharacterField_mul_harmonicFactor_coneGen_of_isPrimeTo
     (χ : Grossencharacter K 𝔪) {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
@@ -250,27 +243,18 @@ private theorem finiteCharacterField_mul_harmonicFactor_coneGen_of_isPrimeTo
         (‖χ.harmonicFactor (mixedEmbedding K (coneGen J 𝔟))‖ : ℂ) := by
   let 𝔣₀ : Modulus K := ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
     χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩
-  set a₀ := coneGen J 𝔟
-  set ua₀ : Kˣ := Units.mk0 a₀ (coneGen_ne_zero J 𝔟)
-  have hprin : toPrincipalIdeal (𝓞 K) K ua₀ = FractionalIdeal.mk0 K 𝔟.val * J := by
-    apply Units.ext
-    rw [Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, FractionalIdeal.coe_mk0,
-      mul_eq_spanSingleton_coneGen J 𝔟]
-  have h𝔟_int :
-      (𝔟.val : Ideal (𝓞 K)) ∈ NumberFieldArithmetic.integralIdealsAway 𝔣₀.support :=
-    NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr h𝔟
+  set ua₀ : Kˣ := Units.mk0 (coneGen J 𝔟) (coneGen_ne_zero J 𝔟)
+  have hprin := toPrincipalIdeal_coneGen J 𝔟
   have h𝔟_frac : FractionalIdeal.mk0 K 𝔟.val ∈ idealsPrimeTo 𝔣₀ :=
-    NumberFieldArithmetic.mem_idealsAway_iff.mpr fun v hv ↦ by
-      rw [FractionalIdeal.coe_mk0]
-      exact (NumberFieldArithmetic.mem_integralIdealsAway_iff_count_eq_zero.mp h𝔟_int).2 v hv
+    NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr h𝔟
   have hprin_mem : toPrincipalIdeal (𝓞 K) K ua₀ ∈ idealsPrimeTo 𝔣₀ := by
     rw [hprin]
     exact (idealsPrimeTo 𝔣₀).mul_mem h𝔟_frac hJ
   let a' : primeToSubgroup χ.conductor :=
     ⟨ua₀, (χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff ua₀).mp hprin_mem⟩
-  have ha'_val : ((a' : Kˣ) : K) = a₀ := Units.val_mk0 (coneGen_ne_zero J 𝔟)
+  have ha'_val : ((a' : Kˣ) : K) = coneGen J 𝔟 := Units.val_mk0 (coneGen_ne_zero J 𝔟)
   have hf_eq :
-      χ.primitive.finiteCharacterField a₀ = (χ.primitive.finiteCharacterK a' : ℂ) := by
+      χ.primitive.finiteCharacterField (coneGen J 𝔟) = (χ.primitive.finiteCharacterK a' : ℂ) := by
     simpa only [ha'_val] using χ.primitive.finiteCharacterField_coe a'
   have hmul_ideal :
       χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K ua₀, hprin_mem⟩ =
@@ -297,12 +281,8 @@ private theorem finiteCharacterField_coneGen_eq_zero_of_not_isPrimeTo
     χ.primitive.finiteCharacterField (coneGen J 𝔟) = 0 := by
   let 𝔣₀ : Modulus K := ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
     χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩
-  set a₀ := coneGen J 𝔟
-  set ua₀ : Kˣ := Units.mk0 a₀ (coneGen_ne_zero J 𝔟)
-  have hprin : toPrincipalIdeal (𝓞 K) K ua₀ = FractionalIdeal.mk0 K 𝔟.val * J := by
-    apply Units.ext
-    rw [Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, FractionalIdeal.coe_mk0,
-      mul_eq_spanSingleton_coneGen J 𝔟]
+  set ua₀ : Kˣ := Units.mk0 (coneGen J 𝔟) (coneGen_ne_zero J 𝔟)
+  have hprin := toPrincipalIdeal_coneGen J 𝔟
   refine χ.primitive.finiteCharacterField_eq_zero fun y hy ↦ h𝔟 ?_
   have hy_eq : (y : Kˣ) = ua₀ := Units.ext (hy.trans (Units.val_mk0 _).symm)
   have hy_mem : ua₀ ∈ primeToSubgroup χ.conductor := by
@@ -315,11 +295,7 @@ private theorem finiteCharacterField_coneGen_eq_zero_of_not_isPrimeTo
       rw [hprin, mul_assoc, mul_inv_cancel, mul_one]
     rw [heq]
     exact (idealsPrimeTo 𝔣₀).mul_mem hprin_mem ((idealsPrimeTo 𝔣₀).inv_mem hJ)
-  exact NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp
-    (NumberFieldArithmetic.mem_integralIdealsAway_iff_count_eq_zero.mpr
-      ⟨nonZeroDivisors.coe_ne_zero 𝔟.val, fun v hv ↦ by
-        simpa [FractionalIdeal.coe_mk0] using
-          NumberFieldArithmetic.mem_idealsAway_iff.mp h𝔟_frac v hv⟩)
+  exact NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mp h𝔟_frac
 
 -- Orbit-generator evaluation: finite character times harmonic factor at `coneGen J 𝔟`.
 private theorem finiteCharacterField_mul_harmonicFactor_coneGen (χ : Grossencharacter K 𝔪)
@@ -832,7 +808,7 @@ unit fundamental domain `D`, fractional ideal `J` prime to the finite conductor 
 `χ.toHeckeCharacter.unitaryPart`, and `Re s > 1`, the centered kernel `χ.heckeMellinKernel D J u -
 χ.heckeEpsilon * mellinConstant K` has Mellin transform at `s / 2 + Tr(p) / (2 [K : ℚ])` equal to
 `χ_u(J) * χ.unitaryPartialCompletion J s`. -/
-theorem hasMellin_heckeMellinKernel_sub_eq_mul_unitaryPartialCompletion
+theorem hasMellin_heckeMellinKernel_sub_mul_unitaryPartialCompletion
     (χ : Grossencharacter K 𝔪) {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D)
     {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     (hJ : J ∈ idealsPrimeTo ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
@@ -884,7 +860,7 @@ theorem hasMellin_inv_mul_heckeMellinKernel_sub
         (χ.heckeMellinKernel D J u - χ.heckeEpsilon * mellinConstant K))
       (s / 2 + ((χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ)) : ℝ))
       (χ.unitaryPartialCompletion J s) := by
-  have hm := hasMellin_heckeMellinKernel_sub_eq_mul_unitaryPartialCompletion χ hD hJ hs
+  have hm := hasMellin_heckeMellinKernel_sub_mul_unitaryPartialCompletion χ hD hJ hs
   simpa only [smul_eq_mul, hm.2,
     inv_mul_cancel_left₀ (Units.ne_zero (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨J, hJ⟩))]
     using hasMellin_const_smul hm.1 (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨J, hJ⟩ : ℂ)⁻¹

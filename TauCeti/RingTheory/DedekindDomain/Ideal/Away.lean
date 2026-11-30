@@ -246,6 +246,16 @@ theorem mem_integralIdealsAway_iff_count_eq_zero {S : Finset (HeightOneSpectrum 
   exact and_congr_right fun hI ↦ forall₂_congr fun _ _ ↦
     (FractionalIdeal.count_coeIdeal_eq_zero_iff hI).symm
 
+/-- A nonzero integral ideal maps into `idealsAway K S` iff it is prime to `S`. -/
+theorem mk0_mem_idealsAway_iff_isPrimeTo {S : Finset (HeightOneSpectrum R)}
+    {𝔟 : (Ideal R)⁰} :
+    FractionalIdeal.mk0 K 𝔟 ∈ idealsAway K S ↔
+      Ideal.IsPrimeTo (𝔟 : Ideal R) (S : Set (HeightOneSpectrum R)) := by
+  rw [mem_idealsAway_iff, ← mem_integralIdealsAway_iff_isPrimeTo,
+    mem_integralIdealsAway_iff_count_eq_zero (K := K)]
+  simp only [FractionalIdeal.coe_mk0]
+  exact ⟨fun h ↦ ⟨nonZeroDivisors.coe_ne_zero 𝔟, h⟩, And.right⟩
+
 variable (K) in
 /-- Map a nonzero integral ideal away from `S` to its invertible fractional ideal. -/
 noncomputable def integralIdealsAwayHom (S : Finset (HeightOneSpectrum R)) :
