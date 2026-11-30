@@ -351,9 +351,7 @@ theorem AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div {L : Type*} [NormedFi
     [NormedAlgebra 𝕜 L] [CompleteSpace L] [CharZero L] {f : 𝕜 → L} (hf : AnalyticAt 𝕜 f a)
     (n : ℕ) :
     PowerSeries.coeff n (TauCeti.taylorSeries f a) = iteratedDeriv n f a / (n.factorial : L) := by
-  have : CharZero 𝕜 :=
-    ⟨fun _ _ h ↦ Nat.cast_injective (R := L)
-      (by simpa only [map_natCast] using congrArg (algebraMap 𝕜 L) h)⟩
+  have : CharZero 𝕜 := RingHom.charZero (algebraMap 𝕜 L)
   rw [hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv n, Algebra.smul_def, map_inv₀,
     map_natCast, div_eq_inv_mul]
 
@@ -386,13 +384,15 @@ theorem derivative_taylorSeries {B : Type*} [NormedCommRing B] [NormedAlgebra �
     [CompleteSpace B] [CharZero 𝕜] {f : 𝕜 → B} (hf : AnalyticAt 𝕜 f a) :
     PowerSeries.derivative (taylorSeries f a) = taylorSeries (deriv f) a := by
   ext n
-  rw [PowerSeries.coeff_derivative,
+  have hfac : ((n + 1 : ℕ) : 𝕜) * ((n + 1).factorial : 𝕜)⁻¹ = (n.factorial : 𝕜)⁻¹ := by
+    have hsucc : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+    rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ hsucc]
+  have hmul (x : B) : x * ((n : B) + 1) = ((n + 1 : ℕ) : 𝕜) • x := by
+    rw [← Nat.cast_add_one, mul_comm x, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul 𝕜]
+  rw [PowerSeries.coeff_derivative, hmul,
     hf.deriv.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv,
     hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, ← iteratedDeriv_succ',
-    mul_comm, ← Nat.cast_add_one, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
-  congr 1
-  have hsucc : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-  rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ hsucc]
+    smul_smul, hfac]
 
 /-- **Taylor series of a composition.** If `φ` is analytic at `a` and `F` is analytic at `φ a`,
 the Taylor series of `F ∘ φ` at `a` is obtained by substituting the Taylor series of `φ - φ a` at
@@ -450,11 +450,14 @@ theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : Analytic
   have hφ : AnalyticAt 𝕜 (fun z : 𝕜 ↦ c * z) a := analyticAt_const.mul analyticAt_id
   have h := taylorSeries_comp hf hφ
   have hsub : taylorSeries (fun z : 𝕜 ↦ c * z) a - PowerSeries.C (c * a) = c • PowerSeries.X := by
-    have hfun : (fun z : 𝕜 ↦ c * z) - (fun _ ↦ c * a) = (fun _ ↦ c) * (fun z ↦ z - a) :=
-      funext fun z ↦ by simp [Pi.sub_apply, Pi.mul_apply, mul_sub]
-    rw [← taylorSeries_const (a := a), ← taylorSeries_sub hφ analyticAt_const, hfun,
-      taylorSeries_mul analyticAt_const (analyticAt_id.sub analyticAt_const), taylorSeries_const,
-      taylorSeries_sub_const, ← PowerSeries.algebraMap_eq, ← Algebra.smul_def]
+    have hfun : (fun z : 𝕜 ↦ c * z) = (fun _ ↦ c) * (fun z ↦ z - a) + fun _ ↦ c * a :=
+      funext fun z ↦ by simp [Pi.add_apply, Pi.mul_apply, mul_sub]
+    have hmul : AnalyticAt 𝕜 ((fun _ ↦ c) * (fun z ↦ z - a)) a :=
+      analyticAt_const.mul (analyticAt_id.sub analyticAt_const)
+    rw [hfun, taylorSeries_add hmul analyticAt_const,
+      taylorSeries_mul analyticAt_const (analyticAt_id.sub analyticAt_const),
+      taylorSeries_const, taylorSeries_const, taylorSeries_sub_const]
+    simp [PowerSeries.smul_eq_C_mul]
   simpa only [Function.comp_def, hsub, PowerSeries.rescale_eq_subst] using h
 
 end TauCeti
