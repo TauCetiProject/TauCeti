@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.TransmissionLimit
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Uniqueness
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Boundary transmission for square-integrable Dirac scattering
@@ -50,21 +49,6 @@ theorem diracScatteringABoundary_zero_potential (x : ℝ) :
   simp only [diracScatteringABoundary_def, diracScatteringALimit_zero_potential, inv_one,
     upperHalfPlaneBoundaryFun_const]
 
-/-- For a potential square-integrable on the positive half-line, reciprocal transmission is
-holomorphic on the upper half-plane. -/
-theorem differentiableOn_inv_diracScatteringALimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :
-    DifferentiableOn ℂ (fun z ↦ (diracScatteringALimit q z)⁻¹) upperHalfPlaneSet :=
-  (differentiableOn_diracScatteringALimit hq).inv fun z _ ↦ diracScatteringALimit_ne_zero q z
-
-/-- For a potential square-integrable on the positive half-line, reciprocal transmission has norm
-at most one on the upper half-plane. -/
-theorem norm_inv_diracScatteringALimit_le_one (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    (z : ℂ) (hz : z ∈ upperHalfPlaneSet) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 := by
-  rw [norm_inv]
-  have hzim : 0 < z.im := hz
-  exact inv_le_one_of_one_le₀ (one_le_norm_diracScatteringALimit (hq.locallyIntegrableOn one_le_two)
-    (integrableOn_mul_diracScatteringRiccati hq hzim) hzim.le)
-
 private theorem ae_reciprocalTransmissionBoundary_ne_zero
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, upperHalfPlaneBoundaryFun (fun z ↦ (diracScatteringALimit q z)⁻¹) x ≠ 0 := by
@@ -77,13 +61,13 @@ transmission at `x` is nonzero and is the limit of the transmission through ever
 cone at `x`. -/
 theorem ae_tendsto_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, diracScatteringABoundary q x ≠ 0 ∧
-      ∀ α : ℝ, 0 < α → Tendsto (diracScatteringALimit q) (nontangentialFilter α x)
+      ∀ α : ℝ, Tendsto (diracScatteringALimit q) (nontangentialFilter α x)
         (𝓝 (diracScatteringABoundary q x)) := by
   filter_upwards [ae_reciprocalTransmissionBoundary_ne_zero hq,
     ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun
       (differentiableOn_inv_diracScatteringALimit hq)
       (norm_inv_diracScatteringALimit_le_one hq)] with x hx ht
-  refine ⟨inv_ne_zero hx, fun α _ ↦ ?_⟩
+  refine ⟨inv_ne_zero hx, fun α ↦ ?_⟩
   simpa only [diracScatteringABoundary, inv_inv] using (ht α).inv₀ hx
 
 /-- Boundary transmission is almost everywhere measurable. -/

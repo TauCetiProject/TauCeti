@@ -173,4 +173,19 @@ theorem one_le_norm_diracScatteringALimit (hq : LocallyIntegrableOn q (Ici 0))
   exact re_intervalIntegral_mul_diracScatteringRiccati_nonneg
     (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) ht hz
 
+/-- For a potential square-integrable on the positive half-line, reciprocal transmission is
+holomorphic on the upper half-plane. -/
+theorem differentiableOn_inv_diracScatteringALimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :
+    DifferentiableOn ℂ (fun z ↦ (diracScatteringALimit q z)⁻¹) {z | 0 < z.im} :=
+  (differentiableOn_diracScatteringALimit hq).inv fun z _ ↦ diracScatteringALimit_ne_zero q z
+
+/-- For a potential square-integrable on the positive half-line, reciprocal transmission has norm
+at most one on the upper half-plane. -/
+theorem norm_inv_diracScatteringALimit_le_one (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (z : ℂ) (hz : z ∈ {z : ℂ | 0 < z.im}) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 := by
+  rw [norm_inv]
+  have hzim : 0 < z.im := hz
+  exact inv_le_one_of_one_le₀ (one_le_norm_diracScatteringALimit (hq.locallyIntegrableOn one_le_two)
+    (integrableOn_mul_diracScatteringRiccati hq hzim) hzim.le)
+
 end TauCeti
