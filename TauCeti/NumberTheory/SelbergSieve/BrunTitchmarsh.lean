@@ -37,6 +37,8 @@ asymptotic comparison of `log log y` with `log y` and is not made explicit.
   level `z > 1`.
 * `TauCeti.exists_primeCounting_floor_add_sub_le_two_mul_div_log_add`: the Brun–Titchmarsh bound
   in intervals of length `y > 1`, uniformly in the position `x`.
+* `TauCeti.exists_primeCounting_floor_add_sub_le_mul_div_log`: the bound `C y / log y`, without
+  the secondary term, for all real `x` and `y > 1`.
 
 ## References
 
@@ -207,5 +209,39 @@ theorem exists_primeCounting_floor_add_sub_le_two_mul_div_log_add :
         rw [le_div_iff₀ (by positivity)]
         nlinarith [mul_le_mul_of_nonneg_left hC (by linarith : (0 : ℝ) ≤ y)]
       _ ≤ _ := le_add_of_nonneg_left (by positivity)
+
+/-- **Brun–Titchmarsh in intervals, without the secondary term.** There is an absolute constant
+`C` such that for every real `x` and every `y > 1`, the interval `(x, x + y]` contains at most
+`C y / log y` primes. -/
+theorem exists_primeCounting_floor_add_sub_le_mul_div_log :
+    ∃ C : ℝ, 0 < C ∧ ∀ x y : ℝ, 1 < y →
+      (Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊ ≤ C * y / Real.log y := by
+  obtain ⟨C, hC, h⟩ := exists_primeCounting_floor_add_sub_le_two_mul_div_log_add
+  refine ⟨2 + 2 * C, by positivity, fun x y hy ↦ ?_⟩
+  have hy0 : 0 < y := by linarith
+  have hL : 0 < Real.log y := Real.log_pos hy
+  -- For `y < 2` use the trivial bound `y + 1`; for `y ≥ 2` the secondary term is absorbed,
+  -- since `log log (3 y) ≤ 2 log y`.
+  rcases lt_or_ge y 2 with hy2 | hy2
+  · rw [le_div_iff₀ hL]
+    calc ((Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊) * Real.log y
+        ≤ (y + 1) * (y - 1) :=
+          mul_le_mul (Nat.primeCounting_floor_add_sub_le_add_one x hy0.le)
+            (Real.log_le_sub_one_of_pos hy0) hL.le (by linarith)
+      _ ≤ 2 * y := by nlinarith
+      _ ≤ (2 + 2 * C) * y := by nlinarith
+  have h3 : Real.log (3 * y) = Real.log 3 + Real.log y := Real.log_mul (by norm_num) hy0.ne'
+  have h32 : Real.log 3 - Real.log 2 ≤ 1 / 2 := by
+    rw [← Real.log_div (by norm_num) (by norm_num)]
+    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 3 / 2)]
+  have hL2 : Real.log 2 ≤ Real.log y := Real.log_le_log two_pos hy2
+  have hpos : 0 < Real.log (3 * y) := Real.log_pos (by linarith)
+  have hLL : Real.log (Real.log (3 * y)) ≤ 2 * Real.log y := by
+    linarith [Real.log_le_sub_one_of_pos hpos, Real.log_pos one_lt_two]
+  calc (Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊
+      ≤ 2 * y / Real.log y + C * y * Real.log (Real.log (3 * y)) / Real.log y ^ 2 := h x y hy
+    _ ≤ 2 * y / Real.log y + C * y * (2 * Real.log y) / Real.log y ^ 2 := by gcongr
+    _ = (2 + 2 * C) * y / Real.log y := by
+        field_simp
 
 end TauCeti
