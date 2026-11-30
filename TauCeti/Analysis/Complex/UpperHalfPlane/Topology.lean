@@ -19,8 +19,9 @@ import TauCeti.Logic.Function.Update
 
 Every real point lies in the closure of the open upper half-plane, so limits taken along the
 half-plane at a real point are well posed; along them `Im z → 0⁺` and `Re z` tends to the real
-point.  The half-plane is also unbounded, so the filter along
-which it approaches infinity is nontrivial and limits taken along it are unique.
+point.  The half-plane is also unbounded: the positive imaginary axis runs off to infinity
+inside it, so the filter along which it approaches infinity is nontrivial and limits taken along
+it are unique.
 
 For a function conjugation-symmetric near infinity, decay along the upper half-plane implies
 decay along the whole plane, provided it is continuous at sufficiently distant real points.
@@ -59,6 +60,8 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
   real point.
 * `TauCeti.mem_closedBall_and_eq_of_tendsto` — transport a boundary limit through a map
   continuous on the closed unit disc.
+* `TauCeti.tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet`: the positive
+  imaginary axis approaches infinity inside the half-plane.
 * `TauCeti.cobounded_inf_principal_upperHalfPlaneSet_neBot`.
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_upperHalfPlaneSet`.
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_mul_upperHalfPlaneSet`.
@@ -147,21 +150,20 @@ theorem mem_closedBall_and_eq_of_tendsto {Y : Type*} [TopologicalSpace Y] [T2Spa
   exact ((hGc _ hmem).tendsto.comp (tendsto_nhdsWithin_iff.mpr ⟨hh.tendsto, hev⟩)).congr'
     (eventually_nhdsWithin_of_forall fun z hz => (hf z hz).symm)
 
+/-- The positive imaginary axis runs off to infinity inside the open upper half-plane. -/
+theorem tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet :
+    Tendsto (fun y : ℝ ↦ (y : ℂ) * Complex.I) atTop (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) := by
+  refine tendsto_inf.mpr ⟨?_, tendsto_principal.mpr ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_mul, norm_I, mul_one, norm_real] using tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
+    simpa only [upperHalfPlaneSet, mem_ofPred_eq, mul_I_im, ofReal_re] using hy
+
 /-- The upper half-plane is unbounded, so the filter along which it approaches infinity is
 nontrivial and limits taken along it are unique. -/
 instance cobounded_inf_principal_upperHalfPlaneSet_neBot :
-    (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet).NeBot := by
-  -- The imaginary axis runs off to infinity inside the half-plane, so the filter it pushes
-  -- forward from `atTop` is below both factors.
-  have hcob : Tendsto (fun t : ℝ => (t : ℂ) * Complex.I) atTop (cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa using tendsto_abs_atTop_atTop
-  refine Filter.neBot_of_le (f := map (fun t : ℝ => (t : ℂ) * Complex.I) atTop)
-    (le_inf hcob ?_)
-  rw [le_principal_iff, mem_map]
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  simp only [Set.mem_preimage, upperHalfPlaneSet, Set.mem_ofPred_eq]
-  simpa using ht
+    (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet).NeBot :=
+  tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet.neBot
 
 /-- For a function conjugation-symmetric near infinity and continuous within the upper half-plane
 at all sufficiently distant real points, decay along the upper half-plane implies decay along the
