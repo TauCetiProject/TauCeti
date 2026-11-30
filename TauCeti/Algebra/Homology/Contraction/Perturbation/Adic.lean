@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Perturbation.Filtered
+public import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 public import TauCeti.RingTheory.AdicCompletion.Map
+public import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The perturbation lemma on adically complete modules and on adic completions
@@ -62,6 +64,9 @@ finitely generated, even when `1 + δ h` is not invertible before completion
   `TauCeti.LinearSpecialContraction.perturb_proj_apply_sub_mem_smul_top`,
   `TauCeti.LinearSpecialContraction.perturb_homotopy_apply_sub_mem_smul_top`: a perturbation
   divisible by `I` changes the transferred data only modulo `I`.
+* `TauCeti.LinearSpecialContraction.one_add_mul_homotopy_adicCompletion`,
+  `TauCeti.LinearSpecialContraction.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit`:
+  `1 + δ' h'` is the completion of `1 + δ h`, hence invertible when `1 + δ h` is.
 * `TauCeti.LinearSpecialContraction.adicCompletion_perturbationSeries`,
   `TauCeti.LinearSpecialContraction.adicCompletion_perturbedDifferential`,
   `TauCeti.LinearSpecialContraction.adicCompletion_perturb_incl`,
@@ -105,14 +110,11 @@ theorem isUnit_one_add_mul_homotopy_of_isAdicComplete [IsAdicComplete I M] :
     (δ.map_pow_smul_top_le hδ) (isCompleteFiltration_pow_smul_top I)
 
 /-- If `δ` takes its values in `I • M`, then so does the perturbation operator
-`X = (1 + δ h)⁻¹ δ`. -/
+`X = (1 + δ h)⁻¹ δ`, whose values lie in the range of `δ`. -/
 theorem perturbationSeries_apply_mem_smul_top (x : M) :
     c.perturbationSeries δ x ∈ I • (⊤ : Submodule R M) := by
-  simpa using c.perturbationSeries_apply_mem δ (F := fun n ↦ I ^ n • (⊤ : Submodule R M))
-    (by simp) (fun n ↦ Submodule.map_le_iff_le_comap.2 (Submodule.smul_top_le_comap_smul_top _ _))
-    (δ.map_pow_smul_top_le hδ)
-    (fun _ _ h ↦ Submodule.pow_smul_top_le I M h)
-    (m := 0) (by simp : x ∈ I ^ 0 • (⊤ : Submodule R M))
+  obtain ⟨y, hy⟩ := c.perturbationSeries_apply_mem_range δ x
+  exact hy ▸ hδ y
 
 /-- A perturbation divisible by `I` changes the differential of the retract only modulo `I`: the
 transferred differential `dN + p X i` agrees with `dN` modulo `I • N`. -/
@@ -191,7 +193,7 @@ theorem adicCompletion_homotopy :
     (c.adicCompletion I).homotopy = AdicCompletion.map I c.homotopy := (rfl)
 
 /-- `1 + δ' h'` for the completions `δ'` and `h'` of `δ` and `h` is the completion of `1 + δ h`. -/
-private theorem one_add_mul_homotopy_adicCompletion :
+theorem one_add_mul_homotopy_adicCompletion :
     1 + AdicCompletion.map I δ * (c.adicCompletion I).homotopy =
       AdicCompletion.mapEnd I M (1 + δ * c.homotopy) := by
   rw [map_add, map_one, map_mul, AdicCompletion.mapEnd_apply, AdicCompletion.mapEnd_apply,
@@ -201,6 +203,14 @@ section Units
 
 variable (hU : IsUnit (1 + δ * c.homotopy))
 include hU
+
+/-- If `1 + δ h` is invertible, then so is `1 + δ' h'` for the completions `δ'` and `h'` of `δ`
+and `h`, so the basic perturbation lemma applies to the completed contraction and the completed
+perturbation. -/
+theorem isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit :
+    IsUnit (1 + AdicCompletion.map I δ * (c.adicCompletion I).homotopy) := by
+  rw [one_add_mul_homotopy_adicCompletion]
+  exact hU.map (AdicCompletion.mapEnd I M)
 
 /-- **Completion commutes with the perturbation operator.** If `1 + δ h` is invertible, then the
 perturbation operator of the completed contraction and the completed perturbation is the
@@ -223,28 +233,30 @@ theorem adicCompletion_perturbedDifferential :
     AdicCompletion.map_comp, AdicCompletion.map_comp, map_add]
 
 variable (hsq : (dM + δ) ∘ₗ (dM + δ) = dM ∘ₗ dM)
-  (hsq' : (AdicCompletion.map I dM + AdicCompletion.map I δ) ∘ₗ
-      (AdicCompletion.map I dM + AdicCompletion.map I δ) =
-    AdicCompletion.map I dM ∘ₗ AdicCompletion.map I dM)
-  (hU' : IsUnit (1 + AdicCompletion.map I δ * (c.adicCompletion I).homotopy))
 
 /-- Completion commutes with the perturbed inclusion `i' = i - h X i`. -/
 theorem adicCompletion_perturb_incl :
-    ((c.adicCompletion I).perturb (AdicCompletion.map I δ) hsq' hU').incl =
+    ((c.adicCompletion I).perturb (AdicCompletion.map I δ)
+      (AdicCompletion.map_add_comp_map_add I hsq)
+      (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).incl =
       AdicCompletion.map I (c.perturb δ hsq hU).incl := by
   rw [perturb_incl, perturb_incl, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_incl,
     adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
 
 /-- Completion commutes with the perturbed projection `p' = p - p X h`. -/
 theorem adicCompletion_perturb_proj :
-    ((c.adicCompletion I).perturb (AdicCompletion.map I δ) hsq' hU').proj =
+    ((c.adicCompletion I).perturb (AdicCompletion.map I δ)
+      (AdicCompletion.map_add_comp_map_add I hsq)
+      (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).proj =
       AdicCompletion.map I (c.perturb δ hsq hU).proj := by
   rw [perturb_proj, perturb_proj, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_proj,
     adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
 
 /-- Completion commutes with the perturbed homotopy `h' = h - h X h`. -/
 theorem adicCompletion_perturb_homotopy :
-    ((c.adicCompletion I).perturb (AdicCompletion.map I δ) hsq' hU').homotopy =
+    ((c.adicCompletion I).perturb (AdicCompletion.map I δ)
+      (AdicCompletion.map_add_comp_map_add I hsq)
+      (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).homotopy =
       AdicCompletion.map I (c.perturb δ hsq hU).homotopy := by
   rw [perturb_homotopy, perturb_homotopy, c.adicCompletion_perturbationSeries I δ hU,
     adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
@@ -267,10 +279,12 @@ theorem isUnit_one_add_mul_homotopy_adicCompletion (hI : I.FG)
       ((AdicCompletion.map I c.homotopy).restrictScalars R)
   have hT : IsUnit (1 + T) := (isCompleteFiltration_pow_smul_top I).isUnit_one_add (by simp)
     (T.map_pow_smul_top_le fun y ↦ AdicCompletion.map_apply_mem_smul_top hI hδ _)
-  -- Invertibility of an endomorphism is bijectivity, whatever the ring of scalars.
+  -- Invertibility of an endomorphism is bijectivity, whatever the ring of scalars, and `1 + T` is
+  -- `1 + δ' h'` with its scalars restricted to `R`, with the same underlying function.
   rw [Module.End.isUnit_iff] at hT ⊢
-  -- `1 + T` is `1 + δ' h'` with its scalars restricted to `R`, with the same underlying function.
-  exact hT
+  convert hT using 1
+  ext y
+  simp [T]
 
 end Completion
 

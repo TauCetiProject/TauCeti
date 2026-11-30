@@ -29,6 +29,8 @@ generated (`AdicCompletion.map_apply_mem_smul_top`): the submodule `I • ⊤` o
 
 ## Main results
 
+* `AdicCompletion.map_add_comp_map_add`: completion preserves perturbations `g` of `f`, those
+  with `(f + g)² = f²`.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
 -/
@@ -51,6 +53,13 @@ noncomputable def mapEnd :
 
 @[simp]
 theorem mapEnd_apply (f : Module.End R M) : mapEnd I M f = map I f := (rfl)
+
+variable {M} in
+/-- If `g` is a perturbation of `f`, in the sense that `(f + g)² = f²`, then the completion of `g`
+is a perturbation of the completion of `f`. -/
+theorem map_add_comp_map_add {f g : Module.End R M} (h : (f + g) ∘ₗ (f + g) = f ∘ₗ f) :
+    (map I f + map I g) ∘ₗ (map I f + map I g) = map I f ∘ₗ map I f := by
+  rw [← _root_.map_add, map_comp, h, map_comp]
 
 variable {I M}
 
