@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
 # Coordinates of sections of pullback bundles
@@ -16,13 +17,17 @@ trivialization of the pullback bundle at `x` is the pullback of the preferred tr
 `B` at `f x`, so the coordinate reading of the total-space section agrees near `x` with the
 coordinate reading `sectionCoord` in the trivialization of `B` at `f x`. Hence a section of
 `f *ᵖ B` differentiable into the total space has a differentiable coordinate reading
-(`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`).
+(`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). On a
+boundaryless source, a section of `g *ᵖ B` along a `C^n` map `g`, `C^n` into the total space, read
+in any trivialization of `B` containing the image point through an inverse chart of the source, is
+`C^n` in the ordinary sense
+(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback`).
 -/
 
 public section
 
 open Bundle Filter
-open scoped Manifold Topology
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -56,5 +61,29 @@ theorem mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback
     Trivialization.pullback_apply]
   exact congrArg (fun z ↦ (FiberBundle.trivializationAt' (f x) z).2)
     (Pullback.lift_mk (F := F₀) (E := B) f y (σ y)).symm
+
+section Regularity
+
+variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+  {I : ModelWithCorners 𝕜 EM HM} [ChartedSpace HM M]
+  {K : Type*} [FunLike K N M] [ContinuousMapClass K N M]
+
+/-- On a boundaryless source, a section of the pullback bundle `g *ᵖ B` that is `C^n` into the
+total space at the point over `z`, with `g` also `C^n` there, has a `C^n` coordinate reading at
+`z` when parametrized by the inverse chart at `p`, in any trivialization of `B` whose base set
+contains the image point. The section is lifted to `B` with `Bundle.Pullback.contMDiffAt_lift`. -/
+theorem contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback {n : ℕ∞ω}
+    [ContMDiffVectorBundle n F₀ B I] [IsManifold J n N] [J.Boundaryless] (g : K)
+    {σ : ∀ y, ((g : N → M) *ᵖ B) y} {p : N} {q : M} {z : F}
+    (hz : z ∈ (extChartAt J p).target)
+    (hg : ContMDiffAt J I n g ((extChartAt J p).symm z))
+    (hσ : ContMDiffAt J (J.prod 𝓘(𝕜, F₀)) n
+      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) ((extChartAt J p).symm z))
+    (hq : g ((extChartAt J p).symm z) ∈ (trivializationAt F₀ B q).baseSet) :
+    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F₀) (V := B) g σ q ∘ (extChartAt J p).symm) z :=
+  contDiffAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz hg
+    ((Bundle.Pullback.contMDiffAt_lift g hg).comp _ hσ) hq
+
+end Regularity
 
 end TauCeti.Manifold
