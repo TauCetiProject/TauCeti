@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Sign
+public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Data.Set.Card.Arithmetic
@@ -49,6 +50,9 @@ Hausdorff boundaryless one, is proved in `TauCeti.Geometry.Manifold.Degree.Globa
 * `TauCeti.degreeAtRegularValue_eq_add_of_isCompl_range`: over a finite fibre, the degree is
   additive when the source is split into the images of two orientation-preserving injective local
   diffeomorphisms.
+* `TauCeti.degreeAtRegularValue_eq_finsum_of_iSup_eq_top`: over a finite fibre, the degree is the
+  sum of the degrees on the pieces of any disjoint open partition of the source, with the
+  restricted orientations.
 * `TauCeti.degreeAtRegularValue_comp_left`: postcomposing with a map that is
   orientation-preserving at a value and has no other preimage of its image there does not change
   the degree at that value.
@@ -80,7 +84,7 @@ public section
 
 noncomputable section
 
-open Function Set
+open Function Set TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -216,6 +220,66 @@ theorem degreeAtRegularValue_eq_add_of_isCompl_range (o : Manifold.Orientation I
   · refine finsum_mem_congr rfl fun x _ ↦ ?_
     rw [(hj₁ x).orientationSign_comp hm o₁ o oN g,
       orientationSign_of_isOrientationPreservingAt (ho₁ x), mul_one]
+
+private theorem finsum_orientationSign_inter_eq_degreeAtRegularValue_restrict
+    (o : Manifold.Orientation I M ι) (o' : Manifold.Orientation J N ι)
+    (U : Opens M) (f : M → N) (y : N) :
+    ∑ᶠ x ∈ f ⁻¹' {y} ∩ (U : Set M), orientationSign o o' f x =
+      degreeAtRegularValue (o.restrict U) o' (f ∘ (Subtype.val : U → M)) y := by
+  have hU : f ⁻¹' {y} ∩ (U : Set M) =
+      (Subtype.val : U → M) '' ((f ∘ Subtype.val) ⁻¹' {y}) := by
+    rw [preimage_comp, image_preimage_eq_inter_range, Subtype.range_val]
+  rw [hU, finsum_mem_image Subtype.val_injective.injOn, degreeAtRegularValue_def]
+  refine finsum_mem_congr rfl fun x _ ↦ ?_
+  rw [(isLocalDiffeomorph_subtype_val (I := I) (n := 1) x).orientationSign_comp
+    one_ne_zero (o.restrict U) o o' f,
+    orientationSign_of_isOrientationPreservingAt (o.isOrientationPreservingAt_restrict U x),
+    mul_one]
+
+/-- The signed count of a finite fibre is the sum of the signed counts on any disjoint open
+partition, with the restricted source orientations. Only pieces that meet the fibre contribute. -/
+theorem degreeAtRegularValue_eq_finsum_of_iSup_eq_top
+    {κ : Type*} (o : Manifold.Orientation I M ι) (o' : Manifold.Orientation J N ι)
+    (U : κ → Opens M) (hdisj : Pairwise (Disjoint on U)) (hU : ⨆ i, U i = ⊤)
+    {f : M → N} {y : N} (hfin : (f ⁻¹' {y}).Finite) :
+    degreeAtRegularValue o o' f y =
+      ∑ᶠ i, degreeAtRegularValue (o.restrict (U i)) o' (f ∘ (Subtype.val : U i → M)) y := by
+  have hCover : ⋃ i, f ⁻¹' {y} ∩ (U i : Set M) = f ⁻¹' {y} := by
+    rw [← inter_iUnion, ← Opens.coe_iSup, hU, Opens.coe_top, inter_univ]
+  have hd : Pairwise fun i j ↦ Disjoint (f ⁻¹' {y} ∩ (U i : Set M))
+      (f ⁻¹' {y} ∩ (U j : Set M)) := fun i j hij ↦
+    (Opens.coe_disjoint.mpr (hdisj hij)).mono inter_subset_right inter_subset_right
+  let K := {i | (f ⁻¹' {y} ∩ (U i : Set M)).Nonempty}
+  have hK : K.Finite := ((Set.finite_iUnion_iff hd).1 (by rw [hCover]; exact hfin)).2
+  have hKCover : (⋃ i ∈ K, f ⁻¹' {y} ∩ (U i : Set M)) =
+      ⋃ i, f ⁻¹' {y} ∩ (U i : Set M) := by
+    ext x
+    simp only [mem_iUnion]
+    exact ⟨fun ⟨i, _, hx⟩ ↦ ⟨i, hx⟩, fun ⟨i, hx⟩ ↦ ⟨i, ⟨x, hx⟩, hx⟩⟩
+  have hzero (i : κ) (hi : i ∉ K) :
+      degreeAtRegularValue (o.restrict (U i)) o' (f ∘ (Subtype.val : U i → M)) y = 0 := by
+    apply degreeAtRegularValue_of_notMem_range
+    rintro ⟨x, hx⟩
+    exact hi ⟨x, mem_preimage.mpr (mem_singleton_iff.mpr hx), x.property⟩
+  calc
+    degreeAtRegularValue o o' f y =
+        ∑ᶠ x ∈ ⋃ i ∈ K, f ⁻¹' {y} ∩ (U i : Set M), orientationSign o o' f x := by
+      rw [hKCover, hCover, degreeAtRegularValue_def]
+    _ = ∑ᶠ i ∈ K, ∑ᶠ x ∈ f ⁻¹' {y} ∩ (U i : Set M), orientationSign o o' f x :=
+      finsum_mem_biUnion (fun _ _ _ _ hij ↦ hd hij) hK
+        (fun _ _ ↦ hfin.subset inter_subset_left)
+    _ = ∑ᶠ i ∈ K, degreeAtRegularValue (o.restrict (U i)) o'
+        (f ∘ (Subtype.val : U i → M)) y :=
+      finsum_mem_congr rfl fun i _ ↦ finsum_orientationSign_inter_eq_degreeAtRegularValue_restrict
+        o o' (U i) f y
+    _ = ∑ᶠ i ∈ univ, degreeAtRegularValue (o.restrict (U i)) o'
+        (f ∘ (Subtype.val : U i → M)) y := by
+      apply finsum_mem_inter_support_eq'
+      intro i hi
+      simp only [mem_univ, iff_true]
+      by_contra hnot
+      exact hi (hzero i hnot)
+    _ = _ := finsum_mem_univ _
 
 variable {E₁ H₁ N₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   [TopologicalSpace H₁] {J₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N₁]
