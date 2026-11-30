@@ -54,6 +54,16 @@ theorem openHardCoreSet_subset_hardCoreSet :
     (openHardCoreSet ε N : Set (Fin N → X × V)) ⊆ hardCoreSet ε N :=
   fun _ h ↦ mem_hardCoreSet_iff.2 <| (mem_openHardCoreSet_iff.1 h).mono fun _ _ h ↦ h.le
 
+/-- A weakly separated configuration that is not strictly separated has a contacting pair. -/
+theorem hardCoreSet_sdiff_openHardCoreSet_subset_anyContact :
+    (hardCoreSet ε N : Set (Fin N → X × V)) \ openHardCoreSet ε N ⊆
+      {Z | ∃ i j : Fin N, i ≠ j ∧ dist (Z i).1 (Z j).1 = ε} := by
+  intro Z hZ
+  by_contra h
+  apply hZ.2
+  refine mem_openHardCoreSet_iff.2 fun i j hij ↦ ?_
+  exact lt_of_le_of_ne (mem_hardCoreSet_iff.1 hZ.1 hij) (fun heq ↦ h ⟨i, j, hij, heq.symm⟩)
+
 section Topology
 
 variable [TopologicalSpace V]
