@@ -73,6 +73,8 @@ is `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianFibration.isLagrangianMap_
   `Φ_s`.
 * `IsLagrangianTorusFibration.eval₂_mfderiv_of_sectionMap_eventuallyEq`: the pointwise pullback
   formula for such a lift.
+* `IsLagrangianTorusFibration.eval₂_mfderiv_eq_zero_iff_of_sectionMap_eventuallyEq`: such a
+  lift `Φ_s ∘ a` is isotropic at `b` exactly when `a^* ω = -s^* σ` at `b`.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -213,6 +215,25 @@ theorem eval₂_mfderiv_of_sectionMap_eventuallyEq (hsm : ContMDiff J I ∞ s)
   revert v w
   rw [hab]
   exact fun _ _ ↦ rfl
+
+/-- **A lifted section is isotropic at `b` exactly when `a^* ω = -s^* σ` at `b`.** Let `a` be a
+local section of `T*B → B` near `b`, differentiable at `b`, and let `s'` agree with `Φ_s ∘ a` near
+`b`. Then `s'` pulls `σ` back to zero at `b` if and only if `a` pulls the canonical symplectic form
+`ω` of `T*B` back to `-s^* σ` at `b`. -/
+theorem eval₂_mfderiv_eq_zero_iff_of_sectionMap_eventuallyEq (hsm : ContMDiff J I ∞ s)
+    {a : B → CotangentBundle J B} {s' : B → M} {b : B}
+    (ha : MDifferentiableAt J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b)
+    (hproj : ∀ᶠ b' in 𝓝 b, (a b').proj = b')
+    (heq : h.sectionMap hσc hs ∘ a =ᶠ[𝓝 b] s') :
+    (∀ v w : TangentSpace J b,
+        SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) = 0) ↔
+      ∀ v w : TangentSpace J b,
+        SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm J B) (a b)
+            (mfderiv J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b v)
+            (mfderiv J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b w) =
+          -SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
+  simp only [h.eval₂_mfderiv_of_sectionMap_eventuallyEq hσc hs hsm ha hproj heq,
+    add_eq_zero_iff_eq_neg]
 
 /-- **The pullback formula**: moving a smooth section `s` by a smooth one-form `α` changes the
 pullback of `σ` by `-dα`,
