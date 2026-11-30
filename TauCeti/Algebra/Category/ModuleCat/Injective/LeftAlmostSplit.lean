@@ -58,17 +58,23 @@ theorem isLeftAlmostSplit_ofHom_mkQ {S : Submodule A N} (hS : S ≠ ⊥)
       exact hg (IsSplitMono.mk' ⟨Injective.factorThru (𝟙 N) g, by simp⟩)
     exact ⟨ModuleCat.ofHom (S.liftQ g.hom (hmin _ hker)), ModuleCat.hom_ext (by ext; simp)⟩
 
+/-- **The left almost split map out of an indecomposable injective module**, for a given simple
+submodule: if `S` is a simple submodule of an indecomposable injective module `N`, then
+`N ⟶ N ⧸ S` is left almost split. -/
+theorem isLeftAlmostSplit_ofHom_mkQ_of_isAtom (hN : Indecomposable N) {S : Submodule A N}
+    (hS : IsAtom S) : IsLeftAlmostSplit (ModuleCat.ofHom S.mkQ) := by
+  have : Module.Injective A N := Module.injective_module_of_injective_object A N
+  have hN : IsIndecomposableModule A N := (indecomposable_iff_isIndecomposableModule N).mp hN
+  exact isLeftAlmostSplit_ofHom_mkQ hS.1 fun U hU ↦ (hN.isEssential_of_ne_bot hU).atom_le hS
+
 /-- **The left almost split map out of an indecomposable injective module.** An indecomposable
 injective module `N` whose submodule lattice is atomic, for instance an Artinian one, has a simple
 submodule `S` such that `N ⟶ N ⧸ S` is left almost split. -/
 theorem exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (hN : Indecomposable N)
     [IsAtomic (Submodule A N)] :
     ∃ S : Submodule A N, IsAtom S ∧ IsLeftAlmostSplit (ModuleCat.ofHom S.mkQ) := by
-  have : Module.Injective A N := Module.injective_module_of_injective_object A N
-  have hN : IsIndecomposableModule A N := (indecomposable_iff_isIndecomposableModule N).mp hN
-  have := hN.nontrivial
+  have := ((indecomposable_iff_isIndecomposableModule N).mp hN).nontrivial
   obtain ⟨S, hS⟩ := IsAtomic.exists_atom (Submodule A N)
-  exact ⟨S, hS, isLeftAlmostSplit_ofHom_mkQ hS.1 fun U hU ↦
-    (hN.isEssential_of_ne_bot hU).atom_le hS⟩
+  exact ⟨S, hS, isLeftAlmostSplit_ofHom_mkQ_of_isAtom hN hS⟩
 
 end TauCeti
