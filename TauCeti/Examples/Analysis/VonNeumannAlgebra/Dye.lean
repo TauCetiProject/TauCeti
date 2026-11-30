@@ -30,9 +30,15 @@ example {n : Type*} [Fintype n] :
     ∃ e : Equiv.Perm {p : Matrix n n ℂ // IsStarProjection p},
       (∀ p, (e p).val = p.valᵀ) ∧
         (∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val) ∧
-          e.trans e = .refl _ :=
-  ⟨matrixTransposeStarProjectionPerm n ℂ, matrixTransposeStarProjectionPerm_apply,
-    isStarOrtho_matrixTransposeStarProjection_iff, matrixTransposeStarProjectionPerm_trans_self n ℂ⟩
+          e.trans e = .refl _ := by
+  let e := matrixTransposeStarProjectionPerm n ℂ
+  refine ⟨e, matrixTransposeStarProjectionPerm_apply,
+    isStarOrtho_matrixTransposeStarProjectionPerm_iff, ?_⟩
+  apply Equiv.ext
+  intro p
+  apply Subtype.ext
+  simp only [e, Equiv.trans_apply, matrixTransposeStarProjectionPerm_apply,
+    Matrix.transpose_transpose, Equiv.refl_apply]
 
 example (x : ℂ × ℂ) :
     IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=

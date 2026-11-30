@@ -15,8 +15,8 @@ import TauCeti.Algebra.Group.Idempotent
 
 Star projections in a product are characterized coordinatewise. The product has only zero, one,
 and the two coordinate projections exactly when the projections in each factor are zero and one.
-This holds with a multiplicative unit and zero, an antimultiplicative involution, and
-nonzero left cancellation.
+In monoids with zero, an antimultiplicative involution and nonzero left cancellation imply
+this classification.
 
 The absence of zero divisors alone is insufficient. On the chain `0 < m < 1`, take addition
 to be maximum, multiplication to be minimum, and star to be the identity. This gives a semiring
@@ -44,26 +44,29 @@ theorem TauCeti.forall_isStarProjection_prod_iff_factors {A B : Type*}
         (∀ q : B, IsStarProjection q ↔ q = 0 ∨ q = 1) := by
   constructor
   · intro h
-    have hzero := (Prod.isStarProjection_iff (0 : A × B)).mp ((h 0).mpr (Or.inl rfl))
+    have hzero : IsStarProjection (0 : A) ∧ IsStarProjection (0 : B) :=
+      (Prod.isStarProjection_iff (0 : A × B)).mp ((h 0).mpr (Or.inl rfl))
     constructor
     · intro p
       have hp := h (p, 0)
-      simp [Prod.ext_iff] at hp
+      simp only [Prod.isStarProjection_iff, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero,
+        Prod.fst_one, Prod.snd_one] at hp
       tauto
     · intro q
       have hq := h (0, q)
-      simp [Prod.ext_iff] at hq
+      simp only [Prod.isStarProjection_iff, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero,
+        Prod.fst_one, Prod.snd_one] at hq
       tauto
   · rintro ⟨hA, hB⟩ x
     simp only [Prod.isStarProjection_iff, hA, hB, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero,
       Prod.fst_one, Prod.snd_one]
     tauto
 
-/-- In a product with unit, zero, involutive star and nonzero left cancellation in each factor,
+/-- In a product of monoids with zero, involutive star and nonzero left cancellation in each factor,
 the star projections are zero, one, and the two coordinate projections. -/
 theorem Prod.isStarProjection_iff_eq_zero_or_one_or_coordinate {A B : Type*}
-    [MulZeroOneClass A] [StarMul A] [IsLeftCancelMulZero A]
-    [MulZeroOneClass B] [StarMul B] [IsLeftCancelMulZero B] (x : A × B) :
+    [MonoidWithZero A] [StarMul A] [IsLeftCancelMulZero A]
+    [MonoidWithZero B] [StarMul B] [IsLeftCancelMulZero B] (x : A × B) :
     IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
   TauCeti.forall_isStarProjection_prod_iff_factors.mpr
     ⟨TauCeti.isStarProjection_iff_eq_zero_or_one, TauCeti.isStarProjection_iff_eq_zero_or_one⟩ x

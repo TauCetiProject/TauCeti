@@ -15,6 +15,7 @@ import TauCeti.Algebra.Star.Orthogonal
 
 A star multiplicative equivalence induces a bijection of star projections. This restriction
 respects identity, inverse, and composition, and preserves and reflects star orthogonality.
+A star anti-isomorphism induces the same transport by using the multiplicative opposite.
 -/
 
 public section
@@ -54,6 +55,20 @@ theorem starProjectionCongr_symm (e : A ≃⋆* B) :
     e.starProjectionCongr.symm = e.symm.starProjectionCongr := by
   exact Equiv.subtypeEquiv_symm (e : A ≃ B) _
 
+/-- A star multiplicative equivalence into the opposite induces a bijection of star projections
+in the underlying types. Multiplication reversal leaves the idempotent condition unchanged. -/
+def starProjectionCongrUnop (e : A ≃⋆* Bᵐᵒᵖ) :
+    {p : A // IsStarProjection p} ≃ {q : B // IsStarProjection q} :=
+  e.starProjectionCongr.trans <| MulOpposite.opEquiv.symm.subtypeEquiv fun q ↦ by
+    simp only [isStarProjection_iff, isIdempotentElem_iff, isSelfAdjoint_iff]
+    exact and_congr MulOpposite.unop_inj.symm MulOpposite.unop_inj.symm
+
+/-- The restricted anti-isomorphism acts by applying the equivalence and removing the opposite. -/
+@[simp]
+theorem starProjectionCongrUnop_apply (e : A ≃⋆* Bᵐᵒᵖ) (p : {p : A // IsStarProjection p}) :
+    (e.starProjectionCongrUnop p).val = (e p.val).unop :=
+  (rfl)
+
 end StarMulEquiv
 
 /-- The restriction of a star multiplicative equivalence preserves and reflects orthogonality
@@ -65,3 +80,13 @@ theorem StarMulEquiv.isStarOrtho_starProjectionCongr_iff {A B : Type*}
     IsStarOrtho (e.starProjectionCongr p).val (e.starProjectionCongr q).val ↔
       IsStarOrtho p.val q.val := by
   simpa only [StarMulEquiv.starProjectionCongr_apply] using e.isStarOrtho_map_iff p.val q.val
+
+/-- Restricting a star anti-isomorphism to projections preserves and reflects orthogonality. -/
+@[simp↓]
+theorem StarMulEquiv.isStarOrtho_starProjectionCongrUnop_iff {A B : Type*}
+    [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
+    (e : A ≃⋆* Bᵐᵒᵖ) (p q : {x : A // IsStarProjection x}) :
+    IsStarOrtho (e.starProjectionCongrUnop p).val (e.starProjectionCongrUnop q).val ↔
+      IsStarOrtho p.val q.val := by
+  rw [starProjectionCongrUnop_apply, starProjectionCongrUnop_apply, IsStarOrtho.unop_iff,
+    e.isStarOrtho_map_iff]

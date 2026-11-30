@@ -35,9 +35,8 @@ def starAlgEquivProdComm : A × B ≃⋆ₐ[R] B × A where
 @[simp]
 theorem starAlgEquivProdComm_apply (x : A × B) :
     (starAlgEquivProdComm R : A × B ≃⋆ₐ[R] B × A) x = x.swap :=
-  calc
-    _ = Equiv.prodComm A B x := (rfl)
-    _ = x.swap := congrFun (Equiv.coe_prodComm A B) x
+  -- The underlying function is definitionally `Prod.swap`.
+  (rfl)
 
 /-- The inverse swaps the coordinates in the reverse product order. -/
 @[simp]

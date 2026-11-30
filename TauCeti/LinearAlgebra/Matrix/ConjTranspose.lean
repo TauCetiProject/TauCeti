@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.Algebra.Star.Orthogonal
 import TauCeti.Algebra.Star.Basic
 
 /-!
@@ -34,6 +34,7 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.transposeStarMulEquiv`: transpose as a star multiplicative equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
 -/
@@ -58,15 +59,28 @@ theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [Sta
   ext i j
   by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, TauCeti.star_zero_of_starMul]
 
+/-- Matrix transpose is a star multiplicative equivalence to the opposite over commutative
+coefficients. It uses the multiplicative part of `Matrix.transposeRingEquiv`. -/
+def transposeStarMulEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
+    Matrix n n R ≃⋆* (Matrix n n R)ᵐᵒᵖ where
+  __ := (transposeRingEquiv n R).toMulEquiv
+  map_star' x := congrArg MulOpposite.op (conjTranspose_transpose_eq_transpose_conjTranspose x).symm
+
+/-- The star multiplicative equivalence acts by taking the opposite of the transpose. -/
+@[simp]
+theorem transposeStarMulEquiv_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    [Star R] (p : Matrix n n R) : transposeStarMulEquiv n R p = MulOpposite.op pᵀ :=
+  -- The underlying function is inherited from `Matrix.transposeRingEquiv`.
+  (rfl)
+
 /-- Transposing both matrices over commutative coefficients preserves and reflects
 star orthogonality. -/
 @[simp]
 theorem isStarOrtho_transpose_transpose_iff {n R : Type*} [Fintype n]
     [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
     IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
-  simp only [isStarOrtho_iff, star_eq_conjTranspose,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul, transpose_eq_zero,
-    and_comm]
+  simpa only [transposeStarMulEquiv_apply, IsStarOrtho.op_iff] using
+    (transposeStarMulEquiv n R).isStarOrtho_map_iff p q
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
