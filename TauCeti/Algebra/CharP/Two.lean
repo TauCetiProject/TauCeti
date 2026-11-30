@@ -26,8 +26,8 @@ Adding two homotopy relations `a + p = D k + k'` and `p + b = D t + t'` cancels 
 (`TauCeti.add_eq_map_add_add_of_charTwo`).
 
 Two consequences for quadratic equations follow. In a ring of characteristic two without zero
-divisors, two roots of `X ^ 2 + t X - s` are equal or differ by `t`
-(`TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo`). An algebra endomorphism over a ring of
+divisors, if `a` is a root of `X ^ 2 + t X - s`, then the roots are exactly `a` and `a + t`
+(`TauCeti.sq_add_mul_eq_iff_of_charTwo`). An algebra endomorphism over a ring of
 characteristic two that translates an element by a scalar is an involution on that element
 (`AlgHom.apply_apply_of_apply_eq_add_algebraMap`), as for the translations permuting these roots.
 
@@ -62,16 +62,20 @@ theorem add_self_eq_zero_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP 
     [AddCommMonoid M] [Module R M] (x : M) : x + x = 0 := by
   rw [← two_smul R, CharTwo.two_eq_zero, zero_smul]
 
-/-- In a ring of characteristic two without zero divisors, two roots of `X ^ 2 + t X - s` are
-equal or differ by `t`. -/
-theorem eq_or_eq_add_of_sq_add_mul_eq_of_charTwo {S : Type*} [CommRing S] [NoZeroDivisors S]
-    [CharP S 2] {t s a b : S} (ha : a ^ 2 + t * a = s) (hb : b ^ 2 + t * b = s) :
-    b = a ∨ b = a + t := by
+/-- In a ring of characteristic two without zero divisors, if `a` is a root of `X ^ 2 + t X - s`,
+then the roots are exactly `a` and `a + t`. -/
+theorem sq_add_mul_eq_iff_of_charTwo {S : Type*} [CommRing S] [NoZeroDivisors S]
+    [CharP S 2] {t s a b : S} (ha : a ^ 2 + t * a = s) :
+    b ^ 2 + t * b = s ↔ b = a ∨ b = a + t := by
   have h2 : (2 : S) = 0 := CharTwo.two_eq_zero
-  have h : (b + a) * (b + a + t) = 0 := by linear_combination hb + ha + (a * b + s) * h2
-  rcases mul_eq_zero.mp h with h | h
-  · exact Or.inl (by linear_combination h - a * h2)
-  · exact Or.inr (by linear_combination h - (a + t) * h2)
+  refine ⟨fun hb => ?_, ?_⟩
+  · have h : (b + a) * (b + a + t) = 0 := by linear_combination hb + ha + (a * b + s) * h2
+    rcases mul_eq_zero.mp h with h | h
+    · exact Or.inl (by linear_combination h - a * h2)
+    · exact Or.inr (by linear_combination h - (a + t) * h2)
+  · rintro (rfl | rfl)
+    · exact ha
+    · linear_combination ha + (a * t + t ^ 2) * h2
 
 /-- In a module over a semiring of characteristic two, `a + b = 0` exactly when `a = b`. -/
 theorem add_eq_zero_iff_eq_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP R 2]
