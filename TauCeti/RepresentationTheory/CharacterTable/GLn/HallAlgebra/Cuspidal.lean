@@ -16,7 +16,6 @@ import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
-import TauCeti.Order.Sublattice
 
 /-!
 # The inverse `μ` of `𝟙` and Green's cuspidal functions
@@ -28,13 +27,13 @@ function `𝟙` for the induction product, and Green's cuspidal function of `η 
 the pointwise product.
 
 Evaluated at `g`, the relation `μ ∗ 𝟙 = 1` says that `U ↦ μ(g|_U)` is the Möbius function
-`U ↦ μ(⊥, U)` of the lattice of `g`-invariant subspaces. This lattice is modular, so by Crapo's
-complementation theorem it is complemented, that is `g` is semisimple, when `μ(g) ≠ 0`. Block
-averages of `B · μ` only see the block diagonal class, and from this and Mackey's formula `C_η` is
-cuspidal. A cuspidal function vanishes off the classes whose characteristic polynomial is a power
-of an irreducible polynomial: for an irreducible factor `P` of the minimal polynomial, all block
-maps with diagonal blocks `g` on the Fitting component `ker P(g)^N` and on the quotient are
-similar to `g`, since the Sylvester map `y ↦ g y - y g` between the two blocks is invertible.
+`U ↦ μ(⊥, U)` of the lattice of `g`-invariant subspaces, and `μ(g) ≠ 0` forces `g` to be
+semisimple (`Module.End.isSemisimple_of_moebius_ne_zero`). Block averages of `B · μ` only see the
+block diagonal class, and from this and Mackey's formula `C_η` is cuspidal. A cuspidal function
+vanishes off the classes whose characteristic polynomial is a power of an irreducible polynomial:
+for an irreducible factor `P` of the minimal polynomial, all block maps with diagonal blocks `g` on
+the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since the Sylvester map
+`y ↦ g y - y g` between the two blocks is invertible.
 
 ## Main results
 
@@ -55,12 +54,10 @@ similar to `g`, since the Sylvester map `y ↦ g y - y g` between the two blocks
 * J. A. Green, *The characters of the finite general linear groups*, Trans. Amer. Math. Soc. 80
   (1955), 402–447, Theorem 1.
 * T. A. Springer, *Characters of special groups*, Séminaire Bourbaki 441 (1973/74), 1.1–1.7.
-* D. Krasula, arXiv:2403.05656, Lemma 23, and H. H. Crapo, *The Möbius function of a lattice*,
-  J. Combinatorial Theory 1 (1966), for the vanishing of `μ` off semisimple classes.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.Hall.sum_moebius_simClassOf_endOnSub`, `New.Hall.isSemisimple_of_moebius_ne_zero`,
-  `New.Hall.moebius_eq_one_of_dim_eq_zero`, `New.Hall.blockAverage_mulMoebius`,
+  `New.Hall.sum_moebius_simClassOf_endOnSub`, `New.Hall.moebius_eq_one_of_dim_eq_zero`,
+  `New.Hall.blockAverage_mulMoebius`,
   `New.Hall.conj_moebius`, `New.Hall.greenCuspidal_mul_constOne`,
   `New.Hall.greenCuspidal_eq_zero_of_dim_lt_one`, `New.Hall.isCuspidal_greenCuspidal`,
   `New.Hall.IsCuspidal.exists_charpoly_eq_pow` and `New.greenCuspidal_simClassOf_eq_mul`. The
