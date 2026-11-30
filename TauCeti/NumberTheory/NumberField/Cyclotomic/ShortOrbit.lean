@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
-import TauCeti.NumberTheory.Harmonic.SignClasses
+import TauCeti.NumberTheory.Harmonic.Progressions
 
 /-!
 # Logarithmic prime weight of short signed Frobenius orbits
