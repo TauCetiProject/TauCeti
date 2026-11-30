@@ -11,14 +11,13 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `SubMulAction` carries the action on the nonzero vectors.
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
--- `Subgroup.index` occurs in the stabilizer-index formula below.
+-- `Subgroup.index` and `MulAction.index_stabilizer_of_transitive` occur in the stabilizer-index
+-- formula below.
 public import Mathlib.GroupTheory.Index
 -- `Nat.card` occurs in the count below.
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Set.ncard_compl` removes the zero vector, inside the count only.
 import Mathlib.Data.Set.Card
--- Non-public: orbit-stabilizer index formula on a transitive action.
-import Mathlib.GroupTheory.GroupAction.Quotient
 -- Non-public: extending an isomorphism of lines to the whole space, inside the transitivity proof.
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a faithful action stays faithful on a spanning invariant subset, inside the

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
@@ -26,26 +24,10 @@ of three invertible rank-one perturbations of the identity
 `[[1 + c⁻¹ u₀ v₀ᵀ, u₀], [v₀ᵀ, c]]`. The hypothesis that `c` is a unit cannot be dropped: an
 invertible matrix whose row `i` is `c eᵀ` has `c` as a factor of its determinant.
 
-Over any (possibly noncommutative) ring `R`, any vector `v : n → R` with at least one unit entry
-`v j` is the `i`-th column `g • Pi.single i 1` of an invertible matrix `g : GL n R`
-(`TauCeti.exists_smul_single_eq_of_exists_isUnit`), obtained as the product of the rank-one
-perturbation `1 - (e_j - v) e_jᵀ` (`TauCeti.oneSubVecMulVecGL`) and the transposition matrix
-swapping `j` and `i`.
-
 ## Main results
 
 * `TauCeti.exists_col_eq_and_row_eq_of_isUnit`: a column `u` and a row `v` through a common unit
   entry are the column and the row of an invertible matrix.
-* `TauCeti.exists_smul_single_eq_of_exists_isUnit`: over any ring, a vector with a unit entry is
-  the `i`-th column `g • Pi.single i 1` of an invertible matrix `g`.
-
-## Provenance
-
-`TauCeti.exists_smul_single_eq_of_exists_isUnit` is adapted from `New.exists_GL_smul_single` in
-`grh/src/Lib/General/LinearAlgebra/TensorChains.lean`
-(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/TensorChains.lean)
-of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from commutative rings to
-arbitrary rings.
 -/
 
 public section
@@ -85,32 +67,5 @@ theorem exists_col_eq_and_row_eq_of_isUnit {u v : n → R} {i : n} (huv : u i = 
       coe_oneSubVecMulVecGL, vecMul_one_sub_vecMulVec, hea, hee, hb, zero_smul, sub_zero,
       sub_dotProduct, smul_dotProduct, dotProduct_smul, smul_eq_mul, mul_one, smul_sub, smul_smul]
     linear_combination (norm := module) hcinv • (v - (c : R) • e)
-
-section Ring
-
-variable {n R : Type*} [Fintype n] [DecidableEq n] [Ring R]
-
-/-- Over any ring `R`, a vector `v : n → R` with a unit entry is, for any index `i`, the `i`-th
-column `g • Pi.single i 1` of an invertible matrix `g : GL n R`. -/
-theorem exists_smul_single_eq_of_exists_isUnit {v : n → R} (hv : ∃ j : n, IsUnit (v j)) (i : n) :
-    ∃ g : GL n R, g • Pi.single i 1 = v := by
-  obtain ⟨j, u, hu⟩ := hv
-  let e : n → R := Pi.single j 1
-  have hdot : e ⬝ᵥ (e - v) = ((-u : Rˣ) : R) + 1 := by
-    simp only [e, single_one_dotProduct, Pi.sub_apply, Pi.single_eq_same, hu, Units.val_neg,
-      neg_add_eq_sub]
-  let A : GL n R := oneSubVecMulVecGL (-u) (e - v) e hdot
-  let P : GL n R := (Matrix.permMatrixHom (R := R)).toHomUnits (Equiv.swap j i)
-  refine ⟨A * P, ?_⟩
-  rw [mul_smul, Units.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.smul_eq_mulVec,
-    MonoidHom.coe_toHomUnits, Matrix.permMatrixHom_apply, Equiv.swap_inv]
-  have hPe : (Equiv.swap j i).permMatrix R *ᵥ Pi.single i 1 = e := by
-    ext k
-    simp [e, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, ← Equiv.eq_symm_apply, Pi.single_apply]
-  have hej : e j = 1 := by simp [e]
-  rw [hPe, coe_oneSubVecMulVecGL, sub_mulVec, one_mulVec, vecMulVec_mulVec,
-    single_one_dotProduct, hej, MulOpposite.op_one, one_smul, sub_sub_cancel]
-
-end Ring
 
 end TauCeti
