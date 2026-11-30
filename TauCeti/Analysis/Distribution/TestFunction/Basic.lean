@@ -16,13 +16,14 @@ A test function on `Ω` supported in an open set `Ω' ≤ Ω` is the extension b
 (`TestFunction.monoCLM`) of a test function on `Ω'`. A test function on `Ω` times a function that
 is `C^n` on `Ω`, with no condition off `Ω`, is again a test function on `Ω`.
 
-Let `F` be a finite-dimensional real normed space with a basis `(bᵢ)`. An `F`-valued test
-function `φ` has the real-valued components `bᵢ* ∘ φ`, obtained by postcomposition with the
-coordinate functionals of the basis, and is recovered from them as `φ = ∑ᵢ (bᵢ* ∘ φ) • bᵢ`.
-Conversely, for a real test function `ψ` and a vector `v : F`, any continuous linear functional
-`f` on `F` sends the test function `ψ • v` to the multiple `f v • ψ`; in particular the components
-of `ψ • v` are the multiples `b.repr v i • ψ`. These identities reduce statements about
-`F`-valued test functions to statements about real-valued ones. Pointwise complex conjugation,
+Let `F` be a space with a finite basis `(bᵢ)` over a complete field `𝕜` of scalars, such as `ℝ`
+or `ℂ`. An `F`-valued test function `φ` has the `𝕜`-valued components `bᵢ* ∘ φ`, obtained by
+postcomposition with the coordinate functionals of the basis, and is recovered from them as
+`φ = ∑ᵢ (bᵢ* ∘ φ) • bᵢ`. Conversely, for a `𝕜`-valued test function `ψ` and a vector `v : F`, any
+continuous `𝕜`-linear functional `f` on `F` sends the test function `ψ • v` to the multiple
+`f v • ψ`; in particular the components of `ψ • v` are the multiples `b.repr v i • ψ`. These
+identities reduce statements about `F`-valued test functions to statements about scalar-valued
+ones. Pointwise complex conjugation,
 postcomposition with `Complex.conjCLE`, is an involution on complex test functions. On an
 infinite-dimensional space every test function is zero (Riesz).
 
@@ -63,13 +64,14 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   `M` supported in `e⁻¹(supp φ)` has compact support inside the source of `e`.
 * `OpenPartialHomeomorph.tsupport_subset_symm_image_tsupport`: a function on `M` vanishing off the
   source of `e` and wherever `φ ∘ e` vanishes is supported in `e⁻¹(supp φ)`.
-* `TestFunction.compOfIsProperMap`: the composite of a test function with a smooth proper map,
-  with its values, support bound, behaviour under identity and composition, and linearity.
-* `TestFunction.compOfIsClosedEmbedding`: the pullback of a test function along a smooth closed
-  embedding, the case of `TestFunction.compOfIsProperMap` with target `f ⁻¹' Ω`, with its support
-  bound and linearity, and `TestFunction.lineTestFunction`: its
-  restriction `t ↦ ψ (y + t • e)` to an affine line, the pullback along the closed embedding
-  `TauCeti.isClosedEmbedding_add_smul_left`.
+* `TestFunction.compOfIsProperMap`: the composite of a `C^n` test function on `Ω` with a proper
+  map that is `C^n` on the preimage of `Ω`, with its values, support bound, behaviour under
+  identity and composition, and linearity.
+* `TestFunction.compOfIsClosedEmbedding`: the pullback of a `C^n` test function on `Ω` along a
+  closed embedding `f` that is `C^n` on `f ⁻¹' Ω`, the case of `TestFunction.compOfIsProperMap`
+  with target `f ⁻¹' Ω`, with its support bound and linearity, and
+  `TestFunction.lineTestFunction`: its restriction `t ↦ ψ (y + t • e)` to an affine line, the
+  pullback along the closed embedding `TauCeti.isClosedEmbedding_add_smul_left`.
 -/
 
 public section
@@ -89,15 +91,19 @@ theorem toBoundedContinuousFunction_eq_zero (φ : 𝓓^{n}(Ω, F)) :
   simpa only [map_zero, toBoundedContinuousFunctionCLM_apply] using
     ((injective_toBoundedContinuousFunctionCLM ℝ).eq_iff (a := φ) (b := 0))
 
-/-- Extension by zero from `Ω` to itself is the identity. -/
+/-- Extension by zero from `Ω` to itself is the identity, for any field of scalars `𝕜`. -/
 @[simp]
-theorem monoCLM_eq_id : (monoCLM ℝ : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) = ContinuousLinearMap.id ℝ _ :=
+theorem monoCLM_eq_id {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [Algebra ℝ 𝕜]
+    [IsScalarTower ℝ 𝕜 F] :
+    (monoCLM 𝕜 : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) = ContinuousLinearMap.id 𝕜 _ :=
   ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun x ↦ by simp
 
 /-- For `n₂ ≤ n₁` and `Ω₁ ≤ Ω₂`, the inclusion `monoCLM` of test functions of class `C^{n₁}` on
-`Ω₁` into those of class `C^{n₂}` on `Ω₂` does not change the underlying function. -/
-theorem coe_monoCLM_of_le {n₁ n₂ : ℕ∞} {Ω₁ Ω₂ : Opens E} (hn : n₂ ≤ n₁) (hΩ : Ω₁ ≤ Ω₂)
-    (f : 𝓓^{n₁}(Ω₁, F)) : ⇑(monoCLM ℝ f : 𝓓^{n₂}(Ω₂, F)) = f := by
+`Ω₁` into those of class `C^{n₂}` on `Ω₂` does not change the underlying function, whatever the
+field of scalars `𝕜`. -/
+theorem coe_monoCLM_of_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n₁ n₂ : ℕ∞} {Ω₁ Ω₂ : Opens E} (hn : n₂ ≤ n₁)
+    (hΩ : Ω₁ ≤ Ω₂) (f : 𝓓^{n₁}(Ω₁, F)) : ⇑(monoCLM 𝕜 f : 𝓓^{n₂}(Ω₂, F)) = f := by
   simp [monoCLM_apply, hn, hΩ]
 
 /-- A test function on `Ω` supported in an open set `Ω' ≤ Ω` is the extension by zero of a test
@@ -117,19 +123,20 @@ theorem exists_coe_eq_of_tsupport_subset {G : Type*} [NormedAddCommGroup G] [Nor
 /-- **A test function times a function `C^n` on `Ω` is a test function.** If `g` is `C^n` on
 `Ω`, with no condition off `Ω`, and `φ ∈ 𝓓^{n}(Ω, F)`, then `x ↦ g x • φ x` is again a `C^n` test
 function on `Ω`: it is `C^n` on `Ω`, which contains the support of `φ`. The multiplier may take
-values in any nontrivially normed field `𝕜` that is a normed `ℝ`-algebra acting on `F`, such as
-`ℂ` acting on a complex test function. -/
-theorem exists_coe_eq_smul_of_contDiffOn {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] {g : E → 𝕜}
+values in any normed `ℝ`-algebra `R` acting boundedly on `F`, such as `ℂ` acting on a complex
+test function. -/
+theorem exists_coe_eq_smul_of_contDiffOn {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+    [Module R F] [IsBoundedSMul R F] [IsScalarTower ℝ R F] {g : E → R}
     (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x :=
-  ⟨⟨fun x => g x • φ x, (lsmul ℝ 𝕜 : 𝕜 →L[ℝ] F →L[ℝ] F).contDiff_of_tsupport_subset_right hg
+  ⟨⟨fun x => g x • φ x, (lsmul ℝ R : R →L[ℝ] F →L[ℝ] F).contDiff_of_tsupport_subset_right hg
       φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset, φ.hasCompactSupport.smul_left,
     (tsupport_smul_subset_right _ _).trans φ.tsupport_subset⟩, rfl⟩
 
 /-- A test function with values `g x • φ x` is supported both in the support of `g` and in the
 support of `φ`. This bounds the support of every multiple of a test function, whatever operator
 produces it. -/
-theorem tsupport_subset_inter_of_apply_eq_smul {Ω' : Opens E} {m : ℕ∞} {g : E → ℝ}
+theorem tsupport_subset_inter_of_apply_eq_smul {R : Type*} [Zero R] [SMulWithZero R F]
+    {Ω' : Opens E} {m : ℕ∞} {g : E → R}
     {φ : 𝓓^{m}(Ω', F)} {ψ : 𝓓^{n}(Ω, F)} (h : ∀ x, ψ x = g x • φ x) :
     tsupport ψ ⊆ tsupport g ∩ tsupport φ := by
   rw [show ⇑ψ = g • ⇑φ from funext h]
@@ -171,31 +178,41 @@ theorem postcompCLM_conj_postcompCLM_conj (φ : 𝓓^{n}(Ω, ℂ)) :
   ext y
   simp
 
-/-- An `F`-valued test function `φ` is the sum of its components `bᵢ* ∘ φ` in a basis `b` of `F`,
-each multiplied by the corresponding basis vector `bᵢ`. -/
-theorem sum_postcompCLM_toSpanSingleton_coord [FiniteDimensional ℝ F] {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι ℝ F) (φ : 𝓓^{n}(Ω, F)) :
-    ∑ i, postcompCLM (toSpanSingleton ℝ (b i))
+/-- An `F`-valued test function `φ` is the sum of its components `bᵢ* ∘ φ` in a basis `b` of `F`
+over a complete field of scalars `𝕜`, each multiplied by the corresponding basis vector `bᵢ`. -/
+theorem sum_postcompCLM_toSpanSingleton_coord {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
+    [FiniteDimensional 𝕜 F] {ι : Type*} [Fintype ι] (b : Module.Basis ι 𝕜 F)
+    (φ : 𝓓^{n}(Ω, F)) :
+    ∑ i, postcompCLM (toSpanSingleton 𝕜 (b i))
       (postcompCLM (b.coord i).toContinuousLinearMap φ) = φ := by
   ext x
   simp only [sum_apply, postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
     LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
   exact b.sum_repr (φ x)
 
-/-- A continuous linear functional `f` on `F` sends the test function `ψ • v` to `f v • ψ`. -/
+/-- A continuous `𝕜`-linear functional `f` on `F` sends the test function `ψ • v` to `f v • ψ`. -/
 @[simp]
-theorem postcompCLM_postcompCLM_toSpanSingleton (f : F →L[ℝ] ℝ) (ψ : 𝓓^{n}(Ω, ℝ)) (v : F) :
-    postcompCLM f (postcompCLM (toSpanSingleton ℝ v) ψ) = f v • ψ := by
+theorem postcompCLM_postcompCLM_toSpanSingleton {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] (f : F →L[𝕜] 𝕜)
+    (ψ : 𝓓^{n}(Ω, 𝕜)) (v : F) :
+    postcompCLM f (postcompCLM (toSpanSingleton 𝕜 v) ψ) = f v • ψ := by
   ext x
   rw [postcompCLM_postcompCLM, postcompCLM_apply]
   simp [mul_comm]
 
-/-- The composite `ψ ∘ f` of a test function on `Ω` with a `C^n` proper map `f : D → E`, as a test
-function on any open set `Ω'` containing `f ⁻¹' Ω`. -/
+/-- The composite `ψ ∘ f` of a test function on `Ω` with a proper map `f : D → E` that is `C^n` on
+`f ⁻¹' Ω`, as a test function on any open set `Ω'` containing `f ⁻¹' Ω`. Off `f ⁻¹' Ω` the
+composite vanishes near every point, so `f` needs no regularity there. -/
 noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') : 𝓓^{n}(Ω', F) :=
-  ⟨fun x => ψ (f x), ψ.contDiff.comp hf,
+    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') : 𝓓^{n}(Ω', F) :=
+  ⟨fun x => ψ (f x), contDiff_iff_contDiffAt.2 fun x => by
+      by_cases hx : f x ∈ Ω
+      · exact ψ.contDiff.contDiffAt.comp x
+          (hf.contDiffAt ((Ω.isOpen.preimage hfp.continuous).mem_nhds hx))
+      · exact contDiffAt_const.congr_of_eventuallyEq (hfp.continuous.continuousAt.eventually
+          (notMem_tsupport_iff_eventuallyEq.1 fun h => hx (ψ.tsupport_subset h))),
     (hfp.isCompact_preimage ψ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure
       (tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous),
     (tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous).trans
@@ -204,40 +221,41 @@ noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSp
 /-- Evaluating the composite of a test function with a proper map. -/
 @[simp]
 theorem compOfIsProperMap_apply {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') (x : D) :
+    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') (x : D) :
     ψ.compOfIsProperMap hf hfp hΩ x = ψ (f x) :=
   (rfl)
 
 /-- The support of the composite of `ψ` with a proper map `f` lies in the preimage of the support
 of `ψ`. -/
 theorem tsupport_compOfIsProperMap_subset {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') :
+    {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') :
     tsupport (ψ.compOfIsProperMap hf hfp hΩ) ⊆ f ⁻¹' tsupport ψ :=
   tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous
 
 /-- The composite with the identity is the test function itself. -/
 @[simp]
 theorem compOfIsProperMap_id (ψ : 𝓓^{n}(Ω, F)) (hΩ : (id : E → E) ⁻¹' Ω ⊆ Ω) :
-    ψ.compOfIsProperMap contDiff_id isProperMap_id hΩ = ψ :=
+    ψ.compOfIsProperMap contDiffOn_id isProperMap_id hΩ = ψ :=
   (rfl)
 
 /-- Composing with `f` and then with `g` is composing with `f ∘ g`. -/
 theorem compOfIsProperMap_compOfIsProperMap {D D' : Type*} [NormedAddCommGroup D]
     [NormedSpace ℝ D] [NormedAddCommGroup D'] [NormedSpace ℝ D'] {Ω' : Opens D} {Ω'' : Opens D'}
-    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') {g : D' → D} (hg : ContDiff ℝ n g) (hgp : IsProperMap g)
-    (hΩ' : g ⁻¹' Ω' ⊆ Ω'') :
+    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') {g : D' → D} (hg : ContDiffOn ℝ n g (g ⁻¹' Ω'))
+    (hgp : IsProperMap g) (hΩ' : g ⁻¹' Ω' ⊆ Ω'') :
     (ψ.compOfIsProperMap hf hfp hΩ).compOfIsProperMap hg hgp hΩ' =
-      ψ.compOfIsProperMap (hf.comp hg) (hfp.comp hgp) ((Set.preimage_mono hΩ).trans hΩ') :=
+      ψ.compOfIsProperMap (hf.comp (hg.mono (Set.preimage_mono hΩ)) fun _ hx => hx)
+        (hfp.comp hgp) ((Set.preimage_mono hΩ).trans hΩ') :=
   (rfl)
 
 /-- The composite of the zero test function with a proper map is zero. -/
 @[simp]
 theorem compOfIsProperMap_zero {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') :
+    {Ω' : Opens D} {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') :
     (0 : 𝓓^{n}(Ω, F)).compOfIsProperMap hf hfp hΩ = 0 := by
   ext x
   simp
@@ -245,40 +263,42 @@ theorem compOfIsProperMap_zero {D : Type*} [NormedAddCommGroup D] [NormedSpace �
 /-- The composite with a proper map is additive. -/
 @[simp]
 theorem compOfIsProperMap_add {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} (ψ ψ' : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfp : IsProperMap f)
-    (hΩ : f ⁻¹' Ω ⊆ Ω') :
+    {Ω' : Opens D} (ψ ψ' : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') :
     (ψ + ψ').compOfIsProperMap hf hfp hΩ =
       ψ.compOfIsProperMap hf hfp hΩ + ψ'.compOfIsProperMap hf hfp hΩ := by
   ext x
   simp
 
-/-- The composite with a proper map commutes with real scalar multiplication. -/
+/-- The composite with a proper map commutes with scalar multiplication. -/
 @[simp]
 theorem compOfIsProperMap_smul {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {Ω' : Opens D} (c : ℝ) (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f)
-    (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') :
+    {Ω' : Opens D} {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] (c : R) (ψ : 𝓓^{n}(Ω, F)) {f : D → E}
+    (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') :
     (c • ψ).compOfIsProperMap hf hfp hΩ = c • ψ.compOfIsProperMap hf hfp hΩ := by
   ext x
   simp
 
-/-- The pullback `ψ ∘ f` of a test function on `Ω` along a `C^n` closed embedding `f : D → E`,
-as a test function on the open set `f ⁻¹' Ω`: the composite `TestFunction.compOfIsProperMap` with
-the proper map `f`. -/
+/-- The pullback `ψ ∘ f` of a test function on `Ω` along a closed embedding `f : D → E` that is
+`C^n` on `f ⁻¹' Ω`, as a test function on the open set `f ⁻¹' Ω`: the composite
+`TestFunction.compOfIsProperMap` with the proper map `f`. -/
 noncomputable def compOfIsClosedEmbedding {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) :
+    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f) :
     𝓓^{n}(Opens.comap ⟨f, hfe.continuous⟩ Ω, F) :=
   ψ.compOfIsProperMap hf hfe.isProperMap fun _ hx => hx
 
 /-- Evaluating the pullback of a test function along a closed embedding. -/
 @[simp]
 theorem compOfIsClosedEmbedding_apply {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) (x : D) :
+    (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f)
+    (x : D) :
     ψ.compOfIsClosedEmbedding hf hfe x = ψ (f x) :=
   (rfl)
 
 /-- The support of the pullback of `ψ` along `f` lies in the preimage of the support of `ψ`. -/
 theorem tsupport_compOfIsClosedEmbedding_subset {D : Type*} [NormedAddCommGroup D]
-    [NormedSpace ℝ D] (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f)
+    [NormedSpace ℝ D] (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
     (hfe : IsClosedEmbedding f) :
     tsupport (ψ.compOfIsClosedEmbedding hf hfe) ⊆ f ⁻¹' tsupport ψ :=
   ψ.tsupport_compOfIsProperMap_subset hf hfe.isProperMap _
@@ -287,38 +307,40 @@ theorem tsupport_compOfIsClosedEmbedding_subset {D : Type*} [NormedAddCommGroup 
 definitionally (`Opens.comap_id`). -/
 @[simp]
 theorem compOfIsClosedEmbedding_id (ψ : 𝓓^{n}(Ω, F)) :
-    ψ.compOfIsClosedEmbedding contDiff_id IsClosedEmbedding.id = ψ :=
+    ψ.compOfIsClosedEmbedding contDiffOn_id IsClosedEmbedding.id = ψ :=
   ψ.compOfIsProperMap_id _
 
 /-- Pulling back along `f` and then along `g` is pulling back along `f ∘ g`; the open sets agree
 definitionally (`Opens.comap_comp`). -/
 theorem compOfIsClosedEmbedding_compOfIsClosedEmbedding {D D' : Type*} [NormedAddCommGroup D]
     [NormedSpace ℝ D] [NormedAddCommGroup D'] [NormedSpace ℝ D'] (ψ : 𝓓^{n}(Ω, F)) {f : D → E}
-    (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) {g : D' → D} (hg : ContDiff ℝ n g)
-    (hge : IsClosedEmbedding g) :
+    (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f) {g : D' → D}
+    (hg : ContDiffOn ℝ n g (g ⁻¹' (f ⁻¹' Ω))) (hge : IsClosedEmbedding g) :
     (ψ.compOfIsClosedEmbedding hf hfe).compOfIsClosedEmbedding hg hge =
-      ψ.compOfIsClosedEmbedding (hf.comp hg) (hfe.comp hge) :=
+      ψ.compOfIsClosedEmbedding (hf.comp hg fun _ hx => hx) (hfe.comp hge) :=
   ψ.compOfIsProperMap_compOfIsProperMap hf hfe.isProperMap _ hg hge.isProperMap _
 
 /-- The pullback of the zero test function is zero. -/
 @[simp]
 theorem compOfIsClosedEmbedding_zero {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    {f : D → E} (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) :
+    {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f) :
     (0 : 𝓓^{n}(Ω, F)).compOfIsClosedEmbedding hf hfe = 0 :=
   compOfIsProperMap_zero _ _ _
 
 /-- The pullback along a closed embedding is additive. -/
 @[simp]
 theorem compOfIsClosedEmbedding_add {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    (ψ ψ' : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) :
+    (ψ ψ' : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f) :
     (ψ + ψ').compOfIsClosedEmbedding hf hfe =
       ψ.compOfIsClosedEmbedding hf hfe + ψ'.compOfIsClosedEmbedding hf hfe :=
   compOfIsProperMap_add _ _ _ _ _
 
-/-- The pullback along a closed embedding commutes with real scalar multiplication. -/
+/-- The pullback along a closed embedding commutes with scalar multiplication. -/
 @[simp]
 theorem compOfIsClosedEmbedding_smul {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    (c : ℝ) (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiff ℝ n f) (hfe : IsClosedEmbedding f) :
+    {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F] [ContinuousConstSMul R F]
+    (c : R) (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
+    (hfe : IsClosedEmbedding f) :
     (c • ψ).compOfIsClosedEmbedding hf hfe = c • ψ.compOfIsClosedEmbedding hf hfe :=
   compOfIsProperMap_smul _ _ _ _ _
 
@@ -328,7 +350,7 @@ nonzero direction `e`, as a test function on the open set of parameters of the l
 noncomputable def lineTestFunction (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) :
     𝓓^{n}(Opens.comap ⟨fun t : ℝ => y + t • e,
       (TauCeti.isClosedEmbedding_add_smul_left y he).continuous⟩ Ω, F) :=
-  ψ.compOfIsClosedEmbedding (contDiff_const.add (contDiff_id.smul contDiff_const))
+  ψ.compOfIsClosedEmbedding (contDiff_const.add (contDiff_id.smul contDiff_const)).contDiffOn
     (TauCeti.isClosedEmbedding_add_smul_left y he)
 
 /-- Evaluating the restriction of a test function to a line. -/
@@ -355,9 +377,10 @@ theorem lineTestFunction_add (ψ ψ' : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0)
     (ψ + ψ').lineTestFunction y e he = ψ.lineTestFunction y e he + ψ'.lineTestFunction y e he :=
   compOfIsClosedEmbedding_add _ _ _ _
 
-/-- Restriction to a line commutes with real scalar multiplication. -/
+/-- Restriction to a line commutes with scalar multiplication. -/
 @[simp]
-theorem lineTestFunction_smul (c : ℝ) (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) :
+theorem lineTestFunction_smul {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] (c : R) (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) :
     (c • ψ).lineTestFunction y e he = c • ψ.lineTestFunction y e he :=
   compOfIsClosedEmbedding_smul _ _ _ _
 

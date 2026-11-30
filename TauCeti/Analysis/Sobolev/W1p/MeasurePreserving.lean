@@ -307,7 +307,7 @@ theorem W1p.compMeasurePreservingL_mem_w1p0Submodule_of_contDiff (hΦc : ContDif
     ((w1p0Submodule μ U p).isClosed.preimage
       (W1p.compMeasurePreservingL hΦ hUV hΦl hM).continuous)
     (fun φ => ?_) hu
-  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap hΦc hΦp hUV.ge
+  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap hΦc.contDiffOn hΦp hUV.ge
   have heq : W1p.compMeasurePreservingL hΦ hUV hΦl hM (W1p.ofTestFunctionₗ ν V p φ) =
       W1p.ofTestFunctionₗ μ U p ψ := by
     refine W1p.ext_value (Lp.ext ?_)

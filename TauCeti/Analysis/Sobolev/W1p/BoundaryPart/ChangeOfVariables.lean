@@ -117,7 +117,7 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (hT : ∀ φ : 𝓓((⊤ : Opens D'), ℝ),
       T (W1p.restrictL (le_top : V ≤ ⊤) (W1p.ofTestFunctionₗ nu ⊤ p φ)) =
         W1p.restrictL (le_top : U ≤ ⊤)
-          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc hΦp (subset_univ _))))
+          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc.contDiffOn hΦp (subset_univ _))))
     {Γ : Set D'} {u : W1p nu V p} (hu : u ∈ w1pVanishingOnSubmodule nu V p Γ) :
     T u ∈ w1pVanishingOnSubmodule mu U p (Φ ⁻¹' Γ) := by
   refine w1pVanishingOnSubmodule_subset_of_isClosed
@@ -125,8 +125,9 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (fun φ hφ => ?_) hu
   rw [mem_preimage, hT]
   exact W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule
-    (((hφ.preimage Φ).mono_left (φ.tsupport_compOfIsProperMap_subset hΦc hΦp _)).mono_right
-      (hΦp.continuous.closure_preimage_subset Γ))
+    (((hφ.preimage Φ).mono_left
+      (φ.tsupport_compOfIsProperMap_subset hΦc.contDiffOn hΦp _)).mono_right
+        (hΦp.continuous.closure_preimage_subset Γ))
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
