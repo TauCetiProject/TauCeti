@@ -93,6 +93,16 @@ is a multiple `m Σ` of the whole surface, of Maslov index `2 m ≠ 1`. So the c
 
 public section
 
+/-- Weighting each point `j` by `j ∈ ℤ/p`, the weighted sum of `f (j - d) - f j` is `d` times
+the total of `f`. -/
+theorem ZMod.sum_intCast_sub_mul {p : ℕ} [NeZero p] (d : ZMod p) (f : ZMod p → ℤ) :
+    ∑ j, ((f (j - d) : ZMod p) - f j) * j = d * ∑ j, (f j : ZMod p) := by
+  have h : ∑ j, (f (j - d) : ZMod p) * j = ∑ j, (f j : ZMod p) * (j + d) :=
+    Fintype.sum_equiv (Equiv.subRight d) _ _ fun j ↦ by simp
+  simp only [sub_mul, Finset.sum_sub_distrib, h, mul_add, Finset.sum_add_distrib,
+    add_sub_cancel_left, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+
 namespace TauCeti
 
 namespace HeegaardRegionSystem
@@ -201,12 +211,8 @@ has weighted sum `q` times the total coefficient of `c`, since the arc starting 
 boundary `x_{j+q} - x_j`. -/
 private theorem sum_betaArcBoundary_mul (c : ZMod p → ℤ) :
     ∑ j, ((lensSpace p q r).betaArcBoundary c j : ZMod p) * j = q * ∑ j, (c j : ZMod p) := by
-  have h : ∑ j, (c (j - q) : ZMod p) * j = ∑ j, (c j : ZMod p) * (j + q) :=
-    Fintype.sum_equiv (Equiv.subRight (q : ZMod p)) _ _ fun j => by simp
-  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub, sub_mul,
-    Finset.sum_sub_distrib, h]
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => by ring
+  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub]
+  exact ZMod.sum_intCast_sub_mul (q : ZMod p) c
 
 variable (p q) in
 /-- The total coefficient of the `β`-part of a `1`-chain, multiplied by `-q`, in `ZMod p`. On a

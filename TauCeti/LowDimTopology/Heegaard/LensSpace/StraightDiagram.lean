@@ -44,9 +44,10 @@ displacement `(1 / p, 0)` in `ℝ²`, and the `β`-arc starting at `x_j` to `(m 
 so its total displacement `((A + m B) / p, B)` is an integer vector, its class in
 `H₁(T²) = ℤ²` (`TauCeti.HeegaardRegionSystem.lensSpaceArcClass`). The boundary of every domain has
 class zero, and the whole curves `α` and `β` have classes `(1, 0)` and `(m, p)`. So the class
-descends to an isomorphism from `CurveHomology` onto `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (m, p)⟩`,
-the first homology of the represented lens space
-(`TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologyStraightEquiv`). Read in `ℤ/p` through
+descends to an isomorphism from `CurveHomology` onto `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (m, p)⟩`
+(`TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologyStraightEquiv`). By the Mayer–Vietoris
+sequence this quotient is the first homology of the represented lens space; that identification
+is not formalized here. Read in `ℤ/p` through
 `TauCeti.lensQuotientEquiv`, it is `-q⁻¹` times the identification
 `TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologyEquiv` of the region system.
 
@@ -95,6 +96,12 @@ variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p} {m : ℤ}
 
 /-! ### Generators and arcs -/
 
+omit [NeZero p] in
+/-- An integer `m` lifting a unit `q` of `ℤ/p` is coprime to `p`: the straight circle `β` of
+direction `(m, p)` is then a simple closed curve. -/
+theorem isCoprime_of_intCast_eq_unit (hm : (m : ZMod p) = q) : IsCoprime m p :=
+  ((ZMod.isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm
+
 /-- **The generators of the lens space diagram are the intersection points.** For an integer `m`
 lifting the unit `q` of `ℤ/p`, the generator of `lensSpace p q r` at the point `j` corresponds to
 the intersection point `x_j = [(j / p, 0)]` of the straight circles of directions `(1, 0)` and
@@ -102,15 +109,13 @@ the intersection point `x_j = [(j / p, 0)]` of the straight circles of direction
 def lensSpaceStraightGeneratorEquiv (hm : (m : ZMod p) = q) :
     (lensSpace p q r).Generator ≃ straightDiagramGenerators ![1, 0] ![m, (p : ℤ)] :=
   (Equiv.ofBijective _ (lensSpaceGenerator_bijective (p := p) (q := q) (r := r))).symm.trans
-    (lensSpaceTorusPointEquiv p
-      (((ZMod.isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm)).toEquiv
+    (lensSpaceTorusPointEquiv p (isCoprime_of_intCast_eq_unit hm)).toEquiv
 
 @[simp]
 theorem lensSpaceStraightGeneratorEquiv_lensSpaceGenerator (hm : (m : ZMod p) = q)
     (a : ZMod p) :
     lensSpaceStraightGeneratorEquiv hm (lensSpaceGenerator p q r a) =
-      lensSpaceTorusPointEquiv p
-        (((ZMod.isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm) a := by
+      lensSpaceTorusPointEquiv p (isCoprime_of_intCast_eq_unit hm) a := by
   simp [lensSpaceStraightGeneratorEquiv, Equiv.ofBijective_symm_apply_apply]
 
 theorem coe_lensSpaceStraightGeneratorEquiv_apply (hm : (m : ZMod p) = q)
@@ -141,16 +146,6 @@ theorem lensSpaceTorusPoint_add_straightCircleHom_betaNext (hm : (m : ZMod p) = 
 
 /-! ### The class of a cycle in the torus -/
 
-/-- Weighting each point `j` by `j ∈ ℤ/p`, the weighted sum of `f (j - d) - f j` is `d` times
-the total of `f`. -/
-private theorem sum_intCast_sub_mul (d : ZMod p) (f : ZMod p → ℤ) :
-    ∑ j, ((f (j - d) : ZMod p) - f j) * j = d * ∑ j, (f j : ZMod p) := by
-  have h : ∑ j, (f (j - d) : ZMod p) * j = ∑ j, (f j : ZMod p) * (j + d) :=
-    Fintype.sum_equiv (Equiv.subRight d) _ _ fun j ↦ by simp
-  simp only [sub_mul, Finset.sum_sub_distrib, h, mul_add, Finset.sum_add_distrib,
-    add_sub_cancel_left, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-
 /-- For a cycle of `α ∪ β`, `p` divides `A + m B`, where `A` and `B` are the totals of its `α`- and
 `β`-coefficients: its boundary, weighted by `j ∈ ℤ/p` at the point `j`, has weighted sum
 `A + q B`. -/
@@ -161,11 +156,18 @@ private theorem natCast_dvd_sum_add_mul_sum (hm : (m : ZMod p) = q)
   have h := congrArg (fun f : ZMod p → ℤ ↦ ∑ j, (f j : ZMod p) * j) (mem_arcCycles_iff.mp hc)
   simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
     lensSpace_alphaNext_symm_apply, lensSpace_betaNext_symm_apply, Int.cast_add, Int.cast_sub,
-    add_mul, Finset.sum_add_distrib, sum_intCast_sub_mul, Pi.zero_apply, Int.cast_zero, zero_mul,
-    Finset.sum_const_zero, one_mul] at h
+    add_mul, Finset.sum_add_distrib, ZMod.sum_intCast_sub_mul, Pi.zero_apply, Int.cast_zero,
+    zero_mul, Finset.sum_const_zero, one_mul] at h
   push_cast
   rw [hm]
   linear_combination h
+
+/-- For a cycle of `α ∪ β`, `p ((A + m B) / p) = A + m B`, where `A` and `B` are the totals of its
+`α`- and `β`-coefficients. -/
+private theorem natCast_mul_sum_add_mul_sum_ediv (hm : (m : ZMod p) = q)
+    {c : (ZMod p → ℤ) × (ZMod p → ℤ)} (hc : c ∈ (lensSpace p q r).arcCycles) :
+    (p : ℤ) * ((∑ j, c.fst j + m * ∑ j, c.snd j) / p) = ∑ j, c.fst j + m * ∑ j, c.snd j :=
+  Int.mul_ediv_cancel' (natCast_dvd_sum_add_mul_sum hm hc)
 
 variable (r) in
 /-- **The class of a cycle of `α ∪ β` in `H₁(T²) = ℤ²`.** In the straight diagram of
@@ -185,14 +187,11 @@ def lensSpaceArcClass (hm : (m : ZMod p) = q) : (lensSpace p q r).arcCycles →+
     have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
     ext i
     fin_cases i
-    · have key (e : (lensSpace p q r).arcCycles) :
-          (p : ℤ) * ((∑ j, (e : (ZMod p → ℤ) × (ZMod p → ℤ)).fst j +
-            m * ∑ j, (e : (ZMod p → ℤ) × (ZMod p → ℤ)).snd j) / p) =
-            ∑ j, (e : (ZMod p → ℤ) × (ZMod p → ℤ)).fst j +
-              m * ∑ j, (e : (ZMod p → ℤ) × (ZMod p → ℤ)).snd j :=
-        Int.mul_ediv_cancel' (natCast_dvd_sum_add_mul_sum hm e.property)
-      refine mul_left_cancel₀ hp ?_
-      simp only [Fin.zero_eta, Matrix.cons_val_zero, Pi.add_apply, mul_add, key]
+    · refine mul_left_cancel₀ hp ?_
+      simp only [Fin.zero_eta, Matrix.cons_val_zero, Pi.add_apply, mul_add,
+        natCast_mul_sum_add_mul_sum_ediv hm (c + d).property,
+        natCast_mul_sum_add_mul_sum_ediv hm c.property,
+        natCast_mul_sum_add_mul_sum_ediv hm d.property]
       simp only [AddSubgroup.coe_add, Prod.fst_add, Prod.snd_add, Pi.add_apply,
         Finset.sum_add_distrib]
       ring
@@ -211,29 +210,26 @@ theorem natCast_mul_lensSpaceArcClass_apply_zero (hm : (m : ZMod p) = q)
     (p : ℤ) * lensSpaceArcClass r hm c 0 =
       ∑ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).fst j +
         m * ∑ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).snd j :=
-  Int.mul_ediv_cancel' (natCast_dvd_sum_add_mul_sum hm c.property)
+  natCast_mul_sum_add_mul_sum_ediv hm c.property
 
 /-- **Boundaries of domains are null-homologous in the torus.** The boundary of every domain of
 the lens space diagram has class zero in `H₁(T²)`. -/
-theorem lensSpaceArcClass_domainBoundary (hm : (m : ZMod p) = q) (D : ZMod p → ℤ)
-    (hD : (lensSpace p q r).domainBoundary D ∈ (lensSpace p q r).arcCycles) :
-    lensSpaceArcClass r hm ⟨_, hD⟩ = 0 := by
+theorem lensSpaceArcClass_domainBoundary (hm : (m : ZMod p) = q) (D : ZMod p → ℤ) :
+    lensSpaceArcClass r hm ⟨_, (lensSpace p q r).domainBoundary_mem_arcCycles D⟩ = 0 := by
   have h (d : ZMod p) : ∑ j, D (j - d) = ∑ j, D j := (Equiv.subRight d).sum_comp D
   ext i
   fin_cases i <;> simp [lensSpaceArcClass, h]
 
 /-- **The class of `α`.** The cycle running once around `α` has class `(1, 0)`. -/
-theorem lensSpaceArcClass_alpha (hm : (m : ZMod p) = q)
-    (h : ((fun _ ↦ 1, 0) : (ZMod p → ℤ) × (ZMod p → ℤ)) ∈ (lensSpace p q r).arcCycles) :
-    lensSpaceArcClass r hm ⟨_, h⟩ = ![1, 0] := by
+theorem lensSpaceArcClass_alpha (hm : (m : ZMod p) = q) :
+    lensSpaceArcClass r hm ⟨_, (lensSpace p q r).one_zero_mem_arcCycles⟩ = ![1, 0] := by
   have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
   ext i
   fin_cases i <;> simp [lensSpaceArcClass, Int.ediv_self hp]
 
 /-- **The class of `β`.** The cycle running once around `β` has class `(m, p)`. -/
-theorem lensSpaceArcClass_beta (hm : (m : ZMod p) = q)
-    (h : ((0, fun _ ↦ 1) : (ZMod p → ℤ) × (ZMod p → ℤ)) ∈ (lensSpace p q r).arcCycles) :
-    lensSpaceArcClass r hm ⟨_, h⟩ = ![m, (p : ℤ)] := by
+theorem lensSpaceArcClass_beta (hm : (m : ZMod p) = q) :
+    lensSpaceArcClass r hm ⟨_, (lensSpace p q r).zero_one_mem_arcCycles⟩ = ![m, (p : ℤ)] := by
   have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
   ext i
   fin_cases i <;> simp [lensSpaceArcClass, Int.mul_ediv_cancel _ hp]
@@ -245,32 +241,17 @@ private theorem lensSpaceArcClass_mem_span (hm : (m : ZMod p) = q)
     lensSpaceArcClass r hm c ∈ Submodule.span ℤ {![1, 0], ![m, (p : ℤ)]} := by
   obtain ⟨D, hD⟩ := mem_arcRelations_iff.mp hc
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := mem_curveCycles_iff_exists.mp hD
-  have hshift (d : ZMod p) : ∑ j, D (j - d) = ∑ j, D j := (Equiv.subRight d).sum_comp D
-  have hA : ∑ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).fst j = p * a 0 := by
-    have h : ∀ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).fst j =
-        (lensSpace p q r).alphaBoundary D j + a 0 := fun j ↦ by
-      have := ha j
-      simp only [Prod.fst_sub, Pi.sub_apply, domainBoundary_apply,
-        Subsingleton.elim ((lensSpace p q r).alpha j) 0] at this
-      omega
-    simp [h, Finset.sum_add_distrib, hshift]
-  have hB : ∑ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).snd j = p * b 0 := by
-    have h : ∀ j, (c : (ZMod p → ℤ) × (ZMod p → ℤ)).snd j =
-        (lensSpace p q r).betaBoundary D j + b 0 := fun j ↦ by
-      have := hb j
-      simp only [Prod.snd_sub, Pi.sub_apply, domainBoundary_apply,
-        Subsingleton.elim ((lensSpace p q r).beta j) 0] at this
-      omega
-    simp [h, Finset.sum_add_distrib, hshift]
-  have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
-  refine Submodule.mem_span_pair.mpr ⟨a 0, b 0,
-    funext (Fin.forall_fin_two.mpr ⟨mul_left_cancel₀ hp ?_, ?_⟩)⟩
-  · rw [natCast_mul_lensSpaceArcClass_apply_zero, hA, hB]
-    simp only [Pi.add_apply, Pi.smul_apply, Matrix.cons_val_zero, smul_eq_mul]
-    ring
-  · simp [hB, mul_comm]
+  have hc' : c = ⟨_, (lensSpace p q r).domainBoundary_mem_arcCycles D⟩ +
+      (a 0 • ⟨_, (lensSpace p q r).one_zero_mem_arcCycles⟩ +
+        b 0 • ⟨_, (lensSpace p q r).zero_one_mem_arcCycles⟩) := by
+    refine Subtype.ext (eq_add_of_sub_eq' (Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)))
+    · simpa [Subsingleton.elim ((lensSpace p q r).alpha j) 0] using ha j
+    · simpa [Subsingleton.elim ((lensSpace p q r).beta j) 0] using hb j
+  rw [hc', map_add, lensSpaceArcClass_domainBoundary, zero_add, map_add, map_zsmul, map_zsmul,
+    lensSpaceArcClass_alpha, lensSpaceArcClass_beta]
+  exact Submodule.mem_span_pair.mpr ⟨a 0, b 0, rfl⟩
 
-/-! ### `CurveHomology` and the first homology of the lens space -/
+/-! ### `CurveHomology` and `H₁(T²) / ⟨[α], [β]⟩` -/
 
 variable (r) in
 /-- The class map `CurveHomology → ℤ² / ⟨(1, 0), (m, p)⟩` induced by `lensSpaceArcClass`. -/
@@ -296,11 +277,13 @@ private theorem lensQuotientEquiv_lensSpaceStraightClassHom (hm : (m : ZMod p) =
     one_mul, Int.cast_sum]
 
 variable (r) in
-/-- **`CurveHomology` is the first homology of the lens space.** For an integer `m` lifting the
+/-- **`CurveHomology` is `H₁(T²) / ⟨[α], [β]⟩`.** For an integer `m` lifting the
 unit `q` of `ℤ/p`, the class of a cycle of `α ∪ β` in `H₁(T²) = ℤ²` (`lensSpaceArcClass`)
 induces an isomorphism from the group `CurveHomology` of the lens space diagram onto
 `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (m, p)⟩`. It carries the classes `ε` of the region system to
-those of the straight diagram (`lensSpaceCurveHomologyStraightEquiv_epsilon`). -/
+those of the straight diagram (`lensSpaceCurveHomologyStraightEquiv_epsilon`). The identification
+of this quotient with the first homology of the lens space, by the Mayer–Vietoris sequence, is not
+formalized here. -/
 def lensSpaceCurveHomologyStraightEquiv (hm : (m : ZMod p) = q) :
     (lensSpace p q r).CurveHomology ≃+
       (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![m, (p : ℤ)]}).toAddSubgroup :=
@@ -339,7 +322,7 @@ theorem lensSpaceCurveHomologyStraightEquiv_epsilon (hm : (m : ZMod p) = q)
     (x y : (lensSpace p q r).Generator) :
     lensSpaceCurveHomologyStraightEquiv r hm ((lensSpace p q r).epsilon x y) =
       straightDiagramEpsilon (by simp [isCoprime_one_left])
-        (by simpa using ((ZMod.isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm)
+        (by simpa using isCoprime_of_intCast_eq_unit hm)
         (by simp [NeZero.ne p]) (lensSpaceStraightGeneratorEquiv hm x)
         (lensSpaceStraightGeneratorEquiv hm y) := by
   obtain ⟨a, rfl⟩ := lensSpaceGenerator_bijective.2 x

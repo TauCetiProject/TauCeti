@@ -289,15 +289,23 @@ theorem straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint (q : ℤ) (k : ZMod
 
 variable {q : ℤ}
 
+omit [NeZero p] in
+/-- Bézout's identity `c q + d p = 1`, read in `ℤ/p`: `c q = 1`. -/
+private theorem intCast_mul_intCast_eq_one {c d : ℤ} (h : c * q + d * p = 1) :
+    (c : ZMod p) * q = 1 := by
+  simpa using congrArg ((↑) : ℤ → ZMod p) h
+
+/-- `ZMod.toAddCircle 1 = [1 / p]`. -/
+private theorem toAddCircle_one :
+    ZMod.toAddCircle (1 : ZMod p) = (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) := by
+  simpa using ZMod.toAddCircle_intCast (N := p) 1
+
 /-- For `q` coprime to `p`, each `x_j` is an intersection point of the straight circles of
 directions `(1, 0)` and `(q, p)`. -/
 theorem lensSpaceTorusPoint_mem_straightDiagramGenerators (hq : IsCoprime q p) (j : ZMod p) :
     lensSpaceTorusPoint p j ∈ straightDiagramGenerators ![1, 0] ![q, (p : ℤ)] := by
   obtain ⟨a, b, hab⟩ := hq
-  have ha : (q : ZMod p) * a = 1 := by
-    have := congrArg ((↑) : ℤ → ZMod p) hab
-    push_cast at this
-    simpa [mul_comm] using this
+  have ha : (q : ZMod p) * a = 1 := by rw [mul_comm]; exact intCast_mul_intCast_eq_one hab
   refine (mem_straightDiagramGenerators_iff _ _).2 ⟨⟨ZMod.toAddCircle j, rfl⟩,
     ZMod.toAddCircle ((a : ZMod p) * j), ?_⟩
   rw [straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint, ← mul_assoc, ha, one_mul]
@@ -329,9 +337,7 @@ theorem lensSpaceTorusPoint_add_straightCircleHom_one_zero_inv (j : ZMod p) :
     lensSpaceTorusPoint p j +
         straightCircleHom UnitAddCircle ![1, 0] (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) =
       lensSpaceTorusPoint p (j + 1) := by
-  have h1 : ZMod.toAddCircle (1 : ZMod p) = (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) := by
-    simpa using ZMod.toAddCircle_intCast (N := p) 1
-  rw [map_add, ← h1, lensSpaceTorusPoint_apply, lensSpaceTorusPoint_apply]
+  rw [map_add, ← toAddCircle_one, lensSpaceTorusPoint_apply, lensSpaceTorusPoint_apply]
 
 /-- **The arcs of `β`.** Moving `x_j` by `1 / p` along the straight circle `β` of direction
 `(q, p)` reaches `x_{j + q}`. -/
@@ -339,9 +345,7 @@ theorem lensSpaceTorusPoint_add_straightCircleHom_inv (q : ℤ) (j : ZMod p) :
     lensSpaceTorusPoint p j +
         straightCircleHom UnitAddCircle ![q, (p : ℤ)] (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) =
       lensSpaceTorusPoint p (j + q) := by
-  have h1 : ZMod.toAddCircle (1 : ZMod p) = (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) := by
-    simpa using ZMod.toAddCircle_intCast (N := p) 1
-  rw [← h1, straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint, mul_one, map_add]
+  rw [← toAddCircle_one, straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint, mul_one, map_add]
 
 /-- **No intersection point inside an arc of `α`.** For `0 < s < 1 / p`, the point reached from
 `x_j` by moving `s` along `α` is not an intersection point: `x_{j + 1}` is the next intersection
@@ -362,11 +366,11 @@ theorem lensSpaceTorusPoint_add_straightCircleHom_one_zero_notMem (hq : IsCoprim
     ⟨by positivity, by rw [zero_add, div_lt_one hp]; exact_mod_cast ZMod.val_lt (k - j)⟩
     ⟨hs₀.le, by linarith⟩] at hσ
   rw [← hσ, div_eq_mul_inv] at hs₀ hs
-  have h0 : (0 : ℝ) < (k - j).val := pos_of_mul_pos_left hs₀ (inv_nonneg.mpr hp.le)
-  have h1 : ((k - j).val : ℝ) < 1 := by
-    nlinarith [inv_pos.mpr hp, mul_inv_cancel₀ hp.ne']
-  exact absurd (Nat.cast_lt.mp (h1.trans_eq Nat.cast_one.symm))
-    (not_lt.mpr (Nat.one_le_iff_ne_zero.mpr (by exact_mod_cast h0.ne')))
+  have h0 : 0 < (k - j).val := by
+    exact_mod_cast pos_of_mul_pos_left hs₀ (inv_nonneg.mpr hp.le)
+  have h1 : (k - j).val < 1 := by
+    exact_mod_cast (mul_lt_mul_iff_left₀ (inv_pos.mpr hp)).mp (hs.trans_eq (one_mul _).symm)
+  omega
 
 /-- **No intersection point inside an arc of `β`.** For `0 < t < 1 / p`, the point reached from
 `x_j` by moving `t` along the straight circle of direction `(q, p)` is not an intersection point:
@@ -407,13 +411,8 @@ theorem lensQuotientEquiv_straightDiagramEpsilon_lensSpaceTorusPointEquiv (hq : 
   have hcd' : (c : ℝ) * q + d * p = 1 := by exact_mod_cast hcd
   rw [straightDiagramEpsilon_eq _ _ _ (s := (b - a).val / p) (t := -(c * (b - a).val) / p)
     (n := ![d * (b - a).val, -(c * (b - a).val)]) (fun i ↦ ?_) ?_, lensQuotientEquiv_mk]
-  · have hcq : (c : ZMod p) * q = 1 := by
-      have := congrArg ((↑) : ℤ → ZMod p) hcd
-      push_cast at this
-      simpa using this
-    have hc : (q : ZMod p)⁻¹ = c := by
-      rw [← one_mul (q : ZMod p)⁻¹, ← hcq, mul_assoc,
-        ZMod.mul_inv_of_unit _ (IsUnit.of_mul_eq_one_right _ hcq), mul_one]
+  · have hc : (q : ZMod p)⁻¹ = c := ZMod.inv_eq_of_mul_eq_one _ _ _ <| by
+      rw [mul_comm]; exact intCast_mul_intCast_eq_one hcd
     simp [hc]
   · rw [coe_lensSpaceTorusPointEquiv_apply, coe_lensSpaceTorusPointEquiv_apply,
       ← ZMod.toAddCircle_apply, ← lensSpaceTorusPoint_apply, ← map_add, add_sub_cancel]
