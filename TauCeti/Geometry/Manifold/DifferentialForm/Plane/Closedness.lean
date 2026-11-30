@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Opens
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 
 /-!
 # Closed complex-valued `(0,1)`-forms on a planar domain
@@ -30,18 +29,6 @@ open scoped ComplexConjugate Manifold
 
 namespace TauCeti
 
-/-- A planar alternating two-form vanishes at a point exactly when its coefficient
-in the real coordinate frame does. -/
-theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
-    planarTwoFormCoeff η z = 0 ↔ η z = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
-    ext v
-    rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h, map_zero,
-      zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-  · simp only [planarTwoFormCoeff_apply, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-
 variable {U : Opens ℂ} {a : U → ℂ} {a' : ℂ → ℂ}
 
 private theorem planarTwoFormCoeff_mextDeriv_wedgeWith_complexDzBar_eq_zero_iff
@@ -57,8 +44,9 @@ private theorem planarTwoFormCoeff_mextDeriv_wedgeWith_complexDzBar_eq_zero_iff
       (Manifold.mdifferentiableAt_comp_subtype_val_iff.mp (heq ▸ ha))
   have hc : DifferentiableAt ℝ (conj ∘ a') (z : ℂ) :=
     (Complex.conjCLE.hasFDerivAt.comp _ ha'.hasFDerivAt).differentiableAt
-  have hw := conjWirtingerDeriv_conj_comp_apply a' (z : ℂ) 1
-  change conjWirtingerDeriv (conj ∘ a') (z : ℂ) 1 = _ at hw
+  have hw : conjWirtingerDeriv (conj ∘ a') (z : ℂ) 1 =
+      conj (wirtingerDeriv a' (z : ℂ) 1) :=
+    conjWirtingerDeriv_conj_comp_apply a' (z : ℂ) 1
   rw [planarTwoFormCoeff_mextDeriv_wedgeWith_complexDzBar ha_eq ha,
     differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero hc, hw, smul_eq_mul]
   simp [mul_eq_zero, Complex.I_ne_zero]
