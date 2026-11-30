@@ -65,7 +65,7 @@ private theorem exists_forall_exists_flow_eq
   · exact ⟨0, by simp [hC]⟩
   · have hc := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab hy
     exact ⟨f y, fun z hz ↦
-      (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hz hc.1 hc.2).exists⟩
+      (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz hc.1 hc.2).exists⟩
 
 /-- **Time translation on trajectories is a proper action.** For distinct points `a` and `b`, the
 action map `(t, y) ↦ (φ_t y, y)` of the flow on `W^u(a) ∩ W^s(b)`, with its subspace topology, is
@@ -90,7 +90,7 @@ theorem exists_orbitQuotient_homeomorph_levelSlice
       ∀ y, e.symm y = Quotient.mk _ ⟨y.val, y.property.1⟩ :=
   ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply hX.mdifferentiable.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
-    fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hy hc.1
+    fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy hc.1
       hc.2).exists⟩
 
 namespace IsMorseSmale

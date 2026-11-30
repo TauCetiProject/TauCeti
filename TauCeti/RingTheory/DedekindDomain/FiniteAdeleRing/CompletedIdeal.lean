@@ -30,6 +30,10 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   adeles.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, the rational
   points of `NÔ` are the elements of `N`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: for
+  `N ≠ ⊥`, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
+* `IsDedekindDomain.FiniteAdeleRing.completedIdeal_prod_eq_iInf`: the completion of a product of
+  pairwise coprime ideals is the intersection of the completions.
 * `IsDedekindDomain.FiniteAdeleRing.coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal`: an integral
   finite adele lies in `NÔ` exactly when it lies in the finite adelic extension of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_completedIdeal`,
@@ -38,6 +42,16 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`: the diagonal ring
   isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.valued_le_of_mem_completedIdeal`: if `N ⊆ vᵏ`, every element
+  of `NÔ` has `v`-adic valuation at most `exp (-k)`.
+* `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
+  form a basis of neighbourhoods of `0` in `Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_ne_zero_forall_algebraMap_mul_mem`: every neighbourhood
+  of `0` in the finite adeles contains `r Ô` for some nonzero `r ∈ R`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero`,
+  `IsDedekindDomain.FiniteAdeleRing.exists_subset_finiteAdelicIdeal_of_isCompact`: consequently
+  the adelic ideals `t Ô` form a basis of neighbourhoods of `0` in the finite adeles, and every
+  compact set of finite adeles lies in one of them.
 
 ## References
 
@@ -181,6 +195,26 @@ theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥) {r : R}
   rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, Subalgebra.coe_algebraMap,
     algebraMap_mem_finiteAdelicIdeal_mk0_iff hN]
 
+/-- For `N ≠ ⊥`, an element of `K` whose diagonal image in the finite adeles lies in `NÔ` is the
+image of an element of `N`: `K ∩ NÔ = N`. -/
+theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) {x : K}
+    {c : integralAdeles R K} (hc : c ∈ completedIdeal K N)
+    (hx : (c : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] x) : ∃ r ∈ N, algebraMap R K r = x := by
+  obtain ⟨r, rfl⟩ := (algebraMap_mem_integralAdeles_iff (R := R) x).mp (hx ▸ c.property)
+  have hrc : algebraMap R (integralAdeles R K) r = c :=
+    Subtype.ext (by rw [hx, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K])
+  exact ⟨r, (algebraMap_mem_completedIdeal_iff hN).mp (hrc ▸ hc), rfl⟩
+
+variable (K) in
+/-- The completion of a finite product of pairwise coprime ideals is the intersection of their
+completions (Chinese remainder theorem in `Ô`). -/
+theorem completedIdeal_prod_eq_iInf {ι : Type*} {s : Finset ι} {N : ι → Ideal R}
+    (hN : (s : Set ι).Pairwise (Function.onFun IsCoprime N)) :
+    completedIdeal K (∏ i ∈ s, N i) = ⨅ i ∈ s, completedIdeal K (N i) := by
+  simp only [completedIdeal_def]
+  rw [← Ideal.mapHom_apply, map_prod]
+  exact Ideal.prod_eq_iInf_of_pairwise_isCoprime fun i hi j hj hij ↦ (hN hi hj hij).map _
+
 variable (K) in
 /-- For `N ≠ ⊥`, pulling `NÔ` back along the diagonal map recovers `N`. -/
 theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
@@ -232,5 +266,104 @@ the quotient `Ô ⧸ NÔ` is finite. -/
 theorem finite_quotient_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) [Finite (R ⧸ N)] :
     Finite (integralAdeles R K ⧸ completedIdeal K N) :=
   .of_equiv _ (quotientEquivQuotientCompletedIdeal K hN).toEquiv
+
+/-! ### Neighbourhoods of zero -/
+
+/-- **Elements of `NÔ` are divisible by the local powers dividing `N`.** If `N ⊆ vᵏ` for a finite
+place `v`, then every element of `NÔ` has `v`-adic valuation at most `exp (-k)` at `v`: the
+elements of `Ô` with this property form an ideal containing the image of `N`. -/
+theorem valued_le_of_mem_completedIdeal {N : Ideal R} {v : HeightOneSpectrum R} {k : ℕ}
+    (hN : N ≤ v.asIdeal ^ k) {x : integralAdeles R K} (hx : x ∈ completedIdeal K N) :
+    Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(k : ℤ)) := by
+  let J : Ideal (integralAdeles R K) :=
+    { carrier := {y | Valued.v ((y : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(k : ℤ))}
+      add_mem' := fun {a b} ha hb ↦ by
+        simpa only [Set.mem_ofPred_eq, Subalgebra.coe_add, add_apply] using
+          (Valuation.map_add _ _ _).trans (max_le ha hb)
+      zero_mem' := by simp
+      smul_mem' := fun c y hy ↦ by
+        have hc : Valued.v ((c : 𝔸ᶠ[R, K]) v) ≤ 1 :=
+          (mem_adicCompletionIntegers R K v).mp (mem_integralAdeles.mp c.property v)
+        simpa only [Set.mem_ofPred_eq, smul_eq_mul, Subalgebra.coe_mul, mul_apply,
+          Valuation.map_mul] using (mul_le_of_le_one_left' hc).trans hy }
+  -- The image of `r ∈ N` has valuation `v.intValuation r ≤ exp (-k)` because `r ∈ vᵏ`.
+  have hgen (r : R) (hr : r ∈ N) :
+      Valued.v ((algebraMap R (integralAdeles R K) r : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(k : ℤ)) := by
+    rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K, algebraMap_apply,
+      valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
+    exact (v.intValuation_le_pow_iff_mem r k).mpr (hN hr)
+  -- Membership of `algebraMap R Ô r` in `J.comap (algebraMap R Ô)` is the bound `hgen`.
+  exact (Ideal.map_le_iff_le_comap.mpr hgen : completedIdeal K N ≤ J) hx
+
+open Topology in
+variable (K) in
+/-- **The completed ideals form a basis of neighbourhoods of zero in `Ô`.** For a nonzero ideal
+`N`, `NÔ` is an open neighbourhood of `0`; conversely a neighbourhood of `0` in `Ô` contains the
+integral finite adeles divisible by `v ^ k v` at finitely many places `v ∈ I`, hence contains `NÔ`
+for `N = ∏_{v ∈ I} v ^ k v`. -/
+theorem hasBasis_nhds_zero_completedIdeal :
+    (𝓝 (0 : integralAdeles R K)).HasBasis (fun N : Ideal R ↦ N ≠ ⊥)
+      fun N ↦ (completedIdeal K N : Set (integralAdeles R K)) := by
+  refine ⟨fun U ↦ ⟨fun hU ↦ ?_, fun ⟨N, hN, hNU⟩ ↦
+    Filter.mem_of_superset ((isOpen_completedIdeal K hN).mem_nhds (zero_mem _)) hNU⟩⟩
+  -- `Ô` is open in `𝔸_f`, so `U` is also a neighbourhood of `0` in `𝔸_f`.
+  have hU' : Subtype.val '' U ∈ 𝓝 (0 : 𝔸ᶠ[R, K]) := by
+    rw [← ZeroMemClass.coe_zero (integralAdeles R K),
+      ← (isOpen_integralAdeles R K).isOpenEmbedding_subtypeVal.map_nhds_eq]
+    exact Filter.image_mem_map hU
+  obtain ⟨I, k, hIk⟩ := exists_finset_forall_mem_of_mem_nhds_zero hU'
+  have hN : ∏ v ∈ I, v.asIdeal ^ k v ≠ ⊥ := by
+    rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+    exact fun v _ ↦ pow_ne_zero _ (Ideal.zero_eq_bot (R := R) ▸ v.ne_bot)
+  refine ⟨∏ v ∈ I, v.asIdeal ^ k v, hN, fun x hx ↦ ?_⟩
+  have hle (v : HeightOneSpectrum R) (hv : v ∈ I) :
+      ∏ w ∈ I, w.asIdeal ^ k w ≤ v.asIdeal ^ k v :=
+    Ideal.prod_le_inf.trans (Finset.inf_le (f := fun w : HeightOneSpectrum R ↦ w.asIdeal ^ k w) hv)
+  obtain ⟨y, hyU, hyx⟩ := hIk (x : 𝔸ᶠ[R, K]) x.property fun v hv ↦
+    valued_le_of_mem_completedIdeal (hle v hv) hx
+  rwa [← Subtype.ext hyx]
+
+open Topology in
+/-- **Small integral multiples.** Every neighbourhood `U` of `0` in the finite adeles contains
+`r Ô` for some nonzero `r ∈ R`. -/
+theorem exists_ne_zero_forall_algebraMap_mul_mem {U : Set (FiniteAdeleRing R K)} (hU : U ∈ 𝓝 0) :
+    ∃ r : R, r ≠ 0 ∧ ∀ a ∈ integralAdeles R K, algebraMap R (FiniteAdeleRing R K) r * a ∈ U := by
+  have hU' : Subtype.val ⁻¹' U ∈ 𝓝 (0 : integralAdeles R K) :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨N, hN, hNU⟩ := (hasBasis_nhds_zero_completedIdeal K).mem_iff.1 hU'
+  obtain ⟨r, hrN, hr⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+  refine ⟨r, hr, fun a ha ↦ ?_⟩
+  -- `NÔ` is an ideal of `Ô` containing `r`, so it contains `r a`.
+  have hmem := hNU (Ideal.mul_mem_right ⟨a, ha⟩ _ (algebraMap_mem_completedIdeal hrN))
+  simpa only [Set.mem_preimage, Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using hmem
+
+/-- The finite idele given by a nonzero element of `R`. -/
+private def unitOfNeZero (r : R) (hr : r ≠ 0) : 𝔸ᶠ[R, K]ˣ :=
+  Units.map (algebraMap K 𝔸ᶠ[R, K]).toMonoidHom
+    (Units.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr))
+
+private theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
+    (unitOfNeZero (K := K) r hr : 𝔸ᶠ[R, K]) = algebraMap R 𝔸ᶠ[R, K] r := by
+  simp [unitOfNeZero, ← IsScalarTower.algebraMap_apply]
+
+open Topology in
+/-- **The adelic ideals form a basis of neighbourhoods of `0`.** Every neighbourhood of `0` in the
+finite adeles contains `t Ô` for some finite idele `t`. -/
+theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]} (hU : U ∈ 𝓝 0) :
+    ∃ t : 𝔸ᶠ[R, K]ˣ, (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸ᶠ[R, K]) ⊆ U := by
+  obtain ⟨r, hr, hrU⟩ := exists_ne_zero_forall_algebraMap_mul_mem hU
+  refine ⟨unitOfNeZero (K := K) r hr, fun x hx ↦ ?_⟩
+  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl] at hx
+  have hx' := hrU _ hx
+  rwa [← coe_unitOfNeZero (K := K) r hr, Units.mul_inv_cancel_left] at hx'
+
+/-- **Compact sets of finite adeles lie in an adelic ideal.** Every compact set of finite adeles
+is contained in `t Ô` for some finite idele `t`. -/
+theorem exists_subset_finiteAdelicIdeal_of_isCompact {C : Set 𝔸ᶠ[R, K]} (hC : IsCompact C) :
+    ∃ t : 𝔸ᶠ[R, K]ˣ, C ⊆ finiteAdelicIdeal (toFractionalIdeal t) := by
+  obtain ⟨b, hb, hC'⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hC
+  refine ⟨(unitOfNeZero (K := K) b (nonZeroDivisors.ne_zero hb))⁻¹, fun x hx ↦ ?_⟩
+  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl, inv_inv, coe_unitOfNeZero, mul_comm]
+  exact hC' x hx
 
 end IsDedekindDomain.FiniteAdeleRing
