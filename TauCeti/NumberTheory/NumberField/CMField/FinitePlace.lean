@@ -79,19 +79,17 @@ theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}
     w.valuation E ((complexConj E).toRingEquiv x) = w.valuation E x := by
   rw [valuation_complexConj, h]
 
+/-- The ideal of `conj w` is the image of that of `w` under conjugation of the integers. -/
+theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace.asIdeal =
+      w.asIdeal.map (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) := by
+  rw [← eq_conjPlace_iff.2 (RingEquiv.valuation_equivOfRingEquiv (complexConj E).toRingEquiv w),
+    asIdeal_equivOfRingEquiv]
+
 /-- The ideal of a finite place fixed by conjugation is stable under conjugation of the
 integers. -/
 theorem map_asIdeal_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace = w) :
-    w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal := by
-  -- `conj w` is the transport of `w` along conjugation of the integers, whose ideal is the image
-  -- of that of `w`
-  have hw : w.conjPlace =
-      equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w :=
-    (eq_conjPlace_iff.2 (RingEquiv.valuation_equivOfRingEquiv _ w)).symm
-  have := asIdeal_equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
-  rw [← hw, h] at this
-  -- `ringOfIntegersComplexConj E` and `RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv`
-  -- have the same underlying map, so the two images of `w.asIdeal` agree
-  exact this.symm
+    w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal :=
+  (w.asIdeal_conjPlace ▸ congrArg asIdeal h)
 
 end IsDedekindDomain.HeightOneSpectrum

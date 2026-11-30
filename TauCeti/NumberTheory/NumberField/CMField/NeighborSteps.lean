@@ -140,13 +140,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 section Conjugation
 
-/-- The ideal of `conj w` is the image of that of `w` under conjugation of the integers. -/
-private theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
-    (conjPlace w).asIdeal =
-      w.asIdeal.map (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) := by
-  rw [← eq_conjPlace_iff.2 <| RingEquiv.valuation_equivOfRingEquiv (complexConj E).toRingEquiv w,
-    asIdeal_equivOfRingEquiv]
-
 /-- The conjugate of a finite adele supported at `w` vanishes at every place `u` with
 `conj u ≠ w`. -/
 private theorem finiteAdeleConj_single_apply_of_ne {u w : HeightOneSpectrum (𝓞 E)}
