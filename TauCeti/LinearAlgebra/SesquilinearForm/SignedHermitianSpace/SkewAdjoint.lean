@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Determinant
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # The skew-adjoint endomorphisms of a signed hermitian space
@@ -83,9 +84,13 @@ private theorem mem_skewAdjointSubmodule_iff_mul_toMatrix_mem (b : Basis ι E V)
   simp only [LinearMap.toMatrix_one, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
     one_apply_eq_self] at h₁ h₂
   -- `(u G [X])ᴴ = -(u G [X])` is `u • [X]ᴴ G = u • -(G [X])`, and `u` cancels
-  rw [skewAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_mul, hu, Matrix.mul_smul,
-    smul_mul_assoc, ← smul_neg, u.isUnit.smul_left_cancel, h₁, h₂, ← Matrix.ext_iff,
-    mem_skewAdjointSubmodule_iff, LinearMap.mem_skewAdjointAddSubgroup_iff_basis b]
+  have hcancel : (u : E) • LinearMap.toMatrix₂ b b H.form * LinearMap.toMatrix b b X ∈
+      skewAdjoint (Matrix ι ι E) ↔ (LinearMap.toMatrix b b X)ᴴ * LinearMap.toMatrix₂ b b H.form =
+        -(LinearMap.toMatrix₂ b b H.form * LinearMap.toMatrix b b X) := by
+    rw [skewAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_mul, hu]
+    simp [← smul_neg, u.isUnit.smul_left_cancel]
+  rw [hcancel, h₁, h₂, ← Matrix.ext_iff, mem_skewAdjointSubmodule_iff,
+    LinearMap.mem_skewAdjointAddSubgroup_iff_basis b]
   simp
 
 /-- **Hermitian coordinates on the skew-adjoint endomorphisms.** In a basis, with `U = u G` the

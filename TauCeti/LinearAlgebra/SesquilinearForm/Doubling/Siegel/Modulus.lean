@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Siegel.Parabolic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewAdjoint
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # The modulus character of the Siegel parabolic of a doubled hermitian space
@@ -79,9 +80,9 @@ omit [Module F V] [IsScalarTower F E V] in
 private theorem form_apply_apply_swap {a d : V ≃ₗ[E] V} {c : Fˣ}
     (h : ∀ x y, H.form (a x) (d y) = c • H.form x y) (x y : V) :
     H.form (d x) (a y) = c • H.form x y := by
-  have hc (z : E) : c • z = algebraMap F E c * z := by rw [Units.smul_def, Algebra.smul_def]
-  rw [H.form_swap (a y), h, hc, hc, map_mul, starRingEnd_apply (algebraMap F E _), star_algebraMap,
-    H.form_swap y x, mul_smul_comm]
+  -- swap both sides with `form_swap`; `star` fixes the scalar `c ∈ F`
+  rw [H.form_swap (a y), h, H.form_swap y x]
+  simp [Units.smul_def, Algebra.smul_def, starRingEnd_apply, mul_left_comm]
 
 omit [Module F V] [IsScalarTower F E V] [StarMul F] [TrivialStar F] [StarModule F E] in
 /-- If `m(a, d)` has multiplier `c`, `h (a x) (d y) = c h x y`, then `m(a⁻¹, d⁻¹)` has

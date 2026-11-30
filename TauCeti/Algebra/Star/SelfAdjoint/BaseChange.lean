@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -57,12 +58,6 @@ open scoped TensorProduct
 open Module (finrank)
 
 namespace TauCeti
-
-/-- The involution fixes the image of a ring with trivial involution. -/
-theorem star_algebraMap {F E : Type*} [CommSemiring F] [StarMul F] [TrivialStar F] [Semiring E]
-    [StarMul E] [Algebra F E] [StarModule F E] (r : F) :
-    star (algebraMap F E r) = algebraMap F E r := by
-  rw [Algebra.algebraMap_eq_smul_one, star_smul, star_trivial, star_one]
 
 section CommRing
 
