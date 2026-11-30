@@ -187,7 +187,7 @@ inverse images defining the map exist.
 
 This supplies the restriction-to-affine-opens step in the proof of integral base change; see
 [Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP). -/
-theorem isIso_smallEtalePushforwardBaseChangeMap_of_etale (sq : IsPullback f' g' j p) [Etale j]
+theorem isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (sq : IsPullback f' g' j p) [Etale j]
     (A : Type*) [Category* A]
     [(p.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
     haveI : Etale g' := MorphismProperty.of_isPullback sq ‹_›

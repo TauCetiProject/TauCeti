@@ -160,16 +160,11 @@ theorem mateEquiv_sheafPushforwardContinuousNatTrans (adj₁ : L₁ ⊣ R₁) (a
   apply Sheaf.hom_ext
   apply NatTrans.ext
   funext V
-  have h :
-      P.obj.map (R₂.map (H.map (adj₁.counit.app V.unop))).op ≫
-        P.obj.map (R₂.map (α.app (R₁.obj V.unop))).op ≫
-        P.obj.map (adj₂.unit.app (G.obj (R₁.obj V.unop))).op =
-      P.obj.map ((R₂.map (H.map (adj₁.counit.app V.unop))).op ≫
-        (R₂.map (α.app (R₁.obj V.unop))).op ≫
-        (adj₂.unit.app (G.obj (R₁.obj V.unop))).op) := by
-    rw [← Functor.map_comp, ← Functor.map_comp]
-  conv_lhs => simp [mateEquiv]
-  conv_rhs => simp [mateEquiv, ← Functor.map_comp]
-  exact h
+  -- `sheafPushforwardContinuousNatTrans α` has source `(L₁ ⋙ H).sheafPushforwardContinuous`, but
+  -- the mate uses it where `H.sheafPushforwardContinuous ⋙ L₁.sheafPushforwardContinuous` is
+  -- expected. These agree only up to unfolding, so `simp` cannot rewrite the middle component,
+  -- which is definitionally `P.obj.map (R₂.map (α.app _)).op`.
+  simp [mateEquiv]
+  rfl
 
 end CategoryTheory.Adjunction
