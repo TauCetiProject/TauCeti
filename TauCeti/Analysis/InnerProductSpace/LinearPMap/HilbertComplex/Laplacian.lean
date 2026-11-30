@@ -395,25 +395,11 @@ variable {E F G : Type*}
   [NormedAddCommGroup G] [InnerProductSpace ℂ G]
   {d₀ : E →ₗ.[ℂ] F} {d₁ : F →ₗ.[ℂ] G}
 
-/-- `d₀†† d₀† u` lies in the closure of the range of `d₀`, the orthogonal complement of
-`ker d₀†`. -/
-private theorem adjointComp_adjoint_mem_topologicalClosure_range
-    (hd₀ : Dense (d₀.domain : Set E)) (hc₀ : d₀.IsClosable) (u : d₀†.adjointComp.domain) :
-    d₀†.adjointComp u ∈ (LinearMap.range d₀.toFun).topologicalClosure := by
-  rw [topologicalClosure_range_eq_orthogonal_ker_adjoint hd₀, adjointComp_apply]
-  exact (adjoint_isFormalAdjoint (dense_adjoint_domain hc₀)).apply_mem_orthogonal_ker _
-
-/-- `d₁† d₁ u` lies in the closure of the range of `d₁†`. -/
-private theorem adjointComp_mem_topologicalClosure_range_adjoint (u : d₁.adjointComp.domain) :
-    d₁.adjointComp u ∈ (LinearMap.range d₁†.toFun).topologicalClosure := by
-  refine Submodule.le_topologicalClosure _ ?_
-  rw [adjointComp_apply]
-  exact LinearMap.mem_range_self _ _
-
 /-- When the Laplacian has compact resolvent, its kernel, the harmonic space, has an orthogonal
 projection. -/
-private theorem hasOrthogonalProjection_harmonicSpace (hc₀ : d₀.IsClosable)
-    (hd₁ : Dense (d₁.domain : Set F)) (hres : (hodgeLaplacian d₀ d₁).HasCompactResolvent) :
+theorem HasCompactResolvent.hasOrthogonalProjection_harmonicSpace
+    (hres : (hodgeLaplacian d₀ d₁).HasCompactResolvent) (hc₀ : d₀.IsClosable)
+    (hd₁ : Dense (d₁.domain : Set F)) :
     (harmonicSpace d₀ d₁).HasOrthogonalProjection :=
   ker_hodgeLaplacian hc₀ hd₁ ▸ hres.hasOrthogonalProjection_ker
 
@@ -457,7 +443,7 @@ theorem starProjection_topologicalClosure_range_eq_adjointComp_greenOperator
       d₀†.adjointComp ⟨greenOperator _ hA hres f,
         hodgeLaplacian_domain_le_adjointComp_adjoint_domain
           (greenOperator_mem_domain hA hres f)⟩ := by
-  have := hasOrthogonalProjection_harmonicSpace hc₀ hd₁ hres
+  have := hres.hasOrthogonalProjection_harmonicSpace hc₀ hd₁
   have hsplit :=
     starProjection_harmonicSpace_add_adjointComp_add_adjointComp_greenOperator hc₀ hd₁ hA hres f
   refine Submodule.eq_starProjection_of_mem_orthogonal
@@ -469,7 +455,7 @@ theorem starProjection_topologicalClosure_range_eq_adjointComp_greenOperator
       (Submodule.starProjection_apply_mem _ f)
   · exact Submodule.isOrtho_iff_le.1
       (isOrtho_topologicalClosure_range_topologicalClosure_range_adjoint hd₁ hcomplex).symm
-      (adjointComp_mem_topologicalClosure_range_adjoint _)
+      (Submodule.le_topologicalClosure _ (adjointComp_mem_range_adjoint _ _))
 
 /-- **The coexact component of the Hodge splitting.** In a complex `range d₀ ≤ ker d₁`, with `d₀`
 densely defined and closable and `d₁` densely defined, if the Laplacian `Δ` is self-adjoint with
@@ -483,11 +469,11 @@ theorem starProjection_topologicalClosure_range_adjoint_eq_adjointComp_greenOper
     (LinearMap.range d₁†.toFun).topologicalClosure.starProjection f =
       d₁.adjointComp ⟨greenOperator _ hA hres f,
         hodgeLaplacian_domain_le_adjointComp_domain (greenOperator_mem_domain hA hres f)⟩ := by
-  have := hasOrthogonalProjection_harmonicSpace hc₀ hd₁ hres
+  have := hres.hasOrthogonalProjection_harmonicSpace hc₀ hd₁
   have hsplit :=
     starProjection_harmonicSpace_add_adjointComp_add_adjointComp_greenOperator hc₀ hd₁ hA hres f
   refine Submodule.eq_starProjection_of_mem_orthogonal
-    (adjointComp_mem_topologicalClosure_range_adjoint _) ?_
+    (Submodule.le_topologicalClosure _ (adjointComp_mem_range_adjoint _ _)) ?_
   -- The other two summands of the Hodge splitting are orthogonal to `closure (range d₁†)`.
   rw [← eq_sub_of_add_eq hsplit]
   refine Submodule.add_mem _ ?_ ?_
