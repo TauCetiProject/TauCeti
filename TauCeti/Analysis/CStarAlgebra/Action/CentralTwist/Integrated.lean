@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Completion
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Covariant
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.L1
+public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.L1
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
 
 /-!
@@ -233,6 +234,40 @@ theorem integratedOperatorBochnerL1_compLp_mul {μ : Measure G} [μ.InnerRegular
       P.pi a * P.integratedOperatorBochnerL1 μ f :=
   P.pi.integratedOperatorBochnerL1_compLp_mul P.strong_continuous P.exists_norm_unitaryMap_le μ a f
 
+/-- `P.integratedOperatorBochnerL1 μ` intertwines the cocycle-modulated twisted left translation
+`ω.convolutionModulationOp μ r ∘ α.translateLp μ 1 r` on `Lp A 1 μ` with the projective unitary
+`P.unitaryMap r`. -/
+@[simp]
+theorem integratedOperatorBochnerL1_convolutionModulationOp_translateLp
+    [IsTopologicalGroup G] [MeasurableMul G] {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    [μ.IsMulLeftInvariant] (r : G) (f : Lp A 1 μ) :
+    P.integratedOperatorBochnerL1 μ (ω.convolutionModulationOp μ r (α.translateLp μ 1 r f)) =
+      (P.unitaryMap r : H →L[ℂ] H) * P.integratedOperatorBochnerL1 μ f := by
+  ext v
+  calc
+    P.integratedOperatorBochnerL1 μ (ω.convolutionModulationOp μ r (α.translateLp μ 1 r f)) v
+        = ∫ s, P.pi ((ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (α r (f (r⁻¹ * s))))
+            ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ := by
+      rw [integratedOperatorBochnerL1_apply]
+      refine integral_congr_ae ?_
+      filter_upwards [ω.coeFn_convolutionModulationOp μ r (α.translateLp μ 1 r f),
+        α.coeFn_translateLp r f] with s hs₁ hs₂
+      rw [hs₁, hs₂]
+    _ = ∫ t, (P.unitaryMap r : H →L[ℂ] H) (P.pi (f t) ((P.unitaryMap t : H →L[ℂ] H) v)) ∂μ := by
+      rw [← integral_mul_left_eq_self _ r]
+      refine integral_congr_ae (.of_forall fun t => ?_)
+      have hproj : P.pi.multiplierExtension P.nondegenerate (ω.value r t : 𝓜(ℂ, A))
+            ((P.unitaryMap (r * t) : H →L[ℂ] H) v) =
+          (P.unitaryMap r : H →L[ℂ] H) ((P.unitaryMap t : H →L[ℂ] H) v) := by
+        simpa only [mul_apply_eq_comp] using DFunLike.congr_fun (P.projective r t).symm v
+      dsimp only
+      rw [inv_mul_cancel_left, ← P.pi.mul_multiplierExtension_eq_snd P.nondegenerate,
+        mul_apply_eq_comp, hproj, ← P.unitaryMap_apply_pi_apply]
+    _ = ((P.unitaryMap r : H →L[ℂ] H) * P.integratedOperatorBochnerL1 μ f) v := by
+      rw [mul_apply_eq_comp, integratedOperatorBochnerL1_apply,
+        (P.unitaryMap r : H →L[ℂ] H).integral_comp_comm
+          (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)]
+
 /-- On compactly supported continuous coefficient functions, `P.integratedOperatorBochnerL1 μ`
 agrees with `P.integratedOperator μ`. -/
 @[simp]
@@ -306,8 +341,8 @@ theorem integratedOperatorBochnerL1_convolutionL1 (f g : Lp A 1 μ) :
     P.integratedOperatorBochnerL1 μ (ω.convolutionL1 μ f g) =
       P.integratedOperatorBochnerL1 μ f * P.integratedOperatorBochnerL1 μ g := by
   rw [← P.integratedOperatorL1_completionEquivL1_symm,
-    TwistedConvolutionAlgebra.completionEquivL1_symm_convolutionL1, map_mul,
-    P.integratedOperatorL1_completionEquivL1_symm, P.integratedOperatorL1_completionEquivL1_symm]
+    TwistedConvolutionAlgebra.completionEquivL1_symm_convolutionL1, map_mul]
+  simp only [P.integratedOperatorL1_completionEquivL1_symm]
 
 end CompletionComparison
 
@@ -321,6 +356,16 @@ variable [MeasurableSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [Bor
 def integratedStarAlgHom : TwistedConvolutionAlgebra ω μ →⋆ₙₐ[ℂ] (H →L[ℂ] H) :=
   (P.integratedOperatorCLM μ).toNonUnitalStarAlgHomOfMulStar (fun f g => by simp)
     (fun f => by simp)
+
+/-- Forgetting the `⋆`-structure from `P.integratedStarAlgHom μ` recovers
+`P.integratedNonUnitalAlgHom μ`. -/
+@[simp]
+theorem toNonUnitalAlgHom_integratedStarAlgHom :
+    (P.integratedStarAlgHom μ).toNonUnitalAlgHom = P.integratedNonUnitalAlgHom μ := by
+  ext1 f
+  simp only [NonUnitalStarAlgHom.coe_toNonUnitalAlgHom, integratedStarAlgHom,
+    ContinuousLinearMap.toNonUnitalStarAlgHomOfMulStar_apply, integratedOperatorCLM_apply,
+    integratedNonUnitalAlgHom_apply]
 
 @[simp] theorem integratedStarAlgHom_apply (f : TwistedConvolutionAlgebra ω μ) :
     P.integratedStarAlgHom μ f = P.integratedOperator μ f.toFun := by
@@ -369,9 +414,9 @@ on a locally compact topological group, `P.integratedOperatorBochnerL1 μ` sends
 theorem integratedOperatorBochnerL1_involutionL1 [μ.InnerRegularCompactLTTop] (f : Lp A 1 μ) :
     P.integratedOperatorBochnerL1 μ (ω.involutionL1 μ f) =
       star (P.integratedOperatorBochnerL1 μ f) := by
-  rw [← P.integratedOperatorL1_completionEquivL1_symm,
-    TwistedConvolutionAlgebra.completionEquivL1_symm_involutionL1, P.integratedOperatorL1_star,
-    P.integratedOperatorL1_completionEquivL1_symm]
+  rw [← P.integratedOperatorL1_completionEquivL1_symm μ (ω.involutionL1 μ f),
+    TwistedConvolutionAlgebra.completionEquivL1_symm_involutionL1, P.integratedOperatorL1_star]
+  simp only [P.integratedOperatorL1_completionEquivL1_symm]
 
 @[fun_prop] theorem continuous_integratedStarAlgHomL1 : Continuous (P.integratedStarAlgHomL1 μ) :=
   NonUnitalStarAlgHom.continuous_fromCompletion _ _
@@ -402,13 +447,10 @@ continuous linear maps on `Lp A 1 μ`, without requiring topological-group conti
 compactness, finiteness on compacts, or left invariance. -/
 theorem equivCovariantRepresentation_integratedOperatorBochnerL1
     (P : CentralCovariantPair H α 1) :
-    (equivCovariantRepresentation P).val.coefficient.integratedOperatorBochnerL1
-        (fun g => (equivCovariantRepresentation P).val.group g)
-        (equivCovariantRepresentation P).val.continuous_orbit
-        (equivCovariantRepresentation P).val.isUnitary.exists_norm_le μ =
+    (equivCovariantRepresentation P).val.integratedOperatorBochnerL1 μ =
       P.integratedOperatorBochnerL1 μ := by
   ext f v
-  simp only [NonUnitalStarAlgHom.integratedOperatorBochnerL1_apply,
+  simp only [CovariantRepresentation.integratedOperatorBochnerL1_apply,
     integratedOperatorBochnerL1_apply, coe_equivCovariantRepresentation_apply,
     toCovariantRepresentation_coefficient, toCovariantRepresentation_group_apply]
 
@@ -418,13 +460,12 @@ as continuous linear maps on `Lp A 1 μ`. -/
 theorem equivCovariantRepresentation_symm_integratedOperatorBochnerL1
     (Q : {Q : CovariantRepresentation α H // Q.coefficient.IsNondegenerate}) :
     (equivCovariantRepresentation.symm Q).integratedOperatorBochnerL1 μ =
-      Q.val.coefficient.integratedOperatorBochnerL1
-        (fun g => Q.val.group g) Q.val.continuous_orbit Q.val.isUnitary.exists_norm_le μ := by
+      Q.val.integratedOperatorBochnerL1 μ := by
   ext f v
   have h := DFunLike.congr_fun (DFunLike.congr_fun
     (equivCovariantRepresentation_integratedOperatorBochnerL1 μ
       (equivCovariantRepresentation.symm Q)).symm f) v
-  simpa only [NonUnitalStarAlgHom.integratedOperatorBochnerL1_apply,
+  simpa only [CovariantRepresentation.integratedOperatorBochnerL1_apply,
     Equiv.apply_symm_apply] using h
 
 end BochnerL1

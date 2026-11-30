@@ -159,8 +159,7 @@ theorem single_mul_single (g h : G) (a b : A) :
   classical
   ext1
   ext s
-  rw [toFun_single_mul_apply, toFun_single_apply, toFun_single_apply]
-  simp only [inv_mul_eq_iff_eq_mul]
+  simp only [toFun_single_mul_apply, toFun_single_apply, inv_mul_eq_iff_eq_mul]
   split_ifs <;> simp
 
 omit [OpensMeasurableSpace G] in

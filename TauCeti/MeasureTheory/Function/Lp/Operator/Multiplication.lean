@@ -13,7 +13,6 @@ public import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
-import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -233,7 +232,6 @@ end Hilbert
 `Lᵖ` when the symbol is jointly continuous after evaluation at each fixed vector. The parameter
 space can be arbitrary, so this also applies to nets in groups without a countability axiom. -/
 theorem continuous_strongOperatorMultiplication_apply {Z : Type*} [TopologicalSpace Z]
-    [WeaklyLocallyCompactSpace X] [IsFiniteMeasureOnCompacts μ] [NormedSpace ℝ E]
     [Fact (1 ≤ p)] (hp : p ≠ ∞) (F : Z → X → E →L[𝕜] E')
     (hF : ∀ v, Continuous fun q : Z × X ↦ F q.1 q.2 v)
     {C : ℝ} (hC : ∀ z x, ‖F z x‖ ≤ C) (ξ : Lp E p μ) :
@@ -244,45 +242,98 @@ theorem continuous_strongOperatorMultiplication_apply {Z : Type*} [TopologicalSp
   have hM z (u : Lp E p μ) : M z u =ᵐ[μ] fun x ↦ F z x (u x) :=
     strongOperatorMultiplication_ae μ hp _ _ _ u
   refine ContinuousLinearMap.continuous_apply_of_dense
-    (f := M) (Lp.dense_setOf_continuous_hasCompactSupport hp)
+    (f := M) (MeasureTheory.Lp.simpleFunc.dense hp)
     (fun z ↦ norm_strongOperatorMultiplication_le μ hp _ _ _ (le_max_right C 0)
       fun x ↦ (hC z x).trans (le_max_left C 0)) ?_ ξ
-  rintro u ⟨f, hfc, hfs, hu⟩
-  have hcont : Continuous fun q : Z × X ↦ F q.1 q.2 (f q.2) :=
-    AddMonoidHomClass.continuous_apply_of_bound hF
-      (fun q v ↦ (F q.1 q.2).le_of_opNorm_le (hC q.1 q.2) v) (hfc.comp continuous_snd)
-  refine continuous_iff_continuousAt.2 fun z₀ ↦ Metric.continuousAt_iff'.2 fun ε hε ↦ ?_
-  let K := tsupport f
-  have hK : IsCompact K := hfs
-  have hKm : MeasurableSet K := (isClosed_tsupport f).measurableSet
-  have hKμ : μ K ≠ ∞ := hK.measure_lt_top.ne
-  let a := μ.real K ^ (1 / p.toReal)
-  have ha : 0 ≤ a := Real.rpow_nonneg (measureReal_nonneg) _
-  let δ := ε / (a + 1)
-  have hδ : 0 < δ := div_pos hε (add_pos_of_nonneg_of_pos ha zero_lt_one)
-  have hd : Continuous fun q : Z × X ↦ ‖F q.1 q.2 (f q.2) - F z₀ q.2 (f q.2)‖ :=
-    (hcont.sub (hcont.comp (continuous_const.prodMk continuous_snd))).norm
-  have hsmall : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ‖F z x (f x) - F z₀ x (f x)‖ < δ := by
-    refine hK.eventually_forall_mem_of_tendsto_prod_nhds (g := fun _ ↦ 0) (isOpen_Iio (a := δ))
-      (fun x _ ↦ ?_) (fun _ _ ↦ hδ)
-    rw [← nhds_prod_eq]
-    simpa only [sub_self, _root_.norm_zero] using hd.tendsto (z₀, x)
-  filter_upwards [hsmall] with z hz
-  rw [_root_.dist_eq_norm]
-  calc
-    ‖M z u - M z₀ u‖ ≤ ‖indicatorConstLp p hKm hKμ δ‖ := by
-      refine Lp.norm_le_norm_of_ae_le ?_
-      filter_upwards [Lp.coeFn_sub (M z u) (M z₀ u), hM z u, hM z₀ u, hu,
-        indicatorConstLp_coeFn (p := p) (hs := hKm) (hμs := hKμ) (c := δ)] with x hs hz' hz₀' hx hi
-      rw [hs, Pi.sub_apply, hz', hz₀', hx, hi]
-      by_cases hxK : x ∈ K
-      · simpa [Set.indicator_of_mem hxK, Real.norm_of_nonneg hδ.le] using (hz x hxK).le
-      · simp [Set.indicator_of_notMem hxK, image_eq_zero_of_notMem_tsupport hxK]
-    _ = δ * a := by
-      rw [norm_indicatorConstLp (zero_lt_one.trans_le Fact.out).ne' hp, Real.norm_of_nonneg hδ.le]
-    _ < ε := by
+  intro u hu
+  lift u to Lp.simpleFunc E p μ using hu
+  induction u using Lp.simpleFunc.induction (zero_lt_one.trans_le Fact.out).ne' hp with
+  | add _ _ _ ihf ihg =>
+    simp only [AddSubgroup.coe_add, map_add]
+    exact ihf.add ihg
+  | @indicatorConst c s hs hμs =>
+    dsimp only [Lp.simpleFunc.coe_indicatorConst]
+    refine continuous_iff_continuousAt.2 fun z₀ ↦ Metric.continuousAt_iff'.2 fun ε hε ↦ ?_
+    let B : ℝ := 2 * max C 0 * ‖c‖ + 1
+    have hB : 0 < B := by positivity
+    have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+    let η : ℝ≥0∞ := ENNReal.ofReal ((ε / (2 * B)) ^ p.toReal)
+    have hη_ne_zero : η ≠ 0 :=
+      (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (by positivity) _)).ne'
+    obtain ⟨K, hKs, hK, hKm, hμK⟩ := hs.exists_isCompact_isClosed_sdiff_lt hμs.ne hη_ne_zero
+    have hKμ : μ K ≠ ∞ := ((measure_mono hKs).trans_lt hμs).ne
+    have hKm' : MeasurableSet K := hKm.measurableSet
+    have hsK : MeasurableSet (s \ K) := hs.diff hKm'
+    have hsKμ : μ (s \ K) ≠ ∞ := ((measure_mono Set.sdiff_subset).trans_lt hμs).ne
+    let a : ℝ := μ.real K ^ (1 / p.toReal)
+    have ha : 0 ≤ a := Real.rpow_nonneg measureReal_nonneg _
+    let δ : ℝ := (ε / 2) / (a + 1)
+    have hδ : 0 < δ := div_pos (half_pos hε) (add_pos_of_nonneg_of_pos ha zero_lt_one)
+    have hd : Continuous fun q : Z × X ↦ ‖F q.1 q.2 c - F z₀ q.2 c‖ :=
+      ((hF c).sub ((hF c).comp (continuous_const.prodMk continuous_snd))).norm
+    have hsmall : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ‖F z x c - F z₀ x c‖ < δ := by
+      refine hK.eventually_forall_mem_of_tendsto_prod_nhds (g := fun _ ↦ 0) (isOpen_Iio (a := δ))
+        (fun x _ ↦ ?_) (fun _ _ ↦ hδ)
+      rw [← nhds_prod_eq]
+      simpa only [sub_self, _root_.norm_zero] using hd.tendsto (z₀, x)
+    filter_upwards [hsmall] with z hz
+    rw [_root_.dist_eq_norm]
+    let u₀ : Lp E p μ := indicatorConstLp p hs hμs.ne c
+    have hbound : ‖M z u₀ - M z₀ u₀‖ ≤
+        ‖indicatorConstLp p hKm' hKμ δ‖ + ‖indicatorConstLp p hsK hsKμ B‖ := by
+      refine (Lp.norm_le_norm_of_ae_le ?_).trans (norm_add_le _ _)
+      filter_upwards [Lp.coeFn_sub (M z u₀) (M z₀ u₀), hM z u₀, hM z₀ u₀,
+        Lp.coeFn_add (indicatorConstLp p hKm' hKμ δ) (indicatorConstLp p hsK hsKμ B),
+        indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs.ne) (c := c),
+        indicatorConstLp_coeFn (p := p) (hs := hKm') (hμs := hKμ) (c := δ),
+        indicatorConstLp_coeFn (p := p) (hs := hsK) (hμs := hsKμ) (c := B)]
+        with x hsub hz' hz₀' hadd hi hiK hisK
+      rw [hsub, Pi.sub_apply, hz', hz₀', hi, hadd, Pi.add_apply, hiK, hisK]
+      by_cases hxs : x ∈ s
+      · rw [Set.indicator_of_mem hxs]
+        by_cases hxK : x ∈ K
+        · have hx_not : x ∉ s \ K := fun h ↦ h.2 hxK
+          rw [Set.indicator_of_mem hxK, Set.indicator_of_notMem hx_not, add_zero,
+            Real.norm_of_nonneg (by positivity)]
+          exact (hz x hxK).le
+        · have hxsK : x ∈ s \ K := ⟨hxs, hxK⟩
+          rw [Set.indicator_of_notMem hxK, Set.indicator_of_mem hxsK, zero_add,
+            Real.norm_of_nonneg (by positivity)]
+          calc
+            ‖F z x c - F z₀ x c‖ ≤ ‖F z x c‖ + ‖F z₀ x c‖ := norm_sub_le _ _
+            _ ≤ max C 0 * ‖c‖ + max C 0 * ‖c‖ :=
+              add_le_add ((F z x).le_of_opNorm_le ((hC z x).trans (le_max_left C 0)) c)
+                ((F z₀ x).le_of_opNorm_le ((hC z₀ x).trans (le_max_left C 0)) c)
+            _ ≤ B := by dsimp only [B]; linarith
+      · have hxK : x ∉ K := fun h ↦ hxs (hKs h)
+        have hxsK : x ∉ s \ K := fun h ↦ hxs h.1
+        simp [Set.indicator_of_notMem hxs, Set.indicator_of_notMem hxK,
+          Set.indicator_of_notMem hxsK]
+    have hterm₁ : ‖indicatorConstLp p hKm' hKμ δ‖ < ε / 2 := by
+      rw [norm_indicatorConstLp hp₀ hp, Real.norm_of_nonneg hδ.le]
+      change δ * a < ε / 2
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity : 0 < a + 1)]
       nlinarith
+    have hterm₂ : ‖indicatorConstLp p hsK hsKμ B‖ < ε / 2 := by
+      rw [norm_indicatorConstLp hp₀ hp, Real.norm_of_nonneg hB.le]
+      have hreal_lt : μ.real (s \ K) < (ε / (2 * B)) ^ p.toReal := by
+        calc
+          μ.real (s \ K) < η.toReal :=
+            ENNReal.toReal_strict_mono ENNReal.ofReal_lt_top.ne hμK
+          _ = (ε / (2 * B)) ^ p.toReal := ENNReal.toReal_ofReal (by positivity)
+      have hrpow_lt : μ.real (s \ K) ^ (1 / p.toReal) < ε / (2 * B) := by
+        calc
+          μ.real (s \ K) ^ (1 / p.toReal)
+              < ((ε / (2 * B)) ^ p.toReal) ^ (1 / p.toReal) :=
+                Real.rpow_lt_rpow measureReal_nonneg hreal_lt (by positivity)
+          _ = ε / (2 * B) := by
+            rw [← Real.rpow_mul (by positivity), mul_one_div_cancel hp_pos.ne', Real.rpow_one]
+      calc
+        B * μ.real (s \ K) ^ (1 / p.toReal) < B * (ε / (2 * B)) :=
+          mul_lt_mul_of_pos_left hrpow_lt hB
+        _ = ε / 2 := by field_simp
+    linarith [hbound, hterm₁, hterm₂]
 
 section Unitary
 
@@ -358,8 +409,7 @@ theorem coeFn_modulationOp (M : G → G → E →L[𝕜] E')
 /-- Evaluating `MeasureTheory.Lp.modulationOp` at a fixed `u : Lp E p μ` depends continuously on
 the group parameter `r : G`. -/
 @[fun_prop]
-theorem continuous_modulationOp_apply [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ]
-    [NormedSpace ℝ E] (M : G → G → E →L[𝕜] E')
+theorem continuous_modulationOp_apply (M : G → G → E →L[𝕜] E')
     (hM_cont : ∀ v : E, Continuous fun q : G × G => M q.1 q.2 v)
     {C : ℝ} (hM_norm : ∀ r t, ‖M r t‖ ≤ C) (u : Lp E p μ) :
     Continuous fun r => modulationOp μ hp M hM_cont hM_norm r u := by

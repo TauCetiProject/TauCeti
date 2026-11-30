@@ -37,12 +37,12 @@ identifies this completion isometrically with Bochner `Lp A 1 μ`. At `ω = 1`, 
 and `untwistRingEquiv` identify `TwistedConvolutionAlgebra 1 μ` and `ConvolutionAlgebra α μ`
 isometrically while preserving addition, multiplication, `ℂ`-scalar multiplication, and (under
 `LocallyCompactSpace` for `untwistStarAlgEquiv`) the star involution; these convolution products
-are nonassociative (`NonUnitalNonAssocRing`) under `[IsTopologicalGroup G] [OpensMeasurableSpace G]`
-and `[IsFiniteMeasureOnCompacts μ]` alone, and become associative (`NonUnitalRing`, making
-`untwistRingEquiv` and `untwistStarAlgEquiv` equivalences of associative rings and ⋆-algebras) when
-`[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` also hold. Without group continuity or left
-invariance, `untwistLIE` specializes `CompactlySupportedL1.retagLIE` as an isometric `ℂ`-linear
-equivalence.
+do not require associativity (`NonUnitalNonAssocRing`) under `[IsTopologicalGroup G]`
+`[OpensMeasurableSpace G]` and `[IsFiniteMeasureOnCompacts μ]` alone, and become associative
+(`NonUnitalRing`, making `untwistRingEquiv` and `untwistStarAlgEquiv` equivalences of associative
+rings and ⋆-algebras) when `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` also hold. Without group
+continuity or left invariance, `untwistLIE` specializes `CompactlySupportedL1.retagLIE` as an
+isometric `ℂ`-linear equivalence.
 
 ## Main definitions
 
@@ -230,7 +230,7 @@ variable (α μ) [IsTopologicalGroup G] [OpensMeasurableSpace G] [IsFiniteMeasur
 /-- For the trivial cocycle `1 : CentralCocycle α`, `untwistRingEquiv` identifies the addition,
 multiplication, and (via `untwistRingEquiv_smul`) complex scalar multiplication of
 `TwistedConvolutionAlgebra 1 μ` and `ConvolutionAlgebra α μ` isometrically, without requiring
-local compactness. Both sides are `NonUnitalNonAssocRing` in general, and become associative
+local compactness. Both sides satisfy `NonUnitalNonAssocRing` in general, and become associative
 (`NonUnitalRing`, making `untwistRingEquiv` an isometric associative-ring equivalence) when
 `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` also hold. -/
 def untwistRingEquiv :

@@ -35,5 +35,5 @@ instance UniformSpace.Completion.instNormedStarGroup {E : Type*} [SeminormedAddC
     induction x using UniformSpace.Completion.induction_on with
     | hp => exact isClosed_le (by fun_prop) (by fun_prop)
     | ih a =>
-      rw [← UniformSpace.Completion.coe_star, UniformSpace.Completion.norm_coe,
-        UniformSpace.Completion.norm_coe, norm_star]
+      simpa only [← UniformSpace.Completion.coe_star, UniformSpace.Completion.norm_coe, norm_star]
+        using le_rfl

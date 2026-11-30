@@ -12,11 +12,11 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Normed
 
 The vector-integrated form of a covariant representation preserves the twisted involution:
 `(π ⋊ U)(f*) = ((π ⋊ U)(f))*`. Together with multiplicativity, this gives a nonunital complex
-⋆-algebra homomorphism from the compact-support convolution algebra to bounded operators, which
-extends by continuity to a contractive nonunital ⋆-algebra homomorphism
-`CovariantRepresentation.integratedStarAlgHomL1` on the twisted L¹ completion
-`UniformSpace.Completion (ConvolutionAlgebra α μ)`. This is the representation used to define the
-universal crossed-product norm.
+⋆-algebra homomorphism `CovariantRepresentation.integratedStarAlgHom` from the compact-support
+convolution algebra `ConvolutionAlgebra α μ` to bounded operators (used to define the universal
+crossed-product norm), which extends by continuity to a contractive nonunital ⋆-algebra
+homomorphism `CovariantRepresentation.integratedStarAlgHomL1` on the twisted L¹ completion
+`UniformSpace.Completion (ConvolutionAlgebra α μ)`.
 
 For any left-invariant Borel measure finite on compact sets, integrals of compactly supported
 continuous functions satisfy the modular inversion identity, where the modular weight
@@ -65,6 +65,16 @@ convolution algebra. Its values are defined by Hilbert-space vector integrals. -
 def integratedStarAlgHom : ConvolutionAlgebra α μ →⋆ₙₐ[ℂ] (H →L[ℂ] H) :=
   (P.integratedOperatorCLM μ).toNonUnitalStarAlgHomOfMulStar (fun f g => by simp)
     (fun f => by simp)
+
+/-- Forgetting the `⋆`-structure from `P.integratedStarAlgHom μ` recovers
+`P.integratedNonUnitalAlgHom μ`. -/
+@[simp]
+theorem toNonUnitalAlgHom_integratedStarAlgHom :
+    (P.integratedStarAlgHom μ).toNonUnitalAlgHom = P.integratedNonUnitalAlgHom μ := by
+  ext1 f
+  simp only [NonUnitalStarAlgHom.coe_toNonUnitalAlgHom, integratedStarAlgHom,
+    ContinuousLinearMap.toNonUnitalStarAlgHomOfMulStar_apply, integratedOperatorCLM_apply,
+    integratedNonUnitalAlgHom_apply]
 
 /-- Evaluation of the integrated ⋆-homomorphism uses the compactly supported coefficient
 function underlying the convolution-algebra element. -/

@@ -245,7 +245,7 @@ theorem norm_def (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul
 instance {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] :
     IsBoundedSMul 𝕜 (CompactlySupportedL1 tag E μ) :=
   .of_norm_smul_le fun c f => by
-    rw [norm_def 𝕜, norm_def 𝕜, map_smul]
+    simp only [norm_def 𝕜, map_smul]
     exact norm_smul_le c (toL1 𝕜 f)
 
 instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] :
@@ -478,7 +478,7 @@ theorem norm_star_of [Star (CompactlySupportedL1 tag E μ)] (inv : C_c(X, E) →
     (h_norm_star : ∀ f : C_c(X, E), ∫ s, ‖inv f s‖ ∂μ = ∫ s, ‖f s‖ ∂μ)
     (f : CompactlySupportedL1 tag E μ) :
     ‖star f‖ = ‖f‖ := by
-  rw [norm_eq_integral_norm, h_star, h_norm_star, norm_eq_integral_norm]
+  simp only [norm_eq_integral_norm, h_star, h_norm_star]
 
 /-- Construct `NormedStarGroup` on `CompactlySupportedL1 tag E μ` from an `L¹`-norm-preserving
 involution on `C_c(X, E)`, making `star` an `L¹` isometry when `StarAddMonoid` holds. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Translate
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Basic
-public import TauCeti.Analysis.CStarAlgebra.Representation.Integrated
+public import TauCeti.Analysis.CStarAlgebra.Representation.Integrated.Group
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!

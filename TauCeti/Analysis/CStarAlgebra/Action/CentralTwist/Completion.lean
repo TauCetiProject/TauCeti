@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
-public import TauCeti.Analysis.Normed.Group.Star
-public import TauCeti.Analysis.Normed.Ring.Completion
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 
 /-!
@@ -21,14 +19,15 @@ For the trivial cocycle `1 : CentralCocycle α`, the compact-support identificat
 `UniformSpace.Completion (ConvolutionAlgebra α μ)`, giving:
 
 * `TwistedConvolutionAlgebra.untwistRingEquivL1`: isometric `ℂ`-linear ring equivalence
-  between the `L¹` completions (for a topological group and a left-invariant measure finite on
-  compacts, without local compactness), deriving its Bochner comparison
-  `completionEquivL1_untwistRingEquivL1` from
-  `CompactlySupportedL1.completionEquivL1_retagLIE_completion`.
+  between the `L¹` completions (under `[IsTopologicalGroup G] [OpensMeasurableSpace G]`
+  `[MeasurableMul G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]`, without local
+  compactness); when `[R1Space G] [WeaklyLocallyCompactSpace G] [BorelSpace G]` and
+  `[μ.InnerRegularCompactLTTop]` also hold, `completionEquivL1_untwistRingEquivL1` and its inverse
+  forms follow from `CompactlySupportedL1.completionEquivL1_retagLIE_completion`.
 * `TwistedConvolutionAlgebra.untwistStarAlgEquivL1`: isometric complex nonunital `⋆`-algebra
-  equivalence between the `L¹` completions (under `[LocallyCompactSpace G] [BorelSpace G]`),
-  inheriting `completionEquivL1_untwistStarAlgEquivL1` and its inverse forms from
-  `untwistRingEquivL1`.
+  equivalence between the `L¹` completions (adding `[LocallyCompactSpace G] [BorelSpace G]`),
+  inheriting `completionEquivL1_untwistStarAlgEquivL1` and its inverse forms (with
+  `[μ.InnerRegularCompactLTTop]`) from `untwistRingEquivL1`.
 -/
 
 public section

@@ -6,33 +6,47 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.L1
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.Analysis.Normed.Module.InfiniteSum
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Group.Convolution.Pointwise
+import TauCeti.MeasureTheory.Group.OpenSubgroup
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Pointwise formulas for Bochner `L¹` twisted convolution
+# Pointwise formulas for Bochner `L¹` twisted convolution and involution
 
 On a locally compact topological group `G` with a regular left-invariant Borel measure `μ`,
 `TauCeti.Analysis.CStarAlgebra.Action.Convolution.L1` identifies
 `Completion (ConvolutionAlgebra α μ)` isometrically with `Lp A 1 μ` via
-`ConvolutionAlgebra.completionEquivL1` and defines `CStarAction.convolutionL1` on `Lp A 1 μ`.
+`CompactlySupportedL1.completionEquivL1` and defines `CStarAction.convolutionL1`,
+`CStarAction.convolutionL1With`, and `CStarAction.twistedInvolutionL1` on `Lp A 1 μ`.
 
 This file derives pointwise almost-everywhere formulas for arbitrary Bochner-integrable functions
-`f, g : G → A` by expanding `L¹` classes into absolutely norm-summable series of compactly
-supported continuous functions (`CompactlySupportedContinuousMap.exists_hasSum_toLp`), without
-assuming second countability of `G` or σ-finiteness of `μ`. It proves that the twisted convolution
-integrand `r ↦ f r * α r (g (r⁻¹ * s))` is Bochner-integrable for almost every `s` and integrates
-to `CStarAction.convolutionL1`.
-
-## Main results
+and `L¹` classes, without assuming second countability of `G` or σ-finiteness of `μ`:
 
 * `TauCeti.CStarAction.ae_integrable_convolution_integrand`,
-  `TauCeti.CStarAction.convolutionL1_toL1_ae_eq`, `TauCeti.CStarAction.coeFn_convolutionL1`:
-  almost-everywhere integrability and pointwise Bochner integral formula for `convolutionL1`.
+  `TauCeti.CStarAction.convolutionL1_toL1_ae_eq`, `TauCeti.CStarAction.coeFn_convolutionL1`,
+  `TauCeti.CStarAction.coeFn_convolutionL1_of_ae_eq`: almost-everywhere integrability and
+  pointwise Bochner integral formula for `convolutionL1` (via `C_c(G, A)` series expansion or
+  open-subgroup Fubini).
+* `TauCeti.CStarAction.coeFn_convolutionL1With`,
+  `TauCeti.CStarAction.coeFn_convolutionL1With_of_ae_eq`,
+  `TauCeti.CStarAction.convolutionL1With_toL1_ae_eq`: when `G` is also Hausdorff (`[T2Space G]`),
+  almost-everywhere integral formula for `CStarAction.convolutionL1With` against a regular Haar
+  measure via open-subgroup restriction.
+* `TauCeti.CStarAction.coeFn_twistedInvolutionL1`,
+  `TauCeti.CStarAction.twistedInvolutionL1_trivial`: almost-everywhere modular-weighted formula
+  `s ↦ (Measure.modularCharacter s : ℝ) • α s (star (f s⁻¹))` for `twistedInvolutionL1` against a
+  regular Haar measure.
 
 ## References
 
@@ -224,5 +238,358 @@ theorem coeFn_convolutionL1 (u v : Lp A 1 μ) :
     α.convolutionL1_toL1_ae_eq (L1.integrable_coeFn u) (L1.integrable_coeFn v)
 
 end RegularLeftInvariant
+
+section ActionPointwise
+
+variable {G A : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableSpace G]
+  [BorelSpace G] [NonUnitalCStarAlgebra A] (α : CStarAction G A)
+
+private theorem integrable_action_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (u : Lp A 1 μ) : Integrable (fun s => α s (u s)) μ :=
+  (L1.integrable_coeFn u).mono
+    (α.aestronglyMeasurable_apply (L1.integrable_coeFn u).aefinStronglyMeasurable)
+    (.of_forall fun s => (StarAlgEquiv.norm_map (α s) (u s)).le)
+
+private def actionPointwiseL1 {μ : Measure G} [μ.InnerRegularCompactLTTop] :
+    Lp A 1 μ →ₗᵢ[ℂ] Lp A 1 μ where
+  toFun u := (α.integrable_action_apply u).toL1 _
+  map_add' u v := by
+    refine Lp.ext ?_
+    filter_upwards [(α.integrable_action_apply (u + v)).coeFn_toL1,
+      Lp.coeFn_add ((α.integrable_action_apply u).toL1 _)
+        ((α.integrable_action_apply v).toL1 _),
+      (α.integrable_action_apply u).coeFn_toL1,
+      (α.integrable_action_apply v).coeFn_toL1,
+      Lp.coeFn_add u v] with s h₁ h₂ h₃ h₄ h₅
+    simp only [h₁, h₂, h₃, h₄, h₅, Pi.add_apply, map_add]
+  map_smul' c u := by
+    simp only [RingHom.id_apply]
+    refine Lp.ext ?_
+    filter_upwards [(α.integrable_action_apply (c • u)).coeFn_toL1,
+      Lp.coeFn_smul c ((α.integrable_action_apply u).toL1 _),
+      (α.integrable_action_apply u).coeFn_toL1,
+      Lp.coeFn_smul c u] with s h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, h₄, Pi.smul_apply, map_smul]
+  norm_map' u := by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, L1.norm_eq_integral_norm]
+    refine integral_congr_ae ?_
+    filter_upwards [(α.integrable_action_apply u).coeFn_toL1] with s hs
+    rw [hs, StarAlgEquiv.norm_map]
+
+private theorem coeFn_actionPointwiseL1 {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (u : Lp A 1 μ) :
+    α.actionPointwiseL1 u =ᵐ[μ] fun s => α s (u s) :=
+  (α.integrable_action_apply u).coeFn_toL1
+
+end ActionPointwise
+
+section RegularHaar
+
+variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [NonUnitalCStarAlgebra A]
+  (α : CStarAction G A) {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
+
+private theorem twistedInvolutionL1_toL1 (g : ConvolutionAlgebra α μ) :
+    α.twistedInvolutionL1 μ (CompactlySupportedL1.toL1 ℂ g) =
+      α.actionPointwiseL1 (star (Lp.modularInversion μ 1 ℝ (CompactlySupportedL1.toL1 ℂ g))) := by
+  rw [← ConvolutionAlgebra.toL1_star]
+  refine Lp.ext ?_
+  filter_upwards [CompactlySupportedL1.coeFn_toL1 ℂ (star g),
+    α.coeFn_actionPointwiseL1 (star (Lp.modularInversion μ 1 ℝ (CompactlySupportedL1.toL1 ℂ g))),
+    Lp.coeFn_star (Lp.modularInversion μ 1 ℝ (CompactlySupportedL1.toL1 ℂ g)),
+    Lp.coeFn_modularInversion (𝕜 := ℝ) (CompactlySupportedL1.toL1 ℂ g),
+    (Measure.quasiMeasurePreserving_inv_of_regular μ).ae (CompactlySupportedL1.coeFn_toL1 ℂ g)]
+    with s h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, Pi.star_apply, h₄, h₅]
+  simp only [ENNReal.toReal_one, inv_one, Real.rpow_one, star_smul, star_trivial]
+  have hstar : (star g).toFun s = α.twistedInvolution g.toFun s :=
+    congrArg (fun φ : C_c(G, A) => φ s) (ConvolutionAlgebra.toFun_star g)
+  rw [twistedInvolution_apply, ← map_smul, Complex.coe_smul] at hstar
+  exact hstar
+
+private theorem twistedInvolutionL1_eq_actionPointwiseL1 (f : Lp A 1 μ) :
+    α.twistedInvolutionL1 μ f = α.actionPointwiseL1 (star (Lp.modularInversion μ 1 ℝ f)) := by
+  have hc₁ : Continuous (α.twistedInvolutionL1 μ) := (α.twistedInvolutionL1 μ).continuous
+  have hc₂ : Continuous fun u : Lp A 1 μ =>
+      α.actionPointwiseL1 (star (Lp.modularInversion μ 1 ℝ u)) :=
+    α.actionPointwiseL1.continuous.comp
+      (continuous_star.comp (Lp.modularInversion μ 1 ℝ).continuous)
+  refine congrFun ((CompactlySupportedL1.denseRange_toL1 ℂ
+    (tag := α) (E := A) (μ := μ)).equalizer hc₁ hc₂ ?_) f
+  ext g : 1
+  exact α.twistedInvolutionL1_toL1 g
+
+/-- For a regular Haar measure, the twisted `L¹` involution is represented almost everywhere by
+`s ↦ (Measure.modularCharacter s : ℝ) • α s (star (f s⁻¹))`. -/
+theorem coeFn_twistedInvolutionL1 (f : Lp A 1 μ) :
+    α.twistedInvolutionL1 μ f =ᵐ[μ]
+      fun s => (Measure.modularCharacter s : ℝ) • α s (star (f s⁻¹)) := by
+  rw [α.twistedInvolutionL1_eq_actionPointwiseL1 f]
+  filter_upwards [α.coeFn_actionPointwiseL1 (star (Lp.modularInversion μ 1 ℝ f)),
+    Lp.coeFn_star (Lp.modularInversion μ 1 ℝ f),
+    Lp.coeFn_modularInversion (𝕜 := ℝ) f] with s h₁ h₂ h₃
+  rw [h₁, h₂, Pi.star_apply, h₃]
+  simp only [ENNReal.toReal_one, inv_one, Real.rpow_one, star_smul, star_trivial]
+  rw [← Complex.coe_smul ((Measure.modularCharacter s : ℝ)) (star (f s⁻¹)), map_smul,
+    Complex.coe_smul]
+
+/-- For the trivial action and a regular Haar measure, `twistedInvolutionL1` is pointwise `star`
+composed with `MeasureTheory.Lp.modularInversion`. -/
+@[simp]
+theorem twistedInvolutionL1_trivial (f : Lp A 1 μ) :
+    (trivial (G := G) (A := A)).twistedInvolutionL1 μ f =
+      star (Lp.modularInversion μ 1 ℂ f) := by
+  refine Lp.ext ?_
+  filter_upwards [(trivial (G := G) (A := A)).coeFn_twistedInvolutionL1 f,
+    Lp.coeFn_star (Lp.modularInversion μ 1 ℂ f),
+    Lp.coeFn_modularInversion (𝕜 := ℂ) f] with s h₁ h₂ h₃
+  rw [h₁, trivial_apply, h₂, Pi.star_apply, h₃]
+  simp [ENNReal.toReal_one, star_smul]
+
+section PointwiseConvolution
+
+variable [T2Space G]
+
+private theorem integrable_convolution_prod_subtype
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1)
+    {f g : G → A} {H : OpenSubgroup G} (hH : IsSigmaCompact (H : Set G))
+    (hf_sub : Integrable (fun r : H => f (r : G)) (μ.comap ((↑) : H → G)))
+    (hg_sub : Integrable (fun x : H => g (x : G)) (μ.comap ((↑) : H → G)))
+    {s₀ : Set H} (hνs₀ : μ.comap ((↑) : H → G) s₀ < ∞) :
+    Integrable (fun q : H × H => M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G)
+        (f (q.2 : G) * α (q.2 : G) (g ((q.2⁻¹ * q.1 : H) : G))))
+      (((μ.comap ((↑) : H → G)).restrict s₀).prod (μ.comap ((↑) : H → G))) := by
+  have _ : SigmaCompactSpace H := isSigmaCompact_iff_sigmaCompactSpace.1 hH
+  let ν : Measure H := μ.comap ((↑) : H → G)
+  have _ : SigmaFinite ν := H.sigmaFinite_comap μ hH
+  let u : H × H → A × A := fun q => (f (q.2 : G), g ((q.2⁻¹ * q.1 : H) : G))
+  have hu₁ : AEStronglyMeasurable (fun q : H × H => f (q.2 : G)) ((ν.restrict s₀).prod ν) :=
+    hf_sub.aestronglyMeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd
+  have hu₂ : AEStronglyMeasurable (fun q : H × H => g ((q.2⁻¹ * q.1 : H) : G))
+      ((ν.restrict s₀).prod ν) :=
+    hg_sub.aestronglyMeasurable.comp_inv_mul_swap_prod
+  have hu : AEStronglyMeasurable u ((ν.restrict s₀).prod ν) := hu₁.prodMk hu₂
+  let Φ : H × H → A × A → A := fun q ab =>
+    M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G) (ab.1 * α (q.2 : G) ab.2)
+  have hΦ_meas (ab : A × A) : AEStronglyMeasurable (fun q : H × H => Φ q ab)
+      ((ν.restrict s₀).prod ν) := by
+    refine (Continuous.stronglyMeasurable_prod_of_sigmaCompact ?_).aestronglyMeasurable
+    have h1 : Continuous fun q : H × H => (q.2 : G) :=
+      continuous_subtypeVal.comp continuous_snd
+    have h2 : Continuous fun q : H × H => ((q.2⁻¹ * q.1 : H) : G) :=
+      continuous_subtypeVal.comp (continuous_snd.inv.mul continuous_fst)
+    have h3 : Continuous fun q : H × H => ab.1 * α (q.2 : G) ab.2 :=
+      continuous_const.mul ((α.continuous_orbit ab.2).comp h1)
+    have hM_op : ∀ v : A, Continuous fun q : H × H => M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G) v :=
+      fun v => (hM_cont v).comp (h1.prodMk h2)
+    exact AddMonoidHomClass.continuous_apply_of_bound hM_op
+      (fun q v => (M _ _).le_of_opNorm_le (hM_norm _ _) v) h3
+  have hΦ_cont (q : H × H) : ContinuousAt (Φ q) (u q) := by
+    refine Continuous.continuousAt ?_
+    have hlin : Continuous fun ab : A × A => ab.1 * α (q.2 : G) ab.2 :=
+      continuous_fst.mul ((StarAlgEquiv.isometry (α (q.2 : G))).continuous.comp continuous_snd)
+    exact (M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G)).continuous.comp hlin
+  have hG₂_meas :
+      AEStronglyMeasurable (fun q : H × H => Φ q (u q)) ((ν.restrict s₀).prod ν) :=
+    hu.apply_of_forall_of_continuousAt hΦ_meas (.of_forall hΦ_cont)
+  have hnorm : Integrable (fun q : H × H => ‖f (q.2 : G)‖ * ‖g ((q.2⁻¹ * q.1 : H) : G)‖)
+      ((ν.restrict s₀).prod ν) :=
+    Integrable.smul_comp_inv_mul_swap_restrict_prod (𝕜 := ℝ) (E := ℝ)
+      hf_sub.norm (memLp_one_iff_integrable.2 hg_sub.norm) hνs₀
+  refine hnorm.mono' hG₂_meas (.of_forall fun q => ?_)
+  calc
+    ‖Φ q (u q)‖ ≤ 1 * ‖f (q.2 : G) * α (q.2 : G) (g ((q.2⁻¹ * q.1 : H) : G))‖ := by
+      simpa only [Φ, u, one_mul] using
+        (M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G)).le_of_opNorm_le (hM_norm _ _) _
+    _ ≤ ‖f (q.2 : G)‖ * ‖α (q.2 : G) (g ((q.2⁻¹ * q.1 : H) : G))‖ := by
+      rw [one_mul]
+      exact norm_mul_le _ _
+    _ = ‖f (q.2 : G)‖ * ‖g ((q.2⁻¹ * q.1 : H) : G)‖ := by rw [StarAlgEquiv.norm_map]
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [μ.IsHaarMeasure] [μ.Regular]
+  [T2Space G] in
+private theorem setIntegral_image_openSubgroup
+    (H : OpenSubgroup G) (s₀ : Set H) (F : G → A) :
+    ∫ x in ((↑) : H → G) '' s₀, F x ∂μ =
+      ∫ x in s₀, F (x : G) ∂(μ.comap ((↑) : H → G)) := by
+  have hmp : MeasurePreserving ((↑) : H → G) (μ.comap ((↑) : H → G)) (μ.restrict (H : Set G)) :=
+    ⟨measurable_subtypeVal, map_comap_subtypeVal H.isOpen.measurableSet μ⟩
+  have hsub : ((↑) : H → G) '' s₀ ⊆ (H : Set G) := Set.image_subset_iff.2 fun x _ => x.property
+  simpa only [Measure.restrict_restrict_of_subset hsub] using
+    hmp.setIntegral_image_emb H.measurableEmbedding_coe F s₀
+
+private theorem coeFn_convolutionL1With_ae_restrict_openSubgroup
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1) (f g : Lp A 1 μ)
+    {H : OpenSubgroup G} (hH : IsSigmaCompact (H : Set G))
+    (hf_off : (f : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0)
+    (hg_off : (g : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0)
+    (hconv_off :
+      (α.convolutionL1With μ M hM_cont hM_norm f g : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0) :
+    α.convolutionL1With μ M hM_cont hM_norm f g =ᵐ[μ.restrict (H : Set G)] fun s =>
+      ∫ r, M r (r⁻¹ * s) (f r * α r (g (r⁻¹ * s))) ∂μ := by
+  have hH_meas : MeasurableSet (H : Set G) := H.isOpen.measurableSet
+  let ν : Measure H := μ.comap ((↑) : H → G)
+  have _ : SigmaFinite ν := H.sigmaFinite_comap μ hH
+  have hf_sub : Integrable (fun r : H => f (r : G)) ν :=
+    (integrable_iff_comap_subtypeVal_of_ae_eq_zero hH_meas hf_off).1 (L1.integrable_coeFn f)
+  have hg_sub : Integrable (fun x : H => g (x : G)) ν :=
+    (integrable_iff_comap_subtypeVal_of_ae_eq_zero hH_meas hg_off).1 (L1.integrable_coeFn g)
+  have hconv_sub : Integrable
+      (fun x : H => (α.convolutionL1With μ M hM_cont hM_norm f g : G → A) (x : G)) ν :=
+    (integrable_iff_comap_subtypeVal_of_ae_eq_zero hH_meas hconv_off).1 (L1.integrable_coeFn _)
+  let G₂ : H × H → A := fun q =>
+    M (q.2 : G) ((q.2⁻¹ * q.1 : H) : G)
+      (f (q.2 : G) * α (q.2 : G) (g ((q.2⁻¹ * q.1 : H) : G)))
+  have hG₂_int {s₀ : Set H} (hνs₀ : ν s₀ < ∞) : Integrable G₂ ((ν.restrict s₀).prod ν) :=
+    α.integrable_convolution_prod_subtype M hM_cont hM_norm hH hf_sub hg_sub hνs₀
+  have houter (x : H) :
+      ∫ r : G, M r (r⁻¹ * (x : G)) (f r * α r (g (r⁻¹ * (x : G)))) ∂μ =
+        ∫ r : H, G₂ (x, r) ∂ν := by
+    have hx_off : (fun r : G => M r (r⁻¹ * (x : G))
+        (f r * α r (g (r⁻¹ * (x : G))))) =ᵐ[μ.restrict (H : Set G)ᶜ] 0 := by
+      filter_upwards [hf_off] with r hr
+      simp [hr]
+    rw [integral_eq_subtype_comap_of_ae_eq_zero hH_meas hx_off]
+    rfl
+  refine (ae_restrict_iff_subtype hH_meas).2 ?_
+  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
+    (fun s₀ _ _ => hconv_sub.integrableOn)
+    (fun s₀ _ hνs₀ => ((hG₂_int hνs₀).integral_prod_left).congr
+      (.of_forall fun x => (houter x).symm))
+    fun s₀ hs₀ hνs₀ => ?_
+  let s : Set G := ((↑) : H → G) '' s₀
+  have hμs : μ s < ∞ := by
+    have hμ_eq : μ s = ν s₀ :=
+      (Measure.comap_apply ((↑) : H → G) Subtype.coe_injective
+        (fun _ ht => H.measurableEmbedding_coe.measurableSet_image.2 ht) μ hs₀).symm
+    exact hμ_eq ▸ hνs₀
+  let S := Set.setIntegralLp (𝕜 := ℝ) (F := A) (p := 1) s hμs
+  have hint := α.integrable_mul_translateLpWith M hM_cont hM_norm (L1.integrable_coeFn f) g
+  have hS : ∫ r : G, ∫ x in s, M r (r⁻¹ * x) (f r * α r (g (r⁻¹ * x))) ∂μ ∂μ =
+      ∫ r : H, ∫ x in s, M (r : G) ((r : G)⁻¹ * x)
+        (f (r : G) * α (r : G) (g ((r : G)⁻¹ * x))) ∂μ ∂ν := by
+    refine integral_eq_subtype_comap_of_ae_eq_zero hH_meas ?_
+    filter_upwards [hf_off] with r hr
+    simp [hr]
+  calc
+    ∫ x in s₀, (α.convolutionL1With μ M hM_cont hM_norm f g : G → A) (x : G) ∂ν
+        = ∫ x in s, (α.convolutionL1With μ M hM_cont hM_norm f g : G → A) x ∂μ :=
+          (setIntegral_image_openSubgroup H s₀ _).symm
+    _ = S (α.convolutionL1With μ M hM_cont hM_norm f g) := (Set.setIntegralLp_apply s hμs _).symm
+    _ = ∫ r : G, S (Lp.modulationOp μ ENNReal.one_ne_top M hM_cont hM_norm r
+          ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g))) ∂μ := by
+        rw [α.convolutionL1With_apply, ← S.integral_comp_comm hint]
+    _ = ∫ r : G, ∫ x in s, M r (r⁻¹ * x) (f r * α r (g (r⁻¹ * x))) ∂μ ∂μ := by
+        refine integral_congr_ae (.of_forall fun r => ?_)
+        dsimp only [S]
+        rw [Set.setIntegralLp_apply]
+        refine integral_congr_ae (ae_restrict_of_ae ?_)
+        filter_upwards
+          [Lp.coeFn_modulationOp μ ENNReal.one_ne_top M hM_cont hM_norm r
+            ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g)),
+          (ContinuousLinearMap.mul ℂ A (f r)).coeFn_compLp (α.translateLp μ 1 r g),
+          α.coeFn_translateLp r g] with x h₀ h₁ h₂
+        rw [h₀, h₁, ContinuousLinearMap.mul_apply', h₂]
+    _ = ∫ r : H, ∫ x in s, M (r : G) ((r : G)⁻¹ * x)
+          (f (r : G) * α (r : G) (g ((r : G)⁻¹ * x))) ∂μ ∂ν := hS
+    _ = ∫ r : H, ∫ x in s₀, G₂ (x, r) ∂ν ∂ν := by
+        refine integral_congr_ae (.of_forall fun r => ?_)
+        exact setIntegral_image_openSubgroup H s₀ _
+    _ = ∫ x in s₀, ∫ r : H, G₂ (x, r) ∂ν ∂ν :=
+        (integral_integral_swap (hG₂_int hνs₀)).symm
+    _ = ∫ x in s₀, ∫ r : G, M r (r⁻¹ * (x : G))
+          (f r * α r (g (r⁻¹ * (x : G)))) ∂μ ∂ν := by
+        refine integral_congr_ae (.of_forall fun x => (houter x).symm)
+
+omit [T2Space G] in
+private theorem coeFn_convolutionL1With_ae_restrict_compl
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1) (f g : Lp A 1 μ) (H : OpenSubgroup G)
+    (hf_off : (f : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0)
+    (hg_off : (g : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0)
+    (hconv_off :
+      (α.convolutionL1With μ M hM_cont hM_norm f g : G → A) =ᵐ[μ.restrict (H : Set G)ᶜ] 0) :
+    α.convolutionL1With μ M hM_cont hM_norm f g =ᵐ[μ.restrict (H : Set G)ᶜ] fun s =>
+      ∫ r, M r (r⁻¹ * s) (f r * α r (g (r⁻¹ * s))) ∂μ := by
+  have hH_meas : MeasurableSet (H : Set G) := H.isOpen.measurableSet
+  filter_upwards [hconv_off, ae_restrict_mem hH_meas.compl] with x hx₁ hxH
+  rw [hx₁, Pi.zero_apply]
+  symm
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [(ae_restrict_iff' hH_meas.compl).1 hf_off,
+    (Measure.quasiMeasurePreserving_inv_mul_of_regular μ x).ae
+      ((ae_restrict_iff' hH_meas.compl).1 hg_off)] with r hfr hgr
+  by_cases hr : r ∈ (H : Set G)
+  · have hrx : r⁻¹ * x ∉ (H : Set G) := fun h => hxH (by simpa using H.mul_mem hr h)
+    simp [hgr hrx]
+  · simp [hfr hr]
+
+/-- **Pointwise representation of `CStarAction.convolutionL1With` on regular Haar groups.**
+On a locally compact Hausdorff group with a regular Haar measure `μ` (without σ-compactness or
+second countability), for any strongly continuous contractive operator field
+`M : G → G → A →L[ℂ] A` and `f, g : Lp A 1 μ`, `α.convolutionL1With μ M hM_cont hM_norm f g`
+agrees `μ`-almost everywhere with the pointwise integral
+`s ↦ ∫ r, M r (r⁻¹ * s) (f r * α r (g (r⁻¹ * s))) ∂μ`. -/
+theorem coeFn_convolutionL1With
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1) (f g : Lp A 1 μ) :
+    α.convolutionL1With μ M hM_cont hM_norm f g =ᵐ[μ] fun s =>
+      ∫ r, M r (r⁻¹ * s) (f r * α r (g (r⁻¹ * s))) ∂μ := by
+  obtain ⟨H, hH, hFH⟩ := exists_openSubgroup_isSigmaCompact_forall_ae_eq_zero
+    (ι := Fin 3) (μ := μ)
+    (f := ![(f : G → A), (g : G → A),
+      (α.convolutionL1With μ M hM_cont hM_norm f g : G → A)])
+    fun i => by fin_cases i <;> exact (L1.integrable_coeFn _).aefinStronglyMeasurable
+  exact ae_of_ae_restrict_of_ae_restrict_compl (H : Set G)
+    (α.coeFn_convolutionL1With_ae_restrict_openSubgroup M hM_cont hM_norm f g hH
+      (hFH 0) (hFH 1) (hFH 2))
+    (α.coeFn_convolutionL1With_ae_restrict_compl M hM_cont hM_norm f g H
+      (hFH 0) (hFH 1) (hFH 2))
+
+/-- Representative-independent almost-everywhere formula for `CStarAction.convolutionL1With` against
+a regular Haar measure on a locally compact Hausdorff group. -/
+theorem coeFn_convolutionL1With_of_ae_eq
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1)
+    {f₀ g₀ : G → A} {f g : Lp A 1 μ} (hf₀ : f =ᵐ[μ] f₀) (hg₀ : g =ᵐ[μ] g₀) :
+    α.convolutionL1With μ M hM_cont hM_norm f g =ᵐ[μ] fun s =>
+      ∫ r, M r (r⁻¹ * s) (f₀ r * α r (g₀ (r⁻¹ * s))) ∂μ := by
+  filter_upwards [α.coeFn_convolutionL1With M hM_cont hM_norm f g] with s hs
+  refine hs.trans (integral_congr_ae ?_)
+  filter_upwards [hf₀, (Measure.quasiMeasurePreserving_inv_mul_of_regular μ s).ae hg₀]
+    with r hrf hrg
+  rw [hrf, hrg]
+
+/-- Almost-everywhere formula for `CStarAction.convolutionL1With` applied to the `L¹` classes of two
+integrable functions `f₀` and `g₀` against a regular Haar measure on a locally compact Hausdorff
+group. -/
+theorem convolutionL1With_toL1_ae_eq
+    (M : G → G → A →L[ℂ] A)
+    (hM_cont : ∀ v : A, Continuous fun q : G × G => M q.1 q.2 v)
+    (hM_norm : ∀ r t, ‖M r t‖ ≤ 1)
+    {f₀ g₀ : G → A} (hf₀ : Integrable f₀ μ) (hg₀ : Integrable g₀ μ) :
+    α.convolutionL1With μ M hM_cont hM_norm (hf₀.toL1 f₀) (hg₀.toL1 g₀) =ᵐ[μ] fun s =>
+      ∫ r, M r (r⁻¹ * s) (f₀ r * α r (g₀ (r⁻¹ * s))) ∂μ :=
+  α.coeFn_convolutionL1With_of_ae_eq M hM_cont hM_norm hf₀.coeFn_toL1 hg₀.coeFn_toL1
+
+/-- Representative-independent almost-everywhere formula for `CStarAction.convolutionL1` against a
+regular Haar measure on a locally compact Hausdorff group. -/
+theorem coeFn_convolutionL1_of_ae_eq {f₀ g₀ : G → A} {f g : Lp A 1 μ}
+    (hf₀ : f =ᵐ[μ] f₀) (hg₀ : g =ᵐ[μ] g₀) :
+    α.convolutionL1 μ f g =ᵐ[μ] fun s => ∫ r, f₀ r * α r (g₀ (r⁻¹ * s)) ∂μ := by
+  simpa [convolutionL1With_id] using
+    α.coeFn_convolutionL1With_of_ae_eq (fun _ _ => .id ℂ A) (fun _ => continuous_const)
+      (fun _ _ => ContinuousLinearMap.norm_id_le) hf₀ hg₀
+
+end PointwiseConvolution
+
+end RegularHaar
 
 end TauCeti.CStarAction

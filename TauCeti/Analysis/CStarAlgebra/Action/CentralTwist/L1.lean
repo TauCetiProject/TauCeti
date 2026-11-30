@@ -23,26 +23,28 @@ Here we construct the concrete cocycle-twisted operations on `Lp A 1 μ` and pro
 multiplication and star on `Completion (TwistedConvolutionAlgebra ω μ)` across `completionEquivL1`:
 
 * `CentralCocycle.convolutionModulationOp` and `CentralCocycle.convolutionL1`: cocycle-twisted
-  `L¹` convolution on `Lp A 1 μ`, defined for any left-invariant Borel measure finite on compact
-  sets and inner regular on finite-measure sets on a weakly locally compact topological group
-  (without `LocallyCompactSpace` or Haar full support) by specializing
-  `CStarAction.convolutionL1With` to `(r, t) ↦ (ω.value r t : 𝓜(ℂ, A)).snd`. We also provide
-  representative-independent formulas (`convolutionL1_eq_integral_of_ae_eq`, `convolutionL1_toL1`,
-  `convolutionL1_toLp_ae_eq`), associativity, submultiplicativity, the trivial-cocycle reduction
-  `one_convolutionL1`, and—for regular Haar measures on locally compact Hausdorff groups—pointwise
-  a.e. convolution formulas for arbitrary `L¹` classes and integrable representatives
-  (`coeFn_convolutionL1`, `coeFn_convolutionL1_of_ae_eq`, `convolutionL1_toL1_ae_eq`).
+  `L¹` convolution on `Lp A 1 μ`, defined against any locally finite left-invariant Borel measure
+  inner regular on finite-measure sets (`[IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]`
+  `[μ.IsMulLeftInvariant]`, without weak local compactness, `LocallyCompactSpace`, or Haar full
+  support) by specializing `CStarAction.convolutionL1With` to
+  `(r, t) ↦ (ω.value r t : 𝓜(ℂ, A)).snd`. We also provide representative-independent formulas
+  (`convolutionL1_eq_integral_of_ae_eq`, `convolutionL1_toL1`, `convolutionL1_toLp_ae_eq`),
+  submultiplicativity, the trivial-cocycle reduction `one_convolutionL1`, and—under
+  `[WeaklyLocallyCompactSpace G]`—comparison with `completionEquivL1` and associativity
+  (`convolutionL1_assoc`).
 * `CentralCocycle.invFstOp` and `CentralCocycle.involutionL1`: cocycle-twisted `L¹` involution on
   `Lp A 1 μ` as a conjugate-linear isometric equivalence for locally compact `G` with a
   left-invariant Borel measure finite on compact sets and inner regular for compact sets on
   finite-measure sets (`IsFiniteMeasureOnCompacts μ`, `μ.InnerRegularCompactLTTop`,
   `μ.IsMulLeftInvariant`), reversing `convolutionL1`, agreeing with `star` on
   `Completion (TwistedConvolutionAlgebra ω μ)` and `C_c(G, A)`, reducing to
-  `CStarAction.twistedInvolutionL1` at `ω = 1`, factoring via `invFstOp` over
+  `CStarAction.twistedInvolutionL1` at `ω = 1`, and factoring via `invFstOp` over
   `α.twistedInvolutionL1` (`involutionL1_eq_invFstOp_twistedInvolutionL1`,
-  `coeFn_involutionL1_eq_twistedInvolutionL1`), and represented almost everywhere for a regular
-  Haar measure by `s ↦ c(s) • (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f s⁻¹)))`
-  (`coeFn_involutionL1`, `coeFn_involutionL1_of_ae_eq`, `involutionL1_toL1_ae_eq`).
+  `coeFn_involutionL1_eq_twistedInvolutionL1`).
+
+Pointwise almost-everywhere integral and modular-weight formulas for `convolutionL1` and
+`involutionL1` against regular Haar measures live in
+`TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Pointwise`.
 
 ## References
 
@@ -64,13 +66,13 @@ namespace TauCeti.CStarAction
 section ConvolutionL1
 
 variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [WeaklyLocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [NonUnitalCStarAlgebra A]
+  [MeasurableSpace G] [BorelSpace G] [NonUnitalCStarAlgebra A]
   {α : CStarAction G A} (ω : CentralCocycle α) {μ : Measure G}
-  [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]
+  [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]
 
 namespace CentralCocycle
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- Pointwise left multiplication on `Lp A 1 μ` by the cocycle modulation slice
 `s ↦ (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd`. -/
 def convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G) :
@@ -79,7 +81,7 @@ def convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : 
     (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
     (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) r
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- `CentralCocycle.convolutionModulationOp` acts almost everywhere by
 `s ↦ (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (u s)`. -/
 theorem coeFn_convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G)
@@ -89,25 +91,25 @@ theorem coeFn_convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLT
     (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
     (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) r u
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- `CentralCocycle.convolutionModulationOp` preserves the `L¹` norm of every element. -/
 @[simp]
 theorem norm_convolutionModulationOp_apply (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G)
     (u : Lp A 1 μ) :
     ‖ω.convolutionModulationOp μ r u‖ = ‖u‖ := by
-  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
+  simp only [L1.norm_eq_integral_norm]
   refine integral_congr_ae ?_
   filter_upwards [ω.coeFn_convolutionModulationOp μ r u] with s hs
   rw [hs, DoubleCentralizer.norm_unitary_snd]
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- Each operator `CentralCocycle.convolutionModulationOp μ r` has operator norm at most `1`. -/
 theorem norm_convolutionModulationOp_le (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G) :
     ‖ω.convolutionModulationOp μ r‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
     rw [ω.norm_convolutionModulationOp_apply μ r u, one_mul]
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- For the trivial cocycle `1`, `CentralCocycle.convolutionModulationOp` is the identity operator
 on `Lp A 1 μ`. -/
 @[simp]
@@ -118,7 +120,7 @@ theorem one_convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTo
   filter_upwards [(1 : CentralCocycle α).coeFn_convolutionModulationOp μ r u] with s hs
   simpa using hs
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+omit [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- At `r = 1`, `CentralCocycle.convolutionModulationOp` reduces to the identity operator on
 `Lp A 1 μ`. -/
 @[simp]
@@ -129,10 +131,9 @@ theorem convolutionModulationOp_one (μ : Measure G) [μ.InnerRegularCompactLTTo
   filter_upwards [ω.coeFn_convolutionModulationOp μ 1 u] with s hs
   simpa using hs
 
-/-- The `Lp A 1 μ`-valued integrand of cocycle-twisted `L¹` convolution is Bochner integrable on
-a weakly locally compact topological group against any left-invariant Borel measure finite on
-compact sets and inner regular on finite-measure sets, without `LocallyCompactSpace` or Haar full
-support. -/
+/-- The `Lp A 1 μ`-valued integrand of cocycle-twisted `L¹` convolution is Bochner integrable
+against any locally finite left-invariant Borel measure inner regular on finite-measure sets,
+without weak local compactness, `LocallyCompactSpace`, or Haar full support. -/
 theorem integrable_mul_translateLp {f : G → A} (hf : Integrable f μ) (g : Lp A 1 μ) :
     Integrable (fun r => ω.convolutionModulationOp μ r
       ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g))) μ :=
@@ -147,6 +148,15 @@ def convolutionL1 : Lp A 1 μ →L[ℂ] Lp A 1 μ →L[ℂ] Lp A 1 μ :=
   α.convolutionL1With μ (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
     (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
     (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _)
+
+/-- `CentralCocycle.convolutionL1` is `CStarAction.convolutionL1With` for the cocycle right
+multiplier field. -/
+theorem convolutionL1_eq_convolutionL1With :
+    ω.convolutionL1 μ =
+      α.convolutionL1With μ (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+        (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+        (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) := by
+  rw [convolutionL1]
 
 /-- The defining `Lp A 1 μ`-valued Bochner integral for cocycle-twisted `L¹` convolution. -/
 theorem convolutionL1_apply (f g : Lp A 1 μ) :
@@ -221,9 +231,16 @@ namespace TwistedConvolutionAlgebra
 theorem toL1_mul (f g : TwistedConvolutionAlgebra ω μ) :
     CompactlySupportedL1.toL1 ℂ (f * g) =
       ω.convolutionL1 μ (CompactlySupportedL1.toL1 ℂ f) (CompactlySupportedL1.toL1 ℂ g) := by
-  rw [CompactlySupportedL1.toL1_eq_toLp ℂ, CompactlySupportedL1.toL1_eq_toLp ℂ,
-    CompactlySupportedL1.toL1_eq_toLp ℂ]
+  simp only [CompactlySupportedL1.toL1_eq_toLp ℂ]
   simpa only [toFun_mul] using (ω.convolutionL1_toLp (μ := μ) f.toFun g.toFun).symm
+
+end TwistedConvolutionAlgebra
+
+section CompletionMul
+
+variable [WeaklyLocallyCompactSpace G]
+
+namespace TwistedConvolutionAlgebra
 
 /-- `completionEquivL1` intertwines multiplication in the abstract cocycle-twisted `L¹` completion
 with `CentralCocycle.convolutionL1` on `Lp A 1 μ`. -/
@@ -231,13 +248,10 @@ with `CentralCocycle.convolutionL1` on `Lp A 1 μ`. -/
 theorem completionEquivL1_mul (x y : Completion (TwistedConvolutionAlgebra ω μ)) :
     CompactlySupportedL1.completionEquivL1 ω A μ ℂ (x * y) =
       ω.convolutionL1 μ (CompactlySupportedL1.completionEquivL1 ω A μ ℂ x)
-        (CompactlySupportedL1.completionEquivL1 ω A μ ℂ y) := by
-  induction x, y using Completion.induction_on₂ with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih f g =>
-    rw [← Completion.coe_mul', CompactlySupportedL1.completionEquivL1_coe,
-      CompactlySupportedL1.completionEquivL1_coe, CompactlySupportedL1.completionEquivL1_coe,
-      toL1_mul]
+        (CompactlySupportedL1.completionEquivL1 ω A μ ℂ y) :=
+  CompactlySupportedL1.completionEquivL1_mul (tag := ω) (𝕜 := ℂ)
+    (fun f g => ω.convolutionL1 μ f g) (ω.convolutionL1 μ).continuous₂
+    (TwistedConvolutionAlgebra.toL1_mul (ω := ω) (μ := μ)) x y
 
 /-- `(completionEquivL1 ω A μ ℂ).symm` sends `CentralCocycle.convolutionL1` on `Lp A 1 μ` to
 multiplication in `Completion (TwistedConvolutionAlgebra ω μ)`. -/
@@ -245,10 +259,10 @@ multiplication in `Completion (TwistedConvolutionAlgebra ω μ)`. -/
 theorem completionEquivL1_symm_convolutionL1 (f g : Lp A 1 μ) :
     (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm (ω.convolutionL1 μ f g) =
       (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f *
-        (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm g := by
-  apply (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).injective
-  rw [LinearIsometryEquiv.apply_symm_apply, completionEquivL1_mul,
-    LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
+        (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm g :=
+  CompactlySupportedL1.completionEquivL1_symm_mul (tag := ω) (𝕜 := ℂ)
+    (fun f g => ω.convolutionL1 μ f g) (ω.convolutionL1 μ).continuous₂
+    (TwistedConvolutionAlgebra.toL1_mul (ω := ω) (μ := μ)) f g
 
 end TwistedConvolutionAlgebra
 
@@ -257,9 +271,16 @@ namespace CentralCocycle
 /-- Cocycle-twisted `L¹` convolution is associative on `Lp A 1 μ`. -/
 theorem convolutionL1_assoc (f g h : Lp A 1 μ) :
     ω.convolutionL1 μ (ω.convolutionL1 μ f g) h =
-      ω.convolutionL1 μ f (ω.convolutionL1 μ g h) := by
-  apply (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm.injective
-  simp only [TwistedConvolutionAlgebra.completionEquivL1_symm_convolutionL1, mul_assoc]
+      ω.convolutionL1 μ f (ω.convolutionL1 μ g h) :=
+  CompactlySupportedL1.mulL1_assoc (tag := ω) (𝕜 := ℂ) (fun f g => ω.convolutionL1 μ f g)
+    (ω.convolutionL1 μ).continuous₂ (TwistedConvolutionAlgebra.toL1_mul (ω := ω) (μ := μ))
+    (fun _ _ _ => mul_assoc _ _ _) f g h
+
+end CentralCocycle
+
+end CompletionMul
+
+namespace CentralCocycle
 
 /-- For the trivial cocycle `1`, `CentralCocycle.convolutionL1` coincides with
 `CStarAction.convolutionL1`. -/
@@ -285,8 +306,7 @@ namespace CentralCocycle
 /-- **Cocycle-twisted `L¹` involution** on `Lp A 1 μ`, transported from the isometric `⋆`-operation
 on `Completion (TwistedConvolutionAlgebra ω μ)` across `completionEquivL1`. -/
 def involutionL1 : Lp A 1 μ ≃ₗᵢ⋆[ℂ] Lp A 1 μ :=
-  ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm.trans (starₗᵢ ℂ)).trans
-    (CompactlySupportedL1.completionEquivL1 ω A μ ℂ)
+  CompactlySupportedL1.starL1 ω A μ ℂ
 
 end CentralCocycle
 
@@ -299,27 +319,24 @@ namespace TwistedConvolutionAlgebra
 @[simp]
 theorem completionEquivL1_star (x : Completion (TwistedConvolutionAlgebra ω μ)) :
     CompactlySupportedL1.completionEquivL1 ω A μ ℂ (star x) =
-      ω.involutionL1 μ (CompactlySupportedL1.completionEquivL1 ω A μ ℂ x) := by
-  simp only [CentralCocycle.involutionL1, LinearIsometryEquiv.trans_apply,
-    LinearIsometryEquiv.symm_apply_apply, starₗᵢ_apply]
+      ω.involutionL1 μ (CompactlySupportedL1.completionEquivL1 ω A μ ℂ x) :=
+  CompactlySupportedL1.completionEquivL1_starL1 x
 
 /-- `(completionEquivL1 ω A μ ℂ).symm` sends `CentralCocycle.involutionL1` on `Lp A 1 μ` to `star`
 in `Completion (TwistedConvolutionAlgebra ω μ)`. -/
 @[simp]
 theorem completionEquivL1_symm_involutionL1 (f : Lp A 1 μ) :
     (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm (ω.involutionL1 μ f) =
-      star ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f) := by
-  simp only [CentralCocycle.involutionL1, LinearIsometryEquiv.trans_apply,
-    LinearIsometryEquiv.symm_apply_apply, starₗᵢ_apply]
+      star ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f) :=
+  CompactlySupportedL1.completionEquivL1_symm_starL1 f
 
 /-- `CompactlySupportedL1.toL1 ℂ` intertwines `star` on `TwistedConvolutionAlgebra ω μ` with
 `CentralCocycle.involutionL1` on `Lp A 1 μ`. -/
 @[simp]
 theorem toL1_star (f : TwistedConvolutionAlgebra ω μ) :
     CompactlySupportedL1.toL1 ℂ (star f) =
-      ω.involutionL1 μ (CompactlySupportedL1.toL1 ℂ f) := by
-  rw [← CompactlySupportedL1.completionEquivL1_coe, Completion.coe_star,
-    completionEquivL1_star, CompactlySupportedL1.completionEquivL1_coe]
+      ω.involutionL1 μ (CompactlySupportedL1.toL1 ℂ f) :=
+  CompactlySupportedL1.toL1_starL1 f
 
 end TwistedConvolutionAlgebra
 
@@ -347,7 +364,7 @@ omit [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvaria
 @[simp]
 theorem norm_invFstOp_apply (u : Lp A 1 μ) :
     ‖ω.invFstOp μ u‖ = ‖u‖ := by
-  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
+  simp only [L1.norm_eq_integral_norm]
   refine integral_congr_ae ?_
   filter_upwards [ω.coeFn_invFstOp u] with s hs
   rw [hs, DoubleCentralizer.norm_unitary_fst]
@@ -383,27 +400,22 @@ theorem involutionL1_toLp (f : C_c(G, A)) :
 /-- Cocycle-twisted `L¹` involution is involutive on `Lp A 1 μ`. -/
 @[simp]
 theorem involutionL1_involutionL1 (f : Lp A 1 μ) :
-    ω.involutionL1 μ (ω.involutionL1 μ f) = f := by
-  simp only [involutionL1, LinearIsometryEquiv.trans_apply,
-    LinearIsometryEquiv.symm_apply_apply, starₗᵢ_apply, star_star,
-    LinearIsometryEquiv.apply_symm_apply]
+    ω.involutionL1 μ (ω.involutionL1 μ f) = f :=
+  CompactlySupportedL1.starL1_starL1 f
 
 /-- `ω.involutionL1 μ` is its own inverse as a conjugate-linear isometric equivalence. -/
 @[simp]
 theorem involutionL1_symm :
     (ω.involutionL1 μ).symm = ω.involutionL1 μ :=
-  LinearIsometryEquiv.ext fun f =>
-    (LinearIsometryEquiv.symm_apply_eq _).2 (ω.involutionL1_involutionL1 f).symm
+  CompactlySupportedL1.starL1_symm
 
 /-- The cocycle-twisted `L¹` involution reverses cocycle-twisted `L¹` convolution. -/
 theorem involutionL1_convolutionL1 (f g : Lp A 1 μ) :
     ω.involutionL1 μ (ω.convolutionL1 μ f g) =
-      ω.convolutionL1 μ (ω.involutionL1 μ g) (ω.involutionL1 μ f) := by
-  apply (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm.injective
-  simp only [TwistedConvolutionAlgebra.completionEquivL1_symm_involutionL1,
-    TwistedConvolutionAlgebra.completionEquivL1_symm_convolutionL1]
-  exact star_mul ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f)
-    ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm g)
+      ω.convolutionL1 μ (ω.involutionL1 μ g) (ω.involutionL1 μ f) :=
+  CompactlySupportedL1.starL1_mul (tag := ω) (𝕜 := ℂ) (fun f g => ω.convolutionL1 μ f g)
+    (ω.convolutionL1 μ).continuous₂ (TwistedConvolutionAlgebra.toL1_mul (ω := ω) (μ := μ))
+    (fun _ _ => star_mul _ _) f g
 
 /-- On `Lp A 1 μ`, `ω.involutionL1` factors through `ω.invFstOp μ` composed with
 `α.twistedInvolutionL1 μ`, without requiring Haar full support or regularity. -/
@@ -446,84 +458,5 @@ theorem one_involutionL1 (f : Lp A 1 μ) :
 end CentralCocycle
 
 end InvolutionL1
-
-section RegularHaar
-
-variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [NonUnitalCStarAlgebra A]
-  {α : CStarAction G A} (ω : CentralCocycle α) {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
-
-namespace CentralCocycle
-
-/-- For a regular Haar measure, the cocycle-twisted `L¹` involution is represented almost
-everywhere by
-`s ↦ ((Measure.modularCharacter s : ℝ) : ℂ) • (star (ω.value s s⁻¹)).fst (α s (star (f s⁻¹)))`. -/
-theorem coeFn_involutionL1 (f : Lp A 1 μ) :
-    ω.involutionL1 μ f =ᵐ[μ] fun s =>
-      ((Measure.modularCharacter s : ℝ) : ℂ) •
-        (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f s⁻¹))) := by
-  filter_upwards [ω.coeFn_involutionL1_eq_twistedInvolutionL1 f,
-    α.coeFn_twistedInvolutionL1 f] with s h₁ h₂
-  rw [h₁, h₂, ← Complex.coe_smul, map_smul]
-
-/-- Representative-independent almost-everywhere formula for `ω.involutionL1 μ f` against a
-regular Haar measure. -/
-theorem coeFn_involutionL1_of_ae_eq {f₀ : G → A} {f : Lp A 1 μ} (hf₀ : f =ᵐ[μ] f₀) :
-    ω.involutionL1 μ f =ᵐ[μ] fun s =>
-      ((Measure.modularCharacter s : ℝ) : ℂ) •
-        (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f₀ s⁻¹))) := by
-  filter_upwards [ω.coeFn_involutionL1 f,
-    (Measure.quasiMeasurePreserving_inv_of_regular μ).ae hf₀] with s h₁ h₂
-  rw [h₁, h₂]
-
-/-- Almost-everywhere formula for `ω.involutionL1` applied to the `L¹` class of an integrable
-function `f₀` against a regular Haar measure. -/
-theorem involutionL1_toL1_ae_eq {f₀ : G → A} (hf₀ : Integrable f₀ μ) :
-    ω.involutionL1 μ (hf₀.toL1 f₀) =ᵐ[μ] fun s =>
-      ((Measure.modularCharacter s : ℝ) : ℂ) •
-        (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f₀ s⁻¹))) :=
-  ω.coeFn_involutionL1_of_ae_eq hf₀.coeFn_toL1
-
-section PointwiseConvolution
-
-variable [T2Space G]
-
-/-- **Pointwise representation of `CentralCocycle.convolutionL1` on regular Haar groups.**
-On a locally compact Hausdorff group with a regular Haar measure `μ` (without σ-compactness or
-second countability), for `f, g : Lp A 1 μ`, `ω.convolutionL1 μ f g` agrees `μ`-almost everywhere
-with the pointwise cocycle-twisted convolution integral
-`s ↦ ∫ r, (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (f r * α r (g (r⁻¹ * s))) ∂μ`. -/
-theorem coeFn_convolutionL1 (f g : Lp A 1 μ) :
-    ω.convolutionL1 μ f g =ᵐ[μ] fun s =>
-      ∫ r, (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (f r * α r (g (r⁻¹ * s))) ∂μ :=
-  α.coeFn_convolutionL1With (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
-    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
-    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) f g
-
-/-- Representative-independent almost-everywhere formula for `ω.convolutionL1 μ f g` against a
-regular Haar measure on a locally compact Hausdorff group. -/
-theorem coeFn_convolutionL1_of_ae_eq {f₀ g₀ : G → A} {f g : Lp A 1 μ}
-    (hf₀ : f =ᵐ[μ] f₀) (hg₀ : g =ᵐ[μ] g₀) :
-    ω.convolutionL1 μ f g =ᵐ[μ] fun s =>
-      ∫ r, (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (f₀ r * α r (g₀ (r⁻¹ * s))) ∂μ :=
-  α.coeFn_convolutionL1With_of_ae_eq (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
-    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
-    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) hf₀ hg₀
-
-/-- Almost-everywhere formula for `ω.convolutionL1` applied to the `L¹` classes of two integrable
-functions `f₀` and `g₀` against a regular Haar measure on a locally compact Hausdorff group. -/
-theorem convolutionL1_toL1_ae_eq {f₀ g₀ : G → A} (hf₀ : Integrable f₀ μ)
-    (hg₀ : Integrable g₀ μ) :
-    ω.convolutionL1 μ (hf₀.toL1 f₀) (hg₀.toL1 g₀) =ᵐ[μ] fun s =>
-      ∫ r, (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (f₀ r * α r (g₀ (r⁻¹ * s))) ∂μ :=
-  α.convolutionL1With_toL1_ae_eq (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
-    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
-    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) hf₀ hg₀
-
-end PointwiseConvolution
-
-end CentralCocycle
-
-end RegularHaar
 
 end TauCeti.CStarAction

@@ -171,8 +171,6 @@ private theorem regularUnitary_mul_coefficient (s : G) (a : A) :
   simpa only [regularTwist, mul_inv_rev, inv_inv, mul_apply,
     mul_apply_eq_comp] using congrArg (fun T : H →L[ℂ] H => T (ξ (s⁻¹ * r))) he
 
-variable [WeaklyLocallyCompactSpace G]
-
 private theorem continuous_regularUnitary_apply (ξ : Lp H 2 μ) :
     Continuous fun s => (regularUnitary α ω ρ hρ μ s : Lp H 2 μ →L[ℂ] Lp H 2 μ) ξ := by
   apply AddMonoidHomClass.continuous_apply_of_bound

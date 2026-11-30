@@ -324,9 +324,9 @@ on a locally compact topological group, `P.integratedOperatorBochnerL1 μ` sends
 theorem integratedOperatorBochnerL1_twistedInvolutionL1 [LocallyCompactSpace G] (f : Lp A 1 μ) :
     P.integratedOperatorBochnerL1 μ (α.twistedInvolutionL1 μ f) =
       star (P.integratedOperatorBochnerL1 μ f) := by
-  rw [← P.integratedOperatorL1_completionEquivL1_symm,
-    ConvolutionAlgebra.completionEquivL1_symm_twistedInvolutionL1, P.integratedOperatorL1_star,
-    P.integratedOperatorL1_completionEquivL1_symm]
+  rw [← P.integratedOperatorL1_completionEquivL1_symm (α.twistedInvolutionL1 μ f),
+    ConvolutionAlgebra.completionEquivL1_symm_twistedInvolutionL1, P.integratedOperatorL1_star]
+  simp only [P.integratedOperatorL1_completionEquivL1_symm]
 
 end CompletionComparison
 
