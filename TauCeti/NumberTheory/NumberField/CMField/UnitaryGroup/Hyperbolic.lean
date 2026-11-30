@@ -97,8 +97,9 @@ private theorem val_hyperbolicFrameInf :
 private theorem val_inv_hyperbolicFrameInf :
     (↑(hyperbolicFrameInf (E := E) p)⁻¹ : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
       star (invSqrtTwo E) • (PD p (InfiniteAdeleRing E))ᵀ :=
-  -- `Units.mkOfMulEqOne` stores the supplied right inverse directly in the `inv` field.
-  rfl
+  Units.inv_eq_of_mul_eq_one_right <| by
+    rw [val_hyperbolicFrameInf, ← conjTranspose_hyperbolicFrameInfMat]
+    exact hyperbolicFrameInfMat_mul_conjTranspose p
 
 /-! ### The finite frame of the hyperbolic space -/
 
@@ -144,8 +145,9 @@ private theorem val_inv_hyperbolicFrameFin {c ε : 𝔸ᶠ[E]} (hc : star c * c 
     (hε : ε + star ε = 1) :
     (↑(hyperbolicFrameFin (p := p) hc hε)⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
       hyperbolicFrameFinInvMat c ε :=
-  -- `Units.mkOfMulEqOne` stores the supplied right inverse directly in the `inv` field.
-  rfl
+  Units.inv_eq_of_mul_eq_one_right <| by
+    rw [val_hyperbolicFrameFin]
+    exact mul_eq_one_comm.mp (hyperbolicFrameFinInvMat_mul hc hε)
 
 /-! ### The framed hyperbolic space -/
 

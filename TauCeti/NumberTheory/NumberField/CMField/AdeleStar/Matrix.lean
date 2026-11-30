@@ -75,8 +75,14 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
         Mwᴴ * Mw = 1 := by
   let ψ (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
     (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hψ (w : InfinitePlace E) (a : InfiniteAdeleRing E) : ψ w (star a) = star (ψ w a) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply a w
+  have hψ_apply (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
+      ψ w a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
+    rw [RingHom.comp_apply]
+    exact congrArg (InfinitePlace.Completion.extensionEmbedding w)
+      (Pi.evalRingHom_apply (fun v : InfinitePlace E ↦ v.Completion) w a)
+  have hψ (w : InfinitePlace E) (a : InfiniteAdeleRing E) : ψ w (star a) = star (ψ w a) := by
+    rw [hψ_apply, hψ_apply]
+    exact InfiniteAdeleRing.extensionEmbedding_star_apply a w
   have hmap (w : InfinitePlace E) :
       (Mᴴ * M).map (ψ w) =
         (M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w))ᴴ *
@@ -84,8 +90,7 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
     rw [Matrix.map_mul, Matrix.conjTranspose_map (ψ w) (hψ w)]
     have hM : M.map (ψ w) = M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
       ext i j
-      exact congrArg (InfinitePlace.Completion.extensionEmbedding w)
-        (Pi.evalRingHom_apply (fun v : InfinitePlace E ↦ v.Completion) w (M i j))
+      simp only [Matrix.map_apply, hψ_apply]
     rw [hM]
   constructor
   · intro h w
@@ -99,7 +104,7 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
     have h1 : (1 : Matrix n n (InfiniteAdeleRing E)).map (ψ w) = 1 :=
       Matrix.map_one _ (map_zero _) (map_one _)
     rw [← h1] at hij
-    exact hij
+    simpa only [Matrix.map_apply, hψ_apply] using hij
 
 end Matrix
 
