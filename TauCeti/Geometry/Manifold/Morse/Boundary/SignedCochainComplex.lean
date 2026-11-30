@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.LinearAlgebra.Finsupp.IntLinearMap
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The integral Morse cochain complex
@@ -42,6 +43,16 @@ and under the Morse–Smale condition, it is the mod-two Morse cochain complex
 
 The cochains, and so the Morse cohomology, vanish above the dimension of `M`.
 
+**Cochains as linear forms on all Morse chains.** For a commutative ring `R`, an integral cochain
+of index `i` extends to the `R`-linear form on all Morse chains with coefficients in `R` which
+vanishes on the critical points of other indices (`TauCeti.signedMorseCochainExtension`), and an
+`R`-linear form on all Morse chains restricts to an integral cochain of each index
+(`TauCeti.signedMorseCochainRestriction`); restriction undoes extension. Both intertwine the
+coboundary `δa = a ∘ ∂` with the total boundary with coefficients in `R`. Products of cochains,
+such as the cup product of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`, are built from products of
+linear forms on all Morse chains through them.
+
 ## Main declarations
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -64,6 +75,17 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   is the mod-two Morse cochain complex, with the value lemmas
   `IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex_hom_f_apply_single` and
   `IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex_inv_f_apply_single`.
+
+In the namespace `TauCeti`:
+
+* `signedMorseCochainExtension`, `signedMorseCochainRestriction`: integral cochains as linear forms
+  on all Morse chains, and back, with
+  `signedMorseCochainRestriction_signedMorseCochainExtension`.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `signedMorseCochainExtension_comp_signedMorseBoundaryAt`,
+  `signedMorseCochainRestriction_comp_signedMorseBoundaryAt`: compatibility with the coboundary.
 
 ## References
 
@@ -343,6 +365,164 @@ theorem signedMorseCochainComplexIsoMorseCochainComplex_inv_f_apply_single (h : 
   Finsupp.intLinearMapEquivModuleCat_symm_apply_single φ p k
 
 end IsMorseSmale
+
+end IsAdaptedPseudoGradient
+
+/-! ### Cochains as linear forms on all Morse chains -/
+
+section Extension
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+
+variable {R : Type v} [CommRing R]
+
+variable (f R) in
+/-- **An integral Morse cochain as a linear form on all Morse chains.** For a commutative ring
+`R`, an additive map `a` from the integral Morse chains of index `i` to `R`, extended to the
+`R`-linear form on all Morse chains with coefficients in `R` whose value on a chain is the value of
+`a` on its part of index `i` (`TauCeti.signedMorseCochainExtension_apply`): it takes the value
+`a p` at a critical point `p` of index `i` and vanishes at the critical points of other indices. -/
+noncomputable def signedMorseCochainExtension (i : ℕ) :
+    (({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) →ₗ[R]
+      ((criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R) :=
+  LinearMap.lcomp R R (Finsupp.lsubtypeDomain
+      {p : criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f p = i}) ∘ₗ
+    (Finsupp.intLinearMapEquiv _ R R).toLinearMap
+
+/-- The value of the extension of an integral cochain `a` of index `i` on a chain `c` is the value
+of the `R`-linear form associated with `a` on the part of index `i` of `c`. -/
+theorem signedMorseCochainExtension_apply (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R)
+    (c : criticalPoints 𝓘(ℝ, E) f →₀ R) :
+    signedMorseCochainExtension f R i a c = Finsupp.intLinearMapEquiv _ R R a
+      (c.subtypeDomain fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p = i) :=
+  (rfl)
+
+/-- The extension of an integral cochain `a` of index `i` takes at `r • q`, for a critical point
+`q` of index `i`, the value `r * a q`. -/
+@[simp]
+theorem signedMorseCochainExtension_single_of_eq (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R)
+    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i) (r : R) :
+    signedMorseCochainExtension f R i a (Finsupp.single q r) =
+      r * a (Finsupp.single ⟨q, hq⟩ 1) := by
+  rw [signedMorseCochainExtension_apply, Finsupp.subtypeDomain_single_of_pos
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq,
+    Finsupp.intLinearMapEquiv_apply_single, smul_eq_mul]
+
+/-- The extension of an integral cochain of index `i` vanishes at the critical points of index
+other than `i`. -/
+@[simp]
+theorem signedMorseCochainExtension_single_of_ne (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R)
+    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q ≠ i) (r : R) :
+    signedMorseCochainExtension f R i a (Finsupp.single q r) = 0 := by
+  rw [signedMorseCochainExtension_apply, Finsupp.subtypeDomain_single_of_neg
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq, map_zero]
+
+/-- On a chain of index `i`, read as a chain on all critical points, the extension of an integral
+cochain `a` of index `i` is the `R`-linear form associated with `a`. -/
+theorem signedMorseCochainExtension_mapDomain (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ R) :
+    signedMorseCochainExtension f R i a (c.mapDomain Subtype.val) =
+      Finsupp.intLinearMapEquiv _ R R a c := by
+  rw [signedMorseCochainExtension_apply, Finsupp.subtypeDomain_mapDomain_subtype]
+
+variable (f R) in
+/-- **A linear form on all Morse chains as an integral Morse cochain.** For a commutative ring
+`R`, an `R`-linear form `φ` on the Morse chains with coefficients in `R`, restricted to the chains
+of index `n` and read as the additive map on the integral chains of index `n` with the same values
+on the critical points (`TauCeti.signedMorseCochainRestriction_single`). -/
+noncomputable def signedMorseCochainRestriction (n : ℕ) :
+    ((criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R) →ₗ[R]
+      (({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :=
+  (Finsupp.intLinearMapEquiv _ R R).symm.toLinearMap ∘ₗ
+    LinearMap.lcomp R R (Finsupp.lmapDomain R R Subtype.val)
+
+/-- The restriction of a linear form `φ` takes on an integral chain `c` of index `n` the value of
+`φ` on `c`, with its coefficients cast into `R` and read as a chain on all critical points. -/
+theorem signedMorseCochainRestriction_apply (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) :
+    signedMorseCochainRestriction f R n φ c =
+      φ ((Finsupp.mapRange (Int.castAddHom R) (map_zero _) c).mapDomain Subtype.val) := by
+  rw [← Finsupp.intLinearMapEquiv_apply_mapRange (R := R), signedMorseCochainRestriction,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    LinearMap.lcomp_apply', LinearMap.comp_apply, Finsupp.lmapDomain_apply]
+
+/-- The restriction of a linear form `φ` takes at `k • p`, for a critical point `p` of index `n`,
+the value `k • φ p`. -/
+@[simp]
+theorem signedMorseCochainRestriction_single (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R)
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) (k : ℤ) :
+    signedMorseCochainRestriction f R n φ (Finsupp.single p k) =
+      k • φ (Finsupp.single p.val 1) := by
+  rw [signedMorseCochainRestriction, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Finsupp.intLinearMapEquiv_symm_apply_single, LinearMap.lcomp_apply', LinearMap.comp_apply,
+    Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+
+/-- **Restriction undoes extension.** Restricting to the chains of index `i` the extension of an
+integral cochain `a` of index `i` gives back `a`. -/
+@[simp]
+theorem signedMorseCochainRestriction_signedMorseCochainExtension (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainRestriction f R i (signedMorseCochainExtension f R i a) = a :=
+  Finsupp.lhom_ext fun p k ↦ by
+    rw [signedMorseCochainRestriction_single,
+      signedMorseCochainExtension_single_of_eq _ _ p.property, one_mul,
+      Finsupp.map_single_int a p k]
+
+end Extension
+
+namespace IsAdaptedPseudoGradient
+
+variable {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X} {hf : IsMorse 𝓘(ℝ, E) f}
+  {R : Type v} [CommRing R]
+
+/-- **Extension and the coboundary.** The extension of the coboundary `a ∘ ∂` of an integral
+cochain `a` of index `i` is the extension of `a` composed with the total Morse boundary with
+coefficients in `R`. -/
+theorem signedMorseCochainExtension_comp_signedMorseBoundaryAt (i : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension f R (i + 1) (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ i) =
+      signedMorseCochainExtension f R i a ∘ₗ hX.signedMorseBoundary 𝔬 hf R := by
+  refine Finsupp.lhom_ext fun p r ↦ ?_
+  rw [LinearMap.comp_apply]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1
+  · -- The boundary of `r • p` is the graded boundary of `r • p`, cast from the integral one.
+    have hb : hX.signedMorseBoundaryAt 𝔬 hf R i (Finsupp.single ⟨p, hp⟩ r) =
+        r • Finsupp.mapRange (Int.castAddHom R) (map_zero _)
+          (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single ⟨p, hp⟩ 1)) := by
+      rw [mapRange_signedMorseBoundaryAt, ← map_smul]
+      simp
+    rw [signedMorseCochainExtension_single_of_eq _ _ hp, ← Finsupp.mapDomain_single
+      (f := Subtype.val) (b := r)
+      (a := (⟨p, hp⟩ : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1})),
+      ← mapDomain_signedMorseBoundaryAt, signedMorseCochainExtension_mapDomain, hb, map_smul,
+      Finsupp.intLinearMapEquiv_apply_mapRange, smul_eq_mul, LinearMap.comp_apply]
+  · -- The boundary of `r • p` has no part of index `i`.
+    have hb : (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p r)).subtypeDomain
+        (fun q : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f q = i) = 0 := by
+      ext q
+      rw [Finsupp.subtypeDomain_apply, signedMorseBoundary_single_apply,
+        signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by rw [q.property]; exact hp),
+        Int.cast_zero, mul_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [signedMorseCochainExtension_single_of_ne _ _ hp, signedMorseCochainExtension_apply, hb,
+      map_zero]
+
+/-- **Restriction and the coboundary.** The coboundary `φ| ∘ ∂` of the restriction of a linear
+form `φ` to the chains of index `n` is the restriction of `φ ∘ ∂` to the chains of index
+`n + 1`. -/
+theorem signedMorseCochainRestriction_comp_signedMorseBoundaryAt (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R) :
+    signedMorseCochainRestriction f R n φ ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n =
+      signedMorseCochainRestriction f R (n + 1) (φ ∘ₗ hX.signedMorseBoundary 𝔬 hf R) := by
+  refine LinearMap.ext fun c ↦ ?_
+  rw [LinearMap.comp_apply, signedMorseCochainRestriction_apply,
+    signedMorseCochainRestriction_apply, LinearMap.comp_apply, mapRange_signedMorseBoundaryAt,
+    mapDomain_signedMorseBoundaryAt]
 
 end IsAdaptedPseudoGradient
 
