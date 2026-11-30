@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Ring.WithAbs
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
 
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
-import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
@@ -31,8 +32,17 @@ the finite place `FinitePlace.mk 𝔓` is the `e * f`-th power of `FinitePlace.m
 over `𝔭`. This is what lets statements about a finite extension take an absolute value lying over
 a place of the base without passing to a completion.
 
+## Main definitions
+
+* `NumberField.primeOfLiesOver 𝔭 w`: the prime of `𝓞 F` attached to an absolute value `w` lying
+  over `FinitePlace.mk 𝔭`, the integers at which `w` is less than `1`.
+
 ## Main results
 
+* `NumberField.mem_primeOfLiesOver`, `NumberField.liesOver_primeOfLiesOver`: the prime attached to
+  `w` consists of the integers at which `w` is less than `1`, and it lies over `𝔭`.
+* `NumberField.relativeAbsValue_primeOfLiesOver`, `NumberField.isEquiv_primeOfLiesOver`: `w` is the
+  local-degree root of the finite place of its prime, in particular equivalent to it.
 * `NumberField.existsUnique_finitePlace_rpow_inv_eq_of_liesOver`: an absolute value of `F` lying
   over `FinitePlace.mk 𝔭` is `FinitePlace.mk 𝔓 ^ (e * f)⁻¹` for a unique prime `𝔓` of `𝓞 F` over
   `𝔭`.
@@ -97,8 +107,10 @@ private theorem apply_algebraMap_lt_one_iff [w.LiesOver (FinitePlace.mk 𝔭).va
 
 variable (𝔭 w) in
 /-- The prime of `𝓞 F` attached to an absolute value `w` lying over `FinitePlace.mk 𝔭`: the
-integers at which `w` is less than `1`. -/
-private noncomputable def primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
+integers at which `w` is less than `1` (`NumberField.mem_primeOfLiesOver`). It lies over `𝔭`, and
+`w` is the local-degree root of its finite place (`NumberField.relativeAbsValue_primeOfLiesOver`).
+-/
+noncomputable def primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
     HeightOneSpectrum (𝓞 F) where
   asIdeal :=
     { carrier := {y | w (y : F) < 1}
@@ -127,12 +139,15 @@ private noncomputable def primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val]
       exact (apply_algebraMap_lt_one_iff a).mpr ha
     simp_all
 
-private theorem mem_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] {y : 𝓞 F} :
+/-- The prime attached to an absolute value lying over `FinitePlace.mk 𝔭` consists of the integers
+at which it is less than `1`. -/
+@[simp]
+theorem mem_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] {y : 𝓞 F} :
     y ∈ (primeOfLiesOver 𝔭 w).asIdeal ↔ w (y : F) < 1 :=
   Iff.rfl
 
 /-- The prime attached to an absolute value lying over `FinitePlace.mk 𝔭` lies over `𝔭`. -/
-private theorem liesOver_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
+instance liesOver_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
     (primeOfLiesOver 𝔭 w).asIdeal.LiesOver 𝔭.asIdeal :=
   ⟨Ideal.ext fun a ↦ by
     rw [Ideal.under_def, Ideal.mem_comap, mem_primeOfLiesOver,
@@ -140,7 +155,7 @@ private theorem liesOver_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] 
 
 /-- An absolute value lying over `FinitePlace.mk 𝔭` is equivalent to the finite place of its
 prime. -/
-private theorem isEquiv_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
+theorem isEquiv_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
     (FinitePlace.mk (primeOfLiesOver 𝔭 w)).val.IsEquiv w := by
   set 𝔓 := primeOfLiesOver 𝔭 w
   have hle := apply_le_one_of_liesOver (w := w) (FinitePlace.mk 𝔭)
@@ -175,7 +190,7 @@ end RootOfFinitePlace
 
 /-- An absolute value lying over `FinitePlace.mk 𝔭` is the root `FinitePlace.mk 𝔓 ^ (e * f)⁻¹` of
 the finite place of its prime `𝔓`. -/
-private theorem relativeAbsValue_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
+theorem relativeAbsValue_primeOfLiesOver [w.LiesOver (FinitePlace.mk 𝔭).val] :
     (FinitePlace.mk (primeOfLiesOver 𝔭 w)).relativeAbsValue K = w := by
   have : (FinitePlace.mk (primeOfLiesOver 𝔭 w)).LiesOver (FinitePlace.mk 𝔭) :=
     (FinitePlace.mk_liesOver_mk_iff _ _).mpr liesOver_primeOfLiesOver

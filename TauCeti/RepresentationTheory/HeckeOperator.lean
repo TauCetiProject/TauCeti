@@ -28,9 +28,10 @@ at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` ri
 and supported on finitely many cosets, it does not depend on the representatives
 (`Representation.heckeOperator_apply_eq_sum`). The operator of a left translate of `f` is the
 translate of the operator (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
-convolution of the functions (`Representation.heckeOperator_heckeOperator`), and the operator of a
+convolution of the functions (`Representation.heckeOperator_heckeOperator`), the operator of a
 `K`-bi-invariant function preserves `W^K`
-(`Representation.heckeOperator_apply_mem_weightSpace`).
+(`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
+of one representation to those of another (`Representation.heckeOperator_apply_map`).
 For `K` compact and open, the indicator of a double coset `K g K` lives on finitely many cosets
 (`QuotientGroup.finite_support_indicator_doubleCoset`), and its operator, the double coset
 operator `[K g K]`, preserves `W^K`
@@ -181,6 +182,19 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
     exact (smul_finsum' _ (hf_fin.subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hf_fin hv,
     h_scale, LinearMap.smul_apply]
+
+/-- **Hecke operators commute with intertwiners.** A linear map `L` with `L ∘ ρ(g) = ρ'(g) ∘ L`
+for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to `ρ'(f)`, for `f`
+supported on finitely many cosets of `K`. -/
+theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A G W'} (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite)
+    (L : W →ₗ[A] W') (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
+    L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) := by
+  rw [heckeOperator_eq_sum hf_fin, heckeOperator_eq_sum hf_fin, LinearMap.sum_apply,
+    LinearMap.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun q hq ↦ ?_
+  simp only [LinearMap.smul_apply, map_smul,
+    hL _ (Function.mem_support.1 (hf_fin.mem_toFinset.1 hq))]
 
 variable (ρ K) in
 /-- **The double coset operator** `[K g K]`: the Hecke operator of the indicator of `K g K`, the sum
