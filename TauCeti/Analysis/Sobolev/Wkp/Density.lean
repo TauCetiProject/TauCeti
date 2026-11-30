@@ -25,7 +25,7 @@ the bundled Sobolev norm. No boundary regularity or boundedness assumption is ne
 this is a whole-space result; it does not assert test-function density on proper open domains.
 
 The argument follows Evans, *Partial Differential Equations*, §5.3.1, using
-`TauCeti.exists_contDiff_hasCompactSupport_approximation` and
+`TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le` and
 `TauCeti.Wkp.dense_contDiff_representatives`.
 -/
 
@@ -123,7 +123,8 @@ private theorem Wkp.mem_wkp0Submodule_top_of_contDiff (hp : p ≠ ⊤)
     (k : ℕ) (u : Wkp mu ⊤ p k) {f : E → ℝ} (hf : ContDiff ℝ ∞ f)
     (hu : (value k u : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f) :
     u ∈ wkp0Submodule mu ⊤ p k := by
-  obtain ⟨g, hg, _, hlim⟩ := exists_contDiff_hasCompactSupport_approximation hp hf k le_top
+  obtain ⟨g, hg, -, _, hlim⟩ :=
+    exists_contDiff_hasCompactSupport_approximation_norm_le hp hf k le_top
       (memLp_iteratedFDeriv_of_contDiffOn k u (hf.of_le (by simp)).contDiffOn hu)
   let phi : ℕ → 𝓓((⊤ : Opens E), ℝ) := fun j =>
     ⟨g j, (hg j).1, (hg j).2, subset_univ _⟩

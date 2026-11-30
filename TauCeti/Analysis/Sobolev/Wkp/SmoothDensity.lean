@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ApproximateIdentity
 
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+
 /-!
 # Smooth density in whole-space Sobolev spaces
 
@@ -25,16 +27,17 @@ in the higher-order spaces and smooth density on arbitrary open domains are sepa
 
 ## Main declarations
 
-* `TauCeti.Wkp.exists_contDiff_ae_eq_value_normedBumpL`: a smooth representative of each
-  whole-space Sobolev mollification.
-* `TauCeti.Wkp.exists_contDiff_approximation`: a sequence of smooth representatives whose
-  Sobolev classes converge in the full graph norm.
+* `TauCeti.Wkp.exists_contDiff_ae_eq_value_normedBumpL_norm_le`: a smooth representative of
+  each whole-space Sobolev mollification, preserving uniform bounds of the original value.
+* `TauCeti.Wkp.exists_contDiff_approximation_norm_le`: a sequence of smooth representatives whose
+  Sobolev classes converge in the full graph norm, preserving uniform bounds.
 * `TauCeti.Wkp.dense_contDiff_representatives`: smooth density in the whole-space Sobolev norm.
 
 ## References
 
 L. C. Evans, *Partial Differential Equations*, §5.3.1. The formal construction uses
-`TauCeti.Wkp.normedBumpL` and `TauCeti.normedBumpLp_ae_eq_convolution`, together with Mathlib's
+`TauCeti.Wkp.normedBumpL`, `TauCeti.normedBumpLp_ae_eq_convolution` and
+`ContDiffBump.norm_normed_convolution_le`, together with Mathlib's
 `HasCompactSupport.contDiff_convolution_left`.
 -/
 
@@ -73,25 +76,7 @@ theorem exists_contDiff_ae_eq_value_normedBumpL_norm_le (hp : p ≠ ∞)
   · rw [value_normedBumpL]
     simpa only [Lp.toLp_coeFn] using
       normedBumpLp_ae_eq_convolution hp phi (Lp.memLp (value k u))
-  · intro R hR x
-    have hB := ((nu.measurePreserving_sub_left x).quasiMeasurePreserving.ae hR)
-    change ‖∫ y, phi.normed nu y • value k u (x - y) ∂nu‖ ≤ R
-    calc
-      _ ≤ ∫ y, phi.normed nu y * R ∂nu := by
-        apply norm_integral_le_of_norm_le (phi.integrable_normed.mul_const R)
-        filter_upwards [hB] with y hy
-        rw [norm_smul, Real.norm_of_nonneg (phi.nonneg_normed y)]
-        exact mul_le_mul_of_nonneg_left hy (phi.nonneg_normed y)
-      _ = R := by rw [integral_mul_const, phi.integral_normed, one_mul]
-
-/-- Every whole-space Sobolev mollification has a smooth representative, without any
-compact-support assumption on the original function. -/
-theorem exists_contDiff_ae_eq_value_normedBumpL (hp : p ≠ ∞)
-    (phi : ContDiffBump (0 : E)) (k : ℕ) (u : Wkp mu ⊤ p k) :
-    ∃ f : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) f ∧
-      (value k (normedBumpL hp phi k u) : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f := by
-  obtain ⟨f, hf, hval, -⟩ := exists_contDiff_ae_eq_value_normedBumpL_norm_le hp phi k u
-  exact ⟨f, hf, hval⟩
+  · exact fun R hR x ↦ phi.norm_normed_convolution_le hR x
 
 /-- Mollification approximates in the full Sobolev norm while preserving an assumed
 almost-everywhere uniform bound on the original function. -/
@@ -110,23 +95,13 @@ theorem exists_contDiff_approximation_norm_le (hp : p ≠ ∞) (k : ℕ) (u : Wk
   exact ⟨fun j ↦ normedBumpL hp (phi j) k u, f, hf, hae,
     fun R hR j ↦ hnorm j R hR, tendsto_normedBumpL hp hphi k u⟩
 
-/-- Every whole-space `W^{k,p}` element, for finite `p`, is a Sobolev-norm limit of elements
-with smooth representatives. No boundedness or support condition is imposed on the element. -/
-theorem exists_contDiff_approximation (hp : p ≠ ∞) (k : ℕ) (u : Wkp mu ⊤ p k) :
-    ∃ (v : ℕ → Wkp mu ⊤ p k) (f : ℕ → E → ℝ),
-      (∀ j, ContDiff ℝ (⊤ : ℕ∞) (f j)) ∧
-      (∀ j, (value k (v j) : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f j) ∧
-      Tendsto v atTop (𝓝 u) := by
-  obtain ⟨v, f, hf, hae, -, hconv⟩ := exists_contDiff_approximation_norm_le hp k u
-  exact ⟨v, f, hf, hae, hconv⟩
-
 /-- Smooth representatives are dense in `W^{k,p}(ℝⁿ)` for `1 ≤ p < ∞`, with density measured
 in the full Sobolev norm, including every recorded weak derivative. -/
 theorem dense_contDiff_representatives (hp : p ≠ ∞) (k : ℕ) :
     Dense {u : Wkp mu ⊤ p k | ∃ f : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) f ∧
       (value k u : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f} := by
   intro u
-  obtain ⟨v, f, hf, hae, hv⟩ := exists_contDiff_approximation hp k u
+  obtain ⟨v, f, hf, hae, -, hv⟩ := exists_contDiff_approximation_norm_le hp k u
   exact mem_closure_of_tendsto hv (Eventually.of_forall fun j ↦ ⟨f j, hf j, hae j⟩)
 
 end TauCeti.Wkp

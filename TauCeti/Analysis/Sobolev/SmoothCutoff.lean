@@ -232,22 +232,6 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (fun j _ x ↦ hB j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
 
-/-- Smooth functions with integrable derivatives admit compactly supported approximations
-converging in the `Lᵖ` seminorm of every derivative through order `k`. -/
-theorem exists_contDiff_hasCompactSupport_approximation
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
-    {m : ℕ∞} {f : E → F} (hf : ContDiff ℝ m f) (k : ℕ) (hk : (k : ℕ∞) ≤ m)
-    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p μ) :
-    ∃ g : ℕ → E → F,
-      (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
-      (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
-      ∀ i ≤ k, Tendsto (fun n ↦
-        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
-  obtain ⟨g, hs, -, hLp, hlim⟩ :=
-    exists_contDiff_hasCompactSupport_approximation_norm_le hp hf k hk hmem
-  exact ⟨g, hs, hLp, hlim⟩
-
 /-- A `Cᵐ` function `f`, `1 ≤ m`, such that `f` and its derivative lie in `Lᵖ` admits `Cᵐ`
 compactly supported approximations `g n` with `g n → f` and `fderiv ℝ (g n) → fderiv ℝ f` in the
 `Lᵖ` seminorm. -/
@@ -265,7 +249,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     · exact memLp_iteratedFDeriv_zero_iff.2 hfp
     · exact hdf.congr_norm (hf1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
         (.of_forall fun x ↦ (norm_iteratedFDeriv_one f).symm)
-  obtain ⟨g, hg, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation hp hf 1
+  obtain ⟨g, hg, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
   refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ ?_, (hlim 1 le_rfl).congr fun n ↦ ?_⟩
