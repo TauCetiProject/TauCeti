@@ -91,6 +91,19 @@ local notation "D" => twistedDifferential m.m (cubicalChainGrading (MooreLoopSpa
 
 /-! ### Vanishing outside one degree -/
 
+/-- If every cycle `u` with `ε(u q) = 0` is a twisted boundary, then so is every degree-`n` cycle
+of `𝒦` whose coefficient of `q` has augmentation zero. -/
+private theorem mem_range_twistedCochainComplex_d_of_loopChainAugmentation_eq_zero {q : P}
+    (hres : ∀ u : P → loopChainAlgebra B b R, D u = 0 →
+      loopChainAugmentation B b R (u q) = 0 → ∃ v, D v = u)
+    {n : ℤ} (x : (𝒦).X n) (hx : ((𝒦).d n (n + 1)).hom x = 0)
+    (hε : loopChainAugmentation B b R ((𝒦e n x : P → loopChainAlgebra B b R) q) = 0) :
+    x ∈ LinearMap.range ((𝒦).d (n - 1) n).hom := by
+  obtain ⟨v, hv⟩ :=
+    hres _ ((twistedCochainComplex_d_eq_zero_iff m.mem_graded m.twisting _ rfl x).1 hx) hε
+  exact mem_range_twistedCochainComplex_d_of_twistedDifferential_eq m.mem_graded m.twisting _
+    (by ring) x hv
+
 /-- **The twisted homology with coefficients in the loop chains vanishes outside one degree.** If
 every cycle `u` of the twisted complex of `m` with coefficients in `C_*(Ω_b B; R)` whose coefficient
 of `q` has augmentation zero is a boundary, then the twisted homology vanishes in every degree `n`
@@ -102,13 +115,10 @@ theorem isZero_twistedCochainComplex_loopChain_homology {q : P}
     {n : ℤ} (hn : n + ind q ≠ 0) : IsZero ((𝒦).homology n) := by
   rw [← HomologicalComplex.exactAt_iff_isZero_homology,
     (𝒦).exactAt_iff_range_eq_ker (i := n - 1) (k := n + 1) (by simp) (by simp)]
-  refine le_antisymm ((𝒦).range_d_le_ker_d _ _ _) fun x hx ↦ ?_
-  obtain ⟨v, hv⟩ := hres _
-    ((twistedCochainComplex_d_eq_zero_iff m.mem_graded m.twisting _ rfl x).1 hx)
-    ((loopChainAugmentation B b R).map_eq_zero_of_mem_ne_zero
-      (mem_twistedTotalGrading_iff.1 (SetLike.coe_mem (𝒦e n x)) q) hn)
-  exact mem_range_twistedCochainComplex_d_of_twistedDifferential_eq m.mem_graded m.twisting _
-    (by ring) x hv
+  exact le_antisymm ((𝒦).range_d_le_ker_d _ _ _) fun x hx ↦
+    m.mem_range_twistedCochainComplex_d_of_loopChainAugmentation_eq_zero hres x hx
+      ((loopChainAugmentation B b R).map_eq_zero_of_mem_ne_zero
+        (mem_twistedTotalGrading_iff.1 (SetLike.coe_mem (𝒦e n x)) q) hn)
 
 /-- The augmentation of the coefficient of `q` of a degree-`n` cycle of `𝒦`. -/
 private def kerAugmentation (q : P) (n : ℤ) : LinearMap.ker ((𝒦).d n (n + 1)).hom →ₗ[R] R :=
@@ -180,16 +190,11 @@ private theorem kerAugmentation_eq_zero_iff (hε : loopChainAugmentation B b R (
     (z : LinearMap.ker ((𝒦).d n (n + 1)).hom) :
     kerAugmentation m q n z = 0 ↔ (z : (𝒦).X n) ∈ LinearMap.range ((𝒦).d (n - 1) n).hom := by
   rw [kerAugmentation_apply]
-  constructor
-  · intro hz
-    obtain ⟨v, hv⟩ := hres _ ((twistedCochainComplex_d_eq_zero_iff m.mem_graded m.twisting
-      (IsDGAlgebra.isDGRightModule (loopChain_isDGAlgebra B b R)) rfl (z : (𝒦).X n)).1
-        (LinearMap.mem_ker.1 z.property)) hz
-    exact mem_range_twistedCochainComplex_d_of_twistedDifferential_eq m.mem_graded m.twisting _
-      (by ring) _ hv
-  · rintro ⟨y, hy⟩
-    rw [← hy, twistedCochainComplexXEquiv_d_of_add_one_eq _ _ _ (by ring),
-      m.loopChainAugmentation_twistedDifferential_apply_of_forall_eq_or_eq hP hε]
+  refine ⟨m.mem_range_twistedCochainComplex_d_of_loopChainAugmentation_eq_zero hres _
+    (LinearMap.mem_ker.1 z.property), ?_⟩
+  rintro ⟨y, hy⟩
+  rw [← hy, twistedCochainComplexXEquiv_d_of_add_one_eq _ _ _ (by ring),
+    m.loopChainAugmentation_twistedDifferential_apply_of_forall_eq_or_eq hP hε]
 
 /-- **The twisted homology with coefficients in the loop chains is `R` in degree `-ind q`.** Let
 `m` be a twisting cocycle over the loop chains `C_*(Ω_b B; R)` on two generators `p` and `q` with

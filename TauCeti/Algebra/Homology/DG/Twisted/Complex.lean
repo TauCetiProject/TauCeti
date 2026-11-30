@@ -401,9 +401,8 @@ twisted differential vanishes. -/
 theorem twistedCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')
     (f : (twistedCochainComplex hm htw hM).X n) :
     ((twistedCochainComplex hm htw hM).d n n').hom f = 0 ↔
-      twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) = 0 := by
-  rw [← twistedCochainComplexXEquiv_d_of_add_one_eq hm htw hM hn, Submodule.coe_eq_zero,
-    LinearEquiv.map_eq_zero_iff]
+      twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hn f
 
 /-- A term `f` of the twisted complex is a boundary as soon as its vector is the twisted
 differential of some vector `v`, homogeneous or not: the component of `v` of the right total
@@ -411,17 +410,8 @@ degree is then a preimage. -/
 theorem mem_range_twistedCochainComplex_d_of_twistedDifferential_eq {n n' : ℤ}
     (hn : n + 1 = n') (f : (twistedCochainComplex hm htw hM).X n') {v : P → M}
     (hv : twistedDifferential m ℳ dM v = twistedCochainComplexXEquiv hm htw hM n' f) :
-    f ∈ LinearMap.range ((twistedCochainComplex hm htw hM).d n n').hom := by
-  subst hn
-  have hD : LinearMap.IsHomogeneous (twistedDifferential m ℳ dM) (twistedTotalGrading ℳ ind)
-      (twistedTotalGrading ℳ ind) 1 :=
-    LinearMap.isHomogeneous_def.mpr fun _ _ hg ↦
-      twistedDifferential_mem_twistedTotalGrading m dM hm hM.isHomogeneous hg
-  refine ⟨(twistedCochainComplexXEquiv hm htw hM n).symm
-    ⟨_, SetLike.coe_mem (DirectSum.decompose (twistedTotalGrading ℳ ind) v n)⟩,
-    (twistedCochainComplexXEquiv hm htw hM (n + 1)).injective (Subtype.ext ?_)⟩
-  rw [twistedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply, hD.map_decompose, hv,
-    DirectSum.decompose_of_mem_same _ (SetLike.coe_mem _)]
+    f ∈ LinearMap.range ((twistedCochainComplex hm htw hM).d n n').hom :=
+  mem_range_gradedCochainComplex_d_of_eq hn f hv
 
 end SqZero
 

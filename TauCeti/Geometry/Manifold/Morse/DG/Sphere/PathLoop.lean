@@ -259,7 +259,10 @@ def dgMorseComplexLoopChainHomologyZeroEquivSphereHeight {a : k} (ha : IsUnit a)
 
 /-- The equivalence
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexLoopChainHomologyZeroEquivSphereHeight` sends the
-class of a cycle `z` to the augmentation of the coefficient of the south pole of its vector. -/
+class of a cycle `z` to the augmentation of the coefficient of the south pole of its vector. The
+vector of `z` is read through `TauCeti.twistedCochainComplexXEquiv`, since the DG Morse complex is
+the twisted complex of the Barraud–Cornea cocycle by definition
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_def`, which holds by `rfl`). -/
 @[simp]
 theorem dgMorseComplexLoopChainHomologyZeroEquivSphereHeight_homologyπ {a : k} (ha : IsUnit a)
     {y : loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k}
@@ -277,6 +280,9 @@ theorem dgMorseComplexLoopChainHomologyZeroEquivSphereHeight_homologyπ {a : k} 
           ((hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S 𝓛).iCycles 0 z) :
             criticalPoints (𝓡 (m + 2)) (sphereHeight v) →
               loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k) q) :=
+  -- As in `dgMorseComplexLoopChainHomologyZeroEquivSphereHeight`, the DG Morse complex unfolds to
+  -- the twisted complex of the Barraud–Cornea cocycle
+  -- (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_def`, which holds by `rfl`).
   TwistingCocycle.twistedCochainComplexLoopChainHomologyEquiv_homologyπ _ _ _ _ _ _ z
 
 end IsAdaptedPseudoGradient
