@@ -32,8 +32,9 @@ place-free complex conjugation, and Mathlib's `IsCMField.complexConj` is the ele
 on a CM field the place index may simply be dropped, and any statement about
 `complexConjugationAt` there transfers to `complexConj`. The extension over `ℚ` need not be finite.
 
-The file also records a criterion for being CM in these terms: an algebraic field with one
-automorphism, not the identity, conjugating every complex embedding is CM.
+The file also records two criteria for being CM in these terms: an algebraic field with one
+automorphism, not the identity, conjugating every complex embedding is CM, and so is a totally
+complex algebraic field in which every element has a conjugate in all embeddings at once.
 
 ## Main results
 
@@ -46,6 +47,8 @@ automorphism, not the identity, conjugating every complex embedding is CM.
   `NumberField.IsCMField.of_forall_isConj` assumes that the field is Galois over `ℚ` and totally
   complex; this criterion assumes only that the field is algebraic over `ℚ` and has one
   automorphism, not the identity, conjugating every complex embedding.
+* `TauCeti.NumberField.isCMField_of_forall_exists_conj`: a totally complex field algebraic over
+  `ℚ` is CM if every element has, in the field, a conjugate in all complex embeddings at once.
 * `AlgEquiv.commute_complexConj`: on an algebraic CM field, complex conjugation commutes
   with every automorphism over `ℚ`, without a finiteness or Galois hypothesis.
 * `RingHom.star_comp`: on a CM field, every ring endomorphism of `ℂ` commutes with complex
@@ -59,6 +62,7 @@ automorphism, not the identity, conjugating every complex embedding is CM.
 public section
 
 open NumberField NumberField.InfinitePlace
+open scoped ComplexConjugate
 
 namespace TauCeti.NumberField
 
@@ -91,6 +95,39 @@ theorem isCMField_of_forall_isConj {σ : Gal(K/ℚ)} (hσ1 : σ ≠ 1)
   have : Algebra.IsQuadraticExtension L K := ⟨by
     rw [← IsGaloisGroup.card_eq_finrank (Subgroup.zpowers σ), hσ']⟩
   exact IsCMField.ofCMExtension L K
+
+/-- **A totally complex field with a conjugation of its elements is CM.** If `K` is algebraic over
+`ℚ` and totally complex, and every `x ∈ K` has some `y ∈ K` with `φ y = conj (φ x)` for every
+complex embedding `φ` of `K`, then `K` is a CM field. The map `x ↦ y` is an automorphism of `K`
+conjugating every embedding, which is not the identity because the embeddings are not real
+(`isCMField_of_forall_isConj`). This generalizes `New.isCMField_of_forall_exists_conj`
+from grh-lean (https://github.com/lsernau/grh-lean),
+`src/Lib/General/NumberTheory/CMFields.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC),
+from number fields to algebraic fields. -/
+theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
+    (h : ∀ x : K, ∃ y : K, ∀ φ : K →+* ℂ, φ y = conj (φ x)) : IsCMField K := by
+  choose f hf using h
+  let φ₀ : K →+* ℂ := Classical.choice (inferInstance : Nonempty _)
+  have hf_inv : Function.Involutive f := fun x ↦ φ₀.injective (by
+    rw [hf, hf, Complex.conj_conj])
+  -- `f` is a ring endomorphism, as one embedding `φ₀` detects equalities.
+  let σ : K →+* K :=
+    { toFun := f
+      map_one' := φ₀.injective (by rw [hf, map_one, map_one])
+      map_mul' := fun x y ↦ φ₀.injective (by rw [hf, map_mul, map_mul, map_mul, hf, hf])
+      map_zero' := φ₀.injective (by rw [hf, map_zero, map_zero])
+      map_add' := fun x y ↦ φ₀.injective (by rw [hf, map_add, map_add, map_add, hf, hf]) }
+  have hσσ : σ.comp σ = RingHom.id K := RingHom.ext fun x ↦ hf_inv x
+  let τ : Gal(K/ℚ) := (RingEquiv.ofRingHom σ σ hσσ hσσ).toRatAlgEquiv
+  have hτ (φ : K →+* ℂ) : IsConj φ τ := by
+    ext x
+    have hτx : (τ : K →+* K) x = f x := by
+      simp only [τ, σ, RingHom.coe_coe, RingEquiv.coe_toRatAlgEquiv, RingEquiv.ofRingHom_apply,
+        RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, hτx]
+    exact (hf x φ).symm
+  refine isCMField_of_forall_isConj ((isConj_ne_one_iff (hτ φ₀)).2 ?_) hτ
+  exact isComplex_mk_iff.mp (IsTotallyComplex.isComplex (InfinitePlace.mk φ₀))
 
 end General
 
