@@ -472,7 +472,7 @@ theorem boxModule_act_eq_zero_of_le (hM : IsUngradedDGRightModule dB dM) {K : �
   fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))
 
 /-- The operations of `M ⊠ P` vanish from some arity on when those of `P` do. -/
-theorem boxModule_act_eventually_eq_zero (hM : IsUngradedDGRightModule dB dM)
+theorem exists_forall_ge_boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0 :=
   let ⟨K, hK⟩ := hP
   ⟨K + 1, P.boxModule_act_eq_zero_of_le hM hK⟩
@@ -584,7 +584,7 @@ theorem map_boxCoeff_add_boxCoeff_mul_boxCoeff (hdB : IsUngradedDGAlgebra dB)
       (N.typeABoxDifferential (P.boxModule hB) φ) = 0 := by
     rcases h with hN | hP
     · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded _ hN φ
-    · obtain ⟨K, hK⟩ := P.boxModule_act_eventually_eq_zero hB hP
+    · obtain ⟨K, hK⟩ := P.exists_forall_ge_boxModule_act_eq_zero hB hP
       exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ hK φ
   ext p₀ q₀
   -- The box tensor differential of the generator `1 ⊗ p₀` is the row of `δ` at `p₀`.
