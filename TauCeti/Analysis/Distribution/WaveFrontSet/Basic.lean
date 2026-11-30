@@ -64,6 +64,8 @@ not microlocally smooth.
   `T` with modified cutoffs.
 * `Distribution.waveFrontSet_smul`, `Distribution.waveFrontSet_conj`: nonzero scalar multiples
   have the same wave front set, and complex conjugation reflects the frequencies.
+* `Distribution.isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq`: a real distribution is
+  microlocally smooth at `(x, -ξ)` exactly when it is at `(x, ξ)`.
 * `Distribution.localFourier_eq_fourier`: where `T` is a locally integrable function `f`, the
   localized Fourier transform is the Fourier transform of `φ f`.
 * `Distribution.isMicrolocallySmoothAt_of_apply_eq_integral`: there is no wave front set over an
@@ -480,6 +482,14 @@ theorem waveFrontSet_conj (T : 𝓓'(Ω, ℂ)) :
       Prod.map id Neg.neg ⁻¹' T.waveFrontSet := by
   ext ⟨x, ξ⟩
   simp [isMicrolocallySmoothAt_conj_iff]
+
+/-- A real distribution, one fixed by complex conjugation, is microlocally smooth at `(x, -ξ)`
+exactly when it is microlocally smooth at `(x, ξ)`. -/
+theorem isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq {T : 𝓓'(Ω, ℂ)}
+    (hT : mapCLM conjCLE.toContinuousLinearMap T = T) {x ξ : E} :
+    T.IsMicrolocallySmoothAt x (-ξ) ↔ T.IsMicrolocallySmoothAt x ξ := by
+  conv_rhs => rw [← hT]
+  exact isMicrolocallySmoothAt_conj_iff.symm
 
 /-! ### Support, smooth functions and point masses -/
 
