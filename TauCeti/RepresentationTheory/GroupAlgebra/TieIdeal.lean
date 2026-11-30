@@ -14,11 +14,12 @@ public import TauCeti.Algebra.MonoidAlgebra.RelationModule.TiedRows
 # The tie ideal and the tied normalizer
 
 Ribet's method to first order works in the group algebra `R_J[G]` of a monoid `G` over the
-polynomial ring `R_J = O[X_j : j ∈ J]`. Finitely many representations `u_x` of `G` are extended to
-`R_J`-algebra maps `u_x : R_J[G] → A`, and auxiliary elements `τ_k, φ_k ∈ G` are *tied* to a
-variable `X_{κ(k)}`: the relation `τ_k - 1 = X_{κ(k)} ε_{κ(k)}(φ_k) (φ_k - 1)` is imposed, for a
-polynomial `ε_j ∈ O[X]`. With `I` the augmentation ideal of `R_J[G]`, `p ∈ O` and `ρ₀ ∈ R_J[G]`,
-the **tie ideal** (`TauCeti.tieIdeal`) is the left ideal of `R_J[G]` spanned by
+polynomial ring `R_J = O[X_j : j ∈ J]`. A family of representations `u_x` of `G`, indexed by any
+type, is extended to `R_J`-algebra maps `u_x : R_J[G] → A`, and auxiliary elements
+`τ_k, φ_k ∈ G` are *tied* to a variable `X_{κ(k)}`: the relation
+`τ_k - 1 = X_{κ(k)} ε_{κ(k)}(φ_k) (φ_k - 1)` is imposed, for a polynomial `ε_j ∈ O[X]`. With
+`I` the augmentation ideal of `R_J[G]`, `p ∈ O` and `ρ₀ ∈ R_J[G]`, the **tie ideal**
+(`TauCeti.tieIdeal`) is the left ideal of `R_J[G]` spanned by
 
 * the elements killed by every `u_x`,
 * `p I`,
@@ -35,12 +36,14 @@ the `z g` are coordinates modulo the tie ideal (`TauCeti.smul_mem_tiedRows_tieId
 `TauCeti.sub_X_smul_mem_tiedRows_tieIdeal`).
 
 For `γ, a ∈ G` and `c₁ ∈ O`, the **tied normalizer** is `ρ₀ = n + (1 - n)(a - 1)`,
-`n = c₁ (γ - 1)` (`TauCeti.tiedNormalizer`), in `R[G]` for any `O`-algebra `R`. When the `z g` are
-coordinates of the `g - 1` modulo a left ideal, its row `c₁ z γ + (1 - n) z a`
-(`TauCeti.tiedNormalizerRow`) gives coordinates of `ρ₀`, so every multiple of that row by a `g - 1`
-is tied for the tie ideal with this `ρ₀`. The tied normalizer acts as `1` on a representation in
-which `n` acts as `1`, for instance where `γ` acts by a scalar `y` with `c₁ (y - 1) = 1`, and as
-`χ(a) - 1` on a character `χ` trivial on `γ`; in particular it lies in the augmentation ideal.
+`n = c₁ (γ - 1)` (`TauCeti.tiedNormalizer`), in `R[G]` for any `O`-algebra `R`. When `z γ` and
+`z a` are coordinates of `γ - 1` and `a - 1` modulo a left ideal, its row `c₁ z γ + (1 - n) z a`
+(`TauCeti.tiedNormalizerRow`) gives coordinates of `ρ₀` modulo that ideal. When they are
+coordinates modulo the tie ideal for this `ρ₀`, every multiple of that row by an element of the
+augmentation ideal, such as `g - 1`, is tied for that tie ideal. The tied normalizer acts as `1`
+on a representation in which `n` acts as `1`, for instance where `γ` acts by a scalar `y` with
+`c₁ (y - 1) = 1`, and as `χ(a) - 1` on a character `χ` trivial on `γ`; in particular it lies in
+the augmentation ideal.
 
 ## Main definitions
 
