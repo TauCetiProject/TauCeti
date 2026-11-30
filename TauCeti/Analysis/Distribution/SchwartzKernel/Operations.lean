@@ -198,7 +198,7 @@ theorem isVanishingOn_prod_iff_kernelOperator (hV : (V : Set (E × D)) = (Ω : S
   have hχV' : tsupport χ ⊆ V' := fun p hp ↦ by
     have hpV : p ∈ (Ω : Set E) ×ˢ (O : Set D) := hV ▸ χ.tsupport_subset hp
     exact ⟨⟨hpV.1, (hχ hp).1⟩, hpV.2, (hχ hp).2⟩
-  obtain ⟨χ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset hVV' hχV'
+  obtain ⟨χ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ hVV' hχV'
   rw [← restrictCLM_apply, hK', zero_apply]
 
 /-- **Output support.** For an open set `s ⊆ E`, the kernel `K` on `Ω × O` vanishes on `s × D`
