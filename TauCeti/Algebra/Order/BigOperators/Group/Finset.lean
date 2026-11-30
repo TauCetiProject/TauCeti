@@ -93,7 +93,7 @@ namespace TauCeti
 /-- **Prefix nonnegativity for a zero-sum signed family.** If `∑ k ∈ S, x k = 0` with `x ≥ 0` on
 `p` and `x ≤ 0` on `¬p`, and `q` is down-closed with respect to `p` (whenever `p i`, `¬p j`, and
 `q j`, we have `q i`), then `0 ≤ ∑ k ∈ S with q k, x k`. -/
-theorem sum_filter_nonneg_of_sum_eq_zero {ι R : Type*} [AddCommMonoid R] [PartialOrder R]
+theorem sum_filter_nonneg_of_sum_eq_zero {ι R : Type*} [AddCommMonoid R] [Preorder R]
     [IsOrderedAddMonoid R] {S : Finset ι} {p q : ι → Prop} [DecidablePred q] {x : ι → R}
     (hq : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → q j → q i) (hsum : ∑ k ∈ S, x k = 0)
     (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0) :

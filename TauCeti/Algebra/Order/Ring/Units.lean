@@ -31,8 +31,9 @@ Being of index `2`, the quotient `Rˣ ⧸ Units.posSubgroup R` is *the* two-elem
   off the sign of a unit.
 * `Units.signAddHom`: the same sign written additively, `Additive Rˣ →+ ZMod 2`, sending negative
   units to `1` and positive units to `0` (`Units.signAddHom_ofMul`).
-* `Units.nonneg_and_nonpos_of_intUnits_mul_nonneg`: from `0 ≤ (s : R) * x` for `s : ℤˣ`, extracts
-  `s = 1 → 0 ≤ x` and `s ≠ 1 → x ≤ 0`.
+* `TauCeti.nonneg_of_intUnits_mul_nonneg_of_eq_one` and
+  `TauCeti.nonpos_of_intUnits_mul_nonneg_of_ne_one`: from `0 ≤ (s : R) * x` for `s : ℤˣ`, deduce
+  `0 ≤ x` when `s = 1` and `x ≤ 0` when `s ≠ 1`.
 -/
 
 public section
@@ -134,12 +135,20 @@ theorem signAddHom_ofMul (u : Rˣ) :
   · simp only [hu.not_gt, ↓reduceIte]
     exact Subgroup.toAdd_indexTwoCharacter_of_mem _ ((Units.mem_posSubgroup u).2 hu)
 
-/-- From `0 ≤ (s : R) * x` for a sign `s : ℤˣ`, extract `0 ≤ x` when `s = 1` and `x ≤ 0` when
-`s ≠ 1`. -/
-theorem nonneg_and_nonpos_of_intUnits_mul_nonneg {R : Type*} [Ring R] [Preorder R]
-    [IsOrderedAddMonoid R] {s : ℤˣ} {x : R} (h : 0 ≤ (s : R) * x) :
-    (s = 1 → 0 ≤ x) ∧ (s ≠ 1 → x ≤ 0) :=
-  ⟨fun hs ↦ by simpa [hs] using h,
-    fun hs ↦ by simpa [Int.units_ne_iff_eq_neg.mp hs] using h⟩
-
 end Units
+
+namespace TauCeti
+
+/-- From `0 ≤ (s : R) * x` for `s : ℤˣ` with `s = 1`, deduce `0 ≤ x`. -/
+theorem nonneg_of_intUnits_mul_nonneg_of_eq_one {R : Type*} [Ring R] [LE R]
+    {s : ℤˣ} {x : R} (h : 0 ≤ (s : R) * x) (hs : s = 1) :
+    0 ≤ x := by
+  simpa [hs] using h
+
+/-- From `0 ≤ (s : R) * x` for `s : ℤˣ` with `s ≠ 1`, deduce `x ≤ 0`. -/
+theorem nonpos_of_intUnits_mul_nonneg_of_ne_one {R : Type*} [Ring R] [Preorder R]
+    [IsOrderedAddMonoid R] {s : ℤˣ} {x : R} (h : 0 ≤ (s : R) * x) (hs : s ≠ 1) :
+    x ≤ 0 := by
+  simpa [Int.units_ne_iff_eq_neg.mp hs] using h
+
+end TauCeti

@@ -237,9 +237,11 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
     have hpull := Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := bᴴ * J * b)
       (by rw [star_eq_conjTranspose, hbGb.symm]) b⁻¹ b⁻¹
     have hinv := Matrix.conjTranspose_inv_mul_mul_mul_inv_mul (x := gb) (A := J) (B := bᴴ * J * b)
-      (by simp [gb, star_eq_conjTranspose]) (1 : Matrix n n ℂ) (1 : Matrix n n ℂ)
+      (by simp only [gb, Matrix.GeneralLinearGroup.val_mkOfDetNeZero, star_eq_conjTranspose])
+      (1 : Matrix n n ℂ) (1 : Matrix n n ℂ)
     rw [star_eq_conjTranspose, hpull]
-    simpa [gb] using hinv
+    simpa only [gb, Matrix.coe_units_inv, Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
+      Matrix.mul_one, conjTranspose_one, Matrix.one_mul] using hinv
   refine ⟨Matrix.unitaryGroupOf.ofMatrix hJunit (M * b⁻¹) hfix, b,
     (blockTriangular_diagonal _).mul hU.blockTriangular, hb_det, ?_, fun k ↦ ?_⟩
   · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
@@ -268,8 +270,8 @@ private theorem log_character_bound_of_nonpos {s : n → ℤˣ} {u : n → ℤ} 
   have hgap := sum_mul_le_of_bipartition_gap (S := Finset.univ) (p := fun k : n ↦ s k = 1)
     (L := L) (u := fun k ↦ (u k : ℝ)) (δ := 1)
     (fun i _ j _ hi hj ↦ by exact_mod_cast hu i j hi (Int.units_ne_iff_eq_neg.mp hj))
-    hsum_all (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)).1 hk)
-    (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)).2 hk)
+    hsum_all (fun k _ hk ↦ nonneg_of_intUnits_mul_nonneg_of_eq_one (hsign k) hk)
+    (fun k _ hk ↦ nonpos_of_intUnits_mul_nonneg_of_ne_one (hsign k) hk)
   rw [one_mul, hsum_pos] at hgap
   have hprod : 0 ≤ (B - 2⁻¹) * η := mul_nonneg (sub_nonneg.mpr hB₂) hη
   linarith
@@ -285,10 +287,8 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
     have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ (p := fun k ↦ s k = 1)
       (fun k ↦ -L k) (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
-      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (s := s k)
-        (by linarith [hsign k])).1 hk)
-      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (s := s k)
-        (by linarith [hsign k])).2 hk)
+      (fun k _ hk ↦ nonneg_of_intUnits_mul_nonneg_of_eq_one (s := s k) (by linarith [hsign k]) hk)
+      (fun k _ hk ↦ nonpos_of_intUnits_mul_nonneg_of_ne_one (s := s k) (by linarith [hsign k]) hk)
     simpa only [abs_neg, Finset.sum_neg_distrib, two_nsmul, ← two_mul, mul_neg] using hbal.symm
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
@@ -388,16 +388,16 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   set d : n → ℝ := fun k ↦ (s k : ℝ) with hd_def
   have hd : ∀ k : n, d k ≠ 0 := fun k ↦ Int.cast_ne_zero.mpr (Units.ne_zero (s k))
   have hd_coe : (fun k : n ↦ (d k : ℂ)) = fun k : n ↦ (s k : ℂ) := funext fun k ↦ by simp [hd_def]
-  set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2
+  set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2 with hx_def
   have hx_sign (k : n) : 0 ≤ (s k : ℝ) * x k := by
-    rw [show x k = d k * ‖v k‖ ^ 2 from rfl, hd_def, ← mul_assoc]
+    simp only [hx_def, hd_def, ← mul_assoc]
     exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
-  have hx_sgn (k : n) := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)
+  have hx_pos (k : n) (_ : k ∈ Finset.univ) := nonneg_of_intUnits_mul_nonneg_of_eq_one (hx_sign k)
+  have hx_neg (k : n) (_ : k ∈ Finset.univ) := nonpos_of_intUnits_mul_nonneg_of_ne_one (hx_sign k)
   have hsum_x : ∑ k : n, x k = 0 :=
     sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
-    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ x hsum_x
-      (fun k _ ↦ (hx_sgn k).1) (fun k _ ↦ (hx_sgn k).2)
+    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ x hsum_x hx_pos hx_neg
     rw [two_nsmul, ← two_mul] at hbal
     exact hbal.trans (Finset.sum_congr rfl fun k _ ↦ by
       rcases Int.units_eq_one_or (s k) with h | h <;> simp [x, hd_def, h])
@@ -408,11 +408,10 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
     rcases le_total (2 * t.re) 0 with hc | hc
     · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg hc (sum_filter_nonneg_of_sum_eq_zero
         (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
-        hsum_x (fun k _ ↦ (hx_sgn k).1) (fun k _ ↦ (hx_sgn k).2))).trans_lt zero_lt_one)
+        hsum_x hx_pos hx_neg)).trans_lt zero_lt_one)
     · exact (by linarith : 0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ s l = 1), x l)
         |>.trans_le (sub_le_sub_left (mul_le_mul_of_nonneg_left
-          (sum_filter_le_sum_filter_of_nonneg_of_nonpos (fun k _ ↦ (hx_sgn k).1)
-            (fun k _ ↦ (hx_sgn k).2)) hc) 1)
+          (sum_filter_le_sum_filter_of_nonneg_of_nonpos hx_pos hx_neg) hc) 1)
   obtain ⟨h, b, hb_tri, hb_det, h_eq, hb_diag⟩ :=
     exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd ho_inj
       (by rwa [hd_coe]) hp_le
