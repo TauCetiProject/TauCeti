@@ -8,24 +8,22 @@ module
 public import TauCeti.Analysis.Calculus.CommonGraph.Basic
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
 
 /-!
 # An adapted chart for two touching hypersurfaces
 
 Let `E` be a finite-dimensional real inner product space and `P = E × ℝ` with the `L²` product
-norm. Consider two immersed hypersurfaces through a point `p` of `P`: the second lies in the zero
-set of a function `ρ` with nonzero derivative at `p`, and the first lies on the side `{ρ ≤ 0}`.
+norm. Consider two immersed hypersurfaces through a point `p` of `P`: the second lies on the side
+`{0 ≤ ρ}` of a function `ρ` with nonzero derivative at `p`, and the first lies in `{ρ ≤ 0}`.
 Contact and one-sidedness force both tangent hyperplanes to be the kernel of `dρ_p`. After a
-reflection of `P` sending a vector on which `dρ_p` is positive to the vertical direction, this
+linear isometry of `P` sending a vector on which `dρ_p` is positive to the vertical direction, this
 common tangent hyperplane is no longer vertical, and both hypersurfaces become graphs of ordered
-smooth heights over one common open set of `E`.
+`Cᵏ` heights over one common open set of `E`, inheriting the regularity of the parametrizations.
 
 ## Main declarations
 
-* `TauCeti.comp_fderiv_eq_zero_of_isLocalMax`: a map along which `ρ` has a local maximum is
-  tangent to the kernel of `dρ`.
-* `TauCeti.exists_linearIsometryEquiv_common_isGraphPresentation_of_le`: two touching immersed
+* `TauCeti.exists_linearIsometryEquiv_common_isGraphPresentation_le`: two touching immersed
   hypersurfaces, one on the side `{ρ ≤ 0}` of the other, are graphs of ordered `Cᵏ` heights
   over a common open set after a linear isometry of the ambient space.
 -/
@@ -39,13 +37,6 @@ namespace TauCeti
 
 variable {E F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- If `ρ ∘ f` has a local maximum at `a`, then `df_a` takes values in the kernel of the
-derivative of `ρ` at `f a`. -/
-theorem comp_fderiv_eq_zero_of_isLocalMax {f : F → G} {ρ : G → ℝ} {ρ' : G →L[ℝ] ℝ} {a : F}
-    (hρ : HasFDerivAt ρ ρ' (f a)) (hf : DifferentiableAt ℝ f a) (hmax : IsLocalMax (ρ ∘ f) a) :
-    ρ'.comp (fderiv ℝ f a) = 0 :=
-  hmax.hasFDerivAt_eq_zero (hρ.comp a hf.hasFDerivAt)
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -87,14 +78,14 @@ private theorem bijective_fderiv_fst [FiniteDimensional ℝ E] [FiniteDimensiona
   rw [← hT]
   exact ⟨hTinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hTinj⟩
 
-/-- **A common graph chart for two touching hypersurfaces.** Let `f₁` and `f₂` be maps into
-`E × ℝ`, `Cᵏ` on open sets `U₁` and `U₂` of spaces of dimension `dim E`, immersive at `a₁ ∈ U₁`
-and `a₂ ∈ U₂`, with `f₁ a₁ = f₂ a₂ = p`. Assume that `f₂` takes values in the zero set of a
+/-- **A common graph chart for two touching hypersurfaces.** Let `f₁` and `f₂` be maps into `E ×
+ℝ`, `Cᵏ` for `k ≠ 0` on open sets `U₁` and `U₂` of spaces of dimension `dim E`, immersive at `a₁
+∈ U₁` and `a₂ ∈ U₂`, with `f₁ a₁ = f₂ a₂ = p`. Assume that `f₂` takes values in `{0 ≤ ρ}` for a
 function `ρ` strictly differentiable at `p` with nonzero derivative, and that `f₁` takes values
 in `{ρ ≤ 0}`. Then, after a linear isometry `R` of `E × ℝ`, there are an open set `D` containing
 the base point of `R p` and open neighbourhoods `Vᵢ ⊆ Uᵢ` of `aᵢ` such that `R ∘ fᵢ` maps `Vᵢ`
 bijectively onto the graph of a `Cᵏ` height `uᵢ` over `D`, and `u₁ ≤ u₂` on `D`. -/
-theorem exists_linearIsometryEquiv_common_isGraphPresentation_of_le [FiniteDimensional ℝ E]
+theorem exists_linearIsometryEquiv_common_isGraphPresentation_le [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] (hdim₁ : finrank ℝ F = finrank ℝ E)
     (hdim₂ : finrank ℝ G = finrank ℝ E) {f₁ : F → WithLp 2 (E × ℝ)}
     {f₂ : G → WithLp 2 (E × ℝ)} {U₁ : Set F} {U₂ : Set G} {a₁ : F} {a₂ : G}
@@ -103,48 +94,30 @@ theorem exists_linearIsometryEquiv_common_isGraphPresentation_of_le [FiniteDimen
     (hinj₁ : Injective (fderiv ℝ f₁ a₁)) (hinj₂ : Injective (fderiv ℝ f₂ a₂))
     (hp : f₁ a₁ = f₂ a₂) {ρ : WithLp 2 (E × ℝ) → ℝ} {ρ' : WithLp 2 (E × ℝ) →L[ℝ] ℝ}
     (hρ : HasStrictFDerivAt ρ ρ' (f₁ a₁)) (hρ' : ρ' ≠ 0)
-    (hρ₁ : ∀ x ∈ U₁, ρ (f₁ x) ≤ 0) (hρ₂ : ∀ x ∈ U₂, ρ (f₂ x) = 0) :
+    (hρ₁ : ∀ x ∈ U₁, ρ (f₁ x) ≤ 0) (hρ₂ : ∀ x ∈ U₂, 0 ≤ ρ (f₂ x)) :
     ∃ R : WithLp 2 (E × ℝ) ≃ₗᵢ[ℝ] WithLp 2 (E × ℝ),
     ∃ D : Set E, IsOpen D ∧ (WithLp.ofLp (R (f₁ a₁))).1 ∈ D ∧
       ∃ V₁ ⊆ U₁, IsOpen V₁ ∧ a₁ ∈ V₁ ∧ ∃ V₂ ⊆ U₂, IsOpen V₂ ∧ a₂ ∈ V₂ ∧
       ∃ u₁ u₂ : E → ℝ, ContDiffOn ℝ k u₁ D ∧ ContDiffOn ℝ k u₂ D ∧
         IsGraphPresentation (R ∘ f₁) V₁ D u₁ ∧ IsGraphPresentation (R ∘ f₂) V₂ D u₂ ∧
         ∀ y ∈ D, u₁ y ≤ u₂ y := by
-  set e : WithLp 2 (E × ℝ) := WithLp.toLp 2 (0, 1) with he
-  have he0 : e ≠ 0 := by
-    intro h
-    simpa [e] using congrArg (fun q : WithLp 2 (E × ℝ) ↦ q.snd) h
-  obtain ⟨q, hq⟩ : ∃ q, ρ' q ≠ 0 := by
-    by_contra! h
-    exact hρ' (ContinuousLinearMap.ext h)
-  obtain ⟨w, hw⟩ : ∃ w, 0 < ρ' w := by
-    rcases hq.lt_or_gt with h | h
-    · exact ⟨-q, by simpa using h⟩
-    · exact ⟨q, h⟩
-  have hw0 : w ≠ 0 := fun h ↦ by simp [h] at hw
-  set w' : WithLp 2 (E × ℝ) := (‖e‖ / ‖w‖) • w with hw'
-  have hw'n : ‖w'‖ = ‖e‖ := by
-    rw [hw', norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    field_simp [norm_ne_zero_iff.mpr hw0]
-  have hw'pos : 0 < ρ' w' := by
-    rw [hw', map_smul, smul_eq_mul]
-    exact mul_pos (div_pos (norm_pos_iff.mpr he0) (norm_pos_iff.mpr hw0)) hw
-  let R : WithLp 2 (E × ℝ) ≃ₗᵢ[ℝ] WithLp 2 (E × ℝ) := Submodule.reflection (ℝ ∙ (w' - e))ᗮ
-  have hR : R w' = e := Submodule.reflection_sub hw'n
-  have hRe : R.symm e = w' := R.symm_apply_eq.mpr hR.symm
+  obtain ⟨R, hRpos⟩ := ρ'.exists_linearIsometryEquiv_pos_symm_apply hρ'
+    (v := WithLp.toLp 2 (0, 1)) (by
+      intro h
+      simpa using congrArg (fun q : WithLp 2 (E × ℝ) ↦ q.snd) h)
+  have h0 : ρ (f₁ a₁) = 0 := le_antisymm (hρ₁ a₁ ha₁) (hp ▸ hρ₂ a₂ ha₂)
   have hmax₁ : IsLocalMax (ρ ∘ f₁) a₁ := by
-    have h0 : ρ (f₁ a₁) = 0 := hp ▸ hρ₂ a₂ ha₂
     filter_upwards [hU₁.mem_nhds ha₁] with x hx
     simpa only [comp_apply, h0] using hρ₁ x hx
-  have hmax₂ : IsLocalMax (ρ ∘ f₂) a₂ := by
+  have hmin₂ : IsLocalMin (ρ ∘ f₂) a₂ := by
     filter_upwards [hU₂.mem_nhds ha₂] with x hx
-    simp only [comp_apply, hρ₂ x hx, hρ₂ a₂ ha₂, le_refl]
+    simpa only [comp_apply, ← hp, h0] using hρ₂ x hx
   have hd₁ : DifferentiableAt ℝ f₁ a₁ :=
     (hf₁.contDiffAt (hU₁.mem_nhds ha₁)).differentiableAt hk
   have hd₂ : DifferentiableAt ℝ f₂ a₂ :=
     (hf₂.contDiffAt (hU₂.mem_nhds ha₂)).differentiableAt hk
-  have hker₁ := comp_fderiv_eq_zero_of_isLocalMax hρ.hasFDerivAt hd₁ hmax₁
-  have hker₂ := comp_fderiv_eq_zero_of_isLocalMax (hp ▸ hρ.hasFDerivAt) hd₂ hmax₂
+  have hker₁ := hmax₁.hasFDerivAt_eq_zero (hρ.hasFDerivAt.comp a₁ hd₁.hasFDerivAt)
+  have hker₂ := hmin₂.hasFDerivAt_eq_zero ((hp ▸ hρ.hasFDerivAt).comp a₂ hd₂.hasFDerivAt)
   have hρR : HasStrictFDerivAt (ρ ∘ R.symm)
       (ρ'.comp (R.symm.toContinuousLinearEquiv : WithLp 2 (E × ℝ) →L[ℝ] WithLp 2 (E × ℝ)))
       ((R ∘ f₁) a₁) := by
@@ -153,11 +126,12 @@ theorem exists_linearIsometryEquiv_common_isGraphPresentation_of_le [FiniteDimen
     exact h.comp _ R.symm.toContinuousLinearEquiv.hasStrictFDerivAt
   refine ⟨R, exists_common_isGraphPresentation_le hk hU₁ hU₂ ha₁ ha₂
     (R.contDiff.comp_contDiffOn hf₁) (R.contDiff.comp_contDiffOn hf₂)
-    (bijective_fderiv_fst hdim₁ hinj₁ hker₁ R hw'pos hR)
-    (bijective_fderiv_fst hdim₂ hinj₂ hker₂ R hw'pos hR) (by simp only [comp_apply, hp]) hρR
+    (bijective_fderiv_fst hdim₁ hinj₁ hker₁ R hRpos (R.apply_symm_apply _))
+    (bijective_fderiv_fst hdim₂ hinj₂ hker₂ R hRpos (R.apply_symm_apply _))
+    (by simp only [comp_apply, hp]) hρR
     ?_ (fun x hx ↦ ?_) (fun x hx ↦ ?_)⟩
-  · simpa [e, ← he, hRe] using hw'pos
+  · exact hRpos
   · simpa only [comp_apply, LinearIsometryEquiv.symm_apply_apply] using hρ₁ x hx
-  · simpa only [comp_apply, LinearIsometryEquiv.symm_apply_apply] using (hρ₂ x hx).ge
+  · simpa only [comp_apply, LinearIsometryEquiv.symm_apply_apply] using hρ₂ x hx
 
 end TauCeti
