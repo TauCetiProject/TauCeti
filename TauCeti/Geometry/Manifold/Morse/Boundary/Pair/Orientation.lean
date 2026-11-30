@@ -183,26 +183,9 @@ theorem continuousWithinAt_pairComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {y
     (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :
     ContinuousWithinAt (hX₀.pairComparison hX₁ φp φr)
       (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) y₀ := by
-  -- Near `y₀` on `W^s_{X₁}(r)`, the normal coordinates are, at one time `T` of linear forward
-  -- flow, `e^{-T}` times the coordinates of negative weight of the derivative of
-  -- `g = φr ∘ Φ¹_T`, and the derivative of `g` along the unstable frame of `X₀` is continuous on
-  -- `W^u_{X₀}(p)`.
-  obtain ⟨T, hT⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφr hy₀.2
-  have hT₀ : T ∈ hX₁.linearForwardTimes φr y₀ := hT.self_of_nhds hy₀.2
-  have hCh : ContinuousWithinAt
-      (fun y ↦ (Real.exp (-T) • LinearMap.toContinuousLinearMap φr.negativeCoord).comp
-        ((mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX₁.flow T) y).comp (hX₀.unstableFrame φp y)))
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) y₀ :=
-    continuousWithinAt_const.clm_comp
-      ((hX₀.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf₀
-        ((hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φr).1 hT₀).1).of_le
-          (by norm_cast)) hy₀.1).mono
-        (inter_subset_left (t := hX₁.flow.stableSet r)))
-  refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
-  filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy
+  convert hX₀.continuousWithinAt_stableNormal_comp_unstableFrame hφp hφr hf₀ hy₀ using 2 with y
   ext v : 1
-  rw [pairComparison_apply, stableNormal_eq_comp_mvfderiv hφr (hyT hy.2)]
-  simp only [ContinuousLinearMap.comp_apply]
+  exact pairComparison_apply ..
 
 /-- **The comparison maps vary continuously on all of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`.** -/
 theorem continuousOn_pairComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) :
