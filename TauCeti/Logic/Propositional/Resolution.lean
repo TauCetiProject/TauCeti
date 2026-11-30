@@ -238,6 +238,7 @@ theorem Derivable.nonempty_derivation (h : Derivable S C) : Nonempty (Derivation
   | of_mem hC => exact ⟨.ofMem hC⟩
   | resolve _ _ hl hn ihC ihD => exact ⟨.resolve ihC.some ihD.some hl hn⟩
 
+/-- A clause is derivable from `S` exactly when it has a derivation tree from `S`. -/
 theorem derivable_iff_nonempty_derivation : Derivable S C ↔ Nonempty (Derivation S C) :=
   ⟨Derivable.nonempty_derivation, fun ⟨t⟩ ↦ t.derivable⟩
 
@@ -288,7 +289,7 @@ theorem IsDerivation.append (h₁ : IsDerivation S L₁) (h₂ : IsDerivation S 
   | cons_resolve _ hA hB hl hn ih =>
     exact ih.cons_resolve (List.mem_append_left _ hA) (List.mem_append_left _ hB) hl hn
 
-/-- A derivation tree with `m` nodes yields a derivation list of length at most `m` ending in
+/-- A derivation tree with `m` nodes yields a derivation list of length at most `m` headed by
 the root of the tree. -/
 theorem Derivation.exists_isDerivation_length_le_size (t : Derivation S C) :
     ∃ L, IsDerivation S (C :: L) ∧ (C :: L).length ≤ t.size := by
