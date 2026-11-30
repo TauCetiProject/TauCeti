@@ -82,15 +82,16 @@ variable (P : HomologicalComplex (Rep.{u} k G) c)
 
 /-- **The class `[1 ⊗ x]` as a chain map.** For a complex `P` of representations, sending `x` to
 the class of `1 ⊗ x` in the tensor coinvariants `(k ⊗ P)_G` with the trivial representation is a
-chain map from `P`, with the action forgotten. -/
+chain map from `P`, with the action forgotten. It is the quotient map onto the coinvariants
+(`Rep.coinvariantsMk`) after the left unitor `x ↦ 1 ⊗ x`, applied degreewise. -/
 def coinvariantsTensorMkChainMap :
     ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex c).obj P ⟶
-      (((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).mapHomologicalComplex c).obj P where
-  f n := ModuleCat.ofHom (Rep.coinvariantsTensorMk (Rep.trivial k G k) (P.X n) (1 : k))
-  comm' i j _ := by
-    ext x
-    -- both sides send `x` to the class of `1 ⊗ d x`
-    rfl
+      (((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).mapHomologicalComplex c).obj P :=
+  (NatTrans.mapHomologicalComplex (Rep.coinvariantsMk k G ≫
+    Functor.whiskerRight (MonoidalCategory.leftUnitorNatIso (Rep.{u} k G)).inv
+      (Rep.coinvariantsFunctor k G) :
+      forget₂ (Rep.{u} k G) (ModuleCat.{u} k) ⟶
+        (Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)) c).app P
 
 /-- The chain map `coinvariantsTensorMkChainMap` sends `x` to the class of `1 ⊗ x`. -/
 -- Not a simp lemma: `simp` first rewrites the type of the coercion on the left-hand side, through
@@ -108,13 +109,12 @@ theorem coinvariantsTensorMkChainMap_naturality {Q : HomologicalComplex (Rep.{u}
     P.coinvariantsTensorMkChainMap ≫
         (((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).mapHomologicalComplex c).map f =
       ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex c).map f ≫
-        Q.coinvariantsTensorMkChainMap := by
-  ext n x
-  -- both sides send `x` to the class of `1 ⊗ f x`
-  rfl
+        Q.coinvariantsTensorMkChainMap :=
+  (NatTrans.mapHomologicalComplex_naturality _ f).symm
 
 /-- The class `[1 ⊗ x]` commutes with the extension of complexes along an embedding of complex
 shapes. -/
+@[reassoc]
 theorem coinvariantsTensorMkChainMap_extend {ι' : Type*} {c' : ComplexShape ι'}
     (e : c.Embedding c') :
     (P.extend e).coinvariantsTensorMkChainMap ≫ (mapExtendIso _ P e).hom =
@@ -131,18 +131,11 @@ theorem coinvariantsTensorMkChainMap_extend {ι' : Type*} {c' : ComplexShape ι'
   · exact (isZero_extend_X _ e i' fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
 
 /-- The class `[1 ⊗ x]` is onto the tensor coinvariants with the trivial representation. -/
-instance epi_coinvariantsTensorMkChainMap : Epi P.coinvariantsTensorMkChainMap := by
-  refine epi_of_epi_f _ fun n ↦ (ModuleCat.epi_iff_surjective _).2 fun z ↦ ?_
-  obtain ⟨t, rfl⟩ := Representation.Coinvariants.mk_surjective _ z
-  induction t using TensorProduct.inductionOn with
-  | tmul a x =>
-    refine ⟨a • x, ?_⟩
-    rw [coinvariantsTensorMkChainMap_f_hom_apply, Rep.coinvariantsTensorMk_apply,
-      ← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
-  | add t t' ht ht' =>
-    obtain ⟨x, hx⟩ := ht
-    obtain ⟨x', hx'⟩ := ht'
-    exact ⟨x + x', by rw [map_add, hx, hx', map_add]⟩
+instance epi_coinvariantsTensorMkChainMap : Epi P.coinvariantsTensorMkChainMap :=
+  epi_of_epi_f _ fun n ↦ by
+    simp only [coinvariantsTensorMkChainMap, NatTrans.mapHomologicalComplex_app_f,
+      NatTrans.comp_app, Functor.whiskerRight_app]
+    infer_instance
 
 end CoinvariantsTensorMk
 

@@ -130,6 +130,9 @@ private theorem signLocalSystemObjEquiv_coinvariantsTensorMk_trivial_tensor
         (uliftIntUnitsSign k) fun _ _ ↦ by simp [Units.smul_def])).hom.hom ((1 : k) ⊗ₜ[k] a)) =
       a := by
     simp
+  -- `Eq.trans` and `congrArg` steps rather than `rw`: the coefficient identification goes through
+  -- `Rep.ofDistribMulAction k G k`, which is `Rep.of (Representation.ofDistribMulAction k G k)`
+  -- only up to unfolding, so the goal is not type-correct at instance transparency.
   refine Eq.trans ?_ ((associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk hι k o a r))
   refine congrArg (fun v ↦ (signLocalSystemObjEquiv (F := F) (E := E) hι x
     (((associatedLocalSystemSignIso hι k).hom.app x).hom v) : _ → k) o) ?_
@@ -198,6 +201,11 @@ private theorem coinvariantsTensorMkChainMap_comp_sign :
       (simplexChain_eq_smul τ a).symm
   rw [h2, coverSignChainMap_f_simplexChain]
   refine congrArg (ιTwistedChainComplex (signLocalSystem F E k hι) n _).hom ?_
+  -- Both sides are compared through evaluation at the initial sheet of `τ`. The evaluation
+  -- lemmas are composed with `Eq.trans` rather than `rw`: the fibres of `o(E)` here sit over
+  -- `initialVertex` of `p ∘ τ`, the evaluation lemmas over `FundamentalGroupoid.mk`, and the
+  -- coefficient identification through `Rep.ofDistribMulAction`, which agree only up to
+  -- unfolding, so the goal is not type-correct at instance transparency and `rw` finds no pattern.
   refine (liftFiberEquiv hι (initialSheet (p := TopCat.ofHom projection) τ).val rfl).injective ?_
   refine ((liftFiberEquiv_apply hι _ _ _).trans
     ((signLocalSystemObjEquiv_coinvariantsTensorMk_trivial_tensor hι k _ a 1).trans
@@ -251,7 +259,7 @@ theorem singularChainComplexMap_coverThomPairMap_comp_thomPairTwistedChainMap
         (isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift
         (isQuotientCoveringMap_coverThomPairMap_snd F E ι hι).ulift (fun _ ↦ thomPair_map_smul _)),
     Iso.hom_inv_id_assoc, HomologicalComplex.coinvariantsTensorMkChainMap_naturality_assoc,
-    reassoc_of% HomologicalComplex.coinvariantsTensorMkChainMap_extend,
+    HomologicalComplex.coinvariantsTensorMkChainMap_extend_assoc,
     ComplexShape.Embedding.extendFunctor_map]
   -- On the target, the class `[1 ⊗ (a ⊗ τ)]` is `coverSignChainMap` of `a τ`.
   rw [← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp,

@@ -282,7 +282,13 @@ theorem coverSignChainMap_f_simplexChain (n : ℕ)
         (((pullbackSignLocalSystemIsoOfLift k hι (TopCat.ofHom projection).hom
           (ContinuousMap.id _) (fun _ ↦ rfl)).inv.app (initialVertex τ)).hom a) := by
   rw [coverSignChainMap]
-  -- follow `a` on the summand of `τ` through the three maps
+  -- Follow `a` on the summand of `τ` through the three maps, one evaluation at a time. Neither
+  -- `rw` nor `simp only` with `HomologicalComplex.comp_f` can split the unfolded composite: the
+  -- source of `twistedChainComplexConstantIso` is the singular chain complex as
+  -- `singularChainComplexFunctor` states it, and the lift `fun _ ↦ rfl` of the identity of `B'`
+  -- through `p` is a proof only up to unfolding `TopCat.ofHom`, so the unfolded term is
+  -- type-correct only at default transparency. `LinearMap.comp_apply` and `congrArg` steps are
+  -- checked up to definitional equality and go through.
   refine (LinearMap.comp_apply _ _ _).trans ?_
   refine (congrArg _ (congrArg (fun f ↦ f.hom a)
     (ι_twistedChainComplexConstantIso_inv_f _ (ModuleCat.of k k) n τ))).trans ?_

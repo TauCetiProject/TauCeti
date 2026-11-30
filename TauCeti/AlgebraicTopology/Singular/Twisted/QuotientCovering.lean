@@ -114,7 +114,13 @@ theorem coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIso
   ext n : 1
   simp only [HomologicalComplex.comp_f, singularChainsRepForget₂Iso_hom_f]
   refine ModuleCat.hom_ext (singularChains_linearMap_ext fun τ ↦ ?_)
-  -- follow the chain `[τ]` through the four maps on the left
+  -- Follow the chain `[τ]` through the four maps on the left, one evaluation at a time. These are
+  -- `Eq.trans` steps, checked up to definitional equality: `simplexChain τ 1` is a chain of
+  -- `singularChains k`, while the composite starts at the chains of `singularChainsRep` with the
+  -- action forgotten, which agree only up to unfolding. So `rw` and `simp only` with
+  -- `LinearMap.comp_apply` and the evaluation lemmas below find no instance of their patterns,
+  -- and `LinearMap.comp_apply` leaves bare `ModuleCat.Hom.hom'` projections that the later
+  -- evaluation lemmas, stated with `ModuleCat.Hom.hom`, do not match.
   refine (LinearMap.comp_apply _ _ _).trans ?_
   refine (congrArg _ (HomologicalComplex.coinvariantsTensorMkChainMap_f_hom_apply
     (singularChainsRep k E G) n (simplexChain τ 1))).trans ?_
@@ -253,19 +259,18 @@ theorem coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIso
   -- Both sides descend from the absolute statement for `E ⟶ B` along the quotient maps.
   rw [← cancel_epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
     (P'.singularChainsRepπ k G hP))]
-  refine Eq.trans ?_
-    ((reassoc_of% (P'.map_singularChainsRepπ_singularChainsRepForget₂Iso_hom k G hP)) _).symm
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) (singularChainComplexπ_pair_naturality _ _))
-  refine Eq.trans ?_ ((reassoc_of%
-    (hfst.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom k)) _)
-  refine ((HomologicalComplex.coinvariantsTensorMkChainMap_naturality_assoc _ _).symm).trans
-    (congrArg (_ ≫ ·) ?_)
-  refine (singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom_assoc
-    _ k _ _ _ _ _).trans (congrArg (_ ≫ ·) ?_)
-  rw [twistedChainComplexCoefficientIso_hom,
+  rw [← HomologicalComplex.coinvariantsTensorMkChainMap_naturality_assoc,
+    singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom_assoc,
+    twistedChainComplexCoefficientIso_hom,
     twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc,
     twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom]
+  simp only [reassoc_of% (P'.map_singularChainsRepπ_singularChainsRepForget₂Iso_hom k G hP)]
+  -- Conclude with the absolute statement and the naturality of the quotient maps. The absolute
+  -- statement ends at `singularChains k`, which is the source of `P.singularChainComplexπ` only up
+  -- to unfolding, so `rw` cannot match it and the two steps are composed with `Eq.trans`.
+  exact ((reassoc_of%
+    (hfst.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom k))
+      _).trans (congrArg (_ ≫ ·) (singularChainComplexπ_pair_naturality φ _))
 
 include hfst hsnd hP in
 variable {P'} in
