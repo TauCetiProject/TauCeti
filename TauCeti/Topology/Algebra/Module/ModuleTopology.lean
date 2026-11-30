@@ -13,7 +13,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Topology.Algebra.Module.DualContinuity
 
 /-!
 # Module topology in coordinates and presentations
@@ -181,10 +181,8 @@ theorem continuous_iff_forall_dual (R : Type*) {M X : Type*} [Semiring R] [Topol
     {f : X → M} :
     Continuous f ↔ ∀ φ : Module.Dual R M, Continuous fun x => φ (f x) := by
   have := IsModuleTopology.toContinuousAdd R M
-  refine ⟨fun hf φ => (IsModuleTopology.continuous_of_linearMap φ).comp hf, fun h => ?_⟩
-  obtain ⟨n, b, φ, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := R) (M := M)
-  exact (continuous_finsetSum Finset.univ fun j _ => (h (φ j)).smul continuous_const).congr
-    fun x => hb (f x)
+  exact ⟨fun hf φ => (IsModuleTopology.continuous_of_linearMap φ).comp hf,
+    LinearMap.id.continuous_comp_of_forall_dual fun _ => continuous_id.smul continuous_const⟩
 
 /-- **Joint continuity from a dual-coordinate decomposition.** Over a topological semiring `R`, for
 a module `M` carrying its `R`-module topology and a topological `R`-module `N`, if `v : ι → M` and
