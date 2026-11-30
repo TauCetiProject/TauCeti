@@ -181,12 +181,12 @@ theorem mem_dualAnnihilator_isotropy_iff [I.Boundaryless] [PreconnectedSpace G] 
       h.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator hσ hG (neg_mem hv)
     -- Shrink both steps to the smaller one, inside the convex image.
     have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
-    have hconv := h.convex_range hσ hG
+    have hstar := (h.convex_range hσ hG).starConvex (mem_range_self x)
     have hm := (lt_min hε₁ hε₂).le
     refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂,
-      hconv.add_smul_mem_of_le (mem_range_self x) h₁ hε₁ hm (min_le_left _ _), ?_⟩
+      hstar.add_smul_mem_of_le h₁ hm (min_le_left _ _), ?_⟩
     simpa [sub_eq_add_neg] using
-      hconv.add_smul_mem_of_le (mem_range_self x) h₂ hε₂ hm (min_le_right _ _)
+      hstar.add_smul_mem_of_le h₂ hm (min_le_right _ _)
   · have h := h.mem_dualAnnihilator_of_add_mem_range_of_sub_mem_range hσ hG hdim hadd hsub
     exact (Submodule.smul_mem_iff _ hε.ne').1 h
 
