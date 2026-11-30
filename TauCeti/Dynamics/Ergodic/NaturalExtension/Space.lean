@@ -101,6 +101,11 @@ theorem naturalExtensionForward_backward (x : NaturalExtensionSpace T) :
   | zero => exact mem_naturalExtensionHistories.1 x.property 0
   | succ n => rfl
 
+/-- The backward shift commutes with the forward shift of histories. -/
+theorem commute_naturalExtensionBackward_forward :
+    Function.Commute (naturalExtensionBackward (T := T)) naturalExtensionForward := fun x ↦ by
+  rw [naturalExtensionBackward_forward, naturalExtensionForward_backward]
+
 @[simp]
 theorem naturalExtensionCoordinate_zero_forward (x : NaturalExtensionSpace T) :
     naturalExtensionCoordinate 0 (naturalExtensionForward x) =
@@ -147,6 +152,12 @@ theorem naturalExtensionProjection_iterate_backward (x : NaturalExtensionSpace T
       rw [Function.iterate_succ_apply', naturalExtensionCoordinate_backward, ih]
       rw [Nat.succ_add, Nat.add_succ]
   simpa [naturalExtensionProjection] using h 0
+
+/-- The coordinate `n` of a history is its present coordinate after `n` backward shifts. -/
+theorem naturalExtensionCoordinate_eq_comp (n : ℕ) :
+    naturalExtensionCoordinate (T := T) n =
+      naturalExtensionProjection ∘ naturalExtensionBackward^[n] :=
+  funext fun x ↦ (naturalExtensionProjection_iterate_backward x n).symm
 
 section Measurable
 

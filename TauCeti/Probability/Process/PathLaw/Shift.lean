@@ -69,6 +69,17 @@ theorem aemeasurable_shift_iterate (n : ℕ) (μ : Measure (ℕ → α)) :
     AEMeasurable ((shift α)^[n]) μ :=
   (measurable_shift_iterate n).aemeasurable
 
+/-- The zeroth coordinates of the shift iterates generate the product σ-algebra on path space:
+the zeroth coordinate after `k` shifts is the `k`th coordinate. -/
+theorem iSup_comap_shift_iterate_apply_zero :
+    ⨆ k : ℕ, MeasurableSpace.comap (fun x : ℕ → α ↦ (shift α)^[k] x 0) ‹MeasurableSpace α› =
+      MeasurableSpace.pi := by
+  refine le_antisymm (iSup_le fun k ↦
+    ((measurable_pi_apply 0).comp (measurable_shift_iterate k)).comap_le) ?_
+  rw [MeasurableSpace.pi]
+  refine iSup_le fun k ↦ le_iSup_of_le k ?_
+  rw [show (fun x : ℕ → α ↦ (shift α)^[k] x 0) = fun x ↦ x k from funext fun x ↦ by simp]
+
 omit [MeasurableSpace α] in
 /-- A finite prefix after `n` shifts is the block of coordinates `n, …, n + m - 1`. -/
 @[simp]
