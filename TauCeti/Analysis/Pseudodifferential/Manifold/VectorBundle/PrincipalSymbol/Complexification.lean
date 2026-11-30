@@ -65,10 +65,7 @@ theorem sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining
         ℂ := by
   by_cases hξ : ξ = 0
   · subst ξ
-    have hDzero :
-        sectionPrincipalSymbol I₀ (x := x) BoundarylessManifold.isInteriorPoint D 0 = 0 := by
-      rw [sectionPrincipalSymbol_def, ← Pi.zero_def, MultilinearMap.map_zero, smul_zero]
-    simp [hDzero]
+    simp
   have hreal (v : V x) : sectionClassicalPrincipalSymbol 1 Q x ξ (1 ⊗ₜ[ℝ] v) =
       (Complex.I • (sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D ξ).baseChange
         ℂ) (1 ⊗ₜ[ℝ] v) := by
