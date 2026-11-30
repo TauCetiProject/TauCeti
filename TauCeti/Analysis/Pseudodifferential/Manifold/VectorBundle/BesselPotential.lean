@@ -111,15 +111,8 @@ theorem isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM
   -- `T` has a finite `H^{r,p}` order `r` on the compact manifold.
   obtain ⟨r, hr⟩ := exists_forall_isLocallyMemSobolevAt hp hp_top T isCompact_univ
   have hR := (hQN ⌈s - r⌉₊).1
-  -- On bundle tests, `P (Q Φ) - (P ∘ Q - 1) Φ = Φ`, so `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
-  have hT : T = sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) -
-      sectionPseudodifferentialDualCLM _ hR T := by
-    ext Φ
-    simp only [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply]
-    rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
-    congr 1
-    exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
-  rw [hT]
+  -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
+  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T]
   refine .sub hp hp_top ?_ ?_
   · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
     simpa using h.sectionPseudodifferentialDualCLM hQ hp hp_top
