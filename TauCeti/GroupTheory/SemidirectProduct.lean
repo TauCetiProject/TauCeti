@@ -39,6 +39,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   and the acting group generate the semidirect product.
 * `SemidirectProduct.index_ker_rightHom`: the kernel of the projection to the acting group has
   index the order of the acting group.
+* `SemidirectProduct.isComplement'_ker_rightHom_range_inr`: that kernel and the image of the acting
+  group are complements.
+* `SemidirectProduct.conj_smul_range_inr_eq_iff`: an element of the normal factor normalizes the
+  image of the acting group exactly when it is fixed by the action.
 * `SemidirectProduct.mulEquivKerRightHom`: `SemidirectProduct.inl` is an isomorphism from the
   normal factor onto the kernel of the projection to the acting group.
 * `SemidirectProduct.infinite_range_inl`: the image of the normal factor is infinite whenever the
@@ -172,6 +176,48 @@ the normal factor, has index the order of the acting group. -/
 theorem index_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} :
     (rightHom : N ⋊[φ] Q →* Q).ker.index = Nat.card Q := by
   rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr rightHom_surjective, Subgroup.card_top]
+
+/-- The kernel of the projection to the acting group, which is the image of the normal factor, and
+the image of the acting group are complements in the semidirect product. -/
+theorem isComplement'_ker_rightHom_range_inr {N Q : Type*} [Group N] [Group Q]
+    {φ : Q →* MulAut N} :
+    (rightHom : N ⋊[φ] Q →* Q).ker.IsComplement' (inr : Q →* N ⋊[φ] Q).range := by
+  refine Subgroup.isComplement'_of_disjoint_and_mul_eq_univ ?_ (Set.eq_univ_of_forall fun x => ?_)
+  · rw [Subgroup.disjoint_def]
+    rintro _ hx ⟨q, rfl⟩
+    rw [MonoidHom.mem_ker, rightHom_inr] at hx
+    rw [hx, map_one]
+  · rw [← inl_left_mul_inr_right x]
+    exact Set.mul_mem_mul (by simp) ⟨x.right, rfl⟩
+
+open scoped Pointwise in
+/-- An element `inl n` of the normal factor normalizes the image of the acting group exactly when
+`n` is fixed by the action. -/
+theorem conj_smul_range_inr_eq_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    {n : N} :
+    MulAut.conj (inl n : N ⋊[φ] Q) • (inr : Q →* N ⋊[φ] Q).range = (inr : Q →* N ⋊[φ] Q).range ↔
+      ∀ g : Q, φ g n = n := by
+  -- Conjugating `inr g` by `inl n` gives `inl (n * (φ g n)⁻¹) * inr g`.
+  have hconj (g : Q) : MulAut.conj (inl n : N ⋊[φ] Q) (inr g) = inl (n * (φ g n)⁻¹) * inr g := by
+    ext <;> simp
+  constructor
+  · intro h g
+    obtain ⟨g', hg'⟩ : MulAut.conj (inl n : N ⋊[φ] Q) (inr g) ∈ (inr : Q →* N ⋊[φ] Q).range :=
+      h ▸ Subgroup.smul_mem_pointwise_smul _ _ _ ⟨g, rfl⟩
+    have hleft := congrArg SemidirectProduct.left (hg'.trans (hconj g))
+    rw [left_inr, mul_left, left_inl, right_inl, map_one, MulAut.one_apply, left_inr,
+      mul_one] at hleft
+    exact (mul_inv_eq_one.1 hleft.symm).symm
+  · intro h
+    have hfix (g : Q) : MulAut.conj (inl n : N ⋊[φ] Q) • (inr g : N ⋊[φ] Q) = inr g := by
+      rw [MulAut.smul_def, hconj, h, mul_inv_cancel, map_one, one_mul]
+    ext x
+    rw [Subgroup.mem_smul_pointwise_iff_exists]
+    constructor
+    · rintro ⟨_, ⟨g, rfl⟩, rfl⟩
+      exact ⟨g, (hfix g).symm⟩
+    · rintro ⟨g, rfl⟩
+      exact ⟨inr g, ⟨g, rfl⟩, hfix g⟩
 
 /-- **The normal factor is the kernel of the projection.** `SemidirectProduct.inl` is an
 isomorphism from `N` onto the kernel of `SemidirectProduct.rightHom : N ⋊[φ] Q →* Q`. -/
