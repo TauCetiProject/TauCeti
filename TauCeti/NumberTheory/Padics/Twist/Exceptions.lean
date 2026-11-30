@@ -18,9 +18,8 @@ centres modulo `p ^ (⌊logₚ Z⌋ + 1)` that are at most `Z`. Thus each centre
 one exception. For `1 ≤ e ≤ Z` off the exceptional set, each `vₚ(e - sᵢ)` is at most
 `⌊logₚ Z⌋`, so the offset sum `∑ᵢ (c + vₚ(e - sᵢ))` is at most `#ι * (c + ⌊logₚ Z⌋)`.
 
-The residue criterion rests on two facts about a single `p`-adic integer, proved first in the
-`PadicInt` namespace: the norm bound `‖x‖ ≤ p ^ (-n)` is the valuation bound `n ≤ vₚ(x)`, and
-the truncation of `a` modulo `p ^ (n + 1)` is `k` exactly when `n < vₚ(k - a)`.
+The residue criterion is `PadicInt.appr_eq_iff_le_addVal_sub`: for `k < p ^ n`, the truncation
+of `a` modulo `p ^ n` is `k` exactly when `n ≤ vₚ(k - a)`.
 
 The exceptional-set argument is due to Levent Alpöge, `UpperTheory.V.Win.exc` in
 [`Exc.lean`][exceptions].
@@ -31,26 +30,6 @@ The exceptional-set argument is due to Levent Alpöge, `UpperTheory.V.Win.exc` i
 public section
 
 open Finset IsDiscreteValuationRing
-
-namespace PadicInt
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- The norm of a `p`-adic integer is at most `p ^ (-n)` exactly when its additive valuation is
-at least `n`. This includes `x = 0`, whose valuation is `⊤`. -/
-theorem norm_le_pow_iff_le_addVal (x : ℤ_[p]) (n : ℕ) :
-    ‖x‖ ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ (n : ℕ∞) ≤ addVal ℤ_[p] x := by
-  rw [norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton, ← addVal_le_iff_dvd,
-    irreducible_p.addVal_pow]
-
-/-- For `k < p ^ (n + 1)`, the truncation of `a` modulo `p ^ (n + 1)` is `k` exactly when the
-valuation of `k - a` exceeds `n`. -/
-theorem appr_eq_iff_lt_addVal_sub (a : ℤ_[p]) {k n : ℕ} (hk : k < p ^ (n + 1)) :
-    a.appr (n + 1) = k ↔ (n : ℕ∞) < addVal ℤ_[p] ((k : ℤ_[p]) - a) := by
-  rw [appr_eq_iff_norm_sub_le a hk, norm_sub_rev, norm_le_pow_iff_le_addVal, Nat.cast_add,
-    Nat.cast_one, ENat.natCast_add_one_le_iff]
-
-end PadicInt
 
 namespace TauCeti
 
@@ -73,14 +52,17 @@ has valuation strictly above the logarithmic cutoff. This includes a zero differ
     e ∈ twistExceptions s Z ↔
       1 ≤ e ∧ e ≤ Z ∧ ∃ i, (Nat.log p Z : ℕ∞) < addVal ℤ_[p] ((e : ℤ_[p]) - s i) := by
   rw [twistExceptions_def, mem_inter, mem_Icc]
-  have hlt (he : e ≤ Z) : e < p ^ (Nat.log p Z + 1) :=
-    he.trans_lt (Nat.lt_pow_succ_log_self (Fact.out : p.Prime).one_lt Z)
+  have hres (i : ι) (he : e ≤ Z) : (s i).appr (Nat.log p Z + 1) = e ↔
+      (Nat.log p Z : ℕ∞) < addVal ℤ_[p] ((e : ℤ_[p]) - s i) := by
+    rw [appr_eq_iff_le_addVal_sub (s i)
+      (he.trans_lt (Nat.lt_pow_succ_log_self (Fact.out : p.Prime).one_lt Z)), Nat.cast_succ,
+      ENat.natCast_add_one_le_iff]
   constructor
   · rintro ⟨hi, hlo, hhi⟩
     obtain ⟨i, -, h⟩ := mem_image.mp hi
-    exact ⟨hlo, hhi, i, (appr_eq_iff_lt_addVal_sub (s i) (hlt hhi)).mp h⟩
+    exact ⟨hlo, hhi, i, (hres i hhi).mp h⟩
   · rintro ⟨hlo, hhi, i, hi⟩
-    exact ⟨mem_image.mpr ⟨i, mem_univ i, (appr_eq_iff_lt_addVal_sub (s i) (hlt hhi)).mpr hi⟩,
+    exact ⟨mem_image.mpr ⟨i, mem_univ i, (hres i hhi).mpr hi⟩,
       hlo, hhi⟩
 
 /-- There is at most one exceptional exponent for each centre. -/
