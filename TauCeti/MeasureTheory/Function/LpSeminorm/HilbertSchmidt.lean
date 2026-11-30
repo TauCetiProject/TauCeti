@@ -29,13 +29,15 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α 𝕜 V W : Type*} [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜] [NormedAddCommGroup V]
-  [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] [CompleteSpace V] [NormedAddCommGroup W]
-  [InnerProductSpace 𝕜 W] {p : ℝ≥0∞} {U : α → V →L[𝕜] W}
+  [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
+  {p : ℝ≥0∞} {U : α → V →L[𝕜] W}
 
 /-- If an operator field with finite-dimensional source is in `Lᵖ` for the operator norm, then its
 pointwise Hilbert–Schmidt norm is in `Lᵖ`. -/
 theorem MemLp.hilbertSchmidtNorm (hU : MemLp U p μ) :
+    letI := FiniteDimensional.completeSpace 𝕜 V
     MemLp (fun x ↦ (U x).hilbertSchmidtNorm) p μ := by
+  let := FiniteDimensional.completeSpace 𝕜 V
   refine hU.of_le_mul (c := (ContinuousLinearMap.id 𝕜 V).hilbertSchmidtNorm)
     (ContinuousLinearMap.continuous_hilbertSchmidtNorm.comp_aestronglyMeasurable
       hU.aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
