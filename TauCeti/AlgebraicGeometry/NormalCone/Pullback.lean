@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Pullback
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
 public import TauCeti.AlgebraicGeometry.RelativeSpec.ClosedImmersion
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Normal cones under base change
@@ -302,20 +303,17 @@ variable {X V Y : Scheme.{u}} (j : X ⟶ V) (o : V ⟶ Y) [IsOpenImmersion o] [I
 /-- **The normal cone does not change under shrinking the ambient scheme to an open.** For an
 immersion `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, the normal cone of `j` is that of
 `j ≫ o`: `j` is the base change of `j ≫ o` along the flat monomorphism `o`, with the identity of
-`X` as projection (Mathlib's `IsPullback.of_vert_isIso_mono`), so `C_X V ⟶ X ×_X C_X Y` is an
+`X` as projection (`IsPullback.of_id_snd_comp_mono`), so `C_X V ⟶ X ×_X C_X Y` is an
 isomorphism (`isIso_normalConeToPullback`), followed by the projection `X ×_X C_X Y ⟶ C_X Y`. -/
 def normalConeIsoOfIsOpenImmersion : j.normalCone ≅ (j ≫ o).normalCone :=
-  asIso (normalConeToPullback
-      (.of_vert_isIso_mono (fst := j) (f := o) ⟨(Category.id_comp _).symm⟩)) ≪≫
+  asIso (normalConeToPullback (.of_id_snd_comp_mono j o)) ≪≫
     asIso (pullback.fst (j ≫ o).normalConeToBase (𝟙 X))
 
 /-- The isomorphism `normalConeIsoOfIsOpenImmersion` is `normalConeToPullback` followed by the
 first projection. -/
 theorem normalConeIsoOfIsOpenImmersion_hom :
     (normalConeIsoOfIsOpenImmersion j o).hom =
-      normalConeToPullback
-          (.of_vert_isIso_mono (fst := j) (f := o) ⟨(Category.id_comp _).symm⟩) ≫
-        pullback.fst _ _ :=
+      normalConeToPullback (.of_id_snd_comp_mono j o) ≫ pullback.fst _ _ :=
   (rfl)
 
 /-- The isomorphism `normalConeIsoOfIsOpenImmersion` lies over `X`. -/

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Factoring through immersions after a schematic cover
@@ -138,7 +139,7 @@ theorem liftPreimageCoborder_ι (h : IsPullback i' g f i) :
   IsPullback.lift_fst _ _ _ _
 
 /-- The morphism `liftPreimageCoborder h` followed by `f ∣_ U` is `g ≫ i.liftCoborder`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem liftPreimageCoborder_morphismRestrict (h : IsPullback i' g f i) :
     liftPreimageCoborder h ≫ f ∣_ i.coborderRange = g ≫ i.liftCoborder :=
   IsPullback.lift_snd _ _ _ _
@@ -171,7 +172,7 @@ the inclusion of opens is a monomorphism. -/
 theorem isPullback_liftPreimageCoborder_homOfLE (h : IsPullback i' g f i) :
     IsPullback (liftPreimageCoborder h) (𝟙 X') (Y'.homOfLE (preimage_coborderRange_le h))
       i'.liftCoborder :=
-  IsPullback.of_vert_isIso_mono ⟨by rw [Category.id_comp, liftPreimageCoborder_homOfLE]⟩
+  liftPreimageCoborder_homOfLE h ▸ .of_id_snd_comp_mono _ _
 
 end Pullback
 
