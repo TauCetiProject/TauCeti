@@ -10,8 +10,10 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The complete elliptic integrals near modulus one
@@ -78,34 +80,6 @@ private theorem integral_mul_sin_mul_legendreF_integrand {k : ℝ} (hk : k ^ 2 <
     (continuous_const.mul continuous_sin).mul (continuous_legendreF_integrand hk)
   rw [integral_eq_sub_of_hasDerivAt (fun θ _ ↦ hderiv θ) (hcont.intervalIntegrable _ _)]
   simp [add_comm, sub_eq_add_neg]
-
-/-- `∫₀^{π/2} cos θ / (1 + sin θ) dθ = log 2`, as `θ ↦ log (1 + sin θ)` is an antiderivative. -/
-private theorem integral_cos_div_one_add_sin :
-    ∫ θ in (0 : ℝ)..π / 2, cos θ / (1 + sin θ) = log 2 := by
-  have hpi : (0 : ℝ) ≤ π / 2 := by positivity
-  have hpos : ∀ θ ∈ uIcc 0 (π / 2), 0 < 1 + sin θ := fun θ hθ ↦ by
-    rw [uIcc_of_le hpi] at hθ
-    linarith [sin_nonneg_of_nonneg_of_le_pi hθ.1 (by linarith [hθ.2, pi_pos])]
-  rw [integral_eq_sub_of_hasDerivAt (f := fun θ ↦ log (1 + sin θ))
-    (f' := fun θ ↦ cos θ / (1 + sin θ))
-    (fun θ hθ ↦ by simpa using ((hasDerivAt_sin θ).const_add 1).log (hpos θ hθ).ne')
-    (ContinuousOn.intervalIntegrable (continuous_cos.continuousOn.div
-      (continuous_const.add continuous_sin).continuousOn fun θ hθ ↦ (hpos θ hθ).ne'))]
-  norm_num
-
-/-- Where `cos θ ≥ 0`, `√(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ)`. At `sin θ = -1`
-both sides are `0`. -/
-private theorem sqrt_one_sub_sin_div_sqrt_one_add_sin {θ : ℝ} (hc0 : 0 ≤ cos θ) :
-    √(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ) := by
-  rcases (neg_one_le_sin θ).eq_or_lt with hs | hs
-  · rw [← hs]
-    norm_num
-  -- `cos θ = √(1 - sin θ) * √(1 + sin θ)`, as `(1 - sin θ) (1 + sin θ) = cos² θ`
-  have hc : cos θ = √(1 - sin θ) * √(1 + sin θ) := by
-    rw [← sqrt_mul (by linarith [sin_le_one θ]), show (1 - sin θ) * (1 + sin θ) = cos θ ^ 2 by
-      nlinarith [sin_sq_add_cos_sq θ], sqrt_sq hc0]
-  have hpos : 0 < 1 + sin θ := by linarith
-  rw [hc, div_eq_div_iff (sqrt_pos.2 hpos).ne' hpos.ne', mul_assoc, mul_self_sqrt hpos.le]
 
 /-- The difference `K(k) - ∫₀^{π/2} k sin θ (1 - k² sin² θ)^(-1/2) dθ` tends to `log 2` as
 `k → 1⁻`, by dominated convergence. -/
