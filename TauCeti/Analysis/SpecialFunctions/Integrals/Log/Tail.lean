@@ -119,4 +119,24 @@ theorem integrableOn_Ioi_inv_sq_smul_of_log_pow {E : Type*}
   rw [hexp, Real.rpow_neg (Real.log_pos (hx.trans ht)).le, Real.rpow_natCast, ← div_eq_mul_inv]
   exact h t ht
 
+/-- A measurable function that is interval-integrable from `y > 0` to `x > 1` (when `y < x`) and
+saves `n + 2` powers of `log t` above `x` is integrable against `dt / t²` on `(y, ∞)`. -/
+theorem integrableOn_Ioi_inv_sq_smul_of_intervalIntegrable_of_log_pow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {y x C : ℝ} {n : ℕ}
+    (hy : 0 < y) (hx : 1 < x) (hf_int : y < x → IntervalIntegrable f volume y x)
+    (hf_meas : AEStronglyMeasurable f (volume.restrict (Ioi x)))
+    (h : ∀ t ∈ Ioi x, ‖f t‖ ≤ C * t / Real.log t ^ (n + 2)) :
+    IntegrableOn (fun t ↦ (t ^ 2)⁻¹ • f t) (Ioi y) := by
+  have hlarge := integrableOn_Ioi_inv_sq_smul_of_log_pow hx hf_meas h
+  rcases le_or_gt x y with hxy | hxy
+  · exact hlarge.mono_set (Ioi_subset_Ioi hxy)
+  · have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (uIcc y x) :=
+      (continuousOn_id.pow 2).inv₀ fun t ht ↦
+        pow_ne_zero 2 (ordConnected_Ioi.uIcc_subset hy (hy.trans hxy) ht).ne'
+    have hsmall : IntegrableOn (fun t ↦ (t ^ 2)⁻¹ • f t) (Ioc y x) :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hxy.le).1
+        ((hf_int hxy).continuousOn_smul hc)
+    rw [← Ioc_union_Ioi_eq_Ioi hxy.le]
+    exact hsmall.union hlarge
+
 end TauCeti

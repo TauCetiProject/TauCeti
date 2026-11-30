@@ -147,27 +147,21 @@ theorem integrableOn_sum_mul_vonMangoldt_div_sq {N : ℕ} (χ : DirichletCharact
   simp only [hχ, ↓reduceIte, sub_zero] at hC
   let c : ℕ → ℂ := fun n ↦ χ n * (Λ n : ℂ)
   let S : ℝ → ℂ := fun t ↦ ∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n
-  -- On `(1, 3]`, `S` is a step sum of `Icc 1 ⌊t⌋₊` and `t⁻²` is continuous.
-  have hsmall : IntegrableOn (fun t : ℝ ↦ S t / (t : ℂ) ^ 2) (Ioc 1 3) := by
-    have hc : ContinuousOn (fun t : ℝ ↦ (t : ℂ)⁻¹ ^ 2) (Icc (1 : ℝ) 3) :=
-      (continuous_ofReal.continuousOn.inv₀ fun t (ht : t ∈ Icc (1 : ℝ) 3) ↦
-        ofReal_ne_zero.mpr (zero_lt_one.trans_le ht.1).ne').pow 2
+  have hS_int : IntervalIntegrable S volume 1 3 := by
+    have hc : ContinuousOn (fun _ : ℝ ↦ (1 : ℂ)) (Icc (1 : ℝ) 3) := continuousOn_const
     have hmul := (integrableOn_mul_sum_Icc (m := 1) c zero_le_one hc.integrableOn_Icc).mono_set
       Ioc_subset_Icc_self
-    refine hmul.congr_fun (fun t _ ↦ ?_) measurableSet_Ioc
-    simp only [S, div_eq_inv_mul, inv_pow]
-  -- On `(3, ∞)`, `‖S t‖ ≤ C t / log² t` gives integrability against `dt / t²`.
-  have hlarge : IntegrableOn (fun t : ℝ ↦ S t / (t : ℂ) ^ 2) (Ioi 3) := by
-    have hSmeas : AEStronglyMeasurable S (volume.restrict (Ioi 3)) :=
-      ((measurable_of_countable (fun m : ℕ ↦ ∑ n ∈ Finset.Icc 1 m, c n)).comp
-        Nat.measurable_floor).aestronglyMeasurable
-    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_pow (n := 0) (x := 3) (C := C)
-      (by norm_num) hSmeas fun t ht ↦ hC t (mem_Ioi.1 ht).le
-    refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
-    dsimp only
-    rw [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow, div_eq_inv_mul, mul_comm]
-  rw [← Ioc_union_Ioi_eq_Ioi (by norm_num : (1 : ℝ) ≤ 3)]
-  exact hsmall.union hlarge
+    refine (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).2 ?_
+    simpa only [S, one_mul] using hmul
+  have hS_meas : AEStronglyMeasurable S (volume.restrict (Ioi 3)) :=
+    ((measurable_of_countable (fun m : ℕ ↦ ∑ n ∈ Finset.Icc 1 m, c n)).comp
+      Nat.measurable_floor).aestronglyMeasurable
+  have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_intervalIntegrable_of_log_pow
+    (n := 0) (y := 1) (x := 3) (C := C) zero_lt_one (by norm_num) (fun _ ↦ hS_int) hS_meas
+    fun t ht ↦ hC t (mem_Ioi.1 ht).le
+  refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
+  dsimp only
+  rw [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow, div_eq_inv_mul, mul_comm]
 
 /-- For a nonprincipal Dirichlet character `χ`, the normalized twisted Chebyshev sum
 `(∑_{1 ≤ n ≤ x} χ(n) Λ(n)) / x` tends to `0` as `x → ∞`. -/
@@ -220,27 +214,14 @@ theorem tendsto_sum_mul_vonMangoldt_div {N : ℕ} [NeZero N] (χ : DirichletChar
 
 private theorem sum_one_mul_vonMangoldt_div_eq (N : ℕ) [NeZero N] (x : ℝ) :
     (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ N) n * (Λ n : ℂ) / n) =
-      (((∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n / n) -
-        ∑ a : ZMod N with ¬IsUnit a, Chebyshev.logPsiAP N a x : ℝ) : ℂ) := by
-  have hnot : ∑ a : ZMod N with ¬IsUnit a, Chebyshev.logPsiAP N a x =
-      ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ¬IsUnit ((n : ℕ) : ZMod N),
+      ((∑ a : ZMod N with IsUnit a, Chebyshev.logPsiAP N a x : ℝ) : ℂ) := by
+  have hreal : ∑ a : ZMod N with IsUnit a, Chebyshev.logPsiAP N a x =
+      ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with IsUnit ((n : ℕ) : ZMod N),
         ArithmeticFunction.vonMangoldt n / n := by
     simp_rw [Chebyshev.logPsiAP_def]
     rw [Finset.sum_fiberwise_eq_sum_filter]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  have hsplit : ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n / n =
-      (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with IsUnit ((n : ℕ) : ZMod N),
-        ArithmeticFunction.vonMangoldt n / n) +
-        ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ¬IsUnit ((n : ℕ) : ZMod N),
-          ArithmeticFunction.vonMangoldt n / n :=
-    (Finset.sum_filter_add_sum_filter_not (Finset.Ioc 0 ⌊x⌋₊)
-      (fun n ↦ IsUnit ((n : ℕ) : ZMod N)) (fun n ↦ ArithmeticFunction.vonMangoldt n / n)).symm
-  have hreal : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n / n) -
-        ∑ a : ZMod N with ¬IsUnit a, Chebyshev.logPsiAP N a x =
-      ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        if IsUnit ((n : ℕ) : ZMod N) then ArithmeticFunction.vonMangoldt n / n else 0 := by
-    rw [hnot, hsplit, add_sub_cancel_right, Finset.sum_filter]
-  rw [hreal, Complex.ofReal_sum]
+  rw [hreal, Finset.sum_filter, Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   by_cases hn : IsUnit ((n : ℕ) : ZMod N)
   · simp [hn, MulChar.one_apply hn]
@@ -256,18 +237,12 @@ theorem tendsto_sum_one_mul_vonMangoldt_div_sub_log (N : ℕ) [NeZero N] :
       atTop
       (𝓝 (-(Real.eulerMascheroniConstant : ℂ) -
         ∑ p ∈ N.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ))) := by
-  have hreal : Tendsto (fun x : ℝ ↦
-      ((∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n / n) - Real.log x) -
-        ∑ a : ZMod N with ¬IsUnit a, Chebyshev.logPsiAP N a x) atTop
-      (𝓝 (-Real.eulerMascheroniConstant - ∑ p ∈ N.primeFactors, Real.log p / (p - 1))) :=
-    Chebyshev.tendsto_sum_vonMangoldt_div_sub_log.sub (Chebyshev.tendsto_sum_logPsiAP_not_isUnit N)
-  have hcomp := (Complex.continuous_ofReal.tendsto _).comp hreal
+  have hcomp := (Complex.continuous_ofReal.tendsto _).comp
+    (Chebyshev.tendsto_sum_logPsiAP_isUnit_sub_log N)
   simp only [Complex.ofReal_sub, Complex.ofReal_neg, Complex.ofReal_sum, Complex.ofReal_div,
     Complex.ofReal_natCast, Complex.ofReal_one] at hcomp
   refine hcomp.congr fun x ↦ ?_
   dsimp only [Function.comp_apply]
-  rw [sum_one_mul_vonMangoldt_div_eq]
-  push_cast
-  ring
+  rw [sum_one_mul_vonMangoldt_div_eq, Complex.ofReal_sub]
 
 end DirichletCharacter

@@ -103,27 +103,17 @@ theorem integrableOn_psiAP_sub_div_totient_div_sq {q : ℕ} {a : ZMod q} (ha : I
     {y : ℝ} (hy : 0 < y) :
     IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi y) := by
   obtain ⟨C, _, hC⟩ := exists_abs_psiAP_sub_div_totient_le_div_log_pow q 2
-  have hlarge : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi 3) := by
-    have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ psiAP q a t - t / q.totient)
-        (volume.restrict (Ioi 3)) :=
-      ((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).aestronglyMeasurable
-    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_pow (n := 0) (x := 3) (C := C)
-      (by norm_num) hmeas fun t ht ↦ hC a ha t (mem_Ioi.1 ht).le
-    refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
-    dsimp only
-    rw [smul_eq_mul, inv_mul_eq_div]
-  rcases le_or_gt 3 y with hy3 | hy3
-  · exact hlarge.mono_set (Ioi_subset_Ioi hy3)
-  · have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (uIcc y 3) :=
-      (continuousOn_id.pow 2).inv₀ fun t ht ↦
-        pow_ne_zero 2 (ordConnected_Ioi.uIcc_subset hy (by norm_num) ht).ne'
-    have hsmall : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioc y 3) := by
-      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le hy3.le).1 ?_
-      simpa only [div_eq_mul_inv] using
-        ((psiAP_mono q a).intervalIntegrable.sub
-          (Continuous.intervalIntegrable (by fun_prop) y 3)).mul_continuousOn hc
-    rw [← Ioc_union_Ioi_eq_Ioi hy3.le]
-    exact hsmall.union hlarge
+  have h_int : IntervalIntegrable (fun t : ℝ ↦ psiAP q a t - t / q.totient) volume y 3 :=
+    (psiAP_mono q a).intervalIntegrable.sub (Continuous.intervalIntegrable (by fun_prop) y 3)
+  have h_meas : AEStronglyMeasurable (fun t : ℝ ↦ psiAP q a t - t / q.totient)
+      (volume.restrict (Ioi 3)) :=
+    ((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).aestronglyMeasurable
+  have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_intervalIntegrable_of_log_pow
+    (n := 0) (y := y) (x := 3) (C := C) hy (by norm_num) (fun _ ↦ h_int) h_meas
+    fun t ht ↦ hC a ha t (mem_Ioi.1 ht).le
+  refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
+  dsimp only
+  rw [smul_eq_mul, inv_mul_eq_div]
 
 private theorem tendsto_logPsiAP_sub_log_div_totient_add_integral {q : ℕ} {a : ZMod q}
     (ha : IsUnit a) :
@@ -168,55 +158,12 @@ theorem logPsiAP_sub_log_div_sub_mertensProgressionConstant_sub_eq {q : ℕ} {a 
   rw [hid, mertensProgressionConstant_eq_inv_totient_add_integral ha]
   ring
 
-/-- **Tail bound for the logarithmic progression sum.** If `a` is a unit modulo `q`, `x > 0`, and
-`|ψ(t; q, a) - t / φ(q)| ≤ ε(t) t / φ(q)` for all `t > x` with `ε(t) / t` integrable on
-`(x, ∞)`, then
-`|logPsiAP q a x - log x / φ(q) - C(q, a)| ≤`
-`|ψ(x; q, a) - x / φ(q)| / x + φ(q)⁻¹ ∫_{x}^{∞} ε(t) / t dt`. -/
-theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le {q : ℕ} {a : ZMod q}
-    (ha : IsUnit a) {ε : ℝ → ℝ} {x : ℝ} (hx : 0 < x)
-    (hε : IntegrableOn (fun t : ℝ ↦ ε t / t) (Ioi x))
-    (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ ε t * t / q.totient) :
+private theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_add_abs_integral
+    {q : ℕ} {a : ZMod q} (ha : IsUnit a) {x : ℝ} (hx : 0 < x) :
     |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
-      |psiAP q a x - x / q.totient| / x + (q.totient : ℝ)⁻¹ * ∫ t in Ioi x, ε t / t := by
+      |psiAP q a x - x / q.totient| / x +
+        |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| := by
   have htr := logPsiAP_sub_log_div_sub_mertensProgressionConstant_sub_eq ha hx
-  have heq : logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a =
-      (psiAP q a x - x / q.totient) / x - ∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2 := by
-    linarith
-  have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
-      (q.totient : ℝ)⁻¹ * ∫ t in Ioi x, ε t / t := by
-    rw [← Real.norm_eq_abs, ← integral_const_mul]
-    refine norm_integral_le_of_norm_le (hε.const_mul _)
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
-    have ht₀ : 0 < t := hx.trans ht
-    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg t)]
-    refine (div_le_div_of_nonneg_right (hE t ht) (sq_nonneg t)).trans_eq ?_
-    by_cases hφ : (q.totient : ℝ) = 0
-    · simp [hφ]
-    · field_simp [ht₀.ne', hφ]
-  rw [heq]
-  refine (abs_sub _ _).trans (add_le_add ?_ htail)
-  rw [abs_div, abs_of_pos hx]
-
-/-- Specialization of `Chebyshev.abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le` to
-a relative error `η / log² t` on `(x, ∞)` for `x > 1`. -/
-theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_inv_log_sq
-    {q : ℕ} {a : ZMod q} (ha : IsUnit a) {η x : ℝ} (hx : 1 < x)
-    (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ η * t / (q.totient * Real.log t ^ 2)) :
-    |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
-      |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
-  have hx₀ : 0 < x := zero_lt_one.trans hx
-  have htr := logPsiAP_sub_log_div_sub_mertensProgressionConstant_sub_eq ha hx₀
-  have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
-      η / (q.totient * Real.log x) := by
-    have hnorm := TauCeti.norm_integral_Ioi_inv_sq_smul_le_of_log_rpow
-      (f := fun t ↦ psiAP q a t - t / q.totient) hx zero_lt_one (C := η / q.totient) fun t ht ↦ ?_
-    · rw [Real.rpow_neg_one, div_one] at hnorm
-      simpa only [smul_eq_mul, inv_mul_eq_div, Real.norm_eq_abs, div_eq_mul_inv] using
-        hnorm.trans_eq (by ring)
-    · have hexp : (-1 - 1 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
-      rw [hexp, Real.rpow_neg (Real.log_pos (hx.trans ht)).le, Real.rpow_natCast, Real.norm_eq_abs]
-      exact (hE t ht).trans_eq (by ring)
   calc
     |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a|
       = |(psiAP q a x - x / q.totient) / x -
@@ -224,9 +171,197 @@ theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_inv_log_sq
           congr 1; linarith
     _ ≤ |(psiAP q a x - x / q.totient) / x| +
           |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| := abs_sub _ _
-    _ ≤ |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
-          rw [abs_div, abs_of_pos hx₀]
-          gcongr
+    _ = |psiAP q a x - x / q.totient| / x +
+          |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| := by
+          rw [abs_div, abs_of_pos hx]
+
+private theorem eq_zero_of_forall_Ioi_psiAP_zero {a : ZMod 0} {x : ℝ}
+    (h : ∀ t ∈ Ioi x, psiAP 0 a t = 0) :
+    psiAP 0 a x = 0 ∧ logPsiAP 0 a x = 0 ∧ mertensProgressionConstant 0 a = 0 := by
+  have hlog (y : ℝ) : logPsiAP 0 a y = 0 := by
+    let t := max x y + 1
+    have hψ : psiAP 0 a t = 0 := h t (lt_add_of_le_of_pos (le_max_left x y) zero_lt_one)
+    have hvan : ∀ n ∈ Finset.Ioc 0 ⌊y⌋₊, ((n : ℕ) : ZMod 0) = a → Λ n = 0 := by
+      intro n hn hna
+      have hn' : n ∈ (Finset.Icc 1 ⌊t⌋₊).filter fun m : ℕ ↦ ((m : ℕ) : ZMod 0) = a :=
+        mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨(Finset.mem_Ioc.mp hn).1,
+          (Finset.mem_Ioc.mp hn).2.trans (Nat.floor_mono (le_trans (le_max_right x y)
+            (le_add_of_nonneg_right zero_le_one)))⟩, hna⟩
+      rw [psiAP_def] at hψ
+      exact (sum_eq_zero_iff_of_nonneg fun m _ ↦ vonMangoldt_nonneg).mp hψ n hn'
+    rw [logPsiAP_def]
+    refine sum_eq_zero fun n hn ↦ ?_
+    obtain ⟨hn₁, hna⟩ := mem_filter.mp hn
+    simp [hvan n hn₁ hna]
+  have hm : mertensProgressionConstant 0 a = 0 := by
+    simp only [mertensProgressionConstant_def, hlog, Nat.totient_zero, Nat.cast_zero, div_zero,
+      sub_zero]
+    exact tendsto_const_nhds.limUnder_eq
+  have hψx : psiAP 0 a x = 0 :=
+    le_antisymm ((psiAP_mono 0 a (lt_add_one x).le).trans_eq (h (x + 1) (lt_add_one x)))
+      (psiAP_nonneg 0 a x)
+  exact ⟨hψx, hlog x, hm⟩
+
+private theorem integrableOn_Ioi_one_of_integrableOn_psiAP_sub_div_totient_div_sq
+    {q : ℕ} {a : ZMod q} {x : ℝ} (hx : 0 < x)
+    (hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x)) :
+    IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi 1) := by
+  rcases le_or_gt x 1 with hxy | hxy
+  · exact hI.mono_set (Ioi_subset_Ioi hxy)
+  · have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (uIcc 1 x) :=
+      (continuousOn_id.pow 2).inv₀ fun t ht ↦
+        pow_ne_zero 2 (ordConnected_Ioi.uIcc_subset zero_lt_one hx ht).ne'
+    have hsmall : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioc 1 x) := by
+      simpa only [div_eq_mul_inv, smul_eq_mul, mul_comm] using
+        (intervalIntegrable_iff_integrableOn_Ioc_of_le hxy.le).1
+          (((psiAP_mono q a).intervalIntegrable.sub
+            (Continuous.intervalIntegrable (by fun_prop) 1 x)).continuousOn_smul hc)
+    rw [← Ioc_union_Ioi_eq_Ioi hxy.le]
+    exact hsmall.union hI
+
+private theorem isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq {q : ℕ} [NeZero q]
+    {a : ZMod q} {x : ℝ} (hx : 0 < x)
+    (hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x)) :
+    IsUnit a := by
+  by_contra hnot
+  have hI₁ := integrableOn_Ioi_one_of_integrableOn_psiAP_sub_div_totient_div_sq hx hI
+  have htend := MeasureTheory.intervalIntegral_tendsto_integral_Ioi (a := (1 : ℝ)) hI₁ tendsto_id
+  let L := ∫ t in Ioi (1 : ℝ), (psiAP q a t - t / q.totient) / t ^ 2
+  have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr (NeZero.pos q))
+  have hlog : Tendsto (fun X : ℝ ↦ (q.totient : ℝ)⁻¹ * Real.log X) atTop atTop :=
+    Real.tendsto_log_atTop.const_mul_atTop (inv_pos.mpr hφ)
+  have hbound_int : ∀ᶠ X in atTop,
+      L - 1 < ∫ t in (1 : ℝ)..X, (psiAP q a t - t / q.totient) / t ^ 2 :=
+    htend.eventually (Ioi_mem_nhds (sub_one_lt L))
+  have hbound_log := hlog.eventually_gt_atTop
+    ((∑ p ∈ q.primeFactors, Real.log p / (p - 1)) - (L - 1))
+  obtain ⟨X, hX₁, hXint, hXlog⟩ := ((eventually_ge_atTop (1 : ℝ)).and
+    (hbound_int.and hbound_log)).exists
+  have hpos : uIcc 1 X ⊆ Ioi (0 : ℝ) :=
+    ordConnected_Ioi.uIcc_subset zero_lt_one (zero_lt_one.trans_le hX₁)
+  have hpsi : IntervalIntegrable (fun t : ℝ ↦ psiAP q a t / t ^ 2) volume 1 X := by
+    simp only [div_eq_mul_inv]
+    exact (psiAP_mono q a).intervalIntegrable.mul_continuousOn
+      ((continuousOn_id.pow 2).inv₀ fun t ht ↦ pow_ne_zero 2 (hpos ht).ne')
+  have hinv : IntervalIntegrable (fun t : ℝ ↦ (q.totient : ℝ)⁻¹ * t⁻¹) volume 1 X :=
+    (intervalIntegral.intervalIntegrable_inv (fun t ht ↦ (hpos ht).ne') continuousOn_id).const_mul _
+  have heq : (∫ t in (1 : ℝ)..X, (psiAP q a t - t / q.totient) / t ^ 2) =
+      (∫ t in (1 : ℝ)..X, psiAP q a t / t ^ 2) - (q.totient : ℝ)⁻¹ * Real.log X := by
+    have hsub : (∫ t in (1 : ℝ)..X, (psiAP q a t - t / q.totient) / t ^ 2) =
+        ∫ t in (1 : ℝ)..X, psiAP q a t / t ^ 2 - (q.totient : ℝ)⁻¹ * t⁻¹ :=
+      intervalIntegral.integral_congr fun t ht ↦ by
+        have ht₀ : t ≠ 0 := (hpos ht).ne'
+        field
+    rw [hsub, intervalIntegral.integral_sub hpsi hinv, intervalIntegral.integral_const_mul,
+      integral_inv_of_pos zero_lt_one (zero_lt_one.trans_le hX₁), div_one]
+  have hle : ∫ t in (1 : ℝ)..X, psiAP q a t / t ^ 2 ≤
+      ∑ p ∈ q.primeFactors, Real.log p / (p - 1) := by
+    have hid := logPsiAP_eq_psiAP_div_add_integral q a X
+    have hnonneg : 0 ≤ psiAP q a X / X :=
+      div_nonneg (psiAP_nonneg q a X) (zero_lt_one.trans_le hX₁).le
+    have hbd := logPsiAP_le_sum_primeFactors_of_not_isUnit hnot X
+    linarith
+  linarith
+
+private theorem pos_of_integrableOn_of_abs_psiAP_sub_le {q : ℕ} [NeZero q] {a : ZMod q}
+    {ε : ℝ → ℝ} {x : ℝ} (hε : IntegrableOn (fun t : ℝ ↦ ε t / t) (Ioi x))
+    (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ ε t * t / q.totient) :
+    0 < x := by
+  by_contra! hx
+  have hsub : Ioc (0 : ℝ) 1 ⊆ Ioi x := fun _ ht ↦ hx.trans_lt ht.1
+  have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr (NeZero.pos q))
+  have hinv_int : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Ioc 0 1) := by
+    refine (hε.mono_set hsub).mono' measurable_inv.aestronglyMeasurable ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_
+    have ht₀ : 0 < t := ht.1
+    have hψ : psiAP q a t = 0 := psiAP_eq_zero_of_lt_two (ht.2.trans_lt (by norm_num))
+    have hEt := hE t (hsub ht)
+    rw [hψ, zero_sub, abs_neg, abs_of_pos (div_pos ht₀ hφ)] at hEt
+    have h1 : 1 ≤ ε t := le_of_mul_le_mul_right
+      (by simpa only [one_mul, mul_div_assoc] using hEt) (div_pos ht₀ hφ)
+    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht₀)]
+    exact (inv_eq_one_div t).le.trans (div_le_div_of_nonneg_right h1 ht₀.le)
+  have h_ivl : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hinv_int
+  simp [intervalIntegrable_inv_iff] at h_ivl
+
+/-- **Tail bound for the logarithmic progression sum.** If `|ψ(t; q, a) - t / φ(q)| ≤ ε(t) t / φ(q)`
+for all `t > x` with `ε(t) / t` integrable on `(x, ∞)`, then
+`|logPsiAP q a x - log x / φ(q) - C(q, a)| ≤`
+`|ψ(x; q, a) - x / φ(q)| / x + φ(q)⁻¹ ∫_{x}^{∞} ε(t) / t dt`. -/
+theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le {q : ℕ} {a : ZMod q}
+    {ε : ℝ → ℝ} {x : ℝ}
+    (hε : IntegrableOn (fun t : ℝ ↦ ε t / t) (Ioi x))
+    (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ ε t * t / q.totient) :
+    |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
+      |psiAP q a x - x / q.totient| / x + (q.totient : ℝ)⁻¹ * ∫ t in Ioi x, ε t / t := by
+  obtain rfl | hq := eq_or_ne q 0
+  · obtain ⟨hψ, hlog, hm⟩ := eq_zero_of_forall_Ioi_psiAP_zero fun t ht ↦ by
+      simpa using hE t ht
+    simp [hψ, hlog, hm]
+  have : NeZero q := ⟨hq⟩
+  have hx : 0 < x := pos_of_integrableOn_of_abs_psiAP_sub_le hε hE
+  have hpt : ∀ t ∈ Ioi x,
+      ‖(psiAP q a t - t / q.totient) / t ^ 2‖ ≤ (q.totient : ℝ)⁻¹ * (ε t / t) := by
+    intro t ht
+    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg t)]
+    refine (div_le_div_of_nonneg_right (hE t ht) (sq_nonneg t)).trans_eq ?_
+    have hφ : (q.totient : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos q)).ne'
+    field_simp [(hx.trans ht).ne', hφ]
+  have hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x) :=
+    (hε.const_mul _).mono'
+      ((((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).div
+        (measurable_id.pow_const 2)).aestronglyMeasurable)
+      (ae_restrict_of_forall_mem measurableSet_Ioi hpt)
+  have ha : IsUnit a := isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq hx hI
+  have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
+      (q.totient : ℝ)⁻¹ * ∫ t in Ioi x, ε t / t := by
+    rw [← Real.norm_eq_abs, ← integral_const_mul]
+    exact norm_integral_le_of_norm_le (hε.const_mul _)
+      (ae_restrict_of_forall_mem measurableSet_Ioi hpt)
+  exact (abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_add_abs_integral ha hx).trans
+    (add_le_add le_rfl htail)
+
+/-- Specialization of `Chebyshev.abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le` to
+a relative error `η / log² t` on `(x, ∞)` for `x > 1`. -/
+theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_inv_log_sq
+    {q : ℕ} {a : ZMod q} {η x : ℝ} (hx : 1 < x)
+    (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ η * t / (q.totient * Real.log t ^ 2)) :
+    |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
+      |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
+  obtain rfl | hq := eq_or_ne q 0
+  · obtain ⟨hψ, hlog, hm⟩ := eq_zero_of_forall_Ioi_psiAP_zero fun t ht ↦ by
+      simpa using hE t ht
+    simp [hψ, hlog, hm]
+  have : NeZero q := ⟨hq⟩
+  have hI : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi x) := by
+    have h_meas : AEStronglyMeasurable (fun t : ℝ ↦ psiAP q a t - t / q.totient)
+        (volume.restrict (Ioi x)) :=
+      ((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).aestronglyMeasurable
+    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_pow (n := 0) (C := η / q.totient)
+      hx h_meas fun t ht ↦ by
+        rw [Real.norm_eq_abs]
+        exact (hE t ht).trans_eq (by ring)
+    refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
+    dsimp only
+    rw [smul_eq_mul, inv_mul_eq_div]
+  have ha : IsUnit a :=
+    isUnit_of_integrableOn_psiAP_sub_div_totient_div_sq (zero_lt_one.trans hx) hI
+  have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
+      η / (q.totient * Real.log x) := by
+    have hnorm := TauCeti.norm_integral_Ioi_inv_sq_smul_le_of_log_rpow
+      (f := fun t ↦ psiAP q a t - t / q.totient) hx zero_lt_one (C := η / q.totient) fun t ht ↦ ?_
+    · rw [Real.rpow_neg_one, div_one] at hnorm
+      have hnorm' :
+          ‖∫ t in Ioi x, (t ^ 2)⁻¹ • (psiAP q a t - t / q.totient)‖ ≤
+            η / (q.totient * Real.log x) :=
+        hnorm.trans_eq (by ring)
+      simpa only [smul_eq_mul, inv_mul_eq_div, Real.norm_eq_abs] using hnorm'
+    · have hexp : (-1 - 1 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
+      rw [hexp, Real.rpow_neg (Real.log_pos (hx.trans ht)).le, Real.rpow_natCast, Real.norm_eq_abs]
+      exact (hE t ht).trans_eq (by ring)
+  exact (abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_add_abs_integral ha
+    (zero_lt_one.trans hx)).trans (add_le_add le_rfl htail)
 
 /-! ### Ramaré's closed form -/
 
@@ -307,19 +442,10 @@ theorem mertensProgressionConstant_eq {q : ℕ} [NeZero q] {a : ZMod q} (ha : Is
         ∑ p ∈ q.primeFactors, Real.log p / (p - 1) +
         ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
           (starRingEnd ℂ (χ a) * logDeriv χ.LFunction 1).re) := by
-  have h := congrArg Complex.re (ofReal_mertensProgressionConstant_eq ha)
-  have hcast : -(q.totient : ℂ)⁻¹ = (((-(q.totient : ℝ)⁻¹ : ℝ) : ℂ)) := by
-    rw [Complex.ofReal_neg, Complex.ofReal_inv, Complex.ofReal_natCast]
-  have hsumcast :
-      (Real.eulerMascheroniConstant : ℂ) +
-          ∑ p ∈ q.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ) =
-        (((Real.eulerMascheroniConstant +
-          ∑ p ∈ q.primeFactors, Real.log p / (p - 1) : ℝ) : ℂ)) := by
-    simp only [Complex.ofReal_add, Complex.ofReal_sum, Complex.ofReal_div, Complex.ofReal_sub,
-      Complex.ofReal_natCast, Complex.ofReal_one]
-  rw [Complex.ofReal_re, hcast, Complex.re_ofReal_mul, Complex.add_re, hsumcast, Complex.ofReal_re,
-    Complex.re_sum] at h
-  exact h
+  simpa only [← Complex.ofReal_one, ← Complex.ofReal_natCast, ← Complex.ofReal_sub,
+    ← Complex.ofReal_div, ← Complex.ofReal_inv, ← Complex.ofReal_neg, Complex.ofReal_re,
+    Complex.re_ofReal_mul, Complex.add_re, Complex.re_sum] using
+    congrArg Complex.re (ofReal_mertensProgressionConstant_eq ha)
 
 /-- Summing the Mertens progression constant over all reduced residue classes modulo `q ≥ 1`
 gives `-γ - ∑_{p ∣ q} log p / (p - 1)`. -/
@@ -330,24 +456,14 @@ theorem sum_mertensProgressionConstant_isUnit (q : ℕ) [NeZero q] :
       ∑ a : ZMod q with IsUnit a, (logPsiAP q a x - Real.log x / q.totient)) atTop
       (𝓝 (∑ a : ZMod q with IsUnit a, mertensProgressionConstant q a)) :=
     tendsto_finsetSum _ fun a ha ↦ tendsto_logPsiAP_sub_log_div_totient (mem_filter.mp ha).2
-  have hright : Tendsto (fun x : ℝ ↦
-      ((∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n) - Real.log x) -
-        ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x) atTop
-      (𝓝 (-Real.eulerMascheroniConstant - ∑ p ∈ q.primeFactors, Real.log p / (p - 1))) :=
-    tendsto_sum_vonMangoldt_div_sub_log.sub (tendsto_sum_logPsiAP_not_isUnit q)
   have hcard : (#(Finset.univ.filter (fun a : ZMod q ↦ IsUnit a)) : ℝ) = q.totient := by
     exact_mod_cast ZMod.card_filter_isUnit q
   have hφ : (q.totient : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos q)).ne'
   have hident (x : ℝ) :
       ∑ a : ZMod q with IsUnit a, (logPsiAP q a x - Real.log x / q.totient) =
-        ((∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n) - Real.log x) -
-          ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x := by
-    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, hcard, mul_div_cancel₀ _ hφ,
-      ← sum_logPsiAP (q := q) x,
-      ← sum_filter_add_sum_filter_not (Finset.univ : Finset (ZMod q)) IsUnit
-        (fun a ↦ logPsiAP q a x)]
-    ring
-  exact tendsto_nhds_unique (hleft.congr hident) hright
+        (∑ a : ZMod q with IsUnit a, logPsiAP q a x) - Real.log x := by
+    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, hcard, mul_div_cancel₀ _ hφ]
+  exact tendsto_nhds_unique (hleft.congr hident) (tendsto_sum_logPsiAP_isUnit_sub_log q)
 
 /-! ### Explicit evaluations at small moduli -/
 
