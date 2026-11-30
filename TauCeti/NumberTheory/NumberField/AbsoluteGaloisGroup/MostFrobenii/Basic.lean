@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.Topology.Maps.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # The filter of most Frobenii
@@ -30,12 +31,10 @@ The filter is first built for any type `D` of data with maps `place : D → P` t
 `frob : D → G` to a topological space (`TauCeti.GaloisRep.mostFrobeniiOf`), where its filter
 properties, the passage from cofinitely many places
 (`TauCeti.GaloisRep.tendsto_place_mostFrobeniiOf`), the transport along an open embedding
-(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`), the abstract density
-implication (`Filter.Eventually.dense_of_mostFrobeniiOf`), and general filter convergence from
-fiberwise approximation (`TauCeti.GaloisRep.tendsto_of_tendsto_map_nhds`) are proved; the
-number-field statements specialise these. Here *fiberwise approximation* of `c : H → α` by
-`a : D → α` along a filter `l` through `j : H → G` means that for each neighborhood `U` of `0`,
-eventually `c z - a y ∈ U` for every `z : H` with `j z = frob y`.
+(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`), and the abstract density
+implication (`Filter.Eventually.dense_of_mostFrobeniiOf`) are proved; the number-field statements
+specialise these, together with the general topological-group convergence theorem
+`TauCeti.tendsto_of_tendsto_map_nhds`.
 
 Nothing here shows that the filter is proper: without Chebotarev's density theorem it may be `⊥`,
 for instance when there are no Frobenius data at all. Density of the Frobenius elements of a member,
@@ -56,9 +55,6 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
   place satisfies any given cofinite predicate, then any property holding for `frob` along
   `mostFrobeniiOf place frob` holds on a dense subset.
 * `TauCeti.GaloisRep.mem_mostFrobenii_iff`: membership in `mostFrobenii F`, unfolded.
-* `TauCeti.GaloisRep.tendsto_of_tendsto_map_nhds`: convergence `Tendsto a l (𝓝 (c x))` along an
-  arbitrary filter `l` when `Tendsto frob l (map j (𝓝 x))`, `c` is continuous at `x`, and `a`
-  satisfies the fiberwise approximation condition along `l`.
 * `TauCeti.GaloisRep.mostFrobeniiAt_le_mostFrobenii`,
   `TauCeti.GaloisRep.tendsto_frob_mostFrobeniiAt`,
   `TauCeti.GaloisRep.tendsto_mostFrobeniiAt_of_approx`: most Frobenii at `g` is finer than most
@@ -164,28 +160,6 @@ theorem _root_.Filter.Eventually.dense_of_mostFrobeniiOf
 
 end Abstract
 
-/-- If `Tendsto frob l (map j (𝓝 x))`, `c : H → α` is continuous at `x` into a topological additive
-group, and for each neighborhood `U` of `0` eventually `c z - a y ∈ U` along `l` for every `z : H`
-with `j z = frob y`, then `a` tends to `c x` along `l`. -/
-theorem tendsto_of_tendsto_map_nhds {D G H α : Type*} [TopologicalSpace H]
-    [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α]
-    {l : Filter D} {frob : D → G} {j : H → G} {x : H}
-    (hfrob : Tendsto frob l (map j (𝓝 x))) {c : H → α} (hc : ContinuousAt c x) {a : D → α}
-    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : D in l, ∀ z : H, j z = frob y → c z - a y ∈ U) :
-    Tendsto a l (𝓝 (c x)) := by
-  rw [Filter.tendsto_def]
-  intro V hV
-  have hsub : ContinuousAt (fun p : α × α ↦ -p.snd + p.fst) (c x, 0) :=
-    ((continuous_neg.comp continuous_snd).add continuous_fst).continuousAt
-  rw [ContinuousAt, neg_zero, zero_add] at hsub
-  obtain ⟨W, hW, U, hU, hWU⟩ := mem_nhds_prod_iff.mp (hsub hV)
-  have h_frob_mem : ∀ᶠ y : D in l, ∃ z ∈ c ⁻¹' W, j z = frob y :=
-    hfrob (Filter.image_mem_map (hc hW))
-  filter_upwards [h_approx U hU, h_frob_mem] with y h_close ⟨z, hz, hzy⟩
-  have h_mem : -(c z - a y) + c z ∈ V :=
-    hWU (Set.mk_mem_prod (Set.mem_preimage.mp hz) (h_close z hzy))
-  rwa [neg_sub, sub_add_cancel] at h_mem
-
 /-! ### Frobenius data over a field -/
 
 variable (F : Type*) [Field F]
@@ -264,7 +238,7 @@ theorem tendsto_mostFrobeniiAt_of_approx {H α : Type*} [TopologicalSpace H]
     (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
       ∀ z : H, j z = y.frob → c z - a y ∈ U) :
     Tendsto a (mostFrobeniiAt F (j x)) (𝓝 (c x)) :=
-  tendsto_of_tendsto_map_nhds
+  TauCeti.tendsto_of_tendsto_map_nhds
     ((tendsto_frob_mostFrobeniiAt (j x)).mono_right fun _ hs ↦
       Filter.mem_of_superset (hj _ (Filter.mem_map.mp hs)) (Set.image_preimage_subset _ _))
     hc h_approx
