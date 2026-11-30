@@ -68,7 +68,8 @@ entrywise identity gives the comparison of complexes.
   (`IsMorseSmale.dgMorseComplexClassicalIso`), so DG Morse homology with coefficients concentrated
   in degree zero is Morse homology with local coefficients. When `θ` is homotopic to the identity,
   as for the map of Barraud, Damian, Humilière and Oancea through the collapse of a tree, `θ^* L`
-  is isomorphic to `L`; that identification is not made here.
+  is isomorphic to `L`; that identification is made in
+  `TauCeti.Geometry.Manifold.Morse.DG.LocalSystem`.
 
 ## Main results
 
