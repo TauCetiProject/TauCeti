@@ -64,14 +64,7 @@ namespace IsSchwartzBruhatAbove
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {ι : Type*} [Finite ι]
   {S : Set (HeightOneSpectrum R)} {f g : (ι → FiniteAdeleRing R K) → ℂ}
-
-/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a continuous
-function on the whole adelic vector space. -/
-theorem continuous_indicator_integralBox_compl_places (hf : IsSchwartzBruhatAbove S f) :
-    Continuous ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
-  hf.isLocallyConstant_indicator_integralBox_compl_places.continuous
-
-variable [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
+  [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
   [MeasurableSpace (ι → FiniteAdeleRing R K)] [OpensMeasurableSpace (ι → FiniteAdeleRing R K)]
 
 /-- For compact local integer rings outside `S` and a measure with open sets measurable (e.g. a
@@ -307,8 +300,7 @@ theorem localInner_indicator_indicator {A C : Set (ι → FiniteAdeleRing R K)}
   have hind : (fun x ↦ conj (A.indicator (fun _ ↦ (1 : ℂ)) x) * C.indicator (fun _ ↦ (1 : ℂ)) x) =
       (A ∩ C).indicator (fun _ ↦ (1 : ℂ)) := by
     ext x
-    rw [← Function.comp_apply (f := conj), ← Set.indicator_comp_of_zero (map_zero _),
-      Function.comp_def, map_one, ← Set.inter_indicator_mul, mul_one]
+    by_cases hA : x ∈ A <;> by_cases hC : x ∈ C <;> simp [hA, hC]
   rw [localInner_def, hind, integral_indicator₀ hAC, Measure.restrict_restrict₀ hAC,
     setIntegral_const, Complex.real_smul, mul_one, Set.inter_comm (A ∩ C)]
 
