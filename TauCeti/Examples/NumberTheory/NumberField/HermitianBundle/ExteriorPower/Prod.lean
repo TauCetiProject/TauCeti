@@ -37,15 +37,14 @@ noncomputable def trivialIsometryEquivDetProd :
 /-- `det (Ō_K ⊕ Ō_K) ≅ Ō_K` sends `1` to `e₁ ∧ e₂`. -/
 example : trivialIsometryEquivDetProd (K := K) 1 =
     exteriorPower.ιMulti (𝓞 K) 2 ![(1, 0), (0, 1)] := by
-  set e := (HermitianMetric.trivial K).isometryEquivExteriorPowerOne
-  have he : e (exteriorPower.ιMulti (𝓞 K) 1 ![1]) = 1 := by
-    rw [HermitianMetric.isometryEquivExteriorPowerOne_apply, exteriorPower.oneEquiv_ιMulti,
+  have h1 : (HermitianMetric.trivial K).isometryEquivExteriorPowerOne.symm 1 =
+      exteriorPower.ιMulti (𝓞 K) 1 ![1] := by
+    rw [HermitianMetric.IsometryEquiv.symm_apply_eq,
+      HermitianMetric.isometryEquivExteriorPowerOne_apply, exteriorPower.oneEquiv_ιMulti,
       Matrix.cons_val_zero]
-  have h1 : e.symm 1 = exteriorPower.ιMulti (𝓞 K) 1 ![1] := e.symm_apply_eq.mpr he.symm
-  rw [trivialIsometryEquivDetProd, HermitianMetric.IsometryEquiv.trans_apply,
-    HermitianMetric.IsometryEquiv.trans_apply, HermitianMetric.tensorLId_symm_apply,
-    HermitianMetric.IsometryEquiv.tmul_apply_tmul,
-    h1, HermitianMetric.isometryEquivWedgeTensor_apply, exteriorPower.wedgeTensor_tmul_ιMulti]
+  simp only [trivialIsometryEquivDetProd, HermitianMetric.IsometryEquiv.trans_apply,
+    HermitianMetric.tensorLId_symm_apply, HermitianMetric.IsometryEquiv.tmul_apply_tmul, h1,
+    HermitianMetric.isometryEquivWedgeTensor_apply, exteriorPower.wedgeTensor_tmul_ιMulti]
   congr 1
   funext i
   fin_cases i <;> simp [Fin.append_left_eq_cons]
