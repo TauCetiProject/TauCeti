@@ -44,10 +44,7 @@ localization estimates give for them. With `B` a bound for the derivatives of `�
   `χ` enters, since the partition of unity is `∑ₘ 1 · χₘ`.
 
 So the squared semiclassical norm is the `ℓ²` sum of the squared norms of the localizations to the
-boxes of the lattice at scale `h`, up to constants independent of `h`. The uniformly local norm
-(`TauCeti.uniformlyLocalSemiclassicalSobolevNorm`) keeps only the largest of these localizations;
-the boxes also discharge the cover hypotheses of its comparison with the global norm,
-`TauCeti.sq_semiclassicalSobolevNorm_le_mul_card_mul_sq_uniformlyLocalSemiclassicalSobolevNorm`.
+boxes of the lattice at scale `h`, up to constants independent of `h`.
 
 **Tubes.** For a subspace `V` of normal directions, the mixed semiclassical norm `‖f‖_{j,h,V}`
 (`Submodule.mixedSemiclassicalSobolevNorm`) weights only the normal derivatives by `h`. Its boxes
@@ -70,8 +67,9 @@ mixed norms, with constants `(j + 1)⁶ 16ʲ B² 3ⁿ` and `(j + 1)⁶ 16ʲ 3ⁿ
 `Submodule.sq_mixedSemiclassicalSobolevNorm_le_sum_sq_latticeBump_smul`).
 
 In Taubes's large-parameter analysis of the Seiberg–Witten equations near a pseudoholomorphic
-curve, at the scale `h = (2r)^(-1/2)`, these are the bounded-overlap covers by `h`-boxes in a tube
-from which the coarse recovery norms are patched.
+curve, the natural length scale in the normal directions is `h = (2r)^(-1/2)`; taken at that
+scale, the tube boxes above are bounded-overlap covers of a tube by boxes of size comparable to `h`
+in the normal directions.
 
 ## References
 
@@ -158,9 +156,9 @@ private theorem hasCompactSupport_of_forall_latticeBump_eq_zero {s : Finset (Fin
 
 /-! ### The lattice localization of the semiclassical norms -/
 
-/-- **The localizations to the boxes of a lattice are square-summable.** Let `b` be an
-orthonormal basis of `E`, `B` a bound for the derivatives of `χ = latticeBump n` through order
-`k`, and `s` a finite set of lattice points. For `h > 0` and `f` of class `Cᵏ` with
+/-- **The localizations to finitely many boxes of a lattice are bounded by the norm.** Let `b`
+be an orthonormal basis of `E`, `B` a bound for the derivatives of `χ = latticeBump n` through
+order `k`, and `s` a finite set of lattice points. For `h > 0` and `f` of class `Cᵏ` with
 square-integrable derivatives through order `k`,
 
 `∑_{m ∈ s} ‖χ (b.repr (h⁻¹ • ·) - m) f‖²_{k,h} ≤ (k + 1)⁴ 4ᵏ B² 3ⁿ ‖f‖²_{k,h}`.
@@ -310,8 +308,8 @@ private theorem semiclassicalSobolevNorm_latticeBump_smul_le (hf : ContDiff ℝ 
   simpa only [Function.comp_apply, latticeBump_repr_normalDilation_sub V b hh.ne',
     latticeBump_repr_one_smul_sub V b hh.ne'] using this
 
-/-- **The localizations to the boxes of a tube are square-summable.** Let `V` be the normal
-subspace of a tube, `b` an orthonormal basis of `E`, `B` a bound for the derivatives of
+/-- **The localizations to finitely many boxes of a tube are bounded by the norm.** Let `V` be
+the normal subspace of a tube, `b` an orthonormal basis of `E`, `B` a bound for the derivatives of
 `χ = latticeBump n` through order `j`, and `s` a finite set of lattice points. For `h > 0` and `f`
 of class `Cʲ` with square-integrable mixed derivatives through total order `j`,
 
