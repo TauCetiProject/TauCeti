@@ -18,8 +18,9 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 /-!
 # Martingale convergence theorems
 
-Lévy's downward theorem for conditional expectations along a decreasing filtration, and the `Lᵖ`
-forms of Lévy's upward and downward theorems.
+Lévy's downward theorem for conditional expectations along a decreasing filtration, the `Lᵖ`
+forms of Lévy's upward and downward theorems, and their `L¹` forms for functions with values in a
+real Banach space.
 
 This is the flagship of the reverse-martingale infrastructure: the finite-horizon reversal
 (`Martingale/Reverse.lean`), the pathwise crossing adapters (`Martingale/Crossings/`), the
@@ -46,6 +47,10 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   case following from the real one by taking real and imaginary parts. Its bounded step
   `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades `L¹` convergence to `Lᵖ` convergence, for `p < ∞`,
   for an essentially bounded function.
+- `tendsto_eLpNorm_one_condExp_of_tendsto`: the Banach-valued `L¹` forms — if `μ[g | 𝔽 n]`
+  converges to `μ[g | m]` in `L¹` for every real `g`, then so does `μ[f | 𝔽 n]` for every `f` with
+  values in a real Banach space; with Mathlib's `MeasureTheory.tendsto_eLpNorm_condExp` this is
+  Lévy's upward theorem in `L¹` for Banach-valued functions.
 - `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
   independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
   `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
@@ -339,6 +344,101 @@ theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℕ
     Tendsto (fun n => eLpNorm (μ[f | ℱ n] - μ[f | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) :=
   hf.tendsto_eLpNorm_condExp_of_tendsto
     (fun g => MeasureTheory.tendsto_eLpNorm_condExp g) hp
+
+/-- `L¹` convergence of the conditional expectations of a simple function with values in a real
+Banach space, given the `L¹` convergence of those of every real function. -/
+private theorem tendsto_eLpNorm_one_condExp_simpleFunc_of_tendsto [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_L1 : ∀ g : Ω → ℝ, Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (g : @SimpleFunc Ω mΩ E) :
+    Tendsto (fun n => eLpNorm (μ[⇑g | 𝔽 n] - μ[⇑g | m]) 1 μ) atTop (𝓝 0) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  induction g using SimpleFunc.induction with
+  | @const c s hs =>
+    -- The indicator of `s` with value `c` is the real indicator of `s` times `c`, and conditional
+    -- expectation commutes with the bounded linear map `a ↦ a • c`.
+    set φ : Ω → ℝ := s.indicator fun _ => 1
+    set T : ℝ →L[ℝ] E := ContinuousLinearMap.toSpanSingleton ℝ c
+    have hφ : Integrable φ μ := (integrable_const 1).indicator hs
+    have hTφ : ⇑(SimpleFunc.piecewise s hs (SimpleFunc.const Ω c) (SimpleFunc.const Ω 0)) =
+        T ∘ φ := by
+      ext ω
+      by_cases hω : ω ∈ s <;> simp [φ, T, hω]
+    have hlim := ENNReal.Tendsto.const_mul (a := (‖c‖₊ : ℝ≥0∞)) (h_L1 φ)
+      (.inr ENNReal.coe_ne_top)
+    rw [mul_zero] at hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+      (fun _ => zero_le) fun n => ?_
+    rw [hTφ]
+    refine (eLpNorm_congr_ae ((T.comp_condExp_comm (m := 𝔽 n) hφ).symm.sub
+      (T.comp_condExp_comm (m := m) hφ).symm)).le.trans ?_
+    have hm : AEStronglyMeasurable (T ∘ μ[φ | 𝔽 n] - T ∘ μ[φ | m]) μ :=
+      (T.continuous.comp_aestronglyMeasurable integrable_condExp.aestronglyMeasurable).sub
+        (T.continuous.comp_aestronglyMeasurable integrable_condExp.aestronglyMeasurable)
+    refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul hm (ae_of_all _ fun ω => ?_) 1).trans_eq
+      (ENNReal.smul_def _ _)
+    simp [T, ← sub_smul, nnNorm_smul, mul_comm]
+  | @add f g _ hf hg =>
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hf.add hg) (fun _ => zero_le) fun n => ?_
+    have hfi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) f
+    have hgi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) g
+    have h_split : μ[⇑(f + g) | 𝔽 n] - μ[⇑(f + g) | m] =ᵐ[μ]
+        (μ[⇑f | 𝔽 n] - μ[⇑f | m]) + (μ[⇑g | 𝔽 n] - μ[⇑g | m]) := by
+      rw [FunLike.coe_add]
+      filter_upwards [condExp_add hfi hgi (𝔽 n), condExp_add hfi hgi m] with ω h₁ h₂
+      simp only [Pi.add_apply, Pi.sub_apply, h₁, h₂]
+      abel
+    rw [eLpNorm_congr_ae h_split]
+    exact eLpNorm_add_le le_rfl
+
+/-- **`L¹` convergence of Banach-valued conditional expectations.** If, for every real function
+`g`, `μ[g | 𝔽 n]` converges to `μ[g | m]` in `L¹`, then for every function `f` with values in a
+real Banach space `μ[f | 𝔽 n]` converges to `μ[f | m]` in `L¹`. With Mathlib's
+`MeasureTheory.tendsto_eLpNorm_condExp` this is Lévy's upward theorem in `L¹` for Banach-valued
+functions, and with `MeasureTheory.tendsto_eLpNorm_condExp_iInf` Lévy's downward theorem.
+
+The indicator `𝟙_s c` of a measurable set with value `c` has conditional expectations
+`μ[𝟙_s | 𝔽 n] • c`, so the real case handles it; sums of such indicators are the simple functions,
+which approximate `f` in `L¹`, and conditional expectation contracts the `L¹` seminorm. -/
+theorem tendsto_eLpNorm_one_condExp_of_tendsto [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_L1 : ∀ g : Ω → ℝ, Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
+    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | m]) 1 μ) atTop (𝓝 0) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  -- Without integrability every conditional expectation of `f` vanishes.
+  by_cases hfi : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hfi]
+  -- Approximate `f` by a simple function `g` up to `ε / 3`; `f - g` contributes at most `ε / 3`
+  -- at each of the two levels.
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
+  have hε3 : 0 < ε / 3 := ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top
+  obtain ⟨g, hfg, -⟩ :=
+    (memLp_one_iff_integrable.2 hfi).exists_simpleFunc_eLpNorm_sub_lt ENNReal.one_ne_top hε3.ne'
+  have hgi : Integrable g μ := SimpleFunc.integrable_of_isFiniteMeasure g
+  filter_upwards [ENNReal.tendsto_nhds_zero.1
+    (tendsto_eLpNorm_one_condExp_simpleFunc_of_tendsto h_L1 g) (ε / 3) hε3] with n hn
+  have h_split : μ[f | 𝔽 n] - μ[f | m] =ᵐ[μ]
+      (μ[⇑g | 𝔽 n] - μ[⇑g | m]) + (μ[f - ⇑g | 𝔽 n] - μ[f - ⇑g | m]) := by
+    filter_upwards [condExp_sub hfi hgi (𝔽 n), condExp_sub hfi hgi m] with ω h₁ h₂
+    simp only [Pi.add_apply, Pi.sub_apply, h₁, h₂]
+    abel
+  have h_fg : ∀ m' : MeasurableSpace Ω, eLpNorm (μ[f - ⇑g | m']) 1 μ ≤ ε / 3 := fun m' =>
+    (eLpNorm_condExp_le_eLpNorm _ le_rfl).trans hfg.le
+  calc eLpNorm (μ[f | 𝔽 n] - μ[f | m]) 1 μ
+      ≤ eLpNorm (μ[⇑g | 𝔽 n] - μ[⇑g | m]) 1 μ
+          + (eLpNorm (μ[f - ⇑g | 𝔽 n]) 1 μ + eLpNorm (μ[f - ⇑g | m]) 1 μ) := by
+        rw [eLpNorm_congr_ae h_split]
+        refine (eLpNorm_add_le le_rfl).trans ?_
+        gcongr
+        exact eLpNorm_sub_le le_rfl
+    _ ≤ ε / 3 + (ε / 3 + ε / 3) := by gcongr <;> apply h_fg
+    _ = ε := by rw [← add_assoc, ENNReal.add_thirds]
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable
