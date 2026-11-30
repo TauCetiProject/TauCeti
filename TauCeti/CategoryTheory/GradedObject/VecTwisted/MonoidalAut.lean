@@ -40,7 +40,7 @@ component at `δ_g` by `χ g`.
 * `TauCeti.VecTwisted.monoidalAutCharacter`: the character of a monoidal natural automorphism of
   the identity, its scalar on the objects `δ_g`; the automorphism acts on the component of every
   object in degree `g` by the value of its character at `g`
-  (`TauCeti.VecTwisted.monoidalAutCharacter_app_hom`);
+  (`TauCeti.VecTwisted.forgetAut_app_hom_eq_monoidalAutCharacter_smul`);
 * `TauCeti.VecTwisted.monoidalAutCharacterEquiv`: these are inverse group isomorphisms;
 * `TauCeti.VecTwisted.pivotalCategoryCharacterEquiv` and
   `TauCeti.VecTwisted.existsUnique_character_smul_eq`: the classification of pivotal structures
@@ -351,8 +351,9 @@ def monoidalAutCharacter :
 
 /-- The value at `g` of the character of a monoidal natural automorphism of the identity is the
 scalar by which it acts on the component of every object in degree `g`. -/
-theorem monoidalAutCharacter_app_hom (u : Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c))))
-    (X : VecTwisted R G c) (n : Additive G) :
+theorem forgetAut_app_hom_eq_monoidalAutCharacter_smul
+    (u : Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c)))) (X : VecTwisted R G c)
+    (n : Additive G) :
     ((LaxMonoidalFunctor.forgetAut _ u).asIso.hom.app X).hom n =
       (monoidalAutCharacter u n.toMul : R) • 𝟙 (X.obj n) := by
   ext x
@@ -376,7 +377,8 @@ theorem characterMonoidalAut_monoidalAutCharacter
   refine LaxMonoidalFunctor.forgetAut_injective _ (Aut.ext (Iso.ext ?_))
   ext X : 2
   refine ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-  exact (characterMonoidalAut_app_hom _ X n).trans (monoidalAutCharacter_app_hom u X n).symm
+  exact (characterMonoidalAut_app_hom _ X n).trans
+    (forgetAut_app_hom_eq_monoidalAutCharacter_smul u X n).symm
 
 /-- **The monoidal natural automorphisms of the identity functor of `Vec^ω_G` are the characters
 of `G`**: the isomorphism of groups `Aut_⊗(𝟭) ≃* (G →* Rˣ)` sends an automorphism to its scalars on
