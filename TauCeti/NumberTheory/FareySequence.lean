@@ -95,8 +95,10 @@ theorem one_mem_fareySeq (hn : n ≠ 0) : (1 : ℚ) ∈ fareySeq n := by
   simpa using Nat.one_le_iff_ne_zero.2 hn
 
 /-- The Farey sequences increase with `n`. -/
-theorem fareySeq_mono : Monotone fareySeq := fun _ _ hmn ↦
-  biUnion_subset_biUnion_of_subset_left _ (Icc_subset_Icc_right hmn)
+theorem fareySeq_mono : Monotone fareySeq := by
+  intro m n hmn
+  rw [fareySeq, fareySeq]
+  exact biUnion_subset_biUnion_of_subset_left _ (Icc_subset_Icc_right hmn)
 
 /-- The Farey sequence is symmetric under `x ↦ 1 - x`. -/
 theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := by
@@ -134,9 +136,9 @@ in `F_n` are the fractions `h / (n + 1)` with `0 ≤ h < n + 1` prime to `n + 1`
 theorem fareySeq_succ (hn : n ≠ 0) :
     fareySeq (n + 1) = fareySeq n ∪
       ((range (n + 1)).filter (n + 1).Coprime).image fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ) := by
+  have hn2 : 2 ≤ n + 1 := by omega
   ext x
-  simp only [mem_union, mem_fareySeq, mem_image,
-    exists_mem_filter_coprime_div_eq_iff (show 2 ≤ n + 1 by omega)]
+  simp only [mem_union, mem_fareySeq, mem_image, exists_mem_filter_coprime_div_eq_iff hn2]
   rw [Nat.le_iff_lt_or_eq, Nat.lt_succ_iff]
   tauto
 
