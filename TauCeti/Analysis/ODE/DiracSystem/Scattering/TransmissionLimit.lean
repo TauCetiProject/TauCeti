@@ -179,13 +179,20 @@ theorem differentiableOn_inv_diracScatteringALimit (hq : MemLp q 2 (volume.restr
     DifferentiableOn ℂ (fun z ↦ (diracScatteringALimit q z)⁻¹) {z | 0 < z.im} :=
   (differentiableOn_diracScatteringALimit hq).inv fun z _ ↦ diracScatteringALimit_ne_zero q z
 
+/-- If the potential is locally integrable on the positive half-line, `Im z ≥ 0`, and the
+potential times the Riccati variable is integrable on the positive half-line, then reciprocal
+transmission has norm at most one. -/
+theorem norm_inv_diracScatteringALimit_le_one (hq : LocallyIntegrableOn q (Ici 0))
+    (hI : IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0)) (hz : 0 ≤ z.im) :
+    ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 := by
+  rw [norm_inv]
+  exact inv_le_one_of_one_le₀ (one_le_norm_diracScatteringALimit hq hI hz)
+
 /-- For a potential square-integrable on the positive half-line, reciprocal transmission has norm
 at most one on the upper half-plane. -/
-theorem norm_inv_diracScatteringALimit_le_one (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    (z : ℂ) (hz : z ∈ {z : ℂ | 0 < z.im}) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 := by
-  rw [norm_inv]
-  have hzim : 0 < z.im := hz
-  exact inv_le_one_of_one_le₀ (one_le_norm_diracScatteringALimit (hq.locallyIntegrableOn one_le_two)
-    (integrableOn_mul_diracScatteringRiccati hq hzim) hzim.le)
+theorem norm_inv_diracScatteringALimit_le_one_of_memLp (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (z : ℂ) (hz : z ∈ {z : ℂ | 0 < z.im}) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 :=
+  norm_inv_diracScatteringALimit_le_one (hq.locallyIntegrableOn one_le_two)
+    (integrableOn_mul_diracScatteringRiccati hq hz) (le_of_lt hz)
 
 end TauCeti

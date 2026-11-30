@@ -53,7 +53,7 @@ private theorem ae_reciprocalTransmissionBoundary_ne_zero
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, upperHalfPlaneBoundaryFun (fun z ↦ (diracScatteringALimit q z)⁻¹) x ≠ 0 := by
   exact ae_upperHalfPlaneBoundaryFun_ne_zero (differentiableOn_inv_diracScatteringALimit hq)
-    (norm_inv_diracScatteringALimit_le_one hq)
+    (norm_inv_diracScatteringALimit_le_one_of_memLp hq)
     ⟨I, by simp, inv_ne_zero (diracScatteringALimit_ne_zero q I)⟩
 
 /-- For a potential square-integrable on the positive half-line, for almost every `x` the boundary
@@ -67,7 +67,7 @@ theorem ae_ne_zero_and_tendsto_nontangentialFilter_diracScatteringABoundary
   filter_upwards [ae_reciprocalTransmissionBoundary_ne_zero hq,
     ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun
       (differentiableOn_inv_diracScatteringALimit hq)
-      (norm_inv_diracScatteringALimit_le_one hq)] with x hx ht
+      (norm_inv_diracScatteringALimit_le_one_of_memLp hq)] with x hx ht
   refine ⟨inv_ne_zero hx, fun α ↦ ?_⟩
   simpa only [diracScatteringABoundary, inv_inv] using (ht α).inv₀ hx
 
@@ -75,7 +75,8 @@ theorem ae_ne_zero_and_tendsto_nontangentialFilter_diracScatteringABoundary
 theorem aemeasurable_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     AEMeasurable (diracScatteringABoundary q) := by
   have h := aestronglyMeasurable_upperHalfPlaneBoundaryFun
-    (differentiableOn_inv_diracScatteringALimit hq) (norm_inv_diracScatteringALimit_le_one hq)
+    (differentiableOn_inv_diracScatteringALimit hq)
+    (norm_inv_diracScatteringALimit_le_one_of_memLp hq)
   unfold diracScatteringABoundary
   exact measurable_inv.comp_aemeasurable h.aemeasurable
 
