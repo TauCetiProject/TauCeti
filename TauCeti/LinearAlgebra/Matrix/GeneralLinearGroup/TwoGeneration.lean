@@ -80,7 +80,7 @@ otherwise. -/
 theorem coe_cycleGL_apply (t : ZMod n → kˣ) (i j : ZMod n) :
     (cycleGL t : Matrix (ZMod n) (ZMod n) k) i j =
       if i = j + 1 then (t i : k) else 0 := by
-  rw [cycleGL_def, ← map_inv, coe_mul_permutationGL_apply, diagGL_coe, Matrix.diagonal_apply]
+  rw [cycleGL_def, ← map_inv]
   simp
 
 /-- Conjugation by the twisted cyclic matrix shifts the indices of a transvection by one and
@@ -100,9 +100,8 @@ theorem cycleGL_mul_transvectionUnit_mul_inv (t : ZMod n → kˣ) {i j : ZMod n}
 @[simp]
 theorem det_cycleGL (t : ZMod n → kˣ) :
     GeneralLinearGroup.det (cycleGL t) = (∏ i, t i) * (-1) ^ (n - 1) := by
-  rw [cycleGL_def, map_mul, map_inv, det_diagGL, det_permutationGL, Equiv.Perm.sign_symm,
-    ZMod.sign_addRight_one]
-  simp [← inv_pow]
+  -- Keep the inverse shift as `.symm` so `Equiv.Perm.sign_symm` reaches `ZMod.sign_addRight_one`.
+  simp [cycleGL_def, -Equiv.addRight_symm, ZMod.sign_addRight_one, ← inv_pow]
 
 end Cycle
 
