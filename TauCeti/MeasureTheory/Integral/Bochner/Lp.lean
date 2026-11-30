@@ -160,13 +160,6 @@ private theorem Integrable.exists_stronglyMeasurable_ae_eq_Lp [CompleteSpace E]
     simp only [hzero]
     exact tendsto_const_nhds.limUnder_eq
 
-/-- A property holding almost everywhere for every finite summand `sfiniteSeq P n` of an s-finite
-measure `P` holds `P`-almost everywhere. -/
-private theorem ae_of_forall_ae_sfiniteSeq [SFinite P] {q : Ω → Prop}
-    (h : ∀ n, ∀ᵐ ω ∂sfiniteSeq P n, q ω) : ∀ᵐ ω ∂P, q ω := by
-  rw [← sum_sfiniteSeq P]
-  exact Measure.ae_sum_iff.2 h
-
 section SFinite
 
 variable [SFinite μ] [NormedSpace ℝ E] [CompleteSpace E]
@@ -208,7 +201,7 @@ theorem Integrable.coeFn_integral_Lp [SFinite P] (hF : Integrable F μ)
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
     ⇑(∫ t, F t ∂μ) =ᵐ[P] fun ω ↦ ∫ t, X t ω ∂μ := by
   -- On each finite summand `sfiniteSeq P n` of `P`, map the curve into its `Lp` space.
-  refine ae_of_forall_ae_sfiniteSeq fun n ↦ ?_
+  refine Measure.ae_iff_forall_ae_sfiniteSeq.2 fun n ↦ ?_
   have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (sfiniteSeq_le P n).trans_eq (one_smul _ _).symm
   set R := Lp.LpToLpOfMeasureLeSMul (E := E) (p := p) ENNReal.one_ne_top hle
   have h := (R.integrable_comp hF).coeFn_integral_Lp_of_isFiniteMeasure
@@ -226,7 +219,7 @@ theorem Integrable.ae_integrable_of_ae_eq_Lp [SFinite P] (hF : Integrable F μ)
     (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod P))
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
     ∀ᵐ ω ∂P, Integrable (fun t ↦ X t ω) μ :=
-  ae_of_forall_ae_sfiniteSeq fun n ↦ Integrable.prod_left_ae (f := Function.uncurry X) <|
+  Measure.ae_iff_forall_ae_sfiniteSeq.2 fun n ↦ Integrable.prod_left_ae (f := Function.uncurry X) <|
     hF.integrable_uncurry_of_ae_eq_Lp (sfiniteSeq_le P n)
       (hX.mono_measure (Measure.prod_mono le_rfl (sfiniteSeq_le P n))) heq
 
