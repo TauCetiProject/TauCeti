@@ -32,7 +32,7 @@ localization in that uniform form, in a flat chart `V`, for a family of solution
   every member with `r i ≥ r₀`, every point with `|α i 0|² ≤ σ` lies within distance `K h i` of a
   zero of `α i 0`
   (`TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le`). The lower bound
-  above, at distance `ϱ h = (ϱ / √2) / √r` from the zeros, is the input of the decay of the vacuum
+  above, at distance `h = (1 / √2) / √r` from the zeros, is the input of the decay of the vacuum
   defect (`TauCeti.SeibergWitten.exists_forall_exists_dist_le_div_sqrt_of_sq_le`), whose constants
   depend only on the bounds and the threshold.
 
@@ -190,7 +190,7 @@ with `|α i 0 (x)|² ≤ σ` lies within distance `K h i` of a zero of `α i 0`.
 theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le [MeasurableSpace V]
     [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure] {I : Type*}
     {h r : I → ℝ} {b : I → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : I → Fin 2 → V → ℂ}
-    {η : I → V → ⋀[ℝ]^2 V} {da db q : I → V → ℝ} {C c₀ σ₀ ϱ σ : ℝ}
+    {η : I → V → ⋀[ℝ]^2 V} {da db q : I → V → ℝ} {C c₀ σ₀ σ : ℝ}
     (hh : ∀ i, 0 < h i) (hr : ∀ i, h i ^ 2 * r i = 1 / 2)
     (hb : ∀ i, ContDiff ℝ (⊤ : ℕ∞) (b i)) (hα : ∀ i j, ContDiff ℝ (⊤ : ℕ∞) (α i j))
     (hD : ∀ i y, ∑ k, ∑ j, covariantDeriv (b i) (α i j) y (e k) • ρ (ι Q (e k)) (w j : W) = 0)
@@ -216,7 +216,7 @@ theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le [MeasurableSpace 
     (hC : 1 ≤ C) (hσ₀ : 0 < σ₀)
     (hbound : ∀ i x σ, c₀ / √(r i) ≤ σ → σ ≤ σ₀ →
       defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤ ENNReal.ofReal (C * σ ^ 2))
-    (hϱ : 0 < ϱ) (hσ : σ < 1) :
+    (hσ : σ < 1) :
     ∃ K r₀, 0 < K ∧ ∀ i, r₀ ≤ r i → ∀ x, ‖α i 0 x‖ ^ 2 ≤ σ →
       ∃ z, α i 0 z = 0 ∧ dist x z ≤ K * h i := by
   -- Since `max (1 - |α|²) 0 ≤ 1`, Taubes's bound on `β` gives `|β|² ≤ C / r + C / r²`.
@@ -227,11 +227,11 @@ theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le [MeasurableSpace 
     linarith [sq_nonneg ‖α i 0 y‖]
   obtain ⟨θ, hθ, r₁, hlow⟩ := exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero hkl he h₀
     h₂₃ hQ h₂ hρ hw hw₁ (μ := μ) hh hr hb hα hD hF hη hFb hcov hβ' (zero_le_one.trans hC) hσ₀
-    hbound hϱ
+    hbound one_pos
   -- The decay of the vacuum defect upgrades the lower bound at the threshold `min θ 1` to
   -- localization at the threshold `σ`, at distance `K / √r`.
   obtain ⟨K, r₂, hK, -, hloc⟩ := exists_forall_exists_dist_le_div_sqrt_of_sq_le (E := V) C
-    (min θ 1) (ϱ / √2) hC (lt_min hθ one_pos) (min_le_right _ _) hσ
+    (min θ 1) (1 / √2) hC (lt_min hθ one_pos) (min_le_right _ _) hσ
   refine ⟨K * √2, max r₁ r₂, by positivity, fun i hi x hx ↦ ?_⟩
   obtain ⟨z, hz, hdist⟩ := hloc (a := fun y ↦ ‖α i 0 y‖) (b := fun y ↦ ‖α i 1 y‖) (da := da i)
     (db := db i) (q := q i) (Z := {z | α i 0 z = 0}) (x := x) (le_of_max_le_right hi)
