@@ -158,26 +158,36 @@ theorem evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (φ : A →ₐ[
   intro a t
   simp [mul_comm]
 
+/-- After swapping the tensor factors, the `φ`-coordinate is evaluation along `A → Ω → T`
+and the identity of `T`. -/
+@[simp]
+theorem tensorProductEquivPiBaseChange_comm_apply (t : A ⊗[K] T) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPiBaseChange K Ω A T (Algebra.TensorProduct.comm K A T t) φ =
+      productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) t :=
+  AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm φ) t
+
+/-- After swapping the tensor factors, the `φ`-coordinate of the original splitting
+is evaluation along `φ` and the identity of `Ω`. -/
+@[simp]
+theorem tensorProductEquivPi_comm_apply (t : A ⊗[K] Ω) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPi K Ω A (Algebra.TensorProduct.comm K A Ω t) φ =
+      productMap φ (AlgHom.id K Ω) t := by
+  simpa using tensorProductEquivPiBaseChange_comm_apply t φ
+
 /-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
 of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
 theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
     (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
     tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
       σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
-  have h (x : Ω ⊗[K] A) (ψ : A →ₐ[K] Ω) :
-      tensorProductEquivPi K Ω A x ψ =
-        productMap ψ (AlgHom.id K Ω) (Algebra.TensorProduct.comm K Ω A x) := by
-    simpa [← Algebra.TensorProduct.comm_symm K Ω A]
-      using AlgHom.congr_fun
-        (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := Ω) ψ)
-        (Algebra.TensorProduct.comm K Ω A x)
   have hmap : _root_.TensorProduct.map σ.toLinearMap LinearMap.id t =
       Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id K A) t := by
     simpa only [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap] using
       AlgHom.rTensor_toLinearMap_apply A σ.toAlgHom t
-  rw [h, h, hmap, Algebra.TensorProduct.comm_comp_map_apply]
-  exact AlgHom.congr_fun (φ.productMap_comp_lTensor_algEquiv σ)
-    (Algebra.TensorProduct.comm K Ω A t)
+  obtain ⟨x, rfl⟩ := (Algebra.TensorProduct.comm K A Ω).surjective t
+  rw [hmap, ← Algebra.TensorProduct.comm_comp_map_apply, tensorProductEquivPi_comm_apply,
+    tensorProductEquivPi_comm_apply]
+  exact AlgHom.congr_fun (φ.productMap_comp_lTensor_algEquiv σ) x
 
 variable (K Ω A T)
 
@@ -189,22 +199,20 @@ noncomputable def algHomTensorProductEquivPi :
   let e : A ⊗[K] T ≃ₐ[K] ((A →ₐ[K] Ω) → T) :=
     (Algebra.TensorProduct.comm K A T).trans
       ((tensorProductEquivPiBaseChange K Ω A T).restrictScalars K)
-  have he (t : A ⊗[K] T) (φ : A →ₐ[K] Ω) :
-      e t φ = productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) t := by
-    simpa only [e, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Pi.evalAlgHom_apply,
-      AlgEquiv.coe_restrictScalars, AlgEquiv.trans_apply] using
-      AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := T) φ) t
   { toFun g φ :=
       ⟨(productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)).toRingHom.comp
         g.toRingHom, RingHom.ext fun a ↦ by simp⟩
     invFun f :=
       { toRingHom := e.symm.toRingHom.comp (RingHom.pi fun φ ↦ (f φ).val)
         commutes' a := e.symm_apply_eq.2 <| funext fun φ ↦ by
-          rw [he]
+          rw [AlgEquiv.trans_apply, AlgEquiv.coe_restrictScalars,
+            tensorProductEquivPiBaseChange_comm_apply]
           simpa using RingHom.congr_fun (f φ).property a }
-    left_inv g := AlgHom.ext fun c ↦ e.symm_apply_eq.2 <| funext fun φ ↦ (he _ φ).symm
+    left_inv g := AlgHom.ext fun c ↦ e.symm_apply_eq.2 <| funext fun φ ↦
+      (tensorProductEquivPiBaseChange_comm_apply _ φ).symm
     right_inv f := funext fun φ ↦ Subtype.ext <| RingHom.ext fun c ↦
-      (he _ φ).symm.trans (congrFun (e.apply_symm_apply fun φ ↦ (f φ).val c) φ) }
+      (tensorProductEquivPiBaseChange_comm_apply _ φ).symm.trans
+        (congrFun (e.apply_symm_apply fun φ ↦ (f φ).val c) φ) }
 
 variable {K Ω A C T}
 

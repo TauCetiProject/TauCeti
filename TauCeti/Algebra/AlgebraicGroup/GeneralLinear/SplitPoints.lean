@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction
 public import TauCeti.RingTheory.TotallySplit
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Split points of the Weil restriction of the general linear group
@@ -42,7 +41,7 @@ noncomputable def generalLinearSplitPoints :
   (generalLinearPoints K B n Ω).trans
     ((GeneralLinearGroup.mapEquiv (Fin n)
       ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans
-        (tensorProductEquivPiBaseChange K Ω B Ω).toRingEquiv)).trans
+        (tensorProductEquivPi K Ω B).toRingEquiv)).trans
       (GeneralLinearGroup.piEquiv (n := Fin n) fun _ : B →ₐ[K] Ω ↦ Ω))
 
 variable {K B Ω n}
@@ -59,11 +58,7 @@ theorem generalLinearSplitPoints_apply
   apply Units.ext
   ext i j
   -- The general linear group equivalences apply the scalar splitting entrywise.
-  calc
-    _ = Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω Ω).comp τ)
-        (AlgHom.id K Ω) (generalLinearPoints K B n Ω x i j) :=
-      AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := Ω) τ) _
-    _ = _ := by simp
+  exact tensorProductEquivPi_comm_apply _ τ
 
 /-- In matrix coordinates, the inverse splitting assembles the tuple over the product ring
 and transports it back along the étale splitting. -/
@@ -71,7 +66,7 @@ and transports it back along the étale splitting. -/
 theorem generalLinearSplitPoints_symm_apply (g : (B →ₐ[K] Ω) → GL (Fin n) Ω) :
     generalLinearPoints K B n Ω ((generalLinearSplitPoints K B Ω n).symm g) =
       GeneralLinearGroup.mapEquiv (Fin n) ((Algebra.TensorProduct.comm K B Ω).toRingEquiv.trans
-        (tensorProductEquivPiBaseChange K Ω B Ω).toRingEquiv).symm
+        (tensorProductEquivPi K Ω B).toRingEquiv).symm
         ((GeneralLinearGroup.piEquiv (n := Fin n) fun _ : B →ₐ[K] Ω ↦ Ω).symm g) := by
   simp only [generalLinearSplitPoints, MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply,
     GeneralLinearGroup.symm_mapEquiv]

@@ -55,6 +55,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
+* `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
+  map of coefficient algebras.
 * `AlgHom.productMap_comp_lTensor_algEquiv`: precomposition on the scalar factor by an
   automorphism transports the other factor by the inverse automorphism.
 * `AlgHom.map_comp_productMap_includeRight`: changing the coefficient algebra of a product map
@@ -208,6 +210,16 @@ theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
   Algebra.TensorProduct.ext' (by simp)
 
 open Algebra.TensorProduct in
+/-- A compatible map of coefficient algebras commutes with evaluation by a product map. -/
+theorem AlgHom.productMap_comp_lTensor_of_comp_eq {R A D D' : Type*}
+    [CommSemiring R] [Semiring A] [CommSemiring D] [CommSemiring D']
+    [Algebra R A] [Algebra R D] [Algebra R D']
+    (g : D →ₐ[R] D') {ψ : A →ₐ[R] D} {φ : A →ₐ[R] D'} (hφ : g.comp ψ = φ) :
+    (productMap φ (AlgHom.id R D')).comp (lTensor (S := R) A g) =
+      g.comp (productMap ψ (AlgHom.id R D)) := by
+  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, hφ, AlgHom.comp_id]
+
+open Algebra.TensorProduct in
 /-- Precomposing the scalar factor of a product map by an automorphism is the automorphism
 applied to the product map whose other factor is transported by its inverse. -/
 theorem AlgHom.productMap_comp_lTensor_algEquiv {R A B : Type*}
@@ -215,8 +227,7 @@ theorem AlgHom.productMap_comp_lTensor_algEquiv {R A B : Type*}
     (f : A →ₐ[R] B) (σ : B ≃ₐ[R] B) :
     (productMap f (AlgHom.id R B)).comp (lTensor (S := R) A σ.toAlgHom) =
       σ.toAlgHom.comp (productMap (σ⁻¹ • f) (AlgHom.id R B)) := by
-  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, AlgHom.comp_id]
-  congr 1
+  apply AlgHom.productMap_comp_lTensor_of_comp_eq
   ext a
   simp
 

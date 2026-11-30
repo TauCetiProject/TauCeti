@@ -157,20 +157,16 @@ private theorem conjugateMap_include (σ : Ω →ₐ[K] Ω) (τ τ' : B →ₐ[K
     (h : σ.comp τ = τ') (c : C) :
     conjugateMap C σ τ τ' h (conjugateInclude C τ c) = conjugateInclude C τ' c := by
   let : Algebra B Ω := τ.toRingHom.toAlgebra
-  rw [conjugateMap, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-    conjugateTensorProductAlgEquiv_conjugateInclude, liftRingHom_tmul]
-  simp
+  -- Keep `τ.toRingHom` in the chosen `Algebra B Ω` instance during simplification.
+  simp [-AlgHom.toRingHom_eq_coe, conjugateMap, liftRingHom_tmul]
 
 private theorem conjugateMap_algebraMap (σ : Ω →ₐ[K] Ω) (τ τ' : B →ₐ[K] Ω)
     (h : σ.comp τ = τ') (ω : Ω) :
     conjugateMap C σ τ τ' h (algebraMap Ω (Conjugate C τ) ω) =
       algebraMap Ω (Conjugate C τ') (σ ω) := by
   let : Algebra B Ω := τ.toRingHom.toAlgebra
-  rw [conjugateMap, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes,
-    Algebra.TensorProduct.algebraMap_apply, liftRingHom_tmul]
-  simp
+  simp [-AlgHom.toRingHom_eq_coe, conjugateMap, Algebra.TensorProduct.algebraMap_apply,
+    liftRingHom_tmul, AlgHom.toRingHom_eq_coe σ]
 
 /-- Acting by `σ` on the scalar factor gives the semilinear ring equivalence from the
 conjugate at `τ` to the conjugate at `σ • τ`. -/
@@ -246,10 +242,8 @@ private theorem baseChangeSplittingHomEquiv_comp (g : T →ₐ[Ω] T')
   let ψ := (IsScalarTower.toAlgHom K Ω T).comp τ
   let gK := g.restrictScalars K
   have hφ : gK.comp ψ = φ := AlgHom.ext fun b ↦ g.commutes (τ b)
-  have hmap : (productMap φ (AlgHom.id K T')).comp (lTensor B gK) =
-      gK.comp (productMap ψ (AlgHom.id K T)) := by
-    rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, hφ, AlgHom.comp_id]
-  exact AlgHom.congr_fun hmap (homEquiv K B C T ((f.restrictScalars K).comp includeRight) c)
+  exact AlgHom.congr_fun (AlgHom.productMap_comp_lTensor_of_comp_eq gK hφ)
+    (homEquiv K B C T ((f.restrictScalars K).comp includeRight) c)
 
 variable (K B Ω C)
 
