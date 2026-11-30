@@ -50,7 +50,26 @@ namespace TauCeti
 
 open Ideal
 
-variable {R : Type*} [CommRing R] [IsNoetherianRing R] {x : R}
+variable {R : Type*} [CommRing R]
+
+/-- The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly contains `q`. -/
+private theorem lt_comap_mk {q : Ideal R} {P : Ideal (R ⧸ q)} (hP : P ≠ ⊥) :
+    q < P.comap (Ideal.Quotient.mk q) := by
+  simpa [← RingHom.ker_eq_comap_bot] using
+    (Ideal.orderEmbeddingOfSurjective _ Ideal.Quotient.mk_surjective).strictMono
+      (bot_lt_iff_ne_bot.mpr hP)
+
+/-- If `R ⧸ q` has dimension at most one, every prime strictly containing `q` is maximal. -/
+private theorem isMaximal_of_lt {q Q : Ideal R} [q.IsPrime] [Ring.KrullDimLE 1 (R ⧸ q)]
+    [Q.IsPrime] (h : q < Q) : Q.IsMaximal := by
+  have := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective (Ideal.mk_ker.trans_le h.le)
+  have := (Q.map (Ideal.Quotient.mk q)).isMaximal_of_isPrime_of_ne_bot
+    (by simpa [Ideal.map_eq_bot_iff_le_ker] using h.not_ge)
+  simpa [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, h.le] using
+    Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
+      (K := Q.map (Ideal.Quotient.mk q))
+
+variable [IsNoetherianRing R] {x : R}
 
 /-- Let `x` lie in the Jacobson radical of a Noetherian ring `R`, and let `p` be a prime not
 containing `x` or `r`. Then some prime `q ⊇ p` contains neither `x` nor `r`, while every prime
@@ -66,28 +85,13 @@ private theorem exists_le_isPrime_forall_lt_mem (hx : x ∈ Ring.jacobson R) {p 
   refine ⟨q, hq, hpq, fun h ↦ hxrq (mul_mem_right _ _ h), fun h ↦ hxrq (mul_mem_left _ _ h),
     fun Q hQ hqQ ↦ ?_⟩
   -- Every prime strictly containing `q` contains `x * r`, so `R ⧸ q` has dimension at most one.
-  have hmem : ∀ Q : Ideal R, Q.IsPrime → q < Q → x * r ∈ Q := fun Q hQ hqQ ↦ by
-    by_contra h
-    exact hqmax Q ⟨hQ, hpq.trans hqQ.le, h⟩ hqQ
   have : Ring.KrullDimLE 1 (R ⧸ q) := by
     refine krullDimLE_one_of_mem_of_ne_bot (f := Ideal.Quotient.mk q (x * r))
       (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]) fun P hP hP0 ↦ ?_
-    rw [← Ideal.mem_comap]
-    refine hmem _ (hP.comap _) (lt_of_le_of_ne ?_ fun e ↦ hP0 ?_)
-    · exact fun a ha ↦ by
-        rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-        exact P.zero_mem
-    · rw [← Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective P, ← e,
-        Ideal.map_quotient_self]
+    by_contra h
+    exact hqmax _ ⟨hP.comap _, hpq.trans (lt_comap_mk hP0).le, h⟩ (lt_comap_mk hP0)
   -- Hence `Q` is maximal, and it contains the Jacobson radical.
-  have hQm : (Q.map (Ideal.Quotient.mk q)).IsMaximal := by
-    have hker : RingHom.ker (Ideal.Quotient.mk q) ≤ Q := by rw [Ideal.mk_ker]; exact hqQ.le
-    have := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hker
-    exact this.isMaximal_of_ne_bot fun e ↦
-      hqQ.not_ge (by rwa [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at e)
-  have := Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective (K := _) (H := hQm)
-  rw [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-    sup_eq_left.mpr hqQ.le] at this
+  have := isMaximal_of_lt hqQ
   exact Ring.jacobson_le_of_isMaximal Q hx
 
 /-- The localization of a Noetherian ring `R` at an element `x` of its Jacobson radical is a
