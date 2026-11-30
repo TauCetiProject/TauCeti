@@ -57,7 +57,10 @@ atom while vanishing on every singleton.
   particular an atom on which the measure is σ-finite, of a measure on a countably separated
   space (such as `ℝ` with its Borel σ-algebra) is concentrated on one of its points;
 * `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a σ-finite measure on a countably
-  separated space with zero mass on every singleton has no atoms.
+  separated space with zero mass on every singleton has no atoms;
+* `MeasureTheory.Measure.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
+  sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
+  set of finite measure lies in the union of countably many of them.
 -/
 
 public section
@@ -243,6 +246,50 @@ theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [SigmaFinite μ]
   obtain ⟨x, -, hx⟩ := hs.exists_measure_sdiff_singleton_eq_zero
   exact hs.pos.ne'
     (measure_mono_null (subset_sdiff_union s {x}) (measure_union_null hx (measure_singleton x)))
+
+open Function in
+/-- **Atom partitions generating the σ-algebra.** Let pairwise disjoint measurable sets `Aᵢ` of
+positive measure cover `X` and generate its σ-algebra. Then every set of finite measure lies in the
+union of countably many of the `Aᵢ`, even if there are uncountably many of them: each set of the
+generated σ-algebra or its complement lies in countably many `Aᵢ`, and a set of finite measure
+contains only countably many of the `Aᵢ`. -/
+theorem exists_countable_subset_biUnion_of_le_generateFrom {ι : Type*} {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hA0 : ∀ i, μ (A i) ≠ 0) (hd : Pairwise (Disjoint on A))
+    (hcov : ⋃ i, A i = univ) (hgen : ‹MeasurableSpace X› ≤ MeasurableSpace.generateFrom (range A))
+    {s : Set X} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    ∃ J : Set ι, J.Countable ∧ s ⊆ ⋃ i ∈ J, A i := by
+  have key (t : Set X) (ht : MeasurableSet[MeasurableSpace.generateFrom (range A)] t) :
+      (∃ J : Set ι, J.Countable ∧ t ⊆ ⋃ i ∈ J, A i) ∨
+        ∃ J : Set ι, J.Countable ∧ tᶜ ⊆ ⋃ i ∈ J, A i := by
+    induction t, ht using MeasurableSpace.generateFrom_induction with
+    | hC t ht _ =>
+      obtain ⟨i, rfl⟩ := ht
+      exact .inl ⟨{i}, countable_singleton i, by simp⟩
+    | empty => exact .inl ⟨∅, countable_empty, by simp⟩
+    | compl t _ ih => exact ih.symm.imp id fun ⟨J, hJ, h⟩ ↦ ⟨J, hJ, by rwa [compl_compl]⟩
+    | iUnion t _ ih =>
+      by_cases h : ∀ n, ∃ J : Set ι, J.Countable ∧ t n ⊆ ⋃ i ∈ J, A i
+      · choose J hJ hJt using h
+        exact .inl ⟨⋃ n, J n, countable_iUnion hJ, iUnion_subset fun n ↦
+          (hJt n).trans (biUnion_subset_biUnion_left (subset_iUnion J n))⟩
+      · obtain ⟨n, hn⟩ := not_forall.1 h
+        obtain ⟨J, hJ, hJt⟩ := (ih n).resolve_left hn
+        exact .inr ⟨J, hJ, (compl_subset_compl.2 (subset_iUnion t n)).trans hJt⟩
+  obtain h | ⟨J, hJ, hJs⟩ := key s (hgen s hs)
+  · exact h
+  -- Only countably many `Aᵢ` meet `s` in positive measure; every `Aᵢ` with `i ∉ J` lies in `s`.
+  have hK := countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ (fun i ↦ (hA i).inter hs)
+    (fun i j hij ↦ (hd hij).mono inter_subset_left inter_subset_left)
+    (ne_top_of_le_ne_top hμs (measure_mono (iUnion_subset fun i ↦ inter_subset_right)))
+  refine ⟨J ∪ {i | 0 < μ (A i ∩ s)}, hJ.union hK, fun x _ ↦ ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov.symm ▸ mem_univ x : x ∈ ⋃ i, A i)
+  refine mem_biUnion ?_ hi
+  by_cases hiJ : i ∈ J
+  · exact .inl hiJ
+  have hAs : A i ⊆ s := fun y hy ↦ by_contra fun hys ↦ by
+    obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hJs hys)
+    exact disjoint_left.1 (hd (by rintro rfl; exact hiJ hj)) hy hyj
+  exact .inr (show 0 < μ (A i ∩ s) by rw [inter_eq_left.2 hAs]; exact pos_iff_ne_zero.2 (hA0 i))
 
 end MeasureTheory.Measure
 
