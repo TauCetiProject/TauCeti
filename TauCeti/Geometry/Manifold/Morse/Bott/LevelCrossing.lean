@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Dynamics.Flow.LevelCrossing
+import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
@@ -26,7 +27,8 @@ level slices of the trajectory spaces, both between critical submanifolds
 * **Level crossings.** If `C` and `D` are disjoint, no point of
   `W^u(C) ∩ W^s(D) = (⋃ p ∈ C, W^u(p)) ∩ ⋃ q ∈ D, W^s(q)` is critical, so `f` strictly decreases
   along each trajectory from `C` to `D`. If `C` and `D` lie on the levels `c` and `d`, such a
-  trajectory crosses every level strictly between `d` and `c` exactly once.
+  trajectory runs strictly between them and crosses every level strictly between `d` and `c`
+  exactly once.
 * **Level slices of invariant sets.** At a noncritical point `y` of a set `T` invariant under the
   flow, the velocity `X y` is tangent to `T` and `df_y (X y) < 0`, so the level of `f` through `y`
   cuts `T` transversally, in one dimension less. If `f` is smooth and `T` is flattened by a chart
@@ -38,10 +40,11 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 
 * `mem_mtangentConeAt_of_isInvariant`: the velocity of the flow is tangent to invariant sets.
 * `mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet`,
-  `strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet` and
+  `strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet`,
+  `mem_Ioo_of_mem_biUnion_unstableSet_inter_biUnion_stableSet` and
   `existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet`: trajectories between
-  disjoint sets avoid the critical points, `f` strictly decreases along them, and they cross each
-  intermediate level once.
+  disjoint sets avoid the critical points, `f` strictly decreases along them, they run strictly
+  between the levels of their ends, and they cross each intermediate level once.
 * `span_mtangentConeAt_sup_ker_eq_top_of_isInvariant`,
   `finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant`,
   `exists_isSliceChart_inter_level_of_isInvariant` and
@@ -108,6 +111,31 @@ theorem strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet (hCD 
   hX.strictAnti_comp (hX.isMIntegralCurve_flow y) fun t ↦
     hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD
       (Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet _ C D t hy)
+
+/-- **Trajectories between pieces lie strictly between their levels.** A point `y` on a trajectory
+from a point of `C`, on the level `c`, to a point of `D`, on the level `d`, with `C` and `D`
+disjoint, satisfies `d < f y < c`. -/
+theorem mem_Ioo_of_mem_biUnion_unstableSet_inter_biUnion_stableSet (hC : ∀ p ∈ C, f p = c)
+    (hD : ∀ q ∈ D, f q = d) (hCD : Disjoint C D)
+    (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :
+    f y ∈ Ioo d c := by
+  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy.1
+  obtain ⟨q, hq, hyq⟩ := mem_iUnion₂.1 hy.2
+  have hf := hX.mdifferentiable
+  have hanti := hX.strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy
+  -- Compare `y` with its images at times `1` and `-1`, which lie on the same trajectory.
+  have hd : f q ≤ f (hX.flow 1 y) := Flow.le_of_mem_stableSet_of_antitone
+    ((Flow.apply_mem_stableSet_iff _ 1).2 hyq) hf.continuous.continuousAt (hX.antitone_flow _)
+  have hc : f (hX.flow (-1) y) ≤ f p := Flow.le_of_mem_unstableSet_of_antitone
+    ((Flow.apply_mem_unstableSet_iff _ (-1)).2 hyp) hf.continuous.continuousAt
+    (hX.antitone_flow _)
+  have h₁ : f (hX.flow 1 y) < f y := by
+    simpa only [Flow.map_zero_apply] using hanti zero_lt_one
+  have h₂ : f y < f (hX.flow (-1) y) := by
+    simpa only [Flow.map_zero_apply] using hanti (neg_lt_zero.2 zero_lt_one)
+  rw [hD q hq] at hd
+  rw [hC p hp] at hc
+  exact ⟨hd.trans_lt h₁, h₂.trans_le hc⟩
 
 /-- **A trajectory crosses each intermediate level exactly once.** Along a trajectory from a point
 of `C`, on the level `c`, to a point of `D`, on the level `d`, the function `f` strictly decreases

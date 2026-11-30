@@ -76,7 +76,8 @@ theorem isProperMap_restrict_pair (hab : a ≠ b) :
         ty.2) := by
   have hf := hX.mdifferentiable
   obtain ⟨c, hex⟩ := hX.exists_forall_exists_flow_eq hab
-  exact Flow.isProperMap_restrict_pair hf.continuous.continuousOn
+  exact Flow.isProperMap_restrict_pair (hX.flow.isInvariant_unstableSet_inter_stableSet a b)
+    hf.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy) hex
 
 /-- **Unparametrized trajectories are a level slice.** For distinct points `a` and `b`, the space of
@@ -88,7 +89,8 @@ theorem exists_orbitQuotient_homeomorph_levelSlice
     ∃ e : Quotient (Flow.connectingOrbitSetoid hX.flow a b) ≃ₜ
         ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}),
       ∀ y, e.symm y = Quotient.mk _ ⟨y.val, y.property.1⟩ :=
-  ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply hX.mdifferentiable.continuous.continuousOn
+  ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply
+    (hX.flow.isInvariant_unstableSet_inter_stableSet a b) hX.mdifferentiable.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
     fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy hc.1
       hc.2).exists⟩
