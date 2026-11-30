@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct
 public import TauCeti.Analysis.InnerProductSpace.Variational.TensorProduct
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Eigenbasis
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.L2
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -15,9 +15,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 Let `M` and `N` be closed manifolds with smooth Riemannian metrics, and give `M × N` the product
 metric. The space `L²(M × N)` is the completed Hilbert tensor product `L²(M) ⊗̂ L²(N)`, through the
-unitary `U` sending `f ⊗ g` to `(x, y) ↦ f x * g y` (`TauCeti.Manifold.prodL2Equiv`: the unitary
-`MeasureTheory.Lp.completedTensorProdEquiv`, read in `L²(M × N)` through the equality of the
-Riemannian volume of `M × N` with the product of the volumes). Inside it lie the two completed
+unitary `U` sending `f ⊗ g` to `(x, y) ↦ f x * g y` (`TauCeti.Manifold.prodL2Equiv`, from
+`TauCeti.Geometry.Manifold.Riemannian.Prod.L2`). Inside it lie the two completed
 tensor products
 
 `H¹(M) ⊗̂ L²(N)` and `L²(M) ⊗̂ H¹(N)`,
@@ -61,8 +60,6 @@ and `(μᵢ + νⱼ + 1) + 1 = (μᵢ + 1) + (νⱼ + 1)` gives the norm identit
 
 ## Main results
 
-* `TauCeti.Manifold.prodL2Equiv`: the unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`, with its values
-  `TauCeti.Manifold.prodL2Equiv_coe_tmul` on elementary tensors.
 * `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`: `H¹(M × N)` is the intersection of
   `H¹(M) ⊗̂ L²(N)` and `L²(M) ⊗̂ H¹(N)` inside `L²(M × N) = L²(M) ⊗̂ L²(N)`.
 * `TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`: the norm of
@@ -85,43 +82,6 @@ open Bundle MeasureTheory UniformSpace TensorProduct
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
-
-section Continuous
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  [MeasurableSpace N] [BorelSpace N] [SecondCountableTopology N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
-
-variable (I M J N) in
-/-- **`L²` of a Riemannian product is the completed tensor product of the `L²` spaces.** The
-unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)` sending `f ⊗ g` to `(x, y) ↦ f x * g y`: the unitary
-`MeasureTheory.Lp.completedTensorProdEquiv` onto `L²` of the product of the volumes, read in `L²`
-of the Riemannian volume of `M × N` through `TauCeti.riemannianVolume_prod`. -/
-def prodL2Equiv :
-    Completion (Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ] Lp ℝ 2 (riemannianVolume J N)) ≃ₗᵢ[ℝ]
-      Lp ℝ 2 (riemannianVolume (I.prod J) (M × N)) :=
-  Lp.completedTensorProdEquiv.trans (castLpₗᵢ riemannianVolume_prod.symm)
-
-/-- `prodL2Equiv` sends `f ⊗ g` to the class of the pointwise product `(x, y) ↦ f x * g y`
-(`MeasureTheory.Lp.prodMul`), read in `L²(M × N)`. -/
-theorem prodL2Equiv_coe_tmul (f : Lp ℝ 2 (riemannianVolume I M))
-    (g : Lp ℝ 2 (riemannianVolume J N)) :
-    prodL2Equiv I M J N ((f ⊗ₜ[ℝ] g : Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ]
-      Lp ℝ 2 (riemannianVolume J N)) : Completion _) =
-      castLpₗᵢ (𝕜 := ℝ) riemannianVolume_prod.symm (Lp.prodMul f g) := by
-  rw [prodL2Equiv, LinearIsometryEquiv.trans_apply, Lp.completedTensorProdEquiv_coe_tmul]
-
-end Continuous
 
 namespace SobolevH1
 
