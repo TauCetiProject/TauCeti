@@ -340,22 +340,6 @@ theorem IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization
 
 section SelfAdjoint
 
-/-- The pairing of `H⁰(M; E)` with a smooth section `v` is the `L²` inner product with `v` read
-through `H⁰(M; E) = L²(E, μ)`, for the real inner products `Re ⟪·, ·⟫_ℂ` of the fibres. -/
-private theorem sectionChartSobolevPairing_zero_eq
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    sectionChartSobolevPairing μ he ψ t ρ hρ b v 0 =
-      innerSL ℂ (ContMDiffSection.toL2 μ v) ∘L
-        (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ :
-          sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ V E 2 μ) := by
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := hE
-  refine sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ ?_
-  simp [ContMDiffSection.inner_toL2, extendRCLike_innerₗ_eq_inner]
-
 variable {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
 omit [ContinuousFiberNorm V E] in
@@ -418,7 +402,8 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_f
       sectionChartSobolevPairing_comp_sectionChartSobolevInclusion hμ hψ hρψ,
       sectionChartSobolevPairing_comp_sectionChartSobolevExtension hμ he ψ t ρ hρ b hψ hρψ he' φ
         t' χ hχ b' hφ hχφ hE hQ hPQ,
-      sectionChartSobolevPairing_zero_eq hμ he ψ t ρ hρ b hψ hρψ hE]
+      sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection
+        hμ hψ hρψ hE]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, J₀, J₀',
       ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply]
     rw [← inner_conj_symm, hfg, inner_conj_symm]
