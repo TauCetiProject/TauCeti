@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import TauCeti.Analysis.Sobolev.Strip.Jet
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.Equicontinuity
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -604,12 +604,10 @@ theorem hasStrictFDerivAt_quasilinearSection
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G') (x₀ : X) :
     HasStrictFDerivAt (quasilinearSection e A G w b)
       (quasilinearLinearization e A A' G' w b x₀) x₀ := by
-  have hAL (z : ℝ × ℝ) : LipschitzWith K (A z) := lipschitzOnWith_univ.1
-    (convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hA z y).hasFDerivWithinAt) fun y _ ↦ NNReal.coe_le_coe.1 (hA'K z y))
-  have hGL (z : ℝ × ℝ) : LipschitzWith L (G z) := lipschitzOnWith_univ.1
-    (convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hG z y).hasFDerivWithinAt) fun y _ ↦ NNReal.coe_le_coe.1 (hG'K z y))
+  have hAL (z : ℝ × ℝ) : LipschitzWith K (A z) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hA z) (hA'K z)
+  have hGL (z : ℝ × ℝ) : LipschitzWith L (G z) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   set E := ‖e‖
   have hE : 0 ≤ E := norm_nonneg e
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)

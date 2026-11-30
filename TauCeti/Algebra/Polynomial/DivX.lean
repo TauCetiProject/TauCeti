@@ -119,6 +119,19 @@ theorem divX_map {S : Type*} [Semiring S] (p : R[X]) (f : R →+* S) :
 
 end Semiring
 
+/-- Dropping the constant coefficient of `p * (X - C r)` commutes with multiplication by
+`X - C r` up to the constant term of `p`. -/
+theorem divX_mul_X_sub_C [Ring R] (p : R[X]) (r : R) :
+    (p * (X - C r)).divX = p.divX * (X - C r) + C (p.coeff 0) := by
+  ext k
+  simp only [coeff_divX, coeff_mul_X_sub_C, coeff_add]
+  cases k with
+  | zero =>
+    simp only [mul_sub, coeff_sub, coeff_mul_X_zero, coeff_mul_C, coeff_divX,
+      coeff_C_zero, zero_sub]
+    exact sub_eq_neg_add _ _
+  | succ k => simp only [coeff_mul_X_sub_C, coeff_divX, coeff_C_succ, add_zero]
+
 /-- The iterates of `divX` commute with subtraction. -/
 @[simp]
 theorem iterate_divX_sub [Ring R] (m : ℕ) (p q : R[X]) :
