@@ -55,7 +55,7 @@ theorem entrySeparated_iff (c : ℝ)
   by rfl
 
 /-- Matrix tuples in a bounded right translate inherit a quantitative separation bound. -/
-theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
+private theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
     {Γ : Subgroup (F → indefiniteUnitaryGroup p q ℂ)} (hΓ : EntrySeparated c Γ)
     (G : F → indefiniteUnitaryGroup p q ℂ)
     {γ η : Γ} (hne : γ ≠ η)
@@ -75,7 +75,7 @@ theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
       (matrix x - matrix y) * matrix y⁻¹ := by
     have hxy : x * y⁻¹ = γ.val k * (η.val k)⁻¹ := by simp [x, y]
     simp only [matrix]
-    rw [Matrix.sub_mul, ← matrix_mul x y⁻¹, ← matrix_mul y y⁻¹, hxy, mul_inv_cancel, matrix_one]
+    rw [Matrix.sub_mul, ← val_mul x y⁻¹, ← val_mul y y⁻¹, hxy, mul_inv_cancel, val_one]
   by_contra! h
   rw [hrel, Matrix.mul_apply] at hδ
   have hsum : ‖∑ l, (matrix x - matrix y) i l * matrix y⁻¹ l j‖ ≤ n * (a * R) := by
@@ -84,7 +84,7 @@ theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
       _ ≤ ∑ _l : p ⊕ q, a * R := by
         apply Finset.sum_le_sum
         intro l _
-        rw [norm_mul, norm_inv_entry]
+        rw [norm_mul, norm_val_inv_apply]
         exact mul_le_mul (h k i l).le (hη k j l) (norm_nonneg _) ha
       _ = _ := by simp [n]
   have hfactor : a * R = c / (n + 1) := by
@@ -166,6 +166,6 @@ theorem _root_.Subgroup.exists_entrySeparated [Finite F]
   rw [dist_eq_norm, Matrix.norm_lt_iff hc]
   -- Evaluate the product embedding at coordinate `k` to expose the two matrices.
   change ∀ i j, ‖(matrix (γ.val k) - matrix (1 : U p q)) i j‖ < c
-  simpa only [matrix, matrix_one] using h k
+  simpa only [matrix, val_one] using h k
 
 end TauCeti.Matrix.indefiniteUnitaryGroup

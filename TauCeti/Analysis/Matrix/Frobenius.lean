@@ -218,6 +218,18 @@ theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
     RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
 
+/-- Each squared entry norm is at most the squared Frobenius norm. -/
+theorem norm_apply_sq_le_frobenius_norm_sq [SeminormedAddCommGroup E] (A : Matrix m n E) (i : m)
+    (j : n) : ‖A i j‖ ^ 2 ≤ ‖A‖ ^ 2 :=
+  pow_le_pow_left₀ (norm_nonneg _) (norm_apply_le_frobenius_norm A i j) 2
+
+/-- If `Aᴴ * A = 1 + Bᴴ * B`, then `‖A‖ ^ 2 = card n + ‖B‖ ^ 2` for the Frobenius norm. -/
+theorem frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq {l : Type*} [Fintype l]
+    [DecidableEq n] {A : Matrix m n 𝕜} {B : Matrix l n 𝕜} (h : Aᴴ * A = 1 + Bᴴ * B) :
+    ‖A‖ ^ 2 = Fintype.card n + ‖B‖ ^ 2 := by
+  rw [← re_trace_conjTranspose_mul_self, h, trace_add, trace_one, map_add,
+    re_trace_conjTranspose_mul_self, RCLike.natCast_re]
+
 /-- The real Frobenius inner product is the real part of the scalar Frobenius inner product. -/
 theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
     ⟪X, Y⟫_ℝ = RCLike.re ⟪X, Y⟫_𝕜 := by

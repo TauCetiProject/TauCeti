@@ -172,7 +172,7 @@ private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : IndefiniteUn
     intro Z
     symm
     apply eq_fractionalLinear_of_graph_mul (V := 1)
-    simp only [matrix, matrix_one, Matrix.mul_one, Matrix.one_mul]
+    simp only [matrix, val_one, Matrix.mul_one, Matrix.one_mul]
   case mul =>
     intro g h Z
     symm
@@ -182,7 +182,7 @@ private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : IndefiniteUn
       (V := denominator g (fractionalLinear h Z).val * denominator h Z.val)
     rw [← Matrix.mul_assoc, graph_fractionalLinear, Matrix.mul_assoc, graph_fractionalLinear,
       ← Matrix.mul_assoc]
-    simp only [matrix, matrix_mul]
+    simp only [matrix, val_mul]
 
 /-- The action in block coordinates, with the nonsingular inverse of the denominator. -/
 theorem val_smul (g : indefiniteUnitaryGroup p q ℂ) (Z : IndefiniteUnitaryDomain p q) :
@@ -190,13 +190,6 @@ theorem val_smul (g : indefiniteUnitaryGroup p q ℂ) (Z : IndefiniteUnitaryDoma
     (g • Z).val =
       (M.toBlocks₁₁ * Z.val + M.toBlocks₁₂) * (M.toBlocks₂₁ * Z.val + M.toBlocks₂₂)⁻¹ := by
   rfl
-
-private theorem inv_sqrt_conjTranspose_mul_mul {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Mat n n} (hA : A.PosDef) :
-    ((CFC.sqrt A)⁻¹)ᴴ * A * (CFC.sqrt A)⁻¹ = 1 := by
-  have hs : ((CFC.sqrt A)⁻¹)ᴴ = (CFC.sqrt A)⁻¹ :=
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.inv.eq
-  simpa only [hs] using hA.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
 
 /-- Every point of the domain is a translate of the origin. -/
 theorem exists_smul_zero_eq (Z : IndefiniteUnitaryDomain p q) :
@@ -216,8 +209,8 @@ theorem exists_smul_zero_eq (Z : IndefiniteUnitaryDomain p q) :
     simp [F, J, P, Q, indefiniteDiagonal_eq_fromBlocks, fromBlocks_conjTranspose,
       fromBlocks_multiply, sub_eq_add_neg]
   have hE : Eᴴ * fromBlocks P 0 0 (-Q) * E = J := by
-    have hS : Sᴴ * P * S = 1 := inv_sqrt_conjTranspose_mul_mul hP
-    have hT : Tᴴ * Q * T = 1 := inv_sqrt_conjTranspose_mul_mul hQ
+    have hS : Sᴴ * P * S = 1 := hP.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
+    have hT : Tᴴ * Q * T = 1 := hQ.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
     simp [E, J, indefiniteDiagonal_eq_fromBlocks, fromBlocks_conjTranspose, fromBlocks_multiply,
       hS, hT]
   have hFE : (F * E)ᴴ * J * (F * E) = J := by

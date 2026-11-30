@@ -41,81 +41,71 @@ section Frobenius
 
 open scoped Matrix.Norms.Frobenius
 
-/-- The squared modulus of the lower-right determinant bounds one plus the squared Frobenius
-norm of either off-diagonal block. -/
-theorem det_lowerRight_bounds (g : indefiniteUnitaryGroup p q ℂ) :
-    let M : Matrix (p ⊕ q) (p ⊕ q) ℂ := g.val
-    1 + ‖M.toBlocks₁₂‖ ^ 2 ≤ Complex.normSq M.toBlocks₂₂.det ∧
-    1 + ‖M.toBlocks₂₁‖ ^ 2 ≤ Complex.normSq M.toBlocks₂₂.det := by
-  dsimp only
-  obtain ⟨-, hD, hD'⟩ := block_gram g
-  constructor
-  · have h := (posSemidef_conjTranspose_mul_self
-      (matrix g).toBlocks₁₂).one_add_re_trace_le_re_det_one_add
-    rw [re_trace_conjTranspose_mul_self, ← hD, det_conjTranspose_mul_self] at h
-    simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
-  · have h := (posSemidef_self_mul_conjTranspose
-      (matrix g).toBlocks₂₁).one_add_re_trace_le_re_det_one_add
-    rw [trace_mul_comm, re_trace_conjTranspose_mul_self, ← hD',
-      det_mul_comm, det_conjTranspose_mul_self] at h
-    simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
+/-- The squared modulus of the lower-right block determinant bounds one plus the squared
+Frobenius norm of the upper-right block. -/
+theorem one_add_norm_toBlocks₁₂_sq_le_normSq_det_toBlocks₂₂ (g : indefiniteUnitaryGroup p q ℂ) :
+    1 + ‖(g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₁₂‖ ^ 2 ≤
+      Complex.normSq (g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₂₂.det := by
+  have h := (posSemidef_conjTranspose_mul_self
+    (matrix g).toBlocks₁₂).one_add_re_trace_le_re_det_one_add
+  rw [re_trace_conjTranspose_mul_self, ← conjTranspose_toBlocks₂₂_mul_toBlocks₂₂,
+    det_conjTranspose_mul_self] at h
+  simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
+
+/-- The squared modulus of the lower-right block determinant bounds one plus the squared
+Frobenius norm of the lower-left block. -/
+theorem one_add_norm_toBlocks₂₁_sq_le_normSq_det_toBlocks₂₂ (g : indefiniteUnitaryGroup p q ℂ) :
+    1 + ‖(g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₂₁‖ ^ 2 ≤
+      Complex.normSq (g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₂₂.det := by
+  have h := (posSemidef_self_mul_conjTranspose
+    (matrix g).toBlocks₂₁).one_add_re_trace_le_re_det_one_add
+  rw [trace_mul_comm, re_trace_conjTranspose_mul_self, ← toBlocks₂₂_mul_conjTranspose_toBlocks₂₂,
+    det_mul_comm, det_conjTranspose_mul_self] at h
+  simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
 
 /-- The determinant of the lower-right block has squared modulus at least one. -/
-theorem one_le_det_lowerRight (g : indefiniteUnitaryGroup p q ℂ) :
-    let M : Matrix (p ⊕ q) (p ⊕ q) ℂ := g.val
-    1 ≤ Complex.normSq M.toBlocks₂₂.det :=
-  (le_add_of_nonneg_right (sq_nonneg _)).trans (det_lowerRight_bounds g).1
+theorem one_le_normSq_det_toBlocks₂₂ (g : indefiniteUnitaryGroup p q ℂ) :
+    1 ≤ Complex.normSq (g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₂₂.det :=
+  (le_add_of_nonneg_right (sq_nonneg _)).trans
+    (one_add_norm_toBlocks₁₂_sq_le_normSq_det_toBlocks₂₂ g)
 
-private theorem re_trace_one_add {n : Type*} [Fintype n] [DecidableEq n] (S : Mat n n) :
-    (trace (1 + S)).re = (Fintype.card n : ℝ) + S.trace.re := by
-  simp [trace_add]
-
-private theorem entry_sq_le_frobenius_sq {m n : Type*} [Fintype m] [Fintype n]
-    (M : Mat m n) (i : m) (j : n) :
-    ‖M i j‖ ^ 2 ≤ ‖M‖ ^ 2 :=
-  pow_le_pow_left₀ (norm_nonneg _) (norm_apply_le_frobenius_norm M i j) 2
-
-/-- Every squared entry norm is bounded by the lower-right determinant times the matrix size
-plus one. -/
-theorem entry_sq_le_det_lowerRight (g : indefiniteUnitaryGroup p q ℂ) (i j : p ⊕ q) :
-    let M : Matrix (p ⊕ q) (p ⊕ q) ℂ := g.val
-    ‖M i j‖ ^ 2 ≤ (Fintype.card p + Fintype.card q + 1 : ℝ) * Complex.normSq M.toBlocks₂₂.det := by
-  dsimp only
-  obtain ⟨hA, hD, -⟩ := block_gram g
-  obtain ⟨hB, hC⟩ := det_lowerRight_bounds g
-  have hfA : ‖(matrix g).toBlocks₁₁‖ ^ 2 = (Fintype.card p : ℝ) + ‖(matrix g).toBlocks₂₁‖ ^ 2 := by
-    rw [← re_trace_conjTranspose_mul_self, hA, RCLike.re_to_complex, re_trace_one_add,
-      ← RCLike.re_to_complex, re_trace_conjTranspose_mul_self]
-  have hfD : ‖(matrix g).toBlocks₂₂‖ ^ 2 = (Fintype.card q : ℝ) + ‖(matrix g).toBlocks₁₂‖ ^ 2 := by
-    rw [← re_trace_conjTranspose_mul_self, hD, RCLike.re_to_complex, re_trace_one_add,
-      ← RCLike.re_to_complex, re_trace_conjTranspose_mul_self]
-  have h₁ : 1 ≤ Complex.normSq (matrix g).toBlocks₂₂.det := one_le_det_lowerRight g
-  have hp : (Fintype.card p : ℝ) ≤
-      (Fintype.card p : ℝ) * Complex.normSq (matrix g).toBlocks₂₂.det :=
-    le_mul_of_one_le_right (by positivity) h₁
-  have hq : (Fintype.card q : ℝ) ≤
-      (Fintype.card q : ℝ) * Complex.normSq (matrix g).toBlocks₂₂.det :=
-    le_mul_of_one_le_right (by positivity) h₁
+/-- Every squared entry norm is at most `(card p + card q + 1)` times the squared modulus of the
+lower-right block determinant. -/
+theorem norm_apply_sq_le_mul_normSq_det_toBlocks₂₂ (g : indefiniteUnitaryGroup p q ℂ)
+    (i j : p ⊕ q) :
+    ‖(g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ) i j‖ ^ 2 ≤ (Fintype.card p + Fintype.card q + 1 : ℝ) *
+      Complex.normSq (g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ).toBlocks₂₂.det := by
+  have hB := one_add_norm_toBlocks₁₂_sq_le_normSq_det_toBlocks₂₂ g
+  have hC := one_add_norm_toBlocks₂₁_sq_le_normSq_det_toBlocks₂₂ g
+  have hfA := frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq
+    (conjTranspose_toBlocks₁₁_mul_toBlocks₁₁ g)
+  have hfD := frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq
+    (conjTranspose_toBlocks₂₂_mul_toBlocks₂₂ g)
+  -- A block dimension is at most itself times the squared determinant modulus, which is `≥ 1`.
+  have hcard (k : ℕ) : (k : ℝ) ≤ k * Complex.normSq (matrix g).toBlocks₂₂.det :=
+    le_mul_of_one_le_right (by positivity) (one_le_normSq_det_toBlocks₂₂ g)
+  have hp := hcard (Fintype.card p)
+  have hq := hcard (Fintype.card q)
   cases i with
   | inl i =>
     cases j with
     | inl j =>
-      exact (entry_sq_le_frobenius_sq (matrix g).toBlocks₁₁ i j).trans
+      exact (norm_apply_sq_le_frobenius_norm_sq (matrix g).toBlocks₁₁ i j).trans
         (by rw [hfA]; nlinarith)
     | inr j =>
-      exact (entry_sq_le_frobenius_sq (matrix g).toBlocks₁₂ i j).trans (by nlinarith)
+      exact (norm_apply_sq_le_frobenius_norm_sq (matrix g).toBlocks₁₂ i j).trans (by nlinarith)
   | inr i =>
     cases j with
     | inl j =>
-      exact (entry_sq_le_frobenius_sq (matrix g).toBlocks₂₁ i j).trans (by nlinarith)
+      exact (norm_apply_sq_le_frobenius_norm_sq (matrix g).toBlocks₂₁ i j).trans (by nlinarith)
     | inr j =>
-      exact (entry_sq_le_frobenius_sq (matrix g).toBlocks₂₂ i j).trans
+      exact (norm_apply_sq_le_frobenius_norm_sq (matrix g).toBlocks₂₂ i j).trans
         (by rw [hfD]; nlinarith)
 
 end Frobenius
 
 /-- An entry of the inverse has the same norm as the transposed entry of the original matrix. -/
-theorem norm_inv_entry (g : indefiniteUnitaryGroup p q ℂ) (i j : p ⊕ q) :
+theorem norm_val_inv_apply (g : indefiniteUnitaryGroup p q ℂ) (i j : p ⊕ q) :
     ‖((g⁻¹).val : Matrix (p ⊕ q) (p ⊕ q) ℂ) i j‖ =
       ‖(g.val : Matrix (p ⊕ q) (p ⊕ q) ℂ) j i‖ := by
   let J := indefiniteDiagonal (p) (q) ℂ

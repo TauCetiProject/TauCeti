@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Counting
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MatrixDomain
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BlockBounds
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Poincaré series on products of the domains of `U(p, q)`
@@ -73,14 +74,14 @@ private theorem originWeight_le_one {s : ℝ} (hs : 0 ≤ s) (g : U p q) :
   unfold originWeight
   rw [← Real.one_rpow s]
   refine Real.rpow_le_rpow (inv_nonneg.mpr (Complex.normSq_nonneg _)) ?_ hs
-  simpa using (inv_le_inv₀ (zero_lt_one.trans_le (one_le_det_lowerRight g)) zero_lt_one).2
-    (one_le_det_lowerRight g)
+  simpa using (inv_le_inv₀ (zero_lt_one.trans_le (one_le_normSq_det_toBlocks₂₂ g)) zero_lt_one).2
+    (one_le_normSq_det_toBlocks₂₂ g)
 
 private theorem originWeight_le_of_large_entry {s R : ℝ} (hs : 0 ≤ s) (hR : 0 < R)
     (g : U p q) (i j : p ⊕ q) (h : R ≤ ‖matrix g i j‖) :
     originWeight s g ≤ (((Fintype.card p + Fintype.card q : ℕ) + 1 : ℝ) / R ^ 2) ^ s := by
-  have hsq := (pow_le_pow_left₀ hR.le h 2).trans (entry_sq_le_det_lowerRight g i j)
-  have hd := zero_lt_one.trans_le (one_le_det_lowerRight g)
+  have hsq := (pow_le_pow_left₀ hR.le h 2).trans (norm_apply_sq_le_mul_normSq_det_toBlocks₂₂ g i j)
+  have hd := zero_lt_one.trans_le (one_le_normSq_det_toBlocks₂₂ g)
   unfold originWeight
   refine Real.rpow_le_rpow (by positivity) ?_ hs
   apply (le_div_iff₀ (by positivity)).2
@@ -98,10 +99,12 @@ private theorem dyadic_decay {b : ℝ} (hb : 0 ≤ b) (j : ℕ) (s : ℝ) :
     (b / ((2 : ℝ) ^ j) ^ 2) ^ s = (4 * b) ^ s / ((4 : ℝ) ^ s) ^ (j + 1) := by
   have h₄ : ((2 : ℝ) ^ j) ^ 2 = (4 : ℝ) ^ j := by
     exact (pow_right_comm (2 : ℝ) j 2).trans (by norm_num)
-  rw [h₄, Real.div_rpow hb (by positivity), ← Real.rpow_natCast_mul (by norm_num : 0 ≤ (4 : ℝ)),
-    mul_comm (j : ℝ) s, Real.rpow_mul_natCast (by norm_num : 0 ≤ (4 : ℝ)), pow_succ,
-    Real.mul_rpow (by norm_num) hb]
-  field_simp
+  calc
+    _ = b ^ s / ((4 : ℝ) ^ s) ^ j := by
+      rw [h₄, Real.div_rpow hb (by positivity), Real.rpow_pow_comm (by norm_num)]
+    _ = _ := by
+      rw [Real.mul_rpow (by norm_num) hb, pow_succ]
+      field_simp
 
 /-- A tuple outside every dyadic box of radius `2 ^ j'` with `j' < j` has weight decaying like
 `4 ^ (-s * j)`. -/
@@ -133,18 +136,6 @@ private theorem dyadic_growth_mul_decay (A B D : ℝ) (j d : ℕ) :
       A ^ d * B * ((4 : ℝ) ^ d / D) ^ j := by
   rw [mul_pow, pow_right_comm (4 : ℝ) j d, div_pow]
   ring
-
-private theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
-    {w : α → ℝ} {bound : ℕ → ℝ} (hw : ∀ γ, 0 ≤ w γ) (hsum : Summable bound)
-    (hb : ∀ j, 0 ≤ bound j)
-    (hshell : ∀ (t : Finset α) j, ∑ γ ∈ t with shell γ = j, w γ ≤ bound j) :
-    Summable w ∧ (∑' γ, w γ) ≤ ∑' j, bound j := by
-  classical
-  have hpartial (t : Finset α) : ∑ γ ∈ t, w γ ≤ ∑' j, bound j := by
-    let J := t.image shell
-    rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
-    exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
-  exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
 
 private theorem exists_uniform_coset_sum_le (p q F : Type*) [Fintype p] [Fintype q] [DecidableEq p]
     [DecidableEq q] [Fintype F] {s c : ℝ}
@@ -213,7 +204,7 @@ private theorem weight_eq_prod_originWeight (s : ℝ) (Z : F → IndefiniteUnita
   intro k _
   rw [← hG k, ← mul_smul, det_defect_smul_zero]
   rw [originWeight, Real.rpow_def_of_pos
-    (inv_pos.mpr (zero_lt_one.trans_le (one_le_det_lowerRight _))), mul_comm s]
+    (inv_pos.mpr (zero_lt_one.trans_le (one_le_normSq_det_toBlocks₂₂ _))), mul_comm s]
 
 private theorem exists_uniform_summable_bound (p q F : Type*) [Fintype p] [Fintype q]
     [DecidableEq p] [DecidableEq q] [Fintype F] {s c : ℝ}
