@@ -368,27 +368,33 @@ private theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
     sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ]
   simp [ContMDiffSection.inner_toL2, extendRCLike_innerₗ_eq_inner, hPQ]
 
-omit [Fintype κ] in
-include he ψ t ρ hρ b hψ hρψ in
 /-- **Elliptic regularity for weak `L²` solutions.** Let `M` be a compact manifold modelled on
 `ℝⁿ`, `μ` a finite measure with a smooth positive density, and `E`, `F` bundles with
 Hermitian fibres, that of `E` smooth: its real part `Re ⟪·, ·⟫_ℂ` is a smooth Riemannian metric.
 Let `Q : Γ(F) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` with a
 formal adjoint `P : Γ(E) → Γ(F)`, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`. If `f ∈ L²(F, μ)` and
 `g ∈ L²(E, μ)` satisfy `⟪f, P u⟫ = ⟪g, u⟫` for every smooth section `u` of `E`, that is `Q f = g`
-weakly, then `f` lies in the Sobolev space `H^m(M; F)`. The chart and frame data of `E` only enter
-the proof, which reads `Q f` in `H^{-m}(M; E)`; any such data will do. -/
+weakly, then `f` lies in the Sobolev space `H^m(M; F)`. The proof reads `Q f` in `H^{-m}(M; E)`
+through chart and frame data of `E` that it chooses itself
+(`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`). -/
 theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    [Finite κ] (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
     (hQe : IsSectionClassicalElliptic m Q)
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
     {f : LpSection ℂ W F 2 μ} {g : LpSection ℂ V E 2 μ}
     (hfg : ∀ u, ⟪f, ContMDiffSection.toL2 μ (P u)⟫_ℂ = ⟪g, ContMDiffSection.toL2 μ u⟫_ℂ) :
     ∃ x : sectionChartSobolevSpace he' φ t' χ hχ b' m,
       sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm x = f := by
-  have := Fintype.ofFinite κ
+  -- Chart and frame data of `E` to read `Q f` in `H^{-m}(M; E)`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  have he (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (c i)
+  set t : Fin N → Trivialization V (π V E) := fun i ↦ trivializationAt V E (c i)
+  set b := Module.finBasis ℂ V
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   have := hE
   set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
@@ -436,8 +442,8 @@ theorem IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization
   refine (LinearPMap.eq_of_le_of_domain_eq hle (le_antisymm hle.1 fun f hf ↦ ?_)).symm
   -- An element `f` of the domain of the adjoint satisfies `⟪f, P u⟫ = ⟪g, u⟫` for all smooth `u`,
   -- for `g` its image, so it is a weak solution of `Q f = g`.
-  obtain ⟨x, rfl⟩ := hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he ψ t ρ hρ
-    b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hE hQ hPQ
+  obtain ⟨x, rfl⟩ := hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he' φ t' χ
+    hχ b' hφ hχφ hm hE hQ hPQ
     (g := (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
       hm).adjoint ⟨f, hf⟩) fun u ↦ by
       have h := LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ

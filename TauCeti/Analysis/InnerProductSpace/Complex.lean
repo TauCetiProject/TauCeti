@@ -230,6 +230,7 @@ with compatible scalar actions, the complex-linear extension `⟪v, w⟫ - i ⟪
 inner product `⟪v, ·⟫` is the complex inner product `⟪v, w⟫_ℂ`. For instance, for the real inner
 product `Re ⟪·, ·⟫_ℂ` of `InnerProductSpace.rclikeToReal`, the complex pairings of
 `Module.Dual.extendRCLike` recover the Hermitian inner product. -/
+@[simp]
 theorem extendRCLike_innerₗ_eq_inner {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℂ E] [InnerProductSpace ℝ E] [IsScalarTower ℝ ℂ E] (v w : E) :
     Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w = ⟪v, w⟫_ℂ := by
