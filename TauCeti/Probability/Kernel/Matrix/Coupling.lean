@@ -15,18 +15,22 @@ import TauCeti.LinearAlgebra.Matrix.Stochastic
 /-!
 # Maximal-coupling transition matrices on finite state spaces
 
-Given two distributions `p` and `q` of total mass `1` on a finite state space `κ` taking values in
-a linearly ordered field `R`, with `q` nonnegative, the maximal coupling keeps as much mass on the
-diagonal as possible—`min (p a) (q a)` at each state `a`—and redistributes the excess
-`max (p a - q a) 0` across states proportionally to their deficits `max (q c - p c) 0`. Dividing
-each row by `p a` produces a row-stochastic transition matrix `M : κ → κ → R` pushing `p` forward
-to `q` whose total off-diagonal mass `∑ a, p a * (1 - M a a)` equals the total variation distance
+Let `p` and `q` have total mass `1` on a finite state space `κ`, with values in a linearly ordered
+field `R` and `q a ≥ 0` wherever `q a < p a`. Then a row-stochastic transition matrix
+`M : κ → κ → R` pushes `p` forward to `q` with diagonal mass `p a * M a a = min (p a) (q a)` at each
+state `a`, so that its total off-diagonal mass `∑ a, p a * (1 - M a a)` is
 `(1 / 2) * ∑ a, |p a - q a|`. The matrix is the one of `Matrix.exists_mem_rowStochastic_vecMul_eq`.
+A row with `q a < p a` keeps the fraction `q a / p a` on the diagonal and spreads the surplus
+`p a - q a`, divided by `p a`, over the states `c` with a deficit, in proportion to their
+deficits `max (q c - p c) 0`. Every other row is the identity row.
+
+For probability distributions `p` and `q` this is the maximal coupling: it keeps as much mass on the
+diagonal as possible, and its off-diagonal mass is the total variation distance.
 
 ## Main results
 
-* `TauCeti.exists_transition_coupling`: existence of a maximal-coupling Markov transition matrix
-  between any two finite probability distributions over a linearly ordered field.
+* `TauCeti.exists_transition_coupling`: a row-stochastic matrix pushing `p` to `q` with diagonal
+  mass `min (p a) (q a)`; for probability distributions, the maximal-coupling transition matrix.
 
 ## References
 
@@ -42,13 +46,15 @@ namespace TauCeti
 
 variable {κ R : Type*} [Fintype κ] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- **Maximal-coupling transition kernel.** For `p q : κ → R` of total mass `1` on a finite type
-`κ` with values in a linearly ordered field `R`, with `q` nonnegative, there is a Markov transition
-matrix `M : κ → κ → R` pushing `p` forward to `q` whose diagonal mass at each `a` satisfies
-`p a * M a a = min (p a) (q a)`, so that the total off-diagonal mass `∑ a, p a * (1 - M a a)`
-equals the total variation distance `(1 / 2) * ∑ a, |p a - q a|`. -/
+/-- **Transition matrix with diagonal mass `min (p a) (q a)`.** Let `p q : κ → R` have total mass
+`1` on a finite type `κ`, with values in a linearly ordered field `R` and `0 ≤ q a` wherever
+`q a < p a`. Then there is a row-stochastic matrix `M : κ → κ → R` pushing `p` forward to `q`
+whose diagonal mass at each `a` is `p a * M a a = min (p a) (q a)`, so that the total off-diagonal
+mass `∑ a, p a * (1 - M a a)` is `(1 / 2) * ∑ a, |p a - q a|`. For probability distributions `p`
+and `q`, `M` is the maximal-coupling transition kernel and this off-diagonal mass is their total
+variation distance. -/
 theorem exists_transition_coupling {p q : κ → R} (hp1 : ∑ c, p c = 1)
-    (hq : ∀ c, 0 ≤ q c) (hq1 : ∑ c, q c = 1) :
+    (hq : ∀ ⦃c⦄, q c < p c → 0 ≤ q c) (hq1 : ∑ c, q c = 1) :
     ∃ M : κ → κ → R,
       (∀ a c, 0 ≤ M a c) ∧
       (∀ a, ∑ c, M a c = 1) ∧

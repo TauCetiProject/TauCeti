@@ -100,7 +100,7 @@ theorem exists_recoloring_abs_card_filter_sub_mul_card_lt {ι κ : Type*}
     dsimp only [q]
     rw [← sum_div, ← Nat.cast_sum,
       ← card_eq_sum_card_fiberwise (f := x₀) (t := univ) fun _ _ ↦ mem_univ _, div_self hN.ne']
-  obtain ⟨M, hM0, hM1, hMmarg, -, hMtv⟩ := exists_transition_coupling hq1 hp hp1
+  obtain ⟨M, hM0, hM1, hMmarg, -, hMtv⟩ := exists_transition_coupling hq1 (fun c _ ↦ hp c) hp1
   -- On each color fiber `c`, draw a low-discrepancy coloring `f c` from `M c`, testing both the
   -- full fiber in `Ω` (`Option.none`) and its trace on each `T i` (`Option.some i`).
   let T' (c : κ) : Option I → Finset ι := fun

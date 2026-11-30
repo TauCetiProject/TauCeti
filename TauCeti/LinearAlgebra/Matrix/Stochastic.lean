@@ -18,10 +18,11 @@ import TauCeti.Algebra.Ring.Invertible
 /-!
 # Row-stochastic matrices: transition couplings and discounted resolvents
 
-Given two vectors `p q : ι → R` on a finite index type with equal total sum and `q` nonnegative
-over a linearly ordered field, `Matrix.exists_mem_rowStochastic_vecMul_eq` constructs a
-row-stochastic matrix `M ∈ Matrix.rowStochastic R ι` satisfying `p ᵥ* M = q` whose off-diagonal
-transported mass from each index `i` equals `max (p i - q i) 0`.
+Given two vectors `p q : ι → R` on a finite index type over a linearly ordered field, with equal
+total sum and `q i ≥ 0` wherever `q i < p i` (for instance, `q` nonnegative),
+`Matrix.exists_mem_rowStochastic_vecMul_eq` constructs a row-stochastic matrix
+`M ∈ Matrix.rowStochastic R ι` satisfying `p ᵥ* M = q` whose off-diagonal transported mass from each
+index `i` equals `max (p i - q i) 0`.
 
 For probability distributions on `ι`, this yields an optimal Markov transition kernel mapping `p`
 to `q` whose total probability of changing state equals the total-variation distance
@@ -51,14 +52,6 @@ namespace Matrix
 
 open Finset
 
-/-- Two families with equal total sums have equal total positive parts of their two
-differences. -/
-private theorem sum_max_sub_eq_sum_max_sub {ι K : Type*} [Fintype ι] [AddCommGroup K]
-    [LinearOrder K] [IsOrderedAddMonoid K] {p q : ι → K} (hsum : ∑ i, p i = ∑ i, q i) :
-    ∑ i, max (p i - q i) 0 = ∑ i, max (q i - p i) 0 := by
-  have hbal : ∑ i, (q i - p i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
-  simpa only [neg_sub] using sum_max_neg_eq_sum_max univ (fun i ↦ q i - p i) hbal
-
 section TransitionMatrix
 
 variable {R ι : Type*} [Fintype ι] [DecidableEq ι] [Field R] [LinearOrder R]
@@ -75,23 +68,23 @@ private def transitionMatrix (p q : ι → R) : Matrix ι ι R := fun i j ↦
   else
     if j = i then 1 else 0
 
-/-- For `p` and `q` with equal total sums and `q` nonnegative, `transitionMatrix p q` is
-row-stochastic. -/
+/-- For `p` and `q` with equal total sums and `0 ≤ q i` wherever `q i < p i`,
+`transitionMatrix p q` is row-stochastic. -/
 private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
-    (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ i, 0 ≤ q i) :
+    (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) :
     transitionMatrix p q ∈ rowStochastic R ι := by
   rw [mem_rowStochastic_iff_sum]
   simp only [transitionMatrix]
   set Δ : R := ∑ k, max (q k - p k) 0 with hΔ_def
   have hΔ_pos_of_lt {i : ι} (hlt : q i < p i) : 0 < Δ := by
-    rw [hΔ_def, ← sum_max_sub_eq_sum_max_sub hsum]
+    rw [hΔ_def, ← sum_max_sub_eq_sum_max_sub univ hsum]
     exact (lt_max_of_lt_left (sub_pos.2 hlt)).trans_le
       (single_le_sum (fun j _ ↦ le_max_right (p j - q j) 0) (mem_univ i))
   refine ⟨fun i j ↦ ?_, fun i ↦ ?_⟩
   · by_cases hlt : q i < p i
-    · have : 0 < p i := lt_of_le_of_lt (hq i) hlt
+    · have : 0 < p i := lt_of_le_of_lt (hq hlt) hlt
       have : 0 < Δ := hΔ_pos_of_lt hlt
-      have : 0 ≤ q i := hq i
+      have : 0 ≤ q i := hq hlt
       have : 0 ≤ p i - q i := sub_nonneg.2 hlt.le
       have : 0 ≤ max (q j - p j) 0 := le_max_right _ _
       simp only [hlt, ↓reduceIte]
@@ -101,7 +94,7 @@ private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
       · exact zero_le_one
       · exact le_rfl
   · split_ifs with hlt
-    · have hp : p i ≠ 0 := (lt_of_le_of_lt (hq i) hlt).ne'
+    · have hp : p i ≠ 0 := (lt_of_le_of_lt (hq hlt) hlt).ne'
       have hΔne : Δ ≠ 0 := (hΔ_pos_of_lt hlt).ne'
       rw [sum_add_distrib, sum_ite_eq' univ i, ← mul_sum, ← sum_div, ← hΔ_def, div_self hΔne,
         mul_one]
@@ -110,10 +103,10 @@ private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
       ring
     · simp
 
-/-- For `p` and `q` with equal total sums and `q` nonnegative, `transitionMatrix p q` maps `p`
-to `q`. -/
+/-- For `p` and `q` with equal total sums and `0 ≤ q i` wherever `q i < p i`,
+`transitionMatrix p q` maps `p` to `q`. -/
 private theorem vecMul_transitionMatrix {p q : ι → R} (hsum : ∑ i, p i = ∑ i, q i)
-    (hq : ∀ i, 0 ≤ q i) : p ᵥ* transitionMatrix p q = q := by
+    (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) : p ᵥ* transitionMatrix p q = q := by
   ext j
   simp only [vecMul, dotProduct]
   set Δ : R := ∑ k, max (q k - p k) 0 with hΔ_def
@@ -122,14 +115,14 @@ private theorem vecMul_transitionMatrix {p q : ι → R} (hsum : ∑ i, p i = �
         max (p i - q i) 0 * (max (q j - p j) 0 / Δ) := by
     simp only [transitionMatrix, ← hΔ_def]
     by_cases hlt : q i < p i
-    · have hp : p i ≠ 0 := (lt_of_le_of_lt (hq i) hlt).ne'
+    · have hp : p i ≠ 0 := (lt_of_le_of_lt (hq hlt) hlt).ne'
       have hneg : max (p i - q i) 0 = p i - q i := max_eq_left (sub_nonneg.2 hlt.le)
       simp only [hlt, ↓reduceIte, hneg]
       split_ifs <;> field_simp [hp] <;> ring
     · have hneg : max (p i - q i) 0 = 0 := max_eq_right (sub_nonpos.2 (not_lt.1 hlt))
       simp [hlt, hneg]
   simp_rw [hterm]
-  rw [sum_add_distrib, sum_ite_eq univ j, ← sum_mul, sum_max_sub_eq_sum_max_sub hsum, ← hΔ_def]
+  rw [sum_add_distrib, sum_ite_eq univ j, ← sum_mul, sum_max_sub_eq_sum_max_sub univ hsum, ← hΔ_def]
   simp only [mem_univ, ↓reduceIte]
   have hdiff : max (q j - p j) 0 - max (p j - q j) 0 = q j - p j := by
     rw [← neg_sub (q j) (p j), max_zero_sub_max_neg_zero_eq_self]
@@ -140,20 +133,21 @@ private theorem vecMul_transitionMatrix {p q : ι → R} (hsum : ∑ i, p i = �
       (le_max_right _ _)
     have : max (p j - q j) 0 = 0 := le_antisymm
       ((single_le_sum (fun i _ ↦ le_max_right (p i - q i) 0) (mem_univ j)).trans
-        (by rw [sum_max_sub_eq_sum_max_sub hsum, ← hΔ_def, hΔ0]))
+        (by rw [sum_max_sub_eq_sum_max_sub univ hsum, ← hΔ_def, hΔ0]))
       (le_max_right _ _)
     rw [hΔ0, zero_mul, add_zero]
     linarith
   · rw [mul_div_cancel₀ _ hΔ0]
     linarith
 
-/-- If `0 ≤ q i`, the mass that `transitionMatrix p q` sends off the diagonal from `i` is
-`p i * (1 - M i i) = max (p i - q i) 0`. -/
-private theorem mul_one_sub_transitionMatrix_self {p q : ι → R} {i : ι} (hqi : 0 ≤ q i) :
+/-- If `0 ≤ q i` when `q i < p i`, the mass that `transitionMatrix p q` sends off the diagonal from
+`i` is `p i * (1 - M i i) = max (p i - q i) 0`. -/
+private theorem mul_one_sub_transitionMatrix_self {p q : ι → R} {i : ι}
+    (hqi : q i < p i → 0 ≤ q i) :
     p i * (1 - transitionMatrix p q i i) = max (p i - q i) 0 := by
   simp only [transitionMatrix]
   by_cases hlt : q i < p i
-  · have hp : p i ≠ 0 := (lt_of_le_of_lt hqi hlt).ne'
+  · have hp : p i ≠ 0 := (lt_of_le_of_lt (hqi hlt) hlt).ne'
     have hposi : max (q i - p i) 0 = 0 := max_eq_right (sub_nonpos.2 hlt.le)
     simp only [hlt, ↓reduceIte, hposi, zero_div, mul_zero, add_zero,
       max_eq_left (sub_nonneg.2 hlt.le)]
@@ -163,16 +157,16 @@ private theorem mul_one_sub_transitionMatrix_self {p q : ι → R} {i : ι} (hqi
 
 end TransitionMatrix
 
-/-- Given vectors `p q : ι → R` with equal total sum and `q` nonnegative over a linearly ordered
-field, there exists a row-stochastic matrix `M` satisfying `p ᵥ* M = q` such that each index `i`
-transports mass `p i * (1 - M i i) = max (p i - q i) 0` off the diagonal. -/
+/-- Given vectors `p q : ι → R` over a linearly ordered field with equal total sum and `q i ≥ 0`
+wherever `q i < p i`, there exists a row-stochastic matrix `M` satisfying `p ᵥ* M = q` such that
+each index `i` transports mass `p i * (1 - M i i) = max (p i - q i) 0` off the diagonal. -/
 theorem exists_mem_rowStochastic_vecMul_eq {R ι : Type*} [Fintype ι] [DecidableEq ι]
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] {p q : ι → R}
-    (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ i, 0 ≤ q i) :
+    (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) :
     ∃ M ∈ rowStochastic R ι,
       p ᵥ* M = q ∧ ∀ i, p i * (1 - M i i) = max (p i - q i) 0 :=
   ⟨transitionMatrix p q, transitionMatrix_mem_rowStochastic hsum hq,
-    vecMul_transitionMatrix hsum hq, fun _ ↦ mul_one_sub_transitionMatrix_self (hq _)⟩
+    vecMul_transitionMatrix hsum hq, fun _ ↦ mul_one_sub_transitionMatrix_self fun h ↦ hq h⟩
 
 section Resolvent
 

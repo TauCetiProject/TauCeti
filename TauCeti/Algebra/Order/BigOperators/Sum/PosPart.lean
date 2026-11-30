@@ -31,6 +31,14 @@ theorem sum_max_neg_eq_sum_max (s : Finset ι) (b : ι → K) (hb : ∑ v ∈ s,
     simpa only [max_zero_sub_max_neg_zero_eq_self] using hb
   exact (sub_eq_zero.1 h).symm
 
+/-- Two families with equal sums over `s` have equal total positive parts of their two
+differences: the total excess of `p` over `q` equals the total excess of `q` over `p`. -/
+theorem sum_max_sub_eq_sum_max_sub (s : Finset ι) {p q : ι → K}
+    (hsum : ∑ i ∈ s, p i = ∑ i ∈ s, q i) :
+    ∑ i ∈ s, max (p i - q i) 0 = ∑ i ∈ s, max (q i - p i) 0 := by
+  have hbal : ∑ i ∈ s, (q i - p i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
+  simpa only [neg_sub] using sum_max_neg_eq_sum_max s (fun i ↦ q i - p i) hbal
+
 /-- For a balanced finite family, twice the total positive part equals the sum of the absolute
 values. -/
 theorem two_nsmul_sum_max_eq_sum_abs (s : Finset ι) (b : ι → K) (hb : ∑ v ∈ s, b v = 0) :
