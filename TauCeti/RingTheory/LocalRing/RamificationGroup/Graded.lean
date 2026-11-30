@@ -13,7 +13,7 @@ import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.LocalRing.ResidueField.Lift
+import TauCeti.RingTheory.LocalRing.Monogenic
 
 /-!
 # The successive quotients of the ramification filtration of a local ring
@@ -310,8 +310,7 @@ theorem ramificationGroup_eq_bot_of_not_dvd_card_ramificationGroup_zero (p : ℕ
     exact hp (dvd_zero p)
   have hle : ramificationGroup G S i ≤ ramificationGroup G S 0 :=
     ramificationGroup_antitone G S hi.le
-  have : Finite (ramificationGroup G S i) :=
-    Finite.of_injective (Subgroup.inclusion hle) (Subgroup.inclusion_injective hle)
+  have : Finite (ramificationGroup G S i) := finite_ramificationGroup_of_le G S hi.le
   rcases CharP.char_is_prime_or_zero (ResidueField S) p with hprime | rfl
   · have : Fact p.Prime := ⟨hprime⟩
     rcases (isPGroup_ramificationGroup G S p hi).card_eq_or_dvd with hcard | hpdvd
@@ -416,10 +415,11 @@ theorem displacementHomGraded_injective (G : Type*) [Group G] (S : Type*) [CommR
 theorem commutator_ramificationGroup_le (G : Type*) [Group G] (S : Type*) [CommRing S]
     [IsLocalRing S] [MulSemiringAction G S] {i : ℤ} (hi : 0 < i) :
     ⁅ramificationGroup G S i, ramificationGroup G S i⁆ ≤ ramificationGroup G S (i + 1) := by
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, i = (n : ℤ) + 1 := ⟨(i - 1).toNat, by omega⟩
+  obtain ⟨n, rfl⟩ := exists_natCast_add_one_eq hi
   have hker := Group.Abelianization.commutator_le_ker (displacementHom G S n)
   rw [ker_displacementHom] at hker
-  exact (Subgroup.map_subtype_commutator _).symm.trans_le (Subgroup.map_le_iff_le_comap.mpr hker)
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    (Subgroup.map_subtype_commutator _).symm.trans_le (Subgroup.map_le_iff_le_comap.mpr hker)
 
 /-- Every positive-depth graded piece `G_i / G_{i+1}` (`i > 0`) of the ramification filtration is
 commutative. -/
@@ -444,24 +444,6 @@ instance instIsMulCommutativeRamificationGroupGradedNatCastSucc (G : Type*) [Gro
     IsMulCommutative (RamificationGroupGraded G S ((n + 1 : ℕ) : ℤ)) :=
   isMulCommutative_ramificationGroupGraded G S (by omega)
 
-/-- At positive depth `i > 0`, for `σ ∈ G_i` and `m : ℕ`, `σ ^ m` lies in `G_{i+1}` if and only if
-`m * (σ • x - x) ∈ 𝔪 ^ (i + 2)` for every `x : S`. -/
-theorem pow_mem_ramificationGroup_succ_iff {i : ℤ} (hi : 0 < i) {σ : G}
-    (hσ : σ ∈ ramificationGroup G S i) (m : ℕ) :
-    σ ^ m ∈ ramificationGroup G S (i + 1) ↔
-      ∀ x : S, (m : S) * (σ • x - x) ∈ maximalIdeal S ^ (i + 2).toNat := by
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, i = (n : ℤ) + 1 := ⟨(i - 1).toNat, by omega⟩
-  have htoNat : ((n : ℤ) + 1 + 2).toNat = n + 3 := by omega
-  have hmem : (⟨σ, hσ⟩ : ramificationGroup G S ((n : ℤ) + 1)) ^ m ∈
-        (displacementHom G S n).ker ↔
-      σ ^ m ∈ ramificationGroup G S ((n : ℤ) + 1 + 1) := by
-    rw [ker_displacementHom, Subgroup.mem_subgroupOf, Subgroup.coe_pow]
-  rw [htoNat, ← hmem, MonoidHom.mem_ker, map_pow, ← toAdd_eq_zero, funext_iff]
-  refine forall_congr' fun x ↦ ?_
-  rw [toAdd_pow, Pi.smul_apply, Pi.zero_apply, toAdd_displacementHom_apply,
-    ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-    Ideal.mem_smul_top_pow_iff, Submodule.coe_smul_of_tower, nsmul_eq_mul]
-
 /-- In residue characteristic zero, any finite positive-depth graded piece `G_i / G_{i+1}`
 (`i > 0`) is trivial. -/
 theorem subsingleton_ramificationGroupGraded_of_charZero (G : Type*) [Group G] (S : Type*)
@@ -479,15 +461,8 @@ theorem subsingleton_ramificationGroupGraded_of_charZero (G : Type*) [Group G] (
         exact pow_orderOf_eq_one _
       rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, Subgroup.coe_pow] at hq
       exact hq
-    have hmx := (pow_mem_ramificationGroup_succ_iff hi g.property m).mp hpow
-    have hunit : IsUnit (m : S) := by
-      rw [← residue_ne_zero_iff_isUnit, map_natCast]
-      exact Nat.cast_ne_zero.mpr hm.ne'
-    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, mem_ramificationGroup_iff]
-    intro x
-    have htoNat : (i + 1 + 1).toNat = (i + 2).toNat := by omega
-    rw [htoNat]
-    exact (Ideal.unit_mul_mem_iff_mem _ hunit).mp (hmx x)
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact mem_ramificationGroup_add_one_of_pow_mem hi g.property (Nat.cast_ne_zero.mpr hm.ne') hpow
 
 /-- **Wild inertia is a Sylow subgroup of inertia.** For a faithful action on a Noetherian local
 ring `S` in prime residue characteristic `p` with finite inertia `G_0` and `p ∤ [G_0 : G_1]`, the
@@ -581,51 +556,6 @@ variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (alg
   [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
 include R
 
-/-- The inductive step of the uniformizer criterion: an element of `G_n` that moves a generator of
-the maximal ideal by an element of `𝔪 ^ (n + 2)` lies in `G_{n+1}`. The residue class of `x` is a
-simple root of the reduction of some `g : R[X]`; Taylor expansion of `g` at `x` reads
-`σ (g x) - g x ≡ g' x (σ x - x)` modulo `𝔪 ^ (n + 2)`, and `g x` is a multiple of the generator. -/
-private theorem mem_ramificationGroup_succ_of_smul_sub_mem {π : S}
-    (hπ : maximalIdeal S = Ideal.span {π}) {n : ℕ} {σ : G} (hσ : σ ∈ ramificationGroup G S n)
-    (hσπ : σ • π - π ∈ maximalIdeal S ^ (n + 2)) : σ ∈ ramificationGroup G S (n + 1 : ℕ) := by
-  rw [mem_ramificationGroup_natCast_iff] at hσ ⊢
-  intro x
-  obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
-    (Algebra.IsSeparable.isSeparable _ _)
-  -- Taylor expansion of `g` at `x` in the direction `d = σ x - x`.
-  obtain ⟨c, hc⟩ := binomExpansion (g.map (algebraMap R S)) x (σ • x - x)
-  rw [add_sub_cancel, derivative_map] at hc
-  simp only [eval_map, ← aeval_def, aeval_smul] at hc
-  -- The left side `σ (g x) - g x` lies in `𝔪 ^ (n + 2)`, since `g x` is a multiple of `π`.
-  obtain ⟨y, hy⟩ : π ∣ aeval x g := Ideal.mem_span_singleton.mp (hπ ▸ hval)
-  have h₁ : σ • aeval x g - aeval x g ∈ maximalIdeal S ^ (n + 2) := by
-    rw [hy, smul_mul',
-      (by ring : σ • π * σ • y - π * y = (σ • π - π) * σ • y + π * (σ • y - y))]
-    refine add_mem (Ideal.mul_mem_right _ _ hσπ) ?_
-    rw [pow_succ']
-    exact Ideal.mul_mem_mul (hπ ▸ Ideal.mem_span_singleton_self π) (hσ y)
-  have h₂ : c * (σ • x - x) ^ 2 ∈ maximalIdeal S ^ (n + 2) := by
-    refine Ideal.mul_mem_left _ _ (Ideal.pow_le_pow_right (by omega : n + 2 ≤ (n + 1) * 2) ?_)
-    rw [pow_mul]
-    exact Ideal.pow_mem_pow (hσ x) 2
-  refine (Ideal.unit_mul_mem_iff_mem _ hder).mp ?_
-  rw [(by rw [hc]; ring : aeval x (derivative g) * (σ • x - x) =
-    (σ • aeval x g - aeval x g) - c * (σ • x - x) ^ 2)]
-  exact sub_mem h₁ h₂
-
-/-- **The uniformizer criterion.** If the residue extension of `S` over a local ring `R` fixed by
-`G` is separable and `π` generates the maximal ideal of `S`, then an element `σ` of `G_0` lies in
-`G_n` exactly when `σ π ≡ π` modulo `𝔪 ^ (n + 1)`. -/
-theorem mem_ramificationGroup_natCast_iff_smul_sub_mem {π : S}
-    (hπ : maximalIdeal S = Ideal.span {π}) {σ : G} (hσ : σ ∈ ramificationGroup G S 0) {n : ℕ} :
-    σ ∈ ramificationGroup G S n ↔ σ • π - π ∈ maximalIdeal S ^ (n + 1) := by
-  refine ⟨fun h ↦ mem_ramificationGroup_natCast_iff.mp h π, fun h ↦ ?_⟩
-  induction n with
-  | zero => simpa using hσ
-  | succ n ih =>
-    exact mem_ramificationGroup_succ_of_smul_sub_mem R hπ
-      (ih (Ideal.pow_le_pow_right (by omega) h)) h
-
 /-- Over a local `R`-algebra `S` on which `G` acts by `R`-algebra automorphisms with separable
 residue extension, an element of `G_0` moving every element of the maximal ideal into an ideal `I`
 moves every element of `S` into `I`. -/
@@ -633,7 +563,6 @@ theorem smul_sub_mem_of_mem_ramificationGroup_zero_of_forall_mem_maximalIdeal {I
     (hσ : σ ∈ ramificationGroup G S 0) (hm : ∀ y ∈ maximalIdeal S, σ • y - y ∈ I) (x : S) :
     σ • x - x ∈ I := by
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
-    (Algebra.IsSeparable.isSeparable _ _)
   set f : S[X] := g.map (algebraMap R S)
   set d : S := σ • x - x
   obtain ⟨k, hk⟩ := binomExpansion f x d
@@ -686,6 +615,15 @@ theorem mem_ramificationGroup_iff_of_span_eq_maximalIdeal {s : Set S}
       refine add_mem (Ideal.mul_mem_left _ _ hcy) ?_
       rw [pow_succ]
       exact Ideal.mul_mem_mul (ihm c) (hs ▸ hy)
+
+/-- **The uniformizer criterion.** If the residue extension of `S` over a local ring `R` fixed by
+`G` is separable and `π` generates the maximal ideal of `S`, then an element `σ` of `G_0` lies in
+`G_n` exactly when `σ π ≡ π` modulo `𝔪 ^ (n + 1)`. -/
+theorem mem_ramificationGroup_natCast_iff_smul_sub_mem {π : S}
+    (hπ : maximalIdeal S = Ideal.span {π}) {σ : G} (hσ : σ ∈ ramificationGroup G S 0) {n : ℕ} :
+    σ ∈ ramificationGroup G S n ↔ σ • π - π ∈ maximalIdeal S ^ (n + 1) := by
+  simpa [(by omega : ((n : ℤ) + 1).toNat = n + 1)] using
+    mem_ramificationGroup_iff_of_span_eq_maximalIdeal R hπ.symm hσ (i := n)
 
 end Separable
 
@@ -798,9 +736,11 @@ theorem tameCharacter_eq_one_iff_smul_sub_mem {π : S} (hπ : Irreducible π)
   obtain ⟨c, hc⟩ := dvd_smul_of_irreducible hπ (σ : G)
   rw [Units.ext_iff, coe_tameCharacter_of_smul_eq_mul hπ hc, Units.val_one, ← sub_eq_zero,
     ← map_one (residue S), ← map_sub, residue_eq_zero_iff, hc,
-    (by ring : π * c - π = π ^ 1 * (c - 1))]
-  simpa only [pow_one] using
-    (TauCeti.IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπ 1 (k := 1)).symm
+    (by ring : π * c - π = (c - 1) * π ^ 1)]
+  refine ⟨fun h ↦ ?_, fun h ↦
+    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
+  rw [pow_two, pow_one]
+  exact Ideal.mul_mem_mul h ((mem_maximalIdeal π).mpr hπ.not_isUnit)
 
 /-- The tame character is trivial on the first ramification group. -/
 theorem ramificationGroup_one_subgroupOf_le_ker_tameCharacter :
@@ -1003,9 +943,11 @@ theorem ramificationGroupToResidueField_eq_one_iff {π : S} (hπ : Irreducible �
     ramificationGroupToResidueField hπ n σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ (n + 3) := by
   obtain ⟨c, hc⟩ := pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π
   rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hc, ← ofAdd_zero,
-    Multiplicative.ofAdd.apply_eq_iff_eq, residue_eq_zero_iff, hc]
-  simpa only [pow_one] using
-    (TauCeti.IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπ (n + 2) (k := 1)).symm
+    Multiplicative.ofAdd.apply_eq_iff_eq, residue_eq_zero_iff, hc, mul_comm]
+  refine ⟨fun h ↦ ?_, fun h ↦
+    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
+  rw [pow_succ']
+  exact Ideal.mul_mem_mul h (Ideal.pow_mem_pow ((mem_maximalIdeal π).mpr hπ.not_isUnit) _)
 
 /-- **Changing the uniformizer** in the positive-depth homomorphism: if `π' = π a`, then the
 coordinate of `σ` at `π` is `a ^ (n + 1)` times its coordinate at `π'`, modulo `𝔪`. -/
@@ -1161,19 +1103,17 @@ theorem natCard_ramificationGroup_one (p : ℕ) [Fact p.Prime] [CharP (ResidueFi
 /-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`** (the tamely ramified
 case). -/
 theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero (p : ℕ)
-    [Fact p.Prime] [CharP (ResidueField S) p] :
-    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
-  have hp : p.Prime := Fact.out
-  rw [← Subgroup.card_eq_one, natCard_ramificationGroup_one G S R p,
-    pow_eq_one_iff_right hp.ne_one, Nat.factorization_eq_zero_iff]
-  simp only [hp, not_true_eq_false, false_or, Nat.card_pos.ne', or_false]
+    [CharP (ResidueField S) p] :
+    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) :=
+  ramificationGroup_one_eq_bot_iff_not_dvd_card_of_not_dvd_index G S p
+    (not_dvd_index_ramificationGroup_one R p)
 
 end
 
 /-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`** when `ResidueField S` is
 finite (the tamely ramified case), without assuming `G_0` is finite. -/
 theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] [Finite (ResidueField S)] :
+    (p : ℕ) [CharP (ResidueField S) p] [Finite (ResidueField S)] :
     ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
   by_cases hfin : Finite (ramificationGroup G S 0)
   · exact ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero G S R p
