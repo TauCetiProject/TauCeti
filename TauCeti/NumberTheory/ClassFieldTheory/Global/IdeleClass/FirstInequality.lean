@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.GaloisModule
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Norm
+import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.HerbrandQuotient
@@ -77,6 +78,10 @@ theorem herbrandQuotient_rep_globalFormation_eq_degree (Lay : NormalLayer (Absol
     TateCohomology.herbrandQuotient (Lay.rep (globalFormation K)) = Lay.degree := by
   have hle : fixedField Lay.ground.toSubgroup ≤ fixedField Lay.top.toSubgroup :=
     fixedField_le (OpenSubgroup.toSubgroup_le.2 Lay.top_le_ground)
+  have : FiniteDimensional K (fixedField Lay.ground.toSubgroup) :=
+    OpenSubgroup.finiteDimensional_fixedPoints Lay.ground
+  have : FiniteDimensional K (fixedField Lay.top.toSubgroup) :=
+    OpenSubgroup.finiteDimensional_fixedPoints Lay.top
   have : NumberField (fixedField Lay.ground.toSubgroup) := .of_module_finite K _
   have : NumberField (fixedField Lay.top.toSubgroup) := .of_module_finite K _
   let := (IntermediateField.inclusion hle).toRingHom.toAlgebra

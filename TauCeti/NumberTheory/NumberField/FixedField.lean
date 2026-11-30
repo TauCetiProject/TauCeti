@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.NumberTheory.RamificationInertia.Galois
+import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
@@ -47,6 +49,8 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
 * `NumberField.stabilizer_fixedField_zpowers_eq_top`: over `L ^ ⟨σ⟩`, every automorphism fixes `Q`.
 * `NumberField.isGaloisGroup_ringOfIntegers_fixedField`: `H` is a Galois group of `𝓞 L` over
   `𝓞 (L ^ H)`.
+* `OpenSubgroup.numberField_fixedPoints`: the fixed field of an open subgroup of a compact Galois
+  group over a number field is a number field.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -138,6 +142,18 @@ instance isGaloisGroup_ringOfIntegers_fixedField [NumberField K] [NumberField L]
   instIsGaloisGroupRingOfIntegersOfNumberField ↥(fixedField H) L H
 
 end NumberField
+
+namespace OpenSubgroup
+
+/-- The fixed field of an open subgroup of a compact Galois group over a number field `K` is a
+number field. -/
+instance numberField_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
+    [SeparatelyContinuousMul Γ] [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
+    NumberField (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
+  .of_module_finite K _
+
+end OpenSubgroup
 
 namespace Ideal
 

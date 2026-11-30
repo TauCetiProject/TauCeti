@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormSubgroup
 
+import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.ExistenceInduction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Kummer
@@ -94,6 +95,8 @@ private theorem IsOpenLevel.comap {W W' : OpenSubgroup (AbsoluteGaloisGroup K)} 
     {N : AddSubgroup ((globalFormation K).level W)} (hN : IsOpenLevel W N) :
     IsOpenLevel W' (N.comap ((globalFormation K).levelNorm h)) := by
   intro L _ hL
+  have : FiniteDimensional K (fixedField W.toSubgroup) :=
+    OpenSubgroup.finiteDimensional_fixedPoints W
   have : NumberField (fixedField W.toSubgroup) := .of_module_finite K _
   have hFL : fixedField W.toSubgroup ≤ L :=
     hL ▸ fixedField_antitone (OpenSubgroup.toSubgroup_le.2 h)

@@ -218,3 +218,18 @@ theorem image_connectedComponentIn_fixedPoints {K M N : Type*} [Monoid K] [Topol
   exact ψ.image_connectedComponentIn hx
 
 end Homeomorph
+
+namespace TauCeti
+
+/-- The subgroup fixing a set `s` is closed whenever the stabilizer of every point in `s` is
+closed. -/
+theorem isClosed_fixingSubgroup {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
+    {s : Set X} (hs : ∀ x ∈ s, IsClosed (MulAction.stabilizer G x : Set G)) :
+    IsClosed (fixingSubgroup G s : Set G) := by
+  have h_eq : (fixingSubgroup G s : Set G) = ⋂ x : s, (MulAction.stabilizer G (x : X) : Set G) := by
+    ext g
+    simp [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
+  rw [h_eq]
+  exact isClosed_iInter fun x ↦ hs x.val x.property
+
+end TauCeti

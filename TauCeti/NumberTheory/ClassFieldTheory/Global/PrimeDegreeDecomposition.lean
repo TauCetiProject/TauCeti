@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.FrobeniusGeneration
 import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 
@@ -194,8 +195,8 @@ theorem exists_surjective_absoluteGaloisGroupMap_of_degree_prime
   obtain ⟨F, hF⟩ : ∃ F, fixedField L.ground.toSubgroup = F := ⟨_, rfl⟩
   obtain ⟨E, hE⟩ : ∃ E, fixedField L.top.toSubgroup = E := ⟨_, rfl⟩
   have hle : F ≤ E := hF ▸ hE ▸ fixedField_le (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)
-  have : FiniteDimensional K F := hF ▸ finiteDimensional_fixedField_toSubgroup L.ground
-  have : FiniteDimensional K E := hE ▸ finiteDimensional_fixedField_toSubgroup L.top
+  have : FiniteDimensional K F := hF ▸ OpenSubgroup.finiteDimensional_fixedPoints L.ground
+  have : FiniteDimensional K E := hE ▸ OpenSubgroup.finiteDimensional_fixedPoints L.top
   have : NumberField F := .of_module_finite K F
   have : NumberField E := .of_module_finite K E
   let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
