@@ -73,7 +73,9 @@ trivializations `tᵢ` of `E` and `t'ᵢ` of `F`, cutoffs `θᵢ` equal to `1` n
 `P s = ∑ᵢ ∑ⱼ ∑ₖ Aᵢⱼₖ (θᵢ bₖ*(tᵢ s)) θᵢ t'ᵢ⁻¹ cⱼ`
 
 has principal symbol `∑ᵢ ρᵢ(x) s(x, ξ) = s(x, ξ)`: in the frames `tᵢ` and `t'ᵢ` the matrix
-entries of `s(x, ξ)` reassemble the linear map.
+entries of `s(x, ξ)` reassemble the linear map
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff`, for
+any scalar operators `Aᵢⱼₖ` with these principal symbols).
 
 The quantization of principal symbols is how parametrices of elliptic operators between bundles
 start: the inverse of the principal symbol is quantized, and the error is then removed by a
@@ -96,6 +98,9 @@ Neumann series.
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
   principal symbol of a scalar operator tensored with cut-off frames.
+* `TauCeti.sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff`:
+  scalar operators quantizing the readings of a symbol `s` over a common base set, tensored with
+  cut-off frames, add up to an operator with principal symbol `ρ s`.
 * `exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq`:
   every smooth homogeneous symbol vanishing over the complement of a compact set is the principal
   symbol of a classical pseudodifferential operator between the bundles.
@@ -524,6 +529,69 @@ theorem sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoe
 
 /-! ### Quantization of principal symbols -/
 
+/-- **The principal symbol of scalar quantizations tensored with frames over a common base set.**
+Let `t` and `t'` be trivializations of `E` and `F` in their atlases, `θ` a real smooth function
+supported in both base sets and `ρ` a real smooth function with `θ = 1` on the support of `ρ`. If
+scalar classical pseudodifferential operators `Aⱼₖ` of order `m` have principal symbols the
+readings `ρ(x) θ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of a family `s(x, ξ) : E_x → F_x` of linear maps,
+for the bases `(bₖ)` of `V` and `(cⱼ)` of `W`, then the operator
+`u ↦ ∑ⱼ ∑ₖ Aⱼₖ (θ bₖ*(t u)) θ t'⁻¹ cⱼ` has principal symbol `ρ s`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t] (t' : Trivialization W (π W F))
+    [MemTrivializationAtlas t'] (ρ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hθE : tsupport θ ⊆ t.baseSet) (hθF : tsupport θ ⊆ t'.baseSet)
+    (hθρ : ∀ x ∈ tsupport ρ, θ x = 1)
+    {A : Fin (finrank ℂ W) → Fin (finrank ℂ V) →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hA : ∀ j k, A j k ∈ classicalPseudodifferentialOperators m)
+    (hAs : ∀ j k, classicalPrincipalSymbol m (A j k) = fun x ξ ↦ ((ρ x * θ x : ℝ) : ℂ) *
+      ((finBasis ℂ W).coord j).toContinuousLinearMap
+        (t'.continuousLinearMapAt ℂ x (s x ξ (t.symm x (finBasis ℂ V k)))))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (∑ j, ∑ k,
+        (LinearMap.toSpanSingleton _ _
+          (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars ℂ ∘ₗ
+          A j k ∘ₗ t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap) x ξ =
+      (ρ x : ℂ) • s x ξ := by
+  set Q := fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
+    (LinearMap.toSpanSingleton _ _ (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars
+      ℂ ∘ₗ A j k ∘ₗ t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap
+  have hQ (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :
+      Q j k ∈ sectionClassicalPseudodifferentialOperators m :=
+    toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+      (hA j k) _ _ _ _ _
+  have hQs (j : Fin (finrank ℂ W)) : ∑ k, Q j k ∈ sectionClassicalPseudodifferentialOperators m :=
+    Submodule.sum_mem _ fun k _ ↦ hQ j k
+  refine LinearMap.ext fun u ↦ ?_
+  have hsum (j : Fin (finrank ℂ W)) :=
+    sectionClassicalPrincipalSymbol_sum Finset.univ (fun k _ ↦ hQ j k) x ξ
+  have hQ' (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :
+      sectionClassicalPrincipalSymbol m (Q j k) x ξ u =
+        (classicalPrincipalSymbol m (A j k) x ξ *
+          ((θ x : ℂ) * (finBasis ℂ V).coord k (t.continuousLinearMapAt ℂ x u))) •
+          t'.cutoffFrameSection θ hθF (finBasis ℂ W j) x :=
+    sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff (hA j k) _ _ _ _ _
+      x ξ u
+  rw [sectionClassicalPrincipalSymbol_sum _ fun j _ ↦ hQs j, LinearMap.sum_apply]
+  simp only [hsum, LinearMap.sum_apply, hQ', hAs, Bundle.Trivialization.cutoffFrameSection_apply,
+    LinearMap.smul_apply]
+  by_cases hx : ρ x = 0
+  · simp [hx]
+  -- At a point of the support of `ρ`, `θ = 1` and the matrix entries reassemble `s(x, ξ)`.
+  have hθx : θ x = 1 := hθρ x (subset_tsupport _ hx)
+  have hxθ : x ∈ tsupport θ := subset_tsupport _ (by simp [hθx])
+  rw [hθx, ← t.sum_sum_coord_smul_symm t' (finBasis ℂ V) (finBasis ℂ W) (hθE hxθ) (hθF hxθ)
+    (s x ξ) u, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [one_smul, smul_smul]
+  congr 1
+  simp only [LinearMap.coe_toContinuousLinearMap', Complex.ofReal_one, mul_one]
+  ring
+
 /-- **Quantization over a common base set.** Let `t` and `t'` be trivializations of `E` and `F` in
 their atlases and `ρ` a real smooth function whose support is compact and contained in both base
 sets. For a smooth positively homogeneous `Hom(E, F)`-valued symbol `s` of degree `m`, the symbol
@@ -550,42 +618,11 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
       (hs t θ hθE (finBasis ℂ V k) t' ρ (hρ.trans inter_subset_right)
         ((finBasis ℂ W).coord j).toContinuousLinearMap) hρc
       fun x hx ↦ funext fun ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
-  set Q := fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
-    (LinearMap.toSpanSingleton _ _ (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars
-      ℂ ∘ₗ A j k ∘ₗ t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap
-  have hQ (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :
-      Q j k ∈ sectionClassicalPseudodifferentialOperators m :=
-    toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
-      (hA j k) _ _ _ _ _
-  have hQs (j : Fin (finrank ℂ W)) : ∑ k, Q j k ∈ sectionClassicalPseudodifferentialOperators m :=
-    Submodule.sum_mem _ fun k _ ↦ hQ j k
-  refine ⟨∑ j, ∑ k, Q j k, Submodule.sum_mem _ fun j _ ↦ hQs j, fun x ξ ↦ LinearMap.ext fun u ↦ ?_⟩
-  have hsum (j : Fin (finrank ℂ W)) :=
-    sectionClassicalPrincipalSymbol_sum Finset.univ (fun k _ ↦ hQ j k) x ξ
-  have hQ' (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :
-      sectionClassicalPrincipalSymbol m (Q j k) x ξ u =
-        (classicalPrincipalSymbol m (A j k) x ξ *
-          ((θ x : ℂ) * (finBasis ℂ V).coord k (t.continuousLinearMapAt ℂ x u))) •
-          t'.cutoffFrameSection θ hθF (finBasis ℂ W j) x :=
-    sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff (hA j k) _ _ _ _ _
-      x ξ u
-  rw [sectionClassicalPrincipalSymbol_sum _ fun j _ ↦ hQs j, LinearMap.sum_apply]
-  simp only [hsum, LinearMap.sum_apply, hQ', hAs, Bundle.Trivialization.cutoffFrameSection_apply,
-    LinearMap.smul_apply]
-  by_cases hx : ρ x = 0
-  · simp [hx]
-  -- At a point of the support of `ρ`, `θ = 1` and the matrix entries reassemble `s(x, ξ)`.
-  obtain ⟨hxE, hxF⟩ := hρ (subset_tsupport _ hx)
-  have hθx : θ x = 1 := hθ₁.self_of_nhdsSet x (subset_tsupport _ hx)
-  rw [hθx, ← t.sum_sum_coord_smul_symm t' (finBasis ℂ V) (finBasis ℂ W) hxE hxF (s x ξ) u,
-    Finset.smul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [one_smul, smul_smul]
-  congr 1
-  simp only [LinearMap.coe_toContinuousLinearMap', Complex.ofReal_one, mul_one]
-  ring
+  exact ⟨_, Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
+      toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+        (hA j k) _ _ _ _ _,
+    sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff t t' ρ θ
+      hθE hθF (fun x hx ↦ hθ₁.self_of_nhdsSet x hx) hA hAs⟩
 
 /-- **Quantization of principal symbols between bundles.** Every smooth positively homogeneous
 `Hom(E, F)`-valued symbol `s` of degree `m` on the cotangent bundle of `M` that vanishes over the
