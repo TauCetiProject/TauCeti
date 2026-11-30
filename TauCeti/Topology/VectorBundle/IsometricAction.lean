@@ -54,7 +54,6 @@ covering an action of `G` on `M`. It is recorded through the maps
 `g` moves a section `s` to `y ↦ toFun g y (s (g⁻¹ • y))`, and these maps are continuous in charts.
 The identity and composition laws are stated for the moved sections, which avoids identifying the
 fibres over the equal points `1⁻¹ • y` and `y`, or `(g * h)⁻¹ • y` and `h⁻¹ • g⁻¹ • y`. -/
-@[ext]
 structure IsometricBundleAction where
   /-- The action of `g` from the fibre over `g⁻¹ • y` to the fibre over `y`. -/
   toFun (g : G) (y : M) : E (g⁻¹ • y) →ₗᵢ[𝕜] E y
@@ -69,6 +68,15 @@ namespace IsometricBundleAction
 instance : CoeFun (IsometricBundleAction 𝕜 F E G)
     fun _ ↦ ∀ (g : G) (y : M), E (g⁻¹ • y) →ₗᵢ[𝕜] E y :=
   ⟨toFun⟩
+
+/-- Two actions agree when their fibre maps agree. -/
+@[ext]
+theorem ext {Φ Ψ : IsometricBundleAction 𝕜 F E G} (h : ∀ g y, Φ g y = Ψ g y) : Φ = Ψ := by
+  cases Φ
+  cases Ψ
+  congr
+  funext g y
+  exact h g y
 
 variable (Φ : IsometricBundleAction 𝕜 F E G)
 
