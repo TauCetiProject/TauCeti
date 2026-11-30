@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -52,6 +54,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
+* `Real.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
+  `2 exp (-3π/4) < 1/4`.
 * `TauCeti.fourteen_le_two_mul_exp_two_pi`: the numerical bound `14 ≤ 2 exp (2π)`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
   `s ≥ -1`.
@@ -294,6 +298,17 @@ theorem exp_sub_one_sq_le_two_mul_sq_mul_cosh (t : ℝ) :
         rw [mul_pow, sq_abs, ← exp_natCast_mul]; push_cast; ring_nf
     _ ≤ t ^ 2 * (2 * cosh (2 * t)) := by gcongr
     _ = 2 * t ^ 2 * cosh (2 * t) := by ring
+
+/-- `2 exp (-3π/4)` is less than `1/4`, bounding the base of the Gaussian lattice tail estimate. -/
+theorem _root_.Real.two_mul_exp_neg_three_pi_div_four_lt_one_div_four :
+    2 * exp (-3 * π / 4) < 1 / 4 := by
+  have hlog : 3 * log 2 < 3 * π / 4 := by
+    linarith [log_two_lt_d9, pi_gt_three]
+  rw [neg_mul, neg_div, exp_neg, mul_inv_lt_iff₀ (exp_pos _)]
+  have he : exp (3 * log 2) = 8 := by
+    simpa only [Nat.cast_ofNat, exp_log (by norm_num : (0 : ℝ) < 2),
+      show (2 : ℝ) ^ (3 : ℕ) = 8 by norm_num] using exp_natCast_mul 3 (log 2)
+  linarith [exp_lt_exp.mpr hlog]
 
 /-- `2 exp (2π)` is at least `14`. -/
 theorem fourteen_le_two_mul_exp_two_pi : 14 ≤ 2 * exp (2 * π) := by
