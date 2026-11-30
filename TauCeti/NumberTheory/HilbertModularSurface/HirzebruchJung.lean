@@ -8,9 +8,10 @@ module
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Rat.Floor
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.ContinuedFractions.Euclidean
-public import TauCeti.Data.Nat.RoundUp
+public import TauCeti.Algebra.Order.Floor.Div
+public import TauCeti.Data.Nat.GCD
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -46,7 +47,8 @@ a final even-indexed `a₂ₖ` (`k ≥ 1`) `↦ a₂ₖ + 1`.
 * `TauCeti.HilbertModularSurface.hjLength`: the length of `hjExpansion n r`.
 * `TauCeti.HilbertModularSurface.hjEval`: rational evaluation `[[b₁, …, bₗ]]` of a digit list.
 * `TauCeti.HilbertModularSurface.hjStepMatrix`, `TauCeti.HilbertModularSurface.hjMatrix`: the
-  `2 × 2` integer matrices `!![b, -1; 1, 0]` and their list product.
+  `SL(2, ℤ)` step matrices `ModularGroup.T ^ b * ModularGroup.S` (`!![b, -1; 1, 0]`) and their
+  list product.
 * `TauCeti.HilbertModularSurface.regToHJ`: Hirzebruch's conversion from Euclidean regular continued
   fraction digits to Hirzebruch–Jung digits.
 
@@ -79,7 +81,7 @@ public section
 
 namespace TauCeti.HilbertModularSurface
 
-open scoped Matrix
+open scoped Matrix MatrixGroups
 
 /-! ### Definition and basic properties -/
 
@@ -143,17 +145,14 @@ theorem two_le_mem_hjExpansion {n r b : ℕ} (hb : b ∈ hjExpansion n r) : 2 �
     · have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
       have hnr : r < n := Nat.lt_of_not_ge fun hle => h (Or.inr hle)
       have hlt : (n ⌈/⌉ r) * r - n < r := Nat.ceilDiv_mul_sub_lt hr0
-      have hb2 : 2 ≤ n ⌈/⌉ r := by
-        by_contra! hle
-        have hle1 : n ⌈/⌉ r ≤ 1 := by omega
-        rw [ceilDiv_le_iff_le_mul hr0] at hle1
-        omega
+      have hb2 : 2 ≤ n ⌈/⌉ r := (Nat.le_ceilDiv_iff_mul_lt hr0).2 (by omega)
       rw [hjExpansion_of_lt hr0 hnr, List.mem_cons] at hb
       rcases hb with rfl | hb
       · exact hb2
       · exact ih ((n ⌈/⌉ r) * r - n) hlt hb
 
 /-- The length of the Hirzebruch–Jung continued fraction of `n / r`. -/
+@[expose]
 def hjLength (n r : ℕ) : ℕ :=
   (hjExpansion n r).length
 
@@ -280,7 +279,7 @@ theorem hjEval_hjExpansion {n r : ℕ} (h : r < n) :
     · rw [hjExpansion_of_lt hr0 h]
       set b := n ⌈/⌉ r
       set r' := b * r - n
-      have hnb : n ≤ b * r := by simpa [mul_comm] using le_smul_ceilDiv (β := ℕ) hr0
+      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr0
       have hr'lt : r' < r := Nat.ceilDiv_mul_sub_lt hr0
       have hbQ : (b : ℚ) * r - r' = n := by
         have hsum : r' + n = b * r := by omega
@@ -316,12 +315,12 @@ theorem hjExpansion_mul_left (k n r : ℕ) (hk : k ≠ 0) :
       have hknr : k * r < k * n := Nat.mul_lt_mul_of_pos_left hnr hk0
       set b := n ⌈/⌉ r
       have hr'lt : b * r - n < r := Nat.ceilDiv_mul_sub_lt hr0
-      have hlow0 : (b - 1) * r < n := ((Nat.ceilDiv_eq_iff hr0 (by omega)).mp rfl).1
-      have hnb : n ≤ b * r := by simpa [mul_comm] using le_smul_ceilDiv (β := ℕ) hr0
+      have hlow0 : b * r < n + r := (Nat.le_ceilDiv_iff_mul_lt hr0).1 le_rfl
+      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr0
       have hkr : 0 < k * r := Nat.mul_pos hk0 hr0
       have hceil : (k * n) ⌈/⌉ (k * r) = b := by
-        refine (Nat.ceilDiv_eq_iff hkr (Nat.mul_pos hk0 (by omega))).mpr ⟨?_, ?_⟩
-        · have : (b - 1) * (k * r) = k * ((b - 1) * r) := by ring
+        refine (Nat.ceilDiv_eq_iff hkr).mpr ⟨?_, ?_⟩
+        · have : b * (k * r) = k * (b * r) := by ring
           nlinarith
         · have : b * (k * r) = k * (b * r) := by ring
           nlinarith
@@ -346,33 +345,37 @@ theorem hjExpansion_div_gcd (n r : ℕ) :
 
 /-! ### Matrix representation and reversal symmetry -/
 
-/-- The `2 × 2` integer step matrix `!![b, -1; 1, 0]` of determinant `1`. -/
-def hjStepMatrix (b : ℤ) : Matrix (Fin 2) (Fin 2) ℤ :=
-  !![b, -1; 1, 0]
+/-- The `SL(2, ℤ)` step matrix `ModularGroup.T ^ b * ModularGroup.S`, with underlying matrix
+`!![b, -1; 1, 0]`. -/
+def hjStepMatrix (b : ℤ) : SL(2, ℤ) :=
+  ModularGroup.T ^ b * ModularGroup.S
+
+/-- Underlying `2 × 2` matrix of `hjStepMatrix b`. -/
+theorem coe_hjStepMatrix (b : ℤ) :
+    (hjStepMatrix b : Matrix (Fin 2) (Fin 2) ℤ) = !![b, -1; 1, 0] := by
+  rw [hjStepMatrix, Matrix.SpecialLinearGroup.coe_mul, ModularGroup.coe_T_zpow,
+    ModularGroup.coe_S, Matrix.mul_fin_two]
+  simp
 
 @[simp]
 theorem hjStepMatrix_zero_zero (b : ℤ) : hjStepMatrix b 0 0 = b := by
-  simp [hjStepMatrix]
+  simp [coe_hjStepMatrix]
 
 @[simp]
 theorem hjStepMatrix_zero_one (b : ℤ) : hjStepMatrix b 0 1 = -1 := by
-  simp [hjStepMatrix]
+  simp [coe_hjStepMatrix]
 
 @[simp]
 theorem hjStepMatrix_one_zero (b : ℤ) : hjStepMatrix b 1 0 = 1 := by
-  simp [hjStepMatrix]
+  simp [coe_hjStepMatrix]
 
 @[simp]
 theorem hjStepMatrix_one_one (b : ℤ) : hjStepMatrix b 1 1 = 0 := by
-  simp [hjStepMatrix]
+  simp [coe_hjStepMatrix]
 
-/-- Each step matrix `hjStepMatrix b` has determinant `1`. -/
-@[simp]
-theorem det_hjStepMatrix (b : ℤ) : (hjStepMatrix b).det = 1 := by
-  simp [Matrix.det_fin_two]
-
-/-- The matrix product `∏ b ∈ L, !![b, -1; 1, 0]` associated with a digit list `L`. -/
-def hjMatrix (L : List ℕ) : Matrix (Fin 2) (Fin 2) ℤ :=
+/-- The `SL(2, ℤ)` matrix product `∏ b ∈ L, ModularGroup.T ^ (b : ℤ) * ModularGroup.S`
+associated with a digit list `L`. -/
+def hjMatrix (L : List ℕ) : SL(2, ℤ) :=
   (L.map fun b => hjStepMatrix (b : ℤ)).prod
 
 @[simp]
@@ -389,50 +392,44 @@ theorem hjMatrix_append (L₁ L₂ : List ℕ) :
     hjMatrix (L₁ ++ L₂) = hjMatrix L₁ * hjMatrix L₂ := by
   simp [hjMatrix]
 
-/-- Every matrix `hjMatrix L` has determinant `1`. -/
-@[simp]
-theorem det_hjMatrix (L : List ℕ) : (hjMatrix L).det = 1 := by
-  induction L with
-  | nil => simp
-  | cons b L ih => simp [Matrix.det_mul, ih]
-
 /-- The `(0, 0)` entry of `hjStepMatrix b * M`. -/
 @[simp]
-theorem hjStepMatrix_mul_apply_zero_zero (b : ℤ) (M : Matrix (Fin 2) (Fin 2) ℤ) :
+theorem hjStepMatrix_mul_apply_zero_zero (b : ℤ) (M : SL(2, ℤ)) :
     (hjStepMatrix b * M) 0 0 = b * M 0 0 - M 1 0 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg]
+  simp [Matrix.SpecialLinearGroup.coe_mul, coe_hjStepMatrix, Matrix.mul_apply,
+    Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- The `(0, 1)` entry of `hjStepMatrix b * M`. -/
 @[simp]
-theorem hjStepMatrix_mul_apply_zero_one (b : ℤ) (M : Matrix (Fin 2) (Fin 2) ℤ) :
+theorem hjStepMatrix_mul_apply_zero_one (b : ℤ) (M : SL(2, ℤ)) :
     (hjStepMatrix b * M) 0 1 = b * M 0 1 - M 1 1 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg]
+  simp [Matrix.SpecialLinearGroup.coe_mul, coe_hjStepMatrix, Matrix.mul_apply,
+    Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- The `(1, 0)` entry of `hjStepMatrix b * M`. -/
 @[simp]
-theorem hjStepMatrix_mul_apply_one_zero (b : ℤ) (M : Matrix (Fin 2) (Fin 2) ℤ) :
+theorem hjStepMatrix_mul_apply_one_zero (b : ℤ) (M : SL(2, ℤ)) :
     (hjStepMatrix b * M) 1 0 = M 0 0 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two]
+  simp [Matrix.SpecialLinearGroup.coe_mul, coe_hjStepMatrix, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The `(1, 1)` entry of `hjStepMatrix b * M`. -/
 @[simp]
-theorem hjStepMatrix_mul_apply_one_one (b : ℤ) (M : Matrix (Fin 2) (Fin 2) ℤ) :
+theorem hjStepMatrix_mul_apply_one_one (b : ℤ) (M : SL(2, ℤ)) :
     (hjStepMatrix b * M) 1 1 = M 0 1 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two]
+  simp [Matrix.SpecialLinearGroup.coe_mul, coe_hjStepMatrix, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- Sign and ordering inequalities for the entries of `hjMatrix L` when `L ≠ []` and all digits are
 at least `2`. -/
 theorem hjMatrix_entries {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤ b) :
-    let M := hjMatrix L
-    0 < M 1 0 ∧ M 1 0 < M 0 0 ∧
-      0 < -M 0 1 ∧ 0 ≤ -M 1 1 ∧ -M 1 1 ≤ -M 0 1 ∧ -M 0 1 < M 0 0 := by
+    0 < hjMatrix L 1 0 ∧ hjMatrix L 1 0 < hjMatrix L 0 0 ∧
+      0 < -hjMatrix L 0 1 ∧ 0 ≤ -hjMatrix L 1 1 ∧
+      -hjMatrix L 1 1 ≤ -hjMatrix L 0 1 ∧ -hjMatrix L 0 1 < hjMatrix L 0 0 := by
   induction L with
   | nil => exact (hL rfl).elim
   | cons b L ih =>
     have hb2 : (2 : ℤ) ≤ b := by exact_mod_cast hb b (by simp)
     cases L with
     | nil =>
-      dsimp only
       rw [hjMatrix_cons, hjMatrix_nil, mul_one]
       simp only [hjStepMatrix_zero_zero, hjStepMatrix_zero_one, hjStepMatrix_one_zero,
         hjStepMatrix_one_one, neg_neg, neg_zero]
@@ -440,9 +437,9 @@ theorem hjMatrix_entries {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤
     | cons c L' =>
       obtain ⟨h10, h00, h01, h11, h11_01, h01_00⟩ :=
         ih (by simp) fun x hx => hb x (by simp [hx])
-      have hdet : (hjMatrix (b :: c :: L')).det = 1 := det_hjMatrix (b :: c :: L')
+      have hdet : (hjMatrix (b :: c :: L') : Matrix (Fin 2) (Fin 2) ℤ).det = 1 :=
+        Matrix.SpecialLinearGroup.det_coe _
       rw [Matrix.det_fin_two] at hdet
-      dsimp only
       rw [hjMatrix_cons] at hdet ⊢
       simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_zero_one,
         hjStepMatrix_mul_apply_one_zero, hjStepMatrix_mul_apply_one_one] at hdet ⊢
@@ -485,12 +482,8 @@ theorem hjExpansion_hjMatrix {L : List ℕ} (hb : ∀ b ∈ L, 2 ≤ b) :
         rw [hjMatrix_cons, hjStepMatrix_mul_apply_zero_zero, abs_of_nonneg hP_pos.le, hpZ, hqZ]
       have hlt_pq : p < b * p - q := by
         have : 2 * p ≤ b * p := Nat.mul_le_mul_right p hb2; omega
-      have hdiv : (b * p - q) ⌈/⌉ p = b := by
-        have hqp2 : q < p := hqp.2
-        refine (Nat.ceilDiv_eq_iff (hqp.1.trans hqp2) (by omega)).mpr ⟨?_, Nat.sub_le _ _⟩
-        rw [Nat.sub_one_mul]
-        have : p ≤ b * p := Nat.le_mul_of_pos_left p (by omega)
-        omega
+      have hdiv : (b * p - q) ⌈/⌉ p = b :=
+        (Nat.ceilDiv_eq_iff (hqp.1.trans hqp.2)).mpr ⟨Nat.sub_le _ _, by omega⟩
       rw [hP_nat, hQ_nat, hjExpansion_of_lt (hqp.1.trans hqp.2) hlt_pq, hdiv,
         Nat.sub_sub_self hqbp, ih_rec]
 
@@ -506,7 +499,7 @@ theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
     · rw [hjExpansion_of_lt hr h]
       set b := n ⌈/⌉ r
       set r' := b * r - n
-      have hnb : n ≤ b * r := by simpa [mul_comm] using le_smul_ceilDiv (β := ℕ) hr
+      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr
       have hr'lt : r' < r := Nat.ceilDiv_mul_sub_lt hr
       rcases Nat.eq_zero_or_pos r' with hr'0 | _
       · have hbn : b * r = n := by omega
@@ -515,13 +508,7 @@ theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
         simp only [hjStepMatrix_zero_zero, hjStepMatrix_one_zero, Int.natCast_one, and_true]
         rw [← hbn, Nat.mul_div_cancel b hr]
       · obtain ⟨ih0, ih1⟩ := ih r' hr'lt hr'lt
-        have hgcd : r.gcd r' = n.gcd r := by
-          refine Nat.dvd_antisymm (Nat.dvd_gcd ?_ (Nat.gcd_dvd_left r r')) (Nat.dvd_gcd
-            (Nat.gcd_dvd_right n r) (Nat.dvd_sub (dvd_trans (Nat.gcd_dvd_right n r)
-              (dvd_mul_left r b)) (Nat.gcd_dvd_left n r)))
-          refine (Nat.dvd_add_right (Nat.gcd_dvd_right r r')).mp ?_
-          rw [Nat.sub_add_cancel hnb]
-          exact dvd_trans (Nat.gcd_dvd_left r r') (dvd_mul_left r b)
+        have hgcd : r.gcd r' = n.gcd r := Nat.gcd_mul_sub_eq hnb
         set d := n.gcd r
         have hd0 : 0 < d := Nat.gcd_pos_of_pos_right n hr
         have hdr : d * (r / d) = r := Nat.mul_div_cancel' (Nat.gcd_dvd_right n r)
@@ -550,43 +537,52 @@ theorem hjMatrix_hjExpansion_col0 {n r : ℕ} (h : r < n) (hcop : Nat.Coprime n 
 /-- Reversing a digit list corresponds to transposing `hjMatrix L` and conjugating by
 `!![1, 0; 0, -1]`. -/
 theorem hjMatrix_reverse (L : List ℕ) :
-    hjMatrix L.reverse =
-      !![(1 : ℤ), 0; 0, -1] * (hjMatrix L)ᵀ * !![(1 : ℤ), 0; 0, -1] := by
+    (hjMatrix L.reverse : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![(1 : ℤ), 0; 0, -1] * (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ *
+        !![(1 : ℤ), 0; 0, -1] := by
   set S : Matrix (Fin 2) (Fin 2) ℤ := !![(1 : ℤ), 0; 0, -1]
   have hSS : S * S = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [S, Matrix.mul_apply]
-  have hSstep (b : ℤ) : S * (hjStepMatrix b)ᵀ * S = hjStepMatrix b := by
-    rw [Matrix.eta_fin_two (hjStepMatrix b)ᵀ, Matrix.eta_fin_two (hjStepMatrix b)]
-    dsimp only [S]
-    rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
-    simp
+  have hSstep (b : ℤ) :
+      S * (hjStepMatrix b : Matrix (Fin 2) (Fin 2) ℤ)ᵀ * S = hjStepMatrix b := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [S, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   induction L with
   | nil => simp [hSS]
   | cons b L ih =>
-    rw [List.reverse_cons, hjMatrix_append]
+    rw [List.reverse_cons, hjMatrix_append, Matrix.SpecialLinearGroup.coe_mul]
     nth_rw 2 [hjMatrix_cons]
-    rw [Matrix.transpose_mul, hjMatrix_cons, hjMatrix_nil, mul_one]
+    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul, hjMatrix_cons, hjMatrix_nil,
+      mul_one]
     calc
-      hjMatrix L.reverse * hjStepMatrix (b : ℤ)
-        = (S * (hjMatrix L)ᵀ * S) * (S * (hjStepMatrix (b : ℤ))ᵀ * S) := by
+      (hjMatrix L.reverse : Matrix (Fin 2) (Fin 2) ℤ) * hjStepMatrix (b : ℤ)
+        = (S * (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ * S) *
+            (S * (hjStepMatrix (b : ℤ) : Matrix (Fin 2) (Fin 2) ℤ)ᵀ * S) := by
           rw [ih, hSstep]
-      _ = S * ((hjMatrix L)ᵀ * (S * S) * (hjStepMatrix (b : ℤ))ᵀ) * S := by
+      _ = S * ((hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ * (S * S) *
+            (hjStepMatrix (b : ℤ) : Matrix (Fin 2) (Fin 2) ℤ)ᵀ) * S := by
           simp only [Matrix.mul_assoc]
-      _ = S * ((hjMatrix L)ᵀ * (hjStepMatrix (b : ℤ))ᵀ) * S := by
+      _ = S * ((hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ *
+            (hjStepMatrix (b : ℤ) : Matrix (Fin 2) (Fin 2) ℤ)ᵀ) * S := by
           rw [hSS, Matrix.mul_one]
 
 /-- The `(0, 0)` entry of `hjMatrix L.reverse` equals that of `hjMatrix L`. -/
 theorem hjMatrix_reverse_zero_zero (L : List ℕ) :
     hjMatrix L.reverse 0 0 = hjMatrix L 0 0 := by
-  rw [hjMatrix_reverse, Matrix.eta_fin_two (hjMatrix L)ᵀ, Matrix.mul_fin_two, Matrix.mul_fin_two]
-  simp
+  have h := congr_arg (fun M : Matrix (Fin 2) (Fin 2) ℤ => M 0 0) (hjMatrix_reverse L)
+  rw [Matrix.eta_fin_two (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ, Matrix.mul_fin_two,
+    Matrix.mul_fin_two] at h
+  simpa using h
 
 /-- The `(1, 0)` entry of `hjMatrix L.reverse` equals `-hjMatrix L 0 1`. -/
 theorem hjMatrix_reverse_one_zero (L : List ℕ) :
     hjMatrix L.reverse 1 0 = -hjMatrix L 0 1 := by
-  rw [hjMatrix_reverse, Matrix.eta_fin_two (hjMatrix L)ᵀ, Matrix.mul_fin_two, Matrix.mul_fin_two]
-  simp
+  have h := congr_arg (fun M : Matrix (Fin 2) (Fin 2) ℤ => M 1 0) (hjMatrix_reverse L)
+  rw [Matrix.eta_fin_two (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ, Matrix.mul_fin_two,
+    Matrix.mul_fin_two] at h
+  simpa using h
 
 /-- Reversal symmetry of the Hirzebruch–Jung expansion: if `r, r' < n` and `r * r' ≡ 1 [MOD n]`,
 then `hjExpansion n r' = (hjExpansion n r).reverse`. -/
@@ -610,8 +606,11 @@ theorem hjExpansion_reverse {n r r' : ℕ} (hr : r < n) (hr' : r' < n)
     obtain ⟨-, -, h01pos, h11nn, -, h01lt⟩ := hjMatrix_entries hL hb
     set s := (-hjMatrix L 0 1).natAbs
     set t := (-hjMatrix L 1 1).natAbs
-    have hdet : (hjMatrix L).det = 1 := det_hjMatrix L
-    rw [Matrix.det_fin_two, hM00, hM10] at hdet
+    have hdet : (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ).det = 1 :=
+      Matrix.SpecialLinearGroup.det_coe _
+    rw [Matrix.det_fin_two] at hdet
+    change hjMatrix L 0 0 * hjMatrix L 1 1 - hjMatrix L 0 1 * hjMatrix L 1 0 = 1 at hdet
+    rw [hM00, hM10] at hdet
     have hrs : r * s = n * t + 1 := by
       have hsZ : hjMatrix L 0 1 = -(s : ℤ) := by omega
       have htZ : hjMatrix L 1 1 = -(t : ℤ) := by omega
@@ -676,10 +675,10 @@ private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : 0 < m) :
       have : (j + 2) * m = (j + 1) * m + m := by ring
       omega
     have hdiv : ((j + 2) * m + m') ⌈/⌉ ((j + 1) * m + m') = 2 := by
-      refine (Nat.ceilDiv_eq_iff hv0 (by omega)).mpr ⟨?_, ?_⟩
-      · have : (2 - 1) * ((j + 1) * m + m') = (j + 1) * m + m' := by ring
-        omega
+      refine (Nat.ceilDiv_eq_iff hv0).mpr ⟨?_, ?_⟩
       · have : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
+        omega
+      · have : (j + 2) * m = (j + 1) * m + m := by ring
         omega
     have hrem_le : (j + 2) * m + m' ≤ 2 * ((j + 1) * m + m') := by
       have : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
@@ -704,8 +703,9 @@ private lemma hjExpansion_mod_step {n r : ℕ} (hr0 : 0 < r) (h : r < n) (hm0 : 
   set m' := r % m
   have hr_div : r = a₁ * m + m' := by rw [mul_comm]; exact (Nat.div_add_mod r m).symm
   have hceil : n ⌈/⌉ r = a₀ + 1 := by
-    refine (Nat.ceilDiv_eq_iff hr0 (by omega)).mpr ⟨?_, ?_⟩
-    · simp only [Nat.add_sub_cancel]; omega
+    refine (Nat.ceilDiv_eq_iff hr0).mpr ⟨?_, ?_⟩
+    · have : (a₀ + 1) * r = a₀ * r + r := by ring
+      omega
     · have : (a₀ + 1) * r = a₀ * r + r := by ring
       omega
   have hrem : (a₀ + 1) * r - n = r - m := by

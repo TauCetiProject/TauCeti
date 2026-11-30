@@ -41,6 +41,7 @@ coprime only to `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.gcd_mul_sub_eq`: `r.gcd (b * r - n) = n.gcd r` when `n ≤ b * r`.
 -/
 
 public section
@@ -106,5 +107,16 @@ theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=
 /-- If `b` is prime to `m ≥ 2`, then `m ∤ b`. -/
 theorem Coprime.not_dvd_of_two_le {m b : ℕ} (hb : b.Coprime m) (hm : 2 ≤ m) : ¬m ∣ b :=
   fun h ↦ by have := (Nat.coprime_comm.mp hb).eq_one_of_dvd h; lia
+
+/-- If `n ≤ b * r`, then `r.gcd (b * r - n) = n.gcd r`. -/
+theorem gcd_mul_sub_eq {n r b : ℕ} (h : n ≤ b * r) : r.gcd (b * r - n) = n.gcd r := by
+  refine Nat.dvd_antisymm ?_ ?_
+  · refine Nat.dvd_gcd ?_ (Nat.gcd_dvd_left r _)
+    have hd : r.gcd (b * r - n) ∣ n + (b * r - n) := by
+      rw [Nat.add_sub_of_le h]
+      exact dvd_mul_of_dvd_right (Nat.gcd_dvd_left r _) b
+    exact (Nat.dvd_add_left (Nat.gcd_dvd_right r _)).mp hd
+  · exact Nat.dvd_gcd (Nat.gcd_dvd_right n r)
+      (Nat.dvd_sub (dvd_mul_of_dvd_right (Nat.gcd_dvd_right n r) b) (Nat.gcd_dvd_left n r))
 
 end Nat
