@@ -43,8 +43,9 @@ localization estimates give for them. With `B` a bound for the derivatives of `�
   (`TauCeti.sq_semiclassicalSobolevNorm_le_tsum_sq_latticeBump_smul`). No derivative bound for
   `χ` enters, since the partition of unity is `∑ₘ 1 · χₘ`.
 
-So the squared semiclassical norm is the `ℓ²` sum of the squared norms of the localizations to the
-boxes of the lattice at scale `h`, up to constants independent of `h`.
+So for compactly supported `f` the squared semiclassical norm is the `ℓ²` sum of the squared norms
+of the localizations to the boxes of the lattice at scale `h`, up to constants independent of `h`;
+for general `f` only the upper bound is proved.
 
 **Tubes.** For a subspace `V` of normal directions, the mixed semiclassical norm `‖f‖_{j,h,V}`
 (`Submodule.mixedSemiclassicalSobolevNorm`) weights only the normal derivatives by `h`. Its boxes
