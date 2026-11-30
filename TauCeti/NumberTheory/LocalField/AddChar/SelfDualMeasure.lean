@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.CharacterAnnihilator
 public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.Topology.LocallyConstant.CompactSupport
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -223,27 +222,25 @@ theorem hasCompactSupport_fourierIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1) 
   exact isCompact_leAddSubgroup K _
 
 /-- **Symmetry of the Fourier pairing.** For a continuous additive character `ψ`, integrable `f`,
-`g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: both are
-`∫∫ f(x) g(y) ψ(-(x y t))`. -/
-theorem integral_mul_fourierIntegral_mul_comm (hψ : Continuous ψ) (μ : Measure K) [SFinite μ]
+`g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: this is Mathlib's
+self-adjointness `VectorFourier.integral_fourierIntegral_smul_eq_flip` for the symmetric pairing
+`(x, y) ↦ t x y`. -/
+theorem integral_mul_fourierIntegral_mul_comm (hψ : Continuous ψ) (μ : Measure K) [SigmaFinite μ]
     {f g : K → ℂ} (hf : Integrable f μ) (hg : Integrable g μ) (t : K) :
     ∫ x, f x * Fourier.fourierIntegral ψ μ g (x * t) ∂μ =
       ∫ x, g x * Fourier.fourierIntegral ψ μ f (x * t) ∂μ := by
-  simp_rw [Fourier.fourierIntegral_def, Circle.smul_def, smul_eq_mul, ← integral_const_mul]
-  have hk : Continuous fun z : K × K ↦ (ψ (-(z.2 * (z.1 * t))) : ℂ) :=
-    continuous_subtypeVal.comp
-      (hψ.comp (continuous_snd.mul (continuous_fst.mul continuous_const)).neg)
-  have hm : AEStronglyMeasurable
-      (fun z : K × K ↦ f z.1 * ((ψ (-(z.2 * (z.1 * t))) : ℂ) * g z.2)) (μ.prod μ) :=
-    hf.1.comp_fst.mul (hk.aestronglyMeasurable.mul hg.1.comp_snd)
-  have hint : Integrable (fun z : K × K ↦ f z.1 * ((ψ (-(z.2 * (z.1 * t))) : ℂ) * g z.2))
-      (μ.prod μ) :=
-    (hf.norm.mul_prod hg.norm).mono' hm (ae_of_all _ fun z ↦ by simp)
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ integral_congr_ae (ae_of_all _ fun x ↦ ?_))
-  simp only
-  rw [show y * (x * t) = x * (y * t) by ring]
-  ring
+  have hF (h : K → ℂ) (x : K) : Fourier.fourierIntegral ψ μ h (x * t) =
+      VectorFourier.fourierIntegral ψ μ (t • LinearMap.mul K K) h x := by
+    simp only [Fourier.fourierIntegral_def, VectorFourier.fourierIntegral, LinearMap.smul_apply,
+      LinearMap.mul_apply', smul_eq_mul]
+    simp_rw [mul_left_comm t, mul_comm t]
+  have hflip : (t • LinearMap.mul K K).flip = t • LinearMap.mul K K := by
+    ext; simp
+  have key := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := t • LinearMap.mul K K)
+    hψ (by simp only [LinearMap.smul_apply, LinearMap.mul_apply', smul_eq_mul]; fun_prop) hg hf
+  rw [hflip] at key
+  simp_rw [hF, mul_comm (f _)]
+  simpa only [smul_eq_mul] using key
 
 /-- For `ψ` of conductor exponent `0` and `μ(O) = 1`, the Fourier transform of `1_O` is `1_O`:
 the annihilator of `O` is `O`. -/
