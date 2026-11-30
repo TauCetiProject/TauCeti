@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.Topology.Algebra.Module.Orthogonal
+import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Continuous annihilators and norm closure
+# Continuous annihilators and closure
 
 For the continuous dual pairing `B = topDualPairing 𝕜 E`, Mathlib's
 `S.orthogonalBilin B.flip` is the continuous annihilator of a subspace `S ≤ E`, and
@@ -22,9 +24,9 @@ For the continuous dual pairing `B = topDualPairing 𝕜 E`, Mathlib's
 Their order reversal, Galois connection and sum formulas are supplied by the general
 `Submodule.orthogonalBilin` API.
 
-This file proves that these subspaces are norm closed and that passing to norm closure does
-not change an annihilator. Over the real or complex field, the preannihilator of the
-annihilator is precisely the norm closure of the original subspace. Consequently continuous
+In seminormed spaces these subspaces are closed, and passing to closure does not change
+an annihilator. In polynormable spaces over an `IsRCLikeNormedField`, the preannihilator of
+the annihilator is precisely the closure of the original subspace. Consequently continuous
 annihilators distinguish norm closures, and a subspace is dense exactly when its annihilator
 is zero. No completeness or closedness hypothesis is needed. In particular, a closed subspace whose
 annihilator is finite-dimensional has finite codimension
@@ -36,13 +38,11 @@ application, `ContinuousLinearMap.surjective_smul_add_apply_iff` decides when th
 Over the real or complex field, a weak sum of a subfamily lies in the closed linear span of the
 family (`TauCeti.mem_topologicalClosure_span_range_of_forall_hasSum_indicator`).
 
-The analytic input is `exists_dual_vector''`, the norming-functional form of Hahn–Banach,
-applied to the seminormed quotient. In particular, the results also apply to seminormed
-spaces and nonclosed subspaces.
-
-Apply the norm-closure identity as
-`S.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
-for `S : Submodule 𝕜 E`.
+The double-annihilator identity
+`Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
+uses `RCLike.geometric_hahn_banach_closed_point` and the boundedness criterion
+`Submodule.le_ker_of_re_le`. The distance formula `Submodule.exists_dual_eq_infDist`
+uses `exists_dual_vector''` on the seminormed quotient.
 
 ## References
 
@@ -54,6 +54,49 @@ public section
 namespace Submodule
 
 open Set Metric
+
+/-- A linear functional lies in the annihilator of `S` if its real part is bounded above on
+`S`. No topology on the domain is needed. -/
+theorem le_ker_of_re_le {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    (S : Submodule 𝕜 E) (f : E →ₗ[𝕜] 𝕜) {u : ℝ}
+    (h : ∀ x ∈ S, RCLike.re (f x) ≤ u) : S ≤ f.ker := by
+  intro x hx
+  rw [LinearMap.mem_ker]
+  by_contra hne
+  have hle := h _ (S.smul_mem (((u + 1 : ℝ) : 𝕜) / f x) hx)
+  rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne, RCLike.ofReal_re] at hle
+  linarith
+
+/-- **Double-annihilator theorem.** In a polynormable space over an `IsRCLikeNormedField`,
+the preannihilator of the continuous annihilator of a subspace is its closure. -/
+@[simp]
+theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    {𝕜 E : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousAdd E] [PolynormableSpace 𝕜 E] (S : Submodule 𝕜 E) :
+    (S.orthogonalBilin (topDualPairing 𝕜 E).flip).orthogonalBilin (topDualPairing 𝕜 E) =
+      S.topologicalClosure := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : Module ℝ E := .restrictScalars ℝ 𝕜 E
+  let : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  let : IsTopologicalAddGroup E := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+  let : LocallyConvexSpace ℝ E := (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace
+  apply le_antisymm
+  · intro x hx
+    by_contra hn
+    obtain ⟨f, u, hfu, hux⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
+      (S.topologicalClosure.restrictScalars ℝ).convex S.isClosed_topologicalClosure hn
+    have hker := S.le_ker_of_re_le f.toLinearMap fun y hy ↦ (hfu y (S.le_topologicalClosure hy)).le
+    have hf : f ∈ S.orthogonalBilin (topDualPairing 𝕜 E).flip :=
+      mem_orthogonalBilin.mpr fun y hy ↦ LinearMap.mem_ker.mp (hker hy)
+    have hfx : f x = 0 := mem_orthogonalBilin.mp hx f hf
+    have hlt : (0 : ℝ) < 0 := by
+      simpa only [hfx, map_zero] using (hfu 0 S.topologicalClosure.zero_mem).trans hux
+    exact hlt.false
+  · refine S.topologicalClosure_minimal ?_ ?_
+    · simpa only [LinearMap.flip_flip] using
+        S.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 E).flip)
+    · exact Submodule.isClosed_orthogonalBilin (topDualPairing 𝕜 E) _ fun f _ ↦
+        f.continuous.congr fun x ↦ (topDualPairing_apply f x).symm
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -123,25 +166,6 @@ theorem exists_dual_eq_infDist (S : Submodule 𝕜 E) (x : E) :
       QuotientAddGroup.norm_mk (S := S.toAddSubgroup) x
     simpa only [ContinuousLinearMap.comp_apply, Submodule.coe_mkQL,
       Submodule.mkQ_apply, hnorm] using hgx
-
-/-- **Norm double-annihilator theorem.** The preannihilator of the continuous annihilator
-of a subspace is its norm closure. -/
-@[simp]
-theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
-    (S : Submodule 𝕜 E) :
-    (S.orthogonalBilin (topDualPairing 𝕜 E).flip).orthogonalBilin (topDualPairing 𝕜 E) =
-      S.topologicalClosure := by
-  apply le_antisymm
-  · intro x hx
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hx
-    obtain ⟨f, hf, _, hfx⟩ := exists_dual_eq_infDist S x
-    have hzero : (infDist x (S : Set E) : 𝕜) = 0 := hfx.symm.trans (hx f hf)
-    exact (mem_closure_iff_infDist_zero S.nonempty).mpr (by exact_mod_cast hzero)
-  · refine S.topologicalClosure_minimal ?_ (isClosed_orthogonalBilin_topDualPairing _)
-    intro x hx
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
-    intro f hf
-    exact hf x hx
 
 /-- Continuous functionals characterize membership in a subspace's norm closure. -/
 theorem mem_topologicalClosure_iff_forall_dual_eq_zero (S : Submodule 𝕜 E) (x : E) :

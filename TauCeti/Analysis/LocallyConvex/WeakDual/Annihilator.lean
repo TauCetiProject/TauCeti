@@ -95,21 +95,15 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
     obtain ⟨l, u, hG, hf'⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
       (H.topologicalClosure.restrictScalars ℝ).convex H.isClosed_topologicalClosure hn
     obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply l
-    have hG' : ∀ g ∈ G, RCLike.re (g x) < u := fun g hg ↦ by
-      simpa only [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply] using
-        hG _ (H.le_topologicalClosure (mem_map_of_mem hg))
-    -- A real upper bound on a functional over a subspace forces the functional to vanish there.
-    have hxG : x ∈ G.orthogonalBilin (topDualPairing 𝕜 E) := by
-      refine mem_orthogonalBilin.mpr fun g hg ↦ ?_
-      rw [topDualPairing_apply]
-      by_contra hne
-      have hlt := hG' _ (G.smul_mem (((u + 1 : ℝ) : 𝕜) / g x) hg)
-      rw [smul_apply, smul_eq_mul, div_mul_cancel₀ _ hne, RCLike.ofReal_re] at hlt
-      linarith
+    have hker := G.le_ker_of_re_le ((topDualPairing 𝕜 E).flip x) (u := u) fun g hg ↦ by
+      simpa only [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply, LinearMap.flip_apply,
+        topDualPairing_apply] using (hG _ (H.le_topologicalClosure (mem_map_of_mem hg))).le
+    have hxG : x ∈ G.orthogonalBilin (topDualPairing 𝕜 E) :=
+      mem_orthogonalBilin.mpr fun g hg ↦ LinearMap.mem_ker.mp (hker hg)
     have hfx : f x = 0 := by simpa using mem_orthogonalBilin.mp hf x hxG
-    have hu := hG' 0 G.zero_mem
+    have hu := hG 0 H.topologicalClosure.zero_mem
     rw [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply, hfx, map_zero] at hf'
-    rw [zero_apply, map_zero] at hu
+    rw [map_zero, map_zero] at hu
     exact (hu.trans hf').false
   · exact H.topologicalClosure_minimal
       (map_mono (G.le_orthogonalBilin_flip_orthogonalBilin (B := topDualPairing 𝕜 E)))

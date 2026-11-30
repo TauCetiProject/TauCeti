@@ -255,8 +255,8 @@ theorem injective_precomp_iff_denseRange [RCLike 𝕜] [AddCommGroup E] [Topolog
   rfl
 
 /-- For a polynormable codomain over a field satisfying `IsRCLikeNormedField`, the closure of
-`T.range` is the preannihilator of the kernel of the transpose `precomp 𝕜 T`. Geometric
-Hahn–Banach separates points outside the closure of the range from that closed subspace. -/
+`T.range` is the preannihilator of the kernel of the transpose `precomp 𝕜 T`, by
+`Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`. -/
 @[simp ←]
 theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
     [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
@@ -265,34 +265,8 @@ theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
     T.range.topologicalClosure =
       (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
         (topDualPairing 𝕜 F) := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : Module ℝ F := .restrictScalars ℝ 𝕜 F
-  let : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
-  let : IsTopologicalAddGroup F := PolynormableSpace.isTopologicalAddGroup 𝕜 F
-  let : LocallyConvexSpace ℝ F := (PolynormableSpace.withSeminorms 𝕜 F).toLocallyConvexSpace
-  rw [ker_precomp_eq_orthogonalBilin_range]
-  refine le_antisymm (T.range.topologicalClosure_minimal ?_ ?_) ?_
-  · simpa only [LinearMap.flip_flip] using
-      T.range.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 F).flip)
-  · exact Submodule.isClosed_orthogonalBilin (topDualPairing 𝕜 F) _ fun f _ ↦
-      f.continuous.congr fun x ↦ (topDualPairing_apply f x).symm
-  · intro x hx
-    by_contra h
-    obtain ⟨f, u, hfu, hux⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
-      (T.range.topologicalClosure.restrictScalars ℝ).convex T.range.isClosed_topologicalClosure h
-    have hf : f ∈ T.range.orthogonalBilin (topDualPairing 𝕜 F).flip := by
-      simp only [Submodule.mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
-      intro y hy
-      by_contra hne
-      have hlt := hfu _ (T.range.le_topologicalClosure
-        (T.range.smul_mem (((u + 1 : ℝ) : 𝕜) / f y) hy))
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne, RCLike.ofReal_re] at hlt
-      linarith
-    have hfx : f x = 0 := Submodule.mem_orthogonalBilin.mp hx f hf
-    have hu := hfu 0 T.range.topologicalClosure.zero_mem
-    rw [map_zero, map_zero] at hu
-    rw [hfx, map_zero] at hux
-    exact (hu.trans hux).false
+  rw [ker_precomp_eq_orthogonalBilin_range,
+    Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure]
 
 section Complete
 
