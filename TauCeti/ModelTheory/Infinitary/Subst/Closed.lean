@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.NegationClosed
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 import Mathlib.ModelTheory.Encoding
 
 /-!
@@ -25,6 +25,10 @@ function symbols. That hypothesis cannot be dropped: over uncountably many const
 substituting each constant into `x₀ = x₀` gives uncountably many sentences. No hypothesis on the
 relation symbols is needed.
 
+The closure and its API follow `FirstOrder.Language.Fragment.negationClosure`, and both
+countability theorems come from `FirstOrder.Language.Fragment.exists_countable_closed`, applied to
+the operation sending a formula to its negation and, here, to its substitution instances.
+
 ## Main definitions
 
 * `FirstOrder.Language.Fragment.SubstClosed`: a fragment closed under substitution of terms for
@@ -38,6 +42,9 @@ relation symbols is needed.
   under relabelling of bound positions.
 * `FirstOrder.Language.Fragment.negationSubstClosure_le_iff`: leastness of the
   negation-substitution closure.
+* `FirstOrder.Language.Fragment.negationSubstClosure_mono` and
+  `FirstOrder.Language.Fragment.SubstClosed.negationSubstClosure_eq`: monotonicity, and the closure
+  of a negation-closed, substitution-closed fragment is itself.
 * `FirstOrder.Language.Fragment.negationSubstClosure_countable`: over a language with countably many
   function symbols, a countable set has a countable negation-substitution closure.
 -/
@@ -105,71 +112,35 @@ theorem negationSubstClosure_le_iff {S : Set (Σ n, L.BoundedFormulaω Empty n)}
   ⟨fun h => (subset_negationSubstClosure S).trans (SetLike.coe_subset_coe.2 h),
     fun h => sInf_le ⟨hA, hA', h⟩⟩
 
-/-! ### Countability of the negation-substitution closure
+/-- The negation-substitution closure is monotone. -/
+theorem negationSubstClosure_mono {S T : Set (Σ n, L.BoundedFormulaω Empty n)} (h : S ⊆ T) :
+    negationSubstClosure S ≤ negationSubstClosure (L := L) T :=
+  (negationSubstClosure_le_iff (negationClosed_negationSubstClosure T)
+    (substClosed_negationSubstClosure T)).2 (h.trans (subset_negationSubstClosure T))
 
-The negation-substitution closure of `S` is the union of countably many stages: start from `S`, and
-at each stage add the negations and the substitution instances of the members of the previous
-stage, closing under components. Over a language with countably many function symbols there are
-countably many terms, so each stage of a countable set is countable. -/
+/-- A negation-closed, substitution-closed fragment is its own negation-substitution closure. -/
+theorem SubstClosed.negationSubstClosure_eq {A : Fragment L} (hA : A.NegationClosed)
+    (hA' : A.SubstClosed) :
+    negationSubstClosure (A : Set (Σ n, L.BoundedFormulaω Empty n)) = A :=
+  le_antisymm ((negationSubstClosure_le_iff hA hA').2 subset_rfl) (subset_negationSubstClosure _)
 
-/-- The substitution instances of the members of `X`. -/
-private def substInstances (X : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    Set (Σ n, L.BoundedFormulaω Empty n) :=
-  ⋃ p ∈ X, Set.range fun kσ : Σ k, Fin p.1 → L.Term (Empty ⊕ Fin k) =>
-    (⟨kσ.1, p.2.substBounds kσ.2⟩ : Σ n, L.BoundedFormulaω Empty n)
-
-/-- One stage: the members of `X`, their negations and their substitution instances, closed under
-components. -/
-private def substStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  generated (X ∪ (fun p => (⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)) '' X ∪
-    substInstances X)
-
-private theorem subset_substStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    X ⊆ substStep X :=
-  fun _ hp => subset_generated _ (Or.inl (Or.inl hp))
-
-/-- The stages of the negation-substitution closure of `S`. -/
-private def substStage (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    ℕ → Set (Σ n, L.BoundedFormulaω Empty n)
-  | 0 => S
-  | k + 1 => substStep (substStage S k)
-
-private theorem substStage_countable [Countable (Σ l, L.Functions l)]
-    {S : Set (Σ n, L.BoundedFormulaω Empty n)} (hS : S.Countable) (k : ℕ) :
-    (substStage S k).Countable := by
-  induction k with
-  | zero => exact hS
-  | succ k ih =>
-    exact generated_countable ((ih.union (ih.image _)).union
-      (ih.biUnion fun _ _ => Set.countable_range _))
-
-/-- The union of the stages of the negation-substitution closure of `S`, as a fragment. -/
-private def substLimit (S : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  ⨆ k, substStep (substStage S k)
-
-private theorem mem_substLimit {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    {p : Σ n, L.BoundedFormulaω Empty n} : p ∈ substLimit S ↔ ∃ k, p ∈ substStage S k := by
-  rw [substLimit, _root_.iSup, mem_sSup, Set.exists_range_iff]
-  exact ⟨fun ⟨k, hk⟩ => ⟨k + 1, hk⟩, fun ⟨k, hk⟩ => ⟨k, subset_substStep _ hk⟩⟩
+/-! ### Countability of the negation-substitution closure -/
 
 /-- **Countability.** Over a language with countably many function symbols, the
-negation-substitution closure of a countable set of formulas is countable. No hypothesis on the
-relation symbols is needed. -/
+negation-substitution closure of a countable set of formulas is countable. Each formula has
+countably many substitution instances, since there are countably many terms, so the set lies in a
+countable fragment closed under negation and substitution (`exists_countable_closed`). No
+hypothesis on the relation symbols is needed. -/
 theorem negationSubstClosure_countable [Countable (Σ l, L.Functions l)]
     {S : Set (Σ n, L.BoundedFormulaω Empty n)} (hS : S.Countable) :
     ((negationSubstClosure S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
-  have hneg : (substLimit S).NegationClosed :=
-    ⟨fun hφ => by
-      obtain ⟨k, hk⟩ := mem_substLimit.1 hφ
-      exact mem_substLimit.2 ⟨k + 1, subset_generated _ (Or.inl (Or.inr ⟨_, hk, rfl⟩))⟩⟩
-  have hsubst : (substLimit S).SubstClosed :=
-    ⟨fun σ hφ => by
-      obtain ⟨k, hk⟩ := mem_substLimit.1 hφ
-      exact mem_substLimit.2 ⟨k + 1, subset_generated _
-        (Or.inr (Set.mem_biUnion hk ⟨⟨_, σ⟩, rfl⟩))⟩⟩
-  refine ((Set.countable_iUnion (substStage_countable hS)).mono
-    fun p hp => Set.mem_iUnion.2 (mem_substLimit.1 hp)).mono
-    (SetLike.coe_subset_coe.2 ((negationSubstClosure_le_iff hneg hsubst).2 ?_))
-  exact fun p hp => mem_substLimit.2 ⟨0, hp⟩
+  obtain ⟨A, hSA, hA, hc⟩ := exists_countable_closed
+    (next := fun p => Set.insert (⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)
+      (Set.range fun kσ : Σ k, Fin p.1 → L.Term (Empty ⊕ Fin k) =>
+        (⟨kσ.1, p.2.substBounds kσ.2⟩ : Σ n, L.BoundedFormulaω Empty n)))
+    (fun _ => (Set.countable_range _).insert _) hS
+  exact hc.mono (SetLike.coe_subset_coe.2 ((negationSubstClosure_le_iff
+    ⟨fun h => hA _ h (Set.mem_insert _ _)⟩
+    ⟨fun σ h => hA _ h (Set.mem_insert_of_mem _ ⟨⟨_, σ⟩, rfl⟩)⟩).2 hSA))
 
 end FirstOrder.Language.Fragment
