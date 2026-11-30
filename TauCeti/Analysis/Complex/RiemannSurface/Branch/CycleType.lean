@@ -38,17 +38,23 @@ theorem ncard_preimage_singleton_eq_orbitCount
     (f ⁻¹' {y}).ncard = orbitCount σ :=
   (ncard_eq_toFinset_card _ (f.finite_fiber y)).trans (f.card_finite_fiber_eq_orbitCount h)
 
-variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
-  [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
-
 /-- If multiplicities match `fullCycleType σ`, ramification indices sum to `|α| - orbitCount σ`. -/
 theorem sum_localMultiplicity_sub_one_fiber_eq
     (h : (f.finite_fiber y).toFinset.val.map (localMultiplicity f) = Equiv.Perm.fullCycleType σ) :
     ∑ x ∈ (f.finite_fiber y).toFinset, (localMultiplicity f x - 1) =
       Fintype.card α - orbitCount σ := by
-  have hdeg : degree f = Fintype.card α := by
-    simpa [← degree_eq_fiber_sum f y, Finset.sum_eq_multiset_sum] using congrArg Multiset.sum h
-  have hcard := card_fiber_add_sum_localMultiplicity_sub_one f y
-  rw [f.card_finite_fiber_eq_orbitCount h, hdeg] at hcard; omega
+  have hpos : ∀ x ∈ (f.finite_fiber y).toFinset, 1 ≤ localMultiplicity f x := fun x hx ↦
+    Equiv.Perm.pos_of_mem_fullCycleType <| by
+      rw [← h]
+      exact Multiset.mem_map_of_mem _ hx
+  have hsum : ∑ x ∈ (f.finite_fiber y).toFinset, localMultiplicity f x = Fintype.card α := by
+    rw [Finset.sum_eq_multiset_sum, congrArg Multiset.sum h, Equiv.Perm.sum_fullCycleType]
+  have hadd : ∑ x ∈ (f.finite_fiber y).toFinset, (localMultiplicity f x - 1) +
+      (f.finite_fiber y).toFinset.card =
+      ∑ x ∈ (f.finite_fiber y).toFinset, localMultiplicity f x := by
+    rw [Finset.card_eq_sum_ones, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x hx ↦ Nat.sub_add_cancel (hpos x hx)
+  rw [f.card_finite_fiber_eq_orbitCount h, hsum] at hadd
+  omega
 
 end TauCeti.RiemannSurface.FiniteHolomorphicMap

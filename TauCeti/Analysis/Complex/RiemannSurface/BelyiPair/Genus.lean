@@ -67,13 +67,13 @@ instance instFiniteCWTypeToTopBranchedCover (P : AnalyticBelyiPair.{u}) {n : ℕ
 
 /-- Forgetting the complex structure preserves the Euler characteristic. -/
 @[simp] theorem eulerChar_toTopBranchedCover (P : AnalyticBelyiPair.{u}) {n : ℕ}
-    (h : degree P.β = n) [FiniteCWType (P.toTopBranchedCover h).Z] :
+    (h : degree P.β = n) :
     eulerChar (P.toTopBranchedCover h).Z = eulerChar P.X :=
   (Homeomorph.refl P.X : (P.toTopBranchedCover h).Z ≃ₜ P.X).eulerChar_eq
 
 /-- Forgetting the complex structure preserves the topological genus. -/
 @[simp] theorem genus_toTopBranchedCover (P : AnalyticBelyiPair.{u}) {n : ℕ}
-    (h : degree P.β = n) [FiniteCWType (P.toTopBranchedCover h).Z] :
+    (h : degree P.β = n) :
     genus (P.toTopBranchedCover h).Z = genus P.X :=
   (Homeomorph.refl P.X : (P.toTopBranchedCover h).Z ≃ₜ P.X).toHomotopyEquiv.genus_eq
 

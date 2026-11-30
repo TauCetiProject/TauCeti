@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.RibbonGraph.Action
+public import TauCeti.Combinatorics.RibbonGraph.CycleData
 public import TauCeti.Combinatorics.RibbonGraph.OfPermutationTriple
 public import TauCeti.Combinatorics.RibbonGraph.ToPermutationTriple
 
@@ -30,6 +31,9 @@ permutation triples, automorphisms included.
   classes of ribbon graphs with `n` edges and `TauCeti.PermutationTriple.IsoClass n`.
 * `TauCeti.BipartiteRibbonGraph.isoClassEquiv_eq_iff`: two graphs have the same class under
   `isoClassEquiv` exactly when their edge actions are isomorphic.
+* `TauCeti.BipartiteRibbonGraph.cycleData_toPermutationTriple` and
+  `TauCeti.PermutationTriple.cycleData_ribbonGraph`: the correspondence matches vertex and face
+  degree partitions with cycle data.
 * `TauCeti.BipartiteRibbonGraph.autEquivAutomorphismGroup` and
   `TauCeti.PermutationTriple.automorphismGroupMulEquivRibbonGraphAut`: the automorphism group of a
   numbered graph is the automorphism group of its triple.
@@ -270,6 +274,19 @@ theorem _root_.TauCeti.PermutationTriple.coe_automorphismGroupMulEquivRibbonGrap
     Nat.card t.ribbonGraph.Aut = Nat.card t.automorphismGroup :=
   (Nat.card_congr t.automorphismGroupMulEquivRibbonGraphAut.toEquiv).symm
 
+/-- Numbering the edges of `Γ` gives a permutation triple with cycle data `Γ.cycleData`. -/
+@[simp] theorem cycleData_toPermutationTriple (ν : Γ.E ≃ Fin n) :
+    (Γ.toPermutationTriple ν).cycleData = Γ.cycleData := by
+  rw [cycleData_eq_fullCycleType]; refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
+    simp [toPermutationTriple_σ0, toPermutationTriple_σ1, toPermutationTriple_σinf,
+      Equiv.Perm.fullCycleType_def]
+
 end BipartiteRibbonGraph
+
+/-- Passing from a permutation triple to its bipartite ribbon graph preserves the cycle data. -/
+@[simp] theorem PermutationTriple.cycleData_ribbonGraph {n : ℕ} (t : PermutationTriple n) :
+    t.ribbonGraph.cycleData = t.cycleData := by
+  rw [← t.ribbonGraph.cycleData_toPermutationTriple (Equiv.refl (Fin n)),
+    t.toPermutationTriple_ribbonGraph]
 
 end TauCeti

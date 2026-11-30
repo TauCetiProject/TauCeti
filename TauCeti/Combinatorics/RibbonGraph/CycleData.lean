@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.RibbonGraph.Classification
+public import TauCeti.Combinatorics.RibbonGraph.Basic
+public import TauCeti.GroupTheory.Perm.Partition
 
 /-!
 # Cycle data of a bipartite ribbon graph
 
-Packages vertex and face degrees into `cycleData` and matches `PermutationTriple.cycleData`.
+Packages vertex and face degrees into `cycleData`, relates it to `fullCycleType`, and proves
+isomorphism invariance.
 
 ## References
 
@@ -82,17 +84,4 @@ theorem Iso.cycleData_eq {Γ : BipartiteRibbonGraph.{u}} {Δ : BipartiteRibbonGr
     Multiset.map_map, Function.comp_apply, Equiv.coe_toEmbedding, φ.blackDegree_eq,
     φ.whiteDegree_eq, φ.faceDegree_eq]
 
-/-- Numbering the edges of `Γ` gives a permutation triple with cycle data `Γ.cycleData`. -/
-@[simp] theorem cycleData_toPermutationTriple {n : ℕ} (ν : Γ.E ≃ Fin n) :
-    (Γ.toPermutationTriple ν).cycleData = Γ.cycleData := by
-  rw [cycleData_eq_fullCycleType]; refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
-    simp [toPermutationTriple_σ0, toPermutationTriple_σ1, toPermutationTriple_σinf,
-      fullCycleType_def]
-
 end TauCeti.BipartiteRibbonGraph
-
-/-- Passing from a permutation triple to its bipartite ribbon graph preserves the cycle data. -/
-@[simp] theorem TauCeti.PermutationTriple.cycleData_ribbonGraph {n : ℕ} (t : PermutationTriple n) :
-    t.ribbonGraph.cycleData = t.cycleData := by
-  rw [← t.ribbonGraph.cycleData_toPermutationTriple (Equiv.refl (Fin n)),
-    t.toPermutationTriple_ribbonGraph]

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Analyt
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.TopBranchedCover.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
-import TauCeti.Analysis.Complex.RiemannSurface.Genus
 
 /-!
 # Genus and Riemann–Hurwitz for three-point covers
@@ -49,23 +48,14 @@ theorem genus_X_eq_genus_monodromyTriple :
     genus P.X = (P.isCoveringMap_restrict.monodromyTriple ν).genus := by
   rw [genus_def, PermutationTriple.genus_def, P.eulerChar_X_eq_eulerChar_monodromyTriple ν]
 
-/-- **Euler characteristic in terms of genus**: `eulerChar P.X = 2 - 2 * genus P.X`. -/
-theorem eulerChar_X_eq_two_sub_two_mul_genus : eulerChar P.X = 2 - 2 * (genus P.X : ℤ) :=
-  (P.nonempty_restrict_preimage_singleton_equiv basePt).elim fun ν' ↦ by
-    simp [P.eulerChar_X_eq_eulerChar_monodromyTriple ν', P.genus_X_eq_genus_monodromyTriple ν',
-      (P.isCoveringMap_restrict.isConnected_monodromyTriple ν').two_sub_two_mul_genus]
-
-/-- **Riemann–Hurwitz in genus form**, with the target genus `genus (OnePoint ℂ)` written out. -/
-theorem two_mul_genus_X_sub_two_eq_degree_mul_genus_onePoint : 2 * (genus P.X : ℤ) - 2 =
-    (degree P.β : ℤ) * (2 * (genus (OnePoint ℂ) : ℤ) - 2) + ramificationDegree P.β :=
-  P.β.two_mul_genus_sub_two_eq_of_eulerChar_eq P.eulerChar_X_eq_two_sub_two_mul_genus
-    (by rw [eulerChar_onePoint, Complex.finrank_real_complex, genus_onePoint_complex]; norm_num)
-
 /-- **Riemann–Hurwitz**: `2 * genus P.X - 2 = -2 * degree P.β + ramificationDegree P.β`. -/
 theorem two_mul_genus_X_sub_two_eq :
-    2 * (genus P.X : ℤ) - 2 = -2 * (degree P.β : ℤ) + ramificationDegree P.β := by
-  simpa [genus_onePoint_complex, mul_comm] using
-    P.two_mul_genus_X_sub_two_eq_degree_mul_genus_onePoint
+    2 * (genus P.X : ℤ) - 2 = -2 * (degree P.β : ℤ) + ramificationDegree P.β :=
+  (P.nonempty_restrict_preimage_singleton_equiv basePt).elim fun ν' ↦ by
+    have hχ : eulerChar P.X = 2 - 2 * (genus P.X : ℤ) := by
+      simp [P.eulerChar_X_eq_eulerChar_monodromyTriple ν', P.genus_X_eq_genus_monodromyTriple ν',
+        (P.isCoveringMap_restrict.isConnected_monodromyTriple ν').two_sub_two_mul_genus]
+    linear_combination hχ - P.β.eulerChar_eq_two_mul_degree_sub_ramificationDegree
 
 end AnalyticBelyiPair
 
@@ -91,11 +81,14 @@ theorem genus_toAnalyticBelyiPair (ν : ⇑C.cover.proj ⁻¹' {basePt} ≃ Fin 
   rw [genus_def, PermutationTriple.genus_def, C.eulerChar_toAnalyticBelyiPair ν]
 
 /-- **Reconciliation of the analytic and filled-cover ramification sums.** -/
-theorem natCast_ramificationDegree_toAnalyticBelyiPair [Fintype (FilledPoint ⇑C.cover.proj)] :
+theorem natCast_ramificationDegree_toAnalyticBelyiPair :
     (ramificationDegree C.toAnalyticBelyiPair.β : ℤ) =
-      ∑ i : FilledPoint ⇑C.cover.proj, ((FilledCover.degree ⇑C.cover.proj i : ℤ) - 1) := by
+      ∑ᶠ i : FilledPoint ⇑C.cover.proj, ((FilledCover.degree ⇑C.cover.proj i : ℤ) - 1) := by
   obtain ⟨ν⟩ := C.nonempty_equiv_fin
-  rw [FilledCover.sum_degree_sub_one C.cover.isCoveringMap_proj ν,
+  have : Finite (FilledPoint ⇑C.cover.proj) :=
+    FilledPoint.finite _ C.cover.isCoveringMap_proj ν
+  let := Fintype.ofFinite (FilledPoint ⇑C.cover.proj)
+  rw [finsum_eq_sum_of_fintype, FilledCover.sum_degree_sub_one C.cover.isCoveringMap_proj ν,
     ← C.eulerChar_toAnalyticBelyiPair ν]
   linear_combination C.toAnalyticBelyiPair.β.eulerChar_eq_two_mul_degree_sub_ramificationDegree +
     2 * congrArg ((↑) : ℕ → ℤ) C.degree_toAnalyticBelyiPair
