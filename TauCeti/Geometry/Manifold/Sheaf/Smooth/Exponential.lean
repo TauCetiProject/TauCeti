@@ -34,7 +34,7 @@ facts behind its exactness.
   circle-valued function is the class of a smooth real function, its local logarithm. Indeed every
   extended chart of `AddCircle p` is a smooth local lift through the quotient map
   (`AddCircle.exists_contMDiffOn_coe_comp_eq`). Equivalently, the morphism is surjective on every
-  stalk (`TauCeti.smoothSheafAddCommGroup.surjective_stalkFunctor_map_coeAddCircle`). Only this
+  stalk (`TauCeti.smoothSheafAddCommGroup.stalkFunctor_map_coeAddCircle_surjective`). Only this
   local statement is claimed: lifts on overlapping open sets may differ by elements of `pℤ`, and
   these differences are what the connecting maps of the sequence record.
 * Its **kernel** consists of `p` times the locally constant integer-valued functions
@@ -55,10 +55,8 @@ are not constructed here.
 
 ## Main results
 
-* `AddCircle.exists_contMDiffOn_coe_comp_eq`: a smooth map into `AddCircle p` has a smooth local
-  lift to `ℝ` near each point.
 * `TauCeti.smoothSheafAddCommGroup.isLocallySurjective_coeAddCircle` and
-  `TauCeti.smoothSheafAddCommGroup.surjective_stalkFunctor_map_coeAddCircle`: the quotient map is
+  `TauCeti.smoothSheafAddCommGroup.stalkFunctor_map_coeAddCircle_surjective`: the quotient map is
   locally surjective, and surjective on stalks.
 * `TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_eq_zero_iff_forall_mem_zmultiples` and
   `TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_eq_zero_iff`: a section lies in the kernel
@@ -79,25 +77,6 @@ public noncomputable section
 
 open CategoryTheory Opposite TopologicalSpace
 open scoped ContDiff Manifold
-
-namespace AddCircle
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
-  {p : ℝ} [Fact (0 < p)]
-
-/-- **Smooth local lifts to `ℝ`.** A `C^n` map `g` into `AddCircle p` is, near each point `x`, the
-class of a `C^n` real function: on the open neighbourhood `g ⁻¹' (chartAt ℝ (g x)).source` of `x`,
-the function `extChartAt 𝓘(ℝ) (g x) ∘ g` is `C^n` and represents `g`. -/
-theorem exists_contMDiffOn_coe_comp_eq {n : ℕ∞ω} {g : N → AddCircle p} (hg : ContMDiff I 𝓘(ℝ) n g)
-    (x : N) : ∃ W : Set N, IsOpen W ∧ x ∈ W ∧ ∃ f : N → ℝ, ContMDiffOn I 𝓘(ℝ) n f W ∧
-      ∀ y ∈ W, (f y : AddCircle p) = g y := by
-  refine ⟨g ⁻¹' (chartAt ℝ (g x)).source,
-    (chartAt ℝ (g x)).open_source.preimage hg.continuous, mem_chart_source ℝ (g x),
-    extChartAt 𝓘(ℝ) (g x) ∘ g, ?_, fun y hy ↦ coe_extChartAt_apply (g x) (by simpa using hy)⟩
-  exact (contMDiffOn_extChartAt (n := n)).comp hg.contMDiffOn fun y hy ↦ hy
-
-end AddCircle
 
 namespace TauCeti.smoothSheafAddCommGroup
 
@@ -147,7 +126,7 @@ theorem isLocallySurjective_coeAddCircle :
 
 /-- **The exponential map is surjective on stalks.** Every germ of a smooth `AddCircle p`-valued
 function at a point is the class of a germ of a smooth real function. -/
-theorem surjective_stalkFunctor_map_coeAddCircle (x : M) :
+theorem stalkFunctor_map_coeAddCircle_surjective (x : M) :
     Function.Surjective
       ((TopCat.Presheaf.stalkFunctor AddCommGrpCat (X := TopCat.of M) x).map
         (coeAddCircle IM M p).hom) :=
