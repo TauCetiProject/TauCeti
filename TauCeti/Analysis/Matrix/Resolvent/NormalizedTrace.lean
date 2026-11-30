@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import TauCeti.Analysis.Matrix.Trace.Normalized
 
 import TauCeti.Topology.Instances.Matrix
 
@@ -14,6 +15,9 @@ import TauCeti.Topology.Instances.Matrix
 
 The normalized resolvent trace is continuous along continuous matrix families wherever
 the shifted matrices are invertible. This includes Hermitian families at nonreal parameters.
+Over an `RCLike` field, it is the bundled normalized trace applied to the resolvent.
+For a complex Hermitian matrix in positive dimension, it has positive imaginary part
+at every parameter in the upper half-plane.
 -/
 
 public section
@@ -29,6 +33,24 @@ noncomputable def normalizedResolventTrace {n 𝕜 : Type*} [Fintype n] [Decidab
 theorem normalizedResolventTrace_def {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [Field 𝕜]
     (A : Matrix n n 𝕜) (z : 𝕜) :
     A.normalizedResolventTrace z = (Fintype.card n : 𝕜)⁻¹ * (A - z • 1)⁻¹.trace := (rfl)
+
+/-- The normalized resolvent trace is the bundled normalized trace of the shifted inverse. -/
+theorem normalizedResolventTrace_eq_normalizedTraceCLM {n 𝕜 : Type*} [Fintype n]
+    [DecidableEq n] [RCLike 𝕜] (A : Matrix n n 𝕜) (z : 𝕜) :
+    A.normalizedResolventTrace z = normalizedTraceCLM (A - z • 1)⁻¹ := by
+  rw [normalizedResolventTrace_def, normalizedTraceCLM_apply]
+
+/-- The normalized resolvent trace of a Hermitian matrix in positive dimension has positive
+imaginary part at every spectral parameter in the upper half-plane. -/
+theorem IsHermitian.im_normalizedResolventTrace_pos {n : Type*}
+    [Fintype n] [DecidableEq n] [Nonempty n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+    {z : ℂ} (hz : 0 < z.im) : 0 < (H.normalizedResolventTrace z).im := by
+  have hcard : (Fintype.card n : ℂ)⁻¹ = Complex.ofReal (Fintype.card n : ℝ)⁻¹ := by simp
+  rw [normalizedResolventTrace_def, hcard, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im, zero_mul, add_zero]
+  refine mul_pos (by positivity) ?_
+  simp only [Matrix.trace, Matrix.diag_apply, Complex.im_sum]
+  exact Finset.sum_pos (fun i _ ↦ hH.im_inv_sub_smul_one_apply_self_pos hz i) Finset.univ_nonempty
 
 /-- For a matrix indexed by a sum, the normalizing dimension is the sum of the two
 index cardinalities. -/
