@@ -129,7 +129,7 @@ variable {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
 include hf₀ hadj in
 /-- Under a unit-step height function `f` with `f v₀ = 0`, step `i` has height at most `i`. -/
 theorem apply_le (w : G.EndpointWalk v₀ m v) (i : Fin (m + 1)) : f (w i) ≤ i.val :=
-  (w.isWalkFrom.le_add_of_adj_le_succ f (fun _ _ h ↦ by have := hadj h; omega) i).trans_eq
+  (w.isWalkFrom.le_add_mul_of_adj_le_add f 1 (fun _ _ h ↦ by have := hadj h; omega) i).trans_eq
     (by simp [hf₀])
 include hadj in
 private theorem last_le_apply_add (w : G.EndpointWalk v₀ m v) (i : Fin (m + 1)) :
