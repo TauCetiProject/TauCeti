@@ -19,6 +19,7 @@ estimate known at integer orders is interpolated to the real order `a`.
 
 * `Int.natAbs_floor_le_natCeil_abs`: `|⌊a⌋| ≤ ⌈|a|⌉₊`.
 * `Int.natAbs_floor_add_one_le_natCeil_abs`: `|⌊a⌋ + 1| ≤ ⌈|a|⌉₊` when `Int.fract a ≠ 0`.
+* `Int.abs_floor_sub_floor_sub_lt`: `|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`.
 -/
 
 public section
@@ -47,5 +48,16 @@ theorem natAbs_floor_add_one_le_natCeil_abs {a : R} (ha : fract a ≠ 0) :
   have h₂ : (⌊a⌋ : R) < a := (floor_le a).lt_of_ne fun h ↦ ha (by rw [fract, h, sub_self])
   have h₃ : ⌊a⌋ < (⌈|a|⌉₊ : ℤ) := by exact_mod_cast h₂.trans_le ((le_abs_self a).trans h)
   omega
+
+/-- The difference of two floors differs from the difference of the arguments by less than one:
+`|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`. -/
+theorem abs_floor_sub_floor_sub_lt (a b : R) : |((⌊b⌋ - ⌊a⌋ : ℤ) : R) - (b - a)| < 1 := by
+  have h : ((⌊b⌋ - ⌊a⌋ : ℤ) : R) - (b - a) = fract a - fract b := by
+    rw [fract, fract]
+    push_cast
+    abel
+  rw [h]
+  exact abs_sub_lt_of_nonneg_of_lt (fract_nonneg a) (fract_lt_one a) (fract_nonneg b)
+    (fract_lt_one b)
 
 end Int
