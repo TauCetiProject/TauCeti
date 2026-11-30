@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character
+import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 

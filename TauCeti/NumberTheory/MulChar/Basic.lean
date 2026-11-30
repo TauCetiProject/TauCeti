@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # Basic facts about multiplicative characters
@@ -41,8 +43,10 @@ its inverse carry the trivial character `1` and the trivial unit homomorphism `1
 (`MulChar.equivToUnitHom_one`, `MulChar.equivToUnitHom_symm_one`, `MulChar.toUnitHom_one`).
 
 Pushing a character along an injective ring homomorphism of the coefficients preserves its order
-(`MulChar.orderOf_ringHomComp`). The order of a character divides the exponent of `Mˣ`
-(`MulChar.orderOf_dvd_exponent`), with equality for a character that is injective on units
+(`MulChar.orderOf_ringHomComp`). If `χ ^ n = 1` and a ring endomorphism `σ` of a domain sends a
+primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
+The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
+equality for a character that is injective on units
 (`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
@@ -73,6 +77,10 @@ when `∏ⱼ yⱼ = 0` (`MulChar.prod_apply_eq_zero_of_prod_eq_zero`).
 A character vanishes off the units, so a sum `∑ₐ χ(a) f(a)` over a finite monoid is the same sum
 over its units (`MulChar.sum_mul_eq_sum_units`). On the units, the restriction
 `(χ : M →* R).comp (Units.coeHom M)` of `χ` is evaluated by `MulChar.coe_comp_coeHom_apply`.
+
+On a finite commutative ring, the convolution `S(t) = ∑ x, χ x ψ (t - x)` of two characters
+satisfies `S(u t) = (χ ψ)(u) S(t)` for every unit `u` (`MulChar.sum_mul_apply_mul_sub_eq`), with
+values in any commutative semiring.
 -/
 
 public section
@@ -156,6 +164,16 @@ theorem orderOf_ringHomComp {R R' R'' : Type*} [CommMonoid R] [CommRing R'] [Com
     {f : R' →+* R''} (hf : Function.Injective f) (χ : MulChar R R') :
     orderOf (χ.ringHomComp f) = orderOf χ := by
   rw [← ringHomCompHom_apply, orderOf_injective _ (injective_ringHomComp hf)]
+
+/-- **The Galois action on a character.** If `χ ^ n = 1` and a ring endomorphism `σ` of a domain
+sends a primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t`: every value of `χ`
+at a unit is a power of `μ`. -/
+theorem ringHomComp_eq_pow {M R : Type*} [CommMonoid M] [CommRing R] [IsDomain R]
+    {χ : MulChar M R} {n : ℕ} [NeZero n] (hχ : χ ^ n = 1) {μ : R} (hμ : IsPrimitiveRoot μ n)
+    {σ : R →+* R} {t : ℕ} (hσ : σ μ = μ ^ t) : χ.ringHomComp σ = χ ^ t := by
+  refine MulChar.ext fun u ↦ ?_
+  rw [ringHomComp_apply, pow_apply_coe]
+  exact hμ.map_eq_pow σ hσ <| by rw [← pow_apply_coe, hχ, one_apply_coe]
 
 /-- The order of a character divides the exponent of `Mˣ`. -/
 theorem orderOf_dvd_exponent {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
@@ -304,6 +322,19 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · rfl
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
+
+/-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
+`t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
+the two-character case of `TauCeti.multiJacobiSum_mul_of_isUnit`, with values in a commutative
+semiring. -/
+theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSemiring R]
+    (χ ψ : MulChar F R) (u : Fˣ) (t : F) :
+    ∑ x, χ x * ψ (u * t - x) = (χ * ψ) u * ∑ x, χ x * ψ (t - x) := by
+  rw [Finset.mul_sum,
+    ← Fintype.sum_bijective ((u : F) * ·) u.mulLeft_bijective _ _ fun _ ↦ rfl]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [← mul_sub, map_mul, map_mul, mul_apply]
+  ring
 
 section Transport
 
