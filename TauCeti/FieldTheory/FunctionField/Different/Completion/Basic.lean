@@ -13,22 +13,26 @@ import Mathlib.RingTheory.DedekindDomain.PID
 import TauCeti.FieldTheory.FunctionField.Place.Completion.Adic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Completion
-import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.DedekindDomain.Length
+import TauCeti.RingTheory.Length
 
 /-!
 # The trace-dual different of a place under completion
 
 For a place `P'` of `F' / k'` lying over `P = P'.restrict k F` of `F / k` with `F' / F` finite and
-separable (no perfectness, finiteness, or residue-separability assumptions), the complementary
-module, different ideal and exponent, complementary-module length, and discriminant valuation
-satisfy their completed formulas over `F̂_P → F̂'_{P'}`. The complementary-module and
-different-quotient length comparisons (`length_traceDual_completionIntegers_quotient_eq` and
+separable (with no additional residue-field finiteness, residue-separability, or perfectness
+assumptions), the complementary module, different ideal and exponent, complementary-module length,
+and discriminant valuation satisfy their completed formulas over `F̂_P → F̂'_{P'}`. The
+complementary-module and different-quotient length comparisons
+(`length_traceDual_completionIntegers_quotient_eq` and
 `length_quotient_differentIdeal_completionIntegers_eq`) hold for arbitrary finite separable
 extensions when the uncompleted local-model quotient is localized at `centerIntegralClosure k F P'`,
 while `ord_discr_completionIntegers_eq` further requires `𝒪_{P'}` to be the integral closure of
-`𝒪_P`. Callers install the local algebra structures `TauCeti.Place.completionExtensionAlgebra` and
-`completionIntegersExtensionAlgebra` (as `letI`), and install `algebraIntegersExtension` and
-`isScalarTowerIntegersExtension` with `attribute [local instance 10]` for `𝒪_P ⊆ 𝒪'_P`.
+`𝒪_P`. The theorem statements bind the local completion algebra structures
+(`TauCeti.Place.completionExtensionAlgebra`, `completionIntegersExtensionAlgebra`, and where needed
+`completionIntegersBaseAlgebra`) themselves via `letI`, so callers only install them if needed to
+form matching expressions; callers working with `𝒪_P ⊆ 𝒪'_P` install `algebraIntegersExtension`
+and `isScalarTowerIntegersExtension` (e.g. with `attribute [local instance 10]`).
 
 ## Main results
 
@@ -387,95 +391,20 @@ private theorem length_localized_quotient_differentIdeal (P' : Place k' F') :
   set O := (P'.restrict k F).integers
   set B := integralClosure O F'
   set q := centerIntegralClosure k F P'
-  set J := differentIdeal O B
-  have : Module.Finite O B := IsIntegralClosure.finite O F F' B
+  let m : MaximalSpectrum B := ⟨q.asIdeal, q.isPrime.isMaximal q.ne_bot⟩
   have hB : ∀ s : B, algebraMap B F' s ∈ P'.integers :=
     fun s ↦ algebraMap_mem_integers_of_mem_integralClosure k F P' s
   let _ := P'.integersAlgebra hB
   have := P'.isScalarTower_integers hB
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have hlocP' : IsLocalization q.asIdeal.primeCompl P'.integers := by
-    have := P'.isLocalization_integers_center hB
-    rwa [← centerIntegralClosure_def k F P'] at this
-  let eB₀ : Localization q.asIdeal.primeCompl ≃ₐ[B] P'.integers :=
-    IsLocalization.algEquiv q.asIdeal.primeCompl (Localization q.asIdeal.primeCompl) P'.integers
-  let eB : Localization q.asIdeal.primeCompl ≃ₐ[O] P'.integers := eB₀.restrictScalars O
-  let e1 := (localizedQuotientEquiv q.asIdeal.primeCompl J).symm.restrictScalars O
-  let eLoc := LocalizedModule.equivLocalization q.asIdeal.primeCompl (R := B)
-  have hJ : (J.localized q.asIdeal.primeCompl).map eLoc.toLinearMap =
-      (J.map (algebraMap B (Localization q.asIdeal.primeCompl)) :
-        Submodule (Localization q.asIdeal.primeCompl) (Localization q.asIdeal.primeCompl)) := by
-    unfold Submodule.localized
-    rw [Submodule.localized'_eq_span, Submodule.map_span]
-    have himg : eLoc '' (LocalizedModule.mkLinearMap q.asIdeal.primeCompl B '' (J : Set B)) =
-        algebraMap B (Localization q.asIdeal.primeCompl) '' (J : Set B) := by
-      ext y
-      constructor
-      · rintro ⟨_, ⟨b, hb, rfl⟩, rfl⟩
-        exact ⟨b, hb, by simp [eLoc, Localization.mk_one_eq_algebraMap]; rfl⟩
-      · rintro ⟨b, hb, rfl⟩
-        exact ⟨LocalizedModule.mk b 1, ⟨b, hb, rfl⟩, by
-          simp [eLoc, Localization.mk_one_eq_algebraMap]; rfl⟩
-    change Submodule.span (Localization q.asIdeal.primeCompl)
-        (eLoc '' (LocalizedModule.mkLinearMap q.asIdeal.primeCompl B '' (J : Set B))) =
-      Submodule.span (Localization q.asIdeal.primeCompl)
-        (algebraMap B (Localization q.asIdeal.primeCompl) '' (J : Set B))
-    rw [himg]
-  let e2 := (Submodule.Quotient.equiv (J.localized q.asIdeal.primeCompl)
-    (J.map (algebraMap B (Localization q.asIdeal.primeCompl)) :
-      Submodule (Localization q.asIdeal.primeCompl) (Localization q.asIdeal.primeCompl))
-    eLoc hJ).restrictScalars O
-  have hmap : J.map (algebraMap B P'.integers) =
-      Ideal.map (eB : Localization q.asIdeal.primeCompl →+* P'.integers)
-        (J.map (algebraMap B (Localization q.asIdeal.primeCompl))) := by
-    rw [Ideal.map_map]
-    congr 1
-    apply RingHom.ext
-    intro x
-    exact (AlgEquiv.commutes eB₀ x).symm
-  let e3 : (Localization q.asIdeal.primeCompl ⧸
-      J.map (algebraMap B (Localization q.asIdeal.primeCompl))) ≃ₗ[O]
-      (P'.integers ⧸ J.map (algebraMap B P'.integers)) :=
-    (Ideal.quotientEquivAlg _ _ eB hmap).toLinearEquiv
-  rw [(e1.trans (e2.trans e3)).length_eq]
-  have hinj : Function.Injective (algebraMap B P'.integers) :=
-    IsLocalization.injective P'.integers q.asIdeal.primeCompl_le_nonZeroDivisors
-  have : FaithfulSMul B P'.integers :=
-    (faithfulSMul_iff_algebraMap_injective B P'.integers).mpr hinj
-  have hJne : J.map (algebraMap B P'.integers) ≠ ⊥ := by
-    rw [Ne, Ideal.map_eq_bot_iff_of_injective hinj]
-    exact differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')
+  have : IsLocalization.AtPrime P'.integers m.asIdeal :=
+    P'.isLocalization_integers_centerIntegralClosure k F
   have : IsLocalHom (algebraMap O P'.integers) := inferInstance
-  have : (maximalIdeal P'.integers).LiesOver q.asIdeal :=
-    IsLocalization.AtPrime.liesOver_maximalIdeal P'.integers q.asIdeal
-  have hmaxP : Prime (maximalIdeal P'.integers) :=
-    Ideal.prime_of_isPrime (IsDiscreteValuationRing.not_a_field _) inferInstance
-  have hqP : Prime q.asIdeal := Ideal.prime_of_isPrime q.ne_bot q.isPrime
-  have hemult : emultiplicity (maximalIdeal P'.integers) (J.map (algebraMap B P'.integers)) =
-      emultiplicity q.asIdeal J := by
-    rw [Ideal.IsDedekindDomain.emultiplicity_map_eq_ramificationIdx'_mul
-      (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F'))
-      hqP.irreducible hmaxP.irreducible (IsDiscreteValuationRing.not_a_field _)]
-    have hram : q.asIdeal.ramificationIdx' (maximalIdeal P'.integers) = 1 := by
-      rw [Ideal.IsDedekindDomain.ramificationIdx'_eq_multiplicity
-        (Ideal.map_ne_bot_of_ne_bot q.ne_bot) inferInstance,
-        IsLocalization.AtPrime.map_eq_maximalIdeal q.asIdeal P'.integers,
-        multiplicity_self (FiniteMultiplicity.of_prime_left hmaxP
-          (IsDiscreteValuationRing.not_a_field _))]
-    rw [hram, Nat.cast_one, one_mul]
-  have hmult : multiplicity (maximalIdeal P'.integers) (J.map (algebraMap B P'.integers)) =
-      differentExponent k F P' := by
-    have hf1 : FiniteMultiplicity (maximalIdeal P'.integers) (J.map (algebraMap B P'.integers)) :=
-      FiniteMultiplicity.of_prime_left hmaxP hJne
-    have hf2 : FiniteMultiplicity q.asIdeal J :=
-      FiniteMultiplicity.of_prime_left hqP
-        (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F'))
-    have he := congrArg ENat.toNat hemult
-    rwa [hf1.emultiplicity_eq_multiplicity, hf2.emultiplicity_eq_multiplicity,
-      ENat.toNat_natCast, ENat.toNat_natCast, ← differentExponent_def] at he
-  rw [IsLocalRing.length_restrictScalars O P'.integers,
-    Ideal.length_quotient_eq_multiplicity _ hJne, hmult, Module.length_eq_finrank,
-    relativeDegree_def]
+  rw [q.length_localizedModule_quotient_eq_multiplicity_mul
+      (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')),
+    ← differentExponent_def,
+    m.length_quotient_eq_length_residueField (S := P'.integers),
+    Module.length_eq_finrank, relativeDegree_def]
 
 /-- Completion preserves the length of the local-model quotient `𝒪'_P / 𝔇(𝒪'_P / 𝒪_P)` once
 localized at the centre of `P'`. -/
@@ -525,24 +454,10 @@ theorem length_traceDual_completionIntegers_quotient_eq (P' : Place k' F') :
   have : IsPrincipalIdealRing B :=
     IsDedekindDomain.isPrincipalIdealRing_localization_over_prime B (maximalIdeal O)
       (IsDiscreteValuationRing.not_a_field O)
-  let δ := Submodule.IsPrincipal.generator (differentIdeal O B)
-  have hδ : differentIdeal O B = Ideal.span {δ} := (Ideal.span_singleton_generator _).symm
-  let e := quotientDifferentIdealEquivTraceDualQuotient (K := F) (L := F') hδ
-  have eLoc : LocalizedModule.AtPrime q.asIdeal (B ⧸ differentIdeal O B) ≃ₗ[O]
-      LocalizedModule.AtPrime q.asIdeal
-        ((Submodule.traceDual O F (1 : Submodule B F')) ⧸
-          (1 : Submodule B F').comap (Submodule.traceDual O F (1 : Submodule B F')).subtype) :=
-    LinearEquiv.ofLinearMap
-      ((LocalizedModule.map q.asIdeal.primeCompl e.toLinearMap).restrictScalars O)
-      ((LocalizedModule.map q.asIdeal.primeCompl e.symm.toLinearMap).restrictScalars O)
-      (LinearMap.ext fun x ↦ by
-        induction x using LocalizedModule.induction_on with
-        | h _ _ => simp [LocalizedModule.map_mk])
-      (LinearMap.ext fun x ↦ by
-        induction x using LocalizedModule.induction_on with
-        | h _ _ => simp [LocalizedModule.map_mk])
   rw [(P'.restrict k F).length_traceDual_completionIntegers_quotient P' rfl,
-    ← length_localized_quotient_differentIdeal P', eLoc.length_eq]
+    ← length_localized_quotient_differentIdeal P',
+    length_localizedModule_traceDual_quotient_eq_length_quotient_differentIdeal
+      (K := F) (L := F') q.asIdeal.primeCompl]
 
 /-- **Completed discriminant valuation formula**: `Ring.ord 𝒪̂_P (discr 𝒪̂_P b) = d · f`. -/
 theorem ord_discr_completionIntegers (P : Place k F) (P' : Place k' F')

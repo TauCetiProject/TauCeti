@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.RingTheory.Length.Localization
 import Mathlib.RingTheory.DedekindDomain.Dvr
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.Length
 
 /-!
@@ -29,6 +30,12 @@ lengths of quotients.
   a prime `P` of a Dedekind domain, `length_{B_P} (B_P ⧸ J B_P)` is the multiplicity of `P` in the
   factorization of `J`. The proof adapts Mathlib's
   `Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count` (the case `J = pB`).
+* `Ideal.length_localizedModule_quotient_eq_count_normalizedFactors` and
+  `Ideal.length_localizedModule_quotient_eq_count_normalizedFactors_mul`: the corresponding formulas
+  for `LocalizedModule.AtPrime P (B ⧸ J)` over `B_P` and over a local base `A`.
+* `IsDedekindDomain.HeightOneSpectrum.length_localizedModule_quotient_eq_multiplicity_mul`: at a
+  height one prime `q` lying over the maximal ideal of a local base `A`,
+  `length_A (B ⧸ J)_q = v_q(J) · length_A (B ⧸ q)`.
 * `Ideal.length_quotient_eq_finsum_count_normalizedFactors_mul`: over a local ring `A`,
   `length_A (B ⧸ J) = Σ_m v_m(J) · length_A (B ⧸ m)`.
 
@@ -76,6 +83,35 @@ theorem length_localization_quotient_map_eq_count_normalizedFactors {J : Ideal B
     rw [hcount, Nat.cast_zero, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff]
     exact IsLocalization.AtPrime.map_eq_top_of_not_le _ hJP
 
+/-- **The local length of `LocalizedModule.AtPrime P (B ⧸ J)` over `B_P`.** For a nonzero ideal
+`J` and a prime `P` of a Dedekind domain `B`, `(B ⧸ J)_P` has length over `B_P` equal to the
+multiplicity of `P` in the factorization of `J`. -/
+theorem length_localizedModule_quotient_eq_count_normalizedFactors {J : Ideal B} (hJ : J ≠ ⊥)
+    (P : Ideal B) [P.IsPrime] :
+    Module.length (Localization.AtPrime P) (LocalizedModule.AtPrime P (B ⧸ J)) =
+      (normalizedFactors J).count P := by
+  have := IsLocalization.linearMap_compatibleSMul P.primeCompl (Localization.AtPrime P)
+  let e := (IsLocalizedModule.linearEquiv P.primeCompl
+    (J.toLocalizedQuotient' (Localization.AtPrime P) P.primeCompl
+      (Algebra.linearMap B (Localization.AtPrime P)))
+    (LocalizedModule.mkLinearMap P.primeCompl (B ⧸ J))).restrictScalars
+    (Localization.AtPrime P)
+  rw [← e.length_eq, Ideal.localized'_eq_map,
+    length_localization_quotient_map_eq_count_normalizedFactors hJ P]
+
+/-- **The base-ring length of `LocalizedModule.AtPrime P (B ⧸ J)` at a single prime.** For a local
+ring `A`, a Dedekind `A`-algebra `B`, a nonzero ideal `J` of `B`, and a prime `P` of `B` whose
+localization is local over `A`, `length_A (B ⧸ J)_P = v_P(J) · [κ(B_P) : κ(A)]`. -/
+theorem length_localizedModule_quotient_eq_count_normalizedFactors_mul {A : Type*} [CommRing A]
+    [IsLocalRing A] [Algebra A B] {J : Ideal B} (hJ : J ≠ ⊥) (P : Ideal B) [P.IsPrime]
+    [IsLocalHom (algebraMap A (Localization.AtPrime P))] :
+    Module.length A (LocalizedModule.AtPrime P (B ⧸ J)) =
+      (normalizedFactors J).count P *
+        Module.length (IsLocalRing.ResidueField A)
+          (IsLocalRing.ResidueField (Localization.AtPrime P)) := by
+  rw [IsLocalRing.length_restrictScalars A (Localization.AtPrime P),
+    length_localizedModule_quotient_eq_count_normalizedFactors hJ P]
+
 /-- **The length of `B ⧸ J` over a local base, for a Dedekind domain `B`.** If the Dedekind domain
 `B` is integral over a local ring `A` and `J ≠ ⊥`, then
 `length_A (B ⧸ J) = Σ_m v_m(J) · length_A (B ⧸ m)`, the sum over the maximal ideals `m` of `B`,
@@ -100,3 +136,30 @@ theorem length_quotient_eq_finsum_count_normalizedFactors_mul {A : Type*} [CommR
 end Dedekind
 
 end Ideal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- **The base-ring length of `(B ⧸ J)_q` at a height one prime `q` over the maximal ideal of a
+local ring `A`**: `length_A (B ⧸ J)_q = v_q(J) · length_A (B ⧸ q)`. -/
+theorem length_localizedModule_quotient_eq_multiplicity_mul {A B : Type*} [CommRing A]
+    [IsLocalRing A] [CommRing B] [IsDedekindDomain B] [Algebra A B]
+    (q : HeightOneSpectrum B) [q.asIdeal.LiesOver (IsLocalRing.maximalIdeal A)]
+    {J : Ideal B} (hJ : J ≠ ⊥) :
+    Module.length A (LocalizedModule.AtPrime q.asIdeal (B ⧸ J)) =
+      (multiplicity q.asIdeal J : ℕ∞) * Module.length A (B ⧸ q.asIdeal) := by
+  have : IsLocalHom (algebraMap A (Localization.AtPrime q.asIdeal)) :=
+    ((IsLocalRing.local_hom_tfae _).out 1 5).2 <| by
+      have hq : (IsLocalRing.maximalIdeal (Localization.AtPrime q.asIdeal)).comap
+          (algebraMap B (Localization.AtPrime q.asIdeal)) = q.asIdeal :=
+        Localization.AtPrime.under_maximalIdeal
+      rw [IsScalarTower.algebraMap_eq A B (Localization.AtPrime q.asIdeal), ← Ideal.comap_comap, hq,
+        ← Ideal.under_def, Ideal.over_def q.asIdeal (IsLocalRing.maximalIdeal A)]
+  let m : MaximalSpectrum B := ⟨q.asIdeal, q.isPrime.isMaximal q.ne_bot⟩
+  rw [Ideal.length_localizedModule_quotient_eq_count_normalizedFactors_mul hJ q.asIdeal,
+    q.count_normalizedFactors_eq_multiplicity hJ,
+    ← Module.length_eq_of_surjective
+      (M := IsLocalRing.ResidueField (Localization.AtPrime q.asIdeal))
+      (IsLocalRing.residue_surjective (R := A)),
+    ← m.length_residueField_localization_eq]
+
+end IsDedekindDomain.HeightOneSpectrum

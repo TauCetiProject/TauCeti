@@ -20,20 +20,23 @@ ramification index `e(P' ∣ P)` (`ramificationIdx_completionPlace`). The induce
 makes the completed extension available for local Galois theory.
 
 The algebra structure is explicit, since choosing different places above `P` gives different
-completed extensions. Install `completionExtensionAlgebra` locally. Together with
+completed extensions. Install `completionExtensionAlgebra` locally; together with
 `isScalarTower_restrictConstants_completion` (in `Place/Completion/Basic.lean`),
 `isScalarTower_completionExtensionAlgebra` identifies the base constant action through the
-completed extension. Every element of `F'` remains separable over `F̂_P` inside `F̂'_{P'}` when
-`F' / F` is separable (`isSeparable_completionEmbedding`). The completed extension restricts to an
-injective local homomorphism `completionIntegersExtension` of completed valuation rings, whose
-algebra `completionIntegersExtensionAlgebra` is likewise installed locally and makes `𝒪̂_{P'}` a
-torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}`
-(`isScalarTower_completionIntegersExtensionAlgebra`, `isTorsionFree_completionIntegers`), via the
-induced base algebra `completionIntegersBaseAlgebra`
-(`isScalarTower_completionIntegersBaseAlgebra`), and the local integral closure `𝒪'_P` embeds
-injectively into `𝒪̂_{P'}` via `completionIntegersIntegralClosureHom`. The completion maps,
-valuation-ring embeddings, and scalar towers require no finiteness, separability, or
-residue-field assumptions (only `isSeparable_completionEmbedding` assumes `F' / F` is
+completed extension, and `isScalarTower_completionScalarAlgebra` gives the tower
+`F → F̂_P → F̂'_{P'}` via `completionScalarAlgebra`. Every element of `F'` remains separable over
+`F̂_P` inside `F̂'_{P'}` when `F' / F` is separable (`isSeparable_completionEmbedding`).
+
+The completed extension restricts to an injective local homomorphism `completionIntegersExtension`
+of completed valuation rings, whose algebra `completionIntegersExtensionAlgebra` is likewise
+installed locally and makes `𝒪̂_{P'}` a torsion-free `𝒪̂_P`-subalgebra of `F̂'_{P'}`
+(`isScalarTower_completionIntegersExtensionAlgebra`, `isTorsionFree_completionIntegers`).
+Separately, the uncompleted base valuation ring `𝒪_P` acts on `𝒪̂_{P'}` via
+`completionIntegersBaseAlgebra` (`𝒪_P → 𝒪̂_P → 𝒪̂_{P'}`,
+`isScalarTower_completionIntegersBaseAlgebra`), and the local integral closure `𝒪'_P` embeds
+injectively into `𝒪̂_{P'}` as an `𝒪_P`-algebra via `completionIntegersIntegralClosureHom`. The
+completion maps, valuation-ring embeddings, and scalar towers require no finiteness, separability,
+or residue-field assumptions (only `isSeparable_completionEmbedding` assumes `F' / F` is
 separable).
 
 The construction uses Mathlib's `UniformSpace.Completion.mapRingHom`. The valuation-extension
@@ -48,8 +51,7 @@ and Matthew Jasper.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections I.7 and III.1.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
 * `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
-  `TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean` (the pure-tensor separability
-  step).
+  `TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`.
 -/
 
 public section
@@ -188,39 +190,23 @@ theorem completionExtension_algebraMap (c : k) :
     completionExtension_completionEmbedding, ← IsScalarTower.algebraMap_apply k F F',
     IsScalarTower.algebraMap_apply k k' F', P'.completionEmbedding.commutes]
 
-/-- For each place `Q` in the fibre above `P`, the `F`-algebra structure on `F̂_Q` whose scalar
-multiplication matches `UniformSpace.Completion.instSMul`. -/
-@[expose, instance_reducible]
-noncomputable def completionFibreBaseAlgebra (Q : {P' : Place k' F' // P'.restrict k F = P}) :
-    Algebra F Q.val.Completion :=
-  Q.val.completionScalarAlgebra F
-
-/-- The `F`-algebra map into `F̂_Q` embeds `F` into `F'` and then into `F̂_Q`. -/
-@[simp]
-theorem algebraMap_completionFibreBaseAlgebra (Q : {P' : Place k' F' // P'.restrict k F = P})
-    (x : F) :
-    letI := P.completionFibreBaseAlgebra Q
-    algebraMap F Q.val.Completion x = Q.val.completionEmbedding (algebraMap F F' x) :=
-  Q.val.algebraMap_completionScalarAlgebra F x
-
-/-- For each place `Q` in the fibre above `P`, `F → F̂_P → F̂_Q` is a scalar tower. -/
-theorem completionFibreIsScalarTower (Q : {P' : Place k' F' // P'.restrict k F = P}) :
-    letI := P.completionFibreBaseAlgebra Q
-    letI := P.completionExtensionAlgebra Q.val Q.property
+/-- For `P'` lying over `P`, `F → F̂_P → F̂'_{P'}` is a scalar tower with
+`completionScalarAlgebra`. -/
+theorem isScalarTower_completionScalarAlgebra :
+    letI := P'.completionScalarAlgebra F
+    letI := P.completionExtensionAlgebra P' hP
     letI := P.completionAlgebra
-    IsScalarTower F P.Completion Q.val.Completion := by
-  let _ := P.completionFibreBaseAlgebra Q
-  let _ := P.completionExtensionAlgebra Q.val Q.property
+    IsScalarTower F P.Completion P'.Completion := by
+  let _ := P'.completionScalarAlgebra F
+  let _ := P.completionExtensionAlgebra P' hP
   let _ := P.completionAlgebra
   exact IsScalarTower.of_algebraMap_eq fun x ↦ by
-    rw [algebraMap_completionFibreBaseAlgebra, algebraMap_completion,
-      algebraMap_completionExtensionAlgebra,
-      P.completionExtension_completionEmbedding Q.val Q.property x]
+    rw [algebraMap_completionScalarAlgebra, algebraMap_completion,
+      algebraMap_completionExtensionAlgebra, P.completionExtension_completionEmbedding P' hP x]
 
 /-- Every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}` when `F' / F` is
-separable, adapting the pure-tensor argument of
-`IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
-`TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`. -/
+separable (cf. `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
+`TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`). -/
 theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
     letI := P.completionExtensionAlgebra P' hP
     IsSeparable P.Completion (P'.completionEmbedding y) := by
@@ -230,7 +216,7 @@ theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
   let _ := P'.completionScalarAlgebra F
   have : IsScalarTower F F' P'.Completion := .of_algebraMap_eq fun x ↦ by
     rw [algebraMap_completionScalarAlgebra P' F, algebraMap_completion]
-  have := P.completionFibreIsScalarTower ⟨P', hP⟩
+  have := P.isScalarTower_completionScalarAlgebra P' hP
   simpa only [IsScalarTower.coe_toAlgHom', algebraMap_completion] using
     ((Algebra.IsSeparable.isSeparable F y).map
       (IsScalarTower.toAlgHom F F' P'.Completion) (RingHom.injective _)).tower_top P.Completion

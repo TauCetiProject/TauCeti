@@ -51,8 +51,12 @@ at the centre of `P` on `B`.
 
 * `TauCeti.Place.center_liesOver`: the centre on `S` of a place of `F' / k'` finite on `S` lies
   over the centre on `R` of its restriction to `F`.
-* `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`: the centre of `P'` on the local
-  model `𝒪'_P` lies over the maximal ideal of `𝒪_P`.
+* `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`,
+  `TauCeti.Place.mem_centerIntegralClosure_asIdeal`,
+  `TauCeti.Place.mem_centerIntegralClosure_asIdeal_iff_ord_pos`, and
+  `TauCeti.Place.isLocalization_integers_centerIntegralClosure`: the centre of `P'` on the
+  local model `𝒪'_P` lies over the maximal ideal of `𝒪_P`, characterizes elements of positive order
+  at `P'`, and localizes `𝒪'_P` to `𝒪_{P'}`.
 * `TauCeti.Place.ramificationIdx_eq_ramificationIdx_center` and
   `TauCeti.Place.relativeDegree_eq_inertiaDeg_center`: the two bridge lemmas
   `e(P' ∣ P) = Ideal.ramificationIdx` and `f(P' ∣ P) = Ideal.inertiaDeg`, with
@@ -215,6 +219,22 @@ noncomputable def centerIntegralClosure :
 theorem centerIntegralClosure_def : centerIntegralClosure k F P' =
     P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P') := (rfl)
 
+/-- The centre of `P'` on the local model `𝒪'_P` consists of the elements of `𝒪'_P` with
+valuation `< 1` at `P'`. -/
+@[simp]
+theorem mem_centerIntegralClosure_asIdeal
+    {b : integralClosure ((P'.restrict k F).integers) F'} :
+    b ∈ (centerIntegralClosure k F P').asIdeal ↔ P'.valuation (b : F') < 1 := by
+  simp [centerIntegralClosure_def, Subalgebra.algebraMap_apply]
+
+/-- The additive form of `TauCeti.Place.mem_centerIntegralClosure_asIdeal`: the centre of `P'` on
+the local model `𝒪'_P` consists of the elements of `𝒪'_P` with positive order at `P'`. The
+hypothesis `b ≠ 0` guards the junk value `ord_{P'} 0 = 0`. -/
+theorem mem_centerIntegralClosure_asIdeal_iff_ord_pos
+    {b : integralClosure ((P'.restrict k F).integers) F'} (hb : b ≠ 0) :
+    b ∈ (centerIntegralClosure k F P').asIdeal ↔ 0 < P'.ord (b : F') :=
+  P'.mem_center_asIdeal_iff_ord_pos _ hb
+
 /-- The adic valuation of the centre of `P'` on the local model `𝒪'_P` equals `P'.valuation`. -/
 @[simp]
 theorem valuation_centerIntegralClosure [Algebra.IsSeparable F F'] :
@@ -228,6 +248,14 @@ instance centerIntegralClosure_liesOver_maximalIdeal :
       (IsLocalRing.maximalIdeal ((P'.restrict k F).integers)) := by
   rw [← (P'.restrict k F).center_integers_asIdeal fun c ↦ c.property, centerIntegralClosure_def]
   exact center_liesOver k F P' _
+
+/-- The valuation ring `𝒪_{P'}` is the localization of the local integral closure `𝒪'_P` at the
+centre of `P'`. -/
+theorem isLocalization_integers_centerIntegralClosure [Algebra.IsSeparable F F']
+    [Algebra (integralClosure ((P'.restrict k F).integers) F') P'.integers]
+    [IsScalarTower (integralClosure ((P'.restrict k F).integers) F') P'.integers F'] :
+    IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal :=
+  P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
 
 end CenterIntegralClosure
 

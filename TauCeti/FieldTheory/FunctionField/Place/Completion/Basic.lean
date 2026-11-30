@@ -346,6 +346,7 @@ noncomputable def completionScalarAlgebra (R : Type*) [CommRing R] [Algebra R F]
   UniformSpace.Completion.algebra (WithVal P.valuation) R
 
 /-- The `R`-algebra map into `P.Completion` factors through `P.completionEmbedding`. -/
+@[simp]
 theorem algebraMap_completionScalarAlgebra (R : Type*) [CommRing R] [Algebra R F] (r : R) :
     letI := P.completionScalarAlgebra R
     algebraMap R P.Completion r = P.completionEmbedding (algebraMap R F r) := by
@@ -384,13 +385,11 @@ scoped[PlaceCompletionExtension] attribute [instance]
 open scoped PlaceCompletionExtension
 
 /-- The scoped `F`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
-@[simp]
 theorem algebraMap_completion (x : F) :
     algebraMap F P.Completion x = P.completionEmbedding x := by
   simpa only [Algebra.algebraMap_self_apply] using P.algebraMap_completionScalarAlgebra F x
 
 /-- The scoped `𝒪_P`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
-@[simp]
 theorem algebraMap_completionIntegersFieldAlgebra (r : P.integers) :
     algebraMap P.integers P.Completion r = P.completionEmbedding r := by
   simpa only [ValuationSubring.algebraMap_apply] using

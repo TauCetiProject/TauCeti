@@ -384,6 +384,14 @@ variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
   [IsScalarTower k k' F'] [IsScalarTower k F F']
 
+/-- For each place `Q` in the fibre above `P`, the `F`-algebra structure on `F̂_Q` whose scalar
+multiplication matches `UniformSpace.Completion.instSMul`. -/
+@[expose, instance_reducible]
+def completionFibreBaseAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
+    (Q : {P' : Place k' F' // P'.restrict k F = P}) :
+    Algebra F Q.val.Completion :=
+  Q.val.completionScalarAlgebra F
+
 /-- For each place `Q` in the fibre above `P`, the local field extension algebra `F̂_P → F̂_Q`.
 Installed in the `PlaceCompletionExtension` scope so dependent products over the fibre inherit the
 factorwise `F̂_P`-algebra structure without introducing a global self-algebra diamond. Marked
@@ -410,6 +418,12 @@ scoped[PlaceCompletionExtension] attribute [instance]
   TauCeti.Place.completionFibreAlgebra
   TauCeti.Place.completionIntegersFibreAlgebra
 
+/-- The `F`-algebra map into `F̂_Q` embeds `F` into `F'` and then into `F̂_Q`. -/
+theorem algebraMap_completionFibreBaseAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
+    (Q : {P' : Place k' F' // P'.restrict k F = P}) (x : F) :
+    algebraMap F Q.val.Completion x = Q.val.completionEmbedding (algebraMap F F' x) :=
+  Q.val.algebraMap_completionScalarAlgebra F x
+
 /-- The scoped `F̂_P`-algebra map into `F̂_Q` acts via `TauCeti.Place.completionExtension`. -/
 @[simp]
 theorem algebraMap_completionFibreAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
@@ -425,6 +439,13 @@ theorem algebraMap_completionIntegersFibreAlgebra [Algebra.IsIntegral F F'] (P :
     algebraMap P.completionPlace.integers Q.val.completionPlace.integers x =
       P.completionIntegersExtension Q.val Q.property x :=
   congrArg (fun f ↦ f x) (P.algebraMap_completionIntegersExtensionAlgebra Q.val Q.property)
+
+/-- For each place `Q` in the fibre above `P`, `F → F̂_P → F̂_Q` is a scalar tower. Installed in
+the `PlaceCompletionExtension` scope. -/
+theorem completionFibreIsScalarTower [Algebra.IsIntegral F F'] (P : Place k F)
+    (Q : {P' : Place k' F' // P'.restrict k F = P}) :
+    IsScalarTower F P.Completion Q.val.Completion :=
+  P.isScalarTower_completionScalarAlgebra Q.val Q.property
 
 /-- For each place `Q` in the fibre above `P`, `𝒪̂_Q` is torsion-free over `𝒪̂_P`. Installed in the
 `PlaceCompletionExtension` scope. -/
