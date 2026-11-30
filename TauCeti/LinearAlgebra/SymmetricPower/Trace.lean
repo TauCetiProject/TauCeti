@@ -9,9 +9,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.NumberTheory.LucasSequence.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.NumberTheory.LucasSequence.Specializations
@@ -132,29 +131,25 @@ private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K
     (A : Matrix (Fin 2) (Fin 2) K) (hA : A.trace ^ 2 - 4 * A.det ≠ 0) (n : ℕ) :
     LinearMap.trace K (Sym[K]^n (Fin 2 → K)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
-  -- the two roots `α` and `β` of `X² - (trace A) X + det A`
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
-    (Polynomial.C 1 * Polynomial.X ^ 2 + Polynomial.C (-A.trace) * Polynomial.X +
-      Polynomial.C A.det) (by rw [Polynomial.degree_quadratic one_ne_zero]; decide)
-  simp only [Polynomial.IsRoot, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X] at hα
+  -- the two roots `α` and `β` of the characteristic polynomial `X² - (trace A) X + det A`
+  have hroot (μ : K) : A.charpoly.IsRoot μ ↔ μ ^ 2 - A.trace * μ + A.det = 0 := by
+    rw [Matrix.charpoly_fin_two, Polynomial.IsRoot.def, Polynomial.eval_add, Polynomial.eval_sub,
+      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_C,
+      Polynomial.eval_X]
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root A.charpoly
+    (by rw [Matrix.charpoly_degree_eq_dim, Fintype.card_fin]; decide)
+  rw [hroot] at hα
   obtain ⟨β, hβ⟩ : ∃ β, β = A.trace - α := ⟨_, rfl⟩
   have htr : A.trace = α + β := by rw [hβ]; ring
   have hαβ : α * β = A.det := by rw [hβ]; linear_combination -hα
   have hne : α ≠ β := fun h ↦ hA (by rw [htr, ← hαβ, h]; ring)
   -- an eigenvector for each root
-  have heig (μ : K) (hμ : μ * (A.trace - μ) = A.det) :
-      ∃ v, Module.End.HasEigenvector (Matrix.toLin' A) μ v := by
-    obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.2
-      (show (A - μ • 1).det = 0 by
-        rw [Matrix.trace_fin_two, Matrix.det_fin_two] at hμ
-        simp [Matrix.det_fin_two]
-        linear_combination -hμ)
-    refine ⟨v, Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, hv⟩⟩
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hAv
-    rwa [Matrix.toLin'_apply]
-  obtain ⟨v, hv⟩ := heig α (by rw [htr, add_sub_cancel_left, hαβ])
-  obtain ⟨w, hw⟩ := heig β (by rw [htr, add_sub_cancel_right, mul_comm, hαβ])
+  have heig (μ : K) (hμ : μ ^ 2 - A.trace * μ + A.det = 0) :
+      ∃ v, Module.End.HasEigenvector (Matrix.toLin' A) μ v :=
+    ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).2
+      (by rwa [Matrix.charpoly_toLin', hroot])).exists_hasEigenvector
+  obtain ⟨v, hv⟩ := heig α hα
+  obtain ⟨w, hw⟩ := heig β (by rw [htr, ← hαβ]; ring)
   -- the eigenvectors form a basis, in which `A` is diagonal
   have hμ : Function.Injective ![α, β] := Matrix.injective_pair_iff_ne.2 hne
   have hli : LinearIndependent K ![v, w] :=
@@ -175,8 +170,7 @@ private theorem map_trace_map_toLin'_sub_lucasU {S : Type*} [CommRing S] (g : R 
         lucasU (A.map g).trace (A.map g).det (n + 1) := by
   rw [map_sub, g.map_trace_symmetricPower_map (Pi.basisFun _ _) (Pi.basisFun _ _)
       (Matrix.toLin' A) (Matrix.toLin' (A.map g)) (by simp) n,
-    map_lucasU, AddMonoidHom.map_trace g, RingHom.map_det]
-  rfl
+    map_lucasU, AddMonoidHom.map_trace g, RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- The rank-two trace formula for a `2 × 2` matrix over an arbitrary commutative ring, obtained
 from the generic matrix over `ℤ[a, b, c, d]`: this ring embeds in an algebraically closed field,
@@ -200,7 +194,8 @@ private theorem trace_map_toLin'_eq_lucasU (A : Matrix (Fin 2) (Fin 2) R) (n : �
       simpa [X, Matrix.trace_fin_two, Matrix.det_fin_two] using
         congrArg (MvPolynomial.eval fun p : Fin 2 × Fin 2 ↦ if p = (0, 0) then (1 : ℤ) else 0) h
     have := (map_ne_zero_iff ι hι).2 hdiscr
-    rwa [map_sub, map_mul, map_pow, AddMonoidHom.map_trace ι, RingHom.map_det, map_ofNat] at this
+    rwa [map_sub, map_mul, map_pow, AddMonoidHom.map_trace ι, RingHom.map_det,
+      RingHom.mapMatrix_apply, map_ofNat] at this
   -- specialize the generic entries to those of `A`
   let g := MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : Fin 2 × Fin 2 ↦ A p.1 p.2
   have hg : X.map g = A := Matrix.mvPolynomialX_map_eval₂ _ A
