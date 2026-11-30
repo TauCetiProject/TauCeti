@@ -251,13 +251,12 @@ theorem exists_blockCocharacter_mul_map_mul_blockCocharacter (hK : K ≤ Ring.ja
     simpa only [f, u, u', Units.val_mul, GeneralLinearGroup.val_map_apply,
       GeneralLinearGroup.val_mk''] using
       map_of_pow_mul_eq_blockCocharacter_mul_mul_inv (L := L) hπ (a := a) (M := U)
-        fun i j h ↦ hU.blockTriangular (lt_of_not_ge fun h' ↦ h.not_ge (ha h'))
+        fun i j h ↦ hU.blockTriangular (ha.reflect_lt h)
   have hn' : f n' = (blockCocharacter b ϖ a')⁻¹ * f n * blockCocharacter b ϖ a' := Units.ext <| by
     simpa only [f, n, n', Units.val_mul, GeneralLinearGroup.val_map_apply,
       GeneralLinearGroup.val_mk'', blockCocharacter_neg, inv_inv] using
       map_of_pow_mul_eq_blockCocharacter_mul_mul_inv (L := L) hπ (a := -a') (M := N)
-        fun i j h ↦ hN.blockTriangular
-          (toDual_lt_toDual.mpr (lt_of_not_ge fun h' ↦ (neg_lt_neg_iff.mp h).not_ge (ha' h')))
+        fun i j h ↦ hN.blockTriangular (toDual_lt_toDual.mpr (ha'.reflect_lt (neg_lt_neg_iff.mp h)))
   -- The block diagonal factor commutes with the cocharacters.
   have hd : Commute (blockCocharacter b ϖ a) (f d) :=
     commute_blockCocharacter ((mem_leviSubgroup b).mpr fun i j hij ↦ by
