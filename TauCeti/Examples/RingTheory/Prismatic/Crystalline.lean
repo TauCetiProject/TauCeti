@@ -41,8 +41,13 @@ example (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p] :
 /-- The reduction of `(ℤ_[p], (p))` is `ZMod p`, through the reduction map `PadicInt.toZMod`. -/
 example : ∃ e : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal ≃+* ZMod p,
     ∀ x, e (Ideal.Quotient.mk _ x) = PadicInt.toZMod x :=
-  ⟨(Ideal.quotEquivOfEq (by rw [Prism.padicInt_ideal, PadicInt.maximalIdeal_eq_span_p])).trans
-    PadicInt.residueField, fun _ ↦ by rw [PadicInt.toZMod_eq_residueField_comp_residue]; rfl⟩
+  ⟨((Ideal.quotEquivOfEq (by rw [Prism.padicInt_ideal, IsLocalRing.ker_residue,
+      PadicInt.maximalIdeal_eq_span_p])).trans
+      (RingHom.quotientKerEquivOfSurjective IsLocalRing.residue_surjective)).trans
+    PadicInt.residueField, fun _ ↦ by
+    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+      RingHom.quotientKerEquivOfSurjective_apply_mk, PadicInt.toZMod_eq_residueField_comp_residue,
+      RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]⟩
 
 /-- In the reduction of `(ℤ_[p], (p))`, `p = 0`. -/
 example : (p : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = 0 := by
