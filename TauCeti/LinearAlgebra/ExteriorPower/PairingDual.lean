@@ -32,6 +32,9 @@ In top degree `n = r` for a module of constant rank `r` this is the identificati
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
+* `exteriorPower.subsingleton_linearMap_of_span_eq_top_of_card_lt`: linear maps out of, and in
+  particular the dual of, an exterior power of degree above the size of a finite spanning family
+  vanish.
 
 ## References
 
@@ -96,5 +99,14 @@ theorem pairingDualEquiv_ιMulti_ιMulti [Module.Finite R M] [Module.Projective 
     (φ : Fin n → Dual R M) (v : Fin n → M) :
     pairingDualEquiv R M n (ιMulti R n φ) (ιMulti R n v) = (Matrix.of fun i j ↦ φ j (v i)).det := by
   rw [coe_pairingDualEquiv, pairingDual_ιMulti_ιMulti]
+
+/-- **Linear maps out of a high exterior power vanish.** If `M` is spanned by a finite family `g`,
+then every linear map `⋀ⁿ M →ₗ[R] N` is zero once `n` exceeds the size of `g`; taking `N = R`, so
+is the dual of `⋀ⁿ M`. -/
+theorem subsingleton_linearMap_of_span_eq_top_of_card_lt {ι : Type*} [Finite ι] (g : ι → M)
+    (hg : Submodule.span R (Set.range g) = ⊤) {n : ℕ} (hn : Nat.card ι < n) :
+    Subsingleton (⋀[R]^n M →ₗ[R] N) :=
+  have := subsingleton_of_span_eq_top_of_card_lt g hg n hn
+  inferInstance
 
 end exteriorPower

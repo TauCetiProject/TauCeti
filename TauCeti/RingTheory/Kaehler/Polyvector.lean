@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 
 /-!
@@ -50,40 +51,37 @@ noncomputable def polyvectorPairing (n : ℕ) :
 variable {k A}
 
 /-- The pairing of pure wedges is the determinant of the pairings in degree one. -/
-lemma polyvectorPairing_ιMulti (n : ℕ) (derivs : Fin n → Derivation k A A)
+@[simp]
+lemma polyvectorPairing_ιMulti_ιMulti (n : ℕ) (derivs : Fin n → Derivation k A A)
     (forms : Fin n → Ω[A⁄k]) :
     polyvectorPairing k A n (exteriorPower.ιMulti A n derivs) (exteriorPower.ιMulti A n forms) =
       (Matrix.of fun i j ↦ (derivs j).liftKaehlerDifferential (forms i)).det := by
   rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.map_apply_ιMulti,
     exteriorPower.pairingDual_ιMulti_ιMulti]
-  rfl
+  simp only [Function.comp_apply, LinearEquiv.coe_coe, linearMapEquivDerivation_symm_apply]
 
 /-- On a wedge of differentials the pairing is the determinant of the derivation evaluations. -/
-lemma polyvectorPairing_ιMulti_D (n : ℕ) (derivs : Fin n → Derivation k A A) (a : Fin n → A) :
+lemma polyvectorPairing_ιMulti_ιMulti_D (n : ℕ) (derivs : Fin n → Derivation k A A)
+    (a : Fin n → A) :
     polyvectorPairing k A n (exteriorPower.ιMulti A n derivs)
       (exteriorPower.ιMulti A n (fun i ↦ D k A (a i))) =
       (Matrix.of fun i j ↦ derivs j (a i)).det := by
-  rw [polyvectorPairing_ιMulti]
-  simp only [Derivation.liftKaehlerDifferential_comp_D]
+  simp only [polyvectorPairing_ιMulti_ιMulti, Derivation.liftKaehlerDifferential_comp_D]
 
 variable (k A)
 
 /-- Polyvectors are the dual of differential forms when the Kähler module is finite projective. -/
 noncomputable def polyvectorPairingEquiv [Module.Finite A Ω[A⁄k]] [Module.Projective A Ω[A⁄k]]
     (n : ℕ) : Polyvector k A n ≃ₗ[A] Module.Dual A (⋀[A]^n Ω[A⁄k]) :=
-  LinearEquiv.ofBijective (polyvectorPairing k A n) <| by
-    let e : Module.Dual A Ω[A⁄k] ≃ₗ[A] Derivation k A A := linearMapEquivDerivation k A
-    have h : e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id := e.comp_symm
-    have hmap : Function.Bijective (exteriorPower.map n e.symm.toLinearMap) :=
-      ⟨exteriorPower.map_injective _ h, exteriorPower.map_surjective e.symm.surjective⟩
-    simpa only [polyvectorPairing, LinearMap.coe_comp, exteriorPower.coe_pairingDualEquiv, e] using
-      (exteriorPower.pairingDualEquiv A Ω[A⁄k] n).bijective.comp hmap
+  ((linearMapEquivDerivation k A).symm.exteriorPower n).trans
+    (exteriorPower.pairingDualEquiv A Ω[A⁄k] n)
 
 @[simp] lemma polyvectorPairingEquiv_apply
     [Module.Finite A Ω[A⁄k]] [Module.Projective A Ω[A⁄k]] (n : ℕ) (w : Polyvector k A n) :
     polyvectorPairingEquiv k A n w = polyvectorPairing k A n w := by
-  unfold polyvectorPairingEquiv
-  rfl
+  rw [polyvectorPairingEquiv, polyvectorPairing, LinearEquiv.trans_apply,
+    exteriorPower.coe_pairingDualEquiv, LinearMap.comp_apply, ← LinearEquiv.coe_coe,
+    LinearEquiv.exteriorPower_toLinearMap]
 
 /-- Under the degree-one identifications, the exterior pairing is the Kähler pairing. -/
 lemma polyvectorPairing_one (w : Polyvector k A 1) (z : ⋀[A]^1 Ω[A⁄k]) :
@@ -94,8 +92,8 @@ lemma polyvectorPairing_one (w : Polyvector k A 1) (z : ⋀[A]^1 Ω[A⁄k]) :
     (exteriorPower.oneEquiv A (Derivation k A A)).injective (by simp)
   have hz : exteriorPower.ιMulti A 1 (fun _ ↦ exteriorPower.oneEquiv A Ω[A⁄k] z) = z :=
     (exteriorPower.oneEquiv A Ω[A⁄k]).injective (by simp)
-  conv_lhs => rw [← hw, ← hz, polyvectorPairing_ιMulti, Matrix.det_fin_one]
-  rfl
+  conv_lhs => rw [← hw, ← hz, polyvectorPairing_ιMulti_ιMulti, Matrix.det_fin_one,
+    Matrix.of_apply]
 
 /-- Under the degree-zero identifications, the exterior pairing is scalar multiplication. -/
 lemma polyvectorPairing_zero (w : Polyvector k A 0) (z : ⋀[A]^0 Ω[A⁄k]) :
@@ -113,15 +111,7 @@ lemma polyvectorPairing_zero (w : Polyvector k A 0) (z : ⋀[A]^0 Ω[A⁄k]) :
         (exteriorPower.zeroEquiv A Ω[A⁄k] z • exteriorPower.ιMulti A 0 dz) := by rw [hw, hz]
     _ = _ := by
       rw [(polyvectorPairing k A 0).map_smul, LinearMap.smul_apply, map_smul,
-        polyvectorPairing_ιMulti, Matrix.det_fin_zero]
+        polyvectorPairing_ιMulti_ιMulti, Matrix.det_fin_zero]
       simp only [smul_eq_mul, mul_one]
-
-/-- The dual of differential forms vanishes above the size of a finite generating family. -/
-lemma subsingleton_dual_exteriorPower_of_span_eq_top_of_card_lt
-    {ι : Type*} [Finite ι] (g : ι → Ω[A⁄k])
-    (hg : Submodule.span A (Set.range g) = ⊤) {n : ℕ} (hn : Nat.card ι < n) :
-    Subsingleton (Module.Dual A (⋀[A]^n Ω[A⁄k])) := by
-  let := exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg n hn
-  infer_instance
 
 end KaehlerDifferential
