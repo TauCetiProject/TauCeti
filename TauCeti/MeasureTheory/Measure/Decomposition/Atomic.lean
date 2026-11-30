@@ -349,19 +349,17 @@ theorem exists_countable_isAtom_noAtoms_restrict_compl (μ : Measure X) [SFinite
   have hDm (n : ℕ) : MeasurableSet (D n) :=
     MeasurableSet.disjointed (fun k ↦ (hBa k).measurableSet) n
   have hae : ⋃₀ (D '' {n | μ (D n) ≠ 0}) =ᵐ[μ] ⋃₀ range B := by
-    rw [sUnion_range, ← iUnion_disjointed, sUnion_image, ae_eq_set,
-      sdiff_eq_empty.2 (iUnion₂_subset fun n _ ↦ subset_iUnion D n), measure_empty, iUnion_sdiff]
-    refine ⟨rfl, measure_iUnion_null fun n ↦ ?_⟩
+    rw [sUnion_range, ← iUnion_disjointed, sUnion_image]
+    -- Piecewise, only the null pieces are dropped.
+    refine Filter.EventuallyEqSet.countable_iUnion fun n ↦ ?_
     by_cases hn : μ (D n) = 0
-    · exact measure_mono_null sdiff_subset hn
-    · rw [sdiff_eq_empty.2 (subset_biUnion_of_mem (u := D) (s := {n | μ (D n) ≠ 0}) hn),
-        measure_empty]
+    · simpa [hn] using (ae_eq_empty.2 hn).symm
+    · simp [hn, D]
   refine ⟨D '' {n | μ (D n) ≠ 0}, (to_countable _).image D, ?_, ?_, ?_⟩
   · rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
     exact disjoint_disjointed B fun h ↦ hij (h ▸ rfl)
   · rintro _ ⟨n, hn, rfl⟩
-    exact (hBa n).of_subset (disjointed_subset B n) (hDm n)
-      (((hBa n).measure_eq_zero_or_eq' _ (disjointed_subset B n) (hDm n)).resolve_left hn)
+    exact (hBa n).of_subset (disjointed_subset B n) (hDm n) hn
   · rwa [restrict_congr_set hae.compl]
 
 end MeasureTheory.Measure

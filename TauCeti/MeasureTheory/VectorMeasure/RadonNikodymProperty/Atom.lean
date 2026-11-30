@@ -22,7 +22,7 @@ has the Radon–Nikodým property with respect to `μ.restrict A`.
 By locality of the Radon–Nikodým property (`TauCeti.hasRNPWith_iff_forall_restrict`), countably many
 finite-mass atoms never obstruct it: for a Banach space `X`, the property with respect to `μ` is the
 property with respect to the restriction of `μ` to the complement of their union
-(`TauCeti.hasRNPWith_iff_restrict_compl_sUnion_isAtom`). In particular every Banach space has the
+(`TauCeti.hasRNPWith_iff_restrict_compl_sUnion_of_isAtom`). In particular every Banach space has the
 property with respect to a measure carried by countably many finite-mass atoms
 (`TauCeti.hasRNPWith_of_isAtom`). Choosing the atoms with
 `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`, whose atoms have finite mass
@@ -38,7 +38,7 @@ nonzero vector `x` gives the nonzero vector measure `B ↦ μ(A)⁻¹ μ(B ∩ A
   finite-mass atom.
 * `MeasureTheory.Measure.IsAtom.hasRNPWith_restrict`: every Banach space has the Radon–Nikodým
   property with respect to the restriction of `μ` to a finite-mass atom.
-* `TauCeti.hasRNPWith_iff_restrict_compl_sUnion_isAtom`: countably many finite-mass atoms may be
+* `TauCeti.hasRNPWith_iff_restrict_compl_sUnion_of_isAtom`: countably many finite-mass atoms may be
   removed.
 * `TauCeti.hasRNPWith_of_isAtom`: every Banach space has the Radon–Nikodým property with respect
   to a measure carried by countably many finite-mass atoms.
@@ -75,21 +75,18 @@ theorem eq_withDensityᵥ_restrict (hA : μ.IsAtom A) (hfin : μ A ≠ ∞) {m :
   rw [withDensityᵥ_apply (integrable_const _) hB, setIntegral_const, measureReal_restrict_apply hB]
   rcases hA.measure_eq_zero_or_eq' (B ∩ A) inter_subset_right (hB.inter hA.measurableSet) with h | h
   · -- `B` meets `A` in a null set, so both sides vanish.
-    rw [measureReal_def, h, ENNReal.toReal_zero, zero_smul, ← eNorm_eq_zero, ← nonpos_iff_eq_zero]
-    exact (m.eNorm_measure_le_variation B).trans (hvar hB h).le
+    rw [measureReal_def, h, ENNReal.toReal_zero, zero_smul]
+    exact (VectorMeasure.variation_apply_eq_zero hB).1 (hvar hB h) B subset_rfl hB
   · -- `B` contains almost all of `A`, so `m B = m (B ∩ A) = m A`.
     have hμA : μ.real A ≠ 0 := (measureReal_ne_zero_iff hfin).2 hA.measure_ne_zero
-    have hdiff : μ (A \ (B ∩ A)) = 0 := by
-      rw [measure_sdiff inter_subset_right (hB.inter hA.measurableSet).nullMeasurableSet
-        (h ▸ hfin), h, tsub_self]
-    rw [measureReal_def, h, ← measureReal_def, smul_inv_smul₀ hμA,
-      ← VectorMeasure.apply_sdiff_of_variation_eq_zero hB hA.measurableSet.compl
-        (hvar hA.measurableSet.compl (by rw [compl_inter_self, measure_empty])),
-      ← VectorMeasure.apply_sdiff_of_variation_eq_zero hA.measurableSet
-        (hA.measurableSet.diff (hB.inter hA.measurableSet))
-        (hvar (hA.measurableSet.diff (hB.inter hA.measurableSet))
-          (measure_mono_null inter_subset_left hdiff)),
-      sdiff_sdiff_cancel_left inter_subset_right, Set.sdiff_compl]
+    have hdiff : μ (A \ B) = 0 := by
+      rw [← sdiff_inter_self_eq_sdiff, measure_sdiff inter_subset_right
+        (hB.inter hA.measurableSet).nullMeasurableSet (h ▸ hfin), h, tsub_self]
+    rw [measureReal_def, h, ← measureReal_def, smul_inv_smul₀ hμA]
+    -- `B` and `A` differ by a set on which `m` has zero variation.
+    refine VectorMeasure.apply_eq_of_ae_eq hB hA.measurableSet (ae_eq_set.2 ⟨?_, ?_⟩)
+    · exact hvar (hB.diff hA.measurableSet) (by rw [sdiff_inter_self, measure_empty])
+    · exact hvar (hA.measurableSet.diff hB) (measure_mono_null inter_subset_left hdiff)
 
 /-- Every Banach space has the Radon–Nikodým property with respect to the restriction of `μ` to a
 finite-mass atom. -/
@@ -106,7 +103,7 @@ namespace TauCeti
 /-- **Atoms do not obstruct the Radon–Nikodým property.** For countably many finite-mass atoms of
 `μ`, a Banach space has the Radon–Nikodým property with respect to `μ` exactly when it has it with
 respect to the restriction of `μ` to the complement of their union. -/
-theorem hasRNPWith_iff_restrict_compl_sUnion_isAtom {𝒜 : Set (Set S)} (h𝒜 : 𝒜.Countable)
+theorem hasRNPWith_iff_restrict_compl_sUnion_of_isAtom {𝒜 : Set (Set S)} (h𝒜 : 𝒜.Countable)
     (hatom : ∀ A ∈ 𝒜, μ.IsAtom A) (hfin : ∀ A ∈ 𝒜, μ A ≠ ∞) :
     HasRNPWith X μ ↔ HasRNPWith X (μ.restrict (⋃₀ 𝒜)ᶜ) := by
   have hU : MeasurableSet (⋃₀ 𝒜) := .sUnion h𝒜 fun A hA ↦ (hatom A hA).measurableSet
@@ -135,7 +132,7 @@ theorem hasRNPWith_iff_restrict_compl_sUnion_isAtom {𝒜 : Set (Set S)} (h𝒜 
 many finite-mass atoms. -/
 theorem hasRNPWith_of_isAtom {𝒜 : Set (Set S)} (h𝒜 : 𝒜.Countable) (hatom : ∀ A ∈ 𝒜, μ.IsAtom A)
     (hfin : ∀ A ∈ 𝒜, μ A ≠ ∞) (hμ : μ (⋃₀ 𝒜)ᶜ = 0) : HasRNPWith X μ := by
-  rw [hasRNPWith_iff_restrict_compl_sUnion_isAtom h𝒜 hatom hfin, Measure.restrict_eq_zero.2 hμ]
+  rw [hasRNPWith_iff_restrict_compl_sUnion_of_isAtom h𝒜 hatom hfin, Measure.restrict_eq_zero.2 hμ]
   exact hasRNPWith_zero
 
 end TauCeti

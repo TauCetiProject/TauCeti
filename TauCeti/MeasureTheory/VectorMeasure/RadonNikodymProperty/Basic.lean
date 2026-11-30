@@ -219,9 +219,7 @@ vector measure whose variation vanishes is the zero measure. -/
 theorem hasRNPWith_zero : HasRNPWith X (0 : Measure S) := by
   refine hasRNPWith_def.2 fun m _ hac => ⟨0, integrable_zero _ _ _, ?_⟩
   rw [Measure.absolutelyContinuous_zero_iff] at hac
-  ext A _
-  rw [withDensityᵥ_zero, zero_apply, ← eNorm_eq_zero, ← nonpos_iff_eq_zero]
-  exact (m.eNorm_measure_le_variation A).trans (by simp [hac])
+  rw [VectorMeasure.variation_eq_zero.1 hac, withDensityᵥ_zero]
 
 /-- **Locality of the Radon–Nikodým property.** For a countable measurable cover `T` of the space,
 the Radon–Nikodým property with respect to `μ` holds exactly when it holds with respect to each

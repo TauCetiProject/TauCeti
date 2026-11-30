@@ -212,17 +212,16 @@ theorem IsAtom.measure_ne_top {s : Set X} [SigmaFinite (μ.restrict s)] (hs : μ
 of `μ`. -/
 theorem isAtom_restrict_iff_of_subset {s t : Set X} (hst : s ⊆ t) :
     (μ.restrict t).IsAtom s ↔ μ.IsAtom s := by
-  have key : ∀ u ⊆ s, MeasurableSet u → μ.restrict t u = μ u := fun u hus hu ↦ by
-    rw [restrict_apply hu, inter_eq_left.2 (hus.trans hst)]
   simp only [isAtom_iff]
-  refine and_congr_right fun hs ↦ ?_
-  rw [key s subset_rfl hs]
-  refine and_congr_right fun _ ↦ forall₂_congr fun u hus ↦ imp_congr_right fun hu ↦ ?_
-  rw [key u hus hu]
+  refine and_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ hst]
+  refine and_congr_right fun _ ↦ forall₂_congr fun u hus ↦ imp_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ (hus.trans hst)]
 
-/-- A measurable subset of an atom that carries the full mass of the atom is an atom. -/
+/-- A measurable subset of positive mass of an atom is an atom. -/
 theorem IsAtom.of_subset {s t : Set X} (hs : μ.IsAtom s) (hts : t ⊆ s) (ht : MeasurableSet t)
-    (hμ : μ t = μ s) : μ.IsAtom t := by
+    (ht₀ : μ t ≠ 0) : μ.IsAtom t := by
+  have hμ : μ t = μ s := (hs.measure_eq_zero_or_eq' t hts ht).resolve_left ht₀
   refine ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
   rw [hμ]
   exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu
@@ -233,8 +232,9 @@ theorem IsAtom.inter_of_restrict {s t : Set X} (hs : (μ.restrict t).IsAtom s)
     (ht : MeasurableSet t) : μ.IsAtom (s ∩ t) := by
   refine (isAtom_restrict_iff_of_subset inter_subset_right).1
     (hs.of_subset inter_subset_left (hs.measurableSet.inter ht) ?_)
-  rw [restrict_apply (hs.measurableSet.inter ht), restrict_apply hs.measurableSet, inter_assoc,
-    inter_self]
+  rw [restrict_apply (hs.measurableSet.inter ht), inter_assoc, inter_self,
+    ← restrict_apply hs.measurableSet]
+  exact hs.measure_ne_zero
 
 /-- **A finite-mass atom does not split a set.** Almost every point of a finite-mass atom `s` lies
 in a given null-measurable set `U`, or almost every point of `s` lies outside `U`. -/
