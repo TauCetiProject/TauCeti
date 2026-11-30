@@ -101,10 +101,6 @@ namespace Solution
 
 variable {Ω} (U : Ω.Solution)
 
-@[simp]
-theorem toHom_item (k : Fin Ω.numItems) : U.toHom (Ω.item k) = FreeGroup.mk (U.word k) := by
-  rw [item, CoordGroup.genericPoint_apply, U.toHom_inr_of]
-
 /-- The homomorphism of a solution sends the image of a word to the element of `F(A)` represented
 by the word obtained by substituting the words of the solution for the items. -/
 @[simp]
