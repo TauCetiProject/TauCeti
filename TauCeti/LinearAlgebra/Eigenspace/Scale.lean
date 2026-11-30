@@ -27,6 +27,7 @@ it is the functional calculus `F(N)` of the diagonalizable operator `N`.
 
 ## Main results
 
+* `Module.Basis.scale_comp`: composing two scalings multiplies their scaling functions pointwise.
 * `Module.Basis.scale_apply_of_eigenvector`: on an eigenvector of eigenvalue `μ` of an operator
   diagonal in `b` with eigenvalues `ν`, `b.scale ν F` acts by `F μ`.
 * `Module.Basis.equiv_isUnitSMul_apply`: when `F` is nonzero at every eigenvalue, `b.scale ν F` is
@@ -50,6 +51,12 @@ noncomputable def scale (F : k → k) : L →ₗ[K] L :=
 theorem scale_apply_basis (F : k → k) (i : ι) :
     b.scale ν F (b i) = algebraMap k K (F (ν i)) • b i :=
   b.constr_basis K _ i
+
+/-- Composing two scalings of `b` multiplies their scaling functions pointwise. -/
+@[simp]
+theorem scale_comp (F G : k → k) :
+    (b.scale ν G).comp (b.scale ν F) = b.scale ν fun t ↦ G t * F t :=
+  b.ext fun i ↦ by simp [smul_smul, map_mul, mul_comm]
 
 /-- On an eigenvector of eigenvalue `μ` of an operator `N` diagonal in `b` with eigenvalues `ν`,
 `b.scale ν F` acts by `F μ`. -/

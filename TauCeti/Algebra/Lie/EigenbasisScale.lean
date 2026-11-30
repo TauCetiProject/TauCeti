@@ -30,6 +30,8 @@ eigenvalue `s` by `F s` preserves brackets. For a complex Lie algebra and nonzer
 
 * `Module.Basis.scale_lie`: the scaling of an eigenbasis of a bracket-preserving endomorphism by a
   multiplicative function of the eigenvalues preserves brackets.
+* `Module.Basis.scale_leibniz`: the scaling of an eigenbasis of a bracket-preserving endomorphism
+  by a function turning products of eigenvalues into sums satisfies the Leibniz rule.
 * `Module.Basis.sqrtAbsLieEquiv_apply_of_eigenvector` and
   `Module.Basis.sqrtAbsLieEquiv_symm_apply_of_eigenvector`: `sqrtAbsLieEquiv` and its inverse act
   on an eigenvector of eigenvalue `μ` by `√|μ|` and `(√|μ|)⁻¹`.
@@ -70,6 +72,39 @@ theorem scale_lie (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (F : k → k)
   | zero => simp
   | add x x' _ _ hx hx' => rw [add_lie, map_add, hx, hx', map_add, add_lie]
   | smul a x _ hx => rw [smul_lie, map_smul, hx, map_smul, smul_lie]
+
+/-- **Scaling an eigenbasis of a bracket-preserving endomorphism by a function additive on
+eigenvalue products gives a Lie derivation.** If `b` is a basis of eigenvectors of a
+bracket-preserving `N` with eigenvalues `ν` and `F (ν i * ν j) = F (ν i) + F (ν j)` for all
+`i, j`, then `b.scale ν F` satisfies the Leibniz rule. -/
+theorem scale_leibniz (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (F : k → k)
+    (hF : ∀ i j, F (ν i * ν j) = F (ν i) + F (ν j)) (x y : L) :
+    b.scale ν F ⁅x, y⁆ = ⁅x, b.scale ν F y⁆ - ⁅y, b.scale ν F x⁆ := by
+  have hx : x ∈ Submodule.span K (Set.range b) := b.mem_span x
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨i, rfl⟩ := hx
+    have hy : y ∈ Submodule.span K (Set.range b) := b.mem_span y
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨j, rfl⟩ := hy
+      have hv : N ⁅b i, b j⁆ = algebraMap k K (ν i * ν j) • ⁅b i, b j⁆ := by
+        rw [hN, hb, hb, smul_lie, lie_smul, smul_smul, map_mul]
+      rw [b.scale_apply_of_eigenvector ν hb F hv, scale_apply_basis, scale_apply_basis, hF i j,
+        map_add, add_smul, lie_smul, lie_smul, ← lie_skew (b j) (b i), smul_neg,
+        sub_neg_eq_add, add_comm]
+    | zero => simp
+    | add y y' _ _ hy hy' =>
+      rw [lie_add, map_add, hy, hy', map_add, lie_add, add_lie]
+      abel
+    | smul a y _ hy =>
+      rw [lie_smul, map_smul, hy, map_smul, lie_smul, smul_lie, smul_sub]
+  | zero => simp
+  | add x x' _ _ hx hx' =>
+    rw [add_lie, map_add, hx, hx', map_add, add_lie, lie_add]
+    abel
+  | smul a x _ hx =>
+    rw [smul_lie, map_smul, hx, map_smul, smul_lie, lie_smul, smul_sub]
 
 end ScaleLie
 
