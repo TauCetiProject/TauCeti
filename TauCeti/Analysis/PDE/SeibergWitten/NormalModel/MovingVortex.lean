@@ -548,7 +548,6 @@ theorem starProjection_pairedBaseCoupling_fderiv_normalizedVortex
         (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)) := by
   set x := Vortex.normalizedVortex (σ w)
   have hxc : ContDiff ℝ ∞ x := Vortex.contDiff_normalizedVortex (σ w)
-  have hP := memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ
   set K := (Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
     (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
@@ -557,15 +556,9 @@ theorem starProjection_pairedBaseCoupling_fderiv_normalizedVortex
   rw [← Vortex.range_gaugeFixedKernelToLp hxc fun i n _ ↦
     Vortex.exists_bound_iteratedFDeriv_normalizedVortex hm (σ w) i n] at hv
   obtain ⟨y, rfl⟩ := hv
-  -- Pairing an `L²` class with the class of `y` integrates its representative against `y`.
-  have hpair (F : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ))
-      {f : ℂ → EuclideanSpace ℝ (Fin 4)} (hF : F =ᵐ[volume] f) :
-      ⟪F, Vortex.gaugeFixedKernelToLp x y⟫ =
-        ∫ z, ⟪f z, (y : ℂ → EuclideanSpace ℝ (Fin 4)) z⟫ := by
-    rw [L2.inner_def]
-    exact integral_congr_ae (hF.mp ((Vortex.coeFn_gaugeFixedKernelToLp y).mono
-      fun z h₁ h₂ ↦ by simp only [h₁, h₂]))
-  rw [inner_sub_left, hpair _ hP.coeFn_toLp, hpair _ (Vortex.coeFn_gaugeFixedKernelToLp K),
+  rw [inner_sub_left, Vortex.gaugeFixedKernelToLp_apply K,
+    L2.toLp_inner_of_ae_eq _ (Vortex.coeFn_gaugeFixedKernelToLp y),
+    L2.toLp_inner_of_ae_eq _ (Vortex.coeFn_gaugeFixedKernelToLp y),
     integral_inner_pairedBaseCoupling_fderiv_normalizedVortex hm hσ y.property, sub_self]
 
 /-- **The kernel component of the defect of the moving normalized vortices vanishes exactly when
