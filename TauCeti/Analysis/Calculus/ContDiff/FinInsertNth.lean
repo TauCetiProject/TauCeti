@@ -46,8 +46,8 @@ variable {𝕜' : Type*} [NormedDivisionRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
 /-- The homogeneous-ratio map `z ↦ (w (j.succAbove k) / w j)_k`, where `w = Fin.insertNth i c z`
 inserts the constant coordinate `c` in position `i`, is `C^r` over `𝕜` on the set where
 `w j ≠ 0`. The coordinates may lie in any normed division algebra `𝕜'` over `𝕜`, such as `ℂ` or
-the quaternions over `ℝ`. For `𝕜' = 𝕜` and `c = 1` these maps are the transition maps between the
-standard affine charts of projective space. -/
+the quaternions over `ℝ`. For `c = 1` these maps are the transition maps between the standard
+affine charts of projective space over `𝕜'`, for instance over `𝕜`, `ℂ` or the quaternions. -/
 theorem contDiffOn_insertNth_div (i j : Fin (n + 1)) (c : 𝕜') :
     ContDiffOn 𝕜 r
       (fun z : Fin n → 𝕜' ↦ fun k ↦
