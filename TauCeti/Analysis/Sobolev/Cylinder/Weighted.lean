@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Weighted estimates for invertible first-order operators on the cylinder
@@ -76,14 +77,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### Multiplication by a weight -/
 
-/-- A first-order coefficient applied to the jet of `w(s) ξ` is `w` times its value on the jet of
-`ξ`, plus `w'` times its value on the value of `ξ` placed in the `s`-derivative slot. -/
-private theorem apply_cutoffCoeff_eq (L : V × V × V →L[ℝ] W) (w : ℝ → ℝ) (z : ℝ × ℝ)
-    (v : V × V × V) :
-    L (cutoffCoeff V w z v) = w z.1 • L v + deriv w z.1 • L (0, v.1, 0) := by
-  simp only [cutoffCoeff_def, add_apply, smul_apply,
-    ContinuousLinearMap.id_apply, sSlot_apply, map_add, map_smul]
-
 /-- If `|w'| ≤ δ w` at a point, the jet `w v` is controlled by the jet of `w ξ`:
 `‖w v‖ ≤ (1 + δ) ‖cutoffCoeff V w z v‖`. -/
 private theorem norm_smul_le_mul_norm_cutoffCoeff {w : ℝ → ℝ} {δ : ℝ} (hδ : 0 ≤ δ)
@@ -126,8 +119,8 @@ private theorem norm_jetOperator_cutoffL_sub_le (hM : MemLp M ∞ stripMeasure) 
         jetOperator p stripMeasure (fun z ↦ w z.1 • M z) (y : Lp (V × V × V) p stripMeasure)‖ ≤
       δ * lpNorm M ∞ stripMeasure * ‖cutoffL p hw hwB hw'B y‖ := by
   have hwM : MemLp (fun z ↦ w z.1 • M z) ∞ stripMeasure :=
-    (memLp_top_of_bound (hw.continuous.comp continuous_fst).aestronglyMeasurable B
-      (ae_of_all _ fun z ↦ by simpa using hwB z.1)).smul hM
+    (memLp_top_comp_fst hw.continuous.aestronglyMeasurable
+      (ae_of_all _ fun s ↦ by simpa using hwB s)).smul hM
   rw [← Submodule.norm_coe (cutoffL p hw hwB hw'B y)]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [Lp.coeFn_sub (jetOperator p stripMeasure M
@@ -138,7 +131,7 @@ private theorem norm_jetOperator_cutoffL_sub_le (hM : MemLp M ∞ stripMeasure) 
     ae_le_lpNorm_exponent_top hM] with z h₁ h₂ h₃ h₄ h₅
   set v := (y : Lp (V × V × V) p stripMeasure) z
   have h₀ : ‖((0 : V), v.1, (0 : V))‖ ≤ ‖v.1‖ := by simp [Prod.norm_def]
-  rw [h₁, Pi.sub_apply, h₂, h₃, h₄, smul_apply, apply_cutoffCoeff_eq, add_sub_cancel_left]
+  rw [h₁, Pi.sub_apply, h₂, h₃, h₄, smul_apply, (M z).apply_cutoffCoeff, add_sub_cancel_left]
   calc ‖deriv w z.1 • M z (0, v.1, 0)‖ = |deriv w z.1| * ‖M z (0, v.1, 0)‖ := by
         rw [norm_smul, Real.norm_eq_abs]
     _ ≤ (δ * |w z.1|) * (lpNorm M ∞ stripMeasure * ‖v.1‖) := by
@@ -278,8 +271,8 @@ private theorem norm_jetOperator_smul_le (hM : MemLp M ∞ stripMeasure) {w : �
     (h : ∀ᵐ z ∂stripMeasure, 1 < w z.1 → jetOperator p stripMeasure M y z = 0) :
     ‖jetOperator p stripMeasure (fun z ↦ w z.1 • M z) y‖ ≤ ‖jetOperator p stripMeasure M y‖ := by
   have hwM : MemLp (fun z ↦ w z.1 • M z) ∞ stripMeasure :=
-    (memLp_top_of_bound (hw.comp continuous_fst).aestronglyMeasurable B
-      (ae_of_all _ fun z ↦ by simpa using hwB z.1)).smul hM
+    (memLp_top_comp_fst hw.aestronglyMeasurable
+      (ae_of_all _ fun s ↦ by simpa using hwB s)).smul hM
   rw [← one_mul ‖jetOperator p stripMeasure M y‖]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [coeFn_jetOperator hwM y, coeFn_jetOperator hM y, h] with z h₁ h₂ h₃

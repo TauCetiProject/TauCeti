@@ -36,9 +36,10 @@ The same domination pushes integrals over balls forward along a Lipschitz map:
 
 For `p = ∞` no bound on the pushforward is needed: precomposition with a quasi-measure-preserving
 map, such as the projection `Prod.fst` from a product of σ-finite measures, preserves `L^∞`
-(`MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`). Conversely, pushing forward along
-`f ∈ Lᵖ(μ)` makes the identity lie in `Lᵖ(μ.map f)` on any Borel pseudometrizable codomain, with
-no separability assumption (`MeasureTheory.MemLp.id_map`).
+(`MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`). For an arbitrary measure on a product, a
+bounded function of the first coordinate is still in `L^∞` (`MeasureTheory.memLp_top_comp_fst`).
+Conversely, pushing forward along `f ∈ Lᵖ(μ)` makes the identity lie in `Lᵖ(μ.map f)` on any Borel
+pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp.id_map`).
 
 ## Main declarations
 
@@ -54,6 +55,8 @@ no separability assumption (`MeasureTheory.MemLp.id_map`).
   sending `s` into a measurable set `t` satisfies `‖g ∘ f‖_{Lᵖ(s)} ≤ ‖g‖_{Lᵖ(t)}`.
 * `MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`: precomposition with a
   quasi-measure-preserving map preserves `L^∞`.
+* `MeasureTheory.memLp_top_comp_fst`: for any measure on a product, a bounded function of the
+  first coordinate is in `L^∞`.
 * `MeasureTheory.MemLp.id_map`: if `f ∈ Lᵖ(μ)` takes values in a Borel pseudometrizable space,
   then `id ∈ Lᵖ(μ.map f)`.
 * `ContinuousLinearMap.eLpNorm_comp_le`: postcomposition with a continuous semilinear map scales
@@ -130,6 +133,15 @@ theorem MemLp.comp_quasiMeasurePreserving_top (hg : MemLp g ∞ ν)
   rw [memLp_iff, eLpNorm_exponent_top hgm] at hg
   rw [memLp_iff, eLpNorm_exponent_top (hgm.comp_quasiMeasurePreserving hf)]
   exact (eLpNormEssSup_le_of_ae_eNorm_bound (hf.ae ae_le_eLpNormEssSup)).trans_lt hg
+
+/-- **Bounded functions of the first coordinate are in `L^∞`.** For every measure `μ` on a
+product, if `g` is almost everywhere strongly measurable and bounded by `C` for the first
+marginal `μ.map Prod.fst`, then `(x, y) ↦ g x` lies in `L^∞(μ)`. -/
+theorem memLp_top_comp_fst {E : Type*} [NormedAddCommGroup E] {μ : Measure (α × β)}
+    {g : α → E} (hg : AEStronglyMeasurable g (μ.map Prod.fst)) {C : ℝ}
+    (hC : ∀ᵐ x ∂μ.map Prod.fst, ‖g x‖ ≤ C) : MemLp (fun z ↦ g z.1) ∞ μ :=
+  memLp_top_of_bound (hg.comp_measurable measurable_fst) C
+    (ae_of_ae_map measurable_fst.aemeasurable hC)
 
 /-- **Pushforward into `Lᵖ` of the law.** If `f` lies in `Lᵖ(μ)` with values in a Borel
 pseudometrizable space, then the identity lies in `Lᵖ(μ.map f)`. No separability assumption on the
