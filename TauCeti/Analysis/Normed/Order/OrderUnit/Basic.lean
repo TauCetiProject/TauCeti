@@ -609,15 +609,10 @@ theorem isOrderUnitNorm_boundedContinuousFunction_one {K : Type*} [TopologicalSp
 the constant function `1`. -/
 theorem isOrderUnitNorm_continuousMap_one {K : Type*} [TopologicalSpace K] [CompactSpace K]
     [Nonempty K] : IsOrderUnitNorm (1 : C(K, ℝ)) := by
-  have h1 : (ContinuousMap.linearIsometryBoundedOfCompact K ℝ ℝ).symm (1 : K →ᵇ ℝ) = 1 :=
-    ContinuousMap.ext fun _ => by
-      rw [ContinuousMap.linearIsometryBoundedOfCompact_symm_apply,
-        BoundedContinuousFunction.coe_toContinuousMap, FunLike.coe_one, ContinuousMap.coe_one]
+  have h1 : (ContinuousMap.linearIsometryBoundedOfCompact K ℝ ℝ).symm (1 : K →ᵇ ℝ) = 1 := by
+    ext; simp
   simpa [h1] using (isOrderUnitNorm_boundedContinuousFunction_one (K := K)).map_linearIsometryEquiv
     (ContinuousMap.linearIsometryBoundedOfCompact K ℝ ℝ).symm fun f g => by
-      rw [ContinuousMap.linearIsometryBoundedOfCompact_symm_apply,
-        ContinuousMap.linearIsometryBoundedOfCompact_symm_apply, ContinuousMap.le_def,
-        BoundedContinuousFunction.coe_toContinuousMap,
-        BoundedContinuousFunction.coe_toContinuousMap, BoundedContinuousFunction.le_def]
+      simp [ContinuousMap.le_def, BoundedContinuousFunction.le_def]
 
 end TauCeti

@@ -58,13 +58,6 @@ section CStarStates
 
 variable (A : Type*) [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-private theorem ofReal_re_apply_of_mem_stateSpace {ψ : WeakDual ℂ A}
-    (hψ : ψ ∈ TauCeti.stateSpace A) {a : A} (ha : IsSelfAdjoint a) :
-    ((ψ a).re : ℂ) = ψ a := by
-  have him : (ψ a).im = 0 := by
-    simpa using RCLike.conj_eq_iff_im.1 (isSelfAdjoint_apply_of_mem_stateSpace hψ ha).star_eq
-  exact Complex.ext rfl him.symm
-
 private def cstarStateRestrict (ψ : TauCeti.stateSpace A) :
     OrderUnit.stateSpace (1 : selfAdjoint A) :=
   let f : selfAdjoint A →L[ℝ] ℝ :=
@@ -81,8 +74,8 @@ private def cstarStateRestrict (ψ : TauCeti.stateSpace A) :
       have hle : ψ.val (a : A) ≤ ψ.val (b : A) :=
         WeakDual.monotone_toStrongDual_of_map_nonneg
           (fun _ => TauCeti.map_nonneg_of_mem_stateSpace ψ.property) hab
-      rw [← ofReal_re_apply_of_mem_stateSpace A ψ.property a.property,
-        ← ofReal_re_apply_of_mem_stateSpace A ψ.property b.property, Complex.real_le_real] at hle
+      rw [← ofReal_re_apply_of_mem_stateSpace ψ.property a.property,
+        ← ofReal_re_apply_of_mem_stateSpace ψ.property b.property, Complex.real_le_real] at hle
       simpa [hf] using hle,
     by simp [hf, TauCeti.map_one_of_mem_stateSpace ψ.property]⟩⟩
 
@@ -142,8 +135,8 @@ def cstarStateSpaceHomeomorph :
       simpa only [map_add, map_smul, smul_eq_mul] using
         congrArg ψ.val (realPart_add_I_smul_imaginaryPart a).symm
     simp only [cstarStateExtend_apply, cstarStateRestrict_apply,
-      ofReal_re_apply_of_mem_stateSpace A ψ.property (ℜ a).property,
-      ofReal_re_apply_of_mem_stateSpace A ψ.property (ℑ a).property, hdecomp]
+      ofReal_re_apply_of_mem_stateSpace ψ.property (ℜ a).property,
+      ofReal_re_apply_of_mem_stateSpace ψ.property (ℑ a).property, hdecomp]
   right_inv φ := by
     apply Subtype.ext
     apply DFunLike.ext

@@ -78,17 +78,20 @@ theorem exists_extension_norm_eq (i : E →ₗᵢ[𝕜] F) (f : StrongDual 𝕜 
       ⟨f.toLinearMap, hker⟩
   have hf₀_apply (x : E) : f₀ (i.toLinearMap.rangeRestrict x) = f x :=
     LinearMap.equivOfSurjective_apply _ hker
+  have norm_rangeRestrict_apply (x : E) : ‖i.toLinearMap.rangeRestrict x‖ = ‖x‖ := by
+    rw [← Submodule.norm_coe, LinearMap.codRestrict_apply, LinearIsometry.coe_toLinearMap,
+      i.norm_map]
   let f' : StrongDual 𝕜 i.toLinearMap.range := f₀.mkContinuous ‖f‖ fun y ↦ by
     obtain ⟨x, rfl⟩ := i.toLinearMap.surjective_rangeRestrict y
-    rw [hf₀_apply]
-    exact (f.le_opNorm x).trans_eq (by rw [← i.norm_map]; rfl)
+    rw [hf₀_apply, norm_rangeRestrict_apply]
+    exact f.le_opNorm x
   have hnorm' : ‖f'‖ = ‖f‖ := by
     refine le_antisymm (f'.mkContinuous_norm_le (norm_nonneg f) _) ?_
     refine f.opNorm_le_bound (norm_nonneg f') fun x ↦ ?_
     calc
       ‖f x‖ = ‖f' (i.toLinearMap.rangeRestrict x)‖ := by simp [f', hf₀_apply]
       _ ≤ ‖f'‖ * ‖i.toLinearMap.rangeRestrict x‖ := f'.le_opNorm _
-      _ = ‖f'‖ * ‖x‖ := by rw [show ‖i.toLinearMap.rangeRestrict x‖ = ‖i x‖ from rfl, i.norm_map]
+      _ = ‖f'‖ * ‖x‖ := by rw [norm_rangeRestrict_apply]
   obtain ⟨g, hg, hnorm⟩ := _root_.exists_extension_norm_eq i.toLinearMap.range f'
   refine ⟨g, ?_, hnorm.trans hnorm'⟩
   ext x
