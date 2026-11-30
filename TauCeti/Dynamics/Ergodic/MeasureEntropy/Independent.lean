@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.InformationTheory.PartitionEntropy.Independence
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+import TauCeti.MeasureTheory.MeasurableSpace.Sum
 
 /-!
 # Entropy rate of a label with independent iterates
@@ -33,6 +35,8 @@ independent of `a ∘ T^[n]`, and these independences combine into independence 
   `a ∘ T^[k]` are independent, `H(join_n a) = n * H(a)`.
 * `TauCeti.partitionEntropyRate_of_iIndepFun`: if the labels `a ∘ T^[k]` are independent, the
   rate of `a` is its entropy.
+* `TauCeti.countablePartitionEntropy_le_measureEntropy_of_iIndepFun`: system entropy also
+  bounds the label entropy, including for infinite label entropy.
 * `TauCeti.iIndepFun_of_forall_countablePartitionEntropy_iteratedPartitionLabel_eq`: for a label
   with finitely many values, `H(join_n a) = n * H(a)` for all `n` forces the labels `a ∘ T^[k]` to
   be independent.
@@ -97,6 +101,62 @@ theorem partitionEntropyRate_of_iIndepFun (hT : MeasurePreserving T μ μ) (ha :
     partitionEntropyRate μ T a = countablePartitionEntropy μ a :=
   partitionEntropyRate_eq_of_forall
     (countablePartitionEntropy_iteratedPartitionLabel_of_iIndepFun hT ha hind)
+
+omit [Countable ι] in
+/-- The entropy obtained from the singleton fibers of a measurable label with independent
+iterates is at most the system entropy, even when the label space is uncountable or the singleton
+entropies have infinite sum. -/
+theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
+    (hind : iIndepFun (fun k x ↦ a (T^[k] x)) μ) :
+    countablePartitionEntropy μ a ≤ measureEntropy μ T := by
+  classical
+  rw [countablePartitionEntropy_def, tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  let g (i : ι) : (↑s : Type _) ⊕ (PUnit : Type) :=
+    if h : i ∈ (s : Set ι) then Sum.inl ⟨i, h⟩ else Sum.inr PUnit.unit
+  have hkeep (i : s) : g ⁻¹' {Sum.inl i} = {i.val} := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_singleton_iff]
+    by_cases hx : x ∈ (s : Set ι)
+    · dsimp only [g]
+      rw [dite_eq_left hx]
+      simp [Subtype.ext_iff]
+    · have hne : x ≠ i.val := fun h ↦ hx (h.symm ▸ i.property)
+      dsimp only [g]
+      rw [dite_eq_right hx]
+      simp [hne]
+  have hg : Measurable g := by
+    simpa only [g] using
+      (measurable_inl : Measurable (Sum.inl : (↑s : Type _) → (↑s : Type _) ⊕ PUnit)).dite
+        measurable_const s.finite_toSet.measurableSet
+  have hpre (i : s) : (g ∘ a) ⁻¹' {Sum.inl i} = a ⁻¹' {i.val} := by
+    rw [Set.preimage_comp, hkeep]
+  have hcoarse : (∑ i ∈ s, ENNReal.ofReal (Real.negMulLog (μ.real (a ⁻¹' {i})))) ≤
+      countablePartitionEntropy μ (g ∘ a) := by
+    rw [← Finset.sum_coe_sort s, countablePartitionEntropy_def]
+    simp_rw [← hpre]
+    let w (j : (↑s : Type _) ⊕ (PUnit : Type)) :=
+      ENNReal.ofReal (Real.negMulLog (μ.real ((g ∘ a) ⁻¹' {j})))
+    simpa only [tsum_fintype, w] using
+      (tsum_comp_le_tsum_of_injective (f := Sum.inl) Sum.inl_injective w)
+  exact hcoarse.trans <|
+    (partitionEntropyRate_of_iIndepFun hT (hg.comp ha)
+      (hind.comp (fun _ ↦ g) fun _ ↦ hg)).ge.trans
+      (partitionEntropyRate_le_measureEntropy_of_finite T (hg.comp ha))
+
+/-- An independent-iterate label computes system entropy if its entropy rate does so in the
+finite-entropy case. Infinite label entropy forces infinite system entropy. -/
+theorem measureEntropy_eq_of_iIndepFun_of_entropy_ne_top
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
+    (hind : iIndepFun (fun k x ↦ a (T^[k] x)) μ)
+    (hfin : countablePartitionEntropy μ a ≠ ∞ →
+      measureEntropy μ T = partitionEntropyRate μ T a) :
+    measureEntropy μ T = countablePartitionEntropy μ a := by
+  rcases eq_or_ne (countablePartitionEntropy μ a) ∞ with htop | hne
+  · rw [htop]
+    exact top_le_iff.1 (htop ▸ countablePartitionEntropy_le_measureEntropy_of_iIndepFun hT ha hind)
+  · exact (hfin hne).trans (partitionEntropyRate_of_iIndepFun hT ha hind)
 
 /-- For labels with independent past and present, intersections of preimages over an initial
 segment `{0, ..., N - 1}` have product measure. -/

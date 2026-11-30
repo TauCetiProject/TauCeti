@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Complex.ImInner.Maslov
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
@@ -49,7 +50,9 @@ orbit. Read in a symplectic frame `χ` along `γ`, it becomes the path
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`):
   a unitary frame for a compatible almost complex structure
   (`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame`), composed with a linear
-  symplectomorphism of models.
+  symplectomorphism of models. Along every continuous loop there is moreover a periodic symplectic
+  frame (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame_loop`), from a periodic
+  unitary frame (`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_loop`).
 
 In capped Hamiltonian Floer theory `γ` is a contractible periodic orbit, `f` a cap of it and `Φ`
 the linearized flow along `γ`; the index read in a frame over the cap is then the Conley–Zehnder
@@ -64,11 +67,17 @@ index of the capped orbit, which grades the generators of the capped Floer compl
 ## Main results
 
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`: the change of frame law.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`: for frames with model
+  `(G, Im ⟪·, ·⟫)` differing by complex automorphisms `k`, the index changes by twice the winding
+  of `det k`; such a `k` exists for frames complex linear for an almost complex structure
+  (`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`).
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_square`: frames along `γ` extended over a
   square, with change of frame a loop on every segment and constant along the far edge, give the
   same index.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_eq`: independence of the frame over a cap.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames,
+  and `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame_loop` of periodic ones along
+  loops.
 * `TauCeti.SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq`: in a periodic frame, the index
   of a family from the identity whose endpoint fixes no nonzero vector is an integer.
 * `TauCeti.SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq`: its parity,
@@ -147,6 +156,30 @@ end IsSymplecticFrame
 
 variable [FiniteDimensional ℝ E]
 
+omit [FiniteDimensional ℝ E] in
+/-- A frame carrying `Im ⟪·, ·⟫_ℂ` on `G = ℂᵏ` to `σ`, such as a unitary frame for a compatible
+almost complex structure, followed by a fixed linear symplectomorphism `(W, ω₀) ≃ (G, Im ⟪·, ·⟫_ℂ)`
+of models, is a symplectic frame with model `(W, ω₀)`. -/
+private theorem exists_isSymplecticFrame_trans_of_im_inner [FiniteDimensional ℝ W] {k : ℕ}
+    (hW : finrank ℝ W = finrank ℝ (EuclideanSpace ℂ (Fin k)))
+    {φ : ∀ y, EuclideanSpace ℂ (Fin k) ≃L[ℝ] TangentSpace I (f y)}
+    (hφc : Continuous fun q : Y × EuclideanSpace ℂ (Fin k) ↦
+      (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M))
+    (hφ : ∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im) :
+    ∃ e : W ≃L[ℝ] EuclideanSpace ℂ (Fin k),
+      IsSymplecticFrame σ ω₀ f fun y ↦ e.trans (φ y) := by
+  obtain ⟨e, he⟩ := SymplecticForm.exists_isSymplectomorphism ω₀ (imInnerSymplecticForm _) hW
+  refine ⟨e.toContinuousLinearEquiv, IsSymplecticFrame.trans
+    (⟨hφc, fun y v w ↦ ?_⟩ : IsSymplecticFrame σ (imInnerSymplecticForm _) f φ)
+    e.toContinuousLinearEquiv fun v w ↦ he.apply v w⟩
+  rw [hφ, imInnerSymplecticForm_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- The model `ℂᵏ`, `2 k = dim M`, of unitary frames of an even-dimensional manifold. -/
+private theorem finrank_euclideanSpace_complex_eq (hE : Even (finrank ℝ E)) :
+    finrank ℝ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) = finrank ℝ E := by
+  rw [finrank_real_of_complex, finrank_euclideanSpace_fin, Nat.two_mul_div_two_of_even hE]
+
 /-- **Existence of symplectic frames.** Let `σ` be a fiberwise nondegenerate smooth two-form on a
 Hausdorff σ-compact manifold, and `(W, ω₀)` a symplectic vector space of the dimension of `M`.
 Along every continuous map `f` from a contractible paracompact R₁ space there is a symplectic
@@ -156,22 +189,36 @@ theorem IsNondegenerate.exists_isSymplecticFrame [T2Space M] [SigmaCompactSpace 
     (h : σ.IsNondegenerate) (hW : finrank ℝ W = finrank ℝ E) (hf : Continuous f) :
     ∃ φ, IsSymplecticFrame σ ω₀ f φ := by
   -- A unitary frame with model `ℂⁿ`, `2 n = dim M`, for a compatible almost complex structure.
-  let G := EuclideanSpace ℂ (Fin (finrank ℝ E / 2))
-  have hG : finrank ℝ G = finrank ℝ E := by
-    rw [finrank_real_of_complex, finrank_euclideanSpace_fin, Nat.two_mul_div_two_of_even]
-    exact hW ▸ ω₀.even_finrank
-  have : Fact (finrank ℝ E = 2 * finrank ℂ G) := ⟨hG.symm.trans (finrank_real_of_complex G)⟩
+  have hG := finrank_euclideanSpace_complex_eq (hW ▸ ω₀.even_finrank)
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
+    ⟨hG.symm.trans (finrank_real_of_complex _)⟩
   obtain ⟨J, hJ⟩ := h.exists_compatible
-  obtain ⟨φ, hφc, -, -, hφ⟩ := hJ.exists_continuous_unitary_frame (G := G) hf
-  -- A linear symplectomorphism `(W, ω₀) ≃ (G, Im ⟪·, ·⟫)` moves the model to `W`.
-  obtain ⟨e, he⟩ := SymplecticForm.exists_isSymplectomorphism ω₀ (imInnerSymplecticForm G)
-    (hW.trans hG.symm)
-  refine ⟨fun y ↦ (e.toContinuousLinearEquiv).trans (φ y),
-    (IsSymplecticFrame.trans
-      (⟨hφc, fun y v w ↦ ?_⟩ : IsSymplecticFrame σ (imInnerSymplecticForm G) f φ)
-      e.toContinuousLinearEquiv fun v w ↦ ?_)⟩
-  · rw [hφ, imInnerSymplecticForm_apply]
-  · exact he.apply v w
+  obtain ⟨φ, hφc, -, -, hφ⟩ :=
+    hJ.exists_continuous_unitary_frame (G := EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hf
+  -- A linear symplectomorphism `(W, ω₀) ≃ (ℂⁿ, Im ⟪·, ·⟫)` moves the model to `W`.
+  obtain ⟨e, he⟩ := exists_isSymplecticFrame_trans_of_im_inner (ω₀ := ω₀) (hW.trans hG.symm) hφc hφ
+  exact ⟨_, he⟩
+
+/-- **Existence of periodic symplectic frames.** Let `σ` be a fiberwise nondegenerate smooth
+two-form on a Hausdorff σ-compact manifold, and `(W, ω₀)` a symplectic vector space of the
+dimension of `M`. Along every continuous loop `f : [0, 1] → M`, `f 0 = f 1`, there is a symplectic
+frame of the tangent bundle with model `(W, ω₀)` that takes the same value at the two ends of the
+loop. -/
+theorem IsNondegenerate.exists_isSymplecticFrame_loop [T2Space M] [SigmaCompactSpace M]
+    [FiniteDimensional ℝ W] (h : σ.IsNondegenerate) (hW : finrank ℝ W = finrank ℝ E)
+    {f : unitInterval → M} (hf : Continuous f) (hf₀₁ : f 0 = f 1) :
+    ∃ φ, IsSymplecticFrame σ ω₀ f φ ∧ ∀ v, φ 0 v = φ 1 v := by
+  -- A periodic unitary frame with model `ℂⁿ`, `2 n = dim M`, for a compatible almost complex
+  -- structure.
+  have hG := finrank_euclideanSpace_complex_eq (hW ▸ ω₀.even_finrank)
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
+    ⟨hG.symm.trans (finrank_real_of_complex _)⟩
+  obtain ⟨J, hJ⟩ := h.exists_compatible
+  obtain ⟨φ, hφc, -, -, hφ, hφ₀₁⟩ :=
+    hJ.exists_continuous_unitary_frame_loop (G := EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hf hf₀₁
+  -- A fixed linear symplectomorphism of models keeps the frame periodic.
+  obtain ⟨e, he⟩ := exists_isSymplecticFrame_trans_of_im_inner (ω₀ := ω₀) (hW.trans hG.symm) hφc hφ
+  exact ⟨_, he, fun v ↦ hφ₀₁ (e v)⟩
 
 /-! ### The Conley–Zehnder index in a symplectic frame -/
 
@@ -331,10 +378,11 @@ theorem exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq [FiniteDimensiona
     exact hpar
 
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- The change of frame `t ↦ χ(t)⁻¹ ∘ χ'(t)` between two frames along `γ` takes the same value at
-the two ends when both frames do: this is the loop condition of
+/-- The change of frame `t ↦ χ(t)⁻¹ ∘ χ'(t)` between two frames along `γ`, possibly with different
+models, takes the same value at the two ends when both frames do: this is the loop condition of
 `TauCeti.SmoothTwoForm.transitionLoop`. -/
-theorem trans_symm_zero_eq_trans_symm_one (h : ∀ v, χ 0 v = χ 1 v) (h' : ∀ v, χ' 0 v = χ' 1 v) :
+theorem trans_symm_zero_eq_trans_symm_one {χ' : ∀ t, W' ≃L[ℝ] TangentSpace I (γ t)}
+    (h : ∀ v, χ 0 v = χ 1 v) (h' : ∀ v, χ' 0 v = χ' 1 v) :
     (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm := by
   ext v
   rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, h']
@@ -478,5 +526,42 @@ theorem frameConleyZehnderIndex_comp_eq [FiniteDimensional ℝ W] [FiniteDimensi
   rw [ω₀.maslovIndex_congr _ (β.map ha) _ fun t ↦ by ext v; simp,
     ω₀.maslovIndex_map_eq_zero ha (hφ''.apply_trans_symm_apply hφ), Int.cast_zero, mul_zero,
     add_zero]
+
+/-! ### Complex frames -/
+
+section Complex
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
+
+/-- **Change of frame by complex automorphisms.** Let `ψ` and `ψ'` be symplectic frames along `γ`
+with model `(G, Im ⟪·, ·⟫)` whose change of frame is a loop, and suppose that they differ by complex
+automorphisms of the model, `ψ t = ψ' t ∘ k t`. Then for every continuous lift `θ` of the normalized
+determinant of `k` through `Circle.exp`, `2π` times the Conley–Zehnder index of `Φ` read in `ψ'` is
+`2π` times its index read in `ψ` plus `2 (θ 1 - θ 0)`: the change of frame is the loop `k⁻¹` of
+unitary maps, whose Maslov index is minus the winding of `det k`. -/
+theorem frameConleyZehnderIndex_mul_two_pi_eq_of_complex {ψ ψ' : ∀ t, G ≃L[ℝ] TangentSpace I (γ t)}
+    (hψ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ)
+    (hψ' : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ')
+    (hper : (ψ' 0).trans (ψ 0).symm = (ψ' 1).trans (ψ 1).symm) {k : unitInterval → G ≃L[ℂ] G}
+    (hk : ∀ t v, ψ t v = ψ' t (k t v)) {θ : unitInterval → ℝ} (hθ : Continuous θ)
+    (hθk : ∀ t, Circle.exp (θ t) = (k t).normalizedDet)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
+    frameConleyZehnderIndex (imInnerSymplecticForm G) hψ' hΦ hΦσ * (2 * Real.pi) =
+      frameConleyZehnderIndex (imInnerSymplecticForm G) hψ hΦ hΦσ * (2 * Real.pi) +
+        2 * (θ 1 - θ 0) := by
+  have hm := SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq
+    (transitionLoop hψ.continuous hψ'.continuous hper) (apply_transitionLoop_apply hψ hψ' hper)
+    (k := fun t ↦ (k t).symm)
+    (fun t v ↦ by
+      rw [transitionLoop_apply, ContinuousLinearEquiv.symm_apply_eq, hk,
+        ContinuousLinearEquiv.apply_symm_apply])
+    (θ := fun t ↦ -θ t) hθ.neg
+    fun t ↦ by rw [Circle.exp_neg, hθk, ContinuousLinearEquiv.normalizedDet_symm]
+  rw [frameConleyZehnderIndex_eq_add_maslovIndex hψ hψ' hper hΦ hΦσ]
+  linear_combination 2 * hm
+
+end Complex
 
 end TauCeti.SmoothTwoForm
