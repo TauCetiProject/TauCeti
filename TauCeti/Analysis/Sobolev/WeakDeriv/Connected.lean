@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -25,7 +26,9 @@ normed space `E`, with respect to an additive Haar measure. Such a map cannot ju
 separated pieces of its range, even though it need not be continuous:
 
 * if its weak derivative vanishes, `u` agrees almost everywhere with a constant
-  (`TauCeti.HasWeakFDerivOn.exists_ae_eq_const`);
+  (`TauCeti.HasWeakFDerivOn.exists_ae_eq_const`); without connectedness, it agrees almost
+  everywhere with a locally constant function
+  (`TauCeti.HasWeakFDerivOn.exists_isLocallyConstant_ae_eq`);
 * if `F` is finite-dimensional and `u` takes values almost everywhere in the union of a compact
   set `s` and a closed set `t` disjoint from it, then `u` takes values almost everywhere in `s` or
   almost everywhere in `t` (`TauCeti.HasWeakFDerivOn.ae_mem_or_ae_mem`);
@@ -125,16 +128,33 @@ private theorem exists_ae_eq_const_ball_of_hasWeakFDerivOn_zero {v : E → F}
     (hvK.mono_set (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))).1
     hL
 
+/-- A map with vanishing weak derivative is almost everywhere constant near each point of its
+domain. -/
+private theorem forall_mem_exists_nhds_ae_eq_const_of_hasWeakFDerivOn_zero {v : E → F}
+    (hv : HasWeakFDerivOn μ Ω v 0) :
+    ∀ x ∈ (Ω : Set E), ∃ c : F, ∃ U ∈ 𝓝 x, ∀ᵐ y ∂μ.restrict U, v y = c := fun x hx => by
+  obtain ⟨r, hr, hxr⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
+  obtain ⟨c, hc⟩ := exists_ae_eq_const_ball_of_hasWeakFDerivOn_zero hv (div_pos hr three_pos)
+    ((closedBall_subset_ball (by linarith)).trans hxr)
+  exact ⟨c, ball x (r / 3), ball_mem_nhds x (div_pos hr three_pos), hc⟩
+
+/-- **A map with vanishing weak derivative is locally constant.** If `v` has weak derivative `0`
+on an open set `Ω`, then `v` agrees almost everywhere on `Ω` with a function that is locally
+constant on `Ω`, hence constant on each connected component of `Ω`. -/
+theorem HasWeakFDerivOn.exists_isLocallyConstant_ae_eq {v : E → F}
+    (hv : HasWeakFDerivOn μ Ω v 0) :
+    ∃ g : E → F, IsLocallyConstant ((Ω : Set E).domRestrict g) ∧ v =ᵐ[μ.restrict Ω] g :=
+  IsOpen.exists_isLocallyConstant_ae_eq_of_forall_nhds Ω.isOpen
+    (HereditarilyLindelofSpace.isLindelof _)
+    (forall_mem_exists_nhds_ae_eq_const_of_hasWeakFDerivOn_zero hv)
+
 /-- **A map with vanishing weak derivative on a connected domain is constant.** If `v` has weak
 derivative `0` on a preconnected open set `Ω`, then `v` agrees almost everywhere on `Ω` with a
 constant. -/
 theorem HasWeakFDerivOn.exists_ae_eq_const {v : E → F} (hv : HasWeakFDerivOn μ Ω v 0)
     (hΩ : IsPreconnected (Ω : Set E)) : ∃ c : F, ∀ᵐ x ∂μ.restrict Ω, v x = c :=
-  hΩ.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _) fun x hx => by
-    obtain ⟨r, hr, hxr⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
-    obtain ⟨c, hc⟩ := exists_ae_eq_const_ball_of_hasWeakFDerivOn_zero hv (div_pos hr three_pos)
-      ((closedBall_subset_ball (by linarith)).trans hxr)
-    exact ⟨c, ball x (r / 3), ball_mem_nhds x (div_pos hr three_pos), hc⟩
+  hΩ.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _)
+    (forall_mem_exists_nhds_ae_eq_const_of_hasWeakFDerivOn_zero hv)
 
 /-! ### Values in separated sets -/
 
