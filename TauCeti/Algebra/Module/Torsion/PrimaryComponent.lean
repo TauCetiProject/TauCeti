@@ -71,6 +71,8 @@ For finitely generated `𝔞`, the quotient `N ⧸ Γ_𝔞(N)` has no `𝔞`-pow
   `N`-regular element.
 * `Ideal.primaryComponent_quotient_primaryComponent`: for finitely generated `𝔞`,
   `Γ_𝔞(N ⧸ Γ_𝔞(N)) = 0`.
+* `Ideal.primaryComponent_eq_bot_of_ne_bot`: over a domain, a torsion-free module has no nonzero
+  `I`-power torsion for any nonzero ideal `I`.
 * `Submodule.restrictScalars_torsionBySet_map` and `Submodule.mem_torsionBySet_map_iff`: in a
   scalar tower `R → S` acting on `M`, the `I S`-torsion submodule restricts to the `I`-torsion
   submodule.

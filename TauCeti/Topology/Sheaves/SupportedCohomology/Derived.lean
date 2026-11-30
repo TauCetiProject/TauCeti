@@ -152,6 +152,53 @@ lemma rightDerivedSupportedSubmoduleSectionsIso_hom_restrict {W' W : Opens X}
   exact rightDerivedLinearCoyonedaIsoExt_hom_naturality_left R _
     ((S.supportedFreeModuleSheafFunctor R).map i) n
 
+/-- In degree zero, `rightDerivedSupportedSubmoduleSectionsIso` identifies the canonical map
+`Functor.toRightDerivedZero` with the inverse of `supportedModuleHPresheafZeroIso`. -/
+@[reassoc]
+lemma toRightDerivedZero_app_comp_rightDerivedSupportedSubmoduleSectionsIso_hom
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) :
+    (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F ≫
+        (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F =
+      (F.supportedModuleHPresheafZeroIso S).inv.app (op W) := by
+  refine (cancel_epi ((supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom.app F)).1 ?_
+  have hnat := NatTrans.congr_app (NatTrans.toRightDerivedZero_comp_rightDerived_zero
+    (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom) F
+  have hr := NatTrans.congr_app
+    (rightDerivedSupportedSubmoduleSectionsIso_hom_comp (R := R) S W 0) F
+  simp only [NatTrans.comp_app] at hnat hr
+  -- `supportedModuleHPresheafFunctor` is unexposed, so the domain/codomain equality between
+  -- `ModuleCat.ofHom Abelian.Ext.linearEquiv₀.symm` and the RHS only holds definitionally.
+  have hL : (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom.app F ≫
+      (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F ≫
+        (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F =
+      ((linearCoyoneda R _).obj
+          (op ((S.supportedFreeModuleSheafFunctor R).obj W))).toRightDerivedZero.app F ≫
+        (rightDerivedLinearCoyonedaIsoExt R
+          ((S.supportedFreeModuleSheafFunctor R).obj W) 0).hom.app F := by
+    rw [← Category.assoc, ← hnat, Category.assoc]; erw [hr]; rfl
+  erw [hL, toRightDerivedZero_app_comp_rightDerivedLinearCoyonedaIsoExt_hom_app]
+  ext g; apply (F.supportedModuleHZeroEquiv S W).injective
+  erw [supportedModuleHPresheafZeroIso_inv_app_apply, LinearEquiv.apply_symm_apply,
+    supportedSubmoduleSectionsRepresentableIso_hom_app_apply, Abelian.Ext.linearEquiv₀_symm_apply]
+  apply Subtype.ext
+  erw [coe_supportedModuleHZeroEquiv_apply,
+    TauCeti.CategoryTheory.coe_relativeFreeModuleYonedaExtZeroEquiv_apply,
+    ← Abelian.Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply,
+    Closeds.coe_supportedFreeModuleSheafHomEquiv_apply,
+    TauCeti.CategoryTheory.coe_relativeFreeModuleYonedaSheafHomEquiv_apply]
+
+/-- In degree zero, the inverse of `rightDerivedSupportedSubmoduleSectionsIso` factors through
+`supportedModuleHPresheafZeroIso` and `Functor.toRightDerivedZero`. -/
+lemma rightDerivedSupportedSubmoduleSectionsIso_inv_app_zero
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) :
+    (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).inv.app F =
+      (F.supportedModuleHPresheafZeroIso S).hom.app (op W) ≫
+        (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F := by
+  refine (cancel_mono ((rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F)).1 ?_
+  rw [Iso.inv_hom_id_app]
+  erw [Category.assoc, toRightDerivedZero_app_comp_rightDerivedSupportedSubmoduleSectionsIso_hom,
+    Iso.hom_inv_id_app]; rfl
+
 end
 
 end CategoryTheory.Sheaf

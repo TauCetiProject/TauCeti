@@ -47,6 +47,9 @@ maximal ideal, which is a point of that zero locus, and an open set contains eve
 specializes to one of its points. For the maximal ideal of a local ring, whose zero locus is the
 closed point, this is Mathlib's `IsLocalRing.closedPoint_mem_iff`.
 
+The closed subset `V(s)` of `PrimeSpectrum R` is also bundled in `TopologicalSpace.Closeds` as
+`PrimeSpectrum.zeroLocusClosed s`, whose open complement is `⨆ r ∈ s, basicOpen r`.
+
 For a localization away from `r`, `PrimeSpectrum` is preconnected precisely when the basic open
 set `D(r)` is preconnected.
 -/
@@ -228,6 +231,69 @@ theorem zeroLocus_subset_iff_eq_top_of_le_jacobson {S : Type*} [CommRing S] {I :
     exact hI.trans (Ring.jacobson_le_of_isMaximal m)
   · rw [hU, TopologicalSpace.Opens.coe_top]
     exact Set.subset_univ _
+
+/-- The closed subset `V(s)` of `PrimeSpectrum R` bundled as an element of
+`TopologicalSpace.Closeds`. -/
+def zeroLocusClosed (s : Set R) : TopologicalSpace.Closeds (PrimeSpectrum R) :=
+  ⟨zeroLocus s, isClosed_zeroLocus s⟩
+
+@[simp]
+theorem coe_zeroLocusClosed (s : Set R) :
+    (zeroLocusClosed s : Set (PrimeSpectrum R)) = zeroLocus s :=
+  (rfl)
+
+/-- A prime ideal lies in `zeroLocusClosed s` precisely when it contains `s`. -/
+@[simp]
+theorem mem_zeroLocusClosed {s : Set R} {p : PrimeSpectrum R} :
+    p ∈ zeroLocusClosed s ↔ s ⊆ p.asIdeal :=
+  (Iff.rfl)
+
+/-- The bundled zero locus of `Ideal.span s` agrees with that of `s`. -/
+@[simp]
+theorem zeroLocusClosed_span (s : Set R) :
+    zeroLocusClosed (Ideal.span s : Set R) = zeroLocusClosed s :=
+  TopologicalSpace.Closeds.ext (zeroLocus_span s)
+
+/-- The bundled zero locus of the empty set is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_empty : zeroLocusClosed (∅ : Set R) = ⊤ :=
+  TopologicalSpace.Closeds.ext zeroLocus_empty
+
+/-- The bundled zero locus of `{0}` is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_singleton_zero : zeroLocusClosed ({0} : Set R) = ⊤ :=
+  TopologicalSpace.Closeds.ext zeroLocus_singleton_zero
+
+/-- The bundled zero locus of `⊥ : Ideal R` is the whole spectrum. -/
+theorem zeroLocusClosed_bot : zeroLocusClosed ((⊥ : Ideal R) : Set R) = ⊤ :=
+  TopologicalSpace.Closeds.ext zeroLocus_bot
+
+/-- The bundled zero locus of `Set.univ` is empty. -/
+@[simp]
+theorem zeroLocusClosed_univ : zeroLocusClosed (Set.univ : Set R) = ⊥ :=
+  TopologicalSpace.Closeds.ext zeroLocus_univ
+
+/-- The bundled zero locus of `⊤ : Ideal R` is empty. -/
+theorem zeroLocusClosed_top : zeroLocusClosed ((⊤ : Ideal R) : Set R) = ⊥ :=
+  TopologicalSpace.Closeds.ext (by simp)
+
+/-- The bundled zero locus of a union is the intersection of the bundled zero loci. -/
+@[simp]
+theorem zeroLocusClosed_union (s s' : Set R) :
+    zeroLocusClosed (s ∪ s') = zeroLocusClosed s ⊓ zeroLocusClosed s' :=
+  TopologicalSpace.Closeds.ext (zeroLocus_union s s')
+
+/-- The bundled zero locus of a supremum of ideals is the intersection of their bundled zero
+loci. -/
+@[simp]
+theorem zeroLocusClosed_sup (I J : Ideal R) :
+    zeroLocusClosed ((I ⊔ J : Ideal R) : Set R) = zeroLocusClosed I ⊓ zeroLocusClosed J :=
+  TopologicalSpace.Closeds.ext (zeroLocus_sup I J)
+
+/-- The open complement of `V(s)` in `PrimeSpectrum R` is the union of `D(r)` for `r ∈ s`. -/
+theorem compl_zeroLocusClosed_eq_iSup_basicOpen (s : Set R) :
+    (zeroLocusClosed s).compl = ⨆ r ∈ s, basicOpen r :=
+  (iSup_basicOpen_eq_compl_zeroLocus s).symm.trans (iSup_subtype'' s fun r ↦ basicOpen r)
 
 /-- For any localization `S` away from `r`, `PrimeSpectrum S` is preconnected if and only if the
 basic open set `D(r)` in `PrimeSpectrum R` is preconnected. -/

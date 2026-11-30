@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.Ext
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
+public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Opposite
 
 /-!
@@ -16,14 +18,23 @@ public import TauCeti.Algebra.Homology.Opposite
 
 Mathlib's `CategoryTheory.ProjectiveResolution.isoExt` computes `Extⁿ(X, Y)` from any projective
 resolution `P` of `X`. For a morphism lifted to a chain map between two projective resolutions,
-`isoExt_hom_naturality` identifies the induced map on `Ext` with the cohomology map.
+`isoExt_hom_naturality` identifies the induced map on `Ext` with the cohomology map; in
+particular, when two resolutions of `X` are related by a chain map lying over the identity of `X`,
+`isoExt_hom_comp_homologyMap` identifies the resulting computations, and
+`isoExt_hom_naturality_right` establishes naturality in the second variable.
 
 Mathlib computes `Extⁿ(X, Y)` from a projective resolution `R` of `X` as the `n`-th cohomology of
 the complex `Hom(R, Y)`: `CategoryTheory.ProjectiveResolution.extMk` builds a class from a cocycle,
 `extMk_surjective` says every class arises that way, and `extMk_eq_zero_iff` identifies the
-coboundaries.
+coboundaries in positive degrees. In degree zero there are no incoming differentials in the `Hom`
+complex, so a degree-zero cocycle represents zero only when the morphism itself vanishes
+(`CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff_eq_zero`). Together these statements
+identify `Abelian.Ext X Y n` with the cohomology of `R.complex.linearYonedaObj k Y` in every degree
+(`CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv` and
+`CategoryTheory.ProjectiveResolution.homologyLinearYonedaIso`), compatibly with chain maps of
+projective resolutions and postcomposition in the second variable.
 
-This file records the degenerate case of that computation. If the two differentials of `R`
+This file also records the degenerate case of that computation. If the two differentials of `R`
 adjacent to a degree `n + 1` die against `Y` -- that is, if `d (n + 2) (n + 1) ≫ f = 0` for every
 `f : Rₙ₊₁ ⟶ Y` and `d (n + 1) n ≫ g = 0` for every `g : Rₙ ⟶ Y` -- then in that degree no cocycle
 condition and no coboundary survives, and `Extⁿ⁺¹(X, Y)` *is* the term `Hom(Rₙ₊₁, Y)`, linearly
@@ -37,13 +48,23 @@ dimension of `X` by `n`.
 
 ## Main definitions
 
+* `CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv` and
+  `CategoryTheory.ProjectiveResolution.homologyLinearYonedaIso`: the `k`-linear equivalence and
+  `ModuleCat k`-isomorphism `(P.complex.linearYonedaObj k Y).homology n ≃ₗ[k] Abelian.Ext X Y n`.
 * `CategoryTheory.ProjectiveResolution.extLinearEquiv`: the linear equivalence
   `Hom(Rₙ₊₁, Y) ≃ₗ Extⁿ⁺¹(X, Y)`, sending `f` to its class.
 
 ## Main results
 
-* `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality`: computing `Ext` from two
-  resolutions related by a chain map agrees with the induced map on cohomology.
+* `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality`,
+  `CategoryTheory.ProjectiveResolution.isoExt_hom_comp_homologyMap`, and
+  `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality_right`: compatibility and naturality
+  of `isoExt`.
+* `CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff_eq_zero`: a degree-zero cocycle of a
+  projective resolution represents `0` in `Ext⁰` if and only if it is zero.
+* `CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv_naturality` and
+  `CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv_naturality_right`: compatibility
+  with morphisms of projective resolutions and postcomposition in the target.
 * `CategoryTheory.ProjectiveResolution.hasProjectiveDimensionLT`: a projective resolution whose
   terms vanish from degree `n` on gives `HasProjectiveDimensionLT X n`.
 
@@ -61,6 +82,8 @@ namespace CategoryTheory.ProjectiveResolution
 open CategoryTheory.Abelian
 
 section Comparison
+
+open Opposite
 
 variable {R : Type*} [Ring R] {D : Type*} [Category* D] [Abelian D] [Linear R D]
   [EnoughProjectives D]
@@ -179,5 +202,162 @@ theorem extLinearEquiv_apply (R : ProjectiveResolution X) (n : ℕ)
   (rfl)
 
 end LinearEquiv
+
+section HomologyComparison
+
+open Limits CochainComplex HomComplex Opposite
+
+variable [HasExt.{w} C] {X Y : C} (P : ProjectiveResolution X)
+
+/-- The class of a degree-zero cocycle `f : P₀ ⟶ Y` of a projective resolution in `Ext⁰` vanishes
+if and only if `f = 0`. This is the degree-zero counterpart of
+`CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff`. -/
+lemma extMk_eq_zero_iff_eq_zero (f : P.complex.X 0 ⟶ Y) (m : ℕ) (hm : 0 + 1 = m)
+    (hf : P.complex.d m 0 ≫ f = 0) :
+    P.extMk f m hm hf = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; simp⟩
+  rw [← P.extEquivCohomologyClass.apply_eq_iff_eq, extEquivCohomologyClass_extMk,
+    extEquivCohomologyClass_zero, CohomologyClass.mk_eq_zero_iff,
+    Cocycle.toSingleMk_mem_coboundaries_iff _ _ _ _ _ 1 (by lia)] at h
+  obtain ⟨g, hg⟩ := h
+  -- The cochain complex of a projective resolution is concentrated in nonpositive degrees.
+  rw [(P.cochainComplex.isZero_of_isStrictlyLE 0 1).eq_of_src g 0, comp_zero] at hg
+  exact (cancel_epi (P.cochainComplexXIso (-0) 0 rfl).hom).1 (hg.symm.trans comp_zero.symm)
+
+variable {k : Type t} [Ring k] [Linear k C]
+
+/-- The cohomology of `Hom(P, Y)` for a projective resolution `P` of `X` is `Abelian.Ext X Y n`,
+`k`-linearly over any ring `k` making `C` linear. -/
+noncomputable def homologyLinearYonedaEquiv (n : ℕ) :
+    (P.complex.linearYonedaObj k Y).homology n ≃ₗ[k] Ext.{w} X Y n :=
+  (P.complex.linearYonedaObj k Y).homologyLinearEquivOfSurjective (n := n) (m := n + 1) (by simp)
+    (p := (ComplexShape.up ℕ).prev n) rfl
+    { toFun := fun z ↦ P.extMk z.val (n + 1) rfl z.property
+      map_add' := fun z z' ↦ (P.add_extMk z.val z'.val (n + 1) rfl z.property z'.property).symm
+      map_smul' := fun c z ↦ (P.smul_extMk c z.val (n + 1) rfl z.property).symm }
+    (fun α ↦ let ⟨f, hf, hα⟩ := P.extMk_surjective α (n + 1) rfl; ⟨⟨f, hf⟩, hα⟩)
+    (fun z ↦ by
+      rcases n with _ | n
+      · rw [CochainComplex.prev_nat_zero, (P.complex.linearYonedaObj k Y).shape 0 0 (by simp),
+          ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
+        exact P.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
+      · rw [CochainComplex.prev_nat_succ]
+        exact P.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl)
+
+/-- `homologyLinearYonedaEquiv` sends the homology class of a cocycle to `extMk`. -/
+@[simp↓]
+lemma homologyLinearYonedaEquiv_moduleCatKerHomologyClass (n : ℕ)
+    (z : LinearMap.ker ((P.complex.linearYonedaObj k Y).d n (n + 1)).hom) :
+    P.homologyLinearYonedaEquiv n
+        ((P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass
+          (n := n) (m := n + 1) (by simp) z) =
+      P.extMk z.val (n + 1) rfl z.property := by
+  -- `erw` identifies `(P.complex.linearYonedaObj k Y).X n` with `P.complex.X n ⟶ Y`.
+  erw [homologyLinearYonedaEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass]; rfl
+
+/-- `ProjectiveResolution.extMk` depends only on the underlying cocycle morphism. -/
+private lemma extMk_congr {n : ℕ} {f f' : P.complex.X n ⟶ Y} (h : f = f') (m : ℕ)
+    (hm : n + 1 = m) (hf : P.complex.d m n ≫ f = 0) :
+    P.extMk f m hm hf = P.extMk f' m hm (h ▸ hf) := by
+  subst h; rfl
+
+/-- Computing `Ext` from projective resolutions commutes with morphisms of resolutions. -/
+lemma homologyLinearYonedaEquiv_naturality {X' : C} (P' : ProjectiveResolution X')
+    {g : X' ⟶ X} (φ : Hom P' P g) (n : ℕ)
+    (x : (P.complex.linearYonedaObj k Y).homology n) :
+    P'.homologyLinearYonedaEquiv n
+        (HomologicalComplex.homologyMap
+          (K := P.complex.linearYonedaObj k Y) (L := P'.complex.linearYonedaObj k Y)
+          ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.hom.op) n x) =
+      (Ext.mk₀ g).comp (P.homologyLinearYonedaEquiv n x) (zero_add n) := by
+  obtain ⟨z, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
+  -- `erw` identifies `(linearYonedaFunctor k Y).obj` with `linearYonedaObj k Y`.
+  erw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass]
+  rw [homologyLinearYonedaEquiv_moduleCatKerHomologyClass,
+    homologyLinearYonedaEquiv_moduleCatKerHomologyClass]
+  exact (mk₀_comp_extMk z.val (n + 1) rfl z.property φ).symm
+
+/-- Computing `Ext` from a projective resolution commutes with postcomposition in its second
+argument. -/
+lemma homologyLinearYonedaEquiv_naturality_right {Y' : C} (g : Y ⟶ Y') (n : ℕ)
+    (x : (P.complex.linearYonedaObj k Y).homology n) :
+    P.homologyLinearYonedaEquiv n
+        (HomologicalComplex.homologyMap (P.complex.linearYonedaObjMap k g) n x) =
+      (P.homologyLinearYonedaEquiv n x).comp (Ext.mk₀ g) (add_zero n) := by
+  obtain ⟨z, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
+  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    homologyLinearYonedaEquiv_moduleCatKerHomologyClass,
+    homologyLinearYonedaEquiv_moduleCatKerHomologyClass]
+  exact (P.extMk_congr (P.complex.linearYonedaObjMap_f_hom_apply k g n z.val) (n + 1) rfl _).trans
+    (P.extMk_comp_mk₀ z.val (n + 1) rfl z.property g).symm
+
+end HomologyComparison
+
+section IsoExtNaturality
+
+open Opposite
+
+variable {X Y : C} (P : ProjectiveResolution X) {k : Type t} [Ring k] [Linear k C]
+  [EnoughProjectives C]
+
+/-- `ProjectiveResolution.isoExt` is natural with respect to morphisms in the second variable. -/
+@[reassoc]
+lemma isoExt_hom_naturality_right {Y' : C} (g : Y ⟶ Y') (n : ℕ) :
+    ((_root_.Ext k C n).obj (op X)).map g ≫ (P.isoExt n Y').hom =
+      (P.isoExt n Y).hom ≫
+        HomologicalComplex.homologyMap (P.complex.linearYonedaObjMap k g) n := by
+  let α := ((linearYoneda k C).map g).rightOp
+  have hmap : P.complex.linearYonedaObjMap k g =
+      (HomologicalComplex.unopFunctor _ _).map
+        ((NatTrans.mapHomologicalComplex α _).app P.complex).op := by
+    ext i (a : P.complex.X i ⟶ Y); exact P.complex.linearYonedaObjMap_f_hom_apply k g i a
+  have hL : ((_root_.Ext k C n).obj (op X)).map g ≫
+      (P.isoLeftDerivedObj ((linearYoneda k C).obj Y').rightOp n).inv.unop =
+      (P.isoLeftDerivedObj ((linearYoneda k C).obj Y).rightOp n).inv.unop ≫
+        (HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex α _).app P.complex) n).unop := by
+    have h := congrArg Quiver.Hom.unop (P.leftDerived_app_eq α n)
+    simp only [unop_comp] at h
+    have hcancel : (P.isoLeftDerivedObj ((linearYoneda k C).obj Y').rightOp n).hom.unop ≫
+        (P.isoLeftDerivedObj ((linearYoneda k C).obj Y').rightOp n).inv.unop = 𝟙 _ := by
+      rw [← unop_comp, Iso.inv_hom_id, unop_id]
+    have h' := congrArg
+      (· ≫ (P.isoLeftDerivedObj ((linearYoneda k C).obj Y').rightOp n).inv.unop) h
+    simp only [Category.assoc, hcancel, Category.comp_id,
+      HomologicalComplex.homologyFunctor_map] at h'
+    exact h'
+  rw [hmap, isoExt_hom_eq (R := k) P n Y', isoExt_hom_eq (R := k) P n Y]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hL).trans
+    ((Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) (TauCeti.HomologicalComplex.homologyUnop_inv_naturality
+        ((NatTrans.mapHomologicalComplex α _).app P.complex) n)).trans
+        (Category.assoc _ _ _).symm)))
+
+end IsoExtNaturality
+
+section HomologyIso
+
+variable [HasExt.{v} C] (k : Type t) [CommRing k] [Linear k C]
+
+/-- `ProjectiveResolution.homologyLinearYonedaEquiv` packaged as an isomorphism in `ModuleCat k`. -/
+noncomputable def homologyLinearYonedaIso {X Y : C}
+    (P : ProjectiveResolution X) (n : ℕ) :
+    (P.complex.linearYonedaObj k Y).homology n ≅
+      ((linearExtFunctor k C n).obj (Opposite.op X)).obj Y :=
+  (P.homologyLinearYonedaEquiv (k := k) (Y := Y) n).toModuleIso
+
+/-- `ProjectiveResolution.homologyLinearYonedaIso` acts as
+`ProjectiveResolution.homologyLinearYonedaEquiv`. -/
+@[simp↓]
+lemma homologyLinearYonedaIso_hom_apply {X Y : C}
+    (P : ProjectiveResolution X) (n : ℕ)
+    (x : (P.complex.linearYonedaObj k Y).homology n) :
+    (P.homologyLinearYonedaIso k n).hom x = P.homologyLinearYonedaEquiv n x :=
+  (rfl)
+
+end HomologyIso
 
 end CategoryTheory.ProjectiveResolution

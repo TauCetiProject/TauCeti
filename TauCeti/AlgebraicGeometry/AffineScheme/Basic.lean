@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.QuasiAffine
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Affine schemes: the spectrum, fixed points, and actions on global sections
@@ -51,6 +52,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: for an affine scheme `Z` and a prime ideal
   `M` of `Γ(Z, ⊤)`, the canonical `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and
   the stalk at the point of `Z` corresponding to `M`.
+* `AlgebraicGeometry.Spec.zeroLocusClosed`: the closed vanishing locus `V(s)` in `Spec R` bundled in
+  `TopologicalSpace.Closeds (Spec R)`.
 
 ## Main results
 
@@ -644,6 +647,84 @@ theorem Scheme.Hom.eq_of_comp_eq_of_forall_liesOver_eq {R A : Type u} [CommRing 
     ⟨congr(($hzu).asIdeal).symm.trans (congrArg PrimeSpectrum.asIdeal (Spec.map_apply _ z))⟩
   obtain rfl : z = v := PrimeSpectrum.ext (huniq z.asIdeal z.isPrime this hz)
   exact Subtype.ext hzw.symm
+
+namespace Spec
+
+variable {R : CommRingCat.{u}}
+
+/-- The closed subset `V(s)` of `Spec R` bundled as an element of
+`TopologicalSpace.Closeds (Spec R)`.
+
+Because `Spec R` is semireducible rather than reducible, `Closeds (PrimeSpectrum R)` is not
+definitionally equal to `Closeds (Spec R)` at `implicit` or instance transparency; bundling at
+`Closeds (Spec R)` keeps sheaf and supported-cohomology constructions on `Spec R` type-correct
+under `rw`, `simp`, and typeclass synthesis without transparency overrides. -/
+def zeroLocusClosed (s : Set R) : TopologicalSpace.Closeds (Spec R) :=
+  PrimeSpectrum.zeroLocusClosed s
+
+@[simp]
+theorem coe_zeroLocusClosed (s : Set R) :
+    (zeroLocusClosed (R := R) s : Set (Spec R)) = PrimeSpectrum.zeroLocus s :=
+  PrimeSpectrum.coe_zeroLocusClosed s
+
+/-- A point of `Spec R` lies in `Spec.zeroLocusClosed s` precisely when its prime ideal contains
+`s`. -/
+@[simp]
+theorem mem_zeroLocusClosed {s : Set R} {p : Spec R} :
+    p ∈ zeroLocusClosed s ↔ s ⊆ p.asIdeal :=
+  PrimeSpectrum.mem_zeroLocusClosed
+
+/-- The bundled zero locus of `Ideal.span s` in `Spec R` agrees with that of `s`. -/
+@[simp]
+theorem zeroLocusClosed_span (s : Set R) :
+    zeroLocusClosed (R := R) (Ideal.span s : Set R) = zeroLocusClosed s :=
+  PrimeSpectrum.zeroLocusClosed_span s
+
+/-- The bundled zero locus of the empty set in `Spec R` is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_empty : zeroLocusClosed (R := R) (∅ : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_empty
+
+/-- The bundled zero locus of `{0}` in `Spec R` is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_singleton_zero : zeroLocusClosed (R := R) ({0} : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_singleton_zero
+
+/-- The bundled zero locus of `⊥ : Ideal R` in `Spec R` is the whole spectrum. -/
+theorem zeroLocusClosed_bot : zeroLocusClosed (R := R) ((⊥ : Ideal R) : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_bot
+
+/-- The bundled zero locus of `Set.univ` in `Spec R` is empty. -/
+@[simp]
+theorem zeroLocusClosed_univ : zeroLocusClosed (R := R) (Set.univ : Set R) = ⊥ :=
+  PrimeSpectrum.zeroLocusClosed_univ
+
+/-- The bundled zero locus of `⊤ : Ideal R` in `Spec R` is empty. -/
+theorem zeroLocusClosed_top : zeroLocusClosed (R := R) ((⊤ : Ideal R) : Set R) = ⊥ :=
+  PrimeSpectrum.zeroLocusClosed_top
+
+/-- The bundled zero locus of a union in `Spec R` is the intersection of the bundled zero
+loci. -/
+@[simp]
+theorem zeroLocusClosed_union (s s' : Set R) :
+    zeroLocusClosed (R := R) (s ∪ s') = zeroLocusClosed s ⊓ zeroLocusClosed s' :=
+  PrimeSpectrum.zeroLocusClosed_union s s'
+
+/-- The bundled zero locus of a supremum of ideals in `Spec R` is the intersection of their
+bundled zero loci. -/
+@[simp]
+theorem zeroLocusClosed_sup (I J : Ideal R) :
+    zeroLocusClosed (R := R) ((I ⊔ J : Ideal R) : Set R) = zeroLocusClosed I ⊓ zeroLocusClosed J :=
+  PrimeSpectrum.zeroLocusClosed_sup I J
+
+/-- The open complement of `V(s)` in `Spec R` is the union of the basic opens `D(r)` for
+`r ∈ s`. -/
+theorem compl_zeroLocusClosed_eq_iSup_basicOpen (s : Set R) :
+    (zeroLocusClosed (R := R) s).compl =
+      ⨆ r ∈ s, (PrimeSpectrum.basicOpen r : TopologicalSpace.Opens (Spec R)) :=
+  PrimeSpectrum.compl_zeroLocusClosed_eq_iSup_basicOpen s
+
+end Spec
 
 /-- Let `j : Y ⟶ X` be an open immersion and `U` a quasi-compact and quasi-separated open of `X`,
 for instance an affine open, whose intersection with the image of `j` is the basic open of
