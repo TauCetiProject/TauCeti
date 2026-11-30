@@ -313,9 +313,13 @@ noncomputable def lieInvariantsCongr (e : L ≃ₗ⁅R⁆ L') :
 /-- `lieInvariantsCongr e` is the symmetric-algebra map of `e`. -/
 @[simp]
 theorem coe_lieInvariantsCongr_apply (e : L ≃ₗ⁅R⁆ L') (p : lieInvariants R L L) :
-    (lieInvariantsCongr R e p : SymmetricAlgebra R L') = map R e.toLinearMap p :=
+    (lieInvariantsCongr R e p : SymmetricAlgebra R L') = map R e.toLinearMap p := by
+  rw [lieInvariantsCongr, AlgEquiv.trans_apply]
+  -- `Subalgebra.equivOfEq` is the identity on underlying elements
+  change ((mapEquiv R e.toLinearEquiv).subalgebraMap _ p : SymmetricAlgebra R L') = _
+  rw [AlgEquiv.subalgebraMap_apply_coe]
   -- the linear map underlying `e.toLinearEquiv` unfolds to `e.toLinearMap`
-  mapEquiv_apply R e.toLinearEquiv p
+  exact mapEquiv_apply R e.toLinearEquiv p
 
 /-- The inverse of `lieInvariantsCongr e` is the symmetric-algebra map of `e⁻¹`. -/
 @[simp]

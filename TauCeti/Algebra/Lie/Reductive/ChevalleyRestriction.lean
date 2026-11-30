@@ -104,6 +104,7 @@ theorem _root_.SymmetricAlgebra.reductiveLieInvariantsEquiv_symm_tmul
 
 /-- `reductiveLieInvariantsEquiv`, followed by the inclusion of `S([L, L])^{[L, L]}`, is
 `S(L) ≃ S(z(L) × [L, L]) ≃ S(z(L)) ⊗ S([L, L])`. -/
+@[simp]
 theorem map_val_reductiveLieInvariantsEquiv_apply (p : lieInvariants K L L) :
     Algebra.TensorProduct.map (AlgHom.id K _)
         (lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)).val
@@ -177,6 +178,7 @@ noncomputable def reductiveLieChevalleyRestrictionIso :
 
 /-- **The restriction square**: Chevalley's restriction isomorphism of `L`, followed by the
 inclusion of `S(H)^W`, is `TauCeti.reductiveCartanRestriction H`. -/
+@[simp]
 theorem map_val_reductiveLieChevalleyRestrictionIso_apply (p : lieInvariants K L L) :
     Algebra.TensorProduct.map (AlgHom.id K _) (linearInvariants H).val
         (H.reductiveLieChevalleyRestrictionIso p) =
