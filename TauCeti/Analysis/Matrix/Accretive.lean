@@ -112,7 +112,7 @@ theorem IsStrictlyAccretive.submatrix {κ : Type*} (hA : A.IsStrictlyAccretive) 
 
 /-- Congruence by a matrix with injective `mulVec` preserves strict accretivity: if `A` is strictly
 accretive and `k.mulVec` is injective, then `kᴴ * A * k` is strictly accretive. -/
-theorem IsStrictlyAccretive.conjTranspose_mul_mul [Fintype ι] {κ : Type*} [Fintype κ]
+theorem IsStrictlyAccretive.conjTranspose_mul_mul_same [Fintype ι] {κ : Type*} [Fintype κ]
     (hA : A.IsStrictlyAccretive) {k : Matrix ι κ ℂ} (hk : Function.Injective k.mulVec) :
     (kᴴ * A * k).IsStrictlyAccretive := by
   simpa [isStrictlyAccretive_iff_posDef, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using
@@ -128,7 +128,7 @@ theorem IsStrictlyAccretive.inv [Fintype ι] [DecidableEq ι] (hA : A.IsStrictly
     have hmul : A⁻¹ᴴ * A * A⁻¹ = A⁻¹ᴴ :=
       Matrix.mul_nonsing_inv_cancel_right A A⁻¹ᴴ (isUnit_iff_ne_zero.mpr hdet)
     rw [← hmul]
-    exact hA.conjTranspose_mul_mul (mulVec_injective_of_det_ne_zero hinv_det)
+    exact hA.conjTranspose_mul_mul_same (mulVec_injective_of_det_ne_zero hinv_det)
   exact isStrictlyAccretive_conjTranspose_iff.mp h
 
 /-- A matrix is strictly accretive if and only if its inverse is strictly accretive. -/
@@ -155,12 +155,8 @@ theorem isOpen_setOf_isStrictlyAccretive {ι : Type*} [Finite ι] :
     fun M ↦ ⟨M + Mᴴ, by
       rw [← Matrix.star_eq_conjTranspose]
       exact IsSelfAdjoint.add_star_self M⟩
-  have hcont : Continuous f := by
-    refine Continuous.subtype_mk (continuous_id.add ?_) _
-    have hstar : (Matrix.conjTranspose : Matrix ι ι ℂ → Matrix ι ι ℂ) = star :=
-      funext fun M ↦ (Matrix.star_eq_conjTranspose M).symm
-    rw [hstar]
-    exact continuous_star
+  have hcont : Continuous f :=
+    (continuous_id.add continuous_id.matrix_conjTranspose).subtype_mk _
   have hset : {M : Matrix ι ι ℂ | M.IsStrictlyAccretive} =
       f ⁻¹' {A : selfAdjoint (Matrix ι ι ℂ) | (A : Matrix ι ι ℂ).PosDef} := by
     ext M
