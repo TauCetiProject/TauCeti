@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
 import TauCeti.RingTheory.RootsOfUnity.Adjoin
@@ -489,40 +490,29 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure Ω) M
   have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure Ω) M
   have : IsUnramified K M := isUnramified_unramifiedExtension
-  -- Step 2: lift `σ|_L` along `L ≃ L.map ι ≤ M` to `τ ∈ Gal(M / K)` and write `τ = Frob ^ j`
+  -- Step 2: lift `σ|_L` along `φ₀ : L →ₐ[K] M` to `τ ∈ Gal(M / K)` and write `τ = Frob ^ j`
   -- with `j < [M : K] = f`.
-  let eL : L ≃ₐ[K] L.map ι := L.equivMapOfInjective ι ι.injective
-  let inc : L.map ι →ₐ[K] M := IntermediateField.inclusion (map_unramifiedExtension_le f ι)
-  let : Algebra (L.map ι) M := inc.toRingHom.toAlgebra
-  have : IsScalarTower K (L.map ι) M := IsScalarTower.of_algebraMap_eq' rfl
-  let φ : L.map ι →ₐ[K] M :=
-    inc.comp (eL.toAlgHom.comp ((σ.restrictNormal L).toAlgHom.comp eL.symm.toAlgHom))
-  let τ : M ≃ₐ[K] M := AlgEquiv.ofBijective (φ.liftNormal M) (AlgHom.normal_bijective K M M _)
+  let φ₀ : L →ₐ[K] M := (IntermediateField.inclusion (map_unramifiedExtension_le f ι)).comp
+    (L.equivMapOfInjective ι ι.injective).toAlgHom
+  let ψ₀ : L →ₐ[K] M := φ₀.comp (σ.restrictNormal L).toAlgHom
+  let τ : M ≃ₐ[K] M := (φ₀.equivFieldRange.symm.trans ψ₀.equivFieldRange).liftNormal M
   obtain ⟨j, hj, hτ⟩ := TauCeti.exists_lt_finrank_eq_pow
     (fun g ↦ by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top g) τ
   refine ⟨j, finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf ▸ hj, fun x hx ↦ ?_⟩
-  -- Step 3: evaluate `τ` on `⟨ι x, hxM⟩` both as the lift of `σ` and as `Frob ^ j`.
+  -- Step 3: evaluate `τ` on `φ₀ ⟨x, hxL⟩` both as the lift of `σ` and as `Frob ^ j`.
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
-  have hxM : ι x ∈ M := map_unramifiedExtension_le f ι ⟨x, hxL, rfl⟩
-  have hxM_pow : (⟨ι x, hxM⟩ : M) ^ Nat.card 𝓀[K] ^ f = ⟨ι x, hxM⟩ :=
-    Subtype.ext (by rw [M.coe_pow, ← map_pow, hx])
-  have h1 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (σ x) := by
-    have harg : algebraMap (L.map ι) M (eL ⟨x, hxL⟩) = ⟨ι x, hxM⟩ := by
-      apply Subtype.ext
-      simp only [RingHom.algebraMap_toAlgebra, inc, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        IntermediateField.coe_inclusion, eL]
-      exact Subalgebra.coe_equivMapOfInjective_apply L.toSubalgebra ι ι.injective ⟨x, hxL⟩
-    have hval := congrArg Subtype.val (AlgHom.liftNormal_commutes φ M (eL ⟨x, hxL⟩))
-    rw [harg, ← AlgEquiv.ofBijective_apply (f := φ.liftNormal M)
-      (hf := AlgHom.normal_bijective K M M _)] at hval
-    rw [hval]
-    simp only [φ, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply, inc]
-    exact congrArg ι (AlgEquiv.restrictNormal_commutes σ L ⟨x, hxL⟩)
-  have h2 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (x ^ Nat.card 𝓀[K] ^ j) := by
-    have hval := congrArg Subtype.val ((AlgEquiv.ext_iff.mp hτ ⟨ι x, hxM⟩).trans
-      (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hxM_pow j))
-    simpa only [M.coe_pow, map_pow] using hval
-  exact ι.injective (h1.symm.trans h2)
+  have hφ_val (y : L) : (φ₀ y : AlgebraicClosure Ω) = ι y :=
+    Subalgebra.coe_equivMapOfInjective_apply L.toSubalgebra ι ι.injective y
+  have hpow : (φ₀ ⟨x, hxL⟩) ^ Nat.card 𝓀[K] ^ f = φ₀ ⟨x, hxL⟩ :=
+    Subtype.ext (by rw [M.coe_pow, hφ_val, ← map_pow, hx])
+  have h1 : τ (φ₀ ⟨x, hxL⟩) = ψ₀ ⟨x, hxL⟩ := AlgHom.liftNormal_equivFieldRange_apply φ₀ ψ₀ ⟨x, hxL⟩
+  have h2 : τ (φ₀ ⟨x, hxL⟩) = (φ₀ ⟨x, hxL⟩) ^ Nat.card 𝓀[K] ^ j :=
+    (AlgEquiv.ext_iff.mp hτ (φ₀ ⟨x, hxL⟩)).trans
+      (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hpow j)
+  have hval := congrArg Subtype.val (h1.symm.trans h2)
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hφ_val, M.coe_pow, hφ_val,
+    ← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes, ← map_pow] at hval
+  exact ι.injective hval
 
 variable {K Ω} in
 /-- Every `K`-automorphism `σ` of any field extension `Ω / K` acts on all `m`-th roots of unity
