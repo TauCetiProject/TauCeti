@@ -147,8 +147,9 @@ theorem IsACLOn.hasWeakFDerivOn_formalDeriv {u : EuclideanSpace ℝ (Fin n) → 
     HasWeakFDerivOn volume Ω u (formalDeriv u) := by
   refine (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.hasWeakFDerivOn_of_forall
     (hu.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet) fun i ↦ ?_
-  have hi : LocallyIntegrableOn (fun x ↦ formalDeriv u x (EuclideanSpace.single i 1)) Ω volume :=
-    fun x hx ↦ (hDu x hx).imp fun _ hs ↦ ⟨hs.1, hs.2.apply_continuousLinearMap _⟩
+  have hi : LocallyIntegrableOn (fun x ↦ formalDeriv u x (EuclideanSpace.single i 1)) Ω volume := by
+    simpa [Function.comp_def] using
+      (ContinuousLinearMap.apply ℝ F (EuclideanSpace.single i 1)).locallyIntegrableOn_comp hDu
   simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
     formalDeriv_apply_single] at hi ⊢
   exact hu.hasWeakLineDerivOn_lineDeriv i hi
