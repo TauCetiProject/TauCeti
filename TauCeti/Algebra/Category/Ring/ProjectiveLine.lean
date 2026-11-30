@@ -35,11 +35,12 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`, and
   `eq_and_eq_of_smul_unimodularRow_eq`.
 * `TauCeti.projLine.rowUnit`: the transition unit of `unimodularRow` along `f : B ⟶ B'`, with
-  `unimodularRow_map`, `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
+  `unimodularRow_map`, `fst_unimodularRow_map`, `snd_unimodularRow_map`,
+  `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
   `isUnit_unimodularRow_map_fst_iff`, and `isUnit_unimodularRow_map_snd_iff`.
-* `TauCeti.projLine.affinePt`: the affine point `(1 : x)`, with `map_affinePt`,
-  `affinePt_injective`, `exists_unit_smul_unimodularRow_affinePt`, `affinePt_mem_affineChart`,
-  and `affinePt_mem_inftyChart_iff`.
+* `TauCeti.projLine.affinePt`: the affine point `(1 : x)`, with `affinePt_def`, `map_affinePt`,
+  `affinePt_injective`, `affinePt_inj`, `exists_unit_smul_unimodularRow_affinePt`,
+  `affinePt_mem_affineChart`, and `affinePt_mem_inftyChart_iff`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -168,6 +169,16 @@ theorem unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
   rw [← hspec]
   ext <;> simp [unimodularRow]
 
+/-- First coordinate of `unimodularRow_map`. -/
+theorem fst_unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
+    f.hom (unimodularRow q).fst = (rowUnit f q).val * (unimodularRow (projLine.map f q)).fst := by
+  simpa using congrArg Prod.fst (unimodularRow_map f q)
+
+/-- Second coordinate of `unimodularRow_map`. -/
+theorem snd_unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
+    f.hom (unimodularRow q).snd = (rowUnit f q).val * (unimodularRow (projLine.map f q)).snd := by
+  simpa using congrArg Prod.snd (unimodularRow_map f q)
+
 /-- Uniqueness of the transition unit `rowUnit f q`. -/
 theorem eq_rowUnit_of_map_unimodularRow_eq_smul {f : B ⟶ B'} {q : projLine.obj B} {ε : B'ˣ}
     (h : Prod.map f.hom f.hom (unimodularRow q) = ε.val • unimodularRow (projLine.map f q)) :
@@ -200,24 +211,22 @@ first coordinate of `unimodularRow q` under `f` is a unit. -/
 @[simp]
 theorem isUnit_unimodularRow_map_fst_iff (f : B ⟶ B') (q : projLine.obj B) :
     IsUnit (unimodularRow (projLine.map f q)).fst ↔ IsUnit (f.hom (unimodularRow q).fst) := by
-  have h : f.hom (unimodularRow q).fst =
-      (rowUnit f q).val * (unimodularRow (projLine.map f q)).fst := by
-    simpa using congrArg Prod.fst (unimodularRow_map f q)
-  rw [h, (rowUnit f q).isUnit_units_mul]
+  rw [fst_unimodularRow_map, (rowUnit f q).isUnit_units_mul]
 
 /-- The second coordinate of `unimodularRow (projLine.map f q)` is a unit iff the image of the
 second coordinate of `unimodularRow q` under `f` is a unit. -/
 @[simp]
 theorem isUnit_unimodularRow_map_snd_iff (f : B ⟶ B') (q : projLine.obj B) :
     IsUnit (unimodularRow (projLine.map f q)).snd ↔ IsUnit (f.hom (unimodularRow q).snd) := by
-  have h : f.hom (unimodularRow q).snd =
-      (rowUnit f q).val * (unimodularRow (projLine.map f q)).snd := by
-    simpa using congrArg Prod.snd (unimodularRow_map f q)
-  rw [h, (rowUnit f q).isUnit_units_mul]
+  rw [snd_unimodularRow_map, (rowUnit f q).isUnit_units_mul]
 
 /-- The affine point `(1 : x)` of `projLine.obj B`, represented by `(0, x)`. -/
 def affinePt (x : B) : projLine.obj B :=
   Quotient.mk (projLineSetoid B) (0, x)
+
+/-- Characterizing equation for `affinePt` in terms of its quotient representative `(0, x)`. -/
+lemma affinePt_def (x : B) : affinePt x = Quotient.mk (projLineSetoid B) (0, x) := by
+  rfl
 
 @[simp]
 theorem map_affinePt (f : B ⟶ B') (x : B) : projLine.map f (affinePt x) = affinePt (f.hom x) := by
@@ -230,6 +239,10 @@ theorem affinePt_injective : Function.Injective (affinePt (B := B)) := by
   have hrel : (projLineSetoid B).r (0, x) (0, y) := Quotient.exact h
   rw [projLineSetoid_r] at hrel
   linear_combination -hrel
+
+@[simp]
+theorem affinePt_inj {x y : B} : affinePt x = affinePt y ↔ x = y :=
+  affinePt_injective.eq_iff
 
 /-- The standard affine chart of `projLine`, consisting of points whose chosen unimodular row has
 a unit first coordinate. It contains every affine point `affinePt x = (1 : x)`. -/
