@@ -21,8 +21,7 @@ from the small-site case
 `CategoryTheory.GrothendieckTopology.preservesSheafification_addCommGrpCat_uliftFunctor` through
 Mathlib's `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`. The same holds
 for modules over a ring `Λ : Type u` with `ModuleCat.uliftFunctor Λ`
-(`Scheme.AffineEtale.preservesSheafification_topology_moduleCat_uliftFunctor`,
-`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
+(`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
 -/
 
 public section
@@ -53,12 +52,6 @@ instance preservesSheafification_smallEtaleTopology_addCommGrpCat_uliftFunctor :
     AddCommGrpCat.{max u w} _
 
 variable (Λ : Type u) [Ring Λ]
-
-/-- The universe lift of modules preserves sheafification on the small affine étale site, which
-is essentially small. -/
-instance AffineEtale.preservesSheafification_topology_moduleCat_uliftFunctor :
-    (AffineEtale.topology X).PreservesSheafification (ModuleCat.uliftFunctor.{w, u} Λ) :=
-  inferInstance
 
 /-- The universe lift of modules preserves sheafification on the small étale site, of which the
 small affine étale site is a dense subsite. -/

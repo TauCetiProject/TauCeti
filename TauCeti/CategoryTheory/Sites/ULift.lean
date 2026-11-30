@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
-public import TauCeti.Algebra.Category.ModuleCat.ULiftFilteredColimits
+public import TauCeti.Algebra.Category.ModuleCat.ULift
 
 /-!
 # Lifting the universe of abelian group or module coefficients preserves sheafification
