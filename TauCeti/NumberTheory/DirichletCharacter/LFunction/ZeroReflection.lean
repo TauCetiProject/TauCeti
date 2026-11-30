@@ -108,9 +108,9 @@ theorem meromorphicOrderAt_LFunction_one_sub {s : ℂ} (hs0 : 0 < s.re) (hs1 : s
     meromorphicOrderAt χ.LFunction (1 - s) = meromorphicOrderAt χ⁻¹.LFunction s := by
   have hdvd := χ.conductor_dvd_level
   calc meromorphicOrderAt χ.LFunction (1 - s)
-      = meromorphicOrderAt χ.primitiveCharacter.LFunction (1 - s) := by
-        conv_lhs => rw [← χ.changeLevel_primitiveCharacter]
-        exact meromorphicOrderAt_LFunction_changeLevel _ hdvd (by simpa using (sub_pos.mpr hs1).ne')
+      = meromorphicOrderAt χ.primitiveCharacter.LFunction (1 - s) :=
+        (meromorphicOrderAt_LFunction_primitiveCharacter χ <| by
+          simpa using (sub_pos.mpr hs1).ne').symm
     _ = meromorphicOrderAt χ.primitiveCharacter⁻¹.LFunction s :=
         χ.primitiveCharacter_isPrimitive.meromorphicOrderAt_LFunction_one_sub hs0 hs1
     _ = meromorphicOrderAt χ⁻¹.LFunction s := by

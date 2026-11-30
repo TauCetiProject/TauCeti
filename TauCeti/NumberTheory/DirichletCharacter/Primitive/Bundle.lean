@@ -105,6 +105,13 @@ noncomputable def of [NeZero N] (χ : DirichletCharacter ℂ N) : PrimitiveDiric
   ⟨⟨χ.conductor, Nat.pos_of_ne_zero χ.conductor_ne_zero⟩, χ.primitiveCharacter,
     χ.primitiveCharacter_isPrimitive⟩
 
+/-- The bundle of `χ` unfolded: the primitive character of `χ`, at the conductor of `χ`. Rewriting
+with this exposes `χ.primitiveCharacter` as the character of the bundle. -/
+theorem of_def [NeZero N] (χ : DirichletCharacter ℂ N) :
+    of χ = ⟨⟨χ.conductor, Nat.pos_of_ne_zero χ.conductor_ne_zero⟩, χ.primitiveCharacter,
+      χ.primitiveCharacter_isPrimitive⟩ :=
+  (rfl)
+
 /-- The level of the bundle of `χ` is the conductor of `χ`. -/
 @[simp]
 theorem level_of [NeZero N] (χ : DirichletCharacter ℂ N) : ((of χ).level : ℕ) = χ.conductor :=

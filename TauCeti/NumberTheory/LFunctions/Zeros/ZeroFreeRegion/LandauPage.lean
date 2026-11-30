@@ -245,13 +245,11 @@ theorem exists_primitiveDirichletCharacter_of_eq_of_near_one_real_zeros :
   have hγ₀ : (γ : ℂ).re ≠ 0 := by simp only [Complex.ofReal_re]; linarith
   -- Transport both zeros to the bundled primitive characters, off the imaginary axis.
   have hzχ' : 0 < meromorphicOrderAt (PrimitiveDirichletCharacter.of χ).character.LFunction β := by
-    rwa [← meromorphicOrderAt_LFunction_changeLevel _
-      (PrimitiveDirichletCharacter.level_of_dvd χ) hβ₀,
-      PrimitiveDirichletCharacter.changeLevel_character_of]
+    rw [PrimitiveDirichletCharacter.of_def]
+    exact (meromorphicOrderAt_LFunction_primitiveCharacter χ hβ₀).ge.trans_lt' hzχ
   have hzψ' : 0 < meromorphicOrderAt (PrimitiveDirichletCharacter.of ψ).character.LFunction γ := by
-    rwa [← meromorphicOrderAt_LFunction_changeLevel _
-      (PrimitiveDirichletCharacter.level_of_dvd ψ) hγ₀,
-      PrimitiveDirichletCharacter.changeLevel_character_of]
+    rw [PrimitiveDirichletCharacter.of_def]
+    exact (meromorphicOrderAt_LFunction_primitiveCharacter ψ hγ₀).ge.trans_lt' hzψ
   have hψ₃ : ((ψ.conductor : ℕ) : ℝ) * 3 ≤ Q * Q := by gcongr
   have hquad : (PrimitiveDirichletCharacter.of ψ).character.IsQuadratic := by
     refine MulChar.isQuadratic_iff_sq_eq_one.mpr ((hregion _ _).1 γ ?_ hzψ').2.1
