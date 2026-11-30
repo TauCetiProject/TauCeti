@@ -164,7 +164,7 @@ theorem covectorGrading_toCovectorCube (hQ : P.intersectionMatrix.det ≠ 0)
 `𝔽₂`, by the rational absolute grading: the monomial `U ^ j [K, E]` lies in degree
 `covectorGrading [K, E] j`. -/
 noncomputable def covectorChainGrading : InternalGrading (ZMod 2) P.CovectorChain ℚ :=
-  monomialChainGrading P.covectorGrading
+  monomialGrading (ZMod 2) P.covectorGrading
 
 /-- A chain is homogeneous of degree `p` precisely when each monomial `U ^ j [K, E]` with a nonzero
 coefficient has absolute grading `p`. -/
@@ -172,20 +172,20 @@ coefficient has absolute grading `p`. -/
 theorem mem_covectorChainGrading_piece_iff {p : ℚ} {c : P.CovectorChain} :
     c ∈ P.covectorChainGrading.piece p ↔
       ∀ C j, (c C).coeff j ≠ 0 → P.covectorGrading C j = p := by
-  rw [covectorChainGrading, mem_monomialChainGrading_piece_iff]
+  rw [covectorChainGrading, monomialGrading_piece, mem_monomialGradedPiece_iff]
 
 /-- A single monomial `a U ^ j [K, E]` is homogeneous of its absolute grading. -/
 theorem single_monomial_mem_covectorChainGrading_piece (C : P.CovectorCube) (j : ℕ)
     (a : ZMod 2) :
     Finsupp.single C (Polynomial.monomial j a) ∈
       P.covectorChainGrading.piece (P.covectorGrading C j) :=
-  single_monomial_mem_monomialChainGrading_piece _ C j a
+  single_monomial_mem_monomialGradedPiece C j a
 
 /-- Multiplication by `U` lowers the absolute grading by two. -/
 theorem X_smul_mem_covectorChainGrading_piece {p : ℚ} {c : P.CovectorChain}
     (hc : c ∈ P.covectorChainGrading.piece p) :
     (Polynomial.X : PlumbingCoefficient) • c ∈ P.covectorChainGrading.piece (p - 2) :=
-  X_smul_mem_monomialChainGrading_piece P.covectorGrading_succ hc
+  X_smul_mem_monomialGradedPiece P.covectorGrading_succ hc
 
 variable {P}
 
@@ -198,7 +198,7 @@ theorem toCovectorChain_mem_covectorChainGrading_piece (hQ : P.intersectionMatri
       P.covectorChainGrading.piece (p + (P.covectorSquare k.val + Fintype.card V) / 4) := by
   rw [mem_latticeChainMaslovGrading_piece_iff] at hc
   refine map_mem_of_forall_single_monomial_mem (P.toCovectorChain k).toAddMonoidHom _
-    (fun C j => (PlumbingCube.maslovDegree P k C j : ℚ) +
+    (deg := fun C j => (PlumbingCube.maslovDegree P k C j : ℚ) +
       (P.covectorSquare k.val + Fintype.card V) / 4) (fun C j a => ?_)
     fun C j hj => by rw [hc C j hj]
   rw [LinearMap.toAddMonoidHom_coe, toCovectorChain_single, ← covectorGrading_toCovectorCube hQ]
@@ -231,7 +231,7 @@ theorem covectorDifferential_mem_covectorChainGrading_piece (hQ : P.intersection
     P.covectorDifferential c ∈ P.covectorChainGrading.piece (p - 1) := by
   rw [mem_covectorChainGrading_piece_iff] at hc
   exact map_mem_of_forall_single_monomial_mem P.covectorDifferential.toAddMonoidHom _
-    (fun C j => P.covectorGrading C j - 1)
+    (deg := fun C j => P.covectorGrading C j - 1)
     (covectorDifferential_single_monomial_mem_covectorChainGrading_piece hQ)
     fun C j hj => by rw [hc C j hj]
 
@@ -272,12 +272,10 @@ theorem IsNegativeDefinite.le_neg_two_mul_sInfCharacteristicWeight
     p ≤ -2 * P.sInfCharacteristicWeight k := by
   classical
   rw [mem_latticeChainMaslovGrading_piece_iff] at hc
-  obtain ⟨C, hCc, hCaug⟩ : ∃ C ∈ c.support, c C * P.latticeAugmentationCoefficient k C ≠ 0 := by
-    by_contra! hall
-    apply haug
-    nth_rw 1 [← c.sum_single]
-    rw [Finsupp.sum, map_sum]
-    exact Finset.sum_eq_zero fun C hC => by rw [latticeAugmentation_single, hall C hC]
+  nth_rw 1 [← c.sum_single] at haug
+  rw [Finsupp.sum, map_sum] at haug
+  obtain ⟨C, hCc, hCaug⟩ := Finset.exists_ne_zero_of_sum_ne_zero haug
+  rw [latticeAugmentation_single] at hCaug
   have hdir : C.directions = ∅ := by
     by_contra hne
     rw [P.latticeAugmentationCoefficient_of_directions_ne_empty k hne, mul_zero] at hCaug
