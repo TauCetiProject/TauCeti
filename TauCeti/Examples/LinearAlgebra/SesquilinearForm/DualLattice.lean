@@ -51,7 +51,7 @@ theorem mulForm_skew (v w : K) : mulForm w v = ((-1 : ℤˣ) • RingHom.id K (m
   rw [CharTwo.neg_eq, mul_comm]
 
 /-- `H(x, y) = x y` is nondegenerate. -/
-theorem mulForm_separatingLeft : (mulForm : K →ₗ[K] K →ₗ[K] K).SeparatingLeft := fun x hx ↦ by
+theorem separatingLeft_mulForm : (mulForm : K →ₗ[K] K →ₗ[K] K).SeparatingLeft := fun x hx ↦ by
   simpa using hx 1
 
 /-- `H(1, 1) = 1`, so `H` is not alternating. -/
@@ -78,17 +78,13 @@ variable {K : Type*} [Field K] (σ : K →+* K)
 
 /-- The form `H(x, y) = σ(x₀) y₀ - σ(x₁) y₁` on `K²`, `σ`-semilinear in `x`. -/
 noncomputable def diagForm : (Fin 2 → K) →ₛₗ[σ] (Fin 2 → K) →ₗ[K] K :=
-  LinearMap.mk₂'ₛₗ σ (RingHom.id K) (fun x y ↦ σ (x 0) * y 0 - σ (x 1) * y 1)
-    (fun x x' y ↦ by simp only [Pi.add_apply, map_add]; ring)
-    (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, map_mul]; ring)
-    (fun x y y' ↦ by simp only [Pi.add_apply]; ring)
-    (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring)
+  Matrix.toLinearMapₛₗ₂' K σ (RingHom.id K) (Matrix.diagonal ![1, -1])
 
 /-- Evaluation of `diagForm`. -/
 @[simp]
 theorem diagForm_apply (x y : Fin 2 → K) :
-    diagForm σ x y = σ (x 0) * y 0 - σ (x 1) * y 1 :=
-  (rfl)
+    diagForm σ x y = σ (x 0) * y 0 - σ (x 1) * y 1 := by
+  simp [diagForm, Matrix.toLinearMapₛₗ₂'_apply, Fin.sum_univ_two, Matrix.diagonal, sub_eq_add_neg]
 
 /-- The isotropic line `Z = K (1, 1)` lies in its own orthogonal. -/
 theorem span_le_orthogonalBilin :
