@@ -16,7 +16,7 @@ import TauCeti.Algebra.Category.ModuleCat.Presheaf.Submodule
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.RingTheory.Flat.Submodule
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Quasi-coherent submodules from submodules of sections over affine opens

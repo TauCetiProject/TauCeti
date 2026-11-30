@@ -47,6 +47,8 @@ line, but their intersection, spanned by `(ε, 0)`, is not a direct summand.
 ## Main declarations
 
 * `AffineSubmoduleData.IsLocallySplit`: the submodule is a direct summand over every affine open.
+* `AffineSubmoduleData.FinrankFiberInfEq`: the fibres of two submodules at the closed points in an
+  affine open meet in subspaces of prescribed dimension.
 * `AffineSubmoduleData.isFiniteLocallyFree_sheaf`: a locally split submodule of a finite locally
   free sheaf is finite locally free.
 * `AffineSubmoduleData.isLocallySplit_iff_isFiniteLocallyFree_quotient`: a submodule of a finite
@@ -83,15 +85,31 @@ submodule with finite locally free quotient is locally split
 def IsLocallySplit (D : M.AffineSubmoduleData) : Prop :=
   ∀ U : X.affineOpens, IsComplemented (D.submodule U)
 
+/-- The fibres of `D₁` and `D₂` at every closed point `x` of `X` lying in the affine open `U` meet
+in a subspace of dimension `a x`. The fibre of `D` at `x` is computed in the chart `U`, as the
+extension of scalars of `D.submodule U` to the residue field at the prime of `Γ(X, U)`
+corresponding to `x`. -/
+@[expose] def FinrankFiberInfEq (D₁ D₂ : M.AffineSubmoduleData) (a : X → ℕ) (U : X.affineOpens) :
+    Prop :=
+  ∀ x : U.val, IsClosed {(x : X)} →
+    finrank (U.property.primeIdealOf x).asIdeal.ResidueField
+      ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
+        (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x
+
 section Quasicoherent
 
 variable [M.IsQuasicoherent]
+
+/-- The sections of a finite locally free sheaf over an affine open are finite and projective. -/
+private theorem finite_projective_sections (hM : isFiniteLocallyFree X M) (U : X.affineOpens) :
+    Module.Finite Γ(X, U) Γ(M, U) ∧ Module.Projective Γ(X, U) Γ(M, U) :=
+  (M.isFiniteLocallyFree_iff_forall_isAffineOpen).mp hM U U.property
 
 /-- **A locally split submodule of a finite locally free sheaf is finite locally free.** -/
 theorem isFiniteLocallyFree_sheaf (hM : isFiniteLocallyFree X M) {D : M.AffineSubmoduleData}
     (hD : D.IsLocallySplit) : isFiniteLocallyFree X D.sheaf := by
   refine (D.sheaf.isFiniteLocallyFree_iff_forall_isAffineOpen).mpr fun U hU ↦ ?_
-  obtain ⟨_, _⟩ := (M.isFiniteLocallyFree_iff_forall_isAffineOpen).mp hM U hU
+  obtain ⟨_, _⟩ := finite_projective_sections hM ⟨U, hU⟩
   obtain ⟨q, hq⟩ := hD ⟨U, hU⟩
   have := Module.Finite.of_isCompl hq
   have := Module.Projective.of_isCompl hq
@@ -105,7 +123,7 @@ theorem isLocallySplit_iff_isFiniteLocallyFree_quotient (hM : isFiniteLocallyFre
     {D : M.AffineSubmoduleData} : D.IsLocallySplit ↔ isFiniteLocallyFree X D.quotient := by
   rw [D.quotient.isFiniteLocallyFree_iff_forall_isAffineOpen]
   refine ⟨fun hD U hU ↦ ?_, fun hQ U ↦ ?_⟩
-  · obtain ⟨_, _⟩ := (M.isFiniteLocallyFree_iff_forall_isAffineOpen).mp hM U hU
+  · obtain ⟨_, _⟩ := finite_projective_sections hM ⟨U, hU⟩
     have := Module.Projective.quotient_of_isCompl (hD ⟨U, hU⟩).choose_spec
     exact ⟨Module.Finite.equiv (D.sectionsQuotientEquiv ⟨U, hU⟩).symm,
       Module.Projective.of_equiv (D.sectionsQuotientEquiv ⟨U, hU⟩).symm⟩
@@ -133,14 +151,11 @@ omit [IsReduced X] in
 closed points of `X` in `U` in subspaces of dimension given by a locally constant function `a`,
 then they do so at every point of `U`. -/
 private theorem finrank_baseChange_inf_eq
-    (h : ∀ x : U.val, IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x)
+    (h : D₁.FinrankFiberInfEq D₂ a U)
     (p : PrimeSpectrum Γ(X, U)) :
     finrank p.asIdeal.ResidueField ↥((D₁.submodule U).baseChange p.asIdeal.ResidueField ⊓
       (D₂.submodule U).baseChange p.asIdeal.ResidueField) = a (U.property.fromSpec p) := by
-  obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property
+  obtain ⟨_, _⟩ := finite_projective_sections E.property U
   have hU : IsAffineOpen (U : X.Opens) := U.property
   have hopen := hU.fromSpec.isOpenEmbedding
   have : JacobsonSpace (PrimeSpectrum Γ(X, U)) := JacobsonSpace.of_isOpenEmbedding hopen
@@ -154,18 +169,15 @@ private theorem finrank_baseChange_inf_eq
       (PrimeSpectrum.isClosed_singleton_iff_isMaximal m).mpr hm
     exact (Set.ext_iff.mp hopen.preimage_closedPoints m).mpr hm
   have hxm : U.property.primeIdealOf x = m := hopen.injective (U.property.fromSpec_primeIdealOf x)
-  have hx' := h x hx
-  rw [hxm] at hx'
-  exact hx'
+  change _ = a x
+  rw [← hxm]
+  exact h x hx
 
 omit [IsReduced X] in
 /-- Under the hypothesis of `finrank_baseChange_inf_eq`, the dimension of the intersection of the
 fibres is a locally constant function on `Spec Γ(X, U)`. -/
 private theorem isLocallyConstant_finrank_baseChange_inf
-    (h : ∀ x : U.val, IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x) :
+    (h : D₁.FinrankFiberInfEq D₂ a U) :
     IsLocallyConstant fun p : PrimeSpectrum Γ(X, U) ↦ finrank p.asIdeal.ResidueField
       ↥((D₁.submodule U).baseChange p.asIdeal.ResidueField ⊓
         (D₂.submodule U).baseChange p.asIdeal.ResidueField) := by
@@ -176,12 +188,9 @@ private theorem isLocallyConstant_finrank_baseChange_inf
 finite locally free sheaf whose fibres meet at the closed points of `X` in `U` in subspaces of
 locally constant dimension is a direct summand over `U`. -/
 theorem isComplemented_submodule_inf
-    (h : ∀ x : U.val, IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x) :
+    (h : D₁.FinrankFiberInfEq D₂ a U) :
     IsComplemented ((D₁ ⊓ D₂).submodule U) := by
-  obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property
+  obtain ⟨_, _⟩ := finite_projective_sections E.property U
   exact Submodule.isComplemented_inf_of_isLocallyConstant h₁ h₂
     (isLocallyConstant_finrank_baseChange_inf ha h₁ h₂ h)
 
@@ -191,14 +200,11 @@ if the fibres of two subbundles of a finite locally free sheaf meet at the close
 with every extension of scalars `Γ(X, U) → A`. For `A` a residue field, the fibre of the
 intersection is the intersection of the fibres. -/
 theorem baseChange_submodule_inf
-    (h : ∀ x : U.val, IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x)
+    (h : D₁.FinrankFiberInfEq D₂ a U)
     (A : Type*) [Ring A] [Algebra Γ(X, U) A] :
     ((D₁ ⊓ D₂).submodule U).baseChange A =
       (D₁.submodule U).baseChange A ⊓ (D₂.submodule U).baseChange A := by
-  obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property
+  obtain ⟨_, _⟩ := finite_projective_sections E.property U
   exact Submodule.baseChange_inf_of_isLocallyConstant h₁ h₂
     (isLocallyConstant_finrank_baseChange_inf ha h₁ h₂ h) A
 
@@ -207,13 +213,10 @@ if the fibres of two subbundles of a finite locally free sheaf meet at the close
 `U` in subspaces of dimension given by a locally constant function `a`, then their intersection
 has rank `a(x)` at the prime of `Γ(X, U)` corresponding to each point `x` of `U`. -/
 theorem rankAtStalk_submodule_inf
-    (h : ∀ x : U.val, IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x)
+    (h : D₁.FinrankFiberInfEq D₂ a U)
     (p : PrimeSpectrum Γ(X, U)) :
     rankAtStalk ↥((D₁ ⊓ D₂).submodule U) p = a (U.property.fromSpec p) := by
-  obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property
+  obtain ⟨_, _⟩ := finite_projective_sections E.property U
   rw [submodule_inf, Submodule.rankAtStalk_inf_of_isLocallyConstant h₁ h₂
     (isLocallyConstant_finrank_baseChange_inf ha h₁ h₂ h) p]
   exact finrank_baseChange_inf_eq ha h₁ h₂ h p
@@ -229,10 +232,7 @@ and `D₂` be subbundles of a finite locally free sheaf whose fibres at every cl
 in a subspace of dimension `a(x)`, for a locally constant function `a`. Then their intersection is
 again a subbundle. -/
 theorem isLocallySplit_inf_of_finrank_eq
-    (h : ∀ (U : X.affineOpens) (x : U.val), IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x) :
+    (h : ∀ U, D₁.FinrankFiberInfEq D₂ a U) :
     (D₁ ⊓ D₂).IsLocallySplit :=
   fun U ↦ isComplemented_submodule_inf ha (h₁ U) (h₂ U) (h U)
 
@@ -240,10 +240,7 @@ theorem isLocallySplit_inf_of_finrank_eq
 sheaf whose fibres at closed points meet in subspaces of locally constant dimension is finite
 locally free. -/
 theorem isFiniteLocallyFree_sheaf_inf
-    (h : ∀ (U : X.affineOpens) (x : U.val), IsClosed {(x : X)} →
-      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
-        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
-          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x) :
+    (h : ∀ U, D₁.FinrankFiberInfEq D₂ a U) :
     isFiniteLocallyFree X (D₁ ⊓ D₂).sheaf :=
   isFiniteLocallyFree_sheaf E.property (isLocallySplit_inf_of_finrank_eq ha h₁ h₂ h)
 
