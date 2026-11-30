@@ -604,7 +604,7 @@ theorem denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL
   rw [eq_zero_of_forall_apply_jetOperator_stationaryJetCoeff_eq_zero hS₁ hS hdet hp f
     fun ξ hξ ↦ hf _ (LinearMap.mem_range_self (D : W1p F p →ₗ[ℝ] Lp F p stripMeasure)
       ⟨jetLp p (testSection F) ⟨ξ, hξ⟩, jetLp_mem_jetClosure _⟩)]
-  rfl
+  exact zero_apply x
 
 /-- **The stationary cylinder operator at a nondegenerate orbit is invertible on `W^{1,p}` in a
 unitary frame.** Under the hypotheses of

@@ -11,7 +11,6 @@ import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Estimate
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -70,43 +69,15 @@ open StripSobolev (jet jet_apply stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The identification `w ↦ (w.re + c, w.im)` of `ℂ` with the plane `ℝ × ℝ`, translated by `c`
-along the cylinder. -/
-private noncomputable def translateChart (c : ℝ) : ℂ ≃ₜ ℝ × ℝ :=
-  equivRealProdCLM.toHomeomorph.trans (Homeomorph.addRight ((c, 0) : ℝ × ℝ))
-
-private theorem translateChart_apply (c : ℝ) (w : ℂ) : translateChart c w = (w.re + c, w.im) := by
-  simp [translateChart]
-
-private theorem translateChart_symm_apply (c : ℝ) (z : ℝ × ℝ) :
-    (translateChart c).symm z = equivRealProdCLM.symm (z - ((c, 0) : ℝ × ℝ)) := by
-  rw [Homeomorph.symm_apply_eq]
-  simp [translateChart]
-
-private theorem measurePreserving_translateChart (c : ℝ) :
-    MeasurePreserving (translateChart c) volume volume := by
-  have he : MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) volume volume :=
-    Complex.coe_measurableEquivRealProd_eq_equivRealProdCLM ▸
-      Complex.volume_preserving_equiv_real_prod
-  exact (measurePreserving_add_right volume ((c, 0) : ℝ × ℝ)).comp he
-
 omit [FiniteDimensional ℝ V] in
 /-- The jet of `φ` read on the plane through `translateChart c` records the derivatives of `φ`
 along `1` and `I`. -/
-private theorem jet_comp_translateChart_symm {φ : ℂ → V} (hφ : ContDiff ℝ 1 φ) (c : ℝ) (w : ℂ) :
+private theorem jet_comp_translateChart_symm (φ : ℂ → V) (c : ℝ) (w : ℂ) :
     jet (φ ∘ (translateChart c).symm) (translateChart c w) =
       (φ w, fderiv ℝ φ w 1, fderiv ℝ φ w I) := by
-  have hs (z : ℝ × ℝ) :
-      HasFDerivAt (translateChart c).symm (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) z := by
-    rw [funext (translateChart_symm_apply c)]
-    exact ((equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).hasFDerivAt.comp z
-      ((hasFDerivAt_id z).sub_const ((c, 0) : ℝ × ℝ))).congr_fderiv
-        (ContinuousLinearMap.comp_id _)
-  have h := ((hφ.differentiable one_ne_zero) _).hasFDerivAt.comp (translateChart c w)
-    (hs (translateChart c w))
-  rw [Homeomorph.symm_apply_apply] at h
-  rw [jet_apply, h.fderiv]
-  simp [equivRealProdCLM_symm_apply]
+  rw [jet_apply, ← fderiv_comp_translateChart_one, ← fderiv_comp_translateChart_I,
+    Function.comp_assoc, Homeomorph.symm_comp_self, Function.comp_id, Function.comp_apply,
+    Homeomorph.symm_apply_apply]
 
 /-- The formal adjoint of `∂s + J₀ᵀ ∂t - B_tᵀ` is `-(∂s + J₀ ∂t + B_t)`, the operator `D` of
 `TauCeti.firstOrderJetCoeff` with the sign reversed. -/
@@ -117,8 +88,9 @@ private theorem crFormalAdjoint_eq_neg_firstOrderJetCoeff {J₀ : V →L[ℝ] V}
         (fun w ↦ -ContinuousLinearMap.adjoint (B w.im)) φ w =
       -firstOrderJetCoeff J₀ (B w.im) (φ w, fderiv ℝ φ w 1, fderiv ℝ φ w I) := by
   simp only [crFormalAdjoint_def, ContinuousLinearMap.adjoint_adjoint, fderiv_const_apply,
-    map_neg, firstOrderJetCoeff_apply]
-  simp
+    map_neg, firstOrderJetCoeff_apply, zero_apply,
+    ContinuousLinearMap.toLinearMap_zero, LinearMap.IsSymmetric.zero,
+    LinearMap.IsSymmetric.clm_adjoint_eq, sub_zero, neg_apply, neg_add_rev]
   abel
 
 /-- **The translates of a weak annihilator solve the adjoint equation.** If `g` is locally `Lᵠ`
@@ -160,7 +132,7 @@ private theorem isWeakCRSolution_comp_translateChart {J₀ : V →L[ℝ] V} {B :
       (fun w ↦ -ContinuousLinearMap.adjoint (B w.im)) φ w, (g ∘ translateChart c) w⟫_ℝ =
       -⟪g (translateChart c w), firstOrderJetCoeff J₀ (B (translateChart c w).2)
         (jet ψ (translateChart c w))⟫_ℝ := by
-    rw [jet_comp_translateChart_symm (hφ.of_le (by simp)),
+    rw [jet_comp_translateChart_symm,
       crFormalAdjoint_eq_neg_firstOrderJetCoeff, inner_neg_left, real_inner_comm]
     simp [translateChart_apply]
   simp only [hpt, Pi.zero_apply, inner_zero_right, integral_zero, integral_neg, neg_eq_zero]

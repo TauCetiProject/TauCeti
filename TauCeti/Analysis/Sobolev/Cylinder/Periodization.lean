@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -49,6 +50,11 @@ annihilating an operator on compactly supported test maps. This file passes betw
   (`TauCeti.CylinderSobolev.integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero`).
   The integral unfolds onto the strip, where it becomes the pairing of `η` with `M` applied to the
   jet of the periodization of `ξ` (`TauCeti.integral_eq_setIntegral_tsum_add_zsmul`).
+
+* **Complex coordinates.** Reading the plane in the complex coordinate `w` through the translated
+  chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`), the derivatives of a map along `1` and
+  `I` are its partial derivatives `∂s` and `∂t` (`TauCeti.fderiv_comp_translateChart_one`,
+  `TauCeti.fderiv_comp_translateChart_I`).
 
 For the linearized Floer operator along a Floer cylinder this says that a cokernel element of the
 Sobolev realization is a weak cokernel element on the plane, the form taken by elliptic regularity
@@ -254,3 +260,31 @@ theorem integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero
 end Annihilator
 
 end TauCeti.CylinderSobolev
+
+namespace TauCeti
+
+open Complex
+
+private theorem comp_translateChart_eq {X : Type*} (ξ : ℝ × ℝ → X) (c : ℝ) :
+    ξ ∘ translateChart c = (fun z ↦ ξ (z + ((c, 0) : ℝ × ℝ))) ∘ equivRealProdCLM :=
+  funext fun w ↦ by simp
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `1` is its partial
+derivative `∂s ξ`. -/
+theorem fderiv_comp_translateChart_one (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w 1 = fderiv ℝ ξ (translateChart c w) (1, 0) := by
+  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
+  simp
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `I` is its partial
+derivative `∂t ξ`. -/
+theorem fderiv_comp_translateChart_I (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w I = fderiv ℝ ξ (translateChart c w) (0, 1) := by
+  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
+  simp
+
+end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+import TauCeti.Analysis.Sobolev.Cylinder.Periodization
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
 import TauCeti.Analysis.Complex.Wirtinger.Weak
@@ -156,24 +157,6 @@ private theorem exists_setLIntegral_rpow_le_conjWirtingerDeriv {p : ℝ≥0} (hp
         gcongr; exact le_add_self
     _ = _ := by ring
 
-omit [FiniteDimensional ℂ F] in
-/-- The translate `w ↦ ξ (w.re + c, w.im)` of a section, read on `ℂ`: its derivatives along `1`
-and `I` are the partial derivatives `∂s ξ` and `∂t ξ`. -/
-private theorem fderiv_comp_equivRealProdCLM_add {ξ : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ) (c : ℝ)
-    (w : ℂ) :
-    fderiv ℝ (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))) w 1 =
-        fderiv ℝ ξ (w.re + c, w.im) (1, 0) ∧
-      fderiv ℝ (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))) w I =
-        fderiv ℝ ξ (w.re + c, w.im) (0, 1) := by
-  have hφ : equivRealProdCLM w + ((c, 0) : ℝ × ℝ) = (w.re + c, w.im) := by simp
-  have h : HasFDerivAt (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ)))
-      ((fderiv ℝ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))).comp
-        (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) w :=
-    ((hξ.differentiable one_ne_zero) _).hasFDerivAt.comp w
-      (equivRealProdCLM.hasFDerivAt.add_const ((c, 0) : ℝ × ℝ))
-  rw [h.fderiv, hφ]
-  simp
-
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- If a real-linear map `D : ℂ → F` reads the partial derivatives of `ξ` at `z` along `1` and
 `I`, then `‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖`. -/
@@ -209,18 +192,22 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
   refine ⟨2 ^ ((p : ℝ) - 1) * A * 3, ENNReal.mul_ne_top (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)) hA) (by simp), fun ξ hξ hper c ↦ ?_⟩
   -- The translate `u` of `ξ`, read on `ℂ`.
-  set u : ℂ → F := fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))
-  have hφ (w : ℂ) : equivRealProdCLM w + ((c, 0) : ℝ × ℝ) = (w.re + c, w.im) := by simp
-  have hu : ContDiff ℝ 1 u := hξ.comp (equivRealProdCLM.contDiff.add contDiff_const)
-  have hd := fderiv_comp_equivRealProdCLM_add hξ c
+  set u : ℂ → F := ξ ∘ translateChart c
+  have hu : ContDiff ℝ 1 u := hξ.comp <| by
+    rw [show (translateChart c : ℂ → ℝ × ℝ) = fun w ↦ equivRealProdCLM w + ((c, 0) : ℝ × ℝ) from
+      funext fun w ↦ by simp]
+    exact equivRealProdCLM.contDiff.add contDiff_const
+  have hd₁ (w : ℂ) := fderiv_comp_translateChart_one ξ c w
+  have hd₂ (w : ℂ) := fderiv_comp_translateChart_I ξ c w
+  simp only [translateChart_apply] at hd₁ hd₂
   -- Pointwise, the jet of `ξ` is controlled by `u` and `Du`, and `\bar∂u` by `∂s ξ + i ∂t ξ`.
   have hjet (w : ℂ) : ‖jet ξ (w.re + c, w.im)‖ ≤ ‖u w‖ + ‖fderiv ℝ u w‖ := by
-    rw [show u w = ξ (w.re + c, w.im) from congrArg ξ (hφ w)]
-    exact norm_jet_le_of_fderiv_apply (hd w).1 (hd w).2
+    rw [show u w = ξ (w.re + c, w.im) by simp [u]]
+    exact norm_jet_le_of_fderiv_apply (hd₁ w) (hd₂ w)
   have hcr (w : ℂ) : ‖conjWirtingerDeriv u w 1‖ₑ ^ (p : ℝ) ≤
       ‖fderiv ℝ ξ (w.re + c, w.im) (1, 0) + I • fderiv ℝ ξ (w.re + c, w.im) (0, 1)‖ₑ ^ (p : ℝ) := by
     refine ENNReal.rpow_le_rpow ?_ (by linarith)
-    rw [conjWirtingerDeriv_apply, smul_eq_mul, mul_one, (hd w).1, (hd w).2, eNorm_smul]
+    rw [conjWirtingerDeriv_apply, smul_eq_mul, mul_one, hd₁ w, hd₂ w, eNorm_smul]
     exact mul_le_of_le_one_left zero_le (by simp [eNorm_eq_nnNorm])
   calc ∫⁻ z in Icc (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)
       = ∫⁻ w in Icc (-1) 1 ×ℂ Icc 0 1, ‖jet ξ (w.re + c, w.im)‖ₑ ^ (p : ℝ) :=
@@ -243,7 +230,7 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
           have h := jet_add_one_of_periodic hper s t
           simp only [jet_apply, Prod.mk.injEq] at h
           rw [h.2.1, h.2.2]
-        · simp only [u, hφ]
+        · simp only [u, Function.comp_apply, translateChart_apply]
           exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
             (fun s t ↦ by rw [hper]) c
     _ = _ := by ring
