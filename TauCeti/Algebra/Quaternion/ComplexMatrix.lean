@@ -231,13 +231,8 @@ theorem mem_specialUnitaryGroup_toComplexMatrix {q : ℍ[ℝ]} (hq : q ∈ unita
 theorem exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup
     {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : M ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ) :
     ∃ q ∈ unitary ℍ[ℝ], toComplexMatrix q = M := by
-  have hstar : star M = M.adjugate := Matrix.specialUnitaryGroup.star_eq_adjugate ⟨M, hM⟩
-  rw [Matrix.adjugate_fin_two] at hstar
-  have h₁ : M 1 1 = star (M 0 0) := by
-    simpa using (congrFun (congrFun hstar 0) 0).symm
-  have h₂ : M 1 0 = -star (M 0 1) :=
-    neg_eq_iff_eq_neg.mp (by simpa using (congrFun (congrFun hstar 1) 0).symm)
-  obtain ⟨q, hq⟩ := mem_range_toComplexMatrix_iff.mpr ⟨h₁, h₂⟩
+  obtain ⟨q, hq⟩ := mem_range_toComplexMatrix_iff.mpr
+    (Matrix.specialUnitaryGroup.apply_one_one_and_apply_one_zero ⟨M, hM⟩)
   refine ⟨q, ?_, hq⟩
   rw [mem_unitary_iff_normSq_eq_one, ← Complex.ofReal_inj, Complex.ofReal_one,
     ← det_toComplexMatrix, hq]
