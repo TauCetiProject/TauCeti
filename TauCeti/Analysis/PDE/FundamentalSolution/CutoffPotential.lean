@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 public import TauCeti.Analysis.Distribution.Convolution
 public import TauCeti.Analysis.Distribution.LineDeriv
 public import TauCeti.Analysis.Distribution.SmulLeft
+public import TauCeti.Analysis.Distribution.TestFunction.Basic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -152,26 +153,14 @@ section KernelPotential
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E}
 
-private def kernelTest (χ : 𝓓(Ω, ℝ)) {x : E} (hx : x ∉ tsupport (χ : E → ℝ)) {g : E → ℝ}
-    (hg : ContDiffOn ℝ ∞ g {x}ᶜ) : 𝓓(Ω, ℝ) :=
-  ⟨fun y ↦ χ y * g y,
-    (lsmul ℝ ℝ).flip.contDiff_of_tsupport_subset_right hg χ.contDiff.contDiffOn
-      isOpen_compl_singleton (subset_compl_singleton_iff.2 hx),
-    χ.hasCompactSupport.mul_right,
-    (tsupport_smul_subset_left (χ : E → ℝ) g).trans χ.tsupport_subset⟩
-
-omit [FiniteDimensional ℝ E] in
-private theorem kernelTest_apply (χ : 𝓓(Ω, ℝ)) {x : E} (hx : x ∉ tsupport (χ : E → ℝ))
-    {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g {x}ᶜ) (y : E) :
-    kernelTest χ hx hg y = χ y * g y := rfl
-
 /-- The pointwise off-support kernel potential `x ↦ T (y ↦ χ y • G (x - y))` for `x ∉ tsupport χ`,
 extended by `0` on `tsupport χ`. -/
 def kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, ℝ)) {G : E → ℝ}
     (hG : HarmonicOnNhd G {0}ᶜ) (x : E) : F :=
   open Classical in
   if hx : x ∉ tsupport (χ : E → ℝ) then
-    T (kernelTest χ hx (hG.contDiffOn_sub_right x))
+    T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
+      (hG.contDiffOn_sub_right x))
   else 0
 
 /-- At `x ∉ tsupport χ`, `kernelPotentialPairing` is `T` applied to any test function equal to
@@ -183,6 +172,7 @@ theorem kernelPotentialPairing_eq (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)} {G : E
   rw [kernelPotentialPairing, dite_eq_left hx]
   congr 1
   ext y
+  rw [TestFunction.smulOfContDiffOn_apply, smul_eq_mul]
   exact (hφ y).symm
 
 /-- On `tsupport χ`, `kernelPotentialPairing` takes the junk value `0`. -/
@@ -368,12 +358,12 @@ theorem harmonicOnNhd_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, �
   have hcx : ContDiffAt ℝ 2 (T.kernelPotentialPairing χ hG) x :=
     (hsmooth.contDiffAt (hopen.mem_nhds hx)).of_le (by simp)
   let φ (i : Fin (Module.finrank ℝ E)) : 𝓓(Ω, ℝ) :=
-    kernelTest χ hx ((hG.iteratedFDerivAlong_sub_right [b i, b i] x).contDiffOn_of_isOpen
-      isOpen_compl_singleton)
+    χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
+      ((hG.iteratedFDerivAlong_sub_right [b i, b i] x).contDiffOn_of_isOpen isOpen_compl_singleton)
   have hsum : ∑ i, φ i = 0 := by
     ext y
     rw [_root_.sum_apply, FunLike.coe_zero, Pi.zero_apply]
-    simp only [φ, kernelTest_apply, ← Finset.mul_sum]
+    simp only [φ, TestFunction.smulOfContDiffOn_apply, smul_eq_mul, ← Finset.mul_sum]
     by_cases hy : y ∈ tsupport (χ : E → ℝ)
     · have hxy : x - y ∈ ({0}ᶜ : Set E) := sub_ne_zero.2 fun h ↦ hx (h ▸ hy)
       have hGx : ContDiffAt ℝ 2 G (x - y) := (hG (x - y) hxy).1
@@ -384,7 +374,7 @@ theorem harmonicOnNhd_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, �
       = ∑ i, iteratedFDerivAlong ℝ [b i, b i] (T.kernelPotentialPairing χ hG) x :=
         hcx.laplacian_eq_sum_iteratedFDerivAlong b
     _ = ∑ i, T (φ i) := Finset.sum_congr rfl fun i _ ↦
-        iteratedFDerivAlong_kernelPotentialPairing_eq T hG hx [b i, b i] fun _ ↦ rfl
+        iteratedFDerivAlong_kernelPotentialPairing_eq T hG hx [b i, b i] fun _ ↦ by simp [φ]
     _ = 0 := by rw [← map_sum, hsum, map_zero]
 
 /-- **Integral representation of the distributional kernel potential.** On test functions `φ`
@@ -457,7 +447,7 @@ theorem kernelPotentialOfSupport_eq_kernelPotentialPairing (T : 𝓓'(Ω, F)) {�
     hex.choose_spec.2, not_false_eq_true]
   refine Distribution.map_eq_map_of_eventuallyEq T ?_
   filter_upwards [hex.choose_spec.1, hχ] with y h₁ h₂
-  simp [kernelTest_apply, h₁, h₂]
+  simp [h₁, h₂]
 
 /-- For any cutoff `χ : 𝓓(Ω, ℝ)` equal to `1` near `dsupport T` and any `x ∉ tsupport χ`,
 `T.kernelPotentialOfSupport hG` agrees with `T.kernelPotentialPairing χ hG` on a neighbourhood of
