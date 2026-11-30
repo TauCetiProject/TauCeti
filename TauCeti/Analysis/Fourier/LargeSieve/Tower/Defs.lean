@@ -181,8 +181,8 @@ structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
   /-- The separation of the lattices, which controls the lattice sums and the volumes. -/
   separation : ℝ
   /-- The volume factor `volumeOn b k` entering the block bound for blocks starting at
-  level `b`. -/
-  volumeOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 2 - b) → ℝ
+  level `b`, for the proper prefix sizes `k` of such blocks, that is `b + k ≤ L + 1`. -/
+  volumeOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 1 - b) → ℝ
   /-- The Fourier coefficient at `x` of the pairing of a positive semidefinite `κ` on prefixes
   `Y` at level `i - 1` with the Gram kernel `gramOn ε i w`, for `x` in the dual lattice. For
   admissible strings, `TowerBounds.wave` requires its zero coefficient to be the pairing itself. -/
@@ -240,10 +240,10 @@ def liftScale (b s : ℕ) : Fin f → ℝ :=
 def error (i : ℕ) : ℝ :=
   if h : i ∈ Set.Icc 1 (L + 1) then D.errorOn ⟨i, h⟩ else 0
 
-/-- The volume factor for a block of size `k` at level `b`, and `0` outside the blocks of the
-tower. -/
+/-- The volume factor for a prefix block of size `k` at level `b`, and `0` unless `1 ≤ b`,
+`1 ≤ k` and `b + k ≤ L + 1`. -/
 def volume (b k : ℕ) : ℝ :=
-  if h : b ∈ Set.Icc 1 (L + 1) ∧ k ∈ Set.Icc 1 (L + 2 - b) then
+  if h : b ∈ Set.Icc 1 (L + 1) ∧ k ∈ Set.Icc 1 (L + 1 - b) then
     D.volumeOn ⟨b, h.1⟩ ⟨k, h.2⟩ else 0
 
 /-- The Fourier coefficient of the pairing at level `i` and regularization `ε`, and `0` unless
@@ -322,12 +322,12 @@ theorem liftScale_of_notMem {b s : ℕ}
 theorem error_of_notMem {i : ℕ} (hi : i ∉ Set.Icc 1 (L + 1)) : D.error i = 0 :=
   dite_eq_right hi
 
-@[simp] theorem volume_coe (b : Set.Icc 1 (L + 1)) (k : Set.Icc 1 (L + 2 - b)) :
+@[simp] theorem volume_coe (b : Set.Icc 1 (L + 1)) (k : Set.Icc 1 (L + 1 - b)) :
     D.volume b k = D.volumeOn b k :=
   dite_eq_left ⟨b.property, k.property⟩
 
 theorem volume_of_notMem {b k : ℕ}
-    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ k ∈ Set.Icc 1 (L + 2 - b))) : D.volume b k = 0 :=
+    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ k ∈ Set.Icc 1 (L + 1 - b))) : D.volume b k = 0 :=
   dite_eq_right h
 
 @[simp] theorem frequency_coe (ε : Set.Ioi (0 : ℝ)) (i : Set.Icc 1 (L + 1)) (w : W)
@@ -345,6 +345,17 @@ theorem frequency_of_not {ε : ℝ} {i : ℕ} (h : ¬(0 < ε ∧ i ∈ Set.Icc 1
     (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (x : E) : D.frequency ε i w Y κ x = 0 := by
   unfold frequency
   exact dite_eq_right fun h' => h ⟨h'.1, h'.2.1⟩
+
+theorem frequency_of_not_posSemidef {ε : ℝ} {i : ℕ} (w : W) (Y : Finset (Point Eˣ (i - 1)))
+    {κ : Matrix Y Y ℂ} (hκ : ¬ κ.PosSemidef) (x : E) : D.frequency ε i w Y κ x = 0 := by
+  unfold frequency
+  exact dite_eq_right fun h' => hκ h'.2.2.1
+
+theorem frequency_of_notMem_dualLattice {ε : ℝ} {i : ℕ} (w : W)
+    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) {x : E} (hx : x ∉ D.dualLattice i) :
+    D.frequency ε i w Y κ x = 0 := by
+  unfold frequency
+  exact dite_eq_right fun h' => hx h'.2.2.2
 
 end Total
 
@@ -482,10 +493,10 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   exponent_ge : 4 ≤ D.exponent
   /-- The lattices are separated by a positive amount. -/
   separation_pos : 0 < D.separation
-  /-- The periodization error at each positive level lies in `[0, 1]`. -/
-  error_mem : ∀ i, 1 ≤ i → i ≤ L + 1 → D.error i ∈ Set.Icc (0 : ℝ) 1
-  /-- The volume factor of each block lies in `[0, separation ^ (-2 f)]`. -/
-  volume_mem : ∀ b s, 1 ≤ b → 1 ≤ s → b + s ≤ L + 2 →
+  /-- The periodization error at each positive level is nonnegative. -/
+  errorOn_nonneg : ∀ i, 0 ≤ D.errorOn i
+  /-- The volume factor of each proper prefix of a block lies in `[0, separation ^ (-2 f)]`. -/
+  volume_mem : ∀ b s, 1 ≤ b → 1 ≤ s → b + s ≤ L + 1 →
     D.volume b s ∈ Set.Icc (0 : ℝ) (D.separation ^ (2 * f))⁻¹
   /-- The kernel at each level is positive semidefinite on every finite set of points. -/
   kernel_pos : ∀ i ≤ L + 1, ∀ Y : Finset (Point Eˣ i), (restrict (D.kernel i) Y).PosSemidef
@@ -594,7 +605,7 @@ variable {E W : Type*} [Field E] [Fintype W] {L f : ℕ} {D : TowerData E W L f}
 levels of the tower. -/
 theorem error_nonneg (H : TowerBounds D C₁ C₄ jmath) (i : ℕ) : 0 ≤ D.error i := by
   by_cases hi : i ∈ Set.Icc 1 (L + 1)
-  · exact (H.error_mem i hi.1 hi.2).1
+  · exact D.error_coe ⟨i, hi⟩ ▸ H.errorOn_nonneg ⟨i, hi⟩
   · rw [D.error_of_notMem hi]
 
 end TowerBounds

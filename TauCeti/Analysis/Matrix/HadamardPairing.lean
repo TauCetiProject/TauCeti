@@ -76,8 +76,8 @@ theorem sqrt_hadamardPairing_submatrix_eq_norm {ι X : Type*} [Fintype X] {G K :
     (v : ι → F) (hv : ∀ p q, ⟪v p, v q⟫_ℂ = K p q * G p q) (g : X → ι) :
     √(hadamardPairing (G.submatrix g g) (K.submatrix g g) w) = ‖∑ x, v (g x)‖ / √w := by
   have heq : hadamardPairing (G.submatrix g g) (K.submatrix g g) w = ‖∑ x, v (g x)‖ ^ 2 / w := by
-    rw [TauCeti.norm_sum_sq_eq_re_sum_inner]
-    simp only [hv, hadamardPairing, submatrix_apply]
+    rw [TauCeti.norm_sum_sq_eq_re_sum_inner (𝕜 := ℂ)]
+    simp only [hv, hadamardPairing, submatrix_apply, RCLike.re_to_complex]
   rw [heq, Real.sqrt_div (sq_nonneg _) _, Real.sqrt_sq (norm_nonneg _)]
 
 /-- For positive semidefinite `G` and `K`, the square root of the pairing is at most the sum of
@@ -117,7 +117,8 @@ theorem sum_norm_sq_le_hadamardPairing {ι α F : Type*} [Fintype ι] [NormedAdd
   let B (ρ : α) : Matrix ι ι ℂ := of fun p q => c ρ p * conj (c ρ q)
   have hA : A.PosSemidef := (posSemidef_gram ℂ V).transpose
   have hs (ρ : α) : ‖∑ p, c ρ p • V p‖ ^ 2 = hadamardPairing A (B ρ) 1 := by
-    rw [TauCeti.norm_sum_sq_eq_re_sum_inner, hadamardPairing, div_one]
+    rw [TauCeti.norm_sum_sq_eq_re_sum_inner (𝕜 := ℂ), hadamardPairing, div_one,
+      RCLike.re_to_complex]
     apply congrArg Complex.re
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
