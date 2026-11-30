@@ -257,7 +257,8 @@ theorem fontaineTheta_xiTilde (ε : PreTilt A p) (hε : ε.untilt = 1) :
 @[simp]
 theorem fontaineThetaPow_one_xiTilde (ε : PreTilt A p) :
     TauCeti.WittVector.fontaineThetaPow A p 1 (xiTilde p ε) = fontaineTheta A p (xi p ε) := by
-  rw [xiTilde_eq, TauCeti.WittVector.fontaineThetaPow_one_frobeniusEquiv]
+  rw [xiTilde_eq, WittVector.frobeniusEquiv_apply,
+    TauCeti.WittVector.fontaineThetaPow_succ_frobenius, TauCeti.WittVector.fontaineThetaPow_zero]
 
 /-- Primitivity makes `xiTilde` lie in the shifted Fontaine kernel. -/
 @[simp high]

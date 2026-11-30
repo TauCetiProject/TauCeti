@@ -155,9 +155,9 @@ theorem ker_fontaineThetaPow_one_eq_span_cyclotomicXiTilde {π : A}
     (hbij : Function.Bijective (TauCeti.frobeniusModPow p hdvd)) {ε : A♭}
     (hε : ∑ j ∈ Finset.range p, ((_root_.frobeniusEquiv A♭ p).symm ε).untilt ^ j = 0) :
     RingHom.ker (fontaineThetaPow A p 1) = span {cyclotomicXiTilde p ε} := by
-  rw [← frobenius_cyclotomicXi]
-  exact ker_fontaineThetaPow_one_eq_span_frobenius_iff.mpr
-    (ker_fontaineTheta_eq_span_cyclotomicXi hreg hbij hε)
+  simpa [← frobenius_cyclotomicXi] using
+    ker_fontaineThetaPow_eq_span_frobenius_pow
+      (ker_fontaineTheta_eq_span_cyclotomicXi hreg hbij hε) 1
 
 end TauCeti.WittVector
 
@@ -191,8 +191,8 @@ theorem ker_fontaineThetaPow_one_eq_span_cyclotomicXiTilde
     (hε : ∑ j ∈ Finset.range p,
       ((_root_.frobeniusEquiv (PreTilt Rplus p) p).symm ε).untilt ^ j = 0) :
     RingHom.ker (fontaineThetaPow Rplus p 1) = span {cyclotomicXiTilde p ε} := by
-  rw [← frobenius_cyclotomicXi]
-  exact ker_fontaineThetaPow_one_eq_span_frobenius_iff.mpr
-    (hplus.ker_fontaineTheta_eq_span_cyclotomicXi hε)
+  simpa [← frobenius_cyclotomicXi] using
+    ker_fontaineThetaPow_eq_span_frobenius_pow
+      (hplus.ker_fontaineTheta_eq_span_cyclotomicXi hε) 1
 
 end TauCeti.Huber.IsRingOfIntegralElements
