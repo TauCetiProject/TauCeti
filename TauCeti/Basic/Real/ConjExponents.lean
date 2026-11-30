@@ -17,8 +17,10 @@ Every pair `(p, q)` of Hölder conjugate exponents has `2 ≤ max p q`, since `p
 
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
 Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_of_natCast`,
-`NNReal.HolderConjugate.two_le_of_natCast`). This is how the dimension bound `2 ≤ n` is read off
-the Sobolev exponent `n / (n - 1)` of the Gagliardo–Nirenberg–Sobolev inequality.
+`NNReal.HolderConjugate.two_le_of_natCast`), and for every `2 ≤ n` the reciprocal complement
+`1 - (n : ℝ)⁻¹` is positive (`Real.one_sub_inv_natCast_pos`). This is how the dimension bound
+`2 ≤ n` and the exponent `1 - 1 / n` are read off the Sobolev exponent `n / (n - 1)` of the
+Gagliardo–Nirenberg–Sobolev inequality.
 -/
 
 public section
@@ -57,3 +59,7 @@ theorem Real.HolderConjugate.two_le_of_natCast {n : ℕ} {q : ℝ}
 theorem NNReal.HolderConjugate.two_le_of_natCast {n : ℕ} {q : ℝ≥0}
     (h : (n : ℝ≥0).HolderConjugate q) : 2 ≤ n := by
   exact_mod_cast h.lt
+
+/-- For a natural number `n ≥ 2`, `0 < 1 - (n : ℝ)⁻¹`. -/
+theorem Real.one_sub_inv_natCast_pos {n : ℕ} (hn : 2 ≤ n) : 0 < 1 - (n : ℝ)⁻¹ :=
+  sub_pos.2 (inv_lt_one_of_one_lt₀ (by exact_mod_cast hn))

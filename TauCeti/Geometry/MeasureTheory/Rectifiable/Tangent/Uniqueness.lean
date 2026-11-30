@@ -240,7 +240,7 @@ theorem CountablyRectifiable.ae_eq_of_densityZeroOutsideCones {E : Set V}
     have : IsLocallyFiniteMeasure (μHE[k].restrict (E \ f n '' A n)) := by
       rw [Set.sdiff_eq, inter_comm, ← Measure.restrict_restrict (himm n).compl]
       infer_instance
-    exact ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_isLocallyFiniteMeasure k
+    exact ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular k
       (hEm.diff (himm n).nullMeasurableSet)
   filter_upwards [ae_subset.mpr hcover, ae_all_iff.mpr hgood, ae_all_iff.mpr hzero,
     hE.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div hEm]

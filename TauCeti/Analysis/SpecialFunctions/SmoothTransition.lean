@@ -15,6 +15,7 @@ public import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The smooth transition function and cutoffs near zero
@@ -122,6 +123,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   `‖x - c‖ ‖d(ψ(a + b ‖x - c‖²))‖ ≤ 2 L (1 + |a|)` for a bound `L` of `ψ'`, uniformly in `b`.
 * `Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset`: it is supported where
   `0 ≤ a + b ‖x - c‖²`.
+* `Real.smoothTransition.abs_sum_mul_sub_le`, `Real.smoothTransition.sum_mul_sub_eq_zero`,
+  `Real.smoothTransition.hasDerivAt_sum_mul_sub` and `Real.smoothTransition.contDiff_sum_mul_sub`:
+  uniform bound, support, derivative and smoothness of a finite combination of smooth steps.
 * `TauCeti.positiveCutoff`: the cutoff of `g` near zero.
 * `TauCeti.contDiff_positiveCutoff`: the cutoff of a function that is `C¹` on `(0, ∞)` is `C¹`.
 * `TauCeti.exists_nnnorm_deriv_positiveCutoff_le`: its derivative is bounded when `g'` is bounded
@@ -739,6 +743,76 @@ theorem norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_le {L : ℝ}
       ≤ ‖x - c‖ * (L * (|b| * (2 * ‖x - c‖))) := by gcongr
     _ = 2 * L * (|b| * ‖x - c‖ ^ 2) := by ring
     _ ≤ 2 * L * (1 + |a|) := by gcongr
+
+end Real.smoothTransition
+
+/-! ### Finite smooth-step combinations -/
+
+namespace Real.smoothTransition
+
+/-- The combination `∑ᵢ εᵢ (ψ (c (y - xᵢ)) - ψ (c (y - xᵢ₊₁)))` of smooth steps at monotone
+points, with coefficients of absolute value at most one, is bounded by one. -/
+theorem abs_sum_mul_sub_le {m : ℕ} {x : Fin (m + 1) → ℝ} (hx : Monotone x) {ε : Fin m → ℝ}
+    (hε : ∀ i, |ε i| ≤ 1) {c : ℝ} (hc : 0 ≤ c) (y : ℝ) :
+    |∑ i : Fin m, ε i * (smoothTransition (c * (y - x i.castSucc)) -
+      smoothTransition (c * (y - x i.succ)))| ≤ 1 := by
+  -- The steps decrease along the monotone points and telescope.
+  have hd (i : Fin m) : 0 ≤ smoothTransition (c * (y - x i.castSucc)) -
+      smoothTransition (c * (y - x i.succ)) :=
+    sub_nonneg.2 (smoothTransition.monotone (by gcongr; exact hx (Fin.castSucc_le_succ i)))
+  calc _ ≤ ∑ i : Fin m, |ε i * (smoothTransition (c * (y - x i.castSucc)) -
+        smoothTransition (c * (y - x i.succ)))| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i : Fin m, (smoothTransition (c * (y - x i.castSucc)) -
+        smoothTransition (c * (y - x i.succ))) := by
+      refine Finset.sum_le_sum fun i _ => ?_
+      rw [abs_mul, abs_of_nonneg (hd i)]
+      exact mul_le_of_le_one_left (hd i) (hε i)
+    _ = smoothTransition (c * (y - x 0)) - smoothTransition (c * (y - x (Fin.last m))) :=
+      Fin.sum_univ_castSucc_sub_succ fun i => smoothTransition (c * (y - x i))
+    _ ≤ 1 := by
+      linarith [le_one (c * (y - x 0)), nonneg (c * (y - x (Fin.last m)))]
+
+/-- The combination of smooth steps at monotone points `x₀ ≤ ⋯ ≤ xₘ`, each rising on
+`[xᵢ, xᵢ + c⁻¹]`, vanishes outside `[x₀, xₘ + c⁻¹]`. -/
+theorem sum_mul_sub_eq_zero {m : ℕ} {x : Fin (m + 1) → ℝ} (hx : Monotone x) (ε : Fin m → ℝ)
+    {c : ℝ} (hc : 0 < c) {y : ℝ} (hy : y ∉ Icc (x 0) (x (Fin.last m) + c⁻¹)) :
+    ∑ i : Fin m, ε i * (smoothTransition (c * (y - x i.castSucc)) -
+      smoothTransition (c * (y - x i.succ))) = 0 := by
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rcases not_and_or.1 hy with hy | hy
+  · -- Left of every point all steps are `0`.
+    have h (j) : smoothTransition (c * (y - x j)) = 0 :=
+      zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc.le (by linarith [hx (Fin.zero_le j)]))
+    simp [h]
+  · -- Right of every transition all steps are `1`.
+    have h (j) : smoothTransition (c * (y - x j)) = 1 := by
+      refine one_of_one_le ?_
+      calc (1 : ℝ) = c * c⁻¹ := (mul_inv_cancel₀ hc.ne').symm
+        _ ≤ c * (y - x j) := by gcongr; linarith [hx (Fin.le_last j)]
+    simp [h]
+
+/-- The derivative of the smooth-step combination
+`∑ᵢ εᵢ (ψ (c (y - xᵢ)) - ψ (c (y - xᵢ₊₁)))`. -/
+theorem hasDerivAt_sum_mul_sub {m : ℕ} (ε : Fin m → ℝ) (x : Fin (m + 1) → ℝ) {c : ℝ} (y : ℝ) :
+    HasDerivAt (fun y => ∑ i : Fin m, ε i * (smoothTransition (c * (y - x i.castSucc)) -
+      smoothTransition (c * (y - x i.succ))))
+      (∑ i : Fin m, ε i * (c * deriv smoothTransition (c * (y - x i.castSucc)) -
+        c * deriv smoothTransition (c * (y - x i.succ)))) y := by
+  have hstep (p y : ℝ) : HasDerivAt (fun y => smoothTransition (c * (y - p)))
+      (c * deriv smoothTransition (c * (y - p))) y :=
+    (((hasDerivAt_id y).sub_const p).const_mul c).smoothTransition.congr_deriv
+      (by rw [id, mul_one, mul_comm])
+  exact HasDerivAt.fun_sum fun i _ => ((hstep _ y).sub (hstep _ y)).const_mul (ε i)
+
+/-- The smooth-step combination `∑ᵢ εᵢ (ψ (c (y - xᵢ)) - ψ (c (y - xᵢ₊₁)))` is smooth. -/
+theorem contDiff_sum_mul_sub {m : ℕ} {c : ℝ} {n : ℕ∞} (ε : Fin m → ℝ)
+    (x : Fin (m + 1) → ℝ) :
+    ContDiff ℝ n fun y => ∑ i : Fin m, ε i *
+      (smoothTransition (c * (y - x i.castSucc)) -
+        smoothTransition (c * (y - x i.succ))) := by
+  have hstep (p : ℝ) : ContDiff ℝ n fun y => smoothTransition (c * (y - p)) :=
+    smoothTransition.contDiff.comp (contDiff_const.mul (contDiff_id.sub contDiff_const))
+  exact ContDiff.sum fun i _ => contDiff_const.mul ((hstep _).sub (hstep _))
 
 end Real.smoothTransition
 

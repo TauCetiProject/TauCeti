@@ -141,7 +141,7 @@ theorem CountablyRectifiable.exists_measurable_approximate_tangent_projection
     have : IsLocallyFiniteMeasure (μHE[k].restrict (E \ T n)) := by
       rw [Set.sdiff_eq, inter_comm, ← Measure.restrict_restrict (hTm n).compl]
       infer_instance
-    exact ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_isLocallyFiniteMeasure k
+    exact ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular k
       (hEm.diff (hTm n).nullMeasurableSet)
   filter_upwards [ae_subset.mpr hcover, ae_all_iff.mpr hzero] with x hcov hzero hxE
   have hxS : x ∈ S := hcov hxE
