@@ -390,6 +390,7 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
   have hli := linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul
     (B := B.toLinearMap) hv hw hω hvw
   have hne (s : ℝ) : e s ≠ 0 := fun h0 ↦ by
+    rw [he_def] at h0
     obtain ⟨hc, hs⟩ := LinearIndependent.pair_iff.1 hli _ _ h0
     simpa [hc, hs] using Real.cos_sq_add_sin_sq (ω * s)
   have hcont : Continuous e := by fun_prop
@@ -402,8 +403,9 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
   have hT : 0 < |ω⁻¹ * (2 * Real.pi)| := abs_pos.2 (by positivity)
   obtain ⟨s₀, -, hs₀⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT.le)
     (hcont.norm.continuousOn (s := Icc 0 |ω⁻¹ * (2 * Real.pi)|))
-  have hle (s : ℝ) : ‖e s‖ ≤ ‖v‖ + ‖w‖ :=
-    norm_add_le_of_le
+  have hle (s : ℝ) : ‖e s‖ ≤ ‖v‖ + ‖w‖ := by
+    rw [he_def]
+    exact norm_add_le_of_le
       (norm_smul_le_of_norm_le_one (by rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _) v)
       (norm_smul_le_of_norm_le_one (by rw [Real.norm_eq_abs]; exact Real.abs_sin_le_one _) w)
   refine ⟨e, ‖e s₀‖, (1 + ‖B‖) * (‖v‖ + ‖w‖), by fun_prop, norm_pos_iff.2 (hne s₀),
