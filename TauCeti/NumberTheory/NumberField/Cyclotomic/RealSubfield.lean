@@ -117,6 +117,19 @@ theorem realCyclotomicSubfield_eq_map_maximalRealSubfield (h : m ∣ N)
       Subgroup.mem_zpowers_neg_one_iff,
       AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] using hH σ
 
+/-- If `E` contains the real subfield of level `m`, then raising the exponent of `σ` modulo `m` to
+the order of `σ` on `E` gives a sign: `σ ^ r` fixes `E`, hence the real subfield. -/
+theorem unitsMap_pow_orderOf_restrictNormal_mem_zpowers_neg_one (h : m ∣ N)
+    (E : IntermediateField ℚ L) [Normal ℚ E] (hE : realCyclotomicSubfield h ≤ E)
+    (σ : Gal(L/ℚ)) :
+    ZMod.unitsMap h (galEquivZMod N L σ) ^ orderOf (σ.restrictNormal E) ∈
+      Subgroup.zpowers (-1 : (ZMod m)ˣ) := by
+  have hfix : σ ^ orderOf (σ.restrictNormal E) ∈ E.fixingSubgroup := by
+    rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
+    exact pow_orderOf_eq_one (σ.restrictNormal E)
+  simpa only [Subgroup.mem_zpowers_neg_one_iff, map_pow] using
+    (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
+
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
 any real cyclotomic subfield contained in `E`. -/
 theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 2 ^ (n + 1) ∣ N)
@@ -125,12 +138,8 @@ theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 
     ZMod.unitsMap h (galEquivZMod N L σ) = 1 ∨ ZMod.unitsMap h (galEquivZMod N L σ) = -1 := by
   let r := orderOf (σ.restrictNormal E)
   let u := ZMod.unitsMap h (galEquivZMod N L σ)
-  have hfix : σ ^ r ∈ E.fixingSubgroup := by
-    rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
-    exact pow_orderOf_eq_one (σ.restrictNormal E)
-  have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := by
-    have hs := (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
-    simpa only [Subgroup.mem_zpowers_neg_one_iff, u, map_pow] using hs
+  have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) :=
+    unitsMap_pow_orderOf_restrictNormal_mem_zpowers_neg_one h E hE σ
   have hord : orderOf u ∣ 2 ^ n := by
     simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime_pow_succ
       Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard u

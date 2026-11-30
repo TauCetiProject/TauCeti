@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Pow
+import TauCeti.Data.ZMod.Units
 
 /-!
 # The units modulo a power of two
@@ -30,6 +32,8 @@ two-power level from their values at `-1` and `5`.
 * `TauCeti.ZMod.unitsTwoPowEquiv`: the isomorphism with `ℤ/2 × ℤ/2^e`.
 * `TauCeti.ZMod.unitsTwoPowEquiv_symm_apply`, `TauCeti.ZMod.unitsTwoPowEquiv_symm_ofAdd_natCast`,
   `TauCeti.ZMod.unitsTwoPowEquiv_neg_one`, `TauCeti.ZMod.unitsTwoPowEquiv_five`: its values.
+* `TauCeti.ZMod.unitsMap_eq_one_or_neg_one_of_pow_mem_zpowers_neg_one`: if `u ^ r` is a sign
+  modulo `2 ^ (n + k + 2)` and `2 ^ (k + 1) ∤ r`, then `u` is a sign modulo `2 ^ (n + 2)`.
 
 ## Reference
 
@@ -157,6 +161,46 @@ theorem unitsTwoPowEquiv_five :
   rw [← MulEquiv.eq_symm_apply, ← Nat.cast_zero, ← Nat.cast_one (R := ZMod (2 ^ e)),
     unitsTwoPowEquiv_symm_ofAdd_natCast]
   simp
+
+/-- If a power `u ^ r` of a unit modulo `2 ^ (n + k + 2)` is a sign and `2 ^ (k + 1)` does not
+divide `r`, then `u` reduces to a sign modulo `2 ^ (n + 2)`. Writing `u = 5 ^ j * (±1)`, the
+power `5 ^ (j * r)` is trivial, so `2 ^ n ∣ j`, and `5 ^ (2 ^ n)` is `1` modulo `2 ^ (n + 2)`. -/
+theorem unitsMap_eq_one_or_neg_one_of_pow_mem_zpowers_neg_one {n k r : ℕ}
+    (u : (ZMod (2 ^ (n + k + 2)))ˣ) (hr : ¬ 2 ^ (k + 1) ∣ r)
+    (hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)) :
+    ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = 1 ∨
+      ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = -1 := by
+  let g : (ZMod (2 ^ (n + k + 2)))ˣ := ZMod.unitFive
+  let H := Subgroup.zpowers g
+  let K := Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)
+  have hHK : H ⊔ K = ⊤ := (_root_.ZMod.isComplement'_zpowers_unitFive_neg_one _).sup_eq_top
+  obtain ⟨a, ha, b, hb, rfl⟩ := Subgroup.mem_sup.mp (hHK ▸ Subgroup.mem_top u)
+  have har : a ^ r ∈ K := by
+    rw [mul_pow] at hu
+    simpa only [mul_inv_cancel_right] using K.mul_mem hu (K.inv_mem (K.pow_mem hb r))
+  have hdisj : Disjoint H K := _root_.ZMod.disjoint_zpowers_unitFive_neg_one _
+  have ha1 : a ^ r = 1 := Subgroup.disjoint_def.mp hdisj (H.pow_mem ha r) har
+  have hg : orderOf g = 2 ^ (n + k) := by simp [g, _root_.ZMod.orderOf_unitFive]
+  have hdiv : orderOf a ∣ 2 ^ (n + k) := hg ▸ orderOf_dvd_of_mem_zpowers ha
+  obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdiv
+  have hik : i ≤ k := by
+    by_contra hki
+    exact hr ((pow_dvd_pow 2 (by omega)).trans (hi ▸ orderOf_dvd_of_pow_eq_one ha1))
+  have hak : a ^ 2 ^ k = 1 := orderOf_dvd_iff_pow_eq_one.mp (hi ▸ pow_dvd_pow 2 hik)
+  obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
+  have hj : (2 ^ (n + k) : ℕ) ∣ j * 2 ^ k := by
+    rw [← hg, orderOf_dvd_iff_pow_eq_one, pow_mul]
+    exact hak
+  have hj' : (2 ^ n : ℕ) ∣ j := by
+    rwa [pow_add, Nat.mul_dvd_mul_iff_right (by positivity : 0 < 2 ^ k)] at hj
+  have hmap : ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) (g ^ j) = 1 := by
+    rw [map_pow, _root_.ZMod.unitsMap_unitFive, ← orderOf_dvd_iff_pow_eq_one,
+      _root_.ZMod.orderOf_unitFive, Nat.add_sub_cancel_right]
+    exact hj'
+  simpa only [map_mul, hmap, one_mul, ZMod.unitsMap_neg, map_one] using
+    (Subgroup.mem_zpowers_neg_one_iff.mp hb).imp
+      (congrArg (ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2))))
+      (congrArg (ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2))))
 
 /-! ### Examples -/
 
