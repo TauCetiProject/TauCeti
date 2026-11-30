@@ -106,8 +106,8 @@ theorem strictVoronoiCell_eq_iInter_inner_sub_lt (p : ι → E) (i : ι) (c : E)
   simp only [mem_strictVoronoiCell, dist_eq_norm, mem_iInter, mem_ofPred_eq, Subtype.forall]
   exact forall_congr' fun _ ↦ forall_congr' fun _ ↦ norm_sub_lt_norm_sub_iff_inner_sub_lt
 
-/-- When the centres lie on a common sphere, each strict Voronoi cell is an intersection
-of strict half-spaces through the circumcentre. -/
+/-- When the centres lie on a common sphere with centre `c`, each strict Voronoi cell is an
+intersection of strict half-spaces through `c`. -/
 theorem strictVoronoiCell_eq_iInter_inner_sub_neg (p : ι → E) (i : ι)
     {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) :
     strictVoronoiCell p i = ⋂ j : {j : ι // j ≠ i},
@@ -121,8 +121,8 @@ theorem convex_strictVoronoiCell (p : ι → E) (i : ι) :
   exact convex_iInter fun j ↦ convex_halfSpace_lt (f := fun x ↦ ⟪x, p j.val - p i⟫)
     ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
 
-/-- The cell is a cone from its circumcentre: moving along a ray by a positive factor
-does not change cell membership. -/
+/-- The cell is a cone from the centre `c` of a common sphere through the centres: moving
+along a ray from `c` by a positive factor does not change cell membership. -/
 theorem homothety_mem_strictVoronoiCell_iff (p : ι → E) (i : ι)
     {c x : E} {r t : ℝ} (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
     AffineMap.homothety c t x ∈ strictVoronoiCell p i ↔ x ∈ strictVoronoiCell p i := by
@@ -132,8 +132,8 @@ theorem homothety_mem_strictVoronoiCell_iff (p : ι → E) (i : ι)
   exact forall_congr' fun _ ↦
     ⟨fun hneg ↦ neg_of_mul_neg_right hneg ht.le, mul_neg_of_pos_of_neg ht⟩
 
-/-- Positive homotheties of the centres about their circumcentre preserve each strict
-Voronoi cell. -/
+/-- Positive homotheties of the centres about the centre `c` of a common sphere through the
+centres preserve each strict Voronoi cell. -/
 theorem strictVoronoiCell_homothety_comp (p : ι → E) (i : ι) {c : E} {r t : ℝ}
     (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
     strictVoronoiCell (AffineMap.homothety c t ∘ p) i = strictVoronoiCell p i := by
