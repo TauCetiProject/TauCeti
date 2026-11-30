@@ -93,6 +93,7 @@ theorem measurableSet_setOf_forall_mem [Countable ι] {s : ∀ i, Set (β i)}
   exact .iInter fun i ↦ (hs i).preimage ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p _))
 
 /-- The inclusion `PiLp.single p i` of the `i`-th coordinate is measurable. -/
+@[fun_prop]
 theorem measurable_single [DecidableEq ι] [∀ i, Zero (β i)] (i : ι) :
     Measurable (single p (β := β) i) := by
   rw [show single p (β := β) i = WithLp.toLp p ∘ Pi.single i from
