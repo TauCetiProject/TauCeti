@@ -138,7 +138,8 @@ private theorem exists_wkp_coord_hom_apply (hkn : k ≤ n) (hp : 1 < p)
 omit [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] [IsManifold closedUpperHalfPlaneModel n M]
   [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
-private theorem subset_hom (i : Fin A.n) :
+/-- The target atlas chart image lies in the image of the same chart of the hom atlas. -/
+theorem subset_hom (i : Fin A.n) :
     ((A.ofBaseSet h).halfImage i : Set ℂ) ⊆ (A.hom (𝕜 := ℝ) h).halfImage i :=
   SetLike.coe_subset_coe.2 ((A.halfImage_ofBaseSet i).trans (A.halfImage_hom h i).symm).le
 
@@ -149,7 +150,8 @@ omit [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁] [∀ x, AddCommGroup (V
   [IsManifold closedUpperHalfPlaneModel n M]
   [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
-private theorem subset_self (i : Fin A.n) :
+/-- The target atlas chart image lies in the image of the same source atlas chart. -/
+theorem subset_self (i : Fin A.n) :
     ((A.ofBaseSet h).halfImage i : Set ℂ) ⊆ A.halfImage i :=
   SetLike.coe_subset_coe.2 (A.halfImage_ofBaseSet i).le
 
@@ -202,7 +204,8 @@ theorem hasAeProducts_hom (hkn : k ≤ n) (hp : 1 < p) (hkp : 2 < (k : ℝ≥0) 
 
 omit [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
-private theorem isManifold_one (hn : 1 ≤ n) : IsManifold closedUpperHalfPlaneModel 1 M :=
+/-- A bordered manifold of class `Cⁿ` with `1 ≤ n` is of class `C¹`. -/
+theorem isManifold_one (hn : 1 ≤ n) : IsManifold closedUpperHalfPlaneModel 1 M :=
   IsManifold.of_le (n := n) (by exact_mod_cast hn)
 
 /-- **Multiplication by `W^{k,p}` coefficients.** For `1 < p`, orders `k ≤ n` with `kp > 2`,

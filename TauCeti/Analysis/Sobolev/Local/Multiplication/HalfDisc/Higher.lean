@@ -10,6 +10,8 @@ import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Sobolev.Local.Locality
 import TauCeti.Analysis.Sobolev.Local.Reflection
+import TauCeti.Analysis.Sobolev.Local.Morrey.HalfDisc
+import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
 
 /-!
 # Mixed-exponent products of local Sobolev maps on half-discs at every order
@@ -110,5 +112,32 @@ theorem MemWkpLoc.bilin_of_memWkpLoc_succ_halfPlane [CompleteSpace H] (B : F →
     let _ : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq.le⟩
     exact memWkpLoc_zero_iff.2 (hf.memLpLoc.bilin_of_memWkpLoc_halfPlane B hp hqp hg)
   | succ k => exact hf.bilin_succ_halfPlane B hp hq hqp hg.of_succ
+
+/-- A coefficient of order `ℓ - 1` multiplies order-`r + 1` Sobolev maps on a half-plane patch
+when the coefficient has exponent `p > 2` and `(r + 2) - 2/q ≤ ℓ - 2/p`. For `q ≤ p` this uses
+the same-order product. For `q > p`, the coefficient has one extra derivative for Morrey
+regularity. -/
+theorem MemWkpLoc.clm_apply_succ_halfPlane_of_admissible {ℓ r : ℕ}
+    {f : ℂ → F →L[ℝ] G} {g : ℂ → F}
+    (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
+    (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
+    (hf : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (ℓ - 1) f)
+    (hg : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (r + 1) g) :
+    MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (r + 1) (fun z ↦ f z (g z)) := by
+  by_cases hqp : q ≤ p
+  · exact (hf.of_le (show r + 1 ≤ ℓ - 1 by omega)).clm_apply_succ_halfPlane hp hq hqp hg
+  · have hlt : r + 2 < ℓ := by
+      by_contra! hle
+      have heq : ℓ = r + 2 := le_antisymm hle hrℓ
+      have hp0 : (0 : ℝ) < p := by exact_mod_cast (show 0 < p from zero_lt_two.trans hp)
+      have hltpq : (p : ℝ) < q := by exact_mod_cast lt_of_not_ge hqp
+      have hdiv : 2 / (q : ℝ) < 2 / (p : ℝ) := div_lt_div_of_pos_left (by norm_num) hp0 hltpq
+      rw [heq, Nat.cast_add, Nat.cast_ofNat] at had
+      linarith
+    obtain ⟨U, hU, -, f', hf', hff'⟩ :=
+      (hf.of_le (show r + 2 ≤ ℓ - 1 by omega)).exists_contDiffOn_ae_eq_inter_setOf_im_nonneg
+        (by exact_mod_cast hp)
+    exact (hg.contDiffOn_clm_apply hf' le_rfl hU).congr_ae
+      (hff'.symm.mono fun z hz ↦ congrArg (fun L : F →L[ℝ] G ↦ L (g z)) hz)
 
 end TauCeti
