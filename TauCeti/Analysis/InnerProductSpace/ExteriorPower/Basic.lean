@@ -86,9 +86,10 @@ skew endomorphism `u ↦ u ⌟ F` of a two-vector `F`, the operator that represe
 * `Orthonormal.norm_ιMulti`: orthonormal frames, the empty frame among them, have volume one.
 * `Orthonormal.ιMulti_eq_ιMulti_iff`: two orthonormal frames have the same wedge exactly when they
   differ by a special orthogonal change of frame.
-* `exteriorPower.exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul`: every linearly independent
-  `n`-frame `v` admits an orthonormal `n`-frame `u` with the same span and
-  `v₁ ∧ ⋯ ∧ vₙ = ‖v₁ ∧ ⋯ ∧ vₙ‖ • (u₁ ∧ ⋯ ∧ uₙ)`.
+* `exteriorPower.ιMulti_eq_norm_smul_gramSchmidtNormed`: for every `n`-frame `v` with normalized
+  Gram-Schmidt frame `u`, `v₁ ∧ ⋯ ∧ vₙ = ‖v₁ ∧ ⋯ ∧ vₙ‖ • (u₁ ∧ ⋯ ∧ uₙ)`. Its corollary
+  `exteriorPower.exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul`: every linearly independent
+  `n`-frame admits an orthonormal `n`-frame with the same span and this wedge identity.
 * `ContinuousLinearMap.inner_gradientWedge_ιMulti`: for a real-linear `P : E → ℂ`, the two-form
   `Im (conj (P u) P w)` is represented by `p₁ ∧ p₂`, `⟪p₁ ∧ p₂, u ∧ w⟫ = Im (conj (P u) P w)`,
   and `ContinuousLinearMap.norm_gradientWedge_le`: `‖p₁ ∧ p₂‖ ≤ ‖P‖ ^ 2`.
@@ -261,7 +262,8 @@ theorem sesqExteriorPower_innerₗ (k : ℕ) :
   simp [LinearMap.BilinForm.bilinForm_ιMulti_ιMulti, inner_ιMulti_ιMulti]
 
 /-- The wedge of a frame is its volume times the wedge of its normalized Gram-Schmidt frame.
-The scaling is nonnegative, so Gram-Schmidt preserves its orientation on the span. -/
+For a linearly independent frame the scaling is positive, so Gram-Schmidt preserves its
+orientation on the span; for a dependent frame both sides are zero. -/
 theorem ιMulti_eq_norm_smul_gramSchmidtNormed (v : Fin n → E) :
     ιMulti ℝ n v = ‖ιMulti ℝ n v‖ • ιMulti ℝ n (InnerProductSpace.gramSchmidtNormed ℝ v) := by
   by_cases h : ¬ LinearIndependent ℝ v

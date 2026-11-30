@@ -13,15 +13,33 @@ import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
+import TauCeti.Topology.MetricSpace.Antilipschitz
 
 /-!
-# Oriented frames on Lipschitz patches
+# Integer-rectifiable currents of bi-Lipschitz patches
 
-A one-to-one regular Lipschitz parametrization orients its image by the ordered
-derivative of the coordinate frame. Normalized Gram–Schmidt gives a measurable
-orthonormal frame on the image, with its orientation fixed by the derivative wedge.
-The area formula transfers the integral of a test form on that frame to the
-parametrizing domain.
+A measurable bi-Lipschitz patch `f : ℝᵏ → V` on a parameter set `s` of finite volume, in any
+codimension, defines an integer-rectifiable `k`-current. Its multiplicity is the indicator of
+`f '' s`, its orientation is the wedge of the derivative of `f`, and it acts on a test form
+`ω` by the pullback integral `∫ x in s, ω (f x) (Df(x) e₁, …, Df(x) eₖ)`.
+
+The construction first treats regular patches, those differentiable with injective derivative
+at every point of `s`. There the derivative orients the image: normalized Gram–Schmidt gives a
+measurable orthonormal frame on the image, with its orientation fixed by the derivative wedge,
+and the area formula transfers the integral of a test form on that frame to the parametrizing
+domain. The general bi-Lipschitz patch needs no differentiability or injective-derivative
+hypothesis: restricting to the points where the Jacobian is nonzero reduces it to a regular
+patch, and the discarded points contribute nothing to the pullback integral.
+
+## Main results
+
+* `Distribution.exists_measurable_oriented_frame_of_continuousOn`: a measurable orthonormal
+  frame on the image of a regular patch, with the derivative's span and orientation.
+* `Distribution.exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv`: a regular
+  bi-Lipschitz patch with image of finite Hausdorff measure defines an integer-rectifiable
+  current acting by the pullback integral.
+* `Distribution.exists_isIntegerRectifiable_of_bilipschitz`: the same for any measurable
+  bi-Lipschitz patch of finite parameter volume.
 
 ## References
 
@@ -76,18 +94,18 @@ theorem exists_measurable_oriented_frame_of_continuousOn {f : D → V} {s : Set 
       (b.toBasis.linearIndependent.map_injOn (fderiv ℝ f x).toLinearMap (hD x hx).injOn)
   · intro x hx
     rw [hτ_at x hx, hA_at x hx]
-    refine ⟨?_, fun ω ↦ ω.apply_linearMap_orthonormalBasis (fderiv ℝ f x).toLinearMap b⟩
+    refine ⟨?_, fun ω ↦
+      ω.apply_comp_orthonormalBasis_eq_normDet_mul (fderiv ℝ f x).toLinearMap b⟩
     rw [InnerProductSpace.span_gramSchmidtNormed_range,
-      InnerProductSpace.span_gramSchmidt, range_comp]
-    have hRange : range b = range b.toBasis := rfl
-    have hMap : ⇑(fderiv ℝ f x) = ⇑(fderiv ℝ f x).toLinearMap := rfl
-    rw [hRange, hMap, ← Submodule.map_span, b.toBasis.span_eq, ← LinearMap.range_eq_map]
+      InnerProductSpace.span_gramSchmidt, range_comp, ← b.coe_toBasis,
+      ← ContinuousLinearMap.coe_coe, ← Submodule.map_span, b.toBasis.span_eq,
+      ← LinearMap.range_eq_map]
 
 /-- Integration over one regular bi-Lipschitz patch of finite Hausdorff measure defines an
 integer-rectifiable current. Its evaluation is the integral of the pulled-back test form
 over the original measurable parameter domain. -/
-theorem exists_integerRectifiable_of_lipschitzPatch {Ω : Opens V} {f : D → V} {s : Set D}
-    {K L : ℝ≥0} (hf : LipschitzOnWith K f s) (hs : MeasurableSet s)
+theorem exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv {Ω : Opens V}
+    {f : D → V} {s : Set D} {K L : ℝ≥0} (hf : LipschitzOnWith K f s) (hs : MeasurableSet s)
     (hi : AntilipschitzWith L (s.domRestrict f))
     (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) (hD : ∀ x ∈ s, Injective (fderiv ℝ f x))
     (hfin : μHE[k] (f '' s) ≠ ∞) :
@@ -106,10 +124,7 @@ theorem exists_integerRectifiable_of_lipschitzPatch {Ω : Opens V} {f : D → V}
     by_cases hy : y ∈ f '' s <;> simp [θ, hy]
   have hS : {y | θ y ≠ 0} = f '' s := by
     ext y
-    by_cases hy : y ∈ f '' s
-    · simp only [mem_ofPred_eq, θ, indicator_of_mem hy, Pi.one_apply, hy, iff_true]
-      exact Int.one_ne_zero
-    · simp only [mem_ofPred_eq, θ, indicator_of_notMem hy, ne_eq, not_true_eq_false, hy]
+    simp [θ]
   have hθi : LocallyIntegrableOn (fun y ↦ (θ y : ℝ)) Ω μHE[k] := by
     rw [hθ]
     exact ((integrable_indicator_iff hm).2 (integrableOn_const hfin)).locallyIntegrable
@@ -119,14 +134,15 @@ theorem exists_integerRectifiable_of_lipschitzPatch {Ω : Opens V} {f : D → V}
     refine ⟨θ, τ, measurable_const.indicator hm, hτm, ?_, hθi, ?_, ?_, rfl⟩
     · rw [hS]
       exact CountablyRectifiable.of_lipschitzOnWith hf
-    · exact fun y hy ↦ hτo y (hS ▸ hy)
-    · exact ae_of_all _ fun y _ hy ↦ by
-        rw [hS]
-        obtain ⟨x, hx, rfl⟩ := (hS ▸ hy : y ∈ f '' s)
-        rw [(hτ x hx).1]
-        simpa only [finrank_euclideanSpace_fin] using
-          (hd x hx).hasFDerivAt.hasFDerivWithinAt.densityZeroOutsideCones_range
-            (E := f '' s) hi hx (by simp)
+    · exact fun y hy ↦ hτo y (hS.subset hy)
+    · rw [hS]
+      refine ae_of_all _ ?_
+      intro y _ hy
+      obtain ⟨x, hx, rfl⟩ := hS.subset hy
+      rw [(hτ x hx).1]
+      simpa only [finrank_euclideanSpace_fin] using
+        (hd x hx).hasFDerivAt.hasFDerivWithinAt.densityZeroOutsideCones_range
+          (E := f '' s) hi hx (by simp)
   · intro ω
     rw [hθ, frameCurrent_indicator_one_apply hm (hθ ▸ hθi) hτm hτo]
     have ha := integral_image_eq_integral_normDet_fderiv_smul hs hd hD hfi (fun y ↦ ω y (τ y))
@@ -135,7 +151,7 @@ theorem exists_integerRectifiable_of_lipschitzPatch {Ω : Opens V} {f : D → V}
 
 /-- Integration over a measurable bi-Lipschitz patch of finite parameter volume gives an
 integer-rectifiable current. The derivative is used almost everywhere, as in the area formula. -/
-theorem exists_integerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s : Set D}
+theorem exists_isIntegerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s : Set D}
     {K L : ℝ≥0} (hf : LipschitzWith K f) (hs : MeasurableSet s)
     (hi : AntilipschitzWith L (s.domRestrict f)) (hvol : volume s ≠ ∞) :
     ∃ T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ, IsIntegerRectifiable T ∧
@@ -145,8 +161,7 @@ theorem exists_integerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s
   let t := s ∩ G
   have ht : MeasurableSet t := hs.inter (measurableSet_setOf_differentiableAt_normDet_ne_zero f)
   have hst : t ⊆ s := inter_subset_left
-  have hi' : AntilipschitzWith L (t.domRestrict f) := fun x y ↦
-    hi (⟨x, hst x.property⟩ : s) (⟨y, hst y.property⟩ : s)
+  have hi' : AntilipschitzWith L (t.domRestrict f) := hi.domRestrict_mono hst
   have hle := (hf.lipschitzOnWith (s := s)).euclideanHausdorffMeasure_image_le k
   have hμ : (μHE[k] : Measure D) = volume := by
     simpa only [finrank_euclideanSpace_fin] using
@@ -156,7 +171,8 @@ theorem exists_integerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s
     ne_of_lt ((measure_mono (image_mono hst)).trans_lt (hle.trans_lt
       (ENNReal.mul_lt_top (by finiteness) hvol.lt_top)))
   obtain ⟨T, hT, hω⟩ :=
-    exists_integerRectifiable_of_lipschitzPatch (Ω := Ω) hf.lipschitzOnWith ht hi'
+    exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv (Ω := Ω) hf.lipschitzOnWith
+      ht hi'
     (fun x hx ↦ hx.2.1) (fun x hx ↦
       ((fderiv ℝ f x).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hx.2.2) hfin
   refine ⟨T, hT, fun ω ↦ (hω ω).trans ?_⟩
@@ -166,7 +182,7 @@ theorem exists_integerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s
   have hzero : (fderiv ℝ f x).normDet = 0 := by
     by_contra hne
     exact hbad.2 ⟨hbad.1, hx, hne⟩
-  have h := (ω (f x)).apply_linearMap_orthonormalBasis
+  have h := (ω (f x)).apply_comp_orthonormalBasis_eq_normDet_mul
     (fderiv ℝ f x).toLinearMap (EuclideanSpace.basisFun (Fin k) ℝ)
   rw [hzero, zero_mul] at h
   exact h

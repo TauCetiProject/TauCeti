@@ -41,6 +41,8 @@ Projection onto the span of a finite family is the sum of the rank-one operators
 normalized Gram-Schmidt vectors, including any zero vectors. This gives a formula that
 continues to hold when the input family loses rank.
 
+Linear isometries commute with the Gram-Schmidt process, normalized or not.
+
 ## Main results
 
 * `Module.Basis.repr_gramSchmidt_self_eq_one` — the Gram-Schmidt process leaves the coefficient of a
@@ -61,6 +63,8 @@ continues to hold when the input family loses rank.
   `gramSchmidtOrthonormalBasis` is the product of the residual norms.
 * `ContDiffWithinAt.gramSchmidt`, `ContDiffWithinAt.gramSchmidtNormed` — the corresponding real
   smoothness statements, with at-point, on-set and global versions for the normalized process.
+* `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
+  maps the (normalized) Gram-Schmidt frame of a family to that of its image.
 -/
 
 public section
