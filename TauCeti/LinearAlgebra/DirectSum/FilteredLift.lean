@@ -114,8 +114,9 @@ map, independently of the cutoffs used to construct the extension. -/
 theorem lift_sub_mem (x : filteredDirectSum F) (n m : ℕ)
     (hm : ∀ y, inclusion F y ∈ filtration F m → f y ∈ G n)
     (y : Π₀ i, M i) (hy : x - inclusion F y ∈ filtration F m) :
-    lift F hF hG f hf x - f y ∈ G n :=
-  liftValue_sub_mem F hF hG f hf x n m hm y hy
+    lift F hF hG f hf x - f y ∈ G n := by
+  simpa only [lift, LinearMap.coe_mk, AddHom.coe_mk] using
+    liftValue_sub_mem F hF hG f hf x n m hm y hy
 
 /-- The extension agrees with the original map on the algebraic direct sum. -/
 @[simp]
