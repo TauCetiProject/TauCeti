@@ -12,16 +12,16 @@ import TauCeti.MeasureTheory.Group.Measure
 # Push-forward measures on a quotient group
 
 Let `N` be a normal subgroup of a group `G` and give `G ⧸ N` the quotient σ-algebra. The
-projection `G → G ⧸ N` is a group homomorphism, so it carries left invariant, right invariant and
-inversion invariant measures on `G` to measures on `G ⧸ N` with the same invariance. This gives
-the invariance of the Haar measure of a quotient such as `PSL(2, ℝ) = SL(2, ℝ) ⧸ {±1}`.
+projection `G → G ⧸ N` is a group homomorphism, so it carries left invariant and right invariant
+measures on `G` to measures on `G ⧸ N` with the same invariance. This gives the invariance of the
+Haar measure of a quotient such as `PSL(2, ℝ) = SL(2, ℝ) ⧸ {±1}`.
 
 ## Main results
 
 * `QuotientGroup.instMeasurableMul`, `QuotientGroup.instMeasurableInv`: multiplication by a
   constant on either side and inversion are measurable on `G ⧸ N`.
-* `QuotientGroup.isMulLeftInvariant_map_mk`, `QuotientGroup.isMulRightInvariant_map_mk`,
-  `QuotientGroup.isInvInvariant_map_mk`: the push-forward of an invariant measure is invariant.
+* `QuotientGroup.isMulLeftInvariant_map_mk`, `QuotientGroup.isMulRightInvariant_map_mk`: the
+  push-forward of an invariant measure is invariant.
 -/
 
 public section
@@ -75,12 +75,5 @@ right invariant. -/]
 theorem isMulRightInvariant_map_mk [MeasurableMul G] [μ.IsMulRightInvariant] :
     (μ.map (mk : G → G ⧸ N)).IsMulRightInvariant :=
   isMulRightInvariant_map (mk' N).toMulHom measurable_coe mk_surjective
-
-/-- The push-forward to `G ⧸ N` of an inversion invariant measure is inversion invariant. -/
-@[to_additive /-- The push-forward to `G ⧸ N` of a negation invariant measure is negation
-invariant. -/]
-theorem isInvInvariant_map_mk [MeasurableInv G] [μ.IsInvInvariant] :
-    (μ.map (mk : G → G ⧸ N)).IsInvInvariant :=
-  isInvInvariant_map (mk' N) measurable_coe
 
 end QuotientGroup

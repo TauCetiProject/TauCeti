@@ -61,7 +61,7 @@ instance instIsMulRightInvariantPSL2R : (volume : Measure PSL(2, ℝ)).IsMulRigh
 
 /-- The Haar measure of `PSL(2, ℝ)` is invariant under inversion. -/
 instance instIsInvInvariantPSL2R : (volume : Measure PSL(2, ℝ)).IsInvInvariant :=
-  QuotientGroup.isInvInvariant_map_mk _ _
+  isInvInvariant_of_isMulRightInvariant _
 
 /-- A fundamental domain of `SL(2, ℤ)` acting on `SL(2, ℝ)` by left multiplication. -/
 private theorem exists_isFundamentalDomain_range_map_intCast :
