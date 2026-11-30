@@ -285,7 +285,10 @@ section Inclusion
 variable (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
 
 /-- The section maps of the inclusion of a closed analytic subspace: a holomorphic function on
-`U` goes to its class on `U ∩ V(J)`. -/
+`U` goes to its class on `U ∩ V(J)`.
+
+This is an implementation detail of `ι`; use `ι` and `ι_c_app` instead. It is public and exposed
+only because `ι` must be exposed. -/
 @[expose] def ιC : (holomorphicStructureSheaf.locallyRingedSpace I X).presheaf ⟶
     (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
       (closedAnalyticSubspace J).carrier ⟶ TopCat.of X) _* (closedAnalyticSubspace J).presheaf where
@@ -295,7 +298,10 @@ variable (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
     ext g
     exact TopCat.Presheaf.quotientIdealSheaf.restrictRingHom_map i.unop.le g
 
-/-- The inclusion of a closed analytic subspace as a morphism of presheafed spaces. -/
+/-- The inclusion of a closed analytic subspace as a morphism of presheafed spaces.
+
+This is an implementation detail of `ι`; use `ι` instead. It is public and exposed only because
+`ι` must be exposed. -/
 @[expose] def ιHom : (closedAnalyticSubspace J).toPresheafedSpace ⟶
     (holomorphicStructureSheaf.locallyRingedSpace I X).toPresheafedSpace where
   base := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
@@ -337,8 +343,11 @@ instance (z : (closedAnalyticSubspace J).toPresheafedSpace) :
 `(V(J), (𝒪_X ⧸ J 𝒪_X)|_{V(J)}) ⟶ (X, 𝒪_X)` which on points is the inclusion of `V(J)` and on
 sections restricts a holomorphic function to its class on `V(J)`.
 
-The body is exposed so that its points and sections are definitionally the inclusion and the
-restriction (`ι_base_apply`, `ι_c_app`). -/
+Its points and sections are the inclusion and the restriction (`ι_base_apply`, `ι_c_app`).
+
+The body is exposed because the statement of `stalkEquiv_stalkMap_ι` feeds a germ at `z.val` to the
+stalk map at `(ι J).base z`, which typechecks only when the points of `ι J` are definitionally the
+inclusion. -/
 @[expose] def ι : closedAnalyticSubspace J ⟶ holomorphicStructureSheaf.locallyRingedSpace I X :=
   ⟨ιHom J, inferInstance⟩
 
@@ -377,7 +386,6 @@ theorem stalkMap_ι_bot_bijective (z : zeroLocus (⊥ : Ideal
     RingHom.ext fun s ↦ (stalkEquiv ⊥ z).eq_symm_apply.mpr (stalkEquiv_stalkMap_ι ⊥ z s)
   rw [h]
   exact (stalkEquiv ⊥ z).symm.bijective.comp hmk
-
 
 /-! ### Nilpotents survive -/
 

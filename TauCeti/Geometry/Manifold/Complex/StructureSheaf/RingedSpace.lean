@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 
 /-!
 # The holomorphic locally ringed space of a complex manifold
@@ -27,6 +28,8 @@ A complex analytic map `f : X → Y` gives the morphism
 `TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom` of these locally ringed spaces, which is
 `f` on points and precomposition with `f` on sections; its stalk maps are the pullbacks of germs
 `TauCeti.holomorphicStructureSheaf.stalkPrecomp`, which preserve values and are therefore local.
+It is functorial (`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_id`,
+`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_comp`).
 -/
 
 public noncomputable section
@@ -57,13 +60,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y]
 
-/-- Pullback of holomorphic germs along a complex analytic map is a local ring homomorphism: it
-preserves values, and the units of the stalks are the germs with nonzero value. -/
-instance isLocalHom_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
-    IsLocalHom (stalkPrecomp I X f hf x) :=
-  ⟨fun s hs ↦ (isUnit_stalk_iff J Y s).mpr (by
-    simpa only [eval_stalkPrecomp] using (isUnit_stalk_iff I X _).mp hs)⟩
-
 /-- The stalk maps of precomposition with an analytic map are the pullbacks of germs. -/
 private theorem stalkMap_precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
     (s : (holomorphicStructureSheaf J Y).presheaf.stalk (f x)) :
@@ -79,17 +75,20 @@ private theorem stalkMap_precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (
   rfl
 
 /-- **A complex analytic map as a morphism of holomorphic locally ringed spaces.** On points it
-is `f`, and on sections it is precomposition with `f`.
+is `f`, and on sections it is precomposition with `f`
+(`locallyRingedSpaceHom_base_apply`, `locallyRingedSpaceHom_c_app`).
 
-The body is exposed so that its points and sections are definitionally `f` and precomposition
-(`locallyRingedSpaceHom_base_apply`, `locallyRingedSpaceHom_c_app`). -/
+The body is exposed because the statement of `stalkMap_locallyRingedSpaceHom_apply` feeds a germ
+at `f x` to the stalk map at `(locallyRingedSpaceHom f hf).base x`, which typechecks only when the
+points of this morphism are definitionally `f`. -/
 @[expose] def locallyRingedSpaceHom (f : X → Y) (hf : ContMDiff I J ω f) :
     locallyRingedSpace I X ⟶ locallyRingedSpace J Y where
   base := TopCat.ofHom ⟨f, hf.continuous⟩
   c := (homOfContMDiff I X f hf).hom
   prop x := by
-    have h := RingHom.ext (stalkMap_precomp_apply f hf x)
-    exact h ▸ isLocalHom_stalkPrecomp f hf x
+    -- Pullback of germs is local because the local pullback `stalkPullback` is.
+    rw [RingHom.ext (stalkMap_precomp_apply f hf x), ← stalkPullback_eq_stalkPrecomp]
+    infer_instance
 
 /-- On points, the morphism attached to an analytic map is the map. -/
 @[simp]
@@ -107,5 +106,40 @@ theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J �
     (s : (holomorphicStructureSheaf J Y).presheaf.stalk (f x)) :
     ((locallyRingedSpaceHom f hf).stalkMap x).hom s = stalkPrecomp I X f hf x s :=
   stalkMap_precomp_apply f hf x s
+
+/-- The morphism attached to the identity is the identity. -/
+@[simp]
+theorem locallyRingedSpaceHom_id :
+    locallyRingedSpaceHom (I := I) (J := I) (id : X → X) contMDiff_id = 𝟙 _ := by
+  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.Hom.ext _ _ rfl ?_)
+  ext U s
+  refine holomorphicStructureSheaf.ext fun x ↦ ?_
+  -- The sections of `locallyRingedSpace` are those of the structure sheaf only up to unfolding,
+  -- and the open sets are pulled back along `TopCat.ofHom id`, so these rewrites need `erw`.
+  erw [CommRingCat.comp_apply, map_apply, locallyRingedSpaceHom_c_app, CommRingCat.hom_ofHom,
+    precomp_apply]
+  -- Both sides evaluate `s` at `x`, up to subtype eta.
+  rfl
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
+  {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
+
+/-- The morphism attached to a composite is the composite of the morphisms.
+
+This is not a `simp` lemma: `simp` does not match its left-hand side, so the `simpNF` linter
+rejects it. -/
+theorem locallyRingedSpaceHom_comp (f : X → Y) (hf : ContMDiff I J ω f) (g : Y → Z)
+    (hg : ContMDiff J K ω g) :
+    locallyRingedSpaceHom (g ∘ f) (hg.comp hf) =
+      locallyRingedSpaceHom f hf ≫ locallyRingedSpaceHom g hg := by
+  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.Hom.ext _ _ rfl ?_)
+  ext U s
+  refine holomorphicStructureSheaf.ext fun x ↦ ?_
+  -- As for `locallyRingedSpaceHom_id`, the sections are typed only up to unfolding.
+  erw [CommRingCat.comp_apply, map_apply, locallyRingedSpaceHom_c_app, CommRingCat.hom_ofHom,
+    precomp_apply, RingHom.comp_apply, locallyRingedSpaceHom_c_app, locallyRingedSpaceHom_c_app]
+  exact ((precomp_apply I X f hf _ (precomp J Y g hg (Opposite.op U) s) x).trans
+    (precomp_apply J Y g hg (Opposite.op U) s _)).symm
 
 end TauCeti.holomorphicStructureSheaf

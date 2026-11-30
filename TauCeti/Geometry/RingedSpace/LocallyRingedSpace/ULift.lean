@@ -33,7 +33,8 @@ such as spaces of holomorphic functions on open subsets of `ℂⁿ`, to any univ
 * `AlgebraicGeometry.LocallyRingedSpace.uliftMap f`: the universe lift of a morphism `f`, which is
   an open immersion when `f` is one; its maps of global sections and of stalks are the universe
   lifts of those of `f` (`AlgebraicGeometry.LocallyRingedSpace.uliftΓIso_inv_comp_Γ_map_uliftMap`,
-  `AlgebraicGeometry.LocallyRingedSpace.uliftMap_stalkMap`).
+  and `AlgebraicGeometry.LocallyRingedSpace.uliftMap_stalkMap_comp_uliftStalkIso_hom` through the
+  stalk isomorphisms `uliftStalkIso`).
 
 The sheaf condition is transported along `CommRingCat.uliftFunctor`, which preserves `u`-small
 limits, and along the equivalence of the sites of open sets. The stalks are computed with
@@ -202,7 +203,10 @@ section Hom
 variable {X} {Y : LocallyRingedSpace.{u}} (f : X ⟶ Y)
 
 /-- The section maps of the universe lift of a morphism `f`: over the open set of `ULift Y`
-corresponding to `V`, the universe lift of the section map of `f` over `V`. -/
+corresponding to `V`, the universe lift of the section map of `f` over `V`.
+
+This is an implementation detail of `uliftMap`; use `uliftMap` and `uliftMap_c_app` instead. It is
+public and exposed only because `uliftMap` must be exposed. -/
 @[expose] def uliftMapC : (ulift.{v} Y).presheaf ⟶
     (TopCat.uliftFunctor.{v}.map f.base) _* (ulift.{v} X).presheaf where
   app V := CommRingCat.uliftFunctor.{v}.map
@@ -213,7 +217,10 @@ corresponding to `V`, the universe lift of the section map of `f` over `V`. -/
         (f.c.naturality ((uliftOpensEquiv.{v} Y).functor.map i.unop).op)).trans
         (CommRingCat.uliftFunctor.{v}.map_comp _ _))
 
-/-- The universe lift of a morphism `f` as a morphism of presheafed spaces. -/
+/-- The universe lift of a morphism `f` as a morphism of presheafed spaces.
+
+This is an implementation detail of `uliftMap`; use `uliftMap` instead. It is public and exposed
+only because `uliftMap` must be exposed. -/
 @[expose] def uliftMapHom : (ulift.{v} X).toPresheafedSpace ⟶ (ulift.{v} Y).toPresheafedSpace where
   base := TopCat.uliftFunctor.{v}.map f.base
   c := uliftMapC.{v} f
@@ -255,8 +262,13 @@ instance (p : (ulift.{v} X).carrier) :
 the underlying map, and on the sections over the open set corresponding to `V` it is the universe
 lift of the section map of `f` over `V`.
 
-The body is exposed so that its points, sections and stalks are definitionally those of `f`
-(`uliftMap_base_apply`, `uliftMap_c_app`, `uliftMap_stalkMap`). -/
+Its points and sections are definitionally those of `f` (`uliftMap_base_apply`, `uliftMap_c_app`).
+Its stalk maps agree with the universe lifts of the stalk maps of `f` only through the stalk
+isomorphisms `uliftStalkIso` (`uliftMap_stalkMap_comp_uliftStalkIso_hom`).
+
+The body is exposed because the statement of `uliftMap_stalkMap_comp_uliftStalkIso_hom` composes
+the stalk map at `(uliftMap f).base (ULift.up x)` with a map out of the stalk at
+`ULift.up (f.base x)`, which typechecks only when these points are definitionally equal. -/
 @[expose] def uliftMap : ulift.{v} X ⟶ ulift.{v} Y :=
   ⟨uliftMapHom.{v} f, inferInstance⟩
 
@@ -291,9 +303,10 @@ theorem uliftΓIso_inv_comp_Γ_map_uliftMap :
       CommRingCat.uliftFunctor.{v}.map (Γ.map f.op) ≫ (uliftΓIso.{v} X).inv :=
   (rfl)
 
-/-- On stalks, the universe lift of `f` is the universe lift of the stalk maps of `f`. -/
+/-- On stalks, the universe lift of `f` is the universe lift of the stalk maps of `f`, through
+the stalk isomorphisms `uliftStalkIso`. -/
 @[reassoc]
-theorem uliftMap_stalkMap (x : X.carrier) :
+theorem uliftMap_stalkMap_comp_uliftStalkIso_hom (x : X.carrier) :
     (uliftMap.{v} f).stalkMap (ULift.up x) ≫ (uliftStalkIso.{v} X x).hom =
       (uliftStalkIso.{v} Y (f.base x)).hom ≫
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) :=
