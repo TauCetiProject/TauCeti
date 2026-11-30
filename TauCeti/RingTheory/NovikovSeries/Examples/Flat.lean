@@ -6,46 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
-public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
 public import TauCeti.RingTheory.NovikovSeries.Flat
 
 /-!
 # Checks for the flatness of Novikov rings
 
-The integral Floer Novikov ring `Λ_ℤ` is flat over `ℤ`, so singular homology with coefficients in
-`Λ_ℤ` is `Λ_ℤ ⊗[ℤ] Hₙ(X; ℤ)`. This is the readout `H_{i+n}(X; Λ_ℤ) ≅ H_{i+n}(X; ℤ) ⊗ Λ_ℤ` of the
-completed `c₁`-zero PSS comparison of Barraud–Damian–Humilière–Oancea over the integers.
-
-Over a general coefficient ring the Novikov ring need not be flat. Let `k` be a nontrivial
-commutative ring and `R = k ⊕ V` the trivial square-zero extension by the free module `V` on
-`x₀, x₁, …`, so that `V² = 0`. On `ℤ` with the period `n ↦ n`, the series `∑ₙ₌₀^∞ xₙ₊₁ eⁿ` is
-killed by `x₀`. If the Novikov ring were flat over `R`, the equational criterion would write it as
-`∑ⱼ aⱼ yⱼ` with finitely many `aⱼ` killed by `x₀`, that is `aⱼ ∈ V`. Then every coefficient of
-the sum lies in the `k`-span of the `aⱼ`, which misses `xₙ₊₁` for `n` large. This is the argument
-by which the product `∏ₙ R` is not flat (`TauCeti.FlatPiChecks`), and `R` is not coherent.
+Over a coherent ring the Novikov ring is flat (`TauCeti.NovikovSeries.flat`); over a general
+coefficient ring it need not be. Let `k` be a nontrivial commutative ring and `R = k ⊕ V` the
+trivial square-zero extension by the free module `V` on `x₀, x₁, …`, so that `V² = 0`. On `ℤ` with
+the period `n ↦ n`, the series `∑ₙ₌₀^∞ xₙ₊₁ eⁿ` is killed by `x₀`. If the Novikov ring were flat
+over `R`, the equational criterion would write it as `∑ⱼ aⱼ yⱼ` with finitely many `aⱼ` killed by
+`x₀`, that is `aⱼ ∈ V`. Then every coefficient of the sum lies in the `k`-span of the `aⱼ`, which
+misses `xₙ₊₁` for `n` large. This is the argument by which the product `∏ₙ R` is not flat
+(`TauCeti.FlatPiChecks`), and `R` is not coherent.
 -/
 
 public section
 
 noncomputable section
 
-open AlgebraicTopology TensorProduct
-
 namespace TauCeti.NovikovSeries.FlatExamples
-
-/-- The integral Floer Novikov ring is flat over `ℤ`. -/
-example {S : Type*} [AddGroup S] (ω : S →+ ℝ) (c : S →+ ℤ) :
-    Module.Flat ℤ (Floer.NovikovRing ℤ ω c) :=
-  inferInstance
-
-/-- Singular homology with coefficients in the integral Floer Novikov ring `Λ_ℤ` is the extension
-of scalars of integral singular homology: `Λ_ℤ ⊗[ℤ] Hₙ(X; ℤ) ≅ Hₙ(X; Λ_ℤ)`. -/
-example {S : Type} [AddCommGroup S] (ω : S →+ ℝ) (c : S →+ ℤ) (X : TopCat.{0}) (n : ℕ) :
-    ModuleCat.of (Floer.NovikovRing ℤ ω c)
-        (Floer.NovikovRing ℤ ω c ⊗[ℤ] ((singularChains ℤ).obj X).homology n) ≅
-      ((singularChains (Floer.NovikovRing ℤ ω c)).obj X).homology n :=
-  singularHomologyTensorIso ℤ (Floer.NovikovRing ℤ ω c) X n
 
 /-- Over the trivial square-zero extension `k ⊕ V` of a nontrivial commutative ring `k` by a free
 module `V` of countable rank, the Novikov ring on `ℤ` with the period `n ↦ n` is not flat. -/
