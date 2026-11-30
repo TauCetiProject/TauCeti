@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
+import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -473,11 +474,8 @@ private lemma isFiniteMeasure_truncate (μ : Measure ℂ) [IsFiniteMeasure μ] (
 /-- For `R ≥ 0` the truncation is carried by the closed disc of radius `R`. -/
 private lemma truncate_compl_closedBall {μ : Measure ℂ} {R : ℝ} (hR : 0 ≤ R) :
     truncate μ R (closedBall 0 R)ᶜ = 0 := by
-  rw [truncate, FunLike.coe_add, Pi.add_apply,
-    Measure.restrict_apply measurableSet_closedBall.compl, compl_inter_self, measure_empty,
-    zero_add, FunLike.coe_smul, Pi.smul_apply,
-    Measure.dirac_apply' _ measurableSet_closedBall.compl,
-    indicator_of_notMem (by simpa using hR), smul_zero]
+  simp [truncate, Measure.restrict_apply measurableSet_closedBall.compl,
+    Measure.dirac_apply' _ measurableSet_closedBall.compl, hR]
 
 /-- The integral of a continuous function against the truncation is its integral over the disc
 plus `μ(Bᶜ)` times its value at the origin. -/
@@ -525,59 +523,18 @@ private lemma abs_integral_sub_integral_truncate_le {μ : Measure ℂ} [IsFinite
     exact mul_le_of_le_one_right measureReal_nonneg (hfb 0)
   linarith [abs_sub (∫ w in (closedBall 0 R)ᶜ, f w ∂μ) (μ.real (closedBall 0 R)ᶜ * f 0)]
 
-/-- On a finite measure, `‖w‖ᵐ` integrable makes every `wᵏ` with `k ≤ m` integrable, since
-`‖w‖ᵏ ≤ 1 + ‖w‖ᵐ`. -/
-private lemma integrable_pow_of_integrable_norm_pow {μ : Measure ℂ} [IsFiniteMeasure μ]
-    {m k : ℕ} (hk : k ≤ m) (hμ : Integrable (fun w ↦ ‖w‖ ^ m) μ) :
-    Integrable (fun w : ℂ ↦ w ^ k) μ := by
-  refine ((integrable_const (1 : ℝ)).add hμ).mono' (continuous_pow k).aestronglyMeasurable
-    (Eventually.of_forall fun w ↦ ?_)
-  rw [norm_pow, Pi.add_apply]
-  rcases le_total ‖w‖ 1 with h | h
-  · linarith [pow_le_one₀ (norm_nonneg w) h (n := k), pow_nonneg (norm_nonneg w) m]
-  · linarith [pow_le_pow_right₀ h hk]
-
 /-- The moments `∫ wᵏ dμ`, `1 ≤ k ≤ m`, of `μ` and of its truncation differ by at most the tail
 `∫_{‖w‖ > R} ‖w‖ᵏ dμ`. -/
 private lemma norm_integral_pow_sub_integral_pow_truncate_le {μ : Measure ℂ} [IsFiniteMeasure μ]
     (R : ℝ) {m k : ℕ} (hk₀ : k ≠ 0) (hk : k ≤ m) (hμ : Integrable (fun w ↦ ‖w‖ ^ m) μ) :
     ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂truncate μ R‖ ≤ ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ := by
   rw [integral_sub_integral_truncate R (continuous_pow k)
-    (integrable_pow_of_integrable_norm_pow hk hμ), zero_pow hk₀, smul_zero, sub_zero]
+    ((integrable_norm_iff (continuous_pow k).aestronglyMeasurable).1 (by
+      simpa only [norm_pow] using integrable_norm_pow_of_le (f := fun w ↦ w)
+        aestronglyMeasurable_id hk hμ)),
+    zero_pow hk₀, smul_zero, sub_zero]
   simpa only [norm_pow] using norm_integral_le_integral_norm (μ := μ.restrict (closedBall 0 R)ᶜ)
     fun w : ℂ ↦ w ^ k
-
-/-- The values at a point of norm at most `ρ ≥ 1` of two polynomials of degree at most `n`, whose
-coefficients differ by at most `η`, differ by at most `(n + 1) η ρⁿ`. -/
-private lemma norm_eval_sub_eval_le {f g : ℂ[X]} {n : ℕ} (hf : f.natDegree ≤ n)
-    (hg : g.natDegree ≤ n) {η ρ : ℝ} (hη : ∀ i, ‖g.coeff i - f.coeff i‖ ≤ η) (hρ : 1 ≤ ρ)
-    {w : ℂ} (hw : ‖w‖ ≤ ρ) : ‖g.eval w - f.eval w‖ ≤ (n + 1) * η * ρ ^ n := by
-  have hlt : (g - f).natDegree < n + 1 :=
-    Nat.lt_succ_of_le ((natDegree_sub_le g f).trans (max_le hg hf))
-  rw [← eval_sub, eval_eq_sum_range' hlt]
-  refine (norm_sum_le _ _).trans
-    ((Finset.sum_le_sum (g := fun _ ↦ η * ρ ^ n) fun i hi ↦ ?_).trans_eq (by simp [mul_assoc]))
-  rw [norm_mul, norm_pow, coeff_sub]
-  exact mul_le_mul (hη i) ((pow_le_pow_left₀ (norm_nonneg _) hw i).trans
-    (pow_le_pow_right₀ hρ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))))
-    (by positivity) ((norm_nonneg _).trans (hη i))
-
-/-- If two multisets are matched one-to-one with matched points at distance at most `r`, the sums
-of a `1`-Lipschitz function over them differ by at most `r` times their cardinality. -/
-private lemma abs_sum_map_sub_sum_map_le_of_rel {s t : Multiset ℂ} {r : ℝ}
-    (h : s.Rel (fun a z ↦ ‖a - z‖ ≤ r) t) {f : ℂ → ℝ} (hf : LipschitzWith 1 f) :
-    |(s.map f).sum - (t.map f).sum| ≤ Multiset.card s * r := by
-  induction h with
-  | zero => simp
-  | @cons a z s t haz _ ih =>
-    rw [Multiset.map_cons, Multiset.map_cons, Multiset.sum_cons, Multiset.sum_cons,
-      Multiset.card_cons, Nat.cast_succ, add_mul, one_mul,
-      show f a + (s.map f).sum - (f z + (t.map f).sum) =
-        ((s.map f).sum - (t.map f).sum) + (f a - f z) by ring]
-    refine (abs_add_le _ _).trans (add_le_add ih ?_)
-    have h := hf.dist_le_mul a z
-    rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm] at h
-    exact h.trans haz
 
 /-- The Newton variance of the truncation, for polynomials `f` and `g` of degree at most `m`
 whose coefficients differ by at most `η`: on the disc `‖g‖² ≤ 2 ‖f‖² + 2 ((m + 1) η (R + 1)ᵐ)²`,
@@ -594,8 +551,18 @@ private lemma integral_norm_eval_sq_truncate_le {μ : Measure ℂ} [IsFiniteMeas
     ← coeff_zero_eq_eval_zero]
   have hpt (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) R) :
       ‖g.eval w‖ ^ 2 ≤ 2 * ‖f.eval w‖ ^ 2 + 2 * c ^ 2 := by
-    have h := norm_eval_sub_eval_le hf hg hη (by linarith : (1 : ℝ) ≤ R + 1)
-      ((mem_closedBall_zero_iff.1 hw).trans (by linarith))
+    -- `g - f` has degree at most `m` and coefficients of norm at most `η`.
+    have h : ‖g.eval w - f.eval w‖ ≤ c := by
+      rw [← eval_sub]
+      refine (norm_eval_le_add_one_mul_supNorm_mul ((natDegree_sub_le g f).trans (max_le hg hf))
+        w).trans ?_
+      obtain ⟨i, hi⟩ := (g - f).exists_eq_supNorm
+      rw [hi, coeff_sub]
+      have hη₀ : 0 ≤ η := (norm_nonneg _).trans (hη 0)
+      simp only [c]
+      gcongr
+      · exact hη i
+      · exact max_le (by linarith) (by linarith [mem_closedBall_zero_iff.1 hw])
     have h' : ‖g.eval w‖ ≤ ‖f.eval w‖ + c := (norm_le_norm_sub_add _ _).trans (by linarith)
     nlinarith [norm_nonneg (g.eval w), norm_nonneg (f.eval w), sq_nonneg (‖f.eval w‖ - c)]
   have hint (p : ℂ[X]) : IntegrableOn (fun w ↦ ‖p.eval w‖ ^ 2) (closedBall 0 R) μ :=
@@ -656,7 +623,8 @@ private lemma norm_coeff_newtonPolynomial_truncate_le {μ : Measure ℂ} [IsFini
 /-- If the coefficients of the Newton polynomials `P` and `P'` of degree `m` differ by at most
 `η`, and those of `P'` below the degree are bounded by `B`, then the sums of a `1`-Lipschitz
 function over their roots differ by at most `m (2m - 1) (m η (B + 2)^(m-1))^(1/m)`, the distance
-of matched roots given by Ostrowski's theorem `Polynomial.Monic.rel_roots_norm_sub_le`. -/
+of matched roots given by Ostrowski's theorem `Polynomial.Monic.rel_roots_norm_sub_le`, summed
+over the matching by `Multiset.Rel.norm_sub_le_of_norm_sub_le_cons`. -/
 private lemma abs_sum_roots_newtonPolynomial_sub_le {M M' : ℕ → ℂ} {m : ℕ} {η B : ℝ} (hη : η ≤ 1)
     (hcoeff : ∀ i, ‖(newtonPolynomial M m).coeff i - (newtonPolynomial M' m).coeff i‖ ≤ η)
     (hB : ∀ i < m, ‖(newtonPolynomial M' m).coeff i‖ ≤ B) {f : ℂ → ℝ} (hf : LipschitzWith 1 f) :
@@ -668,7 +636,18 @@ private lemma abs_sum_roots_newtonPolynomial_sub_le {M M' : ℕ → ℂ} {m : �
     (fun i hi ↦ (norm_le_norm_sub_add _ ((newtonPolynomial M' m).coeff i)).trans
       (by linarith [hcoeff i, hB i (by simpa using hi)])) (fun i _ ↦ hcoeff i)
   rw [natDegree_newtonPolynomial] at hrel
-  simpa only [card_roots_newtonPolynomial] using abs_sum_map_sub_sum_map_le_of_rel hrel hf
+  -- Every root has norm at most the sum of the norms of all the roots.
+  set s := (newtonPolynomial M' m).roots
+  set t := (newtonPolynomial M m).roots
+  have hN (w : ℂ) (hw : w ∈ s + t) : ‖w‖ ≤ ((s + t).map norm).sum :=
+    Multiset.single_le_sum (fun _ hy ↦ by obtain ⟨_, -, rfl⟩ := Multiset.mem_map.1 hy; positivity)
+      _ (Multiset.mem_map_of_mem _ hw)
+  have h := hrel.norm_sub_le_of_norm_sub_le_cons (Φ := fun u ↦ (u.map f).sum) (L := 1)
+    zero_le_one (fun a b u _ _ _ _ ↦ by
+      simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul a b)
+    (fun w hw ↦ hN w (Multiset.mem_add.2 (.inl hw)))
+    (fun w hw ↦ hN w (Multiset.mem_add.2 (.inr hw))) le_rfl
+  rwa [Real.norm_eq_abs, one_mul, card_roots_newtonPolynomial] at h
 
 /-- A tolerance `δ > 0` with `δ c ≤ 1`, `δ K ≤ δ₁`, `2 δ ≤ ε / 3` and `m r(δ) ≤ ε / 3` for the
 root-matching distance `r(δ) = (2m - 1) (m δ c (B + 2)^(m-1))^(1/m)`, which tends to `0` with

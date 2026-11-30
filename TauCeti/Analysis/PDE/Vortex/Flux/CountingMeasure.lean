@@ -74,45 +74,44 @@ namespace TauCeti.Vortex
 
 /-- **Decay of the modulus defect in `|w|`.** For every degree `m` there is `K ≥ 0` with the
 following property. If `x` is a smooth framed degree-`m` vortex with zero divisor `D` and
-`ε |a| ≤ R` for every zero `a`, with `ε > 0`, then `1 - |α(w)|² ≤ K exp (-(|w| - R / ε) / 4)`. -/
+`ε |a| ≤ R` for every zero `a`, with `ε > 0`, then
+`1 - |α(w)|² ≤ K exp (R / (4 ε)) exp (-|w| / 4)`. -/
 private lemma exists_one_sub_normSq_le_mul_exp_norm (m : ℕ) (R : ℝ) :
     ∃ K, 0 ≤ K ∧ ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
       (∀ z, equation x z = 0) →
       Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
       IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
       ∀ ε : ℝ, 0 < ε → (∀ a ∈ D, ε * ‖a‖ ≤ R) → ∀ w,
-        1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≤ K * Real.exp (-(1 / 4 * (‖w‖ - R / ε))) := by
+        1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≤ K * Real.exp (R / ε / 4) * Real.exp (-(1 / 4 * ‖w‖)) := by
   obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
     (c := 1 / 4) (by norm_num) (by norm_num)
-  refine ⟨K, hK₀, fun x D hx hsol hframe hD ε hε hR w ↦ hK x D hx hsol hframe hD w _ ?_⟩
-  intro a ha
-  have ha' : ‖a‖ ≤ R / ε := by rw [le_div_iff₀ hε, mul_comm]; exact hR a ha
-  linarith [norm_sub_norm_le w a]
-
-/-- A continuous function `u` with `0 ≤ u ≤ K exp (-(|w| - T) / 4)` has `(|w| + c)ⁿ u(w)`
-integrable for every `c ≥ 0` and `n`. -/
-private lemma integrable_add_pow_mul {u : ℂ → ℝ} (hu : Continuous u) (hu₀ : ∀ w, 0 ≤ u w)
-    {K T : ℝ} (hK : ∀ w, u w ≤ K * Real.exp (-(1 / 4 * (‖w‖ - T)))) {c : ℝ} (hc : 0 ≤ c)
-    (n : ℕ) : Integrable (fun w ↦ (‖w‖ + c) ^ n * u w) := by
-  refine (((integrable_exp_neg_mul_norm volume (by norm_num : (0 : ℝ) < 1 / 8)).const_mul
-    (K * Real.exp (T / 4) * (n.factorial / (1 / 8) ^ n * Real.exp (c / 8))))).mono'
-    (by fun_prop) (Eventually.of_forall fun w ↦ ?_)
-  have hw : 0 ≤ ‖w‖ + c := by positivity
-  have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((hu₀ w).trans (hK w)) (Real.exp_pos _)
-  -- Half of the decay rate absorbs the polynomial factor.
-  have hpoly := pow_mul_exp_neg_mul_le (by norm_num : (0 : ℝ) < 1 / 8) hw n
-  have hsplit : Real.exp (-(1 / 4 * (‖w‖ - T))) = Real.exp (T / 4) *
-      (Real.exp (-(1 / 8) * (‖w‖ + c)) * (Real.exp (c / 8) * Real.exp (-(1 / 8 * ‖w‖)))) := by
-    rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+  refine ⟨K, hK₀, fun x D hx hsol hframe hD ε hε hR w ↦
+    (hK x D hx hsol hframe hD w (‖w‖ - R / ε) fun a ha ↦ ?_).trans_eq ?_⟩
+  · have ha' : ‖a‖ ≤ R / ε := by rw [le_div_iff₀ hε, mul_comm]; exact hR a ha
+    linarith [norm_sub_norm_le w a]
+  · rw [mul_assoc, ← Real.exp_add]
     ring_nf
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (pow_nonneg hw n) (hu₀ w))]
-  calc (‖w‖ + c) ^ n * u w ≤ (‖w‖ + c) ^ n * (K * Real.exp (-(1 / 4 * (‖w‖ - T)))) :=
-        mul_le_mul_of_nonneg_left (hK w) (pow_nonneg hw n)
-    _ = K * Real.exp (T / 4) * (((‖w‖ + c) ^ n * Real.exp (-(1 / 8) * (‖w‖ + c))) *
-          (Real.exp (c / 8) * Real.exp (-(1 / 8 * ‖w‖)))) := by rw [hsplit]; ring
-    _ ≤ K * Real.exp (T / 4) * (n.factorial / (1 / 8) ^ n *
-          (Real.exp (c / 8) * Real.exp (-(1 / 8 * ‖w‖)))) := by gcongr
-    _ = _ := by ring
+
+/-- The components of a smooth map `ℂ → ℝ⁴` are `C²`. -/
+private lemma contDiff_two_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x)
+    (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i :=
+  ((contDiff_piLp 2).1 hx i).of_le (by simp)
+
+/-- The modulus defect `1 - |α|²` of a smooth vortex with `|α| → 1` is continuous, nonnegative and
+integrable. -/
+private lemma continuous_nonneg_integrable_one_sub {m : ℕ} {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
+    Continuous (fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ∧
+      (∀ w, 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ∧
+      Integrable (fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) := by
+  have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
+  have h₂ := contDiff_two_apply hx 2
+  have h₃ := contDiff_two_apply hx 3
+  refine ⟨by have := h₂.continuous; have := h₃.continuous; fun_prop, fun w ↦ ?_,
+    integrable_one_sub_normSq volume h₂ h₃ hsol hlim⟩
+  rw [← sq_norm_sectionValue]
+  exact one_sub_sq_norm_sectionValue_nonneg (hx.of_le (by simp)) hsol hlim w
 
 /-- **The tail of a dilated vortex.** For every degree `m` and radius `R ≥ 0` there is `C ≥ 0`
 with the following property. Let `x` be a smooth framed degree-`m` vortex with zero divisor `D`,
@@ -160,16 +159,15 @@ private lemma exists_pow_mul_one_sub_normSq_le (m : ℕ) {R : ℝ} (hR : 0 ≤ R
   have hpoly : t ^ k * Real.exp (-s * t) ≤ m.factorial / s ^ m :=
     (pow_mul_exp_neg_mul_le hs ht k).trans (div_le_div₀ (by positivity)
       (by exact_mod_cast Nat.factorial_le hk) (by positivity) (pow_le_pow_of_le_one hs.le hs₁ hk))
-  have hdec := (hK x D hx hsol hframe hD ε hε hRD w).trans (mul_le_mul_of_nonneg_left
-    (Real.exp_le_exp.2 (by linarith : -(1 / 4 * (t - R / ε)) ≤ -(4 * s * t))) hK₀)
+  have hdec : 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≤ K * Real.exp (-(4 * s * t)) := by
+    refine (hK x D hx hsol hframe hD ε hε hRD w).trans ?_
+    rw [mul_assoc, ← Real.exp_add]
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hK₀
   have hsplit : Real.exp (-(4 * s * t)) =
       Real.exp (-(2 * s * t)) * (Real.exp (-s * t) * Real.exp (-(s * t))) := by
     rw [← Real.exp_add, ← Real.exp_add]
     ring_nf
-  have hu₀ : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) := by
-    rw [← sq_norm_sectionValue]
-    exact one_sub_sq_norm_sectionValue_nonneg (hx.of_le (by simp)) hsol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
+  have hu₀ := (continuous_nonneg_integrable_one_sub hx hsol hframe).2.1 w
   calc (ε * t) ^ k * (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2))
       ≤ t ^ k * (K * Real.exp (-(4 * s * t))) := by
         refine mul_le_mul (pow_le_pow_left₀ (by positivity) ?_ k) hdec hu₀ (by positivity)
@@ -218,21 +216,6 @@ section Vortex
 
 variable {m : ℕ} {x : ℂ → EuclideanSpace ℝ (Fin 4)} {D : Multiset ℂ}
 
-/-- The modulus defect `1 - |α|²` of a smooth vortex with `|α| → 1` is continuous, nonnegative and
-integrable. -/
-private lemma continuous_nonneg_integrable_one_sub (hx : ContDiff ℝ ∞ x)
-    (hsol : ∀ z, equation x z = 0)
-    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
-    Continuous (fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ∧
-      (∀ w, 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ∧
-      Integrable (fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) := by
-  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp 2).1 hx i).of_le (by simp)
-  have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
-  refine ⟨by have := (hxi 2).continuous; have := (hxi 3).continuous; fun_prop, fun w ↦ ?_,
-    integrable_one_sub_normSq volume (hxi 2) (hxi 3) hsol hlim⟩
-  rw [← sq_norm_sectionValue]
-  exact one_sub_sq_norm_sectionValue_nonneg (hx.of_le (by simp)) hsol hlim w
-
 /-- The dilated normalized flux density of a framed degree-`m` vortex: its mass is `m`, its
 moments are the power sums of `ε D`, so that its Newton polynomial is `∏_{a ∈ D} (W - ε a)`, and
 `|W|ᵐ` is integrable against it. -/
@@ -249,7 +232,7 @@ private lemma dilatedMeasure_flux (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equat
   have hu₀ (w : ℂ) : 0 ≤ (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π) :=
     div_nonneg (hv₀ w) (by positivity)
   have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
-  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp 2).1 hx i).of_le (by simp)
+  have hxi := contDiff_two_apply hx
   refine ⟨isFiniteMeasure_dilatedMeasure (hvi.div_const _) ε, ?_, ?_, ?_⟩
   · have h := integral_dilatedMeasure (hv.div_const (16 * π)) hu₀ ε
       (stronglyMeasurable_const (b := (1 : ℝ)))
@@ -262,8 +245,10 @@ private lemma dilatedMeasure_flux (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equat
     rw [integrable_dilatedMeasure_iff (hv.div_const _) hu₀ ε (by fun_prop : Continuous
       fun W : ℂ ↦ ‖W‖ ^ m).stronglyMeasurable]
     obtain ⟨K, -, hK⟩ := exists_one_sub_normSq_le_mul_exp_norm m R
-    have h := (integrable_add_pow_mul hv hv₀ (hK x D hx hsol hframe hD ε hε hRD) le_rfl m).const_mul
-      (ε ^ m / (16 * π))
+    have h := (integrable_norm_add_pow_mul_of_norm_le_mul_exp (μ := volume) hv.aestronglyMeasurable
+      (by norm_num : (0 : ℝ) < 1 / 4)
+      (fun w ↦ (Real.norm_of_nonneg (hv₀ w)).trans_le (hK x D hx hsol hframe hD ε hε hRD w))
+      le_rfl m).const_mul (ε ^ m / (16 * π))
     refine h.congr (Eventually.of_forall fun w ↦ ?_)
     simp only [smul_eq_mul, norm_mul, Complex.norm_of_nonneg hε.le, add_zero, mul_pow]
     ring
@@ -279,8 +264,7 @@ private lemma dilatedMeasure_flux (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equat
       ring
     rw [hmom, ← hm, newtonPolynomial_integral_one_sub_normSq_smul_mul_pow (hxi 0) (hxi 1) (hxi 2)
       (hxi 3) hsol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) hD,
-      Multiset.map_map]
-    rfl
+      Multiset.map_map, Function.comp_def]
 
 /-- **The tails of a dilated vortex.** For every degree `m` and radius `R ≥ 0` there is `C ≥ 0`
 with the following property. For a framed degree-`m` vortex with zero divisor `D`, `0 < ε ≤ 1`
@@ -359,7 +343,9 @@ private lemma exists_setIntegral_norm_eval_newtonPolynomial_sq_le (m : ℕ) {R :
       ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) := by
     have hcont : Continuous fun w : ℂ ↦ (D.map fun a ↦ (ε : ℂ) * w - ε * a).prod :=
       continuous_multiset_prod _ fun a _ ↦ by fun_prop
-    refine ((integrable_add_pow_mul hv hv₀ (hK x D hx hsol hframe hD ε hε hRD) hR
+    refine ((integrable_norm_add_pow_mul_of_norm_le_mul_exp (μ := volume) hv.aestronglyMeasurable
+      (by norm_num : (0 : ℝ) < 1 / 4)
+      (fun w ↦ (Real.norm_of_nonneg (hv₀ w)).trans_le (hK x D hx hsol hframe hD ε hε hRD w)) hR
       (2 * m)).div_const (16 * π)).mono'
       ((hcont.norm.pow 2).mul (hv.div_const _)).aestronglyMeasurable
       (Eventually.of_forall fun w ↦ ?_)
