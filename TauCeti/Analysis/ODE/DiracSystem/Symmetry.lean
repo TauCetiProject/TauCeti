@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Basic
 import TauCeti.Analysis.ODE.DiracSystem.ChainRule
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -135,11 +135,9 @@ fundamental matrix are real entire functions, for every complex potential. -/
 theorem diracFundamentalMatrix_conj (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
     diracFundamentalMatrix q t (conj z) = (diracFundamentalMatrix q t z).map (starRingEnd ℂ) := by
   -- Replace `q` by its zero extension `1_{[0, t]} q`, which is locally integrable on `[0, ∞)`.
-  have hsub : Ι 0 t ⊆ Icc 0 t := uIoc_of_le ht ▸ Ioc_subset_Icc_self
-  rw [← diracFundamentalMatrix_indicator_of_uIoc_subset hsub (conj z),
-    ← diracFundamentalMatrix_indicator_of_uIoc_subset hsub z]
+  rw [← diracFundamentalMatrix_indicator ht (conj z), ← diracFundamentalMatrix_indicator ht z]
   have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    (hq.integrable_indicator measurableSet_Icc).locallyIntegrable.locallyIntegrableOn _
+    hq.locallyIntegrableOn_indicator measurableSet_Icc
   ext i j
   have := congrFun ((isDiracSolution_diracFundamentalMatrix_mulVec hqc z
     (Pi.single j 1)).star.eq_diracFundamentalMatrix_mulVec

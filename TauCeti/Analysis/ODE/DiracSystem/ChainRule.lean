@@ -56,6 +56,13 @@ theorem diracFundamentalMatrix_indicator_of_uIoc_subset {S : Set ℝ} (hS : Ι 0
     (z : ℂ) : diracFundamentalMatrix (S.indicator q) t z = diracFundamentalMatrix q t z :=
   diracFundamentalMatrix_congr_ae (.of_forall fun _ hu ↦ indicator_of_mem (hS hu) q) z
 
+/-- Truncating the potential to `[0, t]` preserves its fundamental matrix
+at time `t ≥ 0`. -/
+theorem diracFundamentalMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracFundamentalMatrix ((Icc 0 t).indicator q) t z = diracFundamentalMatrix q t z :=
+  diracFundamentalMatrix_indicator_of_uIoc_subset
+    (uIoc_of_le ht ▸ Ioc_subset_Icc_self) z
+
 /-- **The chain rule.** If `q` is integrable on `[a, b]` and `0, s, t ∈ [a, b]`, then
 `M_q(t, z) = M_{q(s + ·)}(t - s, z) M_q(s, z)`. -/
 theorem diracFundamentalMatrix_eq_mul (hq : IntegrableOn q (Icc a b)) (h0 : 0 ∈ Icc a b)

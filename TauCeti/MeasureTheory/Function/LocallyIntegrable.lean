@@ -413,6 +413,13 @@ theorem LocallyIntegrableOn.restrict_of_inter [OpensMeasurableSpace X] {F : Type
       compl_inter_self, Measure.restrict_empty]
     exact integrable_zero_measure
 
+/-- An integrable function on a measurable set has locally integrable zero extension
+on any set. -/
+theorem IntegrableOn.locallyIntegrableOn_indicator {F : Type*} [NormedAddCommGroup F]
+    {f : X → F} {s t : Set X} (hf : IntegrableOn f s μ) (hs : MeasurableSet s) :
+    LocallyIntegrableOn (s.indicator f) t μ :=
+  ((integrable_indicator_iff hs).2 hf).locallyIntegrable.locallyIntegrableOn t
+
 /-- For a locally finite measure, the indicator of a constant on a set `t` that is null-measurable
 for the restriction of the measure to `s` is locally integrable on `s`. -/
 theorem locallyIntegrableOn_indicator_const {F : Type*} [NormedAddCommGroup F]
