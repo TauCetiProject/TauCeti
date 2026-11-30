@@ -302,35 +302,6 @@ theorem integrableOn_archNorm_cpow_mul_latticeTheta_sub_one {D : Set (realSpace 
   exact hle.trans_lt hsum.tsum_ofReal_lt_top
 
 open scoped Classical in
-/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
-`|d_K|`. -/
-private theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
-    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
-      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
-        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
-        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
-  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
-  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
-  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
-  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
-  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
-  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
-      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
-    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
-      mul_div_cancel₀ _ two_ne_zero]
-  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
-    rw [covolume_idealLattice]
-    simp [N_I, D_K]
-  rw [h1, hcov, ofReal_mul,
-    ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
-    ofReal_mul, ofReal_mul_cpow hNI_pos.le, ofReal_pow,
-    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, cpow_nat_mul,
-    Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg hDK_pos.le, ofReal_intCast |discr K|]
-  congr 2
-  push_cast
-  ring
-
-open scoped Classical in
 /-- Covolume-rescaled normalization algebra converting the unfolded Gaussian sum into the
 archimedean factor times the ideal sum. -/
 private theorem covolume_gamma_mul_eq (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :

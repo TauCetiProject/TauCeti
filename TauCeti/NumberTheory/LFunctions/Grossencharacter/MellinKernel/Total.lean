@@ -167,8 +167,8 @@ private theorem summand_eq_of_mk_eq (χ : Grossencharacter K 𝔪) {D : Set (rea
   have hnz : (χ.toHeckeCharacter.unitaryPart.idealCharacter
       ⟨toPrincipalIdeal (𝓞 K) K (a' : Kˣ),
         χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart a'⟩ : ℂ) ≠ 0 := Units.ne_zero _
-  ring_nf
-  rw [mul_inv_cancel₀ hnz, one_mul]
+  rw [mul_comm (_⁻¹) (_⁻¹), mul_assoc, mul_left_comm _ _ (χ.heckeMellinKernel D _ u),
+    mul_inv_cancel_left₀ hnz]
 
 open scoped Classical in
 /-- **Independence of class representatives**: at every positive radius, `χ.heckeMellinTotal D u`
@@ -276,6 +276,13 @@ private def invIdealCharacterHom (χ : Grossencharacter K 𝔪) (hε : χ.heckeE
       simp only [Subgroup.coe_mul, map_mul, hrep]
     rw [idealCharacter_eq_of_mk_eq_of_heckeEpsilon_eq_one χ hε hm, map_mul, mul_inv]
 
+private theorem mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top (χ : Grossencharacter K 𝔪)
+    (hcond : χ.toHeckeCharacter.finiteConductor = ⊤) (𝔟 : (Ideal (𝓞 K))⁰) :
+    FractionalIdeal.mk0 K 𝔟 ∈ idealsPrimeTo (unitaryModulus χ.toHeckeCharacter) :=
+  NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr
+    (Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero 𝔟, fun w hw _ ↦
+      w.isPrime.ne_top (top_le_iff.mp (Ideal.dvd_iff_le.mp (by simpa [hcond] using hw)))⟩)
+
 private theorem invIdealCharacterHom_eq_one_iff (χ : Grossencharacter K 𝔪)
     (hε : χ.heckeEpsilon = 1)
     (rep : ClassGroup (𝓞 K) → idealsPrimeTo (unitaryModulus χ.toHeckeCharacter))
@@ -288,9 +295,8 @@ private theorem invIdealCharacterHom_eq_one_iff (χ : Grossencharacter K 𝔪)
     have hv_frac : FractionalIdeal.mk0 K
         ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ ∈
         idealsPrimeTo (unitaryModulus χ.toHeckeCharacter) :=
-      NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr
-        (Ideal.isPrimeTo_iff.mpr ⟨v.ne_bot, fun w hw _ ↦
-          w.isPrime.ne_top (top_le_iff.mp (Ideal.dvd_iff_le.mp (by simpa [hcond] using hw)))⟩)
+      mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top χ hcond
+        ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩
     let Iv : idealsPrimeTo (unitaryModulus χ.toHeckeCharacter) := ⟨_, hv_frac⟩
     set c := ClassGroup.mk K (Iv : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     have hc : ClassGroup.mk K (Iv : (FractionalIdeal (𝓞 K)⁰ K)ˣ) =
@@ -306,9 +312,7 @@ private theorem invIdealCharacterHom_eq_one_iff (χ : Grossencharacter K 𝔪)
     obtain ⟨𝔟, h𝔟⟩ := ClassGroup.mk0_surjective (R := 𝓞 K) c
     have h𝔟_frac : FractionalIdeal.mk0 K 𝔟 ∈
         idealsPrimeTo (unitaryModulus χ.toHeckeCharacter) :=
-      NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr
-        (Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero 𝔟, fun w hw _ ↦
-          w.isPrime.ne_top (top_le_iff.mp (Ideal.dvd_iff_le.mp (by simpa [hcond] using hw)))⟩)
+      mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top χ hcond 𝔟
     have hmk : ClassGroup.mk K (rep c : (FractionalIdeal (𝓞 K)⁰ K)ˣ) =
         ClassGroup.mk K ((⟨FractionalIdeal.mk0 K 𝔟, h𝔟_frac⟩ :
           idealsPrimeTo (unitaryModulus χ.toHeckeCharacter)) :

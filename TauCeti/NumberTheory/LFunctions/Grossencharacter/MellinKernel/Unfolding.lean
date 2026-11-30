@@ -218,14 +218,6 @@ private theorem finiteCharacterField_mul_harmonicFactor_unit_smul (χ : Grossenc
   rw [hmul, hharm, ← hu]
   ring
 
-private theorem toPrincipalIdeal_coneGen (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (𝔟 : InvClassIdeal J) :
-    toPrincipalIdeal (𝓞 K) K (Units.mk0 (coneGen J 𝔟) (coneGen_ne_zero J 𝔟)) =
-      FractionalIdeal.mk0 K 𝔟.val * J := by
-  apply Units.ext
-  rw [Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, FractionalIdeal.coe_mk0,
-    mul_eq_spanSingleton_coneGen J 𝔟]
-
 -- Prime-to branch of `finiteCharacterField_mul_harmonicFactor_coneGen`.
 private theorem finiteCharacterField_mul_harmonicFactor_coneGen_of_isPrimeTo
     (χ : Grossencharacter K 𝔪) {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
@@ -340,25 +332,6 @@ private theorem archGaussian_unit_smul_integrand (χ : Grossencharacter K 𝔪)
   rw [finiteCharacterField_mul_harmonicFactor_unit_smul χ J 𝔟 u, archGaussian_unit_smul,
     archWeight_unitScale, archNorm_unitScale, Complex.ofReal_mul]
   ring
-
--- Bijection between nonzero elements of `J` and pairs `(𝔟, u)` with `𝔟 ∈ [J]⁻¹`,
--- `u : (𝓞 K)ˣ`.
-private noncomputable def idealNeZeroEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    InvClassIdeal J × (𝓞 K)ˣ ≃ {a : (J : Submodule (𝓞 K) K) // a ≠ 0} :=
-  (idealLatticeNeZeroEquiv J).trans
-    (Equiv.subtypeEquiv (idealLatticeEquiv J).symm fun x ↦ by
-      have h0 : idealLatticeEquiv J 0 = 0 := Subtype.ext (by simp [coe_idealLatticeEquiv])
-      have heq : (idealLatticeEquiv J).symm x = 0 ↔ x = 0 :=
-        (idealLatticeEquiv J).symm_apply_eq.trans (by simp [h0])
-      exact not_congr heq.symm)
-
-private theorem coe_idealNeZeroEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (p : InvClassIdeal J × (𝓞 K)ˣ) :
-    ((idealNeZeroEquiv J p : (J : Submodule (𝓞 K) K)) : K) = (p.2 : K) * coneGen J p.1 := by
-  apply mixedEmbedding_injective K
-  simp only [idealNeZeroEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
-  rw [← coe_idealLatticeEquiv, (idealLatticeEquiv J).apply_symm_apply,
-    coe_idealLatticeNeZeroEquiv, unitSMul_smul, map_mul]
 
 -- Complex weighted Gaussian cone integrals along one ideal orbit `(𝔟, u)` summed over
 -- `u : (𝓞 K)ˣ`.
@@ -576,36 +549,6 @@ theorem summable_setIntegral_norm_archGaussian_unitCone (χ : Grossencharacter K
       (measurableSet_unitCone hD.measurableSet) fun y _ ↦ ?_)) (hle.trans_eq ?_)
     · rw [coe_idealNeZeroEquiv, map_mul, ← unitSMul_smul]
     · simp only [Function.comp_def]
-
--- Complex power `(V_{σ(J)} ^ 2) ^ (s / 2)` expanded in terms of `N(J)`, `2 ^ (-r₂)`,
--- and `|d_K|`.
-open scoped Classical in
-private theorem covolume_sq_idealLattice_cpow (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
-    (ZLattice.covolume (idealLattice K J) ^ 2 : ℂ) ^ (s / 2) =
-      ((FractionalIdeal.absNorm J.val : ℝ) : ℂ) ^ s *
-        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
-        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
-  set N_J : ℝ := (FractionalIdeal.absNorm J.val : ℝ)
-  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
-  have hNJ_pos : 0 < N_J := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos J.ne_zero)
-  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
-  have hV_pos : 0 < ZLattice.covolume (idealLattice K J) := ZLattice.covolume_pos (idealLattice K J)
-  have h1 : (ZLattice.covolume (idealLattice K J) ^ 2 : ℂ) ^ (s / 2) =
-      (ZLattice.covolume (idealLattice K J) : ℂ) ^ s := by
-    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
-      mul_div_cancel₀ _ two_ne_zero]
-  have hcov : ZLattice.covolume (idealLattice K J) = N_J * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
-    rw [covolume_idealLattice]
-    simp [N_J, D_K]
-  rw [h1, hcov, Complex.ofReal_mul,
-    Complex.ofReal_mul_cpow (mul_nonneg hNJ_pos.le (by positivity)),
-    Complex.ofReal_mul, Complex.ofReal_mul_cpow hNJ_pos.le, Complex.ofReal_pow,
-    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, Complex.cpow_nat_mul,
-    Real.sqrt_eq_rpow, ← Complex.cpow_mul_ofReal_nonneg hDK_pos.le,
-    Complex.ofReal_intCast |discr K|]
-  congr 2
-  push_cast
-  ring
 
 -- Duplication-formula identity over the complex places.
 open scoped Classical in
