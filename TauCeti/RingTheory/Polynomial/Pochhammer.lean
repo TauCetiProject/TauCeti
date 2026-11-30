@@ -514,12 +514,13 @@ theorem ascPochhammer_eq_sum_lah (n : ℕ) :
       push_cast
       abel
     -- The boundary terms: `L(n, 0) n = 0` and `L(n, n + 1) = 0`.
-    have h0 : n.lah 0 * (n + 0) = 0 := by cases n <;> simp
+    have h0 : n.lah 0 * n = 0 := by cases n <;> simp
     have hshift : ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R[X]) * descPochhammer R k =
         ∑ k ∈ range (n + 1), (((n + k + 1) * n.lah (k + 1) : ℕ) : R[X]) *
           descPochhammer R (k + 1) := by
-      rw [sum_range_succ', sum_range_succ, h0, Nat.lah_eq_zero_of_lt n.lt_succ_self, mul_zero,
-        Nat.cast_zero, zero_mul, zero_mul, add_zero, add_zero]
+      rw [sum_range_succ', sum_range_succ]
+      simp only [add_zero, h0, Nat.lah_eq_zero_of_lt n.lt_succ_self, mul_zero, Nat.cast_zero,
+        zero_mul]
       refine sum_congr rfl fun k _ => ?_
       rw [mul_comm (n.lah (k + 1)), add_assoc]
     calc ascPochhammer R (n + 1)
@@ -532,8 +533,8 @@ theorem ascPochhammer_eq_sum_lah (n : ℕ) :
           refine sum_congr rfl fun k _ => ?_
           rw [hstep, mul_add, Nat.cast_mul, mul_assoc]
       _ = ∑ k ∈ range (n + 1 + 1), ((n + 1).lah k : R[X]) * descPochhammer R k := by
-          rw [hshift, ← sum_add_distrib, sum_range_succ' _ (n + 1), Nat.lah_succ_zero,
-            Nat.cast_zero, zero_mul, add_zero]
+          rw [hshift, ← sum_add_distrib, sum_range_succ' _ (n + 1)]
+          simp only [Nat.lah_succ_zero, Nat.cast_zero, zero_mul, add_zero]
           refine sum_congr rfl fun k _ => ?_
           rw [Nat.lah_succ_succ, Nat.cast_add, add_mul (R := R[X])]
           exact add_comm _ _
@@ -553,18 +554,19 @@ theorem ascPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
 theorem descPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
     (descPochhammer R n).eval x =
       ∑ k ∈ range (n + 1), (-1) ^ (n - k) * (n.lah k : R) * (ascPochhammer R k).eval x := by
+  -- Two signs `(-1)ᵏ` cancel, since `(-1)ᵏ (-1)ᵏ = (-1)²ᵏ = 1`.
+  have hsign (k : ℕ) (z : R) : (-1) ^ k * ((-1) ^ k * z) = z := by
+    rw [← mul_assoc, ← pow_add, Even.neg_one_pow ⟨k, rfl⟩, one_mul]
   -- `[y]ₖ = (-1)ᵏ (-y)ₖ`, from `(-y)ₖ = (-1)ᵏ [y]ₖ`.
   have hdesc (k : ℕ) (y : R) :
       (descPochhammer R k).eval y = (-1) ^ k * (ascPochhammer R k).eval (-y) := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, ← mul_assoc, ← pow_add,
-      Even.neg_one_pow ⟨k, rfl⟩, one_mul]
+    rw [ascPochhammer_eval_neg_eq_descPochhammer, hsign]
   rw [hdesc, ascPochhammer_eval_eq_sum_lah, mul_sum]
   refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hkn
-  rw [hdesc, neg_neg, Nat.add_sub_cancel, ← (Nat.cast_commute _ _).left_comm, pow_add,
-    mul_assoc, ← mul_assoc ((-1 : R) ^ k), ← pow_add, Even.neg_one_pow ⟨k, rfl⟩, one_mul,
-    mul_assoc, (Nat.cast_commute _ _).left_comm]
+  rw [hdesc, neg_neg, Nat.add_sub_cancel, pow_add]
+  simp only [mul_assoc, (Nat.cast_commute ((m + k).lah k) ((-1 : R) ^ k)).left_comm, hsign]
 
 /-- **The Lah expansion** of the falling factorial in the rising factorials, as polynomials:
 `[X]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (X)ₖ` (DLMF 5.2.9). It is
