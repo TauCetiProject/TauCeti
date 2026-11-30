@@ -211,8 +211,10 @@ theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ
     {S : Type*} [CommRing S] [Algebra R S] {y : S} (hy : y ^ ℓ = 1) :
     ∃ e : LocallyConstant (PrimeSpectrum S) ℕ, ∀ p : PrimeSpectrum S,
       y - algebraMap R S ζ ^ e p ∈ p.asIdeal := by
-  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap R (S ⧸ p.asIdeal) ζ) ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ _
+  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap R (S ⧸ p.asIdeal) ζ) ℓ := by
+    have : NeZero (ℓ : S ⧸ p.asIdeal) :=
+      ⟨by simpa using (hℓ.map (algebraMap R (S ⧸ p.asIdeal))).ne_zero⟩
+    exact Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ _
   have h_exists (p : PrimeSpectrum S) :
       ∃ i < ℓ, algebraMap R (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=
     (h_prim p).eq_pow_of_pow_eq_one (by rw [← map_pow, hy, map_one])

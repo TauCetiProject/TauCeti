@@ -667,8 +667,8 @@ private theorem algebraMap_residueField_eq_pow_of_sub_mem {R' : Type u} [CommRin
 /-- Kummer surjectivity from multiplicative factorization: if every `ℓ`-th root of unity in `D / K`
 lifts to an `ℓ`-th power product of `1`-congruent elements from `B` and `C`, then every locally
 constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks. -/
-private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ : ℕ}
-    [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A]
+private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain D] {ℓ : ℕ}
+    [NeZero ℓ] (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A]
     [IsAbsolutelyIntegrallyClosed B] [IsAbsolutelyIntegrallyClosed C]
     {J : Ideal B} {L : Ideal C} {K : Ideal D}
     (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
@@ -682,31 +682,31 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
           PrimeSpectrum.continuous_comap _⟩ -
         b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
           PrimeSpectrum.continuous_comap _⟩ := by
-  -- Phase 1: choose a primitive `ℓ`-th root `ζ ∈ A` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
-  have : NeZero ℓ := ⟨(Fact.out : ℓ.Prime).ne_zero⟩
+  -- Phase 1: choose a root `ζ ∈ A` of `Φ_ℓ` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
+  have : Nontrivial A := (algebraMap A D).domain_nontrivial
   obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
     IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
       (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
-  have hζ_pow : ζ ^ ℓ = 1 :=
-    (Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (RingHom.id A)).pow_eq_one
+  have : NeZero (ℓ : D) := ⟨by simpa using (hℓ.map (algebraMap A D)).ne_zero⟩
+  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (algebraMap A D)
+  have hζ_pow : algebraMap A (D ⧸ K) ζ ^ ℓ = 1 := by
+    rw [IsScalarTower.algebraMap_apply A D (D ⧸ K), ← map_pow, hζD.pow_eq_one, map_one]
   let z : D ⧸ K := ∑ c : ZMod ℓ,
     algebraMap A (D ⧸ K) ζ ^ c.val * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c
   have h_root : z ^ ℓ = 1 := by
     have h_orth := PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
       (s := Finset.univ) (by simp)
     have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
-      rw [← pow_mul, mul_comm c.val ℓ, pow_mul, ← map_pow (algebraMap A (D ⧸ K)) ζ ℓ, hζ_pow,
-        map_one, one_pow]
+      rw [← pow_mul, mul_comm c.val ℓ, pow_mul, hζ_pow, one_pow]
     have hpow := h_orth.sum_mul_pow
       (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
     simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
   -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
-  obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : ℓ.Prime).pos
-  obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (Fact.out : ℓ.Prime).pos
-  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
-  obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (Fact.out : ℓ.Prime).pos
+  obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
+  obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (NeZero.pos ℓ)
+  obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (NeZero.pos ℓ)
     (u := algebraMap B D x * algebraMap C D y) (by simpa [mul_pow, map_pow] using hW)
   -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
   obtain ⟨ex, hex⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
@@ -720,8 +720,10 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
   let η : p.asIdeal.ResidueField := ρ (algebraMap A (D ⧸ K) ζ)
   let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
   let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
+  have : NeZero (ℓ : p.asIdeal.ResidueField) :=
+    ⟨by simpa using (hℓ.map (ρ.comp (algebraMap A (D ⧸ K)))).ne_zero⟩
   have hη : IsPrimitiveRoot η ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (ρ.comp (algebraMap A (D ⧸ K)))
   have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB :=
     algebraMap_residueField_eq_pow_of_sub_mem hJK (hex pB)
   have hy : ρ (algebraMap C (D ⧸ K) y) = η ^ ey pC :=
@@ -741,8 +743,8 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
   simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
     LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
 
-/-- Kummer surjectivity for two charts of a line modulo `I`: assuming `A` and `D` are domains,
-`A`, `B`, and `C` are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `t * s = 1`
+/-- Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a domain,
+`A`, `B`, and `C` are absolutely integrally closed, `ℓ ≠ 0` is invertible in `A`, `t * s = 1`
 in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
 `i ∈ I`, and either `A` is local or some `a : A` satisfies `a * (1 - t) = 1` in `B`,
 `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either `a * (a - 1) ∈ I` or every `r ∈ I`
@@ -751,7 +753,7 @@ admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant `ZMod ℓ`-valued
 theorem exists_eq_locallyConstant_sub_of_lineChart
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
-    [IsDomain A] [IsDomain D] {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : A))
+    [IsDomain D] {ℓ : ℕ} [NeZero ℓ] (hℓ : IsUnit (ℓ : A))
     [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
     [IsAbsolutelyIntegrallyClosed C]
     (h_cases : (∃ a : A, algebraMap A B a * (1 - t) = 1 ∧ (algebraMap A C a - 1) * (s - 1) = 1 ∧
