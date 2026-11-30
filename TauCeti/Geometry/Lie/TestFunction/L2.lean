@@ -15,13 +15,13 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
 A test function on a manifold `M` (a smooth compactly supported complex function,
 `TauCeti.LieTestFunction I M`) is continuous with compact support, hence square integrable for
-every locally finite measure. This file forgets a test function to a compactly supported continuous
-function (`TauCeti.LieTestFunction.toCompactlySupportedContinuousMap`), defines its class in
-`L²(M, μ)` as a complex-linear map (`TauCeti.LieTestFunction.toL2`) through
+every measure that is finite on compact sets. This file forgets a test function to a compactly
+supported continuous function (`TauCeti.LieTestFunction.toCompactlySupportedContinuousMap`),
+defines its class in `L²(M, μ)` as a complex-linear map (`TauCeti.LieTestFunction.toL2`) through
 `CompactlySupportedContinuousMap.toLp`, computes the inner product of two classes
 (`TauCeti.LieTestFunction.inner_toL2`), and shows that the map is injective when `μ` charges every
-nonempty open set (`TauCeti.LieTestFunction.toL2_injective`) and has dense range on a σ-compact
-Hausdorff manifold (`TauCeti.LieTestFunction.denseRange_toL2`), by the
+nonempty open set (`TauCeti.LieTestFunction.toL2_injective`) and, for a Borel measure, has dense
+range on a σ-compact Hausdorff manifold (`TauCeti.LieTestFunction.denseRange_toL2`), by the
 fundamental lemma of the calculus of variations on manifolds.
 -/
 
@@ -56,11 +56,17 @@ theorem toCompactlySupportedContinuousMap_injective :
     Function.Injective (toCompactlySupportedContinuousMap I M) :=
   fun _ _ h ↦ ext fun x ↦ congr($h x)
 
-variable [MeasurableSpace M] [BorelSpace M] (μ : Measure M) [IsLocallyFiniteMeasure μ]
+variable [MeasurableSpace M] [OpensMeasurableSpace M] (μ : Measure M) [IsFiniteMeasureOnCompacts μ]
 
 /-- The class in `L²(M, μ)` of a test function, as a complex-linear map. -/
 def toL2 : LieTestFunction I M →ₗ[ℂ] Lp ℂ 2 μ :=
   CompactlySupportedContinuousMap.toLp 2 μ ℂ ∘ₗ toCompactlySupportedContinuousMap I M
+
+/-- The class of a test function is the class of its compactly supported continuous function. -/
+theorem toL2_apply (u : LieTestFunction I M) :
+    toL2 μ u =
+      CompactlySupportedContinuousMap.toLp 2 μ ℂ (toCompactlySupportedContinuousMap I M u) :=
+  (rfl)
 
 /-- The class of a test function is almost everywhere equal to it. -/
 theorem coeFn_toL2 (u : LieTestFunction I M) : toL2 μ u =ᵐ[μ] (u : M → ℂ) :=
@@ -81,9 +87,12 @@ theorem toL2_injective [μ.IsOpenPosMeasure] : Function.Injective (toL2 (I := I)
     toCompactlySupportedContinuousMap_injective
 
 /-- **Test functions are dense in `L²`.** On a σ-compact Hausdorff manifold,
-the classes of the test functions are dense in `L²(M, μ)` for every locally finite measure `μ`. -/
+the classes of the test functions are dense in `L²(M, μ)` for every Borel measure `μ` that is
+finite on compact sets. -/
 theorem denseRange_toL2 [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
-    [IsManifold I ∞ M] : DenseRange (toL2 (I := I) μ) := by
+    [IsManifold I ∞ M] [BorelSpace M] :
+    DenseRange (toL2 (I := I) μ) := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   rw [DenseRange, ← LinearMap.coe_range]
   exact (LinearMap.range (toL2 μ)).dense_of_contMDiff_hasCompactSupport I fun g hg hgc ↦
     ⟨_, LinearMap.mem_range_self _ ⟨fun x ↦ (g x : ℂ), Complex.ofRealCLM.contMDiff.comp hg,

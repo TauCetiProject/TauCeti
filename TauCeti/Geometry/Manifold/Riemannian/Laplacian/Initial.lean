@@ -92,11 +92,13 @@ theorem coe_testNegLaplacian (u : LieTestFunction I M) :
     (testNegLaplacian I M u : M → ℂ) = complexNegLaplacian I u :=
   (rfl)
 
-variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
-
 /-- A smooth Riemannian metric is continuous. -/
 local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+
+section Definition
+
+variable [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
 
 variable (I M) in
 /-- The **initial Laplacian** `Δ₀` of a smooth Riemannian manifold without boundary: the partial
@@ -138,7 +140,9 @@ theorem initialNegLaplacian_toL2 (u : LieTestFunction I M)
       LieTestFunction.toL2 (riemannianVolume I M) (testNegLaplacian I M u) :=
   LinearMap.domainOperator_apply_mk _ _ _ u hu
 
-variable [T2Space M]
+end Definition
+
+variable [SigmaCompactSpace M] [T2Space M] [MeasurableSpace M] [BorelSpace M]
 
 /-- The initial Laplacian is densely defined. -/
 theorem dense_domain_initialNegLaplacian :
