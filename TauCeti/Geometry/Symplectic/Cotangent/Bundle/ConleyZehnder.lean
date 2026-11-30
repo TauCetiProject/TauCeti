@@ -417,13 +417,21 @@ private theorem exists_frame_eq_mfderiv_proj_apply {Y : Type*} [TopologicalSpace
     -- `χ y (j v)` is vertical, so it is the image of a vector of `L₀`, which must be `j v`.
     obtain ⟨w, hw, hwv⟩ := (hL y).ge (LinearMap.mem_ker.2 hv)
     exact (χ y).injective hwv ▸ hw
-  refine ⟨fun y ↦ (LinearMap.linearEquivOfInjective
+  let ρ : ∀ y, E ≃L[ℝ] TangentSpace I (f y).proj := fun y ↦ (LinearMap.linearEquivOfInjective
     ((dπ y).comp ((χ y : W →L[ℝ] _).comp j) : E →ₗ[ℝ] TangentSpace I (f y).proj) (hinj y)
-      rfl).toContinuousLinearEquiv, ?_, fun y v ↦ rfl⟩
+      rfl).toContinuousLinearEquiv
+  have hρ (y : Y) (v : E) : ρ y v = dπ y (χ y (j v)) := by
+    simp only [ρ, LinearEquiv.coe_toContinuousLinearEquiv']
+    exact LinearMap.linearEquivOfInjective_apply (hinj y) rfl v
+  refine ⟨ρ, ?_, hρ⟩
   have hπ : Continuous (tangentMap (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
       (TotalSpace.proj : CotangentBundle I M → M)) :=
     (Bundle.contMDiff_proj (n := 1) _).continuous_tangentMap le_rfl
-  exact hπ.comp (hχ.comp (continuous_fst.prodMk (j.continuous.comp continuous_snd)))
+  refine (hπ.comp (hχ.comp (continuous_fst.prodMk (j.continuous.comp continuous_snd)))).congr
+    fun q ↦ ?_
+  -- The tangent map of `π` sends `⟨f y, χ y (j v)⟩` to `⟨π (f y), dπ (χ y (j v))⟩`, which is
+  -- `⟨π (f y), ρ y v⟩` by `hρ`.
+  simp only [Function.comp_apply, tangentMap, hρ, dπ]
 
 variable [T2Space M] [SigmaCompactSpace M]
 
