@@ -244,20 +244,6 @@ theorem restrictScalarsSemilinearEquiv_symm_apply (e : R ≃+* S) (M : ModuleCat
   (rfl)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
-/-- A quotient of the regular `S`-module, after restriction along `e : R ≃+* S`, is linearly
-equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
-theorem exists_restrictScalars_linearEquiv_quotient (e : R ≃+* S) {Y : ModuleCat.{u₂} S}
-    (q : ModuleCat.of S S ⟶ Y) (hq : Function.Surjective q) :
-    ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y) := by
-  let g : R →ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y :=
-    (e.restrictScalarsSemilinearEquiv Y).symm.toLinearMap.comp
-      (q.hom.comp e.toSemilinearEquiv.toLinearMap)
-  have hg : Function.Surjective g :=
-    (e.restrictScalarsSemilinearEquiv Y).symm.surjective.comp
-      (hq.comp e.toSemilinearEquiv.surjective)
-  exact ⟨LinearMap.ker g, ⟨g.quotKerEquivOfSurjective hg⟩⟩
-
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Projectivity along a ring isomorphism.** Restricting scalars along a ring isomorphism
 preserves and reflects projectivity: the identity is a semilinear equivalence between the two
 module structures, and projectivity transports along semilinear equivalences. -/
@@ -427,6 +413,23 @@ noncomputable def restrictScalarsOpOpIso :
 end OpOp
 
 end ModuleCat
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- A quotient of the regular `S`-module, after restriction along `e : R ≃+* S`, is linearly
+equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
+theorem RingEquiv.exists_restrictScalars_linearEquiv_quotient (e : R ≃+* S) {Y : ModuleCat.{u₂} S}
+    (q : ModuleCat.of S S ⟶ Y) (hq : Function.Surjective q) :
+    ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y) := by
+  let i := (ModuleCat.restrictScalarsId R).app (ModuleCat.of R R)
+  let g : R →ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y :=
+    (ModuleCat.restrictScalarsLinearMap (M₁ := ModuleCat.of R R) (M₂ := Y)
+      (RingHom.id R) (e : R →+* S) (q.hom.comp e.toSemilinearEquiv.toLinearMap)
+      (fun _ ↦ rfl)).comp i.inv.hom
+  have hi : Function.Surjective i.inv := (ModuleCat.epi_iff_surjective _).mp inferInstance
+  have hg : Function.Surjective g := by
+    simpa only [g, LinearMap.coe_comp, Function.comp_def, ModuleCat.restrictScalarsLinearMap_apply]
+      using! (hq.comp e.toSemilinearEquiv.surjective).comp hi
+  exact ⟨LinearMap.ker g, ⟨g.quotKerEquivOfSurjective hg⟩⟩
 
 section Iso
 
