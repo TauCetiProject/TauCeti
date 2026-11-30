@@ -51,13 +51,14 @@ namespace TauCeti
 section Density
 
 variable {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X] {B : Type v}
-  [CStarAlgebra B]
+  [NormedRing B] [NormedAlgebra ℂ B] [StarRing B] [StarModule ℂ B] [ContinuousStar B]
 
 /-- The points where `g` is `ε`-close to its value at `x`. -/
 private def closeSet (g : C(X, B)) (x : X) (ε : ℝ) : Set X :=
   {x' | ‖g x' - g x‖ < ε}
 
-omit [CompactSpace X] [T2Space X] in
+omit [CompactSpace X] [T2Space X] [NormedAlgebra ℂ B] [StarRing B] [StarModule ℂ B]
+  [ContinuousStar B] in
 private theorem isOpen_closeSet (g : C(X, B)) (x : X) (ε : ℝ) : IsOpen (closeSet g x ε) :=
   isOpen_lt (by fun_prop) continuous_const
 
