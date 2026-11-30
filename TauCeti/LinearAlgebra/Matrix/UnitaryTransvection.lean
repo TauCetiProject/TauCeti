@@ -222,9 +222,8 @@ theorem conjTranspose_unitaryTransvection_mul_mul (hA : A.IsHermitian) (a : R) :
     starRingEnd_self_apply (by rw [one_smul, transpose_map_starRingEnd, hA.eq]) a
   have hrank : vecMulVec (A *ᵥ v) (star v ᵥ* A) = A * vecMulVec v (star v) * A := by
     rw [← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
-  rw [transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, one_mul, one_mul,
-    starRingEnd_apply, hrank] at h
-  exact h
+  simpa [transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, starRingEnd_apply, hrank]
+    using h
 
 /-- **Admissible unitary transvections preserve a Hermitian form.** For Hermitian `A`, the unitary
 transvection `τ_{v,a} = 1 + a • v (star v ᵥ* A)` satisfies `star τ_{v,a} * A * τ_{v,a} = A` when
