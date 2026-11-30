@@ -132,14 +132,14 @@ theorem exists_finite_preZeroHypercover_le_of_mem_affineEtaleSourceTopology (X :
     (H := AffineEtale.finiteOneHypercoverFamily X) R' hR'
   let H₀ := H.toPreOneHypercover.toPreZeroHypercover
   let E : PreZeroHypercover.{u} U := (H₀.map L).pushforward p.hom
-  refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩
-  · unfold E
+  have hE : E.sieve₀ = (H₀.sieve₀.functorPushforward L).pullback p.inv := by
     rw [PreZeroHypercover.sieve₀_pushforward_hom, PreZeroHypercover.sieve₀_map]
-    exact X.affineEtaleSourceTopology.pullback_stable p.inv
+  refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩ <;> rw [hE]
+  · exact X.affineEtaleSourceTopology.pullback_stable p.inv
       ((L.functorPushforward_mem_iff (AffineEtale.topology X)
         X.affineEtaleSourceTopology).mpr H.mem₀)
-  · rw [PreZeroHypercover.sieve₀_le_iff]
-    intro l
-    exact hle _ (Sieve.ofArrows_mk _ _ l)
+  · calc _ ≤ (R.pullback p.hom).pullback p.inv := Sieve.pullback_monotone p.inv
+          ((Sieve.functorPushforward_le_iff_le_functorPullback L _ _).mpr hle)
+      _ = R := by rw [← Sieve.pullback_comp, Iso.inv_hom_id, Sieve.pullback_id]
 
 end AlgebraicGeometry.Scheme

@@ -40,42 +40,24 @@ instance Hom.preservesOneHypercovers_affineEtaleSourceBaseChange {X Y : Scheme.{
       X.affineEtaleSourceTopology :=
   Functor.PreservesOneHypercovers.of_coverPreserving f.coverPreserving_affineEtaleSourceBaseChange
 
-end AlgebraicGeometry.Scheme
-
-open AlgebraicGeometry CategoryTheory.Bicategory Opposite
-
-namespace TauCeti.AlgebraicGeometry.Scheme
-
-universe u
-
 /-- A base-changed affine-source family covers exactly when the corresponding base-changed
 family in the whole small étale site covers. -/
-theorem ofArrows_affineEtalePseudofunctor_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
-    {V : Y.obj.AffineEtaleSource} {ι : Type*} {W : ι → Y.obj.AffineEtaleSource}
+theorem Hom.ofArrows_affineEtaleSourceBaseChange_map_mem_iff {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom f] {V : Y.AffineEtaleSource} {ι : Type*} {W : ι → Y.AffineEtaleSource}
     (g : ∀ l, W l ⟶ V) :
-    Sieve.ofArrows _ (fun l ↦ (affineEtalePseudofunctor.map f.op.toLoc).toFunctor.map (g l)) ∈
-      X.obj.affineEtaleSourceTopology
-        ((affineEtalePseudofunctor.map f.op.toLoc).toFunctor.obj V) ↔
-    Sieve.ofArrows _ (fun l ↦ (AffineScheme.forgetToScheme.map f).smallEtaleBaseChange.map
-        (Y.obj.affineEtaleSource.ι.map (g l))) ∈
-      X.obj.smallEtaleTopology
-        ((AffineScheme.forgetToScheme.map f).smallEtaleBaseChange.obj
-          (Y.obj.affineEtaleSource.ι.obj V)) := by
-  let Q := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor
-  let ιX := X.obj.affineEtaleSource.ι
-  have hpush :
-      Sieve.ofArrows _ (fun l ↦ Q.map (g l)) ∈ X.obj.affineEtaleSourceTopology (Q.obj V) ↔
-      (Sieve.ofArrows _ (fun l ↦ Q.map (g l))).functorPushforward ιX ∈
-        X.obj.smallEtaleTopology (ιX.obj (Q.obj V)) :=
-    (ιX.functorPushforward_mem_iff _ _).symm
+    Sieve.ofArrows _ (fun l ↦ f.affineEtaleSourceBaseChange.map (g l)) ∈
+      X.affineEtaleSourceTopology (f.affineEtaleSourceBaseChange.obj V) ↔
+    Sieve.ofArrows _ (fun l ↦ f.smallEtaleBaseChange.map (Y.affineEtaleSource.ι.map (g l))) ∈
+      X.smallEtaleTopology (f.smallEtaleBaseChange.obj (Y.affineEtaleSource.ι.obj V)) := by
+  let B := f.affineEtaleSourceBaseChange
+  let ιX := X.affineEtaleSource.ι
   have hfamily :
-      (Sieve.ofArrows (fun l ↦ Q.obj (W l)) (fun l ↦ Q.map (g l))).functorPushforward ιX =
-        Sieve.ofArrows (fun l ↦ ιX.obj (Q.obj (W l))) (fun l ↦ ιX.map (Q.map (g l))) :=
-    Sieve.functorPushforward_ofArrows ιX (fun l ↦ Q.map (g l))
-  rw [hfamily] at hpush
-  refine hpush.trans ?_
-  let e := Cat.Hom.toNatIso (affineEtalePseudofunctorInclusion.naturality f.op.toLoc)
-  exact GrothendieckTopology.ofArrows_mem_iff_of_iso _ _ _ (e.symm.app V)
-    (fun l ↦ e.symm.app (W l)) (fun l ↦ e.inv.naturality (g l))
+      (Sieve.ofArrows (fun l ↦ B.obj (W l)) (fun l ↦ B.map (g l))).functorPushforward ιX =
+        Sieve.ofArrows (fun l ↦ ιX.obj (B.obj (W l))) (fun l ↦ ιX.map (B.map (g l))) :=
+    Sieve.functorPushforward_ofArrows ιX (fun l ↦ B.map (g l))
+  rw [← ιX.functorPushforward_mem_iff _ X.smallEtaleTopology, hfamily]
+  let e := f.affineEtaleSourceBaseChangeCompιIso
+  exact GrothendieckTopology.ofArrows_mem_iff_of_iso _ _ _ (e.app V)
+    (fun l ↦ e.app (W l)) (fun l ↦ e.hom.naturality (g l))
 
-end TauCeti.AlgebraicGeometry.Scheme
+end AlgebraicGeometry.Scheme
