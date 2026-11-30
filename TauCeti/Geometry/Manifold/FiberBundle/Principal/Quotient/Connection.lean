@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 
 /-!
 # Connection forms of free proper quotients
@@ -46,6 +48,18 @@ coadjoint-fixed value. Since connection forms exist when `M` is σ-compact, so d
 a one-form invariant under the coadjoint stabilizer of `ν` and pairing every `ξ_M` with `-ν(ξ)`
 (`ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`).
 
+The curvature `F_A = dA + ½ [A ∧ A]` of `A` is read on `M` as the curvature of `A_M`
+(`TauCeti.gaugeCurvature`, which commutes with the pullback along `φ⁻¹` by
+`TauCeti.mpullback_gaugeCurvature`). For `ν` fixed by the coadjoint action, `ν` vanishes on all
+brackets (`TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`), so the real
+two-form `⟨ν, F_(A_M)⟩` is the exact form `d⟨ν, A_M⟩`
+(`TauCeti.Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ`). As `⟨ν, A_M⟩` is invariant and pairs the
+fundamental vector fields with constants, `⟨ν, F_(A_M)⟩` is the pullback along the orbit projection
+of a unique two-form on `M ⧸ G`, which is closed
+(`ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
+`ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`). This two-form is the
+magnetic term of cotangent reduction at `ν` for the connection `A`.
+
 ## Main definitions
 
 * `ProperSMul.orbitConnectionForm A`: a connection form `A` of the bundle of orbits, read on `M`.
@@ -63,11 +77,14 @@ a one-form invariant under the coadjoint stabilizer of `ν` and pairing every `�
 * `ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`: on a σ-compact
   `M`, a one-form invariant under the coadjoint stabilizer of `ν` and pairing every fundamental
   vector field with `-ν` exists.
+* `ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
+  `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`: the curvature pairing
+  `⟨ν, F_(A_M)⟩` descends to a unique two-form on `M ⧸ G`, which is closed.
 
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §1 (connection forms).
+  Chapter II, §1 (connection forms) and §5 (curvature forms and the structure equation).
 * Juan-Pablo Ortega and Tudor S. Ratiu, *Cotangent bundle reduction*, in *Encyclopedia of
   Mathematical Physics*, Elsevier, 2006 (principal connections of free actions and their pairings
   with coadjoint-fixed values).
@@ -305,6 +322,47 @@ theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaC
   exact ⟨_, fun g hg ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA
     (Representation.mem_stabilizer.1 hg),
     mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν⟩
+
+/-! ### The curvature pairing with a coadjoint-fixed covector -/
+
+variable {β : E →L[ℝ] E →L[ℝ] E} {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **The curvature pairing descends to the orbit space.** For a connection form `A` of the
+bundle of orbits, read on `M` as `A_M`, and a covector `ν ∈ 𝔤*` fixed by the coadjoint action,
+the real two-form `⟨ν, F⟩`, the pairing of `ν` with the curvature `F` of `A_M`, is the pullback
+along the orbit projection `M → M ⧸ G` of a unique two-form on `M ⧸ G`. -/
+theorem existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
+    (hA : letI := orbitRelQuotientChartedSpace I G I' M
+      letI := orbitRelFiberBundle I G I' M
+      haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+      PrincipalBundle.IsConnectionForm A)
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ∃! b : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 2,
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+          (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) b =
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+          (gaugeCurvature β (orbitConnectionForm A)) := by
+  rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν]
+  exact existsUnique_mpullback_quotientMk_eq_mextDerivₗ
+    (fun g ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA (hν g)) (c := -ν)
+    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν)
+
+/-- **The descended curvature pairing is closed.** A two-form on `M ⧸ G` whose pullback along the
+orbit projection is the pairing `⟨ν, F_α⟩` of a coadjoint-fixed `ν` with the curvature `F_α` of a
+`𝔤`-valued one-form `α` on `M` is closed. -/
+theorem isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {α : SmoothForm I' M E 1} :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ∀ {b : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 2},
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+          (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) b =
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (gaugeCurvature β α) →
+      b.IsClosed := by
+  rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν]
+  exact isClosed_of_mpullback_quotientMk_eq_mextDerivₗ
 
 end ConnectionForm
 

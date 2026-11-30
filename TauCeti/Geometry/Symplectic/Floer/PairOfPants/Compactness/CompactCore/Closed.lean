@@ -79,8 +79,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_cylindrical`,
   applied to the perturbed data written as the one-form `K + δ_{s,p} ds + δ_{t,p} dt` on `ℂ`.
 
-The regularity of the limit, the bubbles at the points of `Z` and breaking along the three ends
-are not treated here.
+For smooth solutions the limit is a `C¹` solution for the limit parameter, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Regularity`. The bubbles at
+the points of `Z` and breaking along the three ends are not treated here.
 
 ## References
 
@@ -132,7 +133,7 @@ omit [CompactSpace M] in
 /-- Each component `K(z)(w) + δ_p(z)` of the core-perturbed datum is `C³` jointly in the parameter,
 the domain point of `S` and the target point, so its Hamiltonian vector field read in the chart at
 `α` is `C²` on `(W ∩ P × S) × (chart target)`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     {δ : P → ℝ × ℝ → M → ℝ} (hδ : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
