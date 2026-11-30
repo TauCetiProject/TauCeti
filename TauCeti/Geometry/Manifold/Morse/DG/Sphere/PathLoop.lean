@@ -35,9 +35,9 @@ in `C_*(Ω_b Sⁿ; k)` whose coefficient of the south pole has augmentation zero
 (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add`).
 This is the vanishing half of `H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the contractible total
 space of the path fibration; the other half, that the augmentation of that coefficient detects the
-class of `1 ⊗ (-v)`, is not formalised here. With the loops acting trivially the twisted complex
-computes `H_*(Sⁿ) ⊗ H_*(Ω_b Sⁿ)` instead
-(`TauCeti.nontrivial_sphereCellCocycle_trivialAction_homology`).
+class of `1 ⊗ (-v)`, is not formalised here. With the loops acting trivially, the twisted complex
+of Brown's cocycle of the sphere computes `H_*(Sⁿ) ⊗ H_*(Ω_b Sⁿ)` instead
+(`TauCeti.sphereCellCocycleTrivialActionHomologyEquiv`), which is not the homology of a point.
 
 The cycles of dimension `n - 1` of the loops are multiples of `x` up to boundaries
 (`TauCeti.exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq`), so `x'` is always

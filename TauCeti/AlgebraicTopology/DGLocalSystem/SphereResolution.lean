@@ -147,6 +147,11 @@ abbrev sphereCellCocycle :
   cycleCellCocycle k (m + 1) (sphereAttachingChain h k) (sphereAttachingChain_mem h k)
     (cubicalChainDifferential_sphereAttachingChain h k)
 
+include h in
+/-- The sphere `Sⁿ`, `n = m + 2 ≥ 2`, is simply connected. -/
+private theorem simplyConnectedSpace_sph : SimplyConnectedSpace Sph :=
+  simplyConnectedSpace_sphere_of_lt_finrank (by simp [finrank_euclideanSpace, h]) 0 zero_le_one
+
 /-- A cycle `y` of dimension `j` of the loops of the sphere whose product with the attaching
 cycle is a boundary is a boundary, since right multiplication by the attaching class is injective
 on homology. -/
@@ -282,9 +287,7 @@ theorem exists_mul_sphereAttachingChain_add_cubicalChainDifferential_eq
           cubicalChainLof _ k j (α j) := by
     have hj := cubicalChainDifferential_lof_apply_eq_zero hα j
     rcases Nat.eq_zero_or_pos j with rfl | hj0
-    · have : SimplyConnectedSpace Sph :=
-        simplyConnectedSpace_sphere_of_lt_finrank (by simp [finrank_euclideanSpace, h]) 0
-          zero_le_one
+    · have := simplyConnectedSpace_sph h
       obtain ⟨w, hw⟩ := loopZeroChain_mem_range_boundary_of_augment_eq_zero
         (by rwa [loopChainAugmentation_def, cubicalChainAugmentation_eq_augment] at hε)
       exact ⟨0, cubicalChainLof _ k 1 w, map_zero _, by
@@ -329,26 +332,12 @@ theorem exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq
     rfl
   have hα' : α = cubicalChainLof _ k 0 (β 0) * sphereAttachingChain h k +
       d (cubicalChainLof _ k (m + 1 + 1) (w (m + 1 + 1))) := by
-    obtain ⟨α', rfl⟩ : ∃ α', cubicalChainLof _ k (m + 1) α' = α := by
-      rcases (mem_cubicalChainGrading_iff _ _).1 hα with rfl | ⟨n, α', hn, rfl⟩
-      · exact ⟨0, map_zero _⟩
-      · obtain rfl : n = m + 1 := by omega
-        exact ⟨α', rfl⟩
-    calc cubicalChainLof _ k (m + 1) α'
-        = cubicalChainLof _ k (m + 1) ((cubicalChainLof _ k (m + 1) α') (m + 1)) := by
-          simp [cubicalChainLof]
-      _ = cubicalChainLof _ k (0 + (m + 1)) ((β * sphereAttachingChain h k) (0 + (m + 1))) +
-          cubicalChainLof _ k (m + 1) (NormalizedCubicalChain.boundary _ k (m + 1)
-            (w (m + 1 + 1))) := by
-          rw [← hβw, DirectSum.add_apply, map_add, cubicalChainDifferential_apply,
-            hlof _ (zero_add (m + 1))]
-      _ = _ := by
-          rw [sphereAttachingChain, mul_cubicalChainLof_apply_add, ← cubicalChainLof_mul,
-            cubicalChainDifferential_lof_succ]
+    rw [← cubicalChainLof_apply_self_of_mem hα, ← hβw, DirectSum.add_apply, map_add,
+      cubicalChainDifferential_apply, hlof _ (zero_add (m + 1)), sphereAttachingChain,
+      mul_cubicalChainLof_apply_add, ← cubicalChainLof_mul, cubicalChainDifferential_lof_succ]
   -- The `0`-chain `β₀` is `ε(β₀)` times the unit, up to a boundary `∂ s`, since `Ω_b Sⁿ` is path
   -- connected.
-  have : SimplyConnectedSpace Sph :=
-    simplyConnectedSpace_sphere_of_lt_finrank (by simp [finrank_euclideanSpace, h]) 0 zero_le_one
+  have := simplyConnectedSpace_sph h
   set e := NormalizedCubicalChain.augment _ k (β 0)
   obtain ⟨s, hs⟩ := loopZeroChain_mem_range_boundary_of_augment_eq_zero
     (a := β 0 - e • NormalizedCubicalChain.one _ k)
