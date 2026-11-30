@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Induced
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
+public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.WeilDeligne.Induction.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
@@ -194,6 +195,8 @@ theorem indToCoind_indVN (D' : WeilDeligneParameter E S V' degS (q ^ f))
 
 variable [TopologicalSpace W] [SeparatelyContinuousMul W] [S.FiniteIndex]
 
+-- `indCoindEquiv` needs decidable cosets only in the proof of `isOpen_ker`, supplied classically.
+omit [DecidableRel (QuotientGroup.rightRel S)] in
 /-- **The induced parameter on the tensor model.** For a subgroup `S ≤ W` of finite index whose
 inclusion is open, the raw Weil–Deligne parameter on Mathlib's induced representation
 `Representation.ind S.subtype r'`, with monodromy `indVN`. Its kernel is open because the
@@ -204,6 +207,7 @@ def indTensor (f : ℕ) (hf : ∀ w : S, (deg (S.subtype w)).toAdd = f * (degS w
     WeilDeligneParameter E W (IndV S.subtype D'.r) deg q where
   r := Representation.ind S.subtype D'.r
   isOpen_ker := by
+    let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
     rw [(indCoindEquiv D'.r).ker_eq]
     exact isOpen_ker_coind hι D'.r D'.isOpen_ker
   N := indVN S.subtype f hf hq D'
@@ -212,11 +216,13 @@ def indTensor (f : ℕ) (hf : ∀ w : S, (deg (S.subtype w)).toAdd = f * (degS w
 
 variable {hq : (q : E) ≠ 0} {hι : IsOpenMap S.subtype}
 
+omit [DecidableRel (QuotientGroup.rightRel S)] in
 @[simp]
 theorem indTensor_r (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
     (indTensor f hf hq hι D').r = Representation.ind S.subtype D'.r :=
   (rfl)
 
+omit [DecidableRel (QuotientGroup.rightRel S)] in
 @[simp]
 theorem indTensor_N (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
     (indTensor f hf hq hι D').N = indVN S.subtype f hf hq D' :=
@@ -238,6 +244,12 @@ theorem indTensorIsoInd_apply (D' : WeilDeligneParameter E S V' degS (q ^ f))
     (x : IndV S.subtype D'.r) :
     indTensorIsoInd (hf := hf) (hq := hq) (hι := hι) D' x = (Rep.of D'.r).indToCoind x :=
   indCoindEquiv_apply D'.r x
+
+@[simp]
+theorem indTensorIsoInd_symm_apply (D' : WeilDeligneParameter E S V' degS (q ^ f))
+    (F : coindV S.subtype D'.r) :
+    (indTensorIsoInd (hf := hf) (hq := hq) (hι := hι) D').symm F = (Rep.of D'.r).coindToInd F :=
+  (Iso.symm_apply _ F).trans (indCoindEquiv_symm_apply D'.r F)
 
 end FiniteIndex
 

@@ -85,6 +85,8 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.infinite_of_finiteIndex`: a finite-index subgroup of an infinite group is infinite.
 * `Subgroup.finiteIndex_map_mk'`: the instance making the image of a finite-index subgroup in a
   quotient group finite-index.
+* `Subgroup.finiteIndex_range_subtype`: the instance making the range of the inclusion of a
+  finite-index subgroup finite-index.
 * `MonoidHom.finiteIndex_range_comp`: finite index of ranges is preserved by composition
   with a homomorphism of finite-index range.
 * `MonoidHom.finiteIndex_range_of_injective_comp`: if the range of `φ₂.comp φ₁` has finite index
@@ -370,6 +372,14 @@ finite index. -/]
 instance finiteIndex_map_mk' {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex]
     (N : Subgroup G) [N.Normal] : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
   .map_of_surjective _ (QuotientGroup.mk'_surjective N)
+
+/-- The range of the inclusion of a finite-index subgroup has finite index. -/
+@[to_additive /-- The range of the inclusion of a finite-index additive subgroup has finite
+index. -/]
+instance finiteIndex_range_subtype {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex] :
+    S.subtype.range.FiniteIndex := by
+  rw [range_subtype]
+  infer_instance
 
 /-- `Γ` with the centre of the ambient group adjoined. For `Γ ≤ SL(2, ℤ)` the centre is
 `{±I}`, which acts trivially on `ℍ`; it is the cosets of `Γ·{±I}` — not those of `Γ` itself —

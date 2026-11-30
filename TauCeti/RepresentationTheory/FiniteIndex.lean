@@ -121,16 +121,6 @@ end Generators
 
 end TauCeti
 
-namespace Subgroup
-
-/-- The range of the inclusion of a finite-index subgroup has finite index. -/
-instance finiteIndex_range_subtype {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex] :
-    S.subtype.range.FiniteIndex := by
-  rw [range_subtype]
-  infer_instance
-
-end Subgroup
-
 namespace Representation
 
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V] {S : Subgroup G}
@@ -145,15 +135,14 @@ noncomputable def indCoindEquiv (ρ : Representation k S V) :
   .mk (LinearEquiv.ofLinearMap (_root_.Rep.of ρ).indToCoind (_root_.Rep.of ρ).coindToInd
     (_root_.Rep.coindToInd_indToCoind _) (_root_.Rep.indToCoind_coindToInd _)) fun g ↦ by
       refine IndV.hom_ext _ _ fun w ↦ LinearMap.ext fun v ↦ Subtype.ext (funext fun x ↦ ?_)
-      simp only [LinearEquiv.toLinearMap_ofLinearMap, ind_apply, LinearMap.coe_comp,
-        Function.comp_apply, TensorProduct.mk_apply, Coinvariants.map_mk, IntertwiningMap.coe_mk,
-        LinearMap.rTensor_tmul, MonoidAlgebra.mapDomainLinearMap_single, Coinvariants.lift_mk,
-        TensorProduct.lift.tmul, LinearEquiv.coe_coe, MonoidAlgebra.coeffLinearEquiv_apply,
-        MonoidAlgebra.coeff_single, Finsupp.linearCombination_single, one_smul, coind_apply]
-      -- Both sides are `Rep.indToCoindAux` at translated arguments.
-      change _root_.Rep.indToCoindAux (_root_.Rep.of ρ) (w * g⁻¹) v x =
-        _root_.Rep.indToCoindAux (_root_.Rep.of ρ) w v (x * g)
-      exact _root_.Rep.indToCoindAux_fst_mul_inv (A := _root_.Rep.of ρ) w g x v
+      -- Evaluate only the outer compositions: `simp` would also unfold the reducible `IndV.mk`.
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      -- On a generator `⟦w ⊗ v⟧` both sides are `Rep.indToCoindAux` (`TauCeti.indToCoind_mk`);
+      -- the right-hand side is the function model evaluated at `x * g`.
+      rw [LinearEquiv.coe_coe, LinearEquiv.coe_ofLinearMap, ind_mk, TauCeti.indToCoind_mk]
+      exact (_root_.Rep.indToCoindAux_fst_mul_inv (A := _root_.Rep.of ρ) w g x v).trans
+        (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) w v) (x * g)).symm
 
 /-- `indCoindEquiv` is Mathlib's comparison map `Rep.indToCoind`. -/
 @[simp]
