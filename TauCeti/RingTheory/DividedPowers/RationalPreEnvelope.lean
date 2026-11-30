@@ -115,39 +115,29 @@ theorem val_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
 
 /-- `dpowGen hx 0 = 1`. -/
 @[simp]
-theorem dpowGen_zero {x : T} (hx : x ∈ J) : dpowGen hx 0 = 1 := by
-  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
-  apply hval
-  rw [map_one, Subalgebra.coe_val, val_dpowGen]
-  simp [Algebra.TensorProduct.one_def]
+theorem dpowGen_zero {x : T} (hx : x ∈ J) : dpowGen hx 0 = 1 :=
+  Subtype.ext (by simp [Algebra.TensorProduct.one_def])
 
 /-- `dpowGen hx 1 = algebraMap T _ x`. -/
 @[simp]
 theorem dpowGen_one {x : T} (hx : x ∈ J) :
-    dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x := by
-  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
-  apply hval
-  rw [AlgHom.commutes, Subalgebra.coe_val, val_dpowGen]
-  simp [Algebra.TensorProduct.algebraMap_apply]
+    dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x :=
+  Subtype.ext (by simp [Algebra.TensorProduct.algebraMap_apply])
 
 /-- Multiplying `dpowGen hx n` by `n !` recovers `(algebraMap T _ x) ^ n`. -/
 theorem factorial_mul_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
     (n ! : rationalPDPreEnvelope T J) * dpowGen hx n =
-      algebraMap T (rationalPDPreEnvelope T J) x ^ n := by
-  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
-  apply hval
-  rw [map_mul, map_natCast, map_pow, AlgHom.commutes, Subalgebra.coe_val, val_dpowGen]
-  simpa [Algebra.TensorProduct.algebraMap_apply] using
-    Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (x ^ n) n
+      algebraMap T (rationalPDPreEnvelope T J) x ^ n :=
+  Subtype.ext (by
+    simpa [Algebra.TensorProduct.algebraMap_apply] using
+      Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (x ^ n) n)
 
 /-- The divided-power multiplication law:
 `dpowGen hx n * dpowGen hx m = (n + m).choose n * dpowGen hx (n + m)`. -/
 theorem mul_dpowGen {x : T} (hx : x ∈ J) (n m : ℕ) :
     dpowGen hx n * dpowGen hx m =
       ((n + m).choose n : rationalPDPreEnvelope T J) * dpowGen hx (n + m) := by
-  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
-  apply hval
-  rw [map_mul, map_mul, map_natCast, Subalgebra.coe_val, val_dpowGen, val_dpowGen, val_dpowGen]
+  apply Subtype.ext
   have hq : (n ! : ℚ)⁻¹ * (m ! : ℚ)⁻¹ = ((n + m).choose n : ℚ) * ((n + m) ! : ℚ)⁻¹ := by
     rw [Nat.cast_add_choose]
     field_simp [Nat.factorial_ne_zero]

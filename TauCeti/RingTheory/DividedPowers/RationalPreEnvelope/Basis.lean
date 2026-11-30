@@ -210,12 +210,9 @@ private lemma shiftConstr_mul_aeval (b : Module.Basis (I × ℕ) B T) (u : I →
     (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (a : I) (p : Polynomial B) :
     shiftConstr b u z (u a * Polynomial.aeval v p) = u a * Polynomial.aeval z p := by
   induction p using Polynomial.induction_on' with
-  | add p q ihp ihq =>
-    rw [map_add, mul_add, map_add, ihp, ihq, map_add, mul_add]
+  | add p q ihp ihq => simp [mul_add, ihp, ihq]
   | monomial n c =>
-    rw [Polynomial.aeval_monomial, Polynomial.aeval_monomial, ← Algebra.smul_def,
-      ← Algebra.smul_def, mul_smul_comm, map_smul, mul_smul_comm, ← hb a n]
-    simp [shiftConstr]
+    simp [Polynomial.aeval_monomial, ← Algebra.smul_def, ← hb, shiftConstr]
 
 private lemma involutive_shiftConstr (b : Module.Basis (I × ℕ) B T) (u : I → T) {v : T} {t : B}
     (z : T) (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (hz : algebraMap B T t - v = z) :
