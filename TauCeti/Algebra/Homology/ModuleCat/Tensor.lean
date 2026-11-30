@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Summand
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 
 /-!
 # The tensor product of morphisms of complexes of modules on pure tensors
@@ -22,8 +23,11 @@ the scalar multiplication.
 
 * `HomologicalComplex.ι_tensorHom_apply`: the tensor product of two morphisms of complexes of
   modules on a pure tensor in a homogeneous summand.
+* `HomologicalComplex.d_ιTensorObj_tmul`: the Leibniz rule for the differential of the tensor
+  product on pure tensors.
 * `HomologicalComplex.leftUnitor_hom_f_ιTensorObj_tmul`: on the summand `R ⊗ K.X j` of
-  `𝟙_ _ ⊗ K`, the left unitor `𝟙_ _ ⊗ K ≅ K` is the scalar multiplication.
+  `𝟙_ _ ⊗ K`, the left unitor `𝟙_ _ ⊗ K ≅ K` is the scalar multiplication, and
+  `HomologicalComplex.leftUnitor_inv_f_apply`: its inverse sends `x` to `1 ⊗ x`.
 -/
 
 public section
@@ -46,6 +50,20 @@ lemma ι_tensorHom_apply {K₁ K₂ L₁ L₂ : HomologicalComplex (ModuleCat.{v
       (ιTensorObj L₁ L₂ i₁ i₂ j h).hom (f₁.f i₁ a ⊗ₜ[R] f₂.f i₂ b) :=
   LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (ι_tensorHom f₁ f₂ i₁ i₂ j h)) (a ⊗ₜ[R] b)
 
+/-- **The Leibniz rule on pure tensors.** The differential of the tensor product of two complexes
+of modules sends `x ⊗ y`, for `x` in `K.X p` and `y` in `L.X q`, to `d x ⊗ y + ε p • x ⊗ d y`,
+where `ε` are the tensor signs of the complex shape; for cochain complexes indexed by `ℤ`,
+`ε p = (-1)^p`. This is the elementwise form of `HomologicalComplex.ιTensorObj_d_of_rel`. -/
+lemma d_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c) [HasTensor K L]
+    {p q j p' q' j' : I} (hpq : p + q = j) (hp : c.Rel p p') (hq : c.Rel q q')
+    (hp' : p' + q = j') (hq' : p + q' = j') (x : K.X p) (y : L.X q) :
+    ((tensorObj K L).d j j').hom ((ιTensorObj K L p q j hpq).hom (x ⊗ₜ[R] y)) =
+      (ιTensorObj K L p' q j' hp').hom ((K.d p p').hom x ⊗ₜ[R] y) +
+        c.ε p • (ιTensorObj K L p q' j' hq').hom (x ⊗ₜ[R] (L.d q q').hom y) := by
+  have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y)) (ιTensorObj_d_of_rel K L hpq hp hq hp')
+  simpa [ModuleCat.MonoidalCategory.whiskerRight_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
 section Unitor
 
 variable [∀ (X₁ X₂ : GradedObject I (ModuleCat.{v} R)), GradedObject.HasTensor X₁ X₂]
@@ -53,6 +71,18 @@ variable [∀ (X₁ X₂ : GradedObject I (ModuleCat.{v} R)), GradedObject.HasTe
   [∀ (X₁ X₂ X₃ : GradedObject I (ModuleCat.{v} R)), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
 
 open scoped TensorProduct
+
+/-- The inverse of the left unitor of homological complexes of modules sends `x` in `K.X j` to
+`1 ⊗ x` in the summand `R ⊗ K.X j` of `𝟙_ _ ⊗ K`, after identifying the degree-`0` term of the unit
+complex with `R`. -/
+lemma leftUnitor_inv_f_apply (K : HomologicalComplex (ModuleCat.{v} R) c) (j : I) (x : K.X j) :
+    ((λ_ K).inv.f j).hom x =
+      (ιTensorObj (𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)) K 0 j j (zero_add j)).hom
+        ((singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).inv.hom 1 ⊗ₜ x) := by
+  rw [leftUnitor_inv_f]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply]
 
 /-- On the summand `R ⊗ K.X j` of `𝟙_ _ ⊗ K` in degree `j`, the left unitor of homological
 complexes of modules is the scalar multiplication, after identifying the degree-`0` term of the
@@ -67,16 +97,64 @@ lemma leftUnitor_hom_f_ιTensorObj_tmul (K : HomologicalComplex (ModuleCat.{v} R
   have hu : u = e.hom.hom u • e.inv.hom 1 := by
     rw [← map_smul, smul_eq_mul, mul_one]
     exact (congrArg (fun φ => φ.hom u) e.hom_inv_id).symm
-  have hx : (ιTensorObj (𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)) K 0 j j
-      (zero_add j)).hom (e.inv.hom 1 ⊗ₜ x) = ((λ_ K).inv.f j).hom x := by
-    rw [leftUnitor_inv_f]
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
-      ModuleCat.MonoidalCategory.whiskerRight_apply]
-    -- `ConcreteCategory.hom` and `ModuleCat.Hom.hom` agree on `ModuleCat`.
-    rfl
-  conv_lhs => rw [hu, ← TensorProduct.smul_tmul', map_smul, map_smul, hx]
+  conv_lhs => rw [hu, ← TensorProduct.smul_tmul', map_smul, map_smul, ← leftUnitor_inv_f_apply]
   exact congrArg _ <| Iso.inv_hom_id_apply (Hom.isoApp (λ_ K) j) x
+
+/-- Right whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
+`x ⊗ z ↦ f x ⊗ z`. This is the elementwise form of `HomologicalComplex.ι_whiskerRight`. -/
+lemma whiskerRight_f_ιTensorObj_tmul {X Y : HomologicalComplex (ModuleCat.{v} R) c} (f : X ⟶ Y)
+    (Z : HomologicalComplex (ModuleCat.{v} R) c) (p q j : I) (h : p + q = j) (x : X.X p)
+    (z : Z.X q) :
+    ((f ▷ Z).f j).hom ((ιTensorObj X Z p q j h).hom (x ⊗ₜ z)) =
+      (ιTensorObj Y Z p q j h).hom ((f.f p).hom x ⊗ₜ z) := by
+  have hf := congrArg (fun g => g.hom (x ⊗ₜ z)) (ι_whiskerRight f Z p q j h)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply] at hf
+  exact hf
+
+/-- Left whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
+`x ⊗ y ↦ x ⊗ g y`. This is the elementwise form of `HomologicalComplex.ι_whiskerLeft`. -/
+lemma whiskerLeft_f_ιTensorObj_tmul (X : HomologicalComplex (ModuleCat.{v} R) c)
+    {Y Z : HomologicalComplex (ModuleCat.{v} R) c} (g : Y ⟶ Z) (p q j : I) (h : p + q = j)
+    (x : X.X p) (y : Y.X q) :
+    ((X ◁ g).f j).hom ((ιTensorObj X Y p q j h).hom (x ⊗ₜ y)) =
+      (ιTensorObj X Z p q j h).hom (x ⊗ₜ (g.f q).hom y) := by
+  have hg := congrArg (fun f => f.hom (x ⊗ₜ y)) (ι_whiskerLeft X g p q j h)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply] at hg
+  exact hg
+
+/-- The associator of homological complexes of modules on pure tensors in homogeneous summands:
+`(x ⊗ y) ⊗ z ↦ x ⊗ (y ⊗ z)`, with no sign. This is the elementwise form of
+`HomologicalComplex.ι_ι_associator_hom`. -/
+lemma associator_hom_f_ιTensorObj_tmul (X Y Z : HomologicalComplex (ModuleCat.{v} R) c)
+    (p q r pq qr j : I) (hpq : p + q = pq) (hqr : q + r = qr) (h : pq + r = j) (h' : p + qr = j)
+    (x : X.X p) (y : Y.X q) (z : Z.X r) :
+    ((α_ X Y Z).hom.f j).hom
+        ((ιTensorObj (X ⊗ Y) Z pq r j h).hom ((ιTensorObj X Y p q pq hpq).hom (x ⊗ₜ y) ⊗ₜ z)) =
+      (ιTensorObj X (Y ⊗ Z) p qr j h').hom (x ⊗ₜ (ιTensorObj Y Z q r qr hqr).hom (y ⊗ₜ z)) := by
+  have hα := congrArg (fun f => f.hom ((x ⊗ₜ y) ⊗ₜ z))
+    (ι_ι_associator_hom X Y Z p q r pq qr j hpq hqr h h')
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply,
+    ModuleCat.MonoidalCategory.associator_hom_apply] at hα
+  exact hα
+
+/-- The inverse associator of homological complexes of modules on pure tensors in homogeneous
+summands: `x ⊗ (y ⊗ z) ↦ (x ⊗ y) ⊗ z`, with no sign. This is the elementwise form of
+`HomologicalComplex.ι_ι_associator_inv`. -/
+lemma associator_inv_f_ιTensorObj_tmul (X Y Z : HomologicalComplex (ModuleCat.{v} R) c)
+    (p q r pq qr j : I) (hpq : p + q = pq) (hqr : q + r = qr) (h : pq + r = j) (h' : p + qr = j)
+    (x : X.X p) (y : Y.X q) (z : Z.X r) :
+    ((α_ X Y Z).inv.f j).hom
+        ((ιTensorObj X (Y ⊗ Z) p qr j h').hom (x ⊗ₜ (ιTensorObj Y Z q r qr hqr).hom (y ⊗ₜ z))) =
+      (ιTensorObj (X ⊗ Y) Z pq r j h).hom ((ιTensorObj X Y p q pq hpq).hom (x ⊗ₜ y) ⊗ₜ z) := by
+  have hα := congrArg (fun f => f.hom (x ⊗ₜ (y ⊗ₜ z)))
+    (ι_ι_associator_inv X Y Z p q r pq qr j hpq hqr h h')
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply,
+    ModuleCat.MonoidalCategory.associator_inv_apply] at hα
+  exact hα
 
 end Unitor
 
