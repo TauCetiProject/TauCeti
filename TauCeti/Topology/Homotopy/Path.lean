@@ -112,6 +112,15 @@ paths in a subspace `S` starting at a point whose path component lies in `S` are
 ambient space: the inclusion of `S` induces a homeomorphism of path spaces
 (`Path.subtypeValHomeomorph`). In particular a path component, with the subspace topology, has
 the loop space of the ambient space at each of its points.
+
+The space of paths between two points of the unit interval is contractible
+(`unitInterval.contractibleSpace_path`), by the straight-line homotopy onto the affine path; hence
+it is simply connected. Paths of paths of `X` that are pointwise the images under a map `g` of
+homotopic paths of paths of `Y` are homotopic (`Path.homotopic_of_forall_apply_eq`), and pointwise
+relations such as being an image pass to concatenations (`Path.rel_trans_apply_trans_apply`). With
+`Y = [0, 1]` and `g` a path of `X`, comparing two paths of loops of `X` built from pieces of that
+path reduces to the contractibility, as for conjugation by a concatenation in
+`Topology/Homotopy/HomotopyGroup/Conjugation.lean`.
 -/
 
 public section
@@ -385,6 +394,40 @@ theorem homotopic_of_continuous_square {a b : X} {p q : Path a b} (K : I × I �
        · rw [Set.mem_singleton_iff] at hs
          subst hs
          exact (hK_right t).trans p.target.symm }⟩
+
+/-- **Concatenation preserves pointwise relations**: if `γ'` and `δ'` are pointwise related to `γ`
+and `δ` by `R`, then so is `γ' ⬝ δ'` to `γ ⬝ δ`. For `R a b := a = g b` this says that `γ' ⬝ δ'` is
+pointwise the image of `γ ⬝ δ` under `g` when `γ'` and `δ'` are those of `γ` and `δ`, with no
+condition on how their endpoints are written. -/
+theorem rel_trans_apply_trans_apply {Y : Type*} [TopologicalSpace Y] {R : X → Y → Prop}
+    {x y z : X} {a b c : Y} {γ' : Path x y} {δ' : Path y z} {γ : Path a b} {δ : Path b c}
+    (hγ : ∀ t, R (γ' t) (γ t)) (hδ : ∀ t, R (δ' t) (δ t)) (t : I) :
+    R (γ'.trans δ' t) (γ.trans δ t) := by
+  rw [trans_apply, trans_apply]
+  split_ifs
+  exacts [hγ _, hδ _]
+
+/-- **Pointwise images of homotopic paths of paths are homotopic.** Let `P` and `Q` be homotopic
+paths in the space of paths from `c` to `d` in `Y`, and let `P'` and `Q'` be paths with common
+endpoints in the space of paths from `c'` to `d'` in `X` that are, pointwise, the images of `P` and
+`Q` under a continuous map `g`. Then `P'` and `Q'` are homotopic. -/
+theorem homotopic_of_forall_apply_eq {Y : Type*} [TopologicalSpace Y] {g : C(Y, X)} {c d : Y}
+    {c' d' : X} {α₀ α₁ : Path c d} {β₀ β₁ : Path c' d'} {P Q : Path α₀ α₁} {P' Q' : Path β₀ β₁}
+    (hPQ : P.Homotopic Q) (hP : ∀ s t, P' s t = g (P s t)) (hQ : ∀ s t, Q' s t = g (Q s t)) :
+    P'.Homotopic Q' := by
+  obtain ⟨K⟩ := hPQ
+  have hc : g c = c' := by simpa using (hP 0 0).symm
+  have hd : g d = d' := by simpa using (hP 0 1).symm
+  have hK : Continuous ↿fun r : I × I => fun t : I => g (K r t) :=
+    g.continuous.comp (continuous_uncurry_iff.2 K.continuous)
+  let K' : C(I × I, Path c' d') :=
+    continuousFamily (fun r t => g (K r t)) hK (fun r => by simp [hc]) (fun r => by simp [hd])
+  refine homotopic_of_continuous_square K' K'.continuous (fun s => ?_) (fun s => ?_)
+    (fun r => ?_) (fun r => ?_) <;> ext t <;> simp only [K', continuousFamily_apply]
+  · rw [hP, K.apply_zero, coe_toContinuousMap]
+  · rw [hQ, K.apply_one, coe_toContinuousMap]
+  · rw [K.source, ← P'.source, hP, P.source]
+  · rw [K.target, ← P'.target, hP, P.target]
 
 /-- **A homotopy through closed paths is a square.** If the loop `γ₀` at `x` is homotopic to the
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,
@@ -1236,3 +1279,32 @@ theorem simplyConnectedSpace_of_compact_nullhomotopic.{u} {X : Type u} [Topologi
     ⟨‹_›, fun _ γ ↦ Path.Homotopic.refl_of_compact_nullhomotopic hnull γ⟩
 
 end TauCeti
+
+namespace unitInterval
+
+/-- The space of paths between two points of the unit interval is contractible: the straight-line
+homotopy `(s, γ) ↦ (1 - s) γ + s γ₀` contracts it onto the affine path `γ₀` from `a` to `b`. -/
+instance contractibleSpace_path (a b : I) : ContractibleSpace (Path a b) := by
+  have hmem : ∀ (s : I) (u v : I), (σ s : ℝ) * u + s * v ∈ I := fun s u v => by
+    simpa only [smul_eq_mul] using
+      convex_Icc (0 : ℝ) 1 u.property v.property (nonneg (σ s)) (nonneg s) (by simp)
+  let γ₀ : Path a b :=
+    { toFun := fun t => ⟨σ t * a + t * b, hmem _ _ _⟩
+      continuous_toFun := by fun_prop
+      source' := by ext; simp
+      target' := by ext; simp }
+  let F : I × Path a b → I → I := fun q t => ⟨σ q.1 * q.2 t + q.1 * γ₀ t, hmem _ _ _⟩
+  have hF : Continuous ↿F := by
+    refine Continuous.subtype_mk ?_ _
+    fun_prop
+  rw [contractible_iff_id_nullhomotopic]
+  refine ⟨γ₀, ⟨{ toFun := Path.continuousFamily F hF (fun q => ?_) (fun q => ?_)
+                 continuous_toFun := (Path.continuousFamily F hF _ _).continuous
+                 map_zero_left := fun γ => ?_
+                 map_one_left := fun γ => ?_ }⟩⟩
+  · ext; simp [F, γ₀]; ring
+  · ext; simp [F, γ₀]; ring
+  · ext; simp [F]
+  · ext; simp [F]
+
+end unitInterval
