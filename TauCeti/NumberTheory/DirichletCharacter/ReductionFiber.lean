@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.Data.Nat.Totient
 import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Dirichlet character sums over reduction fibers
@@ -48,50 +48,43 @@ theorem mul_factorsThrough_iff_eqOn_unitsMap_ker {R : Type*} [CommMonoidWithZero
     have he : χ u = η u := h hu
     rw [MulChar.coe_toUnitHom, MulChar.mul_apply, he, hsq]
 
-open scoped Classical in
+open scoped Classical BigOperators in
 /-- A Dirichlet character summed over the unit lifts of `a` vanishes unless it factors through
 `m`. In the latter case every summand equals the descended value at `a`, and normalization by
-the nonzero totient of `N` in the coefficient field leaves the descended value divided by the
-totient of `m`. -/
-theorem sum_unitsMap_fiber_div_totient {R : Type*} [Field R]
-    {m N : ℕ} [NeZero N] (χ : DirichletCharacter R N) (hd : m ∣ N) (a : (ZMod m)ˣ)
-    (hN : (N.totient : R) ≠ 0) :
+the totient of `N` leaves the descended value divided by the totient of `m`. This is
+`MonoidHom.expect_apply_mul_eq_ite` for the kernel of unit reduction. -/
+theorem sum_unitsMap_fiber_div_totient {R : Type*} [Field R] [CharZero R]
+    {m N : ℕ} [NeZero N] (χ : DirichletCharacter R N) (hd : m ∣ N) (a : (ZMod m)ˣ) :
     (∑ b ∈ Finset.univ.filter (fun b ↦ ZMod.unitsMap hd b = a), χ b) / (N.totient : R) =
       if h : χ.FactorsThrough m then h.χ₀ a / (m.totient : R) else 0 := by
   classical
   obtain ⟨b, hb⟩ := ZMod.unitsMap_surjective hd a
-  have hsum : (∑ u : {u // ZMod.unitsMap hd u = a}, χ u.val) =
-      χ b * ∑ u : (ZMod.unitsMap hd).ker, χ u.val := by
-    rw [Finset.mul_sum]
-    refine Fintype.sum_equiv ((ZMod.unitsMap hd).subtypeFiberEquivKer hb) _ _ fun u ↦ ?_
-    rw [← map_mul, ← Units.val_mul]
-    simp
-  rw [Finset.sum_subtype (p := fun u ↦ ZMod.unitsMap hd u = a) _ (by simp), hsum]
+  let K := (ZMod.unitsMap hd).ker
+  let ρ : (ZMod N)ˣ →* R := (Units.coeHom R).comp χ.toUnitHom
+  have hcard : (Fintype.card K : R) * m.totient = N.totient := by
+    exact_mod_cast Nat.card_eq_fintype_card (α := K) ▸ ZMod.card_ker_unitsMap_mul_totient hd
+  have hK : (Fintype.card K : R) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  -- The fiber over `a` is the coset `b * K`.
+  have hsum : (∑ u ∈ Finset.univ.filter (fun u ↦ ZMod.unitsMap hd u = a), χ u) =
+      Fintype.card K * 𝔼 u : K, ρ (b * u) := by
+    rw [Fintype.card_mul_expect, Finset.sum_subtype (p := fun u ↦ ZMod.unitsMap hd u = a) _
+      (by simp)]
+    exact Fintype.sum_equiv ((ZMod.unitsMap hd).subtypeFiberEquivKer hb) _ _ fun u ↦ by simp [ρ]
+  have hiff : ρ.comp K.subtype = 1 ↔ χ.FactorsThrough m := by
+    rw [factorsThrough_iff_ker_unitsMap hd]
+    refine ⟨fun h u hu ↦ ?_, fun h ↦ MonoidHom.ext fun u ↦ ?_⟩
+    · exact Units.val_eq_one.mp (by simpa [ρ] using DFunLike.congr_fun h ⟨u, hu⟩)
+    · simpa [ρ] using congrArg Units.val (MonoidHom.mem_ker.mp (h u.property))
+  rw [hsum, MonoidHom.expect_apply_mul_eq_ite, ← hcard]
+  simp only [hiff]
   split_ifs with h
-  · have hvalue (u : (ZMod.unitsMap hd).ker) : χ (u.val : ZMod N) = 1 := by
-      rw [h.eq_changeLevel, changeLevel_apply_unitsMap]
-      simpa only [MonoidHom.mem_ker.mp u.property, Units.val_one] using map_one h.χ₀
-    have hbval : χ b = h.χ₀ a := by
+  · have hbval : ρ b = h.χ₀ a := by
       calc
-        χ b = (h.χ₀.changeLevel h.dvd) b := congrArg (fun η : DirichletCharacter R N ↦ η b)
+        ρ b = (h.χ₀.changeLevel h.dvd) b := congrArg (fun η : DirichletCharacter R N ↦ η b)
           h.eq_changeLevel
         _ = h.χ₀ a := by rw [changeLevel_apply_unitsMap, hb]
-    simp only [hvalue, Finset.sum_const, Finset.card_univ, nsmul_one, hbval]
-    have hcard := congrArg (fun n : ℕ ↦ (n : R)) (ZMod.card_ker_unitsMap_mul_totient hd)
-    rw [Nat.card_eq_fintype_card, Nat.cast_mul] at hcard
-    have hm : (m.totient : R) ≠ 0 := right_ne_zero_of_mul (hcard ▸ hN)
-    apply (div_eq_div_iff hN hm).mpr
-    rw [mul_assoc, hcard]
-  · let ρ : (ZMod.unitsMap hd).ker →* R :=
-      ((Units.coeHom _).comp χ.toUnitHom).comp (ZMod.unitsMap hd).ker.subtype
-    have hρ : ρ ≠ 1 := by
-      intro hρ
-      refine h ((factorsThrough_iff_ker_unitsMap hd).mpr fun u hu ↦ ?_)
-      exact Units.val_eq_one.mp (by simpa [ρ] using DFunLike.congr_fun hρ ⟨u, hu⟩)
-    have hz := sum_hom_units_eq_zero ρ hρ
-    simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, Units.coeHom_apply,
-      MulChar.coe_toUnitHom, ρ] at hz
-    rw [hz, mul_zero, zero_div]
+    rw [hbval, mul_div_mul_left _ _ hK]
+  · rw [mul_zero, zero_div]
 
 open scoped Classical in
 /-- Regroup a finite sum of Dirichlet character values in a reduced class modulo `m` by the

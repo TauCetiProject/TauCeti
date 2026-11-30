@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.ReductionFiber
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.ClassOfOne
 
@@ -47,21 +46,10 @@ theorem sum_jacobiChar_mul_progression_main_term {m s : ℕ} [NeZero m] [NeZero 
   dsimp only
   let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
   let S := univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a)
-  have hψ : ¬ ψ.FactorsThrough m := by
-    intro h
-    obtain ⟨u, hu, hval⟩ := exists_mem_ker_unitsMap_changeLevel_jacobiChar_eq_neg_one ℝ
-      hs hs1 hsq hsm
-    have hquad : ψ.IsQuadratic := (jacobiChar_isQuadratic (R := ℝ)).changeLevel (dvd_mul_left s m)
-    have hprod : (ψ * 1).FactorsThrough m := by rwa [mul_one]
-    have hval' : (1 : DirichletCharacter ℝ (m * s)) u = ψ u :=
-      ((DirichletCharacter.mul_factorsThrough_iff_eqOn_unitsMap_ker _ hquad.sq_eq_one
-        (dvd_mul_right m s)).mp hprod) hu
-    rw [MulChar.one_apply_coe, hval] at hval'
-    norm_num at hval'
-  have hN : ((m * s).totient : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr
-    (Nat.totient_pos.mpr (NeZero.pos (m * s))).ne'
-  have h₁ := ψ.sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a hN
-  have h₂ := (ψ * χ).sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a hN
+  have hψ : ¬ ψ.FactorsThrough m :=
+    not_factorsThrough_changeLevel_jacobiChar (by norm_num) hs hs1 hsq hsm
+  have h₁ := ψ.sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a
+  have h₂ := (ψ * χ).sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a
   rw [dite_eq_right hψ] at h₁
   calc
     _ = (∑ b ∈ S, ψ b) / ((m * s).totient : ℝ) * A -
@@ -75,7 +63,7 @@ open scoped Classical in
 /-- The Jacobi sum over the primes in a reduced class in `(L, U]` is the sum of the
 fine progression counts, weighted by the lifted Jacobi character. A prime dividing `s`
 needs no separate correction: its Jacobi symbol is zero. -/
-theorem sum_jacobiSym_primeWindow_eq {m s : ℕ} [NeZero m] [NeZero s]
+theorem sum_jacobiSym_prime_window_eq {m s : ℕ} [NeZero m] [NeZero s]
     (a : (ZMod m)ˣ) {L U : ℝ} (hLU : L ≤ U) :
     (∑ p ∈ (Nat.primesLE ⌊U⌋₊ \ Nat.primesLE ⌊L⌋₊).filter
         (fun p : ℕ ↦ (p : ZMod m) = a), (jacobiSym p s : ℝ)) =
@@ -117,7 +105,7 @@ open scoped Classical in
 /-- Transfer absolute errors for fine progression counts on `(L, U]` to the Jacobi sum on
 that window. The only main term retained is the descended product of the exceptional and
 Jacobi characters. The errors add with no enlargement of their sum. -/
-theorem abs_sum_jacobiSym_primeWindow_add_exceptional_le {m s : ℕ} [NeZero m] [NeZero s]
+theorem abs_sum_jacobiSym_prime_window_add_exceptional_le {m s : ℕ} [NeZero m] [NeZero s]
     (hs : Odd s) (hs1 : s ≠ 1) (hsq : Squarefree s) (hsm : s.Coprime m)
     (a : (ZMod m)ˣ) (χ : DirichletCharacter ℝ (m * s)) {L U : ℝ} (hLU : L ≤ U)
     (A B : ℝ) (E : (ZMod (m * s))ˣ → ℝ)
@@ -139,12 +127,10 @@ theorem abs_sum_jacobiSym_primeWindow_add_exceptional_le {m s : ℕ} [NeZero m] 
       -(∑ b ∈ S, ψ b * mainTerm b) := by
     rw [hmain]
     split_ifs <;> ring
-  rw [sum_jacobiSym_primeWindow_eq a hLU, hneg, ← sub_eq_add_neg, ← sum_sub_distrib]
+  rw [sum_jacobiSym_prime_window_eq a hLU, hneg, ← sub_eq_add_neg, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun b hb ↦ ?_)
   rw [← mul_sub, abs_mul]
-  have hψ : |ψ b| ≤ 1 := by
-    rw [changeLevel_jacobiChar_apply_units]
-    exact_mod_cast Int.abs_le_one_iff.mpr (jacobiSym.trichotomy _ _)
+  have hψ : |ψ b| ≤ 1 := Real.norm_eq_abs _ ▸ ψ.norm_le_one _
   exact (mul_le_of_le_one_left (abs_nonneg _) hψ).trans (herr b (mem_filter.mp hb).2)
 
 end TauCeti

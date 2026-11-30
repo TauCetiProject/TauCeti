@@ -195,6 +195,21 @@ theorem domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one {R : Ty
     Units.val_one] at h1
   exact hR h1
 
+/-- **No descent to `m₀`.** For odd squarefree `s > 1` prime to `m₀` and a ring `R` in which
+`-1 ≠ 1`, the Jacobi character `J(· | s)`, lifted to modulus `m₀ s`, does not factor through
+`m₀`: it is not trivial on the kernel of unit reduction. -/
+theorem not_factorsThrough_changeLevel_jacobiChar {R : Type*} [CommRing R] (hR : (-1 : R) ≠ 1)
+    {m₀ s : ℕ} [NeZero m₀] [NeZero s] (hs : Odd s) (hs1 : s ≠ 1) (hsq : Squarefree s)
+    (hsm : s.Coprime m₀) :
+    ¬ ((jacobiChar R s).changeLevel (dvd_mul_left s m₀)).FactorsThrough m₀ := by
+  obtain ⟨u, hu, hval⟩ :=
+    exists_mem_ker_unitsMap_changeLevel_jacobiChar_eq_neg_one R hs hs1 hsq hsm
+  intro h
+  have h1 := congrArg Units.val (MonoidHom.mem_ker.mp
+    ((DirichletCharacter.factorsThrough_iff_ker_unitsMap (dvd_mul_right m₀ s)).mp h hu))
+  rw [MulChar.coe_toUnitHom, hval, Units.val_one] at h1
+  exact hR h1
+
 /-- **Separation on the class of `1`, group form.** For distinct odd squarefree `s₁`, `s₂` prime
 to `m₀` and a nontrivial ring `R` of characteristic not `2`, the Jacobi characters `J(· | s₁)`
 and `J(· | s₂)`, lifted to modulus `m₀ s₁ s₂`, differ at some unit of `ZMod (m₀ * s₁ * s₂)`
