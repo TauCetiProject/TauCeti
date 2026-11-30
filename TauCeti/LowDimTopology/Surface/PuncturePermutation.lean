@@ -27,60 +27,6 @@ namespace TauCeti.PuncturedSurface
 variable {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace (EuclideanHalfSpace 2) X]
   (S : PuncturedSurface X)
 
-/-- Restriction identifies marked compact-surface and punctured-surface ambient mapping classes. -/
-def restrictMappingClassEquiv :
-    (homeomorphPreservingSet (S.punctures : Set X) ⧸
-      ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) ≃*
-      AmbientMappingClassGroup S.carrier :=
-  have := S.compactSpace
-  restrictComplAmbientMappingClassEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
-
-private theorem restrictCarrier_eq_restrictComplHomeomorph
-    (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.restrictCarrier e = restrictComplHomeomorph (S.punctures : Set X) e := by
-  ext y
-  exact (S.coe_restrictCarrier_apply e y).trans (coe_restrictComplHomeomorph_apply e y).symm
-
-@[simp]
-theorem restrictMappingClassEquiv_mk (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.restrictMappingClassEquiv (QuotientGroup.mk e) = QuotientGroup.mk (S.restrictCarrier e) := by
-  have := S.compactSpace
-  unfold restrictMappingClassEquiv
-  rw [S.restrictCarrier_eq_restrictComplHomeomorph e]
-  exact restrictComplAmbientMappingClassEquiv_mk
-    S.punctures.finite_toSet S.hasConnectedPunctureBasis e
-
-/-- Orientation-preserving ambient mapping classes on the punctured carrier. -/
-def orientationPreservingCarrierMappingClasses : Subgroup (AmbientMappingClassGroup S.carrier) :=
-  S.orientationPreservingMappingClasses.map S.restrictMappingClassEquiv.toMonoidHom
-
-/-- The orientation-preserving marked-to-punctured mapping-class equivalence. -/
-def restrictOrientationPreservingMappingClassEquiv :
-    S.orientationPreservingMappingClasses ≃* S.orientationPreservingCarrierMappingClasses :=
-  S.restrictMappingClassEquiv.subgroupMap S.orientationPreservingMappingClasses
-
-/-- Orientation preservation can be read directly from the action on the punctured interior. -/
-theorem mk_mem_orientationPreservingCarrierMappingClasses_iff
-    (f : S.carrier ≃ₜ S.carrier) :
-    QuotientGroup.mk f ∈ S.orientationPreservingCarrierMappingClasses ↔
-      S.carrierOrientation.comap (f.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
-        S.carrierOrientation := by
-  have := S.compactSpace
-  let e :=
-    (restrictComplHomeomorphEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis).symm f
-  have he' : restrictComplHomeomorph (S.punctures : Set X) e = f := by
-    rw [← restrictComplHomeomorphEquiv_apply S.punctures.finite_toSet S.hasConnectedPunctureBasis]
-    exact MulEquiv.apply_symm_apply _ f
-  have he : S.restrictCarrier e = f :=
-    (S.restrictCarrier_eq_restrictComplHomeomorph e).trans he'
-  rw [← he, ← S.restrictMappingClassEquiv_mk e]
-  refine Iff.trans ?_ (S.mk_mem_orientationPreservingMappingClasses_iff_carrier e)
-  constructor
-  · rintro ⟨g, hg, hgf⟩
-    exact S.restrictMappingClassEquiv.injective hgf ▸ hg
-  · intro h
-    exact ⟨QuotientGroup.mk e, h, rfl⟩
-
 /-- The orientation-preserving mapping class acts on the finite set of punctures by extending
 a representative to the compact surface. -/
 def orientationPreservingPuncturePerm :
@@ -94,9 +40,33 @@ def pureOrientationPreservingMappingClasses :
     Subgroup S.orientationPreservingCarrierMappingClasses :=
   S.orientationPreservingPuncturePerm.ker
 
+/-- The oriented action is the ambient puncture permutation on the underlying class. -/
+@[simp]
+theorem orientationPreservingPuncturePerm_apply (g : S.orientationPreservingCarrierMappingClasses) :
+    letI := S.compactSpace
+    S.orientationPreservingPuncturePerm g =
+      punctureMappingClassPerm S.punctures.finite_toSet S.hasConnectedPunctureBasis g.val := by
+  unfold orientationPreservingPuncturePerm
+  rfl
+
+/-- On a carrier homeomorphism the oriented action is the permutation of its punctures. -/
+theorem orientationPreservingPuncturePerm_mk (f : S.carrier ≃ₜ S.carrier)
+    (hf : QuotientGroup.mk f ∈ S.orientationPreservingCarrierMappingClasses) :
+    letI := S.compactSpace
+    S.orientationPreservingPuncturePerm ⟨QuotientGroup.mk f, hf⟩ =
+      puncturePerm S.punctures.finite_toSet S.hasConnectedPunctureBasis f := by
+  have := S.compactSpace
+  exact (S.orientationPreservingPuncturePerm_apply ⟨QuotientGroup.mk f, hf⟩).trans
+    (punctureMappingClassPerm_mk S.punctures.finite_toSet S.hasConnectedPunctureBasis f)
+
+/-- Pure classes are precisely the classes inducing the identity permutation on punctures. -/
+theorem mem_pureOrientationPreservingMappingClasses_iff
+    (g : S.orientationPreservingCarrierMappingClasses) :
+    g ∈ S.pureOrientationPreservingMappingClasses ↔ S.orientationPreservingPuncturePerm g = 1 :=
+  MonoidHom.mem_ker
+
 /-- The permutation of an orientation-preserving marked mapping class is the permutation
 of the marks by its representative. -/
-@[simp]
 theorem orientationPreservingPuncturePerm_restrict_mk
     (e : homeomorphPreservingSet (S.punctures : Set X))
     (he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses) :
@@ -104,12 +74,10 @@ theorem orientationPreservingPuncturePerm_restrict_mk
       (S.restrictOrientationPreservingMappingClassEquiv ⟨QuotientGroup.mk e, he⟩) =
       markedSetPerm (S.punctures : Set X) e := by
   have := S.compactSpace
-  change punctureMappingClassPerm S.punctures.finite_toSet S.hasConnectedPunctureBasis
-    (S.restrictMappingClassEquiv (QuotientGroup.mk e)) = _
-  rw [restrictMappingClassEquiv_mk, S.restrictCarrier_eq_restrictComplHomeomorph e]
-  change punctureMappingClassPerm S.punctures.finite_toSet S.hasConnectedPunctureBasis
-    (QuotientGroup.mk (restrictComplHomeomorph (S.punctures : Set X) e)) = _
-  rw [punctureMappingClassPerm_mk, puncturePerm_restrictComplHomeomorph]
+  rw [orientationPreservingPuncturePerm_apply,
+    coe_restrictOrientationPreservingMappingClassEquiv_apply]
+  exact punctureMappingClassPerm_restrictComplAmbientMappingClassEquiv_mk
+    S.punctures.finite_toSet S.hasConnectedPunctureBasis e
 
 /-- A class is pure exactly when its compact representative fixes every marked point. -/
 theorem restrict_mk_mem_pureOrientationPreservingMappingClasses_iff
@@ -118,15 +86,11 @@ theorem restrict_mk_mem_pureOrientationPreservingMappingClasses_iff
     S.restrictOrientationPreservingMappingClassEquiv ⟨QuotientGroup.mk e, he⟩ ∈
       S.pureOrientationPreservingMappingClasses ↔
       ∀ x ∈ (S.punctures : Set X), e.val x = x := by
-  rw [pureOrientationPreservingMappingClasses, MonoidHom.mem_ker,
-    orientationPreservingPuncturePerm_restrict_mk]
-  constructor
-  · intro h x hx
-    have hp := DFunLike.congr_fun h (⟨x, hx⟩ : (S.punctures : Set X))
-    exact (coe_markedSetPerm_apply e _).symm.trans (congrArg Subtype.val hp)
-  · intro h
-    ext x
-    exact (coe_markedSetPerm_apply e x).trans (h x x.property)
+  have := S.compactSpace
+  rw [mem_pureOrientationPreservingMappingClasses_iff, orientationPreservingPuncturePerm_apply,
+    coe_restrictOrientationPreservingMappingClassEquiv_apply]
+  exact MonoidHom.mem_ker.symm.trans (restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff
+    S.punctures.finite_toSet S.hasConnectedPunctureBasis e)
 
 /-- A pure orientation-preserving carrier class is represented by a marked homeomorphism
 fixing each puncture, and every such representative gives a pure class. -/
@@ -137,16 +101,23 @@ theorem mem_pureOrientationPreservingMappingClasses_iff_exists
         (he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses),
         S.restrictOrientationPreservingMappingClassEquiv ⟨QuotientGroup.mk e, he⟩ = g ∧
         ∀ x ∈ (S.punctures : Set X), e.val x = x := by
+  have := S.compactSpace
   constructor
   · intro hg
-    obtain ⟨a, ha⟩ := S.restrictOrientationPreservingMappingClassEquiv.surjective g
-    obtain ⟨e, heq⟩ := QuotientGroup.mk_surjective a.val
+    have hg' : g.val ∈ (punctureMappingClassPerm S.punctures.finite_toSet
+        S.hasConnectedPunctureBasis).ker :=
+      MonoidHom.mem_ker.2 ((S.orientationPreservingPuncturePerm_apply g).symm.trans
+        ((S.mem_pureOrientationPreservingMappingClasses_iff g).1 hg))
+    obtain ⟨e, hrep, hfix⟩ :=
+      (mem_punctureMappingClassPerm_ker_iff_exists
+        S.punctures.finite_toSet S.hasConnectedPunctureBasis g.val).1 hg'
+    have hclass : S.restrictMappingClassEquiv (QuotientGroup.mk e) = g.val := hrep
     have he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses :=
-      heq.symm ▸ a.property
-    have hrep : S.restrictOrientationPreservingMappingClassEquiv ⟨QuotientGroup.mk e, he⟩ = g :=
-      (congrArg S.restrictOrientationPreservingMappingClassEquiv (Subtype.ext heq)).trans ha
-    exact ⟨e, he, hrep,
-      (S.restrict_mk_mem_pureOrientationPreservingMappingClasses_iff e he).1 (hrep.symm ▸ hg)⟩
+      (S.restrictMappingClassEquiv_mem_orientationPreservingCarrierMappingClasses_iff _).1
+        (hclass.symm ▸ g.property)
+    refine ⟨e, he, Subtype.ext ?_, hfix⟩
+    rw [coe_restrictOrientationPreservingMappingClassEquiv_apply]
+    exact hclass
   · rintro ⟨e, he, rfl, hfix⟩
     exact (S.restrict_mk_mem_pureOrientationPreservingMappingClasses_iff e he).2 hfix
 

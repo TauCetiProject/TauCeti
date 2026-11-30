@@ -77,4 +77,15 @@ theorem coe_markedSetPerm_apply (f : homeomorphPreservingSet P) (x : P) :
   simp only [markedSetPerm, MulAction.toPermHom_apply, MulAction.toPerm_apply,
     SMul.smul_stabilizer_def, Homeomorph.smul_def]
 
+/-- A marked homeomorphism induces the identity permutation exactly when it fixes each mark. -/
+theorem markedSetPerm_eq_one_iff (f : homeomorphPreservingSet P) :
+    markedSetPerm P f = 1 ↔ ∀ x ∈ P, f.val x = x := by
+  constructor
+  · intro h x hx
+    have hp := DFunLike.congr_fun h (⟨x, hx⟩ : P)
+    exact (coe_markedSetPerm_apply f _).symm.trans (congrArg Subtype.val hp)
+  · intro h
+    ext x
+    exact (coe_markedSetPerm_apply f x).trans (h x x.property)
+
 end TauCeti
