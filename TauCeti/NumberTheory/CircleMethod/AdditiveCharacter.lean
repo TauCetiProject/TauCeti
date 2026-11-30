@@ -37,9 +37,10 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   (`Real.two_mul_norm_unitAddCircle_le_abs_sin`).
 * `TauCeti.sum_expTwoPiI_eq`: the geometric sum
   `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers,
-  `TauCeti.norm_sum_Icc_expTwoPiI_eq`, `TauCeti.norm_sum_Ioc_expTwoPiI_eq`, and
-  `TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq` for its exact modulus over `Icc 1 N` and shifted
-  integer intervals `Ioc M (M + N)`, `TauCeti.norm_sum_expTwoPiI_le`, the bound
+  `TauCeti.norm_sum_Ioc_expTwoPiI_shift`, `TauCeti.norm_sum_Icc_expTwoPiI_eq`,
+  `TauCeti.norm_sum_Ioc_expTwoPiI_eq`, and `TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq` for
+  shifting and exact-modulus formulas over `Icc 1 N` and shifted integer intervals
+  `Ioc M (M + N)`, `TauCeti.norm_sum_expTwoPiI_le`, the bound
   `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its form `TauCeti.norm_sum_Ioc_expTwoPiI_le`
   over an interval `A < m ≤ B`, and `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`, the capped
   sine-denominator bound `min N (sin (π k.val / q))⁻¹` for nonzero frequencies `k : ZMod q`.
@@ -388,7 +389,9 @@ theorem ite_min_inv_distInt_le_of_le {x Y Y' : ℝ} (h : Y ≤ Y') :
   split_ifs
   exacts [h, min_le_min_right _ h]
 
-private theorem norm_sum_Ioc_expTwoPiI_shift (M : ℤ) (N : ℕ) (β : ℝ) :
+/-- Shifting the interval `Ioc M (M + N)` to `Icc 1 N` leaves the modulus of a geometric
+exponential sum unchanged for every frequency `β : ℝ`. -/
+theorem norm_sum_Ioc_expTwoPiI_shift (M : ℤ) (N : ℕ) (β : ℝ) :
     ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
       ‖∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β)‖ := by
   rw [Finset.sum_Ioc_int_add_eq_sum_Icc]
@@ -401,21 +404,16 @@ theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
     ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ ≤
       if distInt β = 0 then ((B - A : ℕ) : ℝ)
       else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
-  by_cases hAB : A ≤ B
-  · have hcast : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
-        ∑ n ∈ Finset.Ioc (A : ℤ) ((A : ℤ) + (B - A : ℕ)), expTwoPiI (n * β) := by
-      have hI : Finset.Ioc (A : ℤ) ((A : ℤ) + (B - A : ℕ)) =
-          (Finset.Ioc A B).map Nat.castEmbedding := by
-        ext n
-        simp only [Finset.mem_Ioc, Finset.mem_map, Nat.castEmbedding_apply]
-        exact ⟨fun hn ↦ ⟨n.toNat, by omega, by omega⟩, fun ⟨m, hm, hmn⟩ ↦ by omega⟩
-      rw [hI, Finset.sum_map]
-      simp
-    rw [hcast, norm_sum_Ioc_expTwoPiI_shift]
-    exact norm_sum_expTwoPiI_le _ β
-  · have hle : B ≤ A := Nat.le_of_not_ge hAB
-    rw [Finset.Ioc_eq_empty_of_le hle, Finset.sum_empty, norm_zero, Nat.sub_eq_zero_of_le hle]
-    split_ifs <;> simp [distInt_nonneg]
+  have hshift : ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ =
+      ‖∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β)‖ := by
+    rw [Finset.sum_Ioc_eq_sum_range]
+    conv_rhs => rw [← zero_add 1, Finset.Icc_add_one_left_eq_Ioc, Finset.sum_Ioc_eq_sum_range]
+    simpa only [Nat.sub_zero, zero_add, Nat.add_assoc A 1, Nat.add_comm A (1 + _),
+      Nat.cast_add, add_mul] using
+      norm_sum_expTwoPiI_add_const (Finset.range (B - A))
+        (fun i ↦ ((1 + i : ℕ) : ℝ) * β) (A * β)
+  rw [hshift]
+  exact norm_sum_expTwoPiI_le _ β
 
 /-- Exact modulus of a shifted geometric sum off the integers: for `M : ℤ`, `N : ℕ`, and `β : ℝ`
 with `distInt β ≠ 0`, `‖∑ n ∈ Ioc M (M + N), e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/

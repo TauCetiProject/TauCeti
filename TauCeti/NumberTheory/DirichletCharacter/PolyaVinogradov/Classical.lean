@@ -10,8 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Pi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
@@ -178,34 +177,11 @@ theorem norm_intervalSum_lt_of_ne_one {q : ℕ} [NeZero q] (χ : DirichletCharac
         (2 / π * Real.sqrt χ.conductor * Real.log (4 * χ.conductor / π)) :=
   (norm_intervalSum_le_maxIntervalSum hχ M N).trans_lt (χ.maxIntervalSum_lt_of_ne_one hχ)
 
-private lemma two_div_pi_mul_log_four_mul_div_pi_le_log {x : ℝ} (hx : 3 ≤ x) :
-    2 / π * Real.log (4 * x / π) ≤ Real.log x := by
-  have hxpos : 0 < x := by linarith
-  have hlog_eq : Real.log (4 * x / π) = Real.log x + Real.log (4 / π) := by
-    rw [show (4 * x / π : ℝ) = x * (4 / π) by ring, Real.log_mul hxpos.ne' (by positivity)]
-  have hlogx : 1.09 ≤ Real.log x :=
-    ((by norm_num : (1.09 : ℝ) < 1.0986122885).trans Real.log_three_gt_d9).le.trans
-      (Real.log_le_log (by norm_num) hx)
-  have hlog_pi : Real.log (4 / π) ≤ 4 / π - 1 :=
-    Real.log_le_sub_one_of_pos (div_pos (by norm_num) Real.pi_pos)
-  have hpi_gt : 3.1415 < π := Real.pi_gt_d4
-  have h4pi : 4 / π ≤ 4 / 3.1415 := by gcongr
-  have h1 : 2 * Real.log (4 / π) ≤ (π - 2) * Real.log x := by
-    have h1b : (π - 2) * 1.09 ≤ (π - 2) * Real.log x :=
-      mul_le_mul_of_nonneg_left hlogx (by linarith)
-    linarith
-  rw [hlog_eq, div_mul_eq_mul_div, div_le_iff₀ Real.pi_pos]
-  linarith
-
 /-- Every interval sum of a primitive character modulo `q ≥ 2` has norm strictly less than
 `√q * log q` (note that no primitive character exists modulo `2`, so `q ≥ 3`). -/
 theorem norm_intervalSum_lt_sqrt_mul_log_of_isPrimitive {q : ℕ} (χ : DirichletCharacter ℂ q)
     (hχ : χ.IsPrimitive) (hq : 2 ≤ q) (M : ℤ) (N : ℕ) :
     ‖χ.intervalSum M N‖ < Real.sqrt q * Real.log q := by
-  have : NeZero q := ⟨by omega⟩
-  have hq3 : 3 ≤ q := χ.three_le_level_of_ne_one fun h ↦ by
-    have h1 : q = 1 := hχ.eq_one_iff.mp h
-    omega
   calc
     ‖χ.intervalSum M N‖
       < 2 / π * Real.sqrt q * Real.log (4 * q / π) :=
@@ -213,7 +189,7 @@ theorem norm_intervalSum_lt_sqrt_mul_log_of_isPrimitive {q : ℕ} (χ : Dirichle
     _ = Real.sqrt q * (2 / π * Real.log (4 * q / π)) := by ring
     _ ≤ Real.sqrt q * Real.log q :=
         mul_le_mul_of_nonneg_left
-          (two_div_pi_mul_log_four_mul_div_pi_le_log (by exact_mod_cast hq3))
+          (Real.two_div_pi_mul_log_four_mul_div_pi_le_log (by exact_mod_cast hq))
           (Real.sqrt_nonneg _)
 
 /-- The maximal interval sum of a primitive character modulo `q ≥ 2` is strictly less than
