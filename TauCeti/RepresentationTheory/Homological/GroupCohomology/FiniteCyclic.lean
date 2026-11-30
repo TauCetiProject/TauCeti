@@ -529,8 +529,7 @@ theorem carryCocycle_apply_pow (x : LinearMap.ker (applyAsHom A g - 𝟙 A).hom.
     {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
     (carryCocycle A g hg x : G × G → A) (g ^ i, g ^ j) = if orderOf g ≤ i + j then x.val else 0
         := by
-  rw [carryCocycle_apply, cyclicLog_pow, cyclicLog_pow, Nat.mod_eq_of_lt hi,
-    Nat.mod_eq_of_lt hj]
+  rw [coe_carryCocycle, TauCeti.cyclicAddCarry_pow hg x.val hi hj]
 
 end CarryCocycle
 

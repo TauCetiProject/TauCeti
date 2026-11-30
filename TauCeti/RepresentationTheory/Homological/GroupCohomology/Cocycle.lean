@@ -27,8 +27,16 @@ representation:
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
+* `TauCeti.GroupCohomology.d0`, `TauCeti.GroupCohomology.d1`, `TauCeti.GroupCohomology.d2`:
+  the inhomogeneous differentials on unbundled cochains (`M →+ (G → M)`, `(G → M) →+ (G × G → M)`,
+  `(G × G → M) →+ (G × G × G → M)`), together with `d1_comp_d0`, `d2_comp_d1`, and their
+  identifications with `groupCohomology.IsCocycle₁` and `groupCohomology.IsCocycle₂`.
 * `groupCohomology.IsCocycle₁.add` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
   are closed under addition, and `1`-coboundaries are `1`-cocycles, for a distributive action.
+* `groupCohomology.IsCocycle₂.add`, `groupCohomology.IsCocycle₂.neg`,
+  `groupCohomology.IsCocycle₂.sub`, and `groupCohomology.IsCoboundary₂.isCocycle₂`: `2`-cocycles
+  are closed under addition, negation, and subtraction, and `2`-coboundaries are `2`-cocycles, for
+  a distributive scalar multiplication.
 * `groupCohomology.zeroLocus`: the zero locus `{g | f g = 0}` is a subgroup of `G`, for any group
   action (not necessarily distributive) admitting the cocycle. As a set it is `f ⁻¹' {0}`
   (`groupCohomology.coe_zeroLocus`). `GroupCohomology/Cocycle/Topology.lean` shows it is closed
@@ -72,7 +80,147 @@ transgression, and the cyclic-group facts in its first and second cohomology com
 
 public section
 
-universe u w
+universe u v w
+
+namespace TauCeti.GroupCohomology
+
+section Degree0
+
+/-! Degree `0` needs nothing of `G` but a distributive scalar action. -/
+
+variable (G : Type u) (M : Type v) [AddCommGroup M] [DistribSMul G M]
+
+/-- The degree-`0` differential `(d⁰ m) g = g • m - m`. -/
+@[expose]
+def d0 : M →+ (G → M) where
+  toFun m := fun g => g • m - m
+  map_zero' := by ext g; simp
+  map_add' m m' := by ext g; simp only [Pi.add_apply, smul_add]; abel
+
+variable {G M}
+
+/-- The defining formula for `d⁰`. -/
+@[simp]
+theorem d0_apply (m : M) (g : G) : d0 G M m g = g • m - m := (rfl)
+
+/-- An equivariant additive map commutes with the degree-`0` differential. -/
+theorem map_d0_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
+    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (m : M) (g : G) :
+    φ (d0 G M m g) = d0 G N (φ m) g := by
+  simp only [d0_apply, map_sub, hφ]
+
+end Degree0
+
+section CocycleConditions
+
+/-! The higher differentials and the cocycle conditions they cut out need a multiplication on `G`
+and no more, which is the level at which Mathlib states `groupCohomology.IsCocycle₁` and
+`IsCocycle₂`. -/
+
+variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
+
+/-- The degree-`1` differential `(d¹ f) (g, h) = g • f h - f (g * h) + f g`. -/
+@[expose]
+def d1 : (G → M) →+ (G × G → M) where
+  toFun f := fun q => q.1 • f q.2 - f (q.1 * q.2) + f q.1
+  map_zero' := by ext q; simp
+  map_add' f f' := by ext q; simp only [Pi.add_apply, smul_add]; abel
+
+/-- The degree-`2` differential
+`(d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h)`. -/
+@[expose]
+def d2 : (G × G → M) →+ (G × G × G → M) where
+  toFun f := fun q => q.1 • f (q.2.1, q.2.2) - f (q.1 * q.2.1, q.2.2) + f (q.1, q.2.1 * q.2.2)
+    - f (q.1, q.2.1)
+  map_zero' := by ext q; simp
+  map_add' f f' := by ext q; simp only [Pi.add_apply, smul_add]; abel
+
+variable {G M}
+
+/-- The defining formula for `d¹`. -/
+@[simp]
+theorem d1_apply (f : G → M) (g h : G) : d1 G M f (g, h) = g • f h - f (g * h) + f g := (rfl)
+
+/-- An equivariant additive map commutes with the degree-`1` differential. -/
+theorem map_d1_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
+    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (f : G → M) (g h : G) :
+    φ (d1 G M f (g, h)) = d1 G N (fun x => φ (f x)) (g, h) := by
+  simp only [d1_apply, map_add, map_sub, hφ]
+
+/-- The defining formula for `d²`. -/
+@[simp]
+theorem d2_apply (f : G × G → M) (g h j : G) :
+    d2 G M f (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h) := (rfl)
+
+/-- A `1`-cochain is killed by `d¹` exactly when it is a `1`-cocycle. -/
+@[simp]
+theorem d1_apply_eq_zero_iff {f : G → M} :
+    d1 G M f = 0 ↔ _root_.groupCohomology.IsCocycle₁ f := by
+  simp only [funext_iff, Prod.forall, _root_.groupCohomology.IsCocycle₁, d1_apply, Pi.zero_apply]
+  exact forall₂_congr fun g h => by rw [sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+
+/-- A `2`-cochain is killed by `d²` exactly when it is a `2`-cocycle. -/
+@[simp]
+theorem d2_apply_eq_zero_iff {f : G × G → M} :
+    d2 G M f = 0 ↔ _root_.groupCohomology.IsCocycle₂ f := by
+  simp only [funext_iff, Prod.forall, _root_.groupCohomology.IsCocycle₂, d2_apply, Pi.zero_apply]
+  refine forall₃_congr fun g h j => ?_
+  rw [← sub_eq_zero (a := f (g * h, j) + f (g, h)), ← neg_eq_zero]
+  exact Eq.congr_left (by abel)
+
+end CocycleConditions
+
+section ComplexDegreeZero
+
+/-! `d¹ ∘ d⁰ = 0` needs only an associative scalar action, without a unit or associativity
+of the multiplication on `G`. -/
+
+variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
+  [IsScalarTower G G M]
+
+/-- `d¹ ∘ d⁰ = 0`. -/
+theorem d1_comp_d0 : (d1 G M).comp (d0 G M) = 0 := by
+  refine AddMonoidHom.ext fun m => funext fun q => ?_
+  obtain ⟨g, h⟩ := q
+  simp only [AddMonoidHom.coe_comp, Function.comp_apply, d1_apply, d0_apply,
+    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
+  abel
+
+variable {G M}
+
+/-- `d¹ ∘ d⁰ = 0`, evaluated at a `0`-cochain. -/
+@[simp]
+theorem d1_comp_d0_apply (m : M) : d1 G M (d0 G M m) = 0 :=
+  DFunLike.congr_fun (d1_comp_d0 G M) m
+
+end ComplexDegreeZero
+
+section ComplexDegreeOne
+
+/-! `d² ∘ d¹ = 0` additionally needs associativity of the multiplication on `G`. -/
+
+variable (G : Type u) [Semigroup G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
+  [IsScalarTower G G M]
+
+/-- `d² ∘ d¹ = 0`. -/
+theorem d2_comp_d1 : (d2 G M).comp (d1 G M) = 0 := by
+  refine AddMonoidHom.ext fun f => funext fun q => ?_
+  obtain ⟨g, h, j⟩ := q
+  simp only [AddMonoidHom.coe_comp, Function.comp_apply, d2_apply, d1_apply,
+    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
+    mul_assoc]
+  abel
+
+variable {G M}
+
+/-- `d² ∘ d¹ = 0`, evaluated at a `1`-cochain. -/
+@[simp]
+theorem d2_comp_d1_apply (f : G → M) : d2 G M (d1 G M f) = 0 :=
+  DFunLike.congr_fun (d2_comp_d1 G M) f
+
+end ComplexDegreeOne
+
+end TauCeti.GroupCohomology
 
 namespace groupCohomology
 
@@ -125,6 +273,34 @@ theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
   intro g h
   rw [← hx, ← hx, ← hx, smul_sub, mul_smul]
   abel
+
+/-- The sum of two `2`-cocycles is a `2`-cocycle. -/
+theorem IsCocycle₂.add {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f f' : G × G → M}
+    (hf : IsCocycle₂ f) (hf' : IsCocycle₂ f') : IsCocycle₂ (f + f') := by
+  rw [← TauCeti.GroupCohomology.d2_apply_eq_zero_iff] at hf hf' ⊢
+  rw [map_add, hf, hf', zero_add]
+
+/-- The negation of a `2`-cocycle is a `2`-cocycle. -/
+theorem IsCocycle₂.neg {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f : G × G → M}
+    (hf : IsCocycle₂ f) : IsCocycle₂ (-f) := by
+  rw [← TauCeti.GroupCohomology.d2_apply_eq_zero_iff] at hf ⊢
+  rw [map_neg, hf, neg_zero]
+
+/-- The difference of two `2`-cocycles is a `2`-cocycle. -/
+theorem IsCocycle₂.sub {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f f' : G × G → M}
+    (hf : IsCocycle₂ f) (hf' : IsCocycle₂ f') : IsCocycle₂ (f - f') := by
+  rw [← TauCeti.GroupCohomology.d2_apply_eq_zero_iff] at hf hf' ⊢
+  rw [map_sub, hf, hf', sub_zero]
+
+/-- A `2`-coboundary `(g, h) ↦ g • c h - c (g * h) + c g` is a `2`-cocycle. -/
+theorem IsCoboundary₂.isCocycle₂ {G M : Type*} [Semigroup G] [AddCommGroup M]
+    [DistribSMul G M] [IsScalarTower G G M] {f : G × G → M} (hf : IsCoboundary₂ f) :
+    IsCocycle₂ f := by
+  obtain ⟨c, hc⟩ := hf
+  have hcf : TauCeti.GroupCohomology.d1 G M c = f := funext fun ⟨g, h⟩ ↦ hc g h
+  rw [← hcf]
+  exact TauCeti.GroupCohomology.d2_apply_eq_zero_iff.1
+    (TauCeti.GroupCohomology.d2_comp_d1_apply c)
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
 
@@ -332,7 +508,7 @@ theorem apply_mem_span_range_of_cocycle {σ : G → Module.End O M} {z : G → M
 
 end Span
 
-open groupCohomology
+open _root_.groupCohomology
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
 
@@ -402,7 +578,7 @@ theorem sum_smul_apply_eq_zero_of_isCocycle₁ [SMul G M] [Fintype G] {f : G →
 
 omit [MulAction G M] in
 /-- The sum over the first argument of a `2`-cocycle on a finite group is `G`-invariant. -/
-theorem smul_sum_apply_eq_of_isCocycle₂ [DistribMulAction G M] [Fintype G] (g : G)
+theorem smul_sum_apply_eq_of_isCocycle₂ [DistribSMul G M] [Fintype G] (g : G)
     {f : G × G → M} (hf : IsCocycle₂ f) (y : G) :
     y • ∑ x : G, f (x, g) = ∑ x : G, f (x, g) := by
   calc

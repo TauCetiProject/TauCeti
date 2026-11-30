@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Cocycle
 public import TauCeti.Algebra.CrossedProduct.Cohomologous
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry.Representative

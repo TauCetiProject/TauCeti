@@ -213,7 +213,7 @@ values in `Lˣ` whose values at `(gⁱ, gʲ)`, for `0 ≤ i, j < n` with `n` the
 `i + j ≥ n` and `1` otherwise represents `cyclicClass hg a`. -/
 theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)) (a : Kˣ)
     (hz : ∀ i j, i < orderOf g → j < orderOf g →
-      Additive.toMul (z (g ^ i, g ^ j)) =
+      (Rep.toAdditive (z (g ^ i, g ^ j))).toMul =
         if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1) :
     H2π _ z = cyclicClass hg (Additive.ofMul a) := by
   classical
@@ -229,9 +229,7 @@ theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃�
   rw [Finset.mem_range] at hi hj
   apply Rep.toAdditive.injective
   apply Additive.toMul.injective
-  rw [toMul_carryCocycle_unitsToFixedUnits hg a hi hj, ← hz i j hi hj]
-  -- `Rep.toAdditive` is definitionally `AddEquiv.refl _`.
-  rfl
+  exact (hz i j hi hj).trans (toMul_carryCocycle_unitsToFixedUnits hg a hi hj).symm
 
 /-- **The class of `a` has a carry representative**: some `2`-cocycle of `Aut_K(L)` with values in
 `Lˣ` represents `cyclicClass hg a` and takes the value `a` at `(gⁱ, gʲ)` if `i + j ≥ n` and `1`
@@ -239,19 +237,18 @@ otherwise, for `0 ≤ i, j < n` with `n` the order of `g`. -/
 theorem exists_H2π_eq_cyclicClass (a : Kˣ) :
     ∃ z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ),
       H2π _ z = cyclicClass hg (Additive.ofMul a) ∧ ∀ i j, i < orderOf g → j < orderOf g →
-        Additive.toMul (z (g ^ i, g ^ j)) =
+        (Rep.toAdditive (z (g ^ i, g ^ j))).toMul =
           if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := by
   classical
   have := isCyclic_of_forall_mem_zpowers hg
   let := IsCyclic.commGroup (α := L ≃ₐ[K] L)
   have hz : ∀ i j, i < orderOf g → j < orderOf g →
-      Additive.toMul ((carryCocycle (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg
+      (Rep.toAdditive ((carryCocycle (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg
         (unitsToFixedUnits g (Additive.ofMul a)) :
-          (L ≃ₐ[K] L) × (L ≃ₐ[K] L) → Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) (g ^ i, g ^ j)) =
+          (L ≃ₐ[K] L) × (L ≃ₐ[K] L) → Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)
+          (g ^ i, g ^ j))).toMul =
         if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 :=
-    fun i j hi hj ↦
-      -- `Rep.toAdditive` is definitionally `AddEquiv.refl _`.
-      toMul_carryCocycle_unitsToFixedUnits hg a hi hj
+    fun i j hi hj ↦ toMul_carryCocycle_unitsToFixedUnits hg a hi hj
   exact ⟨_, H2π_eq_cyclicClass hg _ a hz, hz⟩
 
 end Finite

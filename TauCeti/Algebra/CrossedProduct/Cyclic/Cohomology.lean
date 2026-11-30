@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Cocycle
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 
@@ -60,9 +60,7 @@ theorem cohomologyClass_cyclic (a : Kˣ) :
     (cyclic hg a).cohomologyClass = cyclicClass hg (Additive.ofMul a) := by
   rw [cohomologyClass_def]
   exact H2π_eq_cyclicClass hg _ a fun i j hi hj ↦ by
-    simp only [coe_toCocycles₂, cyclic_toFun_pow hg a hi hj]
-    -- `Rep.ofMulDistribMulAction _ Lˣ` is definitionally `Additive Lˣ`, so `toMul_ofMul` applies.
-    exact toMul_ofMul _
+    rw [toMul_toAdditive_toCocycles₂, cyclic_toFun_pow hg a hi hj]
 
 end Finite
 

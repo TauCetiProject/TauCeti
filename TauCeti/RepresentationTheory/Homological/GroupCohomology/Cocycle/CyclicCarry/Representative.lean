@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
-import Mathlib.Tactic.Abel
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -84,13 +83,10 @@ theorem isCoboundary₂_of_sum_eq_sum_smul [DistribMulAction G M] (g : G)
     rw [one_mul, one_smul, hc1, groupCohomology.map_one_fst_of_isCocycle₂ hf g] at h
     simpa using h
   refine ⟨c, fun x y ↦ ?_⟩
-  have hcob : groupCohomology.IsCocycle₂ (fun p : G × G ↦ p.1 • c p.2 - c (p.1 * p.2) + c p.1) :=
-    fun p q r ↦ by
-      simp only [smul_sub, smul_add, ← mul_smul, mul_assoc]
-      abel
+  have hcob : groupCohomology.IsCocycle₂ (TauCeti.GroupCohomology.d1 G M c) :=
+    groupCohomology.IsCoboundary₂.isCocycle₂ ⟨c, fun _ _ ↦ rfl⟩
   exact congrFun (isCocycle₂_ext_of_forall_mem_zpowers g hg hcob hf fun z ↦ by
-    dsimp only
-    rw [hcg, hrec z]
+    rw [TauCeti.GroupCohomology.d1_apply, hcg, hrec z]
     abel) (x, y)
 
 end Representative
@@ -115,20 +111,15 @@ theorem exists_isCoboundary₂_sub_cyclicAddCarry [AddCommGroup M] [DistribMulAc
       rw [Fintype.sum_eq_single 1 fun x hx ↦ absurd (htriv x) hx,
         Fintype.sum_eq_single 1 (fun x hx ↦ absurd (htriv x) hx), hg1, one_smul]
     refine ⟨0, fun _ ↦ smul_zero _, ?_⟩
-    have hzero : cyclicAddCarry g hg (0 : M) = 0 := by ext p; simp [cyclicAddCarry_apply]
-    rw [hzero, sub_zero]
+    rw [cyclicAddCarry_zero, sub_zero]
     exact isCoboundary₂_of_sum_eq_sum_smul g hg hf hsum
   · have hn' : 1 < orderOf g := by have := orderOf_pos g; omega
     let a : M := ∑ x : G, f (x, g)
     have ha : ∀ x : G, x • a = a := smul_sum_apply_eq_of_isCocycle₂ g hf
-    refine ⟨a, ha, isCoboundary₂_of_sum_eq_sum_smul g hg (b := 0) ?_ ?_⟩
-    · intro x y z
-      have h1 := hf x y z
-      have h2 := isCocycle₂_cyclicAddCarry hg ha x y z
-      simp only [Pi.sub_apply, smul_sub]
-      rw [sub_add_sub_comm, sub_add_sub_comm, h1, h2]
-    · simp only [Pi.sub_apply, Finset.sum_sub_distrib, sum_cyclicAddCarry hg hn' a,
-        smul_zero, Finset.sum_const_zero, a, sub_self]
+    refine ⟨a, ha, isCoboundary₂_of_sum_eq_sum_smul g hg (b := 0)
+      (hf.sub (isCocycle₂_cyclicAddCarry hg ha)) ?_⟩
+    simp only [Pi.sub_apply, Finset.sum_sub_distrib, sum_cyclicAddCarry hg hn' a,
+      smul_zero, Finset.sum_const_zero, a, sub_self]
 
 /-- **Every multiplicative `2`-cocycle on a finite cyclic group is cohomologous to a cyclic carry
 cocycle.** -/
@@ -140,16 +131,15 @@ theorem exists_isMulCoboundary₂_cyclicCarry_div [CommGroup M] [MulDistribMulAc
   have hf' : groupCohomology.IsCocycle₂ f' := fun x y z ↦
     congrArg Additive.ofMul (hf x y z)
   obtain ⟨a', ha', c, hc⟩ := exists_isCoboundary₂_sub_cyclicAddCarry hg hf'
+  have hc' : TauCeti.GroupCohomology.d1 G (Additive M) c = f' - cyclicAddCarry g hg a' :=
+    funext fun ⟨x, y⟩ ↦ hc x y
+  have hadd : TauCeti.GroupCohomology.d1 G (Additive M) (-c) = cyclicAddCarry g hg a' - f' := by
+    rw [map_neg, hc', neg_sub]
   refine ⟨Additive.toMul a', congrArg Additive.toMul (ha' g), fun x ↦ Additive.toMul (-c x),
     fun x y ↦ ?_⟩
-  have hadd : x • (-c y) - (-c (x * y)) + (-c x) =
-      cyclicAddCarry g hg a' (x, y) - f' (x, y) := by
-    have h : -(x • c y - c (x * y) + c x) = cyclicAddCarry g hg a' (x, y) - f' (x, y) := by
-      rw [hc x y, Pi.sub_apply, neg_sub]
-    rw [← h, smul_neg]
-    abel
-  have hmul := congrArg Additive.toMul hadd
-  simpa only [f', cyclicCarry_eq_toMul_cyclicAddCarry, ofMul_toMul, toMul_add, toMul_sub,
+  have hmul := congrArg Additive.toMul (congrFun hadd (x, y))
+  simpa only [f', TauCeti.GroupCohomology.d1_apply, Pi.sub_apply, Pi.neg_apply,
+    cyclicCarry_eq_toMul_cyclicAddCarry, ofMul_toMul, toMul_add, toMul_sub,
     Additive.toMul_smul, toMul_ofMul] using hmul
 
 end ExistsRepresentative

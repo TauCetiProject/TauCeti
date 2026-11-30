@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
-import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Unbundled carry functions of a finite cyclic group
@@ -43,6 +41,20 @@ theorem cyclicAddCarry_apply [Zero M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpower
       if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 0 :=
   (rfl)
 
+/-- Evaluation of `TauCeti.cyclicAddCarry` on reduced powers `(g ^ i, g ^ j)`. -/
+@[simp]
+theorem cyclicAddCarry_pow [Zero M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (a : M)
+    {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
+    cyclicAddCarry g hg a (g ^ i, g ^ j) = if orderOf g ≤ i + j then a else 0 := by
+  simp [cyclicAddCarry_apply, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj]
+
+/-- The additive carry function of `0` is `0`. -/
+@[simp]
+theorem cyclicAddCarry_zero [Zero M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) :
+    cyclicAddCarry g hg (0 : M) = 0 := by
+  ext p
+  simp [cyclicAddCarry_apply]
+
 /-- The additive carry function vanishes when its first argument is `1`. -/
 @[simp]
 theorem cyclicAddCarry_one_left [Zero M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (a : M)
@@ -68,14 +80,15 @@ theorem sum_cyclicAddCarry {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (hn : 
     (a : M) :
     ∑ x : G, cyclicAddCarry g hg a (x, g) = a := by
   rw [Fintype.sum_eq_single (g ^ (orderOf g - 1))]
-  · rw [cyclicAddCarry_apply, cyclicLog_self g hg hn, cyclicLog_pow,
-      Nat.mod_eq_of_lt (by omega), ite_eq_left (by omega)]
+  · have h := cyclicAddCarry_pow hg a (show orderOf g - 1 < orderOf g by omega) hn
+    simpa only [pow_one, Nat.sub_add_cancel hn.le, le_refl, ↓reduceIte] using h
   · intro x hx
-    rw [cyclicAddCarry_apply, cyclicLog_self g hg hn]
+    have h := cyclicAddCarry_pow hg a (cyclicLog_lt g hg x) hn
+    rw [pow_cyclicLog, pow_one] at h
+    rw [h]
     split_ifs with hcarry
     · exfalso
       apply hx
-      dsimp only at hcarry
       have hlogx : cyclicLog g hg x = orderOf g - 1 := by
         have := cyclicLog_lt g hg x; omega
       rw [← pow_cyclicLog g hg x, hlogx]
@@ -107,6 +120,21 @@ theorem cyclicCarry_apply [One M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
     cyclicCarry g hg a p =
       if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 1 := by
   simp [cyclicCarry_eq_toMul_cyclicAddCarry, apply_ite Additive.toMul]
+
+/-- Evaluation of `TauCeti.cyclicCarry` on reduced powers `(g ^ i, g ^ j)`. -/
+@[simp]
+theorem cyclicCarry_pow [One M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (a : M)
+    {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
+    cyclicCarry g hg a (g ^ i, g ^ j) = if orderOf g ≤ i + j then a else 1 := by
+  rw [cyclicCarry_eq_toMul_cyclicAddCarry, cyclicAddCarry_pow hg (Additive.ofMul a) hi hj,
+    apply_ite Additive.toMul, toMul_ofMul, toMul_zero]
+
+/-- The multiplicative carry function of `1` is `1`. -/
+@[simp]
+theorem cyclicCarry_one [One M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) :
+    cyclicCarry g hg (1 : M) = 1 := by
+  ext p
+  simp [cyclicCarry_apply]
 
 /-- The multiplicative carry function is `1` when its first argument is `1`. -/
 @[simp]

@@ -76,6 +76,11 @@ theorem coe_toCocycles₂ :
     ⇑z.toCocycles₂ = fun p : (L ≃ₐ[K] L) × (L ≃ₐ[K] L) => Additive.ofMul (z.toFun p.1 p.2) :=
   (rfl)
 
+/-- Reading `z.toCocycles₂` through `Rep.toAdditive` and `Additive.toMul` recovers `z.toFun`. -/
+theorem toMul_toAdditive_toCocycles₂ (p : (L ≃ₐ[K] L) × (L ≃ₐ[K] L)) :
+    (Rep.toAdditive (z.toCocycles₂ p)).toMul = z.toFun p.1 p.2 :=
+  (congrArg Additive.toMul (Rep.toAdditive.apply_symm_apply _)).trans (toMul_ofMul _)
+
 /-- The class in `H²(Aut_K(L), Lˣ)` represented by a crossed-product `2`-cocycle. -/
 noncomputable def cohomologyClass : H2 (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) :=
   H2π _ z.toCocycles₂

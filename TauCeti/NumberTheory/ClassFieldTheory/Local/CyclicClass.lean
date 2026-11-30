@@ -154,7 +154,7 @@ omit [FiniteDimensional K L] [IsGalois K L] in
 private lemma _root_.AlgHom.toMul_embeddedUnitsEquivInvariants_eq {g : L ≃ₐ[K] L} {a : Kˣ}
     (ι : L →ₐ[K] SeparableClosure K)
     (z : groupCohomology.cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ))
-    {p q : ℕ} (hzpq : Additive.toMul (z (g ^ p, g ^ q)) =
+    {p q : ℕ} (hzpq : (Rep.toAdditive (z (g ^ p, g ^ q))).toMul =
       if finrank K L ≤ p + q then Units.map (algebraMap K L : K →* L) a else 1) :
     ((Additive.toMul (embeddedUnitsEquivInvariants K L ι
       (Rep.toAdditive (z (g ^ p, g ^ q))) : UnitsCoeff K) : (SeparableClosure K)ˣ) :
