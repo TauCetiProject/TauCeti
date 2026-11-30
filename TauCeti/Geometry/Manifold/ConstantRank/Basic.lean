@@ -29,8 +29,8 @@ with the coordinate model spaces; it does not rely on implicit type-synonym conv
 The same holds for analytic maps between analytic manifolds over a complete nontrivially normed
 field of characteristic zero, such as `ℚ_p`, from a manifold modelled on a Banach space to one
 modelled on a finite-dimensional space:
-`ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_omega` gives analytic coordinates
-with analytic inverses, and `ContMDiffOn.exists_openPartialHomeomorph_apply_eq_iff_mem_ker_omega`
+`ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_of_omega` gives analytic coordinates
+with analytic inverses, and `ContMDiffOn.exists_openPartialHomeomorph_apply_eq_iff_mem_ker_of_omega`
 the analytic level set coordinates. Characteristic zero is essential: over a field of
 characteristic `p`, the map `z ↦ z ^ p` has derivative zero everywhere but is not locally
 constant.
@@ -281,7 +281,7 @@ zero, such as `ℚ_p`, modelled on a Banach space and on a finite-dimensional sp
 constant there), then `f` is its derivative at `x` in suitable analytic local coordinates centred
 at zero, with analytic inverses. The coordinate neighbourhood lies inside the prescribed open
 set. No separation or countability hypotheses on the manifolds are required. -/
-theorem ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_omega
+theorem ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_of_omega
     (hf : ContMDiffOn I J ω f U) (hU : IsOpen U) (hx : x ∈ U)
     (hrank : ∀ y ∈ U, TauCeti.mfderivRank I J f y ≤ TauCeti.mfderivRank I J f x) :
     ∃ (φ : OpenPartialHomeomorph M E) (ψ : OpenPartialHomeomorph N F),
@@ -308,7 +308,7 @@ theorem ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_omega
 map of constant rank over a complete field of characteristic zero is carried by an analytic
 coordinate chart, with analytic inverse, onto the kernel of the derivative, intersected with the
 chart target. -/
-theorem ContMDiffOn.exists_openPartialHomeomorph_apply_eq_iff_mem_ker_omega
+theorem ContMDiffOn.exists_openPartialHomeomorph_apply_eq_iff_mem_ker_of_omega
     (hf : ContMDiffOn I J ω f U) (hU : IsOpen U) (hx : x ∈ U)
     (hrank : ∀ y ∈ U, TauCeti.mfderivRank I J f y ≤ TauCeti.mfderivRank I J f x) :
     ∃ φ : OpenPartialHomeomorph M E,
@@ -318,7 +318,7 @@ theorem ContMDiffOn.exists_openPartialHomeomorph_apply_eq_iff_mem_ker_omega
       ∀ y ∈ φ.source, f y = f x ↔
         (tangentSpaceCastModel I x).symm (φ y) ∈ (mfderiv I J f x).ker := by
   obtain ⟨φ, ψ, hxφ, hφU, hφx, hφ, hφi, hψx, -, -, hmap, hlin⟩ :=
-    hf.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_omega hU hx hrank
+    hf.exists_openPartialHomeomorph_comp_eq_mfderiv_comp_of_omega hU hx hrank
   exact ⟨φ, hxφ, hφU, hφx, hφ, hφi,
     fun _ ↦ apply_eq_iff_mem_ker_of_comp_eq_mfderiv_comp hxφ hψx hmap hlin⟩
 
