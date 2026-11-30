@@ -28,6 +28,7 @@ Witt vector Frobenius automorphism `φ` on `W(A♭)`, the `n`-fold Frobenius-shi
   `TauCeti.WittVector.fontaineThetaPow_add_apply`,
   `TauCeti.WittVector.fontaineThetaPow_succ_apply`,
   `TauCeti.WittVector.fontaineThetaPow_succ_frobenius`,
+  `TauCeti.WittVector.fontaineThetaPow_one_frobenius`,
   `TauCeti.WittVector.fontaineThetaPow_add_frobenius_pow`,
   `TauCeti.WittVector.fontaineThetaPow_frobenius_pow`,
   `TauCeti.WittVector.fontaineThetaPow_comp_frobenius_pow`:
@@ -42,10 +43,13 @@ Witt vector Frobenius automorphism `φ` on `W(A♭)`, the `n`-fold Frobenius-shi
   `TauCeti.WittVector.frobenius_mem_ker_fontaineThetaPow_succ_iff`,
   `TauCeti.WittVector.ker_fontaineThetaPow`,
   `TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow`,
+  `TauCeti.WittVector.ker_fontaineThetaPow_one_eq_span_frobenius`,
   `TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow_iff`,
   `TauCeti.WittVector.frobenius_pow_dvd_iff_fontaineThetaPow_eq_zero`:
   `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, and `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`.
-* `TauCeti.WittVector.iInf_ker_fontaineThetaPow`,
+* `TauCeti.WittVector.coeff_zero_eq_zero_of_forall_fontaineThetaPow_eq_zero`,
+  `TauCeti.WittVector.mem_iInf_ker_fontaineThetaPow_of_natCast_mul`,
+  `TauCeti.WittVector.iInf_ker_fontaineThetaPow`,
   `TauCeti.WittVector.eq_zero_of_forall_fontaineThetaPow_eq_zero`:
   when `p ∈ nonZeroDivisors A`, `⋂_n ker θ_n = ⊥`.
 
@@ -84,7 +88,7 @@ theorem fontaineThetaPow_apply (n : ℕ) (x : 𝕎 A♭) :
 @[simp]
 theorem fontaineThetaPow_zero : fontaineThetaPow A p 0 = fontaineTheta A p := by
   ext x
-  rw [fontaineThetaPow_apply, pow_zero, ← RingAut.inv_apply, inv_one, RingAut.one_apply]
+  simp [fontaineThetaPow_apply, ← RingAut.inv_apply]
 
 /-- At `n = 1`, `θ_1(x) = θ(φ⁻¹ x)`. -/
 theorem fontaineThetaPow_one_apply (x : 𝕎 A♭) :
@@ -94,8 +98,7 @@ theorem fontaineThetaPow_one_apply (x : 𝕎 A♭) :
 /-- Additive shift formula `θ_{n+m}(x) = θ_n((φᵐ)⁻¹ x)`. -/
 theorem fontaineThetaPow_add_apply (n m : ℕ) (x : 𝕎 A♭) :
     fontaineThetaPow A p (n + m) x = fontaineThetaPow A p n ((frobeniusEquiv p A♭ ^ m).symm x) := by
-  rw [fontaineThetaPow_apply, fontaineThetaPow_apply, add_comm n m, ← RingAut.inv_apply, pow_add,
-    mul_inv_rev, RingAut.mul_apply, RingAut.inv_apply, RingAut.inv_apply]
+  simp [fontaineThetaPow_apply, add_comm n m, ← RingAut.inv_apply, pow_add, mul_inv_rev]
 
 /-- Step formula `θ_{n+1}(x) = θ_n(φ⁻¹ x)`. -/
 theorem fontaineThetaPow_succ_apply (n : ℕ) (x : 𝕎 A♭) :
@@ -108,6 +111,12 @@ theorem fontaineThetaPow_succ_frobenius (n : ℕ) (x : 𝕎 A♭) :
     fontaineThetaPow A p (n + 1) (frobenius x) = fontaineThetaPow A p n x := by
   rw [fontaineThetaPow_succ_apply, ← _root_.WittVector.frobeniusEquiv_apply,
     RingEquiv.symm_apply_apply]
+
+/-- At `n = 1`, `θ_1(φ x) = θ(x)`. -/
+@[simp]
+theorem fontaineThetaPow_one_frobenius (x : 𝕎 A♭) :
+    fontaineThetaPow A p 1 (frobenius x) = fontaineTheta A p x := by
+  rw [fontaineThetaPow_succ_frobenius, fontaineThetaPow_zero]
 
 /-- Shifting by `m` powers of Frobenius satisfies `θ_{n+m}(φᵐ x) = θ_n(x)`. -/
 @[simp]
@@ -176,28 +185,32 @@ theorem ker_fontaineThetaPow (n : ℕ) :
   rw [fontaineThetaPow, ← RingHom.comap_ker]
   exact Ideal.comap_symm (frobeniusEquiv p A♭ ^ n)
 
-/-- If `ker θ = (ξ)`, then `ker θ_n = (φⁿ(ξ))`. -/
-theorem ker_fontaineThetaPow_eq_span_frobenius_pow {ξ : 𝕎 A♭}
-    (h : RingHom.ker (fontaineTheta A p) = span {ξ}) (n : ℕ) :
-    RingHom.ker (fontaineThetaPow A p n) = span {(frobeniusEquiv p A♭ ^ n) ξ} := by
-  rw [ker_fontaineThetaPow, h, map_span, Set.image_singleton]
-  simp
-
 /-- `ker θ_n = (φⁿ(ξ))` if and only if `ker θ = (ξ)`. -/
 theorem ker_fontaineThetaPow_eq_span_frobenius_pow_iff (n : ℕ) {ξ : 𝕎 A♭} :
     RingHom.ker (fontaineThetaPow A p n) = span {(frobeniusEquiv p A♭ ^ n) ξ} ↔
       RingHom.ker (fontaineTheta A p) = span {ξ} := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ker_fontaineThetaPow_eq_span_frobenius_pow h n⟩
-  have hb : Function.Bijective (frobeniusEquiv p A♭ ^ n).toRingHom :=
-    (frobeniusEquiv p A♭ ^ n).bijective
-  rw [ker_fontaineThetaPow] at h
   have hspan : span {(frobeniusEquiv p A♭ ^ n) ξ} =
       (span {ξ}).map (frobeniusEquiv p A♭ ^ n).toRingHom := by
-    rw [map_span, Set.image_singleton]
-    simp
-  rw [hspan] at h
+    simp [map_span]
+  rw [ker_fontaineThetaPow, hspan]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  have hb : Function.Bijective (frobeniusEquiv p A♭ ^ n).toRingHom :=
+    (frobeniusEquiv p A♭ ^ n).bijective
   rw [← comap_map_of_bijective _ hb (I := RingHom.ker (fontaineTheta A p)), h,
     comap_map_of_bijective _ hb]
+
+/-- If `ker θ = (ξ)`, then `ker θ_n = (φⁿ(ξ))`. -/
+theorem ker_fontaineThetaPow_eq_span_frobenius_pow {ξ : 𝕎 A♭}
+    (h : RingHom.ker (fontaineTheta A p) = span {ξ}) (n : ℕ) :
+    RingHom.ker (fontaineThetaPow A p n) = span {(frobeniusEquiv p A♭ ^ n) ξ} :=
+  (ker_fontaineThetaPow_eq_span_frobenius_pow_iff n).mpr h
+
+/-- If `ker θ = (ξ)`, then `ker θ_1 = (φ(ξ))`. -/
+theorem ker_fontaineThetaPow_one_eq_span_frobenius {ξ : 𝕎 A♭}
+    (h : RingHom.ker (fontaineTheta A p) = span {ξ}) :
+    RingHom.ker (fontaineThetaPow A p 1) = span {frobenius ξ} := by
+  have h1 := ker_fontaineThetaPow_eq_span_frobenius_pow h 1
+  rwa [pow_one, WittVector.frobeniusEquiv_apply] at h1
 
 /-- If `ker θ = (ξ)`, then `φⁿ(ξ)` divides `a` if and only if `θ_n(a) = 0`. -/
 theorem frobenius_pow_dvd_iff_fontaineThetaPow_eq_zero {ξ : 𝕎 A♭}
@@ -205,22 +218,31 @@ theorem frobenius_pow_dvd_iff_fontaineThetaPow_eq_zero {ξ : 𝕎 A♭}
     (frobeniusEquiv p A♭ ^ n) ξ ∣ a ↔ fontaineThetaPow A p n a = 0 := by
   rw [← mem_span_singleton, ← ker_fontaineThetaPow_eq_span_frobenius_pow h n, RingHom.mem_ker]
 
+/-- If every `θ_n` kills `a`, then the zeroth Witt coordinate `a.coeff 0` vanishes. -/
+theorem coeff_zero_eq_zero_of_forall_fontaineThetaPow_eq_zero {a : 𝕎 A♭}
+    (h : ∀ n : ℕ, fontaineThetaPow A p n a = 0) : a.coeff 0 = 0 := by
+  -- `PreTilt A p` is definitionally `Perfection (ModP A p) p`, with coordinates `PreTilt.coeff`.
+  refine Perfection.ext fun n ↦ ?_
+  have hmk := mk_fontaineThetaPow_eq_coeff n a
+  rw [PreTilt.coeff_def, h n, map_zero] at hmk
+  exact hmk.symm.trans (map_zero _).symm
+
+/-- When `p` is a non-zero-divisor in `A`, `⋂_n ker θ_n` is `p`-saturated. -/
+theorem mem_iInf_ker_fontaineThetaPow_of_natCast_mul (hp : (p : A) ∈ nonZeroDivisors A)
+    {x : 𝕎 A♭} (hx : (p : 𝕎 A♭) * x ∈ ⨅ n : ℕ, RingHom.ker (fontaineThetaPow A p n)) :
+    x ∈ ⨅ n : ℕ, RingHom.ker (fontaineThetaPow A p n) :=
+  mem_iInf.mpr fun n ↦ by
+    have hpx := RingHom.mem_ker.mp (mem_iInf.mp hx n)
+    rw [map_mul, map_natCast] at hpx
+    exact RingHom.mem_ker.mpr (mem_nonZeroDivisors_iff_left.mp hp _ hpx)
+
 /-- When `p` is a non-zero-divisor in `A`, the kernels `ker θ_n` have trivial intersection. -/
 theorem iInf_ker_fontaineThetaPow (hp : (p : A) ∈ nonZeroDivisors A) :
-    (⨅ n : ℕ, RingHom.ker (fontaineThetaPow A p n)) = ⊥ := by
-  have hspan := eq_span_singleton_of_coeff_zero_dvd (p := p) (R := A♭) (0 : 𝕎 A♭)
-    (I := ⨅ n : ℕ, RingHom.ker (fontaineThetaPow A p n)) (zero_mem _)
-    (fun x hx ↦ mem_iInf.mpr fun n ↦ by
-      have hpx := RingHom.mem_ker.mp (mem_iInf.mp hx n)
-      rw [map_mul, map_natCast] at hpx
-      exact RingHom.mem_ker.mpr (mem_nonZeroDivisors_iff_left.mp hp _ hpx))
-    (fun x hx ↦ by
-      have hx0 : x.coeff 0 = 0 := Perfection.ext fun n ↦ by
-        have hmk := mk_fontaineThetaPow_eq_coeff n x
-        rw [PreTilt.coeff_def, RingHom.mem_ker.mp (mem_iInf.mp hx n), map_zero] at hmk
-        exact hmk.symm.trans (map_zero _).symm
-      rw [zero_coeff, hx0])
-  rw [hspan, span_singleton_eq_bot]
+    (⨅ n : ℕ, RingHom.ker (fontaineThetaPow A p n)) = ⊥ :=
+  eq_bot_of_coeff_zero_eq_zero (p := p)
+    (fun _ hx ↦ mem_iInf_ker_fontaineThetaPow_of_natCast_mul hp hx)
+    (fun _ hx ↦ coeff_zero_eq_zero_of_forall_fontaineThetaPow_eq_zero fun n ↦
+      RingHom.mem_ker.mp (mem_iInf.mp hx n))
 
 /-- An element of `W(A♭)` killed by every `θ_n` is zero whenever `p ∈ nonZeroDivisors A`. -/
 theorem eq_zero_of_forall_fontaineThetaPow_eq_zero (hp : (p : A) ∈ nonZeroDivisors A)

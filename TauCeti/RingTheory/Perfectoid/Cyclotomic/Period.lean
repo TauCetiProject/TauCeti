@@ -258,7 +258,7 @@ theorem fontaineTheta_xiTilde (ε : PreTilt A p) (hε : ε.untilt = 1) :
 theorem fontaineThetaPow_one_xiTilde (ε : PreTilt A p) :
     TauCeti.WittVector.fontaineThetaPow A p 1 (xiTilde p ε) = fontaineTheta A p (xi p ε) := by
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply,
-    TauCeti.WittVector.fontaineThetaPow_succ_frobenius, TauCeti.WittVector.fontaineThetaPow_zero]
+    TauCeti.WittVector.fontaineThetaPow_one_frobenius]
 
 /-- Primitivity makes `xiTilde` lie in the shifted Fontaine kernel. -/
 @[simp high]
@@ -383,9 +383,9 @@ theorem ker_fontaineThetaPow_one_eq_span_xiTilde (ε : PreTilt (𝒪[C]) p)
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
     RingHom.ker (TauCeti.WittVector.fontaineThetaPow (𝒪[C]) p 1) = Ideal.span {xiTilde p ε} := by
-  have h1 := TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow
-    (ker_fontaineTheta_eq_span_xi ε hε) 1
-  rwa [pow_one, ← xiTilde_eq] at h1
+  rw [xiTilde_eq, WittVector.frobeniusEquiv_apply]
+  exact TauCeti.WittVector.ker_fontaineThetaPow_one_eq_span_frobenius
+    (ker_fontaineTheta_eq_span_xi ε hε)
 
 end PerfectoidField
 

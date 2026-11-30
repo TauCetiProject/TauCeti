@@ -103,8 +103,7 @@ theorem fontaineThetaPow_one_cyclotomicMu (ε : A♭) :
 theorem fontaineThetaPow_one_cyclotomicXiTilde (ε : A♭) :
     fontaineThetaPow A p 1 (cyclotomicXiTilde p ε) =
       ∑ j ∈ Finset.range p, ((_root_.frobeniusEquiv A♭ p).symm ε).untilt ^ j := by
-  rw [← frobenius_cyclotomicXi, fontaineThetaPow_succ_frobenius, fontaineThetaPow_zero,
-    fontaineTheta_cyclotomicXi]
+  rw [← frobenius_cyclotomicXi, fontaineThetaPow_one_frobenius, fontaineTheta_cyclotomicXi]
 
 /-- If `ε♯ = 1`, then Fontaine's map kills `μ = [ε] - 1`. -/
 theorem fontaineTheta_cyclotomicMu_eq_zero {ε : A♭} (hε : ε.untilt = 1) :
@@ -155,9 +154,9 @@ theorem ker_fontaineThetaPow_one_eq_span_cyclotomicXiTilde {π : A}
     (hbij : Function.Bijective (TauCeti.frobeniusModPow p hdvd)) {ε : A♭}
     (hε : ∑ j ∈ Finset.range p, ((_root_.frobeniusEquiv A♭ p).symm ε).untilt ^ j = 0) :
     RingHom.ker (fontaineThetaPow A p 1) = span {cyclotomicXiTilde p ε} := by
-  have h1 := ker_fontaineThetaPow_eq_span_frobenius_pow
-    (ker_fontaineTheta_eq_span_cyclotomicXi hreg hbij hε) 1
-  rwa [pow_one, WittVector.frobeniusEquiv_apply, frobenius_cyclotomicXi] at h1
+  rw [← frobenius_cyclotomicXi]
+  exact ker_fontaineThetaPow_one_eq_span_frobenius
+    (ker_fontaineTheta_eq_span_cyclotomicXi hreg hbij hε)
 
 end TauCeti.WittVector
 
@@ -191,8 +190,8 @@ theorem ker_fontaineThetaPow_one_eq_span_cyclotomicXiTilde
     (hε : ∑ j ∈ Finset.range p,
       ((_root_.frobeniusEquiv (PreTilt Rplus p) p).symm ε).untilt ^ j = 0) :
     RingHom.ker (fontaineThetaPow Rplus p 1) = span {cyclotomicXiTilde p ε} := by
-  have h1 := ker_fontaineThetaPow_eq_span_frobenius_pow
-    (hplus.ker_fontaineTheta_eq_span_cyclotomicXi hε) 1
-  rwa [pow_one, WittVector.frobeniusEquiv_apply, frobenius_cyclotomicXi] at h1
+  rw [← frobenius_cyclotomicXi]
+  exact ker_fontaineThetaPow_one_eq_span_frobenius
+    (hplus.ker_fontaineTheta_eq_span_cyclotomicXi hε)
 
 end TauCeti.Huber.IsRingOfIntegralElements
