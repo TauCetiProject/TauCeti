@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Algebra.Algebra.Spectrum
-import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 
 /-!
 # The resolvent in the continuous functional calculus

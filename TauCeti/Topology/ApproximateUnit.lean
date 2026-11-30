@@ -32,7 +32,9 @@ every `c`, then `x = y`). This nondegeneracy is what makes double centralizers o
 an approximate unit behave like multipliers.
 
 Taking adjoints along an eventually self-adjoint family turns a right approximate unit for `z`
-into a left approximate unit for `star z`, `TauCeti.tendsto_mul_star_of_tendsto_mul`.
+into a left approximate unit for `star z`, `TauCeti.tendsto_mul_star_of_tendsto_mul`. And composing
+an asymptotically central family with a surjective nonunital ring homomorphism continuous at `0`
+preserves asymptotic centrality (`TauCeti.tendsto_commutator_map_of_surjective`).
 -/
 
 public section
@@ -96,6 +98,8 @@ end Filter.IsApproximateUnit
 
 namespace TauCeti
 
+section
+
 variable {α : Type*} [TopologicalSpace α] [Mul α] [T2Space α] {l : Filter α} [l.NeBot]
 
 /-- If `a * e → a` along a proper filter for every `a`, in a Hausdorff space, an element is
@@ -118,6 +122,8 @@ theorem faithfulSMul_mulOpposite_of_tendsto_mul_right (hl : ∀ a, Tendsto (· *
     have hxy : (· * x.unop) = (· * y.unop) := funext fun c => by
       simpa only [MulOpposite.smul_eq_mul_unop] using h c
     exact MulOpposite.unop_injective <| tendsto_nhds_unique (hl x.unop) (hxy ▸ hl y.unop)
+
+end
 
 /-- For a family `e` that is eventually self-adjoint along a filter, `z * e i → z` implies
 `e i * star z → star z`. -/
@@ -143,5 +149,19 @@ theorem tendsto_mul_left_map_op {α : Type*} [TopologicalSpace α] [Mul α]
   rw [tendsto_map'_iff]
   simpa only [Function.comp_def, MulOpposite.op_mul, MulOpposite.op_unop] using
     (MulOpposite.continuous_op.tendsto a.unop).comp (hl a.unop)
+
+/-- Composing a map `f : S → A` with a surjective nonunital, not-necessarily-associative ring
+homomorphism `π : A → B` that is continuous at `0` preserves asymptotic centrality along `l`. -/
+theorem tendsto_commutator_map_of_surjective {S A B G : Type*}
+    [TopologicalSpace A] [NonUnitalNonAssocRing A] [TopologicalSpace B] [NonUnitalNonAssocRing B]
+    [FunLike G A B] [NonUnitalRingHomClass G A B]
+    {l : Filter S} (f : S → A) (π : G) (hπ_cont : ContinuousAt π 0)
+    (hπ_surj : Function.Surjective π)
+    (h : ∀ a : A, Tendsto (fun e => f e * a - a * f e) l (𝓝 0)) (b : B) :
+    Tendsto (fun e => π (f e) * b - b * π (f e)) l (𝓝 0) := by
+  obtain ⟨a, rfl⟩ := hπ_surj b
+  have hlim := hπ_cont.tendsto.comp (h a)
+  rw [map_zero] at hlim
+  exact hlim.congr fun e => by simp [map_sub, map_mul]
 
 end TauCeti
