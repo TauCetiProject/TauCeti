@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.Jacobson.Associated
 public import TauCeti.RingTheory.Perfection
 
+import TauCeti.RingTheory.Jacobson.Basic
+
 /-!
 # Approximation and divisibility along the untilt map
 
@@ -40,10 +42,13 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
 * `PreTilt.coeff_eq_mk_untilt_iterate`, `PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow`:
   the `n`-th `ModP A p` coordinate of `x : PreTilt A p` is the reduction modulo `p` of
   `untilt ((frobeniusEquiv.symm^[n]) x)`, whose `p`-th powers step along the root tower.
-* `PreTilt.untilt_eq_one_of_geom_sum_eq_zero`, `PreTilt.sub_one_mem_jacobson_of_untilt_eq_one`:
-  cyclotomic untilt identities.
-* `PreTilt.mem_nonZeroDivisors_of_untilt`: `ϖ` is a nonzerodivisor of `PreTilt A p` whenever
-  `ϖ.untilt` is a nonzerodivisor of `A`.
+* `PreTilt.untilt_eq_one_of_geom_sum_eq_zero`: if `ζ = (ε ^ (1 / p))♯` satisfies
+  `∑_{j < p} ζ ^ j = 0`, then `ε♯ = 1`.
+* `PreTilt.sub_one_mem_jacobson_of_untilt_eq_one`, `PreTilt.not_isUnit_sub_one_of_untilt_eq_one`:
+  if `ε♯ = 1`, then `ε - 1 ∈ Ring.jacobson A♭`, and hence `¬IsUnit (ε - 1)`.
+* `PreTilt.mem_nonZeroDivisors_of_untilt`, `PreTilt.sub_one_mem_nonZeroDivisors_of_ne_one`:
+  `ϖ` is a nonzerodivisor of `PreTilt A p` whenever `ϖ.untilt` is a nonzerodivisor of `A`, and
+  over a domain `A`, `ε ≠ 1` implies `ε - 1 ∈ (PreTilt A p)⁰`.
 * `PreTilt.untilt_eq_zero_iff`, `PreTilt.untilt_ne_zero_iff`, `PreTilt.isUnit_untilt_iff`,
   `PreTilt.instIsDomain`: zero detection for reduced `A`, unit detection by `untilt`, and
   `PreTilt A p` is a domain when `A` is.
@@ -96,6 +101,12 @@ theorem sub_one_mem_jacobson_of_untilt_eq_one {ε : PreTilt A p} (hε : ε.until
     ε - 1 ∈ Ring.jacobson (PreTilt A p) := by
   refine RingHom.ker_le_jacobson_of_isLocalHom (coeff 0) ?_
   rw [RingHom.mem_ker, map_sub, map_one, ← mk_untilt_eq_coeff_zero, hε, map_one, sub_self]
+
+/-- If `ε♯ = 1`, then `ε - 1` is not a unit of `A♭`. -/
+theorem not_isUnit_sub_one_of_untilt_eq_one {ε : PreTilt A p} (hε : ε.untilt = 1) :
+    ¬IsUnit (ε - 1) :=
+  have : Nontrivial (PreTilt A p) := CharP.nontrivial_of_char_ne_one hp.out.ne_one
+  TauCeti.Ring.not_isUnit_of_mem_jacobson (sub_one_mem_jacobson_of_untilt_eq_one hε)
 
 /-- `PreTilt.untilt` on `equivPerfection.symm x` is `Perfection.teichmuller₀` on `x`. -/
 @[simp]
@@ -177,6 +188,12 @@ instance instIsDomain [IsDomain A] : IsDomain (PreTilt A p) :=
     have h0 : x.untilt * y.untilt = 0 := by rw [← map_mul, hxy, untilt_zero]
     simpa only [untilt_eq_zero_iff] using mul_eq_zero.mp h0⟩
   NoZeroDivisors.to_isDomain _
+
+/-- For a `p`-adically complete domain `A`, if `ε : A♭` satisfies `ε ≠ 1`, then `ε - 1` is a
+nonzerodivisor in `A♭`. -/
+theorem sub_one_mem_nonZeroDivisors_of_ne_one [IsDomain A] {ε : PreTilt A p} (hε : ε ≠ 1) :
+    ε - 1 ∈ (PreTilt A p)⁰ :=
+  mem_nonZeroDivisors_iff_ne_zero.mpr (sub_ne_zero.mpr hε)
 
 /-- **Approximation modulo `π p` by untilts** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge
 theory*, Lemma 3.9). In a `π`-adically complete ring `A` with `π ^ p ∣ p` in which every element is

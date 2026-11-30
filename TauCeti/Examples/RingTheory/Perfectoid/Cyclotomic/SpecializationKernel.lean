@@ -13,10 +13,11 @@ import TauCeti.RingTheory.Perfectoid.Padic
 /-!
 # Checks for the infinite Witt specialization kernel
 
-For any complete algebraically closed ultrametric field `C` with `‖p‖ < 1` (and in particular for
-`ℂ_p`), `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed` synthesizes the perfectoid Tate
-ring structure used by
-`TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_powerBoundedSubring`.
+The perfectoid Tate ring structure used by
+`TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_powerBoundedSubring` is supplied via
+`haveI` from `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed` for a general complete
+algebraically closed ultrametric field `C` with `‖p‖ < 1`, and by the instance
+`TauCeti.Perfectoid.isPerfectoidTateRing_padicComplex` for `ℂ_p`.
 -/
 
 open TauCeti.Huber TauCeti.Perfectoid TauCeti.WittVector

@@ -24,6 +24,11 @@ For any `ε ∈ V♭`, the countable intersection of principal ideals `(ξ_r)`, 
 
   `⋂_{r ≥ 1} (ξ_r) = (μ)`.
 
+In Lemma 3.23 of Bhatt–Morrow–Scholze, `ξ_r` generates the kernel of the specialization map
+`θ_r : A_inf(V) → W_r(V)`, and this intersection is read as the kernel of
+`θ_∞ : A_inf(V) → W(V)`; only the ideal identity `⋂_{r ≥ 1} (ξ_r) = (μ)` is formalized here (no
+`θ_r` or `θ_∞` is defined).
+
 For `ε = 1` this reduces to `⋂_{r ≥ 1} (p ^ r) = ⊥`; for `ε ≠ 1` the Archimedean property of the
 rank-≤1 valuation forces `⋂_{r ≥ 1} ((ξ_r).coeff 0) = (ε - 1)` in `V♭`, which lifts to `W(V♭)` via
 `WittVector.iInf_span_eq_span_of_coeff_zero`. Consequently, if `span {ξ(ε)} = span {ξ(ε')}` (in
@@ -197,9 +202,9 @@ theorem iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub
           (le_trans (Nat.le_succ r) (Nat.lt_pow_self hp.out.one_lt).le)
   exact hr.not_ge hle
 
-/-- **Infinite Witt kernel intersection** (Bhatt–Morrow–Scholze, Lemma 3.23). For a `p`-adically
-complete ring of integers `V` of a rank `≤ 1` valuation (such as `𝒪[C]` or `C°`) and any
-`ε : V♭`, `⋂_{r ≥ 1} (ξ_r) = (μ)` in `W(V♭)`. -/
+/-- **The ideal identity behind Bhatt–Morrow–Scholze, Lemma 3.23.** For a `p`-adically complete
+ring of integers `V` of a rank `≤ 1` valuation (such as `𝒪[C]` or `C°`) and any `ε : V♭`,
+`⋂_{r ≥ 1} (ξ_r) = (μ)` in `W(V♭)`. -/
 theorem iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu
     [IsAdicComplete (span {(p : V)}) V] (ε : PreTilt V p) :
     (⨅ (r : ℕ) (_ : 1 ≤ r), span {cyclotomicXiLevel p ε r}) = span {cyclotomicMu p ε} := by
@@ -211,7 +216,7 @@ theorem iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu
     refine iInf_span_eq_span_of_coeff_zero (ι := {r : ℕ // 1 ≤ r})
       (fun r ↦ mem_span_singleton.mpr (cyclotomicXiLevel_dvd_cyclotomicMu p ε r.val))
       (fun r ↦ cyclotomicXiLevel_coeff_zero_mem_nonZeroDivisors p
-        (mem_nonZeroDivisors_iff_ne_zero.mpr (sub_ne_zero.mpr hε)) r.val) ?_
+        (PreTilt.sub_one_mem_nonZeroDivisors_of_ne_one hε) r.val) ?_
     simpa only [iInf_subtype', cyclotomicMu_coeff_zero] using
       iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub hv ε
 
