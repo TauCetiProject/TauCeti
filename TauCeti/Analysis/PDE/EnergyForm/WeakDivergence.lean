@@ -6,8 +6,11 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.Ellipticity.PrincipalFlux
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -34,12 +37,17 @@ weak derivatives `dᵢ ∈ L²(Ω)` exist by the weak Leibniz rule, and the iden
 right-hand side is some `g ∈ L²(Ω)` (`TauCeti.PDE.exists_energyFormH1_eq_setIntegral_of_wkp_two`).
 Under the same coercivity condition, this gives the inclusion `H²(Ω) ∩ H¹₀(Ω) ⊆ dom L`, with
 the formula `L u = -∑ᵢ ∂ᵢ(∑ⱼ aⁱʲ ∂ⱼu)`.
+
+For a `C¹` representative of the principal flux, the classical trace of its derivative
+gives the analogous identity. It holds on smooth tests and extends to zero-trace Sobolev
+tests when that divergence is in `L²`
+(`TauCeti.PDE.energyFormH1_eq_neg_setIntegral_divergence`).
 -/
 
 public noncomputable section
 
-open MeasureTheory Set TopologicalSpace
-open scoped ContDiff Gradient InnerProductSpace
+open Filter Function MeasureTheory Set TopologicalSpace
+open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace
 
 namespace TauCeti.PDE
 
@@ -190,5 +198,79 @@ theorem exists_energyFormH1_eq_setIntegral_of_wkp_two
   exact ⟨-∑ i, d i, fun v ↦ (hd v).trans (integral_congr_ae (by
     filter_upwards [Lp.coeFn_neg_ae_eq_of_ae_eq (Lp.coeFn_fun_finsetSum Finset.univ d)] with x hx
     rw [hx, Pi.neg_apply]))⟩
+
+section ClassicalPrincipalFlux
+
+local notation "E" => EuclideanSpace ℝ ι
+
+/-- Integration by parts against a smooth representative of the principal flux, tested
+against a compactly supported smooth scalar function. -/
+theorem energyFormH1_eq_neg_setIntegral_divergence_test
+    {Ω : Opens E} {a : E → Matrix ι ι ℝ} {G : E → E} (u : W1p mu Ω 2)
+    (hg : W1p.gradient u =ᵐ[mu.restrict Ω] G)
+    (hf : ContDiffOn ℝ 1 (fun z ↦ principalFlux (a z) (G z)) Ω) (φ : 𝓓(Ω, ℝ)) :
+    energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Ω 2 φ) =
+      -(∫ z in Ω, LinearMap.trace ℝ E
+        (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap * φ z ∂mu) := by
+  rw [energyFormH1_zero_zero_eq_setIntegral]
+  let F := fun z ↦ principalFlux (a z) (G z)
+  let d := fun z ↦ LinearMap.trace ℝ E (fderiv ℝ F z).toLinearMap
+  have hφ : W1p.gradient (W1p.ofTestFunctionₗ mu Ω 2 φ) =ᵐ[mu.restrict Ω]
+      ∇ (φ : E → ℝ) := by
+    rw [W1p.gradient_ofTestFunctionₗ]
+    exact gradientTestFunctionLp_apply_ae (mu := mu) 2 φ
+  have hL : (∫ z in Ω, inner ℝ (F z) (∇ (φ : E → ℝ) z) ∂mu) =
+      ∫ z, inner ℝ (F z) (∇ (φ : E → ℝ) z) ∂mu := by
+    apply setIntegral_eq_integral_of_forall_compl_eq_zero
+    intro z hn
+    have h0 : ∇ (φ : E → ℝ) z = 0 := notMem_support.1
+      (fun h ↦ hn (support_gradient_testFunction_subset φ h))
+    simp [h0]
+  have hR : (∫ z in Ω, φ z * d z ∂mu) = ∫ z, φ z * d z ∂mu := by
+    apply setIntegral_eq_integral_of_forall_compl_eq_zero
+    intro z hn
+    have h0 : φ z = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hn (φ.tsupport_subset h))
+    simp [h0]
+  calc
+    _ = ∫ z in Ω, inner ℝ (F z) (∇ (φ : E → ℝ) z) ∂mu := by
+      apply integral_congr_ae
+      filter_upwards [hg, hφ] with z hgz hφz
+      rw [hgz, hφz, inner_principalFlux]
+    _ = -∫ z in Ω, φ z * d z ∂mu := by
+      rw [hL, hR]
+      exact (hf.hasWeakDivergenceOn (μ := mu)).integral_inner_gradient_eq_neg_integral_mul φ
+    _ = _ := by simp only [d, F, mul_comm]
+
+/-- If the classical divergence of the principal flux is in `L²`, the energy identity
+extends to all zero-boundary Sobolev tests. -/
+theorem energyFormH1_eq_neg_setIntegral_divergence
+    {Ω : Opens E} {a : E → Matrix ι ι ℝ} {G : E → E} (u : W1p mu Ω 2)
+    (hg : W1p.gradient u =ᵐ[mu.restrict Ω] G)
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ∞ (mu.restrict Ω))
+    (hf : ContDiffOn ℝ 1 (fun z ↦ principalFlux (a z) (G z)) Ω)
+    (hd : MemLp (fun z ↦ LinearMap.trace ℝ E
+      (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap) 2 (mu.restrict Ω))
+    (w : W1p0 mu Ω 2) :
+    energyFormH1 a 0 0 u (w : W1p mu Ω 2) =
+      -(∫ z in Ω, LinearMap.trace ℝ E
+        (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap *
+        W1p.value (w : W1p mu Ω 2) z ∂mu) := by
+  let d := fun z ↦ LinearMap.trace ℝ E
+    (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap
+  have hneg : (-(hd.toLp d) : Lp ℝ 2 (mu.restrict Ω)) =ᵐ[mu.restrict Ω] fun z ↦ -d z :=
+    Lp.coeFn_neg_ae_eq_of_ae_eq hd.coeFn_toLp
+  have hforce (b : E → ℝ) :
+      (∫ z in Ω, (-(hd.toLp d) : Lp ℝ 2 (mu.restrict Ω)) z * b z ∂mu) =
+        -(∫ z in Ω, d z * b z ∂mu) := by
+    rw [← integral_neg]
+    apply integral_congr_ae
+    filter_upwards [hneg] with z hz
+    rw [hz, neg_mul]
+  have h := (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction
+    hcoeff (-(hd.toLp d)) u).2 fun φ ↦
+      (energyFormH1_eq_neg_setIntegral_divergence_test u hg hf φ).trans (hforce φ).symm
+  exact (h w).trans (hforce (W1p.value (w : W1p mu Ω 2)))
+
+end ClassicalPrincipalFlux
 
 end TauCeti.PDE

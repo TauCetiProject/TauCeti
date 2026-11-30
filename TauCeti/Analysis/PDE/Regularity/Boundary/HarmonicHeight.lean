@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem.Lifting
+public import TauCeti.Analysis.PDE.Ellipticity.PrincipalFlux
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.EnergyForm.WeakDivergence
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 import TauCeti.Analysis.PDE.Regularity.Boundary.ScalarBootstrap
 import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.Complex
@@ -29,10 +31,14 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # A Dirichlet harmonic height at a flat boundary
 
-The affine height gives boundary data on the half-disc. Its smooth uniformly elliptic
-Dirichlet solution has a smooth representative up to the flat side, where its inward
-derivative is positive. A convex exponential of the normal coordinate supplies a lower
-barrier for the Dirichlet solution.
+The normalized `euclideanHalfDisc` uses the second coordinate as its inward normal.
+`exists_weak_harmonicHeight` solves the affine Dirichlet problem for a measurable
+uniformly elliptic coefficient field. For ambient smooth coefficients,
+`exists_smooth_harmonicHeight` gives a smaller patch and a height smooth across
+the seam. It has zero principal-flux divergence in the open half, vanishes on the
+flat segment, and has strictly positive inward normal derivative at the centre.
+The flux is `principalFlux` from the ellipticity layer. These properties allow
+the height to normalize flat-boundary isothermal coordinates.
 -/
 
 public noncomputable section
@@ -42,192 +48,114 @@ open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Matrix Top
 
 namespace TauCeti.PDE
 
-variable {ι : Type*} [Fintype ι]
-
-local notation "E" => EuclideanSpace ℝ ι
-
-/-- The vector represented by the principal flux functional `η ↦ ηᵀ A ξ`. -/
-def principalFlux (A : Matrix ι ι ℝ) (ξ : E) : E :=
-  (InnerProductSpace.toDual ℝ E).symm ((matrixBilinearForm A).flip ξ)
-
-/-- Testing the principal flux recovers the matrix bilinear form in energy order. -/
-theorem inner_principalFlux (A : Matrix ι ι ℝ) (ξ η : E) :
-    inner ℝ (principalFlux A ξ) η = matrixBilinearForm A η ξ := by
-  rw [principalFlux, InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.flip_apply]
-
-open scoped Classical in
-private theorem principalFlux_apply_eq_matrixBilinearForm (A : Matrix ι ι ℝ) (ξ : E) (i : ι) :
-    principalFlux A ξ i = matrixBilinearForm A (EuclideanSpace.single i 1) ξ := by
-  rw [← inner_principalFlux, EuclideanSpace.inner_single_right]
-  simp
-
-/-- In Euclidean coordinates the principal flux is matrix multiplication. -/
-theorem principalFlux_apply (A : Matrix ι ι ℝ) (ξ : E) (i : ι) :
-    principalFlux A ξ i = (A *ᵥ (WithLp.ofLp ξ)) i := by
-  classical
-  rw [principalFlux_apply_eq_matrixBilinearForm, matrixBilinearForm_apply]
-  exact single_one_dotProduct i _
-
-private theorem contDiffOn_principalFlux {a : E → Matrix ι ι ℝ} {G : E → E} {s : Set E}
-    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) s) (hG : ContDiffOn ℝ ∞ G s) :
-    ContDiffOn ℝ ∞ (fun x ↦ principalFlux (a x) (G x)) s := by
-  classical
-  apply (contDiffOn_piLp 2).2
-  intro i
-  simp only [principalFlux_apply_eq_matrixBilinearForm]
-  exact contDiffOn_matrixBilinearForm_apply ha contDiffOn_const hG
-
-private theorem contDiffOn_principalFlux_divergence {a : E → Matrix ι ι ℝ}
-    {G : E → E} {s : Set E} (hs : IsOpen s)
-    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) s) (hG : ContDiffOn ℝ ∞ G s) :
-    ContDiffOn ℝ ∞ (fun x ↦ LinearMap.trace ℝ E
-      (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) x).toLinearMap) s := by
-  have hsmooth : (∞ : WithTop ℕ∞) + 1 ≤ (∞ : WithTop ℕ∞) := by simp
-  have hf := (contDiffOn_principalFlux ha hG).fderiv_of_isOpen hs hsmooth
-  simpa only [Function.comp_def, traceCLM_apply] using
-    (traceCLM ℝ E).contDiff.comp_contDiffOn hf
-
-private theorem energyFormH1_eq_neg_setIntegral_divergence_test
-    {Ω : Opens E} {a : E → Matrix ι ι ℝ} {G : E → E} (u : W1p volume Ω 2)
-    (hg : W1p.gradient u =ᵐ[volume.restrict Ω] G)
-    (hf : ContDiffOn ℝ 1 (fun z ↦ principalFlux (a z) (G z)) Ω) (φ : 𝓓(Ω, ℝ)) :
-    energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      -(∫ z in Ω, LinearMap.trace ℝ E
-        (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap * φ z) := by
-  rw [energyFormH1_zero_zero_eq_setIntegral]
-  let F := fun z ↦ principalFlux (a z) (G z)
-  let d := fun z ↦ LinearMap.trace ℝ E (fderiv ℝ F z).toLinearMap
-  have hφ : W1p.gradient (W1p.ofTestFunctionₗ volume Ω 2 φ) =ᵐ[volume.restrict Ω]
-      ∇ (φ : E → ℝ) := by
-    rw [W1p.gradient_ofTestFunctionₗ]
-    exact gradientTestFunctionLp_apply_ae 2 φ
-  have hL : (∫ z in Ω, inner ℝ (F z) (∇ (φ : E → ℝ) z)) =
-      ∫ z, inner ℝ (F z) (∇ (φ : E → ℝ) z) := by
-    apply setIntegral_eq_integral_of_forall_compl_eq_zero
-    intro z hn
-    have h0 : ∇ (φ : E → ℝ) z = 0 := notMem_support.1
-      (fun h ↦ hn (support_gradient_testFunction_subset φ h))
-    simp [h0]
-  have hR : (∫ z in Ω, φ z * d z) = ∫ z, φ z * d z := by
-    apply setIntegral_eq_integral_of_forall_compl_eq_zero
-    intro z hn
-    have h0 : φ z = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hn (φ.tsupport_subset h))
-    simp [h0]
-  calc
-    _ = ∫ z in Ω, inner ℝ (F z) (∇ (φ : E → ℝ) z) := by
-      apply integral_congr_ae
-      filter_upwards [hg, hφ] with z hgz hφz
-      rw [hgz, hφz, inner_principalFlux]
-    _ = -∫ z in Ω, φ z * d z := by
-      rw [hL, hR]
-      exact hf.hasWeakDivergenceOn.integral_inner_gradient_eq_neg_integral_mul φ
-    _ = _ := by simp only [d, F, mul_comm]
-
-private theorem energyFormH1_eq_neg_setIntegral_divergence
-    {Ω : Opens E} {a : E → Matrix ι ι ℝ} {G : E → E} (u : W1p volume Ω 2)
-    (hg : W1p.gradient u =ᵐ[volume.restrict Ω] G)
-    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ∞ (volume.restrict Ω))
-    (hf : ContDiffOn ℝ 1 (fun z ↦ principalFlux (a z) (G z)) Ω)
-    (hd : MemLp (fun z ↦ LinearMap.trace ℝ E
-      (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap) 2 (volume.restrict Ω))
-    (w : W1p0 volume Ω 2) :
-    energyFormH1 a 0 0 u (w : W1p volume Ω 2) =
-      -(∫ z in Ω, LinearMap.trace ℝ E
-        (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap *
-        W1p.value (w : W1p volume Ω 2) z) := by
-  let d := fun z ↦ LinearMap.trace ℝ E
-    (fderiv ℝ (fun x ↦ principalFlux (a x) (G x)) z).toLinearMap
-  let L := energyFormH1L hcoeff u
-  let R := -((innerSL ℝ (hd.toLp d)).comp (W1p.valueL : W1p volume Ω 2 →L[ℝ] _))
-  have hR (v : W1p volume Ω 2) : R v = -(∫ z in Ω, d z * W1p.value v z) := by
-    simp only [R, neg_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.valueL_apply,
-      L2.inner_def, RCLike.inner_apply, conj_trivial]
-    congr 1
-    apply integral_congr_ae
-    filter_upwards [hd.coeFn_toLp] with z hz
-    rw [hz, mul_comm]
-  have hE : L (w : W1p volume Ω 2) = R w := by
-    refine w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous R.continuous)
-      (fun φ ↦ ?_) w.property
-    change L (W1p.ofTestFunctionₗ volume Ω 2 φ) = R (W1p.ofTestFunctionₗ volume Ω 2 φ)
-    rw [hR, energyFormH1L_apply]
-    change energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) = _
-    rw [energyFormH1_eq_neg_setIntegral_divergence_test u hg hf φ]
-    congr 1
-    apply integral_congr_ae
-    filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ] with z hz
-    rw [hz]
-  rw [energyFormH1L_apply] at hE
-  exact hE.trans (hR w)
-
 local notation "E₂" => EuclideanSpace ℝ (Fin 2)
 
 /-- The open half-disc of radius `R` with normal coordinate `x 1`. -/
-def harmonicHeightDomain (R : ℝ) : Opens E₂ :=
+def euclideanHalfDisc (R : ℝ) : Opens E₂ :=
   ⟨ball 0 R ∩ {x | 0 < x 1},
     isOpen_ball.inter (isOpen_lt continuous_const (EuclideanSpace.proj (1 : Fin 2)).continuous)⟩
 
+/-- The underlying set is the open ball intersected with the positive normal half-space. -/
 @[simp]
-theorem mem_harmonicHeightDomain {R : ℝ} {x : E₂} :
-    x ∈ harmonicHeightDomain R ↔ x ∈ ball 0 R ∧ 0 < x 1 :=
-  Iff.rfl
+theorem coe_euclideanHalfDisc (R : ℝ) :
+    (euclideanHalfDisc R : Set E₂) = ball 0 R ∩ {x | 0 < x 1} := by
+  rw [euclideanHalfDisc, Opens.coe_mk]
 
-private theorem closure_harmonicHeightDomain_subset {R : ℝ} :
-    closure (harmonicHeightDomain R : Set E₂) ⊆ closedBall 0 R :=
-  closure_minimal (fun _ hx ↦ ball_subset_closedBall (mem_harmonicHeightDomain.1 hx).1)
+/-- Membership consists of the radius bound and positive second coordinate. -/
+@[simp]
+theorem mem_euclideanHalfDisc {R : ℝ} {x : E₂} :
+    x ∈ euclideanHalfDisc R ↔ x ∈ ball 0 R ∧ 0 < x 1 := Iff.rfl
+
+/-- The Euclidean half-disc is contained in the ball of the same radius. -/
+theorem euclideanHalfDisc_subset_ball (R : ℝ) : (euclideanHalfDisc R : Set E₂) ⊆ ball 0 R :=
+  fun _ hx ↦ (mem_euclideanHalfDisc.1 hx).1
+
+/-- The closure of the Euclidean half-disc lies in the closed ball of the same radius. -/
+theorem closure_euclideanHalfDisc_subset {R : ℝ} :
+    closure (euclideanHalfDisc R : Set E₂) ⊆ closedBall 0 R :=
+  closure_minimal ((euclideanHalfDisc_subset_ball R).trans ball_subset_closedBall)
     isClosed_closedBall
 
-private theorem harmonicHeightDomain_bounded (R : ℝ) :
-    Bornology.IsBounded (harmonicHeightDomain R : Set E₂) :=
-  isBounded_ball.subset fun _ hx ↦ (mem_harmonicHeightDomain.1 hx).1
+/-- Every Euclidean half-disc is bounded. -/
+theorem euclideanHalfDisc_bounded (R : ℝ) : Bornology.IsBounded (euclideanHalfDisc R : Set E₂) :=
+  isBounded_ball.subset (euclideanHalfDisc_subset_ball R)
+
+/-- Increasing the radius enlarges the Euclidean half-disc. -/
+theorem euclideanHalfDisc_mono {ρ R : ℝ} (h : ρ ≤ R) :
+    euclideanHalfDisc ρ ≤ euclideanHalfDisc R := fun _ hx ↦
+  mem_euclideanHalfDisc.2 ⟨ball_subset_ball h (mem_euclideanHalfDisc.1 hx).1,
+    (mem_euclideanHalfDisc.1 hx).2⟩
+
+/-- Intersecting a Euclidean half-disc with a smaller concentric ball restricts the radius. -/
+theorem euclideanHalfDisc_inf_ball {R ρ : ℝ} (h : ρ ≤ R) :
+    euclideanHalfDisc R ⊓ (⟨ball 0 ρ, isOpen_ball⟩ : Opens E₂) = euclideanHalfDisc ρ := by
+  ext x
+  simp only [Opens.coe_inf, Opens.coe_mk, coe_euclideanHalfDisc, mem_inter_iff, mem_ofPred_eq]
+  exact ⟨fun h' ↦ ⟨h'.2, h'.1.2⟩, fun h' ↦ ⟨⟨ball_subset_ball h h'.1, h'.2⟩, h'.1⟩⟩
+
+/-- The Euclidean half-disc is convex. -/
+theorem convex_euclideanHalfDisc (R : ℝ) : Convex ℝ (euclideanHalfDisc R : Set E₂) := by
+  rw [coe_euclideanHalfDisc]
+  exact (convex_ball 0 R).inter
+    (convex_halfSpace_gt (EuclideanSpace.proj (1 : Fin 2)).isLinear 0)
 
 private theorem memLp_harmonicHeight_energy {R : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R))) :
     MemLp (fun x ↦ energyIntegrand (a x) 0 0) (∞ : ℝ≥0∞)
-      (volume.restrict (harmonicHeightDomain R)) := by
-  have hcl := closure_harmonicHeightDomain_subset (R := R)
-  have hA : ContinuousOn a (closure (harmonicHeightDomain R : Set E₂)) :=
+      (volume.restrict (euclideanHalfDisc R)) := by
+  have hcl := closure_euclideanHalfDisc_subset (R := R)
+  have hA : ContinuousOn a (closure (euclideanHalfDisc R : Set E₂)) :=
     continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
       (ha i j).continuousOn.mono (hcl.trans (closedBall_subset_ball (by linarith)))
-  exact memLp_energyIntegrand_of_continuousOn (harmonicHeightDomain_bounded R).isCompact_closure hA
+  exact memLp_energyIntegrand_of_continuousOn (euclideanHalfDisc_bounded R).isCompact_closure hA
     continuousOn_const continuousOn_const
 
-private theorem harmonicHeight_coercive {R lam Lam : ℝ} (hR : 0 < R)
+private theorem harmonicHeight_coeff_measurable {R : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
-    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam) :
-    IsCoercive (energyFormH1L0 (memLp_harmonicHeight_energy hR ha)) := by
-  have hΩ : (harmonicHeightDomain R : Set E₂) ⊆ ball 0 R := fun _ hx ↦
-    (mem_harmonicHeightDomain.1 hx).1
-  have hA : ContinuousOn a (harmonicHeightDomain R : Set E₂) :=
+    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R))) :
+    AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)) := by
+  have haCont : ContinuousOn a (euclideanHalfDisc R : Set E₂) :=
     continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
-      (ha i j).continuousOn.mono (hΩ.trans (ball_subset_ball (by linarith)))
-  exact hEll.isCoercive_energyFormH1L0_of_subset_ball (beta := 0) (gamma := 0)
-    (hA.aestronglyMeasurable (harmonicHeightDomain R).isOpen.measurableSet)
-    aestronglyMeasurable_const aestronglyMeasurable_const
-    (by simp) (by simp) (by simp) hΩ (by simpa using hEll.pos) _
+      (ha i j).continuousOn.mono ((euclideanHalfDisc_subset_ball R).trans
+        (ball_subset_ball (by linarith)))
+  exact haCont.aestronglyMeasurable (euclideanHalfDisc R).isOpen.measurableSet
 
-/-- The weak Dirichlet height has the boundary class of the normal coordinate. -/
-theorem exists_weak_harmonicHeight {R lam Lam : ℝ} (hR : 0 < R) {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
-    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam) :
-    let Ω := harmonicHeightDomain R
+private theorem harmonicHeight_coercive {R lam Lam : ℝ}
+    {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)))
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam)
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ∞ (volume.restrict (euclideanHalfDisc R))) :
+    IsCoercive (energyFormH1L0 hcoeff) :=
+  hEll.isCoercive_energyFormH1L0_of_subset_ball (beta := 0) (gamma := 0)
+    ha aestronglyMeasurable_const aestronglyMeasurable_const
+    (by simp) (by simp) (by simp) (euclideanHalfDisc_subset_ball R)
+    (by simpa using hEll.pos) hcoeff
+
+/-- For an almost-everywhere strongly measurable uniformly elliptic coefficient field
+on the Euclidean half-disc, the weak Dirichlet height has the boundary class of the
+normal coordinate. -/
+theorem exists_weak_harmonicHeight {R lam Lam : ℝ} {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)))
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam) :
+    let Ω := euclideanHalfDisc R
     ∃ v g : W1p volume Ω 2, v - g ∈ w1p0Submodule volume Ω 2 ∧
       (W1p.value g =ᵐ[volume.restrict Ω] fun x ↦ x 1) ∧
       (W1p.gradient g =ᵐ[volume.restrict Ω] fun _ ↦ EuclideanSpace.single 1 1) ∧
       ∀ w : W1p0 volume Ω 2, energyFormH1 a 0 0 v (w : W1p volume Ω 2) = 0 := by
   intro Ω
-  have hcoeff := memLp_harmonicHeight_energy hR ha
-  have hCoer := harmonicHeight_coercive hR ha hEll
+  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
+    hEll.upper_nonneg ha aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun _ hx ↦ hEll.upper_bound hx) (by simp) (by simp)
+  have hCoer := harmonicHeight_coercive ha hEll hcoeff
   let e : E₂ := EuclideanSpace.single 1 1
   obtain ⟨g, hg, hg'⟩ := W1p.exists_value_gradient_ae_eq_continuousLinearMap
-    (mu := volume) (p := 2) (harmonicHeightDomain_bounded R) (InnerProductSpace.toDual ℝ E₂ e)
+    (mu := volume) (p := 2) (euclideanHalfDisc_bounded R) (InnerProductSpace.toDual ℝ E₂ e)
   let v := dirichletSolutionWithLiftingL hcoeff hCoer (g, 0)
   refine ⟨v, g, dirichletSolutionWithLiftingL_sub_mem hcoeff hCoer g 0, ?_, ?_, ?_⟩
   · refine hg.trans (.of_forall fun x ↦ ?_)
     simp [e, EuclideanSpace.inner_single_left]
-  · simpa [e] using hg'
+  · simpa only [e, LinearIsometryEquiv.symm_apply_apply] using hg'
   · intro w
     simp [v]
 
@@ -241,71 +169,60 @@ private theorem contDiffOn_columnDivergence {R : ℝ} {a : E₂ → Matrix (Fin 
 private theorem harmonicHeight_correction_eq_forall_test {R : ℝ}
     (hR : 0 < R) {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    {v g : W1p volume (harmonicHeightDomain R) 2}
-    (hg : W1p.gradient g =ᵐ[volume.restrict (harmonicHeightDomain R)]
+    {v g : W1p volume (euclideanHalfDisc R) 2}
+    (hg : W1p.gradient g =ᵐ[volume.restrict (euclideanHalfDisc R)]
       fun _ ↦ EuclideanSpace.single 1 1)
-    (hv : ∀ w : W1p0 volume (harmonicHeightDomain R) 2, energyFormH1 a 0 0 v w = 0)
-    (φ : 𝓓(harmonicHeightDomain R, ℝ)) :
-    energyFormH1 a 0 0 (v - g) (W1p.ofTestFunctionₗ volume (harmonicHeightDomain R) 2 φ) =
-      ∫ z in harmonicHeightDomain R, LinearMap.trace ℝ E₂
+    (hv : ∀ w : W1p0 volume (euclideanHalfDisc R) 2, energyFormH1 a 0 0 v w = 0)
+    (φ : 𝓓(euclideanHalfDisc R, ℝ)) :
+    energyFormH1 a 0 0 (v - g) (W1p.ofTestFunctionₗ volume (euclideanHalfDisc R) 2 φ) =
+      ∫ z in euclideanHalfDisc R, LinearMap.trace ℝ E₂
         (fderiv ℝ (fun x ↦ principalFlux (a x) (EuclideanSpace.single 1 1)) z).toLinearMap *
         φ z := by
-  let t := W1p.ofTestFunctionₗ volume (harmonicHeightDomain R) 2 φ
-  have ht : t ∈ w1p0Submodule volume (harmonicHeightDomain R) 2 :=
-    W1p.ofTestFunctionₗ_mem_w1p0Submodule φ
+  let t : W1p0 volume (euclideanHalfDisc R) 2 :=
+    ⟨W1p.ofTestFunctionₗ volume (euclideanHalfDisc R) 2 φ,
+      W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+  have hv₀ : energyFormH1 a 0 0 v (W1p.ofTestFunctionₗ volume (euclideanHalfDisc R) 2 φ) = 0 := by
+    simpa only [t, Subtype.coe_mk] using hv t
   have hcoeff := memLp_harmonicHeight_energy hR ha
-  have hsub : (harmonicHeightDomain R : Set E₂) ⊆ ball 0 (2 * R) := fun z hz ↦
-    ball_subset_ball (by linarith) (mem_harmonicHeightDomain.1 hz).1
+  have hsub : (euclideanHalfDisc R : Set E₂) ⊆ ball 0 (2 * R) := fun z hz ↦
+    ball_subset_ball (by linarith) (mem_euclideanHalfDisc.1 hz).1
   have hf : ContDiffOn ℝ 1 (fun x ↦ principalFlux (a x) (EuclideanSpace.single 1 1))
-      (harmonicHeightDomain R : Set E₂) :=
+      (euclideanHalfDisc R : Set E₂) :=
     ((contDiffOn_principalFlux ha contDiffOn_const).of_le (by simp)).mono hsub
-  change energyFormH1 a (fun _ ↦ 0) (fun _ ↦ 0) (v - g) t = _
-  rw [energyFormH1_sub_left hcoeff v t g]
-  change energyFormH1 a 0 0 v (⟨t, ht⟩ : W1p0 volume (harmonicHeightDomain R) 2) -
-    energyFormH1 a 0 0 g (W1p.ofTestFunctionₗ volume (harmonicHeightDomain R) 2 φ) = _
-  rw [hv, energyFormH1_eq_neg_setIntegral_divergence_test g hg hf φ, zero_sub, neg_neg]
-
-private theorem harmonicHeightDomain_inf_ball {R ρ : ℝ} (h : ρ ≤ R) :
-    harmonicHeightDomain R ⊓ (⟨ball 0 ρ, isOpen_ball⟩ : Opens E₂) = harmonicHeightDomain ρ := by
-  ext x
-  change x ∈ harmonicHeightDomain R ∧ x ∈ ball 0 ρ ↔ x ∈ harmonicHeightDomain ρ
-  simp only [mem_harmonicHeightDomain]
-  exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h' ↦ ⟨⟨ball_subset_ball h h'.1, h'.2⟩, h'.1⟩⟩
-
-private theorem convex_harmonicHeightDomain (R : ℝ) :
-    Convex ℝ (harmonicHeightDomain R : Set E₂) :=
-  (convex_ball 0 R).inter (convex_halfSpace_gt (EuclideanSpace.proj (1 : Fin 2)).isLinear 0)
+  have hsub := energyFormH1_sub_left hcoeff v
+    (W1p.ofTestFunctionₗ volume (euclideanHalfDisc R) 2 φ) g
+  simp only [← Pi.zero_def] at hsub
+  rw [hsub, hv₀, energyFormH1_eq_neg_setIntegral_divergence_test g hg hf φ, zero_sub, neg_neg]
 
 private theorem exists_smooth_harmonicHeight_correction {R lam Lam : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam)
-    {v g : W1p volume (harmonicHeightDomain R) 2}
-    (hw : v - g ∈ w1p0Submodule volume (harmonicHeightDomain R) 2)
-    (hg : W1p.gradient g =ᵐ[volume.restrict (harmonicHeightDomain R)]
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam)
+    {v g : W1p volume (euclideanHalfDisc R) 2}
+    (hw : v - g ∈ w1p0Submodule volume (euclideanHalfDisc R) 2)
+    (hg : W1p.gradient g =ᵐ[volume.restrict (euclideanHalfDisc R)]
       fun _ ↦ EuclideanSpace.single 1 1)
-    (hv : ∀ w : W1p0 volume (harmonicHeightDomain R) 2, energyFormH1 a 0 0 v w = 0) :
-    ∃ f : E₂ → ℝ, ContDiffOn ℝ ∞ f (closure (harmonicHeightDomain (R / 2) : Set E₂)) ∧
-      W1p.value (v - g) =ᵐ[volume.restrict (harmonicHeightDomain (R / 2))] f := by
-  let D := harmonicHeightDomain R
+    (hv : ∀ w : W1p0 volume (euclideanHalfDisc R) 2, energyFormH1 a 0 0 v w = 0) :
+    ∃ f : E₂ → ℝ, ContDiffOn ℝ ∞ f (closure (euclideanHalfDisc (R / 2) : Set E₂)) ∧
+      W1p.value (v - g) =ᵐ[volume.restrict (euclideanHalfDisc (R / 2))] f := by
+  let D := euclideanHalfDisc R
   let H : Opens E₂ := ⟨{x | 0 < x 1}, isOpen_lt continuous_const (EuclideanSpace.proj 1).continuous⟩
   let U : Opens E₂ := ⟨ball 0 R, isOpen_ball⟩
   let V : Opens E₂ := ⟨ball 0 (R / 2), isOpen_ball⟩
   let ν : E₂ := EuclideanSpace.single 1 1
   let F := fun z ↦ LinearMap.trace ℝ E₂ (fderiv ℝ (fun x ↦ principalFlux (a x) ν) z).toLinearMap
   have hH (z : E₂) : z ∈ H ↔ 0 < inner ℝ z ν := by
-    change 0 < z 1 ↔ _
-    simp [ν, EuclideanSpace.inner_single_right]
+    simp [H, ν, EuclideanSpace.inner_single_right]
   have hDU : (D : Set E₂) ∩ U = (H : Set E₂) ∩ U := by
-    change (ball (0 : E₂) R ∩ {x | 0 < x 1}) ∩ ball 0 R = {x | 0 < x 1} ∩ ball 0 R
+    simp only [D, H, U, coe_euclideanHalfDisc, Opens.coe_mk]
     rw [inter_comm (ball _ _) _, inter_assoc, inter_self]
   have hcoeff := memLp_harmonicHeight_energy hR ha
   have hF : ContDiffOn ℝ ∞ F (ball (0 : E₂) (2 * R)) := contDiffOn_columnDivergence ha
   have hDv : closure (D : Set E₂) ⊆ ball 0 (2 * R) :=
-    closure_harmonicHeightDomain_subset.trans (closedBall_subset_ball (by linarith))
+    closure_euclideanHalfDisc_subset.trans (closedBall_subset_ball (by linarith))
   have hF2 : MemLp F 2 (volume.restrict D) :=
     (hF.continuousOn.mono hDv).memLp_restrict_of_subset_isCompact
-      (harmonicHeightDomain_bounded R).isCompact_closure D.isOpen.measurableSet subset_closure 2
+      (euclideanHalfDisc_bounded R).isCompact_closure D.isOpen.measurableSet subset_closure 2
   have hμ := Measure.restrict_mono_set (volume : Measure E₂)
     (SetLike.coe_subset_coe.mpr (inf_le_left : D ⊓ U ≤ D))
   have hD2 : (U : Set E₂) ⊆ ball 0 (2 * R) := ball_subset_ball (by linarith)
@@ -322,12 +239,11 @@ private theorem exists_smooth_harmonicHeight_correction {R lam Lam : ℝ} (hR : 
         (hF2.mono_measure hμ) q
       exact h.trans (integral_congr_ae <|
         (W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ).mono fun z hz ↦ by
-          change F z * W1p.value (W1p.ofTestFunctionₗ volume (D ⊓ U) 2 φ) z = F z * φ z
-          rw [hz]))
+          simpa only [q, Subtype.coe_mk] using congrArg (F z * ·) hz))
     (fun _ _ hψ hψc _ ↦ W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hw)
     (isBounded_ball.isCompact_closure) hVU
-  have hDV : D ⊓ V = harmonicHeightDomain (R / 2) := harmonicHeightDomain_inf_ball (by linarith)
-  have hcon := (convex_harmonicHeightDomain (R / 2)).exists_contDiffOn_closure_ae_eq_of_forall_wkp
+  have hDV : D ⊓ V = euclideanHalfDisc (R / 2) := euclideanHalfDisc_inf_ball (by linarith)
+  have hcon := (convex_euclideanHalfDisc (R / 2)).exists_contDiffOn_closure_ae_eq_of_forall_wkp
     (u := W1p.value (v - g))
   refine hcon fun k ↦ ?_
   obtain ⟨Q, hQk⟩ := hQ k
@@ -347,20 +263,21 @@ private def heightHalfDiscChart : WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] E₂ :=
 
 private theorem heightHalfDiscChart_normal (x : WithLp 2 (ℝ × ℝ)) :
     heightHalfDiscChart x 1 = x.fst := by
-  change heightCoordinates ((halfDiscChart (0 : ℂ)).symm x) 1 = x.fst
-  rw [heightCoordinates_normal, im_halfDiscChart_symm (by simp)]
+  rw [heightHalfDiscChart, AffineIsometryEquiv.coe_trans, Function.comp_apply,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv, heightCoordinates_normal,
+    im_halfDiscChart_symm (by simp)]
 
 private theorem heightHalfDiscChart_norm (x : WithLp 2 (ℝ × ℝ)) :
     ‖heightHalfDiscChart x‖ = ‖x‖ := by
-  change ‖heightCoordinates ((halfDiscChart (0 : ℂ)).symm x)‖ = ‖x‖
-  rw [LinearIsometryEquiv.norm_map]
+  rw [heightHalfDiscChart, AffineIsometryEquiv.coe_trans, Function.comp_apply,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv, LinearIsometryEquiv.norm_map]
   simpa using norm_halfDiscChart_symm_sub 0 x
 
 private theorem heightHalfDiscChart_preimage (r : ℝ) :
     (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) =
-      heightHalfDiscChart ⁻¹' (harmonicHeightDomain r : Set E₂) := by
+      heightHalfDiscChart ⁻¹' (euclideanHalfDisc r : Set E₂) := by
   ext x
-  simp only [SetLike.mem_coe, mem_preimage, mem_halfDisc, mem_harmonicHeightDomain,
+  simp only [SetLike.mem_coe, mem_preimage, mem_halfDisc, mem_euclideanHalfDisc,
     mem_ball_zero_iff, heightHalfDiscChart_normal, heightHalfDiscChart_norm]
 
 private theorem mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0 (R : ℝ)
@@ -375,10 +292,10 @@ private theorem mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0 (R : ℝ)
   exact hx
 
 private theorem harmonicHeight_correction_eq_zero_on_flat {R r : ℝ} (hr : 0 < r) (hrR : r ≤ R)
-    {w : W1p volume (harmonicHeightDomain R) 2}
-    (hw : w ∈ w1p0Submodule volume (harmonicHeightDomain R) 2) {f : E₂ → ℝ}
-    (hf : ContinuousOn f (closure (harmonicHeightDomain r : Set E₂)))
-    (hwf : W1p.value w =ᵐ[volume.restrict (harmonicHeightDomain r)] f)
+    {w : W1p volume (euclideanHalfDisc R) 2}
+    (hw : w ∈ w1p0Submodule volume (euclideanHalfDisc R) 2) {f : E₂ → ℝ}
+    (hf : ContinuousOn f (closure (euclideanHalfDisc r : Set E₂)))
+    (hwf : W1p.value w =ᵐ[volume.restrict (euclideanHalfDisc r)] f)
     {x : E₂} (hx : x ∈ ball 0 r) (hx0 : x 1 = 0) : f x = 0 := by
   let e := heightHalfDiscChart
   let w' := W1p.compAffineIsometryEquivL e (heightHalfDiscChart_preimage R) w
@@ -390,9 +307,9 @@ private theorem harmonicHeight_correction_eq_zero_on_flat {R r : ℝ} (hr : 0 < 
     W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule hp hrR
       (mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0 R hw')
   have hmp : MeasurePreserving e (volume.restrict (halfDisc r))
-      (volume.restrict (harmonicHeightDomain r)) := by
+      (volume.restrict (euclideanHalfDisc r)) := by
     rw [heightHalfDiscChart_preimage r]
-    exact e.measurePreserving.restrict_preimage (harmonicHeightDomain r).isOpen.measurableSet
+    exact e.measurePreserving.restrict_preimage (euclideanHalfDisc r).isOpen.measurableSet
   have hue : W1p.value u =ᵐ[volume.restrict (halfDisc r)] f ∘ e := by
     refine (W1p.value_restrictL_ae (halfDisc_mono hrR) w').trans ?_
     have hval := W1p.value_compAffineIsometryEquivL_ae e (heightHalfDiscChart_preimage R) w
@@ -400,42 +317,40 @@ private theorem harmonicHeight_correction_eq_zero_on_flat {R r : ℝ} (hr : 0 < 
         (W1p.value w : _ → ℝ) ∘ e :=
       ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr (halfDisc_mono hrR)) hval
     exact hrest.trans (hmp.quasiMeasurePreserving.ae_eq_comp hwf)
-  have he : MapsTo e (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) (harmonicHeightDomain r) :=
+  have he : MapsTo e (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) (euclideanHalfDisc r) :=
     fun _ h ↦ by rwa [heightHalfDiscChart_preimage r] at h
   have hfe : ContinuousOn (f ∘ e) (closure (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))) :=
     hf.comp e.continuous.continuousOn (he.closure e.continuous)
   have hflat := (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_of_continuousOn hp hr hfe hue).1 hu
   have hy : e.symm x ∈ halfDiscFlatSegment r := by
     rw [mem_halfDiscFlatSegment]
-    have hn := heightHalfDiscChart_norm (e.symm x)
-    have hi := heightHalfDiscChart_normal (e.symm x)
-    change ‖e (e.symm x)‖ = _ at hn
-    change e (e.symm x) 1 = _ at hi
+    have hn : ‖e (e.symm x)‖ = ‖e.symm x‖ := heightHalfDiscChart_norm (e.symm x)
+    have hi : e (e.symm x) 1 = (e.symm x).fst := heightHalfDiscChart_normal (e.symm x)
     rw [e.apply_symm_apply] at hn hi
     exact ⟨hn.symm ▸ (mem_ball_zero_iff.1 hx).le, hi.symm.trans hx0⟩
   simpa only [Function.comp_apply, e.apply_symm_apply] using hflat (e.symm x) hy
 
 private theorem exists_ambient_harmonicHeight_extension {r : ℝ} (hr : 0 < r) {f : E₂ → ℝ}
-    (hf : ContDiffOn ℝ ∞ f (closure (harmonicHeightDomain r : Set E₂))) :
+    (hf : ContDiffOn ℝ ∞ f (closure (euclideanHalfDisc r : Set E₂))) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < r ∧ ∃ F : E₂ → ℝ, ContDiffOn ℝ ∞ F (ball 0 ρ) ∧
       EqOn F f (ball 0 ρ ∩ {x : E₂ | 0 ≤ x 1}) := by
   let e := heightCoordinates
   let U := ball (0 : ℂ) r
   have him (z : ℂ) : e z 1 = z.im := heightCoordinates_normal z
-  have hpre : e ⁻¹' (harmonicHeightDomain r : Set E₂) = interior (U ∩ {z : ℂ | 0 ≤ z.im}) := by
+  have hpre : e ⁻¹' (euclideanHalfDisc r : Set E₂) = interior (U ∩ {z : ℂ | 0 ≤ z.im}) := by
     ext z
     rw [interior_inter_setOf_im_nonneg isOpen_ball]
     simp [him, e]
-  have hm : MapsTo e (interior (U ∩ {z : ℂ | 0 ≤ z.im})) (harmonicHeightDomain r) :=
+  have hm : MapsTo e (interior (U ∩ {z : ℂ | 0 ≤ z.im})) (euclideanHalfDisc r) :=
     fun _ h ↦ by rwa [← hpre] at h
-  have hmaps : MapsTo e (U ∩ {z : ℂ | 0 ≤ z.im}) (closure (harmonicHeightDomain r : Set E₂)) :=
+  have hmaps : MapsTo e (U ∩ {z : ℂ | 0 ≤ z.im}) (closure (euclideanHalfDisc r : Set E₂)) :=
     (hm.closure e.continuous).mono_left (subset_closure_interior_inter_setOf_im_nonneg isOpen_ball)
   let c : ℂ ≃L[ℝ] ℝ × ℝ :=
     Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)
   let d : (ℝ × ℝ) ≃L[ℝ] E₂ := c.symm.trans e.toContinuousLinearEquiv
   have hnormal (q : ℝ × ℝ) : d q 1 = q.1 := by
-    change e (c.symm q) 1 = q.1
-    rw [him]
+    simp only [d, ContinuousLinearEquiv.trans_apply,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, him]
     obtain ⟨z, rfl⟩ := c.surjective q
     simp [c]
   let S : Set (ℝ × ℝ) := d ⁻¹' ball 0 r
@@ -443,17 +358,16 @@ private theorem exists_ambient_harmonicHeight_extension {r : ℝ} (hr : 0 < r) {
   have hfS : ContDiffOn ℝ ∞ (f ∘ d) (S ∩ HalfSpaceExtension.upperHalfSpace ℝ) := by
     apply hf.comp d.contDiff.contDiffOn
     intro q hq
-    change d q ∈ closure (harmonicHeightDomain r : Set E₂)
-    apply hmaps (x := c.symm q)
-    refine ⟨?_, ?_⟩
-    · change c.symm q ∈ ball 0 r
-      simpa only [S, mem_preimage, mem_ball_zero_iff, d, ContinuousLinearEquiv.trans_apply,
+    have hqBall : c.symm q ∈ U := by
+      simpa only [U, S, mem_preimage, mem_ball_zero_iff, d, ContinuousLinearEquiv.trans_apply,
         LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using hq.1
-    · change 0 ≤ (c.symm q).im
-      rw [← him]
-      change 0 ≤ d q 1
-      rw [hnormal]
-      exact HalfSpaceExtension.mem_upperHalfSpace.1 hq.2
+    have hqNormal : 0 ≤ (c.symm q).im := by
+      have h := HalfSpaceExtension.mem_upperHalfSpace.1 hq.2
+      rw [← hnormal q] at h
+      simpa only [d, ContinuousLinearEquiv.trans_apply,
+        LinearIsometryEquiv.coe_toContinuousLinearEquiv, him] using h
+    simpa only [d, ContinuousLinearEquiv.trans_apply,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv] using hmaps ⟨hqBall, hqNormal⟩
   obtain ⟨g, δ, hδ, _, hg, hgf⟩ := HalfSpaceExtension.exists_contDiff_eqOn_upperHalfSpace
     (n := ⊤) hfS hS
   have hd : d.symm ⁻¹' ball 0 δ ∈ 𝓝 (0 : E₂) :=
@@ -489,16 +403,17 @@ private def heightBarrierSlope (R k : ℝ) (x : E₂) : ℝ :=
 
 private theorem contDiff_heightBarrier (R k : ℝ) : ContDiff ℝ ∞ (heightBarrier R k) := by
   unfold heightBarrier
+  -- Use the bundled projection so `fun_prop` can see the smooth coordinate map.
   change ContDiff ℝ ∞ (fun x ↦ _ * (Real.exp (k * EuclideanSpace.proj 1 x) - 1))
   fun_prop
 
 private theorem heightBarrier_le_normal {R k : ℝ} (hR : 0 < R) (hk : 0 < k)
-    {x : E₂} (hx : x ∈ harmonicHeightDomain R) : heightBarrier R k x ≤ x 1 := by
-  have hx0 := (mem_harmonicHeightDomain.1 hx).2.le
+    {x : E₂} (hx : x ∈ euclideanHalfDisc R) : heightBarrier R k x ≤ x 1 := by
+  have hx0 := (mem_euclideanHalfDisc.1 hx).2.le
   have hxR : x 1 ≤ R := by
     have hnorm := PiLp.norm_apply_le (p := 2) x 1
     rw [Real.norm_eq_abs, abs_of_nonneg hx0] at hnorm
-    exact hnorm.trans (mem_ball_zero_iff.1 (mem_harmonicHeightDomain.1 hx).1).le
+    exact hnorm.trans (mem_ball_zero_iff.1 (mem_euclideanHalfDisc.1 hx).1).le
   let t := x 1 / R
   have ht : 0 ≤ t := div_nonneg hx0 hR.le
   have ht1 : t ≤ 1 := (div_le_one hR).2 hxR
@@ -563,10 +478,6 @@ private theorem gradient_heightBarrier (R k : ℝ) :
   apply (InnerProductSpace.toDual ℝ E₂).injective
   rw [toDual_gradient, (hasFDerivAt_heightBarrier R k x).fderiv, map_smul, heightNormal_dual]
 
-private theorem principalFlux_smul (A : Matrix ι ι ℝ) (c : ℝ) (ξ : E) :
-    principalFlux A (c • ξ) = c • principalFlux A ξ := by
-  simp only [principalFlux, map_smul]
-
 private theorem heightBarrier_divergence {R k : ℝ} {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     {x : E₂} (hF : DifferentiableAt ℝ (fun z ↦ principalFlux (a z) heightNormal) x) :
     LinearMap.trace ℝ E₂ (fderiv ℝ (fun z ↦
@@ -576,6 +487,7 @@ private theorem heightBarrier_divergence {R k : ℝ} {a : E₂ → Matrix (Fin 2
           k * matrixBilinearForm (a x) heightNormal heightNormal) := by
   have hd : DifferentiableAt ℝ (heightBarrierSlope R k) x := by
     unfold heightBarrierSlope
+    -- Use the bundled projection rather than evaluation on the PiLp carrier.
     change DifferentiableAt ℝ (fun z ↦ _ * Real.exp (k * EuclideanSpace.proj 1 z)) x
     fun_prop
   rw [gradient_heightBarrier]
@@ -589,21 +501,21 @@ private theorem heightBarrier_divergence {R k : ℝ} {a : E₂ → Matrix (Fin 2
 private theorem exists_heightBarrier_divergence_nonneg {R lam Lam : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam) :
-    ∃ k > 0, ∀ x ∈ harmonicHeightDomain R,
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam) :
+    ∃ k > 0, ∀ x ∈ euclideanHalfDisc R,
       0 ≤ LinearMap.trace ℝ E₂ (fderiv ℝ (fun z ↦
         principalFlux (a z) (∇ (heightBarrier R k) z)) x).toLinearMap := by
   let F := fun z ↦ principalFlux (a z) heightNormal
   let d := fun z ↦ LinearMap.trace ℝ E₂ (fderiv ℝ F z).toLinearMap
-  have hd : ContinuousOn d (closure (harmonicHeightDomain R : Set E₂)) :=
+  have hd : ContinuousOn d (closure (euclideanHalfDisc R : Set E₂)) :=
     (contDiffOn_columnDivergence ha).continuousOn.mono
-      (closure_harmonicHeightDomain_subset.trans (closedBall_subset_ball (by linarith)))
-  obtain ⟨m, hm⟩ := (harmonicHeightDomain_bounded R).isCompact_closure.bddBelow_image hd
+      (closure_euclideanHalfDisc_subset.trans (closedBall_subset_ball (by linarith)))
+  obtain ⟨m, hm⟩ := (euclideanHalfDisc_bounded R).isCompact_closure.bddBelow_image hd
   let k := (|m| + 1) / lam
   have hk : 0 < k := div_pos (by positivity) hEll.pos
   refine ⟨k, hk, fun x hx ↦ ?_⟩
   have hx' : x ∈ ball 0 (2 * R) :=
-    ball_subset_ball (by linarith) (mem_harmonicHeightDomain.1 hx).1
+    ball_subset_ball (by linarith) (mem_euclideanHalfDisc.1 hx).1
   have hF₀ : ContDiffOn ℝ ∞ F (ball 0 (2 * R)) := contDiffOn_principalFlux ha contDiffOn_const
   have hF : DifferentiableAt ℝ F x :=
     (hF₀.differentiableOn (by simp) x hx').differentiableAt (isOpen_ball.mem_nhds hx')
@@ -616,39 +528,24 @@ private theorem exists_heightBarrier_divergence_nonneg {R lam Lam : ℝ} (hR : 0
   rw [hk'] at hcomp
   rw [heightBarrier_divergence hF]
   refine mul_nonneg (heightBarrierSlope_pos hR hk x).le ?_
-  change 0 ≤ d x + _
-  linarith [neg_abs_le m]
-
-private theorem posPart_sub_mem_w1p0_of_le {Ω : Opens E₂} {b v g : W1p volume Ω 2}
-    (hw : v - g ∈ w1p0Submodule volume Ω 2)
-    (hbg : W1p.value b ≤ᵐ[volume.restrict Ω] W1p.value g) :
-    W1p.posPart (by norm_num) (b - v) ∈ w1p0Submodule volume Ω 2 := by
-  have hp : (2 : ℝ≥0∞) ≠ ⊤ := by norm_num
-  have hgv : g - v ∈ w1p0Submodule volume Ω 2 := by
-    rw [← neg_sub]
-    exact (w1p0Submodule volume Ω 2).toSubmodule.neg_mem hw
-  refine W1p.mem_w1p0Submodule_of_nonneg_of_le hp (W1p.posPart_mem_w1p0Submodule hp hgv)
-    (W1p.value_posPart_nonneg_ae hp _) ?_
-  simp only [W1p.value_posPart]
-  filter_upwards [Lp.coeFn_posPart (W1p.value (b - v)), Lp.coeFn_posPart (W1p.value (g - v)),
-    W1p.value_sub_ae b v, W1p.value_sub_ae g v, hbg] with x hb hg hb' hg' hx
-  rw [hb, hg, hb', hg', Pi.sub_apply, Pi.sub_apply]
-  exact max_le_max_right _ (sub_le_sub_right hx _)
+  have hnonneg : 0 ≤ d x + k * matrixBilinearForm (a x) heightNormal heightNormal := by
+    linarith [neg_abs_le m]
+  simpa only [d, F] using hnonneg
 
 private theorem heightBarrier_le_weakHarmonicHeight {R lam Lam : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam)
-    {v g : W1p volume (harmonicHeightDomain R) 2}
-    (hw : v - g ∈ w1p0Submodule volume (harmonicHeightDomain R) 2)
-    (hg : W1p.value g =ᵐ[volume.restrict (harmonicHeightDomain R)] fun x ↦ x 1)
-    (hv : ∀ w : W1p0 volume (harmonicHeightDomain R) 2, energyFormH1 a 0 0 v w = 0) :
-    ∃ k > 0, heightBarrier R k ≤ᵐ[volume.restrict (harmonicHeightDomain R)] W1p.value v := by
-  let Ω := harmonicHeightDomain R
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam)
+    {v g : W1p volume (euclideanHalfDisc R) 2}
+    (hw : v - g ∈ w1p0Submodule volume (euclideanHalfDisc R) 2)
+    (hg : W1p.value g =ᵐ[volume.restrict (euclideanHalfDisc R)] fun x ↦ x 1)
+    (hv : ∀ w : W1p0 volume (euclideanHalfDisc R) 2, energyFormH1 a 0 0 v w = 0) :
+    ∃ k > 0, heightBarrier R k ≤ᵐ[volume.restrict (euclideanHalfDisc R)] W1p.value v := by
+  let Ω := euclideanHalfDisc R
   obtain ⟨k, hk, hd⟩ := exists_heightBarrier_divergence_nonneg hR ha hEll
   let B := heightBarrier R k
   have hΩR : (Ω : Set E₂) ⊆ closedBall 0 R := subset_closure.trans
-    closure_harmonicHeightDomain_subset
+    closure_euclideanHalfDisc_subset
   obtain ⟨b, hb, hbg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
     (mu := volume) (p := 2) isOpen_univ ((contDiff_heightBarrier R k).of_le (by simp)).contDiffOn
     (isCompact_closedBall (0 : E₂) R) hΩR (subset_univ _)
@@ -657,7 +554,8 @@ private theorem heightBarrier_le_weakHarmonicHeight {R lam Lam : ℝ} (hR : 0 < 
     rw [hbx, hgx]
     exact heightBarrier_le_normal hR hk hx
   have hcoeff := memLp_harmonicHeight_energy hR ha
-  obtain ⟨C, hC, hcoer⟩ := harmonicHeight_coercive hR ha hEll
+  obtain ⟨C, hC, hcoer⟩ := harmonicHeight_coercive
+    (harmonicHeight_coeff_measurable hR ha) hEll hcoeff
   have hB : ContDiffOn ℝ ∞ B (ball 0 (2 * R)) := (contDiff_heightBarrier R k).contDiffOn
   have hgrad : ContDiffOn ℝ ∞ (∇ B) (ball 0 (2 * R)) :=
     (InnerProductSpace.toDual ℝ E₂).symm.toContinuousLinearEquiv.contDiff.comp_contDiffOn
@@ -666,46 +564,42 @@ private theorem heightBarrier_le_weakHarmonicHeight {R lam Lam : ℝ} (hR : 0 < 
   let d := fun x ↦ LinearMap.trace ℝ E₂
     (fderiv ℝ (fun z ↦ principalFlux (a z) (∇ B z)) x).toLinearMap
   have hcl : closure (Ω : Set E₂) ⊆ ball 0 (2 * R) :=
-    closure_harmonicHeightDomain_subset.trans (closedBall_subset_ball (by linarith))
+    closure_euclideanHalfDisc_subset.trans (closedBall_subset_ball (by linarith))
   have hdC : ContinuousOn d (closure (Ω : Set E₂)) := by
     have hD := hflux.continuousOn_fderiv_of_isOpen isOpen_ball (by simp)
     simpa only [d, Function.comp_def, traceCLM_apply] using
       ((traceCLM ℝ E₂).continuous.comp_continuousOn hD).mono hcl
   have hdLp : MemLp d 2 (volume.restrict Ω) :=
-    hdC.memLp_restrict_of_subset_isCompact (harmonicHeightDomain_bounded R).isCompact_closure
+    hdC.memLp_restrict_of_subset_isCompact (euclideanHalfDisc_bounded R).isCompact_closure
       Ω.isOpen.measurableSet subset_closure 2
   refine ⟨k, hk, ?_⟩
-  have h := value_le_of_energyFormH1_le hcoeff (posPart_sub_mem_w1p0_of_le hw hle) hC
+  have h := value_le_of_energyFormH1_le hcoeff
+    (W1p.posPart_sub_mem_w1p0Submodule_of_le (by norm_num) hw hle) hC
     (fun w ↦ by simpa only [pow_two, ← mul_assoc, energyFormH1L0_apply] using hcoer w) ?_
   · filter_upwards [hb, h] with x hbx hx
     exact hbx ▸ hx
   · intro w hwn
-    change energyFormH1 a 0 0 b w ≤ energyFormH1 a 0 0 v w
+    simp only [← Pi.zero_def]
     rw [hv w, energyFormH1_eq_neg_setIntegral_divergence b hbg hcoeff
       ((hflux.of_le (by simp)).mono (subset_closure.trans hcl)) hdLp w]
     apply neg_nonpos.2 (integral_nonneg_of_ae ?_)
     filter_upwards [hwn, ae_restrict_mem Ω.isOpen.measurableSet] with x hwx hx
     exact mul_nonneg (hd x hx) hwx
 
-private theorem harmonicHeightDomain_mono {ρ R : ℝ} (h : ρ ≤ R) :
-    harmonicHeightDomain ρ ≤ harmonicHeightDomain R :=
-  fun _ hx ↦ ⟨ball_subset_ball h (mem_harmonicHeightDomain.1 hx).1,
-    (mem_harmonicHeightDomain.1 hx).2⟩
-
 private theorem harmonicHeight_divergence_eq_zero {R ρ : ℝ} (hR : 0 < R) (hρR : ρ ≤ R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    {v : W1p volume (harmonicHeightDomain R) 2}
-    (hv : ∀ w : W1p0 volume (harmonicHeightDomain R) 2, energyFormH1 a 0 0 v w = 0)
+    {v : W1p volume (euclideanHalfDisc R) 2}
+    (hv : ∀ w : W1p0 volume (euclideanHalfDisc R) 2, energyFormH1 a 0 0 v w = 0)
     {V : E₂ → ℝ} (hV : ContDiffOn ℝ ∞ V (ball 0 ρ))
-    (hvV : W1p.value v =ᵐ[volume.restrict (harmonicHeightDomain ρ)] V) :
-    ∀ x ∈ harmonicHeightDomain ρ,
+    (hvV : W1p.value v =ᵐ[volume.restrict (euclideanHalfDisc ρ)] V) :
+    ∀ x ∈ euclideanHalfDisc ρ,
       LinearMap.trace ℝ E₂ (fderiv ℝ (fun z ↦ principalFlux (a z) (∇ V z)) x).toLinearMap = 0 := by
-  let Ω := harmonicHeightDomain ρ
-  let hΩ := harmonicHeightDomain_mono hρR
+  let Ω := euclideanHalfDisc ρ
+  let hΩ := euclideanHalfDisc_mono hρR
   let u := W1p.restrictL hΩ v
   let F := fun z ↦ principalFlux (a z) (∇ V z)
-  have hB : (Ω : Set E₂) ⊆ ball 0 ρ := fun _ hz ↦ (mem_harmonicHeightDomain.1 hz).1
+  have hB : (Ω : Set E₂) ⊆ ball 0 ρ := fun _ hz ↦ (mem_euclideanHalfDisc.1 hz).1
   have hgrad : ContDiffOn ℝ ∞ (∇ V) (ball 0 ρ) :=
     (InnerProductSpace.toDual ℝ E₂).symm.toContinuousLinearEquiv.contDiff.comp_contDiffOn
       (hV.fderiv_of_isOpen isOpen_ball (by simp))
@@ -743,7 +637,7 @@ private theorem harmonicHeight_divergence_eq_zero {R ρ : ℝ} (hR : 0 < R) (hρ
 
 private theorem heightBarrier_slope_le_of_le {R k ρ : ℝ} (hρ : 0 < ρ) {V : E₂ → ℝ}
     (hV : DifferentiableAt ℝ V 0) (hV0 : V 0 = 0)
-    (hle : ∀ x ∈ harmonicHeightDomain ρ, heightBarrier R k x ≤ V x) :
+    (hle : ∀ x ∈ euclideanHalfDisc ρ, heightBarrier R k x ≤ V x) :
     heightBarrierSlope R k 0 ≤ fderiv ℝ V 0 heightNormal := by
   have hB := (hasFDerivAt_heightBarrier R k 0).hasLineDerivAt heightNormal
   have hD := hV.hasFDerivAt.hasLineDerivAt heightNormal
@@ -753,7 +647,7 @@ private theorem heightBarrier_slope_le_of_le {R k ρ : ℝ} (hρ : 0 < ρ) {V : 
   rw [hbe] at hB
   apply le_of_tendsto_of_tendsto hB.tendsto_slope_zero_right hD.tendsto_slope_zero_right
   filter_upwards [Ioo_mem_nhdsGT hρ] with t ht
-  have hx : t • heightNormal ∈ harmonicHeightDomain ρ := by
+  have hx : t • heightNormal ∈ euclideanHalfDisc ρ := by
     refine ⟨mem_ball_zero_iff.2 ?_, ?_⟩
     · simpa [norm_smul, norm_heightNormal, Real.norm_eq_abs, abs_of_pos ht.1] using ht.2
     · simpa [PiLp.smul_apply, heightNormal_apply] using ht.1
@@ -766,45 +660,45 @@ has strictly positive inward normal derivative at the centre. -/
 theorem exists_smooth_harmonicHeight {R lam Lam : ℝ} (hR : 0 < R)
     {a : E₂ → Matrix (Fin 2) (Fin 2) ℝ}
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) (ball 0 (2 * R)))
-    (hEll : UniformlyEllipticOn (harmonicHeightDomain R : Set E₂) a lam Lam) :
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < R ∧ ∃ V : E₂ → ℝ, ContDiffOn ℝ ∞ V (ball 0 ρ) ∧
-      (∀ x ∈ harmonicHeightDomain ρ, LinearMap.trace ℝ E₂
+      (∀ x ∈ euclideanHalfDisc ρ, LinearMap.trace ℝ E₂
         (fderiv ℝ (fun z ↦ principalFlux (a z) (∇ V z)) x).toLinearMap = 0) ∧
       (∀ x ∈ ball 0 ρ, x 1 = 0 → V x = 0) ∧
       0 < fderiv ℝ V 0 (EuclideanSpace.single 1 1) := by
-  obtain ⟨v, g, hw, hg, hg', hv⟩ := exists_weak_harmonicHeight hR ha hEll
+  obtain ⟨v, g, hw, hg, hg', hv⟩ :=
+    exists_weak_harmonicHeight (harmonicHeight_coeff_measurable hR ha) hEll
   obtain ⟨f, hf, hwf⟩ := exists_smooth_harmonicHeight_correction hR ha hEll hw hg' hv
   obtain ⟨ρ, hρ, hρR, F, hF, hFf⟩ := exists_ambient_harmonicHeight_extension (by linarith) hf
   have hρR' : ρ < R := hρR.trans (by linarith)
-  let Ω := harmonicHeightDomain ρ
+  let Ω := euclideanHalfDisc ρ
   let V := fun x : E₂ ↦ F x + x 1
   have hV : ContDiffOn ℝ ∞ V (ball 0 ρ) :=
     hF.add (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff.contDiffOn
   have hvV : W1p.value v =ᵐ[volume.restrict Ω] V := by
-    have hr := harmonicHeightDomain_mono hρR.le
-    have hr' := harmonicHeightDomain_mono hρR'.le
+    have hr := euclideanHalfDisc_mono hρR.le
+    have hr' := euclideanHalfDisc_mono hρR'.le
     have hval := ae_restrict_of_ae_restrict_of_subset hr' (W1p.value_sub_ae v g)
     have hg' := ae_restrict_of_ae_restrict_of_subset hr' hg
     have hfw := ae_restrict_of_ae_restrict_of_subset hr hwf
     filter_upwards [hval, hg', hfw, ae_restrict_mem Ω.isOpen.measurableSet] with x h₁ h₂ h₃ hx
-    have hx' := mem_harmonicHeightDomain.1 hx
+    have hx' := mem_euclideanHalfDisc.1 hx
     have he := hFf ⟨hx'.1, hx'.2.le⟩
-    change W1p.value v x = F x + x 1
+    dsimp only [V]
     rw [Pi.sub_apply, h₂] at h₁
     linarith
   have hseam (x : E₂) (hx : x ∈ ball 0 ρ) (h0 : x 1 = 0) : V x = 0 := by
     have h := harmonicHeight_correction_eq_zero_on_flat (by linarith) (by linarith)
       hw hf.continuousOn hwf (ball_subset_ball hρR.le hx) h0
-    change F x + x 1 = 0
-    rw [hFf ⟨hx, h0.ge⟩, h, h0, zero_add]
+    simp only [V, hFf ⟨hx, h0.ge⟩, h, h0, zero_add]
   obtain ⟨k, hk, hbar⟩ := heightBarrier_le_weakHarmonicHeight hR ha hEll hw hg hv
   have hle : ∀ x ∈ Ω, heightBarrier R k x ≤ V x :=
     ContinuousOn.le_of_ae_le (μ := volume) Ω.isOpen
       (contDiff_heightBarrier R k).continuous.continuousOn
-      (hV.continuousOn.mono fun _ hx ↦ (mem_harmonicHeightDomain.1 hx).1)
+      (hV.continuousOn.mono fun _ hx ↦ (mem_euclideanHalfDisc.1 hx).1)
       (by
         have hbar' : heightBarrier R k ≤ᵐ[volume.restrict Ω] W1p.value v :=
-          ae_restrict_of_ae_restrict_of_subset (harmonicHeightDomain_mono hρR'.le) hbar
+          ae_restrict_of_ae_restrict_of_subset (euclideanHalfDisc_mono hρR'.le) hbar
         filter_upwards [hbar', hvV] with x hx he
         exact he ▸ hx)
   have h0 : (0 : E₂) ∈ ball 0 ρ := mem_ball_self hρ
