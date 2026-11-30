@@ -54,6 +54,8 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
   `LinearPMap.isOrtho_topologicalClosure_range_harmonicSpace`,
   `LinearPMap.isOrtho_harmonicSpace_topologicalClosure_range_adjoint` and
   `LinearPMap.isOrtho_topologicalClosure_range_topologicalClosure_range_adjoint`.
+* `LinearPMap.dense_adjoint_domain_inf_domain`: for a complex, `dom d₀† ∩ dom d₁`, the domain on
+  which the compactness property is stated, is dense.
 * `LinearPMap.compactProperty_iff_tendsto_subseq`: the compactness property in terms of
   sequences, which have convergent subsequences when bounded in the graph norm.
 * `LinearPMap.CompactProperty.isClosed_range_left` and
@@ -202,6 +204,45 @@ theorem topologicalClosure_range_sup_harmonicSpace_sup_topologicalClosure_range_
   rw [topologicalClosure_range_sup_harmonicSpace hd₀ hc₁ hcomplex,
     topologicalClosure_range_adjoint_eq_orthogonal_ker hc₁ hd₁]
   exact Submodule.sup_orthogonal_of_hasOrthogonalProjection
+
+/-- In a complex, `v - P v` lies in the kernel of `d₀†`, where `P` is the orthogonal projection
+onto the closed subspace `ker d₁`: `(ker d₁)ᗮ ≤ (range d₀)ᗮ = ker d₀†`. -/
+theorem sub_starProjection_mem_ker_adjoint (hd₀ : Dense (d₀.domain : Set E))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) [d₁.ker.HasOrthogonalProjection] (v : F) :
+    v - d₁.ker.starProjection v ∈ d₀†.ker := by
+  rw [← orthogonal_range_eq_ker_adjoint hd₀]
+  exact Submodule.orthogonal_le hcomplex (d₁.ker.sub_starProjection_mem_orthogonal v)
+
+/-- In a complex, the orthogonal projection `P` onto `ker d₁` maps `dom d₀†` into itself, hence
+into `dom d₀† ∩ ker d₁`. -/
+theorem starProjection_mem_adjoint_domain (hd₀ : Dense (d₀.domain : Set E))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) [d₁.ker.HasOrthogonalProjection] {v : F}
+    (hv : v ∈ d₀†.domain) : d₁.ker.starProjection v ∈ d₀†.domain := by
+  simpa using d₀†.domain.sub_mem hv
+    (d₀†.ker_le_domain (sub_starProjection_mem_ker_adjoint hd₀ hcomplex v))
+
+/-- **`dom d₀† ∩ dom d₁` is dense** in a complex `range d₀ ≤ ker d₁` with `d₀` densely defined and
+closable and `d₁` closed and densely defined. With `P` the orthogonal projection onto `ker d₁`, it
+contains `P a + (b - P b)` for `a ∈ dom d₀†` and `b ∈ dom d₁`. -/
+theorem dense_adjoint_domain_inf_domain [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    Dense ((d₀†.domain ⊓ d₁.domain : Submodule 𝕜 F) : Set F) := by
+  have := hc₁.isClosed_ker.completeSpace_coe
+  let P := d₁.ker.starProjection
+  let φ : F × F → F := fun p ↦ P p.1 + (p.2 - P p.2)
+  have hφ : Continuous φ :=
+    (P.continuous.comp continuous_fst).add
+      (continuous_snd.sub (P.continuous.comp continuous_snd))
+  have hsurj : Function.Surjective φ := fun z ↦ ⟨(z, z), add_sub_cancel _ _⟩
+  refine (hsurj.denseRange.dense_image hφ ((dense_adjoint_domain hc₀).prod hd₁)).mono ?_
+  rintro _ ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩
+  refine (d₀†.domain ⊓ d₁.domain).add_mem (Submodule.mem_inf.mpr ⟨?_, ?_⟩)
+    (Submodule.mem_inf.mpr ⟨?_, ?_⟩)
+  · exact starProjection_mem_adjoint_domain hd₀ hcomplex ha
+  · exact d₁.ker_le_domain (d₁.ker.starProjection_apply_mem a)
+  · exact d₀†.ker_le_domain (sub_starProjection_mem_ker_adjoint hd₀ hcomplex b)
+  · exact d₁.domain.sub_mem hb (d₁.ker_le_domain (d₁.ker.starProjection_apply_mem b))
 
 end Hodge
 

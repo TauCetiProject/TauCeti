@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Lattice
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Paths
@@ -32,6 +33,7 @@ corresponding to the pair of its white and its black face.
   edge set of `hexGraph`.
 * `TauCeti.hexGraphTranslation`, `TauCeti.hexGraphRot`: translations and the rotation `ρ` as
   automorphisms of `hexGraph`.
+* `TauCeti.hexGraphEdgeSetMulAction`: the translations acting on the edges of `hexGraph`.
 * `TauCeti.vertexCycle`: the six faces at a vertex, as a closed walk of `hexGraph`.
 
 ## Main statements
@@ -42,8 +44,12 @@ corresponding to the pair of its white and its black face.
 * `TauCeti.hexGraph_isBipartiteWith`: `hexGraph` is bipartite, with the white and the black faces
   as parts.
 * `TauCeti.existsUnique_mem_edges_of_hexGraph_adj`: adjacent faces share a unique edge.
+* `TauCeti.TriEdge.forall_mem_edges_imp_mem_iff_hexGraph`: edges on a common face are, through
+  `TriEdge.equivHexGraphEdgeSet`, the edges of `hexGraph` sharing a vertex.
 * `TauCeti.TriEdge.equivHexGraphEdgeSet_vadd`, `TauCeti.TriEdge.equivHexGraphEdgeSet_rot`: the
   bijection between the edges of the lattice and of `hexGraph` commutes with translations and `ρ`.
+* `TauCeti.hexGraphEdgeSetMulAction_smul_left_injective`: the translations act freely on the
+  edges of `hexGraph`.
 * `TauCeti.vertexCycle_isCycle`, `TauCeti.toFinset_support_vertexCycle`: the six faces at a vertex
   form a `6`-cycle of `hexGraph`.
 * `TauCeti.hexGraph_existsUnique_infinite_supp_of_finite`: for finite `R`, exactly one component
@@ -166,6 +172,18 @@ theorem TriEdge.equivHexGraphEdgeSet_symm_mem_edges (s : hexGraph.edgeSet) {f : 
   obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
   rw [Equiv.symm_apply_apply]
   rwa [TriEdge.coe_equivHexGraphEdgeSet, TriEdge.mem_dualEdge] at hf
+
+/-- A set `E` of edges contains every edge lying on a common face with an edge of `F` exactly when
+its image in `hexGraph` contains every edge sharing a vertex with an edge of the image of `F`. -/
+theorem TriEdge.forall_mem_edges_imp_mem_iff_hexGraph (F E : Finset TriEdge) :
+    (∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) ↔
+      ∀ s ∈ F.map TriEdge.equivHexGraphEdgeSet.toEmbedding, ∀ s' : hexGraph.edgeSet,
+        (∃ v, v ∈ (s : Sym2 TriFace) ∧ v ∈ (s' : Sym2 TriFace)) →
+          s' ∈ E.map TriEdge.equivHexGraphEdgeSet.toEmbedding := by
+  simp only [← TriEdge.equivHexGraphEdgeSet.forall_congr_right, Finset.mem_map_equiv,
+    Equiv.symm_apply_apply, TriEdge.coe_equivHexGraphEdgeSet, TriEdge.mem_dualEdge,
+    forall_exists_index, and_imp]
+  exact forall₂_congr fun _ _ => forall_comm
 
 /-! ### Neighbours and degrees -/
 
@@ -292,6 +310,16 @@ def hexGraphTranslation : Multiplicative (ℤ × ℤ) →* (hexGraph ≃g hexGra
 @[simp] theorem hexGraphTranslation_symm_apply (w : Multiplicative (ℤ × ℤ)) (f : TriFace) :
     (hexGraphTranslation w).symm f = -w.toAdd +ᵥ f := (rfl)
 
+/-- The translations `Multiplicative (ℤ × ℤ)` act on the edges of `hexGraph` through the graph
+automorphisms `hexGraphTranslation`. -/
+abbrev hexGraphEdgeSetMulAction : MulAction (Multiplicative (ℤ × ℤ)) hexGraph.edgeSet :=
+  MulAction.compHom _ hexGraphTranslation
+
+theorem hexGraphEdgeSetMulAction_smul (g : Multiplicative (ℤ × ℤ)) (s : hexGraph.edgeSet) :
+    letI := hexGraphEdgeSetMulAction
+    g • s = (hexGraphTranslation g).mapEdgeSet s :=
+  (rfl)
+
 /-- The rotation `ρ` acts on `hexGraph` by a graph automorphism. -/
 def hexGraphRot : hexGraph ≃g hexGraph :=
   ⟨TriFace.rot, hexGraph_adj_rot_iff⟩
@@ -306,6 +334,21 @@ def hexGraphRot : hexGraph ≃g hexGraph :=
     TriEdge.equivHexGraphEdgeSet (w +ᵥ e) =
       (hexGraphTranslation (.ofAdd w)).mapEdgeSet (TriEdge.equivHexGraphEdgeSet e) :=
   Subtype.ext (TriEdge.dualEdge_vadd w e)
+
+/-- The translations act freely on the edges of `hexGraph`. -/
+theorem hexGraphEdgeSetMulAction_smul_left_injective (s : hexGraph.edgeSet) :
+    letI := hexGraphEdgeSetMulAction
+    Function.Injective (· • s : Multiplicative (ℤ × ℤ) → hexGraph.edgeSet) := by
+  let _ := hexGraphEdgeSetMulAction
+  obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
+  intro g g' h
+  have hs (g : Multiplicative (ℤ × ℤ)) :
+      g • TriEdge.equivHexGraphEdgeSet e = TriEdge.equivHexGraphEdgeSet (g.toAdd +ᵥ e) := by
+    rw [TriEdge.equivHexGraphEdgeSet_vadd, ofAdd_toAdd, hexGraphEdgeSetMulAction_smul]
+  simp only [hs] at h
+  have := congrArg TriEdge.v (TriEdge.equivHexGraphEdgeSet.injective h)
+  simp only [TriEdge.vadd_v, add_left_inj] at this
+  exact Multiplicative.toAdd.injective this
 
 /-- The bijection `TriEdge.equivHexGraphEdgeSet` commutes with the rotation `ρ`. -/
 @[simp] theorem TriEdge.equivHexGraphEdgeSet_rot (e : TriEdge) :
