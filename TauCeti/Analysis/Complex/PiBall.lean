@@ -12,9 +12,9 @@ public import Mathlib.Analysis.Complex.Basic
 
 A ball in `ι → ℂ` for the sup norm is a polydisc: each coordinate of a point of `ball 0 r` has
 modulus less than `r`. Taking real parts maps the polydisc `ball c r` into the ball of the same
-radius around the real part of `c` in `ι → ℝ`, and complex conjugation maps it onto
-`ball (star c) r`. When its centre is a real point `fun i ↦ (a i : ℂ)`, the polydisc is therefore
-invariant under complex conjugation.
+radius around the real part of `c` in `ι → ℝ`. When its centre is a real point
+`fun i ↦ (a i : ℂ)`, the real part of a point of the polydisc, viewed as a complex point, lies
+in the polydisc again.
 
 ## Main declarations
 
@@ -24,9 +24,6 @@ invariant under complex conjugation.
   the real part of its centre.
 * `Complex.pi_ofReal_re_mem_ball`: for a real centre, the real part, viewed as a complex point,
   lies in the polydisc.
-* `Complex.pi_star_mem_ball_iff`: complex conjugation maps a polydisc onto the polydisc around
-  the conjugate centre.
-* `Complex.pi_star_mem_iUnion_ball_iff`: the same for a union of polydiscs.
 * `Complex.pi_ofReal_mem_iUnion_ball_iff`: the real points of a union of polydiscs centred at the
   points of `U ⊆ ι → ℝ`, whose real points lie in `U`, are exactly the points of `U`.
 -/
@@ -64,21 +61,6 @@ theorem pi_ofReal_re_mem_ball (hz : z ∈ ball (fun i ↦ (a i : ℂ)) r) :
   have hre := pi_re_mem_ball hz
   rw [mem_ball, dist_pi_lt_iff (pos_of_mem_ball hz)] at hre ⊢
   simpa [isometry_ofReal.dist_eq] using hre
-
-/-- Complex conjugation maps the polydisc centred at `c` onto the polydisc of the same radius
-centred at the conjugate of `c`. In particular a polydisc centred at a real point is invariant
-under complex conjugation. -/
-theorem pi_star_mem_ball_iff {c : ι → ℂ} : star z ∈ ball c r ↔ z ∈ ball (star c) r := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  simp [dist_pi_lt_iff hr, dist_conj_comm]
-
-/-- Complex conjugation maps a union of polydiscs onto the union of the polydiscs of the same
-radii centred at the conjugate centres. In particular a union of polydiscs centred at real points
-is invariant under complex conjugation. -/
-theorem pi_star_mem_iUnion_ball_iff {α : Sort*} {c : α → ι → ℂ} {s : α → ℝ} :
-    star z ∈ ⋃ x, ball (c x) (s x) ↔ z ∈ ⋃ x, ball (star (c x)) (s x) := by
-  simp only [mem_iUnion, pi_star_mem_ball_iff]
 
 /-- The real points of a union of polydiscs of positive radii centred at the points of `U`, whose
 real points lie in `U`, are exactly the points of `U`. -/
