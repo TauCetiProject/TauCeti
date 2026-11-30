@@ -34,6 +34,11 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.exists_eq_of_separatingRight`: for `σ` surjective and `B` separating in its second
+  variable, every linear form on a finite-dimensional space is `B x` for some `x`.
+* `LinearMap.exists_dualBasis`, `LinearMap.eq_sum_dualBasis`: a basis has a dual basis for such a
+  form, and for an involution `σ` and a form separating in its first variable every vector expands
+  in it.
 -/
 
 public section
@@ -131,5 +136,51 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+section Representation
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+  (B : V →ₛₗ[σ] V →ₗ[K] K)
+
+/-- **Representation of linear forms by a sesquilinear form.** If `σ` is surjective and `B` is
+separating in its second variable (`B x y = 0` for all `x` forces `y = 0`), then every linear form
+on the finite-dimensional space `V` is `B x` for some vector `x`. -/
+theorem exists_eq_of_separatingRight [FiniteDimensional K V] (hσ : Function.Surjective σ)
+    (hB : B.SeparatingRight) (f : Module.Dual K V) : ∃ x, B x = f := by
+  have : RingHomSurjective σ := ⟨hσ⟩
+  have hW : (LinearMap.range B).dualCoannihilator = ⊥ :=
+    eq_bot_iff.2 fun y hy ↦ (Submodule.mem_bot K).2 (hB y fun x ↦
+      (Submodule.mem_dualCoannihilator y).1 hy (B x) (LinearMap.mem_range_self B x))
+  have : LinearMap.range B = ⊤ := by
+    rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := LinearMap.range B), hW,
+      Submodule.dualAnnihilator_bot]
+  exact LinearMap.range_eq_top.1 this f
+
+/-- **Dual bases.** If `σ` is surjective and `B` is separating in its second variable, every basis
+`b` of the finite-dimensional space `V` has a dual basis `e` for `B`: `B (e i) (b j)` is `1` if
+`i = j` and `0` otherwise. -/
+theorem exists_dualBasis [FiniteDimensional K V] (hσs : Function.Surjective σ)
+    (hB : B.SeparatingRight) {ι : Type*} [DecidableEq ι] (b : Module.Basis ι K V) :
+    ∃ e : ι → V, ∀ i j, B (e i) (b j) = if i = j then 1 else 0 := by
+  choose e he using fun i ↦ exists_eq_of_separatingRight B hσs hB (b.coord i)
+  refine ⟨e, fun i j ↦ ?_⟩
+  rw [he, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
+
+/-- **Expansion in a dual basis.** For an involution `σ`, a form `B` separating in its first
+variable, a finite basis `b` and a dual basis `e` for `B`, every vector is
+`x = ∑ j, σ (B x (b j)) • e j`. -/
+theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K V) {e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) (x : V) :
+    x = ∑ j, σ (B x (b j)) • e j := by
+  rw [← sub_eq_zero]
+  refine hB _ fun y ↦ ?_
+  have : B (x - ∑ j, σ (B x (b j)) • e j) = 0 := by
+    refine b.ext fun k ↦ ?_
+    simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
+  rw [this, LinearMap.zero_apply]
+
+end Representation
 
 end LinearMap

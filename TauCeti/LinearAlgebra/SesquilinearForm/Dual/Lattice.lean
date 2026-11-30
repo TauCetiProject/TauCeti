@@ -8,13 +8,15 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.DedekindDomain.Basic
-public import TauCeti.LinearAlgebra.SesquilinearForm.DualSubmodule
+public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Dual.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 
 /-!
 # Duals of lattices for a sesquilinear form
@@ -23,7 +25,7 @@ Let `R` be a domain with fraction field `K`, `σ` a ring endomorphism of `K` map
 (`σ = id` is allowed), `V` a finite-dimensional `K`-space and `B` a form on `V`, `σ`-semilinear in
 its first variable and `K`-linear in its second, which is `ε`-hermitian, `B w v = ε σ (B v w)` for a
 sign `ε = ±1`, and nondegenerate; the symmetry then forces `σ` to be an involution
-(`LinearMap.apply_apply_eq_self_of_separatingLeft`). The dual of an `R`-submodule `L` is
+(`TauCeti.SignedHermitianSpace.map_map_eq_of_nontrivial`). The dual of an `R`-submodule `L` is
 `L^∨ = {x ∈ V | B x y ∈ R for all y ∈ L}` (`LinearMap.dualSubmodule`). This file proves that duality
 is an involution on the full lattices of `V` when `R` is a Dedekind domain: the dual of a full
 lattice is a full lattice (`LinearMap.isFullLattice_dualSubmodule`) and `(L^∨)^∨ = L`
@@ -36,21 +38,22 @@ taken for lattices on which the form need not be integral.
 
 The route goes through linear forms. The vector `x` gives the `K`-linear form `B x`, and
 `x ↦ B x` is a `σ`-semilinear bijection of `V` onto its dual space
-(`LinearMap.exists_eq_of_separatingRight`). Every `R`-linear form on a full lattice `L` extends
-uniquely to a `K`-linear form on `V` (`Submodule.exists_dual_apply_eq_algebraMap`), so `L^∨` is
-identified with the forms mapping `L` into `R`
-(`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x y ∈ R` for all `x ∈ L^∨`
-therefore evaluates every `R`-linear form on `L` into `R`, and reflexivity of the finite projective
-module `L` (every finitely generated torsion-free module over a Dedekind domain is projective)
-produces a vector of `L` with the same evaluations, which is `y`
+(`LinearMap.exists_eq_of_separatingRight`, in
+`TauCeti/LinearAlgebra/SesquilinearForm/Separating.lean`). Every `R`-linear form on a full
+lattice `L` extends uniquely to a `K`-linear form on `V`
+(`Submodule.exists_dual_apply_eq_algebraMap`), so `L^∨` is identified with the forms mapping `L`
+into `R` (`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x y ∈ R` for all
+`x ∈ L^∨` therefore evaluates every `R`-linear form on `L` into `R`, and reflexivity of the finite
+projective module `L` (every finitely generated torsion-free module over a Dedekind domain is
+projective) produces a vector of `L` with the same evaluations, which is `y`
 (`LinearMap.dualSubmodule_dualSubmodule_of_projective`). Finite generation of `L^∨` comes from a
 basis of `V` inside `L` and its dual basis for `B` (`LinearMap.exists_dualBasis`): over a noetherian
-`R`, the dual of the span of the basis lies in the span of the dual basis.
+`R`, the dual of the span of the basis lies in the span of the dual basis. The hermitian facts used
+throughout (right separation, `σ` an involution, nondegeneracy of `B` on a complemented subspace)
+are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermitianSpace K V σ ε`.
 
 ## Main statements
 
-* `LinearMap.exists_eq_of_separatingRight`: for `σ` surjective and `B` separating in its second
-  variable, every linear form on a finite-dimensional `V` is `B x` for some `x`.
 * `LinearMap.exists_mem_dualSubmodule_apply_eq`: an `R`-linear form on a full lattice `L` is
   `B x` restricted to `L` for some `x ∈ L^∨`.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
@@ -70,76 +73,6 @@ open Module
 
 namespace LinearMap
 
-section Riesz
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  {σ : K →+* K} (B : V →ₛₗ[σ] V →ₗ[K] K)
-
-/-- **Representation of linear forms by a sesquilinear form.** If `σ` is surjective and `B` is
-separating in its second variable (`B x y = 0` for all `x` forces `y = 0`), then every linear form
-on the finite-dimensional space `V` is `B x` for some vector `x`. -/
-theorem exists_eq_of_separatingRight (hσ : Function.Surjective σ) (hB : B.SeparatingRight)
-    (f : Dual K V) : ∃ x, B x = f := by
-  let W : Submodule K (Dual K V) :=
-    { carrier := Set.range B
-      add_mem' := by
-        rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
-        exact ⟨x + y, map_add B x y⟩
-      zero_mem' := ⟨0, map_zero B⟩
-      smul_mem' := by
-        rintro a _ ⟨x, rfl⟩
-        obtain ⟨b, rfl⟩ := hσ a
-        exact ⟨b • x, map_smulₛₗ B b x⟩ }
-  have hW : W.dualCoannihilator = ⊥ := by
-    refine eq_bot_iff.2 fun y hy ↦ (Submodule.mem_bot K).2 (hB y fun x ↦ ?_)
-    exact (Submodule.mem_dualCoannihilator y).1 hy (B x) ⟨x, rfl⟩
-  have : W = ⊤ := by
-    rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := W), hW,
-      Submodule.dualAnnihilator_bot]
-  have hf : f ∈ W := this ▸ Submodule.mem_top
-  exact hf
-
-end Riesz
-
-section Hermitian
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
-  {B : V →ₛₗ[σ] V →ₗ[K] K} {ε : ℤˣ}
-
-/-- For an `ε`-hermitian form, separation in the first variable gives separation in the second. -/
-theorem separatingRight_of_separatingLeft (hB : ∀ v w, B w v = ε • σ (B v w))
-    (hnd : B.SeparatingLeft) : B.SeparatingRight := fun y hy ↦
-  hnd y fun x ↦ by rw [hB x y, hy x, map_zero, smul_zero]
-
-/-- An `ε`-hermitian form on a nonzero space, separating in its first variable, forces `σ` to be an
-involution: applying the symmetry twice gives `B v w = σ (σ (B v w))`, and `B v w` takes every
-value. -/
-theorem apply_apply_eq_self_of_separatingLeft [Nontrivial V] (hB : ∀ v w, B w v = ε • σ (B v w))
-    (hnd : B.SeparatingLeft) (a : K) : σ (σ a) = a := by
-  have key (v w : V) : σ (σ (B v w)) = B v w := by
-    have h := hB w v
-    rw [hB v w] at h
-    rcases Int.units_eq_one_or ε with rfl | rfl
-    · simpa using h.symm
-    · simpa using h.symm
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨w, hw⟩ : ∃ w, B v w ≠ 0 := by
-    by_contra! h
-    exact hv (hnd v h)
-  have := key v ((a * (B v w)⁻¹) • w)
-  rwa [map_smul, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hw, mul_one] at this
-
-/-- The restriction of a form separating in its first variable to a subspace `Z` with
-`V = Z ⊕ Z^⊥` is again separating in its first variable. -/
-theorem separatingLeft_domRestrict₁₂_of_isCompl (hnd : B.SeparatingLeft) {Z : Submodule K V}
-    (h : IsCompl Z (Z.orthogonalBilin B)) : (B.domRestrict₁₂ Z Z).SeparatingLeft := fun z hz ↦ by
-  refine Subtype.ext (hnd z fun v ↦ ?_)
-  obtain ⟨y, hy, q, hq, rfl⟩ := Submodule.mem_sup.1 (h.sup_eq_top ▸ Submodule.mem_top (x := v))
-  rw [map_add, (Submodule.mem_orthogonalBilin.1 hq) z z.property, add_zero]
-  exact hz ⟨y, hy⟩
-
-end Hermitian
-
 section Lattice
 
 variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
@@ -156,42 +89,10 @@ theorem exists_mem_dualSubmodule_apply_eq (hσs : Function.Surjective σ) (hB : 
   obtain ⟨fK, hfK⟩ := L.exists_dual_apply_eq_algebraMap K (nonZeroDivisors R) f
   obtain ⟨x, hx⟩ := exists_eq_of_separatingRight B hσs hB fK
   refine ⟨x, mem_dualSubmodule.2 fun y hy ↦ ?_, fun y ↦ by rw [hx, hfK]⟩
-  rw [hx, show y = ((⟨y, hy⟩ : L) : V) from rfl, hfK]
-  exact Submodule.mem_one.2 ⟨_, rfl⟩
+  rw [hx]
+  exact Submodule.mem_one.2 ⟨f ⟨y, hy⟩, (hfK ⟨y, hy⟩).symm⟩
 
 end Lattice
-
-section DualBasis
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  {σ : K →+* K} (B : V →ₛₗ[σ] V →ₗ[K] K)
-
-/-- **Dual bases.** If `σ` is surjective and `B` is separating in its second variable, every basis
-`b` of `V` has a dual basis `e` for `B`: `B (e i) (b j)` is `1` if `i = j` and `0` otherwise. -/
-theorem exists_dualBasis (hσs : Function.Surjective σ) (hB : B.SeparatingRight) {ι : Type*}
-    [DecidableEq ι] (b : Basis ι K V) :
-    ∃ e : ι → V, ∀ i j, B (e i) (b j) = if i = j then 1 else 0 := by
-  choose e he using fun i ↦ exists_eq_of_separatingRight B hσs hB (b.coord i)
-  refine ⟨e, fun i j ↦ ?_⟩
-  rw [he, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
-
-omit [FiniteDimensional K V] in
-/-- **Expansion in a dual basis.** For an involution `σ`, a form `B` separating in its first
-variable, a finite basis `b` and a dual basis `e` for `B`, every vector is
-`x = ∑ j, σ (B x (b j)) • e j`. -/
-theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft) {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (b : Basis ι K V) {e : ι → V}
-    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) (x : V) :
-    x = ∑ j, σ (B x (b j)) • e j := by
-  rw [← sub_eq_zero]
-  refine hB _ fun y ↦ ?_
-  have : B (x - ∑ j, σ (B x (b j)) • e j) = 0 := by
-    refine b.ext fun k ↦ ?_
-    simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
-  rw [this, LinearMap.zero_apply]
-
-end DualBasis
 
 section DualLattice
 
@@ -225,11 +126,10 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
     (B.dualSubmodule hσ L).IsFullLattice K := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact Subsingleton.elim L (B.dualSubmodule hσ L) ▸ inferInstance
-  have hσ₂ := apply_apply_eq_self_of_separatingLeft hB hnd
+  let H : TauCeti.SignedHermitianSpace K V σ ε := ⟨B, hB, hnd⟩
+  have hσ₂ : Function.Involutive σ := H.map_map_eq_of_nontrivial
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
   have := Module.Finite.of_isFullLattice (A := K) L
-  have hσs : Function.Surjective σ := fun a ↦ ⟨σ a, hσ₂ a⟩
-  have hsep := separatingRight_of_separatingLeft hB hnd
   have hloc := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R)
     (Submodule.IsFullLattice.span_eq_top (A := K))
   -- a basis of `V` inside `L`
@@ -243,7 +143,7 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
       rw [Basis.isUnitSMul_apply, algebraMap_smul]
       exact hp i
     exact this ▸ (p i).fst.property
-  obtain ⟨e, he⟩ := exists_dualBasis B hσs hsep b
+  obtain ⟨e, he⟩ := exists_dualBasis B hσ₂.surjective H.separatingRight b
   have hle : B.dualSubmodule hσ L ≤ Submodule.span R (Set.range e) :=
     (dualSubmodule_anti B hσ (Submodule.span_le.2 (Set.range_subset_iff.2 hb))).trans
       (dualSubmodule_span_le_span_dualBasis hσ₂ hnd b he)
@@ -275,11 +175,10 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
     B.dualSubmodule hσ (B.dualSubmodule hσ L) = L := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact Subsingleton.elim _ _
-  have hσ₂ := apply_apply_eq_self_of_separatingLeft hB hnd
+  let H : TauCeti.SignedHermitianSpace K V σ ε := ⟨B, hB, hnd⟩
+  have hσ₂ : Function.Involutive σ := H.map_map_eq_of_nontrivial
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
   have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
-  have hσs : Function.Surjective σ := fun a ↦ ⟨σ a, hσ₂ a⟩
-  have hsep := separatingRight_of_separatingLeft hB hnd
   have hloc := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R)
     (Submodule.IsFullLattice.span_eq_top (A := K))
   have hspan : Submodule.span K (L : Set V) = ⊤ := Submodule.IsFullLattice.span_eq_top (A := K)
@@ -293,10 +192,10 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
     IsLocalizedModule.map_apply (nonZeroDivisors R) L.subtype (Algebra.linearMap R K) g l
   -- the extension of an `R`-linear form is `B x` for some `x ∈ L^∨`, so it is integral at `y`
   have hint (g : Dual R L) : ext g y ∈ (1 : Submodule R K) := by
-    obtain ⟨x, hx, hxg⟩ := exists_mem_dualSubmodule_apply_eq B hσ hσs hsep L g
-    have : B x = ext g := LinearMap.ext_on hspan fun v hv ↦ by
-      rw [show v = ((⟨v, hv⟩ : L) : V) from rfl, hext]
-      exact hxg ⟨v, hv⟩
+    obtain ⟨x, hx, hxg⟩ :=
+      exists_mem_dualSubmodule_apply_eq B hσ hσ₂.surjective H.separatingRight L g
+    have : B x = ext g := LinearMap.ext_on hspan fun v hv ↦
+      (hxg ⟨v, hv⟩).trans (hext g ⟨v, hv⟩).symm
     exact this ▸ hy' x hx
   let φ : Dual R L →ₗ[R] K := (LinearMap.applyₗ y).restrictScalars R ∘ₗ ext
   let ev := φ.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
@@ -314,9 +213,9 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
     let G : L →ₗ[R] K := F.restrictScalars R ∘ₗ L.subtype
     let g := G.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
       fun v ↦ hF v v.property
-    have hgF : ext g = F := LinearMap.ext_on hspan fun v hv ↦ by
-      rw [show v = ((⟨v, hv⟩ : L) : V) from rfl, hext]
-      exact LinearMap.congr_fun (G.comp_codLift (Algebra.linearMap R K) _ _) ⟨v, hv⟩
+    have hgF : ext g = F := LinearMap.ext_on hspan fun v hv ↦
+      (hext g ⟨v, hv⟩).trans
+        (LinearMap.congr_fun (G.comp_codLift (Algebra.linearMap R K) _ _) ⟨v, hv⟩)
     have h1 : ext g y = algebraMap R K (g l) := by
       rw [hl]
       exact (LinearMap.congr_fun (φ.comp_codLift (Algebra.linearMap R K) _ _) g).symm
@@ -333,24 +232,19 @@ variable {R K V : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
   {σ : K →+* K} {B : V →ₛₗ[σ] V →ₗ[K] K}
   {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)} {ε : ℤˣ}
 
-/-- Over a Dedekind domain every full lattice in a `K`-space is a projective `R`-module, being
-finitely generated and torsion-free. -/
-theorem projective_of_isFullLattice (L : Submodule R V) [L.IsFullLattice K] :
-    Module.Projective R L := by
-  have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
-  have := Module.IsTorsionFree.trans_faithfulSMul R K V
-  have : Module.FinitePresentation R L := Module.finitePresentation_of_finite R L
-  exact Module.Flat.projective_of_finitePresentation
-
 /-- **Double duality for lattices over a Dedekind domain.** Let `R` be a Dedekind domain with
 fraction field `K`, `σ` a ring endomorphism of `K` with `σ(R) ⊆ R` and `B` an `ε`-hermitian form,
 separating in its first variable. Every full lattice `L`, free or not, integral or not, satisfies
 `(L^∨)^∨ = L`. -/
 theorem dualSubmodule_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
     (hnd : B.SeparatingLeft) (L : Submodule R V) [L.IsFullLattice K] :
-    B.dualSubmodule hσ (B.dualSubmodule hσ L) = L :=
-  have := projective_of_isFullLattice (K := K) L
-  dualSubmodule_dualSubmodule_of_projective hB hnd L
+    B.dualSubmodule hσ (B.dualSubmodule hσ L) = L := by
+  -- `L` is finitely generated and torsion-free, hence flat and finitely presented, so projective
+  have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
+  have := Module.IsTorsionFree.trans_faithfulSMul R K V
+  have := Module.finitePresentation_of_finite R L
+  have : Module.Projective R L := Module.Flat.projective_of_finitePresentation
+  exact dualSubmodule_dualSubmodule_of_projective hB hnd L
 
 /-- Over a Dedekind domain the dual of an intersection of full lattices is the sum of their
 duals: `(L ⊓ M)^∨ = L^∨ ⊔ M^∨`. -/
@@ -378,7 +272,8 @@ theorem dualSubmodule_comap_subtype (hB : ∀ v w, B w v = ε • σ (B v w))
     (Submodule.projectionOnto_surjective h)
   have hZB : ∀ v w : Z, B.domRestrict₁₂ Z Z w v = ε • σ (B.domRestrict₁₂ Z Z v w) :=
     fun v w ↦ hB v w
-  have hZnd := separatingLeft_domRestrict₁₂_of_isCompl hnd h
+  have hZnd := ((⟨B, hB, hnd⟩ : TauCeti.SignedHermitianSpace K V σ ε).separatingLeft_domRestrict_iff
+    Z).2 h.disjoint
   rw [← dualSubmodule_dualSubmodule (hσ := hσ) hZB hZnd
       ((B.dualSubmodule hσ M).map ((Z.projectionOnto _ h).restrictScalars R)),
     dualSubmodule_map_projectionOnto_orthogonalBilin, dualSubmodule_dualSubmodule hB hnd]
