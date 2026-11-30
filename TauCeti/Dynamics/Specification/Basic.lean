@@ -131,8 +131,9 @@ theorem hasWeakSpecification_iff {T : X → X} :
     have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + gap l).2
       ⟨hzero, fun i j hij ↦ by
         have hj : i.val + 1 < k := hij ▸ j.isLt
+        have hindex : (⟨i.val + 1, hj⟩ : Fin k) = j := Fin.ext hij.symm
         have := (hstep i j hij).1
-        simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
+        simp only [gap, hj, ↓reduceDIte, hindex]
         omega⟩
     refine ⟨y, gap, fun i ↦ ?_, fun i n hn ↦ hsum i ▸ hclose i n hn⟩
     by_cases h : i.val + 1 < k
@@ -311,7 +312,8 @@ theorem hasWeakSpecification_iff {g : Flow ℝ X} :
     have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + gap l).2
       ⟨hzero, fun i j hij ↦ by
         have hj : i.val + 1 < k := hij ▸ j.isLt
-        simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
+        have hindex : (⟨i.val + 1, hj⟩ : Fin k) = j := Fin.ext hij.symm
+        simp only [gap, hj, ↓reduceDIte, hindex]
         ring⟩
     refine ⟨y, gap, fun i ↦ ?_, fun i t ht ↦ hsum i ▸ hclose i t ht⟩
     by_cases h : i.val + 1 < k
