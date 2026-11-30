@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
+import Mathlib.Topology.Baire.Lemmas
 
 /-!
 # Strong continuity of continuous representations
@@ -42,6 +43,8 @@ continuous representations.
   locally compact monoid on a real Banach space is jointly continuous.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
+  over a Baire topological group with a possibly incomplete normed target.
 -/
 
 public section
@@ -171,6 +174,61 @@ theorem continuous_apply_prod [WeaklyLocallyCompactSpace G] (hπ : ∀ v, Contin
     (eventually_of_mem (prod_mem_nhds hK univ_mem) fun p hp ↦ hC p.1 hp.1 _) hlim
 
 end LocalBoundReal
+
+section BaireGroupBound
+open Set
+
+variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [BaireSpace G]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
+  {π : ContRepresentation 𝕜 G V}
+
+/-- Strongly continuous group representations are norm-bounded on compact sets when the
+group is Baire. This uses the topology of the group and also applies to incomplete targets. -/
+theorem exists_norm_apply_le_of_isCompact_of_baire
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
+  classical
+  let L (g : G) : V →L[ℝ] V :=
+    (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
+  have hL (g : G) (v : V) : L g v = π g v := by simp [L]
+  let A (n : ℕ) := {g : G | ∀ v, ‖π g v‖ ≤ n * ‖v‖}
+  have hclosed (n : ℕ) : IsClosed (A n) := by
+    have hA : A n = ⋂ v, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
+      ext g
+      simp [A]
+    rw [hA]
+    exact isClosed_iInter fun v ↦ isClosed_le (hπ v).norm continuous_const
+  have hcover : ⋃ n, A n = univ := by
+    refine eq_univ_of_forall fun g ↦ ?_
+    obtain ⟨n, hn⟩ := exists_nat_ge ‖L g‖
+    refine mem_iUnion.2 ⟨n, fun v ↦ ?_⟩
+    rw [← hL]
+    exact (L g).le_opNorm v |>.trans (mul_le_mul_of_nonneg_right hn (norm_nonneg v))
+  obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hclosed hcover
+  let U (g : G) := (fun y ↦ x * g⁻¹ * y) ⁻¹' interior (A n)
+  have hU (g : G) : IsOpen (U g) :=
+    isOpen_interior.preimage (continuous_const.mul continuous_id)
+  have hself (g : G) : g ∈ U g := by simpa [U, mul_assoc] using hx
+  obtain ⟨S, hS⟩ := hK.elim_finite_subcover U hU
+    (fun g _ ↦ mem_iUnion.2 ⟨g, hself g⟩)
+  let C (g : G) := ‖L (g * x⁻¹)‖ * (n : ℝ)
+  have hc (g : G) : 0 ≤ C g := by dsimp [C]; positivity
+  refine ⟨∑ g ∈ S, C g, Finset.sum_nonneg fun g _ ↦ hc g, fun y hy v ↦ ?_⟩
+  obtain ⟨g, hg, hyU⟩ := mem_iUnion₂.1 (hS hy)
+  have hA : x * g⁻¹ * y ∈ A n := interior_subset hyU
+  have hmul : (g * x⁻¹) * (x * g⁻¹ * y) = y := by simp [mul_assoc]
+  calc
+    ‖π y v‖ = ‖L (g * x⁻¹) (π (x * g⁻¹ * y) v)‖ := by
+      rw [hL, ← mul_apply_eq_comp, ← map_mul, hmul]
+    _ ≤ ‖L (g * x⁻¹)‖ * ‖π (x * g⁻¹ * y) v‖ := (L _).le_opNorm _
+    _ ≤ ‖L (g * x⁻¹)‖ * ((n : ℝ) * ‖v‖) :=
+      mul_le_mul_of_nonneg_left (hA v) (norm_nonneg (L (g * x⁻¹)))
+    _ = C g * ‖v‖ := (mul_assoc _ _ _).symm
+    _ ≤ (∑ g ∈ S, C g) * ‖v‖ := mul_le_mul_of_nonneg_right
+      (Finset.single_le_sum (fun z _ ↦ hc z) hg) (norm_nonneg v)
+
+end BaireGroupBound
 
 section FiniteDimensional
 
