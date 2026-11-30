@@ -108,7 +108,7 @@ namespace NovikovSeries
 
 section Splitting
 
-variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
+variable {R H F T : Type*} [CommSemiring R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
   {N : H →+ ℝ} (e : H ≃+ F × T)
 
 /-- The period map of the first factor of a splitting `e : H ≃+ F × T`: the period of
@@ -267,8 +267,7 @@ in the fraction field of `A ⧸ 𝔭`. -/
 theorem coeff_minimalPrimeReduction (a : NovikovSeries A F N) (𝔭 : minimalPrimes A) (x : F) :
     (minimalPrimeReduction A N a 𝔭).coeff x =
       algebraMap (A ⧸ 𝔭.val) (FractionRing (A ⧸ 𝔭.val)) (Ideal.Quotient.mk 𝔭.val (a.coeff x)) := by
-  rw [minimalPrimeReduction, RingHom.pi_apply, mapRingHom_apply, coeff_map_id_right,
-    AddMonoidHom.coe_ofClass, RingHom.comp_apply]
+  simp [minimalPrimeReduction, mapRingHom_apply]
 
 /-- The component at `𝔭` of the reduction of `a` vanishes exactly when every coefficient of `a`
 lies in `𝔭`. -/

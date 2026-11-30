@@ -99,10 +99,6 @@ section Splitting
 variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
   [Finite T] {N : H →+ ℝ} (e : H ≃+ F × T)
 
-/-- The period map vanishes on the finite factor of the splitting. -/
-private theorem period_symm_zero_eq_zero (t : T) : N (e.symm (0, t)) = 0 := by
-  simpa [← Prod.zero_eq_mk] using N.apply_eq_apply_symm_fst e (e.symm (0, t))
-
 /-- The inclusion of the group ring of the finite factor into the Novikov ring. -/
 private def splitInclusion : AddMonoidAlgebra R T →+* NovikovSeries R H N :=
   ofAddMonoidAlgebra.comp (AddMonoidAlgebra.mapDomainRingHom R
@@ -115,14 +111,14 @@ homomorphism `ψ : R[T] →+* D`. -/
 private def splitReduction (ψ : AddMonoidAlgebra R T →+* D) :
     NovikovSeries R H N →+* NovikovSeries D F (splitPeriod N e) :=
   (mapRingHom ψ (AddMonoidHom.id F) exists_period_rescale_id).comp
-    (splitRingEquiv e (period_symm_zero_eq_zero e)).toRingHom
+    (splitRingEquiv e (N.apply_symm_zero_eq_zero e)).toRingHom
 
 /-- The kernel of the reduction of the torsion coefficients along `ψ`. -/
 private def splitKer (ψ : AddMonoidAlgebra R T →+* D) : Ideal (NovikovSeries R H N) :=
   RingHom.ker (splitReduction e ψ)
 
 private theorem mem_splitKer_iff {ψ : AddMonoidAlgebra R T →+* D} {a : NovikovSeries R H N} :
-    a ∈ splitKer e ψ ↔ ∀ f, ψ ((splitRingEquiv e (period_symm_zero_eq_zero e) a).coeff f) = 0 := by
+    a ∈ splitKer e ψ ↔ ∀ f, ψ ((splitRingEquiv e (N.apply_symm_zero_eq_zero e) a).coeff f) = 0 := by
   simp [splitKer, splitReduction, NovikovSeries.ext_iff]
 
 /-- On the group ring of the finite factor, the reduction along `ψ` is `ψ`, followed by the
@@ -156,12 +152,12 @@ private theorem isNilpotent_of_forall_mem_splitKer (a : NovikovSeries R H N)
     IsNilpotent a := by
   obtain ⟨k, hk⟩ := IsNoetherianRing.isNilpotent_nilradical (AddMonoidAlgebra R T)
   have hcoeff (f : F) :
-      (splitRingEquiv e (period_symm_zero_eq_zero e) a).coeff f ∈
+      (splitRingEquiv e (N.apply_symm_zero_eq_zero e) a).coeff f ∈
         nilradical (AddMonoidAlgebra R T) := by
     rw [nilradical, ← Ideal.sInf_minimalPrimes]
     exact Submodule.mem_sInf.2 fun 𝔭 h𝔭 =>
       Ideal.Quotient.eq_zero_iff_mem.1 ((mem_splitKer_iff e).1 (ha 𝔭 h𝔭) f)
-  refine ⟨k, (splitRingEquiv e (period_symm_zero_eq_zero e)).injective ?_⟩
+  refine ⟨k, (splitRingEquiv e (N.apply_symm_zero_eq_zero e)).injective ?_⟩
   ext f
   have := coeff_pow_mem_pow hcoeff k f
   rw [hk, Ideal.zero_eq_bot, Ideal.mem_bot] at this
