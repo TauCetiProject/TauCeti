@@ -378,11 +378,7 @@ private theorem IsQuotientSandwiched.compl {S : Set G} (hS : IsQuotientSandwiche
     hpreA', hpreB', hnull⟩ := hS
   refine ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, B'ᶜ, A'ᶜ, hB'.compl, hA'.compl,
     compl_subset_compl.mpr hAB', compl_subset_compl.mpr hpreB', compl_subset_compl.mpr hpreA', ?_⟩
-  have heq : (QuotientGroup.mk : G → G ⧸ K) ⁻¹' (A'ᶜ \ B'ᶜ) =
-      (QuotientGroup.mk : G → G ⧸ K) ⁻¹' (B' \ A') := by
-    ext x
-    simp [and_comm]
-  rwa [heq]
+  rwa [compl_sdiff_compl]
 
 omit [BorelSpace G] [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
   [μ.InnerRegularCompactLTTop] in
