@@ -261,13 +261,14 @@ theorem etale_iff_projectiveTraceForm_bijective :
       ← etale_iff_projectiveTraceForm_bijective_of_field]
     infer_instance
   · -- Conversely, `S` is flat and finitely presented, so it suffices that `S` is unramified,
-    -- which can be checked on the fibres `K ⊗[R] S` at all fields `K`.
+    -- which can be checked on the fibres `κ(p) ⊗[R] S` at all primes `p`.
     have : Module.FinitePresentation R S := Module.finitePresentation_of_projective R S
     have : FormallyUnramified R S :=
-      FormallyUnramified.of_formallyUnramified_baseChange_field fun K _ _ ↦ by
-        have : Etale K (K ⊗[R] S) := (etale_iff_projectiveTraceForm_bijective_of_field _ _).mpr
-          ((projectiveTraceForm_tensorProduct_bijective_iff K).mpr
-            ((LinearEquiv.ofBijective _ h).lTensor K).bijective)
+      FormallyUnramified.of_formallyUnramified_fiber fun p _ ↦ by
+        have : Etale p.ResidueField (p.Fiber S) :=
+          (etale_iff_projectiveTraceForm_bijective_of_field _ _).mpr
+            ((projectiveTraceForm_tensorProduct_bijective_iff p.ResidueField).mpr
+              ((LinearEquiv.ofBijective _ h).lTensor p.ResidueField).bijective)
         infer_instance
     exact Etale.of_formallyUnramified_of_flat
 
