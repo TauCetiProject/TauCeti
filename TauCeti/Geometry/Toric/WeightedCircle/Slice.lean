@@ -58,6 +58,13 @@ slice charts, over `z₁ ≠ 0` and over `z₂ ≠ 0`, retaining the finite stab
   of the disc (`TauCeti.Toric.stdComplexSymplecticForm_prod_fderiv_weightedSliceFst`), and
   likewise for the second slice. A reduced form on `E / S¹` pulls back along the orbit projection
   to the restriction of the symplectic form to `E`, so this is what such a form is in each chart.
+* **Smoothness.** The slices are smooth on their open discs (`TauCeti.Toric.weightedSliceDisc`,
+  `TauCeti.Toric.contDiffOn_weightedSliceFst`, `TauCeti.Toric.contDiffOn_weightedSliceSnd`), where
+  the square root of `(2 ε - b |w|²) / a` is positive.
+* **Weight one.** When the weight `a` is `1`, the residual group `ℤ / a` is trivial and the slice
+  chart over `z₁ ≠ 0` is injective (`TauCeti.Toric.weightedSliceChartFst_one_injective`): there the
+  orbit space is an ordinary disc rather than a cone. Likewise for `b = 1` and the slice over
+  `z₂ ≠ 0` (`TauCeti.Toric.weightedSliceChartSnd_one_injective`).
 
 ## References
 
@@ -73,6 +80,7 @@ public section
 noncomputable section
 
 open Set Filter Topology Real
+open scoped ContDiff
 
 namespace TauCeti.Toric
 
@@ -435,14 +443,14 @@ private theorem stdComplexSymplecticForm_ofReal (x y : ℝ) :
     stdComplexSymplecticForm (x : ℂ) (y : ℂ) = 0 := by
   simp
 
-private theorem differentiableAt_sqrt_weightedSlice {c d : ℕ} (hc : 0 < c) {w : ℂ}
+/-- The square root `w ↦ √((2 ε - d |w|²) / c)` is smooth on the open disc `d |w|² < 2 ε`, where
+its argument is positive. -/
+private theorem contDiffAt_sqrt_weightedSlice {c d : ℕ} (hc : 0 < c) {w : ℂ}
     (hw : d * ‖w‖ ^ 2 < 2 * ε) :
-    DifferentiableAt ℝ (fun w : ℂ ↦ √((2 * ε - d * ‖w‖ ^ 2) / c)) w := by
+    ContDiffAt ℝ ∞ (fun w : ℂ ↦ √((2 * ε - d * ‖w‖ ^ 2) / c)) w := by
   have hc' : (0 : ℝ) < c := by exact_mod_cast hc
-  refine DifferentiableAt.sqrt ?_ (div_pos (by linarith) hc').ne'
-  have : DifferentiableAt ℝ (fun w : ℂ ↦ ‖w‖ ^ 2) w :=
-    DifferentiableAt.norm_sq ℝ (f := id) differentiableAt_id
-  fun_prop
+  refine ContDiffAt.sqrt ?_ (div_pos (by linarith) hc').ne'
+  exact ((contDiff_const.sub (contDiff_const.mul (contDiff_norm_sq ℝ))).div_const _).contDiffAt
 
 /-- **The slice over `z₁ ≠ 0` pulls the symplectic form back to the area form.** On the open disc
 `b |w|² < 2 ε`, the standard symplectic form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂` of `ℂ²` evaluates on the
@@ -456,7 +464,8 @@ theorem stdComplexSymplecticForm_prod_fderiv_weightedSliceFst (ha : 0 < a) {w : 
         (fderiv ℝ (weightedSliceFst a b ε) w v) (fderiv ℝ (weightedSliceFst a b ε) w v') =
       stdComplexSymplecticForm v v' := by
   have h := ((Complex.ofRealCLM.hasFDerivAt.comp w
-    (differentiableAt_sqrt_weightedSlice ha hw).hasFDerivAt).prodMk (hasFDerivAt_id w)).fderiv
+    ((contDiffAt_sqrt_weightedSlice ha hw).differentiableAt (by simp)).hasFDerivAt).prodMk
+      (hasFDerivAt_id w)).fderiv
   -- By definition, the slice is the pair of the real square root, as a complex number, and `id`.
   rw [show weightedSliceFst a b ε = fun w ↦
     ((Complex.ofRealCLM ∘ fun w : ℂ ↦ √((2 * ε - b * ‖w‖ ^ 2) / a)) w, id w) from rfl, h]
@@ -472,13 +481,45 @@ theorem stdComplexSymplecticForm_prod_fderiv_weightedSliceSnd (hb : 0 < b) {u : 
         (fderiv ℝ (weightedSliceSnd a b ε) u v) (fderiv ℝ (weightedSliceSnd a b ε) u v') =
       stdComplexSymplecticForm v v' := by
   have h := ((hasFDerivAt_id u).prodMk (Complex.ofRealCLM.hasFDerivAt.comp u
-    (differentiableAt_sqrt_weightedSlice hb hu).hasFDerivAt)).fderiv
+    ((contDiffAt_sqrt_weightedSlice hb hu).differentiableAt (by simp)).hasFDerivAt)).fderiv
   -- By definition, the slice is the pair of `id` and the real square root, as a complex number.
   rw [show weightedSliceSnd a b ε = fun u ↦ (id u,
     (Complex.ofRealCLM ∘ fun u : ℂ ↦ √((2 * ε - a * ‖u‖ ^ 2) / b)) u) from rfl, h]
   simp only [SymplecticForm.prod_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, Complex.ofRealCLM_apply,
     ContinuousLinearMap.coe_id', id_eq, stdComplexSymplecticForm_ofReal, add_zero]
+
+/-! ### Smoothness of the slices -/
+
+variable (b ε) in
+/-- The open disc `b |w|² < 2 ε` of `ℂ`, the domain of the slice over `z₁ ≠ 0` of the ellipsoid
+`a |z₁|² + b |z₂|² = 2 ε`, as an open submanifold of `ℂ`. The disc `a |u|² < 2 ε`, the domain of
+the slice over `z₂ ≠ 0`, is `weightedSliceDisc a ε`. -/
+def weightedSliceDisc : TopologicalSpace.Opens ℂ :=
+  ⟨{w | b * ‖w‖ ^ 2 < 2 * ε}, isOpen_lt (continuous_const.mul (continuous_norm.pow 2))
+    continuous_const⟩
+
+@[simp]
+theorem mem_weightedSliceDisc {w : ℂ} : w ∈ weightedSliceDisc b ε ↔ b * ‖w‖ ^ 2 < 2 * ε :=
+  Iff.rfl
+
+/-- The slice over `z₁ ≠ 0` is smooth on the open disc `b |w|² < 2 ε`. -/
+theorem contDiffOn_weightedSliceFst (ha : 0 < a) :
+    ContDiffOn ℝ ∞ (weightedSliceFst a b ε) (weightedSliceDisc b ε) := fun _ hw ↦ by
+  -- By definition, the slice is the pair of the real square root, as a complex number, and `id`.
+  rw [show weightedSliceFst a b ε = fun w ↦ (((√((2 * ε - b * ‖w‖ ^ 2) / a) : ℝ) : ℂ), id w) from
+    funext fun w ↦ Prod.ext (weightedSliceFst_fst w) (weightedSliceFst_snd w)]
+  exact ((Complex.ofRealCLM.contDiff.contDiffAt.comp _ (contDiffAt_sqrt_weightedSlice ha hw)).prodMk
+    contDiffAt_id).contDiffWithinAt
+
+/-- The slice over `z₂ ≠ 0` is smooth on the open disc `a |u|² < 2 ε`. -/
+theorem contDiffOn_weightedSliceSnd (hb : 0 < b) :
+    ContDiffOn ℝ ∞ (weightedSliceSnd a b ε) (weightedSliceDisc a ε) := fun _ hu ↦ by
+  -- By definition, the slice is the pair of `id` and the real square root, as a complex number.
+  rw [show weightedSliceSnd a b ε = fun u ↦ (id u, (((√((2 * ε - a * ‖u‖ ^ 2) / b) : ℝ) : ℂ))) from
+    funext fun u ↦ Prod.ext (weightedSliceSnd_fst u) (weightedSliceSnd_snd u)]
+  exact (contDiffAt_id.prodMk (Complex.ofRealCLM.contDiff.contDiffAt.comp _
+    (contDiffAt_sqrt_weightedSlice hb hu))).contDiffWithinAt
 
 /-! ### The slice charts of the orbit space -/
 
@@ -567,6 +608,24 @@ theorem weightedSliceChartSnd_eq_iff [NeZero b] {u u' : {u : ℂ // a * ‖u‖ 
       weightedSliceChartSnd_apply,
     weightedSliceChartSnd_apply, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
   simp only [← Subtype.coe_inj, coe_smul_weightedEllipsoid]
+
+/-- For `a = 1` the residual group `ℤ / a` of the slice over `z₁ ≠ 0` is trivial, so the slice
+chart over `z₁ ≠ 0` is injective: the orbit space is an ordinary disc there, not a cone. -/
+theorem weightedSliceChartFst_one_injective :
+    Function.Injective (weightedSliceChartFst 1 b ε) := by
+  intro w w' h
+  obtain ⟨k, hk⟩ := weightedSliceChartFst_eq_iff.1 h
+  rw [Subsingleton.elim k 0] at hk
+  exact Subtype.ext (by simpa using hk.symm)
+
+/-- For `b = 1` the residual group `ℤ / b` of the slice over `z₂ ≠ 0` is trivial, so the slice
+chart over `z₂ ≠ 0` is injective. -/
+theorem weightedSliceChartSnd_one_injective :
+    Function.Injective (weightedSliceChartSnd a 1 ε) := by
+  intro u u' h
+  obtain ⟨k, hk⟩ := weightedSliceChartSnd_eq_iff.1 h
+  rw [Subsingleton.elim k 0] at hk
+  exact Subtype.ext (by simpa using hk.symm)
 
 /-- **The image of the slice chart over `z₁ ≠ 0`** is the set of orbits of points with `z₁ ≠ 0`. -/
 theorem range_weightedSliceChartFst [NeZero a] :
