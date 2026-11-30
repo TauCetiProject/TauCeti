@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 
 /-!
 # The action map of a balanced product is a local diffeomorphism
@@ -197,17 +198,12 @@ theorem isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one {z
       (liftRightTranslation ι) (mk K (K.toRightTranslation g) z) := by
   let _ := rightTranslationChartedSpace K Z I IZ F
   have := contMDiffSMul_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
-  set y := mk K (K.toRightTranslation g) z
-  -- `[g, z] ↦ g⁻¹ • [g, z] = [1, z]`, then the map, then `g • ·` on `M`.
-  have h₁ : (Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹) y =
-      mk K (K.toRightTranslation 1) z := by
-    simp [y, Diffeomorph.smul_apply]
-  have h₂ := ((Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹)
-    |>.isLocalDiffeomorph y).comp _ _ (h₁ ▸ h)
-  have h₃ := h₂.comp _ _ ((Diffeomorph.smul I IM ∞ g).isLocalDiffeomorph _)
-  convert h₃ using 1
-  funext y'
-  simp [Diffeomorph.smul_apply]
+  -- The map intertwines `g • ·` on `G ×_K Z` with `g • ·` on `M`, and `g • [1, z] = [g, z]`.
+  have hcomp : liftRightTranslation ι ∘
+      Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g =
+      Diffeomorph.smul I IM ∞ g ∘ liftRightTranslation ι :=
+    funext fun y ↦ by simp [Diffeomorph.smul_apply, liftRightTranslation_smul]
+  simpa [Diffeomorph.smul_apply] using h.of_comp_diffeomorph_eq _ _ le_rfl hcomp
 
 /-- **The action map of a balanced product is a local diffeomorphism everywhere** when the
 differential of `(h, z) ↦ h • ι z` is onto at `(1, z)` for every `z ∈ Z` and
