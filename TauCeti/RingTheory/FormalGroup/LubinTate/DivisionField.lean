@@ -54,6 +54,10 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModule_act`,
   `TauCeti.IsLubinTatePolynomial.aevalRoot_formalModule_act_mul`: `[a]_f` maps roots of the
   `m`-th iterate to roots, and `[a b]_f(s) = [a]_f([b]_f(s))`.
+* `TauCeti.IsLubinTatePolynomial.sub_mem_of_aevalRoot_act_eq`: for a primitive root `t`,
+  `[a]_f(t)` determines `a` modulo `π ^ m`.
+* `TauCeti.IsLubinTatePolynomial.exists_aevalRoot_formalModule_act_eq`: every root of the
+  iterate is `[a]_f(t)` for a primitive root `t` and some `a ∈ O`.
 * `TauCeti.IsLubinTatePolynomial.mem_adjoin_of_aeval_iterate_eq_zero`: a primitive root
   generates all roots of the iterate.
 * `TauCeti.finrank_adjoin_primitive_lubinTate_root`: both statements over a nonarchimedean local
@@ -253,7 +257,7 @@ theorem aevalRoot_formalModule_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0)
 
 /-- If `t` is a root of the `m`-th iterate but not of the `(m - 1)`-st, then `[a]_f(t)` determines
 `a` modulo `π ^ m`. -/
-private theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
+theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
     (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) {a b : O}
     (hab : (hf.isDistinguishedAt_iterate m).aevalRoot ht
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries =
@@ -280,14 +284,16 @@ private theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
     exact H.aevalRoot_eq_zero _ h₀ (ρ.act _).zero_constantCoeff
   exact ht' (hf.aeval_iterate_eq_zero_of_le (by omega) hπk)
 
-/-- **A primitive Lubin–Tate root generates all roots of the iterate.** Let `O` be a complete
+/-- **Every root of the iterate is in the orbit of a primitive root.** Let `O` be a complete
 discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, and `f` a
 Lubin–Tate polynomial for `π`. If `t` is a root of the `m`-th iterate of `f` in a domain `B`, but
-not of the `(m - 1)`-st, then every root of the `m`-th iterate in `B` is a polynomial in `t` with
-coefficients in `O`: it is `[a]_f(t)` for some `a ∈ O`. -/
-theorem mem_adjoin_of_aeval_iterate_eq_zero [IsDomain B] {t : B}
+not of the `(m - 1)`-st, then every root `s` of the `m`-th iterate in `B` is `[a]_f(t)` for some
+`a ∈ O`. -/
+theorem exists_aevalRoot_formalModule_act_eq [IsDomain B] {t : B}
     (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) {s : B}
-    (hs : aeval s (f.comp^[m] X) = 0) : s ∈ Algebra.adjoin O {t} := by
+    (hs : aeval s (f.comp^[m] X) = 0) :
+    ∃ a : O, (hf.isDistinguishedAt_iterate m).aevalRoot ht
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries = s := by
   classical
   set H := hf.isDistinguishedAt_iterate m
   have hq : Nat.card (ResidueField O) ≠ 0 := hf.isLubinTateSeries.exponent_ne_zero
@@ -317,11 +323,21 @@ theorem mem_adjoin_of_aeval_iterate_eq_zero [IsDomain B] {t : B}
         _ ≤ _ := card_roots' _
         _ ≤ (f.comp^[m] X).natDegree := natDegree_map_le
         _ = _ := (hf.isMonicOfDegree_iterate m).natDegree_eq
-  obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp (himage ▸ hmem hs)
-  obtain ⟨p, hp⟩ := H.exists_aevalRoot_eq_aeval ht ((hf.isLubinTateSeries.formalModule hπ).act
-    (Function.surjInv Ideal.Quotient.mk_surjective x)).toPowerSeries
-  have hx : φ x = aeval t p := hp
-  rw [hx]
+  obtain ⟨x, -, hx⟩ := Finset.mem_image.mp (himage ▸ hmem hs)
+  exact ⟨_, hx⟩
+
+/-- **A primitive Lubin–Tate root generates all roots of the iterate.** Let `O` be a complete
+discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, and `f` a
+Lubin–Tate polynomial for `π`. If `t` is a root of the `m`-th iterate of `f` in a domain `B`, but
+not of the `(m - 1)`-st, then every root of the `m`-th iterate in `B` is a polynomial in `t` with
+coefficients in `O`. -/
+theorem mem_adjoin_of_aeval_iterate_eq_zero [IsDomain B] {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) {s : B}
+    (hs : aeval s (f.comp^[m] X) = 0) : s ∈ Algebra.adjoin O {t} := by
+  obtain ⟨a, rfl⟩ := exists_aevalRoot_formalModule_act_eq hπ hf ht ht' hs
+  obtain ⟨p, hp⟩ := (hf.isDistinguishedAt_iterate m).exists_aevalRoot_eq_aeval ht
+    ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries
+  rw [hp]
   exact aeval_mem_adjoin_singleton O t
 
 end Splitting
