@@ -63,6 +63,9 @@ finite-measure sets.
   `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_subset`: a function in `Lᵖ(t)`, `1 ≤ p`, is
   integrable on every subset of `t` of finite measure, and for `p = 2` so is its squared distance
   to any constant.
+* `MeasureTheory.MemLp.locallyIntegrableOn` and `MeasureTheory.MemLp.integrableOn_Icc_of_Ici`:
+  for a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`, and
+  a function in `Lᵖ` on `[a, ∞)` is integrable on every `[a, b]`.
 * `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_two_le` and
   `MeasureTheory.MemLp.integrableOn_norm_rpow_of_subset`: for a function in `Lᵖ(t)`, the squared
   distance to any constant, `2 ≤ p`, and the `q`-th power of the norm, `0 < q ≤ p`, are integrable
@@ -280,6 +283,21 @@ theorem MemLp.integrableOn_of_subset {ε : Type*} [TopologicalSpace ε] [Continu
     IntegrableOn g s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   exact (hg.mono_measure (Measure.restrict_mono hst le_rfl)).integrable hp
+
+/-- For a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`. -/
+theorem MemLp.locallyIntegrableOn [TopologicalSpace X] [OpensMeasurableSpace X]
+    [IsLocallyFiniteMeasure μ] {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hp : 1 ≤ p) :
+    LocallyIntegrableOn g t μ :=
+  locallyIntegrableOn_of_locallyIntegrable_restrict (hg.locallyIntegrable hp)
+
+/-- For a locally finite measure, a function in `Lᵖ` on `[a, ∞)`, `1 ≤ p`, is integrable on every
+closed interval `[a, b]`. -/
+theorem MemLp.integrableOn_Icc_of_Ici [Preorder X] [TopologicalSpace X] [CompactIccSpace X]
+    [IsLocallyFiniteMeasure μ] {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} {a b : X} (hg : MemLp g p (μ.restrict (Set.Ici a))) (hp : 1 ≤ p) :
+    IntegrableOn g (Set.Icc a b) μ :=
+  hg.integrableOn_of_subset hp Set.Icc_subset_Ici_self measure_Icc_lt_top.ne
 
 /-- For a function `g` in `L²(t)`, the squared distance `‖g - c‖²` to a constant `c` is integrable
 on every subset `s ⊆ t` of finite measure. -/

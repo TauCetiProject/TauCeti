@@ -35,12 +35,19 @@ in `W^{k+1,p}` (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). Conjuga
 isomorphisms preserves Fredholmness and the index. The `W^{1,p} → L^p` results are the case
 `k = 0`.
 
+Two smooth real Cauchy–Riemann operators on the same bundle that agree on `C¹` sections have the
+same order-one realization for finite exponents. In particular, a transported operator may be
+replaced by any operator with the same action on `C¹` sections
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`).
+
 ## Main definitions
 
 * `TauCeti.zeroOneTransportEquivL`: the isomorphism of Sobolev `(0,1)`-forms induced by `Φ`.
 
 ## Main results
 
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`: operators agreeing on `C¹` sections have
+  the same realization.
 * `TauCeti.chartValueL_zeroOneTransportEquivL_symm_ae_coord`: the inverse isomorphism of
   `(0,1)`-forms sends `θ` to `Φ⁻¹ ∘ θ`.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevL`: the induced
@@ -220,6 +227,31 @@ namespace IsRealCauchyRiemannOperator
 variable [T2Space M] {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+
+omit [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
+/-- **The realization only sees `C¹` sections.** Two smooth real Cauchy–Riemann operators on `V`
+which agree on `C¹` sections have the same realization `W^{1,p} → L^p`, for `1 ≤ p < ∞`: `C¹`
+sections are dense in `W^{1,p}`, and on them the realization is the operator. -/
+theorem sobolevL_congr {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
+    (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : p ≠ ⊤) :
+    hD'.sobolevL A hD's μ p = hD.sobolevL A hDs μ p := by
+  refine ContinuousLinearMap.ext fun w ↦
+    (SobolevSection.denseRange_ofContMDiffSection A μ p 1 hp).induction_on w
+      (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
+      fun s ↦ Subtype.ext (SobolevSection.eq_of_ae_eq_coord (s := D s)
+        (fun (i : Fin A.n) ↦ ?_) fun (i : Fin A.n) ↦ ?_)
+  all_goals
+    have hμ : μ.restrict (A.image i : Set ℂ) = μ.restrict (A.tangentHom.image i : Set ℂ) :=
+      congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
+        (A.image_tangentHom i).symm
+  · have key := chartValueL_sobolevL_ofContMDiffSection_ae A hD' hD's μ p s i
+    simp only [hμ, hDD' s] at key
+    exact key
+  · have key := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs μ p s i
+    simp only [hμ] at key
+    exact key
 
 /-- A smooth bundle isomorphism intertwines the realizations of a real Cauchy–Riemann
 operator and of its transport on `W^{k+1,p}` sections and `W^{k,p}` forms, for finite `p ≥ 1`.
