@@ -17,8 +17,8 @@ not increase the Lebesgue integral of its extended norm beyond that of `u` over 
 
 Neither the cutoffs nor `u` need be measurable. For a nonmeasurable function the Lebesgue integral
 `∫⁻` of its extended norm is the lower integral (the supremum over measurable minorants), so the
-statements are about these lower integrals; for a.e.-strongly measurable functions they are the
-usual `L¹` (semi)norms.
+statements are about these lower integrals. For an a.e.-strongly measurable `f`, `∫⁻ ‖f‖ₑ` is the
+`L¹` seminorm `eLpNorm f 1 μ`.
 
 ## Main statements
 
@@ -55,9 +55,9 @@ theorem lintegral_enorm_smul_le_setLIntegral_of_support_subset [SeminormedAddGro
 /-- **Cutoffs recover a function.** If the cutoffs `χ n` are eventually bounded by a constant
 almost everywhere and almost every point is eventually fixed by them, then the Lebesgue integral
 `∫⁻ ‖χ n • u - u‖ₑ` tends to `0` for every `u` of finite integral, by dominated convergence.
-Neither the cutoffs nor `u` need be measurable, in which case these integrals are lower integrals;
-when `χ n • u - u` is a.e.-strongly measurable, this is convergence of `χ n • u` to `u` in `L¹`.
--/
+Neither the cutoffs nor `u` need be measurable, in which case these integrals are lower integrals.
+If `χ n • u - u` is eventually a.e.-strongly measurable, then `eLpNorm (χ n • u - u) 1 μ → 0`
+(by `eLpNorm_one_eq_lintegral_eNorm`). -/
 theorem tendsto_lintegral_enorm_smul_sub_of_eventually_eq_one [SeminormedAddGroup 𝕜] [Monoid 𝕜]
     [SeminormedAddGroup E] [MulAction 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
     {l : Filter ι} [l.IsCountablyGenerated] {χ : ι → α → 𝕜} {u : α → E} {C : ℝ}
