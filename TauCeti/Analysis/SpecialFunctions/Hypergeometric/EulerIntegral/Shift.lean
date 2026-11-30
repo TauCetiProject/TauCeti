@@ -168,6 +168,10 @@ theorem eulerIntegralShift_succ_right (p q : ℕ) (a b c z : ℂ) :
     simp only [eulerIntegralShift_succ_left, ih]
     ring
 
+-- The coordinate projections are analytic; registered locally so that `fun_prop` can prove the
+-- analyticity of the affine shifts of the coordinates.
+attribute [local fun_prop] analyticAt_fst analyticAt_snd
+
 /-- `eulerIntegralShift p q` is holomorphic in `(a, b, c, z)` jointly on
 `eulerIntegralShiftRegion p q`. -/
 theorem analyticOnNhd_eulerIntegralShift (p q : ℕ) :
@@ -184,27 +188,24 @@ theorem analyticOnNhd_eulerIntegralShift (p q : ℕ) :
       exact ⟨hb, by linarith, hz⟩
     | succ q ih =>
       have h₁ := ih.comp (f := fun x : ℂ × ℂ × ℂ × ℂ ↦ (x.1, x.2.1, x.2.2.1 + 1, x.2.2.2))
-        (Differentiable.analyticOnNhd_of_finiteDimensional (by fun_prop))
+        (fun _ _ ↦ by fun_prop)
           fun x hx ↦ mem_eulerIntegralShiftRegion_shift_c x.1 hx
       have h₂ := ih.comp (f := fun x : ℂ × ℂ × ℂ × ℂ ↦ (x.1 + 1, x.2.1, x.2.2.1 + 1, x.2.2.2))
-        (Differentiable.analyticOnNhd_of_finiteDimensional (by fun_prop))
+        (fun _ _ ↦ by fun_prop)
           fun x hx ↦ mem_eulerIntegralShiftRegion_shift_c (x.1 + 1) hx
       simp only [eulerIntegralShift_succ_right]
-      exact ((Differentiable.analyticOnNhd_of_finiteDimensional (f := fun x ↦ x.2.2.1 - x.1)
-        (by fun_prop)).mul h₁).add
-          ((Differentiable.analyticOnNhd_of_finiteDimensional (f := fun x ↦ x.1)
-            (by fun_prop)).mul h₂)
+      exact (AnalyticOnNhd.mul (fun _ _ ↦ by fun_prop) h₁).add
+        (AnalyticOnNhd.mul (fun _ _ ↦ by fun_prop) h₂)
   | succ p ih =>
     have h₁ := (ih q).comp (f := fun x : ℂ × ℂ × ℂ × ℂ ↦ (x.1, x.2.1 + 1, x.2.2.1, x.2.2.2))
-      (Differentiable.analyticOnNhd_of_finiteDimensional (by fun_prop))
+      (fun _ _ ↦ by fun_prop)
         fun x hx ↦ mem_eulerIntegralShiftRegion_shift_b x.1 hx
     have h₂ := (ih q).comp
       (f := fun x : ℂ × ℂ × ℂ × ℂ ↦ (x.1 + 1, x.2.1 + 1, x.2.2.1 + 1, x.2.2.2))
-      (Differentiable.analyticOnNhd_of_finiteDimensional (by fun_prop))
+      (fun _ _ ↦ by fun_prop)
         fun x hx ↦ mem_eulerIntegralShiftRegion_shift_bc (x.1 + 1) hx
     simp only [eulerIntegralShift_succ_left]
-    exact h₁.sub ((Differentiable.analyticOnNhd_of_finiteDimensional
-      (f := fun x ↦ x.1 * x.2.2.2) (by fun_prop)).mul h₂)
+    exact h₁.sub (AnalyticOnNhd.mul (fun _ _ ↦ by fun_prop) h₂)
 
 /-- On its region `eulerIntegralShiftRegion p q`, inside the unit disk, `eulerIntegralShift p q`
 is the regularized Gauss series. -/
@@ -232,19 +233,6 @@ theorem eulerIntegralShift_eq_regularizedGaussHGFun {p q : ℕ} {a b c z : ℂ}
       ih (mem_eulerIntegralShiftRegion_shift_bc (a + 1) hx),
       ← regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hz]
 
-/-- On its region, `eulerIntegralShift p q` agrees with Euler's integral where
-`0 < re b < re c`. -/
-theorem eulerIntegralShift_eq_eulerIntegral {p q : ℕ} {a b c z : ℂ}
-    (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) (hb : 0 < b.re) (hbc : b.re < c.re) :
-    eulerIntegralShift p q a b c z = eulerIntegral a b c z := by
-  have hι : AnalyticOnNhd ℂ (fun w : ℂ ↦ (a, b, c, w)) {w | 1 - w ∈ slitPlane} := by fun_prop
-  exact ((analyticOnNhd_eulerIntegralShift p q).comp hι fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩
-    ).eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
-    (analyticOnNhd_eulerIntegral_joint.comp hι fun _ hw ↦ ⟨hb, hbc, hw⟩)
-    (fun _ hw ↦ (eulerIntegralShift_eq_regularizedGaussHGFun hx.1 hx.2.1
-      (mem_ball_zero_iff.mp hw)).trans
-      (regularizedGaussHGFun_eq_eulerIntegral a hb hbc (mem_ball_zero_iff.mp hw))) hx.2.2
-
 /-- Compatibility of different counts: `eulerIntegralShift p q` and `eulerIntegralShift p' q'`
 agree where both regions contain the point. -/
 theorem eulerIntegralShift_eq_eulerIntegralShift {p q p' q' : ℕ} {a b c z : ℂ}
@@ -259,5 +247,14 @@ theorem eulerIntegralShift_eq_eulerIntegralShift {p q p' q' : ℕ} {a b c z : �
       (mem_ball_zero_iff.mp hw)).trans
       (eulerIntegralShift_eq_regularizedGaussHGFun hx'.1 hx'.2.1 (mem_ball_zero_iff.mp hw)).symm)
     hx.2.2
+
+/-- On its region, `eulerIntegralShift p q` agrees with Euler's integral where
+`0 < re b < re c`. -/
+theorem eulerIntegralShift_eq_eulerIntegral {p q : ℕ} {a b c z : ℂ}
+    (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) (hb : 0 < b.re) (hbc : b.re < c.re) :
+    eulerIntegralShift p q a b c z = eulerIntegral a b c z := by
+  have h₀ : (a, b, c, z) ∈ eulerIntegralShiftRegion 0 0 := by
+    simpa using ⟨hb, hbc, hx.2.2⟩
+  rw [eulerIntegralShift_eq_eulerIntegralShift hx h₀, eulerIntegralShift_zero_zero]
 
 end Complex
