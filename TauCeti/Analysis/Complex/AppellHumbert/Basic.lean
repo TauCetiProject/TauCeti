@@ -113,6 +113,10 @@ statement in `(-1) ^ E` form and the Hermitian constructor
 and `New.ThetaTori.isAppellHumbert_canonicalMultiplier` (file
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`) in grh-lean, at the same commit; the
 semicharacter is stated with the Riemann form `E = Im H` and as a map `L → U(1)`.
+`TauCeti.AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace` is adapted from
+`New.theta_eq_zero_of_mem_lattice` (file `src/Lib/CM/Sigma/Basic.lean`) in grh-lean, at the same
+commit. There it is stated for the Hermitian form of a period pair in `ℂ`; here it holds for every
+Appell–Humbert datum.
 
 ## References
 
@@ -540,6 +544,12 @@ variable {D} in
 theorem apply_add_of_mem_thetaSpace {f : V → ℂ} (hf : f ∈ D.thetaSpace) (l : L) (z : V) :
     f (z + l) = D.factor l z * f z :=
   hf.2 l z
+
+variable {D} in
+/-- A theta function that vanishes at `0` vanishes on the lattice. -/
+theorem apply_coe_eq_zero_of_mem_thetaSpace {f : V → ℂ} (hf : f ∈ D.thetaSpace) (hf0 : f 0 = 0)
+    (l : L) : f l = 0 := by
+  simpa [hf0] using apply_add_of_mem_thetaSpace hf l 0
 
 variable {D D'} in
 /-- **The product of theta functions** of two data is a theta function of their sum. -/
