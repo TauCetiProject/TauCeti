@@ -16,6 +16,11 @@ isometry whose range is closed. Derivatives remain in the closed range and hence
 with their norms and continuity preserved. This gives the smooth alternating-map
 pullback needed for differential-form coordinate changes without a characteristic
 restriction. The analytic order `ω` is not covered by this criterion.
+
+The main result `LinearIsometry.comp_contDiffOn_iff` states this criterion for `ContDiffOn` on
+sets of unique differentiability, and `LinearIsometry.comp_contDiff_iff` is its global case.
+`ContDiffOn.of_subtypeVal_comp` specializes it to maps into a closed submodule through
+`Subtype.val`, the form used in manifold charts.
 -/
 
 public section

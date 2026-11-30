@@ -15,17 +15,22 @@ public import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 /-!
 # Taylor derivative series: transport, limits, and gluing
 
-For `HasFTaylorSeriesUpTo n f q`, if `f` takes values in a closed subspace,
-then the Taylor coefficients `q x m` take values there at every order `m ≤ n`. The proof uses
-the closed-subspace derivative criterion at each successive order.
-On a set of unique differentiability, the tangent cone densely spans the domain, so the same
-argument applies within the set. The within-set lemmas extend the arguments of
-`HasFTaylorSeriesUpTo.apply_mem_of_range_subset` and
-`LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp`.
+`HasFTaylorSeriesUpToOn.apply_mem_of_mapsTo`: for a Taylor derivative series `q` of `f` up to
+order `n` on a set `s` of unique differentiability, if `f` maps `s` into a closed subspace, then
+the coefficients `q x m` take values there at every `x ∈ s` and every order `m ≤ n`. The proof
+uses the closed-subspace derivative criterion at each successive order; on a set of unique
+differentiability the tangent cone densely spans the domain, so derivatives within the set stay
+in the subspace.
 
-A linear isometry lifts a Taylor derivative series up to order `n` when its coefficients of
-orders `m ≤ n` lie in the isometry’s range; this lifting does not require the range to be
-closed.
+`LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp`: a Taylor derivative series of `i ∘ f` up
+to order `n` on a set `s` lifts through a linear isometry `i` to one of `f` on `s` when its
+coefficients of orders `m ≤ n` at points of `s` lie in the range of `i`; this lifting does not
+require the range to be closed.
+
+These set versions adapt the arguments of the global results
+`HasFTaylorSeriesUpTo.apply_mem_of_range_subset` and
+`LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp`, which are their specializations to
+`Set.univ`.
 
 Over a real or complex normed field, locally uniform limits of the coefficients of Taylor
 derivative series are again Taylor derivative series, provided the underlying functions converge
