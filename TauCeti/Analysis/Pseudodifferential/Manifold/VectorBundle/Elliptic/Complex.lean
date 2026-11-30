@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
-public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Laplacian
 import TauCeti.Analysis.InnerProductSpace.HodgeLaplacian
 
 /-!
@@ -48,10 +47,10 @@ injective (`TauCeti.isSectionClassicalEllipticAt_comp_add_comp_of_exact`,
 
 On a compact manifold the smooth solutions of `Δ u = 0`, the **harmonic sections**, are the
 sections with `δ₀ u = 0` and `d₁ u = 0`, by integration by parts
-(`TauCeti.ker_comp_add_comp`); they need not be zero, as the constant functions on a closed manifold
-show for the de Rham complex in degree `0`. For an elliptic complex they form a finite-dimensional
-space (`TauCeti.finiteDimensional_ker_comp_add_comp`), since an elliptic operator has a parametrix
-inverting it modulo operators of negative order.
+(`LinearMap.IsFormalAdjoint.ker_comp_add_comp`); they need not be zero, as the constant functions
+on a closed manifold show for the de Rham complex in degree `0`. For an elliptic complex they form
+a finite-dimensional space (`TauCeti.finiteDimensional_ker_comp_add_comp`), since an elliptic
+operator has a parametrix inverting it modulo operators of negative order.
 
 ## Main results
 
@@ -64,8 +63,6 @@ inverting it modulo operators of negative order.
 * `TauCeti.isSectionClassicalEllipticAt_comp_add_comp_of_exact`,
   `TauCeti.isSectionClassicalElliptic_comp_add_comp_of_exact`: an exact symbol complex gives an
   elliptic Laplacian, for any `d₁ ∘ d₀`.
-* `TauCeti.ker_comp_add_comp`: on a compact manifold, the harmonic sections are the common kernel
-  of `δ₀` and `d₁`.
 * `TauCeti.finiteDimensional_ker_comp_add_comp`: for an elliptic complex on a compact manifold,
   the harmonic sections form a finite-dimensional space.
 
@@ -112,6 +109,15 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {δ₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {d₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
   {δ₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+variable (V E) in
+include V in
+omit [T2Space M] [VectorBundle ℝ V E] [MeasurableSpace M] [OpensMeasurableSpace M] in
+/-- The fibres of a complex vector bundle of finite rank are finite-dimensional real vector
+spaces. -/
+private theorem finiteDimensional_real_fiber (x : M) : FiniteDimensional ℝ (E x) :=
+  have := VectorBundle.finiteDimensional ℂ V E x
+  Module.Finite.trans ℂ (E x)
 
 /-! ### The Laplacian and its principal symbol -/
 
@@ -189,12 +195,9 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_of_exact (x : M)
         (sectionClassicalPrincipalSymbol m d₁ x ξ)) :
     IsSectionClassicalEllipticAt (2 * m) (d₀ ∘ₗ δ₀ + δ₁ ∘ₗ d₁) x := by
   refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
-  have := VectorBundle.finiteDimensional ℂ V E x
-  have := VectorBundle.finiteDimensional ℂ W F x
-  have := VectorBundle.finiteDimensional ℂ U G x
-  have : FiniteDimensional ℝ (E x) := Module.Finite.trans ℂ (E x)
-  have : FiniteDimensional ℝ (F x) := Module.Finite.trans ℂ (F x)
-  have : FiniteDimensional ℝ (G x) := Module.Finite.trans ℂ (G x)
+  have := finiteDimensional_real_fiber V E x
+  have := finiteDimensional_real_fiber W F x
+  have := finiteDimensional_real_fiber U G x
   -- The Laplacian of an exact sequence of finite-dimensional spaces is injective, hence
   -- bijective.
   have hinj := ContinuousLinearMap.injective_hodgeLaplacian
@@ -203,7 +206,7 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_of_exact (x : M)
     (hexact ξ hξ)
   rw [coe_hodgeLaplacian_eq_sectionClassicalPrincipalSymbol_comp_add_comp hμ hE hF hG hd₀ hd₁ hδ₀
     hδ₁ hdδ₀ hdδ₁] at hinj
-  exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+  exact ⟨hinj, LinearMap.injective_iff_surjective (f := LinearMap.restrictScalars ℝ _).1 hinj⟩
 
 /-- **Exact symbol complexes give elliptic Laplacians.** Under the hypotheses of
 `TauCeti.isSectionClassicalEllipticAt_comp_add_comp_of_exact`, if the symbol complex
@@ -231,13 +234,9 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_iff
           (sectionClassicalPrincipalSymbol m d₁ x ξ) := by
   rw [isSectionClassicalEllipticAt_iff]
   refine forall₂_congr fun ξ _ ↦ ?_
-  -- The fibres are finite-dimensional real inner product spaces.
-  have := VectorBundle.finiteDimensional ℂ V E x
-  have := VectorBundle.finiteDimensional ℂ W F x
-  have := VectorBundle.finiteDimensional ℂ U G x
-  have : FiniteDimensional ℝ (E x) := Module.Finite.trans ℂ (E x)
-  have : FiniteDimensional ℝ (F x) := Module.Finite.trans ℂ (F x)
-  have : FiniteDimensional ℝ (G x) := Module.Finite.trans ℂ (G x)
+  have := finiteDimensional_real_fiber V E x
+  have := finiteDimensional_real_fiber W F x
+  have := finiteDimensional_real_fiber U G x
   -- The principal symbols of `d₀` and `d₁` as real operators between the fibres; those of `δ₀`
   -- and `δ₁` are their adjoints.
   set A : E x →L[ℝ] F x :=
@@ -272,35 +271,13 @@ end Symbol
 
 /-! ### Harmonic sections on a compact manifold -/
 
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ U]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Harmonic sections.** On a compact manifold, if `δ₀` is a formal adjoint of `d₀ : Γ(E) → Γ(F)`
-and `δ₁` one of `d₁ : Γ(F) → Γ(G)` for a measure `μ` with a smooth positive density, then the
-smooth sections `u` of `F` with `(d₀ δ₀ + δ₁ d₁) u = 0` are exactly those with `δ₀ u = 0` and
-`d₁ u = 0`. -/
-theorem ker_comp_add_comp [CompactSpace M] [BorelSpace M]
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hdδ₀ : (d₀.restrictScalars ℝ).IsFormalAdjoint (δ₀.restrictScalars ℝ) μ)
-    (hdδ₁ : (d₁.restrictScalars ℝ).IsFormalAdjoint (δ₁.restrictScalars ℝ) μ) :
-    LinearMap.ker (d₀ ∘ₗ δ₀ + δ₁ ∘ₗ d₁) = LinearMap.ker δ₀ ⊓ LinearMap.ker d₁ := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := U) (V := G)
-  ext u
-  simpa using hdδ₀.comp_add_comp_apply_eq_zero_iff hdδ₁ u
-
 /-- **Harmonic sections of an elliptic complex form a finite-dimensional space.** On a compact
 manifold, under the hypotheses of `TauCeti.isSectionClassicalEllipticAt_comp_add_comp_of_exact`, if
 the symbol complex
 `E_x → F_x → G_x` is exact at every nonzero covector, then the smooth solutions of
 `(d₀ δ₀ + δ₁ d₁) u = 0`, which are the sections with `δ₀ u = 0` and `d₁ u = 0`
-(`TauCeti.ker_comp_add_comp`), form a finite-dimensional complex vector space. -/
+(`LinearMap.IsFormalAdjoint.ker_comp_add_comp`), form a finite-dimensional complex vector
+space. -/
 theorem finiteDimensional_ker_comp_add_comp [CompactSpace M]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)

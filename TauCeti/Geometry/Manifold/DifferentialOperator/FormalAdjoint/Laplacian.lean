@@ -28,8 +28,9 @@ manifold has compact support. For a measure that is moreover positive on nonempt
 compactly supported section with `∫ ‖s‖² dμ = 0` vanishes
 (`ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`), so on a compact manifold the smooth
 **harmonic sections**, the solutions of `Δ u = 0`, are exactly the sections with `Q u = 0`
-and `R u = 0` (`LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`). Neither statement uses
-that `R P = 0`.
+and `R u = 0` (`LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`, and
+`LinearMap.IsFormalAdjoint.ker_comp_add_comp` for the kernels). Neither statement uses that
+`R P = 0`.
 
 ## Main results
 
@@ -37,6 +38,7 @@ that `R P = 0`.
   `P Q + S R` on compactly supported sections.
 * `LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`: on a compact manifold, the kernel of
   `P Q + S R` is the common kernel of `Q` and `R`.
+* `LinearMap.IsFormalAdjoint.ker_comp_add_comp`: the same statement as an equality of kernels.
 
 ## References
 
@@ -106,5 +108,14 @@ theorem IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff [CompactSpace M] [μ.IsO
       (Q u).isClosed_tsupport.isCompact (by linarith),
     ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
       (R u).isClosed_tsupport.isCompact (by linarith)⟩
+
+/-- **Harmonic sections.** On a compact manifold with a measure `μ` positive on nonempty open sets,
+if `Q` is a formal adjoint of `P : Γ(V) → Γ(W)` and `S` one of `R : Γ(W) → Γ(U)`, then the kernel of
+the Laplacian `P Q + S R` is the common kernel of `Q` and `R`. -/
+theorem IsFormalAdjoint.ker_comp_add_comp [CompactSpace M] [μ.IsOpenPosMeasure]
+    (hPQ : P.IsFormalAdjoint Q μ) (hRS : R.IsFormalAdjoint S μ) :
+    LinearMap.ker (P ∘ₗ Q + S ∘ₗ R) = LinearMap.ker Q ⊓ LinearMap.ker R := by
+  ext u
+  simpa using hPQ.comp_add_comp_apply_eq_zero_iff hRS u
 
 end LinearMap
