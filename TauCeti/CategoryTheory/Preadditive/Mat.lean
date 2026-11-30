@@ -476,6 +476,7 @@ def liftToBiproductsNatTrans (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Ad
     exact α.naturality (f i j)
 
 /-- The transformation to the biproduct lift applies the given transformation to each summand. -/
+@[simp]
 theorem liftToBiproductsNatTrans_app (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
     (α : Mat_.embedding C ⋙ L ⟶ F) (X : Mat_ C) :
     (F.liftToBiproductsNatTrans L α).app X = (X.objIsoBiproductEmbedding L).hom ≫
@@ -483,7 +484,7 @@ theorem liftToBiproductsNatTrans_app (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ 
   (rfl)
 
 /-- Restriction of the transformation to the biproduct lift recovers the given transformation. -/
-@[reassoc]
+@[simp↓, reassoc (attr := simp↓)]
 theorem liftToBiproductsNatTrans_app_embedding (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E)
     [L.Additive] (α : Mat_.embedding C ⋙ L ⟶ F) (X : C) :
     (F.liftToBiproductsNatTrans L α).app ((Mat_.embedding C).obj X) ≫
@@ -605,8 +606,13 @@ theorem opFunctor_map_apply {X Y : (Mat_ C)ᵒᵖ} (f : X ⟶ Y) (i : X.unop.ι)
 /-- Transposition preserves addition of matrices. -/
 instance : (opFunctor (C := C)).Additive where
   map_add := by
-    intros
-    exact hom_ext _ _ (fun _ _ ↦ rfl)
+    intro X Y f g
+    apply hom_ext
+    intro i j
+    -- Use the original row and column types to write the transposed entries explicitly.
+    change ((f + g).unop j i).op = (f.unop j i).op + (g.unop j i).op
+    rw [unop_add]
+    exact op_add C (f.unop j i) (g.unop j i)
 
 /-- Transposition is an equivalence. A matrix in the target lifts by transposing and taking
 the original morphism at each entry. -/
@@ -614,7 +620,11 @@ instance : (opFunctor (C := C)).IsEquivalence where
   full := ⟨by
     intro X Y f
     let g : Y.unop ⟶ X.unop := fun i j ↦ (f j i).unop
-    exact ⟨Quiver.Hom.op g, hom_ext _ _ (fun _ _ ↦ rfl)⟩⟩
+    exact ⟨Quiver.Hom.op g, hom_ext _ _ fun i j ↦ by
+      -- Compare the entries directly, using the row and column types of the original matrices.
+      change (((Quiver.Hom.op g).unop) j i).op = f i j
+      rw [Quiver.Hom.unop_op]
+      exact Quiver.Hom.op_unop (f i j)⟩⟩
   faithful := ⟨by
     intro X Y f g h
     apply Quiver.Hom.unop_inj
@@ -634,6 +644,18 @@ def embeddingOpCompOpFunctorIso :
     change (((embedding C).map f.unop) j i).op = (embedding Cᵒᵖ).map f i j
     exact (congrArg Quiver.Hom.op (embedding_map_apply f.unop j i)).trans
       ((Quiver.Hom.op_unop f).trans (embedding_map_apply f i j).symm))
+
+/-- Transposition acts as the identity comparison on a one-term family. -/
+@[simp]
+theorem embeddingOpCompOpFunctorIso_hom_app (X : Cᵒᵖ) :
+    (embeddingOpCompOpFunctorIso (C := C)).hom.app X = 𝟙 ((embedding Cᵒᵖ).obj X) :=
+  (rfl)
+
+/-- The inverse transposition comparison is also the identity on a one-term family. -/
+@[simp]
+theorem embeddingOpCompOpFunctorIso_inv_app (X : Cᵒᵖ) :
+    (embeddingOpCompOpFunctorIso (C := C)).inv.app X = 𝟙 ((embedding Cᵒᵖ).obj X) :=
+  (rfl)
 
 variable {E : Type*} [Category* E] [Preadditive E] [HasFiniteBiproducts E]
 

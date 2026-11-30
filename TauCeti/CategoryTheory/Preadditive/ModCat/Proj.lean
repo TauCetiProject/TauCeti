@@ -258,6 +258,19 @@ def embeddingCompKaroubiMatEquivProjIso :
       Functor.isoWhiskerLeft (Mat_.embedding C) (karoubiMatEquivProjRestrictIso C) ≪≫
       (yoneda C).embeddingLiftToBiproductsIso)
 
+/-- In the ambient module category, the comparison for a one-term family first identifies the
+Karoubi extension with the biproduct lift and then projects to the representable. -/
+@[simp]
+theorem embeddingCompKaroubiMatEquivProjIso_hom_app_hom (X : C) :
+    ((embeddingCompKaroubiMatEquivProjIso C).hom.app X).hom =
+      (karoubiMatEquivProjRestrictIso C).hom.app ((Mat_.embedding C).obj X) ≫
+        (yoneda C).embeddingLiftToBiproductsIso.hom.app X := by
+  simp only [embeddingCompKaroubiMatEquivProjIso, Functor.FullyFaithful.preimageIso_hom,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, ObjectProperty.homMk_hom,
+    Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+  exact Category.id_comp _
+
 variable (C) in
 /-- The category of finitely generated projective modules is equivalent to
 `Karoubi (Mat_ C)`. -/

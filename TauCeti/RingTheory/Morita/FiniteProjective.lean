@@ -95,6 +95,8 @@ theorem modCatFiniteProjectiveModulesEquiv_functor_obj
           AddCommGrpCat.{u}).obj F) := by
   simp only [modCatFiniteProjectiveModulesEquiv, Equivalence.trans_functor,
     ModCat.modCatProjEquiv_functor]
+  -- Both restrictions wrap the same composite: taking opposites commutes definitionally with
+  -- composition, and the inverse of the opposite equivalence is the opposite inverse functor.
   rfl
 
 /-- The inverse extends a left module along Yoneda in the one-object model and pulls back
