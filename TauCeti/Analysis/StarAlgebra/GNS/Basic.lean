@@ -130,6 +130,17 @@ theorem toLinearMap_ofPositiveLinearMap {C : Type*} [NonUnitalRing C] [PartialOr
     (ofPositiveLinearMap ω).toLinearMap = ω.toLinearMap :=
   (rfl)
 
+/-- Every complex-valued `⋆`-algebra character defines a `StarPositiveFunctional`. -/
+def ofStarAlgHom {F : Type*} [FunLike F A ℂ] [NonUnitalAlgHomClass F ℂ A ℂ]
+    [StarHomClass F A ℂ] (χ : F) : StarPositiveFunctional A :=
+  (ofPositiveLinearMap (.id ℂ ℂ)).comp χ
+
+@[simp]
+theorem ofStarAlgHom_apply {F : Type*} [FunLike F A ℂ] [NonUnitalAlgHomClass F ℂ A ℂ]
+    [StarHomClass F A ℂ] (χ : F) (a : A) :
+    ofStarAlgHom χ a = χ a :=
+  (rfl)
+
 /-- A positive functional scaled by a nonnegative complex number `c`, `a ↦ c * φ a`. -/
 def smulOfNonneg (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤ c) :
     StarPositiveFunctional A where

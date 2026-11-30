@@ -21,8 +21,8 @@ is equivalent to factoring through a unital C⋆-representation.
 
 * `TauCeti.BalancedProjectionAlgebra.gnsRepresentation`, `exists_cstar_representation_iff`:
   bounded Hilbert-space GNS representation and C⋆-characterization of positivity.
-* `TauCeti.BalancedProjectionAlgebra.characterPositiveFunctional`: scalar characters as positive
-  functionals.
+* `TauCeti.BalancedProjectionAlgebra.character_star_mul_self_nonneg`: scalar characters at star
+  projections are nonnegative on algebraic squares.
 
 ## References
 
@@ -64,7 +64,8 @@ theorem boundedSubalgebra_eq_top : φ.boundedSubalgebra = ⊤ :=
 
 /-- Left multiplication on `φ.GNS` is continuous for every element. -/
 theorem continuous_leftMul (x : BalancedProjectionAlgebra ℂ τ) : Continuous (φ.leftMul x) :=
-  φ.continuous_leftMul_of_boundedSubalgebra_eq_top (boundedSubalgebra_eq_top φ) x
+  φ.continuous_leftMul_of_adjoin_isStarProjection adjoin_range_e
+    (by rintro _ ⟨i, rfl⟩; exact isStarProjection_e i) x
 
 /-- The canonical unital `⋆`-representation of `BalancedProjectionAlgebra ℂ τ` on
 `φ.HilbertGNS`. -/
@@ -97,8 +98,8 @@ theorem exists_cstar_representation_iff {f : BalancedProjectionAlgebra ℂ τ �
     (∃ (C : Type) (_ : CStarAlgebra C) (_ : PartialOrder C) (_ : StarOrderedRing C)
         (ω : C →ₚ[ℂ] ℂ) (π : BalancedProjectionAlgebra ℂ τ →⋆ₐ[ℂ] C), ∀ x, ω (π x) = f x) ↔
       ∀ x : BalancedProjectionAlgebra ℂ τ, 0 ≤ f (star x * x) :=
-  StarPositiveFunctional.exists_cstar_representation_iff_forall_nonneg_of_forall_continuous_leftMul
-    continuous_leftMul
+  StarPositiveFunctional.exists_cstar_representation_iff_of_adjoin_isStarProjection adjoin_range_e
+    (by rintro _ ⟨i, rfl⟩; exact isStarProjection_e i)
 
 /-- Normalized state version of `exists_cstar_representation_iff`. -/
 theorem exists_cstar_state_representation_iff {f : BalancedProjectionAlgebra ℂ τ →ₗ[ℂ] ℂ} :
@@ -109,28 +110,12 @@ theorem exists_cstar_state_representation_iff {f : BalancedProjectionAlgebra ℂ
   StarPositiveFunctional.exists_cstar_state_representation_iff_of_forall_continuous_leftMul
     continuous_leftMul
 
-/-- The scalar character at a star projection `c : ℂ` as a `StarPositiveFunctional`. -/
-def characterPositiveFunctional (c : ℂ) (hc : IsStarProjection c) :
-    StarPositiveFunctional (BalancedProjectionAlgebra ℂ τ) :=
-  (StarPositiveFunctional.ofPositiveLinearMap (.id ℂ ℂ)).comp (characterStarAlgHom c hc)
-
-@[simp]
-theorem characterPositiveFunctional_apply (c : ℂ) (hc : IsStarProjection c)
-    (x : BalancedProjectionAlgebra ℂ τ) :
-    characterPositiveFunctional c hc x = character c hc.isIdempotentElem x := by
-  simp [characterPositiveFunctional]
-
-@[simp]
-theorem toLinearMap_characterPositiveFunctional (c : ℂ) (hc : IsStarProjection c) :
-    (characterPositiveFunctional (τ := τ) c hc).toLinearMap =
-      (character c hc.isIdempotentElem).toLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
-
 /-- Every scalar character at a star projection `c : ℂ` is nonnegative on algebraic squares. -/
 theorem character_star_mul_self_nonneg (c : ℂ) (hc : IsStarProjection c)
     (x : BalancedProjectionAlgebra ℂ τ) :
     0 ≤ character c hc.isIdempotentElem (star x * x) := by
-  simpa using (characterPositiveFunctional (τ := τ) c hc).square_nonneg x
+  simpa using
+    (StarPositiveFunctional.ofStarAlgHom (characterStarAlgHom (τ := τ) c hc)).square_nonneg x
 
 end GNS
 

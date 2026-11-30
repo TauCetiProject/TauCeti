@@ -69,7 +69,9 @@ theorem boundedSubalgebra_eq_top : φ.boundedSubalgebra = ⊤ :=
 
 /-- In the real-parameter fiber, left multiplication on `φ.GNS` is continuous for every element. -/
 theorem continuous_leftMul (x : InfiniteTypeAHeckeAlgebra ℂ q) : Continuous (φ.leftMul x) :=
-  φ.continuous_leftMul_of_boundedSubalgebra_eq_top (boundedSubalgebra_eq_top φ) x
+  let s : ℂˣ := Units.mk0 _ (Complex.add_inv_ne_zero_of_isSelfAdjoint hq.out)
+  φ.continuous_leftMul_of_adjoin_isStarProjection (adjoin_range_eigenprojection s rfl)
+    (by rintro _ ⟨i, rfl⟩; exact isStarProjection_eigenprojection s rfl i) x
 
 /-- The canonical unital `⋆`-representation of `InfiniteTypeAHeckeAlgebra ℂ q` (in the
 real-parameter fiber) on `φ.HilbertGNS`. -/
@@ -97,8 +99,10 @@ theorem exists_cstar_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ q →
     (∃ (C : Type) (_ : CStarAlgebra C) (_ : PartialOrder C) (_ : StarOrderedRing C)
         (ω : C →ₚ[ℂ] ℂ) (π : InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] C), ∀ x, ω (π x) = f x) ↔
       ∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ f (star x * x) :=
-  StarPositiveFunctional.exists_cstar_representation_iff_forall_nonneg_of_forall_continuous_leftMul
-    continuous_leftMul
+  let s : ℂˣ := Units.mk0 _ (Complex.add_inv_ne_zero_of_isSelfAdjoint hq.out)
+  StarPositiveFunctional.exists_cstar_representation_iff_of_adjoin_isStarProjection
+    (adjoin_range_eigenprojection s rfl)
+    (by rintro _ ⟨i, rfl⟩; exact isStarProjection_eigenprojection s rfl i)
 
 /-- Normalized state version of `exists_cstar_representation_iff` in the real-parameter fiber. -/
 theorem exists_cstar_state_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ q →ₗ[ℂ] ℂ} :
@@ -109,36 +113,6 @@ theorem exists_cstar_state_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ
   StarPositiveFunctional.exists_cstar_state_representation_iff_of_forall_continuous_leftMul
     continuous_leftMul
 
-/-- `indexCharacter ℂ q` as a positive functional in the real-parameter fiber. -/
-def indexCharacterPositiveFunctional : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q) :=
-  (StarPositiveFunctional.ofPositiveLinearMap (.id ℂ ℂ)).comp indexCharacterStarAlgHom
-
-@[simp]
-theorem indexCharacterPositiveFunctional_apply (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    indexCharacterPositiveFunctional x = indexCharacter ℂ q x := by
-  simp [indexCharacterPositiveFunctional]
-
-@[simp]
-theorem toLinearMap_indexCharacterPositiveFunctional :
-    (indexCharacterPositiveFunctional (q := q)).toLinearMap =
-      (indexCharacter ℂ q).toLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
-
-/-- `signCharacter ℂ q` as a positive functional in the real-parameter fiber. -/
-def signCharacterPositiveFunctional : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q) :=
-  (StarPositiveFunctional.ofPositiveLinearMap (.id ℂ ℂ)).comp signCharacterStarAlgHom
-
-@[simp]
-theorem signCharacterPositiveFunctional_apply (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    signCharacterPositiveFunctional x = signCharacter ℂ q x := by
-  simp [signCharacterPositiveFunctional]
-
-@[simp]
-theorem toLinearMap_signCharacterPositiveFunctional :
-    (signCharacterPositiveFunctional (q := q)).toLinearMap =
-      (signCharacter ℂ q).toLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
-
 end RealParameter
 
 /-! ### Unit-circle fiber: `InfiniteTypeAHeckeAlgebra.UnitCircle` -/
@@ -146,6 +120,12 @@ end RealParameter
 namespace UnitCircle
 
 variable {q : ℂˣ} [hq : Fact ((q : ℂ) ∈ unitary ℂ)]
+
+private theorem starAdjoin_range_T :
+    StarAlgebra.adjoin ℂ (Set.range (T (R := ℂ) q)) = ⊤ :=
+  StarSubalgebra.toSubalgebra_eq_top.mp <| eq_top_iff.mpr <| by
+    rw [← adjoin_range_T (R := ℂ) (q := q)]
+    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ _ hx
 
 section Functional
 
@@ -162,15 +142,13 @@ theorem isometry_leftMul_T (i : ℕ) : Isometry (φ.leftMul (T q i)) :=
 
 /-- In the unit-circle fiber, every element acts boundedly on `φ.GNS` (including `q = ±i`). -/
 theorem boundedSubalgebra_eq_top : φ.boundedSubalgebra = ⊤ :=
-  φ.boundedSubalgebra_eq_top_of_adjoin_unitary (s := Set.range (T q))
-    (StarSubalgebra.toSubalgebra_eq_top.mp <| eq_top_iff.mpr <| by
-      rw [← adjoin_range_T (R := ℂ) (q := q)]
-      exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ _ hx)
+  φ.boundedSubalgebra_eq_top_of_adjoin_unitary starAdjoin_range_T
     (by rintro _ ⟨i, rfl⟩; exact T_mem_unitary i)
 
 /-- In the unit-circle fiber, left multiplication on `φ.GNS` is continuous for every element. -/
 theorem continuous_leftMul (x : InfiniteTypeAHeckeAlgebra ℂ q) : Continuous (φ.leftMul x) :=
-  φ.continuous_leftMul_of_boundedSubalgebra_eq_top (boundedSubalgebra_eq_top φ) x
+  φ.continuous_leftMul_of_adjoin_unitary starAdjoin_range_T
+    (by rintro _ ⟨i, rfl⟩; exact T_mem_unitary i) x
 
 /-- The canonical unital `⋆`-representation of `InfiniteTypeAHeckeAlgebra ℂ q` (in the unit-circle
 fiber) on `φ.HilbertGNS`. -/
@@ -208,8 +186,8 @@ theorem exists_cstar_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ q →
     (∃ (C : Type) (_ : CStarAlgebra C) (_ : PartialOrder C) (_ : StarOrderedRing C)
         (ω : C →ₚ[ℂ] ℂ) (π : InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] C), ∀ x, ω (π x) = f x) ↔
       ∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ f (star x * x) :=
-  StarPositiveFunctional.exists_cstar_representation_iff_forall_nonneg_of_forall_continuous_leftMul
-    continuous_leftMul
+  StarPositiveFunctional.exists_cstar_representation_iff_of_adjoin_unitary starAdjoin_range_T
+    (by rintro _ ⟨i, rfl⟩; exact T_mem_unitary i)
 
 /-- Normalized state version of `exists_cstar_representation_iff` in the unit-circle fiber. -/
 theorem exists_cstar_state_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ q →ₗ[ℂ] ℂ} :
@@ -220,45 +198,19 @@ theorem exists_cstar_state_representation_iff {f : InfiniteTypeAHeckeAlgebra ℂ
   StarPositiveFunctional.exists_cstar_state_representation_iff_of_forall_continuous_leftMul
     continuous_leftMul
 
-/-- `indexCharacter ℂ q` as a positive functional in the unit-circle fiber. -/
-def indexCharacterPositiveFunctional : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q) :=
-  (StarPositiveFunctional.ofPositiveLinearMap (.id ℂ ℂ)).comp indexCharacterStarAlgHom
-
-@[simp]
-theorem indexCharacterPositiveFunctional_apply (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    indexCharacterPositiveFunctional x = indexCharacter ℂ q x := by
-  simp [indexCharacterPositiveFunctional]
-
-@[simp]
-theorem toLinearMap_indexCharacterPositiveFunctional :
-    (indexCharacterPositiveFunctional (q := q)).toLinearMap =
-      (indexCharacter ℂ q).toLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
-
 /-- `indexCharacter ℂ q` is nonnegative on algebraic squares in the unit-circle fiber. -/
 theorem indexCharacter_star_mul_self_nonneg (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     0 ≤ indexCharacter ℂ q (star x * x) := by
-  simpa using (indexCharacterPositiveFunctional (q := q)).square_nonneg x
-
-/-- `signCharacter ℂ q` as a positive functional in the unit-circle fiber. -/
-def signCharacterPositiveFunctional : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q) :=
-  (StarPositiveFunctional.ofPositiveLinearMap (.id ℂ ℂ)).comp signCharacterStarAlgHom
-
-@[simp]
-theorem signCharacterPositiveFunctional_apply (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    signCharacterPositiveFunctional x = signCharacter ℂ q x := by
-  simp [signCharacterPositiveFunctional]
-
-@[simp]
-theorem toLinearMap_signCharacterPositiveFunctional :
-    (signCharacterPositiveFunctional (q := q)).toLinearMap =
-      (signCharacter ℂ q).toLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
+  simpa using
+    (StarPositiveFunctional.ofStarAlgHom (indexCharacterStarAlgHom (R := ℂ) (q := q))).square_nonneg
+      x
 
 /-- `signCharacter ℂ q` is nonnegative on algebraic squares in the unit-circle fiber. -/
 theorem signCharacter_star_mul_self_nonneg (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     0 ≤ signCharacter ℂ q (star x * x) := by
-  simpa using (signCharacterPositiveFunctional (q := q)).square_nonneg x
+  simpa using
+    (StarPositiveFunctional.ofStarAlgHom (signCharacterStarAlgHom (R := ℂ) (q := q))).square_nonneg
+      x
 
 end UnitCircle
 
