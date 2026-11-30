@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Wintner.Basic
@@ -38,6 +40,11 @@ Taking `h(p) = (1 + f(p)) ^ n - 1` for a function `f` with `‖f(p)‖ ≤ c / p
 
 ## Main results
 
+* `TauCeti.summable_norm_div_primes_of_norm_le_div`,
+  `TauCeti.multipliable_one_add_div_primes_of_norm_le_div`: the Euler product
+  `∏_p (1 + h(p) / p)` converges absolutely when `‖h(p)‖ ≤ K / p`; likewise
+  `TauCeti.summable_norm_one_add_pow_sub_one_div_primes` and
+  `TauCeti.multipliable_one_add_pow_sub_one_div_primes` for the constant of the second estimate.
 * `TauCeti.exists_norm_sum_Ioc_prod_primeFactors_one_add_sub_le`: the mean value estimate for
   `∏_{p ∣ t} (1 + h(p))`.
 * `TauCeti.exists_norm_sum_Ioc_prod_primeFactors_one_add_pow_sub_le`: the mean value estimate for
@@ -178,6 +185,56 @@ private theorem tsum_primeDivisorWeight_div {h : ℕ → 𝕜}
     fun {k} hk ↦ by rw [primeDivisorWeight_prime_pow h p.prop hk, zero_div]
   rw [hlocal, primeDivisorWeight_prime h p.prop]
 
+/-- **Absolute convergence of the Euler product.** If `‖h p‖ ≤ K / p` at the primes, then the
+series `∑_p ‖h p / p‖` over the primes converges. -/
+theorem summable_norm_div_primes_of_norm_le_div {h : ℕ → 𝕜} {K : ℝ}
+    (hh : ∀ p : ℕ, p.Prime → ‖h p‖ ≤ K / p) :
+    Summable fun p : Nat.Primes ↦ ‖h p / (p : 𝕜)‖ := by
+  have hsum : Summable fun p : Nat.Primes ↦ K * ((p : ℕ) : ℝ) ^ (-2 : ℝ) :=
+    (Nat.Primes.summable_rpow.2 (by norm_num)).mul_left K
+  refine hsum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun p ↦ ?_
+  have hp0 : (0 : ℝ) < (p : ℕ) := mod_cast p.prop.pos
+  rw [norm_div, RCLike.norm_natCast, Real.rpow_neg hp0.le, Real.rpow_two]
+  calc ‖h p‖ / (p : ℕ) ≤ K / (p : ℕ) / (p : ℕ) :=
+        div_le_div_of_nonneg_right (hh p p.prop) hp0.le
+    _ = K * (((p : ℕ) : ℝ) ^ 2)⁻¹ := by
+        field_simp
+
+/-- If `‖h p‖ ≤ K / p` at the primes, the Euler product `∏_p (1 + h p / p)` over the primes
+converges. -/
+theorem multipliable_one_add_div_primes_of_norm_le_div {h : ℕ → 𝕜} {K : ℝ}
+    (hh : ∀ p : ℕ, p.Prime → ‖h p‖ ≤ K / p) :
+    Multipliable fun p : Nat.Primes ↦ 1 + h p / (p : 𝕜) :=
+  multipliable_one_add_of_summable (summable_norm_div_primes_of_norm_le_div hh)
+
+/-- If `‖f p‖ ≤ c / p` at the primes, then `‖(1 + f p) ^ n - 1‖ ≤ n c exp (n c) / p` at every
+prime `p`. -/
+theorem norm_one_add_pow_sub_one_le_div_of_prime (n : ℕ) {f : ℕ → 𝕜} {c : ℝ}
+    (hf : ∀ p : ℕ, p.Prime → ‖f p‖ ≤ c / p) {p : ℕ} (hp : p.Prime) :
+    ‖(1 + f p) ^ n - 1‖ ≤ n * c * Real.exp (n * c) / p := by
+  have hc : 0 ≤ c := nonneg_of_forall_prime_norm_le_div hf
+  have hp1 : (1 : ℝ) ≤ p := mod_cast hp.one_le
+  have hfc : ‖f p‖ ≤ c := (hf p hp).trans (div_le_self hc hp1)
+  calc ‖(1 + f p) ^ n - 1‖ ≤ n * ‖f p‖ * Real.exp (n * ‖f p‖) :=
+        norm_one_add_pow_sub_one_le_mul_exp (f p) n
+    _ ≤ n * (c / p) * Real.exp (n * c) := by gcongr; exact hf p hp
+    _ = n * c * Real.exp (n * c) / p := by ring
+
+/-- If `‖f p‖ ≤ c / p` at the primes, then the series `∑_p ‖((1 + f p) ^ n - 1) / p‖` over the
+primes converges: the Euler product `∏_p (1 + ((1 + f p) ^ n - 1) / p)` converges absolutely. -/
+theorem summable_norm_one_add_pow_sub_one_div_primes (n : ℕ) {f : ℕ → 𝕜} {c : ℝ}
+    (hf : ∀ p : ℕ, p.Prime → ‖f p‖ ≤ c / p) :
+    Summable fun p : Nat.Primes ↦ ‖((1 + f p) ^ n - 1) / (p : 𝕜)‖ :=
+  summable_norm_div_primes_of_norm_le_div (h := fun p ↦ (1 + f p) ^ n - 1) fun _ hp ↦
+    norm_one_add_pow_sub_one_le_div_of_prime n hf hp
+
+/-- If `‖f p‖ ≤ c / p` at the primes, the Euler product `∏_p (1 + ((1 + f p) ^ n - 1) / p)` over
+the primes converges. -/
+theorem multipliable_one_add_pow_sub_one_div_primes (n : ℕ) {f : ℕ → 𝕜} {c : ℝ}
+    (hf : ∀ p : ℕ, p.Prime → ‖f p‖ ≤ c / p) :
+    Multipliable fun p : Nat.Primes ↦ 1 + ((1 + f p) ^ n - 1) / (p : 𝕜) :=
+  multipliable_one_add_of_summable (summable_norm_one_add_pow_sub_one_div_primes n hf)
+
 /-- **The mean value of a product over prime divisors.** For each `K` there is a constant `B`
 such that for every `h` with `‖h p‖ ≤ K / p` at the primes and every real `x ≥ 0`,
 `‖∑_{1 ≤ t ≤ x} ∏_{p ∣ t} (1 + h p) - x ∏_p (1 + h p / p)‖ ≤ B √x`. -/
@@ -207,15 +264,8 @@ theorem exists_norm_sum_Ioc_prod_primeFactors_one_add_pow_sub_le (n : ℕ) (c : 
   obtain ⟨B, hB⟩ := exists_norm_sum_Ioc_prod_primeFactors_one_add_sub_le (𝕜 := 𝕜)
     (n * c * Real.exp (n * c))
   refine ⟨B, fun f hf x hx ↦ ?_⟩
-  have hc : 0 ≤ c := nonneg_of_forall_prime_norm_le_div hf
-  have h := hB (fun p ↦ (1 + f p) ^ n - 1) (fun p hp ↦ ?_) x hx
-  · simpa only [add_sub_cancel] using h
-  have hp1 : (1 : ℝ) ≤ p := mod_cast hp.one_le
-  have hfc : ‖f p‖ ≤ c := (hf p hp).trans (div_le_self hc hp1)
-  calc ‖(1 + f p) ^ n - 1‖ ≤ n * ‖f p‖ * Real.exp (n * ‖f p‖) :=
-        norm_one_add_pow_sub_one_le_mul_exp (f p) n
-    _ ≤ n * (c / p) * Real.exp (n * c) := by gcongr; exact hf p hp
-    _ = n * c * Real.exp (n * c) / p := by ring
+  simpa only [add_sub_cancel] using hB (fun p ↦ (1 + f p) ^ n - 1)
+    (fun _ hp ↦ norm_one_add_pow_sub_one_le_div_of_prime n hf hp) x hx
 
 /-! ### Examples -/
 
