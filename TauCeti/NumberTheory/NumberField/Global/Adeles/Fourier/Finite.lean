@@ -35,9 +35,9 @@ function is supported in some `t Ô` and invariant under translation by some oth
 (`IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_forall_add_eq`). For a number field
 the annihilator of `I Ô` under `(x, y) ↦ ψ_f (x y)` is `𝔇⁻¹ I⁻¹ Ô`, with `𝔇⁻¹` the inverse
 different, so the annihilator of the annihilator is `I Ô` again, and
-`μ_f(I Ô) μ_f(𝔇⁻¹ I⁻¹ Ô) = μ_f(𝔇⁻¹ Ô)` because `μ_f(t Ô)` is the Haar character of `t`. An
-integral ideal `N` has `μ_f(N Ô) = N(N)⁻¹`, since `N Ô` has index `[𝓞 K : N]` in `Ô`; with
-Mathlib's `N(𝔇) = |d_K|` this gives `μ_f(𝔇⁻¹ Ô) = |d_K|`. The Fourier
+`μ_f(I Ô) μ_f(𝔇⁻¹ I⁻¹ Ô) = μ_f(𝔇⁻¹ Ô)` because `μ_f(t Ô)` is the Haar character of `t`, and
+`μ_f(𝔇⁻¹ Ô) = |d_K|` (`TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal`,
+`TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_dual_one`). The Fourier
 identities for character annihilators (`TauCeti.Analysis.Fourier.CharacterAnnihilator`) then show
 that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 `𝓕_f (𝓕_f g) (x) = |d_K| • g (-x)`. The self-dual measure for `ψ_f` is therefore
@@ -53,11 +53,6 @@ that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 
 * `TauCeti.GlobalNumberFields.characterAnnihilator_finiteAdelicIdeal`: the annihilator of `I Ô` is
   `𝔇⁻¹ I⁻¹ Ô`.
-* `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal`: `μ_f(t Ô)` is the Haar character
-  of `t`.
-* `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal_mk0`,
-  `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_dual_one`:
-  `μ_f(N Ô) = N(N)⁻¹` for an integral ideal `N`, and `μ_f(𝔇⁻¹ Ô) = |d_K|`.
 * `TauCeti.GlobalNumberFields.isLocallyConstant_finiteAdeleFourier`,
   `TauCeti.GlobalNumberFields.hasCompactSupport_finiteAdeleFourier`: `𝓕_f` preserves
   `C_c^∞(𝔸_f)`.
@@ -88,7 +83,7 @@ local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
 local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
   (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
 
-/-! ### Annihilators and volumes of adelic ideals -/
+/-! ### Annihilators of adelic ideals -/
 
 /-- **The annihilator of an adelic ideal.** Under the pairing `(x, y) ↦ ψ_f (x y)`, the
 annihilator of `I Ô` is `𝔇⁻¹ I⁻¹ Ô`, where `𝔇⁻¹` is the inverse different. For `I = 1` this is
@@ -115,57 +110,6 @@ theorem characterAnnihilator_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰
   rw [hiff, forall_finiteAdeleAddChar_mul_eq_one_iff, mem_finiteAdelicIdeal_iff d hd]
   simp only [mul_inv_rev, inv_inv, Units.val_mul]
   ring_nf
-
-/-- The normalized Haar measure of `t Ô` is the Haar character of the finite idele `t`. -/
-theorem finiteAdeleHaar_finiteAdelicIdeal (t : 𝔸fˣ) :
-    finiteAdeleHaar K (finiteAdelicIdeal (toFractionalIdeal t)) = distribHaarChar 𝔸f t := by
-  have h : (fun x : 𝔸f ↦ (t : 𝔸f) * x) = (t • ·) := funext fun x ↦ (Units.smul_def t x).symm
-  rw [t.coe_finiteAdelicIdeal_eq_image rfl, h, Set.image_smul, ← distribHaarChar_mul,
-    finiteAdeleHaar_integralAdeles, mul_one]
-
-/-- **The normalized volume of an integral adelic ideal**: for a nonzero ideal `N` of `𝓞 K`,
-`μ_f(N Ô) = N(N)⁻¹`, because `N Ô` has index `[𝓞 K : N]` in `Ô`. -/
-theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ ⊥) :
-    finiteAdeleHaar K
-        (finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)) =
-      (Ideal.absNorm N : ENNReal)⁻¹ := by
-  set I := FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩
-  have _ : Finite (𝓞 K ⧸ N) := Ring.HasFiniteQuotients.finiteQuotient hN
-  have himage : ((↑) : integralAdeles (𝓞 K) K → 𝔸f) ''
-      (completedIdeal K N : Set (integralAdeles (𝓞 K) K)) = finiteAdelicIdeal I := by
-    ext x
-    refine ⟨?_, fun hx ↦ ?_⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact coe_mem_finiteAdelicIdeal_of_mem_completedIdeal hN hy
-    · obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
-      have hxt := (mem_finiteAdelicIdeal_iff t ht).mp hx
-      have htO := coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht
-      have hxO : x ∈ integralAdeles (𝓞 K) K := by
-        simpa [← mul_assoc] using mul_mem htO hxt
-      exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
-  have h := natCard_mul_measure_image_completedIdeal (finiteAdeleHaar K) hN
-  rw [himage, finiteAdeleHaar_integralAdeles, ← Submodule.cardQuot_apply,
-    ← Ideal.absNorm_apply] at h
-  exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm] at h)
-
-/-- **The volume of the adelic inverse different is the discriminant**: `μ_f(𝔇⁻¹ Ô) = |d_K|`.
-Indeed `𝔇 Ô` has volume `N(𝔇)⁻¹ = |d_K|⁻¹`, and `𝔇⁻¹ Ô` and `𝔇 Ô` are `d Ô` and `d⁻¹ Ô` for one
-finite idele `d`, whose volumes are inverse Haar characters. -/
-theorem finiteAdeleHaar_real_finiteAdelicIdeal_dual_one :
-    (finiteAdeleHaar K).real (finiteAdelicIdeal 𝔇⁻¹) = |(discr K : ℝ)| := by
-  set D := differentIdeal ℤ (𝓞 K)
-  have hD : D ≠ ⊥ := differentIdeal_ne_bot
-  obtain ⟨d, hd⟩ := toFractionalIdeal_surjective (𝔇⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-  have hDd : FractionalIdeal.mk0 K ⟨D, mem_nonZeroDivisors_of_ne_zero hD⟩ =
-      toFractionalIdeal d⁻¹ := by
-    refine Units.ext ?_
-    rw [map_inv, hd, FractionalIdeal.coe_mk0, Units.val_inv_eq_inv_val, Units.val_mk0,
-      coeIdeal_differentIdeal ℤ ℚ]
-  have h := finiteAdeleHaar_finiteAdelicIdeal_mk0 hD
-  rw [hDd, finiteAdeleHaar_finiteAdelicIdeal, map_inv, ENNReal.coe_inv
-    (distribHaarChar_pos (A := 𝔸f)).ne', inv_inj, absNorm_differentIdeal (K := K)] at h
-  rw [measureReal_def, ← hd, finiteAdeleHaar_finiteAdelicIdeal, h]
-  simp [Nat.cast_natAbs]
 
 /-- `𝔇⁻¹ I⁻¹` is the fractional ideal of `d t⁻¹` when `d` represents `𝔇⁻¹` and `t` represents
 `I`. -/
