@@ -22,7 +22,9 @@ For a Cartesian square whose base change arrow is étale, inverse image along th
 restriction along postcomposition, and the base-change map is that restriction applied to the
 site-level comparison `smallEtaleBaseChangeCompMapIso`
 (`smallEtalePushforwardBaseChangeMap_eq_of_isPullback`). In particular it is an isomorphism
-(`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
+(`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`). The same identifications give an
+isomorphism between the two composites without any adjointness hypotheses
+(`smallEtalePushforwardCompPullbackIsoOfIsPullback`).
 
 See [Stacks Project, Section 7.45](https://stacks.math.columbia.edu/tag/06UM) and
 [Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP).
@@ -107,6 +109,25 @@ open Limits
 section Etale
 
 variable {X' X Y' Y : Scheme.{u}} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {j : Y' ⟶ Y} {p : X ⟶ Y}
+
+/-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` and `g'` étale, inverse image after direct
+image is direct image after inverse image: inverse image along `j` and `g'` is restriction along
+postcomposition (`smallEtalePullbackIsoMapPushforward`), and the two restrictions agree by the
+site-level comparison `smallEtaleBaseChangeCompMapIso sq`. Unlike
+`smallEtalePushforwardBaseChangeMap`, this requires no left adjoints of the direct images. -/
+def smallEtalePushforwardCompPullbackIsoOfIsPullback (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (A : Type*) [Category* A] :
+    p.smallEtalePushforward A ⋙ j.smallEtalePullback A ≅
+      g'.smallEtalePullback A ⋙ f'.smallEtalePushforward A :=
+  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+    (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+  Functor.isoWhiskerLeft _ (j.smallEtalePullbackIsoMapPushforward A) ≪≫
+    (Functor.sheafPushforwardContinuousIso (smallEtaleBaseChangeCompMapIso sq) A
+      (smallEtaleTopology Y') (smallEtaleTopology X)).symm ≪≫
+    Functor.isoWhiskerRight (g'.smallEtalePullbackIsoMapPushforward A).symm
+      (f'.smallEtalePushforward A)
 
 /-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` and `g'` étale, inverse image along `j`
 and `g'` is restriction along postcomposition (`smallEtalePullbackIsoMapPushforward`). Under these

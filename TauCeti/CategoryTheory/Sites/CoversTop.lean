@@ -123,9 +123,14 @@ noncomputable def isColimitOfOverPullback {I : Type*} {Y : I → C} {J : Grothen
       -- Both restrictions to `Z` are descending morphisms of the colimit cocone over `Z`.
       intro Z i k a b
       refine (hc Z i a).hom_ext fun j ↦ ?_
+      -- By definition of `sheafHom'`, restriction in `sheafHom c.pt s.pt` along `a` is the action
+      -- of `J.overMapPullback A a` on morphisms, and the cocone maps of
+      -- `(J.overPullback A Z).mapCocone c` are the restrictions of those of `c`.
       change (J.overMapPullback A a).map ((J.overPullback A (Y i)).map (c.ι.app j) ≫ x i) =
         (J.overMapPullback A b).map ((J.overPullback A (Y k)).map (c.ι.app j) ≫ x k)
       rw [hx₁, hx₁]
+      -- `Over.map a ⋙ Over.forget (Y i)` is definitionally `Over.forget Z`, so both sides are
+      -- `(J.overPullback A Z).map (s.ι.app j)`.
       rfl
     have hfac (d : c.pt ⟶ s.pt) (hd : ∀ i, (J.overPullback A (Y i)).map d = x i) (j : K) :
         c.ι.app j ≫ d = s.ι.app j :=

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
-import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 import TauCeti.CategoryTheory.Sites.CoversTop
 
 /-!
@@ -15,11 +15,12 @@ import TauCeti.CategoryTheory.Sites.CoversTop
 
 For an étale `j`, inverse image along `j` is restriction along postcomposition, so restricting a
 direct image along `j` gives the direct image along the base change of `f`
-(`smallEtaleBaseChangeCompMapIso`). Restriction along étale morphisms preserves colimits, and being
-a colimit cocone of sheaves is local
+(`smallEtalePushforwardCompPullbackIsoOfIsPullback`). Restriction along étale morphisms preserves
+colimits, and being a colimit cocone of sheaves is local
 (`CategoryTheory.GrothendieckTopology.CoversTop.isColimitOfOverPullback`). Thus the colimit
-preservation of direct image can be verified after base change to an étale covering family. No
-direct-image adjoints and no colimits in the target sheaf category are assumed.
+preservation of direct image can be verified after base change to an étale covering family, in
+particular to an open cover of the target. No direct-image adjoints and no colimits in the target
+sheaf category are assumed.
 
 ## References
 
@@ -43,23 +44,13 @@ lemma preservesColimitsOfShape_smallEtalePushforward_of_coversTop {ι : Type*} (
     (h : ∀ i, PreservesColimitsOfShape J ((pullback.fst (U i).hom f).smallEtalePushforward A)) :
     PreservesColimitsOfShape J (f.smallEtalePushforward A) where
   preservesColimit {F} := ⟨fun {c} hc ↦ by
-    let P := f.smallEtalePushforward A
     -- After restriction along an étale `j`, the cocone is the base change of `c` pushed forward
     -- along the base change `f'` of `f`.
     have hloc {X' Y' : Scheme.{u}} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {j : Y' ⟶ Y} [Etale j]
         (sq : IsPullback f' g' j f) [PreservesColimitsOfShape J (f'.smallEtalePushforward A)] :
-        IsColimit ((j.smallEtalePullback A).mapCocone (P.mapCocone c)) := by
+        IsColimit ((j.smallEtalePullback A).mapCocone ((f.smallEtalePushforward A).mapCocone c)) :=
       have : Etale g' := MorphismProperty.of_isPullback sq ‹_›
-      have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
-        (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
-      have := Functor.isContinuous_comp j.smallEtaleMap f.smallEtaleBaseChange
-        (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
-      let e : g'.smallEtalePullback A ⋙ f'.smallEtalePushforward A ≅ P ⋙ j.smallEtalePullback A :=
-        Functor.isoWhiskerRight (g'.smallEtalePullbackIsoMapPushforward A) _ ≪≫
-          Functor.sheafPushforwardContinuousIso (smallEtaleBaseChangeCompMapIso sq) A
-            (smallEtaleTopology Y') (smallEtaleTopology X) ≪≫
-          Functor.isoWhiskerLeft P (j.smallEtalePullbackIsoMapPushforward A).symm
-      exact IsColimit.mapCoconeEquiv e
+      IsColimit.mapCoconeEquiv (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).symm
         (isColimitOfPreserves (g'.smallEtalePullback A ⋙ f'.smallEtalePushforward A) hc)
     refine ⟨GrothendieckTopology.CoversTop.isColimitOfOverPullback hU _ fun V i a ↦ ?_⟩
     have : PreservesColimitsOfShape J ((pullback.fst (U i).hom f).smallEtalePushforward A) := h i
@@ -72,17 +63,21 @@ lemma preservesColimitsOfShape_smallEtalePushforward_of_coversTop {ι : Type*} (
       (isColimitOfPreserves (a.left.smallEtalePullback A)
         (hloc (IsPullback.of_hasPullback (U i).hom f))))⟩
 
-/-- Finite-colimit preservation by small étale direct image can be checked over the affine open
-cover of the target. -/
-lemma preservesFiniteColimits_smallEtalePushforward_of_affineOpenCover
-    (h : ∀ i : Y.affineOpenCover.I₀,
-      PreservesFiniteColimits ((pullback.fst (Y.affineOpenCover.f i) f).smallEtalePushforward A)) :
+/-- Direct image preserves colimits of a given shape if its base changes over an open cover of the
+target preserve these colimits. -/
+lemma preservesColimitsOfShape_smallEtalePushforward_of_openCover (𝒰 : Y.OpenCover)
+    (J : Type*) [Category* J]
+    (h : ∀ i, PreservesColimitsOfShape J ((pullback.fst (𝒰.f i) f).smallEtalePushforward A)) :
+    PreservesColimitsOfShape J (f.smallEtalePushforward A) :=
+  f.preservesColimitsOfShape_smallEtalePushforward_of_coversTop A (fun i ↦ Etale.mk (𝒰.f i))
+    ((coversTop_smallEtaleTopology_iff _).mpr fun y ↦ ⟨𝒰.idx y, 𝒰.covers y⟩) J h
+
+/-- Finite-colimit preservation by small étale direct image can be checked over an open cover of
+the target, for instance an affine open cover. -/
+lemma preservesFiniteColimits_smallEtalePushforward_of_openCover (𝒰 : Y.OpenCover)
+    (h : ∀ i, PreservesFiniteColimits ((pullback.fst (𝒰.f i) f).smallEtalePushforward A)) :
     PreservesFiniteColimits (f.smallEtalePushforward A) where
-  preservesFiniteColimits J _ _ := by
-    let V (i : Y.affineOpenCover.I₀) := Etale.mk (Y.affineOpenCover.f i)
-    have hV : (smallEtaleTopology Y).CoversTop V := (coversTop_smallEtaleTopology_iff V).mpr
-      (fun y ↦ ⟨Y.affineOpenCover.idx y, Y.affineOpenCover.covers y⟩)
-    exact f.preservesColimitsOfShape_smallEtalePushforward_of_coversTop A V hV J
-      (fun i ↦ (h i).preservesFiniteColimits J)
+  preservesFiniteColimits J _ _ := f.preservesColimitsOfShape_smallEtalePushforward_of_openCover A
+    𝒰 J fun i ↦ (h i).preservesFiniteColimits J
 
 end AlgebraicGeometry.Scheme.Hom
