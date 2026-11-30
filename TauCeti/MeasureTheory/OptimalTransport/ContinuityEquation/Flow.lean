@@ -23,7 +23,8 @@ moment `∫⁻ ‖x‖ₑ ∂μ`, the pushforwards `μ.map (φ t)` solve the con
 This is the Lagrangian description of the transport of a law by the flow of a Lipschitz field.
 Each trajectory `t ↦ φ t x` has speed `‖v t (φ t x)‖` at most `A + B * ‖x‖` on `[a, b]`, for
 constants `A` and `B` independent of `x`: the speed at the origin is bounded on the compact time
-interval, and the flow spreads points apart at most by the factor `exp (K * (t - a))`. So every
+interval, and the flow spreads points apart at most by the factor `exp (K * (t - a))`
+(`TauCeti.IsFlowOn.exists_nnNorm_le_add_mul`). So every
 trajectory is Lipschitz, hence absolutely continuous, on `[a, b]`, and its expected length is
 finite as soon as `μ` has a finite first moment. The theorem
 `TauCeti.isContinuityEquation_map` for laws on curves then applies.
@@ -43,40 +44,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {v φ : ℝ → 
   {K : ℝ≥0}
 
 namespace IsFlowOn
-
-/-- Along a flow of a field continuous in time and uniformly Lipschitz in space on `[a, b]`,
-the speed of the trajectory starting at `x` grows at most affinely in `‖x‖`. -/
-private lemma exists_nnNorm_le_add_mul (hφ : IsFlowOn v φ a b)
-    (hcont : ∀ x, ContinuousOn (v · x) (Icc a b)) (hLip : ∀ s ∈ Icc a b, LipschitzWith K (v s)) :
-    ∃ A B : ℝ≥0, ∀ t ∈ Icc a b, ∀ x, ‖v t (φ t x)‖₊ ≤ A + B * ‖x‖₊ := by
-  obtain ⟨M₁, hM₁⟩ := isCompact_Icc.exists_bound_of_continuousOn (hcont 0)
-  obtain ⟨M₂, hM₂⟩ :=
-    isCompact_Icc.exists_bound_of_continuousOn (hφ.isIntegralCurveOn 0).continuousOn
-  refine ⟨M₁.toNNReal + K * M₂.toNNReal, K * (Real.exp (K * (b - a))).toNNReal,
-    fun t ht x ↦ ?_⟩
-  rw [← NNReal.coe_le_coe]
-  push_cast
-  rw [Real.coe_toNNReal _ (Real.exp_nonneg _)]
-  -- the field at the trajectory, against the field at the origin
-  have hv : ‖v t (φ t x)‖ ≤ ‖v t 0‖ + K * ‖φ t x‖ := by
-    have h := (hLip t ht).norm_sub_le (φ t x) 0
-    rw [sub_zero] at h
-    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl h)
-  -- the trajectory from `x`, against the trajectory from the origin
-  have hφx : ‖φ t x‖ ≤ ‖φ t 0‖ + Real.exp (K * (b - a)) * ‖x‖ := by
-    have h := (hφ.lipschitzWith hLip ht).norm_sub_le x 0
-    rw [sub_zero, Real.coe_toNNReal _ (Real.exp_nonneg _)] at h
-    have hexp : Real.exp (K * (t - a)) ≤ Real.exp (K * (b - a)) := by
-      gcongr
-      exact ht.2
-    exact (norm_le_norm_add_norm_sub' _ _).trans
-      (add_le_add le_rfl (h.trans (mul_le_mul_of_nonneg_right hexp (norm_nonneg _))))
-  calc ‖v t (φ t x)‖ ≤ ‖v t 0‖ + K * ‖φ t x‖ := hv
-    _ ≤ M₁.toNNReal + K * (M₂.toNNReal + Real.exp (K * (b - a)) * ‖x‖) := by
-      gcongr
-      · exact (hM₁ t ht).trans (Real.le_coe_toNNReal M₁)
-      · exact hφx.trans (add_le_add ((hM₂ t ht).trans (Real.le_coe_toNNReal M₂)) le_rfl)
-    _ = M₁.toNNReal + K * M₂.toNNReal + K * Real.exp (K * (b - a)) * ‖x‖ := by ring
 
 /-- **Pushforwards by a flow solve the continuity equation.** Let `v` be a jointly measurable
 field which is continuous in time and uniformly `K`-Lipschitz in space on `[a, b]`, and let `φ`
@@ -113,9 +80,7 @@ theorem isContinuityEquation_map [FiniteDimensional ℝ E] [MeasurableSpace E] [
     calc ∫⁻ x, (∫⁻ t in Ioo a b, ‖v t (φ t x)‖ₑ) ∂μ
         ≤ ∫⁻ x, (A + B * ‖x‖ₑ) * volume (Ioo a b) ∂μ := lintegral_mono hbound
       _ = (A * μ univ + B * ∫⁻ x, ‖x‖ₑ ∂μ) * volume (Ioo a b) := by
-        rw [lintegral_mul_const _ (by fun_prop),
-          lintegral_add_left measurable_const, lintegral_const_mul _ measurable_eNorm,
-          lintegral_const]
+        simp (disch := fun_prop) [lintegral_mul_const]
       _ < ∞ := by
         have := hμ.ne
         rw [Real.volume_Ioo]
