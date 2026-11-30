@@ -78,7 +78,7 @@ variable [NontriviallyNormedField 𝕜]
 /-- The linear map from the algebraic tensor product `L²(μ) ⊗[𝕜] L²(ν)` to `L²(μ ⊗ ν)` sending
 `f ⊗ g` to the pointwise product `(x, y) ↦ f x * g y`. -/
 noncomputable def tensorProdMul : Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν →ₗ[𝕜] Lp 𝕜 2 (μ.prod ν) :=
-  TensorProduct.lift (prodMulL (𝕜 := 𝕜) (μ := μ) (ν := ν)).toLinearMap₁₂
+  TensorProduct.lift (prodMulL 𝕜 (A := 𝕜) (μ := μ) (ν := ν)).toLinearMap₁₂
 
 /-- On an elementary tensor, `tensorProdMul` is the pointwise product. -/
 @[simp]
