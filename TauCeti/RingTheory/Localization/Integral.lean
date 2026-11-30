@@ -37,9 +37,9 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
   `isScalarTower_integralClosureMapAlgebra_left` and
   `isScalarTower_integralClosureMapAlgebra_right`; this is the structure Mathlib's
   `IsLocalization.integralClosure` asks its caller to supply.
-* `TauCeti.exists_isIntegral_pow_smul_of_isLocalization`: if `R_x` is integral over `A_x` for an
-  `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by a power
-  of `x`.
+* `TauCeti.exists_isIntegral_smul_of_isLocalization`: if `M⁻¹R` is integral over `M⁻¹A` for an
+  `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by an
+  element of `M`.
 * `TauCeti.IsLocalization.isIntegrallyClosedIn`: if `R` is integrally closed in `S`, then `M⁻¹R` is
   integrally closed in `M⁻¹S`. Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -266,28 +266,26 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
 
 end IsIntegrallyClosedIn
 
-section PowSMul
+section SMul
 
-variable {A R : Type*} [CommRing A] [CommRing R] [Algebra A R] {x : A}
+variable {A R : Type*} [CommRing A] [CommRing R] [Algebra A R] (M : Submonoid A)
   (Ax Rx : Type*) [CommRing Ax] [CommRing Rx] [Algebra A Ax] [Algebra Ax Rx]
   [Algebra A Rx] [Algebra R Rx] [IsScalarTower A Ax Rx] [IsScalarTower A R Rx]
-  [IsLocalization.Away x Ax] [IsLocalization.Away (algebraMap A R x) Rx]
+  [IsLocalization M Ax] [IsLocalization (Algebra.algebraMapSubmonoid R M) Rx]
 
-/-- If the localization `R_x` is integral over `A_x`, every element of `R` becomes integral over
-`A` after multiplication by a power of `x`. -/
-theorem exists_isIntegral_pow_smul_of_isLocalization [Algebra.IsIntegral Ax Rx] (r : R) :
-    ∃ n : ℕ, IsIntegral A (x ^ n • r) := by
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsIntegral.exists_multiple_integral_of_isLocalization
-    (.powers x) (Rₘ := Ax) (algebraMap R Rx r) (Algebra.IsIntegral.isIntegral _)
-  have : IsLocalization (Algebra.algebraMapSubmonoid R (.powers x)) Rx := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
-  -- Descend integrality from `R_x` to `R` at the cost of another power of `x`.
-  obtain ⟨_, ⟨m, rfl⟩, hm⟩ := IsLocalization.exists_isIntegral_smul_of_isIntegral_map (Sₘ := Rx)
-    (.powers x) (x := x ^ n • r) <| by
+/-- If the localization `M⁻¹R` is integral over `M⁻¹A`, every element of `R` becomes integral over
+`A` after multiplication by an element of `M`. -/
+theorem exists_isIntegral_smul_of_isLocalization [Algebra.IsIntegral Ax Rx] (r : R) :
+    ∃ m ∈ M, IsIntegral A (m • r) := by
+  obtain ⟨⟨m, hm⟩, hn⟩ := IsIntegral.exists_multiple_integral_of_isLocalization
+    M (Rₘ := Ax) (algebraMap R Rx r) (Algebra.IsIntegral.isIntegral _)
+  -- Descend integrality from `M⁻¹R` to `R` at the cost of another element of `M`.
+  obtain ⟨m', hm', h⟩ := IsLocalization.exists_isIntegral_smul_of_isIntegral_map (Sₘ := Rx)
+    M (x := m • r) <| by
       simpa [Submonoid.smul_def, Algebra.smul_def, IsScalarTower.algebraMap_apply A R Rx] using hn
-  exact ⟨m + n, by rwa [pow_add, mul_smul]⟩
+  exact ⟨m' * m, mul_mem hm' hm, by rwa [mul_smul]⟩
 
-end PowSMul
+end SMul
 
 section IsIntegral
 
