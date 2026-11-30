@@ -98,4 +98,46 @@ theorem fderiv_collisionPoint_apply {ε : ℝ} {p : E × E}
   simp only [add_apply, smul_apply, smulRight_apply, coe_fst', coe_snd',
     fderiv_collisionTime_apply hD, add_assoc]
 
+private theorem fderiv_collisionDiscriminant_apply_fst (ε : ℝ) (p : E × E) (v : E) :
+    fderiv ℝ (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) p (v, 0) =
+      2 * inner ℝ p.fst p.snd * inner ℝ v p.snd -
+        ‖p.snd‖ ^ 2 * (2 * inner ℝ p.fst v) := by
+  have hi := (hasFDerivAt_fst (p := p)).inner ℝ hasFDerivAt_snd
+  have hu := (hasFDerivAt_snd (p := p)).norm_sq
+  have ha := (hasFDerivAt_fst (p := p)).norm_sq
+  have hp := (hi.pow 2).sub (hu.mul (ha.sub (hasFDerivAt_const (ε ^ 2) p)))
+  have h : HasFDerivAt (𝕜 := ℝ) (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) _ p :=
+    hp.congr_of_eventuallyEq (Eventually.of_forall fun z =>
+      collisionDiscriminant_def ε z.fst z.snd)
+  rw [h.fderiv]
+  simp only [sub_apply, add_apply, smul_apply, comp_apply, ContinuousLinearMap.prod_apply,
+    fderivInnerCLM_apply, zero_apply, innerSL_apply_apply]
+  simp [smul_eq_mul]
+
+/-- At a grazing state with nonzero relative velocity and nonzero radius, the reduced
+discriminant has a surjective differential. -/
+theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (hε : ε ≠ 0)
+    {p : E × E} (hu : p.snd ≠ 0) (hD : collisionDiscriminant ε p.fst p.snd = 0) :
+    Function.Surjective (fderiv ℝ (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) p) := by
+  let t := collisionTime ε p.fst p.snd
+  let q := collisionPoint ε p.fst p.snd
+  have hqu : inner ℝ q p.snd = 0 := by
+    simp only [q, inner_collisionPoint_velocity ε p.fst hu, hD, Real.sqrt_zero, neg_zero]
+  have hn : ‖q‖ ^ 2 = ε ^ 2 := norm_sq_collisionPoint hu (by rw [hD])
+  have ha : p.fst = q - t • p.snd := by
+    dsimp only [q, t]
+    rw [collisionPoint_def, add_sub_cancel_right]
+  have hU : inner ℝ p.snd q = 0 := (real_inner_comm _ _).trans hqu
+  have haq : inner ℝ p.fst q = ε ^ 2 := by
+    rw [ha]
+    simp only [inner_sub_left, real_inner_smul_left, hU, mul_zero, sub_zero,
+      real_inner_self_eq_norm_sq, hn]
+  let f := fderiv ℝ (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) p
+  have hf : f (q, 0) ≠ 0 := by
+    simp only [f, fderiv_collisionDiscriminant_apply_fst, hqu, haq, mul_zero, zero_sub]
+    exact neg_ne_zero.mpr (mul_ne_zero (pow_ne_zero _ (norm_ne_zero_iff.mpr hu))
+      (mul_ne_zero two_ne_zero (pow_ne_zero _ hε)))
+  exact LinearMap.surjective_iff_ne_zero (f := f.toLinearMap) |>.mpr fun h ↦
+    hf (by rw [← ContinuousLinearMap.coe_coe, h, LinearMap.zero_apply])
+
 end TauCeti.HardSphere
