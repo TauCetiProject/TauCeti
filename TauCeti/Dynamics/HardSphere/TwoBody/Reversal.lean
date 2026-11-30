@@ -91,7 +91,7 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   have hu : u ≠ 0 := h.ne_zero
   have hq : ‖q‖ = ε := norm_collisionPoint hε hu hD.le
   have hqu : inner ℝ q u < 0 := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
-  have hout : 0 < inner ℝ q w := inner_collisionPoint_reflection_pos hu hD
+  have hout : 0 < inner ℝ q w := inner_collisionPoint_reflection_pos hD
   have hreverse := reverse_to_contact hq hout hd
   have hfree : ¬ HasCollisionBy ε t q (-u) := by
     intro hh
