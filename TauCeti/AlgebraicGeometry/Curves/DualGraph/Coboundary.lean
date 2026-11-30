@@ -13,9 +13,9 @@ import TauCeti.Data.Fin.Rev
 /-!
 # The coboundary of a dual graph with coefficients
 
-Let `G` be the dual graph of a nodal curve `C`, with normalization `ν : ⊔ᵥ Cᵥ → C`. A coherent
-sheaf `F` on `C`, such as the pullback `u* TX` of a tangent bundle along a stable map, sits in the
-normalization sequence
+Let `G` be the dual graph of a nodal curve `C`, with normalization `ν : ⊔ᵥ Cᵥ → C`. A locally
+free sheaf (vector bundle) `F` on `C`, such as the pullback `u* TX` of a tangent bundle along a
+stable map, sits in the normalization sequence
 
 `0 → F → ν_* ν^* F → ⊕ₑ Fₑ → 0`,
 
@@ -131,12 +131,12 @@ private theorem coboundary_update_apply_of_forall_ne
   simp [Function.update_of_ne (he _)]
 
 /-- **The coboundary is onto along a level function.** Suppose every edge `e` has a chosen
-*child* endpoint `endpoint e (c e)`, one level above its other endpoint for a function
-`h : G.Vertex → ℕ`, and that distinct edges have distinct children. If the evaluation of every
-edge at its child is onto, then so is the coboundary. -/
+*child* endpoint `endpoint e (c e)`, at a strictly higher level than its other endpoint for a
+function `h : G.Vertex → ℕ`, and that distinct edges have distinct children. If the evaluation
+of every edge at its child is onto, then so is the coboundary. -/
 theorem coboundary_surjective_of_level (ev : ∀ e i, A (G.endpoint e i) →ₗ[R] T e)
     (c : G.Edge → Fin 2) (h : G.Vertex → ℕ)
-    (hc : ∀ e, h (G.endpoint e (c e)) = h (G.endpoint e (c e).rev) + 1)
+    (hc : ∀ e, h (G.endpoint e (c e).rev) < h (G.endpoint e (c e)))
     (hinj : Function.Injective fun e ↦ G.endpoint e (c e))
     (hev : ∀ e, Function.Surjective (ev e (c e))) :
     Function.Surjective (G.coboundary ev) := by
@@ -175,18 +175,16 @@ theorem coboundary_surjective_of_level (ev : ∀ e i, A (G.endpoint e i) →ₗ[
           have := hc e
           rw [heq] at this
           omega
-        rw [coboundary_apply_eq_negOnePow_smul ev _ e (c e), Function.update_self,
-          Function.update_of_ne hne, ha, add_sub_cancel_right, smul_smul, ← pow_add,
-          ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
+        rw [coboundary_apply_eq_negOnePow_smul ev _ e (c e)]
+        simp [hne, ha, smul_smul, ← mul_pow]
       · -- The other edges in the range do not meet the child of `e₀`.
         have hlev : h (G.endpoint e (c e)) ≤ k + 1 := by grind
-        rw [coboundary_update_apply_of_forall_ne ev x' a fun i heq ↦ ?_]
-        · exact hx' e (by grind)
-        rcases Fin.fin_two_eq_or_eq_rev (c e) i with rfl | rfl
-        · exact hee₀ (hinj heq)
-        · have := hc e
-          rw [heq, hk] at this
-          omega
+        rw [coboundary_update_apply_of_forall_ne ev x' a
+          (forall_endpoint_ne_of_ne_of_rev_ne (fun heq ↦ hee₀ (hinj heq)) fun heq ↦ by
+            have := hc e
+            rw [heq, hk] at this
+            omega)]
+        exact hx' e (by grind)
 
 /-- In a dual graph, every vertex other than a root `r` has a neighbour one step closer to `r`,
 joined to it by an edge. -/
@@ -202,8 +200,8 @@ private theorem exists_endpoint_rev_dist_add_one {r w : G.Vertex} (hw : w ≠ r)
   have htri := hconn.dist_triangle (u := w) (v := q.snd) (w := r)
   rw [SimpleGraph.dist_eq_one_iff_adj.mpr hadj] at htri
   obtain ⟨e, ⟨he₀, he₁⟩ | ⟨he₀, he₁⟩⟩ := adj_iff.mp (G.toSimpleGraph_adj.mp hadj).right
-  · exact ⟨e, 0, he₀, by rw [show (0 : Fin 2).rev = 1 from rfl, he₁]; omega⟩
-  · exact ⟨e, 1, he₁, by rw [show (1 : Fin 2).rev = 0 from rfl, he₀]; omega⟩
+  · exact ⟨e, 0, he₀, by simp only [Fin.isValue, Fin.rev_zero, Fin.reduceLast, he₁]; omega⟩
+  · exact ⟨e, 1, he₁, by simp only [Fin.isValue, Fin.reduceRev, he₀]; omega⟩
 
 variable (G) in
 /-- **A dual graph of first Betti number zero is a rooted tree.** There are a level function
@@ -239,16 +237,17 @@ theorem exists_level_of_firstBetti_eq_zero (hG : G.firstBetti = 0) :
     have := G.firstBetti_add_card_vertex
     simp only [ne_eq, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
     omega
-  let q := Equiv.ofBijective p ((Fintype.bijective_iff_injective_and_card p).mpr ⟨hp, hcard⟩)
+  have hbij := (Fintype.bijective_iff_injective_and_card p).mpr ⟨hp, hcard⟩
+  let q := Equiv.ofBijective p hbij
+  have hq : ∀ e, p (q.symm e) = e := Equiv.ofBijective_apply_symm_apply p hbij
   refine ⟨fun e ↦ i (q.symm e), d, fun e ↦ ?_, fun e e' hee' ↦ ?_⟩
   · have h₁ := hpd (q.symm e)
     have h₂ := hpi (q.symm e)
-    rw [show p (q.symm e) = e from q.apply_symm_apply e] at h₁ h₂
+    rw [hq] at h₁ h₂
     simp only [d, h₂, h₁]
   · have h₁ := hpi (q.symm e)
     have h₂ := hpi (q.symm e')
-    rw [show p (q.symm e) = e from q.apply_symm_apply e] at h₁
-    rw [show p (q.symm e') = e' from q.apply_symm_apply e'] at h₂
+    rw [hq] at h₁ h₂
     simp only at hee'
     rw [h₁, h₂] at hee'
     exact q.symm.injective (Subtype.ext hee')
@@ -262,7 +261,8 @@ theorem coboundary_surjective_of_firstBetti_eq_zero (hG : G.firstBetti = 0)
     (ev : ∀ e i, A (G.endpoint e i) →ₗ[R] T e) (hev : ∀ e i, Function.Surjective (ev e i)) :
     Function.Surjective (G.coboundary ev) := by
   obtain ⟨c, h, hc, hinj⟩ := G.exists_level_of_firstBetti_eq_zero hG
-  exact coboundary_surjective_of_level ev c h hc hinj fun e ↦ hev e (c e)
+  exact coboundary_surjective_of_level ev c h (fun e ↦ (hc e).symm ▸ Nat.lt_add_one _) hinj
+    fun e ↦ hev e (c e)
 
 end DualGraph
 
