@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 public import TauCeti.CategoryTheory.Functor.ProZero
 
+import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+
 /-!
 # Direct limits of continuation systems whose indices escape upwards
 
@@ -19,8 +21,9 @@ soon as the index of `y` exceeds that of `x`
 index. Hence a continuation cocycle from `m` to `m'` in which every generator of `m'` has
 larger index than every generator of `m` is zero, and so are the continuation map it induces on
 the twisted complexes (`TauCeti.ContinuationCocycle.continuationHom_eq_zero_of_forall_lt`) and
-the classical continuation map it induces on the second pages of the index spectral sequences
-(`TauCeti.ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_lt`).
+the classical continuation map it induces on the classical complexes, whose homology is the map on
+the second pages of the index spectral sequences
+(`TauCeti.ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_ne`).
 
 Let `S` be a continuation system over a preorder `ι` (`TauCeti.ContinuationSystem`) whose indices
 escape upwards: every `i` has some `j ≥ i` such that every generator at `j` has larger index than
@@ -46,10 +49,6 @@ it also covers `𝓕 = ⊕_{k ∈ ℤ} ℤ[k]`, whose cohomology is bounded neit
 
 ## Main results
 
-* `TauCeti.ContinuationCocycle.continuationHom_eq_zero_of_forall_lt`: a continuation cocycle into
-  generators of strictly larger index induces the zero continuation map.
-* `TauCeti.ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_lt`: so is its classical
-  continuation map.
 * `TauCeti.ContinuationSystem.homologyFunctor_map_eq_zero_of_forall_lt`,
   `TauCeti.ContinuationSystem.indexClassicalHomologyFunctor_map_eq_zero_of_forall_lt`: the
   transition maps of a continuation system between such indices vanish.
@@ -84,47 +83,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
   (hM : IsDGRightModule h ℳ dM) (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 
-namespace ContinuationCocycle
-
-variable {P Q : Type uP} [Fintype P] [Fintype Q] {ind : P → ℤ} {indQ : Q → ℤ}
-  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
-
-include h𝒜 in
-/-- **A continuation cocycle into generators of strictly larger index induces the zero continuation
-map**, over an algebra concentrated in degrees `≤ 0`. -/
-theorem continuationHom_eq_zero_of_forall_lt (ν : ContinuationCocycle mP mQ)
-    (hind : ∀ x y, ind x < indQ y) : ν.continuationHom hM = 0 := by
-  ext n : 1
-  refine termHom_ext fun f ↦ ?_
-  rw [continuationHom_f_apply]
-  ext y
-  simp [continuationMap_apply, ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hind _ y)]
-
-omit [SMulCommClass R Aᵐᵒᵖ M] in
-/-- **The classical continuation map into generators of strictly larger index is zero**: its matrix
-`indexClassicalHom` in each degree `q` has no entries, since no generator of `mP` shares its index
-with a generator of `mQ`. -/
-theorem indexClassicalHom_eq_zero_of_forall_lt {ν : ContinuationCocycle mP mQ}
-    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) (hind : ∀ x y, ind x < indQ y) (k q : ℤ) :
-    indexClassicalHom hM hν k q = 0 := by
-  refine Pi.hom_ext _ _ fun y ↦ ?_
-  have : IsEmpty {x : P // ind x = q} :=
-    ⟨fun x ↦ (hind x.val y.val).ne (x.property.trans y.property.symm)⟩
-  simp
-
-omit [SMulCommClass R Aᵐᵒᵖ M] in
-/-- **The classical continuation map into generators of strictly larger index is zero.** -/
-theorem indexClassicalMap_eq_zero_of_forall_lt {ν : ContinuationCocycle mP mQ}
-    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) (hind : ∀ x y, ind x < indQ y) (k : ℤ) :
-    indexClassicalMap hM hν k = 0 := by
-  ext q : 1
-  have hq := indexClassicalComplexXIso_inv_comp_indexClassicalMap_f hM hν k q
-  rw [indexClassicalHom_eq_zero_of_forall_lt hM hν hind, Iso.inv_comp_eq, comp_zero,
-    ← Iso.eq_comp_inv, zero_comp] at hq
-  rw [hq, HomologicalComplex.zero_f]
-
-end ContinuationCocycle
-
 namespace ContinuationSystem
 
 variable {ι : Type w} [Preorder ι] (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι)
@@ -135,7 +93,7 @@ has larger index than every generator at `i`, the map from the cohomology at `i`
 at `j` is zero. -/
 theorem homologyFunctor_map_eq_zero_of_forall_lt {i j : ι} (g : i ⟶ j)
     (hind : ∀ x y, S.ind i x < S.ind j y) (n : ℤ) : (S.homologyFunctor hM n).map g = 0 := by
-  rw [homologyFunctor_map, ContinuationCocycle.continuationHom_eq_zero_of_forall_lt hM h𝒜 _ hind]
+  rw [homologyFunctor_map, ContinuationCocycle.continuationHom_eq_zero_of_forall_lt _ hM h𝒜 hind]
   -- The zero on the right is that of the `Zero` instance of morphisms of `ModuleCat`, which is
   -- definitionally the zero morphism of its preadditive structure produced by `homologyMap_zero`.
   exact HomologicalComplex.homologyMap_zero ..
@@ -147,7 +105,7 @@ theorem indexClassicalHomologyFunctor_map_eq_zero_of_forall_lt {i j : ι} (g : i
     (hind : ∀ x y, S.ind i x < S.ind j y) (k q : ℤ) :
     (S.indexClassicalHomologyFunctor hM h𝒜 k q).map g = 0 := by
   rw [indexClassicalHomologyFunctor_map,
-    ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_lt hM _ hind]
+    ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_ne hM _ fun x y ↦ (hind x y).ne]
   -- As in `homologyFunctor_map_eq_zero_of_forall_lt`, the two zero morphisms of `ModuleCat` agree
   -- definitionally.
   exact HomologicalComplex.homologyMap_zero ..
@@ -157,7 +115,8 @@ include h𝒜 in
 `i` has some `j ≥ i` such that every generator at `j` has larger index than every generator at
 `i`, then every colimit of the cohomology of the system vanishes, in every degree and for every
 coefficient module. The Floer complexes of the Hamiltonians `a |z|²` on the ball `D²ⁿ` have a
-single generator whose index rises with the slope, which is how this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
+single generator whose index rises with the slope, so once they are assembled into a continuation
+system (not done here), this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
 theorem isZero_of_isColimit_homologyFunctor
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (n : ℤ)
     {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=
@@ -183,16 +142,11 @@ theorem isZero_colimit_indexSpectralSequenceFunctor_page_X
     [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) :
-    IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) := by
-  induction r, hr using Int.leInduction generalizing pq with
-  | base =>
-    -- On `E₂` each term is the direct limit of the classical homology.
-    exact S.isZero_of_isColimit_indexClassicalHomologyFunctor hM h𝒜 hS _ _
-      (S.isColimitColimitSecondPageXCocone hM h𝒜 pq.1 pq.2)
-  | succ r hr ih =>
-    -- Each later term is the homology of the previous page at the same position.
-    exact (ShortComplex.isZero_homology_of_isZero_X₂ _ (ih pq)).of_iso
-      ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).iso r (r + 1) pq).symm
+    IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) :=
+  -- On `E₂` each term is the direct limit of the classical homology, and zero terms stay zero.
+  (colimit (S.indexSpectralSequenceFunctor hM h𝒜)).isZero_page_X_of_le le_rfl
+    (S.isZero_of_isColimit_indexClassicalHomologyFunctor hM h𝒜 hS _ _
+      (S.isColimitColimitSecondPageXCocone hM h𝒜 pq.1 pq.2)) r hr
 
 end ContinuationSystem
 
