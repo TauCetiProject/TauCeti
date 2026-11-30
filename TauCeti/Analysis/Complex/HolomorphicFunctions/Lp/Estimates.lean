@@ -95,8 +95,8 @@ theorem norm_le_Lp_norm {μ : Measure ℂ} {u : Lp F 2 μ} {f : ℂ → F} (hf :
 
 /-- **Uniform local evaluation on compact sets.** If Lebesgue measure on each compact subset of
 `U` is at most a finite multiple of `μ`, the values on a compact subset `K` of `U` of holomorphic
-representatives of classes `u ∈ L²(μ)` are bounded by a constant, depending only on `K`, times
-`‖u‖`. -/
+representatives of classes `u ∈ L²(μ)` are bounded by a constant, depending only on `K`, `U` and
+`μ` (not on `u` or the representative), times `‖u‖`. -/
 theorem exists_norm_le_mul_Lp_norm {μ : Measure ℂ}
     (hμ : ∀ K, IsCompact K → K ⊆ U → ∃ c ≠ ∞, volume.restrict K ≤ c • μ)
     {K : Set ℂ} (hK : IsCompact K) (hKU : K ⊆ U) :

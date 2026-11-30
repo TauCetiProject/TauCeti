@@ -395,13 +395,13 @@ theorem injOn_update_div_sub_neg_inv {f : ℂ → ℂ} {r : ℝ} {c b : ℂ} (hb
   simpa using hfi (im_neg_inv_nonneg.mpr hw₁.1.2) (im_neg_inv_nonneg.mpr hw₂.1.2) h'
 
 /-- The upper half-plane `{z | 0 < z.im}` as an open subset of `ℂ`. -/
-@[expose] def upperHalfPlaneOpens : TopologicalSpace.Opens ℂ :=
+def upperHalfPlaneOpens : TopologicalSpace.Opens ℂ :=
   ⟨upperHalfPlaneSet, isOpen_upperHalfPlaneSet⟩
 
 /-- The underlying set of `TauCeti.upperHalfPlaneOpens` is `UpperHalfPlane.upperHalfPlaneSet`. -/
 @[simp]
 theorem coe_upperHalfPlaneOpens : (upperHalfPlaneOpens : Set ℂ) = upperHalfPlaneSet :=
-  rfl
+  (rfl)
 
 /-- Membership in `TauCeti.upperHalfPlaneOpens` is positivity of the imaginary part. -/
 @[simp]

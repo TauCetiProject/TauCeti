@@ -37,8 +37,9 @@ theorem exists_restrict_le_smul_withDensity_ofReal (ν : Measure X) {w : X → �
   refine ⟨ENNReal.ofReal a⁻¹, ENNReal.ofReal_ne_top, le_iff.2 fun A hA ↦ ?_⟩
   rw [restrict_apply hA, smul_apply, smul_eq_mul, withDensity_apply _ hA]
   calc ν (A ∩ K) = ENNReal.ofReal a⁻¹ * ∫⁻ _ in A ∩ K, ENNReal.ofReal a ∂ν := by
-        rw [setLIntegral_const, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ha.le),
-          inv_mul_cancel₀ ha.ne', ENNReal.ofReal_one, one_mul]
+        rw [setLIntegral_const, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+          inv_mul_cancel₀ ha.ne']
+        simp
     _ ≤ ENNReal.ofReal a⁻¹ * ∫⁻ x in A, ENNReal.ofReal (w x) ∂ν := by
       refine mul_le_mul_right ?_ _
       exact (setLIntegral_mono' (hA.inter hK.measurableSet) fun x hx ↦
