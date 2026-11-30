@@ -41,8 +41,8 @@ coordinate group, where composing the witnesses gives transitivity as soon as `M
 `S`. Here the coordinate group contains all of `F(A)`, so that comparison forces `π` to fix every
 letter that `σ` fixes; for the trivial group `π` must be the identity, and `h = ba` above stays
 minimal. Comparing on the items avoids this, at the cost of the further conditions on `M`; without
-the condition that `M` fix the letters of `K`, transitivity can fail, as an example in
-`TauCeti.GroupTheory.FreeGroup.GenEq.Minimal.Examples` shows.
+the condition that `M` fix the letters of `K`, transitivity can fail
+(`TauCeti.GenEq.Examples.exists_not_isTrans_endLT`).
 
 The sources differ further as follows. [IFT] compares only the lengths of the active items. Given
 the witnesses `σ` and `π`, its length test agrees with the one here when `σ` fixes the other items
@@ -118,12 +118,6 @@ theorem AutLT.trans {U₁ U₂ U₃ : Ω.Solution} (h₁₂ : AutLT M U₁ U₂)
 
 variable (M)
 
-/-- The relation `<_M` is well founded: the tuple of lengths of the items decreases strictly along
-it. -/
-theorem wellFounded_autLT : WellFounded (AutLT M) :=
-  Subrelation.wf (fun h ↦ Pi.lt_def.2 h.2)
-    (InvImage.wf (fun (U : Ω.Solution) k ↦ (U.word k).length) wellFounded_lt)
-
 /-- A solution is *`M`-minimal* when no solution is smaller than it with respect to `M`. -/
 def IsAutMinimal (U : Ω.Solution) : Prop :=
   ∀ U' : Ω.Solution, ¬ AutLT M U' U
@@ -132,17 +126,7 @@ def IsAutMinimal (U : Ω.Solution) : Prop :=
 theorem isAutMinimal_iff {U : Ω.Solution} : IsAutMinimal M U ↔ ∀ U', ¬ AutLT M U' U :=
   Iff.rfl
 
-/-- Every solution is `M`-minimal or lies above an `M`-minimal solution. -/
-theorem exists_isAutMinimal (U : Ω.Solution) :
-    ∃ U₀ : Ω.Solution, IsAutMinimal M U₀ ∧ (U₀ = U ∨ AutLT M U₀ U) :=
-  (wellFounded_autLT M).exists_minimal_eq_or_rel AutLT.trans U
-
 variable {M}
-
-/-- No solution is smaller than itself with respect to `M`. -/
-@[simp]
-theorem not_autLT_self (U : Ω.Solution) : ¬ AutLT M U U :=
-  fun ⟨_, _, _, hk⟩ ↦ lt_irrefl _ hk
 
 /-- `<_M` grows with `M`: a solution smaller than another for `M` is smaller for every larger
 group. -/
@@ -156,19 +140,9 @@ theorem IsAutMinimal.mono {M' : Subgroup (MulAut Ω.coordGroup)} (hM : M' ≤ M)
     (h : IsAutMinimal M U) : IsAutMinimal M' U :=
   fun U' h' ↦ h U' (h'.mono hM)
 
-/-- Every solution is minimal with respect to the trivial group of automorphisms: a solution below
-`U` for it has the homomorphism of `U`, hence is `U`. -/
-@[simp]
-theorem isAutMinimal_bot (U : Ω.Solution) : IsAutMinimal ⊥ U := by
-  rintro U' ⟨⟨σ, hσ, h⟩, -, k, hk⟩
-  obtain rfl : σ = 1 := Subgroup.mem_bot.1 hσ
-  obtain rfl : U' = U := point_injective <| funext fun j ↦ by
-    simpa [CoordGroup.genericPoint_apply] using (h (CoordGroup.genericPoint _ _ j)).symm
-  exact lt_irrefl _ hk
-
 end TauCeti.GenEq.Solution
 
-/-! ### Minimality up to endomorphisms of the free group -/
+/-! ### Comparison up to endomorphisms of the free group -/
 
 namespace TauCeti.GenEq
 
@@ -273,10 +247,7 @@ theorem EndLT.mono {M' : Subgroup (MulAut Ω.coordGroup)} {K' : Set A} {S' : Set
   obtain ⟨⟨σ, hσ, π, hπK, hπS, hπ⟩, hle, hlt⟩ := h
   exact ⟨⟨σ, hM hσ, π, fun a ha ↦ hπK a (hK ha), fun k hk ↦ hπS k (hS hk), hπ⟩, hle, hlt⟩
 
-/-- No solution is smaller than itself up to endomorphisms. -/
-@[simp]
-theorem not_endLT_self (U : Ω.Solution) : ¬ EndLT M K S U U :=
-  fun ⟨_, _, _, hk⟩ ↦ lt_irrefl _ hk
+/-! ### Well-foundedness and minimal solutions -/
 
 variable (M K S)
 
@@ -285,6 +256,41 @@ along it. -/
 theorem wellFounded_endLT : WellFounded (EndLT M K S) :=
   Subrelation.wf (fun h ↦ Pi.lt_def.2 h.2)
     (InvImage.wf (fun (U : Ω.Solution) k ↦ (U.word k).length) wellFounded_lt)
+
+/-- The relation `<_M` is well founded, as it is contained in `<_{M,∅,∅}`. -/
+theorem wellFounded_autLT : WellFounded (AutLT M) :=
+  (wellFounded_endLT M ∅ ∅).mono fun _ _ ↦ AutLT.endLT
+
+variable {M K S}
+
+/-- No solution is smaller than itself up to endomorphisms. -/
+@[simp]
+theorem not_endLT_self (U : Ω.Solution) : ¬ EndLT M K S U U :=
+  (wellFounded_endLT M K S).irrefl.irrefl U
+
+/-- No solution is smaller than itself with respect to `M`. -/
+@[simp]
+theorem not_autLT_self (U : Ω.Solution) : ¬ AutLT M U U :=
+  (wellFounded_autLT M).irrefl.irrefl U
+
+variable (M) in
+/-- Every solution is `M`-minimal or lies above an `M`-minimal solution. -/
+theorem exists_isAutMinimal (U : Ω.Solution) :
+    ∃ U₀ : Ω.Solution, IsAutMinimal M U₀ ∧ (U₀ = U ∨ AutLT M U₀ U) :=
+  (wellFounded_autLT M).exists_minimal_eq_or_rel AutLT.trans U
+
+/-- Every solution is minimal with respect to the trivial group of automorphisms: a solution below
+`U` for it has the homomorphism of `U`, hence is `U`. -/
+@[simp]
+theorem isAutMinimal_bot (U : Ω.Solution) : IsAutMinimal ⊥ U := fun U' h ↦ by
+  obtain rfl : U' = U := by
+    obtain ⟨⟨σ, hσ, hσU⟩, -⟩ := h
+    obtain rfl : σ = 1 := Subgroup.mem_bot.1 hσ
+    exact point_injective <| funext fun j ↦ by
+      simpa [CoordGroup.genericPoint_apply] using (hσU (CoordGroup.genericPoint _ _ j)).symm
+  exact not_autLT_self _ h
+
+variable (M K S)
 
 /-- A solution is *minimal up to endomorphisms* fixing `K` and the values at `S`, with respect to
 `M`, when no solution is smaller than it for `<_{M,K,S}`. -/
