@@ -87,18 +87,6 @@ variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- On a bounded open set, `-Δu = f` has a weak solution `u ∈ H¹₀(Ω)` for every `f ∈ L²(Ω)`. -/
-private theorem exists_w1p0_forall_energyFormH1_one_eq (hb : Bornology.IsBounded (Ω : Set E))
-    {f : E → ℝ} (hf : MemLp f 2 (volume.restrict Ω)) :
-    ∃ u : W1p0 volume Ω 2, ∀ v : W1p0 volume Ω 2,
-      energyFormH1 (fun _ => 1) 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2) =
-        ∫ x in Ω, f x * W1p.value (v : W1p volume Ω 2) x := by
-  obtain ⟨R, hR⟩ := hb.subset_ball 0
-  obtain ⟨u, hu, -⟩ := existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball hR (hf.toLp f)
-  refine ⟨u, fun v => ((isWeakSolutionDirichlet_iff _ _).1 hu v).trans (integral_congr_ae ?_)⟩
-  filter_upwards [hf.coeFn_toLp] with x hx
-  rw [hx]
-
 /-- **The derivatives at a boundary point.** Let `Ω` have `C^{2,α}` boundary, let `u ∈ H¹₀(Ω)` solve
 `-Δu = f` weakly with `f` `α`-Hölder on `closure Ω`, and let `v` be a `C²` representative of `u`
 in `Ω`. Each frontier point `z` has an open neighbourhood `V` such that `∇v` and `D²v` agree on
@@ -283,7 +271,8 @@ theorem exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_of_ha
       Ω.isOpen.measurableSet) B ((ae_restrict_iff' Ω.isOpen.measurableSet).2
         (ae_of_all _ fun x hx => by rw [Pi.neg_apply, norm_neg]; exact hB x (subset_closure hx)))
   -- The weak solution of `-Δu = -g` and its `C²` representative in `Ω`.
-  obtain ⟨u, hu⟩ := exists_w1p0_forall_energyFormH1_one_eq hb hf
+  obtain ⟨R, hR⟩ := hb.subset_ball 0
+  obtain ⟨u, hu⟩ := exists_energyFormH1_eq_integral_of_subset_ball hR hf
   obtain ⟨v, hv, huv, hΔ⟩ :=
     exists_contDiffOn_two_ae_eq_and_neg_laplacian_eq_of_locally_holderOnWith hα hα1 hf
       (fun x hx => ⟨Ω, Ω.isOpen.mem_nhds hx, K, (hg'.mono subset_closure).neg⟩) hu
