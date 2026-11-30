@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
-import TauCeti.MeasureTheory.VectorMeasure.ExtendOfTrim
+import TauCeti.MeasureTheory.VectorMeasure.OfCondExpIndicator
 
 /-!
 # The Radon–Nikodým property passes to sub-σ-algebras

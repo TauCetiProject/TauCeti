@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.NNNorm
+public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Operations
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -19,7 +20,8 @@ removing a set of zero variation does not change the values of `μ`.
 
 Applying a continuous linear map `φ` to the values of a vector measure multiplies its variation
 by at most `‖φ‖₊`. In particular the image has finite variation when `μ` has, and its variation is
-absolutely continuous with respect to `|μ|`.
+absolutely continuous with respect to `|μ|`. Trimming to a sub-σ-algebra does not increase the
+variation either.
 
 ## Main declarations
 
@@ -36,6 +38,8 @@ absolutely continuous with respect to `|μ|`.
   `|μ|`-almost everywhere.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_absolutelyContinuous`: `|φ ∘ μ| ≪ |μ|`.
+* `MeasureTheory.VectorMeasure.variation_trim_le`: the variation of the trim of `μ` to a
+  sub-σ-algebra is at most the trim of `|μ|`.
 
 ## References
 
@@ -163,5 +167,20 @@ vector measure of finite variation. -/
 instance isFiniteMeasure_variation_mapRangeL (φ : F →L[𝕜] F') (μ : VectorMeasure X F)
     [IsFiniteMeasure μ.variation] : IsFiniteMeasure (mapRangeL φ μ).variation :=
   isFiniteMeasure_of_le _ (variation_mapRangeL_le φ μ)
+
+section Trim
+
+variable {X V : Type*} {m m0 : MeasurableSpace X} [TopologicalSpace V] [ENormedAddCommMonoid V]
+  [T2Space V]
+
+/-- Trimming a vector measure to a sub-σ-algebra does not increase its variation: the variation
+of the trim is at most the trim of the variation. -/
+theorem variation_trim_le (μ : @VectorMeasure X m0 V _ _) (hm : m ≤ m0) :
+    (μ.trim hm).variation ≤ μ.variation.trim hm :=
+  variation_le_of_forall_eNorm_le fun s hs => by
+    rw [trim_measurableSet_eq hm hs, MeasureTheory.trim_measurableSet_eq hm hs]
+    exact eNorm_measure_le_variation μ s
+
+end Trim
 
 end MeasureTheory.VectorMeasure

@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 
@@ -31,7 +32,7 @@ decomposition with respect to `μ` (for instance when `μ` is also σ-finite). E
 measures therefore give the same property. It is also transported backwards along a
 measure-preserving map whose preimages exhaust the measurable sets of its source up to null
 sets. If `X` is not complete, every integral valued in `X` is `0`, so the property with respect
-to a finite measure holds only for the zero measure. Scalar targets have it for every σ-finite
+to an s-finite measure holds only for the zero measure. Scalar targets have it for every σ-finite
 measure, by the scalar Radon–Nikodým theorem.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
@@ -46,7 +47,7 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNP`: the Radon–Nikodým property with respect to Lebesgue measure on `[0, 1]`,
   with `TauCeti.hasRNP_def`.
 * `TauCeti.HasRNPWith.eq_zero_of_not_completeSpace`: in an incomplete space, the property with
-  respect to a finite measure forces the measure to be `0`.
+  respect to an s-finite measure forces the measure to be `0`.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
@@ -119,28 +120,31 @@ theorem HasRNPWith.exists_density (h : HasRNPWith X μ) (m : VectorMeasure S X)
     ∃ f : S → X, Integrable f μ ∧ m = μ.withDensityᵥ f :=
   hasRNPWith_def.1 h m inferInstance hac
 
-/-- In an incomplete space, the Radon–Nikodým property with respect to a finite measure forces
-the measure to be `0`: every integral valued in `X` is `0`, so for `x ≠ 0` the vector measure
-`A ↦ μ(A) • x` has a density only if `μ univ = 0`. -/
-theorem HasRNPWith.eq_zero_of_not_completeSpace [IsFiniteMeasure μ] (h : HasRNPWith X μ)
+/-- In an incomplete space, the Radon–Nikodým property with respect to an s-finite measure
+forces the measure to be `0`: every integral valued in `X` is `0`, so for `x ≠ 0` the vector
+measure `A ↦ μ.toFinite(A) • x` of the equivalent finite measure `μ.toFinite` has a density only if
+`μ.toFinite univ = 0`. -/
+theorem HasRNPWith.eq_zero_of_not_completeSpace [SFinite μ] (h : HasRNPWith X μ)
     (hX : ¬CompleteSpace X) : μ = 0 := by
   obtain ⟨x, hx⟩ : ∃ x : X, x ≠ 0 := by
-    by_contra! H
-    have : Subsingleton X := ⟨fun a b => by rw [H a, H b]⟩
-    exact hX inferInstance
-  let V := VectorMeasure.mapRangeL ((ContinuousLinearMap.id ℝ ℝ).smulRight x) μ.toSignedMeasure
+    rcases subsingleton_or_nontrivial X with _ | _
+    · exact absurd (inferInstance : CompleteSpace X) hX
+    · exact exists_ne 0
+  let V := VectorMeasure.mapRangeL ((ContinuousLinearMap.id ℝ ℝ).smulRight x)
+    μ.toFinite.toSignedMeasure
   obtain ⟨f, hf, hV⟩ := h.exists_density V
     ((VectorMeasure.variation_mapRangeL_absolutelyContinuous _ _).trans
-      (by rw [Measure.variation_toSignedMeasure]))
+      (by rw [Measure.variation_toSignedMeasure]; exact toFinite_absolutelyContinuous μ))
   -- Evaluate both sides of `V = μ.withDensityᵥ f` on `univ`; the integral side vanishes.
-  have huniv : μ.real univ • x = 0 :=
-    calc μ.real univ • x = V univ := by
+  have huniv : μ.toFinite.real univ • x = 0 :=
+    calc μ.toFinite.real univ • x = V univ := by
           simp only [V, VectorMeasure.mapRangeL_apply, ContinuousLinearMap.smulRight_apply,
             ContinuousLinearMap.id_apply, Measure.toSignedMeasure_apply_measurable .univ]
       _ = μ.withDensityᵥ f univ := by rw [hV]
       _ = 0 := by rw [withDensityᵥ_apply hf MeasurableSet.univ, integral_of_not_completeSpace hX]
-  exact Measure.measure_univ_eq_zero.1
-    ((measureReal_eq_zero_iff (measure_ne_top μ univ)).1 ((smul_eq_zero.1 huniv).resolve_right hx))
+  have h0 : μ.toFinite = 0 := Measure.measure_univ_eq_zero.1
+    ((measureReal_eq_zero_iff (measure_ne_top _ univ)).1 ((smul_eq_zero.1 huniv).resolve_right hx))
+  exact Measure.absolutelyContinuous_zero_iff.1 (h0 ▸ absolutelyContinuous_toFinite μ)
 
 /-- The Radon–Nikodým property with respect to `μ` passes along a continuous linear
 equivalence. -/

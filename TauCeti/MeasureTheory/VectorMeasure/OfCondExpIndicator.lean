@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.VectorMeasure.AddContent
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.VectorMeasure.AddContent
+import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 
 /-!
-# Extending a vector measure from a sub-σ-algebra
+# The vector measure `A ↦ ∫ μ[𝟙_A | m] dν` of a vector measure on a sub-σ-algebra
 
 Let `m ≤ m0` be a sub-σ-algebra, `μ` a finite measure on `m0`, and `ν` an `X`-valued vector
 measure on `m` of finite variation with `|ν| ≪ μ.trim hm`. The set function that sends an
@@ -29,11 +31,10 @@ countably additive vector measure `ν.ofCondExpIndicator hac` on `m0`
 finite and absolutely continuous with respect to `μ`.
 
 If `X` is complete, `ν.ofCondExpIndicator hac` agrees with `ν` on `m`-measurable sets, so it
-extends `ν` to `m0`: its trim to `m` is `ν`. If `X` is not complete, every integral valued in `X`
-is `0`, and so is `ν.ofCondExpIndicator hac`.
-
-The coercion of Mathlib's constructor `VectorMeasure.of_additive_of_le_measure` to a set function
-is the set function it is built from (`VectorMeasure.coe_of_additive_of_le_measure`).
+extends `ν` to `m0`: its trim to `m` is `ν`. Its variation is then exactly `μ.withDensity h`, since
+the variation of the trim, `|ν|`, is at most the trim of the variation and has the same total
+mass as `μ.withDensity h`. If `X` is not complete, every integral valued in `X` is `0`, and so is
+`ν.ofCondExpIndicator hac`.
 
 The construction, including the variation bound via `variation_le_of_forall_eNorm_le`, follows the
 conditional-expectation extension built inline in the proof of Mathlib's
@@ -54,6 +55,8 @@ HvNVW, Lemma 1.3.17.
   `X`, it is `0`.
 * `MeasureTheory.VectorMeasure.variation_ofCondExpIndicator_le`: its variation is at most
   `μ.withDensity h`.
+* `MeasureTheory.VectorMeasure.variation_ofCondExpIndicator_eq`: for complete `X`, its variation
+  is `μ.withDensity h`.
 
 ## References
 
@@ -67,17 +70,6 @@ open Set
 open scoped ENNReal
 
 namespace MeasureTheory.VectorMeasure
-
-/-- The vector measure `VectorMeasure.of_additive_of_le_measure f hf h'f h''f` is the set
-function `f` it is built from. -/
-@[simp]
-theorem coe_of_additive_of_le_measure {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    {μ : Measure α} [IsFiniteMeasure μ] (f : Set α → E) (hf : ∀ s, ‖f s‖ₑ ≤ μ s)
-    (h'f : ∀ s t, MeasurableSet s → MeasurableSet t → Disjoint s t → f (s ∪ t) = f s + f t)
-    (h''f : ∀ s, ¬MeasurableSet s → f s = 0) :
-    ⇑(of_additive_of_le_measure f hf h'f h''f) = f := by
-  unfold of_additive_of_le_measure
-  exact coe_mk _ _ _ _
 
 variable {S X : Type*} {m m0 : MeasurableSpace S} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {μ : Measure[m0] S} {hm : m ≤ m0}
@@ -199,5 +191,21 @@ theorem variation_ofCondExpIndicator_absolutelyContinuous :
     (ν.ofCondExpIndicator hac).variation ≪ μ :=
   (Measure.absolutelyContinuous_of_le (variation_ofCondExpIndicator_le ν hac)).trans
     (withDensity_absolutelyContinuous _ _)
+
+/-- If `X` is complete, the variation of the vector measure is
+`μ.withDensity (d|ν| / d(μ.trim hm))`: it is at most this finite measure, and its total mass is at
+least that of `|ν|`, the variation of its trim to `m`, which is the total mass of this measure. -/
+theorem variation_ofCondExpIndicator_eq [CompleteSpace X] :
+    (ν.ofCondExpIndicator hac).variation = μ.withDensity (ν.variation.rnDeriv (μ.trim hm)) := by
+  set h := ν.variation.rnDeriv (μ.trim hm)
+  refine Measure.eq_of_le_of_measure_univ_eq (variation_ofCondExpIndicator_le ν hac)
+    (le_antisymm (variation_ofCondExpIndicator_le ν hac univ) ?_)
+  calc μ.withDensity h univ
+      = ∫⁻ x, h x ∂μ := by rw [withDensity_apply _ .univ, Measure.restrict_univ]
+    _ = ∫⁻ x, h x ∂μ.trim hm := (lintegral_trim hm (Measure.measurable_rnDeriv _ _)).symm
+    _ = ν.variation univ := by rw [← setLIntegral_univ, Measure.setLIntegral_rnDeriv hac]
+    _ = ((ν.ofCondExpIndicator hac).trim hm).variation univ := by rw [trim_ofCondExpIndicator]
+    _ ≤ (ν.ofCondExpIndicator hac).variation.trim hm univ := variation_trim_le _ hm univ
+    _ = (ν.ofCondExpIndicator hac).variation univ := MeasureTheory.trim_measurableSet_eq hm .univ
 
 end MeasureTheory.VectorMeasure
