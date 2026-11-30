@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.RepresentationTheory.Continuous.ExteriorPower
 
 /-!
 # The bundle of two-vectors of a `Spinᶜ` structure of rank four
@@ -33,10 +33,10 @@ the corresponding fibre of `E`:
 (`TauCeti.SpinCStructure.twoFormEquiv_apply`): changing `p` to `p • g` replaces `κ_p` by
 `π(g)⁻¹ κ_p`, and `[p • g, v] = [p, g • v]`.
 
-Through these identifications the fibres `⋀² (E x)` form a vector bundle, with the local
-trivializations of the associated bundle. This is the structure in which maps on two-forms built
-from the frames of `s`, such as the Clifford map `α ↦ C(iα)` on the positive half-spinors, have
-constant coefficients in the associated charts.
+The vector-bundle structure is that of the associated bundle `Λ²_s`, with its local
+trivializations, and `twoFormEquiv` identifies each of its fibres with `⋀² (E x)`. This is the
+structure in which maps on two-forms built from the frames of `s`, such as the Clifford map
+`α ↦ C(iα)` on the positive half-spinors, have constant coefficients in the associated charts.
 Its fibres carry the inner product of `⋀² V`, which the rotations preserve
 (`TauCeti.SpinCStructure.TwoFormModel.inner_smul_smul`), and `twoFormEquiv` is an isometry for the
 inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEquiv_twoFormEquiv`).
@@ -44,7 +44,8 @@ inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEqui
 ## Main definitions
 
 * `TauCeti.SpinCStructure.vectorRepresentation hQ b`: the rotation representation of `Spinᶜ(4)` on
-  `V`.
+  `V`, which acts by isometries (`TauCeti.SpinCStructure.vectorRepresentationIsometryEquiv`) and is
+  continuous on each vector (`TauCeti.SpinCStructure.continuous_vectorRepresentation_apply`).
 * `TauCeti.SpinCStructure.TwoFormModel hQ b`: the two-vectors `⋀² V` with the action of
   `Spinᶜ(4)` through its rotation of `V`.
 * `TauCeti.SpinCStructure.twoFormBundle`: the associated bundle `P ×_{Spinᶜ(4)} ⋀² V`.
@@ -92,28 +93,6 @@ of the corresponding element of the `Spinᶜ` group of `Q`. -/
 local notation "rot" g => ((spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
   (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g) : V ≃ₗ[ℝ] V))
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- The rotation of `V` by an element of `Spinᶜ(4)` is a linear isometry. -/
-private theorem norm_rot_apply (g : SpinC) (v : V) : ‖(rot g) v‖ = ‖v‖ := by
-  -- The rotation lies in the orthogonal group of `Q`, and `Q v = -‖v‖²`.
-  have h := QuadraticMap.mem_orthogonalGroup_iff.mp
-    (QuadraticMap.mem_specialOrthogonalGroup_iff.mp
-      (spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
-        (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g)).property).1 v
-  rw [hQ, hQ, neg_inj] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- Rotating a fixed vector of `V` by an element of `Spinᶜ(4)` is continuous in the element. -/
-private theorem continuous_rot_apply (v : V) : Continuous fun g : SpinC ↦ (rot g) v := by
-  -- Read `v` in the coordinates of `b`, where the rotation is that of the coordinate group.
-  obtain ⟨u, rfl⟩ := (b.negRealCliffordFormIsometryEquiv hQ).surjective v
-  refine Continuous.congr ?_ fun g ↦ (b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos
-    (b.ne_zero_of_neg_norm_sq hQ) g u).symm
-  exact (LinearMap.continuous_of_finiteDimensional
-    (b.negRealCliffordFormIsometryEquiv hQ).toLinearEquiv.toLinearMap).comp
-      (spinCGroup.continuous_toSpecialOrthogonal_apply u)
-
 /-- The **vector representation** `g ↦ π(g)` of `Spinᶜ(4)` on the model four-space `V`: the
 rotation of the corresponding element of the `Spinᶜ` group of `Q`, compared with the coordinate
 group through the orthonormal basis `b`. -/
@@ -130,13 +109,47 @@ theorem vectorRepresentation_apply (g : SpinC) :
     vectorRepresentation hQ b g = (rot g).toLinearMap :=
   (rfl)
 
-/-- The rotation of `V` by `g ∈ Spinᶜ(4)`, as a linear isometry. -/
-private def rotIsometry (g : SpinC) : V →ₗᵢ[ℝ] V :=
-  { (rot g).toLinearMap with norm_map' := norm_rot_apply hQ b g }
+omit [Fact (finrank ℝ V = 4)] in
+/-- The rotation `π(g)` of `V` by an element of `Spinᶜ(4)` preserves norms. -/
+theorem norm_vectorRepresentation_apply (g : SpinC) (v : V) :
+    ‖vectorRepresentation hQ b g v‖ = ‖v‖ := by
+  -- The rotation lies in the orthogonal group of `Q`, and `Q v = -‖v‖²`.
+  have h := QuadraticMap.mem_orthogonalGroup_iff.mp
+    (QuadraticMap.mem_specialOrthogonalGroup_iff.mp
+      (spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
+        (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g)).property).1 v
+  rw [hQ, hQ, neg_inj] at h
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 omit [Fact (finrank ℝ V = 4)] in
-private theorem rotIsometry_toLinearMap (g : SpinC) :
-    (rotIsometry hQ b g).toLinearMap = (rot g).toLinearMap :=
+/-- Rotating a fixed vector of `V` by `π(g)` is continuous in `g ∈ Spinᶜ(4)`. -/
+@[fun_prop]
+theorem continuous_vectorRepresentation_apply (v : V) :
+    Continuous fun g : SpinC ↦ vectorRepresentation hQ b g v := by
+  -- Read `v` in the coordinates of `b`, where the rotation is that of the coordinate group.
+  obtain ⟨u, rfl⟩ := (b.negRealCliffordFormIsometryEquiv hQ).surjective v
+  refine Continuous.congr ?_ fun g ↦ (b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos
+    (b.ne_zero_of_neg_norm_sq hQ) g u).symm
+  exact (LinearMap.continuous_of_finiteDimensional
+    (b.negRealCliffordFormIsometryEquiv hQ).toLinearEquiv.toLinearMap).comp
+      (spinCGroup.continuous_toSpecialOrthogonal_apply u)
+
+/-- The rotation `π(g)` of `V` by `g ∈ Spinᶜ(4)`, as a linear isometry equivalence. -/
+def vectorRepresentationIsometryEquiv (g : SpinC) : V ≃ₗᵢ[ℝ] V :=
+  { (rot g) with norm_map' := norm_vectorRepresentation_apply hQ b g }
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- The linear isometry equivalence `π(g)` is the vector representation of `g`. -/
+@[simp]
+theorem coe_vectorRepresentationIsometryEquiv (g : SpinC) :
+    ⇑(vectorRepresentationIsometryEquiv hQ b g) = vectorRepresentation hQ b g :=
+  (rfl)
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- The linear map underlying the linear isometry equivalence `π(g)` is the vector
+representation of `g`. -/
+theorem vectorRepresentationIsometryEquiv_toLinearMap (g : SpinC) :
+    (vectorRepresentationIsometryEquiv hQ b g).toLinearMap = vectorRepresentation hQ b g :=
   (rfl)
 
 /-- **The model two-vectors** `⋀² V`, as a type on which `Spinᶜ(4)` acts through its rotation of
@@ -172,8 +185,9 @@ def toExteriorPower : TwoFormModel hQ b ≃ₗᵢ[ℝ] ⋀[ℝ]^2 V :=
 /-- `g ∈ Spinᶜ(4)` acts on the model two-vectors by `⋀² π(g)`. -/
 @[simp]
 theorem toExteriorPower_smul (g : SpinC) (α : TwoFormModel hQ b) :
-    toExteriorPower (g • α) = exteriorPower.map 2 (rot g).toLinearMap (toExteriorPower α) := by
-  rw [← vectorRepresentation_apply, ← Representation.exteriorPower_apply]
+    toExteriorPower (g • α) =
+      exteriorPower.map 2 (vectorRepresentation hQ b g) (toExteriorPower α) := by
+  rw [← Representation.exteriorPower_apply]
   -- `g` acts on the model through `DistribMulAction.compHom` of this representation.
   rfl
 
@@ -185,10 +199,12 @@ instance instSMulCommClass : SMulCommClass SpinC ℝ (TwoFormModel hQ b) where
 the action preserves the inner product. -/
 theorem inner_smul_smul (g : SpinC) (α β : TwoFormModel hQ b) :
     ⟪g • α, g • β⟫_ℝ = ⟪α, β⟫_ℝ := by
-  have h := exteriorPower.inner_map_map (rotIsometry hQ b g) (toExteriorPower α)
-    (toExteriorPower β)
-  rwa [rotIsometry_toLinearMap, ← toExteriorPower_smul, ← toExteriorPower_smul,
-    LinearIsometryEquiv.inner_map_map, LinearIsometryEquiv.inner_map_map] at h
+  have h : ⟪exteriorPower.map 2 (vectorRepresentation hQ b g) (toExteriorPower α),
+      exteriorPower.map 2 (vectorRepresentation hQ b g) (toExteriorPower β)⟫_ℝ =
+        ⟪toExteriorPower α, toExteriorPower β⟫_ℝ :=
+    exteriorPower.inner_map_map (vectorRepresentationIsometryEquiv hQ b g).toLinearIsometry _ _
+  rwa [← toExteriorPower_smul, ← toExteriorPower_smul, LinearIsometryEquiv.inner_map_map,
+    LinearIsometryEquiv.inner_map_map] at h
 
 instance instIsIsometricSMul : IsIsometricSMul SpinC (TwoFormModel hQ b) where
   isometry_smul g := AddMonoidHomClass.isometry_of_norm (DistribSMul.toAddMonoidHom _ g)
@@ -197,46 +213,30 @@ instance instIsIsometricSMul : IsIsometricSMul SpinC (TwoFormModel hQ b) where
         inner_smul_smul]
 
 instance instContinuousSMul : ContinuousSMul SpinC (TwoFormModel hQ b) := by
-  let e : TwoFormModel hQ b ≃ₗᵢ[ℝ] ⋀[ℝ]^2 V := toExteriorPower
-  -- The wedge `v₁ ∧ v₂` as a model two-vector, continuous in `(v₁, v₂)`.
-  let wedge := e.symm.toLinearEquiv.toLinearMap.compMultilinearMap
-    (exteriorPower.ιMulti ℝ 2 (M := V)).toMultilinearMap
-  have hwedge (g : SpinC) (v : Fin 2 → V) : g • wedge v = wedge fun i ↦ (rot g) (v i) :=
-    e.injective (by
-      simp [wedge, e, toExteriorPower_smul, exteriorPower.map_apply_ιMulti, Function.comp_def])
   -- The action is `(g, α) ↦ T g α` for the operators `T g = ⋀² π(g)`, continuous in `g`.
   let T : SpinC → TwoFormModel hQ b →L[ℝ] TwoFormModel hQ b := fun g ↦
     LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ (TwoFormModel hQ b) g)
   have hT : Continuous T := by
     refine (continuous_clm_apply (𝕜 := ℝ)).mpr fun α ↦ ?_
     simp only [T, LinearMap.coe_toContinuousLinearMap', DistribSMul.toLinearMap_apply]
-    obtain ⟨α, rfl⟩ := e.symm.surjective α
-    -- The two-vectors `α` for which `g ↦ g • α` is continuous form a subspace containing the
-    -- wedges.
-    have hα : α ∈ Submodule.span ℝ (Set.range (exteriorPower.ιMulti ℝ 2 (M := V))) := by
-      rw [exteriorPower.ιMulti_span]
-      exact Submodule.mem_top
-    induction hα using Submodule.span_induction with
-    | mem α hα =>
-      obtain ⟨v, rfl⟩ := hα
-      have hv : e.symm (exteriorPower.ιMulti ℝ 2 v) = wedge v := (rfl)
-      simp only [hv, hwedge]
-      exact wedge.continuous_of_finiteDimensional.comp
-        (continuous_pi fun i ↦ continuous_rot_apply hQ b (v i))
-    | zero => simpa only [map_zero, smul_zero] using continuous_const
-    | add α β _ _ hα hβ =>
-      simp only [map_add, smul_add]
-      exact hα.add hβ
-    | smul c α _ hα =>
-      simp only [map_smul, smul_comm _ c]
-      exact hα.const_smul c
-  exact ⟨((hT.comp continuous_fst).clm_apply continuous_snd).congr fun _ ↦ (rfl)⟩
+    -- `g • α` is `⋀² π(g) α` read through the isometry `toExteriorPower`, where `⋀² V` carries
+    -- the topology of its norm rather than that of a subspace of the exterior algebra.
+    let : TopologicalSpace (⋀[ℝ]^2 V) := UniformSpace.toTopologicalSpace
+    refine ((toExteriorPower (hQ := hQ) (b := b)).symm.continuous.comp
+      ((vectorRepresentation hQ b).continuous_exteriorPower_apply
+        (continuous_vectorRepresentation_apply hQ b) 2 (toExteriorPower α))).congr fun g ↦ ?_
+    rw [Function.comp_apply, Representation.exteriorPower_apply, ← toExteriorPower_smul,
+      LinearIsometryEquiv.symm_apply_apply]
+  refine ⟨((hT.comp continuous_fst).clm_apply continuous_snd).congr fun _ ↦ ?_⟩
+  simp only [T, Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
+    DistribSMul.toLinearMap_apply]
 
 end TwoFormModel
 
 variable {hQ b}
 
 omit [Fact (finrank ℝ V = 4)] in
+variable (hQ) in
 /-- **Changing the frame rotates the two-vector frame**: `⋀² κ_p = ⋀² π(g) ∘ ⋀² κ_{p • g}`, so the
 two-vector frame of `p • g` is that of `p` followed by `⋀² π(g)⁻¹`. -/
 theorem map_vectorFrame_eq_comp {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
@@ -244,9 +244,9 @@ theorem map_vectorFrame_eq_comp {X : Type*} [TopologicalSpace X] {F : Type*} {E 
     [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     (g : SpinC) :
     exteriorPower.map 2 (s.vectorFrame b p).toLinearMap =
-      exteriorPower.map 2 (rot g).toLinearMap ∘ₗ
+      exteriorPower.map 2 (vectorRepresentation hQ b g) ∘ₗ
         exteriorPower.map 2 (s.vectorFrame b (op g • p)).toLinearMap := by
-  rw [← exteriorPower.map_comp]
+  rw [vectorRepresentation_apply, ← exteriorPower.map_comp]
   congr 1
   ext v
   exact vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul s p g v
@@ -297,7 +297,8 @@ theorem twoFormEquiv_apply (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   apply (toExteriorPower (hQ := hQ) (b := b)).injective
   rw [toExteriorPower_smul, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.apply_symm_apply, ← LinearEquiv.coe_coe,
-    LinearEquiv.exteriorPower_toLinearMap, map_vectorFrame_eq_comp s p₀ g, LinearMap.comp_apply]
+    LinearEquiv.exteriorPower_toLinearMap, map_vectorFrame_eq_comp hQ s p₀ g,
+    LinearMap.comp_apply]
 
 open TwoFormModel in
 /-- **The inverse in a frame**: `[p, α] ↦ ⋀² κ_p⁻¹ α` for every point `p` of the principal bundle
