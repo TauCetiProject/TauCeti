@@ -306,9 +306,6 @@ theorem ihomComparison_isIso_of_iso
     (hA' : IsIso (F.ihomComparison A'))
     (e : A ≅ A') :
     IsIso (F.ihomComparison A) := by
-  have hpre : IsIso (MonoidalClosed.pre e.hom) := MonoidalClosed.pre_isIso e
-  have hpreF : IsIso (MonoidalClosed.pre (F.map e.hom)) :=
-    MonoidalClosed.pre_isIso (F.mapIso e)
   -- Naturality in the source transports invertibility from `A'` to `A` across `e`.
   have hnat := ihomComparison_whiskerLeft (F := F) (A := A') (A' := A) e.hom
   have hL : IsIso ((F.ihomComparison A').whiskerBottom
