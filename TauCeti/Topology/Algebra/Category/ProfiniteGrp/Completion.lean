@@ -73,6 +73,8 @@ In the namespace `TauCeti.proGroupProfiniteCompletion`:
 * `homFiniteEquiv_comp`: naturality of `homFiniteEquiv` in the target.
 * `homEquiv_π_apply`, `homEquiv_symm_apply_comp_proj`: the coordinates of `homEquiv` and of its
   inverse.
+* `homProEquiv_comp_π`, `homProEquiv_symm_apply_comp_proj`: the stages of `homProEquiv` and of
+  its inverse.
 * `homProEquiv_apply`: `homProEquiv` is precomposition with the unit.
 * `unit_comp_toProMap_map`, `map_id`, `map_comp`: naturality of the unit and functoriality of
   `map`; `map_lim_map_π`: `map` on the morphism induced by a natural transformation.
@@ -318,6 +320,17 @@ theorem homProEquiv_comp_π (f : proGroupProfiniteCompletion G ⟶ H) (N : OpenN
   rw [homEquiv_π_apply, homConstEquiv, Equiv.trans_apply]
   -- The two sides differ only by `Functor.comp_obj`, which holds definitionally.
   rfl
+
+/-- The composite of the continuous homomorphism corresponding to a pro-morphism `φ` with the
+projection `H ⟶ H ⧸ N` is the homomorphism corresponding to the stage of `φ` at `N`. -/
+@[simp]
+theorem homProEquiv_symm_apply_comp_proj (φ : Pro.mk G ⟶ toPro.obj H)
+    (N : OpenNormalSubgroup H) :
+    (homProEquiv G H).symm φ ≫ proj N =
+      (homConstEquiv G (H.diagram.obj N)).symm
+        (φ ≫ Pro.π (H.diagram ⋙ forget₂ ProfiniteGrp GrpCat) N) := by
+  obtain ⟨f, rfl⟩ := (homProEquiv G H).surjective φ
+  rw [Equiv.symm_apply_apply, homProEquiv_comp_π, Equiv.symm_apply_apply]
 
 /-- The unit of the profinite completion of the pro-group `G`: the morphism of pro-groups from `G`
 to the pro-group of finite quotients of its completion corresponding to the identity. -/
