@@ -8,21 +8,26 @@ module
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.DirichletCharacter.ReductionFiber
+import TauCeti.NumberTheory.DirichletCharacter.PrimeCount
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.ClassOfOne
 
 /-!
-# Jacobi-weighted prime counts on a residue class
+# Jacobi sums over primes with an exceptional main term
 
-On a window `(L, U]`, split the prime count of a reduced class modulo `m` into the unit
-classes modulo `m * s` and weight them by the Jacobi symbol of denominator `s`. The common
-main term cancels. The exceptional term survives exactly when the exceptional character
-agrees with the Jacobi character on the kernel of unit reduction.
+To estimate `∑ J(p | s)` over primes in a residue class modulo `m`, split the sum across
+reduced classes modulo `m * s` and compare the finer prime counts with a model
+`A / φ(m s) - B / φ(m s) * χ` for a real character `χ`. For odd squarefree `s > 1` coprime to
+`m`, the lifted Jacobi character does not factor through `m`, so the constant part of the model
+cancels. The part proportional to `χ` cancels unless the product of `χ` and the lifted Jacobi
+character factors through `m`, equivalently unless the two characters agree on the kernel of
+reduction. The sum of the absolute errors in the finer residue classes bounds the remaining
+error. This is the case `ψ = J(· | s)` of
+`DirichletCharacter.abs_sum_primesLE_sdiff_filter_add_ite_le`.
 
-This is the finite summation step in the quadratic twist selection argument of Levent Alpöge's
-[Dirichlet GRH formalization](https://github.com/leanprover-community/riemann-hypothesis),
-with the relative prime-counting main terms of P. X. Gallagher, *A large sieve density
-estimate near σ = 1*, Invent. Math. 11 (1970), 329–339.
+The exceptional main term has the form of Gallagher's prime number theorem in progressions
+(P. X. Gallagher, *A large sieve density estimate near σ = 1*, Invent. Math. 11 (1970),
+329–339). The Jacobi-sum application is from L. Alpöge's formalization of the Riemann hypothesis
+for Dirichlet L-functions, <https://github.com/leanprover-community/riemann-hypothesis>.
 -/
 
 public section
@@ -32,105 +37,34 @@ open Finset
 namespace TauCeti
 
 open scoped Classical in
-/-- The weighted sum of fine progression main terms over the unit lifts of `a`. The common
-term `A / φ(ms)` cancels. The exceptional term involving `B` is projected onto the characters
-that agree with the Jacobi character on the reduction kernel, with normalization `1 / φ(m)`. -/
-theorem sum_jacobiChar_mul_progression_main_term {m s : ℕ} [NeZero m] [NeZero s]
-    (hs : Odd s) (hs1 : s ≠ 1) (hsq : Squarefree s) (hsm : s.Coprime m)
-    (a : (ZMod m)ˣ) (χ : DirichletCharacter ℝ (m * s)) (A B : ℝ) :
-    let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
-    (∑ b ∈ univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a),
-      ψ b * ((A - χ b * B) / ((m * s).totient : ℝ))) =
-      if h : (ψ * χ).FactorsThrough m then -(h.χ₀ a * B / (m.totient : ℝ)) else 0 := by
+/-- The Jacobi sum over the primes of `(y, x]` in a reduced class is within the sum of the
+absolute finer-class count errors of its exceptional main term. Here `A` and `B` are the
+principal and exceptional coefficients for the window before dividing by the totient, and the
+added `if` term is the exceptional main term, which survives only when the product of `χ` and
+the lifted Jacobi character factors through `m`. The theorem also applies to a window containing
+primes dividing `s`, since their Jacobi symbols vanish. -/
+theorem abs_sum_primesLE_sdiff_filter_jacobiSym_add_ite_le {m s : ℕ}
+    [NeZero m] [NeZero s] (hs : Odd s) (hs₁ : s ≠ 1) (hsq : Squarefree s) (hsm : s.Coprime m)
+    (χ : DirichletCharacter ℝ (m * s)) (u : (ZMod (m * s))ˣ) (A B : ℝ) {y x : ℝ}
+    (hyx : ⌊y⌋₊ ≤ ⌊x⌋₊) :
+    let h := dvd_mul_right m s
+    let a := ZMod.unitsMap h u
+    let J := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
+    |(∑ p ∈ (Nat.primesLE ⌊x⌋₊ \ Nat.primesLE ⌊y⌋₊) with ((p : ℕ) : ZMod m) = (a : ZMod m),
+        (jacobiSym p s : ℝ)) +
+      (if (J * χ).FactorsThrough m then
+        B / (m.totient : ℝ) * (J * χ) u else 0)| ≤
+      ∑ b with ZMod.unitsMap h b = a,
+        |(Chebyshev.primeCountAP (m * s) b x : ℝ) - (Chebyshev.primeCountAP (m * s) b y : ℝ) -
+          (A / ((m * s).totient : ℝ) - B / ((m * s).totient : ℝ) * χ b)| := by
   classical
-  dsimp only
-  let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
-  let S := univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a)
-  have hψ : ¬ ψ.FactorsThrough m :=
-    not_factorsThrough_changeLevel_jacobiChar (by norm_num) hs hs1 hsq hsm
-  have h₁ := ψ.sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a
-  have h₂ := (ψ * χ).sum_unitsMap_fiber_div_totient (dvd_mul_right m s) a
-  rw [dite_eq_right hψ] at h₁
-  calc
-    _ = (∑ b ∈ S, ψ b) / ((m * s).totient : ℝ) * A -
-        (∑ b ∈ S, (ψ * χ) b) / ((m * s).totient : ℝ) * B := by
-      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, sum_mul, sum_mul, sum_div, sum_div,
-        ← sum_sub_distrib]
-      exact sum_congr rfl fun b _ ↦ by rw [MulChar.mul_apply]; ring
-    _ = _ := by rw [h₁, h₂]; split_ifs <;> ring
-
-open scoped Classical in
-/-- The Jacobi sum over the primes in a reduced class in `(L, U]` is the sum of the
-fine progression counts, weighted by the lifted Jacobi character. A prime dividing `s`
-needs no separate correction: its Jacobi symbol is zero. -/
-theorem sum_jacobiSym_prime_window_eq {m s : ℕ} [NeZero m] [NeZero s]
-    (a : (ZMod m)ˣ) {L U : ℝ} (hLU : L ≤ U) :
-    (∑ p ∈ (Nat.primesLE ⌊U⌋₊ \ Nat.primesLE ⌊L⌋₊).filter
-        (fun p : ℕ ↦ (p : ZMod m) = a), (jacobiSym p s : ℝ)) =
-      ∑ b ∈ univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a),
-        (jacobiChar ℝ s).changeLevel (dvd_mul_left s m) b *
-          ((Chebyshev.primeCountAP (m * s) b U : ℝ) - Chebyshev.primeCountAP (m * s) b L) := by
-  classical
-  let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
-  let T := Nat.primesLE ⌊U⌋₊ \ Nat.primesLE ⌊L⌋₊
-  calc
-    _ = ∑ p ∈ T.filter (fun p : ℕ ↦ (p : ZMod m) = a), ψ p := by
-      refine sum_congr rfl fun p hp ↦ ?_
-      have hm : p.Coprime m := (ZMod.isUnit_iff_coprime p m).mp
-        ((mem_filter.mp hp).2 ▸ a.isUnit)
-      by_cases hs : p.Coprime s
-      · rw [DirichletCharacter.changeLevel_natCast_of_coprime _ _ (hm.mul_right hs),
-          jacobiChar_natCast]
-      · have hJ : jacobiSym p s = 0 := jacobiSym.eq_zero_iff_not_coprime.mpr
-          (by simpa only [Int.gcd_natCast_natCast] using hs)
-        rw [hJ, Int.cast_zero, ψ.map_nonunit]
-        exact fun hu ↦ hs (((ZMod.isUnit_iff_coprime p (m * s)).mp hu).coprime_dvd_right
-          (dvd_mul_left s m))
-    _ = _ := by
-      rw [ψ.sum_filter_natCast_eq_sum_unitsMap_fiber (dvd_mul_right m s) a T]
-      refine sum_congr rfl fun b _ ↦ ?_
-      rw [mul_comm, Chebyshev.primeCountAP_def, Chebyshev.primeCountAP_def]
-      congr 1
-      have hsub := filter_subset_filter (fun p : ℕ ↦ (p : ZMod (m * s)) = b)
-        (Nat.primesLE_mono (Nat.floor_mono hLU))
-      have hfilter : T.filter (fun p : ℕ ↦ (p : ZMod (m * s)) = b) =
-          ((Nat.primesLE ⌊U⌋₊).filter fun p : ℕ ↦ (p : ZMod (m * s)) = b) \
-          ((Nat.primesLE ⌊L⌋₊).filter fun p : ℕ ↦ (p : ZMod (m * s)) = b) := by
-        ext p
-        simp only [T, mem_filter, mem_sdiff]
-        tauto
-      rw [hfilter, card_sdiff_of_subset hsub, Nat.cast_sub (card_le_card hsub)]
-
-open scoped Classical in
-/-- Transfer absolute errors for fine progression counts on `(L, U]` to the Jacobi sum on
-that window. The only main term retained is the descended product of the exceptional and
-Jacobi characters. The errors add with no enlargement of their sum. -/
-theorem abs_sum_jacobiSym_prime_window_add_exceptional_le {m s : ℕ} [NeZero m] [NeZero s]
-    (hs : Odd s) (hs1 : s ≠ 1) (hsq : Squarefree s) (hsm : s.Coprime m)
-    (a : (ZMod m)ˣ) (χ : DirichletCharacter ℝ (m * s)) {L U : ℝ} (hLU : L ≤ U)
-    (A B : ℝ) (E : (ZMod (m * s))ˣ → ℝ)
-    (herr : ∀ b : (ZMod (m * s))ˣ, ZMod.unitsMap (dvd_mul_right m s) b = a →
-      |(Chebyshev.primeCountAP (m * s) b U : ℝ) - Chebyshev.primeCountAP (m * s) b L -
-        (A - χ b * B) / ((m * s).totient : ℝ)| ≤ E b) :
-    let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
-    |(∑ p ∈ (Nat.primesLE ⌊U⌋₊ \ Nat.primesLE ⌊L⌋₊).filter
-        (fun p : ℕ ↦ (p : ZMod m) = a), (jacobiSym p s : ℝ)) +
-      (if h : (ψ * χ).FactorsThrough m then h.χ₀ a * B / (m.totient : ℝ) else 0)| ≤
-      ∑ b ∈ univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a), E b := by
-  classical
-  dsimp only
-  let ψ := (jacobiChar ℝ s).changeLevel (dvd_mul_left s m)
-  let S := univ.filter (fun b ↦ ZMod.unitsMap (dvd_mul_right m s) b = a)
-  let mainTerm := fun b : (ZMod (m * s))ˣ ↦ (A - χ b * B) / ((m * s).totient : ℝ)
-  have hmain := sum_jacobiChar_mul_progression_main_term hs hs1 hsq hsm a χ A B
-  have hneg : (if h : (ψ * χ).FactorsThrough m then h.χ₀ a * B / (m.totient : ℝ) else 0) =
-      -(∑ b ∈ S, ψ b * mainTerm b) := by
-    rw [hmain]
-    split_ifs <;> ring
-  rw [sum_jacobiSym_prime_window_eq a hLU, hneg, ← sub_eq_add_neg, ← sum_sub_distrib]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun b hb ↦ ?_)
-  rw [← mul_sub, abs_mul]
-  have hψ : |ψ b| ≤ 1 := Real.norm_eq_abs _ ▸ ψ.norm_le_one _
-  exact (mul_le_of_le_one_left (abs_nonneg _) hψ).trans (herr b (mem_filter.mp hb).2)
+  intro h a J
+  have hJ (p : ℕ) (hp : (p : ZMod m) = (a : ZMod m)) : J (p : ZMod (m * s)) = jacobiSym p s := by
+    have hm := (ZMod.isUnit_iff_coprime p m).mp (hp ▸ a.isUnit)
+    rw [DirichletCharacter.changeLevel_natCast_eq_ite_coprime_div,
+      Nat.mul_div_cancel _ (NeZero.pos s), ite_eq_left hm, jacobiChar_natCast]
+  rw [sum_congr rfl (fun p hp ↦ (hJ p (mem_filter.mp hp).2).symm)]
+  exact DirichletCharacter.abs_sum_primesLE_sdiff_filter_add_ite_le h
+    (not_factorsThrough_changeLevel_jacobiChar (by norm_num) hs hs₁ hsq hsm) χ u A B hyx
 
 end TauCeti

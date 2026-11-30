@@ -551,6 +551,35 @@ theorem memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection
   refine (eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le hp hHm hUm hU).trans_eq ?_
   rw [LinearIsometry.eLpNorm_comp, two_mul]
 
+/-- **The odd reflection of a field on a half-space.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`, let
+`ρ` be the reflection in its boundary hyperplane, let `T` be a linear isometric involution of `E`,
+let `1 ≤ p`, and let `f ∈ Lᵖ(H)`. The field `g = 1_H f - 1_H (T ∘ f) ∘ ρ` agrees with `f` on `H`, is
+odd in the sense that `g ∘ ρ = -T ∘ g`, and lies in `Lᵖ` with `‖g‖_{Lᵖ} ≤ 2 ‖f‖_{Lᵖ(H)}`. For `T`
+the identity, `g` is the odd reflection of `f`. -/
+theorem exists_eqOn_and_comp_hyperplaneReflection_eq_neg_and_memLp [NormedSpace ℝ E] (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {T : E ≃ₗᵢ[ℝ] E} (hT : ∀ v, T (T v) = v) (hp : 1 ≤ p)
+    (hf : MemLp f p (μ.restrict H)) :
+    ∃ g : F → E, Set.EqOn g f H ∧ (∀ x, g (hyperplaneReflection ν c x) = -T (g x)) ∧
+      MemLp g p μ ∧ eLpNorm g p μ ≤ 2 * eLpNorm f p (μ.restrict H) := by
+  have hHs : H = {x | c < ⟪x, ν⟫_ℝ} := Set.ext hH
+  have hHm : MeasurableSet H := hHs ▸
+    measurableSet_lt measurable_const (continuous_id.inner continuous_const).measurable
+  obtain ⟨hgp, hgle⟩ := memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection
+    (μ := μ) (ν := ν) (c := c) hp hHm MeasurableSet.univ (Set.mapsTo_univ _ _)
+    T.toLinearIsometry (by rwa [Set.univ_inter])
+  simp only [Measure.restrict_univ, Set.univ_inter, LinearIsometryEquiv.coe_toLinearIsometry]
+    at hgp hgle
+  refine ⟨fun x => H.indicator f x - H.indicator (fun y => T (f y)) (hyperplaneReflection ν c x),
+    fun x hx => ?_, fun x => ?_, hgp, hgle⟩
+  · -- The reflection of a point of `H` lies outside `H`.
+    have hnotH : hyperplaneReflection ν c x ∉ H := by
+      rw [hH, not_lt]
+      exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
+    simp only [Set.indicator_of_mem hx, Set.indicator_of_notMem hnotH, sub_zero]
+  · simp only [hyperplaneReflection_hyperplaneReflection]
+    by_cases h1 : x ∈ H <;> by_cases h2 : hyperplaneReflection ν c x ∈ H <;>
+      simp [Set.indicator_of_mem, Set.indicator_of_notMem, h1, h2, hT]
+
 /-- **The odd reflection in indicator form.** Let `U` be a measurable set mapped into itself by
 the hyperplane reflection `ρ`, and let `f` vanish almost everywhere on `U ∖ H`. For a map `T` with
 `T 0 = 0`, the function `x ↦ f x - T (f (ρ x))` is almost everywhere on `U` the function

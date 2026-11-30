@@ -62,6 +62,9 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   when `μ(P ^ m) μ(P ^ (-ν - m)) = 1`, for any single `m`.
 * `AddChar.isLocallyConstant_fourierIntegral`, `AddChar.hasCompactSupport_fourierIntegral`: the
   Fourier transform of a locally constant compactly supported function is again one.
+* `AddChar.integral_mul_fourierIntegral_mul_comm`: the pairing `∫ f(x) 𝓕g(x t) dμ(x)` is
+  symmetric in `f` and `g`.
+* `AddChar.fourierIntegral_indicator_integer`: `𝓕 1_O = 1_O` when `ν(ψ) = 0` and `μ(O) = 1`.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
 
@@ -217,6 +220,45 @@ theorem hasCompactSupport_fourierIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1) 
   refine VectorFourier.hasCompactSupport_fourierIntegral ψ μ (LinearMap.mul K K) hm ?_
   rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1]
   exact isCompact_leAddSubgroup K _
+
+/-- **Symmetry of the Fourier pairing.** For a continuous additive character `ψ`, integrable `f`,
+`g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: this is Mathlib's
+self-adjointness `VectorFourier.integral_fourierIntegral_smul_eq_flip` for the symmetric pairing
+`(x, y) ↦ t x y`. -/
+theorem integral_mul_fourierIntegral_mul_comm (hψ : Continuous ψ) (μ : Measure K) [SigmaFinite μ]
+    {f g : K → ℂ} (hf : Integrable f μ) (hg : Integrable g μ) (t : K) :
+    ∫ x, f x * Fourier.fourierIntegral ψ μ g (x * t) ∂μ =
+      ∫ x, g x * Fourier.fourierIntegral ψ μ f (x * t) ∂μ := by
+  have hF (h : K → ℂ) (x : K) : Fourier.fourierIntegral ψ μ h (x * t) =
+      VectorFourier.fourierIntegral ψ μ (t • LinearMap.mul K K) h x := by
+    simp only [Fourier.fourierIntegral_def, VectorFourier.fourierIntegral, LinearMap.smul_apply,
+      LinearMap.mul_apply', smul_eq_mul]
+    simp_rw [mul_left_comm t, mul_comm t]
+  have hflip : (t • LinearMap.mul K K).flip = t • LinearMap.mul K K := by
+    ext; simp
+  have key := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := t • LinearMap.mul K K)
+    hψ (by simp only [LinearMap.smul_apply, LinearMap.mul_apply', smul_eq_mul]; fun_prop) hg hf
+  rw [hflip] at key
+  simp_rw [hF, mul_comm (f _)]
+  simpa only [smul_eq_mul] using key
+
+/-- For `ψ` of conductor exponent `0` and `μ(O) = 1`, the Fourier transform of `1_O` is `1_O`:
+the annihilator of `O` is `O`. -/
+theorem fourierIntegral_indicator_integer (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hψ0 : ψ.conductorExponent = 0) (μ : Measure K) [μ.IsAddRightInvariant] (hμ : μ 𝒪[K] = 1) :
+    Fourier.fourierIntegral ψ μ ((𝒪[K] : Set K).indicator (1 : K → ℂ)) =
+      (𝒪[K] : Set K).indicator 1 := by
+  have hO : ((valuation K).leAddSubgroup (uniformizer K ^ (0 : ℤ)) : Set K) = 𝒪[K] := by
+    ext x
+    simp [Valuation.mem_integer_iff]
+  have hann := characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1 0
+  rw [hψ0, neg_zero, sub_zero] at hann
+  have h := VectorFourier.fourierIntegral_indicator_addSubgroup ψ μ (LinearMap.mul K K)
+    (U := (valuation K).leAddSubgroup (uniformizer K ^ (0 : ℤ)))
+    (isCompact_leAddSubgroup K _).isClosed.measurableSet (1 : ℂ)
+  rw [hann, hO, measureReal_def, hμ] at h
+  rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
+  simpa [Pi.one_def] using h
 
 variable [CompleteSpace E]
 
