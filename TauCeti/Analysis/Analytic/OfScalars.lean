@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -330,6 +331,21 @@ theorem le_radius_ofScalars_of_ofScalarsSum_ne_zero {𝕜 : Type*} [DenselyNorme
   by_contra h
   refine hne z hz ?_
   simpa only [ofScalarsSum_eq_tsum, smul_eq_mul] using tsum_eq_zero_of_not_summable h
+
+/-- **Uniqueness of coefficients.** Two scalar power series that converge at every point of the
+field to the same function have the same coefficients. -/
+theorem eq_of_forall_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a b : ℕ → 𝕜}
+    {f : 𝕜 → 𝕜} (ha : ∀ z, HasSum (fun n ↦ a n * z ^ n) (f z))
+    (hb : ∀ z, HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
+  have series {c : ℕ → 𝕜} (hc : ∀ z, HasSum (fun n ↦ c n * z ^ n) (f z)) :
+      HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
+    refine ⟨1, ?_, by norm_num, ?_⟩
+    · have h := (ofScalars 𝕜 c).le_radius_of_tendsto (r := 1) (l := 0)
+        (by simpa [ofScalars_norm] using (hc 1).summable.tendsto_atTop_zero.norm)
+      rwa [ENNReal.coe_one] at h
+    · intro z _
+      simpa only [zero_add, ofScalars_apply_eq, smul_eq_mul] using hc z
+  exact ofScalars_series_injective 𝕜 𝕜 ((series ha).eq_formalMultilinearSeries (series hb))
 
 end FormalMultilinearSeries
 

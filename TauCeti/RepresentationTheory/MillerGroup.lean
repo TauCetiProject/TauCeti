@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-import Mathlib.Analysis.Analytic.OfScalars
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Laguerre.GeneratingFunction
 
 /-!
@@ -30,7 +30,8 @@ gives their addition theorem `∑_j B_{lj}(g) B_{jk}(h) = B_{lk}(gh)` ((4.23), (
 * `TauCeti.MillerGroup`: the group `G(0, 1)`, with its `Group` instance.
 * `TauCeti.MillerGroup.millerAction μ ω g f`: Miller's operator `B(g)` on `f`.
 * `TauCeti.MillerGroup.millerMatrixElement μ ω l k g`: the matrix element `B_{lk}(g)`.
-* `TauCeti.MillerGroup.millerAction_mul`: the representation law `B(gh) = B(g) B(h)`.
+* `TauCeti.MillerGroup.millerAction_mul`, `TauCeti.MillerGroup.millerAction_one`: the
+  representation law `B(gh) = B(g) B(h)`, `B(1) = id`.
 * `TauCeti.MillerGroup.hasSum_millerAction_monomial`: `B(g) zᵏ = ∑_l B_{lk}(g) zˡ`.
 * `TauCeti.MillerGroup.millerMatrixElement_eq_laguerre`: the Laguerre form, for `c ≠ 0`.
 * `TauCeti.MillerGroup.hasSum_millerMatrixElement_mul`: the addition theorem.
@@ -129,6 +130,12 @@ theorem millerAction_def (μ ω : ℂ) (g : MillerGroup) (f : ℂ → ℂ) (z : 
       exp (μ * (g.b * z + g.a) - ω * g.τ) * f (exp g.τ * z + exp g.τ * g.c) := by
   rw [millerAction]
 
+/-- The identity acts trivially: `B(1) f = f`. -/
+@[simp]
+theorem millerAction_one (μ ω : ℂ) (f : ℂ → ℂ) : millerAction μ ω 1 f = f := by
+  funext z
+  simp [millerAction_def]
+
 /-- Miller's matrix element `B_{lk}(g)` as the finite sum (4.24):
 `e^{μa + (k-ω)τ} ∑_{s ≤ min(k, l)} C(k, s) c^{k-s} (μb)^{l-s} / (l - s)!`. -/
 noncomputable def millerMatrixElement (μ ω : ℂ) (l k : ℕ) (g : MillerGroup) : ℂ :=
@@ -164,9 +171,11 @@ theorem hasSum_millerAction_monomial (μ ω : ℂ) (g : MillerGroup) (k : ℕ) (
       (millerAction μ ω g (fun z ↦ z ^ k) z) := by
   have h := (hasSum_exp_mul_mul_add_pow k g.c (μ * g.b) z).mul_left
     (exp (μ * g.a + (k - ω) * g.τ))
+  rw [← Complex.exp_eq_exp_ℂ] at h
   have he : exp (μ * (g.b * z + g.a) - ω * g.τ) * (exp g.τ * z + exp g.τ * g.c) ^ k =
       exp (μ * g.a + (k - ω) * g.τ) * (exp ((μ * g.b) * z) * (z + g.c) ^ k) := by
-    rw [← mul_add, mul_pow, ← exp_natCast_mul, ← mul_assoc, ← exp_add, ← mul_assoc, ← exp_add]
+    rw [← mul_add, mul_pow, ← exp_natCast_mul]
+    simp only [← mul_assoc, ← exp_add]
     congr 2
     ring
   rw [millerAction_def, he]
@@ -207,27 +216,18 @@ private noncomputable def millerCoefficientMajorant (j l : ℕ) (c b : ℝ) : �
 private theorem hasSum_millerCoefficientMajorant (j : ℕ) (c b R : ℝ) :
     HasSum (fun l ↦ millerCoefficientMajorant j l c b * R ^ l)
       (Real.exp (b * R) * (R + c) ^ j) := by
-  have h := (hasSum_exp_mul_mul_add_pow j (c : ℂ) (b : ℂ) (R : ℂ)).map reCLM reCLM.continuous
-  convert h using 1
-  · funext l
-    have he : ((millerCoefficientMajorant j l c b * R ^ l : ℝ) : ℂ) =
-        (∑ s ∈ Finset.range (min j l + 1), (j.choose s : ℂ) * (c : ℂ) ^ (j - s) *
-          (b : ℂ) ^ (l - s) / (l - s).factorial) * (R : ℂ) ^ l := by
-      push_cast [millerCoefficientMajorant]
-      rfl
-    simpa only [ofReal_re, reCLM_apply, Function.comp_apply] using congrArg re he
-  · have he : ((Real.exp (b * R) * (R + c) ^ j : ℝ) : ℂ) =
-        exp ((b : ℂ) * R) * ((R : ℂ) + c) ^ j := by push_cast; rfl
-    simpa only [ofReal_re, reCLM_apply] using congrArg re he
+  have h := hasSum_exp_mul_mul_add_pow j c b R
+  rw [← Real.exp_eq_exp_ℝ] at h
+  simpa only [millerCoefficientMajorant] using h
 
 /-- The exponential and finite polynomial factors give a bound on each matrix element. -/
 private theorem norm_millerMatrixElement_le_majorant (μ ω : ℂ) (g : MillerGroup) (l j : ℕ) :
     ‖millerMatrixElement μ ω l j g‖ ≤
       Real.exp (μ * g.a - ω * g.τ).re * Real.exp (j * g.τ.re) *
         millerCoefficientMajorant j l ‖g.c‖ ‖μ * g.b‖ := by
-  rw [millerMatrixElement_def, norm_mul, norm_exp,
-    show μ * g.a + (j - ω) * g.τ = μ * g.a - ω * g.τ + j * g.τ by ring,
-    add_re, mul_re, natCast_re, natCast_im, zero_mul, sub_zero, Real.exp_add]
+  rw [millerMatrixElement_def, show μ * g.a + (j - ω) * g.τ = μ * g.a - ω * g.τ + j * g.τ by ring]
+  simp only [norm_mul, norm_exp, add_re, mul_re, natCast_re, natCast_im, zero_mul, sub_zero,
+    Real.exp_add]
   refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans_eq ?_) (by positivity)
   simp only [millerCoefficientMajorant, norm_mul, norm_div, norm_natCast, norm_pow]
 
@@ -269,21 +269,6 @@ private theorem summable_norm_millerMatrixElement_comp (μ ω : ℂ) (g h : Mill
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hle (norm_nonneg _)) (by positivity)
     _ = _ := by simp only [H]; rw [norm_mul μ g.b]; ring
 
-/-- An everywhere convergent power series determines its coefficients. -/
-private theorem coeff_unique_of_hasSum {a b : ℕ → ℂ} {f : ℂ → ℂ}
-    (ha : ∀ z : ℂ, HasSum (fun n ↦ a n * z ^ n) (f z))
-    (hb : ∀ z : ℂ, HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
-  have series {c : ℕ → ℂ} (hc : ∀ z : ℂ, HasSum (fun n ↦ c n * z ^ n) (f z)) :
-      HasFPowerSeriesAt f (FormalMultilinearSeries.ofScalars ℂ c) 0 := by
-    refine ⟨1, ?_, by norm_num, ?_⟩
-    · refine (FormalMultilinearSeries.ofScalars ℂ c).le_radius_of_summable_norm ?_
-      simpa only [FormalMultilinearSeries.ofScalars_norm, NNReal.coe_one, one_pow, mul_one] using
-        (hc 1).summable.norm
-    · intro z _
-      simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using hc z
-  exact FormalMultilinearSeries.ofScalars_series_injective ℂ ℂ
-    ((series ha).eq_formalMultilinearSeries (series hb))
-
 /-- **Addition theorem** (Miller (4.23), (4.28)): `∑_j B_{lj}(g) B_{jk}(h) = B_{lk}(gh)`. -/
 theorem hasSum_millerMatrixElement_mul (μ ω : ℂ) (g h : MillerGroup) (l k : ℕ) :
     HasSum (fun j ↦ millerMatrixElement μ ω l j g * millerMatrixElement μ ω j k h)
@@ -315,8 +300,9 @@ theorem hasSum_millerMatrixElement_mul (μ ω : ℂ) (g h : MillerGroup) (l k : 
     exact ((Equiv.prodComm ℕ ℕ).hasSum_iff.mpr hTot).prod_fiberwise fun l ↦
       (hA l).hasSum.mul_right _
   have hs := (hA l).hasSum
-  rw [show (∑' j, A l j) = millerMatrixElement μ ω l k (g * h) from
-    congrFun (coeff_unique_of_hasSum hC (hasSum_millerAction_monomial μ ω (g * h) k)) l] at hs
+  have hcoeff := FormalMultilinearSeries.eq_of_forall_hasSum_mul_pow hC
+    (hasSum_millerAction_monomial μ ω (g * h) k)
+  rw [show (∑' j, A l j) = millerMatrixElement μ ω l k (g * h) from congrFun hcoeff l] at hs
   simpa only [A, mul_comm] using hs
 
 end MillerGroup
