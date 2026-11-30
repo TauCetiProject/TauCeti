@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Basic
+public import TauCeti.Data.Set.BoolIndicator
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Probability.UniformOn
