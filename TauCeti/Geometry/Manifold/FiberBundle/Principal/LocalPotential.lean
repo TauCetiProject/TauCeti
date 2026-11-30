@@ -279,6 +279,7 @@ private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
       (fun y ↦ TotalSpace.mk' ((EB × EG) [⋀^Fin 1]→L[ℝ] EG) y (localConnectionForm IG σ a y))
       x := by
   have hrel := contMDiffAt_relCoord hU hσ hxU
+  -- As in `localConnectionForm`, the ascription reads `GroupLieAlgebra IG G` as the model `EG`.
   have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
       (fun y ↦ show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x hrel.inv
@@ -369,13 +370,14 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
   have hs'b : MDifferentiableAt IB (IB.prod IG) s' b :=
     (hσ'.contMDiffAt (hU'.mem_nhds hbU')).mdifferentiableAt (by simp)
   have hrel : MDifferentiableAt (IB.prod IG) IG (relCoord σ) (s' b) :=
-    (contMDiffAt_relCoord hU hσ (by simpa [s', proj] using hbU)).mdifferentiableAt (by simp)
+    (contMDiffAt_relCoord hU hσ ((proj_homeomorph G b (σ' b)).symm ▸ hbU)).mdifferentiableAt
+      (by simp)
   -- Along `σ'`, the relative fibre coordinate is the division map from `σ` to `σ'`, so `σ'` is
   -- `σ` translated by it.
   have hcomp : relCoord σ ∘ s' = fun y ↦ division G (σ y) (σ' y) :=
     funext fun y ↦ relCoord_homeomorph σ y (σ' y)
   have hsπ : proj G P ∘ s' = id :=
-    funext fun y ↦ by simp [s', proj]
+    funext fun y ↦ proj_homeomorph G y (σ' y)
   have h := localConnectionForm_apply_sub (σ := σ) a (s' b) (mfderiv IB (IB.prod IG) s' b v)
   rw [eq_add_of_sub_eq h, ← mpullback_apply_one s',
     ← mpullback_comp_at hs'b (mdifferentiableAt_proj _), hsπ,
@@ -425,9 +427,7 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
     (hρ : ρ.IsSubordinate U) {j : ι} {b : B} (hb : b ∈ U j) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ j y⟩)
       (gluedForm IG ρ σ a) b ![v] = a j b ![v] := by
-  have hproj : proj G P (ManifoldTotalSpace.homeomorph G P ⟨b, σ j b⟩) = b := by
-    rw [proj, Homeomorph.symm_apply_apply]
-  rw [mpullback_apply_one, gluedForm, hproj, ContinuousAlternatingMap.sum_apply]
+  rw [mpullback_apply_one, gluedForm, proj_homeomorph, ContinuousAlternatingMap.sum_apply]
   simp only [ContinuousAlternatingMap.smul_apply]
   refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
   have hi' : b ∈ U i := hρ.mem_of_mem_finsupport hi
@@ -483,7 +483,7 @@ theorem existsUnique_isConnectionForm_mpullback_eq [FiniteDimensional ℝ EB] [T
   obtain ⟨i, hi⟩ := hcov (proj G P x)
   rw [hA'.apply_eq_of_mpullback_apply_eq hA
     (((hσ i).contMDiffAt ((hU i).mem_nhds hi)).mdifferentiableAt (by simp))
-    (.of_forall fun y ↦ by simp)
+    (.of_forall fun y ↦ proj_homeomorph G y (σ i y))
     (fun v ↦ (hpull' i _ hi v).trans (mpullback_gluedForm hU hσ htrans hρ hi v).symm) rfl]
 
 end Gluing

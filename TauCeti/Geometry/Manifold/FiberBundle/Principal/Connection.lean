@@ -197,6 +197,16 @@ theorem proj_op_smul (g : G) (x : ManifoldTotalSpace G P) :
     proj G P (op g • x) = proj G P x := by
   rw [proj, ManifoldTotalSpace.homeomorph_symm_smul]
 
+omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
+  [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
+variable (G) in
+/-- The base point of the charted point over `b` is `b`. -/
+@[simp]
+theorem proj_homeomorph (b : B) (p : P b) :
+    proj G P (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) = b := by
+  rw [proj, Homeomorph.symm_apply_apply]
+
 omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
 /-- The base point depends differentiably on the point of the total space. -/
