@@ -21,9 +21,9 @@ namespace Submodule
 
 /-- When every coordinate projection is a scalar action, every submodule splits into its
 coordinate submodules. -/
-def piEquivOfScalarAction {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
     [DecidableEq ι]
-    (X : ι → Type*) [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
+    (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0) :
     Submodule R (∀ k, X k) ≃ (∀ k, Submodule R (X k)) := by
   refine
@@ -58,9 +58,19 @@ def piEquivOfScalarAction {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
       simpa using hx
     · simp [Pi.single_eq_of_ne hl]
 
+/-- The forward scalar-action splitting takes the preimage under each coordinate inclusion. -/
+@[simp]
+theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
+    (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
+    (N : Submodule R (∀ k, X k)) (k : ι) :
+    piEquivOfScalarAction X h N k = N.comap (LinearMap.single R X k) :=
+  (rfl)
+
 /-- The inverse of the scalar-action splitting forms the product submodule. -/
-theorem piEquivOfScalarAction_symm_apply {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
+@[simp]
+theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : ∀ k, Submodule R (X k)) :
     (piEquivOfScalarAction X h).symm N = Submodule.pi Set.univ N :=

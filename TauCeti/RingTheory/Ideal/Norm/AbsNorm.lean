@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.RamificationInertia.Inertia
@@ -37,7 +36,9 @@ A submodule with finite quotient has nonzero index, and the index of the image o
 under an injective linear map is its index times the index of the range; in particular a linear
 equivalence preserves the index. Preimages under a surjective linear map keep the index, so a
 linear equivalence matches the submodules of a given index. A left ideal contains its index, and
-a ring isomorphism preserves the index of an ideal.
+a ring isomorphism preserves the index of an ideal. Submodules of index `i` contain the multiples
+of `i`, so counting them reduces to a quotient. Indices multiply in finite products, and the norm
+of a height-one prime is the size of the residue field of its localisation.
 
 In a Dedekind domain that is free of finite rank over `ℤ`, congruent elements whose norms
 have nonnegative product generate principal ideals with congruent absolute norms.
@@ -62,6 +63,13 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Submodule.subtypeCardQuotEquiv`: a linear equivalence matches the submodules of a given index,
   by images (`Submodule.coe_subtypeCardQuotEquiv_apply`) and preimages
   (`Submodule.coe_subtypeCardQuotEquiv_symm_apply`).
+* `Submodule.span_natCast_smul_top_le_of_cardQuot_dvd`: a submodule contains the multiples of any
+  natural number divisible by its index.
+* `Submodule.quotientIndexEquiv`: submodules of index `i` correspond to submodules of index `i`
+  in the quotient by the multiples of `i`.
+* `Submodule.finite_submodule_cardQuot_eq`: there are finitely many submodules of index `i` in a
+  finitely generated module when the base ring modulo `i` is finite.
+* `Submodule.cardQuot_pi`: the index of a product of submodules is the product of their indices.
 * `Submodule.natCast_cardQuot_mem`: a left ideal of finite index contains its index.
 * `Ideal.cardQuot_map_of_ringEquiv`: a ring isomorphism preserves the index of an ideal.
 * `Ideal.absNorm_comap_of_ringEquiv`, `Ideal.absNorm_map_of_ringEquiv`: the absolute norm of an
@@ -79,6 +87,11 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
   finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
   with multiplicity at most the exponent of `p` in the norm.
+* `IsDedekindDomain.HeightOneSpectrum.absNorm_eq_residueCard`: the norm of a height-one prime is
+  the cardinality of the residue field of its localisation.
+* `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
+  Dedekind domain with finite quotients.
+* `IsDedekindDomain.HeightOneSpectrum.one_lt_absNorm`: in that case the norm is greater than one.
 * `Int.absNorm_span_singleton`, `Int.absNorm_le_natAbs_of_dvd_span_singleton`: the absolute norm
   of the ideal `(n)` of `ℤ` is `|n|`, and that of an ideal dividing `(n)`, for `n ≠ 0`, is at most
   `|n|`.
@@ -181,6 +194,36 @@ theorem span_natCast_smul_top_le_of_cardQuot_dvd {R M : Type*} [CommRing R] [Add
   rw [Set.mem_singleton_iff.mp hr, Nat.cast_smul_eq_nsmul, hk, mul_nsmul]
   exact N.toAddSubgroup.nsmul_mem (N.toAddSubgroup.nsmul_index_mem x) k
 
+/-- Submodules of index `i` contain `(i) • ⊤`, so they correspond to the submodules of index
+`i` of `M ⧸ (i) • ⊤`. -/
+noncomputable def quotientIndexEquiv {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (i : ℕ) :
+    {N : Submodule R M // N.cardQuot = i} ≃
+      {N : Submodule R (M ⧸ (Ideal.span {(i : R)} • ⊤ : Submodule R M)) // N.cardQuot = i} :=
+  (Equiv.subtypeSubtypeEquivSubtype (p := fun N : Submodule R M ↦ Ideal.span {(i : R)} • ⊤ ≤ N)
+    (q := fun N ↦ N.cardQuot = i) (fun {N} hN ↦
+      N.span_natCast_smul_top_le_of_cardQuot_dvd (hN ▸ dvd_refl i))).symm.trans
+    ((comapMkQRelIso _).toEquiv.subtypeEquiv
+      (p := fun N ↦ N.cardQuot = i) (q := fun N ↦ N.val.cardQuot = i) fun N ↦ by
+      exact (congrArg (· = i) (cardQuot_comap_of_surjective (mkQ_surjective _) N).symm).to_iff).symm
+
+/-- The correspondence sends a submodule to its image under the quotient map. -/
+@[simp]
+theorem coe_quotientIndexEquiv_apply {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (i : ℕ) (N : {N : Submodule R M // N.cardQuot = i}) :
+    (quotientIndexEquiv i N).val =
+      N.val.map (Ideal.span {(i : R)} • (⊤ : Submodule R M)).mkQ :=
+  (rfl)
+
+/-- The inverse correspondence takes the preimage under the quotient map. -/
+@[simp]
+theorem coe_quotientIndexEquiv_symm_apply {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (i : ℕ)
+    (N : {N : Submodule R (M ⧸ (Ideal.span {(i : R)} • ⊤ : Submodule R M)) // N.cardQuot = i}) :
+    ((quotientIndexEquiv i).symm N).val =
+      N.val.comap (Ideal.span {(i : R)} • (⊤ : Submodule R M)).mkQ :=
+  (rfl)
+
 /-- A finitely generated module has finitely many submodules of index `i` whenever the
 base ring modulo `i` is finite. -/
 theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
@@ -189,21 +232,20 @@ theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
   let B : Submodule R M := Ideal.span {(i : R)} • ⊤
   have : Finite (M ⧸ B) := Module.finite_of_finite (R ⧸ Ideal.span {(i : R)})
   have : Finite (Submodule R (M ⧸ B)) := Finite.of_injective SetLike.coe SetLike.coe_injective
-  refine Finite.of_injective
-    (fun N : {N : Submodule R M // N.cardQuot = i} ↦
-      (comapMkQRelIso B).symm ⟨N.val, N.val.span_natCast_smul_top_le_of_cardQuot_dvd
-        (by rw [N.property])⟩) ?_
-  intro N N' h
-  exact Subtype.ext (congrArg (fun P : Set.Ici B ↦ P.val) ((comapMkQRelIso B).symm.injective h))
+  exact Finite.of_equiv _ (quotientIndexEquiv (R := R) (M := M) i).symm
 
 /-- The index of a product of submodules of a finite dependent family is the product of
 their indices. -/
-theorem cardQuot_pi {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+theorem cardQuot_pi {R : Type*} [Ring R] {ι : Type*} [Fintype ι]
     {X : ι → Type*} [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
     (N : ∀ k, Submodule R (X k)) :
     (Submodule.pi Set.univ N).cardQuot = ∏ k, (N k).cardQuot := by
-  classical
-  simp only [cardQuot_apply, Nat.card_congr (Submodule.quotientPi N).toEquiv, Nat.card_pi]
+  simp_rw [cardQuot_apply, ← Nat.card_pi]
+  -- Use the product of the quotient relations, as in `AddSubgroup.index_pi`.
+  refine Nat.card_congr ((Quotient.congrRight fun x y ↦ ?_).trans
+    (Setoid.piQuotientEquiv fun k ↦ (N k).quotientRel).symm)
+  simp only [Setoid.piSetoid_apply, quotientRel_def, mem_pi, Set.mem_univ,
+    true_implies, Pi.sub_apply]
 
 /-- A left ideal contains its index (which is `0` if the index is infinite). -/
 theorem natCast_cardQuot_mem {R : Type*} [Ring R] (I : Submodule R R) : (I.cardQuot : R) ∈ I := by
