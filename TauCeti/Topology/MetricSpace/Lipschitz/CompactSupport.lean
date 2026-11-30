@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Topology.MetricSpace.Holder
@@ -47,7 +46,7 @@ theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
         (mul_le_mul_of_nonneg_right (by exact_mod_cast Finset.le_sup i.property) dist_nonneg)
   have hholder := HolderOnWith.of_dist_lt_of_dist_le (f := f) (s := univ)
     (K := s.sup K) (D := C.toNNReal) (δ := ⟨δ, hδ.le⟩) (r := 1)
-    (by exact hδ) ?_ (fun x _ y _ ↦ (hC x y).trans (Real.le_coe_toNNReal C))
+    (NNReal.coe_pos.mp hδ) ?_ (fun x _ y _ ↦ (hC x y).trans (Real.le_coe_toNNReal C))
   · exact ⟨_, holderWith_one.mp (holderOnWith_univ.mp hholder)⟩
   · intro x _ y _ hxy
     simp only [NNReal.coe_one, Real.rpow_one]
