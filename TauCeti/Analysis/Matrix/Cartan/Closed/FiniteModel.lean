@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Cover
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.Topology.Covering.Homeomorph
+public import TauCeti.Topology.Covering.Homeomorph
 import TauCeti.Topology.Covering.Proper
 
 /-!
@@ -32,7 +32,7 @@ records them on the model:
   `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`);
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
   `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`, on which the Cartan automorphism is
-  `k * exp~ X ↦ k * (exp~ X)⁻¹`;
+  `k * exp~ X ↦ k * (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_mul_coverExp`);
 * `π` is proper, since its fibres are cosets of the finite kernel
   (`TauCeti.FiniteCartanMatrixModel.isProperMap`), so `K` is compact
   (`TauCeti.FiniteCartanMatrixModel.isCompact_compactSubgroup`), and it is a maximal compact
@@ -95,6 +95,7 @@ def compactSubgroup : Subgroup G :=
   ((unitarySubgroup (GL (Fin M.N) ℝ)).subgroupOf M.H).comap M.π
 
 /-- `g ∈ K` exactly when `π g` is orthogonal. -/
+@[simp]
 theorem mem_compactSubgroup_iff {g : G} :
     g ∈ M.compactSubgroup ↔ ((M.π g : GL (Fin M.N) ℝ)) ∈ unitarySubgroup (GL (Fin M.N) ℝ) :=
   Iff.rfl
@@ -237,11 +238,6 @@ theorem cartanInvolution_coverExp (X : M.H.hermitianLieSubmodule) :
     M.cartanInvolution (M.coverExp X) = (M.coverExp X)⁻¹ :=
   Subgroup.coverCartanInvolutionOfIsClosed_coverExpOfIsClosed _ _ _ _ X
 
-/-- The Cartan automorphism on the Cartan decomposition: `k * exp~ X ↦ k * (exp~ X)⁻¹`. -/
-theorem cartanInvolution_cartanHomeomorph (p : M.compactSubgroup × M.H.hermitianLieSubmodule) :
-    M.cartanInvolution (M.cartanHomeomorph p) = p.1 * (M.coverExp p.2)⁻¹ := by
-  simp
-
 /-- **Uniqueness of the Cartan automorphism**: a continuous map `G → G` lifting `h ↦ (hᵀ)⁻¹` and
 fixing `K` pointwise is `cartanInvolution`. -/
 theorem eq_cartanInvolution {θ : G → G} (hθc : Continuous θ)
@@ -252,7 +248,9 @@ theorem eq_cartanInvolution {θ : G → G} (hθc : Continuous θ)
 
 end FiniteCartanMatrixModel
 
-/-- **A closed transpose-stable matrix group is its own model**, with `π` the identity. -/
+/-- **A closed transpose-stable matrix group is its own model**, with `π` the identity. The body
+is exposed so that the dependent field `N` reduces, which lets `ofSubgroup_H` be stated. -/
+@[expose, simps]
 def FiniteCartanMatrixModel.ofSubgroup {N : ℕ} (H : Subgroup (GL (Fin N) ℝ))
     (hH : IsClosed (H : Set (GL (Fin N) ℝ))) (hstar : ∀ g ∈ H, star g ∈ H)
     (hfin : Finite (ConnectedComponents H)) : FiniteCartanMatrixModel H where
