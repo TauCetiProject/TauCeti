@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Scalar and conjugation bounds for the continuous-functional-calculus square root
@@ -258,12 +259,7 @@ theorem norm_sqrt_sub_one_le {A : Type*} [PartialOrder A] [NormedRing A] [StarRi
     have hle := norm_apply_le_norm_cfc (fun t : ℝ ↦ t - 1) h hx (by fun_prop) hh.isSelfAdjoint
     rw [hid_sub] at hle
     simpa only [Real.norm_eq_abs] using hle
-  have hfactor : x - 1 = (√x - 1) * (√x + 1) := by
-    nlinarith [Real.mul_self_sqrt (spectrum_nonneg_of_nonneg hh hx)]
-  have hprod : |x - 1| = |√x - 1| * (√x + 1) := by
-    rw [hfactor, abs_mul, abs_of_pos (a := √x + 1) (by positivity)]
-  rw [Real.norm_eq_abs]
-  nlinarith [abs_nonneg (√x - 1), Real.sqrt_nonneg x]
+  simpa only [Real.norm_eq_abs] using (Real.abs_sqrt_sub_one_le_abs_sub_one x).trans habs
 
 end Norm
 
