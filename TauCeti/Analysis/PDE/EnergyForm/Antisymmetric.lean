@@ -496,7 +496,7 @@ elliptic on `Ω`, with measurable symmetric part `aₛ = (a + aᵀ) / 2`, and le
 and measurable. If the antisymmetric part `a - aₛ` of `a` is `L`-Lipschitz on `Ω` as a field of
 bilinear forms, there is a measurable field `g`, bounded on `Ω` by `n² L`, such that on
 `H¹(Ω) × H¹₀(Ω)` the energy form of `(a, b, c)` is that of `(aₛ, b + g, c)`. The field `g` is the
-row divergence of `a - aₛ`. -/
+row divergence `gᵢ = ∑ⱼ ∂ⱼ(a - aₛ)ᵢⱼ` of `a - aₛ`. -/
 theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
     {lam Lam beta gamma : ℝ}
@@ -507,6 +507,8 @@ theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ 
     (hb_bound : ∀ x ∈ Ω, ‖b x‖ ≤ beta) (hc_bound : ∀ x ∈ Ω, ‖c x‖ ≤ gamma) :
     ∃ g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι, AEStronglyMeasurable g (mu.restrict Ω) ∧
       (∀ x ∈ Ω, ‖g x‖ ≤ Fintype.card ι ^ 2 * L) ∧
+      (∀ x i, g x i = ∑ j, fderiv ℝ (fun y ↦ (a y - coefficientSymmetricPart (a y)) i j) x
+        (EuclideanSpace.single j 1)) ∧
       ∀ (u : W1p mu Ω 2) (v : W1p0 mu Ω 2), energyFormH1 a b c u v =
         energyFormH1 (fun x ↦ coefficientSymmetricPart (a x)) (b + g) c u v := by
   set S : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x ↦ coefficientSymmetricPart (a x)
@@ -527,7 +529,7 @@ theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ 
   have hcoeff : MemLp (fun x ↦ energyIntegrand (S x) (b x) (c x)) ⊤ (mu.restrict Ω) :=
     memLp_energyIntegrand_of_bounds hell.upper_nonneg hS hb hc
       (fun x hx ↦ hell.coefficientSymmetricPart.upper_bound hx) hb_bound hc_bound
-  refine ⟨g, aestronglyMeasurable_of_ae_eq_sum_fderiv (ae_of_all _ hgi), hgb, fun u v ↦ ?_⟩
+  refine ⟨g, aestronglyMeasurable_of_ae_eq_sum_fderiv (ae_of_all _ hgi), hgb, hgi, fun u v ↦ ?_⟩
   have haSK : a = S + K := funext fun x ↦ by simp [K]
   rw [haSK]
   exact energyFormH1_add_eq_of_transpose_eq_neg hcoeff (fun i j ↦ (hKij i j).locallyLipschitzOn)

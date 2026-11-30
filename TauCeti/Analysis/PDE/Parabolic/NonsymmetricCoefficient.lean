@@ -120,7 +120,7 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_lipschitzOnWith
     simp_rw [coefficientSymmetricPart_def]
     exact ((continuous_id.add continuous_id.matrix_transpose).const_smul
       (1 / 2 : ℝ)).comp_aestronglyMeasurable ha
-  obtain ⟨g, hgm, hgb, hform⟩ :=
+  obtain ⟨g, hgm, hgb, -, hform⟩ :=
     exists_energyFormH1_eq_coefficientSymmetricPart hS hell hL hb hc hb_bound hc_bound
   exact exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm hS (hb.add hgm) hc
     hell.coefficientSymmetricPart (ae_of_all _ fun x => coefficientSymmetricPart_isSymm (a x))
@@ -170,7 +170,7 @@ theorem exists_memLp_lowerOrder_eq_restrictL_of_lipschitzOnWith
       ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), Wkp.lowerOrder 1 (U t) =
         W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ))
           (u t : W1p mu Omega 2) := by
-  obtain ⟨g, hgm, hgb, hform⟩ := exists_energyFormH1_eq_coefficientSymmetricPart
+  obtain ⟨g, hgm, hgb, -, hform⟩ := exists_energyFormH1_eq_coefficientSymmetricPart
     ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
       Omega.isOpen.measurableSet) hell hL hb hc hb_bound hc_bound
   exact exists_memLp_lowerOrder_eq_restrictL_of_isSymm hell.coefficientSymmetricPart hK
