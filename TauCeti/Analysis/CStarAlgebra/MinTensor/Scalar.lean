@@ -11,20 +11,22 @@ public import TauCeti.Analysis.CStarAlgebra.Hom
 /-!
 # The minimal tensor product with `ℂ`
 
-The minimal tensor product with `ℂ` on either side is isometrically the other factor: the maps
-`TauCeti.MinTensorProduct.lidCLM : ℂ ⊗min B → B`, `z ⊗ b ↦ z • b`, and
-`TauCeti.MinTensorProduct.ridCLM : A ⊗min ℂ → A`, `a ⊗ z ↦ z • a`, are isometric
-(`TauCeti.MinTensorProduct.norm_lidCLM`, `TauCeti.MinTensorProduct.norm_ridCLM`), since every
-element of `ℂ ⊗[ℂ] B` is an elementary tensor `1 ⊗ b` and the minimal norm is a cross norm. The
-map `ridCLM` is `lidCLM` after the flip `A ⊗min ℂ ≃ ℂ ⊗min A`.
+The maps `TauCeti.MinTensorProduct.lidCLM : ℂ ⊗min B → B`, `z ⊗ b ↦ z • b`, and
+`TauCeti.MinTensorProduct.ridCLM : A ⊗min ℂ → A`, `a ⊗ z ↦ z • a`, which absorb the scalar
+factor, are isometric
+(`TauCeti.MinTensorProduct.norm_lidCLM_apply`, `TauCeti.MinTensorProduct.norm_ridCLM_apply`),
+since every element of `ℂ ⊗[ℂ] B` is an elementary tensor `1 ⊗ b` and the minimal norm is a
+cross norm. The map `ridCLM` is `lidCLM` after the flip `A ⊗min ℂ ≃ ℂ ⊗min A`.
 
 ## Main declarations
 
-* `TauCeti.MinTensorProduct.lidCLM`, `TauCeti.MinTensorProduct.ridCLM`: the scalar factors.
+* `TauCeti.MinTensorProduct.lidCLM`, `TauCeti.MinTensorProduct.ridCLM`: the maps absorbing the
+  scalar factor on the left and on the right.
 
 ## Main statements
 
-* `TauCeti.MinTensorProduct.norm_lidCLM`, `TauCeti.MinTensorProduct.norm_ridCLM`: isometry.
+* `TauCeti.MinTensorProduct.norm_lidCLM_apply`, `TauCeti.MinTensorProduct.norm_ridCLM_apply`:
+  these maps are isometric.
 -/
 
 public section
@@ -45,15 +47,13 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 private theorem norm_lid_eq (x : ℂ ⊗[ℂ] B) :
     ‖TensorProduct.lid ℂ B x‖ = minCStarTensorNorm ℂ B x := by
   have hx : x = 1 ⊗ₜ TensorProduct.lid ℂ B x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul z b => rw [TensorProduct.lid_tmul, ← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
-    | add x y hx hy => rw [map_add, TensorProduct.tmul_add, ← hx, ← hy]
+    rw [← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]
   conv_rhs => rw [hx]
   rw [minCStarTensorNorm_apply, minTensorNorm_tmul, norm_one, one_mul]
 
 variable (B) in
 /-- The map `ℂ ⊗min B → B`, `z ⊗ b ↦ z • b`; it is isometric
-(`TauCeti.MinTensorProduct.norm_lidCLM`). -/
+(`TauCeti.MinTensorProduct.norm_lidCLM_apply`). -/
 def lidCLM : MinTensorProduct ℂ B →L[ℂ] B :=
   extendLinear _ (TensorProduct.lid ℂ B).toLinearMap
 
@@ -70,18 +70,18 @@ theorem lidCLM_of_tmul (z : ℂ) (b : B) :
 
 /-- `ℂ ⊗min B → B` is isometric. -/
 @[simp]
-theorem norm_lidCLM (u : MinTensorProduct ℂ B) : ‖lidCLM B u‖ = ‖u‖ := by
+theorem norm_lidCLM_apply (u : MinTensorProduct ℂ B) : ‖lidCLM B u‖ = ‖u‖ := by
   induction u using CStarTensorProduct.induction_on with
   | hp => exact isClosed_eq (continuous_norm.comp (lidCLM B).continuous) continuous_norm
   | ih x => rw [lidCLM_of, norm_of, norm_lid_eq]
 
 /-- `lidCLM` is a contraction. -/
 theorem norm_lidCLM_le : ‖lidCLM B‖ ≤ 1 :=
-  (lidCLM B).opNorm_le_bound zero_le_one fun u ↦ by rw [norm_lidCLM, one_mul]
+  (lidCLM B).opNorm_le_bound zero_le_one fun u ↦ by rw [norm_lidCLM_apply, one_mul]
 
 variable (A) in
 /-- The map `A ⊗min ℂ → A`, `a ⊗ z ↦ z • a`: `TauCeti.MinTensorProduct.lidCLM` after the flip
-`A ⊗min ℂ → ℂ ⊗min A`. It is isometric (`TauCeti.MinTensorProduct.norm_ridCLM`). -/
+`A ⊗min ℂ → ℂ ⊗min A`. It is isometric (`TauCeti.MinTensorProduct.norm_ridCLM_apply`). -/
 def ridCLM : MinTensorProduct A ℂ →L[ℂ] A :=
   (lidCLM A).comp (commHom (minCStarTensorNorm_comm (A := A) (B := ℂ))).toContinuousLinearMap
 
@@ -98,12 +98,12 @@ theorem ridCLM_of_tmul (a : A) (z : ℂ) :
 
 /-- `A ⊗min ℂ → A` is isometric. -/
 @[simp]
-theorem norm_ridCLM (u : MinTensorProduct A ℂ) : ‖ridCLM A u‖ = ‖u‖ := by
+theorem norm_ridCLM_apply (u : MinTensorProduct A ℂ) : ‖ridCLM A u‖ = ‖u‖ := by
   simp [ridCLM]
 
 /-- `ridCLM` is a contraction. -/
 theorem norm_ridCLM_le : ‖ridCLM A‖ ≤ 1 :=
-  (ridCLM A).opNorm_le_bound zero_le_one fun u ↦ by rw [norm_ridCLM, one_mul]
+  (ridCLM A).opNorm_le_bound zero_le_one fun u ↦ by rw [norm_ridCLM_apply, one_mul]
 
 end MinTensorProduct
 
