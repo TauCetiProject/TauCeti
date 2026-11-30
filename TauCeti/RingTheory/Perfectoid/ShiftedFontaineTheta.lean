@@ -54,17 +54,9 @@ a unit. -/
 theorem ker_fontaineThetaPow_eq_span_iff_isDistinguished (n : ℕ) {ξ : WittVector p (PreTilt A p)}
     (hξ : ξ ∈ RingHom.ker (fontaineThetaPow A p n)) :
     RingHom.ker (fontaineThetaPow A p n) = span {ξ} ↔ ξ.IsDistinguished := by
-  have hisDist : ∀ (m : ℕ) (η : WittVector p (PreTilt A p)),
-      ((frobeniusEquiv p (PreTilt A p) ^ m) η).IsDistinguished ↔ η.IsDistinguished := by
-    intro m η
-    induction m with
-    | zero => simp [RingAut.one_apply]
-    | succ m ih =>
-      rw [pow_succ', RingAut.mul_apply, WittVector.frobeniusEquiv_apply,
-        isDistinguished_frobenius_iff, ih]
   obtain ⟨η, rfl⟩ := (frobeniusEquiv p (PreTilt A p) ^ n).surjective ξ
   rw [frobenius_pow_mem_ker_fontaineThetaPow_iff] at hξ
-  rw [ker_fontaineThetaPow_eq_span_frobenius_pow_iff, hisDist,
+  rw [ker_fontaineThetaPow_eq_span_frobenius_pow_iff, isDistinguished_frobeniusEquiv_pow_iff,
     ker_fontaineTheta_eq_span_iff_isDistinguished hξ]
 
 /-- `ker θ_n` has a distinguished generator, namely `φⁿ(ξ)` for a distinguished generator `ξ` of
@@ -72,13 +64,10 @@ theorem ker_fontaineThetaPow_eq_span_iff_isDistinguished (n : ℕ) {ξ : WittVec
 theorem exists_isDistinguished_ker_fontaineThetaPow_eq_span (n : ℕ) :
     ∃ g : WittVector p (PreTilt A p),
       g.IsDistinguished ∧ RingHom.ker (fontaineThetaPow A p n) = span {g} := by
-  obtain ⟨g, _, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  have hker_n := ker_fontaineThetaPow_eq_span_frobenius_pow hker n
-  have hmem : (frobeniusEquiv p (PreTilt A p) ^ n) g ∈ RingHom.ker (fontaineThetaPow A p n) := by
-    rw [hker_n]
-    exact mem_span_singleton_self _
+  obtain ⟨g, hg, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   exact ⟨(frobeniusEquiv p (PreTilt A p) ^ n) g,
-    (ker_fontaineThetaPow_eq_span_iff_isDistinguished n hmem).mp hker_n, hker_n⟩
+    (isDistinguished_frobeniusEquiv_pow_iff n).mpr hg,
+    ker_fontaineThetaPow_eq_span_frobenius_pow hker n⟩
 
 /-- The kernel of the `n`-fold Frobenius-shifted Fontaine map of an integral perfectoid ring is
 principal. -/

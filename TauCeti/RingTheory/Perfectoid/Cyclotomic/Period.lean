@@ -383,9 +383,9 @@ theorem ker_fontaineThetaPow_one_eq_span_xiTilde (ε : PreTilt (𝒪[C]) p)
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
     RingHom.ker (TauCeti.WittVector.fontaineThetaPow (𝒪[C]) p 1) = Ideal.span {xiTilde p ε} := by
-  simpa [xiTilde_eq] using
-    TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow
-      (ker_fontaineTheta_eq_span_xi ε hε) 1
+  have h1 := TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow
+    (ker_fontaineTheta_eq_span_xi ε hε) 1
+  rwa [pow_one, ← xiTilde_eq] at h1
 
 end PerfectoidField
 

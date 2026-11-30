@@ -25,6 +25,7 @@ Witt vector Frobenius automorphism `φ` on `W(A♭)`, the `n`-fold Frobenius-shi
 
 * `TauCeti.WittVector.fontaineThetaPow_zero`,
   `TauCeti.WittVector.fontaineThetaPow_one_apply`,
+  `TauCeti.WittVector.fontaineThetaPow_add_apply`,
   `TauCeti.WittVector.fontaineThetaPow_succ_apply`,
   `TauCeti.WittVector.fontaineThetaPow_succ_frobenius`,
   `TauCeti.WittVector.fontaineThetaPow_add_frobenius_pow`,
@@ -90,11 +91,16 @@ theorem fontaineThetaPow_one_apply (x : 𝕎 A♭) :
     fontaineThetaPow A p 1 x = fontaineTheta A p ((frobeniusEquiv p A♭).symm x) := by
   simp [fontaineThetaPow_apply]
 
+/-- Additive shift formula `θ_{n+m}(x) = θ_n((φᵐ)⁻¹ x)`. -/
+theorem fontaineThetaPow_add_apply (n m : ℕ) (x : 𝕎 A♭) :
+    fontaineThetaPow A p (n + m) x = fontaineThetaPow A p n ((frobeniusEquiv p A♭ ^ m).symm x) := by
+  rw [fontaineThetaPow_apply, fontaineThetaPow_apply, add_comm n m, ← RingAut.inv_apply, pow_add,
+    mul_inv_rev, RingAut.mul_apply, RingAut.inv_apply, RingAut.inv_apply]
+
 /-- Step formula `θ_{n+1}(x) = θ_n(φ⁻¹ x)`. -/
 theorem fontaineThetaPow_succ_apply (n : ℕ) (x : 𝕎 A♭) :
     fontaineThetaPow A p (n + 1) x = fontaineThetaPow A p n ((frobeniusEquiv p A♭).symm x) := by
-  rw [fontaineThetaPow_apply, fontaineThetaPow_apply, ← RingAut.inv_apply, pow_succ', mul_inv_rev,
-    RingAut.mul_apply, RingAut.inv_apply, RingAut.inv_apply]
+  rw [fontaineThetaPow_add_apply, pow_one]
 
 /-- Shifting by Frobenius satisfies `θ_{n+1}(φ x) = θ_n(x)`. -/
 @[simp]
@@ -107,9 +113,7 @@ theorem fontaineThetaPow_succ_frobenius (n : ℕ) (x : 𝕎 A♭) :
 @[simp]
 theorem fontaineThetaPow_add_frobenius_pow (n m : ℕ) (x : 𝕎 A♭) :
     fontaineThetaPow A p (n + m) ((frobeniusEquiv p A♭ ^ m) x) = fontaineThetaPow A p n x := by
-  rw [fontaineThetaPow_apply, fontaineThetaPow_apply, add_comm n m, ← RingAut.inv_apply, pow_add,
-    mul_inv_rev, RingAut.mul_apply, RingAut.inv_apply, RingAut.inv_apply,
-    RingEquiv.symm_apply_apply]
+  rw [fontaineThetaPow_add_apply, RingEquiv.symm_apply_apply]
 
 /-- Composing `θ_n` with `φⁿ` recovers Fontaine's map `θ`. -/
 @[simp]
