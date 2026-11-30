@@ -52,14 +52,17 @@ summing these bounds controls the difference of the product integrals.
   composed with `Fin.cons` is integrable on the head-tail product.
 * `TauCeti.integrable_pi_succ`: the integrability counterpart of `TauCeti.integral_pi_succ`.
 * `TauCeti.integral_integral_update_pi`: the one-coordinate Fubini identity.
-* `TauCeti.ae_integrable_comp_update`, `TauCeti.ae_forall_integrable_comp_update_eval`,
-  `TauCeti.integrable_integral_update`, `TauCeti.integral_integral_update_pi_swap`: for an
-  integrable function, almost every section through one coordinate is integrable, and the partial
-  integral over the other coordinates is integrable with the same integral (the last is
-  `TauCeti.integral_integral_update_pi` with the two integrals in the opposite order).
+* `TauCeti.integrable_comp_update_prod`, `TauCeti.ae_integrable_comp_update`,
+  `TauCeti.ae_forall_integrable_comp_update_eval`, `TauCeti.integrable_integral_update`,
+  `TauCeti.integral_integral_update_pi_swap`: for an integrable function and a finite refreshed
+  factor, the refresh pullback and almost every section through one coordinate are integrable, and
+  so is the partial integral over the other coordinates; for a probability factor it has the same
+  integral (the last is `TauCeti.integral_integral_update_pi` with the two integrals in the
+  opposite order).
 * `TauCeti.integral_mul_comp_eval_eq`: Fubini for a function times a function of one coordinate,
   integrated against the partial integrals over the other coordinates.
-* `TauCeti.integral_comp_eval_mul_comp_eval`: functions of two distinct coordinates factorise.
+* `TauCeti.integral_comp_eval_mul_comp_eval`: functions of two distinct coordinates factorise
+  when the other factors are probability measures.
 * `TauCeti.integral_pi_sum_mul`: Fubini over a sum of index types, for a product of a function of
   each block of coordinates.
 * `TauCeti.setIntegral_prod_le_exp_mul_pow`: the exponential-moment (Chernoff) bound for the
@@ -146,6 +149,54 @@ theorem integral_integral_update_pi {E : Type*} [NormedAddCommGroup E] [NormedSp
   refine (integral_prod _ hint).symm.trans ?_
   exact hmp.hasLaw.integral_comp hh.aestronglyMeasurable
 
+/-- The pullback `(y, a) ↦ T (update y i a)` of an integrable function `T` along the refresh of a
+finite coordinate is integrable: the refresh pushes `Measure.pi P ⊗ P i` forward to a finite
+multiple of `Measure.pi P` (`TauCeti.map_update_prod_pi`). -/
+theorem integrable_comp_update_prod (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
+    [IsFiniteMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
+    (hT : Integrable T (Measure.pi P)) :
+    Integrable (fun q : (∀ j, α j) × α i ↦ T (update q.1 i q.2)) ((Measure.pi P).prod (P i)) := by
+  refine Integrable.comp_measurable ?_ measurable_update'
+  rw [map_update_prod_pi]
+  exact hT.smul_measure (measure_ne_top _ _)
+
+/-- For an integrable function `T` on a product of σ-finite measures whose `i`-th factor is
+finite, almost every section `y ↦ T (update y i a)` is integrable. -/
+theorem ae_integrable_comp_update (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
+    [IsFiniteMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
+    (hT : Integrable T (Measure.pi P)) :
+    ∀ᵐ a ∂(P i), Integrable (fun y ↦ T (update y i a)) (Measure.pi P) :=
+  (integrable_comp_update_prod P i hT).prod_left_ae
+
+/-- For an integrable function `T` on a product of finite measures, almost every `x` has
+integrable sections `y ↦ T (update y i (x i))` through every coordinate `i`. -/
+theorem ae_forall_integrable_comp_update_eval (P : ∀ i, Measure (α i))
+    [∀ i, IsFiniteMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
+    (hT : Integrable T (Measure.pi P)) :
+    ∀ᵐ x ∂(Measure.pi P), ∀ i, Integrable (fun y ↦ T (update y i (x i))) (Measure.pi P) :=
+  ae_all_iff.2 fun i ↦ (Measure.quasiMeasurePreserving_eval P i).ae
+    (ae_integrable_comp_update P i hT)
+
+/-- The partial integral `a ↦ ∫ y, T (update y i a)` of an integrable function `T`, which
+integrates out every coordinate but the `i`-th, is integrable under a finite `P i`. -/
+theorem integrable_integral_update (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
+    [IsFiniteMeasure (P i)] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {T : (∀ i, α i) → E} (hT : Integrable T (Measure.pi P)) :
+    Integrable (fun a ↦ ∫ y, T (update y i a) ∂(Measure.pi P)) (P i) :=
+  (integrable_comp_update_prod P i hT).integral_prod_right
+
+/-- **The tower property for one coordinate.** Integrating the partial integral
+`a ↦ ∫ y, T (update y i a)` of an integrable `T` against a probability measure `P i` gives the
+integral of `T`. This is `TauCeti.integral_integral_update_pi` with the two integrals in the
+opposite order: there the inner integral is over the `i`-th coordinate, here it is over the
+others. -/
+theorem integral_integral_update_pi_swap (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)]
+    (i : ι) [IsProbabilityMeasure (P i)] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {T : (∀ i, α i) → E} (hT : Integrable T (Measure.pi P)) :
+    ∫ a, ∫ y, T (update y i a) ∂(Measure.pi P) ∂(P i) = ∫ x, T x ∂(Measure.pi P) :=
+  (integral_integral_swap (integrable_comp_update_prod P i hT)).symm.trans
+    (integral_integral_update_pi P i hT)
+
 /-- **Fubini against a function of one coordinate.** If `x ↦ T x * h (xᵢ)` is integrable under a
 product of σ-finite measures whose `i`-th factor is a probability measure, its integral is the
 integral under `P i` of `a ↦ (∫ y, T (update y i a) ∂(Measure.pi P)) * h a`. This partial
@@ -159,62 +210,36 @@ theorem integral_mul_comp_eval_eq {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measu
     (hTh : Integrable (fun x ↦ T x * h (x i)) (Measure.pi P)) :
     ∫ x, T x * h (x i) ∂(Measure.pi P) =
       ∫ a, (∫ y, T (update y i a) ∂(Measure.pi P)) * h a ∂(P i) := by
-  have hmp := measurePreserving_update_prod_pi P i
-  rw [← hmp.hasLaw.integral_comp hTh.aestronglyMeasurable,
-    integral_prod_symm _ (hmp.integrable_comp_of_integrable hTh)]
-  simp [integral_mul_const]
-
-/-- For an integrable function `T` on a product of σ-finite measures whose `i`-th factor is a
-probability measure, almost every section `y ↦ T (update y i a)` is integrable. -/
-theorem ae_integrable_comp_update (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
-    [IsProbabilityMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
-    (hT : Integrable T (Measure.pi P)) :
-    ∀ᵐ a ∂(P i), Integrable (fun y ↦ T (update y i a)) (Measure.pi P) :=
-  ((measurePreserving_update_prod_pi P i).integrable_comp_of_integrable hT).prod_left_ae
-
-/-- For an integrable function `T` on a product of probability measures, almost every `x` has
-integrable sections `y ↦ T (update y i (x i))` through every coordinate `i`. -/
-theorem ae_forall_integrable_comp_update_eval (P : ∀ i, Measure (α i))
-    [∀ i, IsProbabilityMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
-    (hT : Integrable T (Measure.pi P)) :
-    ∀ᵐ x ∂(Measure.pi P), ∀ i, Integrable (fun y ↦ T (update y i (x i))) (Measure.pi P) :=
-  ae_all_iff.2 fun i ↦ (measurePreserving_eval P i).quasiMeasurePreserving.ae
-    (ae_integrable_comp_update P i hT)
-
-/-- The partial integral `a ↦ ∫ y, T (update y i a)` of an integrable function `T`, which
-integrates out every coordinate but the `i`-th, is integrable under `P i`. -/
-theorem integrable_integral_update (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
-    [IsProbabilityMeasure (P i)] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {T : (∀ i, α i) → E} (hT : Integrable T (Measure.pi P)) :
-    Integrable (fun a ↦ ∫ y, T (update y i a) ∂(Measure.pi P)) (P i) :=
-  ((measurePreserving_update_prod_pi P i).integrable_comp_of_integrable hT).integral_prod_right
-
-/-- **The tower property for one coordinate.** Integrating the partial integral
-`a ↦ ∫ y, T (update y i a)` of an integrable `T` against `P i` gives the integral of `T`. This is
-`TauCeti.integral_integral_update_pi` with the two integrals in the opposite order: there the
-inner integral is over the `i`-th coordinate, here it is over the others. -/
-theorem integral_integral_update_pi_swap (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)]
-    (i : ι) [IsProbabilityMeasure (P i)] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {T : (∀ i, α i) → E} (hT : Integrable T (Measure.pi P)) :
-    ∫ a, ∫ y, T (update y i a) ∂(Measure.pi P) ∂(P i) = ∫ x, T x ∂(Measure.pi P) := by
-  have hmp := measurePreserving_update_prod_pi P i
-  rw [← hmp.hasLaw.integral_comp hT.aestronglyMeasurable,
-    integral_prod_symm _ (hmp.integrable_comp_of_integrable hT)]
-  rfl
+  rw [← integral_integral_update_pi_swap P i hTh]
+  simp only [update_self, integral_mul_const]
 
 omit [DecidableEq ι] in
-/-- **Factorization over two distinct coordinates.** For `j ≠ i` and a product of probability
-measures, the Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of the Bochner integrals of
-`u` under `P j` and of `v` under `P i`. Only a.e. strong measurability is assumed: when `u` or
-`v` is not integrable, both sides are `0`. For square-integrable `u` and `v`, for which the
-covariance is defined, it says that `u (Xⱼ)` and `v (Xᵢ)` are uncorrelated. -/
+/-- **Factorization over two distinct coordinates.** For `j ≠ i` and a product of σ-finite
+measures in which every factor other than the `j`-th and the `i`-th is a probability measure, the
+Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of the Bochner integrals of `u` under
+`P j` and of `v` under `P i`. No measurability is assumed: as in `MeasureTheory.integral_prod_mul`,
+both sides are `0` when `u` or `v` is not integrable. For square-integrable `u` and `v` under
+probability measures, it says that `u (Xⱼ)` and `v (Xᵢ)` are uncorrelated. -/
 theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measure (α i))
-    [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hji : j ≠ i) {u : α j → 𝕜} {v : α i → 𝕜}
-    (hu : AEStronglyMeasurable u (P j)) (hv : AEStronglyMeasurable v (P i)) :
+    [∀ i, SigmaFinite (P i)] {i j : ι} (hji : j ≠ i)
+    (hP : ∀ k, k ≠ j → k ≠ i → IsProbabilityMeasure (P k)) (u : α j → 𝕜) (v : α i → 𝕜) :
     ∫ x, u (x j) * v (x i) ∂(Measure.pi P) = (∫ a, u a ∂(P j)) * ∫ b, v b ∂(P i) := by
-  rw [← integral_prod_mul]
-  exact (measurePreserving_eval_pair P hji).hasLaw.integral_comp (f := fun z ↦ u z.1 * v z.2)
-    (hu.comp_fst.mul hv.comp_snd)
+  classical
+  -- Split off the `j`-th coordinate, then the `i`-th one from the rest.
+  let i' : {k // k ≠ j} := ⟨i, hji.symm⟩
+  have hj := (measurePreserving_piSplitAt P j).integral_comp'
+    (fun z ↦ u z.1 * v (z.2 i'))
+  simp only [MeasurableEquiv.piSplitAt_apply] at hj
+  rw [hj]
+  refine (integral_prod_mul (μ := P j) (ν := Measure.pi fun k : {k // k ≠ j} ↦ P k) u
+    fun r ↦ v (r i')).trans ?_
+  congr 1
+  have : ∀ k : {k' : {k // k ≠ j} // k' ≠ i'}, IsProbabilityMeasure (P k) := fun k ↦
+    hP _ k.val.property fun h ↦ k.property (Subtype.ext h)
+  have hi := (measurePreserving_piSplitAt (fun k : {k // k ≠ j} ↦ P k) i').integral_comp'
+    (fun z ↦ v z.1)
+  simp only [MeasurableEquiv.piSplitAt_apply] at hi
+  rw [hi, integral_fun_fst, probReal_univ, one_smul]
 
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}

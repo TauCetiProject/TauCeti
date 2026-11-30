@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Probability.Moments.Covariance
 
 /-!
 # The projection theorem for standardized statistics
@@ -54,10 +55,9 @@ theorem covariance_eq_variance_of_isProjection (hT : MemLp T 2 μ) (hS : MemLp S
     (horth : ∫ ω, (T ω - S ω) * S ω ∂μ = 0) (hconst : ∫ ω, (T ω - S ω) ∂μ = 0) :
     cov[T, S; μ] = Var[S; μ] := by
   have h : cov[T - S, S; μ] = 0 := by
-    have hD : Integrable (fun ω ↦ T ω - S ω) μ := (hT.sub hS).integrable one_le_two
-    have hDS : Integrable (fun ω ↦ (T ω - S ω) * S ω) μ := (hT.sub hS).integrable_mul hS
-    simp only [covariance, Pi.sub_apply, hconst, sub_zero, mul_sub]
-    rw [integral_sub hDS (hD.mul_const _), integral_mul_const, horth, hconst, zero_mul, sub_zero]
+    rw [covariance_eq_integral_mul_add ((hT.sub hS).integrable one_le_two)
+      (hS.integrable one_le_two) ((hT.sub hS).integrable_mul hS)]
+    simp only [Pi.mul_apply, Pi.sub_apply, horth, hconst, zero_mul, mul_zero, add_zero]
   rw [covariance_sub_left hT hS hS, covariance_self hS.aemeasurable] at h
   linarith
 
@@ -121,15 +121,17 @@ end Projection
 /-- **The projection theorem** (van der Vaart, Theorem 11.2). Let `Sₙ` be the projection of `Tₙ`
 onto a closed subspace of `L²` containing the constants, so that `Tₙ - Sₙ` is orthogonal to `Sₙ`
 and to `1`. If `Var Tₙ / Var Sₙ → 1`, then the standardized statistics are asymptotically
-equivalent: `E((Tₙ - E Tₙ)/sd Tₙ - (Sₙ - E Sₙ)/sd Sₙ)² → 0`. Only almost everywhere strong
+equivalent: `E((Tₙ - E Tₙ)/sd Tₙ - (Sₙ - E Sₙ)/sd Sₙ)² → 0`. The measurability and orthogonality
+hypotheses are needed only eventually along the filter, and only almost everywhere strong
 measurability of `Tₙ` and `Sₙ` is assumed: since the variance ratio tends to `1`, both variances
 are eventually nonzero, so both statistics are eventually square-integrable. -/
 theorem tendsto_integral_sq_standardized_sub_of_isProjection {κ : Type*} {l : Filter κ}
     {Ωn : κ → Type*} [∀ n, MeasurableSpace (Ωn n)] (μ : ∀ n, Measure (Ωn n))
     [∀ n, IsFiniteMeasure (μ n)] (T S : ∀ n, Ωn n → ℝ)
-    (hT : ∀ n, AEStronglyMeasurable (T n) (μ n)) (hS : ∀ n, AEStronglyMeasurable (S n) (μ n))
-    (horth : ∀ n, ∫ ω, (T n ω - S n ω) * S n ω ∂(μ n) = 0)
-    (hconst : ∀ n, ∫ ω, (T n ω - S n ω) ∂(μ n) = 0)
+    (hT : ∀ᶠ n in l, AEStronglyMeasurable (T n) (μ n))
+    (hS : ∀ᶠ n in l, AEStronglyMeasurable (S n) (μ n))
+    (horth : ∀ᶠ n in l, ∫ ω, (T n ω - S n ω) * S n ω ∂(μ n) = 0)
+    (hconst : ∀ᶠ n in l, ∫ ω, (T n ω - S n ω) ∂(μ n) = 0)
     (hvar : Tendsto (fun n ↦ Var[T n; μ n] / Var[S n; μ n]) l (𝓝 1)) :
     Tendsto (fun n ↦ ∫ ω, ((T n ω - ∫ ω', T n ω' ∂(μ n)) / Real.sqrt Var[T n; μ n] -
       (S n ω - ∫ ω', S n ω' ∂(μ n)) / Real.sqrt Var[S n; μ n]) ^ 2 ∂(μ n)) l (𝓝 0) := by
@@ -137,10 +139,10 @@ theorem tendsto_integral_sq_standardized_sub_of_isProjection {κ : Type*} {l : F
     have h := ((hvar.inv₀ one_ne_zero).sqrt.const_mul 2).const_sub 2
     simpa [inv_div] using h
   refine hlim.congr' ?_
-  filter_upwards [hvar.eventually_ne one_ne_zero] with n hn
+  filter_upwards [hvar.eventually_ne one_ne_zero, hT, hS, horth, hconst] with n hn hTn hSn hon hcn
   have hT0 : Var[T n; μ n] ≠ 0 := fun h ↦ hn (by simp [h])
   have hS0 : Var[S n; μ n] ≠ 0 := fun h ↦ hn (by simp [h])
-  exact (integral_sq_standardized_sub_of_isProjection (memLp_two_of_variance_ne_zero (hT n) hT0)
-    (hS n) (horth n) (hconst n) hS0).symm
+  exact (integral_sq_standardized_sub_of_isProjection (memLp_two_of_variance_ne_zero hTn hT0)
+    hSn hon hcn hS0).symm
 
 end TauCeti

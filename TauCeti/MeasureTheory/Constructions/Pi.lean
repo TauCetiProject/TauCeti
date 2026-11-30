@@ -105,7 +105,9 @@ product of a mixture of laws into products of its components.
   preserving;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
-* `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate refresh is measure preserving;
+* `TauCeti.map_update_prod_pi`, `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate
+  refresh scales the product measure by the total mass of the refreshed factor, and so is measure
+  preserving for a probability factor;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
@@ -298,15 +300,24 @@ theorem measurePreserving_piSplitAt (μ : ∀ i, Measure (α i)) [∀ i, SigmaFi
     (MeasurePreserving.id (Measure.pi fun j : {i : ι // i ≠ i₀} => μ j))).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· = i₀))
 
-/-- Resampling one probability coordinate of a product sample from an independent draw of that
-coordinate's law preserves the product measure. -/
-theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
-    (i : ι) [IsProbabilityMeasure (μ i)] :
-    MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
-      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
-  refine ⟨measurable_update', ?_⟩
-  refine (Measure.pi_eq fun s hs => ?_).symm
-  rw [Measure.map_apply measurable_update' (MeasurableSet.univ_pi hs)]
+/-- **Resampling one finite coordinate.** Overwriting the `i`-th coordinate of a product sample
+by an independent draw from `μ i` pushes `Measure.pi μ ⊗ μ i` forward to `μ i univ • Measure.pi μ`:
+the discarded old coordinate contributes its total mass. -/
+theorem map_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    [IsFiniteMeasure (μ i)] :
+    Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
+      ((Measure.pi μ).prod (μ i)) = μ i Set.univ • Measure.pi μ := by
+  rcases eq_zero_or_neZero (μ i) with h0 | h0
+  · simp [h0]
+  have hc : μ i Set.univ ≠ 0 := (NeZero.ne (μ i)) ∘ Measure.measure_univ_eq_zero.1
+  have hc' : μ i Set.univ ≠ ∞ := measure_ne_top _ _
+  -- Normalized by the total mass of `μ i`, the image measure is the product measure.
+  suffices h : Measure.pi μ = (μ i Set.univ)⁻¹ • Measure.map
+      (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) ((Measure.pi μ).prod (μ i)) by
+    conv_rhs => rw [h, smul_smul, ENNReal.mul_inv_cancel hc hc', one_smul]
+  refine Measure.pi_eq fun s hs => ?_
+  rw [smul_apply, smul_eq_mul,
+    Measure.map_apply measurable_update' (MeasurableSet.univ_pi hs)]
   have hpre : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) ⁻¹' (Set.univ.pi s) =
       (Set.univ.pi (Function.update s i Set.univ)) ×ˢ s i := by
     ext ⟨x, y⟩
@@ -328,8 +339,16 @@ theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, Si
   have h1 : ∏ j ∈ Finset.univ.erase i, μ j (Function.update s i Set.univ j) =
       ∏ j ∈ Finset.univ.erase i, μ j (s j) :=
     Finset.prod_congr rfl fun j hj => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [h1]
-  simp [mul_comm]
+  rw [h1, Function.update_self, ← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel hc hc', one_mul,
+    mul_comm]
+
+/-- Resampling one probability coordinate of a product sample from an independent draw of that
+coordinate's law preserves the product measure. -/
+theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) [IsProbabilityMeasure (μ i)] :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
+      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
+  ⟨measurable_update', by rw [map_update_prod_pi, measure_univ, one_smul]⟩
 
 /-- Overwriting the two distinct coordinates `a` and `b` of a product-distributed assignment by an
 independent pair leaves the product law unchanged. -/
