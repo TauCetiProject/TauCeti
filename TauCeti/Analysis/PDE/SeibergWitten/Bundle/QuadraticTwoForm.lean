@@ -39,7 +39,8 @@ this pair (`Orientation.HalfSpinModel.cliffordRestriction_map_toPositiveHalfSpin
 `Orientation.HalfSpinModel.quadraticTwoForm_toPositiveHalfSpinors_smul`), because `[s, z]` acts
 on the whole Clifford module by the unitary `z ρ(s)`, which intertwines Clifford multiplication
 with the rotation of `s` (`TauCeti.SeibergWitten.cliffordRestriction_map`,
-`TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsEquiv`).
+`TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsEquiv`). So is the real polarization
+`q'` of `q` (`Orientation.HalfSpinModel.quadraticTwoFormPolar_toPositiveHalfSpinors_smul`).
 
 The pointwise algebra of `C` and `q` then holds on every fibre: `C_x(q_x(ψ)) = Q₀(ψ)`, so
 `C_x(q_x(ψ)) ψ = (‖ψ‖² / 2) ψ`; `q_x(c ψ) = |c|² q_x(ψ)`, so `q_x` is invariant under unit
@@ -48,8 +49,10 @@ phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
 (`TauCeti.SpinCStructure.cliffordMul`).
 
-The self-dual subbundle of `⋀² E` for the orientation chosen by `s`, and the smoothness of `C_x`
-and `q_x` along smooth sections, are not constructed here.
+The self-dual subbundle of `⋀² E` for the orientation chosen by `s` is not constructed here. The
+smoothness of `C_x` and `q_x` along smooth sections is in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap` and
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothQuadraticTwoForm`.
 
 ## Main definitions
 
@@ -202,6 +205,22 @@ theorem quadraticTwoForm_toPositiveHalfSpinors_smul (g : SpinC)
     (toPositiveHalfSpinors o hQ b ρ hρ ψ)
   rw [hf] at h
   rw [he, h]
+
+/-- **`Spinᶜ` equivariance of the polarization of the quadratic two-form on the model
+half-spinors**: `q'(g • ψ, g • φ) = ⋀²π(g) q'(ψ, φ)`, where `π(g)` is the rotation of `V` by
+`g ∈ Spinᶜ(4)`. -/
+theorem quadraticTwoFormPolar_toPositiveHalfSpinors_smul (g : SpinC)
+    (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    (SeibergWitten.quadraticTwoFormPolar o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ (g • ψ))
+        (toPositiveHalfSpinors o hQ b ρ hρ (g • φ)) : ⋀[ℝ]^2 V) =
+      exteriorPower.map 2 (vectorRepresentation hQ b g)
+        (SeibergWitten.quadraticTwoFormPolar o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ)
+          (toPositiveHalfSpinors o hQ b ρ hρ φ)) := by
+  obtain ⟨f, U, ho, hU, hf, he⟩ := exists_intertwiner (o := o) (hρ := hρ) g
+  have h := SeibergWitten.quadraticTwoFormPolar_positiveHalfSpinorsEquiv ho hU hkl hkl
+    (toPositiveHalfSpinors o hQ b ρ hρ ψ) (toPositiveHalfSpinors o hQ b ρ hρ φ)
+  rw [hf] at h
+  rw [he, he, h]
 
 end Orientation.HalfSpinModel
 
