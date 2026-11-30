@@ -422,6 +422,25 @@ relative chains. -/
 noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainComplex C ℕ) :=
   (toSSetPair.obj P).chainComplexShortComplex R
 
+/-- The second map in the singular chain sequence of a pair is the quotient map from ambient
+to relative singular chains. -/
+@[simp]
+lemma singularChainComplexShortComplex_g :
+    (P.singularChainComplexShortComplex R).g = P.singularChainComplexπ R :=
+  rfl
+
+/-- For a pair defined by a subset, the first map in the singular chain sequence is
+ordinary singular pushforward along the subtype inclusion. -/
+@[simp]
+lemma ofSubset_singularChainComplexShortComplex_f (X : TopCat.{w}) (A : Set X) :
+    ((ofSubset (X := X) A).singularChainComplexShortComplex R).f =
+      ((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal A)) :=
+  -- Definitional by `toSSetPair_obj_hom`, `ofSubset_map` and
+  -- `TauCeti.singularChainComplexFunctor_obj_map`. The `rfl` proof keeps this a `dsimp` lemma,
+  -- which `simp` needs to apply it before reducing the short complex projection.
+  rfl
+
 section
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
@@ -431,6 +450,12 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
 lemma shortExact_singularChainComplexShortComplex :
     (P.singularChainComplexShortComplex R).ShortExact :=
   (toSSetPair.obj P).shortExact_chainComplexShortComplex R
+
+/-- The inclusion of the subspace of a pair induces a monomorphism of singular chains. -/
+instance mono_singularChainComplexFunctor_obj_map_map :
+    Mono (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map) := by
+  rw [TauCeti.singularChainComplexFunctor_obj_map, ← toSSetPair_obj_hom]
+  exact (P.shortExact_singularChainComplexShortComplex R).mono_f
 
 /-- The cokernel of the map of singular chains induced by the inclusion of the subspace of a pair
 `P` is the relative singular chain complex of `P`. The isomorphism is induced by the quotient map
