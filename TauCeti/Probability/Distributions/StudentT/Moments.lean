@@ -400,11 +400,8 @@ variable is integrable exactly when its degree is below the number of degrees of
 theorem integrable_abs_rpow_studentTMeasure_iff
     (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) (hq : -1 < q) :
     Integrable (fun ω ↦ |X ω| ^ q) P ↔ q < ν := by
-  have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ q) (studentTMeasure ν) := by
-    apply Measurable.aestronglyMeasurable
-    apply measurable_of_continuousOn_compl_singleton 0
-    intro x hx
-    exact (continuous_abs.continuousAt.rpow_const (.inl (abs_ne_zero.mpr hx))).continuousWithinAt
+  have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ q) (studentTMeasure ν) :=
+    (continuous_abs.measurable.pow_const q).aestronglyMeasurable
   simpa only [Function.comp_def] using
     (hX.integrable_comp_iff (f := fun x : ℝ ↦ |x| ^ q) hmeas).trans
       (TauCeti.Probability.integrable_abs_rpow_studentTMeasure_iff hν hq)
@@ -425,8 +422,7 @@ theorem memLp_natCast_studentTMeasure_iff (hX : HasLaw X (studentTMeasure ν) P)
     (hν : 0 < ν) (n : ℕ) :
     MemLp X n P ↔ (n : ℝ) < ν := by
   rw [← TauCeti.Probability.memLp_id_natCast_studentTMeasure_iff hν, ← hX.map_eq,
-    memLp_map_measure_iff aestronglyMeasurable_id hX.aemeasurable]
-  rfl
+    memLp_map_measure_iff aestronglyMeasurable_id hX.aemeasurable, Function.id_comp]
 
 /-- For positive degrees of freedom, a Student t random variable is integrable exactly when its
 number of degrees of freedom exceeds one. -/
