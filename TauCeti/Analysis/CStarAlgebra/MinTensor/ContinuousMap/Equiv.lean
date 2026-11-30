@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap
+public import TauCeti.Analysis.CStarAlgebra.MaxTensor.ContinuousMap
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.Topology.PartitionOfUnity
@@ -23,13 +24,13 @@ the algebraic tensor product is dense in `C(X, B)`, so the minimal tensor produc
   is close to `g(xᵢ)`;
 * `TauCeti.MinTensorProduct.continuousMapEquiv`: the star isomorphism
   `C(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C(X, B)`, `f ⊗ b ↦ (x ↦ f x • b)`, natural in `B` for unital star
-  homomorphisms (`TauCeti.MinTensorProduct.continuousMapEquiv_map_right`) and in `X` for
-  pullbacks along continuous maps (`TauCeti.MinTensorProduct.continuousMapEquiv_map_left`);
+  homomorphisms (`TauCeti.MinTensorProduct.continuousMapEquiv_comp_map_right`) and in `X` for
+  pullbacks along continuous maps (`TauCeti.MinTensorProduct.continuousMapEquiv_comp_map_left`);
 * `TauCeti.MinTensorProduct.continuousMapProdEquiv`: for compact Hausdorff `X`, `Y`, the star
-  isomorphism `C(X, ℂ) ⊗min C(Y, ℂ) ≃⋆ₐ[ℂ] C(X × Y, ℂ)`, `f ⊗ g ↦ ((x, y) ↦ f x * g y)`.
+  isomorphism `C(X, ℂ) ⊗min C(Y, ℂ) ≃⋆ₐ[ℂ] C(X × Y, ℂ)`, the extension of
+  `TauCeti.continuousMapTensorHom`, `f ⊗ g ↦ ((x, y) ↦ f x * g y)`.
 
-This is the concrete identification `C₀(X) ⊗min A ≅ C₀(X, A)` of CStarAlgebras C5.2 for compact
-`X` and unital `A`.
+This is the compact, unital case of `C₀(X) ⊗min A ≅ C₀(X, A)`.
 
 ## References
 
@@ -96,31 +97,6 @@ theorem denseRange_continuousMapSMulTensorHom :
 
 end Density
 
-/-- Currying `C(X × Y, ℂ) ≃⋆ₐ[ℂ] C(X, C(Y, ℂ))` as a star isomorphism, for compact Hausdorff `Y`.
--/
-@[expose] def continuousMapCurryStarAlgEquiv (X : Type u) (Y : Type v) [TopologicalSpace X]
-    [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] : C(X × Y, ℂ) ≃⋆ₐ[ℂ] C(X, C(Y, ℂ)) where
-  toFun := ContinuousMap.curry
-  invFun := ContinuousMap.uncurry
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' _ := rfl
-
-@[simp]
-theorem continuousMapCurryStarAlgEquiv_apply_apply {X : Type u} {Y : Type v} [TopologicalSpace X]
-    [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] (f : C(X × Y, ℂ)) (x : X) (y : Y) :
-    continuousMapCurryStarAlgEquiv X Y f x y = f (x, y) :=
-  rfl
-
-@[simp]
-theorem continuousMapCurryStarAlgEquiv_symm_apply {X : Type u} {Y : Type v} [TopologicalSpace X]
-    [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] (f : C(X, C(Y, ℂ))) (p : X × Y) :
-    (continuousMapCurryStarAlgEquiv X Y).symm f p = f p.1 p.2 :=
-  rfl
-
 namespace MinTensorProduct
 
 open CStarTensorProduct
@@ -159,39 +135,37 @@ theorem continuousMapEquiv_of_tmul_apply (f : C(X, ℂ)) (b : B) (x : X) :
 
 /-- **Naturality in `B`**: a unital star homomorphism on the right factor acts on `C(X, B)` by
 composition. -/
+theorem continuousMapEquiv_comp_map_right {B' : Type w} [CStarAlgebra B'] (ψ : B →⋆ₐ[ℂ] B') :
+    (continuousMapEquiv X B').toNonUnitalStarAlgHom.comp
+        (map (.id ℂ C(X, ℂ)) ψ.toNonUnitalStarAlgHom) =
+      (ContinuousMap.compStarAlgHom X ψ (map_continuous ψ)).toNonUnitalStarAlgHom.comp
+        (continuousMapEquiv X B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun f b ↦ by ext; simp [continuousMapSMulTensorHom_tmul_apply, map_smul]
+
+/-- Pointwise form of `TauCeti.MinTensorProduct.continuousMapEquiv_comp_map_right`. -/
 theorem continuousMapEquiv_map_right {B' : Type w} [CStarAlgebra B'] (ψ : B →⋆ₐ[ℂ] B')
     (u : MinTensorProduct C(X, ℂ) B) (x : X) :
     continuousMapEquiv X B' (map (.id ℂ C(X, ℂ)) ψ.toNonUnitalStarAlgHom u) x =
-      ψ (continuousMapEquiv X B u x) := by
-  refine induction_on u (isClosed_eq ?_ ?_) fun y ↦ ?_
-  · exact (continuous_eval_const x).comp
-      (continuous_continuousMapEquiv.comp (map_continuous _))
-  · exact (map_continuous ψ).comp ((continuous_eval_const x).comp continuous_continuousMapEquiv)
-  · rw [map_of, continuousMapEquiv_of, continuousMapEquiv_of]
-    induction y using TensorProduct.inductionOn with
-    | tmul f b =>
-      simp [continuousMapSMulTensorHom_tmul_apply, map_smul]
-    | add y z hy hz =>
-      simp only [map_add, ContinuousMap.add_apply] at hy hz ⊢
-      rw [hy, hz]
+      ψ (continuousMapEquiv X B u x) :=
+  DFunLike.congr_fun (DFunLike.congr_fun (continuousMapEquiv_comp_map_right ψ) u) x
 
 /-- **Naturality in `X`**: pulling back along a continuous map `φ : Y → X` on the left factor
 acts on `C(X, B)` by precomposition with `φ`. -/
+theorem continuousMapEquiv_comp_map_left {Y : Type w} [TopologicalSpace Y] [CompactSpace Y]
+    [T2Space Y] (φ : C(Y, X)) :
+    (continuousMapEquiv Y B).toNonUnitalStarAlgHom.comp
+        (map (ContinuousMap.compStarAlgHom' ℂ ℂ φ).toNonUnitalStarAlgHom (.id ℂ B)) =
+      (ContinuousMap.compStarAlgHom' ℂ B φ).toNonUnitalStarAlgHom.comp
+        (continuousMapEquiv X B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun f b ↦ by ext; simp [continuousMapSMulTensorHom_tmul_apply]
+
+/-- Pointwise form of `TauCeti.MinTensorProduct.continuousMapEquiv_comp_map_left`. -/
 theorem continuousMapEquiv_map_left {Y : Type w} [TopologicalSpace Y] [CompactSpace Y]
     [T2Space Y] (φ : C(Y, X)) (u : MinTensorProduct C(X, ℂ) B) (y : Y) :
     continuousMapEquiv Y B
         (map (ContinuousMap.compStarAlgHom' ℂ ℂ φ).toNonUnitalStarAlgHom (.id ℂ B) u) y =
-      continuousMapEquiv X B u (φ y) := by
-  refine induction_on u (isClosed_eq ?_ ?_) fun z ↦ ?_
-  · exact (continuous_eval_const y).comp
-      (continuous_continuousMapEquiv.comp (map_continuous _))
-  · exact (continuous_eval_const (φ y)).comp continuous_continuousMapEquiv
-  · rw [map_of, continuousMapEquiv_of, continuousMapEquiv_of]
-    induction z using TensorProduct.inductionOn with
-    | tmul f b => simp [continuousMapSMulTensorHom_tmul_apply]
-    | add z w hz hw =>
-      simp only [map_add, ContinuousMap.add_apply] at hz hw ⊢
-      rw [hz, hw]
+      continuousMapEquiv X B u (φ y) :=
+  DFunLike.congr_fun (DFunLike.congr_fun (continuousMapEquiv_comp_map_left φ) u) y
 
 end Equiv
 
@@ -200,18 +174,29 @@ section Prod
 variable (X : Type u) [TopologicalSpace X] [CompactSpace X] [T2Space X] (Y : Type v)
   [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
 
-/-- **`C(X) ⊗min C(Y) ≅ C(X × Y)`** for compact Hausdorff `X` and `Y`,
-`f ⊗ g ↦ ((x, y) ↦ f x * g y)`. -/
+/-- **`C(X) ⊗min C(Y) ≅ C(X × Y)`** for compact Hausdorff `X` and `Y`: the extension of
+`TauCeti.continuousMapTensorHom`, `f ⊗ g ↦ ((x, y) ↦ f x * g y)`. -/
 def continuousMapProdEquiv : MinTensorProduct C(X, ℂ) C(Y, ℂ) ≃⋆ₐ[ℂ] C(X × Y, ℂ) :=
-  (continuousMapEquiv X C(Y, ℂ)).trans (continuousMapCurryStarAlgEquiv X Y).symm
+  let f := continuousMapTensorHom ℂ X Y
+  have hn : ∀ z, ‖f z‖ = minCStarTensorNorm C(X, ℂ) C(Y, ℂ) z := fun z ↦ by
+    rw [minCStarTensorNorm_apply, minTensorNorm_continuousMap]
+  .ofBijective (extend f fun z ↦ (hn z).le)
+    ⟨extend_injective f hn, extend_surjective f _ denseRange_continuousMapTensorHom⟩
 
 variable {X Y}
 
+/-- On the algebraic tensor product, `TauCeti.MinTensorProduct.continuousMapProdEquiv` is
+`TauCeti.continuousMapTensorHom`. -/
 @[simp]
+theorem continuousMapProdEquiv_of (z : C(X, ℂ) ⊗[ℂ] C(Y, ℂ)) :
+    continuousMapProdEquiv X Y (of (minCStarTensorNorm C(X, ℂ) C(Y, ℂ)) z) =
+      continuousMapTensorHom ℂ X Y z :=
+  extend_of (continuousMapTensorHom ℂ X Y) _ z
+
 theorem continuousMapProdEquiv_of_tmul_apply (f : C(X, ℂ)) (g : C(Y, ℂ)) (p : X × Y) :
     continuousMapProdEquiv X Y (of (minCStarTensorNorm C(X, ℂ) C(Y, ℂ)) (f ⊗ₜ g)) p =
       f p.1 * g p.2 := by
-  simp [continuousMapProdEquiv]
+  rw [continuousMapProdEquiv_of, continuousMapTensorHom_tmul_apply]
 
 end Prod
 
