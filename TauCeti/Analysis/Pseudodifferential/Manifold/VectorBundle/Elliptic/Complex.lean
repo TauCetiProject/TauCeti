@@ -11,7 +11,8 @@ import TauCeti.Analysis.InnerProductSpace.HodgeLaplacian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Laplacians of elliptic complexes of pseudodifferential operators between bundles
@@ -37,9 +38,9 @@ file relates its ellipticity to the exactness of the symbol sequence.
 (`TauCeti.comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`), with principal symbol
 `σ(P) σ(P') + σ(Q') σ(Q)` (`TauCeti.sectionClassicalPrincipalSymbol_comp_add_comp`). Since the
 principal symbol of a formal adjoint is the adjoint of the principal symbol
-(`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`), at every covector
-`ξ ∈ T*ₓM` the principal symbol of `Δ` is the Laplacian `a a† + b† b` of the real-linear maps
-`a = σ_m(P)(x, ξ) : E_x → F_x` and `b = σ_m(Q)(x, ξ) : F_x → G_x` between the fibres.
+(`TauCeti.restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint`), at every
+covector `ξ ∈ T*ₓM` the principal symbol of `Δ` is the Laplacian `a a† + b† b` of the real-linear
+maps `a = σ_m(P)(x, ξ) : E_x → F_x` and `b = σ_m(Q)(x, ξ) : F_x → G_x` between the fibres.
 
 **Ellipticity.** The fibrewise linear algebra of `TauCeti.Analysis.InnerProductSpace.HodgeLaplacian`
 then gives:
@@ -53,7 +54,7 @@ then gives:
   (`TauCeti.isSectionClassicalElliptic_comp_add_comp_iff`).
 
 **Harmonic sections.** On a compact manifold the smooth sections killed by `Δ` are those killed by
-`P'` and by `Q` (`TauCeti.ker_comp_add_comp_eq_inf_ker`), since
+`P'` and by `Q` (`LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`), since
 `∫ ⟪Δ u, u⟫ dμ = ∫ ‖P' u‖² dμ + ∫ ‖Q u‖² dμ`. For an elliptic complex these **harmonic sections**
 form a finite-dimensional space (`TauCeti.finiteDimensional_ker_inf_ker_of_exact`), as for the
 kernel of any elliptic operator on a compact manifold. Identifying them with the cohomology
@@ -78,7 +79,6 @@ statement, for homogeneous symbols, is `TauCeti.HomogeneousSymbol.isElliptic_hod
   `TauCeti.isSectionClassicalEllipticAt_comp_add_comp_iff`,
   `TauCeti.isSectionClassicalElliptic_comp_add_comp_iff`: for a complex, the Laplacian is elliptic
   exactly when the symbol sequence is exact at every nonzero covector.
-* `TauCeti.ker_comp_add_comp_eq_inf_ker`: on a compact manifold, `ker Δ = ker P' ⊓ ker Q`.
 * `TauCeti.finiteDimensional_ker_inf_ker_of_exact`: the harmonic sections of an elliptic complex
   on a compact manifold form a finite-dimensional space.
 
@@ -178,18 +178,6 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_zero_of_mem {m' : ℝ}
 
 end PrincipalSymbol
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The fibres of a complex vector bundle with finite-dimensional model fibre are
-finite-dimensional real vector spaces. -/
-private theorem finiteDimensional_real_fiber {V₀ : Type*} [NormedAddCommGroup V₀]
-    [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀] {E₀ : M → Type*}
-    [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, AddCommGroup (E₀ x)] [∀ x, Module ℝ (E₀ x)]
-    [∀ x, Module ℂ (E₀ x)] [∀ x, IsScalarTower ℝ ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
-    [FiberBundle V₀ E₀] [VectorBundle ℂ V₀ E₀] (x : M) : FiniteDimensional ℝ (E₀ x) :=
-  have := ((trivializationAt V₀ E₀ x).continuousLinearEquivAt ℂ x
-    (FiberBundle.mem_baseSet_trivializationAt V₀ E₀ x)).toLinearEquiv.symm.finiteDimensional
-  Module.Finite.trans ℂ (E₀ x)
-
 /-! ### Ellipticity of the Laplacian -/
 
 section Elliptic
@@ -220,20 +208,11 @@ private theorem coe_sectionClassicalPrincipalSymbol_comp_add_comp
     hPP'
   have hQ' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hF hG hQ hQ's
     hQQ'
-  -- The principal symbols of the formal adjoints are the adjoints for the fibre inner products.
-  have hadjP : (sectionClassicalPrincipalSymbol m P' x ξ).restrictScalars ℝ =
-      ((sectionClassicalPrincipalSymbol m P x ξ).restrictScalars ℝ).adjoint :=
-    (LinearMap.eq_adjoint_iff _ _).2 fun w u ↦ by
-      simpa [real_inner_comm] using
-        (inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ hE hF hP hP's hPP' x ξ u
-          w).symm
-  have hadjQ : (sectionClassicalPrincipalSymbol m Q' x ξ).restrictScalars ℝ =
-      ((sectionClassicalPrincipalSymbol m Q x ξ).restrictScalars ℝ).adjoint :=
-    (LinearMap.eq_adjoint_iff _ _).2 fun w u ↦ by
-      simpa [real_inner_comm] using
-        (inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ hF hG hQ hQ's hQQ' x ξ u
-          w).symm
-  rw [sectionClassicalPrincipalSymbol_comp_add_comp hP hP' hQ hQ', ← hadjP, ← hadjQ]
+  rw [sectionClassicalPrincipalSymbol_comp_add_comp hP hP' hQ hQ',
+    ← restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint hμ hE hF hP hP's
+      hPP' x ξ,
+    ← restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint hμ hF hG hQ hQ's
+      hQQ' x ξ]
   ext v
   simp
 
@@ -257,9 +236,9 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_of_exact
       Function.Exact (sectionClassicalPrincipalSymbol m P x ξ)
         (sectionClassicalPrincipalSymbol m Q x ξ)) :
     IsSectionClassicalEllipticAt (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q) x := by
-  have := finiteDimensional_real_fiber (V₀ := V) (E₀ := E) x
-  have := finiteDimensional_real_fiber (V₀ := W) (E₀ := F) x
-  have := finiteDimensional_real_fiber (V₀ := U) (E₀ := G) x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ V E ℝ x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ W F ℝ x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ U G ℝ x
   refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
   rw [coe_sectionClassicalPrincipalSymbol_comp_add_comp hμ hE hF hG hP hQ hP's hQ's hPP' hQQ' ξ]
   exact LinearMap.bijective_comp_adjoint_add_adjoint_comp_of_exact (hexact ξ hξ)
@@ -284,9 +263,9 @@ theorem exact_of_isSectionClassicalEllipticAt_comp_add_comp
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Exact (sectionClassicalPrincipalSymbol m P x ξ)
       (sectionClassicalPrincipalSymbol m Q x ξ) := by
-  have := finiteDimensional_real_fiber (V₀ := V) (E₀ := E) x
-  have := finiteDimensional_real_fiber (V₀ := W) (E₀ := F) x
-  have := finiteDimensional_real_fiber (V₀ := U) (E₀ := G) x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ V E ℝ x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ W F ℝ x
+  have := VectorBundle.finiteDimensional_of_isScalarTower ℂ U G ℝ x
   have hba : (sectionClassicalPrincipalSymbol m Q x ξ).restrictScalars ℝ ∘ₗ
       (sectionClassicalPrincipalSymbol m P x ξ).restrictScalars ℝ = 0 := by
     rw [two_mul] at hQP
@@ -349,78 +328,8 @@ end Elliptic
 
 section Harmonic
 
-variable [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M}
-  [IsFiniteMeasure μ]
+variable [CompactSpace M] [MeasurableSpace M] {μ : Measure M} [IsFiniteMeasure μ]
 
-section Helpers
-
-variable {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] {E₀ : M → Type*}
-  [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
-  [∀ x, InnerProductSpace ℝ (E₀ x)] [FiberBundle V₀ E₀] [VectorBundle ℝ V₀ E₀]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V₀ E₀]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] in
-/-- The pointwise inner product of two smooth sections of a smooth Riemannian bundle is
-continuous. -/
-private theorem continuous_inner_section (s t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) :
-    Continuous fun x ↦ ⟪s x, t x⟫ :=
-  (ContMDiffSection.innerSection t s).contMDiff.continuous.congr
-    (ContMDiffSection.innerSection_apply t s)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- On a compact manifold, the pointwise inner product of two smooth sections of a smooth
-Riemannian bundle is integrable for a finite measure. -/
-private theorem integrable_inner_section (s t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) :
-    Integrable (fun x ↦ ⟪s x, t x⟫) μ :=
-  (continuous_inner_section s t).integrable_of_hasCompactSupport (.of_compactSpace _)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- A smooth section `s` of a smooth Riemannian bundle over a compact manifold with
-`∫ ‖s‖² dμ = 0`, for a finite measure positive on nonempty open sets, vanishes. -/
-private theorem eq_zero_of_integral_inner_self_eq_zero [μ.IsOpenPosMeasure]
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} (h : ∫ x, ⟪s x, s x⟫ ∂μ = 0) : s = 0 := by
-  ext x
-  by_contra hx
-  exact ((continuous_inner_section s s).integral_pos_of_hasCompactSupport_nonneg_ne_zero
-    (μ := μ) (x := x) (.of_compactSpace _) (fun _ ↦ real_inner_self_nonneg)
-    (by simpa using hx)).ne' h
-
-end Helpers
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ U]
-  [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Harmonic sections.** Let `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)` be linear operators on the
-smooth sections of Riemannian bundles over a compact manifold, with formal adjoints `P'` and `Q'`
-for a finite measure `μ` positive on nonempty open sets. Then the smooth sections killed by the
-Laplacian `P P' + Q' Q` are those killed by both `P'` and `Q`, since
-`∫ ⟪(P P' + Q' Q) u, u⟫ dμ = ∫ ‖P' u‖² dμ + ∫ ‖Q u‖² dμ`. -/
-theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure]
-    (hPP' : (P.restrictScalars ℝ).IsFormalAdjoint (P'.restrictScalars ℝ) μ)
-    (hQQ' : (Q.restrictScalars ℝ).IsFormalAdjoint (Q'.restrictScalars ℝ) μ) :
-    LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q) = LinearMap.ker P' ⊓ LinearMap.ker Q := by
-  ext u
-  simp only [LinearMap.mem_ker, Submodule.mem_inf, LinearMap.add_apply, LinearMap.comp_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
-  -- Every section has compact support, so the adjoint identities give
-  -- `∫ ⟪P P' u, u⟫ = ∫ ‖P' u‖²` and `∫ ⟪Q' Q u, u⟫ = ∫ ‖Q u‖²`.
-  have h₁ : ∫ x, ⟪P (P' u) x, u x⟫ ∂μ = ∫ x, ⟪P' u x, P' u x⟫ ∂μ :=
-    LinearMap.isFormalAdjoint_iff.1 hPP' (P' u) u (.inl (P' u).isClosed_tsupport.isCompact)
-  have h₂ : ∫ x, ⟪Q' (Q u) x, u x⟫ ∂μ = ∫ x, ⟪Q u x, Q u x⟫ ∂μ := by
-    simpa only [real_inner_comm (u _), LinearMap.restrictScalars_apply] using
-      (LinearMap.isFormalAdjoint_iff.1 hQQ' u (Q u) (.inl u.isClosed_tsupport.isCompact)).symm
-  have h0 : ∫ x, ⟪P' u x, P' u x⟫ ∂μ + ∫ x, ⟪Q u x, Q u x⟫ ∂μ = 0 := by
-    rw [← h₁, ← h₂, ← integral_add (integrable_inner_section _ _) (integrable_inner_section _ _)]
-    refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
-    simpa [inner_add_left] using congr(⟪$h x, u x⟫)
-  have hP'u : 0 ≤ ∫ x, ⟪P' u x, P' u x⟫ ∂μ := integral_nonneg fun _ ↦ real_inner_self_nonneg
-  have hQu : 0 ≤ ∫ x, ⟪Q u x, Q u x⟫ ∂μ := integral_nonneg fun _ ↦ real_inner_self_nonneg
-  exact ⟨eq_zero_of_integral_inner_self_eq_zero (by linarith),
-    eq_zero_of_integral_inner_self_eq_zero (by linarith)⟩
-
-omit [OpensMeasurableSpace M] in
 /-- **The harmonic sections of an elliptic complex are finite-dimensional.** Let `M` be a compact
 manifold, `μ` a finite measure on `M` with a smooth positive density, and
 `P : Γ(E) → Γ(F)`, `Q : Γ(F) → Γ(G)` classical pseudodifferential operators of order `m` with formal
@@ -428,7 +337,7 @@ adjoints `P'` and `Q'`, for fibre inner products invariant under multiplication 
 symbol sequence `σ_m(P)(x, ξ)`, `σ_m(Q)(x, ξ)` is exact at every nonzero covector, then the
 smooth sections `u` with `P' u = 0` and `Q u = 0` form a finite-dimensional complex vector space:
 they are the kernel of the elliptic Laplacian `P P' + Q' Q`
-(`TauCeti.ker_comp_add_comp_eq_inf_ker`). -/
+(`LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`). -/
 theorem finiteDimensional_ker_inf_ker_of_exact [BorelSpace M]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
@@ -443,6 +352,12 @@ theorem finiteDimensional_ker_inf_ker_of_exact [BorelSpace M]
         (sectionClassicalPrincipalSymbol m Q x ξ)) :
     FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := U) (V := G)
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
     (.of_compactSpace P') hPP'
   have hQ' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hF hG hQ
@@ -456,7 +371,10 @@ theorem finiteDimensional_ker_inf_ker_of_exact [BorelSpace M]
     hΔe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hΔ
   have := finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
     (hR 1).2 (by norm_num)
-  rwa [ker_comp_add_comp_eq_inf_ker hPP' hQQ'] at this
+  -- The kernels of the Laplacian and of `P'` and `Q` are those of their real restrictions.
+  have hker : LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q) = LinearMap.ker P' ⊓ LinearMap.ker Q :=
+    SetLike.ext fun u ↦ by simpa using SetLike.ext_iff.1 (hPP'.ker_comp_add_comp_eq_inf_ker hQQ') u
+  rwa [hker] at this
 
 end Harmonic
 
