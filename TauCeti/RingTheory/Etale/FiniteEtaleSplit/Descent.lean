@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Colimit.Ring.Basic
 public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 public import TauCeti.RingTheory.Idempotents.DirectLimit
 
@@ -48,16 +49,23 @@ theorem exists_isTotallySplit_algEquiv_tensorProduct (T : Type*) [CommRing T]
           _root_.Ring.DirectLimit G (f · · ·) ⊗[G j] Tj) := by
   have : Nonempty ι := ⟨i⟩
   obtain ⟨m, e, he, ⟨φ⟩⟩ := TauCeti.Algebra.isTotallySplit_iff.mp hT
-  obtain ⟨j, hij, e', he', hmap⟩ := exists_ge_forall_isIdempotentElem_eq e he i
+  let ρ := ringEquiv G f
+  obtain ⟨j, hij, e', he', hmap'⟩ :=
+    TauCeti.DirectLimit.exists_ge_forall_isIdempotentElem_eq
+      (f := f) (ρ ∘ e) (fun k ↦ (he k).map ρ) i
+  have hmap (k : Fin m) : of G (f · · ·) j (e' k) = e k := by
+    apply ρ.injective
+    simpa only [ρ, ringEquiv_of, Function.comp_apply] using hmap' k
   let Tj := (k : Fin m) → G j ⧸ Ideal.span {1 - e' k}
   let := (of G (f · · ·) j).toAlgebra
   have hTj : TauCeti.Algebra.IsTotallySplit (G j) Tj :=
     TauCeti.Algebra.IsTotallySplit.of_algEquiv_pi e' he' (AlgEquiv.refl : Tj ≃ₐ[G j] Tj)
   let ψ : _root_.Ring.DirectLimit G (f · · ·) ⊗[G j] Tj ≃ₐ[_root_.Ring.DirectLimit G (f · · ·)]
       ((k : Fin m) → _root_.Ring.DirectLimit G (f · · ·) ⧸ Ideal.span {1 - e k}) :=
-    (TauCeti.Algebra.IsTotallySplit.tensorPiQuotEquiv _ e').trans <|
+    (TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv _
+      (fun k ↦ Ideal.span {1 - e' k})).trans <|
       AlgEquiv.piCongrRight fun k ↦ Ideal.quotientEquivAlgOfEq _ (by
-        simp [RingHom.algebraMap_toAlgebra, hmap])
+        simp [Ideal.map_span, RingHom.algebraMap_toAlgebra, hmap])
   exact ⟨j, hij, Tj, inferInstance, inferInstance, hTj, ⟨φ.trans ψ.symm⟩⟩
 
 end TauCeti.Ring.DirectLimit

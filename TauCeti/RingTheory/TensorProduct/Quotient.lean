@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
@@ -224,3 +225,16 @@ theorem quotientTensorQuotientEquivSum_symm_mk_rename_inr (I : Ideal (MvPolynomi
 end QuotientSum
 
 end MvPolynomial
+
+namespace TauCeti.Algebra.TensorProduct
+
+/-- Base change of a finite product of quotient rings is the product of the quotients by the
+extended ideals. -/
+noncomputable def tensorPiQuotEquiv {R : Type*} [CommRing R]
+    (S : Type*) [CommRing S] [Algebra R S] {ι : Type*} [Fintype ι] (I : ι → Ideal R) :
+    S ⊗[R] ((k : ι) → R ⧸ I k) ≃ₐ[S] ((k : ι) → S ⧸ (I k).map (algebraMap R S)) := by
+  classical
+  exact (_root_.Algebra.TensorProduct.piRight R S S _).trans <| AlgEquiv.piCongrRight fun k ↦
+    (_root_.Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (I k)).symm
+
+end TauCeti.Algebra.TensorProduct
