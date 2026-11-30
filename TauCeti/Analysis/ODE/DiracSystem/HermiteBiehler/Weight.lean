@@ -15,9 +15,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 /-!
 # Evolution of the real Dirac spectral weights
 
-For each Dirac Hermite–Biehler function, the change in the inverse squared
-modulus between two nonnegative times is the integral of its real-axis time
-derivative. This gives the weight variation used in the isometric de Branges chain.
+For each Dirac Hermite–Biehler function `E(t, ·)`, the inverse squared modulus
+`|E(t, x)|⁻²` at a real spectral parameter `x` is the weight on the real line that defines
+the norm of the de Branges space of `E(t, ·)`. We show that its change between two
+nonnegative times `s` and `t` is `-2 ∫_s^t Re(q(r) / E(r, x)²) dr`, which gives the variation
+of this weight in `t`.
 
 ## References
 
@@ -36,20 +38,27 @@ private theorem hasDerivAt_inv_norm_sq_of_dirac {E : ℝ → ℂ} {r x : ℝ} {q
     (hE : E r ≠ 0)
     (h : HasDerivAt E (-I * x * E r + q * conj (E r)) r) :
     HasDerivAt (fun s ↦ (‖E s‖ ^ 2)⁻¹) (-2 * (q / E r ^ 2).re) r := by
-  have hh := h.norm_sq.inv (pow_ne_zero _ (norm_ne_zero_iff.mpr hE))
-  convert hh using 1
-  rw [real_inner_eq_re_inner, RCLike.inner_apply, div_re,
-    pow_two (E r), normSq_mul, normSq_eq_norm_sq]
-  simp only [RCLike.re_to_complex, pow_two, add_re, mul_re, conj_re, conj_im, I_re, I_im,
-    ofReal_re, ofReal_im, neg_re, neg_im]
-  field_simp [norm_ne_zero_iff.mpr hE]
-  simp only [pow_two, add_im, mul_im, conj_re, conj_im, I_re, I_im, ofReal_re, ofReal_im, neg_im,
-    mul_re]
-  ring
+  -- Since `conj (E r) = ‖E r‖ ^ 2 / E r`, pairing the derivative with `E r` turns the
+  -- `-I * x` term into a purely imaginary number and the potential term into
+  -- `‖E r‖ ^ 4 * (q / E r ^ 2)`.
+  have hc : conj (E r) = (‖E r‖ ^ 2 : ℝ) / E r := by
+    rw [eq_div_iff hE, mul_comm, mul_conj', ofReal_pow]
+  have hpair : (-I * x * E r + q * conj (E r)) * conj (E r) =
+      (x * ‖E r‖ ^ 2 : ℝ) * -I + (‖E r‖ ^ 4 : ℝ) * (q / E r ^ 2) := by
+    rw [hc]
+    push_cast
+    field_simp
+  have key : ⟪E r, -I * x * E r + q * conj (E r)⟫_ℝ = ‖E r‖ ^ 4 * (q / E r ^ 2).re := by
+    rw [real_inner_eq_re_inner, RCLike.inner_apply, RCLike.re_to_complex, hpair, add_re,
+      re_ofReal_mul, re_ofReal_mul]
+    simp
+  convert h.norm_sq.inv (pow_ne_zero _ (norm_ne_zero_iff.mpr hE)) using 1
+  rw [key]
+  field_simp
 
-
-/-- The change in the inverse square modulus of the Neumann Dirac denominator on a time
-interval is the integral of its real-axis derivative. -/
+/-- For the (Neumann) Hermite–Biehler function `E = diracHermiteBiehler q` and a real spectral
+parameter `x`, the change in `|E(·, x)|⁻²` between times `s` and `t` is the oriented integral
+of its time derivative `-2 Re(q / E²)`. -/
 theorem inv_norm_sq_diracHermiteBiehler_sub_eq_integral
     {q : ℝ → ℂ} {s t : ℝ} (hq : LocallyIntegrableOn q (Ici 0)) (hs : 0 ≤ s) (ht : 0 ≤ t)
     (x : ℝ) :
@@ -78,8 +87,9 @@ theorem inv_norm_sq_diracHermiteBiehler_sub_eq_integral
   exact hasDerivAt_inv_norm_sq_of_dirac
     (diracHermiteBiehler_ne_zero hq hr'.1.le (by simp)) (hr hr')
 
-/-- The inverse square modulus of the Dirichlet Dirac denominator has the same integrated
-real-axis derivative law as the Neumann denominator. -/
+/-- For the Dirichlet Hermite–Biehler function `E~ = diracHermiteBiehlerDirichlet q` and a real
+spectral parameter `x`, the change in `|E~(·, x)|⁻²` between times `s` and `t` is the oriented
+integral of `-2 Re(q / E~²)`, the same law as for `diracHermiteBiehler`. -/
 theorem inv_norm_sq_diracHermiteBiehlerDirichlet_sub_eq_integral
     {q : ℝ → ℂ} {s t : ℝ} (hq : LocallyIntegrableOn q (Ici 0)) (hs : 0 ≤ s) (ht : 0 ≤ t)
     (x : ℝ) :
