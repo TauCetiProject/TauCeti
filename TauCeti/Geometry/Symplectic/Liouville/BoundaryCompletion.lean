@@ -1,0 +1,584 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Collar
+public import TauCeti.Geometry.Symplectic.Liouville.GluedCompletion
+import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Continuous
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Interior
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.Gluing.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
+import TauCeti.Geometry.Symplectic.Liouville.Collar.Basic
+
+/-!
+# The completion of a Liouville domain with boundary
+
+Let `W` be a compact Hausdorff manifold with boundary, modelled on the half-space `𝓡∂ (n + 1)`,
+with a one-form `α` whose exterior derivative is nondegenerate, and let `Z` be its Liouville field,
+`ι_Z dα = α`, pointing outward along `∂W`. This is an abstract Liouville domain, not a subset of
+a given ambient manifold. Its **completion** `W ∪ ([0, ∞) × ∂W)` attaches the cylindrical end
+along the boundary, with the form `eᵗ β` on `ℝ × ∂W` for a one-form `β` on `∂W`. This file
+constructs it (`TauCeti.IsOutwardPointingField.exists_isLiouvilleCompletion`): there are a smooth
+manifold `M`, a one-form `θ` on `M` and a smooth map `j : W → M`, a closed embedding, that is a
+local diffeomorphism on the interior of `W` and pulls `θ` back to `α` there, such that the image of
+`W` is a Liouville domain in `M` with completion `M` in the sense of
+`TauCeti.IsLiouvilleCompletion`.
+
+The construction glues the interior of `W` and the cylinder `ℝ × ∂W` along the backward flow
+collar `Φ (t, s) = φ_t (s)`, `t < 0`, of `Z`
+(`TauCeti.IsOutwardPointingField.exists_partialDiffeomorph_backwardFlow`), and applies
+`PartialDiffeomorph.isLiouvilleCompletion_glueForm`. Two steps feed it.
+
+* **The collar is a Liouville collar.** The restriction of `Z` to the interior is the Liouville
+  field of the restriction of `α` (`TauCeti.interior_restrictInterior_mextDeriv_mpullback`). Flowing
+  for time `t + 1` from the slice `Φ (-1, ·)` gives the collar at time `t`
+  (`TauCeti.IsOutwardPointingField.flowOf_restrictInterior`), and the local Liouville flow out of a
+  hypersurface pulls `α` back to a symplectization form
+  (`TauCeti.mpullback_flowOf_comp_apply_eq_symplectization`). So `Φ` pulls `α` back to `eᵗ β`
+  with `β = e · Φ (-1, ·)^* α`, the time shift by `1` being the lift
+  `TauCeti.symplectizationLift` of the identity.
+* **A change of model.** The gluing needs both pieces modelled on `ℝ × ℝⁿ`, while the interior of
+  `W` has its charts in `ℝⁿ⁺¹`. Following every chart with a linear isomorphism `ℝⁿ⁺¹ ≃ ℝ × ℝⁿ`
+  (`Homeomorph.chartedSpaceComp`) gives the required charts, for which the identity of the
+  interior is a diffeomorphism (`Diffeomorph.chartedSpaceCompDiffeomorph`).
+
+The map `j` sends an interior point to itself and a boundary point `s` to the point `(0, s)` of the
+cylinder. Its image is the complement of the open end `(0, ∞) × ∂W`. It is continuous, and smooth,
+at a boundary point because, read through the forward flow-out `(s, u) ↦ φ_{-u} (s)` of the
+boundary (`TauCeti.IsOutwardPointingField.isLocalDiffeomorphAt_flowOut_zero`), it is the map
+`(s, u) ↦ (-u, s)` into the cylinder. Being injective on the compact `W`, it is a closed
+embedding into the Hausdorff gluing (`TauCeti.IsOutwardPointingField.t2Space_glueData`).
+
+## Main results
+
+* `TauCeti.interior_restrictInterior_mextDeriv_mpullback`: on a manifold with corners, the
+  restriction of the Liouville field of `α` to the interior is the Liouville field of the
+  restriction of `α`.
+* `TauCeti.IsOutwardPointingField.exists_isLiouvilleCompletion`: a compact manifold with boundary
+  carrying a one-form with nondegenerate differential, whose Liouville field points outward along
+  the boundary, embeds as a Liouville domain into a completion.
+
+## References
+
+* P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
+  §2(a) (the completion of a Liouville domain).
+* K. Cieliebak, Y. Eliashberg, *From Stein to Weinstein and Back*, AMS Colloquium Publications 59,
+  2012, Section 11.1 (Liouville domains and their completions).
+-/
+
+public section
+
+open Function Set Filter Manifold OpenPartialHomeomorph Topology
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+universe u
+
+/-! ### The Liouville field on the interior -/
+
+section Interior
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {Z : (x : M) → TangentSpace I x} {α : SmoothForm I M ℝ 1}
+
+/-- **The Liouville field restricts to the interior.** If `Z` is the Liouville field of `α`,
+`ι_Z dα = α`, on a manifold with corners `M`, then the restriction of `Z` to the interior of `M`
+is the Liouville field of the restriction of `α`. -/
+theorem interior_restrictInterior_mextDeriv_mpullback
+    (hZα : RoughForm.interior Z (mextDeriv α.val) = α.val) :
+    RoughForm.interior (I.restrictInterior Z)
+        (mextDeriv (SmoothForm.mpullback Subtype.val I.contMDiff_subtypeVal_interior α).val) =
+      (SmoothForm.mpullback Subtype.val I.contMDiff_subtypeVal_interior α).val := by
+  have hα : IsSmoothBundleForm (I := I) (F := ℝ) (V := Bundle.Trivial M ℝ) 1 α.val :=
+    (isSmoothBundleForm_def 1 α.val).mpr (α.contMDiff.of_le (by simp))
+  rw [SmoothForm.coe_mpullback, ← mpullback_mextDeriv (I.contMDiff_subtypeVal_interior (n := 2)) hα,
+    ← mpullback_interior _ _ Z _ fun x ↦ by
+      rw [ModelWithCorners.mfderiv_subtypeVal_interior, ModelWithCorners.restrictInterior_apply]
+      exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := E) _,
+    hZα]
+
+end Interior
+
+/-! ### Changing the model of the interior -/
+
+/-- A diffeomorphism from `ℝⁿ⁺¹` onto the model `ℝ × ℝⁿ` of a cylinder over an `n`-manifold. -/
+private noncomputable def cylinderModelDiffeomorph (n : ℕ) :
+    EuclideanSpace ℝ (Fin (n + 1)) ≃ₘ^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))), 𝓘(ℝ).prod (𝓡 n)⟯
+      ModelProd ℝ (EuclideanSpace ℝ (Fin n)) :=
+  let e : EuclideanSpace ℝ (Fin (n + 1)) ≃L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) :=
+    ContinuousLinearEquiv.ofFinrankEq (by simp [add_comm])
+  { toEquiv := e.toEquiv
+    contMDiff_toFun := by
+      rw [← modelWithCornersSelf_prod]
+      exact e.contDiff.contMDiff
+    contMDiff_invFun := by
+      rw [← modelWithCornersSelf_prod]
+      exact e.symm.contDiff.contMDiff }
+
+variable {n : ℕ} {W : Type u} [TopologicalSpace W] [ChartedSpace (EuclideanHalfSpace (n + 1)) W]
+
+/-- The charts of the interior of `W` modelled on `ℝ × ℝⁿ`: the charts in `ℝⁿ⁺¹` followed by
+`cylinderModelDiffeomorph n`. -/
+@[instance_reducible]
+private noncomputable def interiorCylinderChartedSpace :
+    ChartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n))) ((𝓡∂ (n + 1)).interior W) :=
+  (cylinderModelDiffeomorph n).toHomeomorph.chartedSpaceComp _
+
+attribute [local instance] interiorCylinderChartedSpace
+
+variable [IsManifold (𝓡∂ (n + 1)) ∞ W]
+
+private theorem isManifold_interiorCylinder :
+    IsManifold (𝓘(ℝ).prod (𝓡 n)) ∞ ((𝓡∂ (n + 1)).interior W) :=
+  (cylinderModelDiffeomorph n).isManifold_chartedSpaceComp _
+
+attribute [local instance] isManifold_interiorCylinder
+
+/-- The identity of the interior, from its charts in `ℝⁿ⁺¹` to its charts in `ℝ × ℝⁿ`. -/
+private noncomputable def interiorCylinderDiffeomorph :
+    (𝓡∂ (n + 1)).interior W ≃ₘ^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))), 𝓘(ℝ).prod (𝓡 n)⟯
+      (𝓡∂ (n + 1)).interior W :=
+  ((cylinderModelDiffeomorph n).chartedSpaceCompDiffeomorph _).symm
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] in
+private theorem coe_interiorCylinderDiffeomorph :
+    ⇑(interiorCylinderDiffeomorph (n := n) (W := W)) = id :=
+  Diffeomorph.coe_chartedSpaceCompDiffeomorph_symm _ _
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] in
+private theorem coe_interiorCylinderDiffeomorph_symm :
+    ⇑(interiorCylinderDiffeomorph (n := n) (W := W)).symm = id := by
+  rw [interiorCylinderDiffeomorph, Diffeomorph.symm_symm]
+  exact Diffeomorph.coe_chartedSpaceCompDiffeomorph _ _
+
+/-- In the charts on `ℝ × ℝⁿ`, the inclusion of the interior is a local diffeomorphism. -/
+private theorem isLocalDiffeomorph_subtypeVal_cylinder :
+    IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓡∂ (n + 1)) ∞
+      (Subtype.val : (𝓡∂ (n + 1)).interior W → W) := by
+  have h : IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓡∂ (n + 1)) ∞
+      (Subtype.val ∘ (interiorCylinderDiffeomorph (n := n) (W := W)).symm) := fun x ↦
+    ((interiorCylinderDiffeomorph.symm.isLocalDiffeomorph x).comp
+      (hg := (𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (n := ∞) _))
+  rwa [coe_interiorCylinderDiffeomorph_symm, comp_id] at h
+
+/-! ### The backward flow collar is a Liouville collar -/
+
+variable {Z : (x : W) → TangentSpace (𝓡∂ (n + 1)) x} {α : SmoothForm (𝓡∂ (n + 1)) W ℝ 1}
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] in
+/-- The slice `s ↦ Φ (-1, s)` of a partial diffeomorphism with source `(-∞, 0) × ∂W` is smooth. -/
+private theorem contMDiff_apply_neg_one
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    (hsource : Φ.source = Prod.fst ⁻¹' Iio 0) :
+    ContMDiff (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) ∞ fun s ↦ Φ (-1, s) := fun s ↦ by
+  have hs : ((-1 : ℝ), s) ∈ Φ.source := by
+    rw [hsource, mem_preimage, mem_Iio]; exact neg_one_lt_zero
+  exact ((Φ.contMDiffOn _ hs).contMDiffAt (Φ.open_source.mem_nhds hs)).comp s
+    ((contMDiffAt_const (I' := 𝓘(ℝ)) (c := (-1 : ℝ))).prodMk contMDiffAt_id)
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] in
+/-- The lift of the identity along the constant `e⁻¹` is the time shift by `1`. -/
+private theorem symplectizationLift_id_exp_neg_one {S : Type*} (p : ℝ × S) :
+    symplectizationLift id (fun _ : S ↦ Real.exp (-1)) p = (p.1 + 1, p.2) := by
+  simp [sub_eq_add_neg]
+
+attribute [local instance] isManifold_boundary
+
+variable [T2Space W] [CompactSpace W]
+
+/-- Flowing the restriction of `Z` to the interior for time `t + 1` from the slice `Φ (-1, ·)` of
+the backward flow collar gives the collar at time `t < 0`. -/
+private theorem flowOf_restrictInterior_backwardFlow_slice (hZ : IsOutwardPointingField Z)
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    (hsource : Φ.source = Prod.fst ⁻¹' Iio 0)
+    (hΦ : ∀ p ∈ Φ.source, (Φ p : W) = forwardIntegralCurve (-Z) p.2 (-p.1))
+    (q : ℝ × (𝓡∂ (n + 1)).boundary W) (hq : q.1 < 0) :
+    (q.1 + 1, Φ (-1, q.2)) ∈ flowDomain ((𝓡∂ (n + 1)).restrictInterior Z) ∧
+      flowOf ((𝓡∂ (n + 1)).restrictInterior Z) (q.1 + 1) (Φ (-1, q.2)) = Φ q := by
+  have hs : ((-1 : ℝ), q.2) ∈ Φ.source := by
+    rw [hsource, mem_preimage, mem_Iio]; exact neg_one_lt_zero
+  have hqs : q ∈ Φ.source := by rw [hsource]; exact hq
+  have e₁ : Φ (-1, q.2) = ⟨forwardIntegralCurve (-Z) q.2 (-(-1)),
+      hZ.forwardIntegralCurve_neg_mem_interior _ neg_one_lt_zero⟩ :=
+    Subtype.ext (hΦ _ hs)
+  have e₂ : Φ q = ⟨forwardIntegralCurve (-Z) q.2 (-(-1 + (q.1 + 1))),
+      hZ.forwardIntegralCurve_neg_mem_interior _ (by linarith)⟩ :=
+    Subtype.ext ((hΦ q hqs).trans (congrArg _ (by ring)))
+  rw [e₁, e₂]
+  exact hZ.flowOf_restrictInterior (q.2 : W) neg_one_lt_zero (by linarith)
+
+/-- **The backward flow collar pulls the primitive back to a symplectization form**: on
+`(-∞, 0) × ∂W` it pulls `α` back to `eᵗ β` with `β = e · Φ (-1, ·)^* α`. -/
+private theorem mpullback_subtypeVal_comp_backwardFlow (hZ : IsOutwardPointingField Z)
+    (hZα : RoughForm.interior Z (mextDeriv α.val) = α.val)
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    (hsource : Φ.source = Prod.fst ⁻¹' Iio 0)
+    (hΦ : ∀ p ∈ Φ.source, (Φ p : W) = forwardIntegralCurve (-Z) p.2 (-p.1))
+    {p : ℝ × (𝓡∂ (n + 1)).boundary W} (hp : p.1 < 0) :
+    mpullback (𝓘(ℝ).prod (𝓡 n)) (𝓡∂ (n + 1)) (Subtype.val ∘ Φ) α.val p =
+      (Real.exp 1 • SmoothForm.mpullback (fun s ↦ Φ (-1, s)) (contMDiff_apply_neg_one hsource)
+        (SmoothForm.mpullback Subtype.val ((𝓡∂ (n + 1)).contMDiff_subtypeVal_interior)
+          α)).symplectization.val p := by
+  set ι : (𝓡∂ (n + 1)).boundary W → (𝓡∂ (n + 1)).interior W := fun s ↦ Φ (-1, s)
+  have hι := contMDiff_apply_neg_one hsource
+  set Z₀ := (𝓡∂ (n + 1)).restrictInterior Z
+  have hZ₀ := (𝓡∂ (n + 1)).contMDiff_restrictInterior hZ.contMDiff
+  set α₀ := SmoothForm.mpullback Subtype.val ((𝓡∂ (n + 1)).contMDiff_subtypeVal_interior) α
+  have hflow := flowOf_restrictInterior_backwardFlow_slice hZ hsource hΦ
+  set shift := symplectizationLift id (fun _ : (𝓡∂ (n + 1)).boundary W ↦ Real.exp (-1))
+  have hshift : ContMDiff (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) ∞ shift :=
+    contMDiff_symplectizationLift contMDiff_id contMDiff_const fun _ ↦ (Real.exp_pos _).ne'
+  have hdom : ((shift p).1, ι (shift p).2) ∈ flowDomain Z₀ := by
+    simpa only [shift, symplectizationLift_id_exp_neg_one] using (hflow p hp).1
+  -- Near `p`, the collar is the flow from the slice, precomposed with the time shift.
+  have hev : (Subtype.val ∘ Φ) =ᶠ[𝓝 p]
+      (Subtype.val ∘ fun q ↦ flowOf Z₀ q.1 (ι q.2)) ∘ shift := by
+    filter_upwards [(isOpen_Iio.preimage continuous_fst).mem_nhds (mem_preimage.2 hp)] with q hq
+    simp only [comp_apply, shift, symplectizationLift_id_exp_neg_one]
+    rw [(hflow q hq).2]
+  have hF : MDifferentiableAt (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
+      (fun q ↦ flowOf Z₀ q.1 (ι q.2)) (shift p) :=
+    (contMDiffAt_flowOf_comp le_top hZ₀ contMDiffAt_fst (hι.contMDiffAt.comp _ contMDiffAt_snd)
+      hdom).mdifferentiableAt (by simp)
+  have hval : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓡∂ (n + 1))
+      (Subtype.val : (𝓡∂ (n + 1)).interior W → W) :=
+    ((𝓡∂ (n + 1)).contMDiff_subtypeVal_interior (n := 1)).mdifferentiable one_ne_zero
+  have hcollar := mpullback_flowOf_comp_apply_eq_symplectization hZ₀ hι
+    (interior_restrictInterior_mextDeriv_mpullback hZα) hdom
+  rw [hev.mpullback_eq, mpullback_comp_at ((hshift p).mdifferentiableAt (by simp))
+      ((hval _).comp _ hF),
+    mpullback_apply_congr (η := (SmoothForm.mpullback ι hι α₀).symplectization.val)
+      ((mpullback_comp_at hF (hval _) α.val).trans (by
+        rw [← SmoothForm.coe_mpullback _ ((𝓡∂ (n + 1)).contMDiff_subtypeVal_interior)]
+        exact hcollar))]
+  -- The time shift pulls `eᵗ β₀` back to `eᵗ (e · β₀)`.
+  have hlift := SmoothForm.mpullback_symplectizationLift_symplectization contMDiff_id
+    contMDiff_const (fun _ ↦ Real.exp_pos (-1)) (α := Real.exp 1 • SmoothForm.mpullback ι hι α₀)
+    (α' := SmoothForm.mpullback ι hι α₀) fun x ↦ by
+      rw [SmoothForm.mpullback_id, LinearMap.id_apply]
+      simp [smul_smul, ← Real.exp_add]
+  rw [← SmoothForm.coe_mpullback _ hshift]
+  exact congrArg (fun φ ↦ φ.val p) hlift
+
+/-- **The Liouville collar in the charts of the cylinder.** The backward flow collar of `Z`, read
+in the charts of the interior on `ℝ × ℝⁿ`, has source `(-∞, 0) × ∂W` and pulls the restriction of
+`α` back to a symplectization form `eᵗ β`, and the interior outside the collar `(-1, 0) × ∂W` is
+compact. -/
+private theorem exists_liouvilleCollar [Nonempty ((𝓡∂ (n + 1)).boundary W)]
+    (hZ : IsOutwardPointingField Z) (hZα : RoughForm.interior Z (mextDeriv α.val) = α.val) :
+    ∃ (Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n))
+        (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞)
+      (β : SmoothForm (𝓡 n) ((𝓡∂ (n + 1)).boundary W) ℝ 1),
+      Φ.source = Prod.fst ⁻¹' Iio 0 ∧
+        (∀ p ∈ Φ.toOpenPartialHomeomorph.source,
+          (Φ.toOpenPartialHomeomorph p : W) = forwardIntegralCurve (-Z) p.2 (-p.1)) ∧
+        IsCompact (Φ '' (Prod.fst ⁻¹' Ioo (-1) 0))ᶜ ∧
+        ∀ y ∈ Φ.source, mpullback (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) Φ
+          (SmoothForm.mpullback Subtype.val isLocalDiffeomorph_subtypeVal_cylinder.contMDiff
+            α).val y = β.symplectization.val y := by
+  obtain ⟨Φ₀, hsource₀, hΦ₀, hK₀⟩ := hZ.exists_partialDiffeomorph_backwardFlow
+  set Φ := Φ₀.trans interiorCylinderDiffeomorph.toPartialDiffeomorph
+  -- The change of charts is the identity on points, so it does not change the collar map.
+  have hΦ : ⇑Φ = ⇑Φ₀ := by
+    rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph,
+      coe_interiorCylinderDiffeomorph, id_comp]
+  have hsource : Φ.source = Φ₀.source := by
+    simp [Φ]
+  refine ⟨Φ, Real.exp 1 • SmoothForm.mpullback (fun s ↦ Φ₀ (-1, s))
+      (contMDiff_apply_neg_one hsource₀)
+      (SmoothForm.mpullback Subtype.val ((𝓡∂ (n + 1)).contMDiff_subtypeVal_interior) α),
+    hsource.trans hsource₀, fun p hp ↦ ?_, by rw [hΦ]; exact hK₀ _ neg_one_lt_zero,
+    fun y hy ↦ ?_⟩
+  · rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, hΦ]
+    exact hΦ₀ p (hsource ▸ hp)
+  · have hΦy : MDifferentiableAt (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) Φ y :=
+      ((Φ.contMDiffOn y hy).contMDiffAt (Φ.open_source.mem_nhds hy)).mdifferentiableAt
+        (by simp)
+    rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hΦy
+      ((isLocalDiffeomorph_subtypeVal_cylinder.contMDiff.mdifferentiable (by simp)) _), hΦ]
+    rw [hsource, hsource₀] at hy
+    exact mpullback_subtypeVal_comp_backwardFlow hZ hZα hsource₀ hΦ₀ hy
+
+/-! ### The domain inside the glued manifold -/
+
+section Glue
+
+variable {e : OpenPartialHomeomorph (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W)}
+
+variable (e) in
+open scoped Classical in
+/-- The map from `W` into its gluing with the cylinder `ℝ × ∂W` along `e`: an interior point goes to
+itself, and a boundary point `s` to the point `(0, s)` of the cylinder. -/
+private noncomputable def collarGlueMap (x : W) : e.glueData.toGlueData.glued :=
+  if hx : x ∈ (𝓡∂ (n + 1)).interior W then e.glueInl ⟨x, hx⟩
+  else e.glueInr (0, ⟨x, by rw [← (𝓡∂ (n + 1)).compl_interior]; exact hx⟩)
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+private theorem collarGlueMap_comp_subtypeVal :
+    collarGlueMap e ∘ Subtype.val = e.glueInl :=
+  funext fun x ↦ by simp only [comp_apply, collarGlueMap, x.property, ↓reduceDIte]
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+private theorem collarGlueMap_subtypeVal_interior (x : (𝓡∂ (n + 1)).interior W) :
+    collarGlueMap e x = e.glueInl x :=
+  congrFun collarGlueMap_comp_subtypeVal x
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+private theorem collarGlueMap_subtypeVal_boundary (s : (𝓡∂ (n + 1)).boundary W) :
+    collarGlueMap e s = e.glueInr (0, s) := by
+  have hs : (s : W) ∉ (𝓡∂ (n + 1)).interior W := fun h ↦
+    (𝓡∂ (n + 1)).disjoint_interior_boundary.ne_of_mem h s.property rfl
+  simp only [collarGlueMap, hs, ↓reduceDIte]
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+/-- Every point of `W` lies in its interior or on its boundary. -/
+private theorem exists_subtypeVal_interior_or_boundary (x : W) :
+    (∃ y : (𝓡∂ (n + 1)).interior W, (y : W) = x) ∨
+      ∃ s : (𝓡∂ (n + 1)).boundary W, (s : W) = x := by
+  by_cases hx : x ∈ (𝓡∂ (n + 1)).interior W
+  · exact Or.inl ⟨⟨x, hx⟩, rfl⟩
+  · exact Or.inr ⟨⟨x, by rw [← (𝓡∂ (n + 1)).compl_interior]; exact hx⟩, rfl⟩
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+/-- The image of `W` in the gluing is the complement of the open end `(0, ∞) × ∂W`. -/
+private theorem range_collarGlueMap (hsource : e.source = Prod.fst ⁻¹' Iio 0) :
+    range (collarGlueMap e) = (e.glueInr '' (Prod.fst ⁻¹' Ioi 0))ᶜ := by
+  ext p
+  constructor
+  · rintro ⟨x, rfl⟩ ⟨y, hy, hyx⟩
+    obtain ⟨x, rfl⟩ | ⟨s, rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x
+    · rw [collarGlueMap_subtypeVal_interior, glueInr_eq_glueInl_iff, hsource] at hyx
+      simp only [mem_preimage, mem_Iio, mem_Ioi] at hy hyx
+      linarith [hyx.1]
+    · rw [collarGlueMap_subtypeVal_boundary, glueInr_inj] at hyx
+      rw [hyx, mem_preimage, mem_Ioi] at hy
+      exact lt_irrefl _ hy
+  · intro hp
+    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := exists_glueInl_eq_or_exists_glueInr_eq e p
+    · exact ⟨x, collarGlueMap_subtypeVal_interior x⟩
+    · rcases lt_trichotomy y.1 0 with hy | hy | hy
+      · refine ⟨e y, ?_⟩
+        rw [collarGlueMap_subtypeVal_interior, glueInl_apply_eq_glueInr (by rw [hsource]; exact hy)]
+      · refine ⟨y.2, ?_⟩
+        rw [collarGlueMap_subtypeVal_boundary, ← hy]
+      · exact absurd ⟨y, hy, rfl⟩ hp
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+private theorem injective_collarGlueMap (hsource : e.source = Prod.fst ⁻¹' Iio 0) :
+    Injective (collarGlueMap e) := by
+  intro x x' h
+  obtain ⟨x, rfl⟩ | ⟨s, rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x <;>
+    obtain ⟨x', rfl⟩ | ⟨s', rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x'
+  · rw [collarGlueMap_subtypeVal_interior, collarGlueMap_subtypeVal_interior, glueInl_inj] at h
+    rw [h]
+  · rw [collarGlueMap_subtypeVal_interior, collarGlueMap_subtypeVal_boundary,
+      glueInl_eq_glueInr_iff, hsource] at h
+    exact (lt_irrefl (0 : ℝ) h.1).elim
+  · rw [collarGlueMap_subtypeVal_boundary, collarGlueMap_subtypeVal_interior,
+      glueInr_eq_glueInl_iff, hsource] at h
+    exact (lt_irrefl (0 : ℝ) h.1).elim
+  · rw [collarGlueMap_subtypeVal_boundary, collarGlueMap_subtypeVal_boundary, glueInr_inj,
+      Prod.mk.injEq] at h
+    rw [h.2]
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+/-- Through the forward flow-out `(s, u) ↦ φ_{-u} (s)` of the boundary, the map from `W` into
+the gluing along the backward flow collar is `(s, u) ↦ (-u, s)` into the cylinder. -/
+private theorem collarGlueMap_forwardIntegralCurve (hsource : e.source = Prod.fst ⁻¹' Iio 0)
+    (he : ∀ p ∈ e.source, (e p : W) = forwardIntegralCurve (-Z) p.2 (-p.1))
+    (q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1) :
+    collarGlueMap e (forwardIntegralCurve (-Z) q.1 (q.2.val 0)) =
+      e.glueInr (-(q.2.val 0), q.1) := by
+  rcases q.2.property.eq_or_lt with h0 | hpos
+  · rw [← h0, forwardIntegralCurve_zero, collarGlueMap_subtypeVal_boundary, neg_zero]
+  · have hmem : (-(q.2.val 0), q.1) ∈ e.source := by
+      rw [hsource]; exact neg_neg_of_pos hpos
+    have hq := he _ hmem
+    rw [neg_neg] at hq
+    rw [← hq, collarGlueMap_subtypeVal_interior, glueInl_apply_eq_glueInr hmem]
+
+/-- The map from `W` into the gluing along the backward flow collar is continuous. -/
+private theorem continuous_collarGlueMap (hZ : IsOutwardPointingField Z)
+    (hsource : e.source = Prod.fst ⁻¹' Iio 0)
+    (he : ∀ p ∈ e.source, (e p : W) = forwardIntegralCurve (-Z) p.2 (-p.1)) :
+    Continuous (collarGlueMap e) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  obtain ⟨x, rfl⟩ | ⟨a, rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x
+  · rw [← ((𝓡∂ (n + 1)).isOpen_interior_of_finiteDimensional W).isOpenEmbedding_subtypeVal
+      |>.continuousAt_iff, collarGlueMap_comp_subtypeVal]
+    exact e.glueInl.continuous.continuousAt
+  -- Near a boundary point, invert the flow-out of the boundary.
+  obtain ⟨Ψ, haΨ, -, hΨ⟩ :=
+    (hZ.isLocalDiffeomorphAt_flowOut_zero a).exists_partialDiffeomorph_eqOn isOpen_univ
+      (mem_univ _)
+  have ha : Ψ (a, 0) = (a : W) := by
+    rw [← hΨ haΨ]
+    exact forwardIntegralCurve_zero _ _
+  have hat : (a : W) ∈ Ψ.target := ha ▸ Ψ.map_source haΨ
+  have heq : collarGlueMap e =ᶠ[𝓝 (a : W)]
+      (fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦
+        e.glueInr (-(q.2.val 0), q.1)) ∘ Ψ.symm := by
+    filter_upwards [Ψ.open_target.mem_nhds hat] with y hy
+    rw [comp_apply, ← collarGlueMap_forwardIntegralCurve hsource he]
+    exact congrArg _ ((hΨ (Ψ.map_target hy)).trans (Ψ.right_inv hy)).symm
+  refine ContinuousAt.congr ?_ heq.symm
+  refine (e.glueInr.continuous.comp (Continuous.prodMk ?_ continuous_fst)).continuousAt.comp
+    (Ψ.toOpenPartialHomeomorph.continuousAt_symm hat)
+  exact ((EuclideanSpace.proj (0 : Fin 1)).continuous.comp
+    (continuous_subtypeVal.comp continuous_snd)).neg
+
+end Glue
+
+section GlueManifold
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+/-- On the interior, the map from `W` into the gluing is a local diffeomorphism. -/
+private theorem isLocalDiffeomorph_collarGlueMap_comp_subtypeVal
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    [ChartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
+      Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued]
+    (hl : IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) ∞
+      Φ.toOpenPartialHomeomorph.glueInl) :
+    IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n)) ∞
+      (collarGlueMap Φ.toOpenPartialHomeomorph ∘ Subtype.val :
+        (𝓡∂ (n + 1)).interior W → Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued) := by
+  have h := fun x ↦ (interiorCylinderDiffeomorph.isLocalDiffeomorph x).comp
+    (hg := hl (interiorCylinderDiffeomorph (n := n) (W := W) x))
+  rwa [coe_interiorCylinderDiffeomorph, comp_id, ← collarGlueMap_comp_subtypeVal] at h
+
+omit [T2Space W] [CompactSpace W] in
+/-- On the interior, the map from `W` into the gluing pulls back a form `θ` restricting to the
+restriction of `α` on the interior piece to the restriction of `α`. -/
+private theorem mpullback_collarGlueMap_comp_subtypeVal
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    [ChartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
+      Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued]
+    (hl : IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) ∞
+      Φ.toOpenPartialHomeomorph.glueInl)
+    [IsManifold (𝓘(ℝ).prod (𝓡 n)) ∞ Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued]
+    {θ : SmoothForm (𝓘(ℝ).prod (𝓡 n)) Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued ℝ 1}
+    (hθ : SmoothForm.mpullback Φ.toOpenPartialHomeomorph.glueInl hl.contMDiff θ =
+      SmoothForm.mpullback Subtype.val isLocalDiffeomorph_subtypeVal_cylinder.contMDiff α) :
+    mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n))
+        (collarGlueMap Φ.toOpenPartialHomeomorph ∘ Subtype.val :
+          (𝓡∂ (n + 1)).interior W → Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued) θ.val =
+      mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓡∂ (n + 1)) Subtype.val α.val := by
+  set D := interiorCylinderDiffeomorph (n := n) (W := W)
+  have hD : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n)) D :=
+    D.mdifferentiable (by simp)
+  have h₁ : Φ.toOpenPartialHomeomorph.glueInl ∘ D = collarGlueMap Φ.toOpenPartialHomeomorph ∘
+      Subtype.val := by
+    rw [coe_interiorCylinderDiffeomorph, comp_id, collarGlueMap_comp_subtypeVal]
+  have h₂ : (Subtype.val ∘ D : (𝓡∂ (n + 1)).interior W → W) = Subtype.val := by
+    rw [coe_interiorCylinderDiffeomorph, comp_id]
+  rw [← h₁, mpullback_comp hD (hl.mdifferentiable (by simp)),
+    ← SmoothForm.coe_mpullback _ hl.contMDiff, hθ, SmoothForm.coe_mpullback,
+    ← mpullback_comp hD (isLocalDiffeomorph_subtypeVal_cylinder.mdifferentiable (by simp)), h₂]
+
+/-- The map from `W` into the gluing along the backward flow collar is smooth. Near a boundary
+point it reads, through the flow-out of the boundary, as `(s, u) ↦ (-u, s)` into the cylinder. -/
+private theorem contMDiff_collarGlueMap
+    {Φ : PartialDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n))
+      (ℝ × (𝓡∂ (n + 1)).boundary W) ((𝓡∂ (n + 1)).interior W) ∞}
+    [ChartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
+      Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued]
+    (hl : IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) ∞
+      Φ.toOpenPartialHomeomorph.glueInl)
+    (hr : IsLocalDiffeomorph (𝓘(ℝ).prod (𝓡 n)) (𝓘(ℝ).prod (𝓡 n)) ∞
+      Φ.toOpenPartialHomeomorph.glueInr)
+    (hZ : IsOutwardPointingField Z) (hsource : Φ.source = Prod.fst ⁻¹' Iio 0)
+    (he : ∀ p ∈ Φ.toOpenPartialHomeomorph.source,
+      (Φ.toOpenPartialHomeomorph p : W) = forwardIntegralCurve (-Z) p.2 (-p.1)) :
+    ContMDiff (𝓡∂ (n + 1)) (𝓘(ℝ).prod (𝓡 n)) ∞ (collarGlueMap Φ.toOpenPartialHomeomorph) := by
+  intro x
+  obtain ⟨x, rfl⟩ | ⟨a, rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x
+  · rw [← ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (n := ∞) x).contMDiffAt_comp_iff
+      le_rfl]
+    exact (isLocalDiffeomorph_collarGlueMap_comp_subtypeVal hl).contMDiff x
+  have hG : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) (𝓘(ℝ).prod (𝓡 n)) ∞
+      fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦ (-(q.2.val 0), q.1) :=
+    (((EuclideanSpace.proj (0 : Fin 1)).contDiff.contMDiff.comp
+      ((𝓡∂ 1).contMDiff.comp contMDiff_snd)).neg).prodMk contMDiff_fst
+  have hcomp : collarGlueMap Φ.toOpenPartialHomeomorph ∘
+      (fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦
+        forwardIntegralCurve (-Z) q.1 (q.2.val 0)) =
+      Φ.toOpenPartialHomeomorph.glueInr ∘
+        (fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦ (-(q.2.val 0), q.1)) :=
+    funext (collarGlueMap_forwardIntegralCurve hsource he)
+  have h := ((hZ.isLocalDiffeomorphAt_flowOut_zero a).contMDiffAt_comp_iff
+    (g := collarGlueMap Φ.toOpenPartialHomeomorph) le_rfl).1
+      (hcomp ▸ (hr.contMDiff.comp hG) _)
+  -- The origin of the half-line is the origin of `ℝ¹`, by definition of its `Zero` instance.
+  have h0 : (0 : EuclideanHalfSpace 1).val 0 = 0 := rfl
+  rwa [h0, forwardIntegralCurve_zero] at h
+
+end GlueManifold
+
+/-! ### The completion -/
+
+/-- **The completion of a Liouville domain with boundary.** Let `W` be a compact Hausdorff manifold
+with nonempty boundary, modelled on the half-space `𝓡∂ (n + 1)`, and `α` a one-form on `W` with
+nondegenerate exterior derivative whose Liouville field `Z`, `ι_Z dα = α`, points outward along
+the boundary. Then there are a smooth manifold `M` modelled on `ℝ × ℝⁿ`, a one-form `θ` on `M`
+and a map `j : W → M` such that
+
+* the image of `W` is a Liouville domain in `M` for `dθ`, with primitive `θ`, and `M` is its
+  completion (`TauCeti.IsLiouvilleCompletion`);
+* `j` is smooth and a closed embedding;
+* on the interior of `W`, `j` is a local diffeomorphism pulling `θ` back to `α`.
+
+In the construction, `M` is `W ∪ ([0, ∞) × ∂W)`, glued along the backward Liouville flow collar of
+the boundary, and on the cylinder `ℝ × ∂W` the form `θ` is `eᵗ β` for a one-form `β` on `∂W`. -/
+theorem IsOutwardPointingField.exists_isLiouvilleCompletion
+    [Nonempty ((𝓡∂ (n + 1)).boundary W)] (hZ : IsOutwardPointingField Z)
+    (hα : SmoothTwoForm.IsNondegenerate (mextDerivₗ (𝓡∂ (n + 1)) 1 α))
+    (hZα : RoughForm.interior Z (mextDeriv α.val) = α.val) :
+    ∃ (M : Type u) (_ : TopologicalSpace M)
+      (_ : ChartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n))) M)
+      (_ : IsManifold (𝓘(ℝ).prod (𝓡 n)) ∞ M) (_ : T2Space M)
+      (θ : SmoothForm (𝓘(ℝ).prod (𝓡 n)) M ℝ 1) (j : W → M),
+      IsLiouvilleCompletion (mextDerivₗ (𝓘(ℝ).prod (𝓡 n)) 1 θ) θ (range j) ∧
+        IsClosedEmbedding j ∧ ContMDiff (𝓡∂ (n + 1)) (𝓘(ℝ).prod (𝓡 n)) ∞ j ∧
+        IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n)) ∞
+          (j ∘ Subtype.val : (𝓡∂ (n + 1)).interior W → M) ∧
+        mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n))
+            (j ∘ Subtype.val : (𝓡∂ (n + 1)).interior W → M) θ.val =
+          mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓡∂ (n + 1)) Subtype.val α.val := by
+  obtain ⟨Φ, β, hsource, hΦ, hK, hαβ⟩ := exists_liouvilleCollar hZ hZα
+  have hval := isLocalDiffeomorph_subtypeVal_cylinder (n := n) (W := W)
+  have hα₁ : SmoothTwoForm.IsNondegenerate (mextDerivₗ (𝓘(ℝ).prod (𝓡 n)) 1
+      (SmoothForm.mpullback Subtype.val hval.contMDiff α)) := by
+    rw [SmoothForm.mextDerivₗ_mpullback]
+    exact hα.isNondegenerate_mpullback_of_isLocalDiffeomorph hval
+  -- The gluing of the interior and the cylinder along the collar.
+  have : T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued :=
+    hZ.t2Space_glueData hsource hΦ
+  let := Φ.toOpenPartialHomeomorph.glueData.chartedSpace (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
+  have := Φ.isManifold_glueData
+  have : CompactSpace ((𝓡∂ (n + 1)).boundary W) := isCompact_iff_compactSpace.1
+    ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional (M := W)).isCompact
+  have hl := Φ.isLocalDiffeomorph_glueInl
+  have hr := Φ.isLocalDiffeomorph_glueInr
+  refine ⟨Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued, inferInstance, inferInstance,
+    inferInstance, inferInstance, Φ.glueForm hl hr _ β.symplectization hαβ,
+    collarGlueMap Φ.toOpenPartialHomeomorph, ?_,
+    (continuous_collarGlueMap hZ hsource hΦ).isClosedEmbedding (injective_collarGlueMap hsource),
+    contMDiff_collarGlueMap hl hr hZ hsource hΦ,
+    isLocalDiffeomorph_collarGlueMap_comp_subtypeVal hl,
+    mpullback_collarGlueMap_comp_subtypeVal hl PartialDiffeomorph.mpullback_glueInl_glueForm⟩
+  rw [range_collarGlueMap hsource]
+  exact PartialDiffeomorph.isLiouvilleCompletion_glueForm hsource hα₁ hK
+
+end TauCeti
