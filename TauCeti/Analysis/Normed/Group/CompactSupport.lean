@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
-# Compactly supported maps on normed groups vanish near infinity
+# Compactly supported maps and normed groups
 
 The topological support of a compactly supported map on a seminormed group lies inside some ball
 around the origin (`HasCompactSupport.exists_pos_le_norm_notMem_tsupport`). This strengthens
@@ -19,6 +19,10 @@ On a proper normed group, a compactly supported function on `ℝ` composed with 
 `x ↦ ‖x‖²` is compactly supported (`HasCompactSupport.comp_norm`, `HasCompactSupport.comp_norm_sq`).
 A function on `ℝ` supported in `(r, R)` composed with `x ↦ ‖x‖` is supported in the open shell
 `ball 0 R \ closedBall 0 r` (`TauCeti.tsupport_comp_norm_subset`).
+
+A map from any topological space to a normed group that is continuous on an open set `s` and has
+compact support inside `s` is bounded on `s`
+(`ContinuousOn.exists_forall_norm_le_of_hasCompactSupport`).
 -/
 
 public section
@@ -62,3 +66,10 @@ theorem HasCompactSupport.comp_norm_sq {E M : Type*} [NormedAddCommGroup E] [Pro
   rw [hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact] at hf ⊢
   exact ((tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop).eventually
     (hf.filter_mono atTop_le_cocompact)
+
+/-- A map continuous on an open set `s`, with compact support inside `s`, is bounded on `s`. -/
+theorem ContinuousOn.exists_forall_norm_le_of_hasCompactSupport {X E : Type*} [TopologicalSpace X]
+    [NormedAddGroup E] {f : X → E} {s : Set X} (hf : ContinuousOn f s) (hs : IsOpen s)
+    (hc : HasCompactSupport f) (hfs : tsupport f ⊆ s) : ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (hf.continuous_of_tsupport_subset hs hfs).bounded_above_of_compact_support hc
+  exact ⟨C, fun x _ ↦ hC x⟩
