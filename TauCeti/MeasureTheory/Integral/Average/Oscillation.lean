@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# The `L¹` and `L^γ` mean oscillation about the average
+# Mean oscillation about the average
 
 On a set `s` of finite measure, the `L¹` deviation of an integrable `f` from its average
 `f_s = ⨍_s f` is at most twice its deviation from any constant `c`:
@@ -26,6 +29,11 @@ inequality `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` is recorded alongside. 
 average is the best constant for the square deviation, with no loss, and this also holds for the
 averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
 
+In a real inner product space, the square mean oscillation about the average on a subset `t ⊆ s`
+is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. On balls of a finite-dimensional
+space with an additive Haar measure, the averaged form is
+`⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `t ≤ R`, with `d` the dimension.
+
 ## Main results
 
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
@@ -37,13 +45,17 @@ averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
   for `γ ≥ 1`.
 * `TauCeti.setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq`:
   `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²` in a real inner product space.
+* `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset`:
+  `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²` for `t ⊆ s`.
+* `TauCeti.setAverage_norm_sub_setAverage_sq_le_mul`:
+  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `g ∈ Lᵖ`, `2 ≤ p`, `t ≤ R`.
 -/
 
 public section
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F] {f : X → F} {s : Set X}
@@ -129,5 +141,42 @@ theorem setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq {E : Type*}
     setAverage_eq (f := fun x ↦ ‖g x - c‖ ^ 2), smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left
     (setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq hs hg hgc) (by positivity)
+
+/-- **The square mean oscillation on a subset is at most the `L²` mass.** In a real inner product
+space, for `f` square integrable on a set `s` and `t ⊆ s` of finite measure, the square mean
+oscillation of `f` about its average over `t` is at most the `L²` mass of `f` over `s`:
+`∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. -/
+theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {g : X → E} {t : Set X}
+    (hg : MemLp g 2 (μ.restrict s)) (hts : t ⊆ s) (ht : μ t ≠ ⊤) :
+    ∫ x in t, ‖g x - ⨍ y in t, g y ∂μ‖ ^ 2 ∂μ ≤ ∫ x in s, ‖g x‖ ^ 2 ∂μ := by
+  have h := setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq ht
+    (hg.integrableOn_of_subset one_le_two hts ht) (hg.integrableOn_norm_sub_sq_of_subset hts ht 0)
+  simp only [sub_zero] at h
+  exact h.trans (setIntegral_mono_set (hg.integrable_norm_pow two_ne_zero)
+    (ae_of_all _ fun _ => sq_nonneg _) (Filter.Eventually.of_forall hts))
+
+open Metric Module in
+/-- **The trivial bound for the mean oscillation on a smaller ball.** In a finite-dimensional real
+normed space with an additive Haar measure `μ`, the square mean oscillation of `g ∈ Lᵖ(μ)`,
+`2 ≤ p`, with values in a real inner product space, on `B(c, t)` is at most `(R / t)^d` times the
+average of `‖g‖²` over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
+    [μ.IsAddHaarMeasure] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {g : Y → E} {p : ENNReal} (hg : MemLp g p μ) (h2p : 2 ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t)
+    (htR : t ≤ R) :
+    ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ 2 ∂μ ≤
+      (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ 2 ∂μ := by
+  refine (setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne
+    ((hg.restrict (ball c t)).integrableOn_of_subset (one_le_two.trans h2p) subset_rfl
+      measure_ball_lt_top.ne)
+    ((hg.restrict (ball c t)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
+      measure_ball_lt_top.ne 0)).trans ?_
+  simp only [sub_zero]
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity) ht
+    (ball_subset_ball htR)
+    (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
+      measure_ball_lt_top.ne 0))
 
 end TauCeti

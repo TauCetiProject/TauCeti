@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.SignTwisted
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Algebra.Order.Ring.Square
 
 /-!
 # Twisted kernels of the normal operator of a torus on its double covers
@@ -20,7 +22,9 @@ its four real flat sign lines `χ : Λ → ZMod 2`: the operator `D` acting on t
 (`TauCeti.signTwisted`), with `v (z + ω) = (-1) ^ χ ω v z`. Its double covers carry the multiply
 covered tori.
 
-Translations by `Λ` preserve the solutions (`TauCeti.translate_mem_cauchyRiemannKernel`), so the
+Translations by `Λ` preserve the solutions (`TauCeti.translate_mem_cauchyRiemannKernel`) and
+their `C¹` elements (`TauCeti.contDiffCauchyRiemannKernel`,
+`TauCeti.translate_mem_contDiffCauchyRiemannKernel`), so the
 splitting of twisted maps on double covers of
 `TauCeti.Algebra.Module.SignTwisted` applies to them. For a nonzero sign character `ι`, defining
 the double cover `ℂ ⧸ ker ι` of `C`, and every sign character `χ`:
@@ -38,10 +42,19 @@ the double cover `ℂ ⧸ ker ι` of `C`, and every sign character `χ`:
   twisted operators of `C` has
   (`TauCeti.signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_cauchyRiemannKernel_eq_bot_iff`).
 
-So whether the twisted operators of a double cover of `C` have kernels is decided by the twisted
-operators of `C`. The kernels here are those of `D` on real-differentiable maps of the plane; the
-Fredholm realizations, the determinant lines and their orientations, which give the labels
-themselves, are separate.
+So for the sign characters of a double cover of `C` that are restrictions of sign characters of
+`C`, whether the twisted operators have kernels is decided by the twisted operators of `C`. The
+kernels here are those of `D` on real-differentiable maps of the plane; the Fredholm realizations,
+the determinant lines and their orientations, which give the labels themselves, are separate.
+
+Every other sign character `φ` of `ker ι` has `φ (ω₀ + ω₀) = 1` for `ι ω₀ = 1`
+(`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`), and the translation by `ω₀` squares to
+`-1` on the solutions twisted by `φ` (`TauCeti.signTwistedTranslate_mul_self`). So these solutions
+carry a complex structure and form a real space of even dimension
+(`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf_cauchyRiemannKernel`; an
+infinite-dimensional space has `finrank` zero). For the Fredholm realizations on the double cover
+the kernels are therefore of even dimension
+(`TauCeti.even_finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker`).
 
 ## References
 
@@ -91,6 +104,40 @@ theorem translate_mem_cauchyRiemannKernel {ω : ℂ} (hν : ∀ z, ν (z + ω) =
   rw [conjWirtingerDeriv_comp_add_right, ← hν z, ← hμ z]
   exact hv.2 (z + ω)
 
+/-- The **`C¹` solutions of the normal Cauchy–Riemann equation**
+`∂bar v + ν v + μ conj v = 0` on the plane: the continuously differentiable elements of
+`TauCeti.cauchyRiemannKernel ν μ`. Lifts of sections of the trivial line over a torus `ℂ ⧸ Λ` in the
+kernel of a Fredholm realization of the operator are exactly its `Λ`-periodic elements
+(`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`). -/
+def contDiffCauchyRiemannKernel (ν μ : ℂ → ℂ) : Submodule ℝ (ℂ → ℂ) where
+  carrier := {v | v ∈ cauchyRiemannKernel ν μ ∧ ContDiff ℝ 1 v}
+  add_mem' hv hw := ⟨add_mem hv.1 hw.1, hv.2.add hw.2⟩
+  zero_mem' := ⟨zero_mem _, contDiff_zero_fun⟩
+  smul_mem' c _ hv := ⟨Submodule.smul_mem _ c hv.1, hv.2.const_smul c⟩
+
+@[simp]
+theorem mem_contDiffCauchyRiemannKernel :
+    v ∈ contDiffCauchyRiemannKernel ν μ ↔ v ∈ cauchyRiemannKernel ν μ ∧ ContDiff ℝ 1 v :=
+  Iff.rfl
+
+/-- **Translation invariance.** If the coefficients `ν` and `μ` are invariant under the
+translation by `a`, then so are the `C¹` solutions of `D`. -/
+theorem translate_mem_contDiffCauchyRiemannKernel {a : ℂ} (hν : ∀ z, ν (z + a) = ν z)
+    (hμ : ∀ z, μ (z + a) = μ z) (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
+    (fun z ↦ v (z + a)) ∈ contDiffCauchyRiemannKernel ν μ :=
+  ⟨translate_mem_cauchyRiemannKernel hν hμ hv.1, hv.2.comp (contDiff_id.add contDiff_const)⟩
+
+/-- The `C¹` solutions of an operator whose coefficients are lifted from `ℂ ⧸ Λ` are invariant
+under the translations by `Λ`. -/
+theorem translate_mem_contDiffCauchyRiemannKernel_quotientMk {Λ : AddSubgroup ℂ}
+    (ν μ : ℂ ⧸ Λ → ℂ) (g : Λ) {v : ℂ → ℂ}
+    (hv : v ∈ contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) :
+    (fun z ↦ v (z + Λ.subtype g)) ∈
+      contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) :=
+  translate_mem_contDiffCauchyRiemannKernel
+    (fun z ↦ by rw [AddSubgroup.coe_subtype, QuotientAddGroup.mk_add_of_mem z g.property])
+    (fun z ↦ by rw [AddSubgroup.coe_subtype, QuotientAddGroup.mk_add_of_mem z g.property]) hv
+
 variable {Λ : AddSubgroup ℂ} {ι χ κ : Λ →+ ZMod 2}
 
 /-- **Twisted solutions on a double cover.** For `Λ`-periodic coefficients and a sign character
@@ -132,5 +179,19 @@ theorem signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_cauchyRiemannKernel
             signTwisted ℝ Λ.subtype (κ + ι) ⊓ cauchyRiemannKernel ν μ = ⊥ :=
   signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_eq_bot_iff fun ω _ ↦
     translate_mem_cauchyRiemannKernel (hν ω ω.property) (hμ ω ω.property)
+
+/-- **Even dimension for sign characters of a double cover not pulled back from the torus.** For
+`Λ`-periodic coefficients, a sign character `ι` of `Λ` and a sign character `φ` of `ker ι` that is
+not the restriction of a sign character of `Λ`, the solutions of `D v = 0` twisted along `ker ι` by
+`φ` form a real space of even dimension: the translation by any `ω₀ ∈ Λ` with `ι ω₀ = 1` is a
+complex structure on it (`TauCeti.signTwistedTranslate_mul_self`). (An infinite-dimensional space
+has `finrank` zero.) -/
+theorem even_finrank_signTwisted_domRestrict_ker_inf_cauchyRiemannKernel {φ : ι.ker →+ ZMod 2}
+    (hν : ∀ ω ∈ Λ, ∀ z, ν (z + ω) = ν z) (hμ : ∀ ω ∈ Λ, ∀ z, μ (z + ω) = μ z)
+    (hφ : ∀ χ : Λ →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) :
+    Even (Module.finrank ℝ
+      ↥(signTwisted ℝ (Λ.subtype.domRestrict ι.ker) φ ⊓ cauchyRiemannKernel ν μ)) :=
+  even_finrank_signTwisted_domRestrict_ker_inf not_isSquare_neg_one
+    (fun ω _ ↦ translate_mem_cauchyRiemannKernel (hν ω ω.property) (hμ ω ω.property)) hφ
 
 end TauCeti

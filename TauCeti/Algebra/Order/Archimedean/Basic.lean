@@ -23,7 +23,9 @@ Hölder inequality is iterated.
 
 Finally, it chooses a dyadic scale `2ᵏ` comparable to a given length: for `ρ, n > 0` there is
 an integer `k` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`. Covering arguments with dyadic cubes use it to fit
-a cube of side `2ᵏ` and diameter `2ᵏ √d` into a ball of radius `ρ`, with `n = √d`.
+a cube of side `2ᵏ` and diameter `2ᵏ √d` into a ball of radius `ρ`, with `n = √d`. A bound
+`a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` forces `a ≤ R`, since the constant `m` is eventually
+dominated by the powers of `a / R`.
 
 Beyond ordered semifields, in an Archimedean linearly ordered additive group the integer
 multiples `k • ℓ` of a nonzero element `ℓ` are unbounded above, whatever the sign of `ℓ`. For maps
@@ -33,6 +35,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
 
 ## Main results
 
+* `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
+  threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -41,11 +45,39 @@ lines, and that the inverse of a positive twist lift twists negatively.
   with `1 / (N + 1) ≤ δ` and `2 * n / N ≤ δ`.
 * `TauCeti.exists_four_mul_two_zpow_mul_le_and_lt`: for `ρ, n > 0` there is `k : ℤ` with
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
+* `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
+  `0 < R`, then `a ≤ R`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
 -/
 
 public section
+
+namespace Nat
+
+/-- For `0 < q` and `0 ≤ t`, the least natural multiple of `q` strictly above `t` is at most
+`t + q`. -/
+theorem exists_isLeast_dvd_and_lt_le_add {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Archimedean R] {q : ℕ} (hq : 0 < q) {t : R} (ht : 0 ≤ t) :
+    ∃ b : ℕ, IsLeast {n : ℕ | q ∣ n ∧ t < (n : R)} b ∧ (b : R) ≤ t + q := by
+  classical
+  have hex : ∃ n : ℕ, q ∣ n ∧ t < (n : R) := by
+    obtain ⟨k, hk⟩ := exists_lt_nsmul (Nat.cast_pos.mpr hq : (0 : R) < q) t
+    exact ⟨k * q, dvd_mul_left q k, by simpa only [nsmul_eq_mul, Nat.cast_mul] using hk⟩
+  have hex' : ∃ b : ℕ, IsLeast {n : ℕ | q ∣ n ∧ t < (n : R)} b :=
+    ⟨Nat.find hex, Nat.isLeast_find hex⟩
+  obtain ⟨b, hb⟩ := hex'
+  refine ⟨b, hb, ?_⟩
+  obtain ⟨⟨k, rfl⟩, hlt⟩ := hb.1
+  cases k with
+  | zero => exact (ht.not_gt (by simpa using hlt)).elim
+  | succ k =>
+    have hk : ((q * k : ℕ) : R) ≤ t := by
+      by_contra! h
+      exact (Nat.mul_lt_mul_of_pos_left k.lt_succ_self hq).not_ge (hb.2 ⟨dvd_mul_right q k, h⟩)
+    simpa only [Nat.mul_succ, Nat.cast_add] using add_le_add_left hk (q : R)
+
+end Nat
 
 namespace TauCeti
 
@@ -106,6 +138,18 @@ theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0
   rw [le_div_iff₀ (by positivity)] at hk1
   rw [div_lt_iff₀ (by positivity), zpow_add_one₀ two_ne_zero] at hk2
   exact ⟨k, by linarith, by linarith⟩
+
+/-- If `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j`, with `0 < R`, then `a ≤ R`. -/
+theorem le_of_forall_pow_two_pow_le {a R m : L} (hR : 0 < R)
+    (h : ∀ j : ℕ, a ^ 2 ^ j ≤ m * R ^ 2 ^ j) : a ≤ R := by
+  by_contra hlt
+  push Not at hlt
+  have hq : 1 < a / R := (one_lt_div hR).2 hlt
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt m hq
+  have h2n : (a / R) ^ n ≤ (a / R) ^ 2 ^ n := pow_le_pow_right₀ hq.le Nat.lt_two_pow_self.le
+  have := h n
+  rw [← div_le_iff₀ (pow_pos hR _), ← div_pow] at this
+  linarith
 
 end Field
 

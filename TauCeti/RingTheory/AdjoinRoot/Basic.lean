@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Regular.RegularSequence
 
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Regular.Pair
@@ -24,7 +25,11 @@ multiplication by the root, and the annihilators of the powers of the root in th
 polynomial ring `R[X]/(X ^ n)`. It also adds the algebra maps out of `AdjoinRoot f` into any
 algebra, the `n`th-root classes in `R[X]/(X ^ n - C a)`, the degree-bounded representatives of
 classes modulo a monic relator, rank counts for quotients of `R[X]/(X ^ n)`, and the base change
-of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`.
+of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`. A nontrivial
+root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`),
+and adjoining a root of a nonzero polynomial preserves integrality over a base ring
+(`Algebra.IsIntegral.adjoinRoot`, with instances `AdjoinRoot.instIsIntegral` and
+`AdjoinRoot.instIsIntegralRat`).
 
 ## Main results
 
@@ -59,7 +64,9 @@ of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ 
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
   `AdjoinRoot.basisXPowSubC_repr_root_pow`, `AdjoinRoot.basisXPowSubC_repr_algebraMap_mul_root_pow`
   and `AdjoinRoot.basisXPowSubC_repr_root_pow_self` give the coordinates of `c root ^ k` and of
-  `root ^ n = a` in this basis.
+  `root ^ n = a` in this basis, and `AdjoinRoot.basisXPowSubC_repr_one` those of `1`.
+* `AdjoinRoot.faithfulSMul_X_pow_sub_C`: for `n ≠ 0`, `R → R[X]/(X ^ n - C a)` is injective,
+  over every commutative ring, the zero ring included.
 * `AdjoinRoot.isUnit_mk_iff_isCoprime`: the class of `g` is a unit of `AdjoinRoot f` exactly when
   `f` and `g` are coprime.
 * `AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C`: for any `a, g ∈ R`, a power of `a` carries
@@ -81,6 +88,11 @@ of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ 
   `R`-algebra `T` is `T[X]/(g)`, with `g` mapped into `T[X]`. Mathlib's `AdjoinRoot.tensorAlgEquiv`
   lands in `AdjoinRoot` over `T ⊗[R] R` instead; this is it followed by `T ⊗[R] R ≃ T`, the form
   in which norms over `T` of base changes of `AdjoinRoot g` can be computed.
+* `AdjoinRoot.instCharZero`: a nontrivial root extension of a characteristic-zero field has
+  characteristic zero.
+* `Algebra.IsIntegral.adjoinRoot`: adjoining a root of a nonzero polynomial to a field integral
+  over `R` gives a ring integral over `R`; `AdjoinRoot.instIsIntegral` and
+  `AdjoinRoot.instIsIntegralRat` are the instances for irreducible polynomials.
 * `AdjoinRoot.free_X_pow`, `AdjoinRoot.finite_X_pow`: the truncated polynomial algebra
   `R[X]/(X ^ N)` is a finite free `R`-module.
 * `AdjoinRoot.tensorXPowAlgEquiv k R N`: for a `k`-algebra `R`, the `k`-algebra isomorphism
@@ -310,11 +322,30 @@ theorem basisXPowSubC_repr_root_pow_self [Nontrivial R] (n : ℕ) [NeZero n] (a 
     (basisXPowSubC n a).repr (root (X ^ n - C a) ^ n) = Finsupp.single 0 a := by
   simpa using basisXPowSubC_repr_algebraMap_mul_root_pow n a a 0
 
+/-- The unit `1 = root ^ 0` has the single coordinate `1` at `0` in `AdjoinRoot.basisXPowSubC`. -/
+@[simp]
+theorem basisXPowSubC_repr_one [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
+    (basisXPowSubC n a).repr 1 = Finsupp.single 0 1 := by
+  simpa using basisXPowSubC_repr_root_pow n a 0
+
 /-- `R[X]/(X ^ n - C a)` is nontrivial over a nontrivial commutative ring when `n ≠ 0`, since
 `X ^ n - C a` is monic of positive degree. -/
 instance nontrivial_X_pow_sub_C [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
     Nontrivial (AdjoinRoot (X ^ n - C a)) :=
   (nontrivial_iff_of_monic (monic_X_pow_sub_C a (NeZero.ne n))).2 <| by
+    rw [degree_X_pow_sub_C (NeZero.pos n)]
+    exact_mod_cast NeZero.pos n
+
+/-- For `n ≠ 0` the structure map `R → R[X]/(X ^ n - C a)` is injective, over every commutative
+ring `R`: `X ^ n - C a` is monic of positive degree when `R` is nontrivial, and the zero ring is
+handled separately. -/
+instance faithfulSMul_X_pow_sub_C (n : ℕ) [NeZero n] (a : R) :
+    FaithfulSMul R (AdjoinRoot (X ^ n - C a)) := by
+  cases subsingleton_or_nontrivial R with
+  | inl _ =>
+    exact (faithfulSMul_iff_algebraMap_injective _ _).2 (Function.injective_of_subsingleton _)
+  | inr _ =>
+    refine faithfulSMul_of_monic_of_degree_pos (monic_X_pow_sub_C a (NeZero.ne n)) ?_
     rw [degree_X_pow_sub_C (NeZero.pos n)]
     exact_mod_cast NeZero.pos n
 
@@ -531,6 +562,35 @@ end TensorProduct
 end AdjoinRoot
 
 namespace AdjoinRoot
+
+/-- A nontrivial root extension of a characteristic-zero field has characteristic zero. -/
+instance instCharZero {E : Type*} [Field E] [CharZero E] {P : E[X]} [Nontrivial (AdjoinRoot P)] :
+    CharZero (AdjoinRoot P) :=
+  charZero_of_injective_algebraMap (algebraMap E (AdjoinRoot P)).injective
+
+/-- Adjoining a root of a nonzero polynomial, possibly reducible, to a field integral over `R` gives
+a ring integral over `R`. -/
+theorem _root_.Algebra.IsIntegral.adjoinRoot {R E : Type*} [CommRing R] [Field E] [Algebra R E]
+    [Algebra.IsIntegral R E] {P : E[X]} (hP : P ≠ 0) : Algebra.IsIntegral R (AdjoinRoot P) :=
+  have : Module.Finite E (AdjoinRoot P) := (powerBasis hP).finite
+  Algebra.IsIntegral.trans E
+
+/-- Adjoining a root of an irreducible polynomial to a field integral over `R` gives a ring
+integral over `R`. -/
+instance instIsIntegral {R E : Type*} [CommRing R] [Field E] [Algebra R E]
+    [Algebra.IsIntegral R E] {P : E[X]} [Fact (Irreducible P)] :
+    Algebra.IsIntegral R (AdjoinRoot P) :=
+  .adjoinRoot (Fact.out : Irreducible P).ne_zero
+
+/-- Adjoining a root of an irreducible polynomial to a characteristic-zero field algebraic over
+`ℚ` gives a field algebraic over `ℚ`. This is `Algebra.IsIntegral.adjoinRoot` transported to the
+`ℚ`-algebra structure of the characteristic-zero field `E[X]/(P)`, which instance search does not
+identify with the one induced from `E`. -/
+instance instIsIntegralRat {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] {P : E[X]}
+    [Fact (Irreducible P)] : Algebra.IsIntegral ℚ (AdjoinRoot P) := by
+  convert Algebra.IsIntegral.adjoinRoot (R := ℚ) (Fact.out : Irreducible P).ne_zero
+  -- The two `ℚ`-algebra structures agree, as `ℚ`-algebra structures are unique.
+  exact Subsingleton.elim _ _
 
 variable {R : Type*} [CommRing R]
 

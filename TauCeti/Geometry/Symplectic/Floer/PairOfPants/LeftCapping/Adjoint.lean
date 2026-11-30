@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Instances.Real.TSupport
 
@@ -174,7 +175,7 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
     (le_max_right R 0).trans_lt (hηR hz).2
   have hηS : tsupport η ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord one z).1} := fun z hz ↦
-    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one (hηU hz) (hpos z hz),
+    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hpos z hz),
       (le_max_left R 0).trans_lt (hηR hz).2⟩
   have hint :=
     integrable_mul_norm_floerLinearizationAdjoint_sq_cappedExchangePerturbation (c := c) ω hH hHs
@@ -184,12 +185,14 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
       ‖Complex.equivRealProdCLM.symm z - one.endCenter‖ ^ 2 ≤
         5 * (cappedCylindricalWeight z)⁻¹ := by
     rw [endCenter_one]
-    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hηU hz) (hpos z hz)
+    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hpos z hz)
   calc _ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart one)
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ :=
-        setIntegral_mono_set (integrableOn_sobolevDensity_covectorPullback_positiveEndChart
+        setIntegral_mono_set
+          (integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
           (fun z hz ↦ hJ z (hSU hz)) (fun z hz ↦ hu z (hSU hz)) (hη.of_le one_le_two) hηc
-          (fun z hz ↦ (hηS hz).1) one 0)
+          (fun z hz ↦ (hηS hz).1) (contDiff_positiveEndChart one 2)
+          (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart one ζ).ge) 0)
           (ae_of_all _ fun ζ ↦ sobolevDensity_nonneg _ ζ)
           (.of_forall fun _ hζ ↦ prod_mono (Ioi_subset_Ioi (by norm_num)) subset_rfl hζ)
     _ ≤ C * ∫ z, ‖Complex.equivRealProdCLM.symm z - one.endCenter‖ ^ 2 *
