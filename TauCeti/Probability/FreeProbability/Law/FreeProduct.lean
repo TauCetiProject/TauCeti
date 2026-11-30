@@ -62,6 +62,7 @@ states.
   `TauCeti.FreeLawRealization.state_mul_comm`: cyclicity, density, uniqueness, freeness, laws,
   spectra, and traciality in `algebra μ`.
 * `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin`,
+  `TauCeti.FreeLawRealization.isometry_toVonNeumannAlgebra`,
   `TauCeti.FreeLawRealization.image_ofCLM_vonNeumannAlgebra_eq_closure`,
   `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator`,
   `TauCeti.FreeLawRealization.isFreelyIndependentElements_vonNeumannGenerator`,
@@ -312,11 +313,8 @@ theorem factor_eq_cfcHom (i : ι) :
       restrict_comp_factorHomeomorph_symm, generator]
   have hcfc : cfcHom (isSelfAdjoint_generator μ i).isStarNormal = φ :=
     cfcHom_eq_of_continuous_of_map_id (isSelfAdjoint_generator μ i).isStarNormal φ hφ hφ_id
-  refine StarAlgHom.ext fun f => ?_
-  simp only [StarAlgHom.comp_apply, ContinuousMap.compStarAlgHom'_apply]
-  rw [hcfc]
-  simp only [φ, StarAlgHom.comp_apply, ContinuousMap.compStarAlgHom'_apply]
-  exact congrArg (factor μ i) (ContinuousMap.ext fun x => by simp)
+  rw [hcfc, StarAlgHom.comp_assoc, ← ContinuousMap.compStarAlgHom'_comp,
+    Homeomorph.toContinuousMap_comp_symm, ContinuousMap.compStarAlgHom'_id, StarAlgHom.comp_id]
 
 /-- Each canonical factor `⋆`-homomorphism `factor μ i` is injective. -/
 theorem factor_injective (i : ι) : Function.Injective (factor μ i) := by
@@ -348,8 +346,11 @@ theorem factor_realToRCLike_eq_cfcHom (i : ι) (f : C((μ i).support, ℝ)) :
     (ContinuousMap.ext fun x => ?_)
   simp only [ContinuousMap.comp_apply, ContinuousMap.realToRCLike_apply, ContinuousMap.coe_mk,
     Complex.coe_algebraMap]
-  exact congrArg (fun y : (μ i).support => ((f y : ℝ) : ℂ))
-    (Subtype.ext ((coe_spectrumHomeomorphSupport μ i x).trans rfl))
+  refine congrArg (fun y : (μ i).support => ((f y : ℝ) : ℂ)) (Subtype.ext ?_)
+  simp only [coe_spectrumHomeomorphSupport, Homeomorph.setCongr_apply, Subtype.coe_mk]
+  -- `Homeomorph.setCongr` and `cfcHom_real_eq_restrict` use `NormedAlgebra.complexToReal` vs
+  -- `Algebra.complexToReal`; `Subtype.map_coe` unifies them at default transparency.
+  exact (Complex.reCLM_apply (x : ℂ)).symm.trans (Subtype.map_coe _ _ x).symm
 
 /-- The canonical generators in `algebra μ` are freely independent for `state μ`. -/
 theorem isFreelyIndependentElements_generator :
@@ -434,6 +435,11 @@ def toVonNeumannAlgebra : algebra μ →⋆ₐ[ℂ] vonNeumannAlgebra μ :=
 @[simp] theorem coe_toVonNeumannAlgebra (T : algebra μ) :
     ((toVonNeumannAlgebra μ T : vonNeumannAlgebra μ) :
       HilbertSpace μ →L[ℂ] HilbertSpace μ) = T := by rfl
+
+/-- The canonical inclusion `toVonNeumannAlgebra μ` is an isometry. -/
+theorem isometry_toVonNeumannAlgebra : Isometry (toVonNeumannAlgebra μ) :=
+  Isometry.of_dist_eq fun x y => by
+    simp only [Subtype.dist_eq, coe_toVonNeumannAlgebra]
 
 /-- The vacuum vector state restricted to `vonNeumannAlgebra μ`. -/
 def vonNeumannState : vonNeumannAlgebra μ →ₚ[ℂ] ℂ :=
@@ -529,8 +535,8 @@ theorem vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator :
 @[simp] theorem spectrum_vonNeumannGenerator (i : ι) :
     spectrum ℝ (vonNeumannGenerator μ i) = (μ i).support :=
   ((isSelfAdjoint_generator μ i).map_spectrum_real (toVonNeumannAlgebra μ)
-    (StarSubalgebra.inclusion_injective _)
-    (continuous_subtypeVal.subtype_mk _)).trans (spectrum_generator μ i)
+    (isometry_toVonNeumannAlgebra μ).injective
+    (isometry_toVonNeumannAlgebra μ).continuous).trans (spectrum_generator μ i)
 
 /-- The canonical generators in `vonNeumannAlgebra μ` are freely independent for
 `vonNeumannState μ`. -/

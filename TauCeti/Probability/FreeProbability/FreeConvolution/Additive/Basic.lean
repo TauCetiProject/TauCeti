@@ -126,7 +126,7 @@ theorem eq_freeConv_iff_forall_freeCumulant_eq {ρ μ ν : Measure ℝ} [IsProba
 theorem integral_id_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     ∫ x, x ∂(μ.freeConv ν) = (∫ x, x ∂μ) + ∫ x, x ∂ν := by
-  simpa [coeff_zero_rSeries] using congrArg (PowerSeries.coeff 0) (rSeries_freeConv hμ hν)
+  simpa [constantCoeff_rSeries] using congrArg PowerSeries.constantCoeff (rSeries_freeConv hμ hν)
 
 /-- The variance is additive under free additive convolution. -/
 theorem variance_id_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]

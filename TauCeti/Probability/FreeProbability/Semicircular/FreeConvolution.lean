@@ -104,10 +104,9 @@ theorem freeCumulant_semicircleReal (m : ℝ) (v : ℝ≥0) {n : ℕ} (hn : 2 �
 /-- **Free convolution powers of Wigner semicircle laws.** -/
 @[simp] theorem semicircleReal_freeConvPow (m : ℝ) (v : ℝ≥0) (n : ℕ) :
     (semicircleReal m v).freeConvPow n = semicircleReal (n * m) (n • v) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      rw [Measure.freeConvPow_succ, ih, semicircleReal_freeConv_semicircleReal, succ_nsmul]
-      congr 1; push_cast; ring
+  rw [eq_comm, Measure.eq_freeConvPow_iff_rSeries_eq (isCompact_support_semicircleReal _ _)
+    (isCompact_support_semicircleReal _ _) n]
+  simp [rSeries_semicircleReal, nsmul_eq_mul]
+  ring
 
 end TauCeti.Probability

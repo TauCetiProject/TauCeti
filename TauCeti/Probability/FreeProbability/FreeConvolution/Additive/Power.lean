@@ -471,7 +471,7 @@ theorem freeConvPow_map_mul_of_ne_zero (μ : Measure ℝ) {b : ℝ} (hb : b ≠ 
   simpa using freeConvPow_map_affine_of_ne_zero μ 0 hb n
 
 /-- Reflection `Measure.neg` commutes with free convolution powers unconditionally. -/
-theorem freeConvPow_neg (μ : Measure ℝ) (n : ℕ) :
+theorem neg_freeConvPow (μ : Measure ℝ) (n : ℕ) :
     μ.neg.freeConvPow n = (μ.freeConvPow n).neg := by
   simpa [Measure.neg_def] using
     freeConvPow_map_affine_of_ne_zero μ 0 (by norm_num : (-1 : ℝ) ≠ 0) n
@@ -523,8 +523,8 @@ theorem eq_freeConvPow_iff_forall_freeCumulant_eq {ρ μ : Measure ℝ}
 theorem integral_id_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) (n : ℕ) :
     ∫ x, x ∂(μ.freeConvPow n) = n * ∫ x, x ∂μ := by
-  simpa [coeff_zero_rSeries, nsmul_eq_mul] using
-    congrArg (PowerSeries.coeff 0) (rSeries_freeConvPow hμ n)
+  simpa [constantCoeff_rSeries, nsmul_eq_mul] using
+    congrArg PowerSeries.constantCoeff (rSeries_freeConvPow hμ n)
 
 /-- The variance of `μ.freeConvPow n` is `n` times the variance of `μ`. -/
 theorem variance_id_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]

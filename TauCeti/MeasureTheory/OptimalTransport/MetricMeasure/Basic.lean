@@ -116,6 +116,13 @@ noncomputable def supportSpace (M : MetricMeasureSpace X) : MetricMeasureSpace M
 theorem reference_supportSpace (M : MetricMeasureSpace X) :
     M.supportSpace.reference = M.supportMeasure := (rfl)
 
+/-- The reduced measure is positive on every nonempty open subset of its carrier. -/
+instance instIsOpenPosMeasureSupportMeasure (M : MetricMeasureSpace X) :
+    M.supportMeasure.IsOpenPosMeasure := by
+  rw [supportMeasure_def]
+  dsimp only [support]
+  exact Measure.isOpenPosMeasure_comap_support M.reference
+
 /-- The reduced measure has full support: every point of the support of the reference
 measure lies in the support of its restriction. -/
 theorem support_supportMeasure (M : MetricMeasureSpace X) :

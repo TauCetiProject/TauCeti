@@ -65,11 +65,12 @@ theorem norm_le_iff_spectrum_subset_Icc (ha : IsSelfAdjoint a) (hr : 0 ≤ r) :
 its real spectrum lies in `[c - r, c + r]`. -/
 theorem norm_sub_algebraMap_le_iff_spectrum_subset_Icc (ha : IsSelfAdjoint a) (c : ℝ)
     (hr : 0 ≤ r) : ‖a - algebraMap ℝ A c‖ ≤ r ↔ spectrum ℝ a ⊆ Set.Icc (c - r) (c + r) := by
-  have hcfc : cfc (fun x : ℝ => x - c) a = a - algebraMap ℝ A c := by
-    rw [cfc_sub (fun x : ℝ => x) (fun _ => c) a, cfc_id' ℝ a, cfc_const c a]
-  rw [← hcfc, norm_cfc_le_iff _ a hr]
-  exact forall₂_congr fun _ _ => by
-    rw [Real.norm_eq_abs, abs_le]; constructor <;> intro ⟨_, _⟩ <;> constructor <;> linarith
+  have hsub : a - algebraMap ℝ A c = a + algebraMap ℝ A (-c) := by rw [map_neg, sub_eq_add_neg]
+  rw [(ha.sub (cfc_predicate_algebraMap c)).norm_le_iff_spectrum_subset_Icc hr, hsub,
+    ← spectrum.add_singleton_eq, Set.add_singleton]
+  have hIcc : (fun x => x + (-c)) '' Set.Icc (c - r) (c + r) = Set.Icc (-r) r := by
+    rw [Set.image_add_const_Icc]; congr 1 <;> ring
+  rw [← hIcc, Set.image_subset_image_iff (add_left_injective (-c))]
 
 /-- If two self-adjoint elements have real spectra in `[m₁, M₁]` and `[m₂, M₂]`, then the real
 spectrum of their sum lies in `[m₁ + m₂, M₁ + M₂]`. -/

@@ -345,6 +345,7 @@ instance : Std.Commutative (α := Measure ℝ) freeConv := ⟨freeConv_comm⟩
 instance : Std.Associative (α := Measure ℝ) freeConv := ⟨freeConv_assoc⟩
 
 /-- The free convolution with a point mass `δ_c` is the translation by `c`. -/
+@[simp low]
 theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCompact μ.support)
     (c : ℝ) : μ.freeConv (dirac c) = μ.map (· + c) := by
   obtain ⟨A, _, _, _, φ, a, hφ, ha, -, hlaw, -⟩ :=
@@ -365,6 +366,7 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     (hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha ()) hc).symm
 
 /-- The free convolution of a point mass `δ_c` with `μ` is the translation of `μ` by `c`. -/
+@[simp low]
 theorem dirac_freeConv (c : ℝ) (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) : (dirac c).freeConv μ = μ.map (c + ·) := by
   rw [freeConv_comm, freeConv_dirac μ hμ c]
