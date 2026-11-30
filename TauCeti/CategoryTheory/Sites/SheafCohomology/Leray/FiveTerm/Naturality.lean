@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ShortComplex.Injective
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 
 /-!
@@ -82,18 +83,7 @@ theorem lerayFiveTermMap_naturality
     (f : S.X₁ ⟶ T.X₁) (x : H S.X₁ 1) :
     lerayFiveTermMap adj c hT (H.map f 1 x) =
       H.map ((pf.rightDerived 1).map f) 0 (lerayFiveTermMap adj c hS x) := by
-  let : Mono S.f := hS.mono_f
-  let : Epi S.g := hS.epi_g
-  let g := Injective.factorThru (f ≫ T.f) S.f
-  have hfg : S.f ≫ g = f ≫ T.f := Injective.comp_factorThru _ _
-  have hzero : S.f ≫ (g ≫ T.g) = 0 := by
-    rw [← Category.assoc, hfg, Category.assoc, T.zero, comp_zero]
-  let φ : S ⟶ T :=
-    { τ₁ := f
-      τ₂ := g
-      τ₃ := hS.exact.desc (g ≫ T.g) hzero
-      comm₁₂ := hfg.symm
-      comm₂₃ := (hS.exact.g_desc (g ≫ T.g) hzero).symm }
-  exact lerayFiveTermMap_naturality_of_shortComplexHom adj c hS hT φ x
+  simpa only [ShortComplex.ShortExact.homOfInjective_τ₁] using
+    lerayFiveTermMap_naturality_of_shortComplexHom adj c hS hT (hS.homOfInjective f) x
 
 end CategoryTheory.Sheaf.H
