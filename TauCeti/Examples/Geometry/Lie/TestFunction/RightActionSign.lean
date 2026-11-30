@@ -45,6 +45,18 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.LieTestFunctionChecks
 
+/-- On `Multiplicative ℝ`, which keeps the charts of `ℝ` (`Multiplicative.chartedSpace`), the
+manifold derivative of `f` at `g` along `v` is `v` times the ordinary derivative of `f ∘ ofAdd` at
+`g.toAdd`. -/
+private theorem mvfderiv_apply_eq_smul_deriv (f : Multiplicative ℝ → ℂ) (g : Multiplicative ℝ)
+    (v : TangentSpace 𝓘(ℝ) g) :
+    mvfderiv 𝓘(ℝ) f g v = @id ℝ v • deriv (fun x : ℝ ↦ f (Multiplicative.ofAdd x)) g.toAdd := by
+  rw [mvfderiv_apply_eq_mfderiv_apply, ← fderiv_eq_smul_deriv]
+  -- The charts of `Multiplicative ℝ` are those of `ℝ`, so `mfderiv` of `f` at `g` is by definition
+  -- `mfderiv` of `f ∘ ofAdd` at `g.toAdd` on the normed space `ℝ`.
+  exact congrArg (fun L : ℝ →L[ℝ] ℂ ↦ L v)
+    (mfderiv_eq_fderiv (𝕜 := ℝ) (f := fun x : ℝ ↦ f (Multiplicative.ofAdd x)) (x := g.toAdd))
+
 /-- **Left differentiation on the real line.** On `G = (ℝ, +)`, written multiplicatively, the left
 derivative `L_v a` of a test function along `v ∈ Lie(G) = ℝ` is `v` times the ordinary derivative:
 `L_v a (g) = v · a'(g)`. -/
@@ -56,22 +68,18 @@ theorem leftDeriv_apply_eq_mul_deriv (v : GroupLieAlgebra 𝓘(ℝ) (Multiplicat
   -- The right-invariant vector field of `v` is the constant `v`: right multiplication by `g` is
   -- the translation `x ↦ x + g`.
   have hv : (mulRightInvariantVectorField v g : ℝ) = v := by
-    rw [mulRightInvariantVectorField_apply,
-      show (fun x : Multiplicative ℝ ↦ x * g) =
-        fun x ↦ Multiplicative.ofAdd (x.toAdd + g.toAdd) from rfl]
-    have h := mfderiv_eq_fderiv (𝕜 := ℝ) (f := fun x : ℝ ↦ x + g.toAdd) (x := 0)
+    have hg : (fun x : Multiplicative ℝ ↦ x * g) =
+        fun x ↦ Multiplicative.ofAdd (x.toAdd + g.toAdd) := by
+      ext x
+      rw [ofAdd_add, ofAdd_toAdd, ofAdd_toAdd]
+    rw [mulRightInvariantVectorField_apply, hg]
     have h2 : fderiv ℝ (fun x : ℝ ↦ x + g.toAdd) 0 = ContinuousLinearMap.id ℝ ℝ := by
       simp [fderiv_add_const]
-    exact congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L v) (h.trans h2)
-  unfold mvfderiv
-  rw [hv]
-  refine (congrArg (fun L : ℝ →L[ℝ] ℂ ↦ L (@id ℝ v))
-    (mfderiv_eq_fderiv (𝕜 := ℝ) (f := fun x : ℝ ↦ a (Multiplicative.ofAdd x))
-      (x := g.toAdd))).trans ?_
-  change fderiv ℝ (fun x : ℝ ↦ a (Multiplicative.ofAdd x)) g.toAdd (@id ℝ v) = _
-  conv_lhs => rw [← mul_one (@id ℝ v), ← smul_eq_mul, ContinuousLinearMap.map_smul,
-    fderiv_apply_one_eq_deriv]
-  rw [Complex.real_smul]
+    -- The charts of `Multiplicative ℝ` are those of `ℝ`, so this `mfderiv` at `1 = ofAdd 0` is by
+    -- definition `mfderiv` of `x ↦ x + g.toAdd` at `0` on the normed space `ℝ`.
+    exact congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L v)
+      ((mfderiv_eq_fderiv (𝕜 := ℝ) (f := fun x : ℝ ↦ x + g.toAdd) (x := 0)).trans h2)
+  rw [mvfderiv_apply_eq_smul_deriv, hv, Complex.real_smul]
 
 /-- The unit vector `d/dx` of the Lie algebra `ℝ` of `(ℝ, +)`. -/
 def unitVector : GroupLieAlgebra 𝓘(ℝ) (Multiplicative ℝ) := (1 : ℝ)
@@ -91,7 +99,7 @@ def rightActionId (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) (t : ℝ)
 
 private theorem continuous_coe (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) :
     Continuous fun y : ℝ ↦ b (Multiplicative.ofAdd y) :=
-  b.contMDiff.continuous.comp (continuous_id (X := ℝ))
+  b.contMDiff.continuous.comp continuous_ofAdd
 
 private theorem hasCompactSupport_coe (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) :
     HasCompactSupport fun y : ℝ ↦ b (Multiplicative.ofAdd y) :=
@@ -99,6 +107,8 @@ private theorem hasCompactSupport_coe (b : LieTestFunction 𝓘(ℝ) (Multiplica
 
 private theorem contDiff_coe (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) :
     ContDiff ℝ ∞ fun y : ℝ ↦ b (Multiplicative.ofAdd y) :=
+  -- `Multiplicative ℝ` keeps the charts of `ℝ` (`Multiplicative.chartedSpace`), so `b` read
+  -- through `ofAdd` is smooth on the normed space `ℝ` exactly when `b` is smooth on the manifold.
   contMDiff_iff_contDiff.1 b.contMDiff
 
 private theorem integrable_mul (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) {u : ℝ → ℂ}
@@ -135,8 +145,7 @@ theorem rightActionId_leftDeriv (a : LieTestFunction 𝓘(ℝ) (Multiplicative �
   have hV' : Continuous (deriv V) := hV.continuous_deriv (by simp)
   have hVc : HasCompactSupport (deriv V) := (hasCompactSupport_coe a).deriv
   have hU : Continuous fun y : ℝ ↦ ((t + y : ℝ) : ℂ) := by fun_prop
-  simp_rw [rightActionId, leftDeriv_unitVector_apply]
-  change ∫ y : ℝ, deriv V y * ((t + y : ℝ) : ℂ) = -∫ y : ℝ, V y
+  simp_rw [rightActionId, leftDeriv_unitVector_apply, toAdd_ofAdd]
   have h := integral_mul_deriv_eq_deriv_mul_of_integrable (A := ℂ)
     (u := fun y : ℝ ↦ ((t + y : ℝ) : ℂ)) (u' := fun _ ↦ 1) (v := V) (v' := deriv V)
     (fun x _ ↦ by simpa using ((Complex.ofRealCLM.hasDerivAt (x := x)).const_add (t : ℂ)))
@@ -154,11 +163,7 @@ theorem rightActionId_neg_leftDeriv (a : LieTestFunction 𝓘(ℝ) (Multiplicati
       ∫ y : ℝ, a (Multiplicative.ofAdd y) := by
   rw [← neg_neg (∫ y : ℝ, a (Multiplicative.ofAdd y)), ← rightActionId_leftDeriv a t,
     rightActionId, rightActionId, ← integral_neg]
-  congr 1
-  ext y
-  -- The negation of a test function is the pointwise negation.
-  exact neg_mul (LieTestFunction.leftDeriv unitVector a (Multiplicative.ofAdd y))
-    ((t + y : ℝ) : ℂ)
+  simp_rw [neg_apply, neg_mul]
 
 /-- The bump `ψ` has positive integral, so `∫ ψ ≠ 0`. -/
 theorem integral_unitBump_ne_zero : ∫ y : ℝ, unitBump (Multiplicative.ofAdd y) ≠ 0 := by
