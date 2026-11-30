@@ -19,7 +19,6 @@ import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.RepNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
