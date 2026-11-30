@@ -40,7 +40,9 @@ needed; none of them uses smoothness of the coordinate changes. Directly on
 (`TauCeti.PrincipalBundle.contMDiff_orbit`). Consequently the equivariant
 trivialization `TauCeti.PrincipalBundle.trivializationOfSection` determined by a `C^n` local
 section is `C^n` with `C^n` inverse (`TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection`
-and `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection_symm`).
+and `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection_symm`); its fibre coordinate is the
+division map `x ↦ division G (σ (π x)) x` from the section, which is `C^n`
+(`TauCeti.PrincipalBundle.contMDiffOn_division_section`).
 
 Over the base set of the trivialization of the atlas at `b₀`, the fibre coordinate
 `TauCeti.ManifoldTotalSpace.fiberCoord G P b₀` in it turns the right action into right
@@ -328,6 +330,20 @@ namespace TauCeti.PrincipalBundle
 variable [IsTopologicalGroup G] {σ : ∀ b, P b} {U : Set B} {hU : IsOpen U}
   {hσ : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U}
 
+omit [IsTopologicalGroup G] in
+/-- Over an open set `U` on which a section `σ` is `C^n`, the division map from `σ` at the base
+point to the point itself, `x ↦ division G (σ (π x)) x`, is `C^n` on the total space, charted
+through the fibre. -/
+theorem contMDiffOn_division_section [LieGroup IG n G]
+    (hσ' : ContMDiffOn IB (IB.prod IG) n (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U) :
+    ContMDiffOn (IB.prod IG) IG n
+      (fun x ↦ division G (σ ((ManifoldTotalSpace.homeomorph G P).symm x).proj)
+        ((ManifoldTotalSpace.homeomorph G P).symm x).snd)
+      ((ManifoldTotalSpace.homeomorph G P).symm ⁻¹' (π G P ⁻¹' U)) :=
+  ContMDiffOn.division
+    (hσ'.comp (ManifoldTotalSpace.contMDiff_proj n G P IB IG).contMDiffOn fun _ hx ↦ hx)
+    (contMDiffOn_id.congr fun x _ ↦ by rw [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq])
+
 /-- The equivariant trivialization determined by a section `σ` that is `C^n` on an open set `U` is
 `C^n` on its source, as a map from the total space, charted through the fibre, to `B × G`. -/
 theorem contMDiffOn_trivializationOfSection [LieGroup IG n G]
@@ -338,13 +354,8 @@ theorem contMDiffOn_trivializationOfSection [LieGroup IG n G]
   have hproj := (ManifoldTotalSpace.contMDiff_proj n G P IB IG).contMDiffOn (s :=
     (ManifoldTotalSpace.homeomorph G P).symm ⁻¹' (π G P ⁻¹' U))
   -- The fibre coordinate is the division map of `σ` at the base point and the point itself.
-  have hdiv : ContMDiffOn (IB.prod IG) IG n
-      (fun x ↦ division G (σ ((ManifoldTotalSpace.homeomorph G P).symm x).proj)
-        ((ManifoldTotalSpace.homeomorph G P).symm x).snd)
-      ((ManifoldTotalSpace.homeomorph G P).symm ⁻¹' (π G P ⁻¹' U)) :=
-    ContMDiffOn.division (hσ'.comp hproj fun _ hx ↦ hx)
-      (contMDiffOn_id.congr fun x _ ↦ by rw [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq])
-  simpa only [trivializationOfSection_apply] using hproj.prodMk hdiv
+  simpa only [trivializationOfSection_apply] using
+    hproj.prodMk (contMDiffOn_division_section hσ')
 
 /-- The inverse of the equivariant trivialization determined by a section `σ` that is `C^n` on an
 open set `U` is `C^n` on its target `U ×ˢ univ`, as a map from `B × G` to the total space, charted

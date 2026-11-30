@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
 # Local potentials of connection forms
@@ -38,10 +39,9 @@ the adjoint action is trivial and the law reads `(s · g)^* A = s^* A + g^* θ`
 circle and `g = exp (i φ)` this is the familiar change `A + i dφ` of an abelian gauge potential.
 Applied with `s` the identity of the total space and `g` a smooth map `u : P → G`, the same
 theorem computes the pullback of `A` by the map `p ↦ p · u(p)`, which for an equivariant `u` is
-a gauge transformation. The law holds as well for any second map `s'` equal to `s · g` near the
-point (`TauCeti.PrincipalBundle.IsConnectionForm.`
-`mpullback_apply_sub_mpullback_apply_of_eventuallyEq`), which is how it is read for two local
-sections over overlapping open sets.
+a gauge transformation. Since the pullback at a point depends only on the map near that point
+(`Filter.EventuallyEq.mpullback_eq`), the law holds as well for any second map `s'` equal to `s · g`
+near the point, which is how it is read for two local sections over overlapping open sets.
 
 **Uniqueness.** A connection form is determined over a point `b` of the base by its local
 potential at `b` along one section through `b`. At the point `s b` every tangent vector `w` is
@@ -77,9 +77,6 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`: the
   transformation law `(s · g)^* A = Ad(g⁻¹) (s^* A) + g^* θ`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.`
-  `mpullback_apply_sub_mpullback_apply_of_eventuallyEq`: the transformation law for a second
-  section equal to `s · g` near the point.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_of_mpullback_apply_eq`: a connection form is
   determined over a point by its local potential there.
 * `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`: local potentials which
@@ -168,25 +165,6 @@ theorem mpullback_op_smul_apply_of_isMulCommutative [IsMulCommutative G]
   -- The identity of the Lie algebra applied to a value in the model space `EG`.
   rfl
 
-/-- **The transformation law for an arbitrary second section.** Let `A` be a connection form, `s`
-and `g` maps into the total space and into the structure group, differentiable at `x`, and `s'` a
-map equal to `y ↦ s y · g y` near `x`. Then
-
-`s'^* A - g^* θ = Ad(g⁻¹) (s^* A)`
-
-at `x`. So the local potentials of a connection form along a family of local sections satisfy the
-compatibility under which local potentials glue to a connection form
-(`TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`). -/
-theorem mpullback_apply_sub_mpullback_apply_of_eventuallyEq (hA : IsConnectionForm A)
-    {s s' : M → ManifoldTotalSpace G P} {g : M → G} {x : M}
-    (hs : MDifferentiableAt IM (IB.prod IG) s x) (hg : MDifferentiableAt IM IG g x)
-    (hs' : s' =ᶠ[𝓝 x] fun y ↦ op (g y) • s y) (v : TangentSpace IM x) :
-    mpullback (F := EG) IM (IB.prod IG) s' A.val x ![v] -
-        mpullback (F := EG) IM IG g (leftMaurerCartanForm IG G).val x ![v] =
-      Lie.adjointContinuousLinearMap (I := IG) (g x)⁻¹
-        (mpullback (F := EG) IM (IB.prod IG) s A.val x ![v]) := by
-  rw [hs'.mpullback_eq, hA.mpullback_op_smul_apply_sub_mpullback_apply hs hg]
-
 /-! ### Uniqueness -/
 
 /-- **A connection form is determined by a local potential.** Let `s` be a map from the base into
@@ -259,16 +237,9 @@ smooth. -/
 private theorem contMDiffAt_relCoord (hU : IsOpen U)
     (hσ : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
     {x : ManifoldTotalSpace G P} (hx : ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ U) :
-    ContMDiffAt (IB.prod IG) IG ∞ (relCoord σ) x := by
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  refine (ContMDiffOn.division (hσ.comp hπ.contMDiffOn fun _ hy ↦ hy)
-    (contMDiffOn_id.congr fun y _ ↦ ?_)).contMDiffAt ((hU.preimage hπ.continuous).mem_nhds hx)
-  rw [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq]
-
-variable (IG) in
-/-- The adjoint action of `h⁻¹`, as an operator on the model space `EG` of the Lie algebra. -/
-private def adjointInv (h : G) : EG →L[ℝ] EG :=
-  Lie.adjointContinuousLinearMap (I := IG) h⁻¹
+    ContMDiffAt (IB.prod IG) IG ∞ (relCoord σ) x :=
+  (contMDiffOn_division_section hσ).contMDiffAt
+    ((hU.preimage (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hx)
 
 variable (IG) in
 /-- The connection form with local potential `a` along the section `σ`: at `x = σ b · h` it is
@@ -276,7 +247,9 @@ variable (IG) in
 private def localConnectionForm (σ : ∀ b, P b) (a : RoughForm IB B EG 1) :
     RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
   RoughForm.wedgeWith (ContinuousLinearMap.id ℝ (EG →L[ℝ] EG))
-      (RoughForm.ofFunction (IB.prod IG) fun x ↦ adjointInv IG (relCoord σ x))
+      (RoughForm.ofFunction (IB.prod IG) fun x ↦
+        -- `GroupLieAlgebra IG G` reduces to the model `EG`; the ascription exposes it.
+        show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹)
       (mpullback (IB.prod IG) IB
         (fun x : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm x).proj) a) +
     mpullback (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val
@@ -310,7 +283,7 @@ private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
       x := by
   have hrel := contMDiffAt_relCoord hU hσ hxU
   have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
-      (fun y ↦ adjointInv IG (relCoord σ y)) x :=
+      (fun y ↦ show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x hrel.inv
   have hpot := ContMDiffAt.mpullback_form (I := IB.prod IG) (I' := IB) (x := x)
     (f := fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj)
@@ -470,17 +443,15 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
     (hρ : ρ.IsSubordinate U) {j : ι} {b : B} (hb : b ∈ U j) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ j y⟩)
       (gluedForm IG ρ σ a) b ![v] = a j b ![v] := by
-  have hsum (c : EG) : ∑ i ∈ ρ.finsupport b, ρ i b • c = c := by
-    rw [← Finset.sum_smul, ρ.sum_finsupport _ (mem_univ _), one_smul]
   have hproj : ((ManifoldTotalSpace.homeomorph G P).symm
       (ManifoldTotalSpace.homeomorph G P ⟨b, σ j b⟩)).proj = b := by
     rw [Homeomorph.symm_apply_apply]
   rw [mpullback_apply_one, gluedForm, hproj, ContinuousAlternatingMap.sum_apply]
-  refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans (hsum _)
-  have hi' : b ∈ U i := hρ i (subset_tsupport _ ((ρ.mem_finsupport b).1 hi))
-  rw [ContinuousAlternatingMap.smul_apply]
-  exact congrArg (ρ i b • ·) (localConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j)
-    (hσ j) hi' hb (fun g hg hgσ ↦ htrans i j g b hi' hb hg hgσ) v)
+  simp only [ContinuousAlternatingMap.smul_apply]
+  refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
+  have hi' : b ∈ U i := hρ.mem_of_mem_finsupport hi
+  exact localConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j) (hσ j) hi' hb
+    (fun g hg hgσ ↦ htrans i j g b hi' hb hg hgσ) v
 
 end Glued
 
@@ -493,9 +464,10 @@ point `b` of `U i ∩ U j`,
 
 at `b`, with `θ` the left Maurer–Cartan form. Then there is exactly one connection form `A` whose
 local potential along each `σ i` is `a i` over `U i`. The local potentials of every connection form
-transform in this way
-(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_sub_mpullback_apply_of_eventuallyEq`),
-so connection forms are the same as compatible families of local potentials.
+transform in this way, by the transformation law
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`) and
+locality of pullbacks (`Filter.EventuallyEq.mpullback_eq`), so connection forms are the same as
+compatible families of local potentials.
 
 The base is assumed Hausdorff, σ-compact and finite-dimensional, as for the existence of connection
 forms (`TauCeti.PrincipalBundle.exists_isConnectionForm`): the connection form is glued with a

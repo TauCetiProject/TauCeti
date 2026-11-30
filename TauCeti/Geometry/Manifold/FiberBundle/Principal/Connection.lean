@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
 # Principal connections
@@ -215,16 +216,16 @@ theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
         ψ k (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
           Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (ψ k x ![v])) :
     IsConnectionForm A := by
-  -- The indices whose weight does not vanish at a point have that point in their support.
+  -- The indices whose weight does not vanish at a point have that point in their support, as `ρ`
+  -- is subordinate to its own supports.
   have hmem {x : ManifoldTotalSpace G P} {k : ι} (hk : k ∈ ρ.finsupport (proj G P x)) :
       proj G P x ∈ tsupport (ρ k) :=
-    subset_tsupport _ ((ρ.mem_finsupport _).1 hk)
+    SmoothPartitionOfUnity.IsSubordinate.mem_of_mem_finsupport (U := fun k ↦ tsupport (ρ k))
+      (fun _ ↦ subset_rfl) hk
   refine ⟨fun x ξ ↦ ?_, fun g x v ↦ ?_⟩
   · rw [hA, ContinuousAlternatingMap.sum_apply]
-    have hsum (c : EG) : ∑ k ∈ ρ.finsupport (proj G P x), ρ k (proj G P x) • c = c := by
-      rw [← Finset.sum_smul, ρ.sum_finsupport _ (mem_univ _), one_smul]
-    refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans (hsum ξ)
-    rw [ContinuousAlternatingMap.smul_apply, hrep k x (hmem hk)]
+    simp only [ContinuousAlternatingMap.smul_apply]
+    exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun k hk ↦ hrep k x (hmem hk) ξ
   · have hproj : ((ManifoldTotalSpace.homeomorph G P).symm (op g • x)).proj = proj G P x :=
       proj_op_smul g x
     rw [hA, hA, hproj, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.sum_apply]
@@ -243,18 +244,15 @@ theorem exists_isConnectionForm [FiniteDimensional ℝ EB] [T2Space B] [SigmaCom
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate IB isClosed_univ
     (fun b ↦ (trivializationAt G P b).baseSet) (fun b ↦ (trivializationAt G P b).open_baseSet)
     fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt G P b⟩
-  -- The indices whose weight does not vanish at a point have that point in their base set.
-  have hmem {b₀ b : B} (hb : b₀ ∈ tsupport (ρ b)) : b₀ ∈ (trivializationAt G P b).baseSet :=
-    hρ b hb
   have hsmooth := isSmoothForm_sum_finsupport_smul_mpullback (F := EG) hρ
     (fun b ↦ (trivializationAt G P b).open_baseSet) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
     (g := fiberCoord G P) (fun _ _ hx ↦ contMDiffAt_fiberCoord hx) (leftMaurerCartanForm IG G)
   refine ⟨⟨_, hsmooth.mem_smoothBundleForms⟩,
     isConnectionForm_of_apply_eq_sum_finsupport_smul (fun _ ↦ rfl) (fun b x hx ξ ↦ ?_)
       fun b x hx g v ↦ ?_⟩
-  · rw [mpullback_apply_one, mfderiv_fiberCoord_rightFundamentalVectorField (hmem hx),
+  · rw [mpullback_apply_one, mfderiv_fiberCoord_rightFundamentalVectorField (hρ b hx),
       leftMaurerCartanForm_apply_mulInvariantVectorField]
-  · rw [mpullback_apply_one, mpullback_apply_one, mfderiv_fiberCoord_mfderiv_op_smul (hmem hx),
-      fiberCoord_op_smul (hmem hx), leftMaurerCartanForm_apply_mfderiv_mul_right]
+  · rw [mpullback_apply_one, mpullback_apply_one, mfderiv_fiberCoord_mfderiv_op_smul (hρ b hx),
+      fiberCoord_op_smul (hρ b hx), leftMaurerCartanForm_apply_mfderiv_mul_right]
 
 end TauCeti.PrincipalBundle
