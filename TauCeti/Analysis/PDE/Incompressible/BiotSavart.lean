@@ -328,9 +328,10 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
     (by positivity : 0 < 2 * dist x y) ρ
   simp only [Real.rpow_neg (norm_nonneg _), Real.rpow_two] at hg
   replace hg := hg.const_mul (M * (dist x y / π))
-  have hint := TauCeti.integral_annulus_norm_sub_pow_finrank_inv (mu := volume) x
+  have hint := TauCeti.integral_annulus_norm_sub_rpow_neg_finrank (mu := volume) x
     (by positivity : 0 < 2 * dist x y) hρ
-  rw [hfin, TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one] at hint
+  simp only [hfin, Real.rpow_neg (norm_nonneg _), Nat.cast_ofNat, Real.rpow_two,
+    TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one] at hint
   have hle : ∀ᵐ z ∂volume.restrict (ball x ρ \ closedBall x (2 * dist x y)),
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
         M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ := by
@@ -345,7 +346,6 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
         integral_mono_ae hF.norm.integrableOn hg hle
     _ = 2 * M * dist x y * Real.log (ρ / (2 * dist x y)) := by
       rw [integral_const_mul, hint]
-      push_cast
       field_simp
 
 /-- Far from `x`, where `‖x - z‖ ≥ max 1 (2r)` with `r = dist x y`, the integral is at most

@@ -64,8 +64,7 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
   `TauCeti.integral_annulus_norm_sub_rpow_neg_finrank`: at the critical exponent `s = -d`, the
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
-  centre; `TauCeti.integral_annulus_norm_sub_pow_finrank_inv` is the form with the natural power
-  `(‖x - y‖ ^ d)⁻¹`.
+  centre.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
@@ -441,16 +440,6 @@ theorem integral_annulus_norm_sub_rpow_neg_finrank (x : E) {a b : ℝ} (ha : 0 <
     funext z
     simp [norm_neg]
   rw [hfun, integral_annulus_norm_rpow_neg_finrank ha hab]
-
-/-- The integral of the critical kernel over an annulus, with the kernel written as the inverse
-of a natural power:
-`∫ y in ball x b \ closedBall x a, (‖x - y‖ ^ d)⁻¹ ∂μ = d * μ.real (ball 0 1) * log (b / a)`. -/
-theorem integral_annulus_norm_sub_pow_finrank_inv (x : E) {a b : ℝ} (ha : 0 < a)
-    (hab : a ≤ b) :
-    ∫ y in ball x b \ closedBall x a, (‖x - y‖ ^ Module.finrank ℝ E)⁻¹ ∂mu =
-      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) * Real.log (b / a) := by
-  simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using
-    integral_annulus_norm_sub_rpow_neg_finrank (mu := mu) x ha hab
 
 /-- The integral of `‖x - x₀‖ ^ 2` over the ball of radius `R` about `x₀` in dimension `n` is
 `n / (n + 2) * R ^ 2` times the measure of the ball. -/
