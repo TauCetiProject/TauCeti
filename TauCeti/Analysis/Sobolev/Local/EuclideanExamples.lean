@@ -10,8 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
+import TauCeti.MeasureTheory.Function.MemLpLoc.Examples
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Examples
 
 /-!
@@ -35,7 +37,10 @@ results from `Local.Basic`, `Local.Lipschitz`, and `Local.Haar`:
   `x ↦ lp.single 2 x 1` (`lp.norm_single`) composes with every continuous linear functional to a
   function equal almost everywhere to zero (`TauCeti.comp_lpSingle_ae_eq_zero`)—hence
   in every `MemWkpLoc p U k`—yet fails `MemLpLoc`
-  on every set with nonempty interior (`TauCeti.not_memLpLoc_lpSingle`).
+  on every set with nonempty interior (`TauCeti.not_memLpLoc_lpSingle`,
+  `TauCeti.forall_strongDual_memWkpLoc_and_not_memLpLoc_lpSingle`), showing that prior `MemLpLoc`
+  hypotheses in `TauCeti.MemLpLoc.memWkpLoc_one_of_forall_strongDual` cannot be omitted in infinite
+  dimensions.
 
 ## References
 
@@ -59,21 +64,23 @@ namespace TauCeti
 -- that the inner-product gradient formula does not apply to general normed spaces even though
 -- `TauCeti.memWkpLoc_one_norm` still places `y ↦ ‖y‖` in `MemWkpLoc p U 1`.
 example : fderiv ℝ (fun y : ℝ × ℝ => ‖y‖) (1, (1 / 2 : ℝ)) (0, 1) = 0 := by
-  have hopen : IsOpen {y : ℝ × ℝ | 0 < y.1 ∧ |y.2| < y.1} :=
-    (isOpen_lt continuous_const continuous_fst).inter
-      (isOpen_lt (continuous_abs.comp continuous_snd) continuous_fst)
-  have hmem : ((1 : ℝ), (1 / 2 : ℝ)) ∈ {y : ℝ × ℝ | 0 < y.1 ∧ |y.2| < y.1} := by
-    norm_num
-  have heq : (fun y : ℝ × ℝ => ‖y‖) =ᶠ[𝓝 ((1 : ℝ), (1 / 2 : ℝ))]
-      (ContinuousLinearMap.fst ℝ ℝ ℝ) := by
-    filter_upwards [hopen.mem_nhds hmem] with y hy
-    simp only [Prod.norm_def, Real.norm_eq_abs, ContinuousLinearMap.coe_fst',
-      abs_of_pos hy.1, max_eq_left hy.2.le]
-  have hfd : HasFDerivAt (fun y : ℝ × ℝ => ‖y‖)
-      (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, (1 / 2 : ℝ)) :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.congr_of_eventuallyEq heq
+  let e : (ℝ × ℝ) ≃L[ℝ] Fin 2 → ℝ := (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm
+  have hpi : HasFDerivAt (‖·‖ : (Fin 2 → ℝ) → ℝ)
+      ((SignType.sign (1 : ℝ) : ℝ) • ContinuousLinearMap.proj (R := ℝ) 0) ![(1 : ℝ), (1 / 2 : ℝ)] :=
+    hasFDerivAt_pi_norm_of_abs_lt (x := ![(1 : ℝ), (1 / 2 : ℝ)]) (i := 0) one_ne_zero
+      (Fin.forall_fin_two.2 ⟨fun h => (h rfl).elim, fun _ => by norm_num⟩)
+  have hnorm : (fun y : ℝ × ℝ => ‖e y‖) = fun y : ℝ × ℝ => ‖y‖ := funext fun y => by
+    have heq : ∀ z : ℝ × ℝ, e z = (IsometryEquiv.piFinTwo fun _ : Fin 2 => ℝ).symm z :=
+      fun z => by ext i; fin_cases i <;> rfl
+    simpa [← heq, dist_zero_right, map_zero] using
+      (IsometryEquiv.piFinTwo fun _ : Fin 2 => ℝ).symm.dist_eq y 0
+  have he : e (1, (1 / 2 : ℝ)) = ![(1 : ℝ), (1 / 2 : ℝ)] := by
+    ext i
+    fin_cases i <;> rfl
+  have hfd := (he ▸ hpi).comp ((1 : ℝ), (1 / 2 : ℝ)) (e : (ℝ × ℝ) →L[ℝ] Fin 2 → ℝ).hasFDerivAt
+  rw [Function.comp_def, hnorm] at hfd
   rw [hfd.fderiv]
-  simp
+  simp [e]
 
 /-! ### Haar-measure independence and model-space comparison checks -/
 
@@ -116,12 +123,20 @@ example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 example (x : ℝ) : ‖lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)‖ = 1 := by
   rw [lp.norm_single (by norm_num), norm_one]
 
--- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
--- `lp (fun _ : ℝ => ℝ) 2` belongs to every local Sobolev class `MemWkpLoc p U k`.
-example (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) {p : ENNReal} {U : Set ℝ} {k : ℕ} :
-    MemWkpLoc p U k (ℓ ∘ fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) :=
-  (memWkpLoc_zero_fun (p := p) (U := U) (k := k)).congr_ae
-    (ae_restrict_of_ae (comp_lpSingle_ae_eq_zero ℓ).symm)
+/-- **Scalar Sobolev regularity does not imply Bochner measurability.** Let
+`u : ℝ → lp (fun _ : ℝ => ℝ) 2` send `t` to the basis vector `lp.single 2 t 1` in non-separable
+`ℓ²(ℝ)`. Every continuous linear functional `ℓ` vanishes on `u t` outside a countable set, so
+`ℓ ∘ u =ᵐ[volume] 0` and `MemWkpLoc p U k (ℓ ∘ u)` holds for every `p : ℝ≥0∞`, `U : Set ℝ`, and
+`k : ℕ`; yet `u` fails `MemLpLoc p U` whenever `interior U` is nonempty (and hence fails
+`MemWkpLoc p U k`). -/
+theorem forall_strongDual_memWkpLoc_and_not_memLpLoc_lpSingle (p : ℝ≥0∞) {U : Set ℝ}
+    (hU : (interior U).Nonempty) (k : ℕ) :
+    (∀ ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2),
+      MemWkpLoc p U k (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ)))) ∧
+    ¬ MemLpLoc p U (fun t : ℝ => lp.single 2 t (1 : ℝ)) :=
+  ⟨fun ℓ => (memWkpLoc_zero_fun (p := p) (U := U) (k := k)).congr_ae
+      (ae_restrict_of_ae (comp_lpSingle_ae_eq_zero ℓ).symm),
+    not_memLpLoc_lpSingle hU⟩
 
 end BanachTargets
 

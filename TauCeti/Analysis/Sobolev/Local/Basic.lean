@@ -385,8 +385,8 @@ theorem MemWkpLoc.clm_comp [OpensMeasurableSpace E] [CompleteSpace G] (hf : MemW
     (fun k' _ _ _ _ _ _ ih _ f A hf => by
       obtain ⟨hp, D, hD, hk⟩ := memWkpLoc_succ_iff.1 hf
       have hcomp : MemWkpLoc p U k' fun z => A.comp (D z) := by
-        simpa only [ContinuousLinearMap.compL_apply] using
-          ih inferInstance D (ContinuousLinearMap.compL ℝ E _ _ A) hk
+        simpa only [ContinuousLinearMap.postcomp_apply] using
+          ih inferInstance D (A.postcomp E) hk
       exact memWkpLoc_succ_iff.2 ⟨hp.clm_comp A, fun z => A.comp (D z), hD.clm_comp A, hcomp⟩)
     k F G (completeSpace_ulift_iff.2 inferInstance)
   let eF : F ≃L[ℝ] ULift.{u} F := ContinuousLinearEquiv.ulift.symm

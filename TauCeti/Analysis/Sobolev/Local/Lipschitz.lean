@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Sobolev.Local.Basic
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Comparison
+import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 
 /-!
 # Lipschitz maps and maps with Lipschitz derivative in local Sobolev classes
@@ -45,8 +45,15 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 finite-dimensional space lies in `W^{1,p}_loc` for every exponent `p`: its Fréchet derivative is
 a weak derivative and is bounded on every compact subset by a local Lipschitz constant. -/
 theorem _root_.LocallyLipschitzOn.memWkpLoc_one [FiniteDimensional ℝ F] {Ω : Opens E}
-    {u : E → F} (hu : LocallyLipschitzOn (Ω : Set E) u) : MemWkpLoc p Ω 1 u :=
-  memWkpLoc_one_iff_memW1pLoc.2 hu.memW1pLoc
+    {u : E → F} (hu : LocallyLipschitzOn (Ω : Set E) u) : MemWkpLoc p Ω 1 u := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  refine memWkpLoc_succ_iff_of_isOpen.2 ⟨hu.continuousOn.memLpLoc, fderiv ℝ u,
+    hu.hasWeakFDerivOn_fderiv, memWkpLoc_zero_iff.2 <|
+      memLpLoc_of_forall_eventually_norm_le (measurable_fderiv ℝ u).aestronglyMeasurable
+        fun x hx => ?_⟩
+  obtain ⟨K, t, ht, hK⟩ := hu hx
+  rw [nhdsWithin_eq_nhds.2 (Ω.isOpen.mem_nhds hx)] at ht
+  exact ⟨K, (eventually_mem_nhds_iff.2 ht).mono fun _ hy => norm_fderiv_le_of_lipschitzOn ℝ hy hK⟩
 
 /-- A locally Lipschitz map from a finite-dimensional real normed space into a finite-dimensional
 space lies in `W^{1,p}_loc` on every subset, for every exponent `p`. -/

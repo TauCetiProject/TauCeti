@@ -53,15 +53,10 @@ non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2` fails Bochner strong mea
 theorem not_aestronglyMeasurable_restrict_lpSingle {K : Set ℝ} (hKpos : 0 < volume K) :
     ¬ AEStronglyMeasurable
       (fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) (volume.restrict K) := by
-  set u : ℝ → lp (fun _ : ℝ => ℝ) 2 := fun x => lp.single 2 x (1 : ℝ)
   refine not_aestronglyMeasurable_restrict_of_pairwise_le_dist hKpos.ne' one_pos
     fun x _ y _ hxy => ?_
   dsimp only
-  rw [dist_eq_norm]
-  have hle := lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (u x - u y) x
-  have hval : (u x - u y) x = 1 := by
-    rw [lp.coeFn_sub, Pi.sub_apply]
-    simp [u, Pi.single_eq_same, Pi.single_eq_of_ne hxy]
-  rwa [hval, norm_one] at hle
+  rw [lp.dist_single_one_eq_sqrt_two hxy]
+  exact Real.one_le_sqrt.2 (by norm_num)
 
 end TauCeti

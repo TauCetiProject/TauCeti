@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Normed.Operator.NormedSpace
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -448,8 +449,8 @@ theorem eLpNormWkp_const_smul [OpensMeasurableSpace E] [CompleteSpace F] (c : �
   have hle (a : ℝ) (g : E → F) : eLpNormWkp p U k (a • g) ≤ ‖a‖ₑ * eLpNormWkp p U k g := by
     refine (ContinuousLinearMap.eLpNormWkp_comp_le (a • ContinuousLinearMap.id ℝ F)).trans ?_
     gcongr
-    exact eNorm_le_iff_norm_le.2 (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a)
-      fun x => by simp [norm_smul])
+    exact eNorm_le_iff_norm_le.2 ((ContinuousLinearMap.opNorm_smul_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg a) ContinuousLinearMap.norm_id_le))
   refine le_antisymm (hle c f) ?_
   have hback := hle c⁻¹ (c • f)
   rw [inv_smul_smul₀ hc] at hback
@@ -489,8 +490,7 @@ theorem eLpNormWkp_apply_le_of_norm_le_one [OpensMeasurableSpace E] {E' : Type*}
     (f : E → E' →L[ℝ] F) {v : E'} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p U k (fun z => f z v) ≤ eLpNormWkp p U k f :=
   (ContinuousLinearMap.apply ℝ F v).eLpNormWkp_comp_le_of_norm_le_one
-    (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A => by
-      simpa using (A.le_opNorm v).trans (mul_le_of_le_one_right (norm_nonneg A) hv))
+    ((ContinuousLinearMap.opNorm_apply_apply_le (𝕜 := ℝ) (G := F) v).trans hv)
 
 /-- On an open set, a partial derivative `z ↦ D z v`, `‖v‖ ≤ 1`, of a weak derivative `D` of `f`
 has `W^{k,p}` norm at most the `W^{k+1,p}` norm of `f`. -/

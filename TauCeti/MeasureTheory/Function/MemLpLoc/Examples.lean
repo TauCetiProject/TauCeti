@@ -23,7 +23,7 @@ whenever `interior U` is nonempty (`TauCeti.not_memLpLoc_lpSingle`).
 
 public noncomputable section
 
-open MeasureTheory Metric
+open MeasureTheory
 
 namespace TauCeti
 
@@ -34,13 +34,8 @@ and composes with every continuous linear functional to an almost-everywhere zer
 subset of positive measure (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`) and
 therefore lies in no `MemLpLoc p U` whenever `interior U` is nonempty. -/
 theorem not_memLpLoc_lpSingle {p : ENNReal} {U : Set ℝ} (hU : (interior U).Nonempty) :
-    ¬ MemLpLoc p U (fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) := by
-  intro h
-  obtain ⟨x₀, hx₀⟩ := hU
-  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx₀
-  set K : Set ℝ := closedBall x₀ (r / 2)
-  have hKU : K ⊆ U := (closedBall_subset_ball (by linarith)).trans (hrU.trans interior_subset)
-  exact not_aestronglyMeasurable_restrict_lpSingle (measure_closedBall_pos volume x₀ (half_pos hr))
-    (memLpLoc_iff.1 h K hKU (isCompact_closedBall x₀ _)).aestronglyMeasurable
+    ¬ MemLpLoc p U (fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) := fun h =>
+  not_aestronglyMeasurable_restrict_lpSingle (isOpen_interior.measure_pos volume hU)
+    ((h.mono_set interior_subset).aestronglyMeasurable_restrict isOpen_interior.isLocallyClosed)
 
 end TauCeti

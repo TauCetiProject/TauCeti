@@ -25,7 +25,7 @@ import TauCeti.Analysis.Sobolev.Local.Radial
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
-import TauCeti.MeasureTheory.Function.MemLpLoc.Complex
+import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -55,11 +55,11 @@ while the general radial and hyperplane-jump criteria live in
 * On the closed upper half-disc `D⁺ = ball 0 1 ∩ {z | 0 ≤ z.im}`, the map `z ↦ √z.im` is in the
   local class `W^{1,p}` exactly when `p < 2`, because the `Lᵖ` bounds reach the real axis. On the
   open half-disc it is in that class for every `p`, although it is continuous up to the axis.
-* Using `TauCeti.memLpLoc_complex_norm_inv_iff_lt_two` and
-  `TauCeti.memLpLoc_re_div_and_im_div_iff` (in `TauCeti.MeasureTheory.Function.MemLpLoc.Complex`),
-  the components `Re z / ‖z‖²` and `Im z / ‖z‖²` of the gradient of `log ‖z‖` are locally `Lᵖ`
-  near the origin exactly when `p < 2`, and `log ‖z‖` is in the local class `W^{1,p}` there
-  exactly when `p < 2`. These are the exponents of the divergence-form equation
+* Using `TauCeti.memLpLoc_norm_inv_iff_lt_finrank` (with `Complex.finrank_real_complex`),
+  `log ‖z‖` is in the local class `W^{1,p}` near the origin exactly when `p < 2` (and by
+  `TauCeti.memLpLoc_re_div_and_im_div_iff` in `TauCeti.MeasureTheory.Function.MemLpLoc.Complex`,
+  the components `Re z / ‖z‖²` and `Im z / ‖z‖²` of its gradient are locally `Lᵖ` there for
+  `p < 2`). These are the exponents of the divergence-form equation
   `Δ log ‖z‖ = ∂ₛ(Re z / ‖z‖²) + ∂ₜ(Im z / ‖z‖²)` (`TauCeti.integral_log_norm_mul_laplacian`).
 * The even reflection does not extend `u = Im z` from the upper half-disc to a local `W^{2,p}`
   map, for any exponent: it gives `|Im z|`, whose first derivative jumps across the real axis. The
@@ -352,7 +352,9 @@ theorem memWkpLoc_one_log_norm_iff {Ω : Opens ℂ} (h0 : (0 : ℂ) ∈ Ω) :
     · simp
     rw [← (hasFDerivAt_log_norm_of_ne hz).fderiv, norm_fderiv_log_norm_of_ne hz]
   simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff]
-  rw [← memLpLoc_complex_norm_inv_iff_lt_two hU]
+  have hlt : MemLpLoc p (Ω : Set ℂ) (fun z : ℂ => ‖z‖⁻¹) ↔ p < 2 := by
+    simpa [Complex.finrank_real_complex] using memLpLoc_norm_inv_iff_lt_finrank (p := p) hU
+  rw [← hlt]
   constructor
   · rintro ⟨-, D, hD, hDp⟩
     simpa only [hnorm] using (hDp.congr_ae (hD.ae_eq (hasWeakFDerivOn_log_norm Ω))).norm

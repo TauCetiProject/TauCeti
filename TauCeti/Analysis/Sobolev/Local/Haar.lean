@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc.Haar
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -31,7 +33,9 @@ every order (`TauCeti.MemWkpLoc.comp_continuousLinearEquiv`,
 (`TauCeti.MemWkpLoc.comp_add_right`, `TauCeti.memWkpLoc_comp_add_right_iff`), this yields affine
 invariance (`TauCeti.MemWkpLoc.comp_continuousLinearEquiv_add`) across arbitrary
 finite-dimensional real normed spaces, independent of inner products or canonical volume
-normalizations.
+normalizations. In particular, identifying `(Fin n → ℝ)` (supremum norm) with
+`EuclideanSpace ℝ (Fin n)` (`ℓ²` norm) via `WithLp.toLp 2` preserves and reflects `MemWkpLoc`
+(`TauCeti.memWkpLoc_comp_toLp_iff`).
 
 ## Main declarations
 
@@ -47,6 +51,7 @@ normalizations.
   every order.
 * `TauCeti.MemWkpLoc.comp_continuousLinearEquiv_add`: affine invariance of local Sobolev classes of
   every order.
+* `TauCeti.memWkpLoc_comp_toLp_iff`: equivalence of supremum and Euclidean norms on `ℝⁿ`.
 
 ## References
 
@@ -204,9 +209,9 @@ theorem MemWkpLoc.comp_continuousLinearEquiv {p : ENNReal} {U : Set E}
       have := hD.completeSpace
       refine memWkpLoc_succ_iff.2
         ⟨hLp.comp_continuousLinearEquiv e hmaps,
-          fun x => ((ContinuousLinearMap.compL ℝ E E₁ F).flip (e : E →L[ℝ] E₁)) (D (e x)),
-          ?_, (ih D hk).clm_comp _⟩
-      simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] using
+          fun x => ((e : E →L[ℝ] E₁).precomp F) (D (e x)),
+          ?_, (ih D hk).clm_comp ((e : E →L[ℝ] E₁).precomp F)⟩
+      simpa only [ContinuousLinearMap.precomp_apply] using
         hD.comp_continuousLinearEquiv_of_isAddHaarMeasure (U := Opens.interior U) e
           (by simpa using hint))
     k F
@@ -235,5 +240,22 @@ theorem MemWkpLoc.comp_continuousLinearEquiv_add {p : ENNReal} {U : Set E}
   (hu.comp_add_right b (mapsTo_preimage (· + b) V)).comp_continuousLinearEquiv A hmaps
 
 end LinearAndAffineWkp
+
+section ToLp
+
+/-- **Equivalence of supremum and Euclidean norms on `ℝⁿ`.** Identifying `(Fin n → ℝ)` (carrying the
+supremum norm) with `EuclideanSpace ℝ (Fin n)` (carrying the `ℓ²` norm) via `WithLp.toLp 2`
+preserves and reflects `MemWkpLoc` at every order. -/
+theorem memWkpLoc_comp_toLp_iff {n : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {p : ℝ≥0∞} {U : Set (Fin n → ℝ)} {V : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → F} (hU : U = WithLp.toLp 2 ⁻¹' V) :
+    MemWkpLoc p U k (u ∘ WithLp.toLp 2) ↔ MemWkpLoc p V k u := by
+  let e : (Fin n → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
+    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin n => ℝ).symm
+  have he : ⇑e = WithLp.toLp 2 := PiLp.coe_symm_continuousLinearEquiv 2 ℝ _
+  rw [hU, ← he]
+  exact e.memWkpLoc_comp_right_iff
+
+end ToLp
 
 end TauCeti
