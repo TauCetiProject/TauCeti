@@ -79,7 +79,7 @@ noncomputable def realCyclotomicSubfieldGalEquiv (h : m ∣ N) :
 /-- To restrict an automorphism to the real layer, reduce its exponent to the layer's
 level and take its class modulo signs. -/
 @[simp]
-theorem realCyclotomicSubfieldGalEquiv_restrictNormal (h : m ∣ N) (σ : Gal(L/ℚ)) :
+theorem realCyclotomicSubfieldGalEquiv_restrictNormalHom (h : m ∣ N) (σ : Gal(L/ℚ)) :
     realCyclotomicSubfieldGalEquiv (L := L) h
         (AlgEquiv.restrictNormalHom (realCyclotomicSubfield h) σ) =
       QuotientGroup.mk (ZMod.unitsMap h (galEquivZMod N L σ)) := by
