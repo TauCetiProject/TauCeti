@@ -50,22 +50,13 @@ theorem existsUnique_section_of_seam_germ
       (∀ x, s (DoubleAlong.inl A x) = s₁ ⟨_, hU (mem_range_self x)⟩) ∧
       (∀ x, s (DoubleAlong.inr A x) = s₂ ⟨_, hV (mem_range_self x)⟩) ∧
       ∀ z (hz : z ∈ W), s z = s₁ ⟨z, hWU hz⟩ := by
-  classical
-  let L := range (DoubleAlong.inl A)
-  let R := range (DoubleAlong.inr A)
-  have hc : L ∪ R = univ := by
-    refine eq_univ_of_univ_subset fun z _ ↦ ?_
-    induction z using DoubleAlong.induction_on with
-    | hl x => exact Or.inl (mem_range_self x)
-    | hr x => exact Or.inr (mem_range_self x)
-  have hi : L ∩ R ⊆ W := by
-    rintro _ ⟨⟨x, rfl⟩, y, hy⟩
-    exact hW ⟨x, ((DoubleAlong.inl_eq_inr_iff A).1 hy.symm).2, rfl⟩
+  have hi : range (DoubleAlong.inl A) ∩ range (DoubleAlong.inr A) ⊆ W :=
+    (DoubleAlong.range_inl_inter_range_inr A).trans_subset hW
   have hA : IsClosed A := (borderedInterior M).isOpen.isClosed_compl
   obtain ⟨s, ⟨hsL, hsR, hsW⟩, hUnique⟩ := ContMDiffSection.existsUnique_of_closed_cover
     (DoubleAlong.isClosedEmbedding_inl A hA).isClosed_range
     (DoubleAlong.isClosedEmbedding_inr A hA).isClosed_range
-    hc hi hU hV hWU hWV s₁ s₂ hEq
+    (DoubleAlong.range_inl_union_range_inr A) hi hU hV hWU hWV s₁ s₂ hEq
   refine ⟨s, ⟨fun x ↦ hsL _ (mem_range_self x), fun x ↦ hsR _ (mem_range_self x), hsW⟩, ?_⟩
   rintro t ⟨htL, htR, htW⟩
   apply hUnique t

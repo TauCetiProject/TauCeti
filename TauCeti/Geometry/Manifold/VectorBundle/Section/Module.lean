@@ -248,7 +248,7 @@ theorem contMDiffAt_of_eqOn_open {U : Opens M}
     (Pullback.contMDiff_lift b contMDiff_subtypeVal).comp s.contMDiff
   apply (contMDiffAt_subtype_iff (x := u)).1
   apply hs.contMDiffAt.congr_of_eventuallyEq
-  filter_upwards [(ho.preimage continuous_subtypeVal).mem_nhds (show u.val ∈ O from hx)] with y hy
+  filter_upwards [(ho.preimage continuous_subtypeVal).mem_nhds hx] with y hy
   exact congrArg (TotalSpace.mk' F (y : M)) (heq y hy)
 
 end Restriction
