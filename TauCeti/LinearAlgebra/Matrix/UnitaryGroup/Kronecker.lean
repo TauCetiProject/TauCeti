@@ -23,7 +23,7 @@ pairs; diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1
 
 ## Main definitions
 
-* `Matrix.unitaryGroupOf.kroneckerHom`: the group homomorphism
+* `Matrix.unitaryGroupOf.dualPairHom`: the group homomorphism
   `unitaryGroupOf S × unitaryGroupOf T →* unitaryGroupOf (T ⊗ₖ Kᵀ)` sending
   `(g, h) ↦ h ⊗ₖ (g⁻¹)ᵀ`.
 
@@ -31,8 +31,8 @@ pairs; diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1
 
 * `Matrix.kroneckerHom_mem_unitaryGroupOf`: the Kronecker product of elements of
   `unitaryGroupOf T` and `unitaryGroupOf S` lies in `unitaryGroupOf (T ⊗ₖ S)`.
-* `Matrix.unitaryGroupOf.coe_kroneckerHom`, `Matrix.unitaryGroupOf.coe_val_kroneckerHom`:
-  coercion lemmas unfolding `kroneckerHom` to `GeneralLinearGroup.kroneckerHom` and `⊗ₖ`.
+* `Matrix.unitaryGroupOf.coe_dualPairHom`, `Matrix.unitaryGroupOf.coe_val_dualPairHom`:
+  coercion lemmas unfolding `dualPairHom` to `GeneralLinearGroup.kroneckerHom` and `⊗ₖ`.
 
 ## Provenance
 
@@ -67,7 +67,7 @@ namespace unitaryGroupOf
 /-- For `S * K = 1` and any form `T`, the dual-pair Kronecker homomorphism
 `unitaryGroupOf S × unitaryGroupOf T →* unitaryGroupOf (T ⊗ₖ Kᵀ)` sending `(g, h)` to
 `h ⊗ₖ (g⁻¹)ᵀ`. -/
-def kroneckerHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1) :
+def dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1) :
     unitaryGroupOf S × unitaryGroupOf T →* unitaryGroupOf (T ⊗ₖ Kᵀ) :=
   (GeneralLinearGroup.kroneckerHom.comp
     (((unitaryGroupOf T).subtype.prodMap
@@ -76,20 +76,20 @@ def kroneckerHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1) :
     _ fun p ↦ kroneckerHom_mem_unitaryGroupOf p.2.property
       (inverseTranspose_mem_unitaryGroupOf hSK p.1.property)
 
-/-- The underlying element of `GL (m × n) R` of `unitaryGroupOf.kroneckerHom`. -/
+/-- The underlying element of `GL (m × n) R` of `unitaryGroupOf.dualPairHom`. -/
 @[simp]
-theorem coe_kroneckerHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1)
+theorem coe_dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1)
     (p : unitaryGroupOf S × unitaryGroupOf T) :
-    (kroneckerHom hSK p : GL (m × n) R) =
+    (dualPairHom hSK p : GL (m × n) R) =
       GeneralLinearGroup.kroneckerHom (p.2.val, GeneralLinearGroup.inverseTranspose p.1.val) :=
   (rfl)
 
-/-- The underlying matrix of `unitaryGroupOf.kroneckerHom` is `h ⊗ₖ (g⁻¹)ᵀ`. -/
-theorem coe_val_kroneckerHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1)
+/-- The underlying matrix of `unitaryGroupOf.dualPairHom` is `h ⊗ₖ (g⁻¹)ᵀ`. -/
+theorem coe_val_dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K = 1)
     (p : unitaryGroupOf S × unitaryGroupOf T) :
-    ((kroneckerHom hSK p : GL (m × n) R) : Matrix (m × n) (m × n) R) =
+    ((dualPairHom hSK p : GL (m × n) R) : Matrix (m × n) (m × n) R) =
       (p.2.val : Matrix m m R) ⊗ₖ ((p.1.val⁻¹ : GL n R) : Matrix n n R)ᵀ := by
-  rw [coe_kroneckerHom, GeneralLinearGroup.coe_kroneckerHom,
+  rw [coe_dualPairHom, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose]
 
 end unitaryGroupOf
