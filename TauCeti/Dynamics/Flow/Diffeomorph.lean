@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Geometry.Manifold.Algebra.SMul
 
 /-! # Time diffeomorphisms of a real flow
 
@@ -25,24 +26,26 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {g : Flow ℝ M}
 
 /-- A time map of a jointly differentiable flow, with inverse given by the opposite time. -/
-def toDiffeomorph (hg : ContMDiff (𝓘(ℝ).prod I) I n (uncurry g.toFun)) (t : ℝ) :
-    M ≃ₘ^n⟮I, I⟯ M where
-  toEquiv := (g.toHomeomorph t).toEquiv
-  contMDiff_toFun := hg.comp (contMDiff_const.prodMk contMDiff_id)
-  contMDiff_invFun := hg.comp (contMDiff_const.prodMk contMDiff_id)
+noncomputable def toDiffeomorph (hg : ContMDiff (𝓘(ℝ).prod I) I n (uncurry g.toFun)) (t : ℝ) :
+    M ≃ₘ^n⟮I, I⟯ M := by
+  letI := g.toAddAction
+  letI : ContMDiffVAdd 𝓘(ℝ) I n ℝ M := ⟨hg⟩
+  exact Diffeomorph.vadd 𝓘(ℝ) I n t
 
 /-- The forward map of the time diffeomorphism is the specified time map. -/
 @[simp]
 theorem coe_toDiffeomorph (hg : ContMDiff (𝓘(ℝ).prod I) I n (uncurry g.toFun)) (t : ℝ) :
     ⇑(g.toDiffeomorph hg t) = g t := by
-  unfold toDiffeomorph
+  funext x
+  simp only [toDiffeomorph, Diffeomorph.vadd_apply]
   rfl
 
 /-- The inverse of the time diffeomorphism evaluates the flow at the opposite time. -/
 @[simp]
 theorem coe_toDiffeomorph_symm (hg : ContMDiff (𝓘(ℝ).prod I) I n (uncurry g.toFun)) (t : ℝ) :
     ⇑(g.toDiffeomorph hg t).symm = g (-t) := by
-  unfold toDiffeomorph
+  funext x
+  simp only [toDiffeomorph, Diffeomorph.vadd_symm_apply]
   rfl
 
 end Flow
