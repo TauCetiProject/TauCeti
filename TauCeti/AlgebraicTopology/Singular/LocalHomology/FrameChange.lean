@@ -25,10 +25,9 @@ transforms, and so when two charts of the same finite model give the same count.
   `sign (det T x)` times that of `F`, provided `T` is continuous at `x` and `T x` is invertible
   (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_eventually_eq_apply`). Only the
   value of the frame at the zero matters: near `x`, `T p (F p)` differs from `T x (F p)` by
-  `(T p - T x) (F p)`, which is small compared with `‖T x (F p)‖`, so Rouché's principle
-  (`TauCeti.HomologicalOrientation.localIndex_eq_of_norm_sub_le`) reduces to the constant frame
+  `(T p - T x) (F p)`, which is `o(‖F p‖)`, so Rouché's principle reduces to the constant frame
   `T x`, whose effect is the sign of its determinant
-  (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_apply_eq_sub`). The hypothesis
+  (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_isLittleO`). The hypothesis
   `F x = 0` cannot be dropped: for `F` constant and nonzero the local index of `F` vanishes, while
   `p ↦ T p (F p)` may be a local homeomorphism.
 * **Local degrees.** When `F` has finitely many zeros in `U` and `T` is invertible on `U` and
@@ -96,35 +95,14 @@ theorem localIndex_eq_sign_det_mul_of_eventually_eq_apply {F G' : C(M, V)}
     {T : M → V →L[ℝ] V} {x : M} (hG' : ∀ᶠ p in 𝓝 x, G' p = T p (F p)) (hT : ContinuousAt T x)
     (hdet : (T x).det ≠ 0) (hF : F x = 0) :
     o.localIndex o' G' x = SignType.sign (T x).det * o.localIndex o' F x := by
-  set L := T x
-  set LF : C(M, V) := (⟨L, L.continuous⟩ : C(V, V)).comp F
-  -- With the frame frozen at `x`, the effect is the sign of `det (T x)`.
-  have hLF : o.localIndex o' LF x = SignType.sign L.det * o.localIndex o' F x :=
-    o.localIndex_eq_sign_det_mul_of_apply_eq_sub o' hV (b := fun _ ↦ 0) (Ψ := L)
-      (fun p ↦ (sub_zero (F p)).symm) (fun p ↦ by simp [LF]) F.continuous.continuousAt
-      continuousAt_const hF L.hasStrictFDerivAt hdet
-  rw [← hLF]
-  -- `‖v‖ ≤ C ‖L v‖`, since `L` is invertible.
-  set e := L.toContinuousLinearEquivOfDetNeZero hdet
-  set C := ‖(e.symm : V →L[ℝ] V)‖ + 1
-  have hC : 0 < C := by positivity
-  have hinv (v : V) : ‖v‖ ≤ C * ‖L v‖ := by
-    rw [← L.toContinuousLinearEquivOfDetNeZero_apply hdet]
-    refine (ZeroHomClass.bound_of_antilipschitz e e.antilipschitzWith v).trans ?_
-    gcongr
-    simp [C]
-  -- Near `x` the moving frame differs from `L` by less than `1 / (2 C)`, so `G'` differs from
-  -- `L ∘ F` by at most half of `‖L ∘ F‖`, and Rouché's principle applies.
-  refine (o.localIndex_eq_of_norm_sub_le o' hV (c := 1 / 2) (by norm_num) ?_).symm
-  filter_upwards [hG', hT.eventually (Metric.ball_mem_nhds L (by positivity : 0 < 1 / (2 * C)))]
-    with p hp hTp
+  refine o.localIndex_eq_sign_det_mul_of_isLittleO o' hV hF hdet ?_
+  -- Near `x`, `G' p - T x (F p) = (T p - T x) (F p)`, and `‖T p - T x‖ → 0`.
+  refine Asymptotics.isLittleO_iff.2 fun c hc ↦ ?_
+  filter_upwards [hG', hT.eventually (Metric.ball_mem_nhds (T x) hc)] with p hp hTp
   rw [dist_eq_norm] at hTp
-  calc ‖G' p - LF p‖ = ‖(T p - L) (F p)‖ := by simp [LF, hp]
-    _ ≤ ‖T p - L‖ * ‖F p‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ 1 / (2 * C) * (C * ‖L (F p)‖) := by gcongr; exact hinv _
-    _ = 1 / 2 * ‖LF p - LF x‖ := by
-      simp only [LF, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hF, map_zero, sub_zero]
-      field_simp
+  calc ‖G' p - T x (F p)‖ = ‖(T p - T x) (F p)‖ := by simp [hp]
+    _ ≤ ‖T p - T x‖ * ‖F p‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ c * ‖F p‖ := by gcongr
 
 variable (hG : finrank ℝ G = n)
 
