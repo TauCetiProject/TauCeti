@@ -195,6 +195,7 @@ lemma pow_def (n : ℕ) : N ^ n = ofIdeals (fun U ↦ N.sections U ^ n) fun _ _ 
   (rfl)
 
 /-- The unit ideal sheaf is the full one. -/
+@[simp]
 lemma one_eq_top : (1 : (SheafOfModules.unit (ringCatSheaf R)).Submodule) = ⊤ :=
   (rfl)
 
@@ -224,6 +225,7 @@ lemma sections_pow_le (n : ℕ) (U : Cᵒᵖ) : N.sections U ^ n ≤ (N ^ n).sec
   exact le_ofIdeals_sections (I := fun U ↦ N.sections U ^ n) U
 
 /-- The product of ideal sheaves is monotone in both factors. -/
+@[gcongr]
 lemma mul_le_mul {N₃ N₄ : (SheafOfModules.unit (ringCatSheaf R)).Submodule} (h₁ : N₁ ≤ N₃)
     (h₂ : N₂ ≤ N₄) : N₁ * N₂ ≤ N₃ * N₄ :=
   ofIdeals_mono fun U ↦ Ideal.mul_mono (h₁ U) (h₂ U)

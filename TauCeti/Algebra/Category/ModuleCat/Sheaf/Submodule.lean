@@ -39,7 +39,8 @@ sheafification is determined by its sections over the members of a basis.
 * `SheafOfModules.Submodule.sheafify`, the submodule of sections lying locally in a submodule of
   the underlying presheaf, with `mem_sheafify_iff` and the Galois connection `gc_sheafify`;
 * `SheafOfModules.Submodule.sheafify_eq_of_isBasis` and `ext_of_isBasis`: on a topological space,
-  agreement on the members of a basis of open sets determines a submodule.
+  agreement on the members of a basis of open sets determines a submodule, and `le_of_isBasis`:
+  inclusion over the members of a basis gives inclusion.
 -/
 
 public section
@@ -240,6 +241,12 @@ lemma sheafify_eq_of_isBasis (hB : Opens.IsBasis B) {N : M.val.Submodule} {P : M
     (h : ∀ V ∈ B, N.obj (op V) = P.toSubmodule.obj (op V)) : sheafify N = P :=
   le_antisymm ((sheafify_le_iff N).mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).le))
     (le_iff.mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).ge.trans (le_sheafify N _)))
+
+/-- On a topological space, a submodule `P₁` of a sheaf of modules lies in `P₂` as soon as it does
+over the members of a basis. -/
+lemma le_of_isBasis (hB : Opens.IsBasis B) {P₁ P₂ : M.Submodule}
+    (h : ∀ V ∈ B, P₁.toSubmodule.obj (op V) ≤ P₂.toSubmodule.obj (op V)) : P₁ ≤ P₂ :=
+  le_iff.mpr (le_toSubmodule_of_isBasis hB h)
 
 /-- On a topological space, two submodules of a sheaf of modules with the same sections over the
 members of a basis are equal. -/

@@ -150,8 +150,9 @@ theorem idealSheaf_sections_basicOpen (hI : IsAdic I) (hJ : IsAdic J) (hIfg : I.
         (AdicCompletion (I.map (algebraMap A (Localization.Away f))) (Localization.Away f)))) := by
   have h := (congrArg (Ideal.map (basicOpenSectionsAdicCompletionIso hI f).hom.hom)
     (sections_eq (idealSheaf hI hJ) (op (basicOpen f)))).trans (idealSheaf_basic hI hJ hIfg f)
-  rw [← Ideal.map_map, ← h, Ideal.map_map, ← CommRingCat.hom_comp, Iso.hom_inv_id,
-    CommRingCat.hom_id, Ideal.map_id]
+  rw [← Ideal.map_map, ← h]
+  exact (Ideal.map_of_equiv
+    (basicOpenSectionsAdicCompletionIso hI f).commRingCatIsoToRingEquiv).symm
 
 /-- For finitely generated `I`, the ideal sheaf of a product of ideals of definition is the
 product of their ideal sheaves: `(J K)^Δ = J^Δ K^Δ` (Fujiwara–Kato, Ch. I, Proposition 1.1.19 and
@@ -203,9 +204,9 @@ theorem idealSheaf_le_iff [IsAdicComplete I A] (hI : IsAdic I) (hIfg : I.FG) (hJ
     rw [idealSheaf_sections_basicOpen _ _ hIfg, ← hres, ← Ideal.map_map]
     exact (Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr hJN)).trans
       (N.map_sections_le (homOfLE (le_top : basicOpen f ≤ ⊤)).op)
-  exact le_iff.mpr (le_toSubmodule_of_isBasis (isBasis_basicOpen (A := A))
-    fun _ ⟨f, hf⟩ ↦ hf ▸ (sections_eq (idealSheaf hI hJ) (op (basicOpen f))).ge.trans
-      ((hbasic f).trans (sections_eq N (op (basicOpen f))).le))
+  exact le_of_isBasis (isBasis_basicOpen (A := A)) fun _ ⟨f, hf⟩ ↦
+    hf ▸ (sections_eq (idealSheaf hI hJ) (op (basicOpen f))).ge.trans
+      ((hbasic f).trans (sections_eq N (op (basicOpen f))).le)
 
 end Operations
 
