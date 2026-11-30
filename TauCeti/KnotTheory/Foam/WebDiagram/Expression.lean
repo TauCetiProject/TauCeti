@@ -7,7 +7,6 @@ module
 
 public import TauCeti.KnotTheory.Foam.WebDiagram.Basic
 public import TauCeti.KnotTheory.Foam.WebExpr.Basic
-public import TauCeti.CategoryTheory.Monoidal.ListTensor
 
 /-!
 # Interpreting raw web expressions as monoidal diagrams
@@ -23,7 +22,7 @@ linear skein relations. Composing it with `WebDiagramCat.lift` interprets raw we
 monoidal category with the prescribed oriented strand dualities and vertex maps.
 
 The generator conventions are those of Goertz–Marino–Wedrich,
-*Monoidal 2-categories from foam evaluation*, arXiv:2602.11120v1, Construction 4.6.
+*Monoidal 2-categories from foam evaluation*, arXiv:2602.11120v1, Definition 4.2 and Convention 4.3.
 -/
 
 public section
@@ -33,21 +32,6 @@ universe u
 open CategoryTheory MonoidalCategory
 
 namespace TauCeti
-
-namespace WebDiagramCat
-
-variable {Λ : Type u} [Add Λ]
-
-/-- The ordered tensor product of the strands in a signed boundary word. -/
-abbrev boundary (s : WebBoundary Λ) : WebDiagramCat Λ :=
-  listTensor (fun x : Λ × Bool ↦ strand x.1 x.2) s
-
-end WebDiagramCat
-
-/-- Monoidal web diagrams between ordered signed boundary words. These are morphisms in the
-presented category, with its canonical ordered tensor products as boundary objects. -/
-abbrev WebDiagram (Λ : Type u) [Add Λ] (s t : WebBoundary Λ) : Type u :=
-  WebDiagramCat.boundary s ⟶ WebDiagramCat.boundary t
 
 namespace WebExpr
 
@@ -62,15 +46,15 @@ def toDiagram : {s t : WebBoundary Λ} → WebExpr Λ s t → WebDiagram Λ s t
   | _, _, .cup a b => WebDiagramCat.cup a b ≫ (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).inv
   | _, _, .cap a b => (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).hom ≫ WebDiagramCat.cap a b
   | _, _, .merge (a := a) (b := b) (c := c) h =>
-    (whiskerLeftIso (strand a true) (ρ_ (strand b true))).hom ≫ WebDiagramCat.merge h ≫
-      (ρ_ (strand c true)).inv
+    (Iso.homCongr (whiskerLeftIso (strand a true) (ρ_ (strand b true)))
+      (ρ_ (strand c true))).symm (WebDiagramCat.merge h)
   | _, _, .split (a := a) (b := b) (c := c) h =>
-    (ρ_ (strand c true)).hom ≫ WebDiagramCat.split h ≫
-      (whiskerLeftIso (strand a true) (ρ_ (strand b true))).inv
+    (Iso.homCongr (ρ_ (strand c true))
+      (whiskerLeftIso (strand a true) (ρ_ (strand b true)))).symm (WebDiagramCat.split h)
   | _, _, .comp f g => toDiagram f ≫ toDiagram g
   | _, _, @tensor _ _ s t s' t' f g =>
-    (listTensorAppendIso (fun x ↦ strand x.1 x.2) s s').hom ≫ (toDiagram f ⊗ₘ toDiagram g) ≫
-      (listTensorAppendIso (fun x ↦ strand x.1 x.2) t t').inv
+    (Iso.homCongr (listTensorAppendIso (fun x ↦ strand x.1 x.2) s s')
+      (listTensorAppendIso (fun x ↦ strand x.1 x.2) t t')).symm (toDiagram f ⊗ₘ toDiagram g)
 
 /-- Straight strands are interpreted as the identity. -/
 @[simp] theorem toDiagram_id (s : WebBoundary Λ) : (id s : WebExpr Λ s s).toDiagram = 𝟙 _ :=
@@ -107,7 +91,7 @@ def toDiagram : {s t : WebBoundary Λ} → WebExpr Λ s t → WebDiagram Λ s t
       (whiskerLeftIso (strand a true) (ρ_ (strand b true))).inv := (rfl)
 
 /-- Changing boundary identifications is interpreted as the corresponding equality maps. -/
-theorem toDiagram_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
+@[simp] theorem toDiagram_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
     (f : WebExpr Λ s t) :
     (f.cast hs ht).toDiagram = eqToHom (congrArg boundary hs.symm) ≫ f.toDiagram ≫
       eqToHom (congrArg boundary ht) := by

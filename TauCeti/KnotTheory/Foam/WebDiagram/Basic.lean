@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.KnotTheory.Foam.WebBoundary
+public import TauCeti.CategoryTheory.Monoidal.ListTensor
 
 /-!
 # The monoidal presentation of labelled webs
@@ -18,14 +20,19 @@ there are no linear skein relations, no prescribed circle value, and no relation
 merge and split coupons.
 
 The construction uses `TensorSignature.Presented`. Thus interchange holds in this ordinary
-category. It does not impose interchange on raw expressions or on the web words used in a
+category. Signed boundary words give the morphism types `WebDiagram Λ s t` using ordered
+list tensor products. For arguments by generators, take a preimage under
+`TensorSignature.Presented.quotientFunctor` using `Functor.map_surjective`, then apply
+`TensorSignature.FreeMonoidal.Hom.inductionOn`.
+
+It does not impose interchange on raw expressions or on the web words used in a
 semistrict monoidal 2-category. A choice of two mutually dual objects for each label and
 arbitrary merge and split maps defines a strong monoidal interpretation in any monoidal
 category. The two dualities are specified separately: no pivotal compatibility is assumed.
 
 The web generator conventions follow H. Goertz, L. Marino and P. Wedrich,
 *Monoidal 2-categories from foam evaluation*, arXiv:2602.11120v1, Definition 4.2 and
-Construction 4.6. The presentation and interpretation use the existing tensor-signature
+Convention 4.3. The presentation and interpretation use the existing tensor-signature
 machinery. The chosen pairings and their interpretation adapt the construction in
 `TauCeti.FreeSelfDualityCat` to distinct oriented strands and trivalent coupons.
 The general presentation follows Joyal and Street, *The geometry of tensor calculus I*, §1.
@@ -40,6 +47,8 @@ open CategoryTheory MonoidalCategory
 namespace TauCeti
 
 namespace WebDiagramCat
+
+open TensorSignature
 
 /-- Oriented cups and caps and ordered, additively labelled trivalent vertices. -/
 inductive Coupon (Λ : Type u) [Add Λ]
@@ -69,30 +78,27 @@ abbrev signature (Λ : Type u) [Add Λ] : TensorSignature.{u, u} where
 
 variable {Λ : Type u} [Add Λ]
 
-/-- A strand in the free category before imposing the triangle identities. -/
-abbrev freeStrand (a : Λ) (b : Bool) : (signature Λ).FreeMonoidal := .of (a, b)
-
-/-- The free cup coupon. -/
-abbrev freeCup (a : Λ) (b : Bool) :
-    𝟙_ (signature Λ).FreeMonoidal ⟶ freeStrand a b ⊗ freeStrand a (!b) :=
-  TensorSignature.FreeMonoidal.coupon (S := signature Λ) (.cup a b)
-
-/-- The free cap paired with `freeCup a b`; its left strand has the opposite direction. -/
+/-- The free evaluation coupon; its left strand has the opposite direction. -/
 def freeEvaluation (a : Λ) (b : Bool) :
-    freeStrand a (!b) ⊗ freeStrand a b ⟶ 𝟙_ (signature Λ).FreeMonoidal :=
+    FreeMonoidal.of (S := signature Λ) (a, !b) ⊗
+      FreeMonoidal.of (S := signature Λ) (a, b) ⟶ 𝟙_ (signature Λ).FreeMonoidal :=
   match b with
-  | false => TensorSignature.FreeMonoidal.coupon (S := signature Λ) (.cap a true)
-  | true => TensorSignature.FreeMonoidal.coupon (S := signature Λ) (.cap a false)
+  | false => FreeMonoidal.coupon (S := signature Λ) (.cap a true)
+  | true => FreeMonoidal.coupon (S := signature Λ) (.cap a false)
 
 /-- The two triangle identities in both strand orientations. Monoidal closure allows their
 replacement inside any compositional or tensor context. -/
 inductive Rel : HomRel (signature Λ).FreeMonoidal
   | coevaluation_evaluation (a : Λ) (b : Bool) :
-      Rel (freeStrand a (!b) ◁ freeCup a b ≫ (α_ _ _ _).inv ≫
-        freeEvaluation a b ▷ freeStrand a (!b)) ((ρ_ _).hom ≫ (λ_ _).inv)
+      Rel (FreeMonoidal.of (S := signature Λ) (a, !b) ◁
+        FreeMonoidal.coupon (S := signature Λ) (.cup a b) ≫ (α_ _ _ _).inv ≫
+        freeEvaluation a b ▷ FreeMonoidal.of (S := signature Λ) (a, !b))
+        ((ρ_ _).hom ≫ (λ_ _).inv)
   | evaluation_coevaluation (a : Λ) (b : Bool) :
-      Rel (freeCup a b ▷ freeStrand a b ≫ (α_ _ _ _).hom ≫
-        freeStrand a b ◁ freeEvaluation a b) ((λ_ _).hom ≫ (ρ_ _).inv)
+      Rel (FreeMonoidal.coupon (S := signature Λ) (.cup a b) ▷
+        FreeMonoidal.of (S := signature Λ) (a, b) ≫ (α_ _ _ _).hom ≫
+        FreeMonoidal.of (S := signature Λ) (a, b) ◁ freeEvaluation a b)
+        ((λ_ _).hom ≫ (ρ_ _).inv)
 
 end WebDiagramCat
 
@@ -109,27 +115,29 @@ variable {Λ : Type u} [Add Λ]
 
 /-- The oriented strand with label `a` and upward direction precisely when `b = true`. -/
 abbrev strand (a : Λ) (b : Bool) : WebDiagramCat Λ :=
-  (Presented.quotientFunctor Rel).obj (freeStrand a b)
+  (Presented.quotientFunctor Rel).obj (FreeMonoidal.of (S := signature Λ) (a, b))
 
 /-- The chosen duality of a strand with its oppositely oriented strand. -/
-@[instance_reducible] def strandPairing (a : Λ) (b : Bool) :
+instance strandPairing (a : Λ) (b : Bool) :
     ExactPairing (strand a b) (strand a (!b)) where
-  coevaluation' := (Presented.quotientFunctor Rel).map (freeCup a b)
+  coevaluation' :=
+    (Presented.quotientFunctor Rel).map (FreeMonoidal.coupon (S := signature Λ) (.cup a b))
   evaluation' := (Presented.quotientFunctor Rel).map (freeEvaluation a b)
   coevaluation_evaluation' := Presented.sound (.coevaluation_evaluation a b)
   evaluation_coevaluation' := Presented.sound (.evaluation_coevaluation a b)
 
-/-- The downward strand and upward strand form the chosen exact pairing. -/
+/-- The downward-upward pairing, also available when the orientation has already reduced.
+The general instance has a Boolean negation in its target and does not match this literal form. -/
 instance strandExactPairingFalse (a : Λ) :
     ExactPairing (strand a false) (strand a true) := strandPairing a false
 
-/-- The upward strand and downward strand form the other chosen exact pairing. -/
+/-- The upward-downward pairing, also available when the orientation has already reduced. -/
 instance strandExactPairingTrue (a : Λ) :
     ExactPairing (strand a true) (strand a false) := strandPairing a true
 
 /-- The cup with left direction `b`. -/
 abbrev cup (a : Λ) (b : Bool) : 𝟙_ (WebDiagramCat Λ) ⟶ strand a b ⊗ strand a (!b) :=
-  (Presented.quotientFunctor Rel).map (freeCup a b)
+  (Presented.quotientFunctor Rel).map (FreeMonoidal.coupon (S := signature Λ) (.cup a b))
 
 /-- The cap with left direction `b`. -/
 abbrev cap (a : Λ) (b : Bool) : strand a b ⊗ strand a (!b) ⟶ 𝟙_ (WebDiagramCat Λ) :=
@@ -152,13 +160,26 @@ def circle (a : Λ) (b : Bool) : 𝟙_ (WebDiagramCat Λ) ⟶ 𝟙_ (WebDiagramC
 /-- A circle is the cup followed by the cap with matching oriented ends. -/
 theorem circle_def (a : Λ) (b : Bool) : circle a b = cup a b ≫ cap a b := (rfl)
 
+/-- The chosen coevaluation is the cup, uniformly in its orientation. -/
+@[simp] theorem coevaluation_strand (a : Λ) (b : Bool) :
+    η_ (strand a b) (strand a (!b)) = cup a b := (rfl)
+
+/-- The chosen evaluation is the oppositely oriented cap, with its boundary identified
+using involutivity of orientation reversal. -/
+@[simp] theorem evaluation_strand (a : Λ) (b : Bool) :
+    ε_ (strand a b) (strand a (!b)) =
+      eqToHom (by simp only [Bool.not_not]) ≫ cap a (!b) := by
+  cases b <;> simp only [eqToHom_refl, Category.id_comp] <;> rfl
+
+-- The general simp rules also contain a Boolean negation in their patterns, so these
+-- literal rules are needed for simplification after orientations have reduced.
 /-- The downward-upward coevaluation is the cup with downward left strand. -/
 @[simp] theorem coevaluation_strand_false (a : Λ) :
-    η_ (strand a false) (strand a true) = cup a false := (rfl)
+    η_ (strand a false) (strand a true) = cup a false := coevaluation_strand a false
 
 /-- The upward-downward coevaluation is the cup with upward left strand. -/
 @[simp] theorem coevaluation_strand_true (a : Λ) :
-    η_ (strand a true) (strand a false) = cup a true := (rfl)
+    η_ (strand a true) (strand a false) = cup a true := coevaluation_strand a true
 
 /-- The cap with upward left strand evaluates the downward-upward duality. -/
 @[simp] theorem evaluation_strand_false (a : Λ) :
@@ -168,12 +189,28 @@ theorem circle_def (a : Λ) (b : Bool) : circle a b = cup a b ≫ cap a b := (rf
 @[simp] theorem evaluation_strand_true (a : Λ) :
     ε_ (strand a true) (strand a false) = cap a false := (rfl)
 
+/-- The ordered tensor product of the strands in a signed boundary word. -/
+abbrev boundary (s : WebBoundary Λ) : WebDiagramCat Λ :=
+  listTensor (fun x : Λ × Bool ↦ strand x.1 x.2) s
+
+end WebDiagramCat
+
+/-- Monoidal web diagrams between ordered signed boundary words. These are morphisms in the
+presented category, with its canonical ordered tensor products as boundary objects. -/
+abbrev WebDiagram (Λ : Type u) [Add Λ] (s t : WebBoundary Λ) : Type u :=
+  WebDiagramCat.boundary s ⟶ WebDiagramCat.boundary t
+
+namespace WebDiagramCat
+
+open TensorSignature
+
+variable {Λ : Type u} [Add Λ]
+
 section Interpretation
 
 variable {C : Type v} [Category.{w} C] [MonoidalCategory C]
   (F : Λ × Bool → C)
-  [∀ a, ExactPairing (F (a, false)) (F (a, true))]
-  [∀ a, ExactPairing (F (a, true)) (F (a, false))]
+  [P : ∀ a b, ExactPairing (F (a, b)) (F (a, !b))]
   (m : ∀ {a b c : Λ}, a + b = c → (F (a, true) ⊗ F (b, true) ⟶ F (c, true)))
   (d : ∀ {a b c : Λ}, a + b = c → (F (c, true) ⟶ F (a, true) ⊗ F (b, true)))
 
@@ -181,48 +218,56 @@ variable {C : Type v} [Category.{w} C] [MonoidalCategory C]
 def liftCoupon : ∀ g : Coupon Λ,
     FreeMonoidalCategory.projectObj F ((signature Λ).src g) ⟶
       FreeMonoidalCategory.projectObj F ((signature Λ).tgt g)
-  | .cup a false => η_ (F (a, false)) (F (a, true))
-  | .cup a true => η_ (F (a, true)) (F (a, false))
-  | .cap a false => ε_ (F (a, true)) (F (a, false))
-  | .cap a true => ε_ (F (a, false)) (F (a, true))
+  | .cup a b => η_ (F (a, b)) (F (a, !b))
+  | .cap a b => eqToHom (by simp only [FreeMonoidalCategory.projectObj, Bool.not_not]) ≫
+      ε_ (F (a, !b)) (F (a, !!b))
   | .merge h => m h
   | .split h => d h
 
-/-- The chosen dualities make the interpretation respect all web triangle relations. -/
-theorem map_eq_map_of_rel ⦃X Y : (signature Λ).FreeMonoidal⦄ ⦃f g : X ⟶ Y⦄
+/-- A cup is interpreted by the chosen coevaluation. -/
+@[simp] theorem liftCoupon_cup (a : Λ) (b : Bool) :
+    liftCoupon F m d (.cup a b) = η_ (F (a, b)) (F (a, !b)) := (rfl)
+
+/-- A cap is interpreted by the opposite chosen evaluation, identifying the double reversal. -/
+@[simp] theorem liftCoupon_cap (a : Λ) (b : Bool) :
+    liftCoupon F m d (.cap a b) =
+      eqToHom (by simp only [FreeMonoidalCategory.projectObj, Bool.not_not]) ≫
+      ε_ (F (a, !b)) (F (a, !!b)) := (rfl)
+
+/-- A merge is interpreted by its specified vertex map. -/
+@[simp] theorem liftCoupon_merge {a b c : Λ} (h : a + b = c) :
+    liftCoupon F m d (.merge h) = m h := (rfl)
+
+/-- A split is interpreted by its specified vertex map. -/
+@[simp] theorem liftCoupon_split {a b c : Λ} (h : a + b = c) :
+    liftCoupon F m d (.split h) = d h := (rfl)
+
+private theorem map_eq_map_of_rel ⦃X Y : (signature Λ).FreeMonoidal⦄ ⦃f g : X ⟶ Y⦄
     (h : Rel f g) :
     (FreeMonoidal.lift (S := signature Λ) F (liftCoupon F m d)).map f =
       (FreeMonoidal.lift (S := signature Λ) F (liftCoupon F m d)).map g := by
-  cases h with
-  | coevaluation_evaluation a b =>
-    cases b <;>
-      simp only [freeCup, freeEvaluation, Functor.map_comp,
-        FreeMonoidal.lift_map_associator_inv, FreeMonoidal.lift_map_rightUnitor_hom,
-        FreeMonoidal.lift_map_leftUnitor_inv]
-    all_goals
-      -- Coupon port types compute through the signature; `erw` unfolds those projections.
-      erw [FreeMonoidal.lift_map_whiskerLeft, FreeMonoidal.lift_map_whiskerRight,
-        FreeMonoidal.lift_map_coupon, FreeMonoidal.lift_map_coupon]
-      simp only [freeStrand, FreeMonoidal.lift_obj_of, liftCoupon]
-      dsimp only [Bool.not]
-      exact ExactPairing.coevaluation_evaluation _ _
-  | evaluation_coevaluation a b =>
-    cases b <;>
-      simp only [freeCup, freeEvaluation, Functor.map_comp,
-        FreeMonoidal.lift_map_associator_hom, FreeMonoidal.lift_map_leftUnitor_hom,
-        FreeMonoidal.lift_map_rightUnitor_inv]
-    all_goals
-      -- Coupon port types compute through the signature; `erw` unfolds those projections.
-      erw [FreeMonoidal.lift_map_whiskerLeft, FreeMonoidal.lift_map_whiskerRight,
-        FreeMonoidal.lift_map_coupon, FreeMonoidal.lift_map_coupon]
-      simp only [freeStrand, FreeMonoidal.lift_obj_of, liftCoupon]
-      dsimp only [Bool.not]
-      exact ExactPairing.evaluation_coevaluation _ _
+  -- Reduce the signature ports before applying the generic functor computation rules.
+  cases h <;> rename_i a b <;> cases b <;>
+    dsimp only [signature, FreeMonoidal.of] <;>
+    simp only [freeEvaluation, Functor.map_comp, FreeMonoidal.lift_map_whiskerLeft,
+      FreeMonoidal.lift_map_whiskerRight, FreeMonoidal.lift_map_coupon,
+      FreeMonoidal.lift_map_associator_inv, FreeMonoidal.lift_map_rightUnitor_hom,
+      FreeMonoidal.lift_map_leftUnitor_inv, FreeMonoidal.lift_map_associator_hom,
+      FreeMonoidal.lift_map_leftUnitor_hom, FreeMonoidal.lift_map_rightUnitor_inv,
+      liftCoupon]
+  all_goals
+    dsimp only [FreeMonoidal.lift, FreeMonoidalCategory.projectObj, Bool.not]
+    simp only [eqToHom_refl, Category.id_comp]
+  all_goals first
+    | exact @ExactPairing.coevaluation_evaluation _ _ _ _ _ (P a false)
+    | exact @ExactPairing.coevaluation_evaluation _ _ _ _ _ (P a true)
+    | exact @ExactPairing.evaluation_coevaluation _ _ _ _ _ (P a false)
+    | exact @ExactPairing.evaluation_coevaluation _ _ _ _ _ (P a true)
 
 /-- The strong monoidal interpretation determined by the strand objects, their two chosen
 oriented dualities, and the merge and split maps. -/
 abbrev lift : WebDiagramCat Λ ⥤ C :=
-  Presented.lift F (liftCoupon F m d) (map_eq_map_of_rel F m d)
+  Presented.lift F (liftCoupon F m d) (by exact map_eq_map_of_rel F m d)
 
 end Interpretation
 
