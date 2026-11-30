@@ -68,9 +68,7 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
     exact add_neg_of_neg_of_nonpos hqw (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hd)
       (sq_nonneg _)), by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
   have hq' : collisionPoint ε b (-w) = q := by
-    rw [collisionPoint_def, hrTime]
-    dsimp only [b]
-    module
+    rw [hpr, collisionPoint_add_smul, collisionPoint_eq_self_of_norm_eq hq hqw]
   have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
     dsimp only [w]
     rw [map_neg, Submodule.reflection_reflection]

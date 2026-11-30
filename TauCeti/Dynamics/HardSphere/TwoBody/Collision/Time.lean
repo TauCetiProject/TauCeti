@@ -232,6 +232,11 @@ theorem collisionTime_eq_zero_of_norm_eq {ε : ℝ} {q u : E}
   rw [collisionTime_def, collisionDiscriminant_eq_inner_sq_of_norm_eq hq,
     Real.sqrt_sq_eq_abs, abs_of_neg hi, sub_self, zero_div]
 
+/-- An incoming pair on the collision sphere is its own contact point. -/
+theorem collisionPoint_eq_self_of_norm_eq {ε : ℝ} {q u : E}
+    (hq : ‖q‖ = ε) (hi : inner ℝ q u < 0) : collisionPoint ε q u = q := by
+  rw [collisionPoint_def, collisionTime_eq_zero_of_norm_eq hq hi, zero_smul, add_zero]
+
 /-- The discriminant is unchanged by moving the time origin along a free flight. -/
 @[simp]
 theorem collisionDiscriminant_add_smul (ε t : ℝ) (a u : E) :
@@ -247,6 +252,15 @@ theorem collisionTime_add_smul (ε t : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
     inner_add_smul_self_right]
   field_simp [norm_ne_zero_iff.2 hu]
   ring
+
+/-- The contact point does not depend on the time origin along the free flight. -/
+@[simp]
+theorem collisionPoint_add_smul (ε t : ℝ) (a u : E) :
+    collisionPoint ε (a + t • u) u = collisionPoint ε a u := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp [collisionPoint_def]
+  rw [collisionPoint_def, collisionTime_add_smul _ _ _ hu, collisionPoint_def]
+  module
 
 /-- Negating velocity does not change the reduced discriminant. -/
 @[simp]

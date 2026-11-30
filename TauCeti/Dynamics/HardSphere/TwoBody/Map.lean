@@ -49,6 +49,11 @@ theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
 theorem HasCollisionBy.ne_zero {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) : u ≠ 0 :=
   TauCeti.right_ne_zero_of_inner_ne_zero h.1.ne
 
+/-- A nongrazing collision by time `s` has occurred by every later time. -/
+theorem HasCollisionBy.mono {ε s s' : ℝ} {a u : E} (h : HasCollisionBy ε s a u) (hss' : s ≤ s') :
+    HasCollisionBy ε s' a u :=
+  ⟨h.1, h.2.1, h.2.2.trans hss'⟩
+
 /-- Evolve a relative position and velocity, reading the outgoing velocity at the collision. -/
 def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
   classical
@@ -162,8 +167,8 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     twoBodyMap ε (s + r) a u =
       twoBodyMap ε r (twoBodyMap ε s a u).1 (twoBodyMap ε s a u).2 := by
   by_cases h : HasCollisionBy ε s a u
-  · obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
-    have h' : HasCollisionBy ε (s + r) a u := ⟨hi, hD, by linarith⟩
+  · obtain ⟨-, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
+    have h' : HasCollisionBy ε (s + r) a u := h.mono (le_add_of_nonneg_right hr)
     rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy h']
     let t := collisionTime ε a u
     let q := collisionPoint ε a u
@@ -184,11 +189,7 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     by_cases h' : HasCollisionBy ε (s + r) a u
     · rw [twoBodyMap_of_hasCollisionBy h', twoBodyMap_of_hasCollisionBy (he.2 h')]
       have hu : u ≠ 0 := h'.ne_zero
-      rw [collisionTime_add_smul _ _ _ hu]
-      have hpos : collisionPoint ε (a + s • u) u = collisionPoint ε a u := by
-        rw [collisionPoint_def, collisionTime_add_smul _ _ _ hu, collisionPoint_def]
-        module
-      rw [hpos]
+      rw [collisionTime_add_smul _ _ _ hu, collisionPoint_add_smul]
       congr 1
       module
     · rw [twoBodyMap_of_not_hasCollisionBy h',
