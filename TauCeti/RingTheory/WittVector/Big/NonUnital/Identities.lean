@@ -52,7 +52,7 @@ theorem frobenius_verschiebung (n : ℕ) (x : NonUnitalBigWittVector (S / n) R) 
 theorem frobenius_verschiebung_gcd (a b : ℕ) (x : NonUnitalBigWittVector (S / b) R) :
     frobenius a (verschiebung b x) =
       (a.gcd b) • verschiebung (b / a.gcd b)
-        (restrict (TruncationSet.div_div_gcd S a b).le (frobenius (a / a.gcd b) x)) := by
+        (restrict (TruncationSet.div_div_div_gcd_comm S a b).le (frobenius (a / a.gcd b) x)) := by
   apply toBigWitt_injective
   simp only [toBigWitt_frobenius, toBigWitt_verschiebung, map_nsmul, toBigWitt_restrict,
     BigWittVector.frobenius_verschiebung_gcd]
@@ -98,8 +98,8 @@ theorem verschiebung_mul_verschiebung_gcd (a b : ℕ)
     (x : NonUnitalBigWittVector (S / a) R) (y : NonUnitalBigWittVector (S / b) R) :
     verschiebung a x * verschiebung b y =
       (a.gcd b) • verschiebung (a.lcm b)
-        (restrict (TruncationSet.div_lcm S a b).ge (frobenius (b / a.gcd b) x) *
-          restrict (TruncationSet.div_lcm_right S a b).ge (frobenius (a / a.gcd b) y)) := by
+        (restrict (TruncationSet.div_div_div_gcd S a b).ge (frobenius (b / a.gcd b) x) *
+          restrict (TruncationSet.div_div_div_gcd_right S a b).ge (frobenius (a / a.gcd b) y)) := by
   apply toBigWitt_injective
   simp only [map_mul, toBigWitt_verschiebung, map_nsmul, toBigWitt_restrict, toBigWitt_frobenius,
     BigWittVector.verschiebung_mul_verschiebung_gcd]

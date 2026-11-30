@@ -56,86 +56,62 @@ theorem frobenius_verschiebung (n : ℕ) (x : BigWittVector (S / n) R) :
   simpa only [← verschiebung_map, ← frobenius_map, map_nsmul] using
     map_counit_eq_of_ghostMap_eq hghost
 
-/-- Composing Frobenius and Verschiebung of the same index as ring multiplication by `n`. -/
-theorem frobenius_verschiebung_eq_natCast_mul (n : ℕ) (x : BigWittVector (S / n) R) :
-    frobenius n (verschiebung n x) = (n : BigWittVector (S / n) R) * x := by
-  rw [frobenius_verschiebung, nsmul_eq_mul]
+private theorem dvd_mul_iff_div_gcd_dvd {a b k : ℕ} (hb : b ≠ 0) :
+    b ∣ a * k ↔ b / a.gcd b ∣ k := by
+  have hc : 0 < a.gcd b := Nat.pos_of_ne_zero (Nat.gcd_ne_zero_right hb)
+  have h1 : b ∣ a * k ↔ a.gcd b * (b / a.gcd b) ∣ a.gcd b * (a / a.gcd b * k) := by
+    rw [Nat.mul_div_cancel' (Nat.gcd_dvd_right a b), ← mul_assoc,
+      Nat.mul_div_cancel' (Nat.gcd_dvd_left a b)]
+  rw [h1, Nat.mul_dvd_mul_iff_left hc, (Nat.coprime_div_gcd_div_gcd hc).symm.dvd_mul_left]
 
-/-- Applying Frobenius to the Verschiebung of `1` gives `n`. -/
-theorem frobenius_verschiebung_one (n : ℕ) :
-    frobenius n (verschiebung n (1 : BigWittVector (S / n) R)) = n := by
-  rw [frobenius_verschiebung, nsmul_one]
-
-private theorem restrict_restrict {U T S : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ S)
-    (x : BigWittVector S R) :
-    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
-  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
-
-private theorem verschiebung_congr {a b : ℕ} (hab : a = b) (x : BigWittVector (S / a) R) :
-    verschiebung a x = verschiebung b (restrict (le_of_eq (by rw [hab])) x) := by
-  subst hab
-  simp
-
-private theorem frobenius_congr {a b : ℕ} (hab : a = b) (x : BigWittVector S R) :
-    frobenius a x = restrict (le_of_eq (by rw [hab])) (frobenius b x) := by
-  subst hab
-  simp
+private theorem mul_eq_mul_div_gcd_mul_div {a b k : ℕ} (h : b / a.gcd b ∣ k) :
+    a * k = b * (a / a.gcd b * (k / (b / a.gcd b))) := by
+  calc a * k
+      = a.gcd b * (a / a.gcd b) * k := by rw [Nat.mul_div_cancel' (Nat.gcd_dvd_left a b)]
+    _ = a.gcd b * (b / a.gcd b * (a / a.gcd b * (k / (b / a.gcd b)))) := by
+          rw [mul_left_comm (b / a.gcd b), Nat.mul_div_cancel' h, mul_assoc]
+    _ = b * (a / a.gcd b * (k / (b / a.gcd b))) := by
+          rw [← mul_assoc, Nat.mul_div_cancel' (Nat.gcd_dvd_right a b)]
 
 private theorem ghostMap_frobenius_verschiebung_gcd {A : Type*} [CommRing A] (a b : ℕ)
     (x : BigWittVector (S / b) A) :
     ghostMap (frobenius a (verschiebung b x)) =
       ghostMap ((a.gcd b) • verschiebung (b / a.gcd b)
-        (restrict (TruncationSet.div_div_gcd S a b).le (frobenius (a / a.gcd b) x))) := by
+        (restrict (TruncationSet.div_div_div_gcd_comm S a b).le
+          (frobenius (a / a.gcd b) x))) := by
   rcases eq_or_ne b 0 with rfl | hb
   · rw [verschiebung_zero, map_zero, map_zero, verschiebung_congr (Nat.zero_div _),
       verschiebung_zero, smul_zero, map_zero]
   · funext k
     set c := a.gcd b
-    have hc_pos : 0 < c := Nat.pos_of_ne_zero (Nat.gcd_ne_zero_right hb)
-    have hca : c * (a / c) = a := Nat.mul_div_cancel' (Nat.gcd_dvd_left a b)
-    have hcb : c * (b / c) = b := Nat.mul_div_cancel' (Nat.gcd_dvd_right a b)
-    have hcop : (a / c).Coprime (b / c) := Nat.coprime_div_gcd_div_gcd hc_pos
-    have hdvd_iff : b ∣ a * (k : ℕ) ↔ b / c ∣ (k : ℕ) := by
-      have h1 : b ∣ a * (k : ℕ) ↔ c * (b / c) ∣ c * ((a / c) * (k : ℕ)) := by
-        rw [hcb, ← mul_assoc, hca]
-      rw [h1, Nat.mul_dvd_mul_iff_left hc_pos, hcop.symm.dvd_mul_left]
-    rw [ghostMap_frobenius, ghostMap_verschiebung, map_nsmul, Pi.smul_apply,
-      ghostMap_verschiebung, nsmul_eq_mul]
+    -- Compare `w_k` on both sides: both vanish unless `(b / c) ∣ k`, in which case
+    -- `a * k = b * ((a / c) * (k / (b / c)))` identifies the shifted ghost components.
+    rw [ghostMap_frobenius, map_nsmul, Pi.smul_apply, nsmul_eq_mul]
     by_cases hbk : b / c ∣ (k : ℕ)
-    · rw [ite_eq_left (hdvd_iff.mpr hbk), ite_eq_left hbk]
-      have hkmem : (k : ℕ) / (b / c) ∈ S / a / (b / c) :=
+    · have hkmem : (k : ℕ) / (b / c) ∈ S / a / (b / c) :=
         TruncationSet.div_mem_div k.property hbk
-      have hdiv : (a * (k : ℕ)) / b = (a / c) * ((k : ℕ) / (b / c)) := by
-        calc (a * (k : ℕ)) / b
-            = (c * ((a / c) * (k : ℕ))) / (c * (b / c)) := by rw [← mul_assoc, hca, hcb]
-          _ = ((a / c) * (k : ℕ)) / (b / c) := Nat.mul_div_mul_left _ _ hc_pos
-          _ = (a / c) * ((k : ℕ) / (b / c)) := Nat.mul_div_assoc _ hbk
-      have hsub : (⟨(a / c) * ((k : ℕ) / (b / c)),
-          TruncationSet.mem_div.mp ((TruncationSet.div_div_gcd S a b).le hkmem)⟩ : S / b) =
-          ⟨(a * (k : ℕ)) / b, TruncationSet.div_mem_div
-            (TruncationSet.mem_div.mp k.property) (hdvd_iff.mpr hbk)⟩ :=
-        Subtype.ext hdiv.symm
-      have hLHS : ghostPolynomial ((a * (k : ℕ)) / b) x.coeff =
-          ghostMap x ⟨(a * (k : ℕ)) / b,
-            TruncationSet.div_mem_div (TruncationSet.mem_div.mp k.property) (hdvd_iff.mpr hbk)⟩ :=
-        (ghostMap_apply x ⟨(a * (k : ℕ)) / b,
-          TruncationSet.div_mem_div (TruncationSet.mem_div.mp k.property) (hdvd_iff.mpr hbk)⟩).symm
-      have hRHS : ghostPolynomial ((k : ℕ) / (b / c))
-          (restrict (TruncationSet.div_div_gcd S a b).le (frobenius (a / c) x)).coeff =
-          ghostMap (restrict (TruncationSet.div_div_gcd S a b).le (frobenius (a / c) x))
-            ⟨(k : ℕ) / (b / c), hkmem⟩ :=
-        (ghostMap_apply _ ⟨(k : ℕ) / (b / c), hkmem⟩).symm
-      rw [hLHS, hRHS, ghostMap_restrict, ghostMap_frobenius, hsub, ghostMap_apply,
-        ← mul_assoc, ← Nat.cast_mul, hcb]
-    · rw [ite_eq_right (mt hdvd_iff.mp hbk), ite_eq_right hbk, mul_zero]
+      let q : S / a / (b / c) := ⟨(k : ℕ) / (b / c), hkmem⟩
+      have hk : k = ⟨(b / c) * q, TruncationSet.mem_div.mp hkmem⟩ :=
+        Subtype.ext (Nat.mul_div_cancel' hbk).symm
+      have hak : (⟨a * (k : ℕ), TruncationSet.mem_div.mp k.property⟩ : S) =
+          ⟨b * (⟨(a / c) * q, TruncationSet.mem_div.mp
+            ((TruncationSet.div_div_div_gcd_comm S a b).le hkmem)⟩ : S / b),
+            TruncationSet.mem_div.mp (TruncationSet.mem_div.mp
+              ((TruncationSet.div_div_div_gcd_comm S a b).le hkmem))⟩ :=
+        Subtype.ext (mul_eq_mul_div_gcd_mul_div hbk)
+      rw [hak, ghostMap_verschiebung_mul, hk, ghostMap_verschiebung_mul, ghostMap_restrict,
+        ghostMap_frobenius, ← mul_assoc, ← Nat.cast_mul,
+        Nat.mul_div_cancel' (Nat.gcd_dvd_right a b)]
+    · rw [ghostMap_verschiebung_of_not_dvd b x (mt (dvd_mul_iff_div_gcd_dvd hb).mp hbk),
+        ghostMap_verschiebung_of_not_dvd (b / c) _ hbk, mul_zero]
 
 /-- **Frobenius–Verschiebung gcd interchange.** For `c = a.gcd b`,
 `F_a (V_b x) = c • V_{b/c} (F_{a/c} x)` (with the source of `V_{b/c}` identified via
-`TruncationSet.div_div_gcd`). -/
+`TruncationSet.div_div_div_gcd_comm`). -/
 theorem frobenius_verschiebung_gcd (a b : ℕ) (x : BigWittVector (S / b) R) :
     frobenius a (verschiebung b x) =
       (a.gcd b) • verschiebung (b / a.gcd b)
-        (restrict (TruncationSet.div_div_gcd S a b).le (frobenius (a / a.gcd b) x)) := by
+        (restrict (TruncationSet.div_div_div_gcd_comm S a b).le (frobenius (a / a.gcd b) x)) := by
   obtain ⟨x, rfl⟩ := map_surjective (counit R) (counit_surjective R) x
   simpa only [← verschiebung_map, ← frobenius_map, map_restrict, map_nsmul] using
     map_counit_eq_of_ghostMap_eq (ghostMap_frobenius_verschiebung_gcd a b x)
@@ -146,6 +122,8 @@ theorem frobenius_verschiebung_of_coprime {a b : ℕ} (hab : a.Coprime b)
     (x : BigWittVector (S / b) R) :
     frobenius a (verschiebung b x) =
       verschiebung b (restrict (TruncationSet.div_comm S a b).le (frobenius a x)) := by
+  -- Generalize `a.gcd b` to `c` so `rintro _ rfl` rewrites `gcd = 1` inside the dependent
+  -- `restrict` domain.
   have hV : ∀ {c : ℕ} (_ : c = 1) (hle : S / a / (b / c) ≤ S / b / (a / c)),
       c • verschiebung (b / c) (restrict hle (frobenius (a / c) x)) =
         verschiebung b (restrict (TruncationSet.div_comm S a b).le (frobenius a x)) := by
@@ -182,16 +160,6 @@ theorem verschiebung_mul (n : ℕ) (x : BigWittVector (S / n) R) (y : BigWittVec
     verschiebung n x * y = verschiebung n (x * frobenius n y) := by
   rw [mul_comm, mul_verschiebung, mul_comm]
 
-/-- Multiplying by `V_n 1` on the right equals `V_n (F_n x)`. -/
-theorem mul_verschiebung_one (n : ℕ) (x : BigWittVector S R) :
-    x * verschiebung n 1 = verschiebung n (frobenius n x) := by
-  rw [mul_verschiebung, mul_one]
-
-/-- Multiplying by `V_n 1` on the left equals `V_n (F_n x)`. -/
-theorem verschiebung_one_mul (n : ℕ) (x : BigWittVector S R) :
-    verschiebung n 1 * x = verschiebung n (frobenius n x) := by
-  rw [mul_comm, mul_verschiebung_one]
-
 /-! ### Products and powers of Verschiebung and Teichmüller elements -/
 
 /-- Multiplying two Verschiebung images of the same index gives `n • V_n (x * y)`. -/
@@ -205,17 +173,15 @@ theorem verschiebung_mul_verschiebung_gcd (a b : ℕ)
     (x : BigWittVector (S / a) R) (y : BigWittVector (S / b) R) :
     verschiebung a x * verschiebung b y =
       (a.gcd b) • verschiebung (a.lcm b)
-        (restrict (TruncationSet.div_lcm S a b).ge (frobenius (b / a.gcd b) x) *
-          restrict (TruncationSet.div_lcm_right S a b).ge (frobenius (a / a.gcd b) y)) := by
-  have hmul : a * (b / a.gcd b) = a.lcm b := by
-    rcases eq_or_ne (a.gcd b) 0 with hc | hc
-    · simp_all
-    · apply Nat.mul_left_cancel (Nat.pos_of_ne_zero hc)
-      rw [mul_left_comm, Nat.mul_div_cancel' (Nat.gcd_dvd_right a b), Nat.gcd_mul_lcm]
+        (restrict (TruncationSet.div_div_div_gcd S a b).ge (frobenius (b / a.gcd b) x) *
+          restrict (TruncationSet.div_div_div_gcd_right S a b).ge (frobenius (a / a.gcd b) y)) := by
   rw [verschiebung_mul, frobenius_verschiebung_gcd, mul_smul_comm, map_nsmul,
-    mul_verschiebung, verschiebung_verschiebung, verschiebung_congr hmul]
+    mul_verschiebung, verschiebung_verschiebung,
+    verschiebung_congr ((Nat.mul_div_assoc a (Nat.gcd_dvd_right a b)).symm :
+      a * (b / a.gcd b) = a.lcm b)]
   congr 2
   rw [map_mul, map_mul, restrict_restrict, restrict_restrict, restrict_restrict]
+  rfl
 
 /-- Multiplying two Verschiebung images of coprime indices gives
 `V_{a * b} (F_b x * F_a y)`. -/

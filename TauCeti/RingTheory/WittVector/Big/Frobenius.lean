@@ -184,4 +184,10 @@ theorem frobenius_zero (x : BigWittVector S R) : frobenius 0 x = 0 := by
     infer_instance
   exact Subsingleton.elim _ _
 
+/-- Transporting the index of `frobenius` along an equality of natural numbers. -/
+theorem frobenius_congr {a b : ℕ} (hab : a = b) (x : BigWittVector S R) :
+    frobenius a x = restrict (le_of_eq (by rw [hab])) (frobenius b x) := by
+  subst hab
+  simp
+
 end TauCeti.BigWittVector
