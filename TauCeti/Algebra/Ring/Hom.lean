@@ -56,8 +56,6 @@ along field and completion isomorphisms.
   `b = x² - a y²`.
 * `RingEquiv.apply_symm_of_comm`: inverting the equivalences in a commuting square of ring
   homomorphisms.
-* `RingEquiv.toRingHom_symm_trans`: the ring homomorphism of `(e₁.trans e₂).symm` is
-  `e₁.symm.comp e₂.symm`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
 -/
@@ -166,13 +164,6 @@ theorem apply_symm_of_comm {R R' A A' : Type*} [NonAssocSemiring R] [NonAssocSem
     (f : R →+* A) (f' : R' →+* A') (h : ∀ r : R, f' (eR r) = eA (f r)) (r' : R') :
     f (eR.symm r') = eA.symm (f' r') :=
   eA.injective (by rw [eA.apply_symm_apply, ← h, eR.apply_symm_apply])
-
-/-- The ring homomorphism of the inverse of a composite ring equivalence `(e₁.trans e₂).symm`
-equals the composite `e₁.symm.comp e₂.symm`. -/
-theorem toRingHom_symm_trans {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    [NonAssocSemiring T] (e₁ : R ≃+* S) (e₂ : S ≃+* T) :
-    ((e₁.trans e₂).symm : T →+* R) = (e₁.symm : S →+* R).comp (e₂.symm : T →+* S) := by
-  rw [RingEquiv.symm_trans, RingEquiv.toRingHom_trans]
 
 end RingEquiv
 

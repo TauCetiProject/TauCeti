@@ -66,7 +66,9 @@ theorem domCongr_equivOfRingEquiv_principal (z : Fˣ) :
       principal hF' (Units.map (τ : F →* F') z) := by
   refine WeilDivisor.ext fun Q ↦ ?_
   obtain ⟨P, rfl⟩ := (Place.equivOfRingEquiv σ τ h).surjective Q
-  rw [WeilDivisor.coeff_domCongr, Equiv.symm_apply_apply, coeff_principal, coeff_principal,
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_principal, coeff_principal,
     Place.ord_equivOfRingEquiv, Units.coe_map, MonoidHom.coe_ofClass, RingEquiv.symm_apply_apply]
 
 /-- The principal divisors of the order systems of places, transported along a semilinear field

@@ -604,6 +604,15 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
   subst e
   rfl
 
+/-- Pulling back sections along `f.appLE V U hUV` and taking the germ at `x ∈ U` agrees with
+taking the germ at `f x ∈ V` and applying `f.stalkMap x`. -/
+@[reassoc]
+theorem Scheme.Hom.appLE_germ {Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+    {V : Y.Opens} {U : X.Opens} (hxV : f x ∈ V) (hxU : x ∈ U) (hUV : U ≤ f ⁻¹ᵁ V) :
+    f.appLE V U hUV ≫ X.presheaf.germ U x hxU = Y.presheaf.germ V (f x) hxV ≫ f.stalkMap x := by
+  rw [Scheme.Hom.germ_stalkMap, Scheme.Hom.app_eq_appLE,
+    ← X.presheaf.germ_res (homOfLE hUV) x hxU, Scheme.Hom.appLE_map_assoc]
+
 end AlgebraicGeometry
 
 namespace CategoryTheory

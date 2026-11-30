@@ -235,26 +235,35 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
   have : q.asIdeal.IsMaximal := q.isPrime.isMaximal q.ne_bot
   let _ : Field (O ⧸ IsLocalRing.maximalIdeal O) := Ideal.Quotient.field _
   let _ : Field (B ⧸ q.asIdeal) := Ideal.Quotient.field _
-  -- `IsLocalRing.ResidueField O` is defined as `O ⧸ IsLocalRing.maximalIdeal O`.
-  let e₀ : (O ⧸ IsLocalRing.maximalIdeal O) ≃+* (P'.restrict k F).ResidueField := RingEquiv.refl _
+  have hcmO : IsLocalRing.maximalIdeal O =
+      ((P'.restrict k F).center (R := O)
+        (algebraMap_mem_integers_restrict (R := O) k F P' hB)).asIdeal :=
+    ((P'.restrict k F).center_integers_asIdeal _).symm
+  have hcmB : q.asIdeal = (P'.center hB).asIdeal :=
+    congrArg HeightOneSpectrum.asIdeal (centerIntegralClosure_def k F P')
+  let e₀ : (O ⧸ IsLocalRing.maximalIdeal O) ≃+* (P'.restrict k F).ResidueField :=
+    (Ideal.quotEquivOfEq hcmO).trans ((P'.restrict k F).quotientRingEquivResidueField _)
   let e : (B ⧸ q.asIdeal) ≃+* P'.ResidueField :=
-    (Ideal.quotEquivOfEq (congrArg HeightOneSpectrum.asIdeal
-      (centerIntegralClosure_def k F P'))).trans
-      (P'.quotientRingEquivResidueField hB)
+    (Ideal.quotEquivOfEq hcmB).trans (P'.quotientRingEquivResidueField hB)
   have he : (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).comp e₀.toRingHom =
       e.toRingHom.comp (algebraMap (O ⧸ IsLocalRing.maximalIdeal O) (B ⧸ q.asIdeal)) := by
-    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
-    simp only [RingHom.comp_apply, Ideal.Quotient.algebraMap_mk_of_liesOver,
-      e, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply]
-    -- `IsLocalRing.ResidueField O` is definitionally `O ⧸ IsLocalRing.maximalIdeal O` and `e₀` is
-    -- `RingEquiv.refl`, so `e₀ (Ideal.Quotient.mk _ r)` agrees definitionally with
-    -- `IsLocalRing.residue O r`; rewriting under `e₀` directly would have an ill-typed motive.
-    have he₀_mk : e₀ (Ideal.Quotient.mk (IsLocalRing.maximalIdeal O) r) =
-        IsLocalRing.residue O r := rfl
-    rw [he₀_mk, IsLocalRing.ResidueField.algebraMap_residue, Ideal.quotEquivOfEq_mk,
-      quotientRingEquivResidueField_mk, residueRingHom_apply]
-    exact congrArg (IsLocalRing.residue P'.integers)
-      (Subtype.ext (by rw [coe_algebraMap_integers]; simp [IsScalarTower.algebraMap_apply O F F']))
+    have hcomm := quotientRingEquivResidueField_comm (R := O) k F P' hB
+    have := center_liesOver (R := O) k F P' hB
+    have hquot :
+        (algebraMap (O ⧸ ((P'.restrict k F).center (R := O)
+            (algebraMap_mem_integers_restrict (R := O) k F P' hB)).asIdeal)
+            (B ⧸ (P'.center hB).asIdeal)).comp
+          (Ideal.quotEquivOfEq hcmO).toRingHom =
+        (Ideal.quotEquivOfEq hcmB).toRingHom.comp
+          (algebraMap (O ⧸ IsLocalRing.maximalIdeal O) (B ⧸ q.asIdeal)) := by
+      refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+      simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
+        RingHom.coe_coe, Ideal.quotEquivOfEq_mk, Ideal.Quotient.algebraMap_mk_of_liesOver]
+    rw [show e₀.toRingHom =
+          ((P'.restrict k F).quotientRingEquivResidueField _).toRingHom.comp
+            (Ideal.quotEquivOfEq hcmO).toRingHom from rfl,
+      ← RingHom.comp_assoc, hcomm, RingHom.comp_assoc, hquot, ← RingHom.comp_assoc]
+    rfl
   exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place
@@ -362,12 +371,7 @@ theorem differentIdeal_map_integers_eq_maximalIdeal_pow :
     isLocalization_centerIntegralClosure_integers k F P'
   have : IsLocalization.AtPrime P'.integers q.asIdeal := ‹_›
   have hB0 : differentIdeal O B ≠ ⊥ := differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')
-  have hInj : Function.Injective (algebraMap B P'.integers) := fun a b hab ↦
-    IsIntegralClosure.algebraMap_injective B O F'
-      (by simpa only [coe_algebraMap_integersAlgebra] using
-        congrArg (fun x : P'.integers ↦ (x : F')) hab)
-  have : FaithfulSMul B P'.integers :=
-    (faithfulSMul_iff_algebraMap_injective B P'.integers).mpr hInj
+  have : FaithfulSMul B P'.integers := IsLocalization.AtPrime.faithfulSMul P'.integers B q.asIdeal
   have hmap0 : (differentIdeal O B).map (algebraMap B P'.integers) ≠ ⊥ :=
     Ideal.map_ne_bot_of_ne_bot hB0
   have hM0 : IsLocalRing.maximalIdeal P'.integers ≠ ⊥ :=

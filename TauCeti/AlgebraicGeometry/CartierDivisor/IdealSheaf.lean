@@ -768,13 +768,8 @@ theorem IsEffectiveCartier.toCartierDivisor_comap_restrict_of_isDominant [IsInte
             (hI'.ne_zero_of_comap_ideal_eq_span U V hVU hUa))))) := by
   have : Nonempty U.val := g.nonempty_of_le_preimage hVU
   have hga : X.germToFunctionField V.val (g.appLE U.val V.val hVU a) =
-      g.functionFieldMap (Y.germToFunctionField U.val a) := by
-    have h1 := congr($(g.germToFunctionField_functionFieldMap U.val) a).symm
-    have h2 : X.germToFunctionField V.val (g.appLE U.val V.val hVU a) =
-        X.germToFunctionField (g ⁻¹ᵁ U.val) (g.app U.val a) :=
-      X.presheaf.germ_res_apply (homOfLE hVU) (genericPoint X)
-        (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V.val) (g.app U.val a)
-    exact h2.trans h1
+      g.functionFieldMap (Y.germToFunctionField U.val a) :=
+    congr($(g.appLE_germToFunctionField U.val V.val hVU) a)
   rw [hI'.toCartierDivisor_comap_restrict U V hVU hUa]
   congr 2
   exact Units.ext hga
@@ -825,6 +820,14 @@ theorem IsEffective.toCartierDivisor_idealSheaf (hD : D.IsEffective) :
   exact TopCat.Sheaf.eq_of_locally_eq' (Scheme.cartierDivisorSheaf X) (fun x ↦ (U x).val) ⊤
     (fun _ ↦ homOfLE le_top) hcover _ _ hU
 
+/-- Two effective Cartier divisors with the same ideal sheaf are equal. -/
+theorem IsEffective.eq_of_idealSheaf_eq {D₁ D₂ : CartierDivisor X}
+    (h₁ : D₁.IsEffective) (h₂ : D₂.IsEffective) (h : h₁.idealSheaf = h₂.idealSheaf) :
+    D₁ = D₂ := by
+  rw [← h₁.toCartierDivisor_idealSheaf, ← h₂.toCartierDivisor_idealSheaf,
+    Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff]
+  exact h
+
 /-- The ideal sheaf of a sum of effective Cartier divisors is the product of their ideal
 sheaves. -/
 @[simp]
@@ -870,34 +873,36 @@ theorem IsEffective.idealSheaf_pullback {D : CartierDivisor Y} (hD : D.IsEffecti
 @[simp]
 theorem IsEffective.pullback_id {D : CartierDivisor X} (hD : D.IsEffective) :
     hD.pullback (𝟙 X) = D := by
-  conv_rhs => rw [← hD.toCartierDivisor_idealSheaf]
-  rw [IsEffective.pullback, Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
-    Scheme.IdealSheafData.comap_id]
+  refine (hD.isEffective_pullback (𝟙 X)).eq_of_idealSheaf_eq hD ?_
+  rw [IsEffective.idealSheaf_pullback, Scheme.IdealSheafData.comap_id]
 
 /-- Flat pullback of effective Cartier divisors is functorial in the morphism. -/
 theorem IsEffective.pullback_comp {Z : Scheme.{u}} [IsIntegral Z] {D : CartierDivisor Z}
     (hD : D.IsEffective) (g : X ⟶ Y) (f : Y ⟶ Z) [Flat g] [Flat f] :
     hD.pullback (g ≫ f) = (hD.isEffective_pullback f).pullback g := by
-  rw [IsEffective.pullback, IsEffective.pullback,
-    Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
+  refine (hD.isEffective_pullback (g ≫ f)).eq_of_idealSheaf_eq
+    ((hD.isEffective_pullback f).isEffective_pullback g) ?_
+  rw [IsEffective.idealSheaf_pullback, IsEffective.idealSheaf_pullback,
     IsEffective.idealSheaf_pullback, Scheme.IdealSheafData.comap_comp]
 
 /-- The flat pullback of the zero divisor is zero. -/
 @[simp]
 theorem IsEffective.pullback_zero (h : (0 : CartierDivisor Y).IsEffective) (g : X ⟶ Y) [Flat g] :
     h.pullback g = 0 := by
-  conv_rhs => rw [← Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_top]
-  rw [IsEffective.pullback, Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
-    IsEffective.idealSheaf_zero, Scheme.IdealSheafData.comap_top]
+  refine (h.isEffective_pullback g).eq_of_idealSheaf_eq isEffective_zero ?_
+  rw [IsEffective.idealSheaf_pullback, IsEffective.idealSheaf_zero, IsEffective.idealSheaf_zero,
+    Scheme.IdealSheafData.comap_top]
 
 /-- Flat pullback of effective Cartier divisors is additive. -/
 theorem IsEffective.pullback_add {D₁ D₂ : CartierDivisor Y} (h₁ : D₁.IsEffective)
     (h₂ : D₂.IsEffective) (g : X ⟶ Y) [Flat g] :
     (h₁.add h₂).pullback g = h₁.pullback g + h₂.pullback g := by
-  rw [IsEffective.pullback, IsEffective.pullback, IsEffective.pullback,
-    ← Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_mul,
-    Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
-    IsEffective.idealSheaf_add h₁ h₂, _root_.AlgebraicGeometry.Scheme.IdealSheafData.comap_mul]
+  refine ((h₁.add h₂).isEffective_pullback g).eq_of_idealSheaf_eq
+    ((h₁.isEffective_pullback g).add (h₂.isEffective_pullback g)) ?_
+  rw [IsEffective.idealSheaf_pullback, IsEffective.idealSheaf_add h₁ h₂,
+    IsEffective.idealSheaf_add (h₁.isEffective_pullback g) (h₂.isEffective_pullback g),
+    IsEffective.idealSheaf_pullback, IsEffective.idealSheaf_pullback,
+    _root_.AlgebraicGeometry.Scheme.IdealSheafData.comap_mul]
 
 end Pullback
 

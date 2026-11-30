@@ -168,6 +168,27 @@ theorem ramificationIdx_eq_ramificationIdx_center :
 
 section ResidueDegree
 
+/-- **Compatibility of quotient-to-residue-field identifications**: `R ⧸ 𝔭 ≃+* F_P` and
+`S ⧸ 𝔓 ≃+* F'_{P'}` intertwine `R ⧸ 𝔭 → S ⧸ 𝔓` with `F_P → F'_{P'}`. -/
+theorem quotientRingEquivResidueField_comm :
+    letI := center_liesOver (R := R) k F P' hS
+    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).comp
+        ((P'.restrict k F).quotientRingEquivResidueField
+          (algebraMap_mem_integers_restrict (R := R) k F P' hS)).toRingHom =
+      (P'.quotientRingEquivResidueField hS).toRingHom.comp
+        (algebraMap (R ⧸ ((P'.restrict k F).center (R := R)
+          (algebraMap_mem_integers_restrict (R := R) k F P' hS)).asIdeal)
+          (S ⧸ (P'.center hS).asIdeal)) := by
+  have := center_liesOver (R := R) k F P' hS
+  refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+  simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, Ideal.Quotient.algebraMap_mk_of_liesOver,
+    quotientRingEquivResidueField_mk, residueRingHom_apply,
+    IsLocalRing.ResidueField.algebraMap_residue]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_algebraMap_integers, ← IsScalarTower.algebraMap_apply R F F',
+    IsScalarTower.algebraMap_apply R S F']
+
 /-- **The relative degree of a place over its restriction is the residue degree of the centres**
 (Stichtenoth, Definition 3.1.5): the residue field of a place finite on a model is the model modulo
 the centre of the place, and the two identifications are compatible with `R → S`. -/
@@ -177,17 +198,10 @@ theorem relativeDegree_eq_inertiaDeg_center :
   set hR := algebraMap_mem_integers_restrict (R := R) k F P' hS
   rw [Ideal.inertiaDeg_eq_of_isMaximal ((P'.restrict k F).center hR).asIdeal
     (P'.center hS).asIdeal, relativeDegree_def]
-  refine (Algebra.finrank_eq_of_equiv_equiv
+  exact (Algebra.finrank_eq_of_equiv_equiv
     ((P'.restrict k F).quotientRingEquivResidueField hR)
-    (P'.quotientRingEquivResidueField hS) ?_).symm
-  refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
-  simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, Ideal.Quotient.algebraMap_mk_of_liesOver,
-    quotientRingEquivResidueField_mk, residueRingHom_apply,
-    IsLocalRing.ResidueField.algebraMap_residue]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [coe_algebraMap_integers, ← IsScalarTower.algebraMap_apply R F F',
-    IsScalarTower.algebraMap_apply R S F']
+    (P'.quotientRingEquivResidueField hS)
+    (quotientRingEquivResidueField_comm (R := R) k F P' hS)).symm
 
 end ResidueDegree
 

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Place.Hom
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Cartier.Inverse
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.FieldTheory.FunctionField.Different.Divisor
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.CartierDivisor.WeilComparison
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
@@ -201,7 +202,6 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
     [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z)
@@ -211,6 +211,9 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
     haveI := Scheme.IsCurveOver.isNoetherian k X
     haveI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
     haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -220,6 +223,9 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
   have := Scheme.IsCurveOver.isNoetherian k X
   have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have := mono_cotangentMap_of_functionFieldMap k f hmap
+  have : FiniteDimensional Y.functionField X.functionField :=
+    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+      (Scheme.IsCurveOver.isFunctionField (k := k))
   ext P
   obtain ⟨x, rfl⟩ :=
     (CodimensionOnePoint.equivPlace (k := k)
@@ -280,7 +286,6 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
     [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z)
@@ -288,6 +293,9 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
       Algebra.IsSeparable ((X.toPlace (k := k) (x : X)).restrict k Y.functionField).ResidueField
         (X.toPlace (k := k) (x : X)).ResidueField) :
     haveI : (cokernel (cotangentMap k f)).IsFiniteType := by infer_instance
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
@@ -300,6 +308,37 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
       (Scheme.IsCurveOver.coheight_le_one (k := k)),
     equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f hmap hsep]
 
+/-- **Any dominant morphism between curves over a field is finite**: it is proper because `X` is
+proper over `k` and `Y` is separated over `k`, and its fibers are finite because the generic point
+of `X` is the only point mapping to the generic point of `Y`, while every other fiber is a proper
+closed subset of `X`. -/
+private theorem isFinite_of_isDominant [X.IsCurveOver k] [Y.IsCurveOver k] : IsFinite f := by
+  have hproper : IsProper f := by
+    have : IsProper (f ≫ Y ↘ Spec (.of k)) := by
+      rw [HomIsOver.comp_over (f := f) (S := Spec (.of k))]
+      infer_instance
+    exact IsProper.of_comp f (Y ↘ Spec (.of k))
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : Nontrivial Y := Scheme.IsCurveOver.nontrivial k Y
+  have hYdim : topologicalKrullDim Y ≤ 1 := (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+  have hXdim : topologicalKrullDim X ≤ 1 := (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+  have hgen : f (genericPoint X) = genericPoint Y := f.genericPoint_eq_of_isDominant
+  have hfin : ∀ y : Y, (f ⁻¹' {y}).Finite := fun y ↦ by
+    rcases eq_or_ne y (genericPoint Y) with rfl | hy
+    · refine (Set.finite_singleton (genericPoint X)).subset fun x hx ↦ ?_
+      by_contra hne
+      have hcl : IsClosed (f '' {x}) :=
+        f.isClosedMap _ (Scheme.isClosed_singleton_of_ne_genericPoint hXdim hne)
+      rw [Set.image_singleton, Set.mem_preimage.mp hx] at hcl
+      have hall (y' : Y) : y' = genericPoint Y := (genericPoint_specializes y').mem_closed hcl rfl
+      obtain ⟨y₁, y₂, hne'⟩ := exists_pair_ne Y
+      exact hne' ((hall y₁).trans (hall y₂).symm)
+    · refine Scheme.finite_of_isClosed_of_genericPoint_notMem hXdim
+        ((Scheme.isClosed_singleton_of_ne_genericPoint hYdim hy).preimage f.continuous) ?_
+      simp [hgen, hy.symm]
+  have : LocallyQuasiFinite f := LocallyQuasiFinite.of_finite_preimage_singleton f hfin
+  exact IsFinite.of_isProper_of_locallyQuasiFinite f
+
 /-- **Scheme-theoretic Riemann–Hurwitz formula with the trace-dual different** on the
 separable-residue branch:
 `deg Ω_{X/k} = [k(X) : k(Y)] · deg Ω_{Y/k} + deg Diff(k(X) / k(Y))`. -/
@@ -309,21 +348,26 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different
     [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
     [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
     [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
-    [IsFinite f]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z)
     (hsep : ∀ x : CodimensionOnePoint X,
       Algebra.IsSeparable ((X.toPlace (k := k) (x : X)).restrict k Y.functionField).ResidueField
         (X.toPlace (k := k) (x : X)).ResidueField) :
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     InvertibleSheaf.eulerDegree k ⟨X.relativeDifferentials k, inferInstance⟩ =
       Module.finrank Y.functionField X.functionField *
         InvertibleSheaf.eulerDegree k ⟨Y.relativeDifferentials k, inferInstance⟩ +
         Divisor.degree (Divisor.different k X.functionField
           (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
+  have : IsFinite f := isFinite_of_isDominant k f
+  have : FiniteDimensional Y.functionField X.functionField :=
+    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+      (Scheme.IsCurveOver.isFunctionField (k := k))
   have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) :=
     Scheme.IsCurveOver.valuationRing_stalk k Y
   have : Flat f := f.flat_of_isDominant_of_valuationRing
@@ -355,7 +399,6 @@ curves with finite separable function-field extension `k(X) / k(Y)`, the Weil di
 theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_perfectField
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
@@ -366,6 +409,9 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
     haveI := isInvertible_relativeDifferentials (X := X) k
     haveI := isInvertible_relativeDifferentials (X := Y) k
     haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -379,6 +425,9 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
   have : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
+  have : FiniteDimensional Y.functionField X.functionField :=
+    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+      (Scheme.IsCurveOver.isFunctionField (k := k))
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f hmap
@@ -389,11 +438,13 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
 theorem finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
     haveI : (cokernel (cotangentMap k f)).IsFiniteType := by infer_instance
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
@@ -401,6 +452,9 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField
   have := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
+  have : FiniteDimensional Y.functionField X.functionField :=
+    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+      (Scheme.IsCurveOver.isFunctionField (k := k))
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact finrank_ramificationIdealSheaf_eq_degree_different k f hmap
@@ -408,19 +462,20 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField
       Place.isSeparable_residueField_restrict_of_perfectField Scheme.IsCurveOver.isFunctionField _
 
 /-- **Scheme-theoretic Riemann–Hurwitz formula with the trace-dual different over a perfect
-field**: for any finite dominant morphism `f : X ⟶ Y` of regular integral proper curves over a
+field**: for any dominant morphism `f : X ⟶ Y` of regular integral proper curves over a
 perfect field `k` with separable function-field extension,
 `deg Ω_{X/k} = [k(X) : k(Y)] · deg Ω_{Y/k} + deg Diff(k(X) / k(Y))`. -/
 theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different_of_perfectField
-    [IsFinite f]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
-    [FiniteDimensional Y.functionField X.functionField]
     [Algebra.IsSeparable Y.functionField X.functionField]
     (hmap : ∀ z : Y.functionField,
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
     haveI := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k X
     haveI := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
+    haveI : FiniteDimensional Y.functionField X.functionField :=
+      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+        (Scheme.IsCurveOver.isFunctionField (k := k))
     InvertibleSheaf.eulerDegree k
         ⟨X.relativeDifferentials k, isInvertible_relativeDifferentials (X := X) k⟩ =
       Module.finrank Y.functionField X.functionField *
@@ -432,6 +487,9 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different_of
   have := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
+  have : FiniteDimensional Y.functionField X.functionField :=
+    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+      (Scheme.IsCurveOver.isFunctionField (k := k))
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different k f hmap

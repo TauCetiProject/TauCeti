@@ -316,7 +316,9 @@ theorem domCongr_mapEquiv_different (hF : IsFunctionField k F) (hL : IsFunctionF
     Finsupp.domCongr (Place.mapEquiv e') (different k F' hF) = different k L' hL := by
   refine WeilDivisor.ext fun Q' ↦ ?_
   obtain ⟨P', rfl⟩ := (Place.mapEquiv e').surjective Q'
-  rw [WeilDivisor.coeff_domCongr, Equiv.symm_apply_apply, coeff_different, coeff_different,
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_different, coeff_different,
     Place.mapEquiv_apply]
   exact_mod_cast (Place.differentExponent_map_of_comm e e' hcomm P').symm
 

@@ -702,13 +702,10 @@ theorem ramificationCartierDivisor_baseChange_eq_pullback_of_flat
   have := isInvertible_relativeDifferentials_of_isPullback H_X
   have := isInvertible_relativeDifferentials_of_isPullback H_Y
   have := mono_cotangentMap_of_flat H_X H_Y w
-  rw [ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap H_X H_Y w]
-  conv_rhs =>
-    rw [← ((isEffective_ramificationCartierDivisor R f).isEffective_pullback
-      g_X).toCartierDivisor_idealSheaf]
-  rw [Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
-    Scheme.CartierDivisor.IsEffective.idealSheaf_pullback,
-    idealSheaf_ramificationCartierDivisor]
+  refine (isEffective_ramificationCartierDivisor S f').eq_of_idealSheaf_eq
+    ((isEffective_ramificationCartierDivisor R f).isEffective_pullback g_X) ?_
+  rw [idealSheaf_ramificationCartierDivisor, Scheme.CartierDivisor.IsEffective.idealSheaf_pullback,
+    idealSheaf_ramificationCartierDivisor, comap_ramificationIdealSheaf H_X H_Y w]
 
 /-- Local equations of the base-changed Cartier ramification divisor are the pullbacks along `g_X`
 of local equations of `ramificationIdealSheaf R f`. -/

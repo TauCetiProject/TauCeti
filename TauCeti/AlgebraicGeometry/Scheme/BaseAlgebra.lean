@@ -553,13 +553,10 @@ theorem isScalarTower_sections_stalk (f : X ⟶ Y) (x : X)
   let _ : Algebra (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
   let _ : Algebra Γ(Y, V) (X.presheaf.stalk x) :=
     (f.appLE V U hUV ≫ X.presheaf.germ U x hxU).hom.toAlgebra
-  have hnat : f.appLE V U hUV ≫ X.presheaf.germ U x hxU =
-      Y.presheaf.germ V (f x) hxV ≫ f.stalkMap x := by
-    rw [Scheme.Hom.germ_stalkMap, Scheme.Hom.app_eq_appLE,
-      ← X.presheaf.germ_res (homOfLE hUV) x hxU, Scheme.Hom.appLE_map_assoc]
   refine ⟨.of_algebraMap_eq fun r ↦ ?_, .of_algebraMap_eq fun r ↦ ?_⟩
   · simp only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply]
-  · simp only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_ext_iff.mp hnat,
+  · simp only [RingHom.algebraMap_toAlgebra,
+      CommRingCat.hom_ext_iff.mp (f.appLE_germ x hxV hxU hUV),
       CommRingCat.hom_comp, RingHom.comp_apply]
 
 end SectionsStalk

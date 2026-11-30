@@ -121,12 +121,28 @@ theorem residueField_comm_equivOfRingEquiv [Algebra k K] [Algebra k' K']
         (algebraMap (Q.restrict k K).integers Q.integers) := by
     ext x
     simp [hK]
-  refine RingHom.ext fun z ↦ ?_
-  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective z
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
-    IsLocalRing.ResidueField.algebraMap_residue, RingHom.coe_coe]
-  exact congrArg (IsLocalRing.residue _) (RingHom.congr_fun hring r)
+  have halg₁ :
+      algebraMap ((equivOfRingEquiv σ τ h Q).restrict k' K').ResidueField
+          (equivOfRingEquiv σ τ h Q).ResidueField =
+        IsLocalRing.ResidueField.map (algebraMap _ _) :=
+    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
+  have halg₂ :
+      algebraMap (Q.restrict k K).ResidueField Q.ResidueField =
+        IsLocalRing.ResidueField.map (algebraMap _ _) :=
+    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
+  have he₁ :
+      (IsLocalRing.ResidueField.mapEquiv
+          (integersEquivRestrictOfRingEquiv σ τ h σK hK Q)).toRingHom =
+        IsLocalRing.ResidueField.map
+          (integersEquivRestrictOfRingEquiv σ τ h σK hK Q : _ →+* _) :=
+    rfl
+  have he₂ :
+      (IsLocalRing.ResidueField.mapEquiv (integersEquivOfRingEquiv σ τ h Q)).toRingHom =
+        IsLocalRing.ResidueField.map (integersEquivOfRingEquiv σ τ h Q : _ →+* _) :=
+    rfl
+  rw [halg₁, halg₂, he₁, he₂, ← IsLocalRing.ResidueField.map_comp,
+    ← IsLocalRing.ResidueField.map_comp]
+  simp only [hring]
 
 include hK in
 /-- **The relative degree is invariant under a commutative square of semilinear isomorphisms**:
