@@ -71,6 +71,41 @@ theorem floerOperator_add_const_mul_left (ω : SymplecticForm V)
   simp only [floerOperator_def, hX]
   abel
 
+/-- **The zeroth-order term of the Floer operator is affine in the perturbation.** Where `K_s` and
+the variations `δKᵢ` are differentiable, the zeroth-order term `G = -X_{K_s} - J X_{K_t}` of the
+perturbation `K_s + ∑ cᵢ δKᵢ` is `G - ∑ cᵢ X_{δKᵢ}`. -/
+theorem floerZerothOrder_add_sum_mul (ω : SymplecticForm V) {ι : Type*} [Fintype ι]
+    (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks Kt : ℝ × ℝ → V → ℝ} {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ)
+    {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
+    (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y - ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
+  have hX : ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
+    have h : (fun y ↦ Ks z y + ∑ i, c i * δK i z y) = Ks z + fun y ↦ ∑ i, c i * δK i z y := by
+      ext
+      rw [Pi.add_apply]
+    rw [h, ω.hamiltonianVectorField_add hKs
+        (DifferentiableAt.fun_sum fun i _ ↦ (hδK i).const_mul _),
+      ω.hamiltonianVectorField_fun_sum fun i _ ↦ (hδK i).const_mul _]
+    simp only [hamiltonianVectorField_const_mul]
+  simp only [floerZerothOrder_def, hX]
+  abel
+
+/-- The zeroth-order term of the perturbation `K_s + δK` is `G - X_{δK}`, where `K_s` and `δK` are
+differentiable. -/
+theorem floerZerothOrder_add (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks Kt δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
+    (hδK : DifferentiableAt ℝ (δK z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
+  have h : (fun y ↦ Ks z y + δK z y) = Ks z + δK z := by
+    ext
+    rw [Pi.add_apply]
+  simp only [floerZerothOrder_def]
+  rw [h, ω.hamiltonianVectorField_add hKs hδK]
+  abel
+
 /-- Over a point where the Hamiltonian variation `δK` vanishes identically, it does not change the
 Floer operator. -/
 theorem floerOperator_add_sub_eq_zero (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
