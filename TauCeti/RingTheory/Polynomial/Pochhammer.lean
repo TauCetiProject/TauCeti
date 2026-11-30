@@ -77,6 +77,8 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
 * `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
 * `TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the reflection
   `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`.
+* `List.prod_map_ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the same reflection
+  multiplied over a list of parameters in a commutative ring.
 * `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
   `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
 * `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
@@ -480,7 +482,8 @@ theorem ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub [Ring R] (x : R) {
     (ascPochhammer R j).eval x * (ascPochhammer R (m - j)).eval (1 - m - x) =
       (-1) ^ (m - j) * (ascPochhammer R m).eval x := by
   have h := ascPochhammer_eval_neg_sub_add_one (x + j) (m - j)
-  rw [show -(x + j) - ((m - j : ℕ) : R) + 1 = 1 - m - x by rw [Nat.cast_sub hj]; abel] at h
+  have harg : -(x + j) - ((m - j : ℕ) : R) + 1 = 1 - m - x := by rw [Nat.cast_sub hj]; abel
+  rw [harg] at h
   rw [h, ← mul_assoc, ← ((Commute.neg_one_left ((ascPochhammer R j).eval x)).pow_left _).eq,
     mul_assoc, ← ascPochhammer_add_eval, Nat.add_sub_cancel' hj]
 
@@ -587,3 +590,25 @@ theorem prod_range_sub_two_mul {K : Type*} [Field K] [NeZero (2 : K)] (x : K) (k
 end Ascending
 
 end TauCeti
+
+namespace List
+
+open Polynomial
+
+/-- The reflection `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`, multiplied over a list
+`l` of parameters in a commutative ring. -/
+theorem prod_map_ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub {R : Type*} [CommRing R]
+    (l : List R) {m j : ℕ} (hj : j ≤ m) :
+    (l.map fun x => (ascPochhammer R j).eval x).prod *
+        (l.map fun x => (ascPochhammer R (m - j)).eval (1 - (m : R) - x)).prod =
+      (-1) ^ ((m - j) * l.length) * (l.map fun x => (ascPochhammer R m).eval x).prod := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    simp only [List.map_cons, List.prod_cons, List.length_cons, Nat.mul_succ, pow_add]
+    linear_combination (l.map fun x => (ascPochhammer R j).eval x).prod *
+        (l.map fun x => (ascPochhammer R (m - j)).eval (1 - (m : R) - x)).prod *
+        TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub x hj +
+      (-1) ^ (m - j) * (ascPochhammer R m).eval x * ih
+
+end List
