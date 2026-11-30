@@ -456,12 +456,19 @@ theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
       else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
   have hshift : ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ =
       ‖∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β)‖ := by
-    rw [Finset.sum_Ioc_eq_sum_range]
-    conv_rhs => rw [← zero_add 1, Finset.Icc_add_one_left_eq_Ioc, Finset.sum_Ioc_eq_sum_range]
-    simpa only [Nat.sub_zero, zero_add, Nat.add_assoc A 1, Nat.add_comm A (1 + _),
-      Nat.cast_add, add_mul] using
-      norm_sum_expTwoPiI_add_const (Finset.range (B - A))
-        (fun i ↦ ((1 + i : ℕ) : ℝ) * β) (A * β)
+    have hIcc : Finset.Icc 1 (B - A) = Finset.Ioc 0 (B - A) := by
+      rw [← Nat.zero_add 1, Finset.Icc_add_one_left_eq_Ioc]
+    have hlhs : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
+        ∑ i ∈ Finset.range (B - A), expTwoPiI (((1 + i : ℕ) : ℝ) * β + A * β) := by
+      rw [Finset.sum_Ioc_eq_sum_range]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      congr 1
+      push_cast
+      ring
+    have hrhs : ∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β) =
+        ∑ i ∈ Finset.range (B - A), expTwoPiI (((1 + i : ℕ) : ℝ) * β) := by
+      rw [hIcc, Finset.sum_Ioc_eq_sum_range, Nat.sub_zero]
+    rw [hlhs, hrhs, norm_sum_expTwoPiI_add_const]
   rw [hshift]
   exact norm_sum_expTwoPiI_le _ β
 
