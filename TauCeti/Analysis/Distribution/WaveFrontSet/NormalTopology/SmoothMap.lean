@@ -487,9 +487,8 @@ private theorem cutoffPushforwardCLM_graphCutoff_comp (hΦ : ContDiffOn ℝ ∞ 
     have hxt : inlL2 ℝ E E' x ∈ (shear hΦ.continuousOn).symm.target := by
       rw [OpenPartialHomeomorph.symm_target]
       exact mem_shear_source.2 hxΩ
-    rw [TestFunction.pushforwardCLM_apply_of_mem _ hxt,
-      OpenPartialHomeomorph.symm_symm, det_fderiv_shear hΦ hxΩ, abs_one, one_smul,
-      TestFunction.cutoffCompCLM_apply, graphCutoff_shear_inlL2 hΦ hx, one_smul]
+    rw [TestFunction.pushforwardCLM_apply_of_mem _ hxt, OpenPartialHomeomorph.symm_symm,
+      det_fderiv_shear hΦ hxΩ, TestFunction.cutoffCompCLM_apply, graphCutoff_shear_inlL2 hΦ hx]
     simp [shear_apply]
   · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul, zero_smul]
 
