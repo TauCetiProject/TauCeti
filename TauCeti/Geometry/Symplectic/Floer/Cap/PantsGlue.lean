@@ -76,6 +76,16 @@ cylinder laws of `TauCeti.Geometry.Symplectic.Floer.Cap.Cylinder`, and the topol
 depend on the caps (`TauCeti.Floer.CappedOrbit.action_sub_add_area_cylinderClass_eq`,
 `TauCeti.Floer.CappedOrbit.grading_sub_add_two_mul_chern_cylinderClass_eq`).
 
+**Sewing a cylinder into an input.** A cylinder `F` from an orbit `x₃` to the first input `x₁`
+of a seamed pair of pants `P` sews into it, giving a seamed pair of pants from `x₃` and `x₂` to
+`x₀`, with seams `F.basepointPath ⬝ p₁` and `p₂`: lifting caps along `F` and then gluing along `P`
+is gluing along the sewn pair of pants
+(`TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_left`), by transport along the
+concatenated seam (`TauCeti.Floer.SphericalCapClass.transport_trans`). So the class of the sewn
+pair of pants is the class of `P` plus the class of `F`, whatever the cap of the intermediate
+orbit `x₁` (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_trans_left`), and likewise at the
+second input.
+
 ## Main definitions
 
 * `TauCeti.Floer.OrbitCapClass.pantsGlue`: gluing caps of the inputs along a seamed pair of pants.
@@ -89,6 +99,12 @@ depend on the caps (`TauCeti.Floer.CappedOrbit.action_sub_add_area_cylinderClass
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`: the class of a pair of pants relative to
   orbit cap classes, in terms of the cap classes of the loops.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_vadd`: lifting caps along a cylinder is equivariant.
+* `TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_left`,
+  `TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_right`: a cylinder sewn into an input of
+  a seamed pair of pants gives a seamed pair of pants with the concatenated seam.
+* `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_trans_left`,
+  `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_trans_right`: the class of the sewn pair of
+  pants is the sum of the classes of the pieces.
 * `TauCeti.Floer.CappedOrbit.action_add_sub_add_area_productClass_eq`,
   `TauCeti.Floer.CappedOrbit.grading_add_sub_add_two_mul_chern_productClass_eq`: the topological
   energy and the index of a pair of pants do not depend on the caps.
@@ -246,6 +262,100 @@ theorem transportAlong_vadd (B : SphericalPeriodGroup ω c) (q : OrbitCapClass �
   toSphericalCapClass.injective (by simp)
 
 end Cylinder
+
+/-! ### Cylinders glued into the inputs of a seamed pair of pants -/
+
+section Sewing
+
+variable {X₃ : ℝ → (x : M) → TangentSpace I x} {x₃ : contractiblePeriodicSolutions X₃ 1}
+  (p₁ : Path (x₁.val 0) (x₀.val 0)) (p₂ : Path (x₂.val 0) (x₀.val 0))
+  (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+    ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+
+/-- **A cylinder glued into the first input of a seamed pair of pants.** Let `F` be a cylinder
+from an orbit `x₃` to the first input `x₁` of a seamed pair of pants `P` with seams `p₁`, `p₂`.
+Lifting a cap class of `x₃` along `F` and gluing along `P` is gluing along the seamed pair of
+pants with seams `F.basepointPath ⬝ p₁` and `p₂` obtained by sewing `F` into the first input: `P`
+followed, on the first factor of the concatenated input loops, by the based homotopy of `F`
+conjugated along `p₁`, reversed, and the reparametrization `Path.conjLoopTransPath` of the loop
+of `x₃` conjugated along the concatenated seam. -/
+theorem pantsGlue_transportAlong_left
+    (F : HomotopyWith (orbitLoop x₃ : C(unitInterval, M)) (orbitLoop x₁) fun g => g 0 = g 1)
+    (q₃ : OrbitCapClass ω c x₃) (q₂ : OrbitCapClass ω c x₂) :
+    pantsGlue p₁ p₂ P (transportAlong F q₃) q₂ =
+      pantsGlue (F.basepointPath.trans p₁) p₂
+        (P ≫ HSpace.pathHmul ((inv F.conjLoopHom).map p₁.conjLoop ≫
+          inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+            (F.basepointPath.conjLoopTransPath p₁ (orbitLoop x₃))))) (𝟙 _)) q₃ q₂ := by
+  refine toSphericalCapClass.injective ?_
+  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue,
+    toSphericalCapClass_transportAlong, SphericalCapClass.transportAlong_def,
+    SphericalCapClass.transport_glue, SphericalCapClass.transport_trans,
+    ← SphericalCapClass.pantsGlue_glue_glue, SphericalCapClass.glue_id,
+    SphericalCapClass.glue_comp, ← SphericalCapClass.glue_comp (inv _), IsIso.inv_hom_id,
+    SphericalCapClass.glue_id]
+
+/-- **A cylinder glued into the second input of a seamed pair of pants.** Lifting a cap class of
+`x₃` along a cylinder `F` from `x₃` to the second input `x₂` and gluing along `P` is gluing along
+the seamed pair of pants with seams `p₁` and `F.basepointPath ⬝ p₂` obtained by sewing `F` into
+the second input. -/
+theorem pantsGlue_transportAlong_right
+    (F : HomotopyWith (orbitLoop x₃ : C(unitInterval, M)) (orbitLoop x₂) fun g => g 0 = g 1)
+    (q₁ : OrbitCapClass ω c x₁) (q₃ : OrbitCapClass ω c x₃) :
+    pantsGlue p₁ p₂ P q₁ (transportAlong F q₃) =
+      pantsGlue p₁ (F.basepointPath.trans p₂)
+        (P ≫ HSpace.pathHmul (𝟙 _) ((inv F.conjLoopHom).map p₂.conjLoop ≫
+          inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+            (F.basepointPath.conjLoopTransPath p₂ (orbitLoop x₃)))))) q₁ q₃ := by
+  refine toSphericalCapClass.injective ?_
+  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue,
+    toSphericalCapClass_transportAlong, SphericalCapClass.transportAlong_def,
+    SphericalCapClass.transport_glue, SphericalCapClass.transport_trans,
+    ← SphericalCapClass.pantsGlue_glue_glue, SphericalCapClass.glue_id,
+    SphericalCapClass.glue_comp, ← SphericalCapClass.glue_comp (inv _), IsIso.inv_hom_id,
+    SphericalCapClass.glue_id]
+
+variable [PathConnectedSpace M]
+
+/-- **Class addition for a cylinder sewn into the first input.** The class of the seamed pair of
+pants obtained by sewing a cylinder `F` from `x₃` to `x₁` into the first input of `P`, relative to
+caps `q₃`, `q₂`, `q₀`, is the class of `P` relative to `q₁`, `q₂`, `q₀` plus the class of `F`
+relative to `q₃` and `q₁`, for any cap class `q₁` of the intermediate orbit `x₁`. -/
+theorem productClass_pantsGlue_trans_left
+    (F : HomotopyWith (orbitLoop x₃ : C(unitInterval, M)) (orbitLoop x₁) fun g => g 0 = g 1)
+    (q₃ : OrbitCapClass ω c x₃) (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂)
+    (q₀ : OrbitCapClass ω c x₀) :
+    productClass (pantsGlue (F.basepointPath.trans p₁) p₂
+        (P ≫ HSpace.pathHmul ((inv F.conjLoopHom).map p₁.conjLoop ≫
+          inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+            (F.basepointPath.conjLoopTransPath p₁ (orbitLoop x₃))))) (𝟙 _))) q₃ q₂ q₀ =
+      productClass (pantsGlue p₁ p₂ P) q₁ q₂ q₀ + cylinderClass (transportAlong F) q₃ q₁ := by
+  rw [← funext₂ (pantsGlue_transportAlong_left p₁ p₂ P F)]
+  -- the second input is sewn to the identity cylinder, of class zero
+  refine (productClass_comp_in (transportAlong F) id (pantsGlue p₁ p₂ P)
+    (pantsGlue_vadd_left p₁ p₂ P) (pantsGlue_vadd_right p₁ p₂ P) q₃ q₂ q₁ q₂ q₀).trans ?_
+  rw [cylinderClass_def (glue := id), id_eq, vsub_self, add_zero]
+
+/-- **Class addition for a cylinder sewn into the second input.** The class of the seamed pair of
+pants obtained by sewing a cylinder `F` from `x₃` to `x₂` into the second input of `P`, relative to
+caps `q₁`, `q₃`, `q₀`, is the class of `P` relative to `q₁`, `q₂`, `q₀` plus the class of `F`
+relative to `q₃` and `q₂`, for any cap class `q₂` of the intermediate orbit `x₂`. -/
+theorem productClass_pantsGlue_trans_right
+    (F : HomotopyWith (orbitLoop x₃ : C(unitInterval, M)) (orbitLoop x₂) fun g => g 0 = g 1)
+    (q₁ : OrbitCapClass ω c x₁) (q₃ : OrbitCapClass ω c x₃) (q₂ : OrbitCapClass ω c x₂)
+    (q₀ : OrbitCapClass ω c x₀) :
+    productClass (pantsGlue p₁ (F.basepointPath.trans p₂)
+        (P ≫ HSpace.pathHmul (𝟙 _) ((inv F.conjLoopHom).map p₂.conjLoop ≫
+          inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+            (F.basepointPath.conjLoopTransPath p₂ (orbitLoop x₃))))))) q₁ q₃ q₀ =
+      productClass (pantsGlue p₁ p₂ P) q₁ q₂ q₀ + cylinderClass (transportAlong F) q₃ q₂ := by
+  rw [← funext₂ (pantsGlue_transportAlong_right p₁ p₂ P F)]
+  -- the first input is sewn to the identity cylinder, of class zero
+  refine (productClass_comp_in id (transportAlong F) (pantsGlue p₁ p₂ P)
+    (pantsGlue_vadd_left p₁ p₂ P) (pantsGlue_vadd_right p₁ p₂ P) q₁ q₃ q₁ q₂ q₀).trans ?_
+  rw [cylinderClass_def (glue := id), id_eq, vsub_self, add_zero]
+
+end Sewing
 
 end OrbitCapClass
 

@@ -31,6 +31,10 @@ first Chern number (`TauCeti.Floer.SphericalCapClass.transport`), where it is `�
 (`TauCeti.Floer.SphericalCapClass.transport_vadd`, on a path-connected space) and a bijection
 (`TauCeti.Floer.SphericalCapClass.transport_bijective`).
 
+Transport along a concatenation `p ⬝ p'` is transport along `p` followed by transport along
+`p'`, glued to the reparametrization `Path.conjLoopTransPath p p' γ` of the conjugated loops
+(`TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`).
+
 Transport is natural for gluing homotopies of loops
 (`TauCeti.Floer.SphericalCapClass.transport_glue`). Together with the equivariance of gluing along
 a pair of pants (`TauCeti.Floer.SphericalCapClass.pantsGlue_vadd_left`,
@@ -74,6 +78,8 @@ class `q₁ -ᵥ transportAlong F q₀` in `Γ`.
   transport is a bijection of raw caps and of cap classes.
 * `TauCeti.Floer.RawCap.transport_refl`, `TauCeti.Floer.SphericalCapClass.transport_refl`:
   transport along a constant path only reparametrizes.
+* `TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`:
+  transport along a concatenation of paths is iterated transport.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_vsub_transportAlong`: transport along a free
   homotopy of loops preserves the classes by which cap classes differ.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_vadd`: on a path-connected space, transport
@@ -190,6 +196,34 @@ theorem transport_refl (D : RawCap γ) :
       (Category.assoc _ _ _).trans <|
         (congrArg (D ≫ ·) (Path.mk_conjLoopReflPath_comp_mk_conjLoopContraction x)).trans
           (Category.comp_id D)
+
+/-- **Transport along a concatenation of paths** is transport along the first path followed by
+transport along the second, up to the reparametrization `Path.conjLoopTransPath p p' γ` from the
+conjugate `(p ⬝ p')⁻¹ ⬝ (γ ⬝ (p ⬝ p'))` to the iterated conjugate
+`p'⁻¹ ⬝ ((p⁻¹ ⬝ (γ ⬝ p)) ⬝ p')`. -/
+theorem transport_trans {z : X} (p : Path x y) (p' : Path y z) (D : RawCap γ) :
+    transport (p.trans p') D =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (p.conjLoopTransPath p' γ)) ≫
+        transport p' (transport p D) := by
+  -- stated with the objects of the fundamental groupoid of `Ω X z` in which the comparison lemmas
+  -- of `Path.conjLoopTransPath` are written
+  have h : (FundamentalGroupoid.map (p.trans p').conjLoop).map D ≫
+        FundamentalGroupoid.fromPath
+          (Path.Homotopic.Quotient.mk (p.trans p').conjLoopContraction) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (p.conjLoopTransPath p' γ)) ≫
+        (FundamentalGroupoid.map p'.conjLoop).map ((FundamentalGroupoid.map p.conjLoop).map D ≫
+          FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p.conjLoopContraction)) ≫
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p'.conjLoopContraction) := by
+    -- the objects `(FundamentalGroupoid.map f).obj ⟨ℓ⟩` and `⟨f ℓ⟩` agree only up to unfolding
+    -- `FundamentalGroupoid.map`, so the steps are chained as terms rather than by rewriting
+    exact (congrArg (_ ≫ ·)
+      (p.mk_conjLoopTransPath_comp_map_comp_mk_conjLoopContraction p').symm).trans <|
+        (Category.assoc _ _ _).symm.trans <|
+          (congrArg (· ≫ _) (p.mk_conjLoopTransPath_comp_map p' D).symm).trans <|
+            (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) <|
+              (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) (Functor.map_comp _ _ _).symm)
+  rw [transport_def, transport_def, transport_def]
+  exact h
 
 /-- Transport along equal paths agrees up to the identification of the conjugated loops. -/
 private theorem transport_eq_eqToHom_comp {p q : Path x y} (h : p = q) (D : RawCap γ) :
@@ -349,6 +383,16 @@ theorem transport_refl (q : SphericalCapClass ω c γ) :
         (Path.Homotopic.Quotient.mk (Path.conjLoopReflPath γ)))) q := by
   induction q using induction_on with
   | h D => rw [transport_mk, glue_mk, RawCap.transport_refl]
+
+/-- **Transport of cap classes along a concatenation of paths** is transport along the first
+path followed by transport along the second, glued to the reparametrization
+`Path.conjLoopTransPath p p' γ` of the conjugated loops. -/
+theorem transport_trans {z : X} (p : Path x y) (p' : Path y z) (q : SphericalCapClass ω c γ) :
+    transport (p.trans p') q =
+      glue (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (p.conjLoopTransPath p' γ)))
+        (transport p' (transport p q)) := by
+  induction q using induction_on with
+  | h D => rw [transport_mk, transport_mk, transport_mk, glue_mk, RawCap.transport_trans]
 
 variable [PathConnectedSpace X]
 
