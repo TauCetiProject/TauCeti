@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.GelfandTriple
 public import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
 /-!
@@ -48,6 +51,10 @@ subsequence of `i ∘ uₙ` is Cauchy in `Lᵖ(a, b; X)`.
 
 * `IsCompactOperator.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn`: the Aubin–Lions
   theorem.
+* `IsCompactOperator.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual`: its form
+  for a map `ι : V → H` into a Hilbert space, with the time derivative taken in `V*` through
+  `ι.gelfandDual`, localized by an operator `m` symmetric for the pairing. When `ι` is injective
+  with dense range, `V → H → V*` is a Gelfand triple.
 
 ## References
 
@@ -60,7 +67,7 @@ subsequence of `i ∘ uₙ` is Cauchy in `Lᵖ(a, b; X)`.
 public section
 
 open MeasureTheory Set Filter Topology
-open scoped ENNReal NNReal Interval BoundedContinuousFunction
+open scoped ENNReal NNReal Interval BoundedContinuousFunction InnerProductSpace
 
 variable {X₀ X X₁ : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀]
   [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup X₁] [NormedSpace ℝ X₁]
@@ -249,5 +256,87 @@ theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn [CompleteSpace X]
   refine ⟨φ, hφ, G, Lp.memLp G, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ G).1 hG).congr
     fun n ↦ eLpNorm_congr_ae ?_⟩
   exact (i.comp_memLp' (hu (φ n))).coeFn_toLp.sub EventuallyEq.rfl
+
+/-- The case of `IsCompactOperator.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual`
+where `ι` has dense range, so that `ι.gelfandDual` is injective. -/
+private theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual_of_denseRange
+    {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {ι : V →L[ℝ] H} {m : V →L[ℝ] V}
+    (hi : IsCompactOperator (ι.comp m)) (hι : DenseRange ι)
+    (hm : ∀ v w, ⟪ι (m v), ι w⟫_ℝ = ⟪ι v, ι (m w)⟫_ℝ) {p r : ℝ≥0∞}
+    (hp : 1 ≤ p) (hr : 1 < r) {a b : ℝ} {M M' : ℝ≥0} {u : ℕ → ℝ → V}
+    {u' : ℕ → ℝ → StrongDual ℝ V} (huM : ∀ n, eLpNorm (u n) p (volume.restrict (Ioo a b)) ≤ M)
+    (hderiv : ∀ n, TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι (u n t))) (u' n) 1)
+    (hu'M : ∀ n, eLpNorm (u' n) r (volume.restrict (Ioo a b)) ≤ M') :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : ℝ → H, MemLp g p (volume.restrict (Ioo a b)) ∧
+      Tendsto (fun n ↦ eLpNorm (fun t ↦ ι (m (u (φ n) t)) - g t) p (volume.restrict (Ioo a b)))
+        atTop (𝓝 0) := by
+  -- The functional of `ι (m w)` is that of `ι w` precomposed with `m`.
+  let ρ : StrongDual ℝ V →L[ℝ] StrongDual ℝ V := ContinuousLinearMap.precomp ℝ m
+  have hρ (w : V) : ι.gelfandDual (ι.comp m w) = ρ (ι.gelfandDual (ι w)) := by
+    simpa only [ρ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply] using
+      ι.gelfandDual_apply_map_eq_comp hm w
+  have hderiv' n : TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι.comp m (u n t))) (fun t ↦ ρ (u' n t)) 1 := by
+    simpa only [hρ] using (hderiv n).clm_comp ρ
+  have hu'M' n : eLpNorm (fun t ↦ ρ (u' n t)) r (volume.restrict (Ioo a b)) ≤
+      ((‖ρ‖₊ * M' : ℝ≥0) : ℝ≥0∞) := by
+    grw [ρ.eLpNorm_comp_le, hu'M n]
+    rw [ENNReal.coe_mul, eNorm_eq_nnNorm]
+  simpa only [ContinuousLinearMap.comp_apply] using
+    hi.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn (ι.gelfandDual_injective hι) hp hr huM
+      hderiv' hu'M'
+
+/-- **The Aubin–Lions theorem with the time derivative in `V*`.** Let `ι : V → H` be a continuous
+linear map into a real Hilbert space and `ι.gelfandDual : H → V*` the induced map
+`h ↦ (v ↦ ⟪h, ι v⟫)`. When `ι` has dense range, `ι.gelfandDual` embeds `H` in `V*`, and when `ι`
+is also injective, `V → H → V*` is a Gelfand triple; neither is assumed. Let `m : V → V` be
+a continuous linear map, symmetric for the pairing `⟪ι v, ι w⟫`, such that `ι ∘ m` is compact.
+Let `1 ≤ p ≤ ∞` and `1 < r ≤ ∞`, let `u n` be bounded in `Lᵖ(a, b; V)`, and let
+`ι.gelfandDual ∘ ι ∘ u n` have weak derivatives `u' n` on `(a, b)` bounded in `Lʳ(a, b; V*)`.
+Then a subsequence of `ι ∘ m ∘ u n` converges in `Lᵖ(a, b; H)`.
+For `m = id` and a compact `ι` this is the theorem for a compact map `V → H`, in particular for
+the compact embedding of a Gelfand triple. A cutoff `m` localizes it when `ι` is not compact, as
+for Sobolev spaces on the whole space. -/
+theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual {V H : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {ι : V →L[ℝ] H} {m : V →L[ℝ] V} (hi : IsCompactOperator (ι.comp m))
+    (hm : ∀ v w, ⟪ι (m v), ι w⟫_ℝ = ⟪ι v, ι (m w)⟫_ℝ) {p r : ℝ≥0∞}
+    (hp : 1 ≤ p) (hr : 1 < r) {a b : ℝ} {M M' : ℝ≥0} {u : ℕ → ℝ → V}
+    {u' : ℕ → ℝ → StrongDual ℝ V} (huM : ∀ n, eLpNorm (u n) p (volume.restrict (Ioo a b)) ≤ M)
+    (hderiv : ∀ n, TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι (u n t))) (u' n) 1)
+    (hu'M : ∀ n, eLpNorm (u' n) r (volume.restrict (Ioo a b)) ≤ M') :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : ℝ → H, MemLp g p (volume.restrict (Ioo a b)) ∧
+      Tendsto (fun n ↦ eLpNorm (fun t ↦ ι (m (u (φ n) t)) - g t) p (volume.restrict (Ioo a b)))
+        atTop (𝓝 0) := by
+  -- Pass to the closure `K` of the range of `ι`, in which `ι` has dense range; the pairing and
+  -- the fields `ι ∘ m ∘ u n` are the same there.
+  set K : Submodule ℝ H := (LinearMap.range (ι : V →ₗ[ℝ] H)).topologicalClosure
+  have : CompleteSpace K := Submodule.isClosed_topologicalClosure _ |>.completeSpace_coe
+  have hK (v : V) : ι v ∈ K :=
+    Submodule.le_topologicalClosure _ (LinearMap.mem_range_self (ι : V →ₗ[ℝ] H) v)
+  set ι' : V →L[ℝ] K := ι.codRestrict K hK
+  have hι' : DenseRange ι' := ι.denseRange_codRestrict_topologicalClosure
+  have hdual (v : V) : ι'.gelfandDual (ι' v) = ι.gelfandDual (ι v) := by
+    ext w
+    simp [ι']
+  have hi' : IsCompactOperator (ι'.comp m) := by
+    have hKm (v : V) : ι.comp m v ∈ K := by
+      rw [ContinuousLinearMap.comp_apply]
+      exact hK (m v)
+    have hcomp : ⇑(ι'.comp m) = Set.codRestrict (ι.comp m) K hKm := by
+      ext v
+      simp [ι']
+    rw [hcomp]
+    exact hi.codRestrict hKm (Submodule.isClosed_topologicalClosure _)
+  obtain ⟨φ, hφ, g, hg, hconv⟩ :=
+    exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual_of_denseRange hi' hι'
+      (by simpa [ι'] using hm) hp hr huM (by simpa only [hdual] using hderiv) hu'M
+  refine ⟨φ, hφ, fun t ↦ g t, K.subtypeL.comp_memLp' hg, hconv.congr fun n ↦ ?_⟩
+  rw [← LinearIsometry.eLpNorm_comp K.subtypeₗᵢ]
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, Submodule.coe_sub, ι',
+    ContinuousLinearMap.coe_codRestrict_apply]
 
 end IsCompactOperator
