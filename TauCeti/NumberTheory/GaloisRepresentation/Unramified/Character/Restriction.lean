@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character
+public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Basic
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Extension
 
@@ -28,12 +28,18 @@ Let `K` be a nonarchimedean local field and `λ(α) : G_K → M` the unramified 
 
 * `TauCeti.GaloisRep.unramifiedCharacter_comp_weilToAbsolute`: `λ(α) ∘ (W_K → G_K)` is the
   unramified Weil character of `α`.
-* `TauCeti.zHat.exists_hom_gen_pow`: if `n ↦ a ^ n` extends continuously to `ℤ̂`, then so does
-  `n ↦ (a ^ m) ^ n`.
 * `TauCeti.GaloisRep.unramifiedCharacter_apply_absoluteGaloisGroupExtend_of_isArithFrobeniusLift`:
   `λ(α)` takes the value `α ^ f` at the image in `G_K` of an arithmetic Frobenius lift of `L`.
 * `TauCeti.GaloisRep.unramifiedCharacter_comp_continuousAbsoluteGaloisGroupExtend`: the
-  restriction of `λ(α)` to `G_L` is `λ(α ^ f)`.
+  restriction of `λ(α)` to `G_L` is `λ(α ^ f)`; `TauCeti.zHat.exists_hom_gen_pow` supplies the
+  hypothesis for `α ^ f`.
+
+## References
+
+* F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
+  211 (2018), 297–433; arXiv:1207.4224v2, pp. 7–8.
+* F. Calegari and D. Geraghty, *Minimal modularity lifting for nonregular symplectic
+  representations*, Duke Math. J. 169 (2020), §2, p. 807.
 -/
 
 public section
@@ -46,18 +52,6 @@ namespace TauCeti
 
 universe u v
 
-namespace zHat
-
-/-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then so does `n ↦ (a ^ m) ^ n`,
-as the composite with the continuous endomorphism of `ℤ̂` sending `zHat.gen` to `zHat.gen ^ m`. -/
-theorem exists_hom_gen_pow {M : Type v} [Monoid M] [TopologicalSpace M] {a : M}
-    (ha : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a) (m : ℕ) :
-    ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a ^ m := by
-  obtain ⟨ψ, rfl⟩ := ha
-  exact ⟨ψ.comp (lift (gen ^ m)), by rw [ContinuousMonoidHom.comp_toFun, lift_gen, map_pow]⟩
-
-end zHat
-
 namespace GaloisRep
 
 section Weil
@@ -68,22 +62,30 @@ variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
 /-- **The Galois and Weil unramified characters agree.** For `α` such that `n ↦ α ^ n` extends
 continuously to `ℤ̂`, the unramified Galois character `λ(α)` composed with `W_K → G_K` is the
 unramified Weil character `w ↦ α ^ deg w`. -/
+@[simp]
 theorem unramifiedCharacter_comp_weilToAbsolute (α : G)
     (hα : ∃ ψ : zHat.{u} →ₜ* G, ψ zHat.gen = α) :
     (unramifiedCharacter K α hα).comp ⟨weilToAbsolute K, continuous_weilToAbsolute K⟩ =
       weilUnramifiedCharacter K α := by
   obtain ⟨w₀, hw₀⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
   refine ContinuousMonoidHom.toMonoidHom_injective <| eq_weilUnramifiedCharacter α _
-    (fun w hw ↦ unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hw) hw₀ ?_
-  exact unramifiedCharacter_apply_of_isArithFrobeniusLift α hα hw₀
+    (fun w hw ↦ ?_) hw₀ ?_
+  · simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_mk]
+    exact unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hw
+  · simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_mk]
+    exact unramifiedCharacter_apply_of_isArithFrobeniusLift α hα hw₀
 
 /-- The value of the unramified Galois character `λ(α)` at the image of `w ∈ W_K` is
 `α ^ deg w`. -/
+@[simp]
 theorem unramifiedCharacter_apply_weilToAbsolute (α : G)
     (hα : ∃ ψ : zHat.{u} →ₜ* G, ψ zHat.gen = α) (w : WeilGroup K) :
     unramifiedCharacter K α hα (weilToAbsolute K w) = α ^ (weilDegree K w).toAdd := by
-  rw [← weilUnramifiedCharacter_apply, ← unramifiedCharacter_comp_weilToAbsolute α hα]
-  rfl
+  rw [← weilUnramifiedCharacter_apply, ← unramifiedCharacter_comp_weilToAbsolute α hα,
+    ContinuousMonoidHom.comp_toFun]
+  simp only [ContinuousMonoidHom.coe_mk]
 
 end Weil
 
@@ -95,17 +97,15 @@ variable {L : Type u} [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
 variable (ι : L →ₐ[K] SeparableClosure K) {M : Type v} [Monoid M] [TopologicalSpace M]
 
-/-- **Frobenius of `L` on an unramified character of `K`.** For Hausdorff `M`, the unramified
-character `λ(α)` of `K` takes the value `α ^ f`, where `f = f(L/K)`, at the image in `G_K` of an
-arithmetic Frobenius lift of `L`. -/
+/-- **Frobenius of `L` on an unramified character of `K`.** The unramified character `λ(α)` of
+`K` takes the value `α ^ f`, where `f = f(L/K)`, at the image in `G_K` of an arithmetic Frobenius
+lift of `L`. -/
 theorem unramifiedCharacter_apply_absoluteGaloisGroupExtend_of_isArithFrobeniusLift
-    [T2Space M] (α : M) (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α)
+    (α : M) (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α)
     {τ : Field.absoluteGaloisGroup L} (hτ : IsArithFrobeniusLift L τ) :
-    unramifiedCharacter K α hα (absoluteGaloisGroupExtend K L ι τ) = α ^ inertiaDegree K L := by
-  obtain ⟨ψ, hψ⟩ := id hα
-  rw [unramifiedCharacter_apply hα ψ hψ, unramifiedZHatHom_apply,
-    hτ.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend ι, map_pow,
-    maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius, map_pow, hψ]
+    unramifiedCharacter K α hα (absoluteGaloisGroupExtend K L ι τ) = α ^ inertiaDegree K L :=
+  unramifiedCharacter_apply_of_unramifiedZHatHom_eq_gen_pow α hα
+    (hτ.unramifiedZHatHom_absoluteGaloisGroupExtend ι)
 
 /-- **Restriction of unramified characters.** For a finite extension `L/K` of residue degree
 `f = f(L/K)`, the restriction of the unramified character `λ(α)` of `K` to `G_L` is the unramified

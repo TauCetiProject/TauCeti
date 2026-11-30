@@ -33,6 +33,8 @@ The geometric variant is `σ ↦ λ(α)(σ⁻¹)`, which sends every arithmetic 
 * `TauCeti.GaloisRep.unramifiedCharacter_apply_of_mem_inertiaSubgroup`,
   `TauCeti.GaloisRep.unramifiedCharacter_apply_of_isArithFrobeniusLift`: `λ(α)` is trivial on
   inertia and sends Frobenius lifts to `α`.
+* `TauCeti.GaloisRep.unramifiedCharacter_apply_of_unramifiedZHatHom_eq_gen_pow`: `λ(α)` is `α ^ n`
+  wherever the unramified projection to `ℤ̂` is `zHat.gen ^ n`.
 * `TauCeti.GaloisRep.eq_unramifiedCharacter`: uniqueness given the value at one Frobenius lift.
 * `TauCeti.GaloisRep.exists_eq_unramifiedCharacter_iff`: for Hausdorff `M`, a continuous character
   of `G_K` is unramified exactly when it is trivial on inertia.
@@ -94,6 +96,13 @@ theorem unramifiedCharacter_apply_of_isArithFrobeniusLift (α : M)
     (hσ : IsArithFrobeniusLift K σ) : unramifiedCharacter K α hα σ = α := by
   rw [unramifiedCharacter, ContinuousMonoidHom.comp_toFun,
     unramifiedZHatHom_apply_of_isArithFrobeniusLift hσ, hα.choose_spec]
+
+/-- The unramified character takes the value `α ^ n` wherever the unramified projection to `ℤ̂` is
+`zHat.gen ^ n`. -/
+theorem unramifiedCharacter_apply_of_unramifiedZHatHom_eq_gen_pow (α : M)
+    (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α) {σ : Field.absoluteGaloisGroup K} {n : ℕ}
+    (hσ : unramifiedZHatHom K σ = zHat.gen ^ n) : unramifiedCharacter K α hα σ = α ^ n := by
+  rw [unramifiedCharacter, ContinuousMonoidHom.comp_toFun, hσ, map_pow, hα.choose_spec]
 
 /-- The unramified character at the chosen Frobenius lift `arithFrobLift K` is `α`. -/
 @[simp]
