@@ -48,6 +48,14 @@ theorem continuous_scatter_uncurry : Continuous fun q : E × (E × E) ↦ scatte
   rw [h]
   fun_prop
 
+/-- Scattering along a continuously varying normal of continuously varying velocities is
+continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.scatter {α : Type*} [TopologicalSpace α] {f : α → E}
+    {g : α → E × E} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ scatter (f x) (g x) :=
+  continuous_scatter_uncurry.comp (hf.prodMk hg)
+
 /-- Reversing the line of centers gives the same scattering map. -/
 @[simp]
 theorem scatter_neg (ν : E) : scatter (-ν) = scatter ν := by

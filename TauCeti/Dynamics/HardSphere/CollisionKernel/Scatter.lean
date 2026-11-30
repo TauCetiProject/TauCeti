@@ -102,7 +102,7 @@ theorem measurePreserving_collisionScatter [FiniteDimensional ℝ E] [Measurable
   let skew := fun q : sphere (0 : E) 1 × (E × E) ↦ (q.1, scatter (q.1 : E) q.2)
   have hskew : MeasurePreserving skew (σ.prod μ) (σ.prod μ) :=
     (MeasurePreserving.id σ).skew_product (g := fun ω p ↦ scatter (ω : E) p)
-      (continuous_scatter_uncurry.comp (continuous_subtypeVal.prodMap continuous_id)).measurable
+      (by fun_prop)
       (ae_of_all _ fun ω ↦ (measurePreserving_scatter (ω : E) (norm_eq_of_mem_sphere ω) μ).map_eq)
   have hneg := (MeasurePreserving.id μ).prod σ.measurePreserving_neg
   have hcomp : (collisionScatter : (E × E) × sphere (0 : E) 1 → _) =
