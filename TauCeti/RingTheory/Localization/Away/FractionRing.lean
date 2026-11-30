@@ -23,7 +23,7 @@ Unlike the prime case, the construction needs the hypothesis that `f` is a non-z
 declarations below are a `def` and theorems about it rather than global instances. A consumer
 installs them locally.
 
-`isFractionRing` applies `TauCeti.IsFractionRing.isFractionRing_of_isLocalization`, the semiring
+`isFractionRing` applies `Submonoid.isFractionRing_of_isLocalization`, the semiring
 version of Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`.
 
 ## Main declarations
@@ -63,7 +63,7 @@ theorem isFractionRing (hf : f ∈ nonZeroDivisors R) :
     IsFractionRing (Localization.Away f) K :=
   letI := algebraOfIsFractionRing K hf
   haveI := isScalarTower_of_isFractionRing K hf
-  TauCeti.IsFractionRing.isFractionRing_of_isLocalization (.powers f) _ _
+  (Submonoid.powers f).isFractionRing_of_isLocalization _ _
 
 end Localization.Away
 
