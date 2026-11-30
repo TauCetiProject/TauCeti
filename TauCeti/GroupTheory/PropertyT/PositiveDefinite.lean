@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.GroupTheory.PositiveDefinite.Bounds
 import TauCeti.GroupTheory.PositiveDefinite.Metric
@@ -366,9 +367,7 @@ theorem RelativePropertyT.exists_forall_norm_sub_one_lt [Λ.Normal]
   -- Hence `h ∈ Λ` moves `ξ` by at most `2 * ‖ξ - η‖ < ε`.
   have hπη : π h η = η := (mem_invariants_restrict.mp hη) h hh
   have hmove : ‖π h ξ - ξ‖ ≤ 2 * ‖ξ - η‖ := by
-    calc ‖π h ξ - ξ‖ = ‖π h (ξ - η) - (ξ - η)‖ := by rw [map_sub, hπη]; abel_nf
-      _ ≤ ‖π h (ξ - η)‖ + ‖ξ - η‖ := norm_sub_le _ _
-      _ = 2 * ‖ξ - η‖ := by rw [hπ.norm_map]; ring
+    simpa [hπη] using hπ.norm_map_sub_self_le h ξ η
   calc ‖φ h - 1‖ = ‖⟪ξ, π h ξ⟫_ℂ - 1‖ := by rw [hφ.inner_gnsVector_one_gnsRepresentation]
     _ ≤ ‖π h ξ - ξ‖ := TauCeti.norm_inner_sub_one_le (hφ.norm_gnsVector_eq_one hφ1 1) _
     _ < ε := by linarith

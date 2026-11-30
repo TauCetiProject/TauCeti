@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.RCLike.Basic
 
@@ -249,18 +250,9 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
       tendsto_dense_span
         (f := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
         (C := ‖hφ.gnsVector b‖)
-        (Eventually.of_forall fun i ↦ by
-          have hflip : ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ ≤ 1 := by
-            rw [innerSLFlip, LinearIsometryEquiv.norm_map]
-            exact norm_innerSL_le 𝕜
-          calc ‖innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b))‖
-              ≤ ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ *
-                  ‖hφ.gnsRepresentation (s i) (hφ.gnsVector b)‖ :=
-                ContinuousLinearMap.le_opNorm _ _
-            _ ≤ 1 * ‖hφ.gnsVector b‖ := by
-                rw [hπ.norm_map]
-                exact mul_le_mul_of_nonneg_right hflip (norm_nonneg _)
-            _ = ‖hφ.gnsVector b‖ := one_mul _)
+        (Eventually.of_forall fun i ↦
+          (norm_innerSLFlip_apply_le (hφ.gnsRepresentation (s i) (hφ.gnsVector b))).trans_eq
+            (hπ.norm_map (s i) (hφ.gnsVector b)))
         (fun a ↦ by
           simpa only [innerSLFlip_apply_apply, gnsRepresentation_gnsVector, inner_gnsVector,
             mul_assoc] using hs a b) x

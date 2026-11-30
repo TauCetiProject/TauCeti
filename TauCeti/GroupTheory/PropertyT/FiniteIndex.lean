@@ -93,19 +93,20 @@ private theorem relativePropertyT_of_exists_invariant_norm_sub_quarter {K Λ : S
   obtain ⟨v, hvK, hvξ⟩ := hF₁ V ρ hρ ξ hξ fun g hg ↦
     (hξF g (Finset.mem_union_left _ hg)).trans_le (min_le_left _ _)
   have hvK' : v ∈ ((ρ.restrict Λ.subtype).restrict (K.subgroupOf Λ).subtype).invariants := by
-    rw [mem_invariants_restrict] at hvK ⊢
-    intro h hh
-    rw [restrict_apply_apply, coe_subtype]
-    exact hvK h (mem_subgroupOf.mp hh)
+    have hres : (ρ.restrict K.subtype).restrict (Λ.subtype.subgroupComap K) =
+        (ρ.restrict Λ.subtype).restrict (K.comap Λ.subtype).subtype :=
+      DFunLike.ext _ _ fun g ↦ by
+        rw [restrict_apply, restrict_apply, restrict_apply, restrict_apply]
+        exact congrArg ρ (MonoidHom.subgroupComap_apply_coe Λ.subtype K g)
+    dsimp only [Subgroup.subgroupOf]
+    exact hres ▸ (ρ.restrict K.subtype).invariants_le_invariants_restrict
+      (Λ.subtype.subgroupComap K) hvK
   have hmove (q : Q) : ‖ρ.restrict Λ.subtype q.out v - v‖ < 3 / 4 := by
     have hq : ‖ρ (q.out : Γ) ξ - ξ‖ < 1 / 4 :=
       (hξF _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ q)))).trans_le
         (min_le_right _ _)
-    have h1 := norm_sub_le_norm_sub_add_norm_sub (ρ (q.out : Γ) v) (ρ (q.out : Γ) ξ) v
-    have h2 := norm_sub_le_norm_sub_add_norm_sub (ρ (q.out : Γ) ξ) ξ v
-    rw [← map_sub, hρ.norm_map] at h1
     rw [restrict_apply_apply, coe_subtype]
-    linarith [norm_sub_rev v ξ]
+    exact (hρ.norm_map_sub_self_le (q.out : Γ) v ξ).trans_lt (by linarith)
   obtain ⟨w, hw, hwv⟩ :=
     (ρ.restrict Λ.subtype).exists_invariant_norm_sub_lt_of_finiteIndex hvK' hmove
   exact ⟨w, hw, (norm_sub_le_norm_sub_add_norm_sub w v ξ).trans_lt (by linarith)⟩
@@ -240,7 +241,7 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
     TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
     hFδ ψ (TauCeti.posSemidef_inducedFun s hφ)
-      ((TauCeti.inducedFun_one s φ).trans h1) hψF h hh
+      ((TauCeti.inducedFun_one s φ).trans h1) hψF (h : Γ) (Subgroup.mem_subgroupOf.mp hh)
   -- Convert the bound on `ψ h` back to `‖φ h - 1‖` via the real-part averaging inequality.
   have hre_ψ : 1 - RCLike.re (ψ (h : Γ)) < ε ^ 2 / (2 * N) :=
     (RCLike.one_sub_re_le_norm_sub_one (ψ h)).trans_lt hψh

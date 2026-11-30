@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.AlmostInvariant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Relative property (T) for discrete groups
@@ -52,7 +53,10 @@ theorem RelativePropertyT.mono {Λ K : Subgroup G} (hΛ : Λ.RelativePropertyT.{
     (hK : K ≤ Λ) : K.RelativePropertyT.{u} := by
   intro H _ _ _ ρ hunit hρ
   obtain ⟨v, hv, hfixed⟩ := hΛ H ρ hunit hρ
-  exact ⟨v, hv, fun g ↦ hfixed ⟨g, hK g.property⟩⟩
+  have hres : (ρ.restrict Λ.subtype).restrict (Subgroup.inclusion hK) = ρ.restrict K.subtype :=
+    DFunLike.ext _ _ fun g ↦ by simp [ContRepresentation.restrict_apply]
+  exact ⟨v, hv, hres ▸ (ρ.restrict Λ.subtype).invariants_le_invariants_restrict
+    (Subgroup.inclusion hK) hfixed⟩
 
 /-- Relative property (T) passes to images under group homomorphisms. In particular, it passes
 to the image subgroup in every quotient of the ambient group. -/
@@ -60,10 +64,9 @@ theorem RelativePropertyT.map {K : Type w} [Group K] {Λ : Subgroup G}
     (hΛ : Λ.RelativePropertyT.{u}) (f : G →* K) : (Λ.map f).RelativePropertyT.{u} := by
   intro H _ _ _ ρ hunit hρ
   obtain ⟨v, hv, hfixed⟩ := hΛ H (ρ.restrict f) (hunit.restrict f) (hρ.restrict f)
-  refine ⟨v, hv, ?_⟩
-  intro g
-  obtain ⟨x, hx, hfx⟩ := g.property
-  simpa [hfx] using hfixed ⟨x, hx⟩
+  change v ∈ Representation.invariants ((ρ.toRepresentation.comp f).comp Λ.subtype) at hfixed
+  rw [Representation.invariants_comp_comp_subtype ρ.toRepresentation f Λ] at hfixed
+  exact ⟨v, hv, hfixed⟩
 
 /-- Relative property (T) is preserved and reflected by group isomorphisms. -/
 theorem relativePropertyT_map_mulEquiv_iff {K : Type w} [Group K] {Λ : Subgroup G}

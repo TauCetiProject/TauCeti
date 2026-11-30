@@ -99,6 +99,12 @@ theorem isometry (hπ : IsUnitary π) (g : G) : Isometry (π g) :=
 theorem injective (hπ : IsUnitary π) (g : G) : Function.Injective (π g) :=
   (hπ.isometry g).injective
 
+/-- Varying the vector in the displacement `‖π g v - v‖` changes it by at most `2 * ‖v - ξ‖`. -/
+theorem norm_map_sub_self_le (hπ : IsUnitary π) (g : G) (v ξ : V) :
+    ‖π g v - v‖ ≤ ‖π g ξ - ξ‖ + 2 * ‖v - ξ‖ := by
+  simpa only [← dist_eq_norm, (hπ.isometry g).dist_eq, dist_comm v ξ, two_mul, add_assoc,
+    add_comm (dist (π g ξ) ξ)] using dist_triangle4 (π g v) (π g ξ) ξ v
+
 /-- Restriction along a monoid homomorphism preserves unitarity. -/
 theorem restrict {H : Type*} [Monoid H] (hπ : IsUnitary π) (φ : H →* G) :
     IsUnitary (π.restrict φ) :=

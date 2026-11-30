@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.PositiveDefinite.Basic
 public import TauCeti.GroupTheory.TransversalWord
 import TauCeti.GroupTheory.PositiveDefinite.Bounds

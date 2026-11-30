@@ -21,7 +21,8 @@ An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C �
 (`ContinuousLinearMap.opNorm_le_of_norm_inner_le`). An operator `D` with
 `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` has norm at most `‖T‖² ‖H‖ + ‖S‖ ‖w‖`
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_eq`); this is the pointwise bound for the Hessian
-of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
+of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`. For the flipped inner product,
+`norm_innerSLFlip_apply_le` bounds `‖innerSLFlip 𝕜 z‖ ≤ ‖z‖`.
 -/
 
 public section
@@ -83,3 +84,15 @@ theorem opNorm_le_of_forall_inner_eq {E F G : Type*} [NormedAddCommGroup E]
   linarith
 
 end ContinuousLinearMap
+
+/-- For any `z : E`, the continuous conjugate-linear functional `innerSLFlip 𝕜 z = ⟪·, z⟫` has
+operator norm at most `‖z‖`. -/
+theorem norm_innerSLFlip_apply_le {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (z : E) : ‖innerSLFlip 𝕜 z‖ ≤ ‖z‖ := by
+  have hflip : ‖innerSLFlip 𝕜 (E := E)‖ ≤ 1 := by
+    rw [innerSLFlip, LinearIsometryEquiv.norm_map]
+    exact norm_innerSL_le 𝕜
+  calc ‖innerSLFlip 𝕜 z‖
+      ≤ ‖innerSLFlip 𝕜 (E := E)‖ * ‖z‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ 1 * ‖z‖ := mul_le_mul_of_nonneg_right hflip (norm_nonneg _)
+    _ = ‖z‖ := one_mul _
