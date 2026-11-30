@@ -131,7 +131,7 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_mixedTateComodule :
     Comodule.stabilizerHopfIdeal ℚ (coordinateHopfAlgebra ℚ 2) (Pi.single 0 1 : Fin 2 → ℚ) ≤
       mumfordTateHopfIdeal h₀ :=
   stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom _ _ <| by
-    simp [Module.Basis.finTwoProd]
+    simp [Module.Basis.equivFun_symm_apply, Fin.sum_univ_two]
 
 /-- **`X₀₀ - 1` lies in the Mumford–Tate ideal of `ℚ(0) ⊕ ℚ(1)`.** With
 `genericMatrix_mem_mumfordTateHopfIdeal_mixedTateComodule_of_ne`, this puts the Mumford–Tate
