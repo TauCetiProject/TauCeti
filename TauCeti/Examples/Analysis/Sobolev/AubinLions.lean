@@ -8,30 +8,34 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Translation
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Oscillation
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The hypotheses of the Aubin–Lions lemma cannot be dropped
 
-The Aubin–Lions lemma takes Banach spaces `X₀ ↪ X ↪ X₁`, the first embedding compact, and a
-sequence `uₙ` bounded in `Lᵖ(a, b; X₀)` whose weak time derivatives are bounded in
-`Lʳ(a, b; X₁)`, and extracts a subsequence converging in `Lᵖ(a, b; X)`. On the whole space `E` it
+The Aubin–Lions lemma takes a bounded interval `(a, b)`, exponents `1 ≤ p < ∞` and `1 ≤ r ≤ ∞`,
+Banach spaces `X₀ ↪ X ↪ X₁`, the first embedding compact, and a sequence `uₙ` bounded in
+`Lᵖ(a, b; X₀)` whose weak time derivatives are bounded in `Lʳ(a, b; X₁)`, and extracts a
+subsequence converging in `Lᵖ(a, b; X)`. (For `p = ∞` it needs `r > 1`.) On the whole space `E` it
 is used in a local form, with `X₀ = H¹(E)`, `X = L²(B)` for bounded `B` and `X₁ = H⁻¹(E)`. The
 three sequences of this file show that each ingredient is needed: in each, one hypothesis fails
 and no subsequence converges.
 
 * **Compactness of `X₀ ↪ X`.** In an infinite-dimensional space take `X₀ = X = X₁` and a bounded
   sequence `xₙ` of pairwise distance at least `1`, such as an orthonormal sequence of a Hilbert
-  space. The maps `uₙ(t) = xₙ`, constant in time, are bounded and have zero weak derivative
+  space. The maps `uₙ(t) = xₙ`, constant in time, are uniformly bounded, hence bounded in
+  `Lᵖ(μ; X)` when `μ` is finite, as on `(a, b)`. They have zero weak derivative
   (`TauCeti.hasWeakLineDerivOn_const`), but no subsequence converges in `Lᵖ(μ; X)` for any
-  nonzero measure `μ` and `p ≠ 0`
-  (`TauCeti.Examples.AubinLions.not_exists_tendsto_eLpNorm_const_sub`,
+  nonzero measure `μ`, finite or not, and `p ≠ 0`
+  (`TauCeti.not_exists_tendsto_eLpNorm_const_sub`,
   `TauCeti.Examples.AubinLions.not_exists_tendsto_eLpNorm_const_sub_of_orthonormal`,
   `TauCeti.Examples.AubinLions.exists_norm_le_not_exists_tendsto_eLpNorm_const_sub`).
 * **The bound on the time derivative.** For `x ≠ 0` in any normed space, `uₙ(t) = sin (n t) x` is
@@ -71,45 +75,14 @@ section Constant
 variable {α X : Type*} [MeasurableSpace α] [NormedAddCommGroup X] {μ : Measure α} [NeZero μ]
   {p : ℝ≥0∞}
 
-/-- If the points `x n` are pairwise at distance at least `1`, no subsequence of the maps
-`t ↦ x n`, constant in time, converges in `Lᵖ(μ; X)`, for any nonzero measure `μ` and `p ≠ 0`. -/
-theorem not_exists_tendsto_eLpNorm_const_sub (hp : p ≠ 0) {x : ℕ → X}
-    (hx : Pairwise fun m n ↦ 1 ≤ ‖x m - x n‖) :
-    ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : α → X,
-      Tendsto (fun n ↦ eLpNorm (fun t ↦ x (φ n) - g t) p μ) atTop (𝓝 0) := by
-  rintro ⟨φ, hφ, g, hg⟩
-  -- Consecutive terms of the subsequence stay `μ univ ^ (1 / p)` apart in `Lᵖ`.
-  have hc : μ univ ^ (1 / p.toReal) ≠ 0 := by
-    simp [ENNReal.rpow_eq_zero_iff, NeZero.ne μ]
-  have hle (n : ℕ) :
-      μ univ ^ (1 / p.toReal) ≤ eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ := by
-    rw [eLpNorm_const _ hp (NeZero.ne μ)]
-    have h1 : (1 : ℝ≥0∞) ≤ ‖x (φ n) - x (φ (n + 1))‖ₑ := by
-      rw [← ofReal_norm]
-      exact ENNReal.one_le_ofReal.2 (hx (hφ.injective.ne (Nat.lt_succ_self n).ne))
-    simpa only [one_mul] using mul_le_mul_left h1 (μ univ ^ (1 / p.toReal))
-  have hlim : Tendsto (fun n ↦ eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ) atTop
-      (𝓝 0) := by
-    have hsum := ENNReal.Tendsto.const_mul (hg.add (hg.comp (tendsto_add_atTop_nat 1)))
-      (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-    rw [add_zero, mul_zero] at hsum
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
-      fun n ↦ ?_
-    calc eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ
-        = eLpNorm ((fun t ↦ x (φ n) - g t) - fun t ↦ x (φ (n + 1)) - g t) p μ := by
-          congr 1
-          ext t
-          simp
-      _ ≤ _ := eLpNorm_sub_le' p
-  exact hc (nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (Eventually.of_forall hle)))
-
 /-- **Compactness is necessary in the Aubin–Lions lemma.** An orthonormal sequence `e n`, constant
-in time, is bounded with zero time derivative, and no subsequence converges in `Lᵖ(μ; H)`. -/
+in time, is uniformly bounded by `1`, hence bounded in `Lᵖ(μ; H)` when `μ` is finite, and has zero
+time derivative. No subsequence converges in `Lᵖ(μ; H)`, for any nonzero measure `μ`. -/
 theorem not_exists_tendsto_eLpNorm_const_sub_of_orthonormal {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] (hp : p ≠ 0) {e : ℕ → H} (he : Orthonormal ℝ e) :
     ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : α → H,
       Tendsto (fun n ↦ eLpNorm (fun t ↦ e (φ n) - g t) p μ) atTop (𝓝 0) := by
-  refine not_exists_tendsto_eLpNorm_const_sub hp fun m n hmn ↦ ?_
+  refine not_exists_tendsto_eLpNorm_const_sub hp one_pos fun m n hmn ↦ ?_
   have hsq : ‖e m - e n‖ ^ 2 = 2 := by
     rw [norm_sub_sq_real, he.1 m, he.1 n, he.2 hmn]
     norm_num
@@ -123,7 +96,7 @@ theorem exists_norm_le_not_exists_tendsto_eLpNorm_const_sub [NormedSpace ℝ X]
     ∃ R : ℝ, ∃ x : ℕ → X, (∀ n, ‖x n‖ ≤ R) ∧ ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : α → X,
       Tendsto (fun n ↦ eLpNorm (fun t ↦ x (φ n) - g t) p μ) atTop (𝓝 0) := by
   obtain ⟨R, x, -, hR, hx⟩ := exists_seq_norm_le_one_le_norm_sub (𝕜 := ℝ) hX
-  exact ⟨R, x, hR, not_exists_tendsto_eLpNorm_const_sub hp hx⟩
+  exact ⟨R, x, hR, not_exists_tendsto_eLpNorm_const_sub hp one_pos hx⟩
 
 /-- The constant sequences have zero weak time derivative on any interval. -/
 example {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (e : ℕ → H)
@@ -146,56 +119,17 @@ theorem memLp_sin_mul_smul (n : ℕ) (x : X) :
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg x) (Real.abs_sin_le_one _))
 
-/-- `∫_a^b sin² (n t) dt = (b - a) / 2 + (sin (n a) cos (n a) - sin (n b) cos (n b)) / (2 n)`. -/
-private theorem integral_sin_mul_sq {n : ℕ} (hn : n ≠ 0) :
-    ∫ t in a..b, Real.sin (n * t) ^ 2 = (b - a) / 2 +
-      (Real.sin (n * a) * Real.cos (n * a) - Real.sin (n * b) * Real.cos (n * b)) / (2 * n) := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [intervalIntegral.integral_comp_mul_left (fun t ↦ Real.sin t ^ 2) hn', integral_sin_sq,
-    smul_eq_mul]
-  field_simp
-  ring
-
-private theorem abs_sin_mul_cos_le_one (y : ℝ) : |Real.sin y * Real.cos y| ≤ 1 := by
-  rw [abs_mul]
-  simpa using mul_le_mul (Real.abs_sin_le_one y) (Real.abs_cos_le_one y) (abs_nonneg _) zero_le_one
-
-/-- `∫_a^b sin² (n t) dt → (b - a) / 2`. -/
-private theorem tendsto_integral_sin_mul_sq :
-    Tendsto (fun n : ℕ ↦ ∫ t in a..b, Real.sin (n * t) ^ 2) atTop (𝓝 ((b - a) / 2)) := by
-  have hrem : Tendsto (fun n : ℕ ↦
-      (Real.sin (n * a) * Real.cos (n * a) - Real.sin (n * b) * Real.cos (n * b)) / (2 * n))
-      atTop (𝓝 0) := by
-    refine squeeze_zero_norm (a := fun n : ℕ ↦ 1 / (n : ℝ)) (fun n ↦ ?_)
-      tendsto_one_div_atTop_nhds_zero_nat
-    rw [norm_div, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * n)]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-    rw [div_le_div_iff₀ (by positivity) hn']
-    have h1 := abs_sub (Real.sin (n * a) * Real.cos (n * a)) (Real.sin (n * b) * Real.cos (n * b))
-    have h2 := abs_sin_mul_cos_le_one (n * a)
-    have h3 := abs_sin_mul_cos_le_one (n * b)
-    nlinarith
-  have hlim := (tendsto_const_nhds (x := (b - a) / 2)).add hrem
-  rw [add_zero] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [integral_sin_mul_sq hn]
-
 /-- The `L²(a, b; X)` norm of `t ↦ sin (n t) x` is `‖x‖` times the square root of
 `∫_a^b sin² (n t) dt`. -/
-private theorem eLpNorm_sin_mul_smul_eq (hab : a ≤ b) (n : ℕ) (x : X) :
+theorem eLpNorm_sin_mul_smul_eq (hab : a ≤ b) (n : ℕ) (x : X) :
     eLpNorm (fun t ↦ Real.sin (n * t) • x) 2 (volume.restrict (Ioo a b)) =
       ENNReal.ofReal (√(∫ t in a..b, Real.sin (n * t) ^ 2) * ‖x‖) := by
-  rw [(memLp_sin_mul_smul n x).eLpNorm_two_eq_ofReal_sqrt_integral,
-    intervalIntegral.integral_of_le hab, ← integral_Ioc_eq_integral_Ioo,
-    ← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_mul
-      (integral_nonneg fun t ↦ sq_nonneg _), ← integral_mul_const]
-  congr 3
-  ext t
-  rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hs : MemLp (fun t ↦ Real.sin (n * t)) 2 (volume.restrict (Ioo a b)) := by
+    simpa using memLp_sin_mul_smul (a := a) (b := b) n (1 : ℝ)
+  rw [eLpNorm_smul_const, hs.eLpNorm_two_eq_ofReal_sqrt_integral,
+    ENNReal.ofReal_mul (Real.sqrt_nonneg _), ofReal_norm, intervalIntegral.integral_of_le hab,
+    ← integral_Ioc_eq_integral_Ioo]
+  simp only [Real.norm_eq_abs, sq_abs]
 
 /-- The maps `t ↦ sin (n t) x` are bounded in `L²(a, b; X)` by `√(b - a) ‖x‖`. -/
 theorem eLpNorm_sin_mul_smul_le (hab : a ≤ b) (n : ℕ) (x : X) :
@@ -214,9 +148,13 @@ theorem eLpNorm_sin_mul_smul_le (hab : a ≤ b) (n : ℕ) (x : X) :
 theorem tendsto_eLpNorm_sin_mul_smul (hab : a ≤ b) (x : X) :
     Tendsto (fun n : ℕ ↦ eLpNorm (fun t ↦ Real.sin (n * t) • x) 2 (volume.restrict (Ioo a b)))
       atTop (𝓝 (ENNReal.ofReal (√((b - a) / 2) * ‖x‖))) := by
+  have hsq : Tendsto (fun n : ℕ ↦ ∫ t in a..b, Real.sin (n * t) ^ 2) atTop
+      (𝓝 ((b - a) / 2)) := by
+    simpa only [add_zero, Function.comp_def] using
+      (tendsto_integral_sin_mul_add_sq_atTop a b 0).comp tendsto_natCast_atTop_atTop
   simp only [eLpNorm_sin_mul_smul_eq hab]
   exact ENNReal.tendsto_ofReal
-    (((Real.continuous_sqrt.tendsto _).comp tendsto_integral_sin_mul_sq).mul_const ‖x‖)
+    (((Real.continuous_sqrt.tendsto _).comp hsq).mul_const ‖x‖)
 
 /-- **`sin (n t) x` converges weakly to zero** in `L²(a, b; X)`: every continuous linear functional
 tends to zero along the sequence. This is the Riemann–Lebesgue lemma. -/
