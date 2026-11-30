@@ -297,9 +297,10 @@ theorem character_eq_of_isDomainBetween (s : H.CoherentSigns) (hD : H.IsDomainBe
     (hz : ∀ z, D (H.basepoint z) = 0) : character x s = character y s := by
   refine AddChar.ext _ _ fun P => ?_
   have hP := basepoint_eq_zero_of_mem_periodicDomains P.property
-  have h := (s.sign_add (isDomainBetween_of_mem_periodicDomains P.property x) hP hD hz).symm.trans
-    ((add_comm (P : Region → ℤ) D) ▸
-      s.sign_add hD hz (isDomainBetween_of_mem_periodicDomains P.property y) hP)
+  have h₁ := s.sign_add (isDomainBetween_of_mem_periodicDomains P.property x) hP hD hz
+  have h₂ := s.sign_add hD hz (isDomainBetween_of_mem_periodicDomains P.property y) hP
+  rw [add_comm D] at h₂
+  have h := h₁.symm.trans h₂
   rw [mul_comm] at h
   simpa only [character_apply] using mul_left_cancel h
 
@@ -522,7 +523,9 @@ theorem signedHatDifferential_mul_coboundary (g : H.Generator → ℤˣ) :
     H.signedHatDifferential (ε * (coboundary H g).sign) χ =
       (Finsupp.signEquiv ℤ g).conj (H.signedHatDifferential ε χ) := by
   refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y => ?_
-  simp [signedHatCoefficient_mul_coboundary]
+  simp only [signedHatDifferential_single_apply, signedHatCoefficient_mul_coboundary,
+    Units.val_mul, LinearEquiv.conj_apply_apply, Finsupp.signEquiv_symm, Finsupp.signEquiv_single,
+    Int.zsmul_eq_mul, Finsupp.signEquiv_apply]
   ring
 
 /-- The signed hat differential squares to zero after a gauge transformation of the signs exactly
