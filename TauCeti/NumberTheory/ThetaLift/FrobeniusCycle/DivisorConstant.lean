@@ -62,9 +62,9 @@ and there is no upper bound on the Frobenius exponent. -/
 theorem three_mul_divisorConstant_le (T : FrobeniusCycle W R N) {k m : ℕ} (a : ℕ)
     (hm : 1 < m) (hk : m * (Nat.clog T.p m) ^ 2 ≤ k) :
     3 * T.divisorConstant k a (Nat.clog T.p m) ≤ 6 * N * a / (m * (T.p : ℝ)) := by
-  let r := Nat.clog T.p m
-  have hmpr : m ≤ T.p ^ r := Nat.le_pow_clog T.prime.one_lt m
-  have hr : 0 < r := Nat.clog_pos T.prime.one_lt hm
+  set r := Nat.clog T.p m with hr_def
+  have hmpr : m ≤ T.p ^ r := by rw [hr_def]; exact Nat.le_pow_clog T.prime.one_lt m
+  have hr : 0 < r := by rw [hr_def]; exact Nat.clog_pos T.prime.one_lt hm
   have hmp : (m : ℝ) * T.p ≤ (T.P : ℝ) ^ (2 * r) := by
     exact_mod_cast calc
       m * T.p ≤ T.P ^ r * T.P ^ r :=
