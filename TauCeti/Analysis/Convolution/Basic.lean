@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
@@ -121,9 +120,6 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul`: for an
   integrable a.e.-nonnegative kernel `K` and `d ≤ᵐ g + e` with `e ≥ᵐ 0` and `g ≤ 0` a.e. on `s`,
   the set integral of `K ⋆ d` over `s` is at most `∫ ‖K ⋆ g - g‖ + (∫ K) * ∫ e`.
-* `MeasureTheory.Integrable.integral_le_setIntegral_sqrt_add_err_of_convolution`: for a normalized
-  nonnegative integrable kernel `K` and `‖v‖² + (K ⋆ d)² ≤ 1` a.e. on `D`, bounds `∫ d` by
-  `∫_{z ∈ D} √(1 - ‖v z‖²) + (∫ ‖K ⋆ g - g‖ + ∫ e)`.
 -/
 
 public section
@@ -752,40 +748,6 @@ theorem Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
         (hK.ae_convolution_exists (lsmul ℝ ℝ) he) hK0 he0
     rw [← hconv]
     exact setIntegral_le_integral hKe h0e
-  linarith
-
-/-- **Splitting an integral over `D` and `Dᶜ` via convolution with a normalized kernel.** If `K`
-is a normalized a.e.-nonnegative integrable kernel, `‖v‖² + (K ⋆ d)² ≤ 1` a.e. on `D`, and
-`d ≤ᵐ g + e` with `e ≥ᵐ 0` and `g ≤ 0` a.e. on `Dᶜ`, then
-`∫ d ≤ ∫_{z ∈ D} √(1 - ‖v z‖²) + (∫ ‖K ⋆ g - g‖ + ∫ e)`. -/
-theorem Integrable.integral_le_setIntegral_sqrt_add_err_of_convolution
-    {G F' : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
-    {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [NormedAddCommGroup F']
-    {K d g e : G → ℝ} (hK : Integrable K μ) (hK0 : 0 ≤ᵐ[μ] K) (hK1 : ∫ t, K t ∂μ = 1)
-    {D : Set G} (hDm : NullMeasurableSet D μ) {v : G → F'}
-    (hd : Integrable d μ) (hg : Integrable g μ) (he : Integrable e μ)
-    (hwi : IntegrableOn (fun z ↦ √(1 - ‖v z‖ ^ 2)) D μ)
-    (hφ_sq : ∀ᵐ z ∂μ.restrict D, ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1)
-    (he0 : 0 ≤ᵐ[μ] e) (hg0 : ∀ᵐ z ∂μ.restrict Dᶜ, g z ≤ 0)
-    (hde : ∀ᵐ y ∂μ, d y ≤ g y + e y) :
-    ∫ y, d y ∂μ ≤
-      (∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ) +
-        ((∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ) := by
-  have hKd : Integrable (K ⋆[lsmul ℝ ℝ, μ] d) μ := hK.integrable_convolution (lsmul ℝ ℝ) hd
-  have htot : ∫ y, d y ∂μ =
-      (∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ) + ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ := by
-    have hconv := MeasureTheory.integral_convolution (lsmul ℝ ℝ) hK hd
-    rw [hK1, lsmul_apply, one_smul] at hconv
-    rw [← hconv, ← integral_add_compl₀ hDm hKd]
-  have hD_le : ∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤ ∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ :=
-    integral_mono_ae hKd.integrableOn hwi <|
-      hφ_sq.mono fun z hz ↦ Real.le_sqrt_of_sq_le
-        (by have : ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1 := hz; linarith)
-  have hDc : ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤
-      (∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ := by
-    have h := hK.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
-      hK0 hd hg he he0 hg0 hde
-    simpa only [hK1, one_mul, Pi.sub_apply] using h
   linarith
 
 end MeasureTheory

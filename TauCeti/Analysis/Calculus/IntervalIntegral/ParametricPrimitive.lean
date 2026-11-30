@@ -37,7 +37,8 @@ jointly continuous derivative in the parameter
 (`intervalIntegral.hasStrictFDerivAt_parametric_primitive`).
 This is the **Leibniz integral rule** with a variable upper limit
 (`intervalIntegral.hasFDerivAt_parametric_primitive_comp`, and
-`intervalIntegral.hasDerivAt_parametric_primitive_comp` for a real parameter):
+`intervalIntegral.hasDerivAt_parametric_primitive_comp` for a real parameter), and with both
+variable endpoints (`intervalIntegral.hasFDerivAt_parametric_intervalIntegral_comp`):
 
 `d/dx ∫ t in a₀..c x, f x t = c'(x) f(x, c x) + ∫ t in a₀..c x, ∂ₓf(x, t)`.
 
@@ -147,6 +148,36 @@ theorem hasFDerivAt_parametric_primitive_comp [CompleteSpace E] {f : H → ℝ �
   have h := (hasStrictFDerivAt_parametric_primitive a₀ hf hf' hf'c (x₀, c x₀)).hasFDerivAt.comp x₀
     ((hasFDerivAt_id x₀).prodMk hc)
   exact h.congr_fderiv (by ext v; simp)
+
+/-- **The Leibniz integral rule with variable endpoints.** Let `f : H → ℝ → E` be jointly
+continuous and differentiable in its first variable, with derivative `f' x t` jointly continuous in
+`(x, t)`, and let the endpoints `b, c : H → ℝ` have derivatives `b', c'` at `x₀`. Then
+`x ↦ ∫ t in b x..c x, f x t` has derivative
+`(∫ t in b x₀..c x₀, f' x₀ t) + (c'.smulRight (f x₀ (c x₀)) - b'.smulRight (f x₀ (b x₀)))`
+at `x₀`. -/
+theorem hasFDerivAt_parametric_intervalIntegral_comp [CompleteSpace E] {f : H → ℝ → E}
+    {f' : H → ℝ → H →L[ℝ] E} {b c : H → ℝ} {b' c' : H →L[ℝ] ℝ} {x₀ : H}
+    (hf : Continuous (Function.uncurry f)) (hf' : ∀ x t, HasFDerivAt (f · t) (f' x t) x)
+    (hf'c : Continuous (Function.uncurry f')) (hb : HasFDerivAt b b' x₀)
+    (hc : HasFDerivAt c c' x₀) :
+    HasFDerivAt (fun x ↦ ∫ t in b x..c x, f x t)
+      ((∫ t in b x₀..c x₀, f' x₀ t) +
+        (c'.smulRight (f x₀ (c x₀)) - b'.smulRight (f x₀ (b x₀)))) x₀ := by
+  have h1 := hasFDerivAt_parametric_primitive_comp 0 hf hf' hf'c hb
+  have h2 := hasFDerivAt_parametric_primitive_comp 0 hf hf' hf'c hc
+  have heq : (fun x ↦ ∫ t in b x..c x, f x t) =
+      fun x ↦ (∫ t in (0 : ℝ)..c x, f x t) - ∫ t in (0 : ℝ)..b x, f x t := by
+    ext x
+    have hfx : Continuous (f x) := hf.comp (Continuous.prodMk_right x)
+    exact (integral_interval_sub_left (hfx.intervalIntegrable _ _)
+      (hfx.intervalIntegrable _ _)).symm
+  have hGy : Continuous fun t : ℝ ↦ f' x₀ t := hf'c.comp (Continuous.prodMk_right x₀)
+  have hint : (∫ t in (0 : ℝ)..c x₀, f' x₀ t) - ∫ t in (0 : ℝ)..b x₀, f' x₀ t =
+      ∫ t in b x₀..c x₀, f' x₀ t :=
+    integral_interval_sub_left (hGy.intervalIntegrable _ _) (hGy.intervalIntegrable _ _)
+  rw [heq]
+  refine (h2.sub h1).congr_fderiv ?_
+  rw [add_sub_add_comm, hint]
 
 /-- **The Leibniz integral rule with a variable upper limit**, for a real parameter. Let
 `f : ℝ → ℝ → E` be jointly continuous and differentiable in its first variable, with derivative

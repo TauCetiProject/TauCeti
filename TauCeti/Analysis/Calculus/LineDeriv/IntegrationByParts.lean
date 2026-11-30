@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Rademacher
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -77,8 +79,10 @@ Lipschitz test function.
 * `TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport`: the integral of a directional
   derivative of a compactly supported `C¹` map vanishes.
   `TauCeti.integral_fderiv_eq_zero_of_hasCompactSupport` is the same statement for the whole
-  derivative, and `TauCeti.setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero` its form for a
-  difference of two directional derivatives over a set containing both supports.
+  derivative, `TauCeti.integrable_and_integral_trace_fderiv_eq_zero` records the integrability
+  and vanishing integral of its trace (the divergence), and
+  `TauCeti.setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero` its form for a difference of two
+  directional derivatives over a set containing both supports.
   `TauCeti.integrable_fderiv_apply_of_hasCompactSupport` records the integrability.
 * `TauCeti.abs_mul_integral_bilinear_le_integral_bilinear_fderiv_apply_add`: the uncertainty
   inequality, with `TauCeti.integral_mul_bilinear_fderiv_apply_eq_neg_integral_div_two` the
@@ -302,6 +306,20 @@ theorem integral_fderiv_eq_zero_of_hasCompactSupport (hu : ContDiff ℝ 1 u)
   rw [ContinuousLinearMap.integral_apply ((hu.continuous_fderiv one_ne_zero)
     |>.integrable_of_hasCompactSupport (hsupp.fderiv (𝕜 := ℝ))) v,
     integral_fderiv_apply_eq_zero_of_hasCompactSupport hu hsupp v, zero_apply]
+
+/-- The divergence `y ↦ LinearMap.trace ℝ E (fderiv ℝ W y : E →ₗ[ℝ] E)` of a compactly
+supported `C¹` vector field `W : E → E` is integrable and has integral zero against any Haar
+measure. -/
+theorem integrable_and_integral_trace_fderiv_eq_zero {W : E → E} (hW : ContDiff ℝ 1 W)
+    (hWc : HasCompactSupport W) :
+    Integrable (fun y : E => LinearMap.trace ℝ E (fderiv ℝ W y : E →ₗ[ℝ] E)) μ ∧
+      ∫ y : E, LinearMap.trace ℝ E (fderiv ℝ W y : E →ₗ[ℝ] E) ∂μ = 0 := by
+  have hW_int : Integrable (fderiv ℝ W) μ :=
+    (hW.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hWc.fderiv (𝕜 := ℝ))
+  refine ⟨by simpa only [← traceCLM_apply] using (traceCLM ℝ E).integrable_comp hW_int, ?_⟩
+  simp_rw [← traceCLM_apply]
+  rw [(traceCLM ℝ E).integral_comp_comm hW_int,
+    integral_fderiv_eq_zero_of_hasCompactSupport hW hWc, map_zero]
 
 /-- **The Dirichlet energy by parts.** For a compactly supported `C²` map `φ` into a space of
 finite coordinate vectors and a direction `v`, `∫ ⟨-∂_v² φ, φ⟩ = ∫ |∂_v φ|²` for the coordinatewise

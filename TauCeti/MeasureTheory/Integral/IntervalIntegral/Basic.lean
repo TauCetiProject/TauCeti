@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Interval
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # Additional lemmas for interval integrals
@@ -101,6 +103,8 @@ not belong to any particular application.
   continuous on `uIcc a b ×ˢ K` (with `K` compact), or continuous on `uIcc a b`, uniform
   left-endpoint Riemann sums converge uniformly on `K`, respectively pointwise, to
   `∫ t in a..b, f t`.
+* `TauCeti.trace_intervalIntegral_eq`: `LinearMap.trace` commutes with interval integrals of
+  finite-dimensional endomorphism-valued functions.
 -/
 
 public section
@@ -584,6 +588,17 @@ theorem tendsto_intervalIntegral_atTop_atBot {w : ℝ → ℝ}
     rw [intervalIntegral.integral_symm t, neg_le]
     simpa [sub_eq_add_neg, add_comm, ← neg_mul] using
       intervalIntegral.integral_mono_ae ht intervalIntegrable_const (hw t).symm hwm
+
+/-- Taking the trace of a continuous endomorphism commutes with interval integrals in finite
+dimension. -/
+theorem trace_intervalIntegral_eq {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {μ : Measure ℝ} {f : ℝ → F →L[ℝ] F} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    LinearMap.trace ℝ F ((∫ u in a..b, f u ∂μ : F →L[ℝ] F) : F →ₗ[ℝ] F) =
+      ∫ u in a..b, LinearMap.trace ℝ F (f u : F →ₗ[ℝ] F) ∂μ := by
+  rw [← traceCLM_apply]
+  simp_rw [← traceCLM_apply]
+  exact ((traceCLM ℝ F).intervalIntegral_comp_comm hf).symm
 
 end TauCeti
 

@@ -17,16 +17,21 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Topology.Algebra.Module.Trace
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Divergence identities for smooth symmetric slabs
 
 Let `E` be a real inner product space, `e` a unit vector, `ψ₀ ∈ 𝓓(Ω, E)` a test vector field,
 and `ℓ : (ℝ ∙ e)ᗮ → ℝ` a smooth signed thickness profile (`ContDiff ℝ n ℓ` or `ContDiff ℝ 1 ℓ`).
-For the iterated oriented interval integrals `∫ y, ∫ t in (-(ℓ y / 2))..(ℓ y / 2), ...`,
-integrating `div ψ₀` decomposes into a longitudinal boundary difference and a transverse divergence
-pairing against the horizontal boundary average
+The pointwise definitions (`TauCeti.slabHorizAvg`, `TauCeti.slabVerticalHalfDiff`) and pointwise
+bounds (`TauCeti.norm_sq_slabHorizAvg_add_slabVerticalHalfDiff_sq_le_one`,
+`TauCeti.abs_slabVerticalHalfDiff_le`) hold in any real inner product space `E`.
+
+Assuming in addition `FiniteDimensional ℝ E` (with Borel measurability and Lebesgue measure
+`volume`), the iterated oriented interval integrals `∫ y, ∫ t in (-(ℓ y / 2))..(ℓ y / 2), ...`
+of `div ψ₀` decompose into a longitudinal boundary difference and a transverse divergence pairing
+against the horizontal boundary average
 `TauCeti.slabHorizAvg e he ψ₀ hℓ ∈ 𝓓^{n}(⊤, (ℝ ∙ e)ᗮ)`.
 
 These general identities hold for any smooth `ℓ : (ℝ ∙ e)ᗮ → ℝ` without a sign assumption on `ℓ`.
@@ -245,30 +250,55 @@ end
 
 section Integral
 
-private theorem integrable_and_integral_trace_fderiv_eq_zero {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F] {μ : Measure F} [μ.IsAddHaarMeasure]
-    {W : F → F} (hW : ContDiff ℝ 1 W) (hWc : HasCompactSupport W) :
-    Integrable (fun y : F => LinearMap.trace ℝ F (fderiv ℝ W y : F →ₗ[ℝ] F)) μ ∧
-      ∫ y : F, LinearMap.trace ℝ F (fderiv ℝ W y : F →ₗ[ℝ] F) ∂μ = 0 := by
-  have hW_int : Integrable (fderiv ℝ W) μ :=
-    (hW.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hWc.fderiv (𝕜 := ℝ))
-  refine ⟨by simpa only [← traceCLM_apply] using (traceCLM ℝ F).integrable_comp hW_int, ?_⟩
-  simp_rw [← traceCLM_apply]
-  rw [(traceCLM ℝ F).integral_comp_comm hW_int,
-    integral_fderiv_eq_zero_of_hasCompactSupport hW hWc, map_zero]
-
-private theorem trace_intervalIntegral_eq {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {f : ℝ → F →L[ℝ] F} {a b : ℝ} (hf : Continuous f) :
-    LinearMap.trace ℝ F ((∫ u in a..b, f u : F →L[ℝ] F) : F →ₗ[ℝ] F) =
-      ∫ u in a..b, LinearMap.trace ℝ F (f u : F →ₗ[ℝ] F) := by
-  rw [← traceCLM_apply]
-  simp_rw [← traceCLM_apply]
-  exact ((traceCLM ℝ F).intervalIntegral_comp_comm (hf.intervalIntegrable a b)).symm
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- Pointwise trace of the Fréchet derivative of the symmetric transverse primitive
+`y ↦ ∫ t in (-(ℓ y / 2))..(ℓ y / 2), slabTransverseField e ψ₀ y t`. -/
+private theorem trace_fderiv_slabTransverseIntegral (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(Ω, E))
+    {ℓ : (ℝ ∙ e)ᗮ → ℝ} (hℓ : ContDiff ℝ 1 ℓ) (y : (ℝ ∙ e)ᗮ) :
+    LinearMap.trace ℝ (ℝ ∙ e)ᗮ
+        (fderiv ℝ (fun z : (ℝ ∙ e)ᗮ =>
+          ∫ t in (-(ℓ z / 2))..(ℓ z / 2), slabTransverseField e ψ₀ z t) y :
+          (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ) =
+      (∫ t in (-(ℓ y / 2))..(ℓ y / 2),
+        LinearMap.trace ℝ (ℝ ∙ e)ᗮ
+          (fderiv ℝ (fun z : (ℝ ∙ e)ᗮ => slabTransverseField e ψ₀ z t) y :
+            (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ)) +
+      fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y) := by
+  let A := slabTransverseField e ψ₀
+  have hA : ContDiff ℝ ∞ (Function.uncurry A) := contDiff_slabTransverseField e ψ₀
+  let a : (ℝ ∙ e)ᗮ → ℝ := fun z => ℓ z / 2
+  have ha_fd : HasFDerivAt a ((2 : ℝ)⁻¹ • fderiv ℝ ℓ y) y := by
+    simpa only [a, div_eq_inv_mul] using (hℓ.differentiable one_ne_zero y).hasFDerivAt.const_mul _
+  have ha_neg : HasFDerivAt (fun z => -a z) (-((2 : ℝ)⁻¹ • fderiv ℝ ℓ y)) y := ha_fd.neg
+  have hA_diff (x : (ℝ ∙ e)ᗮ) (t : ℝ) : DifferentiableAt ℝ (fun z => A z t) x :=
+    (hA.comp (contDiff_id.prodMk (contDiff_const (c := t)))).differentiable (by simp) x
+  have hA_swap : ContDiff ℝ 1 (fun p : ℝ × (ℝ ∙ e)ᗮ => A p.2 p.1) :=
+    (hA.comp (contDiff_snd.prodMk contDiff_fst)).of_le (by exact_mod_cast le_top)
+  have hf'c : Continuous (Function.uncurry fun x t => fderiv ℝ (fun z => A z t) x) :=
+    (continuous_fderiv_slice_right (f := fun t z => A z t) hA_swap).comp continuous_swap
+  have hW_fd := (intervalIntegral.hasFDerivAt_parametric_intervalIntegral_comp hA.continuous
+    (fun x t => (hA_diff x t).hasFDerivAt) hf'c ha_neg ha_fd).fderiv
+  have hbdry : ((2 : ℝ)⁻¹ • fderiv ℝ ℓ y).smulRight (A y (a y)) -
+      (-((2 : ℝ)⁻¹ • fderiv ℝ ℓ y)).smulRight (A y (-a y)) =
+      (fderiv ℝ ℓ y).smulRight (slabHorizAvg e he ψ₀ hℓ y) := by
+    ext v
+    have havg : slabHorizAvg e he ψ₀ hℓ y = (2 : ℝ)⁻¹ • (A y (a y) + A y (-a y)) := by
+      simp only [slabHorizAvg_apply, A, a, slabTransverseField]
+    simp only [sub_apply, smulRight_apply, neg_apply, smul_apply, havg, smul_eq_mul, smul_add,
+      neg_smul, sub_neg_eq_add, mul_smul]
+    simp_rw [smul_comm (2 : ℝ)⁻¹ (fderiv ℝ ℓ y v)]
+  have hGy : Continuous fun t : ℝ => fderiv ℝ (fun z => A z t) y :=
+    hf'c.comp (continuous_const.prodMk continuous_id)
+  change LinearMap.trace ℝ (ℝ ∙ e)ᗮ
+      (fderiv ℝ (fun z : (ℝ ∙ e)ᗮ => ∫ t in (-a z)..(a z), A z t) y :
+        (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ) = _
+  rw [hW_fd, hbdry, ContinuousLinearMap.toLinearMap_add, map_add,
+    trace_intervalIntegral_eq (hGy.intervalIntegrable _ _),
+    ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight]
+  simp only [ContinuousLinearMap.coe_coe, a, A]
 
 /-- For any `C¹` signed thickness profile `ℓ : (ℝ ∙ e)ᗮ → ℝ`, the iterated oriented interval
 integral `∫ y, ∫ t in (-(ℓ y / 2))..(ℓ y / 2), ...` of the horizontal divergence of `ψ₀` equals
@@ -292,67 +322,31 @@ theorem integrable_and_integral_intervalIntegral_horizontal_divergence_eq (e : E
   have hA : ContDiff ℝ ∞ (Function.uncurry A) := contDiff_slabTransverseField e ψ₀
   let a : (ℝ ∙ e)ᗮ → ℝ := fun y => ℓ y / 2
   have ha : ContDiff ℝ 1 a := hℓ.div_const 2
-  -- Write the symmetric integral as the difference of two parametric primitives from `0`.
+  -- Write the symmetric integral via parametric primitives from `0` to get `C¹` regularity.
   let P : (ℝ ∙ e)ᗮ × ℝ → (ℝ ∙ e)ᗮ := fun p => ∫ t in (0 : ℝ)..p.2, A p.1 t
   have hP : ContDiff ℝ 1 P :=
     intervalIntegral.contDiff_parametric_primitive_of_contDiff (hA.of_le (by simp)) 0
-  let W : (ℝ ∙ e)ᗮ → (ℝ ∙ e)ᗮ := fun y => P (y, a y) - P (y, -a y)
-  have hW : ContDiff ℝ 1 W :=
-    (hP.comp (contDiff_id.prodMk ha)).sub (hP.comp (contDiff_id.prodMk ha.neg))
+  let W : (ℝ ∙ e)ᗮ → (ℝ ∙ e)ᗮ := fun y => ∫ t in (-(ℓ y / 2))..(ℓ y / 2), A y t
+  have hW_eq : (fun y => P (y, a y) - P (y, -a y)) = W := by
+    funext y
+    have hAy : Continuous fun t : ℝ => A y t :=
+      hA.continuous.comp (continuous_const.prodMk continuous_id)
+    exact intervalIntegral.integral_interval_sub_left
+      (hAy.intervalIntegrable (μ := volume) 0 (a y))
+      (hAy.intervalIntegrable (μ := volume) 0 (-a y))
+  have hW : ContDiff ℝ 1 W := hW_eq ▸
+    ((hP.comp (contDiff_id.prodMk ha)).sub (hP.comp (contDiff_id.prodMk ha.neg)))
   obtain ⟨hK, hψ0⟩ :=
     ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm_and_eq_zero_of_notMem
       e he
   have hWc : HasCompactSupport W := .of_support_subset_isCompact hK fun y hy => by
     by_contra hyK
-    exact hy (by simp [W, P, A, slabTransverseField, hψ0 hyK])
+    have hW0 : W y = 0 := by
+      simp only [W, A, slabTransverseField, fun t => hψ0 hyK t, map_zero,
+        intervalIntegral.integral_zero]
+    exact hy hW0
   -- The ambient trace of `DW` integrates to zero by compact support.
   obtain ⟨hW_tr_int, hW0⟩ := integrable_and_integral_trace_fderiv_eq_zero (μ := volume) hW hWc
-  -- Differentiate both primitives via the Leibniz rule with variable endpoints.
-  have hA_diff (x : (ℝ ∙ e)ᗮ) (t : ℝ) : DifferentiableAt ℝ (fun z => A z t) x :=
-    (hA.comp (contDiff_id.prodMk (contDiff_const (c := t)))).differentiable (by simp) x
-  have hA_swap : ContDiff ℝ 1 (fun p : ℝ × (ℝ ∙ e)ᗮ => A p.2 p.1) :=
-    (hA.comp (contDiff_snd.prodMk contDiff_fst)).of_le (by exact_mod_cast le_top)
-  have hf'c : Continuous (Function.uncurry fun x t => fderiv ℝ (fun z => A z t) x) :=
-    (continuous_fderiv_slice_right (f := fun t z => A z t) hA_swap).comp continuous_swap
-  have hpt (y : (ℝ ∙ e)ᗮ) :
-      LinearMap.trace ℝ (ℝ ∙ e)ᗮ (fderiv ℝ W y : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ) =
-        (∫ t in (-(ℓ y / 2))..(ℓ y / 2),
-          LinearMap.trace ℝ (ℝ ∙ e)ᗮ
-            (fderiv ℝ (fun z : (ℝ ∙ e)ᗮ => A z t) y : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ)) +
-        fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y) := by
-    have ha_fd : HasFDerivAt a ((2 : ℝ)⁻¹ • fderiv ℝ ℓ y) y := by
-      simpa only [a, div_eq_inv_mul] using (hℓ.differentiable one_ne_zero y).hasFDerivAt.const_mul _
-    have hW1 := intervalIntegral.hasFDerivAt_parametric_primitive_comp (x₀ := y) 0 hA.continuous
-      (fun x t => (hA_diff x t).hasFDerivAt) hf'c ha_fd
-    have hW2 := intervalIntegral.hasFDerivAt_parametric_primitive_comp (x₀ := y) 0 hA.continuous
-      (fun x t => (hA_diff x t).hasFDerivAt) hf'c ha_fd.neg
-    have hGy : Continuous fun t : ℝ => fderiv ℝ (fun z => A z t) y :=
-      hf'c.comp (continuous_const.prodMk continuous_id)
-    have hint_sub : (∫ t in (0 : ℝ)..(a y), fderiv ℝ (fun z => A z t) y) -
-        ∫ t in (0 : ℝ)..(-a y), fderiv ℝ (fun z => A z t) y =
-        ∫ t in (-a y)..(a y), fderiv ℝ (fun z => A z t) y :=
-      intervalIntegral.integral_interval_sub_left (hGy.intervalIntegrable _ _)
-        (hGy.intervalIntegrable _ _)
-    have hbdry : ((2 : ℝ)⁻¹ • fderiv ℝ ℓ y).smulRight (A y (a y)) -
-        (-((2 : ℝ)⁻¹ • fderiv ℝ ℓ y)).smulRight (A y (-a y)) =
-        (fderiv ℝ ℓ y).smulRight (slabHorizAvg e he ψ₀ hℓ y) := by
-      ext v
-      have havg : slabHorizAvg e he ψ₀ hℓ y = (2 : ℝ)⁻¹ • (A y (a y) + A y (-a y)) := rfl
-      simp only [sub_apply, smulRight_apply, neg_apply, smul_apply, havg, smul_eq_mul, smul_add,
-        neg_smul, sub_neg_eq_add, mul_smul]
-      simp_rw [smul_comm (2 : ℝ)⁻¹ (fderiv ℝ ℓ y v)]
-    have hW_fd : fderiv ℝ W y = (∫ t in (-a y)..(a y), fderiv ℝ (fun z => A z t) y) +
-        (fderiv ℝ ℓ y).smulRight (slabHorizAvg e he ψ₀ hℓ y) := by
-      have hW_sub : fderiv ℝ W y =
-          ((∫ t in (0 : ℝ)..(a y), fderiv ℝ (fun z => A z t) y) +
-            ((2 : ℝ)⁻¹ • fderiv ℝ ℓ y).smulRight (A y (a y))) -
-          ((∫ t in (0 : ℝ)..(-a y), fderiv ℝ (fun z => A z t) y) +
-            (-((2 : ℝ)⁻¹ • fderiv ℝ ℓ y)).smulRight (A y (-a y))) := (hW1.sub hW2).fderiv
-      rw [hW_sub, add_sub_add_comm, hint_sub, hbdry]
-    rw [hW_fd, ContinuousLinearMap.toLinearMap_add, map_add,
-      trace_intervalIntegral_eq hGy, ContinuousLinearMap.coe_smulRight,
-      LinearMap.trace_smulRight]
-    simp only [ContinuousLinearMap.coe_coe, a]
   -- Subtract the boundary pairing to express the horizontal divergence via `W` and `slabHorizAvg`.
   have hpair_cont : Continuous (fun y : (ℝ ∙ e)ᗮ => fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y)) :=
     (hℓ.continuous_fderiv one_ne_zero).clm_apply (slabHorizAvg e he ψ₀ hℓ).continuous
@@ -374,7 +368,7 @@ theorem integrable_and_integral_intervalIntegral_horizontal_divergence_eq (e : E
             (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ)) =
         LinearMap.trace ℝ (ℝ ∙ e)ᗮ (fderiv ℝ W y : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ) -
           fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y) :=
-    eq_sub_of_add_eq (hpt y).symm
+    eq_sub_of_add_eq (trace_fderiv_slabTransverseIntegral e he ψ₀ hℓ y).symm
   refine ⟨(hW_tr_int.sub hpair_int).congr (.of_forall fun y => (heq_sub y).symm), ?_⟩
   rw [integral_congr_ae (.of_forall heq_sub), integral_sub hW_tr_int hpair_int, hW0, zero_sub]
 

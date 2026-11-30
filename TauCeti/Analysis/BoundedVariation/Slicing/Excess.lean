@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Slicing.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Data.ENNReal.Inequalities
 
 /-!
 # Perimeter excess from noninterval line sections
@@ -264,6 +264,32 @@ theorem one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter
     hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad hτ₀ hτ₁
       φ.val φ.property
 
+/-- Convert a scaled `ℝ≥0∞` excess family `(1 - τ) a + 2 √(2 τ - τ²) b ≤ c` for finite `a, b, c`
+into the Pythagorean inequality `a² + 4 b² ≤ c²`. -/
+private theorem sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le {a b c : ℝ≥0∞}
+    (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc : c ≠ ⊤)
+    (h : ∀ {τ : ℝ}, 0 ≤ τ → τ ≤ 1 →
+      ENNReal.ofReal (1 - τ) * a + 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * b ≤ c) :
+    a ^ 2 + 4 * b ^ 2 ≤ c ^ 2 := by
+  lift a to NNReal using ha
+  lift b to NNReal using hb
+  lift c to NNReal using hc
+  have hreal : (a : ℝ) ^ 2 + 4 * (b : ℝ) ^ 2 ≤ (c : ℝ) ^ 2 := by
+    have hsq : (a : ℝ) ^ 2 + (2 * (b : ℝ)) ^ 2 ≤ (c : ℝ) ^ 2 := by
+      refine (TauCeti.sq_add_sq_le_sq_iff_forall_mul_add_mul_le a.coe_nonneg
+        (by positivity) c.coe_nonneg).2 fun c' s' hc0 hs'0 hcs ↦ ?_
+      have hc1 : c' ≤ 1 := by nlinarith [sq_nonneg s']
+      have hlt := h (sub_nonneg.2 hc1) (by linarith)
+      have h1 : 1 - (1 - c') = c' := by ring
+      have h2 : 2 * (1 - c') - (1 - c') ^ 2 = s' ^ 2 := by linarith
+      rw [h1, h2, Real.sqrt_sq hs'0, ENNReal.ofReal_eq_coe_nnreal hc0,
+        ENNReal.ofReal_eq_coe_nnreal hs'0] at hlt
+      norm_cast at hlt
+      have hltR : c' * (a : ℝ) + 2 * s' * (b : ℝ) ≤ (c : ℝ) := by exact_mod_cast hlt
+      linarith
+    linarith
+  norm_cast
+
 /-- **Pythagorean noninterval excess in the slicing supremum.** For any null-measurable set `s` of
 finite volume, a unit vector `e`, and any family `A ⊆ (ℝ ∙ e)ᗮ` of line sections of `s` along `e`
 that, for almost every `y ∈ A`, do not agree almost everywhere with any order-connected set,
@@ -283,11 +309,13 @@ theorem slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq
   have h2A : 2 * volume A ≤ P := by
     have h1 := hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
       (τ := 1) zero_le_one le_rfl
-    norm_num at h1
-    simpa using h1
+    rw [show (2 : ℝ) * 1 - 1 ^ 2 = 1 by norm_num] at h1
+    simp only [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add, Real.sqrt_one,
+      ENNReal.ofReal_one, mul_one] at h1
+    exact h1
   have hA_fin : volume A ≠ ⊤ := fun htop ↦
     hPfin (top_unique (by rwa [htop, ENNReal.mul_top (by norm_num)] at h2A))
-  exact ENNReal.sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
+  exact sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
     fun hτ0 hτ1 ↦ hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
       hτ0 hτ1
 
