@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.GroupTheory.Torsion
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 
@@ -14,7 +15,7 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 Consider a class `Γ g K` in `Γ \ G / K`. In level coordinates its stabilizer is
 `K ∩ g⁻¹ Γ g`. A local projection need not be faithful on the ambient group `G`:
 faithfulness on `Γ` suffices to detect elements of this stabilizer. If the projection
-on `K` factors through an integral group, reduction from that group is faithful on
+on the stabilizer factors through an integral group, reduction from that group is faithful on
 the stabilizer whenever the latter is torsion and the reduction kernel is torsion-free.
 -/
 
@@ -26,31 +27,35 @@ variable {G A B C : Type*} [Group G] [MulOneClass A] [Group B] [MulOneClass C]
   {Γ K : Subgroup G} {g : G}
 
 /-- Reduction is injective on a torsion double-coset stabilizer if the local projection `π` is
-injective on `Γ`, its restriction to `K` factors as `j ∘ ρ` through the integral group `B`, and
-the kernel of the reduction `r` is torsion-free. The stabilizer is read inside the level `K`,
-not inside `Γ`. -/
-theorem injective_comp_mackeyToK_of_isMulTorsionFree_ker
-    {π : G →* A} (hπ : Set.InjOn π Γ) {j : B →* A} {ρ : K →* B}
-    (hρ : j.comp ρ = π.domRestrict K) (r : B →* C) [IsMulTorsionFree r.ker]
-    (hS : IsMulTorsion (mackeySubgroup g⁻¹ Γ K)) :
-    Function.Injective (r.comp (ρ.comp (mackeyToK g⁻¹ Γ K))) := by
-  let f := ρ.comp (mackeyToK g⁻¹ Γ K)
-  have hfπ (s : mackeySubgroup g⁻¹ Γ K) : j (f s) = π s := by
-    simpa [f] using DFunLike.congr_fun hρ (mackeyToK g⁻¹ Γ K s)
-  have hf : Function.Injective f := by
+injective on `Γ`, its restriction to `K ∩ g⁻¹Γg` factors as `j ∘ ρ` through the integral group
+`B`, and the kernel of the reduction `r` is torsion-free. -/
+theorem injective_mackey_reduction_of_isMulTorsionFree_ker
+    {π : G →* A} (hπ : Set.InjOn π Γ) {j : B →* A} {ρ : mackeySubgroup g⁻¹ Γ K →* B}
+    (hρ : j.comp ρ = π.domRestrict (mackeySubgroup g⁻¹ Γ K))
+    (r : B →* C) [IsMulTorsionFree r.ker] (hS : IsMulTorsion (mackeySubgroup g⁻¹ Γ K)) :
+    Function.Injective (r.comp ρ) := by
+  have hρπ (s : mackeySubgroup g⁻¹ Γ K) : j (ρ s) = π s := by
+    simpa only [MonoidHom.comp_apply, MonoidHom.domRestrict_apply] using DFunLike.congr_fun hρ s
+  have hinj : Function.Injective ρ := by
     intro s t hst
     have hs : g * s * g⁻¹ ∈ Γ := by simpa using (mem_mackeySubgroup_iff.mp s.property).2
     have ht : g * t * g⁻¹ ∈ Γ := by simpa using (mem_mackeySubgroup_iff.mp t.property).2
     have he : π (g * s * g⁻¹) = π (g * t * g⁻¹) := by
-      simp only [map_mul, ← hfπ s, ← hfπ t, hst]
+      simp only [map_mul, ← hρπ s, ← hρπ t, hst]
     exact Subtype.ext ((MulAut.conj g).injective (by
       simpa only [MulAut.conj_apply] using hπ hs ht he))
-  refine (injective_iff_map_eq_one (r.comp f)).mpr fun s hs ↦ hf ?_
-  have hker : f s ∈ r.ker := MonoidHom.mem_ker.mpr (by
-    simpa only [MonoidHom.comp_apply] using hs)
-  have hfin : IsOfFinOrder (⟨f s, hker⟩ : r.ker) :=
-    Submonoid.isOfFinOrder_coe.mp (f.isOfFinOrder (hS s))
-  simpa only [map_one, Subgroup.coe_one] using congrArg Subtype.val hfin.eq_one'
+  -- The quotient map has the same fibers as `r` and has a group codomain.
+  have : IsMulTorsionFree (QuotientGroup.mk' r.ker).ker := by
+    rw [QuotientGroup.ker_mk']
+    infer_instance
+  have hq : Set.InjOn (QuotientGroup.mk' r.ker) ρ.range :=
+    Set.injOn_iff_injective.mpr ((QuotientGroup.mk' r.ker).injective_domRestrict_of_isMulTorsion
+      (IsMulTorsion.of_surjective ρ.rangeRestrict_surjective hS))
+  intro s t hst
+  have he : QuotientGroup.mk' r.ker (ρ s) = QuotientGroup.mk' r.ker (ρ t) := by
+    simpa only [QuotientGroup.mk'_apply, QuotientGroup.eq_iff_div_mem, r.div_mem_ker_iff,
+      MonoidHom.comp_apply] using hst
+  exact hinj (hq ⟨s, rfl⟩ ⟨t, rfl⟩ he)
 
 /-- If a reduction `r` of `K` is injective on the level-side stabilizer `K ∩ g⁻¹Γg`,
 then any sublevel `J ≤ K` in its kernel has trivial stabilizer `Γ ∩ gJg⁻¹`. -/
