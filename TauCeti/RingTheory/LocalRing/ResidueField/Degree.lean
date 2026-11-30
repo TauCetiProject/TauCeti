@@ -42,14 +42,10 @@ theorem finrank_residueField_eq_of_equiv_equiv
     Module.finrank (ResidueField R₀) (ResidueField S₀) =
       Module.finrank (ResidueField R₁) (ResidueField S₁) := by
   refine Algebra.finrank_eq_of_equiv_equiv (ResidueField.mapEquiv i) (ResidueField.mapEquiv j) ?_
-  have h₀ : algebraMap (ResidueField R₀) (ResidueField S₀) = ResidueField.map (algebraMap R₀ S₀) :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  have h₁ : algebraMap (ResidueField R₁) (ResidueField S₁) = ResidueField.map (algebraMap R₁ S₁) :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  have hi : (ResidueField.mapEquiv i).toRingHom = ResidueField.map (i : R₀ →+* R₁) := rfl
-  have hj : (ResidueField.mapEquiv j).toRingHom = ResidueField.map (j : S₀ →+* S₁) := rfl
-  simp only [RingEquiv.toRingHom_eq_coe] at hc
-  rw [h₀, h₁, hi, hj, ← ResidueField.map_comp, ← ResidueField.map_comp]
-  congr 1
+  ext x
+  obtain ⟨x, rfl⟩ := residue_surjective x
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    ResidueField.mapEquiv_apply, ResidueField.algebraMap_residue, ResidueField.map_residue]
+  exact congrArg (residue S₁) (RingHom.congr_fun hc x)
 
 end TauCeti

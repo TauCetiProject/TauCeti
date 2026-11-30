@@ -39,8 +39,8 @@ at the centre of `P'` on `C`, and that the localized quotients of `𝒪'_P / �
   `differentIdeal 𝒪_P 𝒪'_P`.
 * `TauCeti.Place.differentExponent_eq_multiplicity_center`: the different exponent is the
   coefficient of the different ideal of an affine model at the centre of the place.
-* `TauCeti.Place.length_localized_quotient_differentIdeal` and
-  `TauCeti.Place.length_localized_traceDual_quotient`: the localized quotients
+* `TauCeti.Place.length_localizedModule_quotient_differentIdeal` and
+  `TauCeti.Place.length_localizedModule_traceDual_quotient`: the localized quotients
   `(𝒪'_P / 𝔇(𝒪'_P / 𝒪_P))_𝔮` and `(C_P / 𝒪'_P)_𝔮` at the centre `𝔮` of `P'` on `𝒪'_P` have
   `𝒪_P`-length `d(P' ∣ P) · f(P' ∣ P)`.
 
@@ -203,7 +203,7 @@ attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExte
 
 /-- **Localized different-quotient length formula**: at the centre of `P'` on the local model
 `𝒪'_P`, `length_{𝒪_P} (𝒪'_P / 𝔇(𝒪'_P / 𝒪_P))_𝔮 = d(P' ∣ P) · f(P' ∣ P)`. -/
-theorem length_localized_quotient_differentIdeal (P' : Place k' F') :
+theorem length_localizedModule_quotient_differentIdeal (P' : Place k' F') :
     Module.length (P'.restrict k F).integers
         (LocalizedModule.AtPrime (centerIntegralClosure k F P').asIdeal
           ((integralClosure (P'.restrict k F).integers F') ⧸
@@ -230,7 +230,7 @@ theorem length_localized_quotient_differentIdeal (P' : Place k' F') :
 
 /-- **Localized complementary-module length formula**: at the centre of `P'` on the local model
 `𝒪'_P`, `length_{𝒪_P} (C_P / 𝒪'_P)_𝔮 = d(P' ∣ P) · f(P' ∣ P)`. -/
-theorem length_localized_traceDual_quotient (P' : Place k' F') :
+theorem length_localizedModule_traceDual_quotient (P' : Place k' F') :
     Module.length (P'.restrict k F).integers
         (LocalizedModule.AtPrime (centerIntegralClosure k F P').asIdeal
           ((Submodule.traceDual (P'.restrict k F).integers F
@@ -249,9 +249,9 @@ theorem length_localized_traceDual_quotient (P' : Place k' F') :
   have : IsPrincipalIdealRing B :=
     IsDedekindDomain.isPrincipalIdealRing_localization_over_prime B (maximalIdeal O)
       (IsDiscreteValuationRing.not_a_field O)
-  rw [TauCeti.length_localizedModule_traceDual_quotient_eq_length_quotient_differentIdeal
-      (K := F) (L := F') q.asIdeal.primeCompl,
-    length_localized_quotient_differentIdeal P']
+  rw [length_localizedModule_traceDual_quotient_eq_length_localizedModule_quotient_differentIdeal
+        (K := F) (L := F') q.asIdeal.primeCompl,
+      length_localizedModule_quotient_differentIdeal P']
 
 end Length
 

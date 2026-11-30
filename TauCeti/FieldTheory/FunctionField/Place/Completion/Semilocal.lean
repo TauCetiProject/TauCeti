@@ -59,12 +59,17 @@ its bundled tensor-product `AlgEquiv` form (over the valuation rings as well as 
 ## Main definitions
 
 * `TauCeti.Place.integralCompletionSemilocalHom` and
-  `TauCeti.Place.integralCompletionSemilocalEquiv`: the integral semilocal map and isomorphism
-  `𝒪̂_P ⊗[𝒪_P] 𝒪'_P ≃ₐ[𝒪̂_P] ∀ Q : {P' // P'.restrict k F = P}, 𝒪̂_Q`.
+  `TauCeti.Place.integralCompletionSemilocalEquiv`: the integral semilocal homomorphism
+  `𝒪̂_P ⊗[𝒪_P] 𝒪'_P →ₐ[𝒪̂_P] ∀ Q : {P' // P'.restrict k F = P}, 𝒪̂_Q` and (under
+  `[FiniteDimensional F F']`, `[Algebra.IsIntegral k k']`, and
+  `[Module.Finite P.integers (integralClosure P.integers F')]`) the corresponding isomorphism
+  `≃ₐ[𝒪̂_P]`.
 * `TauCeti.Place.completionSemilocalHom` and `TauCeti.Place.completionSemilocalEquiv`: the field
-  semilocal map and isomorphism `F̂_P ⊗[F] F' ≃ₐ[F̂_P] ∀ Q : {P' // P'.restrict k F = P}, F̂_Q`.
-* `TauCeti.Place.integralCompletionSemilocalToField`: the canonical injection
-  `𝒪̂_P ⊗[𝒪_P] 𝒪'_P →ₐ[𝒪_P] F̂_P ⊗[F] F'`.
+  semilocal homomorphism `F̂_P ⊗[F] F' →ₐ[F̂_P] ∀ Q : {P' // P'.restrict k F = P}, F̂_Q` and
+  (under the same hypotheses) the corresponding isomorphism `≃ₐ[F̂_P]`.
+* `TauCeti.Place.integralCompletionSemilocalToField`: the canonical homomorphism
+  `𝒪̂_P ⊗[𝒪_P] 𝒪'_P →ₐ[𝒪_P] F̂_P ⊗[F] F'`, injective when `F' / F` is finite and `𝒪'_P` is
+  module-finite over `𝒪_P` (`TauCeti.Place.integralCompletionSemilocalToField_injective`).
 
 ## Main results
 
@@ -384,14 +389,6 @@ variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
   [IsScalarTower k k' F'] [IsScalarTower k F F']
 
-/-- For each place `Q` in the fibre above `P`, the `F`-algebra structure on `F̂_Q` whose scalar
-multiplication matches `UniformSpace.Completion.instSMul`. -/
-@[expose, instance_reducible]
-def completionFibreBaseAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
-    (Q : {P' : Place k' F' // P'.restrict k F = P}) :
-    Algebra F Q.val.Completion :=
-  Q.val.completionScalarAlgebra F
-
 /-- For each place `Q` in the fibre above `P`, the local field extension algebra `F̂_P → F̂_Q`.
 Installed in the `PlaceCompletionExtension` scope so dependent products over the fibre inherit the
 factorwise `F̂_P`-algebra structure without introducing a global self-algebra diamond. Marked
@@ -414,15 +411,8 @@ def completionIntegersFibreAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
   P.completionIntegersExtensionAlgebra Q.val Q.property
 
 scoped[PlaceCompletionExtension] attribute [instance]
-  TauCeti.Place.completionFibreBaseAlgebra
   TauCeti.Place.completionFibreAlgebra
   TauCeti.Place.completionIntegersFibreAlgebra
-
-/-- The `F`-algebra map into `F̂_Q` embeds `F` into `F'` and then into `F̂_Q`. -/
-theorem algebraMap_completionFibreBaseAlgebra [Algebra.IsIntegral F F'] (P : Place k F)
-    (Q : {P' : Place k' F' // P'.restrict k F = P}) (x : F) :
-    algebraMap F Q.val.Completion x = Q.val.completionEmbedding (algebraMap F F' x) :=
-  Q.val.algebraMap_completionScalarAlgebra F x
 
 /-- The scoped `F̂_P`-algebra map into `F̂_Q` acts via `TauCeti.Place.completionExtension`. -/
 @[simp]
@@ -440,13 +430,6 @@ theorem algebraMap_completionIntegersFibreAlgebra [Algebra.IsIntegral F F'] (P :
       P.completionIntegersExtension Q.val Q.property x :=
   congrArg (fun f ↦ f x) (P.algebraMap_completionIntegersExtensionAlgebra Q.val Q.property)
 
-/-- For each place `Q` in the fibre above `P`, `F → F̂_P → F̂_Q` is a scalar tower. Installed in
-the `PlaceCompletionExtension` scope. -/
-theorem completionFibreIsScalarTower [Algebra.IsIntegral F F'] (P : Place k F)
-    (Q : {P' : Place k' F' // P'.restrict k F = P}) :
-    IsScalarTower F P.Completion Q.val.Completion :=
-  P.isScalarTower_completionScalarAlgebra Q.val Q.property
-
 /-- For each place `Q` in the fibre above `P`, `𝒪̂_Q` is torsion-free over `𝒪̂_P`. Installed in the
 `PlaceCompletionExtension` scope. -/
 theorem completionFibreIsTorsionFree [Algebra.IsIntegral F F'] (P : Place k F)
@@ -455,7 +438,6 @@ theorem completionFibreIsTorsionFree [Algebra.IsIntegral F F'] (P : Place k F)
   P.isTorsionFree_completionIntegers Q.val Q.property
 
 scoped[PlaceCompletionExtension] attribute [instance]
-  TauCeti.Place.completionFibreIsScalarTower
   TauCeti.Place.completionFibreIsTorsionFree
 
 end ScopedInstances
@@ -543,10 +525,15 @@ def integralCompletionSemilocalHom :
 def completionSemilocalHom :
     P.Completion ⊗[F] F' →ₐ[P.Completion]
       ∀ Q : {P' : Place k' F' // P'.restrict k F = P}, Q.val.Completion :=
+  letI (Q : {P' : Place k' F' // P'.restrict k F = P}) : Algebra F Q.val.Completion :=
+    Q.val.completionScalarAlgebra F
+  letI (Q : {P' : Place k' F' // P'.restrict k F = P}) :
+      IsScalarTower F P.Completion Q.val.Completion :=
+    P.isScalarTower_completionScalarAlgebra Q.val Q.property
   Algebra.TensorProduct.lift (Algebra.ofId _ _)
     (AlgHom.pi fun Q ↦
       { Q.val.completionEmbedding.toRingHom with
-        commutes' := fun x ↦ (algebraMap_completionFibreBaseAlgebra P Q x).symm })
+        commutes' := fun x ↦ (Q.val.algebraMap_completionScalarAlgebra F x).symm })
     fun _ _ ↦ .all _ _
 
 variable {k' F' P}

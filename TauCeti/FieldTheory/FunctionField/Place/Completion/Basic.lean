@@ -28,9 +28,11 @@ field and its completion. No finiteness or perfectness of the residue field is a
 The `PlaceCompletionExtension` scope installs the single-place completion algebra structures
 `F → F̂_P`, `𝒪_P → F̂_P`, and `𝒪_P → 𝒪̂_P` together with their `algebraMap` characterizations and
 scalar towers, kept scoped to avoid global `Algebra` instance diamonds; the underlying generic
-`R`-algebra `TauCeti.Place.completionScalarAlgebra` acts for any `[Algebra R F]`, and restricting
-constants leaves `completionEmbedding` and `completionPlace` unchanged
-(`isScalarTower_restrictConstants_completion`, `completionPlace_restrictConstants`).
+`R`-algebra `TauCeti.Place.completionScalarAlgebra` acts for any commutative ring `R` with
+`[Algebra R F]`, and restricting constants leaves `completionEmbedding`,
+`completionIntegersEmbedding`, and `completionPlace` unchanged
+(`isScalarTower_restrictConstants_completion`, `completionPlace_restrictConstants`,
+`integers_completionPlace_restrictConstants`, `completionIntegersEmbedding_restrictConstants`).
 
 The underlying complete field and extension of the valuation are Mathlib's
 `Valuation.Completion` and `Valued.valuedCompletion`.
@@ -459,11 +461,41 @@ theorem completionPlace_restrictConstants (P' : Place k' F') :
   simp
 
 /-- Restricting the constant field of `P'` does not change `P'.completionPlace.integers`. -/
-theorem completionPlace_integers_restrictConstants (P' : Place k' F') :
+theorem integers_completionPlace_restrictConstants (P' : Place k' F') :
     (P'.restrictConstants k).completionPlace.integers = P'.completionPlace.integers := by
   let _ := (P'.restrictConstants k).instAlgebraCompletion
   have := P'.isScalarTower_restrictConstants_completion k
   rw [completionPlace_restrictConstants, integers_restrictConstants]
+
+/-- Restricting the constant field of `P'` commutes with `completionIntegersEmbedding` under the
+canonical identifications of valuation rings. -/
+theorem completionIntegersEmbedding_restrictConstants (P' : Place k' F') :
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (P'.restrictConstants k).completionIntegersEmbedding.toRingHom =
+      P'.completionIntegersEmbedding.toRingHom.comp
+        (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+          (integers_restrictConstants (k := k) P')) :
+          (P'.restrictConstants k).integers →+* P'.integers) := by
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_toRingHom,
+    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
+    RingEquiv.coe_subringCongr_apply, completionIntegersEmbedding_apply,
+    completionIntegersEmbedding_apply, RingEquiv.coe_subringCongr_apply,
+    completionEmbedding_restrictConstants]
+
+/-- Pointwise form of `completionIntegersEmbedding_restrictConstants`. -/
+@[simp]
+theorem completionIntegersEmbedding_restrictConstants_apply (P' : Place k' F')
+    (x : (P'.restrictConstants k).integers) :
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P'))
+        ((P'.restrictConstants k).completionIntegersEmbedding x) =
+      P'.completionIntegersEmbedding
+        (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+          (integers_restrictConstants (k := k) P')) x) :=
+  RingHom.congr_fun (completionIntegersEmbedding_restrictConstants P') x
 
 end RestrictConstants
 

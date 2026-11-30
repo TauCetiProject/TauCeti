@@ -391,7 +391,7 @@ theorem length_quotient_differentIdeal_completionIntegers_eq (P' : Place k' F') 
               (integralClosure (P'.restrict k F).integers F'))) := by
   let _ := (P'.restrict k F).completionIntegersExtensionAlgebra P' rfl
   rw [(P'.restrict k F).length_quotient_differentIdeal_completionIntegers P' rfl,
-    length_localized_quotient_differentIdeal P']
+    length_localizedModule_quotient_differentIdeal P']
 
 /-- Completion preserves the length of the local-model complementary-module quotient `C / 𝒪'_P`
 once localized at the centre of `P'`. -/
@@ -416,7 +416,7 @@ theorem length_traceDual_completionIntegers_quotient_eq (P' : Place k' F') :
   let _ := (P'.restrict k F).completionExtensionAlgebra P' rfl
   let _ := (P'.restrict k F).completionIntegersExtensionAlgebra P' rfl
   rw [(P'.restrict k F).length_traceDual_completionIntegers_quotient P' rfl,
-    length_localized_traceDual_quotient P']
+    length_localizedModule_traceDual_quotient P']
 
 /-- **Completed discriminant valuation formula**: `Ring.ord 𝒪̂_P (discr 𝒪̂_P b) = d · f`. -/
 theorem ord_discr_completionIntegers (P : Place k F) (P' : Place k' F')

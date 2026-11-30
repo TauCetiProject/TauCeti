@@ -46,8 +46,8 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 
 ## Main results
 
-* `WithVal.uniformContinuousConstSMul_of_isScalarTower`: a right-associative scalar action on `K`
-  acts uniformly continuously on `WithVal v`.
+* `WithVal.uniformContinuousConstSMul_of_isScalarTower`: under `IsScalarTower M K K`, each
+  map `x ↦ m • x` is uniformly continuous on `WithVal v` for fixed `m : M`.
 * `WithVal.uniformContinuous_congr`: the map
   `WithVal.congr v w σ : WithVal v ≃+* WithVal w` is uniformly continuous.
 * `Valuation.Completion.continuous_valued`: if every value of `v` is attained, the completed
@@ -106,8 +106,8 @@ namespace WithVal
 variable {K K' : Type*} [Ring K] [Ring K'] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation K Γ₀} {w : Valuation K' Γ₀}
 
-/-- Scalar multiplication by `M` on `WithVal v` is uniformly continuous whenever the action on `K`
-associates with multiplication (`IsScalarTower M K K`). -/
+/-- Under `IsScalarTower M K K`, each map `x ↦ m • x` on `WithVal v` is uniformly continuous
+for fixed `m : M` (`UniformContinuousConstSMul M (WithVal v)`). -/
 theorem uniformContinuousConstSMul_of_isScalarTower (M : Type*) [SMul M K] [IsScalarTower M K K]
     (v : Valuation K Γ₀) : UniformContinuousConstSMul M (WithVal v) := by
   refine ⟨fun m ↦ ?_⟩

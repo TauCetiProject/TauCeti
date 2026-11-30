@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.FieldTheory.FunctionField.ConstantField
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Constants
 import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 
 /-!
