@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Sets.Opens
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 
 /-!
@@ -27,20 +28,6 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory Set TopologicalSpace VectorBundleCore
-
-namespace TopologicalSpace.Opens
-
-variable {B : Type*} [TopologicalSpace B]
-
-/-- The inclusion of an open intersection into its first open set. -/
-abbrev infLELeftContinuousMap (U V : Opens B) : C(↥(U ⊓ V), U) :=
-  ContinuousMap.inclusion inter_subset_left
-
-/-- The inclusion of an open intersection into its second open set. -/
-abbrev infLERightContinuousMap (U V : Opens B) : C(↥(U ⊓ V), V) :=
-  ContinuousMap.inclusion inter_subset_right
-
-end TopologicalSpace.Opens
 
 namespace TauCeti.FiniteRankBundleCore
 
