@@ -16,10 +16,13 @@ This file develops general helpers and functorial transport for Mathlib's `Order
 * `Order.PFilter.exists_mem_lowerClosure_iff`, `Order.PFilter.exists_mem_le_of_isLowerSet`:
   meeting downward closures and localizing lower-set intersections below a condition in a filter.
 * `Order.PFilter.map`: push a filter forward along a monotone map by taking the upward closure of
-  its image.
+  its image, with identity and composition laws `Order.PFilter.map_id` and `Order.PFilter.map_map`.
 * `Order.PFilter.comap`: pull a filter back along a monotone map under nonemptiness and
-  downward-directedness of the preimage, with round-trip identities `Order.PFilter.map_comap` and
+  `Order.PFilter.PreimageDirected`, with round-trip identities `Order.PFilter.map_comap` and
   `Order.PFilter.comap_map`.
+* `Order.PFilter.restrictIic`, `Order.PFilter.extendIic`: restrict a filter containing `p₀` to
+  `Set.Iic p₀` and extend a filter on `Set.Iic p₀` back to `P`, with round-trip identities
+  `Order.PFilter.restrictIic_extendIic` and `Order.PFilter.extendIic_restrictIic`.
 * `OrderIso.mapPFilter`: the order isomorphism on `Order.PFilter` induced by an order isomorphism.
 -/
 
@@ -55,7 +58,7 @@ section MapComap
 variable {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
 
 /-- Push a filter forward along a monotone map by taking the upward closure of its image. -/
-def map (f : P →o Q) (G : PFilter P) : PFilter Q :=
+@[expose] def map (f : P →o Q) (G : PFilter P) : PFilter Q :=
   IsPFilter.toPFilter <| IsPFilter.of_def
     (F := (upperClosure (f '' (G : Set P)) : Set Q))
     (let ⟨p, hpG⟩ := G.nonempty; ⟨f p, subset_upperClosure (mem_image_of_mem f hpG)⟩)
@@ -77,6 +80,22 @@ theorem mem_map_iff (f : P →o Q) (G : PFilter P) (q : Q) :
   rw [← SetLike.mem_coe, coe_map, SetLike.mem_coe, mem_upperClosure]
   simp only [mem_image, exists_exists_and_eq_and, SetLike.mem_coe]
 
+/-- Pushing forward along the identity order homomorphism leaves a filter unchanged. -/
+@[simp]
+theorem map_id (G : PFilter P) : G.map OrderHom.id = G := by
+  refine SetLike.coe_injective <| Set.ext fun p ↦ ?_
+  simp only [SetLike.mem_coe, mem_map_iff, OrderHom.id_coe, id_eq]
+  exact ⟨fun ⟨q, hqG, hqp⟩ ↦ G.mem_of_le hqp hqG, fun hpG ↦ ⟨p, hpG, le_rfl⟩⟩
+
+/-- Pushing forward along a composition of order homomorphisms agrees with iterating `map`. -/
+@[simp]
+theorem map_map {R : Type w} [Preorder R] (f : Q →o R) (g : P →o Q) (G : PFilter P) :
+    (G.map g).map f = G.map (f.comp g) := by
+  refine SetLike.coe_injective <| Set.ext fun r ↦ ?_
+  simp only [SetLike.mem_coe, mem_map_iff, OrderHom.comp_coe, Function.comp_apply]
+  exact ⟨fun ⟨q, ⟨p, hpG, hgp⟩, hqr⟩ ↦ ⟨p, hpG, (f.monotone hgp).trans hqr⟩,
+    fun ⟨p, hpG, hfg⟩ ↦ ⟨g p, ⟨p, hpG, le_rfl⟩, hfg⟩⟩
+
 /-- An order embedding reflects membership in the pushed-forward filter `G.map f.toOrderHom`. -/
 theorem apply_mem_map_iff (f : P ↪o Q) (G : PFilter P) (p : P) :
     f p ∈ G.map f.toOrderHom ↔ p ∈ G :=
@@ -84,35 +103,39 @@ theorem apply_mem_map_iff (f : P ↪o Q) (G : PFilter P) (p : P) :
     G.mem_of_le (f.map_rel_iff.1 hrp) hrG,
     fun hpG ↦ (mem_map_iff _ _ _).2 ⟨p, hpG, le_rfl⟩⟩
 
+/-- The preimage of `H` under `f` is downward directed. -/
+@[expose] def PreimageDirected (H : PFilter Q) (f : P →o Q) : Prop :=
+  ∀ p₁ p₂, f p₁ ∈ H → f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂
+
 /-- Pull a filter back along a monotone map, given that its preimage is nonempty and downward
 directed. -/
 def comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
-    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) :
+    (hdir : H.PreimageDirected f) :
     PFilter P :=
   IsPFilter.toPFilter <| IsPFilter.of_def
     (F := f ⁻¹' (H : Set Q))
     hne
-    (fun p₁ hp₁ p₂ hp₂ ↦ hdir p₁ hp₁ p₂ hp₂)
+    (fun p₁ hp₁ p₂ hp₂ ↦ hdir p₁ p₂ hp₁ hp₂)
     (fun hle hp ↦ H.mem_of_le (f.monotone hle) hp)
 
 /-- The underlying set of `H.comap f hne hdir` is the preimage `f ⁻¹' H`. -/
 @[simp]
 theorem coe_comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
-    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) :
+    (hdir : H.PreimageDirected f) :
     (H.comap f hne hdir : Set P) = f ⁻¹' (H : Set Q) := by
   rfl
 
 /-- Membership in `H.comap f hne hdir`. -/
 @[simp]
 theorem mem_comap_iff (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
-    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) (p : P) :
+    (hdir : H.PreimageDirected f) (p : P) :
     p ∈ H.comap f hne hdir ↔ f p ∈ H := by
   rfl
 
 /-- Pulling back along `f` and pushing forward along `f` recovers `H` when every member of `H`
 lies above some `f p ∈ H`. -/
 theorem map_comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
-    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂)
+    (hdir : H.PreimageDirected f)
     (hloc : ∀ q ∈ H, ∃ p, f p ∈ H ∧ f p ≤ q) :
     (H.comap f hne hdir).map f = H := by
   ext q
@@ -125,14 +148,62 @@ theorem map_comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
 /-- Pushing forward along `f` and pulling back along `f` recovers `G` when `f` reflects membership
 in `G.map f`. -/
 theorem comap_map (f : P →o Q) (G : PFilter P) (hne : ∃ p, f p ∈ G.map f)
-    (hdir : ∀ p₁, f p₁ ∈ G.map f → ∀ p₂, f p₂ ∈ G.map f →
-      ∃ r, f r ∈ G.map f ∧ r ≤ p₁ ∧ r ≤ p₂)
+    (hdir : (G.map f).PreimageDirected f)
     (hpre : ∀ p, f p ∈ G.map f → p ∈ G) :
     (G.map f).comap f hne hdir = G := by
   ext p
   exact ⟨fun hp ↦ hpre p hp, fun hpG ↦ (mem_map_iff _ _ _).2 ⟨p, hpG, le_rfl⟩⟩
 
 end MapComap
+
+section Restriction
+
+variable {P : Type u} [Preorder P]
+
+/-- Restrict a filter `G` containing `p₀` to the sub-preorder `Set.Iic p₀`. -/
+def restrictIic {p₀ : P} (G : PFilter P) (hp₀ : p₀ ∈ G) : PFilter (Set.Iic p₀) :=
+  G.comap (OrderHom.Subtype.val (· ≤ p₀)) ⟨⟨p₀, le_rfl⟩, hp₀⟩ fun a b ha hb ↦ by
+    obtain ⟨r, hrG, hra, hrb⟩ := G.directed a.val ha b.val hb
+    exact ⟨⟨r, hra.trans a.property⟩, hrG, Subtype.coe_le_coe.1 hra, Subtype.coe_le_coe.1 hrb⟩
+
+/-- Membership in `G.restrictIic hp₀`. -/
+@[simp]
+theorem mem_restrictIic_iff {p₀ : P} (G : PFilter P) (hp₀ : p₀ ∈ G) (a : Set.Iic p₀) :
+    a ∈ G.restrictIic hp₀ ↔ a.val ∈ G :=
+  mem_comap_iff (OrderHom.Subtype.val (· ≤ p₀)) G _ _ a
+
+/-- Extend a filter on `Set.Iic p₀` to a filter on `P` containing `p₀`. -/
+def extendIic {p₀ : P} (H : PFilter (Set.Iic p₀)) : PFilter P :=
+  H.map (OrderHom.Subtype.val (· ≤ p₀))
+
+/-- Membership in `H.extendIic`. -/
+@[simp]
+theorem mem_extendIic_iff {p₀ : P} (H : PFilter (Set.Iic p₀)) (q : P) :
+    q ∈ H.extendIic ↔ ∃ a ∈ H, a.val ≤ q :=
+  mem_map_iff _ _ _
+
+/-- `p₀` belongs to `H.extendIic`. -/
+theorem mem_extendIic_self {p₀ : P} (H : PFilter (Set.Iic p₀)) :
+    p₀ ∈ H.extendIic :=
+  let ⟨a, haH⟩ := H.nonempty
+  (mem_extendIic_iff H p₀).2 ⟨a, haH, a.property⟩
+
+/-- Extending a filter on `Set.Iic p₀` to `P` and restricting back below `p₀` recovers `H`. -/
+theorem restrictIic_extendIic {p₀ : P} (H : PFilter (Set.Iic p₀)) :
+    H.extendIic.restrictIic H.mem_extendIic_self = H :=
+  comap_map (OrderHom.Subtype.val (· ≤ p₀)) H _ _ fun a ha ↦ by
+    obtain ⟨b, hbH, hba⟩ := (mem_extendIic_iff H a.val).1 ha
+    exact H.mem_of_le (Subtype.coe_le_coe.1 hba) hbH
+
+/-- Restricting a filter `G` containing `p₀` to `Set.Iic p₀` and extending back to `P` recovers
+`G`. -/
+theorem extendIic_restrictIic {p₀ : P} (G : PFilter P) (hp₀ : p₀ ∈ G) :
+    (G.restrictIic hp₀).extendIic = G :=
+  map_comap (OrderHom.Subtype.val (· ≤ p₀)) G _ _ fun q hqG ↦
+    let ⟨r, hrG, hrp₀, hrq⟩ := G.directed p₀ hp₀ q hqG
+    ⟨⟨r, hrp₀⟩, hrG, hrq⟩
+
+end Restriction
 
 end Order.PFilter
 
@@ -147,7 +218,7 @@ private theorem mem_map_orderIso (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
     fun hqG ↦ (Order.PFilter.mem_map_iff _ _ _).2 ⟨e.symm q, hqG, (e.apply_symm_apply q).le⟩⟩
 
 /-- Transport an order filter along an order isomorphism. -/
-def mapPFilter (e : P ≃o Q) : Order.PFilter P ≃o Order.PFilter Q where
+@[expose] def mapPFilter (e : P ≃o Q) : Order.PFilter P ≃o Order.PFilter Q where
   toFun G := G.map e.toOrderEmbedding.toOrderHom
   invFun H := H.map e.symm.toOrderEmbedding.toOrderHom
   left_inv G := SetLike.coe_injective <| Set.ext fun p ↦ by
@@ -174,9 +245,7 @@ theorem mem_mapPFilter_iff (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
 theorem coe_mapPFilter (e : P ≃o Q) (G : Order.PFilter P) :
     (e.mapPFilter G : Set Q) = e '' (G : Set P) := by
   ext q
-  rw [SetLike.mem_coe, mem_mapPFilter_iff]
-  exact ⟨fun h ↦ ⟨e.symm q, h, e.apply_symm_apply q⟩,
-    fun ⟨p, hpG, hpq⟩ ↦ hpq ▸ (e.symm_apply_apply p).symm ▸ hpG⟩
+  simp [← e.eq_symm_apply]
 
 /-- The inverse of `e.mapPFilter` is `e.symm.mapPFilter`. -/
 @[simp]
@@ -191,6 +260,7 @@ theorem mapPFilter_refl : (OrderIso.refl P).mapPFilter = OrderIso.refl (Order.PF
   simp
 
 /-- `mapPFilter` respects composition of order isomorphisms. -/
+@[simp]
 theorem mapPFilter_trans (e₁ : P ≃o Q) (e₂ : Q ≃o R) :
     (e₁.trans e₂).mapPFilter = e₁.mapPFilter.trans e₂.mapPFilter := by
   ext G r

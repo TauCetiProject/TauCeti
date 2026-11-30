@@ -254,15 +254,16 @@ theorem genericFor_image_iff_of_coe_eq_preimage {Q : Type*} [Preorder Q]
     (h : (G : Set P) = f ⁻¹' (H : Set Q)) :
     GenericFor (Set.image f '' 𝒟) H ↔ GenericFor 𝒟 G := by
   simp only [genericFor_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-  refine forall₂_congr fun D _ ↦ ⟨fun ⟨q, hqH, p, hpD, hpq⟩ ↦ ?_, fun ⟨p, hpG, hpD⟩ ↦ ?_⟩
-  · exact ⟨p, (Set.ext_iff.1 h p).2 (show f p ∈ (H : Set Q) from hpq.symm ▸ hqH), hpD⟩
-  · exact ⟨f p, (Set.ext_iff.1 h p).1 hpG, p, hpD, rfl⟩
+  refine forall₂_congr fun D _ ↦
+    ⟨?_, fun ⟨p, hpG, hpD⟩ ↦ ⟨f p, (Set.ext_iff.1 h p).1 hpG, p, hpD, rfl⟩⟩
+  rintro ⟨_, hqH, p, hpD, rfl⟩
+  exact ⟨p, (Set.ext_iff.1 h p).2 hqH, hpD⟩
 
 /-- Transport of `GenericFor` along `Order.PFilter.comap`: a pulled-back filter `H.comap f` is
 `𝒟`-generic iff `H` is generic for `Set.image f '' 𝒟`. -/
 theorem genericFor_comap_iff {Q : Type*} [Preorder Q] (f : P →o Q)
     (𝒟 : Set (Set P)) (H : Order.PFilter Q) (hne : ∃ p, f p ∈ H)
-    (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) :
+    (hdir : H.PreimageDirected f) :
     GenericFor 𝒟 (H.comap f hne hdir) ↔ GenericFor (Set.image f '' 𝒟) H :=
   (genericFor_image_iff_of_coe_eq_preimage (H.coe_comap f hne hdir)).symm
 
