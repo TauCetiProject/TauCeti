@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
 
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -71,6 +72,8 @@ points where `f` is continuous. Such a `τ` exists for every nondegenerate `B`
   `f̂̂ (x) = f (-τ x)`, with the symmetric and alternating cases `..._of_isSymm`, `..._of_isAlt`.
 * `LinearMap.BilinForm.selfDualMeasure_eq_zero_iff`: the self-dual measure vanishes exactly for
   degenerate forms.
+* `LinearMap.BilinForm.integrable_selfDualMeasure`: Schwartz functions are integrable for every
+  self-dual measure.
 * `LinearMap.BilinForm.exists_fourierIntegral_selfDualMeasure_eq`: in suitable Euclidean
   coordinates the transform is a multiple of Mathlib's `𝓕`.
 * `LinearMap.BilinForm.eq_selfDualMeasure`: a Haar measure satisfying inversion for one function
@@ -305,6 +308,16 @@ theorem selfDualMeasure_eq_zero_iff {B : BilinForm ℝ V} :
   rw [selfDualMeasure, hdet]
   simp
 
+/-- **Schwartz functions are integrable for every self-dual measure**; for a degenerate form the
+self-dual measure is zero (`selfDualMeasure_eq_zero_iff`). -/
+theorem integrable_selfDualMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : BilinForm ℝ V) (g : 𝓢(V, G)) : Integrable g B.selfDualMeasure := by
+  by_cases hB : B.Nondegenerate
+  · have := isAddHaarMeasure_selfDualMeasure hB
+    exact g.integrable
+  rw [selfDualMeasure_eq_zero_iff.2 hB]
+  exact integrable_zero_measure
+
 /-- The transform for `(x, y) ↦ referenceForm V (A x) y` and `|det A| ^ (1 / 2)` times the
 reference measure is `|det A| ^ (-1 / 2)` times the reference transform of `f ∘ A⁻¹`. -/
 private theorem fourierIntegral_smul_referenceMeasure_comp (A : V ≃ₗ[ℝ] V) (f : V → E) :
@@ -514,7 +527,8 @@ theorem exists_fourierIntegral_selfDualMeasure_eq (B : BilinForm ℝ V) :
   · refine ⟨(((NNReal.sqrt ‖LinearMap.det B.gramOperator‖₊ : ℝ)⁻¹ : ℝ) : ℂ),
       (gramEquiv hB).toContinuousLinearEquiv.trans toEuclidean, toEuclidean, fun f w ↦ ?_⟩
     rw [fourierIntegral_selfDualMeasure_eq hB]
-    rfl
+    simp only [Function.comp_def, ContinuousLinearEquiv.symm_trans_apply,
+      LinearEquiv.coe_toContinuousLinearEquiv_symm']
   refine ⟨0, toEuclidean, toEuclidean, fun f w ↦ ?_⟩
   rw [selfDualMeasure_eq_zero_iff.2 hB, zero_smul]
   simp [VectorFourier.fourierIntegral]
@@ -548,22 +562,6 @@ theorem fourierTransformCLM_fourierTransformCLM [CompleteSpace E] {B : BilinForm
     f.continuous.continuousAt
   rw [← coe_fourierTransformCLM hB]
   exact SchwartzMap.integrable _
-
-/-- A map `T` of Schwartz space whose square `T ∘ T` is composition with a continuous linear
-automorphism `ρ` of the domain is bijective. -/
-theorem _root_.SchwartzMap.bijective_of_apply_apply {W G : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [NormedAddCommGroup G] [NormedSpace ℂ G] {T : 𝓢(W, G) → 𝓢(W, G)}
-    (ρ : W ≃L[ℝ] W) (h : ∀ f, T (T f) = SchwartzMap.compCLMOfContinuousLinearEquiv ℂ ρ f) :
-    Function.Bijective T := by
-  refine ⟨fun f g hfg ↦ ?_, fun g ↦
-    ⟨T (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ ρ.symm g), ?_⟩⟩
-  · have hT := congrArg T hfg
-    rw [h, h] at hT
-    ext x
-    simpa using congrArg (fun φ : 𝓢(W, G) ↦ φ (ρ.symm x)) hT
-  · rw [h]
-    ext x
-    simp
 
 /-- **The transform for the self-dual measure is a linear bijection of Schwartz space.** -/
 theorem fourierTransformCLM_bijective [CompleteSpace E] {B : BilinForm ℝ V}

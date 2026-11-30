@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
@@ -31,9 +32,10 @@ self-dual measures `B₁.selfDualMeasure`, `B₂.selfDualMeasure`, the partial F
 The self-dual measure of `B₁.prod B₂` is the product of the self-dual measures
 (`LinearMap.BilinForm.selfDualMeasure_prod`), so by Fubini's theorem the Fourier transform for
 `B₁.prod B₂` of an integrable `f` is either composite of the two partial transforms, and these
-commute. If `B₂ (τ x) y = B₂ y x`, applying the partial transform in the second variable twice is
-`f ↦ f ∘ (1 × (-τ))` by Fourier inversion on the fibres, which is the identity when `B₂` is
-alternating. On Schwartz space the partial transforms are linear bijections; preservation of
+commute. If `B₂` is nondegenerate and `B₂ (τ x) y = B₂ y x`, applying the partial transform in the
+second variable twice is `f ↦ f ∘ (1 × (-τ))` by Fourier inversion on the fibres, which is the
+identity when `B₂` is alternating. On Schwartz space the partial transforms are linear maps, and
+they are bijections for nondegenerate forms and complete `F`; preservation of
 `𝓢(V₁ × V₂, F)` is transported from the Euclidean case `SchwartzMap.partialFourierSnd` along the
 coordinates of `LinearMap.BilinForm.exists_fourierIntegral_selfDualMeasure_eq`.
 
@@ -50,16 +52,14 @@ coordinates of `LinearMap.BilinForm.exists_fourierIntegral_selfDualMeasure_eq`.
   measure of `(x, y) ↦ f₁ x • f₂ y` is `(ξ, η) ↦ f̂₁ ξ • f̂₂ η`.
 * `LinearMap.BilinForm.selfDualMeasure_prod`: the self-dual measure of `B₁.prod B₂` is the product
   of the self-dual measures.
-* `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating `B₁.prod B₂`
-  is the product of the transposes of `B₁` and `B₂`, so it preserves both summands.
 * `LinearMap.BilinForm.partialFourierSnd_prod_smul`, `partialFourierFst_prod_smul`: a partial
   transform sends `f₁ ⊗ f₂` to the tensor product with the transformed factor.
 * `LinearMap.BilinForm.fourierIntegral_eq_partialFourierFst_partialFourierSnd`,
   `fourierIntegral_eq_partialFourierSnd_partialFourierFst`,
   `partialFourierFst_partialFourierSnd_comm`: Fubini for integrable functions.
-* `LinearMap.BilinForm.partialFourierSnd_partialFourierSnd`: `f ↦ f (x, -τ y)` for the square, with
-  the alternating case `partialFourierSnd_partialFourierSnd_of_isAlt`, and the same in the first
-  variable.
+* `LinearMap.BilinForm.partialFourierSnd_partialFourierSnd`: `f ↦ f (x, -τ y)` for the square, for
+  nondegenerate `B₂`, with the alternating case `partialFourierSnd_partialFourierSnd_of_isAlt`,
+  and the same in the first variable.
 * `LinearMap.BilinForm.schwartzPartialFourierSnd_schwartzPartialFourierSnd`,
   `schwartzPartialFourierSnd_bijective`,
   `fourierTransformCLM_prod_eq_schwartzPartialFourierFst_schwartzPartialFourierSnd`,
@@ -70,6 +70,7 @@ coordinates of `LinearMap.BilinForm.exists_fourierIntegral_selfDualMeasure_eq`.
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels and
   A. Fröhlich, eds., *Algebraic Number Theory* (1967), §2.2.
+* A. Weil, *Basic Number Theory*, Chapter VII, §2.
 -/
 
 public section
@@ -81,26 +82,6 @@ open scoped ENNReal NNReal SchwartzMap
 open LinearMap (BilinForm)
 
 namespace LinearMap.BilinForm
-
-/-! ### The transpose of a product form -/
-
-section Transpose
-
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-/-- **The transpose of an orthogonal sum preserves both summands**: if `τ₁`, `τ₂` are transposes
-of `B₁`, `B₂` (`B₁ (τ₁ x) y = B₁ y x`), the transpose of the left-separating form `B₁.prod B₂` is
-`Prod.map τ₁ τ₂`. -/
-theorem eq_prodMap_of_transpose {B₁ : BilinForm R M} {B₂ : BilinForm R N}
-    (hB : (B₁.prod B₂).SeparatingLeft) {τ : M × N → M × N} {τ₁ : M → M} {τ₂ : N → N}
-    (hτ : ∀ x y, B₁.prod B₂ (τ x) y = B₁.prod B₂ y x) (hτ₁ : ∀ x y, B₁ (τ₁ x) y = B₁ y x)
-    (hτ₂ : ∀ x y, B₂ (τ₂ x) y = B₂ y x) : τ = Prod.map τ₁ τ₂ := by
-  funext x
-  refine sub_eq_zero.1 (hB _ fun y ↦ ?_)
-  rw [LinearMap.map_sub₂, hτ, sub_eq_zero]
-  simp [hτ₁, hτ₂]
-
-end Transpose
 
 /-! ### The partial transform in the second variable -/
 
@@ -151,20 +132,22 @@ theorem partialFourierSnd_add (B : BilinForm ℝ V) {f g : X × V → F} {p : X 
 
 variable [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the second variable**: if `B (τ x) y = B y x`, the
-fibre `f (x, ·)` through `p = (x, η)` and its transform are integrable and the fibre is continuous
-at `-τ η`, then applying the partial transform twice gives `f (x, -τ η)`. -/
+/-- **Inversion for the partial transform in the second variable**: if `B` is nondegenerate,
+`B (τ x) y = B y x`, the fibre `f (x, ·)` through `p = (x, η)` and its transform are integrable
+and the fibre is continuous at `-τ η`, then applying the partial transform twice gives
+`f (x, -τ η)`. -/
 theorem partialFourierSnd_partialFourierSnd {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     {τ : V → V} (hτ : ∀ x y, B (τ x) y = B y x) {f : X × V → F} {p : X × V}
     (hf : Integrable (fun y ↦ f (p.1, y)) B.selfDualMeasure)
     (hf' : Integrable (VectorFourier.fourierIntegral 𝐞 B.selfDualMeasure B fun y ↦ f (p.1, y))
       B.selfDualMeasure)
     (hc : ContinuousAt (fun y ↦ f (p.1, y)) (-τ p.2)) :
-    B.partialFourierSnd (B.partialFourierSnd f) p = f (p.1, -τ p.2) :=
-  fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB hτ hf hf' hc
+    B.partialFourierSnd (B.partialFourierSnd f) p = f (p.1, -τ p.2) := by
+  simp only [partialFourierSnd_apply]
+  exact fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB hτ hf hf' hc
 
-/-- For an alternating `B`, applying the partial transform in the second variable twice is the
-identity at points where the fibre and its transform are integrable and the fibre is
+/-- For a nondegenerate alternating `B`, applying the partial transform in the second variable
+twice is the identity at points where the fibre and its transform are integrable and the fibre is
 continuous. -/
 theorem partialFourierSnd_partialFourierSnd_of_isAlt {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     (halt : B.IsAlt) {f : X × V → F} {p : X × V}
@@ -172,8 +155,9 @@ theorem partialFourierSnd_partialFourierSnd_of_isAlt {B : BilinForm ℝ V} (hB :
     (hf' : Integrable (VectorFourier.fourierIntegral 𝐞 B.selfDualMeasure B fun y ↦ f (p.1, y))
       B.selfDualMeasure)
     (hc : ContinuousAt (fun y ↦ f (p.1, y)) p.2) :
-    B.partialFourierSnd (B.partialFourierSnd f) p = f p :=
-  fourierIntegral_fourierIntegral_selfDualMeasure_of_isAlt hB halt hf hf' hc
+    B.partialFourierSnd (B.partialFourierSnd f) p = f p := by
+  simp only [partialFourierSnd_apply]
+  exact fourierIntegral_fourierIntegral_selfDualMeasure_of_isAlt hB halt hf hf' hc
 
 end Snd
 
@@ -225,25 +209,28 @@ fibres through `y` are integrable. -/
 theorem partialFourierFst_add (B : BilinForm ℝ V) {f g : V × Y → F} {p : V × Y}
     (hf : Integrable (fun x ↦ f (x, p.2)) B.selfDualMeasure)
     (hg : Integrable (fun x ↦ g (x, p.2)) B.selfDualMeasure) :
-    B.partialFourierFst (f + g) p = B.partialFourierFst f p + B.partialFourierFst g p :=
-  partialFourierSnd_add B (f := f ∘ Prod.swap) (g := g ∘ Prod.swap) (p := p.swap) hf hg
+    B.partialFourierFst (f + g) p = B.partialFourierFst f p + B.partialFourierFst g p := by
+  simp only [partialFourierFst_eq_partialFourierSnd_comp_swap, Function.comp_apply, Pi.add_comp]
+  exact partialFourierSnd_add B (p := p.swap) (by simpa using hf) (by simpa using hg)
 
 variable [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the first variable**: if `B (τ x) y = B y x`, the
-fibre `f (·, y)` through `p = (ξ, y)` and its transform are integrable and the fibre is continuous
-at `-τ ξ`, then applying the partial transform twice gives `f (-τ ξ, y)`. -/
+/-- **Inversion for the partial transform in the first variable**: if `B` is nondegenerate,
+`B (τ x) y = B y x`, the fibre `f (·, y)` through `p = (ξ, y)` and its transform are integrable
+and the fibre is continuous at `-τ ξ`, then applying the partial transform twice gives
+`f (-τ ξ, y)`. -/
 theorem partialFourierFst_partialFourierFst {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     {τ : V → V} (hτ : ∀ x y, B (τ x) y = B y x) {f : V × Y → F} {p : V × Y}
     (hf : Integrable (fun x ↦ f (x, p.2)) B.selfDualMeasure)
     (hf' : Integrable (VectorFourier.fourierIntegral 𝐞 B.selfDualMeasure B fun x ↦ f (x, p.2))
       B.selfDualMeasure)
     (hc : ContinuousAt (fun x ↦ f (x, p.2)) (-τ p.1)) :
-    B.partialFourierFst (B.partialFourierFst f) p = f (-τ p.1, p.2) :=
-  fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB hτ hf hf' hc
+    B.partialFourierFst (B.partialFourierFst f) p = f (-τ p.1, p.2) := by
+  simp only [partialFourierFst_apply]
+  exact fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB hτ hf hf' hc
 
-/-- For an alternating `B`, applying the partial transform in the first variable twice is the
-identity at points where the fibre and its transform are integrable and the fibre is
+/-- For a nondegenerate alternating `B`, applying the partial transform in the first variable
+twice is the identity at points where the fibre and its transform are integrable and the fibre is
 continuous. -/
 theorem partialFourierFst_partialFourierFst_of_isAlt {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     (halt : B.IsAlt) {f : V × Y → F} {p : V × Y}
@@ -251,8 +238,9 @@ theorem partialFourierFst_partialFourierFst_of_isAlt {B : BilinForm ℝ V} (hB :
     (hf' : Integrable (VectorFourier.fourierIntegral 𝐞 B.selfDualMeasure B fun x ↦ f (x, p.2))
       B.selfDualMeasure)
     (hc : ContinuousAt (fun x ↦ f (x, p.2)) p.1) :
-    B.partialFourierFst (B.partialFourierFst f) p = f p :=
-  fourierIntegral_fourierIntegral_selfDualMeasure_of_isAlt hB halt hf hf' hc
+    B.partialFourierFst (B.partialFourierFst f) p = f p := by
+  simp only [partialFourierFst_apply]
+  exact fourierIntegral_fourierIntegral_selfDualMeasure_of_isAlt hB halt hf hf' hc
 
 end Fst
 
@@ -265,6 +253,15 @@ variable {V₁ V₂ F : Type*}
   [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂] [MeasurableSpace V₂]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
+omit [FiniteDimensional ℝ V₁] [MeasurableSpace V₁] [FiniteDimensional ℝ V₂]
+  [MeasurableSpace V₂] in
+/-- The integrand of the transform for `B₁.prod B₂` splits as a product of characters. -/
+private theorem fourierIntegrand_prod (B₁ : BilinForm ℝ V₁) (B₂ : BilinForm ℝ V₂)
+    (f : V₁ × V₂ → F) (ξ : V₁ × V₂) (x : V₁) (y : V₂) :
+    (𝐞 (-B₁.prod B₂ (x, y) ξ) : ℂ) • f (x, y) =
+      (𝐞 (-B₁ x ξ.1) : ℂ) • (𝐞 (-B₂ y ξ.2) : ℂ) • f (x, y) := by
+  rw [prod_apply, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_smul]
+
 omit [FiniteDimensional ℝ V₁] [FiniteDimensional ℝ V₂] in
 /-- The transform for `B₁.prod B₂` and a product measure of `(x, y) ↦ f₁ x • f₂ y` is
 `(ξ, η) ↦ f̂₁ ξ • f̂₂ η`. -/
@@ -273,19 +270,13 @@ theorem fourierIntegral_prod_smul (μ₁ : Measure V₁) (μ₂ : Measure V₂) 
     VectorFourier.fourierIntegral 𝐞 (μ₁.prod μ₂) (B₁.prod B₂) (fun q ↦ f₁ q.1 • f₂ q.2) ξ =
       VectorFourier.fourierIntegral 𝐞 μ₁ B₁ f₁ ξ.1 •
         VectorFourier.fourierIntegral 𝐞 μ₂ B₂ f₂ ξ.2 := by
-  simp only [VectorFourier.fourierIntegral, Circle.smul_def, smul_eq_mul]
+  simp only [VectorFourier.fourierIntegral, Circle.smul_def]
   rw [← integral_prod_smul]
   congr 1
   ext q
-  rw [prod_apply, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_smul, smul_smul,
-    smul_smul, smul_smul]
-  ring_nf
-
-omit [MeasurableSpace V₁] in
-/-- A Schwartz function which does not vanish at the origin. -/
-private theorem exists_schwartz_apply_zero_ne_zero : ∃ g : 𝓢(V₁, ℂ), g 0 ≠ 0 :=
-  ⟨SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (toEuclidean : V₁ ≃L[ℝ] _)
-    (SchwartzMap.gaussian (b := π) (by simpa using Real.pi_pos)), by simp⟩
+  rw [fourierIntegrand_prod B₁ B₂ (fun q ↦ f₁ q.1 • f₂ q.2) ξ q.1 q.2]
+  simp only [smul_eq_mul]
+  module
 
 variable [BorelSpace V₁] [BorelSpace V₂]
 
@@ -296,8 +287,8 @@ private theorem selfDualMeasure_prod_of_nondegenerate {B₁ : BilinForm ℝ V₁
     (B₁.prod B₂).selfDualMeasure = B₁.selfDualMeasure.prod B₂.selfDualMeasure := by
   have := isAddHaarMeasure_selfDualMeasure hB₁
   have := isAddHaarMeasure_selfDualMeasure hB₂
-  obtain ⟨g₁, hg₁⟩ := exists_schwartz_apply_zero_ne_zero (V₁ := V₁)
-  obtain ⟨g₂, hg₂⟩ := exists_schwartz_apply_zero_ne_zero (V₁ := V₂)
+  obtain ⟨g₁, hg₁⟩ := SchwartzMap.exists_apply_zero_ne_zero V₁
+  obtain ⟨g₂, hg₂⟩ := SchwartzMap.exists_apply_zero_ne_zero V₂
   have hF : VectorFourier.fourierIntegral 𝐞 (B₁.selfDualMeasure.prod B₂.selfDualMeasure)
       (B₁.prod B₂) (fun q ↦ g₁ q.1 • g₂ q.2) =
       fun q ↦ fourierTransformCLM hB₁ g₁ q.1 • fourierTransformCLM hB₂ g₂ q.2 := by
@@ -329,15 +320,6 @@ theorem selfDualMeasure_prod (B₁ : BilinForm ℝ V₁) (B₂ : BilinForm ℝ V
       selfDualMeasure_eq_zero_iff.2 (by simp [hB₂])]
   rw [selfDualMeasure_eq_zero_iff.2 hB₁, Measure.zero_prod,
     selfDualMeasure_eq_zero_iff.2 (by simp [hB₁])]
-
-omit [FiniteDimensional ℝ V₁] [MeasurableSpace V₁] [BorelSpace V₁] [FiniteDimensional ℝ V₂]
-  [MeasurableSpace V₂] [BorelSpace V₂] in
-/-- The integrand of the transform for `B₁.prod B₂` splits as a product of characters. -/
-private theorem fourierIntegrand_prod (B₁ : BilinForm ℝ V₁) (B₂ : BilinForm ℝ V₂)
-    (f : V₁ × V₂ → F) (ξ : V₁ × V₂) (x : V₁) (y : V₂) :
-    (𝐞 (-B₁.prod B₂ (x, y) ξ) : ℂ) • f (x, y) =
-      (𝐞 (-B₁ x ξ.1) : ℂ) • (𝐞 (-B₂ y ξ.2) : ℂ) • f (x, y) := by
-  rw [prod_apply, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_smul]
 
 /-- **Fubini for partial Fourier transforms**: the transform for `B₁.prod B₂` and its self-dual
 measure of an integrable function is its partial transform in the second variable followed by
@@ -389,17 +371,6 @@ variable {V₁ V₂ F : Type*}
   [BorelSpace V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
   [MeasurableSpace V₂] [BorelSpace V₂] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- Schwartz functions are integrable for every self-dual measure; for a degenerate form it is
-zero. -/
-private theorem integrable_selfDualMeasure {V G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (B : BilinForm ℝ V) (g : 𝓢(V, G)) : Integrable g B.selfDualMeasure := by
-  by_cases hB : B.Nondegenerate
-  · have := isAddHaarMeasure_selfDualMeasure hB
-    exact g.integrable
-  rw [selfDualMeasure_eq_zero_iff.2 hB]
-  exact integrable_zero_measure
-
 omit [FiniteDimensional ℝ V₁] [MeasurableSpace V₁] [BorelSpace V₁] in
 /-- The fibres `y ↦ f (x, y)` of a Schwartz function are integrable for the self-dual measure. -/
 private theorem integrable_fibre (B₂ : BilinForm ℝ V₂) (f : 𝓢(V₁ × V₂, F)) (x : V₁) :
@@ -434,11 +405,21 @@ private theorem exists_schwartz_eq_partialFourierSnd (B₂ : BilinForm ℝ V₂)
   let Ψ : (V₁ × V₂) ≃L[ℝ] WithLp 2 (V₁ × EuclideanSpace ℝ (Fin (Module.finrank ℝ V₂))) :=
     ((ContinuousLinearEquiv.refl ℝ V₁).prodCongr M).trans
       (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).symm
+  -- `Φ` is `L⁻¹` on the second coordinate and `Ψ` is `M` there, so the fibre of `f ∘ Φ` through
+  -- `x` is `f (x, ·) ∘ L⁻¹`, and the Euclidean partial transform of `f ∘ Φ` at `Ψ (x, η)` is
+  -- `𝓕 (f (x, ·) ∘ L⁻¹) (M η)`, the self-dual transform of the fibre up to `c`.
+  have hΦ (x : V₁) (v : EuclideanSpace ℝ (Fin (Module.finrank ℝ V₂))) :
+      Φ (WithLp.toLp 2 (x, v)) = (x, L.symm v) := by
+    simp [Φ]
+  have hΨ (q : V₁ × V₂) : Ψ q = WithLp.toLp 2 (q.1, M q.2) := by
+    simp [Ψ]
   refine ⟨c • SchwartzMap.compCLMOfContinuousLinearEquiv ℂ Ψ
     (SchwartzMap.partialFourierSnd (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ Φ f)), ?_⟩
   ext p
   rw [partialFourierSnd_apply, h]
-  simp [Φ, Ψ, Real.partialFourierSnd_apply, Function.comp_def]
+  simp only [_root_.smul_apply, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+    Function.comp_apply, hΨ, SchwartzMap.coe_partialFourierSnd, Real.partialFourierSnd_apply, hΦ,
+    WithLp.toLp_fst, WithLp.toLp_snd, Function.comp_def]
 
 /-- **The partial Fourier transform in the second variable preserves Schwartz space**:
 `f ↦ ((x, η) ↦ ∫ 𝐞 (-B₂ y η) f (x, y) dy)` as a linear map of `𝓢(V₁ × V₂, F)`
@@ -492,8 +473,8 @@ theorem coe_schwartzPartialFourierFst (B₁ : BilinForm ℝ V₁) (f : 𝓢(V₁
 variable [CompleteSpace F]
 
 omit [MeasurableSpace V₁] [BorelSpace V₁] in
-/-- **Inversion for the partial transform in the second variable on Schwartz space**:
-if `B₂ (τ x) y = B₂ y x`, applying it twice is `f ↦ ((x, y) ↦ f (x, -τ y))`. -/
+/-- **Inversion for the partial transform in the second variable on Schwartz space**: if `B₂` is
+nondegenerate and `B₂ (τ x) y = B₂ y x`, applying it twice is `f ↦ ((x, y) ↦ f (x, -τ y))`. -/
 theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd {B₂ : BilinForm ℝ V₂}
     (hB₂ : B₂.Nondegenerate) {τ : V₂ → V₂} (hτ : ∀ x y, B₂ (τ x) y = B₂ y x)
     (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
@@ -504,8 +485,8 @@ theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd {B₂ : BilinForm �
     (f.continuous.comp (Continuous.prodMk_right p.1)).continuousAt
 
 omit [MeasurableSpace V₁] [BorelSpace V₁] in
-/-- For an alternating `B₂`, applying the partial transform in the second variable twice is the
-identity on Schwartz space. -/
+/-- For a nondegenerate alternating `B₂`, applying the partial transform in the second variable
+twice is the identity on Schwartz space. -/
 theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd_of_isAlt {B₂ : BilinForm ℝ V₂}
     (hB₂ : B₂.Nondegenerate) (halt : B₂.IsAlt) (f : 𝓢(V₁ × V₂, F)) :
     B₂.schwartzPartialFourierSnd (B₂.schwartzPartialFourierSnd f) = f := by
@@ -514,8 +495,8 @@ theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd_of_isAlt {B₂ : Bil
     (fun x y ↦ by rw [LinearMap.map_neg₂, halt.neg_eq]), neg_neg]
 
 omit [MeasurableSpace V₁] [BorelSpace V₁] in
-/-- For complete `F`, the partial transform in the second variable is a bijection of Schwartz
-space. -/
+/-- For nondegenerate `B₂` and complete `F`, the partial transform in the second variable is a
+bijection of Schwartz space. -/
 theorem schwartzPartialFourierSnd_bijective {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
     Function.Bijective (B₂.schwartzPartialFourierSnd (V₁ := V₁) (F := F)) := by
   obtain ⟨τ, hτ⟩ := exists_transpose hB₂
@@ -526,8 +507,8 @@ theorem schwartzPartialFourierSnd_bijective {B₂ : BilinForm ℝ V₂} (hB₂ :
   simp
 
 omit [MeasurableSpace V₂] [BorelSpace V₂] in
-/-- **Inversion for the partial transform in the first variable on Schwartz space**:
-if `B₁ (τ x) y = B₁ y x`, applying it twice is `f ↦ ((x, y) ↦ f (-τ x, y))`. -/
+/-- **Inversion for the partial transform in the first variable on Schwartz space**: if `B₁` is
+nondegenerate and `B₁ (τ x) y = B₁ y x`, applying it twice is `f ↦ ((x, y) ↦ f (-τ x, y))`. -/
 theorem schwartzPartialFourierFst_schwartzPartialFourierFst {B₁ : BilinForm ℝ V₁}
     (hB₁ : B₁.Nondegenerate) {τ : V₁ → V₁} (hτ : ∀ x y, B₁ (τ x) y = B₁ y x)
     (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
@@ -542,8 +523,8 @@ theorem schwartzPartialFourierFst_schwartzPartialFourierFst {B₁ : BilinForm �
     (f.continuous.comp (Continuous.prodMk_left p.2)).continuousAt
 
 omit [MeasurableSpace V₂] [BorelSpace V₂] in
-/-- For an alternating `B₁`, applying the partial transform in the first variable twice is the
-identity on Schwartz space. -/
+/-- For a nondegenerate alternating `B₁`, applying the partial transform in the first variable
+twice is the identity on Schwartz space. -/
 theorem schwartzPartialFourierFst_schwartzPartialFourierFst_of_isAlt {B₁ : BilinForm ℝ V₁}
     (hB₁ : B₁.Nondegenerate) (halt : B₁.IsAlt) (f : 𝓢(V₁ × V₂, F)) :
     B₁.schwartzPartialFourierFst (B₁.schwartzPartialFourierFst f) = f := by
@@ -552,8 +533,8 @@ theorem schwartzPartialFourierFst_schwartzPartialFourierFst_of_isAlt {B₁ : Bil
     (fun x y ↦ by rw [LinearMap.map_neg₂, halt.neg_eq]), neg_neg]
 
 omit [MeasurableSpace V₂] [BorelSpace V₂] in
-/-- For complete `F`, the partial transform in the first variable is a bijection of Schwartz
-space. -/
+/-- For nondegenerate `B₁` and complete `F`, the partial transform in the first variable is a
+bijection of Schwartz space. -/
 theorem schwartzPartialFourierFst_bijective {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
     Function.Bijective (B₁.schwartzPartialFourierFst (V₂ := V₂) (F := F)) := by
   obtain ⟨τ, hτ⟩ := exists_transpose hB₁
