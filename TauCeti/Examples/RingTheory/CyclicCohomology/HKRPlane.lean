@@ -36,11 +36,8 @@ theorem antisymmetrizedChain_xy :
       tensor k (MvPolynomial (Fin 2) k) 2 ![1, X 0, X 1] -
         tensor k (MvPolynomial (Fin 2) k) 2 ![1, X 1, X 0] := by
   have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
-  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide), Equiv.Perm.sign_one,
-    Equiv.Perm.sign_swap (by decide), one_smul, Units.neg_smul, one_smul, ← sub_eq_add_neg]
-  congr 2
-  funext i
-  fin_cases i <;> rfl
+  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide)]
+  simp [sub_eq_add_neg]
 
 /-- `ε_2 (dx ∧ dy)` is the class of `1 ⊗ x ⊗ y - 1 ⊗ y ⊗ x`. -/
 theorem hkrAntisymmetrization_dx_dy :
@@ -66,10 +63,8 @@ theorem hkrAntisymmetrization_dx_dy_ne_zero (h : (2 : k) ≠ 0) :
   have hπ := congrArg (KaehlerDifferential.polyvectorPairing k (MvPolynomial (Fin 2) k) 2
     (exteriorPower.ιMulti _ 2 ![pderiv 0, pderiv 1]))
     (congrArg (hkrHomologyProjection k (MvPolynomial (Fin 2) k) 2) h0)
-  rw [hkrHomologyProjection_hkrAntisymmetrization, map_zero, map_nsmul,
-    polyvectorPairing_pderiv_dx_dy, map_zero, Nat.factorial_two, nsmul_eq_mul, mul_one,
-    Nat.cast_ofNat, show (2 : MvPolynomial (Fin 2) k) = C 2 from (map_ofNat C 2).symm,
-    C_eq_zero] at hπ
-  exact h hπ
+  rw [hkrHomologyProjection_hkrAntisymmetrization, map_nsmul, polyvectorPairing_pderiv_dx_dy]
+    at hπ
+  exact h (by simpa [Nat.factorial, map_ofNat] using congrArg constantCoeff hπ)
 
 end TauCeti.Examples.HKRPlane
