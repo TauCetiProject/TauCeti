@@ -451,7 +451,8 @@ theorem MemSobolev.fourierMultiplierCLM_ofReal_of_norm_iteratedFDeriv_le_one_add
     _ ≤ _ := by
         gcongr
         simpa [add_comm, one_div] using
-          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one hξ (neg_nonpos.2 (Nat.cast_nonneg k))
+          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one (norm_ne_zero_iff.2 hξ)
+            (neg_nonpos.2 (Nat.cast_nonneg k))
 
 /-- For `1 < p < ∞`, `H^{s,p}` is contained in `H^{s',p}` whenever `s' ≤ s`. For `p = 2` this is
 `MemSobolev.mono`. -/
