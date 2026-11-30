@@ -116,16 +116,6 @@ private theorem exists_coefficientDifferential_eq {u : P →₀ loopChainAlgebra
     (by rw [map_zero, linearCombination_pathFromChainAugmentationHom, hε, map_zero])
   exact ⟨v, (LinearMap.congr_fun M.cocycle.coefficientDifferential_isDGRightModule v).trans hv⟩
 
-/-- The component of total degree `q + 1` of a twisted boundary `D v` is the twisted boundary of
-the component of degree `q` of `v`. -/
-private theorem coefficientDifferential_decompose (v : P →₀ loopChainAlgebra B b R) (q : ℤ) :
-    M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule
-        (DirectSum.decompose 𝒢 v q) =
-      DirectSum.decompose 𝒢
-        (M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule v)
-        (q + 1) :=
-  (M.cocycle.isHomogeneous_coefficientDifferential _).map_decompose q v
-
 /-- **A twisted cycle of degree `0` with augmentation `1`**: the twisted homology in degree `0`
 reaches every element of `R`. -/
 private theorem exists_coefficientDifferential_eq_zero_and_augmentation_eq_one :
@@ -145,36 +135,14 @@ private theorem exists_coefficientDifferential_eq_zero_and_augmentation_eq_one :
   -- Its component of degree `0` has the same augmentation, since the others have augmentation
   -- zero.
   refine ⟨DirectSum.decompose 𝒢 u 0, SetLike.coe_mem _, ?_, ?_⟩
-  · rw [coefficientDifferential_decompose, hu, DirectSum.decompose_zero, DirectSum.zero_apply,
-      ZeroMemClass.coe_zero]
+  · rw [M.cocycle.coefficientDifferential_decompose, hu, DirectSum.decompose_zero,
+      DirectSum.zero_apply, ZeroMemClass.coe_zero]
   · have hsum := congrArg (fun v ↦ aug v) (DirectSum.sum_support_decompose 𝒢 u)
     simp only [map_sum] at hsum
     rw [Finset.sum_eq_single 0 (fun q _ hq ↦ augmentation_eq_zero M hq (SetLike.coe_mem _))
       (fun h ↦ by rw [DFinsupp.notMem_support_iff.1 h, ZeroMemClass.coe_zero, map_zero,
         map_zero])] at hsum
     exact hsum.trans ((Bimodule.of _).injective hw)
-
-/-- A term of `𝒦` is a cycle exactly when its vector is a twisted cycle. -/
-private theorem d_eq_zero_iff (q : ℤ) (x : (𝒦).X q) :
-    ((𝒦).d q (q + 1)).hom x = 0 ↔
-      M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule
-        (𝒦e q x) = 0 := by
-  rw [← M.cocycle.coefficientCochainComplexXEquiv_d, ← ZeroMemClass.coe_zero (𝒢 (q + 1)),
-    ← (𝒦e (q + 1)).map_zero, Subtype.coe_inj, (𝒦e (q + 1)).injective.eq_iff]
-
-/-- A term `x` of degree `q'` of `𝒦` is a boundary as soon as its vector is a twisted boundary
-`D v` of any vector `v`. -/
-private theorem mem_range_d_of_coefficientDifferential_eq {q q' : ℤ} (hq : q + 1 = q')
-    (x : (𝒦).X q') {v : P →₀ loopChainAlgebra B b R}
-    (hv : M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule v =
-      𝒦e q' x) :
-    x ∈ LinearMap.range ((𝒦).d q q').hom := by
-  subst hq
-  exact ⟨(𝒦e q).symm ⟨_, SetLike.coe_mem (DirectSum.decompose 𝒢 v q)⟩, (𝒦e (q + 1)).injective <|
-    Subtype.ext <| by
-      rw [M.cocycle.coefficientCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
-        coefficientDifferential_decompose, hv, DirectSum.decompose_of_mem_same _
-          (SetLike.coe_mem _)]⟩
 
 /-- **The twisted homology with coefficients in the loop chains vanishes outside degree `0`.** For
 a Brown model `M` of the chains on the based path space of `B`, the twisted complex with
@@ -188,10 +156,12 @@ theorem isZero_coefficientCochainComplex_loopChain_homology {q : ℤ} (hq : q �
   rw [← HomologicalComplex.exactAt_iff_isZero_homology,
     (𝒦).exactAt_iff_range_eq_ker (i := p) (k := p + 1 + 1) (by simp) (by simp)]
   refine le_antisymm ((𝒦).range_d_le_ker_d _ _ _) fun x hx ↦ ?_
-  have hx' := (d_eq_zero_iff M (p + 1) x).1 (LinearMap.mem_ker.1 hx)
+  have hx' := (M.cocycle.coefficientCochainComplex_d_eq_zero_iff
+    (loopChain_isDGAlgebra B b R).isDGRightModule rfl x).1 (LinearMap.mem_ker.1 hx)
   obtain ⟨v, hv⟩ := exists_coefficientDifferential_eq M hx'
     (augmentation_eq_zero M hq (SetLike.coe_mem _))
-  exact mem_range_d_of_coefficientDifferential_eq M rfl x hv
+  exact M.cocycle.mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq
+    (loopChain_isDGAlgebra B b R).isDGRightModule rfl x hv
 
 /-- The augmentation of the vector of a degree-`0` cycle of `𝒦`. -/
 private def kerAugmentation : LinearMap.ker ((𝒦).d 0 1).hom →ₗ[R] R :=
@@ -207,7 +177,9 @@ private theorem kerAugmentation_apply (z : LinearMap.ker ((𝒦).d 0 1).hom) :
 private theorem kerAugmentation_surjective : Function.Surjective (kerAugmentation M) := by
   obtain ⟨u, hu, hdu, hεu⟩ := exists_coefficientDifferential_eq_zero_and_augmentation_eq_one M
   have hz : (𝒦e 0).symm ⟨u, hu⟩ ∈ LinearMap.ker ((𝒦).d 0 1).hom :=
-    LinearMap.mem_ker.2 ((d_eq_zero_iff M 0 _).2 (by rwa [LinearEquiv.apply_symm_apply]))
+    LinearMap.mem_ker.2 ((M.cocycle.coefficientCochainComplex_d_eq_zero_iff
+      (loopChain_isDGAlgebra B b R).isDGRightModule rfl _).2
+      (by rwa [LinearEquiv.apply_symm_apply]))
   refine fun r ↦ ⟨r • ⟨_, hz⟩, ?_⟩
   rw [map_smul, kerAugmentation_apply, LinearEquiv.apply_symm_apply, hεu, smul_eq_mul, mul_one]
 
@@ -218,8 +190,11 @@ private theorem kerAugmentation_eq_zero_iff (z : LinearMap.ker ((𝒦).d 0 1).ho
   constructor
   · intro hε
     obtain ⟨v, hv⟩ := exists_coefficientDifferential_eq M
-      ((d_eq_zero_iff M 0 z).1 (LinearMap.mem_ker.1 z.property)) hε
-    exact mem_range_d_of_coefficientDifferential_eq M (by norm_num) (z : (𝒦).X 0) hv
+      ((M.cocycle.coefficientCochainComplex_d_eq_zero_iff
+        (loopChain_isDGAlgebra B b R).isDGRightModule (zero_add 1) z).1
+        (LinearMap.mem_ker.1 z.property)) hε
+    exact M.cocycle.mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq
+      (loopChain_isDGAlgebra B b R).isDGRightModule (by norm_num) (z : (𝒦).X 0) hv
   · rintro ⟨y, hy⟩
     rw [← hy]
     -- `coefficientCochainComplexXEquiv_d` is stated for the differential into degree `-1 + 1`,

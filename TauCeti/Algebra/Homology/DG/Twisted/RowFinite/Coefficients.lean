@@ -383,6 +383,34 @@ theorem coefficientCochainComplexXEquiv_d (n : ℤ) (x : (m.coefficientCochainCo
       m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM n x) :=
   gradedCochainComplexXEquiv_d n x
 
+/-- Under `coefficientCochainComplexXEquiv`, `x` is a cocycle of the coefficient complex exactly
+when its coefficient vector is a cycle of the coefficient differential. -/
+theorem coefficientCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
+    (x : (m.coefficientCochainComplex hM).X p) :
+    ((m.coefficientCochainComplex hM).d p q).hom x = 0 ↔
+      m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM p x) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hpq x
+
+/-- The component of total degree `q + 1` of a coefficient boundary `D v` is the coefficient
+boundary of the component of total degree `q` of `v`. -/
+theorem coefficientDifferential_decompose (v : P →₀ M) (q : ℤ) :
+    m.coefficientDifferential hM (decompose (rowFiniteTotalGrading ℳ ind) v q) =
+      decompose (rowFiniteTotalGrading ℳ ind) (m.coefficientDifferential hM v) (q + 1) :=
+  (m.isHomogeneous_coefficientDifferential hM).map_decompose q v
+
+/-- A term `x` of degree `q` of the coefficient complex is a boundary as soon as its coefficient
+vector is a coefficient boundary `D v` of any vector `v`, homogeneous or not. -/
+theorem mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq {p q : ℤ}
+    (hpq : p + 1 = q) (x : (m.coefficientCochainComplex hM).X q) {v : P →₀ M}
+    (hv : m.coefficientDifferential hM v = m.coefficientCochainComplexXEquiv hM q x) :
+    x ∈ LinearMap.range ((m.coefficientCochainComplex hM).d p q).hom := by
+  subst hpq
+  refine ⟨(m.coefficientCochainComplexXEquiv hM p).symm
+    ⟨_, SetLike.coe_mem (decompose (rowFiniteTotalGrading ℳ ind) v p)⟩,
+    (m.coefficientCochainComplexXEquiv hM (p + 1)).injective (Subtype.ext ?_)⟩
+  rw [m.coefficientCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
+    m.coefficientDifferential_decompose, hv, decompose_of_mem_same _ (SetLike.coe_mem _)]
+
 section CoefficientMap
 
 variable {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
