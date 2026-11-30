@@ -37,7 +37,6 @@ comparison with `gaussPoint zero_lt_one le_rfl` is in
   in terms of `unitGaussValuation`, `MvPowerSeries.gaussNorm`, and the Gauss norm on
   `restrictedMvPowerSeriesGaussEquiv`.
 * `TauCeti.ValuationSpectrum.supp_unitGaussPoint`: the support of `unitGaussPoint n K` is trivial.
-* `TauCeti.ValuationSpectrum.isRankLeOne_unitGaussPoint`: `unitGaussPoint n K` has rank at most one.
 * `TauCeti.ValuationSpectrum.isUnitGaussPoint_iff_eq_unitGaussPoint`: `unitGaussPoint n K` is the
   unique point satisfying `IsUnitGaussPoint`.
 * `TauCeti.ValuationSpectrum.unitGaussPoint_ne_classicalPoint` and
@@ -155,15 +154,6 @@ theorem supp_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametric
     (unitGaussPoint n K).val.supp = ⊥ := by
   ext f
   rw [mem_supp_iff, unitGaussPoint_vle_zero_iff, Ideal.mem_bot]
-
-/-- **The unit Gauss point has rank at most one**: it compares series by the `ℝ≥0`-valued unit
-Gauss valuation. -/
-@[simp]
-theorem isRankLeOne_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
-    @ValuativeRel.IsRankLeOne _ _ (unitGaussPoint n K).val.toValuativeRel :=
-  let _ := (unitGaussPoint n K).val.toValuativeRel
-  have : (unitGaussValuation n K).Compatible := ⟨unitGaussPoint_vle_iff n⟩
-  ValuativeRel.IsRankLeOne.of_compatible_mulArchimedean (unitGaussValuation n K)
 
 /-- `unitGaussPoint n K` satisfies `IsUnitGaussPoint`. -/
 theorem isUnitGaussPoint_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
