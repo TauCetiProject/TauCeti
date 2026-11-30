@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
-import Mathlib.NumberTheory.DirichletCharacter.Bounds
 
 /-!
 # Primitive character sums and the Chebyshev function in a progression
 
-Character orthogonality expresses `ψ(x; q, a)` as an average of twisted von Mangoldt sums.
-Replacing each character by its primitive source incurs an error only at powers of primes
-dividing the ambient modulus. A bound on the sum of the primitive errors suffices; no uniform
-pointwise bound is needed. This is the orthogonality step of the prime number theorem in
-Linnik's range; see Iwaniec–Kowalski, *Analytic Number Theory*, Chapter 18.
+For a reduced residue class `a`, character orthogonality expresses `ψ(x; q, a)` as an average
+of twisted von Mangoldt sums. Replacing each character by its primitive source incurs an error
+only at powers of primes dividing the ambient modulus. A bound on the sum of the primitive errors
+suffices; no uniform pointwise bound is needed. This is the orthogonality step of the prime
+number theorem in Linnik's range; see Iwaniec–Kowalski, *Analytic Number Theory*, Chapter 18.
+The model with a single exceptional term `-x ^ β / β` at a real character follows Gallagher's
+relative estimate, P. X. Gallagher, *A large sieve density estimate near σ = 1*, Invent. Math.
+11 (1970), 329–339.
 -/
 
 public section
@@ -62,8 +64,8 @@ theorem psiAP_eq_sum_char {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a) (x :
       conj (χ a) * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) := by
   have hinv (χ : DirichletCharacter ℂ q) : χ a⁻¹ = conj (χ a) := by
     obtain ⟨u, rfl⟩ := ha
-    rw [← Complex.inv_eq_conj (χ.unit_norm_eq_one u), ← MulChar.inv_apply_eq_inv',
-      MulChar.inv_apply, Ring.inverse_unit, ZMod.inv_coe_unit]
+    simpa only [MulChar.inv_apply, Ring.inverse_unit, ZMod.inv_coe_unit, starRingEnd_apply] using
+      (MulChar.star_apply' χ (u : ZMod q)).symm
   rw [psiAP_eq_sum_residueClass]
   push_cast
   simp_rw [vonMangoldt.residueClass_apply ha, hinv, mul_sum, mul_assoc]
@@ -72,7 +74,7 @@ theorem psiAP_eq_sum_char {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a) (x :
 /-- The error in a progression is at most the mean of the primitive-character errors plus
 the contribution of powers of primes dividing the modulus. The primitive models `M` are weighted
 by the characters at the ambient level, not their primitive sources. -/
-theorem norm_psiAP_sub_of_primitiveCharacter_errors {q : ℕ} [NeZero q] (a : ZMod q) (x : ℝ)
+theorem norm_psiAP_sub_le_mean_primitiveCharacter_error_add {q : ℕ} [NeZero q] (a : ZMod q) (x : ℝ)
     (M : DirichletCharacter ℂ q → ℂ) :
     ‖(psiAP q a x : ℂ) - (q.totient : ℂ)⁻¹ * ∑ χ : DirichletCharacter ℂ q, conj (χ a) * M χ‖ ≤
       (∑ χ : DirichletCharacter ℂ q,
@@ -115,13 +117,13 @@ open Classical in
 /-- The real class error when the primitive-character models consist of the principal term
 `x` and one correction `-E` at `χ₁`. For a real exceptional character take
 `E = x ^ β / β`; taking `E = 0` gives the model without an exceptional term. -/
-theorem abs_psiAP_sub_exceptional_le_of_primitiveCharacter_errors {q : ℕ} [NeZero q]
+theorem abs_psiAP_sub_exceptional_le_mean_primitiveCharacter_error_add {q : ℕ} [NeZero q]
     {a : ZMod q} (ha : IsUnit a) (x : ℝ) (χ₁ : DirichletCharacter ℂ q) (E : ℝ) :
     |psiAP q a x - (x - (χ₁ a).re * E) / q.totient| ≤
       (∑ χ : DirichletCharacter ℂ q, ‖(∑ n ∈ Ioc 0 ⌊x⌋₊, χ.primitiveCharacter n * (Λ n : ℂ)) -
         ((if χ = 1 then (x : ℂ) else 0) - (if χ = χ₁ then (E : ℂ) else 0))‖) / q.totient +
         #q.primeFactors * Real.log (max x 1) := by
-  have h := norm_psiAP_sub_of_primitiveCharacter_errors a x
+  have h := norm_psiAP_sub_le_mean_primitiveCharacter_error_add a x
     (fun χ ↦ (if χ = 1 then (x : ℂ) else 0) - (if χ = χ₁ then (E : ℂ) else 0))
   simp only [mul_sub, sum_sub_distrib, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true,
     MulChar.one_apply ha, map_one, one_mul] at h
