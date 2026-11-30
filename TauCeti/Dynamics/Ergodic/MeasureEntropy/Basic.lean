@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.OrbitWindow
 public import TauCeti.InformationTheory.PartitionEntropy
 public import Mathlib.MeasureTheory.MeasurableSpace.Pi
 import Mathlib.Analysis.Subadditive
@@ -26,6 +27,8 @@ of the partitions `T^[-k] a`, `k < n`. At `n = 0` it is the unique empty tuple.
 
 ## Main results
 
+* `TauCeti.orbitLabel_iterateWindow`: the orbit label of `IterateMulAct T` along the window
+  `{0, …, n - 1}` is the itinerary, reindexed along `TauCeti.iterateWindowEquivFin T n`.
 * `TauCeti.measurable_iteratedPartitionLabel`: itineraries of a measurable label under a
   measurable map are measurable.
 * `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_add_le`: for a measure-preserving map
@@ -99,6 +102,14 @@ theorem iteratedPartitionLabel_id (a : X → ι) (n : ℕ) :
 theorem iteratedPartitionLabel_comp (T : X → X) (a : X → ι) (e : ι → ι') (n : ℕ) :
     iteratedPartitionLabel T (e ∘ a) n = (e ∘ ·) ∘ iteratedPartitionLabel T a n :=
   funext fun _ ↦ funext fun _ ↦ by simp
+
+/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
+`iteratedPartitionLabel T a n`, reindexed along `iterateWindowEquivFin T n`. -/
+theorem orbitLabel_iterateWindow (T : X → X) (a : X → ι) (n : ℕ) (x : X) :
+    orbitLabel (iterateWindow T n) a x =
+      iteratedPartitionLabel T a n x ∘ iterateWindowEquivFin T n := by
+  funext ⟨⟨k⟩, hk⟩
+  simp [IterateMulAct.mk_smul]
 
 /-- Itineraries of a measurable label under a measurable map are measurable. -/
 theorem measurable_iteratedPartitionLabel [MeasurableSpace ι] {T : X → X} (hT : Measurable T)
