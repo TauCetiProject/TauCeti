@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Complete orthogonal idempotents spanning a quotient
@@ -82,20 +82,11 @@ theorem eq_iff_forall_map_quotientMk_one_sub_eq {ι : Type*} [Fintype ι] {e : �
   refine φ.idealComapOrderIso.symm.injective (Ideal.piOrderIso.injective (funext fun i ↦ ?_))
   have hφx (x : R) : φ x i = Ideal.Quotient.mk (Ideal.span {1 - e i}) x := by
     simp [φ]
-  have hpi (J : Ideal (∀ i, R ⧸ Ideal.span {1 - e i})) :
-      Ideal.piOrderIso J i = J.map (Pi.evalRingHom _ i) := by
-    simp [Ideal.piOrderIso]
   have hmap (J : Ideal R) :
-      (J.map φ).map (Pi.evalRingHom _ i) = J.map (Ideal.Quotient.mk (Ideal.span {1 - e i})) := by
-    refine le_antisymm ?_ (Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_)
-    · rw [Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
-      intro x hx
-      simpa only [Ideal.mem_comap, Pi.evalRingHom_apply, hφx] using
-        Ideal.mem_map_of_mem (Ideal.Quotient.mk (Ideal.span {1 - e i})) hx
-    · simpa only [Ideal.mem_comap, Pi.evalRingHom_apply, ← hφx] using
-        Ideal.mem_map_of_mem (Pi.evalRingHom _ i) (Ideal.mem_map_of_mem φ hx)
-  rw [hpi, hpi, RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.idealComapOrderIso_symm_apply,
-    hmap, hmap]
+      (J.map φ).map (Pi.evalRingHom _ i) = J.map (Ideal.Quotient.mk (Ideal.span {1 - e i})) :=
+    (Ideal.map_map φ.toRingHom (Pi.evalRingHom _ i)).trans (congrArg J.map (RingHom.ext hφx))
+  rw [Ideal.piOrderIso_apply, Ideal.piOrderIso_apply, RingEquiv.idealComapOrderIso_symm_apply,
+    RingEquiv.idealComapOrderIso_symm_apply, hmap, hmap]
   exact h i
 
 end Ideal

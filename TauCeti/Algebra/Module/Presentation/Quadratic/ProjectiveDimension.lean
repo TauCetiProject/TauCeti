@@ -53,7 +53,9 @@ theorem hasProjectiveDimensionLE_one_of_det_mem_nonZeroDivisors {R : Type u} [Co
   let φ : (Fin P.size → R) →ₗ[R] Shrink.{v} (Fin P.size → R) :=
     e.symm.toLinearMap.comp (Matrix.toLin' P.rel)
   have hφ_inj : Function.Injective φ :=
-    e.symm.injective.comp fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet hvw
+    e.symm.injective.comp fun _ _ hvw ↦
+      Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet
+        (by rwa [Matrix.toLin'_apply, Matrix.toLin'_apply] at hvw)
   have hrange : LinearMap.range φ = LinearMap.ker g := by
     ext x
     simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mem_ker,

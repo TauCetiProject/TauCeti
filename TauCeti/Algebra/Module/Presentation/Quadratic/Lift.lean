@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Module
 public import TauCeti.Algebra.Module.Presentation.Quadratic
-public import TauCeti.RingTheory.FittingIdeal.Continuity
 
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Nakayama
@@ -223,8 +222,7 @@ theorem exists_minimalSquarePresentation_of_cofinal_quotientSMulTop {ι : Type*}
         hzred j, Matrix.toLin'_apply, hc j, smul_eq_mul]
     have hdiff_ker : x - w ∈ I i • (⊤ : Submodule R (Fin r → R)) := by
       rw [← hred_ker, LinearMap.mem_ker, map_sub, hredw, sub_self]
-    rw [show x = w + (x - w) by abel]
-    exact Submodule.add_mem_sup hwL
+    exact add_sub_cancel w x ▸ Submodule.add_mem_sup hwL
       (hAR ⟨Submodule.smul_mono_left hi_le hdiff_ker, sub_mem hx (hLK hwL)⟩)
   have hK_eq_L : K = L := le_antisymm
     (Submodule.le_of_le_smul_of_le_jacobson (I := maximalIdeal R) hKfg
@@ -328,8 +326,8 @@ theorem exists_minimalSquarePresentation_of_ringEquiv {R₁ R₂ N₁ N₂ : Typ
     obtain ⟨w, hw⟩ := hπ₁ (eN.symm y)
     refine ⟨e ∘ w, ?_⟩
     simp only [π₂, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [show e.symm ∘ (e ∘ w) = w from funext fun j ↦ e.symm_apply_apply (w j), hw,
-      eN.apply_symm_apply]
+    have hid : e.symm ∘ (e ∘ w) = w := funext fun j ↦ e.symm_apply_apply (w j)
+    rw [hid, hw, eN.apply_symm_apply]
   have hker_iff (v : Fin r → R₂) : v ∈ LinearMap.ker π₂ ↔ (e.symm ∘ v) ∈ LinearMap.ker π₁ := by
     simp [π₂]
   have hmin₂ : LinearMap.ker π₂ ≤ maximalIdeal R₂ • (⊤ : Submodule R₂ (Fin r → R₂)) := by
@@ -384,7 +382,8 @@ theorem IsQuadraticallyPresented.of_completeOrthogonalIdempotents {ι : Type*} [
   simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe]
   constructor
   · intro hx
-    obtain ⟨y, hy⟩ := hrange_eq.symm ▸ (LinearMap.mem_ker.mpr hx : eFree x ∈ LinearMap.ker g)
+    have hxg : eFree x ∈ LinearMap.ker g := LinearMap.mem_ker.mpr hx
+    obtain ⟨y, hy⟩ := hrange_eq.symm ▸ hxg
     exact ⟨eFree.symm y, by simp [hy]⟩
   · rintro ⟨y, rfl⟩
     rw [eFree.apply_symm_apply]
@@ -402,10 +401,10 @@ theorem IsQuadraticallyPresented.of_pi {ι : Type*} [Finite ι] {S : ι → Type
     (CompleteOrthogonalIdempotents.single S) fun i ↦ ?_
   let : Algebra (∀ j, S j) (S i) := (Pi.evalRingHom S i).toAlgebra
   let Rᵢ := (∀ j, S j) ⧸ Ideal.span {1 - Pi.single i (1 : S i)}
+  have hsurj : Function.Surjective (Pi.evalRingHom S i) := Function.surjective_eval i
   let eqRing : Rᵢ ≃+* S i :=
     (Ideal.quotEquivOfEq (RingHom.ker_evalRingHom S i).symm).trans
-      (RingHom.quotientKerEquivOfSurjective
-        (show Function.Surjective (Pi.evalRingHom S i) from Function.surjective_eval i))
+      (RingHom.quotientKerEquivOfSurjective hsurj)
   let : Algebra (S i) Rᵢ := eqRing.symm.toRingHom.toAlgebra
   have : IsScalarTower (∀ j, S j) (S i) Rᵢ :=
     IsScalarTower.of_algebraMap_eq fun x ↦ (eqRing.symm_apply_eq.mpr <| by

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Ideal.KrullIntersection
 
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Idempotents.Quotient.Span
 
 /-!
@@ -121,9 +122,7 @@ theorem fittingIdeal_eq_of_pi {ι : Type*} [Finite ι] {S : ι → Type*} [∀ i
     fittingIdeal (∀ i, S i) N k = L := by
   refine Ideal.piOrderIso.injective (funext fun i ↦ ?_)
   let : Algebra (∀ j, S j) (S i) := (Pi.evalRingHom S i).toAlgebra
-  have hpi (J : Ideal (∀ j, S j)) : Ideal.piOrderIso J i = J.map (Pi.evalRingHom S i) := by
-    simp [Ideal.piOrderIso]
-  rw [hpi, hpi]
+  rw [Ideal.piOrderIso_apply, Ideal.piOrderIso_apply]
   simpa only [fittingIdeal_baseChange, RingHom.algebraMap_toAlgebra] using h i
 
 end TauCeti

@@ -180,6 +180,14 @@ theorem map_eq_span_singleton_of_isUnit {B B' F : Type*} [CommSemiring B] [Semir
   have := mem_map_of_mem f (h (Submodule.smul_mem_pointwise_smul i r I hi))
   rwa [map_span, Set.image_singleton, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
 
+/-- The `i`-th coordinate of `Ideal.piOrderIso J` is the extension of `J` along
+`Pi.evalRingHom R i`. -/
+@[simp]
+theorem piOrderIso_apply {ι : Type*} [Finite ι] {R : ι → Type*} [∀ i, Semiring (R i)]
+    (J : Ideal (∀ i, R i)) (i : ι) :
+    Ideal.piOrderIso J i = J.map (Pi.evalRingHom R i) :=
+  rfl
+
 /-- An ideal extended along a ring homomorphism into a finite product equals the product of its
 component extensions. -/
 theorem map_eq_pi_of_map_evalRingHom {ι : Type*} [Finite ι] {A : Type*} {R : ι → Type*}

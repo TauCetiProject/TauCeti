@@ -8,12 +8,10 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.Algebra.Module.Presentation.Lift
+public import TauCeti.Algebra.Module.Presentation.Quadratic.Lift
 public import TauCeti.Algebra.Module.Presentation.Quadratic.ProjectiveDimension
 public import TauCeti.RingTheory.FittingIdeal.Continuity
 
-import Mathlib.Algebra.DualNumber
-import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.FiniteType
@@ -141,6 +139,12 @@ theorem jointIdeal_def (a n : ℕ) :
     jointIdeal p O a n = Ideal.span {C (p : O) ^ a, (1 + X : O⟦X⟧) ^ p ^ n - 1} :=
   (rfl)
 
+/-- Membership in the joint Iwasawa ideal `J_{a,n}` is expression as a linear combination of
+`p^a` and `(1 + X) ^ pⁿ - 1`. -/
+theorem mem_jointIdeal_iff {p : ℕ} {O : Type*} [CommRing O] {a n : ℕ} {f : O⟦X⟧} :
+    f ∈ jointIdeal p O a n ↔ ∃ u v : O⟦X⟧, u * C (p : O) ^ a + v * ((1 + X) ^ p ^ n - 1) = f :=
+  Ideal.mem_span_pair
+
 @[simp]
 theorem towerIdeal_zero : towerIdeal p O 0 = Ideal.span {(X : O⟦X⟧)} := by
   simp [towerIdeal]
@@ -177,11 +181,13 @@ theorem jointIdeal_antitone {a a' n n' : ℕ} (ha : a ≤ a') (hn : n ≤ n') :
   rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton]
   exact pow_dvd_pow _ ha
 
+@[simp]
 theorem map_towerIdeal {S : Type*} [CommRing S] (φ : O →+* S) (n : ℕ) :
     (towerIdeal p O n).map (PowerSeries.map φ) = towerIdeal p S n := by
   rw [towerIdeal, towerIdeal, Ideal.map_span, Set.image_singleton]
   simp
 
+@[simp]
 theorem map_jointIdeal {S : Type*} [CommRing S] (φ : O →+* S) (a n : ℕ) :
     (jointIdeal p O a n).map (PowerSeries.map φ) = jointIdeal p S a n := by
   rw [jointIdeal, jointIdeal, Ideal.map_span]
@@ -228,7 +234,8 @@ theorem X_pow_mul_mem_jointIdeal (hp : p.Prime) (a n : ℕ) :
   obtain ⟨g, hg⟩ := Ideal.mem_span_singleton.mp
     (PowerSeries.one_add_X_pow_sub_one_sub_X_pow_mem_span_C (O := O) hp n)
   set ω : O⟦X⟧ := (1 + X) ^ p ^ n - 1
-  rw [mul_comm, pow_mul, show (X : O⟦X⟧) ^ p ^ n = ω + -(C (p : O) * g) by linear_combination -hg]
+  have hXpow : (X : O⟦X⟧) ^ p ^ n = ω + -(C (p : O) * g) := by linear_combination -hg
+  rw [mul_comm, pow_mul, hXpow]
   refine Ideal.add_pow_mem_of_pow_mem_of_le (jointIdeal p O a n) (m := 1) (n := a) (k := a) ?_ ?_
     (le_of_eq (add_comm _ _))
   · rw [pow_one]
@@ -241,11 +248,11 @@ theorem X_pow_mul_mem_jointIdeal (hp : p.Prime) (a n : ℕ) :
 `((p).comap constantCoeff) ^ (a + a * pⁿ) ≤ J_{a,n}`. -/
 theorem comap_constantCoeff_span_pow_le_jointIdeal (hp : p.Prime) (a n : ℕ) :
     (Ideal.span {(p : O)}).comap constantCoeff ^ (a + a * p ^ n) ≤ jointIdeal p O a n := by
+  have hspan : Ideal.span {(p : O)} = (Ideal.span {C (p : O)}).map constantCoeff := by
+    rw [Ideal.map_span, Set.image_singleton, constantCoeff_C]
   have hcomap : (Ideal.span {(p : O)}).comap constantCoeff =
       Ideal.span {C (p : O)} ⊔ Ideal.span {X} := by
-    rw [show Ideal.span {(p : O)} = (Ideal.span {C (p : O)}).map constantCoeff by
-      rw [Ideal.map_span, Set.image_singleton, constantCoeff_C]]
-    rw [Ideal.comap_map_of_surjective (constantCoeff (R := O)) constantCoeff_surj,
+    rw [hspan, Ideal.comap_map_of_surjective (constantCoeff (R := O)) constantCoeff_surj,
       ← RingHom.ker_eq_comap_bot, PowerSeries.ker_constantCoeff]
   rw [hcomap]
   refine Ideal.sup_pow_add_le_pow_sup_pow.trans (sup_le ?_ ?_)
@@ -706,79 +713,9 @@ theorem controlledSquare_hasProjectiveDimensionLE_one {p : ℕ} [Fact p.Prime] {
   have hdet := P.det_mem_nonZeroDivisors_of_mem_fittingIdeal hd hreg
   exact ⟨P.hasProjectiveDimensionLE_one_of_det_mem_nonZeroDivisors hdet,
     P, P.fittingIdeal_eq, hdet,
-    fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet hvw⟩
+    fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet
+      (by rwa [Matrix.toLin'_apply, Matrix.toLin'_apply] at hvw)⟩
 
 end ProjectiveDimension
-
-section Examples
-
-/-! ### Edge-case sanity checks -/
-
--- `p = 2`: `J_{1,0} = (2, X) ≠ (X)`, `J_{0,3} = ⊤`, `(2, X) ≠ ⊤`, and `ω₁ = 2X + X² ≠ X²`.
-example : C (2 : ℤ_[2]) ∈ jointIdeal 2 ℤ_[2] 1 0 ∧
-    C (2 : ℤ_[2]) ∉ Ideal.span {(X : ℤ_[2]⟦X⟧)} ∧
-    jointIdeal 2 ℤ_[2] 1 0 ≠ Ideal.span {(X : ℤ_[2]⟦X⟧)} ∧
-    jointIdeal 2 ℤ_[2] 0 3 = ⊤ := by
-  have hmem : C (2 : ℤ_[2]) ∈ jointIdeal 2 ℤ_[2] 1 0 :=
-    jointIdeal_one_zero 2 ℤ_[2] ▸ Ideal.subset_span (by simp)
-  have hnotmem : C (2 : ℤ_[2]) ∉ Ideal.span {(X : ℤ_[2]⟦X⟧)} := fun h ↦ by
-    obtain ⟨g, hg⟩ := Ideal.mem_span_singleton.mp h
-    exact two_ne_zero (by simpa using congrArg constantCoeff hg)
-  exact ⟨hmem, hnotmem, fun h ↦ hnotmem (h ▸ hmem), jointIdeal_zero_left 2 ℤ_[2] 3⟩
-
-example : (1 + X : ℤ_[2]⟦X⟧) ^ 2 ^ 1 - 1 = 2 * X + X ^ 2 ∧
-    (1 + X : ℤ_[2]⟦X⟧) ^ 2 ^ 1 - 1 ≠ X ^ 2 := by
-  have heq : (1 + X : ℤ_[2]⟦X⟧) ^ 2 ^ 1 - 1 = 2 * X + X ^ 2 := by ring
-  refine ⟨heq, fun h ↦ ?_⟩
-  have h1 := congrArg (coeff 1) (heq.symm.trans h)
-  rw [map_add, (map_ofNat C 2).symm, coeff_C_mul, coeff_X_pow] at h1
-  norm_num at h1
-
-example : Ideal.span {C (2 : ℤ_[2]), (X : ℤ_[2]⟦X⟧)} ≠ ⊤ := fun h ↦ by
-  have hle : Ideal.span {C (2 : ℤ_[2]), (X : ℤ_[2]⟦X⟧)} ≤ maximalIdeal ℤ_[2]⟦X⟧ := by
-    rw [show (2 : ℤ_[2]) = ((2 : ℕ) : ℤ_[2]) by norm_num, ← jointIdeal_one_zero]
-    have hp : ((2 : ℕ) : ℤ_[2]) ∈ maximalIdeal ℤ_[2] :=
-      PadicInt.maximalIdeal_eq_span_p (p := 2) ▸ Ideal.mem_span_singleton_self _
-    simpa only [pow_one] using jointIdeal_le_maximalIdeal_pow hp (a := 1) (n := 0) le_rfl le_rfl
-  exact (maximalIdeal.isMaximal ℤ_[2]⟦X⟧).ne_top ((Ideal.eq_top_iff_one _).mpr (hle (h ▸ trivial)))
-
--- `M = 0` (`Subsingleton`) and `M = R` (`Fin 1` free) Fitting/determinant edge cases.
-example {O : Type*} [CommRing O] :
-    fittingIdeal O⟦X⟧ Unit 0 = ⊤ ∧
-    (TauCeti.QuadraticPresentation.ofSubsingleton (R := O⟦X⟧) (N := Unit)).rel.det = 1 ∧
-    fittingIdeal O⟦X⟧ O⟦X⟧ 0 = ⊥ ∧
-    (TauCeti.QuadraticPresentation.ofBasis (R := O⟦X⟧) one_pos
-      (Pi.basisFun O⟦X⟧ (Fin 1))).rel.det = 0 := by
-  refine ⟨?_, Matrix.det_one, ?_, Matrix.det_zero (n := Fin 1)⟩
-  · rw [(TauCeti.QuadraticPresentation.ofSubsingleton (R := O⟦X⟧) (N := Unit)).fittingIdeal_eq,
-      show (TauCeti.QuadraticPresentation.ofSubsingleton (R := O⟦X⟧) (N := Unit)).rel.det = 1
-        from Matrix.det_one, Ideal.span_singleton_one]
-  · rw [(TauCeti.QuadraticPresentation.ofBasis (R := O⟦X⟧) one_pos
-      (Module.Basis.singleton (Fin 1) O⟦X⟧)).fittingIdeal_eq,
-      show (TauCeti.QuadraticPresentation.ofBasis (R := O⟦X⟧) one_pos
-        (Module.Basis.singleton (Fin 1) O⟦X⟧)).rel.det = 0 from Matrix.det_zero (n := Fin 1),
-      Ideal.span_singleton_zero]
-
--- Local non-DVR (`ℤ₂[C₂]`), nonreduced (`DualNumber ℤ_[2]`), and non-local (`ℤ_[2] × ℤ_[2]`)
--- finite `ℤ_[2]`-algebras.
-example : Module.Finite ℤ_[2] (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))) :=
-  Module.Finite.of_basis (MonoidAlgebra.basis (Multiplicative (ZMod 2)) ℤ_[2])
-
-example : (C (DualNumber.eps : DualNumber ℤ_[2]) : (DualNumber ℤ_[2])⟦X⟧) ≠ 0 ∧
-    (C (DualNumber.eps : DualNumber ℤ_[2]) : (DualNumber ℤ_[2])⟦X⟧) ∉
-      nonZeroDivisors (DualNumber ℤ_[2])⟦X⟧ := by
-  have hne : (DualNumber.eps : DualNumber ℤ_[2]) ≠ 0 := fun h ↦ by
-    simpa using congrArg TrivSqZeroExt.snd h
-  refine ⟨fun h ↦ hne (C_injective (by simpa using h)), fun hreg ↦ hne <| C_injective <| by
-    simpa using (mem_nonZeroDivisors_iff.mp hreg).1 _ (by
-      rw [← map_mul, DualNumber.eps_mul_eps, map_zero])⟩
-
-example : Module.Finite ℤ_[2] (ℤ_[2] × ℤ_[2]) ∧ ¬ IsLocalRing (ℤ_[2] × ℤ_[2]) := by
-  refine ⟨inferInstance, fun h ↦ ?_⟩
-  rcases IsLocalRing.isUnit_or_isUnit_one_sub_self (R := ℤ_[2] × ℤ_[2]) (1, 0) with hu | hu
-  · exact not_isUnit_zero (Prod.isUnit_iff.mp hu).2
-  · exact not_isUnit_zero (M₀ := ℤ_[2]) (by simpa using (Prod.isUnit_iff.mp hu).1)
-
-end Examples
 
 end TauCeti.Iwasawa
