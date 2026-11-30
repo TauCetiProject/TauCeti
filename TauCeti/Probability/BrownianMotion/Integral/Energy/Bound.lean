@@ -632,13 +632,19 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_norm_simpleGains_sub
       hW.measure_exists_le_abs_simpleGains_sub_gt_le hWc (hτ₁ p.1) (hτ₂ p.2)
         (ha₁ p.1) (ha₂ p.2) T hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_measure_lintegral_enorm_sub_sq (l := l₁ ×ˢ l₂)
-      (f := fun p ↦ Finance.simpleHolding (τ₁ p.1) (n₁ p.1) (a₁ p.1))
-      (g := fun p ↦ Finance.simpleHolding (τ₂ p.2) (n₂ p.2) (a₂ p.2)) (h := fun _ ↦ H)
-      (.of_forall fun p ↦ .of_forall fun ω ↦
-        (Finance.isStronglyPredictable_simpleHolding (ha₁ p.1)).aemeasurable_enorm_sub_pow hH ω 2)
-      (fun _ hγ ↦ (hE₁ _ hγ).comp Filter.tendsto_fst)
-      (fun _ hγ ↦ (hE₂ _ hγ).comp Filter.tendsto_snd) (ENNReal.ofReal_pos.2 hγ))
+    (by
+      simpa only [sub_add_sub_cancel] using
+        MeasureTheory.tendsto_measure_lintegral_enorm_add_sq (l := l₁ ×ˢ l₂)
+          (f := fun p s ω ↦ Finance.simpleHolding (τ₁ p.1) (n₁ p.1) (a₁ p.1) s ω - H s ω)
+          (g := fun p s ω ↦ H s ω - Finance.simpleHolding (τ₂ p.2) (n₂ p.2) (a₂ p.2) s ω)
+          (.of_forall fun p ω ↦
+            (Finance.isStronglyPredictable_simpleHolding (ha₁ p.1)).aemeasurable_enorm_sub_pow
+              hH ω 2)
+          (fun _ hγ ↦ (hE₁ _ hγ).comp Filter.tendsto_fst)
+          (fun _ hγ ↦ by
+            simpa only [eNorm_sub_rev (H _ _), Function.comp_def] using
+              (hE₂ _ hγ).comp Filter.tendsto_snd)
+          (ENNReal.ofReal_pos.2 hγ))
     (fun _ ↦ zero_le) fun _ ↦ measure_mono fun _ (hω : ENNReal.ofReal γ < _) ↦ hω.le
 
 end TauCeti.Probability

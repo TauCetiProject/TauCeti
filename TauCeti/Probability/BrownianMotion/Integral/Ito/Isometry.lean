@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
-import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
@@ -335,8 +334,8 @@ theorem IsItoIntegral.eLpNorm_eq_of_memLp (hI : IsItoIntegral ℱ P W H I)
   rw [eLpNorm_congr_ae (hI.ae_eq_l2Integral_of_memLp hW hH),
     (ENNReal.toReal_eq_toReal_iff' (Lp.memLp _).eLpNorm_ne_top (Lp.memLp _).eLpNorm_ne_top).1
       hnorm,
-    eLpNorm_congr_ae hHp.coeFn_toLp, ℱ.predictableMeasure_def,
-    eLpNorm_trim ℱ.predictable_le_prod hI.isStronglyPredictable]
+    eLpNorm_congr_ae hHp.coeFn_toLp,
+    ℱ.eLpNorm_predictableMeasure P hI.isStronglyPredictable t 2]
 
 /-- **The Itô isometry**, in `L²` norms. Against a pre-Brownian motion relative to the
 filtration, the `L²(P)` norm at time `t` of an Itô integral of a Brownian-integrable integrand is

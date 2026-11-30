@@ -142,13 +142,18 @@ theorem IsItoIntegral.tendstoInMeasure_simpleGains (hW : IsFilteredPreBrownianRe
   have henergy : ∀ δ : ℝ≥0∞, 0 < δ → Tendsto (fun p : ι × ℕ ↦ P {ω | δ ≤
       ∫⁻ s, ‖Finance.simpleHolding (ρ p) (N p) (c p) s ω‖ₑ ^ 2 ∂timeMeasure t}) lp (𝓝 0) := by
     simp_rw [hhold]
-    exact fun _ hδ ↦ tendsto_measure_lintegral_enorm_sub_sq (l := lp)
-      (f := fun p ↦ Finance.simpleHolding (τ p.1) (n p.1) (a p.1))
-      (g := fun p ↦ Finance.simpleHolding (τ₂ p.2) (n₂ p.2) (a₂ p.2)) (h := fun _ ↦ H)
-      (.of_forall fun p ↦ .of_forall fun ω ↦
-        (Finance.isStronglyPredictable_simpleHolding (ha p.1)).aemeasurable_enorm_sub_pow
-          hI.isStronglyPredictable ω 2)
-      (fun _ hε ↦ (hE _ hε).comp tendsto_fst) (fun _ hε ↦ (hE₂ _ hε).comp tendsto_snd) hδ
+    exact fun _ hδ ↦ by
+      simpa only [sub_add_sub_cancel] using
+        MeasureTheory.tendsto_measure_lintegral_enorm_add_sq (l := lp)
+          (f := fun p s ω ↦ Finance.simpleHolding (τ p.1) (n p.1) (a p.1) s ω - H s ω)
+          (g := fun p s ω ↦ H s ω - Finance.simpleHolding (τ₂ p.2) (n₂ p.2) (a₂ p.2) s ω)
+          (.of_forall fun p ω ↦
+            (Finance.isStronglyPredictable_simpleHolding (ha p.1)).aemeasurable_enorm_sub_pow
+              hI.isStronglyPredictable ω 2)
+          (fun _ hε ↦ (hE _ hε).comp tendsto_fst)
+          (fun _ hε ↦ by
+            simpa only [eNorm_sub_rev (H _ _), Function.comp_def] using (hE₂ _ hε).comp tendsto_snd)
+          hδ
   have htot : TendstoInMeasure P
       (fun p : ι × ℕ ↦ Finance.simpleGains (τ p.1) (n p.1) (a p.1) W t) lp (I t) := by
     simpa only [sub_add_cancel, zero_add] using
@@ -163,13 +168,14 @@ intervals approximate the integrand on `(0,t]` in square energy in probability, 
 limit in probability of their elementary integrals at `t` agrees almost surely with the Itô
 integral at `t`. -/
 theorem IsItoIntegral.ae_eq_of_tendstoInMeasure (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0} {m : ℕ → ℕ} {σ : ℕ → ℕ → ℝ≥0}
-    {b : ℕ → ℕ → Ω → ℝ} {X : Ω → ℝ} (hσ : ∀ k, MonotoneOn (σ k) (Iic (m k)))
+    (hI : IsItoIntegral ℱ P W H I) {ι : Type*} {l : Filter ι} [l.NeBot]
+    [l.IsCountablyGenerated] {t : ℝ≥0} {m : ι → ℕ} {σ : ι → ℕ → ℝ≥0}
+    {b : ι → ℕ → Ω → ℝ} {X : Ω → ℝ} (hσ : ∀ k, MonotoneOn (σ k) (Iic (m k)))
     (hb : ∀ k j, j < m k → StronglyMeasurable[ℱ (σ k j)] (b k j))
     (hLH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
       ∫⁻ s, ‖Finance.simpleHolding (σ k) (m k) (b k) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t})
-        atTop (𝓝 0))
-    (hLX : TendstoInMeasure P (fun k ↦ Finance.simpleGains (σ k) (m k) (b k) W t) atTop X) :
+        l (𝓝 0))
+    (hLX : TendstoInMeasure P (fun k ↦ Finance.simpleGains (σ k) (m k) (b k) W t) l X) :
     I t =ᵐ[P] X :=
   tendstoInMeasure_ae_unique (hI.tendstoInMeasure_simpleGains hW hσ hb hLH) hLX
 
@@ -239,18 +245,10 @@ theorem congr_integrand [SFinite P] (hI : IsItoIntegral ℱ P W H I)
     (hK : IsStronglyPredictable ℱ K)
     (hHK : ∀ t : ℝ≥0, Function.uncurry H =ᵐ[(timeMeasure t).prod P]
       Function.uncurry K) :
-    IsItoIntegral ℱ P W K I where
-  isStronglyPredictable := hK
-  ae_continuous := hI.ae_continuous
-  exists_approx t := by
-    obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-    have hsec : ∀ᵐ ω ∂P, (fun s ↦ H s ω) =ᵐ[timeMeasure t] fun s ↦ K s ω :=
-      Measure.ae_ae_of_ae_prod <| (Measure.measurePreserving_swap (μ := P)
-        (ν := timeMeasure t)).quasiMeasurePreserving.ae_eq_comp (hHK t)
-    refine ⟨n, τ, a, hτ, ha, fun ε hε ↦ (henergy ε hε).congr fun k ↦ measure_congr ?_, hgains⟩
-    filter_upwards [hsec] with ω hω
-    rw [lintegral_congr_ae (hω.mono fun s hs ↦
-      congrArg (‖Finance.simpleHolding (τ k) (n k) (a k) s ω - ·‖ₑ ^ 2) hs)]
+    IsItoIntegral ℱ P W K I :=
+  hI.congr_ae hK fun t ↦ Measure.ae_ae_of_ae_prod
+    ((Measure.measurePreserving_swap
+      (μ := P) (ν := timeMeasure t)).quasiMeasurePreserving.ae_eq_comp (hHK t))
 
 /-- Enlarging the filtration preserves `IsItoIntegral`. -/
 theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (hI : IsItoIntegral ℱ P W H I) (hle : ℱ ≤ 𝒢) :
@@ -364,12 +362,6 @@ theorem const {ξ : Ω → ℝ} (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W
     IsItoIntegral ℱ P W (fun _ ω ↦ ξ ω) (fun t ω ↦ ξ ω * W t ω) :=
   (const_sub_initial hcont hξ).congr (hW₀.mono fun _ hω _ ↦ by simp [hω])
 
-/-- For an a.s. continuous integrator vanishing a.s. at `0`, `W` is an Itô integral of `1`. -/
-theorem one (hW : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) (hW₀ : W 0 =ᵐ[P] 0) :
-    IsItoIntegral ℱ P W 1 W := by
-  simpa only [Pi.one_def, one_mul] using
-    const (ℱ := ℱ) (ξ := fun _ ↦ (1 : ℝ)) hW hW₀ stronglyMeasurable_const
-
 /-! ### Linearity and bounded initial multipliers -/
 
 /-- Multiplying an integrand by a bounded `ℱ 0`-measurable random variable `ξ` multiplies its Itô
@@ -455,15 +447,18 @@ theorem of_seq {H_seq : ℕ → ℝ≥0 → Ω → ℝ} {U_seq : ℕ → ℝ≥0
         (eventually_lt_nhds hδp))).exists
     ⟨n m, τ m, a m, hτ m, ha m, hm₁.le, hm₂.le⟩
   choose N grid height hgrid hheight hE_diag hG_diag using hstep
-  refine ⟨N, grid, height, hgrid, hheight, fun _ hε ↦
-    tendsto_measure_lintegral_enorm_sub_sq (h := H_seq)
-      (.of_forall fun k ↦ .of_forall fun ω ↦
-        (Finance.isStronglyPredictable_simpleHolding (hheight k)).aemeasurable_enorm_sub_pow
-          (hU k).isStronglyPredictable ω 2)
-      (fun _ hδ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hδ_lim
-        (.of_forall fun _ ↦ zero_le) ((hδ_lim.eventually (eventually_lt_nhds hδ)).mono fun k hk ↦
-          (measure_mono fun _ hω ↦ hk.le.trans hω).trans (hE_diag k)))
-      (fun _ hδ ↦ by simpa only [eNorm_sub_rev (H _ _)] using hE t _ hδ) hε, ?_⟩
+  refine ⟨N, grid, height, hgrid, hheight, fun _ hε ↦ by
+    simpa only [sub_add_sub_cancel] using
+      MeasureTheory.tendsto_measure_lintegral_enorm_add_sq (l := atTop)
+        (f := fun k s ω ↦ Finance.simpleHolding (grid k) (N k) (height k) s ω - H_seq k s ω)
+        (g := fun k s ω ↦ H_seq k s ω - H s ω)
+        (.of_forall fun k ω ↦
+          (Finance.isStronglyPredictable_simpleHolding (hheight k)).aemeasurable_enorm_sub_pow
+            (hU k).isStronglyPredictable ω 2)
+        (fun _ hδ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hδ_lim
+          (.of_forall fun _ ↦ zero_le) ((hδ_lim.eventually (eventually_lt_nhds hδ)).mono fun k hk ↦
+            (measure_mono fun _ hω ↦ hk.le.trans hω).trans (hE_diag k)))
+        (fun _ hδ ↦ hE t _ hδ) hε, ?_⟩
   simpa only [sub_add_cancel, Pi.zero_apply, zero_add] using
     (tendstoInMeasure_of_tendsto_measure_rate_lt_dist
       (f := fun k ω ↦ Finance.simpleGains (grid k) (N k) (height k) W t ω - U_seq k t ω) (g := 0)
@@ -485,9 +480,8 @@ theorem tendstoInMeasure_simpleGains_of_le (hW : IsFilteredPreBrownianReal ℱ W
       ∫⁻ s, ‖Finance.simpleHolding (τ i) (n i) (a i) s ω - H s ω‖ₑ ^ 2
         ∂timeMeasure T}) l (𝓝 0)) :
     TendstoInMeasure P (fun i ↦ Finance.simpleGains (τ i) (n i) (a i) W v) l (I v) :=
-  hI.tendstoInMeasure_simpleGains hW hτ ha fun ε hε ↦
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hE ε hε) (fun _ ↦ zero_le)
-      fun _ ↦ measure_mono fun _ hω ↦ hω.trans <| lintegral_mono' (timeMeasure_mono hv) le_rfl
+  hI.tendstoInMeasure_simpleGains hW hτ ha fun _ hε ↦
+    MeasureTheory.tendsto_measure_lintegral_mono (timeMeasure_mono hv) hE hε
 
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
@@ -505,40 +499,25 @@ theorem ite_lt_mul (hW : IsFilteredPreBrownianReal ℱ W P)
     hI.ae_continuous.mono fun _ hc ↦
       continuous_const.mul (hc.sub (hc.comp (continuous_const.min continuous_id))), fun t ↦ ?_⟩
   obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
-  let τ' (m j : ℕ) := max s (τ m j); let a' (m j : ℕ) (ω : Ω) := ξ ω * a m j ω
-  have hhold (m : ℕ) (u : ℝ≥0) (ω : Ω) : Finance.simpleHolding (τ' m) (n m) (a' m) u ω =
-      if s < u then ξ ω * Finance.simpleHolding (τ m) (n m) (a m) u ω else 0 := by
-    rw [Finance.simpleHolding_def, Finance.simpleHolding_def]; split_ifs with hu
-    · rw [mul_sum]; refine sum_congr rfl fun j _ ↦ ?_
-      have hmem : u ∈ Set.Ioc (τ' m j) (τ' m (j + 1)) ↔ u ∈ Set.Ioc (τ m j) (τ m (j + 1)) := by
-        simp only [τ', Set.mem_Ioc, max_lt_iff, le_max_iff, hu, true_and, hu.not_ge, false_or]
-      by_cases hj : u ∈ Set.Ioc (τ m j) (τ m (j + 1)) <;> simp [hmem, hj, a']
-    · exact sum_eq_zero fun j _ ↦ indicator_of_notMem
-        (fun (h : u ∈ Set.Ioc _ _) ↦ hu ((le_max_left s (τ m j)).trans_lt h.1)) _
-  refine ⟨n, τ', a', fun m _ hi _ hj hij ↦ max_le_max_left s (hτ m hi hj hij),
-    fun m j hj ↦ (hξ.mono (ℱ.mono (le_max_left _ _))).mul
-      ((ha m j hj).mono (ℱ.mono (le_max_right _ _))), fun ε hε ↦
+  let τ' (m j : ℕ) := max (τ m j) s
+  let a' (m j : ℕ) (ω : Ω) := ξ ω * a m j ω
+  refine ⟨n, τ', a', fun m _ hi _ hj hij ↦ max_le_max_right s (hτ m hi hj hij),
+    fun m j hj ↦ (hξ.mono (ℱ.mono (le_max_right _ _))).mul
+      ((ha m j hj).mono (ℱ.mono (le_max_left _ _))), fun ε hε ↦
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_measure_ge_zero_mul_of_ae_lt_top ((hξ.mono (ℱ.le s)).aemeasurable.eNorm.pow_const 2)
+      (tendsto_measure_le_mul_of_ae_lt_top ((hξ.mono (ℱ.le s)).aemeasurable.eNorm.pow_const 2)
         (.of_forall fun _ ↦ ENNReal.pow_lt_top eNorm_lt_top) hE hε)
       (fun _ ↦ zero_le) fun m ↦ measure_mono fun ω (hω : ε ≤ _) ↦ Set.mem_ofPred.2 <| hω.trans <| by
         rw [← lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
-        exact lintegral_mono fun u ↦ by
-          rw [hhold m u ω]; by_cases hu : s < u <;> simp [hu, ← mul_sub, eNorm_mul, mul_pow], ?_⟩
+        refine lintegral_mono fun u ↦ ?_
+        simp only [τ', a', Finance.simpleHolding_max_eq, Finance.simpleHolding_mul_left]
+        by_cases hu : s < u <;> simp [hu, ← mul_sub, eNorm_mul, mul_pow], ?_⟩
   refine ((tendstoInMeasure_const (μ := P) (l := atTop) ξ).smul
     (hξ.mono (ℱ.le s)).aestronglyMeasurable
     ((hI.aestronglyMeasurable hW.adapted t).sub (hI.aestronglyMeasurable hW.adapted _))
     (hG.sub (hI.tendstoInMeasure_simpleGains_of_le hW (min_le_right s t) hτ ha hE))).congr_left
     fun m ↦ .of_forall fun ω ↦ ?_
-  rw [smul_eq_mul, Finance.simpleGains_def, Finance.simpleGains_def, Finance.simpleGains_def,
-    ← sum_sub_distrib, mul_sum]
-  have hpt (z : ℝ≥0) : W (min (max s z) t) ω + W (min z (min s t)) ω =
-      W (min z t) ω + W (min s t) ω := by
-    rcases le_total z s with h | h <;>
-      simp only [max_eq_left, max_eq_right, ← min_assoc, min_eq_left, min_eq_right, h, add_comm]
-  refine sum_congr rfl fun j _ ↦ by
-    dsimp only [a', τ']; rw [← mul_sub, mul_assoc]; congr 2
-    linarith [hpt (τ m (j + 1)), hpt (τ m j)]
+  simp only [smul_eq_mul, τ', a', Finance.simpleGains_mul_left, Finance.simpleGains_max_eq]
 
 /-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral
 `t ↦ I t - I (min u t)`, without assuming path continuity of `W`. -/
@@ -548,12 +527,6 @@ theorem indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
       (fun t ω ↦ I t ω - I (min u t) ω) := by
   simpa only [indicator_apply, Set.mem_Ioi, one_mul] using
     hI.ite_lt_mul hW u (ξ := fun _ ↦ 1) stronglyMeasurable_const
-
-/-- **Filtration invariance.** If `ℱ ≤ 𝒢` and `W` remains filtered pre-Brownian on `𝒢`, any Itô
-integral of `H` on `ℱ` is indistinguishable from any Itô integral of `H` on `𝒢`. -/
-theorem indist_of_le {𝒢 : Filtration ℝ≥0 mΩ} (hW : IsFilteredPreBrownianReal 𝒢 W P)
-    (hℱ𝒢 : ℱ ≤ 𝒢) (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral 𝒢 P W H J) : I ≡ᵐ[P] J :=
-  isItoIntegral_unique hW (hI.mono_filtration hℱ𝒢) hJ
 
 /-- Two Itô integrals whose integrands agree a.e. in time on a.e. path are indistinguishable. -/
 theorem indist_of_ae_eq_section (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -579,11 +552,5 @@ are exactly the processes indistinguishable from one of them. -/
 theorem isItoIntegral_iff_indist (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) : IsItoIntegral ℱ P W H J ↔ I ≡ᵐ[P] J :=
   ⟨isItoIntegral_unique hW hI, hI.congr⟩
-
-/-- For an a.s. continuous filtered pre-Brownian motion `W`, `W` is an Itô integral of `1`. -/
-theorem IsFilteredPreBrownianReal.isItoIntegral_one
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) : IsItoIntegral ℱ P W 1 W :=
-  IsItoIntegral.one hcont hW.toIsPreBrownianReal.eval_zero_ae_eq_zero
 
 end TauCeti.Probability

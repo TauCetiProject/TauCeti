@@ -8,18 +8,17 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 public import TauCeti.Probability.BrownianMotion.Integral.Wiener
 import Mathlib.Topology.Sequences
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Deterministic
 
 /-!
-# The square-integrable Itô integral process, time continuity, and Itô's covariance
+# Time continuity, increment isometries, and zero expectation of the square-integrable Itô integral
 
 Extending `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry`, this module establishes
-`L²(P)` continuity in time (`TauCeti.Probability.IsItoIntegral.continuous_toLp`) and zero
+`L²(P)` continuity in time (`TauCeti.Probability.IsItoIntegral.continuous_toLp`), the
+`(s, t]`-increment Itô isometry (`TauCeti.Probability.IsItoIntegral.integral_sub_sq`), and zero
 expectation (`TauCeti.Probability.IsItoIntegral.integral_eq_zero`) for any continuous Itô integral
 of a `BrownianIntegrable` integrand, without assuming path continuity of the integrator `W`.
 
@@ -27,10 +26,10 @@ Where only single-horizon expected square energy
 `MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)`
 holds, it proves zero expectation (`integral_eq_zero_of_memLp`), increment square integrability
 (`memLp_sub`, `memLp_sub_restrict`), unconditional, event-wise, and conditional increment Itô
-isometries (`integral_sub_sq`, `integral_sub_sq_of_memLp`, `setIntegral_sub_sq_of_memLp`,
-`condExp_sub_sq_of_memLp`), finite-horizon `L²(P)` continuity (`continuous_toLp_of_memLp`), and
-for deterministic `L²` integrands identification with `wienerIntegral` (`ae_eq_wienerIntegral`)
-and its centered Gaussian law (`hasLaw_gaussianReal`).
+isometries (`integral_sub_sq_of_memLp`, `setIntegral_sub_sq_of_memLp`, `condExp_sub_sq_of_memLp`),
+finite-horizon `L²(P)` continuity (`continuous_toLp_of_memLp`), and for deterministic `L²`
+integrands identification with `wienerIntegral` (`ae_eq_wienerIntegral`) and its centered Gaussian
+law (`hasLaw_gaussianReal`).
 
 ## References
 

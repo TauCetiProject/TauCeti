@@ -203,7 +203,11 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 @[simp] theorem stoppedProcess_const_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (s : ι) :
     stoppedProcess u (fun _ ↦ (s : WithTop ι)) = fun t ↦ u (min t s) := by
-  ext t ω; rw [stoppedProcess, ← WithTop.coe_min]; rfl
+  ext t ω
+  rcases le_total t s with h | h
+  · exact (stoppedProcess_eq_of_le (by simpa using h)).trans (by rw [min_eq_left h])
+  · exact (stoppedProcess_eq_of_ge (by simpa using h)).trans
+      (by simp [WithTop.untopA, min_eq_right h])
 
 /-- Stopping a process frozen at a fixed date `s` equals evaluating the stopped process at
 `min s t`. -/

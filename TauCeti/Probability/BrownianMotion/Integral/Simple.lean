@@ -216,23 +216,23 @@ theorem tendsto_eLpNorm_simpleGains_l2Integral (hW : IsFilteredPreBrownianReal �
         (ℱ.predictableMeasure P T) then
       h.toLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))
     else 0
+  have hgm (m : ι) (hm : MemLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) 2
+      (ℱ.predictableMeasure P T)) :
+      g m = hm.toLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) := by
+    simp only [g, hm, ↓reduceDIte]
   have hg_lim : Tendsto (fun m ↦ eLpNorm (⇑(g m) - ⇑(hHT.toLp (Function.uncurry H))) 2
       (ℱ.predictableMeasure P T)) l (𝓝 0) := by
     refine hlim.congr' ?_
     filter_upwards [hev] with m hm
-    have hgm : g m = hm.toLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) := by
-      simp [g, hm]
-    rw [hgm, eLpNorm_congr_ae (hm.coeFn_toLp.sub hHT.coeFn_toLp), ℱ.predictableMeasure_def,
-      eLpNorm_trim ℱ.predictable_le_prod
-        ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH)]
-    rfl
+    rw [hgm m hm, eLpNorm_congr_ae (hm.coeFn_toLp.sub hHT.coeFn_toLp),
+      ℱ.eLpNorm_predictableMeasure P
+        ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH) T 2]
+    simp only [Function.uncurry_def, Pi.sub_def]
   refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' (fun m ↦ hW.l2Integral T (g m)) _).1 <|
     ((hW.l2Integral T).continuous.tendsto _).comp <|
       (Lp.tendsto_Lp_iff_tendsto_eLpNorm' g _).2 hg_lim).congr' ?_
   filter_upwards [hev] with m hm
-  have hgm : g m = hm.toLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) := by
-    simp [g, hm]
-  rw [hgm]
+  rw [hgm m hm]
   exact eLpNorm_congr_ae
     ((hW.coeFn_l2Integral_simpleHolding (hτ m) (ha m) T hm).sub EventuallyEq.rfl)
 
