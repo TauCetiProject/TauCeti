@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.LogNormal.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Probability.HasLaw
 
 /-!
 # Random variables with a log-normal law
@@ -32,12 +33,6 @@ namespace ProbabilityTheory.HasLaw
 
 variable {m : ℝ} {v : ℝ≥0}
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-private theorem measureReal_le_eq_cdf {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hX : HasLaw X μ P) (x : ℝ) :
-    P.real {ω | X ω ≤ x} = cdf μ x := by
-  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
-    ← cdf_eq_real]
 
 /-- A random variable with a log-normal law is almost surely positive, including at zero
 log-variance. -/
