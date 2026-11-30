@@ -8,9 +8,11 @@ module
 public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.AddPow
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.Divisors
@@ -32,9 +34,12 @@ by `n^s ∑' d, d^(-s)` for every real `s > 1`. Thus `σ₁(n) = O(n^(1+ε))` fo
 every `ε > 0`, as needed for the exceptional weight-two Eisenstein series.
 
 The divisor count also satisfies `d(n) ≤ Cε n^ε` for every `ε > 0`
-(`exists_pos_card_divisors_le_rpow`). This controls weight-one Eisenstein coefficients.
+(`exists_pos_card_divisors_le_rpow`), and so does every fixed power of it, for `n ≠ 0`
+(`exists_pos_card_divisors_pow_le_rpow`). This controls weight-one Eisenstein coefficients.
 The estimate follows from the prime-factor product for `d(n)`: sufficiently large primes
 need no constant, while the finitely many small primes contribute a bounded factor.
+For large `n` the power absorbs the constant: for every `δ > 0`, all sufficiently large `n`
+satisfy `d(n) ≤ n^δ` (`eventually_card_divisors_le_rpow`).
 Comparing every fixed Dirichlet-convolution power of zeta with a power of the divisor count
 gives the same subpolynomial bound for every fixed order, including order zero.
 
@@ -66,6 +71,19 @@ factors and for the squared ordinary divisor count. The ordinary divisor count i
 `0 < |c| < Y` therefore number at most `4 Y (1 + log Y)`, where a pointwise bound for each
 `σ₀(|c|)` would lose a power of `Y`.
 
+The `j`-th power of the divisor count `τ(n)` satisfies the harmonic bound
+`∑_{n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`
+(`ArithmeticFunction.sum_Ioc_card_divisors_pow_div_le_harmonic_pow`, from the pointwise
+comparison `ArithmeticFunction.card_divisors_pow_le_zeta_pow`), and the weight `τ(n) ^ j / n` is
+submultiplicative (`Nat.card_divisors_pow_div_mul_le`).
+
+The Nicolas–Tenenbaum bound `ArithmeticFunction.sum_Ioc_zeta_pow_le_div_factorial_mul_log_add_pow`
+bounds `∑_{1 ≤ n ≤ x} τ_{k+1}(n)` by `x (log x + k)^k / k!` for real `x ≥ 1`, where
+`τ_{k+1}(n)` counts ordered factorizations of `n` into `k + 1` positive integers. In
+Bordellès' class-number estimates, one bounds the class number by such a divisor sum, taking
+the order to be the field degree and the cutoff at least the Minkowski bound. The
+Nicolas–Tenenbaum estimate then gives an explicit upper bound without a regulator term.
+
 These mean bounds extend Arend Mellendijk's 2023 formalization of the squarefree divisor
 majorants in [Prime Number Theorem and More][PNT-Aux]. Heath-Brown's Lemma 3.1, in notes by
 Boris Moroz, treats that squarefree harmonic estimate and a coarser summatory logarithmic
@@ -76,6 +94,8 @@ exponent; the bounds here sum over all positive integers and improve the summato
 ## References
 
 * F. Diamond and J. Shurman, *A First Course in Modular Forms*, §5.9, Proposition 5.9.1.
+* O. Bordellès, *Explicit upper bounds for the average order of d_n(m) and application to class
+  number*, J. Inequal. Pure Appl. Math. 3 (2002), Art. 38, equation (1.2).
 * G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, Theorem 317.
 * D. Koukoulopoulos, *The Distribution of Prime Numbers*, Graduate Studies in Mathematics 203,
   AMS (2019), Exercise 2.9(b), (e), (f), pp. 33–34.
@@ -201,6 +221,33 @@ theorem exists_pos_card_divisors_le_rpow {ε : ℝ} (hε : 0 < ε) :
       rw [Finset.prod_mul_distrib, hfactor]
     _ ≤ A ^ P * (n : ℝ) ^ ε := mul_le_mul_of_nonneg_right hprod (by positivity)
 
+/-- For every positive real `δ`, all sufficiently large natural numbers `n` have at most `n^δ`
+divisors: the constant of `exists_pos_card_divisors_le_rpow` at `ε = δ / 2` is eventually at
+most `n^(δ / 2)`. -/
+theorem eventually_card_divisors_le_rpow {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop, (n.divisors.card : ℝ) ≤ (n : ℝ) ^ δ := by
+  obtain ⟨C, -, hC⟩ := exists_pos_card_divisors_le_rpow (half_pos hδ)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually
+    (eventually_const_mul_rpow_le_rpow (half_lt_self hδ) C)] with n hn
+  exact (hC n).trans hn
+
+/-- Every fixed power of the number of divisors is subpolynomial: for each `k` and each `ε > 0`
+there is a positive constant `C` with `τ(n) ^ k ≤ C n ^ ε` for every `n ≠ 0`. -/
+theorem exists_pos_card_divisors_pow_le_rpow (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, n ≠ 0 → (n.divisors.card : ℝ) ^ k ≤ C * (n : ℝ) ^ ε := by
+  obtain ⟨C, hC, hbound⟩ := exists_pos_card_divisors_le_rpow
+    (show 0 < ε / (k + 1 : ℝ) by positivity)
+  refine ⟨C ^ (k + 1), by positivity, fun n hn ↦ ?_⟩
+  have hcard : 1 ≤ n.divisors.card :=
+    Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr ⟨1, Nat.one_mem_divisors.mpr hn⟩)
+  calc (n.divisors.card : ℝ) ^ k ≤ (n.divisors.card : ℝ) ^ (k + 1) :=
+        pow_le_pow_right₀ (by exact_mod_cast hcard) (Nat.le_succ _)
+    _ ≤ (C * (n : ℝ) ^ (ε / (k + 1 : ℝ))) ^ (k + 1) :=
+        pow_le_pow_left₀ (by positivity) (hbound n) _
+    _ = C ^ (k + 1) * (n : ℝ) ^ ε := by
+        rw [mul_pow, ← Real.rpow_mul_natCast (Nat.cast_nonneg n),
+          Nat.cast_add, Nat.cast_one, div_mul_cancel₀ _ (by positivity)]
+
 end TauCeti
 
 namespace ArithmeticFunction
@@ -220,23 +267,13 @@ theorem exists_pos_zeta_pow_le_rpow (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
     · simp only [pow_zero, ArithmeticFunction.one_apply_ne hn, Nat.cast_zero]
       positivity
   | succ k =>
-    obtain ⟨C, hC, hbound⟩ := TauCeti.exists_pos_card_divisors_le_rpow
-      (show 0 < ε / (k + 1 : ℝ) by positivity)
-    refine ⟨C ^ (k + 1), by positivity, fun n ↦ ?_⟩
+    obtain ⟨C, hC, hbound⟩ := TauCeti.exists_pos_card_divisors_pow_le_rpow k hε
+    refine ⟨C, hC, fun n ↦ ?_⟩
     rcases eq_or_ne n 0 with rfl | hn
     · simp [Real.zero_rpow hε.ne']
-    have hcard : 1 ≤ n.divisors.card :=
-      Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr ⟨1, Nat.one_mem_divisors.mpr hn⟩)
-    calc
-      ((ζ ^ (k + 1)) n : ℝ) ≤ (n.divisors.card : ℝ) ^ k := by
-        exact_mod_cast zeta_pow_succ_apply_le_card_divisors_pow k n
-      _ ≤ (n.divisors.card : ℝ) ^ (k + 1) :=
-        pow_le_pow_right₀ (by exact_mod_cast hcard) (Nat.le_succ _)
-      _ ≤ (C * (n : ℝ) ^ (ε / (k + 1 : ℝ))) ^ (k + 1) :=
-        pow_le_pow_left₀ (by positivity) (hbound n) _
-      _ = C ^ (k + 1) * (n : ℝ) ^ ε := by
-        rw [mul_pow, ← Real.rpow_mul_natCast (Nat.cast_nonneg n),
-          Nat.cast_add, Nat.cast_one, div_mul_cancel₀ _ (by positivity)]
+    calc ((ζ ^ (k + 1)) n : ℝ) ≤ (n.divisors.card : ℝ) ^ k := by
+          exact_mod_cast zeta_pow_succ_apply_le_card_divisors_pow k n
+      _ ≤ C * (n : ℝ) ^ ε := hbound n hn
 
 open scoped ArithmeticFunction.Omega in
 /-- For a real number `x ≥ 1` and a nonzero natural number `n`, `x ^ Ω n ≤ n ^ log₂ x`, with the
@@ -349,6 +386,29 @@ theorem sum_Ioc_zeta_pow_div_le_one_add_log_pow (k : ℕ) {Z : ℝ} (hZ : 1 ≤ 
   exact (sum_Ioc_zeta_pow_div_le_harmonic_pow k ⌊Z⌋₊).trans
     (pow_le_pow_left₀ hH (harmonic_floor_le_one_add_log Z hZ) k)
 
+/-- `τ(n) ^ j / n ≤ (ζ ^ (2 ^ j)) n / n` for every `n`, including `n = 0`, where both sides are
+`0`. -/
+private theorem card_divisors_pow_div_le_zeta_pow_div (j n : ℕ) :
+    (#n.divisors : ℝ) ^ j / n ≤ ((ζ ^ 2 ^ j) n : ℝ) / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · exact div_le_div_of_nonneg_right (mod_cast card_divisors_pow_le_zeta_pow j hn) n.cast_nonneg
+
+/-- For all `j` and `N`, `∑_{1 ≤ n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`, where `τ(n)` is the number
+of divisors of `n` and `H_N` is the harmonic number. Both sides are `0` at `N = 0`. -/
+theorem sum_Ioc_card_divisors_pow_div_le_harmonic_pow (j N : ℕ) :
+    ∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ j / n ≤ (harmonic N : ℝ) ^ 2 ^ j :=
+  (sum_le_sum fun n _ ↦ card_divisors_pow_div_le_zeta_pow_div j n).trans
+    (sum_Ioc_zeta_pow_div_le_harmonic_pow (2 ^ j) N)
+
+/-- For every `j` and every real `Z ≥ 1`,
+`∑_{1 ≤ n ≤ Z} τ(n) ^ j / n ≤ (1 + log Z) ^ (2 ^ j)`, where `τ(n)` is the number of divisors of
+`n`. -/
+theorem sum_Ioc_card_divisors_pow_div_le_one_add_log_pow (j : ℕ) {Z : ℝ} (hZ : 1 ≤ Z) :
+    ∑ n ∈ Ioc 0 ⌊Z⌋₊, (#n.divisors : ℝ) ^ j / n ≤ (1 + Real.log Z) ^ 2 ^ j :=
+  (sum_le_sum fun n _ ↦ card_divisors_pow_div_le_zeta_pow_div j n).trans
+    (sum_Ioc_zeta_pow_div_le_one_add_log_pow (2 ^ j) hZ)
+
 /-- The summatory ordered-divisor bound with a real cutoff and coefficient one. -/
 theorem sum_Ioc_zeta_pow_le_mul_one_add_log_pow (k : ℕ) {Z : ℝ} (hZ : 1 ≤ Z) :
     (∑ n ∈ Ioc 0 ⌊Z⌋₊, ((ζ ^ k) n : ℝ)) ≤
@@ -360,6 +420,43 @@ theorem sum_Ioc_zeta_pow_le_mul_one_add_log_pow (k : ℕ) {Z : ℝ} (hZ : 1 ≤ 
     (mul_le_mul (Nat.floor_le (zero_le_one.trans hZ))
       (pow_le_pow_left₀ hH (harmonic_floor_le_one_add_log Z hZ) (k - 1))
       (pow_nonneg hH _) (zero_le_one.trans hZ))
+
+/-- The Nicolas–Tenenbaum bound for the summatory ordered divisor function of order `k + 1`,
+valid for real cutoffs at least one. See Bordellès (2002), equation (1.2). -/
+theorem sum_Ioc_zeta_pow_le_div_factorial_mul_log_add_pow (k : ℕ) {x : ℝ} (hx : 1 ≤ x) :
+    (∑ n ∈ Ioc 0 ⌊x⌋₊, ((ζ ^ (k + 1)) n : ℝ)) ≤
+      x / (k.factorial : ℝ) * (Real.log x + k) ^ k := by
+  induction k generalizing x with
+  | zero =>
+    simpa only [Nat.zero_add, pow_zero, div_one, mul_one, Nat.factorial_zero, Nat.cast_one,
+      Nat.sub_self] using sum_Ioc_zeta_pow_le_mul_one_add_log_pow 1 hx
+  | succ k ih =>
+    have hconv :
+        (∑ n ∈ Ioc 0 ⌊x⌋₊, ((ζ ^ (k + 1 + 1)) n : ℝ)) =
+          ∑ d ∈ Ioc 0 ⌊x⌋₊, ∑ m ∈ Ioc 0 ⌊x / (d : ℝ)⌋₊, ((ζ ^ (k + 1)) m : ℝ) := by
+      rw [pow_succ' ζ (k + 1), ← Nat.cast_sum, sum_Ioc_mul_eq_sum_sum, Nat.cast_sum]
+      refine sum_congr rfl fun d hd ↦ ?_
+      rw [zeta_apply_ne (mem_Ioc.mp hd).1.ne', one_mul, Nat.cast_sum, Nat.floor_div_natCast]
+    rw [hconv]
+    calc
+      _ ≤ ∑ d ∈ Ioc 0 ⌊x⌋₊, (x / d) / (k.factorial : ℝ) *
+          (Real.log (x / d) + k) ^ k := by
+        refine sum_le_sum fun d hd ↦ ih ?_
+        have hm := mem_Ioc.mp hd
+        have hd₀ : 0 < (d : ℝ) := Nat.cast_pos.mpr hm.1
+        rw [le_div_iff₀ hd₀, one_mul]
+        exact (Nat.cast_le.mpr hm.2).trans (Nat.floor_le (zero_le_one.trans hx))
+      _ = x / (k.factorial : ℝ) *
+          ∑ d ∈ Ioc 0 ⌊x⌋₊, (Real.log (x / d) + k) ^ k / d := by
+        rw [mul_sum]
+        exact sum_congr rfl fun d _ ↦ by ring
+      _ ≤ _ := by
+        refine (mul_le_mul_of_nonneg_left
+          (TauCeti.sum_Ioc_log_div_add_pow_div_le k hx (Nat.cast_nonneg k))
+          (by positivity)).trans_eq ?_
+        rw [Nat.factorial_succ, Nat.cast_mul, div_mul_eq_div_div]
+        push_cast
+        ring
 
 /-- A coefficient-one summatory bound for three to the number of distinct prime factors. -/
 theorem sum_Ioc_three_pow_cardDistinctFactors_le_mul_one_add_log_sq {Z : ℝ} (hZ : 1 ≤ Z) :
@@ -436,6 +533,18 @@ end TauCeti
 namespace Nat
 
 open Finset
+
+/-- For all `d` and `l` and every `j`, `τ(d l) ^ j / (d l) ≤ (τ(d) ^ j / d) (τ(l) ^ j / l)` in a
+linearly ordered field, where `τ(n)` is the number of divisors of `n`: the weight `τ(n) ^ j / n`
+is submultiplicative, by `Nat.card_divisors_mul_le`. -/
+theorem card_divisors_pow_div_mul_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (j d l : ℕ) :
+    (#(d * l).divisors : K) ^ j / (d * l : ℕ) ≤
+      (#d.divisors : K) ^ j / d * ((#l.divisors : K) ^ j / l) := by
+  rw [_root_.div_mul_div_comm, ← Nat.cast_mul, ← mul_pow, ← Nat.cast_mul]
+  exact div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (Nat.cast_nonneg _) (mod_cast Nat.card_divisors_mul_le d l) j)
+    (Nat.cast_nonneg _)
 
 variable {y : ℝ}
 

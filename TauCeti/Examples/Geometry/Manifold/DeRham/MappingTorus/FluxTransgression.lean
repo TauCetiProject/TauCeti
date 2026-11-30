@@ -73,6 +73,15 @@ private theorem contMDiff_verticalCircle (t : ℝ) :
     ContMDiff 𝓘(ℝ, ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) 1 fun s : ℝ ↦ ((t : UnitAddCircle), (s : UnitAddCircle)) :=
   contMDiff_const.prodMk (AddCircle.contMDiff_coe 1 1)
 
+/-- The integral of `dy` around the vertical circle `s ↦ ([0], [s])` is one: the circle runs once
+around the second factor. -/
+theorem pathIntegral_dy_verticalCircle :
+    pathIntegral dy.val (fun s : ℝ ↦ (((0 : ℝ) : UnitAddCircle), (s : UnitAddCircle))) 0 1 = 1 := by
+  rw [dy, SmoothForm.coe_mpullback,
+    pathIntegral_mpullback _ (fun _ _ ↦ mdifferentiableAt_snd)
+      (fun _ _ ↦ (contMDiff_verticalCircle 0).mdifferentiableAt one_ne_zero)]
+  exact (AddCircle.pathIntegral_timeForm_coe 1 0 1).trans (sub_zero 1)
+
 /-- The flux transgression of a closed one-form on the torus class of the horizontal loop is its
 integral along the vertical circle `s ↦ ([0], [s])` of start points. -/
 private theorem fluxTransgression_horizontalLoop {θ : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 ℝ 1}
@@ -94,10 +103,7 @@ theorem fluxTransgression_dy_horizontalLoop :
         (ContinuousMap.singularHomologyMap ℤ 2
           ((SeamedPath.sectionFamily _ horizontalLoop).comp ContinuousMap.prodSwap)
           (addCircleProdFundamentalClass 1 1)) = 1 := by
-  rw [fluxTransgression_horizontalLoop isClosed_dy, dy, SmoothForm.coe_mpullback,
-    pathIntegral_mpullback _ (fun _ _ ↦ mdifferentiableAt_snd)
-      (fun _ _ ↦ (contMDiff_verticalCircle 0).mdifferentiableAt one_ne_zero)]
-  exact (AddCircle.pathIntegral_timeForm_coe 1 0 1).trans (sub_zero 1)
+  rw [fluxTransgression_horizontalLoop isClosed_dy, pathIntegral_dy_verticalCircle]
 
 /-- **The flux of `dx` along the horizontal loop is zero.** For the identity of `T²` and the closed
 one-form `dx`, the loop of seamed paths `γ_s(t) = ([t], [s])` has flux transgression `0`: its loop

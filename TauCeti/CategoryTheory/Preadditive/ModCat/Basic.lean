@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
+import TauCeti.CategoryTheory.Functor.LocallySmall
+
 /-!
 # Modules over a preadditive category
 
@@ -19,7 +21,7 @@ additive functors `C ⥤ AddCommGrpCat` are the objects of `ModCat Cᵒᵖ`. For
 `ModCat (SingleObj Aᵐᵒᵖ)` is the category of left `A`-modules.
 
 The additive functors contain zero and are closed under kernels, cokernels, and the limits and
-colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor.lean`). Mathlib's
+colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor/Basic.lean`). Mathlib's
 `CategoryTheory/Abelian/Subcategory.lean` then makes `ModCat C` abelian, and it has every shape of
 colimit that `AddCommGrpCat.{w}` has.
 
@@ -46,6 +48,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
+* `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
+  category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
   preadditive category `D`; after `open scoped TauCeti.ModCat`, specializing `D` to an opposite
   category gives `Linear R (ModCat D)`.
@@ -79,6 +83,10 @@ example {J : Type*} [Category J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
   inferInstance
 
 namespace ModCat
+
+/-- Finite products in the abelian category of additive modules are biproducts. -/
+instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
+  HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
@@ -136,6 +144,41 @@ instance (X : C) : Projective ((yoneda C).obj X) where
     have : Epi π.hom := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.map_epi π
     obtain ⟨s, hs⟩ := exists_comp_eq_preadditiveYoneda_obj_of_epi π.hom g.hom
     exact ⟨ObjectProperty.homMk s, ObjectProperty.hom_ext _ hs⟩
+
+variable {C} in
+/-- Over an essentially small preadditive category, a projective module is a retract of a
+small coproduct of representable modules. -/
+theorem exists_retract_coproduct_yoneda [EssentiallySmall.{v} C] (P : ModCat.{v} C) [Projective P] :
+    ∃ (ι : Type v) (X : ι → C), Nonempty (Retract P (∐ fun i ↦ (yoneda C).obj (X i))) := by
+  let e := equivSmallModel.{v} C
+  let R := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
+  have hR : R.IsSeparating := by
+    intro M N f g h
+    apply isSeparating_yoneda f g
+    rintro _ ⟨Y⟩ y
+    let k := (yoneda C).map (e.unitIso.app Y).inv
+    exact (cancel_epi k).mp (by
+      simpa only [Category.assoc] using h _ ⟨e.functor.obj Y⟩ (k ≫ y))
+  let I := CostructuredArrow R.ι P
+  have : ObjectProperty.Small.{v} R := by
+    dsimp only [R]
+    infer_instance
+  have : LocallySmall.{v} (ModCat.{v} C) := inferInstance
+  have : Small.{v} I := by
+    dsimp only [I]
+    infer_instance
+  have : HasCoproducts.{v} (ModCat.{v} C) := ⟨fun _ ↦ inferInstance⟩
+  have := hasCoproductsOfShape_of_small.{v} (ModCat.{v} C) I
+  have := hR.epi_coproductFrom P
+  let i := (equivShrink.{v} I).symm
+  have h (j : Shrink.{v} I) : ∃ Y : C, (yoneda C).obj Y = (i j).left.obj := by
+    obtain ⟨Y, hY⟩ := (ObjectProperty.ofObj_iff _ _).mp (i j).left.property
+    exact ⟨e.inverse.obj Y, hY⟩
+  choose X hX using h
+  let p := (Sigma.mapIso (fun j ↦ eqToIso (hX j)) ≪≫
+    Sigma.reindex i (R.coproductFromFamily P)).hom ≫ R.coproductFrom P
+  obtain ⟨s, hs⟩ := Projective.factors (𝟙 P) p
+  exact ⟨_, X, ⟨⟨s, p, hs⟩⟩⟩
 
 end ModCat
 

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -63,7 +66,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `det S * det Θ`;
 * `Matrix.PosDef.isUnit_det_sqrt` — the square root of a positive-definite matrix is invertible;
 * `Matrix.PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt` — the inverse square root whitens `S`:
-  `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`, with the transpose form
+  `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`, with the mirror form
+  `Matrix.PosDef.conjTranspose_inv_sqrt_mul_mul_inv_sqrt` and the transpose form
   `Matrix.PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt` over a field with trivial star such as `ℝ`;
 * `Matrix.PosDef.rank_mul_mul_conjTranspose` — `M * S * Mᴴ` has the rank of `M` when `S` is
   positive definite;
@@ -230,6 +234,19 @@ variable [DecidableEq ι] {S : Matrix ι ι 𝕜}
 theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
   (isUnit_iff_isUnit_det _).1 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
 
+/-- The inverse square root varies continuously on the positive definite cone. -/
+theorem continuousOn_inv_sqrt_posDef :
+    ContinuousOn (fun G : Matrix ι ι 𝕜 ↦ (CFC.sqrt G)⁻¹) {G | G.PosDef} := by
+  have hroot : ContinuousOn (CFC.sqrt : Matrix ι ι 𝕜 → Matrix ι ι 𝕜) {G | G.PosDef} := by
+    let := Matrix.l2OpNormedAlgebraReal (n := ι) (𝕜 := 𝕜)
+    exact CFC.continuousOn_sqrt.mono fun _ h ↦ h.posSemidef.nonneg
+  intro G hG
+  have hG' : G.PosDef := hG
+  have hdet := hG'.isUnit_det_sqrt.ne_zero
+  exact (continuousAt_matrix_inv (CFC.sqrt G)
+    (by simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ hdet)).comp_continuousWithinAt
+      (hroot G hG)
+
 /-- **The scale form of the pencil.** For positive-definite `S` and any `X`, the matrix `S⁻¹ - X`
 is the congruence of the sandwich pencil `1 - CFC.sqrt S * X * CFC.sqrt S` by `(CFC.sqrt S)⁻¹`. -/
 theorem PosDef.inv_sub_eq_conjugate (hS : S.PosDef) (X : Matrix ι ι 𝕜) :
@@ -268,6 +285,15 @@ theorem PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt (hS : S.PosDef) :
   rw [(Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.inv.eq, hS.posSemidef.inv_sqrt,
     Matrix.nonsing_inv_eq_ringInverse, ← CFC.conjSqrt_apply,
     CFC.conjSqrt_ringInverse_self S hS.isStrictlyPositive]
+
+/-- The mirror form of `Matrix.PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt`:
+`((CFC.sqrt S)⁻¹)ᴴ * S * (CFC.sqrt S)⁻¹ = 1`. -/
+@[simp]
+theorem PosDef.conjTranspose_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) :
+    ((CFC.sqrt S)⁻¹)ᴴ * S * (CFC.sqrt S)⁻¹ = 1 := by
+  have hs : ((CFC.sqrt S)⁻¹)ᴴ = (CFC.sqrt S)⁻¹ :=
+    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.inv.eq
+  simpa only [hs] using hS.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
 
 /-- Over a field with trivial star, such as `ℝ`, the inverse square root whitens a
 positive-definite `S` with the transpose: `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᵀ = 1`. -/

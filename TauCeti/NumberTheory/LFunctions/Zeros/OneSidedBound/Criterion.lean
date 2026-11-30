@@ -57,21 +57,21 @@ theorem hasLaplace_totient_mul_exp_mul_primeRemainder (d q : ℕ) [Fact d.Prime]
     logDerivMean_eq_residueClassAux_add hnonprincipal 1]
   simpa only [Finset.sum_sub_distrib] using H
 
-/-- An eventual upper bound `R_q(y) ≤ y^(β - 1)` excludes a zero at `ρ` with `β < Re ρ`, provided
-all the Legendre twists are nonzero on the real interval `(β, 1)` and, if `Re ρ < 1`, at `ρ`.
-The value of a principal L-function at its pole is not asserted to be nonzero. -/
+/-- An eventual upper bound `R_q(y) ≤ C * y ^ (β - 1)` excludes a zero at `ρ` with
+`0 ≤ β < Re ρ`, provided all the Legendre twists are nonzero on the real interval `(β, 1)`
+and, if `Re ρ < 1`, at `ρ`. This excludes the case of a principal character at its pole. -/
 theorem _root_.DirichletCharacter.LFunction_ne_zero_of_primeRemainder_le
     {q d : ℕ} [NeZero q] [Fact d.Prime]
-    (χ : DirichletCharacter ℂ q) (hd : d ≠ 2) (hc : q.Coprime d) {β : ℝ} {ρ : ℂ}
+    (χ : DirichletCharacter ℂ q) (hd : d ≠ 2) (hc : q.Coprime d) {β C : ℝ} {ρ : ℂ}
     (hβ : 0 ≤ β) (hρ : β < ρ.re) (hreg : ρ ≠ 1 ∨ χ ≠ 1)
-    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1))
+    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1))
     (hreal : ∀ b ∈ Ioo β 1,
       ∀ ψ : DirichletCharacter ℂ q, (ψ.legendreTwist d).LFunction (b : ℂ) ≠ 0)
     (htwist : ρ.re < 1 → ∀ ψ : DirichletCharacter ℂ q, (ψ.legendreTwist d).LFunction ρ ≠ 0) :
     χ.LFunction ρ ≠ 0 := by
   let : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
-  have ha := (analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le d q hd hc hβ
-    (C := 1) (by simpa only [one_mul] using hR) hreal hρ).1
+  have ha := (analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le d q hd hc hβ hR
+    hreal hρ).1
   have htw (ψ : DirichletCharacter ℂ q) : (quadraticTwist d ψ).entireLFunction ρ ≠ 0 := by
     rcases lt_or_ge ρ.re 1 with h | h
     · rw [quadraticTwist_eq_legendreTwist, entireLFunction_legendreTwist _ d hd hc]
@@ -87,13 +87,13 @@ theorem _root_.DirichletCharacter.LFunction_ne_zero_of_primeRemainder_le
     exact right_ne_zero_of_mul hE
   · rwa [entireLFunction_of_ne_one hχ] at hE
 
-/-- A one-sided bound for the signed remainder gives zero exclusion at `ρ`, provided the
-Legendre twists by the chosen odd prime have no zero with `β < Re z < 1` and
-`|Im z| ≤ |Im ρ|`. -/
+/-- An eventual upper bound `C * y ^ (β - 1)` for the signed remainder gives nonvanishing
+at `ρ` with `0 ≤ β < Re ρ`, except at the principal pole, provided the Legendre twists by
+the chosen odd prime have no zero with `β < Re z < 1` and `|Im z| ≤ |Im ρ|`. -/
 theorem LFunction_ne_zero_of_primeRemainder_le {q d : ℕ} [NeZero q] [Fact d.Prime]
-    (hd : d ≠ 2) (hc : q.Coprime d) (χ : DirichletCharacter ℂ q) {β : ℝ} {ρ : ℂ}
+    (hd : d ≠ 2) (hc : q.Coprime d) (χ : DirichletCharacter ℂ q) {β C : ℝ} {ρ : ℂ}
     (hβ : 0 ≤ β) (hρ : β < ρ.re) (hreg : ρ ≠ 1 ∨ χ ≠ 1)
-    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1))
+    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1))
     (htwist : ∀ ψ : DirichletCharacter ℂ q, ∀ z : ℂ, β < z.re → z.re < 1 →
       |z.im| ≤ |ρ.im| → (ψ.legendreTwist d).LFunction z ≠ 0) : χ.LFunction ρ ≠ 0 :=
   χ.LFunction_ne_zero_of_primeRemainder_le hd hc hβ hρ hreg hR

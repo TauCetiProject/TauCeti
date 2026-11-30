@@ -53,6 +53,9 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
+  `MvPolynomial.coeff_zero_linearSubst`: substituting the zero matrix leaves the constant term,
+  and any linear substitution preserves the constant coefficient.
 * `MvPolynomial.linearSubst_injective_of_det_mem_nonZeroDivisors`,
   `MvPolynomial.linearSubst_injective`: linear substitutions with regular determinant (or
   nonzero determinant over a domain) are injective.
@@ -76,8 +79,6 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   of degree `n` by `cⁿ`.
 * `MvPolynomial.homogeneousComponent_linearSubst`: the substitution commutes with taking
   homogeneous components.
-* `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
-  zero and multiplication by `2` is injective on coefficients.
 * `TauCeti.polynomialAction_mul`: the substitution of standard vectors is a left action.
 * `TauCeti.polynomialAction_sum_C_mul_X`: on linear forms it is matrix-vector multiplication of
   the coefficient vector.
@@ -95,15 +96,6 @@ open Matrix MulOpposite
 namespace MvPolynomial
 
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
-
-omit [Fintype σ] in
-/-- A polynomial is zero if adding it to itself is zero and multiplication by `2` is injective
-on coefficients. -/
-theorem eq_zero_of_add_self_eq_zero (h2 : Function.Injective fun r : R ↦ 2 * r)
-    {p : MvPolynomial σ R} (h : p + p = 0) : p = 0 := by
-  ext m
-  apply h2
-  simpa [two_mul] using congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h
 
 /-- The linear change of variables `Xᵢ ↦ ∑ⱼ Mᵢⱼ Xⱼ` given by a square matrix `M`. -/
 noncomputable def linearSubst (M : Matrix σ σ R) : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
@@ -233,6 +225,26 @@ theorem exists_aeval_pderiv_linearSubst_ne_zero [DecidableEq σ] {k K : Type*} [
 @[simp]
 theorem linearSubst_one [DecidableEq σ] : linearSubst (1 : Matrix σ σ R) = AlgHom.id R _ :=
   algHom_ext fun i ↦ by simp [Matrix.one_apply]
+
+/-- Substituting the zero matrix kills all positive-degree monomials, leaving the constant term. -/
+@[simp]
+theorem linearSubst_zero (p : MvPolynomial σ R) :
+    linearSubst (0 : Matrix σ σ R) p = C (p.coeff 0) := by
+  have h0 : (fun i : σ ↦ ∑ j : σ, C ((0 : Matrix σ σ R) i j) * X j) = 0 :=
+    funext fun _ ↦ by simp
+  rw [linearSubst_eq_aeval, h0, aeval_zero, algebraMap_eq, constantCoeff_eq]
+
+/-- A linear change of variables preserves the constant coefficient. -/
+@[simp]
+theorem constantCoeff_linearSubst (M : Matrix σ σ R) (p : MvPolynomial σ R) :
+    constantCoeff (linearSubst M p) = constantCoeff p := by
+  rw [← eval_zero, eval_linearSubst, Matrix.mulVec_zero, eval_zero]
+
+/-- A linear change of variables preserves the constant coefficient. -/
+@[simp]
+theorem coeff_zero_linearSubst (M : Matrix σ σ R) (p : MvPolynomial σ R) :
+    (linearSubst M p).coeff 0 = p.coeff 0 :=
+  constantCoeff_linearSubst M p
 
 /-- The substitution is a right action of the matrix monoid: substituting along `M * N` is
 substituting along `M` and then along `N`. -/
