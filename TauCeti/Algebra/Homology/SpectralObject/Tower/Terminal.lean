@@ -55,10 +55,10 @@ theorem terminalShortComplex_f (pq : ℤ × ℤ) :
         (pq.1 + pq.2 - 1) (pq.1 + pq.2) := (rfl)
 
 /-- The terminal middle isomorphism is the first-page identification of the spectral object. -/
-theorem terminalMiddleIso_hom (pq : ℤ × ℤ) :
-    (X.terminalMiddleIso pq).hom =
-      (X.spectralSequenceFirstPageXIso E₂ pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl
-        (pq.1 + pq.2) rfl).hom := (rfl)
+theorem terminalMiddleIso_eq (pq : ℤ × ℤ) :
+    X.terminalMiddleIso pq =
+      X.spectralSequenceFirstPageXIso E₂ pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl
+        (pq.1 + pq.2) rfl := (rfl)
 
 /-- The terminal complex with its middle object expressed on the initial page. -/
 private noncomputable def terminalPageComplex (pq : ℤ × ℤ) : ShortComplex C :=
@@ -121,7 +121,7 @@ theorem boundariesSubobject_le_terminalBoundaries (pq : ℤ × ℤ) (r : ℤ) (h
     (X.spectralSequence E₂).boundariesSubobject pq r hr ≤ X.terminalBoundaries pq := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq r hr _ _ _
     rfl rfl rfl _ rfl, terminalBoundaries_eq_imageSubobject, terminalShortComplex_f,
-    show X.terminalMiddleIso pq = _ from Iso.ext (X.terminalMiddleIso_hom pq)]
+    terminalMiddleIso_eq]
   dsimp only [coreE₂Cohomological_deg, coreE₂Cohomological_i₁, coreE₂Cohomological_i₂]
   let α : mk₁ (homOfLE (coreE₂Cohomological.le₂₃ r pq)) ⟶
       mk₁ (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) :=
@@ -219,12 +219,15 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r
     (twoδ₂Toδ₁' (pq.2 : EInt) (j : EInt) ⊤ ((coe_le_coe_add_one pq.2).trans h₁) le_top)),
     zero_comp, ← cancel_epi (factorThruImageSubobject
       ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)), comp_zero]
+  -- The codomain `(X.terminalShortComplex pq).X₂` of `terminalMiddleIso` is only definitionally
+  -- the target of the first-page isomorphism, so `Iso.inv_hom_id_assoc` cannot rewrite the goal
+  -- after `terminalMiddleIso_eq`; this states the cancellation with the goal's own objects.
   have e : ∀ {Z : C}
       (g : (X.H (pq.1 + pq.2)).obj (mk₁ (homOfLE (coe_le_coe_add_one pq.2))) ⟶ Z),
       (X.terminalMiddleIso pq).inv ≫ (X.spectralSequenceFirstPageXIso E₂ pq pq.2
         ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom ≫ g = g := by
     intro Z g
-    rw [← terminalMiddleIso_hom]
+    rw [terminalMiddleIso_eq]
     exact Iso.inv_hom_id_assoc _ _
   simp only [Category.assoc, imageSubobject_arrow_comp_assoc]
   rw [e, ← Functor.map_comp, terminalShortComplex_f]
