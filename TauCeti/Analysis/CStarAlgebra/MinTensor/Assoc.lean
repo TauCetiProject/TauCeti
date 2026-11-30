@@ -25,9 +25,12 @@ other side. The Hilbert-space associator `(E ⊗₂ F) ⊗₂ G ≃ E ⊗₂ (F 
 (`TensorProduct.assocIsometryCompletion`) conjugates `(π a ⊗ ρ b) ⊗ σ c` to
 `π a ⊗ (ρ b ⊗ σ c)`, so the two realizations, after conjugation, have the same closed range.
 That range is identified through elementary tensors by
-`TauCeti.MinTensorProduct.apply_mem_of_forall_tmul_mem`: a continuous linear map out of
+`TauCeti.CStarTensorProduct.apply_mem_of_forall_tmul_mem`: a continuous linear map out of
 `X ⊗min Y` takes values in a closed submodule once it does on `x ⊗ y` for `x` and `y` in sets
-spanning dense subspaces of `X` and `Y`.
+spanning dense subspaces of `X` and `Y`. The associator is the only star isomorphism with this
+action on elementary tensors (`TauCeti.MinTensorProduct.eq_assoc`), since maps out of
+`(A ⊗min B) ⊗min C` are determined on `(a ⊗ b) ⊗ c`
+(`TauCeti.CStarTensorProduct.starAlgHom_ext_threefold`).
 
 ## Main declarations
 
@@ -37,6 +40,7 @@ spanning dense subspaces of `X` and `Y`.
 
 * `TauCeti.MinTensorProduct.assoc_of_of_tmul`: the associator on elementary tensors.
 * `TauCeti.MinTensorProduct.assoc_symm_of_tmul_of`: its inverse on elementary tensors.
+* `TauCeti.MinTensorProduct.eq_assoc`: uniqueness of the associator.
 
 ## References
 
@@ -87,7 +91,7 @@ private theorem exists_starAlgEquiv_of_realizations {K : Type*} [NormedAddCommGr
     ∃ e : MinTensorProduct (MinTensorProduct A B) C ≃⋆ₐ[ℂ]
       MinTensorProduct A (MinTensorProduct B C), ∀ u, κ₂ (e u) = κ₁ u := by
   have hsub (u) : κ₁ u ∈ κ₂.range := by
-    refine apply_mem_of_forall_tmul_mem ⟨κ₁, map_continuous κ₁⟩
+    refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le ⟨κ₁, map_continuous κ₁⟩
       (R := κ₂.range.toNonUnitalSubalgebra.toSubmodule) κ₂.isClosed_setRange
       dense_span_range_of dense_span_univ ?_ u
     rintro _ ⟨w, rfl⟩ c -
@@ -95,7 +99,7 @@ private theorem exists_starAlgEquiv_of_realizations {K : Type*} [NormedAddCommGr
     | tmul a b => exact ⟨_, (h a b c).symm⟩
     | add w w' hw hw' => simpa [TensorProduct.add_tmul] using add_mem hw hw'
   have hsup (v) : κ₂ v ∈ κ₁.range := by
-    refine apply_mem_of_forall_tmul_mem ⟨κ₂, map_continuous κ₂⟩
+    refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le ⟨κ₂, map_continuous κ₂⟩
       (R := κ₁.range.toNonUnitalSubalgebra.toSubmodule) κ₁.isClosed_setRange
       dense_span_univ dense_span_range_of ?_ v
     rintro a - _ ⟨w, rfl⟩
@@ -170,6 +174,18 @@ theorem assoc_symm_of_tmul_of (a : A) (b : B) (c : C) :
         (of (minCStarTensorNorm A _) (a ⊗ₜ of (minCStarTensorNorm B C) (b ⊗ₜ c))) =
       of (minCStarTensorNorm _ C) (of (minCStarTensorNorm A B) (a ⊗ₜ b) ⊗ₜ c) := by
   rw [StarAlgEquiv.symm_apply_eq, assoc_of_of_tmul]
+
+/-- The associator is the only star isomorphism `(A ⊗min B) ⊗min C ≃ A ⊗min (B ⊗min C)` sending
+`(a ⊗ b) ⊗ c` to `a ⊗ (b ⊗ c)`. -/
+theorem eq_assoc {e : MinTensorProduct (MinTensorProduct A B) C ≃⋆ₐ[ℂ]
+      MinTensorProduct A (MinTensorProduct B C)}
+    (he : ∀ (a : A) (b : B) (c : C),
+      e (of (minCStarTensorNorm _ C) (of (minCStarTensorNorm A B) (a ⊗ₜ b) ⊗ₜ c)) =
+        of (minCStarTensorNorm A _) (a ⊗ₜ of (minCStarTensorNorm B C) (b ⊗ₜ c))) :
+    e = assoc A B C :=
+  StarAlgEquiv.ext fun u ↦ DFunLike.congr_fun (starAlgHom_ext_threefold minCStarTensorNorm_tmul_le
+    (φ := e.toNonUnitalStarAlgHom) (ψ := (assoc A B C).toNonUnitalStarAlgHom)
+    fun a b c ↦ by simp [he]) u
 
 end Assoc
 

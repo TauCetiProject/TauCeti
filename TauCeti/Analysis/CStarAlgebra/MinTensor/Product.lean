@@ -61,9 +61,6 @@ every star homomorphism of C*-algebras, and dense.
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
-* `TauCeti.MinTensorProduct.apply_mem_of_forall_tmul_mem`: a continuous linear map out of
-  `MinTensorProduct A B` takes values in a closed submodule once it does on `a ⊗ b` for `a` and
-  `b` in sets spanning dense subspaces of `A` and `B`.
 
 ## References
 
@@ -99,6 +96,12 @@ def minCStarTensorNorm : CStarTensorNorm A B where
 theorem minCStarTensorNorm_apply (x : A ⊗[ℂ] B) : minCStarTensorNorm A B x = minTensorNorm A B x :=
   (rfl)
 
+variable {A B} in
+/-- The minimal C*-norm satisfies the cross-norm bound `‖a ⊗ b‖ ≤ ‖a‖ ‖b‖`. -/
+theorem minCStarTensorNorm_tmul_le (a : A) (b : B) :
+    minCStarTensorNorm A B (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖ :=
+  minTensorNorm_tmul_le a b
+
 /-- The **minimal tensor product** of C*-algebras `A` and `B`: the completion of the
 algebraic tensor product `A ⊗[ℂ] B` in the minimal C*-norm. It is a C*-algebra, and the
 canonical map `TauCeti.CStarTensorProduct.of (TauCeti.minCStarTensorNorm A B)` from `A ⊗[ℂ] B` is
@@ -116,22 +119,6 @@ variable {A B}
 theorem norm_of_tmul (a : A) (b : B) :
     ‖of (minCStarTensorNorm A B) (a ⊗ₜ b)‖ = ‖a‖ * ‖b‖ := by
   rw [norm_of, minCStarTensorNorm_apply, minTensorNorm_tmul]
-
-/-- `a ↦ a ⊗ b` is continuous from `A` into `MinTensorProduct A B`. -/
-theorem continuous_of_tmul_left (b : B) :
-    Continuous fun a : A ↦ of (minCStarTensorNorm A B) (a ⊗ₜ b) := by
-  let g : A →+ MinTensorProduct A B :=
-    (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →+ MinTensorProduct A B).comp
-      ((TensorProduct.mk ℂ A B).flip b).toAddMonoidHom
-  exact AddMonoidHomClass.continuous_of_bound g ‖b‖ fun a ↦ by simp [g, mul_comm]
-
-/-- `b ↦ a ⊗ b` is continuous from `B` into `MinTensorProduct A B`. -/
-theorem continuous_of_tmul_right (a : A) :
-    Continuous fun b : B ↦ of (minCStarTensorNorm A B) (a ⊗ₜ b) := by
-  let g : B →+ MinTensorProduct A B :=
-    (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →+ MinTensorProduct A B).comp
-      (TensorProduct.mk ℂ A B a).toAddMonoidHom
-  exact AddMonoidHomClass.continuous_of_bound g ‖a‖ fun b ↦ by simp [g]
 
 /-! ### The spatial realization -/
 
@@ -296,42 +283,6 @@ theorem map_surjective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B
     exact denseRange_of
 
 end Map
-
-/-! ### Values on elementary tensors -/
-
-section Criterion
-
-variable {Z : Type*} [AddCommGroup Z] [Module ℂ Z] [TopologicalSpace Z]
-
-/-- A continuous linear map sending a set with dense span into a closed submodule sends
-everything there. -/
-private theorem apply_mem_of_dense_span {M : Type*} [AddCommGroup M] [Module ℂ M]
-    [TopologicalSpace M] (f : M →ₗ[ℂ] Z) (hf : Continuous f) {R : Submodule ℂ Z}
-    (hR : IsClosed (R : Set Z)) {s : Set M} (hs : Dense (Submodule.span ℂ s : Set M))
-    (h : ∀ x ∈ s, f x ∈ R) (x : M) : f x ∈ R :=
-  closure_minimal (Submodule.span_le (p := R.comap f) |>.2 h) (hR.preimage hf) (hs x)
-
-/-- A continuous linear map `κ` out of `MinTensorProduct A B` takes values in a closed
-submodule `R` as soon as `κ (a ⊗ b) ∈ R` for all `a ∈ s` and `b ∈ t`, where the spans of `s`
-and `t` are dense in `A` and `B`. -/
-theorem apply_mem_of_forall_tmul_mem (κ : MinTensorProduct A B →L[ℂ] Z) {R : Submodule ℂ Z}
-    (hR : IsClosed (R : Set Z)) {s : Set A} {t : Set B}
-    (hs : Dense (Submodule.span ℂ s : Set A)) (ht : Dense (Submodule.span ℂ t : Set B))
-    (h : ∀ a ∈ s, ∀ b ∈ t, κ (of (minCStarTensorNorm A B) (a ⊗ₜ b)) ∈ R)
-    (u : MinTensorProduct A B) : κ u ∈ R := by
-  let ι : A ⊗[ℂ] B →ₗ[ℂ] Z := (κ : MinTensorProduct A B →ₗ[ℂ] Z) ∘ₗ
-    (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →ₗ[ℂ] MinTensorProduct A B)
-  have htmul (a : A) (b : B) : ι (a ⊗ₜ b) ∈ R :=
-    apply_mem_of_dense_span (ι ∘ₗ TensorProduct.mk ℂ A B a)
-      (κ.continuous.comp (continuous_of_tmul_right a)) hR ht (fun b hb ↦
-        apply_mem_of_dense_span (ι ∘ₗ (TensorProduct.mk ℂ A B).flip b)
-          (κ.continuous.comp (continuous_of_tmul_left b)) hR hs (fun a ha ↦ h a ha b hb) a) b
-  refine induction_on u (hR.preimage κ.continuous) fun w ↦ ?_
-  induction w using TensorProduct.inductionOn with
-  | tmul a b => exact htmul a b
-  | add w w' hw hw' => simpa using R.add_mem hw hw'
-
-end Criterion
 
 end MinTensorProduct
 

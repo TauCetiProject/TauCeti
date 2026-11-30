@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Normed.Ring.Completion
 public import TauCeti.Algebra.Star.TensorProductLift
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.CStarAlgebra.Quotient
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The C*-tensor product with respect to a C*-norm
@@ -37,6 +38,12 @@ A linear map `A ⊗[ℂ] B → E` into a Banach space bounded by a
 multiple of `N` extends to a continuous linear map on `TauCeti.CStarTensorProduct N`
 (`TauCeti.CStarTensorProduct.extendLinear`).
 
+If `N` satisfies the cross-norm bound `N (a ⊗ b) ≤ ‖a‖ ‖b‖`, then `a ↦ a ⊗ b` and `b ↦ a ⊗ b` are
+continuous, so a continuous linear map out of `TauCeti.CStarTensorProduct N` takes values in a
+closed submodule once it does on `a ⊗ b` for `a` and `b` in densely spanning sets
+(`TauCeti.CStarTensorProduct.apply_mem_of_forall_tmul_mem`), and maps out of an iterated tensor
+product are determined by their values on `(a ⊗ b) ⊗ c`, respectively `a ⊗ (b ⊗ c)`.
+
 The maximal and minimal tensor products `TauCeti.MaxTensorProduct A B` and
 `TauCeti.MinTensorProduct A B` are the cases of the maximal and minimal norms.
 
@@ -56,6 +63,12 @@ The maximal and minimal tensor products `TauCeti.MaxTensorProduct A B` and
   of C*-norms that agree under the flip.
 * `TauCeti.CStarTensorProduct.extendLinear`: extension of linear maps `A ⊗[ℂ] B → E` into a
   Banach space bounded by a multiple of `N`.
+* `TauCeti.CStarTensorProduct.apply_mem_of_forall_tmul_mem`: the closed-submodule criterion
+  on elementary tensors from densely spanning sets.
+* `TauCeti.CStarTensorProduct.starAlgHom_ext_threefold`,
+  `TauCeti.CStarTensorProduct.continuousLinearMap_ext_threefold` and their primed versions: maps
+  out of iterated C*-tensor products agreeing on `(a ⊗ b) ⊗ c`, respectively `a ⊗ (b ⊗ c)`, are
+  equal.
 
 ## References
 
@@ -312,6 +325,112 @@ theorem continuousLinearMap_ext {E : Type*} [TopologicalSpace E] [T2Space E] [Ad
   induction x using TensorProduct.inductionOn with
   | tmul a b => exact h a b
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+
+section CrossNorm
+
+/-! ### Cross-norm bounds and elementary tensors -/
+
+/-- If `N (a ⊗ b) ≤ ‖a‖ ‖b‖`, then `a ↦ a ⊗ b` is continuous from `A` into
+`CStarTensorProduct N`. -/
+theorem continuous_of_tmul_left (hN : ∀ a b, N (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖) (b : B) :
+    Continuous fun a : A ↦ of N (a ⊗ₜ b) := by
+  let g : A →+ CStarTensorProduct N :=
+    (of N : A ⊗[ℂ] B →+ CStarTensorProduct N).comp ((TensorProduct.mk ℂ A B).flip b).toAddMonoidHom
+  exact AddMonoidHomClass.continuous_of_bound g ‖b‖ fun a ↦ by
+    simpa [g, mul_comm] using hN a b
+
+/-- If `N (a ⊗ b) ≤ ‖a‖ ‖b‖`, then `b ↦ a ⊗ b` is continuous from `B` into
+`CStarTensorProduct N`. -/
+theorem continuous_of_tmul_right (hN : ∀ a b, N (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖) (a : A) :
+    Continuous fun b : B ↦ of N (a ⊗ₜ b) := by
+  let g : B →+ CStarTensorProduct N :=
+    (of N : A ⊗[ℂ] B →+ CStarTensorProduct N).comp (TensorProduct.mk ℂ A B a).toAddMonoidHom
+  exact AddMonoidHomClass.continuous_of_bound g ‖a‖ fun b ↦ by simpa [g] using hN a b
+
+/-- Let `N (a ⊗ b) ≤ ‖a‖ ‖b‖`. A continuous linear map `κ` out of `CStarTensorProduct N` takes
+values in a closed submodule `R` as soon as `κ (a ⊗ b) ∈ R` for all `a ∈ s` and `b ∈ t`, where
+the spans of `s` and `t` are dense in `A` and `B`. -/
+theorem apply_mem_of_forall_tmul_mem (hN : ∀ a b, N (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖) {Z : Type*}
+    [AddCommMonoid Z] [Module ℂ Z] [TopologicalSpace Z] (κ : CStarTensorProduct N →L[ℂ] Z)
+    {R : Submodule ℂ Z} (hR : IsClosed (R : Set Z)) {s : Set A} {t : Set B}
+    (hs : Dense (Submodule.span ℂ s : Set A)) (ht : Dense (Submodule.span ℂ t : Set B))
+    (h : ∀ a ∈ s, ∀ b ∈ t, κ (of N (a ⊗ₜ b)) ∈ R) (u : CStarTensorProduct N) : κ u ∈ R := by
+  let ι : A ⊗[ℂ] B →ₗ[ℂ] Z :=
+    (κ : CStarTensorProduct N →ₗ[ℂ] Z) ∘ₗ (of N : A ⊗[ℂ] B →ₗ[ℂ] CStarTensorProduct N)
+  have htmul (a : A) (b : B) : ι (a ⊗ₜ b) ∈ R :=
+    (κ.continuous.comp (continuous_of_tmul_right hN a)).apply_mem_of_mem_topologicalClosure_span
+      (f := ι ∘ₗ TensorProduct.mk ℂ A B a) hR (fun b hb ↦
+        (κ.continuous.comp (continuous_of_tmul_left hN b)).apply_mem_of_mem_topologicalClosure_span
+          (f := ι ∘ₗ (TensorProduct.mk ℂ A B).flip b) hR (fun a ha ↦ h a ha b hb)
+          (by rw [Submodule.dense_iff_topologicalClosure_eq_top.1 hs]; exact Submodule.mem_top))
+      (by rw [Submodule.dense_iff_topologicalClosure_eq_top.1 ht]; exact Submodule.mem_top)
+  refine induction_on u (hR.preimage κ.continuous) fun w ↦ ?_
+  induction w using TensorProduct.inductionOn with
+  | tmul a b => exact htmul a b
+  | add w w' hw hw' => simpa using R.add_mem hw hw'
+
+section Threefold
+
+variable {C : Type*} [NonUnitalCStarAlgebra C]
+
+/-- Let `N₂` be a C*-norm on `CStarTensorProduct N ⊗[ℂ] C` with `N₂ (u ⊗ c) ≤ ‖u‖ ‖c‖`.
+Continuous linear maps out of `CStarTensorProduct N₂` into a Hausdorff space are determined by
+their values on `(a ⊗ b) ⊗ c`. -/
+theorem continuousLinearMap_ext_threefold {N₂ : CStarTensorNorm (CStarTensorProduct N) C}
+    (hN₂ : ∀ u c, N₂ (u ⊗ₜ c) ≤ ‖u‖ * ‖c‖) {E : Type*} [TopologicalSpace E] [T2Space E]
+    [AddCommMonoid E] [Module ℂ E] {f g : CStarTensorProduct N₂ →L[ℂ] E}
+    (h : ∀ a b c, f (of N₂ (of N (a ⊗ₜ b) ⊗ₜ c)) = g (of N₂ (of N (a ⊗ₜ b) ⊗ₜ c))) :
+    f = g := by
+  refine continuousLinearMap_ext fun u c ↦ induction_on u
+    (isClosed_eq ((map_continuous f).comp (continuous_of_tmul_left hN₂ c))
+      ((map_continuous g).comp (continuous_of_tmul_left hN₂ c))) fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul a b => exact h a b c
+  | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
+
+/-- Let `N₂` be a C*-norm on `A ⊗[ℂ] CStarTensorProduct N` with `N₂ (a ⊗ v) ≤ ‖a‖ ‖v‖`, for a
+C*-norm `N` on `B ⊗[ℂ] C`. Continuous linear maps out of `CStarTensorProduct N₂` into a Hausdorff
+space are determined by their values on `a ⊗ (b ⊗ c)`. -/
+theorem continuousLinearMap_ext_threefold' {N : CStarTensorNorm B C}
+    {N₂ : CStarTensorNorm A (CStarTensorProduct N)} (hN₂ : ∀ a v, N₂ (a ⊗ₜ v) ≤ ‖a‖ * ‖v‖)
+    {E : Type*} [TopologicalSpace E] [T2Space E] [AddCommMonoid E] [Module ℂ E]
+    {f g : CStarTensorProduct N₂ →L[ℂ] E}
+    (h : ∀ a b c, f (of N₂ (a ⊗ₜ of N (b ⊗ₜ c))) = g (of N₂ (a ⊗ₜ of N (b ⊗ₜ c)))) :
+    f = g := by
+  refine continuousLinearMap_ext fun a v ↦ induction_on v
+    (isClosed_eq ((map_continuous f).comp (continuous_of_tmul_right hN₂ a))
+      ((map_continuous g).comp (continuous_of_tmul_right hN₂ a))) fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul b c => exact h a b c
+  | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+
+/-- Let `N₂` be a C*-norm on `CStarTensorProduct N ⊗[ℂ] C` with `N₂ (u ⊗ c) ≤ ‖u‖ ‖c‖`.
+Star homomorphisms out of `CStarTensorProduct N₂` into a C*-algebra are determined by their
+values on `(a ⊗ b) ⊗ c`. -/
+theorem starAlgHom_ext_threefold {N₂ : CStarTensorNorm (CStarTensorProduct N) C}
+    (hN₂ : ∀ u c, N₂ (u ⊗ₜ c) ≤ ‖u‖ * ‖c‖) {Z : Type*} [NonUnitalCStarAlgebra Z]
+    {φ ψ : CStarTensorProduct N₂ →⋆ₙₐ[ℂ] Z}
+    (h : ∀ a b c, φ (of N₂ (of N (a ⊗ₜ b) ⊗ₜ c)) = ψ (of N₂ (of N (a ⊗ₜ b) ⊗ₜ c))) :
+    φ = ψ :=
+  NonUnitalStarAlgHom.ext fun u ↦ DFunLike.congr_fun (continuousLinearMap_ext_threefold hN₂
+    (f := (⟨φ, map_continuous φ⟩ : CStarTensorProduct N₂ →L[ℂ] Z))
+    (g := (⟨ψ, map_continuous ψ⟩ : CStarTensorProduct N₂ →L[ℂ] Z)) h) u
+
+/-- Let `N₂` be a C*-norm on `A ⊗[ℂ] CStarTensorProduct N` with `N₂ (a ⊗ v) ≤ ‖a‖ ‖v‖`, for a
+C*-norm `N` on `B ⊗[ℂ] C`. Star homomorphisms out of `CStarTensorProduct N₂` into a C*-algebra
+are determined by their values on `a ⊗ (b ⊗ c)`. -/
+theorem starAlgHom_ext_threefold' {N : CStarTensorNorm B C}
+    {N₂ : CStarTensorNorm A (CStarTensorProduct N)} (hN₂ : ∀ a v, N₂ (a ⊗ₜ v) ≤ ‖a‖ * ‖v‖)
+    {Z : Type*} [NonUnitalCStarAlgebra Z] {φ ψ : CStarTensorProduct N₂ →⋆ₙₐ[ℂ] Z}
+    (h : ∀ a b c, φ (of N₂ (a ⊗ₜ of N (b ⊗ₜ c))) = ψ (of N₂ (a ⊗ₜ of N (b ⊗ₜ c)))) :
+    φ = ψ :=
+  NonUnitalStarAlgHom.ext fun u ↦ DFunLike.congr_fun (continuousLinearMap_ext_threefold' hN₂
+    (f := (⟨φ, map_continuous φ⟩ : CStarTensorProduct N₂ →L[ℂ] Z))
+    (g := (⟨ψ, map_continuous ψ⟩ : CStarTensorProduct N₂ →L[ℂ] Z)) h) u
+
+end Threefold
+
+end CrossNorm
 
 /-- A star homomorphism `A ⊗[ℂ] B → C` into a C*-algebra that is bounded by `N` extends to
 `CStarTensorProduct N`. -/
