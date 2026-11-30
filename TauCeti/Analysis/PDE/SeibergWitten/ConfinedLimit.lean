@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.FlatLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Hurwitz
 import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
 import TauCeti.Data.Fin.VecNotation
@@ -67,14 +66,11 @@ rescaled limit inherits from the monotonicity of the defect energy, replaces it
 (`TauCeti.SeibergWitten.norm_eq_one_and_eq_neg_phaseForm_of_setIntegral_ball_le`).
 
 **Limits of zero-free sections.** In a complex gauge a flat section is a nowhere vanishing
-function times a holomorphic one, so it obeys unique continuation: if it vanishes near a point, it
-vanishes identically
-(`TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`).
-Combined with Hurwitz's alternative for flat pairs
-(`TauCeti.SeibergWitten.forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn`), it shows
-that a flat section which is the locally uniform limit of continuous functions without zeros on an
-open set `U` either vanishes identically or has no zeros on `U`
-(`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`).
+function times a holomorphic one, so it obeys unique continuation, and a flat section which is the
+locally uniform limit of continuous functions without zeros on an open set `U` either vanishes
+identically or has no zeros on `U`
+(`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`, on a complex
+space; it transports to a unitary frame).
 Hence a smooth solution with quadratic defect growth has no zeros on such a set `U`
 (`TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`).
 Otherwise it would vanish identically, and its defect `1 - |α|²` would be `1`
@@ -100,11 +96,6 @@ here.
   classification of confined flat limits as gauge transforms of pulled-back plane vortices.
 * `TauCeti.SeibergWitten.norm_eq_one_and_eq_neg_phaseForm_of_sum_covariantDeriv_smul_eq_zero`:
   zero-free flat limits with quadratic defect growth are gauge transforms of the vacuum.
-* `TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`: unique
-  continuation for the sections of flat pairs.
-* `TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`: a locally uniform
-  limit of zero-free functions that is the section of a flat pair either vanishes identically or has
-  no zeros.
 * `TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`: a
   flat limit with quadratic defect growth has no zeros where it is a locally uniform limit of
   functions without zeros.
@@ -237,66 +228,28 @@ theorem exists_vortex_eq_mul_sectionValue_normalCoord (h₀ : J (e 0) = e 1)
   rw [Function.comp_apply, frameMap_frameCoord, frameCoord_apply_snd] at hy
   rw [hy, Pi.mul_apply, Function.comp_apply]
 
-/-- **Unique continuation for flat pairs.** Let `J` have a unitary frame `e`, `J e₀ = e₁` and
-`J e₂ = e₃`, let `b` be a smooth connection form whose curvature is `J`-invariant, and let `α` be a
-real-differentiable section with `∂bar_a α = 0`. If `α` vanishes near some point, it vanishes
-identically. -/
-theorem eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero (h₀ : J (e 0) = e 1)
-    (h₂₃ : J (e 2) = e 3) (hb : ContDiff ℝ ∞ b)
-    (hJF : ∀ y u w, extDeriv b y ![J u, J w] = extDeriv b y ![u, w])
-    (hα : Differentiable ℝ α) (hD : ∀ y, covariantDBar J b α y = 0) {y₀ : V}
-    (hαy₀ : α =ᶠ[𝓝 y₀] 0) : α = 0 := by
-  obtain ⟨hb', hJ', hα', hD'⟩ := frameMap_pullback h₀ h₂₃ hb hJF hα hD
-  -- In a complex gauge, `e^g (α ∘ frameMap e)` is holomorphic on `ℂ × ℂ`.
-  obtain ⟨g, -, -, hf⟩ := exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero hb' hJ'
-    hα' hD'
-  -- It vanishes near the coordinates of `y₀`, hence everywhere.
-  have hev : (fun p ↦ cexp (g p) * (α ∘ frameMap e) p) =ᶠ[𝓝 (frameCoord e y₀)] 0 := by
-    have hcont := (frameMap e).continuous.tendsto (frameCoord e y₀)
-    rw [frameMap_frameCoord] at hcont
-    filter_upwards [hcont.eventually hαy₀] with p hp
-    simp [hp]
-  have hzero := (hf.differentiableOn.analyticOnNhd_of_finiteDimensional isOpen_univ
-    ).eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ (Set.mem_univ _) hev
-  funext y
-  simpa [frameMap_frameCoord, Complex.exp_ne_zero] using hzero (Set.mem_univ (frameCoord e y))
-
-/-- **Hurwitz's alternative for flat pairs, globally.** Let `J` have a unitary frame `e`,
-`J e₀ = e₁` and `J e₂ = e₃`, let `b` be a smooth connection form whose curvature is `J`-invariant,
-and let `α` be a real-differentiable section with `∂bar_a α = 0`. If `α` is the locally uniform
-limit, on an open set `U`, of functions `F i` that, for infinitely many `i` (frequently along `l`),
-are continuous and without zeros on `U`, then either `α` vanishes identically or `α` has no zeros on
-`U`. -/
-theorem eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn (h₀ : J (e 0) = e 1)
-    (h₂₃ : J (e 2) = e 3) (hb : ContDiff ℝ ∞ b)
+/-- Hurwitz's global alternative for flat pairs
+(`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`), read in a
+unitary frame `e`, `J e₀ = e₁` and `J e₂ = e₃`: pulling `U` and the approximants back along
+`frameMap e` transports it from `ℂ × ℂ` to `V`. -/
+private theorem eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn_frameMap
+    (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3) (hb : ContDiff ℝ ∞ b)
     (hJF : ∀ y u w, extDeriv b y ![J u, J w] = extDeriv b y ![u, w])
     (hα : Differentiable ℝ α) (hD : ∀ y, covariantDBar J b α y = 0)
     {ι : Type*} {l : Filter ι} {U : Set V} (hU : IsOpen U) {F : ι → V → ℂ}
     (hconv : TendstoLocallyUniformlyOn F α l U)
     (hFU : ∃ᶠ i in l, ContinuousOn (F i) U ∧ ∀ x ∈ U, F i x ≠ 0) :
     α = 0 ∨ ∀ x ∈ U, α x ≠ 0 := by
-  refine or_iff_not_imp_right.2 fun h ↦ ?_
-  simp only [not_forall, not_not] at h
-  obtain ⟨x₀, hx₀, hαx₀⟩ := h
-  obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x₀ hx₀
-  -- Hurwitz's alternative, in the complex coordinates of the frame, on the ball `ball x₀ δ ⊆ U`.
   obtain ⟨hb', hJ', hα', hD'⟩ := frameMap_pullback h₀ h₂₃ hb hJF hα hD
-  set T := frameMap e ⁻¹' Metric.ball x₀ δ with hTdef
-  have hmem (y : V) : frameCoord e y ∈ T ↔ y ∈ Metric.ball x₀ δ := by
-    rw [hTdef, Set.mem_preimage, frameMap_frameCoord]
-  have hmaps : Set.MapsTo (frameMap e) T U := fun _ hp ↦ hδU hp
-  rcases forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn hb' hJ' hα' hD'
-      (Metric.isOpen_ball.preimage (frameMap e).continuous)
-      ((convex_ball x₀ δ).linear_preimage (frameMap e).toLinearMap).isPreconnected
-      (hconv.comp (frameMap e) hmaps (frameMap e).continuous.continuousOn)
-      (hFU.mono fun i ⟨hc, h0⟩ ↦ ⟨hc.comp (frameMap e).continuous.continuousOn hmaps,
-        fun _ hp ↦ h0 _ (hmaps hp)⟩) with hne | hzero
-  · exact absurd (by simpa [frameMap_frameCoord] using hαx₀)
-      (hne _ ((hmem x₀).2 (Metric.mem_ball_self hδ)))
-  -- So `α` vanishes on the ball, hence everywhere by unique continuation.
-  exact eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero h₀ h₂₃ hb hJF hα hD
-    (Filter.eventuallyEq_of_mem (Metric.ball_mem_nhds x₀ hδ) fun y hy ↦ by
-      simpa [frameMap_frameCoord] using hzero _ ((hmem y).2 hy))
+  have hmaps : Set.MapsTo (frameMap e) (frameMap e ⁻¹' U) U := fun _ hp ↦ hp
+  refine (eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn hb' hJ' hα' hD'
+    (hU.preimage (frameMap e).continuous)
+    (hconv.comp (frameMap e) hmaps (frameMap e).continuous.continuousOn)
+    (hFU.mono fun i ⟨hc, h0⟩ ↦ ⟨hc.comp (frameMap e).continuous.continuousOn hmaps,
+      fun _ hp ↦ h0 _ hp⟩)).imp (fun h ↦ funext fun y ↦ ?_) fun h y hy ↦ ?_
+  · simpa [frameMap_frameCoord] using congrFun h (frameCoord e y)
+  · simpa [frameMap_frameCoord] using
+      h (frameCoord e y) (by simpa [Set.mem_preimage, frameMap_frameCoord] using hy)
 
 end HolomorphicGauge
 
@@ -554,8 +507,8 @@ theorem forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le
     ∀ x ∈ U, α x ≠ 0 := by
   obtain ⟨hdbar, hJF⟩ :=
     covariantDBar_eq_zero_and_extDeriv_eq_of_flat hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ hD hF
-  refine (eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn h₀ h₂₃ hb hJF hα hdbar hU hconv
-    hFU).resolve_left fun hα0 ↦ ?_
+  refine (eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn_frameMap h₀ h₂₃ hb hJF hα hdbar hU
+    hconv hFU).resolve_left fun hα0 ↦ ?_
   -- If `α = 0`, the defect is `1` everywhere, and the measure of balls grows like `R⁴`, not `R²`.
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [← hkl]; norm_num)
   have hm : 0 < μ.real (Metric.ball (0 : V) 1) := ENNReal.toReal_pos
