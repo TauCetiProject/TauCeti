@@ -164,8 +164,10 @@ private theorem fintypeCard_le_prod_of_eval_eq_pow [Field K] [Fintype ι] [Finty
     simp only [E, LinearMap.pi_apply, AlgHom.toLinearMap_apply, aeval_eq_eval]
   have hE : Function.Surjective E := by
     intro y
-    obtain ⟨p, hp⟩ := exists_forall_eval_eq hz y
-    exact ⟨p, funext fun t ↦ (hE_eval p t).trans (hp t)⟩
+    obtain ⟨p, hp⟩ := exists_forall_coeff_taylor_eq hz {0} (fun q ↦ y q.1)
+    refine ⟨p, funext fun t ↦ (hE_eval p t).trans ?_⟩
+    simpa only [← constantCoeff_eq, constantCoeff_taylor] using
+      hp t ⟨0, Finset.mem_singleton_self 0⟩
   have hmem (p : MvPolynomial ι K) : E p ∈ span K (Set.range v) :=
     Submodule.mem_comap.mp (TauCeti.mem_of_forall_weightedBasis_mem hκ hg_weight (p := p) <|
       fun _ _ β γ hβ _ ↦ Submodule.mem_comap.mpr <| by

@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.MvPolynomial.Ideal.Point
 
 /-!
 # First jets of multivariate polynomials
@@ -29,7 +28,7 @@ a polynomial lies in `𝔪_P²` exactly when its value and all its first partial
 at `P`. This rests on the first-order Taylor expansion
 `f ≡ f(P) + ∑ⱼ ∂ⱼ f (P) (Xⱼ - Pⱼ) mod 𝔪_P²`.
 So `R[X] ⧸ 𝔪_P²` is the ring of first jets at `P`, the coordinate ring of the double point
-at `P`. Over a field, the ideals of distinct points, and their squares, are coprime.
+at `P`.
 
 ## Main definitions
 
