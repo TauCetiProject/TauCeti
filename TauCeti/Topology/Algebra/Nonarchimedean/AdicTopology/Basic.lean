@@ -220,11 +220,11 @@ theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp (hJ.mem_nhds J.zero_mem)
   exact ⟨n, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩
 
-/-- The product of two ideals of definition is an ideal of definition: it contains a power of
-the first, so it is open, and it lies in the first. -/
-theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsAdic J) : IsAdic (I * J) := by
+/-- The product of an ideal of definition with an open ideal is an ideal of definition: it
+contains a power of the first, so it is open, and it lies in the first. -/
+theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) : IsAdic (I * J) := by
   have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
-  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le (by simpa using hJ.isOpen_pow 1)
+  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le hJ
   refine hI.isAdic_iff_isOpen_and_exists_pow_le.mpr
     ⟨?_, 1, by simpa using Ideal.mul_le_left (I := I) (J := J)⟩
   refine Submodule.isOpen_mono ?_ (hI.isOpen_pow (n + 2))
