@@ -25,8 +25,10 @@ these bounds reduce the Hessian to its tangential columns and its normal-normal 
 The tangential parts themselves satisfy, for every vector `v` of a real inner product space:
 
 * `TauCeti.inner_sub_inner_smul_eq_zero`: `v - ⟪v, w⟫ w` is orthogonal to `ν`, for
-  `w = ‖ν‖⁻¹ ν`;
-* `TauCeti.norm_sub_inner_smul_le`: `‖v - ⟪v, w⟫ w‖ ≤ ‖v‖` for a unit vector `w`.
+  `w = ‖ν‖⁻¹ ν`.
+
+Their length bound `‖v - ⟪v, w⟫ w‖ ≤ ‖v‖` is `TauCeti.norm_sub_inner_smul_le` in
+`TauCeti.Analysis.InnerProductSpace.UnitVector`.
 -/
 
 public section
@@ -47,13 +49,6 @@ theorem inner_sub_inner_smul_eq_zero (ν v : E) :
     RCLike.conj_to_real]
   field_simp
   ring
-
-/-- For a unit vector `w`, the part `v - ⟪v, w⟫ w` of `v` tangential to `w` has norm at most
-`‖v‖`, since its square norm is `‖v‖² - ⟪v, w⟫²`. -/
-theorem norm_sub_inner_smul_le {w : E} (hw : ‖w‖ = 1) (v : E) : ‖v - ⟪v, w⟫_ℝ • w‖ ≤ ‖v‖ := by
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [norm_sub_sq_real, inner_smul_right, norm_smul, hw, mul_one, Real.norm_eq_abs, sq_abs]
-  nlinarith [sq_nonneg ⟪v, w⟫_ℝ]
 
 end TauCeti
 

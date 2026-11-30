@@ -25,6 +25,7 @@ the remainder `d - ⟪d, e⟫ e` does not increase length: `⟪d, e⟫² + ‖d 
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
+* `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
 
 public section
@@ -65,5 +66,12 @@ theorem inner_sq_add_norm_sub_sq_le {F : Type*} [NormedAddCommGroup F] [InnerPro
   rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   have : ‖e‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg e) he
   nlinarith [mul_le_mul_of_nonneg_left this (sq_nonneg ⟪d, e⟫_ℝ)]
+
+/-- For `‖e‖ ≤ 1`, the remainder `d - ⟪d, e⟫ e` of `d` after removing its component along `e` has
+norm at most `‖d‖`. -/
+theorem norm_sub_inner_smul_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (d : F) {e : F} (he : ‖e‖ ≤ 1) : ‖d - ⟪d, e⟫_ℝ • e‖ ≤ ‖d‖ :=
+  (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+    (by nlinarith [inner_sq_add_norm_sub_sq_le d he, sq_nonneg ⟪d, e⟫_ℝ])
 
 end TauCeti

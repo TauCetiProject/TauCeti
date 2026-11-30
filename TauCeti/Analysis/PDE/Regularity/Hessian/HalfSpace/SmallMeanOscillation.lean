@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.MeanOscillation
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
@@ -701,7 +702,7 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p : ℝ≥0�
   obtain ⟨τ, hτ⟩ : ∃ τ : Fin (n + 1) → E, ∀ j,
       τ j = EuclideanSpace.single j 1 - ⟪EuclideanSpace.single j 1, w⟫_ℝ • w := ⟨_, fun _ => rfl⟩
   have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_sub_inner_smul_eq_zero ν _
-  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ (norm_sub_inner_smul_le hw _).trans
+  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ (norm_sub_inner_smul_le _ hw.le).trans
     (by rw [PiLp.norm_single, norm_one]; norm_num)
   -- The odd reflections `g` of the tangential columns and `G` of `f`.
   obtain ⟨g, hgH', hgσ, hgp⟩ := exists_columns_reflection u hν hH τ (one_le_two.trans hp.le) hD2
