@@ -41,10 +41,11 @@ instance surjective_sigmaDesc {X : Scheme.{u}} {ι : Type v} [Small.{u} ι] [Non
 @[simp]
 theorem Opens.isDominant_homOfLE_iff {X : Scheme.{u}} {U V : X.Opens} (hVU : V ≤ U) :
     IsDominant (X.homOfLE hVU) ↔ (U : Set X) ⊆ closure V := by
-  -- the underlying map is the inclusion of `V` into `U` as subsets of `X`
-  have e : ⇑(X.homOfLE hVU).base = Set.inclusion (SetLike.coe_subset_coe.mpr hVU) := by
-    funext x
-    exact Subtype.ext congr($(X.homOfLE_ι hVU) x)
+  -- `homOfLE` sends each point of `V` to the same point of `X`, now viewed in `U`
+  have hval (x : V) : (X.homOfLE hVU x).val = x.val := Scheme.homOfLE_apply hVU x
+  -- so the underlying map is the inclusion of `V` into `U` as subsets of `X`
+  have e : ⇑(X.homOfLE hVU).base = Set.inclusion (SetLike.coe_subset_coe.mpr hVU) :=
+    funext fun x ↦ Subtype.ext (hval x)
   rw [isDominant_iff, e]
   exact denseRange_inclusion_iff _
 
