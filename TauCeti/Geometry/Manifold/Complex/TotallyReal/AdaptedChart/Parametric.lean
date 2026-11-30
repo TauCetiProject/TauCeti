@@ -52,6 +52,49 @@ open scoped Topology Manifold ContDiff
 
 namespace TauCeti
 
+section Neighbourhoods
+
+variable {E H M F H' N P : Type*} [TopologicalSpace P]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- Choose one parameter neighbourhood and one physical neighbourhood whose preferred-chart
+readings lie in an open target window. The auxiliary physical neighbourhood tests the zero
+section of the original chart, uniformly in the parameters. -/
+theorem exists_parametricChart_neighbourhoods {ι : N → M} (hι : Topology.IsInducing ι)
+    {x₀ : N} {s₀ : P} {S : Set P} (hS : IsOpen S) (hs₀ : s₀ ∈ S)
+    {c : OpenPartialHomeomorph ((P × F) × F) (P × E)}
+    (hc : ((s₀, extChartAt I' x₀ x₀), 0) ∈ c.source)
+    {T : Set (P × E)} (hT : IsOpen T) (hxT : (s₀, extChartAt I (ι x₀) (ι x₀)) ∈ T) :
+    ∃ (S' : Set P) (O O₁ : Set M), IsOpen S' ∧ s₀ ∈ S' ∧ S' ⊆ S ∧
+      IsOpen O ∧ ι x₀ ∈ O ∧ O ⊆ (extChartAt I (ι x₀)).source ∧
+      IsOpen O₁ ∧ ι x₀ ∈ O₁ ∧ O ⊆ O₁ ∧
+      MapsTo (Prod.map id (extChartAt I (ι x₀))) (S' ×ˢ O) T ∧
+      ∀ s ∈ S', ∀ x, ι x ∈ O₁ →
+        x ∈ (extChartAt I' x₀).source ∧ ((s, extChartAt I' x₀ x), 0) ∈ c.source := by
+  let χ := extChartAt I (ι x₀)
+  let φ := extChartAt I' x₀
+  obtain ⟨S₁, V₁, hS₁, hV₁, hs₁, hV₁x, hSV₁⟩ := isOpen_prod_iff.1
+    (c.open_source.preimage (by fun_prop : Continuous
+      fun p : P × (F × F) ↦ ((p.1, p.2.1), p.2.2))) s₀ (φ x₀, 0) hc
+  obtain ⟨S₂, V₂, hS₂, hV₂, hs₂, hV₂x, hSV₂⟩ := isOpen_prod_iff.1 hT s₀ (χ (ι x₀)) hxT
+  obtain ⟨O₁, hO₁, hx₀O₁, hO₁V₁⟩ := hι.exists_isOpen_extChartAt_zero_mem hV₁ hV₁x
+  let O := χ.source ∩ χ ⁻¹' V₂ ∩ O₁
+  have hO : IsOpen O :=
+    ((continuousOn_extChartAt (ι x₀)).isOpen_inter_preimage (isOpen_extChartAt_source _) hV₂).inter
+      hO₁
+  refine ⟨S ∩ S₁ ∩ S₂, O, O₁, (hS.inter hS₁).inter hS₂, ⟨⟨hs₀, hs₁⟩, hs₂⟩,
+    fun _ hs ↦ hs.1.1, hO, ⟨⟨mem_extChartAt_source _, hV₂x⟩, hx₀O₁⟩, fun _ hx ↦ hx.1.1,
+    hO₁, hx₀O₁, fun _ hx ↦ hx.2, ?_, ?_⟩
+  · intro p hp
+    exact hSV₂ (mk_mem_prod hp.1.2 hp.2.1.2)
+  · intro s hs x hx
+    exact ⟨(hO₁V₁ x hx).1, hSV₁ (mk_mem_prod hs.1.2 (hO₁V₁ x hx).2)⟩
+
+end Neighbourhoods
+
 variable {E H M F H' N P : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
@@ -163,31 +206,16 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart [CompleteSpace P]
   have he₀t : e ((s₀, φ x₀), 0) = (s₀, χ (ι x₀)) := by
     rw [he, parametricAdaptedNormalExtension_apply, adaptedNormalExtension_zero]
     exact Prod.ext rfl (writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀))
-  -- Product neighbourhoods of `(s₀, (φ x₀, 0))` in the source and `(s₀, χ (ι x₀))` in the target.
-  obtain ⟨S₁, V₁, hS₁, hV₁, hs₀S₁, h₀V₁, hSV₁⟩ := isOpen_prod_iff.1
-    (e.open_source.preimage (by fun_prop : Continuous fun q : P × (F × F) ↦ ((q.1, q.2.1), q.2.2)))
-    s₀ (φ x₀, 0) he₀
-  obtain ⟨S₂, T, hS₂, hT, hs₀S₂, hT₀, hST⟩ := isOpen_prod_iff.1 e.open_target s₀ (χ (ι x₀))
-    (he₀t ▸ e.map_source he₀)
-  -- The open `O₁` cutting the sources, chosen once for all parameters.
-  obtain ⟨O₁, hO₁, hx₀O₁, hO₁e⟩ :=
-    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem hV₁ h₀V₁
-  set S' := S ∩ S₁ ∩ S₂
+  obtain ⟨S', O, O₁, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hO₁, hx₀O₁, hOO₁, hOT, hO₁e⟩ :=
+    exists_parametricChart_neighbourhoods h.isSmoothEmbedding.isEmbedding.isInducing
+      hS hs₀ he₀ e.open_target (he₀t ▸ e.map_source he₀)
   -- For each parameter in `S'`, the slice of `e` gives an adapted chart.
   have key := fun s (hs : s ∈ S') ↦ exists_isAdaptedChart_slice (J := J)
-    h.isSmoothEmbedding.contMDiff hℓ hk he hesc (fun p hp ↦ (heU hp).1.2) hO₁ hx₀O₁ fun z hz ↦
-      ⟨(hO₁e z hz).1, hSV₁ (mk_mem_prod hs.1.2 (hO₁e z hz).2)⟩
-  have hs₀S' : s₀ ∈ S' := ⟨⟨hs₀, hs₀S₁⟩, hs₀S₂⟩
+    h.isSmoothEmbedding.contMDiff hℓ hk he hesc (fun p hp ↦ (heU hp).1.2) hO₁ hx₀O₁ (hO₁e s hs)
   have : Nonempty (OpenPartialHomeomorph M (F × F)) := ⟨(key s₀ hs₀S').choose⟩
   choose! ψ hψ hψcoe hψsrc hψtgt using key
-  -- The common part of the sources.
-  set O := χ.source ∩ χ ⁻¹' T ∩ O₁
-  have hO : IsOpen O :=
-    ((continuousOn_extChartAt (ι x₀)).isOpen_inter_preimage (isOpen_extChartAt_source _) hT).inter
-      hO₁
-  refine ⟨S', O, e, ψ, (hS.inter hS₁).inter hS₂, hs₀S', fun s hs ↦ hs.1.1, hO,
-    ⟨⟨mem_extChartAt_source _, hT₀⟩, hx₀O₁⟩, he, heΩ, hec, hesc, fun s hs ↦
-      ⟨hψ s hs, fun x hx ↦ (hψsrc s hs x).2 ⟨hx.1.1, hST ⟨hs.2, hx.1.2⟩, hx.2⟩,
-        fun x hx ↦ hST ⟨hs.2, hx.1.2⟩, hψcoe s hs, hψtgt s hs⟩⟩
+  refine ⟨S', O, e, ψ, hS', hs₀S', hS'S, hO, hx₀O, he, heΩ, hec, hesc, fun s hs ↦ ?_⟩
+  exact ⟨hψ s hs, fun x hx ↦ (hψsrc s hs x).2 ⟨hOχ hx, hOT (mk_mem_prod hs hx), hOO₁ hx⟩,
+    fun x hx ↦ hOT (mk_mem_prod hs hx), hψcoe s hs, hψtgt s hs⟩
 
 end TauCeti

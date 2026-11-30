@@ -266,6 +266,40 @@ theorem norm_fderiv_adaptedNormalExtension_sub_le {γ : V → W}
       (mul_le_mul_of_nonneg_left (norm_snd_le p)
         (mul_nonneg (norm_nonneg _) (norm_nonneg _)))
 
+section Convergence
+
+open Set Filter
+
+/-- Normal extensions with a fixed parametrization inherit joint convergence of their frames,
+through every derivative order shared by the data. -/
+theorem tendstoContDiffAt_normalExtension {ι : Type*} {l : Filter ι} {n : ℕ∞}
+    {γ : V → W} {A : ι → V → E →L[𝕜] W} {A₀ : V → E →L[𝕜] W}
+    {U : Set V} {p : V × E} (hU : IsOpen U) (hp : p.1 ∈ U) (hγ : ContDiffOn 𝕜 n γ U)
+    (hA : ∀ᶠ i in l, ContDiffOn 𝕜 n (A i) U) (hA₀ : ContDiffOn 𝕜 n A₀ U)
+    (h : TendstoContDiffAt 𝕜 n A A₀ l p.1) :
+    TendstoContDiffAt 𝕜 n (fun i ↦ normalExtension γ (A i)) (normalExtension γ A₀) l p := by
+  let D := U ×ˢ (univ : Set E)
+  have hD : IsOpen D := hU.prod isOpen_univ
+  have hpD : p ∈ D := ⟨hp, mem_univ _⟩
+  have hfst : MapsTo Prod.fst D U := fun _ hq ↦ hq.1
+  have hbase : ContDiffOn 𝕜 n (fun q : V × E ↦ (γ q.1, q.2)) D :=
+    (hγ.comp contDiffOn_fst hfst).prodMk contDiffOn_snd
+  let assemble : (E →L[𝕜] W) × (W × E) → W := fun q ↦ q.2.1 + q.1 q.2.2
+  have hassemble : ContDiff 𝕜 n assemble := by
+    unfold assemble
+    fun_prop
+  have hform (B : V → E →L[𝕜] W) :
+      normalExtension γ B = fun q ↦ assemble (B q.1, (γ q.1, q.2)) := by
+    funext q
+    rw [normalExtension_apply]
+  have hA' := h.comp_const_of_contDiffOn hD hU hpD contDiffOn_fst hfst hA hA₀
+  simp only [hform]
+  exact hA'.comp_prod_const_of_contDiffOn hD hpD
+    (hA.mono fun _ hi ↦ hi.comp contDiffOn_fst hfst) (hA₀.comp contDiffOn_fst hfst)
+    hbase hassemble
+
+end Convergence
+
 section Family
 
 open Set Filter
@@ -284,47 +318,22 @@ theorem tendstoContDiffAt_adaptedNormalExtension (hU : IsOpen U) (hΩ : IsOpen �
     (hp : p.1 ∈ U) (hconv : TendstoContDiffAt 𝕜 ℓ J J₀ l (γ p.1)) :
     TendstoContDiffAt 𝕜 ℓ (fun i ↦ adaptedNormalExtension γ (J i))
       (adaptedNormalExtension γ J₀) l p := by
-  -- Write the extension as a fixed smooth map of `(J (γ q.1), (Dγ q.1 q.2, γ q.1))`.
-  let G : (W →L[𝕜] W) × (W × W) → W := fun x ↦ x.2.2 + x.1 x.2.1
-  let H : V × V → W × W := fun q ↦ (fderiv 𝕜 γ q.1 q.2, γ q.1)
-  have hfun (K : W → W →L[𝕜] W) :
-      adaptedNormalExtension γ K = G ∘ fun q : V × V ↦ (K (γ q.1), H q) := by
-    funext q
-    simp [G, H, adaptedNormalExtension_apply]
-  have hG : ContDiff 𝕜 ℓ G := by fun_prop
-  have hUo : IsOpen (U ×ˢ (univ : Set V)) := hU.prod isOpen_univ
-  have hpU : p ∈ U ×ˢ (univ : Set V) := ⟨hp, mem_univ _⟩
-  have hfst : MapsTo (Prod.fst : V × V → V) (U ×ˢ univ) U := fun _ hq ↦ hq.1
   have hγℓ : ContDiffOn 𝕜 ℓ γ U := hγ.of_le le_self_add
-  have hγf : ContDiffOn 𝕜 ℓ (fun q : V × V ↦ γ q.1) (U ×ˢ univ) := hγℓ.comp contDiffOn_fst hfst
-  have hH : ContDiffOn 𝕜 ℓ H (U ×ˢ univ) :=
-    (((hγ.fderiv_of_isOpen hU le_rfl).comp contDiffOn_fst hfst).clm_apply contDiffOn_snd).prodMk
-      hγf
-  -- Eventual regularity near `p`, uniformly along `l`.
-  have hnear : ∀ᶠ q in l ×ˢ 𝓝 p, q.2 ∈ U ×ˢ univ := tendsto_snd.eventually (hUo.mem_nhds hpU)
-  have hJq : ∀ᶠ q in l ×ˢ 𝓝 p, ContDiffAt 𝕜 ℓ (J q.1) (γ q.2.1) := by
-    filter_upwards [tendsto_fst.eventually hJ, hnear] with q hq hqU
-    exact hq.contDiffAt (hΩ.mem_nhds (hγΩ hqU.1))
-  have hγq : ∀ᶠ q in l ×ˢ 𝓝 p, ContDiffAt 𝕜 ℓ (fun q : V × V ↦ γ q.1) q.2 := by
-    filter_upwards [hnear] with q hqU
-    exact hγf.contDiffAt (hUo.mem_nhds hqU)
-  have hγp : ContDiffAt 𝕜 ℓ (fun q : V × V ↦ γ q.1) p := hγf.contDiffAt (hUo.mem_nhds hpU)
-  have hJp : ContDiffAt 𝕜 ℓ J₀ (γ p.1) := hJ₀.contDiffAt (hΩ.mem_nhds (hγΩ hp))
-  have h₁ : TendstoContDiffAt 𝕜 ℓ (fun i ↦ J i ∘ fun q : V × V ↦ γ q.1)
-      (J₀ ∘ fun q : V × V ↦ γ q.1) l p :=
-    TendstoContDiffAt.comp (f := fun _ q ↦ γ q.1) (f₀ := fun q ↦ γ q.1) (x₀ := p) hconv
-      hγp.tendstoContDiffAt_const hJq hγq hJp hγp
-  have h₂ := h₁.prodMk (g := fun _ ↦ H) (hH.contDiffAt (hUo.mem_nhds hpU)).tendstoContDiffAt_const
-    (by filter_upwards [hJq, hγq] with q h1 h2 using h1.comp q.2 h2)
-    (by filter_upwards [hnear] with q hqU using hH.contDiffAt (hUo.mem_nhds hqU))
-    (hJp.comp p hγp) (hH.contDiffAt (hUo.mem_nhds hpU))
-  have h₃ := hG.contDiffAt.tendstoContDiffAt_const.comp h₂
-    (Eventually.of_forall fun _ ↦ hG.contDiffAt) (by
-      filter_upwards [hJq, hγq, hnear] with q h1 h2 hqU
-      exact (h1.comp q.2 h2).prodMk (hH.contDiffAt (hUo.mem_nhds hqU)))
-    hG.contDiffAt ((hJp.comp p hγp).prodMk (hH.contDiffAt (hUo.mem_nhds hpU)))
-  simp only [hfun]
-  exact h₃
+  have hD : ContDiffOn 𝕜 ℓ (fderiv 𝕜 γ) U := hγ.fderiv_of_isOpen hU le_rfl
+  let assemble : (W →L[𝕜] W) × (V →L[𝕜] W) → V →L[𝕜] W := fun q ↦ q.1.comp q.2
+  have hassemble : ContDiff 𝕜 ℓ assemble := contDiff_fst.clm_comp contDiff_snd
+  have hframe (K : W → W →L[𝕜] W) (hK : ContDiffOn 𝕜 ℓ K Ω) :
+      ContDiffOn 𝕜 ℓ (fun x ↦ (K (γ x)).comp (fderiv 𝕜 γ x)) U :=
+    (hK.comp hγℓ hγΩ).clm_comp hD
+  have hJ' := hconv.comp_const_of_contDiffOn hU hΩ hp hγℓ hγΩ hJ hJ₀
+  have hframe' : TendstoContDiffAt 𝕜 ℓ
+      (fun i x ↦ (J i (γ x)).comp (fderiv 𝕜 γ x))
+      (fun x ↦ (J₀ (γ x)).comp (fderiv 𝕜 γ x)) l p.1 :=
+    hJ'.comp_prod_const_of_contDiffOn hU hp (hJ.mono fun _ hi ↦ hi.comp hγℓ hγΩ)
+      (hJ₀.comp hγℓ hγΩ) hD hassemble
+  simp only [adaptedNormalExtension_eq_normalExtension]
+  exact tendstoContDiffAt_normalExtension hU hp hγℓ (hJ.mono fun _ hi ↦ hframe _ hi)
+    (hframe J₀ hJ₀) hframe'
 
 end Family
 

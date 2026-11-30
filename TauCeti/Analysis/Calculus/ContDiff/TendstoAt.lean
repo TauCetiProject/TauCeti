@@ -183,6 +183,23 @@ theorem TendstoContDiffAt.comp {g : ι → F → G} {g₀ : F → G} {f : ι →
   filter_upwards [hgd, hfd] with p hgp hfp
   exact (iteratedFDeriv_comp hgp hfp hk').symm
 
+/-- Precomposition by a fixed `C^n` map between open regularity domains
+preserves joint `C^n` convergence. -/
+theorem TendstoContDiffAt.comp_const_of_contDiffOn {g : ι → F → G} {g₀ : F → G}
+    {f : E → F} {U : Set E} {V : Set F} {x : E}
+    (h : TendstoContDiffAt 𝕜 n g g₀ l (f x)) (hU : IsOpen U) (hV : IsOpen V)
+    (hx : x ∈ U) (hf : ContDiffOn 𝕜 n f U) (hfV : MapsTo f U V)
+    (hg : ∀ᶠ i in l, ContDiffOn 𝕜 n (g i) V) (hg₀ : ContDiffOn 𝕜 n g₀ V) :
+    TendstoContDiffAt 𝕜 n (fun i ↦ g i ∘ f) (g₀ ∘ f) l x := by
+  have hfx := hf.contDiffAt (hU.mem_nhds hx)
+  have hnear : ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, p.2 ∈ U :=
+    tendsto_snd.eventually (hU.mem_nhds hx)
+  refine h.comp hfx.tendstoContDiffAt_const ?_
+    (hnear.mono fun _ hp ↦ hf.contDiffAt (hU.mem_nhds hp))
+    (hg₀.contDiffAt (hV.mem_nhds (hfV hx))) hfx
+  filter_upwards [tendsto_fst.eventually hg, hnear] with p hpG hpU
+  exact hpG.contDiffAt (hV.mem_nhds (hfV hpU))
+
 /-- **`C^n` convergence of pairs.** Two families converging in `C^n` at `x₀` give a converging
 family of pairs. -/
 theorem TendstoContDiffAt.prodMk {f : ι → E → F} {f₀ : E → F} {g : ι → E → G} {g₀ : E → G}
@@ -198,6 +215,29 @@ theorem TendstoContDiffAt.prodMk {f : ι → E → F} {f₀ : E → F} {g : ι �
     ((hf k hk).prodMk_nhds (hg k hk))).congr' ?_
   filter_upwards [hfd, hgd] with p hfp hgp
   exact (iteratedFDeriv_prodMk hfp hgp hk').symm
+
+/-- Applying a fixed smooth function to a converging family and a fixed smooth map
+preserves joint `C^n` convergence on an open domain. -/
+theorem TendstoContDiffAt.comp_prod_const_of_contDiffOn {H : Type*}
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H] {f : ι → E → F} {f₀ : E → F}
+    {g : E → G} {φ : F × G → H} {U : Set E} {x : E}
+    (h : TendstoContDiffAt 𝕜 n f f₀ l x) (hU : IsOpen U) (hx : x ∈ U)
+    (hf : ∀ᶠ i in l, ContDiffOn 𝕜 n (f i) U) (hf₀ : ContDiffOn 𝕜 n f₀ U)
+    (hg : ContDiffOn 𝕜 n g U) (hφ : ContDiff 𝕜 n φ) :
+    TendstoContDiffAt 𝕜 n (fun i y ↦ φ (f i y, g y)) (fun y ↦ φ (f₀ y, g y)) l x := by
+  have hgx := hg.contDiffAt (hU.mem_nhds hx)
+  have hf₀x := hf₀.contDiffAt (hU.mem_nhds hx)
+  have hnear : ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, p.2 ∈ U :=
+    tendsto_snd.eventually (hU.mem_nhds hx)
+  have hfi : ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, ContDiffAt 𝕜 n (f p.1) p.2 := by
+    filter_upwards [tendsto_fst.eventually hf, hnear] with p hpF hpU
+    exact hpF.contDiffAt (hU.mem_nhds hpU)
+  have hgi : ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, ContDiffAt 𝕜 n g p.2 :=
+    hnear.mono fun _ hp ↦ hg.contDiffAt (hU.mem_nhds hp)
+  have hprod := h.prodMk hgx.tendstoContDiffAt_const hfi hgi hf₀x hgx
+  refine hφ.contDiffAt.tendstoContDiffAt_const.comp hprod
+    (Eventually.of_forall fun _ ↦ hφ.contDiffAt) ?_ hφ.contDiffAt (hf₀x.prodMk hgx)
+  filter_upwards [hfi, hgi] with p hpF hpG using hpF.prodMk hpG
 
 /-- **`C^n` convergence on an open set is locally uniform convergence of the derivatives.** If
 the derivatives of order at most `n` of `f₀` are continuous on an open set `s`, then `f i → f₀`

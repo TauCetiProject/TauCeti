@@ -76,6 +76,28 @@ theorem parametricAdaptedNormalExtension_eq_normalExtension (γ : V → W)
         ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) := by
   rw [parametricAdaptedNormalExtension]
 
+/-- The normal frame of a parametric adapted extension is jointly regular in the parameter
+and the tangential coordinate. -/
+theorem contDiffOn_parametricAdaptedFrame
+    {γ : V → W} {J : P × W → W →L[𝕜] W} {Z : Set P} {U : Set V} {Ω : Set (P × W)}
+    {ℓ : ℕ∞ω} (hU : IsOpen U) (hγ : ContDiffOn 𝕜 (ℓ + 1) γ U)
+    (hJ : ContDiffOn 𝕜 ℓ J Ω) (hγΩ : MapsTo (Prod.map id γ) (Z ×ˢ U) Ω) :
+    ContDiffOn 𝕜 ℓ (fun q : P × V ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
+      ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) (Z ×ˢ U) :=
+  contDiffOn_const.clm_comp
+    ((hJ.comp (contDiffOn_id.prodMap (hγ.of_le le_self_add)) hγΩ).clm_comp
+      ((hγ.fderiv_of_isOpen hU le_rfl).comp contDiffOn_snd fun _ h ↦ h.2))
+
+/-- The parametric adapted extension has joint regularity on the product domain. -/
+theorem contDiffOn_parametricAdaptedNormalExtension
+    {γ : V → W} {J : P × W → W →L[𝕜] W} {Z : Set P} {U : Set V} {Ω : Set (P × W)}
+    {ℓ : ℕ∞ω} (hU : IsOpen U) (hγ : ContDiffOn 𝕜 (ℓ + 1) γ U)
+    (hJ : ContDiffOn 𝕜 ℓ J Ω) (hγΩ : MapsTo (Prod.map id γ) (Z ×ˢ U) Ω) :
+    ContDiffOn 𝕜 ℓ (parametricAdaptedNormalExtension γ J) ((Z ×ˢ U) ×ˢ univ) := by
+  rw [parametricAdaptedNormalExtension_eq_normalExtension]
+  exact contDiffOn_normalExtension (contDiffOn_id.prodMap (hγ.of_le le_self_add))
+    (contDiffOn_parametricAdaptedFrame hU hγ hJ hγΩ)
+
 /-- The parametric adapted extension is the adapted extension for `J (z, ·)` in the second
 component, and keeps the parameter in the first. -/
 @[simp]
@@ -130,15 +152,10 @@ theorem exists_parametricAdaptedChart [CompleteSpace P] [CompleteSpace V] [Compl
   -- The frame of the adapted extension for `J (z₀, ·)` at `(x₀, 0)` is invertible.
   obtain ⟨D, hD⟩ := (isInvertible_fderiv_adaptedNormalExtension_zero_iff hγ₁ hJc hsq hinj).2 htr
   rw [fderiv_adaptedNormalExtension_zero hγ₁ hJc] at hD
-  have hZU : MapsTo Prod.snd (Z ×ˢ U) U := fun q hq ↦ hq.2
   have hγ' : ContDiffOn 𝕜 ℓ (Prod.map id γ) (Z ×ˢ U) :=
     contDiffOn_id.prodMap hγℓ
   have hmaps : MapsTo (Prod.map id γ) (Z ×ˢ U) Ω := fun q hq ↦ hγΩ _ hq.1 _ hq.2
-  have hA : ContDiffOn 𝕜 ℓ
-      (fun q : P × V ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
-        ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) (Z ×ˢ U) :=
-    contDiffOn_const.clm_comp ((hJ.comp hγ' hmaps).clm_comp
-      ((hγ.fderiv_of_isOpen hU le_rfl).comp contDiffOn_snd hZU))
+  have hA := contDiffOn_parametricAdaptedFrame hU hγ hJ hmaps
   -- The frame of the parametric extension is the identity on `P` times that frame.
   have hframe : ((fderiv 𝕜 (Prod.map id γ) (z₀, x₀)).coprod
       ((ContinuousLinearMap.inr 𝕜 P W).comp
