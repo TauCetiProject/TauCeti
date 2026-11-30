@@ -38,8 +38,11 @@ and near a point the sum is the finite sum of the `Pᵢ` whose sets `Sᵢ` come 
   outputs in compact sets `Sᵢ`, each only seeing its input near `Sᵢ`, is properly supported.
 * `TauCeti.sectionEntry_locallyFiniteSum_apply`: the matrix entries of a locally finite sum are the
   locally finite sums of the matrix entries.
+* `locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported`:
+  a properly supported locally finite sum of classical pseudodifferential operators of order `m`
+  between bundles, with outputs in the sets `Sᵢ` of a locally finite family, is one.
 * `TauCeti.locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators`: such a locally finite
-  sum of classical pseudodifferential operators of order `m` between bundles is one.
+  sum with compact sets `Sᵢ`, each `Pᵢ` only seeing its input near `Sᵢ`, is one.
 * `TauCeti.sectionClassicalPrincipalSymbol_locallyFiniteSum`: its principal symbol is the locally
   finite sum of the principal symbols.
 
@@ -120,18 +123,17 @@ theorem sectionEntry_locallyFiniteSum_apply (f : C^∞⟮𝓘(ℝ, CoordinateSpa
   congr 1
   exact map_finsum ((ℓ ∘L t'.continuousLinearMapAt ℂ x : F x →L[ℂ] ℂ) : F x →+ ℂ) hfin
 
-/-- **Locally finite sums of pseudodifferential operators between bundles.** Let `Pᵢ` be classical
-pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)`, and `Sᵢ` compact sets forming a
-locally finite family, such that the outputs of `Pᵢ` are supported in `Sᵢ` and `Pᵢ s = 0` whenever
-`s` vanishes near `Sᵢ`. Then the locally finite sum `s ↦ ∑ᵢ Pᵢ s` is a classical
-pseudodifferential operator of order `m`. -/
-theorem locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators [T2Space M] {m : ℝ}
-    (hS : LocallyFinite S) (hSc : ∀ i, IsCompact (S i))
+/-- **Properly supported locally finite sums of pseudodifferential operators between bundles.**
+Let `Pᵢ` be classical pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)` whose outputs
+are supported in the sets `Sᵢ` of a locally finite family. If their locally finite sum
+`s ↦ ∑ᵢ Pᵢ s` is properly supported, it is a classical pseudodifferential operator of order `m`. -/
+theorem
+    locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported
+    [T2Space M] {m : ℝ} (hS : LocallyFinite S)
     (hPm : ∀ i, P i ∈ sectionClassicalPseudodifferentialOperators m)
     (hsupp : ∀ i s, (P i s).tsupport ⊆ S i)
-    (hloc : ∀ i s, (∀ᶠ y in 𝓝ˢ (S i), s y = 0) → P i s = 0) :
+    (hprop : IsSectionProperlySupported (ContMDiffSection.locallyFiniteSum P hP)) :
     ContMDiffSection.locallyFiniteSum P hP ∈ sectionClassicalPseudodifferentialOperators m := by
-  have hprop := isSectionProperlySupported_locallyFiniteSum (hP := hP) hS hSc hsupp hloc
   refine mem_sectionClassicalPseudodifferentialOperators_iff.2
     ⟨hprop, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
   -- The entries of `Pᵢ` have outputs supported in `Sᵢ`, since those of `Pᵢ` are.
@@ -152,6 +154,20 @@ theorem locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators [T2Spac
   exact locallyFiniteSum_mem_classicalPseudodifferentialOperators_of_isProperlySupported hS
     (fun i ↦ (mem_sectionClassicalPseudodifferentialOperators_iff.1 (hPm i)).2 t ψ hψ v t' χ hχ ℓ)
     hsuppE (heq ▸ hprop.sectionEntry t ψ hψ v t' χ hχ ℓ)
+
+/-- **Locally finite sums of pseudodifferential operators between bundles.** Let `Pᵢ` be classical
+pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)`, and `Sᵢ` compact sets forming a
+locally finite family, such that the outputs of `Pᵢ` are supported in `Sᵢ` and `Pᵢ s = 0` whenever
+`s` vanishes near `Sᵢ`. Then the locally finite sum `s ↦ ∑ᵢ Pᵢ s` is a classical
+pseudodifferential operator of order `m`. -/
+theorem locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators [T2Space M] {m : ℝ}
+    (hS : LocallyFinite S) (hSc : ∀ i, IsCompact (S i))
+    (hPm : ∀ i, P i ∈ sectionClassicalPseudodifferentialOperators m)
+    (hsupp : ∀ i s, (P i s).tsupport ⊆ S i)
+    (hloc : ∀ i s, (∀ᶠ y in 𝓝ˢ (S i), s y = 0) → P i s = 0) :
+    ContMDiffSection.locallyFiniteSum P hP ∈ sectionClassicalPseudodifferentialOperators m :=
+  locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported
+    hS hPm hsupp (isSectionProperlySupported_locallyFiniteSum hS hSc hsupp hloc)
 
 end Entry
 
