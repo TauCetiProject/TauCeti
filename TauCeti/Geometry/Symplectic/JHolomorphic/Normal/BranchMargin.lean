@@ -32,9 +32,11 @@ normal coordinate `ξ = a W`, the projection `f` of a `δ_a^* J`-holomorphic cur
 Beltrami bound `|\bar∂f| ≤ k |∂f|` holds on a tube `‖ξ‖ ≤ δ` of uniform size
 (`IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul`). The bound `k` gives the
 distortion `K = (1 + k) / (1 - k)`
-(`TauCeti.norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le`), which meets the margin as soon
-as `k (2m² - 1) < 1`; the choice `k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`. Hence, for each
-`m ≥ 1`, there is a tube on which the projections of the curves satisfy `‖Df‖² ≤ K det Df` with
+(`TauCeti.norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le`), which meets the margin
+exactly when `k (2m² - 1) < 1`
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); the choice
+`k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`. Hence, for each `m ≥ 1`, there is a tube on
+which the projections of the curves satisfy `‖Df‖² ≤ K det Df` with `1 ≤ K` and
 `K p_m (1 - 1/m) < 2`
 (`IsCompact.exists_pos_exists_mul_lt_two_forall_norm_fderiv_fst_sq_le`),
 and are `K`-quasiregular on every open set of the domain over which the curve stays in the tube
@@ -86,9 +88,12 @@ theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul {K
   nlinarith [le_abs_self C, norm_nonneg (a • (u x).2)]
 
 /-- The Beltrami bound `k = 1 / (2m²)` lies in `(0, 1)`, and its distortion
-`K = (1 + k) / (1 - k)` satisfies the margin `K p_m (1 - 1/m) < 2`. -/
+`K = (1 + k) / (1 - k)` is at least `1` and satisfies the margin `K p_m (1 - 1/m) < 2`, since
+`k (2m² - 1) = 1 - k < 1`
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). -/
 private theorem inv_two_mul_sq_margin {m : ℕ} (hm : m ≠ 0) :
     0 < (2 * (m : ℝ) ^ 2)⁻¹ ∧ (2 * (m : ℝ) ^ 2)⁻¹ < 1 ∧
+      1 ≤ (1 + (2 * (m : ℝ) ^ 2)⁻¹) / (1 - (2 * (m : ℝ) ^ 2)⁻¹) ∧
       (1 + (2 * (m : ℝ) ^ 2)⁻¹) / (1 - (2 * (m : ℝ) ^ 2)⁻¹) *
         ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 := by
   have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hm)
@@ -97,15 +102,16 @@ private theorem inv_two_mul_sq_margin {m : ℕ} (hm : m ≠ 0) :
   have hk₀ : 0 < k := inv_pos.2 (by linarith)
   have hk : k < 1 := inv_lt_one_of_one_lt₀ (by linarith)
   have hk2 : k * (2 * (m : ℝ) ^ 2) = 1 := inv_mul_cancel₀ (by linarith)
-  refine ⟨hk₀, hk, (mul_two_add_two_div_mul_one_sub_inv_lt_two_iff
-    (Nat.cast_ne_zero.2 hm) _).2 ?_⟩
-  -- `(1 + k) (m² - 1) < m² (1 - k)` reduces to `0 < k` once `2 k m² = 1`.
-  rw [div_mul_eq_mul_div, div_lt_iff₀ (sub_pos.2 hk)]
-  nlinarith
+  refine ⟨hk₀, hk, ?_, (one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff
+    (Nat.cast_ne_zero.2 hm) hk).2 ?_⟩
+  · rw [one_le_div (sub_pos.2 hk)]
+    linarith
+  · rw [mul_sub, hk2]
+    linarith
 
 /-- **The margin between distortion and branch exponent, pointwise.** Let `J` be `C¹` along the
 zero section over a compact set `K` of base points, with base structure `i` there, and let
-`m ≥ 1`. Then there are `δ > 0` and a distortion `K'` with `K' p_m (1 - 1/m) < 2`, where
+`m ≥ 1`. Then there are `δ > 0` and a distortion `K' ≥ 1` with `K' p_m (1 - 1/m) < 2`, where
 `p_m = 2 + 2/m`, such that for every `a`, every curve `u : ℂ → ℂ × N` solving the Cauchy–Riemann
 equation for the normal dilation `δ_a^* J` at `x`, where `δ_a^* J` squares to `-1` and preserves the
 vertical subspace, with `u x = (z, W)`, `z ∈ K` and undilated normal coordinate `ξ = a W` of norm
@@ -113,38 +119,38 @@ at most `δ`, projects to a map `f` with `‖Df(x)‖² ≤ K' det Df(x)`. -/
 theorem _root_.IsCompact.exists_pos_exists_mul_lt_two_forall_norm_fderiv_fst_sq_le {K : Set ℂ}
     (hK : IsCompact K) (hJ : ∀ z ∈ K, ContDiffAt ℝ 1 J (z, 0))
     (hJ₀ : ∀ z ∈ K, (J (z, 0) (1, 0)).1 = I) {m : ℕ} (hm : m ≠ 0) :
-    ∃ δ > 0, ∃ K' : ℝ, K' * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 ∧
+    ∃ δ > 0, ∃ K' : ℝ, 1 ≤ K' ∧ K' * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 ∧
       ∀ (a : ℝ) (u : ℂ → ℂ × N) (x : ℂ), (u x).1 ∈ K → ‖a • (u x).2‖ ≤ δ →
         DifferentiableAt ℝ u x →
         fderiv ℝ u x I = normalDilation J a (u x) (fderiv ℝ u x 1) →
         (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) →
         (∀ n, (normalDilation J a (u x) (0, n)).1 = 0) →
         ‖fderiv ℝ (fun y ↦ (u y).1) x‖ ^ 2 ≤ K' * (fderiv ℝ (fun y ↦ (u y).1) x).det := by
-  obtain ⟨hk₀, hk, hmargin⟩ := inv_two_mul_sq_margin hm
+  obtain ⟨hk₀, hk, hK₁, hmargin⟩ := inv_two_mul_sq_margin hm
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul (N := N) hJ hJ₀ hk₀
-  exact ⟨δ, hδ, _, hmargin, fun a u x hz hξ hu hCR hsq hV ↦
+  exact ⟨δ, hδ, _, hK₁, hmargin, fun a u x hz hξ hu hCR hsq hV ↦
     norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le hk (h a u x hz hξ hu hCR hsq hV)⟩
 
 /-- **The margin between distortion and branch exponent.** Let `J` be `C¹` along the zero section
 over a compact set `K` of base points, with base structure `i` there, and let `m ≥ 1`. Then there
-are `δ > 0` and a distortion `K'` with `K' p_m (1 - 1/m) < 2`, where `p_m = 2 + 2/m`, such that for
-every `a` and every curve `u : ℂ → ℂ × N` of class `C¹` on an open set `Ω`, solving the
+are `δ > 0` and a distortion `K' ≥ 1` with `K' p_m (1 - 1/m) < 2`, where `p_m = 2 + 2/m`, such
+that for every `a` and every curve `u : ℂ → ℂ × N` of class `C¹` on an open set `Ω`, solving the
 Cauchy–Riemann equation for the normal dilation `δ_a^* J` at every point of `Ω`, where `δ_a^* J`
 squares to `-1` and preserves the vertical subspace, and staying over `K` within undilated normal
 distance `δ` of the zero section, the projection `f = u.1` is `K'`-quasiregular on `Ω`. -/
 theorem _root_.IsCompact.exists_pos_exists_mul_lt_two_forall_isQuasiregularOn {K : Set ℂ}
     (hK : IsCompact K) (hJ : ∀ z ∈ K, ContDiffAt ℝ 1 J (z, 0))
     (hJ₀ : ∀ z ∈ K, (J (z, 0) (1, 0)).1 = I) {m : ℕ} (hm : m ≠ 0) :
-    ∃ δ > 0, ∃ K' : ℝ, K' * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 ∧
+    ∃ δ > 0, ∃ K' : ℝ, 1 ≤ K' ∧ K' * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 ∧
       ∀ (a : ℝ) (Ω : Opens ℂ) (u : ℂ → ℂ × N), ContDiffOn ℝ 1 u Ω →
         (∀ x ∈ (Ω : Set ℂ), (u x).1 ∈ K ∧ ‖a • (u x).2‖ ≤ δ ∧
           fderiv ℝ u x I = normalDilation J a (u x) (fderiv ℝ u x 1) ∧
           (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) ∧
           (∀ n, (normalDilation J a (u x) (0, n)).1 = 0)) →
         IsQuasiregularOn K' Ω (fun y ↦ (u y).1) := by
-  obtain ⟨hk₀, hk, hmargin⟩ := inv_two_mul_sq_margin hm
+  obtain ⟨hk₀, hk, hK₁, hmargin⟩ := inv_two_mul_sq_margin hm
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul (N := N) hJ hJ₀ hk₀
-  refine ⟨δ, hδ, _, hmargin, fun a Ω u hu hx ↦ ?_⟩
+  refine ⟨δ, hδ, _, hK₁, hmargin, fun a Ω u hu hx ↦ ?_⟩
   refine isQuasiregularOn_of_forall_norm_conjWirtingerDeriv_le hk₀.le hk
     (contDiff_fst.comp_contDiffOn hu) fun x hxΩ ↦ ?_
   obtain ⟨hz, hξ, hCR, hsq, hV⟩ := hx x hxΩ
