@@ -14,17 +14,14 @@ Let `α` be a contact form on a compact manifold `M` without boundary, and let `
 one-form on `M`. This file shows that the straight-line perturbations `α + t β` of `α` behave as
 Gray's stability theorem predicts.
 
-* **Being contact is open along the line.** The parameters `t` for which `α + t β` is a contact
-  form form an open subset of `ℝ` (`TauCeti.SmoothForm.isOpen_setOf_isContactForm_add_smul`). It is
-  the set of contact parameters of the family `t ↦ α + t β`, read as a form on `ℝ × M`
-  (`TauCeti.SmoothForm.lineMapFamily`). So if `α` is contact, so is `α + t β` for every small
-  enough `t` (`TauCeti.SmoothForm.IsContactForm.eventually_isContactForm_add_smul`).
 * **Gray stability along a segment.** If `α + t β` is a contact form for every `t ∈ [0, 1]`, then
   there are a diffeotopy `Φ` of `M` and a positive function `g` with
   `Φ_t^* (α + t β) = g_t α` for every `t ∈ [0, 1]`
   (`TauCeti.SmoothForm.exists_diffeotopy_mpullback_add_smul_eq_pos_smul`). This is Gray's theorem
   `TauCeti.SmoothForm.exists_diffeotopy_mpullback_eq_pos_smul` for the family `α + t β`.
-* **Small perturbations.** Combining the two, for every one-form `β` and every small enough `ε`,
+* **Small perturbations.** Since being contact is open along the line `α + t β`
+  (`TauCeti.SmoothForm.IsContactForm.eventually_isContactForm_add_smul`, in
+  `TauCeti.Geometry.Contact.Family`), for every one-form `β` and every small enough `ε`,
   the family `α_t = α + t ε β`, `t ∈ [0, 1]`, is carried to `α` by a diffeotopy up to a positive
   multiplier
   (`TauCeti.SmoothForm.IsContactForm.eventually_exists_diffeotopy_mpullback_add_smul_eq_pos_smul`).
@@ -38,10 +35,6 @@ openness and for the completeness of the Gray vector field.
 
 ## Main results
 
-* `TauCeti.SmoothForm.isOpen_setOf_isContactForm_add_smul`: the contact parameters of a line of
-  one-forms form an open set.
-* `TauCeti.SmoothForm.IsContactForm.eventually_isContactForm_add_smul`: small perturbations of a
-  contact form along a line are contact.
 * `TauCeti.SmoothForm.exists_diffeotopy_mpullback_add_smul_eq_pos_smul`: Gray stability along a
   segment of contact forms.
 * `TauCeti.SmoothForm.IsContactForm.eventually_exists_diffeotopy_mpullback_add_smul_eq_pos_smul`:
@@ -69,20 +62,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [IsManifold I ∞ M] {α β : SmoothForm I M ℝ 1}
 
 variable [FiniteDimensional ℝ E] [CompactSpace M]
-
-/-- **Being contact is open along a line.** On a compact manifold, the parameters `t` for which
-`α + t β` is a contact form form an open subset of `ℝ`. -/
-theorem isOpen_setOf_isContactForm_add_smul (α β : SmoothForm I M ℝ 1) :
-    IsOpen {t : ℝ | (α + t • β).IsContactForm} := by
-  -- The slices of the family `lineMapFamily α (α + β)` with time function `id` are `α + t β`.
-  simpa only [mpullback_prodMk_lineMapFamily, add_sub_cancel_left, id] using
-    isOpen_setOf_isContactForm_mpullback_prodMk (lineMapFamily α (α + β) contDiff_id)
-
-/-- **Small perturbations of a contact form are contact.** On a compact manifold, if `α` is a
-contact form then so is `α + t β` for every small enough `t`, whatever the one-form `β`. -/
-theorem IsContactForm.eventually_isContactForm_add_smul (hα : α.IsContactForm)
-    (β : SmoothForm I M ℝ 1) : ∀ᶠ t in 𝓝 (0 : ℝ), (α + t • β).IsContactForm :=
-  (isOpen_setOf_isContactForm_add_smul α β).mem_nhds (by simpa using hα)
 
 variable [I.Boundaryless] [T2Space M]
 
