@@ -22,7 +22,7 @@ For a skew-adjoint `S` and a `C²` function `ψ`, the field `S ∇ψ` is solenoi
 (`ContDiffOn.isSolenoidalOn_apply_gradient`): its divergence is the trace pairing of `S` with the
 Hessian of `ψ`, which is symmetric, and that pairing vanishes. In an oriented plane, with `S` the
 rotation `J` by a right angle, this is the solenoidal field `∇^⊥ψ = J ∇ψ` of the stream function
-`ψ` (`ContDiffOn.isSolenoidalOn_rightAngleRotation_gradient`), in coordinates `(-∂₂ψ, ∂₁ψ)`.
+`ψ` (`Orientation.isSolenoidalOn_rightAngleRotation_gradient`), in coordinates `(-∂₂ψ, ∂₁ψ)`.
 -/
 
 public section
@@ -80,7 +80,7 @@ theorem _root_.ContDiffOn.isSolenoidalOn_apply_gradient {ψ : E → ℝ} (hψ : 
 
 /-- **Stream functions.** In an oriented Euclidean plane, the field `∇^⊥ψ = J ∇ψ` of a function
 `ψ` that is `C²` on `Ω`, with `J` the rotation by a right angle, is solenoidal on `Ω`. -/
-theorem _root_.ContDiffOn.isSolenoidalOn_rightAngleRotation_gradient
+theorem _root_.Orientation.isSolenoidalOn_rightAngleRotation_gradient
     [Fact (Module.finrank ℝ E = 2)] (o : Orientation ℝ E (Fin 2)) {ψ : E → ℝ}
     (hψ : ContDiffOn ℝ 2 ψ Ω) : IsSolenoidalOn μ Ω (fun x ↦ o.rightAngleRotation (∇ ψ x)) :=
   hψ.isSolenoidalOn_apply_gradient (S := (o.rightAngleRotation : E →L[ℝ] E))

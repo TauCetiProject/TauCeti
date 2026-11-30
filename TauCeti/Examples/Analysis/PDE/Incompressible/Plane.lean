@@ -28,9 +28,8 @@ on `ℝ² = EuclideanSpace ℝ (Fin 2)`, with coordinates `x = (x 0, x 1)`.
   `TauCeti.hasWeakDivergenceOn_id`.
 * **Shears.** The shear `(g(x₂), 0)` is solenoidal for every locally integrable `g`
   (`MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear`). For the Heaviside function
-  `g = 1_{(0, ∞)}` the shear has no weak Fréchet derivative, i.e. no weak derivative in the
-  direction `x₂` (`not_hasWeakFDerivOn_heavisideShear`): its first component jumps across the
-  line `x₂ = 0`.
+  `g = 1_{(0, ∞)}` the shear has no weak Fréchet derivative on the plane
+  (`not_hasWeakFDerivOn_heavisideShear`): its first component jumps across the line `x₂ = 0`.
   So solenoidality, a condition on the single scalar `div u`, does not require a weak Fréchet
   derivative of `u`.
 
@@ -59,8 +58,8 @@ theorem _root_.ContDiff.isSolenoidalOn_perp_gradient {ψ : EuclideanSpace ℝ (F
     rw [Orientation.rightAngleRotation_eq_inner_smul_sub_inner_smul _ rfl]
     ext i
     fin_cases i <;> simp [b, EuclideanSpace.inner_single_right]
-  simpa only [hJ] using hψ.contDiffOn.isSolenoidalOn_rightAngleRotation_gradient (μ := volume)
-    (Ω := ⊤) b.toBasis.orientation
+  simpa only [hJ] using b.toBasis.orientation.isSolenoidalOn_rightAngleRotation_gradient
+    (μ := volume) (Ω := ⊤) hψ.contDiffOn
 
 /-- The rotation `(-x₂, x₁)` is solenoidal: it is `∇^⊥` of `‖x‖² / 2`. -/
 theorem isSolenoidalOn_rotation :
@@ -93,8 +92,8 @@ example :
   simpa using hasWeakDivergenceOn_id (μ := (volume : Measure (EuclideanSpace ℝ (Fin 2))))
     (Ω := ⊤)
 
-/-- **Shears.** For every locally integrable `g : ℝ → ℝ`, the shear `(g(x₂), 0)` is solenoidal,
-with no regularity of `g`. -/
+/-- **Shears.** For every locally integrable `g : ℝ → ℝ`, the shear `(g(x₂), 0)` is solenoidal:
+local integrability suffices, even when `g` is discontinuous. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear {g : ℝ → ℝ}
     (hg : LocallyIntegrable g) :
     IsSolenoidalOn volume ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ !₂[g (x 1), 0]) := by
@@ -110,7 +109,7 @@ theorem _root_.MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear {g : ℝ →
     ext i
     fin_cases i <;> simp
   rw [hfield]
-  exact hgA.isSolenoidalOn_smul_const_of_forall_add_smul_eq fun x _ ↦
+  exact hgA.isSolenoidalOn_smul_const_of_forall_eventuallyEq_add_smul fun x _ ↦
     Filter.Eventually.of_forall fun t ↦ by simp
 
 /-- The Heaviside shear `(1_{(0, ∞)}(x₂), 0)`, solenoidal by
