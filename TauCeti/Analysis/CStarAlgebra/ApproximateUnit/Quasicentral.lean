@@ -46,13 +46,13 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
    whose pullback to `I.toNonUnitalStarSubalgebra` refines the canonical approximate unit of `I`,
    yielding `TwoSidedIdeal.isQuasicentralApproximateUnit_quasicentralApproximateUnit`,
    `TwoSidedIdeal.exists_isQuasicentralApproximateUnit`, `TwoSidedIdeal.quasicentralSet_nonempty`,
-   and, in the separable case, `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`.
+   and, in the separable case, `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`.
 
 ## Main declarations
 
 * `TwoSidedIdeal.isQuasicentralApproximateUnit_top_iff`,
   `TwoSidedIdeal.IsQuasicentralApproximateUnit.isIncreasingApproximateUnit_comap_subtypeVal`,
-  `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff_isIncreasing_and_commutator`,
+  `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff'`,
   `TwoSidedIdeal.IsQuasicentralApproximateUnit.top_pure_one`, and
   `Filter.IsIncreasingApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: C⋆-ideal
   characterizations and subtype pullback/pushforward equivalences, automatic in commutative
@@ -71,7 +71,7 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 * `TwoSidedIdeal.isQuasicentralApproximateUnit_quasicentralApproximateUnit`,
   `TwoSidedIdeal.exists_isQuasicentralApproximateUnit`, and
   `TwoSidedIdeal.quasicentralSet_nonempty`: Arveson's existence theorems.
-* `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`: monotone sequential quasicentral
+* `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`: monotone sequential quasicentral
   approximate units in separable C⋆-algebras.
 
 ## References
@@ -126,7 +126,7 @@ theorem IsQuasicentralApproximateUnit.isIncreasingApproximateUnit_comap_subtypeV
 /-- Pushing a filter `l : Filter I` on a closed two-sided ideal `I` forward along `Subtype.val`
 yields a quasicentral approximate unit of `I` if and only if `l` is an increasing approximate unit
 of `I` along which ambient commutators tend to `0`. -/
-theorem isQuasicentralApproximateUnit_map_subtypeVal_iff_isIncreasing_and_commutator
+theorem isQuasicentralApproximateUnit_map_subtypeVal_iff'
     {I : TwoSidedIdeal A} [IsClosed (I : Set A)] {l : Filter I} :
     I.IsQuasicentralApproximateUnit (l.map (Subtype.val : I → A)) ↔
       l.IsIncreasingApproximateUnit ∧
@@ -559,7 +559,7 @@ private theorem exists_seq_step (dA : ℕ → A) (dI : ℕ → I.toNonUnitalStar
 
 /-- In a separable star-ordered C⋆-algebra, every closed two-sided ideal admits a monotone
 increasing sequence of positive strict contractions forming a quasicentral approximate unit. -/
-theorem exists_seq_quasicentral_approximateUnit [TopologicalSpace.SeparableSpace A] :
+theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpace A] :
     ∃ u : ℕ → A, Monotone u ∧ (∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1) ∧
       I.IsQuasicentralApproximateUnit (atTop.map u) := by
   -- Construct the monotone sequence recursively from dense sequences in `A` and `I`.

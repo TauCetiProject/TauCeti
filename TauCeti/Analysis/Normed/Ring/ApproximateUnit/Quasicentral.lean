@@ -458,7 +458,7 @@ theorem exists_isQuasicentralApproximateUnit_iff_forall_finset (I : TwoSidedIdea
   · rintro ⟨l, hl⟩ G F ε hε
     have := hl.neBot
     have hG : ∀ᶠ e in l, ∀ x ∈ G, ‖e * (x : A) - x‖ < ε ∧ ‖(x : A) * e - x‖ < ε :=
-      (TauCeti.eventually_forall_mem_mul_sub_lt (φ := id) (G.image Subtype.val) hε
+      (TauCeti.eventually_forall_mem_norm_mul_sub_lt (φ := id) (G.image Subtype.val) hε
         (fun _ hx => by
           rcases Finset.mem_image.mp hx with ⟨x, _, rfl⟩
           exact hl.tendsto_mul_right x.property)

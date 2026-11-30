@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -26,7 +27,7 @@ We prove:
   `C` iff every finite subset of `A` is approximately fixed, to any accuracy, by a single
   element of norm at most `C`; equivalently, iff there is such an approximate identity in the
   form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`; together with
-  `TauCeti.eventually_forall_mem_mul_sub_lt` for simultaneous two-sided approximation on a
+  `TauCeti.eventually_forall_mem_norm_mul_sub_lt` for simultaneous two-sided approximation on a
   `Finset A`;
 * Dixon's combination: if `(e)` is a left approximate identity bounded by `C` and `(f)` a right
   one bounded by `D`, then `e + f - f * e` is a two-sided approximate identity bounded by
@@ -63,7 +64,7 @@ variable {A : Type*} [NonUnitalSeminormedRing A] {C D : ℝ}
 /-- Along a filter `l` on `α`, if `φ a * x → x` and `x * φ a → x` for every `x` in a finite set
 `G : Finset A`, then for every `ε > 0`, eventually `‖φ a * x - x‖ < ε` and `‖x * φ a - x‖ < ε`
 simultaneously for all `x ∈ G`. -/
-theorem eventually_forall_mem_mul_sub_lt {α : Type*} {l : Filter α} {φ : α → A}
+theorem eventually_forall_mem_norm_mul_sub_lt {α : Type*} {l : Filter α} {φ : α → A}
     (G : Finset A) {ε : ℝ} (hε : 0 < ε)
     (hmr : ∀ x ∈ G, Tendsto (fun a => φ a * x) l (𝓝 x))
     (hml : ∀ x ∈ G, Tendsto (fun a => x * φ a) l (𝓝 x)) :
@@ -235,36 +236,22 @@ of a seminormed ring, then `u i * x → x` for every `x`. -/
 theorem tendsto_mul_right_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
     (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
     (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d) l (𝓝 d)) (x : A) :
-    Tendsto (fun i => u i * x) l (𝓝 x) := by
-  refine tendsto_of_dense_of_eventually_lipschitz (F := fun i y => u i * y) (g := id) hD
-    (K := ‖C‖₊) ?_ continuousAt_id hlim
-  filter_upwards [hC] with i hi
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  rw [dist_eq_norm, dist_eq_norm, ← mul_sub]
-  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hi.trans (le_abs_self C))
-    (norm_nonneg _))
+    Tendsto (fun i => u i * x) l (𝓝 x) :=
+  tendsto_of_mem_closure_of_lipschitzWith (F := fun i y => u i * y) (f := id)
+    (TauCeti.eventually_lipschitzWith_mul_left (l := l.map u) (K := ‖C‖₊)
+      (hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C)))
+    continuousWithinAt_id hlim (hD x)
 
 /-- If `u` is eventually norm-bounded along `l` and `u i * d - d * u i → 0` for every `d` in a
 dense set `D` of a seminormed ring, then `u i * x - x * u i → 0` for every `x`. -/
 theorem tendsto_commutator_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
     (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
     (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d - d * u i) l (𝓝 0)) (x : A) :
-    Tendsto (fun i => u i * x - x * u i) l (𝓝 0) := by
-  refine tendsto_of_dense_of_eventually_lipschitz (F := fun i y => u i * y - y * u i)
-    (g := fun _ => 0) hD (K := 2 * ‖C‖₊) ?_ continuousAt_const hlim
-  filter_upwards [hC] with i hi
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  rw [dist_eq_norm, dist_eq_norm]
-  have hsub : (u i * x - x * u i) - (u i * y - y * u i) =
-      u i * (x - y) - (x - y) * u i := by
-    simp only [mul_sub, sub_mul]
-    abel
-  rw [hsub]
-  have h1 := norm_mul_le (u i) (x - y)
-  have h2 := norm_mul_le (x - y) (u i)
-  have h3 : ‖u i‖ ≤ ‖C‖ := hi.trans (le_abs_self C)
-  push_cast
-  exact (norm_sub_le _ _).trans (by nlinarith [norm_nonneg (x - y)])
+    Tendsto (fun i => u i * x - x * u i) l (𝓝 0) :=
+  tendsto_map'_iff.mp <|
+    TauCeti.tendsto_commutator_of_mem_closure (l := l.map u) (K := ‖C‖₊)
+      (hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C))
+      (fun d hd => tendsto_map'_iff.mpr (hlim d hd)) (hD x)
 
 end TauCeti
 
