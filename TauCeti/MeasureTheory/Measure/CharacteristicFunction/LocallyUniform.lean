@@ -8,28 +8,26 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Topology.Circle.Metric
 
 /-!
 # Locally uniform convergence of characteristic functions
 
-Weak convergence of probability measures on a real inner product space implies that their
-characteristic functions converge uniformly on a neighbourhood of every point, hence uniformly on
-compact sets.
+The characteristic function of a measure `μ` on a real inner product space has a modulus of
+continuity controlled by the mass of `μ` outside a ball: frequencies at distance `δ` give values
+at distance at most `R δ μ(E) + 2 μ{‖x‖ > R}`, for every radius `R ≥ 0`. Weak convergence of
+probability measures along any filter implies that their characteristic functions converge
+uniformly on a neighbourhood of every point, hence uniformly on compact sets.
 
 ## Main results
 
-* `TauCeti.norm_charFun_sub_charFun_le`: for a measure `μ`, `0 ≤ R` and frequencies `s`, `t`,
-  `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`, a
-  modulus of continuity of `charFun μ` controlled by the mass of `μ` outside a ball.
+* `MeasureTheory.Measure.norm_charFun_sub_charFun_le`: for a measure `μ`, `0 ≤ R` and
+  frequencies `s`, `t`,
+  `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`.
 * `TauCeti.tendstoLocallyUniformly_charFun`: if `μ i → μ₀` weakly along any filter, then
   `charFun (μ i) → charFun μ₀` locally uniformly.
-
-The proof combines the modulus of continuity with the eventual tail bound
-`MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` (from the portmanteau
-theorem), so no tightness of the whole family is needed and the filter is arbitrary.
 
 ## References
 
@@ -51,7 +49,8 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [Measu
 `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`: on the
 ball of radius `R` the integrands differ by at most `R * ‖s - t‖`, and outside it by at most `2`.
 For a measure that is not finite both characteristic functions are `0`. -/
-theorem norm_charFun_sub_charFun_le (μ : Measure E) {R : ℝ} (hR : 0 ≤ R) (s t : E) :
+theorem _root_.MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : ℝ}
+    (hR : 0 ≤ R) (s t : E) :
     ‖charFun μ s - charFun μ t‖ ≤
       R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖} := by
   by_cases hμ : ¬ IsFiniteMeasure μ
@@ -70,18 +69,12 @@ theorem norm_charFun_sub_charFun_le (μ : Measure E) {R : ℝ} (hR : 0 ≤ R) (s
       rw [norm_exp_ofReal_mul_I, norm_exp_ofReal_mul_I]
       nlinarith [norm_nonneg (s - t)]
     · rw [indicator_of_notMem hx, add_zero]
-      -- `e^{i a} - e^{i b} = e^{i b} (e^{i (a - b)} - 1)` and `|a - b| = |⟪x, s - t⟫|`.
-      have hsplit : cexp (⟪x, s⟫ * I) - cexp (⟪x, t⟫ * I) =
-          cexp (⟪x, t⟫ * I) * (cexp (I * (⟪x, s - t⟫ : ℝ)) - 1) := by
-        rw [mul_sub, mul_one, ← Complex.exp_add, inner_sub_right]
-        congr 2
-        push_cast
-        ring
-      rw [hsplit, norm_mul, norm_exp_ofReal_mul_I, one_mul]
-      refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans ?_
-      rw [Real.norm_eq_abs]
-      exact (abs_real_inner_le_norm x (s - t)).trans
-        (mul_le_mul_of_nonneg_right (not_lt.1 hx) (norm_nonneg _))
+      -- `Circle.exp` is `1`-Lipschitz, and `|⟪x, s⟫ - ⟪x, t⟫| = |⟪x, s - t⟫| ≤ R ‖s - t‖`.
+      have h := lipschitzWith_one_circleExp.dist_le_mul ⟪x, s⟫ ⟪x, t⟫
+      rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
+        Real.dist_eq, ← inner_sub_right] at h
+      exact h.trans ((abs_real_inner_le_norm x (s - t)).trans
+        (mul_le_mul_of_nonneg_right (not_lt.1 hx) (norm_nonneg _)))
   rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
     (integrable_exp_inner_mul_I t)]
   refine (norm_integral_le_integral_norm _).trans ?_
@@ -124,7 +117,7 @@ theorem tendstoLocallyUniformly_charFun {ι : Type*} {l : Filter ι} {μ : ι �
   have hRy : (R : ℝ) * ‖y - t₀‖ < η := by
     rw [Metric.mem_ball, dist_eq_norm, lt_div_iff₀ (by positivity)] at hy
     nlinarith [norm_nonneg (y - t₀), R.coe_nonneg]
-  have hi_mod := norm_charFun_sub_charFun_le (μ i : Measure E) R.coe_nonneg y t₀
+  have hi_mod := (μ i : Measure E).norm_charFun_sub_charFun_le R.coe_nonneg y t₀
   rw [probReal_univ, mul_one] at hi_mod
   calc dist (charFun (μ₀ : Measure E) y) (charFun (μ i : Measure E) y)
       ≤ dist (charFun (μ₀ : Measure E) y) (charFun (μ₀ : Measure E) t₀) +
