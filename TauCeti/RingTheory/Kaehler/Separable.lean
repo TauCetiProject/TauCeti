@@ -63,9 +63,8 @@ Mathlib's `Algebra.FormallyUnramified.of_isSeparable` from field extensions to a
 algebra over a commutative ring. -/
 theorem _root_.Algebra.FormallyUnramified.of_isSeparable' (R A : Type*) [CommRing R] [CommRing A]
     [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A := by
-  refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
-  suffices (⊤ : Submodule A Ω[A⁄R]) ≤ ⊥ from this trivial
-  rw [← span_range_derivation, Submodule.span_le]
+  refine ⟨(Submodule.subsingleton_iff A).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩
+  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
   rintro _ ⟨a, rfl⟩
   exact D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
 
