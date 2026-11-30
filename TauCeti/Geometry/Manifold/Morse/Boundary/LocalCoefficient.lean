@@ -82,6 +82,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseBoundary`: the Morse boundary with coefficients in `L`.
 * `twistedMorseComplex`: the Morse complex with coefficients in `L`, when the boundary squares to
   zero.
+* `twistedMorseComplexToChains`, `twistedMorseComplexOfChains`: its terms read among all chains,
+  and the part of a chain in a given degree.
 * `IsMorseSmale.twistedMorseComplexMap`, `IsMorseSmale.twistedMorseComplexIso`: the cochain map
   of a morphism of local systems, and the isomorphism of an isomorphism.
 
@@ -89,6 +91,7 @@ In the namespace `TauCeti`:
 
 * `twistedMorseGrading`: the Morse-index grading of the chains with coefficients in `L`, in
   cohomological degrees.
+* `twistedMorseGradingProj`: the projection onto one degree of this grading.
 
 ## References
 
@@ -533,6 +536,72 @@ theorem _root_.TauCeti.mem_twistedMorseGrading_iff {n : ℤ}
       ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n → c p = 0 := by
   simp only [twistedMorseGrading, Submodule.mem_pi, Set.mem_ofPred_eq, Submodule.mem_bot]
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+variable (f L) in
+/-- **The projection onto degree `n` of the Morse-index grading.** It keeps the values of a chain
+with coefficients in `L` at the critical points of Morse index `-n` and replaces the other values
+by zero, so that its image is `TauCeti.twistedMorseGrading f L n`. -/
+noncomputable def _root_.TauCeti.twistedMorseGradingProj (n : ℤ) :
+    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) →ₗ[R]
+      ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :=
+  LinearMap.pi fun p ↦
+    if (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n then LinearMap.proj p else 0
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The projection onto degree `n` keeps the value of a chain at a critical point of Morse index
+`-n` and replaces the other values by zero. -/
+@[simp]
+theorem _root_.TauCeti.twistedMorseGradingProj_apply (n : ℤ)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))
+    (p : criticalPoints 𝓘(ℝ, E) f) :
+    twistedMorseGradingProj f L n c p =
+      if (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n then c p else 0 := by
+  unfold twistedMorseGradingProj
+  rw [LinearMap.pi_apply]
+  split_ifs <;> rfl
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The projection onto degree `n` lands in degree `n` of the Morse-index grading. -/
+theorem _root_.TauCeti.twistedMorseGradingProj_mem (n : ℤ)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseGradingProj f L n c ∈ twistedMorseGrading f L n :=
+  mem_twistedMorseGrading_iff.2 fun p hp ↦ by
+    simp only [twistedMorseGradingProj_apply, hp, ↓reduceIte]
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The projection onto degree `n` fixes the chains of degree `n`. -/
+theorem _root_.TauCeti.twistedMorseGradingProj_of_mem {n : ℤ}
+    {c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))}
+    (hc : c ∈ twistedMorseGrading f L n) : twistedMorseGradingProj f L n c = c := by
+  funext p
+  rw [twistedMorseGradingProj_apply]
+  split_ifs with hp
+  · rfl
+  · exact (mem_twistedMorseGrading_iff.1 hc p hp).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The projection onto degree `n` vanishes on the chains of another degree `n'`. -/
+theorem _root_.TauCeti.twistedMorseGradingProj_of_mem_of_ne {n n' : ℤ}
+    {c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))}
+    (hc : c ∈ twistedMorseGrading f L n') (hn : n ≠ n') : twistedMorseGradingProj f L n c = 0 := by
+  funext p
+  rw [twistedMorseGradingProj_apply]
+  split_ifs with hp
+  · exact mem_twistedMorseGrading_iff.1 hc p (by omega)
+  · rfl
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- On a chain of cohomological degree `n`, the parity sign `(-1) ^ ind` is the sign `(-1) ^ n`. -/
+theorem _root_.TauCeti.neg_one_pow_morseIndex_smul_of_mem_twistedMorseGrading {n : ℤ}
+    {c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))}
+    (hc : c ∈ twistedMorseGrading f L n) :
+    (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • c p) =
+      (n.negOnePow : ℤ) • c := by
+  funext p
+  by_cases hp : (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n
+  · rw [Pi.smul_apply, ← Int.coe_negOnePow_natCast, hp, Int.negOnePow_neg]
+  · rw [Pi.smul_apply, mem_twistedMorseGrading_iff.1 hc p hp, smul_zero, smul_zero]
+
 /-- **The twisted boundary has degree one in the cohomological grading.** Put the families
 supported on the critical points of Morse index `-n` in cohomological degree `n`; then the Morse
 boundary with coefficients in `L`, which lowers the Morse index by one, raises this degree by
@@ -606,6 +675,78 @@ theorem isZero_twistedMorseComplex_X_of_lt_neg_finrank {n : ℤ}
     omega
   rw [mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n x).property p hp,
     mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n y).property p hp]
+
+variable {hf} in
+/-- The term of degree `n` of the Morse complex with coefficients in `L`, read among all chains:
+the inclusion of the chains supported on the critical points of Morse index `-n`. -/
+noncomputable def twistedMorseComplexToChains (n : ℤ) :
+    (hX.twistedMorseComplex 𝔬 L hf hsq).X n →ₗ[R]
+      ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :=
+  (twistedMorseGrading f L n).subtype ∘ₗ (twistedMorseComplexXEquiv hf hsq n).toLinearMap
+
+variable {hf} in
+/-- The part of index `-n` of a chain (`TauCeti.twistedMorseGradingProj`), as an element of the
+term of degree `n` of the Morse complex with coefficients in `L`. -/
+noncomputable def twistedMorseComplexOfChains (n : ℤ) :
+    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) →ₗ[R]
+      (hX.twistedMorseComplex 𝔬 L hf hsq).X n :=
+  (twistedMorseComplexXEquiv hf hsq n).symm.toLinearMap ∘ₗ
+    (twistedMorseGradingProj f L n).codRestrict _ (twistedMorseGradingProj_mem n)
+
+variable {hf hsq}
+
+/-- An element of the term of degree `n` of the Morse complex with coefficients in `L`, read among
+all chains, is the family it corresponds to under `twistedMorseComplexXEquiv`. -/
+theorem twistedMorseComplexToChains_apply (n : ℤ) (x : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) :
+    twistedMorseComplexToChains hsq n x = twistedMorseComplexXEquiv hf hsq n x := by
+  simp [twistedMorseComplexToChains]
+
+/-- Reading the terms of the Morse complex with coefficients in `L` among all chains is
+injective. -/
+theorem twistedMorseComplexToChains_injective (n : ℤ) :
+    Function.Injective (twistedMorseComplexToChains hsq n) :=
+  Subtype.val_injective.comp (twistedMorseComplexXEquiv hf hsq n).injective
+
+/-- An element of the term of degree `n` of the Morse complex with coefficients in `L`, read among
+all chains, lies in degree `n` of the Morse-index grading. -/
+theorem twistedMorseComplexToChains_mem (n : ℤ) (x : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) :
+    twistedMorseComplexToChains hsq n x ∈ twistedMorseGrading f L n :=
+  (twistedMorseComplexXEquiv hf hsq n x).property
+
+/-- Read among all chains, the differential of the Morse complex with coefficients in `L` is the
+twisted boundary. -/
+theorem twistedMorseComplexToChains_d {n n' : ℤ} (hn : n + 1 = n')
+    (x : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) :
+    twistedMorseComplexToChains hsq n' (((hX.twistedMorseComplex 𝔬 L hf hsq).d n n').hom x) =
+      hX.twistedMorseBoundary 𝔬 L hf (twistedMorseComplexToChains hsq n x) :=
+  twistedMorseComplexXEquiv_d_of_add_one_eq hf hsq hn x
+
+/-- Read among all chains, the part of degree `n` of a chain is its projection onto degree `n` of
+the Morse-index grading. -/
+@[simp]
+theorem twistedMorseComplexToChains_ofChains (n : ℤ)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseComplexToChains hsq n (twistedMorseComplexOfChains hsq n c) =
+      twistedMorseGradingProj f L n c := by
+  simp [twistedMorseComplexToChains, twistedMorseComplexOfChains]
+
+/-- Taking the part of degree `n` of an element of degree `n`, read among all chains, gives the
+element back. -/
+@[simp]
+theorem twistedMorseComplexOfChains_toChains (n : ℤ)
+    (x : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) :
+    twistedMorseComplexOfChains hsq n (twistedMorseComplexToChains hsq n x) = x :=
+  twistedMorseComplexToChains_injective n (by
+    rw [twistedMorseComplexToChains_ofChains,
+      twistedMorseGradingProj_of_mem (twistedMorseComplexToChains_mem n x)])
+
+/-- The part of degree `n` of an element of another degree `n'`, read among all chains, is zero. -/
+theorem twistedMorseComplexOfChains_toChains_of_ne {n n' : ℤ} (hn : n ≠ n')
+    (x : (hX.twistedMorseComplex 𝔬 L hf hsq).X n') :
+    twistedMorseComplexOfChains hsq n (twistedMorseComplexToChains hsq n' x) = 0 :=
+  twistedMorseComplexToChains_injective n (by
+    rw [twistedMorseComplexToChains_ofChains,
+      twistedMorseGradingProj_of_mem_of_ne (twistedMorseComplexToChains_mem n' x) hn, map_zero])
 
 end Complex
 
