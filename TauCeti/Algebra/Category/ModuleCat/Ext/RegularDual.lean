@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.RingTheory.Noetherian.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.EndLinear
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
@@ -48,20 +49,25 @@ namespace ModuleCat
 
 variable {A : Type u} [Ring A]
 
+variable (A) in
+/-- Left multiplication on the right regular module, as a ring map into its endomorphisms. -/
+def rightRegularLeftMul : A →+* End (ModuleCat.of Aᵐᵒᵖ A) :=
+  ((RingEquiv.moduleEndSelfOp A).trans
+    (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ A)).symm).toRingHom
+
 namespace RightRegularExt
 
-/-- The left action on Ext into the right regular module is restriction of the target endomorphism
-action along left multiplication. -/
+/-- The left action on Ext into the right regular module is the action
+`TauCeti.Abelian.ExtWithAction` pulled back along left multiplication. -/
 scoped instance rightRegularExtModule (M : ModuleCat.{u} Aᵐᵒᵖ) (n : ℕ) :
     Module A (Ext M (ModuleCat.of Aᵐᵒᵖ A) n) :=
-  Module.compHom _ ((RingEquiv.moduleEndSelfOp A).trans (ModuleCat.endRingEquiv
-    (ModuleCat.of Aᵐᵒᵖ A)).symm).toRingHom
+  inferInstanceAs (Module A (TauCeti.Abelian.ExtWithAction (rightRegularLeftMul A) M n))
 
 end RightRegularExt
 
 /-- Left multiplication by `a` as an endomorphism of the right regular module. -/
 private abbrev leftMulEnd (a : A) : End (ModuleCat.of Aᵐᵒᵖ A) :=
-  (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ A)).symm (RingEquiv.moduleEndSelfOp A a)
+  rightRegularLeftMul A a
 
 /-- The endomorphism attached to `a` is left multiplication by `a`. -/
 private theorem leftMulEnd_asHom (a : A) :
@@ -102,15 +108,17 @@ theorem comp_rightRegular_smul {p q : ℕ} (α : Ext M N p) (x : Ext N (ModuleCa
 /-- Yoneda precomposition with a fixed class, as a left-linear map between Ext groups with
 regular coefficients. -/
 def rightRegularPrecomp {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q) :
-    Ext N (ModuleCat.of Aᵐᵒᵖ A) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ A) q where
-  __ := α.precompEnd (ModuleCat.of Aᵐᵒᵖ A) h
-  map_smul' a x := (α.precompEnd (ModuleCat.of Aᵐᵒᵖ A) h).map_smul (ModuleCat.leftMulEnd a) x
+    Ext N (ModuleCat.of Aᵐᵒᵖ A) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ A) q :=
+  TauCeti.Abelian.ExtWithAction.precompLinearMap (ModuleCat.rightRegularLeftMul A) α h
 
 /-- Left-linear precomposition is Yoneda composition. -/
 @[simp]
 theorem rightRegularPrecomp_apply {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q)
-    (x : Ext N (ModuleCat.of Aᵐᵒᵖ A) n) : α.rightRegularPrecomp h x = α.comp x h :=
-  α.precompEnd_apply _ h x
+    (x : Ext N (ModuleCat.of Aᵐᵒᵖ A) n) : α.rightRegularPrecomp h x = α.comp x h := by
+  have e := TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap (ModuleCat.rightRegularLeftMul A)
+    α h x
+  rw [TauCeti.Abelian.ExtWithAction.toExt_apply] at e
+  exact e.trans (congrArg (α.comp · h) (TauCeti.Abelian.ExtWithAction.toExt_apply _ x))
 
 end CategoryTheory.Abelian.Ext
 
@@ -181,16 +189,16 @@ theorem quotRangeEquivRightRegularExt_mk [Projective S.X₂] (f : S.X₁ →ₗ[
 def rightRegularExtSuccEquiv [Projective S.X₂] (n : ℕ) :
     Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1) ≃ₗ[A]
       Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) (n + 2) :=
-  { TauCeti.precompExtClassEquiv hS (ModuleCat.of Aᵐᵒᵖ A) n with
-    map_smul' a x := (TauCeti.precompExtClassEquiv hS (ModuleCat.of Aᵐᵒᵖ A) n).map_smul
-      (ModuleCat.leftMulEnd a) x }
+  LinearEquiv.ofBijective (hS.extClass.rightRegularPrecomp (show 1 + (n + 1) = n + 2 by lia)) <| by
+    convert precomp_extClass_bijective hS (ModuleCat.of Aᵐᵒᵖ A) n using 1
+    exact funext (Ext.rightRegularPrecomp_apply hS.extClass _)
 
 /-- The dimension shift is Yoneda composition with the presentation's extension class. -/
 @[simp]
 theorem rightRegularExtSuccEquiv_apply [Projective S.X₂] (n : ℕ)
     (x : Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1)) :
     rightRegularExtSuccEquiv hS n x = hS.extClass.comp x (by lia) :=
-  TauCeti.precompExtClassEquiv_apply hS _ n x
+  Ext.rightRegularPrecomp_apply hS.extClass _ x
 
 end CategoryTheory.ShortComplex.ShortExact
 

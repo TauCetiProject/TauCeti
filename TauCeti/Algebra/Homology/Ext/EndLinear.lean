@@ -8,14 +8,13 @@ module
 public import TauCeti.Algebra.Homology.Ext.Presentation
 
 /-!
-# Linearity of Ext maps over the endomorphisms of the target
+# The connecting map as a map of modules over the endomorphisms of the target
 
 For objects `X` and `Y` of an abelian category, `Ext X Y n` is a module over the endomorphism
-ring of `Y`, acting by postcomposition. Yoneda precomposition with a fixed class is linear for
-this action (`CategoryTheory.Abelian.Ext.precompEnd`). So are the connecting map
-`Hom(S.X₁, Y) → Ext¹(S.X₃, Y)` of a short exact sequence `S` (`TauCeti.homBoundaryEnd`) and,
-when `S.X₂` is projective, the dimension shift `Ext^{n+1}(S.X₁, Y) ≃ Ext^{n+2}(S.X₃, Y)`
-(`TauCeti.precompExtClassEquiv`).
+ring of `Y`, acting by postcomposition. The connecting map `Hom(S.X₁, Y) → Ext¹(S.X₃, Y)` of a
+short exact sequence `S` is linear for this action (`TauCeti.homBoundaryEnd`). Its kernel is the
+set of maps extending to `S.X₂`, and it is surjective when `S.X₂` is projective. Linearity of
+Yoneda precomposition for a pulled-back action is `TauCeti.Abelian.ExtWithAction.precompLinearMap`.
 -/
 
 public section
@@ -25,22 +24,6 @@ open CategoryTheory CategoryTheory.Abelian
 universe u v w
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-
-namespace CategoryTheory.Abelian.Ext
-
-/-- Yoneda precomposition with a fixed class is linear over the endomorphisms of the target. -/
-noncomputable def precompEnd {X Y : C} {n : ℕ} (α : Ext.{w} X Y n) (Z : C) {a b : ℕ}
-    (h : n + a = b) : Ext.{w} Y Z a →ₗ[End Z] Ext.{w} X Z b where
-  __ := α.precomp Z h
-  map_smul' r β := α.comp_end_smul β h r
-
-/-- Linear precomposition is Yoneda composition. -/
-@[simp]
-theorem precompEnd_apply {X Y : C} {n : ℕ} (α : Ext.{w} X Y n) (Z : C) {a b : ℕ}
-    (h : n + a = b) (β : Ext.{w} Y Z a) : α.precompEnd Z h β = α.comp β h :=
-  (rfl)
-
-end CategoryTheory.Abelian.Ext
 
 namespace TauCeti
 
@@ -72,18 +55,5 @@ theorem exact_comp_homBoundaryEnd :
 theorem homBoundaryEnd_surjective [Projective S.X₂] :
     Function.Surjective (homBoundaryEnd hS Y) := fun e ↦
   (homBoundary_surjective ℤ hS Y e).imp fun f hf ↦ (homBoundary_apply ℤ hS Y f).symm.trans hf
-
-/-- Dimension shifting against a projective middle term is linear over the endomorphisms of
-the target. -/
-noncomputable def precompExtClassEquiv [Projective S.X₂] (n : ℕ) :
-    Ext.{w} S.X₁ Y (n + 1) ≃ₗ[End Y] Ext.{w} S.X₃ Y (n + 2) :=
-  LinearEquiv.ofBijective (hS.extClass.precompEnd Y (show 1 + (n + 1) = n + 2 by lia))
-    (precomp_extClass_bijective hS Y n)
-
-/-- The dimension shift is Yoneda composition with the extension class. -/
-@[simp]
-theorem precompExtClassEquiv_apply [Projective S.X₂] (n : ℕ) (x : Ext.{w} S.X₁ Y (n + 1)) :
-    precompExtClassEquiv hS Y n x = hS.extClass.comp x (by lia) :=
-  (rfl)
 
 end TauCeti
