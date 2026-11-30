@@ -190,8 +190,8 @@ theorem condExp_indicator_biUnion_le [IsFiniteMeasure μ]
   refine h₁.trans (add_le_add_left (le_of_eq_of_le ?_ h₆) _)
   exact sum_congr rfl h₄
 
-/-- **Dvoretzky's inequality**, unconditional form. For measurable events `A 0, …, A (N - 1)`, a
-filtration `𝒢` of a probability space and a constant `δ ≥ 0`,
+/-- **Dvoretzky's inequality**, unconditional form. For null-measurable events
+`A 0, …, A (N - 1)`, a filtration `𝒢` of a probability space and a constant `δ ≥ 0`,
 `P(A 0 ∪ ⋯ ∪ A (N - 1)) ≤ δ + P(∑_{j < N} P(A j | 𝒢 j) > δ)`. -/
 theorem measureReal_biUnion_le_add [IsProbabilityMeasure μ]
     (hA : ∀ j < N, NullMeasurableSet (A j) μ)
