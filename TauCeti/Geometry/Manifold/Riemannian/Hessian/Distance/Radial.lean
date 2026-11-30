@@ -53,11 +53,11 @@ def radialHessian (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
   (leviCivitaConnection I M (mgradient I (fun x ↦ dist p x)) q).restrict (fun v _ ↦ by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left,
       ← hessian_eq_inner_leviCivitaConnection_mgradient,
-      hessian_symm q ((h.contMDiffAt_dist hU hq hne).of_le (by simp))]
+      h.hessian_dist_symm hU hq hne]
     exact h.hessian_dist_mgradient_eq_zero hU hq v)
 
 /-- The radial Hessian acts by the covariant derivative of the distance gradient. -/
-theorem radialHessian_apply (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
+@[simp] theorem radialHessian_apply (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     (hq : q ∈ Metric.ball p R) (hne : q ≠ p)
     (v : (ℝ ∙ mgradient I (fun x ↦ dist p x) q)ᗮ) :
     (h.radialHessian hU hq hne v : TangentSpace I q) =
@@ -68,35 +68,20 @@ theorem inner_radialHessian (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R �
     (hq : q ∈ Metric.ball p R) (hne : q ≠ p)
     (v w : (ℝ ∙ mgradient I (fun x ↦ dist p x) q)ᗮ) :
     ⟪h.radialHessian hU hq hne v, w⟫_ℝ = hessian I (fun x ↦ dist p x) q v w := by
-  change ⟪(h.radialHessian hU hq hne v : TangentSpace I q), (w : TangentSpace I q)⟫_ℝ = _
-  rw [radialHessian_apply, hessian_eq_inner_leviCivitaConnection_mgradient]
+  rw [Submodule.coe_inner, radialHessian_apply, hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- The radial Hessian endomorphism is symmetric. -/
-theorem inner_radialHessian_comm (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    (hq : q ∈ Metric.ball p R) (hne : q ≠ p)
-    (v w : (ℝ ∙ mgradient I (fun x ↦ dist p x) q)ᗮ) :
-    ⟪h.radialHessian hU hq hne v, w⟫_ℝ = ⟪v, h.radialHessian hU hq hne w⟫_ℝ := by
-  rw [inner_radialHessian, real_inner_comm, inner_radialHessian,
-    hessian_symm q ((h.contMDiffAt_dist hU hq hne).of_le (by simp))]
-
-
-/-- Unit-speed radial geodesics are integral curves of the distance gradient on a metric
-normal ball away from its centre. -/
-theorem curveVelocity_riemannianExp_smul_eq_mgradient_dist
-    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < R) :
-    curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t =
-      mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)) := by
-  have hnorm : ‖t • v‖ = t := by rw [norm_smul, hv, mul_one, Real.norm_eq_abs, abs_of_pos ht]
-  have hball : t • v ∈ Metric.ball 0 R := by rwa [mem_ball_zero_iff, hnorm]
-  rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball)),
-    h.mgradient_dist_riemannianExp hU hball, hnorm]
-  erw [map_smul]
-  rw [smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
+theorem isSymmetric_radialHessian (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
+    (hq : q ∈ Metric.ball p R) (hne : q ≠ p) :
+    (h.radialHessian hU hq hne).toLinearMap.IsSymmetric := by
+  intro v w
+  exact (h.inner_radialHessian hU hq hne v w).trans
+    ((h.hessian_dist_symm hU hq hne v w).trans
+      ((h.inner_radialHessian hU hq hne w v).symm.trans (real_inner_comm _ _)))
 
 /-- The variational equation of the distance gradient along a family of unit radial geodesics,
 using the native along-curve derivative and the native Levi–Civita connection. -/
-theorem alongCurve_radialVariation_eq_covariantDerivative_mgradient
+theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
     (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     {e : ℝ → TangentSpace I p} (he : ContDiff ℝ 2 e) (henorm : ∀ u, ‖e u‖ = 1)
     (u : ℝ) (ht : 0 < t) (htR : t < R) :
@@ -107,18 +92,14 @@ theorem alongCurve_radialVariation_eq_covariantDerivative_mgradient
       (riemannianExp I M p (t • e u))
       (curveVelocity I (fun a : ℝ ↦ riemannianExp I M p (t • e a)) u) := by
   let F := fun a s : ℝ ↦ riemannianExp I M p (s • e a)
-  have hnorm : ‖t • e u‖ = t := by
-    rw [norm_smul, henorm, mul_one, Real.norm_eq_abs, abs_of_pos ht]
-  have hball : t • e u ∈ Metric.ball 0 R := by rwa [mem_ball_zero_iff, hnorm]
-  have hq : F u t ∈ Metric.ball p R := by
-    rw [mem_ball', h.dist_riemannianExp_eq_of_mem_ball hU hball, hnorm]
-    exact htR
+  have hball : t • e u ∈ Metric.ball 0 R := by
+    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, henorm] using htR
+  have hq : F u t ∈ Metric.ball p R :=
+    h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball
   have hne : F u t ≠ p := by
-    intro heq
-    have hd := h.dist_riemannianExp_eq_of_mem_ball hU hball
-    change dist p (F u t) = _ at hd
-    rw [heq, dist_self, hnorm] at hd
-    exact ht.ne' hd.symm
+    simpa only [F, riemannianExp_zero] using
+      (h.injOn.ne_iff (hU hball) h.zero_mem).2
+        (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [henorm]; exact one_ne_zero)))
   have hvec : ContDiff ℝ 2 (fun z : ℝ × ℝ ↦ z.2 • e z.1) :=
     contDiff_snd.smul (he.comp contDiff_fst)
   have hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, t) :=
@@ -135,7 +116,7 @@ theorem alongCurve_radialVariation_eq_covariantDerivative_mgradient
 
 /-- The distance Hessian paired with an exponential Jacobi field is its covariant radial
 derivative paired with the second argument. -/
-theorem inner_alongCurve_radialJacobi_eq_hessian_dist
+theorem inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist
     (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     {e : ℝ → TangentSpace I p} (he : ContDiff ℝ 2 e) (henorm : ∀ a, ‖e a‖ = 1)
     {u : ℝ} {w : TangentSpace I p} (he' : HasDerivAt e w u)
@@ -152,12 +133,11 @@ theorem inner_alongCurve_radialJacobi_eq_hessian_dist
         mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (s • e u) (s • w) := by
     filter_upwards [Ioo_mem_nhds ht htR] with s hs
     have hball : s • e u ∈ Metric.ball 0 R := by
-      rw [mem_ball_zero_iff, norm_smul, henorm, mul_one, Real.norm_eq_abs, abs_of_pos hs.1]
-      exact hs.2
+      simpa [mem_ball_zero_iff, norm_smul_of_nonneg hs.1.le, henorm] using hs.2
     exact curveVelocity_riemannianExp_comp (he'.const_smul s)
       (h.subset_expDomain (hU hball))
-  have hbridge := h.alongCurve_radialVariation_eq_covariantDerivative_mgradient hU he henorm
-    u ht htR
+  have hbridge :=
+    h.alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient hU he henorm u ht htR
   rw [alongCurve_congr (leviCivitaConnection I M) _ _ hfield,
     hfield.self_of_nhds] at hbridge
   rw [hessian_eq_inner_leviCivitaConnection_mgradient]
@@ -165,7 +145,7 @@ theorem inner_alongCurve_radialJacobi_eq_hessian_dist
 
 /-- Every transverse initial vector gives a native exponential Jacobi field whose covariant
 radial derivative is the distance Hessian applied to that field. -/
-theorem inner_alongCurve_radialJacobi_eq_hessian_dist_of_inner_eq_zero
+theorem inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist_of_inner_eq_zero
     (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     {v w : TangentSpace I p} (hv : ‖v‖ = 1) (hw : ⟪v, w⟫_ℝ = 0)
     (ht : 0 < t) (htR : t < R)
@@ -176,9 +156,10 @@ theorem inner_alongCurve_radialJacobi_eq_hessian_dist_of_inner_eq_zero
       z⟫_ℝ = hessian I (fun x ↦ dist p x) (riemannianExp I M p (t • v))
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w)) z := by
   obtain ⟨e, he, henorm, he0, he'⟩ := TauCeti.exists_contDiff_norm_eq_one_hasDerivAt hv hw
-  have hh := h.inner_alongCurve_radialJacobi_eq_hessian_dist hU
+  -- Substituting the initial direction first also transports the dependent endpoint of `z`.
+  have he0' : (e 0 : TangentSpace I p) = v := he0
+  subst v
+  exact h.inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist hU
     (he.of_le (by simp)) henorm he' ht htR z
-  erw [he0] at hh
-  exact hh
 
 end TauCeti.Manifold.IsNormalDomain
