@@ -20,16 +20,18 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 Let `u_j → u` be continuous maps on a compact set `K`, converging uniformly on `K`, with
 derivatives `Du_j → Du` in `Lᵖ(K)` and `Du ∈ Lᵖ(K)`, and let `g` be `C¹` on an open set `W`
 containing `u(K)`. Then `g ∘ u_j → g ∘ u` uniformly on `K`
-(`TauCeti.tendstoUniformlyOn_comp_of_continuousOn`, applied to the continuous map `g`), and the
+(`IsCompact.comp_tendstoUniformlyOn_of_continuousOn`, applied to the continuous map `g`), and the
 derivatives given by the chain rule converge in `Lᵖ(K)`: `Dg(u_j) ∘ Du_j → Dg(u) ∘ Du`
 (`TauCeti.tendsto_eLpNorm_fderiv_comp_sub_of_tendstoUniformlyOn`). For continuous members of
 `W^{1,p}_loc(Ω; F)` these are the weak derivatives of the compositions, by
 `TauCeti.HasWeakFDerivOn.contDiffOn_comp`. These are the two estimates from which continuity of
 composition with a `C¹` map for local uniform and `W^{1,p}_loc` convergence of continuous maps is
-built; this file does not state that continuity in terms of a `W^{1,p}_loc` norm. No uniform
-continuity of `Dg` on bounded subsets of `F` is needed: `u(K)` is compact, `Dg` is continuous near
-it, and eventually every `u_j(K)` lies in `W`. The statement holds for every exponent `p`,
-including `p = ∞`.
+built; this file does not state that continuity in terms of a `W^{1,p}_loc` norm. For maps on a
+planar domain that statement is `TauCeti.tendsto_eLpNormWkp_one_comp_sub` (with its local form
+`TauCeti.MemWkpLoc.tendsto_eLpNormWkp_one_comp_sub`), whose proof uses the same uniform-convergence
+and `L^∞` lemmas. No uniform continuity of `Dg` on bounded subsets of `F` is needed: `u(K)` is
+compact, `Dg` is continuous near it, and eventually every `u_j(K)` lies in `W`. The statement holds
+for every exponent `p`, including `p = ∞`.
 
 The measure-theoretic step is `TauCeti.tendsto_eLpNorm_comp_sub_comp`: if `A_j → A` in `L^∞` with
 `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. Uniform
@@ -74,6 +76,6 @@ theorem tendsto_eLpNorm_fderiv_comp_sub_of_tendstoUniformlyOn {Du : ι → E →
     (memLp_top_of_bound hm C ((ae_restrict_iff' hK.measurableSet).2 (.of_forall hC))).eLpNorm_ne_top
   exact tendsto_eLpNorm_comp_sub_comp hA hm
     (tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn hK.measurableSet hA hm
-      (tendstoUniformlyOn_comp_of_continuousOn hK hu₀ hW hDg hu₀W h)) hA₀t hDD hDu₀
+      (hK.comp_tendstoUniformlyOn_of_continuousOn hu₀ hW hDg hu₀W h)) hA₀t hDD hDu₀
 
 end TauCeti

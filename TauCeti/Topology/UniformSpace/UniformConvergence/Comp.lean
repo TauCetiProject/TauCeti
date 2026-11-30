@@ -44,7 +44,7 @@ values of the family on `s` eventually inside `W` (`TendstoUniformlyOn.eventuall
 particular this holds for an open set `W` containing the values on a compact set `s` of a limit
 continuous on `s` (`TendstoUniformlyOn.eventually_mapsTo_of_isOpen`). For such a limit, composing
 with a map continuous on an open set `W` containing the values of the limit on the compact set `s`
-preserves uniform convergence on `s` (`TauCeti.tendstoUniformlyOn_comp_of_continuousOn`).
+preserves uniform convergence on `s` (`IsCompact.comp_tendstoUniformlyOn_of_continuousOn`).
 
 The file also records that a constant family converges uniformly
 (`TauCeti.tendstoUniformlyOn_const`), that uniform convergence along a mapped filter `map g l` is
@@ -101,18 +101,18 @@ theorem TendstoUniformlyOn.eventually_mapsTo_of_isOpen [TopologicalSpace α] {W 
   h.eventually_mapsTo (mapsTo_image f s) (hs.image_of_continuousOn hf)
     (hW.mem_nhdsSet.2 (image_subset_iff.2 hfW))
 
-namespace TauCeti
-
 /-- **Uniform convergence of compositions.** If `Fᵢ → f` uniformly on a compact set `s`, with `f`
 continuous on `s` and `f(s) ⊆ W` for an open set `W` on which `g` is continuous, then
 `g ∘ Fᵢ → g ∘ f` uniformly on `s`. -/
-theorem tendstoUniformlyOn_comp_of_continuousOn [TopologicalSpace α] {W : Set β}
+theorem IsCompact.comp_tendstoUniformlyOn_of_continuousOn [TopologicalSpace α] {W : Set β}
     (hs : IsCompact s) (hf : ContinuousOn f s) (hW : IsOpen W) (hg : ContinuousOn g W)
     (hfW : MapsTo f s W) (h : TendstoUniformlyOn F f p s) :
     TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s := by
   refine (hs.image_of_continuousOn hf).comp_tendstoUniformlyOn ?_ h
   rintro _ ⟨x, hx, rfl⟩
   exact hg.continuousAt (hW.mem_nhds (hfW hx))
+
+namespace TauCeti
 
 /-- A constant family converges uniformly to its value. -/
 theorem tendstoUniformlyOn_const (f : α → β) (p : Filter ι) (s : Set α) :
