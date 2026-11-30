@@ -15,7 +15,7 @@ For a representation `ρ : Representation k G M` of a group `G` over a commutati
 subgroup `K : Subgroup G`, the elements of the group algebra `MonoidAlgebra k G` that preserve the
 `K`-fixed submodule `Representation.invariants (ρ.comp K.subtype)` form a `k`-subalgebra
 `Representation.levelAlgebra ρ K`, acting on `Representation.invariants (ρ.comp K.subtype)` via
-the algebra homomorphism `Representation.levelAction ρ K`.
+the algebra homomorphism `Representation.levelAlgebraAction ρ K`.
 
 Intersecting `ρ.levelAlgebra K` over all representations `ρ` of `G` on `k`-modules in a fixed
 universe `u` yields the universal level subalgebra `Representation.universalLevelAlgebra.{u} k K`,
@@ -26,7 +26,7 @@ for Hecke-algebra actions on level spaces in trace-formula and multiplicity comp
 
 * `Representation.levelAlgebra`: the subalgebra of `MonoidAlgebra k G` preserving the `K`-fixed
   vectors `Representation.invariants (ρ.comp K.subtype)`.
-* `Representation.levelAction`: the algebra homomorphism from `ρ.levelAlgebra K` into
+* `Representation.levelAlgebraAction`: the algebra homomorphism from `ρ.levelAlgebra K` into
   `Module.End k (Representation.invariants (ρ.comp K.subtype))`.
 * `Representation.universalLevelAlgebra`: the intersection of `ρ.levelAlgebra K` over all
   representations of `G` on `k`-modules in universe `u`.
@@ -35,8 +35,8 @@ for Hecke-algebra actions on level spaces in trace-formula and multiplicity comp
 
 * `Representation.asAlgebraHom_mapDomain`: pushing an element of `MonoidAlgebra k H` forward along
   `f : H →* G` and acting via `ρ` equals acting via `ρ.comp f`.
-* `Representation.mem_levelAlgebra`, `Representation.coe_levelAction_apply`: membership and
-  evaluation lemmas for `levelAlgebra` and `levelAction`.
+* `Representation.mem_levelAlgebra`, `Representation.coe_levelAlgebraAction_apply`: membership
+  and evaluation lemmas for `levelAlgebra` and `levelAlgebraAction`.
 * `Representation.mem_universalLevelAlgebra`, `Representation.universalLevelAlgebra_le`: membership
   and inclusion lemmas for `universalLevelAlgebra`.
 
@@ -103,7 +103,7 @@ theorem mem_levelAlgebra {a : MonoidAlgebra k G} :
 
 /-- The action of `ρ.levelAlgebra K` on the `K`-fixed submodule
 `Representation.invariants (ρ.comp K.subtype)`. -/
-def levelAction :
+def levelAlgebraAction :
     ρ.levelAlgebra K →ₐ[k] Module.End k (Representation.invariants (ρ.comp K.subtype)) where
   toFun a := (ρ.asAlgebraHom a).restrict a.property
   map_one' := by
@@ -123,11 +123,12 @@ def levelAction :
     simp
 
 variable {ρ K} in
-/-- The operator `ρ.levelAction K a` acts on a `K`-fixed vector `y` as `ρ.asAlgebraHom a y`. -/
+/-- The operator `ρ.levelAlgebraAction K a` acts on a `K`-fixed vector `y` as
+`ρ.asAlgebraHom a y`. -/
 @[simp]
-theorem coe_levelAction_apply (a : ρ.levelAlgebra K)
+theorem coe_levelAlgebraAction_apply (a : ρ.levelAlgebra K)
     (y : Representation.invariants (ρ.comp K.subtype)) :
-    (ρ.levelAction K a y : M) = ρ.asAlgebraHom a y :=
+    (ρ.levelAlgebraAction K a y : M) = ρ.asAlgebraHom a y :=
   (rfl)
 
 end LevelAlgebra
