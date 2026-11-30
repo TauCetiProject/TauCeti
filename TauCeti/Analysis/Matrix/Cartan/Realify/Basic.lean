@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Basic
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 public import TauCeti.Analysis.Matrix.Exponential.Log
 public import TauCeti.Analysis.Matrix.Polar.GLSymplectic
 public import TauCeti.Geometry.Lie.Exponential.Matrix.Symplectic
 public import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
 # Cartan decompositions of the real symplectic group and of the realified `GL(n, ℂ)`
@@ -63,6 +65,11 @@ The compact factor `{u ∈ O(2n) | u ∈ H}` produced by the generic theorem is 
   `(realify U⁻¹ * exp (-X))⁻¹ = exp X * realify U`.
 * `Matrix.GeneralLinearGroup.sqrt_mul_star_eq_exp_and_polarUnitary_eq_realify`: a factorization
   `A = exp X * realify U` with `X` symmetric and `U` unitary is the polar decomposition of `A`.
+* `TauCeti.GLSymplectic.mem_hermitianLieSubmodule_iff`: the symmetric part
+  `Subgroup.hermitianLieSubmodule` of the Lie algebra of `Sp(2n, ℝ)` consists of the symmetric
+  matrices in `𝔰𝔭(2n, ℝ)`.
+* `Matrix.GeneralLinearGroup.mem_hermitianLieSubmodule_range_realify_iff`: the symmetric part of
+  the Lie algebra of the realified `GL(n, ℂ)` consists of the symmetric matrices commuting with `J`.
 
 ## References
 
@@ -370,3 +377,35 @@ theorem unitaryGroupEquivSymplecticInfOrthogonal_leftCartanHomeomorph_symm_apply
   Subtype.ext (Units.ext (by simp))
 
 end TauCeti.GLSymplectic
+
+/-! ### The symmetric parts of the Lie algebras -/
+
+section HermitianLieSubmodule
+
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The symmetric part of the Lie algebra of `Sp(2n, ℝ)` consists of the symmetric matrices in the
+symplectic Lie algebra `𝔰𝔭(2n, ℝ)`. -/
+@[simp high]
+theorem TauCeti.GLSymplectic.mem_hermitianLieSubmodule_iff {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
+    X ∈ (GLSymplectic n ℝ).hermitianLieSubmodule ↔
+      X.IsHermitian ∧ X ∈ LieAlgebra.Symplectic.sp n ℝ := by
+  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem (isClosed_GLSymplectic n ℝ),
+    mem_iff_mem_symplecticGroup, expUnit_coe, forall_exp_smul_mem_symplecticGroup_iff_mem_sp]
+
+/-- The symmetric part of the Lie algebra of the realified `GL(n, ℂ)` consists of the symmetric
+matrices commuting with `J`. -/
+@[simp high]
+theorem Matrix.GeneralLinearGroup.mem_hermitianLieSubmodule_range_realify_iff
+    {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
+    X ∈ (realify n ℂ).range.hermitianLieSubmodule ↔ X.IsHermitian ∧ Commute (J n ℝ) X := by
+  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem (isClosed_range_realify n ℂ),
+    mem_range_realify_iff, expUnit_coe]
+  exact and_congr_right fun hX ↦ ⟨fun h ↦ hX.commute_exp_iff.1 (by simpa using h 1),
+    fun h t ↦ (h.smul_right t).exp_right⟩
+
+end HermitianLieSubmodule
