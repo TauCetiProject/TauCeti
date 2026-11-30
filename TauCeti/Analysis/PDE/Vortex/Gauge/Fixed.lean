@@ -1287,6 +1287,11 @@ theorem memLp_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) : MemLp y 
 theorem continuous_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) : Continuous y :=
   (mem_gaugeFixedKernel.1 hy).1.continuous
 
+/-- Elements of `gaugeFixedKernel x` satisfy the gauge-fixing condition `d₀* y = 0`. -/
+theorem gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) (z : ℂ) :
+    gaugeAdjoint x y z = 0 := by
+  rw [← gaugeFixedOperator_apply_zero, (mem_gaugeFixedKernel.1 hy).2.2 z, PiLp.zero_apply]
+
 /-- The `L²` class of an element of `gaugeFixedKernel x`, as a real-linear map into
 `L²(ℂ; ℝ⁴)`. -/
 def gaugeFixedKernelToLp (x : ℂ → EuclideanSpace ℝ (Fin 4)) :

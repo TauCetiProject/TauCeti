@@ -30,11 +30,13 @@ gauge directions `d₀ u₁ + J d₀ u₂`, such as the base coupling `∂_s Φ 
 of plane vortices, has a well-defined projection onto the kernel.
 
 **Integration by parts without compact support.** Pointwise,
-`⟪d₀ u, y⟫ = u d₀* y - ∂₁ (u y₀) - ∂₂ (u y₁)` (`TauCeti.Vortex.mul_gaugeAdjoint_eq`). For `y` in
-the kernel the first term vanishes, and when `y` lies in `H¹(ℂ)⁴` the currents `u y₀`, `u y₁` and
-their derivatives are products of square-integrable functions. So `⟪d₀ u, y⟫` is integrable
-(`TauCeti.Vortex.integrable_inner_gaugeDirection_of_mem_gaugeFixedKernel`), with integral zero
-(`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`,
+`⟪d₀ u, y⟫ = u d₀* y - ∂₁ (u y₀) - ∂₂ (u y₁)` (`TauCeti.Vortex.mul_gaugeAdjoint_eq`). The first
+term vanishes when `y` satisfies the gauge-fixing condition `d₀* y = 0`, as kernel elements do
+(`TauCeti.Vortex.gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel`), and when `y` is a `C¹` field in
+`H¹(ℂ)⁴` the currents `u y₀`, `u y₁` and their derivatives are products of square-integrable
+functions. So `⟪d₀ u, y⟫` is integrable
+(`TauCeti.Vortex.integrable_inner_gaugeDirection_of_gaugeAdjoint_eq_zero`), with integral zero
+(`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero`,
 from `TauCeti.Vortex.integral_mul_gaugeAdjoint_of_integrable`). At a smooth field with bounded
 derivatives, such as a smooth framed vortex lying in every `A_m^s`, every kernel element lies in
 every `H^s(ℂ)⁴` (`TauCeti.Vortex.contDiff_and_mem_sobolevFields_of_mem_gaugeFixedKernel`), so the
@@ -42,12 +44,10 @@ Sobolev hypothesis on `y` holds automatically there.
 
 ## Main results
 
-* `TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`: a kernel element
-  in `H¹(ℂ)⁴` is `L²`-orthogonal to `d₀ u` for every `C¹` phase `u ∈ H¹(ℂ)`, and
-  `integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel` to
-  `J d₀ u`.
-* `TauCeti.Vortex.memLp_gaugeDirection`: at a bounded measurable field, `d₀ u` is square
-  integrable.
+* `TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero`: a `C¹` field
+  in `H¹(ℂ)⁴` with `d₀* y = 0` is `L²`-orthogonal to `d₀ u` for every `C¹` phase `u ∈ H¹(ℂ)`, and
+  `integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`: a
+  kernel element in `H¹(ℂ)⁴` is orthogonal to `J d₀ u`.
 * `TauCeti.Vortex.starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add`: the
   `L²`-orthogonal projection onto the weak kernel sends `y + d₀ u₁ + J d₀ u₂` to `y`.
 
@@ -89,6 +89,14 @@ theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ} (hy : y ∈ s
 
 section Orthogonal
 
+/-- The directional derivatives of a `C¹` function in `H¹(ℂ)` are square integrable. -/
+private theorem memLp_fderiv_apply_of_mem_realSobolevFunctions_one {f : ℂ → ℝ}
+    (hf : f ∈ realSobolevFunctions ℂ 1 2) (hf₁ : ContDiff ℝ 1 f) (v : ℂ) :
+    MemLp (fun z ↦ fderiv ℝ f z v) 2 :=
+  memLp_of_mem_realSobolevFunctions
+    (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hf₁
+      (by rwa [zero_add]) v)
+
 /-- The currents `u yᵢ` of a `C¹` phase `u ∈ H¹(ℂ)` and a `C¹` field `y ∈ H¹(ℂ)⁴`, and their
 directional derivatives, are integrable. -/
 private theorem integrable_mul_and_integrable_fderiv_mul (hyS : y ∈ sobolevFields 1)
@@ -98,76 +106,67 @@ private theorem integrable_mul_and_integrable_fderiv_mul (hyS : y ∈ sobolevFie
       Integrable (fun z ↦ fderiv ℝ (fun w ↦ u w * y w i) z v) := by
   have hyi : ContDiff ℝ 1 fun w ↦ y w i :=
     ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy₁ :)
-  have hyS' : (fun w ↦ y w i) ∈ realSobolevFunctions ℂ (0 + 1) 2 := by
-    rw [zero_add]
-    exact mem_sobolevFields.1 hyS i
-  have hu' : u ∈ realSobolevFunctions ℂ (0 + 1) 2 := by rwa [zero_add]
+  have hyS' : (fun w ↦ y w i) ∈ realSobolevFunctions ℂ 1 2 := mem_sobolevFields.1 hyS i
   have hyL : MemLp (fun w ↦ y w i) 2 := memLp_of_mem_realSobolevFunctions hyS'
-  have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu'
-  have hyL' : MemLp (fun z ↦ fderiv ℝ (fun w ↦ y w i) z v) 2 :=
-    memLp_of_mem_realSobolevFunctions
-      (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hyi hyS' v)
-  have huL' : MemLp (fun z ↦ fderiv ℝ u z v) 2 :=
-    memLp_of_mem_realSobolevFunctions
-      (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hu₁ hu' v)
+  have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu
+  have hyL' := memLp_fderiv_apply_of_mem_realSobolevFunctions_one hyS' hyi v
+  have huL' := memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ v
   refine ⟨huL.integrable_mul hyL, ?_⟩
   have h : (fun z ↦ fderiv ℝ (fun w ↦ u w * y w i) z v) =
       fun z ↦ u z * fderiv ℝ (fun w ↦ y w i) z v + fderiv ℝ u z v * y z i := by
     funext z
     rw [fderiv_fun_mul (hu₁.differentiable one_ne_zero z) (hyi.differentiable one_ne_zero z)]
-    simp
+    simp only [add_apply, smul_apply, smul_eq_mul]
     ring
   rw [h]
   exact (huL.integrable_mul hyL').add (huL'.integrable_mul hyL)
 
-/-- Pointwise, the pairing of a gauge direction with an element of the kernel of `L_x` is the
-divergence `-∂₁ (u y₀) - ∂₂ (u y₁)`, since `d₀* y = 0`. -/
-private theorem inner_gaugeDirection_eq_neg_fderiv_sub (hy : y ∈ gaugeFixedKernel x)
-    (hu₁ : ContDiff ℝ 1 u) (z : ℂ) :
+/-- Pointwise, the pairing of a gauge direction with a `C¹` field `y` satisfying the gauge-fixing
+condition `d₀* y = 0` is the divergence `-∂₁ (u y₀) - ∂₂ (u y₁)`. -/
+private theorem inner_gaugeDirection_eq_neg_fderiv_sub (hy₁ : ContDiff ℝ 1 y)
+    (hyc : ∀ z, gaugeAdjoint x y z = 0) (hu₁ : ContDiff ℝ 1 u) (z : ℂ) :
     ⟪gaugeDirection x u z, y z⟫ =
       -fderiv ℝ (fun w ↦ u w * y w 0) z 1 - fderiv ℝ (fun w ↦ u w * y w 1) z I := by
-  obtain ⟨hy₂, -, hyk⟩ := mem_gaugeFixedKernel.1 hy
-  have h := mul_gaugeAdjoint_eq (x := x) (hy₂.differentiable two_ne_zero z)
+  have h := mul_gaugeAdjoint_eq (x := x) (hy₁.differentiable one_ne_zero z)
     (hu₁.differentiable one_ne_zero z)
-  rw [← gaugeFixedOperator_apply_zero, hyk z] at h
-  simp only [PiLp.zero_apply, mul_zero] at h
+  rw [hyc z, mul_zero] at h
   linarith
 
-/-- **The pairing of a gauge direction with the kernel is integrable.** For an element `y` of the
-kernel of `L_x` lying in `H¹(ℂ)⁴` and a `C¹` phase `u ∈ H¹(ℂ)`, the pointwise pairing
-`⟪d₀ u, y⟫` is integrable over the plane. -/
-theorem integrable_inner_gaugeDirection_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x)
-    (hyS : y ∈ sobolevFields 1) (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
+/-- **The pairing of a gauge direction with the Coulomb condition is integrable.** For a `C¹`
+field `y ∈ H¹(ℂ)⁴` satisfying the gauge-fixing condition `d₀* y = 0` and a `C¹` phase
+`u ∈ H¹(ℂ)`, the pointwise pairing `⟪d₀ u, y⟫` is integrable over the plane. -/
+theorem integrable_inner_gaugeDirection_of_gaugeAdjoint_eq_zero (hy₁ : ContDiff ℝ 1 y)
+    (hyc : ∀ z, gaugeAdjoint x y z = 0) (hyS : y ∈ sobolevFields 1)
+    (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
     Integrable (fun z ↦ ⟪gaugeDirection x u z, y z⟫) := by
-  have hy₁ : ContDiff ℝ 1 y := (mem_gaugeFixedKernel.1 hy).1.of_le one_le_two
-  simp_rw [inner_gaugeDirection_eq_neg_fderiv_sub hy hu₁]
+  simp_rw [inner_gaugeDirection_eq_neg_fderiv_sub hy₁ hyc hu₁]
   exact (integrable_mul_and_integrable_fderiv_mul hyS hy₁ hu hu₁ 0 1).2.neg.sub
     (integrable_mul_and_integrable_fderiv_mul hyS hy₁ hu hu₁ 1 I).2
 
-/-- **The kernel is orthogonal to the gauge directions.** An element `y` of the kernel of the
-gauge-fixed operator `L_x` lying in `H¹(ℂ)⁴` is `L²`-orthogonal to the infinitesimal gauge
-transformation `d₀ u` of every `C¹` phase `u ∈ H¹(ℂ)`: `∫ ⟪d₀ u, y⟫ = ∫ u d₀* y = 0`. -/
-theorem integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel
-    (hy : y ∈ gaugeFixedKernel x) (hyS : y ∈ sobolevFields 1)
+/-- **The Coulomb condition is orthogonality to the gauge directions.** A `C¹` field
+`y ∈ H¹(ℂ)⁴` satisfying the gauge-fixing condition `d₀* y = 0`, such as an element of the kernel
+of `L_x` (`TauCeti.Vortex.gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel`), is `L²`-orthogonal to
+the infinitesimal gauge transformation `d₀ u` of every `C¹` phase `u ∈ H¹(ℂ)`:
+`∫ ⟪d₀ u, y⟫ = ∫ u d₀* y = 0`. -/
+theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero (hy₁ : ContDiff ℝ 1 y)
+    (hyc : ∀ z, gaugeAdjoint x y z = 0) (hyS : y ∈ sobolevFields 1)
     (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
     ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
-  obtain ⟨hy₂, -, hyk⟩ := mem_gaugeFixedKernel.1 hy
-  have hy₁ : ContDiff ℝ 1 y := hy₂.of_le one_le_two
   have hc := integrable_mul_and_integrable_fderiv_mul hyS hy₁ hu hu₁
-  have h₀ (z : ℂ) : gaugeAdjoint x y z = 0 := by
-    simpa using congrArg (· 0) (hyk z)
   rw [← integral_mul_gaugeAdjoint_of_integrable (hy₁.differentiable one_ne_zero)
     (hu₁.differentiable one_ne_zero) (hc 0 1).1 (hc 1 I).1 (hc 0 1).2 (hc 1 I).2]
-  simp only [h₀, mul_zero, integral_zero]
+  simp only [hyc, mul_zero, integral_zero]
 
 /-- The pairing of the rotation `J d₀ u` of a gauge direction with the kernel is integrable. -/
 theorem integrable_inner_variationComplexStructure_gaugeDirection_of_mem_gaugeFixedKernel
     (hy : y ∈ gaugeFixedKernel x) (hyS : y ∈ sobolevFields 1)
     (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
     Integrable (fun z ↦ ⟪variationComplexStructure (gaugeDirection x u z), y z⟫) := by
+  have hJ := variationComplexStructure_comp_mem_gaugeFixedKernel hy
   simp_rw [inner_variationComplexStructure_left]
-  exact (integrable_inner_gaugeDirection_of_mem_gaugeFixedKernel
-    (variationComplexStructure_comp_mem_gaugeFixedKernel hy)
+  exact (integrable_inner_gaugeDirection_of_gaugeAdjoint_eq_zero
+    ((mem_gaugeFixedKernel.1 hJ).1.of_le one_le_two)
+    (gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel hJ)
     (variationComplexStructure_comp_mem_sobolevFields hyS) hu hu₁).neg
 
 /-- **The kernel is orthogonal to the rotated gauge directions.** An element `y` of the kernel of
@@ -177,48 +176,14 @@ theorem integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_g
     (hy : y ∈ gaugeFixedKernel x) (hyS : y ∈ sobolevFields 1)
     (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
     ∫ z, ⟪variationComplexStructure (gaugeDirection x u z), y z⟫ = 0 := by
+  have hJ := variationComplexStructure_comp_mem_gaugeFixedKernel hy
   simp_rw [inner_variationComplexStructure_left]
-  rw [integral_neg, integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel
-    (variationComplexStructure_comp_mem_gaugeFixedKernel hy)
+  rw [integral_neg, integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero
+    ((mem_gaugeFixedKernel.1 hJ).1.of_le one_le_two)
+    (gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel hJ)
     (variationComplexStructure_comp_mem_sobolevFields hyS) hu hu₁, neg_zero]
 
 end Orthogonal
-
-/-! ### Square integrability of the gauge directions -/
-
-/-- **Gauge directions are square integrable.** At a measurable field `x` bounded by `C`, the
-infinitesimal gauge transformation `d₀ u = (-∂₁ u, -∂₂ u, -q u, p u)` of a `C¹` phase `u ∈ H¹(ℂ)`
-is square integrable. -/
-theorem memLp_gaugeDirection {C : ℝ} (hx : AEStronglyMeasurable x) (hC : ∀ z, ‖x z‖ ≤ C)
-    (hu : u ∈ realSobolevFunctions ℂ 1 2) (hu₁ : ContDiff ℝ 1 u) :
-    MemLp (gaugeDirection x u) 2 := by
-  have hu' : u ∈ realSobolevFunctions ℂ (0 + 1) 2 := by rwa [zero_add]
-  have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu
-  have huL' (v : ℂ) : MemLp (fun z ↦ fderiv ℝ u z v) 2 :=
-    memLp_of_mem_realSobolevFunctions
-      (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hu₁ hu' v)
-  -- The section rows are `u` times a bounded measurable coordinate of `x`.
-  have hmul (i : Fin 4) : MemLp (fun z ↦ u z * x z i) 2 :=
-    huL.of_le_mul (c := C) (hu₁.continuous.aestronglyMeasurable.mul
-      ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp_aestronglyMeasurable hx :))
-      (.of_forall fun z ↦ by
-        rw [norm_mul, mul_comm]
-        exact mul_le_mul_of_nonneg_right ((PiLp.norm_apply_le (x z) i).trans (hC z))
-          (norm_nonneg _))
-  refine memLp_piLp_iff.2 fun i ↦ ?_
-  fin_cases i
-  · convert (huL' 1).neg using 1
-    funext z
-    simp [gaugeDirection_apply_zero]
-  · convert (huL' I).neg using 1
-    funext z
-    simp [gaugeDirection_apply_one]
-  · convert (hmul 3).neg using 1
-    funext z
-    simp [gaugeDirection_apply_two]
-  · convert hmul 2 using 1
-    funext z
-    simp [gaugeDirection_apply_three]
 
 /-! ### The projection onto the kernel -/
 
@@ -248,11 +213,13 @@ theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : Co
     rw [h₁, Pi.sub_apply, h₂, h₃, h₄, ← inner_add_left]
     congr 1
     abel
+  have hκ₁ : ContDiff ℝ 1 κ := (mem_gaugeFixedKernel.1 hκ).1.of_le one_le_two
+  have hκc := gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel hκ
   rw [integral_congr_ae hae, integral_add
-      (integrable_inner_gaugeDirection_of_mem_gaugeFixedKernel hκ (hκS 1) hu₁ hu₁c)
+      (integrable_inner_gaugeDirection_of_gaugeAdjoint_eq_zero hκ₁ hκc (hκS 1) hu₁ hu₁c)
       (integrable_inner_variationComplexStructure_gaugeDirection_of_mem_gaugeFixedKernel hκ
         (hκS 1) hu₂ hu₂c),
-    integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel hκ (hκS 1) hu₁ hu₁c,
+    integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero hκ₁ hκc (hκS 1) hu₁ hu₁c,
     integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel hκ
       (hκS 1) hu₂ hu₂c, add_zero]
 
