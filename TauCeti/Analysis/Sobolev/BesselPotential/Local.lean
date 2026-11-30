@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -50,6 +51,9 @@ Smooth multiples preserve the notion (`Distribution.IsLocallyMemSobolevAt.smulLe
 `Distribution.IsLocallyMemSobolevAt.iteratedLineDerivOp`). Hence a differential operator of order
 at most `k` maps `H^{s,p}_loc` to `H^{s - k,p}_loc`
 (`Distribution.IsLocallyMemSobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp`).
+Nonzero scalar multiples preserve it too, so the local regularity of a regular distribution
+`Distribution.ofFun Ω f μ` does not depend on the add Haar measure `μ`
+(`Distribution.isLocallyMemSobolevAt_ofFun_iff_volume`).
 
 For `1 < p < ∞` the notion is invariant under smooth changes of variables: if `e` is a smooth open
 partial homeomorphism of `E` with smooth inverse, the pullback `e^* T`
@@ -178,6 +182,25 @@ theorem isLocallyMemSobolevAt_iff : T.IsLocallyMemSobolevAt s p x ↔ ∃ U ∈ 
     ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U → TemperedDistribution.MemSobolev s p (T.cutoffTempered φ) :=
   Iff.rfl
 
+/-- Finitely many distributions `H^{s,p}` near `x` have a common neighbourhood of `x` on which all
+their cut-off distributions are `H^{s,p}`. -/
+theorem exists_nhds_forall_memSobolev_cutoffTempered {ι : Type*} [Finite ι] {T : ι → 𝓓'(Ω, ℂ)}
+    (h : ∀ i, (T i).IsLocallyMemSobolevAt s p x) :
+    ∃ U ∈ 𝓝 x, ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U → ∀ i,
+      TemperedDistribution.MemSobolev s p ((T i).cutoffTempered φ) := by
+  choose U hU _ hT using fun i ↦ isLocallyMemSobolevAt_iff.1 (h i)
+  exact ⟨⋂ i, U i, iInter_mem.2 hU, fun φ hφ i ↦ hT i φ (hφ.trans (iInter_subset _ i))⟩
+
+/-- A cut-off `φ f` of a locally integrable function with `φ f ∈ H^{s,p}`, `s ≥ 0`, is an `Lᵖ`
+function: some `F ∈ Lᵖ` is a.e. equal to `φ f` and lies in `H^{s,p}`. -/
+theorem exists_lp_ae_eq_mul_of_memSobolev_cutoffTempered (hs : 0 ≤ s) {f : E → ℂ}
+    (hf : LocallyIntegrableOn f Ω) {φ : 𝓓(Ω, ℂ)}
+    (h : TemperedDistribution.MemSobolev s p ((ofFun Ω f volume ⊤).cutoffTempered φ)) :
+    ∃ F : Lp ℂ p (volume : Measure E), (F =ᵐ[volume] fun y ↦ φ y * f y) ∧
+      TemperedDistribution.MemSobolev s p (F : 𝓢'(E, ℂ)) := by
+  obtain ⟨F, hF⟩ := TemperedDistribution.memSobolev_zero_iff.1 (h.of_le hs)
+  exact ⟨F, ae_eq_of_cutoffTempered_ofFun_eq hf φ hF, hF ▸ h⟩
+
 /-- A distribution can only be `H^{s,p}` near points of its domain. -/
 theorem IsLocallyMemSobolevAt.mem (h : T.IsLocallyMemSobolevAt s p x) : x ∈ Ω :=
   let ⟨_, hU, hUΩ, _⟩ := h
@@ -219,6 +242,16 @@ theorem isLocallyMemSobolevAt_smul_iff {c : ℂ} (hc : c ≠ 0) :
 theorem isLocallyMemSobolevAt_neg_iff :
     (-T).IsLocallyMemSobolevAt s p x ↔ T.IsLocallyMemSobolevAt s p x := by
   rw [← neg_one_smul ℂ T, isLocallyMemSobolevAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-- Local `H^{s,p}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemSobolevAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemSobolevAt s p x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemSobolevAt s p x := by
+  have hc := Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ (volume : Measure E)
+  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ENNReal.smul_def, ofFun_smul_measure,
+    ← Complex.coe_smul]
+  exact isLocallyMemSobolevAt_smul_iff (by exact_mod_cast hc.ne')
 
 /-- The sum of two distributions `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobolevAt s p x)
