@@ -17,9 +17,10 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 Let `f : X ⟶ Y` be a continuous map and `F` a sheaf of abelian groups on `Y`. The inverse image
 functor `f⁻¹` from abelian sheaves on `Y` to abelian sheaves on `X` is exact, and it carries the
-constant sheaf `ℤ` on `Y` to the constant sheaf `ℤ` on `X` (`TopCat.Hom.pullbackConstantSheafIso`,
-in `TauCeti.Topology.Sheaves.Functors`). Since `Hⁿ(Y, F)` is `Extⁿ(ℤ, F)` (Mathlib's
-`CategoryTheory.Sheaf.H`), applying `f⁻¹` to extensions gives the canonical map
+constant sheaf `ℤ` on `Y` to the constant sheaf `ℤ` on `X`
+(`CategoryTheory.Functor.sheafPullbackConstantSheafIso`, as `Opens.map f` is final). Since
+`Hⁿ(Y, F)` is `Extⁿ(ℤ, F)` (Mathlib's `CategoryTheory.Sheaf.H`), applying `f⁻¹` to extensions
+gives the canonical map
 
 `f.cohomologyPullback F n : Hⁿ(Y, F) →+ Hⁿ(X, f⁻¹ F)`.
 
@@ -56,14 +57,15 @@ variable {X Y : TopCat.{u}} (f : X ⟶ Y)
 
 /-- The inverse image map `Hⁿ(Y, F) →+ Hⁿ(X, f⁻¹ F)` on sheaf cohomology along a continuous map
 `f : X ⟶ Y`: the exact functor `f⁻¹` applied to `Extⁿ(ℤ, F)`, followed by the identification
-`f⁻¹ ℤ ≅ ℤ` of `pullbackConstantSheafIso`. -/
+`f⁻¹ ℤ ≅ ℤ` of `Functor.sheafPullbackConstantSheafIso`. -/
 def cohomologyPullback (F : CategoryTheory.Sheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u})
     (n : ℕ) :
     CategoryTheory.Sheaf.H.{u} F n →+
       CategoryTheory.Sheaf.H.{u} (((Opens.map f).sheafPullback AddCommGrpCat.{u}
         (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).obj F) n where
-  toFun x := (Ext.mk₀ (f.pullbackConstantSheafIso _).inv).comp
-    (x.mapExactFunctor ((Opens.map f).sheafPullback AddCommGrpCat.{u} _ _)) (zero_add n)
+  toFun x :=
+    (Ext.mk₀ ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv).comp
+      (x.mapExactFunctor ((Opens.map f).sheafPullback AddCommGrpCat.{u} _ _)) (zero_add n)
   map_zero' := by rw [Ext.mapExactFunctor_zero]; exact Ext.comp_zero _ _ _ _ _
   map_add' x y := by rw [Ext.mapExactFunctor_add]; exact Ext.comp_add _ _ _ _
 
@@ -71,7 +73,8 @@ def cohomologyPullback (F : CategoryTheory.Sheaf (Opens.grothendieckTopology Y) 
 lemma cohomologyPullback_apply
     (F : CategoryTheory.Sheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}) {n : ℕ}
     (x : CategoryTheory.Sheaf.H.{u} F n) :
-    f.cohomologyPullback F n x = (Ext.mk₀ (f.pullbackConstantSheafIso _).inv).comp
+    f.cohomologyPullback F n x =
+      (Ext.mk₀ ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv).comp
       (x.mapExactFunctor ((Opens.map f).sheafPullback AddCommGrpCat.{u} _ _)) (zero_add n) :=
   (rfl)
 
@@ -80,7 +83,7 @@ private lemma freeYonedaSheafIsoConstant_inv_comp_pullback :
         (J := Opens.grothendieckTopology X)).inv ≫
       ((Opens.map f).freeYonedaSheafToSheafPullback
         (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).app ⊤ =
-    (f.pullbackConstantSheafIso _).inv ≫
+    ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv ≫
       ((Opens.map f).sheafPullback AddCommGrpCat.{u}
           (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).map
         (isTerminalTop.freeYonedaSheafIsoConstant
@@ -97,7 +100,7 @@ private lemma freeYonedaSheafIsoConstant_inv_comp_pullback :
     ((TauCeti.CategoryTheory.freeYonedaSheafFunctor
       (Opens.grothendieckTopology Y)).obj ⊤) (𝟙 _)
   rw [Category.comp_id] at h
-  have h' := f.constantSheafAdj_homEquiv_pullbackConstantSheafIso_inv
+  have h' := f.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv
     (isTerminalTop.freeYonedaSheafIsoConstant (J := Opens.grothendieckTopology Y)).inv
   -- Evaluation at one commutes with composing homomorphisms. The section functors and
   -- the free-sheaf comparison use different presentations of the preimage of the top open.
@@ -141,7 +144,9 @@ lemma cohomologyPresheafObjIsoH_hom_pullback
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_apply F n isTerminalTop x)).symm
   let eX := isTerminalTop.freeYonedaSheafIsoConstant (J := Opens.grothendieckTopology X)
   let eY := isTerminalTop.freeYonedaSheafIsoConstant (J := Opens.grothendieckTopology Y)
-  let d := (f.pullbackConstantSheafIso (AddCommGrpCat.of (ULift.{u} ℤ))).inv
+  let d := ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)
+      (AddCommGrpCat.of (ULift.{u} ℤ))).inv
   let y := x.mapExactFunctor pb
   have hid : (TauCeti.CategoryTheory.freeYonedaSheafFunctor
       (Opens.grothendieckTopology X)).map (𝟙 ((Opens.map f).obj ⊤)) ≫ c.app ⊤ = c.app ⊤ := by
@@ -199,7 +204,7 @@ lemma cohomologyPullback_zero
   rw [cohomologyPullback_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]
   simp only [CategoryTheory.Sheaf.H.equiv₀, AddEquiv.trans_apply, ← Ext.addEquiv₀_symm_apply,
     AddEquiv.apply_symm_apply, Adjunction.homAddEquiv_apply,
-    constantSheafAdj_homEquiv_pullbackConstantSheafIso_inv]
+    constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv]
   -- `uliftZMultiplesAddEquiv` evaluates a map out of `ℤ` at `1`, so on the left it evaluates the
   -- composite `a' ≫ unit` at `1`, which is by definition the unit applied to `a'` evaluated at `1`.
   rfl
