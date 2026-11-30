@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Constructions
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Continuous homomorphisms from a compact monoid into the units of a normed ring
@@ -52,9 +53,6 @@ theorem norm_apply_eq_one_of_compactSpace (f : M →ₜ* Rˣ) (g : M) : ‖(f g 
 norm takes values of norm `1`.** Its values are units, with inverses `f g⁻¹`. -/
 theorem norm_apply_eq_one_of_compactSpace_of_group {G : Type*} [Group G] [TopologicalSpace G]
     [ContinuousInv G] [CompactSpace G] (f : G →ₜ* R) (g : G) : ‖f g‖ = 1 :=
-  norm_apply_eq_one_of_compactSpace
-    ⟨(f : G →* R).toHomUnits, Units.continuous_iff.2 ⟨f.continuous,
-      (f.continuous.comp continuous_inv).congr fun x ↦ by
-        simp [← map_inv]⟩⟩ g
+  norm_apply_eq_one_of_compactSpace ⟨(f : G →* R).toHomUnits, .of_coeHom_comp f.continuous⟩ g
 
 end ContinuousMonoidHom
