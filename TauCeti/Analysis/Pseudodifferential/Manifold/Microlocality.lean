@@ -180,10 +180,8 @@ private theorem isMicrolocallySmoothAt_pseudodifferentialDualCLM_chartQuantizati
   have hWF := Symbol.waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul φ ψ a.toSymbol
     fun χ _ _ hw hf ↦ complexComponent_pseudodifferentialDualCLM_apply he φ ψ a T χ hw hf
   rw [Trivialization.forall_isMicrolocallySmoothAt_chartComponent_iff] at h ⊢
-  exact ⟨isMicrolocallySmoothAt_of_notMem_waveFrontSet (e.map_source hx) hη fun hm ↦
-      (Distribution.mem_waveFrontSet_iff.1 (hWF hm)).2.2 h.1,
-    isMicrolocallySmoothAt_of_notMem_waveFrontSet (e.map_source hx) (neg_ne_zero.2 hη)
-      fun hm ↦ (Distribution.mem_waveFrontSet_iff.1 (hWF hm)).2.2 h.2⟩
+  exact ⟨.of_waveFrontSet_subset hWF (e.map_source hx) hη h.1,
+    .of_waveFrontSet_subset hWF (e.map_source hx) (neg_ne_zero.2 hη) h.2⟩
 
 omit [MemTrivializationAtlas (Trivial.trivialization M ℂ)] in
 /-- **A chart quantization away from its chart.** At a point outside the chart source, the

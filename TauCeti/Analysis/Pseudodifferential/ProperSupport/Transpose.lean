@@ -45,7 +45,8 @@ pseudodifferential operator on a manifold, a finite sum of chart quantizations
 
 * `TauCeti.Symbol.transposeDistribution`: the transpose `T ↦ T ∘ Op(a)` on distributions, with
   `TauCeti.Symbol.transposeDistribution_apply` and its complex-linear extension
-  `TauCeti.Symbol.complexPairing_transposeDistribution`.
+  `TauCeti.Symbol.complexPairing_transposeDistribution`; it is complex-linear
+  (`TauCeti.Symbol.transposeDistribution_smul`).
 * `TauCeti.Symbol.waveFrontSet_transposeDistribution_subset`: the transpose does not enlarge the
   wave front set.
 * `TauCeti.Symbol.waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul`: neither does the
@@ -119,6 +120,14 @@ theorem complexPairing_transposeDistribution (ha : a.HasNearDiagonalKernel R)
   rw [map_add, map_smul, map_add, map_smul, complexPairing_apply, transposeDistribution_apply,
     transposeDistribution_apply, smul_eq_mul]
 
+/-- The transpose is complex-linear. -/
+@[simp]
+theorem transposeDistribution_smul (ha : a.HasNearDiagonalKernel R) (c : ℂ)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    transposeDistribution ha (c • T) = c • transposeDistribution ha T := by
+  ext φ
+  simp [complexPairing_smul]
+
 /-- **The transpose does not enlarge the wave front set**: `WF(φ ↦ T (Op(a) φ)) ⊆ WF(T)`. -/
 theorem waveFrontSet_transposeDistribution_subset (ha : a.HasNearDiagonalKernel R)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
@@ -130,24 +139,6 @@ theorem waveFrontSet_transposeDistribution_subset (ha : a.HasNearDiagonalKernel 
   simpa using h'
 
 /-! ### Compressions on an open set -/
-
-/-- The kernel cutoff by `χ₀` of `φ a` quantizes at `y` to `φ(y) Op(a) g (y)`, if `χ₀(y - z) = 1`
-wherever `g(z) ≠ 0`. -/
-private theorem quantizeSchwartzValue_kernelCutoff_smulLeft {φ : CoordinateSpace n → ℂ}
-    (hφ : ContDiff ℝ ∞ φ) (χ₀ : 𝓢(CoordinateSpace n, ℂ)) (a : Symbol n ℂ ℂ m)
-    (g : 𝓢(CoordinateSpace n, ℂ)) {y : CoordinateSpace n}
-    (h : φ y ≠ 0 → ∀ z, g z ≠ 0 → χ₀ (y - z) = 1) :
-    quantizeSchwartzValue (kernelCutoff χ₀ (smulLeft hφ a)).coefficient g y =
-      φ y * quantizeSchwartzValue a.coefficient g y := by
-  rw [quantizeSchwartzValue_kernelCutoff, quantizeSchwartzValue_smulLeft, smul_eq_mul]
-  rcases eq_or_ne (φ y) 0 with hy | hy
-  · simp [hy]
-  congr 2
-  ext z
-  rw [SchwartzMap.smulLeftCLM_apply_apply (by fun_prop)]
-  rcases eq_or_ne (g z) 0 with hz | hz
-  · simp [hz]
-  · rw [h hy z hz, one_smul]
 
 variable {Ω : Opens (CoordinateSpace n)}
 
@@ -190,8 +181,9 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     refine (hX χ (g.hasCompactSupport.toSchwartzMap g.contDiff) _ (by simpa using hg)
       fun y ↦ ?_).symm
     rw [TestFunction.cutoffCLM_apply, quantizeTestFunctionCLM_apply,
-      quantizeSchwartzValue_kernelCutoff_smulLeft hφc _ _ _ fun hy z hz ↦ hχ₀1 _
-        (subset_tsupport _ (by simpa using hy)) _ (subset_tsupport _ fun h ↦ hz (by simp [h]))]
+      quantizeSchwartzValue_kernelCutoff_smulLeft _ hφc _ _ fun hy z hz ↦ hχ₀1 _
+        (subset_tsupport _ (by simpa using hy)) _ (subset_tsupport _ fun h ↦ hz (by simp [h])),
+      smul_eq_mul]
     rcases eq_or_ne (φ y) 0 with hy | hy
     · simp [hy]
     · rw [hφ₁.self_of_nhdsSet y (subset_tsupport _ hy), one_smul]
@@ -208,8 +200,8 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
   refine ⟨hy, hξ, fun hs ↦ hns ?_⟩
   rw [← hX', isMicrolocallySmoothAt_restrictCLM_iff le_top hy]
   refine IsMicrolocallySmoothAt.smulLeftCLM ?_ _
-  refine isMicrolocallySmoothAt_of_notMem_waveFrontSet (mem_univ y) hξ fun h ↦ ?_
-  refine (mem_waveFrontSet_iff.1 (waveFrontSet_transposeDistribution_subset hc D' h)).2.2 ?_
+  refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') (mem_univ y)
+    hξ ?_
   rw [← isMicrolocallySmoothAt_restrictCLM_iff (Ω' := Ω) le_top hy, hD']
   exact hs.smulLeftCLM _
 
