@@ -14,12 +14,14 @@ import TauCeti.Algebra.Ring.Invertible
 /-!
 # Discounted resolvents of row-stochastic matrices
 
-For a row-stochastic matrix `P` and a discount `0 ≤ c < 1`, the matrix `1 - c • P` is
-invertible, and its inverse `Ring.inverse (1 - c • P)`, the discounted resolvent
-`∑ₙ cⁿ Pⁿ`, has nonnegative entries and row sums `(1 - c)⁻¹`. These facts are proved by the
-discrete maximum principle `Matrix.nonneg_of_eq_add_smul_mulVec`, without norms or series: a
+For a row-stochastic matrix `P` over a linearly ordered field and a discount `0 ≤ c < 1`, the
+matrix `1 - c • P` is invertible, and its algebraic inverse `Ring.inverse (1 - c • P)`, the
+discounted resolvent, has nonnegative entries and row sums `(1 - c)⁻¹`. These facts are proved by
+the discrete maximum principle `Matrix.nonneg_of_eq_add_smul_mulVec`, without norms or series: a
 solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a minimal coordinate
-`x i ≥ c x i`.
+`x i ≥ c x i`. For real matrices the resolvent is also the sum of the Neumann series
+`∑ₙ (c • P) ^ n` (`Matrix.hasSum_pow_smul_of_mem_rowStochastic` in
+`TauCeti/Analysis/Matrix/Stochastic.lean`).
 
 ## Main results
 
