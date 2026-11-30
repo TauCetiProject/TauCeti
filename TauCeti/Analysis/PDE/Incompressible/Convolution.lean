@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.TestFunction.Mollify
 public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
@@ -33,6 +34,8 @@ representatives.
 * `TauCeti.convolutionLp_mem_solenoidalLp`: convolution with a scalar kernel preserves `Lᵖ_σ`.
 * `TauCeti.isSolenoidalOn_convolution`: the pointwise convolution of a field in `Lᵖ_σ` with an
   integrable scalar kernel is weakly solenoidal.
+* `TestFunction.mollifyCLM_mem_solenoidalSubmodule`: mollification preserves the smooth compactly
+  supported solenoidal fields.
 * `TauCeti.trace_fderiv_convolution_eq_zero`: the mollification of a field in `Lᵖ_σ` by a
   compactly supported `C¹` kernel has vanishing classical divergence at every point.
 * `TauCeti.mem_closure_contDiff_of_mem_solenoidalLp`: fields of `Lᵖ_σ` are `Lᵖ` limits of fields
@@ -104,6 +107,16 @@ theorem isSolenoidalOn_convolution (hp : p ≠ ∞) {k : E → ℝ} (hk : Integr
     IsSolenoidalOn μ ⊤ (k ⋆[lsmul ℝ ℝ, μ] (u : E → E)) :=
   (mem_solenoidalLp_iff.mp (convolutionLp_mem_solenoidalLp hp k hu)).congr_ae
     (ae_restrict_of_ae (convolutionLp_ae_eq_convolution_coeFn hp hk u))
+
+/-- **Mollification preserves solenoidal test fields.** -/
+theorem _root_.TestFunction.mollifyCLM_mem_solenoidalSubmodule (ρ : ContDiffBump (0 : E))
+    {φ : 𝓓((⊤ : Opens E), E)} (hφ : φ ∈ TestFunction.solenoidalSubmodule ⊤) :
+    TestFunction.mollifyCLM μ ρ φ ∈ TestFunction.solenoidalSubmodule ⊤ := by
+  rw [TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := μ)]
+  have h := isSolenoidalOn_convolution ENNReal.one_ne_top ρ.integrable_normed
+    (ambientToLp_mem_solenoidalLp_iff (p := 1) (μ := μ).2 hφ)
+  rw [convolution_congr _ .rfl (TestFunction.coeFn_ambientToLp φ)] at h
+  exact (funext (TestFunction.mollifyCLM_apply (μ := μ) (ρ := ρ) φ)) ▸ h
 
 /-- **Mollification of solenoidal fields.** If `ρ` is a compactly supported `C¹` scalar kernel
 and `u ∈ Lᵖ_σ(E)` with `p < ∞`, then the `C¹` field `ρ ⋆ u` has vanishing classical divergence

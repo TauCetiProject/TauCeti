@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Distribution.TestFunction.Mollify
 import TauCeti.Analysis.Normed.Module.Annihilator
@@ -47,8 +47,6 @@ in `Lᵖ`.
 
 ## Main declarations
 
-* `TauCeti.ambientToLp_mem_solenoidalLp_iff`: a test field is solenoidal exactly when its class in
-  `Lᵖ` is.
 * `TauCeti.topologicalClosure_map_solenoidalSubmodule`: the closure of `𝓓_σ` in `Lᵖ` is `Lᵖ_σ`.
 * `TauCeti.exists_mem_solenoidalSubmodule_eLpNorm_sub_le`: approximation in `Lᵖ` by solenoidal
   test fields.
@@ -71,15 +69,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure E}
   [μ.IsAddHaarMeasure]
-
-/-- The class in `Lᵖ` of a test field is solenoidal exactly when the test field is. -/
-theorem ambientToLp_mem_solenoidalLp_iff {φ : 𝓓((⊤ : Opens E), E)} :
-    TestFunction.ambientToLp ℝ p μ φ ∈ solenoidalLp E p μ ↔
-      φ ∈ TestFunction.solenoidalSubmodule ⊤ := by
-  have h := ae_restrict_of_ae (s := ((⊤ : Opens E) : Set E))
-    (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := μ) φ)
-  rw [mem_solenoidalLp_iff, TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := μ)]
-  exact ⟨fun hφ ↦ hφ.congr_ae h, fun hφ ↦ hφ.congr_ae (.symm h)⟩
 
 /-- **Solenoidal test fields are dense in `Lᵖ_σ`.** For `1 < p < ∞`, the closure in `Lᵖ(μ; E)` of
 the smooth compactly supported solenoidal fields is the space of all solenoidal fields. -/
@@ -126,53 +115,6 @@ theorem exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 < p) (hp : p ≠ 
   rw [coe_coe, TestFunction.ambientToLp_apply, edist_comm, Lp.edist_toLp_toLp] at h
   exact h.le
 
-/-- Mollification preserves solenoidal test fields. -/
-private theorem mollifyCLM_mem_solenoidalSubmodule (ρ : ContDiffBump (0 : E))
-    {φ : 𝓓((⊤ : Opens E), E)} (hφ : φ ∈ TestFunction.solenoidalSubmodule ⊤) :
-    TestFunction.mollifyCLM μ ρ φ ∈ TestFunction.solenoidalSubmodule ⊤ := by
-  rw [TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := μ)]
-  have h := isSolenoidalOn_convolution ENNReal.one_ne_top ρ.integrable_normed
-    (ambientToLp_mem_solenoidalLp_iff (p := 1) (μ := μ).2 hφ)
-  rw [convolution_congr _ .rfl (TestFunction.coeFn_ambientToLp φ)] at h
-  exact (funext (TestFunction.mollifyCLM_apply (μ := μ) (ρ := ρ) φ)) ▸ h
-
-/-- Convolution with a fixed bump function maps `Lᵖ` boundedly into functions with derivative in
-`Lᵖ`. -/
-private theorem exists_eLpNorm_fderiv_normed_convolution_le (ρ : ContDiffBump (0 : E)) :
-    ∃ K : ℝ≥0∞, K ≠ ∞ ∧ ∀ f : E → E, MemLp f p μ →
-      eLpNorm (fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f)) p μ ≤ K * eLpNorm f p μ := by
-  have hρ : ContDiff ℝ 1 (ρ.normed μ) := ρ.contDiff_normed
-  exact ⟨_, ENNReal.mul_ne_top eNorm_ne_top ((hρ.continuous_fderiv
-    one_ne_zero).memLp_of_hasCompactSupport (ρ.hasCompactSupport_normed.fderiv ℝ)).eLpNorm_ne_top,
-    fun f hf ↦ ρ.hasCompactSupport_normed.eLpNorm_fderiv_convolution_left_le _ hρ Fact.out hf⟩
-
-/-- Mollification is additive: `ρ ⋆ f = ρ ⋆ u + ρ ⋆ (f - u)`. -/
-private theorem normed_convolution_eq_add_sub (ρ : ContDiffBump (0 : E)) {u f : E → E}
-    (hu : LocallyIntegrable u μ) (hf : LocallyIntegrable (f - u) μ) :
-    ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f =
-      ρ.normed μ ⋆[lsmul ℝ ℝ, μ] u + ρ.normed μ ⋆[lsmul ℝ ℝ, μ] (f - u) := by
-  rw [← ConvolutionExists.distrib_add
-    (ρ.hasCompactSupport_normed.convolutionExists_left _ ρ.continuous_normed hu)
-    (ρ.hasCompactSupport_normed.convolutionExists_left _ ρ.continuous_normed hf),
-    add_sub_cancel]
-
-/-- If `U` is the weak derivative of `u`, then `D(ρ ⋆ f) = ρ ⋆ U + D(ρ ⋆ (f - u))`. -/
-private theorem fderiv_normed_convolution_eq_add_sub (ρ : ContDiffBump (0 : E)) {u f : E → E}
-    {U : E → E →L[ℝ] E} (hU : HasWeakFDerivOn μ ⊤ u U) (hu : LocallyIntegrable u μ)
-    (hUl : LocallyIntegrable U μ) (hf : LocallyIntegrable (f - u) μ) :
-    fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) = ρ.normed μ ⋆[lsmul ℝ ℝ, μ] U +
-      fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] (f - u)) := by
-  have hD {g : E → E} (hg : LocallyIntegrable g μ) :
-      Differentiable ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) :=
-    (ρ.hasCompactSupport_normed.contDiff_convolution_left _
-      (ρ.contDiff_normed (n := 1)) hg).differentiable one_ne_zero
-  have hDu (x : E) : fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x =
-      (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] U) x := by
-    rw [← convolution_flip, ← convolution_flip (L := lsmul ℝ ℝ), hU.fderiv_convolution_right hu
-      hUl _ ρ.contDiff_normed ρ.hasCompactSupport_normed x fun _ _ ↦ trivial]
-  ext1 x
-  rw [normed_convolution_eq_add_sub ρ hu hf, fderiv_add (hD hu x) (hD hf x), hDu, Pi.add_apply]
-
 /-- **Solenoidal test fields are dense in `W^{1,p}_σ`.** Let `1 < p < ∞`. A solenoidal field
 `u ∈ Lᵖ` with weak derivative `U ∈ Lᵖ` is approximated by smooth compactly supported solenoidal
 fields `φ`, with `φ` close to `u` and `Dφ` close to `U` in `Lᵖ`. For `p = 2` this is density in
@@ -183,7 +125,7 @@ theorem HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 <
     ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E),
       eLpNorm (⇑φ - u) p μ ≤ ε ∧ eLpNorm (fderiv ℝ φ - U) p μ ≤ ε := by
   have hε2 : 0 < ε / 2 := ENNReal.half_pos hε
-  have hloc : LocallyIntegrable u μ := hup.locallyIntegrable Fact.out
+  have hul : LocallyIntegrable u μ := hup.locallyIntegrable Fact.out
   -- Mollify: `ρ ⋆ u` is close to `u`, and its derivative `ρ ⋆ U` is close to `U`.
   have hshrink := ContDiffBump.tendsto_rOut_shrinking (c := (0 : E)) one_pos
   obtain ⟨n, hn, hn'⟩ := ((ENNReal.tendsto_nhds_zero.1
@@ -192,21 +134,34 @@ theorem HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 <
       (tendsto_eLpNorm_normed_convolution_sub hp hshrink hUp) _ hε2)).exists
   generalize ContDiffBump.shrinking (c := (0 : E)) one_pos n = ρ at hn hn'
   -- Approximate `u` by a solenoidal test field `ψ` so well that `D(ρ ⋆ ψ)` is close to `D(ρ ⋆ u)`.
-  obtain ⟨K, hK, hKle⟩ := exists_eLpNorm_fderiv_normed_convolution_le (p := p) (μ := μ) ρ
+  have hρc : HasCompactSupport (ρ.normed μ) := ρ.hasCompactSupport_normed
+  obtain ⟨K, hK⟩ := hρc.exists_eLpNorm_fderiv_convolution_left_le (E' := E) (p := p) (μ := μ)
+    (lsmul ℝ ℝ) ρ.contDiff_normed Fact.out
   obtain ⟨ψ, hψ, hψu⟩ := TauCeti.exists_mem_solenoidalSubmodule_eLpNorm_sub_le hp1 hp hu
-    hup (lt_min hε2 (ENNReal.div_pos hε2.ne' hK)).ne'
+    hup (lt_min hε2 (ENNReal.div_pos hε2.ne' (ENNReal.coe_ne_top (r := K)))).ne'
+  have hψl : LocallyIntegrable ψ μ := ψ.continuous.locallyIntegrable
   have hfp : MemLp (⇑ψ - u) p μ :=
     (ψ.continuous.memLp_of_hasCompactSupport ψ.hasCompactSupport).sub hup
-  have hf : LocallyIntegrable (⇑ψ - u) μ := hfp.locallyIntegrable Fact.out
-  have hcoe : ⇑(TestFunction.mollifyCLM μ ρ ψ) = ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ⇑ψ :=
-    funext (TestFunction.mollifyCLM_apply μ ρ ψ)
-  refine ⟨TestFunction.mollifyCLM μ ρ ψ, mollifyCLM_mem_solenoidalSubmodule ρ hψ, ?_, ?_⟩
-  · rw [hcoe, normed_convolution_eq_add_sub ρ hloc hf, add_sub_right_comm, ← ENNReal.add_halves ε]
+  -- Split off the errors `ρ ⋆ u - u` and `ρ ⋆ U - U`, leaving `ρ ⋆ (ψ - u)` and its derivative.
+  refine ⟨TestFunction.mollifyCLM μ ρ ψ,
+    TestFunction.mollifyCLM_mem_solenoidalSubmodule ρ hψ, ?_, ?_⟩ <;>
+    rw [funext (TestFunction.mollifyCLM_apply μ ρ ψ), ← ENNReal.add_halves ε]
+  · have h : ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ - u =
+        (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] u - u) + ρ.normed μ ⋆[lsmul ℝ ℝ, μ] (⇑ψ - u) := by
+      rw [(hρc.convolutionExists_left _ ρ.continuous_normed hψl).distrib_sub
+        (hρc.convolutionExists_left _ ρ.continuous_normed hul), add_comm, sub_add_sub_cancel]
+    rw [h]
     exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn <|
       (eLpNorm_normed_convolution_le hp ρ hfp).trans (hψu.trans (min_le_left _ _))
-  · rw [hcoe, fderiv_normed_convolution_eq_add_sub ρ hU hloc (hUp.locallyIntegrable Fact.out) hf,
-      add_sub_right_comm, ← ENNReal.add_halves ε]
-    exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn' <| (hKle _ hfp).trans <|
-      (mul_le_mul_right (hψu.trans (min_le_right _ _)) K).trans ENNReal.mul_div_le
+  · have h : fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) - U =
+        (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] U - U) +
+          fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] (⇑ψ - u)) := by
+      ext1 x
+      rw [Pi.add_apply, hU.fderiv_convolution_left_sub hul (hUp.locallyIntegrable Fact.out) hψl _
+        ρ.contDiff_normed hρc x fun _ _ ↦ trivial, add_comm, Pi.sub_apply, Pi.sub_apply,
+        sub_add_sub_cancel]
+    rw [h]
+    exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn' <| (hK _ hfp).trans <|
+      (mul_le_mul_right (hψu.trans (min_le_right _ _)) _).trans ENNReal.mul_div_le
 
 end TauCeti
