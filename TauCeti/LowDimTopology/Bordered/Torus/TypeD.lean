@@ -138,7 +138,8 @@ theorem iteratedCoeff_torusRho₁₂TypeD (k : ℕ) (x z : Unit) :
 theorem not_isBounded_torusRho₁₂TypeD [Nontrivial R] : ¬(torusRho₁₂TypeD R).IsBounded :=
   (torusRho₁₂TypeD R).not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero (x := ())
     (fun y hy ↦ absurd (Subsingleton.elim y ()) hy) fun _ ↦
-      tprod_ne_zero_of_forall_eq_oneStrandChord genusOne.pair _ fun _ ↦ ⟨0, 2, by decide, rfl⟩
+      tprod_ne_zero_of_forall_eq_oneStrandChord genusOne.pair _ fun _ ↦
+        ⟨0, 2, by decide, torusRho₁₂TypeD_coeff R _ _⟩
 
 /-- **The type `D` structure `δ¹ y = ρ₂₃ ⊗ y`** over the torus algebra: one generator `y` at the
 idempotent `ι₁ = I({1}) + I({3})` of the pair `genusOne.pair 1 = {1, 3}`, whose only coefficient is
