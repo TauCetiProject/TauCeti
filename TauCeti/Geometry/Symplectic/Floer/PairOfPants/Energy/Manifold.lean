@@ -13,16 +13,18 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 /-!
 # The energy identity and topological energy bound for a Floer pair of pants in a manifold
 
-Let `ω` be a nondegenerate two-form on a finite-dimensional manifold `M`, `K` a Hamiltonian
-perturbation on `S = ℂ ∖ {0, 1}` equal to `H_q(t) dt` beyond `T₀` on each end `q` (`H_q`
-`1`-periodic), and `u : ℝ × ℝ → M` a solution of `(du - X_K)^{0,1} = 0` on `S` with image in a
-compact set `B ⊆ M` and integrable symplectic area density and curvature along `u`:
+Let `ω` be a nondegenerate two-form on a finite-dimensional manifold `M`, `K` a jointly `C¹`
+Hamiltonian perturbation on `S × M` (`S = ℂ ∖ {0, 1}`) equal to `H_q(t) dt` beyond `T₀` on each
+end `q` (`H_q` `C¹` and `1`-periodic), `u : ℝ × ℝ → M` a `C¹` solution of `(du - X_K)^{0,1} = 0` on
+`S` with image in a compact set `B ⊆ M` and integrable symplectic area density and curvature along
+`u`, and `e : M → F` a `C¹` map into a finite-dimensional normed space that is injective on `B`
+with injective vertical differential `mvfderiv I e p` at every `p ∈ B`:
 
 * **Energy identity (`C¹`, isolated subsequential limits):** without `[T2Space M]`,
   `[BoundarylessManifold I M]`, or finite energy a priori, nonnegative Floer energy density on `S`,
-  bounded derivative of `e ∘ u ∘ φ'_q`, and uniform tameness through `e` on `(b_q, ∞) × [0, 1]`
-  together with a witnessed isolated subsequential uniform-limit orbit per end give
-  `u ∘ φ_q(±s, ·) → y_q` in `B`, finite energy, and
+  bounded derivative of `e ∘ u ∘ φ'_q` and uniform tameness of `J` through `e` on
+  `(b_q, ∞) × [0, 1]` together with a witnessed isolated subsequential uniform-limit orbit per end
+  give `u ∘ φ_q(±s, ·) → y_q` in `B`, finite energy, and
   `∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt - ∫_S R_K(u)`.
 * **Topological energy bound for `K = pairOfPantsPerturbation H`:** if `|H_q(t, x)| ≤ M_H q` on
   `B`, then `-(M_H 0 + M_H 1 + M_H ∞) ≤ ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt`.
@@ -102,17 +104,29 @@ variable
 
 include hω hK hKH hH he hB he_inj hde hu huB J hJc hfloer he₀ hA hR hC
 
-omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] he he_inj hde J hJc hfloer hC in
+omit [FiniteDimensional ℝ F] he he_inj hde in
 /-- Shared derivation of integrability, Hamiltonian loop-integral limits, and the energy identity
-from an end-by-end convergence package returning orbits in `P q`. -/
+from an end-by-end convergence package returning orbits in `P q`, after aligning the derivative
+and tameness tails and restricting the Floer equation to each positive end chart. -/
 private theorem exists_energy_of_endConvergence {P : Puncture → Set (ℝ → M)}
     (hHc : ∀ q, Continuous (uncurry (H q)))
     (hex : (∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) →
-      ∀ q, ∃ y ∈ P q, (∀ t, y t ∈ B) ∧
-        TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t))) :
+      ∀ q, ∀ b₀ C₀ c₀ : ℝ,
+        (∀ z ∈ Ioi b₀ ×ˢ Icc 0 1, ‖fderiv ℝ (e ∘ u ∘ positiveEndChart q) z‖ ≤ C₀) →
+        0 < c₀ →
+        (∀ z ∈ Ioi b₀ ×ˢ Icc 0 1, ∀ v,
+          c₀ * ‖mvfderiv I e (u (positiveEndChart q z)) v‖ ^ 2 ≤
+            hω.symplecticFormAt (u (positiveEndChart q z)) v (J (positiveEndChart q z) v)) →
+        (∀ z ∈ Ioi (0 : ℝ) ×ˢ Icc 0 1,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
+            (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
+              (positiveEndChart q z)).toLinearMap) →
+        ∃ y ∈ P q, (∀ t, y t ∈ B) ∧
+          TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
+          ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t))) :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ P q ∧ (∀ t, y q t ∈ B) ∧
         TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y q) atTop ∧
@@ -135,7 +149,16 @@ private theorem exists_energy_of_endConvergence {P : Puncture → Set (ℝ → M
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have hEint := hω.integrableOn_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact
     hK hKH hH hHc hB hu huB he₀ hA hR
-  choose y hy using hex hEint.lintegral_lt_top.ne
+  choose b C hbC using hC
+  choose b' c hc hb'c using hJc
+  have hex' : ∀ q, ∃ y ∈ P q, (∀ t, y t ∈ B) ∧
+      TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
+      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := fun q ↦
+    hex hEint.lintegral_lt_top.ne q (max (b q) (b' q)) (C q) (c q)
+      (fun z hz ↦ hbC q z ⟨(le_max_left _ _).trans_lt hz.1, hz.2⟩) (hc q)
+      (fun z hz v ↦ hb'c q z ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩ v)
+      fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+  choose y hy using hex'
   have hlim (q : Puncture) := tendsto_intervalIntegral_endChart_of_isCompact (hHc q) hB
     hu.continuousOn huB (hy q).2.2.2
   refine ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.1, (hy q).2.2.1, (hy q).2.2.2, hlim q⟩, hEint, ?_⟩
@@ -144,11 +167,10 @@ private theorem exists_energy_of_endConvergence {P : Puncture → Set (ℝ → M
   exact hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu hEint hA hR hlim
 
 /-- **The manifold pair-of-pants energy identity at isolated asymptotic periodic orbits.** Under
-compact image `B`, integrable symplectic area density and curvature along `u`, nonnegative Floer
-energy density on `S`, uniform tameness through `e` and bounded derivative of `e ∘ u ∘ φ'_q` on
-`(b_q, ∞) × [0, 1]`, and a witnessed subsequential uniform-limit orbit in `B` isolated at `0` on
-each end, `u` has integrable energy density, converges along each end to an orbit `y_q` in `B`, and
-satisfies the energy identity. -/
+the regularity, injective-embedding, compact-image, integrability, Floer-equation, derivative-bound,
+and uniform-tameness setup of the module overview, together with a witnessed subsequential
+uniform-limit orbit in `B` isolated at `0` on each end, `u` has integrable energy density, converges
+along each end to an orbit `y_q` in `B`, and satisfies the energy identity. -/
 theorem exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact_of_isolated_clusterPt
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     (hiso : ∀ q, ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
@@ -180,16 +202,12 @@ theorem exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact_of_is
           (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  choose b C hbC using hC
-  choose b' c hc hb'c using hJc
-  refine exists_energy_of_endConvergence hω hH hB hu huB hA hK hKH he₀
-    hR (fun q ↦ (hHs q).continuous) fun hE q ↦ ?_
-  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
-    q (hKH q) (hH q) he hB he_inj hde hu huB J (bf := 0)
-    (fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal hz.1)) hE
-    (b := max (b q) (b' q)) (fun z hz ↦ hbC q z ⟨(le_max_left _ _).trans_lt hz.1, hz.2⟩) (hc q)
-    (fun z hz v ↦ hb'c q z ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩ v) (hHs q) (hiso q)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  exists_energy_of_endConvergence hω hH hB hu huB J hJc hA hC hK hKH hfloer he₀ hR
+    (fun q ↦ (hHs q).continuous) fun hE q b₀ _ _ hC_q hc_q hJc_q hfloer_q ↦
+  hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
+    q (hKH q) (hH q) he hB he_inj hde hu huB J (bf := 0) hfloer_q hE (b := b₀) hC_q hc_q hJc_q
+    (hHs q) (hiso q)
 
 /-- **The manifold pair-of-pants energy identity at isolated contractible asymptotic periodic
 orbits.** Variant requiring isolation only among `contractiblePeriodicSolutions` when one end loop
@@ -229,16 +247,11 @@ theorem
           (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  choose b C hbC using hC
-  choose b' c hc hb'c using hJc
-  refine exists_energy_of_endConvergence hω hH hB hu huB hA hK hKH he₀
-    hR (fun q ↦ (hHs q).continuous) fun hE q ↦
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  exists_energy_of_endConvergence hω hH hB hu huB J hJc hA hC hK hKH hfloer he₀ hR
+    (fun q ↦ (hHs q).continuous) fun hE q b₀ _ _ hC_q hc_q hJc_q hfloer_q ↦
   exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
-    hω q (hKH q) (hH q) he hB he_inj hde hu huB J (bf := 0)
-    (fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal hz.1)) hE
-    (b := max (b q) (b' q)) (fun z hz ↦ hbC q z ⟨(le_max_left _ _).trans_lt hz.1, hz.2⟩) (hc q)
-    (fun z hz v ↦ hb'c q z ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩ v)
+    hω q (hKH q) (hH q) he hB he_inj hde hu huB J (bf := 0) hfloer_q hE (b := b₀) hC_q hc_q hJc_q
     (hHs q) (hnull q) (hiso q)
 
 section Nondegenerate
@@ -273,16 +286,12 @@ theorem exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompac
           (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  choose b C hbC using hC
-  choose b' c hc hb'c using hJc
-  refine exists_energy_of_endConvergence hω hH hB hu huB hA hK hKH he₀
-    hR (fun q ↦ (hHs q).continuous) fun hE q ↦ ?_
-  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
-    q (hKH q) (hH q) (hHs q) he hB he_inj hde hu huB J (bf := 0)
-    (fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal hz.1)) hE
-    (b := max (b q) (b' q)) (fun z hz ↦ hbC q z ⟨(le_max_left _ _).trans_lt hz.1, hz.2⟩) (hc q)
-    (fun z hz v ↦ hb'c q z ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩ v) (hnd q)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  exists_energy_of_endConvergence hω hH hB hu huB J hJc hA hC hK hKH hfloer he₀ hR
+    (fun q ↦ (hHs q).continuous) fun hE q b₀ _ _ hC_q hc_q hJc_q hfloer_q ↦
+  hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
+    q (hKH q) (hH q) (hHs q) he hB he_inj hde hu huB J (bf := 0) hfloer_q hE (b := b₀)
+    hC_q hc_q hJc_q (hnd q)
 
 /-- **The manifold pair-of-pants energy identity at nondegenerate contractible asymptotic orbits.**
 Corollary for `C²` `H_q` assuming nondegeneracy only on `contractiblePeriodicSolutions`. -/
@@ -313,16 +322,12 @@ theorem
           (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  choose b C hbC using hC
-  choose b' c hc hb'c using hJc
-  refine exists_energy_of_endConvergence hω hH hB hu huB hA hK hKH he₀
-    hR (fun q ↦ (hHs q).continuous) fun hE q ↦
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  exists_energy_of_endConvergence hω hH hB hu huB J hJc hA hC hK hKH hfloer he₀ hR
+    (fun q ↦ (hHs q).continuous) fun hE q b₀ _ _ hC_q hc_q hJc_q hfloer_q ↦
   exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
-    hω q (hKH q) (hH q) (hHs q) he hB he_inj hde hu huB (hnull q) J (bf := 0)
-    (fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal hz.1)) hE
-    (b := max (b q) (b' q)) (fun z hz ↦ hbC q z ⟨(le_max_left _ _).trans_lt hz.1, hz.2⟩) (hc q)
-    (fun z hz v ↦ hb'c q z ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩ v) (hnd q)
+    hω q (hKH q) (hH q) (hHs q) he hB he_inj hde hu huB (hnull q) J (bf := 0) hfloer_q hE
+    (b := b₀) hC_q hc_q hJc_q (hnd q)
 
 end Nondegenerate
 

@@ -6,21 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
-public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Area
 
 /-!
 # The energy of a pair of pants in a manifold in terms of capped actions
 
 Let `K` be the pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation` built from
 period-one `C¹` Hamiltonians `H_q` on the three ends of `S = ℂ ∖ {0, 1}`, and let `u` be a map
-of `S` into a manifold `M` with a smooth two-form `ω`. Write `ℓ_{q,R}(t) = u(φ_q(±R + i t))` for
-the loop of `u` along the circle at height `R` of the end `q`. Over the truncation `S_R` of `S`
-at a height `R ≥ 0`, the symplectic area of `u` plus the Hamiltonian terms of these loops (with
-sign `+` on the inputs `0`, `1` and `-` on the output `∞`) is the signed sum of truncated capped
-actions (`SmoothTwoForm.signedSum_cappedLoopAction_pairOfPantsPerturbation_eq`). For `R ≥ 2` and
-a nondegenerate two-form `ω`, the Floer energy of `u` over `S_R` is this signed sum minus the
-integrated curvature in `TauCeti.SmoothTwoForm.IsNondegenerate`
+of `S` into a manifold `M` with a nondegenerate two-form `ω`. Write `ℓ_{q,R}(t) = u(φ_q(±R + i t))`
+for the loop of `u` along the circle at height `R` of the end `q`. Over the truncation `S_R` of
+`S` at a height `R ≥ 0`, the symplectic area of `u` plus the Hamiltonian terms of these loops is
+the signed sum of truncated capped actions (`SmoothTwoForm.signedSum_cappedLoopAction_endChart_eq`
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Area`). For `R ≥ 2`, the
+Floer energy of `u` over `S_R` is this signed sum minus the integrated curvature in
+`TauCeti.SmoothTwoForm.IsNondegenerate`
 (`integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction`).
 
 **The caps.** Let `D₀` and `D₁` be discs with a common centre bounding the loops of `u` along
@@ -38,28 +37,26 @@ of the inputs to `u` over `S_R`. Its area is `ω(D₀^R) + ω(D₁^R) - ∫_{S_R
 `∫_{S_R} E = A_{H_0}(ℓ_{0,R}, D₀^R) + A_{H_1}(ℓ_{1,R}, D₁^R)`
 `  - A_{H_∞}(ℓ_{∞,R}, D_∞^R) - ∫_{S_R} R_K(u)`.
 
-Against any other disc `D` of the output loop the capped action changes by the area `ω(A)` of the
-sphere `A` glued from `D` and `D_∞^R` run backwards (the class `D + u - D₀ - D₁` of the pair of
-pants relative to these caps), and
+Against any other disc `D` of the output loop the capped action changes by the integral of `ω` over
+the specific glued sphere representative built from `D` and `D_∞^R` run backwards (which represents
+the class `A = D + u - D₀ - D₁` of the pair of pants relative to these caps, and is independent of
+the representative when `ω` is closed), giving
 
 `∫_{S_R} E = A_{H_0}(ℓ_{0,R}, D₀^R) + A_{H_1}(ℓ_{1,R}, D₁^R)`
-`  - A_{H_∞}(ℓ_{∞,R}, D) + ω(A) - ∫_{S_R} R_K(u)`
+`  - A_{H_∞}(ℓ_{∞,R}, D) + ∫_{S_{D,R}} ω - ∫_{S_R} R_K(u)`
 
 (`integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_of_isLoopCylinder` in
 `TauCeti.SmoothTwoForm.IsNondegenerate`). Note that these identities concern the signed sum of
 truncated capped actions at height `R` (with glued output cap `D_∞^R`, or an arbitrary output cap
-`D` up to the spherical area `ω(A)`), rather than individual end actions or caps of the limiting
-orbits. If `|H_q| ≤ B_q`, the curvature term is at most `B₀ + B₁ + B_∞` in absolute value,
-uniformly in `R ≥ 2`
+`D` up to the integral of `ω` over that glued sphere representative), rather than individual end
+actions or caps of the limiting orbits. If `|H_q| ≤ B_q` on a target subset `S₀` containing `u(S)`,
+the curvature term is at most `B₀ + B₁ + B_∞` in absolute value, uniformly in `R ≥ 2`
 (`abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_cappedLoopAction_le`). If
 the energy density of `u` is integrable over `S`, the signed sum of truncated capped actions
 converges as `R → ∞` to `∫_S E + ∫_S R_K(u)`
-(`tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation`). Directly from the finite-height
-identity, without requiring nondegeneracy of `ω` or finite Floer energy, if the symplectic area
-density `u^*ω` is integrable over `S` and `∫₀¹ H_q(t, u(φ_q(±R, t))) dt → h q` as `R → ∞` on
-each end `q`, then the signed sum of truncated capped actions converges as `R → ∞` to
-`∫_S u^*ω + ∑ q, ±h q`
-(`SmoothTwoForm.tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_tendsto`).
+(`tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation`). See
+`TauCeti.SmoothTwoForm.tendsto_signedSum_cappedLoopAction_endChart_of_tendsto` for convergence
+directly from area integrability and end-integral limits without nondegeneracy or finite energy.
 
 ## References
 
@@ -81,80 +78,7 @@ open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ)
-
-/-- **Signed sum of truncated capped actions in terms of area and boundary Hamiltonians.** For
-`R ≥ 0`, `C¹` caps `D₀`, `D₁` matching the height-`0` input loops with shared seam, and `C¹` `u`
-on `S`, the signed sum of the truncated capped actions
-`A_{H_0}(ℓ_{0,R}, D₀^R) + A_{H_1}(ℓ_{1,R}, D₁^R) - A_{H_∞}(ℓ_{∞,R}, D_∞^R)` equals the symplectic
-area of `u` over `S_R` plus the signed sum of `∫₀¹ H_q(t, u(φ_q(±R, t))) dt`. -/
-theorem signedSum_cappedLoopAction_pairOfPantsPerturbation_eq {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    {D₀ D₁ : ℝ × ℝ → M} (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀)
-    (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁) (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0))
-    (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) {R : ℝ} (hR : 0 ≤ R) :
-    cappedLoopAction ω.val (H Puncture.zero) (fun t ↦ u (endChart Puncture.zero (R, t)))
-          (rectangleTrans D₀ (u ∘ endAnnulusChart Puncture.zero 0 R)) +
-        cappedLoopAction ω.val (H Puncture.one) (fun t ↦ u (endChart Puncture.one (R, t)))
-          (rectangleTrans D₁ (u ∘ endAnnulusChart Puncture.one 0 R)) -
-        cappedLoopAction ω.val (H Puncture.inf) (fun t ↦ u (endChart Puncture.inf (-R, t)))
-          (rectangleTrans (pairOfPantsGluedDisc D₀ D₁ u)
-            (u ∘ endAnnulusChart Puncture.inf 0 R)) =
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-          (SmoothBundleForm.eval₂ ω (u z)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ∑ q : Puncture,
-          q.endSign * ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * R, t))) := by
-  have harea := rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusChart
-    (ω.isSmoothForm.of_le (by simp)) hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hR
-  simp only [cappedLoopAction_def, Puncture.sum_univ, Puncture.endSign_zero, Puncture.endSign_one,
-    Puncture.endSign_inf, one_mul, neg_one_mul, SmoothBundleForm.eval₂_apply, stdComplexLineReal,
-    stdComplexLineImag] at harea ⊢
-  rw [harea]
-  ring
-
-/-- **Convergence of the signed sum of truncated capped actions from area integrability and
-Hamiltonian limits.** Let `u` be `C¹` on `S` with integrable symplectic area density `u^*ω` over
-`S`, and let `D₀`, `D₁` be `C¹` caps of the height-`0` input loops with shared seam. If
-`∫₀¹ H_q(t, u(φ_q(±R, t))) dt → h q` as `R → ∞` on each end `q`, then the signed sum of
-truncated capped actions
-`A_{H_0}(ℓ_{0,R}, D₀^R) + A_{H_1}(ℓ_{1,R}, D₁^R) - A_{H_∞}(ℓ_{∞,R}, D_∞^R)` converges as
-`R → ∞` to `∫_S u^*ω + ∑ q, ±h q`. -/
-theorem tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_tendsto
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    {D₀ D₁ : ℝ × ℝ → M} (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀)
-    (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁) (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0))
-    (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {h : Puncture → ℝ}
-    (hh : ∀ q, Tendsto
-      (fun σ : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t))))
-      atTop (𝓝 (h q))) :
-    Tendsto (fun R : ℝ ↦
-        cappedLoopAction ω.val (H Puncture.zero) (fun t ↦ u (endChart Puncture.zero (R, t)))
-            (rectangleTrans D₀ (u ∘ endAnnulusChart Puncture.zero 0 R)) +
-          cappedLoopAction ω.val (H Puncture.one) (fun t ↦ u (endChart Puncture.one (R, t)))
-            (rectangleTrans D₁ (u ∘ endAnnulusChart Puncture.one 0 R)) -
-          cappedLoopAction ω.val (H Puncture.inf) (fun t ↦ u (endChart Puncture.inf (-R, t)))
-            (rectangleTrans (pairOfPantsGluedDisc D₀ D₁ u)
-              (u ∘ endAnnulusChart Puncture.inf 0 R))) atTop
-      (𝓝 ((∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u z)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          ∑ q, q.endSign * h q)) := by
-  have hsum : Tendsto (fun σ : ℝ ↦ ∑ q : Puncture,
-      q.endSign * ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t))))
-      atTop (𝓝 (∑ q : Puncture, q.endSign * h q)) :=
-    tendsto_finsetSum Finset.univ fun q _ ↦ (hh q).const_mul q.endSign
-  refine ((tendsto_setIntegral_truncation hA).add hsum).congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with R hR
-  exact
-    (ω.signedSum_cappedLoopAction_pairOfPantsPerturbation_eq H hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hR).symm
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
 
 namespace IsNondegenerate
 
@@ -196,7 +120,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_capped
       isOpen_thricePuncturedSphereReal (preimage_truncation_subset_thricePuncturedSphereReal R) hu
       (by linarith), smoothTransition.one_of_one_le (by linarith), one_mul]
   simp_rw [← endChart_mk]
-  rw [← ω.signedSum_cappedLoopAction_pairOfPantsPerturbation_eq
+  rw [← ω.signedSum_cappedLoopAction_endChart_eq
       H hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ (by linarith)]
 
 /-- **The energy identity on a truncated pair of pants, against any cap of the output.** Under
@@ -207,9 +131,10 @@ the loop of `u` along the circle at height `R` of the output end, and let `D_∞
 glued from `D₀` and `D₁` along `u` and followed by `u` along the output annulus. Then the Floer
 energy of `u` over `S_R` is the capped actions of the input loops at height `R`, capped by `D₀`
 and `D₁` followed by `u` along the end annuli, minus the capped action of the output loop capped
-by `D`, plus the area of the sphere glued from `D` and `D_∞^R` run backwards, minus the integrated
-curvature. That sphere is the class `A = D + u - D₀ - D₁` of the pair of pants relative to
-these caps, and the identity is `E = A_{H_0} + A_{H_1} - A_{H_∞} + ω(A) - ∫ R_K` on `S_R`. -/
+by `D`, plus the integral of `ω` over the specific glued sphere representative built from `D` and
+`D_∞^R` run backwards, minus the integrated curvature. When `ω` is closed, that integral depends
+only on the class `A = D + u - D₀ - D₁` of the pair of pants relative to these caps, giving
+`E = A_{H_0} + A_{H_1} - A_{H_∞} + ω(A) - ∫ R_K` on `S_R`. -/
 theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_of_isLoopCylinder
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -248,8 +173,8 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_of_isLoop
       hglued hD]
   ring
 
-/-- **The energy and the capped actions on a truncated pair of pants.** If `|H_q| ≤ B_q`, then
-under the hypotheses of
+/-- **The energy and the capped actions on a truncated pair of pants.** If `|H_q| ≤ B_q` on a
+target subset `S₀` containing `u(S)`, then under the hypotheses of
 `integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction` the Floer
 energy of `u` over `S_R` differs from the capped actions of the input loops at height `R` minus
 that of the output loop, capped as there, by at most `B₀ + B₁ + B_∞`, uniformly in `R ≥ 2`.
@@ -257,8 +182,9 @@ that of the output loop, capped as there, by at most `B₀ + B₁ + B_∞`, unif
 theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_cappedLoopAction_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    {S₀ : Set M} {B : Puncture → ℝ} (hB : ∀ q t, ∀ x ∈ S₀, |H q t x| ≤ B q)
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (huS : MapsTo u thricePuncturedSphereReal S₀)
     {D₀ D₁ : ℝ × ℝ → M} (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀)
     (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁) (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0))
     (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
@@ -276,7 +202,8 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_c
             (u ∘ endAnnulusChart Puncture.inf 0 R)))| ≤ ∑ q, B q := by
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction hH hHs
     hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hR, sub_sub_cancel_left, abs_neg]
-  exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
+  exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_of_mapsTo ω hH hHs hB
+    huS _
 
 /-- **The signed sum of truncated capped actions at height `R` converges.** Under the hypotheses
 of `integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction`, if the

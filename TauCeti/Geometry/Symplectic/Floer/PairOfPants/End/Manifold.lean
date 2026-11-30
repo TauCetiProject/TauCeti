@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Topology.Homotopy.AddCircle
 
 /-!
 # Asymptotic orbits and convergence at the ends of a Floer pair of pants in a manifold
@@ -160,7 +159,7 @@ theorem mem_contractiblePeriodicSolutions_comp_endSign_mul {q : Puncture} {x : �
   obtain ⟨hx, hg⟩ := mem_contractiblePeriodicSolutions.1 hx
   exact mem_contractiblePeriodicSolutions.2
     ⟨mem_periodicSolutions_comp_endSign_mul hx,
-      (ContinuousMap.exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg⟩
+      (exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg⟩
 
 /-- A curve `x` is a contractible `1`-periodic orbit of the positive end Hamiltonian `H'_q` if and
 only if `t ↦ x(±t)` is a contractible `1`-periodic orbit of `H_q`. -/
@@ -214,7 +213,7 @@ private theorem mem_contractible_endChart {F : Type*} [UniformSpace F] [T2Space 
     y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
   obtain ⟨s₀, hs₀, hg₀⟩ := hnull
   obtain ⟨g₀, hg₀_null, hg₀_eq⟩ :=
-    (ContinuousMap.exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg₀
+    (exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg₀
   have hnull' : ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = (u ∘ positiveEndChart q) (s, t) :=
     ⟨s₀, hs₀, g₀, hg₀_null, fun t ↦

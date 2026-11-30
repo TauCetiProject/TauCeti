@@ -911,54 +911,12 @@ private theorem mapClusterPt_setup (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ))
     LipschitzOnWith.continuousOn (K := C.toNNReal) fun s hs s' hs' ↦
       UniformFun.edist_le.2 fun t ↦ hLs t ((lt_add_one a).trans_le hs) ((lt_add_one a).trans_le hs')
   refine ⟨hScpt, hmaps, hcont, fun f hf ↦ ?_⟩
-  have hfS : f ∈ S := closure_minimal hmaps.image_subset hScpt.isClosed
-    (mem_iInter.1 ((setOf_mapClusterPt_atTop_eq_iInter ℓ (a + 1)).subset hf)
-      ⟨a + 1, mem_Ici.2 le_rfl⟩)
+  have hfS : f ∈ S :=
+    hScpt.isClosed.mem_of_mapClusterPt hf ((eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs)
   obtain ⟨hfper, hf', hφ⟩ :=
     periodic_and_hasDerivAt_and_exists_tendstoUniformly_of_mapClusterPt
       hu hper hK huK hX hXper hfin hC hf
   exact ⟨hfper, hf', hfS.2.1, hφ⟩
-
-/-- **Convergence of the loops when uniform cluster-point orbits are isolated.** Let `X` be a
-continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
-`s > a`, with derivative bounded by `C` and with `1`-periodic loops `t ↦ u(s, t)` in a compact set
-`K`. Suppose that the squared norm of the defect `∂_t u - X(t, u)` has finite integral over
-`(a, ∞) × [0, 1]`, and that the `1`-periodic solutions of `x' = X(t, x)` in `K` that are uniform
-cluster points of the loops as `s → ∞` are isolated from each other: each has a uniform
-neighbourhood containing no other such cluster point. Then the loops converge uniformly, as
-`s → ∞`, to a single `1`-periodic solution `x`. -/
-theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt
-    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
-    (hK : IsCompact K) (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
-    (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
-    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
-    (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C)
-    (hiso : ∀ x : ℝ → V, Periodic x 1 → (∀ t, HasDerivAt x (X t (x t)) t) → (∀ t, x t ∈ K) →
-      MapClusterPt (UniformFun.ofFun x) atTop (fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)) →
-      ∃ ε > 0, ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) →
-        (∀ t, y t ∈ K) →
-        MapClusterPt (UniformFun.ofFun y) atTop (fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)) →
-        (∀ t, dist (y t) (x t) < ε) → y = x) :
-    ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
-      TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  obtain ⟨hScpt, hmaps, hcont, hO⟩ := mapClusterPt_setup hu hper hK huK hX hXper hfin hC
-  set ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
-  set O : Set (ℝ →ᵤ V) := {f | MapClusterPt f atTop ℓ}
-  have hdisc : IsDiscrete O := by
-    refine isDiscrete_iff_forall_mem_exists_isOpen.2 fun x hx ↦ ?_
-    obtain ⟨hxper, hx', hxK, -⟩ := hO x hx
-    obtain ⟨ε, hε, hxε⟩ := hiso _ hxper hx' hxK hx
-    refine ⟨Metric.eball x (ENNReal.ofReal ε), Metric.isOpen_eball, ?_⟩
-    refine Subset.antisymm (fun y ⟨hyx, hy⟩ ↦ ?_) ?_
-    · obtain ⟨hyper, hy', hyK, -⟩ := hO y hy
-      exact hxε _ hyper hy' hyK hy fun t ↦
-        edist_lt_ofReal.1 ((UniformFun.edist_le.1 le_rfl t).trans_lt hyx)
-    · rintro y rfl
-      exact ⟨Metric.mem_eball_self (ENNReal.ofReal_pos.2 hε), hx⟩
-  obtain ⟨x, hxO, hx⟩ := exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected
-    hScpt hcont hmaps hdisc.isTotallyDisconnected Subset.rfl
-  obtain ⟨hxper, hx', -⟩ := hO x hxO
-  exact ⟨UniformFun.toFun x, hxper, hx', UniformFun.tendsto_iff_tendstoUniformly.1 hx⟩
 
 /-- **Convergence of the loops to a witnessed isolated subsequential uniform-limit periodic
 solution.** Let `X` be a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹`
@@ -1014,6 +972,39 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
     (hScpt.tendsto_nhds_of_unique_mapClusterPt
       ((eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs) fun f _ hfO ↦
         hball f hfO (lt_of_lt_of_le (hsub hfO) (ENNReal.ofReal_le_ofReal (half_le_self hε.le))))⟩
+
+/-- **Convergence of the loops when uniform cluster-point orbits are isolated.** Let `X` be a
+continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
+`s > a`, with derivative bounded by `C` and with `1`-periodic loops `t ↦ u(s, t)` in a compact set
+`K`. Suppose that the squared norm of the defect `∂_t u - X(t, u)` has finite integral over
+`(a, ∞) × [0, 1]`, and that the `1`-periodic solutions of `x' = X(t, x)` in `K` that are uniform
+cluster points of the loops as `s → ∞` are isolated from each other: each has a uniform
+neighbourhood containing no other such cluster point. Then the loops converge uniformly, as
+`s → ∞`, to a single `1`-periodic solution `x`. -/
+theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt
+    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
+    (hK : IsCompact K) (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
+    (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
+    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
+    (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C)
+    (hiso : ∀ x : ℝ → V, Periodic x 1 → (∀ t, HasDerivAt x (X t (x t)) t) → (∀ t, x t ∈ K) →
+      MapClusterPt (UniformFun.ofFun x) atTop (fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)) →
+      ∃ ε > 0, ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) →
+        (∀ t, y t ∈ K) →
+        MapClusterPt (UniformFun.ofFun y) atTop (fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)) →
+        (∀ t, dist (y t) (x t) < ε) → y = x) :
+    ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
+      TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
+  obtain ⟨x, hxper, hx, φ, hφa, hφtop, hux, -⟩ :=
+    exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_ne_top hu hper hK huK hX hXper hfin
+  have hxK : ∀ t, x t ∈ K := fun t ↦ hK.isClosed.mem_of_tendsto (hux.tendsto_at t)
+    (Eventually.of_forall fun n ↦ huK _ (hφa n) t)
+  obtain ⟨ε, hε, hxε⟩ := hiso x hxper hx hxK
+    ((UniformFun.tendsto_iff_tendstoUniformly.2 hux).mapClusterPt.of_comp hφtop)
+  exact exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt hu hper hK huK hX
+    hXper hfin hC ⟨x, hxper, hx, hxK, ⟨φ, hφa, hφtop, hux⟩, ε, hε,
+      fun y hyper hy hyK ⟨ψ, _, hψtop, huy⟩ ↦ hxε y hyper hy hyK
+        ((UniformFun.tendsto_iff_tendstoUniformly.2 huy).mapClusterPt.of_comp hψtop)⟩
 
 /-- **Convergence of the loops to an isolated periodic solution.** Let `X` be a continuous,
 `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder `s > a`, with

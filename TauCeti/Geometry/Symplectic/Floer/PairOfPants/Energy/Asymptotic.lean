@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -122,13 +123,6 @@ theorem tendsto_setIntegral_exchangeTruncation (c : ℝ) {f : ℝ × ℝ → ℝ
   rw [← iUnion_preimage_exchangeTruncation c] at hf ⊢
   exact tendsto_setIntegral_of_monotone (measurableSet_preimage_exchangeTruncation c)
     (fun _ _ h ↦ preimage_mono (exchangeTruncation_mono c h)) hf
-
-/-- Integrals over `S` are the limits of the integrals over its truncations. -/
-theorem tendsto_setIntegral_truncation {f : ℝ × ℝ → ℝ}
-    (hf : IntegrableOn f thricePuncturedSphereReal) :
-    Tendsto (fun R : ℝ => ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z) atTop
-      (𝓝 (∫ z in thricePuncturedSphereReal, f z)) := by
-  simpa only [exchangeTruncation_zero] using tendsto_setIntegral_exchangeTruncation 0 hf
 
 /-- If the loops of `u` along the circles `±s = R` of the end `q` converge pointwise to a loop `x`
 as `R → ∞`, then the integrals of a bounded continuous Hamiltonian along them converge to its

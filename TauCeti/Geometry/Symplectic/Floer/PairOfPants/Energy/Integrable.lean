@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Regularity
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -21,7 +21,7 @@ curvature over `S`.
 Because `[0, 1] × B` is compact, each `|H_q(t, u(φ_q(±σ, t)))|` is uniformly bounded on the
 ends without any global bound on `H_q` or pointwise end limits. By the measurability lemma
 `SmoothTwoForm.IsNondegenerate.aestronglyMeasurable_floerEnergyDensity` from
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback` and the upper bound
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Regularity` and the upper bound
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_le_of_eq_smul_endAngularForm`
 of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity`, the Floer energy density of
 `u` is integrable over `S`

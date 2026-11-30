@@ -73,7 +73,7 @@ Through the winding number (`AddCircle.windingNumber`), the loop `t ↦ n • (t
   unchanged by a monotone change of time.
 * `ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`: a null-homotopic loop run at constant
   nonzero speed is null-homotopic.
-* `ContinuousMap.exists_nullhomotopic_comp_mul_iff`: reparametrizing by `t ↦ a * t` with `|a| = 1`
+* `TauCeti.exists_nullhomotopic_comp_mul_iff`: reparametrizing by `t ↦ a * t` with `|a| = 1`
   preserves descending to a null-homotopic map `AddCircle 1 → X`.
 * `IsPathConnected.exists_nullhomotopic_addCircle_of_periodic`: in a continuous family of
   `T`-periodic curves indexed by a path-connected set, if one curve is contractible as a map from
@@ -177,9 +177,14 @@ theorem Nullhomotopic.exists_addCircle_comp_mul {T a : ℝ} (hT : T ≠ 0) (ha :
   · refine ⟨g.comp e, hg.comp_left _, fun t ↦ ?_⟩
     rw [comp_apply, he, abs_of_pos ha']
 
+end ContinuousMap
+
+namespace TauCeti
+
 /-- Reparametrizing a curve by `t ↦ a * t` with `|a| = 1` preserves descending to a
 null-homotopic map `AddCircle 1 → X`. -/
-theorem exists_nullhomotopic_comp_mul_iff {γ : ℝ → X} {a : ℝ} (ha : |a| = 1) :
+theorem exists_nullhomotopic_comp_mul_iff {X : Type*} [TopologicalSpace X] {γ : ℝ → X} {a : ℝ}
+    (ha : |a| = 1) :
     (∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ (a * t)) ↔
       ∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t := by
   have ha0 : a ≠ 0 := abs_ne_zero.1 (by simp [ha])
@@ -196,7 +201,7 @@ theorem exists_nullhomotopic_comp_mul_iff {γ : ℝ → X} {a : ℝ} (ha : |a| =
   refine ⟨fun h ↦ ?_, fwd⟩
   simpa only [← mul_assoc, haa, one_mul] using fwd h
 
-end ContinuousMap
+end TauCeti
 
 namespace Function.Periodic
 

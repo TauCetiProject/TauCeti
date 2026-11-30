@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Area
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Manifold
 
 /-!
 # Asymptotic energy identity and capped-action limits for a Floer pair of pants in a manifold
 
-This module combines the finite-height capped-action identity from
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Basic` with the asymptotic
+This module combines the finite-height capped-action convergence from
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Area` with the asymptotic
 energy identity from `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Manifold` when `u` is
 `C²` on `S = ℂ ∖ {0, 1}` and input caps `D₀`, `D₁` (`TauCeti.IsLoopCylinder` from a common
 centre with shared seam) of the height-`0` input loops are given:
@@ -85,7 +85,7 @@ loops null-homotopic, so isolation is needed only in `contractiblePeriodicSoluti
 concerns the signed sum of truncated capped actions at height `R` with the glued output cap
 `D_∞^R`. -/
 theorem
-    exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants_of_isCompact_of_isolated
+    exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants_of_isolated_clusterPt
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     (hiso : ∀ q,
       ∃ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
@@ -138,7 +138,7 @@ theorem
     exists_integral_floerEnergyDensity_pairOfPants_of_nullhomotopic_of_isolated_clusterPt
       hω hH he hB he_inj hde (hu.of_le one_le_two) huB J hJc hA hC hfloer he₀ hHs hiso hnull
   exact ⟨y, hy, hid,
-    ω.tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_tendsto H
+    ω.tendsto_signedSum_cappedLoopAction_endChart_of_tendsto H
       (hu.of_le one_le_two) (hD₀.contMDiff.of_le one_le_two) (hD₁.contMDiff.of_le one_le_two)
       h₀₁ h₁₀ hD₀.apply_one hD₁.apply_one hA fun q ↦ (hy q).2.2.2.2⟩
 
@@ -195,7 +195,7 @@ theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPertur
     exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic
       hω hH he hB he_inj hde (hu.of_le one_le_two) huB J hJc hA hC hfloer he₀ hHs hnd hnull
   exact ⟨y, hy, hid,
-    ω.tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_tendsto H
+    ω.tendsto_signedSum_cappedLoopAction_endChart_of_tendsto H
       (hu.of_le one_le_two) (hD₀.contMDiff.of_le one_le_two) (hD₁.contMDiff.of_le one_le_two)
       h₀₁ h₁₀ hD₀.apply_one hD₁.apply_one hA fun q ↦ (hy q).2.2.2.2⟩
 
@@ -204,8 +204,9 @@ end Compact
 /-- Closed-manifold specialization of
 `exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_isCompact`:
 input caps `D₀`, `D₁` supply null-homotopy, nondegeneracy in `contractiblePeriodicSolutions` gives
-convergence, and the limit is the signed sum of truncated capped actions at height `R` (two input
-actions minus the glued output action `D_∞^R`). -/
+convergence, and the signed sum of truncated capped actions at height `R` (two input actions minus
+the glued output action `D_∞^R`) converges as `R → ∞` to
+`∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt`. -/
 theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation
     [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q)))

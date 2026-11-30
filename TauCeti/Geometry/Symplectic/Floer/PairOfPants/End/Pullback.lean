@@ -47,10 +47,7 @@ a map `u : S → M` to `u ∘ φ'_q`:
   `u ∘ φ'_q` (`TauCeti.SmoothTwoForm.floer_halfCylinder_comp_positiveEndChart_of_isOpen` and
   `TauCeti.SmoothTwoForm.floer_halfCylinder_comp_positiveEndChart`);
 * at the time `±t` of the end, `X_{H'_q(±t)} = ±X_{H_q(t)}`
-  (`TauCeti.SmoothTwoForm.hamiltonianVectorField_positiveEndHamiltonian_endSign_mul`);
-* if `K` is `C¹` on `S × M` and `u` is `C¹` on `S`, the Floer energy density of `u` is a.e. strongly
-  measurable on `ℝ × ℝ`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.aestronglyMeasurable_floerEnergyDensity`).
+  (`TauCeti.SmoothTwoForm.hamiltonianVectorField_positiveEndHamiltonian_endSign_mul`).
 
 The datum `H'_q(t) dt` does not depend on `s`, so the same holds for the translated ends
 `v(z) = u(φ'_q(z + (R, 0)))` at every height `R`: they solve one cylindrical Floer equation,
@@ -578,30 +575,6 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Punctu
     isOpen_thricePuncturedSphereReal hu (le_max_left T₀ 0)
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right T₀ 0).trans_lt hζ))
     R hs hst
-
-/-- **The Floer energy density of a `C¹` map into a manifold is a.e. strongly measurable.**
-If `K` is `C¹` on `S × M` and `u` is `C¹` on `S`, the energy density is continuous on `S` and hence
-a.e. strongly measurable on `ℝ × ℝ`. -/
-theorem IsNondegenerate.aestronglyMeasurable_floerEnergyDensity [FiniteDimensional ℝ E]
-    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
-    AEStronglyMeasurable (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) volume := by
-  have hX (v : ℂ) : ContinuousOn
-      (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
-        (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M))
-      (thricePuncturedSphereReal ×ˢ univ) := fun q hq ↦
-    (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
-      simpa using (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
-        hK v).contMDiffAt
-        ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-          hq))).continuousAt.continuousWithinAt
-  rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
-  exact (ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hX 1)
-    (hX Complex.I)).aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet
 
 end SmoothTwoForm
 
