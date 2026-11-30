@@ -342,10 +342,16 @@ theorem exists_continuousLinearMap_of_doubleDual (ι : V →ₗᵢ[𝕜] StrongD
   have : FiniteDimensional 𝕜 (SeparationQuotient V) := by
     refine Module.Finite.of_surjective ((LinearMap.ker ι.toLinearMap).liftQ
       (SeparationQuotient.mkCLM 𝕜 V).toLinearMap fun v hv ↦ ?_) fun y ↦ ?_
-    · rw [LinearMap.mem_ker, LinearIsometry.coe_toLinearMap] at hv
+    · -- A vector `v ∈ ker ι` has seminorm `‖ι v‖ = 0`, so it vanishes in the quotient.
+      have hιv : ι v = 0 := by rwa [LinearMap.mem_ker, LinearIsometry.coe_toLinearMap] at hv
+      -- The bidual is named in `norm_zero`: the norm that `ι.norm_map` produces unifies with
+      -- the `SeminormedAddGroup` norm of `norm_zero` only once the type is fixed.
+      have hv0 : ‖v‖ = 0 := by
+        rw [← ι.norm_map, hιv]
+        exact norm_zero (E := StrongDual 𝕜 (StrongDual 𝕜 E))
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, SeparationQuotient.mkCLM_apply,
-        ← norm_eq_zero, SeparationQuotient.norm_mk, ← ι.norm_map, hv]
-      exact norm_zero (E := StrongDual 𝕜 (StrongDual 𝕜 E))
+        SeparationQuotient.mk_eq_zero_iff]
+      exact hv0
     · obtain ⟨v, rfl⟩ := SeparationQuotient.surjective_mk y
       exact ⟨Submodule.Quotient.mk v, by rw [Submodule.liftQ_apply, ContinuousLinearMap.coe_coe,
         SeparationQuotient.mkCLM_apply]⟩
