@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Subobject
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.SingleObj
+public import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Ideal action over one-object categories
@@ -45,7 +47,6 @@ theorem carrier_smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A)
   have hmap {Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ} (f : Y ⟶ X) (y : F.obj.obj Y) :
       e X (F.obj.map f y) = MulOpposite.unop (α := A) f.unop • e Y y := by
     exact ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f) y
-  change (J.smul F).carrier X = (I • (⊤ : Submodule A M)).toAddSubgroup.comap (e X).toAddMonoidHom
   suffices h : ((J.smul F).carrier X).map (e X).toAddMonoidHom =
       (I • (⊤ : Submodule A M)).toAddSubgroup by
     rw [AddSubgroup.comap_equiv_eq_map_symm']
@@ -63,10 +64,27 @@ theorem carrier_smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A)
       let f : X ⟶ X := @Quiver.Hom.op (SingleObj Aᵐᵒᵖ) _ X.unop X.unop (MulOpposite.op a)
       have hf : f.unop ∈ J.hom X.unop X.unop :=
         (mem_singleObjOrderIso_hom A I f.unop).2 (by simpa [f] using ha)
-      refine ⟨F.obj.map f ((e X).symm y), J.map_mem_smul F hf _, ?_⟩
-      change e X (F.obj.map f ((e X).symm y)) = a • y
-      rw [hmap, AddEquiv.apply_symm_apply]
-      rfl
+      refine AddSubgroup.mem_map.2 ⟨F.obj.map f ((e X).symm y), J.map_mem_smul F hf _, ?_⟩
+      simp only [AddEquiv.coe_toAddMonoidHom, hmap, AddEquiv.apply_symm_apply, f,
+        Quiver.Hom.unop_op, MulOpposite.unop_op]
     · exact fun _ _ ↦ AddSubgroup.add_mem _
+
+/-- The submodule-lattice isomorphism induced by the one-object module equivalence sends
+`I • ⊤` to the action of the corresponding left morphism ideal. -/
+theorem smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A) :
+    ((ModuleCat.subobjectModule M).symm.trans
+      (((moduleCatEquivModCat A).subobjectOrderIso M).trans
+        (ModCat.Submodule.orderIsoSubobject ((moduleCatEquivModCat A).functor.obj M)).symm))
+      (I • (⊤ : Submodule A M)) =
+      (singleObjOrderIso A I).smul ((moduleCatEquivModCat A).functor.obj M) := by
+  rw [OrderIso.trans_apply, OrderIso.trans_apply, ModuleCat.subobjectModule_symm_apply,
+    Equivalence.subobjectOrderIso_mk]
+  rw [← ModCat.Submodule.mk_range_ι, ← ModCat.Submodule.orderIsoSubobject_apply,
+    OrderIso.symm_apply_apply]
+  ext X x
+  rw [ModCat.Submodule.mem_range, carrier_smul_singleObjOrderIso, AddSubgroup.mem_comap]
+  simp only [moduleCatEquivModCat_functor_map_hom_app, ModuleCat.hom_ofHom,
+    AddEquiv.coe_toAddMonoidHom]
+  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
 
 end Ideal

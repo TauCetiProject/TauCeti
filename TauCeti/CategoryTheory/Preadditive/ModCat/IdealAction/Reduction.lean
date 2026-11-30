@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 
+import Mathlib.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -19,6 +20,9 @@ submodule `I · F`. For the Jacobson radical, this is the reduction used in Sims
 *On pure global dimension of locally finitely presented Grothendieck categories*,
 Fund. Math. 96 (1977), §1, p. 93 and proof of Theorem 5.4, (7) ⇒ (8), applied to the opposite
 category.
+
+Mathlib's `Quotient.full_whiskeringLeft_functor` and `Quotient.faithful_whiskeringLeft_functor`
+give full faithfulness for the opposite ideal's quotient.
 -/
 
 public section
@@ -35,9 +39,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] (I : MorphismIdeal C)
 noncomputable abbrev restrictModCat : ModCat.{w} I.Quotient ⥤ ModCat.{w} C :=
   I.quotientFunctor.op.additiveWhiskeringLeft AddCommGrpCat.{w}
 
-/-- Restriction of modules along the quotient functor is fully faithful by Mathlib's
-`Quotient.full_whiskeringLeft_functor` and `Quotient.faithful_whiskeringLeft_functor`, applied
-to the opposite ideal. -/
+/-- Restriction along the quotient functor gives a bijection on module homomorphisms. -/
 noncomputable def fullyFaithfulRestrictModCat : I.restrictModCat.{w}.FullyFaithful := by
   let E := AddCommGrpCat.{w}
   have h : ((Functor.whiskeringLeft Cᵒᵖ I.Quotientᵒᵖ E).obj
@@ -55,15 +57,6 @@ noncomputable instance : I.restrictModCat.{w}.Full :=
 instance : I.restrictModCat.{w}.Faithful :=
   I.fullyFaithfulRestrictModCat.faithful
 
-/-- Restriction preserves epimorphisms because its components are those of the original map. -/
-instance : I.restrictModCat.{w}.PreservesEpimorphisms where
-  preserves {G H} p _ := by
-    let K := (additiveFunctor I.Quotientᵒᵖ AddCommGrpCat.{w}).ι
-    let L := (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
-    have hp : Epi p.hom := K.map_epi p
-    apply L.epi_of_epi_map
-    exact (NatTrans.epi_iff_epi_app _).2 fun X ↦ (NatTrans.epi_iff_epi_app _).1 hp _
-
 /-- A two-sided ideal acts by zero on every module restricted from the quotient. -/
 @[simp]
 theorem smul_restrictModCat_obj (G : ModCat.{w} I.Quotient) :
@@ -72,7 +65,7 @@ theorem smul_restrictModCat_obj (G : ModCat.{w} I.Quotient) :
   intro X Y f hf
   have h : I.quotientFunctor.map f.unop = 0 :=
     I.quotientFunctor_map_eq_zero_iff.2 (by simpa using hf)
-  change G.obj.map ((I.quotientFunctor.map f.unop).op) = 0
+  rw [restrictModCat, additiveWhiskeringLeft_obj_obj, Functor.comp_map, Functor.op_map]
   simp [h]
 
 private theorem op_le_kerIdeal_of_smul_eq_bot {F : ModCat.{w} C}
@@ -94,8 +87,9 @@ private noncomputable def restrictDescendModCatIso (F : ModCat.{w} C)
   apply (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).fullyFaithfulι.preimageIso
   have he : I.op.quotientFunctor ⋙ e.functor = I.quotientFunctor.op := by
     rw [opQuotientEquivalence_functor, quotientFunctor_comp_opQuotientFunctor]
-  exact (eqToIso (congrArg (fun K ↦ K ⋙ (e.inverse ⋙ G)) he.symm)) ≪≫
-    Functor.associator I.op.quotientFunctor e.functor (e.inverse ⋙ G) ≪≫
+  refine (eqToIso ((additiveWhiskeringLeft_obj_obj _ _).trans
+    (congrArg (fun K ↦ K ⋙ (e.inverse ⋙ G)) he.symm))) ≪≫ ?_
+  exact Functor.associator I.op.quotientFunctor e.functor (e.inverse ⋙ G) ≪≫
     isoWhiskerLeft I.op.quotientFunctor
       (Iso.inverseCompIso (G := e.symm) (Iso.refl (e.inverse ⋙ G))) ≪≫
     Quotient.lift.isLift I.op.rel F.obj _
@@ -122,7 +116,7 @@ private noncomputable def restrictReductionObjIso (F : ModCat.{w} C) :
     I.restrictModCat.obj (I.reductionObj F) ≅ cokernel (I.toLeftMorphismIdeal.smul F).ι :=
   I.restrictDescendModCatIso _ (I.smul_cokernel F)
 
-private theorem comp_restrictModCat_eq_zero (F : ModCat.{w} C) {G : ModCat.{w} I.Quotient}
+private theorem smul_ι_comp_eq_zero (F : ModCat.{w} C) {G : ModCat.{w} I.Quotient}
     (f : F ⟶ I.restrictModCat.obj G) : (I.toLeftMorphismIdeal.smul F).ι ≫ f = 0 := by
   have h := I.toLeftMorphismIdeal.range_smul_ι_comp_le f
   rw [I.smul_restrictModCat_obj] at h
@@ -134,7 +128,7 @@ private noncomputable def reductionHomEquiv (F : ModCat.{w} C) (G : ModCat.{w} I
     ((I.restrictReductionObjIso F).homCongr (Iso.refl _)).trans <|
     (Cofork.IsColimit.homIso (cokernelIsCokernel (I.toLeftMorphismIdeal.smul F).ι) _).trans <|
       Equiv.subtypeUnivEquiv fun f ↦
-        (I.comp_restrictModCat_eq_zero F f).trans (zero_comp (f := f)).symm
+        (I.smul_ι_comp_eq_zero F f).trans (zero_comp (f := f)).symm
 
 private theorem reductionHomEquiv_apply (F : ModCat.{w} C)
     {G : ModCat.{w} I.Quotient} (f : I.reductionObj F ⟶ G) :
@@ -153,12 +147,18 @@ noncomputable def reduction : ModCat.{w} C ⥤ ModCat.{w} I.Quotient :=
   Adjunction.leftAdjointOfEquiv I.reductionHomEquiv
     (fun F _ _ g f ↦ I.reductionHomEquiv_naturality F g f)
 
-/-- Reduction modulo a two-sided ideal is left adjoint to restriction. -/
+/-- Reduction modulo a two-sided ideal is left adjoint to restriction. Mathlib's
+`Adjunction.leftAdjointOfEquiv` and `Adjunction.adjunctionOfEquivLeft` assemble the functor and
+adjunction from the cokernel hom equivalence. -/
 noncomputable def reductionRestrictAdjunction : I.reduction.{w} ⊣ I.restrictModCat.{w} :=
   Adjunction.adjunctionOfEquivLeft I.reductionHomEquiv
     (fun F _ _ g f ↦ I.reductionHomEquiv_naturality F g f)
 
 instance : I.reduction.{w}.IsLeftAdjoint := I.reductionRestrictAdjunction.isLeftAdjoint
+
+instance : I.restrictModCat.{w}.IsRightAdjoint := I.reductionRestrictAdjunction.isRightAdjoint
+
+instance : I.reduction.{w}.Additive := I.reductionRestrictAdjunction.left_adjoint_additive
 
 /-- After restriction, the reduction of `F` is the cokernel of the inclusion `I · F ⟶ F`. -/
 noncomputable def restrictReductionIsoCokernel (F : ModCat.{w} C) :
@@ -171,14 +171,15 @@ with the cokernel of the ideal action. -/
 theorem unit_app_comp_restrictReductionIsoCokernel_hom (F : ModCat.{w} C) :
     I.reductionRestrictAdjunction.unit.app F ≫ (I.restrictReductionIsoCokernel F).hom =
       cokernel.π (I.toLeftMorphismIdeal.smul F).ι := by
-  rw [← Adjunction.homEquiv_id]
-  unfold reduction reductionRestrictAdjunction Adjunction.adjunctionOfEquivLeft
-  rw [Adjunction.mkOfHomEquiv_homEquiv]
-  simp [reductionHomEquiv_apply, restrictReductionIsoCokernel]
+  rw [reductionRestrictAdjunction, Adjunction.adjunctionOfEquivLeft_unit_app]
+  simp only [reductionHomEquiv_apply, restrictReductionIsoCokernel]
+  let π := cokernel.π (I.toLeftMorphismIdeal.smul F).ι
+  let e := I.restrictReductionObjIso F
+  exact (Category.assoc π e.inv e.hom).trans (by rw [e.inv_hom_id, Category.comp_id])
 
 /-- The kernel of the reduction unit is the subobject given by the ideal action. -/
 @[simp]
-theorem kernelSubobject_reduction_unit_app (F : ModCat.{w} C) :
+theorem kernelSubobject_reductionRestrictAdjunction_unit_app (F : ModCat.{w} C) :
     kernelSubobject (I.reductionRestrictAdjunction.unit.app F) =
       Subobject.mk (I.toLeftMorphismIdeal.smul F).ι := by
   rw [← kernelSubobject_comp_mono _ (I.restrictReductionIsoCokernel F).hom]
