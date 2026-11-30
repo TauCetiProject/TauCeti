@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.SourceTopology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
-public import TauCeti.CategoryTheory.Sites.DenseSubsite.Pullback
+public import TauCeti.CategoryTheory.Sites.Pullback.Restriction
 
 /-!
 # Restricting étale sheaf pullback to affine sources
 
-Affine base change commutes with the inclusion of the affine subsite. The dense-subsite
-comparison `CategoryTheory.Functor.IsDenseSubsite.restrictPullbackIso` therefore identifies
+Affine base change commutes with the inclusion of the affine subsite. The comparison
+`CategoryTheory.Iso.restrictPullbackIso` for this square therefore identifies
 inverse image on affine étale objects with the restriction of inverse image on the small étale
 site.
 
@@ -42,21 +42,20 @@ variable [(f.smallEtalePushforward A).IsRightAdjoint]
 
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
 a natural isomorphism for an affine morphism. This is
-`CategoryTheory.Functor.IsDenseSubsite.restrictPullbackIso` at the commuting square
+`CategoryTheory.Iso.restrictPullbackIso` at the commuting square
 `affineEtaleSourceBaseChangeCompιIso`, so its characterization
-`CategoryTheory.Functor.IsDenseSubsite.homEquiv_restrictPullbackIso_hom_app` applies. -/
+`CategoryTheory.Iso.homEquiv_restrictPullbackIso_hom_app` applies. -/
 noncomputable abbrev affineEtaleSourceRestrictPullbackIso :
-    haveI := Functor.IsDenseSubsite.isRightAdjoint_sheafPushforwardContinuous
-      f.affineEtaleSourceBaseChangeCompιIso A Y.affineEtaleSourceTopology Y.smallEtaleTopology
-      X.affineEtaleSourceTopology X.smallEtaleTopology
+    haveI := f.affineEtaleSourceBaseChangeCompιIso.isRightAdjoint_sheafPushforwardContinuous A
+      Y.affineEtaleSourceTopology Y.smallEtaleTopology X.affineEtaleSourceTopology
+      X.smallEtaleTopology
     Y.affineEtaleSource.ι.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
       Y.smallEtaleTopology ⋙
         f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
           X.affineEtaleSourceTopology ≅
     f.smallEtalePullback A ⋙ X.affineEtaleSource.ι.sheafPushforwardContinuous A
       X.affineEtaleSourceTopology X.smallEtaleTopology :=
-  Functor.IsDenseSubsite.restrictPullbackIso f.affineEtaleSourceBaseChangeCompιIso A
-    Y.affineEtaleSourceTopology Y.smallEtaleTopology X.affineEtaleSourceTopology
-    X.smallEtaleTopology
+  f.affineEtaleSourceBaseChangeCompιIso.restrictPullbackIso A Y.affineEtaleSourceTopology
+    Y.smallEtaleTopology X.affineEtaleSourceTopology X.smallEtaleTopology
 
 end AlgebraicGeometry.Scheme.Hom
