@@ -88,10 +88,10 @@ theorem norm_representableOperatorMap_le (g : Lp X ∞ μ) :
   have hB : ‖(ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip‖ ≤ 1 := by
     rw [ContinuousLinearMap.opNorm_flip]
     exact ContinuousLinearMap.opNorm_lsmul_le
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun φ ↦ ?_
-  refine (ContinuousLinearMap.norm_lpPairing_apply_apply_le _ g φ).trans ?_
-  rw [mul_assoc]
-  exact mul_le_of_le_one_left (by positivity) hB
+  have hT : ‖(representableOperatorMap 𝕜 : Lp X ∞ μ →L[𝕜] Lp 𝕜 1 μ →L[𝕜] X)‖ ≤ 1 := by
+    rw [representableOperatorMap]
+    exact (ContinuousLinearMap.norm_lpPairing_le _).trans hB
+  simpa using ContinuousLinearMap.le_of_opNorm_le _ hT g
 
 /-- Testing the operator represented by `g` on the indicator of a set `A` of finite measure
 bounds the set integral: `‖∫_A g‖ ≤ ‖T_g‖ μ(A)`. -/
