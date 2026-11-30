@@ -39,8 +39,10 @@ periodic domain has Maslov index zero
 Maslov index of a periodic domain is the evaluation of `c₁` of the spin^c structure of the
 generator (not formalized here), so this is the case of torsion spin^c structures, the case in
 which Ozsváth and Szabó grade the generators by integers. The grading is
-`ℚ`-valued here because the combinatorial Maslov index is a rational number; the Maslov component
-of a knot grading is an integer-valued example
+`ℚ`-valued here because the combinatorial Maslov index is defined in `ℚ`, although its value on
+every domain is an integer
+(`TauCeti.HeegaardRegionSystem.IsDomainBetween.exists_maslovIndex_eq_intCast`); the Maslov
+component of a knot grading is an integer-valued example
 (`TauCeti.HeegaardRegionSystem.IsKnotGrading.isMaslovGrading`). When a periodic domain has nonzero
 Maslov index there is no Maslov grading, as for the genus-one diagram of `S¹ × S²` with its
 basepoint in a bigon, where two domains from one generator to the other give `μ(D) - 2 n_z(D)`
@@ -58,9 +60,9 @@ domains to a generator `x₀` it exists modulo the periodic Maslov indices at `x
 from `x₀` to itself satisfies the normalization of the relative grading, as in a singly pointed
 diagram (`maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_of_subsingleton`)
 (`TauCeti.HeegaardRegionSystem.exists_coe_sub_eq_of_maslovIndex_sub_two_mul_sum_mem` with
-`Λ` these indices), the multiples of some `d ≥ 0`: this is the relative `ℤ / d(s)` grading of
-Ozsváth and Szabó for a non-torsion spin^c structure `s` (the identification of `d` with the
-divisibility of `c₁(s)` is not formalized here). Modulo `Λ = ⊥` it is a Maslov grading
+`Λ` these indices), the multiples of a natural number `d`: this is the relative `ℤ / d(s)`
+grading of Ozsváth and Szabó for a non-torsion spin^c structure `s` (the identification of `d`
+with the divisibility of `c₁(s)` is not formalized here). Modulo `Λ = ⊥` it is a Maslov grading
 (`isMaslovGradingMod_bot_iff`).
 
 A grading `gr` of the generators grades the chain groups over `𝔽₂ = ZMod 2`:
@@ -142,6 +144,8 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   have degree `-1`.
 * `TauCeti.HeegaardRegionSystem.isHomogeneous_monomialGradedPiece`: a map given by polynomial
   coefficients on the chains `U ^ k x` is homogeneous for a monomial grading.
+* `TauCeti.HeegaardRegionSystem.coeff_decompose_monomialGrading`: the degree-`a` component of a
+  chain for a monomial grading keeps its terms `U ^ k x` of degree `a`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
   `TauCeti.HeegaardRegionSystem.X_smul_mem_infinityGradedPiece` and
   `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_piece`: `U` has degree `-2`, and
@@ -229,7 +233,7 @@ whose differences are given by every domain modulo `Λ`,
 classes of the values `gr(x)` in `ℚ ⧸ Λ` matter (`IsMaslovGradingMod.of_coe_eq`). For `Λ = ⊥` this
 is a Maslov grading (`TauCeti.HeegaardRegionSystem.isMaslovGradingMod_bot_iff`). For `Λ` the
 periodic Maslov indices, the multiples of the combinatorial divisibility `d`
-(`exists_nonneg_periodicMaslovIndices_eq_zmultiples`), it is the relative `ℤ / d` grading of
+(`exists_periodicMaslovIndices_eq_zmultiples_natCast`), it is the relative `ℤ / d` grading of
 Ozsváth and Szabó in a non-torsion spin^c sector, which exists on a class of generators joined by
 domains when every domain from a generator of the class to itself satisfies the normalization of
 the relative grading, as in a singly pointed diagram
@@ -474,8 +478,8 @@ joined by domains to `x₀` carry a grading `gr` with `gr(x) - gr(y) ≡ μ(D) -
 `Λ` for every domain `D` from `x` to `y`. When every generator is joined to `x₀`, `gr` is a Maslov
 grading modulo `Λ`.
 
-For `Λ` the periodic Maslov indices at `x₀`, the multiples of some `d ≥ 0`
-(`exists_nonneg_periodicMaslovIndices_eq_zmultiples`), the hypothesis is the normalization of the
+For `Λ` the periodic Maslov indices at `x₀`, the multiples of some natural number `d`
+(`exists_periodicMaslovIndices_eq_zmultiples_natCast`), the hypothesis is the normalization of the
 relative grading at `x₀`, and `gr` is the relative `ℤ / d` grading. On a geometric diagram the
 generators joined to `x₀` are those of one spin^c structure `s` and `d = d(s)` is the
 divisibility of `c₁(s)` (not formalized here). -/
@@ -624,6 +628,36 @@ theorem isHomogeneous_monomialGradedPiece [Add ι] {d : ι}
     simp only [Set.mem_ofPred_eq] at hi
     rw [hcoef x y k i hj, hi]
   · exact absurd rfl hj
+
+/-- **The homogeneous components of a chain.** The degree-`a` component of a chain `c` for the
+monomial grading keeps the terms `U ^ k x` of `c` with `deg x k = a` and drops the others. -/
+theorem coeff_decompose_monomialGrading [DecidableEq ι] (c : H.Generator →₀ (ZMod 2)[X]) (a : ι)
+    (x : H.Generator) (k : ℕ) :
+    ((DirectSum.decompose (H.monomialGrading deg).piece c a : H.Generator →₀ (ZMod 2)[X]) x).coeff
+        k = if deg x k = a then (c x).coeff k else 0 := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd =>
+    simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, Finsupp.add_apply,
+      coeff_add, hc, hd]
+    split_ifs <;> simp
+  | single y p =>
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
+        Submodule.coe_add, Finsupp.add_apply, coeff_add, hp, hq]
+      split_ifs <;> simp
+    | monomial j r =>
+      -- The chain `r U ^ j y` is homogeneous of degree `deg y j`.
+      have hm : Finsupp.single y (monomial j r) ∈ (H.monomialGrading deg).piece (deg y j) := by
+        rw [← C_mul_X_pow_eq_monomial, ← Polynomial.smul_eq_C_mul, ← Finsupp.smul_single,
+          monomialGrading_piece]
+        exact Submodule.smul_mem _ r (single_X_pow_mem_monomialGradedPiece y j)
+      by_cases ha : deg y j = a
+      · rw [DirectSum.decompose_of_mem_same _ (ha ▸ hm)]
+        by_cases hy : y = x <;> by_cases hk : j = k <;> simp_all [coeff_monomial]
+      · rw [DirectSum.decompose_of_mem_ne _ hm ha]
+        by_cases hy : y = x <;> by_cases hk : j = k <;> simp_all [coeff_monomial]
 
 end Monomial
 

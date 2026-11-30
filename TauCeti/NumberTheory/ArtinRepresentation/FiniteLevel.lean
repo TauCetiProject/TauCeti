@@ -5,78 +5,57 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Quotient
-public import TauCeti.NumberTheory.ArtinRepresentation.Basic
-public import TauCeti.RepresentationTheory.Continuous.Intertwining
+public import TauCeti.NumberTheory.ArtinRepresentation.ArtinField
 
-import Mathlib.FieldTheory.Normal.Closure
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.RepresentationTheory.CharacterTable.Kernel
 import TauCeti.RepresentationTheory.Continuous.Hom
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
-# The Artin field and finite-level factorization
+# Artin representations at a finite level
 
-Every Artin representation `ρ : TauCeti.ArtinRep F V` has an open normal kernel `ρ.ker` in the
-absolute Galois group `Field.absoluteGaloisGroup F = Gal(AlgebraicClosure F / F)`. Cutting out the
-fixed field of `ρ.ker` inside the separable closure defines the **Artin field**
-`TauCeti.ArtinRep.artinField ρ : IntermediateField F (AlgebraicClosure F)`:
+Every Artin representation of a field `F` is the inflation of a representation of the Galois group
+of a finite Galois extension of `F`. This file sets up the dictionary between the two, through
+which statements about an Artin representation are reduced to the representation theory of a
+finite group.
 
-```text
-ρ.artinField = IntermediateField.fixedField ρ.ker ⊓ separableClosure F (AlgebraicClosure F)
-```
+For a finite normal subextension `L` of `AlgebraicClosure F / F` and a representation `W` of
+`Gal(L/F)` on `V`, the *inflation* `TauCeti.ArtinRep.ofFinite L W` lets `g ∈ G_F` act through its
+restriction `g|_L`; it is continuous because its kernel contains the open subgroup fixing `L`.
 
-Over an imperfect field `F` in positive characteristic, the full fixed field in `AlgebraicClosure F`
-can contain purely inseparable elements and need not be finite or separable over `F`; intersecting
-with `separableClosure F (AlgebraicClosure F)` produces a finite Galois extension of `F` whose
-fixing subgroup is `ρ.ker`, and whose degree equals the order `Nat.card ρ.range` of the image of
-`ρ`.
-
-Inflation from any finite normal subextension `L : IntermediateField F (AlgebraicClosure F)` along
-the restriction map `AlgEquiv.restrictNormalHom L` turns a representation `W` of `Gal(L / F)` on `V`
-into an Artin representation `TauCeti.ArtinRep.ofFinite L W`. Conversely, `ρ` descends through the
-quotient isomorphism `Field.absoluteGaloisGroup F ⧸ ρ.ker ≃ₜ* Gal(ρ.artinField / F)` to a
-faithful finite-level representation `TauCeti.ArtinRep.toFinite ρ` on `Gal(ρ.artinField / F)`.
-Inflation is injective on representations and on isomorphism classes, and `ρ` inflates from `L`
-precisely when `ρ.artinField ≤ L`.
-
-Finally, since every element of the finite quotient `Gal(ρ.artinField / F)` has finite order, the
-kernel of `ρ` is detected by its character: `g ∈ ρ.ker ↔ ρ.character g = ρ.character 1`.
-Thus the Artin field is also the separable part of the fixed field of the locus where
-`ρ.character` takes the value `ρ.character 1`.
+Conversely, when `L` contains the Artin field of `ρ`, the subgroup fixing `L` lies in the kernel of
+`ρ` (`TauCeti.ArtinRep.artinField_le_iff`), so `ρ` descends along
+`G_F ⧸ Gal(AlgebraicClosure F / L) ≅ Gal(L/F)` to a representation
+`TauCeti.ArtinRep.toFinite ρ L h` of `Gal(L/F)`. The two constructions are inverse to each other
+(`TauCeti.ArtinRep.ofFinite_toFinite`, `TauCeti.ArtinRep.toFinite_ofFinite`), and
+`ρ` is an inflation from `L` exactly when `L` contains its Artin field
+(`TauCeti.ArtinRep.exists_ofFinite_eq_iff`), the representation of `Gal(L/F)` being then unique
+(`TauCeti.ArtinRep.ofFinite_injective`). At the Artin field itself the descended representation
+is faithful (`TauCeti.ArtinRep.ker_toFinite_artinField`).
 
 ## Main definitions
 
-* `TauCeti.ArtinRep.artinField`: the finite Galois intermediate field of `AlgebraicClosure F` cut
-  out by `ρ.ker`.
-* `TauCeti.ArtinRep.ofFinite`: inflation of a representation of `Gal(L / F)` along
-  `AlgEquiv.restrictNormalHom L` to an Artin representation of `F`.
-* `TauCeti.ArtinRep.toFinite`: the faithful representation of `Gal(ρ.artinField / F)` attached to
-  `ρ`.
+* `TauCeti.ArtinRep.ofFinite L W`: the inflation of a representation `W` of `Gal(L/F)`.
+* `TauCeti.ArtinRep.toFinite ρ L h`: the representation of `Gal(L/F)` through which `ρ` factors,
+  for `L` containing the Artin field of `ρ`.
 
 ## Main results
 
-* `TauCeti.ArtinRep.finite_galois_artinField`: `ρ.artinField` is finite Galois over `F` of degree
-  `Nat.card ρ.range`.
-* `TauCeti.ArtinRep.fixingSubgroup_artinField`: `ρ.artinField.fixingSubgroup = ρ.ker`.
-* `TauCeti.ArtinRep.ofFinite_injective`, `TauCeti.ArtinRep.nonempty_equiv_ofFinite_iff`:
-  inflation from a finite normal subextension is injective on representations and on equivalence
-  classes.
-* `TauCeti.ArtinRep.ofFinite_artinField_toFinite`, `TauCeti.ArtinRep.toFinite_injective`:
-  `ρ.toFinite` is faithful and inflates back to `ρ`.
-* `TauCeti.ArtinRep.exists_ofFinite_eq_iff`, `TauCeti.ArtinRep.exists_finite_galois_factorization`:
-  an Artin representation inflates from a finite normal subextension `L` if and only if
-  `ρ.artinField ≤ L`, and always factors through a finite Galois extension.
-* `TauCeti.ArtinRep.mem_ker_iff_character_eq`,
-  `TauCeti.ArtinRep.artinField_eq_fixedField_character`:
-  the kernel and the Artin field are determined by the character.
+* `TauCeti.ArtinRep.character_ofFinite_apply`: the character of an inflation is the inflated
+  character.
+* `TauCeti.ArtinRep.artinField_ofFinite_le`: the Artin field of an inflation from `L` lies in `L`.
+* `TauCeti.ArtinRep.ofFinite_toFinite`, `TauCeti.ArtinRep.toFinite_ofFinite`: inflation and
+  descent are inverse to each other.
+* `TauCeti.ArtinRep.exists_ofFinite_eq_iff`: `ρ` is inflated from `L` iff `L` contains its Artin
+  field.
+* `TauCeti.ArtinRep.ker_toFinite_artinField`: the representation of the Galois group of the Artin
+  field through which `ρ` factors is faithful.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §10.
-* J.-P. Serre, *Linear Representations of Finite Groups*, §2.1.
-* H. Darmon, F. Diamond and R. Taylor, *Fermat's Last Theorem*, §2.1, p. 53.
 -/
 
 public section
@@ -90,453 +69,280 @@ namespace ArtinRep
 variable {F : Type*} [Field F] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [FiniteDimensional ℂ V]
 
-/-! ### The Artin field -/
+/-! ### Inflation from a finite level -/
 
-/-- **The Artin field** of an Artin representation `ρ`: the separable part of the fixed field of
-`ρ.ker` in `AlgebraicClosure F`. It is a finite Galois extension of `F` of degree
-`Nat.card ρ.range` (`TauCeti.ArtinRep.finite_galois_artinField`) whose fixing subgroup is `ρ.ker`
-(`TauCeti.ArtinRep.fixingSubgroup_artinField`). -/
-def artinField (ρ : ArtinRep F V) : IntermediateField F (AlgebraicClosure F) :=
-  IntermediateField.fixedField ρ.ker ⊓ separableClosure F (AlgebraicClosure F)
+section ofFinite
 
-/-- An element of `AlgebraicClosure F` lies in `ρ.artinField` iff it is separable over `F` and
-fixed by every element of `ρ.ker`. -/
+variable (L : IntermediateField F (AlgebraicClosure F)) [Normal F L] [FiniteDimensional F L]
+
+/-- The **inflation** of a representation `W` of the Galois group of a finite normal subextension
+`L` of `AlgebraicClosure F / F`: the Artin representation of `F` in which `g` acts as `W (g|_L)`.
+It is continuous because its kernel contains the open subgroup fixing `L`. -/
+def ofFinite (W : Representation ℂ Gal(L/F) V) : ArtinRep F V where
+  toContRepresentation := .ofMonoidHom <|
+    ((Module.End.toContinuousLinearMap V).toMonoidHom.comp W).comp
+      (AlgEquiv.restrictNormalHom L)
+  continuous_toFun := (ContRepresentation.continuous_iff_isOpen_ker _).mpr <|
+    -- The kernel contains the kernel of restriction to `L`, the open subgroup fixing `L`.
+    Subgroup.isOpen_mono ((IntermediateField.restrictNormalHom_ker L).symm.trans_le
+      ((MonoidHom.ker_le_comap _ _).trans_eq (MonoidHom.comap_ker _ _))) L.fixingSubgroup_isOpen
+
+variable {L}
+
+/-- An element of the absolute Galois group acts in the inflation through its restriction. -/
 @[simp]
-theorem mem_artinField {ρ : ArtinRep F V} {x : AlgebraicClosure F} :
-    x ∈ ρ.artinField ↔
-      (∀ g ∈ ρ.ker, DFunLike.coe (F := Gal(AlgebraicClosure F / F)) g x = x) ∧
-        IsSeparable F x := by
-  simp only [artinField, IntermediateField.mem_inf, mem_separableClosure_iff]
-  have hfix : x ∈ IntermediateField.fixedField (ρ.ker : Subgroup Gal(AlgebraicClosure F / F)) ↔
-      ∀ g ∈ ρ.ker, DFunLike.coe (F := Gal(AlgebraicClosure F / F)) g x = x := by
-    let H : Subgroup Gal(AlgebraicClosure F / F) := ρ.ker
-    -- `Field.absoluteGaloisGroup F` carries its own derived group instance, so expose `H` as a
-    -- subgroup of `Gal(AlgebraicClosure F / F)` for `mem_fixedField_iff` to match.
-    change x ∈ IntermediateField.fixedField H ↔ _
-    rw [IntermediateField.mem_fixedField_iff]
-    rfl
-  exact and_congr_left fun _ ↦ hfix
-
-/-- The Artin field lies inside the separable closure. -/
-theorem artinField_le_separableClosure (ρ : ArtinRep F V) :
-    ρ.artinField ≤ separableClosure F (AlgebraicClosure F) :=
-  inf_le_right
-
-/-- The Artin field lies inside the fixed field of the kernel. -/
-theorem artinField_le_fixedField (ρ : ArtinRep F V) :
-    ρ.artinField ≤ IntermediateField.fixedField ρ.ker :=
-  inf_le_left
-
-/-- The Artin field of an Artin representation is finite-dimensional over `F`. -/
-instance finiteDimensional_artinField (ρ : ArtinRep F V) : FiniteDimensional F ρ.artinField :=
-  IntermediateField.finiteDimensional_fixedField_inf_separableClosure_of_isOpen ρ.isOpen_ker
-
-/-- The Artin field of an Artin representation is separable over `F`. -/
-instance isSeparable_artinField (ρ : ArtinRep F V) : Algebra.IsSeparable F ρ.artinField :=
-  (_root_.le_separableClosure_iff F (AlgebraicClosure F) ρ.artinField).mp inf_le_right
-
-/-- The Artin field of an Artin representation is normal over `F`. -/
-instance normal_artinField (ρ : ArtinRep F V) : Normal F ρ.artinField := by
-  refine IntermediateField.normal_iff_forall_map_le'.mpr ?_
-  rintro σ _ ⟨x, hx, rfl⟩
-  have hx' : x ∈ ρ.artinField := hx
-  rw [mem_artinField] at hx' ⊢
-  refine ⟨fun g hg ↦ ?_, (AlgEquiv.isSeparable_iff σ).mpr hx'.2⟩
-  let σ' : Field.absoluteGaloisGroup F := σ
-  have hconj : σ'⁻¹ * g * σ' ∈ ρ.ker := ρ.normal_ker.conj_mem' g hg σ'
-  exact (AlgEquiv.symm_apply_eq σ).mp (hx'.1 _ hconj)
-
-/-- The Artin field of an Artin representation is Galois over `F`. -/
-instance isGalois_artinField (ρ : ArtinRep F V) : IsGalois F ρ.artinField where
-
-/-- **The subgroup fixing the Artin field is the kernel of the representation.** -/
-@[simp]
-theorem fixingSubgroup_artinField (ρ : ArtinRep F V) : ρ.artinField.fixingSubgroup = ρ.ker := by
-  rw [artinField, IntermediateField.fixingSubgroup_inf_separableClosure,
-    TauCeti.fixingSubgroup_fixedField ρ.isClosed_ker]
-
-/-- **The degree of the Artin field is the size of the image of `ρ`.** -/
-theorem finrank_artinField (ρ : ArtinRep F V) :
-    Module.finrank F ρ.artinField = Nat.card ρ.range := by
-  rw [IntermediateField.finrank_eq_fixingSubgroup_index_of_le_separableClosure
-    ρ.artinField ρ.artinField_le_separableClosure, fixingSubgroup_artinField, ρ.natCard_range]
-  -- `Subgroup.index` on `Gal(AlgebraicClosure F / F)` and `Field.absoluteGaloisGroup F` agree
-  -- definitionally.
-  rfl
-
-/-- **The Artin field is a finite Galois extension of `F` whose degree equals the order of the
-image of `ρ`.** -/
-theorem finite_galois_artinField (ρ : ArtinRep F V) :
-    FiniteDimensional F ρ.artinField ∧ IsGalois F ρ.artinField ∧
-      Module.finrank F ρ.artinField = Nat.card ρ.range :=
-  ⟨inferInstance, inferInstance, ρ.finrank_artinField⟩
-
-/-- The Artin field is contained in an intermediate field `L` of `AlgebraicClosure F` if and only
-if every automorphism fixing `L` lies in `ρ.ker`. -/
-theorem artinField_le_iff {ρ : ArtinRep F V} {L : IntermediateField F (AlgebraicClosure F)} :
-    ρ.artinField ≤ L ↔
-      (L.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup F)) ≤ ρ.ker := by
-  have hfix : (ρ.artinField.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup F)) = ρ.ker :=
-    ρ.fixingSubgroup_artinField
-  rw [← hfix]
-  exact (IntermediateField.fixingSubgroup_le_iff_of_le_separableClosure
-    ρ.artinField_le_separableClosure).symm
-
-/-- The Artin field is trivial if and only if the representation is trivial. -/
-@[simp]
-theorem artinField_eq_bot_iff {ρ : ArtinRep F V} : ρ.artinField = ⊥ ↔ ρ.ker = ⊤ := by
-  rw [← le_bot_iff, artinField_le_iff]
-  have hbot : ((⊥ : IntermediateField F (AlgebraicClosure F)).fixingSubgroup :
-      Subgroup (Field.absoluteGaloisGroup F)) = (⊤ : Subgroup (Field.absoluteGaloisGroup F)) :=
-    IntermediateField.fixingSubgroup_bot
-  exact ⟨fun h ↦ eq_top_iff.mpr (hbot ▸ h), fun h ↦ hbot ▸ le_of_eq h.symm⟩
-
-/-- The Artin field of the trivial representation is `F`. -/
-@[simp]
-theorem artinField_trivial : (trivial F V).artinField = ⊥ :=
-  artinField_eq_bot_iff.mpr ker_trivial
-
-/-- On a zero space the Artin field is `F`. -/
-theorem artinField_eq_bot_of_subsingleton [Subsingleton V] (ρ : ArtinRep F V) :
-    ρ.artinField = ⊥ :=
-  artinField_eq_bot_iff.mpr ρ.ker_eq_top_of_subsingleton
-
-/-! ### Inflation from a finite normal extension -/
-
-section OfFinite
-
-variable (L : IntermediateField F (AlgebraicClosure F)) [FiniteDimensional F L] [Normal F L]
-
-/-- **Inflation from a finite normal subextension**: a representation `W` of `Gal(L / F)` on `V`
-pulls back along `AlgEquiv.restrictNormalHom L` to an Artin representation of `F`, continuous
-because its kernel contains the open subgroup `L.fixingSubgroup`. -/
-def ofFinite (W : Representation ℂ (L ≃ₐ[F] L) V) : ArtinRep F V where
-  toContRepresentation := Representation.toContRepresentation
-    { toFun g := W (AlgEquiv.restrictNormalHom L g)
-      map_one' := by
-        have h1 : AlgEquiv.restrictNormalHom L (1 : Gal(AlgebraicClosure F / F)) = 1 := map_one _
-        -- Expose `1` in `Gal(AlgebraicClosure F / F)` so `h1` matches.
-        change W (AlgEquiv.restrictNormalHom L (1 : Gal(AlgebraicClosure F / F))) = 1
-        rw [h1, map_one]
-      map_mul' g h := by
-        have hmul : AlgEquiv.restrictNormalHom L ((g : Gal(AlgebraicClosure F / F)) * h) =
-            AlgEquiv.restrictNormalHom L g * AlgEquiv.restrictNormalHom L h := map_mul _ _ _
-        -- Expose `*` in `Gal(AlgebraicClosure F / F)` so `hmul` matches.
-        change W (AlgEquiv.restrictNormalHom L ((g : Gal(AlgebraicClosure F / F)) * h)) =
-          W (AlgEquiv.restrictNormalHom L g) * W (AlgEquiv.restrictNormalHom L h)
-        rw [hmul, map_mul] }
-  continuous_toFun := by
-    refine (ContRepresentation.continuous_iff_isOpen_ker _).mpr ?_
-    let K : Subgroup (Field.absoluteGaloisGroup F) := L.fixingSubgroup
-    have hK : IsOpen (K : Set (Field.absoluteGaloisGroup F)) := L.fixingSubgroup_isOpen
-    refine Subgroup.isOpen_mono (H₁ := K) (fun g hg ↦ ?_) hK
-    let g₀ : Gal(AlgebraicClosure F / F) := g
-    have hg' : g₀ ∈ L.fixingSubgroup := hg
-    rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker] at hg'
-    rw [MonoidHom.mem_ker]
-    exact ContinuousLinearMap.ext fun v ↦ by
-      rw [ContRepresentation.toMonoidHom_apply, Representation.toContRepresentation_apply]
-      -- Unfold `MonoidHom.coe_mk` to expose `W (AlgEquiv.restrictNormalHom L g₀) v = v`.
-      change W (AlgEquiv.restrictNormalHom L g₀) v = v
-      rw [hg', map_one]
-      rfl
-
-/-- Evaluation of an inflated Artin representation on a vector. -/
-@[simp]
-theorem ofFinite_apply (W : Representation ℂ (L ≃ₐ[F] L) V) (g : Field.absoluteGaloisGroup F)
+theorem ofFinite_apply (W : Representation ℂ Gal(L/F) V) (g : Field.absoluteGaloisGroup F)
     (v : V) : ofFinite L W g v = W (AlgEquiv.restrictNormalHom L g) v :=
-  Representation.toContRepresentation_apply _ g v
+  -- Both sides unfold to the application of `W (AlgEquiv.restrictNormalHom L g)` to `v`;
+  -- `Module.End.toContinuousLinearMap` has no evaluation lemma in Mathlib.
+  (rfl)
 
-/-- Evaluating the underlying linear representation of `ofFinite L W` at `g` gives `W` at the
-restriction of `g` to `L`. -/
+/-- The underlying linear representation of an inflation is the composite of the finite-level
+representation with restriction. -/
 @[simp]
-theorem toRepresentation_ofFinite_apply (W : Representation ℂ (L ≃ₐ[F] L) V)
-    (g : Field.absoluteGaloisGroup F) :
-    (ofFinite L W).toRepresentation g = W (AlgEquiv.restrictNormalHom L g) :=
-  LinearMap.ext (ofFinite_apply L W g)
+theorem toRepresentation_ofFinite (W : Representation ℂ Gal(L/F) V) :
+    (ofFinite L W).toRepresentation = W.comp (AlgEquiv.restrictNormalHom L) :=
+  MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ (toRepresentation_apply _ g v).trans
+    (ofFinite_apply W g v)
+
+/-- The kernel of an inflation is the preimage of the kernel of the finite-level
+representation. -/
+theorem ker_ofFinite (W : Representation ℂ Gal(L/F) V) :
+    (ofFinite L W).ker = W.ker.comap (AlgEquiv.restrictNormalHom L) := by
+  rw [← ker_toRepresentation, toRepresentation_ofFinite, MonoidHom.comap_ker]
+  -- The two kernels are those of the same homomorphism, read in `Field.absoluteGaloisGroup F`
+  -- and in `Gal(AlgebraicClosure F/F)`, whose group structure is the one of the former.
+  rfl
 
 /-- An automorphism `g` lies in the kernel of `ofFinite L W` if and only if its restriction to
 `L` lies in `W.ker`. -/
-theorem mem_ker_ofFinite (W : Representation ℂ (L ≃ₐ[F] L) V)
+theorem mem_ker_ofFinite (W : Representation ℂ Gal(L/F) V)
     {g : Field.absoluteGaloisGroup F} :
     g ∈ (ofFinite L W).ker ↔ AlgEquiv.restrictNormalHom L g ∈ W.ker := by
-  rw [← ker_toRepresentation, MonoidHom.mem_ker, MonoidHom.mem_ker,
-    toRepresentation_ofFinite_apply]
+  rw [← ker_toRepresentation, toRepresentation_ofFinite]
+  rfl
 
-/-- Every automorphism fixing `L` lies in the kernel of `ofFinite L W`. -/
-theorem fixingSubgroup_le_ker_ofFinite (W : Representation ℂ (L ≃ₐ[F] L) V) :
-    (L.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup F)) ≤ (ofFinite L W).ker := by
-  intro (g : Field.absoluteGaloisGroup F) hg
-  let g₀ : Gal(AlgebraicClosure F / F) := g
-  have hg' : g₀ ∈ L.fixingSubgroup := hg
-  rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker] at hg'
-  exact (mem_ker (ρ := ofFinite L W) (g := g)).mpr <| ContinuousLinearMap.ext fun v ↦ by
-    have hg'' : AlgEquiv.restrictNormalHom L (g : Gal(AlgebraicClosure F / F)) = 1 := hg'
-    rw [ofFinite_apply]
-    simp [hg'']
+/-- The subgroup fixing `L` acts trivially in an inflation from `L`. -/
+theorem fixingSubgroup_le_ker_ofFinite (W : Representation ℂ Gal(L/F) V) :
+    L.fixingSubgroup ≤ (ofFinite L W).ker := by
+  rw [ker_ofFinite, ← IntermediateField.restrictNormalHom_ker]
+  exact MonoidHom.ker_le_comap _ _
 
-/-- The Artin field of an Artin representation inflated from `L` is contained in `L`. -/
-theorem artinField_ofFinite_le (W : Representation ℂ (L ≃ₐ[F] L) V) :
+/-- **The Artin field of an inflation from `L` lies in `L`.** -/
+theorem artinField_ofFinite_le (W : Representation ℂ Gal(L/F) V) :
     (ofFinite L W).artinField ≤ L :=
-  artinField_le_iff.mpr (fixingSubgroup_le_ker_ofFinite L W)
+  artinField_le_iff.mpr (fixingSubgroup_le_ker_ofFinite W)
 
-/-- The value of the character of `ofFinite L W` at `g` is `W.character` at the restriction of `g`
-to `L`. -/
-theorem character_ofFinite_apply (W : Representation ℂ (L ≃ₐ[F] L) V)
+/-- **The character of an inflation is the inflated character.** -/
+theorem character_ofFinite_apply (W : Representation ℂ Gal(L/F) V)
     (g : Field.absoluteGaloisGroup F) :
     (ofFinite L W).character g = W.character (AlgEquiv.restrictNormalHom L g) := by
   rw [character_apply, Representation.character]
-  exact congr_arg (LinearMap.trace ℂ V) (LinearMap.ext (ofFinite_apply L W g))
+  exact congrArg _ (LinearMap.ext (ofFinite_apply W g))
 
 /-- The character of `ofFinite L W`, as a continuous function on `Field.absoluteGaloisGroup F`, is
 `W.character` precomposed with restriction to `L`. -/
 @[simp]
-theorem character_ofFinite (W : Representation ℂ (L ≃ₐ[F] L) V) :
+theorem character_ofFinite (W : Representation ℂ Gal(L/F) V) :
     (ofFinite L W).character =
-      (⟨W.character, continuous_of_discreteTopology⟩ : C(L ≃ₐ[F] L, ℂ)).comp
+      (⟨W.character, continuous_of_discreteTopology⟩ : C(Gal(L/F), ℂ)).comp
         ⟨AlgEquiv.restrictNormalHom L, InfiniteGalois.restrictNormalHom_continuous L⟩ :=
-  ContinuousMap.ext (character_ofFinite_apply L W)
+  ContinuousMap.ext (character_ofFinite_apply W)
 
-/-- Inflation from a finite normal subextension `L` is injective on representations. -/
-theorem ofFinite_injective : Function.Injective (ofFinite (F := F) (V := V) L) := by
-  intro W₁ W₂ h
-  ext σ v
-  obtain ⟨g, hgσ⟩ := AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F) σ
-  let g' : Field.absoluteGaloisGroup F := g
-  have hg := ContinuousLinearMap.ext_iff.mp (DFunLike.congr_fun h g') v
-  rw [ofFinite_apply, ofFinite_apply] at hg
-  rw [← hgσ]
-  exact hg
+/-- **Inflation is injective**: a representation of `Gal(L/F)` is recovered from its inflation,
+since every automorphism of `L` is the restriction of an element of the absolute Galois group. -/
+theorem ofFinite_injective : Function.Injective (ofFinite (V := V) L) := by
+  intro W W' h
+  ext x v
+  obtain ⟨g, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (K₁ := L) (AlgebraicClosure F) x
+  exact (ofFinite_apply W g v).symm.trans
+    ((congrArg (fun σ : ArtinRep F V ↦ σ g v) h).trans (ofFinite_apply W' g v))
 
-/-- Inflating the trivial representation of `Gal(L / F)` gives the trivial Artin representation. -/
+/-- Two representations of `Gal(L/F)` with the same inflation are equal. -/
 @[simp]
-theorem ofFinite_trivial :
-    ofFinite L (Representation.trivial ℂ (L ≃ₐ[F] L) V) = trivial F V := by
-  refine ArtinRep.ext fun g ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  simp
+theorem ofFinite_inj {W W' : Representation ℂ Gal(L/F) V} :
+    ofFinite L W = ofFinite L W' ↔ W = W' :=
+  ofFinite_injective.eq_iff
+
+/-- The inflation of the trivial representation is trivial. -/
+@[simp]
+theorem ofFinite_trivial : ofFinite L (Representation.trivial ℂ Gal(L/F) V) = trivial F V :=
+  ext fun g ↦ ContinuousLinearMap.ext fun v ↦ by
+    rw [ofFinite_apply, Representation.trivial_apply, trivial_apply, one_apply_eq_self]
+
+end ofFinite
+
+section ofFiniteEquiv
+
+variable (L : IntermediateField F (AlgebraicClosure F)) [Normal F L] [FiniteDimensional F L]
 
 /-- Equivariant linear equivalences between `ofFinite L W₁` and `ofFinite L W₂` correspond
 bijectively to equivariant linear equivalences between `W₁` and `W₂`. -/
-def equivOfFiniteEquiv {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
-    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ (L ≃ₐ[F] L) V)
-    (W₂ : Representation ℂ (L ≃ₐ[F] L) V') :
+@[expose] def equivOfFiniteEquiv {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ Gal(L/F) V)
+    (W₂ : Representation ℂ Gal(L/F) V') :
     Representation.Equiv (ofFinite L W₁).toRepresentation (ofFinite L W₂).toRepresentation ≃
       Representation.Equiv W₁ W₂ where
   toFun e := .mk e.toLinearEquiv fun σ ↦ by
-    obtain ⟨g, hgσ⟩ := AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F) σ
+    obtain ⟨g, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (K₁ := L) (AlgebraicClosure F) σ
     let g' : Field.absoluteGaloisGroup F := g
-    refine LinearMap.ext fun v ↦ ?_
-    have h := LinearMap.congr_fun (e.isIntertwining' g') v
-    simpa only [← hgσ, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      toRepresentation_ofFinite_apply] using h
+    exact LinearMap.ext fun v ↦ by
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, toRepresentation_apply,
+        ofFinite_apply] using LinearMap.congr_fun (e.isIntertwining' g') v
   invFun e := .mk e.toLinearEquiv fun g ↦
     LinearMap.ext fun v ↦ by
-      have h := LinearMap.congr_fun (e.isIntertwining' (AlgEquiv.restrictNormalHom L g)) v
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-        toRepresentation_ofFinite_apply] using h
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, toRepresentation_apply,
+        ofFinite_apply] using
+        LinearMap.congr_fun (e.isIntertwining' (AlgEquiv.restrictNormalHom L g)) v
   left_inv _ := Representation.Equiv.ext rfl
   right_inv _ := Representation.Equiv.ext rfl
+
+@[simp]
+theorem equivOfFiniteEquiv_toLinearEquiv {V' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [FiniteDimensional ℂ V'] (W₁ : Representation ℂ Gal(L/F) V)
+    (W₂ : Representation ℂ Gal(L/F) V')
+    (e : Representation.Equiv (ofFinite L W₁).toRepresentation
+      (ofFinite L W₂).toRepresentation) :
+    (equivOfFiniteEquiv L W₁ W₂ e).toLinearEquiv = e.toLinearEquiv :=
+  rfl
+
+@[simp]
+theorem equivOfFiniteEquiv_symm_toLinearEquiv {V' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [FiniteDimensional ℂ V'] (W₁ : Representation ℂ Gal(L/F) V)
+    (W₂ : Representation ℂ Gal(L/F) V') (e : Representation.Equiv W₁ W₂) :
+    ((equivOfFiniteEquiv L W₁ W₂).symm e).toLinearEquiv = e.toLinearEquiv :=
+  rfl
 
 /-- **Inflation is injective on isomorphism classes**: two inflated representations are isomorphic
 if and only if the underlying finite-level representations are isomorphic. -/
 theorem nonempty_equiv_ofFinite_iff {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
-    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ (L ≃ₐ[F] L) V)
-    (W₂ : Representation ℂ (L ≃ₐ[F] L) V') :
+    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ Gal(L/F) V)
+    (W₂ : Representation ℂ Gal(L/F) V') :
     Nonempty (Representation.Equiv (ofFinite L W₁).toRepresentation
         (ofFinite L W₂).toRepresentation) ↔ Nonempty (Representation.Equiv W₁ W₂) :=
   (equivOfFiniteEquiv L W₁ W₂).nonempty_congr
 
 /-- **Inflation is injective on continuous isomorphism classes**. -/
 theorem nonempty_contEquiv_ofFinite_iff {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
-    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ (L ≃ₐ[F] L) V)
-    (W₂ : Representation ℂ (L ≃ₐ[F] L) V') :
+    [FiniteDimensional ℂ V'] (W₁ : Representation ℂ Gal(L/F) V)
+    (W₂ : Representation ℂ Gal(L/F) V') :
     Nonempty (_root_.ContRepresentation.Equiv (ofFinite L W₁).toContRepresentation
         (ofFinite L W₂).toContRepresentation) ↔ Nonempty (Representation.Equiv W₁ W₂) :=
   ContRepresentation.nonempty_equiv_iff.trans (nonempty_equiv_ofFinite_iff L W₁ W₂)
 
-/-- Inflating a representation of `Gal(L₁ / F)` along `L₁ ≤ L₂` to `Gal(L₂ / F)` and then
+end ofFiniteEquiv
+
+/-- Inflating a representation of `Gal(L₁/F)` along `L₁ ≤ L₂` to `Gal(L₂/F)` and then
 to `F` agrees with inflating directly from `L₁`. -/
 theorem ofFinite_comp_restrictNormalHom {L₁ L₂ : IntermediateField F (AlgebraicClosure F)}
-    [FiniteDimensional F L₁] [Normal F L₁] [FiniteDimensional F L₂] [Normal F L₂]
-    (h : L₁ ≤ L₂) (W : Representation ℂ (L₁ ≃ₐ[F] L₁) V) :
-    ofFinite L₂ (MonoidHom.comp W (IntermediateField.inclusion h).restrictNormalHom :
-        Representation ℂ (L₂ ≃ₐ[F] L₂) V) = ofFinite L₁ W := by
-  refine ArtinRep.ext fun g ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  simp [IntermediateField.restrictNormalHom_inclusion h g]
+    [Normal F L₁] [FiniteDimensional F L₁] [Normal F L₂] [FiniteDimensional F L₂]
+    (h : L₁ ≤ L₂) (W : Representation ℂ Gal(L₁/F) V) :
+    ofFinite L₂ (W.comp (IntermediateField.inclusion h).restrictNormalHom) = ofFinite L₁ W :=
+  ext fun g ↦ ContinuousLinearMap.ext fun v ↦ by
+    simp [IntermediateField.restrictNormalHom_inclusion h g]
 
-end OfFinite
+/-! ### Descent to a finite level -/
 
-/-! ### The faithful finite-level representation and factorization -/
+section toFinite
 
-private instance isTrivial_comp_ker_subtype (ρ : ArtinRep F V) :
-    Representation.IsTrivial (MonoidHom.comp ρ.toRepresentation ρ.ker.subtype) :=
-  ⟨fun ⟨g, hg⟩ ↦ LinearMap.ext fun v ↦ by simp [MonoidHom.comp_apply, mem_ker.mp hg]⟩
+variable (ρ : ArtinRep F V) (L : IntermediateField F (AlgebraicClosure F)) [Normal F L]
 
-/-- **The faithful finite-level representation** attached to an Artin representation `ρ`:
-descending `ρ.toRepresentation` to `Field.absoluteGaloisGroup F ⧸ ρ.ker` and transporting along
-`TauCeti.absoluteGaloisGroupQuotientEquivOfEq` gives a faithful representation of
-`Gal(ρ.artinField / F)` on `V` (`TauCeti.ArtinRep.toFinite_injective`) whose inflation is `ρ`
-(`TauCeti.ArtinRep.ofFinite_artinField_toFinite`). -/
-def toFinite (ρ : ArtinRep F V) : Representation ℂ (ρ.artinField ≃ₐ[F] ρ.artinField) V :=
-  MonoidHom.comp (ρ.toRepresentation.ofQuotient ρ.ker)
-    (TauCeti.absoluteGaloisGroupQuotientEquivOfEq
-      -- Read the equality in `Subgroup (Field.absoluteGaloisGroup F)` as required by the quotient
-      -- comparison isomorphism.
-      (show ρ.ker = ρ.artinField.fixingSubgroup from ρ.fixingSubgroup_artinField.symm)
-      ).symm.toMulEquiv.toMonoidHom
+/-- The representation of the Galois group of a normal subextension `L` of
+`AlgebraicClosure F / F` containing the Artin field of `ρ` through which `ρ` factors: the subgroup
+fixing `L` acts trivially, so `ρ` descends to `G_F ⧸ Gal(AlgebraicClosure F / L) ≅ Gal(L/F)`.
+For `L` the Artin field it is faithful (`TauCeti.ArtinRep.ker_toFinite_artinField`). -/
+def toFinite (h : ρ.artinField ≤ L) : Representation ℂ Gal(L/F) V :=
+  (QuotientGroup.lift L.fixingSubgroup ρ.toRepresentation
+      (ρ.ker_toRepresentation ▸ artinField_le_iff.mp h)).comp
+    (absoluteGaloisGroupQuotientEquiv F L).symm.toMonoidHom
 
-/-- Evaluating `ρ.toFinite` on the restriction of `g : Field.absoluteGaloisGroup F` recovers
-`ρ g`. -/
+variable {ρ L}
+
+/-- **`ρ` factors through `toFinite`**: the restriction of `g` to `L` acts through `toFinite` as
+`g` acts through `ρ`. With `AlgEquiv.restrictNormalHom_surjective` this computes `toFinite` on
+every element. -/
 @[simp]
-theorem toFinite_restrictNormalHom (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
-    ρ.toFinite (AlgEquiv.restrictNormalHom ρ.artinField g) = ρ.toRepresentation g := by
-  ext v
-  dsimp [toFinite]
-  have hsymm := absoluteGaloisGroupQuotientEquivOfEq_symm_restrictNormalHom
-    -- Match the subgroup equality argument used in `toFinite`.
-    (show ρ.ker = ρ.artinField.fixingSubgroup from ρ.fixingSubgroup_artinField.symm) g
-  exact (congr_fun (congr_arg DFunLike.coe
-    (congr_arg (ρ.toRepresentation.ofQuotient ρ.ker) hsymm)) v).trans
-    (Representation.ofQuotient_coe_apply ρ.toRepresentation ρ.ker g v)
+theorem toFinite_restrictNormalHom (h : ρ.artinField ≤ L) (g : Field.absoluteGaloisGroup F) :
+    ρ.toFinite L h (AlgEquiv.restrictNormalHom L g) = ρ.toRepresentation g := by
+  rw [toFinite, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ContinuousMulEquiv.toMulEquiv_eq_coe]
+  exact (congrArg _ (absoluteGaloisGroupQuotientEquiv_symm_restrictNormalHom g)).trans
+    (QuotientGroup.lift_mk _ _ _)
 
-/-- Pointwise evaluation of `ρ.toFinite` on the restriction of `g` recovers `ρ g v`. -/
-theorem toFinite_restrictNormalHom_apply (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F)
-    (v : V) :
-    ρ.toFinite (AlgEquiv.restrictNormalHom ρ.artinField g) v = ρ g v := by
+/-- Pointwise evaluation of `ρ.toFinite L h` on the restriction of `g` recovers `ρ g v`. -/
+theorem toFinite_restrictNormalHom_apply (h : ρ.artinField ≤ L)
+    (g : Field.absoluteGaloisGroup F) (v : V) :
+    ρ.toFinite L h (AlgEquiv.restrictNormalHom L g) v = ρ g v := by
   rw [toFinite_restrictNormalHom, toRepresentation_apply]
 
-/-- **Inflating `ρ.toFinite` from `ρ.artinField` recovers `ρ`.** -/
+/-- The character of `toFinite` at the restriction of `g` is the character of `ρ` at `g`. -/
 @[simp]
-theorem ofFinite_artinField_toFinite (ρ : ArtinRep F V) :
-    ofFinite ρ.artinField ρ.toFinite = ρ := by
-  refine ArtinRep.ext fun g ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  rw [ofFinite_apply, ρ.toFinite_restrictNormalHom_apply g v]
+theorem character_toFinite_restrictNormalHom (h : ρ.artinField ≤ L)
+    (g : Field.absoluteGaloisGroup F) :
+    (ρ.toFinite L h).character (AlgEquiv.restrictNormalHom L g) = ρ.character g := by
+  rw [Representation.character, toFinite_restrictNormalHom, character_apply]
+  exact congrArg _ (LinearMap.ext (toRepresentation_apply ρ g))
 
-/-- The kernel of `ρ.toFinite` on `Gal(ρ.artinField / F)` is trivial. -/
+/-- **Every Artin representation is the inflation of its descent** to any finite normal
+subextension containing its Artin field. -/
 @[simp]
-theorem ker_toFinite (ρ : ArtinRep F V) : ρ.toFinite.ker = ⊥ := by
-  rw [Subgroup.eq_bot_iff_forall]
-  intro σ hσ
-  obtain ⟨g, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F) σ
-  have hrep : ρ.toRepresentation (g : Field.absoluteGaloisGroup F) = 1 :=
-    (ρ.toFinite_restrictNormalHom g).symm.trans hσ
-  have hg : (g : Field.absoluteGaloisGroup F) ∈ ρ.ker := by
-    rw [← ker_toRepresentation]
-    exact hrep
-  have hg' : g ∈ ρ.artinField.fixingSubgroup := by
-    have hfix : (ρ.artinField.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup F)) = ρ.ker :=
-      ρ.fixingSubgroup_artinField
-    exact hfix ▸ hg
-  rw [← IntermediateField.restrictNormalHom_ker, MonoidHom.mem_ker] at hg'
-  exact hg'
+theorem ofFinite_toFinite [FiniteDimensional F L] (h : ρ.artinField ≤ L) :
+    ofFinite L (ρ.toFinite L h) = ρ :=
+  ext fun g ↦ ContinuousLinearMap.ext fun v ↦ by
+    rw [ofFinite_apply, toFinite_restrictNormalHom, toRepresentation_apply]
 
-/-- **`ρ.toFinite` is a faithful representation of `Gal(ρ.artinField / F)`.** -/
-theorem toFinite_injective (ρ : ArtinRep F V) : Function.Injective ρ.toFinite :=
-  (MonoidHom.ker_eq_bot_iff ρ.toFinite).mp ρ.ker_toFinite
-
-/-- The character of `ρ.toFinite` evaluated at the restriction of `g` is `ρ.character g`. -/
+/-- **The descent of an inflation is the original representation.** -/
 @[simp]
-theorem character_toFinite_restrictNormalHom (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
-    ρ.toFinite.character (AlgEquiv.restrictNormalHom ρ.artinField g) = ρ.character g := by
-  rw [← character_ofFinite_apply ρ.artinField ρ.toFinite g, ofFinite_artinField_toFinite]
+theorem toFinite_ofFinite [FiniteDimensional F L] (W : Representation ℂ Gal(L/F) V) :
+    (ofFinite L W).toFinite L (artinField_ofFinite_le W) = W :=
+  ofFinite_injective (ofFinite_toFinite _)
 
-/-- **Criterion for factoring through a finite normal subextension**: an Artin representation `ρ`
-is inflated from `L` if and only if `ρ.artinField ≤ L`. -/
-theorem exists_ofFinite_eq_iff (ρ : ArtinRep F V)
-    (L : IntermediateField F (AlgebraicClosure F)) [FiniteDimensional F L] [Normal F L] :
-    (∃ W, ofFinite L W = ρ) ↔ ρ.artinField ≤ L := by
-  refine ⟨?_, fun h ↦
-    ⟨MonoidHom.comp ρ.toFinite (IntermediateField.inclusion h).restrictNormalHom, ?_⟩⟩
-  · rintro ⟨W, rfl⟩
-    exact artinField_ofFinite_le L W
-  · rw [ofFinite_comp_restrictNormalHom h, ofFinite_artinField_toFinite]
+/-- **An Artin representation is inflated from a finite normal subextension `L` exactly when `L`
+contains its Artin field.** The representation of `Gal(L/F)` is then unique, by
+`TauCeti.ArtinRep.ofFinite_injective`, and is `TauCeti.ArtinRep.toFinite`. -/
+theorem exists_ofFinite_eq_iff [FiniteDimensional F L] :
+    (∃ W : Representation ℂ Gal(L/F) V, ofFinite L W = ρ) ↔ ρ.artinField ≤ L := by
+  refine ⟨?_, fun h ↦ ⟨ρ.toFinite L h, ofFinite_toFinite h⟩⟩
+  rintro ⟨W, rfl⟩
+  exact artinField_ofFinite_le W
 
-/-- **Unique factorization through a finite normal subextension**: there is a unique representation
-of `Gal(L / F)` inflating to `ρ` if and only if `ρ.artinField ≤ L`. -/
-theorem existsUnique_ofFinite_eq_iff (ρ : ArtinRep F V)
-    (L : IntermediateField F (AlgebraicClosure F)) [FiniteDimensional F L] [Normal F L] :
-    (∃! W, ofFinite L W = ρ) ↔ ρ.artinField ≤ L := by
-  refine ⟨fun ⟨W, hW, _⟩ ↦ (exists_ofFinite_eq_iff ρ L).mp ⟨W, hW⟩, fun h ↦ ?_⟩
-  obtain ⟨W, hW⟩ := (exists_ofFinite_eq_iff ρ L).mpr h
-  exact ⟨W, hW, fun W' hW' ↦ ofFinite_injective L (hW'.trans hW.symm)⟩
+/-- **Unique factorization through a finite normal subextension**: there is a unique
+representation of `Gal(L/F)` inflating to `ρ` if and only if `ρ.artinField ≤ L`. -/
+theorem existsUnique_ofFinite_eq_iff [FiniteDimensional F L] :
+    (∃! W : Representation ℂ Gal(L/F) V, ofFinite L W = ρ) ↔ ρ.artinField ≤ L := by
+  refine ⟨fun ⟨W, hW, _⟩ ↦ exists_ofFinite_eq_iff.mp ⟨W, hW⟩, fun h ↦ ?_⟩
+  obtain ⟨W, hW⟩ := exists_ofFinite_eq_iff.mpr h
+  exact ⟨W, hW, fun W' hW' ↦ ofFinite_injective (hW'.trans hW.symm)⟩
+
+/-- **The descent of `ρ` to its Artin field is faithful.** An automorphism of the Artin field is
+the restriction of some `g`, which acts trivially exactly when it lies in `ρ.ker`, the subgroup
+fixing the Artin field, that is, exactly when its restriction is the identity. -/
+theorem ker_toFinite_artinField (ρ : ArtinRep F V) :
+    (ρ.toFinite ρ.artinField le_rfl).ker = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦ ?_
+  obtain ⟨g, rfl⟩ :=
+    AlgEquiv.restrictNormalHom_surjective (K₁ := ρ.artinField) (AlgebraicClosure F) x
+  have hg : g ∈ ρ.ker := ρ.ker_toRepresentation.le <|
+    MonoidHom.mem_ker.mpr ((toFinite_restrictNormalHom (ρ := ρ) le_rfl g).symm.trans hx)
+  exact MonoidHom.mem_ker.mp <| (IntermediateField.restrictNormalHom_ker _).ge <|
+    (fixingSubgroup_artinField ρ).ge hg
+
+/-- **`ρ.toFinite` at the Artin field is a faithful representation of `Gal(ρ.artinField/F)`.** -/
+theorem toFinite_injective_artinField (ρ : ArtinRep F V) :
+    Function.Injective (ρ.toFinite ρ.artinField le_rfl) :=
+  (MonoidHom.ker_eq_bot_iff _).mp ρ.ker_toFinite_artinField
 
 /-- **Every Artin representation factors through a finite Galois extension of `F`**, via the
 restriction map from `Field.absoluteGaloisGroup F`. -/
 theorem exists_finite_galois_factorization (ρ : ArtinRep F V) :
     ∃ (L : IntermediateField F (AlgebraicClosure F)) (_ : FiniteDimensional F L)
-      (_ : IsGalois F L) (τ : Representation ℂ (L ≃ₐ[F] L) V),
+      (_ : IsGalois F L) (τ : Representation ℂ Gal(L/F) V),
       ∀ g : Field.absoluteGaloisGroup F,
         ρ.toRepresentation g = τ (AlgEquiv.restrictNormalHom L g) :=
-  ⟨ρ.artinField, inferInstance, inferInstance, ρ.toFinite,
-    fun g ↦ (ρ.toFinite_restrictNormalHom g).symm⟩
+  ⟨ρ.artinField, inferInstance, inferInstance, ρ.toFinite ρ.artinField le_rfl,
+    fun g ↦ (ρ.toFinite_restrictNormalHom le_rfl g).symm⟩
 
-/-! ### Character kernel and the Artin field -/
-
-/-- **The kernel of an Artin representation is cut out by its character**: `g ∈ ρ.ker` iff
-`ρ.character g = ρ.character 1`. -/
-theorem mem_ker_iff_character_eq {ρ : ArtinRep F V} {g : Field.absoluteGaloisGroup F} :
-    g ∈ ρ.ker ↔ ρ.character g = ρ.character 1 := by
-  have hfin : IsOfFinOrder (AlgEquiv.restrictNormalHom ρ.artinField g) := isOfFinOrder_of_finite _
-  have hker : g ∈ ρ.ker ↔ AlgEquiv.restrictNormalHom ρ.artinField g ∈ ρ.toFinite.ker := by
-    rw [← ker_toRepresentation, MonoidHom.mem_ker, ← ρ.toFinite_restrictNormalHom g,
-      MonoidHom.mem_ker]
-  have hone : ρ.toFinite.character 1 = ρ.character 1 := by
-    rw [← map_one (AlgEquiv.restrictNormalHom (K₁ := AlgebraicClosure F) ρ.artinField)]
-    exact character_toFinite_restrictNormalHom ρ 1
-  rw [hker, ρ.toFinite.mem_ker_iff_char_eq hfin, hone, character_toFinite_restrictNormalHom]
-
-/-- The character of an Artin representation attains the dimension `Module.finrank ℂ V` at `g` if
-and only if `g ∈ ρ.ker`. -/
-theorem character_eq_finrank_iff {ρ : ArtinRep F V} {g : Field.absoluteGaloisGroup F} :
-    ρ.character g = (Module.finrank ℂ V : ℂ) ↔ g ∈ ρ.ker := by
-  rw [← ρ.toContRepresentation.character_one ρ.continuous, mem_ker_iff_character_eq]
-
-/-- The kernel of an Artin representation as the set of elements where the character equals its
-value at `1`. -/
-theorem coe_ker_eq_setOf_character_eq (ρ : ArtinRep F V) :
-    (ρ.ker : Set (Field.absoluteGaloisGroup F)) = {g | ρ.character g = ρ.character 1} :=
-  Set.ext fun _ ↦ ρ.mem_ker_iff_character_eq
-
-/-- Two Artin representations with the same character have the same kernel. -/
-theorem ker_eq_ker_of_character_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-    [FiniteDimensional ℂ W] {ρ : ArtinRep F V} {σ : ArtinRep F W}
-    (h : ρ.character = σ.character) : ρ.ker = σ.ker := by
-  ext g
-  rw [mem_ker_iff_character_eq, mem_ker_iff_character_eq, h]
-
-/-- Two Artin representations with the same character cut out the same Artin field. -/
-theorem artinField_eq_of_character_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-    [FiniteDimensional ℂ W] {ρ : ArtinRep F V} {σ : ArtinRep F W}
-    (h : ρ.character = σ.character) : ρ.artinField = σ.artinField := by
-  simp only [artinField, ker_eq_ker_of_character_eq h]
-
-/-- An element of `AlgebraicClosure F` lies in `ρ.artinField` if and only if it is separable over
-`F` and fixed by every automorphism at which `ρ.character` takes its value at `1`. -/
-theorem mem_artinField_iff_character {ρ : ArtinRep F V} {x : AlgebraicClosure F} :
-    x ∈ ρ.artinField ↔
-      (∀ g : Field.absoluteGaloisGroup F,
-        ρ.character g = ρ.character 1 →
-          DFunLike.coe (F := Gal(AlgebraicClosure F / F)) g x = x) ∧
-        IsSeparable F x := by
-  simp_rw [mem_artinField, mem_ker_iff_character_eq]
-
-/-- **The Artin field is cut out by the character**: `ρ.artinField` is the separable part of the
-fixed field of `{g | ρ.character g = ρ.character 1}`. -/
-theorem artinField_eq_fixedField_character (ρ : ArtinRep F V) :
-    ρ.artinField =
-      IntermediateField.fixedField
-          (Subgroup.closure
-            {g : Field.absoluteGaloisGroup F | ρ.character g = ρ.character 1}) ⊓
-        separableClosure F (AlgebraicClosure F) := by
-  have hcl :
-      (Subgroup.closure {g : Field.absoluteGaloisGroup F | ρ.character g = ρ.character 1} :
-          Subgroup (Field.absoluteGaloisGroup F)) =
-        ρ.ker := by
-    rw [← coe_ker_eq_setOf_character_eq, Subgroup.closure_eq]
-  exact congr_arg
-    (fun H : Subgroup (Field.absoluteGaloisGroup F) ↦
-      IntermediateField.fixedField H ⊓ separableClosure F (AlgebraicClosure F))
-    hcl.symm
+end toFinite
 
 end ArtinRep
 
