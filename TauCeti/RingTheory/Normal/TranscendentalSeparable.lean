@@ -78,9 +78,15 @@ private theorem fgToTop_fgTransition (L M : {L : IntermediateField k K // L.FG})
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
 
 private theorem fgToTop_injective (L : {L : IntermediateField k K // L.FG}) :
-    Function.Injective (fgToTop B L) :=
-  Module.Flat.rTensor_preserves_injective_linearMap (M := B) L.val.val.toLinearMap
-    Subtype.val_injective
+    Function.Injective (fgToTop B L) := by
+  -- As a function, `fgToTop B L` is the base change `rTensor` of the inclusion `L → K`.
+  have h : ⇑(fgToTop B L) = ⇑(L.val.val.toLinearMap.rTensor B) := by
+    ext x
+    induction x using TensorProduct.inductionOn with
+    | tmul a b => rfl
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  rw [h]
+  exact Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
 
 private theorem exists_fgToTop_eq (x : K ⊗[k] B) :
     ∃ (L : {L : IntermediateField k K // L.FG}) (y : L.val ⊗[k] B), fgToTop B L y = x := by
