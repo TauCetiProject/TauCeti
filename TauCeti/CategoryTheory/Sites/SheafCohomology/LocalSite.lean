@@ -21,9 +21,10 @@ projective sheaf, through Mathlib's `constantSheafΓAdj` and `Adjunction.map_pro
 cohomology is `Ext` out of that constant sheaf, so it vanishes in positive degrees by Mathlib's
 `Abelian.Ext.subsingleton_of_projective`.
 
-The argument generalizes the proof of the separably closed étale case, formerly the instance
-`AlgebraicGeometry.Scheme.subsingleton_H_succ_of_isSepClosed` in
-`TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed`, from that site to every local site.
+This is the standard argument for the small étale site of a separably closed field, stated for
+every local site. Examples are that étale site
+(`AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`) and the small Nisnevich site of a
+henselian local ring (`CommRingCat.isLocalSite_smallNisnevichTopology`).
 -/
 
 public section
