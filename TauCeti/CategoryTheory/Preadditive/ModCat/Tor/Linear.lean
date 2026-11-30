@@ -21,7 +21,9 @@ the scalar chain map lifts the scalar endomorphism of `F`. Tensor balancing
 identifies its induced map with the one from the scalar endomorphism of `G`. This gives a
 bifunctor to `ModuleCat R` which is linear in each variable for commutative `R`.
 Over a commutative ring, `linearTorIsoHomology` computes its values as the
-homology of the scalar-linear tensor with a projective resolution.
+homology of the scalar-linear tensor with a projective resolution. This comparison
+is compatible with `ProjectiveResolution.isoLeftDerivedObj` after forgetting scalars
+and is natural in right-module maps and in maps of projective resolutions.
 
 ## References
 
@@ -176,7 +178,7 @@ instance (n : ℕ) : (linearTor S n (C := C)).Linear S :=
 
 /-- Compare the homology functors on a complex of left modules before and after forgetting
 the scalars of the tensor product. -/
-private def linearTensorHomologyForgetIso (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
+def linearTensorHomologyForgetIso (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
     (((linearTensor S).obj G).mapHomologicalComplex (ComplexShape.down ℕ) ⋙
         HomologicalComplex.homologyFunctor (ModuleCat.{w} S) _ n) ⋙
       forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ≅
@@ -232,6 +234,111 @@ def linearTorIsoHomology (n : ℕ) (G : ModCat.{w} Cᵒᵖ) {F : ModCat.{w} C}
   rw [← hF, ← hP]
   simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Category.assoc]
   rw [hd, reassoc_of% hres, reassoc_of% he]
+
+/-- After forgetting scalars, the linear Tor comparison agrees with the additive
+projective-resolution comparison. -/
+@[reassoc]
+theorem forget₂_map_linearTorIsoHomology_hom_comp (n : ℕ) (G : ModCat.{w} Cᵒᵖ)
+    {F : ModCat.{w} C} (P : ProjectiveResolution F) :
+    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map (linearTorIsoHomology S n G P).hom ≫
+        (linearTensorHomologyForgetIso S n G).hom.app P.complex =
+      ((linearTorForgetIso S n).hom.app G).app F ≫ (P.isoLeftDerivedObj (tensor.obj G) n).hom := by
+  simp only [linearTorIsoHomology, ModuleCat.isoMk_hom, ModuleCat.forget₂_map_homMk,
+    Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Category.assoc, Iso.inv_hom_id_app]
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
+/-- The linear Tor comparison intertwines a left-module map with the homology map
+of any chain map lifting it between the chosen projective resolutions. -/
+@[reassoc]
+theorem linearTorIsoHomology_hom_naturality (n : ℕ) (G : ModCat.{w} Cᵒᵖ)
+    {F F' : ModCat.{w} C} (f : F ⟶ F') (P : ProjectiveResolution F)
+    (Q : ProjectiveResolution F') (φ : P.complex ⟶ Q.complex)
+    (hφ : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
+    ((linearTor S n).obj G).map f ≫ (linearTorIsoHomology S n G Q).hom =
+      (linearTorIsoHomology S n G P).hom ≫ HomologicalComplex.homologyMap
+        ((((linearTensor S).obj G).mapHomologicalComplex _).map φ) n := by
+  let U := forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+  let T := tensor.obj G
+  let e : (linearTor S n).obj G ⋙ U ≅ T.leftDerived n := (linearTorForgetIso S n).app G
+  let d := linearTensorHomologyForgetIso S n G
+  let m' := HomologicalComplex.homologyMap ((T.mapHomologicalComplex _).map φ) n
+  apply U.map_injective
+  simp only [Functor.map_comp]
+  apply (cancel_mono (d.hom.app Q.complex)).1
+  calc
+    _ = U.map (((linearTor S n).obj G).map f) ≫ e.hom.app F' ≫ (Q.isoLeftDerivedObj T n).hom :=
+      (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (forget₂_map_linearTorIsoHomology_hom_comp S n G Q))
+    _ = e.hom.app F ≫ (P.isoLeftDerivedObj T n).hom ≫ m' :=
+      (e.hom.naturality_assoc f _).trans (congrArg (_ ≫ ·)
+        (ProjectiveResolution.isoLeftDerivedObj_hom_naturality f P Q φ hφ T n))
+    _ = U.map (linearTorIsoHomology S n G P).hom ≫ d.hom.app P.complex ≫ m' :=
+      (forget₂_map_linearTorIsoHomology_hom_comp_assoc S n G P m').symm
+    _ = _ := (congrArg (_ ≫ ·) (d.hom.naturality φ).symm).trans (Category.assoc _ _ _).symm
+
+private theorem linearTensorHomologyForgetIso_naturality (n : ℕ)
+    {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') (K : ChainComplex (ModCat.{w} C) ℕ) :
+    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map
+        (HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex ((linearTensor S).map g) _).app K) n) ≫
+      (linearTensorHomologyForgetIso S n G').hom.app K =
+    (linearTensorHomologyForgetIso S n G).hom.app K ≫
+      HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex (tensor.map g) _).app K) n := by
+  let U := forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+  have : Limits.PreservesFiniteColimits U := ⟨fun _ _ _ ↦ inferInstance⟩
+  let c := ComplexShape.down ℕ
+  let α := (NatTrans.mapHomologicalComplex ((linearTensor S).map g) c).app K
+  let β := (NatTrans.mapHomologicalComplex (tensor.map g) c).app K
+  let e := U.mapHomologicalComplexCompHomologyFunctorIso c n
+  let i := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G) c).hom.app K
+  let i' := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G') c).hom.app K
+  have h : (U.mapHomologicalComplex c).map α ≫ i' = i ≫ β := by
+    apply HomologicalComplex.Hom.ext
+    funext j
+    exact NatTrans.congr_app ((linearTensorForgetIso S).hom.naturality g) (K.X j)
+  have hH := congrArg (fun k ↦ HomologicalComplex.homologyMap k n) h
+  simp only [HomologicalComplex.homologyMap_comp] at hH
+  have he : U.map (HomologicalComplex.homologyMap α n) ≫ e.inv.app _ =
+      e.inv.app _ ≫ HomologicalComplex.homologyMap ((U.mapHomologicalComplex c).map α) n :=
+    e.inv.naturality α
+  -- Expose the two homology comparisons to use naturality of the first and the chain square.
+  change U.map (HomologicalComplex.homologyMap α n) ≫
+      (e.inv.app _ ≫ HomologicalComplex.homologyMap i' n) =
+    (e.inv.app _ ≫ HomologicalComplex.homologyMap i n) ≫ HomologicalComplex.homologyMap β n
+  simp only [Category.assoc, reassoc_of% he, hH]
+
+/-- The linear Tor comparison intertwines a right-module map with the homology map
+of the induced map of tensor complexes for a fixed projective resolution. -/
+@[reassoc]
+theorem linearTor_map_app_comp_linearTorIsoHomology_hom (n : ℕ)
+    {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') {F : ModCat.{w} C} (P : ProjectiveResolution F) :
+    ((linearTor S n).map g).app F ≫ (linearTorIsoHomology S n G' P).hom =
+      (linearTorIsoHomology S n G P).hom ≫ HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex ((linearTensor S).map g) _).app P.complex) n := by
+  let U := forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+  let e := (linearTorForgetIso S n (C := C)).hom
+  let d := linearTensorHomologyForgetIso S n G
+  let d' := linearTensorHomologyForgetIso S n G'
+  let m := HomologicalComplex.homologyMap
+    ((NatTrans.mapHomologicalComplex (tensor.map g) _).app P.complex) n
+  apply U.map_injective
+  simp only [Functor.map_comp]
+  apply (cancel_mono (d'.hom.app P.complex)).1
+  have he : U.map (((linearTor S n).map g).app F) ≫ (e.app G').app F =
+      (e.app G).app F ≫ ((tor n).map g).app F := NatTrans.congr_app (e.naturality g) F
+  calc
+    _ = U.map (((linearTor S n).map g).app F) ≫
+        (e.app G').app F ≫ (P.isoLeftDerivedObj (tensor.obj G') n).hom :=
+      (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (forget₂_map_linearTorIsoHomology_hom_comp S n G' P))
+    _ = (e.app G).app F ≫ (P.isoLeftDerivedObj (tensor.obj G) n).hom ≫ m :=
+      ((reassoc_of% he) _).trans (congrArg (_ ≫ ·) (tor_map_app_comp_isoLeftDerivedObj_hom g P n))
+    _ = U.map (linearTorIsoHomology S n G P).hom ≫ d.hom.app P.complex ≫ m :=
+      (forget₂_map_linearTorIsoHomology_hom_comp_assoc S n G P m).symm
+    _ = _ := (congrArg (_ ≫ ·)
+      (linearTensorHomologyForgetIso_naturality S n g P.complex).symm).trans
+        (Category.assoc _ _ _).symm
 
 end CommRing
 
