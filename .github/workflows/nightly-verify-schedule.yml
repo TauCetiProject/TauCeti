@@ -127,4 +127,5 @@ jobs:
     steps:
       - env:
           REVISION: ${{ github.sha }}
-        run: echo "Candidate for a main-YYYY-MM-DD tag once the security audit covers it: $REVISION"
+        run: |
+          echo "Candidate for a main-YYYY-MM-DD tag once the security audit covers it: $REVISION"
