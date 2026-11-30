@@ -85,8 +85,9 @@ theorem perturbation_sq :
 
 /-- The perturbation is divisible by `U`. -/
 theorem perturbation_apply_mem (x : (ZMod 2)[X] × (ZMod 2)[X]) :
-    perturbation x ∈ Ideal.span {(X : (ZMod 2)[X])} • (⊤ : Submodule (ZMod 2)[X] _) :=
-  Submodule.smul_mem_smul (r := X) (n := differential x) (Ideal.mem_span_singleton_self X) trivial
+    perturbation x ∈ Ideal.span {(X : (ZMod 2)[X])} • (⊤ : Submodule (ZMod 2)[X] _) := by
+  rw [perturbation, LinearMap.smul_apply]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self X) trivial
 
 /-- Over `𝔽₂[U]` the perturbation lemma does not apply to this perturbation: `1 + δ h` is not
 invertible, since it multiplies the first coordinate by `1 + U`. -/

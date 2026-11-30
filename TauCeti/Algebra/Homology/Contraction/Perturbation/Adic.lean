@@ -166,18 +166,18 @@ noncomputable def adicCompletion :
   incl := AdicCompletion.map I c.incl
   proj := AdicCompletion.map I c.proj
   homotopy := AdicCompletion.map I c.homotopy
-  dM_comp_incl := by rw [AdicCompletion.map_comp, AdicCompletion.map_comp, c.dM_comp_incl]
-  proj_comp_dM := by rw [AdicCompletion.map_comp, AdicCompletion.map_comp, c.proj_comp_dM]
-  proj_comp_incl := by rw [AdicCompletion.map_comp, c.proj_comp_incl, AdicCompletion.map_id]
+  dM_comp_incl := by simp only [AdicCompletion.map_comp, c.dM_comp_incl]
+  proj_comp_dM := by simp only [AdicCompletion.map_comp, c.proj_comp_dM]
+  proj_comp_incl := by simp only [AdicCompletion.map_comp, c.proj_comp_incl, AdicCompletion.map_id]
   dM_comp_homotopy_add_homotopy_comp_dM := by
-    rw [AdicCompletion.map_comp, AdicCompletion.map_comp, AdicCompletion.map_comp, ← map_add,
-      c.dM_comp_homotopy_add_homotopy_comp_dM, map_sub, AdicCompletion.map_id]
+    simp only [AdicCompletion.map_comp, ← map_add, c.dM_comp_homotopy_add_homotopy_comp_dM,
+      map_sub, AdicCompletion.map_id]
   homotopy_comp_incl := by
-    rw [AdicCompletion.map_comp, c.homotopy_comp_incl, AdicCompletion.map_zero]
+    simp only [AdicCompletion.map_comp, c.homotopy_comp_incl, AdicCompletion.map_zero]
   proj_comp_homotopy := by
-    rw [AdicCompletion.map_comp, c.proj_comp_homotopy, AdicCompletion.map_zero]
+    simp only [AdicCompletion.map_comp, c.proj_comp_homotopy, AdicCompletion.map_zero]
   homotopy_comp_homotopy := by
-    rw [AdicCompletion.map_comp, c.homotopy_comp_homotopy, AdicCompletion.map_zero]
+    simp only [AdicCompletion.map_comp, c.homotopy_comp_homotopy, AdicCompletion.map_zero]
 
 /-- The inclusion of the completed contraction is the completion of the inclusion. -/
 @[simp]
@@ -228,9 +228,8 @@ completion of the transferred differential `dN + p X i`. -/
 theorem adicCompletion_perturbedDifferential :
     (c.adicCompletion I).perturbedDifferential (AdicCompletion.map I δ) =
       AdicCompletion.map I (c.perturbedDifferential δ) := by
-  rw [perturbedDifferential_def, perturbedDifferential_def,
-    c.adicCompletion_perturbationSeries I δ hU, adicCompletion_proj, adicCompletion_incl,
-    AdicCompletion.map_comp, AdicCompletion.map_comp, map_add]
+  simp only [perturbedDifferential_def, c.adicCompletion_perturbationSeries I δ hU,
+    adicCompletion_proj, adicCompletion_incl, AdicCompletion.map_comp, map_add]
 
 variable (hsq : (dM + δ) ∘ₗ (dM + δ) = dM ∘ₗ dM)
 
@@ -240,8 +239,8 @@ theorem adicCompletion_perturb_incl :
       (AdicCompletion.map_add_comp_map_add I hsq)
       (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).incl =
       AdicCompletion.map I (c.perturb δ hsq hU).incl := by
-  rw [perturb_incl, perturb_incl, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_incl,
-    adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
+  simp only [perturb_incl, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_incl,
+    adicCompletion_homotopy, AdicCompletion.map_comp, map_sub]
 
 /-- Completion commutes with the perturbed projection `p' = p - p X h`. -/
 theorem adicCompletion_perturb_proj :
@@ -249,8 +248,8 @@ theorem adicCompletion_perturb_proj :
       (AdicCompletion.map_add_comp_map_add I hsq)
       (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).proj =
       AdicCompletion.map I (c.perturb δ hsq hU).proj := by
-  rw [perturb_proj, perturb_proj, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_proj,
-    adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
+  simp only [perturb_proj, c.adicCompletion_perturbationSeries I δ hU, adicCompletion_proj,
+    adicCompletion_homotopy, AdicCompletion.map_comp, map_sub]
 
 /-- Completion commutes with the perturbed homotopy `h' = h - h X h`. -/
 theorem adicCompletion_perturb_homotopy :
@@ -258,8 +257,8 @@ theorem adicCompletion_perturb_homotopy :
       (AdicCompletion.map_add_comp_map_add I hsq)
       (c.isUnit_one_add_mul_homotopy_adicCompletion_of_isUnit I δ hU)).homotopy =
       AdicCompletion.map I (c.perturb δ hsq hU).homotopy := by
-  rw [perturb_homotopy, perturb_homotopy, c.adicCompletion_perturbationSeries I δ hU,
-    adicCompletion_homotopy, AdicCompletion.map_comp, AdicCompletion.map_comp, map_sub]
+  simp only [perturb_homotopy, c.adicCompletion_perturbationSeries I δ hU,
+    adicCompletion_homotopy, AdicCompletion.map_comp, map_sub]
 
 end Units
 
