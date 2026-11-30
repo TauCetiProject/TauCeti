@@ -22,6 +22,9 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 
+Every nonzero `n` splits as `a * c` with `a ∣ p ^ n` and `c` prime to `p`, for an arbitrary `p`:
+take `a = gcd n (p ^ n)`.
+
 If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
 `m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
 
@@ -39,6 +42,8 @@ coprime only to `1`.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
+* `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
+  to `p`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
 -/
@@ -98,6 +103,30 @@ theorem gcd_mul_right_div_gcd (m n k : ℕ) :
           Nat.gcd_mul_left (m.gcd n) (m / m.gcd n) ((n / m.gcd n) * k)
     _ = m.gcd n * (m / m.gcd n).gcd k := by
           rw [hcop.gcd_mul_left_cancel_right k]
+
+/-- **Splitting off the part of `n` that divides a power of `p`.** Every nonzero `n` is `a * c`
+with `a ∣ p ^ n` and `c` prime to `p`, for every `p`, prime or not. Take `a = gcd n (p ^ n)`: a
+common divisor `d` of `c = n / a` and `p` satisfies `d ^ n ∣ a ∣ n`, which forces `d = 1`, since
+`n < d ^ n` when `d ≥ 2`. -/
+theorem exists_eq_mul_dvd_pow_coprime {n : ℕ} (hn : n ≠ 0) (p : ℕ) :
+    ∃ a c, n = a * c ∧ a ∣ p ^ n ∧ c.Coprime p := by
+  have hg : 0 < n.gcd (p ^ n) := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hn)
+  have hnc : n = n.gcd (p ^ n) * (n / n.gcd (p ^ n)) :=
+    (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm
+  refine ⟨_, _, hnc, Nat.gcd_dvd_right _ _, ?_⟩
+  have hpn : p ^ n = n.gcd (p ^ n) * (p ^ n / n.gcd (p ^ n)) :=
+    (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
+  -- `d = gcd (n / gcd n (p ^ n)) p` is prime to `p ^ n / gcd n (p ^ n)`, so `d ^ n` divides
+  -- `gcd n (p ^ n)`.
+  have hdn : (n / n.gcd (p ^ n)).gcd p ^ n ∣ n :=
+    ((((Nat.coprime_div_gcd_div_gcd hg).coprime_dvd_left (Nat.gcd_dvd_left _ p)).pow_left n
+      ).dvd_of_dvd_mul_right ((pow_dvd_pow_of_dvd (Nat.gcd_dvd_right _ p) n).trans
+        (dvd_of_eq hpn))).trans (Nat.gcd_dvd_left _ _)
+  have hd0 : (n / n.gcd (p ^ n)).gcd p ≠ 0 :=
+    Nat.gcd_ne_zero_left (right_ne_zero_of_mul (hnc ▸ hn))
+  by_contra hd
+  exact (Nat.lt_pow_self (by unfold Coprime at hd; lia)).not_ge
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdn)
 
 /-- If a nonzero `m` does not divide `b`, then `2 ≤ m`. -/
 theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=

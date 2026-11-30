@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Torsion
 
+import TauCeti.Data.Nat.GCD
+
 /-!
 # Basic properties of primary components of commutative groups
 
@@ -208,27 +210,14 @@ theorem AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent {M : Type*} [Add
 homomorphism `f` of additive commutative monoids and an element `m` of finite order with `f m` in
 the `p`-primary component, some element of the `p`-primary component has the same image. Here `p`
 need not be prime: the order of `m` splits as `a * c` with `a ∣ p ^ addOrderOf m` and `c` prime to
-`p`, and a multiple of `c • m` is the preimage. -/
+`p` (`Nat.exists_eq_mul_dvd_pow_coprime`), and a multiple of `c • m` is the preimage. -/
 theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
     {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
     (f : F) {m : M} (hm : IsOfFinAddOrder m)
     (hfm : f m ∈ AddCommMonoid.primaryComponent N p) :
     ∃ m' ∈ AddCommMonoid.primaryComponent M p, f m' = f m := by
   obtain ⟨k, hk⟩ := hfm
-  obtain ⟨a, c, hac, hap, hcp⟩ :
-      ∃ a c, addOrderOf m = a * c ∧ a ∣ p ^ addOrderOf m ∧ c.Coprime p := by
-    have hn := hm.addOrderOf_pos
-    generalize addOrderOf m = n at hn ⊢
-    have hg : 0 < n.gcd (p ^ n) := Nat.gcd_pos_of_pos_left _ hn
-    refine ⟨n.gcd (p ^ n), n / n.gcd (p ^ n), (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm,
-      Nat.gcd_dvd_right _ _, Nat.coprime_of_dvd fun q hq hqc hqp ↦ ?_⟩
-    -- A prime `q ∣ p` dividing `n / gcd n (p ^ n)` would force `q ^ n ∣ n`.
-    have hpn : p ^ n = n.gcd (p ^ n) * (p ^ n / n.gcd (p ^ n)) :=
-      (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
-    have hqn : q ^ n ∣ n.gcd (p ^ n) :=
-      (((Nat.coprime_div_gcd_div_gcd hg).coprime_dvd_left hqc).pow_left n).dvd_of_dvd_mul_right
-        ((pow_dvd_pow_of_dvd hqp n).trans (dvd_of_eq hpn))
-    exact (Nat.lt_pow_self hq.one_lt).not_ge (Nat.le_of_dvd hn (hqn.trans (Nat.gcd_dvd_left _ _)))
+  obtain ⟨a, c, hac, hap, hcp⟩ := Nat.exists_eq_mul_dvd_pow_coprime hm.addOrderOf_pos.ne' p
   have hcop : c.Coprime (addOrderOf (f m)) :=
     (hcp.pow_right k).of_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hk)
   obtain ⟨b, hb⟩ := exists_nsmul_eq_self_of_coprime hcop
