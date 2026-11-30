@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-public import TauCeti.Data.Fin.Basic
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.CyclicQuotient
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.GraphOrientation
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.Affine.Tree
@@ -20,13 +18,11 @@ Over a nontrivial commutative ring `k`, the additive preprojective algebra `Π_k
 of any orientation `o` of a connected finite non-Dynkin simple graph `G` has a nonzero cyclic class
 in some path degree `d ≥ 3`:
 
-* When `G` is not acyclic, it contains a simple cycle of length `m ≥ 3` (an affine `Ã_{m-1}`
-  subdiagram). Turning around those edges of the cycle which `o` directs backwards produces a
-  reorientation `Reorient (OrientedQuiver G o) σ` in which the cycle is directed. Its image under
-  `TauCeti.pathAlgebraToPreprojective` cannot lie in the commutator submodule because the retraction
-  `TauCeti.preprojectiveToPathAlgebra` sends it back to the closed basis path in the path algebra,
-  and orientation independence (`TauCeti.reorientPreprojectiveAlgebraEquiv`) transports the class
-  back to `Π_k(OrientedQuiver G o)` in path degree `m`.
+* When `G` is not acyclic, it contains a copy of `cycleGraph m` for some `m ≥ 3` (an affine
+  `Ã_{m-1}` subdiagram), and
+  `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph` gives the class
+  in path degree `m`, detected through the unidirectional cycle representation and a trace
+  argument.
 * When `G` is acyclic, connectivity makes `G` a non-Dynkin tree. Its signless preprojective algebra
   has a nonzero cyclic class in path degree `4`, `6`, `8` or `12` by
   `SimpleGraph.IsTree.exists_mem_signlessPreprojectiveGrade_notMem_commutatorSubmodule`, and
@@ -35,8 +31,9 @@ in some path degree `d ≥ 3`:
 
 Notice that when `G` is an odd cycle and `2 ≠ 0` in `k`, no bipartite sign comparison exists
 (`TauCeti.DoubledQuiver.Orientation.not_exists_forall_vertexCorner_eq_smul_of_not_isBipartite`);
-reorienting into a directed cycle works directly on `Π_k(OrientedQuiver G o)` without passing
-through the signless algebra.
+the cycle representation behind
+`TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph` factors through
+`Π_k(OrientedQuiver G o)` directly, without passing through the signless algebra.
 
 ## Main results
 
