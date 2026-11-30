@@ -67,7 +67,7 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`TauCeti.Symbol.hasNearDiagonalKernel_kernelCutoff`), and so has `L ∘ a ∘ K` for constant
   maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`). For compact sets `K`,
   `L` there is such a `χ` equal to `1` on `K - L`
-  (`SchwartzMap.exists_support_subset_ball_and_eq_one`).
+  (`IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`).
 * `TauCeti.Symbol.isSmoothing_kernelCutoff_sub`: if `χ = 1` near `0`, then `c - b` is smoothing.
 * `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq`: a cutoff
   equal to one on the full propagation ball preserves quantization.
