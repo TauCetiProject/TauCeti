@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Pseudodifferential.OffDiagonalKernel
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 
 /-!
@@ -103,6 +104,17 @@ private def complexSchwartz : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) →L[
 private theorem complexSchwartz_apply (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ))
     (y : CoordinateSpace n) : complexSchwartz ψ y = (ψ y : ℂ) := by
   simp [complexSchwartz, toSchwartzMapCLM_apply]
+
+omit [CompleteSpace V] in
+/-- The Schwartz function `y ↦ ψ(y) v` for a real test function `ψ` and `v ∈ V`. -/
+private def tensorVec (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (v : V) :
+    𝓢(CoordinateSpace n, V) :=
+  (toSchwartzMapCLM ℝ ψ).postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v)
+
+omit [CompleteSpace V] in
+private theorem tensorVec_apply (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (v : V)
+    (y : CoordinateSpace n) : tensorVec ψ v y = ψ y • v := by
+  simp [tensorVec]
 
 /-- Evaluating the quantization of the scalar-input symbol at `v` quantizes `a` on `u v`. -/
 private theorem quantizeSchwartzValue_map_toSpanSingletonMap_apply (a : Symbol n V W m)
@@ -259,9 +271,8 @@ theorem eq_schwartzKernel_iff {a : Symbol n V W m}
     fun h ↦ (existsUnique_schwartzKernel a).unique (fun φ ψ ↦ ?_)
       (existsUnique_schwartzKernel a).exists.choose_spec⟩
   ext v
-  exact (h φ ψ v _ fun y ↦ by simp).trans
-    (pairing_apply_apply a φ ψ v (u := (toSchwartzMapCLM ℝ ψ).postcompCLM
-      (ContinuousLinearMap.toSpanSingleton ℝ v)) fun y ↦ by simp).symm
+  exact (h φ ψ v _ (tensorVec_apply ψ v)).trans
+    (pairing_apply_apply a φ ψ v (tensorVec_apply ψ v)).symm
 
 /-- The zero symbol has zero kernel. -/
 @[simp]
@@ -288,6 +299,35 @@ theorem schwartzKernel_smul (c : ℂ) (a : Symbol n V W m) :
       coefficient_smul, quantizeSchwartzValue_smul_left, smul_comm (φ _) c]
     exact (integral_smul c _).symm).symm
 
+/-- The Schwartz kernel of `-a` is `-K_a`. -/
+@[simp]
+theorem schwartzKernel_neg (a : Symbol n V W m) : (-a).schwartzKernel = -a.schwartzKernel :=
+  eq_neg_of_add_eq_zero_left (by rw [← schwartzKernel_add, neg_add_cancel, schwartzKernel_zero])
+
+/-- The Schwartz kernel is subtractive in the symbol. -/
+@[simp]
+theorem schwartzKernel_sub (a b : Symbol n V W m) :
+    (a - b).schwartzKernel = a.schwartzKernel - b.schwartzKernel := by
+  rw [sub_eq_add_neg, schwartzKernel_add, schwartzKernel_neg, ← sub_eq_add_neg]
+
+/-! ### Fubini for kernels -/
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- Evaluating the integral of `Φ(x, y) K(x, y)` at `v` is the iterated integral of
+`Φ(x, y) K(x, y) v`. -/
+private theorem integral_smul_apply_eq_integral_integral
+    {Φ : CoordinateSpace n × CoordinateSpace n → ℝ}
+    {K : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hint : Integrable fun p ↦ Φ p • K p) (v : V) :
+    (∫ p, Φ p • K p) v = ∫ x, ∫ y, Φ (x, y) • K (x, y) v := by
+  have hint' : Integrable (fun p ↦ Φ p • K p v)
+      ((volume : Measure (CoordinateSpace n)).prod volume) := by
+    rw [← Measure.volume_eq_prod]
+    simpa using (ContinuousLinearMap.apply ℂ W v).integrable_comp hint
+  rw [ContinuousLinearMap.integral_apply hint]
+  simp only [_root_.smul_apply, Measure.volume_eq_prod]
+  exact integral_prod _ hint'
+
 /-! ### Symbols of order below `-n` -/
 
 /-- **Absolutely convergent kernels.** For a symbol of order `m < -n` the Schwartz kernel is the
@@ -302,16 +342,8 @@ theorem schwartzKernel_eq_ofFun_quantizationKernel (a : Symbol n V W m) (hm : m 
     prodSMulCLM ψ (subset_univ _) φ
   have hint : Integrable (fun p ↦ Φ p • Function.uncurry (quantizationKernel a.coefficient) p) :=
     (Φ.continuous.smul hK).integrable_of_hasCompactSupport Φ.hasCompactSupport.smul_right
-  have hint' : Integrable
-      (fun p ↦ Φ p • Function.uncurry (quantizationKernel a.coefficient) p v)
-      ((volume : Measure (CoordinateSpace n)).prod volume) := by
-    rw [← Measure.volume_eq_prod]
-    exact (Φ.continuous.smul (hK.clm_apply continuous_const)).integrable_of_hasCompactSupport
-      Φ.hasCompactSupport.smul_right
   rw [ofFun_apply (hK.locallyIntegrable.locallyIntegrableOn _),
-    ContinuousLinearMap.integral_apply hint]
-  simp only [_root_.smul_apply, Measure.volume_eq_prod]
-  rw [integral_prod _ hint']
+    integral_smul_apply_eq_integral_integral hint]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only
   rw [quantizeSchwartzValue_eq_integral_quantizationKernel (a.integrable_coefficient hm x),
@@ -372,15 +404,12 @@ private theorem schwartzKernel_prodSMulCLM_eq_zero {a : Symbol n V W m}
       quantizeSchwartzValue a.coefficient u x = 0) :
     a.schwartzKernel (prodSMulCLM ψ (subset_univ _) φ) = 0 := by
   ext v
-  rw [_root_.zero_apply, schwartzKernel_prodSMulCLM_apply a φ ψ v
-    (u := (toSchwartzMapCLM ℝ ψ).postcompCLM
-    (ContinuousLinearMap.toSpanSingleton ℝ v)) fun y ↦ by simp]
+  rw [_root_.zero_apply, schwartzKernel_prodSMulCLM_apply a φ ψ v (tensorVec_apply ψ v)]
   refine integral_eq_zero_of_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only [Pi.zero_apply]
   by_cases hx : φ x = 0
   · simp [hx]
-  · rw [h x hx v ((toSchwartzMapCLM ℝ ψ).postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v))
-      fun y ↦ by simp, smul_zero]
+  · rw [h x hx v (tensorVec ψ v) (tensorVec_apply ψ v), smul_zero]
 
 /-- **Kernels of properly supported operators.** If `Op(a)` has kernel supported within distance
 `R` of the diagonal in the sense of `TauCeti.Symbol.HasNearDiagonalKernel`, its Schwartz kernel
@@ -426,16 +455,13 @@ theorem HasNearDiagonalKernel.dsupport_schwartzKernel_subset {a : Symbol n V W m
 
 /-! ### The kernel off the diagonal -/
 
-/-- The open set of pairs `(x, y)` with `x ≠ y`, the complement of the diagonal. -/
-private def offDiagonalOpens : Opens (CoordinateSpace n × CoordinateSpace n) :=
-  ⟨(diagonal (CoordinateSpace n))ᶜ, isClosed_diagonal.isOpen_compl⟩
-
 omit [CompleteSpace V] [CompleteSpace W] in
 private theorem locallyIntegrableOn_offDiagonalKernel (a : Symbol n V W m) :
     LocallyIntegrableOn (Function.uncurry (offDiagonalKernel a))
-      (offDiagonalOpens (n := n) : Set (CoordinateSpace n × CoordinateSpace n)) volume :=
+      (Opens.diagonalCompl (CoordinateSpace n) : Set (CoordinateSpace n × CoordinateSpace n))
+      volume :=
   (continuousOn_offDiagonalKernel a).locallyIntegrableOn
-    (offDiagonalOpens (n := n)).isOpen.measurableSet
+    (Opens.diagonalCompl (CoordinateSpace n)).isOpen.measurableSet
 
 /-- The kernel agrees with the off-diagonal kernel on tensor products of test functions with
 disjoint supports. -/
@@ -444,9 +470,8 @@ private theorem schwartzKernel_prodSMulCLM_apply_of_disjoint (a : Symbol n V W m
     (v : V) :
     a.schwartzKernel (prodSMulCLM ψ (subset_univ _) φ) v =
       ∫ x, ∫ y, (ψ y * φ x) • offDiagonalKernel a x y v := by
-  set u : 𝓢(CoordinateSpace n, V) :=
-    (toSchwartzMapCLM ℝ ψ).postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v)
-  have hu (y : CoordinateSpace n) : u y = ψ y • v := by simp [u]
+  set u : 𝓢(CoordinateSpace n, V) := tensorVec ψ v
+  have hu (y : CoordinateSpace n) : u y = ψ y • v := tensorVec_apply ψ v y
   have hut : tsupport u ⊆ tsupport ψ := by
     rw [show ⇑u = fun y ↦ ψ y • v from funext hu]
     exact tsupport_smul_subset_left _ _
@@ -477,16 +502,17 @@ complement of the diagonal is the off-diagonal kernel. -/
 private theorem isVanishingOn_restrictCLM_sub_ofFun (a : Symbol n V W m)
     {s t : Opens (CoordinateSpace n)} (hst : Disjoint (s : Set (CoordinateSpace n)) t) :
     IsVanishingOn (restrictCLM a.schwartzKernel -
-      ofFun offDiagonalOpens (Function.uncurry (offDiagonalKernel a)) volume ⊤ :
-        𝓓'(offDiagonalOpens, V →L[ℂ] W)) ((s : Set _) ×ˢ (t : Set _)) := by
+      ofFun (Opens.diagonalCompl _) (Function.uncurry (offDiagonalKernel a)) volume ⊤ :
+        𝓓'(Opens.diagonalCompl (CoordinateSpace n), V →L[ℂ] W)) ((s : Set _) ×ˢ (t : Set _)) := by
   intro χ hχ
   let V' : Opens (CoordinateSpace n × CoordinateSpace n) :=
     ⟨(s : Set _) ×ˢ (t : Set _), s.isOpen.prod t.isOpen⟩
-  have hV'W : V' ≤ offDiagonalOpens := fun p hp ↦ hst.ne_of_mem hp.1 hp.2
+  have hV'W : V' ≤ Opens.diagonalCompl _ := fun p hp ↦
+    Opens.mem_diagonalCompl.2 (hst.ne_of_mem hp.1 hp.2)
   -- The restriction to `V'` vanishes on tensor products, hence vanishes.
   have hT' : (restrictCLM (restrictCLM a.schwartzKernel -
-      ofFun offDiagonalOpens (Function.uncurry (offDiagonalKernel a)) volume ⊤ :
-        𝓓'(offDiagonalOpens, V →L[ℂ] W)) : 𝓓'(V', V →L[ℂ] W)) = 0 :=
+      ofFun (Opens.diagonalCompl _) (Function.uncurry (offDiagonalKernel a)) volume ⊤ :
+        𝓓'(Opens.diagonalCompl (CoordinateSpace n), V →L[ℂ] W)) : 𝓓'(V', V →L[ℂ] W)) = 0 :=
     TestFunction.ext_prodSMulCLM (Ω := s) (O := t) rfl fun ψ φ ↦ by
       set φ₀ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := monoCLM ℝ φ
       set ψ₀ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := monoCLM ℝ ψ
@@ -496,7 +522,8 @@ private theorem isVanishingOn_restrictCLM_sub_ofFun (a : Symbol n V W m)
         rw [hφ₀, hψ₀]
         exact hst.mono φ.tsupport_subset ψ.tsupport_subset
       -- The tensor product, extended by zero to the complement of the diagonal.
-      set Φ : 𝓓(offDiagonalOpens, ℝ) := monoCLM ℝ (prodSMulCLM ψ (V := V') subset_rfl φ)
+      set Φ : 𝓓(Opens.diagonalCompl (CoordinateSpace n), ℝ) :=
+        monoCLM ℝ (prodSMulCLM ψ (V := V') subset_rfl φ)
       have hΦ : ⇑Φ = fun p ↦ ψ p.2 * φ p.1 := by
         rw [coe_monoCLM_of_le le_rfl hV'W]
         ext p
@@ -510,14 +537,8 @@ private theorem isVanishingOn_restrictCLM_sub_ofFun (a : Symbol n V W m)
       rw [zero_apply, restrictCLM_apply, sub_apply, restrictCLM_apply, hΦ₀,
         ofFun_apply (locallyIntegrableOn_offDiagonalKernel a), sub_eq_zero]
       ext v
-      have hint' : Integrable (fun p ↦ Φ p • Function.uncurry (offDiagonalKernel a) p v)
-          ((volume : Measure (CoordinateSpace n)).prod volume) := by
-        rw [← Measure.volume_eq_prod]
-        simpa using (ContinuousLinearMap.apply ℂ W v).integrable_comp hint
       rw [schwartzKernel_prodSMulCLM_apply_of_disjoint a hdisj,
-        ContinuousLinearMap.integral_apply hint]
-      simp only [_root_.smul_apply, Measure.volume_eq_prod]
-      rw [integral_prod _ hint']
+        integral_smul_apply_eq_integral_integral hint]
       simp [hΦ, hφ₀, hψ₀]
   obtain ⟨χ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset hV'W hχ
   rw [← restrictCLM_apply, hT', zero_apply]
@@ -528,17 +549,19 @@ complement of the diagonal, the Schwartz kernel of `Op(a)` is the smooth functio
 singularities of `K_a` lie on the diagonal. -/
 theorem restrictCLM_schwartzKernel_compl_diagonal (a : Symbol n V W m) :
     (restrictCLM a.schwartzKernel :
-        𝓓'(⟨(diagonal (CoordinateSpace n))ᶜ, isClosed_diagonal.isOpen_compl⟩, V →L[ℂ] W)) =
+        𝓓'(Opens.diagonalCompl (CoordinateSpace n), V →L[ℂ] W)) =
       ofFun _ (Function.uncurry (offDiagonalKernel a)) volume ⊤ := by
   -- The difference vanishes on the rectangles `B(x, r) × B(y, r)` with `2 r = dist x y`, which
   -- cover the complement of the diagonal.
-  let r : offDiagonalOpens (n := n) → ℝ := fun q ↦ dist q.val.1 q.val.2 / 2
-  have hr (q : offDiagonalOpens (n := n)) : 0 < r q := half_pos (dist_pos.2 q.property)
+  let r : Opens.diagonalCompl (CoordinateSpace n) → ℝ := fun q ↦ dist q.val.1 q.val.2 / 2
+  have hr (q : Opens.diagonalCompl (CoordinateSpace n)) : 0 < r q :=
+    half_pos (dist_pos.2 (Opens.mem_diagonalCompl.1 q.property))
   have hT := isVanishingOn_of_forall_inter _
-    (U := fun q : offDiagonalOpens (n := n) ↦
+    (U := fun q : Opens.diagonalCompl (CoordinateSpace n) ↦
       Metric.ball q.val.1 (r q) ×ˢ Metric.ball q.val.2 (r q))
     (fun q ↦ Metric.isOpen_ball.prod Metric.isOpen_ball)
-    (fun q ↦ ⟨Metric.mem_ball_self (hr q), Metric.mem_ball_self (hr q)⟩) offDiagonalOpens.isOpen
+    (fun q ↦ ⟨Metric.mem_ball_self (hr q), Metric.mem_ball_self (hr q)⟩)
+    (Opens.diagonalCompl _).isOpen
     fun q ↦ (isVanishingOn_restrictCLM_sub_ofFun a (s := ⟨_, Metric.isOpen_ball⟩)
       (t := ⟨_, Metric.isOpen_ball⟩) (Metric.ball_disjoint_ball (add_halves _).le)).mono
         inter_subset_left
@@ -551,8 +574,9 @@ theorem schwartzKernel_apply_of_disjoint_diagonal (a : Symbol n V W m)
     {Φ : 𝓓((⊤ : Opens (CoordinateSpace n × CoordinateSpace n)), ℝ)}
     (hΦ : Disjoint (tsupport Φ) (diagonal (CoordinateSpace n))) :
     a.schwartzKernel Φ = ∫ p, Φ p • offDiagonalKernel a p.1 p.2 := by
-  obtain ⟨Φ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset (Ω' := offDiagonalOpens) le_top
-    hΦ.subset_compl_right
+  obtain ⟨Φ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset
+    (Ω' := Opens.diagonalCompl (CoordinateSpace n)) le_top
+    (hΦ.subset_compl_right.trans (Opens.coe_diagonalCompl _).ge)
   refine ((restrictCLM_apply _ Φ').symm.trans
     (DFunLike.congr_fun (restrictCLM_schwartzKernel_compl_diagonal a) Φ')).trans
     ((ofFun_apply (locallyIntegrableOn_offDiagonalKernel a)).trans ?_)

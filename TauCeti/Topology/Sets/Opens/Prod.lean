@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
 # Products of open sets
@@ -18,6 +19,8 @@ instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens
 
 * `TopologicalSpace.Opens.instSProd`: the open set `U ×ˢ V` of `X × Y`, with `coe_prod` and
   `mem_prod`.
+* `TopologicalSpace.Opens.diagonalCompl`: the complement of the diagonal of a Hausdorff space `X`,
+  as an open set of `X × X`, with `coe_diagonalCompl` and `mem_diagonalCompl`.
 -/
 
 @[expose] public section
@@ -37,6 +40,20 @@ theorem coe_prod (U : Opens X) (V : Opens Y) :
 
 @[simp]
 theorem mem_prod {U : Opens X} {V : Opens Y} {p : X × Y} : p ∈ U ×ˢ V ↔ p.1 ∈ U ∧ p.2 ∈ V :=
+  Iff.rfl
+
+/-- The complement of the diagonal of a Hausdorff space `X`, the pairs `(x, y)` with `x ≠ y`, as
+an open set of `X × X`. -/
+def diagonalCompl (X : Type*) [TopologicalSpace X] [T2Space X] : Opens (X × X) :=
+  ⟨(Set.diagonal X)ᶜ, isClosed_diagonal.isOpen_compl⟩
+
+@[simp, norm_cast]
+theorem coe_diagonalCompl (X : Type*) [TopologicalSpace X] [T2Space X] :
+    (diagonalCompl X : Set (X × X)) = (Set.diagonal X)ᶜ :=
+  rfl
+
+@[simp]
+theorem mem_diagonalCompl [T2Space X] {p : X × X} : p ∈ diagonalCompl X ↔ p.1 ≠ p.2 :=
   Iff.rfl
 
 end TopologicalSpace.Opens
