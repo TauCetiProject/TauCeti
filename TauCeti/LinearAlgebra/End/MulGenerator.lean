@@ -29,11 +29,11 @@ automorphisms of `V` are the `k`-linear automorphisms commuting with multiplicat
 
 ## Main results
 
-* `Module.End.invtSubmoduleLsmulOrderIso`: the invariant subspaces of multiplication by `z` are the
+* `TauCeti.invtSubmoduleLsmulOrderIso`: the invariant subspaces of multiplication by `z` are the
   `F`-subspaces.
-* `Module.End.charpoly_lsmul_eq_minpoly_pow`: multiplication by `z` has characteristic polynomial
+* `TauCeti.charpoly_lsmul_eq_minpoly_pow`: multiplication by `z` has characteristic polynomial
   `minpoly k z ^ dim_F V`.
-* `Module.End.linearEquivEquivCommuteGenerator`: the `F`-linear automorphisms of `V` are the
+* `TauCeti.linearEquivEquivCommuteGenerator`: the `F`-linear automorphisms of `V` are the
   `k`-linear automorphisms commuting with multiplication by `z`.
 -/
 
@@ -41,7 +41,7 @@ public section
 
 open Module Polynomial
 
-namespace Module.End
+namespace TauCeti
 
 variable {k F V : Type*} [CommSemiring k] [Semiring F] [Algebra k F] [AddCommMonoid V]
   [Module k V] [Module F V] [IsScalarTower k F V] {z : F}
@@ -54,8 +54,9 @@ def invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = ⊤) :
   toFun W :=
     { toAddSubmonoid := (W : Submodule k V).toAddSubmonoid
       smul_mem' c _ hx := (W : Submodule k V).smul_mem_of_mem_adjoin
-        (by simpa using fun x hx ↦ (mem_invtSubmodule _).1 W.prop hx) (hz ▸ Algebra.mem_top) hx }
-  invFun U := ⟨U.restrictScalars k, (mem_invtSubmodule _).2 fun _ hx ↦ U.smul_mem z hx⟩
+        (by simpa using fun x hx ↦ (Module.End.mem_invtSubmodule _).1 W.prop hx)
+        (hz ▸ Algebra.mem_top) hx }
+  invFun U := ⟨U.restrictScalars k, (Module.End.mem_invtSubmodule _).2 fun _ hx ↦ U.smul_mem z hx⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -95,9 +96,9 @@ def linearEquivEquivCommuteGenerator (hz : Algebra.adjoin k {z} = ⊤) :
           rw [Set.image_singleton, Subalgebra.mem_centralizer_iff]
           rintro _ rfl
           exact LinearMap.ext fun x ↦ (e.property x).symm
-        have h := (TauCeti.centralizerLsmulAlgEquivEnd {z} hz ⟨_, he⟩).map_smul c x
-        rw [TauCeti.centralizerLsmulAlgEquivEnd_apply,
-          TauCeti.centralizerLsmulAlgEquivEnd_apply] at h
+        have h := (centralizerLsmulAlgEquivEnd {z} hz ⟨_, he⟩).map_smul c x
+        rw [centralizerLsmulAlgEquivEnd_apply,
+          centralizerLsmulAlgEquivEnd_apply] at h
         -- The goal is `h` with `e` written through `toFun` and `c` through `RingHom.id F`.
         exact h }
   left_inv _ := rfl
@@ -118,9 +119,9 @@ theorem linearEquivEquivCommuteGenerator_symm_apply_apply (hz : Algebra.adjoin k
     (linearEquivEquivCommuteGenerator V hz).symm e x = (e : V ≃ₗ[k] V) x :=
   (rfl)
 
-end Module.End
+end TauCeti
 
-namespace Module.End
+namespace TauCeti
 
 variable {k F V : Type*} [Field k] [Field F] [Algebra k F] [AddCommGroup V] [Module k V]
   [Module F V] [IsScalarTower k F V] {z : F}
@@ -129,7 +130,7 @@ variable {k F V : Type*} [Field k] [Field F] [Algebra k F] [AddCommGroup V] [Mod
 `F`-vector space `V` has characteristic polynomial `minpoly k z ^ dim_F V`. -/
 theorem charpoly_lsmul_eq_minpoly_pow [Module.Finite k V] (hz : Algebra.adjoin k {z} = ⊤) :
     (Algebra.lsmul k k V z).charpoly = minpoly k z ^ finrank F V := by
-  have := Module.Finite.of_adjoin_singleton_eq_top hz
+  have := finite_of_adjoin_singleton_eq_top hz
   have hz_int : IsIntegral k z := .of_finite k z
   -- `minpoly k z` kills multiplication by `z`, so the characteristic polynomial is a power of it.
   have h_aeval : aeval (Algebra.lsmul k k V z) (minpoly k z) = 0 := by
@@ -145,4 +146,4 @@ theorem charpoly_lsmul_eq_minpoly_pow [Module.Finite k V] (hz : Algebra.adjoin k
       LinearMap.charpoly_natDegree]
   rw [hj, Nat.eq_of_mul_eq_mul_left finrank_pos h_dim]
 
-end Module.End
+end TauCeti
