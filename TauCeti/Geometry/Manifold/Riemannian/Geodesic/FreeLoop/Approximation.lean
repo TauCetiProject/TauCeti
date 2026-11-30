@@ -458,8 +458,9 @@ theorem brokenPathDurationHomotopy_constOfLength (s : unitInterval) :
   -- The duration `(1 - s) L` is shared equally among the `n + 1` arcs.
   have hsum : unitInterval.toNNReal (unitInterval.symm s) * L =
       ∑ _ : Fin (n + 1), unitInterval.toNNReal (unitInterval.symm s) * (L / (n + 1)) := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_left_comm,
-      Nat.cast_add_one, mul_div_cancel₀ _ (by positivity)]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    push_cast
+    field_simp
   rw [hsum, ← brokenMoorePath_const (isPathInterpolation_geodesicInterpolation hr) (n + 1)
     (mk_self_mem_setOf_dist_lt hr x)]
   refine brokenMoorePath_congr _ _ _ (closedSample_constOfLength_toFreeLoop x L (n + 1))
@@ -476,7 +477,7 @@ theorem sampleBrokenGeodesicLoopHomotopy_constOfLength (s : unitInterval) :
     sampleBrokenGeodesicLoopHomotopy hr n (s, ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
         constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩) =
       (MooreLoopSpace.constOfLength x ((min 1 (2 * (1 - (s : ℝ)))).toNNReal * L)).toFreeLoop := by
-  rw [sampleBrokenGeodesicLoopHomotopy, ContinuousMap.Homotopy.trans_apply]
+  rw [sampleBrokenGeodesicLoopHomotopy_eq_trans, ContinuousMap.Homotopy.trans_apply]
   split_ifs with h
   · rw [MooreFreeLoopSpace.arcStraightening_apply,
       MooreFreeLoopSpace.arcStraighteningMap_constOfLength _ _ (mk_self_mem_setOf_dist_lt hr x),
