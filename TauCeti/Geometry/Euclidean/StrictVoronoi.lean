@@ -1,0 +1,170 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Euclidean.Circumcenter
+
+/-!
+# Strict Voronoi cells of equidistant centres
+
+Pairwise equidistant centres with nonzero separation are affinely independent, and a finite
+nonempty family of such centres has a circumcentre. For centres on a common sphere, each strict
+Voronoi cell is a convex
+intersection of open half-spaces through the circumcentre. Positive scaling of the centres
+about it leaves each cell unchanged.
+
+## References
+
+* E. Milman, J. Neeman, *The Gaussian double-bubble and multi-bubble conjectures*,
+  Ann. of Math. (2022), definition of simplicial clusters in §1.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- A family with a common nonzero distance between distinct members is affinely independent. -/
+theorem affineIndependent_of_pairwise_norm_sub_eq {ι : Type*}
+    {p : ι → E} {r : ℝ} (hr : r ≠ 0)
+    (hp : Pairwise fun i j ↦ ‖p i - p j‖ = r) : AffineIndependent ℝ p := by
+  classical
+  rw [affineIndependent_iff]
+  intro s w hw hsum i hiS
+  have hi (i : ι) :
+      ∑ j ∈ s, w j * ‖p j - p i‖ ^ 2 = ∑ j ∈ s, w j * ‖p j‖ ^ 2 := by
+    simp_rw [norm_sub_sq_real, mul_add, mul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, ← Finset.sum_mul, hw, zero_mul, add_zero]
+    have hinner : ∑ j ∈ s, w j * ⟪p j, p i⟫ = 0 := by
+      simp_rw [← real_inner_smul_left, ← sum_inner, hsum, inner_zero_left]
+    have hzero : ∑ j ∈ s, w j * (2 * ⟪p j, p i⟫) = 0 := by
+      calc
+        _ = 2 * ∑ j ∈ s, w j * ⟪p j, p i⟫ := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl (fun j _ ↦ by ring)
+        _ = 0 := by rw [hinner, mul_zero]
+    rw [hzero, sub_zero]
+  have hj (i : ι) (hi : i ∈ s) : ∑ j ∈ s, w j * ‖p j - p i‖ ^ 2 = -(w i) * r ^ 2 := by
+    have he : (∑ j ∈ s.erase i, w j) = -(w i) := by
+      have h := Finset.sum_erase_add (s := s) w hi
+      linarith
+    rw [← Finset.sum_erase_add _ _ hi, sub_self, norm_zero, zero_pow (by decide),
+      mul_zero, add_zero, ← he, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j hj ↦ by rw [hp (Finset.ne_of_mem_erase hj)]
+  have hall (j : ι) (hjS : j ∈ s) : w j = w i := by
+    have h : -(w j) * r ^ 2 = -(w i) * r ^ 2 := (hj j hjS).symm.trans
+      ((hi j).trans ((hi i).symm.trans (hj i hiS)))
+    exact neg_injective ((mul_right_cancel₀ (pow_ne_zero 2 hr)) h)
+  have hcard : (s.card : ℝ) ≠ 0 := (Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨i, hiS⟩)).ne'
+  have hz : (s.card : ℝ) * w i = 0 := by
+    rw [← nsmul_eq_mul, ← Finset.sum_const, ← hw]
+    exact Finset.sum_congr rfl fun j hjS ↦ (hall j hjS).symm
+  exact (mul_eq_zero.mp hz).resolve_left hcard
+
+/-- Relative to an equidistant centre, the strict Voronoi comparison is a strict affine
+half-space. -/
+theorem norm_sub_lt_norm_sub_iff_inner_sub_lt_zero {x p q c : E}
+    (h : ‖p - c‖ = ‖q - c‖) :
+    ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫ < 0 := by
+  have hp : x - p = (x - c) - (p - c) := by abel
+  have hq : x - q = (x - c) - (q - c) := by abel
+  have hqp : q - p = (q - c) - (p - c) := by abel
+  have hin : ⟪x - c, q - p⟫ = ⟪x - c, q - c⟫ - ⟪x - c, p - c⟫ := by
+    rw [hqp]
+    exact inner_sub_right ..
+  rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), hp, hq,
+    norm_sub_sq_real (x - c) (p - c), norm_sub_sq_real (x - c) (q - c), h, hin]
+  constructor <;> intro h <;> linarith
+
+/-- The open Voronoi cell consists of the points strictly closer to the selected centre
+than to every other centre. -/
+def strictVoronoiCell {ι : Type*} (p : ι → E) (i : ι) : Set E :=
+  {x | ∀ j, j ≠ i → ‖x - p i‖ < ‖x - p j‖}
+
+omit [InnerProductSpace ℝ E] in
+@[simp]
+theorem mem_strictVoronoiCell {ι : Type*} {p : ι → E} {i : ι} {x : E} :
+    x ∈ strictVoronoiCell p i ↔ ∀ j, j ≠ i → ‖x - p i‖ < ‖x - p j‖ :=
+  Iff.rfl
+
+/-- A finite equidistant centre family has a circumcentre equidistant from its centres. -/
+theorem exists_norm_sub_eq_of_pairwise_norm_sub_eq {n : ℕ}
+    {p : Fin (n + 1) → E} {d : ℝ} (hd : d ≠ 0)
+    (hp : Pairwise fun i j ↦ ‖p i - p j‖ = d) :
+    ∃ c : E, ∃ r : ℝ, ∀ i, ‖p i - c‖ = r := by
+  let s : Affine.Simplex ℝ E n := ⟨p, affineIndependent_of_pairwise_norm_sub_eq hd hp⟩
+  exact ⟨s.circumcenter, s.circumradius, fun i ↦
+    (dist_eq_norm (p i) s.circumcenter).symm.trans (s.dist_circumcenter_eq_circumradius i)⟩
+
+/-- When the centres lie on a common sphere, each open Voronoi cell is an intersection
+of strict half-spaces through the circumcentre. -/
+theorem strictVoronoiCell_eq_iInter {ι : Type*} (p : ι → E) (i : ι)
+    {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) :
+    strictVoronoiCell p i = ⋂ j : {j : ι // j ≠ i},
+      {x | ⟪x - c, p j - p i⟫ < 0} := by
+  ext x
+  simp only [mem_strictVoronoiCell, mem_iInter, mem_ofPred_eq, Subtype.forall]
+  exact forall_congr' fun j ↦ forall_congr' fun _ ↦
+    norm_sub_lt_norm_sub_iff_inner_sub_lt_zero ((h i).trans (h j).symm)
+
+/-- Positive homotheties of the centres about their circumcentre preserve each open
+Voronoi cell. -/
+theorem strictVoronoiCell_homothety {ι : Type*} (p : ι → E) (i : ι) {c : E} {r t : ℝ}
+    (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
+    strictVoronoiCell (fun j ↦ c + t • (p j - c)) i = strictVoronoiCell p i := by
+  have hsub (j : ι) : c + t • (p j - c) - c = t • (p j - c) := by abel
+  have h' (j : ι) : ‖c + t • (p j - c) - c‖ = t * r := by
+    rw [hsub, norm_smul, Real.norm_of_nonneg ht.le, h]
+  rw [strictVoronoiCell_eq_iInter _ _ h', strictVoronoiCell_eq_iInter _ _ h]
+  congr 1
+  funext j
+  ext x
+  have hdiff : c + t • (p j.val - c) - (c + t • (p i - c)) = t • (p j.val - p i) := by
+    module
+  rw [mem_ofPred_eq, mem_ofPred_eq, hdiff, real_inner_smul_right]
+  exact ⟨fun hneg ↦ neg_of_mul_neg_right hneg ht.le, mul_neg_of_pos_of_neg ht⟩
+
+omit [InnerProductSpace ℝ E] in
+/-- For finitely many centres, the strict Voronoi cells are open. -/
+theorem isOpen_strictVoronoiCell {ι : Type*} [Finite ι] (p : ι → E) (i : ι) :
+    IsOpen (strictVoronoiCell p i) := by
+  have he : strictVoronoiCell p i = ⋂ j : {j : ι // j ≠ i},
+      {x | ‖x - p i‖ < ‖x - p j.val‖} := by
+    ext x
+    simp [Subtype.forall]
+  rw [he]
+  exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (by fun_prop) (by fun_prop)
+
+/-- If all centres are at a common distance from `c`, every open Voronoi cell is convex. -/
+theorem convex_strictVoronoiCell {ι : Type*} (p : ι → E) (i : ι)
+    {c : E} {r : ℝ} (h : ∀ j, ‖p j - c‖ = r) : Convex ℝ (strictVoronoiCell p i) := by
+  rw [strictVoronoiCell_eq_iInter p i h]
+  refine convex_iInter fun j ↦ ?_
+  have he : {x | ⟪x - c, p j.val - p i⟫ < 0} =
+      {x | ⟪x, p j.val - p i⟫ < ⟪c, p j.val - p i⟫} := by
+    ext x
+    simp only [mem_ofPred_eq, inner_sub_left, sub_neg]
+  rw [he]
+  exact convex_halfSpace_lt (f := fun x ↦ ⟪x, p j.val - p i⟫)
+    ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
+
+/-- The cell is a cone from its circumcentre: moving along a ray by a positive factor
+does not change cell membership. -/
+theorem homothety_mem_strictVoronoiCell_iff {ι : Type*} (p : ι → E) (i : ι)
+    {c x : E} {r t : ℝ} (h : ∀ j, ‖p j - c‖ = r) (ht : 0 < t) :
+    c + t • (x - c) ∈ strictVoronoiCell p i ↔ x ∈ strictVoronoiCell p i := by
+  rw [strictVoronoiCell_eq_iInter p i h]
+  simp only [mem_iInter, mem_ofPred_eq, add_sub_cancel_left, real_inner_smul_left]
+  exact forall_congr' fun _ ↦
+    ⟨fun hneg ↦ neg_of_mul_neg_right hneg ht.le, mul_neg_of_pos_of_neg ht⟩
+
+end TauCeti
