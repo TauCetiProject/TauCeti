@@ -178,7 +178,6 @@ theorem UniformlyEllipticOn.exists_sum_norm_le_of_system [DecidableEq ι]
     (sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun β ↦ ‖u β‖)).trans
       (mul_le_mul_of_nonneg_right (by simp) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
   have hqS : q * S ^ 2 ≤ lam / 2 * ∑ β, ‖u β‖ ^ 2 := by
-    have hn : (0 : ℝ) < Fintype.card κ + 1 := by positivity
     calc q * S ^ 2 ≤ q * ((Fintype.card κ + 1) * ∑ β, ‖u β‖ ^ 2) := by gcongr
       _ = lam / 2 * ∑ β, ‖u β‖ ^ 2 := by simp only [q]; field_simp
   refine le_mul_of_mul_sq_le hq (by positivity) hM0 (_root_.add_nonneg hT0 hF0) ?_
@@ -342,7 +341,6 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
   obtain ⟨g, hg, hgle⟩ := exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β
   obtain ⟨w, hw, hwle⟩ := hC (hu0 β) hg
   refine ⟨w, hw, ?_⟩
-  have hS : 0 ≤ ∑ α, ‖u α‖ := Finset.sum_nonneg fun α _ ↦ norm_nonneg _
   have hM := sum_norm_lowerOrderL_mul_le hb hc u β
   have huβ : ‖u β‖ ≤ ∑ α, ‖u α‖ :=
     Finset.single_le_sum (fun α _ ↦ norm_nonneg (u α)) (Finset.mem_univ β)
@@ -398,7 +396,6 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contD
   refine ⟨w, hw, ?_⟩
   have hS := hC₂ hu0 hu
   have hT0 : 0 ≤ ∑ α, ‖W1p.value (u α)‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hF0 : 0 ≤ ∑ α, ‖f α‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hfβ : ‖f β‖ ≤ ∑ α, ‖f α‖ :=
     Finset.single_le_sum (fun α _ ↦ norm_nonneg (f α)) (Finset.mem_univ β)
   calc ‖w‖ ≤ C₁ * (∑ α, ‖u α‖ + ‖f β‖) := hwle
