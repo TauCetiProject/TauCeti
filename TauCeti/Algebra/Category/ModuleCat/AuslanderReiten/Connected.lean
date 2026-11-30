@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Quiver.ConnectedComponent
 public import Mathlib.RingTheory.Length
-public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Quiver
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ValuedQuiver
 public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
-public import TauCeti.CategoryTheory.Preadditive.Radical.IrreducibleMorphismQuiver.Valued
 public import TauCeti.RingTheory.CentralIdempotent
 import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Irreducible
 import TauCeti.Algebra.Category.FGModuleCat.RepresentationFinite
@@ -24,7 +23,8 @@ quiver is the valued quiver of
 `TauCeti.IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat A ↦ Module.Finite A M`: the
 vertices are the isomorphism classes of finitely generated indecomposable `A`-modules, and there
 is an arrow between two classes exactly when the modules admit an irreducible morphism
-(`ModuleCat.nonempty_hom_valuedQuiver_of_iff`).
+(`ModuleCat.nonempty_hom_valuedQuiver_of_iff`, in
+`TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ValuedQuiver`).
 
 A weakly connected component of this quiver corresponds to a class of finitely generated
 indecomposable modules closed under isomorphism and under irreducible morphisms in both
@@ -54,22 +54,6 @@ universe u v w
 
 variable (R : Type u) {A : Type v} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
   [Module.Finite R A]
-
-/-- In the valued Auslander–Reiten quiver of an Artin algebra, an arrow between the classes of two
-finitely generated indecomposable modules exists exactly when there is an irreducible morphism
-between the modules. -/
-theorem nonempty_hom_valuedQuiver_of_iff {M N : ModuleCat.{w} A} (hM : Module.Finite A M)
-    (hiM : Indecomposable M) (hN : Module.Finite A N) (hiN : Indecomposable N) :
-    Nonempty ((ValuedQuiver.of (IrreducibleMorphismQuiver.of R hM hiM) : ValuedQuiver
-        (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M)) ⟶
-        ValuedQuiver.of (IrreducibleMorphismQuiver.of R hN hiN)) ↔
-      ∃ f : M ⟶ N, IsIrreducibleMorphism f := by
-  rw [ValuedQuiver.nonempty_hom_iff, IrreducibleMorphismQuiver.isSome_valuationMatrix_iff]
-  let P : ObjectProperty (ModuleCat.{w} A) := fun M ↦ Module.Finite A M
-  let eM := IrreducibleMorphismQuiver.representativeIso R (P := P) hM hiM
-  let eN := IrreducibleMorphismQuiver.representativeIso R (P := P) hN hiN
-  exact ⟨fun ⟨f, hf⟩ ↦ ⟨_, (hf.iso_comp eM.inv).comp_iso eN.hom⟩,
-    fun ⟨f, hf⟩ ↦ ⟨_, (hf.iso_comp eM.hom).comp_iso eN.inv⟩⟩
 
 variable [Small.{w} A]
 

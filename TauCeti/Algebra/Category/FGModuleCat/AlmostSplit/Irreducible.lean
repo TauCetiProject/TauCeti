@@ -48,14 +48,9 @@ universe u v w
 /-- A morphism of finitely generated modules that is irreducible as a morphism of modules is
 irreducible in `FGModuleCat A`. -/
 theorem isIrreducibleMorphism_of_hom {A : Type v} [Ring A] {X Y : FGModuleCat.{w} A} {f : X ⟶ Y}
-    (hf : IsIrreducibleMorphism f.hom) : IsIrreducibleMorphism f := by
-  let F : FGModuleCat.{w} A ⥤ ModuleCat.{w} A := ObjectProperty.ι _
-  refine isIrreducibleMorphism_iff.mpr ⟨fun _ ↦ hf.not_isSplitMono
-    (inferInstance : IsSplitMono (F.map f)), fun _ ↦ hf.not_isSplitEpi
-    (inferInstance : IsSplitEpi (F.map f)), fun Z g h hgh ↦ ?_⟩
-  rcases hf.factors (F.map g) (F.map h) (by rw [← F.map_comp, hgh]; rfl) with hg | hh
-  · exact Or.inl (IsSplitMono.mk' ⟨F.preimage (retraction (F.map g)), F.map_injective (by simp)⟩)
-  · exact Or.inr ((F.isSplitEpi_iff h).mp hh)
+    (hf : IsIrreducibleMorphism f.hom) : IsIrreducibleMorphism f :=
+  -- The inclusion `ObjectProperty.ι` acts on morphisms by `hom`.
+  IsIrreducibleMorphism.of_map (ObjectProperty.ι _) hf
 
 variable (R : Type u) {A : Type v} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
   [Module.Finite R A] [Small.{w} A]
@@ -69,8 +64,7 @@ theorem isIrreducibleMorphism_hom {X Y : FGModuleCat.{w} A} (hX : Indecomposable
     IsIrreducibleMorphism f.hom := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   let F : FGModuleCat.{w} A ⥤ ModuleCat.{w} A := ObjectProperty.ι _
-  have hsm : ¬ IsSplitMono (F.map f) := fun _ ↦ hf.not_isSplitMono
-    (IsSplitMono.mk' ⟨F.preimage (retraction (F.map f)), F.map_injective (by simp)⟩)
+  have hsm : ¬ IsSplitMono (F.map f) := fun h ↦ hf.not_isSplitMono ((F.isSplitMono_iff f).mp h)
   have hse : ¬ IsSplitEpi (F.map f) := fun h ↦ hf.not_isSplitEpi ((F.isSplitEpi_iff f).mp h)
   by_cases hp : Projective Y.obj
   · have hi : ¬ Injective X.obj := fun hi ↦ by
