@@ -29,7 +29,8 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`.
   trajectory and a broken one
   (`exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`
   in `IsAdaptedPseudoGradient`), refining
-  `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`.
+  `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`. This first
+  break is unique (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseBrokenTrajectorySpaceComp_eq`).
 * Concatenation at any point `z` whose value is not a level is an embedding
   (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`): restricting a
   record to the levels above and below `f z` recovers its two factors. In particular, so are the
@@ -87,6 +88,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
   first break of a broken trajectory.
+* `eq_of_morseBrokenTrajectorySpaceComp_eq`: the first break is unique.
 * `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
   concatenation is an embedding.
 * `range_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the concatenations of pairs of
@@ -186,6 +188,28 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
   by_cases h : f z < c i
   · exact concatLevelRecords_of_lt _ _ _ h
   · exact concatLevelRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 h) (hc i z))
+
+/-- **The first break of a broken trajectory is unique.** For levels dense between the critical
+values, if the concatenation at `z` of an unbroken trajectory `a` and a broken one `b` is the
+concatenation at `z'` of an unbroken trajectory `a'` and a broken one `b'`, then `z = z'`, and so
+`a = a'` and `b = b'` by injectivity of the composition maps. -/
+theorem eq_of_morseBrokenTrajectorySpaceComp_eq
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    {x z z' y : criticalPoints 𝓘(ℝ, E) f} {a : hX.morseBrokenTrajectorySpace c x z}
+    {b : hX.morseBrokenTrajectorySpace c z y} {a' : hX.morseBrokenTrajectorySpace c x z'}
+    {b' : hX.morseBrokenTrajectorySpace c z' y}
+    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z)
+    (ha' : a' ∉ hX.morseBrokenTrajectorySpaceBoundary c x z')
+    (h : hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) =
+      hX.morseBrokenTrajectorySpaceComp hc x z' y (a', b')) : z = z' := by
+  by_contra hzz'
+  -- The concatenation at the critical point of smaller value starts with an unbroken trajectory,
+  -- so it misses the face of the other.
+  rcases le_or_gt (f z) (f z') with hle | hlt
+  · exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ
+      hc hdense (Ne.symm hzz') hle) ⟨(a', b'), rfl⟩ ⟨(a, b), ⟨ha, mem_univ _⟩, h⟩
+  · exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ
+      hc hdense hzz' hlt.le) ⟨(a, b), rfl⟩ ⟨(a', b'), ⟨ha', mem_univ _⟩, h.symm⟩
 
 /-! ### Concatenation is an embedding -/
 
