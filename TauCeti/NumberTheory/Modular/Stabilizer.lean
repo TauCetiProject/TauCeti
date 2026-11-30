@@ -424,11 +424,7 @@ theorem cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit
   | h p =>
     rw [cardStabilizerOnOrbit_mk, ellipticOrderOnSubgroupOrbit_mk,
       ← card_stabilizer_eq_card_center_mul_card_stabilizer_psl]
-    -- `Γ` and its image in `GL(2, ℝ)` act on `ℍ` through the same Möbius transformations, by
-    -- definition of the action of `SL(2, ℤ)` on `ℍ` (`ModularGroup.sl_moeb` is `rfl`)
-    exact card_stabilizer_congr
-      (Γ.equivMapOfInjective _ Matrix.SpecialLinearGroup.mapGL_injective) (f := id) p
-      (fun _ ↦ rfl) fun _ h ↦ h
+    exact Γ.card_stabilizer_mapGL p
 
 /-- **The effective-orbit stabiliser order equals `ellipticOrderOnSubgroupOrbit`**: transporting a
 `Γ`-orbit of `ℍ` along `Γ.subgroupOrbitEquivEffectiveOrbit` preserves the effective stabiliser

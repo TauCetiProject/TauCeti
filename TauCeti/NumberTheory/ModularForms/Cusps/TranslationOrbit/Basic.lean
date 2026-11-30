@@ -55,6 +55,32 @@ theorem CuspTranslationOrbit.induction_on {P : CuspTranslationOrbit 𝒢 → Pro
   obtain ⟨γ, hγ⟩ := x.property
   exact (show x = (mapGL ℝ).rangeRestrict γ from Subtype.ext hγ.symm) ▸ h γ
 
+/-- Lift a function on `SL(2, ℤ)` that is constant on cusp translation orbits of `𝒢` to
+`CuspTranslationOrbit 𝒢`. -/
+def CuspTranslationOrbit.lift {α : Sort*} (f : SL(2, ℤ) → α)
+    (hf : ∀ γ₁ γ₂ : SL(2, ℤ),
+      (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₁)⟧ : CuspTranslationOrbit 𝒢) =
+        ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₂)⟧ → f γ₁ = f γ₂) :
+    CuspTranslationOrbit 𝒢 → α :=
+  let e := MonoidHom.ofInjective (mapGL_injective (S := ℝ))
+  have hlift {x y : 𝒮ℒ}
+      (h : (⟦QuotientGroup.mk x⟧ : CuspTranslationOrbit 𝒢) = ⟦QuotientGroup.mk y⟧) :
+      f (e.symm x) = f (e.symm y) := by
+    rw [← e.apply_symm_apply x, ← e.apply_symm_apply y] at h; exact hf _ _ h
+  Quotient.lift (Quotient.lift (fun x : 𝒮ℒ ↦ f (e.symm x))
+      fun _ _ h ↦ hlift (congrArg Quotient.mk'' (Quotient.sound h)))
+    fun q₁ q₂ h ↦ Quotient.inductionOn₂ q₁ q₂ (fun _ _ h ↦ hlift (Quotient.sound h)) h
+
+/-- Evaluating `CuspTranslationOrbit.lift` on the orbit of an integral representative `γ`
+recovers `f γ`. -/
+@[simp] theorem CuspTranslationOrbit.lift_mk {α : Sort*} (f : SL(2, ℤ) → α)
+    (hf : ∀ γ₁ γ₂ : SL(2, ℤ),
+      (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₁)⟧ : CuspTranslationOrbit 𝒢) =
+        ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₂)⟧ → f γ₁ = f γ₂) (γ : SL(2, ℤ)) :
+    CuspTranslationOrbit.lift f hf
+        (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ)⟧ : CuspTranslationOrbit 𝒢) = f γ :=
+  congrArg f ((MonoidHom.ofInjective (mapGL_injective (S := ℝ))).symm_apply_apply γ)
+
 private lemma coe_inv_TSL_zpow_mul (j : ℤ) (α δ : SL(2, ℤ)) :
     (((TSL ^ j * (mapGL ℝ).rangeRestrict α)⁻¹ * (mapGL ℝ).rangeRestrict δ : 𝒮ℒ) : GL (Fin 2) ℝ) =
       mapGL ℝ ((ModularGroup.T ^ j * α)⁻¹ * δ) := by
@@ -88,8 +114,7 @@ noncomputable def cuspTranslationOrbitWidth (c : CuspTranslationOrbit 𝒢) : �
 
 /-- Unfolding `cuspTranslationOrbitWidth` across module boundaries. -/
 lemma cuspTranslationOrbitWidth_def (c : CuspTranslationOrbit 𝒢) :
-    cuspTranslationOrbitWidth c = minimalPeriod (TSL • ·) c.out :=
-  (rfl)
+    cuspTranslationOrbitWidth c = minimalPeriod (TSL • ·) c.out := (rfl)
 
 /-- The width of a cusp translation orbit is the period of the `T`-action at any representative
 coset. -/
@@ -226,6 +251,24 @@ def CuspTranslationOrbit.mapOfLE {𝒢₁ 𝒢₂ : Subgroup (GL (Fin 2) ℝ)} (
     CuspTranslationOrbit.mapOfLE h (⟦q⟧ : CuspTranslationOrbit 𝒢₁) =
       ⟦Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h) q⟧ := Quotient.map'_mk'' _ _ q
 
+/-- `CuspTranslationOrbit.mapOfLE` along reflexivity is the identity. -/
+@[simp] theorem CuspTranslationOrbit.mapOfLE_refl (h : 𝒢 ≤ 𝒢) (c : CuspTranslationOrbit 𝒢) :
+    CuspTranslationOrbit.mapOfLE h c = c := by
+  induction c using CuspTranslationOrbit.induction_on with | h γ => simp
+
+/-- `CuspTranslationOrbit.mapOfLE` is functorial under subgroup inclusion. -/
+@[simp] theorem CuspTranslationOrbit.mapOfLE_mapOfLE {𝒢₁ 𝒢₂ 𝒢₃ : Subgroup (GL (Fin 2) ℝ)}
+    (h₁₂ : 𝒢₁ ≤ 𝒢₂) (h₂₃ : 𝒢₂ ≤ 𝒢₃) (c : CuspTranslationOrbit 𝒢₁) :
+    CuspTranslationOrbit.mapOfLE h₂₃ (CuspTranslationOrbit.mapOfLE h₁₂ c) =
+      CuspTranslationOrbit.mapOfLE (h₁₂.trans h₂₃) c := by
+  induction c using CuspTranslationOrbit.induction_on with | h γ => simp
+
+/-- `CuspTranslationOrbit.mapOfLE` is surjective. -/
+theorem CuspTranslationOrbit.mapOfLE_surjective {𝒢₁ 𝒢₂ : Subgroup (GL (Fin 2) ℝ)} (h : 𝒢₁ ≤ 𝒢₂) :
+    Function.Surjective (CuspTranslationOrbit.mapOfLE h) := fun c ↦ by
+  induction c using CuspTranslationOrbit.induction_on with | h γ =>
+    exact ⟨⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ)⟧, by simp⟩
+
 section Translate
 
 open Filter _root_.SlashInvariantForm
@@ -237,8 +280,7 @@ lemma quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮�
     quotientFunc f (TSL ^ j • q) τ = quotientFunc f q ((-j : ℝ) +ᵥ τ) := by
   have hmem : ((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ) ∈ 𝒮ℒ := (TSL ^ (-j) : 𝒮ℒ).property
   have hinv : (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ)⁻¹ = TSL ^ j := by
-    rw [show (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ) = TSL ^ (-j) from rfl,
-      ← _root_.zpow_neg, neg_neg]
+    rw [Subtype.coe_eta, ← _root_.zpow_neg, neg_neg]
   rw [← hinv, ← quotientFunc_smul f hmem q, coe_TSL_zpow, ← _root_.ModularForm.SL_slash,
     slash_T_zpow_apply]; norm_num
 

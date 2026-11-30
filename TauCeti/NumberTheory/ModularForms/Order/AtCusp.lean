@@ -336,17 +336,6 @@ open scoped MatrixGroups
 
 variable {k : ℤ} {M : GL (Fin 2) ℝ} {t : SL(2, ℝ)}
 
-private lemma analyticOrderAt_const_mul_comp_const_mul {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0)
-    {c ζ : ℂ} (hc : c ≠ 0) (hζ : ζ ≠ 0) :
-    analyticOrderAt (fun q : ℂ ↦ c * g (ζ * q)) 0 = analyticOrderAt g 0 := by
-  have hmul : AnalyticAt ℂ (fun q : ℂ ↦ ζ * q) 0 := analyticAt_const.mul analyticAt_id
-  have hderiv : deriv (fun q : ℂ ↦ ζ * q) 0 ≠ 0 := by
-    rw [((hasDerivAt_id' (0 : ℂ)).const_mul ζ).deriv, mul_one]
-    exact hζ
-  change analyticOrderAt (fun q : ℂ ↦ c * (g ∘ fun q : ℂ ↦ ζ * q) q) 0 = analyticOrderAt g 0
-  rw [analyticOrderAt_fun_const_mul (hg.comp_of_eq hmul (mul_zero ζ)) c, ite_eq_right hc,
-    analyticOrderAt_comp_of_deriv_ne_zero hmul hderiv, mul_zero]
-
 /-- **Upper-triangular `GL(2, ℝ)` scaling invariance of `qExpansionOrderAtCusp`**: for `h > 0`,
 `M ∈ GL(2, ℝ)` upper triangular with `det M > 0`, `g ∘ ofComplex` `h`-periodic, and
 `cuspFunction h g` analytic at `0`, slashing by `M` preserves `qExpansionOrderAtCusp` at the

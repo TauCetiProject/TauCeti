@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Order.CuspOrbits
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.Orbits
 public import TauCeti.NumberTheory.ModularForms.Order.EffectiveOrbits
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
@@ -161,12 +161,10 @@ theorem orderOnCompactifiedQuotient_pos_iff {f : F} (hf : (⇑f : ℍ → ℂ) �
 theorem hasFiniteSupport_orderOnCompactifiedQuotient (f : F) :
     Function.HasFiniteSupport (orderOnCompactifiedQuotient (Γ := Γ) (k := k) f) := by
   let e := Subgroup.CompactifiedQuotient.equivSum (Γ.map sl2zToPSL2R)
-  have h1 : Function.HasFiniteSupport (fun P ↦ orderOnCompactifiedQuotient f (e.symm (.inl P))) :=
-    (hasFiniteSupport_orderOfVanishingOnEffectiveOrbit f).of_eq_zero_iff fun P ↦ by simp [e]
-  have h2 : Function.HasFiniteSupport (fun C ↦ orderOnCompactifiedQuotient f (e.symm (.inr C))) :=
-    by simpa [e] using hasFiniteSupport_orderAtCuspOrbit f
   have hg : Function.HasFiniteSupport (fun s ↦ orderOnCompactifiedQuotient f (e.symm s)) :=
-    TauCeti.hasFiniteSupport_sum_type h1 h2
+    TauCeti.hasFiniteSupport_sum_type
+      ((hasFiniteSupport_orderOfVanishingOnEffectiveOrbit f).of_eq_zero_iff fun P ↦ by simp [e])
+      (by simpa [Function.comp_def, e] using hasFiniteSupport_orderAtCuspOrbit f)
   exact (hg.preimage e.injective.injOn).subset fun x hx ↦ by
     simpa [Set.mem_preimage, Function.mem_support] using hx
 
@@ -183,14 +181,11 @@ theorem finsum_weightedOrderOnCompactifiedQuotient_eq_add (f : F) :
           weightedOrderOfVanishingOnEffectiveOrbit f P) +
         (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) := by
   let e := Subgroup.CompactifiedQuotient.equivSum (Γ.map sl2zToPSL2R)
-  have h1 : Function.HasFiniteSupport
-      (fun P ↦ weightedOrderOnCompactifiedQuotient f (e.symm (.inl P))) := by
-    simpa [e] using hasFiniteSupport_weightedOrderOfVanishingOnEffectiveOrbit f
-  have h2 : Function.HasFiniteSupport
-      (fun C ↦ weightedOrderOnCompactifiedQuotient f (e.symm (.inr C))) := by
-    simpa [e] using hasFiniteSupport_orderAtCuspOrbit f
-  rw [← finsum_comp_equiv e.symm,
-    TauCeti.finsum_sum_type (fun s ↦ weightedOrderOnCompactifiedQuotient f (e.symm s)) h1 h2]
+  rw [← finsum_comp_equiv e.symm, TauCeti.finsum_sum_type
+    (fun s ↦ weightedOrderOnCompactifiedQuotient f (e.symm s))
+    (by simpa [Function.comp_def, e] using
+      hasFiniteSupport_weightedOrderOfVanishingOnEffectiveOrbit f)
+    (by simpa [Function.comp_def, e] using hasFiniteSupport_orderAtCuspOrbit f)]
   simp [e]
 
 end FiniteIndex

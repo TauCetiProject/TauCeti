@@ -47,32 +47,6 @@ end TauCeti.ModularForm
 
 namespace Subgroup
 
-private noncomputable def liftCuspTranslationOrbit {𝒢 : Subgroup (GL (Fin 2) ℝ)} {α : Type*}
-    (f : SL(2, ℤ) → α)
-    (hf : ∀ γ₁ γ₂ : SL(2, ℤ),
-      (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₁)⟧ :
-          TauCeti.ModularForm.CuspTranslationOrbit 𝒢) =
-        ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₂)⟧ → f γ₁ = f γ₂) :
-    TauCeti.ModularForm.CuspTranslationOrbit 𝒢 → α :=
-  let e := MonoidHom.ofInjective (mapGL_injective (S := ℝ))
-  have hlift {x y : 𝒮ℒ}
-      (h : (⟦QuotientGroup.mk x⟧ : TauCeti.ModularForm.CuspTranslationOrbit 𝒢) =
-        ⟦QuotientGroup.mk y⟧) : f (e.symm x) = f (e.symm y) := by
-    rw [← e.apply_symm_apply x, ← e.apply_symm_apply y] at h; exact hf _ _ h
-  Quotient.lift (Quotient.lift (fun x : 𝒮ℒ ↦ f (e.symm x))
-      fun _ _ h ↦ hlift (congrArg Quotient.mk'' (Quotient.sound h)))
-    fun q₁ q₂ h ↦ Quotient.inductionOn₂ q₁ q₂ (fun _ _ h ↦ hlift (Quotient.sound h)) h
-
-private theorem liftCuspTranslationOrbit_mk {𝒢 : Subgroup (GL (Fin 2) ℝ)} {α : Type*}
-    (f : SL(2, ℤ) → α)
-    (hf : ∀ γ₁ γ₂ : SL(2, ℤ),
-      (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₁)⟧ :
-          TauCeti.ModularForm.CuspTranslationOrbit 𝒢) =
-        ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ₂)⟧ → f γ₁ = f γ₂) (γ : SL(2, ℤ)) :
-    liftCuspTranslationOrbit f hf (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ)⟧ :
-        TauCeti.ModularForm.CuspTranslationOrbit 𝒢) = f γ :=
-  congrArg f ((MonoidHom.ofInjective (mapGL_injective (S := ℝ))).symm_apply_apply γ)
-
 variable (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
 
 /-- **Projection from matrix cusp translation orbits to projective cusp orbits**, sending the
@@ -80,7 +54,7 @@ translation orbit of `γ ∈ SL(2, ℤ)` in `𝒮ℒ ⧸ Γ` to `Γ.cuspOrbitOfS
 noncomputable def cuspOrbitOfTranslationOrbit :
     TauCeti.ModularForm.CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ)) →
       (Γ.map sl2zToPSL2R).CuspOrbit :=
-  liftCuspTranslationOrbit (fun γ ↦ Γ.cuspOrbitOfSL2Z γ⁻¹) fun _ _ h ↦
+  TauCeti.ModularForm.CuspTranslationOrbit.lift (fun γ ↦ Γ.cuspOrbitOfSL2Z γ⁻¹) fun _ _ h ↦
     TauCeti.ModularForm.cuspOrbitOfSL2Z_inv_eq_of_cuspTranslationOrbit_mk_eq h
 
 /-- `cuspOrbitOfTranslationOrbit` sends the translation orbit of `γ` to `Γ.cuspOrbitOfSL2Z γ⁻¹`. -/
@@ -89,7 +63,7 @@ noncomputable def cuspOrbitOfTranslationOrbit :
         (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ)⟧ :
           TauCeti.ModularForm.CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ))) =
       Γ.cuspOrbitOfSL2Z γ⁻¹ :=
-  liftCuspTranslationOrbit_mk _ _ γ
+  TauCeti.ModularForm.CuspTranslationOrbit.lift_mk _ _ γ
 
 /-- Every projective cusp orbit is the image of a cusp translation orbit. -/
 theorem cuspOrbitOfTranslationOrbit_surjective :
@@ -131,17 +105,17 @@ noncomputable def cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit :
     TauCeti.ModularForm.CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)) ≃
       (Γ.map sl2zToPSL2R).CuspOrbit :=
   Equiv.ofBijective
-    (liftCuspTranslationOrbit (fun γ ↦ Γ.cuspOrbitOfSL2Z γ⁻¹)
+    (TauCeti.ModularForm.CuspTranslationOrbit.lift (fun γ ↦ Γ.cuspOrbitOfSL2Z γ⁻¹)
       fun γ₁ γ₂ h ↦ (Γ.cuspOrbitOfTranslationOrbit_adjoinNegOne_eq_iff γ₁ γ₂).mp h)
     ⟨fun c₁ c₂ hc ↦ by
       induction c₁ using TauCeti.ModularForm.CuspTranslationOrbit.induction_on with | h γ₁ =>
       induction c₂ using TauCeti.ModularForm.CuspTranslationOrbit.induction_on with | h γ₂ =>
-      simp only [liftCuspTranslationOrbit_mk] at hc
+      simp only [TauCeti.ModularForm.CuspTranslationOrbit.lift_mk] at hc
       exact (Γ.cuspOrbitOfTranslationOrbit_adjoinNegOne_eq_iff γ₁ γ₂).mpr hc,
     fun C ↦ by
       obtain ⟨γ, rfl⟩ := Γ.cuspOrbitOfSL2Z_surjective C
       exact ⟨⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹)⟧, by
-        rw [liftCuspTranslationOrbit_mk, inv_inv]⟩⟩
+        rw [TauCeti.ModularForm.CuspTranslationOrbit.lift_mk, inv_inv]⟩⟩
 
 /-- `cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit` sends `⟦mk γ⟧` to `Γ.cuspOrbitOfSL2Z γ⁻¹`. -/
 @[simp] theorem cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_mk (γ : SL(2, ℤ)) :
@@ -150,7 +124,8 @@ noncomputable def cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit :
           TauCeti.ModularForm.CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) =
       Γ.cuspOrbitOfSL2Z γ⁻¹ := by
   rw [cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit]
-  exact (congrFun (Equiv.coe_ofBijective _ _) _).trans (liftCuspTranslationOrbit_mk _ _ γ)
+  exact (congrFun (Equiv.coe_ofBijective _ _) _).trans
+    (TauCeti.ModularForm.CuspTranslationOrbit.lift_mk _ _ γ)
 
 /-- Composing `CuspTranslationOrbit.mapOfLE` for `Γ ≤ ±Γ` with
 `cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit` gives `cuspOrbitOfTranslationOrbit`. -/

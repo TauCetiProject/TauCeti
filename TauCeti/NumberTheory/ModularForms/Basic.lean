@@ -479,6 +479,13 @@ lemma translateₗ_apply [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val
     (f : ModularForm Γ k) :
     translateₗ g hg f = translate f g := (rfl)
 
+/-- Translating a nonzero modular form by `g ∈ GL(2, ℝ)` gives a nonzero modular form. -/
+theorem coe_translate_ne_zero {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k]
+    {f : F} (hf : (⇑f : ℍ → ℂ) ≠ 0) (g : GL (Fin 2) ℝ) :
+    (⇑(translate f g) : ℍ → ℂ) ≠ 0 := by
+  rw [coe_translate]
+  exact (SlashAction.slash_eq_zero_iff ..).not.mpr hf
+
 end ModularForm
 
 /-! ### Changing the invariance group

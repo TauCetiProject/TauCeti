@@ -199,8 +199,7 @@ theorem orderAtCuspOrbit_cuspOrbitOfSL2Z_pos_iff {f : F} (hf : (⇑f : ℍ → �
   have h2w : 0 < 2 * Γγ.widthInfty := mul_pos two_pos Γγ.widthInfty_pos
   have hper := Γγ.two_mul_widthInfty_mem_strictPeriods
   rw [orderAtCuspOrbit_cuspOrbitOfSL2Z, ← _root_.ModularForm.coe_translate f (mapGL ℝ γ),
-    orderAtCusp_pos_iff Γγ.widthInfty_pos hper (by
-      rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hf),
+    orderAtCusp_pos_iff Γγ.widthInfty_pos hper (_root_.ModularForm.coe_translate_ne_zero hf _),
     UpperHalfPlane.cuspFunction_apply_zero h2w
       (ModularFormClass.analyticAt_cuspFunction_zero fγ h2w hper)
       (SlashInvariantFormClass.periodic_comp_ofComplex fγ hper)]
@@ -273,7 +272,7 @@ theorem exists_orderAtCuspOrbit_eq_natCast_add_half_of_odd_of_not_isRegularCusp 
   rw [orderAtCuspOrbit_cuspOrbitOfSL2Z, ← _root_.ModularForm.coe_translate f (mapGL ℝ γ)]
   exact exists_orderAtCusp_eq_natCast_add_half_of_odd_of_not_isRegularAtInfty
     (_root_.ModularForm.translate f (mapGL ℝ γ))
-    (by rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hf)
+    (_root_.ModularForm.coe_translate_ne_zero hf _)
     hk (mt (Γ.isRegularCusp_cuspOrbitOfSL2Z γ).mpr hirr)
 
 end Modular
@@ -321,10 +320,8 @@ theorem orderAtCuspOrbit_eq_add_of_coe_eq_mul [Γ.FiniteIndex]
     ← _root_.ModularForm.coe_translate g (mapGL ℝ γ)]
   refine TauCeti.orderAtCusp_mul (ModularFormClass.analyticAt_cuspFunction_zero fγ h2w hper)
     (ModularFormClass.analyticAt_cuspFunction_zero gγ h2w hper)
-    (analyticOrderAt_cuspFunction_ne_top h2w hper ?_)
-    (analyticOrderAt_cuspFunction_ne_top h2w hper ?_)
-  · rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hf
-  · rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hg
+    (analyticOrderAt_cuspFunction_ne_top h2w hper (_root_.ModularForm.coe_translate_ne_zero hf _))
+    (analyticOrderAt_cuspFunction_ne_top h2w hper (_root_.ModularForm.coe_translate_ne_zero hg _))
 
 /-- **Additivity on products of nonzero modular forms at normalized cusp data**. -/
 theorem orderAtCuspDatum_eq_add_of_coe_eq_mul [Γ.FiniteIndex]

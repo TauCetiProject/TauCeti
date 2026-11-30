@@ -138,8 +138,7 @@ proof is independent of the source's.
   exactly when it contains `-I`.
 * `Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem` and
   `Matrix.SpecialLinearGroup.relIndex_withCenter_eq_two_of_neg_one_notMem`: when `-I ∉ Γ`,
-  `[SL₂(R) : Γ] = 2 · [SL₂(R) : ±Γ]`, alongside the `Subgroup` companion
-  `Subgroup.relIndex_withCenter_eq_one_or_two`.
+  `[SL₂(R) : Γ] = 2 · [SL₂(R) : ±Γ]`.
 * `Matrix.SpecialLinearGroup.disjoint_center_iff_neg_one_notMem`: the simp-normal form of the
   `= 1` case, `Disjoint (center _) Γ ↔ -I ∉ Γ`.
 * `Matrix.SpecialLinearGroup.card_center_subgroupOf_eq_two_iff` and
@@ -685,17 +684,6 @@ theorem relIndex_withCenter_eq_two_of_neg_one_notMem [NoZeroDivisors R]
   Subgroup.relIndex_withCenter_eq_two
     (mem_center_iff_eq_one_or_eq_neg_one.mpr (.inr rfl)) h
     fun _ hc ↦ mem_center_iff_eq_one_or_eq_neg_one.mp hc
-
-/-- Over a commutative ring `R` without zero divisors, the relative index `[±Γ : Γ]` of any
-subgroup `Γ ≤ SL₂(R)` is either `1` or `2`. -/
-theorem _root_.Subgroup.relIndex_withCenter_eq_one_or_two [NoZeroDivisors R]
-    (Γ : Subgroup (SpecialLinearGroup (Fin 2) R)) :
-    Γ.relIndex Γ.withCenter = 1 ∨ Γ.relIndex Γ.withCenter = 2 := by
-  by_cases h : (-1 : SpecialLinearGroup (Fin 2) R) ∈ Γ
-  · exact Or.inl (by
-      rw [Subgroup.withCenter_eq_self_iff.mpr (center_le_iff_neg_one_mem.mpr h),
-        Subgroup.relIndex_self])
-  · exact Or.inr (relIndex_withCenter_eq_two_of_neg_one_notMem h)
 
 /-- **The `±I` factor is `2` exactly when `-I ∈ Γ`.** The part of the centre that `Γ` contains is
 `{I}` or `{±I}` according to whether `Γ` contains `-I`, so the centre factor in the stabiliser

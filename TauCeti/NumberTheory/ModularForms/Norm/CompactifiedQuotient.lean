@@ -133,10 +133,10 @@ theorem sum_orderAtCuspTranslationOrbit_eq_relIndex_withCenter_mul (f : F) :
         ∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C := by
   classical
   let _ : Fintype (Γ.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
-  have hidx : Γ.relIndex Γ.adjoinNegOne = Γ.relIndex Γ.withCenter := by
-    rw [← Subgroup.withCenter_eq_adjoinNegOne]
-  rw [sum_orderAtCuspTranslationOrbit_eq_relIndex_mul_sum_geometricOrderAtCusp, hidx,
-    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit, finsum_eq_sum_of_fintype]
+  rw [sum_orderAtCuspTranslationOrbit_eq_relIndex_mul_sum_geometricOrderAtCusp,
+    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
+    finsum_eq_sum_of_fintype]
+  rw (occs := [1]) [← Subgroup.withCenter_eq_adjoinNegOne]
   simp [orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp]
 
 /-- **The projective valence formula on effective and cusp orbits**: for nonzero modular `f` of
@@ -149,11 +149,9 @@ theorem valence_formula_effectiveOrbit_add_cuspOrbit (f : F) (hf : (⇑f : ℍ �
       (k : ℚ) * Γ.projectiveIndex / 12 := by
   classical
   let _ : Fintype (Γ.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
-  conv_lhs =>
-    arg 1; rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit]
-  conv_lhs =>
-    arg 2; rw [← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
-      finsum_eq_sum_of_fintype]
+  rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit,
+    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit]
+  conv_lhs => arg 2; rw [finsum_eq_sum_of_fintype]
   simpa [weightedOrderOfVanishingOnEffectiveOrbit_def,
     orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp] using
     valence_formula_projective f hf
@@ -192,8 +190,7 @@ theorem
     (f : F) (hf : (⇑f : ℍ → ℂ) ≠ 0) (x : (Γ.map sl2zToPSL2R).CompactifiedQuotient) :
     12 * orderOnCompactifiedQuotient f x ≤
       (k : ℚ) * Γ.projectiveIndex * x.effectiveStabilizerOrder := by
-  have h :=
-    weightedOrderOnCompactifiedQuotient_le_weight_mul_projectiveIndex_div_twelve f hf x
+  have h := weightedOrderOnCompactifiedQuotient_le_weight_mul_projectiveIndex_div_twelve f hf x
   rw [weightedOrderOnCompactifiedQuotient_def] at h
   linarith [(div_le_iff₀ (by exact_mod_cast x.effectiveStabilizerOrder_pos)).mp h]
 

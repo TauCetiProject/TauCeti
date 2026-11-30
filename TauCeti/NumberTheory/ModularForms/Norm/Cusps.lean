@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.Norm.Valence
-public import TauCeti.NumberTheory.ModularForms.Order.CuspTranslationOrbits
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.TranslationOrbits
 import TauCeti.GroupTheory.GroupAction.Period
 
 /-!
@@ -37,7 +37,7 @@ identity are read for the full coset space, which is what makes them match.
 The **width** of an orbit (`cuspTranslationOrbitWidth`) and its finiteness and index-sum
 properties live in `TauCeti/NumberTheory/ModularForms/Cusps/TranslationOrbit/Basic.lean`; the
 cusp translation-orbit order `orderAtCuspTranslationOrbit` and its representative lemmas live in
-`TauCeti/NumberTheory/ModularForms/Order/CuspTranslationOrbits.lean`.
+`TauCeti/NumberTheory/ModularForms/Order/Cusp/TranslationOrbits.lean`.
 
 ## The mechanism
 
