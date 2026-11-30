@@ -305,11 +305,12 @@ theorem frameConleyZehnderIndex_trans [FiniteDimensional ℝ W] [FiniteDimension
     simp
 
 /-- **The index of a nondegenerate return map is an integer.** Let `χ` be a symplectic frame along
-`γ` carried at the end to its value at the start by a map `D : T_(γ 0) M → T_(γ 1) M`,
-`χ 1 = D ∘ χ 0`, as a frame along a path seamed by a map `f` is by the differential of `f`, and let
-`Φ` be a family of linear maps along `γ` preserving `σ` which starts at the identity and whose
-endpoint `Φ(1)` agrees with `D` on no nonzero vector, as the linearized flow along a nondegenerate
-seamed orbit does. Then the Conley–Zehnder index of `Φ` read in `χ` is an integer. -/
+`γ` carried from its value at the start to its value at the end by a map
+`D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0`, as a frame along a path seamed by a map `f` is by
+the differential of `f`, and let `Φ` be a family of linear maps along `γ` preserving `σ` which
+starts at the identity and whose endpoint `Φ(1)` agrees with `D` on no nonzero vector, as the
+linearized flow along a nondegenerate seamed orbit does. Then the Conley–Zehnder index of `Φ`
+read in `χ` is an integer. -/
 theorem exists_int_frameConleyZehnderIndex_eq_of_seam [FiniteDimensional ℝ W]
     (hχ : IsSymplecticFrame σ ω₀ γ χ) {D : TangentSpace I (γ 0) → TangentSpace I (γ 1)}
     (hχ₁ : ∀ v, χ 1 v = D (χ 0 v))
@@ -354,12 +355,12 @@ theorem exists_int_frameConleyZehnderIndex_eq [FiniteDimensional ℝ W]
     hΦ₀ hΦ₁
 
 /-- **The parity of the index in a seamed frame.** Let `χ` be a symplectic frame along a path `γ`
-in a manifold of dimension `2 n`, carried at the end to its value at the start by a map
-`D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0`, and let `Φ` be a continuous family of linear maps
-along `γ` preserving `σ`, starting at the identity, whose end value is `D ∘ P` for an endomorphism
-`P` of `T_(γ 0) M` without the eigenvalue `1`, such as the linearized flow along a nondegenerate
-seamed orbit, where `P` is its return map. Then the Conley–Zehnder index of `Φ` read in `χ` is an
-integer `k` with `(-1) ^ (n - k) = sign det (1 - P)`. -/
+in a manifold of dimension `2 n`, carried from its value at the start to its value at the end by
+a map `D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0`, and let `Φ` be a continuous family of linear
+maps along `γ` preserving `σ`, starting at the identity, whose end value is `D ∘ P` for an
+endomorphism `P` of `T_(γ 0) M` without the eigenvalue `1`, such as the linearized flow along a
+nondegenerate seamed orbit, where `P` is its return map. Then the Conley–Zehnder index of `Φ`
+read in `χ` is an integer `k` with `(-1) ^ (n - k) = sign det (1 - P)`. -/
 theorem exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq_of_seam [FiniteDimensional ℝ W]
     (hχ : IsSymplecticFrame σ ω₀ γ χ) {D : TangentSpace I (γ 0) → TangentSpace I (γ 1)}
     (hχ₁ : ∀ v, χ 1 v = D (χ 0 v))
@@ -420,8 +421,8 @@ theorem exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq [FiniteDimensiona
 
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
 /-- The change of frame `t ↦ χ(t)⁻¹ ∘ χ'(t)` between two frames along `γ`, possibly with different
-models, takes the same value at the two ends when both frames are carried at the end to their
-values at the start by the same map `D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0` and
+models, takes the same value at the two ends when both frames are carried from their values at the
+start to their values at the end by the same map `D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0` and
 `χ' 1 = D ∘ χ' 0`, as frames along a path seamed by a map `f` are by the differential of `f`: this
 is the loop condition of `TauCeti.SmoothTwoForm.transitionLoop`. -/
 theorem trans_symm_zero_eq_trans_symm_one_of_seam {χ' : ∀ t, W' ≃L[ℝ] TangentSpace I (γ t)}
