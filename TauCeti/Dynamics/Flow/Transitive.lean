@@ -114,4 +114,63 @@ theorem isTopologicallyTransitive_iff_exists_dense_orbit [SecondCountableTopolog
 
 end AddGroup
 
+section Forward
+
+variable [AddMonoid τ] [Preorder τ] [AddLeftMono τ] {ϕ : Flow τ X}
+
+/-- Transitivity of the nonnegative-time restriction is the open-set criterion for forward
+transitivity. -/
+theorem isTopologicallyTransitive_restrictNonneg_iff :
+    ϕ.restrictNonneg.IsTopologicallyTransitive ↔
+      ∀ ⦃U V : Set X⦄, IsOpen U → U.Nonempty → IsOpen V → V.Nonempty →
+        ∃ t : τ, 0 ≤ t ∧ (ϕ t '' U ∩ V).Nonempty := by
+  rw [isTopologicallyTransitive_iff]
+  constructor
+  · intro h U V hU hU₀ hV hV₀
+    obtain ⟨t, ht⟩ := h hU hU₀ hV hV₀
+    exact ⟨t, t.property, ht⟩
+  · intro h U V hU hU₀ hV hV₀
+    obtain ⟨t, ht, hUV⟩ := h hU hU₀ hV hV₀
+    exact ⟨⟨t, ht⟩, hUV⟩
+
+/-- Forward transitivity gives a dense forward orbit on a nonempty second-countable Baire
+space. The forward orbit is the orbit of the flow restricted to nonnegative times. -/
+theorem IsTopologicallyTransitive.exists_dense_forwardOrbit [SecondCountableTopology X]
+    [BaireSpace X] [Nonempty X] (h : ϕ.restrictNonneg.IsTopologicallyTransitive) :
+    ∃ x, Dense (ϕ.forwardOrbit x) :=
+  h.exists_dense_orbit
+
+end Forward
+
+section ForwardGroup
+
+variable [AddCommGroup τ] [Preorder τ] [AddLeftMono τ] {ϕ : Flow τ X}
+
+/-- A forward-transitive flow has an open-set transition above any prescribed time.
+The time-`T` homeomorphism takes the first open set to another nonempty open set. -/
+theorem IsTopologicallyTransitive.exists_ge_time_image_inter_nonempty
+    (h : ϕ.restrictNonneg.IsTopologicallyTransitive) (T : τ) {U V : Set X}
+    (hU : IsOpen U) (hU₀ : U.Nonempty) (hV : IsOpen V) (hV₀ : V.Nonempty) :
+    ∃ t : τ, T ≤ t ∧ (ϕ t '' U ∩ V).Nonempty := by
+  have hO : IsOpen (ϕ T '' U) := (ϕ.toHomeomorph T).isOpenMap _ hU
+  obtain ⟨t, ht, z, ⟨y, ⟨x, hx, rfl⟩, rfl⟩, hz⟩ :=
+    isTopologicallyTransitive_restrictNonneg_iff.1 h hO (hU₀.image _) hV hV₀
+  refine ⟨T + t, le_add_of_nonneg_right ht, ϕ t (ϕ T x), ⟨x, hx, ?_⟩, hz⟩
+  rw [add_comm, ϕ.map_add]
+
+/-- A dense forward orbit meets each nonempty open set at arbitrarily late times. -/
+theorem exists_ge_time_apply_mem_of_dense_forwardOrbit {x : X}
+    (hx : Dense (ϕ.forwardOrbit x)) (T : τ) {U : Set X}
+    (hU : IsOpen U) (hU₀ : U.Nonempty) :
+    ∃ t : τ, T ≤ t ∧ ϕ t x ∈ U := by
+  have hpre : ((ϕ T) ⁻¹' U).Nonempty := by
+    obtain ⟨y, hy⟩ := hU₀
+    exact ⟨ϕ (-T) y, by simpa using hy⟩
+  obtain ⟨z, hz, hzU⟩ := hx.exists_mem_open (hU.preimage (ϕ.continuous_toFun T)) hpre
+  rw [ϕ.forwardOrbit_eq_range_nonneg] at hz
+  obtain ⟨t, rfl⟩ := hz
+  exact ⟨T + t.val, le_add_of_nonneg_right t.property, by rwa [ϕ.map_add]⟩
+
+end ForwardGroup
+
 end Flow
