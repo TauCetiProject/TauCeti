@@ -252,11 +252,9 @@ theorem eventually_selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers
     [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K)]
     [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K)] :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite,
-      (adicCompletionAddChar K v).selfDualMeasure (v.adicCompletionIntegers K) = 1 := by
-  filter_upwards [FractionalIdeal.finite_factors
-    (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)] with v hv
-  rw [selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers, hv, Int.cast_zero, neg_zero,
-    zero_div, ENNReal.rpow_zero]
+      (adicCompletionAddChar K v).selfDualMeasure (v.adicCompletionIntegers K) = 1 :=
+  (eventually_selfDualMeasure_adicCompletionAddChar_eq K).mono fun v hv ↦ by
+    rw [hv.2, ← localAddHaar_def, coe_adicCompletionIntegers_eq_integer, localAddHaar_integer]
 
 open scoped NNReal in
 /-- **The self-dual measure of `ψ_v` as a multiple of `dx_v`.** The self-dual measure of `ψ_v` is

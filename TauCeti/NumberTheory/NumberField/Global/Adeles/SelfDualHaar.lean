@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocalAddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -179,23 +180,27 @@ theorem adeleSelfDualHaar_eq_smul :
   rw [adeleSelfDualHaar_def, finiteAdeleSelfDualHaar_eq_smul, ENNReal.smul_def,
     Measure.prod_smul_right, adeleHaar_def, ← ENNReal.smul_def]
 
+/-- The discriminant has the same norm in `ℤ` as in `ℝ`. -/
+private theorem nnnorm_discr_cast : ‖(discr K : ℝ)‖₊ = ‖discr K‖₊ :=
+  NNReal.eq (Int.norm_cast_real _)
+
 open scoped Classical in
 /-- `adeleSelfDualHaar` is the product of Lebesgue measure on the mixed space, transported to
-`K_∞`, with `2^{r₂} |d_K|^(-1/2) μ_f`; this is the form in which
-`measure_adeleFundamentalDomain_eq_one` computes the mass of `F × Ô`. -/
+`K_∞`, with the standard Haar measure `standardFiniteAdeleHaar` (`2^{r₂} |d_K|^(-1/2) μ_f`); this is
+the form in which `measure_adeleFundamentalDomain_eq_one` computes the mass of `F × Ô`. -/
 private theorem adeleSelfDualHaar_eq_prod_volume :
     adeleSelfDualHaar K =
       ((volume : Measure (mixedEmbedding.mixedSpace K)).map
-        (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).prod
-        (((2 : ℝ≥0∞) ^ InfinitePlace.nrComplexPlaces K *
-          ((NNReal.sqrt ‖discr K‖₊)⁻¹ : ℝ≥0)) • finiteAdeleHaar K) := by
+        (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).prod (standardFiniteAdeleHaar K) := by
   have he : ((InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm :
       mixedEmbedding.mixedSpace K → InfiniteAdeleRing K) =
       (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm :=
     funext (InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply K)
   rw [adeleSelfDualHaar_def, finiteAdeleSelfDualHaar_eq_smul, infiniteAdeleHaar_def, he,
-    ENNReal.smul_def, Measure.prod_smul_left, Measure.prod_smul_right, Measure.prod_smul_right,
-    smul_smul]
+    standardFiniteAdeleHaar_def, ← finiteAdeleHaar_def, ENNReal.smul_def, ENNReal.smul_def,
+    Measure.prod_smul_left, Measure.prod_smul_right, Measure.prod_smul_right, smul_smul,
+    volIntegralAdeles_def, div_eq_mul_inv, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat,
+    nnnorm_discr_cast]
 
 open scoped Classical in
 /-- **`K` has covolume one for the self-dual measure**: the fundamental domain `F × Ô` of `K` in
@@ -206,8 +211,8 @@ theorem adeleSelfDualHaar_adeleFundamentalDomain :
     adeleSelfDualHaar K (adeleFundamentalDomain K) = 1 := by
   rw [adeleSelfDualHaar_eq_prod_volume]
   refine measure_adeleFundamentalDomain_eq_one K _ ?_
-  rw [_root_.smul_apply, finiteAdeleHaar_integralAdeles, smul_eq_mul, mul_one, div_eq_mul_inv,
-    ENNReal.coe_inv (by simpa using discr_ne_zero K)]
+  rw [standardFiniteAdeleHaar_integralAdeles, volIntegralAdeles_def, nnnorm_discr_cast,
+    ENNReal.coe_div (by simpa using discr_ne_zero K), ENNReal.coe_pow, ENNReal.coe_ofNat]
 
 /-- **`𝔸_K / K` has volume one for the self-dual measure**: every null-measurable fundamental
 domain of `K` acting on `𝔸_K` by translation has self-dual measure one. -/
