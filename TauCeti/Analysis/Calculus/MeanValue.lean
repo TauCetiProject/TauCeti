@@ -1166,10 +1166,12 @@ namespace Convex
 /-- A derivative bound on a convex subset of a product bounds an increment by the sum of the
 two coordinate distances. -/
 theorem norm_image_sub_le_of_norm_fderivWithin_le_prod
-    {U S V : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {𝕜 U S V : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedSpace 𝕜 U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedSpace 𝕜 S]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
     {D : Set (U × S)} (hD : Convex ℝ D) {r : U × S → V}
-    (hr : DifferentiableOn ℝ r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin ℝ r D z‖ ≤ δ)
+    (hr : DifferentiableOn 𝕜 r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin 𝕜 r D z‖ ≤ δ)
     {x y : U × S} (hx : x ∈ D) (hy : y ∈ D) :
     ‖r x - r y‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖) := by
   have hδ := (norm_nonneg _).trans (hderiv x hx)
