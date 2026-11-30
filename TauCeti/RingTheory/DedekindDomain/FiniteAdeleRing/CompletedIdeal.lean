@@ -332,8 +332,7 @@ private theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
 
 open Topology in
 /-- **The adelic ideals form a basis of neighbourhoods of `0`.** Every neighbourhood of `0` in the
-finite adeles contains `t Ô` for some finite idele `t`, which can be taken to be the image of a
-nonzero element of `R`. -/
+finite adeles contains `t Ô` for some finite idele `t`. -/
 theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]} (hU : U ∈ 𝓝 0) :
     ∃ t : 𝔸ᶠ[R, K]ˣ, (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸ᶠ[R, K]) ⊆ U := by
   have hU' : Subtype.val ⁻¹' U ∈ 𝓝 (0 : integralAdeles R K) :=

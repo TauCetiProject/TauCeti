@@ -41,7 +41,8 @@ different, so the annihilator of the annihilator is `I Ô` again, and
 identities for character annihilators (`TauCeti.Analysis.Fourier.CharacterAnnihilator`) then show
 that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 `𝓕_f (𝓕_f g) (x) = |d_K| • g (-x)`. The self-dual measure for `ψ_f` is therefore
-`|d_K|^(-1/2) μ_f`, the product of the local self-dual measures `N(𝔇_v)^(-1/2) dx_v`.
+`|d_K|^(-1/2) μ_f`. By Tate's thesis (§2.2) this is the product of the local self-dual measures
+`N(𝔇_v)^(-1/2) dx_v`; that comparison is not formalized here.
 
 ## Main definitions
 

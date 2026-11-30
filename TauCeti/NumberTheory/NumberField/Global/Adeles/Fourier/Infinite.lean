@@ -150,10 +150,8 @@ theorem mixedSchwartzFourier_apply (φ : 𝓢(mixedSpace K, ℂ)) (y : mixedSpac
   have h := mixedFourier_toMixed K φ ((euclidean.toMixed K).symm (-traceToEuclidean K y))
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   rw [h]
-  -- Both sides are `c • 𝓕 (φ ∘ euclidean.toMixed K)` at the same point: `mixedSchwartzFourier`
-  -- unfolds through `compCLMOfContinuousLinearEquiv_apply` and the Schwartz-space Fourier
-  -- transform `fourierTransformCLM`, whose coercion is the Fourier transform of the function.
-  rfl
+  simp [mixedSchwartzFourier, fourierTransformCLM_apply, fourier_coe,
+    compCLMOfContinuousLinearEquiv_apply, Function.comp_def]
 
 open scoped Classical in
 /-- **The infinite adelic transform of a Schwartz function is `mixedSchwartzFourier`**: for `φ`
@@ -230,9 +228,8 @@ theorem mixedSchwartzFourier_mixedSchwartzFourier (φ : 𝓢(mixedSpace K, ℂ))
   have hcomp : (fun u ↦ mixedSchwartzFourier K φ (τ u)) = c • (𝓕 (ψ : _ → ℂ) ∘ A) := by
     ext u
     rw [hF]
-    -- `ψ` is `φ ∘ τ` (`compCLMOfContinuousLinearEquiv_apply`) and `A u` is
-    -- `τ.symm (-traceToEuclidean K (τ u))` by definition of `negTraceEuclidean`.
-    rfl
+    simp [ψ, A, τ, negTraceEuclidean, negTraceToEuclidean, compCLMOfContinuousLinearEquiv_apply,
+      Function.comp_def]
   have hinv : 𝓕 (𝓕 (ψ : _ → ℂ)) (τ.symm x) = ψ (-τ.symm x) := by
     have h := congrFun (ψ.continuous.fourierInv_fourier_eq ψ.integrable (𝓕 ψ).integrable)
       (-τ.symm x)
