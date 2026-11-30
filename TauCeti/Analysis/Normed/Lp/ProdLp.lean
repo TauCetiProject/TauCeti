@@ -37,6 +37,9 @@ map `x ↦ (f x, u x)` into `WithLp p (E × V)` is the sum of `f` and `u` follow
 of the two factors. The dimension of `WithLp p (M × M')` is the sum of the dimensions of the
 factors.
 
+Continuous linear maps on `WithLp p (α × β)` are determined by their restrictions to the two
+factors (`ContinuousLinearMap.withLpProd_ext`).
+
 Finally, it bundles the componentwise action of two continuous linear maps `f` and `g` on
 `WithLp p (α × β)` as a continuous linear map `f.withLpProdMap p g`, the continuous counterpart of
 Mathlib's `LinearIsometry.withLpProdMap`. For `p = 2` and inner product spaces this is the
@@ -70,6 +73,8 @@ linear maps is identified with the product of their sources.
 * `TauCeti.isBounded_range_toLp` — `Set.range (fun i ↦ WithLp.toLp p (f i, g i))` is bounded if
   and only if `Set.range f` and `Set.range g` are bounded.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
+* `ContinuousLinearMap.withLpProd_ext` — continuous linear maps on `WithLp p (α × β)` agreeing on
+  both factors are equal.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
 * `LinearMap.rank_withLpMap` — lifting a linear map to `WithLp` preserves its rank.
 * `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`.
@@ -334,6 +339,23 @@ theorem withLpProdMap_def (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
   (rfl)
 
 variable {p}
+
+/-- Two continuous linear maps on `WithLp p (α × β)` that agree on the inclusions of both factors
+are equal. -/
+theorem withLpProd_ext {γ : Type*} [TopologicalSpace γ] [AddCommMonoid γ] [Module 𝕜 γ]
+    {f g : WithLp p (α × β) →L[𝕜] γ}
+    (hl : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
+        inl 𝕜 α β =
+      g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L inl 𝕜 α β)
+    (hr : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
+        inr 𝕜 α β =
+      g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L inr 𝕜 α β) :
+    f = g := by
+  have h : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap =
+      g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap :=
+    prod_ext (by simpa only [comp_assoc] using hl) (by simpa only [comp_assoc] using hr)
+  ext x
+  simpa using congr($h (WithLp.prodContinuousLinearEquiv p 𝕜 α β x))
 
 @[simp]
 theorem withLpProdMap_apply (f : α →L[𝕜] α') (g : β →L[𝕜] β') (x : WithLp p (α × β)) :
