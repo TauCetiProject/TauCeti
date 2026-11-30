@@ -117,7 +117,7 @@ theorem norm_weakSetIntegral_le :
     ‖weakSetIntegral f ι hf A‖ ≤
       ‖scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y)‖ :=
   (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
-    (mul_le_of_le_one_left (norm_nonneg _) (L1.norm_setIntegralCLM_le A))
+    (mul_le_of_le_one_left (norm_nonneg _) (L1.norm_setIntegralCLM_le_one A))
 
 /-- The weak set integral over `A` only depends on the scalar tests up to almost-everywhere
 equality on `A`. -/

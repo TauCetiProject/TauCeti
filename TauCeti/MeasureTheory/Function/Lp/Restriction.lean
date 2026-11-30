@@ -40,7 +40,7 @@ finite-measure sets.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
   `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply` and the contraction
-  bound `MeasureTheory.L1.norm_setIntegralCLM_le`.
+  bound `MeasureTheory.L1.norm_setIntegralCLM_le_one`.
 * `MeasureTheory.Lp.integralPositiveLinearMap`: integration against a finite measure as a
   positive linear functional on real `Lᵖ`.
 * `TauCeti.totallyBounded_restrict_of_forall_eqOn`: restricting a totally bounded family of `Lᵖ`
@@ -160,7 +160,7 @@ variable {α E 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
   [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
 
 /-- Integration over a set is a contraction on `L¹`. -/
-theorem norm_setIntegralCLM_le (s : Set α) : ‖setIntegralCLM (μ := μ) (E := E) 𝕜 s‖ ≤ 1 := by
+theorem norm_setIntegralCLM_le_one (s : Set α) : ‖setIntegralCLM (μ := μ) (E := E) 𝕜 s‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
   calc ‖setIntegralCLM 𝕜 s f‖ = ‖∫ x in s, f x ∂μ‖ := by rw [setIntegralCLM_apply]
     _ ≤ ∫ x in s, ‖f x‖ ∂μ := norm_integral_le_integral_norm _
