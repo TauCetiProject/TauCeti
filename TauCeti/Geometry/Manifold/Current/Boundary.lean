@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Homology.Embedding.Extend
+public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -39,10 +40,11 @@ boundary vanishing there (`TauCeti.Current.isVanishingOn_boundaryCLM`), so
 orientation or a metric.
 
 The currents and their boundaries form a native `ℕ`-indexed chain complex
-(`TauCeti.Current.chainComplex`), the graded current complex extended by zero in negative degrees:
-its differential out of degree zero vanishes, so a `0`-current has zero boundary
-(`TauCeti.Current.chainComplex_d_zero`), and `∂ ∘ ∂ = 0` holds in every degree, including on
-`1`-currents (`HomologicalComplex.d_comp_d`).
+(`TauCeti.Current.chainComplex`): its differential out of degree zero vanishes, so a `0`-current
+has zero boundary (`TauCeti.Current.chainComplex_d_zero`), and `∂ ∘ ∂ = 0` holds in every degree,
+including on `1`-currents (`HomologicalComplex.d_comp_d`). Extended by zero in negative degrees,
+it is the `ℤ`-indexed graded current complex (`TauCeti.Current.chainComplexInt`), whose term in
+degree `-1` is zero (`TauCeti.Current.isZero_chainComplexInt_X`).
 
 In a chart the pointwise formula reads as the flat exterior derivative of the coordinate
 expression, through `TauCeti.mextDeriv_eq_extDeriv_inChartAt`; in degree zero it is the manifold
@@ -53,9 +55,9 @@ For a smooth function `ρ`, exterior multiplication by `dρ` acts on test forms
 (`TauCeti.TestForm.extDerivCLM_smulLeftCLM`). Its transpose is the interior product
 `T⌞dρ : s ↦ T (dρ ∧ s)` of a current (`TauCeti.Current.extDerivWedgeDualCLM`), and the boundary
 of the product `ρ T` of a current with `ρ` (`TauCeti.BundleTest.smulLeftDualCLM`) is
-`∂(ρ T) = ρ ∂T - T⌞dρ` (`TauCeti.Current.boundaryCLM_smulLeftDualCLM`). On a `0`-current, with
-zero boundary and zero contraction into negative degree, it reads `∂(ρ T) = ρ ∂T`
-(`TauCeti.Current.chainComplex_d_zero_smulLeftDualCLM`).
+`∂(ρ T) = ρ ∂T - T⌞dρ` (`TauCeti.Current.boundaryCLM_smulLeftDualCLM`). On a `0`-current the
+identity holds in degree `-1` of the `ℤ`-indexed complex, where the boundary and the contraction
+both vanish (`TauCeti.Current.chainComplexInt_d_zero_smulLeftDualCLM`).
 
 ## Main definitions
 
@@ -64,6 +66,8 @@ zero boundary and zero contraction into negative degree, it reads `∂(ρ T) = �
 * `TauCeti.Current.boundaryCLM`: the boundary of currents, `∂T = T ∘ d`.
 * `TauCeti.Current.extDerivWedgeDualCLM`: the interior product `T⌞dρ` of a current.
 * `TauCeti.Current.chainComplex`: the chain complex of currents, with differential the boundary.
+* `TauCeti.Current.chainComplexInt`: the chain complex of currents extended by zero in negative
+  degrees.
 
 ## References
 
@@ -331,9 +335,9 @@ open CategoryTheory
 
 variable (I M) in
 /-- The **chain complex of currents**: the `ℕ`-indexed native chain complex whose term in degree
-`k` is the space of `k`-currents and whose differential is the boundary. It is the graded current
-complex extended by zero in negative degrees: there is no degree below zero, so the differential
-out of degree zero vanishes (`TauCeti.Current.chainComplex_d_zero`).
+`k` is the space of `k`-currents and whose differential is the boundary. Its differential out of
+degree zero vanishes (`TauCeti.Current.chainComplex_d_zero`); its extension by zero in negative
+degrees is `TauCeti.Current.chainComplexInt`.
 
 The body is exposed so that the terms of the complex are definitionally the spaces of currents. -/
 @[expose] def chainComplex : ChainComplex (ModuleCat ℝ) ℕ :=
@@ -358,13 +362,57 @@ degree zero vanishes. -/
 theorem chainComplex_d_zero (j : ℕ) : (chainComplex I M).d 0 j = 0 :=
   (chainComplex I M).shape 0 j (by simp)
 
+variable (I M) in
+/-- The **chain complex of currents in integer degrees**: the chain complex of currents
+`TauCeti.Current.chainComplex` extended by zero in negative degrees. Its term in degree `k ≥ 0`
+is the space of `k`-currents (`TauCeti.Current.chainComplexIntXIso`), its terms in negative
+degrees are zero (`TauCeti.Current.isZero_chainComplexInt_X`), and its differential is the
+boundary (`TauCeti.Current.chainComplexInt_d_apply`). -/
+def chainComplexInt : ChainComplex (ModuleCat ℝ) ℤ :=
+  (chainComplex I M).extend ComplexShape.embeddingDownNatDownInt
+
+variable (I M) in
+/-- The term of degree `k ≥ 0` of the chain complex of currents in integer degrees is the space of
+`k`-currents. -/
+def chainComplexIntXIso (k : ℕ) :
+    (chainComplexInt I M).X k ≅ ModuleCat.of ℝ (Current I M k) :=
+  (chainComplex I M).extendXIso _ rfl
+
+/-- The terms of negative degree of the chain complex of currents in integer degrees are zero. -/
+theorem isZero_chainComplexInt_X {n : ℤ} (hn : n < 0) :
+    Limits.IsZero ((chainComplexInt I M).X n) :=
+  (chainComplex I M).isZero_extend_embeddingDownNatDownInt_X hn
+
+/-- In nonnegative degrees, the differential of the chain complex of currents in integer degrees
+is the boundary. -/
+theorem chainComplexInt_d_apply (T : Current I M (k + 1)) :
+    ((chainComplexInt I M).d (k + 1 : ℕ) k).hom ((chainComplexIntXIso I M (k + 1)).inv T) =
+      (chainComplexIntXIso I M k).inv (boundaryCLM T) := by
+  have h : (chainComplexInt I M).d (k + 1 : ℕ) k = (chainComplexIntXIso I M (k + 1)).hom ≫
+      (chainComplex I M).d (k + 1) k ≫ (chainComplexIntXIso I M k).inv :=
+    HomologicalComplex.extend_d_eq _ _ rfl rfl
+  rw [h]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply]
+  exact congrArg (ConcreteCategory.hom (chainComplexIntXIso I M k).inv) (chainComplex_d_apply T)
+
+/-- **A `0`-current has zero boundary into degree `-1`**: the differential of the chain complex of
+currents in integer degrees from degree `0` to degree `-1` vanishes. -/
+theorem chainComplexInt_d_zero_neg_one : (chainComplexInt I M).d 0 (-1) = 0 :=
+  (isZero_chainComplexInt_X (by norm_num)).eq_of_tgt _ _
+
 /-- **The boundary of a product with a smooth function in degree zero**: for a `0`-current `T`,
-with zero boundary and zero contraction into negative degree, `∂(ρ T) = ρ ∂T`. -/
-theorem chainComplex_d_zero_smulLeftDualCLM (ρ : C^∞⟮I, M; ℝ⟯) (T : Current I M 0) (j : ℕ) :
-    ((chainComplex I M).d 0 j).hom (BundleTest.smulLeftDualCLM ρ T) =
-      BundleTest.smulLeftDualCLM ρ (((chainComplex I M).d 0 j).hom T) := by
-  rw [chainComplex_d_zero]
-  exact (map_zero (BundleTest.smulLeftDualCLM ρ)).symm
+the identity `∂(ρ T) = ρ ∂T - T⌞dρ` holds in degree `-1` of the chain complex of currents in
+integer degrees, where `a` is the action of `ρ` on the term of degree `-1` and `c` is the
+contraction with `dρ` into it. That term is zero, so the boundary, the action of `ρ` and the
+contraction all vanish there, whatever `a` and `c` are. -/
+theorem chainComplexInt_d_zero_smulLeftDualCLM (ρ : C^∞⟮I, M; ℝ⟯)
+    (a : (chainComplexInt I M).X (-1) ⟶ (chainComplexInt I M).X (-1))
+    (c : (chainComplexInt I M).X 0 ⟶ (chainComplexInt I M).X (-1)) (T : Current I M 0) :
+    ((chainComplexInt I M).d 0 (-1)).hom
+        ((chainComplexIntXIso I M 0).inv (BundleTest.smulLeftDualCLM ρ T)) =
+      a.hom (((chainComplexInt I M).d 0 (-1)).hom ((chainComplexIntXIso I M 0).inv T)) -
+        c.hom ((chainComplexIntXIso I M 0).inv T) :=
+  (ModuleCat.isZero_iff_subsingleton.1 (isZero_chainComplexInt_X (by norm_num))).elim _ _
 
 end Current
 
