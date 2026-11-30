@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Polarization.Observable
 public import TauCeti.Geometry.Symplectic.Prequantization.Operator
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -249,13 +250,9 @@ theorem isPolarizedSection_prequantumOperator (hσ : σ.IsNondegenerate) (hℏ :
   -- `∇_Z s` vanishes on the neighbourhood `U` of `x`, so its covariant derivative at `x` vanishes.
   have hZs : (fun y ↦ cov s y (Z y)) =ᶠ[𝓝 x] (0 : M → ℂ) :=
     Filter.eventually_of_mem (hU.mem_nhds hx) fun y hy ↦ hsP hU hZ hZP y hy
-  have hZs' : cov (fun y ↦ cov s y (Z y)) x = 0 := by
-    have h0 : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ cov s y (Z y)) x :=
-      (mdifferentiableAt_const (c := (0 : ℂ))).congr_of_eventuallyEq hZs
-    rw [cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq (σ' := 0)
-      (Trivial.mdifferentiableAt_section_iff.2 h0)
-      (Trivial.mdifferentiableAt_section_iff.2 mdifferentiableAt_const) Filter.univ_mem hZs,
-      cov.zero, Pi.zero_apply]
+  have hZs' : cov (fun y ↦ cov s y (Z y)) x = 0 :=
+    cov.apply_eq_zero_of_notMem_closure <| by
+      simpa [mem_closure_iff_frequently, Filter.EventuallyEq] using hZs
   -- `[Z, X_f] = -[X_f, Z]` is smooth and tangent to `P` on `U`, since `f` preserves `P`.
   have hbr : CMDiff[U] ∞ (T% (mlieBracket I X Z)) := fun y hy ↦
     (ContMDiffAt.mlieBracket_vectorField (m := ⊤) (n := ⊤) (hX y) (hZat hy)
@@ -264,13 +261,16 @@ theorem isPolarizedSection_prequantumOperator (hσ : σ.IsNondegenerate) (hℏ :
     rw [mlieBracket_swap_apply, map_neg, hsP hU hbr
       (fun y hy ↦ preservesDistribution_iff.1 hfP hU hZ hZP y hy) x hx,
       neg_zero]
+  -- `σ(Z, X_f) = -σ(X_f, Z) = -Z(f)`.
+  have hσZX : σ.val x ![Z x, X x] = -mvfderiv I f x (Z x) := by
+    rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
+      hσ.eval₂_hamiltonianVectorField]
   -- The curvature identity along `Z` and `X_f` therefore reduces to
   -- `∇_Z (∇_{X_f} s) = -(σ(Z, X_f)/ℏ) i s = (Z(f)/ℏ) i s`.
   have hcurv := hR x Z X ((hZat hx).mdifferentiableAt (by simp))
     ((hX x).mdifferentiableAt (by simp))
-  rw [CovariantDerivative.curvatureOperator_apply, hZs', hbrs, zero_apply,
-    sub_zero, sub_zero, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-    hσ.eval₂_hamiltonianVectorField, Complex.real_smul] at hcurv
+  rw [CovariantDerivative.curvatureOperator_apply, hZs', hbrs, hσZX] at hcurv
+  simp only [zero_apply, sub_zero, Complex.real_smul] at hcurv
   rw [σ.covariantDerivative_prequantumOperator cov ℏ hc
     (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp)
       (hf.of_le (by simp))) (hf.of_le (by simp)) hs,
