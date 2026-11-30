@@ -52,14 +52,6 @@ at the original level. -/
   rw [← of_changeLevel (Nat.mul_dvd_mul_right (level_of_dvd χ) p),
     ← DirichletCharacter.legendreTwist_changeLevel (level_of_dvd χ), changeLevel_character_of]
 
-/-- The conductor of the primitive twist always divides the product of the conductor and
-the twisting prime. -/
-theorem level_legendreTwist_dvd (ψ : PrimitiveDirichletCharacter) {p : ℕ} (hp : p.Prime) :
-    ((ψ.legendreTwist hp).level : ℕ) ∣ (ψ.level : ℕ) * p := by
-  let : Fact p.Prime := ⟨hp⟩
-  let : NeZero p := ⟨hp.ne_zero⟩
-  exact level_of_dvd (ψ.character.legendreTwist p)
-
 /-- At an odd prime coprime to the conductor, the conductor of the primitive twist is the
 product of the original conductor and the prime. -/
 theorem level_legendreTwist (ψ : PrimitiveDirichletCharacter) {p : ℕ} (hp : p.Prime)
@@ -104,12 +96,11 @@ theorem legendreTwist_apply_natCast_of_coprime (ψ : PrimitiveDirichletCharacter
     (ψ.legendreTwist hp).character n = ψ.character n * (jacobiSym n p : ℂ) := by
   let : Fact p.Prime := ⟨hp⟩
   let : NeZero p := ⟨hp.ne_zero⟩
-  let χ := ψ.character.legendreTwist p
-  calc
-    (ψ.legendreTwist hp).character n = changeLevel (level_of_dvd χ) (of χ).character n :=
-      (changeLevel_natCast_of_coprime _ _ hn).symm
-    _ = _ := by rw [changeLevel_character_of, DirichletCharacter.legendreTwist_apply_natCast,
-      jacobiSym.legendreSym.to_jacobiSym]
+  have hn' : IsCoprime (n : ℤ) ((ψ.level : ℕ) * p : ℕ) := Int.isCoprime_iff_gcd_eq_one.mpr hn
+  have h := (ψ.character.legendreTwist p).primitiveCharacter_apply_of_isCoprime hn'
+  push_cast at h
+  rw [legendreTwist, character_of_apply_natCast, h,
+    DirichletCharacter.legendreTwist_apply_natCast, jacobiSym.legendreSym.to_jacobiSym]
 
 /-- At an odd prime coprime to the conductor, the primitive twist has the expected
 coefficients on all indices, including the nonunits of the product level. -/
@@ -175,7 +166,10 @@ theorem level_le_mul_of_mem_adjoinLegendreTwists {S : Finset PrimitiveDirichletC
   rcases (mem_adjoinLegendreTwists hp).mp hχ with hχ | ⟨ψ, hψ, rfl⟩
   · exact (hN χ hχ).trans (le_mul_of_one_le_right ((by positivity : 0 ≤ (χ.level : ℝ)).trans
       (hN χ hχ)) hp₁)
-  · have hle := Nat.le_of_dvd (Nat.mul_pos ψ.level.pos hp.pos) (ψ.level_legendreTwist_dvd hp)
+  · let : Fact p.Prime := ⟨hp⟩
+    let : NeZero p := ⟨hp.ne_zero⟩
+    have hle := Nat.le_of_dvd (Nat.mul_pos ψ.level.pos hp.pos)
+      (PrimitiveDirichletCharacter.level_of_dvd (ψ.character.legendreTwist p))
     exact (by exact_mod_cast hle : ((ψ.legendreTwist hp).level : ℝ) ≤ (ψ.level : ℝ) * p).trans
       (mul_le_mul_of_nonneg_right (hN ψ hψ) (Nat.cast_nonneg p))
 
@@ -186,13 +180,8 @@ theorem forall_mem_adjoinLegendreTwists_iff {S : Finset PrimitiveDirichletCharac
     {p d : ℕ} (hp : p.Prime) (hd : d.Prime) (Good : PrimitiveDirichletCharacter → Prop) :
     (∀ χ ∈ S.adjoinLegendreTwists hp, Good (χ.legendreTwist hd)) ↔
       ∀ ψ ∈ S, Good (ψ.legendreTwist hd) ∧ Good ((ψ.legendreTwist hp).legendreTwist hd) := by
-  constructor
-  · intro h ψ hψ
-    exact ⟨h ψ ((mem_adjoinLegendreTwists hp).mpr (.inl hψ)),
-      h _ ((mem_adjoinLegendreTwists hp).mpr (.inr ⟨ψ, hψ, rfl⟩))⟩
-  · intro h χ hχ
-    rcases (mem_adjoinLegendreTwists hp).mp hχ with hχ | ⟨ψ, hψ, rfl⟩
-    · exact (h χ hχ).1
-    · exact (h ψ hψ).2
+  classical
+  simp only [adjoinLegendreTwists, Finset.forall_mem_union, Finset.forall_mem_image, imp_and,
+    forall_and]
 
 end Finset
