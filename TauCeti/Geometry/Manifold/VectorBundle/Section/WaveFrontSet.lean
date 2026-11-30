@@ -108,6 +108,10 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
   `TauCeti.BundleTest.mem_waveFrontSet_smulLeftDualCLM_iff`: the wave front set of a smooth
   multiple `f T` (`TauCeti.BundleTest.smulLeftDualCLM`) lies in that of `T` over the support of
   `f` on a manifold without boundary, with equality over the points where `f` does not vanish.
+* `Bundle.Trivialization.forall_isMicrolocallySmoothAt_chartComponent_iff`: for a bundle with
+  fibre `ℂ`, every component of `T` is microlocally smooth at `(y, η)` exactly when the complex
+  component `S₁ - i Sᵢ` (`Bundle.Trivialization.complexChartComponent`) is microlocally smooth at
+  `(y, η)` and at `(y, -η)`.
 
 ## Singular support
 
@@ -642,3 +646,43 @@ theorem waveFrontSet_smulLeftDualCLM_of_ne_zero {f : C^∞⟮I, M; ℝ⟯}
 end SmulLeft
 
 end TauCeti.BundleTest
+
+/-! ### Components of a functional on a bundle with fibre `ℂ` -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace ℂ V)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V I] [IsManifold I ∞ M]
+  {t : Trivialization ℂ (π ℂ V)} [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+  {hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source} {hct : c.source ⊆ t.baseSet}
+
+/-- Every component of a real functional `T` in a chart and a frame of a bundle with fibre `ℂ` is
+microlocally smooth at `(y, η)` exactly when its complex component `S₁ - i Sᵢ` is microlocally
+smooth at `(y, η)` and at `(y, -η)`: the components are real, and complex conjugation reflects
+covectors. -/
+theorem forall_isMicrolocallySmoothAt_chartComponent_iff {T : BundleTest I ℂ V →L_c[ℝ] ℝ}
+    {y η : E} :
+    (∀ v, (t.chartComponent c hc hct T v).IsMicrolocallySmoothAt y η) ↔
+      (t.complexChartComponent c hc hct T).IsMicrolocallySmoothAt y η ∧
+        (t.complexChartComponent c hc hct T).IsMicrolocallySmoothAt y (-η) := by
+  constructor
+  · intro h
+    have h' (v : ℂ) : (t.chartComponent c hc hct T v).IsMicrolocallySmoothAt y (-η) := by
+      rw [← isMicrolocallySmoothAt_conj_iff, mapCLM_conj_chartComponent]
+      exact h v
+    rw [complexChartComponent_def]
+    exact ⟨(h 1).add ((h Complex.I).smul _), (h' 1).add ((h' Complex.I).smul _)⟩
+  · rintro ⟨h, h'⟩ v
+    rw [chartComponent_eq_mapCLM_smul_complexChartComponent, mapCLM_ofRealCLM_comp_reCLM]
+    refine ((h.smul v).add ?_).smul _
+    rw [isMicrolocallySmoothAt_conj_iff]
+    exact h'.smul v
+
+end Bundle.Trivialization
