@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.NumberTheory.Chebyshev
+import Mathlib.Data.Nat.Choose.Factorization
+import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Choose.Factorization
 
 /-!
 # Divisibility and powersmoothness for `Nat.lcmUpto`
@@ -32,6 +35,13 @@ method.
   a prime power divides `Nat.lcmUpto n` if and only if it is at most `n`.
 * `Nat.dvd_lcmUpto_iff`, `Nat.dvd_lcmUpto_iff_ordProj_le`: `n`-powersmoothness characterizations
   of `d ∣ Nat.lcmUpto n`.
+* `Nat.lcmUpto_add_dvd_mul_choose`: `Nat.lcmUpto (m + k)` divides
+  `Nat.lcmUpto (max m k) * (m + k).choose k`.
+* `Nat.lcmUpto_le_four_pow`: the size bound `Nat.lcmUpto n ≤ 4 ^ n`.
+
+The last two results follow the proofs of Mathlib's `Nat.primorial_add_dvd` and
+`primorial_le_four_pow` for the primorial. Kummer's carry count `Nat.factorization_choose'`
+extends the divisibility step from primes to prime powers.
 
 ## References
 
@@ -121,5 +131,42 @@ theorem dvd_lcmUpto_iff_ordProj_le {d n : ℕ} :
     have hpd : p ∣ d := (dvd_pow_self p hk.ne').trans hqd
     have hkle : k ≤ d.factorization p := (hp.pow_dvd_iff_le_factorization hd).mp hqd
     exact (Nat.pow_le_pow_right hp.pos hkle).trans (h p hp hpd)
+
+end Nat
+
+/-! ### Growth of `Nat.lcmUpto` -/
+
+namespace Nat
+
+/-- The least common multiple of `1, …, m + k` divides the product of the least common multiple
+of `1, …, max m k` and the binomial coefficient `(m + k).choose k`. -/
+theorem lcmUpto_add_dvd_mul_choose (m k : ℕ) :
+    lcmUpto (m + k) ∣ lcmUpto (max m k) * (m + k).choose k := by
+  wlog hk : k ≤ m generalizing m k
+  · rw [add_comm, max_comm, choose_symm_add]
+    exact this k m (by omega)
+  rw [max_eq_left hk, ← factorization_prime_le_iff_dvd (lcmUpto_ne_zero _)
+    (mul_ne_zero (lcmUpto_ne_zero _) (choose_ne_zero (le_add_left _ _)))]
+  intro p hp
+  rw [factorization_mul (lcmUpto_ne_zero _) (choose_ne_zero (le_add_left _ _)),
+    Finsupp.add_apply, factorization_lcmUpto _ hp, factorization_lcmUpto _ hp]
+  have := log_add_sub_log_le_factorization_choose hp hk
+  omega
+
+/-- The least common multiple of `1, …, n` is at most `4 ^ n`. -/
+theorem lcmUpto_le_four_pow (n : ℕ) : lcmUpto n ≤ 4 ^ n := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases le_or_gt n 1 with hn | hn
+    · interval_cases n <;> simp
+    have hmk : n - n / 2 + n / 2 = n := by omega
+    calc
+      lcmUpto n ≤ lcmUpto (n - n / 2) * n.choose (n / 2) := by
+        have h := lcmUpto_add_dvd_mul_choose (n - n / 2) (n / 2)
+        rw [hmk, max_eq_left (by omega)] at h
+        exact le_of_dvd (mul_pos (lcmUpto_pos _) (choose_pos (by omega))) h
+      _ ≤ 4 ^ (n - n / 2) * 4 ^ (n / 2) := Nat.mul_le_mul (ih _ (by omega))
+        ((choose_le_choose _ (by omega : n ≤ 2 * (n / 2) + 1)).trans (choose_middle_le_pow _))
+      _ = 4 ^ n := by rw [← pow_add, hmk]
 
 end Nat
