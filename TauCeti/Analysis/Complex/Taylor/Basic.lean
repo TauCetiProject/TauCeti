@@ -76,7 +76,6 @@ with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/
 theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [CompleteSpace A] {f g : ℂ → A} {a : ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
-  AnalyticOnNhd.eq_of_eventuallyEq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z)
-    ((TauCeti.taylorSeries_inj (hf.analyticAt a) (hg.analyticAt a)).mp h)
+  AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
 
 end

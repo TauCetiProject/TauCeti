@@ -46,8 +46,9 @@ germs of analytic and meromorphic functions are compared with the functions them
   analytic functions, `TauCeti.taylorSeries` preserves constants, sums, products, powers, and
   polynomial evaluation.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
-* `TauCeti.taylorSeries_inj`: two functions analytic at `a` have the same Taylor series at `a`
-  exactly when they agree near `a`.
+* `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
+  have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
+  functions on a preconnected normed field with the same Taylor series at `a` are equal everywhere.
 * `AnalyticAt.factorial_smul_coeff_taylorSeries`,
   `AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv`,
   `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`: `n! • aₙ` is the `n`-th iterated
@@ -324,6 +325,14 @@ theorem taylorSeries_inj (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
   exact sub_eq_zero.1 hz
 
 end TauCeti
+
+/-- **Identity theorem from formal Taylor series.** Two globally analytic functions `f, g : 𝕜 → A`
+on a preconnected normed field `𝕜` with the same formal Taylor series at `a : 𝕜` are equal
+everywhere. -/
+theorem AnalyticOnNhd.eq_of_taylorSeries_eq [PreconnectedSpace 𝕜]
+    (hf : AnalyticOnNhd 𝕜 f Set.univ) (hg : AnalyticOnNhd 𝕜 g Set.univ)
+    (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
+  hf.eq_of_eventuallyEq hg ((TauCeti.taylorSeries_inj (hf a trivial) (hg a trivial)).mp h)
 
 /-- The `n`-th Taylor coefficient of a function analytic at `a`, multiplied by `n!`, is its `n`-th
 iterated derivative at `a`. -/
