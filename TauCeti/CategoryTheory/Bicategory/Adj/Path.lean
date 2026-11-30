@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adj.Hom
+public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Bicategory.Path.Eval
 
 /-!
@@ -17,6 +18,11 @@ preserved by an isomorphism in Mathlib's bicategory of adjunctions, so its left 
 components are conjugate and the right component reverses direction. Taking left adjoints also
 gives a path of ambient arrows; its evaluation is the left adjoint of the evaluated specified
 adjunction.
+
+Taking mates commutes with the resulting pasting on concatenated boundaries. For vertical
+boundaries the full specified-adjunction comparison changes the two adjoints in opposite
+directions; for horizontal boundaries the evaluation comparison changes the two horizontal
+composites. Neither formula requires a strict ambient bicategory.
 
 We use the original objects and an explicitly supplied generating quiver. No second quiver
 instance is installed on the ambient bicategory. Evaluation and its comparisons reuse path
@@ -271,5 +277,59 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
         adjunctionInclusion _ _ q)
       (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
         adjunctionInclusion _ _ r)).symm
+
+section Mates
+
+variable {e f : B}
+
+/-- Taking mates commutes with vertical pasting along paths of specified adjunctions.
+The comparisons identify evaluation of each concatenation with the specified composite
+adjunction, and the right-adjoint comparisons reverse direction. Mathlib calls this
+`hcomp`, orienting adjunctions horizontally. Here they are the vertical boundaries. -/
+theorem mateEquiv_evalAdjunctionComp
+    (p₁ : @Path B (adjunctionQuiver B) a b)
+    (p₂ : @Path B (adjunctionQuiver B) d e)
+    (q₁ : @Path B (adjunctionQuiver B) b c)
+    (q₂ : @Path B (adjunctionQuiver B) e f)
+    {S : a ⟶ d} {T : b ⟶ e} {U : c ⟶ f}
+    (α : S ≫ p₂.evalAdjunction.l ⟶ p₁.evalAdjunction.l ≫ T)
+    (β : T ≫ q₂.evalAdjunction.l ⟶ q₁.evalAdjunction.l ≫ U) :
+    mateEquiv
+        (@comp B (adjunctionQuiver B) _ _ _ p₁ q₁).evalAdjunction.adj
+        (@comp B (adjunctionQuiver B) _ _ _ p₂ q₂).evalAdjunction.adj
+        (S ◁ (Adj.lIso (evalAdjunctionComp p₂ q₂)).hom ≫
+          leftAdjointSquare.hcomp α β ≫
+            (Adj.lIso (evalAdjunctionComp p₁ q₁)).inv ▷ U) =
+      (Adj.rIso (evalAdjunctionComp p₁ q₁)).hom ▷ S ≫
+        rightAdjointSquare.hcomp
+          (mateEquiv p₁.evalAdjunction.adj p₂.evalAdjunction.adj α)
+          (mateEquiv q₁.evalAdjunction.adj q₂.evalAdjunction.adj β) ≫
+        U ◁ (Adj.rIso (evalAdjunctionComp p₂ q₂)).inv := by
+  have h := (evalAdjunctionComp p₁ q₁).symm.mateEquiv_lIso
+    (evalAdjunctionComp p₂ q₂).symm
+    (leftAdjointSquare.hcomp α β)
+  have hpaste := mateEquiv_hcomp p₁.evalAdjunction.adj p₂.evalAdjunction.adj
+    q₁.evalAdjunction.adj q₂.evalAdjunction.adj α β
+  simpa only [Adj.lIso_hom, Adj.lIso_inv, Adj.rIso_hom, Adj.rIso_inv,
+    Iso.symm_hom, Iso.symm_inv, Adj.comp_adj, hpaste] using h
+
+/-- Taking mates commutes with horizontal pasting on evaluated path boundaries, including
+the comparison maps for empty paths. Mathlib calls this pasting `vcomp`, with its displayed
+axes transposed from the convention in which adjunctions are vertical. -/
+theorem mateEquiv_evalComp
+    (p₁ : Path a c) (p₂ : Path c e) (q₁ : Path b d) (q₂ : Path d f)
+    (F : Adj.Hom a b) (G : Adj.Hom c d) (H : Adj.Hom e f)
+    (α : p₁.eval ≫ G.l ⟶ F.l ≫ q₁.eval)
+    (β : p₂.eval ≫ H.l ⟶ G.l ≫ q₂.eval) :
+    mateEquiv F.adj H.adj
+        ((evalComp p₁ p₂).hom ▷ H.l ≫ leftAdjointSquare.vcomp α β ≫
+          F.l ◁ (evalComp q₁ q₂).inv) =
+      F.r ◁ (evalComp p₁ p₂).hom ≫
+        rightAdjointSquare.vcomp (mateEquiv F.adj G.adj α) (mateEquiv G.adj H.adj β) ≫
+          (evalComp q₁ q₂).inv ▷ H.r := by
+  rw [F.adj.mateEquiv_whiskerRight_comp H.adj,
+    F.adj.mateEquiv_comp_whiskerLeft H.adj, mateEquiv_vcomp]
+
+end Mates
 
 end Quiver.Path

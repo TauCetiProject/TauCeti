@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
+public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -17,6 +19,13 @@ directions. A square with boundary `(p, q, l, r)` is a genuine 2-cell
 `p ≫ r ⟶ l ≫ q`. Both pastings use whiskering and composition of 2-cells, with the
 associators recording the parenthesization. Strictness makes the boundaries into ordinary
 categories; it does not require the 2-cells to be invertible or equal.
+
+Removing identity vertical boundaries identifies horizontal globular quintet cells with
+the original 2-cells. This gives a fully faithful evaluation functor on each hom-category.
+
+Vertical globular evaluation identifies a square with the reversed 2-cell between
+its vertical boundaries. It is a fully faithful functor into the opposite hom-category,
+so invertible reversed 2-cells lift to invertible vertical globular cells.
 
 ## References
 
@@ -260,6 +269,142 @@ theorem cellEquiv_cast {a b c d : B} {p p' : a ⟶ b} {q q' : c ⟶ d}
       p' ◁ eqToHom hr.symm ≫ eqToHom hp.symm ▷ r ≫ cellEquiv p q l r α ≫
         eqToHom hl ▷ q ≫ l' ◁ eqToHom hq :=
   Quintet.cast_eq hp hq hl hr α
+
+/-- Remove the identity vertical boundaries of a horizontal globular quintet cell.
+The unitors identify its source `p ≫ 𝟙` with `p` and its target `𝟙 ≫ q` with `q`. -/
+def horizontalCellEquiv {a b : B} (p q : (quintet B).HorizontalGlobular a b) :
+    (p ⟶ q) ≃ (p.edge ⟶ q.edge) :=
+  (HorizontalGlobular.homEquiv p q).trans
+    ((cellEquiv p.edge q.edge (𝟙 a) (𝟙 b)).trans
+      (Iso.homCongr (ρ_ p.edge) (λ_ q.edge)))
+
+/-- The globular identification inserts the inverse right and forward left unitor. -/
+@[simp]
+theorem horizontalCellEquiv_apply {a b : B}
+    {p q : (quintet B).HorizontalGlobular a b} (α : p ⟶ q) :
+    horizontalCellEquiv p q α =
+      (ρ_ p.edge).inv ≫ cellEquiv p.edge q.edge (𝟙 a) (𝟙 b) α.cell ≫
+        (λ_ q.edge).hom := by
+  simp [horizontalCellEquiv, Iso.homCongr]
+
+/-- Inserting identity vertical boundaries uses the forward right and inverse left unitor. -/
+@[simp]
+theorem horizontalCellEquiv_symm_apply_cell {a b : B}
+    (p q : (quintet B).HorizontalGlobular a b) (α : p.edge ⟶ q.edge) :
+    cellEquiv p.edge q.edge (𝟙 a) (𝟙 b) ((horizontalCellEquiv p q).symm α).cell =
+      (ρ_ p.edge).hom ≫ α ≫ (λ_ q.edge).inv := by
+  simp [horizontalCellEquiv, Iso.homCongr]
+
+/-- Evaluate horizontal globular quintet cells as the original 2-cells.
+The object map is exposed because it indexes the mapped 2-cells. -/
+@[expose]
+def horizontalEvaluation (a b : B) : (quintet B).HorizontalGlobular a b ⥤ (a ⟶ b) where
+  obj p := p.edge
+  map α := horizontalCellEquiv _ _ α
+  map_id p := by
+    rw [horizontalCellEquiv_apply, HorizontalGlobular.id_cell, cellEquiv_vId]
+    simp
+  map_comp {p q r} α β := by
+    rw [horizontalCellEquiv_apply, HorizontalGlobular.comp_cell, cellEquiv_cast,
+      cellEquiv_vComp, horizontalCellEquiv_apply, horizontalCellEquiv_apply]
+    simp only [edgeId, eqToHom_refl, Bicategory.id_whiskerRight,
+      Bicategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
+    erw [← eqToIso.hom (Bicategory.Strict.id_comp (𝟙 a)),
+      ← eqToIso.inv (Bicategory.Strict.id_comp (𝟙 b)),
+      ← Bicategory.Strict.leftUnitor_eqToIso, ← Bicategory.Strict.leftUnitor_eqToIso]
+    bicategory
+
+@[simp]
+theorem horizontalEvaluation_obj {a b : B} (p : (quintet B).HorizontalGlobular a b) :
+    (horizontalEvaluation a b).obj p = p.edge := (rfl)
+
+@[simp]
+theorem horizontalEvaluation_map {a b : B}
+    {p q : (quintet B).HorizontalGlobular a b} (α : p ⟶ q) :
+    (horizontalEvaluation a b).map α = horizontalCellEquiv p q α := (rfl)
+
+/-- Globular evaluation is bijective on 2-cells. -/
+def fullyFaithfulHorizontalEvaluation (a b : B) : (horizontalEvaluation a b).FullyFaithful where
+  preimage α := (horizontalCellEquiv _ _).symm α
+  map_preimage α := (horizontalCellEquiv _ _).apply_symm_apply α
+  preimage_map α := (horizontalCellEquiv _ _).symm_apply_apply α
+
+instance {a b : B} : (horizontalEvaluation a b).Full :=
+  (fullyFaithfulHorizontalEvaluation a b).full
+
+instance {a b : B} : (horizontalEvaluation a b).Faithful :=
+  (fullyFaithfulHorizontalEvaluation a b).faithful
+
+/-- A vertical globular square is a reversed 2-cell between its vertical boundaries.
+The inverse inserts the left and inverse right unitors. -/
+def verticalCellEquiv {a b : B} (l r : a ⟶ b) :
+    (quintet B).Cell (𝟙 a) (𝟙 b) l r ≃ (r ⟶ l) :=
+  (cellEquiv (𝟙 a) (𝟙 b) l r).trans
+    (Iso.homCongr (λ_ r) (ρ_ l))
+
+theorem verticalCellEquiv_apply {a b : B} (l r : a ⟶ b)
+    (α : (quintet B).Cell (𝟙 a) (𝟙 b) l r) :
+    verticalCellEquiv l r α =
+      (λ_ r).inv ≫ cellEquiv (𝟙 a) (𝟙 b) l r α ≫ (ρ_ l).hom := (rfl)
+
+theorem cellEquiv_verticalCellEquiv_symm {a b : B} (l r : a ⟶ b) (α : r ⟶ l) :
+    cellEquiv (𝟙 a) (𝟙 b) l r ((verticalCellEquiv l r).symm α) =
+      (λ_ r).hom ≫ α ≫ (ρ_ l).inv := (rfl)
+
+/-- Vertical globular evaluation reverses 2-cells: horizontal pasting is composition
+in the opposite hom-category. The body is exposed so that mapped boundary objects compute. -/
+@[expose]
+def verticalGlobularEvaluation (a b : B) :
+    (quintet B).VerticalGlobular a b ⥤ (a ⟶ b)ᵒᵖ where
+  obj l := Opposite.op l.edge
+  map {l r} α := (verticalCellEquiv l.edge r.edge α.cell).op
+  map_id l := by
+    apply Quiver.Hom.unop_inj
+    simp only [verticalCellEquiv_apply, VerticalGlobular.homEquiv_id,
+      ← VerticalGlobular.homEquiv_apply, cellEquiv_hId]
+    simp
+  map_comp {l m r} α β := by
+    apply Quiver.Hom.unop_inj
+    simp only [Quiver.Hom.unop_op, CategoryTheory.unop_comp, verticalCellEquiv_apply,
+      ← VerticalGlobular.homEquiv_apply, VerticalGlobular.homEquiv_comp,
+      cellEquiv_cast, cellEquiv_hComp]
+    dsimp only [edgeId]
+    have hi (x : B) :
+        eqToHom (Category.id_comp (self := StrictBicategory.category B) (𝟙 x)).symm =
+          (λ_ (𝟙 x)).inv := by
+      rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
+      rfl
+    have hh (x : B) :
+        eqToHom (Category.id_comp (self := StrictBicategory.category B) (𝟙 x)) =
+          (λ_ (𝟙 x)).hom := by
+      rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
+      rfl
+    simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+      Category.id_comp, hi, hh]
+    bicategory
+
+@[simp]
+theorem verticalGlobularEvaluation_obj {a b : B} (l : (quintet B).VerticalGlobular a b) :
+    (verticalGlobularEvaluation a b).obj l = Opposite.op l.edge := (rfl)
+
+@[simp]
+theorem verticalGlobularEvaluation_map_unop {a b : B}
+    {l r : (quintet B).VerticalGlobular a b} (α : l ⟶ r) :
+    ((verticalGlobularEvaluation a b).map α).unop = verticalCellEquiv l.edge r.edge α.cell :=
+  (rfl)
+
+/-- All reversed 2-cells arise uniquely from vertical globular quintet squares. -/
+def fullyFaithfulVerticalGlobularEvaluation (a b : B) :
+    (verticalGlobularEvaluation (B := B) a b).FullyFaithful where
+  preimage {l r} α := ⟨(verticalCellEquiv l.edge r.edge).symm α.unop⟩
+  map_preimage _ := Quiver.Hom.unop_inj (Equiv.apply_symm_apply _ _)
+  preimage_map _ := HorizontalGlobular.hom_ext (Equiv.symm_apply_apply _ _)
+
+instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Full :=
+  (fullyFaithfulVerticalGlobularEvaluation a b).full
+
+instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Faithful :=
+  (fullyFaithfulVerticalGlobularEvaluation a b).faithful
 
 end quintet
 
