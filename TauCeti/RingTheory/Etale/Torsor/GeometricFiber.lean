@@ -19,7 +19,7 @@ A finite étale algebra over a field is a torsor under a finite group precisely 
 over a separably closed extension is nonempty and the right action on the fibre is simply
 transitive. The action on points is precomposition with the action on the algebra.
 
-* `IsFiniteEtaleTorsor.comp_toAlgHom_bijective` identifies the fibre of a torsor with
+* `AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor` identifies the fibre of a torsor with
   the group using any point with values in a domain. It uses the Galois isomorphism,
   `AlgHom.sigmaEquivPi`, and `AlgHom.exists_eq_comp_piEvalAlgHom`.
 * `TauCeti.Algebra.isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom` recognizes a torsor
@@ -35,9 +35,10 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.Algebra
+namespace AlgHom
 
-namespace IsFiniteEtaleTorsor
+open TauCeti.Algebra (IsFiniteEtaleTorsor)
+open TauCeti.Algebra.IsFiniteEtaleTorsor (galoisMap galoisMap_tmul)
 
 variable {G R A D : Type*}
 variable [Group G] [_root_.Finite G] [CommRing R] [CommRing A] [Algebra R A]
@@ -46,7 +47,7 @@ variable [Group G] [_root_.Finite G] [CommRing R] [CommRing A] [Algebra R A]
 
 /-- Given a point `x : A →ₐ[R] D` of a finite étale torsor with values in a domain, every
 `D`-valued point is obtained by precomposing `x` with a unique group element. -/
-theorem comp_toAlgHom_bijective (x : A →ₐ[R] D)
+theorem comp_toAlgHom_bijective_of_isFiniteEtaleTorsor (x : A →ₐ[R] D)
     [IsFiniteEtaleTorsor G R A] :
     Function.Bijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom R A g)) := by
   let e := (galoisMap G R A).restrictScalars R
@@ -79,7 +80,9 @@ theorem comp_toAlgHom_bijective (x : A →ₐ[R] D)
     simpa only [AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, map_one, one_mul, ← hfirst]
       using (hpair 1 b).symm
 
-end IsFiniteEtaleTorsor
+end AlgHom
+
+namespace TauCeti.Algebra
 
 variable {G K A : Type*}
 variable [Group G] [_root_.Finite G] [Field K] [CommRing A] [Algebra K A]
@@ -100,7 +103,7 @@ theorem isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom (Ω : Type*) [Fie
     have := h.faithfullyFlat
     have := h.finite
     obtain ⟨x⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := K) Ω A
-    exact ⟨x, IsFiniteEtaleTorsor.comp_toAlgHom_bijective x⟩
+    exact ⟨x, AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor x⟩
   · rintro ⟨x, hx⟩
     let p := Equiv.ofBijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom K A g)) hx
     let e := (IsFiniteSplit.tensorProductEquivPi K Ω A).trans
