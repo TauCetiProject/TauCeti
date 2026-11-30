@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.Trace.Normalized
 
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -60,16 +59,6 @@ theorem normalizedResolventTrace_sum {m n 𝕜 : Type*} [Fintype m] [Fintype n]
     A.normalizedResolventTrace z =
       (Fintype.card m + Fintype.card n : 𝕜)⁻¹ * (A - z • 1)⁻¹.trace := by
   rw [normalizedResolventTrace_def, Fintype.card_sum, Nat.cast_add]
-
-/-- Reindexing rows and columns by the same equivalence does not change the trace of the
-shifted inverse `(A - z • 1)⁻¹`, including at singular shifts. -/
-theorem trace_inv_submatrix_equiv_self_sub_smul_one {m n R : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [CommRing R] (A : Matrix n n R) (e : m ≃ n) (z : R) :
-    (A.submatrix e e - z • 1)⁻¹.trace = (A - z • 1)⁻¹.trace := by
-  have hshift : (A - z • 1).submatrix e e = A.submatrix e e - z • 1 := by
-    simp only [submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply, submatrix_one_equiv]
-  rw [← hshift, inv_submatrix_equiv]
-  simpa only [reindex_apply, Equiv.symm_symm] using trace_reindex_self e.symm (A - z • 1)⁻¹
 
 /-- Reindexing rows and columns by the same equivalence does not change the normalized
 resolvent trace. -/
