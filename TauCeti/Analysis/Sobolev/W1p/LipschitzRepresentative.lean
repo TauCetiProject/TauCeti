@@ -33,9 +33,9 @@ Near a boundary point the same local bound gives Lipschitz representatives of ze
 that vanish at the point. If `u ∈ W^{1,p}_0(Ω)` has essentially bounded gradient near `x`, and `x`
 is a limit of points outside a closed set containing `Ω`, then the precise representative of the
 extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
-(`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). In particular a `C¹`
-representative of `u` near `x` with bounded derivative tends to `0` at `x`
-(`TauCeti.W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le`): zero boundary values are attained
+(`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). A representative that is
+`C¹` near `x` with bounded derivative is then itself Lipschitz near `x` and tends to `0` at `x`
+(`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`): zero boundary values are attained
 pointwise.
 
 ## Main declarations
@@ -50,8 +50,8 @@ pointwise.
   `W^{1,p}_0(Ω)` with essentially bounded gradient near a point `x` that is a limit of points
   outside a closed set `F ⊇ Ω` has a representative that is Lipschitz near `x` and vanishes at
   `x`.
-* `TauCeti.W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le`: a `C¹` representative with bounded
-  derivative near such a point `x` tends to `0` at `x`.
+* `TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`: near such a point `x`, a `C¹`
+  representative with bounded derivative is Lipschitz and tends to `0` at `x`.
 
 ## References
 
@@ -255,15 +255,19 @@ omit hΩ in
 open scoped Gradient in
 /-- **A `C¹` representative of a function of `W^{1,p}_0(Ω)` vanishes at the boundary.** Let `Ω` lie
 in a closed set `F`, let `x` be a limit of points outside `F`, and let `u ∈ W^{1,p}_0(Ω)` agree
-almost everywhere on `Ω ∩ B(x, ρ)` with a function `v` that is `C¹` there with `‖Dv‖ ≤ M`. Then
-`v(y) → 0` as `y → x` within `Ω`. -/
-theorem W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+almost everywhere on `Ω ∩ B(x, ρ)` with a function `v` that is `C¹` there with `‖Dv‖ ≤ M`. Then `v`
+is `M`-Lipschitz on `Ω ∩ B(x, ρ)`, satisfies `‖v y‖ ≤ M dist y x` there, and `v(y) → 0` as `y → x`
+within `Ω`: there it agrees with the Lipschitz representative vanishing at `x` of
+`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`. -/
+theorem W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {F : Set E} (hF : IsClosed F) (hΩF : (Ω : Set E) ⊆ F) (u : W1p0 μ Ω p) {x : E}
     (hx : x ∈ closure Fᶜ) {ρ : ℝ} (hρ : 0 < ρ) {v : E → ℝ}
     (hv : ContDiffOn ℝ 1 v ((Ω : Set E) ∩ Metric.ball x ρ))
     (huv : W1p.value (u : W1p μ Ω p) =ᵐ[μ.restrict ((Ω : Set E) ∩ Metric.ball x ρ)] v)
     {M : ℝ≥0} (hM : ∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖fderiv ℝ v y‖ ≤ M) :
-    Tendsto v (𝓝[Ω] x) (𝓝 0) := by
+    LipschitzOnWith M v ((Ω : Set E) ∩ Metric.ball x ρ) ∧
+      (∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖v y‖ ≤ M * dist y x) ∧
+      Tendsto v (𝓝[Ω] x) (𝓝 0) := by
   set T : Opens E := Ω ⊓ ⟨Metric.ball x ρ, Metric.isOpen_ball⟩
   have hT : (T : Set E) = (Ω : Set E) ∩ Metric.ball x ρ := by
     simp only [T, Opens.coe_inf, Opens.coe_mk]
@@ -278,15 +282,21 @@ theorem W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le {p : ℝ≥0∞} [Fact (1
       rw [hy hyT, norm_gradient_eq_norm_fderiv]
       exact hM y hyT)
   -- The Lipschitz representative vanishing at `x` is `v` on `Ω ∩ B(x, ρ)`.
-  have heq : EqOn u' v ((Ω : Set E) ∩ Metric.ball x ρ) :=
+  have heq : EqOn v u' ((Ω : Set E) ∩ Metric.ball x ρ) :=
     have hu'T : W1p.value (u : W1p μ Ω p) =ᵐ[μ.restrict ((Ω : Set E) ∩ Metric.ball x ρ)] u' :=
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hu'
-    Measure.eqOn_open_of_ae_eq (μ := μ) (hu'T.symm.trans huv)
-      (Ω.isOpen.inter Metric.isOpen_ball) (hL.continuousOn.mono inter_subset_right) hv.continuousOn
-  refine (((hL.continuousOn.continuousAt (Metric.ball_mem_nhds x hρ)).tendsto.mono_left
-    nhdsWithin_le_nhds).congr' ?_).trans (by rw [hu'x])
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds x hρ)]
-    with y hyΩ hyb
-  exact heq ⟨hyΩ, hyb⟩
+    Measure.eqOn_open_of_ae_eq (μ := μ) (huv.symm.trans hu'T)
+      (Ω.isOpen.inter Metric.isOpen_ball) hv.continuousOn (hL.continuousOn.mono inter_subset_right)
+  have hb (y : E) (hy : y ∈ (Ω : Set E) ∩ Metric.ball x ρ) : ‖v y‖ ≤ M * dist y x := by
+    rw [heq hy, ← dist_zero_right, ← hu'x]
+    exact hL.dist_le_mul y hy.2 x (Metric.mem_ball_self hρ)
+  refine ⟨LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_, hb,
+    squeeze_zero_norm' (a := fun y => (M : ℝ) * dist y x) ?_ ?_⟩
+  · rw [heq hy, heq hz]
+    exact hL.dist_le_mul y hy.2 z hz.2
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds x hρ)]
+      with y hyΩ hyb using hb y ⟨hyΩ, hyb⟩
+  · have hc : Continuous fun y : E => (M : ℝ) * dist y x := by fun_prop
+    simpa using (hc.tendsto x).mono_left nhdsWithin_le_nhds
 
 end TauCeti
