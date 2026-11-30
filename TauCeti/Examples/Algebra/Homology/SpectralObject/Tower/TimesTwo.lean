@@ -62,6 +62,20 @@ theorem monotone_filtration : Monotone filtration := by
   unfold filtration
   split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | lia
 
+/-- The pieces `G_t` for `t ≤ -2` are zero. -/
+theorem filtration_of_le_neg_two {t : ℤ} (ht : t ≤ -2) : filtration t = ⊥ := by
+  simp [filtration, ht]
+
+/-- The piece `G_{-1}` is `K^1`, the stupid truncation of `K` in degrees `≥ 1`. -/
+theorem filtration_neg_one :
+    filtration (-1) = Subobject.mk (complex.ιStupidTrunc (ComplexShape.embeddingUpIntGE 1)) := by
+  simp [filtration]
+
+/-- The pieces `G_t` for `t ≥ 0` are `K`. -/
+theorem filtration_of_nonneg {t : ℤ} (ht : 0 ≤ t) : filtration t = ⊤ := by
+  unfold filtration
+  split_ifs <;> first | rfl | lia
+
 /-- The functor `EInt ⥤ CochainComplex` of the filtration `0 ⊆ K^1 ⊆ K`. -/
 abbrev filtrationFunctor : EInt ⥤ CochainComplex (ModuleCat ℤ) ℤ :=
   CochainComplex.filtrationFunctor filtration monotone_filtration
