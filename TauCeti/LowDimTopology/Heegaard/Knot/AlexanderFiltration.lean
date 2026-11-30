@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Filtration.Splitting
 public import TauCeti.LowDimTopology.Heegaard.Knot.Flavor
 public import TauCeti.LowDimTopology.Heegaard.Knot.Minus
 
@@ -29,16 +30,23 @@ filtered**
 The terms that keep the level are exactly those of the domains with `n_z = 0`, which the minus knot
 differential `∂_K⁻` (`TauCeti.HeegaardRegionSystem.knotMinusDifferential`) counts, so on `F_a` the
 two differentials differ by chains in `F_{a - 1}`
-(`TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_sub_knotMinusDifferential_mem`).
+(`minusDifferential_withBasepoints_sub_knotMinusDifferential_mem_knotMinusAlexanderFiltration`).
 
-**The associated graded complex is `CFK⁻`.** The quotient `F_a ⧸ F_{a - 1}`
-(`TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedPiece`) is identified, over `𝔽₂`, with the
-chains of `CFK⁻` of Alexander degree `a`
-(`TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv`), by keeping the terms of level
-exactly `a`, and under this identification the differential that the filtered differential of
-`CF⁻` induces on `F_a ⧸ F_{a - 1}`
+**The associated graded complex is `CFK⁻`.** The filtration is split by the Alexander grading of
+`CFK⁻` (`TauCeti.HeegaardRegionSystem.isFiltrationSplitting_knotMinusAlexanderFiltration`), so
+the quotient `F_a ⧸ F_{a - 1}` (`TauCeti.GradedPiece`) is identified, over `𝔽₂`, with the chains of
+`CFK⁻` of Alexander degree `a` (`TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv`), by
+keeping the terms of level exactly `a`, and under this identification the differential that the
+filtered differential of `CF⁻` induces on `F_a ⧸ F_{a - 1}`
 (`TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedDifferential`) is the minus knot
 differential (`knotMinusAlexanderGradedEquiv_knotMinusAlexanderGradedDifferential`).
+Both identifications are instances of the general ones for a split filtration,
+`TauCeti.IsFiltrationSplitting.gradedPieceEquiv` and
+`TauCeti.IsFiltrationSplitting.gradedPieceEquiv_map`, which the associated graded of the
+filtered grid complex in `TauCeti.KnotTheory.Grid.Filtered.AssociatedGraded`
+(`TauCeti.OddComponentGridDiagram.alexanderFiltrationGradedEquiv` and
+`TauCeti.OddComponentGridDiagram.alexanderFiltrationGradedDifferential`) also instantiates; this
+part follows that grid formalization, adapted to the chain module of `CF⁻`.
 So the filtered differential, which counts the domains with any multiplicity at `z` and weights
 their multiplicity at `w`, is not its associated graded differential, which keeps only the domains
 with `n_z = 0`. This is the minus counterpart of the Alexander filtration of `CF̂(Y)`, whose
@@ -61,9 +69,8 @@ it is used.
 
 * `TauCeti.HeegaardRegionSystem.knotMinusAlexanderFiltration`: the Alexander filtration `F_a` of
   `CF⁻`.
-* `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedPiece`: the quotient `F_a ⧸ F_{a - 1}`.
-* `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv`: its identification with the chains
-  of `CFK⁻` of Alexander degree `a`.
+* `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv`: the identification of the
+  quotient `F_a ⧸ F_{a - 1}` with the chains of `CFK⁻` of Alexander degree `a`.
 * `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedDifferential`: the differential induced on
   `F_a ⧸ F_{a - 1}` by the minus differential of the diagram pointed at `w`.
 
@@ -74,7 +81,9 @@ it is used.
   and separated.
 * `TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration`:
   the minus differential of the diagram pointed at `w` preserves the filtration.
-* `TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_sub_knotMinusDifferential_mem`:
+* `TauCeti.HeegaardRegionSystem.isFiltrationSplitting_knotMinusAlexanderFiltration`: the
+  filtration is split by the Alexander grading of `CFK⁻`.
+* `minusDifferential_withBasepoints_sub_knotMinusDifferential_mem_knotMinusAlexanderFiltration`:
   on `F_a` it agrees with the minus knot differential modulo `F_{a - 1}`.
 * `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv_knotMinusAlexanderGradedDifferential`:
   the associated graded complex is `CFK⁻`.
@@ -196,18 +205,6 @@ end Filtration
 
 section AssociatedGraded
 
-variable (H A) in
-/-- The degree-`a` piece `F_a ⧸ F_{a - 1}` of the associated graded complex of the Alexander
-filtration of `CF⁻`, with `F_{a - 1}` pulled back to the submodule `F_a`. -/
-abbrev knotMinusAlexanderGradedPiece (a : ℤ) : Type _ := by
-  -- Pin the additive group of the chains before the quotient instance search unfolds them.
-  letI : AddCommGroup (H.Generator →₀ (ZMod 2)[X]) := inferInstance
-  exact H.knotMinusAlexanderFiltration A a ⧸
-    (H.knotMinusAlexanderFiltration A (a - 1)).comap (H.knotMinusAlexanderFiltration A a).subtype
-
--- The same pinned instance keeps the instance search for the quotient maps below small.
-private noncomputable local instance : AddCommGroup (H.Generator →₀ (ZMod 2)[X]) := inferInstance
-
 /-- The degree-`a` component of a chain for the Alexander grading of `CFK⁻`. -/
 private noncomputable def topPart (a : ℤ) (c : H.Generator →₀ (ZMod 2)[X]) :
     H.Generator →₀ (ZMod 2)[X] :=
@@ -236,41 +233,20 @@ private theorem sub_topPart_mem {a : ℤ} {c : H.Generator →₀ (ZMod 2)[X]}
   · have := hc x k (by simpa [h] using hk)
     omega
 
-/-- The class in `F_a ⧸ F_{a - 1}` of a chain of `CFK⁻` of Alexander degree `a`. -/
-private noncomputable def pieceToGraded (a : ℤ) :
-    H.knotMinusAlexanderPiece A a →ₗ[ZMod 2] H.knotMinusAlexanderGradedPiece A a :=
-  ((H.knotMinusAlexanderFiltration A (a - 1)).comap
-    (H.knotMinusAlexanderFiltration A a).subtype).mkQ.restrictScalars (ZMod 2) ∘ₗ
-      Submodule.inclusion (knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a)
-
-private theorem pieceToGraded_apply (a : ℤ) (c : H.knotMinusAlexanderPiece A a) :
-    pieceToGraded a c = Submodule.Quotient.mk
-      (⟨c, knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a c.property⟩ :
-        H.knotMinusAlexanderFiltration A a) :=
-  (rfl)
-
-/-- Every class of `F_a ⧸ F_{a - 1}` is the class of the degree-`a` component of a
-representative. -/
-private theorem pieceToGraded_topPart (a : ℤ) (c : H.knotMinusAlexanderFiltration A a) :
-    pieceToGraded a ⟨topPart (A := A) a c, topPart_mem (H := H) a c⟩ =
-      (Submodule.Quotient.mk c : H.knotMinusAlexanderGradedPiece A a) := by
-  rw [pieceToGraded_apply, Submodule.Quotient.eq, Submodule.mem_comap]
-  simpa only [Submodule.coe_sub, Submodule.coe_subtype, neg_sub] using
-    (H.knotMinusAlexanderFiltration A (a - 1)).neg_mem (sub_topPart_mem c.property)
-
-private theorem pieceToGraded_bijective (a : ℤ) :
-    Function.Bijective (pieceToGraded (H := H) (A := A) a) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun c hc => ?_, fun q => ?_⟩
-  · -- A chain of degree `a` lying in `F_{a - 1}` vanishes.
-    rw [pieceToGraded_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hc
-    refine Subtype.ext ?_
+/-- **The Alexander grading of `CFK⁻` splits the Alexander filtration of `CF⁻`**: the chains of
+degree `a` lie in `F_a`, a chain of `F_a` is the sum of its degree-`a` component and a chain of
+`F_{a - 1}`, and no nonzero chain of degree `a` lies in `F_{a - 1}`. -/
+theorem isFiltrationSplitting_knotMinusAlexanderFiltration :
+    IsFiltrationSplitting (H.knotMinusAlexanderPiece A) (H.knotMinusAlexanderFiltration A) where
+  le := knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration
+  le_sup a c hc := Submodule.mem_sup.mpr
+    ⟨topPart a c, topPart_mem a c, c - topPart a c, sub_topPart_mem hc, add_sub_cancel _ _⟩
+  disjoint a := Submodule.disjoint_def.mpr fun c hc hc' => by
     ext x k
     by_contra hk
-    have h₁ := mem_knotMinusAlexanderPiece_iff.mp c.property x k hk
-    have h₂ := hc x k hk
+    have h₁ := mem_knotMinusAlexanderPiece_iff.mp hc x k hk
+    have h₂ := (mem_knotMinusAlexanderFiltration_iff (H := H)).mp hc' x k hk
     omega
-  · induction q using Submodule.Quotient.induction_on with
-    | _ c => exact ⟨_, pieceToGraded_topPart a c⟩
 
 variable (H A) in
 /-- **The associated graded of the Alexander filtration is `CFK⁻`, as modules.** The quotient
@@ -279,8 +255,8 @@ variable (H A) in
 (`TauCeti.HeegaardRegionSystem.coeff_knotMinusAlexanderGradedEquiv_mk`), and a chain of degree `a`
 to its class. -/
 noncomputable def knotMinusAlexanderGradedEquiv (a : ℤ) :
-    H.knotMinusAlexanderGradedPiece A a ≃ₗ[ZMod 2] H.knotMinusAlexanderPiece A a :=
-  (LinearEquiv.ofBijective _ (pieceToGraded_bijective a)).symm
+    GradedPiece (H.knotMinusAlexanderFiltration A) a ≃ₗ[ZMod 2] H.knotMinusAlexanderPiece A a :=
+  isFiltrationSplitting_knotMinusAlexanderFiltration.gradedPieceEquiv a
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGradedEquiv` sends a chain of
 Alexander degree `a` to its class in `F_a ⧸ F_{a - 1}`. -/
@@ -289,7 +265,7 @@ theorem knotMinusAlexanderGradedEquiv_symm_apply (a : ℤ) (c : H.knotMinusAlexa
     (H.knotMinusAlexanderGradedEquiv A a).symm c = Submodule.Quotient.mk
       (⟨c, knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a c.property⟩ :
         H.knotMinusAlexanderFiltration A a) :=
-  (rfl)
+  isFiltrationSplitting_knotMinusAlexanderFiltration.gradedPieceEquiv_symm_apply a c
 
 /-- The class of a chain of Alexander degree `a` is identified with that chain. -/
 @[simp]
@@ -297,7 +273,7 @@ theorem knotMinusAlexanderGradedEquiv_mk (a : ℤ) (c : H.knotMinusAlexanderPiec
     H.knotMinusAlexanderGradedEquiv A a (Submodule.Quotient.mk
       (⟨c, knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a c.property⟩ :
         H.knotMinusAlexanderFiltration A a)) = c :=
-  (H.knotMinusAlexanderGradedEquiv A a).apply_symm_apply c
+  isFiltrationSplitting_knotMinusAlexanderFiltration.gradedPieceEquiv_mk a c
 
 /-- The identification of `F_a ⧸ F_{a - 1}` with the chains of `CFK⁻` of degree `a` keeps exactly
 the terms `U ^ k x` with `A(x) - k = a` of any representative. -/
@@ -307,8 +283,9 @@ theorem coeff_knotMinusAlexanderGradedEquiv_mk (a : ℤ) (c : H.knotMinusAlexand
     ((H.knotMinusAlexanderGradedEquiv A a (Submodule.Quotient.mk c) :
         H.Generator →₀ (ZMod 2)[X]) x).coeff k =
       if A x - k = a then ((c : H.Generator →₀ (ZMod 2)[X]) x).coeff k else 0 := by
-  rw [← pieceToGraded_topPart, knotMinusAlexanderGradedEquiv,
-    LinearEquiv.ofBijective_symm_apply_apply]
+  rw [knotMinusAlexanderGradedEquiv,
+    isFiltrationSplitting_knotMinusAlexanderFiltration.gradedPieceEquiv_mk_eq_of_sub_mem
+      (c' := ⟨_, topPart_mem (H := H) a c⟩) (sub_topPart_mem c.property)]
   exact coeff_topPart a c x k
 
 end AssociatedGraded
@@ -403,7 +380,7 @@ theorem minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration
 differential.** On a chain in `F_a`, the minus differential of the diagram pointed at `w` and the
 minus knot differential differ by a chain in `F_{a - 1}`: the domains with `n_z > 0` lower the
 Alexander level. -/
-theorem minusDifferential_withBasepoints_sub_knotMinusDifferential_mem
+theorem minusDifferential_withBasepoints_sub_knotMinusDifferential_mem_knotMinusAlexanderFiltration
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
       A x - A y = D (H.basepoint z) - D (H.basepoint w))
     {a : ℤ} {c : H.Generator →₀ (ZMod 2)[X]} (hc : c ∈ H.knotMinusAlexanderFiltration A a) :
@@ -441,12 +418,11 @@ variable (χ) in
 /-- The differential induced on `F_a ⧸ F_{a - 1}` by the minus differential of the diagram pointed
 at `w`, which preserves the Alexander filtration. -/
 noncomputable def knotMinusAlexanderGradedDifferential (a : ℤ) :
-    H.knotMinusAlexanderGradedPiece A a →ₗ[(ZMod 2)[X]] H.knotMinusAlexanderGradedPiece A a :=
-  let d := ((H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ).restrict
-    (p := H.knotMinusAlexanderFiltration A a) (q := H.knotMinusAlexanderFiltration A a)
-    fun _ hc => minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration hA hc
-  Submodule.mapQ _ _ d fun _ hc => minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration
-    hA hc
+    GradedPiece (H.knotMinusAlexanderFiltration A) a →ₗ[(ZMod 2)[X]]
+      GradedPiece (H.knotMinusAlexanderFiltration A) a :=
+  GradedPiece.map ((H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ)
+    (fun _ _ hc => Submodule.mem_comap.mpr
+      (minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration hA hc)) a
 
 /-- On a representative, the induced differential is the class of the minus differential of the
 diagram pointed at `w`. -/
@@ -457,25 +433,23 @@ theorem knotMinusAlexanderGradedDifferential_mk (a : ℤ) (c : H.knotMinusAlexan
         (⟨(H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ c,
           minusDifferential_withBasepoints_mem_knotMinusAlexanderFiltration hA c.property⟩ :
           H.knotMinusAlexanderFiltration A a) :=
-  (rfl)
+  GradedPiece.map_mk _ _ a c
 
 /-- **The associated graded complex of the Alexander filtration of `CF⁻` is `CFK⁻`.** Under the
 identification of `F_a ⧸ F_{a - 1}` with the chains of `CFK⁻` of Alexander degree `a`, the
 differential induced by the minus differential of the diagram pointed at `w` is the minus knot
 differential, which counts only the domains with `n_z = 0`. -/
 theorem knotMinusAlexanderGradedEquiv_knotMinusAlexanderGradedDifferential (a : ℤ)
-    (q : H.knotMinusAlexanderGradedPiece A a) :
+    (q : GradedPiece (H.knotMinusAlexanderFiltration A) a) :
     H.knotMinusAlexanderGradedEquiv A a (knotMinusAlexanderGradedDifferential χ hA a q) =
       ⟨H.knotMinusDifferential χ w z (H.knotMinusAlexanderGradedEquiv A a q),
         knotMinusDifferential_mem_knotMinusAlexanderPiece hA
-          (H.knotMinusAlexanderGradedEquiv A a q).property⟩ := by
-  obtain ⟨c, rfl⟩ := (H.knotMinusAlexanderGradedEquiv A a).symm.surjective q
-  refine (H.knotMinusAlexanderGradedEquiv A a).symm.injective ?_
-  rw [LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply,
-    knotMinusAlexanderGradedEquiv_symm_apply, knotMinusAlexanderGradedEquiv_symm_apply,
-    knotMinusAlexanderGradedDifferential_mk, Submodule.Quotient.eq, Submodule.mem_comap]
-  exact minusDifferential_withBasepoints_sub_knotMinusDifferential_mem hA
-    (knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a c.property)
+          (H.knotMinusAlexanderGradedEquiv A a q).property⟩ :=
+  isFiltrationSplitting_knotMinusAlexanderFiltration.gradedPieceEquiv_map _
+    (fun _ hc => knotMinusDifferential_mem_knotMinusAlexanderPiece hA hc)
+    (fun _ hc =>
+      minusDifferential_withBasepoints_sub_knotMinusDifferential_mem_knotMinusAlexanderFiltration
+        hA (knotMinusAlexanderPiece_le_knotMinusAlexanderFiltration a hc)) q
 
 /-- The associated graded differential squares to zero when the minus differential of the diagram
 pointed at `w` does. -/
@@ -483,13 +457,8 @@ theorem knotMinusAlexanderGradedDifferential_comp_self_eq_zero
     (hd : (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ ∘ₗ
       (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ = 0) (a : ℤ) :
     knotMinusAlexanderGradedDifferential χ hA a ∘ₗ knotMinusAlexanderGradedDifferential χ hA a =
-      0 := by
-  refine LinearMap.ext fun q => ?_
-  induction q using Submodule.Quotient.induction_on with
-  | _ c =>
-    have h := LinearMap.congr_fun hd c
-    rw [LinearMap.comp_apply, LinearMap.zero_apply] at h
-    simp [h]
+      0 :=
+  GradedPiece.map_comp_self_eq_zero _ hd a
 
 end GradedDifferential
 
