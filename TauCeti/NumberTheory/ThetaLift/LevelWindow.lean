@@ -125,9 +125,13 @@ theorem one_half_le_normalizedFullRank_of_rankMatchingLevel_le {f k : ℕ} (hf :
 /-- At a level `1 ≤ T` at most the relative enlargement `(1 + 1/(f*k))` of the target, the
 normalized full rank is at most `exp 1`. -/
 theorem normalizedFullRank_le_exp_one_of_le_rankMatchingLevel {f k : ℕ} (hf : 0 < f)
-    (hk : 0 < k) {q T : ℝ} (hq : 0 < q) (hT : 1 ≤ T)
+    {q T : ℝ} (hq : 0 < q) (hT : 1 ≤ T)
     (hwindow : T ≤ (1 + ((f * k : ℕ) : ℝ)⁻¹) * rankMatchingLevel f k q) :
     (T ^ k - 1) ^ f / q ≤ Real.exp 1 := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- For `k = 0` the full rank `(T ^ 0 - 1) ^ f` is zero.
+    rw [pow_zero, sub_self, zero_pow hf.ne', zero_div]
+    exact (Real.exp_pos 1).le
   have hTk₁ : 1 ≤ T ^ k := one_le_pow₀ hT
   rw [div_le_iff₀ hq]
   calc
@@ -157,7 +161,7 @@ theorem normalizedFullRank_mem_Icc_of_rankMatchingLevel {f k : ℕ} (hf : 0 < f)
     have : T ^ k < 1 := pow_lt_one₀ ((rankMatchingLevel_pos f k hq).le.trans hlevel) h hk.ne'
     linarith
   exact ⟨one_half_le_normalizedFullRank_of_rankMatchingLevel_le hf hq hT hlevel,
-    normalizedFullRank_le_exp_one_of_le_rankMatchingLevel hf hk hq hT₁ hwindow⟩
+    normalizedFullRank_le_exp_one_of_le_rankMatchingLevel hf hq hT₁ hwindow⟩
 
 /-- At a level at least the target, with `4 * f + 1 ≤ T`, the normalized new rank is at least
 `3/8`. -/
@@ -179,12 +183,16 @@ theorem three_eighths_le_normalizedNewRank_of_rankMatchingLevel_le {f k : ℕ} (
 
 /-- At a level `2 ≤ T` at most the relative enlargement `(1 + 1/(f*k))` of the target, the
 normalized new rank is at most `exp 1`. -/
-theorem normalizedNewRank_le_exp_one_of_le_rankMatchingLevel {f k : ℕ} (hf : 0 < f)
-    (hk : 0 < k) {q T : ℝ} (hq : 0 < q) (hT : 2 ≤ T)
+theorem normalizedNewRank_le_exp_one_of_le_rankMatchingLevel {f k : ℕ}
+    {q T : ℝ} (hq : 0 < q) (hT : 2 ≤ T)
     (hwindow : T ≤ (1 + ((f * k : ℕ) : ℝ)⁻¹) * rankMatchingLevel f k q) :
     (T ^ k - 1) ^ f * ((T - 2) / (T - 1)) ^ f / q ≤ Real.exp 1 := by
-  have hu := normalizedFullRank_le_exp_one_of_le_rankMatchingLevel hf hk hq (by linarith)
-    hwindow
+  rcases Nat.eq_zero_or_pos f with rfl | hf
+  · -- For `f = 0` the window reads `T ≤ 1`, which contradicts `2 ≤ T`.
+    rw [rankMatchingLevel_def] at hwindow
+    norm_num at hwindow
+    linarith
+  have hu := normalizedFullRank_le_exp_one_of_le_rankMatchingLevel hf hq (by linarith) hwindow
   have hT₁ : 0 < T - 1 := by linarith
   have hfac₀ : 0 ≤ (T - 2) / (T - 1) := div_nonneg (by linarith) hT₁.le
   have hfac : ((T - 2) / (T - 1)) ^ f ≤ 1 :=
@@ -210,6 +218,6 @@ theorem normalizedNewRank_mem_Icc_of_rankMatchingLevel {f k : ℕ} (hf : 0 < f)
     norm_num at hwindow
     exact hT₁.not_ge hwindow
   exact ⟨three_eighths_le_normalizedNewRank_of_rankMatchingLevel_le hf hk hq hT hlevel,
-    normalizedNewRank_le_exp_one_of_le_rankMatchingLevel hf hk hq (by linarith) hwindow⟩
+    normalizedNewRank_le_exp_one_of_le_rankMatchingLevel hq (by linarith) hwindow⟩
 
 end TauCeti.ThetaLift
