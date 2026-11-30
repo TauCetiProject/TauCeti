@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
@@ -157,11 +158,22 @@ noncomputable def stateSobolevNormSq (F : Set (EuclideanSpace ℝ (Fin n))) (k :
   sobolevNormSq F k (fun x ↦ (u x).1) + sobolevNormSqVec F k (fun x i ↦ (u x).2.1 i) +
     sobolevNormSq F k (fun x ↦ (u x).2.2)
 
-/-- The field is periodic under translation by a period subgroup and has finite mixed Sobolev
-norm on its designated fundamental domain. -/
-@[expose] def MemSobolev {V : Type*} (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n)))
+/-- A mixed Sobolev field is periodic, locally square integrable on the covering space,
+and has finite mixed Sobolev norm on its designated fundamental domain. -/
+@[expose] def MemSobolev {V : Type*} [NormedAddCommGroup V]
+    (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n)))
     (ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞) (u : EuclideanSpace ℝ (Fin n) → V) : Prop :=
-  (∀ a ∈ Λ, Function.Periodic u a) ∧ ν u < ⊤
+  (∀ a ∈ Λ, Function.Periodic u a) ∧
+    MemLpLoc 2 univ u (volume : Measure (EuclideanSpace ℝ (Fin n))) ∧ ν u < ⊤
+
+/-- Mixed Sobolev membership implies almost-everywhere strong measurability on the cover,
+also at order zero. -/
+theorem MemSobolev.aestronglyMeasurable {V : Type*} [NormedAddCommGroup V]
+    {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
+    {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {u : EuclideanSpace ℝ (Fin n) → V}
+    (h : MemSobolev Λ ν u) : AEStronglyMeasurable u volume := by
+  simpa only [Measure.restrict_univ] using
+    h.2.1.aestronglyMeasurable_restrict isOpen_univ.isLocallyClosed
 
 /-- Continuity of a time-dependent field relative to a constant state in a mixed Sobolev norm. -/
 @[expose] def IsContinuousIn {V : Type*} [AddCommGroup V]
