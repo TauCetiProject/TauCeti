@@ -34,7 +34,7 @@ with the distance from the right endpoint `c`. The bound is uniform in the left 
 theorem norm_intervalIntegral_mul_cpow_div_le {f : ℂ → ℂ} {x a c t M : ℝ}
     (hx : 1 < x) (hac : a ≤ c)
     (hf : ∀ σ ∈ Icc a c, ‖f (σ + t * I) / (σ + t * I)‖ ≤ M * (1 + c - σ)) :
-    ‖∫ σ in a..c, let s : ℂ := σ + t * I; f s * ((x : ℂ) ^ s / s)‖ ≤
+    ‖∫ σ in a..c, f (σ + t * I) * ((x : ℂ) ^ ((σ : ℂ) + t * I) / ((σ : ℂ) + t * I))‖ ≤
       M * (x ^ c * ((log x)⁻¹ + (log x)⁻¹ ^ 2)) := by
   have hx₀ : 0 < x := zero_lt_one.trans hx
   have hM : 0 ≤ M := by simpa using (norm_nonneg _).trans (hf c ⟨hac, le_rfl⟩)
@@ -46,7 +46,6 @@ theorem norm_intervalIntegral_mul_cpow_div_le {f : ℂ → ℂ} {x a c t M : ℝ
         (Filter.Eventually.of_forall fun σ hσ ↦ ?_) (hcont.intervalIntegrable _ _)
       let s : ℂ := σ + t * I
       have he : f s * ((x : ℂ) ^ s / s) = f s / s * (x : ℂ) ^ s := by ring
-      dsimp only
       have hsre : s.re = σ := by simp [s, mul_re]
       rw [he, norm_mul, norm_cpow_eq_rpow_re_of_pos hx₀, hsre]
       calc

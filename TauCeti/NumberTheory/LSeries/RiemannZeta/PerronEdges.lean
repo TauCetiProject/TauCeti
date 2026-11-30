@@ -9,12 +9,13 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
 
 /-!
@@ -34,11 +35,6 @@ open Complex Filter Set
 open scoped Topology
 
 namespace TauCeti
-
-private theorem norm_logDeriv_riemannZeta_le_of_le_re {s : ℂ} {σ : ℝ}
-    (hσ : 1 < σ) (hs : σ ≤ s.re) : ‖logDeriv riemannZeta s‖ ≤ -(logDeriv riemannZeta σ).re := by
-  simpa only [DirichletCharacter.LFunction_modOne_eq] using
-    (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re hσ hs
 
 private theorem norm_logDeriv_riemannZeta_reflected_le {s : ℂ} (hs : s.re ≤ -1 / 2)
     (hint : ∀ n : ℤ, s ≠ n) :
@@ -161,8 +157,9 @@ theorem exists_norm_logDeriv_riemannZeta_le_on_left_perron_edges :
 zero at each fixed height. The abscissa runs through `−(2M + 1/2)`, away from the trivial zeros. -/
 theorem tendsto_integral_riemannZeta_perron_left {x : ℝ} (hx : 1 < x) (T : ℝ) :
     Tendsto (fun M : ℕ ↦ ∫ t in -T..T,
-      let s : ℂ := -(↑(2 * (M : ℝ) + 1 / 2) : ℂ) + t * I;
-      -logDeriv riemannZeta s * ((x : ℂ) ^ s / s)) atTop (𝓝 0) := by
+      -logDeriv riemannZeta (-(↑(2 * (M : ℝ) + 1 / 2) : ℂ) + t * I) *
+        ((x : ℂ) ^ (-(↑(2 * (M : ℝ) + 1 / 2) : ℂ) + t * I) /
+          (-(↑(2 * (M : ℝ) + 1 / 2) : ℂ) + t * I))) atTop (𝓝 0) := by
   obtain ⟨C, hC, hbound⟩ := exists_norm_logDeriv_riemannZeta_le_on_left_perron_edges
   have hp : Tendsto (fun M : ℕ ↦ x ^ (-(2 * (M : ℝ) + 1 / 2))) atTop (𝓝 0) := by
     apply (tendsto_rpow_atBot_of_base_gt_one x hx).comp
@@ -281,8 +278,8 @@ theorem exists_norm_integral_riemannZeta_perron_horizontal_le :
       ∀ t : ℝ, |t| = H →
         (∀ σ : ℝ, riemannZeta (σ + t * I) ≠ 0) ∧
         ∀ {x a c : ℝ}, 1 < x → a ≤ c →
-          ‖∫ σ in a..c, let s : ℂ := σ + t * I;
-              -logDeriv riemannZeta s * ((x : ℂ) ^ s / s)‖ ≤
+          ‖∫ σ in a..c, -logDeriv riemannZeta (σ + t * I) *
+              ((x : ℂ) ^ ((σ : ℂ) + t * I) / ((σ : ℂ) + t * I))‖ ≤
             C * Real.log (T + 2) ^ 2 / T *
               (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)) := by
   obtain ⟨C, hC, hheight⟩ := exists_riemannZeta_perron_safe_height
