@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
-public import TauCeti.LinearAlgebra.BilinearForm.ComplexTrace
 
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.RingTheory.Norm.Transitivity
@@ -32,8 +31,7 @@ Let `V` be a finite-dimensional real vector space and `B` a nondegenerate real b
 This file constructs the **self-dual measure** `B.selfDualMeasure`, the unique Haar measure for
 which the transform for `B.flip` inverts the transform for `B` up to `x ↦ -x`, and its analogue
 `B.complexSelfDualMeasure` for a complex bilinear form and the character
-`ψ_ℂ = 𝐞 ∘ Tr_{ℂ/ℝ}` (`TauCeti.complexTraceChar`), the self-dual measure of the real form
-`Tr_{ℂ/ℝ} ∘ B` (`TauCeti.complexTraceBilinForm`). These are the archimedean cases of the self-dual
+`ψ_ℂ = 𝐞 ∘ Tr_{ℂ/ℝ}` (`TauCeti.complexTraceChar`). These are the archimedean cases of the self-dual
 measures of Tate's thesis, for a general pairing in place of `(x, y) ↦ x y`.
 
 ## Construction
@@ -560,38 +558,37 @@ variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensi
 
 /-- **The self-dual measure of a complex bilinear form** `B` for the character
 `ψ_ℂ = 𝐞 ∘ Tr_{ℂ/ℝ}`: the self-dual measure of the real form `Tr_{ℂ/ℝ} ∘ B`
-(`TauCeti.complexTraceBilinForm`), since `ψ_ℂ (B x y) = 𝐞 (Tr_{ℂ/ℝ} (B x y))`. -/
+(`LinearMap.compBilinForm`), since `ψ_ℂ (B x y) = 𝐞 (Tr_{ℂ/ℝ} (B x y))`. -/
 def complexSelfDualMeasure (B : BilinForm ℂ V) : Measure V :=
-  (TauCeti.complexTraceBilinForm B).selfDualMeasure
+  ((Algebra.trace ℝ ℂ).compBilinForm B).selfDualMeasure
 
 omit [BorelSpace V] in
 /-- The complex self-dual measure of `B` is the self-dual measure of the real form
 `Tr_{ℂ/ℝ} ∘ B`. -/
 theorem complexSelfDualMeasure_eq_selfDualMeasure (B : BilinForm ℂ V) :
-    B.complexSelfDualMeasure = (TauCeti.complexTraceBilinForm B).selfDualMeasure := by
+    B.complexSelfDualMeasure = ((Algebra.trace ℝ ℂ).compBilinForm B).selfDualMeasure := by
   rw [complexSelfDualMeasure]
 
 omit [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The real form `Tr_{ℂ/ℝ} ∘ B` of a nondegenerate complex form is nondegenerate. -/
-private theorem Nondegenerate.complexTraceBilinForm {B : BilinForm ℂ V}
-    (hB : B.Nondegenerate) : (TauCeti.complexTraceBilinForm B).Nondegenerate := by
-  rw [TauCeti.complexTraceBilinForm_eq_compBilinForm]
-  exact (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
+private theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
+    ((Algebra.trace ℝ ℂ).compBilinForm B).Nondegenerate :=
+  (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
 
 /-- The complex self-dual measure of a nondegenerate form is an additive Haar measure. -/
 theorem isAddHaarMeasure_complexSelfDualMeasure {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
     B.complexSelfDualMeasure.IsAddHaarMeasure :=
-  isAddHaarMeasure_selfDualMeasure hB.complexTraceBilinForm
+  isAddHaarMeasure_selfDualMeasure hB.trace_compBilinForm
 
 omit [FiniteDimensional ℂ V] [BorelSpace V] in
 /-- The transform for `ψ_ℂ` and a complex bilinear form `B` is the transform for `𝐞` and the real
 form `Tr_{ℂ/ℝ} ∘ B`. -/
 theorem fourierIntegral_complexTraceChar_eq (B : BilinForm ℂ V) (μ : Measure V) (f : V → E) :
     VectorFourier.fourierIntegral TauCeti.complexTraceChar μ B f =
-      VectorFourier.fourierIntegral 𝐞 μ (TauCeti.complexTraceBilinForm B) f := by
+      VectorFourier.fourierIntegral 𝐞 μ ((Algebra.trace ℝ ℂ).compBilinForm B) f := by
   ext w
   simp only [VectorFourier.fourierIntegral, TauCeti.complexTraceChar_apply,
-    TauCeti.complexTraceBilinForm_apply, Complex.neg_re, mul_neg]
+    LinearMap.compBilinForm_apply_apply, Algebra.trace_complex_apply, Complex.neg_re, mul_neg]
 
 omit [FiniteDimensional ℂ V] [BorelSpace V] in
 /-- The transform for `ψ_ℂ` and `B.flip` is the transform for `𝐞` and the transpose of the real
@@ -599,9 +596,9 @@ form `Tr_{ℂ/ℝ} ∘ B`. -/
 private theorem fourierIntegral_complexTraceChar_flip_eq (B : BilinForm ℂ V) (μ : Measure V)
     (f : V → E) :
     VectorFourier.fourierIntegral TauCeti.complexTraceChar μ B.flip f =
-      VectorFourier.fourierIntegral 𝐞 μ (TauCeti.complexTraceBilinForm B).flip f := by
+      VectorFourier.fourierIntegral 𝐞 μ ((Algebra.trace ℝ ℂ).compBilinForm B).flip f := by
   simp only [fourierIntegral_complexTraceChar_eq, flip_eq_linearMap_flip,
-    TauCeti.complexTraceBilinForm_eq_compBilinForm, LinearMap.flip_compBilinForm]
+    LinearMap.flip_compBilinForm]
 
 /-- **Fourier inversion for the complex self-dual measure**: for a nondegenerate complex bilinear
 form `B`, `f` integrable with integrable transform `f̂ (y) = ∫ ψ_ℂ (-B x y) f x dx`, the transform
@@ -618,7 +615,7 @@ theorem fourierIntegral_fourierIntegral_complexSelfDualMeasure [CompleteSpace E]
       f (-x) := by
   rw [fourierIntegral_complexTraceChar_eq] at hf'
   rw [fourierIntegral_complexTraceChar_flip_eq, fourierIntegral_complexTraceChar_eq]
-  exact fourierIntegral_fourierIntegral_selfDualMeasure hB.complexTraceBilinForm hf hf' hx
+  exact fourierIntegral_fourierIntegral_selfDualMeasure hB.trace_compBilinForm hf hf' hx
 
 /-- **Fourier inversion with a single complex pairing**: `f̂̂ (x) = f (-τ x)` for the complex
 self-dual measure and `ψ_ℂ`, where `B (τ x) y = B y x`, for `f` integrable with integrable
@@ -680,7 +677,7 @@ theorem eq_complexSelfDualMeasure [CompleteSpace E] {B : BilinForm ℂ V}
     μ = B.complexSelfDualMeasure := by
   rw [fourierIntegral_complexTraceChar_flip_eq, fourierIntegral_complexTraceChar_eq] at h
   rw [fourierIntegral_complexTraceChar_eq] at hf'
-  exact eq_selfDualMeasure hB.complexTraceBilinForm μ hf hf' hx hfx h
+  exact eq_selfDualMeasure hB.trace_compBilinForm μ hf hf' hx hfx h
 
 omit [BorelSpace V] in
 /-- **Changing a complex pairing by `A`**: the complex self-dual measure of `(x, y) ↦ B (A x) y`
@@ -689,8 +686,8 @@ absolute value of `ℂ`. -/
 theorem complexSelfDualMeasure_compLeft (B : BilinForm ℂ V) (A : V →ₗ[ℂ] V) :
     (B.compLeft A).complexSelfDualMeasure =
       ((‖LinearMap.det A‖₊ : ℝ≥0) : ℝ≥0∞) • B.complexSelfDualMeasure := by
-  have h : TauCeti.complexTraceBilinForm (B.compLeft A) =
-      (TauCeti.complexTraceBilinForm B).compLeft (A.restrictScalars ℝ) := by
+  have h : (Algebra.trace ℝ ℂ).compBilinForm (B.compLeft A) =
+      ((Algebra.trace ℝ ℂ).compBilinForm B).compLeft (A.restrictScalars ℝ) := by
     ext
     simp [compLeft_apply]
   have hsqrt : NNReal.sqrt ‖Complex.normSq (LinearMap.det A)‖₊ = ‖LinearMap.det A‖₊ := by
