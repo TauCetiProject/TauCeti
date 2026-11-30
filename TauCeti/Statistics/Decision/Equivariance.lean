@@ -26,7 +26,8 @@ Since an average is at most a supremum, a minimax rule yields an equivariant min
   integrable loss, the group average has integrable loss, and its risk at `θ` is the average of
   the risks of the rule at `g • θ`.
 * `TauCeti.exists_equivariant_rule_risk_eq_average`: every randomized rule with integrable loss
-  has an equivariant rule whose risk at `θ` is the average of its risks at `g • θ`.
+  has an equivariant rule with integrable loss whose risk at `θ` is the average of its risks at
+  `g • θ`.
 * `TauCeti.IsMinimaxRule.exists_equivariant`: among the randomized rules with integrable loss at
   every parameter, if a minimax rule exists, an equivariant minimax rule exists.
 
@@ -99,8 +100,9 @@ theorem risk_groupAverage (hP : ∀ (g : G) θ, P (g • θ) = (P θ).map fun x 
 end GroupAverage
 
 /-- **Averaging over a finite group.** In an invariant decision problem, every randomized rule
-`κ` whose loss is integrable at every parameter has an equivariant randomized rule whose risk at
-`θ` is the average of the risks of `κ` at the points `g • θ` of the orbit of `θ`. -/
+`κ` whose loss is integrable at every parameter has an equivariant randomized rule whose loss is
+integrable at every parameter and whose risk at `θ` is the average of the risks of `κ` at the
+points `g • θ` of the orbit of `θ`. -/
 theorem exists_equivariant_rule_risk_eq_average [Fintype G]
     (hX : ∀ g : G, Measurable fun x : X ↦ g • x) (hA : ∀ g : G, Measurable fun a : A ↦ g • a)
     (P : Θ → Measure X) (hP : ∀ (g : G) θ, P (g • θ) = (P θ).map fun x ↦ g • x)
@@ -108,11 +110,12 @@ theorem exists_equivariant_rule_risk_eq_average [Fintype G]
     (κ : Kernel X A) [IsMarkovKernel κ] (hL : ∀ θ, Integrable (L θ) (κ ∘ₘ P θ)) :
     ∃ κ' : Kernel X A, IsMarkovKernel κ' ∧
       (∀ (g : G) x, κ' (g • x) = (κ' x).map fun a ↦ g • a) ∧
+      (∀ θ, Integrable (L θ) (κ' ∘ₘ P θ)) ∧
       ∀ θ, risk P L κ' θ = (Fintype.card G : ℝ)⁻¹ * ∑ g : G, risk P L κ (g • θ) := by
   have : MeasurableConstSMul G X := ⟨hX⟩
   have : MeasurableConstSMul G A := ⟨hA⟩
   exact ⟨Kernel.groupAverage G κ, inferInstance, Kernel.groupAverage_smul_apply G κ,
-    risk_groupAverage hP hLinv hL⟩
+    integrable_groupAverage_comp hP hLinv hL, risk_groupAverage hP hLinv hL⟩
 
 /-- **Equivariant minimax rules.** In an invariant decision problem, compare the randomized rules
 whose loss is integrable at every parameter. If such a rule is minimax among them, then some
