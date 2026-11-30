@@ -1114,6 +1114,17 @@ noncomputable def filtrationAbutmentIso (n : ℤ) :
     HomologicalComplex.restrictionHomologyIso _ _ (-n - 1) (-n) (-n + 1) (by simp) (by simp)
       (i' := n + 1) (k' := n - 1) (by simp; omega) (by simp) (by simp; omega) (by simp) (by simp)
 
+/-- The identification of the abutment with the homology of the Bott complex is that of the
+abutment of a filtered complex with its cohomology (`CochainComplex.filtrationAbutmentIso`),
+followed by the regrading along `n ↦ -n`. -/
+theorem filtrationAbutmentIso_def (n : ℤ) :
+    B.filtrationAbutmentIso v hv hboundary hpushforward ha n =
+      CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
+        HomologicalComplex.restrictionHomologyIso _ _ (-n - 1) (-n) (-n + 1) (by simp) (by simp)
+          (i' := n + 1) (k' := n - 1) (by simp; omega) (by simp) (by simp; omega) (by simp)
+          (by simp) :=
+  (rfl)
+
 /-- **Strong convergence of the critical-value spectral sequence.** If `a q₀` lies below and
 `a q₁` above all critical values, then on every page `r ≥ 2` with `q - r + 2 ≤ q₀` and
 `q₁ ≤ q + r - 1`, the object at `(p, q)` is the graded piece `F_{q+1} H / F_q H` of the
