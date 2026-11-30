@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Transvection
 
 The `m`-th power of the elementary transvection `transvection i j c` is `transvection i j (m * c)`.
 In `M₂(R)`, the transvections `transvection 0 1 a = [[1, a], [0, 1]]` and
-`transvection 1 0 b = [[1, 0], [b, 1]]` commute exactly when `a * b = 0`. Over a ring of
-characteristic `p` without zero divisors, such as `𝔽_p`, this shows that the `m`-th powers of
+`transvection 1 0 b = [[1, 0], [b, 1]]` commute exactly when `a * b = 0`. Over a reduced ring of
+characteristic `p`, such as `𝔽_p`, this shows that the `m`-th powers of
 `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` commute exactly when `p ∣ m`, so the power commutator
 identity `[x^m, y^m] = 1` fails in `GL₂(𝔽_p)` for every `m` prime to `p`.
 
@@ -23,8 +23,8 @@ identity `[x^m, y^m] = 1` fails in `GL₂(𝔽_p)` for every `m` prime to `p`.
 * `Matrix.transvection_pow`: `transvection i j c ^ m = transvection i j (m * c)`.
 * `Matrix.commute_transvection_fin_two_iff`: `transvection 0 1 a` and `transvection 1 0 b`
   commute exactly when `a * b = 0`.
-* `Matrix.commute_transvection_pow_fin_two_iff_dvd`: over a ring of characteristic `p` without
-  zero divisors, the `m`-th powers of `transvection 0 1 1` and `transvection 1 0 1` commute
+* `Matrix.commute_transvection_pow_fin_two_iff_dvd`: over a reduced ring of characteristic `p`,
+  the `m`-th powers of `transvection 0 1 1` and `transvection 1 0 1` commute
   exactly when `p ∣ m`.
 
 ## References
@@ -61,12 +61,12 @@ theorem commute_transvection_fin_two_iff (a b : R) :
     abel
 
 /-- **The power commutator identity fails in `GL₂(𝔽_p)` for exponents prime to `p`**: over a
-ring of characteristic `p` without zero divisors, the `m`-th powers of `[[1, 1], [0, 1]]` and
+reduced ring of characteristic `p`, the `m`-th powers of `[[1, 1], [0, 1]]` and
 `[[1, 0], [1, 1]]` commute exactly when `p ∣ m`. -/
-theorem commute_transvection_pow_fin_two_iff_dvd [NoZeroDivisors R] (p : ℕ) [CharP R p]
+theorem commute_transvection_pow_fin_two_iff_dvd [IsReduced R] (p : ℕ) [CharP R p]
     (m : ℕ) :
     Commute (transvection (0 : Fin 2) 1 (1 : R) ^ m) (transvection 1 0 1 ^ m) ↔ p ∣ m := by
   rw [transvection_pow zero_ne_one, transvection_pow one_ne_zero, mul_one,
-    commute_transvection_fin_two_iff, mul_self_eq_zero, CharP.cast_eq_zero_iff R p]
+    commute_transvection_fin_two_iff, ← sq, sq_eq_zero_iff, CharP.cast_eq_zero_iff R p]
 
 end Matrix
