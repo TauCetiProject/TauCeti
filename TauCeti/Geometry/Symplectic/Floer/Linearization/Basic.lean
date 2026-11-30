@@ -531,6 +531,28 @@ theorem floerLinearizationCoeff_eq_zero_of_eq_base (ω : SymplecticForm V)
   ext v
   simp [floerLinearizationCoeff_apply, hJ, hKs, hKt, hamiltonianVectorField_const]
 
+/-- **Changing the Hamiltonian `K_t` in the zeroth-order part.** For the same structures and the
+same `K_s`, the zeroth-order parts of the linearized Floer operators of `K_t` and `K'_t` at `z`
+differ by at most `‖dJ(u)‖ ‖X_{K_t}(u) - X_{K'_t}(u)‖ + ‖J(u)‖ ‖dX_{K_t}(u) - dX_{K'_t}(u)‖`, with
+`J`, `X` and their derivatives taken at `z` and `u z`. -/
+theorem norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt Kt' : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z‖ ≤
+      ‖fderiv ℝ (J z) (u z)‖ *
+          ‖ω.hamiltonianVectorField (Kt z) (u z) - ω.hamiltonianVectorField (Kt' z) (u z)‖ +
+        ‖J z (u z)‖ * ‖fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)‖ := by
+  have h : ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z =
+      (fderiv ℝ (J z) (u z)).flip
+          (ω.hamiltonianVectorField (Kt' z) (u z) - ω.hamiltonianVectorField (Kt z) (u z)) -
+        (J z (u z)).comp (fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)) := by
+    simp only [floerLinearizationCoeff, map_sub, comp_sub]
+    abel
+  rw [h]
+  refine (norm_sub_le _ _).trans (add_le_add ((le_opNorm _ _).trans_eq ?_) (opNorm_comp_le _ _))
+  rw [opNorm_flip, norm_sub_rev]
+
 /-- The linearized Floer operator is `∂s ξ + J(z, u z) ∂t ξ` plus its zeroth-order part
 `floerLinearizationCoeff`. -/
 theorem floerLinearization_eq_add (ω : SymplecticForm V)

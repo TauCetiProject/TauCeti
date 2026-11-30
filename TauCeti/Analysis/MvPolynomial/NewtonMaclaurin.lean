@@ -97,6 +97,13 @@ after `simp` has rewritten `Fintype.card (Fin n)` to `n`. -/
 theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsymm n μ = ∏ i, μ i := by
   simpa using normalizedEsymm_card μ
 
+/-- `S_k(1, …, 1) = 1` for `k ≤ n`, where `n` is the cardinality of `ι`. -/
+@[simp]
+theorem normalizedEsymm_one_right {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    normalizedEsymm k (1 : ι → ℝ) = 1 := by
+  rw [normalizedEsymm, div_eq_one_iff_eq (by exact_mod_cast (Nat.choose_pos hk).ne')]
+  simp [esymm, card_powersetCard]
+
 private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) :
     normalizedEsymm k μ =
       (univ.val.map μ).esymm k / (Multiset.card (univ.val.map μ)).choose k := by
