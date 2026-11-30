@@ -276,13 +276,19 @@ open scoped ENNReal
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {s t : Set X}
 
+/-- A function in `Lᵖ` on a set remains in `Lᵖ` on every subset. -/
+theorem MemLp.restrict_of_subset {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hst : s ⊆ t) :
+    MemLp g p (μ.restrict s) :=
+  hg.mono_measure (Measure.restrict_mono_set μ hst)
+
 /-- A function in `Lᵖ(t)`, `1 ≤ p`, is integrable on every subset `s ⊆ t` of finite measure. -/
 theorem MemLp.integrableOn_of_subset {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
     {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hp : 1 ≤ p) (hst : s ⊆ t)
     (hs : μ s ≠ ⊤) :
     IntegrableOn g s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  exact (hg.mono_measure (Measure.restrict_mono hst le_rfl)).integrable hp
+  exact (hg.restrict_of_subset hst).integrable hp
 
 /-- For a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`. -/
 theorem MemLp.locallyIntegrableOn [TopologicalSpace X] [OpensMeasurableSpace X]
@@ -305,7 +311,7 @@ theorem MemLp.integrableOn_norm_sub_sq_of_subset {F : Type*} [SeminormedAddCommG
     {g : X → F} (hg : MemLp g 2 (μ.restrict t)) (hst : s ⊆ t) (hs : μ s ≠ ⊤) (c : F) :
     IntegrableOn (fun x ↦ ‖g x - c‖ ^ 2) s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hgs : MemLp g 2 (μ.restrict s) := hg.mono_measure (Measure.restrict_mono hst le_rfl)
+  have hgs : MemLp g 2 (μ.restrict s) := hg.restrict_of_subset hst
   -- Dominate `‖g - c‖²` by `(‖g‖ + ‖c‖)²`; the real-valued `‖g‖ + ‖c‖` lies in `L²(s)`.
   have hn : MemLp (fun x ↦ ‖g x‖ + ‖c‖) 2 (μ.restrict s) :=
     (hgs.congr_eNorm hgs.aestronglyMeasurable.norm
