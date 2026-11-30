@@ -55,8 +55,6 @@ So the directions entering `μ(M)` at `v` are exactly the `w` with `⟨w, i(n)�
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map of a
-  compact commutative group is a global minimum.
 * `exists_finset_forall_nonneg_iff_eventually_add_smul_mem_range`: at the image of a fixed point,
   the directions entering the moment image are those nonnegative on finitely many lattice vectors.
 * `exists_finite_facetPolyhedron_eq_range`: the moment image of a torus action is a rational
@@ -96,28 +94,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {N : Type*} [AddCommGroup N] {i : N →+ E}
 
 namespace SmoothTwoForm.IsMomentMap
-
-/-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
-Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
-preserving `σ`, with moment map `μ`. If a component `μ^ξ` has a local minimum at `p`, then it
-attains its minimum at `p`. No Morse or genericity condition on `ξ` is needed: the convexity
-charts of `μ` are convexity charts of `μ^ξ`. -/
-theorem isMinOn_of_isLocalMin_of_commGroup
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
-    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    {ξ : E} {p : M} (hp : IsLocalMin (fun y ↦ μ y ξ) p) :
-    IsMinOn (fun y ↦ μ y ξ) univ p := by
-  set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
-  set ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
-  -- `μ^ξ` is `ℓ ∘ f`: `LinearMap.toContinuousLinearMap` does not change values.
-  have hcomp : (fun y ↦ μ y ξ) = ℓ ∘ f := rfl
-  rw [hcomp] at hp ⊢
-  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
-    (ℓ.continuous_of_finiteDimensional.comp
-      h.contMDiff_toContinuousLinearMap.continuous).isProperMap (fun x ↦ ?_) hp
-  obtain ⟨U, hxU, hU⟩ := h.exists_isConvexChart hσ hG x
-  exact ⟨U, hxU, hU.linearMap_comp ℓ⟩
 
 /-- **The directions entering the moment image at a fixed point are rational.** Let a compact
 commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
@@ -204,6 +180,8 @@ theorem exists_finite_facetPolyhedron_eq_range [T2Space G] [PreconnectedSpace G]
   set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
   set L : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
     (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
+  -- `f` is `L ∘ μ`: the coercion of the linear equivalence `LinearMap.toContinuousLinearMap` to a
+  -- function is that function itself.
   have hf : f = L ∘ μ := rfl
   -- The image is the convex hull of the images of the finitely many fixed points.
   have hrange : range f = convexHull ℝ (f '' MulAction.fixedPoints G M) := by

@@ -62,6 +62,9 @@ theorem exists_eval_eq (h : IsIntegralLattice i) (φ : (N →+ ℤ) →+ ℤ) :
   refine ⟨(Module.evalEquiv ℤ N).symm φ', AddMonoidHom.ext fun m ↦ ?_⟩
   rw [AddMonoidHom.eval_apply_apply, ← AddMonoidHom.coe_toIntLinearMap,
     Module.apply_evalEquiv_symm_apply]
+  -- `φ' m.toIntLinearMap` unfolds to `φ m.toIntLinearMap.toAddMonoidHom`, through
+  -- `(addMonoidHomLequivInt ℤ).symm`, which sends a `ℤ`-linear map to its underlying additive
+  -- map, and `AddMonoidHom.toIntLinearMap`, which keeps the same function: both are `φ m`.
   rfl
 
 end TauCeti.Toric.IsIntegralLattice
