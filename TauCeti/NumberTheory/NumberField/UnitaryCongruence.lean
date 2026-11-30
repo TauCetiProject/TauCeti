@@ -32,6 +32,8 @@ For a CM field, the hypothesis holds for every `γ` with `γᴴ γ = 1`; see
 
 ## Main results
 
+* `Matrix.exists_mem_eq_trace_of_conj_diag_mem_completedIdeal`: descend the trace of an adelic
+  conjugate from a completed ideal to an integral ideal.
 * `NumberField.eq_one_of_trace_sub_one_mem_of_archimedean_unitary`: a matrix conjugate to a
   unitary matrix at every complex embedding is the identity if `tr (γ - 1)` lies in an ideal
   of norm `> (2n)^[K:ℚ]`.
@@ -41,8 +43,30 @@ For a CM field, the hypothesis holds for every `γ` with `γᴴ γ = 1`; see
 
 public section
 
-open Module Matrix IsDedekindDomain
+open Module Matrix IsDedekindDomain NumberField
 open scoped IsDedekindDomain.FiniteAdeleRing
+
+/-- If the diagonal entries of an adelic conjugate of `A` are in the completed ideal `IÔ`,
+then the rational trace of `A` lies in the integral ideal `I`. -/
+theorem Matrix.exists_mem_eq_trace_of_conj_diag_mem_completedIdeal
+    {K n : Type*} [Field K] [NumberField K] [Fintype n] [DecidableEq n]
+    (A : Matrix n n K) {I : Ideal (𝓞 K)} (x : GL n 𝔸ᶠ[𝓞 K, K])
+    (h : ∀ i, ∃ c ∈ FiniteAdeleRing.completedIdeal K I, (c : 𝔸ᶠ[𝓞 K, K]) =
+      ((↑x⁻¹ : Matrix n n 𝔸ᶠ[𝓞 K, K]) * A.map (algebraMap K 𝔸ᶠ[𝓞 K, K]) *
+        (x : Matrix n n 𝔸ᶠ[𝓞 K, K])) i i) :
+    ∃ t ∈ I, (t : K) = A.trace := by
+  choose c hc hc' using h
+  have hsum : (∑ i, c i) ∈ FiniteAdeleRing.completedIdeal K I := sum_mem fun i _ ↦ hc i
+  have htr : ((∑ i, c i : FiniteAdeleRing.integralAdeles (𝓞 K) K) : 𝔸ᶠ[𝓞 K, K]) =
+      algebraMap K 𝔸ᶠ[𝓞 K, K] A.trace := by
+    rw [AddMonoidHom.map_trace, ← trace_units_conj' x (A.map _)]
+    simp [trace, hc']
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · have hzero : ∑ i, c i = 0 := by simpa using hsum
+    rw [hzero, ZeroMemClass.coe_zero] at htr
+    refine ⟨0, zero_mem _, ?_⟩
+    exact FiniteAdeleRing.algebraMap_injective K (RingOfIntegers.not_isField K) (by simpa using htr)
+  · exact FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal hI hsum htr
 
 namespace NumberField
 
@@ -101,13 +125,8 @@ theorem eq_one_of_conj_sub_one_mem_completedIdeal_of_archimedean_unitary
       (((x⁻¹ : GL n 𝔸ᶠ[𝓞 K, K]) : Matrix n n 𝔸ᶠ[𝓞 K, K]) *
         γ.map (algebraMap K 𝔸ᶠ[𝓞 K, K]) * (x : Matrix n n 𝔸ᶠ[𝓞 K, K]) - 1) i j) :
     γ = 1 := by
-  choose c hcI hc using hx
-  have htr : ((∑ i, c i i : FiniteAdeleRing.integralAdeles (𝓞 K) K) : 𝔸ᶠ[𝓞 K, K]) =
-      algebraMap K 𝔸ᶠ[𝓞 K, K] (γ - 1).trace := by
-    rw [map_trace_sub_one, trace_sub, ← trace_units_conj' x (γ.map _), ← trace_sub]
-    simp [trace, hc]
-  obtain ⟨t, ht, htr'⟩ := FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal
-    (fun h ↦ by simp [h] at hI) (sum_mem fun i _ ↦ hcI i i) htr
-  exact eq_one_of_trace_sub_one_mem_of_archimedean_unitary hγ hI ht htr'
+  obtain ⟨t, ht, htr⟩ := (γ - 1).exists_mem_eq_trace_of_conj_diag_mem_completedIdeal x (fun i ↦ by
+    simpa [Matrix.map_sub, Matrix.mul_sub, Matrix.sub_mul] using hx i i)
+  exact eq_one_of_trace_sub_one_mem_of_archimedean_unitary hγ hI ht htr
 
 end NumberField
