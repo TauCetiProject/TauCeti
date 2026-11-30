@@ -30,41 +30,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {V W : Type*} [NormedAddCommGroup V] [NormedAddCommGroup W]
   [NormedSpace ℝ V] [NormedSpace ℝ W]
 
-section Smooth
-
-variable {R : Type*} [Ring R] [Module R V] [Module R W]
-  {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
-  (f : ContIntertwiningMap π ρ)
-
-private def toRealCLM : V →L[ℝ] W :=
-  f.toContinuousLinearMap.toLinearMap.toAddMonoidHom.toRealLinearMap f.cont
-
-/-- A continuous intertwiner sends smooth vectors to smooth vectors. -/
-public theorem isLieSmoothVector_map {v : V} (hv : IsLieSmoothVector I π v) :
-    IsLieSmoothVector I ρ (f v) := by
-  let T := f.toRealCLM
-  refine (isLieSmoothVector_iff I ρ).2
-    ((T.contMDiff.comp ((isLieSmoothVector_iff I π).1 hv)).congr fun g ↦ ?_)
-  exact (f.isIntertwining g v).symm
-
-variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- A continuous intertwiner commutes with the derived action on smooth vectors. -/
-public theorem map_lieDerivative {v : V} (hv : IsLieSmoothVector I π v)
-    (Y : LeftInvariantDerivation I G) :
-    f (lieDerivative π Y v) = lieDerivative ρ Y (f v) := by
-  let T := f.toRealCLM
-  have h := T.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hv.hasDerivAt_lieDerivative Y)
-  have heq : (T ∘ fun t : ℝ ↦ π (lieExp (t • Y)) v) =
-      fun t : ℝ ↦ ρ (lieExp (t • Y)) (f v) :=
-    funext fun t ↦ f.isIntertwining (lieExp (t • Y)) v
-  rw [heq] at h
-  exact h.unique ((f.isLieSmoothVector_map hv).hasDerivAt_lieDerivative Y)
-
-end Smooth
-
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
   {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [NormedSpace 𝕜 W]
   {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
@@ -93,15 +58,16 @@ variable [Fintype ι]
 private theorem continuous_smoothLinearMap :
     Continuous ((linearEquiv I ρ X).symm.toLinearMap ∘ₗ f.smoothLinearMap ∘ₗ
       (linearEquiv I π X).toLinearMap) := by
+  let L := f.toContinuousLinearMap.toLinearMap.toAddMonoidHom.toRealLinearMap f.cont
   refine WithSeminorms.continuous_of_isBounded (withSeminorms I π X) (withSeminorms I ρ X) _
-    (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, ‖f.toRealCLM‖, fun v ↦ ?_⟩)
+    (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, ‖L‖, fun v ↦ ?_⟩)
   simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, wordSeminorm_apply,
     Finset.mul_sum]
   refine Finset.sum_le_sum fun w _ ↦ ?_
   rw [← smoothLinearMap_wordAction]
   simp only [smoothLinearMap, LinearMap.coe_restrict_apply]
-  exact f.toRealCLM.le_opNorm _
+  exact L.le_opNorm _
 
 /-- The induced continuous linear map between the word-seminorm spaces of smooth vectors. -/
 public def continuousMorphism : LieSmoothSpace I π X →L[𝕜] LieSmoothSpace I ρ X where
@@ -111,19 +77,18 @@ public def continuousMorphism : LieSmoothSpace I π X →L[𝕜] LieSmoothSpace 
 
 /-- The induced map is the original intertwiner on the underlying vectors. -/
 @[simp]
-public theorem continuousMorphism_toSmooth (v : LieSmoothSpace I π X) :
+public theorem toSmooth_continuousMorphism (v : LieSmoothSpace I π X) :
     ((f.continuousMorphism v).toSmooth : W) = f (v.toSmooth : V) := by
-  change ((linearEquiv I ρ X).symm (f.smoothLinearMap ((linearEquiv I π X) v))).toSmooth.val = _
-  rw [linearEquiv_symm_apply, linearEquiv_apply]
-  simp only [smoothLinearMap, LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe,
-    toContinuousLinearMap_apply]
+  simp only [continuousMorphism, ContinuousLinearMap.coe_mk', LinearMap.comp_apply,
+    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, smoothLinearMap,
+    LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, toContinuousLinearMap_apply]
 
 /-- The inclusion of smooth vectors commutes with the induced map. -/
 public theorem inclusion_comp_continuousMorphism :
     (inclusion I ρ X).comp f.continuousMorphism =
       f.toContinuousLinearMap.comp (inclusion I π X) := by
   ext v : 1
-  simp only [ContinuousLinearMap.comp_apply, inclusion_apply, continuousMorphism_toSmooth,
+  simp only [ContinuousLinearMap.comp_apply, inclusion_apply, toSmooth_continuousMorphism,
     toContinuousLinearMap_apply]
 
 /-- Lifting the identity gives the identity on the smooth-vector space. -/
@@ -147,12 +112,23 @@ public theorem continuousMorphism_comp (g : ContIntertwiningMap ρ σ) :
   ext v : 1
   apply LieSmoothSpace.ext
   apply Subtype.ext
-  simp only [continuousMorphism_toSmooth, ContinuousLinearMap.comp_apply]
+  simp only [toSmooth_continuousMorphism, ContinuousLinearMap.comp_apply]
   rfl
 
 end Composition
 
 variable [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] [IsScalarTower ℝ 𝕜 W]
+
+/-- The lifted continuous intertwiner commutes with the continuous derived action. -/
+public theorem continuousMorphism_derivative (Y : LeftInvariantDerivation I G)
+    (hY : Y ∈ Submodule.span ℝ (Set.range X)) (v : LieSmoothSpace I π X) :
+    f.continuousMorphism (derivative I π X Y hY v) =
+      derivative I ρ X Y hY (f.continuousMorphism v) := by
+  apply LieSmoothSpace.ext
+  apply Subtype.ext
+  simp only [toSmooth_continuousMorphism, toSmooth_derivative,
+    coe_lieSmoothVectorsDerivative_apply]
+  exact f.map_lieDerivative ((mem_lieSmoothVectors I π).1 v.toSmooth.property) Y
 
 /-- For a spanning family, the induced map intertwines the lifted continuous representations. -/
 public def lieSmoothIntertwiningMap (hX : Submodule.span ℝ (Set.range X) = ⊤) :
@@ -162,7 +138,7 @@ public def lieSmoothIntertwiningMap (hX : Submodule.span ℝ (Set.range X) = ⊤
     ext v : 1
     apply LieSmoothSpace.ext
     apply Subtype.ext
-    simp only [ContinuousLinearMap.comp_apply, continuousMorphism_toSmooth,
+    simp only [ContinuousLinearMap.comp_apply, toSmooth_continuousMorphism,
       toSmooth_contRepresentation_apply, coe_lieSmoothVectorsAction_apply]
     exact f.isIntertwining g (v.toSmooth : V)
 
@@ -173,5 +149,13 @@ public theorem toContinuousLinearMap_lieSmoothIntertwiningMap
     (f.lieSmoothIntertwiningMap hX).toContinuousLinearMap = f.continuousMorphism := by
   unfold lieSmoothIntertwiningMap
   rfl
+
+/-- The bundled lift acts by the original intertwiner on the underlying vectors. -/
+@[simp]
+public theorem toSmooth_lieSmoothIntertwiningMap_apply
+    (hX : Submodule.span ℝ (Set.range X) = ⊤) (v : LieSmoothSpace I π X) :
+    ((f.lieSmoothIntertwiningMap hX v).toSmooth : W) = f (v.toSmooth : V) := by
+  rw [← toContinuousLinearMap_apply, toContinuousLinearMap_lieSmoothIntertwiningMap,
+    toSmooth_continuousMorphism]
 
 end ContIntertwiningMap

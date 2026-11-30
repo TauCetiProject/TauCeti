@@ -53,6 +53,9 @@ smooth vectors.
   `ContRepresentation.lieSmoothVectorsDerivative_trivial`: every vector of the trivial
   representation is smooth, and its derived action is zero.
 
+* `ContIntertwiningMap.isLieSmoothVector_map`, `ContIntertwiningMap.map_lieDerivative`:
+  continuous intertwiners preserve smooth vectors and commute with the derived action.
+
 ## References
 
 * Bernstein, Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.
@@ -404,3 +407,46 @@ end CommRing
 end Derivative
 
 end ContRepresentation
+
+namespace ContIntertwiningMap
+
+open ContRepresentation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {V W : Type*} [NormedAddCommGroup V] [NormedAddCommGroup W]
+  [NormedSpace ℝ V] [NormedSpace ℝ W]
+
+variable {R : Type*} [Ring R] [Module R V] [Module R W]
+  {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+  (f : ContIntertwiningMap π ρ)
+
+private def toRealCLM : V →L[ℝ] W :=
+  f.toContinuousLinearMap.toLinearMap.toAddMonoidHom.toRealLinearMap f.cont
+
+/-- A continuous intertwiner sends smooth vectors to smooth vectors. -/
+theorem isLieSmoothVector_map {v : V} (hv : IsLieSmoothVector I π v) :
+    IsLieSmoothVector I ρ (f v) := by
+  let T := f.toRealCLM
+  refine (isLieSmoothVector_iff I ρ).2
+    ((T.contMDiff.comp ((isLieSmoothVector_iff I π).1 hv)).congr fun g ↦ ?_)
+  exact (f.isIntertwining g v).symm
+
+variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- A continuous intertwiner commutes with the derived action on smooth vectors. -/
+theorem map_lieDerivative {v : V} (hv : IsLieSmoothVector I π v)
+    (Y : LeftInvariantDerivation I G) :
+    f (lieDerivative π Y v) = lieDerivative ρ Y (f v) := by
+  let T := f.toRealCLM
+  have h := T.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hv.hasDerivAt_lieDerivative Y)
+  have heq : (T ∘ fun t : ℝ ↦ π (lieExp (t • Y)) v) =
+      fun t : ℝ ↦ ρ (lieExp (t • Y)) (f v) :=
+    funext fun t ↦ f.isIntertwining (lieExp (t • Y)) v
+  rw [heq] at h
+  exact h.unique ((f.isLieSmoothVector_map hv).hasDerivAt_lieDerivative Y)
+
+end ContIntertwiningMap
