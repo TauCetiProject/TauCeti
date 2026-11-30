@@ -24,13 +24,13 @@ characters identifies `A` with the algebra of `K`-valued functions on them
 has exactly `finrank K A` characters (`Algebra.IsFiniteSplit.card_algHom_eq_finrank`) and is the
 algebra of functions on them (`Algebra.IsFiniteSplit.pi_id_bijective`).
 
-More generally, if a field extension `Ω/K` splits a commutative `K`-algebra `A`, meaning that
-`Ω ⊗[K] A` is totally split, evaluation identifies this tensor product with the algebra of
-`Ω`-valued functions on the points `A →ₐ[K] Ω` (`tensorProductEquivPi`). After extending scalars
-to any `Ω`-algebra `T`, evaluation sends `t ⊗ a` to the function
+More generally, if a field `Ω` over a commutative ring `K` splits a commutative `K`-algebra `A`,
+meaning that `Ω ⊗[K] A` is totally split, evaluation identifies this tensor product with the
+algebra of `Ω`-valued functions on the points `A →ₐ[K] Ω` (`tensorProductEquivPi`). After extending
+scalars to any `Ω`-algebra `T`, evaluation sends `t ⊗ a` to the function
 `φ ↦ t * algebraMap Ω T (φ a)` (`tensorProductEquivPiBaseChange`). The corresponding
 decomposition of algebra maps into `A ⊗[K] T` is `algHomTensorProductEquivPi`, with its
-naturality and scalar-action laws. These constructions supply the splittings used in Galois
+evaluation and scalar-action laws. These constructions supply the splittings used in Galois
 descent for finite étale algebras and in the splitting of Weil restrictions.
 
 Geometrically: a finite scheme over a field with as many rational points as its degree is a
@@ -95,7 +95,7 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable (K Ω A : Type*) [Field K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
+variable (K Ω A : Type*) [CommRing K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
 
 /-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on
 the `Ω`-valued points of `A`. It sends `ω ⊗ a` to `φ ↦ ω * φ a`. In particular, this applies
