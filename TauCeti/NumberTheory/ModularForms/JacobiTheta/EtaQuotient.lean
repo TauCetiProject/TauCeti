@@ -25,8 +25,8 @@ This file expresses `jacobiTheta (2 * τ)` on the upper half-plane as the Dedeki
 
 * `TauCeti.thetaEtaExp_def`, `TauCeti.support_thetaEtaExp`, `TauCeti.thetaEtaExp_one`,
   `TauCeti.thetaEtaExp_two`, `TauCeti.thetaEtaExp_four`: values and support of `thetaEtaExp`.
-* `TauCeti.sum_thetaEtaExp`, `TauCeti.prod_zpow_thetaEtaExp`: divisor-4 sum (`1`) and
-  `thetaEtaExp`-weighted product expansion.
+* `TauCeti.sum_mul_thetaEtaExp`, `TauCeti.sum_thetaEtaExp`, `TauCeti.prod_zpow_thetaEtaExp`:
+  divisor-4 weighted sum, exponent sum (`1`), and `thetaEtaExp`-weighted product expansion.
 * `TauCeti.jacobiTheta_two_mul_eq_eta_div`:
   `jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2)` for `0 < τ.im`.
 * `TauCeti.jacobiTheta_two_mul_eq_etaQuotient`:
@@ -75,20 +75,27 @@ theorem thetaEtaExp_two : thetaEtaExp 2 = 5 := by
 theorem thetaEtaExp_four : thetaEtaExp 4 = -2 := by
   simp [thetaEtaExp_def]
 
+private theorem divisors_four : (4 : ℕ).divisors = {1, 2, 4} := by decide
+
+/-- Expanding a `thetaEtaExp`-weighted sum over the divisors of `4`. -/
+theorem sum_mul_thetaEtaExp {R : Type*} [NonAssocRing R] (f : ℕ → R) :
+    ∑ δ ∈ (4 : ℕ).divisors, (thetaEtaExp δ : R) * f δ = 5 * f 2 - 2 * f 1 - 2 * f 4 := by
+  rw [divisors_four, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
+  simp only [thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four, Int.cast_neg, Int.cast_ofNat,
+    neg_mul]
+  abel
+
 /-- The values of `thetaEtaExp` over the divisors of `4` sum to `1`, corresponding to weight
 `1 / 2`. -/
 theorem sum_thetaEtaExp : ∑ δ ∈ (4 : ℕ).divisors, thetaEtaExp δ = 1 := by
-  rw [show (4 : ℕ).divisors = {1, 2, 4} by decide]
-  simp
+  simpa using sum_mul_thetaEtaExp (fun _ ↦ (1 : ℤ))
 
 /-- Expanding a `thetaEtaExp`-weighted product over the divisors of `4`. -/
 theorem prod_zpow_thetaEtaExp {G : Type*} [DivisionCommMonoid G] (f : ℕ → G) :
     ∏ δ ∈ (4 : ℕ).divisors, f δ ^ thetaEtaExp δ = f 2 ^ 5 / (f 1 ^ 2 * f 4 ^ 2) := by
-  have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
-  rw [h4, Nat.prod_divisors_prime_pow Nat.prime_two,
-    Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_one]
-  simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four,
-    zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_inv]
+  rw [divisors_four, Finset.prod_insert (by decide), Finset.prod_pair (by decide)]
+  simp only [thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four, zpow_neg, zpow_ofNat,
+    div_eq_mul_inv, mul_inv]
   ac_rfl
 
 /-- **Theta as a Dedekind eta quotient**: for `τ` in the upper half-plane,

@@ -145,20 +145,15 @@ theorem thetaMultiplierPhase_ne_zero {d : ℤ} (hd : Odd d) :
 theorem thetaMultiplierPhase_sq (d : ℤ) :
     thetaMultiplierPhase d ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
   rw [thetaMultiplierPhase_def, ZMod.χ₄_int_eq_if_mod_four]
-  have hd : d % 4 = 0 ∨ d % 4 = 1 ∨ d % 4 = 2 ∨ d % 4 = 3 := by omega
-  rcases hd with h | h | h | h
-  · have h2 : d % 2 = 0 := by omega
+  rcases Int.even_or_odd d with hd | hd
+  · have h2 : d % 2 = 0 := Int.dvd_iff_emod_eq_zero.mp (even_iff_two_dvd.mp hd)
     have h1 : d % 4 ≠ 1 := by omega
     have h3 : d % 4 ≠ 3 := by omega
     simp [h2, h1, h3]
-  · have h2 : d % 2 ≠ 0 := by omega
-    simp [h2, h]
-  · have h2 : d % 2 = 0 := by omega
-    have h1 : d % 4 ≠ 1 := by omega
-    have h3 : d % 4 ≠ 3 := by omega
-    simp [h2, h1, h3]
-  · have h2 : d % 2 ≠ 0 := by omega
-    simp [h2, h]
+  · have hmod := Int.odd_iff.mp hd
+    have h2 : d % 2 ≠ 0 := by omega
+    have h4 : d % 4 = 1 ∨ d % 4 = 3 := by omega
+    rcases h4 with h | h <;> simp [h2, h]
 
 /-- For odd `d`, `‖ε_d‖ = 1`. -/
 @[simp]
@@ -373,11 +368,8 @@ private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
           γ 0 1 * δ * γ 1 1 * (((4 / δ : ℕ) * t) ^ 2 - 1) + 3 * γ 1 1 - 3 -
           3 * ((4 / δ : ℕ) * t) * γ 1 1) =
         3 * γ 1 1 - 3 := by
-    have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
-    rw [h4, Nat.sum_divisors_prime_pow Nat.prime_two, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_one]
-    simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two,
-      thetaEtaExp_four, Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat]
+    refine (sum_mul_thetaEtaExp (R := ℤ) _).trans ?_
+    simp only [Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat]
     ring
   rw [ModularForm.etaQuotientMultiplier_eq_prod thetaEtaExp ⟨γ, hγ⟩ fun δ hδ ↦
       ModularForm.etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d
