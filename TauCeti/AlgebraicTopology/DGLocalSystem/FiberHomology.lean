@@ -191,11 +191,17 @@ theorem fiberLocalSystemCohomologyEquiv_apply (b : B) {n : ℕ}
   have h : TopCat.ofHom (preimageFiberIncl p.hom b) =
       (TopCat.isoOfHomeo (X := p.fiber b) (Y := TopCat.of {e // p.hom e = b})
         ((Homeomorph.refl E).subtype fun _ ↦ Iff.rfl)).hom ≫ TopCat.ofHom (fiberIncl p.hom b) :=
-    -- After `simp`, both sides are `incl p f`, up to the identity on the points of `f`.
-    TopCat.ext fun f ↦ Fiber.ext <| by simp; rfl
-  rw [h, Functor.map_comp, HomologicalComplex.homologyMap_comp, ConcreteCategory.comp_apply,
-    ← fibrationLocalSystemCohomologyEquiv_apply R Λ.isHurewiczFibration]
-  rfl
+    TopCat.ext fun f ↦ Fiber.ext <| by
+      simp only [ConcreteCategory.hom_ofHom, val_preimageFiberIncl, TopCat.isoOfHomeo_hom,
+        TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.coe_mk, val_fiberIncl]
+      -- The identity homeomorphism `Homeomorph.refl E` leaves the underlying point of `f` as is.
+      rfl
+  -- Unfold the three steps of the composite `TauCeti.fiberLocalSystemCohomologyEquiv`.
+  rw [fiberLocalSystemCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply, HomologicalComplex.homologyMapIso_hom,
+    Functor.mapIso_hom, fibrationLocalSystemCohomologyEquiv_apply]
+  -- Split the map induced by `preimageFiberIncl` along `h`.
+  rw [h, Functor.map_comp, HomologicalComplex.homologyMap_comp, ConcreteCategory.comp_apply]
 
 /-- **The monodromy of the DG local system of a Hurewicz fibration is fibre transport.** Under the
 identification of the fibre homology `H_n(p⁻¹(b))` with the cohomology of degree `-n` of the DG
@@ -254,9 +260,9 @@ theorem fiberLocalSystemCohomologyEquiv_map (b : B) {n : ℕ} (g : FundamentalGr
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hx
   rw [hx]
 
-/-- **The homology of the DG local system of a Hurewicz fibration is the local system of fibre
-homology**: the identification `TauCeti.fiberLocalSystemCohomologyEquiv` of the fibre homology
-`H_n(p⁻¹(b))` with the cohomology of degree `-n` of the DG local system `C_*(F')` is an
+/-- **The homology of the DG local system in degree `-n` is the monodromy representation of fibre
+homology at `b`**: the identification `TauCeti.fiberLocalSystemCohomologyEquiv` of the fibre
+homology `H_n(p⁻¹(b))` with the cohomology of degree `-n` of the DG local system `C_*(F')` is an
 isomorphism from the monodromy representation of `π₁(B, b)` on the local system of fibre homology
 to its representation on the cohomology of `C_*(F')`. These are the coefficients of the second
 pages of the Serre spectral sequence of `p` and of the index spectral sequence of a twisted
