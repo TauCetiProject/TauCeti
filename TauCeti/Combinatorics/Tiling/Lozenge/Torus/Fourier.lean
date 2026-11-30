@@ -63,42 +63,6 @@ theorem torusCharacter_def (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) :
     torusCharacter z₁ z₂ u = z₁ ^ (u.1 : ℕ) * z₂ ^ (u.2 : ℕ) :=
   (rfl)
 
-/-- Raising `z` to the index `i + 1` of `Fin n`, multiplied by the twist sign, multiplies
-`z^i` by `z` when `z^n = (−1)^c`. -/
-private theorem pow_val_add_one_mul_twist {n : ℕ} [NeZero n] {c : Fin 2} {z : ℂ}
-    (hz : z ^ n = (-1) ^ (c : ℕ)) (i : Fin n) :
-    (if (i : ℕ) + 1 = n then (-1) ^ (c : ℕ) else 1) * z ^ ((i + 1 : Fin n) : ℕ) =
-      z * z ^ (i : ℕ) := by
-  have hv := Fin.val_add i 1
-  rw [Fin.val_one', Nat.add_mod_mod] at hv
-  split_ifs with h
-  · rw [hv, h, Nat.mod_self, pow_zero, mul_one, ← pow_succ', ← hz]
-    exact congrArg (z ^ ·) h.symm
-  · rw [hv, Nat.mod_eq_of_lt (lt_of_le_of_ne i.isLt h), one_mul, pow_succ']
-
-/-- Lowering the index `i` of `Fin n` by one, multiplied by the twist sign at `i = 0`, multiplies
-`z^i` by `z⁻¹` when `z^n = (−1)^c`. -/
-private theorem pow_val_sub_one_mul_twist {n : ℕ} [NeZero n] {c : Fin 2} {z : ℂ}
-    (hz : z ^ n = (-1) ^ (c : ℕ)) (i : Fin n) :
-    (if (i : ℕ) = 0 then (-1) ^ (c : ℕ) else 1) * z ^ ((i - 1 : Fin n) : ℕ) =
-      z⁻¹ * z ^ (i : ℕ) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  rw [Fin.coe_sub_one]
-  by_cases h : i = 0
-  · -- `i - 1` wraps around to the last index `m`, and `z^m (−1)^c = z⁻¹` since `z^{m+1} = (−1)^c`
-    subst h
-    have hsq : ((-1 : ℂ) ^ (c : ℕ)) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-    simp only [Fin.val_zero, ite_true, pow_zero, mul_one]
-    exact eq_inv_of_mul_eq_one_left (by linear_combination (-1 : ℂ) ^ (c : ℕ) * hz + hsq)
-  · -- otherwise `z^i = z z^{i-1}`
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      rw [zero_pow (Nat.succ_ne_zero m)] at hz
-      exact pow_ne_zero _ (neg_ne_zero.2 one_ne_zero) hz.symm
-    have hi : (i : ℕ) ≠ 0 := Fin.val_ne_zero_iff.2 h
-    rw [ite_eq_right hi, ite_eq_right h, one_mul, eq_comm, inv_mul_eq_iff_eq_mul₀ hz0, ← pow_succ',
-      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hi)]
-
 variable [NeZero n₁] [NeZero n₂]
 
 /-- **The twisted characters are eigenvectors of `K_{ab}`.** For type weights `w₁, w₂, w₃` (the
@@ -114,8 +78,8 @@ theorem twistedKasteleyn_mulVec_torusCharacter (w : Fin 3 → ℝ) {a b : Fin 2}
     ofReal_mul, apply_ite ((↑) : ℝ → ℂ), ofReal_zero, add_mul, ite_mul, zero_mul,
     Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.smul_apply,
     smul_eq_mul, torusCharacter_def, ofReal_one, ofReal_pow, ofReal_neg]
-  have h₁ := pow_val_add_one_mul_twist (c := a) hz₁ u.1
-  have h₂ := pow_val_sub_one_mul_twist (c := b) hz₂ u.2
+  have h₁ := pow_val_add_one_mul_twist hz₁ u.1
+  have h₂ := pow_val_sub_one_mul_twist hz₂ u.2
   split_ifs at h₁ h₂ ⊢ <;>
     linear_combination (w 0 : ℂ) * z₁ ^ (u.1 : ℕ) * h₂ + (w 1 : ℂ) * z₂ ^ (u.2 : ℕ) * h₁
 

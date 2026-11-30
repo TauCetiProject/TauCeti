@@ -34,16 +34,12 @@ open TauCeti
 
 /-! ### The `1 × 1` torus -/
 
-/-- The twisted root of `z^1 = (−1)^c` is `(−1)^c`. -/
-theorem twistedRoot_one (c : Fin 2) (j : Fin 1) : twistedRoot 1 c j = (-1) ^ (c : ℕ) := by
-  rw [← pow_one (twistedRoot 1 c j), twistedRoot_pow]
-
 /-- On the `1 × 1` torus the product formula gives `w₃ + (−1)^a w₂ + (−1)^b w₁`. -/
 example (w : Fin 3 → ℝ) (a b : Fin 2) :
     ((twistedKasteleyn 1 1 (fun e => w e.k) a b).det : ℂ) =
       w 2 + (-1) ^ (a : ℕ) * w 1 + (-1) ^ (b : ℕ) * w 0 := by
   rw [det_twistedKasteleyn_typeWeight, Fintype.prod_prod_type, Fin.prod_univ_one,
-    Fin.prod_univ_one, twistedRoot_one, twistedRoot_one, ← inv_pow, inv_neg, inv_one]
+    Fin.prod_univ_one, twistedRoot_one_left, twistedRoot_one_left, ← inv_pow, inv_neg, inv_one]
   ring
 
 /-! ### The `2 × 2` torus -/
@@ -85,7 +81,7 @@ example : (twistedKasteleyn 3 3 (fun _ => 1) 0 0).det = 0 := by
   have hζ := isPrimitiveRoot_exp 3 (by norm_num)
   set ζ := exp (2 * π * I / (3 : ℕ))
   have hroot : twistedRoot 3 0 1 = ζ := by
-    simp [twistedRoot_def, ζ]
+    simp [ζ]
   have hsum : 1 + ζ + ζ ^ 2 = 0 := by
     have := hζ.geom_sum_eq_zero (by norm_num)
     simpa [Finset.sum_range_succ, add_assoc] using this
