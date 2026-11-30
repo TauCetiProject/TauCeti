@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionTime
+import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.MeasureTheory.Measure.Haar.Submersion
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 
@@ -28,6 +29,8 @@ open MeasureTheory Measure Set Filter ContinuousLinearMap
 open scoped InnerProductSpace
 
 namespace TauCeti.HardSphere
+
+section Grazing
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -93,22 +96,13 @@ theorem volume_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
   rw [he] at h
   exact h
 
-private theorem volume_preimage_eq_zero_of_surjective {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [MeasureSpace F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure]
-    (L : (E × E) →L[ℝ] F) (hL : Function.Surjective L)
-    {s : Set F} (hs : volume s = 0) : volume (L ⁻¹' s) = 0 := by
-  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
-  simpa only [inter_univ] using TauCeti.addHaar_preimage_inter_eq_zero_of_surjective_fderiv
-    (μ₀ := (volume : Measure (E × E))) (A := univ) (θ := L)
-    (fun _ _ ↦ L.contDiff.contDiffAt)
-    (fun _ _ ↦ by simpa [L.hasFDerivAt.fderiv] using hL) hs
-
 /-- The zero-discriminant set has zero product phase volume in positive dimension. -/
 theorem volume_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
     volume {p : E × E | collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
+  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
+  have hL : Function.Surjective (snd ℝ E E) := fun y ↦ ⟨(0, y), rfl⟩
   have hzero : volume {p : E × E | p.snd = 0} = 0 :=
-    volume_preimage_eq_zero_of_surjective (snd ℝ E E) (fun y ↦ ⟨(0, y), rfl⟩)
+    ((snd ℝ E E).toLinearMap.quasiMeasurePreserving_of_surjective hL volume volume).preimage_null
       (measure_singleton (0 : E))
   refine measure_mono_null (t := {p : E × E | p.snd = 0} ∪
     {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0}) ?_
@@ -118,18 +112,28 @@ theorem volume_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
   · exact Or.inl hz
   · exact Or.inr ⟨hz, hp⟩
 
+end Grazing
+
+section FixedTime
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
 /-- Free trajectories at distance exactly the nonzero radius at one fixed time form a null set
 for product phase volume. -/
 theorem volume_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ) :
     volume {p : E × E | ‖p.fst + s • p.snd‖ = ε} = 0 := by
   let L : (E × E) →L[ℝ] E := fst ℝ E E + s • snd ℝ E E
   have hL : Function.Surjective L := fun x ↦ ⟨(x, 0), by simp [L]⟩
-  have h := volume_preimage_eq_zero_of_surjective L hL
+  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
+  have h := (L.toLinearMap.quasiMeasurePreserving_of_surjective hL volume volume).preimage_null
     (Measure.addHaar_sphere_of_ne_zero (volume : Measure E) 0 hε)
   have he : {p : E × E | ‖p.fst + s • p.snd‖ = ε} = L ⁻¹' Metric.sphere (0 : E) ε := by
     ext p
     simp [L]
   rw [he]
   exact h
+
+end FixedTime
 
 end TauCeti.HardSphere
