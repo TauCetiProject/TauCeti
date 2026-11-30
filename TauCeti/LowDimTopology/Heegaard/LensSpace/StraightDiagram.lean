@@ -113,6 +113,7 @@ theorem lensSpaceStraightGeneratorEquiv_lensSpaceGenerator (hm : (m : ZMod p) = 
       lensSpaceTorusPointEquiv p (ZMod.isCoprime_of_intCast_eq_unit hm) a := by
   simp [lensSpaceStraightGeneratorEquiv, Equiv.ofBijective_symm_apply_apply]
 
+@[simp]
 theorem coe_lensSpaceStraightGeneratorEquiv_apply (hm : (m : ZMod p) = q)
     (x : (lensSpace p q r).Generator) :
     (lensSpaceStraightGeneratorEquiv hm x : UnitAddTorus (Fin 2)) =
@@ -216,6 +217,7 @@ theorem lensSpaceArcClass_domainBoundary (hm : (m : ZMod p) = q) (D : ZMod p →
   fin_cases i <;> simp [lensSpaceArcClass, h]
 
 /-- **The class of `α`.** The cycle running once around `α` has class `(1, 0)`. -/
+@[simp]
 theorem lensSpaceArcClass_alpha (hm : (m : ZMod p) = q) :
     lensSpaceArcClass r hm ⟨_, (lensSpace p q r).one_zero_mem_arcCycles⟩ = ![1, 0] := by
   have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
@@ -223,6 +225,7 @@ theorem lensSpaceArcClass_alpha (hm : (m : ZMod p) = q) :
   fin_cases i <;> simp [lensSpaceArcClass, Int.ediv_self hp]
 
 /-- **The class of `β`.** The cycle running once around `β` has class `(m, p)`. -/
+@[simp]
 theorem lensSpaceArcClass_beta (hm : (m : ZMod p) = q) :
     lensSpaceArcClass r hm ⟨_, (lensSpace p q r).zero_one_mem_arcCycles⟩ = ![m, (p : ℤ)] := by
   have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
@@ -301,6 +304,7 @@ theorem lensSpaceCurveHomologyStraightEquiv_mk (hm : (m : ZMod p) = q)
 /-- Read in `ℤ/p` through `TauCeti.lensQuotientEquiv`, the isomorphism
 `lensSpaceCurveHomologyStraightEquiv` is `-q⁻¹` times the identification
 `lensSpaceCurveHomologyEquiv` of `CurveHomology` with `ℤ/p`. -/
+@[simp]
 theorem lensQuotientEquiv_lensSpaceCurveHomologyStraightEquiv (hm : (m : ZMod p) = q)
     (ξ : (lensSpace p q r).CurveHomology) :
     lensQuotientEquiv p m (lensSpaceCurveHomologyStraightEquiv r hm ξ) =
