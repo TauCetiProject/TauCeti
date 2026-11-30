@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.NumberTheory.NumberField.CMField.AdjoinRoot
+import TauCeti.RingTheory.AdjoinRoot.Roots
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMType.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
@@ -31,7 +32,8 @@ Choosing `g` from `P` alone makes the frames of conjugate matrices compatible.
 
 If no matrix with characteristic polynomial `P` is an elliptic similitude, `g = 1` suffices.
 Otherwise `P` is irreducible and its complex roots satisfy `conj r * r = ν`, so the field
-`L = E[X]/(P)` is CM (`AdjoinRoot.isCMField`), and `g` is produced by class field theory in `L`.
+`L = E[X]/(P)` is CM (`NumberField.IsCMField.of_aeval_eq_zero_of_forall_star_mul_self_eq`), and `g`
+is produced by class field theory in `L`.
 The embeddings of `L` over `Φ_w` send `X` to the numbered roots, and they lie over distinct
 infinite places of `L`; so the signs `η` are signs at infinite places of `L`, of product `1`. Sign
 prescription in `L`
@@ -169,7 +171,13 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute (P : E[X])
   obtain ⟨hirr, hdeg, ν, hν⟩ := hP
   have : Fact (Irreducible P) := ⟨hirr⟩
   have : IsCMField (AdjoinRoot P) :=
-    AdjoinRoot.isCMField (a := (ν : E)) (by simpa only [map_ratCast] using hν)
+    NumberField.IsCMField.of_aeval_eq_zero_of_forall_star_mul_self_eq hirr.ne_zero
+      (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self])
+      (by
+        rw [Algebra.adjoin_singleton_eq_range_aeval]
+        exact top_unique fun x _ ↦ by
+          induction x using AdjoinRoot.induction_on with | ih q => exact ⟨q, AdjoinRoot.aeval_eq q⟩)
+      (a := (ν : E)) (by simpa only [map_ratCast] using hν)
   obtain ⟨δ, c, g, hδ, hc, hg⟩ := P.exists_sign_mul_eval_pos_and_dvd hdeg Φ hη
   refine ⟨g, fun y hy ↦ ?_⟩
   subst hy
