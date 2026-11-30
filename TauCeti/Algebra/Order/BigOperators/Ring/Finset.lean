@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
@@ -25,6 +28,12 @@ to the number of negative factors.
 `TauCeti.eq_zero_of_sum_mul_self_le`: in a linearly ordered ring, a sum of squares that is at most
 one of its terms has every other term zero, as all the other squares are nonnegative; this is how
 a vector of integers of norm `1` is seen to be `±` a basis vector.
+
+`TauCeti.mul_add_mul_sq_div_le` is the joint convexity of the quadratic-over-linear function
+`(x, u) ↦ x ^ 2 / u` on `u > 0` in a linearly ordered field: the two-term case of Sedrakyan's lemma
+`Finset.sq_sum_div_le_sum_sq_div`, with weights allowed to vanish. It shows that the square of an
+affine function divided by a positive concave function is convex, as in the concavity of Hessian
+quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
@@ -121,5 +130,21 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- **Joint convexity of `x ^ 2 / u`.** For nonnegative weights `a` and `b` and positive `u`
+and `v`, `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`. For positive weights
+this is the two-term case of Sedrakyan's lemma `Finset.sq_sum_div_le_sum_sq_div`; the weights may
+also vanish. -/
+theorem mul_add_mul_sq_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b x y u v : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 < u) (hv : 0 < v) :
+    (a * x + b * y) ^ 2 / (a * u + b * v) ≤ a * (x ^ 2 / u) + b * (y ^ 2 / v) := by
+  rcases (by positivity : 0 ≤ a * u + b * v).eq_or_lt with hden | hden
+  · rw [← hden, div_zero]
+    positivity
+  have he : a * (x ^ 2 / u) + b * (y ^ 2 / v) - (a * x + b * y) ^ 2 / (a * u + b * v) =
+      a * b * (x * v - y * u) ^ 2 / (u * v * (a * u + b * v)) := by
+    field_simp
+    ring
+  exact sub_nonneg.mp (he ▸ by positivity)
 
 end TauCeti
