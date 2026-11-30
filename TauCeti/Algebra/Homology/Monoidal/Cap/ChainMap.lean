@@ -65,11 +65,12 @@ variable {C : Type*} [Category* C]
 
 section Cocycle
 
-variable [HasZeroMorphisms C] {A A' : ChainComplex C ℕ} {M : C} {p : ℕ}
+variable [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι} {A A' : HomologicalComplex C c}
+  {M : C} {i j : ι}
 
 /-- A cocycle pulls back to a cocycle along a chain map: if `φ ∘ ∂ = 0`, then `φ ∘ f ∘ ∂ = 0`. -/
-lemma d_comp_f_comp_eq_zero (f : A' ⟶ A) {φ : A.X p ⟶ M} (hφ : A.d (p + 1) p ≫ φ = 0) :
-    A'.d (p + 1) p ≫ f.f p ≫ φ = 0 := by
+lemma d_comp_f_comp_eq_zero (f : A' ⟶ A) {φ : A.X j ⟶ M} (hφ : A.d i j ≫ φ = 0) :
+    A'.d i j ≫ f.f j ≫ φ = 0 := by
   rw [← f.comm_assoc, hφ, comp_zero]
 
 end Cocycle
