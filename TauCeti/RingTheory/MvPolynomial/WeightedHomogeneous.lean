@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Data.Finsupp.Weight
@@ -231,6 +232,47 @@ theorem coeff_aeval_C_X_mul_X_pow (w : σ → ℕ) (φ : MvPolynomial σ R) (n :
     rw [h, Polynomial.coeff_C_mul_X_pow, weightedHomogeneousComponent_of_mem
       (isWeightedHomogeneous_monomial w d r rfl)]
   | add p q hp hq => simp [hp, hq]
+
+/-- **Weighted homogeneous components as Laurent coefficients.** For integer weights `w`,
+substituting `x i * T ^ w i` for each variable `X i` turns a polynomial `φ` into a Laurent
+polynomial whose coefficient of `Tⁿ` is the value at `x` of the weighted homogeneous component of
+`φ` of weight `n`. -/
+theorem coeff_aeval_C_mul_T {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → ℤ) (x : σ → A)
+    (φ : MvPolynomial σ R) (n : ℤ) :
+    (aeval (fun i ↦
+      (LaurentPolynomial.C (x i) * LaurentPolynomial.T (w i) : LaurentPolynomial A)) φ).coeff n =
+        aeval x (weightedHomogeneousComponent w n φ) := by
+  classical
+  induction φ using MvPolynomial.induction_on' with
+  | monomial d r =>
+    -- Each factor `(x i * T ^ w i) ^ d i` is the Laurent monomial `x i ^ d i * T ^ (d i * w i)`.
+    have hC : (fun i ↦
+        (LaurentPolynomial.C (x i) * LaurentPolynomial.T (w i) : LaurentPolynomial A)) =
+          fun i ↦ AddMonoidAlgebra.single (w i) (x i) :=
+      funext fun i ↦ (LaurentPolynomial.single_eq_C_mul_T _ _).symm
+    have h : aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i)) (monomial d r) =
+        AddMonoidAlgebra.single (Finsupp.weight w d) (aeval x (monomial d r)) := by
+      rw [aeval_monomial, aeval_monomial, LaurentPolynomial.algebraMap_apply,
+        ← LaurentPolynomial.single_eq_C]
+      simp only [Finsupp.prod, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.prod_single,
+        AddMonoidAlgebra.single_mul_single, zero_add, Finsupp.weight_apply, Finsupp.sum]
+    rw [hC, h, weightedHomogeneousComponent_of_mem (isWeightedHomogeneous_monomial w d r rfl),
+      AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    rcases eq_or_ne (Finsupp.weight w d) n with rfl | hn
+    · simp
+    · simp [hn, hn.symm]
+  | add p q hp hq =>
+    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq, map_add, map_add]
+
+/-- For integer weights `w`, the substitution `X i ↦ x i * T ^ w i` vanishes exactly when every
+weighted homogeneous component of `φ` vanishes at `x`. -/
+theorem aeval_C_mul_T_eq_zero_iff {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → ℤ)
+    (x : σ → A) (φ : MvPolynomial σ R) :
+    aeval (fun i ↦
+      (LaurentPolynomial.C (x i) * LaurentPolynomial.T (w i) : LaurentPolynomial A)) φ = 0 ↔
+      ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
+  simp only [LaurentPolynomial.ext_iff, coeff_aeval_C_mul_T, AddMonoidAlgebra.coeff_zero,
+    Finsupp.coe_zero, Pi.zero_apply]
 
 /-- Substituting `t ^ w i • X i` for each variable `X i` multiplies the coefficient of every
 monomial by `t` to the power of its weight. -/

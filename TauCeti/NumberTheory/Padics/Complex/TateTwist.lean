@@ -355,6 +355,39 @@ theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (i + j) σ = twist i σ * twist j σ := by
   simp [twist, zpow_add]
 
+/-- `χ(σ) ^ (n • i)` is the `n`-th power of `χ(σ) ^ i`. -/
+theorem twist_nsmul (n : ℕ) (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (n • i) σ = twist i σ ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, twist_add, ih, pow_succ]
+
+/-- `χ(σ) ^ (∑ a, f a)` is the product of the `χ(σ) ^ f a`. -/
+theorem twist_sum {α : Type*} (s : Finset α) (f : α → ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (∑ a ∈ s, f a) σ = ∏ a ∈ s, twist (f a) σ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, twist_add, ih]
+
+/-- The identity automorphism over a subfield `K` is not twisted. -/
+@[simp]
+theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
+    twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 := by
+  have h := twist_algEquiv_mul i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 1
+  rw [mul_one] at h
+  exact (mul_eq_left₀ (twist_ne_zero _ _)).mp h.symm
+
+/-- The inverse of an automorphism over a subfield `K` is twisted by the opposite power. -/
+theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    twist i σ⁻¹.toRingEquiv = twist (-i) σ.toRingEquiv := by
+  have h := twist_algEquiv_mul i σ⁻¹ σ
+  rw [inv_mul_cancel, twist_algEquiv_one] at h
+  have h' := twist_add i (-i) σ.toRingEquiv
+  rw [add_neg_cancel, twist_zero] at h'
+  rw [eq_inv_of_mul_eq_one_left h.symm, eq_inv_of_mul_eq_one_right h'.symm]
+
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)
     (x y : ℂ_[p]) : twist u σ * y = twist v σ * x ↔ twist (u - v) σ * y = x := by
