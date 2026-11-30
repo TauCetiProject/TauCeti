@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
@@ -103,17 +103,14 @@ theorem exists_contMDiffMap_isProperMap_nonneg_eqOn_zero (I : ModelWithCorners �
     ∃ f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, IsProperMap f ∧ (∀ x, 0 ≤ f x) ∧ EqOn f 0 K := by
   obtain ⟨P, hP, hP₀⟩ := exists_contMDiffMap_isProperMap_nonneg I (M := M)
   obtain ⟨p, hp⟩ := (hK.image P.contMDiff.continuous).bddAbove
-  -- `ψ(y) = τ(y - p) (y - p)` vanishes on `(-∞, p]` and is `y - p` on `[p + 1, ∞)`.
-  set ψ : ℝ → ℝ := fun y ↦ Real.smoothTransition (y - p) * (y - p)
-  have hψ : ContDiff ℝ ∞ ψ := (Real.smoothTransition.contDiff.comp
-    (contDiff_id.sub contDiff_const)).mul (contDiff_id.sub contDiff_const)
-  have hψ₀ (y : ℝ) : 0 ≤ ψ y := by
-    rcases le_or_gt y p with hy | hy
-    · simp [ψ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 hy)]
-    · exact mul_nonneg (Real.smoothTransition.nonneg _) (sub_nonneg.2 hy.le)
+  -- `ψ(y) = τ(y) - p` for the smooth lower truncation `τ` at `p < p + 1` vanishes on `(-∞, p]`
+  -- and is `y - p` on `[p + 1, ∞)`.
+  set ψ : ℝ → ℝ := fun y ↦ smoothLowerTruncation p (p + 1) y - p
+  have hψ : ContDiff ℝ ∞ ψ := (contDiff_smoothLowerTruncation p (p + 1)).sub contDiff_const
+  have hψ₀ (y : ℝ) : 0 ≤ ψ y := sub_nonneg.2 (le_smoothLowerTruncation (lt_add_one p).le y)
   have hψP (y : ℝ) : y - p - 1 ≤ ψ y := by
     rcases le_or_gt (p + 1) y with hy | hy
-    · simp only [ψ, Real.smoothTransition.one_of_one_le (by linarith : 1 ≤ y - p), one_mul]
+    · simp only [ψ, smoothLowerTruncation_of_right_le (lt_add_one p) hy]
       linarith
     · linarith [hψ₀ y]
   have hψP' : ContMDiff I 𝓘(ℝ) ∞ (ψ ∘ P) := hψ.comp_contMDiff P.contMDiff
@@ -125,6 +122,6 @@ theorem exists_contMDiffMap_isProperMap_nonneg_eqOn_zero (I : ModelWithCorners �
       (hA.isClosed.preimage hψP'.continuous) fun x hx ↦ ⟨hP₀ x, ?_⟩
     have hx' : ψ (P x) ≤ r := hr hx
     linarith [hψP (P x)]
-  · simp [ψ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 (hp (mem_image_of_mem P hx)))]
+  · simp [ψ, smoothLowerTruncation_of_le_left (lt_add_one p).le (hp (mem_image_of_mem P hx))]
 
 end TauCeti
