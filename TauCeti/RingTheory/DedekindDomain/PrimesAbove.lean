@@ -7,7 +7,6 @@ module
 
 import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
-public import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Primes above a set of primes, and the Selmer group relative to them
@@ -34,8 +33,6 @@ The Selmer group of the fraction field of `B` relative to these primes is
 
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_under`: the `LiesOver` instance relating a prime
   to its contraction, which the `under`-indexed results downstream need.
-* `IsDedekindDomain.HeightOneSpectrum.ramificationIdx'_asIdeal_under`: the two ramification
-  indices agree at a prime and its contraction, by `Ideal.ramificationIdx'_eq_ramificationIdx`.
 * `IsDedekindDomain.HeightOneSpectrum.under_eq_iff_liesOver`: a prime contracts to `v` exactly
   when it lies over `v`.
 * `IsDedekindDomain.HeightOneSpectrum.under_surjective`: every height one prime of `R` lies
@@ -184,16 +181,6 @@ lemma primesAbove_empty : primesAbove R B (âˆ… : Set (HeightOneSpectrum R)) = âˆ
   Set.preimage_empty
 
 end IsDomain
-
-variable {B} in
-/-- For a height-one prime of a Dedekind domain `B` integral and torsion-free over the domain
-`R`, the ramification index computed with its contracted ideal is `w.asIdeal.ramificationIdx R`. -/
-@[simp]
-theorem ramificationIdx'_asIdeal_under [IsDomain R] [IsDedekindDomain B]
-    [Algebra.IsIntegral R B] [Module.IsTorsionFree R B]
-    (w : HeightOneSpectrum B) :
-    (w.asIdeal.under R).ramificationIdx' w.asIdeal = w.asIdeal.ramificationIdx R :=
-  Ideal.ramificationIdx'_eq_ramificationIdx _ _ (under R w).ne_bot
 
 section
 
