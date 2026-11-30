@@ -46,6 +46,10 @@ follows.
   (`TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`).
   If `α n 0 (x n) → 0`, the limit would vanish at the origin.
 
+Extracting a subsequence along which `α n 0 (x n) → 0` turns this into the uniform form: under the
+same hypotheses, `|α n 0 (x n)|²` is eventually bounded below by a positive constant
+(`TauCeti.SeibergWitten.exists_pos_eventually_le_norm_sq_of_ne_zero`).
+
 The analytic inputs, namely the derivative bounds of the blown-up fields, the decay of the
 blown-up `β` and the quadratic defect bound, are hypotheses, as in the other files on the zero
 set.
@@ -55,6 +59,8 @@ set.
 * `TauCeti.SeibergWitten.not_tendsto_zero_of_forall_mem_ball_ne_zero`: along large-parameter
   solutions whose canonical-line coefficient has no zeros within distance `ϱ h` of the points
   `x n`, the coefficient at `x n` does not tend to zero.
+* `TauCeti.SeibergWitten.exists_pos_eventually_le_norm_sq_of_ne_zero`: under the same
+  hypotheses, `|α n 0 (x n)|²` is eventually bounded below by a positive constant.
 
 ## References
 
@@ -219,5 +225,53 @@ theorem not_tendsto_zero_of_forall_mem_ball_ne_zero [MeasurableSpace V] [BorelSp
     hFU 0 (mem_ball_self hϱ) hα'00
   exact ((Pi.uniformContinuous_proj _ 0).comp_tendstoLocallyUniformly hconv)
     |>.tendstoLocallyUniformlyOn
+
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ in
+/-- **The canonical-line coefficient is bounded below away from its zeros.** Under the hypotheses
+of `not_tendsto_zero_of_forall_mem_ball_ne_zero`, with the blown-up coefficients of `u₁` tending to
+zero in modulus, `|α n 0 (x n)|²` is eventually bounded below by a positive constant. -/
+theorem exists_pos_eventually_le_norm_sq_of_ne_zero [MeasurableSpace V] [BorelSpace V]
+    {μ : Measure V} [μ.IsAddHaarMeasure]
+    {h r : ℕ → ℝ} {x : ℕ → V} {b : ℕ → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : ℕ → Fin 2 → V → ℂ}
+    {η : ℕ → V → ⋀[ℝ]^2 V} {C c₀ σ₀ ϱ : ℝ}
+    (hh : ∀ n, 0 < h n) (hr : ∀ n, h n ^ 2 * r n = 1 / 2) (hrt : Tendsto r atTop atTop)
+    (hb : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (b n)) (hα : ∀ n j, ContDiff ℝ (⊤ : ℕ∞) (α n j))
+    (hD : ∀ y, ∀ᶠ n in atTop, ∑ i, ∑ j,
+      covariantDeriv (b n) (α n j) (x n + h n • y) (e i) • ρ (ι Q (e i)) (w j : W) = 0)
+    (hF : ∀ y, ∀ᶠ n in atTop,
+      (alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y)) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y))) =
+        (r n / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
+          (((√(r n) : ℝ) : ℂ) • ∑ j, α n j (x n + h n • y) • w j) : ⋀[ℝ]^2 V) -
+          η n (x n + h n • y))
+    (hη : ∀ y, Tendsto (fun n ↦ h n ^ 2 • η n (x n + h n • y)) atTop (𝓝 0))
+    (hFb : ∀ m R, ∃ A, ∀ n, ∀ z ∈ ball (0 : V) R,
+      ‖iteratedFDeriv ℝ m (extDeriv fun z ↦ h n • b n (x n + h n • z)) z‖ ≤ A)
+    (hcov : ∀ m R, ∃ C, ∀ n j, ∀ z ∈ ball (0 : V) R,
+      ‖iteratedCovariantDeriv (fun z ↦ h n • b n (x n + h n • z))
+        (fun z ↦ α n j (x n + h n • z)) m z‖ ≤ C)
+    (hβ : ∀ z, Tendsto (fun n ↦ ‖α n 1 (x n + h n • z)‖) atTop (𝓝 0))
+    (hC : 0 ≤ C) (hσ₀ : 0 < σ₀)
+    (hbound : ∀ᶠ n in atTop, ∀ σ, c₀ / √(r n) ≤ σ → σ ≤ σ₀ →
+      defectMeasure μ (r n) (α n 0) (α n 1) (closedBall (x n) σ) ≤ ENNReal.ofReal (C * σ ^ 2))
+    (hϱ : 0 < ϱ) (hzero : ∀ᶠ n in atTop, ∀ y ∈ ball (x n) (ϱ * h n), α n 0 y ≠ 0) :
+    ∃ θ > 0, ∀ᶠ n in atTop, θ ≤ ‖α n 0 (x n)‖ ^ 2 := by
+  by_contra! H
+  -- Along a subsequence `ψ`, the coefficient at the centres tends to zero.
+  obtain ⟨ψ, hψ, hψα⟩ := extraction_forall_of_frequently
+    (P := fun m n ↦ ‖α n 0 (x n)‖ < 1 / (m + 1)) fun m ↦ (H _ (by positivity)).mono
+      fun n hn ↦ lt_of_pow_lt_pow_left₀ 2 (by positivity) hn
+  have hψ' := hψ.tendsto_atTop
+  refine not_tendsto_zero_of_forall_mem_ball_ne_zero hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ (μ := μ)
+    (h := h ∘ ψ) (r := r ∘ ψ) (x := x ∘ ψ) (b := b ∘ ψ) (α := α ∘ ψ) (η := η ∘ ψ)
+    (fun n ↦ hh (ψ n)) (fun n ↦ hr (ψ n)) (hrt.comp hψ') (fun n ↦ hb (ψ n))
+    (fun n j ↦ hα (ψ n) j) (fun y ↦ hψ'.eventually (hD y)) (fun y ↦ hψ'.eventually (hF y))
+    (fun y ↦ (hη y).comp hψ') (fun m R ↦ (hFb m R).imp fun _ hA n ↦ hA (ψ n))
+    (fun m R ↦ (hcov m R).imp fun _ hC n ↦ hC (ψ n))
+    (fun z ↦ tendsto_zero_iff_norm_tendsto_zero.2 ((hβ z).comp hψ')) hC hσ₀
+    (hψ'.eventually hbound) hϱ (hψ'.eventually hzero) ?_
+  exact tendsto_zero_iff_norm_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
+    (fun n ↦ (hψα n).le) tendsto_one_div_add_atTop_nhds_zero_nat
 
 end TauCeti.SeibergWitten
