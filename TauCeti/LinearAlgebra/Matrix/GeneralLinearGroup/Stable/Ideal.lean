@@ -55,8 +55,8 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
   homomorphism `f` is `GL_∞(R, ker f)`.
 * `TauCeti.StableGeneralLinearGroup.relativeElementarySubgroup_eq_map_normalClosure`: `E_∞(R, I)`
   is also the normal closure in `E_∞(R)`.
-* `TauCeti.StableGeneralLinearGroup.commutator_congruenceSubgroup_top`: the relative Whitehead
-  lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
+* `StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`:
+  the relative Whitehead lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
 * `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map`: exactness of
   `K₁(R, ker f) → K₁(R) → K₁(S)` at `K₁(R)` for a surjective ring homomorphism `f`, and
   `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map_mk'` for the quotient map `R → R ⧸ I`.
@@ -269,6 +269,28 @@ private theorem ofEquiv_transvectionUnit_mem_relativeElementarySubgroup {m : Typ
   rw [ofEquiv_apply, Equiv.reindexGL_transvectionUnit]
   exact of_transvectionUnit_mem_relativeElementarySubgroup _ hc
 
+/-- An upper block unipotent matrix whose block has entries in `I` is relative elementary
+after reindexing and stabilization. -/
+theorem ofEquiv_upperBlockGL_mem_relativeElementarySubgroup {m k : Type*} [Fintype m]
+    [DecidableEq m] [Fintype k] [DecidableEq k] {n : ℕ} (e : m ⊕ k ≃ Fin n)
+    {X : Matrix m k R} (hX : ∀ i j, X i j ∈ I) :
+    ofEquiv R e (upperBlockGL X) ∈ relativeElementarySubgroup I := by
+  refine mem_of_forall_single_mem (φ := fun Z ↦ ofEquiv R e (upperBlockGL Z))
+    (fun Y Z ↦ by rw [upperBlockGL_add, map_mul]) fun a b ↦ ?_
+  rw [upperBlockGL_single]
+  exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup e _ (hX a b)
+
+/-- A lower block unipotent matrix whose block has entries in `I` is relative elementary
+after reindexing and stabilization. -/
+theorem ofEquiv_lowerBlockGL_mem_relativeElementarySubgroup {m k : Type*} [Fintype m]
+    [DecidableEq m] [Fintype k] [DecidableEq k] {n : ℕ} (e : m ⊕ k ≃ Fin n)
+    {X : Matrix k m R} (hX : ∀ i j, X i j ∈ I) :
+    ofEquiv R e (lowerBlockGL X) ∈ relativeElementarySubgroup I := by
+  refine mem_of_forall_single_mem (φ := fun Z ↦ ofEquiv R e (lowerBlockGL Z))
+    (fun Y Z ↦ by rw [lowerBlockGL_add, map_mul]) fun a b ↦ ?_
+  rw [lowerBlockGL_single]
+  exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup e _ (hX a b)
+
 /-- **Whitehead's matrix of a congruence matrix is relative elementary.** If `u` is congruent to
 the identity modulo `I`, then `u ⊕ u⁻¹` lies in `E_∞(R, I)`. -/
 theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : GL (Fin n) R}
@@ -284,19 +306,13 @@ theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : G
   have hU {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
       q (upperBlockGL X) = q (upperBlockGL Y) :=
     hq <| by
-      simpa [sub_eq_add_neg] using mem_of_forall_single_mem (H := relativeElementarySubgroup I)
-        (φ := fun Z ↦ ofEquiv R finSumFinEquiv (upperBlockGL Z)) (by simp) (X := X - Y)
-        fun a b ↦ by
-          rw [upperBlockGL_single]
-          exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup _ _ (h a b)
+      rw [upperBlockGL_inv, ← upperBlockGL_add, ← sub_eq_add_neg]
+      exact ofEquiv_upperBlockGL_mem_relativeElementarySubgroup finSumFinEquiv h
   have hL {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
       q (lowerBlockGL X) = q (lowerBlockGL Y) :=
     hq <| by
-      simpa [sub_eq_add_neg] using mem_of_forall_single_mem (H := relativeElementarySubgroup I)
-        (φ := fun Z ↦ ofEquiv R finSumFinEquiv (lowerBlockGL Z)) (by simp) (X := X - Y)
-        fun a b ↦ by
-          rw [lowerBlockGL_single]
-          exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup _ _ (h a b)
+      rw [lowerBlockGL_inv, ← lowerBlockGL_add, ← sub_eq_add_neg]
+      exact ofEquiv_lowerBlockGL_mem_relativeElementarySubgroup finSumFinEquiv h
   have hu' : of R n u⁻¹ ∈ congruenceSubgroup I := by
     rw [map_inv]
     exact inv_mem hu
@@ -334,7 +350,7 @@ theorem commutatorElement_mem_relativeElementarySubgroup {g : StableGeneralLinea
 
 /-- **Relative Whitehead lemma** (Weibel III.2.1). The relative elementary subgroup `E_∞(R, I)` is
 the commutator subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. -/
-theorem commutator_congruenceSubgroup_top :
+theorem commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup :
     ⁅congruenceSubgroup I, ⊤⁆ = relativeElementarySubgroup I := by
   refine le_antisymm (Subgroup.commutator_le.2 fun g hg h _ ↦
     commutatorElement_mem_relativeElementarySubgroup hg h)
@@ -348,9 +364,10 @@ theorem commutator_congruenceSubgroup_top :
       (stableTransvection_mem_relativeElementarySubgroup _ ha)) (Subgroup.mem_top _)
 
 /-- The commutator subgroup of `GL_∞(R, I)` lies in `E_∞(R, I)`. -/
-theorem commutator_congruenceSubgroup_le :
+theorem commutator_congruenceSubgroup_le_relativeElementarySubgroup :
     ⁅congruenceSubgroup I, congruenceSubgroup I⁆ ≤ relativeElementarySubgroup I :=
-  (Subgroup.commutator_mono le_rfl le_top).trans commutator_congruenceSubgroup_top.le
+  (Subgroup.commutator_mono le_rfl le_top).trans
+    commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup.le
 
 end StableGeneralLinearGroup
 
@@ -373,7 +390,7 @@ instance instCommGroup : CommGroup (idealAlgebraicK1 I) where
   __ := QuotientGroup.Quotient.group _
   mul_comm := (Subgroup.Normal.quotient_commutative_iff_commutator_le.2
     (Subgroup.map_le_iff_le_comap.1 ((congruenceSubgroup I).map_subtype_commutator.trans_le
-      commutator_congruenceSubgroup_le))).is_comm.comm
+      commutator_congruenceSubgroup_le_relativeElementarySubgroup))).is_comm.comm
 
 /-- The class in `K₁(R, I)` of an element of `GL_∞(R, I)`. -/
 def mk : congruenceSubgroup I →* idealAlgebraicK1 I :=
