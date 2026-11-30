@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
+import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
 
@@ -34,7 +35,7 @@ one-dimensional `L(z₁, y)`, and the face `L(x, z₂) × L(z₂, y)` of `z₂`,
 (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseBrokenTrajectorySpaceComp_eq`), no other face contains
 `w`. The collars of the boundaries of the index-two spaces `L(z₁, y)` and `L(x, z₂)`
 (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`) give an arc in each of these two
-faces, starting at `w`:
+faces, starting at `w` (`TauCeti.exists_arc_of_isCollared`):
 
 * `s ↦ a ⋆ κ₁(r ⋆ b, s)`, along which the second factor leaves the boundary of `L(z₁, y)`;
 * `s ↦ κ₂(a ⋆ r, s) ⋆ b`, along which the first factor leaves the boundary of `L(x, z₂)`.
@@ -55,8 +56,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_morseBrokenTrajectorySpaceComp_eq_of_eq_add_three`: in index difference three, a
   trajectory broken more than once is `a ⋆ (r ⋆ b)` for rigid trajectories `a`, `r` and `b`.
-* `eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`: such a corner lies on exactly two faces, those
-  of its two breaks.
+* `eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`: such a corner lies only on the faces of its two
+  breaks.
 * `nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`: in index difference at most three,
   the boundary of a compactified trajectory space is a topological manifold of dimension
   `ind x - ind y - 2`.
@@ -92,6 +93,28 @@ variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 
+/-! ### Rigid trajectories -/
+
+include h hf in
+/-- **The rigid trajectory spaces are finite.** For critical points with `ind x = ind z + 1`, the
+space `L(x, z)` is finite. -/
+private theorem finite_morseBrokenTrajectorySpace_of_eq_add_one {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    Finite (hX.morseBrokenTrajectorySpace c x z) :=
+  (h.finite_morseBrokenTrajectorySpace hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz).to_subtype
+
+include h hf in
+/-- **Between consecutive indices nothing is broken.** For critical points with
+`ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty. -/
+private theorem morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one
+    {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    hX.morseBrokenTrajectorySpaceBoundary c x z = ∅ :=
+  h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz
+
 /-! ### The two faces through a corner -/
 
 include h hf hc in
@@ -121,8 +144,9 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_eq_add_three
   exact ⟨z₁, z₂, a, r, b, by omega, h₁, h₂, ha, hr, hb, by rw [hrb, hau]⟩
 
 include h hf hc hdense in
-/-- **A corner lies on two faces.** A corner `a ⋆ (r ⋆ b)` of index difference three, with `a`
-and `r` unbroken and `ind z₁ = ind z₂ + 1 = ind y + 2`, lies on the faces of `z₁` and `z₂` only. -/
+/-- **A corner lies only on the faces of its two breaks.** A corner `a ⋆ (r ⋆ b)` of index
+difference three, with `a` and `r` unbroken and `ind z₁ = ind z₂ + 1 = ind y + 2`, lies on the
+faces of `z₁` and `z₂` only. -/
 theorem eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq
     {x z₁ z₂ y z : criticalPoints 𝓘(ℝ, E) f}
     (hz₁z₂ : manifoldMorseIndex 𝓘(ℝ, E) f z₁ = manifoldMorseIndex 𝓘(ℝ, E) f z₂ + 1)
@@ -150,78 +174,12 @@ theorem eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq
     have hz₁z := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf r'.property
     have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf u'.property
     have hr' : r' ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 z₁.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) (by omega)]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
       exact notMem_empty _
     exact hX.eq_of_morseBrokenTrajectorySpaceComp_eq hc hdense hr' hr hru
   · exact Or.inl (hX.eq_of_morseBrokenTrajectorySpaceComp_eq hc hdense ha' ha hp)
 
 /-! ### The arcs at a corner -/
-
-/-- The depth `projIcc 0 (1/2) t` in the collar parameter `[0, 1)`, which is `t` on `[0, 1/2]`. -/
-private noncomputable def collarDepth (t : ℝ) : Ico (0 : ℝ) 1 :=
-  ⟨projIcc 0 (1 / 2) (by norm_num) t, (projIcc 0 (1 / 2) _ t).property.1,
-    (projIcc 0 (1 / 2) _ t).property.2.trans_lt (by norm_num)⟩
-
-private theorem continuous_collarDepth : Continuous collarDepth :=
-  (continuous_subtypeVal.comp continuous_projIcc).subtype_mk _
-
-private theorem coe_collarDepth {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) :
-    (collarDepth t : ℝ) = t := by
-  simp only [collarDepth, projIcc_of_mem _ ht]
-
-private theorem collarDepth_zero : collarDepth 0 = ⟨0, by norm_num, by norm_num⟩ :=
-  Subtype.ext (coe_collarDepth ⟨le_rfl, by norm_num⟩)
-
-/-- **The arc along a collar.** Let `B` be a discrete collared subset of `S`, `u ∈ B`, and
-`Φ : S → Y` a continuous injective map that is open on `Bᶜ`. Following the collar from `u` and
-applying `Φ` is an arc `α` from `Φ u`, injective on `[0, 1/2]`, landing in `Φ '' Bᶜ` at positive
-depth, with open image of `(0, 1/2)`, and whose image of `[0, 1/2)` contains `Φ '' O` for an open
-neighbourhood `O` of `u`. -/
-private theorem exists_arc_of_isCollared {S Y : Type*} [TopologicalSpace S] [TopologicalSpace Y]
-    {B : Set S} [DiscreteTopology B] (hB : IsCollared (Subtype.val : B → S)) {u : S} (hu : u ∈ B)
-    {Φ : S → Y} (hΦc : Continuous Φ) (hΦi : Function.Injective Φ)
-    (hΦo : IsOpenMap (Bᶜ.domRestrict Φ)) :
-    ∃ α : ℝ → Y, Continuous α ∧ α 0 = Φ u ∧ InjOn α (Icc 0 (1 / 2)) ∧
-      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), α s ∈ Φ '' Bᶜ) ∧ IsOpen (α '' Ioo 0 (1 / 2)) ∧
-      ∃ O : Set S, IsOpen O ∧ u ∈ O ∧ Φ '' O ⊆ α '' Ico 0 (1 / 2) := by
-  obtain ⟨κ, hκ⟩ := isCollared_iff.1 hB
-  -- Points of positive depth in the collar lie off `B`.
-  have hκB {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) (1 / 2)) : κ (⟨u, hu⟩, collarDepth t) ∉ B := fun hB ↦
-    ht.1.ne' ((coe_collarDepth (Ioc_subset_Icc_self ht)).symm.trans
-      (hκ.apply_mem_range_iff.1 ⟨⟨_, hB⟩, rfl⟩))
-  have hT : IsOpen {s : Ico (0 : ℝ) 1 | (s : ℝ) ∈ Ioo 0 (1 / 2)} :=
-    isOpen_Ioo.preimage continuous_subtypeVal
-  refine ⟨fun t ↦ Φ (κ (⟨u, hu⟩, collarDepth t)),
-    hΦc.comp (hκ.isOpenEmbedding.continuous.comp (continuous_const.prodMk continuous_collarDepth)),
-    by simp only [collarDepth_zero, hκ.apply_zero], fun s hs t ht hst ↦ ?_,
-    fun s hs ↦ ⟨_, hκB hs, rfl⟩, ?_,
-    κ '' ({⟨u, hu⟩} ×ˢ {s : Ico (0 : ℝ) 1 | (s : ℝ) < 1 / 2}), hκ.isOpenEmbedding.isOpenMap _
-      ((isOpen_discrete _).prod (isOpen_lt continuous_subtypeVal continuous_const)),
-    ⟨(⟨u, hu⟩, ⟨0, by norm_num⟩), ⟨rfl, by norm_num⟩, hκ.apply_zero _⟩, ?_⟩
-  · -- Injectivity: `Φ` and the collar are injective.
-    have h₂ := congrArg Subtype.val (Prod.mk.inj (hκ.isOpenEmbedding.injective (hΦi hst))).2
-    rwa [coe_collarDepth hs, coe_collarDepth ht] at h₂
-  · -- The open piece: the image under `Φ`, open on `Bᶜ`, of an open piece of the collar off `B`.
-    convert hΦo _ ((hκ.isOpenEmbedding.isOpenMap _ ((isOpen_discrete {⟨u, hu⟩}).prod hT)).preimage
-      continuous_subtypeVal) using 1
-    ext q
-    refine ⟨?_, ?_⟩
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨⟨_, hκB (Ioo_subset_Ioc_self ht)⟩, ⟨(⟨u, hu⟩, collarDepth t), ⟨rfl, by
-        rw [mem_ofPred_eq, coe_collarDepth (Ioo_subset_Icc_self ht)]; exact ht⟩, rfl⟩, rfl⟩
-    · rintro ⟨⟨_, -⟩, ⟨⟨u', s⟩, ⟨hu', hs⟩, rfl⟩, rfl⟩
-      rw [mem_singleton_iff] at hu'
-      subst hu'
-      have hs' : collarDepth s = s := Subtype.ext (coe_collarDepth (Ioo_subset_Icc_self hs))
-      exact ⟨s, hs, by simp only [hs', domRestrict_apply]⟩
-  · -- The neighbourhood: the collar of depth less than `1/2` above `u`.
-    rintro _ ⟨_, ⟨⟨u', s⟩, ⟨hu', hs⟩, rfl⟩, rfl⟩
-    rw [mem_singleton_iff] at hu'
-    subst hu'
-    have hs' : collarDepth s = s := Subtype.ext (coe_collarDepth ⟨s.property.1, hs.le⟩)
-    exact ⟨s, ⟨s.property.1, hs⟩, by simp only [hs']⟩
 
 include h hf hc hdense in
 /-- **The arc of a corner in the face of its first break.** Let `ind x = ind z + 1` and
@@ -250,9 +208,7 @@ private theorem exists_arc_left [Countable ι] {x z y : criticalPoints 𝓘(ℝ,
           (p : hX.morseBrokenTrajectorySpace c x y) ∈
             hX.morseBrokenTrajectorySpaceComp hc x z y '' ({a} ×ˢ O) → p ∈ α '' Ico 0 (1 / 2) := by
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hzy.le
-  have : Finite (hX.morseBrokenTrajectorySpace c x z) := (h.finite_morseBrokenTrajectorySpace hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz).to_subtype
+  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz
   -- Concatenation after the isolated `a` is open on the unbroken trajectories.
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
     (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense z y) hzy) hu
@@ -265,7 +221,7 @@ private theorem exists_arc_left [Countable ι] {x z y : criticalPoints 𝓘(ℝ,
         x z y).isOpenMap _ ((isOpen_discrete {(⟨a, ha⟩ : ↥(hX.morseBrokenTrajectorySpaceBoundary
           c x z)ᶜ)}).prod hU) using 1
       rw [singleton_prod, image_image]
-      rfl
+      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
   refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
   · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
     exact ⟨(a, v), ⟨ha, hv⟩, congrArg Subtype.val hvs⟩
@@ -297,9 +253,7 @@ private theorem exists_arc_right [Countable ι] {x z y : criticalPoints 𝓘(ℝ
           (p : hX.morseBrokenTrajectorySpace c x y) ∈
             hX.morseBrokenTrajectorySpaceComp hc x z y '' (O ×ˢ {b}) → p ∈ β '' Ico 0 (1 / 2) := by
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxz.le
-  have : Finite (hX.morseBrokenTrajectorySpace c z y) := (h.finite_morseBrokenTrajectorySpace hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hzy).to_subtype
+  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hzy
   -- Concatenation before the isolated `b` is open on the unbroken trajectories.
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_of_isCollared
     (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) hv
@@ -312,7 +266,7 @@ private theorem exists_arc_right [Countable ι] {x z y : criticalPoints 𝓘(ℝ
         x z y).isOpenMap _ (hU.prod (isOpen_discrete {(⟨b, hb⟩ :
           ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)})) using 1
       rw [prod_singleton, image_image]
-      rfl
+      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
   refine ⟨β, hβc, congrArg Subtype.val hβ0, hβi, fun s hs ↦ ?_, hβo, O, hO, hvO, ?_⟩
   · obtain ⟨u, hu, hus⟩ := hβ₁ s hs
     exact ⟨(u, b), ⟨hu, hb⟩, congrArg Subtype.val hus⟩
@@ -346,12 +300,8 @@ private theorem mem_nhds_of_corner [Countable ι] {x z₁ z₂ y : criticalPoint
   have := hf.finite_criticalPoints.to_subtype
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc z₁ y
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z₂
-  have : Finite (hX.morseBrokenTrajectorySpace c x z₁) := (h.finite_morseBrokenTrajectorySpace hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z₁.property) hxz₁).to_subtype
-  have : Finite (hX.morseBrokenTrajectorySpace c z₂ y) := (h.finite_morseBrokenTrajectorySpace hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z₂.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hz₂y).to_subtype
+  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz₁
+  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hz₂y
   -- The closed set of the boundary points away from the corner.
   set K : Set (hX.morseBrokenTrajectorySpace c x y) :=
     (⋃ z ∈ ({z₁, z₂}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)),
@@ -454,9 +404,7 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary [Countable ι]
     with h₁ | h₁
   · -- Between consecutive indices the boundary is empty.
     have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) h₁]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁]
       infer_instance
     exact ⟨ChartedSpace.empty _ _⟩
   have hd' := hd h₁
