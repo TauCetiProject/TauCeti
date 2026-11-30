@@ -26,17 +26,16 @@ namespace finiteGrassmannian
 graph of `A` to the graph of its matrix realification in interleaved coordinates. The transpose
 accounts for the row-vector convention of the Grassmannian chart. -/
 @[simp] theorem map_realify_graph {r q : ℕ} (A : Matrix (Fin r) (Fin q) ℂ) :
-    let e := LinearEquiv.funCongrLeft ℝ ℝ
-      (finCongr (Nat.mul_add 2 r q).symm)
-    let B := Matrix.reindex (complexRealSumIndexEquiv r) (complexRealSumIndexEquiv q)
-      (A.transpose.realify).transpose
-    map e.toLinearMap e.injective (graph A).realify = graph B := by
-  intro e B
+    map (LinearEquiv.funCongrLeft ℝ ℝ (finCongr (Nat.mul_add 2 r q).symm)).toLinearMap
+      (LinearEquiv.funCongrLeft ℝ ℝ (finCongr (Nat.mul_add 2 r q).symm)).injective
+      (graph A).realify =
+      graph (Matrix.reindex (complexRealSumIndexEquiv r) (complexRealSumIndexEquiv q)
+        (A.transpose.realify).transpose) := by
   let t := LinearEquiv.piFinAppend ℝ ℝ (2 * r) (2 * q)
   apply Subtype.ext
   simp only [coe_map, coe_realify]
   apply Submodule.map_injective_of_injective t.injective
-  simp only [t, e, ← Submodule.map_comp, piFinAppend_comp_complexPiEquivRealPi]
+  simp only [t, ← Submodule.map_comp, piFinAppend_comp_complexPiEquivRealPi]
   rw [Submodule.map_comp, ← Submodule.restrictScalars_map]
   rw [map_piFinAppend_graph, map_piFinAppend_graph, ← LinearMap.restrictScalars_graph,
     LinearEquiv.coe_prodCongr, LinearMap.map_graph]
@@ -44,7 +43,7 @@ accounts for the row-vector convention of the Grassmannian chart. -/
   apply LinearMap.ext
   intro w
   obtain ⟨z, rfl⟩ := (complexPiEquivRealPi r).surjective w
-  simpa [B, Matrix.toLin'_apply, -Matrix.toLin'_submatrix] using
+  simpa [Matrix.toLin'_apply, -Matrix.toLin'_submatrix] using
     complexPiEquivRealPi_mulVec A.transpose z
 
 end finiteGrassmannian

@@ -94,8 +94,10 @@ theorem span_range_complexToRealFamily [Module ℝ E] [IsScalarTower ℝ ℂ E] 
       (Submodule.span ℂ (Set.range v)).restrictScalars ℝ := by
   rw [← Submodule.span_smul_of_span_eq_top Complex.basisOneI.span_eq, Set.range_smul_range]
   let e := (complexRealIndexEquiv n).symm.trans (Equiv.prodComm (Fin n) (Fin 2))
-  have h := e.surjective.range_comp (fun p ↦ Complex.basisOneI p.1 • v p.2)
-  exact congrArg (Submodule.span ℝ) h
+  have hv : complexToRealFamily v = (fun p ↦ Complex.basisOneI p.1 • v p.2) ∘ e := by
+    funext j
+    simp [complexToRealFamily, e]
+  rw [hv, e.surjective.range_comp]
 
 /-- Taking the underlying real family commutes with complex-linear maps. -/
 theorem complexToRealFamily_comp (f : E →ₗ[ℂ] F) (v : Fin n → E) :
