@@ -29,6 +29,9 @@ congruent to `1` modulo `P` and to `0` modulo the other maximal ideals containin
 * `FractionalIdeal.exists_mem_inv_exists_mem_mul_notMem`: for an invertible fractional ideal `J`
   and a proper ideal `P`, some product `y * x` with `y ∈ J⁻¹`, `x ∈ J` is an element of `R`
   outside `P`.
+* `FractionalIdeal.exists_mem_inv_forall_exists_mem_mul_notMem`: for a finite set `S` of maximal
+  ideals, a single `a ∈ J⁻¹` has, for each `P ∈ S`, some `a * x` with `x ∈ J` that is an element
+  of `R` outside `P`.
 * `FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top`: an invertible fractional
   ideal has a nonzero multiple which is an integral ideal coprime to `𝔞`.
 
