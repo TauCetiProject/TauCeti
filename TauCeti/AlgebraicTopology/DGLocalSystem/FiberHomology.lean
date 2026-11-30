@@ -33,8 +33,8 @@ the second page of the index spectral sequence of the DG Morse complex with coef
 sequence.
 
 In particular the DG local system has no cohomology in the degrees in which the fibre has no
-homology (`TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot`). For the Hopf fibration
-`S²ⁿ⁺¹ → CPⁿ`, whose `F'` is homotopy equivalent to a circle
+homology (`TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero`). For the Hopf
+fibration `S²ⁿ⁺¹ → CPⁿ`, whose `F'` is homotopy equivalent to a circle
 (`TauCeti.ComplexProjectiveSpace.hopfReplacementFiberHomotopyEquiv`), it has no cohomology in the
 degrees `-k`, `k ≥ 2`
 (`TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`); this is
@@ -52,8 +52,8 @@ with coefficients in the DG local system of the Hopf fibration `S³ → S²`.
   inclusion of the fibre of `p` into `F'` induces a quasi-isomorphism of normalized cubical chains.
 * `TauCeti.fibrationLocalSystemCohomologyEquiv_apply`: it is the map induced by the inclusion of the
   fibre of `p` into `F'`.
-* `TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot`: the DG local system of a Hurewicz
-  fibration has no cohomology in degree `-n` when the fibre has no homology in degree `n`.
+* `TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero`: the DG local system of a
+  Hurewicz fibration has no cohomology in degree `-n` when the fibre has no homology in degree `n`.
 * `TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`: the DG
   local system of the Hopf fibration has no cohomology in the degrees `-k`, `k ≥ 2`.
 
@@ -123,8 +123,8 @@ theorem fibrationLocalSystemCohomologyEquiv_apply (hp : IsHurewiczFibration.{u} 
 /-- **The DG local system of a Hurewicz fibration has no cohomology where the fibre has no
 homology**: if the normalized cubical homology `H_n^□(p⁻¹(b); R)` of the fibre vanishes, so does
 the piece of degree `-n` of the cohomology of the DG local system `C_*(F')` of `p` at `b`. -/
-theorem fibrationLocalSystem_cohomologyGrading_eq_bot (hp : IsHurewiczFibration.{u} p) (b : B)
-    {n : ℕ}
+theorem fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero (hp : IsHurewiczFibration.{u} p)
+    (b : B) {n : ℕ}
     (h : Limits.IsZero
       (((normalizedCubicalChainComplex R).obj (TopCat.of {e // p e = b})).homology n)) :
     (fibrationLocalSystem R p b).isDGRightModule.cohomologyGrading (-(n : ℤ)) = ⊥ :=

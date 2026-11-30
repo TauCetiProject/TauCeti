@@ -32,7 +32,7 @@ is a cubical `n`-cycle (`TauCeti.cubicalChainModuleLof_mem_cycles_iff`), that co
 extension of the normalized cubical chain complex along `n ↦ -n`: its terms of degree `-n` are the
 chains of dimension `n`, and it vanishes in positive degrees. The homology of the extension in
 degree `-n` is `H_n^□(Y; R)`. The cohomology of the DG module vanishes in positive degrees
-(`TauCeti.cubicalChainModule_cohomologyGrading_eq_bot`).
+(`TauCeti.cubicalChainModule_cohomologyGrading_eq_bot_of_pos`).
 
 This is how statements about the DG local system `C_*(F')` of a map, a DG module of cubical
 chains, are read as statements about the cubical homology of the space `F'`.
@@ -48,7 +48,7 @@ chains, are read as statements about the cubical homology of the space `F'`.
   the class of the same chain.
 * `TauCeti.cubicalChainModule_cohomologyGrading_eq_bot_of_isZero`: the cohomology vanishes in
   degree `-n` when `H_n^□(Y; R)` does.
-* `TauCeti.cubicalChainModule_cohomologyGrading_eq_bot`: the cohomology vanishes in positive
+* `TauCeti.cubicalChainModule_cohomologyGrading_eq_bot_of_pos`: the cohomology vanishes in positive
   degrees.
 
 ## References
@@ -266,7 +266,7 @@ theorem cubicalChainModule_cohomologyGrading_eq_bot_of_isZero {n : ℕ}
   Submodule.eq_bot_of_subsingleton
 
 /-- The cohomology of the DG module of cubical chains vanishes in positive degrees. -/
-theorem cubicalChainModule_cohomologyGrading_eq_bot {p : ℤ} (hp : 0 < p) :
+theorem cubicalChainModule_cohomologyGrading_eq_bot_of_pos {p : ℤ} (hp : 0 < p) :
     (cubicalChainModule_isDGRightModule Y G R).cohomologyGrading p = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro x hx
