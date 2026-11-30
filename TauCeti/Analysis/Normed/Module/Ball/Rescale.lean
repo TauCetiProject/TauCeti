@@ -19,11 +19,19 @@ The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away fr
 `z` lies outside the closed ball of radius `‖z‖ / 2` about `0`
 (`TauCeti.ball_half_norm_subset`). These are the discs on which decay estimates at a puncture and
 at infinity are applied.
+
+For `r > 0`, a self-map `g` of the closed unit ball rescales to the closed ball of radius `r` and
+extends by the identity outside it, giving the map `TauCeti.closedBallExtend r g` of the space,
+equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball of radius `r`
+(`TauCeti.closedBallExtend_of_norm_le`) and to the identity outside
+(`TauCeti.closedBallExtend_of_lt_norm`). This extension is compatible with composition
+(`TauCeti.closedBallExtend_closedBallExtend`) and sends the identity to the identity
+(`TauCeti.closedBallExtend_id`).
 -/
 
 public section
 
-open Metric Set
+open Metric Set Function
 
 namespace TauCeti
 
@@ -45,6 +53,69 @@ theorem add_smul_mem_closedBall (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) :
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hε
 
 end Seminormed
+
+section Extend
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- For `r > 0`, the map equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball of radius `r` and to the
+identity outside, for a self-map `g` of the closed unit ball. -/
+@[expose] noncomputable def closedBallExtend (r : ℝ)
+    (g : closedBall (0 : E) 1 → closedBall (0 : E) 1) (y : E) : E :=
+  r • extend Subtype.val (fun x ↦ (g x : E)) id (r⁻¹ • y)
+
+theorem closedBallExtend_def (r : ℝ) (g : closedBall (0 : E) 1 → closedBall (0 : E) 1) (y : E) :
+    closedBallExtend r g y = r • extend Subtype.val (fun x ↦ (g x : E)) id (r⁻¹ • y) :=
+  (rfl)
+
+variable {r : ℝ} {g g' : closedBall (0 : E) 1 → closedBall (0 : E) 1}
+
+/-- On the closed ball of radius `r`, the extension of `g` is `g` rescaled. -/
+theorem closedBallExtend_of_norm_le (hr : 0 < r) {y : E} (hy : ‖y‖ ≤ r) :
+    closedBallExtend r g y =
+      r • (g ⟨r⁻¹ • y, by
+        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
+        exact inv_mul_le_one_of_le₀ hy hr.le⟩ : E) :=
+  congrArg (r • ·) (Subtype.val_injective.extend_apply (fun x ↦ (g x : E)) id ⟨r⁻¹ • y, _⟩)
+
+/-- Outside the closed ball of radius `r`, the extension of `g` is the identity. -/
+@[simp]
+theorem closedBallExtend_of_lt_norm (hr : 0 < r) {y : E} (hy : r < ‖y‖) :
+    closedBallExtend r g y = y := by
+  have hnot : ¬∃ a : closedBall (0 : E) 1, (a : E) = r⁻¹ • y := by
+    rintro ⟨a, ha⟩
+    have := mem_closedBall_zero_iff.mp (ha ▸ a.property)
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_le_iff₀ hr, mul_one]
+      at this
+    exact this.not_gt hy
+  rw [closedBallExtend, extend_apply' _ _ _ hnot, id, smul_inv_smul₀ hr.ne']
+
+/-- The extension of `g` maps the closed ball of radius `r` into itself. -/
+theorem norm_closedBallExtend_le (hr : 0 < r) {y : E} (hy : ‖y‖ ≤ r) :
+    ‖closedBallExtend r g y‖ ≤ r := by
+  rw [closedBallExtend_of_norm_le hr hy, norm_smul, Real.norm_of_nonneg hr.le]
+  exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.mp (g _).property)
+
+/-- Extension by the identity is compatible with composition. -/
+theorem closedBallExtend_closedBallExtend (hr : 0 < r) (y : E) :
+    closedBallExtend r g (closedBallExtend r g' y) = closedBallExtend r (g ∘ g') y := by
+  rcases le_or_gt ‖y‖ r with hy | hy
+  · rw [closedBallExtend_of_norm_le (g := g) hr (norm_closedBallExtend_le hr hy),
+      closedBallExtend_of_norm_le (g := g ∘ g') hr hy, Function.comp_apply]
+    congr 3
+    exact Subtype.ext (by rw [Subtype.coe_mk, closedBallExtend_of_norm_le hr hy,
+      inv_smul_smul₀ hr.ne'])
+  · rw [closedBallExtend_of_lt_norm hr hy, closedBallExtend_of_lt_norm hr hy,
+      closedBallExtend_of_lt_norm hr hy]
+
+/-- The extension of the identity is the identity. -/
+@[simp]
+theorem closedBallExtend_id (hr : 0 < r) (y : E) : closedBallExtend r id y = y := by
+  rcases le_or_gt ‖y‖ r with hy | hy
+  · rw [closedBallExtend_of_norm_le hr hy, id, smul_inv_smul₀ hr.ne']
+  · exact closedBallExtend_of_lt_norm hr hy
+
+end Extend
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 

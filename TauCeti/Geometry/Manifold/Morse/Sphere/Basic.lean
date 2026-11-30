@@ -47,8 +47,8 @@ multiple of `x`.
   `TauCeti.neg_stereographicHeight_le_iff` and `TauCeti.neg_stereographicHeight_eq_iff`
   describing the sublevels `{w | -stereographicHeight w ≤ a}` and levels for `-1 ≤ a < 1` of its
   negation, the height read in the chart centred at the south pole, as closed balls and spheres.
-* `TauCeti.sphereCapRadius c`: the radius `2 √((1 + c) / (1 - c))` of the stereographic image of
-  the cap `{x | ⟪p, x⟫ ≤ c}`, with `TauCeti.norm_le_sphereCapRadius_iff`,
+* `TauCeti.sphereCapRadius c`: for `-1 ≤ c < 1`, the radius `√(4 (1 + c) / (1 - c))` of the
+  stereographic image of the cap `{x | ⟪p, x⟫ ≤ c}`, with `TauCeti.norm_le_sphereCapRadius_iff`,
   `TauCeti.sphereCapRadius_lt_norm_iff` and `TauCeti.norm_lt_sphereCapRadius_iff` comparing it with
   the norm of a chart coordinate.
 * `TauCeti.sphereHeight`: the height function on the unit sphere in the direction of a unit vector.
@@ -147,13 +147,13 @@ theorem neg_stereographicHeight_eq_iff {a : ℝ} (ha : -1 ≤ a) (ha' : a < 1) (
     Real.sqrt_eq_iff_eq_sq (div_nonneg (by linarith) h1.le) (norm_nonneg w), div_eq_iff h1.ne']
   constructor <;> intro h <;> nlinarith
 
-/-- The radius `2 √((1 + c) / (1 - c))` of the image of the closed cap `{x | ⟪p, x⟫ ≤ c}` of the
-unit sphere under stereographic projection from `p` (`TauCeti.inner_stereographic'_symm_le_iff`).
--/
+/-- For `-1 ≤ c < 1`, the radius `√(4 (1 + c) / (1 - c))` of the image of the closed cap
+`{x | ⟪p, x⟫ ≤ c}` of the unit sphere under stereographic projection from `p`
+(`TauCeti.inner_stereographic'_symm_le_iff`). -/
 def sphereCapRadius (c : ℝ) : ℝ :=
-  2 * √((1 + c) / (1 - c))
+  √(4 * (1 + c) / (1 - c))
 
-theorem sphereCapRadius_def (c : ℝ) : sphereCapRadius c = 2 * √((1 + c) / (1 - c)) :=
+theorem sphereCapRadius_def (c : ℝ) : sphereCapRadius c = √(4 * (1 + c) / (1 - c)) :=
   (rfl)
 
 /-- The stereographic radius of a cap is nonnegative. -/
@@ -164,17 +164,14 @@ theorem sphereCapRadius_nonneg (c : ℝ) : 0 ≤ sphereCapRadius c := by
 /-- The stereographic radius of a cap with `-1 < c < 1` is positive. -/
 theorem sphereCapRadius_pos {c : ℝ} (hc₁ : -1 < c) (hc₂ : c < 1) : 0 < sphereCapRadius c := by
   rw [sphereCapRadius_def]
-  exact mul_pos two_pos (Real.sqrt_pos.mpr (div_pos (by linarith) (by linarith)))
+  exact Real.sqrt_pos.mpr (div_pos (by linarith) (by linarith))
 
 /-- For `-1 ≤ c < 1`, a point `w` has `‖w‖ ≤ sphereCapRadius c` exactly when
 `(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c`. -/
 theorem norm_le_sphereCapRadius_iff {c : ℝ} (hc₁ : -1 ≤ c) (hc₂ : c < 1) (w : F) :
     ‖w‖ ≤ sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c := by
-  have h : √(4 * (1 + c) / (1 - c)) = sphereCapRadius c := by
-    rw [sphereCapRadius_def, mul_div_assoc, Real.sqrt_mul zero_le_four,
-      (Real.sqrt_eq_iff_mul_self_eq_of_pos two_pos).mpr (by norm_num : (2 : ℝ) * 2 = 4)]
-  rw [← h, ← neg_stereographicHeight_le_iff hc₁ hc₂ w, stereographicHeight_apply, ← neg_div,
-    neg_sub]
+  rw [sphereCapRadius_def, ← neg_stereographicHeight_le_iff hc₁ hc₂ w, stereographicHeight_apply,
+    ← neg_div, neg_sub]
 
 /-- For `-1 ≤ c < 1`, a point `w` has `sphereCapRadius c < ‖w‖` exactly when
 `c < (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)`. -/
@@ -188,8 +185,7 @@ theorem norm_lt_sphereCapRadius_iff {c : ℝ} (hc₂ : c < 1) (w : F) :
     ‖w‖ < sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) < c := by
   have h4 : 0 < ‖w‖ ^ 2 + 4 := by positivity
   have h1c : 0 < 1 - c := by linarith
-  rw [div_lt_iff₀ h4, sphereCapRadius_def, ← div_lt_iff₀' two_pos,
-    Real.lt_sqrt (by positivity), lt_div_iff₀ h1c]
+  rw [div_lt_iff₀ h4, sphereCapRadius_def, Real.lt_sqrt (by positivity), lt_div_iff₀ h1c]
   constructor <;> intro h <;> nlinarith
 
 variable [InnerProductSpace ℝ F]
@@ -515,8 +511,8 @@ theorem inner_stereographic'_symm (p : sphere (0 : E) 1) (w : EuclideanSpace ℝ
 
 variable {c : ℝ}
 
-/-- For `-1 ≤ c < 1`, a point of the sphere lies in the closed cap `⟪p, x⟫ ≤ c` exactly when its
-image under stereographic projection from `p` lies in the closed ball of radius
+/-- For `-1 ≤ c < 1`, the inverse stereographic projection from `p` of a chart coordinate `w` lies
+in the closed cap `⟪p, x⟫ ≤ c` exactly when `w` lies in the closed ball of radius
 `sphereCapRadius c`. -/
 theorem inner_stereographic'_symm_le_iff (hc₁ : -1 ≤ c) (hc₂ : c < 1) (p : sphere (0 : E) 1)
     (w : EuclideanSpace ℝ (Fin n)) :

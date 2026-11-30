@@ -47,6 +47,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   [LocallyCompactSpace E] {κ : F → G} {W : Set F}
 
+/-- Evaluating a vector-valued `C^n` map at the inverse chart image of a chart point is continuous
+jointly in the map and the chart point, within the chart target. -/
+private theorem tendsto_apply_extChartAt_symm {u₀ : C^n⟮I, M; 𝓘(𝕜, F), F⟯} {x : M} {w₀ : E}
+    (hw₀ : w₀ ∈ (extChartAt I x).target) :
+    Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦ q.1 ((extChartAt I x).symm q.2))
+      (𝓝 u₀ ×ˢ 𝓝[(extChartAt I x).target] w₀) (𝓝 (u₀ ((extChartAt I x).symm w₀))) :=
+  (continuous_eval_manifoldWeakWhitney.tendsto (u₀, (extChartAt I x).symm w₀)).comp
+    (tendsto_fst.prodMk_nhds ((continuousOn_extChartAt_symm x _ hw₀).tendsto.comp tendsto_snd))
+
 /-- The coordinate derivatives of `κ ∘ u`, for a map `κ` which is `C^n` on an open set `W`, are
 continuous jointly in the vector-valued `C^n` map `u` and the chart point, at every chart point
 which `u₀` maps into `W`. -/
@@ -71,9 +80,8 @@ theorem tendsto_iteratedFDerivWithin_comp_extChartAt_symm (hW : IsOpen W)
       Function.id_comp] using h
   -- The values of the inner map converge within `W`.
   have hval : Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦ q.1 (φ.symm q.2)) l
-      (𝓝 (u₀ (φ.symm w₀))) := by
-    have h := ((continuous_eval_const (0 : Fin 0 → E)).tendsto _).comp (hju 0 (Nat.zero_le m))
-    simpa only [Function.comp_def, ftaylorSeriesWithin, iteratedFDerivWithin_zero_apply] using h
+      (𝓝 (u₀ (φ.symm w₀))) :=
+    tendsto_apply_extChartAt_symm hw₀
   have hW' : ∀ᶠ q in l, q.1 (φ.symm q.2) ∈ W := hval.eventually (hW.mem_nhds hu₀)
   have hvalW : Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦ q.1 (φ.symm q.2)) l
       (𝓝[W] (u₀ (φ.symm w₀))) :=
@@ -114,13 +122,8 @@ theorem isOpen_setOf_forall_mem_and_iteratedFDerivWithin_comp_mem (hW : IsOpen W
   refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
   obtain ⟨h₁, h₂⟩ := hu₀ w hw
   have hlim := tendsto_iteratedFDerivWithin_comp_extChartAt_symm hW hκ w.property h₁ hm
-  have hval : Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦ q.1 ((extChartAt I x).symm q.2))
-      (𝓝 u₀ ×ˢ 𝓝[(extChartAt I x).target] (w : E)) (𝓝 (u₀ ((extChartAt I x).symm w))) := by
-    have h := (continuous_eval_manifoldWeakWhitney.tendsto (u₀, (extChartAt I x).symm w)).comp
-      (tendsto_fst.prodMk_nhds ((continuousOn_extChartAt_symm x _ w.property).tendsto.comp
-        tendsto_snd))
-    exact h
-  have h := (hval.eventually (hW.mem_nhds h₁)).and (hlim.eventually_mem (hV.mem_nhds h₂))
+  have h := ((tendsto_apply_extChartAt_symm w.property).eventually (hW.mem_nhds h₁)).and
+    (hlim.eventually_mem (hV.mem_nhds h₂))
   rw [nhds_prod_eq]
   exact (tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually h
 

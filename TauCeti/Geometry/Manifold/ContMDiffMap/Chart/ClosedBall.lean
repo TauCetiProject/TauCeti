@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
-public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Extend
 public import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
@@ -17,10 +16,10 @@ public import TauCeti.Analysis.Calculus.TangentCone.Basic
 Let `u` be a vector-valued `C^m` map on the closed unit ball `Dⁿ` of `E`, with its structure of
 manifold with boundary, and `e` a `C^m` map on `E` with which `u` agrees near the boundary sphere.
 The map of `E` equal to `u` on `Dⁿ` and to `e` outside, `Function.extend Subtype.val u e`, is then
-`C^m` (`ContMDiffMap.contDiff_extend_closedBall`), and it depends continuously on `u` for the weak
-Whitney topologies (`ContMDiffMap.continuous_extend_closedBall`). For `e = 0` this is extension by
-zero; for maps into `E` and `e = id` it is the extension by the identity of a map equal to the
-identity near the boundary.
+`C^m` (`ContMDiffMap.contDiff_extend_closedBall`), and this file shows that it depends
+continuously on `u` for the weak Whitney topologies (`ContMDiffMap.continuous_extend_closedBall`).
+For `e = 0` this is extension by zero; for maps into `E` and `e = id` it is the extension by the
+identity of a map equal to the identity near the boundary.
 
 The key step is that the derivatives of `u` within `Dⁿ`, read in the ambient coordinates of `E`,
 depend continuously on `u` and the point jointly, up to the boundary sphere
@@ -144,30 +143,6 @@ theorem tendsto_iteratedFDerivWithin_extend_closedBall
     filter_upwards [tendsto_snd.eventually hBO] with q hq
     exact (hfdb q.1 hq).symm
   rwa [← hfdb u₀ ⟨hy₀, hy₀O⟩] at h
-
-/-- **Gluing along the boundary sphere.** A vector-valued `C^m` map `u` on the closed unit ball
-which agrees near the boundary sphere with a `C^m` map `e` of `E` glues with `e` to the `C^m` map
-`Function.extend Subtype.val u e` of `E`, equal to `u` on the ball and to `e` outside. -/
-theorem contDiff_extend_closedBall (u : C^m⟮𝓡∂ n, closedBall (0 : E) 1; 𝓘(ℝ, F), F⟯) {e : E → F}
-    (he : ContDiff ℝ m e)
-    (hu : ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : E) 1)), u x = e x) :
-    ContDiff ℝ m (extend Subtype.val u e) := by
-  refine contDiff_iff_contDiffAt.mpr fun y ↦ ?_
-  rcases lt_or_ge ‖y‖ 1 with hy | hy
-  · -- On the open ball, the ambient reading is `u` composed with the inclusion of the open ball.
-    let U : TopologicalSpace.Opens E := ⟨ball 0 1, isOpen_ball⟩
-    let ι : C^m⟮𝓘(ℝ, E), U; 𝓡∂ n, closedBall (0 : E) 1⟯ :=
-      ⟨fun z ↦ ⟨z, ball_subset_closedBall z.property⟩,
-        TauCeti.contMDiff_iff_comp_subtypeVal_closedBall.mpr contMDiff_subtypeVal⟩
-    have hon : ContDiffOn ℝ m (extend Subtype.val (u.comp ι) e) (ball 0 1) :=
-      contMDiffOn_iff_contDiffOn.mp (contMDiffOn_extend U (u.comp ι) e)
-    refine (hon.contDiffAt (isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hy))).congr_of_eventuallyEq
-      ?_
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hy)] with z hz
-    exact (Subtype.val_injective.extend_apply u e ⟨z, ball_subset_closedBall hz⟩).trans
-      (Subtype.val_injective.extend_apply (u.comp ι) e ⟨z, hz⟩).symm
-  · exact he.contDiffAt.congr_of_eventuallyEq
-      (TauCeti.extend_closedBall_eventuallyEq_of_one_le_norm hu hy)
 
 /-- The ambient derivatives of the glued maps `Function.extend Subtype.val (u p) e` depend jointly
 continuously on the parameter `p` and the point of `E`, for a continuous family `u`. -/

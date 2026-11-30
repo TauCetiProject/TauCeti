@@ -328,12 +328,12 @@ theorem extChartAt_sphere_symm_ne (v : sphere (0 : E) 1) (w : EuclideanSpace ℝ
   rwa [extChartAt_sphere_source] at h
 
 /-- Away from `-v`, the preferred extended chart of the sphere at `v` is undone by its inverse. -/
-theorem extChartAt_sphere_symm_apply {v x : sphere (0 : E) 1} (hx : x ≠ -v) :
+theorem extChartAt_sphere_symm_apply_apply {v x : sphere (0 : E) 1} (hx : x ≠ -v) :
     (extChartAt (𝓡 n) v).symm (extChartAt (𝓡 n) v x) = x :=
   (extChartAt (𝓡 n) v).left_inv (by rw [extChartAt_sphere_source]; exact hx)
 
 /-- The preferred extended chart of the sphere at `v` undoes its inverse everywhere. -/
-theorem extChartAt_sphere_apply_symm (v : sphere (0 : E) 1) (w : EuclideanSpace ℝ (Fin n)) :
+theorem extChartAt_sphere_apply_symm_apply (v : sphere (0 : E) 1) (w : EuclideanSpace ℝ (Fin n)) :
     extChartAt (𝓡 n) v ((extChartAt (𝓡 n) v).symm w) = w :=
   (extChartAt (𝓡 n) v).right_inv (by rw [extChartAt_sphere_target]; trivial)
 

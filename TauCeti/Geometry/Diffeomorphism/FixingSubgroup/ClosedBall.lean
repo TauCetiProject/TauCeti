@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Rescale
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ClosedBall
+public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Extend
 import TauCeti.Geometry.Diffeomorphism.Topology
 
 /-!
@@ -15,26 +16,20 @@ import TauCeti.Geometry.Diffeomorphism.Topology
 Let `Dⁿ` be the closed unit ball of an `n`-dimensional real inner product space `E`, with its
 structure of manifold with boundary, and `r > 0`. A self-map `g` of `Dⁿ` rescales to the closed
 ball of radius `r` and extends by the identity outside it, giving the map
-`TauCeti.closedBallExtend r g` of `E`. This extension is compatible with composition and sends the
-identity to the identity. When `g` is a `C^m` diffeomorphism of `Dⁿ` equal to the identity on a
-neighbourhood of the boundary sphere, the extension is `C^m` (by gluing,
+`TauCeti.closedBallExtend r g` of `E`. When `g` is a `C^m` diffeomorphism of `Dⁿ` equal to the
+identity on a neighbourhood of the boundary sphere, the extension is `C^m` (by gluing,
 `ContMDiffMap.contDiff_extend_closedBall`) and equal to the identity near every point off the open
 ball of radius `r`; so it is a `C^m` diffeomorphism of `E`
-(`TauCeti.closedBallExtendDiffeomorph`).
+(`TauCeti.closedBallExtendDiffeomorph`), whose inverse is the extension of the inverse
+(`TauCeti.coe_closedBallExtendDiffeomorph_symm`).
 
 ## Main definitions
 
-* `TauCeti.closedBallExtend r g`: the map of `E` equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball
-  of radius `r` and to the identity outside.
 * `TauCeti.closedBallExtendDiffeomorph`: the extension of a diffeomorphism of `Dⁿ` equal to the
   identity near the boundary sphere, as a diffeomorphism of `E`.
 
 ## Main results
 
-* `TauCeti.closedBallExtend_of_norm_le`, `TauCeti.closedBallExtend_of_lt_norm`: the two cases of
-  the definition.
-* `TauCeti.closedBallExtend_closedBallExtend`, `TauCeti.closedBallExtend_id`: compatibility with
-  composition and the identity.
 * `TauCeti.contDiff_closedBallExtend`: the extension of a diffeomorphism equal to the identity near
   the boundary sphere is `C^m`.
 * `TauCeti.closedBallExtend_eventuallyEq_id`: it is the identity near every point off the open
@@ -48,65 +43,8 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
-
-/-- The map of `E` equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball of radius `r` and to the
-identity outside, for a self-map `g` of the closed unit ball. -/
-noncomputable def closedBallExtend (r : ℝ) (g : closedBall (0 : E) 1 → closedBall (0 : E) 1)
-    (y : E) : E :=
-  r • extend Subtype.val (fun x ↦ (g x : E)) id (r⁻¹ • y)
-
-theorem closedBallExtend_def (r : ℝ) (g : closedBall (0 : E) 1 → closedBall (0 : E) 1) (y : E) :
-    closedBallExtend r g y = r • extend Subtype.val (fun x ↦ (g x : E)) id (r⁻¹ • y) :=
-  (rfl)
-
-variable {r : ℝ} {g g' : closedBall (0 : E) 1 → closedBall (0 : E) 1}
-
-/-- On the closed ball of radius `r`, the extension of `g` is `g` rescaled. -/
-theorem closedBallExtend_of_norm_le (hr : 0 < r) {y : E} (hy : ‖y‖ ≤ r) :
-    closedBallExtend r g y =
-      r • (g ⟨r⁻¹ • y, by
-        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-        exact inv_mul_le_one_of_le₀ hy hr.le⟩ : E) :=
-  congrArg (r • ·) (Subtype.val_injective.extend_apply (fun x ↦ (g x : E)) id ⟨r⁻¹ • y, _⟩)
-
-/-- Outside the closed ball of radius `r`, the extension of `g` is the identity. -/
-theorem closedBallExtend_of_lt_norm (hr : 0 < r) {y : E} (hy : r < ‖y‖) :
-    closedBallExtend r g y = y := by
-  have hnot : ¬∃ a : closedBall (0 : E) 1, (a : E) = r⁻¹ • y := by
-    rintro ⟨a, ha⟩
-    have := mem_closedBall_zero_iff.mp (ha ▸ a.property)
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_le_iff₀ hr, mul_one]
-      at this
-    exact this.not_gt hy
-  rw [closedBallExtend, extend_apply' _ _ _ hnot, id, smul_inv_smul₀ hr.ne']
-
-/-- The extension of `g` maps the closed ball of radius `r` into itself. -/
-theorem norm_closedBallExtend_le (hr : 0 < r) {y : E} (hy : ‖y‖ ≤ r) :
-    ‖closedBallExtend r g y‖ ≤ r := by
-  rw [closedBallExtend_of_norm_le hr hy, norm_smul, Real.norm_of_nonneg hr.le]
-  exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.mp (g _).property)
-
-/-- Extension by the identity is compatible with composition. -/
-theorem closedBallExtend_closedBallExtend (hr : 0 < r) (y : E) :
-    closedBallExtend r g (closedBallExtend r g' y) = closedBallExtend r (g ∘ g') y := by
-  rcases le_or_gt ‖y‖ r with hy | hy
-  · rw [closedBallExtend_of_norm_le (g := g) hr (norm_closedBallExtend_le hr hy),
-      closedBallExtend_of_norm_le (g := g ∘ g') hr hy, Function.comp_apply]
-    congr 3
-    exact Subtype.ext (by rw [Subtype.coe_mk, closedBallExtend_of_norm_le hr hy,
-      inv_smul_smul₀ hr.ne'])
-  · rw [closedBallExtend_of_lt_norm hr hy, closedBallExtend_of_lt_norm hr hy,
-      closedBallExtend_of_lt_norm hr hy]
-
-/-- The extension of the identity is the identity. -/
-theorem closedBallExtend_id (hr : 0 < r) (y : E) : closedBallExtend r id y = y := by
-  rcases le_or_gt ‖y‖ r with hy | hy
-  · rw [closedBallExtend_of_norm_le hr hy, id, smul_inv_smul₀ hr.ne']
-  · exact closedBallExtend_of_lt_norm hr hy
-
-variable [NeZero n] [Fact (Module.finrank ℝ E = n)] {m : ℕ∞ω}
-  {g : Diff (𝓡∂ n) (closedBall (0 : E) 1) m}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} [NeZero n]
+  [Fact (Module.finrank ℝ E = n)] {r : ℝ} {m : ℕ∞ω} {g : Diff (𝓡∂ n) (closedBall (0 : E) 1) m}
 
 /-- A diffeomorphism of the closed ball equal to the identity near the boundary sphere agrees with
 the identity near the boundary sphere, read in the ambient space. -/
@@ -137,7 +75,7 @@ theorem closedBallExtend_eventuallyEq_id (hr : 0 < r)
       exact (one_le_inv_mul₀ hr).mpr hy)
   filter_upwards [(continuous_const_smul r⁻¹).continuousAt.eventually h] with z hz
   simp only [ContMDiffMap.coe_subtypeValClosedBall_comp, Diffeomorph.coe_toContMDiffMap] at hz
-  rw [closedBallExtend, hz, id, id, smul_inv_smul₀ hr.ne']
+  rw [closedBallExtend_def, hz, id, id, smul_inv_smul₀ hr.ne']
 
 /-- The extension by the identity of a diffeomorphism `g` of the closed unit ball equal to the
 identity near the boundary sphere, rescaled to the ball of radius `r`, as a diffeomorphism of `E`.
@@ -160,6 +98,12 @@ noncomputable def closedBallExtendDiffeomorph (hr : 0 < r)
 theorem coe_closedBallExtendDiffeomorph (hr : 0 < r)
     (hg : g ∈ Diffeomorph.nhdsFixingSubgroup ((𝓡∂ n).boundary (closedBall (0 : E) 1))) :
     ⇑(closedBallExtendDiffeomorph hr hg) = closedBallExtend r g :=
+  (rfl)
+
+@[simp]
+theorem coe_closedBallExtendDiffeomorph_symm (hr : 0 < r)
+    (hg : g ∈ Diffeomorph.nhdsFixingSubgroup ((𝓡∂ n).boundary (closedBall (0 : E) 1))) :
+    ⇑(closedBallExtendDiffeomorph hr hg).symm = closedBallExtend r g.symm :=
   (rfl)
 
 end TauCeti
