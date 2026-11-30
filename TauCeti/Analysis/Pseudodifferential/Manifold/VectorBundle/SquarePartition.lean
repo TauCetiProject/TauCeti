@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Symmetric quantization between bundles over a square partition of unity
@@ -190,6 +191,7 @@ theorem exists_sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodiffer
       (hF : ∀ x, (e x).source ⊆ (trivializationAt W F x).baseSet)
       (ρ φ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
       ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 ^ 2 = 1 ∧
+        (∀ x, ∀ y ∈ tsupport (ρ x), φ x y = 1) ∧
         ∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
           P ∈ sectionClassicalPseudodifferentialOperators m →
@@ -204,31 +206,18 @@ theorem exists_sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodiffer
                   (((e x).symm_image_tsupport_subset_source (φ x)).trans (hF x))
                   (((e x).symm_image_tsupport_subset_source (φ x)).trans (hE x)) (a x) - P ∈
                 sectionClassicalPseudodifferentialOperators (m - 2) := by
-  -- The chart at `x`, restricted to the base sets of the trivializations of `E` and `F` at `x`.
-  set U : M → Set M := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet
-  have hU (x : M) : IsOpen (U x) :=
-    (trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet
-  set e : M → OpenPartialHomeomorph M (CoordinateSpace n) := fun x ↦ (chartAt _ x).restr (U x)
-  have he (x : M) : e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) (hU x)
-  have hsource (x : M) : (e x).source = (chartAt _ x).source ∩ U x :=
-    (chartAt _ x).restr_source' _ (hU x)
-  have hE (x : M) : (e x).source ⊆ (trivializationAt V E x).baseSet :=
-    (hsource x).subset.trans (inter_subset_right.trans inter_subset_left)
-  have hF (x : M) : (e x).source ⊆ (trivializationAt W F x).baseSet :=
-    (hsource x).subset.trans (inter_subset_right.trans inter_subset_right)
+  -- At each `x`, a chart `e x` of the maximal atlas at `x` over which both bundles are trivial.
+  choose e he hx hE hF using fun x : M ↦
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
   -- Cutoffs `ρ x` in the charts `e x` at the finitely many `x ∈ s` whose squares add up to `1`,
   -- and cutoffs `φ x` equal to `1` near their supports.
-  obtain ⟨s, ρ, hρ⟩ := exists_sum_sq_complexCutoffPullback_eq_one e he fun x ↦ by
-    rw [hsource x]
-    exact ⟨mem_chart_source _ x, mem_baseSet_trivializationAt V E x,
-      mem_baseSet_trivializationAt W F x⟩
+  obtain ⟨s, ρ, hρ⟩ := exists_sum_sq_complexCutoffPullback_eq_one e he hx
   choose φ hφ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
-  refine ⟨s, e, he, hE, hF, ρ, φ, hρ, fun m P hP ↦ ?_⟩
+  have hφρ (x : M) : ∀ y ∈ tsupport (ρ x), φ x y = 1 := fun y hy ↦ (hφ x).1.self_of_nhdsSet y hy
+  refine ⟨s, e, he, hE, hF, ρ, φ, hρ, hφρ, fun m P hP ↦ ?_⟩
   choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
     (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (ρ x)
-  have hφρ (x : M) : ∀ y ∈ tsupport (ρ x), φ x y = 1 := fun y hy ↦ (hφ x).1.self_of_nhdsSet y hy
   exact ⟨a, ha, sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodifferentialOperators hE
     hF hP hρ (fun x _ ↦ ha x) (fun x _ ↦ hφρ x) fun x _ ↦ hφρ x⟩
 
