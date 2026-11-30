@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.Analysis.Normed.Group.Constructions
 
 /-!
 # Metric bounds and circular packing on `UnitAddCircle`
@@ -47,6 +48,13 @@ theorem norm_unitAddCircle_sub_le_abs_sub_round (a b : ℝ) :
 end Real
 
 namespace TauCeti
+
+/-- Coordinatewise quotient to the unit torus preserves an upper bound on the maximum norm. -/
+theorem norm_coe_unitAddTorus_lt {ι : Type*} [Fintype ι] {x : ι → ℝ} {r : ℝ} (h : ‖x‖ < r) :
+    ‖fun i ↦ (x i : UnitAddCircle)‖ < r := by
+  have hr := (norm_nonneg x).trans_lt h
+  refine (pi_norm_lt_iff hr).2 fun i ↦ ?_
+  exact QuotientAddGroup.norm_mk_le_norm.trans_lt ((pi_norm_lt_iff hr).1 h i)
 
 /-- Circular radial bin-packing bound: around any center `c : ℝ`, each radial bin
 `⌊‖c - x j‖ / δ⌋₊ = m` of a `δ`-separated finite family in `UnitAddCircle` contains at most two
