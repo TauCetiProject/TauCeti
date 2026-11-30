@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Functoriality of normalized Hochschild chains
@@ -57,7 +58,7 @@ def map (f : A →ₐ[R] A') (n : ℕ) :
 @[simp]
 theorem map_tensor (f : A →ₐ[R] A') (n : ℕ) (a : Fin (n + 1) → A) :
     map f n (tensor R A n a) = tensor R A' n (f ∘ a) := by
-  rw [map, lift_tensor]
+  rw [map, lift_tensor, Submodule.coe_mk, MultilinearMap.compLinearMap_apply]
   rfl
 
 /-- The induced maps commute with the Hochschild boundary. -/
@@ -89,33 +90,37 @@ theorem map_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ) :
     map (g.comp f) n = map g n ∘ₗ map f n := by
   apply hom_ext
   intro a
-  simp only [LinearMap.comp_apply, map_tensor, AlgHom.coe_comp]
-  rfl
+  simp only [LinearMap.comp_apply, map_tensor, AlgHom.coe_comp, Function.comp_assoc]
+
+/-- The induced maps compose, on elements. -/
+@[simp]
+theorem map_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ)
+    (x : normalizedHochschildChains R A n) : map (g.comp f) n x = map g n (map f n x) := by
+  rw [map_comp, LinearMap.comp_apply]
 
 /-- The chain map of normalized Hochschild complexes induced by `f`. -/
 def chainMap (f : A →ₐ[R] A') : chainComplex R A ⟶ chainComplex R A' :=
-  ChainComplex.ofHom (fun n ↦ (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (map f n) ≫
-    (chainComplexXIso R A' n).inv) fun n ↦ by
-      rw [← cancel_mono (chainComplexXIso R A' n).hom]
-      simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      rw [chainComplex_d_assoc, chainComplex_d, Iso.inv_hom_id_assoc]
-      congr 1
-      exact ModuleCat.hom_ext (b_comp_map f n)
+  chainMapOfComm (map f) (b_comp_map f)
 
 /-- The components of the induced chain map are the induced maps of chains. -/
 theorem chainMap_f (f : A →ₐ[R] A') (n : ℕ) :
     (chainMap f).f n ≫ (chainComplexXIso R A' n).hom =
-      (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (map f n) := by
-  simp [chainMap, ChainComplex.ofHom]
+      (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (map f n) :=
+  chainMapOfComm_f _ _ n
+
+/-- The components of the induced chain map are the induced maps of chains, on elements. -/
+@[simp]
+theorem chainMap_f_apply (f : A →ₐ[R] A') (n : ℕ) (x : (chainComplex R A).X n) :
+    (chainComplexXIso R A' n).hom ((chainMap f).f n x) = map f n ((chainComplexXIso R A n).hom x) :=
+  chainMapOfComm_f_apply _ _ n x
 
 /-- The identity homomorphism induces the identity chain map. -/
 @[simp]
 theorem chainMap_id : chainMap (AlgHom.id R A) = 𝟙 (chainComplex R A) := by
   apply HomologicalComplex.Hom.ext
   funext n
-  rw [← cancel_mono (chainComplexXIso R A n).hom, chainMap_f, map_id, HomologicalComplex.id_f,
-    Category.id_comp]
-  exact Category.comp_id _
+  rw [← cancel_mono (chainComplexXIso R A n).hom, chainMap_f, map_id, ModuleCat.ofHom_id,
+    Category.comp_id, HomologicalComplex.id_f, Category.id_comp]
 
 /-- The induced chain maps compose. -/
 theorem chainMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
@@ -123,8 +128,8 @@ theorem chainMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
   apply HomologicalComplex.Hom.ext
   funext n
   rw [← cancel_mono (chainComplexXIso R A'' n).hom, chainMap_f, HomologicalComplex.comp_f,
-    Category.assoc, chainMap_f, ← Category.assoc, chainMap_f, Category.assoc, map_comp]
-  rfl
+    Category.assoc, chainMap_f, ← Category.assoc, chainMap_f, Category.assoc, map_comp,
+    ModuleCat.ofHom_comp]
 
 /-- The map on normalized Hochschild homology induced by `f`. -/
 def homologyMap (f : A →ₐ[R] A') (n : ℕ) :
@@ -135,20 +140,15 @@ def homologyMap (f : A →ₐ[R] A') (n : ℕ) :
 theorem iCycles_cyclesMap_chainMap (f : A →ₐ[R] A') (n : ℕ) (z : (chainComplex R A).cycles n) :
     (chainComplexXIso R A' n).hom ((chainComplex R A').iCycles n
       (HomologicalComplex.cyclesMap (chainMap f) n z)) =
-      map f n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
-  have h := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i (chainMap f) n) z
-  simp only [ConcreteCategory.comp_apply] at h
-  rw [h, ← ConcreteCategory.comp_apply, chainMap_f, ConcreteCategory.comp_apply,
-    ModuleCat.ofHom_apply]
+      map f n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) :=
+  iCycles_cyclesMap_chainMapOfComm _ _ n z
 
 /-- The homology map sends the class of a cycle to the class of its image. -/
+@[simp]
 theorem homologyMap_homologyπ (f : A →ₐ[R] A') (n : ℕ) (z : (chainComplex R A).cycles n) :
     homologyMap f n ((chainComplex R A).homologyπ n z) =
-      (chainComplex R A').homologyπ n (HomologicalComplex.cyclesMap (chainMap f) n z) := by
-  have h := ConcreteCategory.congr_hom
-    (HomologicalComplex.homologyπ_naturality (chainMap f) n) z
-  simp only [ConcreteCategory.comp_apply] at h
-  exact h
+      (chainComplex R A').homologyπ n (HomologicalComplex.cyclesMap (chainMap f) n z) :=
+  HomologicalComplex.moduleCat_homologyMap_homologyπ (chainMap f) n z
 
 /-- The homology map is computed by `map f` on any representing cycles. -/
 theorem homologyMap_homologyπ_of_chain (f : A →ₐ[R] A') {n : ℕ}
@@ -163,13 +163,18 @@ theorem homologyMap_homologyπ_of_chain (f : A →ₐ[R] A') {n : ℕ}
 /-- The identity homomorphism induces the identity on homology. -/
 @[simp]
 theorem homologyMap_id (n : ℕ) : homologyMap (AlgHom.id R A) n = LinearMap.id := by
-  rw [homologyMap, chainMap_id, HomologicalComplex.homologyMap_id]
-  rfl
+  rw [homologyMap, chainMap_id, HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
 
 /-- The induced maps on homology compose. -/
 theorem homologyMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ) :
     homologyMap (g.comp f) n = homologyMap g n ∘ₗ homologyMap f n := by
-  rw [homologyMap, chainMap_comp, HomologicalComplex.homologyMap_comp]
-  rfl
+  simp only [homologyMap, chainMap_comp, HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+
+/-- The induced maps on homology compose, on elements. -/
+@[simp]
+theorem homologyMap_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ)
+    (h : (chainComplex R A).homology n) :
+    homologyMap (g.comp f) n h = homologyMap g n (homologyMap f n h) := by
+  rw [homologyMap_comp, LinearMap.comp_apply]
 
 end TauCeti.normalizedHochschildChains

@@ -44,6 +44,7 @@ variable {R : Type u} {A A' : Type v} [CommRing R] [CommRing A] [CommRing A']
 
 /-- The map induced by `f` sends the antisymmetrized chain of `a₀, a₁, …, aₙ` to that of
 `f a₀, f a₁, …, f aₙ`. -/
+@[simp]
 theorem map_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
     map f n (antisymmetrizedChain R A n a₀ a) = antisymmetrizedChain R A' n (f a₀) (f ∘ a) := by
   rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
@@ -51,6 +52,7 @@ theorem map_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
   rw [Units.smul_def, Units.smul_def, map_zsmul, map_tensor, Fin.comp_cons, comp_assoc]
 
 /-- The map induced by `f` on homology sends `ε(a₀; a₁, …, aₙ)` to `ε(f a₀; f a₁, …, f aₙ)`. -/
+@[simp]
 theorem homologyMap_antisymmetrizedClass (n : ℕ) (a₀ : A) (a : Fin n → A) :
     homologyMap f n (antisymmetrizedClass R A n a₀ a) =
       antisymmetrizedClass R A' n (f a₀) (f ∘ a) := by
@@ -60,6 +62,7 @@ theorem homologyMap_antisymmetrizedClass (n : ℕ) (a₀ : A) (a : Fin n → A) 
 
 /-- **Naturality of the antisymmetrization map**: the map induced by `f` on Hochschild homology
 sends `ε_n ω` to `ε_n (f^* ω)`. -/
+@[simp]
 theorem homologyMap_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
     homologyMap f n (hkrAntisymmetrization R A n ω) =
       hkrAntisymmetrization R A' n (TauCeti.DeRham.pullback f n ω) := by
@@ -72,6 +75,7 @@ theorem homologyMap_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) 
       hkrAntisymmetrization_smul_ιMulti, homologyMap_antisymmetrizedClass]
 
 /-- **Naturality of the HKR projection** on chains: `π_n (f x) = f^* (π_n x)`. -/
+@[simp]
 theorem hkrProjection_map (n : ℕ) (x : normalizedHochschildChains R A n) :
     hkrProjection R A' n (map f n x) = TauCeti.DeRham.pullback f n (hkrProjection R A n x) := by
   have h : hkrProjection R A' n ∘ₗ map f n =
@@ -87,6 +91,7 @@ theorem hkrProjection_map (n : ℕ) (x : normalizedHochschildChains R A n) :
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, TauCeti.DeRham.pullbackLinear_apply] at hx
 
 /-- **Naturality of the HKR projection** on homology: `π_n (f h) = f^* (π_n h)`. -/
+@[simp]
 theorem hkrHomologyProjection_homologyMap (n : ℕ) (h : (chainComplex R A).homology n) :
     hkrHomologyProjection R A' n (homologyMap f n h) =
       TauCeti.DeRham.pullback f n (hkrHomologyProjection R A n h) := by
