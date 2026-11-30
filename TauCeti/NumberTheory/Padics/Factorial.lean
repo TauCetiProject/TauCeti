@@ -12,6 +12,7 @@ public import Mathlib.Data.Finsupp.Weight
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Digits.Lemmas
+import TauCeti.Data.Nat.Log
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
@@ -37,8 +38,8 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
-* `Nat.padicValNat_factorial_bounds`: the two-sided bounds for `padicValNat` with
-  `Nat.clog p (n + 1)`, using the multiplicity bounds above.
+* `TauCeti.div_sub_clog_le_padicValNat_factorial`: the lower bound with error
+  `Nat.clog p (n + 1)`, using `Nat.clog_succ_eq_log_add_one` and the multiplicity lower bound.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
@@ -61,6 +62,7 @@ here.
 ## References
 
 * A.-M. Legendre, *Essai sur la théorie des nombres*, 2nd ed., Courcier, Paris, 1808.
+* K. S. Kedlaya, *Fourier transforms and p-adic 'Weil II'*, Lemma 4.1.1.
 -/
 
 public section
@@ -157,6 +159,18 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
   rw [sub_le_iff_le_add, div_le_iff₀ hp1]
   linarith
 
+/-- Legendre's lower bound for `padicValNat p n!` at a prime `p`, with error
+`Nat.clog p (n + 1)`, which vanishes at `n = 0`. For the upper bound, see
+`multiplicity_factorial_le_div`. See Kedlaya, *Fourier transforms and p-adic 'Weil II'*,
+Lemma 4.1.1. -/
+theorem div_sub_clog_le_padicValNat_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    (n : ℝ) / ((p : ℝ) - 1) - Nat.clog p (n + 1) ≤ (padicValNat p n.factorial : ℝ) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [Nat.padicValNat_def, Nat.clog_succ_eq_log_add_one (Fact.out : p.Prime).one_lt hn,
+    Nat.cast_add, Nat.cast_one]
+  exact div_sub_log_le_multiplicity_factorial p n
+
 /-- The `p`-adic valuation of `∏ᵢ κᵢ!` is the sum of those of the `κᵢ!`. -/
 private theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
     multiplicity p (κ.prod fun _ k ↦ k.factorial) =
@@ -208,7 +222,7 @@ theorem div_sub_logb_le_multiplicity_prod_factorial (p : ℕ) [hp : Fact p.Prime
   · exact Real.logb_le_logb_of_le (by exact_mod_cast hp.out.one_lt) (by exact_mod_cast h)
       (le_max_left _ _)
 
-open Nat in
+open _root_.Nat in
 /-- In `ℤ_p`, `n!` has the norm of `⌊n / pʰ⌋! p ^ (∑_{k = 1}^{h} ⌊n / pᵏ⌋)`: by Legendre's formula
 both have valuation `v_p(n!)`. -/
 theorem norm_factorial_eq_norm_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n : ℕ) :
@@ -219,7 +233,7 @@ theorem norm_factorial_eq_norm_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prim
   simp [PadicInt.norm_def, Padic.norm_natCast_eq_zpow, factorial_ne_zero, hv, zpow_add₀,
     hp.out.ne_zero, mul_comm]
 
-open Nat in
+open _root_.Nat in
 /-- In `ℤ_p`, `n!` divides `⌊n / pʰ⌋! p ^ (∑_{k = 1}^{h} ⌊n / pᵏ⌋)`: by Legendre's formula both
 have valuation `v_p(n!)`. -/
 theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n : ℕ) :
@@ -228,23 +242,6 @@ theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n :
   PadicInt.dvd_of_norm_le <| by
     rw [norm_mul, norm_pow]
     exact (norm_factorial_eq_norm_factorial_div_mul_pow h n).ge
-
-/-- Legendre's two-sided bounds for `padicValNat p n!` at a prime `p`, with error
-`Nat.clog p (n + 1)`. The error vanishes at `n = 0`.
-See Kedlaya, *Fourier transforms and p-adic 'Weil II'*, Lemma 4.1.1. -/
-theorem Nat.padicValNat_factorial_bounds (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    (n : ℝ) / ((p : ℝ) - 1) - Nat.clog p (n + 1) ≤ (padicValNat p n.factorial : ℝ) ∧
-      (padicValNat p n.factorial : ℝ) ≤ (n : ℝ) / ((p : ℝ) - 1) := by
-  rw [Nat.padicValNat_def]
-  refine ⟨?_, multiplicity_factorial_le_div p n⟩
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have hlog : Nat.log p n < Nat.clog p (n + 1) :=
-    (Nat.lt_clog_iff_pow_lt (Fact.out : p.Prime).one_lt).2
-      ((Nat.pow_log_le_self p hn).trans_lt (Nat.lt_succ_self n))
-  have hcast : (Nat.log p n : ℝ) + 1 ≤ Nat.clog p (n + 1) := by
-    exact_mod_cast hlog
-  exact (sub_le_sub_left hcast _).trans (div_sub_log_le_multiplicity_factorial p n)
 
 end TauCeti
 

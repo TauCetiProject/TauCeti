@@ -19,6 +19,8 @@ a positive value below `K ≥ 2` within `log₂ n` steps.
 ## Main results
 
 * `TauCeti.Nat.log_mul_add`: `Nat.log b (b * n + e) = Nat.log b n + 1` for `n ≠ 0` and `e < b`.
+* `Nat.clog_succ_eq_log_add_one`: the ceiling logarithm of `n + 1` is one more than the
+  floor logarithm of a positive `n`.
 * `Nat.pow_clog_lt_mul_self`: rounding a positive natural number up to a power of `b > 1`
   increases it by a factor strictly less than `b`.
 * `Nat.exists_div_pow_two_lt`: for `n ≥ 1` and `K ≥ 2`, the first halving `n / 2 ^ J` below `K`
@@ -40,6 +42,13 @@ theorem log_mul_add {b n e : ℕ} (hb : 1 < b) (hn : n ≠ 0) (he : e < b) :
 end TauCeti.Nat
 
 namespace Nat
+
+/-- For a base `b > 1` and positive `n`, the ceiling logarithm of `n + 1` is one more
+than the floor logarithm of `n`. -/
+theorem clog_succ_eq_log_add_one {b n : ℕ} (hb : 1 < b) (hn : n ≠ 0) :
+    clog b (n + 1) = log b n + 1 :=
+  le_antisymm (clog_le_of_le_pow (Nat.succ_le_of_lt (lt_pow_succ_log_self hb n)))
+    ((lt_clog_iff_pow_lt hb).2 ((pow_log_le_self b hn).trans_lt (Nat.lt_succ_self n)))
 
 /-- The smallest power of `b > 1` above a positive `n` is strictly less than `b * n`. -/
 theorem pow_clog_lt_mul_self {b n : ℕ} (hb : 1 < b) (hn : 0 < n) :
