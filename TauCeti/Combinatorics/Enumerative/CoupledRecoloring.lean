@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Option
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Combinatorics.Enumerative.RandomColoring
 import TauCeti.LinearAlgebra.Matrix.Stochastic.Transport
 
@@ -27,7 +28,7 @@ To preserve agreement with `x₀` while adjusting densities to `p` and retaining
 test sets, we couple `q` to `p` through a row-stochastic transition matrix `M`
 (`Matrix.exists_mem_rowStochastic_vecMul_eq`) that pushes `q` forward to `p` and moves exactly the
 mass `max (q a - p a) 0` off each color `a`, so that its total off-diagonal mass is half the `ℓ¹`
-distance between `q` and `p` (`Matrix.two_mul_sum_mul_one_sub_apply_self_eq_sum_abs`).
+distance between `q` and `p` (`Finset.two_nsmul_sum_max_eq_sum_abs`).
 Applying `TauCeti.exists_forall_abs_card_filter_sub_mul_card_lt` on each color fiber `Ω_a` of `x₀`
 with distribution `M a` to the restricted test sets `T i ∩ Ω_a` together with `Ω_a` itself yields
 a deterministic coloring `x` agreeing with `x₀` outside `Ω`
@@ -105,7 +106,11 @@ theorem exists_recoloring_abs_card_filter_sub_mul_card_lt {ι κ : Type*}
     Matrix.exists_mem_rowStochastic_vecMul_eq (hq1.trans hp1.symm) fun c _ ↦ hp c
   obtain ⟨hM0, hM1⟩ := Matrix.mem_rowStochastic_iff_sum.1 hM
   have hMmarg (d : κ) : ∑ c, q c * M c d = p d := congrFun hqM d
-  have hMtv := Matrix.two_mul_sum_mul_one_sub_apply_self_eq_sum_abs (hq1.trans hp1.symm) hMdiag
+  -- Its total off-diagonal mass is half the `ℓ¹` distance between `q` and `p`.
+  have hMtv : 2 * ∑ c, q c * (1 - M c c) = ∑ c, |q c - p c| := by
+    simp_rw [hMdiag, two_mul, ← two_nsmul]
+    exact two_nsmul_sum_max_eq_sum_abs univ (fun c ↦ q c - p c)
+      (by rw [sum_sub_distrib, hq1, hp1, sub_self])
   -- On each color fiber `c`, draw a low-discrepancy coloring `f c` from `M c`, testing both the
   -- full fiber in `Ω` (`Option.none`) and its trace on each `T i` (`Option.some i`).
   let T' (c : κ) : Option I → Finset ι := fun

@@ -16,14 +16,14 @@ import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 Given two vectors `p q : ι → R` on a finite index type over a linearly ordered field, with equal
 total sum and `q i ≥ 0` wherever `q i < p i` (for instance, `q` nonnegative),
 `Matrix.exists_mem_rowStochastic_vecMul_eq` gives a row-stochastic matrix `M` with `p ᵥ* M = q`
-whose off-diagonal mass at each index is exactly `p i * (1 - M i i) = max (p i - q i) 0`.
+and `p i * (1 - M i i) = max (p i - q i) 0` at each index `i`.
 
-Any matrix with this off-diagonal mass keeps the mass `p i * M i i = min (p i) (q i)` on the
-diagonal (`Matrix.mul_apply_self_eq_min_of_mul_one_sub_apply_self_eq`), and when `p` and `q` have
-equal sums its total off-diagonal mass is half the `ℓ¹` distance between them
-(`Matrix.two_mul_sum_mul_one_sub_apply_self_eq_sum_abs`). For probability distributions `p` and
-`q`, such an `M` is the transition matrix of a maximal coupling: it keeps as much mass on the
-diagonal as a coupling can, and its total off-diagonal mass is the total variation distance.
+Since the rows of this `M` sum to one, `p i * (1 - M i i)` is the mass it moves off the diagonal
+from `i`, and it keeps the mass `p i * M i i = min (p i) (q i)` on the diagonal. For probability
+distributions `p` and `q`, this `M` is the transition matrix of a maximal coupling: it keeps as
+much mass on the diagonal as a coupling can, and its total off-diagonal mass
+`∑ i, max (p i - q i) 0` is half the `ℓ¹` distance `∑ i, |p i - q i|`
+(`Finset.two_nsmul_sum_max_eq_sum_abs`), the total variation distance.
 
 The proof builds one such matrix, whose entries are not part of the statement: an index `i` with
 `q i < p i` keeps the fraction `q i / p i` of its mass and sends the rest to the indices with a
@@ -34,10 +34,6 @@ its mass.
 
 * `Matrix.exists_mem_rowStochastic_vecMul_eq`: a row-stochastic matrix mapping `p` to `q` with
   exact off-diagonal mass `p i * (1 - M i i) = max (p i - q i) 0`.
-* `Matrix.mul_apply_self_eq_min_of_mul_one_sub_apply_self_eq`: such a matrix has diagonal mass
-  `p i * M i i = min (p i) (q i)`.
-* `Matrix.two_mul_sum_mul_one_sub_apply_self_eq_sum_abs`: if `p` and `q` have equal sums, twice
-  the total off-diagonal mass of such a matrix is `∑ i, |p i - q i|`.
 
 ## References
 
@@ -66,16 +62,13 @@ private def transitionMatrix (p q : ι → R) : Matrix ι ι R :=
     vecMulVec (fun i ↦ if q i < p i then (p i - q i) / p i else 0)
       (fun j ↦ max (q j - p j) 0 / ∑ k, max (q k - p k) 0)
 
-/-- For `p` and `q` with equal total sums and `0 ≤ q i` wherever `q i < p i`,
-`transitionMatrix p q` is row-stochastic. -/
+/-- If the total surplus of `p` over `q` equals the total deficit and `0 ≤ q i` wherever
+`q i < p i`, then `transitionMatrix p q` is row-stochastic. -/
 private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
-    (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) :
-    transitionMatrix p q ∈ rowStochastic R ι := by
+    (hbal : ∑ i, max (p i - q i) 0 = ∑ i, max (q i - p i) 0)
+    (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) : transitionMatrix p q ∈ rowStochastic R ι := by
   set Δ : R := ∑ k, max (q k - p k) 0 with hΔ
-  -- The total surplus equals the total deficit `Δ`, so an index with a surplus makes `Δ > 0`.
-  have hbal : ∑ i, max (p i - q i) 0 = Δ := by
-    simpa only [neg_sub] using sum_max_neg_eq_sum_max univ (fun i ↦ q i - p i)
-      (by rw [sum_sub_distrib, hsum, sub_self])
+  -- The total surplus is the total deficit `Δ`, so an index with a surplus makes `Δ > 0`.
   have hΔpos {i : ι} (hi : q i < p i) : 0 < Δ :=
     hbal ▸ sum_pos' (fun j _ ↦ le_max_right _ _)
       ⟨i, mem_univ i, lt_max_of_lt_left (sub_pos.2 hi)⟩
@@ -99,14 +92,12 @@ private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
     ring
   · rw [zero_mul, add_zero]
 
-/-- For `p` and `q` with equal total sums and `0 ≤ q i` wherever `q i < p i`,
-`transitionMatrix p q` maps `p` to `q`. -/
-private theorem vecMul_transitionMatrix {p q : ι → R} (hsum : ∑ i, p i = ∑ i, q i)
+/-- If the total surplus of `p` over `q` equals the total deficit and `0 ≤ q i` wherever
+`q i < p i`, then `transitionMatrix p q` maps `p` to `q`. -/
+private theorem vecMul_transitionMatrix {p q : ι → R}
+    (hbal : ∑ i, max (p i - q i) 0 = ∑ i, max (q i - p i) 0)
     (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) : p ᵥ* transitionMatrix p q = q := by
   set Δ : R := ∑ k, max (q k - p k) 0
-  have hbal : ∑ i, max (p i - q i) 0 = Δ := by
-    simpa only [neg_sub] using sum_max_neg_eq_sum_max univ (fun i ↦ q i - p i)
-      (by rw [sum_sub_distrib, hsum, sub_self])
   -- `p` sends the total surplus, which is `Δ`, to the deficit indices.
   have hsend : p ⬝ᵥ (fun i ↦ if q i < p i then (p i - q i) / p i else 0) = Δ := by
     rw [← hbal, dotProduct]
@@ -151,32 +142,12 @@ theorem exists_mem_rowStochastic_vecMul_eq {R ι : Type*} [Fintype ι] [Decidabl
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] {p q : ι → R}
     (hsum : ∑ i, p i = ∑ i, q i) (hq : ∀ ⦃i⦄, q i < p i → 0 ≤ q i) :
     ∃ M ∈ rowStochastic R ι,
-      p ᵥ* M = q ∧ ∀ i, p i * (1 - M i i) = max (p i - q i) 0 :=
-  ⟨transitionMatrix p q, transitionMatrix_mem_rowStochastic hsum hq,
-    vecMul_transitionMatrix hsum hq, fun _ ↦ mul_one_sub_transitionMatrix_self fun h ↦ hq h⟩
-
-section OffDiagonalMass
-
-variable {R ι : Type*} [Ring R] [LinearOrder R] [IsOrderedAddMonoid R] {M : Matrix ι ι R}
-  {p q : ι → R}
-
-/-- A matrix that moves the mass `p i * (1 - M i i) = max (p i - q i) 0` off the diagonal at `i`
-keeps the mass `min (p i) (q i)` on it. -/
-theorem mul_apply_self_eq_min_of_mul_one_sub_apply_self_eq {i : ι}
-    (h : p i * (1 - M i i) = max (p i - q i) 0) : p i * M i i = min (p i) (q i) := by
-  -- `p i * M i i = p i - max (p i - q i) (p i - p i) = p i - (p i - min (q i) (p i))`.
-  rw [← sub_sub_cancel (p i) (p i * M i i), ← mul_one_sub, h, ← sub_self (p i), max_sub_sub_left,
-    sub_sub_cancel, min_comm]
-
-/-- If `p` and `q` have equal sums, a matrix that moves the mass `max (p i - q i) 0` off the
-diagonal at each `i` has total off-diagonal mass half the `ℓ¹` distance between `p` and `q`. -/
-theorem two_mul_sum_mul_one_sub_apply_self_eq_sum_abs [Fintype ι]
-    (hsum : ∑ i, p i = ∑ i, q i) (h : ∀ i, p i * (1 - M i i) = max (p i - q i) 0) :
-    2 * ∑ i, p i * (1 - M i i) = ∑ i, |p i - q i| := by
-  simp_rw [h, two_mul, ← two_nsmul]
-  exact two_nsmul_sum_max_eq_sum_abs univ (fun i ↦ p i - q i)
-    (by rw [sum_sub_distrib, hsum, sub_self])
-
-end OffDiagonalMass
+      p ᵥ* M = q ∧ ∀ i, p i * (1 - M i i) = max (p i - q i) 0 := by
+  -- Equal sums make the total surplus of `p` over `q` equal to the total deficit.
+  have hbal : ∑ i, max (p i - q i) 0 = ∑ i, max (q i - p i) 0 := by
+    simpa only [neg_sub] using sum_max_neg_eq_sum_max univ (fun i ↦ q i - p i)
+      (by rw [sum_sub_distrib, hsum, sub_self])
+  exact ⟨transitionMatrix p q, transitionMatrix_mem_rowStochastic hbal hq,
+    vecMul_transitionMatrix hbal hq, fun _ ↦ mul_one_sub_transitionMatrix_self fun h ↦ hq h⟩
 
 end Matrix
