@@ -69,8 +69,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `TauCeti.exists_finset_prod_natWeights_eq` — such a measure on values of a family `u` is indexed
   by a finite set of pairs `(i, k)`, `k` being the multiplicity of the value `u i`.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
-  `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl` — for a
-  weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
+  `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
+  for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
   measure; it gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')` and is carried
   by `S`.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
@@ -334,6 +334,18 @@ theorem isProbabilityMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite)
   rw [← ENNReal.ofReal_sum_of_nonneg fun ω hω => div_nonneg (hf ω (hS.mem_toFinset.1 hω)) hZ.le,
     ← Finset.sum_div, div_self hZ.ne', ENNReal.ofReal_one]
 
+/-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
+of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when
+singletons are measurable. -/
+theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → ℝ) {A : Set α}
+    (hA : MeasurableSet A) :
+    finiteBoltzmannMeasure hS f A = ∑ ω ∈ hS.toFinset,
+      A.indicator (fun ω => ENNReal.ofReal (f ω / ∑ ω' ∈ hS.toFinset, f ω')) ω := by
+  rw [finiteBoltzmannMeasure_def, FunLike.coe_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun ω _ => ?_
+  rw [_root_.smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
+  by_cases hω : ω ∈ A <;> simp [hω]
+
 variable [MeasurableSingletonClass α]
 
 /-- The mass of a set `A` under the finite Boltzmann measure is the sum of the masses of the
@@ -355,7 +367,7 @@ theorem finiteBoltzmannMeasure_singleton {S : Set α} (hS : S.Finite) (f : α �
   exact Set.indicator_of_mem rfl _
 
 /-- The finite Boltzmann measure of `S` is carried by `S`. -/
-theorem finiteBoltzmannMeasure_compl {S : Set α} (hS : S.Finite) (f : α → ℝ) :
+theorem finiteBoltzmannMeasure_compl_eq_zero {S : Set α} (hS : S.Finite) (f : α → ℝ) :
     finiteBoltzmannMeasure hS f Sᶜ = 0 := by
   rw [finiteBoltzmannMeasure_apply]
   exact Finset.sum_eq_zero fun ω hω =>

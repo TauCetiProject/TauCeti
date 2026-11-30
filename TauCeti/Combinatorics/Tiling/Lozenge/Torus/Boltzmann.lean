@@ -37,8 +37,8 @@ the Boltzmann measure are invariant under all of `ℤ²`.
 
 ## Main statements
 
-* `TauCeti.torusBoltzmannMeasure_singleton`, `TauCeti.torusBoltzmannMeasure_compl`: the mass of a
-  torus tiling, and the measure is carried by torus tilings.
+* `TauCeti.torusBoltzmannMeasure_singleton`, `TauCeti.torusBoltzmannMeasure_compl_eq_zero`: the
+  mass of a torus tiling, and the measure is carried by torus tilings.
 * `TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`: for nonnegative weights with positive
   partition function it is a probability measure.
 * `TauCeti.vaddInvariantMeasure_torusBoltzmannMeasure`,
@@ -177,9 +177,9 @@ theorem torusBoltzmannMeasure_singleton (w : TriEdge → ℝ) {ω : TriEdge → 
     torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
 
 /-- The torus Boltzmann measure is carried by the torus tiling configurations. -/
-theorem torusBoltzmannMeasure_compl (w : TriEdge → ℝ) :
+theorem torusBoltzmannMeasure_compl_eq_zero (w : TriEdge → ℝ) :
     torusBoltzmannMeasure n₁ n₂ w (torusTilingConfigurations n₁ n₂)ᶜ = 0 :=
-  finiteBoltzmannMeasure_compl _ _
+  finiteBoltzmannMeasure_compl_eq_zero _ _
 
 /-- **The torus Boltzmann measure is a probability measure** for a nonnegative weight with
 positive torus partition function. -/

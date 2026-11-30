@@ -178,7 +178,7 @@ theorem boltzmannMeasure_singleton (R : Finset TriFace) (w : TriEdge → ℝ) {�
 /-- The Boltzmann measure is carried by the tilings of `R`. -/
 theorem boltzmannMeasure_setOf_not_isTiling (R : Finset TriFace) (w : TriEdge → ℝ) :
     boltzmannMeasure R w {ω | ¬IsTiling (R : Set TriFace) {e | ω e = true}} = 0 :=
-  finiteBoltzmannMeasure_compl _ _
+  finiteBoltzmannMeasure_compl_eq_zero _ _
 
 /-- For a nonnegative weight with positive partition function, the Boltzmann measure is a
 probability measure. -/
