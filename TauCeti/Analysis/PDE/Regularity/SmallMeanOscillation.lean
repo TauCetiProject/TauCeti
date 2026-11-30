@@ -940,7 +940,7 @@ private theorem norm_smul_add_smul_le {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- The scalar datum `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff solution lies in `L^q`, with norm at most
 `k (‖G‖_{q,B} + Λ ‖∇u‖_{q,B})` when `‖∇ζ‖ ≤ k` and `ζ` is supported in `B`. -/
-theorem memLp_and_eLpNorm_le_scalarDatum
+theorem memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
       (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hLam : 0 ≤ Lam)
@@ -1120,7 +1120,8 @@ theorem exists_eLpNorm_gradient_ball_le_of_setAverage_le (hn : n ≠ 0) {p q : �
     gradient_of_notMem_tsupport fun h => hx (hζB h)
   have hvum := hvp.sub (memLp_const m)
   -- The scalar datum, in `L^q`, is minus the divergence of a field `H ∈ Lᵖ`.
-  obtain ⟨hhq, hhle⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
+  obtain ⟨hhq, hhle⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
+    measurableSet_ball
     (by exact_mod_cast hq1.le) (by positivity) hgζk hgζ0 (hgp.mono_exponent hqp')
     (hGp.mono_exponent hqp')
   obtain ⟨H, -, hHle, hHh⟩ := hD _ hhq (HasCompactSupport.intro hζc fun x hx => by

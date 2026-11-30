@@ -12,7 +12,6 @@ import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
 import TauCeti.Analysis.SpecificLimits.Absorption
-import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -233,7 +232,7 @@ private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume
   have h0 := energyFormH1_ofTestFunctionₗ_eq_integral a 0 v φ
   simp only [zero_mul, add_zero] at h0
   -- The integrands are integrable.
-  obtain ⟨iA, iB⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v φ
+  obtain ⟨iA, iB⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v φ
   have iC : Integrable (fun x => (⟪G x, ∇ ζ x⟫_ℝ -
       matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) volume :=
     hf.integrable_mul (φ.continuous.memLp_of_hasCompactSupport (p := 2) φ.hasCompactSupport)
@@ -250,7 +249,7 @@ private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume
 /-- The divergence datum `ζ G + (u - m) a ∇ζ` of the equation of a cutoff `ζ (u - m)` supported in
 `V ⊆ Ω` is bounded in every `L^q`, `1 ≤ q`, by the norms of `G` and `u - m` on `V`: for
 `|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, `‖ζ G + (u - m) a ∇ζ‖_{L^q} ≤ ‖G‖_{L^q(V)} + Λ L ‖u - m‖_{L^q(V)}`.
-The scalar datum is bounded by `TauCeti.PDE.memLp_and_eLpNorm_le_scalarDatum`. -/
+The scalar datum is bounded by `TauCeti.PDE.memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le`. -/
 private theorem eLpNorm_divergenceDatum_cutoff_le (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {V : Set E} (hV : MeasurableSet V)
     (hΩ : V ⊆ Ω) (u : W1p volume Ω 2) (hG : AEStronglyMeasurable G (volume.restrict V)) (m : ℝ)
@@ -333,10 +332,10 @@ private theorem eLpNorm_gradient_ball_le_of_cutoff {p : ℝ≥0∞} [Fact (1 ≤
     hG.aestronglyMeasurable m hζ hζabs hζt hL p
   have hgζ0 : ∀ x ∉ V, ∇ ζ x = 0 := fun x hx => gradient_of_notMem_tsupport (notMem_subset hζt hx)
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL x₀)
-  obtain ⟨hf₁2', -⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
-    one_le_two hL0 hL hgζ0 hgu2 hG
-  obtain ⟨hf₁p', hf₁p⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
-    Fact.out hL0 hL hgζ0 (hgu2.mono_exponent hp2) (hG.mono_exponent hp2)
+  obtain ⟨hf₁2', -⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
+    measurableSet_ball one_le_two hL0 hL hgζ0 hgu2 hG
+  obtain ⟨hf₁p', hf₁p⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
+    measurableSet_ball Fact.out hL0 hL hgζ0 (hgu2.mono_exponent hp2) (hG.mono_exponent hp2)
   have hfin : ∀ {q : ℝ≥0∞} (k : ℝ), q ≤ 2 →
       ENNReal.ofReal k * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) < ⊤ :=
     fun _ hq => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hu2.mono_exponent hq).eLpNorm_lt_top

@@ -414,7 +414,8 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
 function `φ`, are integrable. -/
-theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
+theorem integrable_matrixBilinearForm_gradient_and_mul_value_mul
+    (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
@@ -469,8 +470,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
     IsWeakSolution a κ (f₁ - f₂) (G₁ - G₂) (v₁ - v₂) := by
   intro φ
-  obtain ⟨hA₁, hB₁⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₁ φ
-  obtain ⟨hA₂, hB₂⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₂ φ
+  obtain ⟨hA₁, hB₁⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₁ φ
+  obtain ⟨hA₂, hB₂⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₂ φ
   obtain ⟨hF₁, hH₁⟩ := integrable_weak_data_terms hG₁ hf₁ φ
   obtain ⟨hF₂, hH₂⟩ := integrable_weak_data_terms hG₂ hf₂ φ
   have eL : ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
@@ -506,8 +507,9 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
   obtain ⟨hvv, hvg⟩ := W1p.tendsto_iff_value_gradient.1 hv
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hvv hvg
   simp only [Opens.coe_top, Measure.restrict_univ] at hvv hvg
-  obtain ⟨hA₀, hB₀⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₀ φ
-  have hint (k : ℕ) := integrable_weak_lhs_terms (κ := κ) ha hbd (v k) φ
+  obtain ⟨hA₀, hB₀⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₀ φ
+  have hint (k : ℕ) :=
+    integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd (v k) φ
   have hbA (k : ℕ) (x : E) :
       ‖matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v k) x) -
         matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₀ x)‖ ≤
