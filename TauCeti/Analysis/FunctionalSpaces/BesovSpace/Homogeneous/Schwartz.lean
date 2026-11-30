@@ -193,13 +193,14 @@ namespace TauCeti.HomogeneousBesovSpace
 variable {φ : ContDiffBump (0 : E)} {σ : ℝ}
 
 variable (φ) in
-/-- **Schwartz functions against the blocks of `\dot B^σ_{2,1}`.** Let `n` be the dimension of `E`
+/-- **Schwartz functions against the blocks of `\dot B^σ_{2,q}`.** Let `n` be the dimension of `E`
 and `σ ≤ n/2`. For every Schwartz function `f` there is `K` such that for every
-`u ∈ \dot B^σ_{2,1}` the pairings with the blocks satisfy `‖⟪f, Pⱼ u⟫‖ ≤ K 2^{jσ} ‖Pⱼ u‖₂`. -/
-theorem exists_norm_inner_toLp_block_le (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (f : 𝓢(E, F)) :
-    ∃ K : ℝ≥0, ∀ (u : HomogeneousBesovSpace F φ σ 2 1) (j : ℤ),
+`u ∈ \dot B^σ_{2,q}` the pairings with the blocks satisfy `‖⟪f, Pⱼ u⟫‖ ≤ K 2^{jσ} ‖Pⱼ u‖₂`. -/
+theorem exists_norm_inner_toLp_block_le {q : ℝ≥0∞} (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (f : 𝓢(E, F)) :
+    ∃ K : ℝ≥0, ∀ (u : HomogeneousBesovSpace F φ σ 2 q) (j : ℤ),
       ‖⟪f.toLp 2, u.block j⟫_ℂ‖ ≤ K * ‖u.weightedBlocks j‖ := by
-  obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := 1) φ
+  obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := q) φ
   obtain ⟨K, hK⟩ := f.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
   set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
@@ -213,7 +214,7 @@ theorem exists_norm_inner_toLp_block_le (hσ : σ ≤ (Module.finrank ℝ E : �
 theorem summable_norm_inner_toLp_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
     (u : HomogeneousBesovSpace F φ σ 2 1) (f : 𝓢(E, F)) :
     Summable fun j ↦ ‖⟪f.toLp 2, u.block j⟫_ℂ‖ := by
-  obtain ⟨K, hK⟩ := exists_norm_inner_toLp_block_le φ hσ f
+  obtain ⟨K, hK⟩ := exists_norm_inner_toLp_block_le (q := 1) φ hσ f
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hK u)
     (Summable.mul_left _ ?_)
   simpa using (lp.memℓp u.weightedBlocks).summable (by simp)
