@@ -1136,15 +1136,14 @@ square-integrable `C¹` variation with `d₀* y = 0` at a field `x`, and let `u`
 `C¹` phase whose infinitesimal gauge transformation `d₀ u` is square integrable. Then
 `∫ ⟪d₀ u, y⟫ = 0`. For compactly supported `u` this is the formal adjointness
 `TauCeti.Vortex.integral_mul_gaugeAdjoint`; no decay of `u` beyond square integrability is
-assumed. In general it is the whole-space integration by parts
-`TauCeti.HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul` of `u` against the planar field
-`y₀ + y₁ i`, whose divergence is `q y₂ - p y₃` since `d₀* y = 0`. -/
+assumed. -/
 theorem integral_inner_gaugeDirection_eq_zero {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {u : ℂ → ℝ}
     (hy : ContDiff ℝ 1 y) (hy₂ : MemLp y 2) (hyd : ∀ z, gaugeAdjoint x y z = 0)
     (hu : ContDiff ℝ 1 u) (hu₂ : MemLp u 2) (hdu : MemLp (gaugeDirection x u) 2) :
     ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
-  -- The planar field `Y = y₀ + y₁ i` has divergence `q y₂ - p y₃`, and `du (Y)` is minus the
-  -- connection part of `⟪d₀ u, y⟫`.
+  -- Whole-space integration by parts (`HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul`)
+  -- of `u` against the planar field `Y = y₀ + y₁ i`: since `d₀* y = 0`, `Y` has divergence
+  -- `x₃ y₂ - x₂ y₃`, and `du (Y)` is minus the connection part of `⟪d₀ u, y⟫`.
   let L : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ :=
     ofRealCLM ∘L EuclideanSpace.proj (𝕜 := ℝ) 0 + I • (ofRealCLM ∘L EuclideanSpace.proj (𝕜 := ℝ) 1)
   have hL (v : EuclideanSpace ℝ (Fin 4)) : L v = v 0 + v 1 * I := by simp [L, mul_comm]
@@ -1157,9 +1156,10 @@ theorem integral_inner_gaugeDirection_eq_zero {x y : ℂ → EuclideanSpace ℝ 
       x z 3 * y z 2 - x z 2 * y z 3 := by
     have hyz := (hy.differentiable one_ne_zero z).hasFDerivAt
     have hyi (i : Fin 4) := ((EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt.comp z hyz).fderiv
+    have hproj (i : Fin 4) : (fun w ↦ y w i) = EuclideanSpace.proj (𝕜 := ℝ) i ∘ y :=
+      funext fun w ↦ (PiLp.proj_apply ..).symm
     have h := hyd z
-    rw [gaugeAdjoint, show (fun w ↦ y w 0) = EuclideanSpace.proj (𝕜 := ℝ) 0 ∘ y from rfl,
-      show (fun w ↦ y w 1) = EuclideanSpace.proj (𝕜 := ℝ) 1 ∘ y from rfl, hyi, hyi] at h
+    rw [gaugeAdjoint, hproj 0, hproj 1, hyi, hyi] at h
     rw [(L.hasFDerivAt.comp z hyz).fderiv, LinearMap.trace_complex_apply]
     simp [hL] at h ⊢
     linarith

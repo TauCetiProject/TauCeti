@@ -53,8 +53,9 @@ These are statements about classical representatives on the Sobolev scale.
 are their rotations by the complex structure `J` of variations, which is skew-adjoint and preserves
 that kernel (`TauCeti.Vortex.integral_inner_eq_zero_of_mem_deformationCoboundaries`,
 `TauCeti.Vortex.integral_inner_variationComplexStructure_eq_zero_of_mem_deformationCoboundaries`).
-This is the formal adjointness `∫ ⟪d₀ u, y⟫ = ∫ u d₀* y` for square-integrable phases `u`, since
-`d₀* y = 0` on the kernel (`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero`). So the
+This holds because `d₀* y = 0` on the kernel: for square-integrable phases `u` with `d₀ u` square
+integrable, `∫ ⟪d₀ u, y⟫ = 0` whenever `d₀* y = 0`
+(`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero`). So the
 `L²`-orthogonal projection onto the kernel of `L_x` removes infinitesimal gauge transformations.
 
 ## Main results

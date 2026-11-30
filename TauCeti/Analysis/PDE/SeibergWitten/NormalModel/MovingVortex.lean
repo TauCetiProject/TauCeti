@@ -101,9 +101,9 @@ the kernel exactly when `σ` satisfies the Cauchy–Riemann equation `∂_s σ +
 * `TauCeti.SeibergWitten.starProjection_pairedBaseCoupling_fderiv_normalizedVortex`: the
   `L²`-orthogonal projection of `∂_s Φ + J ∂_t Φ` onto the kernel of `L_{y_{σ w}}` is the kernel
   field with divisor coordinates `2 ∂bar σ`.
-* `TauCeti.SeibergWitten.`
-  `forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`:
-  `∂_s Φ + J ∂_t Φ` is `L²`-orthogonal to that kernel exactly when `∂bar σ = 0` at `w`.
+* `forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`, in the
+  namespace `TauCeti.SeibergWitten`: `∂_s Φ + J ∂_t Φ` is `L²`-orthogonal to that kernel exactly
+  when `∂bar σ = 0` at `w`.
 
 ## References
 
