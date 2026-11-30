@@ -17,6 +17,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
 
 ## Main results
 
+* `TauCeti.sub_inv_smul_eq_dslope_add_sub_inv_smul`: off the base point `a`, the Cauchy kernel
+  `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
@@ -47,6 +49,14 @@ theorem eq_const_add_sub_smul_dslope {𝕜 E : Type*} [NontriviallyNormedField �
     f = (fun _ ↦ f a) + (fun z ↦ z - a) • dslope f a := by
   funext z
   exact eq_add_of_sub_eq' (sub_smul_dslope f a z).symm
+
+/-- **The Cauchy kernel split through the divided difference.** Off the base point,
+`(b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a`: the divided difference is the regular part of
+the kernel and `(b - a)⁻¹ • f a` its polar part. -/
+theorem sub_inv_smul_eq_dslope_add_sub_inv_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : 𝕜 → E) {a b : 𝕜} (h : b ≠ a) :
+    (b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a := by
+  rw [dslope_of_ne f h, slope_def_module, smul_sub, sub_add_cancel]
 
 /-- `dslope` is symmetric in its two point arguments: off the diagonal both sides are the same
 difference quotient, and on the diagonal they coincide trivially. -/
