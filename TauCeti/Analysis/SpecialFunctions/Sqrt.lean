@@ -19,7 +19,7 @@ This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t -
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
 that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first
-two derivatives and `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
+two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
 Gaussian normalization `√(4 / π) = 2 / √π`. The elementary square-root bounds, identities and
 limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
@@ -37,6 +37,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
 * `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
   derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
+* `Real.curvature_sqrt_one_add_sq`: the curvature `w'' / (1 + w'²)^{3/2}` of the graph of
+  `w(x) = √(1 + x²)` is `(1 + 2x²)^{-3/2}`.
 * `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
   derivative wherever `t² + p > 0`.
 * `Real.hasDerivAt_div_mul_add_sqrt_sq_add`: the function `y ↦ α / (β y + √(y² + c))` has an
@@ -163,6 +165,24 @@ theorem iter_deriv_two_sqrt_one_add_sq (x : ℝ) :
   have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
   field_simp
   linear_combination hs
+
+/-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
+`(1 + 2x²)^{-3/2}`. -/
+theorem curvature_sqrt_one_add_sq (x : ℝ) :
+    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x /
+        √(1 + deriv (fun x : ℝ ↦ √(1 + x ^ 2)) x ^ 2) ^ 3 =
+      (√(1 + 2 * x ^ 2) ^ 3)⁻¹ := by
+  rw [iter_deriv_two_sqrt_one_add_sq, (hasDerivAt_sqrt_one_add_sq x).deriv]
+  have hpos : 0 < √(1 + x ^ 2) := sqrt_pos.2 (by positivity)
+  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
+  have ht : √(1 + (x / √(1 + x ^ 2)) ^ 2) = √(1 + 2 * x ^ 2) / √(1 + x ^ 2) := by
+    have h2 : 1 + (x / √(1 + x ^ 2)) ^ 2 = (1 + 2 * x ^ 2) / √(1 + x ^ 2) ^ 2 := by
+      rw [div_pow, hs]
+      field_simp
+      ring
+    rw [h2, sqrt_div (by positivity), sqrt_sq hpos.le]
+  rw [ht]
+  field_simp
 
 /-- The derivative of `x ↦ β x + √(x² + p)` at a point `t` where `t² + p ≠ 0`. -/
 theorem hasDerivAt_mul_add_sqrt_sq_add (β : ℝ) {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :

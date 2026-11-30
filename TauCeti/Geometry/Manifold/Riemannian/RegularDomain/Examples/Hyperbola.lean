@@ -45,24 +45,6 @@ namespace TauCeti
 /-- The Euclidean plane. -/
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
-`(1 + 2x²)^{-3/2}`. -/
-theorem curvature_sqrt_one_add_sq (x : ℝ) :
-    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x /
-        √(1 + deriv (fun x : ℝ ↦ √(1 + x ^ 2)) x ^ 2) ^ 3 =
-      (√(1 + 2 * x ^ 2) ^ 3)⁻¹ := by
-  rw [Real.iter_deriv_two_sqrt_one_add_sq, (Real.hasDerivAt_sqrt_one_add_sq x).deriv]
-  have hpos : 0 < √(1 + x ^ 2) := Real.sqrt_pos.2 (by positivity)
-  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
-  have ht : √(1 + (x / √(1 + x ^ 2)) ^ 2) = √(1 + 2 * x ^ 2) / √(1 + x ^ 2) := by
-    have h2 : 1 + (x / √(1 + x ^ 2)) ^ 2 = (1 + 2 * x ^ 2) / √(1 + x ^ 2) ^ 2 := by
-      rw [div_pow, hs]
-      field_simp
-      ring
-    rw [h2, Real.sqrt_div (by positivity), Real.sqrt_sq hpos.le]
-  rw [ht]
-  field_simp
-
 /-- **The second fundamental form of the hyperbola branch.** At `q = (x, √(1 + x²))` the second
 fundamental form of the boundary of `{y ≥ √(1 + x²)}` is `(1 + 2x²)^{-3/2}` times its induced
 metric. -/
@@ -75,7 +57,7 @@ theorem boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq
     haveI := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
     boundarySecondFundamentalForm q =
       (√(1 + 2 * (q : ℝ²) 0 ^ 2) ^ 3)⁻¹ • boundaryInducedForm q := by
-  rw [boundarySecondFundamentalForm_graphEpigraph_eq_smul, curvature_sqrt_one_add_sq]
+  rw [boundarySecondFundamentalForm_graphEpigraph_eq_smul, Real.curvature_sqrt_one_add_sq]
 
 /-- **The principal curvature of the hyperbola branch** at `q = (x, √(1 + x²))` is
 `(1 + 2x²)^{-3/2}`. -/
