@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Circle
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Manifold.Flow.ClosedOrbit
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Orientation.TopForm.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -33,37 +31,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
 
-private theorem exists_vectorField_apply_eq_one (hdim : finrank ℝ E = 1)
-    (φ : SmoothForm I M ℝ 1) (hφ : ∀ x, φ.val x ≠ 0) :
-    ∃ v : (x : M) → TangentSpace I x,
-      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) ∧
-      ∀ x, φ.val x (fun _ ↦ v x) = 1 := by
-  let α := φ.degreeOneEquiv
-  have hsurj (x : M) : Surjective (α x) :=
-    surjective_of_ne_zero_of_finrank_eq_one (finrank_self ℝ)
-      (mt SmoothForm.degreeOneEquiv_coe_eq_zero_iff.1 (hφ x))
-  let e (x : M) : TangentSpace I x ≃L[ℝ] Trivial M ℝ x :=
-    (LinearEquiv.ofBijective (α x).toLinearMap
-      ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-        (show finrank ℝ (TangentSpace I x) = finrank ℝ ℝ by
-          rw [finrank_tangentSpace, hdim, finrank_self])).2 (hsurj x),
-        hsurj x⟩).toContinuousLinearEquiv
-  have he : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x ↦ TangentSpace I x →L[ℝ] Trivial M ℝ x)
-        x (e x : TangentSpace I x →L[ℝ] Trivial M ℝ x)) := α.contMDiff
-  refine ⟨fun x ↦ (e x).symm 1, ?_, fun x ↦ ?_⟩
-  · exact ContMDiff.clm_bundle_apply he.clm_bundle_equiv_symm
-      (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩)
-  · rw [← φ.degreeOneEquiv_apply_apply]
-    exact (e x).apply_symm_apply 1
-
 section Parametrization
 
 private theorem circleMap_preserves_orientation
     (φ : SmoothForm I M ℝ 1) (o : Manifold.Orientation I M (Fin 1))
     (hφ : ∀ x (b : Basis (Fin 1) ℝ (TangentSpace I x)),
       0 < φ.val x b ↔ b.orientation = o.orientationAt x)
-    {v : (x : M) → TangentSpace I x} (hvφ : ∀ x, φ.val x (fun _ ↦ v x) = 1)
+    {v : (x : M) → TangentSpace I x} (hvφ : ∀ x, φ.val x ![v x] = 1)
     {p : ℝ} [Fact (0 < p)] (f : AddCircle p ≃ₘ^∞⟮𝓘(ℝ), I⟯ M)
     (hderiv : ∀ z, mfderiv 𝓘(ℝ) I f z = (1 : ℝ →L[ℝ] ℝ).smulRight (v (f z))) (z : AddCircle p) :
     Manifold.Orientation.IsOrientationPreservingAt (AddCircle.orientation p) o f z := by
@@ -74,11 +48,11 @@ private theorem circleMap_preserves_orientation
     exact (DFunLike.congr_fun (f.mfderivToContinuousLinearEquiv_coe (by simp) (x := z)) (b i)).symm
   refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_basis b _ hb).2
     (iff_of_true (AddCircle.orientationAt_orientation p z).symm ((hφ _ _).mp ?_))
-  have hBV : ⇑(b.map e.toLinearEquiv) = fun _ ↦ v (f z) := by
+  have hBV : ⇑(b.map e.toLinearEquiv) = ![v (f z)] := by
     funext i
     -- The tangent space of the real-line model is definitionally ℝ.
     have hbi : Eq (α := ℝ) (b i) 1 := Basis.singleton_apply (Fin 1) ℝ i
-    rw [← hb, hderiv, hbi]
+    rw [Matrix.cons_val_fin_one, ← hb, hderiv, hbi]
     exact one_smul ℝ _
   rw [hBV, hvφ]
   exact one_pos
@@ -87,19 +61,18 @@ variable [T2Space M] [BoundarylessManifold I M] [CompactSpace M] [PreconnectedSp
 
 /-- A compact preconnected Hausdorff oriented smooth one-manifold without boundary admits
 a positively oriented parametrization by the unit circle taking one to any prescribed point. -/
-theorem exists_diffeomorph_circle_apply_one_eq_isOrientationPreservingAt
+theorem exists_diffeomorph_circle_apply_one_eq_and_isOrientationPreservingAt
     (o : Manifold.Orientation I M (Fin 1)) (x : M) :
     ∃ e : Circle ≃ₘ^∞⟮𝓡 1, I⟯ M, e 1 = x ∧
       ∀ z, Manifold.Orientation.IsOrientationPreservingAt circleOrientation o e z := by
   have hdim : finrank ℝ E = 1 := by
     simpa [finrank_tangentSpace] using o.finrank_tangentSpace_eq x
   obtain ⟨φ, hφ, hpos⟩ := exists_topForm_of_orientation o
-  obtain ⟨v, hv, hvφ⟩ := exists_vectorField_apply_eq_one hdim φ hφ
-  have hv0 (y : M) : v y ≠ 0 := by
-    intro hy
-    have h := hvφ y
-    rw [← φ.degreeOneEquiv_apply_apply, hy, map_zero] at h
-    exact zero_ne_one h
+  have hφc := SmoothForm.isContactForm_of_finrank_eq_one hdim hφ
+  set v := φ.reebVectorField
+  have hv := hφc.contMDiff_reebVectorField
+  have hvφ := hφc.apply_reebVectorField
+  have hv0 := hφc.reebVectorField_ne_zero
   have hcomplete := isCompleteVectorField_of_compactSpace (hv.of_le (by simp))
   let ϕ := globalFlow v (hv.of_le (by simp)) hcomplete
   have hlocal (y : M) : IsLocalDiffeomorph 𝓘(ℝ) I ∞ (fun t ↦ ϕ t y) :=
