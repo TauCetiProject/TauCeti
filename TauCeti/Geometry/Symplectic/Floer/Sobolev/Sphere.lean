@@ -130,6 +130,7 @@ theorem sphereWeight_apply (z : ℝ × ℝ) : sphereWeight z = ((1 + z.1 ^ 2 + z
   (rfl)
 
 /-- The conformal weight of the Riemann sphere is continuous. -/
+@[fun_prop]
 theorem continuous_sphereWeight : Continuous sphereWeight := by
   unfold sphereWeight
   exact (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + z.1 ^ 2 + z.2 ^ 2) ^ 2).inv₀

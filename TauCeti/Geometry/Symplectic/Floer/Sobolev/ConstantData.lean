@@ -65,7 +65,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 sphere has finite area. -/
 theorem memLp_jet_sphereWeight_const (v : V) :
     MemLp (jet sphereWeight fun _ ↦ v) 2 (volume.restrict univ) := by
-  have hρc := continuous_sphereWeight
   rw [Measure.restrict_univ, jet_const]
   refine (memLp_two_iff_integrable_sq_norm (by fun_prop)).2 ?_
   refine (integrable_sphereWeight.mul_const (‖v‖ ^ 2)).congr (Eventually.of_forall fun z ↦ ?_)
