@@ -40,17 +40,15 @@ local notation "K" => LaurentSeries (ZMod 2)
 /-- The form `H(x, y) = x y` on `𝔽₂⸨t⸩`. -/
 noncomputable abbrev mulForm : K →ₗ[K] K →ₗ[K] K := LinearMap.mul K K
 
-/-- `-1 = 1` in `𝔽₂⸨t⸩`. -/
-theorem neg_one_eq_one : (-1 : K) = 1 := by
-  have h : (-1 : ZMod 2) = 1 := by decide
-  have h' := congrArg (algebraMap (ZMod 2) K) h
-  rwa [map_neg, map_one] at h'
+/-- `𝔽₂⸨t⸩` has characteristic two, since the constants `𝔽₂ → 𝔽₂⸨t⸩` are injective. -/
+local instance : CharP K 2 :=
+  charP_of_injective_ringHom (f := (HahnSeries.C : ZMod 2 →+* K)) HahnSeries.C_injective 2
 
 /-- `H(x, y) = x y` is skew-symmetric, `H(y, x) = -H(x, y)`, in the form of the duality
 statements with `ε = -1` and `σ = id`. -/
 theorem mulForm_skew (v w : K) : mulForm w v = ((-1 : ℤˣ) • RingHom.id K (mulForm v w)) := by
   simp only [mulForm, LinearMap.mul_apply', RingHom.id_apply, Units.neg_smul, one_smul]
-  rw [neg_eq_neg_one_mul, neg_one_eq_one, one_mul, mul_comm]
+  rw [neg_eq_neg_one_mul, CharTwo.neg_one_eq_one, one_mul, mul_comm]
 
 /-- `H(x, y) = x y` is nondegenerate. -/
 theorem mulForm_separatingLeft : (mulForm : K →ₗ[K] K →ₗ[K] K).SeparatingLeft := fun x hx ↦ by
@@ -60,18 +58,15 @@ theorem mulForm_separatingLeft : (mulForm : K →ₗ[K] K →ₗ[K] K).Separatin
 theorem not_isAlt_mulForm : ¬ (mulForm : K →ₗ[K] K →ₗ[K] K).IsAlt := fun h ↦ by
   simpa using h 1
 
-/-- The coefficient ring `𝔽₂⟦t⟧` is mapped into itself by `σ = id`. -/
-theorem mem_one_id (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
-  Submodule.mem_one.2 ⟨r, rfl⟩
-
 /-- The dual of the lattice `𝔽₂⟦t⟧ ⊂ 𝔽₂⸨t⸩` for `H(x, y) = x y` is `𝔽₂⟦t⟧`. -/
 theorem dualSubmodule_one :
-    LinearMap.dualSubmodule (mulForm : K →ₗ[K] K →ₗ[K] K) mem_one_id (1 : Submodule R K) = 1 := by
+    LinearMap.dualSubmodule (mulForm : K →ₗ[K] K →ₗ[K] K)
+      (fun r : R ↦ Submodule.mem_one.2 ⟨r, rfl⟩) (1 : Submodule R K) = 1 := by
   ext x
   rw [LinearMap.mem_dualSubmodule]
   refine ⟨fun hx ↦ by simpa using hx 1 (Submodule.one_le.mp le_rfl), fun hx y hy ↦ ?_⟩
-  have := Submodule.mul_mem_mul hx hy
-  rwa [one_mul] at this
+  rw [mulForm, LinearMap.mul_apply']
+  simpa using Submodule.mul_mem_mul hx hy
 
 end CharTwo
 
