@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
+import TauCeti.Topology.Algebra.Module.Spaces.WeakBilin
 
 /-!
 # Weak-star double annihilators
@@ -100,7 +101,8 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
     simpa only [← StrongDual.toWeakDual_apply, LinearEquiv.apply_symm_apply] using h x hxG
   · intro h x hx
     let l : StrongDual 𝕜 (WeakDual 𝕜 E) := WeakBilin.eval (topDualPairing 𝕜 E) x
-    have hl (g : WeakDual 𝕜 E) : l g = g x := topDualPairing_apply _ _
+    have hl (g : WeakDual 𝕜 E) : l g = g x :=
+      (WeakBilin.eval_apply (topDualPairing 𝕜 E) x g).trans (topDualPairing_apply _ _)
     have hlG (g : WeakDual 𝕜 E) (hg : StrongDual.toWeakDual.symm g ∈ G) : l g = 0 := by
       rw [hl]
       simpa only [← StrongDual.toWeakDual_apply, LinearEquiv.apply_symm_apply] using hx _ hg
