@@ -72,16 +72,15 @@ private def exactLiftEquiv (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j
 
 variable {hf hfg}
 
--- The two lemmas below unfold `exactLiftEquiv` to the splitting attached to the section
--- `c.constr ℕ s` and read off its compatibility with `f` and with `g`.
 private theorem exactLiftEquiv_apply (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j)
-    (x : A) : exactLiftEquiv hf hfg c s hs (f x) = (x, 0) :=
-  (LinearEquiv.eq_symm_apply _).1 <|
-    LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.1 x
+    (x : A) : exactLiftEquiv hf hfg c s hs (f x) = (x, 0) := by
+  rw [exactLiftEquiv, ← LinearEquiv.eq_symm_apply]
+  exact LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.1 x
 
 private theorem exactLiftEquiv_apply_snd (c : Basis σ R C) (s : σ → B)
-    (hs : ∀ j, g (s j) = c j) (y : B) : (exactLiftEquiv hf hfg c s hs y).2 = g y :=
-  (LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.2 y).symm
+    (hs : ∀ j, g (s j) = c j) (y : B) : (exactLiftEquiv hf hfg c s hs y).2 = g y := by
+  rw [exactLiftEquiv]
+  exact (LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.2 y).symm
 
 private theorem exactLiftEquiv_symm_inr (c : Basis σ R C) (s : σ → B)
     (hs : ∀ j, g (s j) = c j) (j : σ) : (exactLiftEquiv hf hfg c s hs).symm (0, c j) = s j := by
