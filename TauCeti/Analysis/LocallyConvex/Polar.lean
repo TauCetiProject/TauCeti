@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Polars of absolutely convex hulls and zero-neighborhoods
@@ -108,10 +109,9 @@ theorem polarSubmodule_ker_eq_span_singleton (α : StrongDual 𝕜 E) :
   refine le_antisymm (fun p hp ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     ((mem_polarSubmodule 𝕜 _ α).mpr fun v hv ↦ hv))
   -- A functional vanishing on `ker α` is a multiple of `α` as a linear functional.
-  have hK : (⨅ _ : Unit, LinearMap.ker α.toLinearMap) ≤ LinearMap.ker p.toLinearMap :=
-    fun v hv ↦ LinearMap.mem_ker.mpr ((mem_polarSubmodule 𝕜 _ p).mp hp v (by simpa using hv))
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
-    (by simpa using mem_span_of_iInf_ker_le_ker hK)
+    (Module.Dual.mem_span_singleton_of_ker_le_ker (f := α.toLinearMap) (g := p.toLinearMap)
+      fun v hv ↦ LinearMap.mem_ker.mpr ((mem_polarSubmodule 𝕜 _ p).mp hp v hv))
   exact Submodule.mem_span_singleton.mpr ⟨c, ContinuousLinearMap.coe_injective hc⟩
 
 section FiniteDimensional

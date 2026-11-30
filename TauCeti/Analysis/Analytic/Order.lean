@@ -69,6 +69,8 @@ finiteness of the zero set itself on a compact is
   `AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact`: over a connected, locally connected
   field, an analytic function on an open set with compact zero set has finite order at every
   point, and positive finite order at each of its zeros.
+* `AnalyticAt.analyticFactor_eq_order_and_value`: the exponent and leading vector of an analytic
+  power factorization with a nonzero leading vector are unique.
 * `TauCeti.eq_of_eventually_sub_pow_mul_eq`: the exponent of a local factorization
   `(w - z) ^ m v w`, with `v` continuous and nonzero at `z`, is unique.
 * `TauCeti.exists_eventually_mul_eq_sub_pow_mul`, `TauCeti.eq_of_eventually_mul_eq_sub_pow_mul`:
@@ -357,6 +359,30 @@ theorem _root_.AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact [Preconnecte
     rw [Nat.cast_analyticOrderNatAt hnetop]
     exact analyticOrderAt_ne_zero.2 ⟨hf z₀ hz₀, hf₀⟩
   exact Nat.one_le_iff_ne_zero.2 (by exact_mod_cast this)
+
+/-- Two analytic factorizations with nonzero residual values have the same order and
+leading vector. -/
+theorem _root_.AnalyticAt.analyticFactor_eq_order_and_value
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {a : 𝕜} {f u v : 𝕜 → E} {m n : ℕ}
+    (hu : AnalyticAt 𝕜 u a) (hv : AnalyticAt 𝕜 v a)
+    (hu₀ : u a ≠ 0) (hv₀ : v a ≠ 0)
+    (hfu : f =ᶠ[𝓝 a] fun z ↦ (z - a) ^ m • u z)
+    (hfv : f =ᶠ[𝓝 a] fun z ↦ (z - a) ^ n • v z) :
+    m = n ∧ u a = v a := by
+  have hf : AnalyticAt 𝕜 f a :=
+    (((analyticAt_id.sub analyticAt_const).pow m).smul hu).congr hfu.symm
+  have hm := hf.analyticOrderAt_eq_natCast.mpr ⟨u, hu, hu₀, hfu⟩
+  have hn := hf.analyticOrderAt_eq_natCast.mpr ⟨v, hv, hv₀, hfv⟩
+  have hmn : m = n := ENat.natCast_inj.mp (hm.symm.trans hn)
+  subst n
+  refine ⟨rfl, tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] a)
+    hu.continuousAt.continuousWithinAt hv.continuousAt.continuousWithinAt ?_⟩
+  filter_upwards [self_mem_nhdsWithin, (hfu.symm.trans hfv).filter_mono nhdsWithin_le_nhds]
+    with z hz heq
+  have hza : z ≠ a := hz
+  have hpow := pow_ne_zero m (sub_ne_zero.mpr hza)
+  simpa only [smul_smul, inv_mul_cancel₀ hpow, one_smul] using
+    congrArg (fun w : E ↦ ((z - a) ^ m)⁻¹ • w) heq
 
 /-- The exponent of a local factorization `(w - z) ^ m * v w`, with `v` continuous and nonzero at
 `z`, is unique. -/
