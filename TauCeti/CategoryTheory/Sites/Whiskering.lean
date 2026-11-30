@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.GlobalSections
+public import TauCeti.CategoryTheory.Sites.Preadditive
 
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Sites.Whiskering
@@ -14,9 +15,10 @@ public import Mathlib.CategoryTheory.Sites.Whiskering
 # The functor induced on sheaves: additivity and global sections
 
 An additive functor `F : A ⥤ B` between preadditive categories induces an additive functor
-`sheafCompose J F : Sheaf J A ⥤ Sheaf J B` (`CategoryTheory.Sheaf.additive_sheafCompose`), since
-morphisms of sheaves are added sectionwise. For instance, forgetting the module structure of a
-sheaf of `R`-modules sectionwise is additive, so it acts on complexes of sheaves.
+`sheafCompose J F : Sheaf J A ⥤ Sheaf J B` (`CategoryTheory.additive_sheafCompose`, from
+`TauCeti.CategoryTheory.Sites.Preadditive`), since morphisms of sheaves are added sectionwise. For
+instance, forgetting the module structure of a sheaf of `R`-modules sectionwise is additive, so it
+acts on complexes of sheaves.
 
 On a site with a terminal object, applying any functor `F` to global sections agrees with taking
 global sections of the sheaf `sheafCompose J F` (`CategoryTheory.Sheaf.ΓCompIsoSheafComposeCompΓ`),
@@ -38,17 +40,6 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {A B : Type*} [Category* A]
   [Category* B]
-
-section Additive
-
-variable [Preadditive A] [Preadditive B] (F : A ⥤ B) [F.Additive] [J.HasSheafCompose F]
-
-/-- The functor induced on sheaves by an additive functor is additive. -/
-instance additive_sheafCompose : (sheafCompose J F).Additive := by
-  unfold sheafCompose
-  infer_instance
-
-end Additive
 
 variable {J} in
 /-- A sheaf with values in `A` becomes a sheaf of types, in the sense of `Presieve.IsSheaf`, after
