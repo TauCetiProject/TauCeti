@@ -164,29 +164,16 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_c
   obtain ⟨J₀, hJ₀z⟩ := hJ₀ z₀ (hΩU hz₀)
   have hΩ' (x : M) : Ω ×ˢ (extChartAt I x).target ⊆ U ×ˢ (extChartAt I x).target :=
     prod_mono hΩU subset_rfl
-  obtain ⟨κ', hκ', hbub⟩ := hω.exists_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂ hK he
+  obtain ⟨_, -, hbub⟩ := hω.exists_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂ hK he
     he_inj hΩ hz₀ (fun x hx ↦ (hJ x hx).mono (hΩ' x)) (fun x hx ↦ (hXs x hx).mono (hΩ' x))
     (fun x hx ↦ (hXt x hx).mono (hΩ' x)) (fun z hz ↦ hJt z (hΩU hz)) hc
     (fun z hz ↦ hJc z (hΩU hz)) (fun z hz ↦ hBs z (hΩU hz)) (fun z hz ↦ hBt z (hΩU hz)) hJ₀z
-  obtain ⟨φ₂, c', ε, v, hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol, harea', harea⟩ :=
+  obtain ⟨φ₂, c', ε, v, hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol, hne, -, harea⟩ :=
     hbub (u := fun n ↦ u (φ₁ n)) (fun n ↦ hu _) (fun n ↦ huK _) (fun n ↦ hρ _)
       (fun n ↦ hsol _) hy hblow
   have hhol' (w : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag =
       J z₀ (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal) :=
     (hhol w).trans (hJ₀z _ _).symm
-  -- The bubble is not constant, since its area is positive.
-  have hne : ∃ w w', v w ≠ v w' := by
-    by_contra! hconst
-    obtain ⟨q, rfl⟩ : ∃ q, v = fun _ ↦ q := ⟨v 0, funext fun w ↦ hconst w 0⟩
-    simp only [mfderiv_const] at harea'
-    -- The zero differential maps between tangent spaces; `simp` would unfold `eval₂` instead.
-    have h0 : ∀ w : ℝ × ℝ, SmoothBundleForm.eval₂ ω q
-        ((0 : TangentSpace 𝓘(ℝ, ℝ × ℝ) w →L[ℝ] TangentSpace I q) stdComplexLineReal)
-        ((0 : TangentSpace 𝓘(ℝ, ℝ × ℝ) w →L[ℝ] TangentSpace I q) stdComplexLineImag) = 0 :=
-      fun w ↦ SmoothBundleForm.eval₂_zero_left _ _ _
-    simp only [h0, ENNReal.ofReal_zero, lintegral_zero, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at harea'
-    exact harea'.not_gt hκ'
   exact ⟨φ₁ ∘ φ₂, c', ε, v, hφ₁.comp hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol',
     hκq z₀ (hΩU hz₀) (hv.of_le (by simp)) hvK hhol' hne, harea⟩
 
