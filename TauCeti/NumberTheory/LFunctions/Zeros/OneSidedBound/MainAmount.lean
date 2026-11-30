@@ -48,11 +48,8 @@ theorem le_mul_directionAmount_of_primeWeight {ι : Type*} [DecidableEq ι] (d :
   have hκ (i : ι) : κ i ∈ Set.Icc (x * b / X) b :=
     (dvd_and_cutoffWeight_mem_Icc (i ∈ t) hxX (by simpa using hXb : 1 * X ∣ b)).2
   have hcap (i j : ι) : (κ i : ℝ) ≤ X * κ j := by
-    have hdiv : X ∣ x * b := hXb.trans (dvd_mul_left b x)
-    have hmul : X * κ j ≥ x * b := by
-      calc
-        x * b = X * (x * b / X) := (Nat.mul_div_cancel' hdiv).symm
-        _ ≤ X * κ j := Nat.mul_le_mul_left _ (hκ j).1
+    have hmul : x * b ≤ X * κ j :=
+      mul_le_mul_cutoffWeight (j ∈ t) hxX (hXb.trans (dvd_mul_left b x))
     exact_mod_cast (hκ i).2.trans ((Nat.le_mul_of_pos_left b hx).trans hmul)
   have hP (i : ι) : (∑ n ∈ Ioc 0 (x * b),
       primeWeight d 1 n * max (κ i / (n : ℝ) - κ (next i n)) 0) ≤ κ i * log b := by

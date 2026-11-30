@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
 
 /-!
@@ -24,7 +25,9 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
 At a large integer cutoff, choose the tower and sparse place labels along with the two
 auxiliary primes and the level prime. The level window uses the weights of the very same
 sparse set (named by `AdmissibleData.placeWeight`) and the product of the chosen auxiliary
-primes. Its integral norm witness lives in that tower's CM field, while the auxiliary norm
+primes. The bounds `AdmissibleData.placeWeight_mem_Icc` and
+`AdmissibleData.mul_b_le_x₁_mul_placeWeight` specialize the two-valued estimates in
+`WeightBounds`. The integral norm witness lives in that tower's CM field, while the auxiliary norm
 witness lives in the quadratic base.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
@@ -136,23 +139,37 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 def placeWeight (D : AdmissibleData P vacuumBound x) (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
   if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁
 
-/-- Compute `placeWeight` by testing membership in the sparse set `D.bPlaces`. -/
-theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
-    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    D.placeWeight σ = (if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁) :=
-  (rfl)
-
 /-- At a sparse place, the cap weight is `D.b`. -/
 @[simp] theorem placeWeight_of_mem (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : σ ∈ D.bPlaces) :
     D.placeWeight σ = D.b := by
-  simp only [placeWeight_def, ite_eq_left h]
+  rw [placeWeight, ite_eq_left h]
 
 /-- At a place outside the sparse set, the cap weight is `x * D.b / D.x₁`. -/
 @[simp] theorem placeWeight_of_notMem (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : σ ∉ D.bPlaces) :
     D.placeWeight σ = x * D.b / D.x₁ := by
-  simp only [placeWeight_def, ite_eq_right h]
+  rw [placeWeight, ite_eq_right h]
+
+/-- The initial cutoff is at most the second cutoff by the power separation in `D`. -/
+private theorem x_le_x₁ (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ :=
+  (Nat.le_self_pow (by norm_num : (10 : ℕ) ^ 6 ≠ 0) x).trans D.pow_x_le_x₁
+
+/-- The second cutoff divides `x * b` by the divisibility condition on `b` in `D`. -/
+theorem x₁_dvd_mul_b (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).trans (dvd_mul_left D.b x)
+
+/-- Every place weight lies between `x * b / x₁` and `b`. -/
+theorem placeWeight_mem_Icc (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : D.placeWeight σ ∈ Icc (x * D.b / D.x₁) D.b := by
+  rw [placeWeight]
+  exact (dvd_and_cutoffWeight_mem_Icc (σ ∈ D.bPlaces) D.x_le_x₁ D.order_mul_dvd_b).2
+
+/-- Scaling any place weight by `x₁` gives at least `x * b`. -/
+theorem mul_b_le_x₁_mul_placeWeight (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : x * D.b ≤ D.x₁ * D.placeWeight σ := by
+  rw [placeWeight]
+  exact mul_le_mul_cutoffWeight (σ ∈ D.bPlaces) D.x_le_x₁ D.x₁_dvd_mul_b
 
 end AdmissibleData
 

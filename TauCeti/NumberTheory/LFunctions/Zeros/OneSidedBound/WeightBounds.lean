@@ -13,10 +13,12 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 For cutoffs `x ≤ x₁ ≤ b`, the two base weights are `x * b / x₁` and `b`. The shift at
 index `i` adds `(i + 1) * r ^ 8`, where `r` is the target rank. Separation of the cutoffs gives
 a lower bound for the smaller weight, so the shifts are small both additively and on taking logs.
+The bound `mul_le_mul_cutoffWeight` controls both base weights after scaling by `x₁`.
 
 The normalization is that of `New.Data.shiftedWeight` in `New/Reduction/Data/AdmissibleData`
 and the estimates in `New/Reduction/Data/LevelAndTwists` of the shorter GRH formalization
-(<https://github.com/lsernau/grh-lean>, revision `72fead1`).
+(<https://github.com/lsernau/grh-lean>, revision `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -55,6 +57,15 @@ theorem dvd_and_cutoffWeight_mem_Icc {x x₁ b q : ℕ} (large : Prop) [Decidabl
   split
   · exact ⟨(dvd_mul_right q x₁).trans hb, hle, le_rfl⟩
   · exact ⟨Nat.dvd_div_of_mul_dvd_right (hb.trans (dvd_mul_left b x)), le_rfl, hle⟩
+
+/-- Scaling either cutoff weight by `x₁` gives at least `x * b` when the second cutoff divides
+`x * b` and `x ≤ x₁`. -/
+theorem mul_le_mul_cutoffWeight {x x₁ b : ℕ} (large : Prop) [Decidable large]
+    (hx : x ≤ x₁) (hb : x₁ ∣ x * b) :
+    x * b ≤ x₁ * (if large then b else x * b / x₁) := by
+  split
+  · exact Nat.mul_le_mul_right b hx
+  · exact (Nat.mul_div_cancel' hb).ge
 
 /-- In a chain with `m² ≤ 4x` and `r ≤ 3x⁵`, the shift at any index up to `4m` is at most
 `x ^ 42`, once `x ≥ 3 ^ 8`. -/
