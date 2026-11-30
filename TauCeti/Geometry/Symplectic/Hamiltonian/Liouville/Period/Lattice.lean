@@ -57,9 +57,10 @@ covector `d(v ⬝ᵥ κ)_b`.
 
 These fibrewise lattices are the fibres of the period lattice `Λ ⊆ T*B` of the fibration, whose
 quotient `T*B / Λ` is the torus bundle associated with the fibration; that bundle is not constructed
-here. The torus bundle of a lattice family locally spanned by closed one-forms is
-`TauCeti.CotangentBundle.TorusBundle`; what remains is to show that the period lattice is such a
-family (`TauCeti.CotangentBundle.IsClosedLatticeFamily`).
+here. The period lattice is locally spanned by closed one-forms
+(`IsLagrangianTorusFibration.isClosedLatticeFamily_periodLatticeFamily`), and its torus bundle
+`T*B / Λ` (`IsLagrangianTorusFibration.torusBundle`) is treated in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.TorusBundle`.
 
 ## Main definitions
 
