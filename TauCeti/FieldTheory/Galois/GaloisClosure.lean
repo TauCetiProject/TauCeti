@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The normal closure of a finite intermediate field
@@ -112,15 +113,8 @@ theorem fixingSubgroup_normalClosure [Normal k K] (L : IntermediateField k K) :
   -- so it lies in the normal core.
   refine le_antisymm (Subgroup.normal_le_normalCore.2 (fixingSubgroup_le (le_normalClosure L)))
     ?_
-  -- The fixed field of the normal core is stable under `Gal(K/k)`, hence normal over `k`, as in
-  -- Mathlib's `IsGalois.of_fixedField_normal_subgroup`: for `τ` in the normal core, so is
-  -- `σ⁻¹ * τ * σ`, which fixes `x`; that is, `τ` fixes `σ x`.
-  have : Normal k (fixedField L.fixingSubgroup.normalCore) := by
-    refine normal_iff_forall_map_le'.mpr ?_
-    rintro σ _ ⟨x, hx, rfl⟩ τ
-    exact (AlgEquiv.symm_apply_eq σ).mp
-      (hx ⟨σ⁻¹ * τ * σ, (Subgroup.normalCore_normal _).conj_mem' τ.val τ.property σ⟩)
-  -- It contains `L`, so it contains the normal closure of `L`.
+  -- The fixed field of the normal core is normal over `k` (`IntermediateField.normal_fixedField`)
+  -- and contains `L`, so it contains the normal closure of `L`.
   rw [← le_fixedField_iff_le_fixingSubgroup, normalClosure_le_iff_of_normal,
     le_fixedField_iff_le_fixingSubgroup]
   exact Subgroup.normalCore_le _

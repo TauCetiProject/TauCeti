@@ -32,6 +32,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.orbit_reverse`: reversing time does not change the orbits.
 * `Flow.prod`: the product of two flows with the same time.
 * `Flow.continuous_eval_const`: the flow line `t ↦ ϕ t x` through a point is continuous.
+* `Flow.eq_id_of_discreteTopology`: a flow on a discrete space by a preconnected time is the
+  identity.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
@@ -137,6 +139,14 @@ theorem prod_apply {β : Type*} [TopologicalSpace β] [AddZero τ] (ϕ : Flow τ
 /-- The flow line `t ↦ ϕ t x` through a point `x` is continuous. -/
 theorem continuous_eval_const [AddZero τ] (ϕ : Flow τ α) (x : α) : Continuous fun t ↦ ϕ t x :=
   ϕ.continuous continuous_id continuous_const
+
+/-- **A flow on a discrete space is the identity** when time is preconnected: each flow line
+`t ↦ ϕ t x` is a continuous map from a preconnected space to a discrete one, hence constant, and it
+passes through `x` at time `0`. -/
+theorem eq_id_of_discreteTopology [AddZero τ] [PreconnectedSpace τ] [DiscreteTopology α]
+    (ϕ : Flow τ α) : ϕ = Flow.id τ α :=
+  ext fun t x ↦
+    ((ϕ.continuous_eval_const x).isConst_of_preconnectedSpace t 0).trans (ϕ.map_zero_apply x)
 
 /-- The action `ϕ.toAddAction` of a flow is jointly continuous, since `t +ᵥ x` is `ϕ t x` by
 definition of `Flow.toAddAction`. -/
