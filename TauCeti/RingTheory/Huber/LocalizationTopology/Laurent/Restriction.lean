@@ -49,12 +49,10 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [De
   [Algebra A B₁₂] {hT₁₂ : IsOpen (Ideal.span (({f * f, 1} : Finset A) : Set A) : Set A)}
 
 section Models
-
 variable {B₁ B₂ : Type*} [CommRing B₁] [TopologicalSpace B₁] [Algebra A B₁]
   [CommRing B₂] [TopologicalSpace B₂] [Algebra A B₂]
   {hT₁ : IsOpen (Ideal.span (({f, 1} : Finset A) : Set A) : Set A)}
   {hT₂ : IsOpen (Ideal.span (({1} : Finset A) : Set A) : Set A)}
-
 /-- Unique continuous `A`-algebra map `B₁ →ₐ[A] B₁₂` from a model of `A⟨{f, 1}/1⟩` to a model of
 `A⟨{f², 1}/f⟩`. -/
 theorem IsRationalCompletion.existsUnique_continuous_algHom_laurentLeft
@@ -63,7 +61,6 @@ theorem IsRationalCompletion.existsUnique_continuous_algHom_laurentLeft
   h₁.existsUnique_continuous_algHom_of_refines h₁₂ (one_mul f).symm fun t ht ↦
     (Finset.mem_insert.mp ht).elim (fun h ↦ Or.inr (by simp [h]))
       (fun h ↦ Or.inl (Finset.mem_singleton.mp h))
-
 /-- Unique continuous `A`-algebra map `B₂ →ₐ[A] B₁₂` from a model of `A⟨{1}/f⟩` to a model of
 `A⟨{f², 1}/f⟩`. -/
 theorem IsRationalCompletion.existsUnique_continuous_algHom_laurentRight
@@ -71,7 +68,6 @@ theorem IsRationalCompletion.existsUnique_continuous_algHom_laurentRight
     (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) : ∃! ρ₂ : B₂ →ₐ[A] B₁₂, Continuous ρ₂ :=
   h₂.existsUnique_continuous_algHom_of_refines h₁₂ (mul_one f).symm fun t ht ↦
     Or.inr (by rw [Finset.mem_singleton.mp ht]; simp)
-
 /-- Canonical continuous `A`-algebra map `B₁ →ₐ[A] B₁₂` from a model of `A⟨{f, 1}/1⟩` to a model
 of `A⟨{f², 1}/f⟩`. -/
 noncomputable def IsRationalCompletion.laurentLeftAlgHom
@@ -115,7 +111,6 @@ intertwines `localizationAlgHom` with the canonical lift `Away 1 →+* Away f`. 
     (k := h₁₂.localizationAlgHom.toRingHom.comp (IsLocalization.Away.lift (1 : A)
       (IsLocalization.Away.isUnit_of_dvd f ⟨f, (one_mul f).symm⟩)))
     (RingHom.ext fun _ ↦ by simp)) x
-
 /-- Canonical continuous `A`-algebra map `B₂ →ₐ[A] B₁₂` from a model of `A⟨{1}/f⟩` to a model of
 `A⟨{f², 1}/f⟩`. -/
 noncomputable def IsRationalCompletion.laurentRightAlgHom
@@ -154,9 +149,7 @@ intertwines the two canonical maps from `Localization.Away f`. -/
     (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) (x : Localization.Away f) :
     h₂.laurentRightAlgHom h₁₂ (h₂.localizationAlgHom x) = h₁₂.localizationAlgHom x :=
   h₂.map_localizationAlgHom h₁₂ (RingHom.ext (h₂.laurentRightAlgHom h₁₂).commutes) x
-
 end Models
-
 /-- Canonical continuous `A`-algebra transition map `A⟨{f, 1}/1⟩ →ₐ[A] A⟨{f², 1}/f⟩` between
 `ratLoc` models. -/
 noncomputable def laurentLeftAlgHom (P : PairOfDefinition A) (f : A)
@@ -228,7 +221,6 @@ scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.laurentLeftAlge
   (isRationalCompletion_ratLoc P {1} f (isOpen_span_of_one_mem (by simp))).laurentRightAlgebra
     (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
 scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.laurentRightAlgebra
-
 section ScopedAPI
 open scoped TauCeti.Huber.Laurent
 /-- The structure map of `laurentLeftAlgebra` is `laurentLeftAlgHom`. -/

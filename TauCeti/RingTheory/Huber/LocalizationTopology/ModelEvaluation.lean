@@ -58,7 +58,6 @@ theorem continuous_modelEvalHom [TopologicalSpace B] (he : Continuous e) :
     letI := P.toNonarchimedeanRing; Continuous (modelEvalHom P hT e t ht) :=
   letI := P.toNonarchimedeanRing; he.comp ((P.continuous_rationalEvalHom T s _ _ t ht).comp
     uniformContinuous_restrictedMvPowerSeriesCompletionEquiv_symm.continuous)
-
 /-- Explicit formula for `modelEvalHom` in terms of `PairOfDefinition.rationalEvalHom`. -/
 theorem modelEvalHom_apply (x : letI := P.toNonarchimedeanRing
     weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
@@ -67,7 +66,6 @@ theorem modelEvalHom_apply (x : letI := P.toNonarchimedeanRing
       (P.hasDenominatorPower_of_isOpen_span T s _ hT) t ht
       ((restrictedMvPowerSeriesCompletionEquiv k A).symm x)) := by
   let _ := P.toNonarchimedeanRing; rfl
-
 /-- `modelEvalHom` sends a constant series to its image under `algebraMap A B`. -/
 @[simp] theorem modelEvalHom_weightedC (a : A) :
     letI := P.toNonarchimedeanRing
@@ -75,7 +73,6 @@ theorem modelEvalHom_apply (x : letI := P.toNonarchimedeanRing
   let _ := P.toNonarchimedeanRing; rw [modelEvalHom_apply,
     restrictedMvPowerSeriesCompletionEquiv_symm_apply, P.rationalEvalHom_coe_weightedC,
     ← algebraMap_ratLoc, e.commutes]
-
 /-- `modelEvalHom` sends the variable `Xᵢ` to the image of `t i / s` under the model's
 localization map `Localization.Away s →+* B`. -/
 @[simp] theorem modelEvalHom_weightedX (i : Fin k) :
@@ -84,17 +81,15 @@ localization map `Localization.Away s →+* B`. -/
       IsLocalization.Away.lift s (show IsUnit (algebraMap A B s) from by
           rw [← e.commutes s]; exact (isUnit_algebraMap_ratLoc P T s _).map e.toRingHom)
         (divBy (t i) s : Localization.Away s) := by
-  let _ := P.toNonarchimedeanRing
-  rw [modelEvalHom_apply, restrictedMvPowerSeriesCompletionEquiv_symm_apply,
-    P.rationalEvalHom_coe_weightedX, algEquiv_coe_eq_lift e _ (divBy (t i) s)]
-
+  let _ := P.toNonarchimedeanRing; rw [modelEvalHom_apply,
+    restrictedMvPowerSeriesCompletionEquiv_symm_apply, P.rationalEvalHom_coe_weightedX,
+    algEquiv_coe_eq_lift e _ (divBy (t i) s)]
 /-- When `t i = s * a`, `modelEvalHom` sends the variable `Xᵢ` to `algebraMap A B a`. -/
 theorem modelEvalHom_X_eq_algebraMap_of_mul (i : Fin k) {a : A} (hti : t i = s * a) :
     letI := P.toNonarchimedeanRing
     modelEvalHom P hT e t ht (weightedX _ isWeightFamily_one_weight i) = algebraMap A B a := by
   let _ := P.toNonarchimedeanRing
   rw [modelEvalHom_weightedX, hti, divBy_mul_cancel_left a s, IsLocalization.Away.lift_eq]
-
 /-- When `t i = 1`, `modelEvalHom` sends `Xᵢ` to an inverse of `algebraMap A B s`. -/
 theorem algebraMap_mul_modelEvalHom_X_of_eq_one (i : Fin k) (hti : t i = 1) :
     letI := P.toNonarchimedeanRing
@@ -105,7 +100,6 @@ theorem algebraMap_mul_modelEvalHom_X_of_eq_one (i : Fin k) (hti : t i = 1) :
   rw [modelEvalHom_weightedX, hti, divBy_one]
   conv_lhs => arg 1; rw [← IsLocalization.Away.lift_eq (S := Localization.Away s) s hu s]
   rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one]
-
 /-- `modelEvalHom` is surjective when `t` and `s` generate `⊤` and their fractions cover `T`. -/
 theorem modelEvalHom_surjective (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
     (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : Localization.Away s))

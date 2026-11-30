@@ -68,12 +68,11 @@ private theorem isScalarTower_and_continuous_toAlgebra_ratLocEquiv
         (ratLoc P T' s' (P.hasDenominatorPower_of_isOpen_span T' s' _ hT'))) := by
   let _ : Algebra _ _ := (hB'.ratLocEquiv.symm.toRingHom.comp
     ((algebraMap B B').comp hB.ratLocEquiv.toRingHom)).toAlgebra
-  refine ⟨IsScalarTower.of_algebraMap_eq fun r ↦ ?_, ?_⟩
-  · rw [RingHom.algebraMap_toAlgebra]; simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes,
-      ← IsScalarTower.algebraMap_apply R B B']
-  · rw [RingHom.algebraMap_toAlgebra]
-    exact hB'.continuous_ratLocEquiv_symm.comp (hc.comp hB.continuous_ratLocEquiv)
+  exact ⟨IsScalarTower.of_algebraMap_eq fun r ↦ by
+      simp [RingHom.algebraMap_toAlgebra, AlgEquiv.commutes,
+        ← IsScalarTower.algebraMap_apply R B B'],
+    by rw [RingHom.algebraMap_toAlgebra]
+       exact hB'.continuous_ratLocEquiv_symm.comp (hc.comp hB.continuous_ratLocEquiv)⟩
 
 /-- A simple Laurent cover `{|f| ≤ 1}`, `{|f| ≥ 1}` of a complete Hausdorff Tate ring `R` with
 `IsSheafyForEveryPresentation Aplus` forms a `GlueingSquare` (Kedlaya–Liu, §2.4, Theorem 2.4.23). -/
@@ -127,12 +126,12 @@ theorem GlueingSquare.of_simpleLaurent_ratLoc {R : Type*} [CommRing R] [UniformS
     [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R] [CompleteSpace R] [T0Space R]
     [DecidableEq R] (hs : IsSheafyRing R) (P : PairOfDefinition R) (f : R) :
     GlueingSquare R
-      (ratLoc P {f, 1} 1 (P.hasDenominatorPower_of_isOpen_span _ _ _
-        (isOpen_span_of_one_mem (by simp))))
-      (ratLoc P {1} f (P.hasDenominatorPower_of_isOpen_span _ _ _
-        (isOpen_span_of_one_mem (by simp))))
-      (ratLoc P {f * f, 1} f (P.hasDenominatorPower_of_isOpen_span _ _ _
-        (isOpen_span_of_one_mem (by simp)))) :=
+      (ratLoc P {f, 1} 1
+        (P.hasDenominatorPower_of_isOpen_span _ _ _ (isOpen_span_of_one_mem (by simp))))
+      (ratLoc P {1} f
+        (P.hasDenominatorPower_of_isOpen_span _ _ _ (isOpen_span_of_one_mem (by simp))))
+      (ratLoc P {f * f, 1} f
+        (P.hasDenominatorPower_of_isOpen_span _ _ _ (isOpen_span_of_one_mem (by simp)))) :=
   GlueingSquare.of_simpleLaurent_of_isSheafyRing hs
     (isRationalCompletion_ratLoc P {f, 1} 1 (isOpen_span_of_one_mem (by simp)))
     (isRationalCompletion_ratLoc P {1} f (isOpen_span_of_one_mem (by simp)))

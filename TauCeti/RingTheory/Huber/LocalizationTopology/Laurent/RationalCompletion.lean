@@ -46,14 +46,12 @@ private theorem modelEvalHom_surjective_overlap (P : PairOfDefinition A) (f : A)
       (P.hasDenominatorPower_of_isOpen_span ({f * f, 1} : Finset A) f _ hT₁₂) ≃ₐ[A] B₁₂) :
     letI := P.toNonarchimedeanRing
     Function.Surjective (modelEvalHom P hT₁₂ e₁₂ ![f * f, 1]
-      (Fin.forall_fin_two.mpr ⟨by simp, by simp⟩)) := by
-  refine modelEvalHom_surjective P hT₁₂ e₁₂ ![f * f, 1] _ ?_ ?_
-  · exact Ideal.eq_top_of_isUnit_mem _
-      (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_range.mpr ⟨1, rfl⟩))) isUnit_one
-  · rintro _ ⟨⟨y, hy⟩, rfl⟩
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · exact ⟨0, rfl⟩
-    · rcases Finset.mem_singleton.mp hy with rfl; exact ⟨1, rfl⟩
+      (Fin.forall_fin_two.mpr ⟨by simp, by simp⟩)) :=
+  modelEvalHom_surjective P hT₁₂ e₁₂ ![f * f, 1] _
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _
+      (Set.mem_range.mpr ⟨1, rfl⟩))) isUnit_one) fun _ ⟨⟨_, hy⟩, hxy⟩ ↦
+    (Finset.mem_insert.mp hy).elim (fun h ↦ ⟨0, hxy ▸ h ▸ rfl⟩)
+      fun h ↦ ⟨1, hxy ▸ (Finset.mem_singleton.mp h) ▸ rfl⟩
 
 section Surjective
 variable {P : PairOfDefinition A} {f : A} {B₁ B₂ B₁₂ : Type*} [CommRing B₁] [CommRing B₂]
@@ -73,8 +71,8 @@ theorem IsRationalCompletion.surjective_sub_laurent
     (ρ₂ : B₂ →ₐ[A] B₁₂) (hc₁ : Continuous ρ₁) (hc₂ : Continuous ρ₂) :
     Function.Surjective fun x : B₁ × B₂ ↦ ρ₁ x.1 - ρ₂ x.2 := by
   let _ := P.toNonarchimedeanRing; have _ : T2Space B₁₂ := h₁₂.t2Space
-  have ht₁ : ∀ i : Fin 1, ![f] i ∈ ({f, 1} : Finset A) := fun i ↦ by fin_cases i; simp
-  have ht₂ : ∀ i : Fin 1, ![1] i ∈ ({1} : Finset A) := fun i ↦ by fin_cases i; simp
+  have ht₁ : ∀ i : Fin 1, ![f] i ∈ ({f, 1} : Finset A) := fun _ ↦ by simp
+  have ht₂ : ∀ i : Fin 1, ![1] i ∈ ({1} : Finset A) := fun _ ↦ by simp
   have ht₁₂ : ∀ i : Fin 2, ![f * f, 1] i ∈ ({f * f, 1} : Finset A) :=
     Fin.forall_fin_two.mpr ⟨by simp, by simp⟩
   let π₂ := modelEvalHom P hT₂ h₂.ratLocEquiv ![1] ht₂
@@ -85,16 +83,14 @@ theorem IsRationalCompletion.surjective_sub_laurent
     algebraMap_mul_modelEvalHom_X_of_eq_one P hT₁₂ h₁₂.ratLocEquiv ![f * f, 1] ht₁₂ 1 rfl
   have hπ₁₂_cont := continuous_modelEvalHom P hT₁₂ h₁₂.ratLocEquiv
     ![f * f, 1] ht₁₂ h₁₂.continuous_ratLocEquiv
-  have hρ₁ := apply_eq_apply_weightedRename Fin.castSuccEmb (fun _ ↦ subset_rfl)
-    (ρ := ρ₁.toRingHom) hc₁
-    (continuous_modelEvalHom P hT₁ h₁.ratLocEquiv ![f] ht₁ h₁.continuous_ratLocEquiv)
+  have hρ₁ := apply_eq_apply_weightedRename Fin.castSuccEmb (fun _ ↦ subset_rfl) (ρ := ρ₁.toRingHom)
+    hc₁ (continuous_modelEvalHom P hT₁ h₁.ratLocEquiv ![f] ht₁ h₁.continuous_ratLocEquiv)
     hπ₁₂_cont (fun a ↦ by simp [ρ₁.commutes]) fun i ↦ by
       rw [Subsingleton.elim i 0, Fin.castSuccEmb_apply, Fin.castSucc_zero,
         modelEvalHom_X_eq_algebraMap_of_mul P hT₁ h₁.ratLocEquiv ![f] ht₁ 0 (one_mul f).symm,
         AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ρ₁.commutes, ← hX₀]
-  have hρ₂ := apply_eq_apply_weightedRename (Fin.succEmb 1) (fun _ ↦ subset_rfl)
-    (ρ := ρ₂.toRingHom) hc₂
-    (continuous_modelEvalHom P hT₂ h₂.ratLocEquiv ![1] ht₂ h₂.continuous_ratLocEquiv)
+  have hρ₂ := apply_eq_apply_weightedRename (Fin.succEmb 1) (fun _ ↦ subset_rfl) (ρ := ρ₂.toRingHom)
+    hc₂ (continuous_modelEvalHom P hT₂ h₂.ratLocEquiv ![1] ht₂ h₂.continuous_ratLocEquiv)
     hπ₁₂_cont (fun a ↦ by simp [ρ₂.commutes]) fun i ↦ by
       have hmul₂ : algebraMap A B₁₂ f * ρ₂ (π₂ (weightedX _ isWeightFamily_one_weight 0)) = 1 := by
         rw [← ρ₂.commutes f, ← map_mul,

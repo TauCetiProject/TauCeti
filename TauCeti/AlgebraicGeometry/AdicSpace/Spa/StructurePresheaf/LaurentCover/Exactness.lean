@@ -52,11 +52,8 @@ private theorem existsUnique_presentationLimit_laurent {R : Type*} [CommRing R] 
       (presentationLimitMap (P := P) (le_top : spaBasicOpen Aplus {f, 1} 1 ≤ ⊤)).hom.val a = x₁ ∧
       (presentationLimitMap (P := P) (le_top : spaBasicOpen Aplus {1} f ≤ ⊤)).hom.val a = x₂ := by
   have hsheaf := ((isSheafyForEveryPresentation_iff_isRingOfIntegralElements_and_isSheaf P).mp hs).2
-  have hsheafG : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Aplus))
-      (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
-        forget _root_.TopCommRingCat) :=
-    Presheaf.isSheaf_comp_of_isSheaf _ _ (forget _root_.TopCommRingCat)
-      (Presheaf.isSheaf_comp_of_isSheaf _ _ TopCommRingCat.isCompleteSeparated.ι hsheaf)
+  have hsheafG := Presheaf.isSheaf_comp_of_isSheaf _ _ (forget _root_.TopCommRingCat)
+    (Presheaf.isSheaf_comp_of_isSheaf _ _ TopCommRingCat.isCompleteSeparated.ι hsheaf)
   let U := laurentCoverOpen Aplus f
   have hU₁ : spaBasicOpen Aplus {f, 1} 1 = U true := by
     simp only [U, laurentCoverOpen, Bool.cond_true]; congr!
@@ -91,8 +88,8 @@ private theorem existsUnique_presentationLimit_laurent {R : Type*} [CommRing R] 
     simp only [x₁', presentationLimitMap_apply_presentationLimitMap_apply,
       presentationLimitMap_refl] at h'; exact h', fun h ↦ by
     dsimp only [x₁']; rw [← h, presentationLimitMap_apply_presentationLimitMap_apply]⟩
-  exact ⟨a, ⟨(hL a).mp (ha true), ha false⟩, fun a' ⟨ha'₁, ha'₂⟩ ↦ hu a' fun b ↦ by
-    cases b <;> [exact ha'₂; exact (hL a').mpr ha'₁]⟩
+  exact ⟨a, ⟨(hL a).mp (ha true), ha false⟩,
+    fun a' ⟨ha'₁, ha'₂⟩ ↦ hu a' fun b ↦ b.rec ha'₂ ((hL a').mpr ha'₁)⟩
 
 section Main
 variable {R R₁ R₂ R₁₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing R₁₂]

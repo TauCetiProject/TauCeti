@@ -88,7 +88,6 @@ theorem GlueingSquare.continuous_algebraMap₂ (h : GlueingSquare R R₁ R₂ R�
 theorem GlueingSquare.isEmbedding (h : GlueingSquare R R₁ R₂ R₁₂) :
     Topology.IsEmbedding fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r) :=
   ⟨h.isInducing, h.injective⟩
-
 /-- The universal lift `h.toExactSquare.lift f₁ f₂ hf` is continuous whenever `f₁` and `f₂` are. -/
 theorem GlueingSquare.continuous_lift {T : Type*} [Semiring T] [TopologicalSpace T]
     (h : GlueingSquare R R₁ R₂ R₁₂) {f₁ : T →+* R₁} {f₂ : T →+* R₂}
@@ -97,7 +96,6 @@ theorem GlueingSquare.continuous_lift {T : Type*} [Semiring T] [TopologicalSpace
   h.isInducing.continuous_iff.mpr <| by
     simpa only [Function.comp_def, ExactSquare.algebraMap_lift_left,
       ExactSquare.algebraMap_lift_right] using hc₁.prodMk hc₂
-
 /-- With Hausdorff overlap `R₁₂`, the range of `R → R₁ × R₂` is closed. -/
 theorem GlueingSquare.isClosed_range_algebraMap_prod [T2Space R₁₂]
     (h : GlueingSquare R R₁ R₂ R₁₂) :
@@ -120,7 +118,6 @@ theorem GlueingSquare.isOpenQuotientMap_sub [ContinuousAdd R₁] [ContinuousAdd 
     (φ := (algebraMap R₁ R₁₂).toAddMonoidHom.comp (AddMonoidHom.fst R₁ R₂) -
       (algebraMap R₂ R₁₂).toAddMonoidHom.comp (AddMonoidHom.snd R₁ R₂))
     h.isQuotientMap_sub
-
 /-- Swapping `R₁` and `R₂` in a glueing square yields a glueing square whenever
 `algebraMap R₁ R₁₂` also has dense range. -/
 theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R₂ R₁₂)
@@ -130,17 +127,16 @@ theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R�
   continuous_algebraMap₂₁₂ := h.continuous_algebraMap₁₁₂
   isInducing := (Homeomorph.prodComm R₁ R₂).isInducing.comp h.isInducing
   isStrictMap_sub := by
-    have hcomp : (fun x : R₂ × R₁ ↦ algebraMap R₂ R₁₂ x.1 - algebraMap R₁ R₁₂ x.2) =
+    rw [show (fun x : R₂ × R₁ ↦ algebraMap R₂ R₁₂ x.1 - algebraMap R₁ R₁₂ x.2) =
         (Homeomorph.neg R₁₂) ∘ (fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2) ∘
-          (Homeomorph.prodComm R₂ R₁) := funext fun ⟨_, _⟩ ↦ (neg_sub _ _).symm
-    rw [hcomp, Homeomorph.comp_isStrictMap_iff, Homeomorph.isStrictMap_comp_iff]
+          (Homeomorph.prodComm R₂ R₁) from funext fun ⟨_, _⟩ ↦ (neg_sub _ _).symm,
+      Homeomorph.comp_isStrictMap_iff, Homeomorph.isStrictMap_comp_iff]
     exact h.isStrictMap_sub
   denseRange_algebraMap₂₁₂ := hd₁
   exists_prime_comap_eq m hm := by
     obtain ⟨p, hp, hpm⟩ := h.exists_prime_comap_eq m hm
     let swap : R₂ × R₁ →+* R₁ × R₂ := (RingHom.snd R₂ R₁).prod (RingHom.fst R₂ R₁)
     exact ⟨p.comap swap, hp.comap swap, by rw [Ideal.comap_comap]; exact hpm⟩
-
 /-- Transport a `GlueingSquare` across homeomorphic `R`-algebra equivalences on `R₁`, `R₂` and a
 homeomorphic ring equivalence on `R₁₂`. -/
 theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRing L₂] [CommRing L₁₂]
@@ -155,15 +151,15 @@ theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRin
   let H₁ : L₁ ≃ₜ R₁ := ⟨e₁.toEquiv, he₁, he₁_symm⟩; let H₂ : L₂ ≃ₜ R₂ := ⟨e₂.toEquiv, he₂, he₂_symm⟩
   let H₁₂ : L₁₂ ≃ₜ R₁₂ := ⟨e₁₂.toEquiv, he₁₂, he₁₂_symm⟩
   have hι : (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) =
-      (H₁.prodCongr H₂) ∘ fun r : R ↦ (algebraMap R L₁ r, algebraMap R L₂ r) := by
-    ext <;> simp [H₁, H₂]
-  have hδ : (fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2) =
-      H₁₂ ∘ (fun y : L₁ × L₂ ↦ algebraMap L₁ L₁₂ y.1 - algebraMap L₂ L₁₂ y.2) ∘
+      (H₁.prodCongr H₂) ∘ fun r : R ↦ (algebraMap R L₁ r, algebraMap R L₂ r) :=
+    by ext <;> simp [H₁, H₂]
+  have hδ : (fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2) = H₁₂ ∘
+      (fun y : L₁ × L₂ ↦ algebraMap L₁ L₁₂ y.1 - algebraMap L₂ L₁₂ y.2) ∘
         (H₁.prodCongr H₂).symm := by ext ⟨_, _⟩; simp [H₁, H₂, H₁₂, map_sub, hcomp₁, hcomp₂]
-  have hmap₁ : (algebraMap R₁ R₁₂ : R₁ → R₁₂) = H₁₂ ∘ algebraMap L₁ L₁₂ ∘ H₁.symm := by
-    ext; simp [H₁, H₁₂, hcomp₁]
-  have hmap₂ : (algebraMap R₂ R₁₂ : R₂ → R₁₂) = H₁₂ ∘ algebraMap L₂ L₁₂ ∘ H₂.symm := by
-    ext; simp [H₂, H₁₂, hcomp₂]
+  have hmap₁ : (algebraMap R₁ R₁₂ : R₁ → R₁₂) = H₁₂ ∘ algebraMap L₁ L₁₂ ∘ H₁.symm :=
+    by ext; simp [H₁, H₁₂, hcomp₁]
+  have hmap₂ : (algebraMap R₂ R₁₂ : R₂ → R₁₂) = H₁₂ ∘ algebraMap L₂ L₁₂ ∘ H₂.symm :=
+    by ext; simp [H₂, H₁₂, hcomp₂]
   exact {
     toExactSquare := h.toExactSquare.congr e₁ e₂ e₁₂ hcomp₁ hcomp₂
     continuous_algebraMap₁₁₂ := hmap₁ ▸ he₁₂.comp (h.continuous_algebraMap₁₁₂.comp he₁_symm)
@@ -216,17 +212,14 @@ theorem GlueingSquare.of_exact (hc₁ : Continuous (algebraMap R R₁))
     (IsScalarTower.toAlgHom R R₁ R₁₂).toLinearMap.comp (LinearMap.fst R R₁ R₂) -
       (IsScalarTower.toAlgHom R R₂ R₁₂).toLinearMap.comp (LinearMap.snd R R₁ R₂)
   have hclosed : IsClosed (ι.range : Set (R₁ × R₂)) := by
-    rw [show (ι.range : Set (R₁ × R₂)) =
-        Set.range fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r) from rfl,
+    rw [show (ι.range : Set _) = Set.range fun r ↦ (algebraMap R R₁ r, algebraMap R R₂ r) from rfl,
       h.range_algebraMap_prod]
     exact isClosed_eq (hc₁₁₂.comp continuous_fst) (hc₂₁₂.comp continuous_snd)
-  have hι_emb : Topology.IsEmbedding ι := Topology.isEmbedding_iff_isStrictMap_injective.mpr
-    ⟨ι.isStrictMap_of_isClosed_range_of_isTateRing (hc₁.prodMk hc₂).continuousAt hclosed,
-      h.injective⟩
   exact {
-    toExactSquare := h
-    continuous_algebraMap₁₁₂ := hc₁₁₂, continuous_algebraMap₂₁₂ := hc₂₁₂,
-    isInducing := hι_emb.isInducing,
+    toExactSquare := h, continuous_algebraMap₁₁₂ := hc₁₁₂, continuous_algebraMap₂₁₂ := hc₂₁₂,
+    isInducing := (Topology.isEmbedding_iff_isStrictMap_injective.mpr
+      ⟨ι.isStrictMap_of_isClosed_range_of_isTateRing (hc₁.prodMk hc₂).continuousAt hclosed,
+        h.injective⟩).isInducing,
     isStrictMap_sub := (δ.isQuotientMap_of_isTateRing h.surjective ((hc₁₁₂.comp continuous_fst).sub
       (hc₂₁₂.comp continuous_snd)).continuousAt).isStrictMap,
     denseRange_algebraMap₂₁₂ := hdense, exists_prime_comap_eq := hprime }
@@ -261,7 +254,6 @@ theorem GlueingSquare.of_subsingleton_right {R R₂ R₁₂ : Type*} [CommRing R
   exists_prime_comap_eq m hm := ⟨m.comap (RingHom.fst R R₂), hm.isPrime.comap _,
     by rw [Ideal.comap_comap]; exact Ideal.comap_id m⟩
 end OfExact
-
 section GlueingSquareSections
 variable {R R₁ R₂ R₁₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing R₁₂]
   [TopologicalSpace R] [TopologicalSpace R₁] [TopologicalSpace R₂] [TopologicalSpace R₁₂]

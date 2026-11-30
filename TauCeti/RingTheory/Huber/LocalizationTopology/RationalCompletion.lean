@@ -225,10 +225,10 @@ theorem IsRationalCompletion.isPowerBounded_algebraMap_mul_unit_inv
     P.isPowerBounded_toCompletionLoc_mul_unit_inv T s S hden (mul_one s).symm hu (by simpa using ht)
   have ht_eq : e (P.toCompletionLoc T s S hden t) = algebraMap A B t :=
     (congrArg e (RingHom.congr_fun (algebraMap_ratLoc P T s hden) t).symm).trans (e.commutes t)
-  have hmul : algebraMap A B s * e ↑hu.unit⁻¹ = 1 := by
-    rw [← e.commutes s, algebraMap_ratLoc, ← map_mul, IsUnit.mul_val_inv, map_one]
-  have hinv : e ↑hu.unit⁻¹ = (↑h.isUnit_algebraMap.unit⁻¹ : B) := by
-    rw [← one_mul (e ↑hu.unit⁻¹), ← h.isUnit_algebraMap.val_inv_mul, mul_assoc, hmul, mul_one]
+  have hinv : e ↑hu.unit⁻¹ = (↑h.isUnit_algebraMap.unit⁻¹ : B) :=
+    (left_inv_eq_right_inv h.isUnit_algebraMap.val_inv_mul <| by
+      rw [← e.commutes s, RingHom.congr_fun (algebraMap_ratLoc P T s hden) s, ← map_mul,
+        hu.mul_val_inv, map_one]).symm
   simpa only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, map_mul, ht_eq, hinv] using hpow
 /-- **Universal property of a model of `A⟨T/s⟩`.** If `C` is a complete Hausdorff nonarchimedean
 `A`-algebra with `A → C` continuous at zero, sending `s` to a unit, and making each `t / s`
@@ -245,9 +245,7 @@ theorem IsRationalCompletion.existsUnique_continuous_algHom (h : IsRationalCompl
     (Localization.Away s) hden hc hs hpow
   refine ⟨⟨f.comp e.symm.toRingHom, fun a ↦ ?_⟩, hf_cont.comp he', fun g hg ↦
     h.algHom_ext_of_continuous hg (hf_cont.comp he')⟩
-  simpa only [RingHom.toFun_eq_coe, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, e.symm.commutes, algebraMap_ratLoc] using
-    RingHom.congr_fun hf_eq a
+  simpa [e.symm.commutes, algebraMap_ratLoc] using RingHom.congr_fun hf_eq a
 /-- **Functoriality of models along refining rational presentations.** If `s' = s * r` and each
 `t ∈ T` satisfies `t = s` or `t * r ∈ T'`, there is a unique continuous `A`-algebra map
 `B →ₐ[A] B'` between any models of `A⟨T/s⟩` and `A⟨T'/s'⟩`. -/
@@ -273,7 +271,6 @@ theorem IsRationalCompletion.existsUnique_continuous_algHom_of_refines
     (continuous_algebraMap_ratLoc P T' s' hden').continuousAt hu hpow
   have _ : T2Space B' := h'.t2Space
   exact ⟨e'.toAlgHom.comp g, he'.comp hg, fun f hf ↦ h.algHom_ext_of_continuous hf (he'.comp hg)⟩
-
 /-- Canonical `A`-algebra homomorphism from `Localization.Away s` into any model `B` of `A⟨T/s⟩`. -/
 noncomputable def IsRationalCompletion.localizationAlgHom
     (h : IsRationalCompletion P T s hT B) : Localization.Away s →ₐ[A] B where
@@ -283,38 +280,34 @@ noncomputable def IsRationalCompletion.localizationAlgHom
 theorem IsRationalCompletion.localizationAlgHom_algebraMap (h : IsRationalCompletion P T s hT B)
     (a : A) : h.localizationAlgHom (algebraMap A (Localization.Away s) a) = algebraMap A B a :=
   h.localizationAlgHom.commutes a
-
 omit [TopologicalSpace B] in
 /-- Any `A`-algebra equivalence `ratLoc P T s hden ≃ₐ[A] B` sends the dense copy of
 `Localization.Away s` to the canonical localization map `IsLocalization.Away.lift s hu`. -/
 theorem algEquiv_coe_eq_lift {hden : P.HasDenominatorPower T s (Localization.Away s)}
-    (e : ratLoc P T s hden ≃ₐ[A] B) (hu : IsUnit (algebraMap A B s))
-    (x : Localization.Away s) :
-    e (@Completion.coe' (Localization.Away s)
-      (P.locUniformSpace T s (Localization.Away s) hden) x) =
+    (e : ratLoc P T s hden ≃ₐ[A] B) (hu : IsUnit (algebraMap A B s)) (x : Localization.Away s) :
+    e (@Completion.coe' _ (P.locUniformSpace T s (Localization.Away s) hden) x) =
       IsLocalization.Away.lift s hu x := by
   let _ := P.locUniformSpace _ s _ hden; have _ := P.isUniformAddGroup_locUniformSpace _ s _ hden
   have _ := P.isTopologicalRing_locUniformSpace _ s _ hden
-  have heq : (IsLocalization.Away.lift s hu : Localization.Away s →+* B) =
-      e.toRingHom.comp Completion.coeRingHom :=
-    IsLocalization.ringHom_ext (Submonoid.powers s) (RingHom.ext fun a ↦ by
-      simp [← P.toCompletionLoc_apply T s _ hden, ← algebraMap_ratLoc, e.commutes])
-  exact (RingHom.congr_fun heq x).symm
-
+  exact (RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers s) (RingHom.ext fun a ↦ by
+    simp [← P.toCompletionLoc_apply T s _ hden, ← algebraMap_ratLoc, e.commutes]) :
+    (IsLocalization.Away.lift s hu : Localization.Away s →+* B) =
+      e.toRingHom.comp Completion.coeRingHom) x).symm
 /-- On the dense image of `Localization.Away s`, any `A`-algebra equivalence
 `e : ratLoc P T s _ ≃ₐ[A] B` agrees with `IsRationalCompletion.localizationAlgHom`. -/
 theorem IsRationalCompletion.algEquiv_coe (h : IsRationalCompletion P T s hT B)
     (e : ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT) ≃ₐ[A] B)
-    (x : Localization.Away s) : e (@Completion.coe' (Localization.Away s)
-      (P.locUniformSpace T s _ (P.hasDenominatorPower_of_isOpen_span T s _ hT)) x) =
+    (x : Localization.Away s) :
+    e (@Completion.coe' _
+        (P.locUniformSpace T s _ (P.hasDenominatorPower_of_isOpen_span T s _ hT)) x) =
       h.localizationAlgHom x := algEquiv_coe_eq_lift e h.isUnit_algebraMap x
 /-- For any `A`-algebra equivalence `e : ratLoc P T s _ ≃ₐ[A] B`, `e.symm` sends
 `h.localizationAlgHom x` to `Completion.coe' x`. -/
 theorem IsRationalCompletion.algEquiv_symm_localizationAlgHom
     (h : IsRationalCompletion P T s hT B)
     (e : ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT) ≃ₐ[A] B)
-    (x : Localization.Away s) : e.symm (h.localizationAlgHom x) =
-      @Completion.coe' (Localization.Away s) (P.locUniformSpace T s _
+    (x : Localization.Away s) : e.symm (h.localizationAlgHom x) = @Completion.coe'
+      (Localization.Away s) (P.locUniformSpace T s _
         (P.hasDenominatorPower_of_isOpen_span T s _ hT)) x :=
   e.symm_apply_eq.mpr (h.algEquiv_coe e x).symm
 /-- On the dense image of `Localization.Away s`, `IsRationalCompletion.ratLocEquiv` agrees with
@@ -382,14 +375,11 @@ theorem IsRationalCompletion.denseRange_of_comp_algebraMap_eq (hB : IsRationalCo
     (hφ : φ.comp (algebraMap A B) = algebraMap A C) : DenseRange φ :=
   hC.denseRange_localizationAlgHom.mono fun _ hy ↦ by
     rcases hy with ⟨x, rfl⟩; exact ⟨hB.localizationAlgHom x, hB.map_localizationAlgHom hC hφ x⟩
-
 /-- At denominator `0`, any model of `A⟨T/0⟩` is a subsingleton. -/
 theorem IsRationalCompletion.subsingleton_of_denom_zero (h : IsRationalCompletion P T 0 hT B) :
     Subsingleton B := have ⟨u, hu⟩ : IsUnit (0 : B) := by simpa using h.isUnit_algebraMap
   subsingleton_of_zero_eq_one (by rw [← u.mul_inv, hu, zero_mul])
-
 end ModelProperties
-
 /-- Conversely, every subsingleton `A`-algebra is a model of `A⟨T/0⟩`. -/
 theorem isRationalCompletion_of_subsingleton_denom_zero (P : PairOfDefinition A) (T : Finset A)
     (hT : IsOpen (Ideal.span (T : Set A) : Set A))
@@ -399,12 +389,9 @@ theorem isRationalCompletion_of_subsingleton_denom_zero (P : PairOfDefinition A)
   exact ⟨(⟨⟨fun _ ↦ 0, fun _ ↦ 0, fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩,
     fun _ _ ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _,
     fun _ ↦ Subsingleton.elim _ _⟩ : ratLoc P T 0 _ ≃ₐ[A] B), continuous_const, continuous_const⟩
-
 end Basic
-
 section Uniform
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-
 /-- At denominator `1`, a complete Hausdorff Huber ring `A` is itself a model of `A⟨T/1⟩`
 whenever every numerator in `T` is power-bounded. -/
 theorem isRationalCompletion_self_denom_one [CompleteSpace A] [T0Space A]
@@ -419,9 +406,6 @@ theorem isRationalCompletion_self_denom_one [CompleteSpace A] [T0Space A]
     (P.continuous_toCompletionLoc T 1 S hden).congr fun a ↦
       (P.toCompletionLocEquivDenomOne_apply T hTpb S a).symm, RingHom.ext fun a ↦ by
       dsimp; rw [← P.toCompletionLocEquivDenomOne_apply T hTpb S a, e.symm_apply_apply]⟩
-
 end Uniform
-
 end TauCeti.Huber
-
 end

@@ -375,7 +375,6 @@ section RationalSection
 variable (P : PairOfDefinition A) {Aplus : Subring A}
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (T : Finset A) (s : A)
   (hT : IsOpen (Ideal.span (T : Set A) : Set A))
-
 /-- Topological ring isomorphism identifying the presentation limit over `spaBasicOpen Aplus T s`
 with the canonical completed rational localisation `ratLoc P T s _`. -/
 private noncomputable def rationalSectionTopIso :
@@ -385,10 +384,8 @@ private noncomputable def rationalSectionTopIso :
   let p : Presentation P := ⟨T, s, P.hasDenominatorPower_of_isOpen_span T s _ hT⟩
   (TopCommRingCat.isCompleteSeparated.ι.mapIso (presentationLimitRationalIso Aplus hAplus p hT))
     ≪≫ eqToIso (completionLocObj_obj P p.num p.den _ p.hasDenominatorPower)
-
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [Algebra A B]
   (hB : IsRationalCompletion P T s hT B)
-
 /-- Bicontinuous ring isomorphism `presentationLimit Aplus (spaBasicOpen Aplus T s) ≃+* B` for
 any model `B` of `A⟨T/s⟩`. -/
 noncomputable def rationalSectionRingEquiv :
@@ -414,7 +411,6 @@ theorem continuous_rationalSectionRingEquiv_symm :
     Continuous (rationalSectionRingEquiv P hAplus T s hT hB).symm :=
   (rationalSectionTopIso P hAplus T s hT).inv.property.comp hB.continuous_ratLocEquiv_symm
 end RationalSection
-
 private theorem eqToHom_homOfRationalSubsetSubset_apply
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) {p q : Presentation P}
     (hsub : rationalSubset Aplus q.num q.den ⊆ rationalSubset Aplus p.num p.den)
@@ -429,7 +425,6 @@ private theorem eqToHom_homOfRationalSubsetSubset_apply
     (map_homOfRationalSubsetSubset_comp_completionLocObjCommRingCatIso_hom
       (P := P) (Aplus := Aplus) hAplus hsub)
   simp only [Presentation.completionLocObjCommRingCatIso_hom] at heq; exact heq
-
 private theorem ratLocEquiv_comp_ringHomOfRationalSubsetSubset
     (P : PairOfDefinition A) {Aplus : Subring A}
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) {T T' : Finset A} {s s' : A}
@@ -459,7 +454,6 @@ private theorem ratLocEquiv_comp_ringHomOfRationalSubsetSubset
     AlgEquiv.coe_toRingEquiv]
   rw [hB.ratLocEquiv.commutes r, algebraMap_ratLoc, hσr, ← algebraMap_ratLoc,
     hB'.ratLocEquiv.commutes r, IsScalarTower.algebraMap_apply A B B']
-
 /-- Under `rationalSectionRingEquiv`, restriction along an inclusion of rational opens agrees with
 any continuous `A`-algebra homomorphism `B → B'`. -/
 theorem rationalSectionRingEquiv_map_le (P : PairOfDefinition A) {Aplus : Subring A}
@@ -488,7 +482,6 @@ theorem rationalSectionRingEquiv_map_le (P : PairOfDefinition A) {Aplus : Subrin
     eqToHom_homOfRationalSubsetSubset_apply]
   exact RingHom.congr_fun
     (ratLocEquiv_comp_ringHomOfRationalSubsetSubset P hAplus hT hT' hsub hB hB' hc) _
-
 /-- Under `rationalSectionRingEquiv`, `algebraMap A B r` corresponds to the canonical image of
 `r : A` transported across `presentationLimitRationalIso`. -/
 theorem rationalSectionRingEquiv_symm_algebraMap
