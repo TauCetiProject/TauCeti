@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.Exponential.OneParameter
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
-public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Orbit
 
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
@@ -44,17 +43,23 @@ differential of the smooth homomorphism from `SO(n)` into the invertible matrice
 commutator bracket (`TauCeti.Lie.groupLieAlgebra_units_ad_apply`), and the differential of a smooth
 homomorphism preserves brackets (`ContMDiffMonoidMorphism.groupLieAlgebraMap_lie`).
 
-It also intertwines the adjoint representation of the Lie group `SO(n)` with conjugation of
-skew-symmetric matrices, `Ad_g A = g A gᵀ` (`TauCeti.specialOrthogonalAdjointRepresentation`):
-conjugation by `g` on `SO(n)` is the restriction of the linear map `A ↦ g A gᵀ` of the matrices
-(`TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`).
+Under this isomorphism the adjoint action of the Lie group `SO(n)` is conjugation,
+`Ad_g A = g A g⁻¹ = g A gᵀ` (`TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`),
+as it is on the invertible matrices (`TauCeti.Lie.tangentAd_units`). Dually, its coadjoint action
+is the coadjoint representation `TauCeti.specialOrthogonalCoadjointRepresentation` of `SO(n)` on
+`so(n)*` (`TauCeti.coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv`).
 
 For `n = 3`, composing with the hat map `TauCeti.soThreeEquiv` identifies the dual of the Lie
 algebra of `SO(3)` with `ℝ³` (`TauCeti.specialOrthogonalThreeDualEquiv`), and the coadjoint
 stabilizer of the functional of `m ≠ 0` is the line of infinitesimal rotations about `m`. So the
 coadjoint orbits `SO(3) ⧸ SO(3)_c` of nonzero functionals `c` are two-dimensional. In these
-coordinates the coadjoint action of `SO(3)` is the rotation of `ℝ³`, `Ad*_g ν_m = ν_(g m)`
-(`TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`).
+coordinates the coadjoint action of the Lie group `SO(3)` is the rotation of `ℝ³`,
+`Ad*_g ν_m = ν_(g m)` (`TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`), so the
+coadjoint stabilizer of `ν_m` is the group of rotations fixing `m`, and since rotations act
+transitively on the spheres about the origin, **the coadjoint orbit of `ν_m` is the sphere of
+radius `√(m ⬝ᵥ m)`** (`TauCeti.range_coadjointRepresentation_specialOrthogonalThreeDualEquiv`).
+These are the Lie group forms of the statements about the matrix representations in
+`TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit`.
 
 As for the special unitary group, matrices carry the `ℓ²` operator norm: the statements are made
 with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
@@ -63,8 +68,6 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
 
 * `TauCeti.specialOrthogonalLieAlgebraEquiv`: the Lie algebra of `SO(n)` is isomorphic to `so(n)` as
   a Lie algebra, by the differential of the inclusion at the identity.
-* `TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`: the adjoint action of `SO(n)`
-  on `so(n)` is `A ↦ g A gᵀ`.
 * `TauCeti.finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three`: the Lie algebra of `SO(3)` has
   dimension `3`.
 * `TauCeti.specialOrthogonalThreeDualEquiv`: the dual of the Lie algebra of `SO(3)` is `ℝ³`, the
@@ -76,13 +79,22 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   `m ≠ 0`, and all of it only for `m = 0`.
 * `TauCeti.finrank_quotientModelSpace_stabilizer_specialOrthogonalGroup`: the coadjoint orbit of a
   nonzero functional on the Lie algebra of `SO(3)` is two-dimensional.
-* `TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`: the coadjoint action of
-  `SO(3)` is the rotation of `ℝ³`, `Ad*_g ν_m = ν_(g m)`.
+* `TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`,
+  `TauCeti.coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv`: the adjoint action of
+  `SO(n)` is conjugation, and its coadjoint action is the dual of conjugation.
+* `TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`,
+  `TauCeti.mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff`: the
+  coadjoint action of `SO(3)` is the rotation of `ℝ³`, and the stabilizer of `ν_m` fixes `m`.
+* `TauCeti.specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff`,
+  `TauCeti.range_coadjointRepresentation_specialOrthogonalThreeDualEquiv`: the coadjoint orbits of
+  `SO(3)` are the spheres about the origin.
 
 ## References
 
 * B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, 2nd ed., Springer GTM 222 (2015),
   Sections 3.3 and 3.4 (the Lie algebras of the matrix Lie groups `O(n)` and `SO(n)`).
+* J. E. Marsden and T. S. Ratiu, *Introduction to Mechanics and Symmetry*, second edition, Texts
+  in Applied Mathematics 17, Springer, 1999, Section 14.2 (the coadjoint orbits of `SO(3)`).
 -/
 
 public section
@@ -258,10 +270,12 @@ theorem coe_specialOrthogonalLieAlgebraEquiv_apply
     LieEquiv.toLinearEquiv_ofBijective, LinearEquiv.ofBijective_apply,
     coe_specialOrthogonalLieAlgebraMap_apply]
 
-/-- **The adjoint action of `SO(n)` is conjugation of skew-symmetric matrices.** Through the
-identification of the Lie algebra of `SO(n)` with `so(n)`, the adjoint action `Ad_g` of the Lie
-group is the algebraic adjoint action `A ↦ g A gᵀ`
-(`TauCeti.specialOrthogonalAdjointRepresentation`). -/
+/-! ### The adjoint and coadjoint actions of `SO(n)` -/
+
+/-- **The adjoint action of the special orthogonal group is conjugation.** Under the isomorphism
+`TauCeti.specialOrthogonalLieAlgebraEquiv` of the Lie algebra of `SO(n)` with `so(n)`, the adjoint
+action `Ad_g` of the Lie group `SO(n)` becomes `A ↦ g A g⁻¹ = g A gᵀ`, the representation
+`TauCeti.specialOrthogonalAdjointRepresentation`. -/
 theorem specialOrthogonalLieAlgebraEquiv_adjointRepresentation
     (g : Matrix.specialOrthogonalGroup n ℝ)
     (ξ : GroupLieAlgebra (Matrix.specialUnitaryGroup.model n ℝ)
@@ -271,43 +285,37 @@ theorem specialOrthogonalLieAlgebraEquiv_adjointRepresentation
           (Matrix.specialOrthogonalGroup n ℝ) g ξ) =
       specialOrthogonalAdjointRepresentation n ℝ g (specialOrthogonalLieAlgebraEquiv n ξ) := by
   refine Subtype.ext ?_
+  -- Read both sides through the inclusion `φ` of `SO(n)` into the invertible matrices: `dφ`
+  -- intertwines the adjoint actions, and on the invertible matrices `Ad_g` is conjugation by `g`,
+  -- with `g⁻¹ = gᵀ` since `g` is orthogonal.
   rw [coe_specialOrthogonalAdjointRepresentation_apply, coe_specialOrthogonalLieAlgebraEquiv_apply,
-    coe_specialOrthogonalLieAlgebraEquiv_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, Lie.adjointRepresentation_apply,
-    Lie.adjointContinuousLinearMap_apply]
-  -- Conjugation by `g` on `SO(n)` is the restriction of the linear map `A ↦ g A gᵀ`.
-  let L : Matrix n n ℝ →L[ℝ] Matrix n n ℝ := (ContinuousLinearMap.mul ℝ (Matrix n n ℝ)
-    (g : Matrix n n ℝ)).comp ((ContinuousLinearMap.mul ℝ (Matrix n n ℝ)).flip
-      (g : Matrix n n ℝ)ᵀ)
-  have hconj : Subtype.val ∘ Lie.conjDiffeomorph
-      (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g = L ∘ Subtype.val := by
-    funext h
-    simp [L, mul_assoc, ← Matrix.coe_specialOrthogonalGroup_inv]
-  have hval : MDifferentiableAt (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
-      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1 :=
-    Matrix.specialUnitaryGroup.contMDiff_val.mdifferentiableAt (by simp)
-  have hc : Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g 1 = 1 := by
-    simp
-  have hval' : HasMFDerivAt (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
-      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ)
-      (Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g 1)
-      (mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
-        (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1) := by
-    rw [hc]
-    exact hval.hasMFDerivAt
-  -- The chain rule computes the derivative of `Subtype.val ∘ conj g = L ∘ Subtype.val` twice.
-  have hlhs := hval'.comp 1
-    ((Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g).mdifferentiable
-      one_ne_zero 1).hasMFDerivAt
-  rw [hconj] at hlhs
-  have heq := hlhs.mfderiv.symm.trans ((L.hasMFDerivAt (x := (1 : Matrix n n ℝ))).comp 1
-    hval.hasMFDerivAt).mfderiv
-  -- Both sides of `heq` applied to `ξ` unfold the compositions and the identity casts of tangent
-  -- spaces of the model space of matrices.
-  exact (congrArg (fun T ↦ T ξ) heq).trans (Matrix.mul_assoc (g : Matrix n n ℝ)
-    (mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
-      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1 ξ)
-    (g : Matrix n n ℝ)ᵀ).symm
+    coe_specialOrthogonalLieAlgebraEquiv_apply, ← coe_specialOrthogonalLieAlgebraMap_apply,
+    ← coe_specialOrthogonalLieAlgebraMap_apply, ← groupLieAlgebraMap_toUnitsSmoothHom,
+    ← groupLieAlgebraMap_toUnitsSmoothHom, Lie.adjointRepresentation_apply,
+    MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap, ← Lie.tangentAd_apply]
+  refine (Lie.tangentAd_units _ _).trans ?_
+  rw [← map_inv, ContMDiffMonoidMorphism.coe_toMonoidHom,
+    Matrix.specialUnitaryGroup.val_toUnitsSmoothHom_apply,
+    Matrix.specialUnitaryGroup.val_toUnitsSmoothHom_apply, ← Matrix.star_eq_inv,
+    Matrix.specialUnitaryGroup.coe_star, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_eq_transpose_of_trivial]
+
+/-- **The coadjoint action of the special orthogonal group is the dual of conjugation.** Reading a
+functional `ν` on `so(n)` on the Lie algebra of `SO(n)` through
+`TauCeti.specialOrthogonalLieAlgebraEquiv`, the coadjoint action of the Lie group `SO(n)` becomes
+the coadjoint representation `TauCeti.specialOrthogonalCoadjointRepresentation` of `SO(n)` on
+`so(n)*`. -/
+theorem coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv
+    (g : Matrix.specialOrthogonalGroup n ℝ) (ν : Module.Dual ℝ (LieAlgebra.Orthogonal.so n ℝ)) :
+    Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model n ℝ)
+        (Matrix.specialOrthogonalGroup n ℝ) g
+        (ν ∘ₗ (specialOrthogonalLieAlgebraEquiv n).toLinearEquiv.toLinearMap) =
+      specialOrthogonalCoadjointRepresentation n ℝ g ν ∘ₗ
+        (specialOrthogonalLieAlgebraEquiv n).toLinearEquiv.toLinearMap := by
+  ext ξ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    Lie.coadjointRepresentation_apply, specialOrthogonalCoadjointRepresentation_apply_apply]
+  rw [← Lie.adjointRepresentation_apply, specialOrthogonalLieAlgebraEquiv_adjointRepresentation]
 
 /-! ### The dual of the Lie algebra of `SO(3)` -/
 
@@ -338,6 +346,16 @@ theorem specialOrthogonalThreeDualEquiv_apply (m : Fin 3 → ℝ) (ξ : 𝔰𝔬
       m ⬝ᵥ (soThreeEquiv ℝ).symm (specialOrthogonalLieAlgebraEquiv (Fin 3) ξ) := by
   rw [specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
     soThreeDualEquiv_apply, LieEquiv.coe_toLinearEquiv]
+
+/-- The functional `ν_m` is the functional `m ⬝ᵥ ·` of `so(3)` (`TauCeti.soThreeDualEquiv`) read on
+the Lie algebra of `SO(3)` through `TauCeti.specialOrthogonalLieAlgebraEquiv`. -/
+theorem specialOrthogonalThreeDualEquiv_apply_eq_comp (m : Fin 3 → ℝ) :
+    specialOrthogonalThreeDualEquiv m =
+      soThreeDualEquiv ℝ m ∘ₗ
+        (specialOrthogonalLieAlgebraEquiv (Fin 3)).toLinearEquiv.toLinearMap :=
+  LinearMap.ext fun ξ ↦ by
+    rw [specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_coe]
 
 /-- **The coadjoint stabilizer of `ν_m` in the Lie algebra of `SO(3)`** is the preimage of the
 stabilizer of the functional `m ⬝ᵥ ·` of `so(3)`, the infinitesimal rotations about the axis `m`. -/
@@ -401,22 +419,53 @@ theorem finrank_quotientModelSpace_stabilizer_specialOrthogonalGroup {c : Module
   rw [finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three] at hT
   omega
 
-/-- **The coadjoint action of `SO(3)` is the rotation of `ℝ³`**: `Ad*_g ν_m = ν_(g m)`, where
-`Ad*` is the coadjoint representation of the Lie group `SO(3)` and `ν_m` is the functional of
-`TauCeti.specialOrthogonalThreeDualEquiv`. -/
+/-- **The coadjoint action of the Lie group `SO(3)` is the rotation of `ℝ³`**:
+`Ad*_g ν_m = ν_(g m)`. -/
 @[simp]
 theorem coadjointRepresentation_specialOrthogonalThreeDualEquiv
     (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (m : Fin 3 → ℝ) :
     Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
         (Matrix.specialOrthogonalGroup (Fin 3) ℝ) g (specialOrthogonalThreeDualEquiv m) =
       specialOrthogonalThreeDualEquiv ((g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m) := by
-  refine LinearMap.ext fun ξ ↦ ?_
-  rw [Lie.coadjointRepresentation_apply, ← Lie.adjointRepresentation_apply,
-    specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
-    LinearEquiv.trans_apply, LinearEquiv.dualMap_apply, LieEquiv.coe_toLinearEquiv,
-    specialOrthogonalLieAlgebraEquiv_adjointRepresentation,
-    ← specialOrthogonalCoadjointRepresentation_apply_apply,
+  rw [specialOrthogonalThreeDualEquiv_apply_eq_comp, specialOrthogonalThreeDualEquiv_apply_eq_comp,
+    coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv,
     specialOrthogonalCoadjointRepresentation_soThreeDualEquiv]
+
+/-- **The coadjoint stabilizer of `ν_m` in the Lie group `SO(3)` is the group of rotations fixing
+`m`.** -/
+theorem mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff
+    {g : Matrix.specialOrthogonalGroup (Fin 3) ℝ} {m : Fin 3 → ℝ} :
+    g ∈ (Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ)).stabilizer (specialOrthogonalThreeDualEquiv m) ↔
+      (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m = m := by
+  rw [Representation.mem_stabilizer, coadjointRepresentation_specialOrthogonalThreeDualEquiv,
+    specialOrthogonalThreeDualEquiv.injective.eq_iff]
+
+/-- **The coadjoint orbits of the Lie group `SO(3)` are the spheres about the origin**: `ν_p` lies
+in the coadjoint orbit of `ν_m` exactly when `p ⬝ᵥ p = m ⬝ᵥ m`. -/
+theorem specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff
+    {m p : Fin 3 → ℝ} :
+    specialOrthogonalThreeDualEquiv p ∈ Set.range (fun g ↦
+        Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+          (Matrix.specialOrthogonalGroup (Fin 3) ℝ) g (specialOrthogonalThreeDualEquiv m)) ↔
+      p ⬝ᵥ p = m ⬝ᵥ m := by
+  rw [← soThreeDualEquiv_mem_range_specialOrthogonalCoadjointRepresentation_iff]
+  simp only [Set.mem_range, coadjointRepresentation_specialOrthogonalThreeDualEquiv,
+    specialOrthogonalCoadjointRepresentation_soThreeDualEquiv,
+    specialOrthogonalThreeDualEquiv.injective.eq_iff, (soThreeDualEquiv ℝ).injective.eq_iff]
+
+/-- **The coadjoint orbit of the Lie group `SO(3)` through `ν_m` is the sphere of radius
+`√(m ⬝ᵥ m)`**, read in the dual of the Lie algebra of `SO(3)` through
+`TauCeti.specialOrthogonalThreeDualEquiv`. For `m = 0` it is the single point `0`. -/
+theorem range_coadjointRepresentation_specialOrthogonalThreeDualEquiv (m : Fin 3 → ℝ) :
+    Set.range (fun g ↦
+        Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+          (Matrix.specialOrthogonalGroup (Fin 3) ℝ) g (specialOrthogonalThreeDualEquiv m)) =
+      specialOrthogonalThreeDualEquiv '' {p | p ⬝ᵥ p = m ⬝ᵥ m} := by
+  ext ν
+  obtain ⟨p, rfl⟩ := specialOrthogonalThreeDualEquiv.surjective ν
+  rw [specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff,
+    specialOrthogonalThreeDualEquiv.injective.mem_set_image, Set.mem_ofPred_eq]
 
 end Three
 
