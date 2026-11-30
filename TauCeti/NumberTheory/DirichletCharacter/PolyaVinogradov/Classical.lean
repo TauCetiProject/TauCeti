@@ -39,10 +39,12 @@ applying Pomerance's cosecant-sum inequality `Real.sum_inv_sin_pi_mul_div_lt` yi
 both pointwise (`DirichletCharacter.polya_vinogradov_classical`) and for the maximal
 interval sum `χ.maxIntervalSum` (`DirichletCharacter.maxIntervalSum_lt_of_isPrimitive`). Combining
 this with the primitive reduction
-`DirichletCharacter.maxIntervalSum_le_pow_mul_maxIntervalSum_primitiveCharacter` extends the bound
-to every nonprincipal character modulo `q ≥ 1`. When `q ≥ 3` and `χ` is primitive (in particular
-for any nonprincipal character modulo a prime `p`), `(2 / π) * log (4 * q / π) ≤ log q` gives
-`‖S_χ(M, N)‖ < √q * log q`.
+`DirichletCharacter.maxIntervalSum_le_pow_mul_maxIntervalSum_primitiveCharacter` evaluates the
+primitive bound at the conductor `χ.conductor` and multiplies by `2 ^ ω r` (where
+`r = radical q / gcd (radical q) χ.conductor`, the product of primes dividing `q` that do not divide
+`χ.conductor`) to extend the bound to every nonprincipal character modulo `q ≥ 1`. When `q ≥ 3`
+and `χ` is primitive (in particular for any nonprincipal character modulo a prime `p`),
+`(2 / π) * log (4 * q / π) ≤ log q` gives `‖S_χ(M, N)‖ < √q * log q`.
 
 ## Main statements
 

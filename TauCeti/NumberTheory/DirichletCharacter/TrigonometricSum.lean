@@ -89,10 +89,10 @@ theorem gaussSum_stdAddChar_mulShift (χ : DirichletCharacter ℂ q) (n : ℤ) :
 private lemma sum_mul_sum_Ioc_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (f : ℤ → ZMod q → ℂ) :
     (∑ b : ZMod q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), f n b) =
       ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), f n (b : ZMod q) := by
+  rw [← add_sum_erase univ _ (mem_univ (0 : ZMod q)), χ⁻¹.map_zero' (by omega), zero_mul, zero_add]
   simpa only [ZMod.natCast_zmod_val] using
-    ZMod.sum_val_eq_sum_Ico_one (n := q)
+    ZMod.sum_val_erase_zero_eq_sum_Ico_one (n := q)
       (fun b ↦ χ⁻¹ (b : ZMod q) * ∑ n ∈ Ioc M (M + N), f n (b : ZMod q))
-      (by simp [χ⁻¹.map_zero' (by omega)])
 
 /-- **Gauss-sum expansion of a character interval sum:** for `χ` primitive modulo `q ≥ 2`, `M : ℤ`,
 and `N : ℕ`, `S_χ(M, N) = τ(χ⁻¹)⁻¹ * ∑_{1 ≤ b < q} χ⁻¹ b * ∑_{M < n ≤ M + N} e(b * n / q)`. -/

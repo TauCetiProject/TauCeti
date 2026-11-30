@@ -456,8 +456,8 @@ theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
       else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
   have hshift : ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ =
       ‖∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β)‖ := by
-    have hIcc : Finset.Icc 1 (B - A) = Finset.Ioc 0 (B - A) := by
-      rw [← Nat.zero_add 1, Finset.Icc_add_one_left_eq_Ioc]
+    have hIcc : Finset.Icc 1 (B - A) = Finset.Ioc 0 (B - A) :=
+      Finset.Icc_add_one_left_eq_Ioc 0 (B - A)
     have hlhs : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
         ∑ i ∈ Finset.range (B - A), expTwoPiI (((1 + i : ℕ) : ℝ) * β + A * β) := by
       rw [Finset.sum_Ioc_eq_sum_range]

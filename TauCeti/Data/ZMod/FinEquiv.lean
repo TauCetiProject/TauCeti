@@ -28,8 +28,6 @@ function of the least nonnegative representative is a sum or product over `range
   of the representatives over `range n`.
 * `ZMod.prod_val_erase_zero_eq_prod_Ico_one`, `ZMod.sum_val_erase_zero_eq_sum_Ico_one`:
   multiplying or summing a function of the representatives over the nonzero residues as `Ico 1 n`.
-* `ZMod.prod_val_eq_prod_Ico_one`, `ZMod.sum_val_eq_sum_Ico_one`: the same over all residues when
-  the value at `0` is `1` or `0`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
@@ -76,15 +74,6 @@ theorem prod_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (
     ∏ x : ZMod n, f x.val = ∏ i ∈ Finset.range n, f i := by
   rw [Finset.prod_range, ← (finEquiv n).symm.toEquiv.prod_comp]
   simp
-
-/-- **Multiplying over representatives when the zero term is one.** If `f 0 = 1`, multiplying
-`f x.val` over `x : ZMod n` equals the product of `f i` over `i ∈ Finset.Ico 1 n`. -/
-@[to_additive sum_val_eq_sum_Ico_one
-/-- **Summing over representatives when the zero term vanishes.** If `f 0 = 0`,
-summing `f x.val` over `x : ZMod n` equals the sum of `f i` over `i ∈ Finset.Ico 1 n`. -/]
-theorem prod_val_eq_prod_Ico_one {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (f : ℕ → M)
-    (hf0 : f 0 = 1) : ∏ x : ZMod n, f x.val = ∏ i ∈ Finset.Ico 1 n, f i := by
-  rw [prod_val_eq_prod_range, Finset.prod_range_eq_mul_Ico _ (NeZero.pos n), hf0, one_mul]
 
 /-- **Multiplying over the nonzero representatives.** For `n > 0`, a function of the least
 nonnegative representative multiplied over the nonzero residues modulo `n` is its product over

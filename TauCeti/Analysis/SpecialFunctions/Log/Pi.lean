@@ -29,8 +29,9 @@ theorem log_pi_pos : 0 < log π := log_pos (by linarith [two_le_pi])
 theorem two_div_pi_mul_log_four_mul_div_pi_le_log {x : ℝ} (hx : 2 ≤ x) :
     2 / π * log (4 * x / π) ≤ log x := by
   have hxpos : 0 < x := by linarith
+  have hmul : (4 * x / π : ℝ) = x * (4 / π) := by ring
   have hlog_eq : log (4 * x / π) = log x + log (4 / π) := by
-    rw [show (4 * x / π : ℝ) = x * (4 / π) by ring, log_mul hxpos.ne' (by positivity)]
+    rw [hmul, log_mul hxpos.ne' (by positivity)]
   have hlogx : 0.693 < log x :=
     ((by norm_num : (0.693 : ℝ) < 0.6931471803).trans log_two_gt_d9).trans_le
       (log_le_log (by norm_num) hx)
