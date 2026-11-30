@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
+public import TauCeti.Algebra.Group.Prod
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -502,9 +503,8 @@ variable [Monoid E] (φ : P × E →* MulAut Γ)
 on `Γ`, fixing the `P`-coordinate. The two factors commute, so this is an action by
 automorphisms. -/
 def secondFactorAction : E →* MulAut (Γ ⋊[φ.comp (inl P E)] P) where
-  toFun e := SemidirectProduct.congr (φ.comp (inr P E) e) (MulEquiv.refl P) fun p ↦ by
-    ext x
-    simpa [MulAut.mul_def] using DFunLike.congr_fun ((commute_inl_inr p e).map φ).symm.eq x
+  toFun e := SemidirectProduct.congr (φ.comp (inr P E) e) (MulEquiv.refl P) fun p ↦
+    (φ.commute_apply_mk_one_apply_one_mk p e).symm.eq
   map_one' := by
     ext x
     · simp [← Prod.one_eq_mk]
@@ -550,14 +550,7 @@ def prodActionMulEquiv :
   { SemidirectProduct.equivProd.trans <|
       (Equiv.prodCongr SemidirectProduct.equivProd (Equiv.refl E)).trans <|
         (Equiv.prodAssoc Γ P E).trans SemidirectProduct.equivProd.symm with
-    map_mul' x y := by
-      ext
-      · simp only [Equiv.toFun_as_coe, Equiv.trans_apply, SemidirectProduct.equivProd_apply,
-          Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.prodAssoc_apply,
-          SemidirectProduct.equivProd_symm_apply_left, SemidirectProduct.equivProd_symm_apply_right,
-          SemidirectProduct.mul_left, secondFactorAction_apply_left, comp_apply, inl_apply]
-        rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-      all_goals simp [Equiv.toFun_as_coe] }
+    map_mul' x y := by ext <;> simp }
 
 /-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate. -/
 @[simp]

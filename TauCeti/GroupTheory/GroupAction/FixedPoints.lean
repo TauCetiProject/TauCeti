@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Commute.Hom
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
+public import TauCeti.Algebra.Group.Prod
 
 /-!
 # The additive fixed points of a subgroup
@@ -593,8 +593,8 @@ theorem apply_coe_fixedSecondSubgroup (x : φ.fixedSecondSubgroup) (e : E) :
 def firstFactorActionOnFixed : P →* MulAut φ.fixedSecondSubgroup where
   toFun p := ((φ (p, 1)).subgroupMap φ.fixedSecondSubgroup).trans <| MulEquiv.subgroupCongr <| by
     rw [fixedSecondSubgroup_def]
-    exact (φ.comp (inr P E)).map_fixedPointsSubgroup_of_commute fun e ↦ by
-      simpa using (commute_inl_inr p e).map φ
+    exact (φ.comp (inr P E)).map_fixedPointsSubgroup_of_commute
+      (φ.commute_apply_mk_one_apply_one_mk p)
   map_one' := by
     ext x
     simp [← Prod.one_eq_mk]
