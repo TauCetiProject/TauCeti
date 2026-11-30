@@ -224,6 +224,23 @@ theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
   rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
     h.cauchyRiemannLinearization_eq]
 
+/-- The normalized linearization varies continuously at a point where the map, the
+structure near its image, and the direction have continuous first derivatives. -/
+theorem _root_.ContDiffAt.continuousAt_normalizedCauchyRiemannLinearization
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
+    (hu : ContDiffAt ℝ 1 u x) (hξ : ContDiffAt ℝ 1 ξ x)
+    (hJ : ContDiffAt ℝ 1 J (u x)) :
+    ContinuousAt (normalizedCauchyRiemannLinearization j J u ξ) x := by
+  have hJu := hJ.continuousAt.comp hu.continuousAt
+  have hdJu := (hJ.continuousAt_fderiv one_ne_zero).comp hu.continuousAt
+  have hdu := hu.continuousAt_fderiv one_ne_zero
+  have hdξ := hξ.continuousAt_fderiv one_ne_zero
+  have hL := ((hdξ.clm_comp (continuousAt_const (y := j))).sub (hJu.clm_comp hdξ)).sub
+    ((hdJu.clm_apply hξ.continuousAt).clm_comp hdu)
+  simpa +unfoldPartialApp only [normalizedCauchyRiemannLinearization, cauchyRiemannLinearization,
+    Function.comp_apply, Pi.sub_apply] using
+    (continuousAt_const (y := (2⁻¹ : ℝ))).fun_smul (hJu.clm_comp hL)
+
 /-- The nonlinear defect is differentiable along jointly `C²` map families and differentiable
 endomorphism families. This is a derivative in the parameter normed space. -/
 theorem differentiableAt_cauchyRiemannOperator

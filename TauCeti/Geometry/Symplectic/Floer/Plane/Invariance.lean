@@ -10,10 +10,11 @@ import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
-# The index of a PSS plane does not depend on the almost complex structure or the map over the disc
+# The index of a PSS plane does not depend on the data over the disc
 
 Let `u` be a finite-energy solution of the Floer equation of the positive PSS plane for a
 period-one Hamiltonian `H` on a finite-dimensional symplectic inner product space `(V, ω)`, on the
@@ -29,9 +30,13 @@ also does not depend on the map over the disc: along any `C³` map `u'` equal to
 structures that are `C³`, and compatible over the disc, at the points of the segments between `u`
 and `u'`, the operator has the same index
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pssPlane_map`); `u'` need not
-solve the Floer equation over the disc. So the index of a PSS plane may be computed for any
-convenient structure and any convenient map over the disc, one step toward expressing it through
-the asymptotic data of the plane.
+solve the Floer equation over the disc. Nor does it depend on the Hamiltonian perturbation over
+the disc: for any perturbation `(K_s, K_t)` equal to that of the PSS plane on the end and `C²` along
+`u`, the operator of `(J, K_s, K_t)` is Fredholm with the same index
+(`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation`, in the namespace
+`TauCeti.SymplecticForm`). So the index of a PSS plane may be computed for any convenient
+structure, map and perturbation over the disc, one step toward expressing it through the
+asymptotic data of the plane.
 
 This is the PSS-plane counterpart of the invariance under the data for the pair of pants
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`), and the proof
@@ -50,6 +55,12 @@ the path is the segment of maps `u + μ (u' - u)`, `0 ≤ μ ≤ 1`: every membe
 end, where it inherits the Floer equation and the finite energy of `u`, so its operator is
 Fredholm, and the coefficient fields are jointly continuous in `(μ, z)`
 (`TauCeti.SymplecticForm.continuousAt_floerConformalJetCoeff_add_smul_sub`).
+
+The perturbation enters the operator only through its zeroth-order part, so changing it over the
+compact disc is a compact perturbation of the operator, which changes neither the Fredholm property
+nor the index (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_eqOn`,
+`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`). No path of perturbations
+is needed, and the new perturbation need not be of the form of a PSS plane over the disc.
 
 Every PSS plane is the positive plane for a rescaled Hamiltonian
 (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the statement covers the negative plane as
@@ -420,4 +431,79 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_map (ω : SymplecticF
     (hu'.of_le (by norm_num)) hu'E fun ν ↦ (hfam ν).2
   simpa only [projIcc_left, projIcc_right, zero_smul, add_zero, one_smul, add_sub_cancel] using
     hT.index_eq_of_preconnectedSpace (fun ν ↦ (hfam ν).1) 1 0
+
+/-- **The index of a PSS plane does not depend on the Hamiltonian perturbation over the disc.**
+Let `u` be a `C³` solution of the Floer equation of the positive PSS plane for `H` on the end
+`‖w‖ > r`, with finite energy there and nondegenerate asymptotics, for structures `J` as in
+`isFredholm_floerConformalSobolevOperator_of_finite_energy_positive`. Let `(K_s, K_t)` be any
+Hamiltonian perturbation of the plane equal to that of the positive PSS plane on the end and `C²`
+along `u`. Then the realization `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` of the linearized Floer operator
+of `(J, K_s, K_t)` is Fredholm, with the same index as that of the PSS plane. The map `u` need not
+solve the Floer equation of `(K_s, K_t)` over the disc. -/
+theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) {K : Set V}
+    (hK : IsCompact K) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 2 fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    (hu : ContDiff ℝ 3 u)
+    (hc : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r → ω.Compatible (J z (u z)))
+    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K)
+    (hF : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in {z | r < ‖Complex.equivRealProdCLM.symm z‖},
+      ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z) ≠ ⊤)
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hKsr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      Ks z = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (hKtr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      Kt z = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) :
+    (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
+    (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u).index := by
+  have hD := ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH hHs hL hK hJq
+    hJqper hJqK hJ hJr hu hc huK hF hE hnd
+  have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH
+    (hHs.of_le (by norm_num)) hL hK hJq hJqper (fun t y hy ↦ (hJqK t y hy).tames)
+    (fun z ↦ (hJ z).of_le (by norm_num)) hJr (hu.of_le (by norm_num)) hu.contDiffOn huK hF hE hnd
+  -- The two perturbations agree off the compact disc `‖w‖ ≤ r`.
+  have hdisc := isCompact_setOf_norm_equivRealProdCLM_symm_le r
+  have hKs' : EqOn (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) Ks
+      (univ \ {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ r}) :=
+    fun z hz ↦ (hKsr z (not_le.1 hz.2)).symm
+  have hKt' : EqOn
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) Kt
+      (univ \ {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ r}) :=
+    fun z hz ↦ (hKtr z (not_le.1 hz.2)).symm
+  have hM' := ω.memLp_floerConformalJetCoeff_of_eqOn MeasurableSet.univ hM
+    (ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
+      (fun z _ ↦ (hJ z).of_le (by norm_num)) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
+      (hu.of_le (by norm_num)).contDiffOn) hdisc (subset_univ _) hKs' hKt'
+  exact ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_eqOn isWeight_cylindricalWeight hM hM'
+      hdisc (subset_univ _) hKs' hKt').2 hD,
+    ω.index_floerConformalSobolevOperator_eq_of_eqOn isWeight_cylindricalWeight hM hM' hdisc
+      (subset_univ _) hKs' hKt' hD⟩
+
 end TauCeti.SymplecticForm
