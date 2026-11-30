@@ -28,6 +28,7 @@ These facts transfer power-law tail constants between proportional or translated
 On a seminormed group, as `‖s‖ → ∞`:
 
 * `exp (c * ‖s‖ ^ a)` is `O(exp ‖s‖ ^ b)` whenever `a < b`, for every real `c`;
+* `Real.isLittleO_pow_exp_rpow_atTop` shows that `x ^ n = o(exp (x ^ b))` as `x → +∞` for `0 < b`;
 * every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` whenever `0 < b`, and `o(exp (c ‖s‖))` whenever
   `0 < c`, so a polynomial weight turns `O(exp (-c ‖s‖))` decay into `O(exp (-a ‖s‖))` decay for
   every `a < c`;
@@ -160,6 +161,19 @@ theorem Filter.Tendsto.rpow_mul_comp_add {f : ℝ → ℝ} {α C : ℝ}
   field_simp [(Real.rpow_pos_of_pos hx' α).ne']
 
 open Asymptotics Bornology
+
+namespace Real
+
+/-- As `x → +∞`, every natural power `x ^ n` is little-o of `exp (x ^ b)` for `0 < b`.
+This follows from `isLittleO_rpow_exp_atTop` by substituting `x ^ b`. -/
+theorem isLittleO_pow_exp_rpow_atTop (n : ℕ) {b : ℝ} (hb : 0 < b) :
+    (fun x : ℝ ↦ x ^ n) =o[atTop] (fun x ↦ exp (x ^ b)) := by
+  refine ((isLittleO_rpow_exp_atTop (n / b)).comp_tendsto
+    (tendsto_rpow_atTop hb)).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+  rw [Function.comp_apply, ← rpow_mul hx, mul_div_cancel₀ _ hb.ne', rpow_natCast]
+
+end Real
 
 namespace TauCeti
 
@@ -310,13 +324,8 @@ theorem isBigO_exp_mul_norm_rpow (c : ℝ) {a b : ℝ} (hab : a < b) :
 
 /-- For `b > 0`, every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` as `‖s‖ → ∞`. -/
 theorem isBigO_norm_pow_exp_norm_rpow (n : ℕ) {b : ℝ} (hb : 0 < b) :
-    (fun s : E ↦ ‖s‖ ^ n) =O[cobounded E] fun s ↦ Real.exp (‖s‖ ^ b) := by
-  have h : (fun x : ℝ ↦ x ^ n) =O[atTop] fun x ↦ Real.exp (x ^ b) := by
-    refine ((isLittleO_rpow_exp_atTop (n / b)).comp_tendsto
-      (tendsto_rpow_atTop hb)).isBigO.congr' ?_ .rfl
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    rw [Function.comp_apply, ← Real.rpow_mul hx, mul_div_cancel₀ _ hb.ne', Real.rpow_natCast]
-  exact h.comp_tendsto tendsto_norm_cobounded_atTop
+    (fun s : E ↦ ‖s‖ ^ n) =O[cobounded E] fun s ↦ Real.exp (‖s‖ ^ b) :=
+  (Real.isLittleO_pow_exp_rpow_atTop n hb).isBigO.comp_tendsto tendsto_norm_cobounded_atTop
 
 /-- For `c > 0`, every power `‖s‖ ^ n` is `o(exp (c ‖s‖))` as `‖s‖ → ∞`. -/
 theorem isLittleO_norm_pow_exp_mul_norm (n : ℕ) {c : ℝ} (hc : 0 < c) :

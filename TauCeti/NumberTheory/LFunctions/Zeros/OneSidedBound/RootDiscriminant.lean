@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscriminant
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
@@ -22,7 +22,7 @@ discriminant of `K` is at most `√d` (`TauCeti.NumberField.rootDiscr_le_sqrt_ab
 bounds needed when comparing the scale of an auxiliary prime level to the weights and principal
 level. Stating them for every model of `K` lets them apply to `ℚ(√-d)` realized inside `ℂ` as
 well as to `QuadraticAlgebra`. The uniform cutoff `eventually_rootDiscr_mem_Icc_cutoff` uses
-`isLittleO_rpow_exp_atTop` to place the root discriminant below the auxiliary scale.
+`Real.isLittleO_pow_exp_rpow_atTop` to place the root discriminant below the auxiliary scale.
 
 The latter estimate is `New.rootDiscr_mem_Icc` in lsernau/grh-lean,
 `New/Reduction/Data/AdmissibleData.lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
@@ -84,14 +84,11 @@ theorem eventually_rootDiscr_mem_Icc_cutoff {ε : ℝ} (hε : 0 < ε) :
       P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
       exp ((x : ℝ) ^ ε) ≤ b → rootDiscr E ∈ Set.Icc 1 (b : ℝ) := by
   let k : ℕ := 33 * (P.q₀ * P.d)
-  have htop := (tendsto_rpow_atTop hε).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have hdecay := (isLittleO_rpow_exp_atTop ((k : ℝ) / ε)).eventuallyLE
-  filter_upwards [htop.eventually hdecay] with x hx s b K E _ _ _ _ _ _ hK hs hb
-  have hxn : 0 ≤ (x : ℝ) := Nat.cast_nonneg x
-  have hexponent : ε * ((k : ℝ) / ε) = k := by field_simp
+  have hdecay := ((isLittleO_pow_exp_rpow_atTop k hε).comp_tendsto
+    (tendsto_natCast_atTop_atTop (R := ℝ))).eventuallyLE
+  filter_upwards [hdecay] with x hx s b K E _ _ _ _ _ _ hK hs hb
   have hle : (x : ℝ) ^ k ≤ exp ((x : ℝ) ^ ε) := by
-    simpa only [Function.comp_apply, ← rpow_mul hxn, hexponent, rpow_natCast,
-      Real.norm_of_nonneg (pow_nonneg hxn k),
+    simpa only [Function.comp_apply, Real.norm_of_nonneg (by positivity : 0 ≤ (x : ℝ) ^ k),
       Real.norm_of_nonneg (exp_pos _).le] using hx
   have hs' : (P.q₁ s : ℝ) * P.d ≤ (x : ℝ) ^ k := by
     have hq₂ : 0 < P.q₂ s := by

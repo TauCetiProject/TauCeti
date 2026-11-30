@@ -135,10 +135,10 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
 
 namespace Parameters
 
-/-- Construct both auxiliary primes and the level prime on the same tower, for the sparse
-labels and cutoffs already chosen. `Nat.Prime.exists_mul_ringOfIntegersComplexConj_eq`
-gives a norm witness for the prime supplied in the window of width `(x : ℝ) ^ (ε / 6)`.
-The width bound allows widening only for `AdmissibleData.log_N_mem`. -/
+/-- For the chosen sparse labels and cutoffs, choose two auxiliary primes and a level prime `N`
+with norm witnesses in the quadratic base and the tower's CM field, respectively. Then `log N`
+lies in the window starting at `ThetaLift.logLevelMin` of width `(x : ℝ) ^ (ε / 6)`, and this
+width is at most `√(log b)`. -/
 private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x : ℕ in atTop, ∀ (s m x₁ b : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
       P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → x ≤ x₁ →
