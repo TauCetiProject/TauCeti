@@ -272,7 +272,7 @@ private theorem summable_perronCutoffWeight (m : ℕ) (A : ℝ) :
 private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
     (hA : 1 ≤ A) (hlogA : Real.log (2 * (m + 1)) ≤ A) :
     ∑' n, perronCutoffWeight m A n ≤ 10 * A ^ 2 := by
-  let s := Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ)
+  set s := Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ) with hsdef
   have hs (n : ℕ) (hn : n ∈ s) : m - n + (n - (m + 1)) ≤ 2 * (m + 1) := by
     have hnear := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp hn).1).2
     omega
@@ -281,16 +281,19 @@ private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
     refine (harmonic_le_one_add_log _).trans ?_
     push_cast
     linarith
-  simp only [perronCutoffWeight]
-  rw [Summable.tsum_add
-    (summable_of_ne_finset_zero (s := {m, m + 1}) (fun n hn ↦ ite_eq_right hn))
-    (summable_of_ne_finset_zero (s := s) (fun n hn ↦ ite_eq_right hn))]
-  rw [tsum_eq_sum (s := {m, m + 1}) (fun n hn ↦ by simp [hn]),
-    tsum_eq_sum (s := s) (fun n hn ↦ ite_eq_right hn)]
-  rw [Finset.sum_congr rfl (fun n hn ↦ ite_eq_left hn),
-    Finset.sum_congr (s₁ := s) rfl (fun n hn ↦ ite_eq_left hn)]
-  simp only [← Finset.mul_sum]
-  rw [Finset.sum_insert (by simp), Finset.sum_singleton]
+  have hweights : (∑' n, perronCutoffWeight m A n) =
+      6 * A + A * ∑ n ∈ s, ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹ := by
+    have hzero (n : ℕ) (hn : n ∉ ({m, m + 1} : Finset ℕ) ∪ s) :
+        perronCutoffWeight m A n = 0 := by
+      simp only [Finset.mem_union, not_or] at hn
+      simp [perronCutoffWeight, ← hsdef, hn.1, hn.2]
+    rw [tsum_eq_sum hzero]
+    have hne : m ≠ m + 1 := by omega
+    simp only [perronCutoffWeight, ← hsdef, Finset.sum_add_distrib, Finset.sum_ite_mem,
+      Finset.union_inter_cancel_left, Finset.union_inter_cancel_right, Finset.sum_const,
+      Finset.card_pair hne, two_nsmul, ← Finset.mul_sum]
+    ring
+  rw [hweights]
   have hA₀ : 0 ≤ A := zero_le_one.trans hA
   have hB := mul_le_mul_of_nonneg_left (hb.trans (mul_le_mul_of_nonneg_left hH (by norm_num))) hA₀
   nlinarith only [hB, mul_nonneg hA₀ (sub_nonneg.mpr hA)]

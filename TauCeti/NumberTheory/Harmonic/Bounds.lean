@@ -136,10 +136,10 @@ on each side. Points in the interval contribute zero. -/
 theorem sum_inv_tsub_add_tsub_le_two_mul_harmonic (s : Finset ℕ) {a b N : ℕ} (hab : a ≤ b)
     (hs : ∀ n ∈ s, (a - n) + (n - b) ≤ N) :
     (∑ n ∈ s, ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹) ≤ 2 * (harmonic N : ℝ) := by
-  let w (n : ℕ) : ℝ := ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹
-  change ∑ n ∈ s, w n ≤ _
   rw [← sum_filter_add_sum_filter_not s (· < a)]
-  have hright : (∑ n ∈ s.filter (fun n ↦ ¬ n < a), w n) = ∑ n ∈ s.filter (b < ·), w n := by
+  have hright :
+      (∑ n ∈ s.filter (fun n ↦ ¬ n < a), ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹) =
+        ∑ n ∈ s.filter (b < ·), ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹ := by
     symm
     apply sum_subset
     · intro n hn
@@ -148,7 +148,7 @@ theorem sum_inv_tsub_add_tsub_le_two_mul_harmonic (s : Finset ℕ) {a b N : ℕ}
     · intro n hn hnb
       obtain ⟨hns, hn⟩ := mem_filter.mp hn
       have hbn : n ≤ b := by simpa [hns] using hnb
-      simp [w, Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn), Nat.sub_eq_zero_of_le hbn]
+      simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn), Nat.sub_eq_zero_of_le hbn]
   rw [hright, harmonic_eq_sum_Icc, Rat.cast_sum, two_mul]
   push_cast
   refine add_le_add (sum_le_sum_of_injOn (a - ·) ?_ ?_ ?_ (fun _ _ _ ↦ by positivity))
@@ -164,7 +164,7 @@ theorem sum_inv_tsub_add_tsub_le_two_mul_harmonic (s : Finset ℕ) {a b N : ℕ}
     exact mem_Icc.mpr (by omega)
   · intro n hn
     have hnb : n ≤ b := (mem_filter.mp hn).2.le.trans hab
-    simp [w, Nat.sub_eq_zero_of_le hnb]
+    simp [Nat.sub_eq_zero_of_le hnb]
   · intro i hi j hj heq
     simp only [mem_coe, mem_filter] at hi hj
     dsimp at heq
@@ -176,6 +176,6 @@ theorem sum_inv_tsub_add_tsub_le_two_mul_harmonic (s : Finset ℕ) {a b N : ℕ}
     exact mem_Icc.mpr (by omega)
   · intro n hn
     have han : a ≤ n := hab.trans (mem_filter.mp hn).2.le
-    simp [w, Nat.sub_eq_zero_of_le han]
+    simp [Nat.sub_eq_zero_of_le han]
 
 end Finset
