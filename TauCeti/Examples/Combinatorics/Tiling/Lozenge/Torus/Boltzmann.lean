@@ -16,7 +16,7 @@ import Mathlib.Tactic.NormNum
   Boltzmann measure gives the tiling by lozenges of type `k + 1` the mass `t_k / (t₁ + t₂ + t₃)`
   (`torusBoltzmannMeasure_one_one_singleton`), and for positive weights it is a
   translation-invariant probability measure; at unit weights each of the three tilings has mass
-  `1/3`.
+  `1/3`, and on every torus the unit-weight measure is translation-invariant.
 -/
 
 public section
@@ -65,9 +65,13 @@ example (t : Fin 3 → ℝ) (ht : ∀ k, 0 < t k) :
 
 /-- At unit weights each of the three `1 × 1` torus tilings has mass `1/3`. -/
 example (k : Fin 3) :
-    torusBoltzmannMeasure 1 1 (fun e => (fun _ : Fin 3 => (1 : ℝ)) e.k) {frozen k} =
-      ENNReal.ofReal (1 / 3) := by
+    torusBoltzmannMeasure 1 1 (fun _ => 1) {frozen k} = ENNReal.ofReal (1 / 3) := by
   rw [torusBoltzmannMeasure_one_one_singleton (fun _ => 1)]
   norm_num
+
+/-- At unit weights the torus Boltzmann measure is translation-invariant. -/
+example (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] :
+    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (torusBoltzmannMeasure n₁ n₂ fun _ => 1) :=
+  vaddInvariantMeasure_torusBoltzmannMeasure (fun _ => 1) fun _ => rfl
 
 end TauCeti.Examples.TorusBoltzmannChecks

@@ -40,7 +40,8 @@ the Boltzmann measure are invariant under all of `ℤ²`.
   torus tiling, and the measure is carried by torus tilings.
 * `TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`: for nonnegative weights with positive
   partition function it is a probability measure.
-* `TauCeti.instVAddInvariantMeasureTorusBoltzmannMeasure`: for type weights it is invariant under
+* `TauCeti.vaddInvariantMeasure_torusBoltzmannMeasure`,
+  `TauCeti.instVAddInvariantMeasureTorusBoltzmannMeasure`: for type weights it is invariant under
   all of `ℤ²`.
 
 ## References
@@ -188,10 +189,12 @@ theorem isProbabilityMeasure_torusBoltzmannMeasure {w : TriEdge → ℝ} (hw : �
   exact isProbabilityMeasure_finiteBoltzmannMeasure _
     (fun ω _ => torusTilingWeight_nonneg hw ω) hZ
 
-/-- **For type weights the torus Boltzmann measure is invariant under all of `ℤ²`.** -/
-instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
-    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool)
-      (torusBoltzmannMeasure n₁ n₂ fun e => t e.k) := by
+/-- **For type weights the torus Boltzmann measure is invariant under all of `ℤ²`**: this holds
+for every weight `w` with `w e = t e.k` for all edges `e`, such as the unit weight `fun _ => 1`. -/
+theorem vaddInvariantMeasure_torusBoltzmannMeasure {w : TriEdge → ℝ} (t : Fin 3 → ℝ)
+    (hw : ∀ e, w e = t e.k) :
+    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (torusBoltzmannMeasure n₁ n₂ w) := by
+  obtain rfl : w = fun e => t e.k := funext hw
   refine ⟨fun v A _ => ?_⟩
   rw [torusBoltzmannMeasure_apply, torusBoltzmannMeasure_apply]
   refine Finset.sum_nbij' (v +ᵥ ·) (-v +ᵥ ·) (fun ω hω => ?_) (fun ω hω => ?_)
@@ -204,5 +207,12 @@ instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
     · rw [Set.indicator_of_mem (Set.mem_preimage.2 hA), Set.indicator_of_mem hA,
         torusTilingWeight_vadd hω']
     · rw [Set.indicator_of_notMem (mt Set.mem_preimage.1 hA), Set.indicator_of_notMem hA]
+
+/-- The torus Boltzmann measure for a weight written as a type weight `fun e => t e.k` is invariant
+under all of `ℤ²`; see `TauCeti.vaddInvariantMeasure_torusBoltzmannMeasure` for other weights. -/
+instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
+    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool)
+      (torusBoltzmannMeasure n₁ n₂ fun e => t e.k) :=
+  vaddInvariantMeasure_torusBoltzmannMeasure t fun _ => rfl
 
 end TauCeti
