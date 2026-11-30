@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
-import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # The index of a PSS plane does not depend on the data over the disc
@@ -296,71 +296,6 @@ private theorem isFredholm_and_memLp_of_eventuallyEq_end (ω : SymplecticForm V)
       hJq hJqper (fun t y hy ↦ (hJqK t y hy).tames) (fun z ↦ (hJ z).of_le (by norm_num)) hJr
       (hv.of_le (by norm_num)) hv.contDiffOn hvK hvF hvE hnd⟩
 
-/-- The maps `u + c(ν) (u' - u)`, reparametrized by `c = projIcc 0 1`, take their values on the
-segments between `u` and `u'`. -/
-private theorem add_projIcc_smul_sub_mem_segment {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (u u' : ℝ × ℝ → E) (ν : ℝ) (z : ℝ × ℝ) :
-    (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u)) z ∈ segment ℝ (u z) (u' z) := by
-  rw [segment_eq_image']
-  exact ⟨_, (projIcc 0 1 zero_le_one ν).prop, rfl⟩
-
-/-- Along the segment of maps `u + c(ν) (u' - u)` from `u` to a map `u'` equal to `u` on the end
-`‖w‖ > r`, reparametrized by `c = projIcc 0 1`, the realizations of the linearized Floer operators
-of the plane depend continuously on `ν` in operator norm, when `J` is `C¹` at the points of the
-segments between `u` and `u'` and the coefficient fields on conformal jets are essentially
-bounded. -/
-private theorem continuous_floerConformalSobolevOperator_projIcc (ω : SymplecticForm V)
-    {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ} {u u' : ℝ × ℝ → V}
-    (hJ : ∀ z, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1
-      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, y))
-    (hu : ContDiff ℝ 1 u) (hu' : ContDiff ℝ 1 u')
-    (hu'r : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u' =ᶠ[𝓝 z] u)
-    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞ (volume.restrict univ)) :
-    Continuous fun ν : ℝ ↦ ω.floerConformalSobolevOperator univ cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u)) := by
-  set c : ℝ → ℝ := fun ν ↦ (projIcc 0 1 zero_le_one ν : ℝ)
-  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun ν ↦
-    ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (u + c ν • (u' - u))
-  have hKs (c' : ℂ) (p : (ℝ × ℝ) × V) : ContDiffAt ℝ 2
-      (uncurry fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x c') p :=
-    (contDiff_uncurry_perturbation (p := positive) hH hHs c').contDiffAt
-  -- The coefficient fields are jointly continuous in the parameter and the domain point.
-  have hjoint (ν : ℝ) (z : ℝ × ℝ) : ContinuousAt (uncurry M) (ν, z) :=
-    ContinuousAt.comp (f := fun x : ℝ × (ℝ × ℝ) ↦ (c x.1, x.2)) (x := (ν, z))
-      (ω.continuousAt_floerConformalJetCoeff_add_smul_sub (u := u) (u' := u') (lam := c ν) (z := z)
-        (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (hJ z _ (add_projIcc_smul_sub_mem_segment u u' ν z))
-        (hKs 1 _) (hKs Complex.I _) hu.contDiffAt hu'.contDiffAt
-        continuous_cylindricalWeight.continuousAt (isWeight_cylindricalWeight.pos _ (mem_univ z)))
-      (((continuous_subtypeVal.comp continuous_projIcc).continuousAt.comp
-        continuousAt_fst).prodMk continuousAt_snd)
-  -- Off the compact disc `‖w‖ ≤ r` they do not depend on the parameter.
-  have hoff (ν ν' : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
-      M ν' z = M ν z := by
-    have hvE (ν : ℝ) : u + c ν • (u' - u) =ᶠ[𝓝 z] u :=
-      (hu'r z hz).mono fun w hw ↦ by simp [hw]
-    exact (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν')).trans
-      (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν)).symm
-  rw [← continuousOn_univ]
-  simp only [floerConformalSobolevOperator_def]
-  exact (continuousOn_jetOperator (fun ν _ ↦ hM ν) fun ν _ ↦
-    tendsto_nhdsWithin_of_tendsto_nhds (tendsto_eLpNorm_top_sub_of_continuousAt_of_eq
-      (μ := volume) (M := M) MeasurableSet.univ (isCompact_setOf_norm_equivRealProdCLM_symm_le r)
-      (.of_forall fun ν' ↦ (hM ν').aestronglyMeasurable) (fun z _ ↦ hjoint ν z)
-      (.of_forall fun ν' z _ hz ↦ hoff ν ν' z (not_le.1 hz)))).clm_comp continuousOn_const
-
 /-- **The index of a PSS plane does not depend on the map over the disc.** Let `H` be a `C⁴`
 Hamiltonian of period one in time, with globally Lipschitz suspended vector field, whose
 one-periodic orbits in a compact set `K` are nondegenerate. Let `u` be a `C³` map of the plane
@@ -417,7 +352,7 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_map (ω : SymplecticF
   -- The maps `u + c(ν) (u' - u)` of the segment, reparametrized by `c = projIcc 0 1` so that
   -- every member of the family lies on the segment. On the end they agree with `u`, so their
   -- operators are Fredholm.
-  have hseg := add_projIcc_smul_sub_mem_segment u u'
+  have hseg (ν : ℝ) (z : ℝ × ℝ) := add_projIcc_smul_sub_mem_segment (u z) (u' z) ν
   have hu'E (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) : u' =ᶠ[𝓝 z] u :=
     Filter.eventuallyEq_of_mem (hEo.mem_nhds hz) hu'r
   have hfam (ν : ℝ) := isFredholm_and_memLp_of_eventuallyEq_end ω hH hHs hL hK hJq hJqper hJqK
@@ -426,9 +361,17 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_map (ω : SymplecticF
     (fun z hz ↦ hc z hz _ (hseg ν z)) huK hF hE hnd
   -- The operators form a continuous path of Fredholm operators from `u` at `0` to `u'` at `1`,
   -- along which the index is constant.
-  have hT := continuous_floerConformalSobolevOperator_projIcc ω hH (hHs.of_le (by norm_num))
-    (fun z y hy ↦ (hJ z y hy).of_le (by norm_num)) (hu.of_le (by norm_num))
-    (hu'.of_le (by norm_num)) hu'E fun ν ↦ (hfam ν).2
+  have hKs (c' : ℂ) (p : (ℝ × ℝ) × V) : ContDiffAt ℝ 2
+      (uncurry fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x c') p :=
+    (contDiff_uncurry_perturbation (p := positive) hH (hHs.of_le (by norm_num)) c').contDiffAt
+  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub MeasurableSet.univ
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le r)
+    (fun z _ y hy ↦ (hJ z y hy).of_le (by norm_num)) (fun _ _ _ _ ↦ hKs 1 _)
+    (fun _ _ _ _ ↦ hKs Complex.I _) (fun _ _ ↦ (hu.of_le (by norm_num)).contDiffAt)
+    (fun _ _ ↦ (hu'.of_le (by norm_num)).contDiffAt)
+    (fun _ _ ↦ continuous_cylindricalWeight.continuousAt)
+    (fun z _ ↦ isWeight_cylindricalWeight.pos _ (mem_univ z))
+    (fun z _ hz ↦ hu'E z (not_le.1 hz)) fun ν ↦ (hfam ν).2
   simpa only [projIcc_left, projIcc_right, zero_smul, add_zero, one_smul, add_sub_cancel] using
     hT.index_eq_of_preconnectedSpace (fun ν ↦ (hfam ν).1) 1 0
 
