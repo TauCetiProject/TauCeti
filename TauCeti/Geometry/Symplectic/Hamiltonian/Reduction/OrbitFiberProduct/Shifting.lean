@@ -34,6 +34,13 @@ Unless stated otherwise, the declarations named below are in the namespace
 * `Ψ(x, o) = μ(x) - ι_O(o)` is a coadjoint-equivariant moment map of `σ ⊞ (-ω_KKS)` for the
   diagonal action of `G` on `M × O` (`prod_neg_coadjointOrbitForm`). Its zero level is the set
   of pairs with `μ(x) = ι_O(o)` (`mem_levelSubMulAction_prod_neg_coadjointOrbitForm`).
+* The opposite sign `Ψ⁺(x, o) = μ(x) + ι_O(o)` is a coadjoint-equivariant moment map of
+  `σ ⊞ ω_KKS` (`prod_coadjointOrbitForm`), whose zero level is the set of pairs with
+  `μ(x) = -ι_O(o)` (`mem_levelSubMulAction_prod_coadjointOrbitForm`): it reduces `M` at the orbit
+  of `-c`. For a commutative group, or any group with trivial coadjoint action, `O` is the point
+  `c`, and the two zero levels are `μ⁻¹(c) × O` and `μ⁻¹(-c) × O`
+  (`mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_isTrivial`,
+  `mem_levelSubMulAction_prod_coadjointOrbitForm_of_isTrivial`).
 * Zero is a regular value of `Ψ` (`forall_differential_surjective_prod_neg_coadjointOrbitForm`),
   and the coadjoint stabilizer `G_0`, which is all of `G`, acts freely on `Ψ⁻¹(0)`
   (`isCancelSMul_levelSubMulAction_prod_neg_coadjointOrbitForm`):
@@ -66,6 +73,11 @@ for every value `c`, whether or not it is fixed by the coadjoint action.
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `prod_neg_coadjointOrbitForm`: `Ψ` is a coadjoint-equivariant moment map on `M × O⁻`.
+* `prod_coadjointOrbitForm`, `mem_levelSubMulAction_prod_coadjointOrbitForm`: the moment map
+  `μ + ι_O` of the opposite sign on `M × O` and its zero level.
+* `mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_isTrivial`,
+  `mem_levelSubMulAction_prod_coadjointOrbitForm_of_isTrivial`: the two zero levels for a trivial
+  coadjoint action, as of a commutative group.
 * `forall_differential_surjective_prod_neg_coadjointOrbitForm`: zero is a regular value of `Ψ`.
 * `isCancelSMul_levelSubMulAction_prod_neg_coadjointOrbitForm`: `G_0` acts freely on `Ψ⁻¹(0)`.
 * `levelDiffeomorphOrbitFiberProduct`: the identity of points `j : Ψ⁻¹(0) ≃ W_O` is a
@@ -147,6 +159,50 @@ theorem forall_differential_surjective_prod_neg_coadjointOrbitForm
     (funext fun i ↦ by simp [← LinearMap.sub_apply, hp])
   rw [← (h.prod_neg_coadjointOrbitForm c).isRegularPoint_components_iff b]
   simpa only [LinearMap.sub_apply] using hreg₀
+
+include h in
+variable (c) in
+/-- **The moment map of the opposite sign.** For the diagonal action of `G` on `M × O`, the map
+`Ψ⁺(x, o) = μ(x) + ι_O(o)` is a coadjoint-equivariant moment map of `σ ⊞ ω_KKS`, with the
+Kirillov–Kostant–Souriau form not reversed. Its zero level is `{(x, o) | μ(x) = -ι_O(o)}`
+(`mem_levelSubMulAction_prod_coadjointOrbitForm`), so reducing it at zero reduces `M` at the
+orbit of `-c`, not of `c`. -/
+theorem prod_coadjointOrbitForm :
+    (σ.prod c.coadjointOrbitForm).IsEquivariantMomentMap
+      fun p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
+        μ p.1 + (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 :=
+  h.prod c.isEquivariantMomentMap_coadjointOrbitForm
+
+/-- **The zero level of the moment map of the opposite sign** consists of the pairs `(x, o)` of
+`M × O` with `μ(x) = -ι_O(o)`. -/
+theorem mem_levelSubMulAction_prod_coadjointOrbitForm
+    {p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c} :
+    p ∈ (h.prod_coadjointOrbitForm c).levelSubMulAction 0 ↔
+      μ p.1 = -(Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 := by
+  rw [mem_levelSubMulAction, add_eq_zero_iff_eq_neg]
+
+/-! When the coadjoint action is trivial, as for a commutative group
+(`TauCeti.Lie.isTrivial_coadjointRepresentation`), the coadjoint orbit `O` of `c` is the single
+point `c` (`Representation.orbitMap_eq_self`, `Representation.subsingleton_quotient_stabilizer`),
+so the shifting moment map is `Ψ(x, o) = μ(x) - c` and its zero level is `μ⁻¹(c) × O`, while the
+zero level of `Ψ⁺(x, o) = μ(x) + c` is `μ⁻¹(-c) × O`. -/
+
+/-- **The zero level of the shifting moment map for a trivial coadjoint action**, for instance of a
+commutative group, is `μ⁻¹(c) × O`, where the coadjoint orbit `O` of `c` is a point. -/
+theorem mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_isTrivial
+    [(Lie.coadjointRepresentation ℝ I G).IsTrivial]
+    {p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c} :
+    p ∈ (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 ↔ μ p.1 = c := by
+  rw [h.mem_levelSubMulAction_prod_neg_coadjointOrbitForm, Representation.orbitMap_eq_self]
+
+/-- **The zero level of the moment map of the opposite sign for a trivial coadjoint action**, for
+instance of a commutative group, is `μ⁻¹(-c) × O`, where the coadjoint orbit `O` of `c` is a
+point. -/
+theorem mem_levelSubMulAction_prod_coadjointOrbitForm_of_isTrivial
+    [(Lie.coadjointRepresentation ℝ I G).IsTrivial]
+    {p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c} :
+    p ∈ (h.prod_coadjointOrbitForm c).levelSubMulAction 0 ↔ μ p.1 = -c := by
+  rw [h.mem_levelSubMulAction_prod_coadjointOrbitForm, Representation.orbitMap_eq_self]
 
 end Level
 

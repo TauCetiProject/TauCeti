@@ -47,8 +47,10 @@ For a vector `v : V`, the **orbit map** `G ⧸ stabilizer ρ v → V`, `[g] ↦ 
 (`Representation.orbitMap`), is well defined because `ρ g v` depends only on the coset
 `g (stabilizer ρ v)`. It is equivariant for the action of `G` on the cosets by left multiplication
 (`Representation.orbitMap_smul`), injective (`Representation.orbitMap_injective`), and its range is
-the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). The coadjoint orbit
-`G ⧸ G_ν` of a Lie group, with the orbit map of the coadjoint representation, is the main instance.
+the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). In a trivial representation
+it is constant (`Representation.orbitMap_eq_self`) on a single coset
+(`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
+with the orbit map of the coadjoint representation, is the main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
 pointwise fixes `Submodule.span R s` (`Representation.biInf_stabilizer_span`), and pulling `ρ` back
@@ -377,6 +379,18 @@ theorem orbitMap_injective : Function.Injective (ρ.orbitMap v) := by
   rw [orbitMap_mk, orbitMap_mk] at hxy
   rw [map_mul, mul_apply_eq_comp, ← hxy, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
     map_one, one_apply_eq_self]
+
+/-- In a trivial representation the orbit map is constant: every coset is sent to `v`. -/
+@[simp]
+theorem orbitMap_eq_self [ρ.IsTrivial] (x : G ⧸ ρ.stabilizer v) : ρ.orbitMap v x = v := by
+  induction x using QuotientGroup.induction_on with
+  | H g => rw [orbitMap_mk, isTrivial_apply]
+
+/-- In a trivial representation the orbit of `v` is a point: its stabilizer is `⊤`, so there is
+only one coset. -/
+instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ ρ.stabilizer v) := by
+  rw [stabilizer_eq_top]
+  exact QuotientGroup.subsingleton_quotient_top
 
 /-- The range of the orbit map is the orbit `{ρ g v | g ∈ G}` of `v`. -/
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=
