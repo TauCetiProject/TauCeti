@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -18,6 +19,8 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 This file collects general results about `iteratedDeriv`:
 
 * `TauCeti.iteratedDeriv_iteratedDeriv`: iterated derivatives compose additively.
+* `TauCeti.iteratedDeriv_comp_mul_left`: unconditional rescaling rule for iterated derivatives of
+  `z ↦ f (c * z)`.
 * `TauCeti.iteratedDeriv_eqOn_of_derivative_tower`: in a finite sequence of functions linked by
   ordinary derivatives on an open set, the iterated derivatives of the initial function agree
   there with the later functions.
@@ -53,6 +56,20 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 theorem iteratedDeriv_iteratedDeriv (n k : ℕ) (f : 𝕜 → E) :
     iteratedDeriv n (iteratedDeriv k f) = iteratedDeriv (n + k) f := by
   simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
+
+/-- Iterated derivatives of a left-rescaled function `z ↦ f (c * z)`:
+`iteratedDeriv n (fun z ↦ f (c * z)) z = c ^ n • iteratedDeriv n f (c * z)`.
+This holds unconditionally for any `f : 𝕜 → E` over a nontrivially normed field `𝕜`. -/
+theorem iteratedDeriv_comp_mul_left (n : ℕ) (c : 𝕜) (f : 𝕜 → E) :
+    iteratedDeriv n (fun z ↦ f (c * z)) = fun z ↦ c ^ n • iteratedDeriv n f (c * z) := by
+  induction n with
+  | zero => simp [iteratedDeriv_zero]
+  | succ n ih =>
+    funext z
+    rw [iteratedDeriv_succ, ih,
+      show (fun w ↦ c ^ n • iteratedDeriv n f (c * w)) =
+        c ^ n • fun w ↦ iteratedDeriv n f (c * w) from rfl,
+      deriv_const_smul_field, deriv_comp_mul_left, smul_smul, ← pow_succ, iteratedDeriv_succ]
 
 /-- In a tower of functions whose first `n` members have the stated successive ordinary
 derivatives on an open set `U`, the `n`-th iterated derivative of the zeroth function agrees with
