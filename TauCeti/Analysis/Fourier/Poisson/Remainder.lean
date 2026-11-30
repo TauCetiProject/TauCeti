@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Fourier.Poisson.Lattice
 
 The deviation of a periodized Schwartz function from its mean is bounded uniformly in the
 translate by the absolute sum of the nonzero dual Fourier terms, divided by the covolume.
+At zero translate, a nonnegative real part on the dual lattice gives a nonnegative real
+part for the whole lattice sum.
 -/
 
 public section
@@ -44,5 +46,19 @@ theorem norm_tsum_lattice_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProduc
   rw [hpoisson, ← hsplit, hg₀, ← mul_sub]
   simpa [hnorm, Real.norm_of_nonneg hcovolume] using
     mul_le_mul_of_nonneg_left htail (inv_nonneg.mpr hcovolume)
+
+/-- If the Fourier transform has nonnegative real part at every dual lattice point, then the
+real part of the centered lattice sum is nonnegative. -/
+theorem tsum_lattice_re_nonneg_of_fourier_re_nonneg {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (f : 𝓢(E, ℂ)) (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    (hf : ∀ y : ZLattice.dual L, 0 ≤ (𝓕 (f : E → ℂ) y).re) :
+    0 ≤ (∑' x : L, f x).re := by
+  have hsum : Summable fun y : ZLattice.dual L ↦ 𝓕 (f : E → ℂ) y := by
+    simpa using ZLattice.summable_poisson_right L f 0
+  have hp := f.tsum_eq_tsum_dual_fourier L 0
+  simp only [zero_add, inner_zero_left, ofReal_zero, mul_zero, Complex.exp_zero, mul_one] at hp
+  rw [hp, ← ofReal_inv, re_ofReal_mul, re_tsum hsum]
+  exact mul_nonneg (inv_nonneg.mpr (ZLattice.covolume_pos L volume).le) (tsum_nonneg hf)
 
 end SchwartzMap
