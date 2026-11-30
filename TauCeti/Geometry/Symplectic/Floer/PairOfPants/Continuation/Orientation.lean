@@ -36,16 +36,18 @@ in the namespace `TauCeti.SymplecticForm`:
   depend continuously on the parameter `p`
   (`continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family`), which
   is the continuity that orientation transport along the path requires; on a complex inner product
-  space with `ω = Im ⟪·, ·⟫` and for `C³` outer Hamiltonians they are Fredholm by
+  space with `ω = Im ⟪·, ·⟫`, for `C³` outer Hamiltonians, one-periodic orbits `x_q` and
+  structures `t ↦ J_q(t, x_q(t))` of class `C²` along them, they are Fredholm by
   `isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation`;
 * orientation transport of the determinant lines of these operators along a path of neck positions
   and almost complex structures depends only on the data at the endpoints
-  (`detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr`), and transport around
-  a loop is trivial (`detLineOrientationTransport_pairOfPantsContinuationPerturbation_eq_map`);
+  (`detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_congr`), and
+  transport around a loop is trivial
+  (`detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_eq_map`);
 * the same holds along paths of neck positions, almost complex structures and maps
   `μ ↦ u + d(μ, ·)`, with `d` jointly `C³` and vanishing far out on the ends
-  (`detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_congr`,
-  `detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_eq_map`).
+  (`detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_fun_add_congr`,
+  `detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_fun_add_eq_map`).
 
 So the orientation of the determinant line at one neck position that transport assigns to an
 orientation at another does not depend on how the necks, the almost complex structures over the
@@ -195,17 +197,20 @@ and neck positions, with the data `(J_{i,μ}, TauCeti.Floer.pairOfPantsContinuat
 (L_i(μ)))`. Suppose that for `μ ∈ [[a, b]]` the neck positions are `C²` in `μ`, the structures are
 `C¹` jointly in the parameter, the domain point and the target point along the graph of `u`,
 compatible with `ω` along `u`, and equal to `J_q(t)` beyond the height `R_i` of every end, where
-`u` solves the Floer equation of the first path. Suppose the two paths have the same structures and
-neck positions at `μ = a` and at `μ = b`, and that their operators `D_u` are continuous in `μ` and
-Fredholm on `[[a, b]]`, as orientation transport requires; the continuity holds by
-`continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family` and, on a
-complex inner product space with `ω = Im ⟪·, ·⟫` and for `C³` outer Hamiltonians, the Fredholm
-property by `isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation`.
-Then transporting an orientation of the determinant line of `D_u` for the data at `a` to `b` along
-the first path, and along the second path, gives the same orientation of the determinant line of
-`D_u` for the data at `b`, once the determinant lines of the equal operators of the two paths at
-`a` and at `b` are identified by `LinearMap.detLineCongrOfEq`. -/
-theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
+`u` solves the Floer equation of each path. Suppose the two paths have the same structures and
+neck positions at `μ = a` and at `μ = b`, and that their operators `D_u` are Fredholm on
+`[[a, b]]`, as orientation transport requires; on a complex inner product space with
+`ω = Im ⟪·, ·⟫`, for `C³` outer Hamiltonians, one-periodic orbits `x_q` and structures
+`t ↦ J_q(t, x_q(t))` of class `C²`, this holds by
+`isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation`. The operators are
+continuous in `μ` by
+`continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family`, which
+supplies the continuity that orientation transport also requires. Then transporting an orientation
+of the determinant line of `D_u` for the data at `a` to `b` along the first path, and along the
+second path, gives the same orientation of the determinant line of `D_u` for the data at `b`, once
+the determinant lines of the equal operators of the two paths at `a` and at `b` are identified by
+`LinearMap.detLineCongrOfEq`. -/
+theorem detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_congr
     (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {C : Puncture → ℝ≥0}
@@ -241,6 +246,13 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H (L₁ μ) (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hF₂ : ∀ μ ∈ uIcc a b, ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₂ ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₂ (μ, z) (u z)) (ω.perturbedFDeriv
+        (fun z x ↦
+          pairOfPantsContinuationPerturbation G H (L₂ μ) (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦
+          pairOfPantsContinuationPerturbation G H (L₂ μ) (Complex.equivRealProdCLM.symm z) x
+            Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hux : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop
       (Icc 0 1))
     (hδ : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
@@ -248,13 +260,6 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
         (s, t)) 0 atTop (Icc 0 1))
     (hJa : ∀ w, J₁ (a, w) = J₂ (a, w)) (hLa : L₁ a = L₂ a) (hJb : ∀ w, J₁ (b, w) = J₂ (b, w))
     (hLb : L₁ b = L₂ b)
-    (hT₁ : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z y ↦ (J₁ (μ, z) y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L₁ μ) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L₁ μ) (Complex.equivRealProdCLM.symm z) x
-          Complex.I) u) (uIcc a b))
     (hFr₁ : ∀ μ ∈ uIcc a b, (ω.floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J₁ (μ, z) y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦
@@ -262,13 +267,6 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
       (fun z x ↦
         pairOfPantsContinuationPerturbation G H (L₁ μ) (Complex.equivRealProdCLM.symm z) x
           Complex.I) u).IsFredholm)
-    (hT₂ : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z y ↦ (J₂ (μ, z) y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L₂ μ) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L₂ μ) (Complex.equivRealProdCLM.symm z) x
-          Complex.I) u) (uIcc a b))
     (hFr₂ : ∀ μ ∈ uIcc a b, (ω.floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J₂ (μ, z) y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦
@@ -276,10 +274,17 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
       (fun z x ↦
         pairOfPantsContinuationPerturbation G H (L₂ μ) (Complex.equivRealProdCLM.symm z) x
           Complex.I) u).IsFredholm) :
-    detLineOrientationTransport a b hT₂ hFr₂ ∘
+    detLineOrientationTransport a b
+        (ω.continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family hG
+          hH hGs hHs (fun q ↦ continuousOn_of_forall_continuousAt fun t _ ↦ (hx q t).continuousAt)
+          hJe hL₂ hJeq₂ hJ₂ hu hF₂ hux hδ) hFr₂ ∘
         Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hLa])) =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hLb])) ∘
-        detLineOrientationTransport a b hT₁ hFr₁ := by
+        detLineOrientationTransport a b
+          (ω.continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family
+            hG hH hGs hHs
+            (fun q ↦ continuousOn_of_forall_continuousAt fun t _ ↦ (hx q t).continuousAt)
+            hJe hL₁ hJeq₁ hJ₁ hu hF₁ hux hδ) hFr₁ := by
   -- Beyond a single height every member of either path is the pair-of-pants datum of `H`.
   obtain ⟨R₁', hR₁, hK₁⟩ := exists_le_forall_pairOfPantsContinuationPerturbation_components_eq
     (G := G) (H := H) isCompact_uIcc (fun μ hμ ↦ (hL₁ μ hμ).continuousAt.continuousWithinAt) R₁
@@ -310,16 +315,16 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr
       (hL₂ μ hμ) hz (u z) Complex.I)
     hJt₁ hJt₂ hc₁ hc₂ hu (fun μ hμ q z hz hzR ↦ hF₁ μ hμ q z hz (hR₁.trans hzR)) hux hδ hJa
     (fun _ ↦ by simp only [hLa]) (fun _ ↦ by simp only [hLa]) hJb (fun _ ↦ by simp only [hLb])
-    (fun _ ↦ by simp only [hLb]) hT₁ hFr₁ hT₂ hFr₂
+    (fun _ ↦ by simp only [hLb]) _ hFr₁ _ hFr₂
 
 /-- **Orientation transport around a loop of continuation necks is trivial.** Under the hypotheses
-of `detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr` on a single path
-`μ ↦ (J_μ, L(μ))` of almost complex structures and neck positions, with the same structures and
+of `detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_congr` on a single
+path `μ ↦ (J_μ, L(μ))` of almost complex structures and neck positions, with the same structures and
 neck positions at `μ = a` and at `μ = b`, transporting an orientation of the determinant line of
 `D_u` from `a` to `b` along the path is the identification of the determinant lines of the equal
 operators at `a` and at `b`. So the determinant lines are orientable over every loop of neck
 positions and almost complex structures with fixed end data. -/
-theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_eq_map
+theorem detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_eq_map
     (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {C : Puncture → ℝ≥0}
@@ -354,13 +359,6 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_eq_map
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (u ∘ positiveEndChart q)
         (s, t)) 0 atTop (Icc 0 1))
     (hJab : ∀ w, J (a, w) = J (b, w)) (hLab : L a = L b)
-    (hT : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L μ) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L μ) (Complex.equivRealProdCLM.symm z) x
-          Complex.I) u) (uIcc a b))
     (hFr : ∀ μ ∈ uIcc a b, (ω.floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦
@@ -368,7 +366,10 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_eq_map
       (fun z x ↦
         pairOfPantsContinuationPerturbation G H (L μ) (Complex.equivRealProdCLM.symm z) x
           Complex.I) u).IsFredholm) :
-    ∀ o, detLineOrientationTransport a b hT hFr o =
+    ∀ o, detLineOrientationTransport a b
+        (ω.continuousOn_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_family hG
+          hH hGs hHs (fun q ↦ continuousOn_of_forall_continuousAt fun t _ ↦ (hx q t).continuousAt)
+          hJe hL hJeq hJ hu hF hux hδ) hFr o =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hLab])) o := by
   obtain ⟨R, hR₁, hK⟩ := exists_le_forall_pairOfPantsContinuationPerturbation_components_eq
     (G := G) (H := H) isCompact_uIcc (fun μ hμ ↦ (hL μ hμ).continuousAt.continuousWithinAt) R₁
@@ -385,13 +386,13 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_eq_map
     (fun μ hμ z hz ↦ contDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
       (hL μ hμ) hz (u z) Complex.I)
     hJt hc hu (fun μ hμ q z hz hzR ↦ hF μ hμ q z hz (hR₁.trans hzR)) hux hδ hJab
-    (fun _ ↦ by simp only [hLab]) (fun _ ↦ by simp only [hLab]) hT hFr
+    (fun _ ↦ by simp only [hLab]) (fun _ ↦ by simp only [hLab]) _ hFr
 
 /-! ### Paths of neck positions, almost complex structures and maps -/
 
 /-- **Orientation transport along moving continuation necks and maps depends only on the
 endpoints.** Under the hypotheses on the end data of
-`detLineOrientationTransport_pairOfPantsContinuationPerturbation_congr`, let
+`detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_congr`, let
 `μ ↦ (J_{i,μ}, L_i(μ))`, `i = 1, 2`, be two paths of `ω`-tame almost complex structures on
 `S = ℂ ∖ {0, 1}` and neck positions, `C²` in `μ`, with the structures equal to `J_q(t)` beyond the
 height `R_i` of every end, where `u` solves the Floer equation of the first path. Let `d_i` be two
@@ -405,7 +406,7 @@ transporting an orientation of the determinant line of the operator at `a` to `b
 path, and along the second path, gives the same orientation of the determinant line of the
 operator at `b`, once the determinant lines of the equal operators of the two paths at `a` and at
 `b` are identified by `LinearMap.detLineCongrOfEq`. -/
-theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_congr
+theorem detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_fun_add_congr
     (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {C : Puncture → ℝ≥0}
@@ -524,12 +525,13 @@ theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_
     (fun _ ↦ by simp only [hLb]) hdb hT₁ hFr₁ hT₂ hFr₂
 
 /-- **Orientation transport around a loop of continuation necks and maps is trivial.** Under the
-hypotheses of `detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_congr` on a
+hypotheses of
+`detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_fun_add_congr` on a
 single path of almost complex structures and neck positions `μ ↦ (J_μ, L(μ))` and maps
 `μ ↦ u + d(μ, ·)`, with the same structures, neck positions and map at `μ = a` and at `μ = b`,
 transporting an orientation of the determinant line of the operator at `a` to `b` along the path is
 the identification of the determinant lines of the equal operators at `a` and at `b`. -/
-theorem detLineOrientationTransport_pairOfPantsContinuationPerturbation_fun_add_eq_map
+theorem detLineOrientationTransport_floerConformalSobolevOperator_continuationNecks_fun_add_eq_map
     (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {C : Puncture → ℝ≥0}
