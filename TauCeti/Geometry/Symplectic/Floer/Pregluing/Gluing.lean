@@ -66,14 +66,27 @@ The main results are:
   the persistence of right inverses of the derivative of the Floer section near the reference map,
   `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, applied to the
   right inverses of `D_{w_R}`.
+* `TauCeti.SymplecticForm.`
+  `exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq`: near `w_R` the
+  Floer cylinders form a graph over the kernel of `D_{w_R}`, uniformly in `R`. There is `r > 0`,
+  independent of `R`, such that for every large `R` and some right inverse `Q` of `D_{w_R}` of norm
+  at most `8 (‖Q_u‖ + ‖Q_v‖)`, the weak solutions `w_R + ξ` with `‖ξ‖ ≤ r` are determined by their
+  kernel components `ξ - Q (D_{w_R} ξ)`, with Lipschitz constant `2`, and every element of
+  `ker D_{w_R}` of norm at most `r / 2` is the kernel component of one of them. This is
+  `TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add` and
+  `TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq` applied to `w_R`.
 
 The bounds on `J`, its derivative and the derivative of `-J X_H` are global in the target point,
 since the Newton iteration evaluates the coefficients at every value of `w_R + ξ`; they hold, for
 instance, for a constant `J` and a Hamiltonian whose vector field has a bounded, Lipschitz
-derivative. This file treats existence and regularity: the uniqueness of the zero in the range of
-a right inverse is the abstract `TauCeti.eq_of_add_quasilinearSection_eq_zero`, and the
-surjectivity of the gluing map and the boundary of the one-dimensional moduli spaces are not
-treated here.
+derivative. The uniqueness of the zero in the range of a right inverse is the abstract
+`TauCeti.eq_of_add_quasilinearSection_eq_zero`. The graph over
+the kernel is the local part of the surjectivity of the gluing map: every Floer cylinder within
+`r` of `w_R` in `W^{1,p}` is determined by its kernel component, and every one whose kernel
+component has norm at most `r / 2` is reached by prescribing it. The a priori estimate placing
+every solution close to the broken trajectory within `r` of some `w_R`, with kernel component of
+norm at most `r / 2`, the identification of the kernel directions with the gluing parameter and
+the translations, and the boundary of the one-dimensional moduli spaces are not treated here.
 
 ## References
 
@@ -183,6 +196,25 @@ private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- The weak Floer equation of the cylindrical datum `K = H_t dt` along `w + ξ`, written with the
+zeroth-order term `-J_t X_{H_t}` and written with `X_{H_t}` inside the `t`-derivative term. -/
+private theorem ae_floer_cylindrical_iff (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+    (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (ξ : CylinderSobolev.W1p V p) :
+    (∀ᵐ z ∂stripMeasure,
+      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
+          J z.2 (w z + continuousValue p ξ z)
+            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
+        ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z
+          (w z + continuousValue p ξ z) = 0) ↔
+      ∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
+          J z.2 (w z + continuousValue p ξ z)
+            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+              ω.hamiltonianVectorField (H z.2) (w z + continuousValue p ξ z)) = 0 := by
+  refine eventually_congr (Eventually.of_forall fun z ↦ ?_)
+  rw [floerZerothOrder_cylindrical, map_sub]
+  constructor <;> intro h <;> rw [← h] <;> abel
+
 /-- The uniformly bounded right inverses along the pre-glued map, for ends converging at an
 exponential rate. -/
 private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticForm V)
@@ -216,6 +248,50 @@ private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticFo
     (tendstoUniformly_of_eventually_norm_sub_le hexp hdux)
     (tendstoUniformly_of_eventually_norm_sub_le hexp' hvx)
     (tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx) hQu hQv
+
+/-- Uniformly in `R`, along the pre-glued map `w_R` of Floer trajectories converging at an
+exponential rate: right inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, and a defect
+`F(w_R)` in `Lᵖ` of norm `O(e^{-κ R})`. -/
+private theorem exists_eventually_rightInverse_and_memLp_floerOperator_preglue
+    (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
+    {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQu : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
+      ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _) :
+    ∃ Cd : ℝ, ∀ᶠ R in atTop, (∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+      (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
+        ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖)) ∧
+      MemLp (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) (preglue x u v R)) p
+        stripMeasure ∧
+      (eLpNorm (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) (preglue x u v R))
+        p stripMeasure).toReal ≤ Cd * Real.exp (-(κ * R)) := by
+  obtain ⟨Cd, hCd⟩ :=
+    ω.exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero hH
+      hJ.continuous hx hκ hu.continuous hv.continuous
+      (Eventually.of_forall fun _ _ _ ↦ hu.differentiable one_ne_zero _)
+      (hux.mono fun _ h t _ ↦ h t) (hdux.mono fun _ h t _ ↦ h t)
+      (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _)
+      (hvx.mono fun _ h t _ ↦ h t) (hdvx.mono fun _ h t _ ↦ h t) huF hvF
+  refine ⟨Cd, (eventually_exists_rightInverse_preglue_of_exp ω hJ hH hJp hHp hx hxp hu hv hκ hux
+    hdux hvx hdvx hQu hQv).and hCd |>.mono fun R ⟨hQ, hF⟩ ↦ ⟨hQ, hF p Fact.out⟩⟩
 
 /-- **Floer cylinders near a broken trajectory, weakly.** Let `2 < p < ∞`. Let `J` be a `C¹`
 family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an
@@ -270,39 +346,27 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
           0 := by
   -- Uniformly in `R`: right inverses of `D_{w_R}` bounded by `Q₀`, a defect `O(e^{-κ R})` in
   -- `Lᵖ`, and a bound `B'` on `∂t w_R`.
-  have hQ := eventually_exists_rightInverse_preglue_of_exp ω hJ hH hJp hHp hx hxp hu hv hκ hux
-    hdux hvx hdvx hQu hQv
-  obtain ⟨Cd, hCd⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
-    hH hJ.continuous hx hκ hu.continuous hv.continuous
-    (Eventually.of_forall fun _ _ _ ↦ hu.differentiable one_ne_zero _) (hux.mono fun _ h t _ ↦ h t)
-    (hdux.mono fun _ h t _ ↦ h t) (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _)
-    (hvx.mono fun _ h t _ ↦ h t) (hdvx.mono fun _ h t _ ↦ h t) huF hvF
+  obtain ⟨Cd, hCd⟩ := exists_eventually_rightInverse_and_memLp_floerOperator_preglue ω hJ hH hJp
+    hHp hx hxp hu hv hκ hux hdux hvx hdvx huF hvF hQu hQv
   obtain ⟨B', hB', hJc, hGc, hJ'c, hG'c, hG, hKs, hKt, hw⟩ :=
     exists_floer_hypotheses_preglue ω hJ hH hHp hx hxp hu hv huB hvB hJ' hG'
   set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   -- For large `R` the defect is small against these constants, and the Newton iteration applies.
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * Q₀ ^ 2 * Λ * max Cd 0) hκ
-  refine ⟨2 * Q₀ * max Cd 0, ?_⟩
-  filter_upwards [hCd, hQ, hexp.eventually_lt_const one_pos] with R hR ⟨Q, hQR, hQn⟩ hRs
-  have hc : (eLpNorm (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2)
-      (preglue x u v R)) p stripMeasure).toReal ≤ max Cd 0 * Real.exp (-(κ * R)) :=
-    ENNReal.toReal_le_of_le_ofReal (by positivity) ((hR p Fact.out).trans (ENNReal.ofReal_le_ofReal
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)))
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * Q₀ ^ 2 * Λ * Cd) hκ
+  refine ⟨2 * Q₀ * Cd, ?_⟩
+  filter_upwards [hCd, hexp.eventually_lt_const one_pos] with R ⟨⟨Q, hQR, hQn⟩, hF, hc⟩ hRs
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floer_add (ω := ω) (J := fun z ↦ J z.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2) (G' := fun z ↦ G' z.2) hp
     hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y) (fun z y ↦ hJ' z.2 y)
     (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y) (fun z ↦ hG'L z.2)
-    (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR
-    ((hR p Fact.out).trans_lt ENNReal.ofReal_lt_top)
-    (calc _ ≤ 2 * Q₀ ^ 2 * Λ * (max Cd 0 * Real.exp (-(κ * R))) := by gcongr
-      _ = 2 * Q₀ ^ 2 * Λ * max Cd 0 * Real.exp (-(κ * R)) := by ring
+    (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR hF
+    (calc _ ≤ 2 * Q₀ ^ 2 * Λ * (Cd * Real.exp (-(κ * R))) := by gcongr
+      _ = 2 * Q₀ ^ 2 * Λ * Cd * Real.exp (-(κ * R)) := by ring
       _ < 1 := hRs)
-  refine ⟨ξ, hξn.trans ?_, hξ.mono fun z hz ↦ ?_⟩
-  · calc _ ≤ 2 * Q₀ * (max Cd 0 * Real.exp (-(κ * R))) := by gcongr
-      _ = _ := by ring
-  · rw [← hz, floerZerothOrder_cylindrical, map_sub]
-    abel
+  refine ⟨ξ, hξn.trans ?_, (ae_floer_cylindrical_iff ω J H _ ξ).1 hξ⟩
+  calc _ ≤ 2 * Q₀ * (Cd * Real.exp (-(κ * R))) := by gcongr
+    _ = _ := by ring
 
 /-- **Gluing a broken Floer trajectory.** Let `2 < p < ∞` and `1 ≤ ℓ`. Let `J` be a `C^ℓ` family of
 almost complex structures and `H` a `C^(ℓ+1)` Hamiltonian, both of period one in `t`, and let `x` be
@@ -483,5 +547,134 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
     (fun z y ↦ hJ' z.2 y) (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y)
     (fun z ↦ hG'L z.2) (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR hsmall
   exact ⟨Q', hQ', by linarith⟩
+
+/-- **Near the pre-glued map, Floer cylinders form a graph over the kernel.** Under the hypotheses
+of `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`, there is
+`r > 0` such that for every large gluing parameter `R` the linearized operator `D_{w_R}` along the
+pre-glued map `w_R` has a right inverse `Q` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)` for which the weak
+solutions `w_R + ξ` of the Floer equation with `‖ξ‖ ≤ r` are parametrized by their kernel
+components `ξ - Q (D_{w_R} ξ) ∈ ker D_{w_R}`:
+
+* two such solutions `w_R + ξ` and `w_R + η` satisfy
+  `‖ξ - η‖ ≤ 2 ‖(ξ - Q (D_{w_R} ξ)) - (η - Q (D_{w_R} η))‖`, so a solution is determined by its
+  kernel component;
+* every `k ∈ ker D_{w_R}` with `‖k‖ ≤ r / 2` is the kernel component of such a solution.
+
+The radius `r` does not depend on `R`. A solution in the range of `Q` has kernel component `0`, so
+the solution with kernel component `0` is the glued solution of the Newton iteration with the right
+inverse `Q`, as in `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`.
+Every Floer cylinder within `r` of `w_R` in `W^{1,p}` whose kernel component has norm at most
+`r / 2` is thus reached from the glued one by moving its kernel component in `ker D_{w_R}`: this is
+the local form of the surjectivity of the gluing map. -/
+theorem exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQu : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
+      ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    {B C₀ : ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
+    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (hJC : ∀ t y, ‖J t y‖ ≤ C₀) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
+    (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
+    (hJ'L : ∀ t, LipschitzWith M (J' t))
+    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y)
+    (hG'K : ∀ t y, ‖G' t y‖ ≤ L)
+    (hG'L : ∀ t, LipschitzWith N (G' t)) :
+    ∃ r : ℝ, 0 < r ∧ ∀ᶠ R in atTop, ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+      (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
+      ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) ∧
+      (∀ ξ η : CylinderSobolev.W1p V p, ‖ξ‖ ≤ r → ‖η‖ ≤ r →
+        (∀ᵐ z ∂stripMeasure,
+          fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z.2 (preglue x u v R z + continuousValue p ξ z)
+              (fderiv ℝ (preglue x u v R) z (0, 1) +
+                  ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
+            0) →
+        (∀ᵐ z ∂stripMeasure,
+          fderiv ℝ (preglue x u v R) z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z.2 (preglue x u v R z + continuousValue p η z)
+              (fderiv ℝ (preglue x u v R) z (0, 1) +
+                  ((η : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p η z)) =
+            0) →
+        ‖ξ - η‖ ≤ 2 * ‖(ξ - Q (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0)
+            (fun p ↦ H p.2) (preglue x u v R) ξ)) -
+          (η - Q (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0)
+            (fun p ↦ H p.2) (preglue x u v R) η))‖) ∧
+      ∀ k : CylinderSobolev.W1p V p, ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) (preglue x u v R) k = 0 → ‖k‖ ≤ r / 2 →
+        ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ r ∧
+          (∀ᵐ z ∂stripMeasure,
+            fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
+              J z.2 (preglue x u v R z + continuousValue p ξ z)
+                (fderiv ℝ (preglue x u v R) z (0, 1) +
+                    ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                  ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
+              0) ∧
+          ξ - Q (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (preglue x u v R) ξ) = k := by
+  -- Uniformly in `R`: right inverses of `D_{w_R}` of norm at most `Q₀ = 8 (‖Q_u‖ + ‖Q_v‖)`, a
+  -- defect `O(e^{-κ R})` in `Lᵖ`, and a bound `B'` on `∂t w_R`.
+  obtain ⟨Cd, hCd⟩ := exists_eventually_rightInverse_and_memLp_floerOperator_preglue ω hJ hH hJp
+    hHp hx hxp hu hv hκ hux hdux hvx hdvx huF hvF hQu hQv
+  obtain ⟨B', hB', hJc, hGc, hJ'c, hG'c, hG, hKs, hKt, hw⟩ :=
+    exists_floer_hypotheses_preglue ω hJ hH hHp hx hxp hu hv huB hvB hJ' hG'
+  set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
+  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
+  -- The radius `r` makes the contraction constant `‖Q‖ Λ r` at most `1 / 2`.
+  set r := 1 / (2 * Q₀ * Λ + 1) with hr
+  have hr0 : 0 < r := by positivity
+  have hQ₀ : 2 * Q₀ * Λ * r ≤ 1 := by
+    rw [hr, mul_one_div]
+    exact div_le_one_of_le₀ (by linarith) (by positivity)
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (8 * Q₀ * Cd) hκ
+  refine ⟨r, hr0, ?_⟩
+  filter_upwards [hCd, hexp.eventually (gt_mem_nhds hr0)] with R ⟨⟨Q, hQR, hQn⟩, hF, hc⟩ hRr
+  have hQΛ : 2 * ‖Q‖ * Λ * r ≤ 1 := le_trans (by gcongr) hQ₀
+  refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
+  · -- Two solutions in the ball of radius `r` are compared through their kernel components.
+    have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (ω := ω) (J := fun z ↦ J z.2)
+      (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2) (G' := fun z ↦ G' z.2) hp
+      hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y) (fun z y ↦ hJ' z.2 y)
+      (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y) (fun z ↦ hG'L z.2)
+      (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) Q hξ hη ((ae_floer_cylindrical_iff ω J H _ ξ).2 hξF)
+      ((ae_floer_cylindrical_iff ω J H _ η).2 hηF)
+    nlinarith [norm_nonneg (ξ - η)]
+  · -- The defect is small against `r`, so the kernel element `k` is attained.
+    have hcr : 8 * ‖Q‖ * (eLpNorm (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0)
+        (fun z ↦ H z.2) (preglue x u v R)) p stripMeasure).toReal ≤ r :=
+      calc _ ≤ 8 * Q₀ * (Cd * Real.exp (-(κ * R))) := by gcongr
+        _ = 8 * Q₀ * Cd * Real.exp (-(κ * R)) := by ring
+        _ ≤ r := hRr.le
+    obtain ⟨ξ, hξk, hξF, hξ⟩ := exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (ω := ω)
+      (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2)
+      (G' := fun z ↦ G' z.2) hp hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y)
+      (fun z y ↦ hJ' z.2 y) (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y)
+      (fun z ↦ hG'L z.2) (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR hF hk hkr (κ := r / 2)
+      (ρ := r / 2)
+      (by linarith) (by nlinarith [norm_nonneg Q])
+    refine ⟨ξ, ?_, (ae_floer_cylindrical_iff ω J H _ ξ).1 hξF, hξ⟩
+    calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
+      _ ≤ ‖ξ - k‖ + ‖k‖ := norm_add_le _ _
+      _ ≤ r := by linarith
 
 end TauCeti.SymplecticForm
