@@ -35,7 +35,10 @@ regularity of the moduli space of lines and the count of lines through two point
   automorphism of the marked curve other than the identity fixes every mark and intertwines `u`
   (`TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`); without
   auxiliary marks the isotropy group of `u` is trivial
-  (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`).
+  (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`). In particular
+  a genus-zero map in the line class without auxiliary marks and with finite isotropy group, a
+  stable map, has no nontrivial automorphism
+  (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`).
 
 The areas of the components add up to the area `1` of `v`
 (`TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq`). Each is a natural number, and zero
@@ -57,12 +60,15 @@ components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isT
 * `TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`,
   `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`: a genus-zero stable
   map in the line class has no nontrivial automorphism.
+* `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`: without
+  auxiliary marks, a genus-zero map in the line class with finite isotropy group has trivial
+  isotropy group.
 
 ## References
 
 * W. Fulton and R. Pandharipande, *Notes on stable maps and quantum cohomology*, in *Algebraic
   geometry, Santa Cruz 1995*, Proc. Sympos. Pure Math. 62, Part 2, AMS (1997), 45–96, Section 10
-  (stable maps of degree one to projective space).
+  (stable maps of degree one to projective space and the absence of their automorphisms).
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS Colloquium
   Publications 52 (2012), §5.1, for stable maps on nodal curves and their classes.
 -/
@@ -223,6 +229,19 @@ theorem isotropy_eq_bot_of_normalizationClass_eq [IsEmpty R] (hT : (serreGraph d
   obtain ⟨i₀, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
   exact AuxiliaryAut.isotropy_eq_bot_of_isTree (NeZero.ne k) (fun i ↦ (e i).symm) hT hinj hconst
     fun i hi ↦ hstab i (hconst i hi)
+
+include e hu hv h in
+/-- **A genus-zero map in the line class of `CPⁿ⁺¹` with finitely many automorphisms has none but
+the identity.** Let `u` be as in
+`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`, on a curve without
+auxiliary marks whose Serre graph is a tree. If the isotropy group of `u` is finite, which is the
+stability of `u`, then it is trivial: finiteness already forces at least three special points on
+every component on which `u` is constant. -/
+theorem isotropy_eq_bot_of_finite_of_normalizationClass_eq [IsEmpty R]
+    [Finite (AuxiliaryAut.isotropy 𝓘(ℂ) k m u)] (hT : (serreGraph d).IsTree) :
+    AuxiliaryAut.isotropy 𝓘(ℂ) k m u = ⊥ :=
+  isotropy_eq_bot_of_normalizationClass_eq e hu hv h hT fun i hi ↦
+    AuxiliaryAut.two_lt_encard_specialPoints_of_finite_isotropy hi (e i).symm
 
 end Isotropy
 
