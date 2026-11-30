@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Meyers.Cylinder
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.PDE.DirichletProblem.Cutoff
 import TauCeti.Analysis.PDE.DirichletProblem.Duality
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 
@@ -49,11 +50,11 @@ The witness is the cylindrical Meyers solution `u` (`TauCeti.PDE.cylindricalMeye
 solution for the field `Λ a₀` with `a₀ = TauCeti.PDE.cylindricalMeyersCoefficient (√(λ / Λ))`,
 singular along the subspace `x₀ = x₁ = 0`, whose gradient is `q`-integrable near the origin only for
 `q (1 - √(λ / Λ)) < 2`. Its product with a cutoff `η` solves the equation with data
-`f = -⟪∇η, a ∇u⟫` and `G = u aᵀ ∇η`. The cutoff is chosen so that `f` is bounded: it is a product
-of a cutoff in `x₀² + x₁²` and a cutoff in `‖x‖² - x₀² - x₁²`, so near the singular subspace its
-gradient is orthogonal to the plane of the first two coordinates, which contains `∇u` and `a ∇u`.
-Duality then puts `∇(η u)` in `L^q(Ω)`, and `η = 1` near the origin. The bound
-`q (1 - √(λ / Λ)) < 2` is `2 < p (1 + √(λ / Λ))`.
+`f = -⟪∇η, a ∇u⟫` and `G = u a ∇η` (`TauCeti.PDE.energyFormH1_contDiffSMul_eq_add`). The
+cutoff is chosen so that `f` is bounded: it is a product of a cutoff in `x₀² + x₁²` and a cutoff
+in `‖x‖² - x₀² - x₁²`, so near the singular subspace its gradient is orthogonal to the plane of the
+first two coordinates, which contains `∇u` and `a ∇u`. Duality then puts `∇(η u)` in `L^q(Ω)`,
+and `η = 1` near the origin. The bound `q (1 - √(λ / Λ)) < 2` is `2 < p (1 + √(λ / Λ))`.
 
 ## References
 
@@ -129,6 +130,11 @@ private theorem hasCompactSupport_cylCutoff {ρ : ℝ} (hρ : 0 < ρ) :
     HasCompactSupport (cylCutoff (n := n) ρ) :=
   HasCompactSupport.intro (isCompact_closedBall 0 (2 * √ρ)) fun _ hx => cylCutoff_eq_zero hρ hx
 
+/-- The region `x₀² + x₁² < ρ` around the subspace `x₀ = x₁ = 0` is open. -/
+private theorem isOpen_sq_add_sq_lt (ρ : ℝ) :
+    IsOpen {y : EuclideanSpace ℝ (Fin (n + 2)) | y 0 ^ 2 + y 1 ^ 2 < ρ} :=
+  isOpen_lt (by fun_prop) continuous_const
+
 /-- Near the subspace `x₀ = x₁ = 0` the cutoff does not depend on `x₀` and `x₁`: the first two
 coordinates of its gradient vanish. -/
 private theorem gradient_cylCutoff_apply_eq_zero {ρ : ℝ} (hρ : 0 < ρ)
@@ -139,9 +145,7 @@ private theorem gradient_cylCutoff_apply_eq_zero {ρ : ℝ} (hρ : 0 < ρ)
   set π₁ : StrongDual ℝ (EuclideanSpace ℝ (Fin (n + 2))) := EuclideanSpace.proj 1
   -- Near `x` the first factor of the cutoff is `1`.
   have hev : cylCutoff ρ =ᶠ[𝓝 x] fun y => Real.smoothTransition (2 - ρ⁻¹ * T y) := by
-    have hopen : IsOpen {y : EuclideanSpace ℝ (Fin (n + 2)) | y 0 ^ 2 + y 1 ^ 2 < ρ} :=
-      isOpen_lt ((π₀.continuous.pow 2).add (π₁.continuous.pow 2)) continuous_const
-    filter_upwards [hopen.mem_nhds hx] with y hy
+    filter_upwards [(isOpen_sq_add_sq_lt ρ).mem_nhds hx] with y hy
     rw [cylCutoff, smoothTransition_two_sub_div_eq_one hρ hy.le, one_mul, div_eq_inv_mul]
   have hT : HasFDerivAt T (2 • innerSL ℝ x - (2 * x 0) • π₀ - (2 * x 1) • π₁) x := by
     convert ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.sub (π₀.hasFDerivAt.pow 2)).sub
@@ -203,12 +207,10 @@ private theorem abs_matrixBilinearForm_gradient_cylCutoff_le {μ ρ Lam N : ℝ}
 
 /-- The region near the origin where the cutoff equals `1` is open. -/
 private theorem isOpen_cylCutoff_core (ρ : ℝ) : IsOpen {y : EuclideanSpace ℝ (Fin (n + 2)) |
-    y 0 ^ 2 + y 1 ^ 2 < ρ ∧ ‖y‖ ^ 2 - y 0 ^ 2 - y 1 ^ 2 < ρ} := by
-  set π₀ : StrongDual ℝ (EuclideanSpace ℝ (Fin (n + 2))) := EuclideanSpace.proj 0
-  set π₁ : StrongDual ℝ (EuclideanSpace ℝ (Fin (n + 2))) := EuclideanSpace.proj 1
-  exact (isOpen_lt ((π₀.continuous.pow 2).add (π₁.continuous.pow 2)) continuous_const).inter
-    (isOpen_lt (((continuous_norm.pow 2).sub (π₀.continuous.pow 2)).sub (π₁.continuous.pow 2))
-      continuous_const)
+    y 0 ^ 2 + y 1 ^ 2 < ρ ∧ ‖y‖ ^ 2 - y 0 ^ 2 - y 1 ^ 2 < ρ} :=
+  (isOpen_sq_add_sq_lt ρ).inter (isOpen_lt
+    (f := fun y : EuclideanSpace ℝ (Fin (n + 2)) => ‖y‖ ^ 2 - y 0 ^ 2 - y 1 ^ 2) (by fun_prop)
+    continuous_const)
 
 /-- Near the origin the cutoff is `1` and its gradient vanishes. -/
 private theorem cylCutoff_eq_one_and_gradient_eq_zero {ρ : ℝ} (hρ : 0 < ρ)
@@ -225,121 +227,9 @@ private theorem cylCutoff_eq_one_and_gradient_eq_zero {ρ : ℝ} (hρ : 0 < ρ)
 
 end Cutoff
 
-section Localization
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
-  [mu.IsAddHaarMeasure]
-
-/-- **A cutoff of a weak solution.** If `w ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼw) = 0` weakly and `η` is
-smooth with `η` and `∇η` bounded on `Ω`, then `η w` solves
-`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = -⟪∇η, a ∇w⟫ - ∂ⱼ(w aⁱʲ ∂ᵢη)` against `H¹₀(Ω)`. -/
-private theorem energyFormH1_contDiffSMul_eq_setIntegral {Omega : Opens (EuclideanSpace ℝ ι)}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {w : W1p mu Omega 2}
-    (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0)
-    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ} (hN : 0 ≤ N)
-    (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N)
-    (φ : W1p0 mu Omega 2) :
-    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hN hηN hgradN w) (φ : W1p mu Omega 2) =
-      ∫ x in Omega, (-matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
-          W1p.value (φ : W1p mu Omega 2) x +
-        W1p.value w x *
-          matrixBilinearForm (a x) (W1p.gradient (φ : W1p mu Omega 2) x) (∇ η x)) ∂mu := by
-  -- Test the equation of `w` with `η φ ∈ H¹₀(Ω)` and subtract.
-  have hψ := W1p.contDiffSMul_mem_w1p0Submodule hη hN hηN hgradN φ.property
-  have h0 := hw ⟨_, hψ⟩
-  rw [energyFormH1_zero_zero_eq_setIntegral] at h0 ⊢
-  rw [← sub_zero (∫ x in Omega, _ ∂mu), ← h0, ← integral_sub
-    (h.integrable_matrixBilinearForm_gradient ha _ _)
-    (h.integrable_matrixBilinearForm_gradient ha _ _)]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.gradient_contDiffSMul_ae hη hN hηN hgradN w,
-    W1p.gradient_contDiffSMul_ae hη hN hηN hgradN (φ : W1p mu Omega 2)] with x h1 h2
-  rw [h1, h2]
-  simp only [map_add, map_smul, add_apply, smul_apply,
-    smul_eq_mul]
-  ring
-
-omit [DecidableEq ι] in
-/-- The data of the equation of a cutoff of a weak solution are measurable. -/
-private theorem aestronglyMeasurable_cutoffData {Omega : Opens (EuclideanSpace ℝ ι)}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (w : W1p mu Omega 2) {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) :
-    AEStronglyMeasurable (fun x => matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x))
-        (mu.restrict Omega) ∧
-      AEStronglyMeasurable (fun x => (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-        (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x))) (mu.restrict Omega) := by
-  have hgradη := (hη.continuous_gradient (by simp)).aestronglyMeasurable (μ := mu.restrict Omega)
-  have hcomp : Continuous fun q : (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) ×
-      EuclideanSpace ℝ ι => q.1 q.2 := by fun_prop
-  have hflux : AEStronglyMeasurable (fun x => matrixBilinearForm (a x)ᵀ (∇ η x))
-      (mu.restrict Omega) :=
-    hcomp.comp_aestronglyMeasurable ((continuous_matrixBilinearForm.comp_aestronglyMeasurable
-      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha)).prodMk hgradη)
-  exact ⟨aestronglyMeasurable_matrixBilinearForm_apply
-      (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha) hgradη
-      (Lp.aestronglyMeasurable _),
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp_aestronglyMeasurable
-      ((Lp.aestronglyMeasurable (W1p.value w)).smul hflux)⟩
-
-/-- **A cutoff of a weak solution, with bounded data.** In the setting of
-`energyFormH1_contDiffSMul_eq_setIntegral`, on a set of finite measure, if the flux
-`⟪∇η, a ∇w⟫` and the field `w aᵀ ∇η` are essentially bounded, then `η w` solves
-`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = f - div G` against `H¹₀(Ω)` with `f = -⟪∇η, a ∇w⟫` and `G = w aᵀ ∇η`. -/
-private theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
-    (hfin : mu Omega ≠ ∞) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {w : W1p mu Omega 2}
-    (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0)
-    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ} (hN : 0 ≤ N)
-    (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N) {c : ℝ}
-    (hfb : ∀ᵐ x ∂mu.restrict Omega,
-      ‖-matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x)‖ ≤ c)
-    (hGb : ∀ᵐ x ∂mu.restrict Omega, ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-      (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x))‖ ≤ c)
-    (φ : W1p0 mu Omega 2) :
-    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hN hηN hgradN w) (φ : W1p mu Omega 2) =
-      ∫ x in Omega, -matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
-          W1p.value (φ : W1p mu Omega 2) x ∂mu +
-        ∫ x in Omega, ⟪(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-          (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x)),
-            W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hfin
-  obtain ⟨hfm, hGm⟩ := aestronglyMeasurable_cutoffData ha w hη
-  have hfm' : AEStronglyMeasurable (fun x => -matrixBilinearForm (a x) (∇ η x)
-      (W1p.gradient w x)) (mu.restrict Omega) := hfm.neg
-  rw [energyFormH1_contDiffSMul_eq_setIntegral h ha hw hη hN hηN hgradN φ, ← integral_add
-    (((Lp.memLp (W1p.value (φ : W1p mu Omega 2))).integrable one_le_two).bdd_mul hfm' hfb)
-    ((((Lp.memLp (W1p.gradient (φ : W1p mu Omega 2))).integrable one_le_two).norm.const_mul
-      c).mono' (hGm.inner (Lp.aestronglyMeasurable _)) ?_)]
-  · refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    simp only [InnerProductSpace.toDual_symm_apply, smul_apply, smul_eq_mul,
-      matrixBilinearForm_transpose_apply]
-  · filter_upwards [hGb] with x hx
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-
-end Localization
-
 section Witness
 
 variable {n : ℕ}
-
-/-- The subspace `x₀ = x₁ = 0` is a null set. -/
-private theorem ae_sq_add_sq_ne_zero :
-    ∀ᵐ x : EuclideanSpace ℝ (Fin (n + 2)), x 0 ^ 2 + x 1 ^ 2 ≠ 0 := by
-  set π₀ : StrongDual ℝ (EuclideanSpace ℝ (Fin (n + 2))) := EuclideanSpace.proj 0
-  have hker : LinearMap.ker (π₀ : EuclideanSpace ℝ (Fin (n + 2)) →ₗ[ℝ] ℝ) ≠ ⊤ := by
-    intro h
-    have h1 : EuclideanSpace.single (0 : Fin (n + 2)) (1 : ℝ) ∈
-        LinearMap.ker (π₀ : EuclideanSpace ℝ (Fin (n + 2)) →ₗ[ℝ] ℝ) := h ▸ Submodule.mem_top
-    simp [π₀] at h1
-  refine measure_mono_null (fun x hx => ?_) (Measure.addHaar_submodule volume _ hker)
-  have hx' : x 0 ^ 2 + x 1 ^ 2 = 0 := by simpa using hx
-  have h0 : x 0 ^ 2 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-  simpa [π₀] using h0
 
 /-- **The cutoff of Meyers' solution solves an equation with bounded data.** Let `Ω ⊆ ℝ^{n+2}` be
 bounded and open, let `u ∈ H¹(Ω)` be equal to the cylindrical Meyers solution, and let `η` be the
@@ -411,8 +301,7 @@ private theorem two_lt_mul_one_add_of_mul_one_sub_lt_two {p q μ : ℝ} (hpq : p
 /-- **The witness for the lower range.** Let `0 < μ ≤ 1`, `Λ > 0`, let `Ω ⊆ ℝ^{n+2}` be bounded and
 open with `0 ∈ Ω`, and let `p ≤ 2` and `q` be conjugate exponents. If the `H¹₀(Ω)` solutions of the
 Dirichlet problem for the transpose of `Λ a₀`, `a₀` the cylindrical Meyers coefficient, satisfy
-`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}` with `C < ∞`, then `q (1 - μ) < 2`. By duality the cutoff `η u` of
-Meyers' solution `u` has gradient in `L^q(Ω)`, and near the origin it agrees with `∇u`. -/
+`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}` with `C < ∞`, then `q (1 - μ) < 2`. -/
 private theorem toReal_mul_one_sub_lt_two_of_forall_eLpNorm_gradient_le {μ Lam : ℝ}
     (hμ0 : 0 < μ) (hμ1 : μ ≤ 1) (hLam : 0 < Lam) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 2)))}
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 2)))))
@@ -487,12 +376,7 @@ Theorem 1 this holds for `p` near `2` on Lipschitz domains
 `2 < p (1 + √(λ / Λ))`,
 
 that is `p > 2 / (1 + √(λ / Λ))`, a bound tending to `2` as `Λ / λ` tends to infinity, in every
-dimension. For `p ≥ 2` the conclusion is automatic.
-
-The witness is the cylindrical Meyers solution for the field `Λ a₀`,
-`a₀ = TauCeti.PDE.cylindricalMeyersCoefficient (√(λ / Λ))`: by duality its product with a cutoff
-would have gradient in `L^q` for the conjugate exponent `q`, which forces
-`q (1 - √(λ / Λ)) < 2`. -/
+dimension. For `p ≥ 2` the conclusion is automatic. -/
 theorem two_lt_toReal_mul_one_add_sqrt_of_forall_eLpNorm_gradient_le {lam Lam : ℝ}
     (hlam : 0 < lam) (hLam : 0 < Lam) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 2)))}
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 2)))))
