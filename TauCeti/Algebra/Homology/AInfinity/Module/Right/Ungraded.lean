@@ -207,6 +207,24 @@ theorem ungradedStasheffMul_succ (n : ℕ) (a : Fin (n + 1) → A) :
     ungradedStasheffMul act (n + 1) a = ∑ l : Fin n, act n (Fin.contractNth l.castSucc (· * ·) a) :=
   (rfl)
 
+/-- The differential terms of a sum of families are the sums of their differential terms. -/
+theorem ungradedStasheffDiff_add
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)
+    (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiff (fun k => act k + act' k) d n a =
+      ungradedStasheffDiff act d n a + ungradedStasheffDiff act' d n a := by
+  simp [ungradedStasheffDiff_def, Finset.sum_add_distrib]
+
+/-- The product terms of a sum of families are the sums of their product terms. -/
+theorem ungradedStasheffMul_add
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)
+    (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul (fun k => act k + act' k) n a =
+      ungradedStasheffMul act n a + ungradedStasheffMul act' n a := by
+  cases n with
+  | zero => simp
+  | succ n => simp [ungradedStasheffMul_succ, Finset.sum_add_distrib]
+
 /-- The product terms of two tuples of equal lengths with equal entries agree. -/
 theorem ungradedStasheffMul_congr {m n : ℕ} (h : m = n) {b : Fin m → A} {a : Fin n → A}
     (hab : ∀ l, b l = a (Fin.cast h l)) :
@@ -234,24 +252,6 @@ theorem ungradedStasheffMul_succ_apply (n : ℕ) (a : Fin (n + 1) → A) (m : M)
     ungradedStasheffMul act (n + 1) a m =
       ∑ l : Fin n, act n (Fin.contractNth l.castSucc (· * ·) a) m :=
   LinearMap.sum_apply _ _ _
-
-/-- The differential terms of a sum of families are the sums of their differential terms. -/
-theorem ungradedStasheffDiff_add
-    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
-    (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffDiff (fun k => act k + act' k) d n a m =
-      ungradedStasheffDiff act d n a m + ungradedStasheffDiff act' d n a m := by
-  simp [ungradedStasheffDiff_def, Finset.sum_add_distrib]
-
-/-- The product terms of a sum of families are the sums of their product terms. -/
-theorem ungradedStasheffMul_add
-    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
-    (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffMul (fun k => act k + act' k) n a m =
-      ungradedStasheffMul act n a m + ungradedStasheffMul act' n a m := by
-  cases n with
-  | zero => simp
-  | succ n => simp [ungradedStasheffMul_succ, Finset.sum_add_distrib]
 
 end StasheffTermsApply
 
