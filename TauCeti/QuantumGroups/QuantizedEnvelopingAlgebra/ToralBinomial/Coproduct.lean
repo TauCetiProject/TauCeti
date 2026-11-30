@@ -196,9 +196,11 @@ theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
   have hid : laurentEval (genericUnit K) = AlgHom.id K K[T;T⁻¹] :=
     (laurentEval_unique _ _ (by simp [genericUnit_val])).symm
   have hx (p : K[T;T⁻¹]) : laurentEval x p = p ⊗ₜ 1 := by
-    rw [← comp_laurentEval, AlgHom.comp_apply, hid, AlgHom.id_apply]; rfl
+    rw [← comp_laurentEval, AlgHom.comp_apply, hid, AlgHom.id_apply,
+      Algebra.TensorProduct.includeLeft_apply]
   have hx' (p : K[T;T⁻¹]) : laurentEval x' p = 1 ⊗ₜ p := by
-    rw [← comp_laurentEval, AlgHom.comp_apply, hid, AlgHom.id_apply]; rfl
+    rw [← comp_laurentEval, AlgHom.comp_apply, hid, AlgHom.id_apply,
+      Algebra.TensorProduct.includeRight_apply]
   have h₁ : φ x = k D q y ⊗ₜ 1 := by simp [φ, x]
   have h₂ : φ ↑x'⁻¹ = 1 ⊗ₜ k D q (-y) := by
     rw [← zpow_neg_one, ← laurentEval_T (R := K), hx']

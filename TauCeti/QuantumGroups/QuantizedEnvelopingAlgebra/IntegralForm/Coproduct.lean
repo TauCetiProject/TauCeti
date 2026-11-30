@@ -88,24 +88,6 @@ theorem tmul_mem_range_integralFormTensorMap
     x ⊗ₜ[K] y ∈ (integralFormTensorMap D K).range :=
   ⟨⟨x, hx⟩ ⊗ₜ ⟨y, hy⟩, integralFormTensorMap_tmul D K _ _⟩
 
-/-- The image of `U_A ⊗[A] U_A` is stable under multiplication by `v^n`, `n ∈ ℤ`. -/
-theorem zpow_smul_mem_range_integralFormTensorMap (n : ℤ)
-    {z : QuantizedEnvelopingAlgebra D (laurentParameter K) ⊗[K]
-      QuantizedEnvelopingAlgebra D (laurentParameter K)}
-    (hz : z ∈ (integralFormTensorMap D K).range) :
-    laurentParameter K ^ n • z ∈ (integralFormTensorMap D K).range := by
-  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-  exact Subalgebra.smul_mem _ hz _
-
-/-- The image of `U_A ⊗[A] U_A` is stable under multiplication by `(v^d)^n`, `d n ∈ ℕ`. -/
-theorem pow_pow_smul_mem_range_integralFormTensorMap (d n : ℕ)
-    {z : QuantizedEnvelopingAlgebra D (laurentParameter K) ⊗[K]
-      QuantizedEnvelopingAlgebra D (laurentParameter K)}
-    (hz : z ∈ (integralFormTensorMap D K).range) :
-    (laurentParameter K ^ d) ^ n • z ∈ (integralFormTensorMap D K).range := by
-  rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul]
-  exact zpow_smul_mem_range_integralFormTensorMap _ hz
-
 variable (hserre : ∀ i j, i ≠ j →
   quantumFactorial (laurentParameter K ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 include hserre
@@ -118,11 +100,11 @@ theorem comulAlgHom_quantumDividedPower_e_mem_range_integralFormTensorMap (i : �
   by_cases hm : quantumFactorial (laurentParameter K ^ D.symmetrizer i) m = 0
   · simp [quantumDividedPower_def, hm]
   rw [comulAlgHom_quantumDividedPower_e _ _ _ hm]
-  exact sum_mem fun a _ => pow_pow_smul_mem_range_integralFormTensorMap _ _
-    (tmul_mem_range_integralFormTensorMap
-      (mul_mem (quantumDividedPower_e_mem_integralForm i a)
-        (pow_mem (simpleK_mem_integralForm i) _))
-      (quantumDividedPower_e_mem_integralForm i _))
+  refine sum_mem fun a _ => ?_
+  rw [← zpow_natCast]
+  exact laurentParameter_pow_zpow_smul_mem _ _ (tmul_mem_range_integralFormTensorMap
+    (mul_mem (quantumDividedPower_e_mem_integralForm i a) (pow_mem (simpleK_mem_integralForm i) _))
+    (quantumDividedPower_e_mem_integralForm i _))
 
 /-- `Δ(Fᵢ^(m))` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_quantumDividedPower_f_mem_range_integralFormTensorMap (i : ι) (m : ℕ) :
@@ -132,10 +114,12 @@ theorem comulAlgHom_quantumDividedPower_f_mem_range_integralFormTensorMap (i : �
   by_cases hm : quantumFactorial (laurentParameter K ^ D.symmetrizer i) m = 0
   · simp [quantumDividedPower_def, hm]
   rw [comulAlgHom_quantumDividedPower_f _ _ _ hm]
-  exact sum_mem fun a _ => pow_pow_smul_mem_range_integralFormTensorMap _ _
-    (tmul_mem_range_integralFormTensorMap (quantumDividedPower_f_mem_integralForm i a)
-      (mul_mem (quantumDividedPower_f_mem_integralForm i _)
-        (pow_mem (simpleKInv_mem_integralForm i) _)))
+  refine sum_mem fun a _ => ?_
+  rw [← zpow_natCast]
+  exact laurentParameter_pow_zpow_smul_mem _ _ (tmul_mem_range_integralFormTensorMap
+    (quantumDividedPower_f_mem_integralForm i a)
+    (mul_mem (quantumDividedPower_f_mem_integralForm i _)
+      (pow_mem (simpleKInv_mem_integralForm i) _)))
 
 /-- `Δ([Kᵢ; 0 choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_simpleToralBinomial_mem_range_integralFormTensorMap (i : ι) (m : ℕ) :
@@ -162,7 +146,7 @@ theorem comulAlgHom_toralBinomial_mem_range_integralFormTensorMap (y : Y) (c : �
   by_cases H : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
       laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
   · rw [comulAlgHom_toralBinomial _ _ _ H]
-    exact sum_mem fun a _ => zpow_smul_mem_range_integralFormTensorMap _
+    exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
       (tmul_mem_range_integralFormTensorMap
         (mul_mem (toralBinomial_mem_integralForm y c a) (k_mem_integralForm _))
         (mul_mem (k_mem_integralForm _) (toralBinomial_mem_integralForm y 0 _)))
