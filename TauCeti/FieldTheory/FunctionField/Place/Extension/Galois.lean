@@ -119,15 +119,11 @@ variable (σ : F' ≃ₐ[F] F') (P : Place k F')
 by transport along `σ`, viewed as a `k`-algebra isomorphism of `F'` with itself. -/
 theorem smul_eq_map : σ • P = P.map (σ.restrictScalars k) := rfl
 
-@[simp]
-private theorem restrictScalars_symm_apply (x : F') : (σ.restrictScalars k).symm x = σ.symm x :=
-  rfl
-
 /-- **The defining property of the action**: the valuation of `σ • P` is the valuation of `P`
 composed with `σ⁻¹`. -/
 @[simp]
 theorem valuation_smul (x : F') : (σ • P).valuation x = P.valuation (σ.symm x) := by
-  rw [smul_eq_map, valuation_map, restrictScalars_symm_apply]
+  rw [smul_eq_map, valuation_map, AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply]
 
 /-- The action moves the valuation along `σ`. -/
 theorem valuation_smul_apply (x : F') : (σ • P).valuation (σ x) = P.valuation x := by

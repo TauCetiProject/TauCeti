@@ -17,7 +17,9 @@ For a finite family of distinct nodes `x : ι → K`, the nodal polynomial
 
 This file records the classical residue-sum identity over a field for rational functions
 `F / ((X - C c) * p)` with `deg F < deg p`, and the alternating signs of `p'(x i)` when the
-nodes are strictly monotone or antitone in a linearly ordered commutative ring.
+nodes are strictly monotone or antitone in a linearly ordered commutative ring. For the nodes
+`Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the values that give the
+order of `GL_n` over a field with `Q` elements.
 
 ## Main results
 
@@ -30,6 +32,9 @@ nodes are strictly monotone or antitone in a linearly ordered commutative ring.
   `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` and
   `(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)` for strictly decreasing or
   increasing nodes `x : Fin M → K`.
+* `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
+  for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
+  `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
 
 ## References
 
@@ -102,5 +107,35 @@ theorem neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hx : StrictMono
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
 
 end Signs
+
+section PowNodes
+
+variable {R : Type*} [CommRing R]
+
+/-- The nodal polynomial `∏_{0 ≤ i < n} (X - Q ^ i)` at the powers of `Q` takes the value
+`(-1) ^ n Q ^ binom(n, 2)` at `0`. -/
+theorem eval_nodal_range_pow_at_zero (Q : R) (n : ℕ) :
+    (nodal (range n) fun i ↦ Q ^ i).eval 0 = (-1) ^ n * Q ^ n.choose 2 := by
+  rw [eval_nodal]
+  calc ∏ i ∈ range n, (0 - Q ^ i) = ∏ i ∈ range n, ((-1) * Q ^ i) :=
+        prod_congr rfl fun _ _ ↦ by ring
+    _ = _ := by
+      rw [prod_mul_distrib, prod_const, card_range, prod_pow_eq_pow_sum, sum_range_id,
+        Nat.choose_two_right]
+
+/-- The derivative of the nodal polynomial `∏_{0 ≤ i ≤ n} (X - Q ^ i)` at the powers of `Q` takes
+the value `(-1) ^ n ∏_{0 ≤ i < n} (Q ^ (i + 1) - 1)` at the node `1 = Q ^ 0`. -/
+theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
+    (derivative (nodal (range (n + 1)) fun i ↦ Q ^ i)).eval 1 =
+      (-1) ^ n * ∏ i ∈ range n, (Q ^ (i + 1) - 1) := by
+  have h := eval_nodal_derivative_eval_node_eq (s := range (n + 1)) (v := fun i ↦ Q ^ i)
+    (mem_range.2 n.succ_pos)
+  rw [pow_zero] at h
+  rw [h, eval_nodal, range_add_one', erase_insert (by simp), prod_map]
+  calc ∏ i ∈ range n, (1 - Q ^ (i + 1)) = ∏ i ∈ range n, ((-1) * (Q ^ (i + 1) - 1)) :=
+        prod_congr rfl fun _ _ ↦ by ring
+    _ = _ := by rw [prod_mul_distrib, prod_const, card_range]
+
+end PowNodes
 
 end Lagrange

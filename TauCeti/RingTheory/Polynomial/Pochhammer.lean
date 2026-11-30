@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Algebra.Group.BackwardDiff
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
@@ -21,8 +22,9 @@ import Mathlib.Tactic.LinearCombination
 This module provides basic lemmas for descending Pochhammer polynomials `descPochhammer R n`
 over general rings, together with their sums over integer intervals and their forward
 differences, evaluation identities for ascending Pochhammer polynomials `ascPochhammer R n`
-over general rings, the Chu–Vandermonde identity over commutative rings, and the nonvanishing of
-ascending Pochhammer polynomials off the nonpositive integers.
+over general rings together with their backward differences, the Chu–Vandermonde identity over
+commutative rings, and the nonvanishing of ascending Pochhammer polynomials off the nonpositive
+integers.
 
 The monicity result holds over any ring, and the degree results require only a nontrivial ring.
 The summation identity also holds over arbitrary rings; no division by `m + 1` is needed.
@@ -59,6 +61,11 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
   degree `n + 1` is `n + 1` times the one of degree `n`.
 * `TauCeti.fwdDiff_iter_descPochhammer_eval`: the `k`-th forward difference of the falling
   factorial of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling factorial of degree
+  `j - k`.
+* `TauCeti.bwdDiff_ascPochhammer_succ_eval`: the backward difference of the rising factorial of
+  degree `n + 1` is `n + 1` times the one of degree `n`.
+* `TauCeti.bwdDiff_iter_ascPochhammer_eval`: the `k`-th backward difference of the rising
+  factorial of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the rising factorial of degree
   `j - k`.
 * `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
   the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
@@ -284,7 +291,7 @@ theorem factorial_dvd_two_mul_add_one_mul_prod_sub_mul_add_add_one (k : ℕ) (x 
   rw [two_mul_add_one_mul_prod_sub_mul_add_add_one_eq]
   exact dvd_add (factorial_dvd_descPochhammer_eval _ _) (factorial_dvd_descPochhammer_eval _ _)
 
-/-! ### Forward differences -/
+/-! ### Forward and backward differences -/
 
 open scoped fwdDiff
 
@@ -317,6 +324,37 @@ theorem fwdDiff_iter_descPochhammer_eval {R : Type*} [Ring R] (j k : ℕ) :
     | succ i =>
       simp_rw [fwdDiff_descPochhammer_succ_eval, ← smul_eq_mul, ← Pi.smul_def]
       rw [fwdDiff_iter_const_smul, ih, Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
+      funext x
+      simp [mul_assoc]
+
+/-- **One backward difference of a rising factorial.** The backward difference of the rising
+factorial `(x)_{n+1} = x (x + 1) ⋯ (x + n)` is `n + 1` times the rising factorial `(x)_n`. -/
+theorem bwdDiff_ascPochhammer_succ_eval {R : Type*} [Ring R] (n : ℕ) :
+    bwdDiff 1 (fun x : R ↦ (ascPochhammer R (n + 1)).eval x) =
+      fun x ↦ ((n + 1 : ℕ) : R) * (ascPochhammer R n).eval x := by
+  funext x
+  -- evaluate the integral identity `(X + 1)_{n+1} = (X)_{n+1} + (n + 1) (X + 1)_n` at `x - 1`
+  have hev (k : ℕ) (r : R) : (ascPochhammer R k).eval r = aeval r (ascPochhammer ℤ k) := by
+    rw [← ascPochhammer_map (Int.castRingHom R), eval_map, ← algebraMap_int_eq, ← aeval_def]
+  have h := congrArg (aeval (x - 1)) (ascPochhammer_succ_comp_X_add_one ℤ n)
+  simp only [aeval_comp, map_add, map_nsmul, aeval_X, map_one, sub_add_cancel] at h
+  rw [bwdDiff_apply, hev, hev, hev, h, add_sub_cancel_left, nsmul_eq_mul]
+
+/-- **Backward differences of rising factorials.** The `k`-th backward difference of the rising
+factorial `x (x + 1) ⋯ (x + j - 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the rising
+factorial of degree `j - k`. In particular it vanishes for `k > j`. -/
+theorem bwdDiff_iter_ascPochhammer_eval {R : Type*} [Ring R] (j k : ℕ) :
+    (bwdDiff (1 : R))^[k] (fun x : R ↦ (ascPochhammer R j).eval x) =
+      fun x ↦ (j.descFactorial k : R) * (ascPochhammer R (j - k)).eval x := by
+  induction k generalizing j with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply]
+    cases j with
+    | zero => simp [Function.iterate_fixed]
+    | succ i =>
+      simp_rw [bwdDiff_ascPochhammer_succ_eval, ← smul_eq_mul, ← Pi.smul_def]
+      rw [bwdDiff_iter_const_smul, ih, Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
       funext x
       simp [mul_assoc]
 
