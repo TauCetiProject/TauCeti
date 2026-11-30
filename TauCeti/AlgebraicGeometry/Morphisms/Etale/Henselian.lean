@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Henselian
+import TauCeti.RingTheory.Henselian.Etale
 import TauCeti.RingTheory.Henselian.Section
 
 /-!
@@ -21,6 +22,8 @@ morphism `f : U ⟶ X` which has a point `u` over `x` with `κ(x) ≅ κ(u)`.
 * `AlgebraicGeometry.Scheme.Hom.exists_lift_of_isIso_residueFieldMap`: morphisms from the
   spectrum of a henselian local ring lift along étale morphisms through a point with unchanged
   residue field.
+* `CommRingCat.existsUnique_lift_localClosedPoint`: unique sections through a given
+  residue-field point of an étale morphism over a henselian local ring.
 
 ## References
 
@@ -89,3 +92,109 @@ theorem Scheme.Hom.exists_lift_of_isIso_residueFieldMap (f : U ⟶ X) [Etale f] 
   exact χ.commutes r
 
 end AlgebraicGeometry
+
+open AlgebraicGeometry Scheme
+
+namespace CommRingCat
+
+section ClosedPoint
+
+variable (R : CommRingCat.{u}) [IsLocalRing R]
+
+/-- The residue-field point of the spectrum of a local ring. -/
+noncomputable def localClosedPoint : Spec (.of (ResidueField R)) ⟶ Spec R :=
+  Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+
+/-- The residue-field point sends the unique point of its source to the closed point. -/
+@[simp]
+theorem localClosedPoint_apply :
+    localClosedPoint R default = closedPoint R :=
+  PrimeSpectrum.comap_residue _ _
+
+end ClosedPoint
+
+section Lifting
+
+variable {R : CommRingCat.{u}} [HenselianLocalRing R]
+
+private lemma existsUnique_lift_localClosedPoint_affine {B : CommRingCat.{u}} (f : R ⟶ B)
+    [Etale (Spec.map f)] (s : Spec (.of (ResidueField R)) ⟶ Spec B)
+    (hs : s ≫ Spec.map f = localClosedPoint R) :
+    ∃! g : Spec R ⟶ Spec B, g ≫ Spec.map f = 𝟙 _ ∧ localClosedPoint R ≫ g = s := by
+  obtain ⟨ψ, rfl⟩ := Spec.map_surjective s
+  have hψ : f ≫ ψ = CommRingCat.ofHom (IsLocalRing.residue R) :=
+    Spec.map_injective (by simpa only [Spec.map_comp, localClosedPoint] using hs)
+  let : Algebra R B := f.hom.toAlgebra
+  have : Algebra.Etale R B := RingHom.etale_algebraMap.1
+    ((HasRingHomProperty.Spec_iff (P := @Etale)).1 inferInstance)
+  let a : B →ₐ[R] ResidueField R :=
+    { toRingHom := ψ.hom
+      commutes' := by
+        intro r
+        exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hψ) r }
+  obtain ⟨g, hg, hg_unique⟩ := TauCeti.HenselianLocalRing.existsUnique_algHom_comp_eq a
+  have hg₁ : f ≫ CommRingCat.ofHom g.toRingHom = 𝟙 R :=
+    CommRingCat.hom_ext (RingHom.ext g.commutes)
+  have hg₂ : CommRingCat.ofHom g.toRingHom ≫ CommRingCat.ofHom (IsLocalRing.residue R) = ψ :=
+    CommRingCat.hom_ext (RingHom.ext (AlgHom.congr_fun hg))
+  refine ⟨Spec.map (CommRingCat.ofHom g.toRingHom), ⟨?_, ?_⟩, ?_⟩
+  · rw [← Spec.map_comp, hg₁, Spec.map_id]
+  · rw [localClosedPoint, ← Spec.map_comp, hg₂]
+  rintro t ⟨ht₁, ht₂⟩
+  obtain ⟨k, rfl⟩ := Spec.map_surjective t
+  have hk₁ : f ≫ k = 𝟙 R := Spec.map_injective (by simpa only [Spec.map_comp, Spec.map_id])
+  have hk₂ : k ≫ CommRingCat.ofHom (IsLocalRing.residue R) = ψ :=
+    Spec.map_injective (by simpa only [Spec.map_comp, localClosedPoint] using ht₂)
+  let b : B →ₐ[R] R :=
+    { toRingHom := k.hom
+      commutes' := by
+        intro r
+        exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hk₁) r }
+  have hbg := hg_unique b (AlgHom.ext fun r ↦ DFunLike.congr_fun
+    (congrArg CommRingCat.Hom.hom hk₂) r)
+  exact congrArg (fun h : B →ₐ[R] R ↦ Spec.map (CommRingCat.ofHom h.toRingHom)) hbg
+
+/-- A residue-field point of an étale scheme over a henselian local ring determines a unique
+section through that point. -/
+theorem existsUnique_lift_localClosedPoint (R : CommRingCat.{u}) [HenselianLocalRing R]
+    {U : Scheme.{u}} (f : U ⟶ Spec R) [Etale f]
+    (s : Spec (.of (ResidueField R)) ⟶ U) (hs : s ≫ f = localClosedPoint R) :
+    ∃! g : Spec R ⟶ U, g ≫ f = 𝟙 _ ∧ localClosedPoint R ≫ g = s := by
+  obtain ⟨B, j, _, hj, _⟩ := exists_affine_mem_range_and_range_subset
+    (x := s default) (U := ⊤) (by simp)
+  have hsRange : Set.range s ⊆ Set.range j := by
+    rintro _ ⟨x, rfl⟩
+    rwa [Subsingleton.elim x default]
+  let s' := IsOpenImmersion.lift j s hsRange
+  have hs' : s' ≫ j = s := IsOpenImmersion.lift_fac j s hsRange
+  have hEt : Etale (j ≫ f) := inferInstance
+  obtain ⟨f', hf'⟩ := Spec.map_surjective (j ≫ f)
+  have : Etale (Spec.map f') := hf'.symm ▸ hEt
+  have hs'' : s' ≫ Spec.map f' = localClosedPoint R := by
+    rw [hf', ← Category.assoc, hs', hs]
+  obtain ⟨g, ⟨hg₁, hg₂⟩, hg_unique⟩ := existsUnique_lift_localClosedPoint_affine f' s' hs''
+  refine ⟨g ≫ j, ⟨?_, ?_⟩, ?_⟩
+  · rwa [Category.assoc, ← hf']
+  · rwa [← Category.assoc, hg₂]
+  rintro t ⟨ht₁, ht₂⟩
+  have htClosed : t (closedPoint R) = s default := by
+    simpa only [Scheme.Hom.comp_apply, localClosedPoint_apply] using
+      congrArg (fun a : Spec (.of (ResidueField R)) ⟶ U ↦ a default) ht₂
+  -- An open subset of a local spectrum containing the closed point is the whole spectrum.
+  have htRange : Set.range t ⊆ Set.range j := by
+    rintro _ ⟨x, rfl⟩
+    apply (IsLocalRing.specializes_closedPoint x).mem_open
+      (j.isOpenEmbedding.isOpen_range.preimage t.continuous)
+    -- Membership in the open preimage means that the image point lies in the chart.
+    change t (closedPoint R) ∈ Set.range j
+    rwa [htClosed]
+  let t' := IsOpenImmersion.lift j t htRange
+  have ht' : t' ≫ j = t := IsOpenImmersion.lift_fac j t htRange
+  have ht'₁ : t' ≫ Spec.map f' = 𝟙 _ := by rwa [hf', ← Category.assoc, ht']
+  have ht'₂ : localClosedPoint R ≫ t' = s' := by
+    rw [← cancel_mono j, Category.assoc, ht', hs', ht₂]
+  rw [← ht', hg_unique t' ⟨ht'₁, ht'₂⟩]
+
+end Lifting
+
+end CommRingCat
