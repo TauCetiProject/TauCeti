@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Pi
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # Order bounds for finset sums and products
@@ -26,6 +28,7 @@ row per component has sum at most `b`.
 
 * `Finset.sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le`: compare double sums from diagonal
   bounds and bounds on each pair of transposed off-diagonal terms, without cancellation.
+* `Finset.sum_sum_eq_sum_sum_iff_of_le`: termwise equality in dominated double sums.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
@@ -43,25 +46,35 @@ namespace Finset
 off-diagonal terms. The additive monoid need not be cancellative. -/
 theorem sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le {ι M : Type*}
     [AddCommMonoid M] [Preorder M]
-    [IsOrderedAddMonoid M] {s : Finset ι} {f g : ι → ι → M}
+    [IsOrderedAddMonoid M] (s : Finset ι) {f g : ι → ι → M}
     (hdiag : ∀ i ∈ s, f i i ≤ g i i)
     (hpair : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j + f j i ≤ g i j + g j i) :
     (∑ i ∈ s, ∑ j ∈ s, f i j) ≤ ∑ i ∈ s, ∑ j ∈ s, g i j := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    have expand (F : ι → ι → M) :
-        (∑ j ∈ insert i s, ∑ k ∈ insert i s, F j k) =
-          F i i + (∑ j ∈ s, (F i j + F j i)) + ∑ j ∈ s, ∑ k ∈ s, F j k := by
-      simp only [sum_insert hi, sum_add_distrib]
-      ac_rfl
-    rw [expand f, expand g]
-    exact add_le_add (add_le_add (hdiag i (mem_insert_self i s))
-      (sum_le_sum fun j hj ↦ hpair i (mem_insert_self i s) j (mem_insert_of_mem hj)
-        (ne_of_mem_of_not_mem hj hi).symm))
-      (ih (fun j hj ↦ hdiag j (mem_insert_of_mem hj))
-        (fun j hj k hk ↦ hpair j (mem_insert_of_mem hj) k (mem_insert_of_mem hk)))
+  let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
+  have split (F : ι → ι → M) : (∑ i ∈ s, ∑ j ∈ s, F i j) =
+      (∑ i ∈ s, F i i) + ∑ p ∈ s.offDiag, F p.1 p.2 := by
+    rw [← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s), sum_diag]
+  rw [split f, split g, TauCeti.sum_offDiag_eq_sum_lt_add_swap,
+    TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+  refine add_le_add (sum_le_sum hdiag) (sum_le_sum fun p hp ↦ ?_)
+  obtain ⟨hmem, hlt⟩ := mem_filter.mp hp
+  exact hpair p.1 (mem_product.mp hmem).1 p.2 (mem_product.mp hmem).2 hlt.ne
+
+/-- Under pointwise domination, two finite double sums in an ordered cancellative additive
+commutative monoid agree if and only if all their summands agree. -/
+theorem sum_sum_eq_sum_sum_iff_of_le {ι κ M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedCancelAddMonoid M] (s : Finset ι) (t : Finset κ) {f g : ι → κ → M}
+    (h : ∀ i ∈ s, ∀ j ∈ t, f i j ≤ g i j) :
+    (∑ i ∈ s, ∑ j ∈ t, f i j) = (∑ i ∈ s, ∑ j ∈ t, g i j) ↔
+      ∀ i ∈ s, ∀ j ∈ t, f i j = g i j := by
+  rw [← sum_product', ← sum_product', sum_eq_sum_iff_of_le
+    (fun p hp ↦ h p.1 (mem_product.mp hp).1 p.2 (mem_product.mp hp).2)]
+  constructor
+  · intro heq i hi j hj
+    exact heq (i, j) (mem_product.mpr ⟨hi, hj⟩)
+  · intro heq p hp
+    exact heq p.1 (mem_product.mp hp).1 p.2 (mem_product.mp hp).2
 
 section AbsSum
 

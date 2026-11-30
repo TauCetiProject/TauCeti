@@ -35,15 +35,10 @@ private theorem mul_add_mul_le_of_le {a₁ a₂ b₁ b₂ : R} (hb : b₁ ≤ b�
   rcases hb.eq_or_lt with hb | hb
   · simp [hb]
   have ha := ha hb
-  obtain ⟨c, hc⟩ := exists_add_of_le hb.le
-  have hc0 : 0 ≤ c := by
-    by_contra hn
-    have hle := add_le_add (le_refl b₁) (le_of_not_ge hn)
-    rw [← hc, add_zero] at hle
-    exact hb.not_ge hle
+  obtain ⟨c, hc0, hc⟩ := exists_pos_add_of_lt' hb
   have h := add_le_add (le_refl (a₁ * b₁ + a₂ * b₁))
-    (mul_le_mul_of_nonneg_right ha hc0)
-  simpa only [hc, mul_add, add_assoc, add_left_comm, add_comm] using h
+    (mul_le_mul_of_nonneg_right ha hc0.le)
+  simpa only [← hc, mul_add, add_assoc, add_left_comm, add_comm] using h
 
 /-- Binary rearrangement for similarly ordered functions on a set, over an ordered semiring. -/
 theorem MonovaryOn.mul_add_mul_le_mul_add_mul_of_existsAddOfLE {s : Set ι} {a b : ι → R}

@@ -37,6 +37,9 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 
 ## Main results
 
+* `TauCeti.weighted_cross_pair` and `TauCeti.weighted_diagonal_pair`: scalar factorizations
+  shared by the aggregate identities and weighted comparison proofs.
+
 * `Finset.sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum` and
   `Finset.sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum`: the two subtraction-free weighted
   pairings, without normalization of the weights.
@@ -47,6 +50,20 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Factor the common pair of weights from the two crossed products. -/
+theorem weighted_cross_pair {R : Type*} [CommSemiring R] (u v a b c d : R) :
+    (u * a) * (v * d) + (v * b) * (u * c) = u * v * (a * d + b * c) := by
+  ring
+
+/-- Factor the common pair of weights from the two diagonal products. -/
+theorem weighted_diagonal_pair {R : Type*} [CommSemiring R] (u v a b c d : R) :
+    u * (v * b * d) + v * (u * a * c) = u * v * (a * c + b * d) := by
+  ring
+
+end TauCeti
 
 namespace Finset
 
@@ -93,19 +110,23 @@ theorem sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum {ι R : Type*} [CommSemirin
     (s : Finset ι) (w a b : ι → R) :
     (∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b j + a j * b i)) =
       2 * ((∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i)) := by
-  have heq (i j : ι) : w i * w j * (a i * b j + a j * b i) =
-      (w i * a i) * (w j * b j) + (w i * b i) * (w j * a j) := by ring
-  simp_rw [heq, sum_add_distrib, ← mul_sum, ← sum_mul]
-  ring
+  simp_rw [← TauCeti.weighted_cross_pair, sum_add_distrib]
+  have hswap : (∑ i ∈ s, ∑ j ∈ s, (w j * a j) * (w i * b i)) =
+      ∑ i ∈ s, ∑ j ∈ s, (w i * a i) * (w j * b j) := sum_comm
+  rw [hswap]
+  simp_rw [← mul_sum, ← sum_mul]
+  rw [two_mul]
 
 /-- The weighted sum of two diagonal products is twice the total weight times their moment. -/
 theorem sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum {ι R : Type*} [CommSemiring R]
     (s : Finset ι) (w a b : ι → R) :
     (∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b i + a j * b j)) =
       2 * ((∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i)) := by
-  have heq (i j : ι) : w i * w j * (a i * b i + a j * b j) =
-      (w i * a i * b i) * w j + w i * (w j * a j * b j) := by ring
-  simp_rw [heq, sum_add_distrib, ← mul_sum, ← sum_mul]
-  ring
+  simp_rw [← TauCeti.weighted_diagonal_pair, sum_add_distrib]
+  have hswap : (∑ i ∈ s, ∑ j ∈ s, w j * (w i * a i * b i)) =
+      ∑ i ∈ s, ∑ j ∈ s, w i * (w j * a j * b j) := sum_comm
+  rw [hswap]
+  simp_rw [← mul_sum, ← sum_mul]
+  rw [two_mul]
 
 end Finset

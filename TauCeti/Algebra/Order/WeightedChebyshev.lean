@@ -10,7 +10,8 @@ public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import TauCeti.Algebra.Order.Ring.Basic
 public import TauCeti.Logic.Function.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Order.Ring.Synonym
+import Mathlib.Algebra.Order.Monoid.OrderDual
 
 /-!
 # Weighted Chebyshev inequalities
@@ -41,14 +42,6 @@ section WeightedPairs
 
 variable {ι R : Type*} [CommSemiring R]
 
-private theorem weighted_cross_pair (u v a b c d : R) :
-    (u * a) * (v * d) + (v * b) * (u * c) = u * v * (a * d + b * c) := by
-  ring
-
-private theorem weighted_diagonal_pair (u v a b c d : R) :
-    u * (v * b * d) + v * (u * a * c) = u * v * (a * c + b * d) := by
-  ring
-
 -- Applying the same ordered-additive argument to the order dual gives the reverse bound.
 -- Multiplication monotonicity is supplied explicitly, so the dual need not be an ordered ring.
 private theorem weighted_pair_le [Preorder R] [IsOrderedAddMonoid R]
@@ -57,12 +50,12 @@ private theorem weighted_pair_le [Preorder R] [IsOrderedAddMonoid R]
     (hpair : ∀ i ∈ s, ∀ j ∈ s, a i * b j + a j * b i ≤ a i * b i + a j * b j) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
       (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) := by
-  have h := sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le (s := s)
+  have h := s.sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le
     (f := fun i j ↦ (w i * a i) * (w j * b j))
     (g := fun i j ↦ w i * (w j * a j * b j))
     (fun i _ ↦ le_of_eq (by ac_rfl)) (fun i hi j hj _ ↦ ?_)
   · simpa only [← mul_sum, ← sum_mul] using h
-  · rw [weighted_cross_pair, weighted_diagonal_pair]
+  · rw [TauCeti.weighted_cross_pair, TauCeti.weighted_diagonal_pair]
     exact hmul i hi j hj (hpair i hi j hj)
 
 end WeightedPairs
@@ -84,23 +77,17 @@ private theorem weighted_pair_eq_iff
         ∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b i + a j * b j) := by
       rw [sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum,
         sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum, heq]
-    have extract {f g : ι → ι → R} (hle : ∀ i ∈ s, ∀ j ∈ s, f i j ≤ g i j)
-        (heq : (∑ i ∈ s, ∑ j ∈ s, f i j) = ∑ i ∈ s, ∑ j ∈ s, g i j) :
-        ∀ i ∈ s, ∀ j ∈ s, f i j = g i j := by
-      rw [← sum_product', ← sum_product'] at heq
-      intro i hi j hj
-      exact (sum_eq_sum_iff_of_le fun p hp ↦
-        hle p.1 (mem_product.mp hp).1 p.2 (mem_product.mp hp).2).mp heq (i, j)
-        (mem_product.mpr ⟨hi, hj⟩)
     have hterm (i : ι) (hi : i ∈ s) (hwi : 0 < w i)
         (j : ι) (hj : j ∈ s) (hwj : 0 < w j) :
         a i * b j + a j * b i = a i * b i + a j * b j := by
       apply mul_left_cancel₀ (mul_pos hwi hwj).ne'
       rcases hpair with hp | hp
-      · exact extract (fun i hi j hj ↦ mul_le_mul_of_nonneg_left (hp i hi j hj)
-          (mul_nonneg (hw i hi) (hw j hj))) hs i hi j hj
-      · exact (extract (fun i hi j hj ↦ mul_le_mul_of_nonneg_left (hp i hi j hj)
-          (mul_nonneg (hw i hi) (hw j hj))) hs.symm i hi j hj).symm
+      · exact (s.sum_sum_eq_sum_sum_iff_of_le s (fun i hi j hj ↦
+          mul_le_mul_of_nonneg_left (hp i hi j hj) (mul_nonneg (hw i hi) (hw j hj)))).mp hs
+          i hi j hj
+      · exact ((s.sum_sum_eq_sum_sum_iff_of_le s (fun i hi j hj ↦
+          mul_le_mul_of_nonneg_left (hp i hi j hj) (mul_nonneg (hw i hi) (hw j hj)))).mp hs.symm
+          i hi j hj).symm
     have hp := TauCeti.forall_eq_or_forall_eq_of_forall_eq_or_eq
       (a := fun i : {i // i ∈ s ∧ 0 < w i} ↦ a i)
       (b := fun i : {i // i ∈ s ∧ 0 < w i} ↦ b i)
@@ -127,7 +114,8 @@ private theorem weighted_pair_eq_iff
         (fun hb ↦ Or.inr (hb i hi hwi j hj hwj)))
 
 /-- Weighted Chebyshev inequality on a finite set, with arbitrary nonnegative total weight. -/
-theorem MonovaryOn.sum_mul_sum_le_sum_mul_sum [IsOrderedRing R] {s : Finset ι} {w a b : ι → R}
+theorem MonovaryOn.sum_mul_sum_le_sum_mul_sum_mul_mul
+    [IsOrderedRing R] {s : Finset ι} {w a b : ι → R}
     (hab : MonovaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
       (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) := by
@@ -137,7 +125,7 @@ theorem MonovaryOn.sum_mul_sum_le_sum_mul_sum [IsOrderedRing R] {s : Finset ι} 
 
 /-- Equality in finite weighted Chebyshev for nonnegative weights holds exactly when one
 vector is constant on the positive-weight indices in the summation set. -/
-theorem MonovaryOn.sum_mul_sum_eq_sum_mul_sum_iff
+theorem MonovaryOn.sum_mul_sum_eq_sum_mul_sum_mul_mul_iff
     [IsStrictOrderedRing R] {s : Finset ι} {w a b : ι → R}
     (hab : MonovaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) =
@@ -148,17 +136,20 @@ theorem MonovaryOn.sum_mul_sum_eq_sum_mul_sum_iff
     (Or.inl fun _ hi _ hj ↦ hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
 
 /-- Reversed weighted Chebyshev inequality on a finite set, without normalized weights. -/
-theorem AntivaryOn.sum_mul_sum_le_sum_mul_sum [IsOrderedRing R] {s : Finset ι} {w a b : ι → R}
+theorem AntivaryOn.sum_mul_sum_mul_mul_le_sum_mul_sum
+    [IsOrderedRing R] {s : Finset ι} {w a b : ι → R}
     (hab : AntivaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) ≤
       (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) := by
+  apply (OrderDual.toDual_le_toDual (α := R)).mp
   exact weighted_pair_le (R := OrderDual R)
     (fun i hi j hj ↦ (monotone_mul_left_of_nonneg (mul_nonneg (hw i hi) (hw j hj))).dual)
-    (fun _ hi _ hj ↦ hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
+    (fun _ hi _ hj ↦ (OrderDual.toDual_le_toDual (α := R)).mpr
+      (hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj))
 
 /-- Equality in the reversed finite weighted inequality for nonnegative weights holds exactly
 when one vector is constant on the positive-weight indices in the summation set. -/
-theorem AntivaryOn.sum_mul_sum_eq_sum_mul_sum_iff
+theorem AntivaryOn.sum_mul_sum_mul_mul_eq_sum_mul_sum_iff
     [IsStrictOrderedRing R] {s : Finset ι} {w a b : ι → R}
     (hab : AntivaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) =
@@ -175,14 +166,14 @@ theorem Monovary.sum_mul_sum_le_sum_mul [IsOrderedRing R] {w a b : ι → R} (ha
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) :
     (∑ i, w i * a i) * (∑ i, w i * b i) ≤ ∑ i, w i * (a i * b i) := by
   simpa only [hw1, one_mul, mul_assoc] using
-    (hab.monovaryOn (↑(univ : Finset ι))).sum_mul_sum_le_sum_mul_sum (fun i _ ↦ hw i)
+    (hab.monovaryOn (↑(univ : Finset ι))).sum_mul_sum_le_sum_mul_sum_mul_mul (fun i _ ↦ hw i)
 
 /-- The reversed weighted Chebyshev inequality for oppositely ordered vectors. -/
 theorem Antivary.sum_mul_le_sum_mul_sum [IsOrderedRing R] {w a b : ι → R} (hab : Antivary a b)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) :
     (∑ i, w i * (a i * b i)) ≤ (∑ i, w i * a i) * (∑ i, w i * b i) := by
   simpa only [hw1, one_mul, mul_assoc] using
-    (hab.antivaryOn (↑(univ : Finset ι))).sum_mul_sum_le_sum_mul_sum (fun i _ ↦ hw i)
+    (hab.antivaryOn (↑(univ : Finset ι))).sum_mul_sum_mul_mul_le_sum_mul_sum (fun i _ ↦ hw i)
 
 /-- Equality in normalized weighted Chebyshev for nonnegative weights holds exactly when one
 vector is constant on the positive-weight support. -/
@@ -193,7 +184,7 @@ theorem Monovary.sum_mul_sum_eq_sum_mul_iff
       (∀ i, 0 < w i → ∀ j, 0 < w j → a i = a j) ∨
       (∀ i, 0 < w i → ∀ j, 0 < w j → b i = b j) := by
   simpa only [hw1, one_mul, mul_assoc, mem_univ, forall_true_left] using
-    (hab.monovaryOn (↑(univ : Finset ι))).sum_mul_sum_eq_sum_mul_sum_iff (fun i _ ↦ hw i)
+    (hab.monovaryOn (↑(univ : Finset ι))).sum_mul_sum_eq_sum_mul_sum_mul_mul_iff (fun i _ ↦ hw i)
 
 /-- Equality in the reversed normalized weighted inequality for nonnegative weights holds
 exactly when one vector is constant on the positive-weight support. -/
@@ -204,4 +195,4 @@ theorem Antivary.sum_mul_eq_sum_mul_sum_iff
       (∀ i, 0 < w i → ∀ j, 0 < w j → a i = a j) ∨
       (∀ i, 0 < w i → ∀ j, 0 < w j → b i = b j) := by
   simpa only [hw1, one_mul, mul_assoc, mem_univ, forall_true_left] using
-    (hab.antivaryOn (↑(univ : Finset ι))).sum_mul_sum_eq_sum_mul_sum_iff (fun i _ ↦ hw i)
+    (hab.antivaryOn (↑(univ : Finset ι))).sum_mul_sum_mul_mul_eq_sum_mul_sum_iff (fun i _ ↦ hw i)
