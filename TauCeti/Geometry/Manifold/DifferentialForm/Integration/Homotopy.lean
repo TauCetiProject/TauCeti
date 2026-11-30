@@ -435,11 +435,10 @@ variable [IsManifold I 1 M]
 `TauCeti.rectangleIntegral` is a continuous function of the first coordinate. -/
 theorem continuous_integral_mpullback {φ : RoughForm I M F 2}
     (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (c d : ℝ) :
-    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] := by
-  have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
-  have hG : Continuous fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)] :=
-    (ContinuousAlternatingMap.apply ℝ (ℝ × ℝ) F ![(1, 0), (0, 1)]).continuous.comp h.continuous
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by exact hG) c d
+    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] :=
+  -- `congr` only uncurries the integrand `z ↦ … z` to `s ↦ … (s, t)`.
+  intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
+    ((hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]).congr fun _ ↦ rfl) c d
 
 /-- **Reparametrization invariance in the first coordinate.** For a continuous form `φ`, a `C¹`
 map `u` of the plane and a `C¹` change of parameter `σ`, the integral over
