@@ -21,7 +21,8 @@ import TauCeti.RepresentationTheory.Irreducible
 Let `ρ` be a representation of a topological group `G` over a field `k` (or, for weak primitivity,
 over any commutative ring). It is *weakly primitive* if it is not isomorphic to a representation
 `Ind_H^G σ` induced from a proper open subgroup `H` of finite index, and *strongly primitive* if it
-is semisimple and not isomorphic to the semisimplification of any such induced representation.
+is semisimple and not isomorphic to the semisimplification of a representation induced from a
+finite-dimensional representation of a proper open subgroup of finite index.
 These are two readings of the hypothesis "the residual representation is primitive" in automorphy
 lifting theorems for residually reducible Galois representations: Thorne, Allen–Newton–Thorne and
 Newton–Thorne state the weak form, while the strong form compares `ρ` only with semisimplifications
@@ -34,21 +35,27 @@ when `ρ` is continuous for the discrete topology on its space, any `σ` with `�
 continuous too, since `σ` embeds `H`-equivariantly in the restriction of `ρ` through
 `a ↦ ⟦1 ⊗ a⟧` (`Representation.IndV.mk_one_injective`, `Representation.ind_apply_map_mk_one`).
 In both definitions `σ` ranges over representations on modules in the universe of the space of
-`ρ`; for weak primitivity this loses nothing (`Representation.not_isWeaklyPrimitive_of_equiv_ind`
-accepts `σ` in any universe).
+`ρ`; this loses nothing (`Representation.not_isWeaklyPrimitive_of_equiv_ind` and
+`Representation.not_isStronglyPrimitive_of_equiv_semisimplification_ind` accept `σ` in any
+universe).
 
 ## Main definitions
 
 * `Representation.IsWeaklyPrimitive`: `ρ` is not induced from a proper open subgroup of finite
   index.
 * `Representation.IsStronglyPrimitive`: `ρ` is semisimple and not the semisimplification of a
-  representation induced from a proper open subgroup of finite index.
+  representation induced from a finite-dimensional representation of a proper open subgroup of
+  finite index.
 
 ## Main statements
 
 * `Representation.not_isWeaklyPrimitive_of_equiv_ind` and
   `Representation.not_isWeaklyPrimitive_ind`: a representation induced from a proper open
   subgroup of finite index is not weakly primitive.
+* `Representation.not_isStronglyPrimitive_of_equiv_semisimplification_ind` and
+  `Representation.not_isStronglyPrimitive_semisimplification_ind`: the semisimplification of a
+  representation induced from a finite-dimensional representation of a proper open subgroup of
+  finite index is not strongly primitive.
 * `Representation.IsStronglyPrimitive.isWeaklyPrimitive`: strong primitivity implies weak
   primitivity for finite-dimensional representations.
 * `Representation.isWeaklyPrimitive_of_finrank_eq_one` and
@@ -90,6 +97,15 @@ def IsWeaklyPrimitive (ρ : Representation k G V) : Prop :=
 
 variable {ρ : Representation k G V}
 
+omit [TopologicalSpace G] in
+/-- A representation `σ` of `H` has an equivalent copy on the image of any injective linear map
+out of its space, a module in the universe of the target. -/
+private theorem exists_equiv_range {H : Subgroup G} {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k H W) {j : W →ₗ[k] V} (hj : Function.Injective j) :
+    ∃ σ' : Representation k H (LinearMap.range j), Nonempty (σ.Equiv σ') :=
+  let ε : W ≃ₗ[k] LinearMap.range j := LinearEquiv.ofInjective j hj
+  ⟨(ε.conjAlgEquiv k).toMonoidHom.comp σ, ⟨.mk ε fun s ↦ by ext; simp⟩⟩
+
 theorem isWeaklyPrimitive_iff : ρ.IsWeaklyPrimitive ↔ ∀ ⦃H : Subgroup G⦄, IsOpen (H : Set G) →
     H ≠ ⊤ → ∀ [H.FiniteIndex] (W : Type w) [AddCommGroup W] [Module k W]
     (σ : Representation k H W), IsEmpty (ρ.Equiv (ind H.subtype σ)) :=
@@ -102,11 +118,9 @@ theorem not_isWeaklyPrimitive_of_equiv_ind {H : Subgroup G} (hH : IsOpen (H : Se
     {σ : Representation k H W} (e : ρ.Equiv (ind H.subtype σ)) : ¬ρ.IsWeaklyPrimitive := by
   intro h
   -- Move `σ` to its copy on the subspace `e⁻¹⟦1 ⊗ W⟧` of `V`, a module in the universe of `V`.
-  let j : W →ₗ[k] V := e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1
-  let ε : W ≃ₗ[k] LinearMap.range j :=
-    LinearEquiv.ofInjective j (e.symm.injective.comp (IndV.mk_one_injective H σ))
-  let σ' : Representation k H (LinearMap.range j) := (ε.conjAlgEquiv k).toMonoidHom.comp σ
-  let eσ : σ.Equiv σ' := .mk ε fun s ↦ by ext; simp [σ']
+  obtain ⟨σ', ⟨eσ⟩⟩ := exists_equiv_range σ
+    (j := e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
+    (e.symm.injective.comp (IndV.mk_one_injective H σ))
   exact (h hH hne _ σ').false (e.trans (Equiv.ind H.subtype eσ))
 
 /-- **`Ind_H^G σ` is not weakly primitive** when `H` is a proper open subgroup of finite index. -/
@@ -148,6 +162,31 @@ theorem isStronglyPrimitive_iff : ρ.IsStronglyPrimitive ↔ ρ.IsSemisimpleRepr
 theorem IsStronglyPrimitive.isSemisimpleRepresentation (h : ρ.IsStronglyPrimitive) :
     ρ.IsSemisimpleRepresentation :=
   h.1
+
+/-- **The semisimplification of a representation induced from a proper open subgroup of finite
+index is not strongly primitive**, whatever the universe of the finite-dimensional inducing
+representation. -/
+theorem not_isStronglyPrimitive_of_equiv_semisimplification_ind {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) (hne : H ≠ ⊤) [H.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] [FiniteDimensional k W] {σ : Representation k H W}
+    (e : ρ.Equiv (ind H.subtype σ).semisimplification) : ¬ρ.IsStronglyPrimitive := by
+  intro h
+  -- `V` and `Ind σ` have the same dimension, so `W` embeds linearly in `V`; move `σ` to its copy
+  -- on the image, a module in the universe of `V`.
+  have : FiniteDimensional k V := e.symm.toLinearEquiv.finiteDimensional
+  let a : IndV H.subtype σ ≃ₗ[k] V := .ofFinrankEq _ _
+    (by rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification])
+  obtain ⟨σ', ⟨eσ⟩⟩ := exists_equiv_range σ (j := a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
+    (a.injective.comp (IndV.mk_one_injective H σ))
+  obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv (Equiv.ind H.subtype eσ)
+  exact (h.2 hH hne _ σ').false (e.trans f)
+
+/-- **The semisimplification of `Ind_H^G σ` is not strongly primitive** when `H` is a proper open
+subgroup of finite index and `σ` is finite-dimensional. -/
+theorem not_isStronglyPrimitive_semisimplification_ind {H : Subgroup G} (hH : IsOpen (H : Set G))
+    (hne : H ≠ ⊤) [H.FiniteIndex] {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (σ : Representation k H W) : ¬(ind H.subtype σ).semisimplification.IsStronglyPrimitive :=
+  not_isStronglyPrimitive_of_equiv_semisimplification_ind hH hne (.refl _)
 
 /-- Strong primitivity is invariant under equivalence of representations. -/
 theorem IsStronglyPrimitive.of_equiv {V' : Type w} [AddCommGroup V'] [Module k V']
@@ -234,16 +273,11 @@ theorem isWeaklyPrimitive_pi_ofLinearCharacter {ι : Type*} [Fintype ι] [Nonemp
     -- `f i` is `ψ i` on the generators `⟦1 ⊗ ·⟧`, by definition.
     have := hψ i (H.subtype s) (IndV.mk H.subtype σ 1 w)
     rw [ind_apply_map_mk_one] at this
-    exact this
-  -- Each `fᵢ` is nonzero, since the `⟦g ⊗ w⟧ = g⁻¹ • ⟦1 ⊗ w⟧` span the induced module.
+    simpa only [f, LinearMap.comp_apply, Subgroup.subtype_apply] using this
+  -- Each `fᵢ` is nonzero, since `ψᵢ` is a nonzero eigenform.
   have hf (i : ι) : f i ≠ 0 := by
     intro h0
-    have hψ0 : ψ i = 0 := IndV.hom_ext _ _ fun g ↦ LinearMap.ext fun w ↦ by
-      have hmk : IndV.mk H.subtype σ g w = ind H.subtype σ g⁻¹ (IndV.mk H.subtype σ 1 w) := by
-        rw [ind_mk, one_mul, inv_inv]
-      have : f i w = 0 := by rw [h0]; rfl
-      rw [LinearMap.comp_apply, hmk, hψ, LinearMap.zero_comp, LinearMap.zero_apply]
-      exact mul_eq_zero_of_right _ this
+    have hψ0 : ψ i = 0 := IndV.eq_zero_of_eigenform_of_comp_mk_one H.subtype (hψ i) h0
     have : ψ i (e (Pi.single i 1)) = 1 := by simp [ψ]
     simp [hψ0] at this
   -- Dimension count: `n = [G : H] · dim W`.

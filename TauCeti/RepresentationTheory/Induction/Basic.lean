@@ -35,6 +35,8 @@ on the groups or on the representations.
   subgroup.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
   coincides with the original action of `g`.
+* `Representation.IndV.eq_zero_of_eigenform_of_comp_mk_one`: an eigenform on `IndV φ ρ` for a
+  character vanishing on the generators `⟦1 ⊗ a⟧` is zero.
 * `Representation.IndV.lift_mk` and `Representation.IndV.lift_comp_ind`: evaluation on generators
   and `H`-equivariance of `Representation.IndV.lift`.
 * `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
@@ -138,6 +140,17 @@ original action of `g`. -/
 theorem ind_apply_map_mk_one (ρ : Representation k G A) (g : G) (a : A) :
     ind φ ρ (φ g) (IndV.mk φ ρ 1 a) = IndV.mk φ ρ 1 (ρ g a) := by
   simp [← Coinvariants.mk_inv_tmul, ofMulAction_single]
+
+/-- A linear form on `IndV φ ρ` that is an eigenform for a character `χ` of `H` and vanishes on the
+generators `⟦1 ⊗ a⟧` is zero, since the generators `⟦h ⊗ a⟧ = h⁻¹ • ⟦1 ⊗ a⟧` span `IndV φ ρ`. -/
+theorem IndV.eq_zero_of_eigenform_of_comp_mk_one {χ : H →* kˣ} {ψ : IndV φ ρ →ₗ[k] k}
+    (hψ : ∀ h x, ψ (ind φ ρ h x) = χ h * ψ x) (h0 : ψ ∘ₗ IndV.mk φ ρ 1 = 0) : ψ = 0 :=
+  IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
+    have hmk : IndV.mk φ ρ h a = ind φ ρ h⁻¹ (IndV.mk φ ρ 1 a) := by
+      rw [ind_mk, one_mul, inv_inv]
+    have ha : ψ (IndV.mk φ ρ 1 a) = 0 := by
+      rw [← LinearMap.comp_apply, h0, LinearMap.zero_apply]
+    rw [LinearMap.comp_apply, hmk, hψ, ha, mul_zero, LinearMap.zero_comp, LinearMap.zero_apply]
 
 /-- **Universal property (Frobenius reciprocity) of `Representation.IndV`.** Any `G`-equivariant
 `k`-linear map `f : A →ₗ[k] B` into an `H`-representation `(B, τ)` (restricted along `φ`) descends

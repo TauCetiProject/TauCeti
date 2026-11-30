@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
-import TauCeti.RepresentationTheory.FiniteIndex
+public import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # Finite-dimensional induced representations
@@ -31,8 +31,11 @@ isomorphism of representations to an isomorphism of the induced ones
 (`nonempty_iso_indFDRep`). The induced map on native endomorphism algebras is
 `FDRep.indEndAlgHom`; it is injective for every finite-index subgroup.
 
-Over any commutative ring, the coset model also shows that induction from a finite-index subgroup
-preserves finiteness of the underlying module (`Rep.finite_ind`) and gives the cardinality formula
+The coset model `Representation.indVEquivPi` accepts a representation on a module in any
+universe; `Rep.indSubtypeEquivPi` is its specialisation to Mathlib's `Rep`. Over any commutative
+ring it shows that induction from a finite-index subgroup preserves finite generation of the
+underlying module (`Representation.finite_indV`) and finiteness of the underlying module
+(`Rep.finite_ind`), and gives the cardinality formula
 `#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
 dimension formula when `n` is not prime.
 
@@ -188,15 +191,71 @@ theorem coindSubtypeEquivPi_ρ_apply (A : Rep.{w} k S) (g : G)
   change f.val (q.out * g) = _
   simpa only [rightCosetFactor_mul_out] using h
 
+/-- **The coset model of induction**, for a representation `σ` of a finite-index subgroup `S` on a
+module in any universe: the carrier of `Ind_S^G σ` is a product of copies of the carrier of `σ`
+indexed by the right cosets of `S`. It is the identification of induction with coinduction,
+`Representation.indCoindEquiv`, followed by `coindSubtypeEquivPi`. -/
+noncomputable def _root_.Representation.indVEquivPi [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] (σ : Representation k S W) :
+    Representation.IndV S.subtype σ ≃ₗ[k] (Quotient (QuotientGroup.rightRel S) → W) := by
+  letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
+  exact (Representation.indCoindEquiv σ).toLinearEquiv.trans (coindSubtypeEquivPi (Rep.of σ))
+
+/-- The coset model of induction evaluates the coinduced function at the chosen representative of
+each right coset.
+
+Not a `simp` lemma: its right-hand side names `Representation.indCoindEquiv`, so rewriting with it
+replaces the coset model by the comparison it is built from. -/
+theorem _root_.Representation.indVEquivPi_apply [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (x : Representation.IndV S.subtype σ)
+    (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi σ x q = (Representation.indCoindEquiv σ x).val q.out := by
+  obtain rfl : ‹DecidableRel (QuotientGroup.rightRel S)› = Classical.decRel _ :=
+    Subsingleton.elim _ _
+  rfl
+
+/-- The coset model of induction sends the generator `⟦g ⊗ a⟧` to Mathlib's auxiliary function
+supported on the right coset of `g`, evaluated at the chosen representatives.
+
+Not a `simp` lemma: like `TauCeti.indToCoind_mk`, it exposes a decidability instance and Mathlib's
+auxiliary function, so it is kept for explicit rewriting. -/
+theorem _root_.Representation.indVEquivPi_mk [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (g : G) (a : W) (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi σ (Representation.IndV.mk S.subtype σ g a) q =
+      _root_.Rep.indToCoindAux (Rep.of σ) g a q.out := by
+  rw [Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply]
+  exact congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of σ) g a) q.out
+
+/-- The inverse coset model of induction extends by `S`-equivariance and then transports back
+along `Representation.indCoindEquiv`.
+
+Not a `simp` lemma, for the same reason as `Representation.indVEquivPi_apply`. -/
+theorem _root_.Representation.indVEquivPi_symm_apply [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (x : Quotient (QuotientGroup.rightRel S) → W) :
+    (Representation.indVEquivPi σ).symm x =
+      (Representation.indCoindEquiv σ).symm ((coindSubtypeEquivPi (Rep.of σ)).symm x) := by
+  obtain rfl : ‹DecidableRel (QuotientGroup.rightRel S)› = Classical.decRel _ :=
+    Subsingleton.elim _ _
+  rfl
+
+/-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module, for
+a representation on a module in any universe. -/
+instance _root_.Representation.finite_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] [Module.Finite k W] (σ : Representation k S W) :
+    Module.Finite k (Representation.IndV S.subtype σ) :=
+  have : Finite (Quotient (QuotientGroup.rightRel S)) :=
+    .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm
+  .equiv (Representation.indVEquivPi σ).symm
+
 /-- The underlying vector space of induction from a finite-index subgroup is a product of copies
 of the original representation indexed by the right cosets. -/
 noncomputable def indSubtypeEquivPi [S.FiniteIndex] (A : Rep.{max w u} k S) :
     Rep.ind S.subtype A ≃ₗ[k]
-      (Quotient (QuotientGroup.rightRel S) → A) := by
-  letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  exact
-    ((forget₂ (Rep k G) (ModuleCat k)).mapIso
-      (Rep.indCoindIso.{w, u, v} A)).toLinearEquiv.trans (coindSubtypeEquivPi A)
+      (Quotient (QuotientGroup.rightRel S) → A) :=
+  Representation.indVEquivPi A.ρ
 
 /-- The coset model of induction transports along `Rep.indCoindIso` and then evaluates at the
 chosen representative of each right coset.
@@ -210,7 +269,7 @@ theorem indSubtypeEquivPi_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
       ((letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
         Rep.indCoindIso.{w, u, v} A).hom.hom x).val q.out := by
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi]
+  rw [indSubtypeEquivPi, Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply]
   rfl
 
 /-- The coset model of induction sends the generator `⟦g ⊗ a⟧` to Mathlib's auxiliary function
@@ -243,7 +302,8 @@ theorem indSubtypeEquivPi_symm_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
        Rep.indCoindIso.{w, u, v} A).inv.hom
         ((coindSubtypeEquivPi A).symm x) := by
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi]
+  rw [indSubtypeEquivPi, Representation.indVEquivPi_symm_apply,
+    Representation.indCoindEquiv_symm_apply]
   rfl
 
 /-- In the coset model of induction the `G`-action is the coordinate permutation
@@ -298,28 +358,10 @@ section Dimension
 
 variable [Field k]
 
-/-- The carrier of the induction of a representation `σ` of a finite-index subgroup `S`, on a
-module in any universe, is a product of copies of the carrier of `σ` indexed by the right cosets
-of `S`: Mathlib's identification of induction with coinduction, followed by the coset model. -/
-private noncomputable def indVEquivPi [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
-    {W : Type*} [AddCommGroup W] [Module k W] (σ : Representation k S W) :
-    Representation.IndV S.subtype σ ≃ₗ[k] (Quotient (QuotientGroup.rightRel S) → W) :=
-  (Representation.indCoindEquiv σ).toLinearEquiv.trans (coindSubtypeEquivPi (Rep.of σ))
-
-/-- Induction from a finite-index subgroup preserves finite-dimensionality, for a representation
-on a module in any universe. -/
-instance _root_.Representation.finiteDimensional_indV [S.FiniteIndex] {W : Type*}
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W] (σ : Representation k S W) :
-    FiniteDimensional k (Representation.IndV S.subtype σ) := by
-  classical
-  let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
-  exact (indVEquivPi σ).symm.finiteDimensional
-
 /-- Induction from a finite-index subgroup preserves finite-dimensionality. -/
 noncomputable instance finiteDimensional_ind [S.FiniteIndex] (A : Rep.{max w u} k S)
     [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) :=
-  Representation.finiteDimensional_indV A.ρ
+  Representation.finite_indV A.ρ
 
 /-- **The dimension of an induced representation**, for a representation `σ` of a finite-index
 subgroup `S` on a module in any universe: it is the index of `S` times the dimension of `σ`. Both
@@ -327,11 +369,10 @@ sides are `0` when `σ` is infinite-dimensional. -/
 theorem _root_.Representation.finrank_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
     [Module k W] (σ : Representation k S W) :
     Module.finrank k (Representation.IndV S.subtype σ) = S.index * Module.finrank k W := by
-  classical
   let := S.fintypeQuotientOfFiniteIndex
   let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
   -- Transfer the computation to the explicit finite product supplied by the coset model.
-  rw [LinearEquiv.finrank_eq (indVEquivPi σ)]
+  rw [LinearEquiv.finrank_eq (Representation.indVEquivPi σ)]
   by_cases hW : FiniteDimensional k W
   · rw [Module.finrank_pi_fintype]
     simp [QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card]
