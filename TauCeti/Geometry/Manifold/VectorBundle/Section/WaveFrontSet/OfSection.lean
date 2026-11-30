@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 /-!
 # Smooth sections and the singular support of distributional sections
@@ -294,10 +294,63 @@ theorem notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
   · exact hx (singularSupport_subset_dsupport _ h)
   · rwa [singularSupport_ofSection_eq_empty hu] at h
 
-/-- A distributional section on a compact manifold has empty singular support exactly when it
-is the distributional section of a smooth section. A finite smooth partition of unity combines
-the local smooth representatives. -/
-theorem singularSupport_eq_empty_iff_exists_contMDiffSection [CompactSpace M]
+omit [FiniteDimensional ℝ G] in
+/-- Smooth local representatives with respect to a subordinate partition give a smooth
+representative of the distributional section. -/
+private theorem exists_ofSection_eq_of_isVanishingOn_partition {ι : Type*}
+    (ρ : SmoothPartitionOfUnity ι I M univ) {U : ι → Set M} (hρ : ρ.IsSubordinate U)
+    {T : BundleDistribution I M G W} (u : ι → Cₛ^∞⟮I; G, W⟯)
+    (hu : ∀ i, IsVanishingOn ⇑(T - ofSection I G (u i)) (U i)) :
+    ∃ w : Cₛ^∞⟮I; G, W⟯, T = ofSection I G w := by
+  classical
+  let v (i : ι) (x : M) : W x := ρ i x • u i x
+  have hv (i : ι) : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (v i x)) :=
+    (ρ i).contMDiff.smul_section (u i).contMDiff
+  have hloc : LocallyFinite (fun i ↦ {x | v i x ≠ 0}) :=
+    ρ.locallyFinite.subset fun _ _ hx ↦ left_ne_zero_of_smul hx
+  let w (x : M) : W x := ∑ᶠ i, v i x
+  have hw : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (w x)) :=
+    ContMDiff.finsum_section_of_locallyFinite hloc hv
+  refine ⟨⟨w, hw⟩, ContinuousLinearMap.ext fun φ ↦ ?_⟩
+  -- Only the parts that meet the test's compact support occur in its evaluation.
+  let F := (ρ.locallyFinite.finite_nonempty_inter_compact φ.isCompact_tsupport).toFinset
+  have hF {x : M} (hx : x ∈ closure {y | φ y ≠ 0}) {i : ι} (hi : ρ i x ≠ 0) : i ∈ F := by
+    rw [Set.Finite.mem_toFinset]
+    exact ⟨x, hi, hx⟩
+  have hsum : φ = ∑ i ∈ F, smulLeftCLM (ρ i) φ :=
+    (sum_smulLeftCLM_eq_self F fun x hx ↦ by
+      rw [← finsum_eq_sum_of_support_subset _ (fun _ hi ↦ hF hx hi),
+        ρ.sum_eq_one (mem_univ x)]).symm
+  have hpair (i : ι) : T (smulLeftCLM (ρ i) φ) =
+      integralDensity (fun x ↦ φ x (v i x)) := by
+    have hvan := isVanishingOn_iff.1 (hu i) (smulLeftCLM (ρ i) φ)
+      ((tsupport_smulLeftCLM_subset (ρ i) φ).trans (inter_subset_left.trans (hρ i)))
+    rw [_root_.sub_apply, sub_eq_zero] at hvan
+    rw [hvan, ofSection_apply ((u i).contMDiff.continuous.locallyIntegrableSection I)]
+    congr 1
+    funext x
+    rw [smulLeftCLM_apply, map_smul]
+    rfl
+  calc
+    T φ = ∑ i ∈ F, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
+    _ = ∑ i ∈ F, integralDensity (fun x ↦ φ x (v i x)) :=
+      Finset.sum_congr rfl fun i _ ↦ hpair i
+    _ = ofSection I G w φ := by
+      rw [ofSection_apply (hw.continuous.locallyIntegrableSection I),
+        ← integralDensity_sum (fun i x ↦ φ x (v i x)) F
+          (fun i _ ↦ ((hv i).continuous.locallyIntegrableSection I).integrableDensity φ)]
+      congr 1
+      funext x
+      rw [Finset.sum_apply]
+      by_cases hx : x ∈ closure {y | φ y ≠ 0}
+      · have hread : w x = ∑ i ∈ F, v i x :=
+          finsum_eq_sum_of_support_subset _ fun _ hi ↦ hF hx (left_ne_zero_of_smul hi)
+        rw [hread, map_sum]
+      · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
+
+/-- A distributional section has empty singular support exactly when it is the distributional
+section of a smooth section. -/
+theorem singularSupport_eq_empty_iff_exists_contMDiffSection
     {T : BundleDistribution I M G W} :
     singularSupport I T = ∅ ↔ ∃ u : Cₛ^∞⟮I; G, W⟯, T = ofSection I G u := by
   constructor
@@ -306,43 +359,9 @@ theorem singularSupport_eq_empty_iff_exists_contMDiffSection [CompactSpace M]
       (T := T) (x := x)).1 (by simp [h])
     choose u hu hzero using hloc
     choose U hU hxU hvan using fun x ↦ notMem_dsupport_iff.1 (hzero x)
-    have hK : IsCompact (univ : Set M) := isCompact_univ
-    obtain ⟨ι, _, f, hf⟩ := hK.exists_smoothBumpCovering_isSubordinate I
-      fun x _ ↦ (hU x).mem_nhds (hxU x)
-    let ρ := f.toSmoothPartitionOfUnity
-    let v (i : ι) : ∀ x, W x := fun x ↦ ρ i x • u (f.c i) x
-    have hv (i : ι) : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (v i x)) :=
-      (ρ i).contMDiff.smul_section (hu (f.c i))
-    have hs : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞
-        (fun x ↦ TotalSpace.mk' G x ((∑ i, v i) x)) :=
-      by simpa only [Finset.sum_apply] using
-        (ContMDiff.sum_section (s := Finset.univ) fun i _ ↦ hv i)
-    refine ⟨⟨∑ i, v i, hs⟩, ContinuousLinearMap.ext fun φ ↦ ?_⟩
-    have hsum : φ = ∑ i, smulLeftCLM (ρ i) φ :=
-      (sum_smulLeftCLM_eq_self _ (s := φ) fun x _ ↦ by
-        rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x)]).symm
-    have hpair (i : ι) : T (smulLeftCLM (ρ i) φ) =
-        integralDensity (fun x ↦ φ x (v i x)) := by
-      have hvan' := isVanishingOn_iff.1 (hvan (f.c i)) (smulLeftCLM (ρ i) φ)
-        ((tsupport_smulLeftCLM_subset (ρ i) φ).trans
-          (inter_subset_left.trans (hf.toSmoothPartitionOfUnity i)))
-      rw [_root_.sub_apply, sub_eq_zero] at hvan'
-      rw [hvan', ofSection_apply ((hu (f.c i)).continuous.locallyIntegrableSection I)]
-      congr 1
-      funext x
-      rw [smulLeftCLM_apply, map_smul]
-      rfl
-    calc
-      T φ = ∑ i, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
-      _ = ∑ i, integralDensity (fun x ↦ φ x (v i x)) :=
-        Finset.sum_congr rfl fun i _ ↦ hpair i
-      _ = ofSection I G (∑ i, v i) φ := by
-        rw [ofSection_apply (hs.continuous.locallyIntegrableSection I),
-          ← integralDensity_sum (fun i x ↦ φ x (v i x)) Finset.univ
-            (fun i _ ↦ ((hv i).continuous.locallyIntegrableSection I).integrableDensity φ)]
-        congr 1
-        funext x
-        simp [Finset.sum_apply, map_sum]
+    obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U hU
+      fun x _ ↦ mem_iUnion.2 ⟨x, hxU x⟩
+    exact exists_ofSection_eq_of_isVanishingOn_partition ρ hρ (fun i ↦ ⟨u i, hu i⟩) hvan
   · rintro ⟨u, rfl⟩
     exact singularSupport_ofSection_eq_empty u.contMDiff
 
