@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -33,6 +34,13 @@ connectedness of the fibres of `μ`:
 
 No assumption on the isotropy of the action is made: the action may have points whose isotropy
 algebra is neither `0` nor `𝔤`, and it need not be effective.
+
+The same holds inside a noncommutative group: if a Lie group `K` acts with moment map `ν : M → 𝔨*`,
+and `T` is a compact commutative subgroup of `K` preserving `σ`, with Lie algebra `t ⊆ 𝔨`, then the
+restrictions `(ν x)|_t` form a convex subset of `t*`
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_isCompact`). By the
+closed-subgroup theorem `T` is a compact commutative Lie group, and `x ↦ (ν x)|_t` is its moment
+map, so this follows from the convexity theorem for `T`.
 
 The global statements follow from the local-to-global principle of Condevaux–Dazord–Molino and
 Hilgert–Neeb–Plank (`IsProperMap.convex_range_of_isConvexChart`) once every point of `M` lies in a
@@ -65,6 +73,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   connected manifold is convex and its fibres are connected.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
   of the fixed points.
+* `convex_range_domRestrict_of_isCompact`: for a compact commutative subgroup `T` of any Lie group
+  `K` acting with a moment map, the restriction of the moment map to the Lie algebra of `T` has
+  convex image.
 
 ## References
 
@@ -122,7 +133,7 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [FiniteD
 pointwise, for instance the stabilizer of `x` in the commutative group `G`, and let `chart` be a
 chart at `x` in which `K` acts by the rotations of characters `χⱼ` with real weights `βⱼ`. Then
 the tangent vectors `ξ_M(x)` to the orbit have zero coordinates of nonzero weight. -/
-private theorem coord_mfderiv_fundamentalVectorField_eq_zero
+theorem coord_mfderiv_fundamentalVectorField_eq_zero
     (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source)
     (hequiv : ∀ h : K, ∀ y ∈ chart.source,
       chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
@@ -166,7 +177,7 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
-private theorem fderiv_comp_symm_apply_apply
+theorem fderiv_comp_symm_apply_apply
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
     (hcx : chart x = 0) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     (ξ : GroupLieAlgebra I G) :
@@ -184,6 +195,31 @@ private theorem fderiv_comp_symm_apply_apply
   exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply x _)) ξ)
 
 omit [I'.Boundaryless] [I.Boundaryless] in
+/-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
+through the chart, `μ ∘ chart⁻¹`, is `w ↦ ω₀(d chart (ξ_M x), w)`. -/
+theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
+    (hcx : chart x = 0)
+    (hform : ∀ v w : TangentSpace I' x,
+      σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
+    (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ξ : GroupLieAlgebra I G) :
+    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
+        w ξ =
+      stdSymplecticForm (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        chart x (fundamentalVectorField I' ξ x)) w := by
+  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+      I' chart.symm 0 w) = w := by
+    have hs := chart_symm_zero hx hcx
+    have h0 := zero_mem_chart_target hx hcx
+    subst hs
+    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
+  refine ((fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
+    ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _))).trans ?_
+  refine (congrArg (stdSymplecticForm _) hu).trans ?_
+  rw [mvfderiv_apply_eq_mfderiv_apply, InfinitesimalAction.fundamental_apply]
+
+omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` vanishes on the vectors whose coordinates of weight
 zero vanish: these are `σ`-orthogonal to the orbit directions, which have no coordinates of
 nonzero weight. -/
@@ -199,30 +235,12 @@ private theorem fderiv_comp_symm_eq_zero
     (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) :
     fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
       w = 0 := by
-  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      I' chart.symm 0 w) = w := by
-    have hs := chart_symm_zero hx hcx
-    have h0 := zero_mem_chart_target hx hcx
-    subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
-  have key (ξ : GroupLieAlgebra I G) : h.differential x
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I' chart.symm 0 w) ξ =
-        0 := by
-    refine ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _)).trans ?_
-    refine (congrArg (stdSymplecticForm _) hu).trans ?_
-    rw [stdSymplecticForm_apply, mvfderiv_apply_eq_mfderiv_apply,
-      InfinitesimalAction.fundamental_apply]
-    -- Each coordinate plane pairs to zero: either the weight or the coordinates of `w` vanish.
-    have hk (k : Fin n) := coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv
-      hfix (k := k) (ξ := ξ)
-    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
-      by_cases hβk : β k = 0
-    all_goals first
-      | simp [(hw k hβk).1, (hw k hβk).2]
-      | simp [(hk k hβk).1, (hk k hβk).2]
-  exact ContinuousLinearMap.ext fun ξ ↦ (fderiv_comp_symm_apply_apply h hx hcx w ξ).trans (key ξ)
+  refine ContinuousLinearMap.ext fun ξ ↦ ?_
+  rw [fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform w ξ, zero_apply]
+  exact stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}ᶜ)
+    (mem_coordSubmodule.2 fun k hk ↦
+      coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv hfix (by simpa using hk) ξ)
+    (mem_coordSubmodule.2 fun k hk ↦ hw k (by simpa using hk))
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` is onto the covectors vanishing on the isotropy
@@ -394,6 +412,64 @@ theorem range_eq_convexHull_image_fixedPoints [PreconnectedSpace G]
     (convexHull_min (image_subset_range μ _) (h.convex_range hσ hG))
 
 end Global
+
+/-! ### Restriction to a compact commutative subgroup -/
+
+section Subgroup
+
+open scoped IsMulCommutative
+
+variable {K : Type*} [TopologicalSpace K] [ChartedSpace H K] [Group K] [LieGroup I ∞ K]
+  [T2Space K] [MulAction K M] [ContMDiffSMul I I' ∞ K M] [T2Space M] [CompactSpace M]
+  [ConnectedSpace M]
+  {ν : M → Module.Dual ℝ (GroupLieAlgebra I K)}
+
+/-- **Convexity for a compact commutative subgroup.** Let a Lie group `K`, commutative or not, act
+smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, with moment map `ν`.
+Let `T` be a compact commutative subgroup of `K`, for instance a torus, whose elements preserve
+`σ`, and let `t ⊆ 𝔨` be its Lie algebra. Then the restrictions `(ν x)|_t` of the values of `ν` form
+a convex subset of `t*`: the moment map `x ↦ (ν x)|_t` of the action of `T` has convex image. -/
+theorem convex_range_domRestrict_of_isCompact
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I K I' M) ν) (hσ : σ.IsSymplectic)
+    {T : Subgroup K} [IsMulCommutative T] (hT : IsCompact (T : Set K))
+    (hTσ : ∀ g ∈ T, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {t : Submodule ℝ (GroupLieAlgebra I K)}
+    (ht : t = (Lie.lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
+    Convex ℝ (range fun x ↦ (ν x).domRestrict t) := by
+  subst ht
+  -- `T` is a compact commutative Lie group, by the closed-subgroup theorem, acting on `M`.
+  set F := (Lie.lieSubalgebraOfSubgroup (I := I) T).toSubmodule
+  set d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hT.isClosed
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have : ContMDiffSMul 𝓘(ℝ, F) I' ∞ T M := d.contMDiffSMul
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT
+  have hφ : MDifferentiableAt 𝓘(ℝ, F) I T.subtype 1 :=
+    (d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)
+  -- The moment map `x ↦ ν x ∘ dι` of `T` has convex image.
+  have hc := (h.comp_monoidHom _ hφ fun _ _ ↦ rfl).convex_range hσ fun g ↦ hTσ g g.property
+  -- The differential `dι : Lie(T) → 𝔨` of the inclusion is a linear isomorphism onto `t`.
+  set L := T.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
+  have hrange : LinearMap.range L.toLinearMap = F.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap :=
+    d.range_groupLieAlgebraMap_subtype
+  let Φ := (LinearEquiv.ofInjective L.toLinearMap d.injective_groupLieAlgebraMap_subtype).trans
+    (LinearEquiv.ofEq _ _ hrange)
+  -- Restricting to `t` is precomposing `ν x ∘ dι` with `Φ⁻¹`.
+  have hΦ (x : M) : Φ.symm.dualMap ((ν x).comp L.toLinearMap) = (ν x).domRestrict _ := by
+    ext y
+    obtain ⟨η, rfl⟩ := Φ.surjective y
+    simp only [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply]
+    simp [Φ]
+  simpa only [← range_comp, comp_def, LinearEquiv.coe_coe, hΦ] using
+    hc.linear_image Φ.symm.dualMap.toLinearMap
+
+end Subgroup
 
 end SmoothTwoForm.IsMomentMap
 
