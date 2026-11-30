@@ -122,6 +122,15 @@ theorem nonempty (hΓ : IsAdmissibleCone Γ) : Nonempty ι := by
 theorem setOf_forall_pos_subset (hΓ : IsAdmissibleCone Γ) : {μ : ι → ℝ | ∀ i, 0 < μ i} ⊆ Γ :=
   fun _ ↦ hΓ.mem_of_forall_pos
 
+/-- A convex admissible cone is stable under addition of a strictly positive vector. -/
+theorem add_mem_of_convex_of_forall_pos (hΓ : IsAdmissibleCone Γ) (hconv : Convex ℝ Γ)
+    {μ d : ι → ℝ} (hμ : μ ∈ Γ) (hd : ∀ i, 0 < d i) : μ + d ∈ Γ := by
+  have hmid := hconv hμ (hΓ.mem_of_forall_pos hd)
+    (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
+  have hsum := hΓ.smul_mem (t := 2) (by norm_num) hmid
+  have ht : (2 : ℝ) * (1 / 2) = 1 := by norm_num
+  simpa only [smul_add, smul_smul, ht, one_smul] using hsum
+
 /-- An admissible cone is contained in the half-space `Γ_1`. -/
 theorem subset_setOf_sum_pos (hΓ : IsAdmissibleCone Γ) : Γ ⊆ {μ : ι → ℝ | 0 < ∑ i, μ i} :=
   fun _ ↦ hΓ.sum_pos
@@ -189,6 +198,19 @@ structure HasStructuralConstant (Γ : Set (ι → ℝ)) (f : (ι → ℝ) → �
 namespace IsAdmissiblePair
 
 variable {Γ Γ' Γ₁ Γ₂ : Set (ι → ℝ)} {f f₁ f₂ : (ι → ℝ) → ℝ} {μ : ι → ℝ}
+
+/-- The zero extension of an admissible scalar function is permutation invariant. -/
+theorem indicator_apply_comp_perm (hf : IsAdmissiblePair Γ f)
+    (σ : Equiv.Perm ι) (μ : ι → ℝ) :
+    Γ.indicator f (μ ∘ σ) = Γ.indicator f μ := by
+  classical
+  have hmem : μ ∘ σ ∈ Γ ↔ μ ∈ Γ := by
+    refine ⟨fun h ↦ ?_, hf.isAdmissibleCone.comp_perm_mem σ⟩
+    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
+      hf.isAdmissibleCone.comp_perm_mem σ.symm h
+  by_cases h : μ ∈ Γ
+  · simp only [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.mpr h), hf.apply_comp_perm σ h]
+  · simp only [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' ↦ h (hmem.mp h'))]
 
 /-- The function of an admissible pair is differentiable at every point of its cone. -/
 theorem differentiableAt (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) : DifferentiableAt ℝ f μ :=

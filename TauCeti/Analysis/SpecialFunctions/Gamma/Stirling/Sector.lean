@@ -35,9 +35,12 @@ form `‖r₁(z)‖ < 1 / (12 * sin (δ / 2) ^ 2 * ‖z‖)`, the sharp `1 / 12`
   `TauCeti.norm_stirlingSeriesRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_iteratedDeriv_stirlingRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le`,
+  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane and closed-sector
+  bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+* `TauCeti.norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg`,
   `TauCeti.norm_stirlingRemainder_lt_of_re_nonneg`,
-  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane, closed-sector,
-  and closed right half-plane bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+  `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`: specializations of Stieltjes'
+  sector bound to the closed right half-plane.
 
 ## References
 
@@ -203,17 +206,38 @@ theorem norm_stirlingRemainder_lt_of_abs_arg_le {z : ℂ} {δ : ℝ}
     ‖stirlingRemainder z‖ < 1 / (12 * Real.sin (δ / 2) ^ 2 * ‖z‖) := by
   simpa [iteratedDeriv_zero] using norm_iteratedDeriv_stirlingRemainder_lt_of_abs_arg_le 0 hδ hz hz0
 
-/-- Stieltjes' `1 / 6` bound on the closed right half-plane: `‖stirlingRemainder z‖ < 1 / (6 * ‖z‖)`
-for nonzero `z` with `0 ≤ re z`. This is the closed-sector bound at `δ = π / 2`. -/
-theorem norm_stirlingRemainder_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
-    ‖stirlingRemainder z‖ < 1 / (6 * ‖z‖) := by
+/-- Stieltjes' sector estimate with `δ = π / 2` bounds the order-`n` remainder by `2 ^ n` times
+the norm of the `n`-th term for `n ≥ 1` and nonzero `z` in the closed right half-plane. -/
+theorem norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg
+    {n : ℕ} (hn : 1 ≤ n) {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingSeriesRemainder n z‖ < 2 ^ n * ‖stirlingTerm n z‖ := by
   have hdiv : π / 2 / 2 = π / 4 := by ring
   have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
     rw [hdiv, Real.sin_pi_div_four, div_pow, Real.sq_sqrt zero_le_two]
     norm_num
-  have h := norm_stirlingRemainder_lt_of_abs_arg_le (δ := π / 2) (by positivity)
-    (by rw [sub_half]; exact abs_arg_le_pi_div_two_iff.mpr hz) hz0
-  rw [hsin] at h
+  have harg : |z.arg| ≤ π - π / 2 := by
+    rw [sub_half]
+    exact abs_arg_le_pi_div_two_iff.mpr hz
+  have h := norm_stirlingSeriesRemainder_lt_of_abs_arg_le hn (by positivity) harg hz0
+  rw [pow_mul, hsin] at h
+  simpa only [one_div, inv_pow, div_inv_eq_mul, mul_comm] using h
+
+/-- Stieltjes' `1 / 6` bound on the closed right half-plane: `‖stirlingRemainder z‖ < 1 / (6 * ‖z‖)`
+for nonzero `z` with `0 ≤ re z`. This is the closed-sector bound at `δ = π / 2`. -/
+theorem norm_stirlingRemainder_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingRemainder z‖ < 1 / (6 * ‖z‖) := by
+  have h := norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg le_rfl hz hz0
+  rw [stirlingSeriesRemainder_one, pow_one, norm_stirlingTerm_eq_abs_norm, stirlingTerm_one,
+    abs_of_nonneg (by positivity)] at h
+  exact h.trans_eq (by ring)
+
+/-- Stieltjes' order-two bound `‖stirlingSeriesRemainder 2 z‖ < 1 / (90 * ‖z‖ ^ 3)`
+for nonzero `z` in the closed right half-plane. -/
+theorem norm_stirlingSeriesRemainder_two_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingSeriesRemainder 2 z‖ < 1 / (90 * ‖z‖ ^ 3) := by
+  have h := norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg
+    (by lia : 1 ≤ 2) hz hz0
+  rw [norm_stirlingTerm_eq_abs_norm, stirlingTerm_two, abs_neg, abs_of_nonneg (by positivity)] at h
   exact h.trans_eq (by ring)
 
 /-- Sharp `1 / 12` closed-sector Stirling bound for `log ‖Γ s‖`: for `0 < δ` and nonzero `s`

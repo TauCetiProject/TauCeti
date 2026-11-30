@@ -412,12 +412,9 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
     (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
   have hTu : T₁ u = f := by simpa [T] using hu
   refine ⟨u, ⟨(hM u).1 u.property, ?_⟩, fun v ⟨hv0, hv⟩ => ?_⟩
-  · filter_upwards [hT₁ u] with x hx
-    rw [← hx, hTu]
+  · exact (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hTu
   -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have hTv : T₁ v = f := Lp.ext <| by
-    filter_upwards [hT₁ v, hv] with x h₁ h₂
-    rw [h₁, h₂]
+  have hTv : T₁ v = f := (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv
   have h := hC 1 (right_mem_Icc.2 zero_le_one) ⟨v - u, M.sub_mem ((hM v).2 hv0) u.property⟩
   simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h

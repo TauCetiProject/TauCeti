@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
-import Mathlib.GroupTheory.ArchimedeanDensely
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # The completed integer rings of an extension of Dedekind domains
@@ -219,22 +219,14 @@ theorem exists_forall_pow_smul_mem_adicCompletionIntegers {a : v.adicCompletion 
     (ha : Valued.v a < 1) (z : w.adicCompletion L) :
     ∃ N : ℕ, ∀ m ≥ N, a ^ m • z ∈ w.adicCompletionIntegers L := by
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  rcases eq_or_ne z 0 with rfl | hz0
-  · exact ⟨0, fun _ _ ↦ by simp⟩
   have he : v.asIdeal.ramificationIdx' w.asIdeal ≠ 0 :=
     Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver _ v.ne_bot
   have haw : Valued.v (algebraMap (v.adicCompletion K) (w.adicCompletion L) a) < 1 := by
     rw [algebraMap_adicCompletionExtensionAlgebra, valued_adicCompletionExtension]
     exact pow_lt_one₀ zero_le ha he
-  have hzv : Valued.v z ≠ 0 := (Valuation.ne_zero_iff Valued.v).mpr hz0
-  obtain ⟨N, hN⟩ := exists_pow_lt₀ haw (Units.mk0 (Valued.v z)⁻¹ (inv_ne_zero hzv))
-  refine ⟨N, fun m hm ↦ ?_⟩
-  rw [mem_adicCompletionIntegers, Algebra.smul_def, map_mul, map_pow, map_pow]
-  calc Valued.v (algebraMap (v.adicCompletion K) (w.adicCompletion L) a) ^ m * Valued.v z
-      ≤ Valued.v (algebraMap (v.adicCompletion K) (w.adicCompletion L) a) ^ N * Valued.v z :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one' haw.le hm) zero_le
-    _ ≤ (Valued.v z)⁻¹ * Valued.v z := mul_le_mul_of_nonneg_right hN.le zero_le
-    _ = 1 := inv_mul_cancel₀ hzv
+  simpa only [Filter.eventually_atTop, Algebra.smul_def, map_pow, Valuation.mem_integer_iff,
+    mem_adicCompletionIntegers] using
+    (Valued.v : Valuation (w.adicCompletion L) _).eventually_pow_mul_mem_integer haw z
 
 /-- The residue-field extension degree of `𝒪_w / 𝒪_v` equals `w.asIdeal.inertiaDeg R`. -/
 @[simp]

@@ -36,6 +36,10 @@ page `2` survives unchanged to every later page
 ## Main results
 
 * `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages.
+* `CategoryTheory.SpectralSequence.isZero_page_X_add_one_of_epi`,
+  `CategoryTheory.SpectralSequence.isZero_page_X_add_one_of_mono`: an object reached by an
+  epimorphism, or left by a monomorphism, with zero differential at the other end, vanishes on the
+  next page.
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_le`: a differential of a later page between
   positions one of which is zero on an earlier page vanishes.
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_forall_isZero_page`,
@@ -72,6 +76,26 @@ every later page `r' ≥ r`, since each page is the homology of the previous one
 lemma isZero_page_X_of_le {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (h : IsZero ((E.page r).X pq))
     (r' : ℤ) (hrr' : r ≤ r') : IsZero ((E.page r' (hr.trans hrr')).X pq) :=
   E.prop_page_X_of_le IsZero hr h r' hrr'
+
+/-- **An object hit by an epimorphism vanishes on the next page.** If on the page `r` the
+differential into the position `pq` is an epimorphism and the differential out of it is zero, the
+object at `pq` vanishes on the page `r + 1`: the homology at `pq` is zero. -/
+lemma isZero_page_X_add_one_of_epi {r : ℤ} (hr : r₀ ≤ r) {pq₀ pq pq₁ : κ}
+    (h₀ : (c r).prev pq = pq₀) (h₁ : (c r).next pq = pq₁) (hd : (E.page r).d pq pq₁ = 0)
+    [Epi ((E.page r).d pq₀ pq)] :
+    IsZero ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) :=
+  IsZero.of_iso (HomologicalComplex.ExactAt.isZero_homology (((E.page r).exactAt_iff' pq₀ pq pq₁ h₀
+    h₁).2 ((ShortComplex.exact_iff_epi _ hd).2 ‹_›))) (E.iso r (r + 1) pq).symm
+
+/-- **An object leaving by a monomorphism vanishes on the next page.** If on the page `r` the
+differential out of the position `pq` is a monomorphism and the differential into it is zero, the
+object at `pq` vanishes on the page `r + 1`: the homology at `pq` is zero. -/
+lemma isZero_page_X_add_one_of_mono {r : ℤ} (hr : r₀ ≤ r) {pq₀ pq pq₁ : κ}
+    (h₀ : (c r).prev pq = pq₀) (h₁ : (c r).next pq = pq₁) (hd : (E.page r).d pq₀ pq = 0)
+    [Mono ((E.page r).d pq pq₁)] :
+    IsZero ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) :=
+  IsZero.of_iso (HomologicalComplex.ExactAt.isZero_homology (((E.page r).exactAt_iff' pq₀ pq pq₁ h₀
+    h₁).2 ((ShortComplex.exact_iff_mono _ hd).2 ‹_›))) (E.iso r (r + 1) pq).symm
 
 /-- **Differentials into or out of zero objects vanish on later pages.** If the source or the
 target of a differential of the page `r' ≥ r` is zero on the page `r`, the differential is zero. -/
