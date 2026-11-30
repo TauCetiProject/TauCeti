@@ -12,6 +12,7 @@ public import TauCeti.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
@@ -80,6 +81,12 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 public section
 
 namespace Fin
+
+/-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
+theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :
+    (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
+  rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+  simp [Finset.card_compl, ← Finset.prod_pow]
 
 /-- Reindex the product omitting an index by the order-preserving map `Fin.succAbove`. -/
 @[to_additive /-- Reindex the sum omitting an index by the order-preserving map

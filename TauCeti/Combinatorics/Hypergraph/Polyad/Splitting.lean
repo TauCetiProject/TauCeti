@@ -489,7 +489,9 @@ theorem IsTopRegularOverPolyad.split (h : H.IsTopRegularOverPolyad P δ 1)
   have : Nonempty κ := ⟨c⟩
   have hδ := h.nonneg
   obtain hδ₂ | hδ₂ := le_or_gt (1 / 2) δ
-  · exact (H.split f).abs_relDensityOn_sub_relativeDensity_le_one _ _ P |>.trans (by linarith)
+  · exact ((H.split f).abs_relDensityOn_sub_le_one _ _
+      (mod_cast (H.split f).relativeDensity_nonneg _ P)
+      (mod_cast (H.split f).relativeDensity_le_one _ P)).trans (by linarith)
   have hq : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
   -- The split densities are close to a `1 / |ι|` share of the original ones, on `Q` at scale
   -- `δ / 4` and on `P` at scale `δ ^ 2 / 2`.

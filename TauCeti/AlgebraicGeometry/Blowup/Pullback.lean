@@ -60,6 +60,10 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
   it is an open immersion, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
+* `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
+  along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
+  into `Bl_I X`, onto the preimage of the image of `g`
+  (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupLift`).
 
 ## References
 
@@ -265,6 +269,31 @@ theorem opensRange_blowupMap [IsOpenImmersion g] :
     ← Scheme.Hom.opensRange_comp_of_isIso (I.blowupBaseChangeHom g)]
   congr 1
   exact (I.blowupBaseChangeHom_snd g).symm
+
+/-- When the centre pulls back to an effective Cartier divisor along `g`, the blowup of `X'` along
+the inverse image of the centre is `X'` itself, and the lift of `g` to `Bl_I X` is the morphism of
+blowups. -/
+theorem blowupLift_eq_inv_blowupToBase_comp_blowupMap
+    (hg : (I.comap g).IsEffectiveCartier) [IsIso (I.comap g).blowupToBase] :
+    I.blowupLift g hg = inv (I.comap g).blowupToBase ≫ I.blowupMap g :=
+  (I.eq_blowupLift hg (by simp)).symm
+
+/-- The lift to the blowup of an open immersion `g`, along which the centre pulls back to an
+effective Cartier divisor, is an open immersion. -/
+theorem isOpenImmersion_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
+    IsOpenImmersion (I.blowupLift g hg) := by
+  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap]
+  infer_instance
+
+/-- The image of the lift to the blowup of an open immersion `g`, along which the centre pulls
+back to an effective Cartier divisor, is the preimage in `Bl_I X` of the image of `g`. -/
+theorem opensRange_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
+    have := I.isOpenImmersion_blowupLift g hg
+    (I.blowupLift g hg).opensRange = I.blowupToBase ⁻¹ᵁ g.opensRange := by
+  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  simp_rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap, Scheme.Hom.opensRange_comp_of_isIso,
+    opensRange_blowupMap]
 
 /-! ### The comparison is a closed immersion -/
 
