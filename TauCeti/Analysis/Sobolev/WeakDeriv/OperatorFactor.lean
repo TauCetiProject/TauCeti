@@ -37,9 +37,9 @@ on `[a, b]`, which is absolutely continuous with derivative `u'` almost everywhe
 `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt`). The product `w t = Φ t (v t)` is then absolutely
 continuous, as the image of the absolutely continuous pair `(Φ, v)` under the smooth evaluation
 map (`AbsolutelyContinuousOnInterval.clm_apply`), and has the derivative `g = Φ' v + Φ u'` almost
-everywhere. So `w` is a constant plus the primitive of `g`
-(`AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`, for complete
-`G`), and `Φ u` is almost everywhere a constant plus the primitive of `g`, which has
+everywhere. So `w` is `w a` plus the primitive of `g`
+(`AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`, for complete `G`), and
+`Φ u` is almost everywhere a constant plus the primitive of `g`, which has
 the weak derivative `g` (`TauCeti.hasWeakLineDerivOn_intervalIntegral_left`).
 
 ## References
@@ -78,13 +78,13 @@ private theorem HasWeakLineDerivOn.contDiffOn_clm_apply_deriv_Ioo {Ω : Set ℝ}
       ((hΦc.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo)
       ((ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun t ht ↦
         hC t (Ioo_subset_Icc_self ht))) hu'
-  obtain ⟨C, hC⟩ := (h.absolutelyContinuousOnInterval hu' hv hae
-    hab.le).exists_forall_clm_apply_eq_add_intervalIntegral hab.le (hΦ.mono hsub)
+  have hC := (h.absolutelyContinuousOnInterval hu' hv hae
+    hab.le).clm_apply_eq_add_intervalIntegral hab.le (hΦ.mono hsub)
     (h.ae_hasDerivAt (hv.mono Ioo_subset_Icc_self) hae hab.le)
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2 hgi)
   -- Hence `Φ u` is almost everywhere a constant plus the primitive of `g`.
   have hprim := ((hasWeakLineDerivOn_const (μ := volume) (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (v := 1)
-    C).add (hasWeakLineDerivOn_intervalIntegral_left hgi)).congr_ae_deriv
+    (Φ a (v a))).add (hasWeakLineDerivOn_intervalIntegral_left hgi)).congr_ae_deriv
       (EventuallyEq.of_eq (zero_add g))
   refine (hprim.congr_ae ?_).congr_ae_deriv ?_
   · filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t ht htI
