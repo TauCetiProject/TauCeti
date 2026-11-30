@@ -313,7 +313,7 @@ theorem exists_forall_strongDual_apply_eq_setIntegral (hp : 1 < p) (hf : AEStron
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have : Fact (1 ≤ p.conjExponent) := ⟨le_self_add⟩
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le p.conjExponent p⟩
   refine ⟨pettisIntegralCLM f hf hfp (ENNReal.conjExponent_ne_top hp)
     (indicatorConstLp p.conjExponent hA hμA 1), fun x' ↦ ?_⟩
   rw [strongDual_apply_pettisIntegralCLM, integral_indicatorConstLp_mul, one_mul]
