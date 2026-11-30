@@ -93,10 +93,6 @@ variable (d : ℝ) [Fact (0 < d)] {F : Type*} [NormedAddCommGroup F] [InnerProdu
   {J₀ : F →L[ℝ] F} {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {M : ℝ → C(AddCircle d, F →L[ℝ] F)}
   {a b : ℝ}
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceFrameOrientation : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-- The `L²` space of mode sequences, the target of `TauCeti.torusModeOperator`. -/
 local notation "𝕐[" F "]" => ℓ²(ℕ, WithLp 2 (CircleSobolev 0 F × CircleSobolev 0 F))
 
