@@ -24,7 +24,8 @@ forms are the orthogonal sum of `h_{τ|K}` and `h'_{τ|K}` (Bost, Appendice A.2�
 * `TauCeti.HermitianMetric.isometryEquivBaseChangeProd`: the isometry
   `(E ⊕ F)_{𝓞 L} ≅ E_{𝓞 L} ⊕ F_{𝓞 L}` of hermitian metrics, with its value
   `isometryEquivBaseChangeProd_tmul`.
-* `TauCeti.HermitianBundle.isometryEquivBaseChangeProd`: the same for hermitian vector bundles.
+* `TauCeti.HermitianBundle.isometryEquivBaseChangeProd`: the same for hermitian vector bundles,
+  with its value `isometryEquivBaseChangeProd_tmul`.
 
 ## References
 
@@ -81,6 +82,12 @@ def isometryEquivBaseChangeProd (E F : HermitianBundle.{u, v} K) :
     HermitianMetric.IsometryEquiv ((E.prod F).baseChange (L := L)).metric
       ((E.baseChange (L := L)).prod (F.baseChange (L := L))).metric :=
   E.metric.isometryEquivBaseChangeProd F.metric
+
+/-- The isometry `(E ⊕ F)_{𝓞 L} ≅ E_{𝓞 L} ⊕ F_{𝓞 L}` sends `a ⊗ (x, y)` to `(a ⊗ x, a ⊗ y)`. -/
+@[simp]
+theorem isometryEquivBaseChangeProd_tmul (E F : HermitianBundle.{u, v} K) (a : 𝓞 L) (m : E × F) :
+    E.isometryEquivBaseChangeProd F (a ⊗ₜ m) = (a ⊗ₜ m.1, a ⊗ₜ m.2) :=
+  E.metric.isometryEquivBaseChangeProd_tmul F.metric a m
 
 end HermitianBundle
 
