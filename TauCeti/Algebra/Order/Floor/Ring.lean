@@ -42,7 +42,6 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 ## Main results
 
-* `TauCeti.self_ne_two_mul_self_mul_intCast`: a nonzero `x` is not an integer multiple of `2 x`.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
@@ -87,14 +86,6 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 public section
 
 namespace TauCeti
-
-/-- In a domain of characteristic zero, a nonzero element `x` is not an integer multiple of
-`2 x`. -/
-theorem self_ne_two_mul_self_mul_intCast {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    {x : R} (hx : x ≠ 0) (k : ℤ) : x ≠ 2 * x * k := fun h ↦ by
-  have h₁ : x * ((2 * k - 1 : ℤ) : R) = 0 := by push_cast; linear_combination -h
-  have h₂ : (2 * k - 1 : ℤ) = 0 := by exact_mod_cast (mul_eq_zero.1 h₁).resolve_left hx
-  omega
 
 /-- Shifting an element `c` that is not an integer multiple of `p` by `p d`, with `d : ℤ`, gives
 again an element that is not an integer multiple of `p`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Normed.Operator.RotationLoop
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
