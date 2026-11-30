@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IsotypicProjector.Basic
+public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
+public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.JointContinuity
+public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Basic
+
+/-!
+# Isotypic projectors on the smooth vectors
+
+Let `π` be a strongly continuous representation of a compact real Lie group `G` on a Banach space
+`V` over `ℝ` or `ℂ`, and `X` a family spanning the Lie algebra. The smooth vectors
+`LieSmoothSpace I π X`, with the topology of the word seminorms, are a complete Hausdorff locally
+convex space on which `G` acts jointly continuously, so the locally convex isotypic projectors
+`e_σ = ∫ g, dim(σ) conj(χ_σ g) • π g` of `ContRepresentation.locallyConvexIsotypicProjector` are
+defined on them, with idempotence, orthogonality and the decomposition of the `G`-finite vectors
+proved there. The inclusion into `V` is a continuous intertwiner and so commutes with integrated
+operators: the isotypic projector of `V` maps smooth vectors to smooth vectors and restricts to a
+continuous projector for the smooth topology.
+
+The compact Lie group is assumed to carry `[IsTopologicalGroup G]`, which every Lie group satisfies
+(`topologicalGroup_of_lieGroup`), and a Borel measurable structure, for Haar measure.
+
+## Main definitions
+
+* `ContRepresentation.LieSmoothSpace.isotypicProjector π X hπ hX σ hσ`: the isotypic projector
+  `e_σ` on `LieSmoothSpace I π X`, a continuous self-intertwiner.
+
+## Main results
+
+* `ContRepresentation.LieSmoothSpace.inclusion_isotypicProjector_apply`: the inclusion into `V`
+  carries the isotypic projector on the smooth vectors to the isotypic projector of `V`.
+* `ContRepresentation.LieSmoothSpace.isLieSmoothVector_locallyConvexIsotypicProjector_apply`: the
+  isotypic projector of `V` maps smooth vectors to smooth vectors.
+* `ContRepresentation.LieSmoothSpace.isotypicProjector_idempotent`: the isotypic projector on the
+  smooth vectors is idempotent for irreducible `σ` over an algebraically closed field.
+
+## References
+
+* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*,
+  Israel J. Math. 199 (2014), §§2.1–2.5.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff Manifold
+
+namespace ContRepresentation
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
+  {π : ContRepresentation 𝕜 G V} {ι : Type*} [Fintype ι] {X : ι → LeftInvariantDerivation I G}
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+namespace LieSmoothSpace
+
+variable (π X) in
+/-- The **isotypic projector on the smooth vectors**: for a strongly continuous representation `π`
+of a compact Lie group on a Banach space, a family `X` spanning the Lie algebra and a
+finite-dimensional continuous representation `σ`, the isotypic projector
+`e_σ = ∫ g, dim(σ) conj(χ_σ g) • π g` of the Fréchet representation `LieSmoothSpace I π X`, a
+continuous self-intertwiner. It is the restriction of the isotypic projector of `V`
+(`inclusion_isotypicProjector_apply`). -/
+def isotypicProjector (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hX : Submodule.span ℝ (Set.range X) = ⊤) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ) :
+    ContIntertwiningMap (contRepresentation I π X hX) (contRepresentation I π X hX) :=
+  have := completeSpace hπ hX
+  locallyConvexIsotypicProjector _ (continuous_contRepresentation hπ hX) σ hσ
+
+/-- **The isotypic projector of `V` restricts to the smooth vectors.** The inclusion of the smooth
+vectors into `V` intertwines the isotypic projector on `LieSmoothSpace I π X` with the isotypic
+projector `e_σ` of `V`, since a continuous intertwiner commutes with integrated operators. -/
+theorem inclusion_isotypicProjector_apply (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hX : Submodule.span ℝ (Set.range X) = ⊤) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ)
+    (v : LieSmoothSpace I π X) :
+    inclusion I π X (isotypicProjector π X hπ hX σ hσ v) =
+      locallyConvexIsotypicProjector π (continuous_apply_prod hπ) σ hσ (inclusion I π X v) := by
+  have := completeSpace hπ hX
+  rw [isotypicProjector, locallyConvexIsotypicProjector_apply,
+    locallyConvexIsotypicProjector_apply]
+  exact apply_locallyConvexIntegratedOperator_apply π (continuous_apply_prod hπ) _
+    (continuous_contRepresentation hπ hX) (inclusion I π X) (fun g w ↦ by simp) _ v
+
+/-- **The isotypic projector of `V` preserves smooth vectors**: `e_σ v` is smooth for smooth `v`,
+since it is the image of the isotypic projection on the smooth vectors. -/
+theorem isLieSmoothVector_locallyConvexIsotypicProjector_apply
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ)
+    {v : V} (hv : IsLieSmoothVector I π v) :
+    IsLieSmoothVector I π (locallyConvexIsotypicProjector π (continuous_apply_prod hπ) σ hσ v) := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
+  let w : LieSmoothSpace I π b := ofSmooth ⟨v, (mem_lieSmoothVectors I π).2 hv⟩
+  have h : ((isotypicProjector π b hπ b.span_eq σ hσ w).toSmooth : V) =
+      locallyConvexIsotypicProjector π (continuous_apply_prod hπ) σ hσ v :=
+    by simpa [w] using inclusion_isotypicProjector_apply hπ b.span_eq σ hσ w
+  rw [← h]
+  exact (mem_lieSmoothVectors I π).1 (isotypicProjector π b hπ b.span_eq σ hσ w).toSmooth.property
+
+/-- **The isotypic projector on the smooth vectors is idempotent** for an irreducible `σ` over an
+algebraically closed field. -/
+theorem isotypicProjector_idempotent [IsAlgClosed 𝕜] (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hX : Submodule.span ℝ (Set.range X) = ⊤) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ)
+    (hirr : Representation.IsIrreducible σ.toRepresentation) :
+    (isotypicProjector π X hπ hX σ hσ).comp (isotypicProjector π X hπ hX σ hσ) =
+      isotypicProjector π X hπ hX σ hσ := by
+  have := completeSpace hπ hX
+  exact locallyConvexIsotypicProjector_idempotent _ _ σ hσ hirr
+
+end LieSmoothSpace
+
+end ContRepresentation
