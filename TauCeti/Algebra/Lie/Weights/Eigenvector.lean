@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
-import TauCeti.LinearAlgebra.Graded.Nilpotent
 
 /-!
 # Simultaneous eigenvectors of a subalgebra
@@ -33,17 +32,19 @@ module, such a sum is closed under the bracket. An automorphism whose inverse ac
 by a coreflection `Hₖ ↦ Hₖ - CMₖᵢ • Hᵢ` carries each simultaneous eigenspace into the one of the
 correspondingly reflected eigenvalues.
 
-These shifts make every element of positive degree act nilpotently: if a single element `h` acts
-with integer eigenvalues on a Noetherian module that is torsion-free as an abelian group, such as
-a finite-dimensional vector space in characteristic zero, a sum of `ad h`-eigenvectors of positive
-integer eigenvalues raises the eigenvalue of `h` at every application, and only finitely many
-eigenvalues occur. This is how the elements of the positive nilradical of a Borel subalgebra are
-seen to act nilpotently, through the principal grading.
+These shifts make every element of positive degree act nilpotently: on a Noetherian module that is
+torsion-free as an abelian group, such as a finite-dimensional vector space in characteristic zero,
+the action of a sum of `ad h`-eigenvectors of positive integer eigenvalues raises the eigenvalue of
+the commutator with the action of `h` on the endomorphisms of the module, and only finitely many
+integer eigenvalues occur there. No assumption on the eigenvalues of `h` on the module is needed.
+This is how the elements of the positive nilradical of a Borel subalgebra are seen to act
+nilpotently, through the principal grading.
 
-Dually, a linear functional, or more generally a linear map to a torsion-free module, on which an
-element acts by a scalar detects weights: over an integral domain it can be nonzero on a
-generalized weight vector only if that scalar is the value of the weight. This is how a weight is
-read off a coordinate of a vector in an explicit model.
+Dually, a linear functional, or more generally a linear map to a torsion-free module, that
+precomposition with the action of an element scales by `c` detects weights: over an integral
+domain it can be nonzero on a generalized weight vector only if `c` is the value of the weight. For
+a linear functional, this says that it is an eigenvector of eigenvalue `-c` for the contragredient
+action. This is how a weight is read off a coordinate of a vector in an explicit model.
 
 ## Main results
 
@@ -69,10 +70,10 @@ read off a coordinate of a vector in an explicit model.
   eigenvalue `a + k c`.
 * `TauCeti.isNilpotent_toEnd_of_mem_iSup_eigenspace_ad`: a sum of `ad h`-eigenvectors with positive
   integer eigenvalues acts nilpotently on a Noetherian module that is torsion-free as an abelian
-  group and spanned by the integer eigenspaces of `h`.
-* `TauCeti.apply_eq_of_mem_genWeightSpace`: dually, a linear map to a torsion-free module, such as
-  a linear functional, on which `x` acts by the scalar `c` and which does not vanish on a
-  generalized weight vector of weight `chi` forces `chi x = c`.
+  group.
+* `TauCeti.apply_eq_of_mem_genWeightSpace`: dually, a linear map `φ` to a torsion-free module, such
+  as a linear functional, with `φ ⁅x, m⁆ = c • φ m` for all `m`, which does not vanish on a
+  generalized weight vector of weight `chi`, forces `chi x = c`.
 * `TauCeti.lie_pow_toEnd_eq_smul_of_mem_rootSpace`: the specialization of the shift to a vector of
   the root space of `psi`, which is an adjoint eigenvector of weight `psi` by
   `LieAlgebra.IsKilling.lie_eq_smul_of_mem_rootSpace`.
@@ -238,8 +239,9 @@ variable {R : Type u} {L : Type v} [CommRing R] [IsDomain R] [LieRing L] [LieAlg
 /-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
 `φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module, and `v` lies
 in the generalized weight space of `chi`, then `φ v` is killed by a power of `c - chi x`; so
-`chi x = c` as soon as `φ v ≠ 0`. The main case is a linear functional, an eigenvector of the dual
-action of `x`. -/
+`chi x = c` as soon as `φ v ≠ 0`. The main case is a linear functional: the hypothesis says that
+precomposition with the action of `x` scales `φ` by `c`, so that `φ` is an eigenvector of eigenvalue
+`-c` for the contragredient action `⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. -/
 theorem apply_eq_of_mem_genWeightSpace {N : Type*} [AddCommGroup N] [Module R N]
     [Module.IsTorsionFree R N] {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi)
     (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m) (hv0 : φ v ≠ 0) :
@@ -265,34 +267,78 @@ variable {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L] {M 
   [AddCommGroup M] [Module R M] [HasUniqueDiv M] [IsNoetherian R M] [LieRingModule L M]
   [LieModule R L M]
 
+/-- Only finitely many eigenspaces at the integers of an endomorphism of a Noetherian module that
+is torsion-free as an abelian group are nonzero: they are its eigenspaces as an endomorphism of
+the abelian group, hence independent. -/
+private theorem finite_ne_bot_eigenspace_intCast (f : Module.End R M) :
+    {j : ℤ | f.eigenspace (j : R) ≠ ⊥}.Finite := by
+  have hE (j : ℤ) : (f.eigenspace (j : R)).restrictScalars ℤ =
+      Module.End.eigenspace (f.restrictScalars ℤ) j := by
+    ext v
+    simp [Int.cast_smul_eq_zsmul]
+  refine Submodule.finite_ne_bot_of_iSupIndep fun j ↦ ?_
+  simpa [← Submodule.disjoint_restrictScalars_iff ℤ, hE] using
+    Module.End.eigenspaces_iSupIndep (f.restrictScalars ℤ) j
+
 /-- **Elements of positive degree act nilpotently.** Let `h : L` act on a Noetherian module `M`
 that is torsion-free as an abelian group, for instance a finite-dimensional vector space in
-characteristic zero, with `M` spanned by the eigenspaces of `h` at the integers. Then every sum `x`
-of eigenvectors of `ad h` with positive integer eigenvalues acts nilpotently on `M`. -/
+characteristic zero. Then every sum `x` of eigenvectors of `ad h` with positive integer eigenvalues
+acts nilpotently on `M`.
+
+The proof grades `Module.End R M` by the integer eigenspaces of the commutator with the action of
+`h`. The action of `x` lies in the positive degrees, the commutator is a derivation of the
+composition, and only finitely many degrees occur, so a high enough power of `x` vanishes. In
+particular `h` itself need not act with integer eigenvalues. -/
 theorem isNilpotent_toEnd_of_mem_iSup_eigenspace_ad {h x : L}
-    (hM : ⨆ j : ℤ, (toEnd R L M h).eigenspace (j : R) = ⊤)
     (hx : x ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad R L h).eigenspace (j : R)) :
     IsNilpotent (toEnd R L M x) := by
-  set E : ℤ → Submodule R M := fun j ↦ (toEnd R L M h).eigenspace (j : R)
-  -- the eigenspaces of `h` at the integers are those of `h` as an endomorphism of the group `M`
-  have hE (j : ℤ) : (E j).restrictScalars ℤ =
-      Module.End.eigenspace ((toEnd R L M h).restrictScalars ℤ) j := by
-    ext v
-    simp [E, Int.cast_smul_eq_zsmul]
-  -- so they are independent, and only finitely many of them are nonzero
-  have hind : iSupIndep E := fun j ↦ by
-    simpa [← Submodule.disjoint_restrictScalars_iff ℤ, hE] using
-      Module.End.eigenspaces_iSupIndep ((toEnd R L M h).restrictScalars ℤ) j
-  have hfin : {j : ℤ | E j ≠ ⊥}.Finite := Submodule.finite_ne_bot_of_iSupIndep hind
-  -- `x` raises the degree: the bracket adds eigenvalues of `h`
-  refine LinearMap.isNilpotent_of_le_comap_iSup_lt hM hfin fun j v hv ↦ ?_
-  have hle : ⨆ (k : ℤ) (_ : 0 < k), (ad R L h).eigenspace (k : R) ≤
-      (⨆ (q : ℤ) (_ : j < q), E q).comap ((toEnd R L M : L →ₗ[R] Module.End R M).flip v) := by
-    refine iSup₂_le fun k hk y hy ↦ ?_
-    have hy' : ⁅y, v⁆ ∈ E (k + j) := by simpa [E] using lie_mem_eigenspace_toEnd_add hy hv
-    exact le_iSup₂_of_le (f := fun (q : ℤ) (_ : j < q) ↦ E q) (k + j) (by omega) le_rfl
-      (by simpa using hy')
-  simpa using hle hx
+  have : HasUniqueDiv (Module.End R M) := ⟨fun n hn A B hAB ↦ LinearMap.ext fun m ↦
+    nsmul_right_injective hn (by simpa using LinearMap.congr_fun hAB m)⟩
+  set E : ℤ → Submodule R (Module.End R M) :=
+    fun j ↦ (toEnd R L (Module.End R M) h).eigenspace (j : R)
+  set F : ℤ → Submodule R (Module.End R M) := fun n ↦ ⨆ (q : ℤ) (_ : n ≤ q), E q
+  -- the commutator with the action of `h` is a derivation, so the degrees of a product add
+  have hmul (a b : ℤ) : E a * E b ≤ E (a + b) := Submodule.mul_le.mpr fun A hA B hB ↦ by
+    simp only [E, Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hA hB ⊢
+    ext m
+    have hA' := LinearMap.congr_fun hA (B m)
+    have hB' := LinearMap.congr_fun hB m
+    simp only [LieHom.lie_apply, LinearMap.smul_apply] at hA' hB' ⊢
+    have hB'' : B ⁅h, m⁆ = ⁅h, B m⁆ - (b : R) • B m := by rw [← hB']; abel
+    have hA'' : A ⁅h, B m⁆ = ⁅h, A (B m)⁆ - (a : R) • A (B m) := by rw [← hA']; abel
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, hB'', map_sub, map_smul, hA'', Int.cast_add,
+      add_smul]
+    abel
+  -- the action of `x` has positive degree, since the action is a morphism of Lie algebras
+  have hxE : toEnd R L M x ∈ ⨆ (k : ℤ) (_ : 0 < k), E k := by
+    refine (iSup₂_le fun k hk y hy ↦ ?_ : _ ≤ (⨆ (k : ℤ) (_ : 0 < k), E k).comap
+      (toEnd R L M : L →ₗ[R] Module.End R M)) hx
+    refine le_iSup₂_of_le (f := fun (k : ℤ) (_ : 0 < k) ↦ E k) k hk le_rfl ?_
+    rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
+    simp only [E, Module.End.mem_eigenspace_iff, toEnd_apply_apply]
+    ext m
+    simp [LieHom.lie_apply, ← lie_lie, hy, smul_lie]
+  have hstep (n : ℤ) : (⨆ (k : ℤ) (_ : 0 < k), E k) * F n ≤ F (n + 1) := by
+    simp only [F, Submodule.iSup_mul, Submodule.mul_iSup]
+    exact iSup₂_le fun q hq ↦ iSup₂_le fun k hk ↦ (hmul k q).trans <|
+      le_iSup₂_of_le (f := fun (q : ℤ) (_ : n + 1 ≤ q) ↦ E q) (k + q) (by omega) le_rfl
+  have hpow (n : ℕ) : toEnd R L M x ^ (n + 1) ∈ F (n + 1) := by
+    induction n with
+    | zero =>
+      simpa using (iSup₂_le fun k hk ↦ le_iSup₂_of_le (f := fun (q : ℤ) (_ : 1 ≤ q) ↦ E q) k
+        (by omega) le_rfl : ⨆ (k : ℤ) (_ : 0 < k), E k ≤ F 1) hxE
+    | succ n ih =>
+      rw [pow_succ', Nat.cast_succ]
+      exact hstep _ (Submodule.mul_mem_mul hxE ih)
+  -- above the finitely many degrees that occur, `F` vanishes
+  obtain ⟨hi, hhi⟩ := (finite_ne_bot_eigenspace_intCast (toEnd R L (Module.End R M) h)).bddAbove
+  have hF : F (hi.toNat + 1) = ⊥ := eq_bot_iff.mpr <| iSup₂_le fun q hq ↦ by
+    by_contra hne
+    have := hhi (show E q ≠ ⊥ from fun h ↦ hne h.le)
+    omega
+  have := hpow hi.toNat
+  rw [hF, Submodule.mem_bot] at this
+  exact ⟨_, this⟩
 
 end PositiveDegree
 
