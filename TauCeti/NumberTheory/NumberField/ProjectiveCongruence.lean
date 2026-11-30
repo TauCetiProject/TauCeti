@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -39,7 +40,7 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- All complex embeddings send the trace defect `2 - tr A` of a lift of nontrivial projective
 torsion into `(0, 4)`. Its absolute field norm is consequently positive and less than
 `4 ^ [K : ℚ]`. -/
-theorem natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk {A : SL(2, 𝓞 K)}
+theorem natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk (A : SL(2, 𝓞 K))
     (hfin : IsOfFinOrder (A : PSL(2, 𝓞 K))) (hne : (A : PSL(2, 𝓞 K)) ≠ 1) :
     (Algebra.norm ℤ (2 - A.val.trace)).natAbs ∈ Set.Ioo 0 (4 ^ Module.finrank ℚ K) := by
   let x : 𝓞 K := 2 - A.val.trace
@@ -49,43 +50,52 @@ theorem natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk {A : SL(2, 𝓞 K)}
     have hσ := (projectiveMap 2 f).isOfFinOrder hfin
     have hσ' := (map_ne_one_iff (projectiveMap 2 f) hf).2 hne
     rw [projectiveMap_mk] at hσ hσ'
-    obtain ⟨t, ht, he⟩ := ProjectiveSpecialLinearGroup.trace_mem_image_ofReal_Ioo_of_isOfFinOrder_mk
-      hσ hσ'
+    obtain ⟨t, ht, he⟩ := hσ.trace_mem_image_ofReal_Ioo hσ'
     rw [map_apply_coe, ← AddMonoidHom.map_trace] at he
     have he' : σ (x : K) = ((2 - t : ℝ) : ℂ) := by
       simp only [f, RingHom.comp_apply] at he
       rw [RingOfIntegers.coe_eq_algebraMap]
       simp only [x, map_sub, map_ofNat, Complex.ofReal_sub, Complex.ofReal_ofNat]
       exact congrArg ((2 : ℂ) - ·) he.symm
-    rw [he', Complex.norm_real, Real.norm_eq_abs, abs_of_pos (sub_pos.mpr ht.2)]
-    exact ⟨sub_pos.mpr ht.2, by linarith [ht.1]⟩
+    have ht' : 2 - t ∈ Set.Ioo 0 4 := by
+      rw [Set.sub_mem_Ioo_iff_right]
+      norm_num at ht ⊢
+      exact ht
+    rwa [he', Complex.norm_of_nonneg ht'.1.le]
   have hnorm := RingOfIntegers.abs_norm_mem_Ioo_pow x hx
   rw [Set.mem_Ioo, ← Int.cast_abs, Int.abs_eq_natAbs] at hnorm
   exact ⟨by exact_mod_cast hnorm.1, by exact_mod_cast hnorm.2⟩
 
+end Matrix.SpecialLinearGroup
+
+namespace Ideal
+
+open Matrix.SpecialLinearGroup
+
+variable {K : Type*} [Field K] [NumberField K]
+
 /-- A nonidentity torsion class represented by a matrix congruent to the identity modulo `I`
 forces the absolute ideal norm of `I` to lie strictly between zero and `2 ^ [K : ℚ]`. -/
-theorem absNorm_mem_Ioo_of_isOfFinOrder_mk {I : Ideal (𝓞 K)} {A : SL(2, 𝓞 K)}
-    (hA : A ∈ (map (Ideal.Quotient.mk I)).ker) (hfin : IsOfFinOrder (A : PSL(2, 𝓞 K)))
+theorem absNorm_mem_Ioo_of_isOfFinOrder_mk (I : Ideal (𝓞 K)) {A : SL(2, 𝓞 K)}
+    (hA : A ∈ (Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker)
+    (hfin : IsOfFinOrder (A : PSL(2, 𝓞 K)))
     (hne : (A : PSL(2, 𝓞 K)) ≠ 1) :
     I.absNorm ∈ Set.Ioo 0 (2 ^ Module.finrank ℚ K) := by
   have hentries (i j : Fin 2) : (1 - A.val) i j ∈ I := by
     rw [Matrix.sub_apply, ← neg_sub]
     exact I.neg_mem (mem_ker_map_quotientMk_iff.mp hA i j)
   have hdet := (1 - A.val).det_mem_pow_card hentries
-  simp only [det_one_sub_eq_two_sub_trace_of_det_eq_one A.det_coe, Fintype.card_fin] at hdet
+  simp only [Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one A.det_coe, Fintype.card_fin] at hdet
   have hd := Ideal.absNorm_dvd_norm_of_mem hdet
   rw [map_pow] at hd
-  have hd' := Int.natAbs_dvd_natAbs.mpr hd
-  simp only [Int.natAbs_natCast] at hd'
-  have ht := natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk hfin hne
-  refine ⟨Nat.pos_of_ne_zero (fun h ↦ ?_), ?_⟩
-  · simp [h, ht.1.ne'] at hd'
-  · have hlt := (Nat.le_of_dvd ht.1 hd').trans_lt ht.2
-    apply (Nat.pow_lt_pow_iff_left (n := 2) (by decide)).mp
-    simpa only [pow_right_comm (2 : ℕ) _ 2, Nat.reducePow] using hlt
+  have hd' := Int.natCast_dvd.mp hd
+  have ht := A.natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk hfin hne
+  refine ⟨Nat.pos_of_dvd_of_pos ((dvd_pow_self _ two_ne_zero).trans hd') ht.1, ?_⟩
+  have hlt := (Nat.le_of_dvd ht.1 hd').trans_lt ht.2
+  apply (Nat.pow_lt_pow_iff_left (n := 2) (by decide)).mp
+  simpa only [pow_right_comm (2 : ℕ) _ 2, Nat.reducePow] using hlt
 
-end Matrix.SpecialLinearGroup
+end Ideal
 
 namespace TauCeti.SpecialLinearGroup
 
@@ -105,16 +115,12 @@ theorem isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
   have hg' : g ≠ 1 := OneMemClass.coe_eq_one.not.mpr hne
   obtain ⟨A, hA, rfl⟩ := hg
   simp only [QuotientGroup.mk'_apply] at ht hg'
-  obtain ⟨hpos, hlt⟩ := absNorm_mem_Ioo_of_isOfFinOrder_mk hA ht hg'
+  obtain ⟨hpos, hlt⟩ := I.absNorm_mem_Ioo_of_isOfFinOrder_mk hA ht hg'
   exact hI.elim hpos.ne' (not_le.mpr hlt)
 
-/-- Over any number field of degree at most two, the integral projective image of the principal
-congruence subgroup is torsion-free if the level contains neither `2` nor `3`. -/
-theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
+private theorem absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two
     (hK : Module.finrank ℚ K ≤ 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
-    IsMulTorsionFree ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
-      (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) := by
-  apply isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
+    I.absNorm = 0 ∨ 2 ^ Module.finrank ℚ K ≤ I.absNorm := by
   by_cases hzero : I.absNorm = 0
   · exact Or.inl hzero
   right
@@ -126,6 +132,15 @@ theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
   · exact h₂ (by simp [Ideal.absNorm_eq_one_iff.mp h])
   · exact h₂ (by simpa [h] using hm)
   · exact h₃ (by simpa [h] using hm)
+
+/-- Over any number field of degree at most two, the integral projective image of the principal
+congruence subgroup is torsion-free if the level contains neither `2` nor `3`. -/
+theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
+    (hK : Module.finrank ℚ K ≤ 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
+    IsMulTorsionFree ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
+      (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) :=
+  isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
+    (absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
 
 /-- The complex projective image of the principal congruence subgroup is torsion-free at
 level zero or when the absolute level norm is at least `2 ^ [K : ℚ]`. -/
@@ -147,12 +162,8 @@ theorem isMulTorsionFree_complexProjectiveImage_principalCongruence_of_finrank_l
     (hK : Module.finrank ℚ K ≤ 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
     IsMulTorsionFree (((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
       (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))).map
-        (projectiveMap 2 (ι.comp (algebraMap (𝓞 K) K)))) := by
-  have := isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two hK h₂ h₃
-  have hf := projectiveMap_injective 2 (f := ι.comp (algebraMap (𝓞 K) K))
-    (ι.injective.comp RingOfIntegers.coe_injective)
-  let e := Subgroup.equivMapOfInjective ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
-    (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) _ hf
-  exact e.symm.injective.isMulTorsionFree e.symm.toMonoidHom
+        (projectiveMap 2 (ι.comp (algebraMap (𝓞 K) K)))) :=
+  isMulTorsionFree_complexProjectiveImage_principalCongruence_of_absNorm ι
+    (absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
 
 end TauCeti.SpecialLinearGroup

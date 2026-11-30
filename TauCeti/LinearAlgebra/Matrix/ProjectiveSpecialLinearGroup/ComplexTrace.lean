@@ -26,11 +26,11 @@ public section
 
 open scoped MatrixGroups ComplexConjugate
 
-namespace Matrix.ProjectiveSpecialLinearGroup
+open Matrix Matrix.ProjectiveSpecialLinearGroup
 
 /-- The trace of either lift of a nonidentity torsion element of `PSL(2, ℂ)` lies in the
 open real interval `(-2, 2)`. -/
-theorem trace_mem_image_ofReal_Ioo_of_isOfFinOrder_mk {A : SL(2, ℂ)}
+theorem IsOfFinOrder.trace_mem_image_ofReal_Ioo {A : SL(2, ℂ)}
     (hfin : IsOfFinOrder (A : PSL(2, ℂ))) (hne : (A : PSL(2, ℂ)) ≠ 1) :
     A.val.trace ∈ Complex.ofReal '' Set.Ioo (-2) 2 := by
   obtain ⟨n, hn, hpow⟩ := hfin.exists_pow_eq_one
@@ -40,9 +40,11 @@ theorem trace_mem_image_ofReal_Ioo_of_isOfFinOrder_mk {A : SL(2, ℂ)}
       (⟨A ^ n, hpow⟩ : Subgroup.center SL(2, ℂ)))).of_pow hn.ne'
   obtain ⟨m, hm, hAm⟩ := hA.exists_pow_eq_one
   obtain ⟨z, hz⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional (𝕜 := ℂ) A.val
+  have hmatrix : A.val ^ m = 1 := by
+    simpa only [SpecialLinearGroup.coe_pow, SpecialLinearGroup.coe_one] using
+      congrArg Subtype.val hAm
   have hzm : z ^ m = 1 := by
-    simpa only [← SpecialLinearGroup.coe_pow, hAm, SpecialLinearGroup.coe_one, spectrum.one_eq,
-      Set.mem_singleton_iff] using spectrum.pow_mem_pow A.val m hz
+    simpa [hmatrix, spectrum.one_eq] using spectrum.pow_mem_pow A.val m hz
   have hnorm := Complex.norm_eq_one_of_pow_eq_one hzm hm.ne'
   have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (hnorm.trans_ne one_ne_zero)
   have hroot : z ^ 2 - A.val.trace * z + 1 = 0 := by
@@ -61,5 +63,3 @@ theorem trace_mem_image_ofReal_Ioo_of_isOfFinOrder_mk {A : SL(2, ℂ)}
     apply hsq
     have he : z.re = -1 ∨ z.re = 1 := by grind
     rcases he with h | h <;> norm_num [htr, h]
-
-end Matrix.ProjectiveSpecialLinearGroup
