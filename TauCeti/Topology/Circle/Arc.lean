@@ -58,6 +58,7 @@ open arc.
   `Circle.disjoint_path_image_Ioo` and `Circle.path_image_Ioo_union` — the open arcs
   `Circle.path z w '' Set.Ioo 0 1` and `Circle.path w z '' Set.Ioo 0 1` between two distinct points
   are open, path connected and disjoint, and they cover the complement of `{z, w}`.
+* `Circle.one_mem_centeredArc` — an arc about `1` of positive half-width contains `1`.
 * `TauCeti.exists_centeredArc_subset_of_mem_nhds` — every neighbourhood of `1` contains an arc
   about `1` of half-width at most `π`.
 * `Circle.continuousAt_arg` — the argument is continuous on the circle away from `-1`.
@@ -159,6 +160,11 @@ theorem mem_circleExp_image_Icc_neg_iff {a : ℝ} {z : Circle} :
   · rw [Circle.arg_exp (by linarith [ht.1]) (by linarith [ht.2])]
     exact abs_le.2 ht
   · exact (Complex.abs_arg_le_pi _).trans haπ
+
+/-- The arc `Circle.centeredArc r` of positive half-width `r` contains `1`. -/
+theorem _root_.Circle.one_mem_centeredArc {r : ℝ} (hr : 0 < r) :
+    (1 : Circle) ∈ Circle.centeredArc r :=
+  ⟨0, by simpa using hr, Circle.exp_zero⟩
 
 /-- Every neighbourhood of `1` in the circle contains an arc `|arg z| < r` with `0 < r ≤ π`. -/
 theorem exists_centeredArc_subset_of_mem_nhds {V : Set Circle} (hV : V ∈ 𝓝 1) :
