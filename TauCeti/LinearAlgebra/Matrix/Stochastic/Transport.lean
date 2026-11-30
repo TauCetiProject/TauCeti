@@ -82,9 +82,10 @@ private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
   · exact div_nonneg (le_max_right _ _) (sum_nonneg fun _ _ ↦ le_max_right _ _)
   -- Row `i` sums to its kept fraction plus its sent fraction times `∑ j, deficit j / Δ`.
   ext i
-  rw [transitionMatrix, add_mulVec, vecMulVec_mulVec, Pi.add_apply, mulVec_diagonal,
-    Pi.smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, dotProduct_one, ← sum_div,
-    ← hΔ, Pi.one_apply, mul_one]
+  simp only [transitionMatrix, add_mulVec, vecMulVec_mulVec, mulVec_diagonal, dotProduct_one,
+    Pi.add_apply, Pi.smul_apply, Pi.one_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+    mul_one]
+  rw [← sum_div, ← hΔ]
   split_ifs with hi
   · have hp : p i ≠ 0 := ((hq hi).trans_lt hi).ne'
     rw [div_self (hΔpos hi).ne']
@@ -106,7 +107,7 @@ private theorem vecMul_transitionMatrix {p q : ι → R}
     · rw [max_eq_left (sub_nonneg.2 hi.le), mul_div_cancel₀ _ ((hq hi).trans_lt hi).ne']
     · rw [mul_zero, max_eq_right (sub_nonpos.2 (not_lt.1 hi))]
   ext j
-  rw [transitionMatrix, vecMul_add, vecMul_vecMulVec, hsend, Pi.add_apply, vecMul_diagonal,
+  simp only [transitionMatrix, vecMul_add, vecMul_vecMulVec, hsend, vecMul_diagonal, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul]
   -- `p j` keeps `min (p j) (q j)` and receives its deficit `max (q j - p j) 0`.
   have hkeep : p j * (if q j < p j then q j / p j else 1) = min (p j) (q j) := by
@@ -118,7 +119,12 @@ private theorem vecMul_transitionMatrix {p q : ι → R}
     · rw [h0, zero_mul, eq_comm]
       exact (sum_eq_zero_iff_of_nonneg fun k _ ↦ le_max_right (q k - p k) 0).1 h0 j (mem_univ j)
     · exact mul_div_cancel₀ _ h0
-  rw [hkeep, hget, ← sub_self (q j), max_sub_sub_left, add_sub_cancel]
+  -- What `j` keeps and what it receives add up to `q j`.
+  have hmin : min (p j) (q j) + max (q j - p j) 0 = q j := by
+    rcases le_total (p j) (q j) with h | h
+    · rw [min_eq_left h, max_eq_left (sub_nonneg.2 h), add_sub_cancel]
+    · rw [min_eq_right h, max_eq_right (sub_nonpos.2 h), add_zero]
+  rw [hkeep, hget, hmin]
 
 /-- If `0 ≤ q i` when `q i < p i`, the mass that `transitionMatrix p q` sends off the diagonal from
 `i` is `p i * (1 - M i i) = max (p i - q i) 0`. -/
