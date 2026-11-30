@@ -364,7 +364,7 @@ theorem substituteVars_singleton_true_map (w : List ((X ⊕ A) × Bool)) :
 without free reduction, keeping the variables: a letter `a` becomes `ψ a`, its inverse becomes the
 formal inverse of `ψ a`, and a variable is kept. Unlike a renaming, this can erase letters or
 replace them by longer words. -/
-@[expose] def substituteConsts {B : Type*} (ψ : A → List (B × Bool)) (w : List ((X ⊕ A) × Bool)) :
+def substituteConsts {B : Type*} (ψ : A → List (B × Bool)) (w : List ((X ⊕ A) × Bool)) :
     List ((X ⊕ B) × Bool) :=
   w.flatMap (substituteLetter
     (Sum.elim (fun x => [(Sum.inl x, true)]) fun a => (ψ a).map (Prod.map Sum.inr id)))
@@ -372,6 +372,13 @@ replace them by longer words. -/
 section Consts
 
 variable {B : Type*} (ψ : A → List (B × Bool))
+
+/-- Substitution for the letters is substitution for all generators of a word in variables and
+letters, which replaces each variable by itself and each letter `a` by `ψ a`. -/
+theorem substituteConsts_def (w : List ((X ⊕ A) × Bool)) :
+    substituteConsts ψ w = w.flatMap (substituteLetter
+      (Sum.elim (fun x => [(Sum.inl x, true)]) fun a => (ψ a).map (Prod.map Sum.inr id))) :=
+  (rfl)
 
 /-- The empty word has no letters to replace. -/
 @[simp]
@@ -381,7 +388,7 @@ theorem substituteConsts_nil : substituteConsts ψ ([] : List ((X ⊕ A) × Bool
 /-- Substitution for the letters proceeds letter by letter. -/
 theorem substituteConsts_cons (y : (X ⊕ A) × Bool) (w : List ((X ⊕ A) × Bool)) :
     substituteConsts ψ (y :: w) = substituteConsts ψ [y] ++ substituteConsts ψ w := by
-  simp [substituteConsts]
+  simp [substituteConsts_def]
 
 /-- Letters are replaced in each part of a concatenation. -/
 @[simp]
@@ -393,20 +400,30 @@ theorem substituteConsts_append (w w' : List ((X ⊕ A) × Bool)) :
 @[simp]
 theorem substituteConsts_singleton_inl (x : X) (b : Bool) :
     substituteConsts ψ [(Sum.inl x, b)] = [(Sum.inl x, b)] := by
-  cases b <;> simp [substituteConsts, invRev]
+  cases b <;> simp [substituteConsts_def, invRev]
 
 /-- A positive letter is replaced by its assigned word. -/
 @[simp]
 theorem substituteConsts_singleton_inr (a : A) :
     substituteConsts (X := X) ψ [(Sum.inr a, true)] = (ψ a).map (Prod.map Sum.inr id) := by
-  simp [substituteConsts]
+  simp [substituteConsts_def]
 
 /-- A negative letter is replaced by the formal inverse of its assigned word. -/
 @[simp]
 theorem substituteConsts_singleton_inr_false (a : A) :
     substituteConsts (X := X) ψ [(Sum.inr a, false)] =
       (invRev (ψ a)).map (Prod.map Sum.inr id) := by
-  simp [substituteConsts, invRev, List.map_reverse]
+  simp [substituteConsts_def, invRev, List.map_reverse]
+
+/-- Substitution for the letters only depends on the words assigned to the letters that occur. -/
+theorem substituteConsts_congr {ψ ψ' : A → List (B × Bool)} {w : List ((X ⊕ A) × Bool)}
+    (h : ∀ a b, (Sum.inr a, b) ∈ w → ψ a = ψ' a) :
+    substituteConsts ψ w = substituteConsts ψ' w := by
+  rw [substituteConsts_def, substituteConsts_def]
+  refine flatMap_substituteLetter_congr ?_
+  rintro ⟨x | a, b⟩ hy
+  · rfl
+  · simp [h a b hy]
 
 /-- Substitution for the letters commutes with formal inverses. -/
 theorem substituteConsts_invRev (w : List ((X ⊕ A) × Bool)) :
@@ -422,12 +439,13 @@ theorem substituteConsts_singleton_true (w : List ((X ⊕ A) × Bool)) :
   rintro ⟨x | a, b⟩ _ <;> rfl
 
 /-- Substituting words for the letters twice is substituting the substituted words. -/
+@[simp]
 theorem substituteConsts_substituteConsts {C : Type*} (ψ' : B → List (C × Bool))
     (w : List ((X ⊕ A) × Bool)) :
     substituteConsts ψ' (substituteConsts ψ w) =
       substituteConsts (fun a => (ψ a).flatMap (substituteLetter ψ')) w := by
-  rw [substituteConsts, substituteConsts, flatMap_substituteLetter_flatMap_substituteLetter,
-    substituteConsts]
+  rw [substituteConsts_def, substituteConsts_def,
+    flatMap_substituteLetter_flatMap_substituteLetter, substituteConsts_def]
   refine flatMap_substituteLetter_congr ?_
   rintro ⟨x | a, b⟩ _ <;> simp [List.map_flatMap]
 
@@ -436,7 +454,7 @@ theorem substituteConsts_substituteConsts {C : Type*} (ψ' : B → List (C × Bo
 theorem substituteVars_substituteConsts (σ : X → List (A × Bool)) (w : List ((X ⊕ A) × Bool)) :
     substituteVars (fun x => (σ x).flatMap (substituteLetter ψ)) (substituteConsts ψ w) =
       (substituteVars σ w).flatMap (substituteLetter ψ) := by
-  rw [substituteVars, substituteConsts, flatMap_substituteLetter_flatMap_substituteLetter,
+  rw [substituteVars, substituteConsts_def, flatMap_substituteLetter_flatMap_substituteLetter,
     substituteVars, flatMap_substituteLetter_flatMap_substituteLetter]
   refine flatMap_substituteLetter_congr ?_
   rintro ⟨x | a, b⟩ _ <;> simp
