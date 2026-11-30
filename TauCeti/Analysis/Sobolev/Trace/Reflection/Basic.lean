@@ -51,6 +51,8 @@ Dominated convergence then passes to the limit.
   its measure preservation and derivative. It is the special case of
   `TauCeti.hyperplaneReflection` with normal `(1, 0)`
   (`TauCeti.normalReflection_eq_hyperplaneReflection`).
+* `TauCeti.normalReflectionTestFunction` and `TauCeti.projectNormalReflectionTestFunction`:
+  reflection and parity averaging of compactly supported smooth tests.
 * `TauCeti.gradient_normalReflection_of_forall_eq_neg`: the gradient of a function odd under the
   normal reflection `ρ` satisfies `∇h (ρ x) = -R (∇h x)`, where `R` is the linear part of `ρ`.
 * `TauCeti.integrableOn_of_integrableOn_inter_normalHalfSpace` and
@@ -272,24 +274,43 @@ theorem contDiff_normalReflection (a : ℝ) {n : WithTop ℕ∞} :
 def normalReflectionTestFunction {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
     (hU : MapsTo (normalReflection E a) U U)
     (φ : 𝓓(U, ℝ)) : 𝓓(U, ℝ) :=
-  ⟨fun x => φ (normalReflection E a x), φ.contDiff.comp (contDiff_normalReflection a),
-    φ.hasCompactSupport.comp_homeomorph (normalReflection E a).toHomeomorph, fun x hx => by
-      -- Rewrite the reflected function as a composition with a homeomorphism, so that its
-      -- topological support is the preimage of that of `φ`.
-      have hfun : (fun x => φ (normalReflection E a x)) =
-          (φ : WithLp 2 (ℝ × E) → ℝ) ∘ (normalReflection E a).toHomeomorph := by
-        funext x
-        simp only [Function.comp_apply, AffineIsometryEquiv.coe_toHomeomorph]
-      rw [hfun, tsupport_comp_eq_preimage] at hx
-      simpa only [AffineIsometryEquiv.coe_toHomeomorph, normalReflection_normalReflection] using
-        hU (φ.tsupport_subset hx)⟩
+  φ.compOfIsProperMap (contDiff_normalReflection a)
+    (normalReflection E a).toHomeomorph.isHomeomorph.isProperMap (fun x hx ↦ by
+      have hρx : normalReflection E a x ∈ U := hx
+      simpa only [normalReflection_normalReflection] using hU hρx)
 
 @[simp]
 theorem normalReflectionTestFunction_apply {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
     (hU : MapsTo (normalReflection E a) U U)
     (φ : 𝓓(U, ℝ)) (x : WithLp 2 (ℝ × E)) :
     normalReflectionTestFunction hU φ x = φ (normalReflection E a x) :=
-  (rfl)
+  TestFunction.compOfIsProperMap_apply φ _ _ _ x
+
+/-- Average a test function with its normal reflection, with weights `1 / 2` and `ε / 2`.
+When `ε * ε = 1`, the result transforms by the sign `ε` under reflection. -/
+@[expose] def projectNormalReflectionTestFunction (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) :=
+  (2⁻¹ : ℝ) • (φ + ε • normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ)
+
+@[simp]
+theorem projectNormalReflectionTestFunction_apply (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
+    projectNormalReflectionTestFunction a ε φ x =
+      (2⁻¹ : ℝ) * (φ x + ε * φ (normalReflection E a x)) := by
+  simp only [projectNormalReflectionTestFunction, FunLike.coe_smul, FunLike.coe_add,
+    Pi.smul_apply, Pi.add_apply, smul_eq_mul, normalReflectionTestFunction_apply]
+
+/-- The smooth parity projection transforms by `ε` under normal reflection if `ε * ε = 1`. -/
+theorem projectNormalReflectionTestFunction_parity (a ε : ℝ) (hε : ε * ε = 1)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
+    projectNormalReflectionTestFunction a ε φ (normalReflection E a x) =
+      ε * projectNormalReflectionTestFunction a ε φ x := by
+  have h : ε * (φ x + ε * φ (normalReflection E a x)) =
+      φ (normalReflection E a x) + ε * φ x := by
+    rw [mul_add, ← mul_assoc ε ε, hε, one_mul, add_comm]
+  simp only [projectNormalReflectionTestFunction_apply, normalReflection_normalReflection]
+  rw [← h]
+  ring
 
 /-- **Gradients of odd functions.** Let `h` be odd under the reflection `ρ` in `{a} × E` on an
 open set `U`, that is `h (ρ x) = -h x` for `x ∈ U`. Then its gradient transforms by minus the
