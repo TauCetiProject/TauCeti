@@ -151,11 +151,8 @@ theorem fontaineThetaShifted_teichmuller (n : ℕ) (a : A♭) :
 
 /-- `θ_n` is surjective if and only if `θ` is surjective. -/
 theorem surjective_fontaineThetaShifted_iff (n : ℕ) :
-    Function.Surjective (fontaineThetaShifted A p n) ↔ Function.Surjective (fontaineTheta A p) := by
-  have h : ⇑(fontaineThetaShifted A p n) = fontaineTheta A p ∘ (frobeniusEquiv p A♭ ^ n).symm :=
-    funext (fontaineThetaShifted_apply n)
-  rw [h]
-  exact (frobeniusEquiv p A♭ ^ n).symm.surjective.of_comp_iff (fontaineTheta A p)
+    Function.Surjective (fontaineThetaShifted A p n) ↔ Function.Surjective (fontaineTheta A p) :=
+  EquivLike.surjective_comp (frobeniusEquiv p A♭ ^ n).symm (fontaineTheta A p)
 
 /-- Modulo `p`, the value `θ_n(x)` is the `n`-th coordinate of `x.coeff 0` in the tilt `A♭`. -/
 theorem mk_fontaineThetaShifted_eq_coeff (n : ℕ) (x : 𝕎 A♭) :

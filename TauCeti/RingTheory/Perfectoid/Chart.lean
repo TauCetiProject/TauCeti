@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
-public import TauCeti.RingTheory.Perfectoid.IteratedFontaineTheta
 
 
 /-!
