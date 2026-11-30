@@ -91,17 +91,15 @@ private theorem mixedSemiclassicalSobolevNorm_fiber_eq_of_subsingleton (V : Subm
     V.mixedSemiclassicalSobolevNorm j h (fun y ↦ u (WithLp.toLp 2 (b, y))) =
       (V.map (WithLp.inrL2 ℝ B E).toLinearMap).mixedSemiclassicalSobolevNorm j h u := by
   -- With a trivial base, `y ↦ (0, y)` identifies `E` with the tube.
-  let L : E ≃ₗᵢ[ℝ] WithLp 2 (B × E) := LinearIsometryEquiv.ofSurjective
-    { toLinearMap := (WithLp.inrL2 ℝ B E).toLinearMap
-      norm_map' := fun y ↦ by simp }
-    fun z ↦ ⟨z.snd, WithLp.ofLp_injective 2 (Prod.ext (Subsingleton.elim _ _) (by simp))⟩
+  let : Unique B := uniqueOfSubsingleton 0
+  let L : E ≃ₗᵢ[ℝ] WithLp 2 (B × E) := (LinearIsometryEquiv.withLpUniqueProd 2 ℝ B E).symm
+  have hL (y : E) : L y = WithLp.inrL2 ℝ B E y := by
+    simp [L, Subsingleton.elim (default : B) 0]
   have hu : (fun y ↦ u (WithLp.toLp 2 (b, y))) = u ∘ L := by
     ext y
-    exact congrArg u ((congrArg (WithLp.toLp 2 ∘ (·, y)) (Subsingleton.elim b 0)).trans
-      (WithLp.inrL2_apply ℝ B E y).symm)
+    simp [L, Subsingleton.elim b default]
   rw [hu, V.mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv L
-    (W := V.map (WithLp.inrL2 ℝ B E).toLinearMap) (congrArg (V.map ·) (LinearMap.ext fun y ↦
-      (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) y).trans (by simp)))]
+    (W := V.map (WithLp.inrL2 ℝ B E).toLinearMap) (congrArg (V.map ·) (LinearMap.ext hL))]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- A unit vector `e` of the base splits the tube `B × E` isometrically as
