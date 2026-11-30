@@ -240,6 +240,36 @@ private theorem differentiableAt_of_differentiableAt_comp_mul_deriv {f φ : ℂ 
   exact ((hfψ.comp (φ z) hψ.differentiableAt).div (hdψ.comp (φ z) hψ.differentiableAt)
     hψ').congr_of_eventuallyEq heq
 
+/-- If `φ` is analytic and not constant near `p`, and `f` is not differentiable on any punctured
+neighbourhood of `φ p`, then the residue of `(f ∘ φ) · φ'` at `p` is `0`: either `φ' = 0` near `p`,
+or `(f ∘ φ) · φ'` is not differentiable on any punctured neighbourhood of `p`, since `φ` maps every
+neighbourhood of `p` onto one of `φ p` and is a local biholomorphism at the points `z ≠ p` near `p`.
+-/
+private theorem residue_comp_mul_deriv_eq_zero {f φ : ℂ → ℂ} {p : ℂ} (hφ : AnalyticAt ℂ φ p)
+    (hnc : ¬ EventuallyConst φ (𝓝 p)) (hf : ¬ ∀ᶠ w in 𝓝[≠] φ p, DifferentiableAt ℂ f w) :
+    residue (fun z ↦ f (φ z) * deriv φ z) p = 0 := by
+  rcases hφ.deriv.eventually_eq_zero_or_eventually_ne_zero with h0 | hφ'
+  · have hzero : (fun z ↦ f (φ z) * deriv φ z) =ᶠ[𝓝[≠] p] fun _ ↦ (0 : ℂ) := by
+      filter_upwards [nhdsWithin_le_nhds h0] with z hz
+      simp [hz]
+    rw [residue_congr_nhdsNE hzero]
+    exact residue_eq_zero_of_analyticAt analyticAt_const
+  refine residue_of_not_eventually_differentiableAt fun hg ↦ hf ?_
+  have hopen : 𝓝 (φ p) ≤ map φ (𝓝 p) :=
+    hφ.eventually_constant_or_nhds_le_map_nhds.resolve_left fun h ↦
+      hnc (eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, h⟩)
+  have hgood : ∀ᶠ z in 𝓝 p, z ≠ p → (AnalyticAt ℂ φ z ∧ deriv φ z ≠ 0) ∧
+      DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) z := by
+    filter_upwards [hφ.eventually_analyticAt, eventually_nhdsWithin_iff.1 hφ',
+      eventually_nhdsWithin_iff.1 hg] with z h₁ h₂ h₃ hz
+    exact ⟨⟨h₁, h₂ hz⟩, h₃ hz⟩
+  -- Each `w ≠ φ p` near `φ p` is `φ z` for some such `z ≠ p`.
+  filter_upwards [nhdsWithin_le_nhds (hopen (image_mem_map hgood)), self_mem_nhdsWithin]
+    with w ⟨z, hz, hzw⟩ hw
+  subst hzw
+  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hz fun h ↦ hw (congrArg φ h)
+  exact differentiableAt_of_differentiableAt_comp_mul_deriv h₁ h₂ h₃
+
 /-- **Change of variables for residues along a branched map.** If `φ` is analytic at `p`, then for
 every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p` multiplied by
 the order `m` of vanishing of `φ − φ p` at `p`:
@@ -280,30 +310,7 @@ theorem residue_comp_mul_deriv_eq_analyticOrderNatAt_mul {f φ : ℂ → ℂ} {p
       hρP ⟨(mem_closedBall.1 hz.1).trans_lt (half_lt_self hρ), hz.2⟩
   -- Otherwise both residues are `0`.
   rw [residue_of_not_eventually_differentiableAt hf, mul_zero]
-  rcases hφ.deriv.eventually_eq_zero_or_eventually_ne_zero with h0 | hφ'
-  · -- If `φ' = 0` near `p`, so is the pulled-back function.
-    have hzero : (fun z ↦ f (φ z) * deriv φ z) =ᶠ[𝓝[≠] p] fun _ ↦ (0 : ℂ) := by
-      filter_upwards [nhdsWithin_le_nhds h0] with z hz
-      simp [hz]
-    rw [residue_congr_nhdsNE hzero]
-    exact residue_eq_zero_of_analyticAt analyticAt_const
-  -- Otherwise `φ` maps every neighbourhood of `p` onto a neighbourhood of `φ p`, and at the points
-  -- `z ≠ p` near `p`, where `φ' z ≠ 0`, differentiability of the pull-back at `z` gives that of `f`
-  -- at `φ z`: the pull-back is not differentiable on any punctured neighbourhood of `p`.
-  refine residue_of_not_eventually_differentiableAt fun hg ↦ hf ?_
-  have hopen : 𝓝 (φ p) ≤ map φ (𝓝 p) :=
-    hφ.eventually_constant_or_nhds_le_map_nhds.resolve_left fun h ↦
-      hnc (eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, h⟩)
-  have hgood : ∀ᶠ z in 𝓝 p, z ≠ p → (AnalyticAt ℂ φ z ∧ deriv φ z ≠ 0) ∧
-      DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) z := by
-    filter_upwards [hφ.eventually_analyticAt, eventually_nhdsWithin_iff.1 hφ',
-      eventually_nhdsWithin_iff.1 hg] with z h₁ h₂ h₃ hz
-    exact ⟨⟨h₁, h₂ hz⟩, h₃ hz⟩
-  filter_upwards [nhdsWithin_le_nhds (hopen (image_mem_map hgood)), self_mem_nhdsWithin]
-    with w ⟨z, hz, hzw⟩ hw
-  subst hzw
-  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hz fun h ↦ hw (congrArg φ h)
-  exact differentiableAt_of_differentiableAt_comp_mul_deriv h₁ h₂ h₃
+  exact residue_comp_mul_deriv_eq_zero hφ hnc hf
 
 /-- **Change of variables for residues.** If `φ` is analytic at `p` with `φ'(p) ≠ 0`, then for
 every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p`. Equivalently,
