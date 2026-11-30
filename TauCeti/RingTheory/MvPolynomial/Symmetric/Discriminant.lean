@@ -39,6 +39,7 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 ## Main results
 
 * `MvPolynomial.isSymmetric_vandermonde_sq`: `δ ^ 2` is symmetric.
+* `MvPolynomial.isRegular_vandermonde`: `δ` is regular over any commutative ring.
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
   difference `X j - X i`.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
@@ -66,6 +67,12 @@ theorem isSymmetric_vandermonde_sq :
     ((∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) ^ 2 : MvPolynomial (Fin n) R).IsSymmetric := by
   intro e
   rw [map_pow, rename_vandermonde, smul_pow, Int.units_sq, one_smul]
+
+/-- The Vandermonde product is regular over any commutative coefficient ring. -/
+theorem isRegular_vandermonde :
+    IsRegular (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)) :=
+  IsRegular.prod fun _ _ ↦ IsRegular.prod fun _ hj ↦
+    TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne'
 
 /-- A polynomial divisible by each difference `X j - X i` of two variables is
 divisible by their product, the Vandermonde product. -/
@@ -142,11 +149,7 @@ theorem vandermonde_sq_dvd_of_isSymmetric (h2 : IsLeftRegular (2 : R)) {p : MvPo
     have := hp (swap i j)
     rw [map_mul, rename_vandermonde, Perm.sign_swap hij, Units.neg_smul, one_smul, neg_mul,
       ← mul_neg] at this
-    have hreg : IsLeftRegular (∏ i : Fin n, ∏ j ∈ Ioi i,
-        (X j - X i : MvPolynomial (Fin n) R)) :=
-      IsLeftRegular.prod fun i _ ↦ IsLeftRegular.prod fun _ hj ↦
-        (TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne').left
-    exact neg_eq_iff_eq_neg.1 (hreg this)
+    exact neg_eq_iff_eq_neg.1 (isRegular_vandermonde.left this)
   rw [sq]
   exact mul_dvd_mul_left _ (vandermonde_dvd_of_rename_swap h2 hq)
 
