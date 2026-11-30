@@ -119,6 +119,7 @@ theorem rate_union : (S₁.union S₂ h₁ h₂).rate = max S₁.rate S₂.rate 
   unfold union; rfl
 
 /-- At a point of `Λ₁`, the glued stable subspace is that of `S₁`. -/
+@[simp]
 theorem stable_union_of_mem_left {x : M} (hx : x ∈ Λ₁) :
     (S₁.union S₂ h₁ h₂).stable ⟨x, Or.inl hx⟩ = S₁.stable ⟨x, hx⟩ :=
   dite_eq_left_of_eq_true (eq_true hx)
@@ -131,6 +132,7 @@ theorem stable_union_of_mem_right {x : M} (hx : x ∈ Λ₂) :
   · exact dite_eq_right_of_eq_false (eq_false hx₁)
 
 /-- At a point of `Λ₁`, the glued unstable subspace is that of `S₁`. -/
+@[simp]
 theorem unstable_union_of_mem_left {x : M} (hx : x ∈ Λ₁) :
     (S₁.union S₂ h₁ h₂).unstable ⟨x, Or.inl hx⟩ = S₁.unstable ⟨x, hx⟩ :=
   dite_eq_left_of_eq_true (eq_true hx)
