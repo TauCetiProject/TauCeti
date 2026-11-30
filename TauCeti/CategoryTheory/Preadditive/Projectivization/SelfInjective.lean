@@ -10,6 +10,7 @@ import Mathlib.Algebra.Category.ModuleCat.Injective
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.Algebra.Module.Injective.SelfInjective
 import TauCeti.CategoryTheory.Abelian.Injective.Basic
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # Splitting ambient epimorphisms between objects of an additive closure
@@ -47,10 +48,7 @@ theorem isSplitEpi_of_selfInjective_end {C : Type*} [Category* C] [Preadditive C
   have hmap : (P.ι.op ⋙ F).map g.op = F.map f.op := by
     rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, hι]
   have hg : IsSplitMono g.op := ((P.ι.op ⋙ F).isSplitMono_iff g.op).mp (hmap ▸ hsplit)
-  have : IsSplitEpi g.op.op := inferInstance
-  have : IsSplitEpi g := by
-    simpa only [unopUnop_map, Quiver.Hom.unop_op] using
-      (inferInstance : IsSplitEpi ((unopUnop P.FullSubcategory).map g.op.op))
+  have : IsSplitEpi g := isSplitEpi_of_isSplitMono_op g
   rw [← hι]
   infer_instance
 
