@@ -45,6 +45,7 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
   `existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet`: trajectories between
   disjoint sets avoid the critical points, `f` strictly decreases along them, they run strictly
   between the levels of their ends, and they cross each intermediate level once.
+* `exists_forall_exists_flow_eq`: some level is met by every trajectory between disjoint pieces.
 * `span_mtangentConeAt_sup_ker_eq_top_of_isInvariant`,
   `finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant`,
   `exists_isSliceChart_inter_level_of_isInvariant` and
@@ -156,6 +157,21 @@ theorem existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
     hf.continuous.continuousAt hf.continuous.continuousAt
     (hX.strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy) ⟨hyp, hyq⟩
     ⟨(hD q hq).symm ▸ hde, (hC p hp).symm ▸ hec⟩
+
+/-- **Some level is met by every trajectory between pieces.** For disjoint pieces `C` and `D` on
+the levels `c` and `d`, some value `e` is taken by `f` along every trajectory from `C` to `D`: if
+there are trajectories, the level of any point on one of them. -/
+theorem exists_forall_exists_flow_eq (hC : ∀ p ∈ C, f p = c) (hD : ∀ q ∈ D, f q = d)
+    (hCD : Disjoint C D) :
+    ∃ e, ∀ y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q,
+      ∃ t, f (hX.flow t y) = e := by
+  rcases ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q).eq_empty_or_nonempty
+    with h | ⟨y, hy⟩
+  · exact ⟨0, by simp [h]⟩
+  · have he := hX.mem_Ioo_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hCD hy
+    exact ⟨f y, fun z hz ↦
+      (hX.existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hz he.1
+        he.2).exists⟩
 
 /-- **Levels are transverse to invariant sets away from the critical points.** At a point `y` of a
 set `T` invariant under the flow where `f` is not critical, the tangent space of `T` and the kernel

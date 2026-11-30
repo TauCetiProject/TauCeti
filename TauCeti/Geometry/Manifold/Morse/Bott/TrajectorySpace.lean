@@ -176,19 +176,6 @@ section LevelSlice
 variable (hC : ∀ p ∈ C, f p = c) (hD : ∀ q ∈ D, f q = d)
 include hX hC hD
 
-/-- Some level is met by every trajectory from `C` to `D`: if there are trajectories, the level of
-any point on one of them. -/
-private theorem exists_forall_exists_flow_eq (hCD : Disjoint C D) :
-    ∃ e, ∀ y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q,
-      ∃ t, f (hX.flow t y) = e := by
-  rcases ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q).eq_empty_or_nonempty
-    with h | ⟨y, hy⟩
-  · exact ⟨0, by simp [h]⟩
-  · have he := hX.mem_Ioo_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hCD hy
-    exact ⟨f y, fun z hz ↦
-      (hX.existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hz he.1
-        he.2).exists⟩
-
 /-- **Time translation on trajectories between pieces is a proper action.** For disjoint pieces `C`
 and `D` on the levels `c` and `d`, the action map `(t, y) ↦ (φ_t y, y)` of the flow on
 `W^u(C) ∩ W^s(D)`, with its subspace topology, is proper. -/
