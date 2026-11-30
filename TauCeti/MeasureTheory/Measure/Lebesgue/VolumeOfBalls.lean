@@ -18,7 +18,8 @@ the unit ball in the form `π ^ (d / 2) / Γ(d / 2 + 1)`, where `d` is the dimen
 form used in normalizing constants. It also shows that every finite-dimensional real inner
 product space has a closed ball of volume one about the origin, that a closed ball of
 radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls and closed balls
-of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in
+of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
+two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
 `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
 of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
 `‖c‖ₑ r √π`.
@@ -77,6 +78,14 @@ theorem volume_real_closedBall_of_finrank_eq_one (h : finrank ℝ V = 1) (x : V)
     (hr : 0 ≤ r) : volume.real (closedBall x r) = 2 * r := by
   rw [measureReal_def, InnerProductSpace.volume_closedBall_of_dim_odd (k := 0) h, h]
   simp [ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- In a two-dimensional real inner product space, a ball of radius `r ≥ 0` has real volume
+`π * r ^ 2`. -/
+theorem volume_real_ball_of_finrank_eq_two (h : finrank ℝ V = 2) (x : V) {r : ℝ}
+    (hr : 0 ≤ r) : volume.real (ball x r) = π * r ^ 2 := by
+  have : Nontrivial V := nontrivial_of_finrank_eq_succ h
+  rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 1) h, h]
+  simp [ENNReal.toReal_ofReal hr, pi_nonneg, mul_comm]
 
 end TauCeti
 
