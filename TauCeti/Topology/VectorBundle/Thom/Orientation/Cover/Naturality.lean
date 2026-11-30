@@ -195,38 +195,6 @@ private theorem singularChainComplexMap_thomPairMapOfFiberwise_comp_trivialIso_i
     ← Functor.map_comp, Iso.hom_inv_id, CategoryTheory.Functor.map_id, Category.comp_id]
   exact IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom _ _ _ _ _ _ _ _
 
-/-- Along an equivariant map `y` of quotient covers of the same base over its identity, the change
-of coefficients `y^*` on associated local systems commutes with identifications `σ`, `σ'` of the
-local systems of a representation `D` with local systems `L`, `L'` on the base, once these are
-compared by an isomorphism `s : L ≅ L'` compatible with `y^*`, and with any change `β : A ⟶ D` of
-representations. -/
-private theorem associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso
-    {X X' C : TopCat.{w}} {p : X ⟶ C} {p' : X' ⟶ C} {G : Type w} [Group G] [MulAction G X]
-    [MulAction G X'] (hG : IsQuotientCoveringMap p G) (hG' : IsQuotientCoveringMap p' G)
-    (y : X' ⟶ X) (hy : ∀ g x, y (g • x) = g • y x) (hz : p' ≫ 𝟙 C = y ≫ p)
-    {A D : Rep.{w} k G} (β : A ≅ D) {L L' : LocalCoefficientSystem.{w, w, w} k C}
-    (σ : hG.associatedLocalSystem k D ≅ L) (σ' : hG'.associatedLocalSystem k D ≅ L') (s : L ≅ L')
-    (h : (hG'.associatedLocalSystemBaseChangeIso k hG y (φ := MonoidHom.id G) hy (𝟙 C) hz D).hom ≫
-      (LocalCoefficientSystem.pullback (ContinuousMap.id C)).map σ.hom ≫
-      (LocalCoefficientSystem.pullbackIdIso.{w, w, w} C).hom.app L ≫ s.hom = σ'.hom) :
-    hG'.associatedLocalSystemMapOver k hG y (φ := MonoidHom.id G) hy (𝟙 C) hz
-        (𝟙 (Rep.res (MonoidHom.id G) A)) ≫
-      (LocalCoefficientSystem.pullback (TopCat.Hom.hom (𝟙 C))).map
-        (((hG.associatedLocalSystemFunctor k).mapIso β) ≪≫ σ).hom ≫
-      (LocalCoefficientSystem.pullbackIdIso.{w, w, w} C).hom.app L =
-    (((hG'.associatedLocalSystemFunctor k).mapIso β) ≪≫ σ').hom ≫ s.inv := by
-  rw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom,
-    IsQuotientCoveringMap.associatedLocalSystemFunctor_map,
-    IsQuotientCoveringMap.associatedLocalSystemFunctor_map, Functor.map_comp, Category.assoc,
-    IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_pullback_map_assoc,
-    Category.id_comp, ← Category.comp_id (Rep.resMap (MonoidHom.id G) β.hom),
-    ← IsQuotientCoveringMap.associatedLocalSystemMap_comp_mapOver, ← h,
-    IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom]
-  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  -- `rfl`: restriction of representations along the identity of `G` is the identity, and
-  -- `(𝟙 C).hom` is `ContinuousMap.id C`, both only up to unfolding the definitions
-  rfl
-
 /-- On the target of the chain-level Thom maps, pushing chains of the orientation cover of `E'`
 forward to the orientation cover of `E` is, after the identifications of the local systems of the
 representation `k ⊗ k_sign` with the orientation systems, the change of coefficients
@@ -261,8 +229,8 @@ private theorem associatedTwistedChainMap_comp_twistedChainComplexCoefficientMap
     ← twistedChainComplexCoefficientMap_comp, ← twistedChainComplexCoefficientMap_comp,
     ← twistedChainComplexCoefficientMap_comp]
   congr 1
-  exact associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso k _ _ _ _ _ _ _ _ _
-    (associatedLocalSystemSignIso_hom_naturality_of_fiberwise hι k hι hφ)
+  exact IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso _ k _ _ _ _
+    _ _ _ _ (associatedLocalSystemSignIso_hom_naturality_of_fiberwise hι k hι hφ)
 
 omit [FiniteDimensional ℝ F] in
 /-- The lift `Ψ` of `φ` to the Thom pairs of the orientation covers lies over the map of
@@ -290,6 +258,7 @@ involution negates, pushing chains forward along `Φ` and applying the chain-lev
 along the isomorphism `o(E') ≅ o(E)` induced by `φ`
 (`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`). This holds over every
 commutative ring `k`, with no orientation of `E` or `E'`. -/
+@[reassoc]
 theorem thomPairTwistedChainMap_naturality_of_fiberwise
     {ψ : (TopPair.singularCochainComplex
       (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
@@ -381,6 +350,7 @@ the Thom pair of the orientation cover of `E` which the deck involution negates 
 a Thom class, the Thom isomorphism `Hₚ₊ᵣ(E, E₀; k) ≅ Hₚ(B; o(E) ⊗ k)` of `ψ` and the Thom
 isomorphism `Hₚ₊ᵣ(E', E'₀; k) ≅ Hₚ(B; o(E') ⊗ k)` of `Ψ^*ψ` correspond under `Φ_*` and the change
 of coefficients along `o(E') ≅ o(E)`. -/
+@[reassoc]
 theorem thomPairSingularHomologyIsoTwistedHomology_hom_naturality_of_fiberwise
     {ψ : (TopPair.singularCochainComplex
       (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
@@ -533,6 +503,7 @@ continuous total-space map and map of Thom pairs `Φ : (E', E'₀) ⟶ (E, E₀)
 correspond: `Φ_*` on the left and the change of coefficients along the isomorphism `o(E') ≅ o(E)`
 induced by `φ` (`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`) on the right
 make the square commute. No orientation of `E` or `E'` is needed. -/
+@[reassoc]
 theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_hom_naturality_of_fiberwise
     (U : (thomPair F E).twistedCohomology (thomPairSignLocalSystem F E k hι) k (ModuleCat.of k k)
       (finrank ℝ F))
@@ -570,6 +541,7 @@ theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_hom_naturality_of_fibe
 with coefficients in the orientation systems (`TauCeti.twistedThomClass`), normalized by the same
 orientation `ω` of the model fibre, correspond under `Φ_*` and the change of coefficients along
 `o(E') ≅ o(E)`, over every commutative ring `k`. -/
+@[reassoc]
 theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality
     (ω : Orientation ℝ F ι) (p : ℕ) :
     TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
