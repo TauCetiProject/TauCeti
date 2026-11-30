@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.CochainComplex.Offset
 public import TauCeti.Geometry.Manifold.Morse.Boundary.OrientationSystem
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Poincaré duality for Morse homology with coefficients in the orientation system
@@ -314,6 +315,19 @@ theorem IsMorseSmale.twistedMorseBoundary_neg_signedCochainToSignLocalSystemChai
     rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by rw [q.property]; exact hp),
       mul_zero, zero_smul]
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- A critical point of `-f` has index `i` for `f` exactly when it has index `-j` for `-f`, where
+`i + (-n) = j`: the two indices add up to `n`. -/
+private theorem manifoldMorseIndex_eq_iff_neg_eq (hf : IsMorse 𝓘(ℝ, E) f) {i : ℕ} {j : ℤ}
+    (hij : i + -(finrank ℝ E : ℤ) = j) (q : criticalPoints 𝓘(ℝ, E) (-f)) :
+    manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) = i ↔
+      (manifoldMorseIndex 𝓘(ℝ, E) (-f) q : ℤ) = -j := by
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (Set.equivOfEq criticalPoints_neg q).property
+    ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  simp only [Set.equivOfEq_apply] at this ⊢
+  omega
+
 /-- A cochain of `f` of index `i` gives a chain of `-f` supported on the critical points of index
 `k` for `-f` when `i + k = n`. -/
 theorem signedCochainToSignLocalSystemChain_mem_twistedMorseGrading {i : ℕ} {j : ℤ}
@@ -324,20 +338,13 @@ theorem signedCochainToSignLocalSystemChain_mem_twistedMorseGrading {i : ℕ} {j
         (Fintype.card_fin (finrank ℝ E))) j := by
   refine mem_twistedMorseGrading_iff.2 fun q hq ↦ ?_
   rw [signedCochainToSignLocalSystemChain, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right]
-  intro hqi
-  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    (Set.equivOfEq criticalPoints_neg q).property
-    ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  exact hq (by simp only [Set.equivOfEq_apply] at hqi this; omega)
+  exact fun hqi ↦ hq ((manifoldMorseIndex_eq_iff_neg_eq hf hij q).1 hqi)
 
 variable (hX) in
 /-- Reading integral cochains of `f` of index `i` as chains of `-f` with coefficients in the
 orientation system is injective. -/
 theorem injective_signedCochainToSignLocalSystemChain (i : ℕ) :
     Function.Injective (hX.signedCochainToSignLocalSystemChain (R := R) 𝔬 hf o' i) := by
-  have hε : (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) =
-      1 := by
-    rw [← Int.cast_mul, ← mul_pow, neg_one_mul, neg_neg, one_pow, Int.cast_one]
   intro a b hab
   refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
   -- The values of `a` and `b` at `P` are read off at `P`, as a critical point of `-f`, since the
@@ -347,7 +354,8 @@ theorem injective_signedCochainToSignLocalSystemChain (i : ℕ) :
   rw [criticalSignFiberEquiv_signedCochainToSignLocalSystemChain_apply,
     criticalSignFiberEquiv_signedCochainToSignLocalSystemChain_apply, Equiv.apply_symm_apply,
     dite_eq_left P.property, dite_eq_left P.property] at h
-  simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, hε, mul_one] using
+  simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, ← Int.cast_mul,
+    neg_one_pow_mul_neg_one_pow, Int.cast_one, mul_one] using
     congrArg (· * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R)) h
 
 variable (hX) in
@@ -362,9 +370,6 @@ theorem exists_signedCochainToSignLocalSystemChain_eq {i : ℕ} {j : ℤ}
       (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
         (Fintype.card_fin (finrank ℝ E))) j) :
     ∃ a, hX.signedCochainToSignLocalSystemChain 𝔬 hf o' i a = c := by
-  have hε : (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) =
-      1 := by
-    rw [← Int.cast_mul, ← mul_pow, neg_one_mul, neg_neg, one_pow, Int.cast_one]
   -- The cochain whose value at `P` is the value of `c` at `P` times the sign.
   refine ⟨Finsupp.linearCombination ℤ fun P ↦
     hX.criticalSignFiberEquiv 𝔬 hf o' ((Set.equivOfEq criticalPoints_neg).symm P)
@@ -372,12 +377,10 @@ theorem exists_signedCochainToSignLocalSystemChain_eq {i : ℕ} {j : ℤ}
     funext fun q ↦ (hX.criticalSignFiberEquiv 𝔬 hf o' q).injective ?_⟩
   rw [criticalSignFiberEquiv_signedCochainToSignLocalSystemChain_apply]
   split_ifs with hq
-  · rw [Finsupp.linearCombination_single, one_smul, Equiv.symm_apply_apply, mul_assoc, hε, mul_one]
+  · rw [Finsupp.linearCombination_single, one_smul, Equiv.symm_apply_apply, mul_assoc,
+      ← Int.cast_mul, neg_one_pow_mul_neg_one_pow, Int.cast_one, mul_one]
   · -- A critical point of index other than `i` for `f` has index other than `-j` for `-f`.
-    have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (Set.equivOfEq criticalPoints_neg q).property
-      ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    rw [mem_twistedMorseGrading_iff.1 hc q (by simp only [Set.equivOfEq_apply] at hq this; omega),
+    rw [mem_twistedMorseGrading_iff.1 hc q (mt (manifoldMorseIndex_eq_iff_neg_eq hf hij q).2 hq),
       map_zero]
 
 end Cochain
@@ -435,7 +438,7 @@ theorem IsMorseSmale.signedCochainToSignLocalSystemChainHom_eq_zero {i : ℕ} {j
     (hij : i + -(finrank ℝ E : ℤ) ≠ j) :
     hMS.signedCochainToSignLocalSystemChainHom (R := R) 𝔬 hf o' hsq i j = 0 := by
   rw [signedCochainToSignLocalSystemChainHom, dite_eq_right hij]
-  rfl
+  exact ModuleCat.ofHom_zero
 
 /-- **Reading cochains of `f` as chains of `-f` commutes with the differentials.** The degreewise
 maps `signedCochainToSignLocalSystemChainHom` intertwine the coboundary of the integral Morse

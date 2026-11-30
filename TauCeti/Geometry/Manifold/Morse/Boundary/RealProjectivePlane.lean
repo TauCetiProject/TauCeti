@@ -914,25 +914,21 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projective
         (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
           (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
         (Fin (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) p)))
-    {R : Type} [Ring R]
-    (hsq : (hX.neg hf).twistedMorseBoundary (𝔬.neg hf o')
-        (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
-          (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
-          (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg ∘ₗ
-      (hX.neg hf).twistedMorseBoundary (𝔬.neg hf o')
-        (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
-          (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
-          (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg = 0) :
+    {R : Type} [Ring R] :
     Nonempty (((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
       (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
         (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
-        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg hsq).homology (-2) ≃ₗ[R] R) := by
-  have hw := isMorse_projectiveMomentFunction_iff.1 hf
+        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
+          (signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ))
+      ).homology (-2) ≃ₗ[R] R) := by
   have hsqℤ := signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ
   obtain ⟨e⟩ :=
     nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real hX hf
       𝔬 (R := R) hsqℤ
-  have hMS := hX.isMorseSmale_projectiveMomentFunction_real hw
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   -- Poincaré duality with coefficients in the orientation system, for `0 + 2 = dim ℝℙ²`.
   exact ⟨(hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hsqℤ (i := 0) (k := 2)
     (by simp)).symm.trans e⟩

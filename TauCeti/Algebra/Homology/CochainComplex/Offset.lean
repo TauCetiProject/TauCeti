@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 
 /-!
 # Cochain complexes indexed by `ℕ` and by `ℤ` matched with an offset
@@ -18,7 +18,9 @@ degree `i` is isomorphic to the cohomology of `D` in degree `j` whenever `i + a 
 (`CochainComplex.homologyIsoOfOffset`), and the isomorphism sends the class of a cocycle `x` to the
 class of the cocycle `φ i j x` (`CochainComplex.homologyπ_comp_homologyIsoOfOffset_hom`). The
 vanishing of `D.X (a - 1)` replaces the missing degree `-1` of `C`; nothing is assumed about `D`
-in degrees below `a - 1`, whose cohomology is not identified.
+in degrees below `a - 1`, whose cohomology is not identified. The isomorphism is the one induced
+on homology by the morphism of short complexes of differentials given by `φ`
+(`HomologicalComplex.homologyIsoOfScMap`).
 
 This is the homological algebra behind Poincaré duality for Morse homology with local
 coefficients, where `C` is the integral Morse cochain complex of a function `f` and `D` the Morse
@@ -78,6 +80,29 @@ private noncomputable def scMapOfOffset
     · exact (comm i (j - 1) j (by omega)).symm
   comm₂₃ := (comm i j (j + 1) rfl).symm
 
+/-- The first component of `scMapOfOffset` is an epimorphism: at `i = 0` its target `D.X (a - 1)`
+is zero, and otherwise it is the isomorphism `φ (i - 1) (j - 1)`. -/
+private theorem epi_scMapOfOffset_τ₁
+    (comm : ∀ i j j', j + 1 = j' → C.d i (i + 1) ≫ φ (i + 1) j' = φ i j ≫ D.d j j')
+    (iso : ∀ (i : ℕ) (j : ℤ), i + a = j → IsIso (φ i j)) (hD : IsZero (D.X (a - 1))) {i : ℕ} {j : ℤ}
+    (hij : i + a = j) :
+    Epi (scMapOfOffset C D φ comm hD hij).τ₁ := by
+  rcases i with _ | i
+  · obtain rfl : j = a := by omega
+    exact hD.epi _
+  · -- `τ₁` is `φ (i + 1 - 1) (j - 1)`, and `i + 1 - 1` reduces to `i` by definition.
+    have := iso i (j - 1) (by omega)
+    exact inferInstanceAs (Epi (φ i (j - 1)))
+
+/-- The last component `φ (i + 1) (j + 1)` of `scMapOfOffset` is a monomorphism. -/
+private theorem mono_scMapOfOffset_τ₃
+    (comm : ∀ i j j', j + 1 = j' → C.d i (i + 1) ≫ φ (i + 1) j' = φ i j ≫ D.d j j')
+    (iso : ∀ (i : ℕ) (j : ℤ), i + a = j → IsIso (φ i j)) (hD : IsZero (D.X (a - 1))) {i : ℕ} {j : ℤ}
+    (hij : i + a = j) :
+    Mono (scMapOfOffset C D φ comm hD hij).τ₃ := by
+  have := iso (i + 1) (j + 1) (by omega)
+  exact inferInstanceAs (Mono (φ (i + 1) (j + 1)))
+
 variable [CategoryWithHomology V]
 
 /-- **Cochain complexes indexed by `ℕ` and by `ℤ` matched with an offset have the same
@@ -91,20 +116,11 @@ noncomputable def homologyIsoOfOffset
     (iso : ∀ (i : ℕ) (j : ℤ), i + a = j → IsIso (φ i j)) (hD : IsZero (D.X (a - 1))) {i : ℕ} {j : ℤ}
     (hij : i + a = j) :
     C.homology i ≅ D.homology j :=
-  haveI : Epi (scMapOfOffset C D φ comm hD hij).τ₁ := by
-    rcases i with _ | i
-    · obtain rfl : j = a := by omega
-      exact hD.epi _
-    · -- `τ₁` is `φ (i + 1 - 1) (j - 1)`, and `i + 1 - 1` reduces to `i` by definition.
-      have := iso i (j - 1) (by omega)
-      exact inferInstanceAs (Epi (φ i (j - 1)))
+  haveI := epi_scMapOfOffset_τ₁ C D φ comm iso hD hij
   haveI : IsIso (scMapOfOffset C D φ comm hD hij).τ₂ := iso i j hij
-  haveI : Mono (scMapOfOffset C D φ comm hD hij).τ₃ := by
-    have := iso (i + 1) (j + 1) (by omega)
-    exact inferInstanceAs (Mono (φ (i + 1) (j + 1)))
-  C.homologyIsoSc' (i - 1) i (i + 1) (by rcases i with _ | i <;> simp) (by simp) ≪≫
-    asIso (ShortComplex.homologyMap (scMapOfOffset C D φ comm hD hij)) ≪≫
-    (D.homologyIsoSc' (j - 1) j (j + 1) (by simp) (by simp)).symm
+  haveI := mono_scMapOfOffset_τ₃ C D φ comm iso hD hij
+  C.homologyIsoOfScMap D (by rcases i with _ | i <;> simp) (by simp) (by simp) (by simp)
+    (scMapOfOffset C D φ comm hD hij)
 
 /-- **The identification of the cohomology of `C` with that of `D` on classes.** For `i + a = j`,
 `CochainComplex.homologyIsoOfOffset` sends the class of a cocycle `x` of `C` of degree `i` to the
@@ -116,17 +132,11 @@ theorem homologyπ_comp_homologyIsoOfOffset_hom
     (hij : i + a = j) :
     C.homologyπ i ≫ (C.homologyIsoOfOffset D φ comm iso hD hij).hom =
       D.liftCycles (C.iCycles i ≫ φ i j) (j + 1) (by simp)
-          (C.iCycles_comp_comp_d_of_comm_int D φ comm i j) ≫ D.homologyπ j := by
-  -- Each step of the composite is induced on cycles, where it acts as `φ i j`.
-  simp only [homologyIsoOfOffset, Iso.trans_hom, asIso_hom, Iso.symm_hom]
-  rw [HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.π_homologyIsoSc'_inv, ← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono (D.iCycles j)]
-  simp only [Category.assoc, HomologicalComplex.cyclesIsoSc'_inv_iCycles,
-    ShortComplex.cyclesMap_i, HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc,
-    HomologicalComplex.liftCycles_i]
+          (C.iCycles_comp_comp_d_of_comm_int D φ comm i j) ≫ D.homologyπ j :=
+  haveI := epi_scMapOfOffset_τ₁ C D φ comm iso hD hij
+  haveI : IsIso (scMapOfOffset C D φ comm hD hij).τ₂ := iso i j hij
+  haveI := mono_scMapOfOffset_τ₃ C D φ comm iso hD hij
   -- The middle component of `scMapOfOffset` is `φ i j`.
-  simp [scMapOfOffset]
+  C.homologyπ_comp_homologyIsoOfScMap_hom D _ _ _ _ _
 
 end CochainComplex
