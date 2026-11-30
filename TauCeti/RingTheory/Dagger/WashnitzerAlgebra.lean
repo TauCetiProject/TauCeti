@@ -629,8 +629,8 @@ theorem washnitzerAlgebra.eventually_isUnit_one_add_smul (f : washnitzerAlgebra 
   filter_upwards [hc] with c hc
   -- `1 + c • f` is within `‖c‖ ‖f‖ < 1` of the constant `1` in the Tate algebra.
   refine (washnitzerAlgebra.isUnit_toTate_iff _).1 (isUnit_of_norm_sub_C_lt (a := (1 : K)) ?_)
-  rw [hC, map_add, map_one, add_sub_cancel_left, map_smul, norm_one]
-  exact (norm_smul_le c _).trans_lt hc
+  rw [hC]
+  simpa using (norm_smul_le c _).trans_lt hc
 
 end Units
 
