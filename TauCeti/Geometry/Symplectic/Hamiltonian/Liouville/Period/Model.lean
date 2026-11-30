@@ -147,14 +147,12 @@ that covector under the section map. -/
 @[simp]
 theorem sectionDiffeomorph_mk (hsm : ContMDiff J I ∞ s) (z : CotangentBundle J B) :
     h.sectionDiffeomorph hσc hs hα hΛ hsm (LatticeQuotient.mk hα z) = h.sectionMap hσc hs z := by
-  rw [sectionDiffeomorph, Diffeomorph.coe_trans, comp_apply, coe_diffeomorphTorusBundle,
-    equivTorusBundle_mk, coe_torusBundleSectionDiffeomorph, torusBundleSectionMap_mk]
+  simp [sectionDiffeomorph]
 
 /-- **The diffeomorphism defined by a smooth section lies over the base.** -/
 theorem proj_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) (z : LatticeQuotient α hα) :
     π (h.sectionDiffeomorph hσc hs hα hΛ hsm z) = LatticeQuotient.proj hα z := by
-  rw [sectionDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-    h.proj_torusBundleSectionDiffeomorph hσc, coe_diffeomorphTorusBundle, proj_equivTorusBundle]
+  simp [sectionDiffeomorph, h.proj_torusBundleSectionMap hσc]
 
 /-! ### The frame is closed, and the pullback of the symplectic form -/
 
@@ -195,8 +193,7 @@ theorem mpullback_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
     map_add, mpullback_diffeomorphTorusBundle_symplecticForm _ hclosed,
     SmoothForm.mpullback_mpullback]
   congr 1
-  refine SmoothForm.mpullback_congr _ _ (funext fun z ↦ ?_) _
-  rw [comp_apply, coe_diffeomorphTorusBundle, proj_equivTorusBundle]
+  exact SmoothForm.mpullback_congr _ _ (funext fun z ↦ by simp) _
 
 /-- **A Lagrangian section identifies the fibration with its model.** If `s` is a smooth
 Lagrangian section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines over `B` pulls `σ`
@@ -227,13 +224,11 @@ theorem exists_lagrangian_section_iff (hclosed : ∀ i, (α i).IsClosed) :
   constructor
   · rintro ⟨Ψ, hΨπ, hΨσ⟩
     refine ⟨(diffeomorphTorusBundle hα).trans Ψ, fun z ↦ ?_, ?_⟩
-    · rw [Diffeomorph.coe_trans, comp_apply, hΨπ, coe_diffeomorphTorusBundle,
-        proj_equivTorusBundle]
+    · simp [hΨπ]
     · rw [SmoothForm.mpullback_trans, hΨσ, mpullback_diffeomorphTorusBundle_symplecticForm]
   · rintro ⟨Ψ, hΨπ, hΨσ⟩
     refine ⟨(diffeomorphTorusBundle hα).symm.trans Ψ, fun y ↦ ?_, ?_⟩
-    · rw [Diffeomorph.coe_trans, comp_apply, hΨπ, ← proj_equivTorusBundle hα,
-        ← coe_diffeomorphTorusBundle, Diffeomorph.apply_symm_apply]
+    · simp [hΨπ]
     · rw [SmoothForm.mpullback_trans, hΨσ]
       exact SmoothForm.mpullback_symm_eq_of_mpullback_eq
         (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)
