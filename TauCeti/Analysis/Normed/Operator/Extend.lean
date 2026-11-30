@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
+public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # Bounded extensions and factorizations of linear maps
@@ -218,6 +220,26 @@ theorem opNorm_compLeftInverse_le {f : E →ₛₗ[σ₁₂] F} {g : E →ₗ[�
   ContinuousLinearMap.opNorm_le_bound _ hC (norm_compLeftInverse_apply_le h)
 
 end NormedField
+
+section ScalarExtension
+
+variable {K A B : Type*} [NontriviallyNormedField K] [IsRCLikeNormedField K]
+  [AddCommGroup A] [Module K A]
+  [SeminormedAddCommGroup B] [NormedSpace K B]
+
+/-- A scalar linear functional bounded by a multiple of the norm of a second linear map
+factors through that map, with the same operator-norm bound. -/
+theorem exists_comp_eq_of_norm_le (f : A →ₗ[K] K) (g : A →ₗ[K] B) {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ x, ‖f x‖ ≤ C * ‖g x‖) :
+    ∃ L : StrongDual K B, L.toLinearMap.comp g = f ∧ ‖L‖ ≤ C := by
+  obtain ⟨L, hL, hnorm⟩ := exists_extension_norm_eq g.range (f.compLeftInverse g)
+  refine ⟨L, ?_, hnorm.trans_le (opNorm_compLeftInverse_le hC h)⟩
+  ext x
+  have hx := hL ⟨g x, LinearMap.mem_range_self g x⟩
+  simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+    LinearMap.compLeftInverse_apply_of_bdd f g ⟨C, h⟩ x (g x) rfl] using hx
+
+end ScalarExtension
 
 end LinearMap
 

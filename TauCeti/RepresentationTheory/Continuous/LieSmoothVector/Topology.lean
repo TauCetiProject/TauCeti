@@ -198,6 +198,19 @@ theorem seminormFamily_apply (k : ℕ) (v : LieSmoothSpace I π X) :
     seminormFamily I π X k v = wordSeminorm I π X k v.toSmooth :=
   (rfl)
 
+omit [Fintype ι] in
+/-- The family of all word derivatives through order `k`. -/
+def wordJet (k : ℕ) : LieSmoothSpace I π X →ₗ[𝕜] (BoundedWord ι k → V) :=
+  LinearMap.pi fun w ↦ (lieSmoothVectors I π).subtype ∘ₗ wordAction I π X (List.ofFn w.2)
+    ∘ₗ (linearEquiv I π X).toLinearMap
+
+omit [Fintype ι] in
+/-- A component of the word jet is the corresponding derived word applied to the vector. -/
+@[simp]
+theorem wordJet_apply (k : ℕ) (v : LieSmoothSpace I π X) (w : BoundedWord ι k) :
+    wordJet k v w = (wordAction I π X (List.ofFn w.2) v.toSmooth : V) := by
+  simp [wordJet]
+
 variable (I π X)
 
 /-- The topology of the word seminorms. -/
