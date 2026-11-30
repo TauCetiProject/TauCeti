@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Basic
+import TauCeti.Analysis.ODE.DiracSystem.ChainRule
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -50,6 +52,7 @@ fundamental matrices, `S M_q(t, z) = M_{q'}(t, z') S`
 public section
 
 open MeasureTheory Set Matrix Complex ComplexConjugate
+open scoped Interval
 
 namespace TauCeti
 
@@ -145,6 +148,19 @@ theorem conj_diracFundamentalMatrix_conj (hq : LocallyIntegrableOn q (Ici 0)) (h
     (z : ℂ) (i j : Fin 2) :
     conj (diracFundamentalMatrix q t (conj z) i j) = diracFundamentalMatrix q t z i j := by
   rw [diracFundamentalMatrix_conj hq ht z, map_apply, conj_conj]
+
+/-- Conjugation of the spectral parameter conjugates the fundamental matrix entrywise. The
+potential only needs to be integrable on the finite interval up to the endpoint. -/
+theorem conj_diracFundamentalMatrix_conj_of_integrableOn_Icc (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (z : ℂ) (i j : Fin 2) :
+    conj (diracFundamentalMatrix q t (conj z) i j) = diracFundamentalMatrix q t z i j := by
+  have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
+    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
+  have hsub : Ι 0 t ⊆ Icc 0 t := by
+    rw [uIoc_of_le ht]
+    exact Ioc_subset_Icc_self
+  simpa only [diracFundamentalMatrix_indicator_of_uIoc_subset hsub] using
+    conj_diracFundamentalMatrix_conj hqc ht z i j
 
 /-- On the real axis the entries of the fundamental matrix are real: for `x : ℝ`,
 `conj M_q(t, x) = M_q(t, x)` entrywise. -/

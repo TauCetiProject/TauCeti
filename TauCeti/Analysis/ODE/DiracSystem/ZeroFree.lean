@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.HermiteBiehler
 public import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
+import TauCeti.Analysis.ODE.DiracSystem.ChainRule
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -50,6 +51,7 @@ scattering data and de Branges spaces are built.
 public section
 
 open MeasureTheory Set Matrix Complex ComplexConjugate
+open scoped Interval
 
 namespace TauCeti
 
@@ -115,6 +117,20 @@ theorem isHermiteBiehler_diracFundamentalMatrix (hq : LocallyIntegrableOn q (Ici
   have hpos := mul_pos (mul_pos four_pos hz)
     (integral_norm_sq_diracFundamentalMatrix_pos hqt ht z j)
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
+
+/-- Each column gives a Hermite–Biehler function at positive time when the potential is
+integrable up to that time. -/
+theorem isHermiteBiehler_diracFundamentalMatrix_of_integrableOn_Icc
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t) (j : Fin 2) :
+    IsHermiteBiehler fun z ↦
+      diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j := by
+  have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
+    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
+  have hsub : Ι 0 t ⊆ Icc 0 t := by
+    rw [uIoc_of_le ht.le]
+    exact Ioc_subset_Icc_self
+  simpa only [diracFundamentalMatrix_indicator_of_uIoc_subset hsub] using
+    isHermiteBiehler_diracFundamentalMatrix hqc ht j
 
 /-- **The Hermite–Biehler functions have no zeros in the closed upper half-plane.** For a potential
 `q` locally integrable on `[0, ∞)`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the
