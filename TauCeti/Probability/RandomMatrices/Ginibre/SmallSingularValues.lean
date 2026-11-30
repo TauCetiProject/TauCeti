@@ -193,11 +193,9 @@ theorem ae_eventually_le_singularValues_last_shifted_ginibreComplex
     let N : ℝ := (n : ℝ) + 1
     have hN : 0 < N := by positivity
     have hscale : ‖((Real.sqrt N)⁻¹ : ℝ)‖ * (N ^ 2)⁻¹ / Real.sqrt N = N ^ (-3 : ℝ) := by
-      rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg hN.le]
-      norm_num
-      rw [div_eq_mul_inv, mul_right_comm, ← pow_two, inv_pow, Real.sq_sqrt hN.le, ← mul_inv]
-      congr 1
-      ring
+      rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg hN.le, Real.rpow_ofNat]
+      field_simp [hN.ne', Real.sqrt_ne_zero'.mpr hN]
+      rw [Real.sq_sqrt hN.le]
     have h := (hX n).measureReal_singularValues_last_shifted_ginibreComplex_lt_le
       (D n) (Complex.ofReal ((Real.sqrt N)⁻¹)) (N ^ 2)⁻¹
     rw [Complex.norm_real, hscale] at h
@@ -208,10 +206,8 @@ theorem ae_eventually_le_singularValues_last_shifted_ginibreComplex
     simpa only [Nat.cast_add, Nat.cast_one] using
       ((summable_nat_add_iff 1).2
         (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 3))).mul_left (Real.exp 1)
-  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
-    (μ := P) (s := E) hsum.tsum_ofReal_lt_top (Eventually.of_forall fun n ↦ by
-      simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
-        ENNReal.ofReal_le_ofReal (htail n))
+  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
+    hsum (Eventually.of_forall htail)
   simpa only [E, mem_ofPred_eq, not_lt] using hae
 
 private theorem measureReal_ginibre_row_minor_distances_lt {n : ℕ}
@@ -241,7 +237,8 @@ private theorem measureReal_ginibre_row_minor_distances_lt {n : ℕ}
   have hrow (ω : Ω) (j : Fin (n + 1 - (k : ℕ))) :
       (D' + a • (Y ω).submatrix e f) j = A ω (e j) := by
     funext l
-    rfl
+    simp only [D', A, a, N, f, Matrix.add_apply, Matrix.smul_apply, Matrix.submatrix_apply,
+      Function.Embedding.refl_apply]
   simpa only [hdim, Nat.cast_succ, hrow, hscale, N] using htail
 
 private theorem ae_eventually_ginibre_row_minor_distances
@@ -292,10 +289,8 @@ private theorem ae_eventually_ginibre_row_minor_distances
   have hsum : Summable (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) := by
     simpa only [Nat.cast_add, Nat.cast_one] using
       (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))
-  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
-    (μ := P) (s := E) hsum.tsum_ofReal_lt_top (Eventually.of_forall fun n ↦ by
-      simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
-        ENNReal.ofReal_le_ofReal (hEn n))
+  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
+    hsum (Eventually.of_forall hEn)
   filter_upwards [hae] with ω hω
   filter_upwards [hω] with n hn k hk hkn
   let k' : Fin (n + 1) := ⟨k, by omega⟩
