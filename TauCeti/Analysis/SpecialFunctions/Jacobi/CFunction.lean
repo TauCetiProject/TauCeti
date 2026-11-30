@@ -156,7 +156,8 @@ theorem cFunction_neg_one_div_two (α lam : ℂ) :
   have hP : P ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl two_ne_zero)
   have hexp : (2 : ℂ) ^ (α + -1 / 2 + 1 - I * lam) = 2 ^ (2 * α) * P := by
     rw [← cpow_add _ _ two_ne_zero]
-    ring_nf
+    congr 1
+    ring
   have hdup := Gamma_mul_Gamma_add_half ((I * lam + α + 1 / 2) / 2)
   rw [mul_div_cancel₀ _ two_ne_zero] at hdup
   rw [cFunction, show (I * lam + (α + -1 / 2 + 1)) / 2 = (I * lam + α + 1 / 2) / 2 by ring,
@@ -400,8 +401,8 @@ theorem exists_norm_cFunction_inv_sq_le (α β : ℝ) :
     rw [norm_cFunction_ofReal_inv_sq,
       show (I * lam + (α + β + 1)) / 2 = (a : ℂ) + (lam / 2 : ℝ) * I by push_cast [a]; ring,
       show (I * lam + α - β + 1) / 2 = (b : ℂ) + (lam / 2 : ℝ) * I by push_cast [b]; ring]
-    simp only [div_eq_mul_inv]
-    ring_nf
+    rw [show 2 * π * (lam / 2) = π * lam by ring]
+    ring
   obtain ⟨C, hC0, hC⟩ := exists_Gamma_sq_mul_Gamma_sq_mul_sinh_le (a := a) (b := b)
     (by rw [show a + b = α + 1 by ring]; simpa using hα)
   refine ⟨K * (C * 2 ^ |e|), fun lam ↦ ?_⟩
