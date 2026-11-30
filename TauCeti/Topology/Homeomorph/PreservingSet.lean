@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Algebra.ConstMulAction
+import Mathlib.Algebra.Pointwise.Stabilizer
 
 /-!
 # Homeomorphisms preserving a marked set
@@ -57,10 +58,10 @@ theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet 
     _ = _ := f.val.preimage_image P
 
 /-- A homeomorphism preserving the marked set maps a point into it exactly when the point lies
-in it. -/
+in it: `MulAction.mem_stabilizer_set` for the action of homeomorphisms. -/
 theorem apply_mem_iff_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) (x : X) :
     f.val x ∈ P ↔ x ∈ P :=
-  Set.ext_iff.mp (preimage_eq_of_mem_homeomorphPreservingSet f) x
+  MulAction.mem_stabilizer_set.mp f.property x
 
 /-- Restrict a homeomorphism preserving the marked set to its complement. -/
 def restrictComplHomeomorph (P : Set X) :
