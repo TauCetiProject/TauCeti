@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
@@ -16,10 +17,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 /-!
 # Distributional Sobolev sections of order zero
 
-A distributional section of order zero is reconstructed from its square chart partition
-localizations. Each localization in `H^0` is the distribution of an `L²` function.
-The second copy of each cutoff in the reconstruction localizes the representative to
-the chart, where its order-zero components can be extended by zero.
+This is the inverse direction of `TauCeti.SobolevSection.memSobolev_toBundleDistribution`.
+The proof uses `TauCeti.SquareChartPartition.reconstruction_localization` to reconstruct the
+distribution, and `TemperedDistribution.memSobolev_zero_iff` to choose an `L²` representative of
+each localization. The second copy of each cutoff localizes the representative to its chart,
+where `TauCeti.SobolevSection.extendByZeroL` extends its order-zero components by zero.
 The finite-dimensional double-dual identification converts the coordinates of dual-density tests
 to primal sections. The Haar scalar factor accounts for the measure of the chart basis.
 
@@ -27,8 +29,8 @@ to primal sections. The Haar scalar factor accounts for the measure of the chart
 
 * `TauCeti.SobolevSection.toBundleDistribution_apply_of_mem_aeZeroOff`: chart evaluation
   of a Sobolev section whose support lies inside one chart.
-* `TauCeti.SobolevSection.exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero`:
-  distributional `H⁰` sections come from chartwise `L²` sections using extension by zero.
+* `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero`:
+  the order-zero comparison for an atlas with extension by zero.
 * `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq`: the order-zero
   comparison for closed surfaces.
 -/
@@ -58,9 +60,6 @@ private abbrev DualDensity (E M : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
     [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] (x : M) :=
   V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x
 
-private abbrev centreChart (i : Fin A.n) : OpenPartialHomeomorph M E :=
-  baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E) (DualDensity E M V) (A.center i)
-
 private abbrev dualFrame (i : Fin A.n) :
     Trivialization (F →L[ℝ] ℝ) (π (F →L[ℝ] ℝ) (DualDensity E M V)) :=
   trivializationAt (F →L[ℝ] ℝ) (DualDensity E M V) (A.center i)
@@ -70,7 +69,7 @@ private def adaptedPartition (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E)
     (hρ : ρ.IsSubordinate A.dom) :
     SquareChartPartition (Fin A.n) 𝓘(ℝ, E) (F →L[ℝ] ℝ) (DualDensity E M V) where
   chartData i :=
-    { chart := centreChart A i
+    { chart := A.dualDensityCenterChart i
       trivialization := dualFrame A i
       contMDiffOn_chart := contMDiffOn_baseSetChart _ _
       source_subset := baseSetChart_source_subset _ _ }
@@ -84,42 +83,6 @@ private def adaptedPartition (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E)
     rw [← finsum_eq_sum_of_fintype]
     exact ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
 
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-private theorem image_subset_centreChart_target (i : Fin A.n) :
-    (A.image i : Set E) ⊆ (centreChart A i).target := by
-  rw [← A.image_extChartAt_center (𝕜 := ℝ), ← coe_baseSetChart (F := F →L[ℝ] ℝ)
-    (I := 𝓘(ℝ, E)) (V := DualDensity E M V)]
-  exact image_subset_iff.2 fun _ hx ↦
-    (centreChart A i).map_source (A.dom_subset_baseSetChart_source i hx)
-
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-private theorem centreChart_symm_eq (i : Fin A.n) {y : E} (hy : y ∈ (centreChart A i).target) :
-    (centreChart A i).symm y = (A.chart i).symm y := by
-  exact symm_eq_extChartAt_symm (centreChart A i) (baseSetChart_source_subset _ _)
-    (fun _ _ ↦ congrFun (coe_baseSetChart (F := F →L[ℝ] ℝ) (I := 𝓘(ℝ, E))
-      (V := DualDensity E M V) (A.center i)) _) hy
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- Recover a representative of a Sobolev section which is zero pointwise outside an a.e.
-support set. -/
-private theorem exists_ae_eq_coord_eq_zero_off {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-    {L : Set M} {w : SobolevSection A volume p k} (hw : w ∈ aeZeroOff A volume p k L) :
-    ∃ s : ∀ x, V x,
-      (∀ (i : Fin A.n), A.sectionChartData.chartValueL volume p k i w
-        =ᵐ[volume.restrict (A.image i)] A.coord i s) ∧
-      ∀ x ∉ L, s x = 0 := by
-  classical
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  let t : ∀ x, V x := fun x ↦ if x ∈ L then s x else 0
-  refine ⟨t, fun i ↦ ?_, fun x hx ↦ ite_eq_right hx⟩
-  filter_upwards [hs i, mem_aeZeroOff.1 hw i, ae_restrict_mem (A.image i).isOpen.measurableSet]
-    with y hy hzero hyi
-  by_cases h : (A.chart i).symm y ∈ L
-  · exact hy.trans (by rw [A.coord_def i s, A.coord_def i t, show t _ = s _ from ite_eq_left h])
-  · exact (hzero h).trans (A.coord_eq_zero hyi (ite_eq_right h)).symm
-
 /-- For a section vanishing off a subset of one chart domain, its distributional evaluation
 is the integral of the test frame paired with the chart data. -/
 theorem toBundleDistribution_apply_of_mem_aeZeroOff
@@ -132,7 +95,7 @@ theorem toBundleDistribution_apply_of_mem_aeZeroOff
         ⟨(A.chart i).symm y, φ ((A.chart i).symm y)⟩).2
         (A.sectionChartData.chartValueL volume p k i w y) ∂(finBasis ℝ E).addHaar := by
   have := A.compactSpace
-  obtain ⟨s, hs, hs0⟩ := exists_ae_eq_coord_eq_zero_off A hw
+  obtain ⟨s, hs, hs0⟩ := exists_ae_eq_coord_eq_zero_off hw
   let d : RoughDensity 𝓘(ℝ, E) M (finrank ℝ E) := fun x ↦ φ x (s x)
   have hint : IntegrableDensity d := (locallyIntegrableSection hs).integrableDensity φ
   have hdom : {x | d x ≠ 0} ⊆ A.dom i := fun x hx ↦ hL (by
@@ -165,8 +128,8 @@ theorem toBundleDistribution_apply_of_mem_aeZeroOff
       (by simpa only [extChartAt_source] using A.dom_subset_chart_source i hx)
   have hb : (A.chart i).symm y ∈ (A.triv i).baseSet :=
     A.dom_subset_baseSet i (A.symm_mem_dom hyi)
-  rw [show d = (fun x ↦ φ x (s x)) from rfl,
-    RoughDensity.inChartAt_pairing φ s (A.center i) ht hb, hy, A.coord_def]
+  dsimp only [d]
+  rw [RoughDensity.inChartAt_pairing φ s (A.center i) ht hb, hy, A.coord_def]
   rfl
 
 section Reconstruction
@@ -177,49 +140,42 @@ local notation "𝒫" => adaptedPartition A ρ hρ
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+private theorem adaptedPartition_chart (i : Fin A.n) :
+    ((𝒫).chartData i).chart = A.dualDensityCenterChart i := rfl
+
+omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+private theorem adaptedPartition_trivialization (i : Fin A.n) :
+    ((𝒫).chartData i).trivialization = dualFrame A i := rfl
+
+omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 private theorem adaptedCutoff_eq_zero_of_notMem_image (i : Fin A.n)
-    {y : E} (hyc : y ∈ (centreChart A i).target) (hy : y ∉ A.image i) :
-    (𝒫).cutoff i ((centreChart A i).symm y) = 0 := by
+    {y : E} (hyc : y ∈ (A.dualDensityCenterChart i).target) (hy : y ∉ A.image i) :
+    (𝒫).cutoff i ((A.dualDensityCenterChart i).symm y) = 0 := by
   by_contra h
   have hx := hρ.tsupport_sqrtNormalized_subset i (subset_tsupport ((𝒫).cutoff i) h)
-  have hc : A.chart i ((centreChart A i).symm y) = y := by
+  have hc : A.chart i ((A.dualDensityCenterChart i).symm y) = y := by
     have hcoord := congrFun (coe_baseSetChart (F := F →L[ℝ] ℝ) (I := 𝓘(ℝ, E))
-      (V := DualDensity E M V) (A.center i)) ((centreChart A i).symm y)
-    exact hcoord.symm.trans ((centreChart A i).right_inv hyc)
+      (V := DualDensity E M V) (A.center i)) ((A.dualDensityCenterChart i).symm y)
+    exact hcoord.symm.trans ((A.dualDensityCenterChart i).right_inv hyc)
   exact hy (A.mem_image.2 ⟨_, hx, hc⟩)
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] in
 private theorem testLocalization_eq_zero_of_notMem_image (i : Fin A.n)
     (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (φ : DualDensityTest 𝓘(ℝ, E) M F V) {y : E}
     (hy : y ∉ A.image i) : (𝒫).testLocalization i j φ y = 0 := by
-  by_cases hyc : y ∈ (centreChart A i).target
+  by_cases hyc : y ∈ (A.dualDensityCenterChart i).target
   · have h := (𝒫).testLocalization_apply_of_mem i j φ hyc
     have hz : (𝒫).cutoff i (((𝒫).chartData i).chart.symm y) = 0 :=
       adaptedCutoff_eq_zero_of_notMem_image A ρ hρ i hyc hy
     rw [h, hz, zero_mul, Complex.ofReal_zero]
   · exact (𝒫).testLocalization_apply_of_notMem i j φ hyc
 
-/-- The primal vector representing one coordinate of the chosen basis of continuous covectors. -/
-private def dualCoordinateVector (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) : F :=
-  (Module.evalEquiv ℝ F).symm
-    (((finBasis ℝ (F →L[ℝ] ℝ)).coord j).comp LinearMap.toContinuousLinearMap.toLinearMap)
-
-private theorem apply_dualCoordinateVector (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (ℓ : F →L[ℝ] ℝ) :
-    ℓ (dualCoordinateVector j) = (finBasis ℝ (F →L[ℝ] ℝ)).repr ℓ j := by
-  let e : Module.Dual ℝ F ≃ₗ[ℝ] F →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-  have h := congrArg (fun v : Module.Dual ℝ (Module.Dual ℝ F) ↦ v (e.symm ℓ))
-    ((Module.evalEquiv ℝ F).apply_symm_apply
-      (((finBasis ℝ (F →L[ℝ] ℝ)).coord j).comp e.toLinearMap))
-  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, e.apply_symm_apply, Basis.coord_apply] at h
-  have he : e.symm ℓ = ℓ.toLinearMap := congrFun LinearMap.coe_toContinuousLinearMap_symm ℓ
-  rw [he] at h
-  exact h
-
 /-- The primal chart reading from the real parts of the localized functions. -/
 private def chartRepresentative (i : Fin A.n) (c : ℝ)
     (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ 2 (volume : Measure E)) (y : E) : F :=
-  ∑ j, (c * (((𝒫).chartCutoff i y).re * (g j y).re)) • dualCoordinateVector j
+  ∑ j, (c * (((𝒫).chartCutoff i y).re * (g j y).re)) • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
@@ -231,11 +187,11 @@ private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
   have hmem (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
       MemLp (fun y ↦ c * (((𝒫).chartCutoff i y).re * (g j y).re)) 2 (volume : Measure E) :=
     (hcut.mul (Complex.reCLM.comp_memLp (g j))).const_mul c
+  unfold chartRepresentative
   apply MemLp.restrict
-  change MemLp (fun y ↦ ∑ j, (c * (((𝒫).chartCutoff i y).re * (g j y).re)) •
-    dualCoordinateVector j) 2 (volume : Measure E)
   exact memLp_finsetSum _ fun j _ ↦
-    ((ContinuousLinearMap.id ℝ ℝ).smulRight (dualCoordinateVector j)).comp_memLp' (hmem j)
+    ((ContinuousLinearMap.id ℝ ℝ).smulRight
+      ((finBasis ℝ (F →L[ℝ] ℝ)).predualVector j)).comp_memLp' (hmem j)
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 private theorem memLp_chartCoordinate (i : Fin A.n) (c : ℝ)
@@ -255,11 +211,10 @@ private def chartComponents (i : Fin A.n) (c : ℝ)
     rw [Wkp.value_zero]
     filter_upwards [(memLp_chartCoordinate A ρ hρ i c g j).coeFn_toLp,
       ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi hyK
-    have hyc := image_subset_centreChart_target A i hyi
+    have hyc := (A.image_dualDensityCenterChart_dom i).2 hyi
     have hz : (𝒫).cutoff i (((𝒫).chartData i).chart.symm y) = 0 :=
       image_eq_zero_of_notMem_tsupport (by
-        change (centreChart A i).symm y ∉ tsupport ((𝒫).cutoff i)
-        rwa [centreChart_symm_eq A i hyc])
+        rwa [adaptedPartition_chart, A.dualDensityCenterChart_symm_apply i hyc])
     rw [hy]
     simp [chartRepresentative, (𝒫).chartCutoff_apply_of_mem hyc, hz]⟩
 
@@ -289,6 +244,7 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   let w := extendByZeroL hext (isClosed_tsupport _) hL
     (chartComponents A ρ hρ i (↑c : ℝ)⁻¹ g)
   have hw : w ∈ aeZeroOff A volume 2 0 L := extendByZeroL_mem_aeZeroOff _ _ _ _
+  -- Name the extension by zero so that its supportedness and chart reading share the same term.
   change toBundleDistribution A volume 2 0 w φ = _
   rw [toBundleDistribution_apply_of_mem_aeZeroOff A hL hw, hμ, Measure.restrict_smul,
     integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← integral_const_mul]
@@ -311,7 +267,7 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   apply integral_congr_ae
   filter_upwards [A.sectionChartData.chartValueL_apply_ae volume 2 0 i w, ae_all_iff.2 hcoeff,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hcoef hyi
-  have hyc := image_subset_centreChart_target A i hyi
+  have hyc := (A.image_dualDensityCenterChart_dom i).2 hyi
   have hrep : A.sectionChartData.chartValueL volume 2 0 i w y =
       chartRepresentative A ρ hρ i (↑c : ℝ)⁻¹ g y := by
     rw [hy]
@@ -320,14 +276,9 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   rw [hrep, chartRepresentative, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(𝒫).testLocalization_apply_of_mem i j φ hyc, (𝒫).chartCutoff_apply_of_mem hyc,
-    Complex.ofReal_re, map_smul, smul_eq_mul, apply_dualCoordinateVector]
-  change (c : ℝ) * ((c : ℝ)⁻¹ * ((𝒫).cutoff i ((centreChart A i).symm y) * (g j y).re) *
-     (finBasis ℝ (F →L[ℝ] ℝ)).repr
-       ((dualFrame A i) ⟨(A.chart i).symm y, φ ((A.chart i).symm y)⟩).2 j) = _
-  have hyframe : ((𝒫).chartData i).chart.symm y = (A.chart i).symm y :=
-    centreChart_symm_eq A i hyc
-  have hframe : ((𝒫).chartData i).trivialization = dualFrame A i := rfl
-  rw [hframe, hyframe, centreChart_symm_eq A i hyc, smul_eq_mul, Complex.re_ofReal_mul]
+    Complex.ofReal_re, map_smul, smul_eq_mul, Module.Basis.apply_predualVector]
+  rw [adaptedPartition_chart, A.dualDensityCenterChart_symm_apply i hyc,
+    adaptedPartition_trivialization, smul_eq_mul, Complex.re_ofReal_mul]
   field_simp [NNReal.coe_ne_zero.mpr hc]
 
 end Reconstruction
@@ -366,6 +317,21 @@ theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
   exact Finset.sum_congr rfl fun j _ ↦ congrArg Complex.re
     (congrArg (fun S : 𝓢'(E, ℂ) ↦ S (B.testLocalization i j φ)) (hg i j).symm)
 
+
+/-- A distributional section is of order zero exactly when it comes from a chartwise `L²` section
+in an atlas admitting order-zero extension by zero. -/
+theorem memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero
+    (hext : HasExtensionByZero A volume 2 0) {κ : Type*} [Fintype κ]
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (T : BundleDistribution 𝓘(ℝ, E) M F V) :
+    B.MemSobolev 0 T ↔
+      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T := by
+  refine ⟨exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero A hext B, ?_⟩
+  rintro ⟨w, rfl⟩
+  simpa using memSobolev_toBundleDistribution B w
+
+
 end TauCeti.SobolevSection
 
 namespace TauCeti.SobolevSection
@@ -385,10 +351,8 @@ theorem memSobolev_zero_iff_exists_toBundleDistribution_eq {κ : Type*} [Fintype
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, ℂ) M x))
     (T : BundleDistribution 𝓘(ℝ, ℂ) M F V) :
     B.MemSobolev 0 T ↔
-      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T := by
-  refine ⟨exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero A
-    (hasExtensionByZero (n := ∞) (by simp) (by simp)) B, ?_⟩
-  rintro ⟨w, rfl⟩
-  simpa using memSobolev_toBundleDistribution B w
+      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T :=
+  memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero A
+    (hasExtensionByZero (n := ∞) (by simp) (by simp)) B T
 
 end TauCeti.SobolevSection

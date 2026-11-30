@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -33,6 +34,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   `LinearMap.norm_toContinuousLinearMap_comp_linearIsometryEquiv`: the operator norm of a linear
   map out of a finite-dimensional space is unchanged by a linear isometry on the left and an
   isometric isomorphism on the right.
+* `Module.Basis.predualVector` represents a coordinate of any basis of continuous functionals
+  as evaluation at a primal vector.
 -/
 
 public section
@@ -189,3 +192,26 @@ theorem norm_toContinuousLinearMap_comp_linearIsometryEquiv [FiniteDimensional �
   rw [h, (toContinuousLinearMap A).opNorm_comp_linearIsometryEquiv]
 
 end LinearMap
+
+namespace Module.Basis
+
+variable {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- The primal vector representing coordinate `i` of a basis of continuous linear functionals.
+It is obtained by applying the inverse double-dual evaluation map to that coordinate. -/
+noncomputable def predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) : F :=
+  (Module.evalEquiv 𝕜 F).symm
+    ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+/-- Evaluating a continuous functional at the primal coordinate vector gives its basis
+coordinate. -/
+theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (ℓ : F →L[𝕜] 𝕜) :
+    ℓ (b.predualVector i) = b.repr ℓ i := by
+  have hℓ : LinearMap.toContinuousLinearMap ℓ.toLinearMap = ℓ := rfl
+  simpa only [predualVector, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    hℓ, Basis.coord_apply, ContinuousLinearMap.coe_coe] using
+    Module.apply_evalEquiv_symm_apply 𝕜 F ℓ.toLinearMap
+      ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+end Module.Basis

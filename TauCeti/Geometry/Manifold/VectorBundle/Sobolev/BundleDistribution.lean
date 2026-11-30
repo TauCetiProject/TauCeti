@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Local
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
@@ -204,50 +205,15 @@ theorem toBundleDistribution_apply {w : SobolevSection A μ p k} {s : ∀ x, V x
 
 /-! ### Injectivity and Sobolev regularity of the distributional section -/
 
-variable (A) in
-/-- The chart `baseSetChart` of the dual-density bundle at the centre of chart `i` of `A`. -/
-private abbrev centreChart (i : Fin A.n) : OpenPartialHomeomorph M E :=
-  baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M] in
-/-- The chart domains of `A` lie in the sources of the charts `baseSetChart` at their centres for
-the dual-density bundle. -/
-private theorem dom_subset_baseSetChart_source (i : Fin A.n) : A.dom i ⊆ (centreChart A i).source :=
-  fun x hx ↦ by
-    rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-    exact ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx,
-      A.dom_subset_chart_source i hx⟩
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M] in
-/-- The image of the domain of chart `i` in the chart `baseSetChart` at its centre is the chart
-image, which therefore lies in the target of `baseSetChart`. -/
-private theorem image_baseSetChart_dom (i : Fin A.n) :
-    (centreChart A i) '' A.dom i = A.image i ∧ (A.image i : Set E) ⊆ (centreChart A i).target := by
-  have h : (centreChart A i) '' A.dom i = A.image i := by
-    rw [← A.image_extChartAt_center (𝕜 := ℝ), coe_baseSetChart]
-  exact ⟨h, h ▸ image_subset_iff.2 fun z hz ↦
-    (centreChart A i).map_source (dom_subset_baseSetChart_source i hz)⟩
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M] in
-/-- The chart `baseSetChart` at the centre of chart `i` is the preferred extended chart there. -/
-private theorem baseSetChart_eq_extChartAt (i : Fin A.n) :
-    ∀ x ∈ (centreChart A i).source, (centreChart A i) x = extChartAt 𝓘(ℝ, E) (A.center i) x :=
-  fun _ _ ↦ by
-  rw [coe_baseSetChart]
-
 omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M] in
 /-- The reading at the centre of chart `i` of a locally integrable section is locally integrable on
 the target of the chart `baseSetChart` there. -/
 private theorem locallyIntegrableOn_localRep_center {s : ∀ x, V x}
     (hs : LocallyIntegrableSection 𝓘(ℝ, E) F s) (i : Fin A.n) :
-    LocallyIntegrableOn (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i)) (centreChart A i).target
-      (Module.finBasis ℝ E).addHaar :=
-  hs.locallyIntegrableOn_target (centreChart A i) (baseSetChart_source_subset _ _)
-    (baseSetChart_eq_extChartAt i)
+    LocallyIntegrableOn (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i))
+      (A.dualDensityCenterChart i).target (Module.finBasis ℝ E).addHaar :=
+  hs.locallyIntegrableOn_target (A.dualDensityCenterChart i) (baseSetChart_source_subset _ _)
+    (fun x _ ↦ A.dualDensityCenterChart_apply i x)
 
 /-- In the chart `baseSetChart` at the centre of chart `i` and the preferred frame of the
 dual-density bundle, the component along `v` of the distributional section of a locally
@@ -255,12 +221,13 @@ integrable section is the regular distribution of `v` applied to its reading at 
 private theorem chartComponent_center [SigmaCompactSpace M] {s : ∀ x, V x}
     (hs : LocallyIntegrableSection 𝓘(ℝ, E) F s) (i : Fin A.n) (v : F →L[ℝ] ℝ) :
     (trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
-        (A.center i)).chartComponent (centreChart A i) (contMDiffOn_baseSetChart _ _)
+        (A.center i)).chartComponent (A.dualDensityCenterChart i) (contMDiffOn_baseSetChart _ _)
         (baseSetChart_source_subset _ _) (BundleDistribution.ofSection 𝓘(ℝ, E) F s) v =
-      Distribution.ofFun ⟨(centreChart A i).target, (centreChart A i).open_target⟩
+      Distribution.ofFun
+        ⟨(A.dualDensityCenterChart i).target, (A.dualDensityCenterChart i).open_target⟩
         (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y) : ℂ))
         (Module.finBasis ℝ E).addHaar ⊤ :=
-  chartComponent_ofSection _ _ _ (baseSetChart_eq_extChartAt i) hs v
+  chartComponent_ofSection _ _ _ (fun x _ ↦ A.dualDensityCenterChart_apply i x) hs v
 
 /-- **Injectivity.** An element of `W^{k,p}(V)` is determined by its distributional section. -/
 theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A μ p k) := by
@@ -276,11 +243,12 @@ theorem toBundleDistribution_injective : Function.Injective (toBundleDistributio
     have hloc := (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
       (locallyIntegrableOn_localRep_center hsl i)
     have h := Distribution.ofFun_injective
-      (Ω := ⟨(centreChart A i).target, (centreChart A i).open_target⟩) (f' := 0) hloc
+      (Ω := ⟨(A.dualDensityCenterChart i).target,
+        (A.dualDensityCenterChart i).open_target⟩) (f' := 0) hloc
       locallyIntegrableOn_zero ((chartComponent_center hsl i v).symm.trans (by
         rw [hw, Bundle.Trivialization.chartComponent_zero, Distribution.ofFun_zero]))
     filter_upwards [(hac.restrict _).ae_le
-      (ae_restrict_of_ae_restrict_of_subset (image_baseSetChart_dom i).2 h)] with y hy
+      (ae_restrict_of_ae_restrict_of_subset (A.image_dualDensityCenterChart_dom i).2 h)] with y hy
     rw [← A.localRep_center (𝕜 := ℝ)]
     simpa [v] using hy
   refine eq_of_ae_eq_coord (w' := 0) hs fun i ↦ ?_
@@ -308,17 +276,18 @@ theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
   rw [BundleTest.isLocallySobolevAt_iff _ (contMDiffOn_baseSetChart _ _)
     (contMDiffOn_baseSetChart_symm _ _) (baseSetChart_source_subset _ _)
-    (dom_subset_baseSetChart_source i hi)]
+    (A.dom_subset_baseSetChart_source i hi)]
   intro v
   obtain ⟨c₀, hc₀⟩ : ∃ c₀ : NNReal, (Module.finBasis ℝ E).addHaar = (c₀ : ℝ≥0∞) • volume :=
     ⟨_, Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar volume⟩
   set g : E → ℝ := fun y ↦ c₀ * v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y)
   have hloc : LocallyIntegrableOn (fun y ↦ v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y))
-      (centreChart A i).target volume :=
+      (A.dualDensityCenterChart i).target volume :=
     (v.locallyIntegrableOn_comp (locallyIntegrableOn_localRep_center hsl i)).of_isAddHaarMeasure
       volume
   rw [chartComponent_center hsl i v, hc₀,
-    Distribution.ofFun_smul_measure (Ω := ⟨(centreChart A i).target, (centreChart A i).open_target⟩)
+    Distribution.ofFun_smul_measure
+      (Ω := ⟨(A.dualDensityCenterChart i).target, (A.dualDensityCenterChart i).open_target⟩)
       (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y) : ℂ)) volume c₀,
     ← Distribution.ofFun_smul]
   have hg : ((c₀ : ℝ) • fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y) : ℂ)) =
@@ -328,8 +297,8 @@ theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
   rw [hg, Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp k (hloc.smul (c₀ : ℝ))]
   obtain ⟨u, hu⟩ := exists_wkp_comp_coord (hs i) ((c₀ : ℝ) • v)
   refine ⟨A.image i, by
-    rw [← SetLike.mem_coe, ← (image_baseSetChart_dom i).1]
-    exact mem_image_of_mem _ hi, (image_baseSetChart_dom i).2,
+    rw [← SetLike.mem_coe, ← (A.image_dualDensityCenterChart_dom i).1]
+    exact mem_image_of_mem _ hi, (A.image_dualDensityCenterChart_dom i).2,
     u, ?_⟩
   filter_upwards [hu] with y hy
   rw [hy, smul_apply, smul_eq_mul]
