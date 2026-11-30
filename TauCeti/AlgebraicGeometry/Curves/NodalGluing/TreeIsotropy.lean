@@ -26,8 +26,8 @@ components are contracted, so stability makes each of them carry at least three 
 For components biholomorphic to the Riemann sphere, three special points already leave no
 nontrivial biholomorphism fixing them (`Diffeomorph.fixingSubgroup_eq_bot_of_two_lt_encard`), so
 the label-fixing isotropy group is trivial
-(`NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot`), and so is the whole isotropy group when
-there are no auxiliary marks (`NodalGluing.AuxiliaryAut.isotropy_eq_bot`).
+(`NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`), and so is the whole isotropy
+group when there are no auxiliary marks (`NodalGluing.AuxiliaryAut.isotropy_eq_bot_of_isTree`).
 
 The proof has three steps.
 
@@ -48,10 +48,10 @@ The proof has three steps.
 * `NodalGluing.AuxiliaryAut.eq_one_of_mem_ordered_of_mem_isotropy`: on a tree of components, a
   label-fixing automorphism intertwining a map injective on one component and constant on the
   rigid other components is the identity.
-* `NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot`: the same for components biholomorphic to
-  the Riemann sphere, the other components carrying at least three special points.
-* `NodalGluing.AuxiliaryAut.isotropy_eq_bot`: without auxiliary marks, the isotropy group of such a
-  map is trivial.
+* `NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`: the same for components
+  biholomorphic to the Riemann sphere, the other components carrying at least three special points.
+* `NodalGluing.AuxiliaryAut.isotropy_eq_bot_of_isTree`: without auxiliary marks, the isotropy group
+  of such a map is trivial.
 
 ## References
 
@@ -181,8 +181,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {H : Type*} [Top
 biholomorphic to the Riemann sphere, and a tree as Serre graph. A map injective on the component
 `i₀` and constant on every other component, each of which carries at least three special points,
 has no nontrivial automorphism fixing every mark. -/
-theorem ordered_inf_isotropy_eq_bot [Finite ι] (hn : n ≠ 0) (φ : ∀ i, X i ≃ₘ^n⟮I, 𝓘(ℂ)⟯ OnePoint ℂ)
-    (hT : (serreGraph d).IsTree) (hinj : Function.Injective fun x : X i₀ ↦ u ⟨i₀, x⟩)
+theorem ordered_inf_isotropy_eq_bot_of_isTree [Finite ι] (hn : n ≠ 0)
+    (φ : ∀ i, X i ≃ₘ^n⟮I, 𝓘(ℂ)⟯ OnePoint ℂ) (hT : (serreGraph d).IsTree)
+    (hinj : Function.Injective fun x : X i₀ ↦ u ⟨i₀, x⟩)
     (hconst : ∀ i ≠ i₀, ∀ x y : X i, u ⟨i, x⟩ = u ⟨i, y⟩)
     (hstab : ∀ i ≠ i₀, 2 < (m.specialPoints i).encard) :
     ordered I n m ⊓ isotropy I n m u = ⊥ := by
@@ -194,16 +195,16 @@ theorem ordered_inf_isotropy_eq_bot [Finite ι] (hn : n ≠ 0) (φ : ∀ i, X i 
     (fun i hi ↦ (φ i).fixingSubgroup_eq_bot_of_two_lt_encard hn (hstab i hi)) he.1 he.2
 
 /-- **Trees of rational components without auxiliary marks.** Under the hypotheses of
-`NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot`, if there are no auxiliary marks, then
-the isotropy group of the map is trivial. -/
-theorem isotropy_eq_bot [Finite ι] [IsEmpty R] (hn : n ≠ 0)
+`NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`, if there are no auxiliary marks,
+then the isotropy group of the map is trivial. -/
+theorem isotropy_eq_bot_of_isTree [Finite ι] [IsEmpty R] (hn : n ≠ 0)
     (φ : ∀ i, X i ≃ₘ^n⟮I, 𝓘(ℂ)⟯ OnePoint ℂ) (hT : (serreGraph d).IsTree)
     (hinj : Function.Injective fun x : X i₀ ↦ u ⟨i₀, x⟩)
     (hconst : ∀ i ≠ i₀, ∀ x y : X i, u ⟨i, x⟩ = u ⟨i, y⟩)
     (hstab : ∀ i ≠ i₀, 2 < (m.specialPoints i).encard) : isotropy I n m u = ⊥ := by
   have hord : ordered I n m = ⊤ :=
     (Subgroup.eq_top_iff' _).mpr fun e ↦ (mem_ordered_iff e).mpr (Subsingleton.elim _ _)
-  simpa [hord] using ordered_inf_isotropy_eq_bot hn φ hT hinj hconst hstab
+  simpa [hord] using ordered_inf_isotropy_eq_bot_of_isTree hn φ hT hinj hconst hstab
 
 end AuxiliaryAut
 
