@@ -10,13 +10,11 @@ public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Const
-import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Ergodic.BirkhoffLp
 import TauCeti.Probability.Ergodic.MeanErgodic
@@ -406,9 +404,11 @@ private theorem metProjection_indicatorConstLp_prod {X Y : Type*} [MeasurableSpa
       inner ℝ (rectL2 hC hD)
         (Lp.compMeasurePreserving ((Prod.map T S)^[n]) (hTS.iterate n) (rectL2 hA hB)) =
         μ.real (C ∩ T^[n] ⁻¹' A) * ν.real (D ∩ S^[n] ⁻¹' B) := fun n ↦ by
+    have hpre : (C ×ˢ D) ∩ (Prod.map T S)^[n] ⁻¹' (A ×ˢ B) =
+        (C ∩ T^[n] ⁻¹' A) ×ˢ (D ∩ S^[n] ⁻¹' B) := by
+      rw [Prod.map_iterate, Set.preimage_prod_map_prod, Set.prod_inter_prod]
     rw [Lp.indicatorConstLp_compMeasurePreserving,
-      L2.real_inner_indicatorConstLp_one_indicatorConstLp_one]
-    simp [Prod.map_iterate, Set.preimage_prod_map_prod, prod_inter_prod, measureReal_prod_prod]
+      L2.real_inner_indicatorConstLp_one_indicatorConstLp_one, hpre, measureReal_prod_prod]
   have hmul := tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub (C := 1)
     (fun _ ↦ (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one) (hT_ces hC hA)
     (TauCeti.Probability.tendsto_cesaro_measureReal_inter_of_ergodic hS hD hB)

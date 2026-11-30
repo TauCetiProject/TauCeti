@@ -190,7 +190,7 @@ theorem tendsto_cesaro_measureReal_inter_of_ergodic {Ω : Type*} [MeasurableSpac
     rw [inner_birkhoffAverage_compMeasurePreserving hT.toMeasurePreserving]
     congr 1
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    simp [Lp.indicatorConstLp_compMeasurePreserving,
+    rw [Lp.indicatorConstLp_compMeasurePreserving,
       L2.real_inner_indicatorConstLp_one_indicatorConstLp_one]
 
 /-- For a measure-preserving transformation on a zero-or-probability space, ergodicity is
