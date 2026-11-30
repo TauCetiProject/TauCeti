@@ -31,14 +31,6 @@ open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti.Iwasawa
 
-/-- On the window `X ^ (1 / J) ≤ x`, a power `X ^ (s / J)` is at most `x ^ s`. -/
-private theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 1 ≤ X)
-    (hx : X ^ (1 / J) ≤ x) (hs : 0 ≤ s) : X ^ (s / J) ≤ x ^ s := by
-  have hX0 : 0 ≤ X := zero_le_one.trans hX
-  calc
-    X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX0, one_div_mul_eq_div]
-    _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX0 _) hx hs
-
 /-- Window totals for an abstract length function. Let `0 < δ` and `0 < J`. For all
 sufficiently large `X`, every `x ≥ X ^ (1 / J)`, every `t : ℕ` with `t ≤ x ^ κ`, every
 `b ≤ D * X ^ (δ / (4 * J))` and every `L : ℕ → ℕ∞` with
@@ -66,7 +58,7 @@ theorem eventually_sum_le_exp_rpow {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 < J)
   have hb' : b ≤ D * x ^ (δ / 4) := by
     refine hb.trans (mul_le_mul_of_nonneg_left ?_ D.coe_nonneg)
     rw [← div_div]
-    exact rpow_div_le_rpow_of_rpow_one_div_le hX hx (by positivity)
+    exact rpow_div_le_rpow_of_rpow_one_div_le (zero_le_one.trans hX) hx (by positivity)
   have hexp : b * x ^ (δ / 2) ≤ D * x ^ (3 * δ / 4) := calc
     _ ≤ D * x ^ (δ / 4) * x ^ (δ / 2) := mul_le_mul_of_nonneg_right hb' (by positivity)
     _ = _ := by rw [mul_assoc, ← rpow_add hx0]; ring_nf
@@ -111,7 +103,7 @@ theorem eventually_sum_le_exp_rpow_of_layer {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 
   have hx0 := (by norm_num : (0 : ℝ) < 2).trans_le hx₂
   have hlogx := log_le_log (by norm_num : (0 : ℝ) < 2) hx₂
   have hlog : log X ≤ J * log x := by
-    have h := rpow_div_le_rpow_of_rpow_one_div_le hX hx hJ.le
+    have h := rpow_div_le_rpow_of_rpow_one_div_le (zero_le_one.trans hX) hx hJ.le
     rw [div_self hJ.ne', rpow_one] at h
     exact (log_le_log (zero_lt_one.trans_le hX) h).trans_eq (log_rpow hx0 J)
   have hn' := log_le_log (by positivity) hn
