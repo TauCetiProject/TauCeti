@@ -771,7 +771,7 @@ theorem twistedPushforwardCapChainMap_naturality (n : ℕ)
         ((P'.twistedChainComplexCoefficientMap
             ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app L) ≫
           twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj L)).f n ≫ φ)
-        (TauCeti.ChainComplex.d_comp_f_comp_eq_zero _ hφ) := by
+        (HomologicalComplex.d_comp_f_comp_eq_zero _ hφ) := by
   have hD : (P'.twistedChainComplexCoefficientMap
         ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app K) ≫
       twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj K)) ≫
@@ -826,7 +826,7 @@ theorem twistedPushforwardCapChainMap_coefficient_naturality (hε : ε ≫ (η �
       P.twistedPushforwardCapChainMap p₀ L ε n
           ((P.twistedChainComplexCoefficientMap
             ((LocalCoefficientSystem.pullback p₀.hom).map η)).f n ≫ φ)
-          (TauCeti.ChainComplex.d_comp_f_comp_eq_zero _ hφ) ≫
+          (HomologicalComplex.d_comp_f_comp_eq_zero _ hφ) ≫
         extendMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap θN)
           (embeddingDownNatAdd n) := by
   have hD : P.twistedChainComplexCoefficientMap ((LocalCoefficientSystem.pullback p₀.hom).map θK) ≫

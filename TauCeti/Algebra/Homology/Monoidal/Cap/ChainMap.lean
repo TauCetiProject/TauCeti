@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Cap.Basic
 
 /-!
@@ -62,18 +63,6 @@ open CategoryTheory Limits MonoidalCategory HomologicalComplex ComplexShape
 namespace TauCeti.ChainComplex
 
 variable {C : Type*} [Category* C]
-
-section Cocycle
-
-variable [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι} {A A' : HomologicalComplex C c}
-  {M : C} {i j : ι}
-
-/-- A cocycle pulls back to a cocycle along a chain map: if `φ ∘ ∂ = 0`, then `φ ∘ f ∘ ∂ = 0`. -/
-lemma d_comp_f_comp_eq_zero (f : A' ⟶ A) {φ : A.X j ⟶ M} (hφ : A.d i j ≫ φ = 0) :
-    A'.d i j ≫ f.f j ≫ φ = 0 := by
-  rw [← f.comm_assoc, hφ, comp_zero]
-
-end Cocycle
 
 section Chain
 
