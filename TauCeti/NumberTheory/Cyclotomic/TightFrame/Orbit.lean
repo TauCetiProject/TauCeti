@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
-import Mathlib.NumberTheory.Cyclotomic.Basic
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 
 /-!
 # Tight frames from cyclotomic Galois orbits
@@ -29,26 +29,6 @@ open scoped ComplexConjugate
 
 namespace PowerBasis
 
-open Classical in
-/-- The inverse powers of a root generating a power basis satisfy the same orthogonality
-relation as its powers. -/
-theorem sum_conj_mul_apply_gen_inv_pow {K E : Type*} [CommRing K] [Field E]
-    [Algebra K E] [Algebra K ℂ] {n : ℕ} (pb : PowerBasis K E) (hζ : pb.gen ^ n = 1)
-    (σ τ : E →ₐ[K] ℂ) :
-    ∑ i : Fin n, conj (σ (pb.gen⁻¹ ^ (i : ℕ))) * τ (pb.gen⁻¹ ^ (i : ℕ)) =
-      if σ = τ then (n : ℂ) else 0 := by
-  by_cases hn : n = 0
-  · subst n
-    simp
-  have hc (ρ : E →ₐ[K] ℂ) (i : Fin n) :
-      ρ (pb.gen⁻¹ ^ (i : ℕ)) = conj (ρ (pb.gen ^ (i : ℕ))) := by
-    have hρ : (ρ pb.gen) ^ n = 1 := by rw [← map_pow, hζ, map_one]
-    simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hρ hn)]
-  simp only [hc, Complex.conj_conj]
-  rw [eq_comm (a := σ)]
-  exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans
-    (pb.sum_conj_mul_apply_gen_pow hζ τ σ)
-
 variable {K E : Type*} [Field K] [Field E] [Algebra K E] [Algebra K ℂ] {n : ℕ}
 
 open Classical in
@@ -65,14 +45,9 @@ theorem conjTranspose_mul_self_embeddingsMatrix_galois_orbit_pow {ι : Type*} [F
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · ext σ τ
     simp [Matrix.mul_apply]
-  -- Normality follows by viewing the generator as a primitive root of its exact order.
-  have : NeZero (orderOf pb.gen) := ⟨(Nat.pos_of_dvd_of_pos (orderOf_dvd_of_pow_eq_one hζ) hn).ne'⟩
-  have : IsCyclotomicExtension {orderOf pb.gen} K E := by
-    refine (IsCyclotomicExtension.iff_singleton ..).mpr ⟨⟨_, IsPrimitiveRoot.orderOf _⟩, fun x ↦ ?_⟩
-    have hle : Algebra.adjoin K {pb.gen} ≤ Algebra.adjoin K {b : E | b ^ orderOf pb.gen = 1} :=
-      Algebra.adjoin_mono (Set.singleton_subset_iff.mpr (pow_orderOf_eq_one _))
-    rw [pb.adjoin_gen_eq_top] at hle
-    exact hle trivial
+  have hgen : IsOfFinOrder pb.gen := isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hζ⟩
+  have : NeZero (orderOf pb.gen) := ⟨hgen.orderOf_pos.ne'⟩
+  have := pb.isCyclotomicExtension_of_isOfFinOrder_gen hgen
   have : IsGalois K E := IsCyclotomicExtension.isGalois {orderOf pb.gen} K E
   ext σ τ
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Algebra.embeddingsMatrix_apply,
