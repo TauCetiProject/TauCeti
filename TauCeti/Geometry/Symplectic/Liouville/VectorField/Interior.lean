@@ -54,6 +54,8 @@ theorem interior_restrictInterior_mextDeriv_mpullback
   rw [SmoothForm.coe_mpullback, ← mpullback_mextDeriv (I.contMDiff_subtypeVal_interior (n := 2)) hα,
     ← mpullback_interior _ _ Z _ fun x ↦ by
       rw [ModelWithCorners.mfderiv_subtypeVal_interior, ModelWithCorners.restrictInterior_apply]
+      -- Both tangent spaces are by definition `E`, on which `ContinuousLinearMap.id ℝ E` is the
+      -- identity.
       rfl,
     hZα]
 

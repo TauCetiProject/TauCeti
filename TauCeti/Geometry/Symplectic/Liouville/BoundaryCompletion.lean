@@ -319,6 +319,16 @@ private theorem collarGlueMap_subtypeVal_boundary (s : (𝓡∂ (n + 1)).boundar
   simp only [collarGlueMap, hs, ↓reduceDIte]
 
 omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
+/-- An interior point of `W` does not go to a point `(t, s)` of the cylinder with `0 ≤ t`, since
+the collar `e` is only defined on `t < 0`. -/
+private theorem collarGlueMap_subtypeVal_interior_ne_glueInr
+    (hsource : e.source = Prod.fst ⁻¹' Iio 0) (x : (𝓡∂ (n + 1)).interior W)
+    {y : ℝ × (𝓡∂ (n + 1)).boundary W} (hy : 0 ≤ y.1) :
+    collarGlueMap e x ≠ e.glueInr y := by
+  rw [collarGlueMap_subtypeVal_interior, Ne, glueInl_eq_glueInr_iff, hsource]
+  exact fun h ↦ not_lt.2 hy h.1
+
+omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
 /-- Every point of `W` lies in its interior or on its boundary. -/
 private theorem exists_subtypeVal_interior_or_boundary (x : W) :
     (∃ y : (𝓡∂ (n + 1)).interior W, (y : W) = x) ∨
@@ -335,9 +345,7 @@ private theorem range_collarGlueMap (hsource : e.source = Prod.fst ⁻¹' Iio 0)
   constructor
   · rintro ⟨x, rfl⟩ ⟨y, hy, hyx⟩
     obtain ⟨x, rfl⟩ | ⟨s, rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x
-    · rw [collarGlueMap_subtypeVal_interior, glueInr_eq_glueInl_iff, hsource] at hyx
-      simp only [mem_preimage, mem_Iio, mem_Ioi] at hy hyx
-      linarith [hyx.1]
+    · exact collarGlueMap_subtypeVal_interior_ne_glueInr hsource x (le_of_lt hy) hyx.symm
     · rw [collarGlueMap_subtypeVal_boundary, glueInr_inj] at hyx
       rw [hyx, mem_preimage, mem_Ioi] at hy
       exact lt_irrefl _ hy
@@ -359,12 +367,10 @@ private theorem injective_collarGlueMap (hsource : e.source = Prod.fst ⁻¹' Ii
     obtain ⟨x', rfl⟩ | ⟨s', rfl⟩ := exists_subtypeVal_interior_or_boundary (n := n) x'
   · rw [collarGlueMap_subtypeVal_interior, collarGlueMap_subtypeVal_interior, glueInl_inj] at h
     rw [h]
-  · rw [collarGlueMap_subtypeVal_interior, collarGlueMap_subtypeVal_boundary,
-      glueInl_eq_glueInr_iff, hsource] at h
-    exact (lt_irrefl (0 : ℝ) h.1).elim
-  · rw [collarGlueMap_subtypeVal_boundary, collarGlueMap_subtypeVal_interior,
-      glueInr_eq_glueInl_iff, hsource] at h
-    exact (lt_irrefl (0 : ℝ) h.1).elim
+  · rw [collarGlueMap_subtypeVal_boundary] at h
+    exact (collarGlueMap_subtypeVal_interior_ne_glueInr hsource x le_rfl h).elim
+  · rw [collarGlueMap_subtypeVal_boundary] at h
+    exact (collarGlueMap_subtypeVal_interior_ne_glueInr hsource x' le_rfl h.symm).elim
   · rw [collarGlueMap_subtypeVal_boundary, collarGlueMap_subtypeVal_boundary, glueInr_inj,
       Prod.mk.injEq] at h
     rw [h.2]
@@ -578,6 +584,14 @@ theorem IsOutwardPointingField.t2Space_liouvilleCompletion :
 
 attribute [instance] IsOutwardPointingField.t2Space_liouvilleCompletion
 
+/-! The completion `hZ.liouvilleCompletion hZα` is by definition the glued type
+`(completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.toGlueData.glued`, and its registered
+charts and manifold structure are by definition `glueData.chartedSpace` and
+`(completionCollar hZ hZα).isManifold_glueData`. The private lemmas of the section `Glue` are
+stated for the glued type, so the declarations below reinstall these two structures as local
+instances (`letI`/`haveI`) and apply those lemmas: their statements agree with the ones for the
+completion by unfolding these definitions. -/
+
 variable (hZ hZα)
 
 /-- **The Liouville form of the completion** of a Liouville domain with boundary: the primitive
@@ -585,6 +599,7 @@ variable (hZ hZα)
 that the backward Liouville flow collar pulls `α` back to `eᵗ β`. -/
 noncomputable def IsOutwardPointingField.liouvilleCompletionForm :
     SmoothForm (𝓘(ℝ).prod (𝓡 n)) (hZ.liouvilleCompletion hZα) ℝ 1 :=
+  -- The charts of the completion, unfolded to those of the gluing (see the note above).
   letI := (completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.chartedSpace
     (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
   haveI := (completionCollar hZ hZα).isManifold_glueData
@@ -614,6 +629,7 @@ theorem IsOutwardPointingField.isLiouvilleCompletion_liouvilleCompletionForm
     exact hα.isNondegenerate_mpullback_of_isLocalDiffeomorph hval
   have : CompactSpace ((𝓡∂ (n + 1)).boundary W) := isCompact_iff_compactSpace.1
     ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional (M := W)).isCompact
+  -- The charts of the completion, unfolded to those of the gluing (see the note above).
   let := (completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.chartedSpace
     (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
   have := (completionCollar hZ hZα).isManifold_glueData
@@ -634,6 +650,7 @@ theorem IsOutwardPointingField.isClosedEmbedding_liouvilleCompletionMap :
 /-- The inclusion of a Liouville domain with boundary into its completion is smooth. -/
 theorem IsOutwardPointingField.contMDiff_liouvilleCompletionMap :
     ContMDiff (𝓡∂ (n + 1)) (𝓘(ℝ).prod (𝓡 n)) ∞ (hZ.liouvilleCompletionMap hZα) :=
+  -- The charts of the completion, unfolded to those of the gluing (see the note above).
   letI := (completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.chartedSpace
     (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
   contMDiff_collarGlueMap (completionCollar hZ hZα).isLocalDiffeomorph_glueInl
@@ -646,6 +663,7 @@ theorem IsOutwardPointingField.isLocalDiffeomorph_liouvilleCompletionMap_comp_su
     IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓘(ℝ).prod (𝓡 n)) ∞
       (hZ.liouvilleCompletionMap hZα ∘ Subtype.val :
         (𝓡∂ (n + 1)).interior W → hZ.liouvilleCompletion hZα) :=
+  -- The charts of the completion, unfolded to those of the gluing (see the note above).
   letI := (completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.chartedSpace
     (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
   isLocalDiffeomorph_collarGlueMap_comp_subtypeVal
@@ -659,6 +677,7 @@ theorem IsOutwardPointingField.mpullback_liouvilleCompletionMap_comp_subtypeVal 
           (𝓡∂ (n + 1)).interior W → hZ.liouvilleCompletion hZα)
         (hZ.liouvilleCompletionForm hZα).val =
       mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (𝓡∂ (n + 1)) Subtype.val α.val :=
+  -- The charts of the completion, unfolded to those of the gluing (see the note above).
   letI := (completionCollar hZ hZα).toOpenPartialHomeomorph.glueData.chartedSpace
     (ModelProd ℝ (EuclideanSpace ℝ (Fin n)))
   haveI := (completionCollar hZ hZα).isManifold_glueData
