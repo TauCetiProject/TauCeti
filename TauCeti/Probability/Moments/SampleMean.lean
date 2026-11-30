@@ -34,10 +34,11 @@ case `E = ℝ`.
 For real variables, the sum of squared deviations from the sample mean then has expectation
 `(1 - r⁻¹) ∑ₖ ∫ (Xₖ - m)² dP`, by the König–Huygens identity `TauCeti.sum_sub_finiteMean_sq`.
 For a sample `z` of size `r` drawn independently from one law `ν`, that is under
-`Measure.pi fun _ ↦ ν`, the sample mean of `f (z i)` has expectation `∫ f dν` and variance
-`r⁻¹ Var_ν(f)`. For `r ≥ 1` the sum of the squared deviations from the sample mean has
-expectation `(r - 1) Var_ν(f)`, so for `r ≥ 2` the sample variance with divisor `r - 1` is
-unbiased for `Var_ν(f)`.
+`Measure.pi fun _ ↦ ν`, the sample mean of `f (z i)` has expectation `∫ f dν` for integrable `f`
+and `r ≥ 1`, and variance `r⁻¹ Var_ν(f)` for square-integrable real `f`. For square-integrable
+real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean has expectation
+`(r - 1) Var_ν(f)`, so for `r ≥ 2` the sample variance with divisor `r - 1` is unbiased for
+`Var_ν(f)`.
 
 ## Main statements
 
@@ -222,7 +223,7 @@ theorem _root_.MeasureTheory.MemLp.finiteMean_pi [NormedSpace ℝ E] {p : ℝ≥
     hf.comp_measurePreserving (measurePreserving_eval _ i)).const_smul (Fintype.card ι : ℝ)⁻¹
 
 omit [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] in
-/-- The sample mean of an integrable `f` over a sample drawn independently from `ν` has
+/-- The sample mean of an integrable `f` over a nonempty sample drawn independently from `ν` has
 expectation `∫ f dν`. -/
 theorem integral_finiteMean_pi [NormedSpace ℝ E] {f : M → E} (hf : Integrable f ν) :
     ∫ z, finiteMean ℝ (fun i ↦ f (z i)) ∂(Measure.pi fun _ : ι ↦ ν) = ∫ x, f x ∂ν := by

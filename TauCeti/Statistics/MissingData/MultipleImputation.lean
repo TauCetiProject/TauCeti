@@ -17,7 +17,8 @@ import TauCeti.Probability.Moments.SampleMean
 The observed data are fixed. The complete-data posterior of a real parameter `θ` given the
 missing data `z ∈ M` is a kernel `κ : Kernel M ℝ`, and the posterior predictive law of the
 missing data is `ν : Measure M`, so that the observed-data posterior is the mixture `κ ∘ₘ ν`.
-From `D` imputations `z₁, …, z_D` of the missing data, Rubin's combining rules form
+From `D` imputations `z₁, …, z_D` of the missing data, Rubin's combining rules
+(Little–Rubin, (10.12)–(10.14)) form
 
 * the multiple-imputation estimate `θ_MI = D⁻¹ ∑_d mean(κ z_d)` (`TauCeti.miMean`),
 * the within-imputation variance `V_W = D⁻¹ ∑_d Var(κ z_d)` (`TauCeti.miWithin`),
@@ -30,8 +31,11 @@ completed-data posterior moments when `κ z_d` is a probability measure with fin
 For `D = 0` the estimate and the within-imputation variance are `0`, and for `D ≤ 1` the
 between-imputation variance is `0`, through Lean's `0⁻¹ = 0` and the empty sum.
 
-When the imputations are drawn independently from `ν`, the following identities hold exactly; they
-are moment identities given the observed data, not the Student-`t` approximation of the source.
+When the imputations are drawn independently from `ν`, `κ` is a Markov kernel and `θ` has a
+finite second moment under the mixture `κ ∘ₘ ν`, the following identities hold exactly; some of
+the individual results below need less, as their hypotheses state. They are moment identities
+given the observed data, consequences of this posterior sampling of the imputations, not the
+combining formulas of the source nor its Student-`t` approximation.
 Write `B_∞ = Var_ν(z ↦ mean(κ z))` for the variance of the completed-data posterior means.
 
 * `E θ_MI = E(θ | Y_obs)`, the mean of `κ ∘ₘ ν`, for `D ≥ 1`.
@@ -56,8 +60,9 @@ Write `B_∞ = Var_ν(z ↦ mean(κ z))` for the variance of the completed-data 
 * `TauCeti.variance_miMean`: the variance of `θ_MI`.
 * `TauCeti.integral_sub_miMean_sq`: the mean-square error of `θ_MI` for an independent draw `θ`
   from the observed-data posterior.
-* `TauCeti.integral_rubinTotalVariance`: Rubin's combining rules, exact form, collecting the
-  expectations of `θ_MI`, `T` and `(θ - θ_MI)²` (Little–Rubin, (10.12)–(10.14)).
+* `TauCeti.integral_rubinTotalVariance`: the exact expectations of `θ_MI`, `T` and
+  `(θ - θ_MI)²` under posterior sampling of the imputations, which make the combining rules
+  unbiased for the observed-data posterior mean and the mean-square error of `θ_MI`.
 
 The mixture step is Tau Ceti's law of total variance `ProbabilityTheory.Kernel.variance_comp`, and
 the unbiasedness of `B` is `TauCeti.integral_sum_sub_finiteMean_sq_pi`. There is no counterpart
@@ -245,8 +250,9 @@ theorem integrable_miBetween (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D :
   exact (integrable_finsetSum _ fun d _ ↦
     ((hm.comp_measurePreserving (measurePreserving_eval _ d)).sub hbar).integrable_sq).const_mul _
 
-/-- With `D ≥ 1` imputations drawn independently from `ν`, the multiple-imputation estimate has
-expectation the observed-data posterior mean `∫ x ∂(κ ∘ₘ ν)`. -/
+/-- With `D ≥ 1` imputations drawn independently from `ν`, and the parameter `x` integrable
+under the mixture `κ ∘ₘ ν`, the multiple-imputation estimate has expectation the observed-data
+posterior mean `∫ x ∂(κ ∘ₘ ν)`. -/
 theorem integral_miMean (h : Integrable (fun x : ℝ ↦ x) (κ ∘ₘ ν)) {D : ℕ} (hD : D ≠ 0) :
     ∫ z, miMean κ z ∂(Measure.pi fun _ : Fin D ↦ ν) = ∫ x, x ∂(κ ∘ₘ ν) := by
   have : NeZero D := ⟨hD⟩
@@ -263,9 +269,10 @@ theorem integral_miWithin (hv : Integrable (fun z ↦ variance id (κ z)) ν) {D
   simp only [miWithin_eq_finiteMean]
   exact integral_finiteMean_pi hv
 
-/-- With `D ≥ 2` imputations drawn independently from `ν`, the between-imputation variance has
-expectation `B_∞ = Var_ν(z ↦ ∫ x ∂κ z)`, the variance of the completed-data posterior means: the
-divisor `D - 1` makes it unbiased. -/
+/-- With `D ≥ 2` imputations drawn independently from `ν`, and the completed-data posterior means
+square-integrable under `ν`, the between-imputation variance has expectation
+`B_∞ = Var_ν(z ↦ ∫ x ∂κ z)`, the variance of the completed-data posterior means: the divisor
+`D - 1` makes it unbiased. -/
 theorem integral_miBetween (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D : ℕ} (hD : 2 ≤ D) :
     ∫ z, miBetween κ z ∂(Measure.pi fun _ : Fin D ↦ ν) = variance (fun z ↦ ∫ x, x ∂κ z) ν := by
   have : NeZero D := ⟨by omega⟩
@@ -276,8 +283,9 @@ theorem integral_miBetween (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D : �
   rw [integral_const_mul, integral_sum_sub_finiteMean_sq_pi hm, Fintype.card_fin,
     inv_mul_cancel_left₀ hD1]
 
-/-- With `D` imputations drawn independently from `ν`, the multiple-imputation estimate has
-variance `D⁻¹ B_∞`, with `B_∞ = Var_ν(z ↦ ∫ x ∂κ z)`; for `D = 0` both sides are `0`. -/
+/-- With `D` imputations drawn independently from `ν`, and the completed-data posterior means
+square-integrable under `ν`, the multiple-imputation estimate has variance `D⁻¹ B_∞`, with
+`B_∞ = Var_ν(z ↦ ∫ x ∂κ z)`; for `D = 0` both sides are `0`. -/
 theorem variance_miMean (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D : ℕ} :
     variance (miMean κ) (Measure.pi fun _ : Fin D ↦ ν) =
       (D : ℝ)⁻¹ * variance (fun z ↦ ∫ x, x ∂κ z) ν := by
@@ -314,10 +322,12 @@ theorem integral_sub_miMean_sq [IsMarkovKernel κ]
 
 /-- **Rubin's combining rules, exact form.** Given the observed data, let the `D ≥ 2` imputations
 be drawn independently from the posterior predictive law `ν`, and let `θ` be drawn from the
-observed-data posterior `κ ∘ₘ ν`, with finite second moment, independently of them. Then the
-multiple-imputation estimate `θ_MI` has mean `E(θ | Y_obs)`, and both Rubin's total variance `T`
-and the mean-square error `(θ - θ_MI)²` have mean `Var(θ | Y_obs) + D⁻¹ B_∞`, with
-`B_∞ = Var_ν(z ↦ ∫ x ∂κ z)` (Little–Rubin, (10.12)–(10.14)). -/
+observed-data posterior `κ ∘ₘ ν` of a Markov kernel `κ`, with finite second moment, independently
+of them. Then the multiple-imputation estimate `θ_MI` has mean `E(θ | Y_obs)`, and both Rubin's
+total variance `T` and the mean-square error `(θ - θ_MI)²` have mean
+`Var(θ | Y_obs) + D⁻¹ B_∞`, with `B_∞ = Var_ν(z ↦ ∫ x ∂κ z)`. These exact identities are
+consequences of the posterior sampling of the imputations; the combining formulas for `θ_MI`,
+`B` and `T` are Little–Rubin, (10.12)–(10.14). -/
 theorem integral_rubinTotalVariance [IsMarkovKernel κ]
     (h2 : Integrable (fun x : ℝ ↦ x ^ 2) (κ ∘ₘ ν)) {D : ℕ} (hD : 2 ≤ D) :
     ∫ z, miMean κ z ∂(Measure.pi fun _ : Fin D ↦ ν) = ∫ x, x ∂(κ ∘ₘ ν) ∧
