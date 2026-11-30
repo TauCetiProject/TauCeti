@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Scaling of lattice tori
@@ -47,12 +49,6 @@ local notation "E[" n "]" => EuclideanSpace ℝ (Fin n)
 
 variable {d : ℕ} (L L' : Submodule ℤ E[d]) {c : ℝ} (hc : 0 < c) (hL : L' = c • L)
 
-include hc hL in
-/-- `c • a` lies in `L' = c • L` exactly when `a` lies in `L`. -/
-private theorem smul_mem_iff (a : E[d]) : c • a ∈ L' ↔ a ∈ L := by
-  rw [← SetLike.mem_coe, hL, Submodule.coe_pointwise_smul, Set.smul_mem_smul_set_iff₀ hc.ne',
-    SetLike.mem_coe]
-
 include hL in
 /-- The scaling isomorphism `ℝ^d / L ≃+ ℝ^d / L'` induced by multiplication by `c`. -/
 private def scaleAddEquiv : LatticeTorus L ≃+ LatticeTorus L' :=
@@ -62,15 +58,14 @@ private def scaleAddEquiv : LatticeTorus L ≃+ LatticeTorus L' :=
       LinearEquiv.coe_toAddEquiv]
     refine ⟨?_, fun hx ↦ ⟨c⁻¹ • x, ?_, smul_inv_smul₀ hc.ne' x⟩⟩
     · rintro ⟨y, hy, rfl⟩
-      exact (smul_mem_iff L L' hc hL y).2 hy
-    · rwa [← smul_mem_iff L L' hc hL, smul_inv_smul₀ hc.ne']
+      exact hL ▸ (Submodule.smul_mem_pointwise_smul_iff₀ hc.ne' L y).2 hy
+    · rwa [← Submodule.smul_mem_pointwise_smul_iff₀ hc.ne', smul_inv_smul₀ hc.ne', ← hL]
 
 /-- The scaling isomorphism maps the class of `a` to the class of `c • a`. -/
 private theorem scaleAddEquiv_mk (a : E[d]) :
     scaleAddEquiv L L' hc hL (mk L a) = mk L' (c • a) := by
-  -- Mathlib has no additive `QuotientGroup.congr_mk`; `QuotientAddGroup.congr` computes by `rfl`.
   rw [coe_mk, coe_mk]
-  rfl
+  exact QuotientAddGroup.congr_mk _ _ _ _ a
 
 /-- The scaling isomorphism multiplies the quotient norm by `c`. -/
 private theorem norm_scaleAddEquiv (x : LatticeTorus L) :
@@ -125,7 +120,8 @@ private theorem injOn_ball {r : ℝ} (hr : ENNReal.ofReal r < injectivityRadius 
     (ENNReal.ofReal_le_ofReal (mem_ball_zero_iff.1 hz).le).trans_lt hr
   refine ⟨hB, ?_⟩
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-  rw [mk_eq_mk_iff, ← smul_sub, smul_mem_iff L L' hc hL, ← mk_eq_mk_iff] at hab
+  rw [mk_eq_mk_iff, ← smul_sub, hL, Submodule.smul_mem_pointwise_smul_iff₀ hc.ne',
+    ← mk_eq_mk_iff] at hab
   rw [hB ha hb hab]
 
 /-- **The scaling isomorphism multiplies the measure by `c^d`**: the lattice Haar measure of
