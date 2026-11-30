@@ -20,7 +20,8 @@ Let the potential be square-integrable on the positive half-line and let the spe
 lie in the open upper half-plane. Then the primitive of the potential times the Riccati variable
 converges absolutely, with a common majorant above every positive imaginary height. The
 transmission coefficients converge, uniformly on each such half-plane, to the exponential of the
-full Riccati primitive. The limit is holomorphic in the open upper half-plane.
+full Riccati primitive. The limit is holomorphic in the open upper half-plane and tends to `1`
+as the imaginary part of the spectral parameter tends to infinity.
 
 ## References
 
@@ -174,8 +175,8 @@ theorem one_le_norm_diracScatteringALimit (hq : LocallyIntegrableOn q (Ici 0))
   exact re_intervalIntegral_mul_diracScatteringRiccati_nonneg
     (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) ht hz
 
-/-- The infinite-time Dirac scattering function tends to one along any path whose imaginary
-part tends to infinity. -/
+/-- For a potential square-integrable on the positive half-line, the infinite-time transmission
+coefficient tends to `1` along any path whose imaginary part tends to infinity. -/
 theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
     (hq : MemLp q 2 (volume.restrict (Ici 0))) {ι : Type*} {l : Filter ι} {z : ι → ℂ}
     (hz : Tendsto (fun i ↦ (z i).im) l atTop) :
