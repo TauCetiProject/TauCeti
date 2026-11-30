@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
+public import TauCeti.MeasureTheory.Integral.Tent
 
 /-!
 # Lower density of the normalized current from its slices
@@ -21,11 +22,11 @@ of the roots of its Newton polynomial
 is the root graph, and its locally finite two-dimensional Hausdorff measure comes from a lower
 bound `ν (B_ρ(x)) ≥ c ρ²` on the mass measure `ν` of the limiting normalized current at the points
 `x` of its support (`MeasureTheory.Measure.mul_hausdorffMeasure_le_measure`). This file derives
-such a lower bound from the slices alone.
+lower bounds of this kind from the slices alone.
 
-The test function is the product `ψ (z, w) = max (t - dist z z₀) 0 * max (t - dist w w₀) 0` of
-two tents of height `t ≤ 1`, supported in the closed ball of radius `t` about `(z₀, w₀)` and
-bounded by `t²`.
+The test function is the product `ψ (z, w) = max (r - dist z z₀) 0 * max (t - dist w w₀) 0` of
+a base tent of height `r` and a fibre tent of height `t ≤ 1`. For `0 < r ≤ t` it is supported in
+the closed ball of radius `t` about `(z₀, w₀)` and bounded by `r t` there.
 
 * **One slice.** If a normalized slice is within `ε` of the counting measure of a multiset `S`
   and some point of `S` lies within `t / 2` of `w₀`, it integrates the tent about `w₀` to at least
@@ -34,27 +35,31 @@ bounded by `t²`.
 * **The tube.** Integrating over the base by Fubini's theorem, a nonnegative weight `φ` on the
   base, vanishing off the base points where these hypotheses hold, gives
   `2π (t / 2 - ε) ∫ φ ≤ ∫ φ(z) g(w) F(z, w)` for the tent `g` about `w₀`
-  (`TauCeti.SeibergWitten.mul_integral_le_integral_mul_max_sub_dist_mul`). For `φ` the tent
-  about `z₀` and `ε ≤ t / 4`, the pairing of `F` with `ψ` is at least `π t² / 4` times the measure
-  of the base ball of radius `t / 2`
+  (`TauCeti.SeibergWitten.mul_integral_le_integral_mul_max_sub_dist_mul`). For `φ` the tent of
+  height `r` about `z₀` and `ε ≤ t / 4`, the pairing of `F` with `ψ` is at least `π t r / 4` times
+  the measure of the base ball of radius `r / 2`
   (`TauCeti.SeibergWitten.mul_measureReal_closedBall_le_integral_max_sub_dist_mul`).
 * **The limit.** This lower bound concerns one fixed test function, so it survives distributional
   convergence of the densities. A measure `ν` dominating the limit pairing, `T ≤ ∫ ψ dν`, as the
   mass measure of a limit current does, then satisfies
-  `ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (t / 2))`, since `ψ ≤ t²` on that ball
+  `ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (r / 2))`, since `ψ ≤ r t` on that ball
   (`TauCeti.SeibergWitten.ofReal_mul_measure_closedBall_le_of_tendsto`). With the compact moment
   lemma, the inputs are the mass, the negative mass and the Newton variance of the slices, and a
-  root of their Newton polynomials within `t / 2` of `w₀`; the tolerance `δ` depends only on the
-  degree `m`, the radius `R` and the scale `t`
+  root of their Newton polynomials within `t / 2` of `w₀` over the base ball of radius `r`; the
+  tolerance `δ` depends only on the degree `m`, the radius `R` and the scale `t`, not on `r`
   (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto`).
 
-For Lebesgue measure on a two-dimensional base, `μ (closedBall z₀ (t / 2)) = π t² / 4`, so the
-bound reads `ν (closedBall (z₀, w₀) t) ≥ π² t² / 16`. At a point `(z₀, w₀)` of the limiting root
-graph of monic polynomials with continuous coefficients, the root within `t / 2` of `w₀` over the
-nearby base points is supplied by the continuity of roots
-(`Polynomial.eventually_forall_rel_roots_norm_sub_lt`). The bound is a normalized estimate: it
-uses the slices of the dilated current, not the monotonicity of the physical defect measure of the
-undilated fields, whose lower density is
+For Lebesgue measure on a two-dimensional base, `μ (closedBall z₀ (r / 2)) = π r² / 4`, so the
+bound reads `ν (closedBall (z₀, w₀) t) ≥ π² r² / 16`. The root hypothesis is needed over the whole
+base ball `closedBall z₀ r`. At a point `(z₀, w₀)` of the limiting root graph of monic polynomials
+with continuous coefficients, the continuity of roots
+(`Polynomial.eventually_forall_rel_roots_norm_sub_lt`) supplies it only on a base ball whose
+radius `r` depends on `t` in an uncontrolled way. If, for some `L ≥ 1 / 2`, a root lies within
+`L |z - z₀|` of `w₀` over every `z` in `closedBall z₀ (t / (2 L))`, the choice `r = t / (2 L)`
+gives `ν (closedBall (z₀, w₀) t) ≥ c t²` with `c = π² / (64 L²)`; at a branch point, where the
+roots move like `|z - z₀|^(1/2)`, these theorems alone give no quadratic bound. The bound is a
+normalized estimate: it uses the slices of the dilated current, not the monotonicity of the
+physical defect measure of the undilated fields, whose lower density is
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendsto`. The
 smallness of the negative mass and of the Newton variance are inputs that the coupled equations
 have to supply.
@@ -64,7 +69,7 @@ have to supply.
 * `TauCeti.SeibergWitten.div_two_sub_le_inv_mul_setIntegral_mul_max_sub_dist`: a slice close to
   a counting measure with a point near `w₀` integrates the tent about `w₀` to almost `t / 2`.
 * `TauCeti.SeibergWitten.mul_measureReal_closedBall_le_integral_max_sub_dist_mul`:
-  the pairing of the density with `ψ` is at least `π t² / 4` times the measure of a base ball.
+  the pairing of the density with `ψ` is at least `π t r / 4` times the measure of a base ball.
 * `TauCeti.SeibergWitten.ofReal_mul_measure_closedBall_le_of_tendsto`: the lower bound for a
   measure dominating a limit of such pairings.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto`: the same
@@ -99,12 +104,6 @@ theorem div_two_sub_le_inv_mul_setIntegral_mul_max_sub_dist {f : ℂ → ℝ} {R
     (ht : t ≤ 1) {w₀ V : ℂ} (hV : V ∈ S) (hVw : dist V w₀ ≤ t / 2) :
     t / 2 - ε ≤ (2 * π)⁻¹ * ∫ w in closedBall 0 R, f w * max (t - dist w w₀) 0 := by
   set g : ℂ → ℝ := fun w ↦ max (t - dist w w₀) 0
-  have hgL : LipschitzWith 1 g := by
-    simpa using ((LipschitzWith.const t).sub (LipschitzWith.dist_left w₀)).max_const 0
-  have hg₀ (w : ℂ) : 0 ≤ g w := le_max_right _ _
-  have hg₁ (w : ℂ) : |g w| ≤ 1 := by
-    rw [abs_of_nonneg (hg₀ w)]
-    exact max_le (by linarith [dist_nonneg (x := w) (y := w₀)]) zero_le_one
   -- The tent is at least `t / 2` at `V` and nonnegative at the other points of `S`.
   have hsum : t / 2 ≤ (S.map g).sum := by
     obtain ⟨S', rfl⟩ := Multiset.exists_cons_of_mem hV
@@ -112,9 +111,10 @@ theorem div_two_sub_le_inv_mul_setIntegral_mul_max_sub_dist {f : ℂ → ℝ} {R
     have hV' : t / 2 ≤ g V := le_max_of_le_left (by linarith)
     have hS' : 0 ≤ (S'.map g).sum := Multiset.sum_nonneg fun x hx ↦ by
       obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx
-      exact hg₀ y
+      exact le_max_right _ _
     linarith
-  linarith [(abs_sub_le_iff.1 (hS g hgL hg₁)).2]
+  linarith [(abs_sub_le_iff.1 (hS g (lipschitzWith_max_sub_dist w₀ t)
+    (abs_max_sub_dist_le_one ht · w₀))).2]
 
 /-! ### Fibrewise integration over a tube -/
 
@@ -149,8 +149,7 @@ theorem mul_integral_le_integral_mul_max_sub_dist_mul {F : E × ℂ → ℝ}
         ext w
         ring
       · intro w hw
-        have : t < dist w w₀ := not_le.1 fun h ↦ hw (hR (mem_closedBall.2 h))
-        simp [max_eq_right (by linarith : t - dist w w₀ ≤ 0)]
+        simp [max_sub_dist_eq_zero_of_notMem_closedBall (y := w₀) (t := t) fun h ↦ hw (hR h)]
     have h₃ : 2 * π * (t / 2 - ε) ≤ ∫ w in closedBall 0 R, F (z, w) * max (t - dist w w₀) 0 := by
       have := mul_le_mul_of_nonneg_left h₁ (by positivity : (0 : ℝ) ≤ 2 * π)
       rwa [← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul] at this
@@ -162,144 +161,92 @@ theorem mul_integral_le_integral_mul_max_sub_dist_mul {F : E × ℂ → ℝ}
 
 variable [MetricSpace E] [ProperSpace E] [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
 
-omit [SFinite μ] in
-/-- The tent `max (t - dist z z₀) 0` is integrable. -/
-private lemma integrable_max_sub_dist (z₀ : E) (t : ℝ) :
-    Integrable (fun z ↦ max (t - dist z z₀) 0) μ := by
-  refine Continuous.integrable_of_hasCompactSupport (by fun_prop) ?_
-  refine HasCompactSupport.intro (isCompact_closedBall z₀ t) fun z hz ↦ ?_
-  have : t < dist z z₀ := not_le.1 fun h ↦ hz (mem_closedBall.2 h)
-  exact max_eq_right (by linarith)
-
-omit [SFinite μ] in
-/-- The base tent `max (t - dist z z₀) 0` integrates to at least `t / 2` times the measure of the
-closed ball of radius `t / 2` about `z₀`. -/
-private lemma mul_measureReal_closedBall_le_integral_max_sub_dist (z₀ : E) (t : ℝ) :
-    t / 2 * μ.real (closedBall z₀ (t / 2)) ≤ ∫ z, max (t - dist z z₀) 0 ∂μ := by
-  have hB : μ (closedBall z₀ (t / 2)) ≠ ⊤ := (isCompact_closedBall _ _).measure_lt_top.ne
-  calc t / 2 * μ.real (closedBall z₀ (t / 2))
-      = ∫ z, (closedBall z₀ (t / 2)).indicator (fun _ ↦ t / 2) z ∂μ := by
-        rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul, mul_comm]
-    _ ≤ ∫ z, max (t - dist z z₀) 0 ∂μ := by
-        refine integral_mono ((integrable_indicator_iff measurableSet_closedBall).2
-          (integrableOn_const hB)) (integrable_max_sub_dist z₀ t) fun z ↦ ?_
-        by_cases hz : z ∈ closedBall z₀ (t / 2)
-        · rw [indicator_of_mem hz]
-          exact le_max_of_le_left (by linarith [mem_closedBall.1 hz])
-        · rw [indicator_of_notMem hz]
-          exact le_max_right _ _
-
 /-- **The tested current over a ball of the tube.** Let `F` be a density on the tube `E × ℂ`
 whose normalized slices `F (z, ·) dλ / 2π` on the closed disc of radius `R` are, over the base
-ball `closedBall z₀ t`, within `ε ≤ t / 4` of the counting measures of multisets `S z` against
+ball `closedBall z₀ r`, within `ε ≤ t / 4` of the counting measures of multisets `S z` against
 every `1`-Lipschitz function bounded by `1`, and suppose that each `S z` has a point within
-`t / 2` of `w₀`. Then, for `0 < t ≤ 1` and `closedBall w₀ t ⊆ closedBall 0 R`, the pairing of `F`
-with the product `ψ` of the tents of height `t` about `z₀` and `w₀`, a test function supported in
-the closed ball of radius `t` about `(z₀, w₀)`, is at least `π t² / 4` times the measure of the
-base ball of radius `t / 2`. -/
+`t / 2` of `w₀`. Then, for `0 ≤ r`, `0 ≤ t ≤ 1` and `closedBall w₀ t ⊆ closedBall 0 R`, the pairing
+of `F` with the product `ψ` of the tents of height `r` about `z₀` and of height `t` about `w₀` is
+at least `π t r / 4` times the measure of the base ball of radius `r / 2`. -/
 theorem mul_measureReal_closedBall_le_integral_max_sub_dist_mul {F : E × ℂ → ℝ}
-    {R ε t : ℝ} {S : E → Multiset ℂ} {z₀ : E} {w₀ : ℂ}
-    (hS : ∀ z ∈ closedBall z₀ t, ∀ g : ℂ → ℝ, LipschitzWith 1 g → (∀ w, |g w| ≤ 1) →
+    {R ε r t : ℝ} {S : E → Multiset ℂ} {z₀ : E} {w₀ : ℂ}
+    (hS : ∀ z ∈ closedBall z₀ r, ∀ g : ℂ → ℝ, LipschitzWith 1 g → (∀ w, |g w| ≤ 1) →
       |(2 * π)⁻¹ * (∫ w in closedBall 0 R, F (z, w) * g w) - ((S z).map g).sum| ≤ ε)
-    (hroot : ∀ z ∈ closedBall z₀ t, ∃ V ∈ S z, dist V w₀ ≤ t / 2) (ht₀ : 0 < t) (ht : t ≤ 1)
-    (hε : ε ≤ t / 4) (hR : closedBall w₀ t ⊆ closedBall 0 R)
+    (hroot : ∀ z ∈ closedBall z₀ r, ∃ V ∈ S z, dist V w₀ ≤ t / 2) (hr : 0 ≤ r) (ht₀ : 0 ≤ t)
+    (ht : t ≤ 1) (hε : ε ≤ t / 4) (hR : closedBall w₀ t ⊆ closedBall 0 R)
     (hFi : Integrable (fun p : E × ℂ ↦
-      max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F p) (μ.prod volume)) :
-    π * t ^ 2 / 4 * μ.real (closedBall z₀ (t / 2)) ≤
-      ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F p ∂μ.prod volume := by
+      max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F p) (μ.prod volume)) :
+    π * t * r / 4 * μ.real (closedBall z₀ (r / 2)) ≤
+      ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F p ∂μ.prod volume := by
   have h₁ := mul_integral_le_integral_mul_max_sub_dist_mul hS hroot ht hR (fun _ ↦ le_max_right _ _)
-    (fun z hz ↦ max_eq_right (by linarith [not_le.1 fun h ↦ hz (mem_closedBall.2 h)]))
-    (integrable_max_sub_dist z₀ t) hFi
-  have h₂ := mul_measureReal_closedBall_le_integral_max_sub_dist (μ := μ) z₀ t
+    (fun _ ↦ max_sub_dist_eq_zero_of_notMem_closedBall) (integrable_max_sub_dist z₀ r) hFi
+  have h₂ := mul_measureReal_closedBall_le_integral_max_sub_dist (μ := μ) z₀ r
   have h₃ : π * t / 2 ≤ 2 * π * (t / 2 - ε) := by nlinarith [Real.pi_pos]
-  calc π * t ^ 2 / 4 * μ.real (closedBall z₀ (t / 2))
-      = π * t / 2 * (t / 2 * μ.real (closedBall z₀ (t / 2))) := by ring
-    _ ≤ 2 * π * (t / 2 - ε) * ∫ z, max (t - dist z z₀) 0 ∂μ :=
+  calc π * t * r / 4 * μ.real (closedBall z₀ (r / 2))
+      = π * t / 2 * (r / 2 * μ.real (closedBall z₀ (r / 2))) := by ring
+    _ ≤ 2 * π * (t / 2 - ε) * ∫ z, max (r - dist z z₀) 0 ∂μ :=
         mul_le_mul h₃ h₂ (by positivity) (by nlinarith [Real.pi_pos])
     _ ≤ _ := h₁
-
-omit [SFinite μ] [IsFiniteMeasureOnCompacts μ] [ProperSpace E] in
-/-- The product of the tents of height `t` about `z₀` and `w₀` integrates, against any measure `ν`
-on the tube, to at most `t²` times the measure of the closed ball of radius `t` about
-`(z₀, w₀)`. -/
-private lemma integral_max_sub_dist_mul_max_sub_dist_le (ν : Measure (E × ℂ)) (z₀ : E) (w₀ : ℂ)
-    {t : ℝ} (ht : 0 ≤ t) (hK : ν (closedBall (z₀, w₀) t) ≠ ⊤) :
-    ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν ≤
-      t ^ 2 * ν.real (closedBall (z₀, w₀) t) := by
-  have hle (x : ℝ) (hx : 0 ≤ x) : max (t - x) 0 ≤ t := max_le (by linarith) ht
-  calc ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν
-      ≤ ∫ p, (closedBall (z₀, w₀) t).indicator (fun _ ↦ t ^ 2) p ∂ν := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun p ↦ by positivity)
-          ((integrable_indicator_iff measurableSet_closedBall).2 (integrableOn_const hK))
-          (ae_of_all _ fun p ↦ ?_)
-        by_cases hp : p ∈ closedBall (z₀, w₀) t
-        · rw [indicator_of_mem hp, sq]
-          exact mul_le_mul (hle _ dist_nonneg) (hle _ dist_nonneg) (le_max_right _ _) ht
-        · -- Off the ball one of the two coordinates is farther than `t`, where its tent vanishes.
-          rw [indicator_of_notMem hp]
-          rw [mem_closedBall, Prod.dist_eq, max_le_iff, not_and_or, not_le, not_le] at hp
-          rcases hp with hp | hp
-          · simp [max_eq_right (by linarith : t - dist p.1 z₀ ≤ 0)]
-          · simp [max_eq_right (by linarith : t - dist p.2 w₀ ≤ 0)]
-    _ = t ^ 2 * ν.real (closedBall (z₀, w₀) t) := by
-        rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul, mul_comm]
 
 /-- **Lower density of a limit of tested currents.** Let `F i` be densities on the tube `E × ℂ`,
 along a filter `l`, satisfying eventually the hypotheses of
 `TauCeti.SeibergWitten.mul_measureReal_closedBall_le_integral_max_sub_dist_mul`
-over the base ball `closedBall z₀ t`: their normalized slices are within `ε ≤ t / 4` of counting
-measures of multisets with a point within `t / 2` of `w₀`. Suppose that their pairings with the
-product `ψ` of the tents of height `t` about `z₀` and `w₀` converge to `T`, and that a measure `ν`
-on the tube dominates this limit pairing, `T ≤ ∫ ψ dν`, as the mass measure of a limit current
-dominates its pairings with nonnegative test functions. Then
-`ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (t / 2))`. For Lebesgue measure on a
-two-dimensional base this is a lower bound `ν (closedBall (z₀, w₀) t) ≥ c t²`. -/
+over the base ball `closedBall z₀ r`, with `0 < r ≤ t`: their normalized slices are within
+`ε ≤ t / 4` of counting measures of multisets with a point within `t / 2` of `w₀`. Suppose that
+their pairings with the product `ψ` of the tents of height `r` about `z₀` and of height `t` about
+`w₀` converge to `T`, and that a measure `ν` on the tube dominates this limit pairing,
+`T ≤ ∫ ψ dν`, as the mass measure of a limit current dominates its pairings with nonnegative test
+functions. Then `ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (r / 2))`. For Lebesgue
+measure on a two-dimensional base this is a lower bound `ν (closedBall (z₀, w₀) t) ≥ π² r² / 16`. -/
 theorem ofReal_mul_measure_closedBall_le_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {F : ι → E × ℂ → ℝ} {S : ι → E → Multiset ℂ} {R ε t T : ℝ} {z₀ : E} {w₀ : ℂ}
+    {F : ι → E × ℂ → ℝ} {S : ι → E → Multiset ℂ} {R ε r t T : ℝ} {z₀ : E} {w₀ : ℂ}
     {ν : Measure (E × ℂ)}
-    (hS : ∀ᶠ i in l, ∀ z ∈ closedBall z₀ t, ∀ g : ℂ → ℝ, LipschitzWith 1 g → (∀ w, |g w| ≤ 1) →
+    (hS : ∀ᶠ i in l, ∀ z ∈ closedBall z₀ r, ∀ g : ℂ → ℝ, LipschitzWith 1 g → (∀ w, |g w| ≤ 1) →
       |(2 * π)⁻¹ * (∫ w in closedBall 0 R, F i (z, w) * g w) - ((S i z).map g).sum| ≤ ε)
-    (hroot : ∀ᶠ i in l, ∀ z ∈ closedBall z₀ t, ∃ V ∈ S i z, dist V w₀ ≤ t / 2)
+    (hroot : ∀ᶠ i in l, ∀ z ∈ closedBall z₀ r, ∃ V ∈ S i z, dist V w₀ ≤ t / 2)
     (hFi : ∀ᶠ i in l, Integrable (fun p : E × ℂ ↦
-      max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (μ.prod volume))
-    (ht₀ : 0 < t) (ht : t ≤ 1) (hε : ε ≤ t / 4) (hR : closedBall w₀ t ⊆ closedBall 0 R)
-    (hT : Tendsto (fun i ↦ ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
+      max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (μ.prod volume))
+    (hr₀ : 0 < r) (hrt : r ≤ t) (ht : t ≤ 1) (hε : ε ≤ t / 4)
+    (hR : closedBall w₀ t ⊆ closedBall 0 R)
+    (hT : Tendsto (fun i ↦ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
       ∂μ.prod volume) l (𝓝 T))
-    (hν : T ≤ ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν) :
-    ENNReal.ofReal (π / 4) * μ (closedBall z₀ (t / 2)) ≤ ν (closedBall (z₀, w₀) t) := by
-  have hlow : π * t ^ 2 / 4 * μ.real (closedBall z₀ (t / 2)) ≤ T :=
+    (hν : T ≤ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν) :
+    ENNReal.ofReal (π / 4) * μ (closedBall z₀ (r / 2)) ≤ ν (closedBall (z₀, w₀) t) := by
+  have ht₀ : 0 < t := hr₀.trans_le hrt
+  have hlow : π * t * r / 4 * μ.real (closedBall z₀ (r / 2)) ≤ T :=
     ge_of_tendsto hT ((hS.and (hroot.and hFi)).mono fun i ⟨hSi, hri, hFii⟩ ↦
-      mul_measureReal_closedBall_le_integral_max_sub_dist_mul hSi hri ht₀ ht hε
+      mul_measureReal_closedBall_le_integral_max_sub_dist_mul hSi hri hr₀.le ht₀.le ht hε
         hR hFii)
   by_cases hK : ν (closedBall (z₀, w₀) t) = ⊤
   · simp [hK]
-  have hup := integral_max_sub_dist_mul_max_sub_dist_le ν z₀ w₀ ht₀.le hK
-  have hB : μ (closedBall z₀ (t / 2)) ≠ ⊤ := (isCompact_closedBall _ _).measure_lt_top.ne
-  have key : π / 4 * μ.real (closedBall z₀ (t / 2)) ≤ ν.real (closedBall (z₀, w₀) t) := by
-    have h : t ^ 2 * (π / 4 * μ.real (closedBall z₀ (t / 2))) ≤
-        t ^ 2 * ν.real (closedBall (z₀, w₀) t) := by linarith
+  have hup := integral_max_sub_dist_mul_max_sub_dist_le ν z₀ w₀ hr₀.le hrt hK
+  have hB : μ (closedBall z₀ (r / 2)) ≠ ⊤ := (isCompact_closedBall _ _).measure_lt_top.ne
+  have key : π / 4 * μ.real (closedBall z₀ (r / 2)) ≤ ν.real (closedBall (z₀, w₀) t) := by
+    have h : r * t * (π / 4 * μ.real (closedBall z₀ (r / 2))) ≤
+        r * t * ν.real (closedBall (z₀, w₀) t) := by linarith
     exact le_of_mul_le_mul_left h (by positivity)
   rw [← ofReal_measureReal hB, ← ofReal_measureReal hK, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal key
 
 /-- **Lower density from small Newton variance.** Given the degree `m`, the radius `R` of the
-normal discs and a scale `0 < t ≤ 1`, there is `δ > 0` with the following property. Let `F i` be
-densities on the tube `E × ℂ`, along a filter `l`, such that eventually, over every base point `z`
-of `closedBall z₀ t`, the normalized slice `F i (z, ·) dλ / 2π` on the closed disc of radius `R` has
-mass `m`, negative mass at most `δ` and Newton variance at most `δ`, and its Newton polynomial has a
-root within `t / 2` of `w₀`. If the pairings of the `F i` with the product `ψ` of the tents of
-height `t` about `z₀` and `w₀` converge to `T` and a measure `ν` on the tube dominates the limit,
-`T ≤ ∫ ψ dν`, then `ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (t / 2))`.
+normal discs and a scale `0 < t ≤ 1`, there is `δ > 0` with the following property. Let
+`0 < r ≤ t`, and let `F i` be densities on the tube `E × ℂ`, along a filter `l`, such that
+eventually, over every base point `z` of `closedBall z₀ r`, the normalized slice
+`F i (z, ·) dλ / 2π` on the closed disc of radius `R` has mass `m`, negative mass at most `δ` and
+Newton variance at most `δ`, and its Newton polynomial has a root within `t / 2` of `w₀`. If the
+pairings of the `F i` with the product `ψ` of the tents of height `r` about `z₀` and of height `t`
+about `w₀` converge to `T` and a measure `ν` on the tube dominates the limit, `T ≤ ∫ ψ dν`, then
+`ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (r / 2))`.
 
-The constant `δ` depends only on `m`, `R` and `t`, not on the densities, the base point or the
-filter. The slices are compared with the counting measures of the roots of their Newton
-polynomials by the compact moment lemma
+The constant `δ` depends only on `m`, `R` and `t`, not on the base radius `r`, the densities, the
+base point or the filter. The slices are compared with the counting measures of the roots of their
+Newton polynomials by the compact moment lemma
 (`TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le`). -/
 theorem exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto (m : ℕ) {R t : ℝ}
     (ht₀ : 0 < t) (ht : t ≤ 1) :
-    ∃ δ > 0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι → E × ℂ → ℝ} {T : ℝ} {z₀ : E}
-      {w₀ : ℂ} {ν : Measure (E × ℂ)}, closedBall w₀ t ⊆ closedBall 0 R →
-      (∀ᶠ i in l, ∀ z ∈ closedBall z₀ t,
+    ∃ δ > 0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι → E × ℂ → ℝ} {r T : ℝ} {z₀ : E}
+      {w₀ : ℂ} {ν : Measure (E × ℂ)}, 0 < r → r ≤ t → closedBall w₀ t ⊆ closedBall 0 R →
+      (∀ᶠ i in l, ∀ z ∈ closedBall z₀ r,
         IntegrableOn (fun w ↦ F i (z, w)) (closedBall 0 R) ∧
         (posSliceMeasure (fun w ↦ F i (z, w)) R).real univ -
           (negSliceMeasure (fun w ↦ F i (z, w)) R).real univ = m ∧
@@ -310,16 +257,16 @@ theorem exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto (m : ℕ) {R t
         ∃ V ∈ (newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure (fun w ↦ F i (z, w)) R -
           ∫ w, w ^ k ∂negSliceMeasure (fun w ↦ F i (z, w)) R) m).roots, dist V w₀ ≤ t / 2) →
       (∀ᶠ i in l, Integrable (fun p : E × ℂ ↦
-        max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (μ.prod volume)) →
-      Tendsto (fun i ↦ ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
+        max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (μ.prod volume)) →
+      Tendsto (fun i ↦ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
         ∂μ.prod volume) l (𝓝 T) →
-      T ≤ ∫ p, max (t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν →
-      ENNReal.ofReal (π / 4) * μ (closedBall z₀ (t / 2)) ≤ ν (closedBall (z₀, w₀) t) := by
+      T ≤ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν →
+      ENNReal.ofReal (π / 4) * μ (closedBall z₀ (r / 2)) ≤ ν (closedBall (z₀, w₀) t) := by
   obtain ⟨δ, hδ, h⟩ := exists_forall_abs_setIntegral_mul_sub_sum_roots_le m R
     (by positivity : 0 < t / 4)
-  refine ⟨δ, hδ, fun hR hF hFi hT hν ↦ ?_⟩
+  refine ⟨δ, hδ, fun hr₀ hrt hR hF hFi hT hν ↦ ?_⟩
   exact ofReal_mul_measure_closedBall_le_of_tendsto
     (hF.mono fun i hi z hz ↦ h _ (hi z hz).1 (hi z hz).2.1 (hi z hz).2.2.1 (hi z hz).2.2.2.1)
-    (hF.mono fun i hi z hz ↦ (hi z hz).2.2.2.2) hFi ht₀ ht le_rfl hR hT hν
+    (hF.mono fun i hi z hz ↦ (hi z hz).2.2.2.2) hFi hr₀ hrt ht le_rfl hR hT hν
 
 end TauCeti.SeibergWitten
