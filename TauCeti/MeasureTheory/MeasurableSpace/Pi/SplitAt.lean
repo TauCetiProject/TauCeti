@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
-# Splitting a measurable product at a coordinate
+# Splitting coordinates of measurable products
 
 The measurable equivalence `MeasurableEquiv.piSplitAt` separates one coordinate of a
-dependent product from its remaining coordinates.
+dependent product from its remaining coordinates. For products indexed by `Fin`,
+`MeasurableEquiv.piFinPair` extracts two coordinates and retains the ordered remainder.
+Its inverse reinserts the selected coordinates.
 -/
 
 public section
@@ -64,5 +66,28 @@ of its split. -/
   refine Function.update_eq_iff.mpr ⟨(piSplitAt_symm_apply_self i (t, p.2)).symm, ?_⟩
   intro j hj
   simp only [piSplitAt_symm_apply_ne i _ j hj]
+
+
+variable {n : ℕ} {α : Fin (n + 2) → Type*} [∀ k, MeasurableSpace (α k)]
+
+/-- Split off two distinct coordinates of a dependent finite product, retaining the ordered
+remainder. The second index is in the set of indices left after removing the first. -/
+def piFinPair (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    (∀ k, α k) ≃ᵐ (α i × α (i.succAbove j)) × (∀ l, α (i.succAbove (j.succAbove l))) :=
+  (MeasurableEquiv.piFinSuccAbove α i).trans
+    ((MeasurableEquiv.prodCongr (MeasurableEquiv.refl (α i))
+      (MeasurableEquiv.piFinSuccAbove (fun k ↦ α (i.succAbove k)) j)).trans
+      MeasurableEquiv.prodAssoc.symm)
+
+/-- The split reads the selected coordinates and then the remaining coordinates. -/
+@[simp] theorem piFinPair_apply (i : Fin (n + 2)) (j : Fin (n + 1)) (z : ∀ k, α k) :
+    piFinPair i j z = ((z i, z (i.succAbove j)), fun l ↦ z (i.succAbove (j.succAbove l))) :=
+  (rfl)
+
+/-- Insert the second selected coordinate into the remainder, then insert the first coordinate. -/
+@[simp] theorem piFinPair_symm_apply (i : Fin (n + 2)) (j : Fin (n + 1))
+    (p : (α i × α (i.succAbove j)) × (∀ l, α (i.succAbove (j.succAbove l)))) :
+    (piFinPair i j).symm p = i.insertNth p.1.1 (j.insertNth p.1.2 p.2) :=
+  (rfl)
 
 end MeasurableEquiv
