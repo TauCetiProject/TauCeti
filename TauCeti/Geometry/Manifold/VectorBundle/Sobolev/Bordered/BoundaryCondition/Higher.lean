@@ -130,16 +130,13 @@ instance instCompleteSpaceHigherWithBoundaryIn (hp : 2 < p) (L : ∀ x, Submodul
 
 /-- The continuous representative of the image in `W^{1,p}(V)` of the element of `W^{1+k,p}(V)`
 given by a `C^{1+k}` section is the section itself. -/
-@[simp]
 theorem toSection_lowerOrdersL_ofContMDiffSection {k : ℕ}
     [IsManifold closedUpperHalfPlaneModel (1 + k : ℕ) M]
     [ContMDiffVectorBundle (1 + k : ℕ) F V closedUpperHalfPlaneModel]
     (hkp : 2 < ((1 : ℕ) : ℝ≥0∞) * p) (s : Cₛ^(1 + k : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯) :
     toSection hkp (A.halfSectionChartData.lowerOrdersL volume p 1 k
-      (ofContMDiffSection A p (1 + k) s)) = s :=
-  (eq_toSection hkp s.contMDiff.continuous fun i ↦ by
-    rw [SectionChartData.chartValueL_lowerOrdersL]
-    exact chartValueL_ofContMDiffSection_ae A p (1 + k) s i).symm
+      (ofContMDiffSection A p (1 + k) s)) = s := by
+  simp
 
 /-- A `C^{1+k}` section lies in `W^{1+k,p}_L(V)` exactly when its values at the boundary points lie
 in `L`. -/
