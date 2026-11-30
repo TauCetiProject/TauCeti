@@ -35,6 +35,16 @@ roots of unity of absolute value `√2`.
   cardinality.
 * `TauCeti.norm_map_multiset_sum_le_card`: the image in `ℂ` of a sum of `n`-th roots of unity has
   absolute value at most the number of summands, under any ring homomorphism.
+* `Complex.div_norm_zpow_mul_eq_one_of_pow_eq_one`: multiple-of-`n` integer powers of a unit-norm
+  normalized complex `n`-th root of unity equal `1`.
+* `Complex.isPrimitiveRoot_four_iff`: the complex primitive fourth roots of unity are `± I`.
+* `Complex.exists_three_add_four_I_pow_mod_five`: for `n ≠ 0`, `(3 + 4i) ^ n = a + b i` with
+  `a ≡ 3 (mod 5)` and `b ≡ 4 (mod 5)`.
+* `Complex.im_three_add_four_I_div_five_zpow_ne_zero`: no nonzero integer power of `(3 + 4i) / 5`
+  is real (in particular, `(3 + 4i) / 5` is not a root of unity).
+* `Complex.two_add_I_div_two_sub_I`: in `ℂ`, `(2 + i) / (2 - i) = (3 + 4i) / 5`.
+* `Complex.eq_zero_of_five_cpow_eq_conj_zpow`: `5 ^ (-m / 2) = (conj (2 ± i)) ^ (-m)` forces
+  `m = 0`.
 
 ## References
 
@@ -122,3 +132,95 @@ theorem sum_eq_zero_or_norm_sum_eq_card_of_isIntegral {n : ℕ} (hn : n ≠ 0) {
     exact hnorm
 
 end TauCeti
+
+namespace Complex
+
+/-- Normalizing a complex `n`-th root of unity by its norm and raising to any integer multiple of
+`n` yields `1`. -/
+theorem div_norm_zpow_mul_eq_one_of_pow_eq_one {z : ℂ} {n : ℕ} (hz : z ^ n = 1) (m : ℤ) :
+    (z / (‖z‖ : ℂ)) ^ ((n : ℤ) * m) = 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [norm_eq_one_of_pow_eq_one hz hn, ofReal_one, div_one, zpow_mul, zpow_natCast, hz,
+      one_zpow]
+
+/-- The complex primitive fourth roots of unity are `Complex.I` and `-Complex.I`. -/
+theorem isPrimitiveRoot_four_iff {ζ : ℂ} :
+    IsPrimitiveRoot ζ 4 ↔ ζ = I ∨ ζ = -I := by
+  refine ⟨fun hζ ↦ ?_, ?_⟩
+  · have hsq : ζ ^ 2 = I ^ 2 := by
+      rw [I_sq]
+      exact (hζ.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+    exact sq_eq_sq_iff_eq_or_eq_neg.mp hsq
+  · rintro (rfl | rfl)
+    · exact isPrimitiveRoot_I
+    · exact isPrimitiveRoot_neg_I
+
+/-- For every positive natural number `n`, `(3 + 4i) ^ n = a + b i` for integers `a ≡ 3 (mod 5)`
+and `b ≡ 4 (mod 5)`. -/
+theorem exists_three_add_four_I_pow_mod_five {n : ℕ} (hn : n ≠ 0) :
+    ∃ a b : ℤ, ((3 : ℂ) + 4 * I) ^ n = (a : ℂ) + (b : ℂ) * I ∧ a % 5 = 3 ∧ b % 5 = 4 := by
+  induction n with
+  | zero => exact absurd rfl hn
+  | succ k ih =>
+    rcases eq_or_ne k 0 with rfl | hk
+    · exact ⟨3, 4, by simp, by decide, by decide⟩
+    · obtain ⟨a, b, hpow, ha, hb⟩ := ih hk
+      refine ⟨3 * a - 4 * b, 4 * a + 3 * b, ?_, by omega, by omega⟩
+      rw [pow_succ, hpow]
+      push_cast
+      linear_combination (4 * (b : ℂ)) * I_sq
+
+/-- **No nonzero integer power of `(3 + 4i) / 5` is real**: every nonzero integer power has
+nonzero imaginary part, since every positive power of `3 + 4i` has Gaussian integer coordinates
+congruent to `(3, 4)` modulo `5`. -/
+theorem im_three_add_four_I_div_five_zpow_ne_zero {m : ℤ} (hm : m ≠ 0) :
+    ((((3 : ℂ) + 4 * I) / 5) ^ m).im ≠ 0 := by
+  have hnat {n : ℕ} (hn : n ≠ 0) : ((((3 : ℂ) + 4 * I) / 5) ^ n).im ≠ 0 := by
+    obtain ⟨a, b, hpow, -, hb⟩ := exists_three_add_four_I_pow_mod_five hn
+    rw [div_pow, hpow, show (5 : ℂ) ^ n = (((5 : ℝ) ^ n : ℝ) : ℂ) by norm_cast, div_ofReal_im]
+    simp [show b ≠ 0 by omega]
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · have hn : n ≠ 0 := by omega
+    simpa only [zpow_natCast] using hnat hn
+  · have hn : n ≠ 0 := by omega
+    rw [zpow_neg, zpow_natCast, inv_im]
+    intro him
+    rcases div_eq_zero_iff.mp him with hneg | hnsq
+    · exact hnat hn (neg_eq_zero.mp hneg)
+    · have hz0 : (((3 : ℂ) + 4 * I) / 5) ^ n = 0 := normSq_eq_zero.mp hnsq
+      exact hnat hn (by simp [hz0])
+
+/-- In `ℂ`, `(2 + i) / (2 - i) = (3 + 4i) / 5`. -/
+theorem two_add_I_div_two_sub_I :
+    ((2 : ℂ) + I) / (2 - I) = ((3 : ℂ) + 4 * I) / 5 := by
+  have hne : (2 : ℂ) - I ≠ 0 := fun h ↦ by simpa using congrArg im h
+  rw [div_eq_div_iff hne (by norm_num)]
+  linear_combination 4 * I_sq
+
+/-- If `z = 2 ± i` and `5 ^ (-m / 2) = (conj z) ^ (-m)` in `ℂ`, then `m = 0`: the left side is
+real, so conjugating yields `(z / conj z) ^ (-m) = 1`, whereas `(2 ± i) / (2 ∓ i) =
+((3 + 4i) / 5) ^ (±1)` has no nonzero real integer power
+(`im_three_add_four_I_div_five_zpow_ne_zero`). -/
+theorem eq_zero_of_five_cpow_eq_conj_zpow {z : ℂ} (hz : z = 2 + I ∨ z = 2 - I) {m : ℤ}
+    (heq : (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) = (starRingEnd ℂ z) ^ (-m)) : m = 0 := by
+  have hreal : starRingEnd ℂ ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) =
+      (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) := by
+    rw [← ofReal_ofNat, ← ofReal_cpow (by norm_num), conj_ofReal]
+  have hconj := congrArg (starRingEnd ℂ) heq
+  rw [hreal, heq, map_zpow₀, starRingEnd_self_apply] at hconj
+  have hz_ne : z ≠ 0 := by rcases hz with rfl | rfl <;> intro h0 <;> simpa using congrArg re h0
+  have hdiv : (z / starRingEnd ℂ z) ^ (-m) = 1 := by
+    rw [div_zpow, hconj, div_self (zpow_ne_zero _ hz_ne)]
+  by_contra hm
+  rcases hz with rfl | rfl
+  · have hbase : (2 + I) / starRingEnd ℂ (2 + I) = ((3 : ℂ) + 4 * I) / 5 := by
+      rw [map_add, map_ofNat, conj_I, ← sub_eq_add_neg, two_add_I_div_two_sub_I]
+    rw [hbase] at hdiv
+    exact im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm) (by rw [hdiv, one_im])
+  · have hbase : (2 - I) / starRingEnd ℂ (2 - I) = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
+      rw [map_sub, map_ofNat, conj_I, sub_neg_eq_add, ← two_add_I_div_two_sub_I, inv_div]
+    rw [hbase, inv_zpow, ← zpow_neg, neg_neg] at hdiv
+    exact im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hdiv, one_im])
+
+end Complex

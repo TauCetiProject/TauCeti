@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Constructions
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
@@ -245,5 +246,17 @@ theorem ContinuousMulEquiv.ulift_symm_apply (x : M) :
   (rfl)
 
 end ULift
+
+section Units
+
+/-- Coercing `Units.mapContinuousMulEquiv e u` to the target monoid applies `e` to `(u : α)`.
+Not marked `@[simp]` because `Units.mapContinuousMulEquiv_apply` together with `Units.coe_map`
+already simplifies the left-hand side to `e u`. -/
+theorem _root_.Units.coe_mapContinuousMulEquiv_apply {α β : Type*} [Monoid α] [Monoid β]
+    [TopologicalSpace α] [TopologicalSpace β] (e : α ≃ₜ* β) (u : αˣ) :
+    (Units.mapContinuousMulEquiv e u : β) = e u :=
+  (rfl)
+
+end Units
 
 end TauCeti
