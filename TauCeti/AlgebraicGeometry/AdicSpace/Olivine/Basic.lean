@@ -10,9 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 
 import Mathlib.GroupTheory.ArchimedeanDensely
-import TauCeti.RingTheory.Huber.Continuous.Coarsen
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
-import TauCeti.RingTheory.Valuation.Microbial
 
 /-!
 # The olivine spectrum of a Huber pair
@@ -256,6 +254,11 @@ noncomputable def discretePoint (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) 
   supp_generization := by rw [← suppFun_asIdeal, suppFun_trivialSection, suppFun_asIdeal]
 
 @[simp]
+theorem discretePoint_point (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) :
+    (discretePoint z hz).point = z.val :=
+  (rfl)
+
+@[simp]
 theorem toSpa_discretePoint (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) :
     (discretePoint z hz).toSpa = z :=
   (rfl)
@@ -285,33 +288,14 @@ Its rank-one component is the coarsening of `z` by a convex subgroup with height
 exists because continuous analytic points are microbial (Wedhorn, Remarks 7.40(5) and 7.42(2)). -/
 theorem exists_not_isDiscrete_of_isAnalyticPoint (z : spa Aplus) (hana : IsAnalyticPoint z.val) :
     ∃ x : OlivineSpectrum Aplus, x.toSpa = z ∧ ¬ x.IsDiscrete := by
-  have hcont := ((mem_spa_iff Aplus z.val).mp z.property).1
-  obtain ⟨H, hHnt, hHarch⟩ := Valuation.isMicrobial_iff.mp (hana.isMicrobial hcont)
-  -- the convex subgroup is proper, as the quotient is nontrivial
-  have hH : H ≠ ⊤ := by
-    rintro rfl
-    apply QuotientGroup.nontrivial_iff.mp hHnt
-    simp only [TauCeti.ConvexSubgroup.top_toSubgroup]
-  have hy : ofValuation z.val.valuation.restrict = z.val :=
-    (ofValuation_eq_of_isEquiv z.val.valuation.isEquiv_restrict.symm).trans
-      (ofValuation_valuation z.val)
   -- the rank-one component is the coarsening of `z` by `H`
-  have hsupp : (ofValuation (z.val.valuation.restrict.coarsenByUnits H)).supp = z.val.supp := by
-    rw [supp_ofValuation, Valuation.coarsenByUnits_supp, ← supp_ofValuation, hy]
-  have hmem : ofValuation (z.val.valuation.restrict.coarsenByUnits H) ∈ spa Aplus := by
-    refine (mem_spa_iff _ _).mpr ⟨(isContinuous_ofValuation_iff _).mpr
-      (((ValuationSpectrum.isContinuous_def _).mp hcont).coarsenByUnits_restrict hH),
-      fun b hb ↦ ?_⟩
-    rw [vle_ofValuation, Valuation.coarsenByUnits_apply, Valuation.coarsenByUnits_apply]
-    exact coarsenMapOfValueGroup_monotone H (z.val.valuation.restrict_le_iff.mpr
-      (by rw [map_one]; exact valuation_le_one_of_mem_spa z.property hb))
-  have hspec := ofValuation_coarsenByUnits_specializes z.val.valuation.restrict H
-  rw [hy] at hspec
+  obtain ⟨H, hH, -, hHarch, hsupp, hspec⟩ :=
+    hana.exists_coarsenByUnits ((mem_spa_iff Aplus z.val).mp z.property).1
   -- the quotient by `H` is archimedean, so the coarsening has rank at most one
   have := hHarch
   -- it is d-analytic, since a discrete point lies over a non-analytic point
-  exact ⟨⟨z.val, _, z.property, hmem, isRankLeOne_ofValuation _, hspec, hsupp⟩, rfl,
-    fun hd ↦ hd.not_isAnalyticPoint hana⟩
+  exact ⟨⟨z.val, _, z.property, ofValuation_coarsenByUnits_restrict_mem_spa z.property hH,
+    isRankLeOne_ofValuation _, hspec, hsupp⟩, rfl, fun hd ↦ hd.not_isAnalyticPoint hana⟩
 
 /-- **The first projection is surjective** over a Huber ring: a non-analytic point carries the
 discrete point, an analytic one a d-analytic point. -/
@@ -445,9 +429,6 @@ theorem analyticLocalization_eq_preimage {ϖ : A} (hϖ : Huber.IsPseudoUniformiz
   have hϖ0 : a.valuation ϖ ≠ 0 := (hϖ.isUnit.map a.valuation).ne_zero
   have hϖ1 : a.valuation ϖ < 1 :=
     hcont.lt_one_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-  have hzero (b : A) : a.valuation b = 0 ↔ h.valuation b = 0 := by
-    rw [← Valuation.mem_supp_iff, ← Valuation.mem_supp_iff, ← supp_eq_valuation_supp,
-      ← supp_eq_valuation_supp, hsupp]
   constructor
   · intro hlt
     have hb₂ : a.valuation b₂ ≠ 0 := (zero_le.trans_lt hlt).ne'
@@ -467,7 +448,7 @@ theorem analyticLocalization_eq_preimage {ϖ : A} (hϖ : Huber.IsPseudoUniformiz
     exact ⟨n, hlt'.le, (zero_le.trans_lt hlt').ne'⟩
   · rintro ⟨n, hle, hne⟩
     have hb₂ : a.valuation b₂ ^ n ≠ 0 := by
-      rw [← map_pow, Ne, hzero, map_pow]
+      rw [← map_pow, Ne, valuation_eq_zero_iff_of_supp_eq hsupp, map_pow]
       exact right_ne_zero_of_mul hne
     have hle' := valuation_le_of_specializes_of_supp_eq hspec hsupp (f := b₁ ^ n)
       (g := ϖ * b₂ ^ n) (by rw [map_mul, map_pow, map_pow]; exact hle)

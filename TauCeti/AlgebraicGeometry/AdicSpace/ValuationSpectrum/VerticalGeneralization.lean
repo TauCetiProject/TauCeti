@@ -22,7 +22,7 @@ of `x₀`. Two vertical generizations of the same point are comparable
 inequality the other does not, multiplying the two comparisons would contradict the total order
 of `x₀`. The trivial valuation of the support is always a vertical generization
 (`TauCeti.ValuationSpectrum.trivialSection_suppFun_specializes`), and a point of rank at most one
-has no other vertical generization but itself
+has no nontrivial vertical generization other than itself
 (`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne`), by the archimedean property of
 its value group. So a point has at most one nontrivial vertical generization of rank at most one.
 These are the facts behind Gleason's olivine spectrum, whose points pair a point of an adic
@@ -101,21 +101,13 @@ section Chain
 
 variable {v a a' : Spv A}
 
-/-- An element lies in the support of a point exactly when the point's valuation vanishes there. -/
-private theorem mem_supp_iff_valuation_eq_zero (v : Spv A) (f : A) :
-    f ∈ v.supp ↔ v.valuation f = 0 := by
-  rw [supp_eq_valuation_supp, Valuation.mem_supp_iff]
-
 /-- **A vertical generization coarsens the order.** If `a` is a vertical generization of `v`,
 that is `a ⤳ v` with the same support, then every comparison `v(f) ≤ v(g)` holds at `a`. -/
 theorem valuation_le_of_specializes_of_supp_eq (h : a ⤳ v) (hsupp : a.supp = v.supp) {f g : A}
     (hfg : v.valuation f ≤ v.valuation g) : a.valuation f ≤ a.valuation g := by
   rcases eq_or_ne (v.valuation g) 0 with hg | hg
   · -- `g`, hence `f`, lies in the common support
-    have hf : f ∈ a.supp := by
-      rw [hsupp, mem_supp_iff_valuation_eq_zero]
-      exact nonpos_iff_eq_zero.mp (hg ▸ hfg)
-    rw [(mem_supp_iff_valuation_eq_zero a f).mp hf]
+    rw [(valuation_eq_zero_iff_of_supp_eq hsupp f).mpr (nonpos_iff_eq_zero.mp (hg ▸ hfg))]
     exact zero_le
   · rw [valuation_le_iff] at hfg ⊢
     refine vle_of_specializes h hfg fun hg0 ↦ hg ?_
@@ -135,7 +127,7 @@ theorem specializes_or_specializes_of_supp_eq (ha : a ⤳ v) (ha' : a' ⤳ v)
     refine specializes_of_forall_mem_basicOpen fun f s hfs ↦ ?_
     rw [mem_basicOpen_iff_valuation] at hfs ⊢
     refine ⟨hbb' f s hfs.1 hfs.2, ?_⟩
-    rw [Ne, ← mem_supp_iff_valuation_eq_zero, hb, ← hb', mem_supp_iff_valuation_eq_zero]
+    rw [Ne, valuation_eq_zero_iff_of_supp_eq (hb.trans hb'.symm)]
     exact hfs.2
   obtain ⟨f, s, hfs, hs, hsf⟩ := hwit hsupp hsupp' h.1
   obtain ⟨f', s', hfs', hs', hsf'⟩ := hwit hsupp' hsupp h.2
@@ -177,8 +169,7 @@ theorem eq_of_specializes_of_isRankLeOne (h : a ⤳ v) (hsupp : a.supp = v.supp)
   -- suppose `a(f) ≤ a(g)` but `v(g) < v(f)`
   rw [← valuation_le_iff] at hfg ⊢
   by_contra! hgf
-  have hzero (b : A) : a.valuation b = 0 ↔ v.valuation b = 0 := by
-    rw [← mem_supp_iff_valuation_eq_zero, hsupp, mem_supp_iff_valuation_eq_zero]
+  have hzero := valuation_eq_zero_iff_of_supp_eq hsupp
   have hf : v.valuation f ≠ 0 := (zero_le.trans_lt hgf).ne'
   have hg : a.valuation g ≠ 0 := fun hg ↦ hf ((hzero f).mp (nonpos_iff_eq_zero.mp (hg ▸ hfg)))
   -- the nontrivial point `a` separates two elements `x`, `y` outside the support
@@ -219,11 +210,11 @@ variable {φ : A →+* B} {w : Valuation B Δ₀} {x : Spv A}
 
 /-- On a vertical generization `x` of the pullback of `w`, the supports agree: `x(a) = 0` iff
 `w(φ a) = 0`. -/
-private theorem valuation_eq_zero_iff_of_supp_eq
+private theorem valuation_eq_zero_iff_of_supp_eq_comap
     (hsupp : x.supp = (comap φ (ofValuation w)).supp) (a : A) :
     x.valuation a = 0 ↔ w (φ a) = 0 := by
-  rw [supp_comap, supp_ofValuation, supp_eq_valuation_supp] at hsupp
-  simpa only [Ideal.mem_comap, Valuation.mem_supp_iff, eq_iff_iff] using congrArg (a ∈ ·) hsupp
+  rw [← mem_supp_iff_valuation_eq_zero, hsupp, supp_comap, supp_ofValuation, Ideal.mem_comap,
+    Valuation.mem_supp_iff]
 
 /-- On a vertical generization `x` of the pullback of `w`, comparisons of `w` at images of
 elements of `A` hold at `x`. -/
@@ -273,7 +264,7 @@ theorem comap_ofValuation_coarsenByUnits_eq (hx : x ⤳ comap φ (ofValuation w)
   refine ⟨ConvexSubgroup.closure (liftSet φ w x), ext' fun a b ↦ ?_⟩
   rw [comap_vle, vle_ofValuation, coarsenByUnits_apply, coarsenByUnits_apply,
     ← valuation_le_iff]
-  have hzero := valuation_eq_zero_iff_of_supp_eq hsupp
+  have hzero := valuation_eq_zero_iff_of_supp_eq_comap hsupp
   rcases eq_or_ne (w (φ a)) 0 with ha | ha
   · rw [ha, (hzero a).mpr ha, map_zero]
     exact iff_of_true zero_le zero_le

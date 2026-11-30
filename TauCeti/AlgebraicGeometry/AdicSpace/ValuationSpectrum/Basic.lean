@@ -417,6 +417,17 @@ lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
 lemma supp_eq_valuation_supp (v : Spv A) : v.supp = v.valuation.supp :=
   @ValuativeRel.supp_eq_valuation_supp A _ v.toValuativeRel
 
+/-- An element lies in the support of `v : Spv A` exactly when the canonical valuation of `v`
+vanishes there. -/
+lemma mem_supp_iff_valuation_eq_zero (v : Spv A) (f : A) : f ∈ v.supp ↔ v.valuation f = 0 := by
+  rw [supp_eq_valuation_supp, Valuation.mem_supp_iff]
+
+/-- Points of `Spv A` with the same support have canonical valuations vanishing at the same
+elements. -/
+lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : A) :
+    v.valuation f = 0 ↔ w.valuation f = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
+
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
     (comap φ v).supp = v.supp.comap φ :=
