@@ -36,6 +36,7 @@ open scoped ContDiff
 namespace TauCeti.CompressibleEuler
 
 /-- A smooth pressure law on an open interval of positive densities, with positive derivative. -/
+@[ext]
 structure BarotropicEquationOfState where
   /-- The admissible constitutive states. -/
   domain : Set ℝ
@@ -54,6 +55,7 @@ structure BarotropicEquationOfState where
 
 /-- A smooth pressure law on an open set of density–entropy pairs, with positive density
 derivative. The domain need not be a product or a connected set. -/
+@[ext]
 structure EquationOfState where
   /-- The admissible constitutive states. -/
   domain : Set (ℝ × ℝ)
@@ -221,21 +223,17 @@ noncomputable def idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : EquationOf
   contDiffOn_pressure := (contDiffOn_const.mul
     (Real.contDiff_exp.comp contDiff_snd).contDiffOn).mul
       (contDiff_fst.contDiffOn.rpow_const_of_ne fun _ hz ↦ hz.1.ne')
-  deriv_density_pos z hz := by
-    -- Holding entropy fixed makes the exponential factor constant.
-    change 0 < deriv (fun r ↦ (k * Real.exp z.2) * r ^ γ) z.1
-    rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
-    exact mul_pos (mul_pos (mul_pos hk (Real.exp_pos _)) hγ) (Real.rpow_pos_of_pos hz.1 _)
+  -- Holding entropy fixed gives the polytrope with coefficient `k * exp s`.
+  deriv_density_pos z hz :=
+    (BarotropicEquationOfState.polytropic (k * Real.exp z.2) γ (mul_pos hk (Real.exp_pos _))
+      hγ).deriv_pressure_pos z.1 hz.1
 
 /-- The squared ideal-gas sound speed carries the exponential entropy factor. -/
 theorem soundSpeed_idealGas_sq {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     {z : ℝ × ℝ} (hz : 0 < z.1) :
-    (idealGas k γ hk hγ).soundSpeed z ^ 2 = k * Real.exp z.2 * γ * z.1 ^ (γ - 1) := by
-  have hmem : z ∈ (idealGas k γ hk hγ).domain := ⟨hz, mem_univ _⟩
-  rw [soundSpeed_sq _ hmem, densityDerivative_def]
-  -- Holding entropy fixed makes the exponential factor constant.
-  change deriv (fun r ↦ (k * Real.exp z.2) * r ^ γ) z.1 = _
-  rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
+    (idealGas k γ hk hγ).soundSpeed z ^ 2 = k * Real.exp z.2 * γ * z.1 ^ (γ - 1) :=
+  -- Holding entropy fixed gives the polytrope with coefficient `k * exp s`.
+  BarotropicEquationOfState.soundSpeed_polytropic_sq (mul_pos hk (Real.exp_pos _)) hγ hz
 
 end EquationOfState
 
