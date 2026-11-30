@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
 # Coordinates on the unit flat torus
@@ -16,9 +17,11 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 The unit flat torus `𝕋^d = ℝ^d / ℤ^d` (`TauCeti.HardSphere.UnitFlatTorus d`) and Mathlib's
 `UnitAddTorus (Fin d) = Fin d → ℝ / ℤ` are the same compact group: reducing each coordinate
 modulo `ℤ` identifies them (`TauCeti.HardSphere.UnitFlatTorus.coordEquiv`), as topological
-additive groups. The lattice Haar measure of `𝕋^d` and the product of the Haar probability
-measures of the circle factors are both Haar probability measures, so the identification is
-measure preserving (`TauCeti.HardSphere.UnitFlatTorus.measurePreserving_coordEquiv`).
+additive groups. It is the circle-coordinate isomorphism `Module.Basis.quotientLatticeEquiv`
+of a lattice basis, for the standard basis of `ℤ^d`. The lattice Haar measure of `𝕋^d` and the
+product of the Haar probability measures of the circle factors are both Haar probability
+measures, so the identification is measure preserving
+(`TauCeti.HardSphere.UnitFlatTorus.measurePreserving_coordEquiv`).
 
 The norms differ: `𝕋^d` carries the Euclidean quotient norm, the distance to the lattice, while
 `UnitAddTorus (Fin d)` carries the supremum of the circle norms, so the identification is not an
@@ -32,7 +35,7 @@ isometry in dimension at least two.
 ## Main results
 
 * `TauCeti.HardSphere.UnitFlatTorus.coordEquiv_mk`: the identification reduces the coordinates of
-  a lift modulo `ℤ`.
+  a lift modulo `ℤ`, and `TauCeti.HardSphere.UnitFlatTorus.coordEquiv_symm_apply` inverts it.
 * `TauCeti.HardSphere.UnitFlatTorus.measurePreserving_coordEquiv`: it is measure preserving.
 -/
 
@@ -48,61 +51,50 @@ variable {d : ℕ}
 
 namespace UnitFlatTorus
 
-/-- Reduction of the coordinates modulo `ℤ`, from `ℝ^d` onto `UnitAddTorus (Fin d)`. -/
-@[expose] def coordHom (d : ℕ) : E[d] →+ UnitAddTorus (Fin d) :=
-  AddMonoidHom.pi fun i ↦
-    (QuotientAddGroup.mk' _).comp (EuclideanSpace.proj i : E[d] →L[ℝ] ℝ).toLinearMap.toAddMonoidHom
-
-/-- The `i`-th coordinate of `coordHom d x` is `x i` modulo `ℤ`. -/
-@[simp]
-theorem coordHom_apply (x : E[d]) (i : Fin d) : coordHom d x i = ((x i : ℝ) : UnitAddCircle) :=
-  rfl
-
-/-- Reduction of the coordinates modulo `ℤ` is continuous. -/
-theorem continuous_coordHom : Continuous (coordHom d) :=
-  continuous_pi fun i ↦ (AddCircle.continuous_mk' 1).comp (EuclideanSpace.proj i).continuous
-
-/-- Every point of `UnitAddTorus (Fin d)` has a lift to `ℝ^d`. -/
-theorem surjective_coordHom : Function.Surjective (coordHom d) := by
-  intro y
-  choose x hx using fun i ↦ QuotientAddGroup.mk_surjective (y i)
-  exact ⟨WithLp.toLp 2 x, funext fun i ↦ by simpa using hx i⟩
-
-/-- The kernel of the reduction of the coordinates modulo `ℤ` is the integer lattice `ℤ^d`. -/
-theorem ker_coordHom : (coordHom d).ker = (FlatTorus.lattice d).toAddSubgroup := by
-  ext x
-  simp only [AddMonoidHom.mem_ker, Submodule.mem_toAddSubgroup, FlatTorus.mem_lattice_iff,
-    funext_iff, coordHom_apply, Pi.zero_apply, AddCircle.coe_eq_zero_iff, zsmul_eq_mul, mul_one]
-  exact forall_congr' fun i ↦ exists_congr fun k ↦ eq_comm
-
 /-- The coordinate identification of the unit flat torus `𝕋^d = ℝ^d / ℤ^d` with
 `UnitAddTorus (Fin d)`, reducing each coordinate of a lift modulo `ℤ`, as an isomorphism of
-topological additive groups. It is measure preserving (`measurePreserving_coordEquiv`) but not an
-isometry: the two tori carry the Euclidean and the supremum quotient norms. -/
-@[expose] def coordEquiv (d : ℕ) : UnitFlatTorus d ≃ₜ+ UnitAddTorus (Fin d) :=
-  let e : UnitFlatTorus d ≃+ UnitAddTorus (Fin d) :=
-    (QuotientAddGroup.quotientAddEquivOfEq ker_coordHom.symm).trans
-      (QuotientAddGroup.quotientKerEquivOfSurjective _ surjective_coordHom)
-  have he : Continuous e :=
-    (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 continuous_coordHom
-  { e with
-    continuous_toFun := he
-    continuous_invFun := (he.homeoOfEquivCompactToT2 (f := e.toEquiv)).symm.continuous }
+topological additive groups: `Module.Basis.quotientLatticeEquiv` for the standard basis
+`FlatTorus.latticeBasis d` of `ℤ^d`. It is measure preserving (`measurePreserving_coordEquiv`)
+but not an isometry: the two tori carry the Euclidean and the supremum quotient norms. -/
+def coordEquiv (d : ℕ) : UnitFlatTorus d ≃ₜ+ UnitAddTorus (Fin d) :=
+  -- `quotientLatticeEquiv` is stated for an additive subgroup `L` through `L.toIntSubmodule`; for
+  -- `L = (FlatTorus.lattice d).toAddSubgroup` this is `FlatTorus.lattice d` by structure
+  -- projections, as in `Module.Basis.orbitRelQuotientLatticeEquiv`.
+  haveI : IsZLattice ℝ (FlatTorus.lattice d).toAddSubgroup.toIntSubmodule :=
+    FlatTorus.instIsZLatticeLattice
+  (FlatTorus.latticeBasis d).quotientLatticeEquiv (L := (FlatTorus.lattice d).toAddSubgroup)
 
 /-- The coordinate identification reduces the coordinates of a lift modulo `ℤ`. -/
 @[simp]
-theorem coordEquiv_mk (x : E[d]) (i : Fin d) :
-    coordEquiv d (LatticeTorus.mk _ x) i = ((x i : ℝ) : UnitAddCircle) := by
-  rw [LatticeTorus.mk_apply]
-  rfl
+theorem coordEquiv_mk (x : E[d]) :
+    coordEquiv d (LatticeTorus.mk _ x) = fun i ↦ ((x i : ℝ) : UnitAddCircle) := by
+  have : IsZLattice ℝ (FlatTorus.lattice d).toAddSubgroup.toIntSubmodule :=
+    FlatTorus.instIsZLatticeLattice
+  funext i
+  rw [coordEquiv, LatticeTorus.mk_apply]
+  -- The evaluation lemma of `quotientLatticeEquiv` gives the coordinate in the real basis of
+  -- `latticeBasis d`, read on `(lattice d).toAddSubgroup.toIntSubmodule`; this is
+  -- `FlatTorus.lattice d` by structure projections, where that basis is the standard basis.
+  refine (Basis.quotientLatticeEquiv_apply_mk (L := (FlatTorus.lattice d).toAddSubgroup)
+    (FlatTorus.latticeBasis d) x i).trans ?_
+  change (((FlatTorus.latticeBasis d).ofZLatticeBasis ℝ (FlatTorus.lattice d)).repr x i :
+    UnitAddCircle) = _
+  simp
+
+/-- The inverse coordinate identification sends reduced coordinates to the class of the vector
+with these coordinates. -/
+@[simp]
+theorem coordEquiv_symm_apply (x : Fin d → ℝ) :
+    (coordEquiv d).symm (fun i ↦ ((x i : ℝ) : UnitAddCircle)) =
+      LatticeTorus.mk _ (WithLp.toLp 2 x) := by
+  rw [ContinuousAddEquiv.symm_apply_eq, coordEquiv_mk]
 
 /-- The coordinate identification of `𝕋^d` with `UnitAddTorus (Fin d)` carries the lattice Haar
 measure to the product of the Haar probability measures of the circle factors. -/
 theorem measurePreserving_coordEquiv :
     MeasurePreserving (coordEquiv d) volume volume := by
   have : IsProbabilityMeasure (volume : Measure (UnitFlatTorus d)) := ⟨volume_univ⟩
-  have : (volume : Measure (UnitFlatTorus d)).IsAddHaarMeasure :=
-    inferInstanceAs (ZLattice.quotientHaar (FlatTorus.lattice d) volume).IsAddHaarMeasure
+  have := FlatPositionSpace.isAddHaarMeasure_volume (d := d) (X := UnitFlatTorus d)
   have : IsProbabilityMeasure (volume : Measure (UnitAddTorus (Fin d))) :=
     ⟨by simp [volume_pi, Measure.pi_univ]⟩
   have hm : Measurable (coordEquiv d) := (coordEquiv d).continuous.measurable
