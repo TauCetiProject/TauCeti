@@ -160,31 +160,11 @@ theorem covectorGrading_toCovectorCube (hQ : P.intersectionMatrix.det ≠ 0)
 
 /-! ### The graded chain module -/
 
-/-- An additive map out of chains with `𝔽₂[U]` coefficients sends a chain into `S p` when every
-monomial `U ^ j C` with a nonzero coefficient has grading `g C j = p`, provided it sends each
-monomial `a U ^ j C` into `S (g C j)`. -/
-private theorem map_mem_of_forall_single_monomial_mem {ι M : Type*} [AddCommMonoid M]
-    [Module (ZMod 2) M] (f : (ι →₀ PlumbingCoefficient) →+ M) (S : ℚ → Submodule (ZMod 2) M)
-    (g : ι → ℕ → ℚ) (hf : ∀ C j a, f (Finsupp.single C (Polynomial.monomial j a)) ∈ S (g C j))
-    {p : ℚ} {c : ι →₀ PlumbingCoefficient} (hc : ∀ C j, (c C).coeff j ≠ 0 → g C j = p) :
-    f c ∈ S p := by
-  classical
-  nth_rw 1 [← c.sum_single]
-  rw [Finsupp.sum, map_sum]
-  refine Submodule.sum_mem _ fun C _ => ?_
-  nth_rw 1 [← Polynomial.sum_monomial_eq (c C)]
-  rw [Polynomial.sum, Finsupp.single_finsetSum, map_sum]
-  refine Submodule.sum_mem _ fun j hj => ?_
-  rw [← hc C j (Polynomial.mem_support_iff.mp hj)]
-  exact hf C j _
-
 /-- The internal grading of the chains on characteristic covectors over the coefficient field
 `𝔽₂`, by the rational absolute grading: the monomial `U ^ j [K, E]` lies in degree
 `covectorGrading [K, E] j`. -/
 noncomputable def covectorChainGrading : InternalGrading (ZMod 2) P.CovectorChain ℚ :=
-  (InternalGrading.finsupp (ZMod 2) fun i : P.CovectorCube × ℕ => P.covectorGrading i.1 i.2).map
-    ((Finsupp.mapRange.linearEquiv (AddMonoidAlgebra.coeffLinearEquiv (ZMod 2))).trans
-      (Finsupp.curryLinearEquiv (ZMod 2)).symm).symm
+  monomialChainGrading P.covectorGrading
 
 /-- A chain is homogeneous of degree `p` precisely when each monomial `U ^ j [K, E]` with a nonzero
 coefficient has absolute grading `p`. -/
@@ -192,38 +172,20 @@ coefficient has absolute grading `p`. -/
 theorem mem_covectorChainGrading_piece_iff {p : ℚ} {c : P.CovectorChain} :
     c ∈ P.covectorChainGrading.piece p ↔
       ∀ C j, (c C).coeff j ≠ 0 → P.covectorGrading C j = p := by
-  rw [covectorChainGrading, InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm,
-    InternalGrading.mem_finsupp_piece_iff]
-  simp
+  rw [covectorChainGrading, mem_monomialChainGrading_piece_iff]
 
 /-- A single monomial `a U ^ j [K, E]` is homogeneous of its absolute grading. -/
 theorem single_monomial_mem_covectorChainGrading_piece (C : P.CovectorCube) (j : ℕ)
     (a : ZMod 2) :
     Finsupp.single C (Polynomial.monomial j a) ∈
-      P.covectorChainGrading.piece (P.covectorGrading C j) := by
-  classical
-  rw [mem_covectorChainGrading_piece_iff]
-  intro D n hn
-  by_cases hDC : D = C
-  · subst D
-    simp only [Finsupp.single_eq_same, Polynomial.coeff_monomial_apply] at hn
-    split_ifs at hn with hnj
-    · rw [hnj]
-    · exact (hn rfl).elim
-  · simp [hDC] at hn
+      P.covectorChainGrading.piece (P.covectorGrading C j) :=
+  single_monomial_mem_monomialChainGrading_piece _ C j a
 
 /-- Multiplication by `U` lowers the absolute grading by two. -/
 theorem X_smul_mem_covectorChainGrading_piece {p : ℚ} {c : P.CovectorChain}
     (hc : c ∈ P.covectorChainGrading.piece p) :
-    (Polynomial.X : PlumbingCoefficient) • c ∈ P.covectorChainGrading.piece (p - 2) := by
-  rw [mem_covectorChainGrading_piece_iff] at hc ⊢
-  intro C j hj
-  simp only [Finsupp.smul_apply, smul_eq_mul] at hj
-  cases j with
-  | zero => simp at hj
-  | succ j =>
-    rw [Polynomial.coeff_X_mul] at hj
-    rw [covectorGrading_succ, hc C j hj]
+    (Polynomial.X : PlumbingCoefficient) • c ∈ P.covectorChainGrading.piece (p - 2) :=
+  X_smul_mem_monomialChainGrading_piece P.covectorGrading_succ hc
 
 variable {P}
 
