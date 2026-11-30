@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Radon–Nikodym derivatives: real conversion, square roots and bounds
@@ -143,11 +144,12 @@ everywhere, the density `dμ/dξ` vanishes wherever `dν/dξ` does. -/
 theorem absolutelyContinuous_iff_ae_rnDeriv_eq_zero_imp [μ.HaveLebesgueDecomposition ξ]
     [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
     μ ≪ ν ↔ ∀ᵐ x ∂ξ, ν.rnDeriv ξ x = 0 → μ.rnDeriv ξ x = 0 := by
-  have h := ae_withDensity_iff (μ := ξ) (p := fun x ↦ ν.rnDeriv ξ x ≠ 0)
+  refine ⟨ae_rnDeriv_eq_zero_imp, fun h ↦ ?_⟩
+  rw [absolutelyContinuous_iff_ae_rnDeriv_ne_zero hμ hν]
+  have h' := ae_withDensity_iff (μ := ξ) (p := fun x ↦ ν.rnDeriv ξ x ≠ 0)
     (μ.measurable_rnDeriv ξ)
-  rw [withDensity_rnDeriv_eq μ ξ hμ] at h
-  rw [absolutelyContinuous_iff_ae_rnDeriv_ne_zero hμ hν, h]
-  exact Filter.eventually_congr (ae_of_all _ fun _ ↦ not_imp_not)
+  rw [withDensity_rnDeriv_eq μ ξ hμ] at h'
+  exact h'.mpr (h.mono fun _ ↦ not_imp_not.mpr)
 
 /-- For `μ` and `ν` absolutely continuous with respect to `ξ`, `μ ⟂ₘ ν` exactly when,
 `ξ`-almost everywhere, one of the densities `dμ/dξ` and `dν/dξ` vanishes. -/
