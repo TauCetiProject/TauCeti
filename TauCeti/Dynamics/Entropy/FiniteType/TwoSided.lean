@@ -9,8 +9,6 @@ public import TauCeti.Dynamics.Entropy.FiniteType
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import Mathlib.Dynamics.TopologicalEntropy.Subset
-import TauCeti.Analysis.Asymptotics.ExpGrowth
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Growth
 
 /-!
 # Topological entropy of two-sided one-step subshifts of finite type
@@ -25,8 +23,10 @@ coverEntropy (shift 1) (sftTwoSided A) = log (spectralRadius ℝ M).
 
 Both inequalities come from the semiconjugacies `TauCeti.restrictNat c` to the one-sided shift on
 `ℕ → α`, reading a configuration from the coordinate `c` on. Restriction to the coordinates
-`n : ℕ` is uniformly continuous and maps `sftTwoSided A` onto `sftOneSided A` (predecessors extend
-points to the left), so the two-sided entropy is at least the one-sided one. Conversely, an
+`n : ℕ` is uniformly continuous; when every symbol has a predecessor it maps `sftTwoSided A` onto
+`sftOneSided A` (predecessors extend points to the left), so in that case the two-sided entropy is
+at least the one-sided one. The general lower bound goes through two-sided pruning instead, as
+described below. Conversely, an
 entourage "agree on a finite set `S ⊆ [-c, c)`" contains the pullback of the entourage "agree on
 `[0, 2 c)`" along `restrictNat (-c) : x ↦ (m ↦ x (-c + m))`, which maps `sftTwoSided A` into
 `sftOneSided A`; by Mathlib's `Dynamics.le_coverEntropyEntourage_image` the two-sided entropy
@@ -49,8 +49,8 @@ So no symbol needs to be pruned first.
 
 public section
 
-open Dynamics Set Function SymbolicDynamics.FullShift ExpGrowth
-open scoped SetRel ENNReal Matrix
+open Dynamics Set Function SymbolicDynamics.FullShift
+open scoped SetRel ENNReal
 
 namespace TauCeti
 
@@ -111,29 +111,10 @@ pruning. -/
 theorem log_spectralRadius_le_coverEntropy_shift_sftTwoSided [Fintype α] (A : α → α → Bool) :
     ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) ≤
       coverEntropy (shift (1 : ℤ)) (sftTwoSided A) := by
-  classical
-  set c := Fintype.card α
-  set Y := restrictNat 0 '' sftTwoSided A
-  set L : ℕ → ℝ≥0∞ := fun n ↦ (languageCount Y n : ℝ≥0∞)
-  set N : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (∑ i, (sftTransitionMatrix ℝ A ^ n *ᵥ 1) i)
-  have hmono : Monotone L := fun _ _ h ↦ Nat.cast_le.2 (languageCount_mono _ h)
-  have hNL (n : ℕ) : N (n + 2 * c) ≤ ((c ^ (2 * c) : ℕ) : ℝ≥0∞) * L (n + 2 * c + 1) := by
-    simp only [N, ← card_sftAdmissibleWords (R := ℝ), ENNReal.ofReal_natCast]
-    calc _ ≤ ((c ^ (2 * c) * languageCount Y (n + 1) : ℕ) : ℝ≥0∞) :=
-          Nat.cast_le.2 (card_sftAdmissibleWords_le_mul_languageCount_sftTwoSided A n)
-      _ ≤ ((c ^ (2 * c) : ℕ) : ℝ≥0∞) * L (n + 2 * c + 1) := by
-          rw [Nat.cast_mul]
-          gcongr
-          exact hmono (by omega)
-  calc ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) = expGrowthSup N :=
-        (Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)).symm
-    _ ≤ expGrowthSup fun n ↦ L (n + 1) :=
-        expGrowthSup_le_of_eventually_le (b := (c ^ (2 * c) : ℕ)) (ENNReal.natCast_ne_top _)
-          (Filter.eventually_atTop.2 ⟨2 * c, fun m hm ↦ by
-            obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
-            exact hNL n⟩)
-    _ = coverEntropy (shift (1 : ℕ)) Y := by
-        rw [coverEntropy_shift_nat_eq_expGrowthSup, hmono.expGrowthSup_comp_add 1]
+  calc ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A))
+      ≤ coverEntropy (shift (1 : ℕ)) (restrictNat 0 '' sftTwoSided A) :=
+        log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le A
+          (card_sftAdmissibleWords_le_mul_languageCount_sftTwoSided A)
     _ ≤ coverEntropy (shift (1 : ℤ)) (sftTwoSided A) :=
         coverEntropy_image_le_of_uniformContinuous (semiconj_restrictNat 0)
           (uniformContinuous_restrictNat 0) _

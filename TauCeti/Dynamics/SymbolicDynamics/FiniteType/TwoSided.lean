@@ -124,13 +124,14 @@ reversed relation `flip A` with `y 0 = z 0` are the right and the left half of a
 `sftTwoSided A`: the point reads `y` from the coordinate `0` on and `z` from `0` down. -/
 theorem exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip {A : α → α → Bool} {y z : ℕ → α}
     (hy : y ∈ sftOneSided A) (hz : z ∈ sftOneSided (flip A)) (hyz : y 0 = z 0) :
-    ∃ x ∈ sftTwoSided A, restrictNat 0 x = y := by
+    ∃ x ∈ sftTwoSided A, restrictNat 0 x = y ∧ ∀ n : ℕ, x (-n) = z n := by
   let x : ℤ → α := fun m ↦ if 0 ≤ m then y m.toNat else z (-m).toNat
   have hneg (m : ℤ) (hm : m ≤ 0) : x m = z (-m).toNat := by
     rcases hm.lt_or_eq with hm | rfl
     · simp [x, hm.not_ge]
     · simp [x, hyz]
-  refine ⟨x, mem_sftTwoSided.2 fun m ↦ ?_, funext fun n ↦ by simp [x]⟩
+  refine ⟨x, mem_sftTwoSided.2 fun m ↦ ?_, funext fun n ↦ by simp [x],
+    fun n ↦ by simpa using hneg (-n) (by omega)⟩
   rcases lt_or_ge m 0 with hm | hm
   · rw [hneg m hm.le, hneg (m + 1) (by omega), show (-m).toNat = (-(m + 1)).toNat + 1 by omega]
     exact mem_sftOneSided.1 hz _
@@ -170,7 +171,7 @@ theorem mem_wordsOf_image_restrictNat_sftTwoSided_of_admissible {A : α → α �
   have hy0 := hyw 0
   have hz0 := hzw 0
   simp only [Function.comp_apply, Fin.val_zero, Fin.castLE_zero, add_zero, tsub_zero] at hy0 hz0
-  obtain ⟨x, hx, hxy⟩ := exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip hy hz
+  obtain ⟨x, hx, hxy, -⟩ := exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip hy hz
     (hy0.trans hz0.symm)
   refine mem_wordsOf.2 ⟨y, ⟨x, hx, hxy⟩, fun i ↦ ?_⟩
   simpa using hyw i
