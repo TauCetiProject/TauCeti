@@ -178,24 +178,6 @@ theorem cyclesSubobject_eq_terminalCycles_of_vanishing_at (pq : ℤ × ℤ) {i r
   exact h.of_iso ((X.H _).mapIso (ComposableArrows.isoMk₁ (Iso.refl _)
     (eqToIso (congrArg (fun j : ℤ ↦ (j : EInt)) he)) (Subsingleton.elim _ _)))
 
-/-- If `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism, then so is `H^n(i ≤ j) ⟶ H^n(i ≤ ⊤)` for
-every `i ≤ j`. -/
-theorem mono_H_map_twoδ₂Toδ₁'_of_mono (n : ℤ) {i j : EInt} (hij : i ≤ j)
-    (h : Mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))) :
-    Mono ((X.H n).map (twoδ₂Toδ₁' i j ⊤ hij le_top)) := by
-  -- Both kernels are images of the connecting map from `H^{n-1}(j ≤ ⊤)`, and the second
-  -- connecting map factors through the first.
-  have hδ : X.δ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : j ≤ ⊤)) (n - 1) n = 0 :=
-    (cancel_mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))).1 (by
-      rw [zero_comp]
-      exact X.zero₁ _ _ _ rfl (n - 1) n)
-  let α : mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) ⟶ mk₁ (homOfLE hij) :=
-    homMk₁ (homOfLE bot_le) (𝟙 _) (Subsingleton.elim _ _)
-  have hnat := X.δ_naturality (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : j ≤ ⊤))
-    (homOfLE hij) (homOfLE (le_top : j ≤ ⊤)) α (𝟙 _) (n - 1) n rfl
-  rw [Functor.map_id, Category.id_comp, hδ, zero_comp] at hnat
-  exact (X.exact₁ (homOfLE hij) (homOfLE (le_top : j ≤ ⊤)) _ rfl (n - 1) n).mono_g hnat
-
 /-- **Boundary-side stabilization.** If `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism for an
 integer `j ≥ q + 1`, where `n = p + q`, then the boundaries `B_r(p, q)` are the terminal
 boundaries for every `r ≥ j - q + 1`. -/
@@ -209,8 +191,8 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r
     (le_trans ?_ ((X.spectralSequence E₂).boundariesSubobject_mono pq hr' hr))
   have hj' : pq.2 + (j - pq.2 + 1) - 1 = j := by omega
   have h₁ : ((pq.2 + 1 : ℤ) : EInt) ≤ (j : EInt) := by simpa using hj
-  have hm := X.mono_H_map_twoδ₂Toδ₁'_of_mono (pq.1 + pq.2) (i := (pq.2 : EInt))
-    ((coe_le_coe_add_one pq.2).trans h₁) h
+  have hm := X.mono_H_map_twoδ₂Toδ₁'_of_mono (pq.1 + pq.2) bot_le
+    ((coe_le_coe_add_one pq.2).trans h₁) le_top h
   rw [X.boundariesSubobject_spectralSequence_eq_kernelSubobject E₂ pq (j - pq.2 + 1) hr'
     pq.2 ((pq.2 + 1 : ℤ) : EInt) (j : EInt) rfl rfl (by simp [hj']) (pq.1 + pq.2) rfl,
     terminalBoundaries_eq_imageSubobject]
