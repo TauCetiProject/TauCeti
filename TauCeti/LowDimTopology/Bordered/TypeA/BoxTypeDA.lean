@@ -414,7 +414,7 @@ matrix is the composite term of the type `DA` relation on the block between `x` 
 `x → y → x'` cuts the block at `y`. -/
 theorem blockMatrix_mul_blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
     (h : (x : ℕ) ≤ x') :
-    (P.blockMatrix a * P.blockMatrix a) x x' = typeDAComp P.coeff ((x' : ℕ) - x)
+    (P.blockMatrix a * P.blockMatrix a) x x' = typeDAComp P.coeff P.coeff ((x' : ℕ) - x)
       (fun l => a ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩) := by
   rw [Matrix.mul_apply, typeDAComp_def]
   symm
