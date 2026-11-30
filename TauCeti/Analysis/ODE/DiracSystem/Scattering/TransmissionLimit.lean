@@ -141,6 +141,24 @@ theorem diracScatteringALimit_eq_of_tendsto (hq : MemLp q 2 (volume.restrict (Ic
   tendsto_nhds_unique ((tendstoUniformlyOn_diracScatteringA hq hz).tendsto_at
     (by simp)) h
 
+/-- The infinite scattering function depends only on the almost-everywhere class of the
+potential on the positive half-line. -/
+theorem diracScatteringALimit_congr_ae {p : ℝ → ℂ}
+    (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (he : q =ᵐ[volume.restrict (Ici 0)] p) (hz : 0 < z.im) :
+    diracScatteringALimit q z = diracScatteringALimit p z := by
+  have hm : z ∈ {w : ℂ | z.im ≤ w.im} := by simp
+  have hA := (tendstoUniformlyOn_diracScatteringA hq hz).tendsto_at hm
+  symm
+  apply diracScatteringALimit_eq_of_tendsto (hq.ae_eq he) hz
+  apply hA.congr'
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  have he' : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
+    filter_upwards [(ae_restrict_iff' measurableSet_Ici).mp he] with s hs hs'
+    rw [uIoc_of_le ht] at hs'
+    exact hs (mem_Ici.mpr (mem_Ioc.mp hs').1.le)
+  rw [diracScatteringA_def, diracScatteringA_def, diracScatteringMatrix_congr_ae he']
+
 /-- If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
 half-plane the infinite-time transmission coefficient is the transmission coefficient at
 time `T`. -/
