@@ -42,8 +42,11 @@ variable {E H G N : Type*} {V : Type v} {M : Type u}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
 
-/-- The signed radial cover transported by a tubular chart. It has two sheets, and its
-zero slice is exactly the embedded hypersurface. -/
+/-- A predicate on a homeomorphism `Ψ` from the total space of a real line bundle onto an open set
+`U` and a map `g` from the base. It says that `Ψ ∘ sphereBundleRadialMap` is a two-sheeted
+covering of `U`, that its zero slice maps by `g ∘ proj`, that it is invariant under simultaneous
+negation of the unit vector and the real coordinate, and that a point lies in `range g` exactly
+when its signed coordinate is zero. -/
 structure IsCrossingTube {B : Type u} [TopologicalSpace B]
     (W : B → Type v) [TopologicalSpace (TotalSpace ℝ W)]
     [∀ b, NormedAddCommGroup (W b)] [∀ b, InnerProductSpace ℝ (W b)]
@@ -69,14 +72,7 @@ private theorem crossingTube_properties {B : Type u} [TopologicalSpace B]
   have hℝ : Module.finrank ℝ ℝ = 1 := Module.finrank_self ℝ
   refine ⟨(isCoveringMap_sphereBundleRadialMap ℝ W hℝ).homeomorph_comp Ψ, ?_, ?_, ?_, ?_⟩
   · intro y
-    have he : (fun z ↦ Ψ (sphereBundleRadialMap ℝ W z)) ⁻¹' {y} =
-        sphereBundleRadialMap ℝ W ⁻¹' {Ψ.symm y} := by
-      ext z
-      simp only [mem_preimage, mem_singleton_iff]
-      exact ⟨fun h ↦ Ψ.injective (h.trans (Ψ.apply_symm_apply y).symm),
-        fun h ↦ (congrArg Ψ h).trans (Ψ.apply_symm_apply y)⟩
-    change Nat.card ((fun z ↦ Ψ (sphereBundleRadialMap ℝ W z)) ⁻¹' {y}) = 2
-    rw [he]
+    rw [Set.preimage_comp, ← Ψ.image_symm, Set.image_singleton]
     exact natCard_sphereBundleRadialMap_preimage_singleton ℝ W hℝ (Ψ.symm y)
   · intro u
     simpa only [sphereBundleRadialMap_zero] using hΨ u.val.proj
@@ -95,9 +91,7 @@ private theorem crossingTube_properties {B : Type u} [TopologicalSpace B]
         _ = ‖(zeroSection ℝ W x).snd‖ :=
           congrArg (fun v : TotalSpace ℝ W ↦ ‖v.snd‖) h.symm
         _ = 0 := norm_zero
-    · intro ht
-      change t = 0 at ht
-      subst t
+    · rintro (rfl : t = 0)
       rw [sphereBundleRadialMap_zero, hΨ]
       exact mem_range_self _
 
