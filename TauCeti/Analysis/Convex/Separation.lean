@@ -17,6 +17,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Separation of points from open convex sets and supporting hyperplanes
