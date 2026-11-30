@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.Condensed.Light.AB
 public import TauCeti.Condensed.Light.Colimits
 public import TauCeti.Condensed.Light.Solid.Abelian
@@ -19,7 +20,8 @@ import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 Each null-sequence test map is an endomorphism of a retract of a free module on
 a light profinite test space. These retracts are finitely presentable. Mathlib's
 orthogonal reflection (`MorphismProperty.isRightAdjoint_ι_isLocal`) gives the left adjoint
-to the inclusion of light solid modules. Its local-object theorem gives closure under
+to the inclusion of light solid modules. This left adjoint is a localization at the
+maps inducing bijections into all solid objects. The local-object theorem gives closure under
 filtered colimits. Closure under finite and filtered colimits gives closure under all
 small colimits, and filtered exactness and reflection yield the Grothendieck structure.
 
@@ -98,6 +100,20 @@ instance isLightSolid_isRightAdjoint : (IsLightSolid (R := R)).ι.IsRightAdjoint
     IsGrothendieckAbelian.hasColimits (LightCondMod R)
   exact (smallNullSeqTest R).isRightAdjoint_ι_isLocal (Cardinal.aleph0 : Cardinal.{u})
     (fun _ _ _ hf ↦ nullSeqTest_isFinitelyPresentable R (smallNullSeqTest_le R _ hf))
+
+/-- Solid objects are exactly the objects in the range of their inclusion. -/
+private lemma isLightSolid_eq_range : IsLightSolid (R := R) =
+    (fun X ↦ X ∈ Set.range (IsLightSolid (R := R)).ι.obj) := by
+  ext X
+  exact ⟨fun h ↦ ⟨⟨X, h⟩, rfl⟩, fun ⟨Y, h⟩ ↦ h ▸ Y.property⟩
+
+/-- Solidification is localization at the maps inducing bijections into all solid objects. -/
+instance isLightSolid_leftAdjoint_isLocalization :
+    (IsLightSolid (R := R)).ι.leftAdjoint.IsLocalization
+      (IsLightSolid (R := R)).isLocal := by
+  rw [congrArg ObjectProperty.isLocal (isLightSolid_eq_range R)]
+  exact ObjectProperty.isLocalization_isLocal
+    (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι)
 
 /-- Light solid modules are closed under filtered colimits in light condensed modules. -/
 private lemma isLightSolid_isClosedUnderFilteredColimits (J : Type u) [SmallCategory J]

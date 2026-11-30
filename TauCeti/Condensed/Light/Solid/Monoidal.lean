@@ -5,10 +5,10 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
 public import Mathlib.Condensed.Discrete.Basic
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
+public import TauCeti.CategoryTheory.Sites.Monoidal
 public import TauCeti.Condensed.Light.Solid.Reflection
 
 import TauCeti.Condensed.Light.Solid.Discrete
@@ -37,20 +37,6 @@ namespace TauCeti
 
 variable (R : Type u) [CommRing R]
 
-/-- Solid objects are exactly the objects in the range of their inclusion. -/
-private lemma isLightSolid_eq_range : IsLightSolid (R := R) =
-    (fun X ↦ X ∈ Set.range (IsLightSolid (R := R)).ι.obj) := by
-  ext X
-  exact ⟨fun h ↦ ⟨⟨X, h⟩, rfl⟩, fun ⟨Y, h⟩ ↦ h ▸ Y.property⟩
-
-/-- Solidification is localization at the maps inducing bijections into all solid objects. -/
-instance isLightSolid_leftAdjoint_isLocalization :
-    (IsLightSolid (R := R)).ι.leftAdjoint.IsLocalization
-      (IsLightSolid (R := R)).isLocal := by
-  rw [congrArg ObjectProperty.isLocal (isLightSolid_eq_range R)]
-  exact ObjectProperty.isLocalization_isLocal
-    (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι)
-
 /-- A solid equivalence remains a solid equivalence after tensoring on the left. -/
 private lemma isLightSolid_isLocal_whiskerLeft (X : LightCondMod R)
     {Y Z : LightCondMod R} (f : Y ⟶ Z) (hf : (IsLightSolid (R := R)).isLocal f) :
@@ -75,19 +61,17 @@ instance isLightSolid_isLocal_isMonoidal : (IsLightSolid (R := R)).isLocal.IsMon
       (Arrow.isoMk (β_ X Z) (β_ Y Z))).2
         (isLightSolid_isLocal_whiskerLeft R Z f hf)
 
-/-- The reflective counit identifies the solidification of the ambient unit with the discrete
-coefficient ring, viewed as a solid module. -/
+/-- The solidification of the ambient unit is the discrete coefficient ring as a solid module.
+The comparison comes from the constant-sheaf unit isomorphism and the reflective counit. -/
 noncomputable abbrev lightSolidUnitIso :
     (IsLightSolid (R := R)).ι.leftAdjoint.obj (𝟙_ (LightCondMod R)) ≅
       (⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
         by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :
         (IsLightSolid (R := R)).FullSubcategory) :=
-  let unit : (IsLightSolid (R := R)).FullSubcategory :=
-    ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
-      by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩
-  let unitIso := asIso ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app unit)
-  -- The ambient unit sheafifies the pointwise unit, the constant presheaf at `ModuleCat.of R R`.
-  unitIso
+  (IsLightSolid (R := R)).ι.leftAdjoint.mapIso
+    (Sheaf.tensorUnitIsoConstantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)) ≪≫
+    (asIso (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit).app
+      ⟨_, by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩
 
 /-- The symmetric monoidal tensor product of light solid modules, obtained by solidification. -/
 noncomputable instance isLightSolidMonoidalCategory :
@@ -96,12 +80,15 @@ noncomputable instance isLightSolidMonoidalCategory :
     (LocalizedMonoidal (L := (IsLightSolid (R := R)).ι.leftAdjoint)
       (W := (IsLightSolid (R := R)).isLocal) (lightSolidUnitIso R)))
 
-/-- The localized monoidal structure takes the explicit target of `lightSolidUnitIso` as its
-tensor unit. -/
+/-- `Localization.Monoidal.monoidalCategoryStruct` takes the target of `lightSolidUnitIso` as
+its tensor unit. -/
 private lemma lightSolid_tensorUnit_eq :
     𝟙_ (IsLightSolid (R := R)).FullSubcategory =
       ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
-        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := rfl
+        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := by
+  -- The public instance is transported from this localization with its chosen unit.
+  exact (show 𝟙_ (LocalizedMonoidal (L := (IsLightSolid (R := R)).ι.leftAdjoint)
+    (W := (IsLightSolid (R := R)).isLocal) (lightSolidUnitIso R)) = _ from rfl)
 
 /-- The symmetry of the solid tensor product is induced by the ambient symmetry. -/
 noncomputable instance isLightSolidSymmetricCategory :
