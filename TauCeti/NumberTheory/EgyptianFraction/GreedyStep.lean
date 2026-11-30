@@ -76,13 +76,10 @@ theorem natCeil_inv_lt_natCeil_inv_sub (hx1 : x ≤ 1) (h : 0 < x - 1 / (⌈x⁻
     ⌈x⁻¹⌉₊ < ⌈(x - 1 / (⌈x⁻¹⌉₊ : K))⁻¹⌉₊ := by
   have hx : 0 < x := by
     by_contra hx0
-    rw [Nat.ceil_eq_zero.2 (inv_nonpos.2 (not_lt.1 hx0)), Nat.cast_zero, div_zero,
-      sub_zero] at h
-    exact hx0 h
+    exact hx0 (by simpa [Nat.ceil_eq_zero.2 (inv_nonpos.2 (not_lt.1 hx0))] using h)
   have hlt1 : x < 1 := by
     refine lt_of_le_of_ne hx1 fun h1 ↦ ?_
-    rw [h1, inv_one, Nat.ceil_one, Nat.cast_one, div_one, sub_self] at h
-    exact lt_irrefl _ h
+    simp [h1] at h
   -- With `c = ⌈x⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`, and `c ≤ c (c - 1)`.
   set c := ⌈x⁻¹⌉₊
   have hc2 : (2 : K) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff hx).2 hlt1
@@ -148,9 +145,10 @@ theorem sub_one_div_natCeil_inv_eq (hr : 0 < r) :
     r - 1 / (⌈r⁻¹⌉₊ : ℚ) =
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / ((r.den : ℚ) * ⌈r⁻¹⌉₊) := by
   have hd : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 r.den_ne_zero
+  have hc : (⌈r⁻¹⌉₊ : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ceil_pos.2 (inv_pos.2 hr)).ne'
   nth_rewrite 1 [← Rat.num_div_den r]
-  push_cast
-  field_simp
+  rw [div_sub_div _ _ hd hc, mul_one, Int.cast_sub, Int.cast_mul, Int.cast_natCast,
+    Int.cast_natCast]
 
 /-- The numerator `m c - n` of the unreduced expression `(m c - n) / (n c)` of the greedy remainder
 is the residue of `-n` modulo `m`. -/
@@ -173,8 +171,8 @@ theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / (((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ) : ℤ) : ℚ) := by
     rw [sub_one_div_natCeil_inv_eq r hr, Int.cast_mul, Int.cast_natCast, Int.cast_natCast]
   rcases h0.eq_or_lt with h0 | h0
-  · rw [hx, ← h0, Int.cast_zero, zero_div, Rat.num_zero]
-    exact Rat.num_pos.2 hr
+  · rw [hx, ← h0]
+    simpa using Rat.num_pos.2 hr
   · rw [← hx] at hdvd
     exact (Int.le_of_dvd h0 hdvd).trans_lt h1
 
