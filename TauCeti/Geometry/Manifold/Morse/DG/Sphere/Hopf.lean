@@ -231,14 +231,15 @@ private theorem exists_differential_eq_of_op_m_smul {j : ℤ} (hj : j ≠ -1) {�
     obtain ⟨r, e, rfl⟩ := exists_smul_point_add_eq_hopfSphere2 k x₀ hα
     -- `a r (x₀ · x) = d w - d (y κ α) - a d (x e)`, so `r (x₀ · x)` is a boundary and `r = 0`.
     have hr : r = 0 := by
-      refine eq_zero_of_smul_op_sphereAttachingChain_smul_point_mem_range_hopfSphere2 k x₀
-        ⟨(↑ha.unit⁻¹ : k) • (w - op y • κ (r • α₀ + DGRightModuleCat.differential 𝓕 e) -
-          a • op (sphereAttachingChain h k) • e), ?_⟩
       rw [op_m_smul_eq hS hdα, smul_add, smul_comm (op _) r,
         ← (DGRightModuleCat.isDGRightModule 𝓕).leibniz_of_map_eq_zero e
-          (cubicalChainDifferential_sphereAttachingChain h k)] at hw
-      rw [map_smul, map_sub, map_sub, hw, LinearMap.map_smul _ a, add_sub_cancel_right, smul_add,
-        add_sub_cancel_right, smul_smul, ha.val_inv_mul, one_smul]
+          (cubicalChainDifferential_sphereAttachingChain h k), smul_add] at hw
+      refine eq_zero_of_smul_op_sphereAttachingChain_smul_point_mem_range_hopfSphere2 k x₀
+        ((Submodule.smul_mem_iff_of_isUnit _ ha).1
+          ⟨w - op y • κ (r • α₀ + DGRightModuleCat.differential 𝓕 e) -
+            a • op (sphereAttachingChain h k) • e, ?_⟩)
+      rw [map_sub, map_sub, LinearMap.map_smul _ a, hw]
+      abel
     exact ⟨e, by rw [hr, zero_smul, zero_add]⟩
   · exact ⟨0, by rw [map_zero, eq_zero_of_pos hpos hα]⟩
 
