@@ -50,7 +50,7 @@ A height function of class `C²` has a locally Lipschitz derivative, so domains 
 are covered.
 
 The exponents `p` and `q` are unrelated: the statements improve integrability when `q > p`. The
-two local statements also assume that `u` and `∇u` lie in `L^q(Ω)`, as do the interior and flat
+local statements also assume that `u` and `∇u` lie in `L^q(Ω)`, as do the interior and flat
 statements. The global statement does not: on a bounded domain the integrability of `u` and `∇u`
 is recovered from the equation by the Sobolev embedding. It is the regularity input of the
 solvability of the Dirichlet problem in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` (Gilbarg–Trudinger,
@@ -176,23 +176,22 @@ omit [MeasurableSpace F] [BorelSpace F] in
 /-- **The pulled-back principal coefficient at `Ψ x₀`.** Let `Φ` and `Ψ` be mutually inverse
 changes of variables of order one between `U'` and `U`, with `Φ` mapping `s` into `Ω`, and let
 `x₀ ∈ U`. If `A` is continuous within `Ω` at `x₀`, and elliptic there when `x₀` lies in the closure
-of `Ω`, then `A' = DΨ ∘ A ∘ DΨ†`, evaluated at `Φ`, is continuous within `s` at `Ψ x₀`, and
+of `Ω`, then `TauCeti.PDE.nondivPullbackPrincipal Φ Ψ A` is continuous within `s` at `Ψ x₀`, and
 elliptic there when `Ψ x₀` lies in the closure of `s`. -/
-private theorem continuousWithinAt_comp_comp_adjoint_and_elliptic {U' : Opens F}
+private theorem continuousWithinAt_nondivPullbackPrincipal_and_elliptic {U' : Opens F}
     (hΦ : IsChangeOfVariables 1 U' U Φ L c) (hΨ : IsChangeOfVariables 1 U U' Ψ L' c')
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {s : Set F} (hs : MapsTo Φ s Omega)
     {A : F → F →L[ℝ] F} {x₀ : F} (hx₀ : x₀ ∈ U) (hcont : ContinuousWithinAt A Omega x₀)
     (hell : x₀ ∈ closure (Omega : Set F) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x₀ ξ, ξ⟫_ℝ) :
-    ContinuousWithinAt (fun x => fderiv ℝ Ψ (Φ x) ∘L A (Φ x) ∘L (fderiv ℝ Ψ (Φ x)).adjoint) s
-        (Ψ x₀) ∧
-      (Ψ x₀ ∈ closure s → ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤
-        ⟪(fderiv ℝ Ψ (Φ (Ψ x₀)) ∘L A (Φ (Ψ x₀)) ∘L (fderiv ℝ Ψ (Φ (Ψ x₀))).adjoint) ξ, ξ⟫_ℝ) := by
+    ContinuousWithinAt (PDE.nondivPullbackPrincipal Φ Ψ A) s (Ψ x₀) ∧
+      (Ψ x₀ ∈ closure s → ∃ lam : ℝ, 0 < lam ∧
+        ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪PDE.nondivPullbackPrincipal Φ Ψ A (Ψ x₀) ξ, ξ⟫_ℝ) := by
   have hx₀' : Ψ x₀ ∈ U' := hΨ.mapsTo hx₀
   have hΦx₀ : Φ (Ψ x₀) = x₀ := hΦΨ hx₀
   have hΦc : ContinuousAt Φ (Ψ x₀) :=
     hΦ.differentiableOn.continuousOn.continuousAt (U'.isOpen.mem_nhds hx₀')
-  refine ⟨PDE.continuousWithinAt_comp_comp_adjoint hΨ hΦc.continuousWithinAt (by rwa [hΦx₀]) hs
+  refine ⟨PDE.continuousWithinAt_nondivPullbackPrincipal hΨ hΦc hs (by rwa [hΦx₀])
     (by rwa [hΦx₀]), fun hcl => ?_⟩
   -- `x₀ = Φ (Ψ x₀)` lies in the closure of `Φ '' s ⊆ Ω`.
   have hcl' := hΦc.continuousWithinAt.mem_closure_image hcl
@@ -200,7 +199,6 @@ private theorem continuousWithinAt_comp_comp_adjoint_and_elliptic {U' : Opens F}
   obtain ⟨lam, hlam, hA₀⟩ := hell (closure_mono hs.image_subset hcl')
   obtain ⟨hpos, hbound⟩ := PDE.nondivPullbackPrincipal_elliptic hΦ hΨ hΨΦ hΦΨ hx₀' hlam
     (by rwa [hΦx₀])
-  simp only [PDE.nondivPullbackPrincipal_apply] at hbound
   exact ⟨_, hpos, hbound⟩
 
 omit [Fact (1 ≤ q)] in
@@ -235,7 +233,7 @@ omit [Fact (1 ≤ q)] in
 /-- **The pulled-back equation.** Under the hypotheses of
 `exists_wkp_value_ae_eq_of_norm_le`, with `A` bounded by `Λ` on `Ω ∩ U`, the function
 `v = u ∘ Φ` on the flat side `Ω' = H ∩ U'` solves `tr (A' D²v) = g` almost everywhere on `Ω'`,
-for `A' = DΨ ∘ A ∘ DΨ†` evaluated at `Φ` and some `g ∈ L^q(Ω')`. -/
+for `A' = TauCeti.PDE.nondivPullbackPrincipal Φ Ψ A` and some `g ∈ L^q(Ω')`. -/
 private theorem exists_memLp_and_ae_traceCLM_comp_eq (hp_top : p ≠ ⊤) (a : ℝ)
     {Omega U U' : Opens (WithLp 2 (ℝ × E))} {Φ Ψ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)}
     {L L' c c' : ℝ} {M : ℝ≥0} (hΦ : IsChangeOfVariables 1 U' U Φ L c)
@@ -257,7 +255,7 @@ private theorem exists_memLp_and_ae_traceCLM_comp_eq (hp_top : p ≠ ⊤) (a : �
         (normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E)))) ∧
       ∀ᵐ x ∂volume.restrict (normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))),
         traceCLM ℝ (WithLp 2 (ℝ × E))
-          ((fderiv ℝ Ψ (Φ x) ∘L A (Φ x) ∘L (fderiv ℝ Ψ (Φ x)).adjoint) ∘L
+          (PDE.nondivPullbackPrincipal Φ Ψ A x ∘L
             Wkp.iteratedGradient 1
               (compOfLipschitzFDerivL hΦ' hΦM' hp_top (restrictL inf_le_left 2 u)) x) = g x := by
   set Ω' : Opens (WithLp 2 (ℝ × E)) := normalHalfSpace (E := E) a ⊓ U'
@@ -291,7 +289,8 @@ private theorem exists_memLp_and_ae_traceCLM_comp_eq (hp_top : p ≠ ⊤) (a : �
     (aestronglyMeasurable_const (b := (0 : ℝ))) (ae_of_all _ fun _ => abs_zero.le) v
     (hΦ'.memLp_comp hΩ'm subset_rfl (fun x hx => (hΦmaps hx).1) hf) hvq hgvq, ?_⟩
   filter_upwards [hpull] with x hx
-  simp only [Pi.zero_apply, zero_mul, add_zero, sub_zero] at hx ⊢
+  simp only [PDE.nondivPullbackPrincipal_apply, Pi.zero_apply, zero_mul, add_zero,
+    sub_zero] at hx ⊢
   linarith
 
 /-- **Regularity for bounded principal coefficients.** The statement of
@@ -357,13 +356,14 @@ private theorem exists_wkp_value_ae_eq_of_norm_le (hp : 1 < p) (hp_top : p ≠ �
   obtain ⟨hvq, hgvq⟩ :=
     memLp_value_compOfLipschitzFDerivL_restrictL_and_memLp_gradient hΦ' hΦM' hp_top u huq hgq
   -- The flat statement for `v` near `Ψ x₀`.
-  obtain ⟨hcont', hell'⟩ := continuousWithinAt_comp_comp_adjoint_and_elliptic hΦ hΨ hΨΦ hΦΨ
+  obtain ⟨hcont', hell'⟩ := continuousWithinAt_nondivPullbackPrincipal_and_elliptic hΦ hΨ hΨΦ hΦΨ
     (s := (Ω' : Set (WithLp 2 (ℝ × E)))) (fun x hx => (hΦ'.mapsTo hx).1) hx₀ hcont hell
   obtain ⟨ρ, hρ, -, w, hwv, -⟩ :=
     exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_normalHalfSpace hp hp_top
       hq hq_top a (Omega := Ω') (U := U') (by simp [hΩ'_def])
-      (PDE.aestronglyMeasurable_comp_comp_adjoint hΨ Ω'.isOpen.measurableSet
-        (hΦc.mono fun x hx => hx.2) (fun x hx => (hΦ'.mapsTo hx).2) hAΦ)
+      (by simpa only [← PDE.nondivPullbackPrincipal_apply] using
+        (PDE.aestronglyMeasurable_comp_comp_adjoint hΨ Ω'.isOpen.measurableSet
+          (hΦc.mono fun x hx => hx.2) (fun x hx => (hΦ'.mapsTo hx).2) hAΦ))
       (hΨ.mapsTo hx₀) hcont' hell' v
       (hΦ'.exists_w1p0_value_ae_eq_mul_value_of_ae_eq hp_top hΦc hΦ.mapsTo
         (hΨc.mono fun y hy => hy.2) hΨ'.mapsTo (hΨΦ.mono fun x hx => hx.2) hu0 hv)
@@ -443,8 +443,8 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_lips
 /-- **`W^{2,q}` regularity near a straightened boundary portion for continuous principal
 coefficients** (Gilbarg–Trudinger, Lemma 9.16). The statement of
 `exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_lipschitzOnWith_fderiv` for
-mutually inverse changes of variables `Φ` and `Ψ` of order two between `U'` and `U`, whose
-derivatives need only be Lipschitz on compact subsets. -/
+mutually inverse changes of variables `Φ` and `Ψ` of order two between `U'` and `U`, with no
+Lipschitz hypothesis: their derivatives are `C¹`, hence Lipschitz on compact subsets. -/
 theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_isChangeOfVariables
     (hp : 1 < p) (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) (a : ℝ)
     {Omega U U' : Opens (WithLp 2 (ℝ × E))} {Φ Ψ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)}
@@ -696,11 +696,7 @@ private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp
   have hr_top : r ≠ ⊤ := ne_top_of_le_ne_top hq_top hrq
   have : IsFiniteMeasure (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  -- A height function with continuous derivative makes `Ω` a Lipschitz domain.
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_contDiff le_rfl hΩ fun x hx => by
-    obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ := hbdry x hx
-    exact ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, contDiff_one_iff_fderiv.2 ⟨hφ, hDφ.continuous⟩,
-      hgraph⟩
+  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv hΩ hbdry
   -- The value and the weak gradient of `u` lie in `L^r(Ω)`.
   obtain ⟨huq, hgq⟩ : MemLp (Wkp.value 2 u) r (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) ∧
       MemLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) r
