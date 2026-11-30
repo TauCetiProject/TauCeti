@@ -35,9 +35,8 @@ generator and additive ramification scaling
 
 ## Main results
 
-* `Valuation.IsRankOneDiscrete.of_surjective`, `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex`,
-  and `Valuation.IsRankOneDiscrete.of_finite`: discreteness for surjective valuations into cyclic
-  groups with zero (such as `ℤᵐ⁰`), and transfer along finite-index and finite extensions.
+* `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex` and `Valuation.IsRankOneDiscrete.of_finite`:
+  transfer of discreteness along finite-index and finite extensions.
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`,
   `Valuation.realAddVal_algebraMap`, and `Valuation.ramificationIdx_eq_ideal_ramificationIdx`:
   generator scaling, additive scaling, and agreement with `Ideal.ramificationIdx`.
@@ -64,14 +63,6 @@ section Discreteness
 
 variable {K L ΓK ΓL : Type*}
   [LinearOrderedCommGroupWithZero ΓK] [LinearOrderedCommGroupWithZero ΓL]
-
-/-- A surjective valuation into a linearly ordered commutative group with zero whose units form a
-nontrivial cyclic group (such as `ℤᵐ⁰`) is rank-one discrete. -/
-theorem IsRankOneDiscrete.of_surjective {R Γ : Type*} [Ring R]
-    [LinearOrderedCommGroupWithZero Γ] [IsCyclic Γˣ] [Nontrivial Γˣ]
-    {v : Valuation R Γ} (hv : Function.Surjective v) : v.IsRankOneDiscrete :=
-  have := v.nontrivial_valueGroup_of_surjective hv
-  .mk' v
 
 /-- Restricting a valuation `w` extending a rank-one discrete valuation `v` along `algebraMap K L`
 produces a rank-one discrete valuation. -/
