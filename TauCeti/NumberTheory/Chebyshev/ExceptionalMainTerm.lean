@@ -19,7 +19,9 @@ The retained factor is proportional to `min 1 ((1 - β) * log x)`, both for the 
 and for the logarithmic-integral main term. There is no dependence on the modulus before division
 by its totient. Over a window `[a, b]` the corrected main term keeps the fraction
 `1 - a^(β - 1)` of the ordinary increment, and over the square-root window `(√x, x]` this gives
-the same `min 1 ((1 - β) * log x)` depletion factor.
+the same `min 1 ((1 - β) * log x)` depletion factor. A scaled gap factor
+`min 1 ((1 - β) * ℒ / κ)` with `ℒ ≤ log x`, as produced by Deuring–Heilbronn repulsion, is
+dominated by the same remaining main term.
 
 For the role of this depletion factor in relative prime-counting errors, see P. X. Gallagher,
 *A large sieve density estimate near σ = 1*, Invent. Math. 11 (1970), 329–339, after (29).
@@ -69,6 +71,44 @@ theorem mul_min_one_le_sub_mul_rpow_div {x β a : ℝ} (hβ₀ : 0 < β) (hβ₁
   calc
     _ ≤ x * (1 - exp (-(u / 2))) := mul_le_mul_of_nonneg_left hgap hx₀.le
     _ ≤ _ := by linarith only [hdecay, mul_sub x 1 (exp (-(u / 2))), mul_one x]
+
+/-- A scaled exceptional-gap factor `min 1 ((1 - β) * ℒ / κ)`, with `ℒ ≤ log x`, is dominated by
+the Chebyshev main term left after subtracting the exceptional term, up to the factor
+`4 * max 1 κ⁻¹`. Here `β = none` means there is no exceptional zero: then the factor is `1`, the
+main term is `x`, and the coefficient `a` is irrelevant. This turns an error carrying the gap
+factor, such as a zero sum under Deuring–Heilbronn repulsion, into a relative error. -/
+theorem mul_min_one_gap_div_le_mul_sub_mul_rpow_div {x ℒ κ a : ℝ} (hx : 0 < x)
+    (hV : 4 ≤ log x) (hLV : ℒ ≤ log x) (hκ : 0 < κ) (β : Option ℝ) (ha : β.isSome → a ≤ 1)
+    (hβ : ∀ b ∈ β, b ∈ Set.Ico (1 / 2 : ℝ) 1) :
+    x * min 1 (β.elim 1 (fun b ↦ (1 - b) * ℒ / κ)) ≤
+      4 * max 1 κ⁻¹ * (x - β.elim 0 (fun b ↦ a * (x ^ b / b))) := by
+  rcases β with _ | b
+  · simp only [Option.elim, min_self, mul_one, sub_zero]
+    exact le_mul_of_one_le_left hx.le (by linarith [le_max_left (1 : ℝ) κ⁻¹])
+  simp only [Option.elim]
+  have hb := hβ b (by simp)
+  have hb₀ : 0 < b := by linarith [hb.1]
+  have hs : 2 / b ≤ log x := by
+    rw [div_le_iff₀ hb₀]
+    nlinarith only [hb.1, hV, mul_nonneg (sub_nonneg.mpr hV) hb₀.le]
+  have hmain := mul_min_one_le_sub_mul_rpow_div hb₀ hb.2.le ((le_log_iff_exp_le hx).mp hs)
+    (ha rfl)
+  let M := max 1 κ⁻¹
+  let u := (1 - b) * log x
+  have hM : 1 ≤ M := le_max_left ..
+  have hM₀ : 0 ≤ M := zero_le_one.trans hM
+  have hu : 0 ≤ u := mul_nonneg (sub_nonneg.mpr hb.2.le) (by linarith)
+  have hscaled : (1 - b) * ℒ / κ ≤ M * u := by
+    rw [div_eq_mul_inv, mul_comm M]
+    exact mul_le_mul ((mul_le_mul_of_nonneg_left hLV (sub_nonneg.mpr hb.2.le)) :
+      (1 - b) * ℒ ≤ u) (le_max_right (1 : ℝ) κ⁻¹) (inv_nonneg.mpr hκ.le) hu
+  have hmin : min 1 ((1 - b) * ℒ / κ) ≤ M * min 1 u := by
+    rw [mul_min_of_nonneg _ _ hM₀, mul_one]
+    exact le_min ((min_le_left ..).trans hM) ((min_le_right ..).trans hscaled)
+  calc
+    _ ≤ x * (M * min 1 u) := mul_le_mul_of_nonneg_left hmin hx.le
+    _ = (4 * M) * (x * (min 1 u / 4)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hmain (by positivity)
 
 namespace Real
 
