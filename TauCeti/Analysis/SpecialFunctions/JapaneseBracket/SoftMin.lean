@@ -209,14 +209,18 @@ private theorem hasFDerivAt_sum_exp (hb : 0 < b) (s : Finset E) (z : E) :
   HasFDerivAt.fun_sum fun a _ ↦
     (hasFDerivAt_sqrt_add_norm_sub_sq (x₀ := a) (x := z) (by positivity)).fun_neg.exp
 
+/-- The regularized distance `√(b + ‖t - a‖²)` is smooth for `b > 0`. -/
+theorem contDiff_sqrt_add_norm_sub_sq (hb : 0 < b) (a : E) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t : E ↦ √(b + ‖t - a‖ ^ 2) :=
+  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity
+
 /-- The soft minimum is smooth. -/
 theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
     ContDiff ℝ n (softMinDist b s) := by
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using contDiff_const (c := (0 : ℝ))
   have hS : ContDiff ℝ n fun t : E ↦ ∑ a ∈ s, Real.exp (-√(b + ‖t - a‖ ^ 2)) :=
-    ContDiff.sum fun a _ ↦ ((contDiff_const.add
-      ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity).neg.exp
+    ContDiff.sum fun a _ ↦ (contDiff_sqrt_add_norm_sub_sq hb a).neg.exp
   exact (hS.log fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- **The derivative of the soft minimum.** It is the convex combination of the derivatives
@@ -350,11 +354,6 @@ theorem norm_fderiv_exp_mul_softMinDist_sq_le (hb : 0 < b) (s : Finset E) (c : �
     pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_exp_mul_softMinDist_le hb s c z) 2
 
 /-! ### Higher derivatives -/
-
-/-- The regularized distance `√(b + ‖t - a‖²)` is smooth for `b > 0`. -/
-theorem contDiff_sqrt_add_norm_sub_sq (hb : 0 < b) (a : E) {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun t : E ↦ √(b + ‖t - a‖ ^ 2) :=
-  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity
 
 /-- **The regularized distance has bounded derivatives.** For `b > 0` and every order `n`, the
 derivatives of `t ↦ √(b + ‖t - a‖²)` of orders `1` through `n` are bounded by one constant,
