@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama
 import TauCeti.RingTheory.KrullDimension.Regular
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -127,8 +128,8 @@ theorem depth_eq_sSup_length_isWeaklyRegular (I : Ideal R) (M : ModuleCat.{v} R)
       Module.Finite.fg_top hI.ge
     have hreg : IsSMulRegular M r := fun x y hxy ↦ by
       simpa only [hr x trivial, hr y trivial] using hxy
-    have : Subsingleton (QuotSMulTop r M) := Submodule.Quotient.subsingleton_iff.2 <|
-      eq_top_iff.2 fun m _ ↦ hr m trivial ▸ Submodule.smul_mem_pointwise_smul m r ⊤ trivial
+    have : Subsingleton (QuotSMulTop r M) :=
+      QuotSMulTop.subsingleton_iff_smul_right_surjective.2 fun m ↦ ⟨m, hr m trivial⟩
     rw [depth_eq_top_of_smul_top_eq_top I M hI, eq_comm, ENat.eq_top_iff_forall_ge]
     intro n
     refine le_trans (by simp) (le_sSup ⟨List.replicate (n + 1) r, ?_,

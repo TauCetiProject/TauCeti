@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.Normed.Group.Seminorm
 
 /-!
 # Dominated convergence for series in `𝓓^n_K`
@@ -81,7 +82,7 @@ theorem tendsto_tsum_smul_of_dominated {X ι : Type*} {l : Filter X} {v : ι →
   filter_upwards [hc, hconv.eventually (gt_mem_nhds hε)] with x hx hxε
   rw [← (summable_smul_of_le hb hx).tsum_sub (summable_smul_of_le hb hc₀)]
   simp_rw [← sub_smul]
-  refine (Seminorm.map_tsum_le (hw.continuous_seminorm k) ?_).trans_lt ?_
+  refine (TauCeti.map_tsum_le ((hw.continuous_seminorm k).lowerSemicontinuous _) ?_).trans_lt ?_
   · refine ((hb k).mul_left 2).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) fun m ↦ ?_
     rw [map_smul_eq_mul]
     exact hdom hx m

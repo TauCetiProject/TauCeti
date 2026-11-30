@@ -298,7 +298,6 @@ theorem IsLocallyCkHolderAt.isLocallyMemBesovAt (φ : ContDiffBump (0 : E))
   refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ1, heq ▸ ?_⟩
   exact (BesovSpace.toDistr_ofCkHolderSpace φ k f ▸
     (BesovSpace.ofCkHolderSpace ℂ φ k α f).memBesov_toDistr).smulLeftCLM
-      (SchwartzMap.hasTemperateGrowth χS)
       fun n _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ n⟩
 
 /-- **Local Hölder–Zygmund regularity is local Hölder regularity.** For `0 < α < 1`, a complex
