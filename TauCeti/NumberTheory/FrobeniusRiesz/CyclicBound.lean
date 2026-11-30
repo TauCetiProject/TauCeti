@@ -49,7 +49,8 @@ theorem cyclic_bound_of_frobenius_error_bracket (D : ℕ) {ε : ℝ} (hε : 0 < 
           m * (2 * N * m * b * x ^ ε + T * k * b * x ^ (2 * ε) / N ^ 2)) +
         2 * P * m * b / x →
       Y ≤ x ^ (1 / 2 + (C + 4) * ε) := by
-  have hlarge := (tendsto_rpow_atTop (show 0 < 3 * ε / 8 by positivity)).eventually_ge_atTop 26
+  have hscaled : 0 < 3 * ε / 8 := by positivity
+  have hlarge := (tendsto_rpow_atTop hscaled).eventually_ge_atTop 26
   have hcount := (tendsto_rpow_atTop hε).eventually_ge_atTop (1 + (D : ℝ))
   obtain ⟨x₀, hx₀⟩ := (hlarge.and hcount).exists_forall_of_atTop
   refine ⟨max 3 x₀, le_max_left .., fun x hx ι s R hs hR C N P T m b a k Y hC hN hb
