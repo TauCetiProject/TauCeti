@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Injective
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import Mathlib.Geometry.Manifold.Algebra.SMul
+import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -24,25 +24,24 @@ neighbourhood `V` of `z₀` such that the descended action map
 
 is a diffeomorphism onto the open `G`-invariant neighbourhood `G • ι(V)` of the orbit `G • x`
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation`). Its inverse is
-`G`-equivariant. So a neighbourhood of every orbit of a proper action is the tube `G ×_K V`, the
-total space of the bundle over the orbit `G ⧸ K` with fibre the slice.
+`G`-equivariant. So a neighbourhood of every orbit of a proper action that admits such a
+transverse slice is the tube `G ×_K V`, the total space of the bundle over the orbit `G ⧸ K` with
+fibre the slice.
 
 The two halves are already available: the descended map is a local diffeomorphism at `[1, z₀]`
 (`TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_one`), and by properness it is
 injective on `G ×_K V` for some neighbourhood `V` of `z₀`
 (`TauCeti.BalancedProduct.exists_mem_nhds_injOn_liftRightTranslation_of_isCompl`). Being a local
 diffeomorphism is an open condition, and the map intertwines the action of `G` on `G ×_K Z` with
-that on `M`, so it is a local diffeomorphism at every `[g, z]` with `z` near `z₀`. Shrinking `V`
-to the points whose `K`-orbit stays in both neighbourhoods, which is open because the stabilizer
-of a proper action is compact, makes `V` invariant. An injective local diffeomorphism on the open
-set `G ×_K V` is a diffeomorphism onto its open image
+that on `M`, so it is a local diffeomorphism at every `[g, z]` with `z` near `z₀`, by
+`TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one`.
+Shrinking `V` to the points whose `K`-orbit stays in both neighbourhoods, which is open because the
+stabilizer of a proper action is compact, makes `V` invariant. An injective local diffeomorphism on
+the open set `G ×_K V` is a diffeomorphism onto its open image
 (`IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn`).
 
 ## Main results
 
-* `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one`:
-  the descended action map is a local diffeomorphism along the whole orbit of `[1, z]` once it is
-  one at `[1, z]`.
 * `TauCeti.BalancedProduct.exists_isOpen_injOn_isLocalDiffeomorphOn_liftRightTranslation`: the
   descended action map is injective, and a local diffeomorphism, on `G ×_K V` for a `K`-invariant
   open neighbourhood `V` of `z₀`.
@@ -79,31 +78,6 @@ variable {G : Type*} [Group G] {K : Subgroup G} {Z : Type*} [MulAction K Z]
   {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M]
   [ChartedSpace HM M] [IsManifold IM ∞ M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
   {ι : Z →ₑ[((↑) : K → G)] M}
-
-omit [IsManifold IM ∞ M] in
-/-- **The descended action map is a local diffeomorphism along an orbit** once it is one at a
-point of it: if `[g, z] ↦ g • ι z` is a local diffeomorphism at `[1, z]`, it is one at `[g, z]`
-for every `g ∈ G`, since it intertwines the diffeomorphisms `g • ·` of `G ×_K Z` and of `M`. -/
-theorem isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one {z : Z}
-    (h : letI := rightTranslationChartedSpace K Z I IZ F
-      IsLocalDiffeomorphAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
-        (liftRightTranslation ι) (mk K (K.toRightTranslation 1) z)) (g : G) :
-    letI := rightTranslationChartedSpace K Z I IZ F
-    IsLocalDiffeomorphAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
-      (liftRightTranslation ι) (mk K (K.toRightTranslation g) z) := by
-  let _ := rightTranslationChartedSpace K Z I IZ F
-  have := contMDiffSMul_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
-  set y := mk K (K.toRightTranslation g) z
-  -- `[g, z] ↦ g⁻¹ • [g, z] = [1, z]`, then the map, then `g • ·` on `M`.
-  have h₁ : (Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹) y =
-      mk K (K.toRightTranslation 1) z := by
-    simp [y, Diffeomorph.smul_apply]
-  have h₂ := ((Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹)
-    |>.isLocalDiffeomorph y).comp _ _ (h₁ ▸ h)
-  have h₃ := h₂.comp _ _ ((Diffeomorph.smul I IM ∞ g).isLocalDiffeomorph _)
-  convert h₃ using 1
-  funext y'
-  simp [Diffeomorph.smul_apply]
 
 /-- **The slice map is an injective local diffeomorphism on a tube.** Let `G` act properly on `M`,
 let `K` be the stabilizer of `ι z₀` for a smooth `K`-equivariant `ι : Z → M` at a `K`-fixed point
@@ -183,9 +157,8 @@ theorem exists_partialDiffeomorph_liftRightTranslation [CompleteSpace EM] [Prope
   obtain ⟨V, hV, hz₀V, hVinv, hinjW, hloc⟩ :=
     exists_isOpen_injOn_isLocalDiffeomorphOn_liftRightTranslation hι hz₀ hK hinj hcompl hF
   have : Nonempty (BalancedProduct K K.RightTranslation Z) := ⟨mk K (K.toRightTranslation 1) z₀⟩
-  set f := liftRightTranslation ι
   set Φ := hloc.partialDiffeomorphOfInjOn (isOpen_setOf_exists_mk_toRightTranslation hV) hinjW
-  have hΦ : ⇑Φ = f := hloc.coe_partialDiffeomorphOfInjOn _ hinjW
+  have hΦ : ⇑Φ = liftRightTranslation ι := hloc.coe_partialDiffeomorphOfInjOn _ hinjW
   have hsource : Φ.source = {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} :=
     hloc.partialDiffeomorphOfInjOn_source _ hinjW
   have htarget : Φ.target = {x | ∃ g : G, ∃ z ∈ V, x = g • ι z} := by
@@ -196,17 +169,12 @@ theorem exists_partialDiffeomorph_liftRightTranslation [CompleteSpace EM] [Prope
       exact ⟨g, z, hz, liftRightTranslation_mk ι g z⟩
     · rintro ⟨g, z, hz, rfl⟩
       exact ⟨_, ⟨g, z, hz, rfl⟩, liftRightTranslation_mk ι g z⟩
-  refine ⟨V, Φ, hV, hz₀V, hVinv, hΦ, hsource, htarget, fun g x hx ↦ ?_⟩
-  -- The inverse is equivariant: `g • Φ.symm x` lies in `G ×_K V` and maps to `g • x`.
-  have hsmul : ∀ y ∈ Φ.source, g • y ∈ Φ.source := by
-    rw [hsource]
-    rintro _ ⟨g', z, hz, rfl⟩
-    exact ⟨g * g', z, hz, smul_mk_toRightTranslation g g' z⟩
-  have hgx : g • x ∈ Φ.target := by
-    obtain ⟨g', z, hz, rfl⟩ := htarget ▸ hx
-    exact htarget ▸ ⟨g * g', z, hz, (mul_smul g g' (ι z)).symm⟩
-  refine Φ.injOn (Φ.map_target hgx) (hsmul _ (Φ.map_target hx)) ?_
-  rw [Φ.right_inv hgx, hΦ, show f (g • _) = g • f _ from liftRightTranslation_smul ι g _, ← hΦ]
-  exact congrArg (g • ·) (Φ.right_inv hx).symm
+  refine ⟨V, Φ, hV, hz₀V, hVinv, hΦ, hsource, htarget, fun g x hx ↦
+    (Φ.toPartialEquiv.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) ?_ hx).2⟩
+  -- The inverse is equivariant: `Φ` is, and `G ×_K V` is `G`-invariant.
+  rw [hsource]
+  rintro _ ⟨g', z, hz, rfl⟩
+  refine ⟨⟨g * g', z, hz, smul_mk_toRightTranslation g g' z⟩, ?_⟩
+  rw [hΦ, liftRightTranslation_smul]
 
 end TauCeti.BalancedProduct

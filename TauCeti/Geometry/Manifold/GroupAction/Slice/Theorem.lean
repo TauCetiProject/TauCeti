@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 
 /-!
@@ -49,6 +50,9 @@ diffeomorphism on all of `G ×_K Z`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one` and
   `TauCeti.BalancedProduct.isLocalDiffeomorph_liftRightTranslation`: the descended action map is a
   local diffeomorphism along the orbit of `[1, z]`, and everywhere when this holds for every `z`.
+* `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one`:
+  the descended action map is a local diffeomorphism along the whole orbit of `[1, z]` once it is
+  one at `[1, z]`.
 
 ## References
 
@@ -179,6 +183,31 @@ theorem isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one (hι : ContM
   isLocalDiffeomorphAt_liftRightTranslation hι
     (surjective_mfderiv_smul_slice_of_surjective_one (hι.mdifferentiableAt (by simp)) hsurj g)
     hdim
+
+omit [IsManifold IM ∞ M] in
+/-- **The descended action map is a local diffeomorphism along an orbit** once it is one at a
+point of it: if `[g, z] ↦ g • ι z` is a local diffeomorphism at `[1, z]`, it is one at `[g, z]`
+for every `g ∈ G`, since it intertwines the diffeomorphisms `g • ·` of `G ×_K Z` and of `M`. -/
+theorem isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one {z : Z}
+    (h : letI := rightTranslationChartedSpace K Z I IZ F
+      IsLocalDiffeomorphAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
+        (liftRightTranslation ι) (mk K (K.toRightTranslation 1) z)) (g : G) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    IsLocalDiffeomorphAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
+      (liftRightTranslation ι) (mk K (K.toRightTranslation g) z) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have := contMDiffSMul_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
+  set y := mk K (K.toRightTranslation g) z
+  -- `[g, z] ↦ g⁻¹ • [g, z] = [1, z]`, then the map, then `g • ·` on `M`.
+  have h₁ : (Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹) y =
+      mk K (K.toRightTranslation 1) z := by
+    simp [y, Diffeomorph.smul_apply]
+  have h₂ := ((Diffeomorph.smul I 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞ g⁻¹)
+    |>.isLocalDiffeomorph y).comp _ _ (h₁ ▸ h)
+  have h₃ := h₂.comp _ _ ((Diffeomorph.smul I IM ∞ g).isLocalDiffeomorph _)
+  convert h₃ using 1
+  funext y'
+  simp [Diffeomorph.smul_apply]
 
 /-- **The action map of a balanced product is a local diffeomorphism everywhere** when the
 differential of `(h, z) ↦ h • ι z` is onto at `(1, z)` for every `z ∈ Z` and
