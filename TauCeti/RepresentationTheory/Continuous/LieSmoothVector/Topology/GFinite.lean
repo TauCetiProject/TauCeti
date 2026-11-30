@@ -8,19 +8,15 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.JointContinuity
 public import TauCeti.RepresentationTheory.GFinite
-import TauCeti.Geometry.Lie.Representation
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
-# `G`-finite vectors are smooth and dense in the smooth topology
+# `G`-finite vectors are dense in the smooth topology
 
 Let `π` be a strongly continuous representation (every orbit `g ↦ π g v` is continuous) of a real
 Lie group `G` on a Banach space `V` over `ℝ` or `ℂ`. A `G`-finite vector `v`, one whose orbit spans
-a finite-dimensional subspace `W`, is smooth: the restriction of `π` to `W` is a continuous
-finite-dimensional representation
-(`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`), hence smooth by automatic
-smoothness (`ContRepresentation.contMDiff_apply`).
+a finite-dimensional subspace, is smooth (`Representation.IsGFinite.isLieSmoothVector`,
+`ContRepresentation.gFiniteSubmodule_le_lieSmoothVectors`).
 
 For a family `X` spanning the Lie algebra, the inclusion of `LieSmoothSpace I π X` into `V` is an
 injective intertwining map, so a smooth vector is `G`-finite for the action on the smooth vectors
@@ -31,8 +27,6 @@ are dense by `ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace`. 
 
 ## Main results
 
-* `ContRepresentation.isLieSmoothVector_of_isGFinite`,
-  `ContRepresentation.gFiniteSubmodule_le_lieSmoothVectors`: `G`-finite vectors are smooth.
 * `ContRepresentation.LieSmoothSpace.isGFinite_contRepresentation_iff`: `G`-finiteness in the
   smooth vectors agrees with `G`-finiteness in `V`.
 * `ContRepresentation.LieSmoothSpace.dense_gFiniteSubmodule`,
@@ -59,30 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
   {π : ContRepresentation 𝕜 G V}
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- **`G`-finite vectors are smooth.** For a strongly continuous representation of a real Lie
-group, a vector whose orbit spans a finite-dimensional subspace `W` is smooth: the restriction of
-`π` to `W` is a continuous finite-dimensional representation, hence smooth
-(`ContRepresentation.contMDiff`). -/
-theorem isLieSmoothVector_of_isGFinite (hπ : ∀ v, Continuous fun g ↦ π g v) {v : V}
-    (hv : π.toRepresentation.IsGFinite v) : IsLieSmoothVector I π v := by
-  obtain ⟨W, hW, hvW⟩ := (π.toRepresentation.isGFinite_iff_exists_subrepresentation v).1 hv
-  let σ := subrepresentation π W.toSubmodule W.contRepresentation_apply_mem_toSubmodule
-  have hσ : Continuous σ := continuous_subrepresentation_of_finiteDimensional hπ
-  have hs : ContMDiff I 𝓘(ℝ, W.toSubmodule) ∞ fun g ↦ σ g ⟨v, hvW⟩ :=
-    (σ.contMDiff_apply hσ).comp (contMDiff_id.prodMk contMDiff_const)
-  refine (isLieSmoothVector_iff I π).2
-    (((W.toSubmodule.subtypeL.restrictScalars ℝ).contMDiff.comp hs).congr fun g ↦ ?_)
-  simp [σ]
-
-/-- The `G`-finite vectors of a strongly continuous representation of a real Lie group are
-smooth. -/
-theorem gFiniteSubmodule_le_lieSmoothVectors (hπ : ∀ v, Continuous fun g ↦ π g v) :
-    π.toRepresentation.gFiniteSubmodule ≤ lieSmoothVectors I π := fun _ hv ↦
-  (mem_lieSmoothVectors I π).2
-    (isLieSmoothVector_of_isGFinite hπ ((Representation.mem_gFiniteSubmodule _).1 hv))
 
 namespace LieSmoothSpace
 
