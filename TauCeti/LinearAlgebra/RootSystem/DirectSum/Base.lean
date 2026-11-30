@@ -311,26 +311,27 @@ theorem Base.support_internalDirectSum [Fintype κ] {hEi : iSupIndep E} {hEt : �
   ext ⟨c, i⟩
   simp
 
+open Classical in
 /-- The canonical equivalence between the support of `Base.internalDirectSum hEi hEt b` and the
 disjoint union of the summands' supports. -/
 noncomputable def Base.supportInternalDirectSumEquiv
     (hEi : iSupIndep E) (hEt : ⨆ c, E c = ⊤) (b : ∀ c, (P c).Base) :
     (Base.internalDirectSum hEi hEt b).support ≃ Σ c, (b c).support :=
   let _ : Fintype κ := Fintype.ofFinite κ
-  let _ : DecidableEq κ := Classical.decEq κ
-  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
-  ((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm.trans
-    (Base.supportPiEquiv b)
+  (Finset.equivOfEq (by ext ⟨c, i⟩; simp)).trans
+    (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm.trans
+      (Base.supportPiEquiv b))
 
 @[simp]
 theorem Base.coe_supportInternalDirectSumEquiv_symm
     (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
     ((Base.supportInternalDirectSumEquiv hEi hEt b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ := by
+  classical
   let _ : Fintype κ := Fintype.ofFinite κ
-  let _ : DecidableEq κ := Classical.decEq κ
   dsimp only [Base.supportInternalDirectSumEquiv]
-  erw [_root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm, Base.supportMapEquiv_apply_coe]
-  rw [Base.coe_supportPiEquiv_symm, piEquivInternalDirectSum_indexEquiv]
+  rw [_root_.Equiv.symm_trans_apply, _root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm,
+    Finset.equivOfEq_symm_apply_coe, Base.supportMapEquiv_apply_coe,
+    Base.coe_supportPiEquiv_symm, piEquivInternalDirectSum_indexEquiv]
 
 @[simp]
 theorem Base.supportInternalDirectSumEquiv_apply
