@@ -54,29 +54,25 @@ lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G
 
 /-- The associator of three identity functors in `Cat` is the identity. -/
 @[simp]
-lemma associator_id_hom (C : Type w) [Category.{v} C] :
-    (α_ (𝟙 (Cat.of C)) (𝟙 (Cat.of C)) (𝟙 (Cat.of C))).hom = 𝟙 _ := by
+lemma associator_id_hom (C : Cat.{v, w}) : (α_ (𝟙 C) (𝟙 C) (𝟙 C)).hom = 𝟙 _ := by
   ext X
   simp
 
 /-- The inverse associator of three identity functors in `Cat` is the identity. -/
 @[simp]
-lemma associator_id_inv (C : Type w) [Category.{v} C] :
-    (α_ (𝟙 (Cat.of C)) (𝟙 (Cat.of C)) (𝟙 (Cat.of C))).inv = 𝟙 _ := by
+lemma associator_id_inv (C : Cat.{v, w}) : (α_ (𝟙 C) (𝟙 C) (𝟙 C)).inv = 𝟙 _ := by
   ext X
   simp
 
 /-- The right unitor of the identity functor in `Cat` is the identity. -/
 @[simp]
-lemma rightUnitor_id_hom (C : Type w) [Category.{v} C] :
-    (ρ_ (𝟙 (Cat.of C))).hom = 𝟙 _ := by
+lemma rightUnitor_id_hom (C : Cat.{v, w}) : (ρ_ (𝟙 C)).hom = 𝟙 _ := by
   ext X
   simp
 
 /-- The inverse right unitor of the identity functor in `Cat` is the identity. -/
 @[simp]
-lemma rightUnitor_id_inv (C : Type w) [Category.{v} C] :
-    (ρ_ (𝟙 (Cat.of C))).inv = 𝟙 _ := by
+lemma rightUnitor_id_inv (C : Cat.{v, w}) : (ρ_ (𝟙 C)).inv = 𝟙 _ := by
   ext X
   simp
 
