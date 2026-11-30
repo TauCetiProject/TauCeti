@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Reduction
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
 public import TauCeti.Topology.Algebra.Valued.Integer
@@ -168,13 +167,13 @@ private theorem restrictedIntegerHom_bijective :
   refine ⟨fun f g h ↦ Subtype.ext <| MvPowerSeries.ext fun t ↦ Subtype.ext ?_, fun f ↦ ?_⟩
   · simpa [restrictedIntegerHom] using
       congrArg (fun g : T° ↦ coeff t ((g : T) : MvPowerSeries σ K)) h
-  · let g := MvPowerSeries.subringLift 𝒪[K] ((f : T) : MvPowerSeries σ K) (coeff_mem_integer f)
+  · let g := ((f : T) : MvPowerSeries σ K).toSubring 𝒪[K] (coeff_mem_integer f)
     have hg : IsRestricted (fun _ : σ ↦ 1) g := by
       have hf : IsRestricted (fun _ : σ ↦ 1) ((f : T) : MvPowerSeries σ K) := (f : T).property
       simpa [IsRestricted, g] using hf
     refine ⟨⟨g, hg⟩, Subtype.ext <| Subtype.ext ?_⟩
     rw [restrictedIntegerHom, RingHom.codRestrict_apply, coe_restrictedMap,
-      MvPowerSeries.map_subtype_subringLift]
+      MvPowerSeries.map_toSubring]
 
 /-- **The Gauss unit ball as restricted series over the integers.** Including coefficients
 identifies unit-radius restricted series over `𝒪[K]` with the series in `K⟨X⟩` of Gauss norm at
