@@ -33,11 +33,10 @@ theorem exists_sum_zetaZeroMult_le_of_abs_im_sub_le :
   refine ⟨|C| + 1, by positivity, fun t s hs ↦ ?_⟩
   let c : ℂ := 2 + t * I
   let A := riemannZetaZerosClosedBall c 4
+  have hc : c.im = t := by simp [c]
   have hsum := hC c (by simp [c])
-  rw [finsum_subtype_eq_finsum_cond (f := fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ))]
-    at hsum
-  rw [finsum_cond_eq_sum_of_cond_iff (t := A) (fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ))
-    (fun {_} _ ↦ mem_riemannZetaZerosClosedBall.symm)] at hsum
+  rw [finsum_subtype_riemannZeta_eq_sum c 4
+    (fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)), hc] at hsum
   have hsub : s.filter (fun z ↦ zetaZeroMult z ≠ 0) ⊆ A := by
     intro z hz
     obtain ⟨hz, hm⟩ := Finset.mem_filter.mp hz
@@ -54,9 +53,7 @@ theorem exists_sum_zetaZeroMult_le_of_abs_im_sub_le :
         (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity)
       have hre := re_mem_Ioo_of_zetaZeroMult_ne_zero (Finset.mem_filter.mp hz).2
       exact_mod_cast zetaZeroMult_eq_analyticOrderNatAt_riemannZeta (Gammaℝ_ne_zero_of_re_pos hre.1)
-    _ ≤ C * Real.log (|t| + 2) := by
-      have hc : c.im = t := by simp [c]
-      rwa [hc] at hsum
+    _ ≤ C * Real.log (|t| + 2) := hsum
     _ ≤ (|C| + 1) * Real.log (|t| + 2) :=
       mul_le_mul_of_nonneg_right (by linarith [le_abs_self C])
         (Real.log_nonneg (by linarith [abs_nonneg t]))
@@ -87,7 +84,7 @@ theorem exists_sum_zetaZeroMult_le_of_abs_im_mem_Ioc :
 
 /-- Moving the symmetric inclusive cutoff from `T` to `H ∈ [T,T+1]` changes the Perron zero sum
 by at most `C x log(T+2) / T`. Neither endpoint needs to avoid the zero ordinates. -/
-theorem exists_norm_zetaZeroSum_sub_le_of_height :
+theorem exists_norm_finsum_zetaZeroMult_mul_cpow_div_sub_le :
     ∃ C > (0 : ℝ), ∀ {x T H : ℝ}, 1 ≤ x → 0 < T → T ≤ H → H ≤ T + 1 →
       ‖(∑ᶠ z ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-H) H, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) -
        (∑ᶠ z ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-T) T, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z))‖ ≤

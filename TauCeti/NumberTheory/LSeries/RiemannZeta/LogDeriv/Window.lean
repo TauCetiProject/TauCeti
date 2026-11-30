@@ -80,7 +80,7 @@ theorem mem_riemannZetaZerosClosedBall {c z : ℂ} {R : ℝ} :
 
 /-- A sum over the zeros of `ζ` in a closed disc, as a `finsum` over a subtype, is the `Finset`
 sum over `riemannZetaZerosClosedBall`. -/
-private theorem finsum_subtype_riemannZeta_eq_sum {M : Type*} [AddCommMonoid M] (c : ℂ) (R : ℝ)
+theorem finsum_subtype_riemannZeta_eq_sum {M : Type*} [AddCommMonoid M] (c : ℂ) (R : ℝ)
     (f : ℂ → M) :
     ∑ᶠ ρ : {z : ℂ // ‖z - c‖ ≤ R ∧ riemannZeta z = 0}, f ρ =
       ∑ z ∈ riemannZetaZerosClosedBall c R, f z := by
