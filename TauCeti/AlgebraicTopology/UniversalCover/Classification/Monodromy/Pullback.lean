@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
 
 Pulling a connected cover back along a homeomorphism `h : X ≃ₜ Y` with `h x = y` precomposes its
 numbered monodromy with the induced isomorphism `π₁(X, x) ≃* π₁(Y, y)`
-(`TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_pullback`), so on conjugacy
+(`TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_pullback`), so on conjugacy
 classes the monodromy class of the pullback is the pullback of the monodromy class
 (`TauCeti.ConnectedCoverClass.monodromyClass_pullback`).
 
@@ -27,8 +27,6 @@ of the equivariance of monodromy for mapping classes.
 
 ## Main declarations
 
-* `TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_pullback`: the numbered monodromy of
-  a pullback.
 * `TauCeti.ConnectedCoverClass.monodromyClass_pullback`: the monodromy class of a pullback.
 * `TauCeti.ConnectedCoverClass.monodromyClass_pullbackSelf`: the monodromy class of the pullback
   along a self-homeomorphism, at the original basepoint.
@@ -48,18 +46,6 @@ namespace TauCeti
 universe u
 
 variable {X Y : TopCat.{u}} (h : X ≃ₜ Y) {x : X} {y : Y} (hx : h x = y) {n : ℕ}
-
-/-- The numbered monodromy of a pullback is the numbered monodromy precomposed with the induced
-isomorphism of fundamental groups
-(`TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_pullback`). -/
-@[simp]
-theorem ConnectedFiberNumberedCover.monodromyRepresentation_pullback
-    (c : ConnectedFiberNumberedCover y n) :
-    (c.pullback h hx).monodromyRepresentation =
-      c.monodromyRepresentation.comp
-        (FundamentalGroup.homeomorphMulEquivOfEq h hx).toMonoidHom := by
-  rw [monodromyRepresentation_def, monodromyRepresentation_def,
-    permCongrHom_comp_monodromyPerm_pullback]
 
 namespace ConnectedCoverClass
 

@@ -38,7 +38,7 @@ Surjectivity is the realisation of every connected triple by a cover: since `π�
 `periph0` and `periph1`, every triple is the triple of a representation of `π₁(U, b)`
 (`TauCeti.ThricePuncturedSphere.permutationTriple_surjective`), transitive when the triple is
 connected, and every such representation is the numbered monodromy of a cover
-(`TauCeti.ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq`). The other two
+(`TauCeti.ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq`). The other two
 levels follow by equivariance for relabeling, since forgetting the numbering, or keeping only one
 labelled point, is passing to the relabeling orbits on both sides.
 
@@ -165,11 +165,12 @@ theorem triple_surjective :
   obtain ⟨ρ, rfl⟩ := permutationTriple_surjective t
   obtain ⟨hn, hρ⟩ := (isConnected_permutationTriple_iff ρ).1 ht
   -- and that representation is the numbered monodromy of a cover.
-  obtain ⟨c, hc⟩ := ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq
+  obtain ⟨c, hc⟩ := ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq
     (X := TopCat.of ThricePuncturedSphere) ρ hn hρ
   refine ⟨mk c, Subtype.ext ?_⟩
   rw [triple_mk, ConnectedFiberNumberedCover.coe_connectedTriple,
-    IsCoveringMap.monodromyTriple_def, hc]
+    IsCoveringMap.monodromyTriple_def, ← ConnectedFiberNumberedCover.monodromyRepresentation_def,
+    hc]
 
 /-- The triple of a class of numbered covers of `ℂ ∖ {0, 1}` is a bijection onto connected
 triples. -/

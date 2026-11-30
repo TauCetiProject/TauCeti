@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.FundamentalGroupAction
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Transport
 import Mathlib.Algebra.Group.Action.TransferInstance
--- The realisation proof uses the defining equation of `Equiv.permutationRepresentation`.
+-- `monodromyRepresentation_def` unfolds `Equiv.permutationRepresentation`.
 import all TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.Connected.Basic
@@ -109,20 +109,18 @@ Relabelling the fibre conjugates the induced permutations.
   `TauCeti.ConnectedCover.ne_zero`: over a preconnected base the degree is positive.
 * `TauCeti.ConnectedFiberNumberedCover.basepointChange`, `TauCeti.ConnectedCover.basepointChange`,
   `TauCeti.ConnectedCoverClass.basepointChange`: moving the basepoint, with
-  `TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_basepointChange` computing
+  `TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange` computing
   the numbered monodromy of the moved cover.
 * `TauCeti.connectedFiberNumberedCoverIso_iff_permCongrHom_comp_monodromyPerm_eq`: two numbered
   covers are isomorphic exactly when their numbered monodromy representations agree.
-* `TauCeti.ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq`: over a
+* `TauCeti.ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq`: over a
   semilocally simply connected base, every transitive representation on `Fin n` is the numbered
   monodromy of some numbered cover.
 * `TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation` and
   `TauCeti.ConnectedFiberNumberedCoverClass.monodromyRepresentation`: the numbered monodromy of a
   numbered cover and of its class, conjugated by relabelling (`monodromyRepresentation_smul`),
-  pretransitive (`isPretransitive_range_monodromyRepresentation`), injective on classes
-  (`TauCeti.ConnectedFiberNumberedCoverClass.monodromyRepresentation_injective`) and realising
-  every transitive representation of positive degree
-  (`TauCeti.ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq`).
+  pretransitive (`isPretransitive_range_monodromyRepresentation`) and injective on classes
+  (`TauCeti.ConnectedFiberNumberedCoverClass.monodromyRepresentation_injective`).
 * `TauCeti.ConnectedFiberNumberedCover.deckPerm`: the permutation of the labels induced by a deck
   transformation, with `deckPerm_injective` and `deckPerm_smul`.
 * `TauCeti.ConnectedFiberNumberedCover.range_deckPerm`: the induced permutations are exactly those
@@ -791,6 +789,65 @@ theorem ConnectedPointedCoverClass.forgetPoint_surjective (hn : n ≠ 0) :
   rintro ⟨c⟩
   exact ⟨mk (c.numbering.markLabel ⟨0, Nat.pos_of_ne_zero hn⟩), rfl⟩
 
+/-! ### The numbered monodromy representation -/
+
+namespace ConnectedFiberNumberedCover
+
+/-- The monodromy representation `π₁(X, x) →* Equiv.Perm (Fin n)` of a numbered cover, read
+through its numbering: a loop sends the label `i` to the label of the monodromy image of the point
+labelled `i`. This is the permutation representation of the monodromy action on the fibre. -/
+noncomputable def monodromyRepresentation (c : ConnectedFiberNumberedCover x n) :
+    FundamentalGroup X x →* Perm (Fin n) :=
+  letI := c.cover.isCoveringMap_proj.fundamentalGroupMulAction x
+  c.ν.permutationRepresentation
+
+/-- The numbered monodromy is the monodromy permutation transported along the numbering; this is
+the form used by the classification theorems of this file. -/
+theorem monodromyRepresentation_def (c : ConnectedFiberNumberedCover x n) :
+    c.monodromyRepresentation =
+      c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) := by
+  unfold monodromyRepresentation
+  rfl
+
+/-- A loop `g` sends the label `i` to the label of the monodromy image of the point labelled `i`. -/
+@[simp]
+theorem monodromyRepresentation_apply (c : ConnectedFiberNumberedCover x n)
+    (g : FundamentalGroup X x) (i : Fin n) :
+    c.monodromyRepresentation g i =
+      c.ν (c.cover.isCoveringMap_proj.monodromyPerm x g (c.ν.symm i)) :=
+  letI := c.cover.isCoveringMap_proj.fundamentalGroupMulAction x
+  c.ν.permutationRepresentation_apply g i
+
+/-- Relabelling the fibre by `τ` conjugates the numbered monodromy by `τ`. -/
+@[simp]
+theorem monodromyRepresentation_smul (τ : Perm (Fin n)) (c : ConnectedFiberNumberedCover x n) :
+    (τ • c).monodromyRepresentation =
+      (MulAut.conj τ).toMonoidHom.comp c.monodromyRepresentation := by
+  rw [monodromyRepresentation_def, monodromyRepresentation_def, smul_ν, ← permCongrHom_trans,
+    ← conj_eq_permCongrHom]
+  simp only [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_trans, MonoidHom.comp_assoc]
+
+/-- The numbered monodromy of a cover with path-connected total space is pretransitive, hence
+transitive on `Fin n` whenever the fibre is nonempty. -/
+theorem isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
+    (c : ConnectedFiberNumberedCover x n) [PathConnectedSpace (c.cover : TopCat)] :
+    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) :=
+  letI := c.cover.isCoveringMap_proj.fundamentalGroupMulAction x
+  (c.ν.isPretransitive_range_permutationRepresentation_iff).2
+    (c.cover.isCoveringMap_proj.monodromy_isPretransitive x)
+
+/-- Over a locally path-connected base, the numbered monodromy of a connected cover is
+pretransitive, hence transitive on `Fin n` whenever the fibre is nonempty. -/
+theorem isPretransitive_range_monodromyRepresentation [LocallyPathConnectedSpace X]
+    (c : ConnectedFiberNumberedCover x n) :
+    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) := by
+  let _ : LocallyPathConnectedSpace (c.cover : TopCat) :=
+    c.cover.isCoveringMap_proj.isLocalHomeomorph.locallyPathConnectedSpace
+  let _ : PathConnectedSpace (c.cover : TopCat) := PathConnectedSpace.of_locallyPathConnectedSpace
+  exact c.isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
+
+end ConnectedFiberNumberedCover
+
 /-! ### Moving the basepoint -/
 
 section BasepointChange
@@ -825,11 +882,12 @@ theorem basepointChange_ν :
 monodromy representation of `π₁(X, x₁)` of the moved cover is that of `π₁(X, x₀)` precomposed with
 the basepoint-change isomorphism `π₁(X, x₁) ≃* π₁(X, x₀)`, which sends the class of a loop `g` at
 `x₁` to the class of `γ ⬝ g ⬝ γ⁻¹`. -/
-theorem permCongrHom_comp_monodromyPerm_basepointChange :
-    (c.basepointChange γ).ν.permCongrHom.toMonoidHom.comp
-        ((c.basepointChange γ).cover.isCoveringMap_proj.monodromyPerm x₁) =
-      (c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x₀)).comp
+@[simp]
+theorem monodromyRepresentation_basepointChange :
+    (c.basepointChange γ).monodromyRepresentation =
+      c.monodromyRepresentation.comp
         (FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm.toMonoidHom := by
+  rw [monodromyRepresentation_def, monodromyRepresentation_def]
   have hp := c.cover.isCoveringMap_proj
   -- transporting back along `γ` is the monodromy along the reversed path
   have hback (e : ⇑c.cover.proj ⁻¹' {x₁}) :
@@ -958,12 +1016,11 @@ locally path-connected, semilocally simply connected base, a homomorphism
 `ρ : π₁(X, x) →* Equiv.Perm (Fin n)` whose image acts transitively on the nonempty set `Fin n` is
 the monodromy representation, read through the numbering, of some connected cover with numbered
 fibre. -/
-theorem ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq
+theorem ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq
     [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X]
     (ρ : FundamentalGroup X x →* Perm (Fin n)) (hn : n ≠ 0)
     (hρ : MulAction.IsPretransitive ρ.range (Fin n)) :
-    ∃ c : ConnectedFiberNumberedCover x n,
-      c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) = ρ := by
+    ∃ c : ConnectedFiberNumberedCover x n, c.monodromyRepresentation = ρ := by
   -- `π₁(X, x)` acts on `Fin n` through `ρ`, transitively because the image of `ρ` does.
   let _ : MulAction (FundamentalGroup X x) (Fin n) := MulAction.compHom _ ρ.rangeRestrict
   have := MulAction.isPretransitive_compHom (G := Fin n) ρ.rangeRestrict_surjective
@@ -979,96 +1036,12 @@ theorem ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq
   let ν : ⇑c.proj ⁻¹' {x} ≃ Fin n :=
     ((Action.forget _ _).mapIso e).toEquiv.trans Equiv.ulift
   let _ := c.isCoveringMap_proj.fundamentalGroupMulAction x
-  refine ⟨⟨c, ν⟩, ?_⟩
-  rw [← c.isCoveringMap_proj.toPermHom_eq_monodromyPerm,
-    ← Equiv.permutationRepresentation.eq_def]
-  refine Equiv.permutationRepresentation_eq_of_map_smul ν (ρ := ρ) fun γ a => ?_
+  refine ⟨⟨c, ν⟩, Equiv.permutationRepresentation_eq_of_map_smul ν (ρ := ρ) fun γ a => ?_⟩
   -- Spell out both actions: their carriers are hidden under the functor and `A.V`, so
   -- rewriting the composition in `e.hom.comm` cannot identify the underlying types.
   have he : e.hom.hom (c.isCoveringMap_proj.monodromy γ.toPath a) = ULift.up (ρ γ (ν a)) :=
     ConcreteCategory.congr_hom (e.hom.comm γ) a
   exact congrArg ULift.down he
-
-/-! ### The numbered monodromy representation -/
-
-namespace ConnectedFiberNumberedCover
-
-/-- The monodromy representation `π₁(X, x) →* Equiv.Perm (Fin n)` of a numbered cover, read
-through its numbering: a loop sends the label `i` to the label of the monodromy image of the point
-labelled `i`. -/
-noncomputable def monodromyRepresentation (c : ConnectedFiberNumberedCover x n) :
-    FundamentalGroup X x →* Perm (Fin n) :=
-  c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x)
-
-/-- The numbered monodromy is the monodromy permutation transported along the numbering; this is
-the form used by the classification and realisation theorems of this file. -/
-theorem monodromyRepresentation_def (c : ConnectedFiberNumberedCover x n) :
-    c.monodromyRepresentation =
-      c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) := by
-  unfold monodromyRepresentation
-  rfl
-
-/-- A loop `g` sends the label `i` to the label of the monodromy image of the point labelled `i`. -/
-@[simp]
-theorem monodromyRepresentation_apply (c : ConnectedFiberNumberedCover x n)
-    (g : FundamentalGroup X x) (i : Fin n) :
-    c.monodromyRepresentation g i =
-      c.ν (c.cover.isCoveringMap_proj.monodromyPerm x g (c.ν.symm i)) := by
-  rw [monodromyRepresentation_def]
-  rfl
-
-/-- Relabelling the fibre by `τ` conjugates the numbered monodromy by `τ`. -/
-@[simp]
-theorem monodromyRepresentation_smul (τ : Perm (Fin n)) (c : ConnectedFiberNumberedCover x n) :
-    (τ • c).monodromyRepresentation =
-      (MulAut.conj τ).toMonoidHom.comp c.monodromyRepresentation := by
-  rw [monodromyRepresentation_def, monodromyRepresentation_def, smul_ν, ← permCongrHom_trans,
-    ← conj_eq_permCongrHom]
-  simp only [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_trans, MonoidHom.comp_assoc]
-
-/-- The numbered monodromy of a cover with path-connected total space is pretransitive, hence
-transitive on `Fin n` whenever the fibre is nonempty. -/
-theorem isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
-    (c : ConnectedFiberNumberedCover x n) [PathConnectedSpace (c.cover : TopCat)] :
-    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) := by
-  rw [monodromyRepresentation_def, MonoidHom.range_comp,
-    Equiv.isPretransitive_map_permCongrHom_iff,
-    ← c.cover.isCoveringMap_proj.toPermHom_eq_monodromyPerm,
-    MulAction.isPretransitive_range_toPermHom_iff]
-  exact c.cover.isCoveringMap_proj.monodromy_isPretransitive x
-
-/-- Over a locally path-connected base, the numbered monodromy of a connected cover is
-pretransitive, hence transitive on `Fin n` whenever the fibre is nonempty. -/
-theorem isPretransitive_range_monodromyRepresentation [LocallyPathConnectedSpace X]
-    (c : ConnectedFiberNumberedCover x n) :
-    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) := by
-  let _ : LocallyPathConnectedSpace (c.cover : TopCat) :=
-    c.cover.isCoveringMap_proj.isLocalHomeomorph.locallyPathConnectedSpace
-  let _ : PathConnectedSpace (c.cover : TopCat) := PathConnectedSpace.of_locallyPathConnectedSpace
-  exact c.isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
-
-/-- Moving the basepoint along `γ` precomposes the numbered monodromy with the basepoint-change
-isomorphism `π₁(X, x₁) ≃* π₁(X, x₀)`
-(`TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_basepointChange`). -/
-theorem monodromyRepresentation_basepointChange {x₀ x₁ : X}
-    (c : ConnectedFiberNumberedCover x₀ n) (γ : Path x₀ x₁) :
-    (c.basepointChange γ).monodromyRepresentation =
-      c.monodromyRepresentation.comp
-        (FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm.toMonoidHom := by
-  rw [monodromyRepresentation_def, monodromyRepresentation_def,
-    permCongrHom_comp_monodromyPerm_basepointChange]
-
-/-- Over a locally path-connected, semilocally simply connected base, every transitive
-representation on a nonempty `Fin n` is the numbered monodromy of a numbered cover
-(`TauCeti.ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq`). -/
-theorem exists_monodromyRepresentation_eq [LocallyPathConnectedSpace X]
-    [SemilocallySimplyConnectedSpace X] (ρ : FundamentalGroup X x →* Perm (Fin n)) (hn : n ≠ 0)
-    (hρ : MulAction.IsPretransitive ρ.range (Fin n)) :
-    ∃ c : ConnectedFiberNumberedCover x n, c.monodromyRepresentation = ρ := by
-  obtain ⟨c, hc⟩ := exists_permCongrHom_comp_monodromyPerm_eq ρ hn hρ
-  exact ⟨c, (monodromyRepresentation_def c).trans hc⟩
-
-end ConnectedFiberNumberedCover
 
 namespace ConnectedFiberNumberedCoverClass
 
