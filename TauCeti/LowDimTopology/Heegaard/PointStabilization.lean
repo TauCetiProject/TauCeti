@@ -110,43 +110,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 open Finset
 
-/-! ### The components of `Σ - β` -/
-
-section BetaComponent
-
-/-- The domain of a component of `Σ - β`, a component of `Σ - α` of the exchanged diagram, has no
-`α`-boundary. -/
-@[simp]
-theorem alphaBoundary_swap_alphaComponentDomain (r₀ : Region) :
-    H.alphaBoundary (H.swap.alphaComponentDomain r₀) = 0 := by
-  rw [← betaBoundary_swap H]
-  exact H.swap.betaBoundary_alphaComponentDomain r₀
-
-/-- The `β`-boundary of the domain of a component of `Σ - β` is a combination of whole
-`β`-curves. -/
-@[simp]
-theorem betaArcBoundary_betaBoundary_swap_alphaComponentDomain (r₀ : Region) :
-    H.betaArcBoundary (H.betaBoundary (H.swap.alphaComponentDomain r₀)) = 0 := by
-  rw [← alphaArcBoundary_swap H, ← alphaBoundary_swap H]
-  exact H.swap.alphaArcBoundary_alphaBoundary_alphaComponentDomain r₀
-
-/-- The two sides of an `α`-arc lie in the same component of `Σ - β`. -/
-theorem sameAlphaComponent_swap_alphaLeft_alphaRight (p : Point) :
-    H.swap.SameAlphaComponent (H.alphaLeft p) (H.alphaRight p) := by
-  simpa using H.swap.sameAlphaComponent_betaLeft_betaRight p
-
-variable [Fintype Point] [DecidableEq Region] [Fintype Region]
-
-/-- **The Maslov index of a component of `Σ - β`.** At any two generators, the domain of the
-component of `Σ - β` containing `r₀` has Maslov index `χ(C) + k(C)`, the Euler characteristic of
-the component `C` of `Σ` cut along the `β`-curves plus its number of boundary circles. -/
-theorem maslovIndex_swap_alphaComponentDomain (χ : Region → ℤ) (x y : H.Generator) (r₀ : Region) :
-    H.maslovIndex χ x y (H.swap.alphaComponentDomain r₀) =
-      H.swap.alphaComponentEuler χ r₀ + H.swap.alphaComponentBoundaryCount r₀ := by
-  rw [← maslovIndex_swap, maslovIndex_alphaComponentDomain]
-
-end BetaComponent
-
 /-! ### The point-stabilization domains -/
 
 /-- The **point-stabilization domain** `P(z) = A(z) - B(z)` of the basepoint `z`: the domain of
@@ -223,13 +186,13 @@ theorem sum_pointStabilizationDomain
     hαcover, hB, sub_self]
 
 /-- **The point-stabilization domains satisfy no other relation** on a connected surface. Let
-distinct basepoints lie in distinct components of `Σ - α`, and let any two regions be joined by a
-chain of regions, consecutive ones on the two sides of an `α`- or a `β`-arc. If
+distinct basepoints lie in distinct components of `Σ - α`, and let the surface be connected: any
+two regions are joined by a chain of regions, consecutive ones on the two sides of an `α`- or a
+`β`-arc. If
 `∑ᵢ cᵢ P(zᵢ) = 0`, then all `cᵢ` are equal. -/
 theorem eq_of_sum_smul_pointStabilizationDomain_eq_zero
     (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (hconn : ∀ r r', Relation.EqvGen (fun a b => (∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) ∨
-      ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r')
+    (hconn : H.IsSurfaceConnected)
     {c : Basepoint → ℤ} (hc : ∑ z, c z • H.pointStabilizationDomain z = 0) (z z' : Basepoint) :
     c z = c z' := by
   -- The function `f = ∑ᵢ cᵢ A(zᵢ)` is also `∑ᵢ cᵢ B(zᵢ)`.
@@ -249,9 +212,7 @@ theorem eq_of_sum_smul_pointStabilizationDomain_eq_zero
       rw [alphaComponentDomain_eq_of_sameAlphaComponent
         (H.sameAlphaComponent_swap_alphaLeft_alphaRight p)]
   have hconst : f (H.basepoint z) = f (H.basepoint z') :=
-    Relation.eqvGen_le (r' := InvImage Eq f)
-      (by rintro a b (⟨p, rfl, rfl⟩ | ⟨p, rfl, rfl⟩); exacts [hαarc p, hβarc p]) _ _
-      (hconn (H.basepoint z) (H.basepoint z'))
+    (isSurfaceConnected_iff.mp hconn (H.basepoint z) (H.basepoint z')).apply_eq hαarc hβarc
   -- Its value at the basepoint `zᵢ` is `cᵢ`.
   rwa [hf_def, sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hα c (.refl _),
     sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hα c (.refl _)] at hconst
@@ -263,8 +224,7 @@ theorem sum_smul_pointStabilizationDomain_eq_zero_iff
     (hβ : ∀ z z', H.swap.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hαcover : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z))
     (hβcover : ∀ r, ∃ z, H.swap.SameAlphaComponent r (H.basepoint z))
-    (hconn : ∀ r r', Relation.EqvGen (fun a b => (∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) ∨
-      ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r')
+    (hconn : H.IsSurfaceConnected)
     {c : Basepoint → ℤ} :
     ∑ z, c z • H.pointStabilizationDomain z = 0 ↔ ∀ z z', c z = c z' := by
   refine ⟨eq_of_sum_smul_pointStabilizationDomain_eq_zero hα hconn, fun h => ?_⟩
@@ -280,8 +240,7 @@ balanced diagram with `b` basepoints they span a free subgroup of rank `b - 1` o
 domains. -/
 theorem linearIndependent_pointStabilizationDomain [Finite Basepoint]
     (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (hconn : ∀ r r', Relation.EqvGen (fun a b => (∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) ∨
-      ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r')
+    (hconn : H.IsSurfaceConnected)
     (z₀ : Basepoint) :
     LinearIndependent ℤ fun z : {z // z ≠ z₀} => H.pointStabilizationDomain z := by
   classical
@@ -379,23 +338,11 @@ theorem pointStabilizationDomain_addBasepoint_inr :
     (H.addBasepoint r₀).pointStabilizationDomain (Sum.inr ()) =
       (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1) : Region ⊕ Fin 3 → ℤ) := by
   classical
-  have hA (r : Region ⊕ Fin 3) : (H.addBasepoint r₀).alphaComponentDomain (Sum.inr 2) r =
-      if r = Sum.inr 0 ∨ r = Sum.inr 2 then 1 else 0 := by
-    split_ifs with h
-    · exact alphaComponentDomain_of_sameAlphaComponent
-        ((H.sameAlphaComponent_addBasepoint_lens_iff r₀).mpr h)
-    · exact alphaComponentDomain_of_not_sameAlphaComponent
-        (mt (H.sameAlphaComponent_addBasepoint_lens_iff r₀).mp h)
-  have hB (r : Region ⊕ Fin 3) : (H.addBasepoint r₀).swap.alphaComponentDomain (Sum.inr 2) r =
-      if r = Sum.inr 1 ∨ r = Sum.inr 2 then 1 else 0 := by
-    split_ifs with h
-    · exact alphaComponentDomain_of_sameAlphaComponent
-        ((H.sameAlphaComponent_swap_addBasepoint_lens_iff r₀).mpr h)
-    · exact alphaComponentDomain_of_not_sameAlphaComponent
-        (mt (H.sameAlphaComponent_swap_addBasepoint_lens_iff r₀).mp h)
   ext (r | k)
-  · simp [pointStabilizationDomain_def, hA, hB]
-  · fin_cases k <;> simp [pointStabilizationDomain_def, hA, hB]
+  · simp [pointStabilizationDomain_def, alphaComponentDomain_apply,
+      sameAlphaComponent_addBasepoint_lens_iff, sameAlphaComponent_swap_addBasepoint_lens_iff]
+  · fin_cases k <;> simp [pointStabilizationDomain_def, alphaComponentDomain_apply,
+      sameAlphaComponent_addBasepoint_lens_iff, sameAlphaComponent_swap_addBasepoint_lens_iff]
 
 end AddBasepoint
 
