@@ -129,8 +129,7 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
     by_cases hz : z = 0
     · simp [hz, ha, MulChar.map_zero]
     · rw [Module.finrank_fin_fun] at hz_fix
-      have hz_pow : z ^ n = 1 :=
-        TauCeti.pow_sub_one_eq_one_of_pow_eq_self (card_pow_ne_zero _) hz hz_fix
+      have hz_pow : z ^ n = 1 := TauCeti.pow_sub_one_eq_one_of_pow_eq_self hz hz_fix
       rw [T.thetaChar_pow_left hn hx_pow hz_pow, map_pow]
   · rfl
 

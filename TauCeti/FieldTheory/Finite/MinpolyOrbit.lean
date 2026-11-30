@@ -166,8 +166,7 @@ include hP hx
 /-- A nonzero root `x` of `P` is a `(q ^ deg P - 1)`-th root of unity. -/
 theorem pow_card_pow_sub_one_eq_one (hx0 : x ≠ 0) :
     x ^ (Fintype.card k ^ P.natDegree - 1) = 1 :=
-  pow_sub_one_eq_one_of_pow_eq_self (pow_ne_zero _ Fintype.card_ne_zero) hx0
-    ((pow_card_pow_eq_self_iff hP hx).2 dvd_rfl)
+  pow_sub_one_eq_one_of_pow_eq_self hx0 ((pow_card_pow_eq_self_iff hP hx).2 dvd_rfl)
 
 /-- The roots of `P` in `K`, with multiplicity, are `x ^ q ^ i` for `i < deg P`. -/
 theorem aroots_eq_map_pow_card_pow :
