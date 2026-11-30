@@ -182,10 +182,8 @@ theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
 @[simp, norm_cast]
 theorem ofReal_ordinaryHypergeometric (a b c z : ℝ) :
     ((₂F₁ a b c z : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (z : ℂ) := by
-  simp only [ordinaryHypergeometric_eq_ofScalarsSum,
-    FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul, Complex.ofReal_tsum]
-  refine tsum_congr fun n ↦ ?_
-  rw [Complex.ofReal_mul, Complex.ofReal_pow, ofReal_ordinaryHypergeometricCoefficient]
+  simp only [ordinaryHypergeometric_eq_ofScalarsSum, ofReal_ofScalarsSum,
+    ofReal_ordinaryHypergeometricCoefficient]
 
 variable {𝔸} in
 /-- The open unit ball lies inside the ball of convergence of the hypergeometric series, for all

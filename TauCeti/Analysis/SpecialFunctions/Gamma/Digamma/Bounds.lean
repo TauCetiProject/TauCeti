@@ -11,14 +11,16 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
-# Sharp Lipschitz, order, and shifted difference bounds for digamma
+# Lipschitz, order, and shifted difference bounds for digamma
 
 The paired reciprocal series `∑' n, (s - w) / ((w + n) * (s + n))` is summable for all complex
 arguments `s, w`, and whenever both `s` and `w` avoid the nonpositive integers `-ℕ` it expresses
 `digamma s - digamma w` (cancelling Euler's constant between Gauss's series at `s` and `w`). On
 the closed half-plane `{s : ℂ | 1 ≤ s.re}`, comparing termwise against `∑' n, 1 / (n + 1)² = π² / 6`
-gives the sharp Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
-(`Complex.norm_digamma_sub_digamma_le_of_one_le_re`), together with its shifted forms
+gives the Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
+(`Complex.norm_digamma_sub_digamma_le_of_one_le_re`); this constant is optimal because taking
+right-hand difference quotients `(digamma (1 + h) - digamma 1) / h` as `h → 0⁺` recovers
+`deriv digamma 1 = π² / 6` (`Complex.deriv_digamma_one`). Shifting yields
 `Complex.norm_digamma_add_sub_digamma_add_le` and
 `Complex.norm_digamma_add_one_sub_digamma_add_le`.
 
@@ -43,8 +45,8 @@ open Complex Real Set
 
 namespace Complex
 
-/-- Sharp Lipschitz bound for complex digamma on the closed half-plane `{s : ℂ | 1 ≤ s.re}`:
-`‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`. -/
+/-- Lipschitz bound for complex digamma on the closed half-plane `{s : ℂ | 1 ≤ s.re}` with
+constant `π² / 6`: `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`. -/
 theorem norm_digamma_sub_digamma_le_of_one_le_re {s w : ℂ}
     (hs : 1 ≤ s.re) (hw : 1 ≤ w.re) :
     ‖digamma s - digamma w‖ ≤ ‖s - w‖ * (Real.pi ^ 2 / 6) := by

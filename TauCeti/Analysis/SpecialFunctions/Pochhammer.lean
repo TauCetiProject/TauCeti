@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.RingTheory.Binomial
 
-import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring

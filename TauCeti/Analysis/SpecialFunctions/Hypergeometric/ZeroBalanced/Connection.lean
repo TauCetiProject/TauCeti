@@ -19,8 +19,11 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.SturmLiouville
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.EulerKernel
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
@@ -35,8 +38,7 @@ integral `I(a, x) = ∫ t in 0..1, t^(a - 1) (1 - t)^(a - 1) (1 - (1 - x) t)^(-a
 `(x (1 - x)^(2a) y')' = a² (1 - x)^(2a - 1) y` with `0⁺` asymptotic
 `-log x + 2(ψ(1) - ψ(a)) + o(1)`; multiplying by `Γ(2a) / Γ(a)²` recovers `₂F₁(a, a; 2a; 1 - x)`.
 Wronskian constancy against `₂F₁(a, a; 1; ·)` equates them on `(0, 1)`, and analytic continuation
-yields `TauCeti.ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries`,
-`TauCeti.zero_balanced_connection`, and the real logarithmic cusp limit
+yields `TauCeti.zero_balanced_connection` and the real logarithmic cusp limit
 `TauCeti.tendsto_ordinaryHypergeometric_one_sub_div_add_log`.
 
 ## References
@@ -71,10 +73,6 @@ private theorem norm_one_sub_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo 
     ‖1 - (x : ℂ)‖ < 1 := by
   simpa only [Complex.ofReal_one, Complex.ofReal_sub] using
     norm_ofReal_lt_one_of_mem_Ioo ⟨sub_pos.mpr hx.2, sub_lt_self 1 hx.1⟩
-
-private theorem ordinaryHypergeometric_ofReal_self (a c x : ℝ) :
-    ₂F₁ (a : ℂ) (a : ℂ) (c : ℂ) (x : ℂ) = ((₂F₁ a a c x : ℝ) : ℂ) :=
-  (ofReal_ordinaryHypergeometric a a c x).symm
 
 private noncomputable def eulerZeroBalanced (a x : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (a - 1) * (1 - (1 - x) * t) ^ (-a)
@@ -174,9 +172,9 @@ private theorem ofReal_realDigammaCoeff (a : ℝ) (k : ℕ) :
     ← Complex.digamma_ofReal, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
 
 private theorem ofReal_realV_eq_tsum (a x : ℝ) :
-    (realV a x : ℂ) = ∑' s : ℕ, (realDigammaCoeff a s : ℂ) * (x : ℂ) ^ s := by
-  simp only [realV, FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul,
-    Complex.ofReal_tsum, Complex.ofReal_mul, Complex.ofReal_pow]
+    (realV a x : ℂ) = ∑' s : ℕ, (realDigammaCoeff a s : ℂ) * (x : ℂ) ^ s :=
+  (ofReal_ofScalarsSum (realDigammaCoeff a) x).trans <| by
+    simp only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul]
 
 private theorem ofReal_realV (a x : ℝ) :
     (realV a x : ℂ) =
@@ -205,21 +203,12 @@ private theorem frobF_of_ne_zero {a : ℝ} {n : ℕ} (hn : n ≠ 0) :
 private theorem frobG_of_ne_zero {a : ℝ} {n : ℕ} (hn : n ≠ 0) :
     frobG a n = -((a : ℂ) ^ 2) := by simp only [frobG, hn, ↓reduceIte]
 
-private theorem hasSum_ite_zero_mul_pow (c₀ c : ℂ) {z : ℂ} (hz1 : ‖z‖ < 1) :
-    HasSum (fun s : ℕ ↦ (if s = 0 then c₀ else c) * z ^ s) (c₀ + c * z * (1 - z)⁻¹) := by
-  have h : HasSum (fun n : ℕ ↦ (if n + 1 = 0 then c₀ else c) * z ^ (n + 1))
-      ((c₀ + c * z * (1 - z)⁻¹) -
-        ∑ i ∈ Finset.range 1, (if i = 0 then c₀ else c) * z ^ i) := by
-    simpa [Finset.sum_range_one, pow_succ', mul_assoc] using
-      (hasSum_geometric_of_norm_lt_one hz1).mul_left (c * z)
-  exact (hasSum_nat_add_iff' 1).mp h
-
 private theorem hasSum_frobF {a : ℝ} {z : ℂ} (hz0 : z ≠ 0) (hz1 : ‖z‖ < 1) :
     HasSum (fun s : ℕ ↦ frobF a s * z ^ s) (z * ((1 - (2 * (a : ℂ) + 1) * z) / (z * (1 - z)))) := by
   have h1z : 1 - z ≠ 0 := sub_ne_zero.mpr fun h ↦ by linarith [h ▸ hz1, norm_one (α := ℂ)]
   rw [show z * ((1 - (2 * (a : ℂ) + 1) * z) / (z * (1 - z))) =
       1 + -2 * (a : ℂ) * z * (1 - z)⁻¹ from by field_simp [hz0, h1z]; ring]
-  exact (hasSum_ite_zero_mul_pow 1 (-2 * (a : ℂ)) hz1).congr_fun fun _ ↦ rfl
+  exact (TauCeti.hasSum_ite_zero_mul_pow 1 (-2 * (a : ℂ)) hz1).congr_fun fun _ ↦ rfl
 
 private theorem hasSum_frobG {a : ℝ} {z : ℂ} (hz1 : ‖z‖ < 1) :
     HasSum (fun s : ℕ ↦ frobG a s * z ^ s) (z ^ 2 * (-((a : ℂ) ^ 2) / (z * (1 - z)))) := by
@@ -229,7 +218,7 @@ private theorem hasSum_frobG {a : ℝ} {z : ℂ} (hz1 : ‖z‖ < 1) :
     by_cases hz0 : z = 0
     · simp [hz0]
     · field_simp [hz0, h1z]; ring]
-  exact (hasSum_ite_zero_mul_pow 0 (-((a : ℂ) ^ 2)) hz1).congr_fun fun _ ↦ rfl
+  exact (TauCeti.hasSum_ite_zero_mul_pow 0 (-((a : ℂ) ^ 2)) hz1).congr_fun fun _ ↦ rfl
 
 private theorem frob_coeff_sum (a : ℝ) (s : ℕ) :
     ∑ k ∈ Finset.range s, (2 * (a : ℂ) * k + (a : ℂ) ^ 2) *
@@ -368,7 +357,7 @@ private theorem realU2C_ofReal_eq {a y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
     have h := (hasSum_ordinaryHypergeometric (𝔸 := ℂ) (a : ℂ) (a : ℂ) 1
       (norm_ofReal_lt_one_of_mem_Ioo hy)).tsum_eq
     simp only [smul_eq_mul] at h
-    simpa only [Complex.ofReal_one] using h.trans (ordinaryHypergeometric_ofReal_self a 1 y)
+    simpa only [Complex.ofReal_one] using h.trans (ofReal_ordinaryHypergeometric a a 1 y).symm
   dsimp only [realU2C, realU2]
   rw [← ofReal_realV_eq_tsum, hF, ← Complex.ofReal_log hy.1.le]
   push_cast; ring
@@ -376,14 +365,6 @@ private theorem realU2C_ofReal_eq {a y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
 private theorem one_sub_rpow_two_mul_eq {a x : ℝ} (hx : x < 1) :
     (1 - x) ^ (2 * a) = (1 - x) ^ (2 * a - 1) * (1 - x) := by
   simpa only [sub_add_cancel] using Real.rpow_add_one (sub_pos.mpr hx).ne' (2 * a - 1)
-
-private theorem hasDerivAt_mul_one_sub_rpow (a : ℝ) {y : ℝ} (hy : y < 1) :
-    HasDerivAt (fun t ↦ t * (1 - t) ^ (2 * a))
-      ((1 - (2 * a + 1) * y) * (1 - y) ^ (2 * a - 1)) y := by
-  have hd := (hasDerivAt_id y).mul ((Real.hasDerivAt_rpow_const (p := 2 * a)
-    (Or.inl (sub_pos.mpr hy).ne')).comp y ((hasDerivAt_id y).const_sub 1))
-  refine hd.congr_deriv ?_
-  simp only [id_eq, Function.comp_apply, one_sub_rpow_two_mul_eq hy]; ring
 
 private theorem realU2_sturmLiouville_expanded {a x : ℝ}
     (ha : a ∈ Ioo (0 : ℝ) 1) (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -503,7 +484,7 @@ private theorem tendsto_realU2_add_log (a : ℝ) :
     have h := congrArg Complex.re
       (zeroBalancedTail_eq_log_mul_add (a : ℂ) (norm_ofReal_lt_one_of_mem_Ioo hx))
     have hF : ordinaryHypergeometric (a : ℂ) (a : ℂ) 1 (x : ℂ) = ((₂F₁ a a 1 x : ℝ) : ℂ) := by
-      simpa only [Complex.ofReal_one] using ordinaryHypergeometric_ofReal_self a 1 x
+      simpa only [Complex.ofReal_one] using (ofReal_ordinaryHypergeometric a a 1 x).symm
     have hrhs :
         -Complex.log (x : ℂ) * (ordinaryHypergeometric (a : ℂ) (a : ℂ) 1 (x : ℂ) - 1) +
           ((∑' k : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k *
@@ -546,7 +527,7 @@ private theorem realWronskian_eq_const {a x : ℝ}
   let p' : ℝ → ℝ := fun y ↦ (1 - (2 * a + 1) * y) * (1 - y) ^ (2 * a - 1)
   let q : ℝ → ℝ := fun y ↦ -(a ^ 2) * (1 - y) ^ (2 * a - 1)
   have hp (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) : HasDerivAt p (p' y) y :=
-    hasDerivAt_mul_one_sub_rpow a hy.2
+    Real.hasDerivAt_mul_one_sub_rpow (2 * a) hy.2.ne
   have hp_ne {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) : p y ≠ 0 :=
     mul_ne_zero hy.1.ne' (Real.rpow_pos_of_pos (sub_pos.mpr hy.2) (2 * a)).ne'
   have hu_sl {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :=
@@ -687,7 +668,7 @@ private theorem ordinaryHypergeometric_ofReal_eq_zeroBalancedSeries {a x : ℝ}
 /-- On the overlap lens `‖x‖ < 1`, `‖1 - x‖ < 1`, the zero-balanced Gauss hypergeometric function
 `₂F₁(a, a; 2a; 1 - x)` agrees with `zeroBalancedSeries a x` whenever `2a` is not a nonpositive
 integer. -/
-theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a x : ℂ}
+private theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a x : ℂ}
     (ha : ∀ n : ℕ, 2 * a ≠ -(n : ℂ)) (hx0 : ‖x‖ < 1) (hx1 : ‖1 - x‖ < 1) :
     ordinaryHypergeometric a a (2 * a) (1 - x) = zeroBalancedSeries a x := by
   let L : Set ℂ := ball 0 1 ∩ ball 1 1
@@ -767,12 +748,12 @@ theorem tendsto_ordinaryHypergeometric_one_sub_div_add_log {a : ℝ}
   have hgam : Complex.Gamma (2 * (a : ℂ)) / Complex.Gamma (a : ℂ) ^ 2 = (G : ℂ) := by
     simp only [G, Complex.ofReal_div, Complex.ofReal_pow, ← Complex.Gamma_ofReal,
       Complex.ofReal_mul, Complex.ofReal_ofNat]
-  have heq := ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries haC hxn h1xn
+  have heq := (zero_balanced_connection (a : ℂ) haC).2 (x : ℂ) hxn h1xn
   rw [zeroBalancedSeries_eq_add_zeroBalancedTail (a : ℂ) hxn, hgam] at heq
   have hlhs : ₂F₁ (a : ℂ) (a : ℂ) (2 * (a : ℂ)) (1 - (x : ℂ)) =
       ((₂F₁ a a (2 * a) (1 - x) : ℝ) : ℂ) := by
     simpa only [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_sub,
-      Complex.ofReal_one] using ordinaryHypergeometric_ofReal_self a (2 * a) (1 - x)
+      Complex.ofReal_one] using (ofReal_ordinaryHypergeometric a a (2 * a) (1 - x)).symm
   rw [hlhs] at heq
   have hdiv := congrArg (fun z : ℂ ↦ (z / (G : ℂ)).re) heq
   rw [← Complex.ofReal_div, Complex.ofReal_re,

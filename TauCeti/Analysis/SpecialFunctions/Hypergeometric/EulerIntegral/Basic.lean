@@ -47,7 +47,9 @@ function is asserted outside the convergence region. In particular, its normaliz
 value can vanish when a Gamma factor has a pole.
 
 On the open unit disc `‖z‖ < 1`, expanding `(1 - z * t) ^ (-a)` in its binomial series and
-integrating term by term against `Complex.betaIntegral` identifies `eulerIntegral a b c z`
+integrating term by term against the beta weight
+`(t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1)` (evaluating the resulting integrals using
+`Complex.betaIntegral`) identifies `eulerIntegral a b c z`
 with `(Gamma c)⁻¹ * ₂F₁(a, b; c; z)` for all `a : ℂ` and `0 < b.re < c.re`
 (`Complex.eulerIntegral_eq_inv_Gamma_mul_ordinaryHypergeometric`). Taking real parameters
 gives the real integral formula `TauCeti.ordinaryHypergeometric_eq_integral`.

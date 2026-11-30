@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The generalized divisor functions `d_z`

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Composition
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.Analysis.Normed.Group.Basic
@@ -58,7 +59,9 @@ every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`), and analyticity on any open ball `Metric.ball 0 r`
-inside the disc of convergence (`TauCeti.analyticOnNhd_ofScalarsSum_ball`).
+inside the disc of convergence (`TauCeti.analyticOnNhd_ofScalarsSum_ball`). Coercing a real scalar
+series sum `FormalMultilinearSeries.ofScalarsSum c x` to `ℂ` coerces coefficients and argument
+termwise (`TauCeti.ofReal_ofScalarsSum`).
 -/
 
 public section
@@ -517,5 +520,14 @@ theorem analyticOnNhd_ofScalarsSum_ball {𝕜 E : Type*} [NontriviallyNormedFiel
     AnalyticOnNhd 𝕜 (FormalMultilinearSeries.ofScalarsSum c : E → E) (Metric.ball 0 r) :=
   (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.mono <|
     Metric.eball_ofReal (x := (0 : E)) (ε := r) ▸ Metric.eball_subset_eball hr
+
+/-- Coercing a real scalar power series sum `FormalMultilinearSeries.ofScalarsSum c x` to `ℂ`
+coerces both coefficients and argument termwise. -/
+@[norm_cast]
+theorem ofReal_ofScalarsSum (c : ℕ → ℝ) (x : ℝ) :
+    ((FormalMultilinearSeries.ofScalarsSum c x : ℝ) : ℂ) =
+      FormalMultilinearSeries.ofScalarsSum (fun n ↦ (c n : ℂ)) (x : ℂ) := by
+  simp only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul, Complex.ofReal_tsum,
+    Complex.ofReal_mul, Complex.ofReal_pow]
 
 end TauCeti

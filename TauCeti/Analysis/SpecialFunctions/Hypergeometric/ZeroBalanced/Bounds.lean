@@ -86,15 +86,10 @@ private theorem norm_ofReal_sub_half (a : ℝ) : ‖(a : ℂ) - 1 / 2‖ = |a - 
 
 private theorem closedBall_half_re_and_norm {b : ℂ} {r : ℝ} (hb : b ∈ closedBall (1 / 2 : ℂ) r) :
     1 / 2 - r ≤ b.re ∧ ‖b‖ ≤ 1 / 2 + r := by
-  have hba : ‖b - (1 / 2 : ℂ)‖ ≤ r := mem_closedBall_iff_norm.mp hb
-  have hbre := (abs_le.mp (abs_re_le_norm (b - (1 / 2 : ℂ)))).1
-  have hre_half : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
-  have hnorm_half : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
-  rw [sub_re, hre_half] at hbre
-  have hbn : ‖b‖ ≤ ‖(1 / 2 : ℂ)‖ + ‖b - (1 / 2 : ℂ)‖ :=
-    (norm_add_le (1 / 2 : ℂ) (b - (1 / 2 : ℂ))).trans_eq' (by ring_nf)
-  rw [hnorm_half] at hbn
-  exact ⟨by linarith, by linarith⟩
+  have hre := (Complex.re_mem_Icc_of_norm_sub_le b (mem_closedBall_iff_norm.mp hb)).1
+  have hnorm := norm_le_of_mem_closedBall hb
+  norm_num at hre hnorm
+  exact ⟨sub_le_iff_le_add.mpr hre, hnorm⟩
 
 /-- Cauchy derivative estimate for `b ↦ zeroBalancedTail b x` on `closedBall (1 / 2 : ℂ) (3 / 8)`
 and `‖x‖ < 1`. -/

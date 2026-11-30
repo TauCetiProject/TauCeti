@@ -6,7 +6,6 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
-import Mathlib.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
 /-!
