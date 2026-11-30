@@ -76,9 +76,7 @@ private theorem inner_eq_ofReal_of_mem_smul {Λ : Submodule ℝ G}
   obtain ⟨w', hw', rfl⟩ := hu'
   refine Complex.ext ?_ ?_
   · rw [real_inner_eq_re_inner, Complex.ofReal_re, RCLike.re_to_complex]
-  · rw [Complex.ofReal_im, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_I,
-      neg_mul, Complex.I_mul_I, neg_neg, one_mul]
-    exact hΛ w hw w' hw'
+  · simpa [inner_smul_left, inner_smul_right, ← mul_assoc] using hΛ w hw w' hw'
 
 variable [FiniteDimensional ℂ G] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F]
@@ -168,7 +166,10 @@ theorem exists_continuous_map_range_inr_eq_ker_of_isLagrangian (hB : Continuous 
   have hA₀ω (y : Y) (v w : F × F) :
       imInnerSymplecticForm G (A₀ y v) (A₀ y w) = stdSymplecticForm v w := by
     rw [imInnerSymplecticForm_apply, hA₀, hA₀, stdSymplecticForm_apply]
-    simp [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, hRinner]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, hRinner,
+      Complex.conj_I, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+      Complex.neg_re, Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+      Complex.I_im]
     ring
   have hA₀inj (y : Y) : Function.Injective (A₀ y) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ stdSymplecticForm.nondegenerate.1 v
