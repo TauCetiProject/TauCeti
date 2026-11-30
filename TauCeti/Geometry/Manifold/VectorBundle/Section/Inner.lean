@@ -47,7 +47,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   bundle, complex-linear.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
-  given as functions.
+  given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
+  pairing.
 * `ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`: the fundamental lemma for sections,
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
@@ -204,6 +205,18 @@ noncomputable def complexInnerSection (s : Cₛ^n⟮I; F, V⟯) :
 theorem complexInnerSection_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
     complexInnerSection s r x = Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x) :=
   (rfl)
+
+/-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections of a complex bundle, one of which has
+compact support, is integrable for a measure that is finite on compact sets. -/
+theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
+    Integrable (fun x ↦ complexInnerSection s r x) μ := by
+  refine (complexInnerSection s r).contMDiff.continuous.integrable_of_hasCompactSupport ?_
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by
+      simp [Module.Dual.extendRCLike_apply, s.eq_zero_of_notMem_tsupport hx]
+  · exact .intro' h r.isClosed_tsupport fun x hx ↦ by simp [r.eq_zero_of_notMem_tsupport hx]
 
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
