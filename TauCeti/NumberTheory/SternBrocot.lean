@@ -85,6 +85,11 @@ def sternBrocot (w : List Bool) : ℚ :=
 
 /-! ### The bounds along a path -/
 
+/-- The bounds at a path, computed by following the path from the bounds `(0 / 1, 1 / 0)` of the
+root. This unfolds the definition, for instance to compute the bounds at a concrete path. -/
+theorem sternBrocotBounds_eq_foldl (w : List Bool) :
+    sternBrocotBounds w = w.foldl sternBrocotStep ((0, 1), (1, 0)) := (rfl)
+
 /-- The root has bounds `(0 / 1, 1 / 0)`. -/
 @[simp]
 theorem sternBrocotBounds_nil : sternBrocotBounds [] = ((0, 1), (1, 0)) := (rfl)
@@ -92,7 +97,7 @@ theorem sternBrocotBounds_nil : sternBrocotBounds [] = ((0, 1), (1, 0)) := (rfl)
 /-- The bounds at `w ++ v` are obtained from the bounds at `w` by following `v`. -/
 theorem sternBrocotBounds_append (w v : List Bool) :
     sternBrocotBounds (w ++ v) = v.foldl sternBrocotStep (sternBrocotBounds w) := by
-  rw [sternBrocotBounds, List.foldl_append, ← sternBrocotBounds]
+  rw [sternBrocotBounds_eq_foldl, List.foldl_append, ← sternBrocotBounds_eq_foldl]
 
 /-- The left child keeps the lower bound and takes the mediant as its upper bound. -/
 @[simp]
@@ -329,23 +334,27 @@ example : sternBrocot [] = 1 := by
 
 /-- The left child of the root has bounds `0 / 1` and `1 / 1`, and value `1 / 2`. -/
 example : sternBrocotBounds [false] = ((0, 1), (1, 1)) ∧ sternBrocot [false] = 1 / 2 := by
-  have h : sternBrocotBounds [false] = ((0, 1), (1, 1)) := rfl
+  have h : sternBrocotBounds [false] = ((0, 1), (1, 1)) := by
+    simp [sternBrocotBounds_eq_foldl]
   exact ⟨h, by norm_num [sternBrocot_eq_div, h]⟩
 
 /-- The right child of the root has bounds `1 / 1` and `1 / 0`, and value `2 / 1`. -/
 example : sternBrocotBounds [true] = ((1, 1), (1, 0)) ∧ sternBrocot [true] = 2 := by
-  have h : sternBrocotBounds [true] = ((1, 1), (1, 0)) := rfl
+  have h : sternBrocotBounds [true] = ((1, 1), (1, 0)) := by
+    simp [sternBrocotBounds_eq_foldl]
   exact ⟨h, by norm_num [sternBrocot_eq_div, h]⟩
 
 /-- Left, then right: bounds `1 / 2` and `1 / 1`, and value `2 / 3`. -/
 example : sternBrocotBounds [false, true] = ((1, 2), (1, 1)) ∧
     sternBrocot [false, true] = 2 / 3 := by
-  have h : sternBrocotBounds [false, true] = ((1, 2), (1, 1)) := rfl
+  have h : sternBrocotBounds [false, true] = ((1, 2), (1, 1)) := by
+    simp [sternBrocotBounds_eq_foldl]
   exact ⟨h, by norm_num [sternBrocot_eq_div, h]⟩
 
 /-- The node `1 / 2` is stored with denominator `2`, in lowest terms. -/
 example : (sternBrocot [false]).den = 2 := by
-  have h : sternBrocotBounds [false] = ((0, 1), (1, 1)) := rfl
+  have h : sternBrocotBounds [false] = ((0, 1), (1, 1)) := by
+    simp [sternBrocotBounds_eq_foldl]
   simp [den_sternBrocot, h]
 
 end TauCeti
