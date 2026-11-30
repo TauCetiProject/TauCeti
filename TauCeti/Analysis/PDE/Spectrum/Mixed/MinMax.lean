@@ -53,10 +53,10 @@ part**. Let the form be symmetric on `H¹_Γ(Ω)` and coercive there after a shi
 let `Γ'` miss `Ω`. Then `H¹_{Γ'}(Ω)` is a subspace of `H¹_Γ(Ω)`, so every subspace admissible in the
 min–max for `Γ'` is admissible for `Γ`, and since both infima are attained, `λₖ(Γ) ≤ λₖ(Γ')`
 (`TauCeti.PDE.mixedEigenvalue_mono`). For `-Δ`, again under the Rellich property on a nonempty
-domain, the eigenvalues for `Γ = ∅`, for `Γ` and for `∂Ω` are therefore ordered: `0 = λ₀(∅)`
-when `Ω` is moreover bounded (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`), and
-`λₖ(Γ) ≤ λₖ(∂Ω)` for every `Γ ⊆ ∂Ω`
-(`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`). For instance, on `(0, 1)` with
+domain, the eigenvalues for `Γ` and for `∂Ω` are therefore ordered: `λₖ(Γ) ≤ λₖ(∂Ω)` for every
+`Γ ⊆ ∂Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`), while `λ₀(∅) = 0` on
+every nonempty bounded `Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`). For instance, on `(0, 1)` with
 `Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`.
 
 The **bottom of the mixed spectrum** is identified as well. Under the Rellich property, on a
@@ -94,8 +94,7 @@ with no further hypothesis
 * `TauCeti.PDE.mixedEigenvalue_mono`: monotonicity in `Γ`.
 * `TauCeti.PDE.exists_hilbertBasis_mixedEigenvalue_laplacian`,
   `TauCeti.PDE.mixedEigenvalue_laplacian_nonneg`, `TauCeti.PDE.mixedEigenvalue_laplacian_mono`,
-  `TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue` and
-  `TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`,
+  `TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`,
   `TauCeti.PDE.monotone_mixedEigenvalue_laplacian` and
   `TauCeti.PDE.spectrum_mixedOperator_laplacian_eq_range`: the mixed Laplacian `-Δ_Γ`.
 * `TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`: `λ₀(Γ)` is the first mixed
@@ -614,19 +613,6 @@ theorem mixedEigenvalue_laplacian_le_dirichletEigenvalue [Nonempty ι]
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k :=
   (mixedEigenvalue_laplacian_mono hΓ (disjoint_frontier_iff_isOpen.2 Omega.isOpen) hK hOmega
     k).trans_eq (mixedEigenvalue_frontier k)
-
-/-- **The least mixed eigenvalue of `-Δ` with `Γ = ∅` is `0`** (the Neumann eigenvalue where
-`H¹_∅(Ω) = H¹(Ω)`). On a nonempty bounded domain with the Rellich property, `λ₀(∅) = 0`, with the
-constants as eigenfunctions. -/
-theorem mixedEigenvalue_laplacian_empty_zero [Nonempty ι]
-    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 0 = 0 := by
-  obtain ⟨k, hk⟩ := spectrum_mixedOperator_laplacian_eq_range (empty_disjoint _) hK hOmega ▸
-    (isLeast_spectrum_mixedOperator_laplacian_empty hb hOmega).1
-  refine le_antisymm ?_ (mixedEigenvalue_laplacian_nonneg 0)
-  exact hk ▸ monotone_mixedEigenvalue_laplacian (empty_disjoint _) hK hOmega k.zero_le
 
 /-- **On a connected domain the second mixed eigenvalue of `-Δ` is positive.** On a nonempty
 preconnected open set of finite measure with the Rellich property, for every `Γ` missing `Ω`,

@@ -18,15 +18,18 @@ is nonnegative (`TauCeti.PDE.nonneg_of_mem_mixedEigenvalue_laplacian_set`).
 Functions of `H¹_Γ(Ω)` with vanishing weak gradient have zero energy. If they span a space of
 values of dimension at least `k + 1`, that space is admissible with the constant `0`, so
 `λ₀(Γ) = ⋯ = λₖ(Γ) = 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_eq_zero_of_le_finrank`). On a
-disconnected domain this makes `0` a multiple eigenvalue: on `(0, 1) ∪ (2, 3)` with `Γ = ∅` both
-`λ₀` and `λ₁` vanish (`Examples/Analysis/PDE/Neumann/TwoIntervals.lean`). No Rellich property is
-used, so these statements hold on every open set.
+nonempty bounded `Ω` with `Γ = ∅` the constants are such functions, so `λ₀(∅) = 0`
+(`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`). When the zero-gradient functions of
+`H¹_Γ(Ω)` have values spanning at least two dimensions, `λ₀(Γ) = λ₁(Γ) = 0`, as on
+`(0, 1) ∪ (2, 3)` with `Γ = ∅` (`Examples/Analysis/PDE/Neumann/TwoIntervals.lean`). No Rellich
+property is used, so these statements hold on every open set.
 
 ## Main declarations
 
 * `TauCeti.PDE.mixedEigenvalue_laplacian_eq_zero_of_le_finrank`: `λₖ(Γ) = 0` when the functions of
   some subspace of `H¹_Γ(Ω)` have vanishing gradient and values spanning at least `k + 1`
   dimensions.
+* `TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`: `λ₀(∅) = 0` on a nonempty bounded `Ω`.
 -/
 
 public section
@@ -60,6 +63,23 @@ theorem mixedEigenvalue_laplacian_eq_zero_of_le_finrank {k : ℕ}
   refine IsLeast.csInf_eq ⟨⟨W, hk, fun v hv ↦ ?_⟩, fun _ hC ↦
     nonneg_of_mem_mixedEigenvalue_laplacian_set hC⟩
   rw [energyFormH1_one_zero_zero_eq_inner, hW v hv, inner_zero_left, zero_mul]
+
+/-- **The least mixed eigenvalue of `-Δ` with `Γ = ∅` is `0`** (the Neumann eigenvalue where
+`H¹_∅(Ω) = H¹(Ω)`). On a nonempty bounded open set, `λ₀(∅) = 0`, with no Rellich property: the
+line of the constants is admissible with the constant `0`. -/
+theorem mixedEigenvalue_laplacian_empty_zero
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
+    mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 0 = 0 := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  let one : W1pVanishingOn mu Omega 2 ∅ :=
+    ⟨W1p.const 1, W1p.const_mem_w1pVanishingOnSubmodule_empty (mu := mu) ENNReal.ofNat_ne_top hb 1⟩
+  refine mixedEigenvalue_laplacian_eq_zero_of_le_finrank (ℝ ∙ one) (fun v hv ↦ ?_) ?_
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
+    simp [one, W1p.gradient_const]
+  · rw [Submodule.map_span, Set.image_singleton, finrank_span_singleton (by
+      simpa [one] using W1p.value_const_ne_zero (mu := mu) (p := 2) hOmega one_ne_zero)]
 
 end PDE
 

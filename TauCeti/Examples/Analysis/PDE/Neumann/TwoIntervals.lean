@@ -218,7 +218,7 @@ theorem isLeast_rayleigh_meanZero_twoIntervals :
         r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2} 0 :=
   PDE.isLeast_rayleigh_meanZero_zero_of_not_isPreconnected not_isPreconnected_twoIntervals
 
-/-! ### The mixed eigenvalue `0` has multiplicity two -/
+/-! ### The first two mixed eigenvalues vanish -/
 
 /-- A smooth bump around the point `c` of the line, equal to `1` on `[c - 1/2, c + 1/2]` and
 vanishing outside `(c - 1, c + 1)`. -/
@@ -270,9 +270,9 @@ theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
     ring
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
-`λ₀ = λ₁ = 0`, so `0` occurs twice in the min–max sequence. On a nonempty connected domain of
-finite measure with the Rellich property, `λ₁(∅) > 0`
-(`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
+`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence; that `λ₂ > 0` would need the
+Rellich property on `Ω`. On a nonempty connected domain of finite measure with the Rellich property,
+`λ₁(∅) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
     PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
   let G := (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
