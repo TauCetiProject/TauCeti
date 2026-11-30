@@ -277,8 +277,8 @@ theorem classicalResidueTheorem_nullHomologous {E : Type*} [NormedAddCommGroup E
         fun z hz ↦ windingNumber_circleCycle_eq_zero_of_lt_dist hr.le (not_le.mp fun h ↦
           hz (hrU s hs (mem_closedBall.mpr h)))) _
   have hCD : ∀ z ∈ (↑T : Set ℂ), windingNumber z C = windingNumber z D := fun z hz ↦ by
-    rw [windingNumber_sum_zsmul_circleCycle hr
-      (fun w hw w' hw' hne ↦ (lt_two_mul_self hr).trans (hsep w hw w' hw' hne)) hz, hn z hz]
+    rw [windingNumber_sum_zsmul_circleCycle hr hz
+      (fun w hw hne ↦ (lt_two_mul_self hr).trans (hsep z hz w hw hne.symm)), hn z hz]
   have hC : IsIn C (U \ (↑T : Set ℂ)) := isIn_iff.mpr fun z hz ↦
     ⟨isIn_iff.mp hCU hz, fun hzT ↦ hoff z (hTS z hzT) hz⟩
   rw [integral_eq_of_windingNumber_eq hU T.finite_toSet.isClosed hfT hC hD hnull hDU hCD,
