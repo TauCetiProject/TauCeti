@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
-public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
+public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Dirac
 public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Pairing
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
@@ -123,15 +119,6 @@ section CovariantDeriv
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {ψ : V → W} {x : V}
-
-/-! ### The covariant derivative -/
-
-/-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
-theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W)
-    (v : V) :
-    covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
 
 /-! ### Second covariant derivatives and the curvature -/
 
@@ -302,123 +289,11 @@ theorem laplacian_norm_sq_eq [FiniteDimensional ℝ V] (hψ : ContDiffAt ℝ 2 �
   simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
     fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ (e k) (e k)
 
-/-! ### The Dirac operator and the Weitzenböck formula -/
+/-! ### The Weitzenböck formula -/
 
 section Dirac
 
-variable [FiniteDimensional ℝ V]
-
-/-- The **flat Dirac operator** `D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ` of the connection `d + i b`, defined
-without a basis as the metric contraction of `(v, w) ↦ c(v) ∇_w ψ`. -/
-def flatDirac (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) : W :=
-  LinearMap.BilinMap.metricTrace (ρ.cliffordPairing (covariantDeriv b ψ x).toLinearMap)
-
-/-- The flat Dirac operator is the metric trace of the Clifford pairing `(v, w) ↦ c(v) ∇_w ψ`. -/
-theorem flatDirac_def (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) :
-    flatDirac ρ b ψ x =
-      LinearMap.BilinMap.metricTrace (ρ.cliffordPairing (covariantDeriv b ψ x).toLinearMap) := by
-  rw [flatDirac]
-
-/-- The flat Dirac operator in an orthonormal basis: `D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ`. -/
-theorem flatDirac_eq_sum {κ : Type*} [Fintype κ] (e : OrthonormalBasis κ ℝ V)
-    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) :
-    flatDirac ρ b ψ x = ∑ k, ρ (ι Q (e k)) (covariantDeriv b ψ x (e k)) := by
-  rw [flatDirac_def, LinearMap.BilinMap.metricTrace_eq_sum _ e]
-  simp only [AlgHom.cliffordPairing_apply, ContinuousLinearMap.coe_coe]
-
-/-- The flat Dirac operator of `α u₀` for a constant spinor `u₀`:
-`D (α u₀) = ∑ₖ (∇_a α)(eₖ) c(eₖ) u₀`. On the canonical line this is the flat limiting Dirac
-operator of `TauCeti.SeibergWitten.sum_covariantDeriv_smul_ι_apply_eq_zero_iff`. -/
-theorem flatDirac_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W) {κ : Type*}
-    [Fintype κ] (e : OrthonormalBasis κ ℝ V) :
-    flatDirac ρ b (fun y ↦ α y • u₀) x = ∑ k, covariantDeriv b α x (e k) • ρ (ι Q (e k)) u₀ := by
-  simp [flatDirac_eq_sum ρ e, covariantDeriv_smul_const hα]
-
-/-- **The flat Dirac operator is affine in the connection**: changing `b` by `b'` adds the
-Clifford multiplication `i c(b') ψ`, which is the flat Dirac operator of the constant field with
-value `ψ x` for the connection `b'`. -/
-theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) :
-    flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
-
-/-- The flat Dirac operator is additive in fields differentiable at the point. -/
-theorem flatDirac_add {ζ : V → W} (hψ : DifferentiableAt ℝ ψ x) (hζ : DifferentiableAt ℝ ζ x) :
-    flatDirac ρ b (ψ + ζ) x = flatDirac ρ b ψ x + flatDirac ρ b ζ x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply,
-    fderiv_add hψ hζ, add_apply, Pi.add_apply, smul_add, map_add,
-    Finset.sum_add_distrib]
-  abel
-
-/-- The flat Dirac operator is complex-linear in the field: it commutes with complex scalars. -/
-theorem flatDirac_smul (c : ℂ) :
-    flatDirac ρ b (c • ψ) x = c • flatDirac ρ b ψ x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply,
-    fderiv_const_smul_field, smul_apply, Pi.smul_apply, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← LinearMap.map_smul, smul_add, smul_comm c (b x _), smul_comm c I]
-
-/-- The Clifford multiplication `i c(b) φ`, the flat Dirac operator of a constant field, is
-linear in the connection form. -/
-theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
-    flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
-    LinearMap.map_smul_of_tower]
-
-/-- **The Clifford multiplication by a connection form**: the flat Dirac operator of a constant
-field `φ` for the connection `b` is `i c(v) φ`, where `v` is the vector dual to the covector
-`b x` through the inner product. -/
-theorem flatDirac_const_eq_smul_ι (φ : W) :
-    flatDirac ρ b (fun _ ↦ φ) x = I • ρ (ι Q ((InnerProductSpace.toDual ℝ V).symm
-      ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
-        (0 : Fin 1)).symm (b x)))) φ := by
-  set v := (InnerProductSpace.toDual ℝ V).symm
-    ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ) (0 : Fin 1)).symm
-      (b x))
-  have hv (w : V) : b x (fun _ ↦ w) = ⟪v, w⟫ := by
-    simp [v, InnerProductSpace.toDual_symm_apply]
-  let e := stdOrthonormalBasis ℝ V
-  rw [flatDirac_eq_sum ρ e]
-  conv_rhs => rw [← e.sum_repr' v]
-  simp [covariantDeriv_apply, hv, map_sum, Finset.smul_sum, real_inner_comm,
-    LinearMap.map_smul_of_tower, smul_comm I]
-
-variable [FiniteDimensional ℂ W]
-
-/-- **The norm of the Clifford multiplication by a connection form**: for the negative-definite
-form `Q v = -‖v‖²` and skew-adjoint generators, the flat Dirac operator of a constant field `φ`,
-which is `i c(b) φ` with `b` read as a vector through the inner product, has norm
-`‖b x‖ ‖φ‖`. -/
-theorem norm_flatDirac_const (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (φ : W) :
-    ‖flatDirac ρ b (fun _ ↦ φ) x‖ = ‖b x‖ * ‖φ‖ := by
-  rw [flatDirac_const_eq_smul_ι, norm_smul, norm_I, one_mul, CliffordAlgebra.norm_map_ι_apply hQ hρ,
-    LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
-
-/-- **The Clifford multiplication by a connection form is locally Lipschitz**: the bilinear map
-`(b, φ) ↦ i c(b) φ`, the flat Dirac operator of a constant field, satisfies
-`‖i c(b₁) φ₁ - i c(b₂) φ₂‖ ≤ ‖b₁ - b₂‖ ‖φ₁‖ + ‖b₂‖ ‖φ₁ - φ₂‖` at every point. -/
-theorem norm_flatDirac_const_sub_flatDirac_const_le (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (φ₁ φ₂ : W) :
-    ‖flatDirac ρ b₁ (fun _ ↦ φ₁) x - flatDirac ρ b₂ (fun _ ↦ φ₂) x‖ ≤
-      ‖b₁ x - b₂ x‖ * ‖φ₁‖ + ‖b₂ x‖ * ‖φ₁ - φ₂‖ := by
-  have hb : flatDirac ρ b₁ (fun _ ↦ φ₁) x =
-      flatDirac ρ b₂ (fun _ ↦ φ₁) x + flatDirac ρ (b₁ - b₂) (fun _ ↦ φ₁) x := by
-    rw [← flatDirac_add_connection, add_sub_cancel]
-  have hφ : flatDirac ρ b₂ (fun _ ↦ φ₁) x =
-      flatDirac ρ b₂ (fun _ ↦ φ₂) x + flatDirac ρ b₂ (fun _ ↦ φ₁ - φ₂) x := by
-    rw [← flatDirac_add ρ (differentiableAt_const _) (differentiableAt_const _)]
-    congr 1
-    ext
-    simp
-  rw [hb, hφ, add_sub_right_comm, add_sub_cancel_left]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_flatDirac_const ρ hQ hρ, norm_flatDirac_const ρ hQ hρ, Pi.sub_apply]
-  linarith
+variable [FiniteDimensional ℝ V] [FiniteDimensional ℂ W]
 
 /-- **The Weitzenböck formula for the flat Dirac operator**: for a `C²` spinor field and a
 differentiable connection form `b`, in any orthonormal basis `(eₖ)`,

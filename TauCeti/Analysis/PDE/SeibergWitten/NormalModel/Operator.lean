@@ -46,45 +46,33 @@ namespace TauCeti.SeibergWitten
 /-! ### The eight-component normal model operator and its formal adjoint -/
 
 section NormalModelDefs
-
 variable (x : ℂ → EuclideanSpace ℝ (Fin 4))
-
 /-- **The eight-component normal model operator** `𝓜_x (y, η) = (L_x y, L_x* η)` on `ℂ`. -/
 def normalModelOperator (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) :=
   (Vortex.gaugeFixedOperator x (Prod.fst ∘ w) z, Vortex.gaugeFixedAdjoint x (Prod.snd ∘ w) z)
-
 /-- **The formal `L²` adjoint** `𝓜_x* (ϕ, ψ) = (L_x* ϕ, L_x ψ)` of `normalModelOperator x`. -/
 def normalModelAdjoint (ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) :=
-  (Vortex.gaugeFixedAdjoint x (Prod.fst ∘ ξ) z, Vortex.gaugeFixedOperator x (Prod.snd ∘ ξ) z)
-
+  Prod.swap (normalModelOperator x (Prod.swap ∘ ξ) z)
 @[simp] theorem normalModelOperator_apply
     (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     normalModelOperator x w z = (Vortex.gaugeFixedOperator x (Prod.fst ∘ w) z,
       Vortex.gaugeFixedAdjoint x (Prod.snd ∘ w) z) := (rfl)
-
 @[simp] theorem normalModelAdjoint_apply
     (ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     normalModelAdjoint x ξ z = (Vortex.gaugeFixedAdjoint x (Prod.fst ∘ ξ) z,
       Vortex.gaugeFixedOperator x (Prod.snd ∘ ξ) z) := (rfl)
-
 @[simp] theorem fst_comp_normalModelOperator_mk (y η : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    Prod.fst ∘ normalModelOperator x (fun z ↦ (y z, η z)) = Vortex.gaugeFixedOperator x y := by
-  funext z; rw [Function.comp_apply, normalModelOperator_apply]; rfl
-
+    Prod.fst ∘ normalModelOperator x (fun z ↦ (y z, η z)) = Vortex.gaugeFixedOperator x y := (rfl)
 @[simp] theorem snd_comp_normalModelOperator_mk (y η : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    Prod.snd ∘ normalModelOperator x (fun z ↦ (y z, η z)) = Vortex.gaugeFixedAdjoint x η := by
-  funext z; rw [Function.comp_apply, normalModelOperator_apply]; rfl
-
+    Prod.snd ∘ normalModelOperator x (fun z ↦ (y z, η z)) = Vortex.gaugeFixedAdjoint x η := (rfl)
 /-- `normalModelOperator x` sends the zero field to zero. -/
 @[simp] theorem normalModelOperator_zero : normalModelOperator x 0 = 0 := by
   funext z; simp [normalModelOperator_apply]
-
 /-- `normalModelAdjoint x` sends the zero field to zero. -/
 @[simp] theorem normalModelAdjoint_zero : normalModelAdjoint x 0 = 0 := by
-  funext z; simp [normalModelAdjoint_apply]
-
+  funext z; simp [normalModelAdjoint]
 /-- `normalModelOperator x` is additive at points where both input fields are differentiable. -/
 theorem normalModelOperator_add
     {w v : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)} {z : ℂ}
@@ -92,29 +80,52 @@ theorem normalModelOperator_add
     normalModelOperator x (w + v) z = normalModelOperator x w z + normalModelOperator x v z :=
   Prod.ext (Vortex.gaugeFixedOperator_add x hw.fst hv.fst)
     (Vortex.gaugeFixedAdjoint_add x hw.snd hv.snd)
-
 /-- `normalModelOperator x` is `ℝ`-homogeneous. -/
 theorem normalModelOperator_smul (r : ℝ)
     (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     normalModelOperator x (r • w) z = r • normalModelOperator x w z :=
   Prod.ext (Vortex.gaugeFixedOperator_smul x (Prod.fst ∘ w) r z)
     (Vortex.gaugeFixedAdjoint_smul x (Prod.snd ∘ w) r z)
-
 /-- `normalModelAdjoint x` is additive at points where both input fields are differentiable. -/
 theorem normalModelAdjoint_add
     {ξ ν : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)} {z : ℂ}
     (hξ : DifferentiableAt ℝ ξ z) (hν : DifferentiableAt ℝ ν z) :
-    normalModelAdjoint x (ξ + ν) z = normalModelAdjoint x ξ z + normalModelAdjoint x ν z :=
-  Prod.ext (Vortex.gaugeFixedAdjoint_add x hξ.fst hν.fst)
-    (Vortex.gaugeFixedOperator_add x hξ.snd hν.snd)
-
+    normalModelAdjoint x (ξ + ν) z = normalModelAdjoint x ξ z + normalModelAdjoint x ν z := by
+  let S := ContinuousLinearEquiv.prodComm ℝ (EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4))
+  simpa [normalModelAdjoint, Function.comp_def, S] using
+    congrArg S (normalModelOperator_add x (S.differentiableAt.comp z hξ)
+      (S.differentiableAt.comp z hν))
 /-- `normalModelAdjoint x` is `ℝ`-homogeneous. -/
 theorem normalModelAdjoint_smul (r : ℝ)
     (ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    normalModelAdjoint x (r • ξ) z = r • normalModelAdjoint x ξ z :=
-  Prod.ext (Vortex.gaugeFixedAdjoint_smul x (Prod.fst ∘ ξ) r z)
-    (Vortex.gaugeFixedOperator_smul x (Prod.snd ∘ ξ) r z)
-
+    normalModelAdjoint x (r • ξ) z = r • normalModelAdjoint x ξ z := by
+  let S := ContinuousLinearEquiv.prodComm ℝ (EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4))
+  simpa [normalModelAdjoint, Function.comp_def, S] using
+    congrArg S (normalModelOperator_smul x r (S ∘ ξ) z)
+open MeasureTheory in
+/-- For a continuous background `x`, `normalModelOperator x` maps compactly supported `C¹` pairs
+into `Lᵖ` for every `p : ℝ≥0∞` and locally finite measure `μ` on `ℂ`. -/
+theorem memLp_normalModelOperator {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)}
+    (hx : Continuous x) (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w)
+    {p : ENNReal} {μ : Measure ℂ} [IsFiniteMeasureOnCompacts μ] :
+    MemLp (normalModelOperator x w) p μ :=
+  memLp_prod_iff.2
+    ⟨(Vortex.continuous_gaugeFixedOperator hx (contDiff_fst.comp hw)).memLp_of_hasCompactSupport
+        (Vortex.hasCompactSupport_gaugeFixedOperator (hwc.comp_left rfl)),
+      Vortex.memLp_gaugeFixedAdjoint hx (contDiff_snd.comp hw) (hwc.comp_left rfl)⟩
+open MeasureTheory in
+/-- For a continuous background `x`, `normalModelAdjoint x` maps compactly supported `C¹` pairs
+into `Lᵖ` for every `p : ℝ≥0∞` and locally finite measure `μ` on `ℂ`. -/
+theorem memLp_normalModelAdjoint {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)}
+    (hx : Continuous x) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
+    {p : ENNReal} {μ : Measure ℂ} [IsFiniteMeasureOnCompacts μ] :
+    MemLp (normalModelAdjoint x ξ) p μ := by
+  let S := ContinuousLinearEquiv.prodComm ℝ (EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4))
+  have h := memLp_prod_iff.1
+    (memLp_normalModelOperator hx (S.contDiff.comp hξ) (hξc.comp_left rfl) (p := p) (μ := μ))
+  exact memLp_prod_iff.2 ⟨h.2, h.1⟩
 open MeasureTheory in
 /-- **Formal `L²` adjointness of `normalModelOperator` and `normalModelAdjoint`**. -/
 theorem integral_inner_normalModelOperator {x : ℂ → EuclideanSpace ℝ (Fin 4)}
@@ -160,11 +171,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
-
 attribute [local instance] finiteDimensional_of_finrank_four
-
 /-! ### Exact eight-component normal intertwining theorem -/
-
 section NormalIntertwining
 section FrameHypotheses
 variable (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
@@ -174,7 +182,6 @@ variable (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
   (hu₀₁ : ‖u₀‖ = 1)
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
-
 /-- Pointwise evaluation of `normalDomainEquiv` on `(y ∘ normalCoord e, η ∘ normalCoord e)`
 recovers `(normalModelConnection e y (-η) p, normalModelSpinor e u₀ y (-η) p)`. -/
 theorem normalDomainEquiv_apply_normalCoord (y η : ℂ → EuclideanSpace ℝ (Fin 4)) (p : V) :
@@ -183,15 +190,13 @@ theorem normalDomainEquiv_apply_normalCoord (y η : ℂ → EuclideanSpace ℝ (
       (normalModelConnection e y (-η) p, normalModelSpinor e u₀ y (-η) p) := by
   simp only [normalDomainEquiv_apply, normalModelConnection_def, normalModelSpinor_def,
     Pi.neg_apply, neg_neg]
-
 omit h₂ in
 private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
     (x : ℂ → EuclideanSpace ℝ (Fin 4)) {y η : ℂ → EuclideanSpace ℝ (Fin 4)} {p : V}
     (hy : DifferentiableAt ℝ y (normalCoord e p)) (hη : DifferentiableAt ℝ η (normalCoord e p)) :
     (gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
       (normalModelConnection e y (-η)) (normalModelSpinor e u₀ y (-η)) p).2.1 =
-      normalFrameSelfDual o hkl he h₀ h₂₃
-        (Vortex.gaugeFixedOperator x y (normalCoord e p))
+      normalFrameSelfDual o hkl he h₀ h₂₃ (Vortex.gaugeFixedOperator x y (normalCoord e p))
         (Vortex.gaugeFixedAdjoint x η (normalCoord e p)) := by
   let z := normalCoord e p; have hη' : DifferentiableAt ℝ (-η) z := hη.neg
   have hadj : Vortex.gaugeFixedAdjoint x (-η) z = -Vortex.gaugeFixedAdjoint x η z := by
@@ -217,7 +222,6 @@ private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
     hinner AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
     inner_flatDeformationCurvature_normalModel_zero_three hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
     hadj, PiLp.neg_apply, PiLp.neg_apply, neg_neg, neg_neg, normalFrameSelfDual_def]
-
 /-- **Eight-real-component normal intertwining theorem**: for an arbitrary plane field
 `x : ℂ → ℝ⁴` (with no regularity or PDE hypothesis on `x`) and a perturbation field
 `w : ℂ → ℝ⁴ × ℝ⁴` differentiable at `normalCoord e p`, applying `gaugeFixedFlatOperator` at the
@@ -234,8 +238,7 @@ theorem gaugeFixedFlatOperator_normalPerturbation (x : ℂ → EuclideanSpace �
           (w (normalCoord e q))).snd) p =
       normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
         (normalModelOperator x w (normalCoord e p)) := by
-  let z := normalCoord e p
-  have hy : DifferentiableAt ℝ (Prod.fst ∘ w) z := hw.fst
+  let z := normalCoord e p; have hy : DifferentiableAt ℝ (Prod.fst ∘ w) z := hw.fst
   have hη : DifferentiableAt ℝ (Prod.snd ∘ w) z := hw.snd
   have hη' : DifferentiableAt ℝ (-(Prod.snd ∘ w)) z := hη.neg
   have hfst : (fun q ↦ (normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁

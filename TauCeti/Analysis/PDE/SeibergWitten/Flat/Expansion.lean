@@ -62,7 +62,6 @@ theorem norm_flatDirac_sub_flatDeformationDirac_sub_le [FiniteDimensional ℂ W]
   rw [h, ← Submodule.norm_coe (ζ₁ x), ← Submodule.norm_coe (ζ₁ x - ζ₂ x), Submodule.coe_sub]
   exact norm_flatDirac_const_sub_flatDirac_const_le ρ hQ hρ b₁ b₂ _ _
 end Dirac
-
 /-! ### The curvature row -/
 section Curvature
 variable [FiniteDimensional ℂ W] (hkl : 2 + 2 = finrank ℝ V) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
@@ -84,12 +83,11 @@ theorem norm_flatCurvature_sub_flatDeformationCurvature_sub_le
           (↑(quadraticTwoForm o ρ hkl (ζ₁ x) - quadraticTwoForm o ρ hkl (ζ₂ x)) : ⋀[ℝ]^2 V) := by
     rw [flatCurvature_add hkl hb hb₁, flatCurvature_add hkl hb hb₂, Submodule.coe_sub, smul_sub]
     abel
-  rw [h, norm_smul, Submodule.norm_coe]
-  calc ‖(2⁻¹ : ℝ)‖ * ‖quadraticTwoForm o ρ hkl (ζ₁ x) - quadraticTwoForm o ρ hkl (ζ₂ x)‖
-      ≤ 2⁻¹ * (‖ζ₁ x - ζ₂ x‖ * (‖ζ₁ x‖ + ‖ζ₂ x‖) / (2 * √2)) := by
-        rw [Real.norm_of_nonneg (by norm_num)]
-        exact mul_le_mul_of_nonneg_left
-          (norm_quadraticTwoForm_sub_le o hQ hkl hρ _ _) (by norm_num)
-    _ = ‖ζ₁ x - ζ₂ x‖ * (‖ζ₁ x‖ + ‖ζ₂ x‖) / (4 * √2) := by ring
+  rw [h, norm_smul, Submodule.norm_coe,
+    show ‖(2⁻¹ : ℝ)‖ * ‖quadraticTwoForm o ρ hkl (ζ₁ x) - quadraticTwoForm o ρ hkl (ζ₂ x)‖ =
+      2⁻¹ * ‖quadraticTwoForm o ρ hkl (ζ₁ x) - quadraticTwoForm o ρ hkl (ζ₂ x)‖ by
+        rw [Real.norm_of_nonneg (by norm_num)]]
+  exact (mul_le_mul_of_nonneg_left (norm_quadraticTwoForm_sub_le o hQ hkl hρ _ _)
+    (by norm_num)).trans_eq (by ring)
 end Curvature
 end TauCeti.SeibergWitten

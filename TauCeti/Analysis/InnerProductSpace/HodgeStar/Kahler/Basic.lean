@@ -729,6 +729,28 @@ theorem antiInvariantSelfDual₁_eq_selfDualWedge :
 /-- `antiInvariantSelfDual₂ o e hkl` equals `o.selfDualWedge hkl (e 0) (e 3)`. -/
 theorem antiInvariantSelfDual₂_eq_selfDualWedge :
     antiInvariantSelfDual₂ o e hkl = o.selfDualWedge hkl (e 0) (e 3) := (rfl)
+
+/-- `antiInvariantSelfDual₁` is anti-`J`-invariant in a positively oriented unitary frame. -/
+theorem inner_antiInvariantSelfDual₁_ιMulti_map (he : e.toBasis.orientation = o)
+    (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) (a b : V) :
+    ⟪(antiInvariantSelfDual₁ o e hkl : ⋀[ℝ]^2 V), ιMulti ℝ 2 ![J a, J b]⟫ =
+      -⟪(antiInvariantSelfDual₁ o e hkl : ⋀[ℝ]^2 V), ιMulti ℝ 2 ![a, b]⟫ := by
+  simp only [coe_antiInvariantSelfDual₁ he, inner_smul_left, inner_sub_left,
+    inner_ιMulti_two, ← e.repr_apply_apply, repr_apply h₀ h₂, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
+    Matrix.tail_cons]
+  ring
+
+/-- `antiInvariantSelfDual₂` is anti-`J`-invariant in a positively oriented unitary frame. -/
+theorem inner_antiInvariantSelfDual₂_ιMulti_map (he : e.toBasis.orientation = o)
+    (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) (a b : V) :
+    ⟪(antiInvariantSelfDual₂ o e hkl : ⋀[ℝ]^2 V), ιMulti ℝ 2 ![J a, J b]⟫ =
+      -⟪(antiInvariantSelfDual₂ o e hkl : ⋀[ℝ]^2 V), ιMulti ℝ 2 ![a, b]⟫ := by
+  simp only [coe_antiInvariantSelfDual₂ he, inner_smul_left, inner_add_left,
+    inner_ιMulti_two, ← e.repr_apply_apply, repr_apply h₀ h₂, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
+    Matrix.tail_cons]
+  ring
 end InnerAndNorm
 
 private theorem orthonormal_selfDualTuple (J : AlmostComplexStructure V)

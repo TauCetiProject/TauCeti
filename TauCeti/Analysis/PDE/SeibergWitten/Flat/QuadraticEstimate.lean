@@ -5,21 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Expansion
+public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Dirac
+public import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 
 /-!
 # The quadratic estimate of the flat Seiberg–Witten nonlinearity in the rescaled norms
 
-The flat limiting Seiberg–Witten equations on an oriented Euclidean four-space `V` are exactly
-quadratic (`TauCeti.Analysis.PDE.SeibergWitten.Flat.Expansion`): at a pair `(b, ψ)` the
-Dirac row and the curvature row at `(b + b', ψ + ζ)` are the rows at `(b, ψ)`, plus the
-deformation rows of the normal model applied to `(b', ζ)`, plus the nonlinear remainders
+The flat limiting Seiberg–Witten equations on an oriented Euclidean four-space `V` are quadratic
+(`TauCeti.Analysis.PDE.SeibergWitten.Flat.Operator`): at a pair `(b, ψ)` the Dirac row and the
+curvature row at `(b + b', ψ + ζ)` expand around `(b, ψ)` with nonlinear remainders
 
-* `i c(b') ζ`, the flat Dirac operator of the constant field `ζ x` for the connection `b'`
-  (`TauCeti.SeibergWitten.flatDirac_add_eq_add_flatDeformationDirac_add`), and
-* `q(ζ) / 2`, with `q` the quadratic two-form (`TauCeti.SeibergWitten.flatCurvature_add`).
+* `i c(h b) ζ`, the flat Dirac operator of the constant field `ζ x` for the rescaled connection
+  `h b`, and
+* `q(ζ) / 2`, with `q` the quadratic two-form (`TauCeti.SeibergWitten.quadraticTwoForm`).
 
 Taubes's gluing construction solves the equations at parameter `r` by a contraction in the
 rescaled Hilbert norms `E_(r,s)` of the increments and `F_(r,s-1)` of the values
@@ -90,7 +92,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
 
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
-attribute [local instance] finiteDimensional_of_finrank_four
+local instance finiteDimensional_of_finrank_four [Fact (finrank ℝ V = 4)] :
+    FiniteDimensional ℝ V :=
+  .of_fact_finrank_eq_succ 3
 
 variable [Fact (finrank ℝ V = 4)]
 

@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.GroupWithZero.DivId
 
@@ -208,6 +209,15 @@ theorem covariantDeriv_zero {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ 
     (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (x : E) :
     covariantDeriv b (0 : E → W) x = 0 :=
   ContinuousLinearMap.ext fun v ↦ by simp [covariantDeriv_apply]
+
+/-- For a closed complex submodule `S ⊆ W`, the covariant derivative commutes with coercing to `W`.
+-/
+theorem covariantDeriv_coe_apply {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    {S : Submodule ℂ W} (hS : IsClosed (S : Set W))
+    (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → S) (x v : E) :
+    covariantDeriv b (fun y ↦ (α y : W)) x v = (covariantDeriv b α x v : W) := by
+  simp only [covariantDeriv_apply, hS.fderiv_coe_apply, Submodule.coe_add,
+    Submodule.coe_smul_of_tower]
 
 /-- The covariant derivative of a `C¹` section for a continuous connection form is
 continuous. -/
