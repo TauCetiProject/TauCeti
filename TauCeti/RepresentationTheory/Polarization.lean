@@ -119,6 +119,14 @@ theorem companionCharacter_eq_iff {χ' : G →* M} :
   ext g
   rw [companionCharacter_apply, ← h g, mul_inv_cancel_right]
 
+/-- Taking the companion commutes with a change of coefficients `φ : M →* N`, such as reduction
+modulo an ideal: the companion of `φ ∘ χ` with respect to `φ ∘ ν` is `φ ∘ χ'`. -/
+@[simp]
+theorem companionCharacter_comp {N : Type*} [CommGroup N] (φ : M →* N) :
+    φ.comp (companionCharacter c ν χ) = companionCharacter c (φ.comp ν) (φ.comp χ) := by
+  ext g
+  simp
+
 variable {c}
 
 /-- When `c * c = 1`, the companion character evaluated at `c g c⁻¹` is `ν(g) χ(g)⁻¹`. -/
