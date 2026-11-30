@@ -24,7 +24,7 @@ import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.FirstCongruence
-import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Algebraic functions on an open subgroup of `SL₂(ℤ_p)`

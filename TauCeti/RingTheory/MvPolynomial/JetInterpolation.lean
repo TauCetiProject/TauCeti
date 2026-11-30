@@ -310,8 +310,7 @@ theorem rank_firstJetMatrix_le [StrongRankCondition R] [Fintype ι] [Fintype σ]
   have _ : Fintype {s : σ →₀ ℕ // s.degree ≤ d} := Finsupp.fintypeDegreeLe d
   refine le_min ?_ ?_
   · exact (Matrix.rank_le_card_width _).trans_eq <| by
-      rw [← Nat.card_eq_fintype_card, TauCeti.natCard_degree_le_eq_choose,
-        Nat.card_eq_fintype_card, add_comm]
+      rw [← Nat.card_eq_fintype_card, Finsupp.card_degree_le_eq_choose]
   · exact (Matrix.rank_le_card_height _).trans_eq (by rw [Fintype.card_prod, Fintype.card_option])
 
 /-- Reindexing the point family along an equivalence preserves the rank of `firstJetMatrix`. -/
@@ -398,8 +397,7 @@ theorem WellPoised.card_mul_le_choose [RankCondition R] [Fintype ι] [Fintype σ
   have hle := card_le_of_surjective R (firstJetMatrix P d).mulVecLin hsurj
   rwa [Fintype.card_prod, Fintype.card_option,
     ← Nat.card_eq_fintype_card (α := {s : σ →₀ ℕ // s.degree ≤ d}),
-    TauCeti.natCard_degree_le_eq_choose, Nat.card_eq_fintype_card,
-    Nat.add_comm (Fintype.card σ) d] at hle
+    Finsupp.card_degree_le_eq_choose] at hle
 
 end CommSemiring
 

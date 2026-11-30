@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.MvPowerSeries.HilbertSamuel
 # Hilbert–Samuel stabilization in resolution of singularities
 
 This module provides `TauCeti.hsLexStabilization`, specializing
-`TauCeti.exists_forall_ge_localQuotientHilbertSamuel_eq_of_toLex_le` to sequences of ideals in a
-fixed multivariate formal power series ring `MvPowerSeries (Fin n) K`, with the lexicographic
-hypothesis expressed using `Pi.Lex`.
+`MvPowerSeries.exists_forall_ge_localQuotientHilbertSamuel_eq_of_antitone` to sequences of ideals
+in a fixed multivariate formal power series ring `MvPowerSeries (Fin n) K`, with the
+lexicographic hypothesis expressed using `Pi.Lex`.
 
 ## Main results
 
@@ -41,7 +41,7 @@ theorem hsLexStabilization (K : Type*) [Field K] (n : ℕ)
         (I j).localQuotientHilbertSamuel) :
     ∃ j₀, ∀ j, j₀ ≤ j →
       (I j).localQuotientHilbertSamuel = (I j₀).localQuotientHilbertSamuel :=
-  exists_forall_ge_localQuotientHilbertSamuel_eq_of_toLex_le I fun j ↦
-    le_iff_eq_or_lt.mpr ((h j).imp (congrArg toLex) id)
+  MvPowerSeries.exists_forall_ge_localQuotientHilbertSamuel_eq_of_antitone <|
+    antitone_nat_of_succ_le fun j ↦ le_iff_eq_or_lt.mpr ((h j).imp (congrArg toLex) id)
 
 end TauCeti
