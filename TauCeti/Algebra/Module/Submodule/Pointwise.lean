@@ -30,7 +30,8 @@ submodule is closed under negation, and when `I` has finite quotient `M ⧸ I`, 
 viewed as a `ℤ`-submodule, exactly when multiplication by the unit and by its inverse both
 preserve it.
 
-Membership in a pointwise translate under a group action is tested by the inverse action, and a
+Membership in a pointwise translate under a group action is tested by the inverse action, and
+translation by a nonzero element of a group with zero preserves and reflects membership. A
 group acts on submodules by order automorphisms. Pointwise actions of commuting monoids on
 submodules commute, and commute with multiplication by an ideal.
 For a subalgebra `C`, two translates `s C` and `t C` by ambient units agree exactly when
@@ -50,6 +51,8 @@ this file to restate both.
 
 * `Submodule.mem_pointwise_smul_iff_inv_smul_mem`: membership in `g • N` is equivalent to
   membership of `g⁻¹ • x` in `N`.
+* `Submodule.smul_mem_pointwise_smul_iff₀`: for `a ≠ 0` in a group with zero,
+  `a • x ∈ a • S ↔ x ∈ S`.
 * `Submodule.comap_restrictScalars_units_smul`: pulling back along a `K`-linear map commutes with
   the homothety by `t ∈ Kˣ`.
 * `Submodule.finite_pointwise_smul_of_finite_quotient`: if `M ⧸ I` and `a • (I ⊓ D)` are finite,
@@ -97,6 +100,15 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {N : Submodule R M} {g : G} {x : M} : x ∈ g • N ↔ g⁻¹ • x ∈ N := by
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
+
+/-- Translating by a nonzero element of a group with zero preserves and reflects membership:
+`a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of
+`AddSubmonoid.smul_mem_pointwise_smul_iff₀`. -/
+@[simp]
+theorem smul_mem_pointwise_smul_iff₀ {R M G₀ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [GroupWithZero G₀] [DistribMulAction G₀ M] [SMulCommClass G₀ R M] {a : G₀}
+    (ha : a ≠ 0) (S : Submodule R M) (x : M) : a • x ∈ a • S ↔ x ∈ S := by
+  rw [← SetLike.mem_coe, coe_pointwise_smul, Set.smul_mem_smul_set_iff₀ ha, SetLike.mem_coe]
 
 /-- Pulling back along a `K`-linear map commutes with homotheties: `f⁻¹(tS) = t · f⁻¹(S)` for an
 `O`-submodule `S` and `t ∈ Kˣ`. -/
