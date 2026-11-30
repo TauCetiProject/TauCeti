@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Order.FiniteFamily
 

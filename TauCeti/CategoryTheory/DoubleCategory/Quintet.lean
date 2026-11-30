@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -21,6 +22,10 @@ categories; it does not require the 2-cells to be invertible or equal.
 
 Removing identity vertical boundaries identifies horizontal globular quintet cells with
 the original 2-cells. This gives a fully faithful evaluation functor on each hom-category.
+
+Vertical globular evaluation identifies a square with the reversed 2-cell between
+its vertical boundaries. It is a fully faithful functor into the opposite hom-category,
+so invertible reversed 2-cells lift to invertible vertical globular cells.
 
 ## References
 
@@ -329,6 +334,77 @@ instance {a b : B} : (horizontalEvaluation a b).Full :=
 
 instance {a b : B} : (horizontalEvaluation a b).Faithful :=
   (fullyFaithfulHorizontalEvaluation a b).faithful
+
+/-- A vertical globular square is a reversed 2-cell between its vertical boundaries.
+The inverse inserts the left and inverse right unitors. -/
+def verticalCellEquiv {a b : B} (l r : a ⟶ b) :
+    (quintet B).Cell (𝟙 a) (𝟙 b) l r ≃ (r ⟶ l) :=
+  (cellEquiv (𝟙 a) (𝟙 b) l r).trans
+    (Iso.homCongr (λ_ r) (ρ_ l))
+
+theorem verticalCellEquiv_apply {a b : B} (l r : a ⟶ b)
+    (α : (quintet B).Cell (𝟙 a) (𝟙 b) l r) :
+    verticalCellEquiv l r α =
+      (λ_ r).inv ≫ cellEquiv (𝟙 a) (𝟙 b) l r α ≫ (ρ_ l).hom := (rfl)
+
+theorem cellEquiv_verticalCellEquiv_symm {a b : B} (l r : a ⟶ b) (α : r ⟶ l) :
+    cellEquiv (𝟙 a) (𝟙 b) l r ((verticalCellEquiv l r).symm α) =
+      (λ_ r).hom ≫ α ≫ (ρ_ l).inv := (rfl)
+
+/-- Vertical globular evaluation reverses 2-cells: horizontal pasting is composition
+in the opposite hom-category. The body is exposed so that mapped boundary objects compute. -/
+@[expose]
+def verticalGlobularEvaluation (a b : B) :
+    (quintet B).VerticalGlobular a b ⥤ (a ⟶ b)ᵒᵖ where
+  obj l := Opposite.op l.edge
+  map {l r} α := (verticalCellEquiv l.edge r.edge α.cell).op
+  map_id l := by
+    apply Quiver.Hom.unop_inj
+    simp only [verticalCellEquiv_apply, VerticalGlobular.homEquiv_id,
+      ← VerticalGlobular.homEquiv_apply, cellEquiv_hId]
+    simp
+  map_comp {l m r} α β := by
+    apply Quiver.Hom.unop_inj
+    simp only [Quiver.Hom.unop_op, CategoryTheory.unop_comp, verticalCellEquiv_apply,
+      ← VerticalGlobular.homEquiv_apply, VerticalGlobular.homEquiv_comp,
+      cellEquiv_cast, cellEquiv_hComp]
+    dsimp only [edgeId]
+    have hi (x : B) :
+        eqToHom (Category.id_comp (self := StrictBicategory.category B) (𝟙 x)).symm =
+          (λ_ (𝟙 x)).inv := by
+      rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
+      rfl
+    have hh (x : B) :
+        eqToHom (Category.id_comp (self := StrictBicategory.category B) (𝟙 x)) =
+          (λ_ (𝟙 x)).hom := by
+      rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
+      rfl
+    simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+      Category.id_comp, hi, hh]
+    bicategory
+
+@[simp]
+theorem verticalGlobularEvaluation_obj {a b : B} (l : (quintet B).VerticalGlobular a b) :
+    (verticalGlobularEvaluation a b).obj l = Opposite.op l.edge := (rfl)
+
+@[simp]
+theorem verticalGlobularEvaluation_map_unop {a b : B}
+    {l r : (quintet B).VerticalGlobular a b} (α : l ⟶ r) :
+    ((verticalGlobularEvaluation a b).map α).unop = verticalCellEquiv l.edge r.edge α.cell :=
+  (rfl)
+
+/-- All reversed 2-cells arise uniquely from vertical globular quintet squares. -/
+def fullyFaithfulVerticalGlobularEvaluation (a b : B) :
+    (verticalGlobularEvaluation (B := B) a b).FullyFaithful where
+  preimage {l r} α := ⟨(verticalCellEquiv l.edge r.edge).symm α.unop⟩
+  map_preimage _ := Quiver.Hom.unop_inj (Equiv.apply_symm_apply _ _)
+  preimage_map _ := HorizontalGlobular.hom_ext (Equiv.symm_apply_apply _ _)
+
+instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Full :=
+  (fullyFaithfulVerticalGlobularEvaluation a b).full
+
+instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Faithful :=
+  (fullyFaithfulVerticalGlobularEvaluation a b).faithful
 
 end quintet
 
