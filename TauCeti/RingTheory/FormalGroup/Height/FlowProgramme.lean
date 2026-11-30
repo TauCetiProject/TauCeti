@@ -200,8 +200,9 @@ private theorem flowDemandMatrix_mulVec (v : FlowIndex n → ℝ) (s : ZMod n) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [flowOfVec_of_mem _ _ i.property, add_mul, ite_mul, zero_mul, one_mul,
     Finset.sum_add_distrib]
-  simp_rw [← sub_eq_iff_eq_add]
-  simp
+  have hshift (t : ZMod n) : s = t + (i : ℕ) ↔ t = s - (i : ℕ) :=
+    eq_comm.trans eq_sub_iff_add_eq.symm
+  simp only [hshift, Fintype.sum_ite_eq, Fintype.sum_ite_eq']
 
 /-- Column evaluation of the demand block. -/
 private theorem vecMul_flowDemandMatrix (y : ZMod n → ℝ) (k : FlowIndex n) :
@@ -268,16 +269,21 @@ theorem flowProgramme_le_sub_of_isFlow (hx : IsFlow p D x) :
   rw [flowProgramme_eq_sub_sSup]
   exact sub_le_sub_left hx.sum_sum_le_sSup _
 
+/-- A bound on every flow total for a nonnegative demand also bounds their supremum. -/
+private theorem sSup_flowTotals_le {c : ℝ} (hD : ∀ s, 0 ≤ D s)
+    (h : ∀ x, IsFlow p D x → ∑ s, ∑ i ∈ (range n).filter Odd, x s i ≤ c) :
+    sSup {t : ℝ | ∃ x, IsFlow p D x ∧ t = ∑ s, ∑ i ∈ (range n).filter Odd, x s i} ≤ c := by
+  refine csSup_le ⟨_, 0, isFlow_zero hD, rfl⟩ ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact h x hx
+
 /-- If every flow of a nonnegative demand `D` has total at most `c`, then
 `γ_LT(p) ∑ₛ D s - c ≤ 𝔉_p(D)`. -/
 theorem sub_le_flowProgramme {c : ℝ} (hD : ∀ s, 0 ≤ D s)
     (h : ∀ x, IsFlow p D x → ∑ s, ∑ i ∈ (range n).filter Odd, x s i ≤ c) :
     (p : ℝ) / ((p : ℝ) ^ 2 - 1) * ∑ s, D s - c ≤ flowProgramme p n D := by
   rw [flowProgramme_eq_sub_sSup]
-  refine sub_le_sub_left (csSup_le ?_ ?_) _
-  · exact ⟨_, 0, isFlow_zero hD, rfl⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    exact h x hx
+  exact sub_le_sub_left (sSup_flowTotals_le hD h) _
 
 /-- `γ_LT(p) - ρ_LT(p) = 1 / (p + 1)` for `p ≠ 1`. -/
 private theorem div_sub_one_div_sq_sub_one (hp : p ≠ 1) :
@@ -408,6 +414,18 @@ theorem isDualRadiusVector_iff_of_even {σ : ZMod n → ℝ} (hn : Even n) :
   · rintro ⟨hbounds, hodd⟩
     exact isDualRadiusVector_iff.mpr ⟨hbounds, fun s i hi ↦ hodd s i (mem_filter.mp hi).2⟩
 
+/-- The gap between the flow programme and the dual objective is the demand-radius pairing
+minus the supremum of the flow totals. -/
+private theorem flowProgramme_sub_sum_mul_sub (σ : ZMod n → ℝ) :
+    flowProgramme p n D - ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) =
+      (∑ s, D s * σ s) -
+        sSup {t : ℝ | ∃ x, IsFlow p D x ∧ t = ∑ s, ∑ i ∈ (range n).filter Odd, x s i} := by
+  have hobjective : ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) =
+      (p : ℝ) / ((p : ℝ) ^ 2 - 1) * ∑ s, D s - ∑ s, D s * σ s := by
+    rw [mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun s _ ↦ by rw [mul_sub, mul_comm (D s) _]
+  rw [flowProgramme_eq_sub_sSup, hobjective, sub_sub_sub_cancel_left]
+
 /-- **Weak duality** for the flow programme on a positive cycle. For a nonnegative demand `D`,
 the dual objective `∑ₛ D s * (γ_LT(p) - σ s)` is at most `𝔉_p(D)` whenever `σ ≥ 0` satisfies
 `1 ≤ pⁱ σ s + σ (s + i)` at every letter and every odd shift `i < n`. -/
@@ -415,8 +433,8 @@ theorem sum_mul_sub_le_flowProgramme {σ : ZMod n → ℝ} (h0 : ∀ s, 0 ≤ σ
     (hodd : ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i))
     (hD : ∀ s, 0 ≤ D s) :
     ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) ≤ flowProgramme p n D := by
-  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, mul_comm (∑ s, D s)]
-  exact sub_le_flowProgramme hD fun _ hx ↦ hx.sum_sum_le_sum_mul h0 hodd
+  rw [← sub_nonneg, flowProgramme_sub_sum_mul_sub, sub_nonneg]
+  exact sSup_flowTotals_le hD fun _ hx ↦ hx.sum_sum_le_sum_mul h0 hodd
 
 omit [NeZero n] in
 /-- Clamping a nonnegative dual certificate to `[0, 1]` gives a dual radius vector, as in
@@ -427,9 +445,7 @@ private theorem isDualRadiusVector_min_one {σ : ZMod n → ℝ} (h0 : ∀ s, 0 
   refine isDualRadiusVector_iff.mpr
     ⟨fun s ↦ ⟨le_min (h0 s) zero_le_one, min_le_right _ _⟩, fun s i hi ↦ ?_⟩
   have hpow : (p : ℝ) ^ i = 0 ∨ 1 ≤ (p : ℝ) ^ i := by
-    rcases Nat.eq_zero_or_pos p with rfl | hp
-    · exact .inl (by simp [(mem_filter.mp hi).2.pos.ne'])
-    · exact .inr (one_le_pow₀ (by exact_mod_cast hp))
+    exact_mod_cast (Nat.eq_zero_or_pos (p ^ i) : p ^ i = 0 ∨ 1 ≤ p ^ i)
   exact le_mul_min_add_min zero_le_one (h0 s) (h0 _) hpow (hodd s i hi)
 
 /-- For nonnegative demand `D`, every upper bound `M` on the total of all flows admits a dual
@@ -484,9 +500,8 @@ theorem exists_isDualRadiusVector_flowProgramme_eq (hD : ∀ s, 0 ≤ D s) :
       flowProgramme p n D = ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) := by
   obtain ⟨σ, hσ, hsum⟩ := exists_isDualRadiusVector_sum_mul_le hD fun _ hx ↦ hx.sum_sum_le_sSup
   refine ⟨σ, hσ, le_antisymm ?_ (sum_mul_sub_le_flowProgramme hσ.nonneg hσ.one_le hD)⟩
-  rw [flowProgramme_eq_sub_sSup]
-  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, mul_comm (∑ s, D s)]
-  exact sub_le_sub_left hsum _
+  rw [← sub_nonpos, flowProgramme_sub_sum_mul_sub, sub_nonpos]
+  exact hsum
 
 /-- **Strong LP duality for the flow programme**: for even `n > 0` and a nonnegative demand `D`,
 `𝔉_p(D)` is the maximum of the dual objective `∑ₛ D s * (γ_LT(p) - σ s)` over the dual radius
