@@ -45,7 +45,9 @@ over `Q ⧸ G` by copies of the coadjoint orbit of `c`.
 
 ## Main definitions
 
-* `Subgroup.orbitRelQuotientProj G M K`: the projection `M ⧸ K → M ⧸ G`.
+* `Subgroup.orbitRelQuotientProj G M K`: the projection `M ⧸ K → M ⧸ G`, the map of orbit spaces
+  `MulActionHom.orbitRelQuotientMap` induced by the identity
+  (`Subgroup.orbitRelQuotientProj_eq_orbitRelQuotientMap`).
 
 ## Main results
 
@@ -91,6 +93,15 @@ of `G`: the map of orbit spaces `MulActionHom.orbitRelQuotientMap` induced by th
 equivariant along `K → G`. Its fibres are the images of the `G`-orbits. -/
 def orbitRelQuotientProj : MulAction.orbitRel.Quotient K M → MulAction.orbitRel.Quotient G M :=
   MulActionHom.orbitRelQuotientMap (σ := K.subtype) ⟨id, fun _ _ ↦ rfl⟩
+
+omit [TopologicalSpace G] [LieGroup I ∞ G] [TopologicalSpace M] [IsManifold I' ∞ M]
+  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] hK in
+/-- The projection `M ⧸ K → M ⧸ G` is the map of orbit spaces `MulActionHom.orbitRelQuotientMap`
+induced by the identity of `M`, equivariant along `K → G`. -/
+theorem orbitRelQuotientProj_eq_orbitRelQuotientMap :
+    orbitRelQuotientProj G M K =
+      MulActionHom.orbitRelQuotientMap (σ := K.subtype) ⟨id, fun _ _ ↦ rfl⟩ :=
+  (rfl)
 
 omit [TopologicalSpace G] [LieGroup I ∞ G] [TopologicalSpace M] [IsManifold I' ∞ M]
   [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] hK in
@@ -156,33 +167,23 @@ theorem ker_mfderiv_orbitRelQuotientProj (x : M) :
   have hρK := isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := I') (M := M) hK
   have hσ := (isSubmersion_orbitRelQuotientProj (I := I) (I' := I') (M := M) (K := K)).contMDiff
   -- By the chain rule `dρ = dσ ∘ dρ_K`; the kernel of `dρ` is the orbit tangent space of `G`, and
-  -- `dρ_K` is onto.
-  have hcomp (v : TangentSpace I' x) :
-      mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (Quotient.mk (MulAction.orbitRel G M)) x
-          v =
-        mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace
+  -- `dρ_K` is onto, so `ker dσ = dρ_K (dρ_K⁻¹ (ker dσ)) = dρ_K (ker dρ)`.
+  have hcomp :
+      mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (Quotient.mk (MulAction.orbitRel G M)) x =
+        (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace
             (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-          𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (orbitRelQuotientProj G M K) (Quotient.mk _ x)
+          𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (orbitRelQuotientProj G M K)
+          (Quotient.mk _ x)).comp
           (mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace
             (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-            (Quotient.mk (MulAction.orbitRel K M)) x v) := by
+            (Quotient.mk (MulAction.orbitRel K M)) x) := by
     rw [← orbitRelQuotientProj_comp_mk (K := K)]
-    exact mfderiv_comp_apply x (hσ.mdifferentiableAt (by simp))
-      (hρK.contMDiff.mdifferentiableAt (by simp)) v
-  have hker (v : TangentSpace I' x) :
-      v ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x ↔
-        mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (Quotient.mk (MulAction.orbitRel G M))
-          x v = 0 := by
-    rw [← ProperSMul.ker_mfderiv_quotientMk (I := I) (G := G) (I' := I') (M := M) x]
-    exact LinearMap.mem_ker
-  ext w
-  rw [LinearMap.mem_ker, Submodule.mem_map]
-  constructor
-  · intro hw
-    obtain ⟨v, rfl⟩ := hρK.surjective_mfderiv (by simp) x w
-    exact ⟨v, (hker v).2 ((hcomp v).trans hw), rfl⟩
-  · rintro ⟨v, hv, rfl⟩
-    exact (hcomp v).symm.trans ((hker v).1 hv)
+    exact mfderiv_comp x (hσ.mdifferentiableAt (by simp))
+      (hρK.contMDiff.mdifferentiableAt (by simp))
+  rw [← ProperSMul.ker_mfderiv_quotientMk (I := I) (G := G) (I' := I') (M := M) x, hcomp,
+    ContinuousLinearMap.toLinearMap_comp]
+  exact (Submodule.map_comap_eq_of_surjective (hρK.surjective_mfderiv (by simp) x) _).symm.trans
+    (congrArg _ (LinearMap.ker_comp _ _).symm)
 
 /-! ### Descending exterior derivatives to `M ⧸ K` -/
 
@@ -208,6 +209,16 @@ theorem existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ {α : SmoothFo
           β =
         mextDerivₗ I' 1 α := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
+  -- The charts of `M ⧸ K` are those of the orbit space of the Lie group `K`
+  -- (`orbitRelQuotientChartedSpaceOfIsClosed_eq`). Generalize the manifold and smoothness proofs
+  -- stated for these charts, so that they can be rewritten.
+  generalize (isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := I') (M := M) hK).contMDiff
+    = hρ
+  generalize isManifold_orbitRelQuotientOfIsClosed (I := I) (I' := I') (M := M) hK = hM
+  revert hρ hM
+  rw [orbitRelQuotientChartedSpaceOfIsClosed_eq hK]
+  intro _ _
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
   let _ := d.chartedSpace
   have := d.lieGroup
