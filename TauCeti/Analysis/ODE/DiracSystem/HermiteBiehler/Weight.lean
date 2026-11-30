@@ -50,7 +50,7 @@ private theorem hasDerivAt_inv_norm_sq_of_dirac {E : ℝ → ℂ} {r x : ℝ} {q
 
 /-- The change in the inverse square modulus of the Neumann Dirac denominator on a time
 interval is the integral of its real-axis derivative. -/
-theorem inv_norm_sq_diracHermiteBiehler_sub
+theorem inv_norm_sq_diracHermiteBiehler_sub_eq_integral
     {q : ℝ → ℂ} {s t : ℝ} (hq : LocallyIntegrableOn q (Ici 0)) (hs : 0 ≤ s) (ht : 0 ≤ t)
     (x : ℝ) :
     (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹ - (‖diracHermiteBiehler q s x‖ ^ 2)⁻¹ =
@@ -80,13 +80,13 @@ theorem inv_norm_sq_diracHermiteBiehler_sub
 
 /-- The inverse square modulus of the Dirichlet Dirac denominator has the same integrated
 real-axis derivative law as the Neumann denominator. -/
-theorem inv_norm_sq_diracHermiteBiehlerDirichlet_sub
+theorem inv_norm_sq_diracHermiteBiehlerDirichlet_sub_eq_integral
     {q : ℝ → ℂ} {s t : ℝ} (hq : LocallyIntegrableOn q (Ici 0)) (hs : 0 ≤ s) (ht : 0 ≤ t)
     (x : ℝ) :
     (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹ -
         (‖diracHermiteBiehlerDirichlet q s x‖ ^ 2)⁻¹ =
       ∫ r in s..t, -2 * (q r / diracHermiteBiehlerDirichlet q r x ^ 2).re := by
-  have h := inv_norm_sq_diracHermiteBiehler_sub hq.neg hs ht x
+  have h := inv_norm_sq_diracHermiteBiehler_sub_eq_integral hq.neg hs ht x
   rw [diracHermiteBiehler_neg_potential hq ht,
     diracHermiteBiehler_neg_potential hq hs, norm_mul, norm_mul, norm_I, one_mul, one_mul] at h
   rw [h]
