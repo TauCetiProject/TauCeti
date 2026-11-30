@@ -29,9 +29,10 @@ replacement for "a set of places of density one".
 The filter is first built for any type `D` of data with maps `place : D → P` to a type of places and
 `frob : D → G` to a topological space (`TauCeti.GaloisRep.mostFrobeniiOf`), where its filter
 properties, the passage from cofinitely many places
-(`TauCeti.GaloisRep.tendsto_place_mostFrobeniiOf`) and the transport along an open embedding
-(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`) are proved; the number-field
-statements specialise these.
+(`TauCeti.GaloisRep.tendsto_place_mostFrobeniiOf`), the transport along an open embedding
+(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`) and the abstract density
+implication (`Filter.Eventually.dense_of_mostFrobeniiOf`) are proved; the number-field statements
+specialise these.
 
 Nothing here shows that the filter is proper: without Chebotarev's density theorem it may be `⊥`,
 for instance when there are no Frobenius data at all. Density of the Frobenius elements of a member,
@@ -48,6 +49,9 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
 
 ## Main results
 
+* `Filter.Eventually.dense_of_mostFrobeniiOf`: if every nonempty open set is hit by a datum whose
+  place satisfies any given cofinite predicate, then any property holding for `frob` along
+  `mostFrobeniiOf place frob` holds on a dense subset.
 * `TauCeti.GaloisRep.mem_mostFrobenii_iff`: membership in `mostFrobenii F`, unfolded.
 * `TauCeti.GaloisRep.mostFrobeniiAt_le_mostFrobenii`,
   `TauCeti.GaloisRep.tendsto_frob_mostFrobeniiAt`: most Frobenii at `g` is finer than most
@@ -136,6 +140,19 @@ theorem eventually_mostFrobeniiOf_of_isOpenEmbedding {D' P' G' : Type*} [Topolog
   · -- no `frob' y ∈ V` is in the image of `φ`, so `V` itself works
     refine ⟨V, subset_rfl, hV, hne, .of_forall fun _ y _ hy x _ hx ↦ (h ⟨frob x, ?_⟩).elim⟩
     rwa [Set.mem_preimage, hx]
+
+/-- If every nonempty open set in `G` is hit by `frob x` for some `x : D` whose `place x` satisfies
+any given cofinite predicate, then any property holding for `frob x` along
+`mostFrobeniiOf place frob` holds on a dense subset of `G`. -/
+theorem _root_.Filter.Eventually.dense_of_mostFrobeniiOf
+    (h_hit : ∀ {O : Set G} {R : P → Prop}, IsOpen O → O.Nonempty →
+      (∀ᶠ w in cofinite, R w) → ∃ x : D, R (place x) ∧ frob x ∈ O)
+    {p : G → Prop} (h : ∀ᶠ x in mostFrobeniiOf place frob, p (frob x)) :
+    Dense {s : G | p s} := by
+  refine dense_iff_inter_open.mpr fun V hV hV_ne ↦ ?_
+  obtain ⟨O, hOV, hO, hO_ne, h_cof⟩ := mem_mostFrobeniiOf.mp h V hV hV_ne
+  obtain ⟨x, hx_good, hx_mem⟩ := h_hit hO hO_ne h_cof
+  exact ⟨frob x, hOV hx_mem, hx_good x rfl hx_mem⟩
 
 end Abstract
 
