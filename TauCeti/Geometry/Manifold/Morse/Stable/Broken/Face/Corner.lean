@@ -93,28 +93,6 @@ variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 
-/-! ### Rigid trajectories -/
-
-include h hf in
-/-- **The rigid trajectory spaces are finite.** For critical points with `ind x = ind z + 1`, the
-space `L(x, z)` is finite. -/
-private theorem finite_morseBrokenTrajectorySpace_of_eq_add_one {x z : criticalPoints 𝓘(ℝ, E) f}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
-    Finite (hX.morseBrokenTrajectorySpace c x z) :=
-  (h.finite_morseBrokenTrajectorySpace hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz).to_subtype
-
-include h hf in
-/-- **Between consecutive indices nothing is broken.** For critical points with
-`ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty. -/
-private theorem morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one
-    {x z : criticalPoints 𝓘(ℝ, E) f}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
-    hX.morseBrokenTrajectorySpaceBoundary c x z = ∅ :=
-  h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz
-
 /-! ### The two faces through a corner -/
 
 include h hf hc in

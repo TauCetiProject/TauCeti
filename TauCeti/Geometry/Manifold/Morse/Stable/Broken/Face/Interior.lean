@@ -255,9 +255,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_notMem_morseBrokenTrajectory
   -- A nonempty boundary needs an index drop of at least two.
   have hzy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z := by
     by_contra hle
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) (by omega)] at hu
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)] at hu
     exact hu
   exact ⟨z, a, u, h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property, hzy, ha,
     hu, hau⟩
@@ -273,8 +271,6 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3) :
     (hX.morseBrokenTrajectorySpaceFaceInterior hc x y)ᶜ.Finite := by
   have := hf.finite_criticalPoints.to_subtype
-  have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
-    mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
   -- The candidates: concatenations at `z` of a trajectory from `x` to `z` with a broken one from
   -- `z` to `y`, for `ind x = ind z + 1` and `ind z = ind y + 2`.
   set S : Set (hX.morseBrokenTrajectorySpaceBoundary c x y) := ⋃ z : criticalPoints 𝓘(ℝ, E) f,
@@ -286,8 +282,7 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
             x z y _⟩ : hX.morseBrokenTrajectorySpaceBoundary c x y)) '' univ
   refine Set.Finite.subset (s := S) (finite_iUnion fun z ↦ finite_iUnion fun hz ↦ ?_) ?_
   · -- Both factors are finite: rigid trajectories, and a boundary in index difference two.
-    have h₁ : Finite (hX.morseBrokenTrajectorySpace c x z) :=
-      (h.finite_morseBrokenTrajectorySpace hf (hcrit x) (hcrit z) hz.1).to_subtype
+    have h₁ := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hz.1
     have h₂ : Finite (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
       (h.finite_morseBrokenTrajectorySpaceBoundary hc hf hdense hz.2.le).to_subtype
     exact Set.finite_univ.image _

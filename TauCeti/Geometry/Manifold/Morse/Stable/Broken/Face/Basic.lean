@@ -418,8 +418,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two
   have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
   refine ⟨z, a, b, by omega, by omega, ha, ?_, hab⟩
-  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (mem_criticalPoints_iff_mfderiv_eq_zero.1
-    z.property) (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) (by omega)]
+  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
   exact notMem_empty b
 
 include h hf hc hdense in
