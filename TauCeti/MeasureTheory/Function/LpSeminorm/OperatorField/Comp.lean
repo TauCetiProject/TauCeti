@@ -20,7 +20,7 @@ Over a nontrivially normed field `𝕜`, for fields of continuous linear maps `A
 `B : X → E →L[𝕜] F`, the pointwise composition satisfies the Hölder bound
 `‖A ∘ B‖_p ≤ ‖A‖_∞ ‖B‖_p` (`TauCeti.eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm`). Consequently,
 if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then
-`A_j ∘ B_j → A ∘ B` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_comp_sub_comp`), by
+`A_j ∘ B_j → A ∘ B` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp`), by
 `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
 This holds for every exponent `p`, including `p = ∞`.
 -/
@@ -47,7 +47,7 @@ theorem eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm {A : X → F →L[𝕜] G} {
 
 /-- **Products of operator fields converge in `Lᵖ`.** If `A_j → A` in `L^∞` with `A ∈ L^∞`, and
 `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. -/
-theorem tendsto_eLpNorm_comp_sub_comp {A : ι → X → F →L[𝕜] G} {A₀ : X → F →L[𝕜] G}
+theorem tendsto_eLpNorm_clm_comp_sub_clm_comp {A : ι → X → F →L[𝕜] G} {A₀ : X → F →L[𝕜] G}
     {B : ι → X → E →L[𝕜] F} {B₀ : X → E →L[𝕜] F}
     (hA : ∀ᶠ j in l, AEStronglyMeasurable (A j) ν) (hA₀ : AEStronglyMeasurable A₀ ν)
     (hAA : Tendsto (fun j ↦ eLpNorm (A j - A₀) ∞ ν) l (𝓝 0)) (hA₀t : eLpNorm A₀ ∞ ν ≠ ∞)

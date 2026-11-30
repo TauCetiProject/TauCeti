@@ -33,8 +33,8 @@ and `L^∞` lemmas. No uniform continuity of `Dg` on bounded subsets of `F` is n
 compact, `Dg` is continuous near it, and eventually every `u_j(K)` lies in `W`. The statement holds
 for every exponent `p`, including `p = ∞`.
 
-The measure-theoretic step is `TauCeti.tendsto_eLpNorm_comp_sub_comp`: if `A_j → A` in `L^∞` with
-`A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. Uniform
+The measure-theoretic step is `TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp`: if `A_j → A` in
+`L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. Uniform
 convergence on `K` is convergence in `L^∞(K)`
 (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
 -/
@@ -74,7 +74,7 @@ theorem tendsto_eLpNorm_fderiv_comp_sub_of_tendstoUniformlyOn {Du : ι → E →
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hDgu₀
   have hA₀t : eLpNorm (fun x ↦ fderiv ℝ g (u₀ x)) ∞ (μ.restrict K) ≠ ∞ :=
     (memLp_top_of_bound hm C ((ae_restrict_iff' hK.measurableSet).2 (.of_forall hC))).eLpNorm_ne_top
-  exact tendsto_eLpNorm_comp_sub_comp hA hm
+  exact tendsto_eLpNorm_clm_comp_sub_clm_comp hA hm
     (tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn hK.measurableSet hA hm
       (hK.comp_tendstoUniformlyOn_of_continuousOn hu₀ hW hDg hu₀W h)) hA₀t hDD hDu₀
 
