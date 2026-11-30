@@ -43,7 +43,7 @@ dominant chamber.
 For a root system (roots and coroots both spanning), every permutation of the simple roots
 preserving the Cartan matrix extends uniquely to a based automorphism
 (`RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`). Without spanning, every base
-stabilizer contains the kernel `(Equiv.indexHom P).ker` of central automorphisms
+stabilizer contains the kernel `(Equiv.indexHom P).ker` of automorphisms fixing every root
 (`RootPairing.Base.ker_indexHom_le_basedAut`, whose elements are constructed by
 `RootPairing.Equiv.ofFixRootCoroot` and characterized by `RootPairing.map_weightHom_ker_indexHom`);
 in particular, when `ι` is empty every automorphism is based
@@ -86,7 +86,8 @@ reduced crystallographic integral root datum (`TauCeti.infinite_basedAut_empty_f
   `RootPairing.Base.map_semidirectProductMulEquiv_symm_left`: the Weyl factor of an automorphism
   `g` is the Weyl-group element carrying `b` to `b.map g`.
 * `RootPairing.Base.ker_indexHom_le_basedAut` and `RootPairing.Equiv.ofFixRootCoroot_mem_basedAut`:
-  every base stabilizer contains the kernel `(Equiv.indexHom P).ker` of central automorphisms.
+  every base stabilizer contains the kernel `(Equiv.indexHom P).ker` of automorphisms fixing
+  every root.
 * `RootPairing.Base.basedAut_eq_top_of_isEmpty` and `TauCeti.infinite_basedAut_empty_fin_two`:
   in the root-free case every automorphism is based, and `basedAut` can be infinite for an
   integral root datum.
@@ -327,13 +328,13 @@ section CentralAndEmpty
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
 
-/-- **Every base stabilizer contains the kernel `(Equiv.indexHom P).ker` of central
-automorphisms.** -/
+/-- **Every base stabilizer contains the kernel `(Equiv.indexHom P).ker` of automorphisms fixing
+every root.** -/
 theorem Base.ker_indexHom_le_basedAut {P : RootPairing ι R M N} (b : P.Base) :
     (Equiv.indexHom P).ker ≤ b.basedAut := fun g hg ↦ by
   rw [MonoidHom.mem_ker, Equiv.indexHom_apply] at hg; simp [Base.mem_basedAut_iff, hg]
 
-/-- Every compatible central automorphism `Equiv.ofFixRootCoroot` belongs to `b.basedAut`. -/
+/-- Every compatible root-fixing automorphism `Equiv.ofFixRootCoroot` belongs to `b.basedAut`. -/
 theorem Equiv.ofFixRootCoroot_mem_basedAut (P : RootPairing ι R M N) (b : P.Base)
     (e : M ≃ₗ[R] M) (hroot : ∀ i, e (P.root i) = P.root i)
     (hcoroot : ∀ i x, P.coroot' i (e x) = P.coroot' i x) :

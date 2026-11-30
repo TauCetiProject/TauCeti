@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
-# Central automorphisms of root pairings
+# Root-fixing automorphisms of root pairings
 
 Without a spanning assumption, `RootPairing.Equiv.indexHom P : P.Aut →* Equiv.Perm ι` can have a
 nontrivial kernel. This file characterizes `(Equiv.indexHom P).ker` as the group of linear
@@ -57,7 +57,7 @@ section OfFixRootCoroot
 variable (e : M ≃ₗ[R] M) (hroot : ∀ i, e (P.root i) = P.root i)
   (hcoroot : ∀ i x, P.coroot' i (e x) = P.coroot' i x)
 
-/-- **Compatible central automorphism** attached to any linear automorphism `e : M ≃ₗ[R] M` that
+/-- **Compatible root-fixing automorphism** attached to any linear automorphism `e : M ≃ₗ[R] M` that
 fixes every root and preserves every coroot functional (the latter is equivalent to `e x - x`
 lying in the common coroot kernel `⨅ i, ker (P.coroot' i)` for every `x`). No direct-sum
 splitting of `M` is assumed. -/
