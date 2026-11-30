@@ -288,7 +288,7 @@ approaching. -/
 theorem inner_neg_of_collisionTime_neg_velocity_nonpos {ε : ℝ} {a u : E} (hε : 0 ≤ ε)
     (ha : ε < ‖a‖) (hD : 0 < collisionDiscriminant ε a u)
     (h : collisionTime ε a (-u) ≤ 0) : inner ℝ a u < 0 := by
-  have hu : u ≠ 0 := fun he ↦ by simp [collisionDiscriminant_def, he] at hD
+  have hu : u ≠ 0 := ne_zero_of_collisionDiscriminant_pos hD
   have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
   rw [collisionTime_neg_velocity, div_le_iff₀ hp, zero_mul, sub_nonpos] at h
   by_contra! hn

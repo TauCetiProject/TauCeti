@@ -36,11 +36,15 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The nongrazing first contact occurs by time `s`. -/
+/-- The pair is approaching, the reduced discriminant is positive and the smaller root
+`collisionTime ε a u` is at most `s`. For a collision radius `0 ≤ ε` and an initial displacement
+with `ε ≤ ‖a‖`, this says that the nongrazing first contact occurs by time `s`. Outside that
+region the smaller root may be negative, so the condition can hold without any contact in
+`[0, s]`. -/
 def HasCollisionBy (ε s : ℝ) (a u : E) : Prop :=
   inner ℝ a u < 0 ∧ 0 < collisionDiscriminant ε a u ∧ collisionTime ε a u ≤ s
 
-/-- Characterize occurrence of a nongrazing first contact by time `s`. -/
+/-- Unfold `HasCollisionBy` into its approach, discriminant and smaller-root conditions. -/
 theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
     HasCollisionBy ε s a u ↔
       inner ℝ a u < 0 ∧ 0 < collisionDiscriminant ε a u ∧ collisionTime ε a u ≤ s := .rfl
@@ -54,7 +58,11 @@ theorem HasCollisionBy.mono {ε s s' : ℝ} {a u : E} (h : HasCollisionBy ε s a
     HasCollisionBy ε s' a u :=
   ⟨h.1, h.2.1, h.2.2.trans hss'⟩
 
-/-- Evolve a relative position and velocity, reading the outgoing velocity at the collision. -/
+/-- Evolve a relative position `a` and velocity `u` for time `s` with collision radius `ε`,
+reflecting at the first nongrazing contact and reading the outgoing velocity at the collision.
+This is the right-continuous hard-sphere flow for initial states with `0 ≤ ε ≤ ‖a‖` and times
+`0 ≤ s`. Elsewhere it is a total extension with no physical meaning: it may reflect at a contact
+point reached at a negative time. -/
 def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
   classical
   exact if HasCollisionBy ε s a u then
