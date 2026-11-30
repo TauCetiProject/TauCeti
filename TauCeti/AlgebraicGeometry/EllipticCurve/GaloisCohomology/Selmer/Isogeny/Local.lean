@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Ratio
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RealPeriod
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
@@ -47,8 +48,8 @@ the indices of the dual isogeny `φ̂` at every finite place and at the real pla
 * over the fraction field `K` of a Dedekind domain with finite residue fields, when `deg φ` is
   nonzero in `K`, the local factor is `1` at all but finitely many finite places: there both
   curves have good reduction and the place is prime to `deg φ`, so that
-  `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel` applies. This is the
-  finite support of the product of the local factors at the finite places;
+  `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField` applies.
+  This is the finite support of the product of the local factors at the finite places;
 * over `ℚ`, the product of these local factors over all places, finite and infinite, is the
   product of local Kummer ratios `TauCeti.Isogeny.kummerRatioProduct`, through which periods and
   Tamagawa numbers enter Cassels' formula;
@@ -212,10 +213,10 @@ theorem eventually_natCard_localCondition_selmerStructure_eq
     eventually_isElliptic_integralModel_adicCompletion R W₂] with v hv ⟨_, _⟩
   obtain ⟨_, _⟩ := hT₁ v hv
   rw [natCard_localCondition_selmerStructure]
-  exact Hom.index_range_eq_card_ker_of_isElliptic_integralModel _ <| by
+  exact Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField _ <| by
     have hd : (φ.baseChange (v.adicCompletion K)).degree = φ.degree := degree_map φ _
     rw [Hom.degree_ofIsogeny, hd]
-    exact hTdeg v hv
+    exact v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hTdeg v hv)
 
 /-- **The local conditions of `Sel_φ` and `Sel_φ̂` at a finite place**: if `n = deg φ` is nonzero
 in `K`, then at every finite place `v`, including those dividing `n`,

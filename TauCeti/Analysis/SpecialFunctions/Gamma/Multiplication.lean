@@ -58,15 +58,10 @@ noncomputable section
 
 namespace Real
 
-/-- `∏_{k=1}^{m-1} Γ(k/m) = (2π)^{(m-1)/2} / √m` (DLMF 5.5.7). -/
-theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
-    ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) =
-      (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
-  have hm0 : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  have hPpos : 0 < ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) :=
-    prod_pos fun k hk =>
-      Gamma_pos_of_pos <|
-        div_pos (Nat.cast_pos.mpr (lt_of_lt_of_le zero_lt_one (Finset.mem_Ico.mp hk).1)) hm0
+/-- The square of `∏_{k=1}^{m-1} Γ(k/m)` is `(2π)^(m-1) / m`: by the reflection formula, the
+product of `Γ(k/m)` and `Γ(1 - k/m)` over `k` is `π^(m-1)` divided by the sine product. -/
+private theorem sq_prod_Gamma_div {m : ℕ} (hm : 0 < m) :
+    (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 = (2 * π) ^ (m - 1) / m := by
   have hpair :
       (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
           ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) =
@@ -85,48 +80,26 @@ theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
       ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) =
         ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := by
     simpa using (prod_Ico_reflect (fun j : ℕ => Gamma ((j : ℝ) / m)) 1 (Nat.le_succ m))
-  have hsq :
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 =
-        π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m := by
-    have hcard : #(Ico 1 m) = m - 1 := Nat.card_Ico 1 m
-    calc
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2
-        = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
-            ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := by ring
-      _ = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
-            ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) := by rw [hrev]
-      _ = ∏ k ∈ Ico 1 m, π / sin (π * k / m) := hpair
-      _ = (∏ _k ∈ Ico 1 m, (π : ℝ)) / ∏ k ∈ Ico 1 m, sin (π * k / m) :=
-          prod_div_distrib _ _
-      _ = π ^ (m - 1) / (m / (2 : ℝ) ^ (m - 1)) := by
-          simp [prod_const, hcard, prod_sin_pi_mul_div hm]
-      _ = π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m := by field
-  have hsqrt :
-      √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m) =
-        (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
-    have hnum : 0 ≤ π ^ (m - 1) * (2 : ℝ) ^ (m - 1) :=
-      mul_nonneg (pow_nonneg pi_pos.le _) (pow_nonneg zero_le_two _)
-    have h2π : 0 ≤ 2 * π := mul_nonneg zero_le_two pi_pos.le
-    have hpow : (2 * π) ^ (m - 1) = π ^ (m - 1) * (2 : ℝ) ^ (m - 1) := by
-      rw [mul_pow, mul_comm]
-    rw [sqrt_div hnum]
-    have : √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1)) = √((2 * π) ^ (m - 1)) := by
-      congr 1
-      exact hpow.symm
-    rw [this, sqrt_eq_rpow, ← rpow_natCast (2 * π), ← rpow_mul h2π]
-    have hcast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-      rw [Nat.cast_sub (Nat.one_le_of_lt hm), Nat.cast_one]
-    simp [hcast]
-    ring_nf
-  have hnn : 0 ≤ ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := hPpos.le
-  have hnn' : 0 ≤ √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m) := sqrt_nonneg _
-  have hsq' :
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 =
-        (√(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m)) ^ 2 := by
-    rw [sq_sqrt (div_nonneg (mul_nonneg (pow_nonneg pi_pos.le _) (pow_nonneg zero_le_two _))
-      hm0.le)]
-    exact hsq
-  rw [(sq_eq_sq₀ hnn hnn').mp hsq', hsqrt]
+  calc (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2
+      = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
+          ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) := by rw [hrev, sq]
+    _ = ∏ k ∈ Ico 1 m, π / sin (π * k / m) := hpair
+    _ = π ^ (m - 1) / (m / (2 : ℝ) ^ (m - 1)) := by
+        simp [prod_div_distrib, prod_const, prod_sin_pi_mul_div hm]
+    _ = (2 * π) ^ (m - 1) / m := by rw [mul_pow]; field
+
+/-- `∏_{k=1}^{m-1} Γ(k/m) = (2π)^{(m-1)/2} / √m` (DLMF 5.5.7). -/
+theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
+    ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) =
+      (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
+  have hm0 : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+  have hP : 0 ≤ ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := prod_nonneg fun k hk =>
+    (Gamma_pos_of_pos <| div_pos (Nat.cast_pos.mpr (Finset.mem_Ico.mp hk).1) hm0).le
+  -- Both sides are nonnegative and have the same square.
+  refine (sq_eq_sq₀ hP (by positivity)).1 ?_
+  rw [sq_prod_Gamma_div hm, div_pow, sq_sqrt hm0.le, ← rpow_mul_natCast (by positivity),
+    ← rpow_natCast, Nat.cast_pred hm]
+  ring_nf
 
 /-- Auxiliary function for the Bohr–Mollerup argument: this will equal `Gamma s`. -/
 private def multiplicationGamma (m : ℕ) (s : ℝ) : ℝ :=
