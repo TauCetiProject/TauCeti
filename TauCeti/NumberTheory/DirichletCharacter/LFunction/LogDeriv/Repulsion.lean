@@ -176,19 +176,22 @@ private theorem pair_taylor_bound {N : ℕ} [NeZero N] (χ ψ : DirichletCharact
   linarith
 
 open Classical in
-/-- Deuring–Heilbronn repulsion from local divisor counts and Taylor estimates. If each
-radius-three disc centred on `Re s = 2` at height `0` or `ρ.im` contains at most `B` zeros
-and the local Taylor errors are at most `B / 2^k`, then a real zero `β` of a nonprincipal
-quadratic character repels `ρ`. The same zero may be tested only if it is multiple. The local
-estimates refer to the entire functions with the principal pole removed. -/
+/-- Deuring–Heilbronn repulsion from local divisor counts and Taylor estimates. Suppose the
+radius-three discs centred at `2` for the characters `1` and `ψ`, and centred at `2 + i ρ.im`
+for the characters `χ` and `χ ψ`, each contain at most `B` zeros, and that the local Taylor
+errors of these four pairs are at most `B / 2^k`. Then a real zero `β` of a nonprincipal
+quadratic character `ψ` repels the zero `ρ` of `χ`. The same zero may be tested only if it is
+multiple. The local estimates refer to the entire functions with the principal pole removed. -/
 theorem one_sub_re_ge_of_exceptional_zero_of_taylor_bounds {N : ℕ} [NeZero N]
     (χ ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hquad : ψ.IsQuadratic)
     {β B : ℝ} (hβ₀ : 0 ≤ β) (hβ : ψ.entireLFunction β = 0)
     {ρ : ℂ} (hρ₀ : 1 / 2 ≤ ρ.re) (hρ : χ.entireLFunction ρ = 0)
     (hmultiple : χ = ψ → ρ = (β : ℂ) → 1 < analyticOrderAt χ.entireLFunction ρ)
-    (hcount : ∀ (φ : DirichletCharacter ℂ N) (z : ℂ), z.re = 2 → (z.im = 0 ∨ z.im = ρ.im) →
+    (hcount : ∀ (φ : DirichletCharacter ℂ N) (z : ℂ),
+      (z = 2 ∧ (φ = 1 ∨ φ = ψ)) ∨ (z = 2 + (ρ.im : ℂ) * I ∧ (φ = χ ∨ φ = χ * ψ)) →
       ((∑ᶠ w, divisor φ.entireLFunction (closedBall z 3) w : ℤ) : ℝ) ≤ B)
-    (htaylor : ∀ (φ : DirichletCharacter ℂ N) (z : ℂ), z.re = 2 → (z.im = 0 ∨ z.im = ρ.im) →
+    (htaylor : ∀ (φ : DirichletCharacter ℂ N) (z : ℂ),
+      (z = 2 ∧ (φ = 1 ∨ φ = ψ)) ∨ (z = 2 + (ρ.im : ℂ) * I ∧ (φ = χ ∨ φ = χ * ψ)) →
       ∀ k : ℕ, ‖φ.negLogDerivTaylorCoeff k z - (if φ = 1 then ((z - 1) ^ (k + 1))⁻¹ else 0) +
         ∑ᶠ w, (divisor φ.entireLFunction (closedBall z 3) w : ℂ) / (z - w) ^ (k + 1)‖ ≤
           B * (2⁻¹ : ℝ) ^ k) :
@@ -210,10 +213,10 @@ theorem one_sub_re_ge_of_exceptional_zero_of_taylor_bounds {N : ℕ} [NeZero N]
   obtain ⟨M₁, hM₁⟩ := (pairedDivisor χ ψ z β).exists_multiset_count_eq
     (isCompact_closedBall ..) (pairedDivisor_bounds χ ψ z hβ).1
   let M := M₀.map (fun w ↦ (2 - w)⁻¹) + M₁.map (fun w ↦ (z - w)⁻¹)
-  have h₀ := pair_card_le 1 ψ 2 hβ M₀ hM₀ (hcount 1 2 (by simp) (by simp))
-    (hcount (1 * ψ) 2 (by simp) (by simp))
-  have h₁ := pair_card_le χ ψ z hβ M₁ hM₁ (hcount χ z hz (Or.inr him))
-    (hcount (χ * ψ) z hz (Or.inr him))
+  have h₀ := pair_card_le 1 ψ 2 hβ M₀ hM₀ (hcount 1 2 (.inl ⟨rfl, .inl rfl⟩))
+    (by simpa only [one_mul] using hcount ψ 2 (.inl ⟨rfl, .inr rfl⟩))
+  have h₁ := pair_card_le χ ψ z hβ M₁ hM₁ (hcount χ z (.inr ⟨rfl, .inl rfl⟩))
+    (hcount (χ * ψ) z (.inr ⟨rfl, .inr rfl⟩))
   have hcard : (M.card : ℝ) ≤ 8 * B + 2 := by
     simp only [M, Multiset.card_add, Multiset.card_map, Nat.cast_add]
     linarith [Nat.cast_nonneg (α := ℝ) M₀.card]
@@ -229,9 +232,10 @@ theorem one_sub_re_ge_of_exceptional_zero_of_taylor_bounds {N : ℕ} [NeZero N]
   · intro j hj
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hj)
     have hp₀ := pair_taylor_bound 1 ψ hψ hquad (z := 2) (by simp)
-      ⟨hβ₀, hβ₁.le⟩ M₀ hM₀ k fun φ _ ↦ htaylor φ 2 (by simp) (by simp) k
+      ⟨hβ₀, hβ₁.le⟩ M₀ hM₀ k fun φ hφ ↦
+        htaylor φ 2 (.inl ⟨rfl, by simpa only [one_mul] using hφ⟩) k
     have hp₁ := pair_taylor_bound χ ψ hψ hquad hz.ge
-      ⟨hβ₀, hβ₁.le⟩ M₁ hM₁ k fun φ _ ↦ htaylor φ z hz (Or.inr him) k
+      ⟨hβ₀, hβ₁.le⟩ M₁ hM₁ k fun φ hφ ↦ htaylor φ z (.inr ⟨rfl, hφ⟩) k
     have hp := χ.re_add_negLogDerivTaylorCoeff_nonneg ψ
       (MulChar.isQuadratic_iff_forall_im_eq_zero.mp hquad) (s := z) (by rw [hz]; norm_num) k
     simp only [hz, ofReal_ofNat, add_re, one_mul] at hp hp₀ hp₁
