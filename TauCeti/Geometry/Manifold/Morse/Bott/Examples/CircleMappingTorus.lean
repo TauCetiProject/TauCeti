@@ -67,9 +67,9 @@ through chain maps are not.
 
 ## Main definitions
 
-* `TauCeti.circleCellGrading`, `TauCeti.circleCellBoundary`: the cellular chains of the circle with
-  one vertex and one edge, and their boundary with coefficients in a rank-one local system of
-  monodromy `u`.
+* `TauCeti.circleCellBoundary`: the boundary of the cellular chains of the circle with one vertex
+  and one edge, graded by `TauCeti.circleCellGrading`, with coefficients in a rank-one local system
+  of monodromy `u`.
 * `TauCeti.BottChainData.circleMappingTorus`: the finite Bott model.
 * `TauCeti.BottChainData.circleMappingTorusComplex`: its Bott complex, whose term of degree `k` is
   `TauCeti.BottChainData.circleMappingTorusChains`.
@@ -124,20 +124,6 @@ variable {R : Type*} [Ring R]
 section CircleCell
 
 variable (R) in
-/-- **The grading of the cellular chains of the circle** with one vertex and one edge: in `R × R`,
-the first coordinate, the coefficient of the vertex, has degree `0`, and the second, the
-coefficient of the edge, has degree `1`. -/
-def circleCellGrading (j : ℤ) : Submodule R (R × R) :=
-  (if j = 0 then ⊤ else ⊥ : Submodule R R).prod (if j = 1 then ⊤ else ⊥)
-
-/-- A cellular chain of the circle has degree `j` exactly when its vertex coefficient vanishes
-unless `j = 0` and its edge coefficient vanishes unless `j = 1`. -/
-theorem mem_circleCellGrading_iff {j : ℤ} {x : R × R} :
-    x ∈ circleCellGrading R j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ 1 → x.2 = 0) := by
-  rw [circleCellGrading, Submodule.mem_prod]
-  split_ifs <;> simp_all
-
-variable (R) in
 /-- **The cellular boundary of the circle with coefficients in a rank-one local system** of
 monodromy `u = ±1`. With one vertex `v`, one positively oriented edge `e` and coefficient frames
 chosen at `v` and along `e`, the boundary of `e` is `ρ(g) v - v = (u - 1) v`, and that of `v` is
@@ -172,7 +158,8 @@ theorem circleCellBoundary_comp_circleCellBoundary (u : ℤˣ) :
 
 /-- The cellular boundary of the circle lowers the degree by one. -/
 theorem circleCellBoundary_mem_circleCellGrading (u : ℤˣ) {j : ℤ} {x : R × R}
-    (hx : x ∈ circleCellGrading R j) : circleCellBoundary R u x ∈ circleCellGrading R (j - 1) := by
+    (hx : x ∈ circleCellGrading R R R j) :
+    circleCellBoundary R u x ∈ circleCellGrading R R R (j - 1) := by
   rw [mem_circleCellGrading_iff] at hx ⊢
   exact ⟨fun h ↦ by simp [hx.2 (by omega)], fun _ ↦ by simp⟩
 
@@ -254,7 +241,7 @@ theorem differential_circleMappingTorus_neg_one_apply_one (x : Fin 2 → R × R)
 variable (R) in
 /-- The chains of the model of total degree `k`, a submodule of `Fin 2 → R × R`. -/
 abbrev circleMappingTorusChains (k : ℤ) : Submodule R (Fin 2 → R × R) :=
-  (circleMappingTorus R u).totalDegree (fun _ ↦ circleCellGrading R) k
+  (circleMappingTorus R u).totalDegree (fun _ ↦ circleCellGrading R R R) k
 
 /-- A chain of the model has total degree `k` exactly when its vertex and edge coefficients on
 `C₀`, in chain degrees `0` and `1`, vanish unless `k = 0` and `k = 1`, and those on `C₁`, shifted
@@ -287,7 +274,7 @@ total degree `1` (the edge of `C₀` and the vertex of `C₁`) and `R` in total 
 of `C₀`). Its term of degree `k` is `ModuleCat.of R (circleMappingTorusChains R u k)` by
 definition (`TauCeti.BottChainData.chainComplex_X`). -/
 @[expose] noncomputable def circleMappingTorusComplex : ChainComplex (ModuleCat R) ℤ :=
-  (circleMappingTorus R u).chainComplex (S := fun _ ↦ circleCellGrading R)
+  (circleMappingTorus R u).chainComplex (S := fun _ ↦ circleCellGrading R R R)
     (fun C _ _ hx ↦ by
       fin_cases C
       · simp

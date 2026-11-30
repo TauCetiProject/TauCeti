@@ -140,22 +140,22 @@ theorem conj_coe_apply (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) �
     conj ((A : Matrix (Fin p) (Fin p) 𝕜) j i) = (A : Matrix (Fin p) (Fin p) 𝕜) i j := by
   simpa using (isHermitian_coe A).apply i j
 
-/-- On the self-adjoint matrix subspace over `𝕜`, `⟪A, Θ⟫ = RCLike.re tr(Θ * A)`. -/
-theorem inner_eq_rclike_re_trace_mul
-    (A Θ : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) :
-    ⟪A, Θ⟫ = RCLike.re ((Θ : Matrix (Fin p) (Fin p) 𝕜) * (A : Matrix (Fin p) (Fin p) 𝕜)).trace := by
-  let _ : NormedAddCommGroup (Matrix (Fin p) (Fin p) 𝕜) := Matrix.frobeniusNormedAddCommGroup
-  let _ : InnerProductSpace ℝ (Matrix (Fin p) (Fin p) 𝕜) := Matrix.frobeniusInnerProductSpace
-  rw [coe_inner, Matrix.frobenius_inner_def]
-  simp only [real_inner_eq_re_inner, RCLike.inner_apply', Matrix.trace, Matrix.diag_apply,
-    Matrix.mul_apply, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [conj_coe_apply A j i, mul_comm]
+open scoped Matrix.Norms.Frobenius in
+/-- The real Frobenius pairing on self-adjoint matrices is the real trace of their product. -/
+theorem inner_eq_rclike_re_trace_mul {ι : Type*} [Fintype ι]
+    (A Θ : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    ⟪A, Θ⟫ = RCLike.re ((Θ : Matrix ι ι 𝕜) * (A : Matrix ι ι 𝕜)).trace := by
+  -- The submodule inherits the ambient inner product.
+  change ⟪(A : Matrix ι ι 𝕜), (Θ : Matrix ι ι 𝕜)⟫ = _
+  rw [Matrix.frobenius_real_inner_eq_re_inner (𝕜 := 𝕜),
+    Matrix.frobenius_inner_eq_trace_conjTranspose_mul, A.property.isHermitian.eq,
+    Matrix.trace_mul_comm]
 
 /-- On the self-adjoint matrix subspace over `𝕜`, `‖A‖ ^ 2 = RCLike.re tr(A ^ 2)`. -/
 theorem norm_sq_eq_rclike_re_trace_sq (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) :
     ‖A‖ ^ 2 = RCLike.re (((A : Matrix (Fin p) (Fin p) 𝕜) ^ 2).trace) := by
-  rw [← real_inner_self_eq_norm_sq, inner_eq_rclike_re_trace_mul, sq]
+  rw [← real_inner_self_eq_norm_sq, sq]
+  exact inner_eq_rclike_re_trace_mul A A
 
 end selfAdjoint
 

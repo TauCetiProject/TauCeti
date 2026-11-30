@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReciprocalWeight
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -44,7 +45,8 @@ spaces used to extend operators to distributions by transposition. The pairing i
 sesquilinear: no complex conjugation is involved, and the identification is complex-linear. The
 Bessel potentials `J^s : H^{s,p} → Lᵖ` and `J^{-s} : H^{-s,q} → L^q` are isometric isomorphisms,
 which reduce the statement to the duality `L^q(E, F⋆) ≃ (Lᵖ(E, F))⋆` of Lebesgue–Bochner spaces
-with values in a Hilbert space (`MeasureTheory.Lp.strongDualEquiv`).
+with values in a uniformly convex space, such as a Hilbert space
+(`MeasureTheory.Lp.strongDualEquiv`).
 
 The sesquilinear counterpart is the `L²` inner product: for Schwartz functions `a` and `b` with
 values in a complex Hilbert space, the inner product of the `L²` parts of `a ∈ H^{-r}` and
@@ -230,6 +232,8 @@ theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp 
   rfl
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+
+attribute [local instance] InnerProductSpace.uniformConvexSpace
 
 /-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the functional on `Lᵖ(E, F)` represented by
 the `L^q` part of `w`, applied to the `Lᵖ` part. -/

@@ -31,6 +31,10 @@ The subdivision of the unit interval into `r` equal arcs `[i/r, (i+1)/r]` is des
 `unitInterval.arcPoint r i a`, the point `(i + a) / r` at parameter `a` of the `i`-th arc, and
 conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the arc containing a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
+
+`unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
+`[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
+endpoint outside the arc, so the arc of index `i + 1` finishes before that of index `i` starts.
 -/
 
 -- Ported from https://github.com/leanprover-community/mathlib4/pull/44183.
@@ -72,6 +76,55 @@ theorem abs_coe_le_one (t : I) : |(t : ℝ)| ≤ 1 :=
 /-- For a point `t` of the unit interval, `2t - 1` lies in `[-1, 1]`. -/
 theorem abs_two_mul_sub_one_le_one (t : I) : |2 * (t : ℝ) - 1| ≤ 1 :=
   abs_le.2 ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
+
+/-- The parameter of `t` on the dyadic arc `[1 / 2^(i+1), 1 / 2^i]`, rescaled to
+`[0, 1]` and clipped at its endpoints. -/
+noncomputable def dyadicArcParam (i : ℕ) (t : I) : I :=
+  Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1)
+
+/-- The dyadic arc parameter is the projection of the rescaled time onto `[0, 1]`. -/
+theorem dyadicArcParam_def (i : ℕ) (t : I) :
+    dyadicArcParam i t = Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1) :=
+  (rfl)
+
+/-- The clipped parameter on each dyadic arc is continuous. -/
+@[fun_prop]
+theorem continuous_dyadicArcParam (i : ℕ) : Continuous (dyadicArcParam i) := by
+  have hc : Continuous (fun t : I ↦
+      Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1)) :=
+    continuous_projIcc.comp (by fun_prop)
+  simpa only [← dyadicArcParam_def] using hc
+
+/-- The dyadic arc parameter is zero exactly up to the start of its arc. -/
+theorem dyadicArcParam_eq_zero_iff {i : ℕ} {t : I} :
+    dyadicArcParam i t = 0 ↔ (t : ℝ) ≤ ((2 : ℝ) ^ (i + 1))⁻¹ := by
+  rw [dyadicArcParam_def, projIcc_eq_zero, sub_nonpos, ← le_div_iff₀' (by positivity), one_div]
+
+/-- The dyadic arc parameter is one exactly from the end of its arc onward. -/
+theorem dyadicArcParam_eq_one_iff {i : ℕ} {t : I} :
+    dyadicArcParam i t = 1 ↔ ((2 : ℝ) ^ i)⁻¹ ≤ (t : ℝ) := by
+  rw [dyadicArcParam_def, projIcc_eq_one, inv_le_iff_one_le_mul₀' (by positivity),
+    pow_succ, mul_right_comm]
+  constructor <;> intro h <;> linarith
+
+/-- At time `0` the parameter is at the start of every dyadic arc. -/
+@[simp]
+theorem dyadicArcParam_zero (i : ℕ) : dyadicArcParam i 0 = 0 :=
+  dyadicArcParam_eq_zero_iff.mpr (by simp only [Set.Icc.coe_zero]; positivity)
+
+/-- At time `1` the parameter is at the end of every dyadic arc. -/
+@[simp]
+theorem dyadicArcParam_one (i : ℕ) : dyadicArcParam i 1 = 1 :=
+  dyadicArcParam_eq_one_iff.mpr (by
+    rw [Set.Icc.coe_one]
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two))
+
+/-- Once the parameter on dyadic arc `i` is positive, arc `i + 1` has already finished. -/
+theorem dyadicArcParam_succ_eq_one_of_pos {i : ℕ} {t : I} (h : 0 < (dyadicArcParam i t : ℝ)) :
+    dyadicArcParam (i + 1) t = 1 := by
+  have hn : dyadicArcParam i t ≠ 0 := fun he ↦ h.ne' (by rw [he, Set.Icc.coe_zero])
+  exact dyadicArcParam_eq_one_iff.mpr
+    (lt_of_not_ge fun hle ↦ hn (dyadicArcParam_eq_zero_iff.mpr hle)).le
 
 end unitInterval
 

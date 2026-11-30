@@ -76,6 +76,8 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`: for a
   transformation with fully faithful components from a stack to a prestack, local essential
   surjectivity is essential surjectivity of the components.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_twoFiberProduct_snd`:
+  relative gerbes are stable under arbitrary base change.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_bot_iff`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_bot_iff`: the two notions for the
   trivial topology.
@@ -97,6 +99,7 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
 
 * [Stacks Project, Section 06NY](https://stacks.math.columbia.edu/tag/06NY), Lemma 8.11.3 and
   Definition 8.11.4
+* [Stacks Project, Lemma 8.11.5](https://stacks.math.columbia.edu/tag/06P3), base change
 -/
 
 public section
@@ -127,6 +130,18 @@ class IsRelativeGerbe (η : StrongTrans F G) (J : GrothendieckTopology C) : Prop
             (G.map f.op.toLoc).toFunctor.map b.hom ≫ (η.naturality f.op.toLoc).inv.toNatTrans.app x'
 
 variable {J : GrothendieckTopology C} (η : StrongTrans F G)
+
+/-- Local lifting of isomorphisms expressed using `mapPullHom`. -/
+theorem exists_covering_liftIso_mapPullHom [η.IsRelativeGerbe J] {U : C}
+    {x x' : F.obj (.mk (op U))}
+    (b : (η.app (.mk (op U))).toFunctor.obj x ≅ (η.app (.mk (op U))).toFunctor.obj x') :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      ∃ a : (F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj x',
+        η.mapPullHom a.hom = (G.map f.op.toLoc).toFunctor.map b.hom := by
+  obtain ⟨R, hR, h⟩ := IsRelativeGerbe.exists_covering_liftIso (η := η) (J := J) b
+  refine ⟨R, hR, fun V f hf ↦ ?_⟩
+  obtain ⟨a, ha⟩ := h f hf
+  exact ⟨a, (η.mapPullHom_eq_map_iff a.hom ((G.map f.op.toLoc).toFunctor.map b.hom)).2 ha⟩
 
 /-- A strong transformation whose components are essentially surjective is locally essentially
 surjective, for every topology. -/
@@ -164,6 +179,55 @@ theorem isRelativeGerbe_of_isEquivalence
 instance isRelativeGerbe_id (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) :
     (StrongTrans.id F).IsRelativeGerbe J :=
   isRelativeGerbe_of_isEquivalence _ fun _ ↦ Functor.isEquivalence_refl
+
+section BaseChange
+
+variable {F₁ G₁ H₁ : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max u' v'}}
+  (α : StrongTrans F₁ H₁) (β : StrongTrans G₁ H₁)
+
+open TauCeti.Stack
+
+/-- The second projection of the 2-fibre product of a relative gerbe with an arbitrary strong
+transformation is a relative gerbe. -/
+theorem isRelativeGerbe_twoFiberProduct_snd [α.IsRelativeGerbe J] :
+    (twoFiberProduct.snd α β).IsRelativeGerbe J where
+  exists_covering_lift {U} y := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J)
+      ((β.app (.mk (op U))).toFunctor.obj y)
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨x, ⟨e⟩⟩ := h f hf
+    exact ⟨⟨x, _, e ≪≫ (β.naturalityObjIso f.op.toLoc y).symm⟩, ⟨Iso.refl _⟩⟩
+  exists_covering_liftIso {U} P Q b := by
+    -- Objects in this fibre are pairs with an isomorphism over the common target.
+    change twoFiberProduct.Fiber α β (op U) at P Q
+    -- The second projection sends each pair to its second object.
+    change P.snd ≅ Q.snd at b
+    let e := P.iso ≪≫ (β.app (.mk (op U))).toFunctor.mapIso b ≪≫ Q.iso.symm
+    obtain ⟨R, hR, h⟩ := IsRelativeGerbe.exists_covering_liftIso (η := α) (J := J) e
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨a, ha⟩ := h f hf
+    let b' := (G₁.map f.op.toLoc).toFunctor.mapIso b
+    refine ⟨Limits.CategoricalPullback.mkIso a b' ?_, ?_⟩
+    · -- A pullback isomorphism consists of lifts whose images respect the two gluing isos.
+      change (α.app (.mk (op V))).toFunctor.map a.hom ≫
+          (twoFiberProduct.mapIso α β f.op Q).hom =
+        (twoFiberProduct.mapIso α β f.op P).hom ≫ (β.app (.mk (op V))).toFunctor.map b'.hom
+      have hb := (β.naturality f.op.toLoc).inv.toNatTrans.naturality b.hom
+      -- The inverse naturality component identifies the two orders of pullback and β.
+      change (H₁.map f.op.toLoc).toFunctor.map ((β.app (.mk (op U))).toFunctor.map b.hom) ≫
+          (β.naturality f.op.toLoc).inv.toNatTrans.app Q.snd =
+        (β.naturality f.op.toLoc).inv.toNatTrans.app P.snd ≫
+          (β.app (.mk (op V))).toFunctor.map b'.hom at hb
+      have he : e.hom =
+          P.iso.hom ≫ (β.app (.mk (op U))).toFunctor.map b.hom ≫ Q.iso.inv := rfl
+      rw [ha, he, twoFiberProduct.mapIso_hom α β f.op P, twoFiberProduct.mapIso_hom α β f.op Q]
+      simp only [Functor.map_comp, Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+      rw [Iso.inv_hom_id_map_assoc, hb]
+    · -- The projection naturality components are identities.
+      change b'.hom = 𝟙 _ ≫ b'.hom ≫ 𝟙 _
+      rw [Category.id_comp, Category.comp_id]
+
+end BaseChange
 
 /-- For the trivial topology, in which only maximal sieves cover, a strong transformation is
 locally essentially surjective if and only if its components are essentially surjective. -/
