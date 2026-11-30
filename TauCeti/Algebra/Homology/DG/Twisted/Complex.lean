@@ -44,6 +44,11 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential`: the differential `D` of the twisted complex of a matrix.
 * `TauCeti.twistedCochainComplex`: the twisted complex as a cochain complex of `R`-modules.
 * `TauCeti.TwistingCocycle.twistedCochainComplex`: the same for a twisting cocycle.
+* `TauCeti.TwistingCocycle.twistedCochainComplexCoeff`: the coefficient of a generator in a chain
+  of the twisted complex of a twisting cocycle.
+* `TauCeti.TwistingCocycle.twistedCochainComplexGenerator`: the generator `x` of the twisted
+  complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground ring, with coefficients in the ground
+  ring.
 
 ## Main results
 
@@ -439,6 +444,61 @@ theorem twistedCochainComplexXEquiv_eqToHom_f {m m' : TwistingCocycle 𝒜 d P i
       twistedCochainComplexXEquiv m.mem_graded m.twisting hM n g := by
   subst hm
   rfl
+
+/-- The **coefficient** of a generator `x` in a chain of total degree `n` of the twisted complex
+`M ⊗ ⟨P⟩`: an element of degree `n + ind x` of the coefficients. -/
+noncomputable def twistedCochainComplexCoeff {m : TwistingCocycle 𝒜 d P ind} {dM : M →ₗ[R] M}
+    (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : P) :
+    (m.twistedCochainComplex dM hM).X n →ₗ[R]
+      (gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x).X (n + ind x) where
+  toFun f := (gradedCochainComplexXEquiv (n + ind x)).symm
+    ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x,
+      (mem_twistedTotalGrading_iff.mp
+        (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f).property) x⟩
+  map_add' f f' := by
+    rw [← map_add]
+    congr 1
+    ext
+    simp
+  map_smul' r f := by
+    rw [← map_smul]
+    congr 1
+    ext
+    simp
+
+@[simp]
+theorem gradedCochainComplexXEquiv_twistedCochainComplexCoeff {m : TwistingCocycle 𝒜 d P ind}
+    {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : P)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    (gradedCochainComplexXEquiv (n + ind x) (twistedCochainComplexCoeff hM n x f) : M) =
+      (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x := by
+  simp [twistedCochainComplexCoeff]
+
+section Generator
+
+variable (c : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
+
+open scoped Classical in
+/-- The **generator** `x` of the twisted complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground
+ring, with coefficients in the ground ring: the function `Pi.single x 1`, of degree `-ind x`. -/
+noncomputable def twistedCochainComplexGenerator (x : P) :
+    (c.twistedCochainComplex (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).X
+      (-ind x) :=
+  (twistedCochainComplexXEquiv c.mem_graded c.twisting _ (-ind x)).symm
+    ⟨Pi.single x 1, (mem_twistedTotalGrading_iff).mpr fun y ↦ by
+      rcases eq_or_ne y x with rfl | hy
+      · simp
+      · simp [Pi.single_eq_of_ne hy]⟩
+
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexGenerator [DecidableEq P] (x : P) :
+    (twistedCochainComplexXEquiv c.mem_graded c.twisting
+        (isDGAlgebra_trivialGrading R).isDGRightModule (-ind x)
+        (c.twistedCochainComplexGenerator x) : P → R) = Pi.single x 1 := by
+  rw [twistedCochainComplexGenerator, LinearEquiv.apply_symm_apply]
+  convert rfl
+
+end Generator
 
 end TwistingCocycle
 
