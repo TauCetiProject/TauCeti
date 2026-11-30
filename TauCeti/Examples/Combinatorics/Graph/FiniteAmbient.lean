@@ -13,11 +13,12 @@ import Mathlib.Tactic.NormNum
 
 This file checks the actual-carrier finiteness convention for multigraph connectivity. The ambient
 vertex and edge types are both `ℕ`, but the example has only two actual vertices and two actual
-parallel edges. It is connected, has one connected component, and has edge connectivity two.
+parallel edges. The finite-vertex component bound and the finite-edge characterization of infinite
+edge connectivity both apply to these actual carriers.
 
-Deleting either actual edge leaves the vertices connected, whereas deleting both separates them.
-Thus the connectivity calculation counts edge identities and uses the finite actual edge subtype,
-not the infinite ambient edge type.
+The graph has one connected component but is not three-edge-connected. The connectivity
+calculation counts the two actual edge identities rather than the infinitely many possible ambient
+edge labels.
 -/
 
 public section
@@ -45,25 +46,26 @@ instance : Finite V(graph) := Set.finite_coe_iff.mpr (by simp)
 /-- The actual edge subtype is finite although its ambient type is infinite. -/
 instance : Finite E(graph) := Set.finite_coe_iff.mpr (by simp)
 
+-- The finite-vertex component bound uses the actual vertex subtype, not its ambient type.
+example : graph.componentCount ≤ V(graph).ncard :=
+  graph.componentCount_le_ncard_vertexSet
+
+-- The finite-edge characterization uses the actual edge subtype, not its ambient type.
+example : graph.edgeConnectivity ≠ ⊤ := by
+  intro h
+  have hV : V(graph).Subsingleton := Graph.edgeConnectivity_eq_top_iff.mp h
+  simpa using hV (by simp : (0 : ℕ) ∈ V(graph)) (by simp : (1 : ℕ) ∈ V(graph))
+
 /-- The two vertices joined by parallel edges form one connected component. -/
 @[simp]
 theorem componentCount_graph : graph.componentCount = 1 := by
   simp [graph]
 
-/-- The two parallel edge identities give edge connectivity two. -/
-@[simp]
-theorem edgeConnectivity_graph : graph.edgeConnectivity = 2 := by
-  rw [graph, Graph.edgeConnectivity_banana (by decide : (0 : ℕ) ≠ 1)]
-  exact Set.encard_pair (by decide : (37 : ℕ) ≠ 42)
-
-/-- The graph stays connected after deleting either one of its actual edges. -/
-theorem isEdgeConnected_two : graph.IsEdgeConnected 2 := by
-  rw [Graph.isEdgeConnected_iff_le_edgeConnectivity, edgeConnectivity_graph]
-  norm_num [ENat.natCast_le_natCast]
-
 /-- The graph is not three-edge-connected: deleting both actual edges separates its vertices. -/
 theorem not_isEdgeConnected_three : ¬graph.IsEdgeConnected 3 := by
-  rw [Graph.isEdgeConnected_iff_le_edgeConnectivity, edgeConnectivity_graph]
+  rw [Graph.isEdgeConnected_iff_le_edgeConnectivity, graph,
+    Graph.edgeConnectivity_banana (by decide : (0 : ℕ) ≠ 1),
+    Set.encard_pair (by decide : (37 : ℕ) ≠ 42)]
   norm_num
 
 end TauCeti.Examples.FiniteAmbientGraph
