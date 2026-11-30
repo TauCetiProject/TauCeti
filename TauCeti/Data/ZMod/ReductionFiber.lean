@@ -15,8 +15,9 @@ import TauCeti.Data.Nat.Totient
 
 Passing from `ℤ/(nk)` to `ℤ/n` gives exactly `k` unit lifts of each unit provided `n * k ≠ 0`
 and `k` introduces no new prime factors. The fibers are cosets of the kernel, whose cardinality
-is the ratio of the two totients. When the prime support is unchanged,
-`Nat.totient_mul_of_primeFactors_subset` identifies the totient ratio with the modulus ratio.
+is the ratio of the two totients, so every fiber has that many elements. When the prime support
+is unchanged, `Nat.totient_mul_of_primeFactors_subset` identifies the totient ratio with the
+modulus ratio.
 -/
 
 public section
@@ -49,5 +50,13 @@ theorem card_unitsMap_fiber_of_primeFactors_subset {m n : ℕ} [NeZero m] (hmn :
     _ = Nat.card (unitsMap hmn).ker :=
       Nat.card_congr (MonoidHom.fiberEquivKerOfSurjective (unitsMap_surjective hmn) u)
     _ = k := Nat.eq_of_mul_eq_mul_right (Nat.totient_pos.mpr hn) h
+
+/-- Every fiber of the reduction `(ZMod m)ˣ → (ZMod n)ˣ` along `n ∣ m`, for `m ≠ 0`, has
+`φ m / φ n` elements, stated without division. -/
+theorem card_filter_unitsMap_mul_totient {m n : ℕ} [NeZero m] (h : n ∣ m) (w : (ZMod n)ˣ) :
+    (Finset.univ.filter fun v : (ZMod m)ˣ ↦ unitsMap h v = w).card * n.totient = m.totient := by
+  rw [← card_ker_unitsMap_mul_totient h, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  congr 1
+  exact Nat.card_congr (MonoidHom.fiberEquivKerOfSurjective (unitsMap_surjective h) w)
 
 end ZMod

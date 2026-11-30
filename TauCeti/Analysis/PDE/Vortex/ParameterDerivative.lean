@@ -91,7 +91,7 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
   through order `k`. Sobolev norms are those of the coordinates in Mathlib's Bessel-potential
   spaces `H^s(ℂ)`.
 * **Weighted Sobolev estimates for the adjoints** are in
-  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.AdjointSobolev`.
+  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
 
 * **Second derivatives.** For a family `a` that is `C²` at `p₀`, write `Q''` and `π''` for the
   derivatives along `w` of `p ↦ DQ(p) v` and `p ↦ Dπ(p) v`, and `a''` for that of `p ↦ Da(p) v`.
@@ -112,15 +112,16 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
 
 * **The second derivative of the adjoints.** The derivative `(Q†)''` along `w` of
   `p ↦ D(Q†)(p) v` is the adjoint of `Q''`, and its weighted `L²` and Sobolev estimates are in
-  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.AdjointSobolev`.
+  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
 
 The weighted Sobolev versions of the second derivative estimates for `Q` and `π` are in
 `TauCeti.Analysis.PDE.Vortex.SecondParameterDerivative`. The weighted `L²` estimates for the
 derivatives of every order along curves are in
 `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`
 (`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le` and
-`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`); their weighted
-Sobolev versions at order three and higher are not treated.
+`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`), with their
+weighted Sobolev versions. Those for the adjoints are in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`.
 
 ## References
 
