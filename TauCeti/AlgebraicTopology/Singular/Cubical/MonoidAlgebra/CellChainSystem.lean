@@ -273,9 +273,10 @@ variable {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z] [MulAction Gᵐ
 open MulOpposite in
 /-- **Pairing with the evaluated cell chains is a chain map.** With `q` and `e` as in
 `TauCeti.CellChainSystem.linearCombination_evaluatedChain`, a space `X` with a right action of `G`
-and a map `f : X × Y → Z` balanced over `G`, the map `σ e_x ↦ f_* (σ × e_* (σ x))` from the
-twisted complex of the twisting cocycle of `S`, with coefficients in the chains of `X`, to the
-chains of `Z` commutes with the differentials. -/
+and a map `f : X × Y → Z` balanced over `G`, the map from the twisted complex of the twisting
+cocycle of `S`, with coefficients in the chains of `X`, to the chains of `Z` that sends a
+coefficient `γ` at the generator `x` to `f_* (γ × c x)`, where `c x = e_* (σ x)` is the evaluated
+chain of the cell, commutes with the differentials. -/
 theorem coefficientPairing_coefficientDifferential {K : Type*} (C : CellChainSystem κ S)
     (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
     (he : ∀ x y (u : M x y) (v : U y), e x (κ x y (u, v)) = q x y u • e y v) {f : C(X × Y, Z)}
