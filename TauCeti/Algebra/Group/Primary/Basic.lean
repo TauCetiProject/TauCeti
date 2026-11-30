@@ -228,15 +228,10 @@ theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [Ad
 end TauCeti
 
 /-- **A `p`-group has no `q`-primary elements** for `q` coprime to `p`, for instance a prime
-`q ≠ p` when `p` is prime: an element killed by a power of `p` and by a power of `q` has order
-dividing two coprime numbers. -/
+`q ≠ p` when `p` is prime: the whole group, a `p`-group, is disjoint from the `q`-primary
+component, a `q`-group (`IsAddPGroup.disjoint_of_coprime`). -/
 theorem IsAddPGroup.primaryComponent_eq_bot {p : ℕ} {M : Type*} [AddCommGroup M]
     (h : IsAddPGroup p M) {q : ℕ} (hpq : p.Coprime q) :
-    AddCommGroup.primaryComponent M q = ⊥ := by
-  rw [AddSubgroup.eq_bot_iff_forall]
-  intro x hx
-  obtain ⟨k, hk⟩ := h x
-  obtain ⟨l, hl⟩ := AddCommGroup.mem_primaryComponent.mp hx
-  rw [← AddMonoid.addOrderOf_eq_one_iff]
-  exact Nat.eq_one_of_dvd_coprimes (hpq.pow k l)
-    (addOrderOf_dvd_of_nsmul_eq_zero hk) (addOrderOf_dvd_of_nsmul_eq_zero hl)
+    AddCommGroup.primaryComponent M q = ⊥ :=
+  top_disjoint.mp ((h.to_addSubgroup ⊤).disjoint_of_coprime
+    (AddCommGroup.primaryComponent.isAddPGroup M q) hpq)
