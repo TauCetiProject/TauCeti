@@ -65,7 +65,10 @@ and a cutoff `ψ` with compact support in the chart target give the **chart cut-
 compressions of operators between bundles are evaluated. In terms of cut-off frames, it is the sum
 of the cut-off frame sections `ρ t⁻¹ bᵢ` with the pulled back coefficients `(ψ bᵢ*(u)) ∘ e`
 (`Bundle.Trivialization.chartCutoffSection_eq_sum`). The extension of a real test function `φ`
-times a vector `v` is the complex pullback of `φ` times the cut-off frame section `ρ t⁻¹ v`
+times a vector `v` is the chart cut-off section, by a cutoff equal to `1` on the support of `φ`, of
+any Schwartz function agreeing with `φ v` on the chart target
+(`Bundle.Trivialization.chartCutoffSection_eq_val_chartTestSection`), and it is the complex
+pullback of `φ` times the cut-off frame section `ρ t⁻¹ v`
 (`Bundle.Trivialization.chartTestSection_postcompCLM_toSpanSingleton`). Likewise, a section `u`
 multiplied by a function `Ψ` is the sum of the cut-off frame sections `ρ t⁻¹ bᵢ` with the
 coefficients `Ψ · ρ bᵢ*(t u)`, when `ρ = 1` wherever `Ψ ≠ 0`
@@ -447,6 +450,28 @@ theorem chartCutoffSection_apply_of_notMem (ψ : 𝓓(⟨e.target, e.open_target
     t.chartCutoffSection he hE ψ u x = 0 :=
   t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx
 
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- **A chart test along a vector as a chart cut-off section.** The chart cut-off section by `χ`
+of a Schwartz function `u` agreeing with `φ v` on the chart target is the extension of the test
+function `φ v` through `e` and `t`, for a cutoff `χ` equal to `1` on the support of `φ`. -/
+theorem chartCutoffSection_eq_val_chartTestSection {χ φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ y ∈ tsupport φ, χ y = 1) (v : F) {u : 𝓢(EM, F)}
+    (hu : ∀ y ∈ e.target, u y = φ y • v) :
+    t.chartCutoffSection he hE χ u = (t.chartTestSection (n := ⊤) e
+      (contMDiffOn_of_mem_maximalAtlas he) hE
+      (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)).val := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+      t.chartTestSection_apply_of_mem (n := ⊤) e _ hE _ hx, hu _ (e.map_source hx),
+      TestFunction.postcompCLM_apply, Function.comp_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, t.symmL_apply (hE hx)]
+    by_cases hφ : φ (e x) = 0
+    · simp [hφ]
+    · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
+  · rw [t.chartCutoffSection_apply_of_notMem he hE _ _ hx,
+      t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx]
+
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`
 with coordinate functionals `bᵢ*`. Then the chart cut-off section of `u` is the sum over `i` of the
@@ -518,23 +543,10 @@ theorem chartTestSection_postcompCLM_toSpanSingleton (χ : 𝓓(⟨e.target, e.o
       (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)).val =
       e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) •
         t.cutoffFrameSection ρ hρ v := by
-  -- The test function `φ v` is `χ` times the Schwartz function `u v`, since `χ = 1` on the
-  -- support of `φ` and `u = φ` on the chart target.
-  have hφ : TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ =
-      χ.smulSchwartzMap (u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v)) := by
-    ext y
-    simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, TestFunction.smulSchwartzMap_apply,
-      SchwartzMap.postcompCLM_apply]
-    by_cases hy : y ∈ tsupport φ
-    · rw [hχφ y hy, one_smul, hu y (φ.tsupport_subset hy), Complex.coe_smul]
-    rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
-    by_cases hye : y ∈ e.target
-    · rw [hu y hye, image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_smul,
-        smul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hye (χ.tsupport_subset h), zero_smul]
-  -- So the extension is the chart cut-off section of `u v` by `χ`.
-  rw [hφ, ← chartCutoffSection.eq_1]
+  -- The extension of `φ v` is the chart cut-off section of `u v` by `χ`.
+  rw [← t.chartCutoffSection_eq_val_chartTestSection he hE hχφ v
+    (u := u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v)) fun y hy ↦ by
+      simp [hu y hy, Complex.coe_smul]]
   exact t.chartCutoffSection_postcompCLM_toSpanSingleton he hE χ u v ρ hρ hρχ
 
 end ChartCutoff

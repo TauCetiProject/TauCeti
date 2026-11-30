@@ -43,7 +43,8 @@ the orbit label reads `ξ (T^[k] x)` at `k < n`. Reindexed along
 * `TauCeti.measurable_orbitLabel`, `TauCeti.measurable_windowSum`: measurability.
 * `TauCeti.windowSum_union`, `TauCeti.orbitEntourage_union`: finite-union laws.
 * `TauCeti.windowSum_image_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
-  `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
+  `TauCeti.orbitLabel_image_mulRight`, `TauCeti.comp_orbitLabel_image_mulRight`: right
+  translation of the window for monoid actions.
 * `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`: the
   identifications with `birkhoffSum` and `dynEntourage`.
 * `TauCeti.orbitLabel_iterateWindow_mk`: the orbit label of `IterateMulAct T` along
@@ -198,6 +199,14 @@ theorem orbitLabel_image_mulRight [DecidableEq M] (F : Finset M) (h : M) (ξ : X
     orbitLabel (F.image (· * h)) ξ x ⟨(g : M) * h, mem_image_of_mem _ g.property⟩ =
       orbitLabel F ξ (h • x) g := by
   simp [mul_smul]
+
+/-- **Right translation of a window**, function-level form. The orbit label along `F * h`, read
+at `g * h` for `g ∈ F`, is the orbit label along `F` at `h • x`. -/
+theorem comp_orbitLabel_image_mulRight [DecidableEq M] (F : Finset M) (h : M) (ξ : X → A) :
+    (fun (v : F.image (· * h) → A) (g : F) ↦ v ⟨(g : M) * h, mem_image_of_mem _ g.property⟩) ∘
+        orbitLabel (F.image (· * h)) ξ =
+      orbitLabel F ξ ∘ (h • ·) :=
+  funext fun x ↦ funext (orbitLabel_image_mulRight F h ξ x)
 
 end Monoid
 

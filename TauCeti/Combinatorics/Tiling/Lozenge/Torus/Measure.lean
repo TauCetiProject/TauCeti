@@ -208,18 +208,24 @@ theorem torusMeasure_def (n : ℕ) (s t : ℝ) :
     torusMeasure n s t = torusHeightMeasure n n ⌊n * s⌋₊ ⌊n * t⌋₊ :=
   (rfl)
 
+/-- For `(s, t)` in the closed slope triangle, the height change `(⌊ns⌋, ⌊nt⌋)` is attainable on
+the `n × n` torus: `n ⌊ns⌋ + n ⌊nt⌋ ≤ n n`. -/
+theorem mul_natFloor_add_mul_natFloor_le_mul_self_of_add_le_one (n : ℕ) {s t : ℝ} (hs : 0 ≤ s)
+    (ht : 0 ≤ t) (hst : s + t ≤ 1) : n * ⌊n * s⌋₊ + n * ⌊n * t⌋₊ ≤ n * n := by
+  rw [← mul_add]
+  refine Nat.mul_le_mul_left n ?_
+  -- `⌊ns⌋ + ⌊nt⌋ ≤ ns + nt ≤ n`.
+  have h₁ := Nat.floor_le (a := (n : ℝ) * s) (by positivity)
+  have h₂ := Nat.floor_le (a := (n : ℝ) * t) (by positivity)
+  have : (n : ℝ) * s + n * t ≤ n := by nlinarith [n.cast_nonneg (α := ℝ)]
+  exact_mod_cast (add_le_add h₁ h₂).trans this
+
 /-- **`μ^{s,t}_n` is a probability measure** for `n ≥ 1` and `(s, t)` in the closed slope
 triangle. -/
 theorem isProbabilityMeasure_torusMeasure {n : ℕ} (hn : 0 < n) {s t : ℝ} (hs : 0 ≤ s)
     (ht : 0 ≤ t) (hst : s + t ≤ 1) : IsProbabilityMeasure (torusMeasure n s t) :=
-  isProbabilityMeasure_torusHeightMeasure hn hn (by
-    rw [← mul_add]
-    refine Nat.mul_le_mul_left n ?_
-    -- `⌊ns⌋ + ⌊nt⌋ ≤ ns + nt ≤ n`.
-    have h₁ := Nat.floor_le (a := (n : ℝ) * s) (by positivity)
-    have h₂ := Nat.floor_le (a := (n : ℝ) * t) (by positivity)
-    have : (n : ℝ) * s + n * t ≤ n := by nlinarith [n.cast_nonneg (α := ℝ)]
-    exact_mod_cast (add_le_add h₁ h₂).trans this)
+  isProbabilityMeasure_torusHeightMeasure hn hn
+    (mul_natFloor_add_mul_natFloor_le_mul_self_of_add_le_one n hs ht hst)
 
 /-- **The measures `μ^{s,t}_n` are invariant under all of `ℤ²`.** -/
 instance instVAddInvariantMeasureTorusMeasure (n : ℕ) (s t : ℝ) :
