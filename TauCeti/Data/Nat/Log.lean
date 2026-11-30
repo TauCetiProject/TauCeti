@@ -19,8 +19,8 @@ a positive value below `K ≥ 2` within `log₂ n` steps.
 ## Main results
 
 * `TauCeti.Nat.log_mul_add`: `Nat.log b (b * n + e) = Nat.log b n + 1` for `n ≠ 0` and `e < b`.
-* `Nat.clog_succ_eq_log_add_one`: the ceiling logarithm of `n + 1` is one more than the
-  floor logarithm of a positive `n`.
+* `Nat.clog_succ_eq_log_add_one`: for `b > 1` and positive `n`, the ceiling logarithm
+  of `n + 1` is one more than the floor logarithm of `n`.
 * `Nat.pow_clog_lt_mul_self`: rounding a positive natural number up to a power of `b > 1`
   increases it by a factor strictly less than `b`.
 * `Nat.exists_div_pow_two_lt`: for `n ≥ 1` and `K ≥ 2`, the first halving `n / 2 ^ J` below `K`

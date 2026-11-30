@@ -38,7 +38,7 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
-* `TauCeti.div_sub_clog_le_padicValNat_factorial`: the lower bound with error
+* `Nat.div_sub_clog_le_padicValNat_factorial`: the lower bound with error
   `Nat.clog p (n + 1)`, using `Nat.clog_succ_eq_log_add_one` and the multiplicity lower bound.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
@@ -163,7 +163,7 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
 `Nat.clog p (n + 1)`, which vanishes at `n = 0`. For the upper bound, see
 `multiplicity_factorial_le_div`. See Kedlaya, *Fourier transforms and p-adic 'Weil II'*,
 Lemma 4.1.1. -/
-theorem div_sub_clog_le_padicValNat_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
+theorem _root_.Nat.div_sub_clog_le_padicValNat_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
     (n : ℝ) / ((p : ℝ) - 1) - Nat.clog p (n + 1) ≤ (padicValNat p n.factorial : ℝ) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
