@@ -7,6 +7,7 @@ module
 public import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Function.L1Space.Star
 /-!
 # Conjugation and bilinear Parseval in L²
 
@@ -35,9 +36,7 @@ private theorem fourier_star_schwartz (φ : 𝓢(E, ℂ)) :
   let μ : Measure E := volume
   have hneg : MeasurePreserving (Neg.neg : E → E) μ μ := Measure.measurePreserving_neg μ
   have hm : MemLp (star (φ : E → ℂ)) 2 μ := (φ.memLp 2 μ).star
-  have hi : Integrable (star (φ : E → ℂ)) μ :=
-    (φ.integrable : Integrable (⇑φ) μ).norm.mono' hm.aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by simp [Pi.star_apply])
+  have hi : Integrable (star (φ : E → ℂ)) μ := integrable_star_iff.mpr φ.integrable
   have he : star (φ.toLp 2 : Lp ℂ 2 μ) = hm.toLp _ := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_star (φ.toLp 2 : Lp ℂ 2 μ), φ.coeFn_toLp 2 μ, hm.coeFn_toLp]
