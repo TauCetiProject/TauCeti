@@ -264,6 +264,18 @@ theorem ascentCount_eq_zero_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 
 /-! ### Inserting `Fin.last n` via `Equiv.Perm.snocFin` -/
 
+@[simp]
+private lemma snocFin_inv_inv_self {m : ℕ} (p : Fin (m + 2))
+    (σ : Equiv.Perm (Fin (m + 1))) :
+    (snocFin p σ⁻¹)⁻¹ p = Fin.last (m + 1) := by
+  simp [Equiv.Perm.inv_def]
+
+@[simp]
+private lemma snocFin_inv_inv_succAbove {m : ℕ} (p : Fin (m + 2))
+    (σ : Equiv.Perm (Fin (m + 1))) (i : Fin (m + 1)) :
+    (snocFin p σ⁻¹)⁻¹ (p.succAbove i) = (σ i).castSucc := by
+  simp [Equiv.Perm.inv_def]
+
 private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
     ((Equiv.Perm.snocFin 0 σ⁻¹)⁻¹).descentCount = σ.descentCount + 1 := by
   rw [descentCount_succ, descentCount_succ, Fin.card_filter_univ_succ]
@@ -271,8 +283,7 @@ private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m +
       (Equiv.Perm.snocFin (0 : Fin (m + 2)) σ⁻¹)⁻¹ (0 : Fin (m + 1)).castSucc := by
     have h1 : (0 : Fin (m + 1)).succ = (0 : Fin (m + 2)).succAbove 0 :=
       (Fin.zero_succAbove 0).symm
-    rw [Fin.castSucc_zero, h1, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-      Equiv.Perm.snocFin_symm_self, Equiv.Perm.inv_def, Equiv.symm_symm]
+    rw [Fin.castSucc_zero, h1, snocFin_inv_inv_succAbove, snocFin_inv_inv_self]
     exact Fin.castSucc_lt_last (σ 0)
   simp only [h0, ↓reduceIte]
   congr 2
@@ -281,9 +292,7 @@ private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m +
     (Fin.zero_succAbove j.succ).symm
   have h2 : j.succ.castSucc = (0 : Fin (m + 2)).succAbove j.castSucc := by
     rw [Fin.zero_succAbove, Fin.succ_castSucc]
-  rw [h1, h2, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-    Equiv.Perm.snocFin_symm_succAbove, Equiv.Perm.inv_def, Equiv.symm_symm,
-    Fin.castSucc_lt_castSucc_iff]
+  rw [h1, h2, snocFin_inv_inv_succAbove, snocFin_inv_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
 
 private lemma descentCount_snocFin_inv_last {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
     ((Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹).descentCount = σ.descentCount := by
@@ -295,11 +304,9 @@ private lemma descentCount_snocFin_inv_last {m : ℕ} (σ : Equiv.Perm (Fin (m +
       rw [Fin.succAbove_last, Fin.castSuccEmb_apply, Fin.succ_castSucc]
     have h2 : (Fin.castSuccEmb j).castSucc = (Fin.last (m + 1)).succAbove j.castSucc := by
       rw [Fin.succAbove_last, Fin.castSuccEmb_apply]
-    rw [Function.comp_apply, h1, h2, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-      Equiv.Perm.snocFin_symm_succAbove, Equiv.Perm.inv_def, Equiv.symm_symm,
+    rw [Function.comp_apply, h1, h2, snocFin_inv_inv_succAbove, snocFin_inv_inv_succAbove,
       Fin.castSucc_lt_castSucc_iff]
-  · simp only [Fin.succ_last, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
-    exact not_lt_of_ge (Fin.le_last _)
+  · simp [Fin.succ_last, not_lt_of_ge (Fin.le_last _)]
 
 private lemma succAbove_castSucc_succ_eq_of_ne {m : ℕ} {k j : Fin m} (hjk : j ≠ k) :
     k.castSucc.castSucc.succAbove j.castSucc = k.succ.castSucc.succAbove j.castSucc := by
@@ -325,15 +332,12 @@ private lemma descent_snocFin_succ_castSucc_iff {m : ℕ} (k : Fin m)
   · subst hjk
     rw [Fin.succAbove_of_le_castSucc _ _ le_rfl] at hsucc ⊢
     have hcast : (j.succ : Fin (m + 1)).castSucc = p := rfl
-    rw [hsucc, hcast, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-      Equiv.Perm.snocFin_symm_self, Equiv.Perm.inv_def, Equiv.symm_symm]
-    simp only [↓reduceIte, Fin.castSucc_lt_last]
+    rw [hsucc, hcast]
+    simp [Fin.castSucc_lt_last]
   · have hcast : (k.castSucc.succAbove j).castSucc = p.succAbove j.castSucc := by
       rw [← Fin.castSucc_succAbove_castSucc, succAbove_castSucc_succ_eq_of_ne hjk]
-    rw [hsucc, hcast, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-      Equiv.Perm.snocFin_symm_succAbove, Equiv.Perm.inv_def, Equiv.symm_symm,
-      Fin.castSucc_lt_castSucc_iff]
-    simp only [hjk, ↓reduceIte]
+    rw [hsucc, hcast]
+    simp [hjk, Fin.castSucc_lt_castSucc_iff]
 
 private lemma not_descent_snocFin_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
@@ -343,9 +347,8 @@ private lemma not_descent_snocFin_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
   have hk1 : (k.castSucc : Fin (m + 1)).succ = p := Fin.succ_castSucc k
   have hk2 : (k.castSucc : Fin (m + 1)).castSucc = p.succAbove k.castSucc :=
     (Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_castSucc_iff.mpr k.castSucc_lt_succ)).symm
-  rw [hk1, hk2, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_succAbove,
-    Equiv.Perm.snocFin_symm_self]
-  exact not_lt_of_ge (Fin.le_last _)
+  rw [hk1, hk2]
+  simp [not_lt_of_ge (Fin.le_last _)]
 
 private lemma filter_descent_snocFin_succ_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
@@ -583,6 +586,9 @@ private def eulerianRowStep (row : List ℕ) : List ℕ :=
 private def eulerianRow (n : ℕ) : List ℕ :=
   @Nat.rec (fun _ => List ℕ) [1] (fun _ => eulerianRowStep) n
 
+private lemma eulerianRow_succ (n : ℕ) :
+    eulerianRow (n + 1) = eulerianRowStep (eulerianRow n) := rfl
+
 private lemma eulerianRowStep_tail_length (row : List ℕ) :
     (List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
       (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)).length = row.length := by
@@ -594,8 +600,7 @@ private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := b
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (eulerianRowStep (eulerianRow n)).length = n + 1 + 1
-    rw [eulerianRowStep, List.length_cons, eulerianRowStep_tail_length, ih]
+    rw [eulerianRow_succ, eulerianRowStep, List.length_cons, eulerianRowStep_tail_length, ih]
 
 private lemma list_drop_one_append_zero_getElem (row : List ℕ) {k : ℕ} (hk : k < row.length) :
     (row.drop 1 ++ [0])[k]'(by
@@ -616,7 +621,7 @@ private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
         (k + 2) * (eulerianRow n).getD (k + 1) 0 +
           ((eulerianRow n).length - 1 - k) * (eulerianRow n).getD k 0
       else 0 := by
-  change (eulerianRowStep (eulerianRow n)).getD (k + 1) 0 = _
+  rw [eulerianRow_succ]
   set row := eulerianRow n
   dsimp only [eulerianRowStep]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
@@ -642,9 +647,18 @@ private lemma eulerianRow_getD (n q : ℕ) :
       · rw [ih (k + 1), ih k, Nat.add_sub_cancel, eulerianNumber_succ_succ]
       · exact (eulerianNumber_eq_zero_of_le (by omega) (by omega)).symm
 
+private lemma eulerianRec_eq_eulerianRow_getD (n q : ℕ) :
+    eulerianRec n q = (eulerianRow n).getD q 0 := by
+  refine congrArg (fun l : List ℕ => l.getD q 0) ?_
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [eulerianRow_succ]
+    exact congrArg eulerianRowStep ih
+
 /-- `eulerianNumber` agrees with the computable row-based recurrence `eulerianRec`. -/
-theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q :=
-  (eulerianRow_getD n q).symm
+theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q := by
+  rw [eulerianRec_eq_eulerianRow_getD, eulerianRow_getD]
 
 @[csimp]
 theorem eulerianNumber_eq_eulerianRec_csimp :
