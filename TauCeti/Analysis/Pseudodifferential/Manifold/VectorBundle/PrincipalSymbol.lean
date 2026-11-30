@@ -109,6 +109,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
 * `TauCeti.classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton`: more generally,
   reading `P` along any smooth section `s` gives an operator with principal symbol
   `χ(x) ℓ(t'ₓ (σ_m(P)(x, ξ) s(x)))`.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq`: the principal symbol at `x`
+  only depends on the outputs of `P` near `x`.
 * `TauCeti.sectionClassicalPrincipalSymbol_add`, `TauCeti.sectionClassicalPrincipalSymbol_smul`,
   `TauCeti.sectionClassicalPrincipalSymbol_zero`, `TauCeti.sectionClassicalPrincipalSymbol_neg`,
   `TauCeti.sectionClassicalPrincipalSymbol_sub`, `TauCeti.sectionClassicalPrincipalSymbol_sum`:
@@ -510,6 +512,24 @@ private theorem coord_sectionClassicalPrincipalSymbol
         (tsupport_frameCutoff_subset_right (V := V) (W := W) n E F x) ℓ P) x ξ := by
   rw [classicalPrincipalSymbol_sectionEntry hP, frameCutoff_self (V := V) (W := W) n E F x]
   simp
+
+/-- **The principal symbol is local.** If two classical pseudodifferential operators
+`P, Q : Γ(E) → Γ(F)` of order `m` have the same outputs near `x`, that is `P s = Q s` near `x` for
+every smooth section `s` of `E`, then they have the same principal symbol at `x`. This is the
+bundle version of `TauCeti.classicalPrincipalSymbol_eq_of_eventually_apply_eq`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) {x : M}
+    (h : ∀ᶠ y in 𝓝 x, ∀ s, P s y = Q s y)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m P x ξ = sectionClassicalPrincipalSymbol m Q x ξ := by
+  -- The entries of `P` and `Q` in the preferred frames at `x` agree near `x`.
+  refine linearMap_ext_trivializationAt V W fun v ℓ ↦ ?_
+  rw [coord_sectionClassicalPrincipalSymbol hP, coord_sectionClassicalPrincipalSymbol hQ]
+  exact classicalPrincipalSymbol_eq_of_eventually_apply_eq
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 _ _ _ _ _ _ _ _)
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).2 _ _ _ _ _ _ _ _)
+    (h.mono fun y hy f ↦ by simp only [sectionEntry_apply, hy]) ξ
 
 /-! ### Linearity and order -/
 
