@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealExtension
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrincipalIdeal
 
 /-!
@@ -27,13 +26,6 @@ field tower additionally requires identifying its maximal abelian subextension a
 the norm subgroup at its upper step with the trivial-modulus ray subgroup. The result here does
 not assert that ideals principalize in the maximal abelian subextension of an arbitrary `L/F`.
 
-For any extension of number fields, `IdeleGroup.toFractionalIdeal_toFiniteIdele_ideleExtension`
-compares extension of ideles with extension of fractional ideals, using the finite-component
-identity `toFiniteIdele_ideleExtension` and the comparison for finite ideles
-`FiniteAdeleRing.toFractionalIdeal_unitsMap_finiteAdeleExtension`.
-At each prime, `IdeleGroup.count_toFractionalIdeal_toFiniteIdele_ideleExtension` gives the
-corresponding multiplicity formula.
-
 ## References
 
 * E. Artin and J. Tate, *Class Field Theory*, Chapter XIII.
@@ -43,46 +35,6 @@ corresponding multiplicity formula.
 public section
 
 open IntermediateField NumberField
-
-open scoped nonZeroDivisors
-
-namespace NumberField.IdeleGroup
-
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing TauCeti.GlobalNumberFields
-
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-
-/-- For an extension of number fields, the fractional ideal of the finite part of
-`ideleExtension K L x` is the extension of the fractional ideal of the finite part of `x`.
-See Neukirch, *Algebraic Number Theory*, Chapter VI, §1. -/
-theorem toFractionalIdeal_toFiniteIdele_ideleExtension (x : IdeleGroup (𝓞 K) K) :
-    toFractionalIdeal (toFiniteIdele (𝓞 L) L (ideleExtension K L x)) =
-      Units.map (FractionalIdeal.extendedHom L (𝓞 L) :
-        FractionalIdeal (𝓞 K)⁰ K →+* FractionalIdeal (𝓞 L)⁰ L).toMonoidHom
-        (toFractionalIdeal (toFiniteIdele (𝓞 K) K x)) := by
-  rw [toFiniteIdele_ideleExtension]
-  exact toFractionalIdeal_unitsMap_finiteAdeleExtension (K := K) (L := L)
-    (toFiniteIdele (𝓞 K) K x)
-
-/-- At a prime `w` above `w.under (𝓞 K)`, extension multiplies the multiplicity of the
-fractional ideal of `x` by `w.asIdeal.ramificationIdx (𝓞 K)`. No Galois hypothesis is needed.
-See Neukirch, *Algebraic Number Theory*, Chapter VI, §1. -/
-theorem count_toFractionalIdeal_toFiniteIdele_ideleExtension (x : IdeleGroup (𝓞 K) K)
-    (w : HeightOneSpectrum (𝓞 L)) :
-    FractionalIdeal.count L w
-        (toFractionalIdeal (toFiniteIdele (𝓞 L) L (ideleExtension K L x)) :
-          FractionalIdeal (𝓞 L)⁰ L) =
-      (w.asIdeal.ramificationIdx (𝓞 K) : ℤ) *
-        FractionalIdeal.count K (w.under (𝓞 K))
-          (toFractionalIdeal (toFiniteIdele (𝓞 K) K x) : FractionalIdeal (𝓞 K)⁰ K) := by
-  have he : (w.under (𝓞 K)).asIdeal.ramificationIdx' w.asIdeal =
-      w.asIdeal.ramificationIdx (𝓞 K) :=
-    Ideal.ramificationIdx'_eq_ramificationIdx _ _ (w.under (𝓞 K)).ne_bot
-  simp only [toFractionalIdeal_toFiniteIdele_ideleExtension, Units.coe_map,
-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, FractionalIdeal.extendedHom'_apply,
-    FractionalIdeal.count_extended, he]
-
-end NumberField.IdeleGroup
 
 namespace TauCeti.ClassFieldTheory
 
