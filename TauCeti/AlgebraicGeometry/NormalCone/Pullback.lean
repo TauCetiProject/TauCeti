@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Pullback
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
 public import TauCeti.AlgebraicGeometry.RelativeSpec.ClosedImmersion
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Normal cones under base change
@@ -41,8 +40,9 @@ comparison of normal cone algebras and `C_{X'} Y' ⟶ X' ×_X C_X Y`
 Normal cones in Tau Ceti are defined for immersions through the closed immersion `i.liftCoborder`
 into the open `U = i.coborderRange`, the largest open in which `X` is closed, and the comparison
 holds for every immersion `i`. The base change `i'` is closed in the open `f⁻¹(U)`
-(`liftPreimageCoborder`, the base change of `i.liftCoborder` along `f ∣_ U`), which may be smaller
-than `i'.coborderRange` (`preimage_coborderRange_le`). The comparison along `f ∣_ U` lands in the
+(`liftPreimageCoborder`, the base change of `i.liftCoborder` along `f ∣_ U`, in
+`TauCeti.AlgebraicGeometry.Morphisms.Immersion`), which may be smaller than `i'.coborderRange`
+(`preimage_coborderRange_le`). The comparison along `f ∣_ U` lands in the
 algebra of `X'` computed in `f⁻¹(U)`, which is that computed in `i'.coborderRange`: comparison
 along the open immersion `f⁻¹(U) ⟶ i'.coborderRange` is an isomorphism, as open immersions are
 flat (`isPullback_liftPreimageCoborder_homOfLE`). For a closed immersion, `U` is all of `Y`
@@ -55,9 +55,6 @@ flat (`isPullback_liftPreimageCoborder_homOfLE`). For a closed immersion, `U` is
   projection `g : X' ⟶ X`, the morphism of graded quasi-coherent algebras
   `g^* j^* (⨁ₙ (ker j)ⁿ) ⟶ j'^* (⨁ₙ (ker j')ⁿ)`, an epimorphism in every degree
   (`epi_reesAlgebraPullbackHomOfIsPullback_hom_hom_hom`).
-* `AlgebraicGeometry.Scheme.Hom.liftPreimageCoborder h`: for a pullback square `h` of an
-  immersion `i` along `f`, the closed immersion of `X'` into `f⁻¹(i.coborderRange)`, the base change
-  of `i.liftCoborder` (`isPullback_liftPreimageCoborder`).
 * `AlgebraicGeometry.Scheme.Hom.normalConeAlgebraPullbackHom h`: for a pullback square `h` of an
   immersion `i` along `f`, the comparison `g^* (⨁ₙ Iⁿ/Iⁿ⁺¹) ⟶ ⨁ₙ I'ⁿ/I'ⁿ⁺¹` of normal cone
   algebras, an epimorphism in every degree
@@ -152,70 +149,7 @@ section Immersion
 variable {X Y X' Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X' ⟶ Y'} {g : X' ⟶ X} {f : Y' ⟶ Y}
   [IsImmersion i]
 
-/-- For a pullback square `h` of an immersion `i` along `f`, the preimage under `f` of the open
-`i.coborderRange`, in which `X` is closed, lies in the open `i'.coborderRange`, in which `X'` is
-closed: the range of `i'` is the preimage of that of `i`, and preimages under continuous maps
-shrink coborders. -/
-theorem preimage_coborderRange_le [IsImmersion i'] (h : IsPullback i' g f i) :
-    f ⁻¹ᵁ i.coborderRange ≤ i'.coborderRange := by
-  change f ⁻¹' coborder (Set.range i) ⊆ coborder (Set.range i')
-  rw [Scheme.Pullback.range_fst_of_isPullback h]
-  exact f.continuous.preimage_coborder_subset _
-
-/-- For a pullback square `h` of an immersion `i` along `f`, the morphism `X' ⟶ f⁻¹(U)` through
-which `i'` factors, for `U = i.coborderRange`: the base change of the closed immersion
-`i.liftCoborder : X ⟶ U` along the restriction `f ∣_ U` (`isPullback_liftPreimageCoborder`). -/
-def liftPreimageCoborder (h : IsPullback i' g f i) : X' ⟶ f ⁻¹ᵁ i.coborderRange :=
-  (isPullback_morphismRestrict f i.coborderRange).flip.lift i' (g ≫ i.liftCoborder)
-    (by rw [Category.assoc, liftCoborder_ι, h.w])
-
-/-- The morphism `liftPreimageCoborder h` followed by the inclusion of `f⁻¹(U)` is `i'`. -/
-@[reassoc (attr := simp)]
-theorem liftPreimageCoborder_ι (h : IsPullback i' g f i) :
-    liftPreimageCoborder h ≫ (f ⁻¹ᵁ i.coborderRange).ι = i' :=
-  IsPullback.lift_fst _ _ _ _
-
-/-- The morphism `liftPreimageCoborder h` followed by `f ∣_ U` is `g ≫ i.liftCoborder`. -/
-@[reassoc]
-theorem liftPreimageCoborder_morphismRestrict (h : IsPullback i' g f i) :
-    liftPreimageCoborder h ≫ f ∣_ i.coborderRange = g ≫ i.liftCoborder :=
-  IsPullback.lift_snd _ _ _ _
-
-/-- The square `X' ⟶ f⁻¹(U)`, `X ⟶ U` of `liftPreimageCoborder h` and `i.liftCoborder` over
-`f ∣_ U` is a pullback square: pasted with the pullback square of `f ∣_ U` it is `h`. -/
-theorem isPullback_liftPreimageCoborder (h : IsPullback i' g f i) :
-    IsPullback (liftPreimageCoborder h) g (f ∣_ i.coborderRange) i.liftCoborder :=
-  IsPullback.of_right (by rwa [liftPreimageCoborder_ι, liftCoborder_ι])
-    (liftPreimageCoborder_morphismRestrict h) (isPullback_morphismRestrict f _).flip
-
-/-- `liftPreimageCoborder h` is a closed immersion, as a base change of `i.liftCoborder`. -/
-instance isClosedImmersion_liftPreimageCoborder (h : IsPullback i' g f i) :
-    IsClosedImmersion (liftPreimageCoborder h) :=
-  MorphismProperty.of_isPullback (isPullback_liftPreimageCoborder h).flip inferInstance
-
 variable [IsImmersion i']
-
-/-- The morphism `liftPreimageCoborder h` followed by the inclusion `f⁻¹(U) ⟶ i'.coborderRange`
-of opens of `Y'` is `i'.liftCoborder`. -/
-@[reassoc (attr := simp)]
-theorem liftPreimageCoborder_homOfLE (h : IsPullback i' g f i) :
-    liftPreimageCoborder h ≫ Y'.homOfLE (preimage_coborderRange_le h) = i'.liftCoborder := by
-  rw [← cancel_mono i'.coborderRange.ι, Category.assoc, Scheme.homOfLE_ι, liftPreimageCoborder_ι,
-    liftCoborder_ι]
-
-/-- The closed immersion `i'.liftCoborder` restricts over the open `f⁻¹(U)` of `i'.coborderRange`
-to `liftPreimageCoborder h`: the square with the identity of `X'` is a pullback square, since
-`X'` lies over `f⁻¹(U)`. -/
-theorem isPullback_liftPreimageCoborder_homOfLE (h : IsPullback i' g f i) :
-    IsPullback (liftPreimageCoborder h) (𝟙 X') (Y'.homOfLE (preimage_coborderRange_le h))
-      i'.liftCoborder := by
-  have H : Set.range i'.liftCoborder ⊆ Set.range (Y'.homOfLE (preimage_coborderRange_le h)) := by
-    rw [← liftPreimageCoborder_homOfLE h, Scheme.Hom.comp_base, TopCat.coe_comp]
-    exact Set.range_comp_subset_range _ _
-  have hl : IsOpenImmersion.lift _ _ H = liftPreimageCoborder h := by
-    rw [← cancel_mono (Y'.homOfLE (preimage_coborderRange_le h)), IsOpenImmersion.lift_fac,
-      liftPreimageCoborder_homOfLE]
-  exact hl ▸ IsOpenImmersion.isPullback_lift_id _ _ H
 
 /-- **Normal cone algebras under base change.** For a pullback square `h` exhibiting the immersion
 `i' : X' ⟶ Y'` as the base change of the immersion `i : X ⟶ Y` along `f : Y' ⟶ Y`, with
@@ -363,35 +297,25 @@ end Flat
 
 section OpenImmersion
 
-variable {X V Y : Scheme.{u}} (j : X ⟶ V) (o : V ⟶ Y) [IsOpenImmersion o]
-
-/-- For an open immersion `o : V ⟶ Y`, the immersion `j : X ⟶ V` is the base change of `j ≫ o`
-along `o`, with the identity of `X` as projection. -/
-theorem isPullback_comp_of_isOpenImmersion : IsPullback j (𝟙 X) o (j ≫ o) := by
-  have H : Set.range (j ≫ o) ⊆ Set.range o := by
-    rw [Scheme.Hom.comp_base, TopCat.coe_comp]
-    exact Set.range_comp_subset_range _ _
-  have hl : IsOpenImmersion.lift o (j ≫ o) H = j := by
-    rw [← cancel_mono o, IsOpenImmersion.lift_fac]
-  have h := IsOpenImmersion.isPullback_lift_id (j ≫ o) o H
-  rwa [hl] at h
-
-variable [IsImmersion j]
+variable {X V Y : Scheme.{u}} (j : X ⟶ V) (o : V ⟶ Y) [IsOpenImmersion o] [IsImmersion j]
 
 /-- **The normal cone does not change under shrinking the ambient scheme to an open.** For an
 immersion `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, the normal cone of `j` is that of
-`j ≫ o`: `j` is the base change of `j ≫ o` along the flat `o`
-(`isPullback_comp_of_isOpenImmersion`), so `C_X V ⟶ X ×_X C_X Y` is an isomorphism
-(`isIso_normalConeToPullback`), followed by the projection `X ×_X C_X Y ⟶ C_X Y`. -/
+`j ≫ o`: `j` is the base change of `j ≫ o` along the flat monomorphism `o`, with the identity of
+`X` as projection (Mathlib's `IsPullback.of_vert_isIso_mono`), so `C_X V ⟶ X ×_X C_X Y` is an
+isomorphism (`isIso_normalConeToPullback`), followed by the projection `X ×_X C_X Y ⟶ C_X Y`. -/
 def normalConeIsoOfIsOpenImmersion : j.normalCone ≅ (j ≫ o).normalCone :=
-  asIso (normalConeToPullback (isPullback_comp_of_isOpenImmersion j o)) ≪≫
+  asIso (normalConeToPullback
+      (.of_vert_isIso_mono (fst := j) (f := o) ⟨(Category.id_comp _).symm⟩)) ≪≫
     asIso (pullback.fst (j ≫ o).normalConeToBase (𝟙 X))
 
 /-- The isomorphism `normalConeIsoOfIsOpenImmersion` is `normalConeToPullback` followed by the
 first projection. -/
 theorem normalConeIsoOfIsOpenImmersion_hom :
     (normalConeIsoOfIsOpenImmersion j o).hom =
-      normalConeToPullback (isPullback_comp_of_isOpenImmersion j o) ≫ pullback.fst _ _ :=
+      normalConeToPullback
+          (.of_vert_isIso_mono (fst := j) (f := o) ⟨(Category.id_comp _).symm⟩) ≫
+        pullback.fst _ _ :=
   (rfl)
 
 /-- The isomorphism `normalConeIsoOfIsOpenImmersion` lies over `X`. -/
