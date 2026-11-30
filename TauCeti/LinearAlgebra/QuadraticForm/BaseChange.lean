@@ -1023,7 +1023,7 @@ theorem QuadraticMap.Isometry.specialOrthogonalGroupBaseChange_stabilizerHom
   intro a v
   rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
   congr 1
-  refine DFunLike.congr_fun (f.ext_of_prodOrthogonalEquiv hW
+  refine DFunLike.congr_fun (f.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal hW
     (φ := ((specialOrthogonalGroupBaseChange (A := L) Q_V
         (f.stabilizerHom hW g) : (L ⊗[K] V) ≃ₗ[L] (L ⊗[K] V)).toLinearMap.restrictScalars K).comp
       (TensorProduct.mk K L V 1))

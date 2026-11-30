@@ -124,6 +124,16 @@ theorem _root_.QuadraticMap.apply_eq_zero_of_apply_eq_smul {R : Type u} {M : Typ
   rw [hv, QuadraticMap.map_smul] at h
   exact hμ.right_eq_zero_of_smul (by rw [sub_smul, h, one_smul, sub_self])
 
+/-- Viewing an isometric equivalence as an isometry preserves its underlying linear map. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.toIsometry_toLinearMap
+    {R : Type u} {M₁ : Type v} {M₂ : Type*} {N : Type w} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (e : Q₁.IsometryEquiv Q₂) :
+    e.toIsometry.toLinearMap = e.toLinearMap :=
+  rfl
+
 /-- An isometric equivalence preserves the polarization of a quadratic map. -/
 @[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.polar_apply {R : Type u} {M₁ : Type v} {M₂ : Type*}
@@ -308,9 +318,8 @@ theorem _root_.QuadraticMap.Isometry.map_orthogonal_comp_isometryEquiv
         e₂.toLinearMap =
       LinearMap.BilinForm.orthogonal Q₂'.polarBilin
         (LinearMap.range (e₂.toIsometry.comp (f.comp e₁.symm.toIsometry)).toLinearMap) := by
-  have he₁ : e₁.symm.toIsometry.toLinearMap = (e₁.symm.toLinearEquiv : M₁' →ₗ[R] M₁) := rfl
-  have he₂ : e₂.toIsometry.toLinearMap = (e₂.toLinearEquiv : M₂ →ₗ[R] M₂') := rfl
-  rw [Isometry.toLinearMap_comp, Isometry.toLinearMap_comp, he₁, he₂,
+  rw [Isometry.toLinearMap_comp, Isometry.toLinearMap_comp,
+    IsometryEquiv.toIsometry_toLinearMap, IsometryEquiv.toIsometry_toLinearMap,
     LinearMap.range_comp, LinearEquiv.range_comp]
   exact e₂.map_orthogonal_polarBilin (LinearMap.range f.toLinearMap)
 
@@ -329,7 +338,7 @@ def _root_.QuadraticMap.IsometryEquiv.orthogonalRangeCompEquiv
       (Q₂'.restrict
         (LinearMap.BilinForm.orthogonal Q₂'.polarBilin
           (LinearMap.range
-            (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap)))) :=
+            (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap)))) :=
   e₂.ofSubmodules _ _ (f.map_orthogonal_comp_isometryEquiv e₁ e₂)
 
 /-- Evaluation of `orthogonalRangeCompEquiv` on underlying vectors. -/
@@ -345,7 +354,7 @@ theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_apply
     ((e₂.orthogonalRangeCompEquiv f e₁ u :
         LinearMap.BilinForm.orthogonal Q₂'.polarBilin
           (LinearMap.range
-            (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap))) :
+            (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap))) :
         M₂') =
       e₂ (u : M₂) :=
   e₂.coe_ofSubmodules_apply (f.map_orthogonal_comp_isometryEquiv e₁ e₂) u
@@ -361,7 +370,7 @@ theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_symm_appl
     (e₂ : Q₂.IsometryEquiv Q₂') (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁')
     (u : LinearMap.BilinForm.orthogonal Q₂'.polarBilin
       (LinearMap.range
-        (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap))) :
+        (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap))) :
     (((e₂.orthogonalRangeCompEquiv f e₁).symm u :
         LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)) : M₂) =
       e₂.symm (u : M₂') :=

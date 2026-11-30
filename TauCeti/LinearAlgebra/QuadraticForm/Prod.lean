@@ -101,7 +101,7 @@ the two summands gives an orthogonal family of the orthogonal sum.
   the polar form of an orthogonal product or finite orthogonal sum, and identification of the
   orthogonal complement of the first summand.
 * `QuadraticMap.Isometry.isCompl_orthogonal_range`,
-  `QuadraticMap.Isometry.ext_of_prodOrthogonalEquiv`,
+  `QuadraticMap.Isometry.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal`,
   `QuadraticMap.Isometry.ext_specialOrthogonalGroup`,
   `QuadraticMap.Isometry.stabilizerHom_injective`,
   `QuadraticMap.Isometry.mem_range_stabilizerHom_iff`,
@@ -819,8 +819,8 @@ theorem specialOrthogonalGroupProdInl_apply
     ((specialOrthogonalGroupProdInl Q₁ Q₂ f : specialOrthogonalGroup _) :
       (M₁ × M₂) ≃ₗ[R] (M₁ × M₂)) x = ((f : M₁ ≃ₗ[R] M₁) x.1, x.2) := by
   rw [specialOrthogonalGroupProdInl, MonoidHom.comp_apply, MonoidHom.inl_apply,
-    specialOrthogonalGroupProd_apply]
-  rfl
+    specialOrthogonalGroupProd_apply, Subgroup.coe_one, LinearEquiv.one_eq_refl,
+    LinearEquiv.refl_apply]
 
 /-- Embedding `SO(Q₁)` into `SO(Q₁.prod Q₂)` via the identity on the second summand is
 injective. -/
@@ -895,8 +895,7 @@ theorem exists_specialOrthogonalGroupProd_one_of_preserves_inl_of_fixes_inr
     rw [hcoe, LinearEquiv.det_prodCongr, hf₂, LinearEquiv.det_refl, mul_one] at hdet'
     exact hdet'
   refine ⟨⟨f₁, mem_specialOrthogonalGroup_iff.mpr ⟨f₁.property, hdet⟩⟩, Subtype.ext ?_⟩
-  rw [coe_specialOrthogonalGroupProd, hcoe, hf₂]
-  rfl
+  ext x <;> simp [hcoe, hf₂, LinearEquiv.one_eq_refl]
 
 /-- `specialOrthogonalGroupProd` is natural with respect to products of isometric equivalences. -/
 @[simp]
@@ -1196,7 +1195,7 @@ theorem Isometry.prodOrthogonalEquiv_symm_apply_orthogonal (f : Q_W →qᵢ Q_V)
   (f.prodOrthogonalEquiv hW).symm_apply_eq.mpr (by simp)
 
 /-- Two `K`-linear maps out of `V` agree when they agree on `range f` and on `(range f)^⊥`. -/
-theorem Isometry.ext_of_prodOrthogonalEquiv
+theorem Isometry.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal
     {U : Type*} [AddCommMonoid U] [Module K U]
     (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) {φ ψ : V →ₗ[K] U}
     (h1 : ∀ w : W, φ (f w) = ψ (f w))
@@ -1257,7 +1256,7 @@ theorem Isometry.ext_specialOrthogonalGroup
       (g₁ : V ≃ₗ[K] V) v = (g₂ : V ≃ₗ[K] V) v) :
     g₁ = g₂ :=
   Subtype.ext <| LinearEquiv.toLinearMap_injective <|
-    f.ext_of_prodOrthogonalEquiv hW h1 h2
+    f.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal hW h1 h2
 
 /-- The stabilizer embedding `SO(Q_W) →* SO(Q_V)` is injective. -/
 theorem Isometry.stabilizerHom_injective (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) :
@@ -1327,12 +1326,10 @@ theorem Isometry.specialOrthogonalGroupCongr_stabilizerHom
       (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)).map
           e_V.toLinearMap =
         LinearMap.BilinForm.orthogonal Q_V'.polarBilin (LinearMap.range f'.toLinearMap) := by
-    have he_V : e_V.toLinearMap = e_V.toIsometry.toLinearMap := rfl
-    have he_W : e_W.toIsometry.toLinearMap = (e_W.toLinearEquiv : W →ₗ[K] W') := rfl
-    refine (e_V.map_orthogonal_polarBilin (LinearMap.range f.toLinearMap)).trans ?_
-    congr 1
-    rw [he_V, ← LinearMap.range_comp, ← Isometry.toLinearMap_comp, hcomm,
-      Isometry.toLinearMap_comp, he_W, LinearEquiv.range_comp]
+    have hcomp : e_V.toIsometry.comp (f.comp e_W.symm.toIsometry) = f' := by
+      ext w'
+      simp [himg]
+    exact (f.map_orthogonal_comp_isometryEquiv e_W e_V).trans (by rw [hcomp])
   have horth {v' : V'}
       (hv' : v' ∈ LinearMap.BilinForm.orthogonal Q_V'.polarBilin (LinearMap.range f'.toLinearMap)) :
       e_V.symm v' ∈
