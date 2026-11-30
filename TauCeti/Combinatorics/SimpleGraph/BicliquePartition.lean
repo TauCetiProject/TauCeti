@@ -87,6 +87,12 @@ private theorem indicator_mul_add_indicator_mul (h : G.IsBicliquePartition X Y) 
   by_cases h₁ : u ∈ X k <;> by_cases h₂ : v ∈ Y k <;> by_cases h₃ : v ∈ X k <;>
     by_cases h₄ : u ∈ Y k <;> simp_all
 
+/-- The dot product of `x` with the characteristic vector of `s` is the sum of `x` over `s`. -/
+private theorem dotProduct_indicator_one [Fintype V] {R : Type*} [NonAssocSemiring R]
+    (x : V → R) (s : Finset V) : x ⬝ᵥ (s : Set V).indicator 1 = ∑ v ∈ s, x v := by
+  classical
+  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
+
 /-- **Biclique decomposition of the adjacency matrix.** For a biclique partition of `G`, the
 adjacency matrix is `∑ k, (a k b kᵀ + b k a kᵀ)`, where `a k` and `b k` are the characteristic
 vectors of `X k` and `Y k`. -/
@@ -100,9 +106,10 @@ theorem adjMatrix_eq_sum [Fintype ι] [DecidableRel G.Adj] (h : G.IsBicliquePart
     h.indicator_mul_add_indicator_mul, Finset.sum_boole]
   split_ifs with huv
   · obtain ⟨k, hk, huniq⟩ := h.existsUnique_of_adj huv
-    rw [Finset.card_eq_one.2 ⟨k, Finset.eq_singleton_iff_unique_mem.2
-      ⟨Finset.mem_filter.2 ⟨Finset.mem_univ k, hk⟩,
-        fun j hj => huniq j (Finset.mem_filter.1 hj).2⟩⟩, Nat.cast_one]
+    have hfilter : ({j | (u ∈ X j ∧ v ∈ Y j) ∨ (v ∈ X j ∧ u ∈ Y j)} : Finset ι) = {k} := by
+      ext j
+      grind
+    rw [hfilter, card_singleton, Nat.cast_one]
   · rw [Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun k _ hk => huv ?_), Nat.cast_zero]
     rcases hk with ⟨hu, hv⟩ | ⟨hv, hu⟩
     exacts [h.adj hu hv, (h.adj hv hu).symm]
@@ -113,11 +120,9 @@ theorem dotProduct_mulVec_adjMatrix_self [Fintype V] [Fintype ι] [DecidableRel 
     (h : G.IsBicliquePartition X Y) {R : Type*} [CommSemiring R] (x : V → R) :
     x ⬝ᵥ G.adjMatrix R *ᵥ x = 2 * ∑ k, (∑ v ∈ X k, x v) * ∑ v ∈ Y k, x v := by
   classical
-  have hsum (s : Finset V) : x ⬝ᵥ (s : Set V).indicator 1 = ∑ v ∈ s, x v := by
-    simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
   simp only [h.adjMatrix_eq_sum, Matrix.sum_mulVec, dotProduct_sum, add_mulVec, dotProduct_add,
     dotProduct_mulVec, vecMul_vecMulVec, dotProduct_smul, smul_eq_mul,
-    dotProduct_comm _ x, hsum, Finset.sum_add_distrib]
+    dotProduct_comm _ x, dotProduct_indicator_one, Finset.sum_add_distrib]
   rw [two_mul]
   exact congrArg _ (Finset.sum_congr rfl fun _ _ => mul_comm _ _)
 
@@ -135,8 +140,8 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
   have hform (x : V → ℝ) (hx : x ∈ LinearMap.ker M.mulVecLin) :
       x ⬝ᵥ G.adjMatrix ℝ *ᵥ x = 0 := by
     have hX (k : ι) : ∑ v ∈ X k, x v = 0 := by
-      have := congrFun (LinearMap.mem_ker.1 hx) k
-      simpa [M, mulVec, dotProduct, Set.indicator_apply, Finset.sum_ite_mem] using this
+      rw [← dotProduct_indicator_one, dotProduct_comm]
+      exact congrFun (LinearMap.mem_ker.1 hx) k
     simp [h.dotProduct_mulVec_adjMatrix_self, hX]
   -- This kernel has codimension at most the number of bicliques.
   have hW : Fintype.card V ≤ Fintype.card ι + finrank ℝ (LinearMap.ker M.mulVecLin) := by
