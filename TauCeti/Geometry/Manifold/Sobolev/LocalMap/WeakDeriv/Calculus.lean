@@ -726,6 +726,21 @@ theorem MemWkpLocMapOn.exists_hasWeakMFDerivOn (hu : MemWkpLocMapOn I p 1 u s) (
   letI : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero inferInstance
   MemWkpLocMapOnGroupoid.exists_hasWeakMFDerivOnGroupoid maximalAtlas_subset_real hu hs
 
+/-- On a Lindelöf Riemann surface without boundary, a map has a weak differential on the open set
+`s` iff it is continuous on `s` and, at each `x ∈ s`, its reading in the preferred charts
+`chartAt ℂ x` and `chartAt H (u x)` has a weak Fréchet derivative on the interior of the chart
+overlap. -/
+theorem exists_hasWeakMFDerivOn_iff_chartAt [CompleteSpace F] (hs : IsOpen s) :
+    (∃ du, HasWeakMFDerivOn I u du s) ↔ ContinuousOn u s ∧
+      ∀ x ∈ s, ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume
+        (Opens.interior ((chartAt ℂ x).target ∩
+          (chartAt ℂ x).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H (u x)).source)))
+        (extChartAt I (u x) ∘ u ∘ (chartAt ℂ x).symm) D := by
+  let : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero inferInstance
+  simpa only [HasWeakMFDerivOn, extChartAt, OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv_symm] using
+    exists_hasWeakMFDerivOnGroupoid_iff_chartAt (I := I) (u := u) maximalAtlas_subset_real hs
+
 /-- **Global existence of a weak differential** on a Riemann surface without boundary. -/
 theorem MemWkpLocMap.exists_hasWeakMFDeriv (hu : MemWkpLocMap I p 1 u) :
     ∃ du, HasWeakMFDeriv I u du :=
@@ -856,6 +871,20 @@ theorem MemWkpLocMapOnBordered.exists_hasWeakMFDerivOnBordered [LindelofSpace X]
     ∃ du, HasWeakMFDerivOnBordered I u du s :=
   MemWkpLocMapOnGroupoid.exists_hasWeakMFDerivOnGroupoid
     (borderedHolomorphicGroupoid_maximalAtlas_subset (by simp)) hu hs
+
+/-- On a Lindelöf bordered Riemann surface, a map has a weak differential on the open set `s` iff
+it is continuous on `s` and, at each `x ∈ s`, its reading in the preferred charts has a weak
+Fréchet derivative on the interior of the chart overlap (the interior matters at boundary
+points). -/
+theorem exists_hasWeakMFDerivOnBordered_iff_chartAt [LindelofSpace X] [CompleteSpace F]
+    (hs : IsOpen s) :
+    (∃ du, HasWeakMFDerivOnBordered I u du s) ↔ ContinuousOn u s ∧
+      ∀ x ∈ s, ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume
+        (Opens.interior ((extChartAt closedUpperHalfPlaneModel x).target ∩
+          (extChartAt closedUpperHalfPlaneModel x).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H (u x)).source)))
+        (extChartAt I (u x) ∘ u ∘ (extChartAt closedUpperHalfPlaneModel x).symm) D :=
+  exists_hasWeakMFDerivOnGroupoid_iff_chartAt
+    (borderedHolomorphicGroupoid_maximalAtlas_subset (by simp)) hs
 
 /-- Global existence of a weak differential on a bordered Riemann surface. -/
 theorem MemWkpLocMapBordered.exists_hasWeakMFDerivBordered [LindelofSpace X]
