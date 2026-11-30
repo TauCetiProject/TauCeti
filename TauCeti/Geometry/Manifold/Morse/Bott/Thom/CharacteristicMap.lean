@@ -25,7 +25,7 @@ the fibre gauge `ρ_ε (v) = √(-½ Hessₛ (v, v) / ε)` on `ν⁻`
 
 A map `Θ` from the total space of `ν` to `M` which is continuous on `D_ε` and puts `f` in the
 Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` there sends `D_ε` below the level `c` and
-`S_ε` onto the level `c - ε`. So it is a map of pairs
+`S_ε` into the level `c - ε`. So it is a map of pairs
 `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the characteristic map of `Θ`
 (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`), whose restriction to `S_ε` attaches `D_ε`
 to the lower sublevel. Crossing the level of a compact Morse–Bott submanifold, the characteristic
