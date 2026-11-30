@@ -26,6 +26,8 @@ property is `Distribution.existsUnique_gluing`.
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
+* `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
+  restricts to zero on a neighbourhood of each point outside its support.
 
 ## References
 
@@ -108,5 +110,18 @@ theorem complexPairing_restrictCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', 
     ext x
     by_cases h : Ω' ≤ Ω <;> simp [h]
   simp [complexPairing_apply, hpart]
+
+/-- A distribution restricts to zero on an open neighbourhood `Ω' ≤ Ω` of each point of `Ω`
+outside its support. -/
+theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n}(Ω, F)} {x : E}
+    (hx : x ∈ Ω) (hxT : x ∉ dsupport T) :
+    ∃ Ω' ≤ Ω, x ∈ Ω' ∧ (restrictCLM T : 𝓓'^{n}(Ω', F)) = 0 := by
+  obtain ⟨U, hTU, hU, hxU⟩ := (notMem_dsupport_iff x).1 hxT
+  refine ⟨⟨U, hU⟩ ⊓ Ω, inf_le_right, ⟨hxU, hx⟩, ?_⟩
+  ext φ
+  rw [restrictCLM_apply, zero_apply]
+  refine hTU _ ?_
+  rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
+  exact φ.tsupport_subset.trans inf_le_left
 
 end Distribution
