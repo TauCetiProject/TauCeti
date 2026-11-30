@@ -34,6 +34,11 @@ homology of a point: `R` in degree `-ind q`, through the augmentation of the coe
 other degree
 (`TauCeti.TwistingCocycle.isZero_twistedCochainComplex_homology_of_augmentation_eq_zero`).
 
+The construction generalises
+`TauCeti.BrownModel.coefficientCochainComplexLoopChainHomologyZeroEquiv` and its
+`kerAugmentation` helpers in `TauCeti/AlgebraicTopology/DGLocalSystem/Path/BrownModel/PathLoop.lean`
+from the row-finite Brown-model complex to the finite twisted complex of a twisting cocycle.
+
 ## Main definitions
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexAugmentationHomologyEquiv`: the homology in degree
@@ -91,17 +96,6 @@ theorem twistedDifferential_single_one_of_forall_le [DecidableEq P] (h : IsDGAlg
   · rw [Pi.single_eq_same, h.map_one_eq_zero]
   · rw [Pi.single_eq_of_ne hz, map_zero]
 
-omit [Fintype P] in
-/-- The generator `q` with coefficient `1` has total degree `-ind q`. -/
-private theorem single_one_mem_twistedTotalGrading [DecidableEq P] {n : ℤ} (hn : n + ind q = 0) :
-    (Pi.single q 1 : P → A) ∈ twistedTotalGrading 𝒜 ind n := by
-  refine mem_twistedTotalGrading_iff.2 fun x ↦ ?_
-  rcases eq_or_ne x q with rfl | hx
-  · rw [Pi.single_eq_same, hn]
-    exact SetLike.one_mem_graded 𝒜
-  · rw [Pi.single_eq_of_ne hx]
-    exact zero_mem _
-
 /-- The twisted complex of `m` with coefficients in the algebra itself. -/
 local notation "𝒦" => m.twistedCochainComplex d h.isDGRightModule
 
@@ -144,8 +138,9 @@ private theorem kerAugmentation_apply (q : P) (n : ℤ)
 private theorem kerAugmentation_surjective (hq : ∀ z, ind q ≤ ind z) {n : ℤ}
     (hn : n + ind q = 0) : Function.Surjective (kerAugmentation e m q n) := by
   classical
-  have hz : (𝒦e n).symm ⟨_, single_one_mem_twistedTotalGrading hn⟩ ∈
-      LinearMap.ker ((𝒦).d n (n + 1)).hom :=
+  obtain rfl : n = -ind q := eq_neg_of_add_eq_zero_left hn
+  have hz : (𝒦e _).symm ⟨_, single_one_mem_twistedTotalGrading (ℳ := 𝒜) q⟩ ∈
+      LinearMap.ker ((𝒦).d (-ind q) (-ind q + 1)).hom :=
     LinearMap.mem_ker.2 ((twistedCochainComplex_d_eq_zero_iff m.mem_graded m.twisting
       h.isDGRightModule rfl _).2 (by
         rw [LinearEquiv.apply_symm_apply]

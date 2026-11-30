@@ -234,9 +234,10 @@ include ha hS
 
 /-- **The DG Morse homology of the sphere with coefficients in the chains on its Moore loops
 vanishes outside degree `0`**, once the entry of the Barraud–Cornea cocycle is homologous to a unit
-multiple of the attaching cycle of the top cell. For the height function on `Sⁿ`, `n = m + 2`, the
-DG Morse complex with coefficients in `C_*(Ω_b Sⁿ; k)`, the DG local system of the path fibration
-of `Sⁿ`, has zero cohomology in every degree `n' ≠ 0`, as the contractible total space does. -/
+multiple of the attaching cycle of the top cell. For the height function on `S^(m+2)`, the DG
+Morse complex with coefficients in `C_*(Ω_b S^(m+2); k)`, the DG local system of the path
+fibration of `S^(m+2)`, has zero cohomology in every degree `n ≠ 0`, as the contractible total
+space does. -/
 theorem isZero_twistedCochainComplex_homology_sphereHeight {n : ℤ} (hn : n ≠ 0) :
     IsZero ((𝒦).homology n) :=
   TwistingCocycle.isZero_twistedCochainComplex_homology_of_augmentation_eq_zero
