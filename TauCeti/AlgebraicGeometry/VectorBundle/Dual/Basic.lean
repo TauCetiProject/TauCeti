@@ -94,6 +94,14 @@ instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFiniteType :=
   let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
   inferInstanceAs F.IsFiniteType
 
+/-- The dual of a finite locally free sheaf is quasi-coherent. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsQuasicoherent :=
+  -- As for any finite locally free sheaf, the underlying object is rebound with the type of
+  -- sheaves of modules so that quasi-coherence follows from local freeness.
+  let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
+  have : F.IsLocallyFree := (dual E).property.1
+  inferInstanceAs F.IsQuasicoherent
+
 /-- In the category of sheaves of modules, the underlying sheaf of a finite locally free sheaf
 `E` has left dual `𝓗om(E, 𝒪_X)`. The evaluation is the evaluation of the internal Hom, and the
 coevaluation is the preimage of the identity of `E` under the invertible dual-tensor comparison. -/
