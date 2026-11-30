@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
@@ -38,6 +38,14 @@ def HasBowenProperty (f : X → X) (φ : X → ℝ) : Prop :=
   ∃ ε > 0, ∃ K ≥ 0, ∀ (n : ℕ) ⦃x y : X⦄,
     (∀ j < n, dist (f^[j] x) (f^[j] y) ≤ ε) →
       |birkhoffSum f φ n x - birkhoffSum f φ n y| ≤ K
+
+/-- The defining property of `HasBowenProperty`, for use in importing modules, which do not see
+the unexposed body of the definition. -/
+theorem hasBowenProperty_iff {f : X → X} {φ : X → ℝ} :
+    HasBowenProperty f φ ↔ ∃ ε > 0, ∃ K ≥ 0, ∀ (n : ℕ) ⦃x y : X⦄,
+      (∀ j < n, dist (f^[j] x) (f^[j] y) ≤ ε) →
+        |birkhoffSum f φ n x - birkhoffSum f φ n y| ≤ K :=
+  Iff.rfl
 
 /-- A constant observable has the Bowen property. -/
 theorem hasBowenProperty_const (f : X → X) (c : ℝ) : HasBowenProperty f fun _ ↦ c :=
@@ -78,9 +86,18 @@ theorem const_smul (hφ : HasBowenProperty f φ) (c : ℝ) : HasBowenProperty f 
 
 end HasBowenProperty
 
+end TauCeti
+
+namespace HolderWith
+
+open Function Finset TauCeti
+open scoped NNReal
+
+variable {X : Type*} [PseudoMetricSpace X]
+
 /-- Forward and backward geometric tracking of two orbit segments by a third
 gives a bound for the difference of a Hölder observable's Birkhoff sums. -/
-theorem abs_birkhoffSum_sub_le_of_holderWith_of_geometric_tracking {f : X → X} {φ : X → ℝ}
+theorem abs_birkhoffSum_sub_le_of_geometric_tracking {f : X → X} {φ : X → ℝ}
     {C θ : ℝ≥0} (hφ : HolderWith C θ φ) (hθ : 0 < (θ : ℝ))
     {B r : ℝ} (hB : 0 ≤ B) (hr₀ : 0 ≤ r) (hr₁ : r < 1)
     (n : ℕ) {x y z : X}
@@ -96,8 +113,8 @@ theorem abs_birkhoffSum_sub_le_of_holderWith_of_geometric_tracking {f : X → X}
   have hpow (j : ℕ) : (C : ℝ) * (B * r ^ j) ^ (θ : ℝ) = A * q ^ j := by
     rw [Real.mul_rpow hB (pow_nonneg hr₀ _), ← Real.rpow_pow_comm hr₀, mul_assoc]
   have hsum : (∑ j ∈ range n, q ^ j) ≤ (1 - q)⁻¹ := by
-    rw [← tsum_geometric_of_lt_one hq₀ hq₁]
-    exact (summable_geometric_of_lt_one hq₀ hq₁).sum_le_tsum _ (fun _ _ ↦ pow_nonneg hq₀ _)
+    have := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) hq₀ hq₁
+    rwa [← range_eq_Ico, pow_zero, one_div] at this
   rw [birkhoffSum, birkhoffSum, ← Finset.sum_sub_distrib]
   calc
     _ ≤ ∑ j ∈ range n, |φ (f^[j] x) - φ (f^[j] y)| := Finset.abs_sum_le_sum_abs _ _
@@ -117,7 +134,7 @@ theorem abs_birkhoffSum_sub_le_of_holderWith_of_geometric_tracking {f : X → X}
 
 /-- A Hölder observable has the Bowen property when every pair of `ε`-close orbit segments
 is tracked by a third orbit with geometric forward and backward errors. -/
-theorem hasBowenProperty_of_holderWith_of_geometric_tracking {f : X → X} {φ : X → ℝ}
+theorem hasBowenProperty_of_geometric_tracking {f : X → X} {φ : X → ℝ}
     {C θ : ℝ≥0} (hφ : HolderWith C θ φ) (hθ : 0 < (θ : ℝ))
     {B r ε : ℝ} (hB : 0 ≤ B) (hr₀ : 0 ≤ r) (hr₁ : r < 1) (hε : 0 < ε)
     (htrack : ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (f^[j] x) (f^[j] y) ≤ ε) →
@@ -127,15 +144,15 @@ theorem hasBowenProperty_of_holderWith_of_geometric_tracking {f : X → X} {φ :
   have hq : 0 < 1 - r ^ (θ : ℝ) := sub_pos.2 (Real.rpow_lt_one hr₀ hr₁ hθ)
   refine ⟨ε, hε, 2 * C * B ^ (θ : ℝ) / (1 - r ^ (θ : ℝ)), by positivity, fun n x y hxy ↦ ?_⟩
   obtain ⟨z, hx, hy⟩ := htrack n hxy
-  exact abs_birkhoffSum_sub_le_of_holderWith_of_geometric_tracking hφ hθ hB hr₀ hr₁ n hx hy
+  exact hφ.abs_birkhoffSum_sub_le_of_geometric_tracking hθ hB hr₀ hr₁ n hx hy
 
 /-- A Hölder observable has the Bowen property for a Lipschitz map with constant below one. -/
-theorem hasBowenProperty_of_holderWith_of_lipschitzWith {f : X → X} {φ : X → ℝ}
+theorem hasBowenProperty_of_lipschitzWith_of_lt_one {f : X → X} {φ : X → ℝ}
     {C θ K : ℝ≥0} (hφ : HolderWith C θ φ) (hθ : 0 < (θ : ℝ))
     (hf : LipschitzWith K f) (hK : K < 1) :
     HasBowenProperty f φ := by
-  refine hasBowenProperty_of_holderWith_of_geometric_tracking hφ hθ zero_le_one K.coe_nonneg hK
-    one_pos fun n x y hxy ↦ ⟨y, fun j hj ↦ ?_, fun j _ ↦ ?_⟩
+  refine hφ.hasBowenProperty_of_geometric_tracking hθ zero_le_one K.coe_nonneg hK one_pos
+    fun n x y hxy ↦ ⟨y, fun j hj ↦ ?_, fun j _ ↦ ?_⟩
   · have h₀ := hxy 0 (by omega)
     simp only [iterate_zero, id_eq] at h₀
     calc dist (f^[j] x) (f^[j] y) ≤ (K : ℝ) ^ j * dist x y := by
@@ -144,4 +161,4 @@ theorem hasBowenProperty_of_holderWith_of_lipschitzWith {f : X → X} {φ : X �
   · rw [dist_self]
     positivity
 
-end TauCeti
+end HolderWith
