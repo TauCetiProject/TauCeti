@@ -11,8 +11,8 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 # Comparison of powers of `π` with factorials
 
 `Real.pi_pow_le_factorial_of_eq_zero_or_seven_le` establishes `π ^ n ≤ n!` at `n = 0`
-and for `n ≥ 7`. The inequality fails for `1 ≤ n ≤ 6`. Where it holds, the factor
-`(π ^ k / k!) ^ m` in the affine Hua integral bound is at most one and can be dropped.
+and for `n ≥ 7`. The inequality fails for `1 ≤ n ≤ 6`. This module extends
+`Mathlib.Analysis.Real.Pi.Bounds`.
 -/
 
 public section

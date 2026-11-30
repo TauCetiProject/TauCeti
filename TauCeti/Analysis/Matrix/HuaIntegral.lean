@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
-import TauCeti.Analysis.Real.Factorial
+import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Complex
 import TauCeti.LinearAlgebra.Matrix.Determinant.StarRankOne
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
@@ -33,8 +33,8 @@ complex matrices, where `M` is positive definite.
   `ι → κ → ℂ` matrices for any exponent `r + card ι` (`r ≥ card κ`), invertible `S` and `T`, and
   positive definite `G`.
 * `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`:
-  the case `T = 1`, `r = card κ` without the factor `(π ^ card κ / (card κ)!) ^ card ι`
-  when `card κ = 0` or `7 ≤ card κ`.
+  the two-sided affine bound without the factor `(π ^ card κ / (card κ)!) ^ card ι`
+  when `card κ = 0` or `7 ≤ card κ`; taking `T = 1` and `r = card κ` gives the one-sided case.
 
 ## References
 
@@ -221,26 +221,24 @@ end TauCeti
 
 namespace Matrix.PosDef
 
-/-- For positive definite `G`, invertible `S`, and zero or at least seven columns, the case
-`T = 1`, `r = card κ` of `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`
-holds without the factor `(π ^ card κ / (card κ)!) ^ card ι`. -/
+/-- For positive definite `G`, invertible `S` and `T`, and `r ≥ card κ`, the two-sided affine
+bound `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le` holds without the factor
+`(π ^ card κ / (card κ)!) ^ card ι` when there are zero or at least seven columns. -/
 theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
     {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     {G : Matrix κ κ ℂ} (hG : G.PosDef) {S : Matrix ι ι ℂ} (hS : S.det ≠ 0)
-    (c : Matrix ι κ ℂ) (hκ : card κ = 0 ∨ 7 ≤ card κ) :
+    {T : Matrix κ κ ℂ} (hT : T.det ≠ 0) (c : Matrix ι κ ℂ)
+    {r : ℕ} (hr : card κ ≤ r) (hκ : card κ = 0 ∨ 7 ≤ card κ) :
     (∫⁻ A : ι → κ → ℂ,
-      ENNReal.ofReal (‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι))) ≤
-      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ) := by
+      ENNReal.ofReal (‖(G + (S * of A * T + c)ᴴ * (S * of A * T + c)).det‖⁻¹ ^ (r + card ι))) ≤
+      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r)) := by
   have h_ratio : π ^ card κ / ((card κ).factorial : ℝ) ≤ 1 :=
     (div_le_one (by positivity)).2 (Real.pi_pow_le_factorial_of_eq_zero_or_seven_le hκ)
   have h_factor : (π ^ card κ / ((card κ).factorial : ℝ)) ^ card ι ≤ 1 :=
     pow_le_one₀ (by positivity) h_ratio
   calc
     _ ≤ ENNReal.ofReal ((π ^ card κ / (card κ).factorial) ^ card ι *
-          (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
-      simpa only [Matrix.mul_one, det_one, norm_one, inv_one, one_pow, one_mul] using
-        TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS
-          (T := 1) (by simp) c hG le_rfl
+          (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r))) :=
+      TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS hT c hG hr
     _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) h_factor)
-
 end Matrix.PosDef
