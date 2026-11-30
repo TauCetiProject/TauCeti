@@ -32,8 +32,9 @@ zero every conductance vanishes and there is nothing to prove. No connectivity i
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.hitBefore_of_mem_of_notMem` and
-  `TauCeti.ElectricalNetwork.hitBefore_of_mem`: the boundary values `1` on `A \ B` and `0` on `B`.
+* `TauCeti.ElectricalNetwork.hitBefore_eq_one_of_mem_of_notMem` and
+  `TauCeti.ElectricalNetwork.hitBefore_eq_zero_of_mem`: the boundary values `1` on `A \ B` and
+  `0` on `B`.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_sum`: the mean-value property at a vertex of positive
   weight outside `A ∪ B`.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero`: harmonicity outside `A ∪ B`.
@@ -85,14 +86,15 @@ variable {A B : Set V} {x : V}
 
 /-- Started in `A` outside `B`, the walk enters `A` strictly before `B`. -/
 @[simp]
-theorem hitBefore_of_mem_of_notMem (hxA : x ∈ A) (hxB : x ∉ B) : N.hitBefore A B x = 1 := by
+theorem hitBefore_eq_one_of_mem_of_notMem (hxA : x ∈ A) (hxB : x ∉ B) :
+    N.hitBefore A B x = 1 := by
   rw [hitBefore_def, measureReal_def,
-    markovChainLaw_dirac_hittingAfter_lt_of_mem_of_notMem hxA hxB, ENNReal.toReal_one]
+    markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem hxA hxB, ENNReal.toReal_one]
 
 /-- Started in `B`, the walk does not enter `A` strictly before `B`. -/
 @[simp]
-theorem hitBefore_of_mem (hxB : x ∈ B) : N.hitBefore A B x = 0 := by
-  rw [hitBefore_def, measureReal_def, markovChainLaw_dirac_hittingAfter_lt_of_mem hxB,
+theorem hitBefore_eq_zero_of_mem (hxB : x ∈ B) : N.hitBefore A B x = 0 := by
+  rw [hitBefore_def, measureReal_def, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem hxB,
     ENNReal.toReal_zero]
 
 /-- **The mean-value property of hitting probabilities.** At a vertex `x` of positive weight

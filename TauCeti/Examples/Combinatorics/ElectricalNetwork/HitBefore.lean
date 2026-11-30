@@ -43,8 +43,9 @@ theorem hitBefore_pathNetwork : pathNetwork.hitBefore {2} {0} 1 = 2 / 3 := by
     norm_num
   have h := hitBefore_eq_sum (N := pathNetwork) (A := {2}) (B := {0}) (x := 1)
     (by rw [hw]; norm_num) (by decide) (by decide)
-  rw [Fin.sum_univ_three, hitBefore_of_mem (x := 0) rfl,
-    hitBefore_of_mem_of_notMem (x := 2) rfl (by decide), hw, h₀, h₁, h₂] at h
+  rw [Fin.sum_univ_three, hitBefore_eq_zero_of_mem (x := 0) (Set.mem_singleton _),
+    hitBefore_eq_one_of_mem_of_notMem (x := 2) (Set.mem_singleton _) (by decide), hw, h₀, h₁,
+    h₂] at h
   linarith
 
 end TauCeti.Examples.ElectricalNetworkHitBefore

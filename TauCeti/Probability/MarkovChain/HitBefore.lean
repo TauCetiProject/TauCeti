@@ -37,8 +37,8 @@ enters `s` after time `m` exactly when it does so after time `m + 1`
 
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_of_notMem`: first-step analysis,
   `ℙ_x(τ_A < τ_B) = ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A ∪ B`.
-* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_of_mem_of_notMem` and
-  `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_of_mem`: the boundary values.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem` and
+  `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem`: the boundary values.
 
 ## References
 
@@ -98,7 +98,8 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
 
 /-- Started in `A` outside `B`, the chain enters `A` strictly before `B` with probability one: it
 enters `A` at time zero and `B` only later, if at all. -/
-theorem markovChainLaw_dirac_hittingAfter_lt_of_mem_of_notMem (hxA : x ∈ A) (hxB : x ∉ B) :
+theorem markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (hxA : x ∈ A)
+    (hxB : x ∉ B) :
     markovChainLaw (Measure.dirac x) κ
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} = 1 := by
   rw [← measure_univ (μ := markovChainLaw (Measure.dirac x) κ)]
@@ -112,12 +113,12 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_mem_of_notMem (hxA : x ∈ A) (h
 
 /-- Started in `B`, the chain never enters `A` strictly before `B`, since it enters `B` at time
 zero. -/
-theorem markovChainLaw_dirac_hittingAfter_lt_of_mem (hxB : x ∈ B) :
+theorem markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem (hxB : x ∈ B) :
     markovChainLaw (Measure.dirac x) κ
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} = 0 := by
   rw [measure_eq_zero_iff_ae_notMem]
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
   rw [not_lt]
-  exact (hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans bot_le
+  exact (hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans zero_le
 
 end TauCeti.Probability
