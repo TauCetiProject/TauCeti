@@ -9,7 +9,7 @@ public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 import TauCeti.NumberTheory.LocalField.Padic
-import TauCeti.NumberTheory.LocalField.Unramified.Maximal
+import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
 /-!
 # Roots of unity of prime-to-`p` order in the algebraic closure of `ℚ_p`
@@ -25,33 +25,37 @@ This is the general `Valued.rootsOfUnityResidueEquiv`: `O` is henselian
 characteristic `p` (`IsLocalRing.isUnit_natCast_iff_not_dvd`).
 
 Specializing the general local-field unramified-extension results in
-`TauCeti.NumberTheory.LocalField.Unramified.Existence` and
-`TauCeti.NumberTheory.LocalField.Unramified.Maximal` to `K = ℚ_[p]` (where `Nat.card 𝓀[ℚ_[p]] = p`),
-every `ℚ_p`-automorphism `σ` of `PadicAlgCl p` acts on `(p ^ k - 1)`-th roots of unity as
-`ζ ↦ ζ ^ p ^ j` for some `j < k` (`exists_lt_apply_eq_pow_prime_pow_of_pow_eq_one`, and for any
-prime-to-`p` root of unity, `exists_apply_eq_pow_prime_pow`), and the degree of `ζ` over `ℚ_p`
-divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one`) and is at most `k`
-(`natDegree_minpoly_le_of_pow_prime_pow_sub_one`).
+`TauCeti.NumberTheory.LocalField.Unramified.Existence` to `K = ℚ_[p]` (where
+`Nat.card 𝓀[ℚ_[p]] = p`):
+
+* For `k ≠ 0`, every `ℚ_p`-automorphism `σ` of `PadicAlgCl p` admits a single exponent `j < k`
+  such that `σ ζ = ζ ^ p ^ j` for all `(p ^ k - 1)`-th roots of unity `ζ`
+  (`exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one`).
+* For any `m` not divisible by `p`, every `ℚ_p`-automorphism `σ` of `PadicAlgCl p` admits a
+  single exponent `j : ℕ` such that `σ ζ = ζ ^ p ^ j` for all `m`-th roots of unity `ζ`
+  (`exists_forall_apply_eq_pow_prime_pow`).
+* For any `k : ℕ` and any `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1`, the degree of `ζ` over
+  `ℚ_p` divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`).
 
 ## Main definitions and results
 
 * `TauCeti.PadicAlgCl.rootsOfUnityResidueEquiv`: reduction `μ_m(PadicAlgCl p) ≃* μ_m(κ)` for `m`
   prime to `p`.
-* `TauCeti.PadicAlgCl.exists_lt_apply_eq_pow_prime_pow_of_pow_eq_one`: if
-  `ζ ^ (p ^ k - 1) = 1` with `k ≠ 0`, every `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` sends `ζ` to
-  `ζ ^ p ^ j` for some `j < k`.
-* `TauCeti.PadicAlgCl.exists_apply_eq_pow_prime_pow`: if `ζ ^ m = 1` with `¬ p ∣ m`,
-  every `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` sends `ζ` to `ζ ^ p ^ j` for some `j : ℕ`.
-* `TauCeti.PadicAlgCl.natDegree_minpoly_dvd_of_pow_prime_pow_sub_one`: if `ζ ^ (p ^ k - 1) = 1`
-  with `k ≠ 0`, then `(minpoly ℚ_[p] ζ).natDegree ∣ k`.
-* `TauCeti.PadicAlgCl.natDegree_minpoly_le_of_pow_prime_pow_sub_one`: if `ζ ^ (p ^ k - 1) = 1` with
-  `k ≠ 0`, then `(minpoly ℚ_[p] ζ).natDegree ≤ k`.
+* `TauCeti.PadicAlgCl.exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one`: for `k ≠ 0`, every
+  `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` acts on all `(p ^ k - 1)`-th roots of unity as `ζ ↦ ζ ^ p ^ j`
+  for a single `j < k`.
+* `TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow`: for `¬ p ∣ m`, every
+  `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` acts on all `m`-th roots of unity as `ζ ↦ ζ ^ p ^ j` for a
+  single `j : ℕ`.
+* `TauCeti.PadicAlgCl.natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`: if
+  `ζ ^ (p ^ k - 1) = 1`, then `(minpoly ℚ_[p] ζ).natDegree ∣ k`.
 
 ## Provenance
 
-The Frobenius-action and degree-bound statements are adapted from `New.exists_apply_eq_pow` in
-`grh/src/Lib/ClassField/Places/TameInertia.lean` and `New.Selmer.natDegree_minpoly_le_of_pow_eq_one`
-in `grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `grh-lean`
+The Frobenius-action and degree-divisibility statements are adapted from `New.exists_apply_eq_pow`
+in `grh/src/Lib/ClassField/Places/TameInertia.lean` and
+`New.Selmer.natDegree_minpoly_le_of_pow_eq_one` in
+`grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), proved here via the general local-field unramified-extension API.
 -/
@@ -75,43 +79,38 @@ abbrev rootsOfUnityResidueEquiv (hm : ¬ p ∣ m) :
   Valued.rootsOfUnityResidueEquiv
     (isUnit_natCast_iff_not_dvd.mpr (by rwa [ringChar.eq 𝓀[PadicAlgCl p] p]))
 
-/-- Every `ℚ_p`-automorphism of `PadicAlgCl p` sends a `(p ^ k - 1)`-th root of unity (`k ≠ 0`)
-to its `p ^ j`-th power for some `j < k`. -/
-theorem exists_lt_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k ≠ 0)
-    {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ k - 1) = 1)
+private theorem pow_prime_pow_eq_self {k : ℕ} {ζ : PadicAlgCl p}
+    (hζ : ζ ^ (p ^ k - 1) = 1) : ζ ^ p ^ k = ζ := by
+  rw [← pow_sub_one_mul (pow_ne_zero k (Fact.out : p.Prime).ne_zero), hζ, one_mul]
+
+/-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `(p ^ k - 1)`-th roots of unity
+(`k ≠ 0`) as `ζ ↦ ζ ^ p ^ j` for a single `j < k`. -/
+theorem exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k ≠ 0)
     (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    ∃ j < k, σ ζ = ζ ^ p ^ j := by
+    ∃ j < k, ∀ ζ : PadicAlgCl p, ζ ^ (p ^ k - 1) = 1 → σ ζ = ζ ^ p ^ j := by
   obtain ⟨j, hj, hact⟩ :=
-    exists_lt_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := ℚ_[p]) hk σ
-  have hfix : ζ ^ p ^ k = ζ := by
-    rw [← pow_sub_one_mul (pow_ne_zero k (Fact.out : p.Prime).ne_zero), hζ, one_mul]
-  exact ⟨j, hj, by simpa only [Padic.natCard_residueField] using hact ζ (by
-    simpa only [Padic.natCard_residueField] using hfix)⟩
+    exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := ℚ_[p]) hk σ
+  refine ⟨j, hj, fun ζ hζ ↦ ?_⟩
+  simpa only [Padic.natCard_residueField] using
+    hact ζ (by simpa only [Padic.natCard_residueField] using pow_prime_pow_eq_self hζ)
 
-/-- Every `ℚ_p`-automorphism of `PadicAlgCl p` sends a prime-to-`p` root of unity `ζ` to
-`ζ ^ p ^ j` for some `j : ℕ`. -/
-theorem exists_apply_eq_pow_prime_pow (hm : ¬ p ∣ m) {ζ : PadicAlgCl p}
-    (hζ : ζ ^ m = 1) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    ∃ j : ℕ, σ ζ = ζ ^ p ^ j := by
-  have hcop : (Nat.card 𝓀[ℚ_[p]]).Coprime m := by
-    rw [show Nat.card 𝓀[ℚ_[p]] = p from Padic.natCard_residueField p]
+/-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `m`-th roots of unity (`¬ p ∣ m`) as
+`ζ ↦ ζ ^ p ^ j` for a single `j : ℕ`. -/
+theorem exists_forall_apply_eq_pow_prime_pow (hm : ¬ p ∣ m)
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
+    ∃ j : ℕ, ∀ ζ : PadicAlgCl p, ζ ^ m = 1 → σ ζ = ζ ^ p ^ j := by
+  have hcop : (Nat.card (IsLocalRing.ResidueField (ValuativeRel.valuation ℚ_[p]).integer)).Coprime
+      m := by
+    rw [Padic.natCard_residueField p]
     exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm
-  obtain ⟨j, hact⟩ := exists_apply_eq_pow_natCard_pow_of_pow_eq_one (K := ℚ_[p]) hcop σ
-  exact ⟨j, by simpa only [Padic.natCard_residueField] using hact ζ hζ⟩
+  obtain ⟨j, hact⟩ := exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one (K := ℚ_[p]) hcop σ
+  exact ⟨j, fun ζ hζ ↦ by simpa only [Padic.natCard_residueField] using hact ζ hζ⟩
 
-/-- An element `ζ` of `PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` (`k ≠ 0`) has minimal polynomial
-over `ℚ_p` of degree dividing `k`. -/
-theorem natDegree_minpoly_dvd_of_pow_prime_pow_sub_one {k : ℕ} (hk : k ≠ 0) {ζ : PadicAlgCl p}
-    (hζ : ζ ^ (p ^ k - 1) = 1) : (minpoly ℚ_[p] ζ).natDegree ∣ k := by
-  have hfix : ζ ^ Nat.card 𝓀[ℚ_[p]] ^ k = ζ := by
-    rw [show Nat.card 𝓀[ℚ_[p]] = p from Padic.natCard_residueField p,
-      ← pow_sub_one_mul (pow_ne_zero k (Fact.out : p.Prime).ne_zero), hζ, one_mul]
-  exact natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self (K := ℚ_[p]) hk hfix
-
-/-- An element `ζ` of `PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` (`k ≠ 0`) has minimal polynomial
-of degree at most `k` over `ℚ_p`. -/
-theorem natDegree_minpoly_le_of_pow_prime_pow_sub_one {k : ℕ} (hk : k ≠ 0) {ζ : PadicAlgCl p}
-    (hζ : ζ ^ (p ^ k - 1) = 1) : (minpoly ℚ_[p] ζ).natDegree ≤ k :=
-  Nat.le_of_dvd (Nat.pos_of_ne_zero hk) (natDegree_minpoly_dvd_of_pow_prime_pow_sub_one hk hζ)
+/-- An element `ζ` of `PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` has minimal polynomial over `ℚ_p`
+of degree dividing `k`. -/
+theorem natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one {k : ℕ} {ζ : PadicAlgCl p}
+    (hζ : ζ ^ (p ^ k - 1) = 1) : (minpoly ℚ_[p] ζ).natDegree ∣ k :=
+  natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self (K := ℚ_[p])
+    (by simpa only [Padic.natCard_residueField] using pow_prime_pow_eq_self hζ)
 
 end TauCeti.PadicAlgCl

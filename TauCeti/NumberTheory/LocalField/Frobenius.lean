@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
+import TauCeti.Algebra.Ring.FrobeniusLift
 
 /-!
 # Frobenius in unramified local fields
@@ -32,8 +33,12 @@ field agree. Frobenius raises prime-to-residue-characteristic roots of unity to 
   unity, arithmetic Frobenius acts by the `q`-th power map.
 * `TauCeti.frobeniusAlgEquiv_apply_of_pow_eq_one`: the same holds for every root of unity whose
   order is invertible in `𝒪[L]`, not only for the `(q_L − 1)`-st roots of unity.
+* `TauCeti.frobeniusAlgEquiv_pow_apply_of_pow_eq_one`: iterates of arithmetic Frobenius raise such
+  a root of unity to the `q ^ m`-th power.
 * `TauCeti.frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self`: it raises every root of
-  `X^{q^g} − X` to the `q`-th power.
+  `X^{q^g} − X` (`g ≠ 0`) to the `q`-th power.
+* `TauCeti.frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self`: iterates of arithmetic
+  Frobenius raise every root of `X^{q^g} − X` (`g ≠ 0`) to the `q ^ m`-th power.
 
 ## References
 
@@ -124,11 +129,9 @@ characteristic: `(Frob ^ m) x = x ^ q ^ m`. -/
 theorem frobeniusAlgEquiv_pow_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
     (hn : IsUnit (n : 𝒪[L])) {x : L} (hx : x ^ n = 1) (m : ℕ) :
     (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
-  have hcomm : Function.Commute (frobeniusAlgEquiv (K := K) (L := L)) (· ^ Nat.card 𝓀[K]) :=
-    fun y ↦ map_pow _ y _
-  rw [AlgEquiv.coe_pow,
-    hcomm.iterate_eq_of_map_eq m (frobeniusAlgEquiv_apply_of_pow_eq_one hn hx)]
-  exact congrFun (pow_iterate (Nat.card 𝓀[K]) m) x
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+    TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
+      (frobeniusAlgEquiv_apply_of_pow_eq_one hn hx) m
 
 /-- **Arithmetic Frobenius on the roots of `X^{q^g} − X`.** In a finite unramified Galois extension
 `L / K`, if `x ^ (q ^ g) = x` for some `g ≠ 0`, then `Frob x = x ^ q`, where `q` is the cardinality
@@ -145,15 +148,14 @@ theorem frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g
   · refine mul_right_cancel₀ hx0 ?_
     rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), hx]
 
-/-- Iterates of arithmetic Frobenius on roots of `X^{q^g} − X`: `(Frob ^ m) x = x ^ q ^ m`. -/
+/-- Iterates of arithmetic Frobenius on roots of `X^{q^g} − X` (`g ≠ 0`):
+`(Frob ^ m) x = x ^ q ^ m`. -/
 theorem frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g : ℕ}
     (hg : g ≠ 0) {x : L} (hx : x ^ Nat.card 𝓀[K] ^ g = x) (m : ℕ) :
     (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
-  have hcomm : Function.Commute (frobeniusAlgEquiv (K := K) (L := L)) (· ^ Nat.card 𝓀[K]) :=
-    fun y ↦ map_pow _ y _
-  rw [AlgEquiv.coe_pow,
-    hcomm.iterate_eq_of_map_eq m (frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hg hx)]
-  exact congrFun (pow_iterate (Nat.card 𝓀[K]) m) x
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+    TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
+      (frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hg hx) m
 
 end Teichmuller
 

@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import TauCeti.NumberTheory.LocalField.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
 import TauCeti.RingTheory.RootsOfUnity.Adjoin
 
@@ -65,6 +68,15 @@ of `TauCeti.finiteIntermediateFieldValuativeRel`.
   unramified extension `F / K` into `Ω` is `unramifiedExtension K Ω (inertiaDegree K F)`.
 * `TauCeti.existsUnique_isUnramified_finrank_eq`: for `f ≥ 1`, there is exactly one unramified
   intermediate field of `Ω / K` of degree `f`.
+* `TauCeti.mem_unramifiedExtension_of_pow_natCard_pow_eq_self`: every root of `X^{q^f} − X`
+  (`f ≠ 0`) lies in `unramifiedExtension K Ω f`.
+* `TauCeti.natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self`: every root of `X^{q^f} − X` in any
+  extension `Ω / K` has minimal polynomial over `K` of degree dividing `f`.
+* `TauCeti.exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self`: every
+  `K`-automorphism of `Ω` acts on all roots of `X^{q^f} − X` (`f ≠ 0`) as `x ↦ x ^ q ^ j` for a
+  single `j < f`.
+* `TauCeti.exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one`: every `K`-automorphism of `Ω`
+  acts on all `m`-th roots of unity (`q.Coprime m`) as `ζ ↦ ζ ^ q ^ j` for a single `j : ℕ`.
 
 ## References
 
@@ -368,21 +380,10 @@ theorem _root_.AlgHom.fieldRange_eq_unramifiedExtension {F : Type*} [Field F] [V
 variable {K Ω} in
 /-- Every root of `X^{q^f} − X` (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
 theorem mem_unramifiedExtension_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
-    (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f := by
-  rw [unramifiedExtension_def]
-  refine IntermediateField.subset_adjoin K _ ?_
-  rw [Polynomial.mem_rootSet]
-  refine ⟨((Polynomial.monic_X_pow _).sub_of_left (by
-    rw [Polynomial.degree_X, Polynomial.degree_X_pow]
-    exact_mod_cast Nat.one_lt_pow hf Finite.one_lt_card)).ne_zero, ?_⟩
-  simp [hx]
-
-variable {K Ω} in
-/-- Every `(q^f − 1)`-st root of unity (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
-theorem mem_unramifiedExtension_of_pow_eq_one {f : ℕ} (hf : f ≠ 0) {ζ : Ω}
-    (hζ : ζ ^ (Nat.card 𝓀[K] ^ f - 1) = 1) : ζ ∈ unramifiedExtension K Ω f := by
-  rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf]
-  exact IntermediateField.subset_adjoin K _ hζ
+    (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f :=
+  rootSet_subset_unramifiedExtension K Ω f <|
+    (Polynomial.mem_rootSet_of_ne
+      (Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card))).mpr (by simp [hx])
 
 section IsSepClosed
 
@@ -454,51 +455,76 @@ theorem existsUnique_isUnramified_finrank_eq {f : ℕ} (hf : f ≠ 0) :
   have := finiteIntermediateField_valuativeExtension K Ω E
   exact E.eq_unramifiedExtension_finrank
 
+end IsSepClosed
+
 variable {K Ω} in
-/-- Every root `x : Ω` of `X^{q^f} − X` (`f ≠ 0`) has minimal polynomial over `K` of degree
-dividing `f`. -/
-theorem natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
+/-- Every root `x : Ω` of `X^{q^f} − X` in any field extension `Ω / K` has minimal polynomial over
+`K` of degree dividing `f`. -/
+theorem natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self {f : ℕ} {x : Ω}
     (hx : x ^ Nat.card 𝓀[K] ^ f = x) :
     (minpoly K x).natDegree ∣ f := by
-  let L := unramifiedExtension K Ω f
-  have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
-  have hmin : minpoly K (⟨x, hxL⟩ : L) = minpoly K x := by
-    simpa only [IntermediateField.val_mk] using
-      (minpoly.algHom_eq L.val L.val.injective ⟨x, hxL⟩).symm
-  rw [← hmin, ← finrank_unramifiedExtension (K := K) (Ω := Ω) hf]
-  exact minpoly.degree_dvd (Algebra.IsIntegral.isIntegral (⟨x, hxL⟩ : L))
+  rcases eq_or_ne f 0 with rfl | hf
+  · exact dvd_zero _
+  let ι : Ω →ₐ[K] AlgebraicClosure Ω := IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)
+  let L := unramifiedExtension K (AlgebraicClosure Ω) f
+  have hx' : (ι x) ^ Nat.card 𝓀[K] ^ f = ι x := by rw [← map_pow, hx]
+  have hxL : ι x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx'
+  rw [← minpoly.algHom_eq ι ι.injective x, ← IntermediateField.minpoly_eq (⟨ι x, hxL⟩ : L),
+    ← finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf]
+  exact minpoly.degree_dvd (Algebra.IsIntegral.isIntegral (⟨ι x, hxL⟩ : L))
 
 variable {K Ω} in
-/-- Every `K`-automorphism `σ` of `Ω` acts on all roots of `X^{q^f} − X` (`f ≠ 0`) as a single
-Frobenius power `x ↦ x ^ q ^ j` with `j < f`. -/
-theorem exists_lt_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0)
+/-- Every `K`-automorphism `σ` of any field extension `Ω / K` acts on all roots of `X^{q^f} − X`
+(`f ≠ 0`) as a single Frobenius power `x ↦ x ^ q ^ j` with `j < f`. -/
+theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0)
     (σ : Ω ≃ₐ[K] Ω) :
     ∃ j < f, ∀ x : Ω, x ^ Nat.card 𝓀[K] ^ f = x → σ x = x ^ Nat.card 𝓀[K] ^ j := by
-  classical
   let L := unramifiedExtension K Ω f
-  let _ := finiteIntermediateFieldValuativeRel K Ω L
-  let _ := finiteIntermediateFieldTopology K Ω L
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
-  have := finiteIntermediateField_valuativeExtension K Ω L
-  have : IsUnramified K L := isUnramified_unramifiedExtension
-  let frob := frobeniusAlgEquiv (K := K) (L := L)
-  have hord : orderOf frob = f := by
-    rw [orderOf_frobeniusAlgEquiv, IsUnramified.inertiaDegree_eq_finrank,
-      finrank_unramifiedExtension hf]
-  have hτ_mem : σ.restrictNormal L ∈ Subgroup.zpowers frob := by
-    rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top _
-  have hfin : IsOfFinOrder frob := orderOf_pos_iff.mp (hord ▸ Nat.pos_of_ne_zero hf)
-  obtain ⟨j, hj_lt, hτ_eq⟩ := Finset.mem_image.mp
-    ((hfin.mem_zpowers_iff_mem_range_orderOf).mp hτ_mem)
-  refine ⟨j, hord ▸ Finset.mem_range.mp hj_lt, fun x hx ↦ ?_⟩
+  let ι : Ω →ₐ[K] AlgebraicClosure Ω := IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)
+  let M := unramifiedExtension K (AlgebraicClosure Ω) f
+  let _ := finiteIntermediateFieldValuativeRel K (AlgebraicClosure Ω) M
+  let _ := finiteIntermediateFieldTopology K (AlgebraicClosure Ω) M
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure Ω) M
+  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure Ω) M
+  have : IsUnramified K M := isUnramified_unramifiedExtension
+  let eL : L ≃ₐ[K] L.map ι := L.equivMapOfInjective ι ι.injective
+  let inc : L.map ι →ₐ[K] M := IntermediateField.inclusion (map_unramifiedExtension_le f ι)
+  let : Algebra (L.map ι) M := inc.toRingHom.toAlgebra
+  have : IsScalarTower K (L.map ι) M := IsScalarTower.of_algebraMap_eq' rfl
+  let φ : L.map ι →ₐ[K] M :=
+    inc.comp (eL.toAlgHom.comp ((σ.restrictNormal L).toAlgHom.comp eL.symm.toAlgHom))
+  let τ : M ≃ₐ[K] M := AlgEquiv.ofBijective (φ.liftNormal M) (AlgHom.normal_bijective K M M _)
+  obtain ⟨j, hj, hτ⟩ := TauCeti.exists_lt_finrank_eq_pow
+    (fun g ↦ by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top g) τ
+  refine ⟨j, finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf ▸ hj, fun x hx ↦ ?_⟩
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
-  have hxL_pow : (⟨x, hxL⟩ : L) ^ Nat.card 𝓀[K] ^ f = ⟨x, hxL⟩ :=
-    Subtype.ext (by rw [L.coe_pow]; exact hx)
-  have hval := congrArg (algebraMap L Ω)
-    ((AlgEquiv.ext_iff.mp hτ_eq.symm (⟨x, hxL⟩ : L)).trans
-      (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hxL_pow j))
-  simpa [AlgEquiv.restrictNormal_commutes] using hval
+  have hxM : ι x ∈ M := map_unramifiedExtension_le f ι ⟨x, hxL, rfl⟩
+  have hxM_pow : (⟨ι x, hxM⟩ : M) ^ Nat.card 𝓀[K] ^ f = ⟨ι x, hxM⟩ :=
+    Subtype.ext (by rw [M.coe_pow, ← map_pow, hx])
+  have h1 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (σ x) := by
+    have hval := congrArg Subtype.val (AlgHom.liftNormal_commutes φ M (eL ⟨x, hxL⟩))
+    change (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) =
+      (eL (σ.restrictNormal L (eL.symm (eL ⟨x, hxL⟩))) : AlgebraicClosure Ω) at hval
+    rw [hval, eL.symm_apply_apply]
+    exact congrArg ι (AlgEquiv.restrictNormal_commutes σ L ⟨x, hxL⟩)
+  have h2 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (x ^ Nat.card 𝓀[K] ^ j) := by
+    have hval := congrArg Subtype.val ((AlgEquiv.ext_iff.mp hτ ⟨ι x, hxM⟩).trans
+      (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hxM_pow j))
+    simpa only [M.coe_pow, map_pow] using hval
+  exact ι.injective (h1.symm.trans h2)
 
-end IsSepClosed
+variable {K Ω} in
+/-- Every `K`-automorphism `σ` of any field extension `Ω / K` acts on all `m`-th roots of unity
+with `(Nat.card 𝓀[K]).Coprime m` as a single Frobenius power `ζ ↦ ζ ^ q ^ j`. -/
+theorem exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one {m : ℕ}
+    (hm : (Nat.card 𝓀[K]).Coprime m) (σ : Ω ≃ₐ[K] Ω) :
+    ∃ j : ℕ, ∀ ζ : Ω, ζ ^ m = 1 → σ ζ = ζ ^ Nat.card 𝓀[K] ^ j := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    exact Finite.one_lt_card.ne' ((Nat.coprime_zero_right _).mp hm)
+  have hφ : Nat.totient m ≠ 0 := (Nat.totient_pos.mpr (Nat.pos_of_ne_zero hm0)).ne'
+  obtain ⟨j, -, hact⟩ :=
+    exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := K) hφ σ
+  exact ⟨j, fun ζ hζ ↦ hact ζ (pow_pow_totient_eq_self hm hζ)⟩
 
 end TauCeti
