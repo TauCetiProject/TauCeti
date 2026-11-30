@@ -32,6 +32,8 @@ point `κ = ℶ_κ` of the beth function of uncountable cofinality is a cutoff c
 
 ## Main results
 
+* `Cardinal.IsStrongPrelimit.prod_lt_of_le`: a product of fewer than `κ` factors uniformly
+  bounded by a cardinal below `κ` is below the strong prelimit cardinal `κ`.
 * `Cardinal.IsCutoff.aleph0_lt`: a cutoff cardinal is uncountable.
 * `Cardinal.IsCutoff.iSup_lt_of_countable`: the supremum of countably many cardinals below a cutoff
   cardinal is below it.
@@ -56,6 +58,22 @@ universe u
 open Ordinal Order
 
 namespace Cardinal
+
+/-- A product of fewer than `κ` factors, all bounded by a single cardinal `a < κ`, is below
+the strong prelimit cardinal `κ`. This gives the product bound used for cutoff cardinals in
+[ECD] §4, in the discussion following Lemma 4.1. -/
+theorem IsStrongPrelimit.prod_lt_of_le {κ a : Cardinal.{u}} (hκ : IsStrongPrelimit κ)
+    {ι : Type u} {f : ι → Cardinal.{u}} (hι : Cardinal.mk ι < κ) (ha : a < κ)
+    (hf : ∀ i, f i ≤ a) : prod f < κ := by
+  have hpos : 0 < κ := zero_le.trans_lt ha
+  have hlim : IsStrongLimit κ := ⟨hpos.ne', hκ⟩
+  have hmul : a * Cardinal.mk ι < κ := mul_lt_of_lt hlim.aleph0_le ha hι
+  calc
+    prod f ≤ prod (fun _ : ι ↦ a) := prod_le_prod _ _ hf
+    _ = a ^ Cardinal.mk ι := prod_const' ι a
+    _ ≤ (2 ^ a) ^ Cardinal.mk ι := power_le_power_right (cantor a).le
+    _ = 2 ^ (a * Cardinal.mk ι) := power_mul.symm
+    _ < κ := hκ hmul
 
 /-- A *cutoff cardinal* ([ECD] Lemma 4.1): a strong limit cardinal `κ` of uncountable cofinality
 such that below `κ` there are strong limit cardinals of arbitrarily large cofinality: for every

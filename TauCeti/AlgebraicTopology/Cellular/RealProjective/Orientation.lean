@@ -57,6 +57,9 @@ orientation local system.
 * `TauCeti.RealProjectiveSpace.orientationCharacter_projectivization_eq_neg_one_iff`: for `N` even
   and positive, the orientation character of a loop class is `-1` exactly when the class is
   nontrivial.
+* `RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter`:
+  for `N` even and positive, the orientation character is the sign character of the antipodal cover
+  `Sᴺ → ℝℙᴺ`, read through the homeomorphism of `ℝℙᴺ` with the antipodal quotient.
 * `TauCeti.RealProjectiveSpace.not_orientable_projectivization_of_even`: for `N` even and positive,
   `ℝℙᴺ` is not orientable as a smooth manifold.
 * `TauCeti.RealProjectiveSpace.not_exists_isThomClass_tangentSpace_projectivization`: for `N` even
@@ -131,6 +134,26 @@ theorem orientationCharacter_projectivization_eq_neg_one_iff (hN : Even N) (hN0 
   rw [← Int.units_ne_iff_eq_neg,
     ← map_one (orientationCharacter (Module.finrank_fin_fun ℝ (n := N)) x),
     (bijective_orientationCharacter_projectivization hN hN0 x).injective.ne_iff]
+
+/-- **The sign character of the antipodal cover is the orientation character.** For `N` even and
+positive, the sign character of the antipodal cover `Sᴺ → Sᴺ/±1`, read on `ℝℙᴺ` through the
+homeomorphism `ℝℙᴺ ≃ₜ Sᴺ/±1`, is the orientation character of `ℝℙᴺ`: both are `-1` exactly on
+the nontrivial loop class. -/
+theorem signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter
+    (hN : Even N) (hN0 : N ≠ 0) {x : ℙ ℝ (Fin (N + 1) → ℝ)}
+    (γ : FundamentalGroup (ℙ ℝ (Fin (N + 1) → ℝ)) x) :
+    (isCoveringMap_coverHom N).signCharacter
+        (Set.finite_coe_iff.1 (finite_preimage_coverHom N _))
+        (FundamentalGroup.map ((homeomorphProjectivization N).symm : C(_, _)) x γ) =
+      orientationCharacter (Module.finrank_fin_fun ℝ (n := N)) x γ := by
+  rcases eq_or_ne γ 1 with rfl | hγ
+  · simp only [map_one]
+  rw [(orientationCharacter_projectivization_eq_neg_one_iff hN hN0 γ).2 hγ,
+    signCharacter_coverHom_eq_neg_one_iff N (by grind)]
+  intro h
+  apply hγ
+  apply (FundamentalGroup.homeomorphMulEquiv (homeomorphProjectivization N).symm x).injective
+  rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl, h, map_one]
 
 /-- **Even-dimensional real projective space is not smoothly orientable.** For `N` even and
 positive, `ℝℙᴺ` with its standard affine charts admits no smooth orientation, since a smooth
