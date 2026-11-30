@@ -201,17 +201,19 @@ theorem map_rate : (S.map h hc himage hA hB hAB hBA).rate = S.rate := by
 
 /-- The stable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the stable
 subspace of `S` at `x` under `Dh_x`. -/
-theorem stable_map (x : Λ) :
-    (S.map h hc himage hA hB hAB hBA).stable (h.toEquiv.image Λ x) =
-      (S.stable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushSubspace_apply_image _ x
+@[simp]
+theorem stable_map {x : M} (hx : x ∈ Λ) :
+    (S.map h hc himage hA hB hAB hBA).stable ⟨h x, mem_image_of_mem h hx⟩ =
+      (S.stable ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushSubspace_apply_image _ ⟨x, hx⟩
 
 /-- The unstable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the
 unstable subspace of `S` at `x` under `Dh_x`. -/
-theorem unstable_map (x : Λ) :
-    (S.map h hc himage hA hB hAB hBA).unstable (h.toEquiv.image Λ x) =
-      (S.unstable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushSubspace_apply_image _ x
+@[simp]
+theorem unstable_map {x : M} (hx : x ∈ Λ) :
+    (S.map h hc himage hA hB hAB hBA).unstable ⟨h x, mem_image_of_mem h hx⟩ =
+      (S.unstable ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushSubspace_apply_image _ ⟨x, hx⟩
 
 end Map
 
