@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Coeff
+public import Mathlib.Algebra.MvPolynomial.Eval
 
 /-!
 # Coefficients of multivariate polynomials
@@ -22,6 +23,15 @@ torsion, where `p` having a nonzero coefficient would not be enough.
 The coefficient of a single variable `Xᵢ` in a product obeys the Leibniz rule at `0`, as for the
 linear coefficient of a univariate power series (`PowerSeries.coeff_one_mul`).
 
+A linear operator that acts diagonally on the monomials, `X ^ m ↦ w m • X ^ m`, acts on the
+coefficients by the same scalars.
+
+For a finite sum of monomials with distinct exponents, the coefficient at each occurring exponent
+equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
+
+Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
+
 ## Main results
 
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
@@ -32,11 +42,34 @@ linear coefficient of a univariate power series (`PowerSeries.coeff_one_mul`).
   `r • p = 0 ↔ r = 0`.
 * `MvPolynomial.coeff_single_one_mul`: the coefficient of `Xᵢ` in `p * q` is
   `pᵢ q(0) + p(0) qᵢ`.
+* `MvPolynomial.coeff_apply_eq_mul_of_apply_monomial`: an operator multiplying each monomial
+  `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
+* `MvPolynomial.coeff_sum_monomial_of_injOn`:
+  `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
+* `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
+  difference of two multivariate polynomials with natural-number coefficients.
 -/
 
 public section
 
 namespace MvPolynomial
+
+section
+
+variable {σ : Type*}
+
+/-- Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients. -/
+theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
+    ∃ p q : MvPolynomial σ ℕ,
+      MvPolynomial.map (Nat.castRingHom ℤ) p - MvPolynomial.map (Nat.castRingHom ℤ) q = f := by
+  refine ⟨AddMonoidAlgebra.ofCoeff (f.coeff.mapRange Int.toNat rfl),
+    AddMonoidAlgebra.ofCoeff (f.coeff.mapRange (fun z => (-z).toNat) rfl), ?_⟩
+  ext m
+  rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
+  exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+end
 
 variable {R σ ι : Type*} [CommSemiring R] {p : MvPolynomial σ R}
 
@@ -74,5 +107,31 @@ theorem coeff_single_one_mul (i : σ) (p q : MvPolynomial σ R) :
   classical
   rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
   simp [Finset.Nat.antidiagonal_succ, constantCoeff_eq, add_comm]
+
+/-- **Coefficients under an operator diagonal on monomials.** If a linear operator `f` multiplies
+each monomial `X ^ m` by a scalar `w m`, then it multiplies the coefficient of `X ^ m` of every
+polynomial by `w m`. -/
+theorem coeff_apply_eq_mul_of_apply_monomial {f : Module.End R (MvPolynomial σ R)}
+    {w : (σ →₀ ℕ) → R} (hf : ∀ m r, f (monomial m r) = w m • monomial m r)
+    (p : MvPolynomial σ R) (m : σ →₀ ℕ) : (f p).coeff m = w m * p.coeff m := by
+  classical
+  conv_lhs => rw [p.as_sum, map_sum]
+  simp only [hf, coeff_sum, smul_monomial, coeff_monomial, smul_eq_mul]
+  rw [Finset.sum_ite_eq']
+  split_ifs with hm
+  · rfl
+  · rw [notMem_support_iff.1 hm, mul_zero]
+
+/-- If `a` is injective on `s`, then the coefficient of `∑ i ∈ s, monomial (a i) (w i)` at `a j`
+for `j ∈ s` is `w j`. -/
+theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {w : ι → R}
+    (ha : Set.InjOn a s) {j : ι} (hj : j ∈ s) :
+    (∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j := by
+  classical
+  rw [coeff_sum]
+  simp_rw [coeff_monomial]
+  rw [Finset.sum_eq_single_of_mem j hj
+    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
+  simp
 
 end MvPolynomial
