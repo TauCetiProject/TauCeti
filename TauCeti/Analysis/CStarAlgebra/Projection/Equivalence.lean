@@ -14,9 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 
 Rectangular Murray–von Neumann equivalence (`CStarMatrix.MurrayVonNeumannEquiv`) across differing
 index types (zero-padding without index casts), and comparison with unitary equivalence
-(`TauCeti.IsUnitarilyEquivalent` in `TauCeti.Algebra.Star.Projection.Equivalence`; homotopy
-`TauCeti.IsHomotopicProjection` is in `TauCeti.Topology.Algebra.Star.StarProjection`, unitization
-descent in `TauCeti.Analysis.CStarAlgebra.Projection.Unitization`, and stabilization in
+(`TauCeti.IsUnitarilyEquivalent` in `TauCeti.Algebra.Star.Projection.Equivalence`; projection
+homotopy `JoinedIn {P | IsStarProjection P}` is in `TauCeti.Topology.Algebra.Star.StarProjection`,
+unitization descent in `TauCeti.Analysis.CStarAlgebra.Projection.Unitization`, and stabilization in
 `TauCeti.Analysis.CStarAlgebra.Projection.Stabilization`).
 
 All results except the isometry/unitary comparisons (`murrayVonNeumannEquiv_conj_of_*_eq_one`,
@@ -76,6 +76,12 @@ protected theorem zero : MurrayVonNeumannEquiv (0 : CStarMatrix m m A)
     (0 : CStarMatrix n n A) := by
   simp [MurrayVonNeumannEquiv]
 
+/-- A nonunital star ring homomorphism preserves rectangular equivalence entrywise. -/
+theorem map [NonUnitalSemiring B] [StarRing B] {F : Type*} [FunLike F A B]
+    [NonUnitalRingHomClass F A B] [StarHomClass F A B]
+    (h : MurrayVonNeumannEquiv p q) (f : F) : MurrayVonNeumannEquiv (p.map f) (q.map f) :=
+  Matrix.IsMurrayVonNeumannEquivalent.map h f
+
 /-- A Murray–von Neumann equivalence is implemented by a matrix supported on its initial
 projection. -/
 theorem exists_matrix_mul_eq_self (h : MurrayVonNeumannEquiv p q) :
@@ -124,7 +130,6 @@ theorem zero_murrayVonNeumannEquiv_iff :
 end Algebraic
 
 section
-variable {o R : Type*} [Fintype o]
 /-- `CStarMatrix.MurrayVonNeumannEquiv` coincides with `Matrix.IsMurrayVonNeumannEquivalent` on
 underlying matrices via `ofMatrix.symm`. -/
 theorem murrayVonNeumannEquiv_iff_matrix [NonUnitalSemiring A] [StarRing A]
@@ -132,10 +137,6 @@ theorem murrayVonNeumannEquiv_iff_matrix [NonUnitalSemiring A] [StarRing A]
     p.MurrayVonNeumannEquiv q ↔
       Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q) :=
   Iff.rfl
-/-- Murray–von Neumann equivalence of C⋆-matrix projections is symmetric. -/
-theorem murrayVonNeumannEquiv_comm [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A}
-    {q : CStarMatrix n n A} : p.MurrayVonNeumannEquiv q ↔ q.MurrayVonNeumannEquiv p :=
-  ⟨MurrayVonNeumannEquiv.symm, MurrayVonNeumannEquiv.symm⟩
 section
 variable [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
 /-- A rectangular partial isometry implements Murray–von Neumann equivalence between its initial
@@ -172,113 +173,22 @@ theorem murrayVonNeumannEquiv_iff_exists_mul_eq_of_isIdempotentElem_left (hp : I
 theorem murrayVonNeumannEquiv_iff_exists_mul_eq_of_isIdempotentElem_right
     (hq : IsIdempotentElem q) : p.MurrayVonNeumannEquiv q ↔
       ∃ v : CStarMatrix n m A, v.conjTranspose * v = p ∧ v * v.conjTranspose = q := by
-  rw [murrayVonNeumannEquiv_comm,
-    murrayVonNeumannEquiv_iff_exists_mul_eq_of_isIdempotentElem_left hq]
+  change Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q) ↔ _
+  rw [Matrix.isMurrayVonNeumannEquivalent_comm]
+  change q.MurrayVonNeumannEquiv p ↔ _
+  rw [murrayVonNeumannEquiv_iff_exists_mul_eq_of_isIdempotentElem_left hq]
   exact ⟨fun ⟨v, hvq, hvp⟩ => ⟨v.conjTranspose, by simpa using hvp, by simpa using hvq⟩,
     fun ⟨v, hvp, hvq⟩ => ⟨v.conjTranspose, by simpa using hvq, by simpa using hvp⟩⟩
 end
-namespace MurrayVonNeumannEquiv
-/-- A nonunital star ring homomorphism preserves rectangular equivalence entrywise. -/
-theorem map [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
-    {F : Type*} [FunLike F A B] [NonUnitalRingHomClass F A B] [StarHomClass F A B]
-    {p : CStarMatrix m m A} {q : CStarMatrix n n A} (h : MurrayVonNeumannEquiv p q) (f : F) :
-    MurrayVonNeumannEquiv (p.map f) (q.map f) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr ((murrayVonNeumannEquiv_iff_matrix.mp h).map f)
-/-- `MurrayVonNeumannEquiv` is compatible with `blockSum`. -/
-protected theorem blockSum [NonUnitalSemiring A] [StarRing A] {p₁ : CStarMatrix l l A}
-    {q₁ : CStarMatrix m m A} {p₂ : CStarMatrix n n A} {q₂ : CStarMatrix o o A}
-    (h₁ : p₁.MurrayVonNeumannEquiv q₁) (h₂ : p₂.MurrayVonNeumannEquiv q₂) :
-    (CStarMatrix.blockSum p₁ p₂).MurrayVonNeumannEquiv (CStarMatrix.blockSum q₁ q₂) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_blockSum, ofMatrix_symm_zero] using
-      (murrayVonNeumannEquiv_iff_matrix.mp h₁).fromBlocks (murrayVonNeumannEquiv_iff_matrix.mp h₂)
 /-- Finite block-diagonal amplification preserves rectangular `MurrayVonNeumannEquiv`. -/
-protected theorem amplify (k : Type*) [Fintype k] [DecidableEq k] [NonUnitalSemiring A]
-    [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A} (h : p.MurrayVonNeumannEquiv q) :
+protected theorem MurrayVonNeumannEquiv.amplify (k : Type*) [Fintype k] [DecidableEq k]
+    [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
+    (h : p.MurrayVonNeumannEquiv q) :
     (CStarMatrix.amplify k p).MurrayVonNeumannEquiv (CStarMatrix.amplify k q) := by
   rcases h.exists_isPartialIsometry with ⟨v, hv, rfl, rfl⟩
   simpa [amplify_conjTranspose, amplify_mul] using (hv.amplify k).murrayVonNeumannEquiv
-end MurrayVonNeumannEquiv
 section
 variable [NonUnitalSemiring A] [StarRing A]
-/-- Reindexing the index types of Murray–von Neumann equivalent projections preserves
-equivalence. -/
-protected theorem MurrayVonNeumannEquiv.reindexₐ (R) [Semiring R] [Module R A] (e₁ : k ≃ l)
-    (e₂ : m ≃ n) {p : CStarMatrix k k A} {q : CStarMatrix m m A} (h : p.MurrayVonNeumannEquiv q) :
-    (reindexₐ R A e₁ p).MurrayVonNeumannEquiv (reindexₐ R A e₂ q) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_reindexₐ] using (murrayVonNeumannEquiv_iff_matrix.mp h).reindex e₁ e₂
-/-- Reindexing a star projection along a bijection `e : m ≃ n` yields an equivalent projection. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_reindexₐ {p : CStarMatrix m m A}
-    (hp : IsStarProjection p) (R : Type*) [Semiring R] [Module R A] (e : m ≃ n) :
-    p.MurrayVonNeumannEquiv (reindexₐ R A e p) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_reindexₐ] using
-      (isStarProjection_ofMatrix_symm_iff.mpr hp).isMurrayVonNeumannEquivalent_reindex e
-@[simp] theorem murrayVonNeumannEquiv_reindexₐ_right_iff [Semiring R] [Module R A] (e : m ≃ n)
-    {p : CStarMatrix l l A} {q : CStarMatrix m m A} :
-    p.MurrayVonNeumannEquiv (reindexₐ R A e q) ↔ p.MurrayVonNeumannEquiv q :=
-  ⟨fun h => by simpa [reindexₐ_symm] using h.reindexₐ R (.refl l) e.symm,
-   fun h => by simpa using h.reindexₐ R (.refl l) e⟩
-@[simp] theorem murrayVonNeumannEquiv_reindexₐ_left_iff [Semiring R] [Module R A] (e : l ≃ m)
-    {p : CStarMatrix l l A} {q : CStarMatrix n n A} :
-    (reindexₐ R A e p).MurrayVonNeumannEquiv q ↔ p.MurrayVonNeumannEquiv q :=
-  ⟨fun h => by simpa [reindexₐ_symm] using h.reindexₐ R e.symm (.refl n),
-   fun h => by simpa using h.reindexₐ R e (.refl n)⟩
-/-- Padding a star projection by a lower-right zero block yields an equivalent projection. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_blockSum_zero {p : CStarMatrix m m A}
-    (hp : IsStarProjection p) (n : Type*) [Fintype n] :
-    p.MurrayVonNeumannEquiv (blockSum p (0 : CStarMatrix n n A)) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_blockSum, ofMatrix_symm_zero] using
-      (isStarProjection_ofMatrix_symm_iff.mpr hp).isMurrayVonNeumannEquivalent_fromBlocks_zero
-/-- Swapping the two diagonal blocks of `blockSum p q` preserves Murray–von Neumann equivalence. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_blockSum_comm {p : CStarMatrix m m A}
-    {q : CStarMatrix n n A} (hp : IsStarProjection p) (hq : IsStarProjection q) :
-    (blockSum p q).MurrayVonNeumannEquiv (blockSum q p) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_blockSum, ofMatrix_symm_zero] using
-      Matrix.isMurrayVonNeumannEquivalent_fromBlocks_comm
-        (isStarProjection_ofMatrix_symm_iff.mpr hp) (isStarProjection_ofMatrix_symm_iff.mpr hq)
-/-- `blockSum` of star projections is associative up to Murray–von Neumann equivalence. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_blockSum_assoc {p : CStarMatrix l l A}
-    {q : CStarMatrix m m A} {r : CStarMatrix n n A} (hp : IsStarProjection p)
-    (hq : IsStarProjection q) (hr : IsStarProjection r) :
-    (blockSum (blockSum p q) r).MurrayVonNeumannEquiv (blockSum p (blockSum q r)) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_blockSum, ofMatrix_symm_zero] using
-      Matrix.isMurrayVonNeumannEquivalent_fromBlocks_assoc
-        (isStarProjection_ofMatrix_symm_iff.mpr hp) (isStarProjection_ofMatrix_symm_iff.mpr hq)
-        (isStarProjection_ofMatrix_symm_iff.mpr hr)
-/-- Padding a star projection by an upper-left zero block yields an equivalent projection. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_zero_blockSum {q : CStarMatrix n n A}
-    (hq : IsStarProjection q) (m : Type*) [Fintype m] :
-    q.MurrayVonNeumannEquiv (blockSum (0 : CStarMatrix m m A) q) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_blockSum, ofMatrix_symm_zero] using
-      (isStarProjection_ofMatrix_symm_iff.mpr hq).isMurrayVonNeumannEquivalent_zero_fromBlocks
-@[simp] theorem murrayVonNeumannEquiv_blockSum_zero_right_iff {p : CStarMatrix l l A}
-    {q : CStarMatrix m m A} : p.MurrayVonNeumannEquiv (blockSum q (0 : CStarMatrix n n A)) ↔
-      p.MurrayVonNeumannEquiv q :=
-  ⟨fun h => h.trans ((isStarProjection_blockSum_iff.mp
-    h.isStarProjection_right).1.murrayVonNeumannEquiv_blockSum_zero n).symm,
-   fun h => h.trans (h.isStarProjection_right.murrayVonNeumannEquiv_blockSum_zero n)⟩
-@[simp] theorem murrayVonNeumannEquiv_blockSum_zero_left_iff {p : CStarMatrix l l A}
-    {q : CStarMatrix n n A} : (blockSum p (0 : CStarMatrix m m A)).MurrayVonNeumannEquiv q ↔
-      p.MurrayVonNeumannEquiv q := by
-  rw [murrayVonNeumannEquiv_comm, murrayVonNeumannEquiv_blockSum_zero_right_iff,
-    murrayVonNeumannEquiv_comm]
-@[simp] theorem murrayVonNeumannEquiv_zero_blockSum_right_iff {p : CStarMatrix l l A}
-    {q : CStarMatrix m m A} : p.MurrayVonNeumannEquiv (blockSum (0 : CStarMatrix n n A) q) ↔
-      p.MurrayVonNeumannEquiv q :=
-  ⟨fun h => h.trans ((isStarProjection_blockSum_iff.mp
-    h.isStarProjection_right).2.murrayVonNeumannEquiv_zero_blockSum n).symm,
-   fun h => h.trans (h.isStarProjection_right.murrayVonNeumannEquiv_zero_blockSum n)⟩
-@[simp] theorem murrayVonNeumannEquiv_zero_blockSum_left_iff {p : CStarMatrix m m A}
-    {q : CStarMatrix n n A} : (blockSum (0 : CStarMatrix l l A) p).MurrayVonNeumannEquiv q ↔
-      p.MurrayVonNeumannEquiv q := by
-  rw [murrayVonNeumannEquiv_comm, murrayVonNeumannEquiv_zero_blockSum_right_iff,
-    murrayVonNeumannEquiv_comm]
 /-- For orthogonal star projections `p₁, p₂`, `p₁ + p₂` is equivalent to `blockSum p₁ p₂`. -/
 theorem _root_.IsStarProjection.murrayVonNeumannEquiv_add_blockSum_of_mul_eq_zero
     {p₁ p₂ : CStarMatrix n n A} (hp₁ : IsStarProjection p₁) (hp₂ : IsStarProjection p₂)
@@ -288,15 +198,6 @@ theorem _root_.IsStarProjection.murrayVonNeumannEquiv_add_blockSum_of_mul_eq_zer
       hp₂.isSelfAdjoint.conjTranspose_eq, hp₁.isIdempotentElem.eq, hp₂.isIdempotentElem.eq]
   rw [← h1, ← hp₁.fromRows_mul_conjTranspose_fromRows_eq_blockSum hp₂ h₁₂]
   exact (hp₁.isPartialIsometry_fromRows_of_mul_eq_zero hp₂ h₁₂).murrayVonNeumannEquiv
-/-- Orthogonal sums of pairwise Murray–von Neumann equivalent projections are equivalent. -/
-theorem MurrayVonNeumannEquiv.add_of_mul_eq_zero {p₁ p₂ : CStarMatrix m m A}
-    {q₁ q₂ : CStarMatrix n n A} (h₁ : p₁.MurrayVonNeumannEquiv q₁)
-    (h₂ : p₂.MurrayVonNeumannEquiv q₂) (hp : p₁ * p₂ = 0) (hq : q₁ * q₂ = 0) :
-    (p₁ + p₂).MurrayVonNeumannEquiv (q₁ + q₂) :=
-  murrayVonNeumannEquiv_iff_matrix.mpr <| by
-    simpa only [ofMatrix_symm_add] using
-      (murrayVonNeumannEquiv_iff_matrix.mp h₁).add (murrayVonNeumannEquiv_iff_matrix.mp h₂)
-        (by simp [← ofMatrix_symm_mul, hp]) (by simp [← ofMatrix_symm_mul, hq])
 /-- If `uᴴ * u` acts as the identity on the range of a star projection `p`, then
 `p ∼ u * p * uᴴ`. -/
 theorem _root_.IsStarProjection.murrayVonNeumannEquiv_conj_of_conjTranspose_mul_self_mul_eq

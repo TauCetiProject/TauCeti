@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Exponential
 public import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
 public import TauCeti.Topology.Algebra.Star.StarProjection
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block.Norm
+import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
 
 /-!
 # Stabilization and paths for projection equivalence
@@ -18,12 +19,12 @@ Stabilization results for `CStarMatrix.MurrayVonNeumannEquiv`
 commutative star semiring `R` acting compatibly on `A` is in
 `TauCeti.Analysis.CStarAlgebra.Projection.Unitization`):
 * over `[Ring A] [StarRing A]`, the self-adjoint unitary `stabilizedConjUnitary` sending
-  `blockSum p 0` to `blockSum 0 q` (`exists_isSelfAdjoint_unitary_conj_blockSum_eq`,
-  `isUnitarilyEquivalent_blockSum`);
+  `blockSum p 0` to `blockSum 0 q` (`isUnitarilyEquivalent_blockSum`,
+  `isUnitarilyEquivalent_blockSum_iff`);
 * over a star-ordered unital C⋆-algebra, `stabilizedConjUnitaryPath`,
   `expUnitary_conj_blockSum_eq_stabilizedProjRot`, and `exists_joined_one_unitary_conj_blockSum_eq`;
-* over `[NonUnitalCStarAlgebra A]`, `stabilizedProjPath` (`joined_blockSum`,
-  `isHomotopicProjection_blockSum`, `Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks`).
+* over `[NonUnitalCStarAlgebra A]`, `stabilizedProjPath` (`joinedIn_blockSum`,
+  `joinedIn_blockSum_iff`, `Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks`).
 
 Main constructors: `CStarMatrix.stabilizedNegProj`, `CStarMatrix.stabilizedProjRot`; plus
 `CStarMatrix.IsPartialIsometry.stabilizedConjUnitary`, `stabilizedConjUnitaryPath`,
@@ -326,26 +327,32 @@ end IsPartialIsometry
 
 section
 variable [Fintype m] [Fintype n] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
-/-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become conjugate
-by a self-adjoint unitary after stabilization, sending `blockSum p 0` to `blockSum 0 q`. -/
-theorem MurrayVonNeumannEquiv.exists_isSelfAdjoint_unitary_conj_blockSum_eq
-    [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A] (h : p.MurrayVonNeumannEquiv q) :
-    ∃ w : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A),
-      IsSelfAdjoint (w : CStarMatrix (m ⊕ n) (m ⊕ n) A) ∧
-      (w : CStarMatrix (m ⊕ n) (m ⊕ n) A) * blockSum p 0 *
-        star (w : CStarMatrix (m ⊕ n) (m ⊕ n) A) = blockSum 0 q :=
-  let ⟨_, hv, hp, hq⟩ := h.exists_isPartialIsometry
-  ⟨hv.stabilizedConjUnitary hp hq, hv.isSelfAdjoint_stabilizedConjUnitary hp hq,
-    hv.stabilizedConjUnitary_conj hp hq⟩
 /-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become
 unitarily equivalent after stabilization (`blockSum p 0` to `blockSum 0 q`). -/
 theorem MurrayVonNeumannEquiv.isUnitarilyEquivalent_blockSum [DecidableEq m] [DecidableEq n]
     [Ring A] [StarRing A] (h : p.MurrayVonNeumannEquiv q) :
     TauCeti.IsUnitarilyEquivalent (blockSum p (0 : CStarMatrix n n A))
-      (blockSum (0 : CStarMatrix m m A) q) :=
-  let ⟨w, _, hw⟩ := h.exists_isSelfAdjoint_unitary_conj_blockSum_eq
-  (TauCeti.isUnitarilyEquivalent_iff
-    (isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩)).mpr ⟨w, hw⟩
+      (blockSum (0 : CStarMatrix m m A) q) := by
+  obtain ⟨w, -, hw, hw_conj⟩ := (murrayVonNeumannEquiv_iff_matrix.mp
+    h).exists_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
+  refine (TauCeti.isUnitarilyEquivalent_iff
+    (isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩)).mpr
+    ⟨⟨ofMatrix w, ofMatrix_mem_unitary_iff.mpr hw⟩, ofMatrix.symm.injective ?_⟩
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
+    ofMatrix_symm_blockSum, ofMatrix_symm_zero, ← Matrix.star_eq_conjTranspose] using hw_conj
+/-- Over a unital star ring, `p` and `q` are Murray–von Neumann equivalent iff `blockSum p 0` and
+`blockSum 0 q` are unitarily equivalent. -/
+theorem isUnitarilyEquivalent_blockSum_iff [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A] :
+    TauCeti.IsUnitarilyEquivalent (blockSum p (0 : CStarMatrix n n A))
+      (blockSum (0 : CStarMatrix m m A) q) ↔ p.MurrayVonNeumannEquiv q := by
+  refine ⟨fun h => ?_, MurrayVonNeumannEquiv.isUnitarilyEquivalent_blockSum⟩
+  have hp := (isStarProjection_blockSum_iff.mp h.isStarProjection_left).1
+  obtain ⟨w, hw⟩ := h.exists_unitary
+  refine murrayVonNeumannEquiv_iff_matrix.mpr <|
+    Matrix.isMurrayVonNeumannEquivalent_of_mem_unitary_mul_fromBlocks_mul_star
+      (isStarProjection_ofMatrix_symm_iff.mpr hp) (ofMatrix_symm_mem_unitary_iff.mpr w.prop) ?_
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_star, ofMatrix_symm_blockSum, ofMatrix_symm_zero,
+    ← Matrix.star_eq_conjTranspose] using congrArg ofMatrix.symm hw
 /-- Over a unital C⋆-algebra, if `p` and `q` are Murray–von Neumann equivalent, a unitary joined
 to `1` conjugates `blockSum p 0` to `blockSum 0 q`. -/
 theorem MurrayVonNeumannEquiv.exists_joined_one_unitary_conj_blockSum_eq
@@ -354,26 +361,37 @@ theorem MurrayVonNeumannEquiv.exists_joined_one_unitary_conj_blockSum_eq
       (w : CStarMatrix (m ⊕ n) (m ⊕ n) A) * blockSum p 0 *
         star (w : CStarMatrix (m ⊕ n) (m ⊕ n) A) = blockSum 0 q := by
   let _ := CStarAlgebra.spectralOrder A; have _ := CStarAlgebra.spectralOrderedRing A
-  obtain ⟨w, hw, hw_conj⟩ := h.exists_isSelfAdjoint_unitary_conj_blockSum_eq
-  exact ⟨w, Unitary.joined_one_of_isSelfAdjoint w hw, hw_conj⟩
+  obtain ⟨w, hw_sa, hw, hw_conj⟩ := (murrayVonNeumannEquiv_iff_matrix.mp
+    h).exists_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
+  refine ⟨⟨ofMatrix w, ofMatrix_mem_unitary_iff.mpr hw⟩,
+    Unitary.joined_one_of_isSelfAdjoint _ (isSelfAdjoint_ofMatrix_iff.mpr hw_sa),
+    ofMatrix.symm.injective ?_⟩
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
+    ofMatrix_symm_blockSum, ofMatrix_symm_zero, ← Matrix.star_eq_conjTranspose] using hw_conj
 /-- Over any (possibly non-unital) C⋆-algebra, Murray–von Neumann equivalent projections `p` and
-`q` are joined after stabilization by a path of projections from `blockSum p 0` to
+`q` are joined after stabilization by a path of star projections from `blockSum p 0` to
 `blockSum 0 q`. -/
-theorem MurrayVonNeumannEquiv.joined_blockSum [NonUnitalCStarAlgebra A]
-    (h : p.MurrayVonNeumannEquiv q) : Joined
-      (⟨blockSum p 0, isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩⟩ :
-        {P : CStarMatrix (m ⊕ n) (m ⊕ n) A // IsStarProjection P})
-      ⟨blockSum 0 q, isStarProjection_blockSum_iff.mpr ⟨.zero _, h.isStarProjection_right⟩⟩ :=
-  let ⟨_, hv, hp, hq⟩ := h.exists_isPartialIsometry; ⟨hv.stabilizedProjPath hp hq⟩
-/-- Over any (possibly non-unital) C⋆-algebra, Murray–von Neumann equivalent projections `p` and
-`q` become homotopic after stabilization (`blockSum p 0` to `blockSum 0 q`). -/
-theorem MurrayVonNeumannEquiv.isHomotopicProjection_blockSum [NonUnitalCStarAlgebra A]
+theorem MurrayVonNeumannEquiv.joinedIn_blockSum [NonUnitalCStarAlgebra A]
     (h : p.MurrayVonNeumannEquiv q) :
-    TauCeti.IsHomotopicProjection (blockSum p (0 : CStarMatrix n n A))
-      (blockSum (0 : CStarMatrix m m A) q) :=
-  (TauCeti.isHomotopicProjection_iff
-    (isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩)
-    (isStarProjection_blockSum_iff.mpr ⟨.zero _, h.isStarProjection_right⟩)).mpr h.joined_blockSum
+    JoinedIn {P : CStarMatrix (m ⊕ n) (m ⊕ n) A | IsStarProjection P}
+      (blockSum p 0) (blockSum 0 q) :=
+  let ⟨_, hv, hp, hq⟩ := h.exists_isPartialIsometry
+  ⟨((hv.stabilizedProjPath hp hq).map continuous_subtypeVal).cast rfl rfl,
+    fun t => (hv.stabilizedProjPath hp hq t).prop⟩
+/-- Over any (possibly non-unital) C⋆-algebra, `p` and `q` are Murray–von Neumann equivalent iff
+`blockSum p 0` and `blockSum 0 q` are joined by a path of star projections. -/
+theorem joinedIn_blockSum_iff [NonUnitalCStarAlgebra A] :
+    JoinedIn {P : CStarMatrix (m ⊕ n) (m ⊕ n) A | IsStarProjection P}
+      (blockSum p 0) (blockSum 0 q) ↔ p.MurrayVonNeumannEquiv q := by
+  refine ⟨fun h => ?_, MurrayVonNeumannEquiv.joinedIn_blockSum⟩
+  have h1 := isStarProjection_blockSum_iff.mp h.source_mem
+  have h2 := isStarProjection_blockSum_iff.mp h.target_mem
+  have hm := h.murrayVonNeumannEquiv
+  rw [murrayVonNeumannEquiv_iff_matrix, ofMatrix_symm_blockSum, ofMatrix_symm_blockSum,
+    ofMatrix_symm_zero, ofMatrix_symm_zero] at hm
+  exact murrayVonNeumannEquiv_iff_matrix.mpr <|
+    ((isStarProjection_ofMatrix_symm_iff.mpr h1.1).isMurrayVonNeumannEquivalent_fromBlocks_iff
+      (isStarProjection_ofMatrix_symm_iff.mpr h2.2)).mp hm
 end
 end CStarMatrix
 
@@ -387,7 +405,8 @@ theorem Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks {A : Type*}
       ∀ t, IsStarProjection (γ t) := by
   have h' : (CStarMatrix.ofMatrix p).MurrayVonNeumannEquiv (CStarMatrix.ofMatrix q) :=
     CStarMatrix.murrayVonNeumannEquiv_iff_matrix.mpr (by simpa using h)
-  let γ := h'.joined_blockSum.somePath
-  refine ⟨(γ.map (CStarMatrix.continuous_ofMatrix_symm.comp continuous_subtypeVal)).cast
+  let γ := h'.joinedIn_blockSum.somePath
+  refine ⟨(γ.map CStarMatrix.continuous_ofMatrix_symm).cast
     (by simp [CStarMatrix.ofMatrix_symm_blockSum]) (by simp [CStarMatrix.ofMatrix_symm_blockSum]),
-    fun t ↦ CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr (γ t).prop⟩
+    fun t ↦ CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr
+      (h'.joinedIn_blockSum.somePath_mem t)⟩

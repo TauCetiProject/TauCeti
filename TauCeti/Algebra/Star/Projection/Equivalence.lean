@@ -12,9 +12,10 @@ public import TauCeti.Algebra.Star.Projection.Unitary
 
 Projection unitary equivalence (`TauCeti.IsUnitarilyEquivalent`) on `[Monoid S] [StarMul S]`:
 * `TauCeti.IsUnitarilyEquivalent`: `p` and `q` are star projections conjugated by a unitary.
-* `TauCeti.IsUnitarilyEquivalent.refl`, `.symm`, `.trans`, `isUnitarilyEquivalent_iff`,
+* `TauCeti.IsUnitarilyEquivalent.refl`, `.symm`, `.trans`, `.map`, `isUnitarilyEquivalent_iff`,
   `isUnitarilyEquivalent_self_iff`, `isUnitarilyEquivalent_comm`, and
-  `IsStarProjection.isUnitarilyEquivalent_conj`: equivalence properties and conjugation.
+  `IsStarProjection.isUnitarilyEquivalent_conj`: equivalence properties, functoriality, and
+  conjugation.
 -/
 
 public section
@@ -51,6 +52,13 @@ protected theorem trans (h₁ : IsUnitarilyEquivalent p q) (h₂ : IsUnitarilyEq
   ⟨hp, hr, v * u, by
     rw [Submonoid.coe_mul, star_mul, mul_assoc (v : S) (u : S) p,
       ← mul_assoc ((v : S) * ((u : S) * p)), mul_assoc (v : S) ((u : S) * p), hu, hv]⟩
+/-- Unitary equivalence of star projections is preserved by unital star-monoid homomorphisms. -/
+protected theorem map {T F : Type*} [Monoid T] [StarMul T] [FunLike F S T]
+    [MonoidHomClass F S T] [StarHomClass F S T] (h : IsUnitarilyEquivalent p q) (f : F) :
+    IsUnitarilyEquivalent (f p) (f q) :=
+  let ⟨hp, hq, u, hu⟩ := h
+  ⟨hp.map f, hq.map f, ⟨f u, Unitary.map_mem f u.prop⟩, by
+    simpa only [← map_star, ← map_mul] using congrArg f hu⟩
 end IsUnitarilyEquivalent
 
 /-- The witness criterion for unitary equivalence of a star projection. -/

@@ -180,10 +180,6 @@ theorem permMatrix_mul_conjTranspose_self [Fintype n] [DecidableEq m] [Decidable
     [NonAssocSemiring A] [StarRing A] (e : m ≃ n) :
     permMatrix A e * (permMatrix A e).conjTranspose = 1 := by
   rw [conjTranspose_permMatrix, permMatrix_trans, Equiv.self_trans_symm, permMatrix_refl]
-@[simp] theorem permMatrix_mem_unitary [Fintype n] [DecidableEq n] [Semiring A] [StarRing A]
-    (e : n ≃ n) : permMatrix A e ∈ unitary (CStarMatrix n n A) := by
-  rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_permMatrix_mul_self,
-    permMatrix_mul_conjTranspose_self, and_self]
 /-- Conjugating `M` by `(permMatrix A e).conjTranspose` on the left and `permMatrix A e` on the
 right computes `reindexₐ R A e M`. -/
 theorem conjTranspose_permMatrix_mul_mul_permMatrix_eq_reindexₐ [Fintype m] [Fintype n]

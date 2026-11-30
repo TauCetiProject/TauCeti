@@ -133,12 +133,20 @@ variable [Zero A]
 @[simp] theorem toBlocks₂₁_zero : (0 : CStarMatrix (m ⊕ o) (l ⊕ n) A).toBlocks₂₁ = 0 := (rfl)
 @[simp] theorem toBlocks₂₂_zero : (0 : CStarMatrix (m ⊕ o) (l ⊕ n) A).toBlocks₂₂ = 0 := (rfl)
 variable [DecidableEq l] [DecidableEq m] [One A]
-@[simp] theorem toBlocks₁₁_one :
-    (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₁₁ = 1 := by ext i j; simp [one_apply]
-@[simp] theorem toBlocks₁₂_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₁₂ = 0 := by ext; simp
-@[simp] theorem toBlocks₂₁_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₂₁ = 0 := by ext; simp
-@[simp] theorem toBlocks₂₂_one :
-    (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₂₂ = 1 := by ext i j; simp [one_apply]
+@[simp] theorem toBlocks₁₁_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₁₁ = 1 :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_toBlocks₁₁, ofMatrix_symm_one, Matrix.toBlocks₁₁_one]
+@[simp] theorem toBlocks₁₂_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₁₂ = 0 :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_toBlocks₁₂, ofMatrix_symm_one, ofMatrix_symm_zero,
+      Matrix.toBlocks₁₂_one]
+@[simp] theorem toBlocks₂₁_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₂₁ = 0 :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_toBlocks₂₁, ofMatrix_symm_one, ofMatrix_symm_zero,
+      Matrix.toBlocks₂₁_one]
+@[simp] theorem toBlocks₂₂_one : (1 : CStarMatrix (l ⊕ m) (l ⊕ m) A).toBlocks₂₂ = 1 :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_toBlocks₂₂, ofMatrix_symm_one, Matrix.toBlocks₂₂_one]
 end
 section
 variable [Star A] (M : CStarMatrix (m ⊕ n) (m ⊕ n) A)
@@ -623,8 +631,10 @@ variable [DecidableEq k]
   ofMatrix.symm.injective <| congrArg (Matrix.reindex (.prodComm m k) (.prodComm n k))
     (Matrix.blockDiagonal_zero (m := m) (n := n) (o := k) (α := A))
 @[simp] theorem amplify_one [DecidableEq n] [Zero A] [One A] :
-    amplify k (1 : CStarMatrix n n A) = 1 := by
-  ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩; simp [amplify_apply, one_apply, Prod.ext_iff, ite_and]
+    amplify k (1 : CStarMatrix n n A) = 1 :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_amplify, ofMatrix_symm_one, ← Pi.one_def, Matrix.blockDiagonal_one,
+      Matrix.reindex_apply, Matrix.submatrix_one_equiv]
 @[simp] theorem amplify_add [AddZeroClass A] (M N : CStarMatrix m n A) :
     amplify k M + amplify k N = amplify k (M + N) := ofMatrix.symm.injective <|
   congrArg (Matrix.reindex (.prodComm m k) (.prodComm n k))
@@ -742,10 +752,17 @@ theorem amplifyStarAlgHom_injective [Nonempty k] :
   amplify_injective (by simpa only [amplifyStarAlgHom_apply] using h)
 end
 @[simp] theorem amplify_pow [Fintype k] [Fintype n] [DecidableEq n] [Semiring A]
-    (M : CStarMatrix n n A) (r : ℕ) : amplify k M ^ r = amplify k (M ^ r) := by
-  let f : CStarMatrix n n A →+* CStarMatrix (k × n) (k × n) A :=
-    { toFun := amplify k, map_one' := amplify_one, map_mul' := fun _ _ => (amplify_mul _ _).symm,
-      map_zero' := amplify_zero, map_add' := fun _ _ => (amplify_add _ _).symm }
-  exact (map_pow f M r).symm
+    (M : CStarMatrix n n A) (r : ℕ) : amplify k M ^ r = amplify k (M ^ r) :=
+  ofMatrix.symm.injective <| by
+    have hpowL : ∀ s, ofMatrix.symm (amplify k M ^ s) = ofMatrix.symm (amplify k M) ^ s := by
+      intro s; induction s with
+      | zero => simp
+      | succ s ih => simp [pow_succ, ih]
+    have hpowR : ∀ s, ofMatrix.symm (M ^ s) = ofMatrix.symm M ^ s := by
+      intro s; induction s with
+      | zero => simp
+      | succ s ih => simp [pow_succ, ih]
+    simp only [hpowL, hpowR, ofMatrix_symm_amplify, ← Matrix.coe_reindexRingEquiv, ← map_pow,
+      ← Pi.pow_def, Matrix.blockDiagonal_pow]
 end Amplify
 end CStarMatrix

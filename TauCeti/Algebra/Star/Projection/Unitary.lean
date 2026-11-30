@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Basic.Real.Star
-import Mathlib.Tactic.NormNum
+import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 /-!
 # Star projections and unitaries
@@ -69,8 +69,10 @@ end
 theorem Unitary.isStarProjection_half_one_sub {A : Type*} [Ring A] [StarRing A] [Module ℝ A]
     [IsScalarTower ℝ A A] [SMulCommClass ℝ A A] [StarModule ℝ A] (u : unitary A)
     (hu : IsSelfAdjoint (u : A)) : IsStarProjection ((2⁻¹ : ℝ) • (1 - (u : A))) := by
+  let _ : Algebra ℝ A := Algebra.ofModule smul_mul_assoc mul_smul_comm
+  let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hu2 : (u : A) * (u : A) = 1 := by simpa [hu.star_eq] using Unitary.coe_star_mul_self u
-  refine ⟨?_, (IsSelfAdjoint.all (2⁻¹ : ℝ)).smul ((IsSelfAdjoint.one A).sub hu)⟩
-  have hsub : (1 - (u : A)) * (1 - (u : A)) = (2 : ℝ) • (1 - (u : A)) := by
-    simp only [mul_sub, sub_mul, mul_one, one_mul, hu2, two_smul]; abel
-  rw [IsIdempotentElem, smul_mul_smul_comm, hsub, smul_smul]; norm_num
+  have hsub : (2⁻¹ : ℝ) • (1 - (u : A)) = TauCeti.halfOneAdd ℝ (-(u : A)) := by
+    simp only [TauCeti.halfOneAdd_def, invOf_eq_inv, sub_eq_add_neg]
+  rw [hsub]
+  exact ⟨TauCeti.isIdempotentElem_halfOneAdd_neg ℝ hu2, TauCeti.isSelfAdjoint_halfOneAdd ℝ hu.neg⟩

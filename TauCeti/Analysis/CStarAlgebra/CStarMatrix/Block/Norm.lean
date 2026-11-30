@@ -115,62 +115,99 @@ variable {k l m n o X A : Type*} [TopologicalSpace X] [NonUnitalCStarAlgebra A]
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_fromBlocks {f₁₁ : X → CStarMatrix m l A}
     {f₁₂ : X → CStarMatrix m n A} {f₂₁ : X → CStarMatrix o l A} {f₂₂ : X → CStarMatrix o n A}
     (hf₁₁ : Continuous f₁₁) (hf₁₂ : Continuous f₁₂) (hf₂₁ : Continuous f₂₁)
-    (hf₂₂ : Continuous f₂₂) : Continuous fun x => fromBlocks (f₁₁ x) (f₁₂ x) (f₂₁ x) (f₂₂ x) :=
-  continuous_iff.mpr fun i j => match i, j with
-    | .inl i, .inl j => by simpa only [fromBlocks_apply₁₁] using continuous_iff.mp hf₁₁ i j
-    | .inl i, .inr j => by simpa only [fromBlocks_apply₁₂] using continuous_iff.mp hf₁₂ i j
-    | .inr i, .inl j => by simpa only [fromBlocks_apply₂₁] using continuous_iff.mp hf₂₁ i j
-    | .inr i, .inr j => by simpa only [fromBlocks_apply₂₂] using continuous_iff.mp hf₂₂ i j
+    (hf₂₂ : Continuous f₂₂) : Continuous fun x => fromBlocks (f₁₁ x) (f₁₂ x) (f₂₁ x) (f₂₂ x) := by
+  simpa only [Function.comp_def, Function.comp_apply, ← ofMatrix_symm_fromBlocks,
+    Equiv.apply_symm_apply] using continuous_ofMatrix.comp <|
+      (continuous_ofMatrix_symm.comp hf₁₁).matrix_fromBlocks (continuous_ofMatrix_symm.comp hf₁₂)
+        (continuous_ofMatrix_symm.comp hf₂₁) (continuous_ofMatrix_symm.comp hf₂₂)
 /-- Extracting `toBlocks₁₁` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toBlocks₁₁
     {f : X → CStarMatrix (m ⊕ o) (l ⊕ n) A} (hf : Continuous f) :
-    Continuous fun x => (f x).toBlocks₁₁ := continuous_iff.mpr fun i j => by
-  simpa only [toBlocks₁₁_apply] using continuous_iff.mp hf (.inl i) (.inl j)
+    Continuous fun x => (f x).toBlocks₁₁ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toBlocks₁₁ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inl Sum.inl
+  simpa only [Function.comp_def, ← ofMatrix_symm_toBlocks₁₁, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting `toBlocks₁₂` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toBlocks₁₂
     {f : X → CStarMatrix (m ⊕ o) (l ⊕ n) A} (hf : Continuous f) :
-    Continuous fun x => (f x).toBlocks₁₂ := continuous_iff.mpr fun i j => by
-  simpa only [toBlocks₁₂_apply] using continuous_iff.mp hf (.inl i) (.inr j)
+    Continuous fun x => (f x).toBlocks₁₂ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toBlocks₁₂ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inl Sum.inr
+  simpa only [Function.comp_def, ← ofMatrix_symm_toBlocks₁₂, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting `toBlocks₂₁` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toBlocks₂₁
     {f : X → CStarMatrix (m ⊕ o) (l ⊕ n) A} (hf : Continuous f) :
-    Continuous fun x => (f x).toBlocks₂₁ := continuous_iff.mpr fun i j => by
-  simpa only [toBlocks₂₁_apply] using continuous_iff.mp hf (.inr i) (.inl j)
+    Continuous fun x => (f x).toBlocks₂₁ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toBlocks₂₁ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inr Sum.inl
+  simpa only [Function.comp_def, ← ofMatrix_symm_toBlocks₂₁, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting `toBlocks₂₂` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toBlocks₂₂
     {f : X → CStarMatrix (m ⊕ o) (l ⊕ n) A} (hf : Continuous f) :
-    Continuous fun x => (f x).toBlocks₂₂ := continuous_iff.mpr fun i j => by
-  simpa only [toBlocks₂₂_apply] using continuous_iff.mp hf (.inr i) (.inr j)
+    Continuous fun x => (f x).toBlocks₂₂ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toBlocks₂₂ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inr Sum.inr
+  simpa only [Function.comp_def, ← ofMatrix_symm_toBlocks₂₂, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- A row-stacked `CStarMatrix` family is continuous when both row blocks are continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_fromRows {f₁ : X → CStarMatrix m l A}
     {f₂ : X → CStarMatrix o l A} (hf₁ : Continuous f₁) (hf₂ : Continuous f₂) :
-    Continuous fun x => fromRows (f₁ x) (f₂ x) :=
-  continuous_iff.mpr fun i j => match i with
-    | .inl i => by simpa only [fromRows_apply_inl] using continuous_iff.mp hf₁ i j
-    | .inr i => by simpa only [fromRows_apply_inr] using continuous_iff.mp hf₂ i j
+    Continuous fun x => fromRows (f₁ x) (f₂ x) := by
+  have h : Continuous fun x => Matrix.fromRows (ofMatrix.symm (f₁ x)) (ofMatrix.symm (f₂ x)) :=
+    continuous_matrix fun i j => match i with
+      | .inl i => by
+        simpa only [Matrix.fromRows_apply_inl, Function.comp_apply] using
+          (continuous_ofMatrix_symm.comp hf₁).matrix_elem i j
+      | .inr i => by
+        simpa only [Matrix.fromRows_apply_inr, Function.comp_apply] using
+          (continuous_ofMatrix_symm.comp hf₂).matrix_elem i j
+  simpa only [Function.comp_def, ← ofMatrix_symm_fromRows, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting the upper row block `toRows₁` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toRows₁ {f : X → CStarMatrix (m ⊕ o) l A}
-    (hf : Continuous f) : Continuous fun x => (f x).toRows₁ :=
-  continuous_iff.mpr fun i j => by simpa only [toRows₁_apply] using continuous_iff.mp hf (.inl i) j
+    (hf : Continuous f) : Continuous fun x => (f x).toRows₁ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toRows₁ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inl id
+  simpa only [Function.comp_def, ← ofMatrix_symm_toRows₁, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting the lower row block `toRows₂` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toRows₂ {f : X → CStarMatrix (m ⊕ o) l A}
-    (hf : Continuous f) : Continuous fun x => (f x).toRows₂ :=
-  continuous_iff.mpr fun i j => by simpa only [toRows₂_apply] using continuous_iff.mp hf (.inr i) j
+    (hf : Continuous f) : Continuous fun x => (f x).toRows₂ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toRows₂ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix Sum.inr id
+  simpa only [Function.comp_def, ← ofMatrix_symm_toRows₂, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- A column-stacked `CStarMatrix` family is continuous when both column blocks are continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_fromCols {f₁ : X → CStarMatrix m l A}
     {f₂ : X → CStarMatrix m n A} (hf₁ : Continuous f₁) (hf₂ : Continuous f₂) :
-    Continuous fun x => fromCols (f₁ x) (f₂ x) :=
-  continuous_iff.mpr fun i j => match j with
-    | .inl j => by simpa only [fromCols_apply_inl] using continuous_iff.mp hf₁ i j
-    | .inr j => by simpa only [fromCols_apply_inr] using continuous_iff.mp hf₂ i j
+    Continuous fun x => fromCols (f₁ x) (f₂ x) := by
+  have h : Continuous fun x => Matrix.fromCols (ofMatrix.symm (f₁ x)) (ofMatrix.symm (f₂ x)) :=
+    continuous_matrix fun i j => match j with
+      | .inl j => by
+        simpa only [Matrix.fromCols_apply_inl, Function.comp_apply] using
+          (continuous_ofMatrix_symm.comp hf₁).matrix_elem i j
+      | .inr j => by
+        simpa only [Matrix.fromCols_apply_inr, Function.comp_apply] using
+          (continuous_ofMatrix_symm.comp hf₂).matrix_elem i j
+  simpa only [Function.comp_def, ← ofMatrix_symm_fromCols, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting the left column block `toCols₁` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toCols₁ {f : X → CStarMatrix m (l ⊕ n) A}
-    (hf : Continuous f) : Continuous fun x => (f x).toCols₁ :=
-  continuous_iff.mpr fun i j => by simpa only [toCols₁_apply] using continuous_iff.mp hf i (.inl j)
+    (hf : Continuous f) : Continuous fun x => (f x).toCols₁ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toCols₁ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix id Sum.inl
+  simpa only [Function.comp_def, ← ofMatrix_symm_toCols₁, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- Extracting the right column block `toCols₂` of a continuous family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_toCols₂ {f : X → CStarMatrix m (l ⊕ n) A}
-    (hf : Continuous f) : Continuous fun x => (f x).toCols₂ :=
-  continuous_iff.mpr fun i j => by simpa only [toCols₂_apply] using continuous_iff.mp hf i (.inr j)
+    (hf : Continuous f) : Continuous fun x => (f x).toCols₂ := by
+  have h : Continuous fun x => (ofMatrix.symm (f x)).toCols₂ :=
+    (continuous_ofMatrix_symm.comp hf).matrix_submatrix id Sum.inr
+  simpa only [Function.comp_def, ← ofMatrix_symm_toCols₂, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 /-- A block-diagonal `CStarMatrix` family is continuous when both diagonal blocks are continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_blockSum {f : X → CStarMatrix m l A}
     {g : X → CStarMatrix o n A} (hf : Continuous f) (hg : Continuous g) :
@@ -178,9 +215,13 @@ variable {k l m n o X A : Type*} [TopologicalSpace X] [NonUnitalCStarAlgebra A]
   simp only [blockSum_def]; exact hf.cstarMatrix_fromBlocks continuous_const continuous_const hg
 /-- Finite block-diagonal amplification of a continuous `CStarMatrix` family is continuous. -/
 @[fun_prop] theorem _root_.Continuous.cstarMatrix_amplify [DecidableEq k]
-    {f : X → CStarMatrix m n A} (hf : Continuous f) : Continuous fun x => amplify k (f x) :=
-  continuous_iff.mpr fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ => by
-    by_cases h : i₁ = j₁ <;> simp only [amplify_apply, h, ↓reduceIte]
-    exacts [continuous_iff.mp hf i₂ j₂, continuous_const]
+    {f : X → CStarMatrix m n A} (hf : Continuous f) : Continuous fun x => amplify k (f x) := by
+  have h : Continuous fun x =>
+      (Matrix.blockDiagonal fun _ : k => ofMatrix.symm (f x)).reindex
+        (.prodComm m k) (.prodComm n k) :=
+    (continuous_pi fun _ => continuous_ofMatrix_symm.comp hf).matrix_blockDiagonal.matrix_reindex
+      (.prodComm m k) (.prodComm n k)
+  simpa only [Function.comp_def, ← ofMatrix_symm_amplify, Equiv.apply_symm_apply] using
+    continuous_ofMatrix.comp h
 end Continuity
 end CStarMatrix

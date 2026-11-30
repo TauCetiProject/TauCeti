@@ -436,11 +436,16 @@ protected theorem sub_mul (L M : CStarMatrix l m A) (N : CStarMatrix m n A) :
 end
 theorem conjTranspose_injective [InvolutiveStar A] :
     Function.Injective (conjTranspose : CStarMatrix m n A → CStarMatrix n m A) :=
-  Function.LeftInverse.injective conjTranspose_conjTranspose
+  fun _ _ h => ofMatrix.symm.injective <| Matrix.conjTranspose_injective <| by
+    simpa only [ofMatrix_symm_conjTranspose] using congrArg ofMatrix.symm h
 @[simp] theorem conjTranspose_inj [InvolutiveStar A] {M N : CStarMatrix m n A} :
-    M.conjTranspose = N.conjTranspose ↔ M = N := conjTranspose_injective.eq_iff
+    M.conjTranspose = N.conjTranspose ↔ M = N := by
+  simp only [← ofMatrix.symm.injective.eq_iff, ofMatrix_symm_conjTranspose,
+    Matrix.conjTranspose_inj]
 @[simp] theorem conjTranspose_eq_zero [AddMonoid A] [StarAddMonoid A] {M : CStarMatrix m n A} :
-    M.conjTranspose = 0 ↔ M = 0 := by rw [← conjTranspose_zero, conjTranspose_inj]
+    M.conjTranspose = 0 ↔ M = 0 := by
+  simp only [← ofMatrix.symm.injective.eq_iff, ofMatrix_symm_conjTranspose, ofMatrix_symm_zero,
+    Matrix.conjTranspose_eq_zero]
 @[simp] theorem conjTranspose_add [AddMonoid A] [StarAddMonoid A] (M N : CStarMatrix m n A) :
     (M + N).conjTranspose = M.conjTranspose + N.conjTranspose :=
   ofMatrix.symm.injective (by simp [Matrix.conjTranspose_add])
@@ -454,9 +459,9 @@ theorem conjTranspose_injective [InvolutiveStar A] :
     (M : CStarMatrix m n A) : (r • M).conjTranspose = star r • M.conjTranspose :=
   ofMatrix.symm.injective (by simp [Matrix.conjTranspose_smul])
 @[simp] theorem conjTranspose_eq_one [DecidableEq n] [NonAssocSemiring A] [StarRing A]
-    {M : CStarMatrix n n A} : M.conjTranspose = 1 ↔ M = 1 :=
-  have h1 : (1 : CStarMatrix n n A).conjTranspose = 1 := ofMatrix.symm.injective (by simp)
-  ⟨fun h => conjTranspose_inj.1 (h.trans h1.symm), fun h => h ▸ h1⟩
+    {M : CStarMatrix n n A} : M.conjTranspose = 1 ↔ M = 1 := by
+  simp only [← ofMatrix.symm.injective.eq_iff, ofMatrix_symm_conjTranspose, ofMatrix_symm_one,
+    Matrix.conjTranspose_eq_one]
 section
 variable [NonUnitalSemiring A] [StarRing A] [PartialOrder A] [StarOrderedRing A] [IsProperStar A]
 /-- Over a star-ordered ring with proper star, `M.conjTranspose * M = 0` iff `M = 0`. -/
