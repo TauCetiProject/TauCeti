@@ -145,8 +145,7 @@ variable {k : ℕ∞ω} {g : ContMDiffRiemannianMetric I k E (fun y : M ↦ Tang
 
 /-- **The mean curvature vector under a conformal rescaling of the metric.** Let `g` be the
 metric of `M` and `u > 0` a smooth function. On the copy of `M` carrying `u g`, the map `f` has
-mean curvature vector `(u x)⁻¹ H` at `x`, where `H` is the mean curvature vector of `f` for `g`: an
-orthonormal basis of `T_x M` for `u g` is `(√(u x))⁻¹` times one for `g`. -/
+mean curvature vector `(u x)⁻¹ H` at `x`, where `H` is the mean curvature vector of `f` for `g`. -/
 theorem immersionMeanCurvatureVector_rescale
     (hg : ∀ y (v w : TangentSpace I y), g.inner y v w = ⟪v, w⟫_ℝ) {u : M → ℝ}
     (hu : ContMDiff I 𝓘(ℝ) k u) (hu_pos : ∀ y, 0 < u y) {f : M → F}
@@ -171,7 +170,8 @@ theorem immersionMeanCurvatureVector_rescale
   set b := stdOrthonormalBasis ℝ (TangentSpace I p.ofWithMetric)
   set s := (√a)⁻¹
   have hs : s * s = a⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ha.le]
-  -- The vectors `(√a)⁻¹ bᵢ`, read in the tangent space of the copy carrying `a g`.
+  -- The vectors `(√a)⁻¹ bᵢ`, read in the tangent space of the copy carrying `a g`: they form an
+  -- orthonormal basis of `T_x M` for `a g`, as `b` does for `g`.
   let e : Fin (finrank ℝ (TangentSpace I p.ofWithMetric)) → TangentSpace I p := fun i ↦ s • b i
   have hon : Orthonormal ℝ e := by
     rw [orthonormal_iff_ite]

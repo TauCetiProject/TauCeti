@@ -439,8 +439,7 @@ theorem continuous_fderiv_of_contMDiff {u : F → M} {f : F → M → F'}
     continuous_id
 
 /-- For a nonzero scalar `c` acting continuously on a normed space `F`, such as a nonzero
-scalar of the base field, the map `c • g` into `F` is differentiable at `x` exactly when `g` is,
-since `g = c⁻¹ • (c • g)`. -/
+scalar of the base field, the map `c • g` into `F` is differentiable at `x` exactly when `g` is. -/
 theorem mdifferentiableAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Module R F]
     [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {g : M → F} {x : M} {c : R} (hc : c ≠ 0) :
     MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ c • g y) x ↔ MDifferentiableAt I 𝓘(𝕜, F) g x := by
@@ -448,11 +447,11 @@ theorem mdifferentiableAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Mo
       MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ d • h y) x :=
     ((d • ContinuousLinearMap.id 𝕜 F).mdifferentiableAt (x := h x)).comp x hh
   refine ⟨fun h ↦ ?_, key c⟩
+  -- `g = c⁻¹ • (c • g)`.
   simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using key c⁻¹ h
 
 /-- For a nonzero scalar `c` acting continuously on a normed space `F`, such as a nonzero
-scalar of the base field, the map `c • g` into `F` is `C^n` at `x` exactly when `g` is, since
-`g = c⁻¹ • (c • g)`. -/
+scalar of the base field, the map `c • g` into `F` is `C^n` at `x` exactly when `g` is. -/
 theorem contMDiffAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Module R F]
     [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {g : M → F} {x : M} {n : WithTop ℕ∞}
     {c : R} (hc : c ≠ 0) :
@@ -461,6 +460,7 @@ theorem contMDiffAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Module R
       ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ d • h y) x :=
     ((d • ContinuousLinearMap.id 𝕜 F).contMDiffAt (x := h x)).comp x hh
   refine ⟨fun h ↦ ?_, key c⟩
+  -- `g = c⁻¹ • (c • g)`.
   simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using key c⁻¹ h
 
 /-- The derivative of a vector-valued function, read in the target space, commutes with
@@ -494,17 +494,18 @@ theorem mvfderiv_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
   simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hg,
     mfderiv_zero_of_not_mdifferentiableAt hcg]
 
-/-- The derivative of `c • g` is `c` times that of `g`, with no regularity hypothesis on `g`: for
-`c ≠ 0`, the map `c • g` is differentiable exactly when `g` is, and otherwise both derivatives
-vanish; for `c = 0`, the map `c • g` is constant. -/
+/-- The derivative of `c • g` is `c` times that of `g`, for any scalar `c` and with no
+differentiability hypothesis on `g`. -/
 theorem mfderiv_fun_const_smul_field {g : M → F} {x : M} (c : 𝕜) :
     mfderiv I 𝓘(𝕜, F) (fun y ↦ c • g y) x = c • mfderiv I 𝓘(𝕜, F) g x := by
   by_cases hg : MDifferentiableAt I 𝓘(𝕜, F) g x
   · exact (hg.hasMFDerivAt.const_smul c).mfderiv
   rcases eq_or_ne c 0 with rfl | hc
-  · exact ((hasMFDerivAt_const (I := I) (I' := 𝓘(𝕜, F)) (0 : F) x).congr_of_eventuallyEq_abuse
+  · -- For `c = 0`, the map `c • g` is constant.
+    exact ((hasMFDerivAt_const (I := I) (I' := 𝓘(𝕜, F)) (0 : F) x).congr_of_eventuallyEq_abuse
       (Filter.Eventually.of_forall fun y ↦ zero_smul 𝕜 (g y))).mfderiv.trans
       (zero_smul 𝕜 (mfderiv I 𝓘(𝕜, F) g x)).symm
+  -- For `c ≠ 0`, the map `c • g` is not differentiable either, so both derivatives vanish.
   rw [mfderiv_zero_of_not_mdifferentiableAt hg, smul_zero,
     mfderiv_zero_of_not_mdifferentiableAt ((mdifferentiableAt_const_smul_iff₀ hc).not.2 hg)]
   -- The two zero maps take values in the tangent spaces of `F` at `c • g x` and `g x`, which are
