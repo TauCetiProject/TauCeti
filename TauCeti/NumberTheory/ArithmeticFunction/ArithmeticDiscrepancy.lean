@@ -86,7 +86,8 @@ theorem Finset.sum_filter_coprime_sum_filter_modEq {M : Type*} [AddCommMonoid M]
   have hfib := sum_fiberwise_of_maps_to (s := s.filter fun n : ℕ ↦ n.Coprime q)
     (t := (range q).filter fun a : ℕ ↦ a.Coprime q) (g := fun n ↦ n % q) (fun n hn ↦ mem_filter.2
       ⟨mem_range.2 (Nat.mod_lt n (Nat.pos_of_ne_zero hq)),
-        (Nat.gcd_rec q n).symm.trans (Nat.coprime_comm.1 (mem_filter.1 hn).2)⟩) f
+        Nat.coprime_iff_gcd_eq_one.2 ((Nat.gcd_rec q n).symm.trans
+          (Nat.coprime_iff_gcd_eq_one.1 (Nat.coprime_comm.1 (mem_filter.1 hn).2)))⟩) f
   rw [← hfib]
   refine sum_congr rfl fun a ha ↦ ?_
   obtain ⟨haq, hacop⟩ := mem_filter.1 ha
@@ -95,7 +96,8 @@ theorem Finset.sum_filter_coprime_sum_filter_modEq {M : Type*} [AddCommMonoid M]
   simp only [mem_filter]
   refine ⟨fun ⟨hI, hz⟩ ↦ ?_, fun ⟨⟨hI, _⟩, hmod⟩ ↦ ⟨hI, Int.natCast_modEq_iff.2 ?_⟩⟩
   · have hna : n ≡ a [MOD q] := Int.natCast_modEq_iff.1 hz
-    refine ⟨⟨hI, hna.gcd_eq.trans hacop⟩, ?_⟩
+    refine ⟨⟨hI, Nat.coprime_iff_gcd_eq_one.2
+      (hna.gcd_eq.trans (Nat.coprime_iff_gcd_eq_one.1 hacop))⟩, ?_⟩
     rwa [Nat.ModEq, Nat.mod_eq_of_lt (mem_range.1 haq)] at hna
   · rw [Nat.ModEq, hmod, Nat.mod_eq_of_lt (mem_range.1 haq)]
 
