@@ -44,6 +44,13 @@ continuous, being recovered from it by fixing the other variable.
   arbitrary filter `l` when `Filter.Tendsto frob l (Filter.map j (𝓝 x))`, `c` is continuous at `x`,
   and for each neighborhood `U` of `0`, eventually `c z - a y ∈ U` along `l` for every `z` with
   `j z = frob y`.
+
+## References
+
+* `TauCeti.tendsto_of_tendsto_map_nhds` is extracted and generalized from
+  `New.GaloisRep.Attached.tendsto_charpoly_coeff` in
+  `grh/src/Lib/GaloisRep/Main/AttachedRepresentations.lean` of
+  https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

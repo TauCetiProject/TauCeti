@@ -35,12 +35,12 @@ index gives equality of traces for equal-rank maps.
   `TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt`: convergence of `(P y).coeff i` to
   the `i`-th characteristic polynomial coefficient at `x` under the local neighborhood-image and
   fiberwise approximation hypotheses.
-* `TauCeti.GaloisRep.charpoly_eq_of_mostFrobenii_approx`,
-  `TauCeti.ContinuousRep.charpoly_eq_of_mostFrobenii_approx`: equality of characteristic
+* `TauCeti.GaloisRep.charpoly_eq_of_mostFrobeniiAt_approx`,
+  `TauCeti.ContinuousRep.charpoly_eq_of_mostFrobeniiAt_approx`: equality of characteristic
   polynomials at `j x = j' x'` under the neighborhood-image conditions for both `j` and `j'`,
   `NeBot (mostFrobeniiAt F (j x))`, and fiberwise approximation at each index `i`.
-* `TauCeti.GaloisRep.trace_eq_of_mostFrobenii_charpoly_approx`,
-  `TauCeti.ContinuousRep.trace_eq_of_mostFrobenii_charpoly_approx`: equality of traces for
+* `TauCeti.GaloisRep.trace_eq_of_mostFrobeniiAt_approx`,
+  `TauCeti.ContinuousRep.trace_eq_of_mostFrobeniiAt_approx`: equality of traces for
   equal-rank maps at `j x = j' x'` under the neighborhood-image conditions for both `j` and `j'`,
   `NeBot (mostFrobeniiAt F (j x))`, and fiberwise approximation at the single trace index.
 
@@ -86,7 +86,7 @@ theorem tendsto_charpoly_coeff_mostFrobeniiAt {H K n : Type*} [TopologicalSpace 
 and `j'` send neighborhoods of `x` and `x'` to neighborhoods of `j x` and `j' x'`, `ρ` and `σ` are
 continuous at `x` and `x'`, `j x = j' x'`, and both satisfy fiberwise approximation by `P` at each
 index `i` along the localized filter, then `(ρ x).charpoly = (σ x').charpoly`. -/
-theorem charpoly_eq_of_mostFrobenii_approx {H H' K n n' : Type*} [TopologicalSpace H]
+theorem charpoly_eq_of_mostFrobeniiAt_approx {H H' K n n' : Type*} [TopologicalSpace H]
     [TopologicalSpace H'] [CommRing K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
     [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
     {j : H → Field.absoluteGaloisGroup F} {j' : H' → Field.absoluteGaloisGroup F}
@@ -109,7 +109,7 @@ theorem charpoly_eq_of_mostFrobenii_approx {H H' K n n' : Type*} [TopologicalSpa
 and `j'` send neighborhoods of `x` and `x'` to neighborhoods of `j x` and `j' x'`, `ρ` and `σ` are
 continuous at `x` and `x'` on equal-rank index types, `j x = j' x'`, and both satisfy fiberwise
 approximation by `P` at the trace index `Fintype.card n - 1`, then `(ρ x).trace = (σ x').trace`. -/
-theorem trace_eq_of_mostFrobenii_charpoly_approx {H H' K n n' : Type*} [TopologicalSpace H]
+theorem trace_eq_of_mostFrobeniiAt_approx {H H' K n n' : Type*} [TopologicalSpace H]
     [TopologicalSpace H'] [CommRing K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
     [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
     (hcard : Fintype.card n = Fintype.card n')
@@ -166,7 +166,7 @@ theorem tendsto_charpoly_coeff_mostFrobeniiAt {H K M : Type*} [Monoid H] [Topolo
 over a Hausdorff topological commutative ring `K`, under the local neighborhood-image conditions
 for `j` and `j'`, `NeBot (mostFrobeniiAt F (j x))`, and fiberwise approximation at each index `i`.
 -/
-theorem charpoly_eq_of_mostFrobenii_approx {H H' K M N : Type*}
+theorem charpoly_eq_of_mostFrobeniiAt_approx {H H' K M N : Type*}
     [Monoid H] [TopologicalSpace H] [Monoid H'] [TopologicalSpace H']
     [CommRing K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
     [AddCommGroup M] [Module K M] [Module.Free K M] [Module.Finite K M]
@@ -192,7 +192,7 @@ theorem charpoly_eq_of_mostFrobenii_approx {H H' K M N : Type*}
 Hausdorff topological commutative ring `K`, under the local neighborhood-image conditions for `j`
 and `j'`, `NeBot (mostFrobeniiAt F (j x))`, and fiberwise approximation at the single trace index
 `Module.finrank K M - 1`. -/
-theorem trace_eq_of_mostFrobenii_charpoly_approx {H H' K M N : Type*}
+theorem trace_eq_of_mostFrobeniiAt_approx {H H' K M N : Type*}
     [Monoid H] [TopologicalSpace H] [Monoid H'] [TopologicalSpace H']
     [CommRing K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
     [AddCommGroup M] [Module K M] [Module.Free K M] [Module.Finite K M]
@@ -222,7 +222,7 @@ theorem trace_eq_of_mostFrobenii_charpoly_approx {H H' K M N : Type*}
   have hcardN : Fintype.card (Module.Free.ChooseBasisIndex K N) = Module.finrank K N :=
     (Module.finrank_eq_card_basis bN).symm
   rw [LinearMap.trace_eq_matrix_trace K bM, LinearMap.trace_eq_matrix_trace K bN]
-  exact GaloisRep.trace_eq_of_mostFrobenii_charpoly_approx (hcardM.trans (hdim.trans hcardN.symm))
+  exact GaloisRep.trace_eq_of_mostFrobeniiAt_approx (hcardM.trans (hdim.trans hcardN.symm))
     hj hj' (ρ.continuous_toMatrix bM).continuousAt (σ.continuous_toMatrix bN).continuousAt
     (by simpa only [LinearMap.charpoly_toMatrix, hcardM] using hρ_approx)
     (by simpa only [LinearMap.charpoly_toMatrix, hcardM] using hσ_approx) hxx'

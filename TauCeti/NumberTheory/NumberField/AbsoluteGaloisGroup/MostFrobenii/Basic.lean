@@ -72,7 +72,9 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
 * The statements follow the formal proof in the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
   `Lib/GaloisRep/Main/Defs` (`New.FrobeniusDatum`, `New.mostFrobenii`, `New.mostFrobeniiAt`,
-  `New.eventually_mostFrobenii`, `New.eventually_mostFrobenii_of_isOpenEmbedding`).
+  `New.eventually_mostFrobenii`, `New.eventually_mostFrobenii_of_isOpenEmbedding`), and
+  `Lib/GaloisRep/Main/AttachedRepresentations` (`New.GaloisRep.Attached.tendsto_charpoly_coeff`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
