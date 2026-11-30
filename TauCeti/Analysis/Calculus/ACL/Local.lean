@@ -14,8 +14,8 @@ import TauCeti.Topology.UnitInterval
 # Locality of `ACL` and `ACL^p` maps
 
 A map which is `ACL` near every point of a set `Ω ⊆ ℝⁿ` is `ACL` on `Ω`
-(`TauCeti.isACLOn_of_forall_exists_isOpen`), and likewise for `ACL^p`
-(`TauCeti.isACLpOn_of_forall_exists_isOpen`). Together with `TauCeti.IsACLOn.mono` and
+(`TauCeti.isACLOn_of_locally_isACLOn`), and likewise for `ACL^p`
+(`TauCeti.isACLpOn_of_locally_isACLpOn`). Together with `TauCeti.IsACLOn.mono` and
 `TauCeti.IsACLpOn.mono`, this shows that `ACL` and `ACL^p` are local properties.
 
 The proof for a closed box `Q = Π_j [a_j, b_j] ⊆ Ω` and a direction `i` cuts `Q` into a uniform
@@ -43,7 +43,7 @@ variable {n : ℕ} {F : Type*} [NormedAddCommGroup F]
 `U` such that `u` is `ACL` on `Q ∩ U`, then for some `N > 0` each cell
 `Π_j [a_j + β_j w_j, a_j + (β_j + 1) w_j]`, `w_j = (b_j - a_j) / N`, `β_j < N`, of the uniform grid
 lies in a set on which `u` is `ACL`. -/
-private theorem exists_grid_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin (n + 1)) → F}
+private theorem exists_grid_of_locally_isACLOn {u : EuclideanSpace ℝ (Fin (n + 1)) → F}
     {a b : Fin (n + 1) → ℝ} (hab : ∀ j, a j < b j)
     (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (coordinateBox a b ∩ U)) :
     ∃ N : ℕ, 0 < N ∧ ∀ β : Fin (n + 1) → ℕ, (∀ j, β j < N) → ∃ V, IsACLOn u V ∧
@@ -94,14 +94,14 @@ private theorem exists_grid_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin
 /-- **Locality of the line condition.** If every point of a closed box `Q = Π_j [a_j, b_j]` has an
 open neighbourhood `U` such that `u` is `ACL` on `Q ∩ U`, then, in each direction `i`, the line
 function of `u` is absolutely continuous on `[aᵢ, bᵢ]` through almost every point of `Q`. -/
-theorem ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen
+theorem ae_absolutelyContinuousOnInterval_lineFunction_of_locally_isACLOn
     {u : EuclideanSpace ℝ (Fin (n + 1)) → F} {a b : Fin (n + 1) → ℝ} (hab : ∀ j, a j < b j)
     (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (coordinateBox a b ∩ U))
     (i : Fin (n + 1)) :
     ∀ᵐ x ∂volume.restrict (coordinateBox a b),
       AbsolutelyContinuousOnInterval (lineFunction u x i) (a i) (b i) := by
   classical
-  obtain ⟨N, hN0, hcell⟩ := exists_grid_of_forall_exists_isOpen hab h
+  obtain ⟨N, hN0, hcell⟩ := exists_grid_of_locally_isACLOn hab h
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN0
   set w : Fin (n + 1) → ℝ := fun j ↦ (b j - a j) / N with hw_def
   set lo : (Fin (n + 1) → ℕ) → Fin (n + 1) → ℝ := fun β j ↦ a j + β j * w j with hlo
@@ -147,7 +147,7 @@ theorem ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen
 
 /-- **Locality of `ACL`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood `U` such that `u`
 is `ACL` on `Ω ∩ U`, then `u` is `ACL` on `Ω`. -/
-theorem isACLOn_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin n) → F}
+theorem isACLOn_of_locally_isACLOn {u : EuclideanSpace ℝ (Fin n) → F}
     {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (Ω ∩ U)) : IsACLOn u Ω where
   continuousOn x hx := by
@@ -157,16 +157,16 @@ theorem isACLOn_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin n) → F}
     cases n with
     | zero => exact i.elim0
     | succ n =>
-      exact ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen hab
+      exact ae_absolutelyContinuousOnInterval_lineFunction_of_locally_isACLOn hab
         (fun x hx ↦ (h x (hQ hx)).imp fun _ ⟨hUo, hxU, hU⟩ ↦
           ⟨hUo, hxU, hU.mono (inter_subset_inter_left _ hQ)⟩) i
 
 /-- **Locality of `ACL^p`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood `U` such that `u`
 is `ACL^p` on `Ω ∩ U`, then `u` is `ACL^p` on `Ω`. -/
-theorem isACLpOn_of_forall_exists_isOpen [NormedSpace ℝ F] {u : EuclideanSpace ℝ (Fin n) → F}
+theorem isACLpOn_of_locally_isACLpOn [NormedSpace ℝ F] {u : EuclideanSpace ℝ (Fin n) → F}
     {p : ℝ≥0∞} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLpOn u p (Ω ∩ U)) : IsACLpOn u p Ω where
-  isACLOn := isACLOn_of_forall_exists_isOpen fun x hx ↦
+  isACLOn := isACLOn_of_locally_isACLOn fun x hx ↦
     (h x hx).imp fun _ hU ↦ ⟨hU.1, hU.2.1, hU.2.2.isACLOn⟩
   memLp_formalDeriv K hKΩ hK := hK.memLp_restrict_of_forall_nhdsWithin fun x hx ↦ by
     obtain ⟨U, hUo, hxU, hU⟩ := h x (hKΩ hx)
