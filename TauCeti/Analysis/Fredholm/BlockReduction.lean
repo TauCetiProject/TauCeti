@@ -40,8 +40,8 @@ Consequently:
 * `T` is Fredholm with `T.index = (pkg.schurComplement T).index = dim X₀ - dim Y₀ = T₀.index`;
 * on normed spaces with complete `X₁`, `A.inverse`, `pkg.schurComplement T`, and both directions
   of the triangular coordinate equivalences depend continuously in operator norm on `T` at every
-  operator with invertible top-left block, and on Banach-domain spaces the block-diagonal normal
-  form holds on an operator-norm neighborhood of `T₀`.
+  operator with invertible top-left block, and the block-diagonal normal form holds on an
+  operator-norm neighborhood of `T₀`.
 
 ## Main declarations
 
@@ -80,7 +80,7 @@ Consequently:
   continuity when `X₁` is complete.
 * `ContinuousLinearMap.FredholmPackage.eventually_nhds_isInvertible_topLeftBlock` and
   `eventually_nhds_codomTriangularEquiv_comp_self_comp_domTriangularEquiv`: persistence of top-left
-  invertibility and block-diagonalization near `T₀` when `E` is complete.
+  invertibility and block-diagonalization near `T₀` when `X₁` is complete.
 
 ## References
 
@@ -762,17 +762,11 @@ theorem continuousAt_codomTriangularEquiv_symm {T : E →L[𝕜] F}
     (pkg.continuousAt_codomTriangularEquiv hA).clm_inverse_of_eventually_isInvertible
       (.of_forall fun _ ↦ ContinuousLinearMap.isInvertible_equiv)
 
-end CompleteDom
-
-section CompleteAmbient
-
-variable [CompleteSpace E]
-
 /-- In an operator-norm neighborhood of the base operator `T₀`, `pkg.topLeftBlock T` stays
 invertible. -/
 theorem eventually_nhds_isInvertible_topLeftBlock :
-    ∀ᶠ T in 𝓝 T₀, (pkg.topLeftBlock T).IsInvertible := by
-  simpa only [← pkg.topLeftBlock_def] using pkg.eventually_nhds_isInvertible
+    ∀ᶠ T in 𝓝 T₀, (pkg.topLeftBlock T).IsInvertible :=
+  pkg.eventually_nhds_isInvertible_topLeftBlock_of_isInvertible pkg.isInvertible_topLeftBlock_self
 
 /-- **Local block-diagonalization near the base operator.** For every `T` in an operator-norm
 neighborhood of `T₀`, the triangular coordinate equivalences conjugate `T` into the
@@ -785,7 +779,7 @@ theorem eventually_nhds_codomTriangularEquiv_comp_self_comp_domTriangularEquiv :
   filter_upwards [pkg.eventually_nhds_isInvertible_topLeftBlock] with T hT
   exact pkg.codomTriangularEquiv_comp_self_comp_domTriangularEquiv hT
 
-end CompleteAmbient
+end CompleteDom
 
 end Normed
 

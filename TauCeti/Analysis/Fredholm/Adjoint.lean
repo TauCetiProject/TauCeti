@@ -370,6 +370,25 @@ theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_apply_mem_orthogonal_k
     Submodule.subtypeL_apply]
   exact Submodule.coe_mem _
 
+/-- The canonical orthogonal quasi-inverse vanishes on `ker T†`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_apply_of_mem_ker_adjoint (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    {y : F} (hy : y ∈ LinearMap.ker (T† : F →ₗ[𝕜] E)) :
+    T.orthogonalQuasiInverse hT y = 0 := by
+  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  have hy' : y ∈ (LinearMap.range (T : E →ₗ[𝕜] F))ᗮ := T.orthogonal_range.symm ▸ hy
+  simp [ContinuousLinearMap.orthogonalQuasiInverse,
+    (LinearMap.range (T : E →ₗ[𝕜] F)).orthogonalProjectionOnto_eq_zero_iff.mpr hy']
+
+/-- Restricting the canonical orthogonal quasi-inverse to `ker T†` gives the zero operator. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_comp_subtypeL_ker_adjoint (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    T.orthogonalQuasiInverse hT ∘L (LinearMap.ker (T† : F →ₗ[𝕜] E)).subtypeL = 0 := by
+  ext y
+  simp [T.orthogonalQuasiInverse_apply_of_mem_ker_adjoint hT y.property]
+
 /-- Precomposing the canonical orthogonal quasi-inverse of a closed-range operator with `T` gives
 the orthogonal projection onto `(ker T)ᗮ`. -/
 @[simp]
