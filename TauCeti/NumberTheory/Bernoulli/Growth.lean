@@ -12,15 +12,13 @@ import TauCeti.NumberTheory.Bernoulli.Values
 /-!
 # The size of the even Bernoulli numbers and the divergence of the Bernoulli series
 
-The Bernoulli numbers are Mathlib's `bernoulli`, with `B₁ = -1/2`. Euler's evaluation of `ζ(2k)`
-(`hasSum_zeta_nat`) and the sign of `B_{2k}` give, for `k ≥ 1`,
+The Bernoulli numbers are Mathlib's `bernoulli`, with `B₁ = -1/2`. For `k ≥ 1`,
 
-`|B_{2k}| * (2π) ^ (2k) / (2k)! = 2 ζ(2k) ≥ 2`.
+`|B_{2k}| * (2π) ^ (2k) / (2k)! = 2 ζ(2k) ≥ 2`,
 
-Hence the terms of the exponential generating series `∑ B_n z ^ n / n!` do not tend to `0` when
-`|z| ≥ 2π`, and the series is not summable there. The generating function `z / (exp z - 1)` has
-its nearest poles at `±2πi`, so `2π` is the radius of convergence; the statement here includes the
-circle `|z| = 2π`.
+and for `|z| ≥ 2π` the terms of the exponential generating series `∑ B_n z ^ n / n!` do not tend to
+`0`, so the series is not summable. The number `2π` is the radius of convergence of this series;
+the statements here include the circle `|z| = 2π`.
 
 ## Main results
 
@@ -63,9 +61,10 @@ theorem hasSum_one_div_nat_pow_abs_bernoulli {k : ℕ} (hk : k ≠ 0) :
   field_simp
 
 /-- **A lower bound for the even Bernoulli numbers.** For `k ≠ 0`,
-`2 * (2k)! / (2π) ^ (2k) ≤ |B_{2k}|`, because `ζ(2k) ≥ 1`. -/
+`2 * (2k)! / (2π) ^ (2k) ≤ |B_{2k}|`. -/
 theorem two_mul_factorial_div_le_abs_bernoulli {k : ℕ} (hk : k ≠ 0) :
     2 * (2 * k)! / (2 * π) ^ (2 * k) ≤ |(bernoulli (2 * k) : ℝ)| := by
+  -- The series for `ζ(2k)` has nonnegative terms, and its term at `n = 1` is `1`.
   have h := le_hasSum (hasSum_one_div_nat_pow_abs_bernoulli hk) 1 fun _ _ ↦ by positivity
   rw [Nat.cast_one, one_pow, div_one, le_div_iff₀ (by positivity), one_mul] at h
   rwa [div_le_iff₀ (by positivity)]
