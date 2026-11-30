@@ -28,10 +28,10 @@ The singular homology of a space with coefficients in `ℤ/m` can be formed in t
 integer module `ℤ/m` as coefficients in `ModuleCat ℤ`, which is how it appears in the coefficient
 long exact sequence of `0 ⟶ ℤ ⟶ ℤ ⟶ ℤ/m ⟶ 0` (`TauCeti.zmodCoefficientSequence`), or with the ring
 `ZMod m` as coefficients in `ModuleCat (ZMod m)`. Restriction of scalars along `ℤ → ZMod m`
-preserves coproducts and homology, so the two agree (`TopCat.singularHomologyZModIso`), and one
-vanishes exactly when the other does (`TopCat.isZero_singularHomology_zmod_iff`, and
-`TopCat.isZero_singularHomology_zmod_iff_of_ringEquiv` for any coefficient ring isomorphic to
-`ZMod m` in the universe of the space).
+preserves coproducts and homology, so the two agree (`TopCat.singularHomologyZModIso`), and
+likewise for any ring `k` with `k ≃+* ZMod m` (`TopCat.singularHomologyZModIsoOfRingEquiv`), so
+that one vanishes exactly when the other does (`TopCat.isZero_singularHomology_zmod_iff` and
+`TopCat.isZero_singularHomology_zmod_iff_of_ringEquiv`).
 
 The first map of the coefficient sequence `0 ⟶ ℤ ⟶ ℤ ⟶ ℤ/m ⟶ 0` is multiplication by `m`, so it
 induces multiplication by `m` on integral singular homology `Hₙ(X; ℤ)`
@@ -40,7 +40,8 @@ the reduction `ρ : Hₙ(X; ℤ) ⟶ Hₙ(X; ℤ/m)` (`TopCat.singularHomologyRe
 coefficient long exact sequence for `m ≠ 0` (together with `ρ = id` at `m = 0`):
 
 * a class reduces to zero modulo `m` exactly when it is an `m`-multiple, for every `m : ℕ`
-  (`TopCat.ker_singularHomologyReductionMod`);
+  (`TopCat.ker_singularHomologyReductionMod` and
+  `TopCat.singularHomologyReductionMod_apply_eq_zero_iff`);
 * for `m ≠ 0`, the reduction is onto in degree `n + 1` exactly when multiplication by `m` is
   injective on `Hₙ(X; ℤ)` (`TopCat.surjective_singularHomologyReductionMod_succ_iff`), and in
   degree one it is always onto (`TopCat.surjective_singularHomologyReductionMod_one`), so that
@@ -89,12 +90,10 @@ def singularHomologyZModIso (X : TopCat.{u}) (m n : ℕ) :
       (ModuleCat.restrictScalars (algebraMap ℤ (ZMod m))).obj
         (((singularHomologyFunctor (ModuleCat.{u} (ZMod m)) n).obj
           (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m)))).obj X) :=
-  ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).mapIso
-      (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := ZMod m)
-        (ULift.{u} (ZMod m))).symm).app X ≪≫
-    ((Functor.singularHomologyFunctorObjCompIso
-      (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m)))
-        (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m))) n).app X).symm
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m)))
+    (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := ZMod m)
+      (ULift.{u} (ZMod m))).symm n).app X
 
 /-- The identification of integral `ℤ/m` homology with `ZMod m`-homology is the inverse of the
 identification of `ℤ/m` with the restriction of `ZMod m`, followed by the inverse of the comparison
@@ -107,7 +106,7 @@ theorem singularHomologyZModIso_hom (X : TopCat.{u}) (m n : ℕ) :
         (Functor.singularHomologyFunctorObjCompIso
           (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m)))
             (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m))) n).inv.app X :=
-  (rfl)
+  Functor.singularHomologyFunctorIsoOfIso_hom_app _ _ n X
 
 /-- The identification of integral `ℤ/m` homology with `ZMod m`-homology is natural in the space. -/
 @[reassoc]
@@ -117,9 +116,11 @@ theorem singularHomologyZModIso_hom_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) 
       (X.singularHomologyZModIso m n).hom ≫
         (ModuleCat.restrictScalars (algebraMap ℤ (ZMod m))).map
           (((singularHomologyFunctor (ModuleCat.{u} (ZMod m)) n).obj
-            (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m)))).map f) := by
-  rw [singularHomologyZModIso_hom, singularHomologyZModIso_hom, NatTrans.naturality_assoc]
-  exact congrArg _ ((Functor.singularHomologyFunctorObjCompIso _ _ n).inv.naturality f)
+            (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m)))).map f) :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m)))
+    (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := ZMod m)
+      (ULift.{u} (ZMod m))).symm n).hom.naturality f
 
 /-- The inverse of `TopCat.singularHomologyZModIso` is natural in the space. -/
 @[reassoc]
@@ -130,9 +131,11 @@ theorem singularHomologyZModIso_inv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) 
       (Y.singularHomologyZModIso m n).inv =
     (X.singularHomologyZModIso m n).inv ≫
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
-        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f := by
-  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
-  exact (singularHomologyZModIso_hom_naturality f m n).symm
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m)))
+    (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := ZMod m)
+      (ULift.{u} (ZMod m))).symm n).inv.naturality f
 
 /-- Singular homology with coefficients in the integer module `ℤ/m` vanishes exactly when singular
 homology with coefficients in the ring `ZMod m` does. -/
@@ -141,26 +144,77 @@ theorem isZero_singularHomology_zmod_iff (X : TopCat.{u}) (m n : ℕ) :
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X) ↔
       IsZero (((singularHomologyFunctor (ModuleCat.{u} (ZMod m)) n).obj
         (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m)))).obj X) := by
-  rw [Iso.isZero_iff (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).mapIso
-    (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := ZMod m)
-      (ULift.{u} (ZMod m))).symm).app X)]
-  exact (ModuleCat.restrictScalars.{u} (algebraMap ℤ (ZMod m))).isZero_singularHomologyFunctor_iff
-    (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m))) n X
+  rw [Iso.isZero_iff (X.singularHomologyZModIso m n), ModuleCat.isZero_iff_subsingleton,
+    ModuleCat.isZero_iff_subsingleton]
+  rfl
+
+/-- **Integral homology with `ℤ/m` coefficients agrees with `k`-homology for `k ≃+* ZMod m`**:
+the singular homology with coefficients in the integer module `ℤ/m` is the singular homology with
+coefficients in the ring `k`, with its scalars restricted to `ℤ`. -/
+def singularHomologyZModIsoOfRingEquiv (X : TopCat.{u}) (m : ℕ) {k : Type u} [Ring k]
+    (e : k ≃+* ZMod m) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X ≅
+      (ModuleCat.restrictScalars (algebraMap ℤ k)).obj
+        (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).obj X) :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ k))
+    ((AddEquiv.ulift.trans e.symm.toAddEquiv).toIntLinearEquiv.toModuleIso ≪≫
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := k) k).symm) n).app X
+
+/-- The forward component of `TopCat.singularHomologyZModIsoOfRingEquiv`. -/
+theorem singularHomologyZModIsoOfRingEquiv_hom (X : TopCat.{u}) (m : ℕ) {k : Type u} [Ring k]
+    (e : k ≃+* ZMod m) (n : ℕ) :
+    (X.singularHomologyZModIsoOfRingEquiv m e n).hom =
+      ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map
+          ((AddEquiv.ulift.trans e.symm.toAddEquiv).toIntLinearEquiv.toModuleIso.hom ≫
+            (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := k) k).inv)).app X ≫
+        (Functor.singularHomologyFunctorObjCompIso
+          (ModuleCat.restrictScalars.{u} (algebraMap ℤ k)) (ModuleCat.of k k) n).inv.app X :=
+  Functor.singularHomologyFunctorIsoOfIso_hom_app _ _ n X
+
+/-- `TopCat.singularHomologyZModIsoOfRingEquiv` is natural in the space. -/
+@[reassoc]
+theorem singularHomologyZModIsoOfRingEquiv_hom_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+    {k : Type u} [Ring k] (e : k ≃+* ZMod m) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f ≫
+        (Y.singularHomologyZModIsoOfRingEquiv m e n).hom =
+      (X.singularHomologyZModIsoOfRingEquiv m e n).hom ≫
+        (ModuleCat.restrictScalars (algebraMap ℤ k)).map
+          (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ k))
+    ((AddEquiv.ulift.trans e.symm.toAddEquiv).toIntLinearEquiv.toModuleIso ≪≫
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := k) k).symm) n).hom.naturality f
+
+/-- The inverse of `TopCat.singularHomologyZModIsoOfRingEquiv` is natural in the space. -/
+@[reassoc]
+theorem singularHomologyZModIsoOfRingEquiv_inv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+    {k : Type u} [Ring k] (e : k ≃+* ZMod m) (n : ℕ) :
+    (ModuleCat.restrictScalars (algebraMap ℤ k)).map
+        (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) ≫
+      (Y.singularHomologyZModIsoOfRingEquiv m e n).inv =
+    (X.singularHomologyZModIsoOfRingEquiv m e n).inv ≫
+      ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{u} (algebraMap ℤ k))
+    ((AddEquiv.ulift.trans e.symm.toAddEquiv).toIntLinearEquiv.toModuleIso ≪≫
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := k) k).symm) n).inv.naturality f
 
 /-- Singular homology with coefficients in the integer module `ℤ/m` vanishes exactly when singular
 homology with coefficients in a ring `k ≅ ZMod m`, as a module over itself, does. For
 `k = ZMod m` and a space in the lowest universe this compares `ℤ/m` and `ZMod m` themselves rather
 than their lifts. -/
 theorem isZero_singularHomology_zmod_iff_of_ringEquiv (X : TopCat.{u}) (m : ℕ) {k : Type u}
-    [CommRing k] (e : k ≃+* ZMod m) (n : ℕ) :
+    [Ring k] (e : k ≃+* ZMod m) (n : ℕ) :
     IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X) ↔
       IsZero (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).obj X) := by
-  rw [Iso.isZero_iff (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).mapIso
-      ((AddEquiv.ulift.trans e.symm.toAddEquiv).toIntLinearEquiv.toModuleIso ≪≫
-        (ModuleCat.restrictScalarsAlgebraMapIso (R := ℤ) (S := k) k).symm)).app X)]
-  exact (ModuleCat.restrictScalars.{u} (algebraMap ℤ k)).isZero_singularHomologyFunctor_iff
-    (ModuleCat.of k k) n X
+  rw [Iso.isZero_iff (X.singularHomologyZModIsoOfRingEquiv m e n),
+    ModuleCat.isZero_iff_subsingleton, ModuleCat.isZero_iff_subsingleton]
+  rfl
 
 /-! ### Multiplication by `m` and reduction modulo `m` -/
 
@@ -220,6 +274,11 @@ theorem singularHomologyReductionMod_zero_eq (X : TopCat.{u}) (n : ℕ) :
   rw [singularHomologyReductionMod_def]
   exact h
 
+/-- For `m = 0`, reduction modulo `0` is an isomorphism on singular homology. -/
+instance (X : TopCat.{u}) (n : ℕ) : IsIso (X.singularHomologyReductionMod 0 n) := by
+  rw [X.singularHomologyReductionMod_zero_eq n]
+  infer_instance
+
 /-- For `m = 0`, reduction modulo `0` acts as the identity on integral singular homology. -/
 @[simp]
 theorem singularHomologyReductionMod_zero_apply (X : TopCat.{u}) (n : ℕ)
@@ -237,16 +296,39 @@ theorem ker_singularHomologyReductionMod (X : TopCat.{u}) (m n : ℕ) :
       LinearMap.range (LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m) := by
   rcases eq_or_ne m 0 with rfl | hm
-  · have : IsIso (X.singularHomologyReductionMod 0 n) := by
-      rw [X.singularHomologyReductionMod_zero_eq n]
-      infer_instance
-    rw [LinearMap.ker_eq_bot.2 ((ModuleCat.mono_iff_injective _).1 inferInstance)]
+  · rw [LinearMap.ker_eq_bot.2 ((ModuleCat.mono_iff_injective _).1 inferInstance)]
     simp
   · have : NeZero m := ⟨hm⟩
     rw [← X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app m n,
       singularHomologyReductionMod_def]
     exact ((X.singularHomology_exact_coefficient₂
       (TauCeti.zmodCoefficientSequence_shortExact.{u} m) n).moduleCat_range_eq_ker).symm
+
+/-- **Pointwise reduction criterion**: an integral homology class reduces to zero modulo `m`
+exactly when it is an `m`-multiple of a class (for all `m : ℕ`, including `m = 0`). -/
+theorem singularHomologyReductionMod_apply_eq_zero_iff (X : TopCat.{u}) (m n : ℕ)
+    (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
+    X.singularHomologyReductionMod m n x = 0 ↔
+      ∃ y : ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X, (m : ℤ) • y = x := by
+  rw [← LinearMap.mem_ker, X.ker_singularHomologyReductionMod m n, LinearMap.mem_range]
+  simp only [LinearMap.lsmul_apply]
+  exact exists_congr fun y ↦ Eq.to_iff (congrArg (· = x) (int_smul_eq_zsmul _ (m : ℤ) y))
+
+/-- Reduction modulo `m` annihilates every `m`-multiple. -/
+theorem singularHomologyReductionMod_nsmul (X : TopCat.{u}) (m n : ℕ)
+    (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
+    X.singularHomologyReductionMod m n (m • x) = 0 :=
+  (X.singularHomologyReductionMod_apply_eq_zero_iff m n (m • x)).2 ⟨x, natCast_zsmul x m⟩
+
+/-- Reduction modulo `m` annihilates every `(m : ℤ)`-multiple. -/
+theorem singularHomologyReductionMod_zsmul (X : TopCat.{u}) (m n : ℕ)
+    (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
+    X.singularHomologyReductionMod m n ((m : ℤ) • x) = 0 :=
+  (X.singularHomologyReductionMod_apply_eq_zero_iff m n ((m : ℤ) • x)).2 ⟨x, rfl⟩
 
 /-- For `m ≠ 0`, the reduction modulo `m` is onto in degree `n + 1` exactly when multiplication by
 `m` is injective on `Hₙ(X; ℤ)`. -/
@@ -284,8 +366,9 @@ def singularHomologyOneZModLinearEquiv (X : TopCat.{u}) (m : ℕ) :
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X :=
   let e := ((Submodule.quotEquivOfEq _ _
-    ((LinearMap.range_lsmul_eq_ideal_span_singleton_smul_top (m : ℤ)).symm.trans
-      (X.ker_singularHomologyReductionMod m 1).symm)).trans
+    ((Submodule.ideal_span_singleton_smul (m : ℤ) _).trans
+      ((TauCeti.range_lsmul_eq_smul_top (m : ℤ)).symm.trans
+        (X.ker_singularHomologyReductionMod m 1).symm))).trans
     ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
       (X.surjective_singularHomologyReductionMod_one m)) : _ ≃+ _)
   { e with
@@ -303,7 +386,12 @@ theorem singularHomologyOneZModLinearEquiv_mk (X : TopCat.{u}) (m : ℕ)
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
     X.singularHomologyOneZModLinearEquiv m (Submodule.Quotient.mk x) =
       X.singularHomologyReductionMod m 1 x := by
-  simp [singularHomologyOneZModLinearEquiv]
+  change ((Submodule.quotEquivOfEq _ _ _).trans
+      ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
+        (X.surjective_singularHomologyReductionMod_one m)))
+      (Submodule.Quotient.mk x) = _
+  rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 open scoped Pointwise in
 /-- The inverse of `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` recovers the quotient class of
@@ -356,15 +444,18 @@ theorem singularHomologyOneZModLinearEquiv_symm_naturality {X Y : TopCat.{u}} (f
 coefficients in a ring `k` isomorphic to `ZMod m`, `H₁(X; k) = 0` exactly when multiplication by
 `m` is onto `H₁(X; ℤ)` (for all `m : ℕ`, including `m = 0`). -/
 theorem subsingleton_singularHomology_one_iff_surjective_zsmul (X : TopCat.{u}) (m : ℕ)
-    {k : Type u} [CommRing k] (e : k ≃+* ZMod m) :
+    {k : Type u} [Ring k] (e : k ≃+* ZMod m) :
     Subsingleton (((singularHomologyFunctor (ModuleCat.{u} k) 1).obj (ModuleCat.of k k)).obj X) ↔
       Function.Surjective fun y : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ↦ (m : ℤ) • y := by
   rw [← ModuleCat.isZero_iff_subsingleton,
     ← X.isZero_singularHomology_zmod_iff_of_ringEquiv m e, ModuleCat.isZero_iff_subsingleton,
     ← (X.singularHomologyOneZModLinearEquiv m).toEquiv.subsingleton_congr,
-    Submodule.Quotient.subsingleton_iff, ← LinearMap.range_lsmul_eq_ideal_span_singleton_smul_top,
-    LinearMap.range_eq_top, LinearMap.coe_lsmul_int]
+    Submodule.Quotient.subsingleton_iff, Submodule.ideal_span_singleton_smul,
+    ← TauCeti.range_lsmul_eq_smul_top, LinearMap.range_eq_top]
+  simp only [Function.Surjective, LinearMap.lsmul_apply]
+  exact forall_congr' fun _ ↦ exists_congr fun a ↦
+    Eq.to_iff (congrArg (· = _) (int_smul_eq_zsmul _ (m : ℤ) a))
 
 /-! ### Vanishing criteria and divisibility transfer -/
 
@@ -432,18 +523,19 @@ theorem isZero_singularHomology_zmod_succ_iff (X : TopCat.{u}) (m : ℕ) [NeZero
     exact ⟨X.surjective_lsmul_singularHomology_of_isZero_zmod m (n + 1) h,
       X.injective_lsmul_singularHomology_of_isZero_zmod m n h⟩
   · rintro ⟨hsurj, hinj⟩
-    have hρ : Function.Surjective (X.singularHomologyReductionMod m (n + 1)) :=
-      (X.surjective_singularHomologyReductionMod_succ_iff m n).2 hinj
-    have hker : LinearMap.ker (X.singularHomologyReductionMod m (n + 1)).hom = ⊤ :=
-      (X.ker_singularHomologyReductionMod m (n + 1)).trans (LinearMap.range_eq_top.2 hsurj)
-    refine ModuleCat.isZero_iff_subsingleton.2 ⟨fun y z ↦ ?_⟩
-    obtain ⟨a, rfl⟩ := hρ y
-    obtain ⟨b, rfl⟩ := hρ z
-    have ha : (X.singularHomologyReductionMod m (n + 1)).hom a = 0 :=
-      LinearMap.mem_ker.1 (hker.symm ▸ Submodule.mem_top)
-    have hb : (X.singularHomologyReductionMod m (n + 1)).hom b = 0 :=
-      LinearMap.mem_ker.1 (hker.symm ▸ Submodule.mem_top)
-    exact ha.trans hb.symm
+    have hS := TauCeti.zmodCoefficientSequence_shortExact.{u} m
+    have hfEpi : Epi (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).map
+        (TauCeti.zmodCoefficientSequence.{u} m).f).app X) := by
+      rw [ModuleCat.epi_iff_surjective]
+      change Function.Surjective (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).map
+        (TauCeti.zmodCoefficientSequence.{u} m).f).app X).hom
+      rw [X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app]
+      exact hsurj
+    have hρ : Epi (X.singularHomologyReductionMod m (n + 1)) :=
+      (ModuleCat.epi_iff_surjective _).2
+        ((X.surjective_singularHomologyReductionMod_succ_iff m n).2 hinj)
+    exact IsZero.of_epi_eq_zero (X.singularHomologyReductionMod m (n + 1))
+      ((X.singularHomology_exact_coefficient₂ hS (n + 1)).epi_f_iff.1 hfEpi)
 
 /-- Vanishing of mod-`m` singular homology in two adjacent degrees makes multiplication by `m`
 bijective on integral singular homology in the lower degree (for all `m : ℕ`, including `m = 0`).
@@ -465,7 +557,10 @@ theorem bijective_zsmul_singularHomology_of_isZero_zmod (X : TopCat.{u}) (m n : 
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) := ModuleCat.isZero_iff_subsingleton.1 hnℤ
     exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   · have : NeZero m := ⟨hm⟩
-    rw [← LinearMap.coe_lsmul_int]
+    have hcoe : ⇑(LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m) = fun x ↦ (m : ℤ) • x :=
+      funext fun x ↦ (LinearMap.lsmul_apply (m : ℤ) x).trans (int_smul_eq_zsmul _ _ _)
+    rw [← hcoe]
     exact ⟨X.injective_lsmul_singularHomology_of_isZero_zmod m n hn',
       X.surjective_lsmul_singularHomology_of_isZero_zmod m n hn⟩
 
@@ -486,10 +581,15 @@ theorem isZero_singularHomology_zmod_of_dvd (X : TopCat.{u}) {d m : ℕ} [NeZero
     exact hm.imp_right fun h ↦ (mul_eq_one.1 h).1
   | succ n =>
     rw [isZero_singularHomology_zmod_succ_iff] at hm ⊢
+    have hmul (M : ModuleCat.{u} ℤ) (r s : ℤ) :
+        LinearMap.lsmul ℤ M (r * s) = LinearMap.lsmul ℤ M r ∘ₗ LinearMap.lsmul ℤ M s :=
+      LinearMap.ext fun x ↦ by
+        simp only [LinearMap.lsmul_apply, LinearMap.comp_apply]
+        exact M.isModule.mul_smul r s x
     have hsurj := hm.1
     have hinj := hm.2
-    rw [Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp] at hsurj
-    rw [mul_comm, Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp] at hinj
+    rw [Nat.cast_mul, hmul, LinearMap.coe_comp] at hsurj
+    rw [mul_comm, Nat.cast_mul, hmul, LinearMap.coe_comp] at hinj
     exact ⟨hsurj.of_comp, hinj.of_comp⟩
 
 /-- **Product criterion for mod-`m` vanishing**: for `a, b ≠ 0` and every degree `n`,
@@ -515,7 +615,12 @@ theorem isZero_singularHomology_zmod_mul_iff (X : TopCat.{u}) (a b : ℕ) [NeZer
       · exact Or.inr rfl
   | succ n =>
     rw [isZero_singularHomology_zmod_succ_iff] at ha hb ⊢
-    simp_rw [Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp]
+    have hmul (M : ModuleCat.{u} ℤ) (r s : ℤ) :
+        LinearMap.lsmul ℤ M (r * s) = LinearMap.lsmul ℤ M r ∘ₗ LinearMap.lsmul ℤ M s :=
+      LinearMap.ext fun x ↦ by
+        simp only [LinearMap.lsmul_apply, LinearMap.comp_apply]
+        exact M.isModule.mul_smul r s x
+    simp_rw [Nat.cast_mul, hmul, LinearMap.coe_comp]
     exact ⟨ha.1.comp hb.1, ha.2.comp hb.2⟩
 
 /-- **Prime-factor criterion for mod-`m` vanishing**: for `m ≠ 0` and every degree `n`,

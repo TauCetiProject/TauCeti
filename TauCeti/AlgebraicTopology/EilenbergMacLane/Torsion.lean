@@ -90,9 +90,12 @@ theorem IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_a
     (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {n : ℕ} [NeZero n] {X : Type} [TopologicalSpace X]
     {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
-  subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne k
-    (IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_forall_isUnit_addOrderOf k hA)
-    hX i
+  subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne k i
+    (fun hY q hq0 _ ↦ by
+      obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq0.ne'
+      exact IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_forall_isUnit_addOrderOf k
+        hA hY q)
+    hX
 
 namespace IsEilenbergMacLaneSpace
 

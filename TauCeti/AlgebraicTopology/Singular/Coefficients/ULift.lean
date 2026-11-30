@@ -70,12 +70,10 @@ def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (
         ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).obj
         (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
           (ModuleCat.of (ULift.{u} R) M)).obj X) :=
-  ((singularHomologyFunctor (ModuleCat.{w} R) n).mapIso
-      (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm).app X ≪≫
-    ((Functor.singularHomologyFunctorObjCompIso
-      (ModuleCat.restrictScalars.{w}
-        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
-        (ModuleCat.of (ULift.{u} R) M) n).app X).symm
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{w}
+      ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm n).app X
 
 /-- Explicit formula for the forward morphism of `TopCat.singularHomologyUliftModuleIso`. -/
 theorem singularHomologyUliftModuleIso_hom (R : Type v) [Ring R] (M : ModuleCat.{w} R)
@@ -87,7 +85,7 @@ theorem singularHomologyUliftModuleIso_hom (R : Type v) [Ring R] (M : ModuleCat.
           (ModuleCat.restrictScalars.{w}
             ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
             (ModuleCat.of (ULift.{u} R) M) n).inv.app X :=
-  (rfl)
+  Functor.singularHomologyFunctorIsoOfIso_hom_app _ _ n X
 
 /-- `TopCat.singularHomologyUliftModuleIso` is natural in the space `X`. -/
 @[reassoc]
@@ -99,10 +97,11 @@ theorem singularHomologyUliftModuleIso_hom_naturality (R : Type v) [Ring R] (M :
         (ModuleCat.restrictScalars.{w}
           ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
           (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
-            (ModuleCat.of (ULift.{u} R) M)).map f) := by
-  rw [singularHomologyUliftModuleIso_hom, singularHomologyUliftModuleIso_hom,
-    NatTrans.naturality_assoc]
-  exact congrArg _ ((Functor.singularHomologyFunctorObjCompIso _ _ n).inv.naturality f)
+            (ModuleCat.of (ULift.{u} R) M)).map f) :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{w}
+      ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm n).hom.naturality f
 
 /-- Naturality of the inverse of `TopCat.singularHomologyUliftModuleIso`. -/
 @[reassoc]
@@ -114,9 +113,11 @@ theorem singularHomologyUliftModuleIso_inv_naturality (R : Type v) [Ring R] (M :
           (ModuleCat.of (ULift.{u} R) M)).map f) ≫
       (Y.singularHomologyUliftModuleIso.{u} R M n).inv =
     (X.singularHomologyUliftModuleIso.{u} R M n).inv ≫
-      ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f := by
-  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
-  exact (singularHomologyUliftModuleIso_hom_naturality.{u} R M f n).symm
+      ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f :=
+  (Functor.singularHomologyFunctorIsoOfIso
+    (ModuleCat.restrictScalars.{w}
+      ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm n).inv.naturality f
 
 /-- `TopCat.singularHomologyUliftModuleIso` is natural in the coefficient module `M`, viewing a
 morphism `φ : M ⟶ N` over `R` as a morphism over `ULift.{u} R` by restriction of scalars along

@@ -48,8 +48,9 @@ mod-two vanishing theorem
   since the order of every element of `A` is a unit of `S⁻¹ℤ`
   (`Module.IsTorsion'.isUnit_addOrderOf`).
 
-When only the path component of `y` has vanishing `S⁻¹ℤ`-homology (with no assumption on the other
-path components of `Y`), the theorem also applies to `pathComponent y`
+When only the path component of `y` has vanishing `S⁻¹ℤ`-homology in degrees `2 ≤ q ≤ n + 2`
+(with no assumption on the other path components of `Y`), the theorem also applies to
+`pathComponent y`
 (`TauCeti.isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent`).
 
 ## Main results
@@ -61,8 +62,8 @@ path components of `Y`), the theorem also applies to `pathComponent y`
 * `TauCeti.isMulTorsion_homotopyGroup_of_isAddTorsion_singularHomology`: `π_{n + 2}(Y, y)` is a
   torsion group when `π₁(Y, y)` is trivial and `H_q(Y; ℤ)` is torsion for `2 ≤ q ≤ n + 2`.
 * `TauCeti.isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent`: if the
-  fundamental group of `Y` at `y` is trivial and the path component of `y` has the homology of a
-  point over `S⁻¹ℤ`, the higher homotopy groups of `Y` at `y` are `S`-torsion.
+  fundamental group of `Y` at `y` is trivial and the path component of `y` has vanishing
+  `S⁻¹ℤ`-homology in degrees `2 ≤ q ≤ n + 2`, then `π_{n + 2}(Y, y)` is `S`-torsion.
 
 ## References
 
@@ -100,10 +101,12 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology (k : Type) [Co
     (fun e ↦ e.isTorsion'_iff.1)
     (fun z j hZ hZk ↦ isTorsion'_homotopyGroup_of_subsingleton_lower_homotopyGroups
       S k z j hZ (hZk _ le_rfl le_rfl))
-    (fun hA _ _ _ _ _ hX ↦
-      IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf k
-        (hA.isUnit_addOrderOf fun s hs ↦ by simpa using IsLocalization.map_units k ⟨s, hs⟩) hX)
-    y n hY
+    y n
+    (fun hA _ _ _ _ _ hX q hq0 _ ↦ by
+      obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq0.ne'
+      exact IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf k
+        (hA.isUnit_addOrderOf fun s hs ↦ by simpa using IsLocalization.map_units k ⟨s, hs⟩) hX i)
+    hY
 
 /-- **Serre's theorem modulo `S`-torsion.** Let `S` be a submonoid of `ℤ`. If `π₁(Y, y)` is trivial
 and every class of `H_q(Y; ℤ)`, `2 ≤ q ≤ n + 2`, is killed by an element of `S`, then so is every
@@ -135,16 +138,15 @@ theorem isMulTorsion_homotopyGroup_of_isAddTorsion_singularHomology {Y : Type}
 
 /-- **Serre's theorem modulo `S`-torsion for a path component.** Let `S` be a submonoid of `ℤ` and
 `k` a localization of `ℤ` at `S`. If the fundamental group of `Y` at `y` is trivial and the path
-component of `y` has the `k`-homology of a point, then every homotopy group `πₙ₊₂(Y, y)` is
+component of `y` has vanishing `k`-homology in degrees `2 ≤ q ≤ n + 2`, then `πₙ₊₂(Y, y)` is
 `S`-torsion. -/
 theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent (k : Type)
     [CommRing k] [Algebra ℤ k] [IsLocalization S k] {Y : Type} [TopologicalSpace Y] (y : Y)
-    [Subsingleton (FundamentalGroup Y y)]
-    (hY : ∀ i, Subsingleton
-      (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
-    (n : ℕ) : Module.IsTorsion' (Additive (π_ (n + 2) Y y)) S :=
+    [Subsingleton (FundamentalGroup Y y)] (n : ℕ)
+    (hY : ∀ q, 2 ≤ q → q ≤ n + 2 →
+      Subsingleton (((singularChains k).obj (TopCat.of (pathComponent y))).homology q)) :
+    Module.IsTorsion' (Additive (π_ (n + 2) Y y)) S :=
   prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent k (fun e ↦ e.isTorsion'_iff.1)
-    y hY n fun h ↦ isTorsion'_homotopyGroup_of_subsingleton_singularHomology S k (n := n)
-      fun q hq _ ↦ h q hq
+    y n (n + 2) hY fun h ↦ isTorsion'_homotopyGroup_of_subsingleton_singularHomology S k (n := n) h
 
 end TauCeti

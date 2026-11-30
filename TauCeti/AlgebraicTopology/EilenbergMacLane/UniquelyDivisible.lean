@@ -20,8 +20,8 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.Based.Retraction
 # Eilenberg--Mac Lane spaces of uniquely divisible groups
 
 Let `m : ℤ`, let `A` be an abelian group on which multiplication by `m` is bijective, and let
-`n ≥ 1`, with `A`, the space, and the coefficient module `M` (or ring `k`) in one arbitrary
-universe `u`, and the scalar ring `R` in any universe. Then
+`n ≥ 1`, with `A` in an arbitrary universe `v`, the space `X` and the coefficient module `M` (or
+ring `k`) in an arbitrary universe `u`, and the scalar ring `R` in any universe. Then
 every Eilenberg--Mac Lane space `X` of type `K(A, n)` (with no hypothesis of CW type) satisfies:
 
 * multiplication by `m` is bijective on positive-degree integral singular homology `Hᵢ(X; ℤ)`
@@ -47,8 +47,8 @@ induction on `n` goes through the based path fibration `p : P → X`
 (`TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne`).
 Second, applying this at each prime divisor `p ∣ m` together with the prime-factor criterion
 (`TopCat.isZero_singularHomology_zmod_iff_forall_prime`) and the mod-`m` coefficient sequence yields
-bijectivity of multiplication by `m` on `Hᵢ(X; ℤ)`. Third, for any path-connected space with
-uniquely `m`-divisible positive integral homology,
+bijectivity of multiplication by `m` on `Hᵢ(X; ℤ)`. Third, for any space with uniquely
+`m`-divisible positive integral homology,
 `TauCeti.isZero_singularHomology_of_bijective_zsmul_int` shows that homology with coefficients in
 any `ℤ`-module annihilated by `m` vanishes in positive degrees, and restriction of scalars along
 `ℤ →+* R` transfers this to arbitrary `R`-modules.
@@ -86,7 +86,7 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
@@ -94,7 +94,7 @@ namespace IsEilenbergMacLaneSpace
 
 /-- Mod-`m` acyclicity of `K(A, d)` spaces for arbitrary `m : ℕ`, obtained from prime moduli via
 `TopCat.isZero_singularHomology_zmod_iff_forall_prime`. -/
-private theorem isZero_singularHomology_zmod_of_bijective_zsmul {m : ℕ} {A : Type u}
+private theorem isZero_singularHomology_zmod_of_bijective_zsmul {m : ℕ} {A : Type v}
     [AddCommGroup A] (hA : Function.Bijective fun a : A ↦ (m : ℤ) • a) {d : ℕ} [NeZero d]
     {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpace (Multiplicative A) d X x) (n : ℕ) :
@@ -119,19 +119,35 @@ private theorem isZero_singularHomology_zmod_of_bijective_zsmul {m : ℕ} {A : T
     have : Fact p.Prime := ⟨hp⟩
     have hAp : Function.Bijective fun a : A ↦ (p : ℤ) • a :=
       TauCeti.bijective_zsmul_of_dvd (Int.natCast_dvd_natCast.2 hpm) hA
+    let ψ := hX.nonempty_homotopyGroupMulEquiv.some
+    let : CommGroup (HomotopyGroup (Fin d) X x) :=
+      { (inferInstance : Group (HomotopyGroup (Fin d) X x)) with
+        mul_comm := fun a b ↦ ψ.injective (by simp [mul_comm]) }
+    -- Transport divisibility to `Additive (π_ d X x)` in the space's universe `u`.
+    let φ : Additive (HomotopyGroup (Fin d) X x) ≃+ A := MulEquiv.toAdditiveLeft ψ
+    have hAp' : Function.Bijective fun a : Additive (HomotopyGroup (Fin d) X x) ↦ (p : ℤ) • a :=
+      (φ.bijective_zsmul_iff (p : ℤ)).2 hAp
+    have hX' : IsEilenbergMacLaneSpace (Multiplicative (Additive (HomotopyGroup (Fin d) X x)))
+        d X x :=
+      (isEilenbergMacLaneSpace_homotopyGroup_iff.2
+        ⟨hX.pathConnectedSpace, fun _ _ hk ↦ hX.subsingleton_homotopyGroup hk⟩).of_mulEquiv
+        (MulEquiv.multiplicativeAdditive _).symm
     have : IsSemisimpleRing (ULift.{u} (ZMod p)) :=
       (ULift.ringEquiv : ULift.{u} (ZMod p) ≃+* ZMod p).symm.isSemisimpleRing
     exact ((TopCat.of X).isZero_singularHomology_zmod_iff_of_ringEquiv p
       (ULift.ringEquiv : ULift.{u} (ZMod p) ≃+* ZMod p) (n + 1)).2 <|
         ModuleCat.isZero_iff_subsingleton.2 <|
-          subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne (ULift.{u} (ZMod p))
-            (IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_bijective_zsmul
-              (ULift.{u} (ZMod p)) (m := p) (ULift.down_injective (by simp)) hAp) hX n
+          subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne (ULift.{u} (ZMod p)) n
+            (fun hY q hq0 _ ↦ by
+              obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq0.ne'
+              exact IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_bijective_zsmul
+                (ULift.{u} (ZMod p)) (m := p) (ULift.down_injective (by simp)) hAp' hY q)
+            hX'
 
 /-- **Unique `m`-divisibility of the integral homology of `K(A, d)`**: if multiplication by `m : ℤ`
 is a bijection of `A`, then for every `d ≥ 1` and `n ≥ 0`, multiplication by `m` is a bijection on
 the lifted integral singular homology `Hₙ₊₁(K(A, d); ULift.{u} ℤ)`. -/
-theorem bijective_zsmul_singularHomology_int_of_bijective_zsmul {m : ℤ} {A : Type u}
+theorem bijective_zsmul_singularHomology_int_of_bijective_zsmul {m : ℤ} {A : Type v}
     [AddCommGroup A] (hA : Function.Bijective fun a : A ↦ m • a) {d : ℕ} [NeZero d] {X : Type u}
     [TopologicalSpace X] {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) d X x)
     (n : ℕ) :
@@ -147,18 +163,21 @@ If multiplication by `m : ℤ` is a bijection of `A`, then for every `d ≥ 1`, 
 every `R`-module `M` annihilated by `m`, every `K(A, d)` space has vanishing positive-degree
 singular homology `Hₙ₊₁(X; M) = 0`. -/
 theorem isZero_singularHomology_of_bijective_zsmul {R : Type v} [Ring R] (M : ModuleCat.{u} R)
-    {m : ℤ} (hmM : ∀ a : M, m • a = 0) {A : Type u} [AddCommGroup A]
+    {m : ℤ} (hmM : ∀ a : M, m • a = 0) {A : Type w} [AddCommGroup A]
     (hA : Function.Bijective fun a : A ↦ m • a) {d : ℕ} [NeZero d] {X : Type u}
     [TopologicalSpace X] {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) d X x)
     (n : ℕ) :
     Limits.IsZero (((singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj M).obj
       (TopCat.of X)) := by
-  have := hX.pathConnectedSpace
   let F := ModuleCat.restrictScalars.{u} (algebraMap ℤ R)
   have hℤ : Limits.IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).obj
       (F.obj M)).obj (TopCat.of X)) :=
     TauCeti.isZero_singularHomology_of_bijective_zsmul_int
-      (bijective_zsmul_singularHomology_int_of_bijective_zsmul hA hX) (F.obj M) hmM n
+      (bijective_zsmul_singularHomology_int_of_bijective_zsmul hA hX n).surjective
+      (fun hn ↦ by
+        obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+        exact bijective_zsmul_singularHomology_int_of_bijective_zsmul hA hX n)
+      (F.obj M) hmM
   exact (F.isZero_singularHomologyFunctor_iff M (n + 1) _).1 hℤ
 
 /-- **Reduced acyclicity of `K(A, d)` spaces modulo `m`.** If multiplication by `m : ℤ` is a
@@ -166,7 +185,7 @@ bijection of `A`, then for every `d ≥ 1`, every ring `R`, and every `R`-module
 `m`, the reduced singular homology of every `K(A, d)` space `X` with coefficients in `M` vanishes
 in every degree, including degree zero. -/
 theorem isZero_reducedSingularHomology_of_bijective_zsmul {R : Type v} [Ring R]
-    (M : ModuleCat.{u} R) {m : ℤ} (hmM : ∀ a : M, m • a = 0) {A : Type u} [AddCommGroup A]
+    (M : ModuleCat.{u} R) {m : ℤ} (hmM : ∀ a : M, m • a = 0) {A : Type w} [AddCommGroup A]
     (hA : Function.Bijective fun a : A ↦ m • a) {d : ℕ} [NeZero d] {X : Type u}
     [TopologicalSpace X] {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) d X x)
     (n : ℕ) :
@@ -184,7 +203,7 @@ multiplication by the integer `m` is a bijection of the abelian group `A`, then 
 space, for every `n ≥ 1`, has no homology in positive degrees with coefficients in any ring `k` in
 which `m = 0` (including `ZMod m` for any `m : ℕ`). -/
 theorem subsingleton_singularHomology_of_bijective_zsmul (k : Type u) [Ring k] {m : ℤ}
-    (hmk : (m : k) = 0) {A : Type u} [AddCommGroup A] (hA : Function.Bijective fun a : A ↦ m • a)
+    (hmk : (m : k) = 0) {A : Type v} [AddCommGroup A] (hA : Function.Bijective fun a : A ↦ m • a)
     {n : ℕ} [NeZero n] {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
@@ -196,7 +215,7 @@ theorem subsingleton_singularHomology_of_bijective_zsmul (k : Type u) [Ring k] {
 `m`-th power is a bijection of a commutative group `G`, then every `K(G, n)` space has no positive
 degree homology with coefficients in any ring `k` in which `m = 0`. -/
 theorem subsingleton_singularHomology_of_bijective_zpow (k : Type u) [Ring k] {m : ℤ}
-    (hmk : (m : k) = 0) {G : Type u} [CommGroup G] (hG : Function.Bijective fun g : G ↦ g ^ m)
+    (hmk : (m : k) = 0) {G : Type v} [CommGroup G] (hG : Function.Bijective fun g : G ↦ g ^ m)
     {n : ℕ} [NeZero n] {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpace G n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
@@ -208,7 +227,7 @@ theorem subsingleton_singularHomology_of_bijective_zpow (k : Type u) [Ring k] {m
 and every `n ≥ 1`, every `K(A, n)` space has the mod-two homology of a point: `Hᵢ(X; k) = 0` for
 all `i > 0`, with coefficients in any ring `k` in which `2 = 0`, such as `𝔽₂`. -/
 theorem subsingleton_singularHomology_of_isUniquelyTwoDivisible (k : Type u) [Ring k]
-    (hk : (2 : k) = 0) {A : Type u} [AddCommGroup A] (hA : IsUniquelyTwoDivisible A) {n : ℕ}
+    (hk : (2 : k) = 0) {A : Type v} [AddCommGroup A] (hA : IsUniquelyTwoDivisible A) {n : ℕ}
     [NeZero n] {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
@@ -220,7 +239,7 @@ group `A` of odd order, such as `ℤ/3`, and every `n ≥ 1`, every `K(A, n)` sp
 homology of a point, with coefficients in any ring `k` in which `2 = 0`: `A` is uniquely
 two-divisible (`TauCeti.isUniquelyTwoDivisible_iff_odd_natCard`). -/
 theorem subsingleton_singularHomology_of_odd_natCard (k : Type u) [Ring k] (hk : (2 : k) = 0)
-    {A : Type u} [AddCommGroup A] [Finite A] (hA : Odd (Nat.card A)) {n : ℕ} [NeZero n]
+    {A : Type v} [AddCommGroup A] [Finite A] (hA : Odd (Nat.card A)) {n : ℕ} [NeZero n]
     {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=

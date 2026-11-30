@@ -44,8 +44,8 @@ multiplicatively `a ↦ a ^ 2` via
 `π_{n + 2}(Y, y) ⊗ 𝔽₂ = 0`.
 
 Since a path component has the homotopy groups of the ambient space in positive degrees, the theorem
-also applies to a single path component (`pathComponent y`) with no assumption on the other
-components
+also applies to a single path component (`pathComponent y`) with vanishing `k`-homology in
+`2 ≤ q ≤ n + 3` and no assumption on the other components
 (`TauCeti.bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent`, and for
 `m = 2`,
 `TauCeti.isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_pathComponent`).
@@ -89,8 +89,8 @@ connected, its `πₙ ≅ ℤ` is not uniquely two-divisible
   finite-range and reduced-homology mod-`m` vanishing theorems in any universe `u`.
 * `TauCeti.bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent`,
   `TauCeti.isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_pathComponent`:
-  mod-`m` and mod-two vanishing when only the path component of `y` has vanishing positive-degree
-  homology.
+  mod-`m` and mod-two vanishing when only the path component of `y` has vanishing `k`-homology in
+  the finite range `2 ≤ q ≤ n + 3`.
 * `TauCeti.not_isUniquelyTwoDivisible_homotopyGroup_sphere`: `π_{n+2}(S^{n+2}) ≅ ℤ` is not
   uniquely two-divisible, so the conclusion fails for spheres, which are not mod-two acyclic.
 * `TauCeti.nontrivial_homotopyGroup_of_mem_serreFibrations_sphere`: a Serre fibration over
@@ -114,13 +114,12 @@ universe u
 
 namespace TauCeti
 
-/-- **One-step mod-`m` acyclicity transfer along the Whitehead tower.** For a commutative ring
-`k ≃+* ZMod m` in the universe of `X`, if `X` is path-connected with trivial homotopy groups
-`πⱼ(X, x)` for `1 ≤ j < n + 2` and vanishing `H_{n + 2}(X; k)` and `H_{n + 3}(X; k)`, then
-vanishing of `H_i(X; k)` transfers to the `(n + 2)`-connected cover of the CW approximation of
-`(X, x)`. -/
+/-- **One-step mod-`m` acyclicity transfer along the Whitehead tower.** For a ring `k ≃+* ZMod m`
+in the universe of `X`, if `X` is path-connected with trivial homotopy groups `πⱼ(X, x)` for
+`1 ≤ j < n + 2` and vanishing `H_{n + 2}(X; k)` and `H_{n + 3}(X; k)`, then vanishing of `H_i(X; k)`
+transfers to the `(n + 2)`-connected cover of the CW approximation of `(X, x)`. -/
 theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv {k : Type u}
-    [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) (X : TopCat.{u}) [PathConnectedSpace X] (x : X)
+    [Ring k] {m : ℕ} (e : k ≃+* ZMod m) (X : TopCat.{u}) [PathConnectedSpace X] (x : X)
     (n : ℕ) (hX : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j X x))
     (hn : Subsingleton (((singularChains k).obj X).homology (n + 2)))
     (hn' : Subsingleton (((singularChains k).obj X).homology (n + 3)))
@@ -145,18 +144,20 @@ theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEqu
       (fun j hj1 hj2 ↦ hW j (by omega) hj2)
       (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 2) hn))
       (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 3) hn'))
-  exact subsingleton_singularHomology_nConnectedCover_of_fiber k W w n hW
-    (fun hY' ↦ IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
-      e.intCast_eq_zero_of_zmod hbij
-      (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
-    i (hWk i hi)
+  exact subsingleton_singularHomology_nConnectedCover_of_fiber k W w n hW i
+    (fun hY' q hq0 _ ↦ by
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq0.ne'
+      exact IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
+        e.intCast_eq_zero_of_zmod hbij
+        (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm) j)
+    (hWk i hi)
 
 /-- **Sharp finite-range mod-`m` vanishing theorem with ring coefficients.** Let `Y` be a space in
 any universe `u` with a base point `y` such that `π₁(Y, y)` is trivial, and let `k ≃+* ZMod m` be
 a ring in the universe of `Y`. If `H_q(Y; k) = 0` for all `2 ≤ q ≤ n + 3`, then multiplication by
 `m` is a bijection on `π_{n + 2}(Y, y)`. No Hausdorff, path-connectedness, CW, or finite-generation
 assumption is required on `Y`, and `m` need not be prime or nonzero. -/
-theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv {k : Type u} [CommRing k]
+theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv {k : Type u} [Ring k]
     {m : ℕ} (e : k ≃+* ZMod m) {Y : Type u} [TopologicalSpace Y] {y : Y} [Subsingleton (π_ 1 Y y)]
     {n : ℕ} (hY : ∀ q, 2 ≤ q → q ≤ n + 3 →
       IsZero (((singularChains k).obj (TopCat.of Y)).homology q)) :
@@ -169,10 +170,12 @@ theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv {k : 
         (fun l hl1 hl2 ↦ hZ l (by omega) hl2)
         (ModuleCat.isZero_iff_subsingleton.2 (hZk (j + 2) le_rfl (by omega)))
         (ModuleCat.isZero_iff_subsingleton.2 (hZk (j + 3) (by omega) le_rfl)))
-    (fun hA _ _ _ _ _ hX ↦
-      IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
-        e.intCast_eq_zero_of_zmod hA hX)
-    y n fun q hq1 hq2 ↦ ModuleCat.isZero_iff_subsingleton.1 (hY q hq1 hq2)
+    y n
+    (fun hA _ _ _ _ _ hX q hq0 _ ↦ by
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq0.ne'
+      exact IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
+        e.intCast_eq_zero_of_zmod hA hX j)
+    fun q hq1 hq2 ↦ ModuleCat.isZero_iff_subsingleton.1 (hY q hq1 hq2)
 
 /-- **Sharp finite-range mod-`m` vanishing theorem.** Let `Y` be a space in any universe `u` with a
 base point `y` such that `π₁(Y, y)` is trivial, and let `m, n : ℕ`. If `H_q(Y; ℤ/m) = 0` (with
@@ -212,7 +215,7 @@ and the reduced singular homology of `Y` with coefficients in a ring `k ≃+* ZM
 of `Y` vanishes in every degree, then multiplication by `m` is a bijection on every higher homotopy
 group `π_{n + 2}(Y, y)`. -/
 theorem bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_ringEquiv {k : Type u}
-    [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) {Y : Type u} [TopologicalSpace Y] {y : Y}
+    [Ring k] {m : ℕ} (e : k ≃+* ZMod m) {Y : Type u} [TopologicalSpace Y] {y : Y}
     [Subsingleton (π_ 1 Y y)]
     (hY : ∀ q, IsZero ((reducedSingularHomologyFunctor (ModuleCat.of k k) q).obj (TopCat.of Y)))
     (n : ℕ) : Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
@@ -249,31 +252,30 @@ theorem bijective_pow_homotopyGroup_of_isZero_reducedSingularHomology_zmod {Y : 
       (ModuleCat.of ℤ (ULift.{u} (ZMod m))) (TopCat.of Y) (by omega)).2 (hY q)
 
 /-- **Mod-`m` vanishing for a path component.** If `π₁(Y, y)` is trivial and the path component of
-`y` has vanishing positive-degree homology with coefficients in a ring `k ≃+* ZMod m` in the
-universe of `Y`, then multiplication by `m` is a bijection on every higher homotopy group
-`π_{n + 2}(Y, y)`. -/
+`y` has vanishing homology in degrees `2 ≤ q ≤ n + 3` with coefficients in a ring `k ≃+* ZMod m`
+in the universe of `Y`, then multiplication by `m` is a bijection on `π_{n + 2}(Y, y)`. -/
 theorem bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent
-    {k : Type u} [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) {Y : Type u} [TopologicalSpace Y]
-    (y : Y) [Subsingleton (π_ 1 Y y)]
-    (hY : ∀ i, Subsingleton
-      (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
-    (n : ℕ) : Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
+    {k : Type u} [Ring k] {m : ℕ} (e : k ≃+* ZMod m) {Y : Type u} [TopologicalSpace Y]
+    (y : Y) [Subsingleton (π_ 1 Y y)] (n : ℕ)
+    (hY : ∀ q, 2 ≤ q → q ≤ n + 3 →
+      Subsingleton (((singularChains k).obj (TopCat.of (pathComponent y))).homology q)) :
+    Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
   prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent k
-    (fun hE h ↦ (hE.bijective_zsmul_iff (m : ℤ)).1 h) y hY n fun h ↦
+    (fun hE h ↦ (hE.bijective_zsmul_iff (m : ℤ)).1 h) y n (n + 3) hY fun h ↦
       bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv e
-        fun q hq _ ↦ ModuleCat.isZero_iff_subsingleton.2 (h q hq)
+        fun q hq1 hq2 ↦ ModuleCat.isZero_iff_subsingleton.2 (h q hq1 hq2)
 
 /-- **Mod-two vanishing for a path component.** If `π₁(Y, y)` is trivial and the path component of
-`y` has the mod-two homology of a point, with coefficients in a ring `k ≃+* ZMod 2` in the
-universe of `Y`, then every higher homotopy group `π_{n + 2}(Y, y)` is uniquely two-divisible. -/
+`y` has vanishing mod-two homology in degrees `2 ≤ q ≤ n + 3`, with coefficients in a ring
+`k ≃+* ZMod 2` in the universe of `Y`, then `π_{n + 2}(Y, y)` is uniquely two-divisible. -/
 theorem isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_pathComponent
-    {k : Type u} [CommRing k] (e : k ≃+* ZMod 2) {Y : Type u} [TopologicalSpace Y] (y : Y)
-    [Subsingleton (π_ 1 Y y)]
-    (hY : ∀ i, Subsingleton
-      (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
-    (n : ℕ) : IsUniquelyTwoDivisible (Additive (π_ (n + 2) Y y)) :=
+    {k : Type u} [Ring k] (e : k ≃+* ZMod 2) {Y : Type u} [TopologicalSpace Y] (y : Y)
+    [Subsingleton (π_ 1 Y y)] (n : ℕ)
+    (hY : ∀ q, 2 ≤ q → q ≤ n + 3 →
+      Subsingleton (((singularChains k).obj (TopCat.of (pathComponent y))).homology q)) :
+    IsUniquelyTwoDivisible (Additive (π_ (n + 2) Y y)) :=
   (isUniquelyTwoDivisible_iff _).2
-    (bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent e y hY n)
+    (bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent e y n hY)
 
 /-! ### Spheres -/
 

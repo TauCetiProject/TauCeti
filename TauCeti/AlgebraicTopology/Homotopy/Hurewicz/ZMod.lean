@@ -90,10 +90,10 @@ theorem bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_is
 
 /-- **First nonzero homotopy group modulo `m` with ring coefficients.** For a pointed space `(X, x)`
 in any universe `u` whose positive homotopy groups `π_j(X, x)` vanish for `1 ≤ j < n + 2` and any
-commutative ring `k ≃+* ZMod m` in the universe of `X`, vanishing of `H_{n + 2}(X; k)` and
-`H_{n + 3}(X; k)` makes multiplication by `m` bijective on `π_{n + 2}(X, x)`. -/
+ring `k ≃+* ZMod m` in the universe of `X`, vanishing of `H_{n + 2}(X; k)` and `H_{n + 3}(X; k)`
+makes multiplication by `m` bijective on `π_{n + 2}(X, x)`. -/
 theorem bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_isZero_ringEquiv
-    {k : Type u} [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) {X : Type u} [TopologicalSpace X]
+    {k : Type u} [Ring k] {m : ℕ} (e : k ≃+* ZMod m) {X : Type u} [TopologicalSpace X]
     {x : X} {n : ℕ}
     (hX : ∀ j, 1 ≤ j → j < n + 2 → Subsingleton (π_ j X x))
     (hn : IsZero (((singularChains k).obj (TopCat.of X)).homology (n + 2)))
