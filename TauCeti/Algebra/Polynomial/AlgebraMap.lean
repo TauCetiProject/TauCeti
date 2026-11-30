@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Group.Irreducible.Lemmas
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.SpectralIdempotent
 
 /-!
@@ -37,6 +39,12 @@ A monic polynomial of positive degree dividing every polynomial that vanishes at
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), and evaluating
 `1 - C c * P` at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)`
 (`Polynomial.one_sub_aeval_one_sub_C_mul`).
+
+If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
+shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`). If `(A * B)(x) = 0` and
+`u * A + v * B = 1`, then `(v * B)(x)` is idempotent
+(`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
+projection onto the kernel of `A(x)` along the kernel of `B(x)`.
 
 Evaluation at `a : R` yields scalar towers `R → R[X] → C`
 (`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
@@ -168,5 +176,27 @@ theorem isScalarTower_evalRingHom_right (R C : Type*) [CommSemiring R] [Semiring
   letI := Algebra.compHom R (evalRingHom a)
   letI := Algebra.compHom C (evalRingHom a)
   IsScalarTower.of_algebraMap_eq fun p ↦ by simp [Algebra.compHom_algebraMap_apply]
+
+section Bezout
+
+variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S] {x : S}
+
+/-- If `q(x) = 0` and `q` is coprime to `p`, then `p(x)` is a unit. -/
+theorem isUnit_aeval_of_isCoprime {p q : R[X]} (hq : aeval x q = 0) (h : IsCoprime q p) :
+    IsUnit (aeval x p) := by
+  obtain ⟨a, b, hab⟩ := h
+  have h1 : aeval x b * aeval x p = 1 := by simpa [hq] using congrArg (aeval x) hab
+  have h2 : aeval x p * aeval x b = 1 := by rw [← map_mul, mul_comm, map_mul, h1]
+  exact isUnit_iff_exists.2 ⟨_, h2, h1⟩
+
+/-- If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent. -/
+theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A + v * B = 1)
+    (hx : aeval x (A * B) = 0) : IsIdempotentElem (aeval x (v * B)) := by
+  have hvBuA : v * B * (u * A) = u * v * (A * B) := by ring
+  refine (IsIdempotentElem.of_mul_add (b := aeval x (u * A)) ?_ ?_).1
+  · rw [← map_mul, hvBuA, map_mul, hx, mul_zero]
+  · rw [← map_add, add_comm, huv, map_one]
+
+end Bezout
 
 end Polynomial

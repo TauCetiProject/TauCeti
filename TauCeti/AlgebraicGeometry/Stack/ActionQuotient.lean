@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.AlgebraicGeometry.Stack.Stackification
-public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient
+public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Basic
 
 /-!
 # The fppf quotient stack of an action
