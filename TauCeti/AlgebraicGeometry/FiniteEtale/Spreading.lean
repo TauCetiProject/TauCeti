@@ -109,12 +109,8 @@ theorem exists_pullback_localizationAwaySpecCone_iso
   let : Algebra (F.obj s) S := ((M.localizationAwayRingCocone S).ι.app s).hom.toAlgebra
   let : Algebra (M.localizationAwayDiagram.obj s) S := ‹Algebra (F.obj s) S›
   refine ⟨Opposite.op s, (spec (F.obj s)).obj (Opposite.op (CommAlgCat.FiniteEtale.of _ B₀)),
-    ⟨?_ ≪≫ eB⟩⟩
-  apply ObjectProperty.isoMk
-  -- `Over.pullback` bundles `pullback.snd` and `algSpec` bundles `Spec.algebraMap`, so the objects
-  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `essSurj_pullback_of_essSurj_baseChange`.
-  rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
-  exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv (F.obj s) B₀ S B.unop.obj e.symm
+    ⟨(specCompPullbackIso (F.obj s) S).app _ ≪≫
+      (spec (.of S)).mapIso (CommAlgCat.FiniteEtale.isoMk e).op ≪≫ eB⟩⟩
 
 end Localization
 
