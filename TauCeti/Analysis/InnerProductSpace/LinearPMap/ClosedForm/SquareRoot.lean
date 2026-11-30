@@ -93,10 +93,6 @@ private theorem re_inner_nonneg_of_coercive (x : (closedFormOperator j hj hdense
   re_inner_closedFormOperator_nonneg j hj hdense q
     (re_apply_self_nonneg_of_coercive q hc.le hcoercive) x
 
-/-- The operator of a coercive form is injective. -/
-private theorem ker_eq_bot_of_coercive : (closedFormOperator j hj hdense q).ker = ⊥ :=
-  ker_closedFormOperator_eq_bot_of_coercive j hj hdense q hc hcoercive
-
 variable [CompleteSpace V] [CompleteSpace H]
   (hA : IsSelfAdjoint (closedFormOperator j hj hdense q))
   (h : (closedFormOperator j hj hdense q).HasCompactResolvent)
@@ -121,7 +117,7 @@ private theorem negPow_half_negPow_half_apply (f : H) :
           (closedFormOperator j hj hdense q ⟨_, hmem⟩) := by rw [hAx]
     _ = j (formSolutionMap (shiftedForm j q 0) hunit j f) := by
         rw [(closedFormOperator j hj hdense q).greenOperator_apply_apply_of_ker_eq_bot hA h
-          (ker_eq_bot_of_coercive hc hcoercive)]
+          (ker_closedFormOperator_eq_bot_of_coercive _ _ _ _ hc hcoercive)]
         exact formSolutionOperator_apply _ _ _ _
 
 /-- The square root `A^{-1/2}` of the inverse represents the form on the range of the solution
@@ -184,7 +180,8 @@ theorem domain_posPow_half_closedFormOperator :
   -- The range of `F` contains that of `A^{-1/2}`, which is the dense domain of `A^{1/2}`.
   have hdenseF : Dense (Set.range F) := by
     refine ((isSelfAdjoint_posPow (hA := hA) (h := h) (re_inner_nonneg_of_coercive hc hcoercive)
-      (ker_eq_bot_of_coercive hc hcoercive) (1 / 2)).dense_domain).mono ?_
+      (ker_closedFormOperator_eq_bot_of_coercive _ _ _ _ hc hcoercive)
+      (1 / 2)).dense_domain).mono ?_
     intro x hx
     rw [SetLike.mem_coe, posPow_domain] at hx
     obtain ⟨g, rfl⟩ := hx
@@ -224,7 +221,7 @@ theorem inner_posPow_half_closedFormOperator (u v : V)
   have hB (w : V) (hw) :
       (closedFormOperator j hj hdense q).posPow hA h (1 / 2) ⟨j w, hw⟩ = F w :=
     (posPow_apply_eq_iff (re_inner_nonneg_of_coercive hc hcoercive)
-      (ker_eq_bot_of_coercive hc hcoercive) _ _ _).2 (hKF w).symm
+      (ker_closedFormOperator_eq_bot_of_coercive _ _ _ _ hc hcoercive) _ _ _).2 (hKF w).symm
   rw [hB u hu, hB v hv, hF]
 
 end ContinuousLinearMap

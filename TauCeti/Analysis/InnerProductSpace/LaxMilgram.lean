@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
@@ -676,11 +677,9 @@ theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L
     (eq_formSolutionMap B hB j fun v => by
       rw [Function.comp_apply, apply_continuousLinearEquivOfBilin_symm,
         ContinuousLinearMap.adjoint_inner_left]).symm
-  have hadj : DenseRange j.adjoint := by
-    rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
-      Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-      ContinuousLinearMap.orthogonal_range, ContinuousLinearMap.adjoint_adjoint]
-    exact LinearMap.ker_eq_bot.2 hj
+  have hadj : DenseRange j.adjoint :=
+    ContinuousLinearMap.adjoint_injective_iff_denseRange.1 <| by
+      rwa [ContinuousLinearMap.adjoint_adjoint]
   rw [hMap]
   exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
 
