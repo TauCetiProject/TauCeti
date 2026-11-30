@@ -82,13 +82,8 @@ private def toLipschitzL (hconv : Convex ℝ (Ω : Set E)) :
     CkHolderSpaceOn 1 α Ω F →L[ℝ] HolderSpace 1 Ω F :=
   LinearMap.mkContinuous
     { toFun := toLipschitz hconv
-      map_add' f g := HolderSpace.ext fun x ↦ by
-        rw [HolderSpace.add_apply, toLipschitz_apply, toLipschitz_apply, toLipschitz_apply,
-          coe_add, Pi.add_apply]
-      map_smul' c f := HolderSpace.ext fun x ↦ by
-        rw [RingHom.id_apply, HolderSpace.smul_apply, toLipschitz_apply, toLipschitz_apply,
-          coe_smul, Pi.smul_apply] } 2 fun f ↦ by
-    rw [LinearMap.coe_mk, AddHom.coe_mk]
+      map_add' f g := HolderSpace.ext fun x ↦ by simp [toLipschitz_apply]
+      map_smul' c f := HolderSpace.ext fun x ↦ by simp [toLipschitz_apply] } 2 fun f ↦ by
     have hK : HolderWith ‖f‖₊ 1 (toLipschitz hconv f) := fun x y ↦ by
       rw [toLipschitz_apply, toLipschitz_apply]
       simpa using holderWith_one.2 (lipschitzWith_toBoundedContinuousFunction hconv f) x y
@@ -102,8 +97,7 @@ private def toLipschitzL (hconv : Convex ℝ (Ω : Set E)) :
 /-- The inclusion `toLipschitzL` does not change values. -/
 private theorem toLipschitzL_apply (hconv : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn 1 α Ω F)
     (x : Ω) : toLipschitzL hconv f x = f x := by
-  rw [toLipschitzL, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    toLipschitz_apply]
+  simp [toLipschitzL, toLipschitz_apply]
 
 /-- **Compactness of `C^{1,α}(Ω) → C^{0,α}(Ω)`.** On a totally bounded convex open set `Ω`, with
 values in a proper space and for `α < 1`, the inclusion `C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` is a compact
@@ -118,11 +112,7 @@ theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (
   have h : inclusionSuccL (k := 0) (F := F) hconv hα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
         HolderSpace.inclusionL (X := Ω) (Y := F) (show α ≤ 1 from hα.le) ∘L toLipschitzL hconv) :=
-    ContinuousLinearMap.ext fun f ↦ ext fun x ↦ by
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-        LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-        zeroEquivHolderSpace_symm_apply, HolderSpace.inclusionL_apply, toLipschitzL_apply,
-        inclusionSuccL_apply]
+    ContinuousLinearMap.ext fun f ↦ ext fun x ↦ by simp [toLipschitzL_apply]
   rw [h, ContinuousLinearMap.coe_comp]
   exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hα).comp_clm
     (toLipschitzL hconv)).clm_comp _
