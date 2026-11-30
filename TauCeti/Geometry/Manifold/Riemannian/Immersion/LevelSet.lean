@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+public import Mathlib.Analysis.Normed.Module.Normalize
 
 /-!
 # The second fundamental form of an immersion into a level set
@@ -35,14 +36,14 @@ is such a field, and for the Levi-Civita connection `⟪∇_u grad ρ, w⟫` is 
 
 (`TauCeti.immersionSecondFundamentalFormAt_eq_smul_mgradient`), and the shape operator of the
 unit normal `ν = grad ρ / |grad ρ|` satisfies `⟪S_ν v, w⟫ = -Hess ρ(df v, df w) / |grad ρ|`
-(`TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`).
+(`TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`). The last formula holds in any
+codimension, and both of its sides vanish where `grad ρ = 0`.
 
 For a regular sublevel `D = {ρ ≤ a}` the inclusion carries the inward unit normal to
 `-grad ρ / |grad ρ|` (`TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel`) and the boundary
 second fundamental form is `II = Hess ρ / |grad ρ|` on the boundary tangent space
 (`TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply`). So for an immersion with
-values in the level set `{ρ = a}` these formulas read `B = II ν_in` and `⟪S_{ν_in} v, w⟫ = II`,
-the comparison of RiemannianManifoldsWithConvexBoundary §3.6.
+values in the level set `{ρ = a}` these formulas read `B = II ν_in` and `⟪S_{ν_in} v, w⟫ = II`.
 
 ## Main results
 
@@ -52,8 +53,8 @@ the comparison of RiemannianManifoldsWithConvexBoundary §3.6.
   set.
 * `TauCeti.immersionSecondFundamentalFormAt_eq_smul_mgradient`: the second fundamental form of a
   hypersurface in a level set.
-* `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: its shape operator for the unit
-  normal `grad ρ / |grad ρ|`.
+* `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: the shape operator of an
+  immersion into a level set in the direction `grad ρ / |grad ρ|`, in any codimension.
 
 ## References
 
@@ -93,14 +94,8 @@ theorem inner_immersionSecondFundamentalFormAt_eq_neg_inner
     ⟪immersionSecondFundamentalFormAt cov f x v w, Y (f x)⟫_ℝ =
       -⟪cov Y (f x) (mfderiv I J f x v), mfderiv I J f x w⟫_ℝ := by
   have hf1 : MDifferentiableAt I J f x := hf.mdifferentiableAt (by norm_num)
-  have hg := mdifferentiableAt_sectionCoord (F := F) id Y hY
+  have hν := mdifferentiableAt_sectionCoord (F := F) f (fun y ↦ Y (f y)) (hY.comp x hf1)
     (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
-  have hν : MDifferentiableAt I 𝓘(ℝ, F)
-      (sectionCoord ℝ (F := F) f (fun y ↦ Y (f y)) (f x)) x := by
-    have h := sectionCoord_comp (𝕜 := ℝ) (F := F) (γ := id) (W := Y) f (f x)
-    rw [Function.id_comp] at h
-    rw [h]
-    exact hg.comp x hf1
   have h := inner_alongMap_mfderiv_of_eventually_mem hcov hf hν hYn v w
   rw [alongMap_pullback cov f hf1 hY, ContinuousLinearMap.comp_apply] at h
   linarith
@@ -108,8 +103,8 @@ theorem inner_immersionSecondFundamentalFormAt_eq_neg_inner
 omit [FiniteDimensional ℝ E] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
 /-- The gradient of a function `ρ` which is constant along `f` near `x` is normal to `f` near
 `x`. -/
-theorem eventually_mgradient_mem_orthogonalNormalSpace (hf : ContMDiffAt I J 2 f x)
-    {ρ : N → ℝ} (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (f x))
+theorem eventually_mgradient_mem_orthogonalNormalSpace (hf : ContMDiffAt I J 1 f x)
+    {ρ : N → ℝ} (hρ : ContMDiffAt J 𝓘(ℝ) 1 ρ (f x))
     (hlevel : ∀ᶠ y in 𝓝 x, ρ (f y) = ρ (f x)) :
     ∀ᶠ y in 𝓝 x, mgradient J ρ (f y) ∈ orthogonalNormalSpace I J f y := by
   have hf' := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf
@@ -137,7 +132,8 @@ theorem inner_immersionSecondFundamentalFormAt_mgradient (hf : ContMDiffAt I J 2
       -hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
   rw [inner_immersionSecondFundamentalFormAt_eq_neg_inner
       (isMetricCompatible_leviCivitaConnection J (M := N)) hf (mdifferentiableAt_mgradient hρ)
-      (eventually_mgradient_mem_orthogonalNormalSpace hf hρ hlevel) v w,
+      (eventually_mgradient_mem_orthogonalNormalSpace (hf.of_le (by norm_num))
+        (hρ.of_le (by norm_num)) hlevel) v w,
     J.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- **The second fundamental form of a hypersurface in a level set.** If the normal space of `f`
@@ -152,34 +148,24 @@ theorem immersionSecondFundamentalFormAt_eq_smul_mgradient (hf : ContMDiffAt I J
       -(hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) /
           ‖mgradient J ρ (f x)‖ ^ 2) • mgradient J ρ (f x) := by
   have hmem : mgradient J ρ (f x) ∈ orthogonalNormalSpace I J f x :=
-    (eventually_mgradient_mem_orthogonalNormalSpace hf hρ hlevel).self_of_nhds
-  have hne' : (⟨_, hmem⟩ : orthogonalNormalSpace I J f x) ≠ 0 := fun h0 ↦
-    hne (congrArg Subtype.val h0)
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne').1 hline
-    ⟨_, immersionSecondFundamentalFormAt_mem (cov := leviCivitaConnection J N) v w⟩
-  have hc' : c • mgradient J ρ (f x) =
-      immersionSecondFundamentalFormAt (leviCivitaConnection J N) f x v w :=
-    congrArg Subtype.val hc
-  have hpair := inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w
-  rw [← hc', inner_smul_left, real_inner_self_eq_norm_sq] at hpair
-  have hpos : ‖mgradient J ρ (f x)‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hne)
-  simp only [conj_trivial] at hpair
-  rw [← hc']
-  congr 1
-  rw [← neg_div, eq_div_iff hpos, hpair]
+    (eventually_mgradient_mem_orthogonalNormalSpace (hf.of_le (by norm_num))
+      (hρ.of_le (by norm_num)) hlevel).self_of_nhds
+  rw [immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul hline hmem hne v w,
+    inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w, neg_div]
 
-/-- **The shape operator of a hypersurface in a level set.** Under the hypotheses of
-`immersionSecondFundamentalFormAt_eq_smul_mgradient`, the shape operator of the unit normal
-`ν = grad ρ / |grad ρ|` satisfies `⟪S_ν v, w⟫ = -Hess ρ(df v, df w) / |grad ρ|`. -/
+/-- **The shape operator of an immersion into a level set.** If `f` is `C²` at `x` and takes
+values in a level set of a `C²` function `ρ` near `x`, then in the direction
+`ν = grad ρ / |grad ρ|` the shape operator satisfies `⟪S_ν v, w⟫ = -Hess ρ(df v, df w) / |grad ρ|`.
+This holds in any codimension; where `grad ρ = 0` both sides vanish. -/
 theorem inner_immersionShapeOperatorAt_normalize_mgradient
     [RiemannianBundle (fun y : M ↦ TangentSpace I y)] (hf : ContMDiffAt I J 2 f x)
     {ρ : N → ℝ} (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (f x))
     (hlevel : ∀ᶠ y in 𝓝 x, ρ (f y) = ρ (f x)) (v w : TangentSpace I x) :
     ⟪immersionShapeOperatorAt (leviCivitaConnection J N) f x
-        (‖mgradient J ρ (f x)‖⁻¹ • mgradient J ρ (f x)) v, w⟫_ℝ =
+        (NormedSpace.normalize (mgradient J ρ (f x))) v, w⟫_ℝ =
       -hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) /
         ‖mgradient J ρ (f x)‖ := by
-  rw [inner_immersionShapeOperatorAt, inner_smul_right,
+  rw [inner_immersionShapeOperatorAt, NormedSpace.normalize, inner_smul_right,
     inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w]
   ring
 
