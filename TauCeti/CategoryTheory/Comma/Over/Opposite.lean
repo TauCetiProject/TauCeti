@@ -38,6 +38,11 @@ def underEquivOpOverOp (i : I) : Under i ≌ (Over (op i))ᵒᵖ :=
 lemma underEquivOpOverOp_functor_obj_unop_hom (i : I) (a : Under i) :
     (((underEquivOpOverOp i).functor.obj a).unop).hom = a.hom.op := rfl
 
+/-- The corresponding over-object has the opposite of the target as its left object. -/
+@[simp]
+lemma underEquivOpOverOp_functor_obj_unop_left (i : I) (a : Under i) :
+    (((underEquivOpOverOp i).functor.obj a).unop).left = op a.right := rfl
+
 /-- The corresponding map of over-objects reverses the right component. -/
 @[simp]
 lemma underEquivOpOverOp_functor_map_unop_left (i : I) {a b : Under i} (f : a ⟶ b) :
@@ -47,6 +52,11 @@ lemma underEquivOpOverOp_functor_map_unop_left (i : I) {a b : Under i} (f : a �
 @[simp]
 lemma underEquivOpOverOp_inverse_obj_hom (i : I) (a : (Over (op i))ᵒᵖ) :
     ((underEquivOpOverOp i).inverse.obj a).hom = a.unop.hom.unop := rfl
+
+/-- The corresponding under-object has the unopposed left object as its right object. -/
+@[simp]
+lemma underEquivOpOverOp_inverse_obj_right (i : I) (a : (Over (op i))ᵒᵖ) :
+    ((underEquivOpOverOp i).inverse.obj a).right = a.unop.left.unop := rfl
 
 /-- The corresponding map of under-objects reverses the left component. -/
 @[simp]
@@ -60,6 +70,7 @@ namespace CategoryTheory.Functor
 open Opposite
 
 /-- An opposite-valued functor reverses the compatibility of a morphism under an object. -/
+@[reassoc (attr := simp)]
 lemma map_under_w_unop {I C : Type*} [Category* I] [Category* C] (D : I ⥤ Cᵒᵖ)
     {i : I} {a b : Under i} (f : a ⟶ b) :
     (D.map f.right).unop ≫ (D.map a.hom).unop = (D.map b.hom).unop :=

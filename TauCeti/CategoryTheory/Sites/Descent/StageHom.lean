@@ -556,8 +556,9 @@ def sourceRowHomDiagramObjIso (V : F.obj (.mk (D.obj i))) (a : Under i) :
 theorem sourceRowHomDiagramObjIso_hom_app_apply (V : F.obj (.mk (D.obj i))) (a : Under i)
     (W : F.obj (.mk (D.obj i))) (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
     dsimp% only [Functor.comp_obj, Functor.flip_obj_obj, Functor.op_obj, Over.post_obj,
-      Functor.leftOp_obj, op_unop, TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
-      yoneda_obj_obj]
+      Functor.leftOp_obj, Functor.leftOp_map, op_unop, Quiver.Hom.unop_op,
+      TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
+      TauCeti.underEquivOpOverOp_functor_obj_unop_left, yoneda_obj_obj]
       (((F.sourceRowHomDiagramObjIso D V a).hom.app W) g = g) :=
   (rfl)
 
@@ -566,8 +567,9 @@ theorem sourceRowHomDiagramObjIso_hom_app_apply (V : F.obj (.mk (D.obj i))) (a :
 theorem sourceRowHomDiagramObjIso_inv_app_apply (V : F.obj (.mk (D.obj i))) (a : Under i)
     (W : F.obj (.mk (D.obj i))) (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
     dsimp% only [Functor.comp_obj, Functor.flip_obj_obj, Functor.op_obj, Over.post_obj,
-      Functor.leftOp_obj, op_unop, TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
-      yoneda_obj_obj]
+      Functor.leftOp_obj, Functor.leftOp_map, op_unop, Quiver.Hom.unop_op,
+      TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
+      TauCeti.underEquivOpOverOp_functor_obj_unop_left, yoneda_obj_obj]
       (((F.sourceRowHomDiagramObjIso D V a).inv.app W) g = g) :=
   (rfl)
 
@@ -621,7 +623,7 @@ def isColimitSourceRowWeightedHomCocone
 /-- The source-row weighted Hom cocone sends the generator of a stage morphism to the
 generator of its pullback along the cocone leg. -/
 @[reassoc]
-theorem ι_sourceRowWeightedHomCocone (a : Under i)
+theorem ι_sourceRowWeightedHomCocone_ι_app (a : Under i)
     (x : ((F.sourceRowHomDiagram D V).obj a).Elementsᵒᵖ) :
     colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj a)).op ⋙ P) x ≫
       (F.sourceRowWeightedHomCocone D V c P).ι.app a =
