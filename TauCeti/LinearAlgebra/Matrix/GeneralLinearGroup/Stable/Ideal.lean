@@ -244,6 +244,7 @@ theorem relativeElementarySubgroup_eq_map_normalClosure :
     relativeElementarySubgroup I =
       (Subgroup.normalClosure ((elementarySubgroup R).subtype ⁻¹'
         {g | ∃ p, ∃ a ∈ I, stableTransvection p a = g})).map (elementarySubgroup R).subtype := by
+  -- By definition, `relativeElementarySubgroup` is the closure of the conjugates of its generators.
   refine le_antisymm ((Subgroup.closure_le _).2 fun x hx ↦ ?_)
     (Subgroup.map_le_iff_le_comap.2 (Subgroup.normalClosure_le_normal
       fun _ hx ↦ Subgroup.subset_normalClosure hx))
@@ -324,11 +325,11 @@ theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : G
   -- Compare Whitehead's factorization of `u ⊕ u⁻¹` with that of `1 ⊕ 1⁻¹ = 1`.
   have h1 := fromBlocksGL_inv_eq_upperBlockGL_mul (1 : GL (Fin n) R)
   rw [inv_one, Units.val_one, ← Prod.one_eq_mk, map_one] at h1
-  have hq : q (fromBlocksGL (u, u⁻¹)) = 1 := by
+  have hq1 : q (fromBlocksGL (u, u⁻¹)) = 1 := by
     rw [fromBlocksGL_inv_eq_upperBlockGL_mul]
     simp only [map_mul, hU hu, hL hneg]
     simp only [← map_mul, ← h1, map_one]
-  exact (QuotientGroup.eq_one_iff _).1 hq
+  exact (QuotientGroup.eq_one_iff _).1 hq1
 
 /-- **Relative Whitehead lemma.** The commutator of an element of `GL_∞(R, I)` with any element of
 `GL_∞(R)` lies in `E_∞(R, I)`. -/
@@ -464,8 +465,8 @@ theorem toAlgebraicK1_mk (g : congruenceSubgroup I) :
 /-- The class of `g ∈ GL_∞(R, I)` dies in `K₁(R)` exactly when `g` is stably elementary. -/
 theorem toAlgebraicK1_mk_eq_one_iff {g : congruenceSubgroup I} :
     toAlgebraicK1 I (mk I g) = 1 ↔
-      (g : StableGeneralLinearGroup R) ∈ StableGeneralLinearGroup.elementarySubgroup R :=
-  AlgebraicK1.of_eq_one_iff
+      (g : StableGeneralLinearGroup R) ∈ StableGeneralLinearGroup.elementarySubgroup R := by
+  rw [toAlgebraicK1_mk, AlgebraicK1.of_eq_one_iff]
 
 /-- **Exactness of `K₁(R, I) → K₁(R) → K₁(S)` at `K₁(R)`** for a surjective ring homomorphism
 `f` with kernel `I`: a class of `K₁(R)` dies in `K₁(S)` exactly when it comes from `K₁(R, I)`. -/
