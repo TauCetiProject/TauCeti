@@ -43,12 +43,32 @@ abbrev Represents {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ}
     (w : SobolevSection A μ r n) (s : ∀ x, V x) : Prop :=
   ∀ i, A.sectionChartData.chartValueL μ r n i w =ᵐ[μ.restrict (A.image i)] A.coord i s
 
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- Representatives of two Sobolev sections add to a representative of their sum. -/
+theorem Represents.add {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ} {w w' : SobolevSection A μ r n}
+    {s s' : ∀ x, V x} (hs : Represents w s) (hs' : Represents w' s') :
+    Represents (w + w') (s + s') :=
+  fun i ↦ chartValueL_add_ae_coord (hs i) (hs' i)
+
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- A scalar multiple of a representative represents the scalar multiple of the section. -/
+theorem Represents.smul {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ} (c : ℝ) {w : SobolevSection A μ r n}
+    {s : ∀ x, V x} (hs : Represents w s) : Represents (c • w) (c • s) :=
+  fun i ↦ chartValueL_smul_ae_coord c (hs i)
+
 variable {β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ}
 
 /-- The coefficient of a bilinear bundle pairing in a preferred frame. -/
-@[expose] def chartBilinear (A : FiniteBundleAtlas E M F V) (β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ)
+def chartBilinear (A : FiniteBundleAtlas E M F V) (β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ)
     (i : Fin A.n) (x : M) : F →L[ℝ] F →L[ℝ] ℝ :=
   (β x).bilinearComp ((A.triv i).symmL ℝ x) ((A.triv i).symmL ℝ x)
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ F] in
+@[simp]
+theorem chartBilinear_apply (i : Fin A.n) (x : M) (a b : F) :
+    chartBilinear A β i x a b = β x ((A.triv i).symmL ℝ x a) ((A.triv i).symmL ℝ x b) :=
+  (rfl)
 
 variable (hβ : ∀ i, ContinuousOn (chartBilinear A β i) (closure (A.dom i)))
 
@@ -57,7 +77,7 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bo
 private theorem chart_pair_eq {i : Fin A.n} {y : E} (hy : y ∈ A.image i) (s t : ∀ x, V x) :
     β ((A.chart i).symm y) (s ((A.chart i).symm y)) (t ((A.chart i).symm y)) =
       chartBilinear A β i ((A.chart i).symm y) (A.coord i s y) (A.coord i t y) := by
-  simp only [chartBilinear, ContinuousLinearMap.bilinearComp_apply]
+  simp only [chartBilinear_apply]
   have hyt := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   rw [A.symmL_coord hyt, A.symmL_coord hyt]
 
@@ -89,16 +109,14 @@ theorem aestronglyMeasurable_pair {u : SobolevSection A μ p k} {v : SobolevSect
 
 omit hν [MeasurableSpace M] [BorelSpace M] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
+/- `IsCompact.exists_bound_of_continuousOn` cannot take `hβ i` directly: the topology on
+`F →L[ℝ] F →L[ℝ] ℝ` in `hβ` is `ContinuousLinearMap.topologicalSpace`, which does not unify with
+the norm topology that lemma expects, so the bound goes through the continuous norm. -/
 private theorem exists_chartBilinear_norm_le (i : Fin A.n) :
     ∃ K : ℝ, ∀ x ∈ closure (A.dom i), ‖chartBilinear A β i x‖ ≤ K := by
-  have hNorm : Continuous (fun b : F →L[ℝ] F →L[ℝ] ℝ ↦ ‖b‖) :=
-    continuous_norm (E := F →L[ℝ] F →L[ℝ] ℝ)
   obtain ⟨K, hK⟩ := (A.isCompact_closure_dom i).exists_bound_of_continuousOn
-    (hNorm.comp_continuousOn (hβ i))
-  refine ⟨K, fun x hx ↦ ?_⟩
-  have h : ‖(‖chartBilinear A β i x‖ : ℝ)‖ ≤ K := hK x hx
-  rwa [Real.norm_of_nonneg (norm_nonneg (chartBilinear A β i x))] at h
-
+    ((continuous_norm (E := F →L[ℝ] F →L[ℝ] ℝ)).comp_continuousOn (hβ i))
+  exact ⟨K, fun x hx ↦ (le_abs_self _).trans (hK x hx)⟩
 
 variable [HolderConjugate p q]
 
@@ -125,12 +143,8 @@ private theorem exists_setLIntegral_pair_le (i : Fin A.n) :
       (eLpNorm_le_eLpNorm_mul_eLpNorm (p := p) (q := q) (r := 1)
         (fun (a b : F) ↦ ‖a‖ * ‖b‖) 1 (by fun_prop) h₁ h₂
         (.of_forall fun _ ↦ by simp))
-  have hT : ‖T u‖ₑ ≤ ‖T‖ₑ * ‖u‖ₑ := by
-    simp only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal ((T.le_opNorm _).trans_eq (by rw [Submodule.norm_coe]))
-  have hR : ‖R v‖ₑ ≤ ‖R‖ₑ * ‖v‖ₑ := by
-    simp only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal ((R.le_opNorm _).trans_eq (by rw [Submodule.norm_coe]))
+  have hT : ‖T u‖ₑ ≤ ‖T‖ₑ * ‖u‖ₑ := T.le_opENorm u
+  have hR : ‖R v‖ₑ ≤ ‖R‖ₑ * ‖v‖ₑ := R.le_opENorm v
   calc
     _ ≤ ∫⁻ y in A.image i, ENNReal.ofReal K * ‖‖T u y‖ * ‖R v y‖‖ₑ ∂μ := by
       apply lintegral_mono_ae
@@ -153,8 +167,9 @@ private theorem exists_setLIntegral_pair_le (i : Fin A.n) :
     _ ≤ ENNReal.ofReal K * ((‖T‖ₑ * ‖u‖ₑ) * (‖R‖ₑ * ‖v‖ₑ)) := by gcongr
     _ = _ := by ring
 
-/-- The integral of the absolute value of the fibre pairing is bounded by the product of the two
-native Sobolev norms. -/
+/-- The integral of the absolute value of the fibre pairing of any representatives is bounded by a
+finite constant, independent of the sections, times the product of the two native Sobolev
+norms. -/
 theorem exists_lintegral_pair_le :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (u : SobolevSection A μ p k) (v : SobolevSection A μ q l)
       (s t : ∀ x, V x), Represents u s → Represents v t →
@@ -207,59 +222,58 @@ private theorem integralPair_eq {u : SobolevSection A μ p k} {v : SobolevSectio
 private def pairLinear : SobolevSection A μ p k →ₗ[ℝ] SobolevSection A μ q l →ₗ[ℝ] ℝ :=
   LinearMap.mk₂ ℝ (integralPair β ν)
     (fun u₁ u₂ v ↦ by
-      have hs₁ := represents_rep u₁
-      have hs₂ := represents_rep u₂
-      have ht := represents_rep v
-      have hs : Represents (u₁ + u₂) (rep u₁ + rep u₂) :=
-        fun i ↦ chartValueL_add_ae_coord (hs₁ i) (hs₂ i)
-      rw [integralPair_eq hν hs ht, integralPair_eq hν hs₁ ht, integralPair_eq hν hs₂ ht]
+      have hs := Represents.add (represents_rep u₁) (represents_rep u₂)
+      rw [integralPair_eq hν hs (represents_rep v), integralPair_eq hν (represents_rep u₁)
+        (represents_rep v), integralPair_eq hν (represents_rep u₂) (represents_rep v)]
       simp only [Pi.add_apply, map_add, add_apply]
-      exact integral_add (integrable_pair hβ hν hs₁ ht) (integrable_pair hβ hν hs₂ ht))
+      exact integral_add (integrable_pair hβ hν (represents_rep u₁) (represents_rep v))
+        (integrable_pair hβ hν (represents_rep u₂) (represents_rep v)))
     (fun c u v ↦ by
-      have hs := represents_rep u
-      have ht := represents_rep v
-      have hs' : Represents (c • u) (c • rep u) :=
-        fun i ↦ chartValueL_smul_ae_coord c (hs i)
-      rw [integralPair_eq hν hs' ht, integralPair_eq hν hs ht]
+      rw [integralPair_eq hν (Represents.smul c (represents_rep u)) (represents_rep v),
+        integralPair_eq hν (represents_rep u) (represents_rep v)]
       simp only [Pi.smul_apply, map_smul, smul_apply, smul_eq_mul]
       exact integral_const_mul c _)
     (fun u v₁ v₂ ↦ by
-      have hs := represents_rep u
-      have ht₁ := represents_rep v₁
-      have ht₂ := represents_rep v₂
-      have ht : Represents (v₁ + v₂) (rep v₁ + rep v₂) :=
-        fun i ↦ chartValueL_add_ae_coord (ht₁ i) (ht₂ i)
-      rw [integralPair_eq hν hs ht, integralPair_eq hν hs ht₁, integralPair_eq hν hs ht₂]
+      have ht := Represents.add (represents_rep v₁) (represents_rep v₂)
+      rw [integralPair_eq hν (represents_rep u) ht, integralPair_eq hν (represents_rep u)
+        (represents_rep v₁), integralPair_eq hν (represents_rep u) (represents_rep v₂)]
       simp only [Pi.add_apply, map_add]
-      exact integral_add (integrable_pair hβ hν hs ht₁) (integrable_pair hβ hν hs ht₂))
+      exact integral_add (integrable_pair hβ hν (represents_rep u) (represents_rep v₁))
+        (integrable_pair hβ hν (represents_rep u) (represents_rep v₂)))
     (fun c u v ↦ by
-      have hs := represents_rep u
-      have ht := represents_rep v
-      have ht' : Represents (c • v) (c • rep v) :=
-        fun i ↦ chartValueL_smul_ae_coord c (ht i)
-      rw [integralPair_eq hν hs ht', integralPair_eq hν hs ht]
+      rw [integralPair_eq hν (represents_rep u) (Represents.smul c (represents_rep v)),
+        integralPair_eq hν (represents_rep u) (represents_rep v)]
       simp only [Pi.smul_apply, map_smul, smul_eq_mul]
       exact integral_const_mul c _)
+
+private theorem pairLinear_apply (u : SobolevSection A μ p k) (v : SobolevSection A μ q l) :
+    pairLinear hβ hν u v = integralPair β ν u v := by
+  rw [pairLinear, LinearMap.mk₂_apply]
+
+private theorem exists_pairLinear_bound :
+    ∃ C, ∀ u v, ‖pairLinear hβ hν (μ := μ) (p := p) (q := q) (k := k) (l := l) u v‖ ≤
+      C * ‖u‖ * ‖v‖ := by
+  obtain ⟨C, hC, hle⟩ := exists_lintegral_pair_le (p := p) (q := q) (k := k) (l := l)
+    (μ := μ) hβ hν
+  refine ⟨C.toReal, fun u v ↦ ?_⟩
+  rw [pairLinear_apply]
+  refine (norm_integral_le_lintegral_norm _).trans ?_
+  simp only [ofReal_norm]
+  refine (ENNReal.toReal_mono
+    (ENNReal.mul_ne_top (ENNReal.mul_ne_top hC eNorm_ne_top) eNorm_ne_top)
+    (hle u v _ _ (represents_rep u) (represents_rep v))).trans_eq ?_
+  simp only [ENNReal.toReal_mul, toReal_eNorm]
 
 /-- A continuous bilinear fibre pairing whose chart coefficients are continuous on the
 compact preferred chart margins induces a bounded Sobolev pairing at conjugate exponents. -/
 def pairingL : SobolevSection A μ p k →L[ℝ] SobolevSection A μ q l →L[ℝ] ℝ :=
-  (pairLinear hβ hν).mkContinuousOfExistsBound₂ (by
-    obtain ⟨C, hC, hle⟩ := exists_lintegral_pair_le (p := p) (q := q) (k := k) (l := l)
-      (μ := μ) hβ hν
-    refine ⟨C.toReal, fun u v ↦ ?_⟩
-    change ‖integralPair β ν u v‖ ≤ C.toReal * ‖u‖ * ‖v‖
-    refine (norm_integral_le_lintegral_norm _).trans ?_
-    simp only [ofReal_norm]
-    refine (ENNReal.toReal_mono
-      (ENNReal.mul_ne_top (ENNReal.mul_ne_top hC eNorm_ne_top) eNorm_ne_top)
-      (hle u v _ _ (represents_rep u) (represents_rep v))).trans_eq ?_
-    simp only [ENNReal.toReal_mul, toReal_eNorm])
+  (pairLinear hβ hν).mkContinuous₂ _ (exists_pairLinear_bound hβ hν).choose_spec
 
 /-- The Sobolev pairing integrates the pointwise pairing of any representatives. -/
 theorem pairingL_apply {u : SobolevSection A μ p k} {v : SobolevSection A μ q l}
     {s t : ∀ x, V x} (hs : Represents u s) (ht : Represents v t) :
-    pairingL hβ hν u v = ∫ x, β x (s x) (t x) ∂ν :=
-  integralPair_eq hν hs ht
+    pairingL hβ hν u v = ∫ x, β x (s x) (t x) ∂ν := by
+  rw [pairingL, LinearMap.mkContinuous₂_apply, pairLinear_apply]
+  exact integralPair_eq hν hs ht
 
 end TauCeti.SobolevSection

@@ -23,6 +23,7 @@ the diagonal it is the square of the Frobenius seminorm
 
 * `ContinuousLinearMap.hilbertSchmidtInner`: the Hilbert–Schmidt inner product `⟪A, B⟫_HS`.
 * `ContinuousLinearMap.hilbertSchmidtInnerL`: the continuous linear functional `B ↦ ⟪A, B⟫_HS`.
+* `ContinuousLinearMap.hilbertSchmidtInnerSL`: the continuous bilinear map `(A, B) ↦ ⟪A, B⟫_HS`.
 
 ## Main statements
 
@@ -154,6 +155,17 @@ noncomputable def hilbertSchmidtInnerL (A : W →L[ℝ] V) : (W →L[ℝ] V) →
 theorem hilbertSchmidtInnerL_apply (A B : W →L[ℝ] V) :
     A.hilbertSchmidtInnerL B = A.hilbertSchmidtInner B := by
   simp [hilbertSchmidtInnerL, hilbertSchmidtInner_eq_sum A B (stdOrthonormalBasis ℝ W)]
+
+/-- The Hilbert–Schmidt inner product `(A, B) ↦ ⟪A, B⟫_HS` as a continuous bilinear map. -/
+noncomputable def hilbertSchmidtInnerSL : (W →L[ℝ] V) →L[ℝ] (W →L[ℝ] V) →L[ℝ] ℝ :=
+  ∑ i, (innerSL ℝ (E := V)).bilinearComp (apply ℝ V (stdOrthonormalBasis ℝ W i))
+    (apply ℝ V (stdOrthonormalBasis ℝ W i))
+
+@[simp]
+theorem hilbertSchmidtInnerSL_apply (A : W →L[ℝ] V) :
+    hilbertSchmidtInnerSL A = A.hilbertSchmidtInnerL := by
+  ext B
+  simp [hilbertSchmidtInnerSL, hilbertSchmidtInner_eq_sum A B (stdOrthonormalBasis ℝ W)]
 
 /-- On the diagonal, the Hilbert–Schmidt inner product is the square of the Frobenius seminorm:
 `⟪A, A⟫_HS = ‖A‖_F²`. -/

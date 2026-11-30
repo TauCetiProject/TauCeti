@@ -45,7 +45,7 @@ private theorem continuousOn_chartBilinear_inner (i : Fin A.n) :
   refine ((A.triv i).continuousOn_innerSL_comp_symmL hBase
     (((A.triv i).continuousOn_mk_symmL (𝕜 := ℝ) a).mono hBase)).congr fun x _ ↦ ?_
   ext b
-  simp only [chartBilinear, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply]
+  simp only [chartBilinear_apply, ContinuousLinearMap.comp_apply]
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
   {μ : Measure E} [μ.IsAddHaarMeasure] {ν : Measure M}
@@ -67,21 +67,6 @@ end Inner
 
 section HilbertSchmidt
 
-private def hilbertSchmidtBilinear {W G : Type*}
-    [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] :
-    (W →L[ℝ] G) →L[ℝ] (W →L[ℝ] G) →L[ℝ] ℝ :=
-  ∑ i, (innerSL ℝ (E := G)).bilinearComp
-    (ContinuousLinearMap.apply ℝ G (stdOrthonormalBasis ℝ W i))
-    (ContinuousLinearMap.apply ℝ G (stdOrthonormalBasis ℝ W i))
-
-private theorem hilbertSchmidtBilinear_apply {W G : Type*}
-    [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] (s t : W →L[ℝ] G) :
-    hilbertSchmidtBilinear s t = s.hilbertSchmidtInner t := by
-  simp [hilbertSchmidtBilinear, ContinuousLinearMap.hilbertSchmidtInner_eq_sum s t
-    (stdOrthonormalBasis ℝ W)]
-
 variable [IsManifold 𝓘(ℝ, E) 1 M] [RiemannianBundle (TangentSpace 𝓘(ℝ, E) : M → Type _)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 E (TangentSpace 𝓘(ℝ, E) : M → Type _)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 F V]
@@ -91,16 +76,16 @@ variable (B : FiniteBundleAtlas E M (E →L[ℝ] F)
 
 private theorem continuousOn_chartBilinear_hilbertSchmidt (i : Fin B.n) :
     ContinuousOn (chartBilinear B
-      (fun x ↦ hilbertSchmidtBilinear (W := TangentSpace 𝓘(ℝ, E) x) (G := V x)) i)
+      (fun x ↦ ContinuousLinearMap.hilbertSchmidtInnerSL
+        (W := TangentSpace 𝓘(ℝ, E) x) (V := V x)) i)
       (closure (B.dom i)) := by
   refine continuousOn_clm_apply.2 fun a ↦ ?_
   refine (((B.triv i).continuousOn_hilbertSchmidtInnerL_comp_symmL (B.triv i).open_baseSet
     subset_rfl ((B.triv i).continuousOn_mk_symmL (𝕜 := ℝ) a)).mono
       (B.closure_dom_subset_baseSet i)).congr fun x _ ↦ ?_
   ext b
-  simp only [chartBilinear, ContinuousLinearMap.bilinearComp_apply,
-    ContinuousLinearMap.comp_apply, hilbertSchmidtBilinear_apply,
-    ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+  simp only [chartBilinear_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.hilbertSchmidtInnerSL_apply]
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
   {μ : Measure E} [μ.IsAddHaarMeasure] {ν : Measure M}
@@ -110,7 +95,8 @@ variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
 def hilbertSchmidtPairingL (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) :
     SobolevSection B μ p k →L[ℝ] SobolevSection B μ q l →L[ℝ] ℝ :=
   pairingL (A := B) (μ := μ) (p := p) (q := q) (k := k) (l := l)
-    (β := fun x ↦ hilbertSchmidtBilinear (W := TangentSpace 𝓘(ℝ, E) x) (G := V x))
+    (β := fun x ↦
+      ContinuousLinearMap.hilbertSchmidtInnerSL (W := TangentSpace 𝓘(ℝ, E) x) (V := V x))
     (continuousOn_chartBilinear_hilbertSchmidt B) hν
 
 /-- The Hilbert–Schmidt pairing integrates the fibre inner products of any two representatives. -/
@@ -120,7 +106,8 @@ theorem hilbertSchmidtPairingL_apply (hν : IsPositiveDensityMeasure 𝓘(ℝ, E
     (hs : Represents u s) (ht : Represents v t) :
     hilbertSchmidtPairingL B hν u v = ∫ x, (s x).hilbertSchmidtInner (t x) ∂ν := by
   rw [hilbertSchmidtPairingL, pairingL_apply _ hν hs ht]
-  simp only [hilbertSchmidtBilinear_apply]
+  simp only [ContinuousLinearMap.hilbertSchmidtInnerSL_apply,
+    ContinuousLinearMap.hilbertSchmidtInnerL_apply]
 
 end HilbertSchmidt
 
