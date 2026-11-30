@@ -52,22 +52,27 @@ instance preservesColimitsOfShape_map₂HomologicalComplex_flip_obj
     PreservesColimitsOfShape S ((F.map₂HomologicalComplex c₁ c₂ c).flip.obj K₂) :=
   ⟨fun {G} ↦ ⟨fun {s} hs ↦ by
     let B := (F.mapBifunctorHomologicalComplex c₁ c₂).flip.obj K₂
-    have : ∀ j, ((G ⋙ B).obj j).HasTotal c := fun j ↦
-      inferInstanceAs (HasMapBifunctor (G.obj j) K₂ F c)
-    have : (B.mapCocone s).pt.HasTotal c := inferInstanceAs (HasMapBifunctor s.pt K₂ F c)
+    -- Mathlib defines `mapBifunctor K₁ K₂ F c` as the total complex of the double complex
+    -- `B.obj K₁`, so `HasMapBifunctor` instances are `HasTotal` instances, and defines
+    -- `mapBifunctorMap f (𝟙 K₂) F c` as the map of total complexes induced by `B.map f`, composed
+    -- with `F(L₁ₚ, -)` applied to the identity of `K₂`
+    have hB (K₁ : HomologicalComplex C₁ c₁) : (B.obj K₁).HasTotal c :=
+      inferInstanceAs (HasMapBifunctor K₁ K₂ F c)
+    have hmap {K₁ L₁ : HomologicalComplex C₁ c₁} (f : K₁ ⟶ L₁) :
+        HomologicalComplex₂.total.map (B.map f) c = mapBifunctorMap f (𝟙 K₂) F c := by
+      simp only [mapBifunctorMap, CategoryTheory.Functor.map_id, Category.comp_id]
+      rfl
+    have : ∀ j, ((G ⋙ B).obj j).HasTotal c := fun j ↦ hB (G.obj j)
+    have : (B.mapCocone s).pt.HasTotal c := hB s.pt
     have h := (B.mapCocone s).isColimitTotalComplexOfEval c fun p q ↦
       isColimitOfPreserves (eval C₁ c₁ p ⋙ F.flip.obj (K₂.X q)) hs
-    -- the two diagrams agree, up to `F(K₁ₚ, -)` applied to the identity of `K₂`
+    -- so the diagrams and cocones agree, with identity components, by `hmap`
     let α : (G ⋙ B).totalComplex c ≅ G ⋙ (F.map₂HomologicalComplex c₁ c₂ c).flip.obj K₂ :=
-      NatIso.ofComponents (fun j ↦ Iso.refl _) fun f ↦ by
-        dsimp [mapBifunctorMap]
-        rw [CategoryTheory.Functor.map_id, Category.comp_id]
-        exact (Category.comp_id _).trans (Category.id_comp _).symm
+      NatIso.ofComponents (fun j ↦ Iso.refl _) fun f ↦
+        (Category.comp_id _).trans ((hmap (G.map f)).trans (Category.id_comp _).symm)
     exact ⟨IsColimit.equivOfNatIsoOfIso α ((B.mapCocone s).totalComplex c)
       (((F.map₂HomologicalComplex c₁ c₂ c).flip.obj K₂).mapCocone s)
-      (Cocone.ext (Iso.refl _) fun j ↦ by
-        dsimp [mapBifunctorMap]
-        rw [CategoryTheory.Functor.map_id, Category.comp_id]
-        exact (Category.comp_id _).trans (Category.id_comp _)) h⟩⟩⟩
+      (Cocone.ext (Iso.refl _) fun j ↦
+        (Category.comp_id _).trans ((Category.id_comp _).trans (hmap (s.ι.app j)))) h⟩⟩⟩
 
 end HomologicalComplex
