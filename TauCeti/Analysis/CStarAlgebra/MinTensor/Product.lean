@@ -203,6 +203,16 @@ theorem map_injective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'
     (hψ : Function.Injective ψ) : Function.Injective (map φ ψ) :=
   extend_injective _ fun x ↦ by simpa using norm_map hφ hψ (of _ x)
 
+/-- For injective `φ`, `map φ id` is injective. -/
+theorem map_injective_left {φ : A →⋆ₙₐ[ℂ] A'} (hφ : Function.Injective φ) :
+    Function.Injective (map φ (NonUnitalStarAlgHom.id ℂ B)) :=
+  map_injective hφ (by simpa using Function.injective_id)
+
+/-- For injective `ψ`, `map id ψ` is injective. -/
+theorem map_injective_right {ψ : B →⋆ₙₐ[ℂ] B'} (hψ : Function.Injective ψ) :
+    Function.Injective (map (NonUnitalStarAlgHom.id ℂ A) ψ) :=
+  map_injective (by simpa using Function.injective_id) hψ
+
 @[simp]
 theorem map_id :
     map (NonUnitalStarAlgHom.id ℂ A) (NonUnitalStarAlgHom.id ℂ B) =
@@ -227,6 +237,12 @@ theorem range_map_le_of_comp_eq {φ : A →⋆ₙₐ[ℂ] A''} {φ' : A' →⋆�
   subst hφ hψ
   rw [map_comp]
   exact NonUnitalStarAlgHom.range_comp_le_range _ _
+
+/-- `map φ id` and `map id ψ` commute. -/
+theorem map_id_map_comm (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') (u : MinTensorProduct A B) :
+    map φ (NonUnitalStarAlgHom.id ℂ B') (map (NonUnitalStarAlgHom.id ℂ A) ψ u) =
+      map (NonUnitalStarAlgHom.id ℂ A') ψ (map φ (NonUnitalStarAlgHom.id ℂ B) u) := by
+  simp only [map_map, NonUnitalStarAlgHom.id_comp, NonUnitalStarAlgHom.comp_id]
 
 /-- Star isomorphisms `e : A ≃ A'` and `f : B ≃ B'` induce a star isomorphism
 `A ⊗min B ≃ A' ⊗min B'`, sending `a ⊗ b` to `e a ⊗ f b`. -/

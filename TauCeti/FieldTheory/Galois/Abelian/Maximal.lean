@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Abelian.Basic
 public import TauCeti.FieldTheory.Galois.Quotient
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The maximal abelian extension
@@ -36,8 +37,15 @@ separable closure of `K` in `Ω`.
   `Ω/K`.
 * `TauCeti.topologicalAbelianizationEquivMaximalAbelianExtension`: for `Ω/K` normal, the
   isomorphism of topological groups `Gal(Ω/K)^{ab} ≃ₜ* Gal(K^{ab}/K)` induced by restriction.
+* `IntermediateField.abelianizationRestrictNormal E`: restriction to an abelian Galois
+  intermediate field `E`, factored through the topological abelianization using
+  `TopologicalAbelianization.lift`.
 
 ## Main results
+
+* `IntermediateField.abelianizationRestrictNormal_mk` and
+  `IntermediateField.abelianizationRestrictNormal_comp_quotientMk`: abelianized restriction
+  recovers ordinary restriction on quotient representatives.
 
 * `TauCeti.isAbelianGalois_maximalAbelianExtension`: `K^{ab}/K` is abelian Galois.
 * `TauCeti.le_maximalAbelianExtension_iff`: an intermediate field lies in `K^{ab}` exactly when
@@ -62,6 +70,43 @@ separable closure of `K` in `Ω`.
 public section
 
 noncomputable section
+
+namespace IntermediateField
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
+
+open scoped IsMulCommutative in
+/-- Restriction to an abelian Galois intermediate field `E/K` descends to a continuous
+homomorphism from the topological abelianization of `Gal(Ω/K)`. -/
+def abelianizationRestrictNormal (E : IntermediateField K Ω) [IsAbelianGalois K E] :
+    TopologicalAbelianization Gal(Ω/K) →ₜ* Gal(E/K) :=
+  letI : T2Space Gal(E/K) := krullTopology_t2
+  TopologicalAbelianization.lift
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+
+open scoped IsMulCommutative in
+/-- On the class of `σ`, abelianized restriction to `E` is ordinary Galois restriction. -/
+@[simp]
+theorem abelianizationRestrictNormal_mk (E : IntermediateField K Ω) [IsAbelianGalois K E]
+    (σ : Gal(Ω/K)) :
+    E.abelianizationRestrictNormal (σ : TopologicalAbelianization Gal(Ω/K)) =
+      AlgEquiv.restrictNormalHom E σ := by
+  let : T2Space Gal(E/K) := krullTopology_t2
+  let f : Gal(Ω/K) →ₜ* Gal(E/K) :=
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+  exact TopologicalAbelianization.lift_mk f σ
+
+/-- Precomposing abelianized restriction to `E` with the quotient map recovers Galois
+restriction. -/
+@[simp]
+theorem abelianizationRestrictNormal_comp_quotientMk (E : IntermediateField K Ω)
+    [IsAbelianGalois K E] :
+    (E.abelianizationRestrictNormal : _ →* _).comp
+        (QuotientGroup.mk' (commutator Gal(Ω/K)).topologicalClosure) =
+      AlgEquiv.restrictNormalHom E :=
+  MonoidHom.ext (E.abelianizationRestrictNormal_mk)
+
+end IntermediateField
 
 namespace TauCeti
 
