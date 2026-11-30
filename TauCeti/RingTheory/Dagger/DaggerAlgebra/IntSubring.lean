@@ -40,8 +40,8 @@ unit of `A` whose inverse again has supremum seminorm at most one.
 ## Main results
 
 * `TauCeti.Dagger.mem_intSubring_iff_supSeminorm_le_one`, `TauCeti.Dagger.coe_intSubring`:
-  `A^int = {a | |a|sup ≤ 1}`, and `TauCeti.Dagger.mem_intSubring_iff_isPowerBounded_toCompletion`:
-  `A^int = τ⁻¹(Â°)`.
+  `A^int = {a | |a|sup ≤ 1}`, and `TauCeti.Dagger.intSubring_eq_comap`,
+  `TauCeti.Dagger.mem_intSubring_iff_isPowerBounded_toCompletion`: `A^int = τ⁻¹(Â°)`.
 * `TauCeti.Dagger.algebraMap_mem_intSubring`, `TauCeti.Dagger.algebraMap_mem_intSubring_iff`: a
   scalar lies in `A^int` iff it lies in `K°` (the converse for `A ≠ 0`), and
   `TauCeti.Dagger.mem_intSubring_of_isNilpotent`: nilpotents lie in `A^int`. The forward inclusion
@@ -89,11 +89,21 @@ the supremum seminorm. -/
 noncomputable def intSubring : Subring A :=
   (Huber.powerBoundedSubring (completion K A)).comap (toCompletion K A : A →+* completion K A)
 
+variable (K A) in
+/-- **`A^int = τ⁻¹(Â°)` as subrings**: the integral subring is the preimage of the power-bounded
+subring of the affinoid completion under the completion map. The body of `intSubring` is not
+exposed, so this is how other modules rewrite the bundled subring. -/
+theorem intSubring_eq_comap :
+    intSubring K A = (Huber.powerBoundedSubring (completion K A)).comap
+      (toCompletion K A : A →+* completion K A) := by
+  rw [intSubring]
+
 /-- **`A^int = τ⁻¹(Â°)`**: an element of a dagger algebra lies in the integral subring iff its
 image in the affinoid completion `Â` is power-bounded. -/
 theorem mem_intSubring_iff_isPowerBounded_toCompletion {a : A} :
     a ∈ intSubring K A ↔ Huber.IsPowerBounded (toCompletion K A a) := by
-  rw [intSubring, Subring.mem_comap, Huber.mem_powerBoundedSubring, AlgHom.coe_toRingHom]
+  rw [intSubring_eq_comap, Subring.mem_comap, Huber.mem_powerBoundedSubring,
+    AlgHom.coe_toRingHom]
 
 /-- A scalar of norm at most one lies in the integral subring: its image in the Tate algebra has
 Gauss norm at most one, so it is power-bounded there and hence in the quotient `Â`. -/
