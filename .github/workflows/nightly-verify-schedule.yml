@@ -12,22 +12,57 @@ name: Nightly verification
 # reported as main. Concurrency groups ignore case too, and a workflow-level group would let any
 # dispatch, from any branch, displace a queued main run before a guard could skip it. So the
 # shared group sits on the calling job, and only a run the shell check admitted joins it.
+#
+# Two kinds of commit get a trusted Lake cache map from here (docs/cache-infrastructure.md), and
+# they are the TauCeti commits Palomar accepts as pins:
+#
+#   * main's head, nightly. Once its clean build passed and its map is published, snapshot-tag
+#     tags that commit `main-YYYY-MM-DD`, the UTC date the run was created.
+#   * every toolchain tag (`v4.36.0`). An admin creates those with their own token
+#     (docs/toolchain-tags.md), so the push starts this workflow, but as the tagged commit's copy,
+#     which the TauCetiNightly group does not admit. forward-tag therefore only dispatches main's
+#     copy with `tag`. To backfill a tag: `gh workflow run nightly-verify-schedule.yml --ref main
+#     -f tag=v4.36.0`.
 
 on:
   schedule:
   - cron: "25 15 * * *"   # daily, offset from housekeeping (:20)
-  workflow_dispatch: {}
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A toolchain tag (v4.36.0) to build and publish instead of main's head"
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  forward-tag:
+    if: github.repository == 'TauCetiProject/TauCeti' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # GITHUB_TOKEN may start a workflow_dispatch run, unlike most events it causes.
+          gh workflow run nightly-verify-schedule.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+
   admit:
-    if: github.repository == 'TauCetiProject/TauCeti'
+    if: github.repository == 'TauCetiProject/TauCeti' && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       main: ${{ steps.ref.outputs.main }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - id: ref
         run: |
@@ -38,18 +73,30 @@ jobs:
             echo "::notice::Nightly verification runs only on main, not $GITHUB_REF; nothing to do."
             echo "main=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          # Only a toolchain tag's name: it becomes a checkout ref and a concurrency group.
+          if [ -n "$TAG" ] && ! printf '%s\n' "$TAG" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?(\+[A-Za-z0-9.]+)?'; then
+            echo "::error::$TAG is not a toolchain tag"; exit 1
+          fi
+          printf 'tag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
 
   run:
     needs: admit
     if: needs.admit.outputs.main == 'true'
     concurrency:
       # The fallback keeps a run that was not admitted out of the shared group, whatever order
-      # GitHub applies `if:` and `concurrency:` in.
-      group: ${{ needs.admit.outputs.main == 'true' && 'nightly-verify' || format('nightly-verify-not-admitted-{0}', github.run_id) }}
+      # GitHub applies `if:` and `concurrency:` in. Each toolchain tag has a group of its own, so a
+      # tag run never displaces a queued nightly or another tag; the nightly slot serialises them.
+      group: ${{ needs.admit.outputs.main == 'true' && (needs.admit.outputs.tag && format('nightly-verify-{0}', needs.admit.outputs.tag) || 'nightly-verify') || format('nightly-verify-not-admitted-{0}', github.run_id) }}
       # Never cancel mid-run: a partial verification tells us nothing, and killing a run after the
       # from-source build but before the report wastes the expensive part.
       cancel-in-progress: false
     uses: TauCetiProject/TauCetiTools/.github/workflows/nightly-verify.yml@main
+    with:
+      tag: ${{ needs.admit.outputs.tag }}
     permissions:
       # The called workflow reselects reference capacity with its own picker job.
       actions: read
@@ -57,3 +104,39 @@ jobs:
     secrets:
       ZULIP_API_KEY: ${{ secrets.ZULIP_API_KEY }}
       ZULIP_EMAIL: ${{ secrets.ZULIP_EMAIL }}
+      # Upload key for the trusted cache channel (docs/cache-infrastructure.md). Only the called
+      # workflow's isolated publish-trusted-cache job receives it; merge-group and main CI never do.
+      LAKE_CACHE_TRUSTED_KEY: ${{ secrets.LAKE_CACHE_TRUSTED_KEY }}
+
+  # Name main's verified commit so downstream users, Palomar first, can pin a commit with an exact
+  # trusted map. Only after that map is published. An existing tag on this commit (a re-run) is
+  # fine; one on another commit (a second main run the same UTC day) fails here rather than move.
+  snapshot-tag:
+    needs: [admit, run]
+    if: needs.admit.outputs.tag == '' && needs.run.outputs.trusted_published == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # The run's creation date, which a re-run keeps.
+          created="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          tag="main-${created:0:10}"
+          printf '%s\n' "$tag" | grep -Eqx 'main-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+          if gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$REVISION" >/dev/null; then
+            echo "Tagged $REVISION as $tag"; exit 0
+          fi
+          listing="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$tag" "refs/tags/$tag^{}")"
+          target="$(awk -v ref="refs/tags/$tag^{}" '$2 == ref {print $1}' <<<"$listing")"
+          [ -n "$target" ] || target="$(awk -v ref="refs/tags/$tag" '$2 == ref {print $1}' <<<"$listing")"
+          if [ "$target" = "$REVISION" ]; then
+            echo "$tag already names $REVISION"; exit 0
+          fi
+          echo "::error::$tag already names ${target:-an unreadable ref}, not $REVISION; refusing to move it"
+          exit 1

@@ -34,6 +34,14 @@ namespace Graph
 
 variable {α β : Type*}
 
+/-- An induced subgraph is the ambient graph induced on its vertex set. -/
+theorem IsInducedSubgraph.eq_induce_vertexSet {G H : Graph α β} (h : H ≤i G) :
+    H = G.induce V(H) := by
+  refine Graph.ext (by simp only [vertexSet_induce]) fun e x y ↦ ?_
+  rw [induce_isLink]
+  exact ⟨fun hxy ↦ ⟨hxy.mono h.le, hxy.left_mem, hxy.right_mem⟩,
+    fun hxy ↦ h.isLink_of_mem_mem hxy.1 hxy.2.1 hxy.2.2⟩
+
 /-- Deleting more edges gives a smaller graph. -/
 @[gcongr]
 theorem deleteEdges_anti_right (G : Graph α β) {F₁ F₂ : Set β} (h : F₁ ⊆ F₂) :

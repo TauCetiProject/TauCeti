@@ -18,7 +18,8 @@ module gives an object of this category. No Hermitian pairing or finite-dimensio
 
 Complexification and taking real points are quasi-inverse functors forming an equivalence
 between this category and real modules. The counit is the canonical scalar multiplication map
-`z ⊗ w ↦ z • w` supplied by `TauCeti.realPointsEquiv`; the unit is `w ↦ 1 ⊗ w`.
+`z ⊗ w ↦ z • w` supplied by `TauCeti.realPointsEquiv`; the unit is `w ↦ 1 ⊗ w`, supplied by
+`TauCeti.complexificationRealPointsEquiv`.
 This makes descent natural in the module.
 
 The fixed-point decomposition follows Serre, *Linear Representations of Finite Groups*,
@@ -137,25 +138,19 @@ theorem complexification_map_hom {V W : ModuleCat.{u} ℝ} (f : V ⟶ W) :
 /-- The unit of real descent: a real vector is the fixed tensor `1 ⊗ w`.
 Its inverse reads the real tensor coordinate. -/
 noncomputable def descentUnit : 𝟭 (ModuleCat.{u} ℝ) ≅ complexification ⋙ realPoints :=
-  NatIso.ofComponents (fun W => LinearEquiv.toModuleIso
-    { toFun := fun w => ⟨1 ⊗ₜ[ℝ] w, by simp⟩
-      map_add' v w := by ext; exact TensorProduct.tmul_add _ v w
-      map_smul' r w := by ext; exact TensorProduct.tmul_smul r (1 : ℂ) w
-      invFun := fun x => realPart W x.val
-      left_inv := realPart_one_tmul W
-      right_inv x := by
-        apply Subtype.ext
-        obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W x.val).mp (map_coe_realPoints x)
-        simp [hw] }) (by intros; ext w; apply Subtype.ext; simp [LinearMap.baseChange_tmul])
+  NatIso.ofComponents (fun W => (complexificationRealPointsEquiv W).toModuleIso)
+    (by intros; ext w; apply Subtype.ext; simp [LinearMap.baseChange_tmul])
 
 @[simp]
 theorem descentUnit_hom_apply (W : ModuleCat.{u} ℝ) (w : W) :
-    dsimp% (descentUnit.hom.app W w).val = 1 ⊗ₜ[ℝ] w := (rfl)
+    dsimp% (descentUnit.hom.app W w).val = 1 ⊗ₜ[ℝ] w :=
+  coe_complexificationRealPointsEquiv_apply w
 
 @[simp]
 theorem descentUnit_inv_apply (W : ModuleCat.{u} ℝ)
     (x : realPoints.obj (complexification.obj W)) :
-    dsimp% descentUnit.inv.app W x = realPart W x.val := (rfl)
+    dsimp% descentUnit.inv.app W x = realPart W x.val :=
+  complexificationRealPointsEquiv_symm_apply x
 
 /-- The counit of real descent is scalar multiplication, with inverse given by the
 fixed-point real/imaginary decomposition. -/
