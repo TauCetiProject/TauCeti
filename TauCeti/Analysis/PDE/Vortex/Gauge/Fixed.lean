@@ -78,7 +78,9 @@ front of the three rows of `linearizedEquation`, and `gaugeFixedAdjoint` is its 
   (`gaugeFixedKernelToLp`, `gaugeFixedKernelToLp_injective`, `norm_gaugeFixedKernelToLp`).
 * `integral_mul_gaugeAdjoint` and `integral_inner_gaugeFixedOperator`: the integration-by-parts
   identities `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` and `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`, for `C¹` data with one
-  factor compactly supported and any additive Haar measure.
+  factor compactly supported and any additive Haar measure. The first also holds without compact
+  support when the currents `f y₀`, `f y₁` and their derivatives are integrable
+  (`integral_mul_gaugeAdjoint_of_integrable`).
 * `integrable_inner_gaugeFixedAdjoint` and `integral_inner_gaugeFixedAdjoint_eq_zero`: the
   pairing `⟪y, L_x* η⟫` with a compactly supported `C¹` field `η` is integrable, and it integrates
   to zero when `L_x y = 0`.
@@ -1074,7 +1076,7 @@ section Adjoint
 variable {μ : Measure ℂ} [μ.IsAddHaarMeasure]
 
 /-- The pointwise Green identity for `d₀*`: `f d₀* y - ⟪d₀ f, y⟫ = ∂₁ (f y₀) + ∂₂ (f y₁)`. -/
-private theorem mul_gaugeAdjoint_eq {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ} {z : ℂ}
+theorem mul_gaugeAdjoint_eq {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ} {z : ℂ}
     (hy : DifferentiableAt ℝ y z) (hf : DifferentiableAt ℝ f z) :
     f z * gaugeAdjoint x y z = ⟪gaugeDirection x f z, y z⟫ +
       fderiv ℝ (fun w ↦ f w * y w 0) z 1 + fderiv ℝ (fun w ↦ f w * y w 1) z I := by
@@ -1098,33 +1100,47 @@ private theorem inner_gaugeFixedOperator_eq {x y η : ℂ → EuclideanSpace ℝ
     fderiv_fun_add, fderiv_fun_sub]
   ring
 
+/-- **`d₀*` is the formal adjoint of the infinitesimal gauge action, for integrable data**:
+`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable variation `y` and a differentiable
+phase `f` such that the currents `f y₀`, `f y₁` and their derivatives `∂₁ (f y₀)`, `∂₂ (f y₁)` are
+integrable. When `f d₀* y` is not integrable, both integrals are zero. -/
+theorem integral_mul_gaugeAdjoint_of_integrable {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f)
+    (h₀ : Integrable (fun z ↦ f z * y z 0) μ) (h₁ : Integrable (fun z ↦ f z * y z 1) μ)
+    (h₀' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 0) z 1) μ)
+    (h₁' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ) :
+    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
+  have hg (i : Fin 4) : Differentiable ℝ fun w ↦ f w * y w i :=
+    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).differentiable.comp hy :)
+  have h (z : ℂ) : ⟪gaugeDirection x f z, y z⟫ = f z * gaugeAdjoint x y z -
+      fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
+    rw [mul_gaugeAdjoint_eq (hy z) (hf z)]
+    ring
+  simp_rw [h]
+  by_cases hmain : Integrable (fun z ↦ f z * gaugeAdjoint x y z) μ
+  · rw [integral_sub _ h₁', integral_sub hmain h₀',
+      integral_fderiv_apply_eq_zero_of_integrable (hg 0) h₀ h₀',
+      integral_fderiv_apply_eq_zero_of_integrable (hg 1) h₁ h₁', sub_zero, sub_zero]
+    exact hmain.sub h₀'
+  · rw [integral_undef hmain, integral_undef]
+    intro hn
+    exact hmain (((hn.add h₁').add h₀').congr
+      (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+
 /-- **`d₀*` is the formal adjoint of the infinitesimal gauge action**: `∫ f d₀* y = ∫ ⟪d₀ f, y⟫`
 for a field `x`, a `C¹` variation `y` and a compactly supported `C¹` phase `f`. When `x` is
 not continuous, both integrals may be zero because `f d₀* y` is not integrable. -/
 theorem integral_mul_gaugeAdjoint {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
     (hy : ContDiff ℝ 1 y) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
     ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
-  have hyi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ y w i :=
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
-  have hg (i : Fin 4) : ContDiff ℝ 1 fun w ↦ f w * y w i := hf.mul (hyi i)
+  have hg (i : Fin 4) : ContDiff ℝ 1 fun w ↦ f w * y w i :=
+    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
   have hgc (i : Fin 4) : HasCompactSupport fun w ↦ f w * y w i := hfc.mul_right
-  have hint (i : Fin 4) (v : ℂ) : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w i) z v) μ :=
-    (((hg i).continuous_fderiv one_ne_zero).clm_apply
-      continuous_const).integrable_of_hasCompactSupport ((hgc i).fderiv_apply (𝕜 := ℝ) v)
-  have h (z : ℂ) : ⟪gaugeDirection x f z, y z⟫ = f z * gaugeAdjoint x y z -
-      fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
-    rw [mul_gaugeAdjoint_eq (hy.differentiable one_ne_zero z) (hf.differentiable one_ne_zero z)]
-    ring
-  simp_rw [h]
-  by_cases hmain : Integrable (fun z ↦ f z * gaugeAdjoint x y z) μ
-  · rw [integral_sub _ (hint 1 I), integral_sub hmain (hint 0 1),
-      integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 0) (hgc 0),
-      integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 1) (hgc 1), sub_zero, sub_zero]
-    exact hmain.sub (hint 0 1)
-  · rw [integral_undef hmain, integral_undef]
-    intro hn
-    exact hmain (((hn.add (hint 1 I)).add (hint 0 1)).congr
-      (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+  exact integral_mul_gaugeAdjoint_of_integrable (hy.differentiable one_ne_zero)
+    (hf.differentiable one_ne_zero) ((hg 0).continuous.integrable_of_hasCompactSupport (hgc 0))
+    ((hg 1).continuous.integrable_of_hasCompactSupport (hgc 1))
+    (integrable_fderiv_apply_of_hasCompactSupport (hg 0) (hgc 0) 1)
+    (integrable_fderiv_apply_of_hasCompactSupport (hg 1) (hgc 1) I)
 
 /-- **`L_x*` is the formal adjoint of the gauge-fixed operator**: `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`
 for a field `x` and `C¹` fields `y`, `η`, one of which is compactly supported. When `x` is not
@@ -1270,6 +1286,11 @@ theorem memLp_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) : MemLp y 
 /-- Elements of `gaugeFixedKernel x` are continuous. -/
 theorem continuous_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) : Continuous y :=
   (mem_gaugeFixedKernel.1 hy).1.continuous
+
+/-- Elements of `gaugeFixedKernel x` satisfy the gauge-fixing condition `d₀* y = 0`. -/
+theorem gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) (z : ℂ) :
+    gaugeAdjoint x y z = 0 := by
+  rw [← gaugeFixedOperator_apply_zero, (mem_gaugeFixedKernel.1 hy).2.2 z, PiLp.zero_apply]
 
 /-- The `L²` class of an element of `gaugeFixedKernel x`, as a real-linear map into
 `L²(ℂ; ℝ⁴)`. -/
