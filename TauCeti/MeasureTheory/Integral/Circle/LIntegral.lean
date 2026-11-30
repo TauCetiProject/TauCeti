@@ -11,6 +11,7 @@ public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -253,7 +254,7 @@ theorem lintegral_circleLIntegral_eq_lintegral (hg : Measurable g) (ζ : ℂ) :
   have hjoint : Measurable fun p : ℝ × ℝ =>
       ENNReal.ofReal p.1 * g (circleMap ζ p.1 p.2) :=
     (ENNReal.measurable_ofReal.comp measurable_fst).mul
-      (hg.comp (continuous_circleMap_uncurry ζ).measurable)
+      (hg.comp (Real.circleMap.continuous (c := ζ)).measurable)
   calc ∫⁻ ρ in Ioi (0 : ℝ), circleLIntegral g ζ ρ
       = ∫⁻ ρ in Ioi (0 : ℝ), ∫⁻ θ in Ioo (-π) π, ENNReal.ofReal ρ * g (circleMap ζ ρ θ) := by
         refine setLIntegral_congr_fun measurableSet_Ioi fun ρ _ => ?_
@@ -274,7 +275,7 @@ theorem lintegral_Ioc_lintegral_Ioi_circleMap_eq_lintegral (hg : Measurable g) (
       ∫⁻ z, g z := by
   have hjoint : Measurable fun p : ℝ × ℝ => ENNReal.ofReal p.2 * g (circleMap ζ p.2 p.1) :=
     (ENNReal.measurable_ofReal.comp measurable_snd).mul
-      (hg.comp ((continuous_circleMap_uncurry ζ).comp continuous_swap).measurable)
+      (hg.comp ((Real.circleMap.continuous (c := ζ)).comp continuous_swap).measurable)
   rw [lintegral_lintegral_swap hjoint.aemeasurable, ← lintegral_circleLIntegral_eq_lintegral hg ζ]
   refine setLIntegral_congr_fun measurableSet_Ioi fun ρ _ => ?_
   rw [circleLIntegral_eq_lintegral_Ioc g ζ ρ t, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
