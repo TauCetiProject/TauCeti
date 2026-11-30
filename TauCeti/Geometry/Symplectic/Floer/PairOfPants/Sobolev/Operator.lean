@@ -226,12 +226,12 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_le (ω : SymplecticForm V)
 
 /-- **The zeroth-order parts of two pair-of-pants perturbations on an end.** Let `u` solve the
 Floer equations of the pair-of-pants perturbations of two families `H` and `H'` of period-one
-Hamiltonians, with each `H_q(t)` and `H'_q(t)` of class `C²`, for the same structures `J` at the
+Hamiltonians, with each `H q t` and `H' q t` of class `C²`, for the same structures `J` at the
 point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`. Then the difference of the
 zeroth-order parts `C(w)` and `C'(w)` of the linearized operators in the coordinate of `ℂ` is
 controlled by the difference of the zeroth-order parts `C_end(ζ)` and `C'_end(ζ)` of the
-linearized operators of the end data `H'_q(t) dt` and `H''_q(t) dt` along `u ∘ φ'_q`, with the
-factor `2π |w - c_q|` of the chart:
+linearized operators of the end data `positiveEndHamiltonian H q t dt` and
+`positiveEndHamiltonian H' q t dt` along `u ∘ φ'_q`, with the factor `2π |w - c_q|` of the chart:
 `2π |w - c_q| ‖C(w) - C'(w)‖ ≤ (1 + ‖J(w, u w)‖) ‖C_end(ζ) - C'_end(ζ)‖`. -/
 theorem mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_positiveEndChart_le
     (ω : SymplecticForm V) {H' : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
@@ -279,13 +279,14 @@ theorem mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_positiveEnd
   abel
 
 /-- **Two pair-of-pants perturbations on an end.** Let `(J, K_s, K_t)` and `(J', K'_s, K'_t)` be
-the pair-of-pants data of two families `H` and `H'` of period-one Hamiltonians, with each `H_q(t)`
-and `H'_q(t)` of class `C²`, at the point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and
+the pair-of-pants data of two families `H` and `H'` of period-one Hamiltonians, with each `H q t`
+and `H' q t` of class `C²`, at the point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and
 `s ≥ 2`, and with the same structures `J(w, ·) = J'(w, ·) = J_q(t)` there. If `u` solves both Floer
 equations at `w`, the coefficient fields on the conformal jets of the cylindrical weight of the two
 linearized operators differ at `w` by at most `(1 + ‖J_q(t)(u w)‖) / 2π` times the difference of
-the zeroth-order parts `C_end` of the linearized operators of the end data `H'_q(t) dt` and
-`H''_q(t) dt` along `u ∘ φ'_q` at `ζ`, with the structures `J_q(t)`. -/
+the zeroth-order parts `C_end` of the linearized operators of the end data
+`positiveEndHamiltonian H q t dt` and `positiveEndHamiltonian H' q t dt` along `u ∘ φ'_q` at `ζ`,
+with the structures `J_q(t)`. -/
 theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le
     (ω : SymplecticForm V) {H' : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hH' : ∀ q, Periodic (H' q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
