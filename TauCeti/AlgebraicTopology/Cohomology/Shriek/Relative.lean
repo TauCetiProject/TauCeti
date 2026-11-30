@@ -46,9 +46,11 @@ excision, as `TauCeti.subdomainShriek`, with no hypothesis on `∂W`. It commute
 `j_{U!}([W, ∂W] ⌢ β) = [Ū, ∂U] ⌢ g^*β`
 
 (`TauCeti.HomologicalOrientation.subdomainShriek_absoluteCapFundamentalClassRel`), for `Ū` oriented
-by restriction: the excision map `H_*(Ū, ∂U) → H_*(W, W ∖ U)` induced by `g` carries `[Ū, ∂U]` to
-the restriction of `[W, ∂W]` (`TauCeti.HomologicalOrientation.subdomainShriek_fundamentalClassRel`),
-and both sides are capped with `β` by naturality of the cap product. So `j_{U!}` is the shriek map
+by restriction: `j_{U!}[W, ∂W] = [Ū, ∂U]`
+(`TauCeti.HomologicalOrientation.subdomainShriek_fundamentalClassRel`), so, composed with
+`TauCeti.subdomainShriek_comp_localHomologyMap`, the excision map `H_*(Ū, ∂U) → H_*(W, W ∖ U)`
+induced by `g` carries `[Ū, ∂U]` to the restriction of `[W, ∂W]`, and both sides are capped with
+`β` by naturality of the cap product. So `j_{U!}` is the shriek map
 `g_!` when `∂W` is a manifold (`TauCeti.HomologicalOrientation.shriekRel_eq_subdomainShriek`). For
 any `∂W`, following the shriek map `π_!` of a map `π : W → Q` to a closed oriented manifold by
 `j_{U!}` gives the shriek map of `π ∘ g`,
@@ -201,8 +203,8 @@ theorem shriekRel_comp_shriekIntoRel {Q : Type} [TopologicalSpace Q] [T2Space Q]
     ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
 
 /-- **Compatibility with the shriek maps of maps from closed manifolds**: `φ_! ∘ g_! = (g ∘ φ)_!`
-for continuous maps `φ : S → Y` and `g : Y → X`, with `S` a closed oriented manifold and `∂Y` a
-manifold. -/
+for continuous maps `φ : S → Y` and `g : Y → X`, with `S` a closed oriented manifold, `∂X` and `∂Y`
+being manifolds. -/
 theorem shriekFromRel_comp_shriekRel {S : Type} [TopologicalSpace S] [T2Space S] [CompactSpace S]
     {H : Type} [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ H] [ChartedSpace H S]
     {d : ℕ} (oS : HomologicalOrientation S H d) (hd : finrank ℝ H = d) {F' : Type}
@@ -272,7 +274,8 @@ theorem subdomainShriek_absoluteCapFundamentalClassRel (hq : p + q = n)
   have h : g ⁻¹' range (g ∘ κ) ⊆ range κ := (hg.preimage_range_comp κ).subset
   have := isIso_localHomologyMap_of_isCollared L (g.continuous.isClosedEmbedding hg) hκ hf' hκf
     hgκ h q
-  -- Compare the images in `H_q(W, W ∖ g(κ(V)))`, where `g` is injective by excision.
+  -- Compare the images in `H_q(W, W ∖ g(κ(V)))`, into which `localHomologyMap` is injective by
+  -- excision.
   apply ConcreteCategory.injective_of_mono_of_preservesPullback (localHomologyMap L g h q)
   -- Both sides are the restriction of `[W, ∂W]` capped with `β`.
   have hW := ConcreteCategory.congr_hom (TopPair.absoluteSingularCap_naturality
