@@ -50,42 +50,36 @@ namespace MeasureTheory.MeasurePreserving
 
 open _root_.HardSphere
 
-variable {X V : Type*} [MeasureSpace X] [MeasureSpace V] {ε : ℝ} {N : ℕ}
+variable {X V : Type*} [MeasurableSpace X] [MeasurableSpace V] {ε : ℝ} {N : ℕ}
   [PseudoMetricSpace X] [TopologicalSpace V] [OpensMeasurableSpace (Fin N → X × V)]
 
-/-- A volume-preserving phase map that fixes every position preserves the product measure
-restricted to the closed hard-core set. -/
-theorem restrict_hardCoreSet {f : (Fin N → X × V) → Fin N → X × V}
-    (hf : MeasurePreserving f
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V))
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V)))
+/-- A measure-preserving phase map that fixes every position preserves the measure restricted to
+the closed hard-core set. -/
+theorem restrict_hardCoreSet {μ : Measure (Fin N → X × V)}
+    {f : (Fin N → X × V) → Fin N → X × V} (hf : MeasurePreserving f μ μ)
     (hpos : ∀ Z i, (f Z i).1 = (Z i).1) :
-    MeasurePreserving f (volume.restrict (hardCoreSet ε N))
-      (volume.restrict (hardCoreSet ε N)) := by
+    MeasurePreserving f (μ.restrict (hardCoreSet ε N)) (μ.restrict (hardCoreSet ε N)) := by
   have hpre : f ⁻¹' hardCoreSet ε N = hardCoreSet ε N :=
     Set.ext fun Z ↦ mem_hardCoreSet_congr_fst (hpos Z)
-  simpa only [hpre, volume_pi, Measure.volume_eq_prod X V] using
-    hf.restrict_preimage (isClosed_hardCoreSet ε N).measurableSet
+  simpa only [hpre] using hf.restrict_preimage (isClosed_hardCoreSet ε N).measurableSet
 
 end MeasureTheory.MeasurePreserving
 
 
 namespace TauCeti.HardSphere
 
-/-- Negating all velocities preserves the product phase volume when velocity volume is invariant
-under negation. -/
-theorem measurePreserving_negateVelocities {X V : Type*} {N : ℕ} [MeasureSpace X] [MeasureSpace V]
-    [Neg V] [MeasurableNeg V] [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)]
-    [(volume : Measure V).IsNegInvariant] :
+/-- Negating all velocities preserves the product phase measure built from a position measure and
+a velocity measure invariant under negation. -/
+theorem measurePreserving_negateVelocities {X V : Type*} {N : ℕ} [MeasurableSpace X]
+    [MeasurableSpace V] [Neg V] [MeasurableNeg V] (μX : Measure X) (μV : Measure V)
+    [SigmaFinite μX] [SigmaFinite μV] [μV.IsNegInvariant] :
     MeasurePreserving (negateVelocities (X := X) (V := V) (N := N))
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V))
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V)) := by
+      (Measure.pi fun _ : Fin N ↦ μX.prod μV) (Measure.pi fun _ : Fin N ↦ μX.prod μV) := by
   have hfun : negateVelocities (X := X) (V := V) (N := N) =
       fun Z i ↦ ((Z i).fst, -(Z i).snd) :=
     funext negateVelocities_def
   rw [hfun]
   exact MeasureTheory.measurePreserving_pi _ _ fun _ ↦
-    (MeasurePreserving.id (volume : Measure X)).prod
-      (Measure.measurePreserving_neg (volume : Measure V))
+    (MeasurePreserving.id μX).prod (Measure.measurePreserving_neg μV)
 
 end TauCeti.HardSphere

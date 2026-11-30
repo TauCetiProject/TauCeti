@@ -397,20 +397,22 @@ theorem measurePreserving_reversal (ε : ℝ) :
   let _ : (volume : Measure (EuclideanSpace ℝ (Fin d))).IsNegInvariant := ⟨by
     rw [Measure.neg_def]
     exact (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin d))).measurePreserving.map_eq⟩
-  exact measurePreserving_negateVelocities.comp (measurePreserving_contactScatter ε)
+  exact (measurePreserving_negateVelocities _ _).comp (measurePreserving_contactScatter ε)
 
 
 /-- Scattering preserves the phase volume restricted to closed hard-core configurations. -/
 theorem measurePreserving_contactScatter_hardCoreSet (ε : ℝ) :
     MeasurePreserving (contactScatter (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) :=
-  (measurePreserving_contactScatter ε).restrict_hardCoreSet (contactScatter_fst ε)
+      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
+  simpa only [volume_pi, Measure.volume_eq_prod] using
+    (measurePreserving_contactScatter ε).restrict_hardCoreSet (contactScatter_fst ε)
 
 /-- Time reversal preserves the phase volume restricted to closed hard-core configurations. -/
 theorem measurePreserving_reversal_hardCoreSet (ε : ℝ) :
     MeasurePreserving (reversal (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) :=
-  (measurePreserving_reversal ε).restrict_hardCoreSet (reversal_fst ε)
+      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
+  simpa only [volume_pi, Measure.volume_eq_prod] using
+    (measurePreserving_reversal ε).restrict_hardCoreSet (reversal_fst ε)
 
 end
 
