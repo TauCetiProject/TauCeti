@@ -12,9 +12,11 @@ import TauCeti.Algebra.FreeAlgebra
 /-!
 # Linear independence of the full torus
 
-Let `D` be a symmetrizable Cartan datum, `q` a nonzero element of a field `K`, and
+Let `D` be a symmetrizable Cartan datum, `q` an element of a field `K`, and
 `U = QuantizedEnvelopingAlgebra D q`. This file proves that the toral generators `K_y`, `y ∈ Y`,
-are linearly independent in `U`, so the subalgebra they span is the group algebra `K[Y]`.
+are linearly independent in `U`, so the subalgebra they span is the group algebra `K[Y]`,
+whenever `q = 0` or the Serre quantum factorials `[1 - aᵢⱼ]_(qᵢ)!`, `i ≠ j`, are nonzero.
+The representation below is constructed for `q ≠ 0` and nonzero Serre quantum factorials.
 
 The proof constructs a representation of `U` on `M = f ⊗ K[Y]`, realized as `Y →₀ f`, where
 `f = Half χ` is the half algebra for the bicharacter `χ = cartanBraiding D q`. Writing
@@ -49,8 +51,9 @@ the radical of the form.
   the torus and mixed relations, `[x(e), f] = c (Rₖ(x)(e) κ - κ⁻¹ Lₖ(x)(e))` for every `x` in
   the free algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`: the `K_y`, `y ∈ Y`, are linearly
-  independent, whenever the Serre quantum factorials are nonzero.
-* `TauCeti.QuantizedEnvelopingAlgebra.torusAlgHom_injective`: `K[Y] → U` is injective.
+  independent, whenever `q = 0` or the Serre quantum factorials are nonzero.
+* `TauCeti.QuantizedEnvelopingAlgebra.torusAlgHom_injective`: `K[Y] → U` is injective, under the
+  same condition.
 
 ## References
 
@@ -72,10 +75,10 @@ open FreeAlgebra
 
 /-! ### The commutator of a word in the raising generators with a lowering generator -/
 
-section Commutator
+section Scaling
 
-variable {ι K A : Type*} [Field K] [Ring A] [Algebra K A] (χ : ι → ι → K) {e : ι → A} {k : ι}
-  {κ κ' : A}
+variable {ι K A : Type*} [CommSemiring K] [Semiring A] [Algebra K A] (χ : ι → ι → K) {e : ι → A}
+  {k : ι} {κ κ' : A}
 
 /-- If `κ eᵢ = χ k i eᵢ κ` for every `i`, then `κ x(e) = (χ k · x)(e) κ` for every `x` in the free
 algebra, where `χ k · x` is the diagonal scaling `θⱼ ↦ χ k j θⱼ`. -/
@@ -96,6 +99,13 @@ theorem lift_mul_eq_mul_lift_freeHalfScale (hκ' : ∀ i, e i * κ' = χ k i •
   | grade1 i => simp [hκ' i]
   | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, map_mul, map_mul, mul_assoc]
   | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, map_add, mul_add]
+
+end Scaling
+
+section Commutator
+
+variable {ι K A : Type*} [CommSemiring K] [Ring A] [Algebra K A] (χ : ι → ι → K) {e : ι → A}
+  {k : ι} {κ κ' : A}
 
 variable [DecidableEq ι]
 
@@ -326,7 +336,8 @@ theorem lift_halfTorusF_single (x : FreeAlgebra K ι) (w : Y)
   | mul x y hx hy => simp [mul_apply_eq_comp, hy, hx, mul_assoc]
   | add x y hx hy => simp [hx, hy, add_mul]
 
-/-- The negative Serre relations hold on `Y →₀ f`, because the Serre elements vanish in `f`. -/
+/-- If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the negative Serre relation for `i ≠ j` holds on `Y →₀ f`, because
+the Serre element vanishes in `f`. -/
 theorem serreSum_halfTorusF {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (halfTorusF D q) i j = 0 := by
@@ -373,8 +384,8 @@ theorem halfTorusE_mul_halfTorusK_neg_simpleTorus (k i : ι) :
     one_mul, mul_smul_comm] at h
   rw [h, zpow_pairing_simpleTorus, cartanBraiding_apply]
 
-/-- The Serre combination of the `Eᵢ` commutes with every `Fₖ`, since both skew derivatives kill
-the Serre elements. -/
+/-- If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the Serre combination of the `Eᵢ` for `i ≠ j` commutes with every
+`Fₖ`, since both skew derivatives kill the Serre element. -/
 private theorem commute_serreSum_halfTorusE_halfTorusF {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (k : ι) :
     Commute (serreSum D q (halfTorusE D q) i j) (halfTorusF D q k) := by
@@ -392,8 +403,9 @@ private theorem commute_serreSum_halfTorusE_halfTorusF {i j : ι} (hij : i ≠ j
   simp only [lift_ι_apply] at h
   exact h
 
-/-- The positive Serre relations hold on `Y →₀ f`: the Serre combination of the `Eᵢ` commutes
-with every word in the `Fⱼ` and kills the vectors `1 ⊗ e_w`. -/
+/-- If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the positive Serre relation for `i ≠ j` holds on `Y →₀ f`: the
+Serre combination of the `Eᵢ` commutes with every word in the `Fⱼ` and kills the vectors
+`1 ⊗ e_w`. -/
 theorem serreSum_halfTorusE {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (halfTorusE D q) i j = 0 := by
@@ -436,8 +448,9 @@ def halfTorusTuple (hq : q ≠ 0)
   serre_e hij := serreSum_halfTorusE D hij (hserre _ _ hij)
   serre_f hij := serreSum_halfTorusF D hij (hserre _ _ hij)
 
-/-- The representation of `QuantizedEnvelopingAlgebra D q` on `f ⊗ K[Y] = Y →₀ f` in which `Fⱼ`
-multiplies by `θⱼ`, `K_y` shifts and scales, and `Eᵢ` acts by the skew derivatives. -/
+/-- For `q ≠ 0` and nonzero Serre quantum factorials, the representation of
+`QuantizedEnvelopingAlgebra D q` on `f ⊗ K[Y] = Y →₀ f` in which `Fⱼ` multiplies by `θⱼ`, `K_y`
+shifts and scales, and `Eᵢ` acts by the skew derivatives. -/
 def halfTorusRep (hq : q ≠ 0)
     (hserre : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     QuantizedEnvelopingAlgebra D q →ₐ[K] Module.End K (HalfTorusModule D q) :=
@@ -481,12 +494,13 @@ private def zeroTuple (D : CartanDatum ι X Y) :
   serre_e _ := by simp [serreSum_def]
   serre_f _ := by simp [serreSum_def]
 
-/-- **Linear independence of the full torus.** If the Serre quantum factorials
+/-- **Linear independence of the full torus.** If `q = 0`, or the Serre quantum factorials
 `[1 - aᵢⱼ]_(qᵢ)!`, `i ≠ j`, are nonzero, the toral generators `K_y`, `y ∈ Y`, of
 `QuantizedEnvelopingAlgebra D q` are linearly independent. This is `Ktorus_linearIndependent` of
 the roadmap; it holds for every `Y`, with no splitting along the coroots. -/
 theorem linearIndependent_k
-    (hserre : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    (hserre : q ≠ 0 → ∀ i j, i ≠ j →
+      quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     LinearIndependent K (k D q) := by
   classical
   rcases eq_or_ne q 0 with rfl | hq
@@ -497,7 +511,8 @@ theorem linearIndependent_k
     simp [zeroTuple]
   · refine LinearIndependent.of_comp
       (Finsupp.mapRange.linearMap (halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap ∘ₗ
-        LinearMap.applyₗ (Finsupp.single (0 : Y) 1) ∘ₗ (halfTorusRep D hq hserre).toLinearMap) ?_
+        LinearMap.applyₗ (Finsupp.single (0 : Y) 1) ∘ₗ
+          (halfTorusRep D hq (hserre hq)).toLinearMap) ?_
     convert Finsupp.linearIndependent_single_one K Y using 1
     ext y
     simp
@@ -513,10 +528,12 @@ theorem torusAlgHom_single (y : Y) (c : K) :
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
   simp [torusAlgHom]
 
-/-- If the Serre quantum factorials are nonzero, `K[Y] → QuantizedEnvelopingAlgebra D q` is
-injective: the toral generators span a copy of the group algebra `K[Y]`. -/
+/-- If `q = 0` or the Serre quantum factorials are nonzero,
+`K[Y] → QuantizedEnvelopingAlgebra D q` is injective: the toral generators span a copy of the
+group algebra `K[Y]`. -/
 theorem torusAlgHom_injective
-    (hserre : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    (hserre : q ≠ 0 → ∀ i j, i ≠ j →
+      quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Function.Injective (torusAlgHom D q) := by
   have h : ⇑(torusAlgHom D q) = Finsupp.linearCombination K (k D q) ∘ AddMonoidAlgebra.coeff := by
     ext x
