@@ -94,6 +94,10 @@ private theorem derivativeAtOneL_apply (X : ℂ →L[ℝ] ℂ →L[ℝ] F) :
   rw [← algebraMap_smul ℂ (2 : ℝ), smul_smul]
   norm_num
 
+-- Synthesizing this normed group exceeds the default instance budget, so it is supplied once here.
+local instance instNormedAddCommGroupCLMCLMAdjoint : NormedAddCommGroup (ℂ →L[ℝ] ℂ →L[ℝ] F) :=
+  ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+
 /-- The `j`th coordinate of `derivativeAtOneL`. -/
 private def derivCoordAtOneL (j : Fin (finrank ℝ F)) : (ℂ →L[ℝ] ℂ →L[ℝ] F) →L[ℝ] ℝ :=
   ((finBasis ℝ F).coord j).toContinuousLinearMap.comp derivativeAtOneL
@@ -170,8 +174,10 @@ private theorem value_adjointZerothMultiplierL_ae (i : Fin A.n)
       =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
         (finBasis ℝ F).repr (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           ((∑ l, Wkp.value 0 (u l) y • finBasis ℝ (ℂ →L[ℝ] F) l) 1)) j := by
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply] using
+  simpa only [adjointZerothMultiplierL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.apply_apply] using
     Wkp.value_contDiffOnCLMApplyL_ae (mu := μ) (p := q)
+      (Omega := A.tangentHom.sectionChartData.image i)
       ((A.chart i).isOpen_inter_preimage_symm (A.tangentHom.triv i).open_baseSet).uniqueDiffOn
       (A.tangentHom.isCompact_closure_image i)
       (A.tangentHom.closure_image_subset_target_inter_preimage_baseSet i)
@@ -220,10 +226,10 @@ private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ 
   have heval : (adjointDerivCoordL A μ q i j w : ℂ → ℝ)
       =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
         derivCoordAtOneL j (A.tangentHom.sectionChartData.chartDerivL μ q i w y) := by
-    rw [adjointDerivCoordL, ContinuousLinearMap.comp_apply]
-    exact ContinuousLinearMap.coeFn_compLpL (p := q)
+    have h := ContinuousLinearMap.coeFn_compLpL (p := q)
       (μ := μ.restrict (A.tangentHom.sectionChartData.image i)) (derivCoordAtOneL j)
       (A.tangentHom.sectionChartData.chartDerivL μ q i w)
+    simpa only [adjointDerivCoordL, ContinuousLinearMap.comp_apply] using h
   filter_upwards [heval] with y hy
   rw [Wkp.value_zero, hy, derivCoordAtOneL_apply]
   simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
