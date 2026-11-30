@@ -17,7 +17,8 @@ upper half-space of `ℝ × E` to a `C¹` function on `ℝ × E`. This file prov
 Hölder bound on the derivative.
 
 * `TauCeti.HalfSpaceExtension.exists_holderOnWith_fderiv_halfSpaceReflection_two`: below the
-  hyperplane the derivative of the reflection is `∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ`, where the `Tⱼ` are time
+  hyperplane the derivative of the reflection is `∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ`
+  (`TauCeti.HalfSpaceExtension.fderiv_halfSpaceReflection_of_nonpos`), where the `Tⱼ` are time
   dilations by negative factors of size at most one, so a `β`-Hölder derivative of `f` near a point
   of the hyperplane gives a `β`-Hölder derivative of the extension there. The bounds on the two
   sides glue across the hyperplane by `HolderOnWith.of_inter_le_of_inter_ge`.
@@ -46,66 +47,6 @@ namespace TauCeti.HalfSpaceExtension
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
-
-/-- The time dilations of the two-term reflection have operator norm at most one. -/
-private theorem norm_timeScale_higherReflectionNode_le (j : Fin 2) :
-    ‖(timeScale (higherReflectionNode j) : (ℝ × E) →L[ℝ] ℝ × E)‖ ≤ 1 := by
-  refine (norm_timeScale_le _).trans (max_le ?_ le_rfl)
-  rw [higherReflectionNode_eq, abs_neg, abs_inv, abs_of_pos (by positivity)]
-  exact inv_le_one_of_one_le₀ (by simp)
-
-/-- The moment identities of the two-term reflection for a linear map: weighting the compositions
-of `A` with the two time dilations by the reflection coefficients returns `A`. This is the case
-of one-multilinear maps of `sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale`. -/
-private theorem sum_higherReflectionCoeff_smul_comp_timeScale (A : (ℝ × E) →L[ℝ] F) :
-    ∑ j : Fin 2, higherReflectionCoeff 2 j • A.comp (timeScale (higherReflectionNode j)) = A := by
-  have h := sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale (K := 2)
-    ((continuousMultilinearCurryFin1 ℝ (ℝ × E) F).symm A) (by norm_num)
-  refine ContinuousLinearMap.ext fun v => ?_
-  simpa using congrArg (fun B : (ℝ × E) [×1]→L[ℝ] F => B fun _ => v) h
-
-/-- In the closed upper half-space the derivative of the two-term reflection of `f` is the
-derivative of `f` within the half-space. -/
-private theorem fderiv_halfSpaceReflection_two_of_nonneg {f : ℝ × E → F}
-    (hf : ContDiffOn ℝ 1 f (upperHalfSpace E)) {y : ℝ × E} (hy : 0 ≤ y.1)
-    {f' : (ℝ × E) →L[ℝ] F} (hfy : HasFDerivWithinAt f f' (upperHalfSpace E) y) :
-    fderiv ℝ (halfSpaceReflection 2 f) y = f' :=
-  (uniqueDiffOn_upperHalfSpace y (mem_upperHalfSpace.2 hy)).eq
-    (((contDiff_halfSpaceReflection (by norm_num) f hf).differentiable one_ne_zero
-      y).hasFDerivAt.hasFDerivWithinAt)
-    (hfy.congr (fun _ hz => halfSpaceReflection_eqOn_upperHalfSpace 2 f hz)
-      (halfSpaceReflection_eqOn_upperHalfSpace 2 f (mem_upperHalfSpace.2 hy)))
-
-/-- In the closed lower half-space the derivative of the two-term reflection of `f` is
-`∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ`, with `Tⱼ` the time dilations and `cⱼ` the reflection coefficients. -/
-private theorem fderiv_halfSpaceReflection_two_of_nonpos {f : ℝ × E → F}
-    (hf : ContDiffOn ℝ 1 f (upperHalfSpace E)) {f' : ℝ × E → (ℝ × E) →L[ℝ] F} {y : ℝ × E}
-    (hy : y.1 ≤ 0) (hfy : ∀ j : Fin 2, HasFDerivWithinAt f
-      (f' (timeScale (higherReflectionNode j) y)) (upperHalfSpace E)
-      (timeScale (higherReflectionNode j) y)) :
-    fderiv ℝ (halfSpaceReflection 2 f) y = ∑ j : Fin 2, higherReflectionCoeff 2 j •
-      (f' (timeScale (higherReflectionNode j) y)).comp (timeScale (higherReflectionNode j)) := by
-  rcases hy.lt_or_eq with hy0 | hy0
-  · -- Below the hyperplane the reflection is `∑ⱼ cⱼ f ∘ Tⱼ` near `y`, and `Tⱼ y` lies above it.
-    have hd : HasFDerivAt (fun z => ∑ j : Fin 2, higherReflectionCoeff 2 j •
-        f (timeScale (higherReflectionNode j) z)) (∑ j : Fin 2, higherReflectionCoeff 2 j •
-          (f' (timeScale (higherReflectionNode j) y)).comp (timeScale (higherReflectionNode j)))
-        y := by
-      refine HasFDerivAt.fun_sum fun j _ =>
-        (HasFDerivAt.comp y ((hfy j).hasFDerivAt (Filter.mem_of_superset
-          (isOpen_lt (continuous_const (y := (0 : ℝ))) continuous_fst |>.mem_nhds ?_)
-          fun z hz => mem_upperHalfSpace.2 (le_of_lt hz)))
-          (ContinuousLinearMap.hasFDerivAt _)).const_smul _
-      simpa using mul_pos_of_neg_of_neg (higherReflectionNode_neg j) hy0
-    refine (hd.congr_of_eventuallyEq ?_).fderiv
-    filter_upwards [isOpen_lt continuous_fst (continuous_const (y := (0 : ℝ))) |>.mem_nhds hy0]
-      with z hz
-    exact halfSpaceReflection_of_neg 2 f hz
-  · -- On the hyperplane the dilations fix `y`, and the moment identities apply.
-    have hTy (j : Fin 2) : timeScale (higherReflectionNode j) y = y := by ext <;> simp [hy0]
-    simp only [hTy] at hfy ⊢
-    rw [sum_higherReflectionCoeff_smul_comp_timeScale]
-    exact fderiv_halfSpaceReflection_two_of_nonneg hf hy0.ge (hfy 0)
 
 /-- The time dilations of the two-term reflection map the part of a ball `B(p, r)` centred on the
 hyperplane in the closed lower half-space into its part in the closed upper half-space. -/
@@ -149,11 +90,12 @@ theorem exists_holderOnWith_fderiv_halfSpaceReflection_two {f : ℝ × E → F}
       (hH.comp_lipschitzOnWith hlip fun y hy => hT j hy.1 hy.2)
   have hup : HolderOnWith C β (fderiv ℝ (halfSpaceReflection 2 f))
       (upperHalfSpace E ∩ Metric.ball p r) := hH.congr fun y hy =>
-    (fderiv_halfSpaceReflection_two_of_nonneg hf (mem_upperHalfSpace.1 hy.1) (hf' y hy)).symm
+    (fderiv_halfSpaceReflection_of_nonneg (by norm_num) hf (mem_upperHalfSpace.1 hy.1)
+      (hf' y hy)).symm
   refine ⟨_, HolderOnWith.of_inter_le_of_inter_ge (convex_ball p r) continuous_fst
     ((HolderOnWith.sum (s := Finset.univ) fun j _ => hterm j).congr fun y hy => ?_)
     (hup.mono fun y hy => ⟨mem_upperHalfSpace.2 hy.2, hy.1⟩)⟩
-  exact (fderiv_halfSpaceReflection_two_of_nonpos hf hy.2 fun j =>
+  exact (fderiv_halfSpaceReflection_of_nonpos (by norm_num) hf hy.2 fun j =>
     hf' _ (hT j hy.1 hy.2)).symm
 
 /-- **Local `C^{1,β}` extension across a hyperplane.** Let `f` be `C¹` on the part of an open set

@@ -265,26 +265,20 @@ theorem exists_holderOnWith_comp_comp_fderiv {V W G : Type*} [NormedAddCommGroup
     ∃ ρ > 0, ∃ K,
       HolderOnWith K β (fun y => (Φ (τ y)).comp (fderiv ℝ τ y)) (Metric.ball y₀ ρ ∩ S) := by
   obtain ⟨L₀, t₀, ht₀, hL₀⟩ := (hτ.of_le (by norm_num)).exists_lipschitzOnWith
-  obtain ⟨L₁, t₁, ht₁, hL₁⟩ := (hτ.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
+  have hDτc := hτ.fderiv_right (m := 1) (by norm_num)
+  obtain ⟨L₁, t₁, ht₁, hL₁⟩ := hDτc.exists_lipschitzOnWith
+  have hM : ∀ᶠ y in 𝓝 y₀, ‖fderiv ℝ τ y‖ < ‖fderiv ℝ τ y₀‖ + 1 :=
+    hDτc.continuousAt.norm.eventually_lt_const (lt_add_one _)
   obtain ⟨ε, hε, hεS⟩ := Metric.mem_nhdsWithin_iff.1 hS
-  obtain ⟨ρ, hρ, hρs⟩ :=
-    Metric.mem_nhds_iff.1 (inter_mem (inter_mem ht₀ ht₁) (Metric.ball_mem_nhds y₀ hε))
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.mem_nhds_iff.1
+    (inter_mem (inter_mem (inter_mem ht₀ ht₁) hM) (Metric.ball_mem_nhds y₀ hε))
   set s := Metric.ball y₀ ρ ∩ S
-  have hs₀ : s ⊆ t₀ := fun y hy => (hρs hy.1).1.1
-  have hs₁ : s ⊆ t₁ := fun y hy => (hρs hy.1).1.2
+  have hs₀ : s ⊆ t₀ := fun y hy => (hρs hy.1).1.1.1
+  have hs₁ : s ⊆ t₁ := fun y hy => (hρs hy.1).1.1.2
   have hΦτ := hΦ.comp_lipschitzOnWith (hL₀.mono hs₀) fun y hy => hεS ⟨(hρs hy.1).2, hy.2⟩
-  -- On the bounded set `s` the Lipschitz field `Dτ` is Hölder: it oscillates by at most `2 L₁ ρ`.
-  have hDτ : HolderOnWith (L₁ * 1 ^ ((1 : ℝ) - β) + (2 * L₁ * ρ).toNNReal * 1 ^ (-(β : ℝ))) β
-      (fderiv ℝ τ) s := by
-    refine HolderOnWith.of_le_of_dist_le (K := L₁) (β := 1) (δ := 1)
-      (fun x hx y hy _ => by simpa using (hL₁.mono hs₁).dist_le_mul x hx y hy)
-      (fun x hx y hy => ((hL₁.mono hs₁).dist_le_mul x hx y hy).trans ?_) hβ one_pos
-    have hxy : dist x y ≤ 2 * ρ := (dist_triangle_right x y y₀).trans
-      (by linarith [Metric.mem_ball.1 hx.1, Metric.mem_ball.1 hy.1])
-    calc (L₁ : ℝ) * dist x y ≤ L₁ * (2 * ρ) := by gcongr
-      _ ≤ ((2 * L₁ * ρ).toNNReal : ℝ) := by
-        rw [Real.coe_toNNReal']
-        exact le_max_of_le_left (le_of_eq (by ring))
+  -- On `s` the Lipschitz field `Dτ` is bounded, hence Hölder.
+  have hDτ := (hL₁.mono hs₁).holderOnWith_of_norm_le (M := (‖fderiv ℝ τ y₀‖ + 1).toNNReal)
+    (fun y hy => (le_of_lt (hρs hy.1).1.2).trans (Real.le_coe_toNNReal _)) hβ
   obtain ⟨K, hK⟩ := (ContinuousLinearMap.compL ℝ V W G).exists_holderOnWith_comp₂_of_isBounded
     (Metric.isBounded_ball.subset inter_subset_left) hΦτ hDτ
   exact ⟨ρ, hρ, K, hK.congr fun y _ => by simp⟩
