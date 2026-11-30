@@ -78,6 +78,8 @@ Public formalization references:
   `MeasureTheory.Measure.integral_inner_coe_toSphere`: the sphere measure is antipodally
   invariant and has barycentre zero.
 * `MeasureTheory.Measure.toSphere_singleton`: points are null in dimension at least two.
+* `MeasureTheory.measurableSet_Ioo_smul_image_coe_sphere`: the open radial cone over a measurable
+  subset of the unit sphere is measurable.
 * `ContinuousOn.hasDerivAt_setIntegral_ball`: the derivative in the radius of the integral of a
   continuous function over a ball is its integral over the sphere of that radius.
 
@@ -515,6 +517,34 @@ theorem toSphere_singleton [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   exact Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _)
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+open Metric Set
+open scoped Pointwise
+
+/-- The radial cone `Ioo (0 : ℝ) r • ((↑) '' s)` over a measurable subset `s` of the unit sphere
+is measurable in `E`. -/
+theorem measurableSet_Ioo_smul_image_coe_sphere {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {s : Set (sphere (0 : E) 1)} (hs : MeasurableSet s) (r : ℝ) :
+    MeasurableSet (Ioo (0 : ℝ) r • ((↑) '' s : Set E)) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [Ioo_eq_empty_of_le hr, empty_smul]
+    exact MeasurableSet.empty
+  · have hcone_eq :
+        Ioo (0 : ℝ) r • ((↑) '' s : Set E) =
+          (↑) '' (homeomorphUnitSphereProd E ⁻¹' (s ×ˢ Iio (⟨r, hr⟩ : Ioi (0 : ℝ)))) := by
+      rw [← image2_smul, image2_image_right, ← Homeomorph.image_symm, image_image,
+        ← image_subtype_val_Ioi_Iio (b := (⟨r, hr⟩ : Ioi (0 : ℝ))),
+        image2_image_left, image2_swap, ← image_prod]
+      rfl
+    rw [hcone_eq]
+    exact (MeasurableEmbedding.subtypeVal
+      (measurableSet_singleton (0 : E)).compl).measurableSet_image.mpr
+        ((hs.prod measurableSet_Iio).preimage (homeomorphUnitSphereProd E).continuous.measurable)
+
+end MeasureTheory
 
 namespace MeasureTheory.Measure
 

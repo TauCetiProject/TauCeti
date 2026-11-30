@@ -372,12 +372,19 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
     rw [rotationY_def, Real.cos_neg, Real.sin_neg, hcos, hsin, hsq, neg_neg]
   rw [hmat]
   ext i
-  fin_cases i <;>
+  match i with
+  | 0 =>
     simp [pauli_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
       Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
-  · ring
-  · linear_combination x 1 * hsq
-  · ring
+    ring
+  | 1 =>
+    simp [pauli_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
+    linear_combination x 1 * hsq
+  | 2 =>
+    simp [pauli_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
+    ring
 
 /-- **Euler angles on `SO(3)`.** The double cover sends `euler α β γ` to
 `rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`. -/

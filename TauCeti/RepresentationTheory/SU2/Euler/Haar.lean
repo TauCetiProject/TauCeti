@@ -106,14 +106,12 @@ private theorem measurable_ennreal_ofReal_sin_snd_fst :
 /-- The integral of `sin β` over `eulerBox` equals `16π²`. -/
 private theorem setLIntegral_sin_eulerBox :
     ∫⁻ p in eulerBox, ENNReal.ofReal (Real.sin p.2.1) = ENNReal.ofReal (16 * Real.pi ^ 2) := by
-  rw [eulerBox_def, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.volume_eq_prod,
-    ← Measure.prod_restrict,
-    lintegral_prod_symm' (fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sin p.2.1))
-      measurable_ennreal_ofReal_sin_snd_fst]
+  rw [eulerBox_def, Measure.volume_eq_prod,
+    setLIntegral_prod_symm _ measurable_ennreal_ofReal_sin_snd_fst.aemeasurable]
   simp_rw [setLIntegral_const, Real.volume_Ico, sub_zero]
   have hsin_fst : Measurable (fun q : ℝ × ℝ ↦ ENNReal.ofReal (Real.sin q.1)) := by fun_prop
   rw [lintegral_mul_const (ENNReal.ofReal (2 * Real.pi)) hsin_fst,
-    lintegral_prod _ hsin_fst.aemeasurable]
+    Measure.volume_eq_prod, setLIntegral_prod _ hsin_fst.aemeasurable]
   have hgamma (β : ℝ) :
       ∫⁻ _ in Ico (-(2 * Real.pi)) (2 * Real.pi), ENNReal.ofReal (Real.sin β) =
         ENNReal.ofReal (Real.sin β) * ENNReal.ofReal (4 * Real.pi) := by
@@ -235,15 +233,14 @@ private theorem lintegral_Ioo_neg_pi_pi_eq_addCircle (f : AddCircle (2 * Real.pi
   simpa [show -Real.pi + 2 * Real.pi = Real.pi by ring] using
     AddCircle.lintegral_Ioo_preimage (-Real.pi) f
 
-private theorem addCircle_lintegral_euler_change
-    (G : AddCircle (2 * Real.pi) → AddCircle (2 * Real.pi) → ℝ≥0∞)
-    (hG : Measurable (Function.uncurry G)) :
-    (∫⁻ θ₀ in Ioo (-Real.pi) Real.pi, ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi, G θ₀ θ₁) =
-      (2 : ℝ≥0∞)⁻¹ * ∫⁻ α in Ico 0 (2 * Real.pi),
-        ∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
-          G (((α + γ) / 2 : ℝ) : AddCircle (2 * Real.pi))
-            (((γ - α) / 2 + Real.pi : ℝ) : AddCircle (2 * Real.pi)) := by
-  have harg (α γ : ℝ) :
+private theorem addCircle_lintegral_euler_halfAngle
+    (G : AddCircle (2 * Real.pi) → AddCircle (2 * Real.pi) → ℝ≥0∞) (α : ℝ) :
+    (∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
+        G (((α + γ) / 2 : ℝ) : AddCircle (2 * Real.pi))
+          (((γ - α) / 2 + Real.pi : ℝ) : AddCircle (2 * Real.pi))) =
+      2 * ∫⁻ u : AddCircle (2 * Real.pi),
+        G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi))) := by
+  have harg (γ : ℝ) :
       G (((α + γ) / 2 : ℝ) : AddCircle (2 * Real.pi))
         (((γ - α) / 2 + Real.pi : ℝ) : AddCircle (2 * Real.pi)) =
         G (((α + γ) / 2 : ℝ) : AddCircle (2 * Real.pi))
@@ -252,43 +249,52 @@ private theorem addCircle_lintegral_euler_change
     rw [← AddCircle.coe_add]
     congr 2
     ring
-  have htwo (α : ℝ) :
-      (∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
+  simp_rw [harg]
+  simpa [show -(2 * Real.pi) + 2 * (2 * Real.pi) = 2 * Real.pi by ring,
+      ENNReal.ofReal_ofNat] using
+    AddCircle.lintegral_Ico_add_div
+      (fun u : AddCircle (2 * Real.pi) ↦
+        G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi))))
+      (-(2 * Real.pi)) α 2
+
+private theorem addCircle_lintegral_euler_shift
+    (G : AddCircle (2 * Real.pi) → AddCircle (2 * Real.pi) → ℝ≥0∞)
+    (u : AddCircle (2 * Real.pi)) :
+    (∫⁻ α in Ico 0 (2 * Real.pi),
+        G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi)))) =
+      ∫⁻ v : AddCircle (2 * Real.pi), G u v := by
+  have hshift (α : ℝ) :
+      u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi)) =
+        (u + (Real.pi : AddCircle (2 * Real.pi))) - (α : AddCircle (2 * Real.pi)) := by
+    rw [sub_eq_add_neg, add_assoc, ← AddCircle.coe_neg, ← AddCircle.coe_add, neg_add_eq_sub]
+    abel_nf
+  simp_rw [hshift]
+  simpa [zero_add] using
+    AddCircle.lintegral_Ico_sub_coe (G u) (u + (Real.pi : AddCircle (2 * Real.pi))) 0
+
+private theorem addCircle_lintegral_euler_change
+    (G : AddCircle (2 * Real.pi) → AddCircle (2 * Real.pi) → ℝ≥0∞)
+    (hG : Measurable (Function.uncurry G)) :
+    (∫⁻ θ₀ in Ioo (-Real.pi) Real.pi, ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi, G θ₀ θ₁) =
+      (2 : ℝ≥0∞)⁻¹ * ∫⁻ α in Ico 0 (2 * Real.pi),
+        ∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
           G (((α + γ) / 2 : ℝ) : AddCircle (2 * Real.pi))
-            (((γ - α) / 2 + Real.pi : ℝ) : AddCircle (2 * Real.pi))) =
-        2 * ∫⁻ u : AddCircle (2 * Real.pi),
-          G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi))) := by
-    simp_rw [harg α]
-    simpa [show -(2 * Real.pi) + 2 * (2 * Real.pi) = 2 * Real.pi by ring,
-        ENNReal.ofReal_ofNat] using
-      AddCircle.lintegral_Ico_add_div
-        (fun u : AddCircle (2 * Real.pi) ↦
-          G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi))))
-        (-(2 * Real.pi)) α 2
+            (((γ - α) / 2 + Real.pi : ℝ) : AddCircle (2 * Real.pi)) := by
   have hH_meas : Measurable (fun p : ℝ × AddCircle (2 * Real.pi) ↦
       G p.2 (p.2 + ((-p.1 + Real.pi : ℝ) : AddCircle (2 * Real.pi)))) :=
     hG.comp (by
       fun_prop : Measurable fun p : ℝ × AddCircle (2 * Real.pi) ↦
         (p.2, p.2 + ((-p.1 + Real.pi : ℝ) : AddCircle (2 * Real.pi))))
-  simp_rw [htwo]
+  -- Reparametrize `γ ↦ u = (α + γ) / 2` and cancel the factor of `2`.
+  simp_rw [addCircle_lintegral_euler_halfAngle G]
   rw [lintegral_const_mul' 2 _ ENNReal.ofNat_ne_top, ← mul_assoc,
     ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-  have hsub (u : AddCircle (2 * Real.pi)) :
-      (∫⁻ α in Ico 0 (2 * Real.pi),
-          G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi)))) =
-        ∫⁻ v : AddCircle (2 * Real.pi), G u v := by
-    have hshift (α : ℝ) :
-        u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi)) =
-          (u + (Real.pi : AddCircle (2 * Real.pi))) - (α : AddCircle (2 * Real.pi)) := by
-      rw [sub_eq_add_neg, add_assoc, ← AddCircle.coe_neg, ← AddCircle.coe_add, neg_add_eq_sub]
-      abel_nf
-    simp_rw [hshift]
-    simpa [zero_add] using
-      AddCircle.lintegral_Ico_sub_coe (G u) (u + (Real.pi : AddCircle (2 * Real.pi))) 0
+  -- Convert the `(-π, π)` integrals on the LHS to `AddCircle (2π)` integrals.
   simp_rw [lintegral_Ioo_neg_pi_pi_eq_addCircle]
   rw [lintegral_Ioo_neg_pi_pi_eq_addCircle
     (fun a : AddCircle (2 * Real.pi) ↦ ∫⁻ b : AddCircle (2 * Real.pi), G a b)]
-  simp_rw [← hsub]
+  -- Integrate out `α` via reflection/translation, then swap `α` and `u`.
+  simp_rw [← addCircle_lintegral_euler_shift G]
   exact (lintegral_lintegral_swap hH_meas.aemeasurable).symm
 
 private theorem addCircle_euler_reduction
@@ -307,37 +313,10 @@ private theorem addCircle_euler_reduction
 
 end
 
-private def unitCone (s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)) :
-    Set (EuclideanSpace ℂ (Fin 2)) :=
-  Ioo (0 : ℝ) 1 • ((↑) '' s)
-
-private theorem measurableSet_unitCone
-    {s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)} (hs : MeasurableSet s) :
-    MeasurableSet (unitCone s) := by
-  let E := EuclideanSpace ℂ (Fin 2)
-  have hcone_eq :
-      unitCone s = (↑) '' ((homeomorphUnitSphereProd E).symm ''
-        (s ×ˢ Iio (⟨1, one_pos⟩ : Ioi (0 : ℝ)))) := by
-    ext x
-    constructor
-    · rintro ⟨r, hr, v, ⟨u, hu, rfl⟩, rfl⟩
-      refine ⟨(homeomorphUnitSphereProd E).symm (u, ⟨r, hr.1⟩),
-        ⟨(u, ⟨r, hr.1⟩), ⟨hu, hr.2⟩, rfl⟩, ?_⟩
-      simp [homeomorphUnitSphereProd_symm_apply_coe]
-    · rintro ⟨_, ⟨⟨u, ⟨r, hr0⟩⟩, ⟨hu, hr1⟩, rfl⟩, rfl⟩
-      exact ⟨r, ⟨hr0, hr1⟩, (u : E), ⟨u, hu, rfl⟩,
-        (homeomorphUnitSphereProd_symm_apply_coe E (u, ⟨r, hr0⟩)).symm⟩
-  rw [hcone_eq, Set.image_image]
-  have hemb : MeasurableEmbedding (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-      ((homeomorphUnitSphereProd E).symm p : E)) :=
-    (MeasurableEmbedding.subtypeVal (measurableSet_singleton (0 : E)).compl).comp
-      (homeomorphUnitSphereProd E).symm.measurableEmbedding
-  exact hemb.measurableSet_image.mpr (hs.prod measurableSet_Iio)
-
 private def coneKernel (s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1))
     (r₀ : ℝ) (a : AddCircle (2 * Real.pi)) (r₁ : ℝ) (b : AddCircle (2 * Real.pi)) : ℝ≥0∞ :=
   ENNReal.ofReal r₀ * ENNReal.ofReal r₁ *
-    (unitCone s).indicator 1 (WithLp.toLp 2
+    (Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))).indicator 1 (WithLp.toLp 2
       ![(r₀ : ℂ) * ((AddCircle.toCircle a : Circle) : ℂ),
         (r₁ : ℂ) * ((AddCircle.toCircle b : Circle) : ℂ)])
 
@@ -347,7 +326,7 @@ private theorem measurable_coneKernel
       coneKernel s p.1.1 p.1.2 p.2.1 p.2.2 :=
   (by fun_prop : Measurable fun p : (ℝ × AddCircle (2 * Real.pi)) × (ℝ × AddCircle (2 * Real.pi)) ↦
       ENNReal.ofReal p.1.1 * ENNReal.ofReal p.2.1).mul
-    ((measurable_one.indicator (measurableSet_unitCone hs)).comp (by fun_prop))
+    ((measurable_one.indicator (measurableSet_Ioo_smul_image_coe_sphere hs 1)).comp (by fun_prop))
 
 private theorem measurable_coneKernel_real
     {s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)} (hs : MeasurableSet s) :
@@ -359,11 +338,12 @@ private theorem measurable_coneKernel_real
 
 private theorem lintegral_unitCone_polar_coord
     {s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)} (hs : MeasurableSet s) :
-    (∫⁻ x : EuclideanSpace ℂ (Fin 2), (unitCone s).indicator 1 x) =
+    (∫⁻ x : EuclideanSpace ℂ (Fin 2),
+        (Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))).indicator 1 x) =
       ∫⁻ p₀ in Complex.polarCoord.target, ∫⁻ p₁ in Complex.polarCoord.target,
         coneKernel s p₀.1 p₀.2 p₁.1 p₁.2 := by
   have hp : (0 : ℝ) < 2 * Real.pi := by positivity
-  have hcone := measurableSet_unitCone hs
+  have hcone := measurableSet_Ioo_smul_image_coe_sphere hs 1
   have hpol (p : ℝ × ℝ) : Complex.polarCoord.symm p =
       (p.1 : ℂ) * ((AddCircle.toCircle (p.2 : AddCircle (2 * Real.pi)) : Circle) : ℂ) := by
     rw [Complex.polarCoord_symm_apply, AddCircle.toCircle_apply_mk,
@@ -373,10 +353,13 @@ private theorem lintegral_unitCone_polar_coord
   swap
   · exact ((measurable_one.indicator hcone).comp (by fun_prop)).aemeasurable
   have hz₁ (z₀ : ℂ) :
-      (∫⁻ z₁ : ℂ, (unitCone s).indicator 1 (WithLp.toLp 2 ![z₀, z₁])) =
-        ∫⁻ p₁ in Complex.polarCoord.target, ENNReal.ofReal p₁.1 * (unitCone s).indicator 1
-          (WithLp.toLp 2 ![z₀, (p₁.1 : ℂ) *
-            ((AddCircle.toCircle (p₁.2 : AddCircle (2 * Real.pi)) : Circle) : ℂ)]) := by
+      (∫⁻ z₁ : ℂ,
+          (Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))).indicator 1
+            (WithLp.toLp 2 ![z₀, z₁])) =
+        ∫⁻ p₁ in Complex.polarCoord.target, ENNReal.ofReal p₁.1 *
+          (Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))).indicator 1
+            (WithLp.toLp 2 ![z₀, (p₁.1 : ℂ) *
+              ((AddCircle.toCircle (p₁.2 : AddCircle (2 * Real.pi)) : Circle) : ℂ)]) := by
     rw [← Complex.lintegral_comp_polarCoord_symm]
     exact setLIntegral_congr_fun Complex.polarCoord.open_target.measurableSet fun p₁ _ ↦
       by simp [smul_eq_mul, hpol]
@@ -390,7 +373,8 @@ private theorem lintegral_unitCone_polar_coord
 
 private theorem lintegral_unitCone_polar
     {s : Set (Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)} (hs : MeasurableSet s) :
-    (∫⁻ x : EuclideanSpace ℂ (Fin 2), (unitCone s).indicator 1 x) =
+    (∫⁻ x : EuclideanSpace ℂ (Fin 2),
+        (Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))).indicator 1 x) =
       ∫⁻ θ₀ in Ioo (-Real.pi) Real.pi, ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi,
         ∫⁻ r₀ in Ioi (0 : ℝ), ∫⁻ r₁ in Ioi (0 : ℝ), coneKernel s r₀ θ₀ r₁ θ₁ := by
   rw [lintegral_unitCone_polar_coord hs]
@@ -399,7 +383,7 @@ private theorem lintegral_unitCone_polar
       (∫⁻ p₁ in Complex.polarCoord.target, coneKernel s p₀.1 p₀.2 p₁.1 p₁.2) =
         ∫⁻ r₁ in Ioi (0 : ℝ), ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi,
           coneKernel s p₀.1 p₀.2 r₁ θ₁ := by
-    rw [Complex.polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict, lintegral_prod]
+    rw [Complex.polarCoord_target, Measure.volume_eq_prod, setLIntegral_prod]
     exact (hK_real.comp (by fun_prop : Measurable fun p₁ : ℝ × ℝ ↦ (p₀, p₁))).aemeasurable
   simp_rw [hstep1]
   have hinner_meas : Measurable fun x : (ℝ × ℝ) × ℝ ↦
@@ -409,8 +393,8 @@ private theorem lintegral_unitCone_polar
   have houter_meas : Measurable fun q : ℝ × ℝ ↦
       ∫⁻ r₁ in Ioi (0 : ℝ), ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi, coneKernel s q.1 q.2 r₁ θ₁ :=
     Measurable.lintegral_prod_right' hinner_meas
-  rw [Complex.polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict,
-    lintegral_prod _ houter_meas.aemeasurable, lintegral_lintegral_swap houter_meas.aemeasurable]
+  rw [Complex.polarCoord_target, Measure.volume_eq_prod,
+    setLIntegral_prod_symm _ houter_meas.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioo fun θ₀ _ ↦ ?_
   have hswap1 (r₀ : ℝ) :
       (∫⁻ r₁ in Ioi (0 : ℝ), ∫⁻ θ₁ in Ioo (-Real.pi) Real.pi, coneKernel s r₀ θ₀ r₁ θ₁) =
@@ -428,7 +412,8 @@ private lemma mem_unitCone_polar_iff
     (a b : AddCircle (2 * Real.pi)) {r ψ : ℝ} (hr : 0 < r) :
     WithLp.toLp 2
         ![(r * Real.cos ψ : ℂ) * ((AddCircle.toCircle a : Circle) : ℂ),
-          (r * Real.sin ψ : ℂ) * ((AddCircle.toCircle b : Circle) : ℂ)] ∈ unitCone s ↔
+          (r * Real.sin ψ : ℂ) * ((AddCircle.toCircle b : Circle) : ℂ)] ∈
+        Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2))) ↔
       r ∈ Ioo (0 : ℝ) 1 ∧ eulerSpherePt (2 * ψ) a b ∈ s := by
   have hsmul :
       WithLp.toLp 2
@@ -473,12 +458,14 @@ private theorem radial_unitCone_polar_rew_integrand
   · have hr : 0 < r := hmem.1
     rw [indicator_of_mem hmem]
     by_cases hq : ψ ∈ Ioo 0 (Real.pi / 2)
-    · rw [indicator_of_mem ((TauCeti.polarCoord_symm_mem_firstQuadrant_iff hr hmem.2).mpr hq),
+    · -- Inside `(0, π / 2)`, both `polarCoord.symm (r, ψ)` components are positive.
+      rw [indicator_of_mem ((TauCeti.polarCoord_symm_mem_firstQuadrant_iff hr hmem.2).mpr hq),
         indicator_of_mem (⟨hr, hq⟩ : (r, ψ) ∈ Ioi (0 : ℝ) ×ˢ Ioo 0 (Real.pi / 2))]
       simp only [coneKernel, polarCoord_symm_apply, Complex.ofReal_mul]
       by_cases hcone : WithLp.toLp 2
           ![(r * Real.cos ψ : ℂ) * ((AddCircle.toCircle a : Circle) : ℂ),
-            (r * Real.sin ψ : ℂ) * ((AddCircle.toCircle b : Circle) : ℂ)] ∈ unitCone s
+            (r * Real.sin ψ : ℂ) * ((AddCircle.toCircle b : Circle) : ℂ)] ∈
+          Ioo (0 : ℝ) 1 • ((↑) '' s : Set (EuclideanSpace ℂ (Fin 2)))
       · have hpair := (mem_unitCone_polar_iff a b hr).mp hcone
         rw [indicator_of_mem hcone, indicator_of_mem hpair.1, indicator_of_mem hpair.2]
         have hcos : 0 < Real.cos ψ :=
@@ -494,11 +481,13 @@ private theorem radial_unitCone_polar_rew_integrand
         rcases not_and_or.mp hnot with hr1 | hs1
         · simp [indicator_of_notMem hr1]
         · simp [indicator_of_notMem hs1]
-    · rw [indicator_of_notMem
+    · -- Outside `(0, π / 2)`, `polarCoord.symm (r, ψ)` leaves `Ioi 0 ×ˢ Ioi 0`.
+      rw [indicator_of_notMem
           (mt (TauCeti.polarCoord_symm_mem_firstQuadrant_iff hr hmem.2).mp hq),
         indicator_of_notMem (fun h : (r, ψ) ∈ Ioi (0 : ℝ) ×ˢ Ioo 0 (Real.pi / 2) ↦ hq h.2),
         mul_zero]
-  · have hmem2 : (r, ψ) ∉ Ioi (0 : ℝ) ×ˢ Ioo 0 (Real.pi / 2) := fun h ↦
+  · -- Outside `Ioi 0 ×ˢ Ioo (-π) π`, both indicators vanish.
+    have hmem2 : (r, ψ) ∉ Ioi (0 : ℝ) ×ˢ Ioo 0 (Real.pi / 2) := fun h ↦
       hmem ⟨h.1, by linarith [Real.pi_pos, h.2.1], by linarith [Real.pi_pos, h.2.2]⟩
     rw [indicator_of_notMem hmem, indicator_of_notMem hmem2]
 
@@ -545,7 +534,7 @@ private theorem lintegral_Ioi_prod_Ioo_rpow_three (f : ℝ → ℝ≥0∞) (hf :
         ENNReal.ofReal (u.1 ^ 3) * ENNReal.ofReal (Real.cos u.2 * Real.sin u.2)).mul
       ((measurable_one.indicator measurableSet_Ioo).comp measurable_fst)).mul
       (hf.comp measurable_snd)
-  rw [Measure.volume_eq_prod, ← Measure.prod_restrict, lintegral_prod _ hprod_meas.aemeasurable]
+  rw [Measure.volume_eq_prod, setLIntegral_prod _ hprod_meas.aemeasurable]
   have hsplit_inner (r : ℝ) :
       (∫⁻ ψ in Ioo 0 (Real.pi / 2),
         ENNReal.ofReal (r ^ 3) * ENNReal.ofReal (Real.cos ψ * Real.sin ψ) *
@@ -593,7 +582,7 @@ private theorem radial_unitCone_integral
           (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)).indicator (fun q ↦ coneKernel s q.1 a q.2 b) q := by
     symm
     rw [lintegral_indicator (measurableSet_Ioi.prod measurableSet_Ioi),
-      Measure.volume_eq_prod, ← Measure.prod_restrict, lintegral_prod _ hK_ab.aemeasurable]
+      Measure.volume_eq_prod, setLIntegral_prod _ hK_ab.aemeasurable]
   rw [hIoi, ← lintegral_comp_polarCoord_symm]
   simp_rw [smul_eq_mul]
   rw [radial_unitCone_polar_rew a b, radial_unitCone_quadrant_split hs a b]
@@ -607,16 +596,14 @@ private lemma lintegral_eulerBox_swap_aux (f : ℝ × ℝ × ℝ → ℝ≥0∞)
       ∫⁻ p in eulerBox, ENNReal.ofReal (Real.sin p.2.1) * f p := by
   have hW : Measurable (fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sin p.2.1) * f p) :=
     measurable_ennreal_ofReal_sin_snd_fst.mul hf
-  rw [eulerBox_def, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.volume_eq_prod,
-    ← Measure.prod_restrict, lintegral_prod _ hW.aemeasurable]
+  rw [eulerBox_def, Measure.volume_eq_prod, setLIntegral_prod _ hW.aemeasurable]
   have h_inner (α : ℝ) :
-      ∫⁻ y : ℝ × ℝ, ENNReal.ofReal (Real.sin y.1) * f (α, y)
-          ∂(volume.restrict (Ioo 0 Real.pi)).prod
-            (volume.restrict (Ico (-(2 * Real.pi)) (2 * Real.pi))) =
+      (∫⁻ y in Ioo 0 Real.pi ×ˢ Ico (-(2 * Real.pi)) (2 * Real.pi),
+          ENNReal.ofReal (Real.sin y.1) * f (α, y)) =
         ∫⁻ β in Ioo 0 Real.pi, ∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
-          ENNReal.ofReal (Real.sin β) * f (α, (β, γ)) :=
-    lintegral_prod (fun y : ℝ × ℝ ↦ ENNReal.ofReal (Real.sin y.1) * f (α, y))
-      (hW.comp (by fun_prop : Measurable fun y : ℝ × ℝ ↦ (α, y))).aemeasurable
+          ENNReal.ofReal (Real.sin β) * f (α, (β, γ)) := by
+    rw [Measure.volume_eq_prod, setLIntegral_prod]
+    exact (hW.comp (by fun_prop : Measurable fun y : ℝ × ℝ ↦ (α, y))).aemeasurable
   simp_rw [h_inner]
   have h_swap_meas : Measurable (fun q : ℝ × ℝ ↦
       ∫⁻ γ in Ico (-(2 * Real.pi)) (2 * Real.pi),
@@ -668,16 +655,16 @@ private theorem toSphere_euler_tonelli
         ∫⁻ β in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin β) * g β θ₀ θ₁) =
         ∫⁻ q in Ioo (-Real.pi) Real.pi ×ˢ Ioo (-Real.pi) Real.pi,
           ∫⁻ β in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin β) * g β q.1 q.2 := by
-    rw [Measure.volume_eq_prod, ← Measure.prod_restrict,
-      lintegral_prod (fun q : ℝ × ℝ ↦ ∫⁻ β in Ioo 0 Real.pi,
+    rw [Measure.volume_eq_prod,
+      setLIntegral_prod (fun q : ℝ × ℝ ↦ ∫⁻ β in Ioo 0 Real.pi,
         ENNReal.ofReal (Real.sin β) * g β q.1 q.2)
         (Measurable.lintegral_prod_right' hM).aemeasurable]
   rw [hfold, lintegral_lintegral_swap hM.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioo fun β _ ↦ ?_
   rw [lintegral_const_mul' (ENNReal.ofReal (Real.sin β)) _ ENNReal.ofReal_ne_top]
   congr 1
-  rw [Measure.volume_eq_prod, ← Measure.prod_restrict,
-    lintegral_prod (fun q : ℝ × ℝ ↦ g β q.1 q.2)
+  rw [Measure.volume_eq_prod,
+    setLIntegral_prod (fun q : ℝ × ℝ ↦ g β q.1 q.2)
       (hg.comp (by fun_prop : Measurable fun q : ℝ × ℝ ↦ (q, β))).aemeasurable]
 
 private theorem lintegral_radial_unitCone_pull
@@ -701,10 +688,9 @@ private theorem toSphere_eq_setLIntegral_eulerBox
           s.indicator 1 (firstColumnHomeomorphSphere (euler p.1 p.2.1 p.2.2)) := by
   have hdim : Module.finrank ℝ (EuclideanSpace ℂ (Fin 2)) = 4 := by
     rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
-  have hcone_def : Ioo (0 : ℝ) 1 • ((↑) '' s) = unitCone s := rfl
-  rw [Measure.toSphere_apply' volume hs, hdim, Nat.cast_ofNat, hcone_def,
-    ← lintegral_indicator_one (measurableSet_unitCone hs), lintegral_unitCone_polar hs,
-    lintegral_radial_unitCone_pull hs]
+  rw [Measure.toSphere_apply' volume hs, hdim, Nat.cast_ofNat,
+    ← lintegral_indicator_one (measurableSet_Ioo_smul_image_coe_sphere hs 1),
+    lintegral_unitCone_polar hs, lintegral_radial_unitCone_pull hs]
   have hg_sph : Measurable (fun p : (ℝ × ℝ) × ℝ ↦
       s.indicator 1 (eulerSpherePt p.2 (p.1.1 : AddCircle (2 * Real.pi))
         (p.1.2 : AddCircle (2 * Real.pi)))) :=
@@ -724,6 +710,7 @@ theorem haarProb_eq_map_eulerMeasure :
   let μ_euler : Measure SU2 := eulerMeasure.map (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2)
   let μ_sphere : Measure SU2 :=
     ((volume : Measure (EuclideanSpace ℂ (Fin 2))).toSphere).map firstColumnHomeomorphSphere.symm
+  -- Compute the normalization constant `2π² · (16π²)⁻¹ = 8⁻¹`.
   have hpi : ENNReal.ofReal (2 * Real.pi ^ 2) * ENNReal.ofReal (16 * Real.pi ^ 2)⁻¹ =
       (8 : ℝ≥0∞)⁻¹ := by
     have hpi0 : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 Real.pi_pos.ne'
@@ -732,6 +719,7 @@ theorem haarProb_eq_map_eulerMeasure :
       norm_num
     rw [← ENNReal.ofReal_mul (by positivity), hmul, ENNReal.ofReal_inv_of_pos (by norm_num),
       ENNReal.ofReal_ofNat]
+  -- Match `μ_sphere` with `2π² • μ_euler` on every measurable set.
   have h_eq : μ_sphere = ENNReal.ofReal (2 * Real.pi ^ 2) • μ_euler := by
     ext U hU
     have hpre : MeasurableSet ((fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) ⁻¹' U) :=
@@ -747,6 +735,7 @@ theorem haarProb_eq_map_eulerMeasure :
     congr 1
     refine setLIntegral_congr_fun measurableSet_eulerBox fun p _ ↦ ?_
     by_cases hp : euler p.1 p.2.1 p.2.2 ∈ U <;> simp [hp]
+  -- Deduce left-invariance of `μ_euler` from `μ_sphere`.
   have h_inv : μ_euler.IsMulLeftInvariant := by
     have h_smul : (ENNReal.ofReal (2 * Real.pi ^ 2))⁻¹ • μ_sphere = μ_euler := by
       rw [h_eq, smul_smul, ENNReal.inv_mul_cancel
@@ -755,6 +744,7 @@ theorem haarProb_eq_map_eulerMeasure :
     have : μ_sphere.IsMulLeftInvariant :=
       isMulLeftInvariant_map_toSphere_firstColumnHomeomorphSphere
     infer_instance
+  -- Both `μ_euler` and `haarProb SU2` are left-invariant probability measures, hence equal.
   have huniv : μ_euler univ = (haarProb SU2) univ := by
     rw [Measure.map_apply continuous_euler.measurable MeasurableSet.univ, preimage_univ,
       eulerMeasure_univ, measure_univ]
