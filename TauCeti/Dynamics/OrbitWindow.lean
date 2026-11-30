@@ -42,7 +42,7 @@ the orbit label is the itinerary `TauCeti.iteratedPartitionLabel T ξ n`, reinde
 * `TauCeti.windowSum_map_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
   `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
 * `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`,
-  `TauCeti.orbitLabel_iterateWindow_eq`: the identifications with `birkhoffSum`, `dynEntourage`
+  `TauCeti.orbitLabel_iterateWindow`: the identifications with `birkhoffSum`, `dynEntourage`
   and `iteratedPartitionLabel`.
 -/
 
@@ -103,6 +103,7 @@ theorem windowSum_empty [AddCommMonoid E] (f : X → E) : windowSum (∅ : Finse
   simp [windowSum]
 
 /-- **Check.** A singleton window `{g}` gives the entourage `{(x, y) | (g • x, g • y) ∈ U}`. -/
+@[simp]
 theorem orbitEntourage_singleton (g : M) (U : SetRel X X) :
     orbitEntourage {g} U = {p | (g • p.1, g • p.2) ∈ U} := by
   ext ⟨x, y⟩
@@ -213,6 +214,20 @@ theorem mem_iterateWindow {n : ℕ} {g : IterateMulAct T} : g ∈ iterateWindow 
   · intro hg
     exact mem_map.2 ⟨g.val, mem_range.2 hg, rfl⟩
 
+/-- The window `{0, …, n - 1}` has `n` elements. -/
+@[simp]
+theorem card_iterateWindow (n : ℕ) : #(iterateWindow T n) = n := by
+  simp [iterateWindow]
+
+/-- The window of length `0` is empty. -/
+@[simp]
+theorem iterateWindow_zero : iterateWindow T 0 = ∅ := by
+  simp [iterateWindow]
+
+/-- Longer windows contain shorter ones. -/
+theorem iterateWindow_mono : Monotone (iterateWindow T) :=
+  fun _ _ hmn _ hg ↦ (mem_iterateWindow T).2 (((mem_iterateWindow T).1 hg).trans_le hmn)
+
 /-- The window `{0, …, n - 1}` of `IterateMulAct T` is equivalent to `Fin n` by `g ↦ g.val`. -/
 @[expose, simps]
 def iterateWindowEquivFin (n : ℕ) : iterateWindow T n ≃ Fin n where
@@ -222,6 +237,7 @@ def iterateWindowEquivFin (n : ℕ) : iterateWindow T n ≃ Fin n where
   right_inv _ := rfl
 
 /-- Window sums of `IterateMulAct T` along `{0, …, n - 1}` are Birkhoff sums. -/
+@[simp]
 theorem windowSum_iterateWindow [AddCommMonoid E] (f : X → E) (n : ℕ) :
     windowSum (iterateWindow T n) f = birkhoffSum T f n := by
   ext x
@@ -229,6 +245,7 @@ theorem windowSum_iterateWindow [AddCommMonoid E] (f : X → E) (n : ℕ) :
     IterateMulAct.mk_smul]
 
 /-- Orbit entourages of `IterateMulAct T` along `{0, …, n - 1}` are dynamical entourages. -/
+@[simp]
 theorem orbitEntourage_iterateWindow (U : SetRel X X) (n : ℕ) :
     orbitEntourage (iterateWindow T n) U = Dynamics.dynEntourage T U n := by
   ext ⟨x, y⟩
@@ -239,16 +256,16 @@ theorem orbitEntourage_iterateWindow (U : SetRel X X) (n : ℕ) :
   · rintro h ⟨k⟩ hg
     simpa only [IterateMulAct.mk_smul] using h k ((mem_iterateWindow T).1 hg)
 
-/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
-`(ξ (T^[k] x))_(k < n)`. -/
-theorem orbitLabel_iterateWindow (ξ : X → A) (n : ℕ) (x : X) (k : ℕ) (hk : k < n) :
+/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` reads `ξ (T^[k] x)` at
+`k < n`. -/
+theorem orbitLabel_iterateWindow_mk (ξ : X → A) (n : ℕ) (x : X) (k : ℕ) (hk : k < n) :
     orbitLabel (iterateWindow T n) ξ x ⟨IterateMulAct.mk k, (mem_iterateWindow T).2 hk⟩ =
       ξ (T^[k] x) := by
   rw [orbitLabel_apply, IterateMulAct.mk_smul]
 
 /-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
 `iteratedPartitionLabel T ξ n`, reindexed along `iterateWindowEquivFin T n`. -/
-theorem orbitLabel_iterateWindow_eq (ξ : X → A) (n : ℕ) (x : X) :
+theorem orbitLabel_iterateWindow (ξ : X → A) (n : ℕ) (x : X) :
     orbitLabel (iterateWindow T n) ξ x =
       iteratedPartitionLabel T ξ n x ∘ iterateWindowEquivFin T n := by
   funext ⟨⟨k⟩, hk⟩
