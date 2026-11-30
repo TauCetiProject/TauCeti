@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
-import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # The index on spheres with moving input ends does not depend on the map over the core
@@ -49,9 +49,11 @@ coefficient field. The coefficient fields do not depend on `ν` off the compact 
 bands beyond `s = 2` of the ends (`TauCeti.Floer.subset_preimage_puncturedSphereTruncation_union`),
 and on `Σ_2` they are jointly continuous in `(ν, z)`
 (`TauCeti.SymplecticForm.continuousAt_floerConformalJetCoeff_add_smul_sub`). Hence the operators
-`D_{u_ν}` depend continuously on `ν` in the operator norm, and along a continuous family of
-operators with finite-dimensional kernel and closed range the Fredholm property and the index are
-constant (`ContinuousOn.isFredholm_of_isPreconnected`, `Continuous.index_eq_of_preconnectedSpace`).
+`D_{u_ν}` depend continuously on `ν` in the operator norm
+(`TauCeti.SymplecticForm.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`), and along
+a continuous family of operators with finite-dimensional kernel and closed range the Fredholm
+property and the index are constant (`Continuous.isFredholm_iff_of_preconnectedSpace`,
+`Continuous.index_eq_of_preconnectedSpace`).
 
 The target is a symplectic vector space.
 
@@ -75,20 +77,6 @@ open TauCeti.Complex (realChart contDiff_realChart)
 namespace TauCeti.SymplecticForm
 
 open Floer ConformalSobolev
-
-/-- If a map `v` agrees with `u` near the image under a continuous chart `φ` of every point
-`(s, t)` with `s > 2`, then the slice defects of `v ∘ φ` tend uniformly to zero as `s → ∞` when
-those of `u ∘ φ` do: beyond `s = 2` they are equal. -/
-private theorem tendstoUniformlyOn_sliceDefect_of_eventuallyEq {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {X : ℝ → V → V}
-    {φ : ℝ × ℝ → ℝ × ℝ} (hφ : Continuous φ) {u v : ℝ × ℝ → V}
-    (hvu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → v =ᶠ[𝓝 (φ ζ)] u)
-    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect X (u ∘ φ) (s, t)) 0 atTop (Icc 0 1)) :
-    TendstoUniformlyOn (fun s t ↦ sliceDefect X (v ∘ φ) (s, t)) 0 atTop (Icc 0 1) :=
-  hδ.congr ((eventually_gt_atTop 2).mono fun s hs t _ ↦ by
-    have h : v ∘ φ =ᶠ[𝓝 (s, t)] u ∘ φ := (hvu (s, t) hs).comp_tendsto hφ.continuousAt
-    dsimp only
-    rw [sliceDefect_def, sliceDefect_def, h.fderiv_eq, h.eq_of_nhds])
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
@@ -201,9 +189,9 @@ private theorem finiteDimensional_ker_and_isClosed_range_and_memLp_of_eventually
       (Icc 0 1) :=
     huxout.congr ((eventually_gt_atTop 2).mono fun s hs t _ ↦ ((hvuout (s, t) hs).eq_of_nhds).symm)
   -- Beyond `s = 2` the slice defects of `v` are those of `u`.
-  have hvδ := fun i ↦ tendstoUniformlyOn_sliceDefect_of_eventuallyEq
+  have hvδ := fun i ↦ tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq
     (contDiff_realChart (n := 1) (by fun_prop)).continuous (hvu i) (hδ i)
-  have hvδout := tendstoUniformlyOn_sliceDefect_of_eventuallyEq
+  have hvδout := tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq
     (contDiff_positiveEndChart inf 1).continuous hvuout hδout
   refine ⟨ω.finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds hH hHs hHout hHouts
       ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout hJ hKs
@@ -215,79 +203,6 @@ private theorem finiteDimensional_ker_and_isClosed_range_and_memLp_of_eventually
       (fun i ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx i t).continuousAt).continuousOn) hJe
       (continuous_iff_continuousAt.2 fun t ↦ (hxout t).continuousAt).continuousOn hJout hJeq
       hJoutq hK hKout hJ hKs hKt hv hvF hvFout hvx hvδ hvxout hvδout⟩
-
-/-- Along the segment of maps `u + c(ν) (u' - u)` from `u` to a map `u'` that agrees with `u` near
-every point beyond `s = 2` of the ends of a sphere with moving input ends, reparametrized by
-`c = projIcc 0 1`, the realizations of the linearized Floer operators depend continuously on `ν`
-in the operator norm, when the data are `C¹` (with `C²` Hamiltonians) at the points of the segments
-between `u` and `u'` and the coefficient fields on conformal jets are essentially bounded. -/
-private theorem continuous_floerConformalSobolevOperator_movingEnds_projIcc
-    (ω : SymplecticForm V) (ha : ∀ i, a i ≠ 0) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1
-        (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
-    (hKs : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Ks) (z, y))
-    (hKt : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Kt) (z, y))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
-    (hu' : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u' z)
-    (hu'u : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      u' =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] u)
-    (hu'uout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → u' =ᶠ[𝓝 (positiveEndChart inf ζ)] u)
-    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
-      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞
-      (volume.restrict {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})) :
-    Continuous fun ν : ℝ ↦ ω.floerConformalSobolevOperator
-      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
-      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u)) := by
-  set U := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-  set K := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a 2
-  have hρ := isWeight_movingEndsWeight c
-  have hKU : K ⊆ U := preimage_puncturedSphereTruncation_subset ha 2
-  set cν : ℝ → ℝ := fun ν ↦ (projIcc 0 1 zero_le_one ν : ℝ)
-  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun ν ↦
-    ω.floerConformalJetCoeff (movingEndsWeight c)
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (u + cν ν • (u' - u))
-  -- Every member of the family takes its values on the segments between `u` and `u'`.
-  have hseg (ν : ℝ) (z : ℝ × ℝ) : u z + cν ν • (u' z - u z) ∈ segment ℝ (u z) (u' z) :=
-    (convex_segment _ _).add_smul_sub_mem (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
-      (projIcc 0 1 zero_le_one ν).prop
-  -- On the truncation the coefficient fields are jointly continuous in the parameter and the
-  -- domain point.
-  have hjoint (ν : ℝ) (z : ℝ × ℝ) (hz : z ∈ K) : ContinuousAt (uncurry M) (ν, z) := by
-    have hzU := hKU hz
-    exact ContinuousAt.comp (f := fun x : ℝ × (ℝ × ℝ) ↦ (cν x.1, x.2)) (x := (ν, z))
-      (ω.continuousAt_floerConformalJetCoeff_add_smul_sub (u := u) (u' := u') (lam := cν ν)
-        (z := z) (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (hJ z hzU _ (hseg ν z)) (hKs z hzU _ (hseg ν z)) (hKt z hzU _ (hseg ν z)) (hu z hzU)
-        (hu' z hzU) (hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds hzU)) (hρ.pos z hzU))
-      (((continuous_subtypeVal.comp continuous_projIcc).continuousAt.comp
-        continuousAt_fst).prodMk continuousAt_snd)
-  -- Off the truncation every point lies beyond `s = 2` on an end, where the members agree with
-  -- `u` nearby, so the coefficient fields do not depend on the parameter.
-  have hoff (ν ν' : ℝ) (z : ℝ × ℝ) (hzU : z ∈ U) (hzK : z ∉ K) : M ν' z = M ν z := by
-    have hE : u' =ᶠ[𝓝 z] u := by
-      rcases subset_preimage_puncturedSphereTruncation_union ha 2 hzU with h | h | h
-      · exact absurd h hzK
-      · obtain ⟨i, ζ, ⟨hζ, -⟩, rfl⟩ := mem_iUnion.1 h
-        exact hu'u i ζ hζ
-      · obtain ⟨ζ, ⟨hζ, -⟩, rfl⟩ := h
-        exact hu'uout ζ hζ
-    have hvE (ν : ℝ) : u + cν ν • (u' - u) =ᶠ[𝓝 z] u := hE.mono fun w hw ↦ by simp [hw]
-    exact (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν')).trans
-      (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν)).symm
-  rw [← continuousOn_univ]
-  simp only [floerConformalSobolevOperator_def]
-  exact (continuousOn_jetOperator (fun ν _ ↦ hM ν) fun ν _ ↦
-    tendsto_nhdsWithin_of_tendsto_nhds (tendsto_eLpNorm_top_sub_of_continuousAt_of_eq
-      (μ := volume) (M := M) hρ.isOpen.measurableSet
-      (isCompact_preimage_puncturedSphereTruncation c a 2)
-      (.of_forall fun ν' ↦ (hM ν').aestronglyMeasurable) (fun z hz ↦ hjoint ν z hz)
-      (.of_forall fun ν' z hz hzK ↦ hoff ν ν' z hz hzK))).clm_comp continuousOn_const
 
 /-- The Fredholm property passes between the operators along `u` and along `u'`, and when it holds
 they have the same index: along the segment of maps from `u` to `u'` the operators form a continuous
@@ -378,44 +293,45 @@ private theorem isFredholm_iff_and_index_eq_of_movingEnds_map
       (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
         (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
         u).index) := by
-  set cν : ℝ → ℝ := fun ν ↦ (projIcc 0 1 zero_le_one ν : ℝ)
   -- Every member `u + c(ν) (u' - u)` of the segment takes its values on the segments between `u`
   -- and `u'` and agrees with `u` near the ends.
-  have hseg (ν : ℝ) (z : ℝ × ℝ) : (u + cν ν • (u' - u)) z ∈ segment ℝ (u z) (u' z) :=
-    (convex_segment _ _).add_smul_sub_mem (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
-      (projIcc 0 1 zero_le_one ν).prop
+  have hseg (ν : ℝ) (z : ℝ × ℝ) := add_projIcc_smul_sub_mem_segment (u z) (u' z) ν
   have hfam (ν : ℝ) :=
     finiteDimensional_ker_and_isClosed_range_and_memLp_of_eventuallyEq ω hH hHs hHout hHouts ha
       hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout
-      (u := u) (v := u + cν ν • (u' - u))
+      (u := u) (v := u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))
       (fun z hz ↦ hJ z hz _ (hseg ν z)) (fun z hz ↦ hKs z hz _ (hseg ν z))
       (fun z hz ↦ hKt z hz _ (hseg ν z))
       (fun z hz ↦ (hu z hz).add (((hu' z hz).sub (hu z hz)).const_smul _))
       (fun z hz ↦ hc z hz _ (hseg ν z))
       (fun i ζ hζ ↦ (hu'u i ζ hζ).mono fun w hw ↦ by simp [hw])
       (fun ζ hζ ↦ (hu'uout ζ hζ).mono fun w hw ↦ by simp [hw]) hF hFout hux hδ huxout hδout
-  have hT := continuous_floerConformalSobolevOperator_movingEnds_projIcc ω ha hJ hKs hKt hu hu'
-    hu'u hu'uout fun ν ↦ (hfam ν).2.2
-  -- The family runs from `u` at `ν = 0` to `u'` at `ν = 1`.
-  have h0 : u + cν 0 • (u' - u) = u := by simp [cν]
-  have h1 : u + cν 1 • (u' - u) = u' := by simp [cν]
-  have hFred (ν₀ ν : ℝ)
-      (h : (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-        (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
-        (u + cν ν₀ • (u' - u))).IsFredholm) :
-      (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-        (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
-        (u + cν ν • (u' - u))).IsFredholm :=
-    hT.continuousOn.isFredholm_of_isPreconnected (fun ν _ ↦ (hfam ν).1) (fun ν _ ↦ (hfam ν).2.1)
-      isPreconnected_univ (mem_univ ν₀) h (mem_univ ν)
-  refine ⟨⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun h ↦ ?_⟩
-  · have := hFred 1 0 (by rwa [h1])
-    rwa [h0] at this
-  · have := hFred 0 1 (by rwa [h0])
-    rwa [h1] at this
-  · have := hT.index_eq_of_preconnectedSpace (fun ν ↦ hFred 0 ν (by rwa [h0])) 1 0
-    simpa only [projIcc_left, projIcc_right, zero_smul, add_zero, one_smul, add_sub_cancel]
-      using this
+  -- Off the truncation every point lies beyond `s = 2` on an end, where `u'` agrees with `u`.
+  have hKU := preimage_puncturedSphereTruncation_subset (c := c) ha 2
+  have hu'E (z : ℝ × ℝ) (hzU : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+      (hzK : z ∉ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a 2) :
+      u' =ᶠ[𝓝 z] u := by
+    rcases subset_preimage_puncturedSphereTruncation_union ha 2 hzU with h | h | h
+    · exact absurd h hzK
+    · obtain ⟨i, ζ, ⟨hζ, -⟩, rfl⟩ := mem_iUnion.1 h
+      exact hu'u i ζ hζ
+    · obtain ⟨ζ, ⟨hζ, -⟩, rfl⟩ := h
+      exact hu'uout ζ hζ
+  -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
+  -- finite-dimensional kernels and closed ranges.
+  have hρ := isWeight_movingEndsWeight c
+  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub
+    hρ.isOpen.measurableSet (isCompact_preimage_puncturedSphereTruncation c a 2)
+    (fun z hz ↦ hJ z (hKU hz)) (fun z hz ↦ hKs z (hKU hz)) (fun z hz ↦ hKt z (hKU hz))
+    (fun z hz ↦ hu z (hKU hz)) (fun z hz ↦ hu' z (hKU hz))
+    (fun z hz ↦ hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds (hKU hz)))
+    (fun z hz ↦ hρ.pos z (hKU hz)) hu'E fun ν ↦ (hfam ν).2.2
+  have hFred := hT.isFredholm_iff_of_preconnectedSpace (fun ν ↦ (hfam ν).1) fun ν ↦ (hfam ν).2.1
+  have h0 : u + (projIcc 0 1 zero_le_one (0 : ℝ) : ℝ) • (u' - u) = u := by simp
+  have h1 : u + (projIcc 0 1 zero_le_one (1 : ℝ) : ℝ) • (u' - u) = u' := by simp
+  refine ⟨by simpa only [h0, h1] using hFred 1 0, fun h ↦ ?_⟩
+  have := hT.index_eq_of_preconnectedSpace (fun ν ↦ (hFred ν 0).2 (by rwa [h0])) 1 0
+  rwa [h0, h1] at this
 
 /-- **The Fredholm property on a sphere with moving input ends does not depend on the map over the
 core.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends be pairwise disjoint and lie in the

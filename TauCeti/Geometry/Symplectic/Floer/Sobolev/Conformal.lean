@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -66,7 +67,10 @@ continuously on the parameter in operator norm
 are compared. The field at `z` only depends on the germ of the map at `z`
 (`floerConformalJetCoeff_congr_of_eventuallyEq`), and along the segment of maps `u + μ (u' - u)`
 it is continuous jointly in `μ` and the domain point
-(`continuousAt_floerConformalJetCoeff_add_smul_sub`), which compares the operators along two maps.
+(`continuousAt_floerConformalJetCoeff_add_smul_sub`). So when `u'` agrees with `u` near every
+point off a compact set, the realizations along the members of the segment depend continuously on
+the parameter in operator norm (`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`),
+which compares the operators along two maps.
 Translating the data by `v` changes the coefficient field only through the point at which the
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
@@ -594,6 +598,52 @@ theorem continuousOn_floerConformalSobolevOperator_family (ω : SymplecticForm V
   · obtain ⟨hJz, hsz, htz⟩ := heq p p.property lam hlam z hz hzK
     exact ω.floerConformalJetCoeff_congr_data _ u hJz hsz htz
 
+/-- **Continuity of the realizations along a segment of maps.** Let `u'` be a map that agrees with
+`u` near every point of `U` off a compact set `K`. Along the segment of maps `u + c(ν) (u' - u)`
+from `u` to `u'`, reparametrized by `c = projIcc 0 1`, the realizations
+`D : W^{1,2}_0(U, V) → L²(U, V)` of the linearized Floer operators depend continuously on `ν` in
+operator norm. This holds when, at every point `z` of `K`, `J` is `C¹` and `K_s`, `K_t` are `C²` at
+`(z, y)` for every `y` on the segment between `u z` and `u' z`, the maps `u` and `u'` are `C¹` at
+`z`, and the weight is continuous and positive at `z`, provided the coefficient fields on conformal
+jets of the members are essentially bounded on `U`. -/
+theorem continuous_floerConformalSobolevOperator_add_projIcc_smul_sub (ω : SymplecticForm V)
+    {U K : Set (ℝ × ℝ)} (hU : MeasurableSet U) (hK : IsCompact K) {ρ : ℝ × ℝ → ℝ}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1 (uncurry J) (z, y))
+    (hKs : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hu : ∀ z ∈ K, ContDiffAt ℝ 1 u z) (hu' : ∀ z ∈ K, ContDiffAt ℝ 1 u' z)
+    (hρ : ∀ z ∈ K, ContinuousAt ρ z) (hρp : ∀ z ∈ K, 0 < ρ z)
+    (hu'u : ∀ z ∈ U, z ∉ K → u' =ᶠ[𝓝 z] u)
+    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞ (volume.restrict U)) :
+    Continuous fun ν : ℝ ↦ ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u)) := by
+  set c : ℝ → ℝ := fun ν ↦ (projIcc 0 1 zero_le_one ν : ℝ)
+  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun ν ↦
+    ω.floerConformalJetCoeff ρ J Ks Kt (u + c ν • (u' - u))
+  have hseg (ν : ℝ) (z : ℝ × ℝ) := add_projIcc_smul_sub_mem_segment (u z) (u' z) ν
+  -- On `K` the coefficient fields are jointly continuous in the parameter and the domain point.
+  have hjoint (ν : ℝ) (z : ℝ × ℝ) (hz : z ∈ K) : ContinuousAt (uncurry M) (ν, z) :=
+    ContinuousAt.comp (f := fun x : ℝ × (ℝ × ℝ) ↦ (c x.1, x.2)) (x := (ν, z))
+      (ω.continuousAt_floerConformalJetCoeff_add_smul_sub (hJ z hz _ (hseg ν z))
+        (hKs z hz _ (hseg ν z)) (hKt z hz _ (hseg ν z)) (hu z hz) (hu' z hz) (hρ z hz)
+        (hρp z hz))
+      (((continuous_subtypeVal.comp continuous_projIcc).continuousAt.comp
+        continuousAt_fst).prodMk continuousAt_snd)
+  -- Off `K` the members agree with `u` nearby, so the coefficient fields do not depend on `ν`.
+  have hoff (ν ν' : ℝ) (z : ℝ × ℝ) (hz : z ∈ U) (hzK : z ∉ K) : M ν' z = M ν z := by
+    have hvE (ν : ℝ) : u + c ν • (u' - u) =ᶠ[𝓝 z] u :=
+      (hu'u z hz hzK).mono fun w hw ↦ by simp [hw]
+    exact (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν')).trans
+      (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν)).symm
+  rw [← continuousOn_univ]
+  simp only [floerConformalSobolevOperator_def]
+  exact (continuousOn_jetOperator (fun ν _ ↦ hM ν) fun ν _ ↦
+    tendsto_nhdsWithin_of_tendsto_nhds (tendsto_eLpNorm_top_sub_of_continuousAt_of_eq
+      (μ := volume) (M := M) hU hK (.of_forall fun ν' ↦ (hM ν').aestronglyMeasurable)
+      (fun z hz ↦ hjoint ν z hz) (.of_forall fun ν' z hz hzK ↦ hoff ν ν' z hz hzK))).clm_comp
+    continuousOn_const
 
 /-- **Peetre's estimate from an energy estimate.** Let the coefficient field of the linearized
 Floer operator `D_u` on the conformal jets of `ρ` be essentially bounded on `U`, let `K ⊆ U` be
