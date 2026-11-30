@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Configurations
 public import TauCeti.MeasureTheory.Constructions.Pi.Restriction
+public import Mathlib.MeasureTheory.Group.Measure
 
 /-!
 # Relabelling hard-core configurations preserves volume
@@ -42,3 +43,24 @@ theorem measurePreserving_relabel_openHardCoreSet (e : Equiv.Perm (Fin N)) :
     (comp_mem_openHardCoreSet_iff e.symm)
 
 end HardSphere
+
+
+namespace TauCeti.HardSphere
+
+/-- Negating all velocities preserves the product phase volume when velocity volume is invariant
+under negation. -/
+theorem measurePreserving_negateVelocities {X V : Type*} {N : ℕ} [MeasureSpace X] [MeasureSpace V]
+    [Neg V] [MeasurableNeg V] [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)]
+    [(volume : Measure V).IsNegInvariant] :
+    MeasurePreserving (negateVelocities (X := X) (V := V) (N := N))
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V))
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V)) := by
+  have hfun : negateVelocities (X := X) (V := V) (N := N) =
+      fun Z i ↦ ((Z i).fst, -(Z i).snd) :=
+    funext negateVelocities_def
+  rw [hfun]
+  exact MeasureTheory.measurePreserving_pi _ _ fun _ ↦
+    (MeasurePreserving.id (volume : Measure X)).prod
+      (Measure.measurePreserving_neg (volume : Measure V))
+
+end TauCeti.HardSphere

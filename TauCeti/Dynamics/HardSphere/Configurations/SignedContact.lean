@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
-public import TauCeti.Dynamics.HardSphere.Configurations.Contacts
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
 public import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
 
 /-!
@@ -114,6 +114,22 @@ theorem translate_mem_signedContact_iff (ε sign : ℝ) (Z : Fin N → X × Eucl
   rw [mem_signedContact_iff, mem_signedContact_iff, translate_mem_hardCoreSet_iff,
     contactPairs_translate]
   simp only [normalVelocity, add_comm a, contactNormal_add]
+
+/-- A signed single-contact configuration has a contact matching. -/
+theorem isContactMatching_of_mem_signedContact {ε sign : ℝ} {i j : Fin N}
+    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (hZ : Z ∈ signedContact d ε sign i j) : IsContactMatching ε Z := by
+  simp only [isContactMatching_iff]
+  rw [(mem_signedContact_iff.mp hZ).2.1]
+  exact Set.pairwise_singleton _ _
+
+/-- Negating velocities reverses the signed normal component. -/
+@[simp]
+theorem normalVelocity_negateVelocities (ε : ℝ)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (negateVelocities Z) i j = -normalVelocity d ε Z i j := by
+  simp only [normalVelocity_def, negateVelocities_fst, negateVelocities_snd, neg_sub_neg,
+    ← neg_sub (Z i).2 (Z j).2, inner_neg_left]
 
 end TauCeti.HardSphere
 

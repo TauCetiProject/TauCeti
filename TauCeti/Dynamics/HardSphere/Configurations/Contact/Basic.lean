@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import TauCeti.Dynamics.HardSphere.Configurations
 
 /-!
@@ -21,7 +20,7 @@ public section
 
 namespace TauCeti.HardSphere
 
-open _root_.HardSphere MeasureTheory Set
+open _root_.HardSphere Set
 
 variable {X V : Type*} [PseudoMetricSpace X] {N : ℕ}
 
@@ -76,6 +75,27 @@ theorem contactPairs_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin
       _ ↔ s(i, j) ∈ Sym2.map (e.symm : Fin N → Fin N) '' contactPairs ε Z := by
         rw [← he, hinj.mem_set_image]
 
+/-- A relabelled pair is in contact exactly when the corresponding original pair is. -/
+theorem mk_mem_contactPairs_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin N))
+    {i j : Fin N} :
+    s(i, j) ∈ contactPairs ε (Z ∘ e) ↔ s(e i, e j) ∈ contactPairs ε Z := by
+  have he : Sym2.map (e.symm : Fin N → Fin N) s(e i, e j) = s(i, j) := by simp
+  rw [contactPairs_comp, ← he, (Sym2.map.injective e.symm.injective).mem_set_image]
+
+/-- Contact pairs depend only on positions. -/
+@[simp]
+theorem contactPairs_negateVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    contactPairs ε (negateVelocities Z) = contactPairs ε Z := by
+  ext q
+  induction q using Sym2.ind with
+  | h i j => simp only [mk_mem_contactPairs, negateVelocities_fst]
+
+/-- Negating velocities preserves and reflects the contact-matching condition. -/
+@[simp]
+theorem isContactMatching_negateVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    IsContactMatching ε (negateVelocities Z) ↔ IsContactMatching ε Z := by
+  simp only [isContactMatching_iff, contactPairs_negateVelocities]
+
 /-- Translating all positions leaves the unordered contact pairs unchanged. -/
 theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
     (ε : ℝ) (Z : Fin N → Y × V) (a : Y) :
@@ -117,43 +137,20 @@ theorem contactMatching_iff_partner_unique {ε : ℝ}
     obtain ⟨k, rfl⟩ := Sym2.mem_iff_exists.mp hq_i
     exact hpq (congrArg (fun l ↦ s(i, l)) (h i j k hp hq))
 
-section Measurability
-
-variable [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [MeasurableSpace V]
-
-/-- The phases having a specified unordered contact pair form a measurable set. -/
-theorem measurableSet_isContactPair (ε : ℝ) (i j : Fin N) :
-    MeasurableSet {Z : Fin N → X × V | s(i, j) ∈ contactPairs ε Z} := by
-  by_cases hne : i ≠ j
-  · have hd : Measurable fun Z : Fin N → X × V ↦ dist (Z i).fst (Z j).fst :=
-      ((measurable_pi_apply i).fst).dist (measurable_pi_apply j).fst
-    simpa [mk_mem_contactPairs, hne] using measurableSet_eq_fun hd measurable_const
-  · simp [mk_mem_contactPairs, hne]
-
-/-- The phases whose contacts form a matching are measurable. -/
-theorem measurableSet_isContactMatching (ε : ℝ) :
-    MeasurableSet {Z : Fin N → X × V | IsContactMatching ε Z} := by
-  have h (i j k : Fin N) : MeasurableSet {Z : Fin N → X × V |
-      s(i, j) ∈ contactPairs ε Z → s(i, k) ∈ contactPairs ε Z → j = k} := by
-    by_cases he : j = k
-    · simp [he]
-    · have hi := (measurableSet_isContactPair (X := X) (V := V) ε i j).inter
-        (measurableSet_isContactPair (X := X) (V := V) ε i k)
-      convert hi.compl using 1
-      ext Z
-      simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, he]
-      tauto
-  have hset : {Z : Fin N → X × V | IsContactMatching ε Z} =
-      ⋂ i : Fin N, ⋂ j : Fin N, ⋂ k : Fin N, {Z | s(i, j) ∈ contactPairs ε Z →
-        s(i, k) ∈ contactPairs ε Z → j = k} := by
-    ext Z
-    simpa only [Set.mem_iInter, Set.mem_ofPred_eq] using
-      (contactMatching_iff_partner_unique (Z := Z) (ε := ε))
-  rw [hset]
-  exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun j ↦
-    MeasurableSet.iInter fun k ↦ h i j k
-
-end Measurability
+/-- Relabelling preserves and reflects the contact-matching condition. -/
+@[simp]
+theorem isContactMatching_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin N)) :
+    IsContactMatching ε (Z ∘ e) ↔ IsContactMatching ε Z := by
+  rw [contactMatching_iff_partner_unique, contactMatching_iff_partner_unique]
+  constructor
+  · intro h i j k hj hk
+    obtain ⟨i, rfl⟩ := e.surjective i
+    obtain ⟨j, rfl⟩ := e.surjective j
+    obtain ⟨k, rfl⟩ := e.surjective k
+    exact congrArg e (h i j k ((mk_mem_contactPairs_comp ε Z e).2 hj)
+      ((mk_mem_contactPairs_comp ε Z e).2 hk))
+  · intro h i j k hj hk
+    exact e.injective (h _ _ _ ((mk_mem_contactPairs_comp ε Z e).1 hj)
+      ((mk_mem_contactPairs_comp ε Z e).1 hk))
 
 end TauCeti.HardSphere

@@ -169,3 +169,40 @@ theorem translate_mem_openHardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
 
 end Normed
 end HardSphere
+
+
+namespace TauCeti.HardSphere
+
+variable {X V : Type*} {N : ℕ} [Neg V]
+
+/-- Negate all velocities without moving any position. -/
+def negateVelocities (Z : Fin N → X × V) : Fin N → X × V :=
+  fun i ↦ ((Z i).fst, -(Z i).snd)
+
+/-- Velocity negation is computed coordinatewise. -/
+theorem negateVelocities_def (Z : Fin N → X × V) :
+    negateVelocities Z = fun i ↦ ((Z i).fst, -(Z i).snd) := (rfl)
+
+/-- Negating velocities leaves each position fixed. -/
+@[simp]
+theorem negateVelocities_fst (Z : Fin N → X × V) (i : Fin N) :
+    (negateVelocities Z i).fst = (Z i).fst := (rfl)
+
+/-- Velocity negation takes each velocity to its negative. -/
+@[simp]
+theorem negateVelocities_snd (Z : Fin N → X × V) (i : Fin N) :
+    (negateVelocities Z i).snd = -(Z i).snd := (rfl)
+
+/-- Two velocity negations cancel when negation is involutive. -/
+@[simp]
+theorem negateVelocities_negateVelocities {W : Type*} [InvolutiveNeg W]
+    (Z : Fin N → X × W) : negateVelocities (negateVelocities Z) = Z := by
+  funext i
+  exact Prod.ext (by simp) (by simp)
+
+/-- Coordinatewise velocity negation is an involution. -/
+theorem negateVelocities_involutive {W : Type*} [InvolutiveNeg W] :
+    Function.Involutive (negateVelocities (X := X) (V := W) (N := N)) :=
+  negateVelocities_negateVelocities
+
+end TauCeti.HardSphere
