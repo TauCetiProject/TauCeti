@@ -54,9 +54,9 @@ variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜] [HasExt.{w} �
 /-- Degree-zero sign commutation: naturality of the connecting classes `(hS _).extClass` along a
 morphism `f : X ⟶ Y`. -/
 theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
-    ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
-      (-1 : ℤ) ^ 0 • (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_comm 1 0) := by
-  rw [pow_zero, one_zsmul, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
+    ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass (zero_add 1) =
+      (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_zero 1) := by
+  rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
   exact ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation 𝒜 ℬ).map f))).symm
 
 /-- Sign commutation of `Extᵃ` classes with the `Ext¹` connecting classes of an objectwise short
@@ -66,7 +66,7 @@ theorem Ext.extClass_sign_comm_of_enoughInjectives [EnoughInjectives 𝒜]
     (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
       (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a) := by
   induction x using Ext.induction_of_enoughInjectives with
-  | h₀ Y f => exact Ext.extClass_sign_comm_mk₀ S hS f
+  | h₀ Y f => rw [pow_zero, one_zsmul]; exact Ext.extClass_sign_comm_mk₀ S hS f
   | h T hT n y ih =>
     -- Expand functoriality, reassociate, commute past `hT` with a sign, and apply `ih`.
     calc ((y.comp hT.extClass rfl).mapExactFunctor S.X₃).comp (hS T.X₁).extClass rfl
@@ -94,7 +94,7 @@ theorem Ext.extClass_sign_comm_of_enoughProjectives [EnoughProjectives 𝒜]
     (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
       (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a) := by
   induction x using Ext.induction_of_enoughProjectives with
-  | h₀ X f => exact Ext.extClass_sign_comm_mk₀ S hS f
+  | h₀ X f => rw [pow_zero, one_zsmul]; exact Ext.extClass_sign_comm_mk₀ S hS f
   | h T hT n y ih =>
     -- Expand functoriality, apply `ih`, reassociate, and commute past `hT` with a sign.
     calc ((hT.extClass.comp y (add_comm 1 n)).mapExactFunctor S.X₃).comp (hS Y).extClass rfl
