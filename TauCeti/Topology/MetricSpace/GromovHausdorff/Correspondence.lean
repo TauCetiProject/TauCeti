@@ -35,8 +35,9 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 
 * `TauCeti.ghDist_le_toReal_distortion_div_two`: a correspondence of distortion `D`
   bounds the Gromov–Hausdorff distance by `D / 2`.
-* `TauCeti.exists_isCorrespondence_distortion_le_hausdorffDist`: isometric images at Hausdorff
-  distance `r` give a correspondence of distortion at most `2 r`.
+* `TauCeti.isCorrespondence_and_distortion_le_hausdorffDist`: for isometric images at Hausdorff
+  distance `r`, the pairs at distance at most `r` form a correspondence of distortion at most
+  `2 r`.
 * `TauCeti.ghDist_eq_iInf_distortion`: `d_GH(X, Y) = (inf_C distortion C) / 2`.
 
 ## References
@@ -200,17 +201,18 @@ theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespon
 spaces `X` and `Y` isometrically into a metric space, the pairs `(x, y)` with
 `d(Φ x, Ψ y) ≤ hausdorffDist (range Φ) (range Ψ)` form a correspondence of distortion at most
 twice that Hausdorff distance. -/
-theorem exists_isCorrespondence_distortion_le_hausdorffDist {Z : Type*} [MetricSpace Z]
+theorem isCorrespondence_and_distortion_le_hausdorffDist {Z : Type*} [MetricSpace Z]
     {Φ : X → Z} {Ψ : Y → Z} (hΦ : Isometry Φ) (hΨ : Isometry Ψ) :
-    ∃ C : Set (X × Y), IsCorrespondence C ∧
-      distortion C ≤ ENNReal.ofReal (2 * hausdorffDist (range Φ) (range Ψ)) := by
+    IsCorrespondence {p : X × Y | dist (Φ p.1) (Ψ p.2) ≤ hausdorffDist (range Φ) (range Ψ)} ∧
+      distortion {p : X × Y | dist (Φ p.1) (Ψ p.2) ≤ hausdorffDist (range Φ) (range Ψ)} ≤
+        ENNReal.ofReal (2 * hausdorffDist (range Φ) (range Ψ)) := by
   set r := hausdorffDist (range Φ) (range Ψ)
   have hcΦ := isCompact_range hΦ.continuous
   have hcΨ := isCompact_range hΨ.continuous
   have hfin : hausdorffEDist (range Φ) (range Ψ) ≠ ⊤ :=
     hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
       hcΦ.isBounded hcΨ.isBounded
-  refine ⟨{p | dist (Φ p.1) (Ψ p.2) ≤ r}, ⟨fun x ↦ ?_, fun y ↦ ?_⟩, ?_⟩
+  refine ⟨⟨fun x ↦ ?_, fun y ↦ ?_⟩, ?_⟩
   · obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hcΨ.exists_infDist_eq_dist (range_nonempty _) (Φ x)
     refine ⟨y, (?_ : dist (Φ x) (Ψ y) ≤ r)⟩
     rw [← hy]
@@ -240,8 +242,8 @@ theorem ghDist_eq_iInf_distortion :
       ← ENNReal.ofReal_toReal (distortion_ne_top C)]
     exact ENNReal.ofReal_le_ofReal (by linarith [ghDist_le_toReal_distortion_div_two hC])
   · obtain ⟨Φ, Ψ, hΦ, hΨ, h⟩ := ghDist_eq_hausdorffDist X Y
-    obtain ⟨C, hC, hD⟩ := exists_isCorrespondence_distortion_le_hausdorffDist hΦ hΨ
-    refine ENNReal.div_le_of_le_mul ((iInf₂_le C hC).trans (hD.trans_eq ?_))
+    obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_hausdorffDist hΦ hΨ
+    refine ENNReal.div_le_of_le_mul ((iInf₂_le _ hC).trans (hD.trans_eq ?_))
     rw [← h, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_comm]
 
 end GromovHausdorff
