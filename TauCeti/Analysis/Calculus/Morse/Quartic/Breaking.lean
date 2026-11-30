@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Topology.Order.MonotoneContinuity
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -34,24 +33,25 @@ for `D_b = fun j ↦ D j b` (`TauCeti.tendstoLocallyUniformly_quarticBrokenPiece
 `i` is `q i` if `i` is ahead of `b`, `0` if `i` is behind, and `q i q(D i b + t)` otherwise. This is
 the time-shift form of the convergence of trajectories to broken trajectories.
 
-The limit is a broken trajectory from `p` to `q`:
+When `q` is a critical point obtained from `p` by replacing zero coordinates by `±1` (the
+hypotheses `hq` and `hpq` below), the limit is a broken trajectory from `p` to `q`:
 
 * each piece `TauCeti.quarticBrokenPiece p q D_b` is a trajectory
   (`TauCeti.quarticWellSumFlow_quarticBrokenPiece`), from the critical point
-  `TauCeti.quarticBreakSource p q D_b`, where the coordinates ahead of `b` have moved, to
-  `TauCeti.quarticBreakTarget p q D_b`, where all but those behind `b` have
+  `TauCeti.quarticBreakSource p q D_b`, where the coordinates ahead of `b` have moved, to the
+  critical point `TauCeti.quarticBreakTarget p q D_b`, where all but those behind `b` have
   (`TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`), and it is not constant, since `b` moves
   (`TauCeti.quarticBreakSource_ne_quarticBreakTarget_of_tendsto`);
-* coordinates with a finite separation give the same piece, up to a translation of time
-  (`TauCeti.quarticBrokenPiece_eq_of_tendsto`);
-* the pieces form a chain from `p` to `q`: each piece starts at `p` or where another piece ends
+* any two coordinates either have a finite separation, and give the same piece up to a
+  translation of time, or one is ahead of the other, and its piece comes entirely before the
+  other's (`TauCeti.quarticBrokenPiece_trichotomy`), so the pieces form a single chain;
+* the chain runs from `p` to `q`: each piece starts at `p` or where another piece ends
   (`TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`), and ends at `q` or where
   another piece starts (`TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`).
 
-The extended time separations obey the rules of differences
-(`EReal.eq_add_of_tendsto_coe_sub`, `EReal.eq_neg_of_tendsto_coe_sub`), from which the chain is
-built: the piece ending where the piece of `b` starts is the piece of a coordinate ahead of `b`
-with as many coordinates ahead of it as possible.
+The extended time separations obey the rules of differences (`EReal.eq_add_of_tendsto_coe_sub`,
+`EReal.eq_neg_of_tendsto_coe_sub`, `EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top`), from
+which these properties follow.
 
 The limits use the unit-rate orbit extended to `EReal` by its limits `0` at `⊥` and `1` at `⊤`
 (`TauCeti.intervalBaseOrbitEReal`), which is continuous, so that the pieces depend continuously on
@@ -59,7 +59,6 @@ the extended time shifts.
 
 ## Main definitions
 
-* `TauCeti.intervalBaseOrbitEReal`: the orbit `q` at extended times.
 * `TauCeti.quarticBrokenPiece`, `TauCeti.quarticBreakSource`, `TauCeti.quarticBreakTarget`: the
   piece of a broken trajectory with extended time shifts, and its two ends.
 
@@ -69,10 +68,10 @@ the extended time shifts.
 * `TauCeti.tendstoLocallyUniformly_quarticBrokenPiece`: convergence of the translated
   trajectories to the pieces, once the time separations converge.
 * `TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`,
-  `TauCeti.quarticWellSumFlow_quarticBrokenPiece`,
+  `TauCeti.quarticWellSumFlow_quarticBrokenPiece`, `TauCeti.quarticBrokenPiece_trichotomy`,
   `TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`,
-  `TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`: the pieces form a broken
-  trajectory from `p` to `q`.
+  `TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`: under `hq` and `hpq`, the
+  pieces form a broken trajectory from `p` to `q`.
 
 ## References
 
@@ -90,66 +89,6 @@ open Set Filter Topology
 
 namespace TauCeti
 
-/-! ### The orbit at extended times -/
-
-/-- The trajectory `q = intervalBaseOrbit C` of the interval base at an extended time: `0` at `⊥`
-and `1` at `⊤`, its limits for `C > 0`. -/
-def intervalBaseOrbitEReal (C : ℝ) (a : EReal) : ℝ :=
-  EReal.rec 0 (fun s ↦ intervalBaseOrbit C s) 1 a
-
-variable {C : ℝ}
-
-@[simp]
-theorem intervalBaseOrbitEReal_bot (C : ℝ) : intervalBaseOrbitEReal C ⊥ = 0 := (rfl)
-
-@[simp]
-theorem intervalBaseOrbitEReal_top (C : ℝ) : intervalBaseOrbitEReal C ⊤ = 1 := (rfl)
-
-@[simp]
-theorem intervalBaseOrbitEReal_coe (C s : ℝ) :
-    intervalBaseOrbitEReal C s = intervalBaseOrbit C s := (rfl)
-
-theorem intervalBaseOrbitEReal_mem_Icc (C : ℝ) (a : EReal) :
-    intervalBaseOrbitEReal C a ∈ Icc 0 1 := by
-  induction a with
-  | bot => simp
-  | top => simp
-  | coe s => exact Ioo_subset_Icc_self (by simpa using intervalBaseOrbit_mem_Ioo C s)
-
-/-- For `C > 0` the extended trajectory is strictly increasing. -/
-theorem strictMono_intervalBaseOrbitEReal (hC : 0 < C) :
-    StrictMono (intervalBaseOrbitEReal C) := by
-  intro a b hab
-  induction a with
-  | top => exact absurd hab not_top_lt
-  | bot =>
-    induction b with
-    | bot => exact absurd hab (lt_irrefl _)
-    | top => simp
-    | coe s => simpa using (intervalBaseOrbit_mem_Ioo C s).1
-  | coe s =>
-    induction b with
-    | bot => exact absurd hab not_lt_bot
-    | top => simpa using (intervalBaseOrbit_mem_Ioo C s).2
-    | coe s' => simpa using strictMono_intervalBaseOrbit hC (EReal.coe_lt_coe_iff.1 hab)
-
-/-- For `C > 0` the extended trajectory is continuous: a strictly increasing map of `EReal` onto
-`[0, 1]`. -/
-theorem continuous_intervalBaseOrbitEReal (hC : 0 < C) :
-    Continuous (intervalBaseOrbitEReal C) := by
-  let g : EReal → Icc (0 : ℝ) 1 := fun a ↦ ⟨_, intervalBaseOrbitEReal_mem_Icc C a⟩
-  have hg : Continuous g := by
-    refine Monotone.continuous_of_surjective
-      (fun a b hab ↦ (strictMono_intervalBaseOrbitEReal hC).monotone hab) ?_
-    rintro ⟨y, hy⟩
-    rcases hy.1.eq_or_lt with rfl | h₀
-    · exact ⟨⊥, rfl⟩
-    rcases hy.2.eq_or_lt with rfl | h₁
-    · exact ⟨⊤, rfl⟩
-    obtain ⟨s, hs⟩ := exists_intervalBaseOrbit_eq hC.ne' ⟨h₀, h₁⟩
-    exact ⟨s, Subtype.ext hs⟩
-  exact continuous_subtypeVal.comp hg
-
 /-! ### Pieces of broken trajectories -/
 
 variable {ι : Type*} {p q : ι → ℝ}
@@ -157,19 +96,23 @@ variable {ι : Type*} {p q : ι → ℝ}
 /-- The **piece of a broken trajectory** of the Euclidean quartic from `p` to `q` with extended
 time shifts `D`: the curve whose moving coordinate `i` is `q i * q(D i + t)`, for the unit-rate
 orbit `q` extended by `0` at `⊥` and `1` at `⊤`, and whose other coordinates are `p i`. A
-coordinate with `D i = ⊤` has already moved to `q i`, one with `D i = ⊥` has not left `0`, and
-the others move. It runs from `TauCeti.quarticBreakSource p q D` to
+coordinate with `D i = ⊤` has already moved to `q i`, one with `D i = ⊥` has stayed at `p i`, and
+the others move. When `q` is a critical point obtained from `p` by replacing zero coordinates by
+`±1`, it is a trajectory from `TauCeti.quarticBreakSource p q D` to
 `TauCeti.quarticBreakTarget p q D` (`TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`). -/
 def quarticBrokenPiece (p q : ι → ℝ) (D : {i // p i ≠ q i} → EReal) (t : ℝ) : ι → ℝ :=
-  fun i ↦ if h : p i = q i then p i else q i * intervalBaseOrbitEReal 1 (D ⟨i, h⟩ + t)
+  fun i ↦ if h : p i = q i then p i else q i * intervalBaseOrbitEReal (D ⟨i, h⟩ + t)
 
-/-- The critical point at which the piece `TauCeti.quarticBrokenPiece p q D` starts: the moving
-coordinates with `D i = ⊤` have moved to `q i`. -/
+/-- The point at which the piece `TauCeti.quarticBrokenPiece p q D` starts: the moving coordinates
+with `D i = ⊤` have moved to `q i`. It is a critical point when `q` is obtained from `p` by
+replacing zero coordinates by `±1`. -/
 def quarticBreakSource (p q : ι → ℝ) (D : {i // p i ≠ q i} → EReal) : ι → ℝ :=
   fun i ↦ if h : p i = q i then p i else if D ⟨i, h⟩ = ⊤ then q i else p i
 
-/-- The critical point at which the piece `TauCeti.quarticBrokenPiece p q D` ends: the moving
-coordinates other than those with `D i = ⊥` have moved to `q i`. -/
+/-- The point at which the piece `TauCeti.quarticBrokenPiece p q D` ends: the moving coordinates
+other than those with `D i = ⊥` have moved to `q i`. It is a critical point when `q` is obtained
+from `p` by replacing zero coordinates by `±1`
+(`TauCeti.quarticBreakTarget_eq_neg_one_or_eq_zero_or_eq_one`). -/
 def quarticBreakTarget (p q : ι → ℝ) (D : {i // p i ≠ q i} → EReal) : ι → ℝ :=
   fun i ↦ if h : p i = q i then p i else if D ⟨i, h⟩ = ⊥ then p i else q i
 
@@ -179,29 +122,42 @@ theorem quarticBrokenPiece_apply_of_eq (D : {i // p i ≠ q i} → EReal) (t : �
     (h : p i = q i) : quarticBrokenPiece p q D t i = p i := by
   simp [quarticBrokenPiece, h]
 
+theorem quarticBrokenPiece_apply_of_ne (D : {i // p i ≠ q i} → EReal) (t : ℝ) {i : ι}
+    (h : p i ≠ q i) :
+    quarticBrokenPiece p q D t i = q i * intervalBaseOrbitEReal (D ⟨i, h⟩ + t) := by
+  simp [quarticBrokenPiece, h]
+
 @[simp]
 theorem quarticBrokenPiece_apply_coe (D : {i // p i ≠ q i} → EReal) (t : ℝ)
     (j : {i // p i ≠ q i}) :
-    quarticBrokenPiece p q D t j = q j * intervalBaseOrbitEReal 1 (D j + t) := by
-  simp [quarticBrokenPiece, j.property]
+    quarticBrokenPiece p q D t j = q j * intervalBaseOrbitEReal (D j + t) :=
+  quarticBrokenPiece_apply_of_ne D t j.property
 
 theorem quarticBreakSource_apply_of_eq (D : {i // p i ≠ q i} → EReal) {i : ι} (h : p i = q i) :
     quarticBreakSource p q D i = p i := by
   simp [quarticBreakSource, h]
 
+theorem quarticBreakSource_apply_of_ne (D : {i // p i ≠ q i} → EReal) {i : ι} (h : p i ≠ q i) :
+    quarticBreakSource p q D i = if D ⟨i, h⟩ = ⊤ then q i else p i := by
+  simp [quarticBreakSource, h]
+
 @[simp]
 theorem quarticBreakSource_apply_coe (D : {i // p i ≠ q i} → EReal) (j : {i // p i ≠ q i}) :
-    quarticBreakSource p q D j = if D j = ⊤ then q j else p j := by
-  simp [quarticBreakSource, j.property]
+    quarticBreakSource p q D j = if D j = ⊤ then q j else p j :=
+  quarticBreakSource_apply_of_ne D j.property
 
 theorem quarticBreakTarget_apply_of_eq (D : {i // p i ≠ q i} → EReal) {i : ι} (h : p i = q i) :
     quarticBreakTarget p q D i = p i := by
   simp [quarticBreakTarget, h]
 
+theorem quarticBreakTarget_apply_of_ne (D : {i // p i ≠ q i} → EReal) {i : ι} (h : p i ≠ q i) :
+    quarticBreakTarget p q D i = if D ⟨i, h⟩ = ⊥ then p i else q i := by
+  simp [quarticBreakTarget, h]
+
 @[simp]
 theorem quarticBreakTarget_apply_coe (D : {i // p i ≠ q i} → EReal) (j : {i // p i ≠ q i}) :
-    quarticBreakTarget p q D j = if D j = ⊥ then p j else q j := by
-  simp [quarticBreakTarget, j.property]
+    quarticBreakTarget p q D j = if D j = ⊥ then p j else q j :=
+  quarticBreakTarget_apply_of_ne D j.property
 
 /-- With finite time shifts the piece is the trajectory with these time shifts. -/
 theorem quarticBrokenPiece_coe (τ : {i // p i ≠ q i} → ℝ) (t : ℝ) :
@@ -212,6 +168,24 @@ theorem quarticBrokenPiece_coe (τ : {i // p i ≠ q i} → ℝ) (t : ℝ) :
   · rw [quarticBrokenPiece_apply_of_eq _ _ h, quarticTrajectoryPoint_apply_of_eq _ h]
   · rw [quarticTrajectoryPoint_apply_of_ne _ h]
     simp [quarticBrokenPiece, h, ← EReal.coe_add]
+
+/-- With finite time shifts the piece starts at `p`. -/
+@[simp]
+theorem quarticBreakSource_coe (τ : {i // p i ≠ q i} → ℝ) :
+    quarticBreakSource p q (fun j ↦ (τ j : EReal)) = p := by
+  funext i
+  by_cases h : p i = q i
+  · exact quarticBreakSource_apply_of_eq _ h
+  · simp [quarticBreakSource_apply_of_ne _ h]
+
+/-- With finite time shifts the piece ends at `q`. -/
+@[simp]
+theorem quarticBreakTarget_coe (τ : {i // p i ≠ q i} → ℝ) :
+    quarticBreakTarget p q (fun j ↦ (τ j : EReal)) = q := by
+  funext i
+  by_cases h : p i = q i
+  · rw [quarticBreakTarget_apply_of_eq _ h, h]
+  · simp [quarticBreakTarget_apply_of_ne _ h]
 
 /-- The pieces depend continuously on the extended time shifts and the time, jointly. -/
 theorem continuous_quarticBrokenPiece :
@@ -228,7 +202,7 @@ theorem continuous_quarticBrokenPiece :
       ContinuousAt.comp (f := fun y : ({i // p i ≠ q i} → EReal) × ℝ ↦ (y.1 ⟨i, h⟩, (y.2 : EReal)))
         (x := x) (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
         hpair.continuousAt
-  exact (continuous_const.mul ((continuous_intervalBaseOrbitEReal one_pos).comp hadd)).congr
+  exact (continuous_const.mul (continuous_intervalBaseOrbitEReal.comp hadd)).congr
     fun x ↦ (quarticBrokenPiece_apply_coe x.1 x.2 ⟨i, h⟩).symm
 
 /-- **Convergence to a piece**: when the extended time shifts converge, the pieces converge
@@ -279,26 +253,18 @@ theorem quarticBrokenPiece_eq_quarticTrajectoryPoint (D : {i // p i ≠ q i} →
   · rw [quarticBrokenPiece_apply_of_eq _ _ h, quarticTrajectoryPoint_apply_of_eq _
       (by rw [quarticBreakSource_apply_of_eq _ h, quarticBreakTarget_apply_of_eq _ h]),
       quarticBreakSource_apply_of_eq _ h]
-  have hc := quarticBrokenPiece_apply_coe (p := p) (q := q) D t ⟨i, h⟩
-  simp only at hc
-  rw [hc]
-  by_cases ht : D ⟨i, h⟩ = ⊤
-  · have he : quarticBreakSource p q D i = quarticBreakTarget p q D i := by
-      rw [quarticBreakSource_apply_coe D ⟨i, h⟩, quarticBreakTarget_apply_coe D ⟨i, h⟩]
-      simp [ht]
-    rw [quarticTrajectoryPoint_apply_of_eq _ he, quarticBreakSource_apply_coe D ⟨i, h⟩]
-    simp [ht]
-  by_cases hb : D ⟨i, h⟩ = ⊥
-  · have he : quarticBreakSource p q D i = quarticBreakTarget p q D i := by
-      rw [quarticBreakSource_apply_coe D ⟨i, h⟩, quarticBreakTarget_apply_coe D ⟨i, h⟩]
-      simp [hb]
-    rw [quarticTrajectoryPoint_apply_of_eq _ he, quarticBreakSource_apply_coe D ⟨i, h⟩]
-    simp [hb, hpq i h]
-  have hne : quarticBreakSource p q D i ≠ quarticBreakTarget p q D i :=
-    (quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff ⟨i, h⟩).2 ⟨ht, hb⟩
-  rw [quarticTrajectoryPoint_apply_of_ne _ hne, quarticBreakTarget_apply_coe D ⟨i, h⟩]
-  lift D ⟨i, h⟩ to ℝ using ⟨ht, hb⟩ with x hx
-  simp [← EReal.coe_add]
+  rw [quarticBrokenPiece_apply_of_ne _ _ h]
+  have hiff : quarticBreakSource p q D i ≠ quarticBreakTarget p q D i ↔
+      D ⟨i, h⟩ ≠ ⊤ ∧ D ⟨i, h⟩ ≠ ⊥ :=
+    quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff ⟨i, h⟩
+  by_cases hD : D ⟨i, h⟩ ≠ ⊤ ∧ D ⟨i, h⟩ ≠ ⊥
+  · rw [quarticTrajectoryPoint_apply_of_ne _ (hiff.2 hD)]
+    simp only [quarticBreakTarget_apply_of_ne _ h]
+    lift D ⟨i, h⟩ to ℝ using hD with x hx
+    simp [← EReal.coe_add]
+  rw [quarticTrajectoryPoint_apply_of_eq _ (not_not.1 (mt hiff.1 hD)),
+    quarticBreakSource_apply_of_ne _ h]
+  rcases not_and_or.1 hD with hD | hD <;> rw [not_not] at hD <;> simp [hD, hpq i h]
 
 /-- The end of a piece is a critical point of the quartic. -/
 theorem quarticBreakTarget_eq_neg_one_or_eq_zero_or_eq_one (D : {i // p i ≠ q i} → EReal)
@@ -307,9 +273,7 @@ theorem quarticBreakTarget_eq_neg_one_or_eq_zero_or_eq_one (D : {i // p i ≠ q 
   have hp := forall_eq_neg_one_or_eq_zero_or_eq_one_left hq hpq
   by_cases h : p i = q i
   · rw [quarticBreakTarget_apply_of_eq _ h]; exact hp i
-  · have := quarticBreakTarget_apply_coe D ⟨i, h⟩
-    simp only at this
-    rw [this]
+  · rw [quarticBreakTarget_apply_of_ne _ h]
     split_ifs
     exacts [hp i, hq i]
 
@@ -319,11 +283,8 @@ theorem quarticBreakSource_eq_zero_of_ne (D : {i // p i ≠ q i} → EReal) {i :
     (h : quarticBreakSource p q D i ≠ quarticBreakTarget p q D i) :
     quarticBreakSource p q D i = 0 := by
   have hpi := ne_of_quarticBreakSource_ne h
-  have hD := ne_top_and_ne_bot_of_quarticBreakSource_ne h
-  have := quarticBreakSource_apply_coe D ⟨i, hpi⟩
-  simp only at this
-  rw [this]
-  simpa [hD.1] using hpq i hpi
+  rw [quarticBreakSource_apply_of_ne _ hpi]
+  simpa [(ne_top_and_ne_bot_of_quarticBreakSource_ne h).1] using hpq i hpi
 
 /-- **The piece lies on a trajectory** from `TauCeti.quarticBreakSource p q D` to
 `TauCeti.quarticBreakTarget p q D`. -/
@@ -365,34 +326,6 @@ theorem tendstoLocallyUniformly_quarticBrokenPiece {α : Type*} {l : Filter α}
 
 end Critical
 
-/-! ### Limits of time separations -/
-
-section Separation
-
-variable {M α : Type*} {l : Filter α} [l.NeBot] {τ : α → M → ℝ} {E : M → M → EReal}
-
-private theorem eq_zero_of_tendsto_sub (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) :
-    EReal)) l (𝓝 (E i j))) (i : M) : E i i = 0 :=
-  tendsto_nhds_unique (hE i i) (by simp)
-
-private theorem eq_neg_of_tendsto_sub (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) :
-    EReal)) l (𝓝 (E i j))) (i j : M) : E j i = -E i j :=
-  EReal.eq_neg_of_tendsto_coe_sub (hE i j) (hE j i)
-
-/-- A coordinate ahead of one not behind `k` is ahead of `k`. -/
-private theorem eq_top_of_tendsto_sub_of_eq_top (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) :
-    EReal)) l (𝓝 (E i j))) {i j k : M} (hij : E i j = ⊤) (hjk : E j k ≠ ⊥) : E i k = ⊤ := by
-  rw [EReal.eq_add_of_tendsto_coe_sub (hE i j) (hE j k) (hE i k) (.inr hjk)
-    (.inl (by simp [hij])), hij, EReal.top_add_of_ne_bot hjk]
-
-/-- A coordinate not behind one ahead of `k` is ahead of `k`. -/
-private theorem eq_top_of_tendsto_sub_of_eq_top' (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j :
-    ℝ) : EReal)) l (𝓝 (E i j))) {i j k : M} (hij : E i j ≠ ⊥) (hjk : E j k = ⊤) : E i k = ⊤ := by
-  rw [EReal.eq_add_of_tendsto_coe_sub (hE i j) (hE j k) (hE i k) (.inr (by simp [hjk]))
-    (.inl hij), hjk, EReal.add_top_of_ne_bot hij]
-
-end Separation
-
 /-! ### The pieces form a broken trajectory -/
 
 section Chain
@@ -406,7 +339,7 @@ theorem quarticBreakSource_ne_quarticBreakTarget_of_tendsto
     (b : {i // p i ≠ q i}) :
     quarticBreakSource p q (fun j ↦ E j b) ≠ quarticBreakTarget p q fun j ↦ E j b := fun h ↦
   ((quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff (D := fun j ↦ E j b) b).2
-    (by simp [eq_zero_of_tendsto_sub hE b])) (congr_fun h b)
+    (by simp [(tendsto_nhds_unique (hE b b) (by simp) : E b b = 0)])) (congr_fun h b)
 
 /-- **Coordinates with a finite time separation give the same piece**, translated in time by
 their separation. -/
@@ -418,22 +351,58 @@ theorem quarticBrokenPiece_eq_of_tendsto
   funext i
   by_cases h : p i = q i
   · rw [quarticBrokenPiece_apply_of_eq _ _ h, quarticBrokenPiece_apply_of_eq _ _ h]
-  have h₁ := quarticBrokenPiece_apply_coe (p := p) (q := q) (fun j ↦ E j b') t ⟨i, h⟩
-  have h₂ := quarticBrokenPiece_apply_coe (p := p) (q := q) (fun j ↦ E j b) (x + t) ⟨i, h⟩
-  simp only at h₁ h₂
-  rw [h₁, h₂, EReal.eq_add_of_tendsto_coe_sub (hE _ b) (hE b b') (hE _ b') (.inr (by simp [hx]))
+  simp only [quarticBrokenPiece_apply_of_ne _ _ h]
+  rw [EReal.eq_add_of_tendsto_coe_sub (hE _ b) (hE b b') (hE _ b') (.inr (by simp [hx]))
     (.inr (by simp [hx])), hx, EReal.coe_add, add_assoc]
+
+/-- **The pieces are ordered**: if `b'` is ahead of `b`, every coordinate that has reached `q` at
+the end of the piece of `b'` has already reached it at the start of the piece of `b`. -/
+theorem quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq
+    (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
+    {b b' : {i // p i ≠ q i}} (hb : E b' b = ⊤) {i : ι}
+    (hi : quarticBreakTarget p q (fun j ↦ E j b') i = q i) :
+    quarticBreakSource p q (fun j ↦ E j b) i = q i := by
+  by_cases h : p i = q i
+  · rw [quarticBreakSource_apply_of_eq _ h, h]
+  have hk : E ⟨i, h⟩ b' ≠ ⊥ := fun hk ↦
+    h (by simpa [quarticBreakTarget_apply_of_ne _ h, hk] using hi)
+  simp [quarticBreakSource_apply_of_ne _ h,
+    EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b') (hE b' b) (hE _ b) hk hb]
+
+/-- **The pieces form a single chain**: two coordinates either have a finite time separation, and
+then give the same piece up to a translation of time (`TauCeti.quarticBrokenPiece_eq_of_tendsto`),
+or one of them is ahead of the other, and then every coordinate that has reached `q` at the end of
+its piece has already reached it at the start of the piece of the other
+(`TauCeti.quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq`). -/
+theorem quarticBrokenPiece_trichotomy
+    (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
+    (b b' : {i // p i ≠ q i}) :
+    (∃ x : ℝ, ∀ t, quarticBrokenPiece p q (fun j ↦ E j b') t =
+        quarticBrokenPiece p q (fun j ↦ E j b) (x + t)) ∨
+      (∀ i, quarticBreakTarget p q (fun j ↦ E j b') i = q i →
+        quarticBreakSource p q (fun j ↦ E j b) i = q i) ∨
+      ∀ i, quarticBreakTarget p q (fun j ↦ E j b) i = q i →
+        quarticBreakSource p q (fun j ↦ E j b') i = q i := by
+  by_cases ht : E b b' = ⊤
+  · exact .inr (.inr fun _ ↦ quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq hE ht)
+  by_cases hb : E b b' = ⊥
+  · have hb' : E b' b = ⊤ := by simp [EReal.eq_neg_of_tendsto_coe_sub (hE b b') (hE b' b), hb]
+    exact .inr (.inl fun _ ↦ quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq hE hb')
+  lift E b b' to ℝ using ⟨ht, hb⟩ with x hx
+  exact .inl ⟨x, quarticBrokenPiece_eq_of_tendsto hE hx.symm⟩
 
 /-- A coordinate `k` ahead of `b` has fewer coordinates ahead of it than `b`. -/
 private theorem ncard_eq_top_lt [Finite ι]
     (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
     {k b : {i // p i ≠ q i}} (h : E k b = ⊤) : {m | E m k = ⊤}.ncard < {m | E m b = ⊤}.ncard :=
-  Set.ncard_lt_ncard ⟨fun m hm ↦ eq_top_of_tendsto_sub_of_eq_top hE hm (by simp [h]),
-    fun hsub ↦ by simpa [eq_zero_of_tendsto_sub hE k] using hsub (Set.mem_ofPred.2 h)⟩
+  Set.ncard_lt_ncard ⟨fun m hm ↦ EReal.eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot (hE m k)
+      (hE k b) (hE m b) hm (by simp [h]),
+    fun hsub ↦ by
+      simpa [(tendsto_nhds_unique (hE k k) (by simp) : E k k = 0)] using
+        hsub (Set.mem_ofPred.2 h)⟩
     (Set.toFinite _)
 
-/-- **Each piece starts at `p` or where another piece ends**: the piece ending where the piece of
-`b` starts is that of a coordinate ahead of `b` with the most coordinates ahead of it. -/
+/-- **Each piece starts at `p` or where another piece ends.** -/
 theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
     (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
     (b : {i // p i ≠ q i}) :
@@ -443,29 +412,28 @@ theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
   · refine .inl (funext fun i ↦ ?_)
     by_cases h : p i = q i
     · exact quarticBreakSource_apply_of_eq _ h
-    · have := quarticBreakSource_apply_coe (fun j ↦ E j b) ⟨i, h⟩
-      have hi : E ⟨i, h⟩ b ≠ ⊤ := fun h' ↦ hA.subset (Set.mem_ofPred.2 h')
-      simpa [hi] using this
+    · have hi : E ⟨i, h⟩ b ≠ ⊤ := fun h' ↦ hA.subset (Set.mem_ofPred.2 h')
+      simp [quarticBreakSource_apply_of_ne _ h, hi]
   right
+  -- The piece ending where the piece of `b` starts is that of a coordinate ahead of `b` with the
+  -- most coordinates ahead of it.
   obtain ⟨b', hb', hmax⟩ := Set.exists_max_image _ (fun k ↦ {m | E m k = ⊤}.ncard)
     (Set.toFinite _) hA
   refine ⟨b', funext fun i ↦ ?_⟩
   by_cases h : p i = q i
   · rw [quarticBreakTarget_apply_of_eq _ h, quarticBreakSource_apply_of_eq _ h]
-  have h₁ := quarticBreakTarget_apply_coe (fun j ↦ E j b') ⟨i, h⟩
-  have h₂ := quarticBreakSource_apply_coe (fun j ↦ E j b) ⟨i, h⟩
-  simp only at h₁ h₂
-  rw [h₁, h₂]
+  simp only [quarticBreakTarget_apply_of_ne _ h, quarticBreakSource_apply_of_ne _ h]
   -- A coordinate is not behind `b'` exactly when it is ahead of `b`.
   by_cases hk : E ⟨i, h⟩ b' = ⊥
   · have hkb : E ⟨i, h⟩ b ≠ ⊤ := fun hkb ↦ by
-      have hb'k : E b' ⟨i, h⟩ = ⊤ := by simp [eq_neg_of_tendsto_sub hE ⟨i, h⟩ b', hk]
+      have hb'k : E b' ⟨i, h⟩ = ⊤ := by
+        simp [EReal.eq_neg_of_tendsto_coe_sub (hE ⟨i, h⟩ b') (hE b' ⟨i, h⟩), hk]
       exact (hmax _ hkb).not_gt (ncard_eq_top_lt hE hb'k)
     simp [hk, hkb]
-  · simp [hk, eq_top_of_tendsto_sub_of_eq_top' hE hk hb']
+  · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b') (hE b' b) (hE _ b) hk
+      hb']
 
-/-- **Each piece ends at `q` or where another piece starts**: the piece starting where the piece of
-`b` ends is that of a coordinate behind `b` with the fewest coordinates ahead of it. -/
+/-- **Each piece ends at `q` or where another piece starts.** -/
 theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
     (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
     (b : {i // p i ≠ q i}) :
@@ -475,26 +443,26 @@ theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
   · refine .inl (funext fun i ↦ ?_)
     by_cases h : p i = q i
     · rw [quarticBreakTarget_apply_of_eq _ h, h]
-    · have := quarticBreakTarget_apply_coe (fun j ↦ E j b) ⟨i, h⟩
-      have hi : E ⟨i, h⟩ b ≠ ⊥ := fun h' ↦ hB.subset (Set.mem_ofPred.2 h')
-      simpa [hi] using this
+    · have hi : E ⟨i, h⟩ b ≠ ⊥ := fun h' ↦ hB.subset (Set.mem_ofPred.2 h')
+      simp [quarticBreakTarget_apply_of_ne _ h, hi]
   right
+  -- The piece starting where the piece of `b` ends is that of a coordinate behind `b` with the
+  -- fewest coordinates ahead of it.
   obtain ⟨b', hb', hmin⟩ := Set.exists_min_image _ (fun k ↦ {m | E m k = ⊤}.ncard)
     (Set.toFinite _) hB
-  have hbb' : E b b' = ⊤ := by simp [eq_neg_of_tendsto_sub hE b' b, Set.mem_ofPred.1 hb']
+  have hbb' : E b b' = ⊤ := by
+    simp [EReal.eq_neg_of_tendsto_coe_sub (hE b' b) (hE b b'), Set.mem_ofPred.1 hb']
   refine ⟨b', funext fun i ↦ ?_⟩
   by_cases h : p i = q i
   · rw [quarticBreakSource_apply_of_eq _ h, quarticBreakTarget_apply_of_eq _ h]
-  have h₁ := quarticBreakSource_apply_coe (fun j ↦ E j b') ⟨i, h⟩
-  have h₂ := quarticBreakTarget_apply_coe (fun j ↦ E j b) ⟨i, h⟩
-  simp only at h₁ h₂
-  rw [h₁, h₂]
+  simp only [quarticBreakSource_apply_of_ne _ h, quarticBreakTarget_apply_of_ne _ h]
   -- A coordinate is ahead of `b'` exactly when it is not behind `b`.
   by_cases hk : E ⟨i, h⟩ b = ⊥
   · have hkb' : E ⟨i, h⟩ b' ≠ ⊤ := fun hkb' ↦
       (hmin _ hk).not_gt (ncard_eq_top_lt hE hkb')
     simp [hk, hkb']
-  · simp [hk, eq_top_of_tendsto_sub_of_eq_top' hE hk hbb']
+  · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b) (hE b b') (hE _ b') hk
+      hbb']
 
 end Chain
 
@@ -504,8 +472,10 @@ end Chain
 sequence of trajectories from `p` to `q`, given by time shifts `τ n`, has a subsequence along which
 every time separation `τ n i - τ n j` converges in `EReal`, to `E i j`. Along it, for every
 coordinate `b`, the trajectories translated in time to keep `b` in view converge locally uniformly
-in time to the piece `TauCeti.quarticBrokenPiece p q (fun j ↦ E j b)`. These pieces form a broken
-trajectory from `p` to `q` (`TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`,
+in time to the piece `TauCeti.quarticBrokenPiece p q (fun j ↦ E j b)`. When moreover `q` is
+obtained from `p` by replacing zero coordinates by `±1`, these pieces form a broken trajectory from
+`p` to `q` (`TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`,
+`TauCeti.quarticBrokenPiece_trichotomy`,
 `TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`,
 `TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`). -/
 theorem exists_strictMono_tendsto_quarticBrokenPiece [Finite ι]

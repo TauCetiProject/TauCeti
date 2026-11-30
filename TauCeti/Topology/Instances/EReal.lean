@@ -23,6 +23,9 @@ semicontinuity lemmas for `EReal`-valued families:
   `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
 * `EReal.eq_add_of_tendsto_coe_sub`, `EReal.eq_neg_of_tendsto_coe_sub`: extended-real limits of
   differences of real families add, whenever the sum is defined, and change sign under exchange.
+* `EReal.eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot`,
+  `EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top`: a limit `⊤` of differences passes on to
+  the sum with a limit other than `⊥`.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
 -/
@@ -108,6 +111,26 @@ theorem eq_neg_of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {x y : 
     (hb : Tendsto (fun n ↦ ((y n - x n : ℝ) : EReal)) l (𝓝 b)) : b = -a := by
   refine tendsto_nhds_unique hb (((continuous_neg.tendsto a).comp ha).congr fun n ↦ ?_)
   rw [Function.comp_apply, ← coe_neg, _root_.neg_sub]
+
+/-- **Limits of differences pass `⊤` on**: if `x - y → ⊤` and `y - z → b ≠ ⊥` in `EReal`, then
+`x - z → ⊤`. -/
+theorem eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot {α : Type*} {l : Filter α} [l.NeBot]
+    {x y z : α → ℝ} {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
+    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (ha' : a = ⊤) (hb' : b ≠ ⊥) :
+    c = ⊤ := by
+  rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr hb') (.inl (by simp [ha'])), ha',
+    top_add_of_ne_bot hb']
+
+/-- **Limits of differences pass `⊤` on**: if `x - y → a ≠ ⊥` and `y - z → ⊤` in `EReal`, then
+`x - z → ⊤`. -/
+theorem eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top {α : Type*} {l : Filter α} [l.NeBot]
+    {x y z : α → ℝ} {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
+    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (ha' : a ≠ ⊥) (hb' : b = ⊤) :
+    c = ⊤ := by
+  rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr (by simp [hb'])) (.inl ha'), hb',
+    add_top_of_ne_bot ha']
 
 end EReal
 
