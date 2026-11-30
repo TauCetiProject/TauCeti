@@ -69,33 +69,43 @@ theorem mem_fixedSecondFactorSubgroup (x : Γ ⋊[φ.comp (inl P E)] P) :
     SemidirectProduct.ext_iff, secondFactorAction_apply_left, secondFactorAction_apply_right,
     and_true]
 
+/-- The second factor fixes every element of `MonoidHom.fixedSecondFactorSubgroup`. -/
+@[simp]
+theorem secondFactorAction_apply_coe_fixedSecondFactorSubgroup (x : φ.fixedSecondFactorSubgroup)
+    (e : E) : φ.secondFactorAction e (x : Γ ⋊[φ.comp (inl P E)] P) = x := by
+  ext
+  · rw [secondFactorAction_apply_left]
+    exact (φ.mem_fixedSecondSubgroup _).1 ((φ.mem_fixedSecondFactorSubgroup _).1 x.property) e
+  · simp
+
 /-- The fixed points of the second factor in the semidirect product form a semidirect product
 of the fixed subgroup of the original group by the whole first factor. -/
 def fixedSecondFactorMulEquiv :
     (φ.fixedSecondSubgroup ⋊[φ.firstFactorActionOnFixed] P) ≃*
-      φ.fixedSecondFactorSubgroup where
-  toFun x := ⟨⟨x.left, x.right⟩, (φ.mem_fixedSecondFactorSubgroup _).2 x.left.property⟩
-  invFun x := ⟨⟨(x : Γ ⋊[φ.comp (inl P E)] P).left,
-    (φ.mem_fixedSecondFactorSubgroup _).1 x.property⟩,
-    (x : Γ ⋊[φ.comp (inl P E)] P).right⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' x y := by
-    ext <;> simp
+      φ.fixedSecondFactorSubgroup :=
+  { (SemidirectProduct.map φ.fixedSecondSubgroup.subtype (MonoidHom.id P) fun p ↦ by
+        ext x
+        simp).codRestrict φ.fixedSecondFactorSubgroup fun x ↦
+      (φ.mem_fixedSecondFactorSubgroup _).2 (by simp) with
+    invFun x := ⟨⟨(x : Γ ⋊[φ.comp (inl P E)] P).left,
+      (φ.mem_fixedSecondFactorSubgroup _).1 x.property⟩,
+      (x : Γ ⋊[φ.comp (inl P E)] P).right⟩
+    left_inv x := by ext <;> simp
+    right_inv x := by ext <;> simp }
 
 /-- `MonoidHom.fixedSecondFactorMulEquiv` keeps the `Γ`-coordinate. -/
 @[simp]
 theorem fixedSecondFactorMulEquiv_apply_left
     (x : φ.fixedSecondSubgroup ⋊[φ.firstFactorActionOnFixed] P) :
     (φ.fixedSecondFactorMulEquiv x : Γ ⋊[φ.comp (inl P E)] P).left = x.left := by
-  rfl
+  simp [fixedSecondFactorMulEquiv]
 
 /-- `MonoidHom.fixedSecondFactorMulEquiv` keeps the `P`-coordinate. -/
 @[simp]
 theorem fixedSecondFactorMulEquiv_apply_right
     (x : φ.fixedSecondSubgroup ⋊[φ.firstFactorActionOnFixed] P) :
     (φ.fixedSecondFactorMulEquiv x : Γ ⋊[φ.comp (inl P E)] P).right = x.right := by
-  rfl
+  simp [fixedSecondFactorMulEquiv]
 
 /-- The inverse of `MonoidHom.fixedSecondFactorMulEquiv` keeps the `Γ`-coordinate. -/
 @[simp]

@@ -43,8 +43,6 @@ for that shape once, so that each Chevalley carrier only supplies its two iterat
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
 * `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
-* `MonoidHom.map_mul_apply`: an action `ρ : Γ →* MulAut M` applies `g * g'` as `ρ g` after
-  `ρ g'`.
 * `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
   multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
@@ -138,11 +136,6 @@ theorem subtypePerm_apply (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ g x,
 theorem subtypePerm_apply_coe (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ g x, p (ρ g x) ↔ p x)
     (g : Γ) (x : {x // p x}) : (ρ.subtypePerm p h g x : α) = ρ g x :=
   (rfl)
-
-/-- An action by automorphisms applies a product as the composite of the two automorphisms. -/
-theorem map_mul_apply {M : Type*} [Mul M] (ρ : Γ →* MulAut M) (g g' : Γ) (x : M) :
-    ρ (g * g') x = ρ g (ρ g' x) := by
-  rw [map_mul, MulAut.mul_apply]
 
 end MonoidHom
 

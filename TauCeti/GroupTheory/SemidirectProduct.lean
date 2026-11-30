@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import TauCeti.Algebra.Group.End
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -431,28 +430,41 @@ on `Γ`, fixing the `P`-coordinate. The two factors commute, so this is an actio
 automorphisms. -/
 def secondFactorAction : E →* MulAut (Γ ⋊[φ.comp (inl P E)] P) where
   toFun e := SemidirectProduct.congr (φ.comp (inr P E) e) (MulEquiv.refl P) fun p ↦ by
-    rw [← MulAut.mul_def, ← MulAut.mul_def]
-    exact ((commute_inl_inr p e).map φ).symm.eq
+    ext x
+    simpa [MulAut.mul_def] using DFunLike.congr_fun ((commute_inl_inr p e).map φ).symm.eq x
   map_one' := by
     ext x
     · simp [← Prod.one_eq_mk]
     · simp
   map_mul' e f := by
     ext x
-    · simp [← map_mul_apply]
+    · simp [← Prod.one_mk_mul_one_mk, -Prod.mk_mul_mk]
     · simp
 
 /-- `MonoidHom.secondFactorAction` acts on the `Γ`-coordinate through the product action. -/
 @[simp]
 theorem secondFactorAction_apply_left (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
-    (φ.secondFactorAction e x).left = φ (1, e) x.left :=
-  by rfl
+    (φ.secondFactorAction e x).left = φ (1, e) x.left := by
+  simp [secondFactorAction]
 
 /-- `MonoidHom.secondFactorAction` fixes the `P`-coordinate. -/
 @[simp]
 theorem secondFactorAction_apply_right (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
-    (φ.secondFactorAction e x).right = x.right :=
-  by rfl
+    (φ.secondFactorAction e x).right = x.right := by
+  simp [secondFactorAction]
+
+/-- The inverse of `MonoidHom.secondFactorAction e` acts on the `Γ`-coordinate through the
+inverse of `φ (1, e)`. -/
+@[simp]
+theorem secondFactorAction_symm_apply_left (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    ((φ.secondFactorAction e).symm x).left = (φ (1, e)).symm x.left := by
+  simp [secondFactorAction]
+
+/-- The inverse of `MonoidHom.secondFactorAction e` fixes the `P`-coordinate. -/
+@[simp]
+theorem secondFactorAction_symm_apply_right (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    ((φ.secondFactorAction e).symm x).right = x.right := by
+  simp [secondFactorAction]
 
 end Monoid
 
@@ -461,56 +473,59 @@ variable [Group E] (φ : P × E →* MulAut Γ)
 /-- Iterating the commuting semidirect actions of the two factors of a product action gives the
 semidirect product for the product action. -/
 def prodActionMulEquiv :
-    (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E ≃* Γ ⋊[φ] (P × E) where
-  toFun x := ⟨x.left.left, (x.left.right, x.right)⟩
-  invFun x := ⟨⟨x.left, x.right.1⟩, x.right.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' x y := by
-    apply SemidirectProduct.ext
-    · simp [← map_mul_apply]
-    · simp
+    (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E ≃* Γ ⋊[φ] (P × E) :=
+  { SemidirectProduct.equivProd.trans <|
+      (Equiv.prodCongr SemidirectProduct.equivProd (Equiv.refl E)).trans <|
+        (Equiv.prodAssoc Γ P E).trans SemidirectProduct.equivProd.symm with
+    map_mul' x y := by
+      ext
+      · simp only [Equiv.toFun_as_coe, Equiv.trans_apply, SemidirectProduct.equivProd_apply,
+          Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.prodAssoc_apply,
+          SemidirectProduct.equivProd_symm_apply_left, SemidirectProduct.equivProd_symm_apply_right,
+          SemidirectProduct.mul_left, secondFactorAction_apply_left, comp_apply, inl_apply]
+        rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+      all_goals simp [Equiv.toFun_as_coe] }
 
 /-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate. -/
 @[simp]
 theorem prodActionMulEquiv_apply_left
     (x : (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E) :
-    (φ.prodActionMulEquiv x).left = x.left.left :=
-  by rfl
+    (φ.prodActionMulEquiv x).left = x.left.left := by
+  simp [prodActionMulEquiv]
 
 /-- `MonoidHom.prodActionMulEquiv` pairs the `P`- and `E`-coordinates. -/
 @[simp]
 theorem prodActionMulEquiv_apply_right
     (x : (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E) :
-    (φ.prodActionMulEquiv x).right = (x.left.right, x.right) :=
-  by rfl
+    (φ.prodActionMulEquiv x).right = (x.left.right, x.right) := by
+  simp [prodActionMulEquiv]
 
 /-- The inverse of `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate and the
 `P`-component of the acting coordinate in its first factor. -/
 @[simp]
 theorem prodActionMulEquiv_symm_apply_left (x : Γ ⋊[φ] (P × E)) :
-    (φ.prodActionMulEquiv.symm x).left = ⟨x.left, x.right.1⟩ :=
-  by rfl
+    (φ.prodActionMulEquiv.symm x).left = ⟨x.left, x.right.1⟩ := by
+  ext <;> simp [prodActionMulEquiv]
 
 /-- The inverse of `MonoidHom.prodActionMulEquiv` keeps the `E`-component of the acting
 coordinate. -/
 @[simp]
 theorem prodActionMulEquiv_symm_apply_right (x : Γ ⋊[φ] (P × E)) :
-    (φ.prodActionMulEquiv.symm x).right = x.right.2 :=
-  by rfl
+    (φ.prodActionMulEquiv.symm x).right = x.right.2 := by
+  simp [prodActionMulEquiv]
 
 /-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`- and `P`-coordinates of the first semidirect
 product and inserts the identity as the `E`-coordinate. -/
 @[simp]
 theorem prodActionMulEquiv_inl (x : Γ ⋊[φ.comp (inl P E)] P) :
-    φ.prodActionMulEquiv (SemidirectProduct.inl x) = ⟨x.left, (x.right, 1)⟩ :=
-  by rfl
+    φ.prodActionMulEquiv (SemidirectProduct.inl x) = ⟨x.left, (x.right, 1)⟩ := by
+  ext <;> simp
 
 /-- `MonoidHom.prodActionMulEquiv` sends the second acting factor `E` to its copy in `P × E`. -/
 @[simp]
 theorem prodActionMulEquiv_inr (e : E) :
-    φ.prodActionMulEquiv (SemidirectProduct.inr e) = SemidirectProduct.inr (1, e) :=
-  by rfl
+    φ.prodActionMulEquiv (SemidirectProduct.inr e) = SemidirectProduct.inr (1, e) := by
+  ext <;> simp
 
 end ProductAction
 
