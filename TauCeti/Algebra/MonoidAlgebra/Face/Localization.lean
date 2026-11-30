@@ -98,12 +98,12 @@ private theorem toFaceSubgroup_inclusion_nsmulSaturation {s : S} (hs : s ∈ F)
     (hs_sat : AddSubmonoid.inclusion (le_inf S.le_nsmulSaturation AddSubgroup.subset_closure) s ∈
       (S.nsmulSaturationInfClosureFaceOrderIso).symm F) :
     ((S.nsmulSaturationInfClosureFaceOrderIso).symm F).toFaceSubgroup ⟨_, hs_sat⟩ =
-      F.faceSubgroupNSMulSaturationEquiv.symm.toAddMonoidHom
+      F.faceSubgroupNSMulSaturationEquiv.symm
         (AddSubgroup.inclusion F.faceSubgroup.le_nsmulSaturation (F.toFaceSubgroup ⟨s, hs⟩)) :=
   F.faceSubgroupNSMulSaturationEquiv.eq_symm_apply.2 <| Subtype.ext <| Subtype.ext <| by
-    rw [F.coe_faceSubgroupNSMulSaturationEquiv_apply, SaturatedAddSubmonoid.coe_toFaceSubgroup,
-      AddSubmonoid.coe_toGroupClosure, AddSubgroup.coe_inclusion, F.coe_toFaceSubgroup,
-      AddSubmonoid.coe_toGroupClosure]; rfl
+    simp only [F.coe_faceSubgroupNSMulSaturationEquiv_apply,
+      SaturatedAddSubmonoid.coe_toFaceSubgroup, AddSubmonoid.coe_toGroupClosure,
+      AddSubgroup.coe_inclusion, F.coe_toFaceSubgroup, AddSubmonoid.coe_inclusion]
 
 /-- Under `faceSubgroupNSMulSaturationEquiv`, `F_sat.orbitMap R` and `F.orbitMap R` commute with
 the saturation inclusion `R[S] →ₐ[R] R[S_sat]` and the transported face-subgroup inclusion
@@ -113,20 +113,19 @@ theorem orbitMap_comp_mapDomainAlgHom_inclusion_nsmulSaturation (R : Type*) [Com
         (AddSubmonoid.inclusion (le_inf S.le_nsmulSaturation AddSubgroup.subset_closure))) =
       (mapDomainAlgHom R R (F.faceSubgroupNSMulSaturationEquiv.symm.toAddMonoidHom.comp
         (AddSubgroup.inclusion F.faceSubgroup.le_nsmulSaturation))).comp (F.orbitMap R) := by
-  let inc := AddSubmonoid.inclusion (le_inf S.le_nsmulSaturation AddSubgroup.subset_closure)
-  let Fsat := (S.nsmulSaturationInfClosureFaceOrderIso).symm F
-  have hmem_iff (s : S) : inc s ∈ Fsat ↔ s ∈ F := by
+  have hmem_iff (s : S) :
+      AddSubmonoid.inclusion (le_inf S.le_nsmulSaturation AddSubgroup.subset_closure) s ∈
+        (S.nsmulSaturationInfClosureFaceOrderIso).symm F ↔ s ∈ F := by
     rw [← SaturatedAddSubmonoid.mem_comap, ← S.nsmulSaturationInfClosureFaceOrderIso_apply,
       S.nsmulSaturationInfClosureFaceOrderIso.apply_symm_apply]
   refine AddMonoidAlgebra.algHom_ext (fun s ↦ ?_) (Subsingleton.elim _ _)
   by_cases hs : s ∈ F
-  · have hs_sat : inc s ∈ Fsat := (hmem_iff s).2 hs
-    rw [AlgHom.comp_apply, mapDomainAlgHom_apply, mapDomain_single,
-      Fsat.orbitMap_single_of_mem R hs_sat, AlgHom.comp_apply, F.orbitMap_single_of_mem R hs,
-      mapDomainAlgHom_apply, mapDomain_single, F.toFaceSubgroup_inclusion_nsmulSaturation hs hs_sat]
-    rfl
-  · rw [AlgHom.comp_apply, mapDomainAlgHom_apply, mapDomain_single,
-      Fsat.orbitMap_single_of_notMem R (fun h ↦ hs ((hmem_iff s).1 h)), AlgHom.comp_apply,
-      F.orbitMap_single_of_notMem R hs, map_zero]
+  · have hs_sat :
+        AddSubmonoid.inclusion (le_inf S.le_nsmulSaturation AddSubgroup.subset_closure) s ∈
+          (S.nsmulSaturationInfClosureFaceOrderIso).symm F := (hmem_iff s).2 hs
+    simp [((S.nsmulSaturationInfClosureFaceOrderIso).symm F).orbitMap_single_of_mem R hs_sat,
+      F.orbitMap_single_of_mem R hs, F.toFaceSubgroup_inclusion_nsmulSaturation hs hs_sat]
+  · simp [((S.nsmulSaturationInfClosureFaceOrderIso).symm F).orbitMap_single_of_notMem R
+        (fun h ↦ hs ((hmem_iff s).1 h)), F.orbitMap_single_of_notMem R hs]
 
 end SaturatedAddSubmonoid

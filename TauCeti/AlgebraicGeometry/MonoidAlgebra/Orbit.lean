@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Face.Localization
 import TauCeti.Algebra.MonoidAlgebra.GroupCompletion
-import TauCeti.Algebra.MonoidAlgebra.Localization
+import TauCeti.AlgebraicGeometry.MonoidAlgebra.Localization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -52,25 +52,13 @@ open AlgebraicGeometry CategoryTheory AddMonoidAlgebra
 
 universe u
 
-private theorem range_specMap_mapDomainRingHom {M H : Type u} [AddCommMonoid M] [AddCommGroup H]
-    (R : Type u) [CommRing R] {f : M →+ H} (hf : Function.Injective f)
-    (hshift : ∀ g : H, ∃ a b : M, g + f b = f a) :
-    Set.range (Spec.map (CommRingCat.ofHom (mapDomainRingHom R f))) =
-      {p | ∀ m : M, single m (1 : R) ∉ p.asIdeal} := by
-  let := (mapDomainRingHom R f).toAlgebra
-  have := isLocalization_mrange_of_of_exists_add_eq hf hshift R
-  have halg : mapDomainRingHom R f = algebraMap (AddMonoidAlgebra R M) (AddMonoidAlgebra R H) :=
-    (RingHom.algebraMap_toAlgebra (mapDomainRingHom R f)).symm
-  have hrange : Set.range (Spec.map (CommRingCat.ofHom (mapDomainRingHom R f))) =
-      Set.range (PrimeSpectrum.comap
-        (algebraMap (AddMonoidAlgebra R M) (AddMonoidAlgebra R H))) := by
-    rw [halg]
-    exact congrArg Set.range <| funext fun y ↦ by rw [Spec.map_apply]; rfl
-  rw [hrange, PrimeSpectrum.localization_comap_range
-    (AddMonoidAlgebra R H) (MonoidHom.mrange (of R M))]
-  ext p
-  simp only [Set.disjoint_left, SetLike.mem_coe, MonoidHom.mem_mrange, of_apply, Set.mem_ofPred_eq]
-  exact ⟨fun h m ↦ h ⟨.ofAdd m, by simp⟩, fun h _ ⟨m, hm⟩ ↦ hm ▸ h m.toAdd⟩
+private theorem specMap_ofHom_eq {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) :
+    (Spec.map (CommRingCat.ofHom f) : _ → _) = PrimeSpectrum.comap f :=
+  funext fun p ↦ by rw [Spec.map_apply, CommRingCat.hom_ofHom]
+
+private theorem range_specMap_ofHom {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) :
+    Set.range (Spec.map (CommRingCat.ofHom f)) = Set.range (PrimeSpectrum.comap f) :=
+  congrArg Set.range (specMap_ofHom_eq f)
 
 namespace AddSubmonoid
 
@@ -137,11 +125,7 @@ instance instIsClosedImmersionClosedFaceHom : IsClosedImmersion (F.closedFaceHom
 theorem range_closedFaceHom :
     Set.range (F.closedFaceHom R) =
       PrimeSpectrum.zeroLocus (F.toAddSubmonoid.faceIdeal R : Set (AddMonoidAlgebra R S)) := by
-  have hrange : Set.range (F.closedFaceHom R) =
-      Set.range (PrimeSpectrum.comap
-        (F.toAddSubmonoid.faceRestriction F.addSaturated R).toRingHom) :=
-    congrArg Set.range <| funext fun y ↦ by rw [closedFaceHom_def, Spec.map_apply]; rfl
-  rw [hrange, ← F.toAddSubmonoid.ker_faceRestriction F.addSaturated]
+  rw [closedFaceHom_def, range_specMap_ofHom, ← F.toAddSubmonoid.ker_faceRestriction F.addSaturated]
   exact range_comap_of_surjective _ _ (F.toAddSubmonoid.faceRestriction_surjective F.addSaturated)
 
 /-- The canonical morphism `Spec R[F.faceSubgroup] ⟶ Spec R[F]` from the localized `F`-orbit into
@@ -171,7 +155,8 @@ avoiding every coefficient-one monomial `single a 1`. -/
 theorem range_orbitLocalizationHom :
     Set.range (F.orbitLocalizationHom R) = {p | ∀ a : F, single a (1 : R) ∉ p.asIdeal} := by
   rw [orbitLocalizationHom_def]
-  exact range_specMap_mapDomainRingHom R F.toFaceSubgroup_injective F.exists_add_toFaceSubgroup_eq
+  exact TauCeti.AlgebraicGeometry.range_specMap_mapDomainRingHom R
+    F.toFaceSubgroup_injective F.exists_add_toFaceSubgroup_eq
 
 /-- The orbit morphism `Spec R[F.faceSubgroup] ⟶ Spec R[S]` induced by `F.orbitMap R` (which is a
 locally closed immersion when `F.toAddSubmonoid.FG`, factoring through the open immersion
@@ -285,10 +270,7 @@ zero locus of `F.faceIdeal R`. -/
 theorem closure_range_orbitHom_eq_zeroLocus :
     closure (Set.range (F.orbitHom R)) =
       PrimeSpectrum.zeroLocus (F.toAddSubmonoid.faceIdeal R : Set (AddMonoidAlgebra R S)) := by
-  have hrange : Set.range (F.orbitHom R) =
-      Set.range (PrimeSpectrum.comap (F.orbitMap R).toRingHom) :=
-    congrArg Set.range <| funext fun y ↦ by rw [orbitHom_def, Spec.map_apply]; rfl
-  rw [hrange, ← F.ker_orbitMap R]
+  rw [orbitHom_def, range_specMap_ofHom, ← F.ker_orbitMap R]
   exact PrimeSpectrum.closure_range_comap (F.orbitMap R).toRingHom
 
 /-- Over any commutative ring `R`, the Zariski closure of the `F`-orbit in `Spec R[S]` equals the
@@ -383,16 +365,14 @@ avoiding every coefficient-one monomial `single s 1`. -/
 theorem range_diagonalizableGroupInclusion :
     Set.range (S.diagonalizableGroupInclusion R) = {p | ∀ s : S, single s (1 : R) ∉ p.asIdeal} := by
   rw [diagonalizableGroupInclusion_def]
-  exact range_specMap_mapDomainRingHom R S.toGroupClosure_injective S.exists_add_toGroupClosure_eq
+  exact TauCeti.AlgebraicGeometry.range_specMap_mapDomainRingHom R
+    S.toGroupClosure_injective S.exists_add_toGroupClosure_eq
 
 /-- Over every commutative ring `R`, the diagonalizable group scheme
 `Spec R[AddSubgroup.closure S]` has dense image in `Spec R[S]`. -/
 theorem denseRange_diagonalizableGroupInclusion :
     DenseRange (S.diagonalizableGroupInclusion R) := by
-  have h : (S.diagonalizableGroupInclusion R : _ → _) =
-      PrimeSpectrum.comap (mapDomainRingHom R S.toGroupClosure) :=
-    funext fun p ↦ by rw [diagonalizableGroupInclusion_def, Spec.map_apply]; rfl
-  rw [DenseRange, h]
+  rw [DenseRange, diagonalizableGroupInclusion_def, specMap_ofHom_eq]
   exact RingHom.denseRange_comap_of_injective _ (mapDomain_injective S.toGroupClosure_injective)
 
 end AddSubmonoid
