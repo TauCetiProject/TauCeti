@@ -8,17 +8,31 @@ module
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 
 /-!
-# Quotient naturality of the universal coprime factorization ring
+# Universal factorization rings and specialization of the free monic polynomial
 
 Composing a point of `Polynomial.UniversalCoprimeFactorizationRing` with values in `R` with the
 reduction `R → R ⧸ I` reduces both factors modulo `I`
 (`Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_fst` and
-`Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_snd`).
+`Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_snd`), and
+`Polynomial.map_aeval_coeff_freeMonic` records the specialization of `Polynomial.freeMonic` to any
+monic polynomial of the matching `natDegree`.
 -/
 
 public section
 
 open Polynomial
+
+namespace Polynomial
+
+/-- **Universal specialization of `Polynomial.freeMonic`.** The free monic polynomial of formal
+degree `n` specializes to every monic polynomial `p` of `natDegree` `n` over a commutative
+`R`-algebra `S`, at `cᵢ = p.coeff i`. -/
+theorem map_aeval_coeff_freeMonic {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {n : ℕ} {p : S[X]} (hp : p.Monic) (hdeg : p.natDegree = n) :
+    (freeMonic R n).map (MvPolynomial.aeval fun i : Fin n ↦ p.coeff i).toRingHom = p :=
+  congrArg Subtype.val ((MvPolynomial.mapEquivMonic R S n).apply_symm_apply (.mk p hp hdeg))
+
+end Polynomial
 
 namespace Polynomial.UniversalCoprimeFactorizationRing
 

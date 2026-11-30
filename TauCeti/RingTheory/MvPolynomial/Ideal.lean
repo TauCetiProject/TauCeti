@@ -544,12 +544,9 @@ theorem dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient {r : R} (hr : IsRegular r
     {D : MvPolynomial σ R}
     (hreg : IsRegular (MvPolynomial.map (Ideal.Quotient.mk (Ideal.span {r})) D)) :
     ∀ k : ℕ, ∀ f : MvPolynomial σ R, D ∣ C (r ^ k) * f → D ∣ f := by
-  have hCr_left : IsLeftRegular (C r : MvPolynomial σ R) := fun x y hxy ↦ by
-    ext d
-    exact hr.left (by
-      simpa only [coeff_C_mul] using congrArg (fun p : MvPolynomial σ R ↦ p.coeff d) hxy)
-  have hCr : IsRegular (C r : MvPolynomial σ R) :=
-    ⟨hCr_left, fun x y hxy ↦ hCr_left (by simpa only [mul_comm] using hxy)⟩
+  have hCr : IsRegular (C r : MvPolynomial σ R) := by
+    rw [C_apply]
+    exact hr.monomial
   let e : MvPolynomial σ (R ⧸ Ideal.span {r}) ≃+*
       MvPolynomial σ R ⧸ Ideal.span {C r} :=
     (quotientEquivQuotientMvPolynomial (Ideal.span {r}) (σ := σ)).toRingEquiv.trans

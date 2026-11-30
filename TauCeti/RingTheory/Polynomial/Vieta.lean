@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 
 /-!
 # Vieta's formulas for indexed families of roots
@@ -169,9 +170,7 @@ theorem map_aeval_esymm_freeMonic {R : Type*} [CommRing R] (n : ℕ) :
     ext i
     rw [MvPolynomial.prod_X_add_C_coeff _ _ _ (by simp [i.isLt.le]), Fintype.card_fin]
   rw [hfun]
-  exact congrArg Subtype.val
-    ((MvPolynomial.mapEquivMonic R (MvPolynomial (Fin n) R) n).apply_symm_apply
-      (.mk _ hmonic hdeg))
+  exact map_aeval_coeff_freeMonic hmonic hdeg
 
 end Polynomial
 

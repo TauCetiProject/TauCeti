@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
+import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -70,7 +71,7 @@ theorem map_vietaAlgHom_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
     refine algHom_ext fun k : Fin m ↦ ?_
     rw [aeval_X, vietaAlgHom_X]
   rw [hv_eq]
-  exact congrArg Subtype.val ((mapEquivMonic R _ m).apply_symm_apply (.mk P hmon hdeg))
+  exact Polynomial.map_aeval_coeff_freeMonic hmon hdeg
 
 /-- The signed reversal `Xᵢ ↦ (-1)^(n - i) X_{n-1-i}`, relating `vietaAlgHom` to Mathlib's
 `esymmAlgHom`. -/
