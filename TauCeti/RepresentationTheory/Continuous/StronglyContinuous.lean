@@ -31,6 +31,8 @@ continuous representations.
   representation on a Banach space are uniformly bounded on compact sets.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
   `‖π g v‖ ≤ C * ‖v‖`, for a real Banach space and any normed scalar field.
+* `ContRepresentation.continuous_apply_prod`: a strongly continuous representation of a weakly
+  locally compact monoid on a real Banach space is jointly continuous.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 -/
@@ -102,6 +104,28 @@ theorem exists_norm_apply_le_of_isCompact (hπ : ∀ v, Continuous fun g ↦ π 
     _ ≤ ‖L ⟨g, hg⟩‖ * ‖v‖ := (L ⟨g, hg⟩).le_opNorm v
     _ ≤ max C 0 * ‖v‖ :=
       mul_le_mul_of_nonneg_right ((hC ⟨g, hg⟩).trans (le_max_left _ _)) (norm_nonneg v)
+
+open Filter Topology in
+/-- **Joint continuity.** A strongly continuous representation of a weakly locally compact monoid
+on a real Banach space is jointly continuous: near `(g₀, v₀)`,
+`π g v = π g (v - v₀) + π g v₀`, where the first term is small by the local uniform bound
+`ContRepresentation.exists_norm_apply_le_of_isCompact` and the second is continuous in `g`. -/
+theorem continuous_apply_prod [WeaklyLocallyCompactSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v) :
+    Continuous fun p : G × V ↦ π p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨C, -, hC⟩ := exists_norm_apply_le_of_isCompact hπ hKc
+  have hsplit : (fun p : G × V ↦ π p.1 p.2) = fun p ↦ π p.1 (p.2 - v₀) + π p.1 v₀ := by
+    funext p
+    rw [map_sub, sub_add_cancel]
+  rw [ContinuousAt, hsplit, ← zero_add (π g₀ v₀)]
+  refine Tendsto.add ?_ (((hπ v₀).comp continuous_fst).tendsto (g₀, v₀))
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have hlim : Tendsto (fun p : G × V ↦ C * ‖p.2 - v₀‖) (𝓝 (g₀, v₀)) (𝓝 0) := by
+    simpa using
+      ((continuous_snd.sub (continuous_const (y := v₀))).norm.tendsto (g₀, v₀)).const_mul C
+  exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
+    (eventually_of_mem (prod_mem_nhds hK univ_mem) fun p hp ↦ hC p.1 hp.1 _) hlim
 
 end LocalBoundReal
 

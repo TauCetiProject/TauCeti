@@ -12,7 +12,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.Algebra.Group.Exponent
 import Mathlib.LinearAlgebra.TensorProduct.Map
-import TauCeti.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -164,7 +164,9 @@ private theorem tensorRetraction_one_tmul {x : A} (hx : x ∈ AddCommGroup.prima
     tensorRetraction hA hmc ((1 : ℤ_[p]) ⊗ₜ x) = x := by
   have hpow : ((p : ℤ) ^ N) • x = 0 := by
     rw [← Nat.cast_pow, natCast_zsmul]
-    exact pow_nsmul_eq_zero_of_mem_primaryComponent (hp.out.coprime_iff_not_dvd.mpr hm) (hA x) hx
+    exact AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent
+      (hp.out.coprime_iff_not_dvd.mpr hm) (hA x)
+      (AddCommMonoid.mem_primaryComponent.mpr (AddCommGroup.mem_primaryComponent.mp hx))
   -- Mathlib's `zsmul_eq_zsmul_iff_modEq`: congruent integers act alike on `x`.
   have hcong {a b : ℤ} (h : (p : ℤ) ^ N ∣ b - a) : a • x = b • x :=
     zsmul_eq_zsmul_iff_modEq.mpr
@@ -265,7 +267,7 @@ theorem primaryProj_map {B : Type*} [AddCommGroup B]
     (f : A →+ B) (x : A) :
     (primaryProj p B hB (f x) : B) = f (primaryProj p A hA x : A) := by
   have hfx_mem : f (primaryProj p A hA x : A) ∈ _root_.AddCommGroup.primaryComponent B p :=
-    AddMonoidHom.map_mem_primaryComponent f (primaryProj p A hA x).property
+    AddMonoidHom.map_primaryComponent_le f p ⟨_, (primaryProj p A hA x).property, rfl⟩
   have hten :
       primaryComponentEquivPadicIntTensor p B hB (primaryProj p B hB (f x)) =
         primaryComponentEquivPadicIntTensor p B hB ⟨f (primaryProj p A hA x : A), hfx_mem⟩ := by
