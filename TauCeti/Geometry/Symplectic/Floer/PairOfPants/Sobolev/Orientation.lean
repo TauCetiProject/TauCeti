@@ -476,7 +476,7 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       ((hd μ hμ z hz).of_le (by norm_num))
   · exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt μ hμ z hz)
       ((hd μ hμ z hz).of_le (by norm_num))).sub
-      (contDiffAt_apply_clm_apply_stdComplexLineImag ω (u z)
+      (ω.contDiffAt_apply_clm_apply stdComplexLineImag (u z)
         ((hd μ hμ z hz).fderiv_slice (m := 2) (by norm_num)))
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
@@ -502,11 +502,8 @@ private theorem isComplexLinearMap_moved {ω : SymplecticForm V}
       (ω.perturbedFDeriv (fun w ↦ movedHamiltonian Ks d (μ, w))
         (fun w ↦ movedTimeHamiltonian ω Kt d (μ, w)) u z : ℝ × ℝ →ₗ[ℝ] V) := by
   obtain ⟨hJ', hKs', hKt'⟩ := hdata μ hμ q z hz hzR
-  have hP : ω.perturbedFDeriv (fun w ↦ movedHamiltonian Ks d (μ, w))
-      (fun w ↦ movedTimeHamiltonian ω Kt d (μ, w)) u z =
-      ω.perturbedFDeriv (fun w ↦ Ks (μ, w)) (fun w ↦ Kt (μ, w)) u z :=
-    ContinuousLinearMap.ext fun v ↦ by simp only [perturbedFDeriv_apply, hKs', hKt']
-  rw [hJ', hP]
+  rw [hJ', ω.perturbedFDeriv_congr u (Ks' := fun w ↦ Ks (μ, w)) (Kt' := fun w ↦ Kt (μ, w)) hKs'
+    hKt']
   exact hF μ hμ q z hz (hR.trans hzR)
 
 /-- **Orientation transport for the pair-of-pants operator depends only on the endpoints of the

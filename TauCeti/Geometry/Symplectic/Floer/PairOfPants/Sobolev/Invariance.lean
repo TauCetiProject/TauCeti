@@ -42,9 +42,9 @@ map is moving the data: along `u + d` the operator is that along `u` of the data
 target point moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
 Where `d` vanishes far out on the ends, so does its derivative
-(`TauCeti.SymplecticForm.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord`), and there the
+(`TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord`), and there the
 moved data are the original ones; for `d` of class `C³` the correction is of class `C²`
-(`TauCeti.SymplecticForm.contDiffAt_apply_clm_apply_stdComplexLineImag`).
+(`TauCeti.SymplecticForm.contDiffAt_apply_clm_apply`).
 
 This is the pair-of-pants counterpart of the invariance under the data for cylinders
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical_data`), and the proof follows
@@ -541,16 +541,14 @@ end TauCeti.SymplecticForm
 
 /-! ### Changing the map over the core -/
 
-namespace TauCeti.SymplecticForm
+namespace TauCeti.Floer
 
-open Floer ConformalSobolev
+open ThricePuncturedSphere
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-omit [FiniteDimensional ℝ V] in
 /-- If a map vanishes on `S` beyond the height `R₀` of every end, it vanishes with its derivative
 at every point of `S` beyond the height `R₀` of some end. -/
-theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ → V} {R₀ : ℝ}
+theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {d : ℝ × ℝ → E} {R₀ : ℝ}
     (hd₀ : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
     {q : Puncture} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
     (hR : R₀ < (positiveEndCoord q z).1) :
@@ -563,14 +561,23 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ �
     exact hd₀ q w hw hwR.le
   exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
 
-/-- For a `C²` family `D` of linear maps `ℝ × ℝ → V`, such as the derivatives of a `C³` map, the
-linear functions `ω(D(x) ∂t, ·)` form a `C²` function of `(x, y)`. -/
-theorem contDiffAt_apply_clm_apply_stdComplexLineImag (ω : SymplecticForm V) {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] {D : X → ℝ × ℝ →L[ℝ] V} {x : X} (y : V)
-    (hD : ContDiffAt ℝ 2 D x) :
-    ContDiffAt ℝ 2 (fun p : X × V ↦ ω (D p.1 stdComplexLineImag) p.2) (x, y) :=
+end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer ConformalSobolev
+
+/-- For a `C^n` family `D` of linear maps into `V`, such as the derivatives of a `C^{n+1}` map, and
+a fixed vector `v`, the linear functions `ω(D(x) v, ·)` form a `C^n` function of `(x, y)`. -/
+theorem contDiffAt_apply_clm_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] (ω : SymplecticForm V) {X W : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup W] [NormedSpace ℝ W] {D : X → W →L[ℝ] V} {x : X}
+    (v : W) (y : V) {n : WithTop ℕ∞} (hD : ContDiffAt ℝ n D x) :
+    ContDiffAt ℝ n (fun p : X × V ↦ ω (D p.1 v) p.2) (x, y) :=
   ω.contDiffAt_apply_comp ((hD.clm_apply contDiffAt_const).comp (x, y) contDiffAt_fst)
     contDiffAt_snd
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- Along a map `u + d` with `d` differentiable on `S`, the pair-of-pants operator is the operator
 along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
@@ -693,7 +700,7 @@ private theorem isFredholm_iff_and_index_eq_of_pairOfPants_map (ω : SymplecticF
   have hKt'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
       ContDiffAt ℝ 2 (uncurry Kt') (z, u z) :=
     (ContDiffAt.comp_prodMk_add (by rw [hud]; exact hKt' z hz) ((hd z hz).of_le (by norm_num))).sub
-      (contDiffAt_apply_clm_apply_stdComplexLineImag ω _ ((hd z hz).fderiv_right (by norm_num)))
+      (ω.contDiffAt_apply_clm_apply stdComplexLineImag _ ((hd z hz).fderiv_right (by norm_num)))
   have hc'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ω.Compatible (J' z (u z)) := by
     simpa only [J', hud] using hc' z hz
   -- Along `u` the new data have the operator of the original data along `u'`.
