@@ -616,6 +616,36 @@ variable (V : F.obj (.mk (D.obj i))) (c : Cocone D)
 variable (P : (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ A)
 variable [∀ W : F.obj (.mk (D.obj i)) ⥤ Type v₁, HasColimit ((Elements.π W).op ⋙ P)]
 
+/-- A transition of the weighted source row sends the generator of a stage morphism to the
+generator of its pullback along the right side of the square. -/
+@[simp↓]
+theorem ι_sourceRowHomDiagram_comp_colimitWithWeight_map {a b : Under i} (f : a ⟶ b)
+    (x : ((F.sourceRowHomDiagram D V).obj a).Elementsᵒᵖ) :
+    colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj a)).op ⋙ P) x ≫
+      (F.sourceRowHomDiagram D V ⋙ Elements.colimitWithWeight P).map f =
+    colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj b)).op ⋙ P)
+      (op (Functor.elementsMk _ x.unop.obj (pullHom x.unop.val (D.map f.right).unop
+        (D.map b.hom).unop (D.map b.hom).unop (D.map_under_w_unop f)
+        (D.map_under_w_unop f)))) := by
+  rw [Functor.comp_map, Elements.ι_colimitWithWeight_map]
+  -- The image element is the pullback of `sourceRowHomDiagram_map_app_apply`, which holds
+  -- by unfolding the stage Hom transition.
+  rfl
+
+/-- Reassociated form of `ι_sourceRowHomDiagram_comp_colimitWithWeight_map`, stated with the
+row expressions so that `simp` can rewrite it before unfolding the weighted map. -/
+@[simp↓]
+theorem ι_sourceRowHomDiagram_comp_colimitWithWeight_map_assoc {a b : Under i} (f : a ⟶ b)
+    (x : ((F.sourceRowHomDiagram D V).obj a).Elementsᵒᵖ) {Z : A}
+    (h : (F.sourceRowHomDiagram D V ⋙ Elements.colimitWithWeight P).obj b ⟶ Z) :
+    colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj a)).op ⋙ P) x ≫
+      (F.sourceRowHomDiagram D V ⋙ Elements.colimitWithWeight P).map f ≫ h =
+    colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj b)).op ⋙ P)
+      (op (Functor.elementsMk _ x.unop.obj (pullHom x.unop.val (D.map f.right).unop
+        (D.map b.hom).unop (D.map b.hom).unop (D.map_under_w_unop f)
+        (D.map_under_w_unop f)))) ≫ h := by
+  rw [← Category.assoc, ι_sourceRowHomDiagram_comp_colimitWithWeight_map]
+
 /-- The source-row Hom cocone yields a cocone of weighted colimits on the source row. -/
 abbrev sourceRowWeightedHomCocone :
     Cocone (F.sourceRowHomDiagram D V ⋙ Elements.colimitWithWeight P) :=
