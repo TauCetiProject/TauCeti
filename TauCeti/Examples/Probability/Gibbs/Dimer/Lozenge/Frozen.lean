@@ -64,7 +64,7 @@ theorem rowCode_frozen_two : rowCode (frozen 2) = fun _ => false := by
   simp [frozen]
 
 theorem frozen_two_mem_typeTwoFreeTilings : frozen 2 ∈ typeTwoFreeTilings :=
-  mem_typeTwoFreeTilings.2 ⟨(isFrozenTiling_iff.1 (isFrozenTiling_frozen 2)).1,
+  mem_typeTwoFreeTilings.2 ⟨(isFrozenTiling_frozen 2).isTiling,
     fun v => by simp [frozen]⟩
 
 theorem frozen_one_notMem_typeTwoFreeTilings : frozen 1 ∉ typeTwoFreeTilings :=
@@ -73,8 +73,7 @@ theorem frozen_one_notMem_typeTwoFreeTilings : frozen 1 ∉ typeTwoFreeTilings :
 /-- The row code is not injective on plane tilings: `M₂` and `M₃` have the same code. -/
 theorem not_injOn_rowCode :
     ¬ InjOn rowCode {ω : TriEdge → Bool | IsTiling univ {e | ω e = true}} := fun h => by
-  have h12 := h (isFrozenTiling_iff.1 (isFrozenTiling_frozen 1)).1
-    (isFrozenTiling_iff.1 (isFrozenTiling_frozen 2)).1
+  have h12 := h (isFrozenTiling_frozen 1).isTiling (isFrozenTiling_frozen 2).isTiling
     (rowCode_frozen_one.trans rowCode_frozen_two.symm)
   simpa [frozen] using congrFun h12 ⟨0, 1⟩
 
@@ -95,7 +94,7 @@ theorem vadd_rowTiling_step :
 theorem rowCode_vadd_rowTiling_step :
     (rowCode (((1, 0) : ℤ × ℤ) +ᵥ rowTiling step) = fun x => step (x - 1)) ∧
       ((fun x => step (x - 1)) = fun x => decide (1 ≤ x)) := by
-  refine ⟨by rw [rowCode_vadd_one_zero, rowCode_rowTiling], ?_⟩
+  refine ⟨by rw [rowCode_vadd_mk_zero, rowCode_rowTiling], ?_⟩
   funext x
   simp only [step, decide_eq_decide]
   omega

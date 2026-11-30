@@ -47,11 +47,11 @@ theorem IsFrozenTiling.forall_mem_eq_of_forall_mem_eq {η ω ω' : TriEdge → B
     (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E)
     (hηω : ∀ e ∈ E, η e = ω e) : ∀ e ∈ E, η e = ω' e := by
   classical
-  obtain ⟨hηt, hηfr⟩ := isFrozenTiling_iff.1 hη
   -- Replace `η` by `ω'` on `F`.
   let η' : TriEdge → Bool := fun e => if e ∈ F then ω' e else η e
   have hη' : IsTiling univ {e | η' e = true} := by
-    rw [isTiling_univ_iff] at hω' hηt ⊢
+    have hηt := isTiling_univ_iff.1 hη.isTiling
+    rw [isTiling_univ_iff] at hω' ⊢
     intro f
     by_cases hf : ∃ e ∈ F, e ∈ f.edges
     · -- On a face meeting `F`, `η'` agrees with `ω'`.
@@ -73,7 +73,7 @@ theorem IsFrozenTiling.forall_mem_eq_of_forall_mem_eq {η ω ω' : TriEdge → B
       by_contra heF
       have heF' : e ∉ F := by simpa using heF
       exact he (by simp [η', heF'])
-  have heq := hηfr η' hη' hfin
+  have heq := hη.eq_of_finite η' hη' hfin
   intro e he
   by_cases heF : e ∈ F
   · rw [← heq]
@@ -97,7 +97,7 @@ theorem measure_cylinder_eq_of_ae_isFrozenTiling {μ : Measure (TriEdge → Bool
 /-- **Probability measures on frozen tilings are lozenge Gibbs.** -/
 theorem isLozengeGibbs_of_ae_isFrozenTiling {μ : Measure (TriEdge → Bool)}
     [IsProbabilityMeasure μ] (hμ : ∀ᵐ η ∂μ, IsFrozenTiling η) : IsLozengeGibbs μ :=
-  isLozengeGibbs_iff.2 ⟨inferInstance, ae_iff.1 (hμ.mono fun _ h => (isFrozenTiling_iff.1 h).1),
+  isLozengeGibbs_iff.2 ⟨inferInstance, ae_iff.1 (hμ.mono fun _ h => h.isTiling),
     fun _ _ _ _ hω hω' hF hE => measure_cylinder_eq_of_ae_isFrozenTiling hμ hω hω' hF hE⟩
 
 /-- **Probability measures on `Φ₂` are lozenge Gibbs**: every probability measure carried by the
