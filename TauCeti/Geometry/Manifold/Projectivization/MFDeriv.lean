@@ -41,8 +41,9 @@ are read off from this formula, the inverse chart having an invertible derivativ
 ## Main declarations
 
 * `Projectivization.mfderivMk`: the derivative of the projection `w ↦ [w]` at a vector `v`.
+* `Projectivization.hasMFDerivAt_mk`: it is the derivative of the projection at `v ≠ 0`.
 * `Projectivization.ker_mfderivMk`, `Projectivization.surjective_mfderivMk`: at `v ≠ 0` it is onto
-  with kernel `𝕜 v`.
+  with kernel `𝕜 v`; it always kills `v` (`Projectivization.mfderivMk_self`).
 * `Projectivization.hasMFDerivAt_of_eventually_eq_mk`, `Projectivization.mfderiv_eq_mfderivMk_comp`:
   the chain rule for maps given in homogeneous coordinates.
 * `Projectivization.isInvertible_mfderiv_affineChart_symm`: the inverse of each standard affine
@@ -82,6 +83,16 @@ private theorem eventually_dite_eq_mk {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) 
   filter_upwards [isOpen_ne.mem_nhds hv] with w hw
   exact ⟨hw, by simp [hw]⟩
 
+open scoped Classical in
+/-- **The derivative of the projection.** At `v ≠ 0` the projection `w ↦ [w]`, given the value
+`[e₀]` at `0`, has derivative `Projectivization.mfderivMk v`. -/
+theorem hasMFDerivAt_mk {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
+    HasMFDerivAt 𝓘(𝕜, Fin (n + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜)
+      (fun w ↦ if hw : w = 0 then mk 𝕜 (Pi.single 0 1) (by simp) else mk 𝕜 w hw) v
+      (mfderivMk v) :=
+  ((contMDiffAt_of_eventually_eq_mk (r := 1) contMDiffAt_id (eventually_dite_eq_mk hv))
+    |>.mdifferentiableAt one_ne_zero).hasMFDerivAt
+
 section ChainRule
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
@@ -100,12 +111,8 @@ theorem hasMFDerivAt_of_eventually_eq_mk
   set g : (Fin (n + 1) → 𝕜) → ℙ 𝕜 (Fin (n + 1) → 𝕜) :=
     fun w ↦ if hw : w = 0 then mk 𝕜 (Pi.single 0 1) (by simp) else mk 𝕜 w hw
   obtain ⟨hx, -⟩ := hf.self_of_nhds
-  have hg : MDifferentiableAt 𝓘(𝕜, Fin (n + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜) g (F x) :=
-    (contMDiffAt_of_eventually_eq_mk (r := 1) contMDiffAt_id (eventually_dite_eq_mk hx))
-      |>.mdifferentiableAt one_ne_zero
   have hfg : f =ᶠ[𝓝 x] g ∘ F := hf.mono fun y ⟨hy, hfy⟩ ↦ by simp [g, hy, hfy]
-  rw [mfderivMk]
-  exact (hg.hasMFDerivAt.comp x hF).congr_of_eventuallyEq hfg
+  exact ((hasMFDerivAt_mk hx).comp x hF).congr_of_eventuallyEq hfg
 
 /-- A map to projective space given near `x` by homogeneous coordinates differentiable at `x` is
 differentiable at `x`. -/
@@ -220,6 +227,15 @@ theorem surjective_mfderivMk {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) : Surject
   have hJ := isInvertible_mfderiv_affineChart_symm (𝕜 := 𝕜) i fun k ↦ v (i.succAbove k) / v i
   rw [mfderivMk_eq_comp hvi]
   exact hJ.surjective.comp (surjective_ratioFDeriv hvi)
+
+/-- The derivative of the projection `w ↦ [w]` at `v` kills `v` itself: moving `v` along the line
+`𝕜 v` does not move `[v]`. -/
+@[simp]
+theorem mfderivMk_self (v : Fin (n + 1) → 𝕜) : mfderivMk v v = 0 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact map_zero _
+  · rw [← ContinuousLinearMap.coe_coe, ← LinearMap.mem_ker, ker_mfderivMk hv]
+    exact mem_span_singleton_self v
 
 /-! ### Maps given in homogeneous coordinates -/
 
