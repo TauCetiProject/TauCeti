@@ -69,8 +69,7 @@ theorem exists_basis_isUnit_embeddingsMatrix_and_norm_algebraMap_mul_le
     rw [norm_smul]
     simpa [mul_comm] using ((lt_div_iff₀ htpos).mp (hb j)).le
   have hscaled := hbound (t • b j) htb i
-  rw [map_smul, ← Algebra.ofId_apply (R := K) R, (Algebra.ofId K R).map_smul_of_tower,
-    norm_smul] at hscaled
+  rw [map_smul, algebraMap.smul, norm_smul] at hscaled
   exact (mul_le_mul_of_nonneg_left htC (norm_nonneg _)).trans
     (by simpa [mul_comm] using hscaled)
 

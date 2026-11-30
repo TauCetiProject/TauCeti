@@ -74,8 +74,7 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
   let g := restrictedLinearSubst A hA f
   have hzR (x : Fin k → ℤ_[p]) (j : Fin k) :
       ‖algebraMap K R (algebraMap ℚ_[p] K (x j : ℚ_[p]))‖ ≤ C := by
-    rw [← Algebra.ofId_apply (R := K) R, Algebra.algebraMap_eq_smul_one,
-      (Algebra.ofId K R).map_smul_of_tower, map_one, norm_smul]
+    rw [Algebra.algebraMap_eq_smul_one, IsScalarTower.algebraMap_smul K, norm_smul]
     exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
       (le_max_right _ _)
   have hg : g = 0 := by
