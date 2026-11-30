@@ -157,15 +157,13 @@ theorem symmetricPowerExternalTensorEquiv_symm_apply (ρ : Representation R G V)
       (↑h.unit⁻¹ : R) • SymmetricPower.mk R (Fin d) (V ⊗[R] W)
         ((tensorDistribEquiv R (fun _ : Fin d ↦ V) (fun _ ↦ W)).symm
           (z : (⨂[R]^d V) ⊗[R] (⨂[R]^d W))) := by
-  obtain ⟨x, rfl⟩ := EquivLike.surjective (ρ.symmetricPowerExternalTensorEquiv σ h) z
-  rw [Representation.Equiv.symm_apply_apply, coe_symmetricPowerExternalTensorEquiv_apply,
-    LinearEquiv.symm_apply_apply]
-  have hx := LinearMap.congr_fun
-    (SymmetricPower.mk_comp_toTensorPower (R := R) (ι := Fin d) (M := V ⊗[R] W)) x
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    Fintype.card_fin] at hx
-  have hu : (↑h.unit⁻¹ : R) * (d ! : R) = 1 := Units.inv_mul_eq_one.mpr h.unit_spec
-  rw [hx, ← Nat.cast_smul_eq_nsmul R, smul_smul, hu, one_smul]
+  obtain ⟨x, rfl⟩ := (reindexTensorDistribEquiv (R := R) (V := V) (W := W)
+    (ι := Fin d)).invariantsLinearEquiv.surjective z
+  simp only [symmetricPowerExternalTensorEquiv, Representation.Equiv.mk_symm,
+    Representation.Equiv.mk_apply, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, SymmetricPower.toInvariantsEquiv_symm_apply,
+    Equiv.coe_invariantsLinearEquiv_apply, reindexTensorDistribEquiv_apply,
+    ← Ring.inverse_unit, IsUnit.unit_spec, Fintype.card_fin]
 
 end SymmetricPower
 
