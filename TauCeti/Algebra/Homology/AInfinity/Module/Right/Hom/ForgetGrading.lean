@@ -120,6 +120,80 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
   {NN : AInfinityRightModule h.toAInfinityAlgebra N}
   {PP : AInfinityRightModule h.toAInfinityAlgebra P}
 
+/-- On algebra inputs indexed by `ℕ`, the four terms of the relation of length `n` of an ungraded
+family `F` whose components are the flipped components `φ` (`F k a x = φ k x a`) are the `evalNat`
+sums of the unsuspended equations: the source composites, the target composites, the differential
+terms and the product terms. This is shared by morphisms and homotopies. -/
+private theorem ungradedRelation_eq_sum_evalNat [CharP R 2]
+    (F : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (M →ₗ[R] N))
+    (φ : (k : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N)
+    (hF : ∀ k a x, F k a x = φ k x a) (n : ℕ) (x : M) (b : ℕ → A) :
+    ∑ k : Fin (n + 1), F (n - k) (fun l => b (k + l))
+        (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) +
+      ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k) (fun l => b (k + l))
+        (F k (fun l => b l) x) +
+      ungradedStasheffDiff F d n (fun i : Fin n => b i) x +
+      ungradedStasheffMul F n (fun i : Fin n => b i) x =
+    ∑ k ∈ range (n + 1), evalNat (φ (n - k) (evalNat (MM.m (k + 1) x) b)) (fun j => b (k + j)) +
+      ∑ k ∈ range (n + 1), evalNat (NN.m (n - k + 1) (evalNat (φ k x) b)) (fun j => b (k + j)) +
+      ungradedStasheffDiff (fun k => φ k x) d n (fun i : Fin n => b i) +
+      ungradedStasheffMul (fun k => φ k x) n (fun i : Fin n => b i) := by
+  -- The composite terms are those of the unsuspended equation.
+  have hsrc : ∑ k : Fin (n + 1), F (n - k) (fun l => b (k + l))
+      (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) = ∑ k ∈ range (n + 1),
+        evalNat (φ (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j) := by
+    simp only [hF, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => φ j)
+      (fun k => MM.m (k + 1) x) n b
+  have htgt : ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
+      (fun l => b (k + l)) (F k (fun l => b l) x) = ∑ k ∈ range (n + 1),
+        evalNat (NN.m (n - k + 1) (evalNat (φ k x) b)) fun j => b (k + j) := by
+    simp only [hF, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => NN.m (j + 1))
+      (fun k => φ k x) n b
+  rw [hsrc, htgt, ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => hF k a x,
+    ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => hF k a x]
+
+/-- The relation of length `n` of an ungraded family `F` is multilinear in the algebra inputs, so
+it agrees with a multilinear map `Ψ` on all inputs once it does on homogeneous inputs. This is
+shared by morphisms (`Ψ = 0`) and homotopies (`Ψ = f_{n+1} + g_{n+1}`). -/
+private theorem ungradedRelation_eq_of_mem [CharP R 2]
+    (F : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (M →ₗ[R] N)) (n : ℕ)
+    (Ψ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
+    (hF : ∀ {x : M} {e : ℤ}, x ∈ MM.grading.piece e → ∀ (deg : ℕ → ℤ) (b : ℕ → A),
+      (∀ i < n, b i ∈ 𝒜 (deg i)) →
+      ∑ k : Fin (n + 1), F (n - k) (fun l => b (k + l))
+          (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) +
+        ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k) (fun l => b (k + l))
+          (F k (fun l => b l) x) +
+        ungradedStasheffDiff F d n (fun i : Fin n => b i) x +
+        ungradedStasheffMul F n (fun i : Fin n => b i) x = Ψ (fun i : Fin n => b i) x)
+    (a : Fin n → A) (x : M) :
+    ∑ k : Fin (n + 1), F (n - k) (fun l => a ⟨k + l, by omega⟩)
+        (MM.toUngradedAInfinityRightModule.act k (fun l => a ⟨l, by omega⟩) x) +
+      ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
+        (fun l => a ⟨k + l, by omega⟩) (F k (fun l => a ⟨l, by omega⟩) x) +
+      ungradedStasheffDiff F d n a x + ungradedStasheffMul F n a x = Ψ a x := by
+  -- The relation minus `Ψ`, as a multilinear map in the algebra inputs.
+  set Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
+    ∑ k : Fin (n + 1), (F (n - k)).compSplit (MM.toUngradedAInfinityRightModule.act k) (by omega) +
+      ∑ k : Fin (n + 1), (NN.toUngradedAInfinityRightModule.act (n - k)).compSplit (F k)
+        (by omega) +
+      ungradedStasheffDiffMultilinear F d n + ungradedStasheffMulMultilinear F n - Ψ with hΦ
+  have hΦa (a : Fin n → A) (x : M) : Φ a x =
+      ∑ k : Fin (n + 1), F (n - k) (fun l => a ⟨k + l, by omega⟩)
+          (MM.toUngradedAInfinityRightModule.act k (fun l => a ⟨l, by omega⟩) x) +
+        ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
+          (fun l => a ⟨k + l, by omega⟩) (F k (fun l => a ⟨l, by omega⟩) x) +
+        ungradedStasheffDiff F d n a x + ungradedStasheffMul F n a x - Ψ a x := by
+    simp only [hΦ, _root_.sub_apply, LinearMap.sub_apply, _root_.add_apply, LinearMap.add_apply,
+      _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.compSplit_apply,
+      ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply]
+  rw [← sub_eq_zero, ← hΦa, MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜)
+    (Φ := Φ) MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
+  rw [evalNat_def, hΦa, sub_eq_zero]
+  exact hF hx deg b hb
+
 /-- **The relations of a morphism over a DG algebra in characteristic two**, on homogeneous inputs:
 the unsuspended module-morphism equation of length `n` is the relation of length `n` of a morphism
 of ungraded `A∞` modules. -/
@@ -136,24 +210,10 @@ private theorem ungradedRelation_of_mem [CharP R 2] (f : AInfinityRightModuleHom
     h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
   simp only [negOnePowCast_smul_eq_self_of_charTwo] at hE
+  -- The terms collapsing a block are the differential terms and the product terms, and the
+  -- remaining terms of the ungraded relation are those of the unsuspended equation.
   rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => f.component k x) n b] at hE
-  -- The composite terms are those of the ungraded relation.
-  have hsrc : ∑ k : Fin (n + 1), f.ungradedMap (n - k) (fun l => b (k + l))
-      (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) = ∑ k ∈ range (n + 1),
-        evalNat (f.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j) := by
-    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => f.component j)
-      (fun k => MM.m (k + 1) x) n b
-  have htgt : ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
-      (fun l => b (k + l)) (f.ungradedMap k (fun l => b l) x) = ∑ k ∈ range (n + 1),
-        evalNat (NN.m (n - k + 1) (evalNat (f.component k x) b)) fun j => b (k + j) := by
-    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => NN.m (j + 1))
-      (fun k => f.component k x) n b
-  -- The terms collapsing a block are the differential terms and the product terms.
-  rw [hsrc, htgt,
-    ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => f.ungradedMap_apply k a x,
-    ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => f.ungradedMap_apply k a x, hE]
+  rw [ungradedRelation_eq_sum_evalNat _ _ f.ungradedMap_apply, hE]
   -- Each remaining term appears twice.
   set S := ∑ k ∈ range (n + 1),
     evalNat (f.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j)
@@ -176,27 +236,9 @@ noncomputable def toUngradedAInfinityRightModuleHom [CharP R 2]
       NN.toUngradedAInfinityRightModule where
   map := f.ungradedMap
   stasheff n a x := by
-    -- The relation, as a multilinear map in the algebra inputs.
-    set Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
-      ∑ k : Fin (n + 1), (f.ungradedMap (n - k)).compSplit
-          (MM.toUngradedAInfinityRightModule.act k) (by omega) +
-        ∑ k : Fin (n + 1), (NN.toUngradedAInfinityRightModule.act (n - k)).compSplit
-          (f.ungradedMap k) (by omega) +
-        ungradedStasheffDiffMultilinear f.ungradedMap d n +
-        ungradedStasheffMulMultilinear f.ungradedMap n with hΦ
-    have hΦa (a : Fin n → A) (x : M) : Φ a x =
-        ∑ k : Fin (n + 1), f.ungradedMap (n - k) (fun l => a ⟨k + l, by omega⟩)
-            (MM.toUngradedAInfinityRightModule.act k (fun l => a ⟨l, by omega⟩) x) +
-          ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
-            (fun l => a ⟨k + l, by omega⟩)
-            (f.ungradedMap k (fun l => a ⟨l, by omega⟩) x) +
-          ungradedStasheffDiff f.ungradedMap d n a x + ungradedStasheffMul f.ungradedMap n a x := by
-      simp only [hΦ, _root_.add_apply, LinearMap.add_apply, _root_.sum_apply,
-        LinearMap.sum_apply, MultilinearMap.compSplit_apply,
-        ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply]
-    rw [← hΦa, MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
-      MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
-    rw [evalNat_def, hΦa]
+    rw [ungradedRelation_eq_of_mem f.ungradedMap n 0 (fun hx deg b hb => ?_), _root_.zero_apply,
+      LinearMap.zero_apply]
+    rw [_root_.zero_apply, LinearMap.zero_apply]
     exact f.ungradedRelation_of_mem n hx deg b hb
 
 /-- The component `f_{n+1}` of the ungraded morphism is the unsuspended component of `f` with `n`
@@ -308,25 +350,11 @@ private theorem ungradedRelation_of_mem (H : Homotopy f g) (n : ℕ)
   -- In characteristic two every sign `(-1) ^ k` acts trivially, and `f - g = f + g`.
   simp only [negOnePowCast_smul_eq_self_of_charTwo, sub_eq_add_neg, neg_eq_self_of_charTwo R]
     at hE
+  -- The terms collapsing a block are the differential terms and the product terms, and the
+  -- remaining terms of the ungraded relation are those of the unsuspended equation.
   rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => H.component k x) n b] at hE
-  -- The composite terms are those of the ungraded relation.
-  have hsrc : ∑ k : Fin (n + 1), H.ungradedMap (n - k) (fun l => b (k + l))
-      (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) = ∑ k ∈ range (n + 1),
-        evalNat (H.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j) := by
-    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => H.component j)
-      (fun k => MM.m (k + 1) x) n b
-  have htgt : ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
-      (fun l => b (k + l)) (H.ungradedMap k (fun l => b l) x) = ∑ k ∈ range (n + 1),
-        evalNat (NN.m (n - k + 1) (evalNat (H.component k x) b)) fun j => b (k + j) := by
-    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => NN.m (j + 1))
-      (fun k => H.component k x) n b
-  -- The terms collapsing a block are the differential terms and the product terms.
-  rw [hsrc, htgt,
-    ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => H.ungradedMap_apply k a x,
-    ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => H.ungradedMap_apply k a x,
-    f.ungradedMap_apply, g.ungradedMap_apply, ← evalNat_def, ← evalNat_def, hE]
+  rw [ungradedRelation_eq_sum_evalNat _ _ H.ungradedMap_apply, f.ungradedMap_apply,
+    g.ungradedMap_apply, ← evalNat_def, ← evalNat_def, hE]
   abel
 
 /-- **Forgetting the grading of a homotopy in characteristic two.** Over a ring of characteristic
@@ -342,31 +370,10 @@ noncomputable def toUngradedHomotopy (H : Homotopy f g) :
       g.toUngradedAInfinityRightModuleHom where
   map := H.ungradedMap
   stasheff n a x := by
-    -- The relation minus `f_{n+1} + g_{n+1}`, as a multilinear map in the algebra inputs.
-    set Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
-      ∑ k : Fin (n + 1), (H.ungradedMap (n - k)).compSplit
-          (MM.toUngradedAInfinityRightModule.act k) (by omega) +
-        ∑ k : Fin (n + 1), (NN.toUngradedAInfinityRightModule.act (n - k)).compSplit
-          (H.ungradedMap k) (by omega) +
-        ungradedStasheffDiffMultilinear H.ungradedMap d n +
-        ungradedStasheffMulMultilinear H.ungradedMap n - (f.ungradedMap n + g.ungradedMap n)
-      with hΦ
-    have hΦa (a : Fin n → A) (x : M) : Φ a x =
-        ∑ k : Fin (n + 1), H.ungradedMap (n - k) (fun l => a ⟨k + l, by omega⟩)
-            (MM.toUngradedAInfinityRightModule.act k (fun l => a ⟨l, by omega⟩) x) +
-          ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
-            (fun l => a ⟨k + l, by omega⟩)
-            (H.ungradedMap k (fun l => a ⟨l, by omega⟩) x) +
-          ungradedStasheffDiff H.ungradedMap d n a x + ungradedStasheffMul H.ungradedMap n a x -
-          (f.ungradedMap n a x + g.ungradedMap n a x) := by
-      simp only [hΦ, _root_.sub_apply, LinearMap.sub_apply, _root_.add_apply, LinearMap.add_apply,
-        _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.compSplit_apply,
-        ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply]
     rw [toUngradedAInfinityRightModuleHom_map, toUngradedAInfinityRightModuleHom_map,
-      ← f.ungradedMap_apply, ← g.ungradedMap_apply, ← sub_eq_zero, ← hΦa,
-      MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
-        MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
-    rw [evalNat_def, hΦa, sub_eq_zero]
+      ← f.ungradedMap_apply, ← g.ungradedMap_apply, ← LinearMap.add_apply, ← _root_.add_apply]
+    refine ungradedRelation_eq_of_mem H.ungradedMap n _ (fun hx deg b hb => ?_) a x
+    rw [_root_.add_apply, LinearMap.add_apply]
     exact H.ungradedRelation_of_mem n hx deg b hb
 
 /-- The component `h_{n+1}` of the ungraded homotopy is the unsuspended component of `H` with `n`
