@@ -77,6 +77,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 variable {v : (x : M) → TangentSpace I x}
 
+omit [FiniteDimensional ℝ E] in
+/-- If `L` is onto, then the range of `L ∘ (1 - ℓ.smulRight u)`, the restriction of `L` to the
+hyperplane `ker ℓ` when `ℓ u = 1`, together with `L u` spans the codomain: every `η` is
+`(η - ℓ η • u) + ℓ η • u`. -/
+private theorem range_comp_sub_smulRight_sup_span_eq_top {F : Type*} [AddCommGroup F]
+    [Module ℝ F] [TopologicalSpace F] {L : E →L[ℝ] F} (hL : Surjective L) (ℓ : StrongDual ℝ E)
+    (u : E) :
+    LinearMap.range ((L.comp (1 - ℓ.smulRight u) : E →L[ℝ] F) : E →ₗ[ℝ] F) ⊔ (ℝ ∙ L u) = ⊤ := by
+  refine eq_top_iff.2 fun ξ _ ↦ ?_
+  obtain ⟨η, rfl⟩ := hL ξ
+  refine Submodule.mem_sup.2 ⟨_, ⟨η, rfl⟩, ℓ η • L u,
+    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
+  simp [map_sub]
+
 /-- **The transverse shift family in a straightening chart along a closed orbit.** For a closed
 orbit of a smooth field `v` through `p` of least period `T₀ > 0` and a neighbourhood `N` of `p`,
 there are a chart `φ` centred at `p` carrying `v` to a constant field `u`, a functional `ℓ` with
@@ -150,6 +164,21 @@ private theorem exists_shift_flowBox
   · obtain ⟨hdom, hU', heq⟩ := hflow w 0 hw (by simpa using hδ)
     exact ⟨hdom, fun τ hτ ↦ hUt (hU' τ hτ), by rw [heq, zero_add]⟩
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- **The rest of the orbit after time `σ`.** If the flow of a `C¹` field `v` is defined at
+`(T₀, p)` and `0 ≤ σ ≤ T₀`, then for the times `s` between `0` and `T₀ - σ` the trajectory of
+`Φ^v_σ(p)` is defined up to time `s`, where it is `Φ^v_{σ + s}(p)`. -/
+private theorem mem_flowDomain_flowOf_and_flowOf_eq_add [IsManifold I 1 M]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {p : M} (hP : (T₀, p) ∈ flowDomain v)
+    {σ : ℝ} (hσ : 0 ≤ σ) (hσT : σ ≤ T₀) {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :
+    (s, flowOf v σ p) ∈ flowDomain v ∧ flowOf v s (flowOf v σ p) = flowOf v (σ + s) p := by
+  have hσdom : (σ, p) ∈ flowDomain v :=
+    uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ, hσT⟩)
+  rw [uIcc_of_le (by linarith)] at hs
+  have hmem : σ + s ∈ uIcc 0 T₀ := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hP hmem)
+  exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
+
 omit [IsManifold I ∞ M] in
 /-- **The perturbed return through the flow box.** In the setting of `exists_shift_flowBox`, let `W`
 be a family of `C¹` fields which `φ` carries to the family `Z` on its source and which vanish
@@ -193,18 +222,12 @@ private theorem eventually_flowOf_add_eq [IsManifold I 1 M]
     rwa [hφp, heq] at h
   -- After time `σ` the trajectory of `v` from `Φ^v_σ(p)` is the rest of the orbit, which avoids
   -- `K`, and so do the trajectories of the nearby points.
-  have hσdom : (σ, p) ∈ flowDomain v :=
-    uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le, hσT.le⟩)
-  have htail (s : ℝ) (hs : s ∈ uIcc 0 (T₀ - σ)) : (s, flowOf v σ p) ∈ flowDomain v ∧
-      flowOf v s (flowOf v σ p) = flowOf v (σ + s) p := by
-    rw [uIcc_of_le (by linarith)] at hs
-    have hmem : σ + s ∈ uIcc 0 T₀ := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
-    have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hP hmem)
-    exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
+  have htail {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :=
+    mem_flowDomain_flowOf_and_flowOf_eq_add hv hP hσ.le hσT.le hs
   have hev := eventually_mem_flowDomain_and_mapsTo_flowOf hv hK.isClosed.isOpen_compl
-    (htail _ right_mem_uIcc).1 fun s hs ↦ by
+    (htail right_mem_uIcc).1 fun s hs ↦ by
       dsimp only
-      rw [(htail s hs).2]
+      rw [(htail hs).2]
       rw [uIcc_of_le (by linarith)] at hs
       exact hKR _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hq : Tendsto (fun w : E ↦ φ.symm (σ • u + (w - ℓ w • u))) (𝓝 0) (𝓝 (flowOf v σ p)) := by
@@ -217,8 +240,7 @@ private theorem eventually_flowOf_add_eq [IsManifold I 1 M]
   obtain ⟨h2dom, h2eq⟩ := flowOf_eq_of_eqOn hv (hX w) hK.isClosed.isOpen_compl
     (fun x hx ↦ by
       -- Both sides are `v x`, read with the additive structures of `T_x M` and of `E`.
-      simp [hW0 x hx]
-      rfl) hdom hmaps
+      rw [hW0 x hx, zero_apply, add_zero]) hdom hmaps
   obtain ⟨h3dom, h3eq⟩ := flowOf_add (hX w) h1dom (by rwa [h1eq])
   rw [add_sub_cancel] at h3dom h3eq
   exact ⟨h3dom, by rw [← h3eq, h1eq, h2eq]⟩
@@ -226,9 +248,9 @@ private theorem eventually_flowOf_add_eq [IsManifold I 1 M]
 /-- **Flow-box translations of a closed orbit.** Let `v` be a smooth vector field on a smooth
 manifold with finite-dimensional boundaryless model `E`, with a closed orbit through `p` of least
 period `T₀ > 0`. For every neighbourhood `N` of `p` there is a linear family `W` of smooth vector
-fields, vanishing outside a compact subset of `N`, such that for all small `w` the point `p` still
-returns at time `T₀` under the perturbed field `v + W · w`, and the derivative `D` at `w = 0` of
-its time-`T₀` image `w ↦ Φ^{v + W · w}_{T₀}(p)` has range transverse to the orbit:
+fields, vanishing outside a compact subset of `N`, such that for all small `w` the trajectory of
+`p` under the perturbed field `v + W · w` is defined up to time `T₀`, and the derivative `D` at
+`w = 0` of its time-`T₀` image `w ↦ Φ^{v + W · w}_{T₀}(p)` has range transverse to the orbit:
 `range D + ℝ ∙ v p` is all of `T_p M`. -/
 theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top
     (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {p : M}
@@ -257,13 +279,11 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top
   have hf0 : f 0 = σ • u := by simp [hf]
   have hft : f 0 ∈ φ.target := hf0 ▸ hσt
   have hfp : φ.symm (f 0) = flowOf v σ p := by rw [hf0, hσp]
-  have hσdom : (σ, p) ∈ flowDomain v :=
-    uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le, hσT.le⟩)
-  have hσdom' : (T₀ - σ, flowOf v σ p) ∈ flowDomain v :=
-    (mem_flowDomain_flowOf_iff hv1 hσdom).2 (by rwa [add_sub_cancel])
+  obtain ⟨hσdom', hσret⟩ :=
+    mem_flowDomain_flowOf_and_flowOf_eq_add hv1 hP hσ.le hσT.le right_mem_uIcc
   have hdom : (T₀ - σ, φ.symm (f 0)) ∈ flowDomain v := hfp ▸ hσdom'
   have hret : flowOf v (T₀ - σ) (φ.symm (f 0)) = p := by
-    rw [hfp, (flowOf_add hv1 hσdom hσdom').2, add_sub_cancel, hp]
+    rw [hfp, hσret, add_sub_cancel, hp]
   have hfd : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) f 0 P := by
     subst hf
     exact hasMFDerivAt_iff_hasFDerivAt.2 (P.hasFDerivAt.const_add (σ • u))
@@ -274,22 +294,15 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top
   refine ⟨W, hW, ⟨_, hKN, hK, hW0⟩, hmain.mono fun w hw ↦ hw.1, A.comp (B.comp P),
     hD.congr_of_eventuallyEq (hmain.mono fun w hw ↦ ?_), ?_⟩
   · exact hw.2.trans (by simp [hf, hPdef])
-  -- `A ∘ B` is onto and carries `u` to `v p`, while `η = P η + ℓ η • u` for every `η`.
+  -- `A ∘ B` is onto and carries `u` to `v p`.
   have hAB : Function.Surjective (A.comp B) :=
     (bijective_mfderiv_flowOf hv1 hdom).2.comp (φ.symm.isInvertible_mfderiv hn hft).bijective.2
   have hu : A (B u) = v p := by
     rw [φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := fun _ ↦ u) hφv hft]
     exact (mfderiv_flowOf_apply_self hv1 hdom).trans (congrArg v hret)
-  refine eq_top_iff.2 fun ξ _ ↦ ?_
-  obtain ⟨η, rfl⟩ : ∃ η : E, A (B η) = ξ := hAB ξ
-  have hη : P η + ℓ η • u = η := by simp [hPdef]
-  refine Submodule.mem_sup.2 ⟨A (B (P η)), ⟨η, rfl⟩, ℓ η • v p,
-    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
-  -- `A ∘ B` read as an endomorphism of `E`, so that its linearity applies to sums in `E`.
-  set L : E →L[ℝ] E := A.comp B
-  have key : L (P η + ℓ η • u) = L (P η) + ℓ η • L u := by rw [map_add, map_smul]
-  rw [hη] at key
   rw [← hu]
-  exact key.symm
+  -- `A ∘ B` read as a map out of `E`, the type of the tangent space of `E` at `f 0`.
+  exact range_comp_sub_smulRight_sup_span_eq_top (L := (A.comp B : E →L[ℝ] TangentSpace I p))
+    hAB ℓ u
 
 end TauCeti

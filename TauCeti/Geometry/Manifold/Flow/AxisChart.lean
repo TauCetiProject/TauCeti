@@ -10,6 +10,7 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Flow.Straightening
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Straightening charts along a closed orbit
@@ -29,7 +30,6 @@ off through `φ` as long as the trajectories stay in the target of `φ`
 
 ## Main results
 
-* `TauCeti.exists_forall_smul_mem_ball`: a short initial segment of the axis lies in a given ball.
 * `TauCeti.flowOf_eq_symm_smul_of_axis`: a trajectory running along the axis in a chart, and the
   derivative of its time map, read on the manifold.
 * `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along a closed orbit.
@@ -51,20 +51,6 @@ open scoped Manifold Topology ContDiff
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u : E}
-
-/-- A short initial segment `[0, σ] • u` of the axis, with `σ < T₀`, lies in a given ball around
-`0`. -/
-theorem exists_forall_smul_mem_ball {r : ℝ} (hr : 0 < r) (hT₀ : 0 < T₀) :
-    ∃ σ, 0 < σ ∧ σ < T₀ ∧ ∀ τ ∈ Icc 0 σ, τ • u ∈ ball (0 : E) r := by
-  refine ⟨min (r / (2 * (‖u‖ + 1))) (T₀ / 2), lt_min (by positivity) (by positivity),
-    (min_le_right _ _).trans_lt (by linarith), fun τ hτ ↦ ?_⟩
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hτ.1]
-  calc τ * ‖u‖ ≤ r / (2 * (‖u‖ + 1)) * (‖u‖ + 1) := by
-        gcongr
-        · exact hτ.2.trans (min_le_left _ _)
-        · linarith
-    _ = r / 2 := by field_simp
-    _ < r := by linarith
 
 variable [FiniteDimensional ℝ E] {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
@@ -138,7 +124,8 @@ theorem exists_partialDiffeomorph_axis {v : (x : M) → TangentSpace I x} {p : M
     rw [mem_preimage, ← hφp, PartialDiffeomorph.symm_toPartialEquiv, φ.left_inv hpφ]
     exact mem_interior_iff_mem_nhds.2 hN
   obtain ⟨r, hr, hrO⟩ := Metric.mem_nhds_iff.1 hO
-  obtain ⟨σ, hσ, hσT, hball⟩ := exists_forall_smul_mem_ball (u := u) hr hT₀
+  obtain ⟨σ, hball, hσ, hσT⟩ :=
+    ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists
   -- In `φ`, the flow of `v` is translation along `u`.
   obtain ⟨hv_axis, hv_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp hv1
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hφv hσ.le

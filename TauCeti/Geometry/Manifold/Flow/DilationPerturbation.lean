@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Making every cover of a closed orbit nondegenerate by a flow-box dilation
@@ -278,7 +279,8 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- The flow box contains the axis segment `[0, σ] • u`, and `σ < T₀`; the dilation acts across
   -- `[s₀, s₁] ⊆ (0, σ)`.
-  obtain ⟨σ, hσ, hσT, hball⟩ := exists_forall_smul_mem_ball (u := u) hr hT₀
+  obtain ⟨σ, hball, hσ, hσT⟩ :=
+    ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists
   set s₀ := σ / 3
   set s₁ := 2 * σ / 3
   have hs₀ : 0 < s₀ := by positivity
