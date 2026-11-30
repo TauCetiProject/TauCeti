@@ -7,7 +7,6 @@ module
 
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Tactic.Ring
 
 /-!
 # Checks for symmetric hyperbolicity

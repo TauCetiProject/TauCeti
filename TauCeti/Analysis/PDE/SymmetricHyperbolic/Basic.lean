@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -34,6 +35,12 @@ is jointly `C¹` on the closed time slab and satisfies the forced equation on it
 
 * K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954), p. 348.
 * F. John, *Partial Differential Equations* (1982), Ch. 5, §3(a).
+
+## Acknowledgments
+
+The closure lemmas for classical solutions and the time- and space-slice differentiability
+interface follow Kim Morrison's earlier implementation of this roadmap section,
+https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/8002.
 -/
 
 public section
@@ -211,11 +218,8 @@ theorem LinearSystem.apply_mulVec (S : LinearSystem n N)
     intro a b
     rw [matDt_apply]
     exact (hPt a b).hasDerivAt
-  have hu : DifferentiableAt ℝ (fun y ↦ P t y *ᵥ v t y) x := by
-    rw [differentiableAt_pi]
-    intro a
-    simp only [mulVec_apply_eq_sum]
-    exact DifferentiableAt.fun_sum fun b _ ↦ (hPx a b).mul (differentiableAt_pi.mp hvx b)
+  have hu : DifferentiableAt ℝ (fun y ↦ P t y *ᵥ v t y) x :=
+    Matrix.differentiableAt_mulVec hPx hvx
   have hspace (j : Fin n) : fderiv ℝ (fun y ↦ P t y *ᵥ v t y) x (EuclideanSpace.single j 1) =
       matDx P j t x *ᵥ v t x + P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1) := by
     let d : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single j 1
