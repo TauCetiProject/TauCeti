@@ -54,7 +54,7 @@ theorem measureReal_inter_exists_unmarked_tile_window_le
     simpa only [ZMod.val_natCast_of_lt ha', ZMod.val_natCast_of_lt hb'] using heq
   have hwindow (j : ZMod n) : μ.real (A ∩ ⋂ l ∈ W j, (E l)ᶜ) ≤
       μ.real A * (1 - q : ℝ) ^ M :=
-    Probability.measureReal_inter_biInter_compl_le_of_blockSigma hX hmX
+    hX.measureReal_inter_biInter_compl_le_of_blockSigma hmX
       (fun _ _ _ _ hne ↦ hB hne) (fun l _ ↦ hE l) hA (fun l _ ↦ hq l)
       (by rw [hcard j]; exact Nat.lt_succ_self M)
   have hevents : (A ∩ {ω | ∃ j : ZMod n, ∀ k : ℕ, k ≤ M → ω ∉ E (j + k)}) =

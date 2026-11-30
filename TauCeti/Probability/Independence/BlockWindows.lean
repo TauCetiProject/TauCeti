@@ -26,35 +26,10 @@ namespace TauCeti.Probability
 variable {Ω ι κ : Type*} [MeasurableSpace Ω] {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
   {μ : Measure Ω} {X : ∀ i, Ω → β i}
 
-/-- Events read from pairwise disjoint blocks of an independent family factor over any finite
-collection of the blocks. -/
-theorem _root_.ProbabilityTheory.iIndepFun.measure_biInter_eq_prod_of_blockSigma
-    (hX : ProbabilityTheory.iIndepFun X μ) (hmX : ∀ i, Measurable (X i))
-    {B : κ → Set ι} {E : κ → Set Ω} {s : Finset κ}
-    (hB : (↑s : Set κ).PairwiseDisjoint B)
-    (hE : ∀ j ∈ s, MeasurableSet[blockSigma X (B j)] (E j)) :
-    μ (⋂ j ∈ s, E j) = ∏ j ∈ s, μ (E j) := by
-  classical
-  have := hX.isProbabilityMeasure
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert j s hj ih =>
-    let U := ⋃ k ∈ s, B k
-    have hdis : Disjoint (B j) U := by
-      refine Set.disjoint_iUnion_right.mpr fun k ↦ Set.disjoint_iUnion_right.mpr fun hk ↦ ?_
-      exact hB (Finset.mem_insert_self j s) (Finset.mem_insert_of_mem hk) (by aesop)
-    have hmeas : MeasurableSet[blockSigma X U] (⋂ k ∈ s, E k) :=
-      s.measurableSet_biInter fun k hk ↦
-        blockSigma_mono (subset_iUnion₂ k hk) _ (hE k (Finset.mem_insert_of_mem hk))
-    have hind := (indep_blockSigma_of_disjoint hX hmX hdis).indepSet_of_measurableSet
-      (hE j (Finset.mem_insert_self j s)) hmeas
-    rw [Finset.set_biInter_insert, hind.measure_inter_eq_mul, Finset.prod_insert hj,
-      ih (hB.subset (Finset.subset_insert j s)) (fun k hk ↦ hE k (Finset.mem_insert_of_mem hk))]
-
 /-- The probability that `A` occurs and no block in the window `s` succeeds is at most
 `P(A) * (1 - q)^m`. Each block has success probability at least `q`, and `A` depends on only
 one coordinate, which can affect at most one block in the window. -/
-theorem measureReal_inter_biInter_compl_le_of_blockSigma
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_inter_biInter_compl_le_of_blockSigma
     (hX : ProbabilityTheory.iIndepFun X μ) (hmX : ∀ i, Measurable (X i))
     {B : κ → Set ι} {E : κ → Set Ω} {s : Finset κ}
     (hB : (↑s : Set κ).PairwiseDisjoint B)
@@ -85,12 +60,24 @@ theorem measureReal_inter_biInter_compl_le_of_blockSigma
   have hmeas : MeasurableSet[blockSigma X U] (⋂ j ∈ t, (E j)ᶜ) :=
     t.measurableSet_biInter fun j hj ↦ blockSigma_mono (subset_iUnion₂ j hj) _ (htE j hj)
   have hind := (indep_blockSigma_of_disjoint hX hmX hdis).indepSet_of_measurableSet hA hmeas
+  -- the blocks outside `s` are replaced by `∅`, so the whole family is pairwise disjoint
+  have hI : ProbabilityTheory.iIndep (fun j ↦ blockSigma X (if j ∈ s then B j else ∅)) μ := by
+    refine hX.iIndep_blockSigma hmX fun j k hjk ↦ ?_
+    by_cases hj : j ∈ s
+    · by_cases hk : k ∈ s
+      · simpa [Function.onFun, hj, hk] using hB hj hk hjk
+      · simp [Function.onFun, hk]
+    · simp [Function.onFun, hj]
+  have hprod : μ (⋂ j ∈ t, (E j)ᶜ) = ∏ j ∈ t, μ (E j)ᶜ :=
+    hI.meas_biInter fun j hj ↦ by
+      have hBj : (if j ∈ s then B j else ∅) = B j := by simp [hsub hj]
+      exact (congrArg (fun S ↦ MeasurableSet[blockSigma X S] (E j)ᶜ) hBj).mpr (htE j hj)
   calc
     _ ≤ μ.real (A ∩ ⋂ j ∈ t, (E j)ᶜ) :=
       measureReal_mono (Set.inter_subset_inter_right _ (Set.biInter_subset_biInter_left hsub))
     _ = μ.real A * ∏ j ∈ t, μ.real (E j)ᶜ := by
       simp only [measureReal_def, hind.measure_inter_eq_mul, ENNReal.toReal_mul,
-        hX.measure_biInter_eq_prod_of_blockSigma hmX (hB.subset hsub) htE, ENNReal.toReal_prod]
+        hprod, ENNReal.toReal_prod]
     _ ≤ μ.real A * (1 - q : ℝ) ^ #t := by
       refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
       rw [← Finset.prod_const]
