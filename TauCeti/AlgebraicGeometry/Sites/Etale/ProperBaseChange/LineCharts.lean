@@ -157,14 +157,14 @@ private theorem exists_common_lift_of_isIdempotentElem
   let φ : B × C →ₗ[A] D :=
     (IsScalarTower.toAlgHom A B D).toLinearMap.coprod (-(IsScalarTower.toAlgHom A C D).toLinearMap)
   let N : Submodule R D := φ.range.restrictScalars R
-  let E : Subalgebra R D := Submodule.powSupSubalgebra F
+  let E : Subalgebra R D := Algebra.adjoin R (F : Set D)
   have hE : E.toSubmodule ≤ N ⊔ F := by
-    rw [Submodule.toSubmodule_powSupSubalgebra]
+    rw [Submodule.toSubmodule_adjoin_eq_iSup_pow]
     refine iSup_le fun n ↦ ?_
     obtain ⟨P, hP, Q, hQ, M, ⟨hFM, hM⟩, -⟩ := h_pow n
     simp only [N, φ, LinearMap.range_coprod, LinearMap.range_neg, restrictScalars_sup]
     exact hFM.trans (hM.trans (sup_le_sup_right (sup_le_sup hP hQ) F))
-  have hFE : F ≤ E.toSubmodule := Submodule.le_powSupSubalgebra F
+  have hFE : F ≤ E.toSubmodule := Algebra.subset_adjoin
   obtain ⟨hxE, hyE, hαE, hβE⟩ :
       algebraMap B D x ∈ E ∧ algebraMap C D y ∈ E ∧ α ∈ E ∧ β ∈ E := by
     simpa [Set.subset_def] using hGF.trans hFE

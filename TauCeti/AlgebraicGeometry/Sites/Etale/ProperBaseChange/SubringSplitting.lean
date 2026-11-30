@@ -227,18 +227,20 @@ theorem quotientFunctor_obj (J : Ideal D) (γ : D →+* K) (B : absolutelyIntegr
     (quotientFunctor J γ).obj B = CommRingCat.of (B.val ⧸ extendedIdeal J B) :=
   (rfl)
 
-/-- On morphisms, `quotientFunctor J γ` sends `B ≤ B'` to `Ideal.quotientMap`. -/
+/-- On morphisms, transporting `(quotientFunctor J γ).map l` along `quotientFunctor_obj` gives
+`Ideal.quotientMap`. -/
 @[simp]
 theorem quotientFunctor_map (J : Ideal D) (γ : D →+* K)
     {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
-    (quotientFunctor J γ).map l =
-      eqToHom (quotientFunctor_obj J γ B) ≫
-        CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
-          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) ≫
-        eqToHom (quotientFunctor_obj J γ B').symm := by
-  calc (quotientFunctor J γ).map l
-      = 𝟙 _ ≫ (quotientFunctor J γ).map l ≫ 𝟙 _ := by simp
-    _ = _ := rfl
+    eqToHom (quotientFunctor_obj J γ B).symm ≫ (quotientFunctor J γ).map l ≫
+        eqToHom (quotientFunctor_obj J γ B') =
+      CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
+        (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) := by
+  calc eqToHom (quotientFunctor_obj J γ B).symm ≫ (quotientFunctor J γ).map l ≫
+        eqToHom (quotientFunctor_obj J γ B')
+      = 𝟙 _ ≫ CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
+          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) ≫ 𝟙 _ := rfl
+    _ = _ := by simp
 
 /-- Every prime `p` of `B / J B` lifts to `Spec (B' / J B')` for every
 `B' ∈ absolutelyIntegrallyClosedSubrings γ` with `B ≤ B' ≤ V`, for a suitable valuation subring
@@ -535,23 +537,29 @@ theorem locallyConstantFunctor_obj (J : Ideal D) (γ : D →+* K) (Λ : Type*) [
       AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ) :=
   (rfl)
 
-/-- On morphisms, `locallyConstantFunctor J γ Λ` acts by `LocallyConstant.comap` along
-`PrimeSpectrum.comap` of `Ideal.quotientMap`. -/
+/-- On morphisms, transporting `(locallyConstantFunctor J γ Λ).map l` along
+`locallyConstantFunctor_obj` gives `LocallyConstant.comap` along `PrimeSpectrum.comap` of
+`Ideal.quotientMap`. -/
 @[simp]
 theorem locallyConstantFunctor_map (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ]
     {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
-    (locallyConstantFunctor J γ Λ).map l =
-      eqToHom (locallyConstantFunctor_obj J γ Λ B) ≫
-        AddCommGrpCat.ofHom
+    eqToHom (locallyConstantFunctor_obj J γ Λ B).symm ≫ (locallyConstantFunctor J γ Λ).map l ≫
+        eqToHom (locallyConstantFunctor_obj J γ Λ B') =
+      AddCommGrpCat.ofHom
+        { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
+              (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
+            PrimeSpectrum.continuous_comap _⟩
+          map_zero' := LocallyConstant.ext fun _ ↦ rfl
+          map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } := by
+  calc eqToHom (locallyConstantFunctor_obj J γ Λ B).symm ≫ (locallyConstantFunctor J γ Λ).map l ≫
+        eqToHom (locallyConstantFunctor_obj J γ Λ B')
+      = 𝟙 _ ≫ AddCommGrpCat.ofHom
           { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
                 (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
               PrimeSpectrum.continuous_comap _⟩
             map_zero' := LocallyConstant.ext fun _ ↦ rfl
-            map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } ≫
-        eqToHom (locallyConstantFunctor_obj J γ Λ B').symm := by
-  calc (locallyConstantFunctor J γ Λ).map l
-      = 𝟙 _ ≫ (locallyConstantFunctor J γ Λ).map l ≫ 𝟙 _ := by simp
-    _ = _ := rfl
+            map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } ≫ 𝟙 _ := rfl
+    _ = _ := by simp
 
 end absolutelyIntegrallyClosedSubrings
 
