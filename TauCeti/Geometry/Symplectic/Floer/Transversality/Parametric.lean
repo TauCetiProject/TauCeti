@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Group.Lipschitz
 
 /-!
 # The Floer section over finitely many Hamiltonian variations
@@ -34,7 +35,8 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
 
 * **Affine in the weights.** The zeroth-order term `G = -X_{K_s} - J X_{K_t}` of the Floer
   operator is affine in `K_s`, since the Hamiltonian vector field is linear in the Hamiltonian
-  (`TauCeti.SymplecticForm.floerZerothOrder_add_sum_mul`). The quasilinear section is affine in
+  (`TauCeti.SymplecticForm.floerZerothOrder_add_sum_mul` in
+  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`). The quasilinear section is affine in
   its zeroth-order term (`TauCeti.quasilinearSection_add_sum_smul_sub`). Hence
   `S_c = S_0 + ∑ cᵢ (Sᵢ - S_0)`, where `Sᵢ` is the Floer section of `(J, K_s + δKᵢ, K_t)`
   (`TauCeti.SymplecticForm.parametricFloerSection_eq_add_sum`).
@@ -71,8 +73,6 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
 
 ## Main results
 
-* `TauCeti.SymplecticForm.floerZerothOrder_add_sum_mul`: the zeroth-order term of the Floer
-  operator is affine in `K_s`.
 * `TauCeti.SymplecticForm.parametricFloerSection_eq_add_sum`: the parametric section is affine in
   the weights.
 * `TauCeti.SymplecticForm.parametricFloerSection_eq_zero_iff`: its zeros are the weak Floer
@@ -88,7 +88,7 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
 * A. Floer, H. Hofer and D. Salamon, *Transversality in elliptic Morse theory for the symplectic
   action*, Duke Math. J. 80 (1995), 251–292.
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
-  Colloquium Publications 52, 2012, Section 3.2 and Appendix A.3 (parametric transversality).
+  Colloquium Publications 52, 2012, Section 3.2 and Appendix A.5 (the Sard–Smale theorem).
 -/
 
 public section
@@ -102,38 +102,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι]
-
-/-! ### Varying `K_s` along finitely many directions -/
-
-/-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the
-variations `δKᵢ(z)` are differentiable at `y`, then the zeroth-order term
-`G = -X_{K_s} - J X_{K_t}` of the data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` at `(z, y)` is
-`G + ∑ cᵢ (Gᵢ - G)`, where `Gᵢ` is the zeroth-order term of `(J, K_s + δKᵢ, K_t)`. -/
-theorem floerZerothOrder_add_sum_mul (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ)
-    {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
-    (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
-    ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
-      ω.floerZerothOrder J Ks Kt z y + ∑ i, c i •
-        (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y -
-          ω.floerZerothOrder J Ks Kt z y) := by
-  have hc (i : ι) : DifferentiableAt ℝ (fun y ↦ c i * δK i z y) y := (hδK i).const_mul (c i)
-  have hX : ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) y =
-      ω.hamiltonianVectorField (Ks z) y + ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
-    rw [← Pi.add_def (Ks z) fun y ↦ ∑ i, c i * δK i z y,
-      ω.hamiltonianVectorField_add hKs (DifferentiableAt.fun_sum fun i _ ↦ hc i),
-      ω.hamiltonianVectorField_fun_sum fun i _ ↦ hc i]
-    simp only [hamiltonianVectorField_const_mul]
-  have hXi (i : ι) : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK i z y) y =
-      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y :=
-    ω.hamiltonianVectorField_add hKs (hδK i)
-  have hi (i : ι) : -(ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y) -
-        J z y (ω.hamiltonianVectorField (Kt z) y) -
-      (-ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y)) =
-        -ω.hamiltonianVectorField (δK i z) y := by
-    abel
-  simp only [floerZerothOrder_def, hX, hXi, hi, smul_neg, Finset.sum_neg_distrib]
-  abel
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)}
 
@@ -238,22 +206,8 @@ theorem parametricFloerSection_eq_zero_iff
   have hGcL (z : ℝ × ℝ) : LipschitzWith (L + ∑ i, ‖c i‖₊ * (Ls i + L))
       (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z) := by
     rw [hG]
-    refine LipschitzWith.of_dist_le_mul fun y y' ↦ ?_
-    simp only [dist_eq_norm, NNReal.coe_add, NNReal.coe_sum, NNReal.coe_mul, coe_nnNorm]
-    have hsplit :
-        G z y + ∑ i, c i • (Gs i z y - G z y) - (G z y' + ∑ i, c i • (Gs i z y' - G z y')) =
-          (G z y - G z y') + ∑ i, c i • ((Gs i z y - Gs i z y') - (G z y - G z y')) := by
-      simp only [smul_sub, Finset.sum_sub_distrib]
-      abel
-    rw [hsplit, add_mul, Finset.sum_mul]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_sum_le _ _).trans
-      (Finset.sum_le_sum fun i _ ↦ ?_)))
-    · simpa [dist_eq_norm] using (hGL z).dist_le_mul y y'
-    · rw [norm_smul, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
-      rw [add_mul]
-      exact add_le_add (by simpa [dist_eq_norm] using (hGsL i z).dist_le_mul y y')
-        (by simpa [dist_eq_norm] using (hGL z).dist_le_mul y y')
+    exact (hGL z).add (LipschitzWith.fun_sum fun i _ ↦
+      (lipschitzWith_smul (c i)).comp ((hGsL i z).sub (hGL z)))
   -- `∑ cᵢ dᵢ` is the Floer operator of the perturbed data at `w`.
   have hdc : (∑ i, c i • d i : Lp V p μ) =ᵐ[μ]
       ω.floerOperator J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w := by
@@ -359,7 +313,7 @@ theorem hasFDerivAt_parametricFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasFDerivAt (ω.parametricFloerSection (continuousValue p) J Ks Kt δK w d)
       ((ω.floerSobolevOperator p J Ks Kt w).coprod
-        (∑ i, (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).smulRight (d i))) 0 := by
+        (Fintype.linearCombination ℝ d).toContinuousLinearMap) 0 := by
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
   have h0 : (0 : W1p V p × (ι → ℝ)).1 = 0 := rfl
   have hS : HasFDerivAt (fun xc : W1p V p × (ι → ℝ) ↦
@@ -386,7 +340,7 @@ theorem hasFDerivAt_parametricFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
   · funext xc
     simp
   · refine ContinuousLinearMap.ext fun ⟨h, k⟩ ↦ ?_
-    simp
+    simp [Fintype.linearCombination_apply]
 
 /-- **Local parametric transversality for Floer cylinders.** Let `2 < p < ∞`, and let the data
 satisfy the hypotheses of `TauCeti.SymplecticForm.hasFDerivAt_parametricFloerSection_zero`. Suppose
@@ -427,8 +381,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection (hp
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
   set f := ω.parametricFloerSection (continuousValue p) J Ks Kt δK w d
   set D := ω.floerSobolevOperator p J Ks Kt w
-  set T : (ι → ℝ) →L[ℝ] Lp V p stripMeasure :=
-    ∑ i, (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).smulRight (d i)
+  set T : (ι → ℝ) →L[ℝ] Lp V p stripMeasure := (Fintype.linearCombination ℝ d).toContinuousLinearMap
   have hf : ContDiff ℝ 1 f := contDiff_parametricFloerSection (fst_ae_eq_continuousValue hp hpt)
     hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
   have hf0 : fderiv ℝ f 0 = D.coprod T :=
@@ -439,10 +392,9 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection (hp
     simp
   -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` is onto.
   have hsurj : Surjective (D.coprod T) := by
-    intro y
-    obtain ⟨a, ⟨h, rfl⟩, b, hb, rfl⟩ := Submodule.mem_sup.1 (hd ▸ Submodule.mem_top (x := y))
-    obtain ⟨k, rfl⟩ := Submodule.mem_span_range_iff_exists_fun ℝ |>.1 hb
-    exact ⟨(h, k), by simp [T]⟩
+    refine (LinearMap.range_eq_top (f := (D.coprod T).toLinearMap)).1 ?_
+    rwa [ContinuousLinearMap.coe_coprod, LinearMap.range_coprod,
+      LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
   have hn : (((((fderiv ℝ f ((⟨0, parametricFloerSection_zero⟩ : {z | f z = 0}) :
       W1p V p × (ι → ℝ))).comp (ContinuousLinearMap.inl ℝ (W1p V p) (ι → ℝ))).index.toNat + 1 :
         ℕ) : WithTop ℕ∞) ≤ 1) := by

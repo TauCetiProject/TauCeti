@@ -24,6 +24,7 @@ converges.
 * `TauCeti.apply_eq_apply_add_prodMk_zero_of_tendsto_sub`: the same for maps on a product
   translated in the first coordinate.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
+* `LipschitzWith.fun_sum`: a finite sum of `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
 -/
 
 public section
@@ -74,5 +75,17 @@ theorem _root_.LipschitzWith.norm_comp {α F : Type*} [PseudoEMetricSpace α]
     LipschitzWith K fun x ↦ ‖u x‖ := by
   simpa only [one_mul, Function.comp_def] using
     (lipschitzWith_one_norm : LipschitzWith 1 (norm : F → ℝ)).comp hu
+
+/-- A finite sum of `Kᵢ`-Lipschitz maps into a seminormed additive group is `∑ Kᵢ`-Lipschitz. -/
+theorem _root_.LipschitzWith.fun_sum {α ι F : Type*} [PseudoEMetricSpace α]
+    [SeminormedAddCommGroup F] {s : Finset ι} {K : ι → ℝ≥0} {u : ι → α → F}
+    (hu : ∀ i ∈ s, LipschitzWith (K i) (u i)) :
+    LipschitzWith (∑ i ∈ s, K i) fun x ↦ ∑ i ∈ s, u i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using LipschitzWith.const (0 : F)
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (hu i (s.mem_insert_self i)).add (ih fun j hj ↦ hu j (Finset.mem_insert_of_mem hj))
 
 end TauCeti
