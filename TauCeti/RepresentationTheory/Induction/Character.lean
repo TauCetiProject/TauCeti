@@ -9,6 +9,12 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.LinearAlgebra.Trace.Pi
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+public import Mathlib.CategoryTheory.Simple
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- Non-public: Schur's lemma and the scalar character formula are used only inside a proof.
+import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
 # Characters of induced representations
@@ -33,6 +39,9 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
+* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field of
+  characteristic zero, a subgroup from which the character of a simple representation is induced
+  contains the centre.
 
 ## References
 
@@ -266,5 +275,43 @@ theorem character_indFDRep_mulEquiv [S.FiniteIndex] {G' : Type*} [Group G'] {S' 
   simp only [hA]
 
 end ClassFun
+
+section Center
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
+
+/-- **An irreducible induced character forces its subgroup to contain the centre.** Over an
+algebraically closed field of characteristic zero, if the character of a simple representation `W`
+is induced from a finite-index subgroup `H`, then `H` contains the centre of `G`: by Schur's lemma
+a central element acts on `W` by a nonzero scalar, so the character does not vanish there, whereas
+an induced class function vanishes at every central element outside `H`. -/
+theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero k]
+    (W : FDRep k G) [Simple W] {H : Subgroup G} [H.FiniteIndex] {f : H → k}
+    (hW : W.character = H.indClassFun f) : Subgroup.center G ≤ H := by
+  intro z hz
+  have hirr := FDRep.isIrreducible_of_simple W
+  let : Nontrivial W := hirr.nontrivial
+  obtain ⟨c, hc⟩ := hirr.exists_forall_apply_eq_smul (W.ρ z) fun g v => by
+    have hzg : Commute z g := (Subgroup.mem_center_iff.mp hz g).symm
+    exact LinearMap.congr_fun (hzg.map W.ρ).eq v
+  have hc0 : c ≠ 0 := by
+    intro h
+    have hz0 : W.ρ z = 0 := LinearMap.ext fun v => by simp [hc v, h]
+    exact (Units.ne_zero (Representation.asGroupHom W.ρ z))
+      (by rwa [Representation.asGroupHom_apply])
+  have hchar : W.character z ≠ 0 := by
+    -- `FDRep.character` is by definition the character of the underlying representation.
+    have hρ : W.character z = Representation.character W.ρ z := rfl
+    rw [hρ, Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
+  by_contra h
+  apply hchar
+  rw [hW, H.indClassFun_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  have ht : t.out⁻¹ * z * t.out = z := by
+    rw [mul_assoc, ← Subgroup.mem_center_iff.mp hz t.out, ← mul_assoc, inv_mul_cancel, one_mul]
+  exact dite_eq_right (fun hz' => h (ht ▸ hz'))
+
+end Center
 
 end TauCeti

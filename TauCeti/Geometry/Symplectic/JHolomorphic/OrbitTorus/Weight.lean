@@ -54,9 +54,13 @@ by the orbit `γ`. The signs prescribed by the return map (`TauCeti.orbitTorusTw
 on the two sign characters that are nontrivial on `S¹`, `sgn det (1 - P)` on the trivial
 character and `sgn det (1 + P)` on the character that is nontrivial on `γ` only. Their twist index
 is `1` or `0` according as `det (1 + P)` is negative or not
-(`TauCeti.twistIndex_orbitTorusTwistSign`). The orbit traversed twice has return map `P ^ 2`, and
-its orbit torus is the double cover of `S¹ × γ` defined by the character nontrivial on `γ` only
-(that is, trivial on `S¹`). Its
+(`TauCeti.twistIndex_orbitTorusTwistSign`). Indexed instead by the classes `x₁ [S¹] + x₂ [γ]` of
+`H₁(S¹ × γ; ℤ / 2)` through the mod-two intersection pairing, the signs are `+` on the classes with
+`x₂` odd, `sgn det (1 + P)` on `[S¹]` and `sgn det (1 - P)` on `0`
+(`TauCeti.orbitTorusTwistSign_intersectionCharacterEquiv`).
+
+The orbit traversed twice has return map `P ^ 2`, and its orbit torus is the double cover of
+`S¹ × γ` defined by the character nontrivial on `γ` only (that is, trivial on `S¹`). Its
 untwisted sign is the product of the two signs of `S¹ × γ` trivial on `S¹`, since
 `1 - P ^ 2 = (1 - P) (1 + P)` (`TauCeti.orbitTorusTwistSign_sq_zero`), and its twist index is
 `0`, since `det (1 + P ^ 2) = (trace P) ^ 2` is never negative when `det P = 1`
@@ -64,6 +68,12 @@ untwisted sign is the product of the two signs of `S¹ × γ` trivial on `S¹`, 
 
 ## Main results
 
+* `TauCeti.mk_sign_det_one_sub_pow_of_forall_pos`,
+  `TauCeti.mk_sign_det_one_sub_pow_of_forall_neg`,
+  `TauCeti.mk_sign_det_one_sub_pow_of_trace_lt_neg_two`: the series
+  `∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k` is `t / (1 - t)` when every `det (1 - P ^ k)` is positive,
+  `-t / (1 - t)` when every `det (1 - P ^ k)` is negative, and `t / (1 + t)` for a negative
+  hyperbolic return map.
 * `TauCeti.X_mul_derivative_torusWeightSeries_false_zero_of_two_lt_trace`: the identity for a
   positive hyperbolic return map and the series `f_(-, 0) = 1 - t`.
 * `TauCeti.X_mul_derivative_torusWeightSeries_true_one_of_trace_lt_neg_two`: the identity for a
@@ -96,6 +106,37 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   {P : Matrix (Fin 2) (Fin 2) R}
 
+omit [IsStrictOrderedRing R] in
+/-- If every iterate `P ^ k`, `k ≥ 1`, has `0 < det (1 - P ^ k)`, then the signs
+`sgn det (1 - P ^ k)`, `k ≥ 1`, sum to `∑_{k ≥ 1} t ^ k = t / (1 - t)`. -/
+theorem mk_sign_det_one_sub_pow_of_forall_pos (hP : ∀ k ≠ 0, 0 < (1 - P ^ k).det) :
+    (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) = X * mk 1 := by
+  ext (_ | k)
+  · simp
+  · simp [sign_pos (hP _ k.succ_ne_zero), coeff_succ_X_mul]
+
+omit [IsStrictOrderedRing R] in
+/-- If every iterate `P ^ k`, `k ≥ 1`, has `det (1 - P ^ k) < 0`, then the signs
+`sgn det (1 - P ^ k)`, `k ≥ 1`, sum to `-∑_{k ≥ 1} t ^ k = -t / (1 - t)`. -/
+theorem mk_sign_det_one_sub_pow_of_forall_neg (hP : ∀ k ≠ 0, (1 - P ^ k).det < 0) :
+    (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) = -(X * mk 1) := by
+  ext (_ | k)
+  · simp
+  · simp [sign_neg (hP _ k.succ_ne_zero), coeff_succ_X_mul]
+
+/-- For a negative hyperbolic `2 × 2` matrix `P` of determinant one (`trace P < -2`), the signs
+`sgn det (1 - P ^ k) = (-1) ^ (k + 1)`, `k ≥ 1`, sum to
+`∑_{k ≥ 1} (-1) ^ (k + 1) t ^ k = t / (1 + t)`. -/
+theorem mk_sign_det_one_sub_pow_of_trace_lt_neg_two (hdet : P.det = 1) (htr : P.trace < -2) :
+    (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) =
+      X * mk fun k ↦ (-1) ^ k := by
+  ext (_ | k)
+  · simp
+  · rw [coeff_mk, ite_eq_right k.succ_ne_zero,
+      sign_det_one_sub_pow_of_trace_lt_neg_two hdet htr k.succ_ne_zero, coeff_succ_X_mul, coeff_mk,
+      pow_succ, pow_succ]
+    ring
+
 /-- For a positive hyperbolic `2 × 2` matrix `P` of determinant one (`2 < trace P`), the local
 series `f_(-, 0) = 1 - t` satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`: every iterate
 of `P` has `det (1 - P ^ k) < 0`, and `1 - t = exp (-∑_{k ≥ 1} t ^ k / k)`. -/
@@ -103,17 +144,9 @@ theorem X_mul_derivative_torusWeightSeries_false_zero_of_two_lt_trace (hdet : P.
     (htr : 2 < P.trace) :
     X * d⁄dX (torusWeightSeries false 0) = torusWeightSeries false 0 *
       mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
-  have hS : (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) =
-      mk fun k ↦ if k = 0 then 0 else -1 := by
-    congr 1
-    funext k
-    split_ifs with hk
-    · rfl
-    · simp [sign_neg (det_one_sub_pow_neg_of_two_lt_trace hdet htr hk)]
-  have hX : (mk fun k ↦ if k = 0 then 0 else -1 : ℤ⟦X⟧) = -(X * mk 1) := by
-    ext (_ | k) <;> simp [coeff_succ_X_mul]
   -- Both sides are `-X`, as `(1 - X) * mk 1 = 1`.
-  rw [hS, hX, torusWeightSeries_false_zero]
+  rw [mk_sign_det_one_sub_pow_of_forall_neg fun k hk ↦
+      det_one_sub_pow_neg_of_two_lt_trace hdet htr hk, torusWeightSeries_false_zero]
   simp only [map_sub, derivative_one, derivative_X]
   linear_combination X * mk_one_mul_one_sub_eq_one (S := ℤ)
 
@@ -124,22 +157,8 @@ theorem X_mul_derivative_torusWeightSeries_true_one_of_trace_lt_neg_two (hdet : 
     (htr : P.trace < -2) :
     X * d⁄dX (torusWeightSeries true 1) = torusWeightSeries true 1 *
       mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
-  have hS : (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) =
-      mk fun k ↦ if k = 0 then 0 else (-1) ^ (k + 1) := by
-    congr 1
-    funext k
-    split_ifs with hk
-    · rfl
-    rcases k.even_or_odd with he | ho
-    · simp [sign_neg (det_one_sub_pow_neg_of_trace_lt_neg_two hdet htr he hk),
-        he.add_one.neg_one_pow]
-    · simp [sign_pos (det_one_sub_pow_pos_of_trace_lt_neg_two hdet htr ho),
-        ho.add_one.neg_one_pow]
-  have hX : (mk fun k ↦ if k = 0 then 0 else (-1) ^ (k + 1) : ℤ⟦X⟧) =
-      X * mk fun k ↦ (-1) ^ k := by
-    ext (_ | k) <;> simp [coeff_succ_X_mul, pow_succ]
   -- Both sides are `X`, as `(mk fun k ↦ (-1) ^ k) * (1 + X) = 1`.
-  rw [hS, hX, torusWeightSeries_true_one]
+  rw [mk_sign_det_one_sub_pow_of_trace_lt_neg_two hdet htr, torusWeightSeries_true_one]
   simp only [map_add, derivative_one, derivative_X]
   linear_combination (-X) * mk_neg_one_pow_mul_one_add_eq_one (S := ℤ)
 
@@ -151,18 +170,10 @@ theorem X_mul_derivative_torusWeightSeries_true_zero_of_abs_trace_le_two (hdet :
     (htr : |P.trace| ≤ 2) (hP : ∀ k ≠ 0, (1 - P ^ k).det ≠ 0) :
     X * d⁄dX (torusWeightSeries true 0) = torusWeightSeries true 0 *
       mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
-  have hS : (mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ)) =
-      mk fun k ↦ if k = 0 then 0 else 1 := by
-    congr 1
-    funext k
-    split_ifs with hk
-    · rfl
-    · simp [sign_pos ((det_one_sub_pow_nonneg_of_abs_trace_le_two hdet htr k).lt_of_ne'
-        (hP k hk))]
-  have hX : (mk fun k ↦ if k = 0 then 0 else 1 : ℤ⟦X⟧) = X * mk 1 := by
-    ext (_ | k) <;> simp [coeff_succ_X_mul]
   -- Both sides are `∑ k X ^ k`, the right side being `X * (mk 1) ^ 2`.
-  rw [hS, hX, torusWeightSeries_true_zero, mul_left_comm, ← sq]
+  rw [mk_sign_det_one_sub_pow_of_forall_pos fun k hk ↦
+      (det_one_sub_pow_nonneg_of_abs_trace_le_two hdet htr k).lt_of_ne' (hP k hk),
+    torusWeightSeries_true_zero, mul_left_comm, ← sq]
   ext (_ | n)
   · simp
   · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_derivative, mk_one_pow_eq_mk_choose_add]
@@ -235,6 +246,20 @@ theorem twistIndex_orbitTorusTwistSign (P : Matrix (Fin 2) (Fin 2) R) :
   have hrank : Module.finrank ℤ (ℤ × ℤ) = 2 := by simp
   rw [twistIndex_eq_of_finrank_eq_two hrank hι hχ₀ hχι]
   simp [orbitTorusTwistSign_def, ι, χ, sign_eq_neg_one_iff]
+
+omit [IsStrictOrderedRing R] in
+/-- **The signs of an orbit torus indexed by `H₁(S¹ × γ; ℤ / 2)`.** Index the sign characters of
+`S¹ × γ` by the classes `x = x₁ [S¹] + x₂ [γ]` modulo two, through the mod-two intersection
+pairing (`TauCeti.intersectionCharacterEquiv`). The classes with `x₂` odd, which meet the circle
+`S¹` an odd number of times, index the characters nontrivial on `S¹` and carry the sign `+`; the
+class `[S¹]` carries `sgn det (1 + P)`, and the class `0` carries `sgn det (1 - P)`. -/
+theorem orbitTorusTwistSign_intersectionCharacterEquiv (P : Matrix (Fin 2) (Fin 2) R)
+    (h : Module.finrank ℤ (ℤ × ℤ) = 2) (x : ℤ × ℤ) :
+    orbitTorusTwistSign P (intersectionCharacterEquiv h (ModN.mkQ 2 x)) =
+      if (x.2 : ZMod 2) = 0 then
+        if (x.1 : ZMod 2) = 0 then SignType.sign (1 - P).det else SignType.sign (1 + P).det
+      else 1 := by
+  simp [orbitTorusTwistSign_def, intersectionCharacterEquiv_mkQ_apply_prod]
 
 /-- The untwisted sign of the orbit torus of the doubled orbit, with return map `P ^ 2`, is the
 product of the signs of `det (1 - P)` and `det (1 + P)`: the signs of the two sign characters of
