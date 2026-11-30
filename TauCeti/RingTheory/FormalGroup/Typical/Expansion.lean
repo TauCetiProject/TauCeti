@@ -48,6 +48,9 @@ form in which Ravenel proves Lemma A2.1.26.
 * `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum` and
   `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum_of_isStrict`:
   Ravenel's Lemma A2.1.26 for isomorphisms out of a `p`-typical law.
+* `FormalGroup.coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum` and
+  `FormalGroup.coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum`: substituting
+  `c X ^ (p ^ j)` into expansions in the degrees `p ^ i`.
 * `FormalGroup.Curve.isPTypical_iff_forall_expansionCoeff_eq_zero`,
   `FormalGroup.Curve.IsPTypical.pTypicalCoeff_eq_expansionCoeff` and
   `TauCeti.FormalGroupIso.isPTypical_iff_forall_expansionCoeff_eq_zero`: the same through the
@@ -282,6 +285,53 @@ theorem IsPTypical.pTypicalCoeff_eq_expansionCoeff (hF : F.IsPTypical p) (hp : p
     sum_range_monomialCurve_eq_sum_pow hp _ fun _ ↦ hγ.expansionCoeff_eq_zero hF hp hunit]
 
 end Curve
+
+/-! ### Substituting monomials into `p`-typical expansions -/
+
+section Substitution
+
+variable {F : FormalGroup R} [F.IsComm] {p : ℕ}
+
+/-- Substituting `c X ^ (p ^ j)` into a curve which agrees below degree `p ^ m` with
+`∑^F_{i < m} s_i X ^ (p ^ i)` gives a curve which agrees below degree `p ^ (m + j)` with
+`∑^F_{i < m} s_i c ^ (p ^ i) X ^ (p ^ (i + j))`. -/
+theorem coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum (hp : p ≠ 0) {γ : F.Curve} {m : ℕ}
+    (s : ℕ → R) (hγ : ∀ k < p ^ m, coeff k γ.toPowerSeries = coeff k
+      (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp) (s i)).toPowerSeries)
+    (c : R) (j : ℕ) {k : ℕ} (hk : k < p ^ (m + j)) :
+    coeff k (F.verschiebungCurve (p ^ j) (pow_ne_zero j hp)
+        (F.homothetyCurve c γ)).toPowerSeries =
+      coeff k (∑ i ∈ range m, F.monomialCurve (p ^ (i + j)) (pow_ne_zero _ hp)
+        (s i * c ^ p ^ i)).toPowerSeries := by
+  have hsum : ∑ i ∈ range m, F.monomialCurve (p ^ (i + j)) (pow_ne_zero _ hp)
+        (s i * c ^ p ^ i) =
+      F.verschiebungCurve (p ^ j) (pow_ne_zero j hp) (F.homothetyCurve c
+        (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp) (s i))) := by
+    simp only [map_sum, homothetyCurve_monomialCurve, verschiebungCurve_monomialCurve]
+    exact sum_congr rfl fun i _ ↦ Curve.ext (by simp [pow_add])
+  have hkj : k / p ^ j < p ^ m :=
+    Nat.div_lt_of_lt_mul (by rwa [← pow_add, add_comm])
+  rw [hsum]
+  refine F.coeff_verschiebungCurve_congr _ _ fun i hi ↦ ?_
+  simp only [toPowerSeries_homothetyCurve, PowerSeries.coeff_rescale, hγ i (hi.trans_lt hkj)]
+
+/-- If each curve `δ_j` is the formal-group sum `∑^F_{i ≥ 0} s_(j, i) X ^ (p ^ i)`, then
+`∑^F_{j < n} δ_j(c_j X ^ (p ^ j))` agrees below degree `p ^ n` with
+`∑^F_{j < n} ∑^F_{i < n - j} s_(j, i) c_j ^ (p ^ i) X ^ (p ^ (i + j))`. -/
+theorem coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum (hp : p ≠ 0)
+    (δ : ℕ → F.Curve) (s : ℕ → ℕ → R)
+    (hδ : ∀ j m k, k < p ^ m → coeff k (δ j).toPowerSeries = coeff k
+      (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp) (s j i)).toPowerSeries)
+    (c : ℕ → R) {n k : ℕ} (hk : k < p ^ n) :
+    coeff k (∑ j ∈ range n, F.verschiebungCurve (p ^ j) (pow_ne_zero j hp)
+        (F.homothetyCurve (c j) (δ j))).toPowerSeries =
+      coeff k (∑ j ∈ range n, ∑ i ∈ range (n - j), F.monomialCurve (p ^ (i + j))
+        (pow_ne_zero _ hp) (s j i * c j ^ p ^ i)).toPowerSeries :=
+  Curve.coeff_sum_congr _ fun j hj i hi ↦
+    coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum hp (s j) (hδ j (n - j)) (c j) j
+      (by rw [Nat.sub_add_cancel (mem_range.mp hj).le]; omega)
+
+end Substitution
 
 end FormalGroup
 

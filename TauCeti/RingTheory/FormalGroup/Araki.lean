@@ -182,45 +182,6 @@ section Hom
 
 variable {F}
 
-/-- Substituting `c X ^ (p ^ j)` into a curve which agrees below degree `p ^ m` with
-`∑^F_{i < m} s_i X ^ (p ^ i)` gives a curve which agrees below degree `p ^ (m + j)` with
-`∑^F_{i < m} s_i c ^ (p ^ i) X ^ (p ^ (i + j))`. -/
-private theorem coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum {γ : F.Curve} {m : ℕ}
-    (s : ℕ → R) (hγ : ∀ k < p ^ m, coeff k γ.toPowerSeries = coeff k
-      (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp.ne_zero) (s i)).toPowerSeries)
-    (c : R) (j : ℕ) {k : ℕ} (hk : k < p ^ (m + j)) :
-    coeff k (F.verschiebungCurve (p ^ j) (pow_ne_zero j hp.ne_zero)
-        (F.homothetyCurve c γ)).toPowerSeries =
-      coeff k (∑ i ∈ range m, F.monomialCurve (p ^ (i + j)) (pow_ne_zero _ hp.ne_zero)
-        (s i * c ^ p ^ i)).toPowerSeries := by
-  have hsum : ∑ i ∈ range m, F.monomialCurve (p ^ (i + j)) (pow_ne_zero _ hp.ne_zero)
-        (s i * c ^ p ^ i) =
-      F.verschiebungCurve (p ^ j) (pow_ne_zero j hp.ne_zero) (F.homothetyCurve c
-        (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp.ne_zero) (s i))) := by
-    simp only [map_sum, homothetyCurve_monomialCurve, verschiebungCurve_monomialCurve]
-    exact sum_congr rfl fun i _ ↦ Curve.ext (by simp [pow_add])
-  have hkj : k / p ^ j < p ^ m :=
-    Nat.div_lt_of_lt_mul (by rwa [← pow_add, add_comm])
-  rw [hsum]
-  refine F.coeff_verschiebungCurve_congr _ _ fun i hi ↦ ?_
-  simp only [toPowerSeries_homothetyCurve, PowerSeries.coeff_rescale, hγ i (hi.trans_lt hkj)]
-
-/-- The step shared by both expansions of `f([p]_G(X)) = [p]_F(f(X))`: if each curve `δ_j` is the
-formal-group sum `∑^F_{i ≥ 0} s_(j, i) X ^ (p ^ i)`, then `∑^F_{j < n} δ_j(c_j X ^ (p ^ j))` agrees
-below degree `p ^ n` with `∑^F_{j < n} ∑^F_{i < n - j} s_(j, i) c_j ^ (p ^ i) X ^ (p ^ (i + j))`. -/
-private theorem coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum
-    (δ : ℕ → F.Curve) (s : ℕ → ℕ → R)
-    (hδ : ∀ j m k, k < p ^ m → coeff k (δ j).toPowerSeries = coeff k
-      (∑ i ∈ range m, F.monomialCurve (p ^ i) (pow_ne_zero i hp.ne_zero) (s j i)).toPowerSeries)
-    (c : ℕ → R) {n k : ℕ} (hk : k < p ^ n) :
-    coeff k (∑ j ∈ range n, F.verschiebungCurve (p ^ j) (pow_ne_zero j hp.ne_zero)
-        (F.homothetyCurve (c j) (δ j))).toPowerSeries =
-      coeff k (∑ j ∈ range n, ∑ i ∈ range (n - j), F.monomialCurve (p ^ (i + j))
-        (pow_ne_zero _ hp.ne_zero) (s j i * c j ^ p ^ i)).toPowerSeries :=
-  Curve.coeff_sum_congr _ fun j hj i hi ↦
-    coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum hp (s j) (hδ j (n - j)) (c j) j
-      (by rw [Nat.sub_add_cancel (mem_range.mp hj).le]; omega)
-
 /-- **The `p`-series of a `p`-typical curve.** Let `γ = ∑^F_{j ≥ 0} t_j X ^ (p ^ j)` be a
 `p`-typical curve on a `p`-typical law `F` over a ring in which every prime `q ≠ p` is invertible,
 and let `a_i` be the Araki coefficients of `F`. Then
@@ -245,7 +206,8 @@ theorem Curve.IsPTypical.coeff_nsmul_eq_coeff_sum_arakiCoeff_mul (hF : F.IsPTypi
     exact TauCeti.FormalGroupHom.coeff_mapCurve_congr _ fun i hi ↦
       hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit (hi.trans_lt hk)
   rw [hγn, hexp]
-  refine coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp _ _ (fun _ m l hl ↦ ?_) _ hk
+  refine coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp.ne_zero _ _
+    (fun _ m l hl ↦ ?_) _ hk
   rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
   exact F.coeff_nsmulSeries_eq_sum_arakiCoeff hp hF hunit hl
 
@@ -288,8 +250,8 @@ theorem coeff_nsmul_mapCurve_eq_coeff_sum_mul_arakiCoeff (f : FormalGroupHom G F
     rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
     exact G.coeff_nsmulSeries_eq_sum_arakiCoeff hp hG hunit (hi.trans_lt hk)
   rw [hpn, hexp]
-  exact coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp (fun _ ↦ γ) (fun _ ↦ _)
-    (fun _ _ _ hl ↦ hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hl) _ hk
+  exact coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp.ne_zero (fun _ ↦ γ)
+    (fun _ ↦ _) (fun _ _ _ hl ↦ hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hl) _ hk
 
 /-- **Ravenel's Theorem A2.2.6 for homomorphisms of `p`-typical laws.** Let `f : G → F` be a
 homomorphism of `p`-typical laws over a ring in which every prime `q ≠ p` is invertible, with
