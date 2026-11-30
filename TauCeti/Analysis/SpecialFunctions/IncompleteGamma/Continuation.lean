@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The upper incomplete Gamma function on the logarithmic plane
@@ -353,11 +354,6 @@ theorem upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I (n : ℕ) (w : ℂ)
   rw [hc] at h ⊢
   linear_combination h
 
-/-- `e^{a (log z + t)} = z^a e^{at}` for `z ≠ 0`, with the principal power. -/
-private theorem exp_mul_log_add {z : ℂ} (hz : z ≠ 0) (a t : ℂ) :
-    cexp (a * (Complex.log z + t)) = z ^ a * cexp (a * t) := by
-  rw [mul_add, exp_add, cpow_def_of_ne_zero hz, mul_comm a]
-
 /-- The closed form of `Complex.upperIncompleteGammaLog` at a shift of the principal logarithm:
 `Γ(a, e^{log z + t}) = Γ(a) (1 − z^a e^{at} γ*(a, z e^t))` for `a ∉ −ℕ`, `z ≠ 0` and every
 `t : ℂ`. DLMF 8.2.11 is the case `t = ±πi`. -/
@@ -365,7 +361,9 @@ theorem upperIncompleteGammaLog_log_add {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) {
     (t : ℂ) :
     upperIncompleteGammaLog a (Complex.log z + t) =
       Gamma a * (1 - z ^ a * cexp (a * t) * tricomiIncompleteGamma a (z * cexp t)) := by
-  rw [upperIncompleteGammaLog_eq_Gamma_sub ha, exp_mul_log_add hz, exp_add, exp_log hz]
+  have he : cexp (a * (Complex.log z + t)) = z ^ a * cexp (a * t) := by
+    simpa only [mul_comm] using exp_log_add_mul hz t a
+  rw [upperIncompleteGammaLog_eq_Gamma_sub ha, he, exp_add, exp_log hz]
   ring
 
 /-- **DLMF 8.2.11** (upper sign): `Γ(a, z e^{πi}) = Γ(a) (1 − z^a e^{πia} γ*(a, −z))` for `a ∉ −ℕ`
@@ -404,10 +402,6 @@ theorem exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (a w : ℂ) :
   refine congrFun (hL.ext_on ((countable_range fun n : ℕ => -(n : ℂ)).dense_compl ℂ) hR
     fun b hb => ?_) a
   have hb' : ∀ n : ℕ, b ≠ -n := fun n h => hb ⟨n, h.symm⟩
-  -- the reflection formula `Γ(b)⁻¹ Γ(1 − b)⁻¹ = sin(πb)/π`
-  have hr : (Gamma b)⁻¹ * (Gamma (1 - b))⁻¹ = Complex.sin (π * b) / π := by
-    rw [← mul_inv, Gamma_mul_Gamma_one_sub, inv_div]
-  have hG := Gamma_ne_zero hb'
   have e₁ : cexp (-(π * I * b)) * cexp (b * (w + π * I)) = cexp (b * w) := by
     rw [← exp_add]; ring_nf
   have e₂ : cexp (π * I * b) * cexp (b * (w - π * I)) = cexp (b * w) := by
@@ -428,10 +422,9 @@ theorem exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (a w : ℂ) :
     rw [two_sin]; ring_nf
   have hs : cexp (-(π * I * b)) - cexp (π * I * b) = -(2 * I * Complex.sin (π * b)) := by
     linear_combination I * hs₀ + (cexp (-(π * I * b)) - cexp (π * I * b)) * I_sq
-  -- clear the denominators of the reflection formula `hr`
+  -- the reflection formula `Γ(b) sin(πb) = π / Γ(1 − b)`
   have hr' : (Gamma (1 - b))⁻¹ * π = Gamma b * Complex.sin (π * b) := by
-    rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at hr
-    rw [← hr]; field_simp
+    simpa only [div_eq_mul_inv, mul_comm] using (Gamma_mul_sin_pi_mul hb').symm
   rw [hs]
   linear_combination 2 * I * hr'
 
@@ -439,8 +432,8 @@ theorem exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (a w : ℂ) :
 
 /-- **The upper bank of the cut**, as a limit from the upper half-plane: for `x > 0` and every
 `a`, `Γ(a, z) → upperIncompleteGammaLog a (ln x + πi)` as `z → −x` with `Im z > 0`. The half-plane
-is open because on the cut itself `Γ(a, ·)` takes the principal value `Γ(a, −x)`, which is the
-limit from below. -/
+is open: it excludes the cut, where the values `Γ(a, −x)` of `upperIncompleteGamma` are a
+convention and need not agree with this analytic continuation. -/
 theorem tendsto_upperIncompleteGamma_nhdsWithin_im_pos (a : ℂ) {x : ℝ} (hx : 0 < x) :
     Tendsto (upperIncompleteGamma a) (𝓝[{z : ℂ | 0 < z.im}] (-(x : ℂ)))
       (𝓝 (upperIncompleteGammaLog a (Real.log x + π * I))) := by
