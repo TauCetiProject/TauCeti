@@ -86,8 +86,7 @@ local notation "h₀" => comoduleDeligneHom (M := ℝ × ℝ) (Module.Basis.finT
 theorem rationalCoordinateMap_genericMatrix_mixedTateComodule (i j : Fin 2) :
     rationalCoordinateMap h₀ (genericMatrix ℚ 2 i j) =
       !![1, 0; 0, ((normGroupLike : GroupLike ℝ S) : S)] i j := by
-  rw [rationalCoordinateMap_apply, genericMatrix_apply, comoduleDeligneHom_one_tmul_X,
-    coefficientMatrix_mixedTateComodule]
+  rw [rationalCoordinateMap_comoduleDeligneHom_genericMatrix, coefficientMatrix_mixedTateComodule]
 
 /-- **`MT(ℚ(0) ⊕ ℚ(1))` lies in the centralizer of `diag(1, 0)`**, because the projection onto the
 first summand is an endomorphism of the representation. So the off-diagonal entries lie in the
@@ -154,7 +153,7 @@ theorem genericMatrix_one_one_sub_one_notMem_mumfordTateHopfIdeal_mixedTateComod
   have := mumfordTateHopfIdeal_toIdeal_le_rationalCoordinateKernel h₀ hx
   rw [mem_rationalCoordinateKernel, ← rationalCoordinateMap_apply, map_sub, map_one,
     rationalCoordinateMap_genericMatrix_mixedTateComodule, sub_eq_zero] at this
-  exact normGroupLike_ne_one (by simpa using this)
+  exact val_normGroupLike_ne_one (by simpa using this)
 
 /-- **The Mumford–Tate group of `ℚ(0) ⊕ ℚ(1)` is not trivial.** -/
 theorem mumfordTateHopfIdeal_mixedTateComodule_ne_augmentation :
@@ -163,7 +162,7 @@ theorem mumfordTateHopfIdeal_mixedTateComodule_ne_augmentation :
   intro h
   have := h ((1 : ℝ) ⊗ₜ[ℚ] genericMatrix ℚ 2 1 1)
   rw [← rationalCoordinateMap_apply, rationalCoordinateMap_genericMatrix_mixedTateComodule] at this
-  exact normGroupLike_ne_one (by simpa [genericMatrix_apply] using this)
+  exact val_normGroupLike_ne_one (by simpa [genericMatrix_apply] using this)
 
 /-- **The Mumford–Tate group of `ℚ(0) ⊕ ℚ(1)` meets the scalars only in `1`.** A point of `GL₂`
 with values in a commutative `ℚ`-algebra `A` that lies in the Mumford–Tate group and is a scalar
