@@ -76,7 +76,7 @@ theorem ofReal_interfaceAreaReal (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ
 simplex. -/
 theorem inner_interfaceOperator_self_pos (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ E)
     [NeZero q] (Ω : Cluster W q) (hpos : ∀ i, weightedMeasure W (Ω.cell i) ≠ 0)
-    {a : EuclideanSpace ℝ (Fin q)} (ha : a ∈ simplexTangent q) (ha0 : a ≠ 0) :
+    {a : EuclideanSpace ℝ (Fin q)} (ha : a ∈ simplexTangent (Fin q)) (ha0 : a ≠ 0) :
     0 < ⟪a, interfaceOperator q Ω.interfaceAreaReal a⟫_ℝ :=
   TauCeti.inner_interfaceOperator_self_pos (fun i j _ => Ω.interfaceAreaReal_nonneg i j)
     (Ω.interfaceGraph_connected hW hn hpos) (fun _ _ _ hadj => by
