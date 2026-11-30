@@ -28,7 +28,7 @@ example (R : CommRingCat.{u}) [HenselianLocalRing R]
     Subsingleton (Sheaf.H F (n + 1)) :=
   inferInstance
 
--- The field case of SchemeAndStackFoundations §2.12.
+-- The field case.
 example (k : Type u) [Field k]
     (F : Sheaf (Spec (.of k)).smallNisnevichTopology AddCommGrpCat.{u}) (n : ℕ) :
     Subsingleton (Sheaf.H F (n + 1)) :=
