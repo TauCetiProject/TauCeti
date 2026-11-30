@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CellResolution.Homologous
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SphereResolution
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic
@@ -33,11 +34,17 @@ resolution criterion only sees the class of the attaching cycle up to a unit
 homologous to `a x` for a unit `a` of `k`, every cycle of the DG Morse complex with coefficients
 in `C_*(Ω_b Sⁿ; k)` whose coefficient of the south pole has augmentation zero is a boundary
 (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add`).
-This is the vanishing half of `H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the contractible total
-space of the path fibration; the other half, that the augmentation of that coefficient detects the
-class of `1 ⊗ (-v)`, is not formalised here. With the loops acting trivially, the twisted complex
-of Brown's cocycle of the sphere computes `H_*(Sⁿ) ⊗ H_*(Ω_b Sⁿ)` instead
-(`TauCeti.sphereCellCocycleTrivialActionHomologyEquiv`), which is not the homology of a point.
+Conversely, that augmentation kills every boundary, since the entry `x'` has positive dimension,
+and `1 ⊗ (-v)` is a cycle of augmentation `1`. So under the same hypothesis the DG Morse homology
+with coefficients in `C_*(Ω_b Sⁿ; k)` is `k` in degree `0`, through the augmentation of the
+south-pole coefficient
+(`TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexHomologyZeroEquivSphereHeight`),
+and vanishes in every other degree
+(`TauCeti.IsAdaptedPseudoGradient.isZero_twistedCochainComplex_homology_sphereHeight`):
+`H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the contractible total space of the path fibration.
+With the loops acting trivially, the twisted complex of Brown's cocycle of the sphere computes
+`H_*(Sⁿ) ⊗ H_*(Ω_b Sⁿ)` instead (`TauCeti.sphereCellCocycleTrivialActionHomologyEquiv`), which is
+not the homology of a point.
 
 The cycles of dimension `n - 1` of the loops are multiples of `x` up to boundaries
 (`TauCeti.exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq`), so `x'` is always
@@ -55,8 +62,11 @@ image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. That comparison is 
 * `TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add`:
   when the entry of the Barraud–Cornea cocycle is homologous to a unit multiple of the attaching
   cycle, every cycle of the DG Morse complex of the sphere with coefficients in the chains on its
-  Moore loops whose coefficient of the south pole has augmentation zero is a boundary (the
-  vanishing half of the homology of a point).
+  Moore loops whose coefficient of the south pole has augmentation zero is a boundary.
+* `TauCeti.IsAdaptedPseudoGradient.isZero_twistedCochainComplex_homology_sphereHeight`,
+  `TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexHomologyZeroEquivSphereHeight`:
+  under the same hypothesis, this DG Morse homology is that of a point, `k` in degree `0` through
+  the augmentation of the south-pole coefficient and zero in every other degree.
 
 ## References
 
@@ -72,7 +82,7 @@ public section
 
 noncomputable section
 
-open Metric Module Set
+open CategoryTheory Limits Metric Module Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -104,6 +114,15 @@ omit hp in
 private theorem manifoldMorseIndex_eq_of_coe_eq_neg :
     (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) = 0 := by
   rw [hq, manifoldMorseIndex_sphereHeight_neg, Nat.cast_zero]
+
+omit hp in
+/-- The south pole has the minimal index `0`. -/
+private theorem manifoldMorseIndex_le_of_coe_eq_neg
+    (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
+    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) ≤
+      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x := by
+  rw [manifoldMorseIndex_eq_of_coe_eq_neg hq]
+  exact Int.natCast_nonneg _
 
 variable (h : Fintype.card ι = m + 3)
   {X : (x : sphere (0 : EuclideanSpace ℝ ι) 1) → TangentSpace (𝓡 (m + 2)) x}
@@ -156,8 +175,8 @@ cycle `x` of the top cell (`TauCeti.sphereAttachingChain`); some scalar `a` alwa
 Then every cycle `u` of the DG Morse complex with coefficients in `C_*(Ω_b Sⁿ; k)`, the DG local
 system of the path fibration of `Sⁿ`, whose coefficient of the south pole has augmentation zero is
 a boundary. This is the vanishing half of `H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the
-contractible total space; that the augmentation detects the class of `1 ⊗ (-v)` is not proved
-here. -/
+contractible total space; the augmentation detects the class of `1 ⊗ (-v)`
+(`TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexHomologyZeroEquivSphereHeight`). -/
 theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : IsUnit a)
     {y : loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k}
     (hS : (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q =
@@ -182,6 +201,84 @@ theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : 
       (fun _ hα hεα ↦ exists_mul_sphereAttachingChain_add_cubicalChainDifferential_eq h k hα hεα)
       ha hx _ hS hu' hε')
     hu hε
+
+/-! ### The homology of a point -/
+
+/-- The augmentation kills every entry of the Barraud–Cornea cocycle of the height function ending
+at the south pole: the entry from the north pole is a chain of the loops of positive dimension,
+and the diagonal entry vanishes. -/
+private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
+    (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
+    loopChainAugmentation _ (spherePolePoint h) k
+      ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m x q) = 0 := by
+  rcases eq_or_eq_of_coe_eq hp hq x with rfl | rfl
+  · exact (loopChainAugmentation _ (spherePolePoint h) k).map_eq_zero_of_mem_ne_zero
+      (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S) (by omega)
+  · rw [TwistingCocycle.m_self, map_zero]
+
+/-- The DG Morse complex of the height function on `Sⁿ` with coefficients in the chains on the
+Moore loops at the pole, acted on by right multiplication. -/
+local notation "𝒦" =>
+  TwistingCocycle.twistedCochainComplex
+    (barraudCorneaCocycle hX (isMorse_sphereHeight v) hdense hθ hc S)
+    (cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k)
+    (IsDGAlgebra.isDGRightModule
+      (loopChain_isDGAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k))
+
+variable {a : k} (ha : IsUnit a)
+  {y : loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k}
+  (hS : (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q =
+    a • sphereAttachingChain h k +
+      cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k y)
+include ha hS
+
+/-- **The DG Morse homology of the sphere with coefficients in the chains on its Moore loops
+vanishes outside degree `0`**, once the entry of the Barraud–Cornea cocycle is homologous to a unit
+multiple of the attaching cycle of the top cell. For the height function on `S^(m+2)`, the DG
+Morse complex with coefficients in `C_*(Ω_b S^(m+2); k)`, the DG local system of the path
+fibration of `S^(m+2)`, has zero cohomology in every degree `n ≠ 0`, as the contractible total
+space does. -/
+theorem isZero_twistedCochainComplex_homology_sphereHeight {n : ℤ} (hn : n ≠ 0) :
+    IsZero ((𝒦).homology n) :=
+  TwistingCocycle.isZero_twistedCochainComplex_homology_of_augmentation_eq_zero
+    (loopChainAugmentation _ (spherePolePoint h) k) _
+    (fun _ hu hε ↦
+      exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add hp hq h hX hc hdense hθ S ha hS
+        hu hε)
+    (by rwa [manifoldMorseIndex_eq_of_coe_eq_neg hq, add_zero])
+
+/-- **The DG Morse homology of the sphere with coefficients in the chains on its Moore loops is `k`
+in degree `0`**, once the entry of the Barraud–Cornea cocycle is homologous to a unit multiple of
+the attaching cycle of the top cell. The equivalence sends the class of a cycle to the augmentation
+of its coefficient of the south pole
+(`TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexHomologyZeroEquivSphereHeight_homologyπ`),
+so it sends the class of `1 ⊗ (-v)` to `1`. With the vanishing outside degree `0`
+(`TauCeti.IsAdaptedPseudoGradient.isZero_twistedCochainComplex_homology_sphereHeight`)
+this is `H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the contractible total space of the path
+fibration. -/
+def twistedCochainComplexHomologyZeroEquivSphereHeight :
+    (𝒦).homology 0 ≃ₗ[k] k :=
+  TwistingCocycle.twistedCochainComplexAugmentationHomologyEquiv
+    (loopChainAugmentation _ (spherePolePoint h) k) _ (manifoldMorseIndex_le_of_coe_eq_neg hq)
+    (loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight hp hq h hX hc hdense hθ S)
+    (fun _ hu hε ↦
+      exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add hp hq h hX hc hdense hθ S ha hS
+        hu hε)
+    (by rw [manifoldMorseIndex_eq_of_coe_eq_neg hq, add_zero])
+
+/-- The equivalence
+`TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexHomologyZeroEquivSphereHeight`
+sends the class of a cycle to the augmentation of its coefficient of the south pole. -/
+@[simp]
+theorem twistedCochainComplexHomologyZeroEquivSphereHeight_homologyπ
+    (z : (𝒦).cycles 0) :
+    twistedCochainComplexHomologyZeroEquivSphereHeight hp hq h hX hc hdense hθ S ha hS
+        ((𝒦).homologyπ 0 z) =
+      loopChainAugmentation _ (spherePolePoint h) k
+        ((twistedCochainComplexXEquiv _ _ _ 0 ((𝒦).iCycles 0 z) :
+          criticalPoints (𝓡 (m + 2)) (sphereHeight v) →
+            loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k) q) :=
+  TwistingCocycle.twistedCochainComplexAugmentationHomologyEquiv_homologyπ _ _ _ _ _ _ z
 
 end IsAdaptedPseudoGradient
 

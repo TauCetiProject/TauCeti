@@ -53,6 +53,10 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one.
 * `TauCeti.twistedDifferential_sq_zero`: `D ∘ D = 0` under the twisting equation, and
   `TauCeti.TwistingCocycle.twistedDifferential_sq_zero` for a twisting cocycle.
+* `TauCeti.twistedCochainComplex_d_eq_zero_iff`,
+  `TauCeti.mem_range_twistedCochainComplex_d_of_twistedDifferential_eq`: the cocycles of the
+  twisted complex are the functions killed by `D`, and a term is a boundary as soon as its function
+  is `D v` for any `v`, homogeneous or not.
 
 ## References
 
@@ -104,6 +108,17 @@ theorem extendByZero_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : 
     · rw [Function.ExtendByZero.linearMap_apply,
         Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)]
       exact zero_mem _
+
+/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
+theorem single_one_mem_twistedTotalGrading [DecidableEq P] [One M] {ℳ : ℤ → Submodule R M}
+    [SetLike.GradedOne ℳ] (x : P) :
+    Pi.single x (1 : M) ∈ twistedTotalGrading ℳ ind (-ind x) := by
+  refine mem_twistedTotalGrading_iff.2 fun y ↦ ?_
+  rcases eq_or_ne y x with rfl | hy
+  · rw [Pi.single_eq_same, neg_add_cancel]
+    exact SetLike.one_mem_graded ℳ
+  · rw [Pi.single_eq_of_ne hy]
+    exact zero_mem _
 
 section GradedSMul
 
@@ -392,6 +407,33 @@ theorem twistedCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n
       twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) := by
   unfold twistedCochainComplexXEquiv
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hn f
+
+/-- Under `twistedCochainComplexXEquiv`, a term of the twisted complex is a cocycle exactly when
+the twisted differential kills its function. -/
+theorem twistedCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    ((twistedCochainComplex hm htw hM).d n n').hom f = 0 ↔
+      twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) = 0 := by
+  unfold twistedCochainComplexXEquiv
+  exact gradedCochainComplex_d_eq_zero_iff hn f
+
+/-- A term of the twisted complex is a boundary as soon as its function is the twisted
+differential of any function `v : P → M`, homogeneous or not: the component of `v` of the right
+total degree is a preimage. -/
+theorem mem_range_twistedCochainComplex_d_of_twistedDifferential_eq {n n' : ℤ} (hn : n + 1 = n')
+    (f : (twistedCochainComplex hm htw hM).X n') {v : P → M}
+    (hv : twistedDifferential m ℳ dM v = twistedCochainComplexXEquiv hm htw hM n' f) :
+    f ∈ LinearMap.range ((twistedCochainComplex hm htw hM).d n n').hom := by
+  classical
+  subst hn
+  refine ⟨(twistedCochainComplexXEquiv hm htw hM n).symm
+    ⟨_, SetLike.coe_mem (decompose (twistedTotalGrading ℳ ind) v n)⟩,
+    (twistedCochainComplexXEquiv hm htw hM (n + 1)).injective (Subtype.ext ?_)⟩
+  rw [twistedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
+    LinearMap.IsHomogeneous.map_decompose (𝓝 := twistedTotalGrading ℳ ind)
+      (LinearMap.isHomogeneous_def.mpr fun _ _ hf ↦
+        twistedDifferential_mem_twistedTotalGrading m dM hm hM.isHomogeneous hf) n v,
+    hv, decompose_of_mem_same _ (SetLike.coe_mem _)]
 
 end SqZero
 
