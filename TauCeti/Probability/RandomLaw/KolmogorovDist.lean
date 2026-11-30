@@ -26,8 +26,11 @@ The continuity of `cdf ν` cannot be dropped: the point masses at `1 / n` conver
 mass at `0` in the bounded Lipschitz distance, while their Kolmogorov distance to it is `1`.
 
 The Kolmogorov distance to a deterministic sequence of probability laws `νₙ` converging weakly to
-`ν` may replace the Kolmogorov distance to `ν`: by Pólya's theorem `kolmogorovDist νₙ ν → 0`, and
-the triangle inequality transfers convergence in outer probability.
+a probability law `ν` with continuous distribution function may replace the Kolmogorov distance
+to `ν`: by Pólya's theorem `kolmogorovDist νₙ ν → 0`, and the triangle inequality transfers
+convergence in outer probability. Without the continuity of `cdf ν` weak convergence does not
+give `kolmogorovDist νₙ ν → 0`, by the point masses above; the comparison then needs
+`kolmogorovDist νₙ ν → 0` as a hypothesis.
 
 ## Main results
 
@@ -38,7 +41,8 @@ the triangle inequality transfers convergence in outer probability.
 * `TauCeti.tendstoInLawInProbability_iff_kolmogorovDist`: both forms together.
 * `TauCeti.tendsto_measure_kolmogorovDist_iff_of_tendsto_kolmogorovDist`,
   `TauCeti.tendsto_measure_kolmogorovDist_iff_of_tendsto`: comparison with a deterministic
-  sequence of laws converging to `ν`.
+  sequence of laws converging to `ν` in Kolmogorov distance, or weakly when `cdf ν` is
+  continuous.
 
 ## References
 
