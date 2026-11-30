@@ -180,6 +180,12 @@ theorem dotProduct_mulVec_eq_zero_of_isIndepSet (hB : G.IsWeightedAdjMatrix B) {
     · simp [hv y hy]
   · simp [hv x hx]
 
+/-- The quadratic form of a weighted adjacency matrix vanishes at the characteristic vector of a
+coclique. -/
+theorem dotProduct_mulVec_indicator_eq_zero_of_isIndepSet (hB : G.IsWeightedAdjMatrix B)
+    {s : Set V} (hs : G.IsIndepSet s) : s.indicator (1 : V → ℝ) ⬝ᵥ B *ᵥ s.indicator 1 = 0 :=
+  hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs fun _ hx => Set.indicator_of_notMem hx 1
+
 variable [DecidableEq V]
 
 /-- **Weighted inertia bound.** The independence number of `G` is at most the number of
@@ -191,8 +197,7 @@ theorem indepNum_le (hB : G.IsWeightedAdjMatrix B) :
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   -- The form of `B` vanishes on the space `W` of vectors supported on the coclique `s`.
   let f := Function.ExtendByZero.linearMap ℝ ℝ ((↑) : s → V)
-  have hf : Function.Injective f := fun g h hgh => funext fun x => by
-    simpa [f, Subtype.val_injective.extend_apply] using congrFun hgh x
+  have hf : Function.Injective f := Function.extend_injective Subtype.val_injective (0 : V → ℝ)
   have hW : Module.finrank ℝ (LinearMap.range f) = G.indepNum := by
     rw [LinearMap.finrank_range_of_inj hf, Module.finrank_fintype_fun_eq_card, Fintype.card_coe,
       hs.card_eq]
@@ -200,18 +205,12 @@ theorem indepNum_le (hB : G.IsWeightedAdjMatrix B) :
     rintro _ ⟨g, rfl⟩
     refine hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs.isIndepSet fun x hx => ?_
     exact Function.extend_apply' _ _ _ fun ⟨y, hy⟩ => hx (hy ▸ y.property)
-  -- Counting eigenvalues indexed by `V` is counting the sorted ones.
-  have hcard (p : ℝ → Prop) [DecidablePred p] :
-      Fintype.card {i // p (hB.isHermitian.eigenvalues i)} =
-        #{i | p (hB.isHermitian.eigenvalues₀ i)} := by
-    rw [Fintype.card_subtype, Finset.card_filter, Finset.card_filter]
-    exact hB.isHermitian.sum_comp_eigenvalues (M := ℕ) fun t => if p t then 1 else 0
   have hpos := hB.isHermitian.card_pos_eigenvalues_add_finrank_le
     (W := LinearMap.range f) fun v hv => by simp [hform v hv]
   have hneg := hB.isHermitian.card_neg_eigenvalues_add_finrank_le
     (W := LinearMap.range f) fun v hv => by simp [hform v hv]
-  rw [hcard (0 < ·), hW] at hpos
-  rw [hcard (· < 0), hW] at hneg
+  rw [hB.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), hW] at hpos
+  rw [hB.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (· < 0), hW] at hneg
   have h₁ := Finset.card_filter_add_card_filter_not (s := univ)
     fun i => 0 < hB.isHermitian.eigenvalues₀ i
   have h₂ := Finset.card_filter_add_card_filter_not (s := univ)
@@ -229,14 +228,13 @@ theorem indepNum_le_of_posSemidef [Finite V] (hB : G.IsWeightedAdjMatrix B) {c :
   cases nonempty_fintype V
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   -- Evaluate the form at the characteristic vector `χ` of a maximum coclique `s`.
-  set χ : V → ℝ := fun x => if x ∈ s then 1 else 0
-  have hχB : χ ⬝ᵥ B *ᵥ χ = 0 :=
-    hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs.isIndepSet fun x hx => by simpa [χ] using hx
-  have hχ : χ ⬝ᵥ χ = #s := by simp [χ, dotProduct]
+  set χ : V → ℝ := (s : Set V).indicator 1
+  have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
+  have hχ : χ ⬝ᵥ χ = #s := by simp [χ, dotProduct, Set.indicator_apply]
   have hχJ : χ ⬝ᵥ (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = #s ^ 2 := by
-    simp [χ, dotProduct, mulVec, sq]
+    simp [χ, dotProduct, mulVec, Set.indicator_apply, sq]
   have hform := h.dotProduct_mulVec_nonneg χ
-  rw [star_trivial, sub_mulVec, add_mulVec, one_mulVec, smul_mulVec, dotProduct_sub,
+  simp only [star_trivial, sub_mulVec, add_mulVec, one_mulVec, smul_mulVec, dotProduct_sub,
     dotProduct_add, dotProduct_smul, hχB, hχ, hχJ, hs.card_eq, smul_eq_mul] at hform
   -- `0 ≤ α - c⁻¹ α²` forces `α ≤ c`.
   have hα : (G.indepNum : ℝ) ^ 2 ≤ c * G.indepNum := by
@@ -271,11 +269,10 @@ theorem indepNum_le_of_rowSum [Nonempty V] (hB : G.IsWeightedAdjMatrix B) {b : �
   have hB1 : B *ᵥ 1 = b • 1 := funext fun x => by simp [mulVec, dotProduct, hrow]
   have h1B : 1 ᵥ* B = b • 1 := by rw [← mulVec_transpose, hB.isHermitian.isSymm.eq, hB1]
   -- Project the characteristic vector `χ` of a maximum coclique `s` away from `𝟙`.
-  set χ : V → ℝ := fun x => if x ∈ s then 1 else 0
-  have hχB : χ ⬝ᵥ B *ᵥ χ = 0 :=
-    hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs.isIndepSet fun x hx => by simpa [χ] using hx
-  have hχ : χ ⬝ᵥ χ = a := by simp [χ, a, dotProduct]
-  have hχ1 : χ ⬝ᵥ 1 = a := by simp [χ, a, dotProduct_one]
+  set χ : V → ℝ := (s : Set V).indicator 1
+  have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
+  have hχ : χ ⬝ᵥ χ = a := by simp [χ, a, dotProduct, Set.indicator_apply]
+  have hχ1 : χ ⬝ᵥ 1 = a := by simp [χ, a, dotProduct_one, Set.indicator_apply]
   have h1χ : 1 ⬝ᵥ χ = a := by rw [dotProduct_comm, hχ1]
   have h11 : (1 : V → ℝ) ⬝ᵥ 1 = n := by simp [n, dotProduct_one]
   set y : V → ℝ := χ - (a / n) • 1
