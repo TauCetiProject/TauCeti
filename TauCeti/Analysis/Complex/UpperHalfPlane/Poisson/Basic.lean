@@ -382,6 +382,20 @@ theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
     TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
       (.of_forall fun _ ↦ by positivity)]
 
+/-- Lebesgue integrability implies integrability against the Poisson measure. -/
+theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {h : ℝ → E} (hh : Integrable h) :
+    Integrable h upperHalfPlanePoissonMeasure := by
+  rw [integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul]
+  have hweight : Continuous (fun x : ℝ ↦ (1 + x ^ 2)⁻¹) := by
+    exact (continuous_const.add (continuous_id.pow 2)).inv₀
+      (fun x ↦ ne_of_gt (by positivity : 0 < 1 + x ^ 2))
+  refine hh.norm.mono' (hweight.aestronglyMeasurable.smul hh.aestronglyMeasurable) ?_
+  filter_upwards with x
+  have hp : 0 < 1 + x ^ 2 := by positivity
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hp)]
+  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by linarith [sq_nonneg x]))
+
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
 Poisson measure has an everywhere positive density. -/
 theorem aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure {E : Type*}
