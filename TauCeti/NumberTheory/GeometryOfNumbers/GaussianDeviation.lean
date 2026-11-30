@@ -40,20 +40,13 @@ theorem abs_tsum_gaussian_dual_sub_covolume_le {E : Type*} [NormedAddCommGroup E
   let ρ (x : E) := Real.exp (-(Real.pi * ‖x‖ ^ 2))
   have hπ : 0 < (Real.pi : ℂ).re := by simpa using Real.pi_pos
   let f : SchwartzMap E ℂ := SchwartzMap.gaussian hπ
-  have hFourier (x : E) : 𝓕 (f : E → ℂ) x = (ρ x : ℂ) := by
-    simp only [f, ρ, SchwartzMap.coe_gaussian, fourier_gaussian_innerProductSpace hπ x,
-      Complex.ofReal_exp]
-    have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    rw [div_self hπ₀, one_cpow, one_mul]
-    congr 1
-    push_cast
-    field_simp
+  have hf : 𝓕 f = f := SchwartzMap.fourier_gaussian_pi
   have hmodeZero : 𝓕 (f : E → ℂ) 0 = 1 := by
-    rw [hFourier]
-    simp [ρ]
+    rw [← SchwartzMap.fourier_coe, hf]
+    simp [f]
   have hmodeNorm (x : E) : ‖𝓕 (f : E → ℂ) x‖ = ρ x := by
-    rw [hFourier, Complex.norm_real]
-    exact Real.norm_of_nonneg (Real.exp_pos _).le
+    rw [← SchwartzMap.fourier_coe, hf, SchwartzMap.norm_gaussian_apply]
+    simp [ρ, neg_mul]
   have hmass : (∑' y : dual L, f (v + (y : E))) = (↑(∑' y : dual L, ρ (v + (y : E))) : ℂ) := by
     rw [ofReal_tsum]
     exact tsum_congr fun y ↦ congrFun (SchwartzMap.coe_gaussian_ofReal hπ) (v + (y : E))

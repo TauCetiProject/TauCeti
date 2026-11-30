@@ -39,9 +39,10 @@ theorem norm_tsum_lattice_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProduc
     exact h
   have hpoisson : (∑' x : L, f (v + x)) = (ZLattice.covolume L : ℂ)⁻¹ * ∑' y, g y :=
     f.tsum_eq_tsum_dual_fourier L v
-  rw [hpoisson, ← hsplit, hg₀, ← mul_sub, add_sub_cancel_left, norm_mul, norm_inv, norm_real,
-    Real.norm_of_nonneg (ZLattice.covolume_pos L volume).le]
-  apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr (ZLattice.covolume_pos L volume).le)
-  simpa only [hnorm] using norm_tsum_le_tsum_norm (hg.subtype _)
+  have hcovolume := (ZLattice.covolume_pos L volume).le
+  have htail := norm_tsum_le_tsum_norm (hg.subtype (fun y ↦ y ≠ 0))
+  rw [hpoisson, ← hsplit, hg₀, ← mul_sub]
+  simpa [hnorm, Real.norm_of_nonneg hcovolume] using
+    mul_le_mul_of_nonneg_left htail (inv_nonneg.mpr hcovolume)
 
 end SchwartzMap
