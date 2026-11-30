@@ -82,7 +82,12 @@ private theorem liftDiagramMap_hom_app_hom_app {M M' : Bimod.{w} D C} {N N' : Bi
     (α : M ⟶ M') (β : N ⟶ N') (d : Dᵒᵖ) (e : Eᵒᵖᵒᵖ) :
     ((liftDiagramMap T α β).hom.app d).hom.app e =
       (T.map ((LinearBimod.sliceRightFunctor d.unop).map α)).app (N.sliceLeft e.unop.unop) ≫
-        (T.obj (M'.sliceRight d.unop)).map ((LinearBimod.sliceLeftFunctor e.unop.unop).map β) :=
+        (T.obj (M'.sliceRight d.unop)).map ((LinearBimod.sliceLeftFunctor e.unop.unop).map β) := by
+  dsimp only [liftDiagramMap, ObjectProperty.homMk]
+  simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Functor.comp_map,
+    Functor.comp_obj, whiskeringLeft_obj_map, whiskeringLeft_map_app_app, unopUnop_obj,
+    LinearBimod.rightSlicesMap_app, LinearBimod.leftSlicesMap_app]
+  -- The endpoints from `liftDiagram` reduce to the corresponding values of `T`.
   rfl
 
 private theorem liftDiagram_hom_ext {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
@@ -154,12 +159,10 @@ instance (M : Bimod.{w} D C) : ((lift (E := E) T).obj M).Additive where
   map_add {_ _ β β'} := (congrArg (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
     (liftDiagramMap_add_right T M β β')).trans (CategoryTheory.Functor.map_add _)
 
-instance (N : Bimod.{w} C E) : ((lift (D := D) T).flip.obj N).Additive where
-  map_add {_ _ α α'} := (congrArg (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
-    (liftDiagramMap_add_left T N α α')).trans (CategoryTheory.Functor.map_add _)
-
 instance : (lift (D := D) (E := E) T).Additive where
-  map_add := NatTrans.ext <| funext fun N ↦ ((lift T).flip.obj N).map_add
+  map_add {_ _ α α'} := NatTrans.ext <| funext fun N ↦
+    (congrArg (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
+      (liftDiagramMap_add_left T N α α')).trans (CategoryTheory.Functor.map_add _)
 
 private theorem lift_map_app (N : Bimod.{w} C E) {M M' : Bimod.{w} D C} (α : M ⟶ M') :
     ((lift T).map α).app N =
@@ -213,8 +216,8 @@ theorem liftObjEvalIso_hom_naturality {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C
       Category.id_comp]
   rw [reassoc_of% h, liftObjEvalIso, liftObjEvalIso, eqToIso.hom, eqToIso.hom, comp_eqToHom_iff,
     Category.assoc, Category.assoc]
-  -- After unfolding the slice diagram, this is the action of `uncurryLeft` on its maps.
-  exact LinearTensor.uncurryLeft_map_app (liftDiagramMap T α β) ⟨d, op e⟩
+  simpa only [liftDiagramMap_hom_app_hom_app, Category.assoc] using!
+    LinearTensor.uncurryLeft_map_app (liftDiagramMap T α β) ⟨d, op e⟩
 
 end Lift
 
@@ -226,9 +229,6 @@ def tensor : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ Bimod.{w} D E :=
 
 instance (M : Bimod.{w} D C) : ((tensor (E := E)).obj M).Additive :=
   inferInstanceAs (((lift (E := E) ModCat.tensor).obj M).Additive)
-
-instance (N : Bimod.{w} C E) : ((tensor (D := D)).flip.obj N).Additive :=
-  inferInstanceAs (((lift (D := D) ModCat.tensor).flip.obj N).Additive)
 
 instance : (tensor (D := D) (C := C) (E := E)).Additive :=
   inferInstanceAs ((lift (D := D) (E := E) (ModCat.tensor (C := C))).Additive)

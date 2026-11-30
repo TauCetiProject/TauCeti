@@ -179,7 +179,6 @@ abbrev rightSlices (M : LinearBimod.{w} R D C) : Dᵒᵖ ⥤ ModCat.{w} Cᵒᵖ 
 
 /-- A morphism of bimodules induces a natural transformation between their right slices, with
 components given by `sliceRightFunctor`. -/
-@[expose]
 def rightSlicesMap {M N : LinearBimod.{w} R D C} (α : M ⟶ N) : M.rightSlices ⟶ N.rightSlices where
   app d := (sliceRightFunctor d.unop).map α
   naturality d d' f := by
@@ -210,7 +209,6 @@ abbrev leftSlices (M : LinearBimod.{w} R D C) : C ⥤ ModCat.{w} D where
 
 /-- A morphism of bimodules induces a natural transformation between their left slices, with
 components given by `sliceLeftFunctor`. -/
-@[expose]
 def leftSlicesMap {M N : LinearBimod.{w} R D C} (β : M ⟶ N) : M.leftSlices ⟶ N.leftSlices where
   app c := (sliceLeftFunctor c).map β
   naturality c c' g := by
