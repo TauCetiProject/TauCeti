@@ -224,7 +224,10 @@ theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
   rw [hFn] at hC
   simp only [T, vectorFunctional_apply, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.adjoint_inner_right, smul_eq_mul] at hC
-  -- Fold the endpoint fundamental matrix into the local operator family.
+  -- The Christoffel–Darboux identity names the endpoint operator
+  -- `toEuclideanCLM (diracFundamentalMatrix q t z)` explicitly. It is `M t` by definition of the
+  -- local family `M`, but a rewrite cannot fold an applied `let`-bound function, so `change`
+  -- restates `hC` through `M t` to match `hcoord` and `hs` below.
   change ⟪M t e, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] (M t e)⟫_ℂ -
     ⟪e, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] e⟫_ℂ =
       (z - conj z) * ((∫ r in (0 : ℝ)..t, ‖M r e‖ ^ 2 : ℝ) : ℂ) at hC

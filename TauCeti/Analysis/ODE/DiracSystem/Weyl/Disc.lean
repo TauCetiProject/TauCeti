@@ -12,7 +12,6 @@ import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Normed.Module.RCLike.Real
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # Finite-time Weyl discs of the Dirac system
@@ -35,39 +34,14 @@ open scoped ComplexConjugate Interval
 
 namespace TauCeti
 
-private noncomputable def fractionalPhaseCenter (a b c d : ℂ) (δ : ℝ) : ℂ :=
-  I * (conj a * d - b * conj c) / ((2 * δ : ℝ) : ℂ)
+private theorem integrableOn_uIcc_of_Icc {q : ℝ → ℂ} {t : ℝ} (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) : IntegrableOn q (uIcc 0 t) := by
+  rwa [uIcc_of_le ht]
 
-private theorem im_conj_affine_mul_eq_sq_dist
-    (a b c d w : ℂ) (h : 0 < (conj a * c).im) :
-    let δ := (conj a * c).im
-    δ * ‖w - fractionalPhaseCenter a b c d δ‖ ^ 2 =
-      (conj (b + w * a) * (d + w * c)).im + ‖a * d - b * c‖ ^ 2 / (4 * δ) := by
-  dsimp only
-  let δ := (conj a * c).im
-  have hδ : 0 < δ := h
-  have hscale : (2 * (δ : ℂ)) * (w - fractionalPhaseCenter a b c d δ) =
-      2 * (δ : ℂ) * w - I * (conj a * d - b * conj c) := by
-    rw [fractionalPhaseCenter, ofReal_mul, ofReal_ofNat, mul_sub]
-    have hn : (2 * (δ : ℂ)) ≠ 0 := mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr hδ.ne')
-    rw [← mul_div_assoc, mul_div_cancel_left₀ _ hn]
-  have hpol : ‖2 * (δ : ℂ) * w - I * (conj a * d - b * conj c)‖ ^ 2 =
-      4 * δ * (conj (b + w * a) * (d + w * c)).im + ‖a * d - b * c‖ ^ 2 := by
-    simp only [δ, ← normSq_eq_norm_sq, normSq_apply, add_re, add_im, sub_re, sub_im,
-      mul_re, mul_im, I_re, I_im, conj_re, conj_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat,
-      zero_mul, mul_zero, zero_add, add_zero, zero_sub, sub_zero, one_mul]
-    ring
-  rw [← hscale, norm_mul, norm_mul, norm_ofNat, norm_real, Real.norm_of_nonneg hδ.le] at hpol
-  have hp : 4 * δ ≠ 0 := mul_ne_zero (by norm_num) hδ.ne'
-  calc
-    _ = (2 * δ * ‖w - fractionalPhaseCenter a b c d δ‖) ^ 2 / (4 * δ) := by
-      field_simp [hp]
-      ring
-    _ = _ := by
-      rw [hpol, add_div, mul_div_cancel_left₀ _ hp]
-
-
-/-- The finite-time Dirac Weyl disc at a complex spectral parameter. -/
+/-- The finite-time Dirac Weyl set: the parameters `w` for which the solution
+`X = M_q(·, z) (w, 1)` (the Dirichlet solution plus `w` times the Neumann solution) satisfies
+`Im z ∫₀ᵗ |X(s)|² ds ≤ Im w`. For `t > 0` and `Im z > 0` it is a closed disc
+(`TauCeti.exists_diracWeylDisc_eq_closedBall`); at `t = 0` it is the closed upper half-plane. -/
 noncomputable def diracWeylDisc (q : ℝ → ℂ) (t : ℝ) (z : ℂ) : Set ℂ :=
   {w | z.im * ∫ r in (0 : ℝ)..t,
     (‖(diracFundamentalMatrix q r z *ᵥ ![w, 1]) 0‖ ^ 2 +
@@ -116,13 +90,13 @@ private theorem diracWeylDisc_geometry
   dsimp only
   let M := diracFundamentalMatrix q t z
   let δ : ℝ := (conj (M 0 0) * M 1 0).im
-  have hq' : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht.le ▸ hq
+  have hq' := integrableOn_uIcc_of_Icc hq ht.le
   have hδ : δ = z.im * ∫ r in (0 : ℝ)..t,
       (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 + ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) :=
     im_conj_mul_diracFundamentalMatrix hq' z 0
   have hpos : 0 < δ := hδ ▸ mul_pos hz (integral_norm_sq_diracFundamentalMatrix_pos hq ht z 0)
   rw [← hδ]
-  let c := fractionalPhaseCenter (M 0 0) (M 0 1) (M 1 0) (M 1 1) δ
+  let c := imConjAffineMulCenter (M 0 0) (M 0 1) (M 1 0) (M 1 1)
   let r := 1 / (2 * δ)
   have hr : 0 < r := by dsimp only [r]; positivity
   have hdet : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 1 := by
@@ -134,8 +108,7 @@ private theorem diracWeylDisc_geometry
     ring
   have H (w : ℂ) : δ * ‖w - c‖ ^ 2 =
       (conj ((M *ᵥ ![w, 1]) 0) * (M *ᵥ ![w, 1]) 1).im + δ * r ^ 2 := by
-    have he := im_conj_affine_mul_eq_sq_dist (M 0 0) (M 0 1) (M 1 0) (M 1 1) w hpos
-    dsimp only at he
+    have he := im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq (M 0 1) (M 1 1) w hpos.ne'
     rw [hdet, norm_one, one_pow] at he
     rw [hrad, weyl_flux_entry, weyl_flux_entry]
     exact he
@@ -163,7 +136,7 @@ private theorem diracWeylDisc_geometry
 
 /-- At every positive time the Weyl disc is a closed Euclidean disc of radius
 one over twice the spectral height times the integrated squared Neumann solution. -/
-theorem diracWeylDisc_exists_eq_closedBall
+theorem exists_diracWeylDisc_eq_closedBall
     {q : ℝ → ℂ} {t : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (hz : 0 < z.im) :
     ∃ c : ℂ, diracWeylDisc q t z =
@@ -194,20 +167,8 @@ theorem mem_interior_diracWeylDisc_iff_terminal_flux_neg
   rw [hc, interior_closedBall']
   exact hi w
 
-private theorem intervalIntegrable_norm_sq_mulVec
-    {q : ℝ → ℂ} {t : ℝ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
-    (z : ℂ) (v : Fin 2 → ℂ) :
-    IntervalIntegrable (fun r ↦ ‖(diracFundamentalMatrix q r z *ᵥ v) 0‖ ^ 2 +
-      ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖ ^ 2) volume 0 t := by
-  have hc := continuousOn_diracFundamentalMatrix_mulVec hq ⟨le_rfl, ht⟩ z v
-  have hci (i : Fin 2) : ContinuousOn (fun r ↦ (diracFundamentalMatrix q r z *ᵥ v) i)
-      (Icc 0 t) := (continuous_apply i).comp_continuousOn hc
-  apply ContinuousOn.intervalIntegrable
-  rw [uIcc_of_le ht]
-  exact ((hci 0).norm.pow 2).add ((hci 1).norm.pow 2)
-
 /-- The finite Weyl discs decrease as the time interval grows. -/
-theorem diracWeylDisc_antitone
+theorem diracWeylDisc_subset_of_le
     {q : ℝ → ℂ} {s t : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 t))
     (hs : 0 ≤ s) (hst : s ≤ t) (hz : 0 ≤ z.im) :
     diracWeylDisc q t z ⊆ diracWeylDisc q s z := by
@@ -216,9 +177,8 @@ theorem diracWeylDisc_antitone
   have hm := intervalIntegral.integral_mono_interval (μ := volume) le_rfl hs hst
     (.of_forall fun r ↦ add_nonneg (sq_nonneg ‖(diracFundamentalMatrix q r z *ᵥ v) 0‖)
       (sq_nonneg ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖))
-    (intervalIntegrable_norm_sq_mulVec hq (hs.trans hst) z v)
+    (intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec hq (hs.trans hst) z v)
   exact mem_diracWeylDisc.mpr ((mul_le_mul_of_nonneg_left hm hz).trans (mem_diracWeylDisc.mp hw))
-
 
 /-- The Weyl inequality is equivalent to comparing the Dirac Hermite–Biehler
 linear combination with the corresponding reflected combination. -/
@@ -253,38 +213,13 @@ in the open upper half-plane. -/
 theorem im_pos_of_mem_diracWeylDisc
     {q : ℝ → ℂ} {t : ℝ} {z w : ℂ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (hz : 0 < z.im) (hw : w ∈ diracWeylDisc q t z) : 0 < w.im := by
-  let v : Fin 2 → ℂ := ![w, 1]
-  have hi := intervalIntegrable_norm_sq_mulVec hq ht.le z v
-  have hp : 0 < ∫ r in (0 : ℝ)..t, ‖(diracFundamentalMatrix q r z *ᵥ v) 0‖ ^ 2 +
-      ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖ ^ 2 := by
-    apply intervalIntegral.intervalIntegral_pos_of_pos_on hi ?_ ht
-    intro r hr
-    have hqr : IntegrableOn q (uIcc 0 r) := by
-      rw [uIcc_of_le hr.1.le]
-      exact hq.mono_set (Icc_subset_Icc_right hr.2.le)
-    have hdet := det_diracFundamentalMatrix hqr z
-    let u := diracFundamentalMatrix q r z *ᵥ v
-    have hvec : u ≠ 0 := by
-      intro h
-      have hi := mulVec_injective_of_det_ne_zero (M := diracFundamentalMatrix q r z)
-        (hdet.trans_ne one_ne_zero)
-      have hv : v = 0 := hi (h.trans (mulVec_zero _).symm)
-      have hv₁ := congrFun hv 1
-      simp [v] at hv₁
-    by_cases h₀ : u 0 = 0
-    · have h₁ : u 1 ≠ 0 := by
-        intro h₁
-        apply hvec
-        funext i
-        fin_cases i <;> assumption
-      exact add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos (norm_pos_iff.mpr h₁))
-    · exact add_pos_of_pos_of_nonneg (sq_pos_of_pos (norm_pos_iff.mpr h₀)) (sq_nonneg _)
+  have hp := integral_norm_sq_diracFundamentalMatrix_mulVec_pos hq ht z
+    (v := ![w, 1]) fun h ↦ by simpa using congrFun h 1
   exact (mul_pos hz hp).trans_le (mem_diracWeylDisc.mp hw)
-
 
 /-- The terminal Möbius quotient is real or infinite exactly on the boundary
 circle of the Weyl disc. -/
-theorem mem_frontier_diracWeylDisc_iff_terminal_div
+theorem mem_frontier_diracWeylDisc_iff_eq_zero_or_im_div_eq_zero
     {q : ℝ → ℂ} {t : ℝ} {z w : ℂ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (hz : 0 < z.im) :
     let v := diracFundamentalMatrix q t z *ᵥ ![w, 1]
@@ -304,8 +239,7 @@ private theorem diracWeyl_neumann_entries_ne_zero
     {q : ℝ → ℂ} {t : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (hz : 0 < z.im) :
     diracFundamentalMatrix q t z 0 0 ≠ 0 ∧ diracFundamentalMatrix q t z 1 0 ≠ 0 := by
-  have hq' : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht.le ▸ hq
-  have hm := im_conj_mul_diracFundamentalMatrix hq' z 0
+  have hm := im_conj_mul_diracFundamentalMatrix (integrableOn_uIcc_of_Icc hq ht.le) z 0
   have hs := mul_pos hz (integral_norm_sq_diracFundamentalMatrix_pos hq ht z 0)
   rw [← hm] at hs
   constructor <;> intro hn <;> simp [hn] at hs
@@ -331,32 +265,23 @@ theorem neg_diracHermiteBiehlerDirichlet_div_mem_interior_diracWeylDisc
     -(diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z) ∈
       interior (diracWeylDisc q t z) := by
   have hq' := hq.integrableOn_uIcc_of_Ici ht.le
-  have hqI : IntegrableOn q (Icc 0 t) := uIcc_of_le ht.le ▸ hq'
+  have hqI : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   rw [mem_interior_diracWeylDisc_iff_terminal_flux_neg hqI ht hz]
-  let w := -(diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z)
-  let M := diracFundamentalMatrix q t z
-  let v := M *ᵥ ![w, 1]
+  set w := -(diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z)
+  set v := diracFundamentalMatrix q t z *ᵥ ![w, 1]
   have hE := diracHermiteBiehler_ne_zero hq ht.le hz.le
   have hminus : v 0 - I * v 1 = 0 := by
     have he : v 0 - I * v 1 =
         diracHermiteBiehlerDirichlet q t z + w * diracHermiteBiehler q t z := by
-      simp only [v, M, weyl_flux_entry, diracHermiteBiehler_def, diracHermiteBiehlerDirichlet_def]
+      simp only [v, weyl_flux_entry, diracHermiteBiehler_def, diracHermiteBiehlerDirichlet_def]
       ring
     rw [he]
     simp only [w, neg_mul, div_mul_cancel₀ _ hE, add_neg_cancel]
   have h0 := sub_eq_zero.mp hminus
-  have hv1 : v 1 ≠ 0 := by
-    intro hv
-    have hv0 : v 0 = 0 := by simp [h0, hv]
-    have hvz : v = 0 := by
-      funext i
-      fin_cases i <;> assumption
-    have hd := det_diracFundamentalMatrix hq' z
-    have hinj := mulVec_injective_of_det_ne_zero (M := M) (hd.trans_ne one_ne_zero)
-    have hz' : (![w, 1] : Fin 2 → ℂ) = 0 := hinj (hvz.trans (mulVec_zero _).symm)
-    have hc := congrFun hz' 1
-    simp at hc
-  change (conj (v 0) * v 1).im < 0
+  have hv1 : v 1 ≠ 0 := fun hv ↦ diracFundamentalMatrix_mulVec_ne_zero hq' z
+    (v := ![w, 1]) (fun h ↦ by simpa using congrFun h 1)
+    (show v = 0 from funext fun i ↦ by fin_cases i <;> simp [h0, hv])
   rw [h0, map_mul, conj_I, mul_assoc, ← normSq_eq_conj_mul_self]
   simp only [mul_im, neg_re, I_re, ofReal_im, mul_zero, neg_im, I_im, ofReal_re, neg_one_mul,
     zero_add]

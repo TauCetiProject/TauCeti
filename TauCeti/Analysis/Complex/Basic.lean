@@ -43,6 +43,11 @@ the counterpart of Mathlib's `Complex.conjLIE_symm`).
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
 
+For `δ = Im (conj a c) ≠ 0`, completing the square writes `Im (conj (b + w a) (d + w c))` as
+`δ ‖w - c₀‖² - ‖a d - b c‖² / (4 δ)` with an explicit centre `c₀`
+(`Complex.imConjAffineMulCenter`, `Complex.im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq`),
+so for `δ > 0` the set where this imaginary part is nonpositive is a closed disc.
+
 The real part of `exp (θ * I) ^ j` is `cos (j θ)` (`Complex.re_exp_ofReal_mul_I_pow`), the real
 part of de Moivre's formula.
 
@@ -404,6 +409,36 @@ theorem norm_sub_I_mul_sq_sub_norm_add_I_mul_sq (u v : ℂ) :
     I_re, I_im, conj_re, conj_im]
   ring
 
+/-- The centre `I (conj a d - b conj c) / (2 Im (conj a c))` of the disc
+`{w | Im (conj (b + w a) (d + w c)) ≤ 0}` when `Im (conj a c) > 0`; see
+`Complex.im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq`. -/
+noncomputable def imConjAffineMulCenter (a b c d : ℂ) : ℂ :=
+  I * (conj a * d - b * conj c) / (2 * (conj a * c).im)
+
+/-- **Completing the square** for `w ↦ Im (conj (b + w a) (d + w c))`. If `δ = Im (conj a c)` is
+nonzero and `c₀ = imConjAffineMulCenter a b c d`, then
+`δ ‖w - c₀‖² = Im (conj (b + w a) (d + w c)) + ‖a d - b c‖² / (4 δ)`. -/
+theorem im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq {a c : ℂ} (b d w : ℂ)
+    (h : (conj a * c).im ≠ 0) :
+    (conj a * c).im * ‖w - imConjAffineMulCenter a b c d‖ ^ 2 =
+      (conj (b + w * a) * (d + w * c)).im + ‖a * d - b * c‖ ^ 2 / (4 * (conj a * c).im) := by
+  set δ := (conj a * c).im with hδ
+  have hn : 2 * (δ : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr h)
+  have hscale : 2 * (δ : ℂ) * (w - imConjAffineMulCenter a b c d) =
+      2 * δ * w - I * (conj a * d - b * conj c) := by
+    rw [imConjAffineMulCenter, ← hδ, mul_sub, ← mul_div_assoc, mul_div_cancel_left₀ _ hn]
+  have hpol : ‖2 * (δ : ℂ) * w - I * (conj a * d - b * conj c)‖ ^ 2 =
+      4 * δ * (conj (b + w * a) * (d + w * c)).im + ‖a * d - b * c‖ ^ 2 := by
+    simp only [hδ, ← normSq_eq_norm_sq, normSq_apply, add_re, add_im, sub_re, sub_im,
+      mul_re, mul_im, I_re, I_im, conj_re, conj_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat,
+      zero_mul, mul_zero, zero_add, add_zero, zero_sub, sub_zero, one_mul]
+    ring
+  have h2 : ‖2 * (δ : ℂ)‖ ^ 2 = 4 * δ ^ 2 := by
+    rw [norm_mul, norm_ofNat, norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+    norm_num
+  rw [← hscale, norm_mul, mul_pow, h2] at hpol
+  field_simp
+  linear_combination hpol
 
 open ComplexConjugate
 
@@ -414,7 +449,12 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
   simp only [div_im, mul_im, conj_re, conj_im, mul_neg]
   ring
 
-/-- The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
+/-- For `δ = Im (conj a c) ≠ 0`, completing the square writes `Im (conj (b + w a) (d + w c))` as
+`δ ‖w - c₀‖² - ‖a d - b c‖² / (4 δ)` with an explicit centre `c₀`
+(`Complex.imConjAffineMulCenter`, `Complex.im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq`),
+so for `δ > 0` the set where this imaginary part is nonpositive is a closed disc.
+
+The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
 @[simp]
 theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = Real.cos (j * θ) := by
   rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_re]
