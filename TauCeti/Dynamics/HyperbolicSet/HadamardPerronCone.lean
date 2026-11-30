@@ -32,6 +32,15 @@ open Set
 
 namespace TauCeti
 
+/-- If a nonnegative quantity is at most `δ * (x + y)` with `x` and `y` nonnegative, then
+either `δ` is nonnegative or `x` and `y` both vanish. -/
+private theorem nonneg_or_eq_zero_of_le_mul_add {c δ x y : ℝ} (hc : 0 ≤ c) (hx : 0 ≤ x)
+    (hy : 0 ≤ y) (h : c ≤ δ * (x + y)) : 0 ≤ δ ∨ x = 0 ∧ y = 0 := by
+  rcases le_or_gt 0 δ with hδ | hδ
+  · exact Or.inl hδ
+  · have h0 : x + y ≤ 0 := nonpos_of_mul_nonneg_right (hc.trans h) hδ
+    exact Or.inr ⟨by linarith, by linarith⟩
+
 /-- Let `a` and `b` be vectors with `μ * ‖u‖ ≤ ‖a‖` and `‖b‖ ≤ λ * ‖v‖`, typically the images of
 `u` and `v` under the linear parts, and let `e` and `d` be increments bounded by
 `δ * (‖u‖ + ‖v‖)`. Under the Hadamard–Perron smallness inequality, if `(u, v)` lies in the
@@ -46,13 +55,10 @@ theorem hadamardPerron_cone_step {U S : Type*} [SeminormedAddCommGroup U]
     ‖b + d‖ ≤ γ * ‖a + e‖ ∧
       (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖a + e‖ := by
   have hinc : δ * (‖u‖ + ‖v‖) ≤ (1 + γ) * δ * ‖u‖ := by
-    rcases le_or_gt 0 δ with hδ | hδ
+    rcases nonneg_or_eq_zero_of_le_mul_add (norm_nonneg e) (norm_nonneg u) (norm_nonneg v) he
+      with hδ | ⟨hu0, hv0⟩
     · nlinarith [mul_le_mul_of_nonneg_left hcone hδ]
-    · -- A negative `δ` forces `u` and `v` to have norm zero.
-      have h0 : ‖u‖ + ‖v‖ ≤ 0 := nonpos_of_mul_nonneg_right ((norm_nonneg e).trans he) hδ
-      have hu0 : ‖u‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
-      have hv0 : ‖v‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
-      simp [hu0, hv0]
+    · simp [hu0, hv0]
   have hu : (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖a + e‖ := by
     nlinarith [he.trans hinc, norm_le_add_norm_add a e]
   have hcoef : lam * γ + (1 + γ) * δ ≤ γ * (μ - (1 + γ) * δ) := by
@@ -80,13 +86,10 @@ theorem hadamardPerron_stable_increment_le {U S : Type*} [SeminormedAddCommGroup
     ‖b + d‖ ≤ (lam + (1 + γ⁻¹) * δ) * ‖v‖ := by
   have hu : ‖u‖ ≤ γ⁻¹ * ‖v‖ := (le_inv_mul_iff₀ hγ).2 hcone
   have hinc : δ * (‖u‖ + ‖v‖) ≤ δ * (γ⁻¹ * ‖v‖ + ‖v‖) := by
-    rcases le_or_gt 0 δ with hδ | hδ
+    rcases nonneg_or_eq_zero_of_le_mul_add (norm_nonneg d) (norm_nonneg u) (norm_nonneg v) hd
+      with hδ | ⟨hu0, hv0⟩
     · exact mul_le_mul_of_nonneg_left (add_le_add hu le_rfl) hδ
-    · -- A negative `δ` forces `u` and `v` to have norm zero.
-      have h0 : ‖u‖ + ‖v‖ ≤ 0 := nonpos_of_mul_nonneg_right ((norm_nonneg d).trans hd) hδ
-      have hu0 : ‖u‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
-      have hv0 : ‖v‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
-      simp [hu0, hv0]
+    · simp [hu0, hv0]
   calc
     _ ≤ ‖b‖ + ‖d‖ := norm_add_le _ _
     _ ≤ lam * ‖v‖ + δ * (γ⁻¹ * ‖v‖ + ‖v‖) := add_le_add hb (hd.trans hinc)
