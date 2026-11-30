@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.Cardinal.Regular
+public import Mathlib.SetTheory.Cardinal.HasCardinalLT
 
 /-!
 # Ranks into the countable ordinals
@@ -70,6 +70,17 @@ theorem Set.Countable.exists_lt_omega_one_forall_lt {s : Set X} (hs : s.Countabl
     (Ordinal.le_iSup (fun x : s ↦ Order.succ (r x)) ⟨x, hx⟩)
 
 namespace TauCeti
+
+/-- Having cardinality less than `ℵ₁` is equivalent to countability. -/
+@[simp]
+theorem hasCardinalLT_aleph_one_iff (Y : Type u) :
+    HasCardinalLT Y (ℵ₁ : Cardinal.{w}) ↔ Countable Y := by
+  rw [HasCardinalLT, Cardinal.lift_aleph, Ordinal.lift_one, Cardinal.lt_aleph_one_iff,
+    Cardinal.lift_le_aleph0, Cardinal.mk_le_aleph0_iff]
+
+/-- The regularity of `ℵ₁` as a `Fact`, for use as a local instance. -/
+theorem fact_isRegular_aleph_one : Fact (ℵ₁ : Cardinal.{w}).IsRegular :=
+  ⟨Cardinal.isRegular_aleph_one⟩
 
 /-- **Bounding a set by a rank below `ω₁`.** If `r` takes values below `ω₁` and every fibre of
 `r` over a countable ordinal has at most `c` elements, then `X` has at most `ℵ₁ * c` elements. -/

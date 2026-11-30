@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Presentable.Finite
-public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
+public import Mathlib.CategoryTheory.Generator.StrongGenerator
+public import Mathlib.CategoryTheory.Presentable.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Presented
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.Basic.Countable.Small
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
@@ -22,9 +23,9 @@ import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 /-!
 # Presentability of modules over a preadditive category
 
-Representable modules are finitely presentable and form a strong generator. For an essentially
-small source category and a regular cardinal `κ`, a module is `κ`-presentable precisely when
-it is a cokernel of a morphism between two coproducts of fewer than `κ` representables.
+Representable modules are `κ`-presentable for every regular cardinal `κ` and form a strong
+generator. For an essentially small source category, a module is `κ`-presentable precisely when
+it is a cokernel of a morphism between coproducts of fewer than `κ` representables.
 In particular `ℵ₁`-presentability amounts to having countably many generators and relations.
 
 The presentability arguments use Adámek and Rosický, *Locally Presentable and Accessible
@@ -35,7 +36,7 @@ finitary varieties.
 
 public section
 
-universe v u
+universe w w' v u
 
 open CategoryTheory Limits Opposite
 open scoped Cardinal
@@ -44,17 +45,17 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-attribute [local instance] Cardinal.fact_isRegular_aleph0
-
-/-- Every representable module is categorically finitely presentable. -/
-instance (X : C) : IsFinitelyPresentable.{v} ((yoneda C).obj X) := by
-  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
+/-- Every representable module is `κ`-presentable for every regular cardinal `κ` in the
+hom universe of the source category. -/
+theorem isCardinalPresentable_yoneda_obj (X : C) (κ : Cardinal.{v}) [Fact κ.IsRegular] :
+    IsCardinalPresentable ((yoneda C).obj X) κ := by
   let e : coyoneda.obj (op ((yoneda C).obj X)) ≅ forgetEval X ⋙ uliftFunctor.{u, v} :=
     NatIso.ofComponents (fun _ ↦ Equiv.toIso (yonedaHomEquiv.toEquiv.trans Equiv.ulift.symm))
       fun f ↦ by
         ext g
         exact congrArg ULift.up (yonedaHomEquiv_comp g f)
   exact ⟨fun J _ _ ↦ by
+    have := isFiltered_of_isCardinalFiltered J κ
     have : PreservesColimitsOfShape J (forgetEval X ⋙ uliftFunctor.{u, v}) :=
       comp_preservesColimitsOfShape _ _
     exact preservesColimitsOfShape_of_natIso e.symm⟩
@@ -88,42 +89,52 @@ private theorem smallModelYoneda_isStrongGenerator [EssentiallySmall.{v} C] :
     obtain ⟨y, hy⟩ := hi _ (hP X) (a.inv ≫ x)
     exact ⟨a.hom ≫ y, by simp [hy]⟩
 
-/-- For an essentially small preadditive category, the category of modules is locally finitely
-presentable. -/
-instance [EssentiallySmall.{v} C] : IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) := by
-  have : HasColimitsOfSize.{v, v} (ModCat.{v} C) := ⟨fun _ _ ↦ inferInstance⟩
-  refine (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator
-    (ModCat.{v} C) (ℵ₀ : Cardinal.{v})).mpr
-    ⟨ObjectProperty.ofObj ((equivSmallModel.{v} C).inverse ⋙ yoneda C).obj,
-      inferInstance, smallModelYoneda_isStrongGenerator, ?_⟩
-  rintro _ ⟨X⟩
-  exact inferInstanceAs (IsFinitelyPresentable.{v} ((yoneda C).obj
-    ((equivSmallModel.{v} C).inverse.obj X)))
+/-- The modules isomorphic to a coproduct of representables indexed by a type satisfying `P`. -/
+def yonedaCoproducts (C : Type u) [Category.{v} C] [Preadditive C] [UnivLE.{w, v}]
+    (P : Type w → Prop) : ObjectProperty (ModCat.{v} C) :=
+  fun F ↦ ∃ (I : Type w) (_ : P I) (X : I → C),
+    Nonempty ((∐ fun i ↦ (yoneda C).obj (X i)) ≅ F)
 
-private def hasSmallPresentation (C : Type u) [Category.{v} C] [Preadditive C]
-    (κ : Cardinal.{v}) : ObjectProperty (ModCat.{v} C) :=
-  fun F ↦ ∃ (I J : Type v) (_ : HasCardinalLT I κ) (_ : HasCardinalLT J κ)
-    (X : I → C) (Y : J → C)
-    (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
-    Nonempty (cokernel d ≅ F)
+/-- A module satisfies `yonedaCoproducts C P` exactly when it has a representable coproduct
+decomposition with an index type satisfying `P`. -/
+theorem yonedaCoproducts_iff [UnivLE.{w, v}] {P : Type w → Prop} {F : ModCat.{v} C} :
+    yonedaCoproducts C P F ↔ ∃ (I : Type w) (_ : P I) (X : I → C),
+      Nonempty ((∐ fun i ↦ (yoneda C).obj (X i)) ≅ F) := (Iff.rfl)
 
-private instance (κ : Cardinal.{v}) : (hasSmallPresentation C κ).IsClosedUnderIsomorphisms where
-  of_iso e := by
-    rintro ⟨I, J, hI, hJ, X, Y, d, ⟨p⟩⟩
-    exact ⟨I, J, hI, hJ, X, Y, d, ⟨p ≪≫ e⟩⟩
+private theorem yonedaCoproducts_reindex [UnivLE.{w, v}] [UnivLE.{w', v}]
+    {I : Type w} {J : Type w'} {P : Type w' → Prop} {F : ModCat.{v} C}
+    (X : I → C) (a : (∐ fun i ↦ (yoneda C).obj (X i)) ≅ F) (e : J ≃ I) (hJ : P J) :
+    yonedaCoproducts C P F :=
+  yonedaCoproducts_iff.{w', v, u}.2
+    ⟨J, hJ, X ∘ e, ⟨Sigma.reindex e (fun i ↦ (yoneda C).obj (X i)) ≪≫ a⟩⟩
 
-private theorem hasSmallPresentation_yoneda (κ : Cardinal.{v}) (hκ : ℵ₀ ≤ κ) (X : C) :
-    hasSmallPresentation C κ ((yoneda C).obj X) := by
+private theorem exists_yoneda_cokernel {κ : Cardinal.{v}} {F : ModCat.{v} C}
+    (hF : (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented F) :
+    ∃ (I J : Type v) (_ : HasCardinalLT I κ) (_ : HasCardinalLT J κ)
+      (X : I → C) (Y : J → C)
+      (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
+      Nonempty (cokernel d ≅ F) := by
+  obtain ⟨d, c, hc, hU, hV⟩ := hF
+  obtain ⟨I, hI, X, ⟨a⟩⟩ := yonedaCoproducts_iff.{v, v, u}.1 hU
+  obtain ⟨J, hJ, Y, ⟨b⟩⟩ := yonedaCoproducts_iff.{v, v, u}.1 hV
+  exact ⟨I, J, hI, hJ, X, Y, a.hom ≫ d ≫ b.inv, ⟨cokernel.mapIso _ d a b (by simp) ≪≫
+    IsColimit.coconePointUniqueUpToIso (colimit.isColimit (parallelPair d 0)) hc⟩⟩
+
+private theorem presented_yoneda (κ : Cardinal.{v}) (hκ : ℵ₀ ≤ κ) (X : C) :
+    (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented ((yoneda C).obj X) := by
   let Y := fun _ : PUnit.{v + 1} ↦ (yoneda C).obj X
-  exact ⟨PUnit, PUnit, hasCardinalLT_of_finite _ _ hκ, hasCardinalLT_of_finite _ _ hκ,
-    fun _ ↦ X, fun _ ↦ X, 0, ⟨cokernelZeroIsoTarget ≪≫
-      coproductUniqueIso Y⟩⟩
+  let P := yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)
+  have hY : P (∐ Y) := yonedaCoproducts_iff.{v, v, u}.2
+    ⟨PUnit, hasCardinalLT_of_finite _ _ hκ, fun _ ↦ X, ⟨Iso.refl _⟩⟩
+  let d : (∐ Y) ⟶ (∐ Y) := 0
+  exact P.presented.prop_of_iso (cokernelZeroIsoTarget ≪≫ coproductUniqueIso Y)
+    (.of_isColimit d _ (colimit.isColimit (parallelPair d 0)) ⟨hY, hY⟩)
 
-private theorem hasSmallPresentation_coproduct {κ : Cardinal.{v}} [Fact κ.IsRegular]
+private theorem presented_coproduct {κ : Cardinal.{v}} [Fact κ.IsRegular]
     {I : Type v} (hI : HasCardinalLT I κ) (F : I → ModCat.{v} C)
-    (hF : ∀ i, hasSmallPresentation C κ (F i)) :
-    hasSmallPresentation C κ (∐ F) := by
-  choose R G hR hG X Y d hp using hF
+    (hF : ∀ i, (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (F i)) :
+    (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (∐ F) := by
+  choose R G hR hG X Y d hp using fun i ↦ exists_yoneda_cokernel (hF i)
   let e i := (hp i).some
   let A i r := (yoneda C).obj (X i r)
   let B i g := (yoneda C).obj (Y i g)
@@ -139,15 +150,21 @@ private theorem hasSmallPresentation_coproduct {κ : Cardinal.{v}} [Fact κ.IsRe
     (fun i ↦ by simp)
   let e' : cokernel f ≅ ∐ fun i ↦ cokernel (d i) :=
     IsColimit.coconePointUniqueUpToIso s (coproductIsCoproduct _)
-  exact ⟨_, _, hasCardinalLT_sigma _ _ hI hR, hasCardinalLT_sigma _ _ hI hG,
-    fun p ↦ X p.1 p.2, fun p ↦ Y p.1 p.2, a.inv ≫ f ≫ b.hom,
-    ⟨(cokernel.mapIso _ _ a.symm b.symm (by simp)) ≪≫ e' ≪≫ Sigma.mapIso e⟩⟩
+  let P := yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)
+  exact P.presented.prop_of_iso (e' ≪≫ Sigma.mapIso e)
+    (.of_isColimit f _ (colimit.isColimit (parallelPair f 0))
+      ⟨yonedaCoproducts_iff.{v, v, u}.2
+        ⟨_, hasCardinalLT_sigma _ _ hI hR, fun p ↦ X p.1 p.2, ⟨a.symm⟩⟩,
+       yonedaCoproducts_iff.{v, v, u}.2
+        ⟨_, hasCardinalLT_sigma _ _ hI hG, fun p ↦ Y p.1 p.2, ⟨b.symm⟩⟩⟩)
 
-private theorem hasSmallPresentation_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
-    {F G : ModCat.{v} C} (f : F ⟶ G) (hF : hasSmallPresentation C κ F)
-    (hG : hasSmallPresentation C κ G) : hasSmallPresentation C κ (cokernel f) := by
-  obtain ⟨I, J, _, hJ, X, Y, d, ⟨e⟩⟩ := hF
-  obtain ⟨R, S, hR, hS, Z, W, b, ⟨e'⟩⟩ := hG
+private theorem presented_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
+    {F G : ModCat.{v} C} (f : F ⟶ G)
+    (hF : (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented F)
+    (hG : (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented G) :
+    (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (cokernel f) := by
+  obtain ⟨I, J, _, hJ, X, Y, d, ⟨e⟩⟩ := exists_yoneda_cokernel hF
+  obtain ⟨R, S, hR, hS, Z, W, b, ⟨e'⟩⟩ := exists_yoneda_cokernel hG
   let V := Sum.elim Z Y
   let B := fun i ↦ (yoneda C).obj (V i)
   have : Projective (∐ fun j ↦ (yoneda C).obj (Y j)) :=
@@ -188,12 +205,15 @@ private theorem hasSmallPresentation_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ 
     have hm : q ≫ m = t := by simp [q, m]
     have hf : f ≫ m = 0 := (cancel_epi p).mp (by simp [← reassoc_of% hl, hm, hl'])
     exact ⟨cokernel.desc f m hf, by simp [s, hm]⟩
-  exact ⟨_, S, (hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hR, hJ⟩, hS, V, W, r,
-    ⟨IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel _) hcr⟩⟩
+  exact .of_isColimit r _ hcr
+    ⟨yonedaCoproducts_iff.{v, v, u}.2
+      ⟨_, (hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hR, hJ⟩, V, ⟨Iso.refl _⟩⟩,
+     yonedaCoproducts_iff.{v, v, u}.2 ⟨S, hS, W, ⟨Iso.refl _⟩⟩⟩
 
-private theorem hasSmallPresentation_colimits {κ : Cardinal.{v}} [Fact κ.IsRegular]
+private theorem presented_colimits {κ : Cardinal.{v}} [Fact κ.IsRegular]
     (J : Type v) [SmallCategory J] (hJ : HasCardinalLT (Arrow J) κ) :
-    (hasSmallPresentation C κ).IsClosedUnderColimitsOfShape J where
+    ObjectProperty.IsClosedUnderColimitsOfShape
+      (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented J where
   colimitsOfShape_le := by
     rintro F ⟨p⟩
     let D := p.diag
@@ -206,13 +226,13 @@ private theorem hasSmallPresentation_colimits {κ : Cardinal.{v}} [Fact κ.IsReg
     let t : (∐ fun i : I ↦ D.obj i.1.1) ⟶ ∐ D.obj :=
       Sigma.desc fun i ↦ Sigma.ι D.obj i.1.1
     let c := colimitCoconeOfCoequalizerAndCoproduct D
-    have h := hasSmallPresentation_cokernel (C := C) (Cardinal.IsRegular.aleph0_le Fact.out)
-      (s - t) (hasSmallPresentation_coproduct hI _ fun i ↦ p.prop_diag_obj i.1.1)
-      (hasSmallPresentation_coproduct hJ' _ p.prop_diag_obj)
+    have h := presented_cokernel (C := C) (Cardinal.IsRegular.aleph0_le Fact.out)
+      (s - t) (presented_coproduct hI _ fun i ↦ p.prop_diag_obj i.1.1)
+      (presented_coproduct hJ' _ p.prop_diag_obj)
     let e : cokernel (s - t) ≅ coequalizer s t :=
       IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel _)
         (Preadditive.isColimitCokernelCoforkOfCofork (coequalizerIsCoequalizer s t))
-    exact (hasSmallPresentation C κ).prop_of_iso
+    exact (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented.prop_of_iso
       (e ≪≫ IsColimit.coconePointUniqueUpToIso c.isColimit p.isColimit) h
 
 private theorem isCardinalPresentable_coproduct_yoneda {κ : Cardinal.{v}} [Fact κ.IsRegular]
@@ -220,33 +240,32 @@ private theorem isCardinalPresentable_coproduct_yoneda {κ : Cardinal.{v}} [Fact
     IsCardinalPresentable (∐ fun i ↦ (yoneda C).obj (X i)) κ := by
   let A i := (yoneda C).obj (X i)
   have (i : Discrete I) : IsCardinalPresentable ((Discrete.functor A).obj i) κ :=
-    isCardinalPresentable_of_le (A i.as) (Cardinal.IsRegular.aleph0_le Fact.out)
+    isCardinalPresentable_yoneda_obj (X i.as) κ
   exact isCardinalPresentable_of_isColimit' _ (coproductIsCoproduct _) κ
     ((hasCardinalLT_arrow_discrete_iff κ).2 hI)
 
 /-- Over an essentially small preadditive category, `κ`-presentable modules are the cokernels
 of maps between coproducts of fewer than `κ` representables, for every regular cardinal `κ`. -/
-theorem isCardinalPresentable_iff_exists_yoneda_presentation [EssentiallySmall.{v} C]
+theorem isCardinalPresentable_iff_yonedaCoproducts_presented [EssentiallySmall.{v} C]
     (κ : Cardinal.{v}) [Fact κ.IsRegular] (F : ModCat.{v} C) :
     IsCardinalPresentable F κ ↔
-      ∃ (I J : Type v) (_ : HasCardinalLT I κ) (_ : HasCardinalLT J κ)
-        (X : I → C) (Y : J → C)
-        (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
-        Nonempty (cokernel d ≅ F) := by
+      (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented F := by
   let e := equivSmallModel.{v} C
   let P := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
+  have : HasColimitsOfSize.{v, v} (ModCat.{v} C) := ⟨fun _ _ ↦ inferInstance⟩
   have hκ := Cardinal.IsRegular.aleph0_le (Fact.out : κ.IsRegular)
   have hP : P ≤ isCardinalPresentable (ModCat.{v} C) κ := by
     rintro _ ⟨X⟩
-    exact isCardinalPresentable_of_le ((yoneda C).obj (e.inverse.obj X)) hκ
+    exact isCardinalPresentable_yoneda_obj (e.inverse.obj X) κ
   constructor
   · intro h
     have h' : isCardinalPresentable (ModCat.{v} C) κ F := h
     rw [IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable
       (smallModelYoneda_isStrongGenerator (C := C)) hP] at h'
-    exact P.colimitsCardinalClosure_le κ hasSmallPresentation_colimits
-      (by rintro _ ⟨X⟩; exact hasSmallPresentation_yoneda κ hκ (e.inverse.obj X)) F h'
-  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e'⟩⟩
+    exact P.colimitsCardinalClosure_le κ presented_colimits
+      (by rintro _ ⟨X⟩; exact presented_yoneda κ hκ (e.inverse.obj X)) F h'
+  · intro h
+    obtain ⟨I, J, hI, hJ, X, Y, d, ⟨e'⟩⟩ := exists_yoneda_cokernel h
     have (j : WalkingParallelPair) : IsCardinalPresentable ((parallelPair d 0).obj j) κ := by
       cases j
       · exact isCardinalPresentable_coproduct_yoneda hI X
@@ -256,82 +275,28 @@ theorem isCardinalPresentable_iff_exists_yoneda_presentation [EssentiallySmall.{
         (hasCardinalLT_of_finite (Arrow WalkingParallelPair) κ hκ)
     exact isCardinalPresentable_of_iso e' κ
 
-/-- For a module over an essentially small preadditive category, finite presentability is
-equivalent to finite presentation of its underlying functor. -/
-theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{v} C]
-    (F : ModCat.{v} C) : IsFinitelyPresentable.{v} F ↔ IsFinitelyPresentedFunctor F.obj := by
-  refine (isCardinalPresentable_iff_exists_yoneda_presentation (ℵ₀ : Cardinal.{v}) F).trans ?_
-  rw [isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation]
-  constructor
-  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    have : Finite I := (hasCardinalLT_aleph0_iff I).1 hI
-    have : Finite J := (hasCardinalLT_aleph0_iff J).1 hJ
-    refine ⟨_, _, isFiniteFree_coproduct_yoneda X, isFiniteFree_coproduct_yoneda Y,
-      d, cokernel.π d ≫ e.hom, by simp, ⟨?_⟩⟩
-    exact IsCokernel.cokernelIso d _ (cokernelIsCokernel d) e rfl
-  · rintro ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩
-    obtain ⟨n, X, ⟨a⟩⟩ := isFiniteFree_def.1 hU
-    obtain ⟨m, Y, ⟨b⟩⟩ := isFiniteFree_def.1 hV
-    let i : ULift.{v} (Fin n) ≃ Fin n := Equiv.ulift
-    let j : ULift.{v} (Fin m) ≃ Fin m := Equiv.ulift
-    let a' := Sigma.reindex i (fun k ↦ (yoneda C).obj (X k)) ≪≫ a.symm
-    let b' := Sigma.reindex j (fun k ↦ (yoneda C).obj (Y k)) ≪≫ b.symm
-    exact ⟨_, _, (hasCardinalLT_aleph0_iff _).2 inferInstance,
-      (hasCardinalLT_aleph0_iff _).2 inferInstance, X ∘ i, Y ∘ j, a'.hom ≫ d ≫ b'.inv,
-      ⟨cokernel.mapIso _ d a' b' (by simp) ≪≫
-        IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel d) hc⟩⟩
-
-/-- Cokernel presentations by finitely generated projectives, finite presentations of the
-underlying functor, and categorical finite presentability are equivalent. -/
-theorem isFinitelyPresentedFunctor_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
-    List.TFAE [(proj C).presented F, IsFinitelyPresentedFunctor F.obj,
-      IsFinitelyPresentable.{v} F] := by
-  tfae_have 1 → 2 := by
-    rintro ⟨d, c, hc, hP, hQ⟩
-    let ι := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-    have := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).preservesCokernels_ι d
-    exact IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork (c.mapIsColimit hc ι)
-      (proj_iff.1 hP).2 (proj_iff_projective_and_isFinitelyPresentedFunctor.1 hQ).2
-  tfae_have 2 → 1 := by
-    intro hF
-    obtain ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩ :=
-      isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.1 hF
-    exact .of_isColimit d _ hc
-      ⟨proj_iff_projective_and_isFinitelyPresentedFunctor.2
-        ⟨projective_of_isFiniteFree hU, isFinitelyPresentedFunctor_of_isFiniteFree hU⟩,
-       proj_iff_projective_and_isFinitelyPresentedFunctor.2
-        ⟨projective_of_isFiniteFree hV, isFinitelyPresentedFunctor_of_isFiniteFree hV⟩⟩
-  tfae_have 2 ↔ 3 := (isFinitelyPresentable_iff_isFinitelyPresentedFunctor F).symm
-  tfae_finish
-
-local instance : Fact (ℵ₁ : Cardinal.{v}).IsRegular := ⟨Cardinal.isRegular_aleph_one⟩
+attribute [local instance] fact_isRegular_aleph_one
 
 /-- An `ℵ₁`-presentable module is precisely a cokernel of a map between countable coproducts of
 representable modules. -/
 theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
     IsCardinalPresentable F (ℵ₁ : Cardinal.{v}) ↔
-      ∃ (I J : Type) (_ : Countable I) (_ : Countable J) (X : I → C) (Y : J → C)
-        (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
-        Nonempty (cokernel d ≅ F) := by
-  have hcount (I : Type v) : HasCardinalLT I (ℵ₁ : Cardinal.{v}) ↔ Countable I := by
-    rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.lt_aleph_one_iff, Cardinal.mk_le_aleph0_iff]
-  rw [isCardinalPresentable_iff_exists_yoneda_presentation]
+      (yonedaCoproducts C (Countable : Type → Prop)).presented F := by
+  rw [isCardinalPresentable_iff_yonedaCoproducts_presented]
+  suffices yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I (ℵ₁ : Cardinal.{v})) =
+      yonedaCoproducts C (Countable : Type → Prop) by rw [this]
+  funext M
+  rw [eq_iff_iff]
   constructor
-  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    have : Countable I := (hcount I).1 hI
-    have : Countable J := (hcount J).1 hJ
-    let i := (equivShrink.{0} I).symm
-    let j := (equivShrink.{0} J).symm
-    let a := Sigma.reindex i (fun k ↦ (yoneda C).obj (X k))
-    let b := Sigma.reindex j (fun k ↦ (yoneda C).obj (Y k))
-    exact ⟨_, _, i.injective.countable, j.injective.countable, X ∘ i, Y ∘ j, a.hom ≫ d ≫ b.inv,
-      ⟨cokernel.mapIso _ d a b (by simp) ≪≫ e⟩⟩
-  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    let i : ULift.{v} I ≃ I := Equiv.ulift
-    let j : ULift.{v} J ≃ J := Equiv.ulift
-    let a := Sigma.reindex i (fun k ↦ (yoneda C).obj (X k))
-    let b := Sigma.reindex j (fun k ↦ (yoneda C).obj (Y k))
-    exact ⟨_, _, (hcount _).2 inferInstance, (hcount _).2 inferInstance,
-      X ∘ i, Y ∘ j, a.hom ≫ d ≫ b.inv, ⟨cokernel.mapIso _ d a b (by simp) ≪≫ e⟩⟩
+  · intro h
+    obtain ⟨I, hI, X, ⟨a⟩⟩ := yonedaCoproducts_iff.{v, v, u}.1 h
+    have := (hasCardinalLT_aleph_one_iff I).1 hI
+    let e := (equivShrink.{0} I).symm
+    exact yonedaCoproducts_reindex.{v, 0, v, u} X a e e.injective.countable
+  · intro h
+    obtain ⟨I, hI, X, ⟨a⟩⟩ := yonedaCoproducts_iff.{0, v, u}.1 h
+    have := hI
+    exact yonedaCoproducts_reindex.{0, v, v, u} X a (Equiv.ulift : ULift.{v} I ≃ I)
+      ((hasCardinalLT_aleph_one_iff _).2 inferInstance)
 
 end TauCeti.ModCat
