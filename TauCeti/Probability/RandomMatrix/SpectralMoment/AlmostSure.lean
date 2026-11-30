@@ -88,9 +88,8 @@ theorem ae_tendsto_second_spectralMoment_sub_mean {V : ℝ}
     simp_rw [integral_sq_spectralMeasure_wignerMatrix_weighted]
     exact memLp_finsetSum Finset.univ fun i _ ↦ (hmem n i).const_mul _
   have hs : Summable fun n : ℕ ↦ 8 * V / (n + 1 : ℝ) ^ 2 := by
-    simpa only [Nat.cast_add, Nat.cast_one, div_eq_mul_inv] using
-      ((summable_nat_add_iff 1).2
-        ((Real.summable_nat_pow_inv (p := 2)).2 (by decide : 1 < 2))).mul_left (8 * V)
+    simpa only [Real.rpow_two, sq_abs, mul_one_div] using
+      ((Real.summable_one_div_nat_add_rpow 1 2).2 (by norm_num)).mul_left (8 * V)
   have hvar' : Summable fun n ↦ Var[fun ω ↦ ∫ x, x ^ 2
       ∂((wignerMatrix ξ η (n + 1) ω).spectralMeasure
         (wignerMatrix_isHermitian ξ η ω (n + 1)) : Measure ℝ); P] :=
@@ -185,10 +184,9 @@ theorem ae_tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_of_seq
       (fun ij hij ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hξp n ij hij)
       (fun i hi ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hηp n i hi)
   have hs : Summable fun n : ℕ ↦ 2 * (k : ℝ) ^ (2 * k) * B / (n + 1 : ℝ) ^ 2 := by
-    simpa only [Nat.cast_add, Nat.cast_one, div_eq_mul_inv] using
-      ((summable_nat_add_iff 1).2
-        ((Real.summable_nat_pow_inv (p := 2)).2 (by decide : 1 < 2))).mul_left
-          (2 * (k : ℝ) ^ (2 * k) * B)
+    simpa only [Real.rpow_two, sq_abs, mul_one_div] using
+      ((Real.summable_one_div_nat_add_rpow 1 2).2 (by norm_num)).mul_left
+        (2 * (k : ℝ) ^ (2 * k) * B)
   have hvar : Summable fun n ↦ Var[fun ω ↦ ∫ x, x ^ k
       ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
         (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ); P] :=

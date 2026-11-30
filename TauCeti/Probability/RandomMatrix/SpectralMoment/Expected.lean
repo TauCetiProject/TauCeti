@@ -302,11 +302,12 @@ end FixedSpace
 
 section Convergence
 
-/-- **Expected spectral moment convergence for triangular Wigner arrays.** For independent entries
-in the `(n + 1) × (n + 1)` corner on possibly varying probability spaces `(Ω n, P n)` whose `k`th
-absolute moments are uniformly bounded by `B` and whose strictly upper entries are centered (with
-common second absolute moment `s` when `k` is positive and even), the expected `k`th empirical
-spectral moment of `H_{n+1}` converges to the `k`th moment of `semicircleReal 0 s` (for every
+/-- **Expected spectral moment convergence for triangular Wigner arrays.** On possibly varying
+probability spaces `(Ω n, P n)`, when the diagonal and strictly upper-triangular entries in the
+`(n + 1) × (n + 1)` corner are independent, lie in `L^k`, and have `k`-th absolute moments
+uniformly bounded by `B`, and the strictly upper-triangular entries are centered (with common
+second absolute moment `s` when `k` is positive and even), the expected `k`-th empirical spectral
+moment of `H_{n+1}` converges to the `k`-th moment of `semicircleReal 0 s` (for every
 `k : ℕ`). -/
 theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : (n : ℕ) → Measure (Ω n)}
@@ -353,9 +354,14 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
       (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)
 
 /-- **Expected spectral moment convergence for triangular Wigner arrays under `L^(2k)` bounds.**
-Specializes `tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'` from `k`-th to `2k`-th
-entry moment bounds via Cauchy--Schwarz (`MeasureTheory.MemLp.integral_norm_pow_le_sqrt`), for use
-with the variance-based in-probability and almost-sure convergence theorems. -/
+On possibly varying probability spaces `(Ω n, P n)`, when the diagonal and strictly
+upper-triangular entries in the `(n + 1) × (n + 1)` corner are jointly independent, lie in
+`L^(2k)` with `2k`-th absolute moments uniformly bounded by `B`, and the strictly upper-triangular
+entries are centered (with common second absolute moment `s` when `k` is positive and even), the
+expected `k`-th empirical spectral moment of `H_{n+1}` converges to the `k`-th moment of
+`semicircleReal 0 s` (derived from
+`tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'` via Cauchy--Schwarz for use with the
+variance-based in-probability and almost-sure convergence theorems). -/
 theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_mul'
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : (n : ℕ) → Measure (Ω n)}
     {ξ : (n : ℕ) → StrictUpper → Ω n → ℂ} {η : (n : ℕ) → ℕ → Ω n → ℝ}
@@ -376,18 +382,23 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_
       atTop (𝓝 (∫ x, x ^ k ∂semicircleReal 0 s)) := by
   have (n : ℕ) : IsProbabilityMeasure (P n) := (hindep n).isProbabilityMeasure
   have hle : (k : ℝ≥0∞) ≤ (2 * k : ℕ) := by exact_mod_cast Nat.le_mul_of_pos_left k two_pos
+  have hsqrt {E : Type} [NormedAddCommGroup E] {n : ℕ} {f : Ω n → E}
+      (hf : MemLp f (2 * k : ℕ) (P n)) (hB : ∫ ω, ‖f ω‖ ^ (2 * k) ∂P n ≤ B) :
+      ∫ ω, ‖f ω‖ ^ k ∂P n ≤ √B :=
+    (hf.integrable_norm_pow'.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul
+      prob_le_one).trans (Real.sqrt_le_sqrt hB)
   exact tendsto_integral_integral_pow_spectralMeasure_wignerMatrix' (k := k) (B := √B)
     (s := s) hindep hξzero
     (fun n ij hij ↦ (hξp n ij hij).mono_exponent hle)
     (fun n i hi ↦ (hηp n i hi).mono_exponent hle)
-    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij) prob_le_one)
-    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi) prob_le_one) hξsq
+    (fun n ij hij ↦ hsqrt (hξp n ij hij) (hξ n ij hij))
+    (fun n i hi ↦ hsqrt (hηp n i hi) (hη n i hi)) hξsq
 
 /-- **Expected spectral moment convergence for Wigner matrices.** On a single infinite entry array
-with independent coordinates, centered off-diagonal entries (with common second absolute moment `s`
-when `k` is positive and even), and uniformly bounded `k`th absolute moments, the expected `k`th
-empirical spectral moment of `H_{n+1}` converges to `∫ x ^ k ∂semicircleReal 0 s`
-(for every `k : ℕ`). -/
+with independent coordinates, diagonal and strictly upper-triangular entries lying in `L^k` with
+uniformly bounded `k`-th absolute moments, and centered off-diagonal entries (with common second
+absolute moment `s` when `k` is positive and even), the expected `k`-th empirical spectral moment
+of `H_{n+1}` converges to `∫ x ^ k ∂semicircleReal 0 s` (for every `k : ℕ`). -/
 theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {ξ : StrictUpper → Ω → ℂ} {η : ℕ → Ω → ℝ} {k : ℕ} {B : ℝ} {s : ℝ≥0}
