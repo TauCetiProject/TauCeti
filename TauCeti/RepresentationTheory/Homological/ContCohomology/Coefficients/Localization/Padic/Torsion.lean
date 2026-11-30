@@ -30,6 +30,11 @@ submodule of `Hⁿ⁺¹(G, T)` because `Hⁿ⁺¹(G, V)` is the rationalisation 
   `δ : Hⁿ(G, W) → Hⁿ⁺¹(G, T)` is the torsion submodule of `Hⁿ⁺¹(G, T)`.
 * `TauCeti.ContinuousCohomology.exists_delta_eq_iff_exists_pow_smul_eq_zero`: elementwise, a class
   in `Hⁿ⁺¹(G, T)` is in the image of `δ` exactly when a power of `p` kills it.
+* `TauCeti.ContinuousCohomology.torsion_eq_bot_iff_surjective`: `Hⁿ⁺¹(G, T)` is torsion-free
+  exactly when `Hⁿ(G, V) → Hⁿ(G, W)` is surjective; in degree `0`, when every invariant of `W`
+  lifts to an invariant of `V`.
+* `TauCeti.ContinuousCohomology.torsion_eq_bot_of_subsingleton`: in particular `Hⁿ⁺¹(G, T)` is
+  torsion-free when `Hⁿ(G, W) = 0`, for instance `H¹(G, T)` when `W^G = 0`.
 
 ## References
 
@@ -72,5 +77,27 @@ theorem exists_delta_eq_iff_exists_pow_smul_eq_zero (n : ℕ)
     (∃ y, hS.delta n y = x) ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 := by
   rw [← coeffMap_eq_zero_iff hι (n + 1)]
   exact ((hS.longExact_exact₁ n) x).symm
+
+include hS in
+/-- **Torsion-freeness of lattice cohomology.** `Hⁿ⁺¹(G, T)` is torsion-free exactly when
+`Hⁿ(G, V) → Hⁿ(G, W)` is surjective: its torsion is the image of the connecting map, whose kernel
+is the image of `Hⁿ(G, V)`. In degree `0`, `H¹(G, T)` is torsion-free exactly when every
+invariant of `W` lifts to an invariant of `V`. -/
+theorem torsion_eq_bot_iff_surjective (n : ℕ) :
+    Submodule.torsion ℤ_[p] (continuousCohomology (n + 1) S.X₁) = ⊥ ↔
+      Function.Surjective (coeffMap S.g n).hom := by
+  rw [← range_delta_eq_torsion hS hι n, LinearMap.range_eq_bot]
+  refine ⟨fun h y ↦ (hS.longExact_exact₃ n y).1 (by simp [h]), fun h ↦ ?_⟩
+  ext y
+  obtain ⟨x, rfl⟩ := h y
+  exact (hS.longExact_exact₃ n).apply_apply_eq_zero x
+
+include hS in
+/-- **Lattice cohomology is torsion-free above a vanishing degree of `W`.** If `Hⁿ(G, W) = 0`
+then `Hⁿ⁺¹(G, T)` is torsion-free; for instance `H¹(G, T)` is torsion-free when `W^G = 0`. -/
+theorem torsion_eq_bot_of_subsingleton (n : ℕ)
+    [Subsingleton (continuousCohomology n S.X₃)] :
+    Submodule.torsion ℤ_[p] (continuousCohomology (n + 1) S.X₁) = ⊥ :=
+  (torsion_eq_bot_iff_surjective hS hι n).2 fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
 
 end TauCeti.ContinuousCohomology
