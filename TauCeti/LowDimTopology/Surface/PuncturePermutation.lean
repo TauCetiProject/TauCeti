@@ -58,7 +58,9 @@ theorem index_pureOrientationPreservingMappingClasses_dvd :
   rw [pureOrientationPreservingMappingClasses_eq_ker]
   exact S.orientationPreservingPuncturePerm.index_ker_dvd_factorial
 
-/-- The pure group has finite index, as the kernel of an action on finitely many punctures. -/
+/-- The pure group has finite index, as the kernel of an action on finitely many punctures. So
+`MulAction.finite_orbit_subgroup_iff_of_finiteIndex` compares finite orbits under the pure and
+the orientation-preserving classes. -/
 instance : S.pureOrientationPreservingMappingClasses.FiniteIndex :=
   Subgroup.finiteIndex_ker _
 
