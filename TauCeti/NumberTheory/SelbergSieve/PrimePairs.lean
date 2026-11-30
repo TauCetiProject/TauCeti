@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.SelbergSieve.ResidueClasses
 import TauCeti.NumberTheory.SelbergSieve.UpperBound
 
 /-!
-# Selberg's upper bound for prime pairs
+# Selberg's upper bound for prime pairs and Brun's theorem
 
 Fix a nonzero integer `c`. Selberg's sieve bounds the number of `n ≤ x` such that `n` and `|n - c|`
 are both prime:
@@ -62,6 +62,15 @@ into `C` here; no value of `C` is claimed.
   `x` number `O(x / log² x)`.
 * `TauCeti.exists_card_filter_primesLE_prime_sub_le_mul_div_log_sq`: the primes `p ≤ N` with
   `N - p` prime number `O(𝔖(N) N / log² N)`.
+* `TauCeti.isBigO_ncard_prime_and_prime_add`: for `h ≠ 0`, the primes `p ≤ x` with `p + h`
+  prime number `O(x / log² x)`.
+* `TauCeti.summable_one_div_prime_and_prime_add`, `TauCeti.summable_one_div_add_prime_and_prime_add`
+  and `TauCeti.summable_one_div_add_one_div_add_prime_and_prime_add`: for `h ≠ 0`, the sums of
+  `1 / p`, of `1 / (p + h)` and of `1 / p + 1 / (p + h)` over the prime pairs `p, p + h` converge.
+* `TauCeti.summable_one_div_prime_and_prime_add_two`,
+  `TauCeti.summable_one_div_add_two_prime_and_prime_add_two` and
+  `TauCeti.summable_one_div_add_one_div_add_two_prime_and_prime_add_two`: **Brun's theorem**, the
+  sums of `1 / p`, of `1 / (p + 2)` and of `1 / p + 1 / (p + 2)` over the twin primes converge.
 
 ## References
 
@@ -649,6 +658,18 @@ theorem exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq :
             (by linarith)
       _ = (64 * B + 1 + Real.log x₀ ^ 2) * K * x := by ring
 
+/-- An `n ∈ (0, N]` with `n` and `|n - (-h)|` prime is a prime `n ≤ N` with `n + h` prime: the
+prime pairs with shift `h` are those counted with `c = -h`. -/
+private theorem mem_filter_Ioc_prime_and_prime_sub_neg_iff {N h n : ℕ} :
+    n ∈ {n ∈ Ioc 0 N | n.Prime ∧ (((n : ℕ) : ℤ) - -(h : ℤ)).natAbs.Prime} ↔
+      (n.Prime ∧ (n + h).Prime) ∧ n ≤ N := by
+  rw [mem_filter, mem_Ioc, sub_neg_eq_add, ← Nat.cast_add, Int.natAbs_natCast]
+  constructor
+  · rintro ⟨⟨-, hn⟩, hp, hph⟩
+    exact ⟨⟨hp, hph⟩, hn⟩
+  · rintro ⟨⟨hp, hph⟩, hn⟩
+    exact ⟨⟨hp.pos, hn⟩, hp, hph⟩
+
 /-- **Selberg's upper bound for twin primes.** There is an absolute constant `C` such that for
 every real `x ≥ 0`, the number of primes `p ≤ x` with `p + 2` prime is at most
 `C x / (log x)²`. -/
@@ -657,20 +678,16 @@ theorem exists_card_filter_primesLE_prime_add_two_le_mul_div_log_sq :
       (#{p ∈ Nat.primesLE ⌊x⌋₊ | (p + 2).Prime} : ℝ) ≤ C * x / Real.log x ^ 2 := by
   obtain ⟨C, hC, h⟩ := exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq
   refine ⟨C, hC, fun x hx ↦ ?_⟩
-  have hK : ∏ p ∈ (-2 : ℤ).natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2) = 1 := by
+  have hK : ∏ p ∈ (-((2 : ℕ) : ℤ)).natAbs.primeFactors with p ≠ 2,
+      ((p : ℝ) - 1) / (p - 2) = 1 := by
     have h2 : ({2} : Finset ℕ).filter (· ≠ 2) = ∅ := by decide
-    rw [show (-2 : ℤ).natAbs = 2 by rfl, Nat.prime_two.primeFactors, h2, prod_empty]
+    rw [show (-((2 : ℕ) : ℤ)).natAbs = 2 by rfl, Nat.prime_two.primeFactors, h2, prod_empty]
   have hset : {p ∈ Nat.primesLE ⌊x⌋₊ | (p + 2).Prime} =
-      {n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - (-2)).natAbs.Prime} := by
+      {n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - -((2 : ℕ) : ℤ)).natAbs.Prime} := by
     ext n
-    simp only [mem_filter, Nat.mem_primesLE, mem_Ioc, sub_neg_eq_add]
-    rw [show (n : ℤ) + 2 = ((n + 2 : ℕ) : ℤ) by push_cast; ring, Int.natAbs_natCast]
-    constructor
-    · rintro ⟨⟨hn, hp⟩, h2⟩
-      exact ⟨⟨hp.pos, hn⟩, hp, h2⟩
-    · rintro ⟨⟨-, hn⟩, hp, h2⟩
-      exact ⟨⟨hn, hp⟩, h2⟩
-  have := h (-2) (by norm_num) x hx
+    rw [mem_filter_Ioc_prime_and_prime_sub_neg_iff, mem_filter, Nat.mem_primesLE]
+    tauto
+  have := h (-((2 : ℕ) : ℤ)) (by norm_num) x hx
   rwa [hK, mul_one, ← hset] at this
 
 /-- **Selberg's upper bound for Goldbach representations.** There is an absolute constant `C`
@@ -698,43 +715,62 @@ theorem exists_card_filter_primesLE_prime_sub_le_mul_div_log_sq :
   refine le_trans ?_ this
   exact_mod_cast card_le_card hsub
 
-/-- **Brun's theorem for prime pairs.** For every `h ≠ 0`, the sum of `1 / p` over the primes `p`
-such that `p + h` is also prime converges. -/
-theorem summable_one_div_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
-    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p := by
+/-- For `h ≠ 0`, the primes `p ≤ x` such that `p + h` is also prime number `O(x / (log x)²)`. -/
+theorem isBigO_ncard_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
+    (fun x : ℝ ↦ ({p : ℕ | (p.Prime ∧ (p + h).Prime) ∧ (p : ℝ) ≤ x}.ncard : ℝ)) =O[atTop]
+      fun x ↦ x / Real.log x ^ 2 := by
   obtain ⟨C, -, hC⟩ := exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq
-  refine Set.summable_one_div_of_ncard_isBigO _ one_lt_two <| .of_bound
+  refine .of_bound
     (C * ∏ p ∈ (-(h : ℤ)).natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) ?_
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
   -- The pairs up to `x` are those counted by the bound with the shift `c = -h`.
   have hset : {n : ℕ | (n.Prime ∧ (n + h).Prime) ∧ (n : ℝ) ≤ x} =
       ↑({n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - -(h : ℤ)).natAbs.Prime}) := by
     ext n
-    simp only [Set.mem_ofPred_eq, coe_filter, mem_Ioc, sub_neg_eq_add]
-    rw [show (n : ℤ) + h = ((n + h : ℕ) : ℤ) by push_cast; ring, Int.natAbs_natCast,
+    rw [Finset.mem_coe, mem_filter_Ioc_prime_and_prime_sub_neg_iff,
       Nat.le_floor_iff (by linarith)]
-    constructor
-    · rintro ⟨⟨hp, hph⟩, hn⟩
-      exact ⟨⟨hp.pos, hn⟩, hp, hph⟩
-    · rintro ⟨⟨-, hn⟩, hp, hph⟩
-      exact ⟨⟨hp, hph⟩, hn⟩
-  rw [hset, Set.ncard_coe_finset, Real.rpow_two, Real.norm_of_nonneg (Nat.cast_nonneg _),
+    rfl
+  rw [hset, Set.ncard_coe_finset, Real.norm_of_nonneg (Nat.cast_nonneg _),
     Real.norm_of_nonneg (div_nonneg (by linarith) (by positivity))]
   refine (hC (-(h : ℤ)) (by simpa using hh) x (by linarith)).trans_eq ?_
   ring
 
+/-- **Brun's theorem for prime pairs.** For every `h ≠ 0`, the sum of `1 / p` over the primes `p`
+such that `p + h` is also prime converges. -/
+theorem summable_one_div_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p :=
+  Set.summable_one_div_of_ncard_isBigO _ one_lt_two <| by
+    simpa only [Real.rpow_two, Set.mem_ofPred_eq] using isBigO_ncard_prime_and_prime_add hh
+
+/-- For every `h ≠ 0`, the sum of `1 / (p + h)` over the primes `p` such that `p + h` is also
+prime converges. -/
+theorem summable_one_div_add_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / (p + h) :=
+  (summable_one_div_prime_and_prime_add hh).of_nonneg_of_le (fun _ ↦ by positivity) fun p ↦
+    one_div_le_one_div_of_le (by exact_mod_cast p.property.1.pos) (by simp)
+
 /-- For every `h ≠ 0`, the sum of `1 / p + 1 / (p + h)` over the prime pairs `p, p + h`
 converges. -/
 theorem summable_one_div_add_one_div_add_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
-    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p + 1 / (p + h) := by
-  have hs := summable_one_div_prime_and_prime_add hh
-  refine hs.add (hs.of_nonneg_of_le (fun _ ↦ by positivity) fun p ↦ ?_)
-  exact one_div_le_one_div_of_le (by exact_mod_cast p.property.1.pos) (by simp)
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p + 1 / (p + h) :=
+  (summable_one_div_prime_and_prime_add hh).add (summable_one_div_add_prime_and_prime_add hh)
+
+/-- **Brun's theorem**, first sum: the sum of `1 / p` over the twin primes `p, p + 2`
+converges. -/
+theorem summable_one_div_prime_and_prime_add_two :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + 2).Prime} ↦ (1 : ℝ) / p :=
+  summable_one_div_prime_and_prime_add two_ne_zero
+
+/-- **Brun's theorem**, second sum: the sum of `1 / (p + 2)` over the twin primes `p, p + 2`
+converges. -/
+theorem summable_one_div_add_two_prime_and_prime_add_two :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + 2).Prime} ↦ (1 : ℝ) / (p + 2) := by
+  simpa using summable_one_div_add_prime_and_prime_add two_ne_zero
 
 /-- **Brun's theorem.** The sum of `1 / p + 1 / (p + 2)` over the twin prime pairs `p, p + 2`
 converges. -/
 theorem summable_one_div_add_one_div_add_two_prime_and_prime_add_two :
-    Summable fun p : {p : ℕ | p.Prime ∧ (p + 2).Prime} ↦ (1 : ℝ) / p + 1 / (p + 2) := by
-  simpa using summable_one_div_add_one_div_add_prime_and_prime_add two_ne_zero
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + 2).Prime} ↦ (1 : ℝ) / p + 1 / (p + 2) :=
+  summable_one_div_prime_and_prime_add_two.add summable_one_div_add_two_prime_and_prime_add_two
 
 end TauCeti
