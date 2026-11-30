@@ -55,6 +55,8 @@ the Huber development that consumes it.
 * `Ideal.exists_pow_add_smul_inf_eq_pow_smul`: for `N₀` finitely generated and a submodule `L`,
   one shift `k` gives `I ^ (n + k) • N₀ ⊓ L = I ^ n • (I ^ k • N₀ ⊓ L)` for all `n`; this is the
   form used to compare natural topologies of finite modules over Huber rings.
+* `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
+  ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
@@ -144,6 +146,19 @@ theorem exists_pow_add_smul_inf_eq_pow_smul [IsNoetherianRing R] (I : Ideal R)
   have h := congrArg (Submodule.map N₀.subtype) (hk (n + k) (Nat.le_add_left k n))
   rwa [Submodule.map_subtype_smul_top_inf_comap, Nat.add_sub_cancel, Submodule.map_smul'',
     Submodule.map_subtype_smul_top_inf_comap] at h
+
+/-- **Artin–Rees for an ideal.** For ideals `I` and `J` of a noetherian ring there is a shift `k`
+such that `J ⊓ I ^ (n + k) ≤ I ^ n • J` for every `n`: the `I`-adic topology of `R` induces the
+`I`-adic topology of `J`. -/
+theorem exists_inf_pow_add_le_pow_smul [IsNoetherianRing R] (I J : Ideal R) :
+    ∃ k : ℕ, ∀ n : ℕ, J ⊓ I ^ (n + k) ≤ I ^ n • J := by
+  obtain ⟨k, hk⟩ := I.exists_pow_add_smul_inf_eq_pow_smul (IsNoetherian.noetherian ⊤) J
+  refine ⟨k, fun n ↦ ?_⟩
+  -- `J ⊓ I ^ (n + k) = I ^ n • (I ^ k ⊓ J) ≤ I ^ n • J`.
+  have h := hk n
+  rw [smul_eq_mul, Ideal.mul_top] at h
+  rw [inf_comm, h]
+  exact Submodule.smul_mono le_rfl inf_le_right
 
 section Hom
 
