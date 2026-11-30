@@ -549,14 +549,10 @@ theorem IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_se
     fun p q hpq c hc ↦ by rw [morseYSlice_comm, hempty p q hpq c hc]
   have hS : (fun p r q ↦ hX₀.morseYSlice hX₀ hX₂ p q r) = hX₀.morseYSlice hX₂ hX₀ :=
     funext₃ fun p r q ↦ (hX₀.morseYSlice_comm hX₀ hX₂ p q r).symm
-  rw [← hS, morseDiagonalMap_swap] at h
-  rw [← h]
-  refine LinearMap.ext fun x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-  induction morseDiagonalMap f₀ hf₀ hf₂ (hX₀.morseYSlice hX₀ hX₂) x using
-    TensorProduct.inductionOn with
-  | tmul a b => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  -- Moving `ε₂` across the exchange of factors turns `lid ∘ (ε₂ ⊗ 1) ∘ comm` into `rid ∘ (1 ⊗ ε₂)`.
+  rwa [← hS, morseDiagonalMap_swap, ← LinearMap.comp_assoc _ _ ((morseAugmentation f₂).rTensor _),
+    LinearMap.rTensor_comp_comm, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
+    ← LinearEquiv.coe_trans, TensorProduct.comm_trans_lid, LinearMap.comp_assoc] at h
 
 /-- **The augmentation is a left unit for the mod-two Morse cup product** when the root and the
 second leaf follow the same Morse–Smale pseudo-gradient `X₀`: under the hypothesis of
@@ -587,12 +583,10 @@ theorem IsMorseSmale.morseCupProduct_morseAugmentation_right_self
           hX₀.morseYSlice hX₀ hX₂ p q c = ∅)
     (a : (criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
     morseCupProduct f₀ hf₀ hf₂ (hX₀.morseYSlice hX₀ hX₂) a (morseAugmentation f₂) = a := by
-  -- Exchanging the leaves reduces this to the left unit law for the Y-slices of `(X₀; X₂, X₀)`.
-  have hS : (fun p r q ↦ hX₀.morseYSlice hX₀ hX₂ p q r) = hX₀.morseYSlice hX₂ hX₀ :=
-    funext₃ fun p r q ↦ (hX₀.morseYSlice_comm hX₀ hX₂ p q r).symm
-  rw [← morseCupProduct_swap, hS]
-  exact h₀.morseCupProduct_morseAugmentation_left_self hf₀ hf₂
-    (fun p q hpq c hc ↦ by rw [morseYSlice_comm, hempty p q hpq c hc]) a
+  rw [morseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_rid_comp_lTensor_comp,
+    h₀.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self hf₀ hf₂ hempty,
+    LinearMap.comp_id]
 
 end ModTwo
 
