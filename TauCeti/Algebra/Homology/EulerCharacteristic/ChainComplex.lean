@@ -149,4 +149,15 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
     LinearMap.range_zero, finrank_bot]
   simp
 
+/-- **Euler--Poincaré for a bounded chain complex of finitely generated modules.**  For a chain
+complex of finitely generated modules indexed by `ℕ` over a ring satisfying rank--nullity whose
+terms vanish in all large degrees, Mathlib's Euler characteristic of the terms equals that of the
+homology. -/
+theorem eulerChar_eq_homologyEulerChar [StrongRankCondition R] [∀ n, Module.Finite R (K.X n)]
+    (hK : ∀ᶠ n in Filter.atTop, IsZero (K.X n)) :
+    K.eulerChar = K.homologyEulerChar :=
+  HomologicalComplex.eulerChar_eq_homologyEulerChar K
+    (fun n ↦ Module.rank_lt_aleph0 R (K.X n))
+    (K.finite_not_isZero_X_of_eventually_isZero hK)
+
 end ChainComplex

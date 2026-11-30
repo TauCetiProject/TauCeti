@@ -163,7 +163,6 @@ theorem homologyEulerChar_cubeComplex [IsNoetherianRing R] [HasRankNullity.{v} R
     F.cubeComplex.homologyEulerChar =
       ∑ S : Finset ι, ((#S : ℤ).negOnePow : ℤ) * finrank R (F.obj S) := by
   rw [← F.eulerChar_cubeComplex,
-    HomologicalComplex.eulerChar_eq_homologyEulerChar _ (fun _ ↦ Module.rank_lt_aleph0 _ _)
-      (F.cubeComplex.finite_not_isZero_X 0 (Fintype.card ι))]
+    CochainComplex.eulerChar_eq_homologyEulerChar _ inferInstance 0 (Fintype.card ι)]
 
 end CategoryTheory.Functor

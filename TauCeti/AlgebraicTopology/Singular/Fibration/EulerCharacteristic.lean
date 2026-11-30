@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.ModuleCat
-public import TauCeti.Algebra.Homology.SpectralSequence.EulerCharacteristic
+public import TauCeti.Algebra.Homology.SpectralSequence.EulerCharacteristic.Basic
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Homology.SpectralObject.Finrank
+import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 import TauCeti.Topology.CWComplex.Comparison
 
@@ -25,7 +26,8 @@ objects `⨁_{j ∈ cell Z k} H_q(p⁻¹(g(χⱼ(0))); R)`
 (`TauCeti.TopCat.serreSpectralSequencePullbackFirstPageXIsoSigma`).
 
 Combining this spectral sequence with Euler characteristic invariance across pages
-(`CategoryTheory.SpectralSequence.eulerChar_page_eq_of_le`) and additivity of rank across the
+(`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0`) and
+additivity of rank across the
 abutment filtration (`CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum_Ico`) yields
 Serre's homological finiteness and Euler characteristic multiplicativity theorems (Serre (1951),
 Chapter II, Section 4, Proposition 3; see also Klein--Malkiewich--Ramzi, Introduction, pp. 1--2):
@@ -339,7 +341,8 @@ private lemma eulerChar_serreSpectralSequence_page_two [RelCWComplex.Finite C]
         ∑ j : cell C m, (-1 : ℤ) ^ m * ((-1 : ℤ) ^ q * finrank R
           (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
             (p.fiber (g (map m j 0))))) := by
-    rw [ComplexShape.coe_χ_up'_sub_of_add_eq_neg _ (serreFirstPagePos_add m q),
+    rw [ComplexShape.eulerCharSignsUp'Cohomological_χ, serreFirstPagePos_add m q,
+      Int.negOnePow_neg, Int.coe_negOnePow_natCast,
       (serreFirstPageXIsoSigma hp C g R m q).toLinearEquiv.finrank_eq,
       ModuleCat.finrank_sigma _ fun _ ↦ hrank _ q]
     push_cast
@@ -456,7 +459,7 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivale
         rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq
         exact ⟨hcell k (by lia), fun j ↦ hfin k q (by lia) j⟩
     have : Module.Finite R ((S.page ((n : ℤ) + 3) (by lia)).X (serrePagePos n b)) :=
-      S.finite_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) ((n : ℤ) + 3) (by lia)
+      S.finite_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) ‹_› ((n : ℤ) + 3) (by lia)
     exact Module.Finite.equiv
       (serreSpectralSequencePageXIsoCokernel hp C g R hC le_rfl hb).toLinearEquiv
   have := O.finite_abutment_of_finite_cokernel
@@ -531,7 +534,8 @@ private lemma eulerChar_serreSpectralSequence_page_top
         exact hrankr (serrePagePos n b)]
   simp only [Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b hb ↦ ?_
-  rw [ComplexShape.coe_χ_up'_sub_of_add_eq_neg _ (serrePagePos_add n b),
+  rw [ComplexShape.eulerCharSignsUp'Cohomological_χ, serrePagePos_add n b,
+    Int.negOnePow_neg, Int.coe_negOnePow_natCast,
     (hcok_iso b hb).toLinearEquiv.finrank_eq]
 
 section Main
@@ -606,8 +610,8 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt
     eulerChar_eq_cwEulerChar (e.trans (Homeomorph.Set.univ Z).symm.toHomotopyEquiv)
   rw [← eulerChar_serreSpectralSequence_page_top hp univ g R e.symm.isWeakHomotopyEquivalence
       (subset_univ _) hrank hK hQ,
-    S.eulerChar_page_eq_of_le (le_rfl : (2 : ℤ) ≤ 2) hrank2 hsupp (((K + Q : ℕ) : ℤ) + 3)
-      (by lia),
+    ← S.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0 (le_rfl : (2 : ℤ) ≤ 2) hrank2
+      hsupp (((K + Q : ℕ) : ℤ) + 3) (by lia),
     eulerChar_serreSpectralSequence_page_two hp univ g R hrank hK hQ hd, hB]
 
 /-! ### Specializations to isomorphic fibres, path-connected bases, and fibres of finite CW type -/
