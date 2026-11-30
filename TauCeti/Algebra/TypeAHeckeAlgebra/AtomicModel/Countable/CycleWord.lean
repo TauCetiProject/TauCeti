@@ -10,7 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.CycleWord.Analytic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Slice
-import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam
+import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Normed

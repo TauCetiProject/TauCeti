@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Realization
-public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam
+public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Wenzl.Basic
 
 /-!

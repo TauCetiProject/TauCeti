@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
-public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam
+public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive
 public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Positivity

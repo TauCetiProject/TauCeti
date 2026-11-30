@@ -9,7 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.LeftSlice
 import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.TypeAHeckeAlgebra.Cocenter.Basic
-import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam
+import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive
 
 /-!
 # Slice Markov rules and block multiplicativity for countable atomic models

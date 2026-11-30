@@ -102,6 +102,8 @@ derivative.
   coefficients is the Sobolev realization of the linearized Floer operator.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerSobolevOperator`: the strict
   derivative of the Floer section at such a point `x₀` is `D_{w + ξ₀}`.
+* `TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`: the
+  linearization of the Floer coefficients at the reference map is `D_w`.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`: the strict derivative of the Floer
   section at the reference map is `D_w`.
 
@@ -336,6 +338,32 @@ theorem hasStrictFDerivAt_floerSection_floerSobolevOperator (hp : 2 < p) (hpt : 
   exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
+/-- **The linearization of the Floer coefficients at the reference map is `D_w`.** Let
+`2 < p < ∞`, let `∂t w` be bounded, let `J` be bounded and continuous, and let `J'`, `G'` be
+bounded, continuous functions which at the points `(z, w z)` are the derivatives in `y` of `J` and
+of the zeroth-order term `G = -X_{K_s} - J X_{K_t}`, the Hamiltonian vector fields being
+differentiable there. Then the linearization `TauCeti.quasilinearLinearization` of the Floer
+coefficients at `0` is the Sobolev realization `D_w` of the linearized Floer operator along `w`. -/
+theorem quasilinearLinearization_zero_eq_floerSobolevOperator (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J)) (hJ'c : Continuous (Function.uncurry J'))
+    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w stripMeasure)
+    {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hJ : ∀ z, HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hG : ∀ z, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z (w z)) (w z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
+    quasilinearLinearization (continuousValue p) J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 =
+      ω.floerSobolevOperator p J Ks Kt w := by
+  have hv : w + ⇑(continuousValue p (0 : W1p V p)) = w := by simp
+  have h := quasilinearLinearization_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (B' := B) 0 (by simpa using hJ) (by simpa using hG) (by simpa using hKs)
+    (by simpa using hKt) ?_ ?_
+  · rwa [hv] at h
+  · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
+    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
+  · simpa [hv] using Filter.Eventually.of_forall hwB
+
 /-- **The derivative of the Floer section at the reference map is `D_w`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with differentiable Hamiltonian vector
 fields, the strict derivative of the Floer section on `W^{1,p}` of the cylinder around `w` at `0`
@@ -354,13 +382,10 @@ theorem hasStrictFDerivAt_floerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.floerSection (continuousValue p) J Ks Kt w)
       (ω.floerSobolevOperator p J Ks Kt w) 0 := by
-  have hv : w + ⇑(continuousValue p (0 : W1p V p)) = w := by simp
-  have h := hasStrictFDerivAt_floerSection_floerSobolevOperator hp hpt hJc hGc hJ'c hG'c hw hwB
-    hJC hJ hJ'K hJ'u hG hG'K hG'u (B' := B) 0 (by simpa using hKs) (by simpa using hKt) ?_ ?_
-  · rwa [hv] at h
-  · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
-    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
-  · simpa [hv] using Filter.Eventually.of_forall hwB
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
+    hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt]
+  exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
+    hJC hJ hJ'K hJ'u hG hG'K hG'u 0
 
 end Linearization
 

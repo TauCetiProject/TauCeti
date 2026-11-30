@@ -24,6 +24,10 @@ For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖
 `TauCeti.tsum_norm_sum_elim_const_ofLex` evaluates the norm sum of a summable family extended by a
 constant finite branch over `ι ⊕ₗ κ`, and `TauCeti.sum_subtype_norm_le_tsum` bounds the sum of
 norms over a finite subset by the total norm sum.
+
+For an absolutely summable sequence `r`, the sum of any injective subfamily `l ↦ r (φ l)` indexed
+at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
+(`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 -/
 
 public section
@@ -65,5 +69,18 @@ theorem sum_subtype_norm_le_tsum {E ι : Type*} [SeminormedAddCommGroup E] {p : 
     (hp : Summable fun a ↦ ‖p a‖) (s : Finset ι) : ∑ a : s, ‖p a‖ ≤ ∑' a, ‖p a‖ := by
   rw [Finset.univ_eq_attach, s.sum_attach fun a ↦ ‖p a‖]
   exact hp.sum_le_tsum s fun _ _ ↦ norm_nonneg _
+
+/-- The sum of an injective subfamily of an absolutely summable sequence, indexed at or beyond `N`,
+is bounded in norm by the tail of the sequence from `N` on. -/
+theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {r : ℕ → E}
+    (hr : Summable fun k ↦ ‖r k‖) {φ : ℕ → ℕ} (hφ : Function.Injective φ) {N : ℕ}
+    (hN : ∀ l, N ≤ φ l) :
+    ‖∑' l, r (φ l)‖ ≤ ∑' k, ‖r (k + N)‖ := by
+  have hrφ : Summable fun l ↦ ‖r (φ l)‖ := hr.comp_injective hφ
+  have hinj : Function.Injective fun l ↦ φ l - N := fun l l' h ↦
+    hφ (by have := hN l; have := hN l'; simp only at h; omega)
+  refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
+    (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
+  exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
 
 end TauCeti
