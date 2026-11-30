@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.FreeGroup.Basic
 
@@ -194,6 +195,21 @@ theorem permAut_mul_nielsenMul_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a 
   · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
     simp [nielsenMul_of_ne _ _ _ hab n this, nielsenMul_of_ne _ _ _ _ n hc]
 
+/-- The left multiplication `x_a ↦ x_b x_a` fixing the other basis elements, for `a ≠ b`. It is
+the conjugate of the transvection `x_a ↦ x_a x_b` by the inversion of all basis elements. -/
+noncomputable def mulLeft {a b : α} (hab : a ≠ b) : MulAut (FreeGroup α) :=
+  generatorInversion.symm.trans ((nielsenMul a b hab 1).trans generatorInversion)
+
+/-- The left multiplication multiplies `x_a` on the left by `x_b`. -/
+@[simp]
+theorem mulLeft_of_left {a b : α} (hab : a ≠ b) : mulLeft hab (of a) = of b * of a := by
+  simp [mulLeft]
+
+/-- The left multiplication fixes the other basis elements. -/
+@[simp]
+theorem mulLeft_of_ne {a b c : α} (hab : a ≠ b) (hc : c ≠ a) : mulLeft hab (of c) = of c := by
+  simp [mulLeft, hc]
+
 section Invert
 
 variable [DecidableEq α]
@@ -243,6 +259,52 @@ theorem permAut_mul_invertAut_mul_inv (σ : Equiv.Perm α) (a : α) :
     simp
   · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
     simp [this, hc]
+
+/-- Inversions of two basis elements commute. -/
+theorem commute_invertAut (a b : α) : Commute (invertAut a) (invertAut b) := by
+  ext c
+  simp only [MulAut.mul_apply]
+  by_cases hca : c = a
+  · subst hca
+    by_cases hcb : c = b
+    · subst hcb; rfl
+    · simp [hcb]
+  · by_cases hcb : c = b
+    · subst hcb; simp [hca]
+    · simp [hca, hcb]
+
+/-- **Left multiplications from right multiplications.** `x_a ↦ x_b x_a` is the conjugate of the
+transvection `x_a ↦ x_a x_b` by the inversion of `x_a` and `x_b`. -/
+theorem mulLeft_eq {a b : α} (hab : a ≠ b) :
+    mulLeft hab =
+      (invertAut a * invertAut b) * nielsenMul a b hab 1 * (invertAut a * invertAut b) := by
+  ext c
+  simp only [MulAut.mul_apply]
+  by_cases hca : c = a
+  · subst hca
+    simp [hab, hab.symm]
+  · by_cases hcb : c = b
+    · subst hcb
+      simp [hab.symm]
+    · simp [hca, hcb]
+
+/-- Inverting every basis element is the product of the inversions of the single basis elements,
+which commute with each other. -/
+theorem generatorInversion_eq_noncommProd [Fintype α] :
+    (generatorInversion : MulAut (FreeGroup α)) =
+      Finset.univ.noncommProd invertAut (Set.pairwise_of_forall _ _ commute_invertAut) := by
+  have key (s : Finset α) (c : α) :
+      (s.noncommProd invertAut (Set.pairwise_of_forall _ _ commute_invertAut)) (of c) =
+        if c ∈ s then (of c)⁻¹ else of c := by
+    induction s using Finset.induction_on with
+    | empty => simp [Finset.noncommProd_empty]
+    | insert a s ha ih =>
+      rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, MulAut.mul_apply, ih]
+      by_cases hc : c = a
+      · subst hc; simp [ha]
+      · by_cases hcs : c ∈ s <;> simp [hc, hcs]
+  ext c
+  simp [key]
 
 end Invert
 

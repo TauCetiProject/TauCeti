@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 import Mathlib.GroupTheory.FreeGroup.Reduce
 
@@ -66,5 +67,25 @@ theorem exists_comp_eq_of_surjective (b : FreeGroupBasis ι H) {E G : Type*} [Gr
     {p : E →* G} (hp : Function.Surjective p) (π : H →* G) : ∃ ψ : H →* E, p.comp ψ = π :=
   ⟨b.lift fun i ↦ (hp (π (b i))).choose, b.ext_hom _ _ fun i ↦ by
     simpa using (hp (π (b i))).choose_spec⟩
+
+/-- The automorphisms of a group `H` with a free basis `b` correspond to the free bases of `H`
+indexed by the same type, through `γ ↦ b.map γ`. -/
+def mulAutEquiv (b : FreeGroupBasis ι H) : MulAut H ≃ FreeGroupBasis ι H where
+  toFun γ := b.map γ
+  invFun c := b.repr.trans c.repr.symm
+  left_inv γ := by ext x; simp [FreeGroupBasis.map]
+  right_inv c := by
+    cases c
+    simp only [FreeGroupBasis.map]
+    congr 1
+    ext x
+    simp
+
+/-- The basis attached to an automorphism `γ` sends `i` to `γ (b i)`; for the standard basis of a
+free group this is `i ↦ γ (FreeGroup.of i)`. -/
+@[simp]
+theorem mulAutEquiv_apply_apply (b : FreeGroupBasis ι H) (γ : MulAut H) (i : ι) :
+    b.mulAutEquiv γ i = γ (b i) :=
+  (rfl)
 
 end FreeGroupBasis

@@ -107,3 +107,21 @@ theorem not_isFreeGroup
   fun _ ↦ hr1 <| injective_mk_of_isFreeGroup h <| by rw [one_of_mem hr, map_one]
 
 end PresentedGroup
+
+namespace FreeGroup
+
+variable {α : Type*}
+
+/-- **Automorphism criterion.** An endomorphism of the free group on a finite type is bijective
+exactly when the images of the generators generate the group. Injectivity comes for free, since
+free groups of finite rank are Hopfian. -/
+theorem bijective_iff_closure_range_eq_top [Finite α] (φ : FreeGroup α →* FreeGroup α) :
+    Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ FreeGroup.of)) = ⊤ := by
+  have hrange : Subgroup.closure (Set.range (φ ∘ FreeGroup.of)) = φ.range := by
+    rw [Set.range_comp, ← MonoidHom.map_closure, FreeGroup.closure_range_of,
+      ← MonoidHom.range_eq_map]
+  rw [hrange, MonoidHom.range_eq_top]
+  exact ⟨fun h => h.2,
+    fun h => ⟨(FreeGroupBasis.ofFreeGroup α).injective_of_surjective_of_card_le h le_rfl, h⟩⟩
+
+end FreeGroup
