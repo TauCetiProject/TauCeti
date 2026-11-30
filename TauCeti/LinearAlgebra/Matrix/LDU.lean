@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Block `LDU` factorization
@@ -477,33 +476,6 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
 end CommRing
-
-/-- A matrix that is both block upper triangular and block lower triangular for an injective
-ranking `o` is diagonal. -/
-theorem eq_diagonal_of_blockTriangular {R : Type*} [Zero R] [LinearOrder α] {o : m → α}
-    {D : Matrix m m R} (ho : Function.Injective o) (hD : D.BlockTriangular o)
-    (hD₁ : D.BlockTriangular (toDual ∘ o)) :
-    D = diagonal D.diag := by
-  ext i j
-  by_cases hij : i = j
-  · subst hij; simp
-  · rw [diagonal_apply_ne _ hij]
-    rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
-    · exact hD₁ (toDual_lt_toDual.mpr hlt)
-    · exact hD hgt
-
-/-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
-minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
-theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {R : Type*} [CommRing R] [Fintype m]
-    [LinearOrder α] {o : m → α} {D : Matrix m m R} (ho : Function.Injective o)
-    (hD : D.BlockTriangular o) (k : m) :
-    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
-      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
-  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
-    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
-    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ D j j) k]
 
 end Matrix
 
