@@ -139,6 +139,13 @@ theorem cyclicTorusClassGroup_eq_map_range :
     AddMonoidHom.range_eq_top.2 (seamedTorusClass_surjective γ₀), ← AddMonoidHom.range_eq_map,
     AddMonoidHom.castZMod_eq_comp, ← AddMonoidHom.map_range]
 
+/-- A class in `ℤ/m` lies in the image of the cyclic torus class exactly when it is the reduction
+modulo `m` of a value of `ν`. -/
+theorem mem_cyclicTorusClassGroup_iff {x : ZMod m} :
+    x ∈ cyclicTorusClassGroup γ₀ ν m ↔ ∃ A, (ν A : ZMod m) = x := by
+  simp only [cyclicTorusClassGroup_eq_map_range, AddSubgroup.mem_map, AddMonoidHom.mem_range,
+    Int.coe_castAddHom, exists_exists_eq_and]
+
 /-- When the reduction of `ν` modulo `m` is onto, the image of the cyclic torus class is all of
 `ℤ/m`. -/
 theorem cyclicTorusClassGroup_eq_top (hν : Function.Surjective (ν.castZMod m)) :
