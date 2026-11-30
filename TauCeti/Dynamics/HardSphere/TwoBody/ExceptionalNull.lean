@@ -72,23 +72,19 @@ private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (h
   intro y
   exact ⟨(y / f (q, 0)) • (q, 0), by rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hf]⟩
 
-variable [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure]
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  (μ : Measure (E × E)) [μ.IsAddHaarMeasure]
 
-/-- Grazing states with nonzero relative velocity have zero product phase volume at positive
-collision radius. This version also covers zero-dimensional position spaces. -/
-theorem volume_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
-    volume {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
+/-- Grazing states with nonzero relative velocity are null for every additive Haar measure on
+phase space at positive collision radius. This version also covers zero-dimensional position
+spaces. -/
+theorem addHaar_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
+    μ {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
   let D (z : E × E) := collisionDiscriminant ε z.fst z.snd
-  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
-  have hD : ContDiff ℝ 1 D := by
-    simp only [D, collisionDiscriminant_def]
-    exact ((contDiff_fst.inner ℝ contDiff_snd).pow 2).sub
-      ((contDiff_snd.norm_sq ℝ).mul ((contDiff_fst.norm_sq ℝ).sub contDiff_const))
   have hs : volume ({0} : Set ℝ) = 0 := measure_singleton _
   have h := TauCeti.addHaar_preimage_inter_eq_zero_of_surjective_fderiv
-    (μ₀ := (volume : Measure (E × E))) (A := {p : E × E | p.snd ≠ 0 ∧ D p = 0})
-    (θ := D) (fun _ _ ↦ hD.contDiffAt)
+    μ (A := {p : E × E | p.snd ≠ 0 ∧ D p = 0}) (θ := D)
+    (fun _ _ ↦ (contDiff_collisionDiscriminant ε).contDiffAt)
     (fun _ hp ↦ surjective_fderiv_collisionDiscriminant_of_grazing hε hp.left hp.right) hs
   have he : D ⁻¹' ({0} : Set ℝ) ∩ {p | p.snd ≠ 0 ∧ D p = 0} =
       {p | p.snd ≠ 0 ∧ D p = 0} :=
@@ -96,17 +92,17 @@ theorem volume_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
   rw [he] at h
   exact h
 
-/-- The zero-discriminant set has zero product phase volume in positive dimension. -/
-theorem volume_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
-    volume {p : E × E | collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
-  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
+/-- The zero-discriminant set is null for every additive Haar measure on phase space in
+positive dimension. -/
+theorem addHaar_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
+    μ {p : E × E | collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
   have hL : Function.Surjective (snd ℝ E E) := fun y ↦ ⟨(0, y), rfl⟩
-  have hzero : volume {p : E × E | p.snd = 0} = 0 :=
-    ((snd ℝ E E).toLinearMap.quasiMeasurePreserving_of_surjective hL volume volume).preimage_null
+  have hzero : μ {p : E × E | p.snd = 0} = 0 :=
+    ((snd ℝ E E).toLinearMap.quasiMeasurePreserving_of_surjective hL μ addHaar).preimage_null
       (measure_singleton (0 : E))
   refine measure_mono_null (t := {p : E × E | p.snd = 0} ∪
     {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0}) ?_
-    (measure_union_null hzero (volume_grazing_nonzeroVelocity_eq_zero hε))
+    (measure_union_null hzero (addHaar_grazing_nonzeroVelocity_eq_zero μ hε))
   intro p hp
   by_cases hz : p.snd = 0
   · exact Or.inl hz
@@ -117,17 +113,16 @@ end Grazing
 section FixedTime
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [MeasurableSpace E] [BorelSpace E] (μ : Measure (E × E)) [μ.IsAddHaarMeasure]
 
 /-- Free trajectories at distance exactly the nonzero radius at one fixed time form a null set
-for product phase volume. -/
-theorem volume_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ) :
-    volume {p : E × E | ‖p.fst + s • p.snd‖ = ε} = 0 := by
+for every additive Haar measure on phase space. -/
+theorem addHaar_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ) :
+    μ {p : E × E | ‖p.fst + s • p.snd‖ = ε} = 0 := by
   let L : (E × E) →L[ℝ] E := fst ℝ E E + s • snd ℝ E E
   have hL : Function.Surjective L := fun x ↦ ⟨(x, 0), by simp [L]⟩
-  let := Measure.prod.instIsAddHaarMeasure (volume : Measure E) (volume : Measure E)
-  have h := (L.toLinearMap.quasiMeasurePreserving_of_surjective hL volume volume).preimage_null
-    (Measure.addHaar_sphere_of_ne_zero (volume : Measure E) 0 hε)
+  have h := (L.toLinearMap.quasiMeasurePreserving_of_surjective hL μ addHaar).preimage_null
+    (Measure.addHaar_sphere_of_ne_zero (addHaar : Measure E) 0 hε)
   have he : {p : E × E | ‖p.fst + s • p.snd‖ = ε} = L ⁻¹' Metric.sphere (0 : E) ε := by
     ext p
     simp [L]

@@ -130,6 +130,13 @@ theorem inner_collisionTime_velocity_lt_zero_iff {ε : ℝ} {a u : E} (hu : u �
     inner ℝ (a + collisionTime ε a u • u) u < 0 ↔ 0 < collisionDiscriminant ε a u := by
   rw [inner_collisionTime_velocity ε a hu, neg_lt_zero, Real.sqrt_pos]
 
+/-- The reduced discriminant is a smooth function of the relative displacement and velocity. -/
+theorem contDiff_collisionDiscriminant {n : WithTop ℕ∞} (ε : ℝ) :
+    ContDiff ℝ n (fun p : E × E ↦ collisionDiscriminant ε p.fst p.snd) := by
+  simp only [collisionDiscriminant_def]
+  exact ((contDiff_fst.inner ℝ contDiff_snd).pow 2).sub
+    ((contDiff_snd.norm_sq ℝ).mul ((contDiff_fst.norm_sq ℝ).sub contDiff_const))
+
 /-- For positive discriminant the collision time depends smoothly on displacement and velocity. -/
 theorem contDiffOn_collisionTime {n : WithTop ℕ∞} (ε : ℝ) :
     ContDiffOn ℝ n (fun p : E × E ↦ collisionTime ε p.1 p.2)
@@ -137,15 +144,11 @@ theorem contDiffOn_collisionTime {n : WithTop ℕ∞} (ε : ℝ) :
   have hi : ContDiff ℝ n (fun p : E × E ↦ inner ℝ p.1 p.2) :=
     contDiff_fst.inner ℝ contDiff_snd
   have hu : ContDiff ℝ n (fun p : E × E ↦ ‖p.2‖ ^ 2) := contDiff_snd.norm_sq ℝ
-  have ha : ContDiff ℝ n (fun p : E × E ↦ ‖p.1‖ ^ 2) := contDiff_fst.norm_sq ℝ
-  have hD : ContDiff ℝ n (fun p : E × E ↦ collisionDiscriminant ε p.1 p.2) := by
-    simp only [collisionDiscriminant_def]
-    exact (hi.pow 2).sub (hu.mul (ha.sub contDiff_const))
   intro p hp
   have hp' : 0 < collisionDiscriminant ε p.1 p.2 := hp
   have hp2 : p.2 ≠ 0 := fun he ↦ by simp [collisionDiscriminant_def, he] at hp'
   have hs : ContDiffAt ℝ n (fun q : E × E ↦ Real.sqrt (collisionDiscriminant ε q.1 q.2)) p :=
-    (Real.contDiffAt_sqrt hp'.ne').comp p hD.contDiffAt
+    (Real.contDiffAt_sqrt hp'.ne').comp p (contDiff_collisionDiscriminant ε).contDiffAt
   have h := (hi.neg.contDiffAt.sub hs).div hu.contDiffAt (pow_ne_zero _ (norm_ne_zero_iff.2 hp2))
   simp only [collisionTime_def]
   exact h.contDiffWithinAt
