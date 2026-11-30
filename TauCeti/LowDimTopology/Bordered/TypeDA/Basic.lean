@@ -675,6 +675,21 @@ theorem boxTypeD_coeff (hdB : IsUngradedDGAlgebra dB)
     (P.boxTypeD N hdB h).coeff = P.boxCoeff N :=
   (rfl)
 
+/-- **The box of a family compatible with the idempotents is a morphism.** If the coefficients of
+`φ` from `y` lie in the summand of the idempotent of `y` in `P` on the left, and those to `y'` in
+the summand of the idempotent of `y'` in `P'` on the right, then `boxMatrix φ N` is a morphism
+from `P ⊠ N` to `P' ⊠ N`. -/
+theorem boxMatrix_mem_morphisms {Y' : Type*} [Fintype Y'] (P' : TypeDAStructure dA dB ιB Y')
+    (φ : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (Matrix Y Y' B))
+    (h₁ : ∀ k a y y', ιB (P.idem y) * φ k a y y' = φ k a y y')
+    (h₂ : ∀ k a y y', φ k a y y' * ιB (P'.idem y') = φ k a y y') (hdB : IsUngradedDGAlgebra dB)
+    (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    boxMatrix φ N ∈ TypeDStructure.morphisms (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP') :=
+  TypeDStructure.mem_morphisms_iff.mpr fun p q => by
+    simpa only [boxTypeD_idem] using
+      (⟨idem_mul_boxMatrix φ N h₁ p q, boxMatrix_mul_idem φ N h₂ p q⟩ : _ ∧ _)
+
 /-- **Boundedness of `P ⊠ N`.** If the coefficients of `N` strictly increase a height on its
 generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the type
 `D` structure `P ⊠ N` is bounded, so that it can itself be paired with type `A` modules and type
