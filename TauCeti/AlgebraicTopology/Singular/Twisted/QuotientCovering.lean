@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
+public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Coordinates
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.EquivariantMap
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
+public import TauCeti.RepresentationTheory.Homological.CoinvariantsTensor
 
 /-!
 # Relative twisted chains of the base of a quotient cover of pairs
@@ -43,6 +45,13 @@ chains forward along `f` induces on tensor coinvariants the change of coefficien
 `L_D ⟶ b^* L_{D'}` followed by the relative pushforward along `b`
 (`TopPair.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over`).
 
+With the trivial representation `k` as coefficients, `L_k` is the constant system `k`, and the
+class `[1 ⊗ x]` in `(k ⊗ C(E, E₀; k))_G` is the push-forward of `x` along `(E, E₀) ⟶ (B, A)`
+(`TopPair.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom`, and
+its absolute form in the namespace `IsQuotientCoveringMap` for a single space). Since
+`x ↦ [1 ⊗ x]` is onto, so is the push-forward: every relative chain of `(B, A)` lifts to `(E, E₀)`
+(`TopPair.epi_singularChainComplexMap_of_isQuotientCoveringMap`).
+
 The identification lets equivariant chain maps compute twisted homology. The action on `E` is free,
 so the relative chains are projective representations (`TopPair.projective_singularChainsRep_X`),
 and a quasi-isomorphism between `ℕ`-graded complexes of projectives is a chain homotopy equivalence
@@ -64,6 +73,13 @@ identifies the relative twisted homology `Hₙ(B, A; L_D)` with the homology of 
   the relative chains to a complex of projective representations computes the relative twisted
   homology of the base.
 
+## Main results
+
+* `TopPair.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom`:
+  with trivial coefficients, the class of `1 ⊗ x` is the push-forward of `x`.
+* `TopPair.epi_singularChainComplexMap_of_isQuotientCoveringMap`: the push-forward along a quotient
+  cover of pairs is onto on relative chains.
+
 ## References
 
 * K. S. Brown, *Cohomology of Groups*, GTM 87, Springer, 1982, Sections II.4 and III.1.
@@ -77,6 +93,45 @@ noncomputable section
 open CategoryTheory Limits TauCeti TauCeti.LocalCoefficientSystem
 
 universe u
+
+namespace IsQuotientCoveringMap
+
+variable {E B : TopCat.{u}} {p : E ⟶ B} {G : Type u} [Group G] [MulAction G E]
+  (hG : IsQuotientCoveringMap p G) (k : Type u) [CommRing k]
+
+/-- **The class of `1 ⊗ x` is the push-forward of `x`.** For a quotient cover `p : E ⟶ B`, the
+class `[1 ⊗ x]` in the tensor coinvariants `(k ⊗ C(E; k))_G`, read as a chain of `B` with
+coefficients in the local system of the trivial representation and then as an ordinary chain of `B`,
+is the push-forward `p_* x`. -/
+theorem coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom :
+    haveI := hG.toContinuousConstSMul
+    (singularChainsRep k E G).coinvariantsTensorMkChainMap ≫
+        (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).hom ≫
+        twistedChainComplexCoefficientMap (hG.associatedLocalSystemTrivialIso k k).hom ≫
+        (twistedChainComplexConstantIso B (ModuleCat.of k k)).hom =
+      (singularChainsRepForget₂Iso k E G).hom ≫ (singularChains k).map p := by
+  have := hG.toContinuousConstSMul
+  ext n : 1
+  simp only [HomologicalComplex.comp_f, singularChainsRepForget₂Iso_hom_f]
+  refine ModuleCat.hom_ext (singularChains_linearMap_ext fun τ ↦ ?_)
+  -- follow the chain `[τ]` through the four maps on the left
+  refine (LinearMap.comp_apply _ _ _).trans ?_
+  refine (congrArg _ (HomologicalComplex.coinvariantsTensorMkChainMap_f_hom_apply
+    (singularChainsRep k E G) n (simplexChain τ 1))).trans ?_
+  refine (LinearMap.comp_apply _ _ _).trans ?_
+  refine (congrArg _ (coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk hG k n 1 τ)).trans ?_
+  refine (LinearMap.comp_apply _ _ _).trans ?_
+  refine (congrArg _ (twistedChainComplexCoefficientMap_f_ι_apply _ n _ _)).trans ?_
+  -- the class of `1 ⊗ [τ]` in the fibre over the initial vertex of `p ∘ τ` is `1`
+  refine (congrArg (fun v ↦ ((twistedChainComplexConstantIso B (ModuleCat.of k k)).hom.f n).hom
+    ((ιTwistedChainComplex ((constantFunctor B).obj (ModuleCat.of k k)) n _).hom v))
+    ((associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk hG k k (initialSheet τ) 1
+      1).trans (one_smul k (1 : k)))).trans ?_
+  refine (ModuleCat.comp_apply _ _ _).symm.trans ?_
+  rw [ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f]
+  exact (singularChains_map_f_simplexChain (k := k) p τ 1).symm
+
+end IsQuotientCoveringMap
 
 namespace TopPair
 
@@ -178,6 +233,57 @@ theorem singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom :
         WalkingParallelPair.one
   rw [coinvariantsTensorSingularChainsRepIsoTwisted, Iso.trans_hom, Iso.trans_hom, reassoc_of% h₁,
     cokernel.mapIso_hom, cokernel.π_desc_assoc, Category.assoc, h₃]
+
+/-- **The class of `1 ⊗ x` is the push-forward of `x`, on relative chains.** Let `G` act on a
+pair `(E, E₀)` with an equivariant embedding, and let a map of pairs `(E, E₀) ⟶ (B, A)` restrict to
+quotient covering maps `E ⟶ B` and `E₀ ⟶ A`. The class `[1 ⊗ x]` in the tensor coinvariants
+`(k ⊗ C(E, E₀; k))_G`, read as a relative chain of `(B, A)` with coefficients in the local system of
+the trivial representation and then as an ordinary relative chain, is the push-forward of `x`. -/
+theorem coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom :
+    haveI := hfst.toContinuousConstSMul
+    haveI := hsnd.toContinuousConstSMul
+    (P'.singularChainsRep k G hP).coinvariantsTensorMkChainMap ≫
+        (P'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst hsnd hP (Rep.trivial k G k)).hom ≫
+        (P.twistedChainComplexCoefficientIso (hfst.associatedLocalSystemTrivialIso k k)).hom ≫
+        (P.twistedChainComplexConstantIso (ModuleCat.of k k)).hom =
+      (P'.singularChainsRepForget₂Iso k G hP).hom ≫
+        singularChainComplexMap φ (ModuleCat.of k k) := by
+  have := hfst.toContinuousConstSMul
+  have := hsnd.toContinuousConstSMul
+  -- Both sides descend from the absolute statement for `E ⟶ B` along the quotient maps.
+  rw [← cancel_epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+    (P'.singularChainsRepπ k G hP))]
+  refine Eq.trans ?_
+    ((reassoc_of% (P'.map_singularChainsRepπ_singularChainsRepForget₂Iso_hom k G hP)) _).symm
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  refine Eq.trans ?_ (congrArg (_ ≫ ·) (singularChainComplexπ_pair_naturality _ _))
+  refine Eq.trans ?_ ((reassoc_of%
+    (hfst.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom k)) _)
+  refine ((HomologicalComplex.coinvariantsTensorMkChainMap_naturality_assoc _ _).symm).trans
+    (congrArg (_ ≫ ·) ?_)
+  refine (singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom_assoc
+    _ k _ _ _ _ _).trans (congrArg (_ ≫ ·) ?_)
+  rw [twistedChainComplexCoefficientIso_hom,
+    twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc,
+    twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom]
+
+include hfst hsnd hP in
+variable {P'} in
+/-- **Every relative chain of the base of a quotient cover of pairs lifts.** Let `G` act on a pair
+`(E, E₀)` with an equivariant embedding, and let a map of pairs `(E, E₀) ⟶ (B, A)` restrict to
+quotient covering maps `E ⟶ B` and `E₀ ⟶ A`. Then the push-forward `C(E, E₀; k) ⟶ C(B, A; k)` is an
+epimorphism: it is the quotient map `x ↦ [1 ⊗ x]` onto the coinvariants of the relative chains of
+`(E, E₀)`, which are the relative chains of `(B, A)`. -/
+theorem epi_singularChainComplexMap_of_isQuotientCoveringMap :
+    Epi (singularChainComplexMap φ (ModuleCat.of k k)) := by
+  have := hfst.toContinuousConstSMul
+  have := hsnd.toContinuousConstSMul
+  have : Epi ((P'.singularChainsRepForget₂Iso k G hP).hom ≫
+      singularChainComplexMap φ (ModuleCat.of k k)) := by
+    rw [← P'.coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIsoTwisted_hom k
+      hfst hsnd hP]
+    infer_instance
+  exact epi_of_epi (P'.singularChainsRepForget₂Iso k G hP).hom _
 
 /-- **Tensor coinvariants of an equivariant quasi-isomorphism are a chain homotopy equivalence.**
 Let `G` act on a pair `(E, E₀)` with an equivariant embedding, and let a map of pairs

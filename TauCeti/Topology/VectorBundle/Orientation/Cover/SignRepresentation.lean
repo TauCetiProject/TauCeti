@@ -61,6 +61,9 @@ spaces and the ring, so here `ℤˣ` acts through its copy `ULift ℤˣ` in that
 * `TauCeti.VectorBundleOrientationCover.coinvariantsTensorSingularChainsRepIsoTwisted`: the chains
   of the base twisted by the orientation local system are the sign coinvariants of the chains of
   the orientation cover.
+* `TauCeti.VectorBundleOrientationCover.coverSignChainMap`: the push-forward of the chains of the
+  orientation cover to the chains of the base with coefficients in `o(E)`, the coefficient of a
+  simplex `τ` being read at its initial orientation (`coverSignChainMap_f_simplexChain`).
 
 ## Main results
 
@@ -242,6 +245,50 @@ theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk (n : ℕ) (a : k)
   -- vertex.
   exact (associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk hι k (initialSheet τ) a 1).trans
     (one_mul a)
+
+/-! ### Pushing chains of the orientation cover forward -/
+
+variable (F E) in
+/-- **The orientation-twisted push-forward from the orientation cover.** The chain map
+`C(B'; k) ⟶ C(B; o(E) ⊗ k)` from the singular chains of the orientation double cover `B'` to the
+chains of `B` with coefficients in the orientation local system `o(E)`: a simplex `τ` of `B'` with
+coefficient `a` goes to the simplex `p ∘ τ` of `B`, with the coefficient of `o(E)` whose value at
+the orientation `τ(0)` is `a` (`coverSignChainMap_f_simplexChain`). It is the push-forward along
+`p : B' ⟶ B` of the chains of `B'` with coefficients in `p^*o(E)`, trivialized by evaluation at
+the tautological orientation (`pullbackSignLocalSystemIsoOfLift` for the identity of `B'`). -/
+def coverSignChainMap :
+    (TopCat.toSSet.obj (TopCat.of (VectorBundleOrientationCover F E ι))).chainComplex
+        (ModuleCat.of k k) ⟶
+      twistedChainComplex (signLocalSystem F E k hι) :=
+  (twistedChainComplexConstantIso (TopCat.of (VectorBundleOrientationCover F E ι))
+      (ModuleCat.of k k)).inv ≫
+    twistedChainComplexCoefficientMap
+      (pullbackSignLocalSystemIsoOfLift k hι (TopCat.ofHom projection).hom (ContinuousMap.id _)
+        (fun _ ↦ rfl)).inv ≫
+    twistedChainComplexMap (TopCat.ofHom projection) (signLocalSystem F E k hι)
+
+omit [FiniteDimensional ℝ F] in
+variable (F E) in
+/-- `coverSignChainMap` sends a simplex `τ` of `B'` with coefficient `a` to the simplex `p ∘ τ`,
+with the coefficient of `o(E)` which the trivialization along the identity of `B'` sends to `a`:
+its value at the orientation `τ(0)` is `a`
+(`signLocalSystemObjEquiv_pullbackSignLocalSystemIsoOfLift_inv_app_apply`). -/
+@[simp]
+theorem coverSignChainMap_f_simplexChain (n : ℕ)
+    (τ : (TopCat.toSSet.obj (TopCat.of (VectorBundleOrientationCover F E ι))) _⦋n⦌) (a : k) :
+    ((coverSignChainMap F E hι k).f n).hom (simplexChain τ a) =
+      (ιTwistedChainComplex (signLocalSystem F E k hι) n
+        ((TopCat.toSSet.map (TopCat.ofHom projection)).app _ τ)).hom
+        (((pullbackSignLocalSystemIsoOfLift k hι (TopCat.ofHom projection).hom
+          (ContinuousMap.id _) (fun _ ↦ rfl)).inv.app (initialVertex τ)).hom a) := by
+  rw [coverSignChainMap]
+  -- follow `a` on the summand of `τ` through the three maps
+  refine (LinearMap.comp_apply _ _ _).trans ?_
+  refine (congrArg _ (congrArg (fun f ↦ f.hom a)
+    (ι_twistedChainComplexConstantIso_inv_f _ (ModuleCat.of k k) n τ))).trans ?_
+  refine (LinearMap.comp_apply _ _ _).trans ?_
+  refine (congrArg _ (twistedChainComplexCoefficientMap_f_ι_apply _ n τ _)).trans ?_
+  exact twistedChainComplexMap_f_ι_apply _ _ n τ _
 
 /-! ### Isomorphic bundles -/
 
