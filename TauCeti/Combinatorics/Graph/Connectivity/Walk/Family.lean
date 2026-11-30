@@ -45,13 +45,6 @@ namespace Graph.Walk
 variable {α : Type u} {β : Type v} {G : Graph α β}
 variable {x y z x' y' z' : α}
 
-/-- Reversing both walks preserves and reflects internal vertex-disjointness. -/
-@[simp]
-theorem internallyDisjoint_reverse_iff (p q : G.Walk x y) :
-    p.reverse.InternallyDisjoint q.reverse ↔ p.InternallyDisjoint q := by
-  simp only [internallyDisjoint_def, support_reverse, List.mem_reverse]
-  constructor <;> intro h a ha hb <;> simpa [or_comm] using h a ha hb
-
 /-- Reversing every member preserves and reflects pairwise edge-disjointness. -/
 theorem pairwise_disjoint_edges_reverse_iff {ι : Type w} {s t : ι → α}
     (P : ∀ i, G.Walk (s i) (t i)) :
@@ -79,19 +72,18 @@ theorem disjoint_edges_append_iff (p : G.Walk x y) (q : G.Walk y z)
   simp only [edges_append, List.disjoint_append_left, List.disjoint_append_right]
   tauto
 
-/-- Memberwise concatenation preserves pairwise edge-disjointness when the two families are
-pairwise edge-disjoint and every member of the first is edge-disjoint from every member of the
-second. -/
-theorem pairwise_disjoint_edges_append {ι : Type w} {m : ι → α}
-    {P : ∀ i, G.Walk x (m i)} {Q : ∀ i, G.Walk (m i) z}
+/-- Memberwise concatenation preserves pairwise edge-disjointness when each family is pairwise
+edge-disjoint and distinct corresponding members of the two families are cross-disjoint. -/
+theorem pairwise_disjoint_edges_append {ι : Type w} {s m t : ι → α}
+    {P : ∀ i, G.Walk (s i) (m i)} {Q : ∀ i, G.Walk (m i) (t i)}
     (hP : Pairwise fun i j ↦ (P i).edges.Disjoint (P j).edges)
     (hQ : Pairwise fun i j ↦ (Q i).edges.Disjoint (Q j).edges)
-    (hPQ : ∀ i j, (P i).edges.Disjoint (Q j).edges) :
+    (hPQ : Pairwise fun i j ↦ (P i).edges.Disjoint (Q j).edges) :
     Pairwise fun i j ↦ ((P i).append (Q i)).edges.Disjoint
       ((P j).append (Q j)).edges := by
   intro i j hij
   rw [disjoint_edges_append_iff]
-  exact ⟨⟨hP hij, hPQ i j⟩, (hPQ j i).symm, hQ hij⟩
+  exact ⟨⟨hP hij, hPQ hij⟩, (hPQ hij.symm).symm, hQ hij⟩
 
 /-- Bypassing repeated vertices in two walks preserves their edge-disjointness. -/
 theorem disjoint_edges_bypass [DecidableEq α] {p : G.Walk x y} {q : G.Walk x' y'}
@@ -144,23 +136,6 @@ theorem injective_of_pairwise_disjoint_edges (hxy : x ≠ y) {ι : Type w}
     exact hxy ((P j).eq_of_length_eq_zero (by simpa using congrArg List.length h))
   obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hnonempty
   exact hP hne (hij ▸ he) he
-
-/-- A walk between distinct nonadjacent vertices visits a vertex other than its endpoints. -/
-theorem exists_mem_support_ne_ne (hxy : x ≠ y) (hadj : ¬G.Adj x y) (p : G.Walk x y) :
-    ∃ a ∈ p.support, a ≠ x ∧ a ≠ y := by
-  classical
-  have hq : p.bypass.IsPath := p.bypass_isPath
-  have hsub : p.bypass.support ⊆ p.support := p.support_bypass_subset_support
-  cases hb : p.bypass with
-  | nil => exact absurd rfl hxy
-  | @cons _ a _ e he r =>
-      rw [hb] at hq hsub
-      have hax : a ≠ x := by
-        intro h
-        subst a
-        exact ((isPath_cons e he r).mp hq).2 r.start_mem_support
-      have hay : a ≠ y := fun h ↦ hadj (h ▸ he.adj)
-      exact ⟨a, hsub (by simp), hax, hay⟩
 
 /-- Pairwise internally disjoint walks between distinct nonadjacent terminals have distinct
 members. -/
