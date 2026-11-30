@@ -7,13 +7,22 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
-# Alternation of tensor products of bilinear forms
+# Tensor products of bilinear forms
 
 Tensoring a symmetric bilinear form over a commutative `R`-algebra `A` with an alternating
-form over `R` gives an alternating form over `A`.
+form over `R` gives an alternating form over `A` (`LinearMap.BilinForm.IsSymm.tmul_isAlt`), and
+tensoring two alternating forms gives a symmetric form (`LinearMap.BilinForm.IsAlt.tmul_isSymm`).
+
+The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
+their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). Taking determinants, the tensor product
+of two nondegenerate forms on free finite modules over a domain is nondegenerate
+(`LinearMap.BilinForm.Nondegenerate.tmul`).
 -/
 
 public section
@@ -45,5 +54,58 @@ theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
   | add x y hx hy =>
     simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
     simpa using congr($hskew y x)
+
+section Pure
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
+
+/-- The tensor product form on pure tensors. -/
+theorem tmul_apply_tmul (B : BilinForm R M) (C : BilinForm R N) (m m' : M) (n n' : N) :
+    B.tmul C (m ⊗ₜ n) (m' ⊗ₜ n') = B m m' * C n n' := by
+  rw [BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
+
+open scoped Kronecker in
+/-- The Gram matrix of a tensor product of bilinear forms in a product basis is the Kronecker
+product of the Gram matrices. -/
+theorem toMatrix_tmul {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    (b₁ : Module.Basis ι R M) (b₂ : Module.Basis κ R N) (B : BilinForm R M)
+    (C : BilinForm R N) :
+    BilinForm.toMatrix (b₁.tensorProduct b₂) (B.tmul C) =
+      BilinForm.toMatrix b₁ B ⊗ₖ BilinForm.toMatrix b₂ C := by
+  ext ⟨i, j⟩ ⟨i', j'⟩
+  simp [BilinForm.toMatrix_apply, Module.Basis.tensorProduct_apply, mul_comm]
+
+end Pure
+
+section Ring
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N]
+
+/-- The tensor product of two alternating forms is symmetric. -/
+theorem IsAlt.tmul_isSymm {B : BilinForm R M} {C : BilinForm R N}
+    (hB : B.IsAlt) (hC : C.IsAlt) : (B.tmul C).IsSymm := by
+  rw [LinearMap.isSymm_iff_eq_flip]
+  refine TensorProduct.ext' fun m n ↦ TensorProduct.ext' fun m' n' ↦ ?_
+  rw [LinearMap.flip_apply, tmul_apply_tmul, tmul_apply_tmul, ← LinearMap.IsAlt.neg hB,
+    ← LinearMap.IsAlt.neg hC, neg_mul_neg]
+
+/-- The tensor product of nondegenerate bilinear forms on free finite modules over a domain is
+nondegenerate. -/
+theorem Nondegenerate.tmul [IsDomain R] [Module.Free R M] [Module.Finite R M]
+    [Module.Free R N] [Module.Finite R N]
+    {B : BilinForm R M} {C : BilinForm R N} (hB : B.Nondegenerate) (hC : C.Nondegenerate) :
+    (B.tmul C).Nondegenerate := by
+  classical
+  let b₁ := Module.Free.chooseBasis R M
+  let b₂ := Module.Free.chooseBasis R N
+  refine (nondegenerate_iff_det_ne_zero (b₁.tensorProduct b₂)).mpr ?_
+  rw [toMatrix_tmul, Matrix.det_kronecker]
+  replace hB := (nondegenerate_iff_det_ne_zero b₁).mp hB
+  replace hC := (nondegenerate_iff_det_ne_zero b₂).mp hC
+  exact mul_ne_zero (pow_ne_zero _ hB) (pow_ne_zero _ hC)
+
+end Ring
 
 end LinearMap.BilinForm
