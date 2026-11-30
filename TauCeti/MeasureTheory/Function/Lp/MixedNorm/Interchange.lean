@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -48,13 +47,16 @@ commutes with bounded linear maps of `X` (`TauCeti.minkowskiContraction_comp_com
 the two interchanges are mutually inverse, which gives the linear isometric equivalence
 `TauCeti.lpLpComm 𝕜 X μ ν p : Lᵖ(μ; Lᵖ(ν; X)) ≃ₗᵢ[𝕜] Lᵖ(ν; Lᵖ(μ; X))`.
 
-When `X` is also a real normed space, the contraction preserves iterated integrals over
-rectangles `A × B` whose sides `A` and `B` are measurable and of finite measure
-(`TauCeti.setIntegral_setIntegral_minkowskiContraction`). An element of a Banach-valued Bochner
-space `Lʳ` with `1 ≤ r < ∞` is determined by its integrals over measurable sets of finite measure
-(`MeasureTheory.Lp.ae_eq_zero_of_forall_setIntegral_eq_zero`). Applied once in each variable, this
-shows that for `1 ≤ p ≤ q < ∞` the contraction is injective when `𝕜` is a normed `ℝ`-algebra, such
-as `ℝ`, `ℂ` or any `RCLike` field (`TauCeti.minkowskiContraction_injective`).
+When `X` is also a real normed space, integrating the rectangle tensor `𝟙_{A'} (𝟙_{B'} x)` over
+measurable sets `A` and then `B` gives `μ(A' ∩ A) ν(B' ∩ B) x`
+(`TauCeti.setIntegral_setIntegral_indicatorConstLp_indicatorConstLp`). Hence the contraction
+preserves iterated integrals over rectangles `A × B` whose sides `A` and `B` are measurable and of
+finite measure (`TauCeti.setIntegral_setIntegral_minkowskiContraction`). An element of a
+Banach-valued Bochner space `Lʳ` with `1 ≤ r < ∞` is determined by its integrals over measurable
+sets of finite measure (`MeasureTheory.Lp.ae_eq_zero_of_forall_setIntegral_eq_zero`). Applied once
+in each variable, this shows that for `1 ≤ p ≤ q < ∞` the contraction is injective when `𝕜` is a
+normed `ℝ`-algebra, such as `ℝ`, `ℂ` or any `RCLike` field
+(`TauCeti.minkowskiContraction_injective`).
 
 No σ-finiteness is assumed: a finite sum of rectangle tensors is supported in a product of two
 sets of finite measure, where the mixed-norm inequality applies.
@@ -477,6 +479,18 @@ theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
 section RectangleIntegrals
 
 variable [NormedSpace ℝ X]
+
+omit [Fact (1 ≤ p)] in
+/-- The iterated integral of the rectangle tensor `𝟙_{A'} (𝟙_{B'} x) ∈ Lᵖ(μ; L^q(ν; X))` over
+measurable sets `A` and `B` is `μ(A' ∩ A) ν(B' ∩ B) x`. -/
+theorem setIntegral_setIntegral_indicatorConstLp_indicatorConstLp
+    {A A' : Set S} {B B' : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hA' : MeasurableSet A') (hB' : MeasurableSet B') (hμA' : μ A' ≠ ∞) (hνB' : ν B' ≠ ∞)
+    (x : X) :
+    ∫ t in B, (∫ s in A, indicatorConstLp p hA' hμA' (indicatorConstLp q hB' hνB' x) s ∂μ) t ∂ν =
+      μ.real (A' ∩ A) • ν.real (B' ∩ B) • x := by
+  rw [setIntegral_indicatorConstLp hA, ← indicatorConstLp_smul, setIntegral_indicatorConstLp hB]
+  exact smul_comm _ _ _
 
 /-- **Minkowski's contraction preserves rectangle integrals.** Let `1 ≤ p ≤ q < ∞` and let the
 Banach space `X` also carry a real normed-space structure, so that the Bochner integrals below are
