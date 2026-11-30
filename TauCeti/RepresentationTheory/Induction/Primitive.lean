@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Pi.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.GroupTheory.Index.CommutePow
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -97,15 +98,6 @@ def IsWeaklyPrimitive (ρ : Representation k G V) : Prop :=
 
 variable {ρ : Representation k G V}
 
-omit [TopologicalSpace G] in
-/-- A representation `σ` of `H` has an equivalent copy on the image of any injective linear map
-out of its space, a module in the universe of the target. -/
-private theorem exists_equiv_range {H : Subgroup G} {W : Type*} [AddCommGroup W] [Module k W]
-    (σ : Representation k H W) {j : W →ₗ[k] V} (hj : Function.Injective j) :
-    ∃ σ' : Representation k H (LinearMap.range j), Nonempty (σ.Equiv σ') :=
-  let ε : W ≃ₗ[k] LinearMap.range j := LinearEquiv.ofInjective j hj
-  ⟨(ε.conjAlgEquiv k).toMonoidHom.comp σ, ⟨.mk ε fun s ↦ by ext; simp⟩⟩
-
 theorem isWeaklyPrimitive_iff : ρ.IsWeaklyPrimitive ↔ ∀ ⦃H : Subgroup G⦄, IsOpen (H : Set G) →
     H ≠ ⊤ → ∀ [H.FiniteIndex] (W : Type w) [AddCommGroup W] [Module k W]
     (σ : Representation k H W), IsEmpty (ρ.Equiv (ind H.subtype σ)) :=
@@ -118,10 +110,9 @@ theorem not_isWeaklyPrimitive_of_equiv_ind {H : Subgroup G} (hH : IsOpen (H : Se
     {σ : Representation k H W} (e : ρ.Equiv (ind H.subtype σ)) : ¬ρ.IsWeaklyPrimitive := by
   intro h
   -- Move `σ` to its copy on the subspace `e⁻¹⟦1 ⊗ W⟧` of `V`, a module in the universe of `V`.
-  obtain ⟨σ', ⟨eσ⟩⟩ := exists_equiv_range σ
-    (j := e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
+  let ε := LinearEquiv.ofInjective (e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
     (e.symm.injective.comp (IndV.mk_one_injective H σ))
-  exact (h hH hne _ σ').false (e.trans (Equiv.ind H.subtype eσ))
+  exact (h hH hne _ (σ.transport ε)).false (e.trans (Equiv.ind H.subtype (σ.transportEquiv ε)))
 
 /-- **`Ind_H^G σ` is not weakly primitive** when `H` is a proper open subgroup of finite index. -/
 theorem not_isWeaklyPrimitive_ind {H : Subgroup G} (hH : IsOpen (H : Set G)) (hne : H ≠ ⊤)
@@ -176,10 +167,11 @@ theorem not_isStronglyPrimitive_of_equiv_semisimplification_ind {H : Subgroup G}
   have : FiniteDimensional k V := e.symm.toLinearEquiv.finiteDimensional
   let a : IndV H.subtype σ ≃ₗ[k] V := .ofFinrankEq _ _
     (by rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification])
-  obtain ⟨σ', ⟨eσ⟩⟩ := exists_equiv_range σ (j := a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
+  let ε := LinearEquiv.ofInjective (a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
     (a.injective.comp (IndV.mk_one_injective H σ))
-  obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv (Equiv.ind H.subtype eσ)
-  exact (h.2 hH hne _ σ').false (e.trans f)
+  obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv
+    (Equiv.ind H.subtype (σ.transportEquiv ε))
+  exact (h.2 hH hne _ (σ.transport ε)).false (e.trans f)
 
 /-- **The semisimplification of `Ind_H^G σ` is not strongly primitive** when `H` is a proper open
 subgroup of finite index and `σ` is finite-dimensional. -/
@@ -189,12 +181,13 @@ theorem not_isStronglyPrimitive_semisimplification_ind {H : Subgroup G} (hH : Is
   not_isStronglyPrimitive_of_equiv_semisimplification_ind hH hne (.refl _)
 
 /-- Strong primitivity is invariant under equivalence of representations. -/
-theorem IsStronglyPrimitive.of_equiv {V' : Type w} [AddCommGroup V'] [Module k V']
+theorem IsStronglyPrimitive.of_equiv {V' : Type*} [AddCommGroup V'] [Module k V']
     {ρ' : Representation k G V'} (h : ρ.IsStronglyPrimitive) (e : ρ.Equiv ρ') :
     ρ'.IsStronglyPrimitive :=
   have := h.1
   ⟨e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.toLinearEquiv.surjective,
-    fun _ hH hne _ W _ _ _ σ ↦ ⟨fun e' ↦ (h.2 hH hne W σ).false (e.trans e')⟩⟩
+    fun _ hH hne _ _ _ _ _ _ ↦
+      ⟨fun e' ↦ not_isStronglyPrimitive_of_equiv_semisimplification_ind hH hne (e.trans e') h⟩⟩
 
 /-- **Strong primitivity implies weak primitivity** for a finite-dimensional representation: a
 semisimple representation induced from `H` is its own semisimplification. -/

@@ -269,8 +269,8 @@ theorem indSubtypeEquivPi_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
       ((letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
         Rep.indCoindIso.{w, u, v} A).hom.hom x).val q.out := by
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi, Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply]
-  rfl
+  rw [indSubtypeEquivPi, Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply,
+    _root_.Rep.indCoindIso_hom_hom_apply]
 
 /-- The coset model of induction sends the generator `⟦g ⊗ a⟧` to Mathlib's auxiliary function
 supported on the right coset of `g`, evaluated at the chosen representatives.
@@ -304,7 +304,9 @@ theorem indSubtypeEquivPi_symm_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
   rw [indSubtypeEquivPi, Representation.indVEquivPi_symm_apply,
     Representation.indCoindEquiv_symm_apply]
-  rfl
+  -- Mathlib's description of the inverse comparison map, read through `Rep.of A.ρ = A` (structure
+  -- eta).
+  exact (LinearMap.congr_fun (_root_.Rep.indCoindIso_inv_hom_toLinearMap A) _).symm
 
 /-- In the coset model of induction the `G`-action is the coordinate permutation
 `q ↦ ⟦q.out * g⟧` followed by the action of the coset factor of `q.out * g`. This is the form a
