@@ -612,9 +612,7 @@ private theorem fourComponentSphereIndexSouthPoleCoeff_eq_zero_iff
   have h₀ : ((fourComponentSphereIndexSpectralSequence R).page 2 le_rfl).d (-5, 2) (-3, 1) = 0 :=
     (isZero_fourComponentSphereIndexSpectralSequence_page_two_X_of_ne (-5, 2) (by simp) (by simp)
       (by simp) (by simp) (by simp)).eq_of_src _ _
-  rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot,
-    fourComponentSphereIndexSouthPoleCoeff, LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+  simp [h₀, fourComponentSphereIndexSouthPoleCoeff]
 
 variable (R) in
 /-- **`E²_(2,0) = R` for the index spectral sequence of the four-component model**: the second page
@@ -666,25 +664,23 @@ theorem isZero_fourComponentSphereIndexSpectralSequence_page_X (r : ℤ) (hr : 3
   have := (ModuleCat.mono_iff_injective _).2 hi
   have := (ModuleCat.epi_iff_surjective _).2 hb.2
   have := (ModuleCat.mono_iff_injective _).2 hb.1
-  have hprev (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).prev b = a :=
-    (ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up', ← h])
-  have hnext (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).next a = b :=
-    (ComplexShape.up' _).next_eq' (by simp [ComplexShape.up', ← h])
   by_cases h₁ : pq = (0, -1)
   · subst h₁
-    exact E.isZero_page_X_add_one_of_epi le_rfl (hprev (-2, 0) _ (by norm_num))
-      (hnext _ (2, -2) (by norm_num)) ((hz _ (by norm_num)).eq_of_tgt _ _)
+    exact E.isZero_page_X_add_one_of_epi le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-2, 0)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (2, -2)) (by norm_num))
+      ((hz _ (by norm_num)).eq_of_tgt _ _)
   by_cases h₂ : pq = (-1, 0)
   · subst h₂
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-3, 1) _ (by norm_num))
-      (hnext _ (1, -1) (by norm_num))
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-3, 1)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (1, -1)) (by norm_num))
       fourComponentSphereIndexSpectralSequence_page_two_d_neg_three_one_eq_zero
   by_cases h₃ : pq = (-2, 0)
   · subst h₃
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-4, 1) _ (by norm_num))
-      (hnext _ (0, -1) (by norm_num))
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-4, 1)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (0, -1)) (by norm_num))
       ((isZero_fourComponentSphereIndexSpectralSequence_page_two_X_of_ne _ (by simp) (by simp)
         (by simp) (by simp) (by simp)).eq_of_src _ _)
   exact E.isZero_page_X_of_le le_rfl
