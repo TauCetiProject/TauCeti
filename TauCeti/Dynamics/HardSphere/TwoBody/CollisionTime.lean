@@ -21,8 +21,6 @@ product space.
 
 public section
 
-open Set
-
 namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -98,6 +96,22 @@ theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
   exact le_of_mul_le_mul_right (le_of_add_le_add_left hlow)
     (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
 
+/-- A time at which the pair is strictly inside the collision sphere comes strictly after the
+smaller-root formula. -/
+theorem collisionTime_lt_of_norm_add_smul_lt {ε : ℝ} {a u : E} (hu : u ≠ 0)
+    {s : ℝ} (hs : ‖a + s • u‖ < ε) :
+    collisionTime ε a u < s := by
+  have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
+  have hin : ‖u‖ ^ 2 * (‖a + s • u‖ ^ 2 - ε ^ 2) < 0 :=
+    mul_neg_of_pos_of_neg hp (sub_neg.mpr (pow_lt_pow_left₀ hs (norm_nonneg _) two_ne_zero))
+  rw [norm_sq_sub_radius_sq_mul_velocity_sq] at hin
+  -- At time `s` the radial inner product exceeds its value `-√D` at the smaller root.
+  have hlow : -Real.sqrt (collisionDiscriminant ε a u) < inner ℝ (a + s • u) u :=
+    Real.neg_sqrt_lt_of_sq_lt (sub_neg.mp hin)
+  rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_self_right,
+    inner_add_smul_self_right] at hlow
+  exact lt_of_mul_lt_mul_right (lt_of_add_lt_add_left hlow) hp.le
+
 /-- For an approaching pair initially outside or on the sphere of a nonnegative collision radius,
 with nonnegative reduced discriminant, the smaller root is the least nonnegative contact time. -/
 theorem isLeast_collisionTimes {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖)
@@ -118,11 +132,7 @@ theorem norm_ne_radius_of_collisionDiscriminant_neg {ε : ℝ} {a u : E}
 /-- A strictly separated pair moving outward has no later contact. -/
 theorem norm_ne_radius_of_outgoing {ε : ℝ} {a u : E} (ha : ε < ‖a‖)
     (hout : 0 ≤ inner ℝ a u) {t : ℝ} (ht : 0 ≤ t) : ‖a + t • u‖ ≠ ε := by
-  have hzero : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
-  have hm := monotoneOn_norm_add_smul_of_inner_nonneg hout hzero ht ht
-  dsimp only at hm
-  rw [zero_smul, add_zero] at hm
-  exact (ha.trans_le hm).ne'
+  exact (ha.trans_le (norm_le_norm_add_smul_of_inner_nonneg hout ht)).ne'
 
 /-- The radial inner product at the smaller-root formula is strictly negative exactly when
 the reduced discriminant is positive. -/
@@ -155,11 +165,11 @@ theorem collisionDiscriminant_eq_inner_sq_of_norm_eq {ε : ℝ} {q u : E}
     (hq : ‖q‖ = ε) : collisionDiscriminant ε q u = inner ℝ q u ^ 2 := by
   rw [collisionDiscriminant_def, hq, sub_self, mul_zero, sub_zero]
 
-/-- An incoming contact has a positive reduced discriminant. -/
+/-- A contact with nonzero radial velocity has a positive reduced discriminant. -/
 theorem collisionDiscriminant_pos_of_norm_eq {ε : ℝ} {q u : E}
-    (hq : ‖q‖ = ε) (hi : inner ℝ q u < 0) : 0 < collisionDiscriminant ε q u := by
+    (hq : ‖q‖ = ε) (hi : inner ℝ q u ≠ 0) : 0 < collisionDiscriminant ε q u := by
   rw [collisionDiscriminant_eq_inner_sq_of_norm_eq hq]
-  exact sq_pos_of_ne_zero hi.ne
+  exact sq_pos_of_ne_zero hi
 
 /-- An incoming pair on the collision sphere has smaller-root time zero. -/
 theorem collisionTime_eq_zero_of_norm_eq {ε : ℝ} {q u : E}

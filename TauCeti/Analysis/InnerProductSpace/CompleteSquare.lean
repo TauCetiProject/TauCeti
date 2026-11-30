@@ -126,8 +126,8 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
     inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
-/-- A negative real inner product forces the second vector to be nonzero. -/
-theorem ne_zero_of_inner_lt_zero {a u : F} (h : inner ℝ a u < 0) : u ≠ 0 := by
+/-- A nonzero real inner product forces the second vector to be nonzero. -/
+theorem ne_zero_of_inner_ne_zero {a u : F} (h : inner ℝ a u ≠ 0) : u ≠ 0 := by
   rintro rfl
   simp at h
 
@@ -143,6 +143,13 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
   have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
   exact add_le_add (add_le_add_right hlinear _) hquad
+
+/-- Moving forward along a direction with nonnegative inner product with the starting point does
+not decrease the norm. -/
+theorem norm_le_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) {s : ℝ}
+    (hs : 0 ≤ s) : ‖a‖ ≤ ‖a + s • u‖ := by
+  simpa only [zero_smul, add_zero] using
+    monotoneOn_norm_add_smul_of_inner_nonneg hout Set.self_mem_Ici hs hs
 
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/

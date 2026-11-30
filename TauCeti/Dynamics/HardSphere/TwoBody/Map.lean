@@ -47,7 +47,7 @@ theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
 
 /-- The velocity of a nongrazing collision is nonzero. -/
 theorem HasCollisionBy.ne_zero {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) : u ≠ 0 :=
-  TauCeti.ne_zero_of_inner_lt_zero h.1
+  TauCeti.ne_zero_of_inner_ne_zero h.1.ne
 
 /-- Evolve a relative position and velocity, reading the outgoing velocity at the collision. -/
 def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
@@ -62,10 +62,9 @@ def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
 /-- The two-body map follows the reflected trajectory from the first contact when it occurs. -/
 theorem twoBodyMap_of_hasCollisionBy {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) :
     twoBodyMap ε s a u =
-      (let t := collisionTime ε a u
-       let q := a + t • u
-       let w := (ℝ ∙ q)ᗮ.reflection u
-       (q + (s - t) • w, w)) := by
+      (a + collisionTime ε a u • u +
+          (s - collisionTime ε a u) • (ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u,
+        (ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u) := by
   simp [twoBodyMap, h]
 
 /-- Without a nongrazing collision by the given time, the two-body map is free transport. -/
@@ -87,21 +86,16 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     (hs : 0 ≤ s) (h : ‖a + s • u‖ < ε) : HasCollisionBy ε s a u := by
   have happ : inner ℝ a u < 0 := by
     by_contra! hn
-    have hz : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
-    have hm := monotoneOn_norm_add_smul_of_inner_nonneg hn hz hs hs
-    exact h.not_ge (ha.trans (by simpa only [zero_smul, add_zero] using hm))
-  have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_lt_zero happ
-  have hsq : ‖a + s • u‖ ^ 2 - ε ^ 2 < 0 :=
-    sub_neg.mpr (pow_lt_pow_left₀ h (norm_nonneg _) (by decide))
-  have hneg := mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)) hsq
-  rw [norm_sq_sub_radius_sq_mul_velocity_sq] at hneg
-  have hrad := sub_neg.mp hneg
-  have hD : 0 < collisionDiscriminant ε a u := (sq_nonneg _).trans_lt hrad
-  have hsqrt := Real.neg_sqrt_lt_of_sq_lt hrad
-  rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_self_right,
-    inner_add_smul_self_right] at hsqrt
-  have htime := lt_of_mul_lt_mul_right (lt_of_add_lt_add_left hsqrt) (sq_nonneg ‖u‖)
-  exact ⟨happ, hD, htime.le⟩
+    exact h.not_ge (ha.trans (norm_le_norm_add_smul_of_inner_nonneg hn hs))
+  have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_ne_zero happ.ne
+  have hneg : ‖u‖ ^ 2 * (‖a + s • u‖ ^ 2 - ε ^ 2) < 0 :=
+    mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
+      (sub_neg.mpr (pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero))
+  -- The discriminant is unchanged along the flight, and is positive inside the sphere.
+  have hD : 0 < collisionDiscriminant ε a u := by
+    rw [← collisionDiscriminant_add_smul ε s, collisionDiscriminant_def]
+    linarith [sq_nonneg (inner ℝ (a + s • u) u)]
+  exact ⟨happ, hD, (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
 
 /-- Reflection of the incoming velocity at a nongrazing contact has positive radial component. -/
 theorem inner_collisionTime_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
@@ -125,10 +119,7 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
     have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
     have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) :=
       (inner_collisionTime_reflection_pos hu hD).le
-    have hzero : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
-    have hmono := monotoneOn_norm_add_smul_of_inner_nonneg hout hzero
-      (mem_Ici.mpr (sub_nonneg.mpr ht)) (sub_nonneg.mpr ht)
-    simpa only [zero_smul, add_zero, hq] using hmono
+    exact hq.ge.trans (norm_le_norm_add_smul_of_inner_nonneg hout (sub_nonneg.mpr ht))
   · rw [twoBodyMap_of_not_hasCollisionBy h]
     exact le_of_not_gt fun hn ↦ h (hasCollisionBy_of_norm_lt ha hs hn)
 
@@ -138,12 +129,12 @@ theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
   rw [hasCollisionBy_iff]
   constructor
   · rintro ⟨hi, hD, ht⟩
-    have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_lt_zero hi
+    have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_ne_zero hi.ne
     have hzero : collisionTime ε a u = 0 := le_antisymm ht (collisionTime_nonneg hε ha hi.le)
     have hnorm := norm_collisionTime hε hu hD.le
     simpa only [hzero, zero_smul, add_zero] using And.intro hnorm hi
   · rintro ⟨hn, hi⟩
-    exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi,
+    exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi.ne,
       (collisionTime_eq_zero_of_norm_eq hn hi).le⟩
 
 /-- With no incoming contact by time zero, the two-body map leaves the state unchanged. -/
@@ -203,7 +194,6 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
       rw [collisionTime_add_smul _ _ _ hu]
       have hpos : a + s • u + (collisionTime ε a u - s) • u =
           a + collisionTime ε a u • u := by module
-      dsimp only
       rw [hpos]
       congr 1
       module
