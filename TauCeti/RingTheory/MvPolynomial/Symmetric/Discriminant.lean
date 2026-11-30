@@ -31,6 +31,11 @@ Over a commutative ring `R` in which `2` is regular:
 The regularity hypothesis on `2` is essential for primality. In characteristic `2` the
 Vandermonde product `δ` is itself symmetric, and `δ ^ 2` is not prime among symmetric polynomials.
 
+The same divisibility argument applies to the labelwise Vandermonde product
+`TauCeti.prodVandermonde Φ n R`, the product over labels `τ : Φ` of the Vandermonde products of the
+variables `X (τ, i)`: it divides every polynomial divisible by each within-label difference
+`X (τ, j) - X (τ, i)`, and it is regular over any commutative ring.
+
 ## Main results
 
 * `MvPolynomial.isSymmetric_vandermonde_sq`: `δ ^ 2` is symmetric.
@@ -40,6 +45,12 @@ Vandermonde product `δ` is itself symmetric, and `δ ^ 2` is not prime among sy
 * `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: `δ ^ 2` divides every symmetric polynomial
   divisible by some difference `X a - X b`.
 * `MvPolynomial.prime_vandermonde_sq`: `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
+* `MvPolynomial.prodVandermonde_dvd_of_forall_dvd`: the labelwise Vandermonde product divides
+  every polynomial divisible by each within-label difference `X (τ, j) - X (τ, i)`.
+* `TauCeti.isRegular_prodVandermonde`: the labelwise Vandermonde product is regular over any
+  commutative ring.
+* `TauCeti.prodVandermonde_ne_zero`: the labelwise Vandermonde product is nonzero over any
+  nontrivial commutative ring.
 -/
 
 public section
