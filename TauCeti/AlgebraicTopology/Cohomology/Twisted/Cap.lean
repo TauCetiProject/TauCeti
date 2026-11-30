@@ -281,6 +281,20 @@ lemma twistedCap_coefficient_naturality (η : L ⟶ L') (θ : K ⟶ K') (p q n :
     (TopPair.twistedAlexanderWhitneyDiagonal_naturality η θ)
     (twistedChainComplexAction_naturality θ) p q n h α
 
+/-- Capping with a relative class read through an isomorphism `eL : L ≅ L'`, on chains with
+coefficients in `L ⊗ K`, is changing coefficients along `eL` and `eK : K ≅ K'`, capping with the
+class and changing coefficients back along `eK`. -/
+private lemma twistedCap_coefficientIso (eL : L ≅ L') (eK : K ≅ K') (p q n : ℕ) (h : p + q = n)
+    (α : P.twistedCohomology L' R M p) :
+    P.twistedCap L K M p q n h (P.twistedCohomologyCoefficientMap R M eL.hom p α) =
+      P.twistedHomologyCoefficientMap (eL.hom ⊗ₘ eK.hom) n ≫ P.twistedCap L' K' M p q n h α ≫
+        LocalCoefficientSystem.twistedHomologyCoefficientMap
+          ((constantFunctor P.fst).obj M ◁ eK.inv) q := by
+  rw [← reassoc_of% P.twistedCap_coefficient_naturality,
+    ← LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
+    ← MonoidalCategory.whiskerLeft_comp, eK.hom_inv_id, MonoidalCategory.whiskerLeft_id,
+    LocalCoefficientSystem.twistedHomologyCoefficientMap_id, Category.comp_id]
+
 section Space
 
 variable {Q : TopPair.{v}} (f : P ⟶ Q)
@@ -454,24 +468,13 @@ lemma twistedPushforwardCap_naturality {n p m : ℕ} (h : n + p = m)
         P.twistedPushforwardCap p₀ L ε n p m h u := by
   rw [twistedPushforwardCap_apply, twistedPushforwardCap_apply]
   -- The cap product with `φ^*u`, read through `φ^*p₀^*L ≅ (p₀ ∘ φ)^*L` and its analogue for `N`.
-  have h₁ := congrArg (· ≫ LocalCoefficientSystem.twistedHomologyCoefficientMap
-    ((constantFunctor P'.fst).obj (ModuleCat.of R R) ◁
-      (pullbackCompIso (Hom.fst φ).hom p₀.hom).inv.app N) p)
-    (P'.twistedCap_coefficient_naturality
-      (L := (LocalCoefficientSystem.pullback (Hom.fst φ ≫ p₀).hom).obj L)
-      (K := (LocalCoefficientSystem.pullback (Hom.fst φ ≫ p₀).hom).obj N)
-      ((pullbackCompIso (Hom.fst φ).hom p₀.hom).hom.app L)
-      ((pullbackCompIso (Hom.fst φ).hom p₀.hom).hom.app N) n p m h
-      (twistedCohomologyMap R (ModuleCat.of R R) φ _ n u))
-  simp only [Category.assoc] at h₁
-  rw [← LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
-    ← MonoidalCategory.whiskerLeft_comp, Iso.hom_inv_id_app] at h₁
-  -- `Iso.hom_inv_id_app` gives `𝟙` on `(pullback (p₀.hom.comp φ.hom)).obj N`, the domain of
-  -- `pullbackCompIso`, while the whiskering's implicit objects use `(pullback (φ ≫ p₀).hom).obj N`.
-  -- These agree by `TopCat.hom_comp`, which is `rfl` but not reducible; rewriting with it first
-  -- fails because the implicit objects of `twistedHomologyCoefficientMap` would also change.
-  erw [MonoidalCategory.whiskerLeft_id] at h₁
-  rw [LocalCoefficientSystem.twistedHomologyCoefficientMap_id, Category.comp_id] at h₁
+  have h₁ := P'.twistedCap_coefficientIso
+    (L := (LocalCoefficientSystem.pullback (Hom.fst φ ≫ p₀).hom).obj L)
+    (K := (LocalCoefficientSystem.pullback (Hom.fst φ ≫ p₀).hom).obj N)
+    ((pullbackCompIso (Hom.fst φ).hom p₀.hom).app L)
+    ((pullbackCompIso (Hom.fst φ).hom p₀.hom).app N) n p m h
+    (twistedCohomologyMap R (ModuleCat.of R R) φ _ n u)
+  simp only [Iso.app_hom, Iso.app_inv] at h₁
   -- The projection formula for `φ`, with the pull-back of `p₀^*L ⊗ p₀^*N` unfolded.
   have h₂ := congrArg (P'.twistedHomologyCoefficientMap (pullbackTensorIso (Hom.fst φ).hom
     ((LocalCoefficientSystem.pullback p₀.hom).obj L)
@@ -512,24 +515,14 @@ lemma twistedPushforwardCap_comp {n p m : ℕ} (h : n + p = m)
   rw [twistedPushforwardCap_apply, twistedPushforwardCap_apply,
     LocalCoefficientSystem.twistedHomologyMap_comp]
   -- The cap product with `u` read through `p₁^* g^*L ≅ (g ∘ p₁)^*L` and its analogue for `N`.
-  have h₁ := congrArg (· ≫ LocalCoefficientSystem.twistedHomologyCoefficientMap
-    ((constantFunctor P.fst).obj (ModuleCat.of R R) ◁
-      (pullbackCompIso p₁.hom g.hom).hom.app N) p)
-    (P.twistedCap_coefficient_naturality
-      (L := (LocalCoefficientSystem.pullback p₁.hom).obj
-        ((LocalCoefficientSystem.pullback g.hom).obj L))
-      (K := (LocalCoefficientSystem.pullback p₁.hom).obj
-        ((LocalCoefficientSystem.pullback g.hom).obj N))
-      ((pullbackCompIso p₁.hom g.hom).inv.app L)
-      ((pullbackCompIso p₁.hom g.hom).inv.app N) n p m h u)
-  simp only [Category.assoc] at h₁
-  rw [← LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
-    ← MonoidalCategory.whiskerLeft_comp, Iso.inv_hom_id_app] at h₁
-  -- As in `twistedPushforwardCap_naturality`, `Iso.inv_hom_id_app` gives `𝟙` on
-  -- `(pullback (g.hom.comp p₁.hom)).obj N`, while the whiskering's implicit objects use
-  -- `(pullback (p₁ ≫ g).hom).obj N`; these agree by `TopCat.hom_comp`, which is not reducible.
-  erw [MonoidalCategory.whiskerLeft_id] at h₁
-  rw [LocalCoefficientSystem.twistedHomologyCoefficientMap_id, Category.comp_id] at h₁
+  have h₁ := P.twistedCap_coefficientIso
+    (L := (LocalCoefficientSystem.pullback p₁.hom).obj
+      ((LocalCoefficientSystem.pullback g.hom).obj L))
+    (K := (LocalCoefficientSystem.pullback p₁.hom).obj
+      ((LocalCoefficientSystem.pullback g.hom).obj N))
+    ((pullbackCompIso p₁.hom g.hom).app L).symm
+    ((pullbackCompIso p₁.hom g.hom).app N).symm n p m h u
+  simp only [Iso.symm_hom, Iso.symm_inv, Iso.app_hom, Iso.app_inv] at h₁
   rw [h₁]
   simp only [Category.assoc]
   -- Move `(g ∘ p₁)^*N ≅ p₁^* g^*N` past the identification `R ⊗ N ≅ N`, and collect the
