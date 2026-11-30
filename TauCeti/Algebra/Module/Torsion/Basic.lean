@@ -51,6 +51,8 @@ submodule.
 
 * `AddSubgroup.le_torsionBy_natCard`: a subgroup `H` is contained in the `Nat.card H`-torsion
   subgroup.
+* `TauCeti.Submodule.torsionBy_zero`, `TauCeti.AddSubgroup.torsionBy_zero`: the `0`-torsion of
+  a module over a commutative semiring, or of an additive commutative group, is everything.
 * `AddSubgroup.torsionBy_zero_ne_bot`: the `0`-torsion of a nontrivial additive group is not
   trivial.
 * `AddSubgroup.natCard_torsionBy_zero`: the `0`-torsion subgroup has the cardinality of the group.
@@ -103,6 +105,30 @@ submodule.
 
 public section
 
+namespace TauCeti
+
+namespace Submodule
+
+/-- The `0`-torsion submodule of a module over a commutative semiring is the whole module. -/
+@[simp]
+theorem torsionBy_zero (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] :
+    _root_.Submodule.torsionBy R M 0 = ⊤ :=
+  (Module.isTorsionBy_iff_torsionBy_eq_top 0).mp fun x ↦ zero_smul R x
+
+end Submodule
+
+namespace AddSubgroup
+
+/-- The `0`-torsion subgroup of an additive commutative group is the whole group. -/
+@[simp]
+theorem torsionBy_zero (A : Type*) [AddCommGroup A] :
+    _root_.AddSubgroup.torsionBy A (0 : ℤ) = ⊤ :=
+  _root_.Submodule.toAddSubgroup_eq_top.mpr (Submodule.torsionBy_zero ℤ A)
+
+end AddSubgroup
+
+end TauCeti
+
 namespace AddSubgroup
 
 /-- A subgroup `H` consists of `Nat.card H`-torsion points; for finite `H` this is the statement
@@ -116,9 +142,8 @@ theorem le_torsionBy_natCard {A : Type*} [AddCommGroup A] {H : AddSubgroup A} :
 trivial. -/
 theorem torsionBy_zero_ne_bot (A : Type*) [AddCommGroup A] [Nontrivial A] :
     torsionBy A (0 : ℤ) ≠ ⊥ := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : A)
-  intro h
-  exact hx ((eq_bot_iff_forall _).mp h x (by simp))
+  rw [TauCeti.AddSubgroup.torsionBy_zero]
+  exact top_ne_bot
 
 /-- Every element is `0`-torsion, so the `0`-torsion subgroup has the cardinality of the whole
 group. In particular `Nat.card A[0] = 0` for an infinite group `A`. -/

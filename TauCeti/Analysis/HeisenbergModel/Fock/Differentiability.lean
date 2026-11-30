@@ -249,9 +249,7 @@ private theorem differentiableAt_weilRep_polyVector_of_eq_one {γ : ℝ → unit
   let B (s : ℝ) : Matrix ι ι ℂ := ((γ s)⁻¹ : GL ι ℂ)
   have hB : DifferentiableAt ℝ B t := by
     have heq (s : ℝ) : B s = (signMatrix ε) * (A s)ᴴ * signMatrix ε := by
-      dsimp only [B]
-      rw [val_inv_of_mem_unitaryGroupOf isUnit_signMatrix (γ s).property, inv_signMatrix,
-        star_eq_conjTranspose]
+      simpa only [B, A, Subgroup.coe_inv] using val_inv_unitaryGroup (γ s)
     rw [funext heq]
     exact (hγ.star.const_mul (signMatrix ε)).mul_const (signMatrix ε)
   have hi := analyticAt_matrixSuperposition (ε := ε) P
