@@ -555,7 +555,7 @@ theorem isStrictlyPositive_tfae {h : A} (hh : 0 ≤ h) :
     exact tendsto_strictlyPositiveApproximateUnit_mul_of_mem_closure_range_mul_left hh (hdense a)
   tfae_have 5 → 1 := fun hl => by
     refine isStrictlyPositive_def.mpr ⟨hh, Set.eq_univ_of_forall fun a => ?_⟩
-    exact mem_closure_of_tendsto (tendsto_map'_iff.mp (hl.tendsto_mul_self a))
+    exact mem_closure_of_tendsto (tendsto_map'_iff.mp (hl.tendsto_mul_mul a))
       (Eventually.of_forall fun n => strictlyPositiveApproximateUnit_mul_mul_mem_range h n a)
   tfae_finish
 

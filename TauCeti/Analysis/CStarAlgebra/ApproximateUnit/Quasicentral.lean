@@ -51,7 +51,7 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
    whose pullback to `I.toNonUnitalStarSubalgebra` refines the canonical approximate unit of `I`,
    yielding `TwoSidedIdeal.exists_quasicentral_approximateUnit`,
    `TwoSidedIdeal.exists_quasicentral_isIncreasingApproximateUnit`,
-   `TwoSidedIdeal.exists_quasicentral_approx`, and in the separable case
+   `TwoSidedIdeal.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`, and in the separable case
    `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit` and
    `TwoSidedIdeal.exists_seq_quasicentral_isIncreasingApproximateUnit` (together with their
    `NonUnitalStarSubalgebra` variants).
@@ -70,10 +70,10 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
   property `TwoSidedIdeal.le_quasicentralApproximateUnit_iff`.
 * `TwoSidedIdeal.exists_quasicentral_approximateUnit`,
   `TwoSidedIdeal.exists_quasicentral_isIncreasingApproximateUnit`,
-  `TwoSidedIdeal.exists_quasicentral_approx`,
+  `TwoSidedIdeal.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`,
   `NonUnitalStarSubalgebra.exists_quasicentral_isIncreasingApproximateUnit`, and
-  `NonUnitalStarSubalgebra.exists_quasicentral_approx`: existence and quantitative finite-family
-  forms of a positive contractive quasicentral approximate unit.
+  `NonUnitalStarSubalgebra.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`: existence and
+  quantitative finite-family forms of a positive contractive quasicentral approximate unit.
 * `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`,
   `TwoSidedIdeal.exists_seq_quasicentral_isIncreasingApproximateUnit`, and
   `NonUnitalStarSubalgebra.exists_seq_quasicentral_isIncreasingApproximateUnit`: in a separable
@@ -589,7 +589,7 @@ theorem exists_quasicentral_isIncreasingApproximateUnit :
 positive contraction `u₀ ∈ I`, finite families `f : ι → A` and `g : κ → I`, and `ε > 0`, some
 strict contraction `e ∈ I` with `u₀ ≤ e` simultaneously left-approximates `g` and commutes with `f`
 within `ε`. -/
-theorem exists_quasicentral_approx {u₀ : I} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1)
+theorem exists_ge_norm_lt_one_mul_sub_lt_commutator_lt {u₀ : I} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1)
     {ι κ : Type*} [Finite ι] [Finite κ] (f : ι → A) (g : κ → I) {ε : ℝ} (hε : 0 < ε) :
     ∃ e : I, u₀ ≤ e ∧ ‖e‖ < 1 ∧
       (∀ j, ‖e * g j - g j‖ < ε) ∧
@@ -638,7 +638,8 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 contraction `u₀ ∈ S`, finite families `f : ι → A` and `g : κ → S`, and `ε > 0`, some strict
 contraction `e ∈ S` with `u₀ ≤ e` simultaneously left-approximates `g` and commutes with `f` within
 `ε`. -/
-theorem exists_quasicentral_approx (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+theorem exists_ge_norm_lt_one_mul_sub_lt_commutator_lt
+    (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
     (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S)
     {u₀ : S} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1)
     {ι κ : Type*} [Finite ι] [Finite κ] (f : ι → A) (g : κ → S) {ε : ℝ} (hε : 0 < ε) :
@@ -648,7 +649,7 @@ theorem exists_quasicentral_approx (S : NonUnitalStarSubalgebra ℂ A) [IsClosed
   let I := S.toTwoSidedIdeal hmul
   let ψ := S.toTwoSidedIdealEquiv hmul
   obtain ⟨eI, heI_u₀, heI_norm, heI_g, heI_f⟩ :=
-    I.exists_quasicentral_approx (u₀ := ψ u₀)
+    I.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt (u₀ := ψ u₀)
       ((S.toTwoSidedIdealEquiv_nonneg_iff hmul).mpr hu₀)
       ((S.norm_toTwoSidedIdealEquiv hmul u₀).symm ▸ hu₀_norm) f (fun j => ψ (g j)) hε
   refine ⟨ψ.symm eI, ?_, ?_, fun j => ?_, fun i => ?_⟩

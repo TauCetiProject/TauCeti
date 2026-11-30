@@ -24,15 +24,13 @@ positive part of the closed unit ball into itself. Hence the image of an increas
 unit under a surjective homomorphism is an increasing approximate unit of the target,
 `Filter.IsIncreasingApproximateUnit.map`, and star-algebra equivalences preserve increasing
 approximate units in both directions, `Filter.IsIncreasingApproximateUnit.map_equiv_iff`. Passing
-to a proper subfilter (`Filter.IsIncreasingApproximateUnit.mono`), restricting
-`CStarAlgebra.approximateUnit` to the open unit ball
-(`TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball`,
-`TauCeti.CStarAlgebra.eventually_le_and_norm_lt_one_ball`), or replacing every member of the filter
-by its real convex hull (`Filter.IsIncreasingApproximateUnit.lift'_convexHull`) also preserves
-`Filter.IsIncreasingApproximateUnit`. `Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right`
-constructs an increasing approximate unit from right-multiplication convergence of nonnegative
-contractions, and `Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right_of_dense` weakens the
-check to any dense subset.
+to a proper subfilter (`Filter.IsIncreasingApproximateUnit.mono`) or replacing every member of the
+filter by its real convex hull (`Filter.IsIncreasingApproximateUnit.lift'_convexHull`) also
+preserves `Filter.IsIncreasingApproximateUnit`.
+`Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right` constructs an increasing approximate unit
+from right-multiplication convergence of nonnegative contractions, and
+`Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right_of_dense` weakens the check to any dense
+subset.
 
 Along any approximate unit of a C⋆-algebra, two-sided compression `e * a * e` converges in norm to
 `a` (`Filter.IsApproximateUnit.tendsto_mul_mul`), and more generally `u i * a * v i → a`
@@ -208,11 +206,6 @@ theorem of_tendsto_mul_right [StarOrderedRing A] {l : Filter A} [l.NeBot]
   eventually_nonneg := hnonneg
   eventually_norm := hnorm
 
-/-- Along an increasing approximate unit, two-sided compression `e * a * e` tends to `a`. -/
-theorem tendsto_mul_self {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
-    Tendsto (fun e => e * a * e) l (𝓝 a) :=
-  hl.toIsApproximateUnit.tendsto_mul_mul a
-
 /-- Along an increasing approximate unit, `e * a → a` uniformly for `a` in a compact set. -/
 theorem tendstoUniformlyOn_mul_right {l : Filter A} (hl : l.IsIncreasingApproximateUnit)
     {K : Set A} (hK : IsCompact K) : TendstoUniformlyOn (fun e a => e * a) id l K := by
@@ -322,28 +315,6 @@ namespace TauCeti.CStarAlgebra
 open Unitization
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-variable (A) in
-/-- Restricting `CStarAlgebra.approximateUnit A` to the open unit ball preserves the increasing
-approximate unit property and ensures the open unit ball belongs to the filter, so `‖e‖ < 1`
-holds eventually. -/
-theorem isIncreasingApproximateUnit_ball :
-    ((CStarAlgebra.isBasis_nonneg_sections A).filter ⊓
-      𝓟 (Metric.ball 0 1)).IsIncreasingApproximateUnit := by
-  let l₀ : Filter A := (CStarAlgebra.isBasis_nonneg_sections A).filter ⊓ 𝓟 (Metric.ball 0 1)
-  have hbasis := (CStarAlgebra.isBasis_nonneg_sections A).hasBasis.inf_principal (Metric.ball 0 1)
-  have : l₀.NeBot := hbasis.neBot_iff.mpr fun ⟨_, hx⟩ => ⟨_, ⟨le_rfl, by simpa using hx⟩⟩
-  exact (CStarAlgebra.increasingApproximateUnit A).mono
-    (inf_le_inf_left _ (principal_mono.mpr Metric.ball_subset_closedBall))
-
-/-- Along the open-unit-ball restriction of `CStarAlgebra.approximateUnit A`, every positive
-strict contraction `u₀` is eventually dominated by strict contractions. -/
-theorem eventually_le_and_norm_lt_one_ball {u₀ : A} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1) :
-    ∀ᶠ e : A in (CStarAlgebra.isBasis_nonneg_sections A).filter ⊓ 𝓟 (Metric.ball 0 1),
-      u₀ ≤ e ∧ ‖e‖ < 1 :=
-  eventually_of_mem
-    (((CStarAlgebra.isBasis_nonneg_sections A).hasBasis.inf_principal
-      (Metric.ball 0 1)).mem_of_mem ⟨hu₀, hu₀_norm⟩) fun _ hy => ⟨hy.1, by simpa using hy.2⟩
 
 /-- For a positive contraction `e` in a nonunital C⋆-algebra `A`, `1 - (e : A⁺¹)` is a positive
 contraction in the unitization `A⁺¹`. -/
@@ -483,27 +454,6 @@ theorem tendsto_coe_mul_star_of_tendsto_mul_coe [StarOrderedRing A] {l : Filter 
   filter_upwards [hl.eventually_nonneg] with e he
   simp only [Function.comp_def, star_mul,
     (IsSelfAdjoint.of_nonneg (Subtype.coe_le_coe.mpr he)).star_eq]
-
-/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * star x → star x` along
-any increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_star_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : star x * x ∈ B) :
-    Tendsto (fun e : B => (e : A) * star x) l (𝓝 (star x)) :=
-  hl.toIsApproximateUnit.tendsto_mul_right_star_of_star_mul_self_mem hx
-
-/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `x * (e : A) → x` along any
-increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : star x * x ∈ B) :
-    Tendsto (fun e : B => x * (e : A)) l (𝓝 x) :=
-  hl.toIsApproximateUnit.tendsto_mul_left_of_star_mul_self_mem hx
-
-/-- If `x * star x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * x → x` along any
-increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_of_mul_star_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : x * star x ∈ B) :
-    Tendsto (fun e : B => (e : A) * x) l (𝓝 x) :=
-  hl.toIsApproximateUnit.tendsto_mul_right_of_mul_star_self_mem hx
 
 end Subalgebra
 
