@@ -39,8 +39,10 @@ any `C¹` field agreeing with the shift field on an open set containing the segm
 **Cut-off shifts along an axis segment.** Let `v` be a `C¹` field on a finite-dimensional space
 equal to `u` on an open set `U` containing the axis segment `[0, σ] • u`, as in a chart
 straightening a vector field along a trajectory. There is a smooth compactly supported family of
-linear maps `Z : E → (E →L[ℝ] E)`, supported in `U` and in the slab `0 < ℓ z < σ`, such that for
-all small `w` and `z` the time-`σ` map of the field `x ↦ v x + Z x w` is
+linear maps `Z : E → (E →L[ℝ] E)`, supported in `U`, in the slab `0 < ℓ z < σ` and in any
+prescribed open set containing the open segment `(0, σ) • u`, such that for all small `w` and `z`
+the trajectory of `z` under the field `x ↦ v x + Z x w` stays in `U` up to time `σ`, and its
+time-`σ` map is
 
 `z ↦ z + σ • u + (w - ℓ w • u)`
 
@@ -376,18 +378,21 @@ private theorem transverseShift_mem_inter_union (hu : ℓ u = 1) {w z : E} {σ a
 
 /-- **Realizing transverse shifts.** Let `v` be a `C¹` field on a finite-dimensional space, equal to
 the constant field `u` on an open set `U` containing the axis segment `[0, σ] • u`, with
-`ℓ u = 1` and `σ > 0`. There is a smooth compactly supported family `Z : E → (E →L[ℝ] E)` of linear
-maps, supported in `U` and vanishing outside the slab `0 < ℓ z < σ`, such that for all `w` and `z`
-of norm less than some `δ > 0` the time-`σ` map of the field `x ↦ v x + Z x w` is defined at `z`
-and carries it to `z + σ • u + (w - ℓ w • u)`. -/
+`ℓ u = 1` and `σ > 0`, and let `V` be an open set containing the open segment `(0, σ) • u`. There
+is a smooth compactly supported family `Z : E → (E →L[ℝ] E)` of linear maps, supported in `U ∩ V`
+and vanishing outside the slab `0 < ℓ z < σ`, such that for all `w` and `z` of norm less than some
+`δ > 0` the trajectory of `z` under the field `x ↦ v x + Z x w` is defined and stays in `U` up to
+time `σ`, and the time-`σ` map carries `z` to `z + σ • u + (w - ℓ w • u)`. -/
 theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
     (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1 (fun z : E ↦ (⟨z, v z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hvU : ∀ z ∈ U, v z = u) {σ : ℝ} (hσ : 0 < σ)
-    (hσU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) :
-    ∃ Z : E → E →L[ℝ] E, ContDiff ℝ ∞ Z ∧ HasCompactSupport Z ∧ tsupport Z ⊆ U ∧
+    (hσU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) {V : Set E} (hV : IsOpen V)
+    (hσV : ∀ τ ∈ Ioo 0 σ, τ • u ∈ V) :
+    ∃ Z : E → E →L[ℝ] E, ContDiff ℝ ∞ Z ∧ HasCompactSupport Z ∧ tsupport Z ⊆ U ∩ V ∧
       (∀ z, ℓ z ∉ Ioo 0 σ → Z z = 0) ∧
       ∃ δ > 0, ∀ w z : E, ‖w‖ < δ → ‖z‖ < δ →
-        (σ, z) ∈ flowDomain (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) ∧
+        (∀ τ ∈ Icc 0 σ, (τ, z) ∈ flowDomain (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) ∧
+          flowOf (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) τ z ∈ U) ∧
           flowOf (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) σ z = z + σ • u + (w - ℓ w • u) := by
   set P : E →L[ℝ] E := 1 - ℓ.smulRight u
   -- A smooth step `Ψ` from `0` to `1` across the middle third `[σ / 3, 2σ / 3]` of the segment, and
@@ -395,18 +400,18 @@ theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
   obtain ⟨Ψ, hΨ, hΨb, hΨ₀, hΨ₁, -, hΨ'⟩ := exists_contDiff_step (by linarith : σ / 3 < 2 * σ / 3)
   have hseg (c d : ℝ) : IsCompact ((fun s : ℝ ↦ s • u) '' Icc c d) :=
     isCompact_Icc.image (continuous_id.smul continuous_const)
-  have hK₁U : (fun s : ℝ ↦ s • u) '' Icc (σ / 6) (5 * σ / 6) ⊆ U := by
+  have hK₁U : (fun s : ℝ ↦ s • u) '' Icc (σ / 6) (5 * σ / 6) ⊆ U ∩ V := by
     rintro _ ⟨s, hs, rfl⟩
-    exact hσU s ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  obtain ⟨χ, hχ, -, hχ1, hχc, hχU⟩ := (hseg _ _).exists_contDiff_cutoff hU hK₁U
+    exact ⟨hσU s ⟨by linarith [hs.1], by linarith [hs.2]⟩,
+      hσV s ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχU⟩ := (hseg _ _).exists_contDiff_cutoff (hU.inter hV) hK₁U
   set Z : E → E →L[ℝ] E := fun x ↦ χ x • (deriv Ψ (ℓ x) • P)
   have hZ : ContDiff ℝ ∞ Z :=
     hχ.smul ((((contDiff_infty_iff_deriv.1 hΨ).2).comp ℓ.contDiff).smul contDiff_const)
   -- Thickenings of the axis segments `[0, σ] • u` inside `U` and `[σ / 6, 5σ / 6] • u` inside the
   -- region where `χ = 1`, and the size `δ` of the parameters and points.
   obtain ⟨ε₀, hε₀, h₀⟩ := (hseg 0 σ).exists_thickening_subset_open hU (by
-    rintro _ ⟨s, hs, rfl⟩
-    exact hσU s hs)
+    rintro _ ⟨s, hs, rfl⟩; exact hσU s hs)
   obtain ⟨ε₁, hε₁, h₁⟩ := (hseg _ _).exists_thickening_subset_open isOpen_interior hχ1
   set δ : ℝ := min (min ε₀ ε₁ / (1 + 2 * ‖P‖)) (σ / 6 / (‖ℓ‖ + 1))
   have hδ : 0 < δ := lt_min (div_pos (lt_min hε₀ hε₁) (by positivity)) (by positivity)
@@ -425,16 +430,21 @@ theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
     calc ‖z‖ + 2 * ‖P‖ * ‖w‖ < (1 + 2 * ‖P‖) * δ := by
           nlinarith [norm_nonneg P, mul_le_mul_of_nonneg_left hw.le (norm_nonneg P)]
       _ ≤ min ε₀ ε₁ := (le_div_iff₀' (by positivity)).1 (min_le_left _ _)
-  obtain ⟨hdom, heq⟩ := flowOf_eq_transverseShift_of_eqOn hu (hΨ.of_le (by simp))
-    (contMDiff_vectorSpace_iff_contDiff.2 ((contMDiff_vectorSpace_iff_contDiff.1 hv).add
-      ((hZ.clm_apply contDiff_const).of_le (by simp))))
-    (hU.inter (isOpen_interior.union (isClosed_Icc.preimage ℓ.continuous).isOpen_compl))
+  -- Up to time `σ`, the trajectory of `z` is that of the shift field, which stays in `U`.
+  have hmem {τ : ℝ} (hτ : τ ∈ Icc 0 σ) : transverseShift u ℓ Ψ w τ z ∈
+      U ∩ (interior (χ ⁻¹' {1}) ∪ ℓ ⁻¹' (Icc (σ / 3) (2 * σ / 3))ᶜ) :=
+    transverseShift_mem_inter_union hu h₀ ((thickening_subset_of_subset _ (image_mono
+      (Icc_subset_Icc (by linarith) (by linarith)))).trans h₁) hnear hτ
+  have hflow {t : ℝ} (ht : t ∈ Icc 0 σ) := flowOf_eq_transverseShift_of_eqOn hu
+    (hΨ.of_le (by simp)) (contMDiff_vectorSpace_iff_contDiff.2
+      ((contMDiff_vectorSpace_iff_contDiff.1 hv).add ((hZ.clm_apply contDiff_const).of_le
+        (by simp)))) (hU.inter (isOpen_interior.union
+          (isClosed_Icc.preimage ℓ.continuous).isOpen_compl))
     (eqOn_add_apply_transverseShiftField hvU hΨ' χ w) fun τ hτ ↦
-      transverseShift_mem_inter_union hu h₀ ((thickening_subset_of_subset _ (image_mono
-        (Icc_subset_Icc (by linarith) (by linarith)))).trans h₁) hnear
-        (by rwa [uIcc_of_le hσ.le] at hτ)
-  exact ⟨hdom, heq.trans (transverseShift_eq_add_add w (hΨ₀ _ (by linarith))
-    (hΨ₁ _ (by linarith)))⟩
+      hmem (uIcc_subset_Icc (left_mem_Icc.2 hσ.le) ht hτ)
+  refine ⟨fun τ hτ ↦ ⟨(hflow hτ).1, (hflow hτ).2 ▸ (hmem hτ).1⟩, ?_⟩
+  exact (hflow ⟨hσ.le, le_rfl⟩).2.trans (transverseShift_eq_add_add w (hΨ₀ _ (by linarith))
+    (hΨ₁ _ (by linarith)))
 
 end Realization
 
