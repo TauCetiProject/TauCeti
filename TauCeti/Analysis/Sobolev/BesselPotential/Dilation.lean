@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.ChangeOfVariables
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
-import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Dilations of the Bessel-potential spaces
@@ -20,8 +19,8 @@ import TauCeti.Topology.Algebra.Module.Equiv.Basic
 Let `E` be a finite-dimensional real inner product space of dimension `n`, and let `c ≠ 0`. The
 dilation `u ↦ u (c • ·)` of the variable is an isomorphism of the Bessel-potential space
 `H^{s,p}(E, F)` for every real order `s` and `1 < p < ∞` (`BesselPotentialSpace.dilate`), the case
-of a linear map of the pullback `BesselPotentialSpace.compCLE`. On Schwartz functions it is
-`SchwartzMap.dilate`, and its inverse is the dilation by `c⁻¹`.
+`x ↦ c • x` of the linear pullback `BesselPotentialSpace.compContinuousLinearEquiv`. On Schwartz
+functions it is `SchwartzMap.dilate`, and its inverse is the dilation by `c⁻¹`.
 
 For `p = 2` this file computes its effect on the norm. The Fourier transform of `φ (c • ·)` is
 `|c|⁻ⁿ 𝓕 φ (c⁻¹ • ·)` (`SchwartzMap.fourier_dilate_apply`), so the change of variables
@@ -50,8 +49,9 @@ normal disc of a curve at the scale of the large parameter, is measured in a fix
 
 * `BesselPotentialSpace.dilate`: the dilation `u ↦ u (c • ·)` as an isomorphism of `H^{s,p}`, with
   its distribution (`BesselPotentialSpace.toDistr_dilate`), its value on Schwartz functions
-  (`BesselPotentialSpace.dilate_toBesselPotentialSpaceCLM`) and its inverse
-  (`BesselPotentialSpace.dilate_symm`).
+  (`BesselPotentialSpace.dilate_toBesselPotentialSpaceCLM`), its inverse
+  (`BesselPotentialSpace.dilate_symm`) and its composition law (`BesselPotentialSpace.dilate_one`,
+  `BesselPotentialSpace.dilate_dilate`).
 * `BesselPotentialSpace.norm_dilate_toBesselPotentialSpaceCLM_sq`: the norm of the dilate of a
   Schwartz function on the Fourier side.
 * `BesselPotentialSpace.norm_dilate_sq_le`,
@@ -84,23 +84,7 @@ restricts to an isomorphism of `H^{s,p}(E, F)`. On a Schwartz function `φ` it i
 `c⁻¹` (`BesselPotentialSpace.dilate_symm`). -/
 def dilate (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) {c : ℝ} (hc : c ≠ 0) :
     H^{s, p}(E, F) ≃L[ℂ] H^{s, p}(E, F) :=
-  compCLE F hp hp_top s (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E).toEquiv
-    (by
-      rw [ContinuousLinearEquiv.coe_toEquiv]
-      exact ((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E) :
-        E →L[ℝ] E).hasTemperateGrowth)
-    (by
-      rw [ContinuousLinearEquiv.coe_toEquiv_symm]
-      exact (((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E).symm :
-        E →L[ℝ] E)).hasTemperateGrowth)
-    (by
-      rw [ContinuousLinearEquiv.coe_toEquiv]
-      exact fun _ h₁ _ ↦ ⟨_, ((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E) :
-        E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
-    (by
-      rw [ContinuousLinearEquiv.coe_toEquiv_symm]
-      exact fun _ h₁ _ ↦ ⟨_, ((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E).symm :
-        E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
+  compContinuousLinearEquiv F hp hp_top s (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
 
 variable {hp : 1 < p} {hp_top : p ≠ ∞} {s c : ℝ} {hc : c ≠ 0}
 
@@ -109,7 +93,7 @@ variable {hp : 1 < p} {hp_top : p ≠ ∞} {s c : ℝ} {hc : c ≠ 0}
 theorem dilate_toBesselPotentialSpaceCLM (φ : 𝓢(E, F)) :
     dilate F hp hp_top s hc (SchwartzMap.toBesselPotentialSpaceCLM s p φ) =
       SchwartzMap.toBesselPotentialSpaceCLM s p (φ.dilate hc) := by
-  rw [dilate, compCLE_toBesselPotentialSpaceCLM]
+  rw [dilate, compContinuousLinearEquiv_toBesselPotentialSpaceCLM]
   congr 1
   ext x
   simp [Units.smul_def]
@@ -120,39 +104,35 @@ theorem dilate_toBesselPotentialSpaceCLM (φ : 𝓢(E, F)) :
 theorem toDistr_dilate (u : H^{s, p}(E, F)) :
     (dilate F hp hp_top s hc u).toDistr =
       compCLMOfContinuousLinearEquiv F (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
-        u.toDistr := by
-  have hl : Continuous fun u : H^{s, p}(E, F) ↦ (dilate F hp hp_top s hc u).toDistr := by
-    have h := (toDistrCLM E F s p).continuous.comp (dilate F hp hp_top s hc).continuous
-    simpa only [Function.comp_def, toDistrCLM_apply] using h
-  have hr : Continuous fun u : H^{s, p}(E, F) ↦
-      compCLMOfContinuousLinearEquiv F (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
-        u.toDistr := by
-    have h := (compCLMOfContinuousLinearEquiv F
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E)).continuous.comp
-        (toDistrCLM E F s p).continuous
-    simpa only [Function.comp_def, toDistrCLM_apply] using h
-  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s hp_top).induction_on u
-    (isClosed_eq hl hr) fun φ ↦ ?_
-  have hφ : φ.dilate hc = SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E) φ := by
-    ext x
-    simp [Units.smul_def]
-  rw [dilate_toBesselPotentialSpaceCLM, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-    SchwartzMap.toDistr_toBesselPotentialSpaceCLM, hφ]
-  exact (compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM volume _ φ).symm
+        u.toDistr :=
+  (toDistr_compContinuousLinearEquiv _ u).trans (DFunLike.congr_fun (compCLM_toEquiv _ _ _) _)
 
 /-- The inverse of the dilation by `c` is the dilation by `c⁻¹`. -/
 @[simp]
 theorem dilate_symm :
     (dilate (E := E) F hp hp_top s hc).symm = dilate F hp hp_top s (inv_ne_zero hc) := by
+  rw [dilate, dilate, compContinuousLinearEquiv_symm]
+  congr 1
+  ext x
+  simp [ContinuousLinearEquiv.symm_apply_eq, inv_smul_smul₀ hc]
+
+/-- The dilation by `1` is the identity. -/
+@[simp]
+theorem dilate_one : dilate (E := E) F hp hp_top s one_ne_zero = .refl ℂ _ := by
   refine ContinuousLinearEquiv.ext <| (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s
     hp_top).equalizer (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) ?_
   funext φ
-  rw [Function.comp_apply, Function.comp_apply, ContinuousLinearEquiv.symm_apply_eq,
-    dilate_toBesselPotentialSpaceCLM, dilate_toBesselPotentialSpaceCLM, SchwartzMap.dilate_dilate]
-  congr 1
-  ext x
-  simp [inv_mul_cancel₀ hc]
+  simp
+
+/-- Successive dilations multiply their scales: dilating `u (c • ·)` by `d` gives
+`u ((c * d) • ·)`. -/
+@[simp]
+theorem dilate_dilate {d : ℝ} (hd : d ≠ 0) (u : H^{s, p}(E, F)) :
+    dilate F hp hp_top s hd (dilate F hp hp_top s hc u) =
+      dilate F hp hp_top s (mul_ne_zero hc hd) u := by
+  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s hp_top).induction_on u
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
+  simp
 
 /-! ### The norm of a dilate in `H^s` -/
 
@@ -211,17 +191,12 @@ theorem min_mul_norm_sq_le_norm_dilate_sq {hp : 1 < (2 : ℝ≥0∞)} {hp_top : 
     inv_inv, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
   have hn : |c ^ finrank ℝ E| ≠ 0 := abs_ne_zero.2 (pow_ne_zero _ hc)
   have hy : 0 < |c| ^ (2 * s) := Real.rpow_pos_of_pos (abs_pos.2 hc) _
-  -- The two factors are inverse to each other: `min 1 y * max 1 y⁻¹ = 1` for `y > 0`.
-  have hmm : min 1 (|c| ^ (2 * s)) * max 1 (|c| ^ (2 * s))⁻¹ = 1 := by
-    rcases le_total (|c| ^ (2 * s)) 1 with h1 | h1
-    · rw [min_eq_right h1, max_eq_right ((one_le_inv₀ hy).2 h1), mul_inv_cancel₀ hy.ne']
-    · rw [min_eq_left h1, max_eq_left (inv_le_one_of_one_le₀ h1), one_mul]
   calc |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) * ‖u‖ ^ 2
       ≤ |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) *
           (|c ^ finrank ℝ E| * max 1 (|c| ^ (2 * s))⁻¹ * ‖dilate F hp hp_top s hc u‖ ^ 2) := by
         gcongr
     _ = min 1 (|c| ^ (2 * s)) * max 1 (|c| ^ (2 * s))⁻¹ * ‖dilate F hp hp_top s hc u‖ ^ 2 := by
         field_simp
-    _ = ‖dilate F hp hp_top s hc u‖ ^ 2 := by rw [hmm, one_mul]
+    _ = ‖dilate F hp hp_top s hc u‖ ^ 2 := by rw [TauCeti.min_one_mul_max_one_inv hy, one_mul]
 
 end BesselPotentialSpace

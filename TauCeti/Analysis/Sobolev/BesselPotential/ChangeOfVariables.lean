@@ -85,6 +85,8 @@ automorphisms of `E`.
 * `BesselPotentialSpace.compCLE`: the pullback as an isomorphism of `H^{s,p}`, `s ∈ ℝ`, with
   inverse the pullback along `Φ⁻¹` (`BesselPotentialSpace.compCLE_symm`); on Schwartz functions it
   is composition with `Φ` (`BesselPotentialSpace.compCLE_toBesselPotentialSpaceCLM`).
+* `BesselPotentialSpace.compContinuousLinearEquiv`: the pullback along a continuous linear
+  automorphism of `E`, as an isomorphism of `H^{s,p}`, `s ∈ ℝ`.
 
 ## References
 
@@ -378,5 +380,37 @@ theorem compCLE_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
       SchwartzMap.toBesselPotentialSpaceCLM s p
         (SchwartzMap.compCLM ℂ hΦ (hΨ.exists_norm_le_of_leftInverse Φ.left_inv) u) :=
   ext (by simp)
+
+variable (F) in
+/-- **Pullback along a continuous linear automorphism** `e` of `E`, as an isomorphism of `H^{s,p}`
+for a real order `s` and `1 < p < ∞`: the case of `BesselPotentialSpace.compCLE` where all the
+derivatives of `e` and `e⁻¹` are bounded by their operator norms. -/
+def compContinuousLinearEquiv (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (e : E ≃L[ℝ] E) :
+    H^{s, p}(E, F) ≃L[ℂ] H^{s, p}(E, F) :=
+  compCLE F hp hp_top s e.toEquiv e.hasTemperateGrowth e.symm.hasTemperateGrowth
+    (fun _ hn _ ↦ ⟨_, (e : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
+    (fun _ hn _ ↦ ⟨_, (e.symm : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
+
+@[simp]
+theorem toDistr_compContinuousLinearEquiv (e : E ≃L[ℝ] E) (u : H^{s, p}(E, F)) :
+    (compContinuousLinearEquiv F hp hp_top s e u).toDistr =
+      TemperedDistribution.compCLM F e.toEquiv e.hasTemperateGrowth e.symm.hasTemperateGrowth
+        u.toDistr :=
+  toDistr_compCLE u
+
+/-- The inverse of the pullback along `e` is the pullback along `e⁻¹`. -/
+@[simp]
+theorem compContinuousLinearEquiv_symm (e : E ≃L[ℝ] E) :
+    (compContinuousLinearEquiv F hp hp_top s e).symm =
+      compContinuousLinearEquiv F hp hp_top s e.symm :=
+  compCLE_symm
+
+/-- On Schwartz functions the pullback along `e` is composition with `e`. -/
+@[simp]
+theorem compContinuousLinearEquiv_toBesselPotentialSpaceCLM (e : E ≃L[ℝ] E) (u : 𝓢(E, F)) :
+    compContinuousLinearEquiv F hp hp_top s e (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s p
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e u) :=
+  (compCLE_toBesselPotentialSpaceCLM u).trans (congrArg _ (SchwartzMap.ext fun _ ↦ rfl))
 
 end BesselPotentialSpace

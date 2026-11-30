@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
@@ -329,15 +330,10 @@ theorem min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow [SeminormedAdd
   have h := one_add_norm_smul_sq_rpow_le_max_mul (inv_ne_zero hc) s (c • x)
   rw [inv_smul_smul₀ hc, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
   have hb : 0 < |c| ^ s := Real.rpow_pos_of_pos (abs_pos.2 hc) s
-  -- The two factors are inverse to each other: `min 1 y * max 1 y⁻¹ = 1` for `y > 0`.
-  have hmm : min 1 (|c| ^ s) * max 1 (|c| ^ s)⁻¹ = 1 := by
-    rcases le_total (|c| ^ s) 1 with h1 | h1
-    · rw [min_eq_right h1, max_eq_right ((one_le_inv₀ hb).2 h1), mul_inv_cancel₀ hb.ne']
-    · rw [min_eq_left h1, max_eq_left (inv_le_one_of_one_le₀ h1), one_mul]
   calc min 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2)
       ≤ min 1 (|c| ^ s) * (max 1 (|c| ^ s)⁻¹ * (1 + ‖c • x‖ ^ 2) ^ (s / 2)) := by
         gcongr
-    _ = (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by rw [← mul_assoc, hmm, one_mul]
+    _ = (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by rw [← mul_assoc, min_one_mul_max_one_inv hb, one_mul]
 
 omit [SeminormedAddGroup E] in
 /-- Rescaling the argument by `c ≠ 0` changes `(1 + ‖x‖ ^ 2) ^ r` by at most a constant factor. -/
