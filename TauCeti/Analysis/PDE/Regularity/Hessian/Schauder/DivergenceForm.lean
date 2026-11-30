@@ -36,7 +36,7 @@ This is the linear step of the regularity bootstrap for quasilinear equations
   `L w = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼw + ∑ⱼ bʲ ∂ⱼw` with `bʲ = ∑ᵢ ∂ᵢaⁱʲ`. Its coefficients are bounded and
   `α`-Hölder on `Ω`: the derivatives of `a` are bounded since they are Hölder on a bounded set, so
   `a` itself is Lipschitz on the Lipschitz domain `Ω`
-  (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`).
+  (`Set.IsLipschitzDomain.exists_holderOnWith_of_holderOnWith_fderiv`).
   The Dirichlet problem `L v = -f`, `v = 0` on `∂Ω`, therefore has a solution `v ∈ C^{2,α}(Ω)`
   (Gilbarg–Trudinger, Theorem 6.14; in the `TauCeti.CkHolderSpaceOn` namespace,
   `existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq`).
@@ -86,25 +86,16 @@ private theorem exists_holderSpace_coeff {E' : Type*} [NormedAddCommGroup E'] [N
     ∃ (A : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ) (B : Fin (n + 1) → HolderSpace α Ω ℝ),
       (∀ i j (x : Ω), A i j x = a x i j) ∧ ∀ j (x : Ω),
         B j x = ∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1) := by
-  obtain ⟨CL, hCL⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb hα1
-  -- The derivatives of the entries are bounded on `Ω`: they are Hölder on a bounded set.
-  have hdab : ∀ i j, ∃ M : ℝ, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖fderiv ℝ (fun y => a y i j) x‖ ≤ M := fun i j => by
-    obtain ⟨M, hM⟩ := (hda i j).isBounded_image hb |>.exists_norm_le
-    exact ⟨M, fun x hx => hM _ (mem_image_of_mem _ hx)⟩
-  choose Md hMd using hdab
-  choose A hA using fun i j => HolderSpace.exists_apply_eq_of_holderOnWith hα hb
-    (hCL (g := fun x => a x i j) (M := Lam.toNNReal) (L := (Md i j).toNNReal)
-      (fun x hx => ((haC i j).differentiableOn one_ne_zero).differentiableAt
-        (Ω.isOpen.mem_nhds hx))
-      (fun x hx => (hab x hx i j).trans (Real.le_coe_toNNReal _))
-      (fun x hx => (hMd i j x hx).trans (Real.le_coe_toNNReal _)))
-  choose D hD using fun i j => HolderSpace.exists_apply_eq_of_holderOnWith hα hb
-    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).lipschitzWith.comp_holderOnWith
-      (hda i j))
-  exact ⟨A, fun j => ∑ i, D i j, hA, fun j x => by
-    rw [HolderSpace.sum_apply]
-    exact Finset.sum_congr rfl fun i _ => hD i j x⟩
+  -- The entries are bounded on `Ω` with Hölder derivatives, so they are `α`-Hölder on `Ω`.
+  choose C hC using fun i j => hLip.exists_holderOnWith_of_holderOnWith_fderiv hb hα1
+    (fun x hx => ((haC i j).differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx))
+    (fun x hx => (Real.norm_eq_abs _).trans_le (hab x hx i j)) (hda i j)
+  exact ⟨fun i j => HolderSpace.ofHolderOnWith hα hb (hC i j), fun j => ∑ i,
+    HolderSpace.ofHolderOnWith hα hb ((ContinuousLinearMap.apply ℝ ℝ
+      (EuclideanSpace.single i 1)).lipschitzWith.comp_holderOnWith (hda i j)),
+    fun i j x => HolderSpace.ofHolderOnWith_apply _ _ _ x, fun j x => by
+      rw [HolderSpace.sum_apply]
+      exact Finset.sum_congr rfl fun i _ => HolderSpace.ofHolderOnWith_apply _ _ _ x⟩
 
 /-- **A classical solution.** Under the hypotheses of
 `TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`, there is
@@ -134,7 +125,8 @@ private theorem exists_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg
       simpa using ha.upper_bound hx (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
   -- Solve `L v = -f`, `v = 0` on `∂Ω`, with `L` the non-divergence form of the operator.
   obtain ⟨A, B, hA, hB⟩ := exists_holderSpace_coeff hb hLip hα hα1.le hab haC hda
-  obtain ⟨F, hF⟩ := HolderSpace.exists_apply_eq_of_holderOnWith hα hb hf
+  set F := HolderSpace.ofHolderOnWith hα hb hf
+  have hF : ∀ x : Ω, F x = f x := HolderSpace.ofHolderOnWith_apply hα hb hf
   have hell : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ A i j x).toQuadraticForm' ξ := fun x ξ => by
     rw [show (Matrix.of fun i j ↦ A i j x) = a x from Matrix.ext fun i j => by simp [hA]]
@@ -205,7 +197,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn
   have huU : u - U = 0 :=
     (ha.existsUnique_forall_energyFormH1_eq_of_measure_ne_top (c := 0) (gamma := 0) haM
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hb.measure_lt_top.ne
-      0).unique (fun w => by rw [hzero w]; rfl) fun w => by simp
+      0).unique (fun w => by rw [hzero w, zero_apply]) fun w => by simp
   refine ⟨v, hv, ?_⟩
   rw [sub_eq_zero.1 huU]
   exact hU.trans (ae_restrict_of_forall_mem hΩm fun x hx => by

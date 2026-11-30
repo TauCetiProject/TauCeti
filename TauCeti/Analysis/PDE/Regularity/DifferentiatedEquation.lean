@@ -273,7 +273,8 @@ whole space which satisfies
 
 `∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼw + aⁱʲ ∂ᵢ∂ⱼw) = -f` at every point of `Ω`,
 
-where `(bᵢ)` is the standard basis. Then `u` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`:
+where `∂ᵢ` is the derivative along the `i`-th standard basis vector `bᵢ` and
+`∂ᵢ∂ⱼw = D²w(bᵢ, bⱼ)`. Then `u` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`:
 `∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω f φ` for every test function `φ`. This is the converse of
 `TauCeti.PDE.ae_sum_sum_eq_neg_of_hasWeakLineDerivOn`. No ellipticity or boundedness of `a` is
 needed, and no boundary condition is imposed on `u`. -/

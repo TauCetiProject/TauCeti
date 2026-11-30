@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
+import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -45,11 +46,12 @@ problem has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed.
   (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq`).
   The continuous function `ū` has the continuous weak derivative `g`, so it is `C¹` on `Ω` with
   `∇ū = g` (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`), and Lipschitz on the Lipschitz
-  domain `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`).
+  domain `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_holderOnWith_fderiv`).
 * **The frozen coefficient is `C^{1,α}` on `Ω`.** By the chain rule the derivative of
   `x ↦ A(x, ū(x))` is `DA(x, ū(x)) ∘ (id, Dū(x))`. The first factor is `α`-Hölder on `Ω`, since
   `x ↦ (x, ū(x))` is Lipschitz and takes values in `Ω × [-M, M]` with `M` a bound on `ū`; the second
-  is `α`-Hölder since `g` is; and products of bounded Hölder functions on a bounded set are Hölder.
+  is `α`-Hölder since `g` is; and products of bounded Hölder functions on a bounded set are Hölder
+  (`TauCeti.PDE.exists_holderOnWith_fderiv_comp`).
 * **Linear `C^{2,α}` regularity.** `u` is a weak solution of the linear equation with the frozen
   coefficient, and the global linear theorem
   (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`) applies.
@@ -77,57 +79,6 @@ namespace PDE
 
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-
-/-- **The frozen coefficient is `C^{1,α}`.** Let `ū` be Lipschitz, `C¹` and bounded by `M` on `Ω`,
-with `∇ū = g` `α`-Hölder on `Ω`. If the entries of `A` are `C¹` on `Ω × ℝ` with `α`-Hölder
-derivatives on `Ω × [-M, M]`, then the entries of `x ↦ A(x, ū(x))` are `C¹` on `Ω` with derivatives
-`α`-Hölder on `Ω`, with one constant for all entries. -/
-private theorem exists_holderOnWith_fderiv_comp
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
-      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
-    {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {g : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1))} {M : ℝ} {K Kv Kg : ℝ≥0}
-    (hdA : ∀ i j, HolderOnWith K α
-      (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
-      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M))
-    (hvM : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |v x| ≤ M)
-    (hvL : LipschitzOnWith Kv v Ω) (hder : ∀ x ∈ Ω, HasFDerivAt v (innerSL ℝ (g x)) x)
-    (hg : HolderOnWith Kg α g Ω) :
-    ∃ Ka : ℝ≥0, ∀ i j, HolderOnWith Ka α (fderiv ℝ fun x => A x (v x) i j) Ω := by
-  -- The chain rule: `D[A(·, v(·))](y) = DA(y, v(y)) ∘ (id, Dv(y))`.
-  have hfd : ∀ i j, ∀ y ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      fderiv ℝ (fun x => A x (v x) i j) y =
-        (fderiv ℝ (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j) (y, v y)).comp
-          ((ContinuousLinearMap.id ℝ _).prod (innerSL ℝ (g y))) := fun i j y hy => by
-    have hA : HasFDerivAt (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
-        (fderiv ℝ (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j) (y, v y))
-        (y, v y) :=
-      (((hAC i j).differentiableOn one_ne_zero).differentiableAt
-        ((Ω.isOpen.prod isOpen_univ).mem_nhds ⟨hy, trivial⟩)).hasFDerivAt
-    exact (hA.comp y ((hasFDerivAt_id y).prodMk (hder y hy))).fderiv
-  -- `y ↦ DA(y, v(y))` is `α`-Hölder on `Ω`: `y ↦ (y, v(y))` is Lipschitz into `Ω × [-M, M]`.
-  have hmaps : MapsTo (fun y => (y, v y)) Ω
-      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M) :=
-    fun y hy => ⟨hy, abs_le.1 (hvM y hy)⟩
-  have hDA : ∀ i j, HolderOnWith (K * max 1 Kv ^ (α : ℝ)) α
-      (fun y => fderiv ℝ (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j) (y, v y))
-      Ω := fun i j => by
-    have h := (hdA i j).comp (LipschitzWith.id.lipschitzOnWith.prodMk hvL).holderOnWith hmaps
-    rw [mul_one] at h
-    exact h
-  -- `y ↦ (id, Dv(y))` is `α`-Hölder on `Ω`.
-  have hDv := ((ContinuousLinearMap.prodₗᵢ ℝ : (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ]
-      EuclideanSpace ℝ (Fin (n + 1))) × (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) ≃ₗᵢ[ℝ]
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) × ℝ).lipschitzWith.comp
-    (LipschitzWith.prodMk_left (ContinuousLinearMap.id ℝ _))).comp_holderOnWith
-      ((innerSL ℝ).lipschitzWith.comp_holderOnWith hg)
-  choose C hC using fun i j => ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded
-    (ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-      (EuclideanSpace ℝ (Fin (n + 1)) × ℝ) ℝ) hb (hDA i j) hDv
-  refine ⟨∑ i, ∑ j, C i j, fun i j => ((hC i j).congr fun y hy => (hfd i j y hy).symm).mono_const
-    ((Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
-      (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le) (Finset.mem_univ i)))⟩
 
 /-- **`C^{1,α}` up to the boundary.** Under the hypotheses of
 `TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq` other
@@ -188,18 +139,17 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   have hubC : ContDiffOn ℝ 1 ub Ω := by
     simpa using hW.contDiffOn_succ ((hub.continuousOn hγ₀).mono hΩΩ) (n := 0)
       (contDiffOn_zero.2 ((innerSL ℝ).continuous.comp_continuousOn hgc))
-  -- `ū` and `g` are bounded on `closure Ω`, so `ū` is Lipschitz on the Lipschitz domain `Ω`.
+  -- `ū` is bounded on `closure Ω` with `α`-Hölder derivative, so it is Lipschitz on the Lipschitz
+  -- domain `Ω`.
   obtain ⟨M₀, hM₀⟩ := (hub.isBounded_image hb.closure).exists_norm_le
-  obtain ⟨M₁, hM₁⟩ := (hgH.isBounded_image hb.closure).exists_norm_le
-  obtain ⟨CL, hCL⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb (α := 1) le_rfl
-  refine ⟨ub, g, M₀, _, Cg, huub, hubC, hder,
-    fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)),
-    holderOnWith_one.1 (hCL (g := ub) (M := M₀.toNNReal) (L := M₁.toNNReal)
-      (fun x hx => (hder x hx).differentiableAt)
-      (fun x hx => (hM₀ _ (mem_image_of_mem _ (hΩΩ hx))).trans (Real.le_coe_toNNReal _))
-      fun x hx => ?_), hgH.mono hΩΩ⟩
-  rw [(hder x hx).fderiv, innerSL_apply_norm]
-  exact (hM₁ _ (mem_image_of_mem _ (hΩΩ hx))).trans (Real.le_coe_toNNReal _)
+  have hubM : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖ub x‖ ≤ M₀ :=
+    fun x hx => hM₀ _ (mem_image_of_mem _ (hΩΩ hx))
+  obtain ⟨Kv, hKv⟩ := hLip.exists_holderOnWith_of_holderOnWith_fderiv hb (α := 1) le_rfl
+    (fun x hx => (hder x hx).differentiableAt) hubM
+    (((innerSL ℝ).lipschitzWith.comp_holderOnWith (hgH.mono hΩΩ)).congr fun x hx =>
+      ((hder x hx).fderiv).symm)
+  exact ⟨ub, g, M₀, Kv, Cg, huub, hubC, hder, fun x hx => by simpa using hubM x hx,
+    holderOnWith_one.1 hKv, hgH.mono hΩΩ⟩
 
 /-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations.** Let `0 < α < 1`, let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let `A(x, s)` be a field of matrices
@@ -239,7 +189,8 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
     exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt hb hbdry hα hα1 hA hAx hAs hf hu
   -- **The frozen coefficient** `x ↦ A(x, ū(x))` is `C^{1,α}` on `Ω`.
   obtain ⟨K, hK⟩ := hdA M
-  obtain ⟨Ka, hKa⟩ := exists_holderOnWith_fderiv_comp hb hAC hK hubM hubL hder hgH
+  obtain ⟨Ka, hKa⟩ := exists_holderOnWith_fderiv_comp hAC hb subset_rfl hK
+    (fun y hy => ⟨hy, abs_le.1 (hubM y hy)⟩) hubL hder hgH
   -- **Linear `C^{2,α}` regularity** for the equation with the frozen coefficient.
   refine exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
     ((UniformlyEllipticOn.apply_of_forall hA ub).mono_set hΩΩ)

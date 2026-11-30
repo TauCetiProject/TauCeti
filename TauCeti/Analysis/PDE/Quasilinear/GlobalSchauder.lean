@@ -120,10 +120,17 @@ private theorem caratheodory_of_holderOnWith (hα : 0 < α)
     ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx =>
       continuous_of_continuous_matrixBilinearForm (hAs x (subset_closure hx)).continuous⟩
 
-/-- **De Giorgi up to the boundary.** On a bounded Lipschitz domain, a weak solution
-`u ∈ H¹₀(Ω)` of the quasilinear equation agrees almost everywhere on `Ω` with a function that is
-Hölder on `closure Ω`, with some positive exponent: the frozen coefficient `A(x, u(x))` is
-measurable and uniformly elliptic, so the global Hölder estimate applies. -/
+/-- **De Giorgi up to the boundary.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain, let `0 < α`,
+and let `A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly elliptic with constants
+`λ, Λ` in `x` for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in
+`s` with a constant independent of `x`. Let `G` be `α`-Hölder on `closure Ω`, and let `f ∈ L^q(Ω)`
+with `2 ≤ q` and `n + 1 < q`. If `u ∈ H¹₀(Ω)` is a weak solution of
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`,
+
+that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every test function `φ`, then `u`
+agrees almost everywhere on `Ω` with a function that is `γ₀`-Hölder on `closure Ω`, for some
+`γ₀ > 0`. -/
 theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E) (hα : 0 < α)

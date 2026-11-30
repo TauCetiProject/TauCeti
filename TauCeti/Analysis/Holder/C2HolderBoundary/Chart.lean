@@ -62,11 +62,12 @@ theorem HasC2HolderBoundary.exists_chart_of_mem_frontier {n : ℕ} (hF : finrank
     rw [inter_comm, hpatch, inter_comm]
   set ψ := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n hν0).repr
   obtain ⟨e, hex, hchart⟩ := exists_isLipschitzChart_of_ball_inter_eq ψ hν hγL hγν hr hball
-  -- The graph `φ w = γ (x + ψ⁻¹ w) - ⟪x, ν⟫` is `γ` composed with an affine isometry.
+  -- The graph `φ w = γ (x + L w) - ⟪x, ν⟫` is `γ` composed with the affine isometry
+  -- `w ↦ x + ψ⁻¹ w`, written through `L`.
   set L : EuclideanSpace ℝ (Fin n) →L[ℝ] F :=
     ((ℝ ∙ ν)ᗮ.subtypeₗᵢ.comp ψ.symm.toLinearIsometry).toContinuousLinearMap
   have hL : ∀ w, L w = (ψ.symm w : F) := fun _ => rfl
-  have hφ : ∀ w, HasFDerivAt (fun w => γ (x + ψ.symm w) - ⟪x, ν⟫_ℝ)
+  have hφ : ∀ w, HasFDerivAt (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ)
       ((fderiv ℝ γ (x + L w)).comp L) w := fun w => by
     have hT : HasFDerivAt (fun w => x + L w) L w := (L.hasFDerivAt).const_add x
     exact ((hγd _).hasFDerivAt.comp w hT).sub_const _
@@ -87,15 +88,16 @@ theorem HasC2HolderBoundary.exists_chart_of_mem_frontier {n : ℕ} (hF : finrank
   have hcomp : LipschitzWith ‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊
       fun M : F →L[ℝ] ℝ => M.comp L := ((ContinuousLinearMap.compL ℝ _ F ℝ).flip L).lipschitzWith
   have hH : HolderWith (‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊ * (G + 2 * G)) β
-      (fderiv ℝ fun w => γ (x + ψ.symm w) - ⟪x, ν⟫_ℝ) := by
-    rw [show fderiv ℝ (fun w => γ (x + ψ.symm w) - ⟪x, ν⟫_ℝ) =
+      (fderiv ℝ fun w => γ (x + L w) - ⟪x, ν⟫_ℝ) := by
+    rw [show fderiv ℝ (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ) =
         (fun M : F →L[ℝ] ℝ => M.comp L) ∘ (fderiv ℝ γ ∘ fun w => x + L w) from
       funext fun w => (hφ w).fderiv]
     exact hcomp.comp_holderWith (by simpa using hDγ.comp (holderWith_one.2 hTL))
-  refine ⟨e, fun w => γ (x + ψ.symm w) - ⟪x, ν⟫_ℝ, r / 2, r / 2, _, hex, half_pos hr,
+  refine ⟨e, fun w => γ (x + L w) - ⟪x, ν⟫_ℝ, r / 2, r / 2, _, hex, half_pos hr,
     half_pos hr, by simp [hx0], ?_, hH, fun z hz => ?_⟩
   · exact ((hγ.of_le (by norm_num)).comp (contDiff_const.add L.contDiff)).sub contDiff_const
   · have hz' : e (e.symm z) ∈ normalCylinder (r / 2) (r / 2) := by rwa [e.apply_symm_apply]
     rw [hchart.mem_iff hz', e.apply_symm_apply]
+    simp only [hL]
 
 end Set
