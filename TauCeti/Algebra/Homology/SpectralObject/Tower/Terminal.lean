@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SpectralObject.Basic
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.FirstPage
 public import TauCeti.Algebra.Homology.SpectralObject.Stabilization
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
@@ -167,11 +168,12 @@ theorem cyclesSubobject_eq_terminalCycles_of_vanishing_at (pq : ℤ × ℤ) {i r
     (eqToIso (congrArg (fun j : ℤ ↦ (j : EInt)) he)) (Subsingleton.elim _ _)))
 
 /-- If `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism, then so is `H^n(i ≤ j) ⟶ H^n(i ≤ ⊤)` for
-every `i ≤ j`: both kernels are images of the connecting map from `H^{n-1}(j ≤ ⊤)`, and the
-second connecting map factors through the first. -/
-theorem mono_map_le_top_of_mono_bot (n : ℤ) {i j : EInt} (hij : i ≤ j)
+every `i ≤ j`. -/
+theorem mono_H_map_twoδ₂Toδ₁'_of_mono (n : ℤ) {i j : EInt} (hij : i ≤ j)
     (h : Mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))) :
     Mono ((X.H n).map (twoδ₂Toδ₁' i j ⊤ hij le_top)) := by
+  -- Both kernels are images of the connecting map from `H^{n-1}(j ≤ ⊤)`, and the second
+  -- connecting map factors through the first.
   have hδ : X.δ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : j ≤ ⊤)) (n - 1) n = 0 :=
     (cancel_mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))).1 (by
       rw [zero_comp]
@@ -196,7 +198,7 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r
     (le_trans ?_ ((X.spectralSequence E₂).boundariesSubobject_mono pq hr' hr))
   have hj' : pq.2 + (j - pq.2 + 1) - 1 = j := by omega
   have h₁ : ((pq.2 + 1 : ℤ) : EInt) ≤ (j : EInt) := by simpa using hj
-  have hm := X.mono_map_le_top_of_mono_bot (pq.1 + pq.2) (i := (pq.2 : EInt))
+  have hm := X.mono_H_map_twoδ₂Toδ₁'_of_mono (pq.1 + pq.2) (i := (pq.2 : EInt))
     ((coe_le_coe_add_one pq.2).trans h₁) h
   rw [X.boundariesSubobject_spectralSequence_eq_kernelSubobject E₂ pq (j - pq.2 + 1) hr'
     pq.2 ((pq.2 + 1 : ℤ) : EInt) (j : EInt) rfl rfl (by simp [hj']) (pq.1 + pq.2) rfl,
@@ -207,8 +209,9 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r
     zero_comp, ← cancel_epi (factorThruImageSubobject
       ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)), comp_zero]
   have e : (X.terminalMiddleIso pq).inv ≫ (X.spectralSequenceFirstPageXIso E₂ pq pq.2
-      ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom = 𝟙 _ :=
-    (X.terminalMiddleIso pq).inv_hom_id
+      ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom = 𝟙 _ := by
+    unfold terminalMiddleIso
+    exact Iso.inv_hom_id _
   simp only [Category.assoc, imageSubobject_arrow_comp_assoc]
   rw [reassoc_of% e, ← Functor.map_comp]
   dsimp only [terminalShortComplex, shortComplex_f]
@@ -227,8 +230,7 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_top_vanishing (pq : ℤ × 
       (mk₁ (homOfLE (le_top : (j : EInt) ≤ ⊤))))) :
     (X.spectralSequence E₂).boundariesSubobject pq r (by omega) = X.terminalBoundaries pq :=
   X.boundariesSubobject_eq_terminalBoundaries_of_mono pq hj hr
-    ((X.exact₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (j : EInt))) (homOfLE le_top) _ rfl
-      (pq.1 + pq.2 - 1) (pq.1 + pq.2)).mono_g (h.eq_of_src _ _))
+    (X.mono_H_map_twoδ₂Toδ₁' (pq.1 + pq.2 - 1) (pq.1 + pq.2) (by omega) ⊥ j ⊤ bot_le le_top h)
 
 /-- **Stabilization at a position.** If `H^{n+1}(⊥ ≤ i) = 0` for an integer `i ≤ q` and
 `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism for an integer `j ≥ q + 1`, where `n = p + q`,
