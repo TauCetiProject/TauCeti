@@ -116,23 +116,20 @@ same functional on bundle tests
 (`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialExponentInclusion`). -/
 def besselPotentialExponentInclusion (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) :
     A.besselPotentialSpace s p →L[ℝ] A.besselPotentialSpace s q :=
-  (((ContinuousLinearMap.pi fun k : ι × Fin (Module.finrank ℝ F) ↦
-      BesselPotentialSpace.smulLeftCLMOfLE hq hp_top hqp
-          A.exists_schwartzMap_eqOn_one_chartSupport.choose ∘L
-        ContinuousLinearMap.proj (R := ℂ) (φ := fun _ ↦ H^{s, p}(E, ℂ)) k).restrictScalars
-      ℝ) ∘L (A.besselPotentialSpace s p).subtypeL).codRestrict (A.besselPotentialSpace s q)
-    fun u ↦ (A.mem_besselPotentialSpace_iff_exists_localization).2
-      ⟨A.besselPotentialToDistribution s p u, fun k ↦ by
-        simpa using (A.toDistr_smulLeftCLMOfLE_apply_of_eqOn_one hq hp_top hqp
-          A.exists_schwartzMap_eqOn_one_chartSupport.choose_spec u k).symm⟩
+  A.besselPotentialMapOfToDistrEq
+    (BesselPotentialSpace.smulLeftCLMOfLE hq hp_top hqp
+      A.exists_schwartzMap_eqOn_one_chartSupport.choose)
+    (A.toDistr_smulLeftCLMOfLE_apply_of_eqOn_one hq hp_top hqp
+      A.exists_schwartzMap_eqOn_one_chartSupport.choose_spec)
 
 /-- The inclusion `H^{s,p} ⊆ H^{s,q}` does not change the components of an element as tempered
 distributions. -/
 @[simp]
 theorem toDistr_besselPotentialExponentInclusion_apply (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (hqp : q ≤ p) (u : A.besselPotentialSpace s p) (k : ι × Fin (Module.finrank ℝ F)) :
-    ((A.besselPotentialExponentInclusion s hq hp_top hqp u).val k).toDistr = (u.val k).toDistr :=
-  A.toDistr_smulLeftCLMOfLE_apply_of_eqOn_one hq hp_top hqp
+    ((A.besselPotentialExponentInclusion s hq hp_top hqp u).val k).toDistr = (u.val k).toDistr := by
+  rw [besselPotentialExponentInclusion, besselPotentialMapOfToDistrEq_apply]
+  exact A.toDistr_smulLeftCLMOfLE_apply_of_eqOn_one hq hp_top hqp
     A.exists_schwartzMap_eqOn_one_chartSupport.choose_spec u k
 
 /-- The inclusion `H^{s,p} ⊆ H^{s,q}` does not change the represented functional on bundle
@@ -141,8 +138,8 @@ tests. -/
 theorem besselPotentialToDistribution_besselPotentialExponentInclusion (hq : 1 < q)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) (u : A.besselPotentialSpace s p) :
     A.besselPotentialToDistribution s q (A.besselPotentialExponentInclusion s hq hp_top hqp u) =
-      A.besselPotentialToDistribution s p u := by
-  simp only [besselPotentialToDistribution_apply, toDistr_besselPotentialExponentInclusion_apply]
+      A.besselPotentialToDistribution s p u :=
+  A.besselPotentialToDistribution_besselPotentialMapOfToDistrEq _ _ u
 
 @[simp]
 theorem besselPotentialExponentInclusion_ofMemBesselPotential (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞))
@@ -153,10 +150,8 @@ theorem besselPotentialExponentInclusion_ofMemBesselPotential (hq : 1 < q) (hp_t
 
 theorem besselPotentialExponentInclusion_injective (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (hqp : q ≤ p) :
-    Function.Injective (A.besselPotentialExponentInclusion s hq hp_top hqp) := fun u u' huu' ↦
-  A.besselPotentialToDistribution_injective <| by
-    rw [← A.besselPotentialToDistribution_besselPotentialExponentInclusion hq hp_top hqp u,
-      ← A.besselPotentialToDistribution_besselPotentialExponentInclusion hq hp_top hqp u', huu']
+    Function.Injective (A.besselPotentialExponentInclusion s hq hp_top hqp) :=
+  A.besselPotentialMapOfToDistrEq_injective _ _
 
 @[simp]
 theorem besselPotentialExponentInclusion_self (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
