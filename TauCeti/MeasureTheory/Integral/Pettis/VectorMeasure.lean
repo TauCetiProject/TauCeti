@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.RCLike.Extend
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.Analysis.Normed.Module.OrliczPettis
 
@@ -25,18 +24,18 @@ functional. Against a fixed functional it is the countably additive set function
 values on a disjoint sequence form a weakly subseries summable series. The Orlicz–Pettis theorem
 `TauCeti.hasSum_of_forall_hasSum_strongDual_indicator` upgrades this to norm convergence. The
 result is a vector measure, `TauCeti.pettisVectorMeasure f μ hw hP : VectorMeasure S X`, with
-`x' (m A) = ∫_A x' ∘ f dμ` (`TauCeti.strongDual_pettisVectorMeasure_apply`). Completeness of `X`
-is not needed. The measure vanishes on `μ`-null sets
-(`TauCeti.pettisVectorMeasure_absolutelyContinuous`), and for a Bochner-integrable function it is
-the vector measure `μ.withDensityᵥ f` (`TauCeti.pettisVectorMeasure_eq_withDensityᵥ`).
+`x' (m A) = ∫_A x' ∘ f dμ` for every measurable set `A`
+(`MeasurableSet.strongDual_pettisVectorMeasure_apply`). Completeness of `X` is not needed. The
+measure vanishes on `μ`-null sets (`TauCeti.pettisVectorMeasure_absolutelyContinuous`), and for a
+Bochner-integrable function it is the vector measure `μ.withDensityᵥ f`
+(`MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ`).
 
 The total variation of this vector measure can be infinite. Its semivariation
-(`MeasureTheory.VectorMeasure.semivariation`) is the supremum,
-over real functionals `ℓ` of norm at most one, of the variations of its real images
-`A ↦ ℓ (m A)`. Each of these images is the signed measure with density `ℓ ∘ f`
-(`TauCeti.mapRange_strongDual_pettisVectorMeasure`), so its variation is the measure with
-density `|ℓ ∘ f|`, `A ↦ ∫_A |ℓ ∘ f| dμ`
-(`TauCeti.variation_mapRange_strongDual_pettisVectorMeasure`).
+(`MeasureTheory.VectorMeasure.semivariation`) is a pointwise supremum: for each set `A`,
+`m.semivariation A` is the supremum, over real functionals `ℓ` of norm at most one, of the
+variations at `A` of its real images `B ↦ ℓ (m B)`. Each of these images is the signed measure
+with density `ℓ ∘ f` (`StrongDual.mapRange_pettisVectorMeasure`), so its variation is the measure
+with density `|ℓ ∘ f|`, `A ↦ ∫_A |ℓ ∘ f| dμ` (`StrongDual.variation_mapRange_pettisVectorMeasure`).
 Over `ℂ` the real functionals are the real parts of the complex ones, so the real tests of `f` are
 integrable as well (`TauCeti.integrable_strongDual_real_apply`).
 
@@ -46,17 +45,17 @@ integrable as well (`TauCeti.integrable_strongDual_real_apply`).
 
 ## Main results
 
-* `TauCeti.strongDual_pettisVectorMeasure_apply` and `TauCeti.pettisVectorMeasure_apply_eq_iff`:
-  the scalar tests of its values, which characterize them.
+* `MeasurableSet.strongDual_pettisVectorMeasure_apply` and
+  `MeasurableSet.pettisVectorMeasure_apply_eq_iff`: the scalar tests of its values on measurable
+  sets, which characterize them.
 * `TauCeti.eq_pettisVectorMeasure_iff`: a vector measure is the Pettis vector measure of `f`
   exactly when its scalar tests are the set integrals of the scalar tests of `f`.
 * `TauCeti.pettisVectorMeasure_absolutelyContinuous`: it is absolutely continuous with respect
   to `μ`.
-* `TauCeti.pettisVectorMeasure_eq_withDensityᵥ`: for Bochner-integrable `f` it is the vector
-  measure with density `f`.
-* `TauCeti.mapRange_strongDual_pettisVectorMeasure` and
-  `TauCeti.variation_mapRange_strongDual_pettisVectorMeasure`: its images under real functionals
-  and their variations, the terms of its semivariation.
+* `MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ`: for Bochner-integrable `f` it
+  is the vector measure with density `f`.
+* `StrongDual.mapRange_pettisVectorMeasure` and `StrongDual.variation_mapRange_pettisVectorMeasure`:
+  its images under real functionals and their variations, the terms of its semivariation.
 
 ## References
 
@@ -75,6 +74,15 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- The real scalar tests of a weakly integrable function are integrable: each real functional is
+the real part of a functional over `𝕜`. -/
+theorem integrable_strongDual_real_apply {𝕜 S X : Type*} [RCLike 𝕜] [TopologicalSpace X]
+    [AddCommGroup X] [Module 𝕜 X] [ContinuousConstSMul 𝕜 X] [Module ℝ X] [IsScalarTower ℝ 𝕜 X]
+    {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
+    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) (ℓ : StrongDual ℝ X) :
+    Integrable (fun s ↦ ℓ (f s)) μ := by
+  simpa using (hw (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ)).re
+
 variable {𝕜 S X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
 
@@ -86,30 +94,16 @@ private theorem hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral
     (hv : ∀ A, MeasurableSet A → ∀ x' : StrongDual 𝕜 X, x' (v A) = ∫ s in A, x' (f s) ∂μ)
     {A : ℕ → Set S} (hA : ∀ n, MeasurableSet (A n)) (hd : Pairwise (Disjoint on A)) :
     HasSum (fun n ↦ v (A n)) (v (⋃ n, A n)) := by
-  classical
   -- Against each functional, every subseries sums to the set integral over the corresponding
   -- union, by countable additivity of the scalar set integral.
   have key (B : Set ℕ) (x' : StrongDual 𝕜 X) :
       HasSum (fun n ↦ x' (B.indicator (fun n ↦ v (A n)) n)) (x' (v (⋃ n ∈ B, A n))) := by
-    let A' : ℕ → Set S := fun n ↦ if n ∈ B then A n else ∅
-    have hA' (n : ℕ) : MeasurableSet (A' n) := by
-      by_cases hn : n ∈ B <;> simp [A', hn, hA n]
-    have hd' : Pairwise (Disjoint on A') := fun i j hij ↦ by
-      simp only [Function.onFun, A']
-      split_ifs <;> simp [hd hij]
-    have hU : ⋃ n, A' n = ⋃ n ∈ B, A n := by
-      ext s
-      simp only [mem_iUnion, A']
-      refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun ⟨n, hnB, hn⟩ ↦ ⟨n, by simpa [hnB] using hn⟩⟩
-      by_cases hnB : n ∈ B
-      · exact ⟨n, hnB, by simpa [hnB] using hn⟩
-      · simp [hnB] at hn
-    have h := hasSum_integral_iUnion hA' hd' (hw x').integrableOn
-    rw [hU] at h
     have hBm : MeasurableSet (⋃ n ∈ B, A n) := .biUnion (to_countable B) fun n _ ↦ hA n
-    rw [hv _ hBm]
-    convert h using 2 with n
-    by_cases hn : n ∈ B <;> simp [A', hn, hv _ (hA n)]
+    have h := hasSum_integral_iUnion (fun n : B ↦ hA n)
+      (hd.comp_of_injective Subtype.val_injective) (hw x').integrableOn
+    change HasSum (x' ∘ B.indicator fun n ↦ v (A n)) _
+    rw [← indicator_comp_of_zero (map_zero x'), ← hasSum_subtype_iff_indicator]
+    simpa only [comp_def, iUnion_coe_set, hv _ hBm, hv _ (hA _)] using h
   refine hasSum_of_forall_hasSum_strongDual_indicator (𝕜 := 𝕜) (fun B ↦ ⟨_, key B⟩) fun x' ↦ ?_
   simpa using key univ x'
 
@@ -130,7 +124,7 @@ private theorem strongDual_pettisSetFn
 /-- The vector measure `A ↦ (P)∫_A f dμ` of Pettis set integrals. Here `f` is weakly integrable
 (`hw`), and the set integral of `f` over each measurable set is represented by a vector of `X`
 (`hP`). The value on a measurable set `A` is the unique `x ∈ X` with `x' x = ∫_A x' ∘ f dμ` for
-every `x' ∈ X⋆` (`TauCeti.strongDual_pettisVectorMeasure_apply`). -/
+every `x' ∈ X⋆` (`MeasurableSet.strongDual_pettisVectorMeasure_apply`). -/
 def pettisVectorMeasure (f : S → X) (μ : Measure S)
     (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
     (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
@@ -147,42 +141,44 @@ variable {hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ}
   {hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ}
   {A : Set S}
 
-/-- The scalar tests of a Pettis set integral are the set integrals of the scalar tests. -/
+/-- The scalar tests of a Pettis set integral over a measurable set `A` are the set integrals of the
+scalar tests over `A`. -/
 @[simp]
-theorem strongDual_pettisVectorMeasure_apply (hA : MeasurableSet A) (x' : StrongDual 𝕜 X) :
+theorem _root_.MeasurableSet.strongDual_pettisVectorMeasure_apply (hA : MeasurableSet A)
+    (x' : StrongDual 𝕜 X) :
     x' (pettisVectorMeasure f μ hw hP A) = ∫ s in A, x' (f s) ∂μ :=
   strongDual_pettisSetFn hP hA x'
 
 /-- A vector is the Pettis set integral of `f` over a measurable set `A` exactly when its scalar
 tests are the set integrals of the scalar tests of `f` over `A`. -/
-theorem pettisVectorMeasure_apply_eq_iff (hA : MeasurableSet A) {x : X} :
+theorem _root_.MeasurableSet.pettisVectorMeasure_apply_eq_iff (hA : MeasurableSet A) {x : X} :
     pettisVectorMeasure f μ hw hP A = x ↔
       ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
-  refine ⟨fun h x' ↦ h ▸ strongDual_pettisVectorMeasure_apply hA x', fun h ↦ ?_⟩
+  refine ⟨fun h x' ↦ h ▸ hA.strongDual_pettisVectorMeasure_apply x', fun h ↦ ?_⟩
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)).2 fun x' ↦ ?_
-  rw [strongDual_pettisVectorMeasure_apply hA, h]
+  rw [hA.strongDual_pettisVectorMeasure_apply, h]
 
 /-- A vector measure is the Pettis vector measure of `f` exactly when its scalar tests on every
 measurable set are the set integrals of the scalar tests of `f`. -/
 theorem eq_pettisVectorMeasure_iff {m : VectorMeasure S X} :
     m = pettisVectorMeasure f μ hw hP ↔
       ∀ A, MeasurableSet A → ∀ x' : StrongDual 𝕜 X, x' (m A) = ∫ s in A, x' (f s) ∂μ := by
-  refine ⟨fun h A hA x' ↦ h ▸ strongDual_pettisVectorMeasure_apply hA x', fun h ↦ ?_⟩
+  refine ⟨fun h A hA x' ↦ h ▸ hA.strongDual_pettisVectorMeasure_apply x', fun h ↦ ?_⟩
   ext A hA
-  exact ((pettisVectorMeasure_apply_eq_iff hA).2 (h A hA)).symm
+  exact (hA.pettisVectorMeasure_apply_eq_iff.2 (h A hA)).symm
 
 /-- The Pettis vector measure vanishes on `μ`-null sets. -/
 theorem pettisVectorMeasure_absolutelyContinuous :
     pettisVectorMeasure f μ hw hP ≪ᵥ μ.toENNRealVectorMeasure := by
   refine VectorMeasure.AbsolutelyContinuous.mk fun A hA hμA ↦ ?_
   rw [Measure.toENNRealVectorMeasure_apply_measurable hA] at hμA
-  exact (pettisVectorMeasure_apply_eq_iff hA).2 fun x' ↦ by
+  exact hA.pettisVectorMeasure_apply_eq_iff.2 fun x' ↦ by
     simp [Measure.restrict_eq_zero.2 hμA]
 
 /-- For a Bochner-integrable function the Pettis set integrals are the Bochner set integrals, so the
 Pettis vector measure is the vector measure with density `f`. -/
-theorem pettisVectorMeasure_eq_withDensityᵥ [NormedSpace ℝ X] [CompleteSpace X]
-    (hf : Integrable f μ) : pettisVectorMeasure f μ hw hP = μ.withDensityᵥ f := by
+theorem _root_.MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ [NormedSpace ℝ X]
+    [CompleteSpace X] (hf : Integrable f μ) : pettisVectorMeasure f μ hw hP = μ.withDensityᵥ f := by
   refine (eq_pettisVectorMeasure_iff.2 fun A hA x' ↦ ?_).symm
   rw [withDensityᵥ_apply hf hA, x'.integral_comp_comm hf.integrableOn]
 
@@ -190,39 +186,35 @@ section Real
 
 variable [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
 
-/-- The real scalar tests of a weakly integrable function are integrable: each real functional is
-the real part of a functional over `𝕜`. -/
-theorem integrable_strongDual_real_apply
-    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) (ℓ : StrongDual ℝ X) :
-    Integrable (fun s ↦ ℓ (f s)) μ := by
-  simpa using (hw (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ)).re
-
-/-- The real scalar tests of a Pettis set integral are the set integrals of the real scalar tests.
--/
-theorem strongDual_real_pettisVectorMeasure_apply (hA : MeasurableSet A) (ℓ : StrongDual ℝ X) :
+/-- The real scalar tests of a Pettis set integral over a measurable set `A` are the set integrals
+of the real scalar tests over `A`. -/
+@[simp]
+theorem _root_.MeasurableSet.strongDual_real_pettisVectorMeasure_apply (hA : MeasurableSet A)
+    (ℓ : StrongDual ℝ X) :
     ℓ (pettisVectorMeasure f μ hw hP A) = ∫ s in A, ℓ (f s) ∂μ := by
   have h := congrArg RCLike.re
-    (strongDual_pettisVectorMeasure_apply (hw := hw) (hP := hP) hA (StrongDual.extendRCLike ℓ))
+    (hA.strongDual_pettisVectorMeasure_apply (hw := hw) (hP := hP) (StrongDual.extendRCLike ℓ))
   rw [StrongDual.re_extendRCLike_apply, ← integral_re (hw _).integrableOn] at h
   simpa using h
 
 /-- The image of the Pettis vector measure under a real functional `ℓ` is the signed measure with
 density `ℓ ∘ f`. -/
 @[simp]
-theorem mapRange_strongDual_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
+theorem _root_.StrongDual.mapRange_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
     (pettisVectorMeasure f μ hw hP).mapRange (ℓ : X →+ ℝ) ℓ.continuous =
       μ.withDensityᵥ fun s ↦ ℓ (f s) := by
   ext A hA
   rw [VectorMeasure.mapRange_apply, withDensityᵥ_apply (integrable_strongDual_real_apply hw ℓ) hA]
-  exact strongDual_real_pettisVectorMeasure_apply hA ℓ
+  exact hA.strongDual_real_pettisVectorMeasure_apply ℓ
 
 /-- The variation of the image of the Pettis vector measure under a real functional `ℓ` is the
-measure with density `|ℓ ∘ f|`. The semivariation of the Pettis vector measure is the supremum of
-these variations over the functionals of norm at most one. -/
-theorem variation_mapRange_strongDual_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
+measure with density `|ℓ ∘ f|`. The semivariation of the Pettis vector measure is the pointwise
+supremum of these variations over the functionals of norm at most one: its value at each set `A` is
+the supremum of their values at `A`. -/
+theorem _root_.StrongDual.variation_mapRange_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
     ((pettisVectorMeasure f μ hw hP).mapRange (ℓ : X →+ ℝ) ℓ.continuous).variation =
       μ.withDensity fun s ↦ ‖ℓ (f s)‖ₑ := by
-  rw [mapRange_strongDual_pettisVectorMeasure,
+  rw [ℓ.mapRange_pettisVectorMeasure,
     Measure.variation_withDensityᵥ (integrable_strongDual_real_apply hw ℓ)]
 
 end Real
