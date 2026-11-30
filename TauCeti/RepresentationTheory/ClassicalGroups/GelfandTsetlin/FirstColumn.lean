@@ -23,8 +23,8 @@ the patterns of the symmetric powers `Symᵏ ℂⁿ`.
 
 ## Main results
 
-* `TauCeti.GTPattern.apply_zero_eq_prefixSum_of_forall_ne_zero`: a pattern supported on its first
-  column with weight `g` has first entry `g₁ + ⋯ + gⱼ` in row `j`.
+* `TauCeti.GTPattern.apply_zero_eq_prefixSum_of_forall_ne_zero_eq_zero`: a pattern supported on its
+  first column with weight `g` has first entry `g₁ + ⋯ + gⱼ` in row `j`.
 * `TauCeti.GTPattern.rowWeight_firstColumn`, `TauCeti.GTPattern.topRow_firstColumn`: the weight
   and the top row of `TauCeti.GTPattern.firstColumn g hg`.
 -/
@@ -41,7 +41,7 @@ variable {n : ℕ}
 
 /-- In a pattern supported on its first column, the sum of the first `i` entries of row `j` is the
 first entry of row `j` once `i ≠ 0`. -/
-theorem sum_range_eq_ite_of_forall_ne_zero {P : GTPattern n}
+theorem sum_range_eq_ite_of_forall_ne_zero_eq_zero {P : GTPattern n}
     (hP : ∀ i j, i ≠ 0 → P i j = 0) (i j : ℕ) :
     ∑ k ∈ range i, P k j = if i = 0 then 0 else P 0 j := by
   split_ifs with hi
@@ -50,10 +50,10 @@ theorem sum_range_eq_ite_of_forall_ne_zero {P : GTPattern n}
 
 /-- In a pattern supported on its first column with weight `g`, the first entry of row `j ≤ n` is
 `g₁ + ⋯ + gⱼ`. -/
-theorem apply_zero_eq_prefixSum_of_forall_ne_zero {P : GTPattern n}
+theorem apply_zero_eq_prefixSum_of_forall_ne_zero_eq_zero {P : GTPattern n}
     (hP : ∀ i j, i ≠ 0 → P i j = 0) {g : Fin n → ℤ} (hw : P.rowWeight = g) {j : ℕ} (hj : j ≤ n) :
     P 0 j = prefixSum j g := by
-  rw [← hw, P.prefixSum_rowWeight hj, rowSum_def, sum_range_eq_ite_of_forall_ne_zero hP]
+  rw [← hw, P.prefixSum_rowWeight hj, rowSum_def, sum_range_eq_ite_of_forall_ne_zero_eq_zero hP]
   split_ifs with h
   · simp [h]
   · rfl
@@ -89,7 +89,7 @@ theorem firstColumn_eq_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi :
 @[simp]
 theorem rowSum_firstColumn (g : Fin n → ℤ) (hg : 0 ≤ g) {j : ℕ} (hj : j ≤ n) :
     (firstColumn g hg).rowSum j = prefixSum j g := by
-  rw [rowSum_def, sum_range_eq_ite_of_forall_ne_zero (firstColumn_eq_zero g hg),
+  rw [rowSum_def, sum_range_eq_ite_of_forall_ne_zero_eq_zero (firstColumn_eq_zero g hg),
     firstColumn_apply]
   rcases eq_or_ne j 0 with rfl | h
   · rw [ite_eq_left rfl, prefixSum_zero]
