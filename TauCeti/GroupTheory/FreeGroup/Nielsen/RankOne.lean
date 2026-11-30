@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.ArchimedeanDensely
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
 
 /-!
@@ -17,8 +18,9 @@ inversion, and the elementary Nielsen subgroup is the whole automorphism group. 
 Nielsen generators are trivial in rank one: the cyclic shift of a single basis element is the
 identity, and there are no transvections.
 
-The proof writes `φ x = x ^ n` and `φ⁻¹ x = x ^ k`. Then `x = x ^ (k * n)`, and since `x` has
-infinite order (`FreeGroup.equivIntOfUnique`), `k * n = 1`, so `n = 1` or `n = -1`.
+The proof transports Mathlib's classification of the automorphisms of `ℤ`
+(`Int.addEquiv_eq_refl_or_neg`, `Int.card_fintype_addEquiv`) along
+`FreeGroup.mulEquivIntOfUnique`, `MulAut.congr` and `MulAutMultiplicative`.
 
 ## Main results
 
@@ -39,43 +41,29 @@ open _root_.FreeGroup
 
 variable {α : Type*} [Unique α]
 
-/-- Every element of the free group on a one-element type is a power of the basis element. -/
-private theorem eq_of_default_zpow (g : FreeGroup α) :
-    of default ^ (equivIntOfUnique g) = g :=
-  equivIntOfUnique.symm_apply_apply g
-
-/-- The powers of the basis element are pairwise distinct. -/
-private theorem zpow_injective : Function.Injective fun n : ℤ ↦ (of (default : α)) ^ n :=
-  equivIntOfUnique.symm.injective
-
-/-- An automorphism of the free group on a one-element type sends the basis element to itself or
-to its inverse. -/
-private theorem apply_of_eq_or_eq_inv (φ : MulAut (FreeGroup α)) :
-    φ (of default) = of default ∨ φ (of default) = (of default)⁻¹ := by
-  set x : FreeGroup α := of default
-  set n := equivIntOfUnique (φ x)
-  set k := equivIntOfUnique (φ.symm x)
-  have hn : φ x = x ^ n := (eq_of_default_zpow _).symm
-  have hk : φ.symm x = x ^ k := (eq_of_default_zpow _).symm
-  have hkn : x ^ (k * n) = x ^ (1 : ℤ) := by
-    rw [zpow_one, zpow_mul, ← hk, ← map_zpow, ← hn, MulEquiv.symm_apply_apply]
-  rcases Int.eq_one_or_neg_one_of_mul_eq_one' (zpow_injective hkn) with ⟨-, h⟩ | ⟨-, h⟩
-  · exact Or.inl (by rw [hn, h, zpow_one])
-  · exact Or.inr (by rw [hn, h, zpow_neg_one])
-
 /-- **Automorphisms of `F₁`.** Every automorphism of the free group on a one-element type is the
 identity or the inversion of the basis element. -/
 theorem eq_one_or_eq_invertAut_of_unique [DecidableEq α] (φ : MulAut (FreeGroup α)) :
     φ = 1 ∨ φ = invertAut default := by
-  rcases apply_of_eq_or_eq_inv φ with h | h
+  have hx : mulEquivIntOfUnique (of (default : α)) = .ofAdd 1 := by
+    simp [mulEquivIntOfUnique, equivIntOfUnique]
+  let e := (MulAut.congr (mulEquivIntOfUnique (α := α))).trans (MulAutMultiplicative ℤ)
+  -- `(e φ).toAdd 1` unfolds to `mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (ofAdd 1)))`.
+  rcases Int.addEquiv_eq_refl_or_neg (e φ).toAdd with h | h
   · refine Or.inl ?_
     ext a
     rw [Subsingleton.elim a default]
-    exact h
+    have h1 : mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (.ofAdd 1))) = .ofAdd 1 :=
+      congr($h 1)
+    rw [← hx, MulEquiv.symm_apply_apply] at h1
+    exact mulEquivIntOfUnique.injective h1
   · refine Or.inr ?_
     ext a
     rw [Subsingleton.elim a default]
-    simpa using h
+    have h1 : mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (.ofAdd 1))) = .ofAdd (-1) :=
+      congr($h 1)
+    rw [← hx, MulEquiv.symm_apply_apply] at h1
+    exact mulEquivIntOfUnique.injective (by simpa [hx] using h1)
 
 /-- **Nielsen generation in rank one.** The inversion of the basis element generates the
 automorphism group of the free group on a one-element type. -/
@@ -95,16 +83,8 @@ theorem elementaryNielsenSubgroup_eq_top_of_unique [DecidableEq α] :
 
 /-- The free group on a one-element type has exactly two automorphisms. -/
 theorem card_mulAut_of_unique : Nat.card (MulAut (FreeGroup α)) = 2 := by
-  classical
-  refine Nat.card_eq_two_iff.mpr ⟨1, invertAut default, fun h ↦ ?_, ?_⟩
-  · have h' := congrArg (fun φ : MulAut (FreeGroup α) ↦ φ (of default)) h
-    simp only [MulAut.one_apply, invertAut_of_self] at h'
-    have := zpow_injective (α := α) (a₁ := 1) (a₂ := -1)
-      (by simpa only [zpow_one, zpow_neg_one] using h')
-    omega
-  · refine Set.eq_univ_of_forall fun φ ↦ ?_
-    rcases eq_one_or_eq_invertAut_of_unique φ with rfl | rfl
-    · exact Set.mem_insert _ _
-    · exact Set.mem_insert_of_mem _ rfl
+  rw [Nat.card_congr ((MulAut.congr mulEquivIntOfUnique).trans (MulAutMultiplicative ℤ)).toEquiv,
+    Nat.card_eq_fintype_card]
+  exact Int.card_fintype_addEquiv
 
 end TauCeti.FreeGroup
