@@ -144,7 +144,7 @@ theorem contDiff_comp_of_tsupport_subset_normalDilation_image (hf : ContDiff ℝ
 
 omit [NormedSpace ℝ F] in
 /-- The dilated image of the whole space is the whole space. -/
-private theorem tsupport_subset_normalDilation_image_top (hh : h ≠ 0) (u : E → F) :
+theorem tsupport_subset_normalDilation_image_top (hh : h ≠ 0) (u : E → F) :
     tsupport u ⊆ V.normalDilation h '' (⊤ : Opens E) := fun y _ ↦
   ⟨V.normalDilation h⁻¹ y, by simp, V.normalDilation_normalDilation_inv hh y⟩
 
