@@ -129,11 +129,15 @@ private theorem exists_linearMap_lie_eq_mul_of_twoCocycle_eq
   obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hmem
   refine ⟨μ ∘ₗ E.splittingCoordinate hsec' + e.toLinearMap ∘ₗ η ∘ₗ E.proj.toLinearMap,
     t, fun x hx ↦ ?_, fun y₁ y₂ ↦ ?_⟩
-  · change μ (E.splittingCoordinate hsec' x) + e (η (E.proj x)) = μ ⟨x, hx⟩
-    have hsplit : E.splittingCoordinate hsec' x = ⟨x, hx⟩ :=
+  · let xE : E.L := x
+    have hsplit : E.splittingCoordinate hsec' xE = ⟨x, hx⟩ :=
       E.splittingCoordinate_incl hsec' ⟨x, hx⟩
-    have hpx : E.proj x = 0 := LieHom.mem_ker.mp hx
-    simp [hsplit, hpx]
+    have hpx : E.proj xE = 0 := LieHom.mem_ker.mp hx
+    have heval : (μ ∘ₗ E.splittingCoordinate hsec' +
+        e.toLinearMap ∘ₗ η ∘ₗ E.proj.toLinearMap) xE = μ ⟨x, hx⟩ := by
+      simp only [LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
+        hsplit, hpx, map_zero, add_zero]
+    exact heval
   · have h := splittingCoordinate_add_eta_lie c₀ hπQ hcent μ hsec' η hω_eq.symm y₁ y₂
     simp only [IsExtension.extension_proj] at h
     exact h

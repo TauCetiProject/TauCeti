@@ -875,10 +875,10 @@ theorem mem_ker_proj_comp_iff
       sub_eq_zero.mp (by simpa [map_sub, map_smul, hcG_map] using LieHom.mem_ker.mp hr)
     simp [hfy, proj_apply]⟩
   rw [map_sub, map_smul, hcG_map, sub_eq_zero]
+  have hfst : ((ofProd c).symm (f y)).fst = 0 := by rwa [← proj_apply]
   have hd := ofProd_eq_add_smul_centralElement c
     ((ofProd c).symm (f y)).fst ((ofProd c).symm (f y)).snd
-  rw [Prod.mk.eta, Equiv.apply_symm_apply, show ((ofProd c).symm (f y)).fst = 0 from by
-    rwa [← proj_apply], Prod.mk_zero_zero, of_zero c, zero_add] at hd
+  rw [Prod.mk.eta, Equiv.apply_symm_apply, hfst, Prod.mk_zero_zero, of_zero c, zero_add] at hd
   exact hd
 
 /-- Express a lift `cG` of `centralElement c₀` in a perfect Lie algebra as a bracket sum whose

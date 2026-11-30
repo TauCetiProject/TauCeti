@@ -263,7 +263,8 @@ theorem cartanCenter_affineCartanRealization [P.IsRootSystem] :
   refine ⟨fun hzero ↦ ?_, fun ⟨c, hc⟩ k ↦ ?_⟩
   · have hh : h = 0 := P.flip.toPerfPair.injective <| by
       rw [map_zero]; exact b.toWeightBasis.ext fun i ↦ by simpa using hzero (some i)
-    exact ⟨a, by simp [hh, show t = 0 from by simpa [hh] using hzero none]⟩
+    have ht : t = 0 := by simpa [hh] using hzero none
+    exact ⟨a, by simp [hh, ht]⟩
   · have hfst : h = 0 := by simpa using (congrArg Prod.fst hc).symm
     have ht : t = 0 := by simpa using (congrArg (fun v ↦ v.snd.snd) hc).symm
     rcases k with _ | i <;> simp [hfst, ht]
