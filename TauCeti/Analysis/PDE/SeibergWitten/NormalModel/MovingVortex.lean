@@ -509,7 +509,9 @@ theorem integral_inner_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
     exists_pairedBaseCoupling_fderiv_normalizedVortex_eq hm (k := 3) le_rfl hσ
   set K : ℂ → EuclideanSpace ℝ (Fin 4) := ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
     (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I) : ℂ → EuclideanSpace ℝ (Fin 4))
-  have hy₁ := Vortex.mem_sobolevFields_of_mem_gaugeFixedKernel_normalizedVortex hm (σ w) hy 1
+  have hy₁ := (Vortex.contDiff_and_mem_sobolevFields_of_mem_gaugeFixedKernel
+    (Vortex.contDiff_normalizedVortex (σ w))
+    (Vortex.exists_bound_iteratedFDeriv_normalizedVortex hm (σ w)) hy).2 1
   have hy₂ := Vortex.memLp_of_mem_gaugeFixedKernel hy
   -- The phases lie in `H¹`, and the three summands of the base coupling are square integrable.
   have hu₁' : u₁ ∈ realSobolevFunctions ℂ 1 2 :=
