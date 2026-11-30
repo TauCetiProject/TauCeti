@@ -64,8 +64,9 @@ theorem gaussianThetaMass_def {g : ℕ} (Λ : Submodule ℤ (EuclideanSpace ℂ 
 /-- The Gaussian mass is nonnegative. -/
 theorem gaussianThetaMass_nonneg {g : ℕ} (Λ : Submodule ℤ (EuclideanSpace ℂ (Fin g)))
     [DiscreteTopology Λ] [IsZLattice ℝ Λ] (f : EuclideanSpace ℂ (Fin g) → ℂ) :
-    0 ≤ gaussianThetaMass Λ f :=
-  integral_nonneg fun _ ↦ by positivity
+    0 ≤ gaussianThetaMass Λ f := by
+  rw [gaussianThetaMass_def]
+  exact integral_nonneg fun _ ↦ by positivity
 
 /-- For a lattice-periodic Gaussian squared modulus, the Gaussian mass is its integral over any
 fundamental domain of `Λ`. -/
@@ -74,6 +75,7 @@ theorem gaussianThetaMass_eq_setIntegral {g : ℕ} (Λ : Submodule ℤ (Euclidea
     (hper : ∀ γ : Λ, Function.Periodic (fun u ↦ ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2)) ↑γ)
     {s : Set (EuclideanSpace ℂ (Fin g))} (hs : IsAddFundamentalDomain Λ s volume) :
     gaussianThetaMass Λ f = ∫ u in s, ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2) := by
+  rw [gaussianThetaMass_def]
   refine (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ Λ) volume).setIntegral_eq hs
     fun γ u ↦ ?_
   simp only [Submodule.vadd_def, vadd_eq_add]
@@ -96,7 +98,7 @@ theorem gaussianThetaMass_eq_integral {g : ℕ} (Λ : Submodule ℤ (EuclideanSp
   have hfd := ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ Λ) volume
   rw [hfd.addProjection_respects_measure ν,
     integral_map_of_stronglyMeasurable measurable_quotient_mk'' hmeas.stronglyMeasurable]
-  simp only [gaussianThetaMass, hw]
+  simp only [gaussianThetaMass_def, hw]
 
 /-- Balls of radius `r` about the `Λ`-translates of `z` are disjoint when every nonzero vector
 of `Λ` has norm at least `2r`, so the integral of a nonnegative periodic weight over the ball
@@ -201,9 +203,10 @@ theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
   have hfund : IntegrableOn w (ZSpan.fundamentalDomain b) :=
     (hwc.continuousOn.integrableOn_compact b.parallelepiped.isCompact).mono_set
       (ZSpan.fundamentalDomain_subset_parallelepiped b)
-  have hmean : w z * volume.real (ball z r) ≤ Real.exp (g : ℝ) * gaussianThetaMass Λ f :=
-    (norm_sq_mul_exp_neg_mul_measureReal_ball_le z hf.differentiableOn hf.continuous.continuousOn
-      hA).trans (mul_le_mul_of_nonneg_left
+  have hmean : w z * volume.real (ball z r) ≤ Real.exp (g : ℝ) * gaussianThetaMass Λ f := by
+    rw [gaussianThetaMass_def]
+    exact (norm_sq_mul_exp_neg_mul_measureReal_ball_le z hf.differentiableOn
+      hf.continuous.continuousOn hA).trans (mul_le_mul_of_nonneg_left
       (setIntegral_ball_le_of_periodic (ZLattice.isAddFundamentalDomain
         (Module.Free.chooseBasis ℤ Λ) volume) hper hw hball hfund hsep) (Real.exp_pos _).le)
   have hvol_pos : 0 < volume.real (ball z r) := by

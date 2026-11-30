@@ -18,8 +18,6 @@ monotonicity and Poisson-kernel positivity.
 
 The theorem `TauCeti.finrank_real_euclideanSpace_complex` and the instance
 `TauCeti.factFinrankEuclideanSpaceComplex` record the real dimension of `ℂᵏ⁺¹` as `(2k + 1) + 1`.
-The theorem `TauCeti.finrank_real_euclideanSpace_complex_fin` records the real dimension of `ℂᵍ` as
-`2 * g`, including the zero-dimensional case.
 This is the form of the hypothesis `Fact (finrank ℝ E = n + 1)` under which
 Mathlib puts a manifold structure on the unit sphere of `E`
 (`EuclideanSpace.instChartedSpaceSphere`), so instance search finds the sphere of `ℂᵏ⁺¹`, and its
@@ -29,6 +27,10 @@ the block decomposition `ℂ¹⁺ᵏ = ℂ ⊕ ℂᵏ`. Likewise,
 `TauCeti.instFactCardEqFinrankEuclideanSpace` records `Fintype.card ι = Module.finrank 𝕜
 (EuclideanSpace 𝕜 ι)` as a `Fact` for rank-indexed APIs such as
 `TauCeti.OrthonormalFrameBundle.orientedFrames`.
+
+The theorem `TauCeti.finrank_real_euclideanSpace_complex_fin` records the real dimension of `ℂᵍ` as
+`2 * g`, including the zero-dimensional case; this is the form used by even-dimensional
+ball-volume formulas.
 
 The real coordinates of `ℂⁱ` (`TauCeti.complexEuclideanRealCoords`) identify it `ℝ`-linearly with
 `ℝ²ⁱ`, the real parts of the coordinates first and then their imaginary parts. They carry the
