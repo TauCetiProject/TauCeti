@@ -22,8 +22,9 @@ smooth real-valued map. The finite jet factorization uses
 These are weak (scalarwise) smoothness statements only: this file does not prove that the
 orbit map itself is smooth into `LieSmoothSpace I π X`. Upgrading them to smoothness of the
 orbit would need further input not assumed here: the word-seminorm space is Fréchet by
-`ContRepresentation.LieSmoothSpace.completeSpace` when `V` is complete, `π` is strongly
-continuous and `X` spans the Lie algebra, and then the scalarwise criterion of Kriegl and Michor,
+`ContRepresentation.LieSmoothSpace.completeSpace` when the model is boundaryless
+(`[I.Boundaryless]`), `V` is complete, `π` is strongly continuous and `X` spans the Lie algebra,
+and then the scalarwise criterion of Kriegl and Michor,
 *The Convenient Setting of Global Analysis*,
 [§§2.14 and 3.11](https://www.mat.univie.ac.at/~kriegl/Skripten/apbook.pdf), applies.
 -/

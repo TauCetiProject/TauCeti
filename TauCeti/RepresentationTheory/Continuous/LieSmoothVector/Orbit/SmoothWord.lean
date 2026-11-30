@@ -53,14 +53,10 @@ private theorem contMDiff_translate_varyingWord [T2Space G]
     let : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
       finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
     let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-    have h (i : _) : ContMDiff I 𝓘(ℝ, V) ∞ fun g ↦
-        (b.repr (Y g j) i) • π g
-          (L (lieSmoothVectorsDerivative I π (b i) (wordAction I π (Y g) w v)) : V) := by
-      simpa only [Pi.smul_def', Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
-        Module.Basis.coord_apply, LinearMap.comp_apply] using
-        ((b.coord i).toContinuousLinearMap.contDiff.contMDiff.comp (hY j)).smul
-          (ih (L ∘ₗ lieSmoothVectorsDerivative I π (b i)))
-    refine (ContMDiff.sum (t := Finset.univ) fun i _ ↦ h i).congr fun g ↦ ?_
+    have hc (i : _) : ContMDiff I 𝓘(ℝ, ℝ) ∞ fun g ↦ b.coord i (Y g j) :=
+      (b.coord i).toContinuousLinearMap.contDiff.contMDiff.comp (hY j)
+    refine (ContMDiff.sum (t := Finset.univ) fun i _ ↦
+      (hc i).smul (ih (L ∘ₗ lieSmoothVectorsDerivative I π (b i)))).congr fun g ↦ ?_
     rw [wordAction_cons, mul_apply_eq_comp]
     conv_lhs => rw [← b.sum_repr (Y g j), lieSmoothVectorsDerivative_sum_smul]
     simp

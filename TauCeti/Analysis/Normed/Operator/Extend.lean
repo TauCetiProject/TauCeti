@@ -62,8 +62,9 @@ factor to the whole intermediate space without increasing its norm.
   norm at most `C` iff `‖f x‖ ≤ C ‖g x‖` for all `x`.
 * `ContinuousLinearMap.exists_eq_comp_codRestrict_topologicalClosure_iff`: the same criterion for
   factorizations through the closure of the range, when the target is complete.
-* `LinearMap.exists_comp_eq_of_norm_le`: a scalar functional dominated by a multiple of the norm
-  of a linear map factors through that map with the same bound.
+* `LinearMap.exists_comp_eq_of_norm_le`: if `C ≥ 0` and `‖f x‖ ≤ C * ‖g x‖` for every `x`, then
+  the scalar functional `f` factors through `g` by a continuous functional of operator norm at
+  most `C`.
 -/
 
 public section
@@ -232,8 +233,9 @@ variable {K A B : Type*} [NontriviallyNormedField K] [IsRCLikeNormedField K]
   [AddCommGroup A] [Module K A]
   [SeminormedAddCommGroup B] [NormedSpace K B]
 
-/-- A scalar linear functional bounded by a multiple of the norm of a second linear map
-factors through that map, with the same operator-norm bound. -/
+/-- If `C ≥ 0` and `‖f x‖ ≤ C * ‖g x‖` for every `x`, then the scalar linear functional `f`
+factors through `g` by a continuous functional on the target of `g` of operator norm at most
+`C`. -/
 theorem exists_comp_eq_of_norm_le (f : A →ₗ[K] K) (g : A →ₗ[K] B) {C : ℝ}
     (hC : 0 ≤ C) (h : ∀ x, ‖f x‖ ≤ C * ‖g x‖) :
     ∃ L : StrongDual K B, L.toLinearMap.comp g = f ∧ ‖L‖ ≤ C := by

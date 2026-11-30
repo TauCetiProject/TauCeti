@@ -54,10 +54,9 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
     fun k ↦ (seminormFamily I π X k).restrictScalars ℝ
   have hq : WithSeminorms q := (withSeminorms I π X).restrictScalars ℝ
   let p := (normSeminorm ℝ ℝ).comp ℓ.toLinearMap
-  have hp : Continuous p := by
-    have he (z : LieSmoothSpace I π X) : p z = ‖ℓ z‖ := by
-      simp only [p, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe]
-    exact ℓ.continuous.norm.congr he
+  have he (z : LieSmoothSpace I π X) : p z = ‖ℓ z‖ := by
+    simp only [p, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe]
+  have hp : Continuous p := ℓ.continuous.norm.congr he
   obtain ⟨s, C, -, hC⟩ := Seminorm.bound_of_continuous hq p hp
   let k := s.sup id
   let J := (wordJet (I := I) (π := π) (X := X) k).restrictScalars ℝ
@@ -68,9 +67,10 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
   let D := (C : ℝ) * (Fintype.card (BoundedWord ι k) : ℝ)
   have hbound (z : LieSmoothSpace I π X) : ‖ℓ.toLinearMap z‖ ≤ D * ‖J z‖ :=
     calc
-      ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := by
-        simpa only [p, Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply,
-          NNReal.smul_def, smul_eq_mul] using hC z
+      ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z :=
+        (he z).symm.trans_le <| by
+          simpa only [_root_.smul_apply, NNReal.smul_def, smul_eq_mul] using
+            Seminorm.le_def.mp hC z
       _ ≤ (C : ℝ) * q k z := mul_le_mul_of_nonneg_left (hsup z) C.coe_nonneg
       _ ≤ (C : ℝ) * ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) := by
         have hj : q k z ≤ (Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖ := by
