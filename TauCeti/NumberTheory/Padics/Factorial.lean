@@ -12,7 +12,7 @@ public import Mathlib.Data.Finsupp.Weight
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Digits.Lemmas
-import Mathlib.Data.Nat.Factorial.Basic
+import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
@@ -43,6 +43,9 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `log_p max(|κ|, 1) + 1`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
+* `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
+  `‖n!‖ ≤ p ^ (Nat.log p n + 1 - n / (p - 1))` in `ℚ_[p]`, from
+  `TauCeti.div_sub_log_le_multiplicity_factorial` and `Padic.norm_natCast_eq_rpow`.
 
 ## Provenance
 
@@ -236,10 +239,18 @@ variable {p : ℕ} [Fact p.Prime]
 formula. This gives the factorial denominator bound for the p-adic exponential. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_zpow (factorial_ne_zero _), ← Real.rpow_intCast]
-  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
+
+/-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
+by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
+`Nat.log p 0 = 0`. -/
+theorem norm_factorial_le_rpow_log_add_one_sub_div (n : ℕ) :
+    ‖(n ! : ℚ_[p])‖ ≤ (p : ℝ) ^ ((Nat.log p n + 1 : ℝ) - (n : ℝ) / ((p : ℝ) - 1)) := by
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le) ?_
+  linarith [TauCeti.div_sub_log_le_multiplicity_factorial p n]
 
 /-- The factorial of `p k` has `p`-adic norm `p ^ (-k) ‖k!‖`: by Legendre's formula, passing from
 `k!` to `(p k)!` raises the valuation by `k`. -/
@@ -257,8 +268,7 @@ theorem norm_factorial_mul (k : ℕ) :
 This controls Cauchy products of factorial-weighted moment sequences. -/
 theorem norm_factorial_div_add_le (d i j : ℕ) :
     ‖(((i + j) / d)! : ℚ_[p])‖ ≤ ‖((i / d)! : ℚ_[p])‖ * ‖((j / d)! : ℚ_[p])‖ := by
-  obtain ⟨k, hk⟩ := (Nat.factorial_mul_factorial_dvd_factorial_add (i / d) (j / d)).trans
-    (Nat.factorial_dvd_factorial Nat.div_add_div_le_add_div)
+  obtain ⟨k, hk⟩ := Nat.factorial_div_mul_factorial_div_dvd d i j
   have hcast : (((i + j) / d)! : ℚ_[p]) = (i / d)! * (j / d)! * (k : ℚ_[p]) := by
     exact_mod_cast hk
   rw [hcast, norm_mul, norm_mul]

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.LinearAlgebra.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.LinearAlgebra.Complex.Module
@@ -23,7 +24,8 @@ of an endomorphism is the conjugate of its trace (`LinearMap.trace_adjoint`), so
 **trace-free part** `T - (tr T / n) Id`, `n = dim E`, of an endomorphism `T`
 (`TauCeti.traceFreePart`) is again self-adjoint when `T` is. It is the projection of `T` onto the
 trace-free endomorphisms along the scalars: it is idempotent, kills `Id` and fixes every
-trace-free `T`, and it is orthogonal for the trace pairing `(T, U) ↦ tr (T U)`.
+trace-free `T`, and it is orthogonal for the trace pairing `(T, U) ↦ tr (T U)` and for the
+Hilbert–Schmidt product `(T, U) ↦ tr (T* U)`.
 
 Over `ℂ`, the trace-free self-adjoint endomorphisms form a real subspace
 `TauCeti.traceFreeSelfAdjoint E` of dimension `n² - 1`: the self-adjoint endomorphisms are a real
@@ -43,6 +45,8 @@ pairing `tr (T* U) = tr (T U)` is real.
 ## Main results
 
 * `LinearMap.trace_adjoint`, `ContinuousLinearMap.trace_adjoint`: `tr T* = conj (tr T)`.
+* `LinearMap.trace_adjoint_comp_eq_sum_inner`: `tr (A† B) = ∑ᵢ ⟪A bᵢ, B bᵢ⟫` for every
+  orthonormal basis `(bᵢ)`.
 * `LinearMap.trace_adjoint_comp_self_eq_sum_norm_apply_sq`: `tr (A† A) = ∑ᵢ ‖A bᵢ‖²` for every
   orthonormal basis `(bᵢ)`.
 * `LinearMap.trace_eq_zero_of_inner_left_eq_neg`: a skew-adjoint endomorphism of a real inner
@@ -64,7 +68,10 @@ pairing `tr (T* U) = tr (T U)` is real.
 * `TauCeti.trace_traceFreePart`, `TauCeti.traceFreePart_of_trace_eq_zero`,
   `TauCeti.traceFreePart_id`: `traceFreePart` projects onto the trace-free endomorphisms along the
   scalars.
-* `TauCeti.trace_traceFreePart_mul`: the projection is orthogonal for the trace pairing.
+* `TauCeti.trace_traceFreePart_mul`: the projection is orthogonal for the trace pairing, and
+  `TauCeti.trace_adjoint_traceFreePart_mul`: for the Hilbert–Schmidt product `tr (T* U)`.
+* `ContinuousLinearEquiv.traceFreePart_conjContinuousAlgEquiv`: conjugation by a continuous linear
+  equivalence commutes with the projection.
 * `TauCeti.finrank_traceFreeSelfAdjoint`: the trace-free self-adjoint endomorphisms of a complex
   inner product space of dimension `n` have real dimension `n² - 1`.
 -/
@@ -86,6 +93,15 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem trace_adjoint (T : E →ₗ[𝕜] E) : trace 𝕜 E T.adjoint = conj (trace 𝕜 E T) := by
   let b := stdOrthonormalBasis 𝕜 E
   simp [trace_eq_sum_inner _ b, adjoint_inner_right, map_sum]
+
+/-- **The Hilbert–Schmidt inner product as a trace.** In an orthonormal basis `(bᵢ)` of the
+source, `tr (A† B) = ∑ᵢ ⟪A bᵢ, B bᵢ⟫`. -/
+theorem trace_adjoint_comp_eq_sum_inner {F ι : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F] [Fintype ι] (b : OrthonormalBasis ι 𝕜 E)
+    (A B : E →ₗ[𝕜] F) :
+    trace 𝕜 E (A.adjoint ∘ₗ B) = ∑ i, ⟪A (b i), B (b i)⟫_𝕜 := by
+  rw [trace_eq_sum_inner _ b]
+  exact Finset.sum_congr rfl fun i _ ↦ adjoint_inner_right A _ _
 
 /-- The trace of `A† A` is `∑ᵢ ‖A bᵢ‖²` for every orthonormal basis `(bᵢ)` of the source. -/
 theorem trace_adjoint_comp_self_eq_sum_norm_apply_sq {F ι : Type*} [NormedAddCommGroup F]
@@ -288,6 +304,15 @@ theorem trace_traceFreePart_mul {U : E →L[𝕜] E} (hU : LinearMap.trace 𝕜 
     LinearMap.trace 𝕜 E (traceFreePart 𝕜 E T * U) = LinearMap.trace 𝕜 E (T * U) := by
   simp [traceFreePart_apply, sub_mul, hU, Module.End.mul_eq_comp]
 
+/-- `traceFreePart` is orthogonal for the Hilbert–Schmidt product `(T, U) ↦ tr (T* U)`: against a
+trace-free `U`, the trace-free part of `T` pairs as `T` does. -/
+theorem trace_adjoint_traceFreePart_mul [CompleteSpace E] {U : E →L[𝕜] E}
+    (hU : LinearMap.trace 𝕜 E U = 0) (T : E →L[𝕜] E) :
+    LinearMap.trace 𝕜 E (ContinuousLinearMap.adjoint (traceFreePart 𝕜 E T) * U) =
+      LinearMap.trace 𝕜 E (ContinuousLinearMap.adjoint T * U) := by
+  simp [traceFreePart_apply, sub_mul, hU, map_smulₛₗ, ContinuousLinearMap.adjoint_id,
+    ContinuousLinearMap.toLinearMap_smul, Module.End.mul_eq_comp]
+
 /-- The trace-free part of a self-adjoint endomorphism is self-adjoint. -/
 theorem _root_.IsSelfAdjoint.traceFreePart [CompleteSpace E]
     {T : E →L[𝕜] E} (hT : IsSelfAdjoint T) : IsSelfAdjoint (traceFreePart 𝕜 E T) := by
@@ -299,6 +324,17 @@ theorem _root_.IsSelfAdjoint.traceFreePart [CompleteSpace E]
   rw [traceFreePart_apply]
   exact hT.sub ((htr.div (.natCast _)).smul (by
     rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_id]))
+
+/-- Conjugation `T ↦ e ∘ T ∘ e⁻¹` by a continuous linear equivalence commutes with taking trace-free
+parts, as it is unital and preserves traces and dimensions. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.traceFreePart_conjContinuousAlgEquiv {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
+    traceFreePart 𝕜 F (e.conjContinuousAlgEquiv T) =
+      e.conjContinuousAlgEquiv (traceFreePart 𝕜 E T) := by
+  rw [traceFreePart_apply, traceFreePart_apply, map_sub, map_smul,
+    ContinuousLinearEquiv.trace_conjContinuousAlgEquiv, e.toLinearEquiv.finrank_eq,
+    ← ContinuousLinearMap.one_def, ← ContinuousLinearMap.one_def, map_one]
 
 end TraceFreePart
 

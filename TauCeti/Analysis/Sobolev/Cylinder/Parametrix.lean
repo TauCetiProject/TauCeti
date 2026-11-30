@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
+import TauCeti.Analysis.Sobolev.Cylinder.Frame
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication
@@ -16,17 +17,20 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 /-!
 # Fredholm operators on the cylinder with invertible models at the ends
 
-Let `D ξ = M (ξ, ∂s ξ, ∂t ξ)` be a first-order operator on the cylinder `ℝ × S¹` with an
-essentially bounded coefficient field `M`, realized from `W^{1,2}(ℝ × S¹, V)` to `L²(ℝ × S¹, W)`
-by `TauCeti.jetOperator stripMeasure`. This file proves that `D` is Fredholm as soon as it is
+Let `1 ≤ p < ∞` and let `D ξ = M (ξ, ∂s ξ, ∂t ξ)` be a first-order operator on the cylinder
+`ℝ × S¹` with an essentially bounded coefficient field `M`, realized from the Sobolev space
+`W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.W1p V p`) to `Lᵖ(ℝ × S¹, W)` by
+`TauCeti.jetOperator p stripMeasure`. This file proves that `D` is Fredholm as soon as it is
 asymptotic, as `s → -∞` and as `s → +∞`, to operators `Dneg` and `Dpos` with the same principal
-part which are invertible
+part which are invertible from `W^{1,p}` onto `Lᵖ`
 (`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`).
 The invertibility of `Dneg` and `Dpos` is a hypothesis. The result is designed to apply to the
 linearized Floer operator `∂s + J₀ ∂t + S(s, t)` along a Floer trajectory, written in a unitary
 frame as a `jetOperator`, with models the stationary cylinder operators `∂s + J₀ (∂t - S±(t))` at
-the two asymptotic orbits, once their invertibility on `W^{1,2}` is supplied; neither step is
-carried out in this file.
+the two asymptotic orbits, once their invertibility is supplied; for `p = 2` this is done in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix`. For `p > 2`, where elements of `W^{1,p}`
+are continuous (`TauCeti.CylinderSobolev.continuousValue`), it is the Fredholm setting in which the
+nonlinear Floer section is analysed.
 
 The proof constructs a two-sided parametrix modulo compact operators, so that Atkinson's theorem
 (`ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one`) applies. It uses no
@@ -34,10 +38,10 @@ regularity theory for weak solutions of the adjoint equation.
 
 * **Cutoffs in `s`.** Multiplication by a `C²` function `β(s)` with `β` and `β'` bounded acts on
   jets through the coefficient field `TauCeti.StripSobolev.cutoffCoeff`,
-  `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`, and preserves `W^{1,2}`
-  (`TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_H1`).
+  `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`, and preserves `W^{1,p}` for every exponent
+  `p ≥ 1` (`TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_W1p`).
 * **Compact zeroth-order operators.** A coefficient field that acts on the value of a jet only and
-  tends to zero as `|s| → ∞` gives a compact operator on `W^{1,2}`
+  tends to zero as `|s| → ∞` gives a compact operator from `W^{1,p}` to `Lᵖ`
   (`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`): over
   each compact piece `[-R, R] × S¹` this is Rellich's theorem
   (`TauCeti.CylinderSobolev.isCompactOperator_restrictValue_comp_subtypeL`), the remainder is small
@@ -56,17 +60,17 @@ regularity theory for weak solutions of the adjoint equation.
 
 * `TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`: a first-order
   operator on the cylinder with the principal part of, and asymptotic to, invertible models at
-  both ends is Fredholm on `W^{1,2}`.
+  both ends is Fredholm on `W^{1,p}`.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`:
-  zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,2}`.
+  zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,p}`.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le`:
   zeroth-order operators with coefficients supported in a band `T₀ < s < T₁` are compact on
-  `W^{1,2}`.
+  `W^{1,p}`.
 * `TauCeti.CylinderSobolev.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`: an
   invertible first-order operator on the cylinder stays invertible under small perturbations of
   its coefficient field.
-* `TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_H1`: multiplication by a cutoff in `s`
-  preserves `W^{1,2}`.
+* `TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_W1p`: multiplication by a cutoff in `s`
+  preserves `W^{1,p}`.
 
 ## References
 
@@ -91,83 +95,74 @@ namespace TauCeti.CylinderSobolev
 open StripSobolev
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W]
+  [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### Multiplication by a function of `s` -/
 
 section Cutoff
 
-/-- Multiplying a test section by a `C²` function of `s` gives a test section. -/
-theorem smul_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {ξ : ℝ × ℝ → V}
-    (hξ : ξ ∈ testSection V) : (fun z ↦ β z.1 • ξ z) ∈ testSection V := by
-  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
-  exact mem_testSection_iff.2 ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp],
-    R, fun s t hs ↦ by simp [hR s t hs]⟩
-
-/-- **Multiplication by a function of `s` preserves `W^{1,2}`.** For a `C²` function `β` with `β`
+/-- **Multiplication by a function of `s` preserves `W^{1,p}`.** For a `C²` function `β` with `β`
 and `β'` bounded, the operator of the coefficient field `cutoffCoeff V β`, which multiplies a
-section by `β(s)`, maps `H1 V` into itself. -/
-theorem jetOperator_cutoffCoeff_mem_H1 {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ}
-    (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) {f : Lp (V × V × V) 2 stripMeasure}
-    (hf : f ∈ H1 V) : jetOperator stripMeasure (cutoffCoeff V β) f ∈ H1 V := by
+section by `β(s)`, maps `W1p V p` into itself, for every exponent `p ≥ 1`. -/
+theorem jetOperator_cutoffCoeff_mem_W1p {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ}
+    (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) {f : Lp (V × V × V) p stripMeasure}
+    (hf : f ∈ W1p V p) : jetOperator p stripMeasure (cutoffCoeff V β) f ∈ W1p V p := by
+  -- Multiplication by `β(s)` is the change of frame by `β(s) • id`.
+  have hcoeff : cutoffCoeff V β = frameJetCoeff fun w ↦ β w.1 • ContinuousLinearMap.id ℝ V :=
+    funext fun z ↦ cutoffCoeff_eq_frameJetCoeff ((hβ.differentiable (by norm_num)) z.1)
   have hN := memLp_cutoffCoeff (V := V) (hβ.of_le one_le_two) hβB hβ'B
-  refine jetClosure_subset_of_isClosed
-    (s := jetOperator stripMeasure (cutoffCoeff V β) ⁻¹'
-      (H1 V : Set (Lp (V × V × V) 2 stripMeasure)))
-    ((isClosed_jetClosure 2 _).preimage (jetOperator stripMeasure _).continuous) ?_ hf
-  rintro _ ⟨ξ, rfl⟩
-  have hmem := smul_fst_mem_testSection hβ ξ.property
-  have hξd : Differentiable ℝ (ξ : ℝ × ℝ → V) :=
-    (mem_testSection_iff.1 ξ.property).1.differentiable (by norm_num)
-  have heq : jetOperator stripMeasure (cutoffCoeff V β) (jetLp 2 (testSection V) ξ) =
-      jetLp 2 (testSection V) ⟨_, hmem⟩ := by
-    refine Lp.ext ?_
-    filter_upwards [jetOperator_jetLp_ae_eq hN ξ,
-      coeFn_jetLp 2 (S := testSection V) ⟨_, hmem⟩] with z h₁ h₂
-    rw [h₁, h₂, jet_smul_fst_eq_cutoffCoeff ((hβ.differentiable (by norm_num)) _) (hξd z)]
-  simp only [Set.mem_preimage, SetLike.mem_coe, heq]
-  exact jetLp_mem_jetClosure _
+  rw [hcoeff] at hN ⊢
+  exact jetOperator_frameJetCoeff_mem_W1p ((hβ.comp contDiff_fst).smul contDiff_const)
+    (fun _ _ ↦ rfl) hN hf
 
+variable (p) in
 /-- Multiplication by a `C²` function `β(s)` with `β` and `β'` bounded, as an operator on
-`H1 V`: the operator of the coefficient field `cutoffCoeff V β`, restricted to `H1 V`
+`W1p V p`: the operator of the coefficient field `cutoffCoeff V β`, restricted to `W1p V p`
 (`TauCeti.CylinderSobolev.coe_cutoffL`). -/
 def cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) : H1 V →L[ℝ] H1 V :=
-  ((jetOperator stripMeasure (cutoffCoeff V β)).comp (H1 V).subtypeL).codRestrict (H1 V) fun x ↦
-    jetOperator_cutoffCoeff_mem_H1 hβ hβB hβ'B x.property
+    (hβ'B : ∀ s, |deriv β s| ≤ B) : W1p V p →L[ℝ] W1p V p :=
+  ((jetOperator p stripMeasure (cutoffCoeff V β)).comp (W1p V p).subtypeL).codRestrict (W1p V p)
+    fun x ↦ jetOperator_cutoffCoeff_mem_W1p hβ hβB hβ'B x.property
 
-/-- As an `L²` jet, `cutoffL` is the operator of the coefficient field `cutoffCoeff V β`. -/
+/-- As an `Lᵖ` jet, `cutoffL` is the operator of the coefficient field `cutoffCoeff V β`. -/
 @[simp]
 theorem coe_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : H1 V) :
-    (cutoffL hβ hβB hβ'B x : Lp (V × V × V) 2 stripMeasure) =
-      jetOperator stripMeasure (cutoffCoeff V β) (x : Lp (V × V × V) 2 stripMeasure) :=
+    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) :
+    (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =
+      jetOperator p stripMeasure (cutoffCoeff V β) (x : Lp (V × V × V) p stripMeasure) :=
   (rfl)
 
-/-- Multiplication by `β(s)` with `|β| ≤ B` and `|β'| ≤ B` has norm at most `2 B` on `H1 V`. -/
+/-- The cutoff operator does not depend on the bound used to define it. -/
+theorem cutoffL_congr {β : ℝ → ℝ} (hβ hβ' : ContDiff ℝ 2 β) {B B' : ℝ}
+    (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) (hβB' : ∀ s, |β s| ≤ B')
+    (hβ'B' : ∀ s, |deriv β s| ≤ B') :
+    cutoffL (V := V) p hβ hβB hβ'B = cutoffL p hβ' hβB' hβ'B' :=
+  ContinuousLinearMap.ext fun x ↦ Subtype.ext (by rw [coe_cutoffL, coe_cutoffL])
+
+/-- Multiplication by `β(s)` with `|β| ≤ B` and `|β'| ≤ B` has norm at most `2 B` on `W1p V p`. -/
 theorem norm_cutoffL_apply_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : H1 V) : ‖cutoffL hβ hβB hβ'B x‖ ≤ (B + B) * ‖x‖ := by
+    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) : ‖cutoffL p hβ hβB hβ'B x‖ ≤ (B + B) * ‖x‖ := by
   have hb : ∀ᵐ z ∂stripMeasure, ‖cutoffCoeff V β z‖ ≤ B + B :=
     ae_of_all _ fun z ↦ (norm_cutoffCoeff_le β z).trans (add_le_add (hβB _) (hβ'B _))
   have h := norm_jetOperator_apply_le (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) hb
-    (x : Lp (V × V × V) 2 stripMeasure)
+    (x : Lp (V × V × V) p stripMeasure)
   rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
   exact h
 
-/-- Two cutoff operators on `H1 V` with `γ₁ + γ₂ = 1` add up to the identity. -/
+/-- Two cutoff operators on `W1p V p` with `γ₁ + γ₂ = 1` add up to the identity. -/
 theorem cutoffL_add_cutoffL {γ₁ γ₂ : ℝ → ℝ} {B₁ B₂ : ℝ} (hγ₁ : ContDiff ℝ 2 γ₁)
     (hγ₁B : ∀ s, |γ₁ s| ≤ B₁) (hγ₁'B : ∀ s, |deriv γ₁ s| ≤ B₁) (hγ₂ : ContDiff ℝ 2 γ₂)
-    (hγ₂B : ∀ s, |γ₂ s| ≤ B₂) (hγ₂'B : ∀ s, |deriv γ₂ s| ≤ B₂) (h : γ₁ + γ₂ = 1) (x : H1 V) :
-    cutoffL hγ₁ hγ₁B hγ₁'B x + cutoffL hγ₂ hγ₂B hγ₂'B x = x := by
+    (hγ₂B : ∀ s, |γ₂ s| ≤ B₂) (hγ₂'B : ∀ s, |deriv γ₂ s| ≤ B₂) (h : γ₁ + γ₂ = 1) (x : W1p V p) :
+    cutoffL p hγ₁ hγ₁B hγ₁'B x + cutoffL p hγ₂ hγ₂B hγ₂'B x = x := by
   refine Subtype.ext (Lp.ext ?_)
   rw [Submodule.coe_add, coe_cutoffL, coe_cutoffL]
   filter_upwards [Lp.coeFn_add
-      (jetOperator stripMeasure (cutoffCoeff V γ₁) (x : Lp (V × V × V) 2 stripMeasure))
-      (jetOperator stripMeasure (cutoffCoeff V γ₂) (x : Lp (V × V × V) 2 stripMeasure)),
+      (jetOperator p stripMeasure (cutoffCoeff V γ₁) (x : Lp (V × V × V) p stripMeasure))
+      (jetOperator p stripMeasure (cutoffCoeff V γ₂) (x : Lp (V × V × V) p stripMeasure)),
     coeFn_jetOperator (memLp_cutoffCoeff (hγ₁.of_le one_le_two) hγ₁B hγ₁'B)
-      (x : Lp (V × V × V) 2 stripMeasure),
+      (x : Lp (V × V × V) p stripMeasure),
     coeFn_jetOperator (memLp_cutoffCoeff (hγ₂.of_le one_le_two) hγ₂B hγ₂'B)
-      (x : Lp (V × V × V) 2 stripMeasure)]
+      (x : Lp (V × V × V) p stripMeasure)]
     with z h₁ h₂ h₃
   rw [h₁, Pi.add_apply, h₂, h₃, ← add_apply, cutoffCoeff_add_cutoffCoeff
     (hγ₁.differentiable (by norm_num) _) (hγ₂.differentiable (by norm_num) _), h, cutoffCoeff_one,
@@ -177,19 +172,19 @@ theorem cutoffL_add_cutoffL {γ₁ γ₂ : ℝ → ℝ} {B₁ B₂ : ℝ} (hγ�
 coordinates of a measurable set `A` is multiplication by `b` on `A`. -/
 theorem multiplicationOperator_linftyIndicator_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β)
     {B : ℝ} (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) {A : Set (ℝ × ℝ)}
-    (hA : MeasurableSet A) {b : ℝ} (h : ∀ z ∈ A, β =ᶠ[𝓝 z.1] fun _ ↦ b) (x : H1 V) :
+    (hA : MeasurableSet A) {b : ℝ} (h : ∀ z ∈ A, β =ᶠ[𝓝 z.1] fun _ ↦ b) (x : W1p V p) :
     Lp.multiplicationOperator (linftyIndicator stripMeasure A hA)
-        (cutoffL hβ hβB hβ'B x : Lp (V × V × V) 2 stripMeasure) =
+        (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =
       b • Lp.multiplicationOperator (linftyIndicator stripMeasure A hA)
-        (x : Lp (V × V × V) 2 stripMeasure) := by
+        (x : Lp (V × V × V) p stripMeasure) := by
   refine Lp.ext ?_
   filter_upwards [Lp.multiplicationOperator_linftyIndicator_ae hA
-      (cutoffL hβ hβB hβ'B x : Lp (V × V × V) 2 stripMeasure),
+      (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure),
     Lp.coeFn_smul b (Lp.multiplicationOperator (linftyIndicator stripMeasure A hA)
-      (x : Lp (V × V × V) 2 stripMeasure)),
-    Lp.multiplicationOperator_linftyIndicator_ae hA (x : Lp (V × V × V) 2 stripMeasure),
+      (x : Lp (V × V × V) p stripMeasure)),
+    Lp.multiplicationOperator_linftyIndicator_ae hA (x : Lp (V × V × V) p stripMeasure),
     coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B)
-      (x : Lp (V × V × V) 2 stripMeasure)] with z h₁ h₂ h₃ h₄
+      (x : Lp (V × V × V) p stripMeasure)] with z h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply, h₃]
   by_cases hz : z ∈ A
   · rw [indicator_of_mem hz, indicator_of_mem hz, coe_cutoffL, h₄,
@@ -208,11 +203,11 @@ value on `[-R, R] × [0, 1]`. -/
 private theorem norm_jetOperator_le_mul_norm_restrictValue {G : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hG : MemLp G ∞ stripMeasure) (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0)
     {R : ℝ} (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → G z = 0) {C : ℝ} (hC₀ : 0 ≤ C)
-    (hC : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ C) (f : Lp (V × V × V) 2 stripMeasure) :
-    ‖jetOperator stripMeasure G f‖ ≤ C * ‖restrictValue R f‖ := by
+    (hC : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ C) (f : Lp (V × V × V) p stripMeasure) :
+    ‖jetOperator p stripMeasure G f‖ ≤ C * ‖restrictValue p R f‖ := by
   set rect : Set (ℝ × ℝ) := Icc (-R) R ×ˢ Icc (0 : ℝ) 1
   have hrect : MeasurableSet rect := measurableSet_Icc.prod measurableSet_Icc
-  have hae : (jetOperator stripMeasure G f : ℝ × ℝ → W) =ᵐ[stripMeasure]
+  have hae : (jetOperator p stripMeasure G f : ℝ × ℝ → W) =ᵐ[stripMeasure]
       rect.indicator fun z ↦ G z ((f z).1, 0, 0) := by
     filter_upwards [coeFn_jetOperator hG f, hval, hR,
       ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ h₃ h₄
@@ -227,14 +222,14 @@ private theorem norm_jetOperator_le_mul_norm_restrictValue {G : ℝ × ℝ → V
         by_contra h
         exact hz ⟨abs_le.1 (not_lt.1 h), h₄.2⟩
       rw [indicator_of_notMem hz, h₃ hlt, zero_apply]
-  have hle : eLpNorm (fun z ↦ G z ((f z).1, 0, 0)) 2 (stripMeasure.restrict rect) ≤
-      ENNReal.ofReal C * eLpNorm (restrictValue R f) 2 (stripMeasure.restrict rect) := by
+  have hle : eLpNorm (fun z ↦ G z ((f z).1, 0, 0)) p (stripMeasure.restrict rect) ≤
+      ENNReal.ofReal C * eLpNorm (restrictValue p R f) p (stripMeasure.restrict rect) := by
     have hmeas : AEStronglyMeasurable (fun z ↦ G z ((f z).1, 0, 0)) stripMeasure :=
       (ContinuousLinearMap.id ℝ (V × V × V →L[ℝ] W)).aestronglyMeasurable_comp₂
         hG.aestronglyMeasurable ((continuous_fst.prodMk continuous_const).comp_aestronglyMeasurable
           (Lp.aestronglyMeasurable f))
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas.restrict ?_ 2
-    filter_upwards [ae_restrict_of_ae hC, coeFn_restrictValue R f] with z h₁ h₂
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas.restrict ?_ p
+    filter_upwards [ae_restrict_of_ae hC, coeFn_restrictValue p R f] with z h₁ h₂
     rw [h₂]
     calc ‖G z ((f z).1, 0, 0)‖ ≤ ‖G z‖ * ‖((f z).1, (0 : V), (0 : V))‖ := (G z).le_opNorm _
       _ ≤ C * ‖(f z).1‖ := by
@@ -242,51 +237,54 @@ private theorem norm_jetOperator_le_mul_norm_restrictValue {G : ℝ × ℝ → V
         exact mul_le_mul_of_nonneg_right h₁ (norm_nonneg _)
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hae,
     eLpNorm_indicator_eq_eLpNorm_restrict hrect.nullMeasurableSet]
-  calc _ ≤ (ENNReal.ofReal C * eLpNorm (restrictValue R f) 2 (stripMeasure.restrict rect)).toReal :=
+  calc _ ≤
+      (ENNReal.ofReal C * eLpNorm (restrictValue p R f) p (stripMeasure.restrict rect)).toReal :=
         ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hle
     _ = _ := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₀]
 
 /-- A coefficient field acting on values only and vanishing for `|s| > R` gives a compact
-operator on `H1 V`: it is controlled by the value on the compact piece `[-R, R] × S¹`, which is
+operator on `W1p V p`: it is controlled by the value on the compact piece `[-R, R] × S¹`, which is
 compact by Rellich's theorem. -/
 private theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero [FiniteDimensional ℝ V]
-    [CompleteSpace W]
+    [CompleteSpace W] (hp : p ≠ ∞)
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0) {R : ℝ}
     (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → G z = 0) :
-    IsCompactOperator ((jetOperator stripMeasure G).comp (H1 V).subtypeL) := by
+    IsCompactOperator ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL) := by
   have hC := ae_le_lpNorm_exponent_top hG
-  have hT₀ := isCompactOperator_restrictValue_comp_subtypeL (V := V) R
+  have hT₀ := isCompactOperator_restrictValue_comp_subtypeL (V := V) hp R
   exact IsCompactOperator.of_norm_le_mul_norm
-    (T₀ := ((restrictValue (V := V) R).comp (H1 V).subtypeL).toLinearMap) hT₀
-    (T := ((jetOperator stripMeasure G).comp (H1 V).subtypeL).toLinearMap) fun x ↦
-      norm_jetOperator_le_mul_norm_restrictValue hG hval hR lpNorm_nonneg hC x
+    (T₀ := ((restrictValue (V := V) p R).comp (W1p V p).subtypeL).toLinearMap) hT₀
+    (T := ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).toLinearMap) fun x ↦
+      norm_jetOperator_le_mul_norm_restrictValue hG hval hR lpNorm_nonneg hC
+        (x : Lp (V × V × V) p stripMeasure)
 
 /-- A coefficient field acting on values only with `‖G z‖ ≤ ε` for `|s| > R` gives an operator on
-`H1 V` within `ε` of a compact one: the part of `G` over `[-R, R] × S¹`. -/
+`W1p V p` within `ε` of a compact one: the part of `G` over `[-R, R] × S¹`. -/
 private theorem exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le
-    [FiniteDimensional ℝ V]
-    [CompleteSpace W] {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
+    [FiniteDimensional ℝ V] [CompleteSpace W] (hp : p ≠ ∞) {G : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ stripMeasure)
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0) {ε R : ℝ} (hε : 0 ≤ ε)
     (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → ‖G z‖ ≤ ε) :
-    ∃ K : H1 V →L[ℝ] Lp W 2 stripMeasure, IsCompactOperator K ∧
-      ‖(jetOperator stripMeasure G).comp (H1 V).subtypeL - K‖ ≤ ε := by
+    ∃ K : W1p V p →L[ℝ] Lp W p stripMeasure, IsCompactOperator K ∧
+      ‖(jetOperator p stripMeasure G).comp (W1p V p).subtypeL - K‖ ≤ ε := by
   set s : Set (ℝ × ℝ) := {z | |z.1| ≤ R}
   have hs : MeasurableSet s := measurableSet_le (continuous_abs.measurable.comp measurable_fst)
     measurable_const
   have hGn : MemLp (s.indicator G) ∞ stripMeasure := hG.indicator hs.nullMeasurableSet
   have hGf : MemLp (sᶜ.indicator G) ∞ stripMeasure := hG.indicator hs.compl.nullMeasurableSet
-  have hsplit : jetOperator stripMeasure G =
-      jetOperator stripMeasure (s.indicator G) + jetOperator stripMeasure (sᶜ.indicator G) := by
+  have hsplit : jetOperator p stripMeasure G =
+      jetOperator p stripMeasure (s.indicator G) + jetOperator p stripMeasure (sᶜ.indicator G) := by
     rw [← jetOperator_add hGn hGf, indicator_self_add_compl]
-  refine ⟨(jetOperator stripMeasure (s.indicator G)).comp (H1 V).subtypeL,
-    isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hGn ?_ (R := R) ?_, ?_⟩
+  refine ⟨(jetOperator p stripMeasure (s.indicator G)).comp (W1p V p).subtypeL,
+    isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp hGn ?_ (R := R) ?_, ?_⟩
   · filter_upwards [hval] with z hz a b
     by_cases h : z ∈ s
     · rw [indicator_of_mem h, hz]
     · rw [indicator_of_notMem h, zero_apply]
   · exact ae_of_all _ fun z hz ↦ indicator_of_notMem (not_le.2 hz) _
-  · have hcancel (A B : H1 V →L[ℝ] Lp W 2 stripMeasure) : A + B - A = B := add_sub_cancel_left A B
+  · have hcancel (A B : W1p V p →L[ℝ] Lp W p stripMeasure) : A + B - A = B :=
+      add_sub_cancel_left A B
     rw [hsplit, ContinuousLinearMap.add_comp, hcancel]
     have hbound : ∀ᵐ z ∂stripMeasure, ‖sᶜ.indicator G z‖ ≤ ε := by
       filter_upwards [hR] with z hz
@@ -296,37 +294,36 @@ private theorem exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le
       · rw [indicator_of_mem (mem_compl h)]
         exact hz (not_le.1 h)
     exact ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦
-      norm_jetOperator_apply_le hGf hbound (x : Lp (V × V × V) 2 stripMeasure)
+      norm_jetOperator_apply_le hGf hbound (x : Lp (V × V × V) p stripMeasure)
 
-/-- **Zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,2}`.**
-If the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and tends to zero as
-`|s| → ∞`, in the sense that for every `ε > 0` there is `R` with `‖G z‖ ≤ ε` for `|s| > R`, then
-the operator `ξ ↦ (z ↦ G z (ξ z))`, that is `(jetOperator stripMeasure G).comp (H1 V).subtypeL`,
-is compact from `H1 V` to `L²`. -/
+/-- **Zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,p}`.**
+Let `1 ≤ p < ∞`. If the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and tends
+to zero as `|s| → ∞`, in the sense that for every `ε > 0` there is `R` with `‖G z‖ ≤ ε` for
+`|s| > R`, then the operator `ξ ↦ (z ↦ G z (ξ z))`, that is
+`(jetOperator p stripMeasure G).comp (W1p V p).subtypeL`, is compact from `W1p V p` to `Lᵖ`. -/
 theorem isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero [FiniteDimensional ℝ V]
-    [CompleteSpace W]
-    {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
+    [CompleteSpace W] (hp : p ≠ ∞) {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0)
     (hlim : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < |z.1| → ‖G z‖ ≤ ε) :
-    IsCompactOperator ((jetOperator stripMeasure G).comp (H1 V).subtypeL) := by
+    IsCompactOperator ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL) := by
   refine isClosed_setOfPred_isCompactOperator.closure_subset
     (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
   obtain ⟨R, hR⟩ := hlim (ε / 2) (half_pos hε)
   obtain ⟨K, hK, hnorm⟩ :=
-    exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le hG hval (half_pos hε).le hR
+    exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le hp hG hval (half_pos hε).le hR
   exact ⟨K, hK, by rw [dist_eq_norm]; linarith⟩
 
-/-- **Zeroth-order operators with coefficients supported in a band are compact on `W^{1,2}`.** If
-the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and vanishes for `s ≤ T₀` and
-for `s ≥ T₁`, then the operator `ξ ↦ (z ↦ G z (ξ z))`, that is
-`(jetOperator stripMeasure G).comp (H1 V).subtypeL`, is compact from `H1 V` to `L²`. -/
+/-- **Zeroth-order operators with coefficients supported in a band are compact on `W^{1,p}`.** Let
+`1 ≤ p < ∞`. If the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and vanishes
+for `s ≤ T₀` and for `s ≥ T₁`, then the operator `ξ ↦ (z ↦ G z (ξ z))`, that is
+`(jetOperator p stripMeasure G).comp (W1p V p).subtypeL`, is compact from `W1p V p` to `Lᵖ`. -/
 theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
-    [FiniteDimensional ℝ V] [CompleteSpace W]
-    {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
+    [FiniteDimensional ℝ V] [CompleteSpace W] (hp : p ≠ ∞) {G : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ stripMeasure)
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0) {T₀ T₁ : ℝ}
     (hout : ∀ᵐ z ∂stripMeasure, z.1 ≤ T₀ ∨ T₁ ≤ z.1 → G z = 0) :
-    IsCompactOperator ((jetOperator stripMeasure G).comp (H1 V).subtypeL) := by
-  refine isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hG hval (R := max |T₀| |T₁|) ?_
+    IsCompactOperator ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL) := by
+  refine isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp hG hval (R := max |T₀| |T₁|) ?_
   filter_upwards [hout] with z hz hR
   refine hz ?_
   rcases lt_abs.1 hR with h | h
@@ -341,27 +338,27 @@ section Perturbation
 
 /-- **Invertibility of a first-order operator on the cylinder is stable under small perturbations
 of its coefficient field.** If the operator of an essentially bounded coefficient field `G₀` is an
-isomorphism from `W^{1,2}` onto `L²`, there is `ε > 0` such that the operator of `G₀ + P` is an
+isomorphism from `W^{1,p}` onto `Lᵖ`, there is `ε > 0` such that the operator of `G₀ + P` is an
 isomorphism for every essentially bounded `P` with `‖P z‖ ≤ ε` almost everywhere. -/
 theorem exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL [CompleteSpace V]
     {G₀ : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ stripMeasure)
-    (hD : ((jetOperator stripMeasure G₀).comp (H1 V).subtypeL).IsInvertible) :
+    (hD : ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).IsInvertible) :
     ∃ ε > 0, ∀ {P : ℝ × ℝ → V × V × V →L[ℝ] W}, MemLp P ∞ stripMeasure →
       (∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε) →
-      ((jetOperator stripMeasure (G₀ + P)).comp (H1 V).subtypeL).IsInvertible := by
-  set C := ‖((jetOperator stripMeasure G₀).comp (H1 V).subtypeL).inverse‖ with hCdef
+      ((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).IsInvertible := by
+  set C := ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖ with hCdef
   have hC : 0 ≤ C := by rw [hCdef]; exact ContinuousLinearMap.opNorm_nonneg _
   refine ⟨1 / (2 * (C + 1)), by positivity, fun {P} hPm hPb ↦ hD.of_mul_norm_sub_lt le_rfl ?_⟩
   -- The difference with the invertible operator is the operator of `P`, of norm at most `ε`.
-  have hnorm : ‖(jetOperator stripMeasure (G₀ + P)).comp (H1 V).subtypeL -
-      (jetOperator stripMeasure G₀).comp (H1 V).subtypeL‖ ≤ 1 / (2 * (C + 1)) := by
+  have hnorm : ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL -
+      (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL‖ ≤ 1 / (2 * (C + 1)) := by
     rw [jetOperator_add hG₀ hPm, ContinuousLinearMap.add_comp,
-      add_sub_cancel_left ((jetOperator stripMeasure G₀).comp (H1 V).subtypeL)]
+      add_sub_cancel_left ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL)]
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
     exact norm_jetOperator_apply_le hPm hPb _
-  calc C * ‖(jetOperator stripMeasure (G₀ + P)).comp (H1 V).subtypeL -
-        (jetOperator stripMeasure G₀).comp (H1 V).subtypeL‖
+  calc C * ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL -
+        (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL‖
       ≤ C * (1 / (2 * (C + 1))) := by gcongr
     _ < 1 := by rw [mul_one_div, div_lt_one (by positivity)]; linarith
 
@@ -459,13 +456,13 @@ private theorem memLp_comp_fst {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ
   memLp_top_of_bound (hγ.comp continuous_fst).aestronglyMeasurable B
     (ae_of_all _ fun z ↦ by simpa using hγB z.1)
 
-/-- Multiplication by a bounded continuous function `γ(s)`, as an operator on `L²`. -/
+/-- Multiplication by a bounded continuous function `γ(s)`, as an operator on `Lᵖ`. -/
 private def mulL {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
-    Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure :=
+    Lp W p stripMeasure →L[ℝ] Lp W p stripMeasure :=
   Lp.multiplicationOperator ((memLp_comp_fst hγ hγB).toLp _)
 
 private theorem mulL_ae {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B)
-    (η : Lp W 2 stripMeasure) :
+    (η : Lp W p stripMeasure) :
     (mulL hγ hγB η : ℝ × ℝ → W) =ᵐ[stripMeasure] fun z ↦ γ z.1 • η z := by
   unfold mulL
   filter_upwards [Lp.multiplicationOperator_ae ((memLp_comp_fst hγ hγB).toLp _) η,
@@ -474,43 +471,44 @@ private theorem mulL_ae {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB
 
 variable {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {β γ : ℝ → ℝ} {B : ℝ}
 
-/-- `D (β ξ) = β D' ξ + errCoeff ξ` on `H1 V`, for `D` and `D'` with equal principal parts. -/
+/-- `D (β ξ) = β D' ξ + errCoeff ξ` on `W1p V p`, for `D` and `D'` with equal principal parts. -/
 private theorem jetOperator_cutoffL_ae (hM : MemLp M ∞ stripMeasure)
     (hM' : MemLp M' ∞ stripMeasure)
     (hp : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = M' z (0, a, b))
-    (hβ : ContDiff ℝ 2 β) (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) (y : H1 V) :
-    (jetOperator stripMeasure M (cutoffL hβ hβB hβ'B y : Lp (V × V × V) 2 stripMeasure) : ℝ × ℝ → W)
+    (hβ : ContDiff ℝ 2 β) (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) (y : W1p V p) :
+    (jetOperator p stripMeasure M (cutoffL p hβ hβB hβ'B y : Lp (V × V × V) p stripMeasure) :
+      ℝ × ℝ → W)
       =ᵐ[stripMeasure] fun z ↦
-        β z.1 • jetOperator stripMeasure M' (y : Lp (V × V × V) 2 stripMeasure) z +
-        jetOperator stripMeasure (fun z ↦ errCoeff V (β z.1) (deriv β z.1) (M z) (M' z))
-          (y : Lp (V × V × V) 2 stripMeasure) z := by
+        β z.1 • jetOperator p stripMeasure M' (y : Lp (V × V × V) p stripMeasure) z +
+        jetOperator p stripMeasure (fun z ↦ errCoeff V (β z.1) (deriv β z.1) (M z) (M' z))
+          (y : Lp (V × V × V) p stripMeasure) z := by
   have hE := memLp_errCoeff hβ.continuous (hβ.continuous_deriv (by norm_num)) hβB hβ'B hM hM'
-  filter_upwards [coeFn_jetOperator hM (cutoffL hβ hβB hβ'B y : Lp (V × V × V) 2 stripMeasure),
+  filter_upwards [coeFn_jetOperator hM (cutoffL p hβ hβB hβ'B y : Lp (V × V × V) p stripMeasure),
     coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B)
-      (y : Lp (V × V × V) 2 stripMeasure),
-    coeFn_jetOperator hM' (y : Lp (V × V × V) 2 stripMeasure),
-    coeFn_jetOperator hE (y : Lp (V × V × V) 2 stripMeasure), hp] with z h₁ h₂ h₃ h₄ h₅
+      (y : Lp (V × V × V) p stripMeasure),
+    coeFn_jetOperator hM' (y : Lp (V × V × V) p stripMeasure),
+    coeFn_jetOperator hE (y : Lp (V × V × V) p stripMeasure), hp] with z h₁ h₂ h₃ h₄ h₅
   rw [h₁, coe_cutoffL, h₂, h₃, h₄, apply_cutoffCoeff h₅]
 
-/-- `γ D ξ = D' (γ ξ) + errCoeff ξ` on `H1 V`, for `D` and `D'` with equal principal parts. -/
+/-- `γ D ξ = D' (γ ξ) + errCoeff ξ` on `W1p V p`, for `D` and `D'` with equal principal parts. -/
 private theorem smul_jetOperator_ae (hM : MemLp M ∞ stripMeasure)
     (hM' : MemLp M' ∞ stripMeasure)
     (hp : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = M' z (0, a, b))
-    (hγ : ContDiff ℝ 2 γ) (hγB : ∀ s, |γ s| ≤ B) (hγ'B : ∀ s, |deriv γ s| ≤ B) (x : H1 V) :
-    (fun z ↦ γ z.1 • jetOperator stripMeasure M (x : Lp (V × V × V) 2 stripMeasure) z)
+    (hγ : ContDiff ℝ 2 γ) (hγB : ∀ s, |γ s| ≤ B) (hγ'B : ∀ s, |deriv γ s| ≤ B) (x : W1p V p) :
+    (fun z ↦ γ z.1 • jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure) z)
       =ᵐ[stripMeasure]
       fun z ↦
-        jetOperator stripMeasure M' (cutoffL hγ hγB hγ'B x : Lp (V × V × V) 2 stripMeasure) z +
-        jetOperator stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
-          (x : Lp (V × V × V) 2 stripMeasure) z := by
+        jetOperator p stripMeasure M' (cutoffL p hγ hγB hγ'B x : Lp (V × V × V) p stripMeasure) z +
+        jetOperator p stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
+          (x : Lp (V × V × V) p stripMeasure) z := by
   have hE := memLp_errCoeff (b := fun s ↦ -deriv γ s) hγ.continuous
     (hγ.continuous_deriv (by norm_num)).neg hγB
     (fun s ↦ by simpa using hγ'B s) hM hM'
-  filter_upwards [coeFn_jetOperator hM (x : Lp (V × V × V) 2 stripMeasure),
-    coeFn_jetOperator hM' (cutoffL hγ hγB hγ'B x : Lp (V × V × V) 2 stripMeasure),
+  filter_upwards [coeFn_jetOperator hM (x : Lp (V × V × V) p stripMeasure),
+    coeFn_jetOperator hM' (cutoffL p hγ hγB hγ'B x : Lp (V × V × V) p stripMeasure),
     coeFn_jetOperator (memLp_cutoffCoeff (hγ.of_le one_le_two) hγB hγ'B)
-      (x : Lp (V × V × V) 2 stripMeasure),
-    coeFn_jetOperator hE (x : Lp (V × V × V) 2 stripMeasure), hp] with z h₁ h₂ h₃ h₄ h₅
+      (x : Lp (V × V × V) p stripMeasure),
+    coeFn_jetOperator hE (x : Lp (V × V × V) p stripMeasure), hp] with z h₁ h₂ h₃ h₄ h₅
   rw [h₁, h₂, coe_cutoffL, h₃, h₄, smul_apply_eq h₅]
 
 variable {Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W} {βneg βpos γneg γpos : ℝ → ℝ}
@@ -522,23 +520,23 @@ private theorem comp_parametrix_sub_one (hM : MemLp M ∞ stripMeasure)
     (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
     (hpneg : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mneg z (0, a, b))
     (hppos : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mpos z (0, a, b))
-    {Qneg Qpos : Lp W 2 stripMeasure →L[ℝ] H1 V}
-    (hQneg : ∀ η, jetOperator stripMeasure Mneg (Qneg η : Lp (V × V × V) 2 stripMeasure) = η)
-    (hQpos : ∀ η, jetOperator stripMeasure Mpos (Qpos η : Lp (V × V × V) 2 stripMeasure) = η)
+    {Qneg Qpos : Lp W p stripMeasure →L[ℝ] W1p V p}
+    (hQneg : ∀ η, jetOperator p stripMeasure Mneg (Qneg η : Lp (V × V × V) p stripMeasure) = η)
+    (hQpos : ∀ η, jetOperator p stripMeasure Mpos (Qpos η : Lp (V × V × V) p stripMeasure) = η)
     (hβneg : ContDiff ℝ 2 βneg) (hβnegB : ∀ s, |βneg s| ≤ B) (hβneg'B : ∀ s, |deriv βneg s| ≤ B)
     (hβpos : ContDiff ℝ 2 βpos) (hβposB : ∀ s, |βpos s| ≤ B) (hβpos'B : ∀ s, |deriv βpos s| ≤ B)
     (hγneg : Continuous γneg) (hγnegB : ∀ s, |γneg s| ≤ B) (hγpos : Continuous γpos)
     (hγposB : ∀ s, |γpos s| ≤ B) (hneg : βneg * γneg = γneg) (hpos : βpos * γpos = γpos)
     (h : γneg + γpos = 1) :
-    (jetOperator stripMeasure M).comp (H1 V).subtypeL ∘L
-        (cutoffL hβneg hβnegB hβneg'B ∘L Qneg ∘L mulL hγneg hγnegB +
-          cutoffL hβpos hβposB hβpos'B ∘L Qpos ∘L mulL hγpos hγposB) - 1 =
-      (jetOperator stripMeasure fun z ↦
+    (jetOperator p stripMeasure M).comp (W1p V p).subtypeL ∘L
+        (cutoffL p hβneg hβnegB hβneg'B ∘L Qneg ∘L mulL hγneg hγnegB +
+          cutoffL p hβpos hβposB hβpos'B ∘L Qpos ∘L mulL hγpos hγposB) - 1 =
+      (jetOperator p stripMeasure fun z ↦
           errCoeff V (βneg z.1) (deriv βneg z.1) (M z) (Mneg z)).comp
-          (H1 V).subtypeL ∘L Qneg ∘L mulL hγneg hγnegB +
-        (jetOperator stripMeasure fun z ↦
+          (W1p V p).subtypeL ∘L Qneg ∘L mulL hγneg hγnegB +
+        (jetOperator p stripMeasure fun z ↦
             errCoeff V (βpos z.1) (deriv βpos z.1) (M z) (Mpos z)).comp
-          (H1 V).subtypeL ∘L Qpos ∘L mulL hγpos hγposB := by
+          (W1p V p).subtypeL ∘L Qpos ∘L mulL hγpos hγposB := by
   ext1 η
   simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self,
     Submodule.subtypeL_apply, map_add]
@@ -548,14 +546,16 @@ private theorem comp_parametrix_sub_one (hM : MemLp M ∞ stripMeasure)
     jetOperator_cutoffL_ae hM hMpos hppos hβpos hβposB hβpos'B (Qpos (mulL hγpos hγposB η))
   rw [hQneg] at eneg
   rw [hQpos] at epos
-  set A := jetOperator stripMeasure M (cutoffL hβneg hβnegB hβneg'B (Qneg (mulL hγneg hγnegB η)) :
-    Lp (V × V × V) 2 stripMeasure)
-  set A' := jetOperator stripMeasure M (cutoffL hβpos hβposB hβpos'B (Qpos (mulL hγpos hγposB η)) :
-    Lp (V × V × V) 2 stripMeasure)
-  set E := jetOperator stripMeasure (fun z ↦ errCoeff V (βneg z.1) (deriv βneg z.1) (M z) (Mneg z))
-    (Qneg (mulL hγneg hγnegB η) : Lp (V × V × V) 2 stripMeasure)
-  set E' := jetOperator stripMeasure (fun z ↦ errCoeff V (βpos z.1) (deriv βpos z.1) (M z) (Mpos z))
-    (Qpos (mulL hγpos hγposB η) : Lp (V × V × V) 2 stripMeasure)
+  set A := jetOperator p stripMeasure M
+    (cutoffL p hβneg hβnegB hβneg'B (Qneg (mulL hγneg hγnegB η)) : Lp (V × V × V) p stripMeasure)
+  set A' := jetOperator p stripMeasure M
+    (cutoffL p hβpos hβposB hβpos'B (Qpos (mulL hγpos hγposB η)) : Lp (V × V × V) p stripMeasure)
+  set E := jetOperator p stripMeasure
+    (fun z ↦ errCoeff V (βneg z.1) (deriv βneg z.1) (M z) (Mneg z))
+    (Qneg (mulL hγneg hγnegB η) : Lp (V × V × V) p stripMeasure)
+  set E' := jetOperator p stripMeasure
+    (fun z ↦ errCoeff V (βpos z.1) (deriv βpos z.1) (M z) (Mpos z))
+    (Qpos (mulL hγpos hγposB η) : Lp (V × V × V) p stripMeasure)
   refine Lp.ext ?_
   filter_upwards [Lp.coeFn_sub (A + A') η, Lp.coeFn_add A A', Lp.coeFn_add E E', eneg, epos,
     mulL_ae hγneg hγnegB η, mulL_ae hγpos hγposB η] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇
@@ -566,36 +566,36 @@ private theorem comp_parametrix_sub_one (hM : MemLp M ∞ stripMeasure)
   calc _ = (γneg z.1 • η z + γpos z.1 • η z) - η z + (E z + E' z) := by abel
     _ = _ := by rw [hη, sub_self, zero_add]
 
-/-- Composing two cutoff operators on `H1 V` with `β γ = γ` gives the second one. -/
+/-- Composing two cutoff operators on `W1p V p` with `β γ = γ` gives the second one. -/
 private theorem cutoffL_cutoffL (hβ : ContDiff ℝ 2 β) (hβB : ∀ s, |β s| ≤ B)
     (hβ'B : ∀ s, |deriv β s| ≤ B) (hγ : ContDiff ℝ 2 γ) (hγB : ∀ s, |γ s| ≤ B)
-    (hγ'B : ∀ s, |deriv γ s| ≤ B) (h : β * γ = γ) (x : H1 V) :
-    cutoffL hβ hβB hβ'B (cutoffL hγ hγB hγ'B x) = cutoffL hγ hγB hγ'B x := by
+    (hγ'B : ∀ s, |deriv γ s| ≤ B) (h : β * γ = γ) (x : W1p V p) :
+    cutoffL p hβ hβB hβ'B (cutoffL p hγ hγB hγ'B x) = cutoffL p hγ hγB hγ'B x := by
   refine Subtype.ext (Lp.ext ?_)
   rw [coe_cutoffL, coe_cutoffL]
   filter_upwards [coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B)
-      (jetOperator stripMeasure (cutoffCoeff V γ) (x : Lp (V × V × V) 2 stripMeasure)),
+      (jetOperator p stripMeasure (cutoffCoeff V γ) (x : Lp (V × V × V) p stripMeasure)),
     coeFn_jetOperator (memLp_cutoffCoeff (hγ.of_le one_le_two) hγB hγ'B)
-      (x : Lp (V × V × V) 2 stripMeasure)]
+      (x : Lp (V × V × V) p stripMeasure)]
     with z h₁ h₂
   rw [h₁, h₂, ← ContinuousLinearMap.comp_apply, cutoffCoeff_comp_cutoffCoeff
     (hβ.differentiable (by norm_num) _) (hγ.differentiable (by norm_num) _), h]
 
-/-- `γ D x = D' (γ x) + errCoeff x` as elements of `L²`. -/
+/-- `γ D x = D' (γ x) + errCoeff x` as elements of `Lᵖ`. -/
 private theorem mulL_jetOperator (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
     (hp : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = M' z (0, a, b))
-    (hγ : ContDiff ℝ 2 γ) (hγB : ∀ s, |γ s| ≤ B) (hγ'B : ∀ s, |deriv γ s| ≤ B) (x : H1 V) :
-    mulL hγ.continuous hγB (jetOperator stripMeasure M (x : Lp (V × V × V) 2 stripMeasure)) =
-      jetOperator stripMeasure M' (cutoffL hγ hγB hγ'B x : Lp (V × V × V) 2 stripMeasure) +
-        jetOperator stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
-          (x : Lp (V × V × V) 2 stripMeasure) := by
+    (hγ : ContDiff ℝ 2 γ) (hγB : ∀ s, |γ s| ≤ B) (hγ'B : ∀ s, |deriv γ s| ≤ B) (x : W1p V p) :
+    mulL hγ.continuous hγB (jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure)) =
+      jetOperator p stripMeasure M' (cutoffL p hγ hγB hγ'B x : Lp (V × V × V) p stripMeasure) +
+        jetOperator p stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
+          (x : Lp (V × V × V) p stripMeasure) := by
   refine Lp.ext ?_
   filter_upwards [mulL_ae hγ.continuous hγB
-      (jetOperator stripMeasure M (x : Lp (V × V × V) 2 stripMeasure)),
+      (jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure)),
     smul_jetOperator_ae hM hM' hp hγ hγB hγ'B x, Lp.coeFn_add
-      (jetOperator stripMeasure M' (cutoffL hγ hγB hγ'B x : Lp (V × V × V) 2 stripMeasure))
-      (jetOperator stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
-        (x : Lp (V × V × V) 2 stripMeasure))] with z h₁ h₂ h₃
+      (jetOperator p stripMeasure M' (cutoffL p hγ hγB hγ'B x : Lp (V × V × V) p stripMeasure))
+      (jetOperator p stripMeasure (fun z ↦ errCoeff V (γ z.1) (-deriv γ z.1) (M z) (M' z))
+        (x : Lp (V × V × V) p stripMeasure))] with z h₁ h₂ h₃
   rw [h₁, h₂, h₃, Pi.add_apply]
 
 /-- **The left parametrix identity.** With `Q = βneg Qneg γneg + βpos Qpos γpos` built from left
@@ -605,27 +605,27 @@ private theorem parametrix_comp_sub_one (hM : MemLp M ∞ stripMeasure)
     (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
     (hpneg : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mneg z (0, a, b))
     (hppos : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mpos z (0, a, b))
-    {Qneg Qpos : Lp W 2 stripMeasure →L[ℝ] H1 V}
-    (hQneg : ∀ x : H1 V,
-      Qneg (jetOperator stripMeasure Mneg (x : Lp (V × V × V) 2 stripMeasure)) = x)
-    (hQpos : ∀ x : H1 V,
-      Qpos (jetOperator stripMeasure Mpos (x : Lp (V × V × V) 2 stripMeasure)) = x)
+    {Qneg Qpos : Lp W p stripMeasure →L[ℝ] W1p V p}
+    (hQneg : ∀ x : W1p V p,
+      Qneg (jetOperator p stripMeasure Mneg (x : Lp (V × V × V) p stripMeasure)) = x)
+    (hQpos : ∀ x : W1p V p,
+      Qpos (jetOperator p stripMeasure Mpos (x : Lp (V × V × V) p stripMeasure)) = x)
     (hβneg : ContDiff ℝ 2 βneg) (hβnegB : ∀ s, |βneg s| ≤ B) (hβneg'B : ∀ s, |deriv βneg s| ≤ B)
     (hβpos : ContDiff ℝ 2 βpos) (hβposB : ∀ s, |βpos s| ≤ B) (hβpos'B : ∀ s, |deriv βpos s| ≤ B)
     (hγneg : ContDiff ℝ 2 γneg) (hγnegB : ∀ s, |γneg s| ≤ B) (hγneg'B : ∀ s, |deriv γneg s| ≤ B)
     (hγpos : ContDiff ℝ 2 γpos) (hγposB : ∀ s, |γpos s| ≤ B) (hγpos'B : ∀ s, |deriv γpos s| ≤ B)
     (hneg : βneg * γneg = γneg) (hpos : βpos * γpos = γpos) (h : γneg + γpos = 1) :
-    (cutoffL hβneg hβnegB hβneg'B ∘L Qneg ∘L mulL hγneg.continuous hγnegB +
-          cutoffL hβpos hβposB hβpos'B ∘L Qpos ∘L mulL hγpos.continuous hγposB) ∘L
-        (jetOperator stripMeasure M).comp (H1 V).subtypeL - 1 =
-      cutoffL hβneg hβnegB hβneg'B ∘L Qneg ∘L
-          (jetOperator stripMeasure fun z ↦
+    (cutoffL p hβneg hβnegB hβneg'B ∘L Qneg ∘L mulL hγneg.continuous hγnegB +
+          cutoffL p hβpos hβposB hβpos'B ∘L Qpos ∘L mulL hγpos.continuous hγposB) ∘L
+        (jetOperator p stripMeasure M).comp (W1p V p).subtypeL - 1 =
+      cutoffL p hβneg hβnegB hβneg'B ∘L Qneg ∘L
+          (jetOperator p stripMeasure fun z ↦
               errCoeff V (γneg z.1) (-deriv γneg z.1) (M z) (Mneg z)).comp
-            (H1 V).subtypeL +
-        cutoffL hβpos hβposB hβpos'B ∘L Qpos ∘L
-          (jetOperator stripMeasure fun z ↦
+            (W1p V p).subtypeL +
+        cutoffL p hβpos hβposB hβpos'B ∘L Qpos ∘L
+          (jetOperator p stripMeasure fun z ↦
               errCoeff V (γpos z.1) (-deriv γpos z.1) (M z) (Mpos z)).comp
-            (H1 V).subtypeL := by
+            (W1p V p).subtypeL := by
   ext1 x
   simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self,
     Submodule.subtypeL_apply]
@@ -635,13 +635,13 @@ private theorem parametrix_comp_sub_one (hM : MemLp M ∞ stripMeasure)
   rw [cutoffL_cutoffL hβneg hβnegB hβneg'B hγneg hγnegB hγneg'B hneg,
     cutoffL_cutoffL hβpos hβposB hβpos'B hγpos hγposB hγpos'B hpos]
   have hx := cutoffL_add_cutoffL hγneg hγnegB hγneg'B hγpos hγposB hγpos'B h x
-  calc _ = (cutoffL hγneg hγnegB hγneg'B x + cutoffL hγpos hγposB hγpos'B x) - x +
-        (cutoffL hβneg hβnegB hβneg'B (Qneg (jetOperator stripMeasure (fun z ↦
+  calc _ = (cutoffL p hγneg hγnegB hγneg'B x + cutoffL p hγpos hγposB hγpos'B x) - x +
+        (cutoffL p hβneg hβnegB hβneg'B (Qneg (jetOperator p stripMeasure (fun z ↦
             errCoeff V (γneg z.1) (-deriv γneg z.1) (M z) (Mneg z))
-              (x : Lp (V × V × V) 2 stripMeasure))) +
-          cutoffL hβpos hβposB hβpos'B (Qpos (jetOperator stripMeasure (fun z ↦
+              (x : Lp (V × V × V) p stripMeasure))) +
+          cutoffL p hβpos hβposB hβpos'B (Qpos (jetOperator p stripMeasure (fun z ↦
             errCoeff V (γpos z.1) (-deriv γpos z.1) (M z) (Mpos z))
-              (x : Lp (V × V × V) 2 stripMeasure)))) := by abel
+              (x : Lp (V × V × V) p stripMeasure)))) := by abel
     _ = _ := by rw [hx, sub_self, zero_add]
 
 /-- An error coefficient field whose cutoff `χ` is bounded by one, whose second coefficient `b`
@@ -789,15 +789,15 @@ private theorem small_of_pos {χ : ℝ → ℝ} (hχ : ∀ s, s < -2 → χ s = 
   · exact Or.inl (hχ _ (by linarith [le_max_right R 2]))
 
 /-- The operators of the error coefficient fields of the steps are compact. -/
-private theorem isCompactOperator_errCoeff [FiniteDimensional ℝ V] [CompleteSpace W]
+private theorem isCompactOperator_errCoeff [FiniteDimensional ℝ V] [CompleteSpace W] (hp : p ≠ ∞)
     {χ b : ℝ → ℝ} (hχ : Continuous χ) (hb : Continuous b) (hχ1 : ∀ s, |χ s| ≤ 1)
     (hbB : ∀ s, |b s| ≤ stepBound) (hb0 : ∀ s, 2 < |s| → b s = 0)
     (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
     (hsmall : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < |z.1| → χ z.1 = 0 ∨ ‖M z - M' z‖ ≤ ε) :
     IsCompactOperator
-      ((jetOperator stripMeasure fun z ↦ errCoeff V (χ z.1) (b z.1) (M z) (M' z)).comp
-      (H1 V).subtypeL) :=
-  isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero
+      ((jetOperator p stripMeasure fun z ↦ errCoeff V (χ z.1) (b z.1) (M z) (M' z)).comp
+      (W1p V p).subtypeL) :=
+  isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero hp
     (memLp_errCoeff hχ hb (fun s ↦ (hχ1 s).trans (le_max_left _ _)) hbB hM hM')
     (ae_of_all _ fun _ a b ↦ errCoeff_apply_zero_fst _ _ _ _ a b)
     (tendsto_errCoeff hχ1 hb0 hsmall)
@@ -805,19 +805,19 @@ private theorem isCompactOperator_errCoeff [FiniteDimensional ℝ V] [CompleteSp
 /-- The errors of commuting an operator asymptotic to `M'` at `-∞` with the falling steps, in
 either direction, are compact. -/
 private theorem isCompactOperator_errCoeff_stepDown [FiniteDimensional ℝ V] [CompleteSpace W]
-    (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
+    (hp : p ≠ ∞) (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
     (hlim : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, z.1 < -R → ‖M z - M' z‖ ≤ ε) {c : ℝ}
     (hc : |c| ≤ 1) :
-    IsCompactOperator ((jetOperator stripMeasure fun z ↦
+    IsCompactOperator ((jetOperator p stripMeasure fun z ↦
         errCoeff V (stepDown c z.1) (deriv (stepDown c) z.1)
-        (M z) (M' z)).comp (H1 V).subtypeL) ∧
-      IsCompactOperator ((jetOperator stripMeasure fun z ↦ errCoeff V (stepDown c z.1)
-        (-deriv (stepDown c) z.1) (M z) (M' z)).comp (H1 V).subtypeL) := by
+        (M z) (M' z)).comp (W1p V p).subtypeL) ∧
+      IsCompactOperator ((jetOperator p stripMeasure fun z ↦ errCoeff V (stepDown c z.1)
+        (-deriv (stepDown c) z.1) (M z) (M' z)).comp (W1p V p).subtypeL) := by
   have hsmall := small_of_neg (fun s hs ↦ stepDown_eq_zero hc hs) hlim
   have hd := (contDiff_stepDown c).continuous_deriv (by norm_num)
-  exact ⟨isCompactOperator_errCoeff (contDiff_stepDown c).continuous hd (abs_stepDown_le_one c)
+  exact ⟨isCompactOperator_errCoeff hp (contDiff_stepDown c).continuous hd (abs_stepDown_le_one c)
       (abs_deriv_stepDown_le c) (fun s hs ↦ deriv_stepDown_eq_zero hc hs) hM hM' hsmall,
-    isCompactOperator_errCoeff (b := fun s ↦ -deriv (stepDown c) s)
+    isCompactOperator_errCoeff hp (b := fun s ↦ -deriv (stepDown c) s)
       (contDiff_stepDown c).continuous hd.neg (abs_stepDown_le_one c)
       (fun s ↦ by rw [abs_neg]; exact abs_deriv_stepDown_le c s)
       (fun s hs ↦ by rw [deriv_stepDown_eq_zero hc hs, neg_zero]) hM hM' hsmall⟩
@@ -825,59 +825,60 @@ private theorem isCompactOperator_errCoeff_stepDown [FiniteDimensional ℝ V] [C
 /-- The errors of commuting an operator asymptotic to `M'` at `+∞` with the rising steps, in
 either direction, are compact. -/
 private theorem isCompactOperator_errCoeff_stepUp [FiniteDimensional ℝ V] [CompleteSpace W]
-    (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
+    (hp : p ≠ ∞) (hM : MemLp M ∞ stripMeasure) (hM' : MemLp M' ∞ stripMeasure)
     (hlim : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < z.1 → ‖M z - M' z‖ ≤ ε) {c : ℝ}
     (hc : |c| ≤ 1) :
-    IsCompactOperator ((jetOperator stripMeasure fun z ↦
+    IsCompactOperator ((jetOperator p stripMeasure fun z ↦
         errCoeff V (stepUp c z.1) (deriv (stepUp c) z.1)
-        (M z) (M' z)).comp (H1 V).subtypeL) ∧
-      IsCompactOperator ((jetOperator stripMeasure fun z ↦ errCoeff V (stepUp c z.1)
-        (-deriv (stepUp c) z.1) (M z) (M' z)).comp (H1 V).subtypeL) := by
+        (M z) (M' z)).comp (W1p V p).subtypeL) ∧
+      IsCompactOperator ((jetOperator p stripMeasure fun z ↦ errCoeff V (stepUp c z.1)
+        (-deriv (stepUp c) z.1) (M z) (M' z)).comp (W1p V p).subtypeL) := by
   have hsmall := small_of_pos (fun s hs ↦ stepUp_eq_zero hc hs) hlim
   have hd := (contDiff_stepUp c).continuous_deriv (by norm_num)
-  exact ⟨isCompactOperator_errCoeff (contDiff_stepUp c).continuous hd (abs_stepUp_le_one c)
+  exact ⟨isCompactOperator_errCoeff hp (contDiff_stepUp c).continuous hd (abs_stepUp_le_one c)
       (abs_deriv_stepUp_le c) (fun s hs ↦ deriv_stepUp_eq_zero hc hs) hM hM' hsmall,
-    isCompactOperator_errCoeff (b := fun s ↦ -deriv (stepUp c) s)
+    isCompactOperator_errCoeff hp (b := fun s ↦ -deriv (stepUp c) s)
       (contDiff_stepUp c).continuous hd.neg (abs_stepUp_le_one c)
       (fun s ↦ by rw [abs_neg]; exact abs_deriv_stepUp_le c s)
       (fun s hs ↦ by rw [deriv_stepUp_eq_zero hc hs, neg_zero]) hM hM' hsmall⟩
 
 end Parametrix
 
-/-- **Fredholm property on the cylinder from invertible models at the ends.** Let `M` be an
-essentially bounded coefficient field on the cylinder, with first-order operator
-`D ξ = M (ξ, ∂s ξ, ∂t ξ)` on `W^{1,2}(ℝ × S¹, V)`, and let `Mneg` and `Mpos` be essentially
+/-- **Fredholm property on the cylinder from invertible models at the ends.** Let `1 ≤ p < ∞`,
+let `M` be an essentially bounded coefficient field on the cylinder, with first-order operator
+`D ξ = M (ξ, ∂s ξ, ∂t ξ)` on `W^{1,p}(ℝ × S¹, V)`, and let `Mneg` and `Mpos` be essentially
 bounded coefficient fields whose operators `Dneg` and `Dpos` are invertible from
-`W^{1,2}(ℝ × S¹, V)` onto `L²(ℝ × S¹, W)`. Suppose that `M` has the same principal part as
+`W^{1,p}(ℝ × S¹, V)` onto `Lᵖ(ℝ × S¹, W)`. Suppose that `M` has the same principal part as
 `Mneg` and `Mpos`, `M z (0, a, b) = Mneg z (0, a, b) = Mpos z (0, a, b)`, and that `M` is
 asymptotic to `Mneg` as `s → -∞` and to `Mpos` as `s → +∞`: for every `ε > 0` there is `R` with
 `‖M z - Mneg z‖ ≤ ε` for `s < -R` and `‖M z - Mpos z‖ ≤ ε` for `s > R`. Then `D` is Fredholm.
 
 The theorem applies to the linearized Floer operator `∂s + J₀ ∂t + S(s, t)` along a trajectory
 once it is written as a `jetOperator` in a unitary frame and the stationary cylinder operators at
-the two asymptotic orbits are shown to be invertible on `W^{1,2}`. -/
+the two asymptotic orbits are shown to be invertible on `W^{1,p}`. -/
 theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional ℝ V]
-    [CompleteSpace W] {M Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    [CompleteSpace W] (hp : p ≠ ∞) {M Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ stripMeasure)
     (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
-    (hDneg : ((jetOperator stripMeasure Mneg).comp (H1 V).subtypeL).IsInvertible)
-    (hDpos : ((jetOperator stripMeasure Mpos).comp (H1 V).subtypeL).IsInvertible)
+    (hDneg : ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).IsInvertible)
+    (hDpos : ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).IsInvertible)
     (hpneg : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mneg z (0, a, b))
     (hppos : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mpos z (0, a, b))
     (hlimneg : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, z.1 < -R → ‖M z - Mneg z‖ ≤ ε)
     (hlimpos : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < z.1 → ‖M z - Mpos z‖ ≤ ε) :
-    ((jetOperator stripMeasure M).comp (H1 V).subtypeL).IsFredholm := by
+    ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).IsFredholm := by
   have hc₀ : |(0 : ℝ)| ≤ 1 := by norm_num
   have hc₁ : |(1 : ℝ)| ≤ 1 := by norm_num
   have hc₂ : |(-1 : ℝ)| ≤ 1 := by norm_num
-  set D := (jetOperator stripMeasure M).comp (H1 V).subtypeL
-  set Qneg := ((jetOperator stripMeasure Mneg).comp (H1 V).subtypeL).inverse
-  set Qpos := ((jetOperator stripMeasure Mpos).comp (H1 V).subtypeL).inverse
+  set D := (jetOperator p stripMeasure M).comp (W1p V p).subtypeL
+  set Qneg := ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).inverse
+  set Qpos := ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).inverse
   -- The cutoffs: `γneg + γpos = 1`, and `βneg`, `βpos` are one on the supports of `γneg`, `γpos`.
-  set βneg := cutoffL (V := V) (contDiff_stepDown (-1)) (abs_stepDown_le (-1))
+  set βneg := cutoffL (V := V) p (contDiff_stepDown (-1)) (abs_stepDown_le (-1))
     (abs_deriv_stepDown_le (-1))
-  set βpos := cutoffL (V := V) (contDiff_stepUp 1) (abs_stepUp_le 1) (abs_deriv_stepUp_le 1)
-  set γneg := mulL (W := W) (contDiff_stepDown 0).continuous (abs_stepDown_le 0)
-  set γpos := mulL (W := W) (contDiff_stepUp 0).continuous (abs_stepUp_le 0)
+  set βpos := cutoffL (V := V) p (contDiff_stepUp 1) (abs_stepUp_le 1) (abs_deriv_stepUp_le 1)
+  set γneg := mulL (W := W) (p := p) (contDiff_stepDown 0).continuous (abs_stepDown_le 0)
+  set γpos := mulL (W := W) (p := p) (contDiff_stepUp 0).continuous (abs_stepUp_le 0)
   have hleft : (βneg ∘L Qneg ∘L γneg + βpos ∘L Qpos ∘L γpos) ∘L D - 1 = _ :=
     parametrix_comp_sub_one hM hMneg hMpos hpneg hppos (Qneg := Qneg) (Qpos := Qpos)
       (fun x ↦ hDneg.inverse_apply_self x) (fun x ↦ hDpos.inverse_apply_self x)
@@ -894,10 +895,10 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional 
       (contDiff_stepDown 0).continuous (abs_stepDown_le 0)
       (contDiff_stepUp 0).continuous (abs_stepUp_le 0)
       stepDown_mul_stepDown stepUp_mul_stepUp stepDown_add_stepUp
-  have hKneg := (isCompactOperator_errCoeff_stepDown hM hMneg hlimneg hc₀).2
-  have hKpos := (isCompactOperator_errCoeff_stepUp hM hMpos hlimpos hc₀).2
-  have hK'neg := (isCompactOperator_errCoeff_stepDown hM hMneg hlimneg hc₂).1
-  have hK'pos := (isCompactOperator_errCoeff_stepUp hM hMpos hlimpos hc₁).1
+  have hKneg := (isCompactOperator_errCoeff_stepDown hp hM hMneg hlimneg hc₀).2
+  have hKpos := (isCompactOperator_errCoeff_stepUp hp hM hMpos hlimpos hc₀).2
+  have hK'neg := (isCompactOperator_errCoeff_stepDown hp hM hMneg hlimneg hc₂).1
+  have hK'pos := (isCompactOperator_errCoeff_stepUp hp hM hMpos hlimpos hc₁).1
   refine ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one
     (S := βneg ∘L Qneg ∘L γneg + βpos ∘L Qpos ∘L γpos) ?_ ?_
   · -- `Q D - 1` is the image of the compact errors of commuting `γneg`, `γpos` past `D`.
