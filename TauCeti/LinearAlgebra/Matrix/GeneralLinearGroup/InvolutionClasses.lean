@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
+public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # Classes of homomorphisms from `ℤ/2` to `GL₂`
 
 A homomorphism from `ℤ/2` to a group `H` is the same as an element `h` with `h² = 1`
-(`TauCeti.involutionHom`), and two such homomorphisms are conjugate exactly when their values at
-the generator are conjugate (`TauCeti.conjugacyClass_eq_iff_isConj_zmodTwo`).
+(`TauCeti.zmodLift`), and two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their values at
+the generator are conjugate (`TauCeti.conjugacyClass_eq_iff_isConj_zmod`).
 
 Over a field `F` in which `2 ≠ 0`, an involution of `GL₂(F)` is either scalar, and then `1` or
 `-1`, or non-scalar, and then it has trace `0` and determinant `-1`
@@ -26,13 +25,9 @@ classification of the conjugacy classes of `GL₂(F)`, the classes of homomorphi
 are the three classes of `1`, `-1` and `diag(1, -1)`
 (`TauCeti.natCard_conjugacyClass_zmodTwo_GL_fin_two`).
 
-## Main definitions
-
-* `TauCeti.involutionHom`: the homomorphism `ℤ/2 → H` sending the generator to an involution.
-
 ## Main results
 
-* `TauCeti.conjugacyClass_eq_iff_isConj_zmodTwo`: classes of homomorphisms from `ℤ/2` are classes
+* `TauCeti.conjugacyClass_eq_iff_isConj_zmod`: classes of homomorphisms from `ℤ/Nℤ` are classes
   of their values at the generator.
 * `TauCeti.eq_one_or_eq_neg_one_or_isConj_diagOneNegOne`: when `2 ≠ 0`, an involution of `GL₂(F)`
   is `1`, `-1` or conjugate to `diag(1, -1)`.
@@ -50,51 +45,11 @@ section Group
 
 variable {H : Type*} [Group H]
 
-/-- The generator of `ℤ/2`, written multiplicatively. -/
-abbrev zmodTwoGen : Multiplicative (ZMod 2) := Multiplicative.ofAdd 1
-
-/-- Every element of `ℤ/2` is `1` or the generator. -/
-theorem zmodTwo_eq_one_or_eq_gen (x : Multiplicative (ZMod 2)) : x = 1 ∨ x = zmodTwoGen := by
-  obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective x
-  fin_cases a
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
-/-- Two homomorphisms from `ℤ/2` agreeing at the generator are equal. -/
-theorem zmodTwo_hom_ext {ρ σ : Multiplicative (ZMod 2) →* H} (h : ρ zmodTwoGen = σ zmodTwoGen) :
-    ρ = σ := by
-  refine MonoidHom.ext fun x ↦ ?_
-  rcases zmodTwo_eq_one_or_eq_gen x with rfl | rfl
-  · simp
-  · exact h
-
-/-- The value of a homomorphism from `ℤ/2` at the generator is an involution. -/
-theorem sq_apply_zmodTwoGen (ρ : Multiplicative (ZMod 2) →* H) : ρ zmodTwoGen ^ 2 = 1 := by
-  rw [← map_pow, show zmodTwoGen ^ 2 = 1 by decide, map_one]
-
-/-- The homomorphism `ℤ/2 → H` sending the generator to an involution `h`. -/
-def involutionHom (h : H) (hh : h ^ 2 = 1) : Multiplicative (ZMod 2) →* H where
-  toFun x := if x = 1 then 1 else h
-  map_one' := by simp
-  map_mul' x y := by
-    have hgen : zmodTwoGen ≠ 1 := by decide
-    have hgg : zmodTwoGen * zmodTwoGen = 1 := by decide
-    rcases zmodTwo_eq_one_or_eq_gen x with rfl | rfl <;>
-      rcases zmodTwo_eq_one_or_eq_gen y with rfl | rfl <;>
-      simp [hgen, hgg, ← sq, hh]
-
-/-- The homomorphism attached to an involution sends the generator to it. -/
-@[simp]
-theorem involutionHom_apply_gen (h : H) (hh : h ^ 2 = 1) : involutionHom h hh zmodTwoGen = h := by
-  change (if zmodTwoGen = 1 then 1 else h) = h
-  rw [ite_eq_right_iff]
-  exact fun hg ↦ absurd hg (by decide)
-
-/-- Two homomorphisms from `ℤ/2` are conjugate exactly when their values at the generator are. -/
-theorem conjugacyClass_eq_iff_isConj_zmodTwo {ρ σ : Multiplicative (ZMod 2) →* H} :
-    ρ.conjugacyClass = σ.conjugacyClass ↔ IsConj (ρ zmodTwoGen) (σ zmodTwoGen) := by
+/-- Two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their values at the generator are. -/
+theorem conjugacyClass_eq_iff_isConj_zmod {N : ℕ} {ρ σ : Multiplicative (ZMod N) →* H} :
+    ρ.conjugacyClass = σ.conjugacyClass ↔ IsConj (ρ (.ofAdd 1)) (σ (.ofAdd 1)) := by
   rw [MonoidHom.conjugacyClass_eq_iff, isConj_comm, isConj_iff]
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; simp⟩, fun ⟨k, hk⟩ ↦ ⟨k, zmodTwo_hom_ext ?_⟩⟩
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; simp⟩, fun ⟨k, hk⟩ ↦ ⟨k, MonoidHom.ext_mzmod ?_⟩⟩
   simp [hk]
 
 end Group
@@ -213,18 +168,18 @@ theorem natCard_conjugacyClass_zmodTwo_GL_fin_two :
     | 1 => neg_one_sq
     | 2 => diagOneNegOne_sq
   let f : Fin 3 → MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F) :=
-    fun i ↦ (involutionHom (v i) (hv i)).conjugacyClass
+    fun i ↦ (zmodLift (v i) (hv i) (by simp)).conjugacyClass
   have hf (i : Fin 3) (ρ : Multiplicative (ZMod 2) →* GL (Fin 2) F) :
-      f i = ρ.conjugacyClass ↔ IsConj (v i) (ρ zmodTwoGen) := by
-    rw [conjugacyClass_eq_iff_isConj_zmodTwo, involutionHom_apply_gen]
+      f i = ρ.conjugacyClass ↔ IsConj (v i) (ρ (.ofAdd 1)) := by
+    rw [conjugacyClass_eq_iff_isConj_zmod, zmodLift_ofAdd_one]
   have hdns := diagOneNegOne_notMem_range_scalar hF
   have h1m1 := not_isConj_one_neg_one hF
   have h1d := not_isConj_of_mem_range_scalar one_mem_range_scalar hdns
   have hm1d := not_isConj_of_mem_range_scalar neg_one_mem_range_scalar hdns
   have hinj : Function.Injective f := by
     intro i j hij
-    have key : IsConj (v i) (v j) :=
-      (hf i _).mp (hij.trans (by rw [hf, involutionHom_apply_gen]; exact hv j))
+    have key : IsConj (v i) (v j) := by
+      simpa using (hf i (zmodLift (v j) (hv j) (by simp))).mp hij
     match i, j, key with
     | 0, 0, _ => rfl
     | 1, 1, _ => rfl
@@ -238,8 +193,9 @@ theorem natCard_conjugacyClass_zmodTwo_GL_fin_two :
   have hsurj : Function.Surjective f := by
     intro c
     refine c.induction_on fun ρ ↦ ?_
-    rcases eq_one_or_eq_neg_one_or_isConj_diagOneNegOne hF (sq_apply_zmodTwoGen ρ) with
-      h | h | h
+    have hρ : ρ (.ofAdd 1) ^ 2 = 1 := by
+      simpa using (zmodMonoidHomEquiv 2 _ ρ).property
+    rcases eq_one_or_eq_neg_one_or_isConj_diagOneNegOne hF hρ with h | h | h
     · exact ⟨0, (hf 0 ρ).mpr (h ▸ IsConj.refl _)⟩
     · exact ⟨1, (hf 1 ρ).mpr (h ▸ IsConj.refl _)⟩
     · exact ⟨2, (hf 2 ρ).mpr h.symm⟩
