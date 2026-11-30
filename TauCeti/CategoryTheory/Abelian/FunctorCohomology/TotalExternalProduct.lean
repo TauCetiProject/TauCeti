@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Homology.Ext.Total
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ExternalProduct
 
 /-!
 # Total external products of Ext groups of functors
@@ -21,7 +20,9 @@ composite of `M ⊗ y` and `x ⊗ G`, where `⊗` is `CategoryTheory.objectwiseT
 ## Main definitions and results
 
 * `CategoryTheory.Abelian.TotalExt.externalProduct`: the biadditive total external product.
-* `CategoryTheory.Abelian.TotalExt.externalProduct_of_of`: value on homogeneous classes.
+* `CategoryTheory.Abelian.TotalExt.externalProduct_of_of` and
+  `CategoryTheory.Abelian.TotalExt.externalProduct_of_of_comp_mk₀`: compatibility on homogeneous
+  classes with `CategoryTheory.Abelian.Ext.externalProduct`.
 * `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left`,
   `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_right`,
   `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left_right`: coefficient naturality.
@@ -65,20 +66,33 @@ lemma externalProduct_apply [M.HasFlatValues] [G.HasFlatValues]
     externalProduct x y = comp (map ((T).obj M) y) (map ((T).flip.obj G) x) := by
   rfl
 
-/-- On homogeneous classes, `externalProduct` is the Yoneda composite of `M ⊗ y` and `x ⊗ G`. -/
+/-- On homogeneous classes, `externalProduct` recovers `Ext.externalProduct` for the identity
+pairing. -/
+@[simp]
 lemma externalProduct_of_of [M.HasFlatValues] [G.HasFlatValues] {a b n : ℕ}
-    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : b + a = n) :
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
     externalProduct (DirectSum.of _ a x) (DirectSum.of _ b y) =
-      DirectSum.of _ n
-        ((y.mapExactFunctor ((T).obj M)).comp (x.mapExactFunctor ((T).flip.obj G)) h) := by
-  rw [externalProduct_apply, map_of, map_of]
-  exact comp_of_of (Y := ((T).obj M).obj G) _ _ h
+      DirectSum.of _ n (Ext.externalProduct (𝟙 (((T).obj F).obj G)) x y h) := by
+  rw [externalProduct_apply, map_of, map_of, Ext.externalProduct_def]
+  exact (comp_of_of (Y := ((T).obj M).obj G) _ _ (add_comm b a ▸ h)).trans
+    (congrArg (DirectSum.of _ n) (Ext.comp_mk₀_id _).symm)
+
+/-- Pushing `externalProduct` of homogeneous classes forward along a pairing `μ : F ⊗ G ⟶ K`
+gives `Ext.externalProduct μ x y h`. -/
+lemma externalProduct_of_of_comp_mk₀ [M.HasFlatValues] [G.HasFlatValues]
+    {K : C ⥤ AddCommGrpCat.{w}} (μ : ((T).obj F).obj G ⟶ K) {a b n : ℕ}
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    comp (externalProduct (DirectSum.of _ a x) (DirectSum.of _ b y)) (mk₀ μ) =
+      DirectSum.of _ n (Ext.externalProduct μ x y h) := by
+  rw [externalProduct_of_of x y h, comp_of_of _ _ (add_zero n), Ext.externalProduct_comp_mk₀,
+    Category.id_comp]
 
 /-- Pushing the first factor forward along `β : F ⟶ F'` pushes `externalProduct` along `β ⊗ G`. -/
 lemma externalProduct_comp_mk₀_left [M.HasFlatValues] [G.HasFlatValues]
     {F' : C ⥤ AddCommGrpCat.{w}} (β : F ⟶ F') (x : TotalExt.{t} M F) (y : TotalExt.{t} N G) :
     externalProduct (comp x (mk₀ β)) y = comp (externalProduct x y) (mk₀ (((T).map β).app G)) := by
-  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, comp_assoc]
+  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, comp_assoc,
+    Functor.flip_obj_map]
   rfl
 
 /-- Pushing the second factor forward along `γ : G ⟶ G'` pushes `externalProduct` along `F ⊗ γ`. -/
@@ -86,7 +100,8 @@ lemma externalProduct_comp_mk₀_right [M.HasFlatValues] [G.HasFlatValues]
     {G' : C ⥤ AddCommGrpCat.{w}} [G'.HasFlatValues] (γ : G ⟶ G')
     (x : TotalExt.{t} M F) (y : TotalExt.{t} N G) :
     externalProduct x (comp y (mk₀ γ)) = comp (externalProduct x y) (mk₀ (((T).obj F).map γ)) := by
-  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, comp_assoc, comp_assoc]
+  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, comp_assoc, comp_assoc,
+    ← Functor.flip_map_app, ← Functor.flip_map_app]
   exact congrArg (comp (map ((T).obj M) y)) (comp_map_mk₀ ((T).flip.obj G) ((T).flip.map γ) x).symm
 
 /-- Naturality of the total external product in both coefficient functors. -/
@@ -102,7 +117,8 @@ lemma mk₀_comp_externalProduct_left [M.HasFlatValues] [G.HasFlatValues]
     {M' : C ⥤ AddCommGrpCat.{w}} [M'.HasFlatValues] (α : M' ⟶ M)
     (x : TotalExt.{t} M F) (y : TotalExt.{t} N G) :
     externalProduct (comp (mk₀ α) x) y = comp (mk₀ (((T).map α).app N)) (externalProduct x y) := by
-  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, ← comp_assoc, ← comp_assoc]
+  rw [externalProduct_apply, externalProduct_apply, map_comp, map_mk₀, ← comp_assoc, ← comp_assoc,
+    Functor.flip_obj_map]
   exact congrArg (fun z ↦ comp z (map ((T).flip.obj G) x)) (comp_map_mk₀ ((T).obj M') ((T).map α) y)
 
 /-- Pulling the second factor back along `β : N' ⟶ N` pulls `externalProduct` back along `M ⊗ β`. -/
@@ -129,27 +145,16 @@ lemma map_whiskeringLeft_externalProduct {C' : Type u'} [Category.{v'} C']
         (map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) y) := by
   rw [externalProduct_apply, externalProduct_apply, map_comp]
   refine congrArg₂ (fun a b ↦ comp a b) ?_ ?_
-  · induction y using DirectSum.induction_on with
-    | zero => simp only [map_zero]; rfl
-    | add _ _ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]; rfl
-    | of _ _ =>
-      rw [map_of, map_of, map_of, map_of, ← Ext.comp_mapExactFunctor, ← Ext.comp_mapExactFunctor]
-      rfl
-  · induction x using DirectSum.induction_on with
-    | zero => simp only [map_zero]; rfl
-    | add _ _ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]; rfl
-    | of i x =>
-      have hl : map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
-          (map ((T).flip.obj G) (DirectSum.of _ i x)) =
-          DirectSum.of _ i (x.mapExactFunctor ((T).flip.obj G ⋙
-            (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)) := by
-        rw [map_of, map_of, ← Ext.comp_mapExactFunctor]; rfl
-      have hr : map ((objectwiseTensor C').flip.obj (φ ⋙ G))
-          (map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) (DirectSum.of _ i x)) =
-          DirectSum.of _ i (x.mapExactFunctor
-            ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
-              (objectwiseTensor C').flip.obj (φ ⋙ G))) := by
-        rw [map_of, map_of, ← Ext.comp_mapExactFunctor]; rfl
-      exact hl.trans hr.symm
+  · rw [map_map, map_map]
+    -- `(T).obj M ⋙ whiskeringLeft φ` and `whiskeringLeft φ ⋙ (objectwiseTensor C').obj (φ ⋙ M)`
+    -- are definitionally equal (`objectwiseTensor.obj_comp_whiskeringLeft`).
+    rfl
+  · -- `(T).flip.obj G ⋙ whiskeringLeft φ` and
+    -- `whiskeringLeft φ ⋙ (objectwiseTensor C').flip.obj (φ ⋙ G)` are definitionally equal
+    -- (`objectwiseTensor.flip_obj_comp_whiskeringLeft`).
+    exact (map_map ((T).flip.obj G)
+        ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x).trans
+      (map_map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+        ((objectwiseTensor C').flip.obj (φ ⋙ G)) x).symm
 
 end CategoryTheory.Abelian.TotalExt
