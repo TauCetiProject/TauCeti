@@ -222,7 +222,7 @@ theorem mem_littleBesov_of_toDistr_eq {v : BesovSpace F φ s p ∞}
     v ∈ littleBesov F φ s p := by
   obtain ⟨L, hL⟩ := exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock (F := F) φ
   set K : ℝ := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  have hK := exists_sum_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ (p := p)
+  have hK := exists_littlewoodPaleyLowPass_succ_eq_and_norm_le (F := F) φ (p := p)
   obtain ⟨C, hC0, hC⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero F φ
   -- For a Schwartz function `g` close to `w` in `Lᵖ`, the cut-off `S_{M+1} g` is a Schwartz
   -- function, `S_{M+1} w = w`, and `S_{M+1} (w - g)` has finitely many nonzero blocks, so its
@@ -239,6 +239,7 @@ theorem mem_littleBesov_of_toDistr_eq {v : BesovSpace F φ s p ∞}
   set h : 𝓢(E, F) := ∑ j ∈ Finset.range (M + 1),
     SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) g
   obtain ⟨r, hr, hrw⟩ := hK M (w - g.toLp p (volume : Measure E))
+  rw [littlewoodPaleyLowPass_apply] at hr
   have hrh : (r : 𝓢'(E, F)) = w - h := by
     rw [← hr, Lp.toTemperedDistribution_sub, Lp.toTemperedDistribution_toLp_eq]
     simp only [map_sub, Finset.sum_sub_distrib, h, map_sum,
@@ -271,7 +272,7 @@ theorem mem_littleBesov_of_tendsto {u : BesovSpace F φ s p ∞}
     (Eventually.of_forall fun N ↦ ?_)
   -- `S_N u` is a band-limited `Lᵖ` limit of Schwartz functions.
   have hvw : (partialSumCLM F φ s p ∞ N u).toDistr = (u.lowPass N : 𝓢'(E, F)) := by
-    rw [toDistr_partialSumCLM, coe_lowPass]
+    rw [toDistr_partialSumCLM, coe_lowPass, littlewoodPaleyLowPass_apply]
   exact mem_littleBesov_of_toDistr_eq hvw (lowPass_mem_closure_range_toLp hblock N)
     fun k hk ↦ hL u N k hk
 
@@ -668,14 +669,14 @@ theorem littleBesovBesselPotentialEquiv_symm (t : ℝ) {s' : ℝ} (hs : s' = s -
   ContinuousLinearEquiv.ext <| funext fun _ ↦
     Subtype.ext <| by simp [littleBesovBesselPotentialEquiv]
 
-/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` of
-temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into
-itself for every `1 ≤ p ≤ ∞`. -/
-theorem smulLeftCLM_mem_littleBesov {g : E → ℂ} (hg : g.HasTemperateGrowth)
+/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` with
+bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into itself for every
+`1 ≤ p ≤ ∞`. -/
+theorem smulLeftCLM_mem_littleBesov {g : E → ℂ}
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
-    smulLeftCLM F φ s p ∞ g hg hbd u ∈ littleBesov F φ s p :=
-  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hg hbd) (fun f ↦ by simp) hu
+    smulLeftCLM F φ s p ∞ g hbd u ∈ littleBesov F φ s p :=
+  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hbd) (fun f ↦ by simp) hu
 
 end Invariance
 
@@ -838,12 +839,11 @@ theorem memLittleBesov_besselPotential_iff {u : 𝓢'(E, F)} {t : ℝ} :
 
 /-- **Unbundled smooth multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.smulLeftCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth)
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C) :
     (TemperedDistribution.smulLeftCLM F g u).MemLittleBesov φ s p := by
   obtain ⟨v, hv, rfl⟩ := hu
-  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hg hbd hv,
-    TauCeti.BesovSpace.toDistr_smulLeftCLM hg hbd v⟩
+  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hbd hv,
+    TauCeti.BesovSpace.toDistr_smulLeftCLM hbd v⟩
 
 /-- **For `1 ≤ p < ∞`, `H^{s,p}(E, F) ⊆ b^s_{p,∞}(E, F)` on tempered distributions.** -/
 theorem MemSobolev.memLittleBesov (hp : p ≠ ∞) {u : 𝓢'(E, F)} (hu : u.MemSobolev s p)

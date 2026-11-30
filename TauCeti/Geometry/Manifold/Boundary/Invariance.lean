@@ -33,9 +33,14 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
 * `ModelWithCorners.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional` and
   `ModelWithCorners.isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional`: any chart
   around a point, in the atlas or not, detects whether it is an interior or a boundary point.
+* `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for
+  membership in the boundary set `I.boundary M`.
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
+* `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
+  charted spaces with the same model preserves interior points, so it restricts to a homeomorphism
+  of the interiors.
 
 As a consequence, let `A` be a subset of a finite-dimensional real normed space `E`, and let `φ` be
 a homeomorphism from an open subset of `A` onto an open subset of the half-space model
@@ -194,6 +199,16 @@ theorem isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional [FiniteDimen
     isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hx, I.isClosed_range.frontier_eq]
   simp
 
+/-- A chart of `M`, in the atlas or not, reads a point of its source on the boundary exactly when
+`I` sends the reading to the frontier of its range. This is
+`ModelWithCorners.isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional`, stated for the
+boundary set `I.boundary M`. -/
+theorem mem_boundary_iff_mem_frontier_range_of_finiteDimensional [FiniteDimensional 𝕜 E]
+    {e : OpenPartialHomeomorph M H} {x : M} (hx : x ∈ e.source) :
+    x ∈ I.boundary M ↔ I (e x) ∈ frontier (range I) := by
+  rw [ModelWithCorners.boundary, mem_ofPred_eq,
+    isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional hx]
+
 variable (I M)
 
 /-- The interior of a charted space modelled with corners on a finite-dimensional space is
@@ -211,6 +226,12 @@ theorem isClosed_boundary_of_finiteDimensional [FiniteDimensional 𝕜 E] :
   exact isOpen_interior_of_finiteDimensional I M
 
 end ModelWithCorners
+
+/-- The boundary of a Lindelöf charted space modelled with corners on a finite-dimensional
+space is Lindelöf, as a closed subspace. -/
+instance ModelWithCorners.lindelofSpace_boundary [FiniteDimensional 𝕜 E] [LindelofSpace M] :
+    LindelofSpace (I.boundary M) :=
+  (I.isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal.LindelofSpace
 
 end ChartIndependence
 
@@ -251,3 +272,34 @@ theorem coe_fst_apply_zero_eq_zero_of_notMem_interior
   exact (φ.symm p).property
 
 end OpenPartialHomeomorph
+
+namespace Homeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [TopologicalSpace H] {M N : Type*}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H N] (e : M ≃ₜ N)
+  (I : ModelWithCorners 𝕜 E H)
+
+/-- **Topological invariance of the interior** for a homeomorphism between charted spaces modelled
+with corners on the same finite-dimensional space. -/
+@[simp]
+theorem isInteriorPoint_iff (x : M) : I.IsInteriorPoint (e x) ↔ I.IsInteriorPoint x :=
+  (e.toOpenPartialHomeomorph.isInteriorPoint_iff I I rfl (mem_univ x)).symm
+
+/-- A homeomorphism pulls the interior back into the interior. -/
+theorem preimage_range_interior_subset :
+    e ⁻¹' range (Subtype.val : I.interior N → N) ⊆ range (Subtype.val : I.interior M → M) := by
+  simp only [Subtype.range_coe]
+  exact fun x hx ↦ (e.isInteriorPoint_iff I x).mp hx
+
+/-- The restriction of a homeomorphism between charted spaces modelled with corners on the same
+finite-dimensional space to their interiors. -/
+def restrictInterior : I.interior M ≃ₜ I.interior N :=
+  e.subtype fun x ↦ (e.isInteriorPoint_iff I x).symm
+
+/-- The restriction to the interiors has the same values as the homeomorphism. -/
+@[simp]
+theorem coe_restrictInterior_apply (x : I.interior M) : (e.restrictInterior I x : N) = e x :=
+  (rfl)
+
+end Homeomorph

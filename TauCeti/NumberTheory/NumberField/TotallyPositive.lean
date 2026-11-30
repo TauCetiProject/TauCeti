@@ -40,6 +40,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   including that nonzero squares are totally positive.
 * `NumberField.isTotallyPositive_ratCast`: a positive rational number is totally positive, with
   `NumberField.isTotallyPositive_intCast` its integer special case.
+* `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
+  positive exactly when it is negative at some real place.
 * `NumberField.totallyPositiveUnits`: the subgroup of totally positive units of `Kˣ` (the
   kernel of the unit signature map), with `sq_mem_totallyPositiveUnits`. For a totally complex field
   it is everything (`totallyPositiveUnits_eq_top`), since total positivity is then vacuous
@@ -53,7 +55,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
   strictly positive.
 * `NumberField.finiteIndex_totallyPositiveUnits`: `totallyPositiveUnits` has finite index
-  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`).
+  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
+  so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
+  (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
 -/
 
 public section
@@ -121,6 +125,15 @@ theorem isTotallyPositive_intCast {n : ℤ} (hn : 0 < n) :
     IsTotallyPositive ((n : ℤ) : K) := by
   rw [← Rat.cast_intCast (α := K) n]
   exact isTotallyPositive_ratCast (by exact_mod_cast hn)
+
+/-- A nonzero element fails to be totally positive exactly when it is negative at some real
+place. The hypothesis `x ≠ 0` is needed: `0` is not totally positive, yet no real embedding
+sends it to a negative number. -/
+theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
+    ¬IsTotallyPositive x ↔
+      ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw x < 0 := by
+  simp only [isTotallyPositive_iff, not_forall, not_lt]
+  exact exists_congr fun w ↦ exists_congr fun hw ↦ ((map_ne_zero _).mpr hx).le_iff_lt
 
 /-- The subgroup of **totally positive units** of `Kˣ`: the intersection, over the real infinite
 places `w`, of the preimages of the positive units of `ℝ` under the real embedding `w`. It is the
@@ -324,5 +337,12 @@ infinite places, of the finite-index preimages of the positive units of `ℝ` (v
 instance finiteIndex_totallyPositiveUnits : (totallyPositiveUnits (K := K)).FiniteIndex := by
   rw [totallyPositiveUnits, iInf_subtype']
   exact Subgroup.finiteIndex_iInf fun _ => inferInstance
+
+/-- `totallyPositiveIntegerUnits` has **finite index** in `(𝓞 K)ˣ`: it is the preimage of the
+finite-index subgroup `totallyPositiveUnits` of `Kˣ`. -/
+instance finiteIndex_totallyPositiveIntegerUnits :
+    (totallyPositiveIntegerUnits (K := K)).FiniteIndex := by
+  rw [totallyPositiveIntegerUnits]
+  infer_instance
 
 end NumberField

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import Mathlib.RingTheory.Flat.CategoryTheory
@@ -17,6 +19,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.Algebra.Homology.Semisimple
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Künneth map on the homology of a tensor product of complexes
@@ -70,9 +73,10 @@ argument, tensoring the cycle sequence of `K` on the right with `L` and using
 differentials and flat terms, for indices which in addition commute
 (`HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat_right`).
 
-When the Künneth map is an isomorphism and the homology modules are free of finite rank, the ranks
-of the homology of `K ⊗ L` follow from the ranks of the degree `n` part of a tensor product of
-graded modules (`CategoryTheory.GradedObject.Monoidal.finrank_tensorObj`):
+When the Künneth map is an isomorphism and the homology modules are free, the ranks of the homology
+of `K ⊗ L` follow from the ranks of the degree `n` part of a tensor product of graded modules
+(`CategoryTheory.GradedObject.Monoidal.rank_tensorObj`, and
+`CategoryTheory.GradedObject.Monoidal.finrank_tensorObj` for finite ranks):
 `rank Hₙ(K ⊗ L) = ∑_{p + q = n} rank Hₚ(K) · rank H_q(L)`.
 
 ## Main definitions and results
@@ -94,8 +98,10 @@ graded modules (`CategoryTheory.GradedObject.Monoidal.finrank_tensorObj`):
 * `HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat` and
   `HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat_right`: the Künneth theorem when
   the first, respectively the second, complex of modules has zero differentials and flat terms.
-* `CategoryTheory.GradedObject.Monoidal.finrank_tensorObj`: the rank of the degree `n` part of
-  the tensor product of graded modules that are free of finite rank in each degree.
+* `CategoryTheory.GradedObject.Monoidal.rank_tensorObj`: the rank of the degree `n` part of the
+  tensor product of graded modules that are free in each degree.
+* `CategoryTheory.GradedObject.Monoidal.finrank_tensorObj`: the same for `Module.finrank`, when the
+  graded modules are moreover of finite rank in each degree.
 
 ## References
 
@@ -348,6 +354,26 @@ lemma homologyKunneth_comp_eqToHom (e : L' = L) (n : I) :
   simp
 
 end EqToHom
+
+section EqToHomLeft
+
+universe u
+
+variable {R : Type u} [CommRing R] {I : Type*} [Small.{u} I] [AddMonoid I] {c : ComplexShape I}
+  [c.TensorSigns] [DecidableEq I] {K K' : HomologicalComplex (ModuleCat.{u} R) c}
+  (L : HomologicalComplex (ModuleCat.{u} R) c)
+
+/-- The Künneth map is compatible with replacing the first complex by an equal one. -/
+@[reassoc]
+lemma homologyKunneth_comp_eqToHom_left (e : K' = K) (n : I) :
+    homologyKunneth K' L n ≫ eqToHom (congrArg (fun M ↦ (tensorObj M L).homology n) e) =
+      GradedObject.Monoidal.tensorHom (fun p ↦ eqToHom (congrArg (fun M ↦ M.homology p) e))
+        (𝟙 (fun q ↦ L.homology q)) n ≫ homologyKunneth K L n := by
+  subst e
+  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+  simp
+
+end EqToHomLeft
 
 section FlatZeroDifferential
 
@@ -747,17 +773,16 @@ universe u v
 
 variable {k : Type u} [CommRing k] {I : Type v} [AddMonoid I] [Finset.HasAntidiagonal I]
   (A B : GradedObject I (ModuleCat.{u} k)) [HasTensor A B]
-  [∀ p, Module.Free k (A p)] [∀ p, Module.Finite k (A p)]
-  [∀ q, Module.Free k (B q)] [∀ q, Module.Finite k (B q)]
+  [∀ p, Module.Free k (A p)] [∀ q, Module.Free k (B q)]
 
 /-- **The rank of a tensor product of graded modules.** Over a nontrivial commutative ring, if `A`
-and `B` are free of finite rank in each degree, then the degree `n` part
-`⨁_{p + q = n} Aₚ ⊗ B_q` of their tensor product has rank `∑_{p + q = n} rank Aₚ · rank B_q`.
+and `B` are free in each degree, then the degree `n` part `⨁_{p + q = n} Aₚ ⊗ B_q` of their tensor
+product has rank `∑_{p + q = n} rank Aₚ · rank B_q`, with no finiteness assumption.
 Composed with a Künneth isomorphism, this computes the ranks of the homology of a tensor product
 of complexes. -/
-theorem finrank_tensorObj [Nontrivial k] (n : I) :
-    Module.finrank k (tensorObj A B n : ModuleCat.{u} k) =
-      ∑ x ∈ Finset.antidiagonal n, Module.finrank k (A x.1) * Module.finrank k (B x.2) := by
+theorem rank_tensorObj [Nontrivial k] (n : I) :
+    Module.rank k (tensorObj A B n : ModuleCat.{u} k) =
+      ∑ x ∈ Finset.antidiagonal n, Module.rank k (A x.1) * Module.rank k (B x.2) := by
   classical
   let P := (fun x : I × I ↦ x.1 + x.2) ⁻¹' {n}
   let e : P ≃ Finset.antidiagonal n := Equiv.subtypeEquivRight fun x ↦ by simp [P]
@@ -770,8 +795,23 @@ theorem finrank_tensorObj [Nontrivial k] (n : I) :
       (DirectSum (Fin (Fintype.card P)) fun j ↦ TensorProduct k (A (ε j).val.1) (B (ε j).val.2)) :=
     (Sigma.reindex ε fun i : P ↦ A i.val.1 ⊗ B i.val.2).symm ≪≫
       ModuleCat.coprodIsoDirectSum fun j ↦ A (ε j).val.1 ⊗ B (ε j).val.2
-  rw [iso.toLinearEquiv.finrank_eq, Module.finrank_directSum,
+  rw [iso.toLinearEquiv.rank_eq, rank_directSum, Cardinal.sum_eq_finsetSum,
     ← Finset.sum_coe_sort (Finset.antidiagonal n)]
-  exact Fintype.sum_equiv (ε.trans e) _ _ fun x ↦ Module.finrank_tensorProduct
+  exact Fintype.sum_equiv (ε.trans e) _ _ fun x ↦ rank_tensorProduct'
+
+variable [∀ p, Module.Finite k (A p)] [∀ q, Module.Finite k (B q)]
+
+/-- **The finrank of a tensor product of graded modules.** Over a nontrivial commutative ring, if
+`A` and `B` are free of finite rank in each degree, then the degree `n` part
+`⨁_{p + q = n} Aₚ ⊗ B_q` of their tensor product has rank `∑_{p + q = n} rank Aₚ · rank B_q`.
+Composed with a Künneth isomorphism, this computes the ranks of the homology of a tensor product
+of complexes. -/
+theorem finrank_tensorObj [Nontrivial k] (n : I) :
+    Module.finrank k (tensorObj A B n : ModuleCat.{u} k) =
+      ∑ x ∈ Finset.antidiagonal n, Module.finrank k (A x.1) * Module.finrank k (B x.2) := by
+  -- Take `Cardinal.toNat` of `rank_tensorObj`, whose summands are all finite.
+  rw [Module.finrank, rank_tensorObj]
+  simp_rw [← Module.finrank_eq_rank]
+  norm_cast
 
 end CategoryTheory.GradedObject.Monoidal
