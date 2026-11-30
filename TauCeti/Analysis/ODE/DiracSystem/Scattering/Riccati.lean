@@ -27,10 +27,12 @@ Riccati equation. Absolute continuity gives the time law for locally integrable 
 
 In the closed upper half-plane the real part of the Riccati primitive is nonnegative. For
 `Im z > 0`, the forward exponential envelope bounds the Riccati variable in `L²` by the potential.
-This bounds that real part, and hence the logarithm of the finite transmission coefficient, by the
-squared `L²` norm of the potential divided by `Im z`. For a potential square-integrable on the
-positive half-line, it also makes the potential times the Riccati variable absolutely integrable
-there, with a common integrable majorant above each positive imaginary height.
+This bounds the norm of the finite Riccati primitive, hence its real part and the logarithm of the
+finite transmission coefficient, by the squared `L²` norm of the potential divided by `Im z`. For a
+potential square-integrable on the positive half-line, it also makes the potential times the
+Riccati variable absolutely integrable there, with a common integrable majorant above each positive
+imaginary height. The full and tail Riccati primitives are then bounded by the product of the
+corresponding `L²` norm of the potential and its half-line `L²` norm, divided by `Im z`.
 
 ## References
 

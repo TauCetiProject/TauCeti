@@ -23,8 +23,8 @@ part determines the total mass in the Poisson representation of the logarithmic 
 
 * A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
   199 (2024), 741–793, §5.
-* S. A. Denisov, *Continuous analogs of polynomials orthogonal on the unit circle.
-  Krein systems*, Int. Math. Res. Surv. 2006, Art. ID 54517, eq. (199) and §13.
+* S. A. Denisov, *Continuous analogs of polynomials orthogonal on the unit circle and Krein
+  systems*, Int. Math. Res. Surv. IMRS (2006), Art. ID 54517, eq. (199) and §13.
 -/
 
 public noncomputable section

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # High-frequency asymptotics of the Dirac transmission coefficient
@@ -297,18 +296,20 @@ theorem tendsto_ofReal_mul_intervalIntegral_mul_diracScatteringRiccati_mul_I
       ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s (y * I))
       atTop (𝓝 (Complex.ofReal ((1 / 2) * ∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2))) := by
   let P (y : ℝ) := ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s (y * I)
-  have hP : ∀ᶠ y in atTop, ‖P y‖ ≤ lpNorm q 2 (volume.restrict (Icc 0 t)) ^ 2 / y := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
+  let m := lpNorm q 2 (volume.restrict (Icc 0 t))
+  have hzero : Tendsto (fun y : ℝ ↦ m ^ 2 / y) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  have hlog := Complex.tendsto_mul_log_one_add_of_tendsto
+    (tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I hq ht)
+  simp only [add_sub_cancel] at hlog
+  apply hlog.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ), hzero.eventually_lt_const Real.pi_pos]
+    with y hy hsmall
+  have hP : ‖P y‖ ≤ m ^ 2 / y := by
     simpa only [P, Complex.mul_I_im, ofReal_re] using
       norm_intervalIntegral_mul_diracScatteringRiccati_le (z := y * I) hq ht (by simpa using hy)
-  have hfinite := tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I hq ht
-  have h := hfinite.sub (Complex.tendsto_ofReal_mul_exp_sub_one_sub_self_of_norm_le_div hP)
-  rw [sub_zero] at h
-  apply h.congr'
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
-  have hi := hq.integrable (by norm_num)
-  rw [diracScatteringA_eq_exp_integral_mul_riccati (z := y * I) hi ht (by simpa using hy.le)]
-  dsimp only [P]
-  ring
+  have him : |(P y).im| < Real.pi := (abs_im_le_norm _).trans_lt (hP.trans_lt hsmall)
+  rw [diracScatteringA_eq_exp_integral_mul_riccati (z := y * I) (hq.integrable (by norm_num)) ht
+    (by simpa using hy.le), Complex.log_exp (abs_lt.mp him).1 (abs_lt.mp him).2.le]
 
 end TauCeti
