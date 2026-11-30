@@ -14,7 +14,7 @@ import TauCeti.Probability.Distributions.StudentT.WeightedIntegral
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
-import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -466,7 +466,6 @@ theorem integrable_exp_mul_studentTMeasure_iff (hX : HasLaw X (studentTMeasure �
 variable is the singleton zero. -/
 theorem integrableExpSet_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) :
     integrableExpSet X P = {0} := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
-    TauCeti.Probability.integrableExpSet_id_studentTMeasure hν]
+  exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_studentTMeasure hν)
 
 end ProbabilityTheory.HasLaw
