@@ -49,6 +49,10 @@ complete list of linear characters.
   Mathlib's `MonoidHom.domRestrict_surjective` applied to the range of the homomorphism.
 * `MonoidHom.dual_ker_eq_zpowers`: the characters of a finite commutative group trivial on
   `ker ψ` are exactly the powers of `ψ`.
+* `MonoidHom.orderOf_comp_subtype_eq_relIndex`: the order of the restriction of `ψ` to a
+  subgroup `H` is `ψ.ker.relIndex H`.
+* `MonoidHom.zpowersEquivCosetCharacters`: when restriction to `H` preserves the order of `ψ`,
+  the powers of `ψ` are isomorphic to the characters of `H ⧸ ψ.ker.subgroupOf H`.
 
 ## References
 
@@ -162,17 +166,19 @@ theorem orderOf_comp_subtype_eq_relIndex [CommGroup A] [Finite A]
     _ = ψ.ker.relIndex H := by
       rw [← comap_ker, Subgroup.relIndex, Subgroup.subgroupOf]
 
-/-- If restriction to `A` preserves the order of `ψ`, its powers give all characters of
-`A / ker(ψ|_A)` without repetition. -/
+/-- If restriction to `H` preserves the order of `ψ`, its powers give all characters of
+`H / ker(ψ|_H)` without repetition. -/
 noncomputable def zpowersEquivCosetCharacters [CommGroup A] [Finite A] (ψ : A →* Rˣ)
     (H : Subgroup A) [HasEnoughRootsOfUnity R (Monoid.exponent H)]
     (horder : orderOf (ψ.comp H.subtype) = orderOf ψ) :
     Subgroup.zpowers ψ ≃* ((H ⧸ ψ.ker.subgroupOf H) →* Rˣ) := by
   let r := domRestrictHom H Rˣ
-  have hr : r ψ = ψ.comp H.subtype := rfl
+  have hr : r ψ = ψ.comp H.subtype := by ext; simp [r]
   have heq : (Subgroup.zpowers ψ).map r = (domRestrictHom (ψ.ker.subgroupOf H) Rˣ).ker := by
     rw [r.map_zpowers, hr, ← dual_ker_eq_zpowers, ← comap_ker, Subgroup.comap_subtype]
-    rfl
+    ext φ
+    rw [CommGroup.mem_subgroupOrderIsoSubgroupMonoidHom_iff, mem_ker, domRestrictHom_apply,
+      domRestrict_eq_one_iff]
   have hψfin : IsOfFinOrder ψ := isOfFinOrder_iff_pow_eq_one.mpr
     ⟨Nat.card A, Nat.card_pos, MonoidHom.ext fun a ↦ by
       simp only [pow_apply, one_apply, ← map_pow, pow_card_eq_one', map_one]⟩
@@ -190,6 +196,7 @@ noncomputable def zpowersEquivCosetCharacters [CommGroup A] [Finite A] (ψ : A �
     ψ.zpowersEquivCosetCharacters H horder χ (t : H ⧸ ψ.ker.subgroupOf H) = χ.val t := by
   rw [zpowersEquivCosetCharacters, MulEquiv.trans_apply, MulEquiv.trans_apply,
     domRestrictHomKerEquiv_apply_coe]
-  rfl
+  simp only [MulEquiv.subgroupCongr_apply, MulEquiv.ofBijective_apply, subgroupMap_apply_coe,
+    domRestrictHom_apply, domRestrict_apply]
 
 end MonoidHom

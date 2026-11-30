@@ -149,6 +149,30 @@ theorem cyclicFamilyEquiv_intCast (ψ : PrimitiveDirichletCharacter) (l : ℤ) :
   apply Subtype.ext
   simp only [coe_cyclicFamilyEquiv_apply, ← zpow_natCast, ZMod.val_intCast, zpow_mod_orderOf]
 
+/-- The powers of `ψ` correspond to the primitive cyclic family of the pullback of `ψ` along a
+surjection from `(ZMod N)ˣ`, by sending a power to its primitive pullback. -/
+noncomputable def zpowersEquivCyclicFamily {N : ℕ} [NeZero N] {G : Type*} [CommGroup G]
+    (f : (ZMod N)ˣ →* G) (hf : Function.Surjective f) (ψ : G →* ℂˣ) :
+    Subgroup.zpowers ψ ≃
+      ↥(of (MulChar.equivToUnitHom.symm (ψ.comp f))).cyclicFamily :=
+  let P (χ : G →* ℂˣ) := of (MulChar.equivToUnitHom.symm (χ.comp f))
+  Equiv.ofBijective (fun χ ↦ ⟨P χ.val,
+    (of_ofUnitHom_comp_mem_cyclicFamily_iff f hf ψ χ.val).2 χ.prop⟩)
+    ⟨fun χ η h ↦ Subtype.ext (MulChar.ofUnitHom_comp_injective hf
+      (of_injective (congrArg Subtype.val h))),
+      fun ⟨κ, hκ⟩ ↦ by
+        obtain ⟨m, hm⟩ := mem_cyclicFamily_iff_exists_zpow.mp hκ
+        refine ⟨⟨ψ ^ m, Subgroup.zpow_mem_zpowers ψ m⟩, Subtype.ext ?_⟩
+        have hp : (ψ ^ m).comp f = (ψ.comp f) ^ m := MonoidHom.ext fun x ↦ by simp
+        rw [← of_zpow] at hm
+        simpa only [P, hp, ← MulChar.ofUnitHom_eq, MulChar.ofUnitHom_zpow] using hm⟩
+
+/-- A power of `ψ` is sent to its primitive pullback. -/
+@[simp] theorem coe_zpowersEquivCyclicFamily_apply {N : ℕ} [NeZero N] {G : Type*} [CommGroup G]
+    (f : (ZMod N)ˣ →* G) (hf : Function.Surjective f) (ψ : G →* ℂˣ) (χ : Subgroup.zpowers ψ) :
+    (zpowersEquivCyclicFamily f hf ψ χ : PrimitiveDirichletCharacter) =
+      of (MulChar.equivToUnitHom.symm (χ.val.comp f)) := (rfl)
+
 /-- The cyclic family has as many members as the order of its generating character. -/
 @[simp]
 theorem card_cyclicFamily (ψ : PrimitiveDirichletCharacter) :
