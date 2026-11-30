@@ -19,6 +19,8 @@ When `c = r ^ 2`, induction gives `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * 
 
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
+* `TauCeti.pow_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
+  `x ^ n * u = c ^ n • (u * x ^ n)`.
 * `TauCeti.mul_pow_of_mul_eq_sq_smul_mul`: `x * u = r ^ 2 • (u * x)` implies
   `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`.
 -/
@@ -34,6 +36,12 @@ theorem mul_pow_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x))
     x * u ^ n = c ^ n • (u ^ n * x) := by
   have hxu : SemiconjBy x u (c • u) := by rw [SemiconjBy, smul_mul_assoc, h]
   simpa only [smul_pow, smul_mul_assoc] using (hxu.pow_right n).eq
+
+/-- If `x * u = c • (u * x)` in an `R`-algebra, then `x ^ n * u = c ^ n • (u * x ^ n)`. -/
+theorem pow_mul_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x)) (n : ℕ) :
+    x ^ n * u = c ^ n • (u * x ^ n) := by
+  have hux : SemiconjBy u (c • x) x := by rw [SemiconjBy, mul_smul_comm, h]
+  rw [← (hux.pow_right n).eq, smul_pow, mul_smul_comm]
 
 /-- If `x * u = r ^ 2 • (u * x)` in an `R`-algebra, then
 `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`. -/

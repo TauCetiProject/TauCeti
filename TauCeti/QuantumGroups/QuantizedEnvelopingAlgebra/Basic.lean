@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The Drinfeld–Jimbo quantized enveloping algebra of a Cartan datum
@@ -484,45 +485,29 @@ theorem f_mul_simpleKInv (i j : ι) : f D q j * simpleKInv D q i =
 algebra parameter `q`. See also `k_mul_quantumDividedPower_e` for divided powers at an arbitrary
 parameter `q'`. -/
 theorem k_mul_e_pow (y : Y) (i : ι) (n : ℕ) :
-    k D q y * e D q i ^ n = (q ^ D.pairing (D.root i) y) ^ n • (e D q i ^ n * k D q y) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', ← mul_assoc, k_mul_e, smul_mul_assoc, mul_assoc, ih, mul_smul_comm, smul_smul,
-      mul_comm (q ^ _), ← pow_succ, ← mul_assoc, ← pow_succ']
+    k D q y * e D q i ^ n = (q ^ D.pairing (D.root i) y) ^ n • (e D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_e D q y i) n
 
 /-- Toral straightening for raising powers: `Eᵢ^n K_y = (q^(-⟨αᵢ, y⟩))^n • (K_y Eᵢ^n)`, using the
 algebra parameter `q`. See also `quantumDividedPower_e_mul_k` for divided powers at an arbitrary
 parameter `q'`. -/
 theorem e_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
-    e D q i ^ n * k D q y = (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * e D q i ^ n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_assoc, ih, mul_smul_comm, ← mul_assoc, e_mul_k, smul_mul_assoc,
-      smul_smul, ← pow_succ, mul_assoc, ← pow_succ']
+    e D q i ^ n * k D q y = (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * e D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (e_mul_k D q y i) n
 
 /-- Toral straightening for lowering powers: `K_y Fᵢ^n = (q^(-⟨αᵢ, y⟩))^n • (Fᵢ^n K_y)`, using
 the algebra parameter `q`. See also `k_mul_quantumDividedPower_f` for divided powers at an
 arbitrary parameter `q'`. -/
 theorem k_mul_f_pow (y : Y) (i : ι) (n : ℕ) :
-    k D q y * f D q i ^ n = (q ^ (-D.pairing (D.root i) y)) ^ n • (f D q i ^ n * k D q y) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', ← mul_assoc, k_mul_f, smul_mul_assoc, mul_assoc, ih, mul_smul_comm, smul_smul,
-      mul_comm (q ^ _), ← pow_succ, ← mul_assoc, ← pow_succ']
+    k D q y * f D q i ^ n = (q ^ (-D.pairing (D.root i) y)) ^ n • (f D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_f D q y i) n
 
 /-- Toral straightening for lowering powers: `Fᵢ^n K_y = (q^⟨αᵢ, y⟩)^n • (K_y Fᵢ^n)`, using the
 algebra parameter `q`. See also `quantumDividedPower_f_mul_k` for divided powers at an arbitrary
 parameter `q'`. -/
 theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
-    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_assoc, ih, mul_smul_comm, ← mul_assoc, f_mul_k, smul_mul_assoc,
-      smul_smul, ← pow_succ, mul_assoc, ← pow_succ']
+    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
 
 /-- Toral straightening for raising divided powers, the divided-power analogue of `k_mul_e_pow`:
 the divided-power parameter `q'` is arbitrary and independent of the algebra parameter `q`
@@ -577,10 +562,6 @@ theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
 
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
-
-/-- Off-diagonal commutation `Eᵢ Fⱼ = Fⱼ Eᵢ` for `i ≠ j`. -/
-theorem e_mul_f_of_ne {i j : ι} (hij : i ≠ j) : e D q i * f D q j = f D q j * e D q i :=
-  (commute_e_f D q hij).eq
 
 /-- Combined `Eᵢ`--`Fⱼ` commutator formula under `DecidableEq ι`. -/
 theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
@@ -822,20 +803,21 @@ noncomputable def rescale :
   map_mul' c₁ c₂ := AlgEquiv.coe_toAlgHom_injective (by
     ext <;> simp [rescaleTuple, smul_smul, mul_comm])
 
+private theorem rescale_apply (c : ι → Kˣ) (x : QuantizedEnvelopingAlgebra D q) :
+    rescale D q c x = lift (rescaleTuple D q c) x := rfl
+
 @[simp] theorem rescale_e (c : ι → Kˣ) (i : ι) :
     rescale D q c (e D q i) = (c i : K) • e D q i := by
-  rw [rescale, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.ofAlgHom_apply]
-  exact lift_e (rescaleTuple D q c) i
+  rw [rescale_apply]; exact lift_e (rescaleTuple D q c) i
 @[simp] theorem rescale_f (c : ι → Kˣ) (i : ι) :
     rescale D q c (f D q i) = (c i : K)⁻¹ • f D q i := by
-  rw [rescale, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.ofAlgHom_apply]
-  exact lift_f (rescaleTuple D q c) i
+  rw [rescale_apply]; exact lift_f (rescaleTuple D q c) i
 @[simp] theorem rescale_k (c : ι → Kˣ) (y : Y) :
     rescale D q c (k D q y) = k D q y := by
-  rw [rescale, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.ofAlgHom_apply]
-  exact lift_k (rescaleTuple D q c) y
+  rw [rescale_apply]; exact lift_k (rescaleTuple D q c) y
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
-    (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by ext; rfl
+    (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, Pi.inv_def]
 
 private noncomputable def chevalleyTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where

@@ -267,6 +267,10 @@ noncomputable def antipodeSqEquiv :
 @[simp] theorem antipodeSqEquiv_k (y : Y) : antipodeSqEquiv D q (k D q y) = k D q y := by
   simp [antipodeSqEquiv]
 
+/-- At `q = 0`, `antipodeSqEquiv D 0` is the identity automorphism. -/
+theorem antipodeSqEquiv_zero : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
+  apply AlgEquiv.coe_toAlgHom_injective; apply hom_ext <;> intro a <;> simp
+
 private theorem opComm_antipodeOp_comp_antipodeOp :
     (AlgHom.opComm (antipodeOp D q)).comp (antipodeOp D q) = (antipodeSqEquiv D q).toAlgHom := by
   apply hom_ext <;> intro x <;>
@@ -361,19 +365,16 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_of_pairing_root {y : Y}
     antipodeLinearEquiv D q (antipodeLinearEquiv D q x) = k D q (-y) * x * k D q y := by
   rw [antipodeLinearEquiv_antipodeLinearEquiv]
   rcases eq_or_ne q 0 with rfl | hq
-  · have hid : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
-      apply AlgEquiv.coe_toAlgHom_injective; apply hom_ext <;> intro a <;> simp
-    rw [hid]
-    have hcomm : Commute x (k D (0 : K) (-y)) :=
+  · have hcomm : Commute x (k D (0 : K) (-y)) :=
       commute_of_commute_generators D 0 (by simp) (by simp) (fun z => commute_k_k D 0 z (-y)) x
-    simpa only [AlgEquiv.coe_refl, id_eq] using
-      (by rw [← hcomm.eq, mul_assoc, k_neg_mul_k, mul_one] :
-        x = k D (0 : K) (-y) * x * k D (0 : K) y)
+    calc antipodeSqEquiv D (0 : K) x
+        = x := by rw [antipodeSqEquiv_zero, AlgEquiv.coe_refl, id_eq]
+      _ = x * (k D (0 : K) (-y) * k D (0 : K) y) := by rw [k_neg_mul_k, mul_one]
+      _ = k D (0 : K) (-y) * x * k D (0 : K) y := by rw [← mul_assoc, hcomm.eq]
   · have hc : antipodeSqUnit D q = fun i => Units.mk0 q hq ^ D.pairing (D.root i) (-y) := by
       ext i
-      simp only [antipodeSqUnit, hq, ↓reduceDIte, map_neg, hρ i, Units.val_pow_eq_pow_val,
-        Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val, Units.val_mk0]
-      rw [zpow_neg, mul_comm (2 : ℤ), zpow_mul, zpow_natCast, zpow_two, ← sq, inv_pow]
+      simp [antipodeSqUnit, hq, hρ i, zpow_neg, zpow_mul]
+      ring
     rw [antipodeSqEquiv, hc, ← toAlgEquiv_conjAct_kUnitsHom hq (-y)]
     simp [ConjAct.units_smul_def, mul_assoc]
 
