@@ -21,8 +21,10 @@ of conductor dividing `8 * m`, or by one of its three Legendre twists. Thus zero
 conditions imposed on twists of the fixed finite family at `8 * m` can control real
 characters even when the dyadic layer grows.
 
-This is the character decomposition used in Levent Alpöge's `UpperTheory.Top.RealBox`
-(`Development/AutomorphicArithmetic/CharacterBoxes/PairGood.lean`).
+This is the character decomposition used in `UpperTheory.Top.RealBox`
+(`src/Development/AutomorphicArithmetic/CharacterBoxes/PairGood.lean`) in Levent Alpöge's
+formalization of the Riemann hypothesis for Dirichlet L-functions,
+https://github.com/leanprover-community/riemann-hypothesis (rev. `40e56ba`).
 -/
 
 public section
