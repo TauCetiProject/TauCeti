@@ -44,6 +44,8 @@ the Cartan decomposition of `H`. The same elements also form the subgroup
   for a homomorphism `φ` each of whose values commutes with the adjoint of every value.
 * `Units.mem_unitary_iff_star_eq_inv`: a unit `u` is unitary if and only if `star u = u⁻¹`
   in `R`.
+* `TauCeti.starInv`: the involutive automorphism `g ↦ (star g)⁻¹` of a star group, whose fixed
+  points are the unitary subgroup (`TauCeti.mem_unitarySubgroup_iff_starInv_eq`).
 * `Subgroup.unitaryInfEquiv`: the unitary elements of a subgroup `H` of `Mˣ` are the unitary
   elements of `M` whose unit lies in `H`.
 * `Subgroup.unitaryPart`: the unitary part of a subgroup of units, with `Subgroup.mem_unitaryPart`
@@ -161,6 +163,47 @@ theorem coe_unitarySubgroupUnitsEquiv_symm_apply {M : Type*} [Monoid M] [StarMul
   apply Units.ext
   exact (val_unitarySubgroupUnitsEquiv_symm_apply_coe u).trans
     (Unitary.val_toUnits_apply u).symm
+
+section StarInv
+
+variable (G : Type*) [Group G] [StarMul G]
+
+/-- The involutive automorphism `g ↦ (star g)⁻¹` of a star group, such as the Cartan involution
+`g ↦ (gᴴ)⁻¹` of `GL n 𝕜`. -/
+def starInv : G ≃* G where
+  toFun g := (star g)⁻¹
+  invFun g := (star g)⁻¹
+  left_inv g := by simp only [star_inv, star_star, inv_inv]
+  right_inv g := by simp only [star_inv, star_star, inv_inv]
+  map_mul' g h := by rw [star_mul, mul_inv_rev]
+
+variable {G}
+
+/-- `TauCeti.starInv` sends `g` to `(star g)⁻¹`. -/
+@[simp]
+theorem starInv_apply (g : G) : starInv G g = (star g)⁻¹ :=
+  (rfl)
+
+/-- `TauCeti.starInv` is its own inverse. -/
+@[simp]
+theorem starInv_symm : (starInv G).symm = starInv G :=
+  (rfl)
+
+/-- `TauCeti.starInv` is involutive. -/
+theorem starInv_starInv (g : G) : starInv G (starInv G g) = g :=
+  (starInv G).symm_apply_apply g
+
+/-- The fixed points of `g ↦ (star g)⁻¹` are the unitary elements. -/
+theorem mem_unitarySubgroup_iff_starInv_eq (g : G) :
+    g ∈ unitarySubgroup G ↔ starInv G g = g := by
+  rw [starInv_apply, mem_unitarySubgroup_iff, Unitary.mem_iff, inv_eq_iff_eq_inv]
+  constructor
+  · rintro ⟨h, -⟩
+    exact eq_inv_of_mul_eq_one_left h
+  · intro h
+    exact ⟨by rw [h, inv_mul_cancel], by rw [h, mul_inv_cancel]⟩
+
+end StarInv
 
 end TauCeti
 
