@@ -156,8 +156,9 @@ theorem toLinearEquiv_isometryEquivBaseChangeDet {L : Type*} [Field L] [Algebra 
     HermitianMetric.toLinearEquiv_isometryEquivBaseChangeExteriorPower,
     HermitianMetric.toLinearEquiv_isometryEquivExteriorPowerOfEq]
 
-/-- The determinant comparison sends a wedge to the wedge of its images under base change,
-with the factors indexed by the unchanged rank. -/
+/-- The determinant comparison sends a scalar tensored with a decomposable vector to that scalar
+times the wedge of the base-changed factors. The factors are reindexed by `Fin.cast` along
+`rank_baseChange` to the rank of the base-changed bundle. -/
 @[simp]
 theorem isometryEquivBaseChangeDet_tmul_ιMulti {L : Type*} [Field L] [Algebra K L]
     (Ē : HermitianBundle.{u, v} K) (a : 𝓞 L) (x : Fin Ē.rank → Ē) :
