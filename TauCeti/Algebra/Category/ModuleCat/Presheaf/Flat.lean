@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Free
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
 public import Mathlib.RingTheory.Flat.CategoryTheory
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.FreeYoneda
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 
 /-!
@@ -15,16 +15,15 @@ import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 
 Let `R` be a presheaf of commutative rings. The tensor product of presheaves of `R`-modules is
 computed sectionwise, so tensoring with a presheaf of modules `P` whose modules of sections
-`P(X)` are all flat over `R(X)` preserves monomorphisms. Free presheaves of modules, over any
-presheaf of rings, are sectionwise free, hence sectionwise flat when the rings are commutative.
-Sheafifying such presheaves gives flat sheaves of modules, in
+`P(X)` are all flat over `R(X)` preserves monomorphisms. Free presheaves of modules are
+sectionwise free, by `PresheafOfModules.free_freeObj_obj`, hence sectionwise flat. Sheafifying
+such presheaves gives flat sheaves of modules, in
 `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat`.
 
 ## Main declarations
 
 * `PresheafOfModulesOfCommRing.preservesMonomorphisms_tensorLeft_of_flat`: tensoring with a
   sectionwise flat presheaf of modules preserves monomorphisms;
-* `PresheafOfModules.free_freeObj_obj`: free presheaves of modules are sectionwise free;
 * `PresheafOfModulesOfCommRing.flat_freeObj_obj`: free presheaves of modules over a presheaf of
   commutative rings are sectionwise flat.
 -/
@@ -34,19 +33,6 @@ public section
 open CategoryTheory MonoidalCategory
 
 universe u
-
-namespace PresheafOfModules
-
-variable {C : Type*} [Category* C] {R : Cᵒᵖ ⥤ RingCat.{u}}
-
-/-- The modules of sections of a free presheaf of modules are free. -/
-instance free_freeObj_obj (F : Cᵒᵖ ⥤ Type u) (X : Cᵒᵖ) :
-    Module.Free (R.obj X) ((freeObj (R := R) F).obj X) :=
-  -- Mathlib implements the free module `(ModuleCat.free (R.obj X)).obj (F.obj X)` as
-  -- `F.obj X →₀ R.obj X`.
-  inferInstanceAs (Module.Free (R.obj X) (F.obj X →₀ R.obj X))
-
-end PresheafOfModules
 
 namespace PresheafOfModulesOfCommRing
 
