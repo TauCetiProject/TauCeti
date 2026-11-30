@@ -90,42 +90,9 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace LieSmoothSpace
 
-/-- **Chart derivatives of orbit maps are bounded by word seminorms.** For a basis `b` of the Lie
-algebra, a chart `ψ = extChartAt I x`, an order `m` and a compact set `K` in the chart target,
-there is `Q ≥ 0` with `‖D^m (g ↦ π g v) ∘ ψ⁻¹‖ ≤ Q * P_m(v)` on `K` for every smooth vector `v`.
-So the orbit map is continuous from the word-seminorm topology to the topology of compact
-convergence of all coordinate derivatives. -/
-theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless] [CompleteSpace V]
-    [Fintype ι] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) (x : G) (m : ℕ) {K : Set E}
-    (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
-    ∃ Q, 0 ≤ Q ∧ ∀ v : lieSmoothVectors I π, ∀ y ∈ K,
-      ‖iteratedFDerivWithin ℝ m ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm)
-        (extChartAt I x).target y‖ ≤ Q * wordSeminorm I π b m v := by
-  -- The left-invariant vector fields of `b` are those of its image basis of `GroupLieAlgebra`.
-  let b' := b.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint)
-  obtain ⟨C, hC⟩ := IsLocalFrameOn.exists_norm_iteratedFDerivWithin_extChartAt_symm_le (F := V)
-    (V := fun j ↦ mulInvariantVectorField (leftInvariantDerivationEquivGroupLieAlgebra
-      (I := I) (G := G) BoundarylessManifold.isInteriorPoint (b j)))
-    (isLocalFrameOn_mulInvariantVectorField b') isOpen_univ x m hK (by simpa using hKT)
-  obtain ⟨B, hB0, hB⟩ := exists_norm_apply_le_of_isCompact hπ
-    (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKT))
-  refine ⟨max C 0 * B, mul_nonneg (le_max_right _ _) hB0, fun v y hy ↦ ?_⟩
-  have hbound := hC (fun g ↦ π g (v : V))
-    ((isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 v.property)).contMDiffOn
-    (B * wordSeminorm I π b m v) (fun w hw z hz ↦ ?_) y hy
-  · calc _ ≤ C * (B * wordSeminorm I π b m v) := hbound
-      _ ≤ max C 0 * (B * wordSeminorm I π b m v) :=
-        mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg hB0 (apply_nonneg _ _))
-      _ = max C 0 * B * wordSeminorm I π b m v := by ring
-  · rw [frameDerivWord_orbit]
-    exact (hB _ ⟨z, hz, rfl⟩ _).trans
-      (mul_le_mul_of_nonneg_left (norm_wordAction_le_wordSeminorm b hw v) hB0)
-
 /-- For a sequence that is Cauchy for every word seminorm of a basis, the coordinate derivatives
 of the orbit maps are uniformly Cauchy on compact subsets of every chart target. -/
-private theorem uniformCauchySeqOn_iteratedFDerivWithin_orbit [I.Boundaryless] [CompleteSpace V]
+private theorem uniformCauchySeqOn_iteratedFDerivWithin_orbit [I.Boundaryless]
     [Fintype ι] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) (u : ℕ → LieSmoothSpace I π b)
     (hu : ∀ k, ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, seminormFamily I π b k (u m - u n) < ε)
@@ -133,27 +100,15 @@ private theorem uniformCauchySeqOn_iteratedFDerivWithin_orbit [I.Boundaryless] [
     UniformCauchySeqOn (fun n y ↦ iteratedFDerivWithin ℝ m
       ((fun g ↦ π g ((u n).toSmooth : V)) ∘ (extChartAt I x).symm)
       (extChartAt I x).target y) atTop K := by
-  obtain ⟨Q, hQ, hbd⟩ := exists_norm_iteratedFDerivWithin_orbit_le hπ b x m hK hKT
+  obtain ⟨Q, hQ, hbd⟩ := exists_dist_iteratedFDerivWithin_orbit_le hπ b.span_eq x m hK hKT
   rw [Metric.uniformCauchySeqOn_iff]
   intro ε hε
   obtain ⟨δ, hδ, hQδ⟩ := exists_pos_mul_lt hε Q
   obtain ⟨N, hN⟩ := hu m δ hδ
   refine ⟨N, fun n hn n' hn' y hy ↦ ?_⟩
-  have hfs (v : lieSmoothVectors I π) : ContDiffWithinAt ℝ m
-      ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm) (extChartAt I x).target y :=
-    ((((isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 v.property))
-      |>.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn
-      |>.contDiffWithinAt (hKT hy)).of_le (by simp)
-  have hd : ((fun g ↦ π g ((u n).toSmooth : V)) ∘ (extChartAt I x).symm) -
-      ((fun g ↦ π g ((u n').toSmooth : V)) ∘ (extChartAt I x).symm) =
-      (fun g ↦ π g ((u n - u n').toSmooth : V)) ∘ (extChartAt I x).symm := by
-    funext z
-    simp [toSmooth_sub]
   have hP := hN n hn n' hn'
-  rw [seminormFamily_apply] at hP
-  rw [dist_eq_norm, ← iteratedFDerivWithin_sub_apply (hfs _) (hfs _)
-    (isOpen_extChartAt_target x).uniqueDiffOn (hKT hy), hd]
-  calc _ ≤ Q * wordSeminorm I π b m (u n - u n').toSmooth := hbd _ y hy
+  rw [seminormFamily_apply, toSmooth_sub] at hP
+  calc _ ≤ Q * wordSeminorm I π b m ((u n).toSmooth - (u n').toSmooth) := hbd _ _ y hy
     _ ≤ Q * δ := mul_le_mul_of_nonneg_left hP.le hQ
     _ < ε := hQδ
 

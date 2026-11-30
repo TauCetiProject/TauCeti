@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Geometry.Lie.InvariantVectorField.Frame
+import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Seminorm
 
 /-!
@@ -26,6 +31,7 @@ public section
 
 noncomputable section
 
+open Set Topology
 open scoped ContDiff Manifold
 
 namespace ContRepresentation
@@ -42,6 +48,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ι : Type*}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-- **Frame derivatives of orbit maps.** The iterated derivatives of the orbit map
 `g ↦ π g v` of a smooth vector along the left-invariant vector fields of a family `X` of
@@ -62,5 +69,140 @@ theorem frameDerivWord_orbit [BoundarylessManifold I G]
     rw [frameDeriv_apply,
       ← ((mem_lieSmoothVectors I π).1 (wordAction I π X w v).property).apply_lieDerivative,
       wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
+
+section Chart
+
+variable [I.Boundaryless]
+
+/-- The orbit map of a smooth vector, bundled as a smooth map to the representation space. -/
+def lieSmoothOrbitMap (v : lieSmoothVectors I π) : C^∞⟮I, G; 𝓘(ℝ, V), V⟯ :=
+  ⟨fun g ↦ π g (v : V),
+    (isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 v.property)⟩
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled smooth orbit map coerces to the original orbit function. -/
+@[simp]
+theorem coe_lieSmoothOrbitMap (v : lieSmoothVectors I π) :
+    (lieSmoothOrbitMap v : G → V) = fun g ↦ π g (v : V) := by
+  unfold lieSmoothOrbitMap
+  rfl
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- Evaluation of the bundled smooth orbit map is the original action. -/
+@[simp]
+theorem lieSmoothOrbitMap_apply (v : lieSmoothVectors I π) (g : G) :
+    lieSmoothOrbitMap v g = π g (v : V) :=
+  congrFun (coe_lieSmoothOrbitMap v) g
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map respects subtraction of smooth vectors. -/
+theorem lieSmoothOrbitMap_sub (v w : lieSmoothVectors I π) :
+    lieSmoothOrbitMap (v - w) = lieSmoothOrbitMap v - lieSmoothOrbitMap w := by
+  ext g
+  simp only [coe_lieSmoothOrbitMap, Submodule.coe_sub, map_sub, ContMDiffMap.coe_sub,
+    Pi.sub_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
+/-- The coordinate derivative of the orbit of a difference is the difference of the
+coordinate derivatives. -/
+theorem iteratedFDerivWithin_orbit_sub_apply (v w : lieSmoothVectors I π)
+    (x : G) (m : ℕ) {y : E} (hy : y ∈ (extChartAt I x).target) :
+    iteratedFDerivWithin ℝ m ((fun g ↦ π g ((v - w : lieSmoothVectors I π) : V)) ∘
+        (extChartAt I x).symm) (extChartAt I x).target y =
+      iteratedFDerivWithin ℝ m ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm)
+        (extChartAt I x).target y -
+      iteratedFDerivWithin ℝ m ((fun g ↦ π g (w : V)) ∘ (extChartAt I x).symm)
+        (extChartAt I x).target y := by
+  have h := congrArg (fun f : C((extChartAt I x).target, E [×m]→L[ℝ] V) ↦ f ⟨y, hy⟩)
+    (ContMDiffMap.chartIteratedFDeriv_sub (lieSmoothOrbitMap v) (lieSmoothOrbitMap w)
+      x m (by simp))
+  rw [← lieSmoothOrbitMap_sub] at h
+  simpa only [ContinuousMap.sub_apply, ContMDiffMap.chartIteratedFDeriv_self_target_apply,
+    coe_lieSmoothOrbitMap] using h
+
+end Chart
+
+namespace LieSmoothSpace
+
+/-- **Chart derivatives of orbit maps are bounded by word seminorms.** For a basis `b` of the Lie
+algebra, a chart `ψ = extChartAt I x`, an order `m` and a compact set `K` in the chart target,
+there is `Q ≥ 0` with `‖D^m (g ↦ π g v) ∘ ψ⁻¹‖ ≤ Q * P_m(v)` on `K` for every smooth vector `v`.
+So the orbit map is continuous from the word-seminorm topology to the topology of compact
+convergence of all coordinate derivatives. -/
+theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless]
+    [Fintype ι] (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) (x : G) (m : ℕ) {K : Set E}
+    (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
+    ∃ Q, 0 ≤ Q ∧ ∀ v : lieSmoothVectors I π, ∀ y ∈ K,
+      ‖iteratedFDerivWithin ℝ m ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm)
+        (extChartAt I x).target y‖ ≤ Q * wordSeminorm I π b m v := by
+  -- The left-invariant vector fields of `b` are those of its image basis of `GroupLieAlgebra`.
+  let b' := b.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint)
+  obtain ⟨C, hC⟩ := IsLocalFrameOn.exists_norm_iteratedFDerivWithin_extChartAt_symm_le (F := V)
+    (V := fun j ↦ mulInvariantVectorField (leftInvariantDerivationEquivGroupLieAlgebra
+      (I := I) (G := G) BoundarylessManifold.isInteriorPoint (b j)))
+    (isLocalFrameOn_mulInvariantVectorField b') isOpen_univ x m hK (by simpa using hKT)
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨B, hB0, hB⟩ := exists_norm_apply_le_of_isCompact_of_baire hπ
+    (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKT))
+  refine ⟨max C 0 * B, mul_nonneg (le_max_right _ _) hB0, fun v y hy ↦ ?_⟩
+  have hbound := hC (fun g ↦ π g (v : V))
+    ((isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 v.property)).contMDiffOn
+    (B * wordSeminorm I π b m v) (fun w hw z hz ↦ ?_) y hy
+  · calc _ ≤ C * (B * wordSeminorm I π b m v) := hbound
+      _ ≤ max C 0 * (B * wordSeminorm I π b m v) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg hB0 (apply_nonneg _ _))
+      _ = max C 0 * B * wordSeminorm I π b m v := by ring
+  · rw [frameDerivWord_orbit]
+    exact (hB _ ⟨z, hz, rfl⟩ _).trans
+      (mul_le_mul_of_nonneg_left (norm_wordAction_le_wordSeminorm b hw v) hB0)
+
+private theorem wordSeminorm_subfamily_le [Fintype ι] {κ : Type*} [Fintype κ]
+    (X : ι → LeftInvariantDerivation I G) (Y : κ → LeftInvariantDerivation I G)
+    (a : κ → ι) (ha : ∀ j, Y j = X (a j)) (m : ℕ) (v : lieSmoothVectors I π) :
+    wordSeminorm I π Y m v ≤
+      (Fintype.card (BoundedWord κ m) : ℝ) * wordSeminorm I π X m v := by
+  have he (w : List κ) : wordAction I π Y w = wordAction I π X (w.map a) := by
+    induction w with
+    | nil => simp only [wordAction_nil, List.map_nil]
+    | cons j w ih => simp only [List.map_cons, wordAction_cons, ha j, ih]
+  rw [wordSeminorm_apply]
+  calc
+    _ ≤ ∑ _ : BoundedWord κ m, wordSeminorm I π X m v := by
+      apply Finset.sum_le_sum
+      intro w _
+      rw [he]
+      exact norm_wordAction_le_wordSeminorm X (by simpa using Nat.le_of_lt_succ w.1.isLt) v
+    _ = _ := by simp [nsmul_eq_mul]
+
+/-- On compact chart sets the distance between two orbit derivatives is bounded by a
+word seminorm of the difference. Any finite spanning family can be used. -/
+theorem exists_dist_iteratedFDerivWithin_orbit_le [I.Boundaryless] [Fintype ι]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {X : ι → LeftInvariantDerivation I G}
+    (hX : Submodule.span ℝ (range X) = ⊤) (x : G) (m : ℕ) {K : Set E}
+    (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
+    ∃ Q, 0 ≤ Q ∧ ∀ v w : lieSmoothVectors I π, ∀ y ∈ K,
+      dist (iteratedFDerivWithin ℝ m ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm)
+          (extChartAt I x).target y)
+        (iteratedFDerivWithin ℝ m ((fun g ↦ π g (w : V)) ∘ (extChartAt I x).symm)
+          (extChartAt I x).target y) ≤ Q * wordSeminorm I π X m (v - w) := by
+  classical
+  obtain ⟨κ, a, hinj, hspan, hli⟩ := exists_linearIndependent' ℝ X
+  have : Finite κ := Finite.of_injective _ hinj
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let b : Module.Basis κ ℝ (LeftInvariantDerivation I G) :=
+    Module.Basis.mk hli (hspan.trans hX).ge
+  have hb (j : κ) : b j = X (a j) := by simp [b]
+  obtain ⟨Q, hQ, hbd⟩ := exists_norm_iteratedFDerivWithin_orbit_le hπ b x m hK hKT
+  let C : ℝ := Fintype.card (BoundedWord κ m)
+  refine ⟨Q * C, mul_nonneg hQ (by positivity), fun v w y hy ↦ ?_⟩
+  rw [dist_eq_norm, ← iteratedFDerivWithin_orbit_sub_apply v w x m (hKT hy)]
+  exact (hbd (v - w) y hy).trans (by
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (wordSeminorm_subfamily_le X b a hb m (v - w)) hQ)
+
+end LieSmoothSpace
 
 end ContRepresentation
