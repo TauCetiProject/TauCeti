@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
@@ -77,10 +76,12 @@ maps `F_0, F_1, …` with `F_(2j) = N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)
 `ℝ × [0, 1]` and each of its boundary lines onto itself, commutes with the deck translation and has
 Jacobian determinant `1` on the strip, so do all `2K` factors
 (`TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
-`TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`), and for some `K > 0` the
-factors are alternately negative and positive twist maps: the first component of every factor is
-strictly increasing in `x` along each line `y = t`, and in `y ∈ [0, 1]` it is strictly decreasing
-for the factors `N_j` and strictly increasing for `R_c`
+`TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`). If moreover the
+derivatives `Dφ_t(p)` are jointly continuous over the unit square and invariant under the deck
+translation, then for every twist `c > 0` there is `K > 0` such that the factors are alternately
+negative and positive twist maps: the first component of every factor is strictly increasing in
+`x` along each line `y = t`, and in `y ∈ [0, 1]` it is strictly decreasing for the factors `N_j`
+and strictly increasing for `R_c`
 (`TauCeti.exists_pos_forall_strictMono_stripTwistChain`). These are the monotonicity hypotheses of
 the closing defect of broken orbits of a chain of strip maps
 (`TauCeti.stripClosingDefect_lt_stripClosingDefect`).
@@ -463,18 +464,6 @@ private theorem det_fderiv_ne_zero {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : �
   rw [hdet t ht p hp]
   exact one_ne_zero
 
-/-- The inverse of an area-preserving `φ_t` has, at a point `q` of the strip, the inverse of the
-derivative of `φ_t` at `φ_t⁻¹ q` as its derivative. -/
-private theorem hasFDerivAt_symm {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {q : ℝ × ℝ}
-    (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-    HasFDerivAt (φ t).symm (((fderiv ℝ (φ t) ((φ t).symm q)).toContinuousLinearEquivOfDetNeZero
-      (det_fderiv_ne_zero hdet ht (symm_mem_strip hS ht hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ) q := by
-  refine HasFDerivAt.of_local_left_inverse (φ t).symm.continuous.continuousAt ?_
-    (Eventually.of_forall fun y ↦ (φ t).apply_symm_apply y)
-  rw [ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero]
-  exact (differentiableAt_of_det_fderiv_ne_zero
-    (det_fderiv_ne_zero hdet ht (symm_mem_strip hS ht hq))).hasFDerivAt
-
 /-- An increment `φ_t ∘ φ_s⁻¹`, `s, t ∈ [0, 1]`, of an area-preserving path is differentiable at
 every point `q` of the strip, with derivative `Dφ_t(p) ∘ Dφ_s(p)⁻¹` for `p = φ_s⁻¹ q`. -/
 private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1)
@@ -485,7 +474,8 @@ private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (
           (det_fderiv_ne_zero hdet hs (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
   (differentiableAt_of_det_fderiv_ne_zero
     (det_fderiv_ne_zero hdet ht (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
-    (hasFDerivAt_symm hS hdet hs hq)
+    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero
+      (det_fderiv_ne_zero hdet hs (symm_mem_strip hS hs hq)))
 
 /-- The factor `N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of the twist chain has Jacobian
 determinant `1` at every point of the strip. -/
