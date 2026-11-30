@@ -39,19 +39,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F]
   [MeasurableSpace F] [BorelSpace F]
 
-omit [FiniteDimensional ℝ F] [Nontrivial F] in
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [Nontrivial F] in
 /-- **The image under a small local Hölder modulus.** Let `r > 0` and let `f : E → F` satisfy
 `‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r` for all `x, y ∈ A` closer than `δ`. For every measurable `B ⊇ A`,
-the `d`-dimensional Hausdorff measure of `f '' A`, where `d = finrank ℝ F`, is at most `ε ^ d`
+and every `d ≥ 0`, the `d`-dimensional Hausdorff measure of `f '' A` is at most `ε ^ d`
 times the `r * d`-dimensional Hausdorff measure of `B`. The proof cuts `B` into Borel pieces of
 diameter less than `δ` and applies `HolderOnWith.hausdorffMeasure_image_le` on each. -/
-theorem hausdorffMeasure_image_le_of_norm_sub_le [MeasurableSpace E] [BorelSpace E] {r : ℕ}
-    (hr0 : 0 < r) {A B : Set E} (hAB : A ⊆ B) (hB : MeasurableSet B) {f : E → F} {ε : ℝ≥0}
-    {δ : ℝ} (hδ : 0 < δ)
-    (hd : ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
-    μH[finrank ℝ F] (f '' A) ≤
-      (ε : ℝ≥0∞) ^ finrank ℝ F * μH[((r : ℝ≥0) : ℝ) * finrank ℝ F] B := by
-  set μ : Measure E := μH[((r : ℝ≥0) : ℝ) * finrank ℝ F]
+theorem hausdorffMeasure_image_le_of_norm_sub_le [MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace.SeparableSpace E] {r : ℕ} (hr0 : 0 < r) {d : ℝ} (hd₀ : 0 ≤ d)
+    {A B : Set E} (hAB : A ⊆ B) (hB : MeasurableSet B) {f : E → F} {ε : ℝ≥0} {δ : ℝ}
+    (hδ : 0 < δ) (hd : ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
+    μH[d] (f '' A) ≤ (ε : ℝ≥0∞) ^ d * μH[((r : ℝ≥0) : ℝ) * d] B := by
+  set μ : Measure E := μH[((r : ℝ≥0) : ℝ) * d]
   obtain ⟨c, hc⟩ := TopologicalSpace.exists_dense_seq E
   let T : ℕ → Set E := disjointed fun j ↦ Metric.ball (c j) (δ / 2)
   have hTsub : ∀ j, T j ⊆ Metric.ball (c j) (δ / 2) := disjointed_subset _
@@ -74,17 +74,16 @@ theorem hausdorffMeasure_image_le_of_norm_sub_le [MeasurableSpace E] [BorelSpace
     simpa only [edist_dist, ENNReal.ofReal_mul ε.coe_nonneg,
       ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow dist_nonneg,
       NNReal.coe_natCast, ENNReal.rpow_natCast] using ENNReal.ofReal_le_ofReal hreal
-  calc μH[finrank ℝ F] (f '' A)
-      ≤ μH[finrank ℝ F] (⋃ j, f '' (A ∩ T j)) := by
+  calc μH[d] (f '' A)
+      ≤ μH[d] (⋃ j, f '' (A ∩ T j)) := by
         apply measure_mono
         rw [← image_iUnion, ← inter_iUnion, hTunion, inter_univ]
-    _ ≤ ∑' j, μH[finrank ℝ F] (f '' (A ∩ T j)) := measure_iUnion_le _
-    _ ≤ ∑' j, (ε : ℝ≥0∞) ^ finrank ℝ F * μ (B ∩ T j) := tsum_le_tsum fun j ↦ by
+    _ ≤ ∑' j, μH[d] (f '' (A ∩ T j)) := measure_iUnion_le _
+    _ ≤ ∑' j, (ε : ℝ≥0∞) ^ d * μ (B ∩ T j) := tsum_le_tsum fun j ↦ by
         have hh := (hhol j).hausdorffMeasure_image_le (by exact_mod_cast hr0)
-          (Nat.cast_nonneg (finrank ℝ F))
-        rw [ENNReal.rpow_natCast] at hh
+          hd₀
         exact hh.trans (by gcongr)
-    _ = (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
+    _ = (ε : ℝ≥0∞) ^ d * μ B := by
         rw [ENNReal.tsum_mul_left, ← measure_iUnion
           (fun i j hij ↦ (disjoint_disjointed _ hij).mono inter_subset_right inter_subset_right)
           (fun j ↦ hB.inter
@@ -120,7 +119,8 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
   have key (ε : ℝ≥0) (hε : 0 < ε) :
       μH[finrank ℝ F] (f '' A) ≤ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
     obtain ⟨δ, hδ, hd⟩ := hosc ε hε
-    exact hausdorffMeasure_image_le_of_norm_sub_le hr0 hAB measurableSet_closedBall hδ hd
+    simpa only [ENNReal.rpow_natCast] using hausdorffMeasure_image_le_of_norm_sub_le hr0
+      (Nat.cast_nonneg (finrank ℝ F)) hAB measurableSet_closedBall hδ hd
   -- The ball has finite measure, so arbitrarily small Hölder constants force nullity.
   have htend : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B) (𝓝[>] 0) (𝓝 0) := by
     have h0 : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F) (𝓝 0) (𝓝 0) := by
