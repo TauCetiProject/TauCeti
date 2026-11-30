@@ -9,8 +9,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Limits
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Limits.FinallySmall
-public import TauCeti.CategoryTheory.Sites.Point.Basic
-public import TauCeti.CategoryTheory.Sites.Point.Category
+public import TauCeti.CategoryTheory.Sites.Point.DirectImage
 
 /-!
 # Fibres of pullback and direct-image sheaves, and left exactness of pullback
@@ -26,18 +25,15 @@ For a continuous functor `F : (C, J) ⥤ (D, K)` and points `Φ` of `(D, K)` and
 * When `F` is representably flat and cover-preserving, `Point.comapIsoOfFiberIso` yields
   `Φ.comap F hF ≅ Ψ` and `Point.sheafPullbackCompSheafFiberIso_eq_sheafFiberComapIso` compares
   with Mathlib's `sheafFiberComapIso`.
-* A fibre map `η : Ψ.fiber ⟶ F ⋙ Φ.fiber` induces `Point.sheafPushforwardCompSheafFiber`, a
-  natural map from the `Ψ`-stalk of the direct image `F_* S` to the `Φ`-stalk of `S`. It takes
-  the germ of a section over `U` to its germ over `F.obj U`
-  (`Point.toSheafFiber_sheafPushforwardCompSheafFiber_app`), is compatible with composition of
-  site functors, natural transformations of site functors and the identity site functor
-  (`Point.sheafPushforwardCompSheafFiber_comp_app`,
-  `Point.sheafPushforwardCompSheafFiber_precompose_app`,
-  `Point.sheafPushforwardCompSheafFiber_id_app`), and for `η = e.inv` it is the inverse of
-  `Point.sheafPullbackCompSheafFiberIso` followed by the stalk of the adjunction counit
-  (`Point.sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit`).
 * `Functor.preservesFiniteLimits_sheafPullback_of_jointlyReflectIsomorphisms` deduces left
   exactness of `F.sheafPullback A J K` in an `AB5` category from a conservative family of points.
+
+The direct-image stalk map `Point.sheafPushforwardCompSheafFiber` of
+`TauCeti.CategoryTheory.Sites.Point.DirectImage` is defined for any natural fibre map
+`η : Ψ.fiber ⟶ F ⋙ Φ.fiber`. When `A` has products and direct image along `F` has a left adjoint,
+its value at `η = e.inv` is the inverse component of `Point.sheafPullbackCompSheafFiberIso`
+followed by the stalk of the adjunction counit
+(`Point.sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit`).
 
 ## References
 
@@ -271,50 +267,12 @@ section DirectImage
 
 variable {C D : Type*} [Category* C] [Category* D] {J : GrothendieckTopology C}
   {K : GrothendieckTopology D} (Φ : Point.{w} K) (F : C ⥤ D) {Ψ : Point.{w} J}
-  (η : Ψ.fiber ⟶ F ⋙ Φ.fiber) (A : Type*) [Category* A] [HasColimitsOfSize.{w, w} A]
-  [F.IsContinuous J K]
+  (A : Type*) [Category* A] [HasColimitsOfSize.{w, w} A] [F.IsContinuous J K]
 
-/-- The presheaf-level stalk map underlying `Point.sheafPushforwardCompSheafFiber`. -/
-private noncomputable def presheafPushforwardCompPresheafFiber :
-    (Functor.whiskeringLeft _ _ A).obj F.op ⋙ Ψ.presheafFiber ⟶ Φ.presheafFiber where
-  app P := Ψ.presheafFiberDesc (fun U y ↦ Φ.toPresheafFiber (F.obj U) (η.app U y) P) <| by
-    intro U V a x
-    -- Restriction along `a` in the direct image is restriction along `F.map a` in `P`.
-    refine (Φ.toPresheafFiber_w (F.map a) (η.app U x) P).trans ?_
-    congr 1
-    exact (ConcreteCategory.congr_hom (η.naturality a) x).symm
-  naturality P Q g := Ψ.presheafFiber_hom_ext fun U y ↦ by simp
-
-/-- A map from the fibre of `Ψ` to the fibre of `Φ` after `F` induces a natural map from the
-`Ψ`-stalk of a direct image to the `Φ`-stalk of the original sheaf. -/
-noncomputable def sheafPushforwardCompSheafFiber :
-    F.sheafPushforwardContinuous A J K ⋙ Ψ.sheafFiber ⟶ Φ.sheafFiber :=
-  Functor.whiskerLeft (sheafToPresheaf K A) (presheafPushforwardCompPresheafFiber Φ F η A)
-
-/-- On germs, the stalk map takes the section over `U` to its germ over `F.obj U` at the
-image of the chosen fibre element. -/
-@[simp]
-theorem toSheafFiber_sheafPushforwardCompSheafFiber_app
-    (S : Sheaf K A) (U : C) (y : Ψ.fiber.obj U) :
-    Ψ.toSheafFiber U y ((F.sheafPushforwardContinuous A J K).obj S) ≫
-      (Φ.sheafPushforwardCompSheafFiber F η A).app S =
-        Φ.toSheafFiber (F.obj U) (η.app U y) S :=
-  Ψ.toPresheafFiber_presheafFiberDesc (P := F.op ⋙ S.obj)
-    (fun U y ↦ Φ.toPresheafFiber (F.obj U) (η.app U y) S.obj) (by intros; simp) U y
-
--- Explicit: `@[reassoc]` would give the right side the source of the left side, the sections of
--- the direct image over `U`, so later rewrites on the right side would not match.
-@[simp]
-theorem toSheafFiber_sheafPushforwardCompSheafFiber_app_assoc
-    (S : Sheaf K A) (U : C) (y : Ψ.fiber.obj U) {Z : A} (h : Φ.sheafFiber.obj S ⟶ Z) :
-    Ψ.toSheafFiber U y ((F.sheafPushforwardContinuous A J K).obj S) ≫
-      (Φ.sheafPushforwardCompSheafFiber F η A).app S ≫ h =
-        Φ.toSheafFiber (F.obj U) (η.app U y) S ≫ h :=
-  Ψ.toPresheafFiber_presheafFiberDesc_assoc (P := F.op ⋙ S.obj)
-    (fun U y ↦ Φ.toPresheafFiber (F.obj U) (η.app U y) S.obj) (by intros; simp) U y h
-
-/-- When the fibre map is the inverse of a comparison isomorphism, the direct-image stalk
-map is the inverse-image stalk comparison followed by the stalk of the adjunction counit. -/
+/-- When `A` has products, direct image along `F` has a left adjoint and the fibre map is the
+inverse of a comparison isomorphism `e : F ⋙ Φ.fiber ≅ Ψ.fiber`, the direct-image stalk map is the
+inverse component of `Point.sheafPullbackCompSheafFiberIso` at the direct image, followed by the
+stalk of the adjunction counit. -/
 theorem sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit
     [HasProducts.{w} A] [(F.sheafPushforwardContinuous A J K).IsRightAdjoint]
     (e : F ⋙ Φ.fiber ≅ Ψ.fiber)
@@ -328,86 +286,23 @@ theorem sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit
   have h := congrArg (fun g ↦ g.hom.app (op U)) (adj.right_triangle_components S)
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
     NatTrans.comp_app, NatTrans.id_app, Functor.sheafPushforwardContinuous_map_hom_app] at h
-  -- The germ rule of `sheafPullbackCompSheafFiberIso` is stated with `Point.toPresheafFiber`;
-  -- `Point.toSheafFiber` is that map with its target written through `Point.sheafFiber`.
+  -- The germ rule of `sheafPullbackCompSheafFiberIso` is stated with `Point.toPresheafFiber`,
+  -- which `Point.toSheafFiber_def` identifies with `Point.toSheafFiber`.
   have hinv : Ψ.toSheafFiber U y ((F.sheafPushforwardContinuous A J K).obj S) ≫
       (Φ.sheafPullbackCompSheafFiberIso F e A).inv.app
         ((F.sheafPushforwardContinuous A J K).obj S) ≫ Φ.sheafFiber.map (adj.counit.app S) =
       (adj.unit.app ((F.sheafPushforwardContinuous A J K).obj S)).hom.app (op U) ≫
         Φ.toSheafFiber (F.obj U) (e.inv.app U y)
           ((F.sheafPushforwardContinuous A J K ⋙ F.sheafPullback A J K).obj S) ≫
-            Φ.sheafFiber.map (adj.counit.app S) :=
-    Φ.toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app_assoc F e A _ U y _
+            Φ.sheafFiber.map (adj.counit.app S) := by
+    rw [toSheafFiber_def, toSheafFiber_def]
+    exact Φ.toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app_assoc F e A _ U y _
   rw [toSheafFiber_sheafPushforwardCompSheafFiber_app, hinv]
   -- The unit and counit components compose through the sections of the direct image over `U`,
   -- which are the sections of `S` over `F.obj U` only after unfolding the direct image, so the
   -- triangle identity is applied as a term rather than by rewriting.
   exact ((congrArg (_ ≫ ·) (Φ.toSheafFiber_naturality _ _ _)).trans
     (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h)).trans (Category.id_comp _))).symm
-
-/-- Restriction to the final stalk along a composite is restriction along its two factors. -/
-theorem sheafPushforwardCompSheafFiber_comp_app
-    {E : Type*} [Category* E] {L : GrothendieckTopology E}
-    (Ξ : Point.{w} L) (G : D ⥤ E) [G.IsContinuous K L]
-    (θ : Φ.fiber ⟶ G ⋙ Ξ.fiber) (S : Sheaf L A) :
-    letI := Functor.isContinuous_comp F G J K L
-    Ψ.sheafFiber.map ((Functor.sheafPushforwardContinuousComp F G A J K L).hom.app S) ≫
-        (Ξ.sheafPushforwardCompSheafFiber (F ⋙ G)
-          (η ≫ Functor.whiskerLeft F θ ≫ (Functor.associator F G Ξ.fiber).inv) A).app S =
-      (Φ.sheafPushforwardCompSheafFiber F η A).app
-          ((G.sheafPushforwardContinuous A K L).obj S) ≫
-        (Ξ.sheafPushforwardCompSheafFiber G θ A).app S := by
-  let := Functor.isContinuous_comp F G J K L
-  refine Ψ.sheafFiber_hom_ext fun U x ↦ ?_
-  rw [toSheafFiber_naturality_assoc]
-  dsimp only [Functor.comp_obj]
-  rw [toSheafFiber_sheafPushforwardCompSheafFiber_app_assoc,
-    toSheafFiber_sheafPushforwardCompSheafFiber_app,
-    toSheafFiber_sheafPushforwardCompSheafFiber_app]
-  simp only [Functor.sheafPushforwardContinuousComp_hom_app_hom_app, NatTrans.comp_app,
-    Functor.whiskerLeft_app, Functor.associator_inv_app]
-  -- The identity is taken in the sections of the direct image along `F ⋙ G` over `U`.
-  exact Category.id_comp _
-
-/-- Replacing the site functor by a natural transformation transports the chosen fibre
-elements by that transformation. -/
-theorem sheafPushforwardCompSheafFiber_precompose_app
-    {F' : C ⥤ D} [F'.IsContinuous J K] (α : F ⟶ F') (S : Sheaf K A) :
-    Ψ.sheafFiber.map ((Functor.sheafPushforwardContinuousNatTrans α A J K).app S) ≫
-        (Φ.sheafPushforwardCompSheafFiber F η A).app S =
-      (Φ.sheafPushforwardCompSheafFiber F' (η ≫ Functor.whiskerRight α Φ.fiber) A).app S := by
-  refine Ψ.sheafFiber_hom_ext fun U y ↦ ?_
-  rw [toSheafFiber_naturality_assoc, toSheafFiber_sheafPushforwardCompSheafFiber_app,
-    toSheafFiber_sheafPushforwardCompSheafFiber_app]
-  simp only [Functor.sheafPushforwardContinuousNatTrans_app_hom, Functor.whiskerRight_app,
-    NatTrans.op_app, NatTrans.comp_app]
-  -- Restriction along `α.app U` starts in the sections of the direct image along `F'` over `U`.
-  exact Φ.toSheafFiber_w (α.app U) (η.app U y) S
-
-/-- Along the identity site functor, the stalk map for a morphism of points `f` is the stalk map
-`Point.Hom.sheafFiber f`, once the direct image is identified with the sheaf itself. -/
-theorem sheafPushforwardCompSheafFiber_id_app {Φ₁ Φ₂ : Point.{w} J} (f : Φ₁ ⟶ Φ₂)
-    (S : Sheaf J A) :
-    (Φ₁.sheafPushforwardCompSheafFiber (𝟭 C) (f.hom ≫ (Functor.leftUnitor Φ₁.fiber).inv) A).app S =
-      Φ₂.sheafFiber.map ((Functor.sheafPushforwardContinuousId A J).hom.app S) ≫
-        (Hom.sheafFiber f).app S := by
-  refine Φ₂.sheafFiber_hom_ext (S := (Functor.sheafPushforwardContinuous (𝟭 C) A J J).obj S)
-    fun U y ↦ ?_
-  rw [toSheafFiber_sheafPushforwardCompSheafFiber_app, toSheafFiber_naturality_assoc]
-  dsimp only [Functor.id_obj]
-  rw [Hom.toSheafFiber_sheafFiber_app]
-  simp only [Functor.sheafPushforwardContinuousId_hom_app_hom_app, NatTrans.comp_app,
-    Functor.leftUnitor_inv_app]
-  -- The identity is taken in the sections of the direct image along `𝟭 C` over `U`.
-  exact (Category.id_comp _).symm
-
-/-- Along the identity site functor and the identity fibre map, the stalk map is the stalk of
-the identification of the direct image with the sheaf itself. -/
-@[simp]
-theorem sheafPushforwardCompSheafFiber_leftUnitor_inv_app (Θ : Point.{w} J) (S : Sheaf J A) :
-    (Θ.sheafPushforwardCompSheafFiber (𝟭 C) (Functor.leftUnitor Θ.fiber).inv A).app S =
-      Θ.sheafFiber.map ((Functor.sheafPushforwardContinuousId A J).hom.app S) := by
-  simpa using Θ.sheafPushforwardCompSheafFiber_id_app A (𝟙 Θ) S
 
 end DirectImage
 

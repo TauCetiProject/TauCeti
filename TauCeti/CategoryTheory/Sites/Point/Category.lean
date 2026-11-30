@@ -108,13 +108,14 @@ end Iso
 variable {A : Type u'} [Category.{v'} A] [HasColimitsOfSize.{w, w} A]
 
 /-- The stalk map induced by a morphism of points `f : Φ₁ ⟶ Φ₂` takes the germ at a fibre element
-`x` of `Φ₂` to the germ at its image under `f`. Not a simp lemma: `Point.Hom.sheafFiber` is
-reducible, so simp unfolds the left side before this lemma can apply. -/
-@[reassoc]
+`x` of `Φ₂` to the germ at its image under `f`. A pre-simp lemma: `Point.Hom.sheafFiber` is
+reducible, so simp would unfold the left side before an ordinary simp lemma could apply. -/
+@[reassoc (attr := simp↓)]
 theorem Hom.toSheafFiber_sheafFiber_app {Φ₁ Φ₂ : Point.{w} J} (f : Φ₁ ⟶ Φ₂) (S : Sheaf J A)
     (X : C) (x : Φ₂.fiber.obj X) :
-    Φ₂.toSheafFiber X x S ≫ (Hom.sheafFiber f).app S = Φ₁.toSheafFiber X (f.hom.app X x) S :=
-  Φ₂.toPresheafFiber_presheafFiberDesc (P := S.obj)
+    Φ₂.toSheafFiber X x S ≫ (Hom.sheafFiber f).app S = Φ₁.toSheafFiber X (f.hom.app X x) S := by
+  rw [toSheafFiber_def, toSheafFiber_def]
+  exact Φ₂.toPresheafFiber_presheafFiberDesc (P := S.obj)
     (fun X x ↦ Φ₁.toPresheafFiber X (f.hom.app X x) S.obj) (by intros; simp) X x
 
 namespace Hom

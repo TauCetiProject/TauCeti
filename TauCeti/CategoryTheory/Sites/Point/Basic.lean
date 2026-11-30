@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Sites.Point.Basic
 
 /-!
-# Germs and fibres of presheaves of types at a point of a site
+# Germs of sheaves and fibres of products of presheaves of types at a point of a site
 
 Let `Φ` be a point of a site `(C, J)`. Two points of the fibre functor `Φ.fiber` come from a single
 one, because its category of elements is cofiltered
@@ -17,8 +17,8 @@ one, because its category of elements is cofiltered
 
 The germ of a section of a sheaf `S` at `Φ`, `Point.toSheafFiber`, is Mathlib's
 `Point.toPresheafFiber` for the underlying presheaf with its target written as
-`Φ.sheafFiber.obj S`. Maps out of `Φ.sheafFiber.obj S` are determined by their values on germs
-(`Point.sheafFiber_hom_ext`), and germs are natural in the sheaf
+`Φ.sheafFiber.obj S` (`Point.toSheafFiber_def`). Maps out of `Φ.sheafFiber.obj S` are determined
+by their values on germs (`Point.sheafFiber_hom_ext`), and germs are natural in the sheaf
 (`Point.toSheafFiber_naturality`), so germ rules for such maps can be used by `rw` and `simp`.
 
 The fibre of the product `U ↦ F₁(U) × F₂(U)` of two presheaves of types (Mathlib's
@@ -54,9 +54,15 @@ variable {A : Type*} [Category* A] [HasColimitsOfSize.{w, w} A]
 /-- The germ at `Φ` of a section of a sheaf `S` over `X`. It is `Point.toPresheafFiber` for the
 underlying presheaf `S.obj`, with its target written as `Φ.sheafFiber.obj S`, so that composing it
 with maps out of `Φ.sheafFiber.obj S` stays well typed without unfolding `Point.sheafFiber`. -/
-@[expose] noncomputable def toSheafFiber (X : C) (x : Φ.fiber.obj X) (S : Sheaf J A) :
+noncomputable def toSheafFiber (X : C) (x : Φ.fiber.obj X) (S : Sheaf J A) :
     S.obj.obj (op X) ⟶ Φ.sheafFiber.obj S :=
   Φ.toPresheafFiber X x S.obj
+
+/-- The germ of a section of a sheaf is the presheaf germ of the section of its underlying
+presheaf. Use it to apply germ rules stated with `Point.toPresheafFiber`. -/
+theorem toSheafFiber_def (X : C) (x : Φ.fiber.obj X) (S : Sheaf J A) :
+    Φ.toSheafFiber X x S = Φ.toPresheafFiber X x S.obj :=
+  (rfl)
 
 /-- Two maps out of the fibre of a sheaf agree if they agree on all germs. -/
 theorem sheafFiber_hom_ext {S : Sheaf J A} {T : A} {f g : Φ.sheafFiber.obj S ⟶ T}
