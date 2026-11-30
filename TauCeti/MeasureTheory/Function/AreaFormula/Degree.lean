@@ -28,9 +28,8 @@ proved with the degree defined by local homology rather than by counting preimag
 values or by de Rham cohomology.
 
 The proof has two halves. The first is the signed area formula with multiplicity
-(`TauCeti.integral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul`), valid for any
-measurable map with almost every fibre finite, any strongly measurable `g`, and integrable
-`det Df • g ∘ f`:
+(`TauCeti.integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`), valid for any
+measurable map, any strongly measurable `g`, and integrable `det Df • g ∘ f`:
 
 `∫ det Df(x) • g (f x) dx = ∫ (N⁺(y) - N⁻(y)) • g(y) dy`,
 
@@ -108,15 +107,11 @@ theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral (o : HomologicalOr
       fun x hx ↦ hx
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hJx
     exact hy ⟨x, hJx, hx⟩
-  -- The fibre over a regular value is finite, and its signed count is the degree.
-  have hfin : ∀ᵐ y, (f ⁻¹' {y}).Finite := hsard.mono fun y hy ↦
-    (hp.isCompact_preimage isCompact_singleton).finite_of_hasFDerivAt
-      (fun x _ ↦ (hd x).hasFDerivAt) fun x hx ↦
-        ⟨_, ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hy x hx)).antilipschitzWith⟩
-  rw [integral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul f.continuous.measurable hfin
-      hg hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
+  -- Over a regular value the signed fibre count is the degree.
+  rw [integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul f.continuous.measurable hg
+      hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
   refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
-  simp [o.degree_eq_ncard_sub_ncard hE hp (fun x _ ↦ (hd x).hasFDerivAt) hy]
+  simp [signedFiberCount_univ, o.degree_eq_ncard_sub_ncard hE hp (fun x _ ↦ (hd x).hasFDerivAt) hy]
 
 /-- **The degree formula for integrals of compactly supported functions.** Let `o` be an
 orientation of the finite-dimensional real inner product space `E`, and let `f : E → E` be a proper
