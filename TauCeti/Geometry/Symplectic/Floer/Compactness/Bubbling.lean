@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 public import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -99,7 +100,11 @@ parameter, to which the `C¹` convergence theorem over converging parameters
 and the derivative bounds come from the energy densities uniformly over the compact set of the
 parameters and their limit
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric`).
-Solutions of a single datum are the case of a constant family.
+Solutions of a single datum are the case of a constant family. For smooth solutions, energy
+densities bounded only eventually near every point, as off the bubbling points, are bounded along
+the whole sequence on every compact set, and the same conclusion holds (in the namespace
+`IsNondegenerate`,
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`).
 
 The energy of the limit is accounted for at the bubbling points, as for a symplectic vector space in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Limit` and for solutions in a single symplectic chart
@@ -732,6 +737,72 @@ theorem
   simpa only [hamiltonianOneFormInChartAt_stdComplexLineReal,
     hamiltonianOneFormInChartAt_stdComplexLineImag, Function.comp_apply] using
     heq y (mem_ball_self hr)
+
+namespace IsNondegenerate
+
+omit [NormedSpace ℝ F] in
+/-- **Limits of smooth Floer solutions with eventually bounded energy densities over converging
+parameters are `C¹` Floer solutions.** This is
+`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric` when
+the energy densities of the solutions are only bounded eventually near every point of `S`, as off
+the bubbling points of a compactness theorem, and the Hamiltonian vector fields of `K_{s,p}` and
+`K_{t,p}` read in the chart at every point of `M` are `C²` on `W` times the chart target. Each
+`uₙ` is smooth and `pₙ ∈ C`, so the energy density of `uₙ` is continuous on `S`; with the eventual
+local bounds, the energy densities are then uniformly bounded on every compact subset of `S`
+(`IsCompact.exists_forall_le_of_eventually_nhds`), and this is the last part of the conclusion. -/
+theorem
+    contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hK : IsCompact K) {W : Set (P × (ℝ × ℝ))} {C : Set P} (hW : IsOpen W) (hCW : C ×ˢ S ⊆ W)
+    (hJ : ∀ x ∈ K, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x (uncurry J))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    (hJt : ∀ p ∈ C, ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J p z y))
+    {p : ℕ → P} {p₀ : P} (hpC : ∀ n, p n ∈ C) (hp₀ : p₀ ∈ C) (hp : Tendsto p atTop (𝓝 p₀))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) S) (huK : ∀ n, MapsTo (u n) S K)
+    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
+    (hbd : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ z ∈ N,
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      (∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+        (ω.perturbedMFDeriv (Ks p₀) (Kt p₀) v y).toLinearMap) ∧
+      ∀ L, IsCompact L → L ⊆ S →
+        ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A := by
+  -- The energy densities are continuous, so their eventual bounds are bounds along the whole
+  -- sequence.
+  have hmem (n : ℕ) (x : M) : MapsTo (fun q : (ℝ × ℝ) × E ↦ ((p n, q.1), q.2))
+      (S ×ˢ (extChartAt I x).target) (W ×ˢ (extChartAt I x).target) :=
+    fun q hq ↦ ⟨hCW ⟨hpC n, hq.1⟩, hq.2⟩
+  have hbd' (L : Set (ℝ × ℝ)) (hL : IsCompact L) (hLS : L ⊆ S) :
+      ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A :=
+    hL.exists_forall_le_of_eventually_nhds (fun n ↦
+      (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS
+        ((hu n).of_le (by norm_cast))
+        (fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs x).continuousOn
+          (hmem n x))
+        fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt x).continuousOn
+          (hmem n x)).mono hLS)
+      fun y hy ↦ hbd y (hLS hy)
+  obtain ⟨hvC1, hdconv, hvfl⟩ :=
+    hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric hS hK hW hCW hJ
+      (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) he he_inj hJt hpC hp₀ hp hu huK hfl hbd' hv hvK hconv
+      hpt
+  exact ⟨hvC1, hdconv, hvfl, hbd'⟩
+
+end IsNondegenerate
 
 omit [NormedSpace ℝ F] in
 /-- **Limits of Floer solutions with bounded energy densities are `C¹` Floer solutions.** Let `ω`
