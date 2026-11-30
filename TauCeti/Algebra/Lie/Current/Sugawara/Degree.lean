@@ -116,6 +116,7 @@ theorem sugawaraDegree_eq_zero_of_one_sub_two_mul_eq_zero {c : K} (hc : 1 - 2 * 
 
 /-- **The completed degree derivation `t d/dt` multiplies `Sₙ` by `n`**, at every level (including
 the critical level and `a = 0`) and for every invariant symmetric form `Φ`. -/
+@[simp]
 theorem vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode (n : ℤ) :
     (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single 1 1) : Module.End K Û)
         (sugawaraMode Φ hΦ hΦs a n) =
@@ -124,6 +125,7 @@ theorem vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode (n : �
   simp only [vectorFieldCompletedEnvelopingDerivation_single_one_normalOrderedMode]
 
 /-- **The completed degree derivation `t d/dt` multiplies `Lₙ` by `n`.** -/
+@[simp]
 theorem vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraVirasoro (c : K) (n : ℤ) :
     (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single 1 1) : Module.End K Û)
         (sugawaraVirasoro Φ hΦ hΦs a c n) =

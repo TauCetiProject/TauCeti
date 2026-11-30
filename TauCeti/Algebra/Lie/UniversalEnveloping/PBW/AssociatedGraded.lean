@@ -40,6 +40,8 @@ here.
   `pbwFiltration R L k` to `PBWGradedPiece R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_eq_zero_iff`: a filtered element maps to
   zero in `PBWGradedPiece R L k` iff it lies in `pbwFiltrationPrevious R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_eq_iff`: two filtered elements map to the
+  same class in `PBWGradedPiece R L k` iff their difference lies in `pbwFiltrationPrevious R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_surjective`: every class in
   `PBWGradedPiece R L k` is represented by an element of `pbwFiltration R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.gradedMul_pbwGradedPieceMk`: the graded product of two
@@ -112,6 +114,13 @@ element lies in the preceding PBW filtration step. -/
 theorem pbwGradedPieceMk_eq_zero_iff {k : ℕ} (x : pbwFiltration R L k) :
     pbwGradedPieceMk R L k x = 0 ↔ (x : U) ∈ pbwFiltrationPrevious R L k := by
   rw [pbwGradedPieceMk_apply, gradedPiece_mk_eq_zero_iff, pbwFiltrationPrevious_def]
+
+/-- Two filtered elements map to the same class in the degree-`k` PBW graded piece exactly when
+their difference lies in the preceding PBW filtration step. -/
+theorem pbwGradedPieceMk_eq_iff {k : ℕ} (x y : pbwFiltration R L k) :
+    pbwGradedPieceMk R L k x = pbwGradedPieceMk R L k y ↔
+      (x : U) - (y : U) ∈ pbwFiltrationPrevious R L k := by
+  rw [← sub_eq_zero, ← map_sub, pbwGradedPieceMk_eq_zero_iff, AddSubgroupClass.coe_sub]
 
 /-- Every degree-`k` PBW graded class is represented by an element of the `k`-th PBW filtration
 step. -/

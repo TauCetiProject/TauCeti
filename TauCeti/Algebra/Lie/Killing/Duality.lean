@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Killing.DualBasis
+public import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 
 /-!
 # The Killing duality `L ≃ L*` and the Killing Casimir tensor
@@ -39,6 +40,12 @@ form, with its evaluation lemmas, and constructs the canonical Killing Casimir t
   `coevaluation K L 1` under `killingDuality.symm` on the second factor.
 * `TauCeti.killingCasimirTensor_eq_sum`: `killingCasimirTensor K L = ∑ᵢ bᵢ ⊗ b'ᵢ` in any finite
   basis `b` and its Killing-dual basis `b'`.
+* `TauCeti.lid_rTensor_killingCasimirTensor`, `TauCeti.rid_lTensor_killingCasimirTensor`:
+  contracting either factor of `killingCasimirTensor K L` against `κ(x, ·)` recovers `x`.
+* `TauCeti.eq_killingCasimirTensor_iff`: `killingCasimirTensor K L` is uniquely determined by
+  its left Killing contractions.
+* `TauCeti.killingCasimirTensor_eq_casimir`: `killingCasimirTensor K L` agrees with the
+  perfect-pairing Casimir `(killingForm K L).casimir`.
 * `TauCeti.lie_killingCasimirTensor_eq_zero`: `killingCasimirTensor K L` is invariant under the
   diagonal adjoint action of `L`.
 
@@ -81,6 +88,11 @@ theorem toLinearMap_killingDuality :
     ((killingDuality K L : L ≃ₗ[K] Dual K L) : L →ₗ[K] Dual K L) = killingForm K L :=
   LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ killingDuality_apply K L x y
 
+/-- The nondegenerate Killing form of a finite-dimensional Lie algebra is a perfect pairing. -/
+theorem killingForm_isPerfPair : (killingForm K L).IsPerfPair := by
+  rw [← toLinearMap_killingDuality K L]
+  exact LinearMap.IsPerfPair.of_bijective _ (killingDuality K L : L ≃ₗ[K] Dual K L).bijective
+
 variable {K L} in
 /-- The inverse of the Killing duality sends the `i`-th coordinate functional of a basis `b` to
 the `i`-th element of the Killing-dual basis of `b`. -/
@@ -119,6 +131,38 @@ theorem killingCasimirTensor_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
       congrArg (_ ⊗ₜ[K] ·) (killingDuality_symm_coord (Basis.ofVectorSpace K L) i)
   · exact (TensorProduct.mk K L L).sum_apply_dualBasis_eq
       (IsKilling.killingForm_nondegenerate K L) (Basis.ofVectorSpace K L) b
+
+/-- **Contracting the first factor of `killingCasimirTensor` against `κ(x, ·)` recovers `x`.** -/
+@[simp]
+theorem lid_rTensor_killingCasimirTensor (x : L) :
+    TensorProduct.lid K L ((killingForm K L x).rTensor L (killingCasimirTensor K L)) = x := by
+  rw [killingCasimirTensor_eq_sum (Module.finBasis K L), map_sum, map_sum]
+  simp [LinearMap.BilinForm.sum_apply_smul_dualBasis (IsKilling.killingForm_nondegenerate K L)]
+
+/-- **Contracting the second factor of `killingCasimirTensor` against `κ(y, ·)` recovers `y`.** -/
+@[simp]
+theorem rid_lTensor_killingCasimirTensor (y : L) :
+    TensorProduct.rid K L ((killingForm K L y).lTensor L (killingCasimirTensor K L)) = y := by
+  rw [killingCasimirTensor_eq_sum (Module.finBasis K L), map_sum, map_sum]
+  simp only [LinearMap.lTensor_tmul, TensorProduct.rid_tmul,
+    LieModule.traceForm_comm K L L y]
+  exact LinearMap.BilinForm.sum_apply_dualBasis_smul (IsKilling.killingForm_nondegenerate K L)
+    (Module.finBasis K L) y
+
+/-- **The Killing Casimir tensor equals the perfect-pairing Casimir `(killingForm K L).casimir`.**
+-/
+theorem killingCasimirTensor_eq_casimir [(killingForm K L).IsPerfPair] :
+    killingCasimirTensor K L = (killingForm K L).casimir :=
+  (LinearMap.eq_casimir_iff (killingForm K L)).2 (lid_rTensor_killingCasimirTensor K L)
+
+variable {K L} in
+/-- **A tensor in `L ⊗[K] L` equals `killingCasimirTensor K L` iff contracting its first factor
+against `κ(x, ·)` recovers `x` for every `x : L`.** -/
+theorem eq_killingCasimirTensor_iff {t : L ⊗[K] L} :
+    t = killingCasimirTensor K L ↔
+      ∀ x : L, TensorProduct.lid K L ((killingForm K L x).rTensor L t) = x := by
+  have : (killingForm K L).IsPerfPair := killingForm_isPerfPair K L
+  rw [killingCasimirTensor_eq_casimir K L, LinearMap.eq_casimir_iff]
 
 /-- **The Killing Casimir tensor is invariant under the diagonal adjoint action.** -/
 @[simp]

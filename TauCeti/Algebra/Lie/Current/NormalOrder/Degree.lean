@@ -61,6 +61,7 @@ private theorem vectorFieldEnvelopingDerivation_single_one_normalOrderedSummand
 
 /-- **The completed degree derivation multiplies `:x y:_n` by `n`**, over any commutative ring and
 at every central value `a`. -/
+@[simp]
 theorem vectorFieldCompletedEnvelopingDerivation_single_one_normalOrderedMode
     (n : ℤ) (x y : L) :
     (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single 1 1) : Module.End R Û)

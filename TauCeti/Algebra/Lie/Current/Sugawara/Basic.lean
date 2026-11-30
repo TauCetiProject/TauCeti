@@ -353,7 +353,8 @@ variable (K L) in
 the critical parameter `1 - 2 a c = 0`). When `Φ = c • κ_L`, `1 - 2 a c ≠ 0`, and `2, 3 ≠ 0` in
 `K`, this is the central charge `c_{Vir}` in the Virasoro commutation relation
 `sugawaraVirasoro_mul_sugawaraVirasoro_sub_mul`. For the affine level form `κ = -Φ = k κ₀` with
-`κ_L = 2 h^∨ κ₀` at `a = 1` (requiring `2 ≠ 0`), this scalar formula is `k · dim L / (k + h^∨)`. -/
+`κ_L = 2 h^∨ κ₀`, `2 ≠ 0`, and `h^∨ ≠ 0` in `K`, the specialisation
+`sugawaraCentralCharge K L 1 (-k / (2 * h^∨))` equals `k · dim L / (k + h^∨)`. -/
 def sugawaraCentralCharge (a c : K) : K :=
   -(2 * a * c) / (1 - 2 * a * c) * (Module.finrank K L : K)
 

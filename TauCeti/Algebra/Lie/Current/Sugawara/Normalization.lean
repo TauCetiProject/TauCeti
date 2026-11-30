@@ -29,11 +29,11 @@ taking `d = h^∨` (the dual Coxeter number, `RootPairing.Base.dualCoxeterNumber
 ## Main results
 
 * `TauCeti.CurrentAlgebra.eq_neg_div_two_mul_smul_killingForm`: `Φ = -(k • κ₀)` equals
-  `(-k / (2 d)) • κ_L` when `2 ≠ 0` and `κ_L = (2 d) • κ₀`.
+  `(-k / (2 d)) • κ_L` when `2 ≠ 0`, `d ≠ 0`, and `κ_L = (2 d) • κ₀`.
 * `TauCeti.CurrentAlgebra.sugawaraVirasoro_eq_sum_dualBasis`: `κ₀`-dual-basis formula for `Lₘ` when
-  `2 ≠ 0`.
+  `2 ≠ 0` and `d ≠ 0`.
 * `TauCeti.CurrentAlgebra.sugawaraCentralCharge_neg_div_two_mul`: scalar formula
-  `k · dim L / (k + d)` when `2 ≠ 0` (the Virasoro central charge when `3 ≠ 0`,
+  `k · dim L / (k + d)` when `2 ≠ 0` and `d ≠ 0` (the Virasoro central charge when `3 ≠ 0`,
   `Φ = (-k / (2 d)) • κ_L`, and `k + d ≠ 0`).
 * `TauCeti.CurrentAlgebra.sugawaraVirasoro_eq_sum_dualBasis_of_dualCoxeterNumber`,
   `TauCeti.CurrentAlgebra.sugawaraCentralCharge_of_dualCoxeterNumber`: the `κ₀`-dual-basis formula
@@ -60,8 +60,8 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
 
 omit [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
-/-- **Over a field with `2 ≠ 0`, for a form `κ₀` with `κ_L = (2 d) • κ₀`, the affine level
-`Φ = -(k • κ₀)` at `a = 1` is `(-k / (2 d)) • κ_L`.** -/
+/-- **Over a field with `2 ≠ 0`, for a form `κ₀` with `κ_L = (2 d) • κ₀` and `d ≠ 0`, the affine
+level `Φ = -(k • κ₀)` is `(-k / (2 d)) • κ_L`.** -/
 theorem eq_neg_div_two_mul_smul_killingForm [NeZero (2 : K)] {κ₀ : LinearMap.BilinForm K L}
     {d : K} (hd : d ≠ 0) (hκ₀ : killingForm K L = (2 * d) • κ₀) (k : K)
     (hΦk : Φ = -(k • κ₀)) :

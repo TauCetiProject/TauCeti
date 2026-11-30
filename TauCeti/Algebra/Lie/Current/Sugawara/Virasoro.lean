@@ -28,10 +28,11 @@ weights `(1 - 2 a c) (m - l)` and a family ordered at the cut `0` with scalar we
 `(1 - 2 a c) (l - n)`. Both weighted families converge in the nonarchimedean inverse-limit topology
 of `Û`. Moving the cut of the first family back to `0` combines the two infinite series into
 `(1 - 2 a c) (m - n) :x y:_{m+n}`, while the finite window between `0` and `m` contributes
-`(1 - 2 a c) (m (m + 1) / 2) ⁅x, y⁆_{m+n}` and the signed sum of `l (m - l)` between `0` and `m`,
-which is `(m ^ 3 - m) / 6`. Both quotients `m (m + 1) / 2` and `(m ^ 3 - m) / 6` are exact integer
-divisions computed in `ℤ` before casting to `K`, so summing over Killing-dual bases kills the
-bracket term by `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0` and contracts `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yielding the
+`(1 - 2 a c) (m (m + 1) / 2) ⁅x, y⁆_{m+n}` and a central term equal to `-(1 - 2 a c) a Φ(x, y)`
+times the signed sum of `l (m - l)` between `0` and `m` (which is `(m ^ 3 - m) / 6`) when
+`m + n = 0`, and `0` otherwise. Both quotients `m (m + 1) / 2` and `(m ^ 3 - m) / 6` are exact
+integer divisions computed in `ℤ` before casting to `K`, so summing over Killing-dual bases kills
+the bracket term by `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0` and contracts `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yielding the
 unnormalised commutator
 
 `[Sₘ, Sₙ] = (1 - 2 a c) (m - n) S_{m+n} - δ_{m+n, 0} ((m ^ 3 - m) / 6) (1 - 2 a c) a c · dim L`
