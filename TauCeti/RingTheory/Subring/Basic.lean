@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.Algebra.Group.Submonoid.Defs
+import Mathlib.RingTheory.Ideal.Nonunits
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Basic facts about subrings
@@ -33,8 +35,6 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 ## Main results
 
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
-* `Subring.isUnit_of_inv_mem`: a nonzero element of a subring of a field whose inverse lies in the
-  subring is a unit of the subring.
 * `Subring.exists_notMem_and_inv_notMem_of_not_isUnit`: if neither `b` nor `1 - b` is a unit in a
   subring `S` of a field `K`, then `t = 1 - b⁻¹` satisfies `t ∉ S`, `t⁻¹ ∉ S`, and
   `b * (1 - t) = 1`.
@@ -68,29 +68,22 @@ theorem inclusion_rfl {A : Type*} [Ring A] (R : Subring A) :
     R.inclusion le_rfl = RingHom.id R :=
   rfl
 
-/-- An element `a` of a subring `S` of a field `K` with `a ≠ 0` and `a⁻¹ ∈ S` is a unit of `S`. -/
-theorem isUnit_of_inv_mem {K : Type*} [Field K] {S : Subring K} (a : S) (ha : (a : K) ≠ 0)
-    (hmem : (a : K)⁻¹ ∈ S) : IsUnit a :=
-  isUnit_iff_exists_inv.mpr ⟨⟨(a : K)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ ha)⟩
-
 /-- If neither `b` nor `1 - b` is a unit of a subring `S` of a field `K`, then `t = 1 - b⁻¹`
 satisfies `t ∉ S`, `t⁻¹ ∉ S`, and `b * (1 - t) = 1`. -/
 theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Subring K}
     (b : S) (hb : ¬IsUnit b) (h1 : ¬IsUnit (1 - b)) :
     ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧ (b : K) * (1 - t) = 1 := by
   have hb0 : (b : K) ≠ 0 := fun h ↦ h1 (by simp [ZeroMemClass.coe_eq_zero.mp h])
-  have h10 : 1 - (b : K) ≠ 0 := fun h ↦
-    hb (by simp [show b = 1 from Subtype.ext (sub_eq_zero.mp h).symm])
-  refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, by simp [hb0]⟩
-  · exact isUnit_of_inv_mem b hb0 (by simpa using S.sub_mem S.one_mem hmem)
-  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ := by
-      have h1 : 1 - (b : K)⁻¹ = -((1 - (b : K)) * (b : K)⁻¹) := by
-        rw [sub_mul, one_mul, mul_inv_cancel₀ hb0, neg_sub]
-      rw [h1, inv_neg, mul_inv_rev, inv_inv, sub_neg_eq_add]
-      calc (1 - (b : K))⁻¹ = ((1 - (b : K)) + (b : K)) * (1 - (b : K))⁻¹ := by
-            rw [sub_add_cancel, one_mul]
-        _ = 1 + (b : K) * (1 - (b : K))⁻¹ := by rw [add_mul, mul_inv_cancel₀ h10]
-    exact isUnit_of_inv_mem (1 - b) h10
+  have h10 : ((1 - b : S) : K) ≠ 0 := fun h ↦
+    hb (by simp [show b = 1 from Subtype.ext (sub_eq_zero.mp (by simpa using h)).symm])
+  have hb' : (b : K) * (1 - (1 - (b : K)⁻¹)) = 1 := by simp [hb0]
+  have ht : 1 - (b : K)⁻¹ ≠ 0 := fun h ↦
+    h10 (by simp [show (b : K) = 1 from inv_eq_one.mp (sub_eq_zero.mp h).symm])
+  refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, hb'⟩
+  · exact (Submonoid.isUnit_iff_of_ne_zero hb0).mpr (by simpa using S.sub_mem S.one_mem hmem)
+  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ :=
+      (eq_inv_of_mul_eq_one_right (TauCeti.one_sub_mul_one_sub_inv_eq_one ht hb')).symm
+    exact (Submonoid.isUnit_iff_of_ne_zero h10).mpr
       (by push_cast; rw [hinv]; exact S.sub_mem S.one_mem hmem)
 
 /-- If `S₁ ⊓ S₂ ≤ S` for subrings `S ≤ S₁, S₂ ≤ T` of `K`, then any pair `(x, y) : S₁ × S₂`
