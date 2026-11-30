@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The centre of a monoid algebra
@@ -74,9 +75,8 @@ theorem coe_centerMapRingHom (f : R →+* S) (x : Subalgebra.center R R[G]) :
 
 /-- The map on centres induced by an injective ring homomorphism `f` is injective. -/
 theorem centerMapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
-    Function.Injective (centerMapRingHom G f) := fun x y h =>
-  Subtype.ext <| map_injective (f : R →+ S) hf <| by
-    simpa [coe_mapRingHom] using congrArg Subtype.val h
+    Function.Injective (centerMapRingHom G f) := fun _ _ h =>
+  Subtype.ext <| mapRingHom_injective hf <| congrArg Subtype.val h
 
 /-- The map on centres sends the scalar `r` to the scalar `f r`. -/
 @[simp]
