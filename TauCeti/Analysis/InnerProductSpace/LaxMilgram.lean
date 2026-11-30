@@ -38,7 +38,8 @@ both real variational spectral/semigroup theory and complex/real closed-form rep
   `StrongDual 𝕜 V →L⋆[𝕜] V` of norm at most `c⁻¹` solving `B u v = ℓ v`;
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: for a
   continuous linear map `j : V →L[𝕜] H` into a seminormed inner-product space `H`, the `𝕜`-linear
-  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜` and the induced bounded operator
+  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which has dense range on a Hilbert
+  space `H` whenever `j` is injective, and the induced bounded operator
   `j ∘ formSolutionMap : H →L[𝕜] H`, which is compact when `j` is compact, symmetric (and
   self-adjoint when `H` is a Hilbert space) when `B` is Hermitian, has nonnegative real quadratic
   form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`), has dense range on a
@@ -697,6 +698,26 @@ theorem denseRange_formSolutionOperator_of_injective [CompleteSpace H] (B : V �
       ContinuousLinearMap.id_apply] using this.symm
   exact hdense.eq_zero_of_inner_left 𝕜 fun v => by
     rw [← ContinuousLinearMap.adjoint_inner_left, hjh, inner_zero_left]
+
+/-- On a Hilbert space `H`, the solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range
+whenever `j` is injective, without requiring dense range of `j` or Hermiticity of `B`: it is the
+inverse Lax--Milgram equivalence applied to the adjoint `j†`, and the orthogonal complement of the
+range of `j†` is the kernel of `j`. -/
+theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : Function.Injective j) :
+    DenseRange (formSolutionMap B hB j) := by
+  let e := continuousLinearEquivOfBilin B hB
+  have hMap : ⇑(formSolutionMap B hB j) = e.symm ∘ j.adjoint := funext fun g =>
+    (eq_formSolutionMap B hB j fun v => by
+      rw [Function.comp_apply, apply_continuousLinearEquivOfBilin_symm,
+        ContinuousLinearMap.adjoint_inner_left]).symm
+  have hadj : DenseRange j.adjoint := by
+    rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
+      Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+      ContinuousLinearMap.orthogonal_range, ContinuousLinearMap.adjoint_adjoint]
+    exact LinearMap.ker_eq_bot.2 hj
+  rw [hMap]
+  exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
 
 /-- On a complete Hilbert space `H`, the solution operator of an invertible Hermitian form is
 bounded self-adjoint. -/

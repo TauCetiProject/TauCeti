@@ -55,9 +55,11 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
-  `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`, and
-  `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`: symmetry and
-  maximal-symmetry uniqueness for Hermitian forms, and semibounded lower bounds.
+  `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`,
+  `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`, and
+  `ContinuousLinearMap.ker_closedFormOperator_eq_bot`: symmetry and maximal-symmetry uniqueness
+  for Hermitian forms, semibounded lower bounds, and injectivity for forms without nonzero
+  isotropic vectors.
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
   `ContinuousLinearMap.shiftedForm_zero`, `ContinuousLinearMap.shiftedForm_shiftedForm`,
   `ContinuousLinearMap.shiftedForm_sub_shiftedForm`,
@@ -293,6 +295,18 @@ theorem neg_mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj 
   refine mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q (fun u => ?_) x
   have h0 : 0 ≤ c * ‖u‖ ^ 2 := mul_nonneg hc (sq_nonneg _)
   linarith [hcoercive u]
+
+/-- **Injectivity of `closedFormOperator`.** If `q` has no nonzero isotropic vectors, as for a
+coercive form, then the kernel of `closedFormOperator` is trivial: `A (j u) = 0` gives
+`q u u = ⟪A (j u), j u⟫_𝕜 = 0`. -/
+theorem ker_closedFormOperator_eq_bot (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (hdef : ∀ u, q u u = 0 → u = 0) :
+    (closedFormOperator j hj hdense q).ker = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
+  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hx
+  obtain ⟨u, hu, -⟩ := (mem_domain_closedFormOperator_iff j hj hdense q).1 y.property
+  rw [← hu, hdef u (by rw [← inner_closedFormOperator j hj hdense q hu u, hy, inner_zero_left]),
+    _root_.map_zero]
 
 end Definition
 
