@@ -546,10 +546,8 @@ theorem starProjection_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
   have hK := Vortex.memLp_of_mem_gaugeFixedKernel K.property
   have hκ := Vortex.memLp_of_mem_gaugeFixedKernel κ.property
   have hP := memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ
-  rw [Vortex.gaugeFixedKernelToLp_apply, Vortex.gaugeFixedKernelToLp_apply,
-    ← MemLp.toLp_sub hP hK, L2.inner_def,
-    integral_congr_ae ((hP.sub hK).coeFn_toLp.mp (hκ.coeFn_toLp.mono fun z h₁ h₂ ↦ by
-      rw [h₁, h₂]))]
+  rw [Vortex.gaugeFixedKernelToLp_apply K, ← MemLp.toLp_sub hP hK,
+    L2.toLp_inner_of_ae_eq (hP.sub hK) (Vortex.coeFn_gaugeFixedKernelToLp κ)]
   simp_rw [Pi.sub_apply, inner_sub_left]
   rw [integral_sub (hP.integrable_inner hκ) (hK.integrable_inner hκ),
     integral_inner_pairedBaseCoupling_fderiv_normalizedVortex hm hσ κ.property, sub_self]
