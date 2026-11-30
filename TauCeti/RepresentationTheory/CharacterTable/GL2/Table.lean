@@ -101,7 +101,8 @@ def gl2CuspidalSetoid :
     have h (θ : Eˣ →* ℂˣ) :
         (θ.comp (powMonoidHom (Fintype.card F))).comp (powMonoidHom (Fintype.card F)) = θ := by
       rw [MonoidHom.comp_assoc, ← Nat.card_eq_fintype_card,
-        FiniteField.units_powMonoidHom_comp_powMonoidHom (K := F), MonoidHom.comp_id]
+        FiniteField.units_powMonoidHom_comp_powMonoidHom
+          (Algebra.IsQuadraticExtension.finrank_eq_two F E).le, MonoidHom.comp_id]
     refine ⟨fun θ => Or.inl rfl, ?_, ?_⟩
     · rintro θ θ' (hθ | hθ)
       · exact Or.inl hθ.symm
