@@ -17,23 +17,24 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 
 Let `γ = gaussianReal 0 1`, `Φ = cdf γ` and `φ = gaussianPDFReal 0 1`, and let `f_h` be the
 solution `TauCeti.Probability.steinSolution h` of the Stein equation
-`f′(w) - w f(w) = h(w) - ∫ h dγ`. If `|h - ∫ h dγ| ≤ M` everywhere, then `f_h` is controlled by
-the Gaussian tail ratio: `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`. Mills' ratio bounds this ratio by
-`√(π/2)`, and `|w|` times it by `1`, so `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and by the Stein
-equation in integrated form `f_h` is `2M`-Lipschitz. For a measurable `h` with values in `[0, 1]`
-this is the bound `|f_h| ≤ √(π/2)` with the Lipschitz constant `2`.
+`f′(w) - w f(w) = h(w) - ∫ h dγ`. If `h` is integrable against `γ` and `|h - ∫ h dγ| ≤ M`
+everywhere, then `f_h` is controlled by the Gaussian tail ratio:
+`|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`. Mills' ratio bounds this ratio by `√(π/2)`, and `|w|` times it
+by `1`, so `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and by the Stein equation in integrated form
+`f_h` is `2M`-Lipschitz. For an almost everywhere strongly measurable `h` with values in `[0, 1]`
+(which is then integrable) this is the bound `|f_h| ≤ √(π/2)` with the Lipschitz constant `2`.
 
 ## Main results
 
 * `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le`: `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`.
 * `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le`:
   `|w| (1 - Φ(|w|)) / φ(w) ≤ 1`.
-* `TauCeti.Probability.abs_steinSolution_le_mul_one_sub_cdf_div`: if `|h - ∫ h dγ| ≤ M`, then
-  `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`.
-* `TauCeti.Probability.abs_steinSolution_le_of_abs_sub_le`: under the same bound,
+* `TauCeti.Probability.abs_steinSolution_le_mul_one_sub_cdf_div`: if `h` is integrable against
+  `γ` and `|h - ∫ h dγ| ≤ M`, then `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`.
+* `TauCeti.Probability.abs_steinSolution_le_of_abs_sub_le`: under the same hypotheses,
   `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and `f_h` is `2M`-Lipschitz.
-* `TauCeti.Probability.abs_steinSolution_le_of_mem_Icc`: for a measurable `h` with values in
-  `[0, 1]`, `|f_h| ≤ √(π/2)` and `f_h` is `2`-Lipschitz.
+* `TauCeti.Probability.abs_steinSolution_le_of_mem_Icc`: for an almost everywhere strongly
+  measurable `h` with values in `[0, 1]`, `|f_h| ≤ √(π/2)` and `f_h` is `2`-Lipschitz.
 
 ## References
 
@@ -59,8 +60,8 @@ theorem one_sub_cdf_abs_div_gaussianPDFReal_le (w : ℝ) :
   rw [div_le_iff₀ (gaussianPDFReal_pos 0 1 w one_ne_zero), gaussianPDFReal_zero_one]
   -- `√(π/2) / √(2π) = 1/2`.
   have hc : √(π / 2) * (√(2 * π))⁻¹ = 1 / 2 := by
-    rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
-    rw [show π / 2 * (2 * π)⁻¹ = (1 / 2) ^ 2 by field_simp]
+    have hsq : π / 2 * (2 * π)⁻¹ = (1 / 2) ^ 2 := by field_simp
+    rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity), hsq]
     exact Real.sqrt_sq (by norm_num)
   calc 1 - cdf (gaussianReal 0 1) |w| ≤ exp (-(w ^ 2 / 2)) / 2 := h
     _ = √(π / 2) * ((√(2 * π))⁻¹ * exp (-(w ^ 2 / 2))) := by rw [← mul_assoc, hc]; ring
@@ -156,13 +157,14 @@ theorem abs_steinSolution_le_of_abs_sub_le {h : ℝ → ℝ} (hh : Integrable h 
     push_cast
     ring
 
-/-- **Indicator-type test functions.** For a measurable `h` with values in `[0, 1]`, the Stein
+/-- **Indicator-type test functions.** For an `h` with values in `[0, 1]` that is almost everywhere
+strongly measurable for the standard normal law (for instance a measurable `h`), the Stein
 solution satisfies `|f_h| ≤ √(π/2)` and is `2`-Lipschitz. -/
-theorem abs_steinSolution_le_of_mem_Icc {h : ℝ → ℝ} (hm : Measurable h)
+theorem abs_steinSolution_le_of_mem_Icc {h : ℝ → ℝ} (hm : AEStronglyMeasurable h (gaussianReal 0 1))
     (hh : ∀ x, h x ∈ Icc (0 : ℝ) 1) :
     (∀ x, |steinSolution h x| ≤ √(π / 2)) ∧ LipschitzWith 2 (steinSolution h) := by
   have hint : Integrable h (gaussianReal 0 1) :=
-    Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
+    Integrable.of_bound hm 1 (ae_of_all _ fun x ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (hh x).1]
       exact (hh x).2)
   -- `h` and its mean both lie in `[0, 1]`.

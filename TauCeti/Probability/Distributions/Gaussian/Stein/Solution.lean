@@ -234,7 +234,9 @@ theorem hasDerivAt_steinSolution_of_hasDerivAt {h : ℝ → ℝ}
   have hderI : HasDerivAt (fun u => ∫ t in Iic u, g t) (g w) w := by
     rw [hI]
     exact hd.const_add _
-  have hf : steinSolution h = fun u => exp (u ^ 2 / 2) * ∫ t in Iic u, g t := (rfl)
+  have hf : steinSolution h = fun u => exp (u ^ 2 / 2) * ∫ t in Iic u, g t := by
+    ext u
+    rw [steinSolution_def, hg_def]
   have hexp : exp (w ^ 2 / 2) * exp (-(w ^ 2 / 2)) = 1 := by
     rw [exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
   convert (hasDerivAt_exp_sq_div_two w).mul hderI using 1
