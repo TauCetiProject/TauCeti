@@ -44,10 +44,12 @@ Frobenius complement and `S₃` as the smallest Frobenius group.
 
 * `Equiv.Perm.fin_three_cases`: every permutation of three points is the identity, one of the
   three transpositions, or one of the two rotations.
+* `Equiv.Perm.sum_fin_three`: the six-term expansion of a sum over `Equiv.Perm (Fin 3)`.
 * `Equiv.Perm.fin_three_conj_cases`: every permutation of three points is the identity or a
   conjugate of the transposition `(0 1)` or of the rotation `(0 1 2)`.
-* `Equiv.Perm.isSwap_fin_three_iff`: a permutation of three points is a transposition exactly when
-  it is `(0 1)`, `(0 2)`, or `(1 2)`.
+* `Equiv.Perm.isSwap_fin_three_iff` and `Equiv.Perm.sign_eq_neg_one_fin_three_iff`: a permutation
+  of three points is a transposition (equivalently, odd) exactly when it is `(0 1)`, `(0 2)`, or
+  `(1 2)`.
 * `TauCeti.setOf_isSwap_perm_fin_three`: the same, as an equality of sets.
 * `TauCeti.mem_stabilizer_perm_fin_three_iff`: a permutation of three points fixes `a` exactly
   when it is the identity or the transposition of the other two points.
@@ -104,6 +106,27 @@ theorem fin_three_cases (ρ : Equiv.Perm (Fin 3)) :
   revert ρ
   decide
 
+/-- A sum over `Equiv.Perm (Fin 3)` has six terms: the identity, the three transpositions, and the
+two rotations. -/
+theorem sum_fin_three {M : Type*} [AddCommMonoid M] (f : Equiv.Perm (Fin 3) → M) :
+    ∑ σ : Equiv.Perm (Fin 3), f σ =
+      f 1 + f (Equiv.swap 0 1) + f (Equiv.swap 1 2) + f (Equiv.swap 0 2) +
+        f (finRotate 3) + f (finRotate 3)⁻¹ := by
+  classical
+  have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 3))) =
+      ([1, Equiv.swap 0 1, Equiv.swap 1 2, Equiv.swap 0 2,
+        finRotate 3, (finRotate 3)⁻¹] : List (Equiv.Perm (Fin 3))).toFinset := by
+    ext σ
+    simp only [Finset.mem_univ, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false,
+      true_iff]
+    exact fin_three_cases σ
+  have hnodup :
+      ([1, Equiv.swap 0 1, Equiv.swap 1 2, Equiv.swap 0 2,
+        finRotate 3, (finRotate 3)⁻¹] : List (Equiv.Perm (Fin 3))).Nodup := by
+    decide
+  rw [huniv, List.sum_toFinset _ hnodup]
+  simp [add_assoc]
+
 /-- **The conjugacy classes of `S₃`**: every permutation of three points is the identity or a
 conjugate of the transposition `(0 1)` or of the rotation `(0 1 2) = finRotate 3`. A class
 function on `S₃` is therefore determined by its values at these three permutations. -/
@@ -118,6 +141,12 @@ theorem fin_three_conj_cases (g : Equiv.Perm (Fin 3)) :
 theorem isSwap_fin_three_iff (σ : Equiv.Perm (Fin 3)) :
     σ.IsSwap ↔ σ = Equiv.swap 0 1 ∨ σ = Equiv.swap 0 2 ∨ σ = Equiv.swap 1 2 := by
   rw [← card_support_eq_two]
+  revert σ
+  decide
+
+/-- A permutation of `Fin 3` is odd if and only if it is `(0 1)`, `(0 2)`, or `(1 2)`. -/
+theorem sign_eq_neg_one_fin_three_iff (σ : Equiv.Perm (Fin 3)) :
+    sign σ = -1 ↔ σ = Equiv.swap 0 1 ∨ σ = Equiv.swap 0 2 ∨ σ = Equiv.swap 1 2 := by
   revert σ
   decide
 

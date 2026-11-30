@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -114,11 +113,20 @@ instance isMulRightInvariant_uniformOfFinset_univ :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulRightInvariant :=
   ⟨map_mul_right_uniformOfFinset⟩
 
+end FiniteGroup
+
+end MeasureTheory.Measure
+
+namespace Subgroup
+
+open MeasureTheory
+
 /-- On a finite group with measurable singletons, every left coset of a proper subgroup has mass
 at most `1 / 2` under the uniform probability measure. -/
 @[to_additive /-- On a finite additive group with measurable singletons, every coset of a proper
 additive subgroup has mass at most `1 / 2` under the uniform probability measure. -/]
-theorem uniformOfFinset_univ_real_smul_coe_le_half (K : Subgroup G) (hK : K ≠ ⊤) (g : G) :
+theorem uniformOfFinset_univ_real_smul_coe_le_half {G : Type*} [Group G] [Fintype G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] (K : Subgroup G) (hK : K ≠ ⊤) (g : G) :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).real (g • (K : Set G)) ≤ 1 / 2 := by
   rw [measureReal_def, MeasureTheory.measure_smul _ g (K : Set G),
     K.measure_eq_inv_index (Set.to_countable _).measurableSet,
@@ -126,6 +134,4 @@ theorem uniformOfFinset_univ_real_smul_coe_le_half (K : Subgroup G) (hK : K ≠ 
   have hidx : (2 : ℝ) ≤ K.index := by exact_mod_cast Subgroup.one_lt_index_of_ne_top hK
   exact one_div_le_one_div_of_le (by norm_num) hidx
 
-end FiniteGroup
-
-end MeasureTheory.Measure
+end Subgroup

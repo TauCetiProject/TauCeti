@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -101,13 +102,13 @@ section CountableGroup
 
 variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSingletonClass G]
 
-/-- If the support `{x | μ {x} ≠ 0}` on a countable discrete group is contained in a coset
-`g • N` of a normal subgroup `N`, then `μ.mconvPow n` concentrates on `g ^ n • N`. -/
+/-- If `μ.positiveSingletons` on a countable discrete group is contained in a coset `g • N` of a
+normal subgroup `N`, then `μ.mconvPow n` concentrates on `g ^ n • N`. -/
 theorem ae_mem_pow_smul_mconvPow_of_subset_smul {μ : Measure G} {N : Subgroup G} (hN : N.Normal)
-    {g : G} (hsub : {x | μ {x} ≠ 0} ⊆ g • (N : Set G)) (n : ℕ) :
+    {g : G} (hsub : μ.positiveSingletons ⊆ g • (N : Set G)) (n : ℕ) :
     ∀ᵐ x ∂μ.mconvPow n, x ∈ g ^ n • (N : Set G) :=
   ae_mem_pow_smul_mconvPow_of_ae_mem_smul hN (Set.to_countable _).measurableSet
-    (ae_iff_of_countable.2 fun _ hx ↦ hsub hx) n
+    (ae_iff_of_countable.2 fun _ hx ↦ hsub ((mem_positiveSingletons_iff μ _).2 hx)) n
 
 end CountableGroup
 
