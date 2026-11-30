@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
 
-import TauCeti.RingTheory.Flat.Amitsur
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
 # Effective faithfully flat descent for algebras
