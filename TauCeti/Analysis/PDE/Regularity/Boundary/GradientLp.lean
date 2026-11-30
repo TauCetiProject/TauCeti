@@ -806,10 +806,21 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
         push_cast
         ring
 
-/-- The `W^{1,p}` estimate on a half-ball for coefficients close to an elliptic matrix, not
-necessarily symmetric: the constant antisymmetric part `K` of the matrix does not change the energy
-form against `H¹₀(B(y₀, R) ∩ H)`, so subtracting it reduces the estimate to the symmetric case. -/
-private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞)
+/-- **The `W^{1,p}` estimate on a half-ball.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There are
+constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following
+property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `y₀` lie on its boundary hyperplane, let
+`A` be a constant matrix, uniformly elliptic with constants `λ, Λ` and not necessarily symmetric,
+and let `a` be measurable on `B(y₀, R) ∩ H` with bilinear form within `δ` of that of `A` there. Let
+`w ∈ H¹(B(y₀, R))` vanish off `H` and solve `-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` in `B(y₀, R) ∩ H`, tested
+against `H¹₀(B(y₀, R) ∩ H)`. If `w`, `∇w` and `G` lie in `Lᵖ(B(y₀, R) ∩ H)`, then
+
+`‖∇w‖_{Lᵖ(B(y₀, θR) ∩ H)} ≤`
+`  C (‖G‖_{Lᵖ(B(y₀, R) ∩ H)} + |B(y₀, R)|^(1/p - 1/2) ‖∇w‖_{L²(B(y₀, R) ∩ H)})`.
+
+This is the half-ball form of
+`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`, for a function
+already extended by zero across the flat boundary portion. -/
+theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞)
     (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧
       ∀ {H : Opens E} {ν y₀ : E} {c₀ R : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -858,7 +869,7 @@ for every smooth `χ` compactly supported in `B(y₀, 2R)`. Then there is `w ∈
 off `H` and agreeing with `u` on `B(y₀, R) ∩ H`. If `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in
 `Ω`, tested against test functions, with `a` bounded and `G ∈ L²` on `B(y₀, R) ∩ H`, then `w` solves
 the same equation in `B(y₀, R) ∩ H`, tested against `H¹₀(B(y₀, R) ∩ H)`. -/
-private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R Lam : ℝ}
+theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R Lam : ℝ}
     (hR : 0 < R) (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hLam : 0 ≤ Lam)
     (ham : AEStronglyMeasurable a (volume.restrict (ball y₀ R ∩ H)))
