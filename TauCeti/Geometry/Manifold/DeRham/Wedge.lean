@@ -176,16 +176,18 @@ theorem wedge_mem_exactForms_of_right_mem {φ : SmoothForm I M ℝ k} {ψ : Smoo
     refine mem_exactForms_of_apply_eq rfl ((-1 : ℝ) ^ k • wedge φ β) fun x v ↦ ?_
     simp [mextDeriv_wedge_of_left_closed hφ, ← mul_assoc, ← mul_pow]
 
-/-- Wedge powers of cohomologous closed forms are cohomologous: if `φ` and `ψ` are closed and
-`φ - ψ` is exact, then `φ ^ m - ψ ^ m` is exact for every `m`. -/
+/-- Wedge powers of cohomologous closed forms are cohomologous: if `φ` is closed and `φ - ψ` is
+exact (so `ψ` is closed too), then `φ ^ m - ψ ^ m` is exact for every `m`. -/
 theorem wedgePow_sub_wedgePow_mem_exactForms {φ ψ : SmoothForm I M ℝ k}
-    (hφ : φ ∈ closedForms I M k) (hψ : ψ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
+    (hφ : φ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
     ∀ m, φ.wedgePow m - ψ.wedgePow m ∈ exactForms I M (k * m)
   | 0 => by
-    rw [show φ.wedgePow 0 = ψ.wedgePow 0 from Subtype.ext (by rw [wedgePow_zero, wedgePow_zero]),
-      sub_self]
+    rw [wedgePow_zero_eq φ ψ, sub_self]
     exact zero_mem _
   | m + 1 => by
+    -- `ψ = φ - (φ - ψ)` is closed because exact forms are closed.
+    have hψ : ψ ∈ closedForms I M k := by
+      simpa using sub_mem hφ (exactForms_le_closedForms I k h)
     -- `φ ^ m ∧ φ - ψ ^ m ∧ ψ = (φ ^ m - ψ ^ m) ∧ φ + ψ ^ m ∧ (φ - ψ)`.
     have hsplit : φ.wedgePow (m + 1) - ψ.wedgePow (m + 1) =
         wedge (φ.wedgePow m - ψ.wedgePow m) φ + wedge (ψ.wedgePow m) (φ - ψ) := by
@@ -193,7 +195,7 @@ theorem wedgePow_sub_wedgePow_mem_exactForms {φ ψ : SmoothForm I M ℝ k}
       abel
     rw [hsplit]
     exact add_mem (wedge_mem_exactForms_of_left_mem
-      (wedgePow_sub_wedgePow_mem_exactForms hφ hψ h m) hφ)
+      (wedgePow_sub_wedgePow_mem_exactForms hφ h m) hφ)
       (wedge_mem_exactForms_of_right_mem (wedgePow_mem_closedForms hψ m) h)
 
 /-- The wedge of a smooth form with a compactly supported smooth form is compactly supported. -/

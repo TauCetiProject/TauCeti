@@ -92,7 +92,7 @@ theorem exists_totalDegree_le_apply_wedgePow_add_sum_smul_eq_eval (β : SmoothFo
     -- The empty wedge power is the constant function `1`, independently of `c`.
     refine ⟨MvPolynomial.C (L (β.wedgePow 0)), by simp, fun c ↦ ?_⟩
     rw [MvPolynomial.eval_C]
-    exact congrArg L (Subtype.ext (by rw [wedgePow_zero, wedgePow_zero]))
+    exact congrArg L (wedgePow_zero_eq _ _)
   | succ m ih =>
     -- Expand `φ ^ (m + 1) = φ ^ m ∧ β + Σ cᵢ φ ^ m ∧ Fᵢ` and apply the induction hypothesis to
     -- the functionals `L (· ∧ β)` and `L (· ∧ Fᵢ)`.
@@ -131,14 +131,14 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [BoundarylessManifold I 
   [CompactSpace M]
 
 /-- **The integral of a wedge power depends only on the de Rham class.** On a compact oriented
-boundaryless manifold, if `φ` and `ψ` are closed and `φ - ψ` is exact, then
+boundaryless manifold, if `φ` is closed and `φ - ψ` is exact, then
 `∫_M φ ^ m = ∫_M ψ ^ m`. -/
 theorem integralTopForm_wedgePow_eq_of_sub_mem_exactForms {m : ℕ}
     (o : Manifold.Orientation I M (Fin (k * m))) {φ ψ : SmoothForm I M ℝ k}
-    (hφ : φ ∈ closedForms I M k) (hψ : ψ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
+    (hφ : φ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
     integralTopForm o (φ.wedgePow m).val = integralTopForm o (ψ.wedgePow m).val := by
   have h₀ := integralTopForm_eq_zero_of_mem_exactForms o
-    (wedgePow_sub_wedgePow_mem_exactForms hφ hψ h m)
+    (wedgePow_sub_wedgePow_mem_exactForms hφ h m)
   rwa [← integralTopFormₗ_apply, map_sub, integralTopFormₗ_apply, integralTopFormₗ_apply,
     sub_eq_zero] at h₀
 
@@ -157,10 +157,7 @@ theorem exists_totalDegree_le_integralTopForm_wedgePow_eq_eval_of_sub_mem_exactF
   obtain ⟨P, hP, hPc⟩ := exists_totalDegree_le_integralTopForm_wedgePow_add_sum_smul_eq_eval o β F
   refine ⟨P, hP, fun c hc ↦ ?_⟩
   rw [← hPc c]
-  -- `β + Σ cᵢ Fᵢ` differs from the closed form `σ_c` by an exact form, so it is closed.
-  have hclosed : β + ∑ i, c i • F i ∈ closedForms I M k := by
-    simpa using sub_mem (hσ c hc) (exactForms_le_closedForms I k (hσβ c hc))
-  exact integralTopForm_wedgePow_eq_of_sub_mem_exactForms o (hσ c hc) hclosed (hσβ c hc)
+  exact integralTopForm_wedgePow_eq_of_sub_mem_exactForms o (hσ c hc) (hσβ c hc)
 
 end Cohomology
 
