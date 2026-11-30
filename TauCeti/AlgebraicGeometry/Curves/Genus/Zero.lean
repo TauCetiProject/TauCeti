@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
@@ -198,9 +199,6 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
   have hk : IsIntegrallyClosedIn k X.functionField :=
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral
@@ -210,13 +208,10 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   -- sheaf `Ω_{X/k}`, so `k(X)` has a separating element.
   have := isInvertible_relativeDifferentials (X := X) k
   obtain ⟨t, -, _⟩ := exists_transcendental_and_isSeparable_adjoin_of_isInvertible hF
-  obtain ⟨P, hP, hsep⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
+  obtain ⟨P, hP, _⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
   -- The place is the place of a closed point, whose residue field is that of the place.
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  refine ⟨x, e.symm.toLinearEquiv.finiteDimensional, ?_, AlgEquiv.Algebra.isSeparable e.symm⟩
-  rwa [← Scheme.toPlace_degree]
+  obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_eq_degree_and_isSeparable P
+  exact ⟨x, h₁, h₂ ▸ hP, h₃⟩
 
 /-- **A smooth curve of genus zero becomes the projective line over a separable extension of
 degree at most two.** Let `X` be a smooth proper geometrically integral curve over `k` with
