@@ -12,8 +12,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 
 This file records the Gamma-function simplifications that relate the coefficient obtained from
 the power-weighted cosine integral to the conventional coefficient for fractional absolute
-moments. The identities combine Euler's reflection formula at `q / 2`, Legendre's duplication
-formula at `q / 2`, and the Gamma recurrence.
+moments. It also divides the Gaussian absolute-moment coefficient `2^(q/2) Γ((q+1)/2) / √π` by
+`Γ(q+1)`, the form used for the Gaussian-weighted bound on Hermite polynomials. The identities
+combine Euler's reflection formula at `q / 2`, Legendre's duplication formula at `q / 2` and at
+`(q + 1) / 2`, and the Gamma recurrence.
 
 ## Main results
 
