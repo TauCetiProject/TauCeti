@@ -288,8 +288,7 @@ def unitarySubgroupSubgroupOfEquiv : (unitarySubgroup Mˣ).subgroupOf H ≃* H.u
       MulEquiv.symm_apply_apply]
     exact (k : H).property⟩
   invFun u := ⟨⟨Unitary.toUnits u, mem_unitaryPart.1 u.property⟩, mem_subgroupOf.2 <| by
-    change Unitary.toUnits (u : unitary M) ∈ unitarySubgroup Mˣ
-    rw [← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply]
+    rw [Subgroup.coe_mk, ← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply]
     exact (unitarySubgroupUnitsEquiv.symm (u : unitary M)).property⟩
   left_inv k := by
     ext
