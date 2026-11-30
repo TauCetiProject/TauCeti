@@ -121,8 +121,8 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
   classical
   -- Adjoining `⊥` to `B` gives a basis closed under all binary intersections, on which `P` holds.
   have hB' : Opens.IsBasis (insert ⊥ B) := hB.insert_bot
-  have hB'_inf : ∀ U ∈ insert ⊥ B, ∀ V ∈ insert ⊥ B, U ⊓ V ∈ insert ⊥ B :=
-    Opens.inf_mem_insert_bot_of_inf_mem hB_inf
+  have hB'_inf : InfClosed (insert ⊥ B) := infClosed_insert_bot fun U hU V hV hne ↦
+    hB_inf U hU V hV (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (Opens.coe_eq_empty.1 h))
   have hbase' : ∀ U ∈ insert ⊥ B, P U := by
     rintro U (rfl | hU)
     · exact hbot
@@ -133,11 +133,11 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     ∃ s : Finset (Opens X), (∀ V ∈ s, V ∈ insert ⊥ B) ∧ s.sup id = U
   have hFP {U : Opens X} (hU : F U) : P U := by
     obtain ⟨s, hs, rfl⟩ := hU
-    exact finset_sup_of_inf_closed P (fun _ hU _ hV ↦ hB'_inf _ hU _ hV)
+    exact finset_sup_of_inf_closed P hB'_inf
       hbot hbase' hsup s hs
   have hF_inf : InfClosed {U | F U} := by
     rintro U ⟨s, hs, rfl⟩ V ⟨t, ht, rfl⟩
-    exact InfClosed.exists_finset_sup_inf (fun _ hU _ hV ↦ hB'_inf _ hU _ hV) hs ht
+    exact InfClosed.exists_finset_sup_inf hB'_inf hs ht
   -- Disjoint countable unions of finite basis unions still have the property.
   -- Their intersections have the same form, indexed by pairs of natural numbers.
   let D (U : Opens X) : Prop := ∃ s : ℕ → Opens X,
@@ -159,8 +159,9 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     rcases lt_or_gt_of_ne hij with h | h
     · exact hsdisj _ _ (by omega)
     · exact (hsdisj _ _ (by omega)).symm
-  have hcover : (A 0 ⊔ A 1) ⊔ A 2 = U :=
-    (sup_sup_iSup_three_mul_add_eq_iSup fun n ↦ (s n).sup id).trans hsU
+  have hcover : (A 0 ⊔ A 1) ⊔ A 2 = U := by
+    rw [← hsU, ← iSup_mul_add_eq_iSup three_ne_zero fun n ↦ (s n).sup id, iSup_fin_three]
+    simp only [A, Fin.val_zero, Fin.val_one, Fin.val_two]
   rw [← hcover]
   apply hsup _ _ (hsup _ _ (hDP (hDA 0)) (hDP (hDA 1))
     (hDP (hD_inf (hDA 0) (hDA 1)))) (hDP (hDA 2))
