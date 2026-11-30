@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.Algebra.Ring.NegOnePow
-public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-import Mathlib.Algebra.Field.NegOnePow
 
 /-!
 # Extending an `ℕ`-indexed grading by zero to `ℤ`
@@ -35,12 +32,6 @@ module enters the signed-degree API.
   family, it adds signed degrees in its extension.
 * `TauCeti.Graded.extendByZero_eq_bot_of_lt_zero_or_gt_iff`: vanishing above `m` transports to
   vanishing outside `[0, m]`.
-* `TauCeti.Graded.bijOn_pow_extendByZero_iff`: power bijectivity on `n ± r` pieces transports
-  equivalently through `extendByZero`.
-* `TauCeti.Graded.forall_mem_extendByZero_eq_zero_of_add_ne_iff`,
-  `TauCeti.Graded.forall_mem_extendByZero_negOnePow_symm_iff`,
-  `TauCeti.Graded.forall_mem_extendByZero_neg_one_zpow_symm_iff`: graded vanishing and graded
-  symmetry of a bilinear form transport equivalently through `extendByZero`.
 * `LinearMap.isHomogeneous_extendByZero_iff`: extending `ℕ`-indexed families by zero preserves
   homogeneity of a linear map in any nonnegative degree.
 -/
@@ -174,67 +165,6 @@ noncomputable def gradedAlgebraExtendByZero {R A : Type*} [CommSemiring R] [Semi
   { (isInternal_extendByZero_iff.2 (DirectSum.Decomposition.isInternal 𝒜)).chooseDecomposition with
     one_mem := (extendByZero_natCast 𝒜 0).ge SetLike.GradedOne.one_mem
     mul_mem := fun _ _ _ _ ↦ mul_mem_extendByZero fun hx hy ↦ SetLike.GradedMul.mul_mem hx hy }
-
-/-- The `n ± r` power-bijectivity condition transports equivalently through `extendByZero`. -/
-theorem bijOn_pow_extendByZero_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
-    (𝒱 : ℕ → Submodule R V) (lam : V →ₗ[R] V) (n : ℕ) :
-    (∀ r : ℕ, r ≤ n →
-        Set.BijOn (lam ^ r) (extendByZero 𝒱 ((n : ℤ) - r) : Submodule R V)
-          (extendByZero 𝒱 ((n : ℤ) + r) : Submodule R V)) ↔
-      ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 (n - r)) (𝒱 (n + r)) := by
-  refine forall₂_congr fun r hr ↦ ?_
-  have hsub : (n : ℤ) - r = ((n - r : ℕ) : ℤ) := by omega
-  have hadd : (n : ℤ) + r = ((n + r : ℕ) : ℤ) := by push_cast; ring
-  rw [hsub, hadd, extendByZero_natCast, extendByZero_natCast]
-
-/-- Graded complementarity-vanishing for a bilinear map transports equivalently through
-`extendByZero`. -/
-theorem forall_mem_extendByZero_eq_zero_of_add_ne_iff {R V M₂ : Type*} [CommSemiring R]
-    [AddCommMonoid V] [AddCommMonoid M₂] [Module R V] [Module R M₂]
-    (𝒱 : ℕ → Submodule R V) (B : V →ₗ[R] V →ₗ[R] M₂) (m : ℕ) :
-    (∀ a b : ℤ, a + b ≠ (m : ℤ) →
-        ∀ x ∈ extendByZero 𝒱 a, ∀ y ∈ extendByZero 𝒱 b, B x y = 0) ↔
-      ∀ a b : ℕ, a + b ≠ m → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0 := by
-  refine ⟨fun h a b hab x hx y hy ↦ ?_, fun h a b hab x hx y hy ↦ ?_⟩
-  · refine h a b (by exact_mod_cast hab) x ?_ y ?_
-    · rwa [extendByZero_natCast]
-    · rwa [extendByZero_natCast]
-  · rcases lt_or_ge a 0 with ha | ha
-    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
-      simp [hx]
-    rcases lt_or_ge b 0 with hb | hb
-    · rw [extendByZero_of_neg 𝒱 hb, Submodule.mem_bot] at hy
-      simp [hy]
-    lift a to ℕ using ha
-    lift b to ℕ using hb
-    rw [extendByZero_natCast] at hx hy
-    exact h a b (by exact_mod_cast hab) x hx y hy
-
-/-- Graded symmetry with `Int.negOnePow` for a bilinear form transports equivalently through
-`extendByZero`. -/
-theorem forall_mem_extendByZero_negOnePow_symm_iff {R V : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] (𝒱 : ℕ → Submodule R V) (B : LinearMap.BilinForm R V) :
-    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V,
-        B y x = ((a.negOnePow : ℤ) : R) * B x y) ↔
-      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (((a : ℤ).negOnePow : ℤ) : R) * B x y := by
-  refine ⟨fun h a x hx y ↦ ?_, fun h a x hx y ↦ ?_⟩
-  · refine h a x ?_ y
-    rwa [extendByZero_natCast]
-  · rcases lt_or_ge a 0 with ha | ha
-    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
-      simp [hx]
-    · lift a to ℕ using ha
-      rw [extendByZero_natCast] at hx
-      exact h a x hx y
-
-/-- Graded symmetry with `(-1 : K) ^ a` for a bilinear form over a field transports equivalently
-through `extendByZero`. -/
-theorem forall_mem_extendByZero_neg_one_zpow_symm_iff {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] (𝒱 : ℕ → Submodule K V) (B : LinearMap.BilinForm K V) :
-    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y) ↔
-      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y := by
-  simpa only [Int.cast_negOnePow, zpow_natCast] using
-    forall_mem_extendByZero_negOnePow_symm_iff 𝒱 B
 
 end Graded
 
