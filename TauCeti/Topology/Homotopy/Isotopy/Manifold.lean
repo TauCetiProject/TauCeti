@@ -29,7 +29,8 @@ See Hatcher, *Algebraic Topology*, Theorem 2B.3, for invariance of domain.
 
 ## Main results
 
-* `TauCeti.Isotopy.isEmbedding_totalMap`: on a boundaryless manifold the total map is an embedding.
+* `TauCeti.Isotopy.isEmbedding_totalMap`: for an isotopy starting at a homeomorphism `f₀` onto a
+  finite-dimensional boundaryless manifold, the total map is an embedding.
 * `TauCeti.Isotopy.isHomeomorph_totalMap`: with onto slices it is a homeomorphism.
 * `TauCeti.Isotopy.ambientIsotopic_of_surjective`: the endpoints of such an isotopy are
   ambient isotopic.
@@ -132,8 +133,8 @@ theorem Isotopy.isEmbedding_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁) :
   exact hl.of_comp_iff.1 (by rw [hcomp]; exact hQemb.isEmbedding.comp hl)
 
 include E in
-/-- For an isotopy of a boundaryless manifold with onto slices, the level-preserving
-total map is a homeomorphism. -/
+/-- For an isotopy starting at a homeomorphism `f₀` onto a finite-dimensional boundaryless
+manifold, with onto slices, the level-preserving total map is a homeomorphism. -/
 theorem Isotopy.isHomeomorph_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
     (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
     IsHomeomorph (F.totalMap f₀) :=
@@ -141,8 +142,8 @@ theorem Isotopy.isHomeomorph_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
     (F.surjective_totalMap f₀ hF)).isHomeomorph
 
 include E in
-/-- An isotopy of a homeomorphism onto a boundaryless manifold through onto slices
-witnesses that its endpoints are ambient isotopic. -/
+/-- An isotopy starting at a homeomorphism `f₀` onto a finite-dimensional boundaryless manifold,
+through onto slices, witnesses that its endpoints are ambient isotopic. -/
 theorem Isotopy.ambientIsotopic_of_surjective (F : Isotopy (f₀ : C(X, Y)) f₁)
     (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
     AmbientIsotopic (f₀ : C(X, Y)) f₁ := by

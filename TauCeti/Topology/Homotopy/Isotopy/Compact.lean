@@ -27,8 +27,9 @@ There are two steps.
   `F` starting at `f₀` is onto (`TauCeti.Isotopy.surjective_apply`): read through `f₀`, it is a
   continuous injection of `Y` into itself, which is onto by invariance of domain
   (`Continuous.surjective_of_injective`).
-* **Ambient isotopy.** An isotopy of a homeomorphism onto a boundaryless manifold through onto
-  slices traces an ambient isotopy (`TauCeti.Isotopy.ambientIsotopic_of_surjective`, in
+* **Ambient isotopy.** An isotopy of a homeomorphism onto a finite-dimensional boundaryless
+  manifold through onto slices traces an ambient isotopy
+  (`TauCeti.Isotopy.ambientIsotopic_of_surjective`, in
   `TauCeti.Topology.Homotopy.Isotopy.Manifold`).
 
 Separately, when `Y` is compact Hausdorff, the level-preserving total map of an isotopy with onto
