@@ -88,6 +88,23 @@ def laplacian : Matrix V V ℝ :=
 /-- The Laplacian of a network is the combinatorial Laplacian of its conductance matrix. -/
 theorem laplacian_def : N.laplacian = WeightedGraph.laplacian (of N.cond) := (rfl)
 
+/-- The diagonal entries of the Laplacian: a loop at `x` cancels against its contribution to the
+weight. -/
+@[simp]
+theorem laplacian_apply_self (x : V) : N.laplacian x x = N.weight x - N.cond x x := by
+  simp [laplacian_def, WeightedGraph.degree_def, weight_def]
+
+/-- The off-diagonal entries of the Laplacian are the negated conductances. -/
+@[simp]
+theorem laplacian_apply_of_ne {x y : V} (h : x ≠ y) : N.laplacian x y = -N.cond x y := by
+  simp [laplacian_def, h]
+
+/-- The constant potential `1` lies in the kernel of the Laplacian; by linearity, so does every
+constant potential. -/
+@[simp]
+theorem laplacian_mulVec_one : N.laplacian *ᵥ 1 = 0 :=
+  WeightedGraph.laplacian_mulVec_one _
+
 /-- The Laplacian sends a potential `f` to the current `∑ y, c x y * (f x - f y)` leaving `x`. -/
 theorem laplacian_mulVec_apply (f : V → ℝ) (x : V) :
     (N.laplacian *ᵥ f) x = ∑ y, N.cond x y * (f x - f y) := by
@@ -124,18 +141,13 @@ theorem groundedLaplacian_apply (z : V) (x y : {x // x ≠ z}) :
 theorem isSymm_groundedLaplacian (z : V) : (N.groundedLaplacian z).IsSymm :=
   N.isSymm_laplacian.submatrix _
 
-omit [Fintype V] [DecidableEq V] in
-/-- A function on the vertices other than `z`, extended by `0`, vanishes at `z`. -/
-private theorem extend_val_apply_self (g : {x // x ≠ z} → ℝ) :
-    Function.extend Subtype.val g 0 z = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨y, hy⟩ => y.property hy
-
 /-- The grounded Laplacian acts on a function on the vertices other than `z` as the Laplacian acts
 on its extension by `0` at `z`. -/
 private theorem groundedLaplacian_mulVec_apply (z : V) (g : {x // x ≠ z} → ℝ) (x : {x // x ≠ z}) :
     (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x := by
   simp only [mulVec, dotProduct, groundedLaplacian_apply]
-  rw [Fintype.sum_eq_add_sum_subtype_ne _ z, extend_val_apply_self, mul_zero, zero_add]
+  rw [Fintype.sum_eq_add_sum_subtype_ne _ z, Function.extend_val_apply' (p := (· ≠ z)) (b := z)
+    (fun h => h rfl), Pi.zero_apply, mul_zero, zero_add]
   simp
 
 /-- On a preconnected network the grounded Laplacian at any vertex is invertible: a potential
@@ -150,7 +162,7 @@ theorem isUnit_det_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
         rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
           ← N.groundedLaplacian_mulVec_apply z g ⟨x, hx⟩, hg, Pi.zero_apply])
       (fun x _ => N.harmonicAt_const 0 x) fun x => ⟨z, rfl, hN x z⟩
-  exact hg0 (funext fun x => by simpa [Subtype.val_injective.extend_apply] using congrFun hext x)
+  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
 
 /-- On a disconnected network the grounded Laplacian at any vertex is singular: the indicator of
 a component not containing the grounded vertex lies in its kernel. -/
@@ -167,9 +179,9 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
       Function.extend Subtype.val g 0 = fun x => if N.graph.Reachable u x then 1 else 0 := by
     funext x
     by_cases hx : x = z
-    · rw [hx, extend_val_apply_self]
+    · rw [hx, Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl)]
       simp [hu]
-    · exact Subtype.val_injective.extend_apply g 0 ⟨x, hx⟩
+    · exact Function.extend_val_apply (p := (· ≠ z)) hx
   rw [← exists_mulVec_eq_zero_iff]
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
   rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
@@ -232,10 +244,9 @@ private theorem voltage_eq_extend (ha : a ≠ z) :
       Function.extend Subtype.val (fun x => (N.groundedLaplacian z)⁻¹ x ⟨a, ha⟩) (0 : V → ℝ) := by
   funext x
   by_cases hx : x = z
-  · rw [hx, voltage_apply_right, extend_val_apply_self]
-  · rw [N.voltage_apply_of_ne ha hx]
-    exact (Subtype.val_injective.extend_apply (fun y : {x // x ≠ z} =>
-      (N.groundedLaplacian z)⁻¹ y ⟨a, ha⟩) (0 : V → ℝ) ⟨x, hx⟩).symm
+  · rw [hx, voltage_apply_right,
+      Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl), Pi.zero_apply]
+  · rw [N.voltage_apply_of_ne ha hx, Function.extend_val_apply (p := (· ≠ z)) hx]
 
 /-- On a preconnected network, the voltage from `a` to `z` solves the voltage problem: away from
 `z`, its Laplacian is `1` at `a` and `0` elsewhere. -/
