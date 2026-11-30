@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RepresentationTheory.RelativeNorm
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Basic
@@ -392,18 +392,33 @@ theorem relTrace_bot_apply [Fintype P] (a : conjInvariants R (⊥ : Subgroup G))
   refine relTrace_apply_eq_sum_of_bijective id ⟨fun g h hgh => ?_, QuotientGroup.mk_surjective⟩ a
   rwa [QuotientGroup.eq, Subgroup.bot_subgroupOf, Subgroup.mem_bot, inv_mul_eq_one] at hgh
 
+/-- The coefficient of `Tr_Q^P(a)` at `c` is `∑_{xQ ∈ P/Q} a(x⁻¹ c x)`, the summand evaluated at
+the chosen representatives. -/
+theorem coeff_relTrace (a : conjInvariants R Q) (c : G) :
+    (relTrace R Q P a : MonoidAlgebra R G).coeff c =
+      ∑ q : P ⧸ Q.subgroupOf P, (a : MonoidAlgebra R G).coeff ((q.out : G)⁻¹ * c * q.out) := by
+  rw [coe_relTrace, coeff_sum]
+  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
+
 /-- The coefficient of `Tr_Q^P(a)` at an element of `C_G(P)` is `|P : Q|` times that of `a`. -/
 theorem coeff_relTrace_of_mem_centralizer (a : conjInvariants R Q) {c : G}
     (hc : c ∈ Subgroup.centralizer (P : Set G)) :
     (relTrace R Q P a : MonoidAlgebra R G).coeff c =
       (Q.subgroupOf P).index • (a : MonoidAlgebra R G).coeff c := by
   classical
-  rw [coe_relTrace, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
-  have hconj (q : P) : (q : G)⁻¹ * c * q = c := by
-    rw [mul_assoc, ← Subgroup.mem_centralizer_iff.1 hc q q.property, inv_mul_cancel_left]
+  rw [coeff_relTrace]
+  have hconj (q : P) : (q : G)⁻¹ * c * q = c :=
+    Commute.inv_mul_cancel (Subgroup.mem_centralizer_iff.1 hc q q.property)
   simp only [hconj, Finset.sum_const, Finset.card_univ, Subgroup.index_eq_card,
     Fintype.card_eq_nat_card]
+
+/-- The coefficient of `x a x⁻¹` at `c`, for `a ∈ R[G]^Q`, only depends on the coset `xQ`. -/
+theorem coeff_inv_mul_mul_eq_of_inv_mul_mem (a : conjInvariants R Q) (c : G) {x y : G}
+    (hxy : x⁻¹ * y ∈ Q) :
+    (a : MonoidAlgebra R G).coeff (x⁻¹ * c * x) = (a : MonoidAlgebra R G).coeff (y⁻¹ * c * y) := by
+  rw [← mem_conjInvariants_iff_coeff.1 a.property _ (Q.inv_mem hxy) (x⁻¹ * c * x)]
+  congr 1
+  group
 
 variable (hQP : Q ≤ P)
 
@@ -503,6 +518,13 @@ theorem relTraceIdeal_mono (hSQ : S ≤ Q) [(S.subgroupOf Q).FiniteIndex]
     relTraceIdeal R (hSQ.trans hQP) ≤ relTraceIdeal R hQP := by
   rintro _ ⟨a, rfl⟩
   exact ⟨relTrace R S Q a, relTrace_relTrace hSQ hQP a⟩
+
+/-- `R[G]^P_Q` depends on `Q` only through its value: for `Q = Q'`, `R[G]^P_Q = R[G]^P_{Q'}`. -/
+theorem relTraceIdeal_congr {Q' : Subgroup G} (h : Q = Q') (hQ'P : Q' ≤ P)
+    [(Q'.subgroupOf P).FiniteIndex] :
+    relTraceIdeal R hQP = relTraceIdeal R hQ'P := by
+  subst h
+  rfl
 
 end RelTrace
 

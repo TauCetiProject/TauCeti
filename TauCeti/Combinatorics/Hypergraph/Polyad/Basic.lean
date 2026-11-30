@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Hypergraph.PairColor.Regular
 public import Mathlib.Data.Matrix.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Order.Partition.Finpartition
 
 /-!
@@ -19,7 +20,7 @@ role-ordered injective triples in the chosen cells whose coordinate pairs have t
 Thus a polyad carries no independently chosen support. Conversely, an injective triple determines
 the unique polyad `Polyad3.ofTriple` whose support contains it, so the supports of distinct
 polyads are disjoint and split every finite set of injective triples
-(`Polyad3.sum_card_inter_support`).
+(`Polyad3.sum_card_inter_support`, `Polyad3.sum_card_support_eq_descFactorial`).
 
 The three pair supports expose the colored bigraphs whose arbitrary subgraphs form subpolyads.
 The `faceKey` convention translates colors indexed by role pairs to the omitted-coordinate
@@ -243,19 +244,21 @@ theorem mem_pairSupport₁₂ (P : Polyad3 S) (p : {p : V × V // p.1 ≠ p.2}) 
 
 end Polyad3
 
+/-- The number of polyads is the number of choices of three vertex cells and three pair colors:
+every such choice is a polyad. -/
+theorem card_polyad3 (S : PairSkeleton3 κ V) [Fintype κ] :
+    Fintype.card (Polyad3 S) = #S.vertexPart.parts ^ 3 * Fintype.card κ ^ 3 := by
+  rw [Fintype.card_of_bijective ⟨Polyad3.partData_injective (S := S),
+    fun ⟨⟨A, B, C⟩, k₀₁, k₀₂, k₁₂⟩ ↦
+      ⟨Polyad3.ofData A B C A.property B.property C.property k₀₁ k₀₂ k₁₂, (rfl)⟩⟩]
+  simp only [Fintype.card_prod, Fintype.card_coe]
+  ring
+
 /-- The number of polyads is bounded by the number of choices of three vertex cells and three
 pair colors. -/
 theorem card_polyad3_le (S : PairSkeleton3 κ V) [Fintype κ] :
-    Fintype.card (Polyad3 S) ≤ #S.vertexPart.parts ^ 3 * Fintype.card κ ^ 3 := by
-  have h := Fintype.card_le_of_injective _ (Polyad3.partData_injective (S := S))
-  simp only [Fintype.card_prod, Fintype.card_coe] at h
-  calc
-    Fintype.card (Polyad3 S) ≤
-        #S.vertexPart.parts * (#S.vertexPart.parts * #S.vertexPart.parts) *
-          (Fintype.card κ * (Fintype.card κ * Fintype.card κ)) := h
-    _ = #S.vertexPart.parts ^ 3 * Fintype.card κ ^ 3 := by
-      simp only [pow_succ, pow_zero]
-      ac_rfl
+    Fintype.card (Polyad3 S) ≤ #S.vertexPart.parts ^ 3 * Fintype.card κ ^ 3 :=
+  (card_polyad3 S).le
 
 /-- Translate role-pair colors to the face-key convention indexed by the omitted coordinate. -/
 def faceKey (k₀₁ k₀₂ k₁₂ : κ) : Fin 3 → κ := ![k₁₂, k₀₂, k₀₁]
@@ -416,6 +419,14 @@ theorem sum_card_inter_support [Fintype κ] (s : Finset {x : Fin 3 → V // Func
   refine sum_congr rfl fun P _ ↦ congrArg card ?_
   ext x
   rw [mem_inter, mem_filter, mem_support_iff_eq_ofTriple, eq_comm]
+
+/-- The supports of all polyads over a lower skeleton contain `|V|.descFactorial 3` injective
+triples in total. -/
+@[simp]
+theorem sum_card_support_eq_descFactorial [Fintype κ] (S : PairSkeleton3 κ V) :
+    ∑ P : Polyad3 S, #P.support = (Fintype.card V).descFactorial 3 := by
+  simpa only [univ_inter, card_univ, Fintype.card_subtype_injective, Fintype.card_fin] using
+    sum_card_inter_support (S := S) univ
 
 /-- Summing a function of the polyad of each injective triple over all injective triples gives
 the support-weighted sum of that function over the polyads. -/

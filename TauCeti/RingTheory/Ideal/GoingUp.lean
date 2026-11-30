@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Lying over along an integral ring homomorphism
@@ -18,6 +20,11 @@ Along an integral algebra, maximal ideals contract to maximal ideals, so the ext
 ideal contained in the Jacobson radical of the contraction of an ideal `J` is contained in the
 Jacobson radical of `J`.
 
+For an integral algebra `S` over a local ring `R`, every maximal ideal of `S` therefore lies over
+the maximal ideal of `R`. For local `S` this includes `maximalIdeal S`, for which Mathlib's
+instance needs `IsLocalHom (algebraMap R S)`; an example is the integral closure of a local ring in
+a field whenever that closure is local.
+
 Incomparability over the zero ideal: an ideal of a `P`-algebra `B` lying over the zero ideal of `P`
 is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`.
 
@@ -28,12 +35,16 @@ is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic o
 * `Ideal.primesOver_eq_singleton_under_of_primesOver_eq_singleton`: a prime alone above `p` in
   `T` contracts to a prime alone above `p` in any intermediate ring over which `T` is integral.
 * `Ideal.comap_eq_maximalIdeal_of_isIntegral`: along an integral algebra over a local ring, every
-  maximal ideal contracts to the maximal ideal, and `Ideal.liesOver_maximalIdeal_of_isIntegral`
-  restates this as `Ideal.LiesOver`.
+  maximal ideal contracts to the maximal ideal.
+* `Ideal.liesOver_maximalIdeal_of_isIntegral`: for an integral algebra `S` over a local ring `R`,
+  every maximal ideal of `S` lies over `maximalIdeal R`.
 * `TauCeti.radical_map_maximalIdeal_of_isIntegral`: along an integral algebra of local
   rings, the radical of the extended maximal ideal is the maximal ideal of the target.
 * `Ideal.map_le_jacobson_of_isIntegral`: along an integral algebra, the extension of an ideal in
   the Jacobson radical of an ideal `K` lies in the Jacobson radical of any ideal `J` above `K`.
+* `Ideal.map_le_ringJacobson_of_isIntegral`: along an integral algebra, not necessarily
+  commutative, the extension of an ideal in the Jacobson radical of the source lies in the Jacobson
+  radical of the target.
 * `Ideal.mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient`: an ideal over the zero ideal
   is minimal when it contains a minimal prime with algebraic quotient.
 
@@ -87,6 +98,28 @@ theorem map_le_jacobson_of_isIntegral [Algebra S T] [Algebra.IsIntegral S T] {I 
   le_sInf fun M ⟨hJM, _⟩ ↦ map_le_iff_le_comap.mpr <| hI.trans <|
     sInf_le ⟨hKJ.trans (comap_mono hJM), IsMaximal.under S M⟩
 
+/-- Along an integral algebra `S → B`, not necessarily commutative, the extension of an ideal in
+the Jacobson radical of `S` lies in the Jacobson radical of `B`. For `x` in the ideal and `y ∈ B`,
+the element `1 + y x` is the image of a unit of the commutative integral `S`-algebra
+`S[X] ⧸ (p)`, where `p` is a monic polynomial killing `y`; there `x` lies in the Jacobson radical by
+`map_le_jacobson_of_isIntegral`. -/
+theorem map_le_ringJacobson_of_isIntegral {B : Type*} [Ring B] [Algebra S B]
+    [Algebra.IsIntegral S B] {I : Ideal S} (hI : I ≤ Ring.jacobson S) :
+    I.map (algebraMap S B) ≤ Ring.jacobson B := by
+  refine map_le_iff_le_comap.mpr fun x hx ↦
+    TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mpr fun y ↦ ?_
+  obtain ⟨p, hp, hpy⟩ := Algebra.IsIntegral.isIntegral (R := S) y
+  have := hp.finite_adjoinRoot
+  let f : AdjoinRoot p →ₐ[S] B := Quotient.liftₐ _ (Polynomial.aeval y) fun q hq ↦ by
+    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hq
+    rw [map_mul, Polynomial.aeval_def (R := S) y p, hpy, mul_zero]
+  have hxJ : algebraMap S (AdjoinRoot p) x ∈ Ring.jacobson (AdjoinRoot p) :=
+    jacobson_bot (R := AdjoinRoot p) ▸ map_le_jacobson_of_isIntegral bot_le
+      (hI.trans_eq jacobson_bot.symm) (mem_map_of_mem _ hx)
+  have hfy : f (AdjoinRoot.root p) = y := Polynomial.aeval_X y
+  have := (TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hxJ (AdjoinRoot.root p)).map f
+  rwa [map_add, map_one, map_mul, AlgHom.commutes, hfy] at this
+
 /-- Along an integral algebra over a local ring, every maximal ideal contracts to the maximal
 ideal. -/
 theorem comap_eq_maximalIdeal_of_isIntegral {R : Type*} [CommRing R] [IsLocalRing R]
@@ -94,8 +127,11 @@ theorem comap_eq_maximalIdeal_of_isIntegral {R : Type*} [CommRing R] [IsLocalRin
     P.comap (algebraMap R S) = IsLocalRing.maximalIdeal R :=
   IsLocalRing.eq_maximalIdeal (IsMaximal.under R P)
 
-/-- Along an integral algebra over a local ring, every maximal ideal lies over the maximal ideal. -/
-theorem liesOver_maximalIdeal_of_isIntegral {R : Type*} [CommRing R] [IsLocalRing R]
+/-- For an integral algebra `S` over a local ring `R`, every maximal ideal of `S` lies over the
+maximal ideal of `R`. In particular, when `S` is local, so does `maximalIdeal S`; unlike Mathlib's
+instance for that case, this needs no `IsLocalHom (algebraMap R S)`: the contraction of a maximal
+ideal is maximal by integrality. -/
+instance liesOver_maximalIdeal_of_isIntegral {R : Type*} [CommRing R] [IsLocalRing R]
     [Algebra R S] [Algebra.IsIntegral R S] (P : Ideal S) [P.IsMaximal] :
     P.LiesOver (IsLocalRing.maximalIdeal R) :=
   ⟨(comap_eq_maximalIdeal_of_isIntegral P).symm⟩
