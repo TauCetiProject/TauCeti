@@ -27,14 +27,19 @@ accompanied by a nonzero period `y : ℂ_[p]` satisfying
   by `(· + v)`.
 * `PadicComplex.hodgeTateJump_twist_of_cyclotomic`: the period-free cyclotomic specialization
   (`y = 1`) when `γ (a g) = twist c (j g).toRingEquiv` near `1`, shifting jumps by `-c`.
+* `PadicComplex.hasHodgeTateJumps_of_cyclotomic`: when `Set.range j ∈ 𝓝 1`, `T` has a finite
+  `R`-basis with eventually fixed scalars `γ r`, and `Γ` acts via `a g` with
+  `γ (a g) = twist c (j g).toRingEquiv` near `1`, the jump multiset is
+  `Multiset.replicate (Fintype.card ι) (-c)`.
 
 ## References
 
 * J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque **223** (1994).
 * O. Brinon and B. Conrad, *CMI summer school notes on `p`-adic Hodge theory* (2009), §2.
-* Adapted and generalized from `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` in grh-lean
+* Adapted and generalized from `grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC):
-  `New.Period.jump_twist_of_period`, `New.Period.jump_twist_cyclotomicGp`.
+  `New.Period.jump_twist_of_period`, `New.Period.jump_twist_cyclotomicGp`,
+  `New.Period.hasJumps_of_cyclotomicGp_zpow`.
 -/
 
 public section
@@ -146,6 +151,22 @@ theorem hodgeTateJump_twist_of_cyclotomic (a : Γ → R) (c : ℤ)
   rw [sub_eq_add_neg]
   exact hodgeTateJump_twist_of_period a one_ne_zero
     (h_char.mono fun g hg ↦ by simp [hg]) h_twist u
+
+/-- If `Set.range j ∈ 𝓝 1`, `T` has a finite `R`-basis `b : Basis ι R T`, every scalar `γ r` is
+eventually fixed by `j g` near `1`, and `Γ` acts on `T` near `1` through a scalar `a : Γ → R` with
+`γ (a g) = twist c (j g).toRingEquiv`, then the multiset of Hodge–Tate jumps of `ρ` at `γ` is
+`Multiset.replicate (Fintype.card ι) (-c)`. -/
+theorem hasHodgeTateJumps_of_cyclotomic {ι : Type*} [Fintype ι] (hj : Set.range j ∈ 𝓝 1)
+    (b : Basis ι R T) (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
+    (a : Γ → R) (c : ℤ)
+    (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
+    (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a g • x) :
+    HasHodgeTateJumps j ρ γ (Multiset.replicate (Fintype.card ι) (-c)) := by
+  have htriv := hasHodgeTateJumps_trivial (j := j) (Γ := Γ) hj b hγ
+  have htw := hasHodgeTateJumps_twist_of_period (ρ := Representation.trivial R Γ T) (ρ' := ρ)
+    a (v := -c) one_ne_zero (h_char.mono fun g hg ↦ by simp [hg])
+    (fun x ↦ (h_act x).mono fun g hg ↦ by simpa using hg) htriv
+  simpa only [Multiset.map_replicate, zero_add] using htw
 
 end Twist
 

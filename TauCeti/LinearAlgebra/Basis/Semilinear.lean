@@ -40,6 +40,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 ## Main declarations
 
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
+* `Module.Basis.semilinearEquivFun`: evaluating `σ`-semilinear maps on a basis gives an
+  `S`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[S] (ι → M')`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
 * `Module.Basis.semilinearMap_comp_apply_of_toMatrix_eq`: it intertwines two linear maps whose
@@ -57,6 +59,12 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
+
+## References
+
+* `Module.Basis.semilinearEquivFun` is adapted and generalized from `New.Period.evalOnBasis` in
+  `grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -91,6 +99,54 @@ theorem semilinearMap_apply_self (k : ι) : b.semilinearMap σ b' (b k) = b' k :
     split_ifs <;> simp
 
 end Semiring
+
+section SemilinearEquivFun
+
+variable {ι R S M M' : Type*} [Semiring R] [CommSemiring S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+  (b : Basis ι R M) (σ : R →+* S)
+
+/-- Evaluating a `σ`-semilinear map `M →ₛₗ[σ] M'` on an `R`-basis `b : Basis ι R M` gives an
+`S`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[S] (ι → M')`.
+
+Adapted and generalized from `New.Period.evalOnBasis` in
+`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+def semilinearEquivFun : (M →ₛₗ[σ] M') ≃ₗ[S] (ι → M') where
+  toFun f i := f (b i)
+  invFun v :=
+    (Finsupp.linearCombination S v).comp
+      ((Finsupp.mapRange.linearMap σ.toSemilinearMap).comp b.repr.toLinearMap)
+  left_inv f := b.ext fun i ↦ by simp
+  right_inv v := funext fun i ↦ by simp
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Forward evaluation of `Module.Basis.semilinearEquivFun` evaluates the semilinear map on the
+basis vectors. -/
+@[simp]
+theorem semilinearEquivFun_apply (f : M →ₛₗ[σ] M') (i : ι) :
+    b.semilinearEquivFun σ f i = f (b i) := by
+  rfl
+
+/-- Applying the inverse of `Module.Basis.semilinearEquivFun` to a tuple `v` gives a semilinear
+map taking `b i` to `v i`. -/
+@[simp]
+theorem semilinearEquivFun_symm_apply_basis (v : ι → M') (i : ι) :
+    (b.semilinearEquivFun σ).symm v (b i) = v i := by
+  simpa only [semilinearEquivFun_apply] using
+    congrFun ((b.semilinearEquivFun σ).apply_symm_apply v) i
+
+/-- Coordinate formula for the inverse of `Module.Basis.semilinearEquivFun` at an arbitrary vector
+`x : M`. -/
+theorem semilinearEquivFun_symm_apply (v : ι → M') (x : M) :
+    (b.semilinearEquivFun σ).symm v x = (b.repr x).sum fun i r ↦ σ r • v i := by
+  simp only [semilinearEquivFun, LinearEquiv.coe_symm_mk, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, Finsupp.linearCombination_apply, Finsupp.mapRange.linearMap_apply]
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ by simp)]
+  rfl
+
+end SemilinearEquivFun
 
 section CommSemiring
 

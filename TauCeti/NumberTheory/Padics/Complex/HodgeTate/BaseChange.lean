@@ -5,37 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 
 /-!
-# Extension of scalars and scalar cyclotomic actions for Hodge–Tate jumps
+# Extension of scalars for Hodge–Tate maps and jumps
 
-Building on `TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump`, we establish two invariance and
-computation results for Hodge–Tate weight spaces `hodgeTateMaps j ρ γ u` and jumps
+Building on `TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump`, we prove that extension of
+scalars preserves Hodge–Tate weight spaces `hodgeTateMaps j ρ γ u` and jumps
 `hodgeTateJump j ρ γ u`:
 
-* `PadicComplex.mem_hodgeTateMaps_of_span`: if every scalar `γ r` is eventually fixed by `j g`
-  near `1`, then checking the weight-`u` Hodge–Tate relation on a spanning set suffices for
-  membership in `hodgeTateMaps j ρ γ u`.
-* `PadicComplex.hodgeTateMaps.baseChangeEquiv`: pulling back along a `φ`-semilinear map
-  `h : T →ₛₗ[φ] T'` carrying an `R`-basis `b` to an `R'`-basis `b'` (with compatible scalar maps
-  `γ = γ'.comp φ` witnessed by `[RingHomCompTriple φ γ' γ]`, eventually fixed scalars `γ' r`, and
-  pointwise eventual equivariance near `1`) is a `PadicAlgCl p`-linear equivalence
+* `PadicComplex.hodgeTateMaps.baseChangeEquiv`: if `h : T →ₗ[R] T'` is a base change of `T` to an
+  `R`-algebra `R'` (`IsBaseChange R' h`), with compatible scalar maps
+  `γ = γ'.comp (algebraMap R R')`
+  (witnessed by `[RingHomCompTriple (algebraMap R R') γ' γ]`), eventually fixed scalars `γ' r`, and
+  pointwise eventual equivariance `h (ρ g x) = ρ' g (h x)` near `1`, then pullback along `h` is a
+  `PadicAlgCl p`-linear equivalence
   `hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u`.
+* `PadicComplex.hodgeTateMaps.baseChangeEquiv_apply` and `baseChangeEquiv_symm_apply`: forward
+  evaluation and inverse restriction laws.
 * `PadicComplex.hodgeTateJump_baseChange` and `PadicComplex.hasHodgeTateJumps_baseChange`:
   invariance of Hodge–Tate jumps and jump multisets under extension of scalars.
-* `PadicComplex.hasHodgeTateJumps_of_cyclotomic`: if `T` has a finite `R`-basis `b`, every scalar
-  `γ r` is eventually fixed near `1`, and `ρ g x = a g • x` near `1` with
-  `γ (a g) = twist c (j g).toRingEquiv`, then the multiset of Hodge–Tate jumps is
-  `Multiset.replicate (Fintype.card ι) (-c)`.
 
 ## References
 
 * J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque **223** (1994).
 * O. Brinon and B. Conrad, *CMI summer school notes on `p`-adic Hodge theory* (2009), §2.
-* Adapted and generalized from `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` in grh-lean
+* Adapted and generalized from `grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC):
-  `New.Period.jump_baseChange`, `New.Period.hasJumps_of_cyclotomicGp_zpow`.
+  `New.Period.jump_baseChange`.
 -/
 
 public section
@@ -44,151 +42,114 @@ open Topology Filter Module
 
 namespace PadicComplex
 
-variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommSemiring R] [AddCommMonoid T]
-  [Module R T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {γ : R →+* ℂ_[p]}
-
-/-- Evaluating a `γ`-semilinear map `T →ₛₗ[γ] ℂ_[p]` on an `R`-basis `b : Basis ι R T` gives a
-`ℂ_[p]`-linear equivalence `(T →ₛₗ[γ] ℂ_[p]) ≃ₗ[ℂ_[p]] (ι → ℂ_[p])`. -/
-noncomputable def semilinearEquivFun {ι : Type*} (b : Basis ι R T) (γ : R →+* ℂ_[p]) :
-    (T →ₛₗ[γ] ℂ_[p]) ≃ₗ[ℂ_[p]] (ι → ℂ_[p]) where
-  toFun f i := f (b i)
-  invFun v :=
-    { toFun := fun x ↦ (b.repr x).sum fun i r ↦ γ r * v i
-      map_add' := fun x y ↦ by
-        rw [map_add,
-          Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by rw [map_add, add_mul])]
-      map_smul' := fun r x ↦ by
-        rw [map_smul, Finsupp.sum_smul_index' (fun _ ↦ by simp), smul_eq_mul, Finsupp.mul_sum]
-        refine Finsupp.sum_congr fun i _ ↦ ?_
-        rw [smul_eq_mul, map_mul, mul_assoc] }
-  left_inv f := b.ext fun i ↦ by
-    simp [Finsupp.sum_single_index]
-  right_inv v := funext fun i ↦ by
-    simp [Finsupp.sum_single_index]
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem semilinearEquivFun_apply {ι : Type*} (b : Basis ι R T) (γ : R →+* ℂ_[p])
-    (f : T →ₛₗ[γ] ℂ_[p]) (i : ι) :
-    semilinearEquivFun b γ f i = f (b i) := by
-  rfl
-
-@[simp]
-theorem semilinearEquivFun_symm_apply_basis {ι : Type*} (b : Basis ι R T) (γ : R →+* ℂ_[p])
-    (v : ι → ℂ_[p]) (i : ι) :
-    (semilinearEquivFun b γ).symm v (b i) = v i := by
-  simpa only [semilinearEquivFun_apply] using
-    congrFun ((semilinearEquivFun b γ).apply_symm_apply v) i
-
-/-- If every scalar `γ r` is eventually fixed by `j g` near `1` and a `γ`-semilinear map
-`f : T →ₛₗ[γ] ℂ_[p]` satisfies the weight-`u` Hodge–Tate equation on a spanning set `s` of `T`,
-then `f ∈ hodgeTateMaps j ρ γ u`. -/
-theorem mem_hodgeTateMaps_of_span {s : Set T} (hs : Submodule.span R s = ⊤)
-    (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r) {u : ℤ} {f : T →ₛₗ[γ] ℂ_[p]}
-    (hf : ∀ x ∈ s, ∀ᶠ g in comap j (𝓝 1),
-      f (ρ g x) = twist (-u) (j g).toRingEquiv * j g • f x) :
-    f ∈ hodgeTateMaps j ρ γ u := by
-  refine mem_hodgeTateMaps.mpr fun x ↦ ?_
-  have hx : x ∈ Submodule.span R s := hs ▸ Submodule.mem_top
-  refine Submodule.span_induction (fun y hy ↦ hf y hy) (by simp) (fun y z _ _ hy hz ↦ ?_)
-    (fun r y _ hy ↦ ?_) hx
-  · filter_upwards [hy, hz] with g hgy hgz
-    simp [hgy, hgz, mul_add]
-  · filter_upwards [hy, hγ r] with g hgy hgr
-    simp only [map_smul, map_smulₛₗ, smul_eq_mul, smul_mul', hgy, hgr]
-    ring
-
 section BaseChange
 
-variable {R' T' ι : Type*} [CommSemiring R'] [AddCommMonoid T'] [Module R' T']
-  {ρ' : Representation R' Γ T'} {γ' : R' →+* ℂ_[p]} {φ : R →+* R'}
+variable {p : ℕ} [Fact p.Prime] {Γ R R' T T' : Type*} [Monoid Γ]
+  [CommSemiring R] [CommSemiring R'] [Algebra R R']
+  [AddCommMonoid T] [Module R T]
+  [AddCommMonoid T'] [Module R T'] [Module R' T'] [IsScalarTower R R' T']
+  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+  {ρ : Representation R Γ T} {ρ' : Representation R' Γ T'}
+  {γ : R →+* ℂ_[p]} {γ' : R' →+* ℂ_[p]}
 
-/-- Extension of scalars for Hodge–Tate weight spaces: if `h : T →ₛₗ[φ] T'` carries an `R`-basis
-`b` of `T` to an `R'`-basis `b'` of `T'`, with compatible scalar maps `γ = γ'.comp φ`
-(`[RingHomCompTriple φ γ' γ]`), eventually fixed scalars `γ' r`, and pointwise eventual
-equivariance `h (ρ g x) = ρ' g (h x)` near `1`, then `hodgeTateMaps.pull u h hh` is a
-`PadicAlgCl p`-linear equivalence from `hodgeTateMaps j ρ' γ' u` to `hodgeTateMaps j ρ γ u`. -/
-noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple φ γ' γ] (u : ℤ)
-    (h : T →ₛₗ[φ] T') (b : Basis ι R T) (b' : Basis ι R' T') (hb : ∀ i, h (b i) = b' i)
+/-- Extension of scalars for Hodge–Tate weight spaces: if `h : T →ₗ[R] T'` is a base change to
+`R'` (`IsBaseChange R' h`), with compatible scalar maps `γ = γ'.comp (algebraMap R R')`
+(`[RingHomCompTriple (algebraMap R R') γ' γ]`), eventually fixed scalars `γ' r`, and pointwise
+eventual equivariance `h (ρ g x) = ρ' g (h x)` near `1`, then pullback along `h` (viewed as an
+`algebraMap R R'`-semilinear map) is a `PadicAlgCl p`-linear equivalence from
+`hodgeTateMaps j ρ' γ' u` to `hodgeTateMaps j ρ γ u`. -/
+noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
     (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
     (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
-    hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u := by
-  refine LinearEquiv.ofBijective (hodgeTateMaps.pull u h hh) ⟨fun f₁ f₂ hEq ↦ ?_, fun f ↦ ?_⟩
-  · refine Subtype.ext (b'.ext fun i ↦ ?_)
-    have hval := congrArg (fun g : hodgeTateMaps j ρ γ u ↦ g.val (b i)) hEq
-    simpa only [hodgeTateMaps.pull_apply, LinearMap.comp_apply, hb] using hval
-  · let F : T' →ₛₗ[γ'] ℂ_[p] := (semilinearEquivFun b' γ').symm fun i ↦ f.val (b i)
-    have hFc : F.comp h = f.val := b.ext fun i ↦ by
-      simp [F, hb]
-    have hFmem : F ∈ hodgeTateMaps j ρ' γ' u := by
-      refine mem_hodgeTateMaps_of_span b'.span_eq hγ' ?_
-      rintro _ ⟨i, rfl⟩
-      filter_upwards [hh (b i), (mem_hodgeTateMaps.mp f.property) (b i)] with g h_eq hw
-      have hFbi : F (b' i) = f.val (b i) := semilinearEquivFun_symm_apply_basis b' γ' _ i
-      have hFrho : F (ρ' g (b' i)) = f.val (ρ g (b i)) := by
-        rw [← hb i, ← h_eq, ← LinearMap.comp_apply (f := F), hFc]
-      simpa only [hFbi, hFrho] using hw
-    exact ⟨⟨F, hFmem⟩, Subtype.ext ((hodgeTateMaps.pull_apply u h hh ⟨F, hFmem⟩).trans hFc)⟩
+    hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u :=
+  let hₛ : T →ₛₗ[algebraMap R R'] T' :=
+    { toFun := h, map_add' := h.map_add, map_smul' := fun r x ↦ by simp [algebraMap_smul] }
+  let _ : Algebra R' ℂ_[p] := γ'.toAlgebra
+  let _ : Algebra R ℂ_[p] := γ.toAlgebra
+  have _ : IsScalarTower R R' ℂ_[p] :=
+    ⟨fun r r' c ↦ by
+      simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul,
+        RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ), mul_assoc]⟩
+  let liftHT (f : hodgeTateMaps j ρ γ u) : hodgeTateMaps j ρ' γ' u :=
+    let f₀ : T →ₗ[R] ℂ_[p] :=
+      { toFun := f.val
+        map_add' := f.val.map_add
+        map_smul' := fun r x ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
+    let F₀ : T' →ₗ[R'] ℂ_[p] := hbc.lift f₀
+    let F : T' →ₛₗ[γ'] ℂ_[p] :=
+      { toFun := F₀
+        map_add' := F₀.map_add
+        map_smul' := fun r x ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
+    ⟨F, by
+      have hspan : Submodule.span R' (Set.range h) = ⊤ := by
+        rw [eq_top_iff]
+        intro y _
+        exact hbc.inductionOn y
+          (fun x ↦ Submodule.subset_span ⟨x, rfl⟩)
+          (fun r _ hz ↦ Submodule.smul_mem _ r hz)
+          (fun _ _ h₁ h₂ ↦ Submodule.add_mem _ h₁ h₂)
+      refine mem_hodgeTateMaps_of_span hspan hγ' ?_
+      rintro _ ⟨x, rfl⟩
+      filter_upwards [hh x, (mem_hodgeTateMaps.mp f.property) x] with g h_eq hw
+      have hFx : F (h x) = f.val x := hbc.lift_eq f₀ x
+      have hFrho : F (ρ' g (h x)) = f.val (ρ g x) := by
+        rw [← h_eq]
+        exact hbc.lift_eq f₀ (ρ g x)
+      simpa only [hFx, hFrho] using hw⟩
+  { __ := hodgeTateMaps.pull u hₛ hh
+    invFun := liftHT
+    left_inv := fun f ↦ Subtype.ext <| LinearMap.ext fun y ↦
+      hbc.inductionOn y
+        (fun x ↦ (hbc.lift_eq _ x).trans
+          (congrArg (fun g : T →ₛₗ[γ] ℂ_[p] ↦ g x) (hodgeTateMaps.pull_apply u hₛ hh f)))
+        (fun r z hz ↦ by rw [map_smulₛₗ, map_smulₛₗ, hz])
+        (fun z₁ z₂ h₁ h₂ ↦ by rw [map_add, map_add, h₁, h₂])
+    right_inv := fun f ↦ Subtype.ext <|
+      (hodgeTateMaps.pull_apply u hₛ hh (liftHT f)).trans <|
+        LinearMap.ext fun x ↦ hbc.lift_eq _ x }
 
 @[simp]
-theorem hodgeTateMaps.baseChangeEquiv_apply [RingHomCompTriple φ γ' γ] (u : ℤ)
-    (h : T →ₛₗ[φ] T') (b : Basis ι R T) (b' : Basis ι R' T') (hb : ∀ i, h (b i) = b' i)
+theorem hodgeTateMaps.baseChangeEquiv_apply [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
     (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
     (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x))
-    (f : hodgeTateMaps j ρ' γ' u) :
-    ((hodgeTateMaps.baseChangeEquiv u h b b' hb hγ' hh f : hodgeTateMaps j ρ γ u) :
-      T →ₛₗ[γ] ℂ_[p]) = f.val.comp h :=
-  hodgeTateMaps.pull_apply u h hh f
+    (f : hodgeTateMaps j ρ' γ' u) (x : T) :
+    ((hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh f : hodgeTateMaps j ρ γ u) :
+      T →ₛₗ[γ] ℂ_[p]) x = f.val (h x) := by
+  simp only [baseChangeEquiv, LinearEquiv.coe_mk, hodgeTateMaps.pull_apply,
+    LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
+@[simp]
+theorem hodgeTateMaps.baseChangeEquiv_symm_apply [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x))
+    (f : hodgeTateMaps j ρ γ u) (x : T) :
+    (((hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).symm f : hodgeTateMaps j ρ' γ' u) :
+      T' →ₛₗ[γ'] ℂ_[p]) (h x) = f.val x := by
+  have happly := hodgeTateMaps.baseChangeEquiv_apply u h hbc hγ' hh
+    ((hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).symm f) x
+  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
 
 /-- Extension of scalars preserves Hodge–Tate jumps: under the hypotheses of
 `hodgeTateMaps.baseChangeEquiv`, `hodgeTateJump j ρ' γ' u = hodgeTateJump j ρ γ u`. -/
-theorem hodgeTateJump_baseChange [RingHomCompTriple φ γ' γ] (u : ℤ)
-    (h : T →ₛₗ[φ] T') (b : Basis ι R T) (b' : Basis ι R' T') (hb : ∀ i, h (b i) = b' i)
+theorem hodgeTateJump_baseChange [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
     (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
     (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
     hodgeTateJump j ρ' γ' u = hodgeTateJump j ρ γ u := by
   rw [hodgeTateJump_def, hodgeTateJump_def]
-  exact (hodgeTateMaps.baseChangeEquiv u h b b' hb hγ' hh).finrank_eq
+  exact (hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).finrank_eq
 
 /-- Extension of scalars preserves the Hodge–Tate jump multiset predicate `HasHodgeTateJumps`. -/
-theorem hasHodgeTateJumps_baseChange [RingHomCompTriple φ γ' γ]
-    (h : T →ₛₗ[φ] T') (b : Basis ι R T) (b' : Basis ι R' T') (hb : ∀ i, h (b i) = b' i)
+theorem hasHodgeTateJumps_baseChange [RingHomCompTriple (algebraMap R R') γ' γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
     (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
     (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) (J : Multiset ℤ) :
     HasHodgeTateJumps j ρ' γ' J ↔ HasHodgeTateJumps j ρ γ J := by
-  simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChange _ h b b' hb hγ' hh]
+  simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChange _ h hbc hγ' hh]
 
 end BaseChange
-
-section Cyclotomic
-
-/-- If `Set.range j ∈ 𝓝 1`, `T` has a finite `R`-basis `b : Basis ι R T`, every scalar `γ r` is
-eventually fixed by `j g` near `1`, and `Γ` acts on `T` near `1` through a scalar `a : Γ → R` with
-`γ (a g) = twist c (j g).toRingEquiv`, then the multiset of Hodge–Tate jumps of `ρ` at `γ` is
-`Multiset.replicate (Fintype.card ι) (-c)`. -/
-theorem hasHodgeTateJumps_of_cyclotomic {ι : Type*} [Fintype ι] (hj : Set.range j ∈ 𝓝 1)
-    (b : Basis ι R T) (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (a : Γ → R) (c : ℤ)
-    (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
-    (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a g • x) :
-    HasHodgeTateJumps j ρ γ (Multiset.replicate (Fintype.card ι) (-c)) := by
-  classical
-  let e : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) := Basis.ofEquivFun (semilinearEquivFun b γ)
-  have he_mem (i : ι) : e i ∈ hodgeTateMaps j ρ γ (-c) := by
-    refine mem_hodgeTateMaps_of_span b.span_eq hγ ?_
-    rintro _ ⟨l, rfl⟩
-    filter_upwards [h_char, h_act (b l)] with g hcg hal
-    have hval : e i (b l) = if i = l then 1 else 0 := by
-      have h1 : semilinearEquivFun b γ (e i) l = Pi.single (M := fun _ ↦ ℂ_[p]) i 1 l := by
-        simp [e]
-      simpa only [semilinearEquivFun_apply, Pi.single_apply, eq_comm] using h1
-    rw [hal, map_smulₛₗ, hcg, hval, neg_neg]
-    split_ifs <;> simp
-  simpa only [Multiset.map_const', Finset.card_val, Finset.card_univ] using
-    hasHodgeTateJumps_of_basis hj e (k := fun _ ↦ -c) he_mem
-
-end Cyclotomic
 
 end PadicComplex
