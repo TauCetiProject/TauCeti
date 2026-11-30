@@ -111,7 +111,7 @@ noncomputable def cycleSigmaEquiv : α ≃ (q : σ.CycleIndex) × σ.CycleCarrie
     σ.cycleSigmaEquiv.symm x = x.2.val := (rfl)
 
 /-- The points in a periodic cycle are indexed by iterates below its minimal period. -/
-noncomputable def cycleIterateEquiv [Finite α] (a : α) (ha : 0 < minimalPeriod σ a) :
+noncomputable def cycleIterateEquiv (a : α) (ha : 0 < minimalPeriod σ a) :
     Fin (minimalPeriod σ a) ≃ {x : α // σ.SameCycle a x} :=
   Equiv.ofBijective (fun i ↦ ⟨σ^[i] a, ⟨(i : ℤ), by simp [coe_pow]⟩⟩) (by
     constructor
@@ -119,13 +119,17 @@ noncomputable def cycleIterateEquiv [Finite α] (a : α) (ha : 0 < minimalPeriod
       exact Fin.ext ((iterate_eq_iterate_iff_of_lt_minimalPeriod i.isLt j.isLt).mp
         (congrArg Subtype.val h))
     · intro x
-      obtain ⟨i, hi⟩ := x.property.exists_nat_pow_eq
-      exact ⟨⟨i % minimalPeriod σ a, Nat.mod_lt _ ha⟩, Subtype.ext
-        ((iterate_mod_minimalPeriod_eq (f := σ) (x := a) (n := i)).trans
-          (by simpa only [coe_pow] using hi))⟩)
+      obtain ⟨j, hj⟩ := x.property
+      let d := minimalPeriod σ a
+      have hd : (0 : ℤ) < d := by exact_mod_cast ha
+      have hnonneg : 0 ≤ j % (d : ℤ) := Int.emod_nonneg _ hd.ne'
+      refine ⟨⟨(j % (d : ℤ)).toNat, ?_⟩, Subtype.ext ?_⟩
+      · exact_mod_cast (Int.toNat_of_nonneg hnonneg).trans_lt (Int.emod_lt_of_pos _ hd)
+      · simp only [← coe_pow, ← zpow_natCast, Int.toNat_of_nonneg hnonneg]
+        exact (MulAction.zpow_smul_mod_minimalPeriod σ a j).trans hj)
 
 /-- The coordinates in the cycle enumeration are given by iterates. -/
-theorem cycleIterateEquiv_apply_val [Finite α] (a : α) (ha : 0 < minimalPeriod σ a)
+theorem cycleIterateEquiv_apply_val (a : α) (ha : 0 < minimalPeriod σ a)
     (i : Fin (minimalPeriod σ a)) : (σ.cycleIterateEquiv a ha i).val = σ^[i] a := (rfl)
 
 /-- Reindex a function on a permutation's underlying type by its cycles. -/

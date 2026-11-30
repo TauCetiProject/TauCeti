@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.GroupTheory.Perm.Cycle.RootsOfUnity
 import TauCeti.RingTheory.Polynomial.Roots
 
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -70,39 +71,6 @@ private theorem brauerLiftedRootSum_eq_zero_of_conj_smul
     (∑ i, rootsOfUnityLift τ (d i)) = 0 by rw [sub_mul, one_mul, ← hsum', sub_self])).resolve_left
   exact sub_ne_zero.mpr hlift.symm
 
-open Function in
-private theorem exists_cycle_weight
-    {k α : Type*} [Field k] [Finite α] (p : Equiv.Perm α) {m : ℕ}
-    (hm : 0 < m) (hp : p ^ m = 1) {ζ : k} (hζ : IsPrimitiveRoot ζ m)
-    (a : α) (ha : p a ≠ a) :
-    ∃ (u : rootsOfUnity m k) (w : {x : α // p.SameCycle a x} → kˣ),
-      u ≠ 1 ∧ ∀ (x : α) (hx : p.SameCycle a x),
-        w ⟨p x, hx.apply_right⟩ = (u : kˣ) * w ⟨x, hx⟩ := by
-  classical
-  let d := minimalPeriod p a
-  have hper : IsPeriodicPt p m a := by
-    simpa [IsPeriodicPt, IsFixedPt, ← Equiv.Perm.coe_pow] using Equiv.congr_fun hp a
-  have hd : 0 < d := hper.minimalPeriod_pos hm
-  have hdiv : d ∣ m := hper.minimalPeriod_dvd
-  have hone : 1 < d := by
-    apply lt_of_le_of_ne hd
-    exact fun h ↦ ha ((minimalPeriod_eq_one_iff_isFixedPt.mp h.symm).eq)
-  obtain ⟨U, hUne, hup⟩ := exists_nontrivial_rootsOfUnity_pow_eq_one hζ hm hdiv hone
-  let e := p.cycleIterateEquiv a hd
-  let j (x : {x : α // p.SameCycle a x}) := (e.symm x).val
-  let w (x : {x : α // p.SameCycle a x}) := (U : kˣ) ^ j x
-  refine ⟨U, w, hUne, ?_⟩
-  intro x hx
-  have heq (y : {x : α // p.SameCycle a x}) : p^[j y] a = y.val := by
-    rw [← p.cycleIterateEquiv_apply_val a hd, e.apply_symm_apply]
-  have hj : j ⟨p x, hx.apply_right⟩ = (j ⟨x, hx⟩ + 1) % d := by
-    apply (iterate_eq_iterate_iff_of_lt_minimalPeriod (e.symm _).isLt (Nat.mod_lt _ hd)).mp
-    rw [heq, iterate_mod_minimalPeriod_eq, iterate_succ_apply', heq]
-  dsimp only [w]
-  rw [hj]
-  have hpow := congrArg (fun n : ℕ ↦ (U : kˣ) ^ n) (Nat.mod_add_div (j ⟨x, hx⟩ + 1) d)
-  simpa only [pow_add, pow_mul, hup, one_pow, mul_one, pow_succ'] using hpow
-
 private theorem brauerLiftedRootSum_cycle_eq_zero
     {k L V α : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] [Finite α] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
@@ -116,7 +84,10 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
   classical
   let := Fintype.ofFinite {x : α // p.SameCycle a x}
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
-  obtain ⟨u, w, hu, hw⟩ := exists_cycle_weight p (NeZero.pos m) hp hζ a ha
+  have hper : Function.IsPeriodicPt p m a := by
+    simpa [Function.IsPeriodicPt, Function.IsFixedPt, ← Equiv.Perm.coe_pow] using
+      Equiv.congr_fun hp a
+  obtain ⟨u, w, hu, hw⟩ := p.exists_cycleWeight_rootsOfUnity (NeZero.pos m) hζ hper ha
   let e := LinearEquiv.piCongrRight (fun x => LinearEquiv.smulOfUnit (M := V) (w x))
   apply brauerLiftedRootSum_eq_zero_of_conj_smul τ f hpow u hu e.symm
   apply LinearMap.ext
