@@ -433,7 +433,7 @@ theorem isPerfect_hammingCode (F : Type*) [Field F] [Finite F] [DecidableEq F] (
       rw [HammingPoint.natCard_hammingPoint]
       rcases hr2 with rfl | rfl <;> simp
     have hbot : hammingCode F r = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
-    rw [← natCard_mul_hammingBallVolume_eq_iff _ 1 (fun x hx y hy hxy ↦ by
+    rw [← Set.natCard_mul_hammingBallVolume_eq_iff _ 1 (fun x hx y hy hxy ↦ by
       rw [SetLike.mem_coe, hbot, Submodule.mem_bot] at hx hy
       exact absurd (hx.trans hy.symm) hxy)]
     exact hcard
