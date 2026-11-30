@@ -121,15 +121,14 @@ private theorem globalSectionsHopfSpecIso_inv_toRingHom :
 theorem globalSectionsHopfSpecIso_hom_apply (x : Γ(Spec (CommRingCat.of H), ⊤)) :
     (globalSectionsHopfSpecIso R H).hom x =
       (Scheme.ΓSpecIso (CommRingCat.of H)).hom x :=
-  congrArg (fun f : Γ(Spec (CommRingCat.of H), ⊤) ⟶ CommRingCat.of H ↦ f x)
-    (globalSectionsHopfSpecIso_hom_toRingHom R H)
+  ConcreteCategory.congr_hom (globalSectionsHopfSpecIso_hom_toRingHom R H) x
 
 /-- The inverse Hopf-algebra comparison evaluates by the inverse global-sections map. -/
 @[simp]
 theorem globalSectionsHopfSpecIso_inv_apply (x : H) :
     (globalSectionsHopfSpecIso R H).inv x =
       (Scheme.ΓSpecIso (CommRingCat.of H)).inv x :=
-  congrArg (fun f : CommRingCat.of H ⟶ Γ(Spec (CommRingCat.of H), ⊤) ↦ f x)
-    (globalSectionsHopfSpecIso_inv_toRingHom R H)
+  -- Elaborate before unifying with the goal: unifying the applied morphisms first times out.
+  (ConcreteCategory.congr_hom (globalSectionsHopfSpecIso_inv_toRingHom R H) x :)
 
 end CommRingCat
