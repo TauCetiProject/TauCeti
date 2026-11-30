@@ -73,13 +73,9 @@ theorem mextDerivₗ_apply_fundamentalVectorField_fundamentalVectorField {α : S
       (fun y ↦ (⟨y, fundamentalVectorField I' ζ y⟩ : TangentBundle I' M)) x :=
     ((contMDiff_fundamentalVectorField (m := 1) (n := ∞) (by simp) ζ).mdifferentiable
       one_ne_zero) x
-  -- In the invariant formula both derivative terms differentiate constants.
-  have hconst (ζ : GroupLieAlgebra I G) :
-      (fun y ↦ α.val y ![fundamentalVectorField I' ζ y]) = fun _ ↦ a ζ :=
-    funext fun y ↦ hα y ζ
-  rw [mextDerivₗ_apply, SmoothForm.mextDeriv_apply_one (hX ξ) (hX η), hconst, hconst,
-    mvfderiv_const, mvfderiv_const, mlieBracket_fundamentalVectorField,
-    ← fundamentalVectorField_neg, hα, map_neg]
+  -- In the invariant formula both derivative terms differentiate the constants `a ζ`.
+  simp only [mextDerivₗ_apply, SmoothForm.mextDeriv_apply_one (hX ξ) (hX η), hα, mvfderiv_const,
+    mlieBracket_fundamentalVectorField, ← fundamentalVectorField_neg, map_neg]
   simp
 
 end TauCeti

@@ -120,7 +120,7 @@ variable (I I' M) in
 /-- **The charts of the orbit space `M ⧸ K`** of a free proper action of a closed subgroup `K`, the
 charts of the quotient manifold theorem `ProperSMul.orbitRelQuotientChartedSpace` for the
 closed-subgroup structure of `K`. They are modelled on `ℝ^(dim M - dim K)`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def orbitRelQuotientChartedSpaceOfIsClosed (hK : IsClosed (K : Set G)) :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     ChartedSpace
