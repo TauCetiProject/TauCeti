@@ -168,6 +168,10 @@ theorem rep_neg (x : AddCircle (1 : ℚ)) : rep (-x) = 1 - rep0 x := by
   refine rep_eq_iff.2 ⟨⟨by linarith [rep0_lt_one x], by linarith [rep0_nonneg x]⟩, ?_⟩
   rw [AddCircle.coe_sub, AddCircle.coe_period, coe_rep0, zero_sub]
 
+/-- Away from `0`, negation reflects `rep`: `rep (-x) = 1 - rep x`. -/
+theorem rep_neg_of_ne_zero (hx : x ≠ 0) : rep (-x) = 1 - rep x := by
+  rw [rep_neg, rep_eq_rep0 hx]
+
 /-- Negation reflects the representatives: `rep0 (-x) = 1 - rep x`. -/
 theorem rep0_neg (x : AddCircle (1 : ℚ)) : rep0 (-x) = 1 - rep x := by
   refine rep0_eq_iff.2 ⟨⟨by linarith [rep_le_one x], by linarith [rep_pos x]⟩, ?_⟩

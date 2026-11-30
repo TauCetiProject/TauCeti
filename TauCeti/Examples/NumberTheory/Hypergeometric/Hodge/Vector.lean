@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.NumberTheory.Hypergeometric.Zigzag
-public import TauCeti.NumberTheory.Hypergeometric.HodgeVector
+public import TauCeti.NumberTheory.Hypergeometric.Hodge.Vector
 
 /-!
 # Examples of the weight and the Hodge vector
@@ -25,24 +25,30 @@ open TauCeti.Hypergeometric
 
 namespace TauCeti.Hypergeometric.Examples
 
+/-- Given least and greatest elements `m` and `M` of `P.recordedHeights`, read off `P.minHeight`,
+`P.maxHeight`, and `P.weight`. -/
+theorem minHeight_maxHeight_weight_of_recordedHeights {P : Parameters} {m M : ℤ}
+    (hm : m ∈ P.recordedHeights) (hM : M ∈ P.recordedHeights)
+    (hlo : ∀ h ∈ P.recordedHeights, m ≤ h) (hhi : ∀ h ∈ P.recordedHeights, h ≤ M) :
+    P.minHeight = m ∧ P.maxHeight = M ∧ P.weight = (M - m).toNat := by
+  have hd : 0 < P.degree := by
+    rw [← P.card_recordedHeights, Multiset.card_pos_iff_exists_mem]
+    exact ⟨m, hm⟩
+  have hmin : P.minHeight = m := (P.isLeast_minHeight hd).unique ⟨hm, hlo⟩
+  have hmax : P.maxHeight = M := (P.isGreatest_maxHeight hd).unique ⟨hM, hhi⟩
+  exact ⟨hmin, hmax, by rw [Parameters.weight_def, hmin, hmax]⟩
+
 /-- The weight and the Hodge vector of a pair of positive degree whose recorded heights are
 `{m, m + 1}`. -/
-private theorem weight_hodgeVector_of_recordedHeights {P : Parameters} {m : ℤ}
+theorem weight_hodgeVector_of_recordedHeights {P : Parameters} {m : ℤ}
     (hP : P.recordedHeights = {m, m + 1}) :
     P.minHeight = m ∧ P.weight = 1 ∧ P.hodgeVector = [1, 1] := by
-  have hd : 0 < P.degree := by
-    rw [← P.card_recordedHeights, hP]
-    simp
-  have hmin : P.minHeight = m :=
-    (P.isLeast_minHeight hd).unique ⟨by simp [hP], by simp [hP, lowerBounds]⟩
-  have hmax : P.maxHeight = m + 1 :=
-    (P.isGreatest_maxHeight hd).unique ⟨by simp [hP], by simp [hP, upperBounds]⟩
-  have hw : P.weight = 1 := by
-    have := P.natCast_weight
-    rw [hmin, hmax] at this
-    omega
-  refine ⟨hmin, hw, ?_⟩
-  simp [Parameters.hodgeVector_def, hw, List.range_succ, Parameters.hodgeNumber_def, hmin, hP]
+  obtain ⟨hmin, _, hw⟩ := minHeight_maxHeight_weight_of_recordedHeights
+    (P := P) (m := m) (M := m + 1)
+    (by simp [hP]) (by simp [hP]) (by simp [hP]) (by simp [hP])
+  have hw1 : P.weight = 1 := by rw [hw]; omega
+  refine ⟨hmin, hw1, ?_⟩
+  simp [Parameters.hodgeVector_def, hw1, List.range_succ, Parameters.hodgeNumber_def, hmin, hP]
 
 theorem recordedHeights_zigzagLegendre : zigzagLegendre.recordedHeights = {0, 1} := by
   have hZ : zigzagLegendre.countingFunction (rep ((2⁻¹ : ℚ) : AddCircle (1 : ℚ))) = 2 := by
