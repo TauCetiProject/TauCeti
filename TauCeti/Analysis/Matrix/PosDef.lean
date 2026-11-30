@@ -54,7 +54,9 @@ bound. These inverse-segment arguments are adapted from the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
-* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields.
+* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
+* `Matrix.PosDef.of_pos_smul_one_le` — a matrix above `c • 1` with `0 < c` in Loewner order is
+  positive definite.
 -/
 
 public section
@@ -67,7 +69,6 @@ theorem Matrix.PosDef.of_pos_smul_one_le {ι 𝕜 : Type*} [DecidableEq ι]
     (hQ : c • (1 : Matrix ι ι 𝕜) ≤ Q) : Q.PosDef := by
   have hI : (c • (1 : Matrix ι ι 𝕜)).PosDef := Matrix.PosDef.one.smul hc
   simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (Matrix.le_iff.mp hQ) hI
-
 
 noncomputable section
 
