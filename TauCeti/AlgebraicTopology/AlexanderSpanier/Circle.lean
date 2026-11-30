@@ -37,15 +37,16 @@ small differences of a continuous lift represent the angle cocycle near every po
 The identity of the circle does not lift: a lift would give the loop that winds once around the
 circle the winding number `0` (`AddCircle.windingNumber_eq_div`). So the angle class of the circle
 itself is nonzero (`TauCeti.AlexanderSpanier.angleClass_id_ne_zero`), the group `H¹(ℝ / pℤ; ℝ)` is
-nontrivial, and the circle, and every space with a map to the circle that does not lift to `ℝ`, has
-cup length at least one (`TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`,
-`TauCeti.AlexanderSpanier.one_le_cupLength_of_angleClass_ne_zero`). This is the input of the
+nontrivial, and the circle, like every space with a map to the circle that does not lift to `ℝ`,
+has cup length at least one (`TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`, from
+`TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`). This is the input of the
 cup-length bound `Flow.cupLength_add_one_le_encard` that forces a flow with a Lyapunov function on
 an invariant set carrying the class of a circle to have at least two rest points.
 
 ## Main definitions
 
-* `TauCeti.AlexanderSpanier.angleCochain f`: the angle cocycle of a map `f` to `AddCircle p`.
+* `TauCeti.AlexanderSpanier.angleCochain f`: the angle cocycle of a map `f` to `AddCircle p`,
+  characterized by `TauCeti.AlexanderSpanier.angleCochain_eq_iff`.
 * `TauCeti.AlexanderSpanier.angleClass R f`: its class in `H¹(X; ℝ)`, with `R`-module structure.
 
 ## Main results
@@ -57,8 +58,7 @@ an invariant set carrying the class of a circle to have at least two rest points
   lift to `ℝ`.
 * `TauCeti.AlexanderSpanier.angleClass_id_ne_zero`: the angle class of the circle is nonzero.
 * `TauCeti.AlexanderSpanier.nontrivial_cohomology_one_addCircle`: `H¹(ℝ / pℤ; ℝ) ≠ 0`.
-* `TauCeti.AlexanderSpanier.one_le_cupLength_of_angleClass_ne_zero`,
-  `TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`: cup length at least one.
+* `TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`: the circle has cup length at least one.
 
 ## References
 
@@ -86,14 +86,18 @@ omit hp in
 private lemma mem_Ico_of_abs_lt {t : ℝ} (ht : |t| < p / 2) : t ∈ Ico (-(p / 2)) (-(p / 2) + p) :=
   ⟨(abs_lt.1 ht).1.le, by linarith [(abs_lt.1 ht).2]⟩
 
+/-- The number `0` lies in `[-p/2, -p/2 + p)`. -/
+private lemma zero_mem_Ico_half : (0 : ℝ) ∈ Ico (-(p / 2)) (-(p / 2) + p) :=
+  mem_Ico_of_abs_lt (by simpa using hp.out)
+
 /-- The representative in `[-p/2, p/2)` of `f(y) - f(x)` depends continuously on `y` at `x`. -/
 private lemma continuousAt_equivIco_sub (f : C(X, AddCircle p)) (x : X) :
     ContinuousAt (fun y ↦ (AddCircle.equivIco p (-(p / 2)) (f y - f x) : ℝ)) x := by
   have hne : (0 : AddCircle p) ≠ ((-(p / 2) : ℝ) : AddCircle p) := by
     intro h
-    have h0 : ((0 : ℝ) : AddCircle p) = ((-(p / 2) : ℝ) : AddCircle p) := h
-    have := (AddCircle.coe_eq_coe_iff_of_mem_Ico (mem_Ico_of_abs_lt (by simpa using hp.out))
-      ⟨le_rfl, by linarith [hp.out]⟩).1 h0
+    rw [← AddCircle.coe_zero] at h
+    have := (AddCircle.coe_eq_coe_iff_of_mem_Ico zero_mem_Ico_half
+      ⟨le_rfl, by linarith [hp.out]⟩).1 h
     linarith [hp.out]
   exact continuous_subtypeVal.continuousAt.comp <|
     (AddCircle.continuousAt_equivIco p (-(p / 2)) hne).comp_of_eq
@@ -112,11 +116,30 @@ theorem coe_angleCochain (f : C(X, AddCircle p)) (y : Fin 2 → X) :
     (angleCochain f y : AddCircle p) = f (y 1) - f (y 0) :=
   AddCircle.coe_equivIco
 
+/-- The angle cochain takes values in `[-p/2, p/2)`. -/
+theorem angleCochain_mem_Ico (f : C(X, AddCircle p)) (y : Fin 2 → X) :
+    angleCochain f y ∈ Ico (-(p / 2)) (p / 2) := by
+  have h := (AddCircle.equivIco p (-(p / 2)) (f (y 1) - f (y 0))).property
+  rw [angleCochain]
+  exact ⟨h.1, by linarith [h.2]⟩
+
+/-- The angle cochain of `f` on `(x₀, x₁)` is the unique number in `[-p/2, p/2)` representing
+`f(x₁) - f(x₀)`. -/
+theorem angleCochain_eq_iff (f : C(X, AddCircle p)) {y : Fin 2 → X} {a : ℝ} :
+    angleCochain f y = a ↔ a ∈ Ico (-(p / 2)) (p / 2) ∧ (a : AddCircle p) = f (y 1) - f (y 0) := by
+  refine ⟨fun h ↦ h ▸ ⟨angleCochain_mem_Ico f y, coe_angleCochain f y⟩, fun ⟨ha, h⟩ ↦ ?_⟩
+  rw [angleCochain, ← h, AddCircle.equivIco_coe_of_mem ⟨ha.1, by linarith [ha.2]⟩]
+
 /-- The angle cochain of `f` on `(x₀, x₁)` equals each number of absolute value less than `p / 2`
 representing `f(x₁) - f(x₀)`. -/
 theorem angleCochain_eq_of_abs_lt (f : C(X, AddCircle p)) {y : Fin 2 → X} {a : ℝ}
-    (ha : |a| < p / 2) (h : (a : AddCircle p) = f (y 1) - f (y 0)) : angleCochain f y = a := by
-  rw [angleCochain, ← h, AddCircle.equivIco_coe_of_mem (mem_Ico_of_abs_lt ha)]
+    (ha : |a| < p / 2) (h : (a : AddCircle p) = f (y 1) - f (y 0)) : angleCochain f y = a :=
+  (angleCochain_eq_iff f).2 ⟨⟨(abs_lt.1 ha).1.le, (abs_lt.1 ha).2⟩, h⟩
+
+/-- The pullback along `g` of the angle cochain of `f` is the angle cochain of `f ∘ g`. -/
+theorem angleCochain_comp {Y : Type*} [TopologicalSpace Y] (f : C(X, AddCircle p)) (g : C(Y, X)) :
+    (fun y ↦ angleCochain f (g ∘ y)) = angleCochain (f.comp g) :=
+  (rfl)
 
 /-- Near every point the angle cochain is small: for `0 < ε ≤ p / 2`, every point has a
 neighbourhood on whose pairs the angle cochain has absolute value less than `ε`. -/
@@ -125,8 +148,7 @@ theorem exists_mem_nhds_abs_angleCochain_lt (f : C(X, AddCircle p)) (x : X) {ε 
     ∃ U ∈ 𝓝 x, ∀ y : Fin 2 → X, (∀ i, y i ∈ U) → |angleCochain f y| < ε := by
   set r : X → ℝ := fun z ↦ AddCircle.equivIco p (-(p / 2)) (f z - f x)
   have hr0 : r x = 0 := by
-    simpa [r] using AddCircle.equivIco_coe_of_mem (mem_Ico_of_abs_lt (p := p) (t := 0)
-      (by simpa using hp.out))
+    simpa [r] using AddCircle.equivIco_coe_of_mem (zero_mem_Ico_half (p := p))
   have hU : r ⁻¹' Metric.ball 0 (ε / 2) ∈ 𝓝 x :=
     continuousAt_equivIco_sub f x (hr0 ▸ Metric.ball_mem_nhds _ (half_pos hε))
   refine ⟨_, hU, fun y hy ↦ ?_⟩
@@ -157,8 +179,7 @@ theorem cochainComplex_d_cochainClass_angleCochain (f : C(X, AddCircle p)) :
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ by
             simpa [abs_zsmul] using h i
       _ = p / 2 := by simp; ring
-  refine (AddCircle.coe_eq_coe_iff_of_mem_Ico (mem_Ico_of_abs_lt habs)
-    (mem_Ico_of_abs_lt (t := 0) (by simpa using hp.out))).1 ?_
+  refine (AddCircle.coe_eq_coe_iff_of_mem_Ico (mem_Ico_of_abs_lt habs) zero_mem_Ico_half).1 ?_
   have h21 : Fin.succAbove (2 : Fin (2 + 1)) 1 = 1 := rfl
   simp [Fin.sum_univ_succ, h21]
 
@@ -185,10 +206,10 @@ theorem cohomologyMap_angleClass {Y : Type u} [TopologicalSpace Y] (g : C(Y, X))
     (f : C(X, AddCircle p)) :
     (cohomologyMap R ℝ g 1).hom (angleClass R f) = angleClass R (f.comp g) := by
   simp only [angleClass_def, cohomologyMap, homologyMap_homologyπ_moduleCatCyclesMk,
-    cochainComplexMap_f_cochainClass]
-  rfl
+    cochainComplexMap_f_cochainClass, angleCochain_comp]
 
 /-- The angle class is additive: `[f + g] = [f] + [g]`. -/
+@[simp]
 theorem angleClass_add (f g : C(X, AddCircle p)) :
     angleClass R (f + g) = angleClass R f + angleClass R g := by
   simp only [angleClass_def, ← map_add]
@@ -209,9 +230,7 @@ theorem angleClass_add (f g : C(X, AddCircle p)) :
   abel
 
 /-- If the angle cochain of `f` agrees, up to a locally zero cochain, with the coboundary
-`(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` of a function `ψ : X → ℝ`, then `f` has a continuous lift to `ℝ`: near
-each point `x` the function `ψ` is `ψ(x)` plus the small representatives of `f - f(x)`, so `ψ` is
-continuous and `↑ψ - f` is locally constant. -/
+`(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` of a function `ψ : X → ℝ`, then `f` has a continuous lift to `ℝ`. -/
 private lemma exists_lift_of_isLocallyZero (f : C(X, AddCircle p)) (ψ : X → ℝ)
     (h : IsLocallyZero ((fun y : Fin 2 → X ↦ ψ (y 1) - ψ (y 0)) - angleCochain f)) :
     ∃ g : C(X, ℝ), ∀ x, (g x : AddCircle p) = f x := by
@@ -220,8 +239,8 @@ private lemma exists_lift_of_isLocallyZero (f : C(X, AddCircle p)) (ψ : X → �
     obtain ⟨V, hV, hψV⟩ := isLocallyZero_iff.1 h x
     filter_upwards [hV] with z hz
     have h := hψV ![x, z] fun i ↦ by fin_cases i <;> simp [mem_of_mem_nhds hV, hz]
-    simp only [Pi.sub_apply, Matrix.cons_val_one, Matrix.cons_val_zero, sub_eq_zero] at h
-    rw [show (AddCircle.equivIco p (-(p / 2)) (f z - f x) : ℝ) = angleCochain f ![x, z] from rfl]
+    simp only [Pi.sub_apply, angleCochain, Matrix.cons_val_one, Matrix.cons_val_zero,
+      sub_eq_zero] at h
     linarith
   have hψc : Continuous ψ := continuous_iff_continuousAt.2 fun x ↦
     (continuousAt_const.add (continuousAt_equivIco_sub f x)).congr
@@ -237,8 +256,7 @@ private lemma exists_lift_of_isLocallyZero (f : C(X, AddCircle p)) (ψ : X → �
   simp
 
 /-- The angle cochain of a map with a continuous lift `g` to `ℝ` agrees, up to a locally zero
-cochain, with the coboundary `(x₀, x₁) ↦ g(x₁) - g(x₀)` of the lift: it agrees with it on pairs of
-points where `g` varies by less than `p / 4`. -/
+cochain, with the coboundary `(x₀, x₁) ↦ g(x₁) - g(x₀)` of the lift. -/
 private lemma isLocallyZero_sub_angleCochain (f : C(X, AddCircle p)) (g : C(X, ℝ))
     (hg : ∀ x, (g x : AddCircle p) = f x) :
     IsLocallyZero ((fun y : Fin 2 → X ↦ g (y 1) - g (y 0)) - angleCochain f) := by
@@ -256,6 +274,18 @@ private lemma isLocallyZero_sub_angleCochain (f : C(X, AddCircle p)) (g : C(X, �
   rw [Pi.sub_apply, angleCochain_eq_of_abs_lt f habs (by rw [AddCircle.coe_sub, hg, hg]),
     sub_self]
 
+/-- The coboundary of the `0`-cochain class of `ψ : X → ℝ` is the angle cocycle of `f`, as a cycle,
+exactly when `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` agrees with the angle cochain of `f` up to a locally zero
+cochain. -/
+private lemma toCycles_eq_angleCocycle_iff (f : C(X, AddCircle p)) (ψ : X → ℝ) :
+    ((cochainComplex R X ℝ).toCycles 0 1).hom (cochainClass R X ℝ 0 fun y ↦ ψ (y 0)) =
+        (cochainComplex R X ℝ).moduleCatCyclesMk (cochainClass R X ℝ 1 (angleCochain f)) 2
+          (by simp) (cochainComplex_d_cochainClass_angleCochain R f) ↔
+      IsLocallyZero ((fun y : Fin 2 → X ↦ ψ (y 1) - ψ (y 0)) - angleCochain f) := by
+  rw [← ((cochainComplex R X ℝ).moduleCat_iCycles_injective 1).eq_iff,
+    moduleCat_iCycles_toCycles_apply, iCycles_moduleCatCyclesMk,
+    cochainComplex_d_zero_cochainClass, cochainClass_eq_cochainClass_iff]
+
 /-- **The angle class detects lifts.** The angle class of `f : X → AddCircle p` vanishes exactly
 when `f` lifts along `ℝ → AddCircle p` to a continuous map `X → ℝ`. -/
 theorem angleClass_eq_zero_iff (f : C(X, AddCircle p)) :
@@ -266,16 +296,9 @@ theorem angleClass_eq_zero_iff (f : C(X, AddCircle p)) :
     obtain ⟨ψ', rfl⟩ := cochainClass_surjective (R := R) 0 c
     obtain ⟨ψ, rfl⟩ : ∃ ψ : X → ℝ, ψ' = fun y ↦ ψ (y 0) := ⟨fun x ↦ ψ' fun _ ↦ x,
       funext fun y ↦ congrArg ψ' (funext fun i ↦ by rw [Fin.fin_one_eq_zero i])⟩
-    have hc' := congrArg ((cochainComplex R X ℝ).iCycles 1).hom hc
-    rw [moduleCat_iCycles_toCycles_apply, iCycles_moduleCatCyclesMk,
-      cochainComplex_d_zero_cochainClass, cochainClass_eq_cochainClass_iff] at hc'
-    exact exists_lift_of_isLocallyZero f _ hc'
+    exact exists_lift_of_isLocallyZero f ψ ((toCycles_eq_angleCocycle_iff R f ψ).1 hc)
   · rintro ⟨g, hg⟩
-    refine ⟨cochainClass R X ℝ 0 fun y ↦ g (y 0), ?_⟩
-    apply (cochainComplex R X ℝ).moduleCat_iCycles_injective
-    rw [moduleCat_iCycles_toCycles_apply, iCycles_moduleCatCyclesMk,
-      cochainComplex_d_zero_cochainClass, cochainClass_eq_cochainClass_iff]
-    exact isLocallyZero_sub_angleCochain f g hg
+    exact ⟨_, (toCycles_eq_angleCocycle_iff R f g).2 (isLocallyZero_sub_angleCochain f g hg)⟩
 
 /-- The constant map to `0` has angle class zero. -/
 @[simp]
@@ -289,9 +312,8 @@ theorem angleClass_neg (f : C(X, AddCircle p)) : angleClass R (-f) = -angleClass
 
 /-! ### The circle -/
 
-/-- **The angle class of the circle is nonzero.** The identity of `AddCircle p` does not lift to a
-continuous map to `ℝ`, since such a lift would give the loop winding once around the circle the
-winding number `0`. -/
+/-- **The angle class of the circle is nonzero**: the identity of `AddCircle p` has nonzero angle
+class. -/
 theorem angleClass_id_ne_zero : angleClass R (ContinuousMap.id (AddCircle p)) ≠ 0 := by
   rw [Ne, angleClass_eq_zero_iff]
   rintro ⟨g, hg⟩
@@ -303,14 +325,9 @@ theorem angleClass_id_ne_zero : angleClass R (ContinuousMap.id (AddCircle p)) �
 theorem nontrivial_cohomology_one_addCircle : Nontrivial (cohomology R (AddCircle p) ℝ 1) :=
   ⟨⟨_, 0, angleClass_id_ne_zero R⟩⟩
 
-/-- A space with a map to the circle whose angle class is nonzero has cup length at least one. -/
-theorem one_le_cupLength_of_angleClass_ne_zero (R : Type w) [CommRing R] [Algebra R ℝ]
-    {f : C(X, AddCircle p)} (hf : angleClass R f ≠ 0) : 1 ≤ cupLength R X ℝ := by
-  exact_mod_cast le_cupLength (.single one_ne_zero _) hf
-
 /-- **The circle has cup length at least one.** -/
 theorem one_le_cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
     1 ≤ cupLength R (AddCircle p) ℝ :=
-  one_le_cupLength_of_angleClass_ne_zero R (angleClass_id_ne_zero R)
+  one_le_cupLength_of_ne_zero one_ne_zero (angleClass_id_ne_zero R)
 
 end TauCeti.AlexanderSpanier
