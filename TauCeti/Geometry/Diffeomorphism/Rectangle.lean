@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Prod
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
@@ -18,6 +19,7 @@ import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Rectangle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -210,28 +212,31 @@ private theorem one_add_deriv_rectDisplacement_pos (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) (x y : ℝ) :
     0 < 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x := by
   have hd := contDiff_rectDisplacement hf
-  have hinv : ((fun x ↦ x + rectDisplacement ⇑f⁻¹ (x, y)) ∘
-      fun x ↦ x + rectDisplacement f (x, y)) = id :=
-    funext fun x ↦ rectDisplacement_inv_add hf (x, y)
+  have hinv : Function.LeftInverse (fun x ↦ x + rectDisplacement ⇑f⁻¹ (x, y))
+      fun x ↦ x + rectDisplacement f (x, y) :=
+    fun x ↦ rectDisplacement_inv_add hf (x, y)
+  have hderiv := hasDerivAt_add_comp_prodMk hn hd y x
+  -- The differential has a left inverse, so it does not send `1` to `0`.
   have hne : 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x ≠ 0 := by
     intro h0
-    have hcomp := (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y _).comp
-      x (hasDerivAt_add_comp_prodMk hn hd y x)
-    rw [h0, mul_zero, hinv] at hcomp
-    exact zero_ne_one (hcomp.unique (hasDerivAt_id x))
+    have hinj := mfderiv_injective_of_leftInverse (I := 𝓘(ℝ)) (J := 𝓘(ℝ))
+      (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y
+        _).differentiableAt.mdifferentiableAt hderiv.differentiableAt.mdifferentiableAt hinv
+    have h := hinj (a₁ := (NormedSpace.fromTangentSpace x).symm 1) (a₂ := 0) (by
+      simp [mfderiv_eq_fderiv, hderiv.deriv, h0])
+    exact one_ne_zero (α := ℝ) (by simpa using congrArg (NormedSpace.fromTangentSpace x) h)
   have hcont : Continuous fun x ↦ x + rectDisplacement f (x, y) :=
     continuous_id.add (hd.continuous.comp (continuous_id.prodMk continuous_const))
   have hfix (x : ℝ) (hx : x < a) : x + rectDisplacement f (x, y) = x := by
     rw [rectDisplacement_eq_zero hf (z := (x, y)) (Or.inl fun h ↦ (h.1.trans hx).false), add_zero]
   have hmono : StrictMono fun x ↦ x + rectDisplacement f (x, y) := by
-    refine (hcont.strictMono_of_inj (Function.LeftInverse.injective
-      (g := fun x ↦ x + rectDisplacement ⇑f⁻¹ (x, y)) (congrFun hinv))).resolve_right fun hanti ↦ ?_
+    refine (hcont.strictMono_of_inj hinv.injective).resolve_right fun hanti ↦ ?_
     have h : a - 1 + rectDisplacement f (a - 1, y) < a - 2 + rectDisplacement f (a - 2, y) :=
       hanti (show a - 2 < a - 1 by linarith)
     rw [hfix _ (by linarith), hfix _ (by linarith)] at h
     linarith
   have hge := hmono.monotone.deriv_nonneg (x := x)
-  rw [(hasDerivAt_add_comp_prodMk hn hd y x).deriv] at hge
+  rw [hderiv.deriv] at hge
   exact lt_of_le_of_ne hge (Ne.symm hne)
 
 /-- The straight-line deformation `(x, y) ↦ (x + s δ (x, y), y)` of the extended map of `f`. -/
@@ -244,15 +249,6 @@ private theorem rectStraighten_eq_self (hf : f ∈ rectangleRowSubgroup a b c d 
     {z : ℝ × ℝ} (hz : z.1 ∉ Ioo a b ∨ z.2 ∉ Ioo c d) : rectStraighten f s z = z := by
   rw [rectStraighten, rectDisplacement_eq_zero hf hz, mul_zero, add_zero]
 
-/-- For `s ∈ [0, 1]`, the horizontal derivative `1 + s ∂ₓδ` of the deformation is positive, as a
-convex combination of `1` and `1 + ∂ₓδ`. -/
-private theorem one_add_mul_deriv_rectDisplacement_pos (hn : n ≠ 0)
-    (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (x y : ℝ) :
-    0 < 1 + s * deriv (fun x ↦ rectDisplacement f (x, y)) x := by
-  have h := (convex_Ioi (0 : ℝ)).lineMap_mem one_pos (one_add_deriv_rectDisplacement_pos hn hf x y)
-    hs
-  rwa [mem_Ioi, AffineMap.lineMap_apply_ring', add_sub_cancel_left, add_comm] at h
-
 /-- For `s ∈ [0, 1]`, the deformation is strictly increasing along each horizontal line. -/
 private theorem strictMono_rectStraighten (hn : n ≠ 0) (hf : f ∈ rectangleRowSubgroup a b c d n)
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (y : ℝ) :
@@ -264,7 +260,7 @@ private theorem strictMono_rectStraighten (hn : n ≠ 0) (hf : f ∈ rectangleRo
     (hasDerivAt_id x).add (((hd.comp (contDiff_id.prodMk contDiff_const)).differentiable
       hn x).hasDerivAt.const_mul s)
   rw [h.deriv]
-  exact one_add_mul_deriv_rectDisplacement_pos hn hf hs x y
+  exact one_add_mul_pos hs (one_add_deriv_rectDisplacement_pos hn hf x y)
 
 /-- For `s ∈ [0, 1]`, the deformation is a bijection of the plane. -/
 private theorem bijective_rectStraighten (hn : n ≠ 0) (hf : f ∈ rectangleRowSubgroup a b c d n)
@@ -308,7 +304,8 @@ private theorem injective_fderiv_rectStraighten (hn : n ≠ 0)
   have hq : D (1, 0) = deriv (fun x ↦ rectDisplacement f (x, z.2)) z.1 :=
     ((hD.comp_hasDerivAt z.1
       (HasDerivAt.prodMk (hasDerivAt_id z.1) (hasDerivAt_const z.1 z.2))).deriv).symm
-  have hpos : 0 < 1 + s * D (1, 0) := hq ▸ one_add_mul_deriv_rectDisplacement_pos hn hf hs z.1 z.2
+  have hpos : 0 < 1 + s * D (1, 0) := hq ▸
+    one_add_mul_pos hs (one_add_deriv_rectDisplacement_pos hn hf z.1 z.2)
   rw [hL, injective_iff_map_eq_zero]
   rintro ⟨u, v⟩ h
   have h₂ : v = 0 := congrArg Prod.snd h

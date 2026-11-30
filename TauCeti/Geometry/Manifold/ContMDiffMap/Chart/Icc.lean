@@ -153,13 +153,8 @@ theorem continuous_of_apply_eq_convexComb [LocallyCompactSpace E] {X : Type*} [T
   have := isTopologicalAddGroup_manifoldWeakWhitney (I := I) (M := M) (F := ℝ) (n := n)
   have := (withSeminorms_manifoldWeakWhitney (I := I) (M := M) (F := ℝ) (n := n)).continuousSMul
   have hemb := isEmbedding_subtypeValIcc_comp (I := I) (M := M) (n := n) (a := a) (b := b)
-  set ι : C^n⟮𝓡∂ 1, Icc a b; 𝓘(ℝ), ℝ⟯ := subtypeValIcc
-  refine hemb.continuous_iff.mpr (Continuous.congr
-    (f := fun x ↦ ι.comp (F x) + (w x : ℝ) • (ι.comp (G x) - ι.comp (F x)))
-    ((hemb.continuous.comp hF).add ((continuous_subtypeVal.comp hw).smul
-      ((hemb.continuous.comp hG).sub (hemb.continuous.comp hF)))) fun x ↦ ext fun p ↦ ?_)
-  simp only [ι, Function.comp_apply, coe_add, coe_smul, coe_sub, Pi.add_apply, Pi.smul_apply,
-    Pi.sub_apply, comp_apply, coe_subtypeValIcc, hT, Icc.coe_convexComb, smul_eq_mul]
-  ring
+  refine hemb.continuous_iff.mpr (Continuous.congr ((hemb.continuous.comp hF).lineMap
+    (hemb.continuous.comp hG) (continuous_subtypeVal.comp hw)) fun x ↦ ext fun p ↦ ?_)
+  simp [AffineMap.lineMap_apply_module, hT]
 
 end ContMDiffMap

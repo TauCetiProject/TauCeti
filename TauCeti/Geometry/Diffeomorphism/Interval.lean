@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Instances.Icc
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
@@ -158,16 +160,15 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     (hasDerivAt_id y).add ((hd.differentiable hn y).hasDerivAt)
   have hdiff' (y : ℝ) : HasDerivAt (fun y ↦ y + d' y) (1 + deriv d' y) y :=
     (hasDerivAt_id y).add ((hd'.differentiable hn y).hasDerivAt)
-  -- So the derivative of `y ↦ y + d y` never vanishes.
+  -- So the differential of `y ↦ y + d y` has a left inverse and does not send `1` to `0`.
   have hne (y : ℝ) : 1 + deriv d y ≠ 0 := by
-    have hcomp := (hdiff' (y + d y)).comp y (hdiff y)
-    have hid : HasDerivAt ((fun y ↦ y + d' y) ∘ fun y ↦ y + d y) 1 y := by
-      convert hasDerivAt_id y using 1
-      funext z
-      exact hinv z
     intro h0
-    rw [h0, mul_zero] at hcomp
-    exact zero_ne_one (hcomp.unique hid)
+    have hinj := mfderiv_injective_of_leftInverse (I := 𝓘(ℝ)) (J := 𝓘(ℝ))
+      (hdiff' _).differentiableAt.mdifferentiableAt (hdiff y).differentiableAt.mdifferentiableAt
+      hinv
+    have h := hinj (a₁ := (NormedSpace.fromTangentSpace y).symm 1) (a₂ := 0) (by
+      simp [mfderiv_eq_fderiv, (hdiff y).deriv, h0])
+    exact one_ne_zero (α := ℝ) (by simpa using congrArg (NormedSpace.fromTangentSpace y) h)
   -- It is `1` to the left of `[a, b]`, hence positive everywhere by the intermediate value theorem.
   have hone : 1 + deriv d (a - 1) = 1 := by
     have ha : a - 1 < a + ε := by linarith
@@ -198,14 +199,8 @@ private theorem exists_orderIso_straightenReal (hn : n ≠ 0)
   have hF : ContDiff ℝ n F := contDiff_id.add (contDiff_const.mul hd)
   have hderiv (x : ℝ) : HasDerivAt F (1 + (1 - t) * deriv (displacementIcc f) x) x :=
     (hasDerivAt_id x).add (((hd.differentiable hn x).hasDerivAt).const_mul _)
-  have hpos (x : ℝ) : 0 < 1 + (1 - t) * deriv (displacementIcc f) x := by
-    have h := one_add_deriv_displacementIcc_pos hn hf x
-    have ht0 := t.property.1
-    have ht1 := t.property.2
-    rcases ht1.lt_or_eq with ht1 | ht1
-    · nlinarith
-    · rw [ht1, sub_self, zero_mul, add_zero]
-      exact zero_lt_one
+  have hpos (x : ℝ) : 0 < 1 + (1 - t) * deriv (displacementIcc f) x :=
+    one_add_mul_pos (unitInterval.symm t).property (one_add_deriv_displacementIcc_pos hn hf x)
   have hfix (x : ℝ) (hx : x < a + ε ∨ b - ε < x) : F x = x := by
     rw [hF_def, straightenReal, hzero x hx, mul_zero, add_zero]
   have hmono : StrictMono F := strictMono_of_deriv_pos fun x ↦ (hderiv x).deriv ▸ hpos x

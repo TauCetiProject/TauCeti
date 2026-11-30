@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Area.StripMoser
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Geometry.Symplectic.Liouville.Plane
@@ -92,13 +93,6 @@ namespace TauCeti
 variable {g : ℝ → ℝ × ℝ → ℝ}
 
 /-! ### Uniform positivity near the strip -/
-
-/-- On `[0, 1]`, `1 + t c = (1 - t) + t (1 + c)` is a convex combination of `1` and `1 + c`, so it
-is positive when `1 + c` is. -/
-private theorem one_add_mul_pos {t c : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (hc : 0 < 1 + c) :
-    0 < 1 + t * c := by
-  obtain ⟨ht₀, ht₁⟩ := ht
-  nlinarith [mul_nonneg (sub_nonneg.2 ht₁) hc.le, mul_nonneg ht₀ hc.le]
 
 /-- A point of `[-d, 1 + d]` lies within `d` of `[0, 1]`. -/
 private theorem exists_mem_Icc_dist_le {d t : ℝ} (hd : 0 ≤ d) (ht : t ∈ Icc (-d) (1 + d)) :
