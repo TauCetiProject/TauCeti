@@ -128,7 +128,7 @@ theorem smul_mem_torsionBySet_supportIdeal_compl {Z : Set X} {g : A}
   have hz : k * g = 0 := by
     apply Subtype.ext
     ext y
-    change (k : X → O) y * (g : X → O) y = 0
+    rw [Subalgebra.coe_mul, Pi.mul_apply]
     by_cases hy : y ∈ Z
     · simp [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (Set.notMem_compl_iff.mpr hy)]
     · simp [mem_supportIdeal.mp hg y hy]
