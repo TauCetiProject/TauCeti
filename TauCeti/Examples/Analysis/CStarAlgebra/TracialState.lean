@@ -130,13 +130,13 @@ theorem traceKernel_midpointState :
 /-! ### Noncommutative `2 × 2` matrix algebra `CStarMatrix (Fin 2) (Fin 2) ℂ` -/
 
 /-- Matrix unit `e₀₀ = [[1, 0], [0, 0]]` in `CStarMatrix (Fin 2) (Fin 2) ℂ`. -/
-abbrev e00 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.matrixUnit 0 0
+abbrev e00 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.single 0 0 (1 : ℂ)
 
 /-- Off-diagonal matrix unit `e₀₁ = [[0, 1], [0, 0]]` in `CStarMatrix (Fin 2) (Fin 2) ℂ`. -/
-abbrev e01 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.matrixUnit 0 1
+abbrev e01 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.single 0 1 (1 : ℂ)
 
 /-- Off-diagonal matrix unit `e₁₀ = [[0, 0], [1, 0]]` in `CStarMatrix (Fin 2) (Fin 2) ℂ`. -/
-abbrev e10 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.matrixUnit 1 0
+abbrev e10 : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.single 1 0 (1 : ℂ)
 
 /-- The top-left corner state `M ↦ M 0 0` on `CStarMatrix (Fin 2) (Fin 2) ℂ`. -/
 abbrev cornerState : CStarMatrix (Fin 2) (Fin 2) ℂ →P[ℂ] ℂ :=

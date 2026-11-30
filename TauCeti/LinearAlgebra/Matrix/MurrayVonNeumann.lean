@@ -443,17 +443,16 @@ section NonAssocRing
 
 variable [NonAssocRing R] [StarRing R] [DecidableEq m] [DecidableEq n]
 
-/-- The stabilized block matrix `!![1 - p, vᴴ; v, 1 - q]` is self-adjoint whenever `vᴴ * v = p`
-and `v * vᴴ = q`. -/
-theorem isSelfAdjoint_fromBlocks_one_sub {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
-    (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) :
+omit [Fintype m] [Fintype n] in
+/-- The stabilized block matrix `!![1 - p, vᴴ; v, 1 - q]` is self-adjoint whenever `p` and `q`
+are self-adjoint. -/
+theorem isSelfAdjoint_fromBlocks_one_sub {p : Matrix m m R} {q : Matrix n n R} (v : Matrix n m R)
+    (hp : IsSelfAdjoint p) (hq : IsSelfAdjoint q) :
     IsSelfAdjoint (fromBlocks (1 - p) vᴴ v (1 - q)) := by
-  have hp : IsHermitian p := by
-    rw [IsHermitian, ← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
-  have hq : IsHermitian q := by
-    rw [IsHermitian, ← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
-  exact (IsHermitian.fromBlocks (isHermitian_one.sub hp) (conjTranspose_conjTranspose v)
-    (isHermitian_one.sub hq)).isSelfAdjoint
+  have hpH : p.IsHermitian := by rw [IsHermitian, ← star_eq_conjTranspose, hp.star_eq]
+  have hqH : q.IsHermitian := by rw [IsHermitian, ← star_eq_conjTranspose, hq.star_eq]
+  exact (IsHermitian.fromBlocks (isHermitian_one.sub hpH) (conjTranspose_conjTranspose v)
+    (isHermitian_one.sub hqH)).isSelfAdjoint
 
 end NonAssocRing
 
@@ -473,7 +472,11 @@ theorem fromBlocks_one_sub_mul_self {p : Matrix m m R} {q : Matrix n n R} {v : M
 theorem fromBlocks_one_sub_mem_unitary {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
     (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) :
     fromBlocks (1 - p) vᴴ v (1 - q) ∈ unitary (Matrix (m ⊕ n) (m ⊕ n) R) := by
-  have hsa := (isSelfAdjoint_fromBlocks_one_sub hvp hvq).star_eq
+  have hp : IsSelfAdjoint p := by
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
+  have hq : IsSelfAdjoint q := by
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
+  have hsa := (isSelfAdjoint_fromBlocks_one_sub v hp hq).star_eq
   have hsq := fromBlocks_one_sub_mul_self hvp hvq hv
   exact ⟨by rw [hsa, hsq], by rw [hsa, hsq]⟩
 
@@ -484,7 +487,11 @@ theorem fromBlocks_one_sub_mul_fromBlocks_mul_star {p : Matrix m m R} {q : Matri
     fromBlocks (1 - p) vᴴ v (1 - q) * fromBlocks p 0 0 0 *
         star (fromBlocks (1 - p) vᴴ v (1 - q)) =
       fromBlocks 0 0 0 q := by
-  rw [(isSelfAdjoint_fromBlocks_one_sub hvp hvq).star_eq,
+  have hp : IsSelfAdjoint p := by
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
+  have hq : IsSelfAdjoint q := by
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
+  rw [(isSelfAdjoint_fromBlocks_one_sub v hp hq).star_eq,
     fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq hvp hvq hv]
 
 /-- **Stabilized unitary conjugacy.** Equivalent matrix projections `p ∼ q` become unitarily
@@ -496,7 +503,8 @@ theorem IsMurrayVonNeumannEquivalent.exists_isSelfAdjoint_mem_unitary_mul_fromBl
       w * Matrix.fromBlocks p 0 0 0 * star w = Matrix.fromBlocks 0 0 0 q := by
   obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
   have hbe : v * p = v := by rw [← hvp, ← Matrix.mul_assoc, hv]
-  exact ⟨_, isSelfAdjoint_fromBlocks_one_sub hvp hvq,
+  exact ⟨_, isSelfAdjoint_fromBlocks_one_sub v h.isStarProjection_left.isSelfAdjoint
+      h.isStarProjection_right.isSelfAdjoint,
     fromBlocks_one_sub_mem_unitary hvp hvq hbe,
     fromBlocks_one_sub_mul_fromBlocks_mul_star hvp hvq hbe⟩
 

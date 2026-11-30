@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
 
 /-!
@@ -21,8 +20,8 @@ when descending unitary conjugacy of projections to Murray–von Neumann equival
 * `IsStarProjection.isSelfAdjoint_one_sub_two_mul`: `1 - 2 * p` is self-adjoint.
 * `IsStarProjection.one_sub_two_mul_mem_unitary`: `1 - 2 * p ∈ unitary A`.
 * `IsStarProjection.mul_star_mul_eq_mul_mul_star`: `(x * p) * star (x * p) = x * p * star x`.
-* `IsStarProjection.star_mul_mul_self_of_mem_unitary`: `star (u * p) * (u * p) = p` for `u`
-  unitary.
+* `IsStarProjection.star_mul_mul_self_of_star_mul_self_eq_one`: `star (u * p) * (u * p) = p` for
+  `u` with `star u * u = 1`.
 
 ## References
 
@@ -50,11 +49,12 @@ section Monoid
 
 variable {A : Type*} [Monoid A] [StarMul A] {p u : A}
 
-/-- For a star projection `p` and a unitary `u`, `star (u * p) * (u * p) = p`. -/
-theorem star_mul_mul_self_of_mem_unitary (hp : IsStarProjection p) (hu : u ∈ unitary A) :
-    star (u * p) * (u * p) = p := by
+/-- For a star projection `p` and an element `u` with `star u * u = 1`,
+`star (u * p) * (u * p) = p`. -/
+theorem star_mul_mul_self_of_star_mul_self_eq_one (hp : IsStarProjection p)
+    (hu : star u * u = 1) : star (u * p) * (u * p) = p := by
   rw [star_mul, hp.isSelfAdjoint.star_eq, mul_assoc p (star u) (u * p),
-    ← mul_assoc (star u) u p, Unitary.star_mul_self_of_mem hu, one_mul, hp.isIdempotentElem.eq]
+    ← mul_assoc (star u) u p, hu, one_mul, hp.isIdempotentElem.eq]
 
 end Monoid
 

@@ -81,7 +81,7 @@ private theorem finrank_range_evalEuclideanHom_single [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) (h : Nonempty (n i)) :
     Module.finrank ℂ (LinearMap.range (evalEuclideanHom φ j
-      (Pi.single i (CStarMatrix.ofMatrix (Matrix.single h.some h.some 1)))).toLinearMap) =
+      (Pi.single i (CStarMatrix.single h.some h.some 1))).toLinearMap) =
       φ.multiplicityMatrix j i := by
   rw [evalEuclideanHom_apply, CStarMatrix.finrank_range_toEuclideanCLM,
     ← φ.multiplicityMatrix_apply_eq_rank_single j i h.some]
@@ -93,7 +93,7 @@ private def minimalRangeBasis [DecidableEq ι]
     (j : κ) (i : ι) (h : Nonempty (n i)) :
     OrthonormalBasis (Fin (φ.multiplicityMatrix j i)) ℂ
       (LinearMap.range (evalEuclideanHom φ j
-        (Pi.single i (CStarMatrix.ofMatrix (Matrix.single h.some h.some 1)))).toLinearMap) :=
+        (Pi.single i (CStarMatrix.single h.some h.some 1))).toLinearMap) :=
   (stdOrthonormalBasis ℂ _).reindex
     (finCongr (finrank_range_evalEuclideanHom_single φ j i h))
 
@@ -104,7 +104,7 @@ private def partialBasisVec [DecidableEq ι]
     (Σ i, n i × Fin (φ.multiplicityMatrix j i)) → EuclideanSpace ℂ (m j) :=
   fun ⟨i, p, t⟩ ↦
     let h : Nonempty (n i) := ⟨p⟩
-    evalEuclideanHom φ j (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p h.some 1)))
+    evalEuclideanHom φ j (Pi.single i (CStarMatrix.single p h.some 1))
       (minimalRangeBasis φ j i h t)
 
 private theorem partialBasisVec_mk [DecidableEq ι]
@@ -113,8 +113,7 @@ private theorem partialBasisVec_mk [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) (p : n i) (t : Fin (φ.multiplicityMatrix j i)) :
     partialBasisVec φ j ⟨i, p, t⟩ =
-      evalEuclideanHom φ j
-        (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p (⟨p⟩ : Nonempty (n i)).some 1)))
+      evalEuclideanHom φ j (Pi.single i (CStarMatrix.single p (⟨p⟩ : Nonempty (n i)).some 1))
         (minimalRangeBasis φ j i ⟨p⟩ t) :=
   rfl
 
@@ -123,7 +122,7 @@ private theorem evalEuclideanHom_single_partialBasisVec [DecidableEq ι]
     [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) (p q : n i) (a : Σ i', n i' × Fin (φ.multiplicityMatrix j i')) :
-    evalEuclideanHom φ j (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1)))
+    evalEuclideanHom φ j (Pi.single i (CStarMatrix.single p q 1))
         (partialBasisVec φ j a) =
       if h : i = a.1 then
         if h ▸ q = a.2.1 then partialBasisVec φ j ⟨i, p, h ▸ a.2.2⟩ else 0
@@ -135,7 +134,7 @@ private theorem evalEuclideanHom_single_partialBasisVec [DecidableEq ι]
     simp only [↓reduceDIte]
     by_cases hq : q = q'
     · subst hq; simp [partialBasisVec_mk]
-    · simp only [CStarMatrix.ofMatrix_single, CStarMatrix.piSingle_single_mul_of_ne i p hq]
+    · simp only [CStarMatrix.piSingle_single_mul_of_ne i p hq]
       simp [hq]
   · rw [Pi.single_mul_single_of_ne hi]; simp [hi]
 
@@ -149,10 +148,9 @@ private theorem orthonormal_partialBasisVec [DecidableEq ι]
   rw [partialBasisVec_mk φ j i₁ p₁ t₁, ← ContinuousLinearMap.adjoint_inner_right,
     ← ContinuousLinearMap.star_eq_adjoint, ← map_star]
   have hstar :
-      (star (Pi.single i₁ (CStarMatrix.ofMatrix
-        (Matrix.single p₁ (⟨p₁⟩ : Nonempty (n i₁)).some 1)) :
+      (star (Pi.single i₁ (CStarMatrix.single p₁ (⟨p₁⟩ : Nonempty (n i₁)).some 1) :
         ∀ i, CStarMatrix (n i) (n i) ℂ)) =
-        Pi.single i₁ (CStarMatrix.ofMatrix (Matrix.single (⟨p₁⟩ : Nonempty (n i₁)).some p₁ 1)) := by
+        Pi.single i₁ (CStarMatrix.single (⟨p₁⟩ : Nonempty (n i₁)).some p₁ 1) := by
     simp
   rw [hstar, evalEuclideanHom_single_partialBasisVec]
   by_cases hi : i₁ = i₂
@@ -163,10 +161,10 @@ private theorem orthonormal_partialBasisVec [DecidableEq ι]
       set w := minimalRangeBasis φ j i₁ h t₂
       obtain ⟨u, hu⟩ := w.prop
       have hw : evalEuclideanHom φ j
-          (Pi.single i₁ (CStarMatrix.ofMatrix (Matrix.single h.some h.some 1))) w = w := by
+          (Pi.single i₁ (CStarMatrix.single h.some h.some 1)) w = w := by
         rw [← hu]
         simp only [ContinuousLinearMap.coe_coe, ← mul_apply_eq_comp, ← map_mul,
-          CStarMatrix.ofMatrix_single, CStarMatrix.piSingle_single_mul_same, mul_one]
+          CStarMatrix.piSingle_single_mul_same, mul_one]
       rw [hw, ← Submodule.coe_inner,
         orthonormal_iff_ite.mp (minimalRangeBasis φ j i₁ h).orthonormal t₁ t₂]; simp
     · simp [hp]
@@ -219,14 +217,14 @@ private theorem toEuclideanCLM_blockHom_single_basisFun [Fintype ι] [DecidableE
     (r : ι → ℕ) (f : (Σ i, n i × Fin (r i)) ↪ M) (i : ι) [DecidableEq (n i)]
     (p q : n i) (z : M) :
     CStarMatrix.toEuclideanCLM
-        (TauCeti.cstarMatrixBlockHom r f (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1))))
+        (TauCeti.cstarMatrixBlockHom r f (Pi.single i (CStarMatrix.single p q 1)))
         (EuclideanSpace.basisFun M ℂ z) =
       ∑ t : Fin (r i),
         if z = f ⟨i, q, t⟩ then EuclideanSpace.basisFun M ℂ (f ⟨i, p, t⟩) else 0 := by
-  rw [TauCeti.cstarMatrixBlockHom_piSingle_single, CStarMatrix.toEuclideanCLM_apply,
-    Equiv.symm_apply_apply, map_sum, sum_apply]
+  rw [TauCeti.cstarMatrixBlockHom_piSingle_single, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [Matrix.toEuclideanCLM_single_basisFun, one_smul]
+  rw [CStarMatrix.toEuclideanCLM_apply, CStarMatrix.ofMatrix_symm_single,
+    Matrix.toEuclideanCLM_single_basisFun, one_smul]
 
 private theorem intertwine_single_of_basis [Fintype ι] [DecidableEq ι]
     [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
@@ -238,8 +236,8 @@ private theorem intertwine_single_of_basis [Fintype ι] [DecidableEq ι]
     (b.repr.symm : EuclideanSpace ℂ (m j) →L[ℂ] EuclideanSpace ℂ (m j)) *
         CStarMatrix.toEuclideanCLM
           (TauCeti.cstarMatrixBlockHom (φ.multiplicityMatrix j) f
-            (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1)))) =
-      evalEuclideanHom φ j (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1))) *
+            (Pi.single i (CStarMatrix.single p q 1))) =
+      evalEuclideanHom φ j (Pi.single i (CStarMatrix.single p q 1)) *
         (b.repr.symm : EuclideanSpace ℂ (m j) →L[ℂ] EuclideanSpace ℂ (m j)) := by
   have hU (z : m j) : (b.repr.symm : EuclideanSpace ℂ (m j) →L[ℂ] EuclideanSpace ℂ (m j))
       (EuclideanSpace.basisFun (m j) ℂ z) = b z := by simp [EuclideanSpace.basisFun_apply]
@@ -278,7 +276,7 @@ private theorem intertwine_of_basis [Fintype ι] [DecidableEq ι]
   simp only [mul_apply_eq_comp] at key ⊢
   conv_lhs => rw [CStarMatrix.eq_sum_smul_piSingle_single_one x]
   conv_rhs => rw [CStarMatrix.eq_sum_smul_piSingle_single_one x]
-  simp only [map_sum, map_smul, sum_apply, smul_apply, ← CStarMatrix.ofMatrix_single, key]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, key]
 
 private theorem exists_orthonormalBasis_partialBasisVec [DecidableEq ι]
     [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
@@ -482,7 +480,7 @@ theorem approximatelyUnitarilyEquivalent_iff_multiplicityMatrix_eq
     · obtain ⟨p⟩ := hne
       let B := ∀ j', CStarMatrix (m j') (m j') ℂ
       let e : ∀ i', CStarMatrix (n i') (n i') ℂ :=
-        Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))
+        Pi.single i (CStarMatrix.single p p 1)
       let τ : B → ℂ := fun y ↦ Matrix.trace (CStarMatrix.ofMatrix.symm (y j))
       have hcont : Continuous τ :=
         CStarMatrix.continuous_trace_ofMatrix_symm.comp (continuous_apply j)
@@ -528,14 +526,14 @@ private theorem multiplicityMatrix_comp_of_finite [Finite ι] [Fintype κ]
   · obtain ⟨p⟩ := hne
     apply Nat.cast_injective (R := ℂ)
     rw [(ψ'.comp φ₀).natCast_multiplicityMatrix_apply_eq_trace_single k i p, comp_apply]
-    have hφ₀ : φ₀ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) =
+    have hφ₀ : φ₀ (Pi.single i (CStarMatrix.single p p 1)) =
         ∑ j : κ, ∑ t : Fin (φ.multiplicityMatrix j i),
-          Pi.single j (CStarMatrix.ofMatrix (Matrix.single (f j ⟨i, p, t⟩) (f j ⟨i, p, t⟩) 1)) := by
-      funext j; apply CStarMatrix.ofMatrix.symm.injective
+          Pi.single j (CStarMatrix.single (f j ⟨i, p, t⟩) (f j ⟨i, p, t⟩) 1) := by
+      funext j
       simp only [φ₀, TauCeti.cstarMatrixPiBlockHom_apply,
-        TauCeti.cstarMatrixBlockHom_piSingle_single, Finset.sum_apply, Equiv.symm_apply_apply]
+        TauCeti.cstarMatrixBlockHom_piSingle_single, Finset.sum_apply]
       rw [Fintype.sum_eq_single j fun j' hj' ↦ by simp [Pi.single_eq_of_ne hj'.symm]]
-      simp [CStarMatrix.ofMatrix_symm_sum]
+      simp
     rw [hφ₀, map_sum, Finset.sum_apply, CStarMatrix.ofMatrix_symm_sum, Matrix.trace_sum,
       Nat.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_

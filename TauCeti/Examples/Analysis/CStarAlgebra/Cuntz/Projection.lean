@@ -26,16 +26,20 @@ namespace TauCeti.CuntzProjectionExample
 
 /-- `diag(1, 0) ≼ diag(0, 1)` in `M₂(ℂ)`, by the flip `v = e₂₁`. -/
 theorem cuntzLE_e₁₁_e₂₂ :
-    CuntzLE ⟨matrixUnit (0 : Fin 2) 0, (isStarProjection_matrixUnit 0).nonneg⟩
-      ⟨matrixUnit (1 : Fin 2) 1, (isStarProjection_matrixUnit 1).nonneg⟩ :=
-  cuntzLE_of_star_mul_self_eq_of_mul_star_self_le (isStarProjection_matrixUnit 0)
-    (isStarProjection_matrixUnit 1) (v := matrixUnit 1 0) (by simp) (by simp)
+    CuntzLE
+      ⟨single (0 : Fin 2) 0 (1 : ℂ), (isStarProjection_single_one (0 : Fin 2) (A := ℂ)).nonneg⟩
+      ⟨single (1 : Fin 2) 1 (1 : ℂ), (isStarProjection_single_one (1 : Fin 2) (A := ℂ)).nonneg⟩ :=
+  cuntzLE_of_star_mul_self_eq_of_mul_star_self_le
+    (isStarProjection_single_one (0 : Fin 2) (A := ℂ))
+    (isStarProjection_single_one (1 : Fin 2) (A := ℂ)) (v := single 1 0 (1 : ℂ)) (by simp) (by simp)
 
 /-- `diag(1, 0)` and `diag(0, 1)` are mutually Cuntz subequivalent in `M₂(ℂ)`. -/
 theorem antisymmRel_cuntzLE_e₁₁_e₂₂ :
-    AntisymmRel CuntzLE ⟨matrixUnit (0 : Fin 2) 0, (isStarProjection_matrixUnit 0).nonneg⟩
-      ⟨matrixUnit (1 : Fin 2) 1, (isStarProjection_matrixUnit 1).nonneg⟩ :=
-  antisymmRel_cuntzLE_of_star_mul_self_eq_of_mul_star_self_eq (isStarProjection_matrixUnit 0)
-    (isStarProjection_matrixUnit 1) (v := matrixUnit 1 0) (by simp) (by simp)
+    AntisymmRel CuntzLE
+      ⟨single (0 : Fin 2) 0 (1 : ℂ), (isStarProjection_single_one (0 : Fin 2) (A := ℂ)).nonneg⟩
+      ⟨single (1 : Fin 2) 1 (1 : ℂ), (isStarProjection_single_one (1 : Fin 2) (A := ℂ)).nonneg⟩ :=
+  antisymmRel_cuntzLE_of_star_mul_self_eq_of_mul_star_self_eq
+    (isStarProjection_single_one (0 : Fin 2) (A := ℂ))
+    (isStarProjection_single_one (1 : Fin 2) (A := ℂ)) (v := single 1 0 (1 : ℂ)) (by simp) (by simp)
 
 end TauCeti.CuntzProjectionExample

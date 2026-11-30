@@ -31,7 +31,8 @@ namespace TauCeti.CuntzMatrixCheck
 
 /-- The rank-one projection `diag(1, 0) = e₁₁` in `M₂(ℂ)`, as a positive element. -/
 noncomputable def diagOneZero : {a : CStarMatrix (Fin 2) (Fin 2) ℂ // 0 ≤ a} :=
-  ⟨CStarMatrix.matrixUnit 0 0, (CStarMatrix.isStarProjection_matrixUnit 0).nonneg⟩
+  ⟨CStarMatrix.single 0 0 (1 : ℂ),
+    (CStarMatrix.isStarProjection_single_one (0 : Fin 2) (A := ℂ)).nonneg⟩
 
 /-- **`1 ⋠ diag(1, 0)` in `M₂(ℂ)`.** The identity is not Cuntz subequivalent to the rank-one
 projection `diag(1, 0)`: no sequence `xₙ⋆ diag(1, 0) xₙ` converges to `1`. -/
@@ -44,7 +45,7 @@ theorem not_cuntzLE_one_diagOneZero : ¬ CuntzLE 1 diagOneZero := by
   have hdet : Continuous det := CStarMatrix.ofMatrixL.symm.continuous.matrix_det
   have h0 (n : ℕ) : det (star (x n) * (diagOneZero : CStarMatrix (Fin 2) (Fin 2) ℂ) * x n) = 0 := by
     simp only [det, diagOneZero, CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
-      CStarMatrix.ofMatrix_symm_matrixUnit, Matrix.det_mul]
+      CStarMatrix.ofMatrix_symm_single, Matrix.det_mul]
     simp [Matrix.det_fin_two]
   have hlim := (hdet.tendsto _).comp hx
   simp only [Function.comp_def, h0, Nonneg.coe_one] at hlim

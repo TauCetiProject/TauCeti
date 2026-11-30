@@ -306,24 +306,24 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 
 /-- The transpose on `M_n(ℂ)` is `y ↦ ∑ E i j * y * E i j`. -/
 private theorem transposeₗ_eq_sum [DecidableEq n] (y : CStarMatrix n n ℂ) :
-    transposeₗ ℂ y = ∑ p : n × n, matrixUnit p.1 p.2 * y * matrixUnit p.1 p.2 := by
+    transposeₗ ℂ y = ∑ p : n × n, single p.1 p.2 (1 : ℂ) * y * single p.1 p.2 1 := by
   ext r s
-  simp [sum_apply, mul_apply, matrixUnit_apply, Fintype.sum_prod_type, ite_and]
+  simp [sum_apply, single_apply, Fintype.sum_prod_type, ite_and]
 
 /-- The block-diagonal matrix `diag(E i j, …, E i j)` in `M_m(M_n(ℂ))`. -/
 private def blockMatrixUnit (m : Type*) [Fintype m] [DecidableEq m] [DecidableEq n] (i j : n) :
     CStarMatrix m m (CStarMatrix n n ℂ) :=
-  ofMatrix (Matrix.scalar m (matrixUnit i j))
+  ofMatrix (Matrix.scalar m (single i j (1 : ℂ)))
 
 private theorem blockMatrixUnit_apply [DecidableEq m] [DecidableEq n] (i j : n) (k l : m) :
-    blockMatrixUnit m i j k l = if k = l then matrixUnit i j else 0 := by
+    blockMatrixUnit m i j k l = if k = l then single i j (1 : ℂ) else 0 := by
   simp [blockMatrixUnit, Matrix.diagonal_apply]
 
 private theorem star_blockMatrixUnit [DecidableEq m] [DecidableEq n] (i j : n) :
     star (blockMatrixUnit m i j) = blockMatrixUnit m j i := by
   ext k l : 1
   simp only [star_apply, blockMatrixUnit_apply, eq_comm (a := l)]
-  split_ifs <;> simp only [star_matrixUnit, star_zero]
+  split_ifs <;> simp only [star_single, star_one, star_zero]
 
 private theorem blockMatrixUnit_apply_apply [DecidableEq m] [DecidableEq n] (i j : n) (k l : m)
     (r s : n) : blockMatrixUnit m i j k l r s = if k = l ∧ i = r ∧ j = s then 1 else 0 := by
@@ -374,12 +374,12 @@ theorem norm_map_transposeₗ_le (x : CStarMatrix m m (CStarMatrix n n ℂ)) :
 /-- The flip unitary `[E l k]_{k l}` in `M_n(M_n(ℂ))`. -/
 private def flipMatrix (n : Type*) [DecidableEq n] :
     CStarMatrix n n (CStarMatrix n n ℂ) :=
-  ofMatrix (Matrix.of fun k l => matrixUnit l k)
+  ofMatrix (Matrix.of fun k l => single l k (1 : ℂ))
 
 omit [Fintype n] in
 private theorem flipMatrix_apply_apply [DecidableEq n] (k l r s : n) :
     flipMatrix n k l r s = if l = r ∧ k = s then 1 else 0 := by
-  simp [flipMatrix, matrixUnit_apply]
+  simp [flipMatrix, single_apply]
 
 private theorem flipMatrix_mem_unitary [DecidableEq n] :
     flipMatrix n ∈ unitary (CStarMatrix n n (CStarMatrix n n ℂ)) := by

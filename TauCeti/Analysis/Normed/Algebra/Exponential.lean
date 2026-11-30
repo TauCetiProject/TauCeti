@@ -266,25 +266,24 @@ end TauCeti
 namespace IsIdempotentElem
 
 variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
-  [CompleteSpace 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A] {e : A}
+  [CompleteSpace 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] {e : A}
 
-/-- In a complete normed algebra over a complete characteristic-zero normed field `𝕂` with
-continuous rational scaling (such as `ℝ` or `ℂ`), `exp (z • e) = 1 + (exp z - 1) • e` for any
-idempotent `e`. -/
+/-- In a normed algebra over a complete characteristic-zero normed field `𝕂` with continuous
+rational scaling (such as `ℝ` or `ℂ`), `exp (z • e) = 1 + (exp z - 1) • e` for any idempotent
+`e`. -/
 theorem exp_smul (he : IsIdempotentElem e) (z : 𝕂) :
     NormedSpace.exp (z • e) = 1 + (NormedSpace.exp z - 1) • e := by
-  let a := algebraMap 𝕂 A z
-  have ha : Commute a e := Algebra.commutes z e
-  have hseries : HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • (a * e) ^ (n + 1))
-      ((NormedSpace.exp a - 1) * e) :=
-    ((NormedSpace.hasSum_exp_sub_one 𝕂 a).map (AddMonoidHom.mulRight e)
-      (continuous_mul_const e)).congr_fun fun n ↦ by
-      simp [ha.mul_pow, he.pow_succ_eq]
-  have hfull : HasSum (fun n : ℕ ↦ (n.factorial⁻¹ : 𝕂) • (a * e) ^ n)
-      (1 + (NormedSpace.exp a - 1) * e) := by
-    rw [← hasSum_nat_add_iff' 1]; simpa [add_comm] using hseries
-  rw [Algebra.smul_def, (NormedSpace.exp_series_hasSum_exp' (𝕂 := 𝕂) (a * e)).unique hfull,
-    ← NormedSpace.algebraMap_exp_comm, ← map_one (algebraMap 𝕂 A), ← map_sub,
-    ← Algebra.smul_def]
+  have hseries : HasSum (fun n : ℕ ↦ ((n + 1)! : 𝕂)⁻¹ • (z • e) ^ (n + 1))
+      ((NormedSpace.exp z - 1) • e) := by
+    have hsmul : Continuous (fun c : 𝕂 ↦ c • e) := continuous_id.smul continuous_const
+    have hmap := (NormedSpace.hasSum_exp_sub_one 𝕂 z).map (LinearMap.toSpanSingleton 𝕂 A e) hsmul
+    refine hmap.congr_fun fun n ↦ ?_
+    simp [smul_pow, he.pow_succ_eq, mul_smul]
+  have hfull : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (z • e) ^ n)
+      (1 + (NormedSpace.exp z - 1) • e) := by
+    rw [← hasSum_nat_add_iff' 1]
+    simpa [add_comm] using hseries
+  rw [NormedSpace.exp_eq_tsum 𝕂]
+  exact hfull.tsum_eq
 
 end IsIdempotentElem

@@ -10,10 +10,10 @@ public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Star.StarAlgHom
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 import Mathlib.Data.Matrix.Block
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Lie.GeneralLinear.Embedding
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -150,18 +150,14 @@ private theorem isIdempotentElem_ofMatrix_symm_map
 private theorem trace_map_single_eq_of_index [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) [DecidableEq (n i)] (p q : n i) :
-    Matrix.trace (CStarMatrix.ofMatrix.symm
-        (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) j)) =
-      Matrix.trace (CStarMatrix.ofMatrix.symm
-        (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single q q 1))) j)) := by
-  have hp : (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) :
+    Matrix.trace (CStarMatrix.ofMatrix.symm (φ (Pi.single i (CStarMatrix.single p p 1)) j)) =
+      Matrix.trace (CStarMatrix.ofMatrix.symm (φ (Pi.single i (CStarMatrix.single q q 1)) j)) := by
+  have hp : (Pi.single i (CStarMatrix.single p p (1 : ℂ)) :
       ∀ i', CStarMatrix (n i') (n i') ℂ) =
-      Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1)) *
-        Pi.single i (CStarMatrix.ofMatrix (Matrix.single q p 1)) := by simp
-  have hq : (Pi.single i (CStarMatrix.ofMatrix (Matrix.single q q (1 : ℂ))) :
+      Pi.single i (CStarMatrix.single p q 1) * Pi.single i (CStarMatrix.single q p 1) := by simp
+  have hq : (Pi.single i (CStarMatrix.single q q (1 : ℂ)) :
       ∀ i', CStarMatrix (n i') (n i') ℂ) =
-      Pi.single i (CStarMatrix.ofMatrix (Matrix.single q p 1)) *
-        Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q 1)) := by simp
+      Pi.single i (CStarMatrix.single q p 1) * Pi.single i (CStarMatrix.single p q 1) := by simp
   rw [hp, hq, map_mul, map_mul, Pi.mul_apply, Pi.mul_apply, CStarMatrix.ofMatrix_symm_mul,
     CStarMatrix.ofMatrix_symm_mul, Matrix.trace_mul_comm]
 
@@ -169,43 +165,43 @@ private theorem rank_map_piSingle_one_eq_rank_single_mul_card [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) [DecidableEq (n i)] (p : n i) :
     Matrix.rank (CStarMatrix.ofMatrix.symm (φ (Pi.single i 1) j)) =
-      Matrix.rank (CStarMatrix.ofMatrix.symm
-        (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) j)) *
+      Matrix.rank (CStarMatrix.ofMatrix.symm (φ (Pi.single i (CStarMatrix.single p p 1)) j)) *
         Fintype.card (n i) := by
   apply Nat.cast_injective (R := ℂ)
   rw [← Matrix.IsIdempotentElem.trace_eq_rank
       (isIdempotentElem_ofMatrix_symm_map φ (IsIdempotentElem.one.piSingle i) j),
     Nat.cast_mul,
-    ← Matrix.IsIdempotentElem.trace_eq_rank (by
-      simpa only [← CStarMatrix.ofMatrix_single] using isIdempotentElem_ofMatrix_symm_map φ
+    ← Matrix.IsIdempotentElem.trace_eq_rank
+      (isIdempotentElem_ofMatrix_symm_map φ
         ((CStarMatrix.isIdempotentElem_single_one p).piSingle i) j),
     CStarMatrix.piSingle_one_eq_sum_single i, map_sum, Finset.sum_apply,
     CStarMatrix.ofMatrix_symm_sum, Matrix.trace_sum]
-  simp_rw [← CStarMatrix.ofMatrix_single, trace_map_single_eq_of_index φ j i _ p]
+  simp_rw [trace_map_single_eq_of_index φ j i _ p]
   simp [mul_comm]
 
 /-- For any diagonal index `p : n i`, entry `(j, i)` of `φ.multiplicityMatrix` equals the rank of
-the image in target block `j` of the minimal projection `Matrix.single p p 1` of block `i`. -/
+the image in target block `j` of the minimal projection `CStarMatrix.single p p 1` of block `i`. -/
 theorem multiplicityMatrix_apply_eq_rank_single [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) [DecidableEq (n i)] (p : n i) :
     φ.multiplicityMatrix j i =
-      Matrix.rank (CStarMatrix.ofMatrix.symm
-        (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) j)) := by
+      Matrix.rank
+        (CStarMatrix.ofMatrix.symm (φ (Pi.single i (CStarMatrix.single p p 1)) j)) := by
   rw [multiplicityMatrix_apply, rank_map_piSingle_one_eq_rank_single_mul_card φ j i p,
     Nat.mul_div_cancel _ (Fintype.card_pos_iff.mpr ⟨p⟩)]
 
 /-- Cast to `ℂ`, entry `(j, i)` of `φ.multiplicityMatrix` equals the matrix trace of the image in
-target block `j` of any minimal diagonal projection `Matrix.single p p 1` of source block `i`. -/
+target block `j` of any minimal diagonal projection `CStarMatrix.single p p 1` of source block `i`.
+-/
 theorem natCast_multiplicityMatrix_apply_eq_trace_single [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     (j : κ) (i : ι) [DecidableEq (n i)] (p : n i) :
     (φ.multiplicityMatrix j i : ℂ) =
       Matrix.trace (CStarMatrix.ofMatrix.symm
-        (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) j)) := by
+        (φ (Pi.single i (CStarMatrix.single p p 1)) j)) := by
   rw [multiplicityMatrix_apply_eq_rank_single φ j i p,
-    Matrix.IsIdempotentElem.trace_eq_rank (by
-      simpa only [← CStarMatrix.ofMatrix_single] using isIdempotentElem_ofMatrix_symm_map φ
+    Matrix.IsIdempotentElem.trace_eq_rank
+      (isIdempotentElem_ofMatrix_symm_map φ
         ((CStarMatrix.isIdempotentElem_single_one p).piSingle i) j)]
 
 /-- Multiplying entry `(j, i)` of `φ.multiplicityMatrix` by `Fintype.card (n i)` recovers the rank
@@ -354,8 +350,7 @@ theorem injective_iff_forall_nonempty_exists_multiplicityMatrix_ne_zero
   rw [injective_iff_map_eq_zero]
   refine ⟨fun hinj i ⟨p⟩ ↦ ?_, fun hcol x hx ↦ funext fun i ↦ ?_⟩
   · by_contra! hzero
-    have ha := (multiplicityMatrix_col_eq_zero_iff φ i).mp hzero
-      (CStarMatrix.ofMatrix (Matrix.single p p 1))
+    have ha := (multiplicityMatrix_col_eq_zero_iff φ i).mp hzero (CStarMatrix.single p p 1)
     have h0 := congrArg (fun y ↦ y i p p) (hinj _ ha)
     simp at h0
   · rcases isEmpty_or_nonempty (n i) with hE | hne
@@ -365,15 +360,13 @@ theorem injective_iff_forall_nonempty_exists_multiplicityMatrix_ne_zero
         by_contra! hall
         exact hxi (CStarMatrix.ext hall)
       -- Simplicity of `M_{n i}(ℂ)`: sandwiching `x i` between matrix units recovers every unit.
-      have hsingle (a b : n i) :
-          φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single a b 1))) = 0 := by
-        have hid : (Pi.single i (CStarMatrix.ofMatrix (Matrix.single a b (1 : ℂ))) :
+      have hsingle (a b : n i) : φ (Pi.single i (CStarMatrix.single a b 1)) = 0 := by
+        have hid : (Pi.single i (CStarMatrix.single a b (1 : ℂ)) :
             ∀ i', CStarMatrix (n i') (n i') ℂ) =
-            Pi.single i (CStarMatrix.ofMatrix (Matrix.single a p 1)) * x *
-              Pi.single i (CStarMatrix.ofMatrix (Matrix.single q b (x i p q)⁻¹)) := by
-          rw [← Pi.single_mul_left, ← Pi.single_mul, CStarMatrix.ofMatrix_single,
-            CStarMatrix.ofMatrix_single, CStarMatrix.ofMatrix_single,
-            CStarMatrix.single_mul_mul_single, one_mul, mul_inv_cancel₀ hpq]
+            Pi.single i (CStarMatrix.single a p 1) * x *
+              Pi.single i (CStarMatrix.single q b (x i p q)⁻¹) := by
+          rw [← Pi.single_mul_left, ← Pi.single_mul, CStarMatrix.single_mul_mul_single, one_mul,
+            mul_inv_cancel₀ hpq]
         rw [hid, map_mul, map_mul, hx, mul_zero, zero_mul]
       obtain ⟨j, hj⟩ := hcol i hne
       apply hj
@@ -559,14 +552,14 @@ theorem cstarMatrixBlockHom_one_eq_one_iff [Fintype ι] [∀ i, Fintype (n i)]
 private theorem rawBlockDiag_piSingle_single [DecidableEq ι]
     (r : ι → ℕ) [DecidableEq (Σ i, n i × Fin (r i))]
     (i : ι) [DecidableEq (n i)] (p q : n i) (c : ℂ) :
-    rawBlockDiag r (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q c))) =
+    rawBlockDiag r (Pi.single i (CStarMatrix.single p q c)) =
       ∑ t : Fin (r i), Matrix.single (⟨i, p, t⟩ : Σ i', n i' × Fin (r i')) ⟨i, q, t⟩ c := by
   ext ⟨i₁, p₁, t₁⟩ ⟨i₂, p₂, t₂⟩
   simp only [Matrix.sum_apply, Matrix.single_apply]
   by_cases hi : i₁ = i₂
   · subst hi; rw [rawBlockDiag, Matrix.blockDiagonal'_apply_eq]
     by_cases hii : i₁ = i
-    · subst hii; simp only [Pi.single_eq_same, Equiv.symm_apply_apply]
+    · subst hii; simp only [Pi.single_eq_same, CStarMatrix.ofMatrix_symm_single]
       by_cases ht : t₁ = t₂
       · subst ht; rw [Fintype.sum_eq_single t₁ fun _ _ ↦ by grind]; simp [Matrix.single_apply]
       · rw [Finset.sum_eq_zero fun _ _ ↦ by grind, Matrix.blockDiagonal_apply_ne _ _ _ ht]
@@ -577,16 +570,18 @@ private theorem rawBlockDiag_piSingle_single [DecidableEq ι]
   · rw [rawBlockDiag, Matrix.blockDiagonal'_apply_ne _ _ _ hi]
     exact (Finset.sum_eq_zero fun _ _ ↦ by grind).symm
 
-/-- Action of `TauCeti.cstarMatrixBlockHom` on a matrix unit `Matrix.single p q c` in source block
-`i`: it is the sum of the `r i` orthogonal matrix units
-`Matrix.single (f ⟨i, p, t⟩) (f ⟨i, q, t⟩) c` in `CStarMatrix M M ℂ`. -/
+/-- Action of `TauCeti.cstarMatrixBlockHom` on a matrix unit `CStarMatrix.single p q c` in source
+block `i`: it is the sum of the `r i` orthogonal matrix units
+`CStarMatrix.single (f ⟨i, p, t⟩) (f ⟨i, q, t⟩) c` in `CStarMatrix M M ℂ`. -/
 theorem cstarMatrixBlockHom_piSingle_single [Fintype ι] [DecidableEq ι]
     [∀ i, Fintype (n i)] [Fintype M] [DecidableEq M]
     (r : ι → ℕ) (f : (Σ i, n i × Fin (r i)) ↪ M) (i : ι) [DecidableEq (n i)] (p q : n i) (c : ℂ) :
-    cstarMatrixBlockHom r f (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p q c))) =
-      CStarMatrix.ofMatrix (∑ t : Fin (r i), Matrix.single (f ⟨i, p, t⟩) (f ⟨i, q, t⟩) c) := by
+    cstarMatrixBlockHom r f (Pi.single i (CStarMatrix.single p q c)) =
+      ∑ t : Fin (r i), CStarMatrix.single (f ⟨i, p, t⟩) (f ⟨i, q, t⟩) c := by
   classical
-  rw [cstarMatrixBlockHom_eq_ofMatrix_glEmbedding, rawBlockDiag_piSingle_single, map_sum]
+  apply CStarMatrix.ofMatrix.symm.injective
+  rw [cstarMatrixBlockHom_eq_ofMatrix_glEmbedding, rawBlockDiag_piSingle_single, map_sum,
+    CStarMatrix.ofMatrix_symm_sum]
   simp
 
 /-- The **product block-diagonal `⋆`-homomorphism** realizing a multiplicity matrix
@@ -630,8 +625,8 @@ theorem multiplicityMatrix_cstarMatrixPiBlockHom_apply [Fintype ι] [∀ i, Fint
   · obtain ⟨p⟩ := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hcard)
     apply Nat.cast_injective (R := ℂ)
     rw [(cstarMatrixPiBlockHom H f).natCast_multiplicityMatrix_apply_eq_trace_single j i p,
-      cstarMatrixPiBlockHom_apply, cstarMatrixBlockHom_piSingle_single, Equiv.symm_apply_apply,
-      Matrix.trace_sum]
+      cstarMatrixPiBlockHom_apply, cstarMatrixBlockHom_piSingle_single,
+      CStarMatrix.ofMatrix_symm_sum, Matrix.trace_sum]
     simp [Matrix.trace]
   · have _ : IsEmpty (n i) := Fintype.card_eq_zero_iff.mp (Classical.not_not.mp hcard)
     exact (cstarMatrixPiBlockHom H f).multiplicityMatrix_apply_of_isEmpty_source j i

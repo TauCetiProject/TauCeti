@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Ring.Idempotent
 /-!
 # Rectangular partial isometries
 
-A rectangular matrix whose initial Gram matrix is idempotent satisfies the partial-isometry
-identity. This file records both the algebraic support identities for rectangular matrices
-`vᴴ * v = p`, `v * vᴴ = q` with `v * p = v`, and the proper-star partial-isometry identity
-over a star-ordered ring with proper star.
+A rectangular matrix over a star-ordered ring with proper star whose initial Gram matrix is
+idempotent satisfies the partial-isometry identity. This file records both the algebraic support
+identities for rectangular matrices `vᴴ * v = p`, `v * vᴴ = q` with `v * p = v`, and the
+proper-star partial-isometry identity over a star-ordered ring with `IsProperStar`.
 
 ## References
 
@@ -64,7 +64,8 @@ end NonUnitalSemiring
 variable {m n R : Type*} [Fintype m] [Fintype n] [NonUnitalRing R] [StarRing R]
   [PartialOrder R] [StarOrderedRing R] [IsProperStar R]
 
-/-- A rectangular matrix with idempotent initial Gram matrix is a partial isometry. -/
+/-- Over a star-ordered ring with `IsProperStar`, a rectangular matrix with idempotent initial Gram
+matrix is a partial isometry. -/
 theorem mul_conjTranspose_mul_self_of_isIdempotentElem (v : Matrix m n R)
     (hv : IsIdempotentElem (vᴴ * v)) : v * vᴴ * v = v := by
   apply sub_eq_zero.mp

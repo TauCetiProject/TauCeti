@@ -191,9 +191,10 @@ theorem _root_.IsSelfAdjoint.conjStar {x : A} (hx : IsSelfAdjoint x) (u : Unitiz
     IsSelfAdjoint (u.conjStar x) := by
   rw [IsSelfAdjoint, star_conjStar, hx.star_eq]
 
-/-- Conjugation by a unitary of the unitization preserves star projections. -/
+/-- Conjugation by an element `u` of the unitization with `star u * u = 1` preserves star
+projections. -/
 theorem _root_.IsStarProjection.conjStar {x : A} (hx : IsStarProjection x)
-    {u : Unitization R A} (hu : u ∈ unitary (Unitization R A)) :
+    {u : Unitization R A} (hu : star u * u = 1) :
     IsStarProjection (u.conjStar x) := by
   refine ⟨?_, hx.isSelfAdjoint.conjStar u⟩
   rw [IsIdempotentElem]
@@ -203,7 +204,7 @@ theorem _root_.IsStarProjection.conjStar {x : A} (hx : IsStarProjection x)
       = u * (x : Unitization R A) * (star u * u) * (x : Unitization R A) * star u := by
         simp only [mul_assoc]
     _ = u * ((x : Unitization R A) * x) * star u := by
-        rw [Unitary.star_mul_self_of_mem hu, mul_one, mul_assoc u]
+        rw [hu, mul_one, mul_assoc u]
     _ = u * (x : Unitization R A) * star u := by rw [← inr_mul, hx.isIdempotentElem.eq]
 
 /-- Conjugation by a product is the composite of the conjugations. -/

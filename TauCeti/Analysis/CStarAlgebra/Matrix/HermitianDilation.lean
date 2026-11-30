@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block
 
 /-!
 # The Hermitian dilation of an element of a C⋆-algebra
@@ -133,11 +133,14 @@ theorem norm_sum_hermitianDilation_mul_hermitianDilation {ι : Type*} (s : Finse
 /-- The Hermitian dilation is isometric: `‖!![0, x; x⋆, 0]‖ = ‖x‖`. -/
 @[simp]
 theorem norm_hermitianDilation (x : A) : ‖hermitianDilation x‖ = ‖x‖ := by
-  have h := CStarRing.norm_star_mul_self (x := hermitianDilation x)
-  rw [star_hermitianDilation, hermitianDilation_mul_hermitianDilation, ofMatrix_diagonal,
-    norm_diagonal_fin_two, CStarRing.norm_self_mul_star, CStarRing.norm_star_mul_self,
-    max_self] at h
-  exact (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 h.symm
+  have h0 : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = Sum.inl 0 := by decide
+  have h1 : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = Sum.inr 0 := by decide
+  have h : hermitianDilation x = reindexₐ ℂ A finSumFinEquiv
+      (fromBlocks 0 (single (0 : Fin 1) 0 x) (single (0 : Fin 1) 0 (star x)) 0) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [h0, h1]
+  rw [h, norm_reindexₐ, norm_fromBlocks_zero₁₁_zero₂₂, norm_single, norm_single,
+    norm_star, max_self]
 
 end Norm
 
