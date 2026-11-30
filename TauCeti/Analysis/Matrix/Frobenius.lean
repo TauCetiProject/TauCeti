@@ -49,6 +49,7 @@ and the inner product together.
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
 * `Matrix.frobenius_real_inner_one_right` — the real inner product with the identity matrix is
   `Re tr M`.
+* `Matrix.frobenius_norm_add_one_sq_sub_norm_sub_one_sq` — `‖M + 1‖² - ‖M - 1‖² = 4 Re tr M`.
 * `Matrix.frobenius_norm_unique` — the Frobenius norm of a matrix with a single entry is the norm
   of that entry.
 * `Matrix.IsHermitian.exists_add_orthogonal`: a Hermitian matrix splits into Hermitian parts in a
@@ -228,6 +229,7 @@ theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
 
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
+@[simp]
 theorem frobenius_norm_unique [SeminormedAddCommGroup E] [Unique m] [Unique n]
     (A : Matrix m n E) : ‖A‖ = ‖A default default‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq]
@@ -253,8 +255,14 @@ theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
 /-- The real Frobenius inner product with the identity matrix is the real part of the trace. -/
 theorem frobenius_real_inner_one_right [DecidableEq n] (M : Matrix n n 𝕜) :
     ⟪M, 1⟫_ℝ = RCLike.re M.trace := by
-  rw [frobenius_real_inner_eq_re_inner, frobenius_inner_eq_trace_conjTranspose_mul, mul_one,
-    trace_conjTranspose, RCLike.star_def, RCLike.conj_re]
+  rw [frobenius_real_inner_eq_re_inner, frobenius_inner_eq_trace_conjTranspose_mul]
+  simp [trace_conjTranspose]
+
+/-- `‖M + 1‖² - ‖M - 1‖² = 4 Re tr M` for the Frobenius norm. -/
+theorem frobenius_norm_add_one_sq_sub_norm_sub_one_sq [DecidableEq n] (M : Matrix n n 𝕜) :
+    ‖M + 1‖ ^ 2 - ‖M - 1‖ ^ 2 = 4 * RCLike.re M.trace := by
+  rw [norm_add_sq_real, norm_sub_sq_real, frobenius_real_inner_one_right]
+  ring
 
 omit [Fintype m] in
 /-- **Hermitian orthogonal splitting.** For a real subspace `V` of the square matrices stable under

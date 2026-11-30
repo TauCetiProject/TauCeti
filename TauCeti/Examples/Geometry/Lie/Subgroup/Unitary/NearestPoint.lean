@@ -33,12 +33,6 @@ section PlusMinusOne
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-/-- `‖M + 1‖² - ‖M - 1‖² = 4 re tr M` for the Frobenius norm. -/
-private theorem norm_add_one_sq_sub_norm_sub_one_sq (M : Matrix n n 𝕜) :
-    ‖M + 1‖ ^ 2 - ‖M - 1‖ ^ 2 = 4 * RCLike.re M.trace := by
-  rw [norm_add_sq_real, norm_sub_sq_real, Matrix.frobenius_real_inner_one_right]
-  ring
-
 /-- **`π_G` for `G ⊆ {±1}`.** If every element of `G` is `1` or `-1`, then `π_G M = 1` whenever
 `re tr M > 0`. -/
 theorem matrixNearestPoint_eq_one_of_re_trace_pos (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
@@ -51,7 +45,8 @@ theorem matrixNearestPoint_eq_one_of_re_trace_pos (G : ClosedSubgroup (Matrix.un
   have hmin := G.isMinOn_matrixNearestPoint M ⟨1, G.one_mem, rfl⟩
   rw [← hgM, h] at hmin
   have hle : ‖M + 1‖ ≤ ‖M - 1‖ := by simpa [dist_eq_norm] using hmin
-  nlinarith [norm_add_one_sq_sub_norm_sub_one_sq M, norm_nonneg (M + 1), norm_nonneg (M - 1)]
+  nlinarith [Matrix.frobenius_norm_add_one_sq_sub_norm_sub_one_sq M, norm_nonneg (M + 1),
+    norm_nonneg (M - 1)]
 
 /-- **`π_G` for `G = {±1}`.** If every element of `G` is `1` or `-1` and `-1 ∈ G`, then
 `π_G M = -1` whenever `re tr M < 0`. -/
@@ -68,7 +63,8 @@ theorem matrixNearestPoint_eq_neg_one_of_re_trace_neg
   have hmin := G.isMinOn_matrixNearestPoint M ⟨u, hu, rfl⟩
   rw [← hgM, h, hu1] at hmin
   have hle : ‖M - 1‖ ≤ ‖M + 1‖ := by simpa [dist_eq_norm] using hmin
-  nlinarith [norm_add_one_sq_sub_norm_sub_one_sq M, norm_nonneg (M + 1), norm_nonneg (M - 1)]
+  nlinarith [Matrix.frobenius_norm_add_one_sq_sub_norm_sub_one_sq M, norm_nonneg (M + 1),
+    norm_nonneg (M - 1)]
 
 /-- **`π_{±1} z = 1` for `Re z > 0`.** -/
 example {z : ℂ} (hz : 0 < z.re) : TauCeti.Lie.pmOneSubgroup.matrixNearestPoint !![z] = 1 :=
@@ -79,7 +75,8 @@ example {z : ℂ} (hz : 0 < z.re) : TauCeti.Lie.pmOneSubgroup.matrixNearestPoint
 example {z : ℂ} (hz : z.re < 0) : TauCeti.Lie.pmOneSubgroup.matrixNearestPoint !![z] = -1 :=
   matrixNearestPoint_eq_neg_one_of_re_trace_neg _
     (fun _ hg ↦ TauCeti.Lie.mem_pmOneSubgroup_iff.1 hg) (u := -1)
-    (TauCeti.Lie.mem_pmOneSubgroup_iff.2 (Or.inr rfl)) rfl (by simpa using hz)
+    (TauCeti.Lie.mem_pmOneSubgroup_iff.2 (Or.inr (by simp [Unitary.coe_neg])))
+    (by simp [Unitary.coe_neg]) (by simpa using hz)
 
 end PlusMinusOne
 
@@ -107,7 +104,7 @@ theorem matrixNearestPoint_eq_div_norm_of_forall_mem
     ⟨⟨!![NormedSpace.normalize z], Matrix.mem_unitaryGroup_iff_of_unique.2 hu⟩, hG _, rfl⟩
   rw [← hgM, hg] at hmin
   have hle : ‖z - w‖ ≤ ‖z - NormedSpace.normalize z‖ := by
-    simpa [dist_eq_norm, Matrix.of_sub_of, Matrix.frobenius_norm_unique] using hmin
+    simpa [dist_eq_norm, Matrix.of_sub_of] using hmin
   rw [← hgM, hg, NormedSpace.eq_normalize_of_norm_sub_le hw hle]
 
 /-- **`π_{U(1)} (1 + i) = (1 + i) / √2`.** -/

@@ -133,9 +133,9 @@ theorem forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup (A : Matrix (Fin 2) (
 that entry has norm one. -/
 theorem mem_unitaryGroup_iff_of_unique {𝕜 : Type*} [RCLike 𝕜] [Unique n] {A : Matrix n n 𝕜} :
     A ∈ unitaryGroup n 𝕜 ↔ ‖A default default‖ = 1 := by
-  rw [mem_unitaryGroup_iff', ← Matrix.ext_iff, Unique.forall_iff, Unique.forall_iff]
-  rw [Matrix.mul_apply, Fintype.sum_unique, star_apply, one_apply_eq, RCLike.star_def,
-    RCLike.conj_mul]
+  suffices (‖A default default‖ : 𝕜) ^ 2 = 1 ↔ ‖A default default‖ = 1 by
+    simpa [mem_unitaryGroup_iff', ← Matrix.ext_iff, Unique.forall_iff, Matrix.mul_apply,
+      RCLike.conj_mul]
   norm_cast
   exact pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero
 
