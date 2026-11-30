@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Derivatives of vector-valued functions
@@ -25,13 +26,18 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   equation.
 * `TauCeti.mvfderiv_eq_fderiv_apply`: on normed spaces, `mvfderiv` applied to a tangent vector is
   `fderiv` applied to it.
+* `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
+  derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
   is evaluation at `u`.
 * `TauCeti.mvfderiv_comp_apply_of_differentiableAt`: the chain rule when the outer map is
   between normed spaces.
+* `TauCeti.mvfderiv_comp_chartAt_apply`: the chain rule through a chart, with the tangent vector
+  read in the tangent trivialization.
 * `TauCeti.mvfderiv_scalar_comp`: the chain rule `d(φ ∘ g) = φ'(g x) • dg` for scalar `φ`.
 * `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
-  linear.
+  linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
+  requires no differentiability hypothesis.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
   is the sum of its partial derivatives.
 * `MDifferentiableAt.mvfderiv_prod_eq_apply_of_snd_eq_zero`,
@@ -43,6 +49,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   sends a tangent vector `v` to `(v, d u v)`.
 * `TauCeti.fderiv_comp_graph_apply_of_mdifferentiableAt`: the chain rule along the graph of a
   manifold-valued map on a normed space.
+* `TauCeti.fderiv_comp_apply_eq_mfderiv`: the chain rule for a map between normed spaces which
+  factors through a manifold.
 * `HasMFDerivAt.hasDerivAt_comp_graph`: the chain rule `d/du f(u, γ u) = ∂_t f + d(f u)(γ')` along
   a curve in a manifold.
 * `TauCeti.continuous_fderiv_of_contMDiff`: the derivative in the domain variable of a `C¹`
@@ -61,8 +69,14 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
 * `TauCeti.mvfderiv_const_smul_field`: the same for a scalar in a division semiring, without a
   differentiability hypothesis.
+* `TauCeti.mdifferentiableAt_const_smul_iff₀`, `TauCeti.contMDiffAt_const_smul_iff₀`: for a
+  nonzero scalar `c`, the map `c • g` is differentiable, or `C^n`, at a point exactly when `g` is.
+* `TauCeti.mfderiv_fun_const_smul_field`: `mfderiv` of `c • g` is `c` times that of `g`, without a
+  differentiability hypothesis.
 * `TauCeti.mvfderiv_smul_algebra`: the Leibniz rule for multiplication by a function with values in
   a normed algebra acting on the target.
+* `TauCeti.mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one`: the derivative of a pointwise inverse in a
+  normed algebra is `dg = -g (df) g`.
 * `TauCeti.mvfderiv_smul_left`: for a group acting on a normed space by continuous linear maps,
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
@@ -77,6 +91,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
 * `TauCeti.mvfderiv_eq_zero_iff`: `mvfderiv I g x = 0 ↔ mfderiv I 𝓘(𝕜, F) g x = 0`.
+* `TauCeti.range_mvfderiv_eq_top_of_mfderiv_ne_zero`: the derivative of a scalar function at a
+  noncritical point is onto the scalars.
 * `TauCeti.range_mvfderiv`: the tangent-space identification transports derivative ranges.
 * `TauCeti.injective_mvfderiv_iff`:
   `Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x)`.
@@ -120,6 +136,15 @@ theorem mvfderiv_eq_fderiv_apply (f : F → F') (x : F) (v : TangentSpace 𝓘(�
   rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply]
   exact congrArg _ (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) x v)
 
+/-- For a map between normed spaces with Fréchet derivative `f'` at `x`, the manifold derivative
+at `x` applies `f'` to a tangent vector, read through the model-space tangent identifications. -/
+theorem _root_.HasFDerivAt.mfderiv_apply {f : F → F'} {f' : F →L[𝕜] F'} {x : F}
+    (h : HasFDerivAt f f' x) (v : TangentSpace 𝓘(𝕜, F) x) :
+    mfderiv 𝓘(𝕜, F) 𝓘(𝕜, F') f x v =
+      (NormedSpace.fromTangentSpace (f x)).symm (f' (NormedSpace.fromTangentSpace x v)) := by
+  rw [mfderiv_eq_fderiv, h.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
+
 /-- The derivative of the evaluation map `a ↦ a u` on continuous linear maps is evaluation
 at `u`. -/
 theorem mvfderiv_apply_eval (u : F) (a γ : F →L[𝕜] F') :
@@ -155,6 +180,16 @@ theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : 
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
+/-- The support of the derivative of a vector-valued function along a vector field lies in the
+support of the function: the manifold version of `tsupport_fderiv_apply_subset`. -/
+theorem tsupport_mvfderiv_apply_subset (f : M → F) (V : ∀ x, TangentSpace I x) :
+    tsupport (fun x ↦ mvfderiv I f x (V x)) ⊆ tsupport f := by
+  refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport _)
+  by_contra h
+  have hf : f =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
+  rw [Function.mem_support, hf.mvfderiv_eq, mvfderiv_const, zero_apply] at hx
+  exact hx rfl
+
 /-- A map into the model space with the germ of the extended chart at `x` has the identity as
 derivative at `x`, a tangent vector at `x` being read as a vector of the model space. -/
 theorem mvfderiv_apply_of_eventuallyEq_extChartAt {f : M → E} {x : M}
@@ -184,6 +219,30 @@ theorem mvfderiv_comp_apply_of_differentiableAt {g : M → F} {φ : F → F'} {x
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     NormedSpace.fromTangentSpace_apply, mvfderiv_apply_eq_mfderiv_apply]
 
+/-- **The chain rule through a chart.** On a manifold modelled on a normed space `E` without
+boundary, the derivative at `x` of a function read in the chart at `c` is the derivative of its
+reading at the chart point, applied to the tangent vector read in the tangent trivialization at
+`c`. -/
+theorem mvfderiv_comp_chartAt_apply {M' : Type*} [TopologicalSpace M'] [ChartedSpace E M']
+    [IsManifold 𝓘(𝕜, E) 1 M'] {g : E → F} {c x : M'} (hx : x ∈ (chartAt E c).source)
+    (hg : DifferentiableAt 𝕜 g (chartAt E c x)) (w : TangentSpace 𝓘(𝕜, E) x) :
+    mvfderiv 𝓘(𝕜, E) (fun x' ↦ g (chartAt E c x')) x w =
+      fderiv 𝕜 g (chartAt E c x)
+        ((trivializationAt E (TangentSpace 𝓘(𝕜, E) : M' → Type _) c).continuousLinearMapAt 𝕜 x
+          w) := by
+  have hfun : (fun x' ↦ g (chartAt E c x')) = g ∘ extChartAt 𝓘(𝕜, E) c := by
+    funext x'
+    simp
+  have hch : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) c) x :=
+    mdifferentiableAt_extChartAt hx
+  have hg' : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, F) g (extChartAt 𝓘(𝕜, E) c x) := by
+    simpa using hg.mdifferentiableAt
+  rw [hfun, mvfderiv_comp_apply x hg' hch, mvfderiv_eq_fderiv,
+    TangentBundle.continuousLinearMapAt_trivializationAt hx, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_apply]
+  -- For the trivial model, `extChartAt 𝓘(𝕜, E) c` is `chartAt E c` as a function.
+  rfl
+
 /-- The chain rule for a scalar function on a manifold followed by a scalar function
 differentiable at the relevant point: the derivative is scaled by `φ'(g x)`. -/
 theorem mvfderiv_scalar_comp {g : M → 𝕜} {φ : 𝕜 → 𝕜} {x : M} (hg : MDiffAt g x)
@@ -201,6 +260,20 @@ theorem _root_.ContinuousLinearMap.mvfderiv_comp_apply (L : F →L[𝕜] F') {g 
     (hg : MDiffAt g x) (v : TangentSpace I x) :
     mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hg, ContinuousLinearMap.fderiv]
+
+/-- Postcomposing by a continuous linear equivalence commutes with the vector-valued
+manifold derivative, evaluated on a tangent vector. Both derivatives are zero when `g` is
+not differentiable at `x`, since the inverse equivalence preserves differentiability. -/
+theorem _root_.ContinuousLinearEquiv.mvfderiv_comp_apply (L : F ≃L[𝕜] F') (g : M → F) (x : M)
+    (v : TangentSpace I x) : mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
+  by_cases hg : MDiffAt g x
+  · exact L.toContinuousLinearMap.mvfderiv_comp_apply hg v
+  have hLg : ¬ MDiffAt (L ∘ g) x := fun hLg ↦ hg (by
+    simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply] using
+      L.symm.toContinuousLinearMap.mdifferentiableAt.comp x hLg)
+  simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hLg,
+    mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.comp_zero, zero_apply, map_zero]
 
 /-- The derivative of a pair map `z ↦ (f z, g z)` into a product of normed spaces is the pair of
 the derivatives of its components. -/
@@ -326,6 +399,17 @@ theorem fderiv_comp_graph_apply_of_mdifferentiableAt {u : F → M} {f : F → M 
   simpa only [NormedSpace.fromTangentSpace_symm_apply,
     Function.uncurry_apply_pair, id_eq] using hc
 
+/-- The chain rule for a map between normed spaces which factors through a manifold: the derivative
+of `Φ ∘ f` is the composite of the manifold derivatives of `f` and `Φ`. -/
+theorem fderiv_comp_apply_eq_mfderiv {Φ : M → F'} {f : F → M} {x : F}
+    (hΦ : MDifferentiableAt I 𝓘(𝕜, F') Φ (f x)) (hf : MDifferentiableAt 𝓘(𝕜, F) I f x) (a : F) :
+    fderiv 𝕜 (Φ ∘ f) x a = mfderiv I 𝓘(𝕜, F') Φ (f x) (mfderiv 𝓘(𝕜, F) I f x a) := by
+  have h := mfderiv_comp_apply x hΦ hf a
+  -- `mfderiv_eq_fderiv` reads the tangent spaces of `F` and `F'` as the spaces themselves through
+  -- `NormedSpace.fromTangentSpace`, which is the identity.
+  rw [mfderiv_eq_fderiv] at h
+  exact h
+
 /-- **The chain rule along a curve for a time-dependent family.** If the curve `u` has velocity
 `w` at `t` and `f` is jointly differentiable at `(t, u t)`, then `s ↦ f s (u s)` has derivative
 `∂_t f(t, u t) + d(f t)(w)` at `t`: the derivative of `f` in the time variable plus the
@@ -357,6 +441,31 @@ theorem continuous_fderiv_of_contMDiff {u : F → M} {f : F → M → F'}
       (hf.comp (contDiff_snd.contMDiff.prodMk (hu.comp contDiff_fst.contMDiff))))
     continuous_id
 
+/-- For a nonzero scalar `c` acting continuously on a normed space `F`, such as a nonzero
+scalar of the base field, the map `c • g` into `F` is differentiable at `x` exactly when `g` is. -/
+theorem mdifferentiableAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {g : M → F} {x : M} {c : R} (hc : c ≠ 0) :
+    MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ c • g y) x ↔ MDifferentiableAt I 𝓘(𝕜, F) g x := by
+  have key (d : R) {h : M → F} (hh : MDifferentiableAt I 𝓘(𝕜, F) h x) :
+      MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ d • h y) x :=
+    ((d • ContinuousLinearMap.id 𝕜 F).mdifferentiableAt (x := h x)).comp x hh
+  refine ⟨fun h ↦ ?_, key c⟩
+  -- `g = c⁻¹ • (c • g)`.
+  simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using key c⁻¹ h
+
+/-- For a nonzero scalar `c` acting continuously on a normed space `F`, such as a nonzero
+scalar of the base field, the map `c • g` into `F` is `C^n` at `x` exactly when `g` is. -/
+theorem contMDiffAt_const_smul_iff₀ {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {g : M → F} {x : M} {n : WithTop ℕ∞}
+    {c : R} (hc : c ≠ 0) :
+    ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ c • g y) x ↔ ContMDiffAt I 𝓘(𝕜, F) n g x := by
+  have key (d : R) {h : M → F} (hh : ContMDiffAt I 𝓘(𝕜, F) n h x) :
+      ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ d • h y) x :=
+    ((d • ContinuousLinearMap.id 𝕜 F).contMDiffAt (x := h x)).comp x hh
+  refine ⟨fun h ↦ ?_, key c⟩
+  -- `g = c⁻¹ • (c • g)`.
+  simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using key c⁻¹ h
+
 /-- The derivative of a vector-valued function, read in the target space, commutes with
 multiplication by a constant scalar acting continuously on the target, such as a complex scalar on
 a complex normed space regarded as a real one. -/
@@ -384,11 +493,27 @@ theorem mvfderiv_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
   rcases eq_or_ne c 0 with rfl | hc
   · simp [mvfderiv_zero]
   -- Neither `g` nor `c • g` is differentiable at `x`, so both derivatives vanish.
-  have hcg : ¬MDiffAt (c • g) x := fun hcg ↦ hg (by
-    simpa [Function.comp_def, smul_smul, inv_mul_cancel₀ hc] using
-      ((c⁻¹ • ContinuousLinearMap.id 𝕜 F).mdifferentiableAt (x := (c • g) x)).comp x hcg)
+  have hcg : ¬MDiffAt (c • g) x := (mdifferentiableAt_const_smul_iff₀ hc).not.2 hg
   simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hg,
     mfderiv_zero_of_not_mdifferentiableAt hcg]
+
+/-- The derivative of `c • g` is `c` times that of `g`, for any scalar `c` and with no
+differentiability hypothesis on `g`. -/
+theorem mfderiv_fun_const_smul_field {g : M → F} {x : M} (c : 𝕜) :
+    mfderiv I 𝓘(𝕜, F) (fun y ↦ c • g y) x = c • mfderiv I 𝓘(𝕜, F) g x := by
+  by_cases hg : MDifferentiableAt I 𝓘(𝕜, F) g x
+  · exact (hg.hasMFDerivAt.const_smul c).mfderiv
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- For `c = 0`, the map `c • g` is constant.
+    exact ((hasMFDerivAt_const (I := I) (I' := 𝓘(𝕜, F)) (0 : F) x).congr_of_eventuallyEq_abuse
+      (Filter.Eventually.of_forall fun y ↦ zero_smul 𝕜 (g y))).mfderiv.trans
+      (zero_smul 𝕜 (mfderiv I 𝓘(𝕜, F) g x)).symm
+  -- For `c ≠ 0`, the map `c • g` is not differentiable either, so both derivatives vanish.
+  rw [mfderiv_zero_of_not_mdifferentiableAt hg, smul_zero,
+    mfderiv_zero_of_not_mdifferentiableAt ((mdifferentiableAt_const_smul_iff₀ hc).not.2 hg)]
+  -- The two zero maps take values in the tangent spaces of `F` at `c • g x` and `g x`, which are
+  -- both `F` by definition, so they agree by `rfl`.
+  rfl
 
 /-- The Leibniz rule for the derivative of a vector-valued function, read in the target space,
 multiplied by a function with values in a normed algebra acting on the target, such as a complex
@@ -408,6 +533,25 @@ theorem mvfderiv_smul_algebra {𝕜' : Type*} [NormedRing 𝕜'] [NormedAlgebra 
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
     Function.id_comp] at h ⊢
   rwa [Function.comp_apply, Function.comp_apply, extChartAt_to_inv] at h
+
+/-- The derivative of a pointwise inverse in a normed algebra: if `f * g = 1` near `x` and
+`g x * f x = 1`, then `dg = -g (df) g` at `x`. -/
+theorem mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : M → A} {x : M} (hf : MDifferentiableAt I 𝓘(𝕜, A) f x)
+    (hg : MDifferentiableAt I 𝓘(𝕜, A) g x) (hfg : f * g =ᶠ[𝓝 x] 1) (hgf : g x * f x = 1)
+    (v : TangentSpace I x) :
+    mvfderiv I g x v = -(g x * mvfderiv I f x v * g x) := by
+  have hfg' : f • g =ᶠ[𝓝 x] fun _ ↦ 1 :=
+    hfg.mono fun y hy ↦ by
+      simpa only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply, Pi.one_apply] using hy
+  have h := mvfderiv_smul_algebra (F := A) hf hg
+  rw [hfg'.mvfderiv_eq, mvfderiv_const] at h
+  have h' : f x * mvfderiv I g x v + mvfderiv I f x v * g x = 0 := by
+    simpa only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul,
+      zero_apply] using (congrArg (fun L ↦ L v) h).symm
+  calc mvfderiv I g x v = g x * (f x * mvfderiv I g x v) := by
+        rw [← mul_assoc, hgf, one_mul]
+    _ = _ := by rw [eq_neg_of_add_eq_zero_left h']; noncomm_ring
 
 /-- For a group acting on a normed space by continuous linear maps, the derivative of `k • ·`, read
 in the space, is `k • ·` at every point. -/
@@ -475,6 +619,13 @@ theorem mvfderiv_eq_zero_iff {g : M → F} {x : M} :
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [mvfderiv, h]⟩
   ext u
   simpa [mvfderiv] using congrArg (fun L ↦ L u) h
+
+/-- At a point where a scalar function is not critical, its derivative, read in the scalars, is
+onto: it is a nonzero linear form. -/
+theorem range_mvfderiv_eq_top_of_mfderiv_ne_zero {g : M → 𝕜} {x : M}
+    (h : mfderiv I 𝓘(𝕜) g x ≠ 0) : (mvfderiv I g x).range = ⊤ :=
+  LinearMap.range_eq_top_of_surjective _
+    (ContinuousLinearMap.surjective_iff_ne_zero.2 (mvfderiv_eq_zero_iff.not.2 h))
 
 /-- The derivative of a vector-valued function, read in the target space, is injective if and only
 if its manifold derivative is. -/

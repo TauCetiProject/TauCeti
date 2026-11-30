@@ -47,10 +47,14 @@ along relative spectrum.
   contravariantly natural in the coordinate bialgebra.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation`: Mathlib's spectrum-points equivalence with
   its target transported across a named presentation.
+* `TauCeti.CommHopfAlgCat.mapMulEquiv_eq_algSpec_map`: the spectrum-points equivalence
+  expressed as a map of the relative spectrum functor.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_apply_left`: the underlying spectrum map of
   the transported equivalence.
 * `TauCeti.CommHopfAlgCat.mapMulEquiv_mapValue`: a value-algebra map becomes
   precomposition by the corresponding spectrum morphism.
+* `TauCeti.CommHopfAlgCat.mapMulEquiv_extendPoint`: extending a ground-ring point to `A` becomes
+  restriction along `Spec A ⟶ Spec R`.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_mapValue`: the same covariance after
   transport across a named presentation.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_symm_trans_mapValue`: covariance in the
@@ -167,7 +171,9 @@ private theorem schemePointsAlgΓEquiv_symm_apply
       (Opposite.op (CommAlgCat.of R H))) (CommAlgCat.ofHom p.ofConv).op = _
   rw [Adjunction.homEquiv_unit]
 
-private theorem mapMulEquiv_eq_algSpec_map
+/-- The spectrum-points equivalence sends a convolution point to the map induced by its
+algebra homomorphism under the relative spectrum functor. -/
+theorem mapMulEquiv_eq_algSpec_map
     (H : Type u) [CommRing H] [Bialgebra R H]
     (A : Type u) [CommRing A] [Algebra R A]
     (p : WithConv (H →ₐ[R] A)) :
@@ -175,6 +181,7 @@ private theorem mapMulEquiv_eq_algSpec_map
       (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p.ofConv).op := by
   apply Over.OverMorphism.ext
   rw [mapMulEquiv_left, algSpec_map_left]
+  -- Bundling and then projecting the algebra homomorphism recovers its ring homomorphism.
   rfl
 
 private theorem algΓPointSchemePoint_eq_symm
@@ -368,6 +375,20 @@ theorem mapMulEquiv_mapValue
   simp only [mapMulEquiv_left, OverClass.asOverHom_left]
   erw [← Spec.map_comp]
   rfl
+
+/-- The spectrum point of a ground-ring point `g` extended to `A` is the restriction of the
+spectrum point of `g` along `Spec A ⟶ Spec R`. -/
+theorem mapMulEquiv_extendPoint
+    (H : _root_.CommHopfAlgCat.{u} R) (A : CommAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    AlgebraicGeometry.Spec.mapMulEquiv (HopfAlgebra.extendPoint H A g) =
+      (Spec.map (CommRingCat.ofHom (CommAlgCat.ofHom (Algebra.ofId R A)).hom.toRingHom)).asOver
+          (Spec (CommRingCat.of R)) ≫
+        AlgebraicGeometry.Spec.mapMulEquiv g := by
+  rw [← mapMulEquiv_mapValue]
+  congr 1
+  conv_rhs => rw [← HopfAlgebra.extendPoint_self H g]
+  exact (HopfAlgebra.mapPoints_extendPoint _ g).symm
 
 /-- Naturality in the value algebra for spectrum points whose target is transported across a
 named presentation. -/

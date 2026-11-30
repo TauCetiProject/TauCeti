@@ -50,6 +50,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
+  `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
 * `TauCeti.MooreLiftingFunction.IsTransitive.transport_act`: transport is strictly equivariant.
 
@@ -297,6 +299,15 @@ theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=
 theorem continuous_val : Continuous (val : Fiber p b → MooreReplacement p) :=
   continuous_subtypeVal
 
+/-- The fibre `F'` over `b` is embedded in the total space of the replacement. -/
+theorem isEmbedding_val : Topology.IsEmbedding (val : Fiber p b → MooreReplacement p) :=
+  Topology.IsEmbedding.subtypeVal
+
+/-- The fibre `F'` over `b` is the preimage of `b` under the endpoint map. -/
+@[simp]
+theorem range_val : Set.range (val : Fiber p b → MooreReplacement p) = endpoint p ⁻¹' {b} :=
+  Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+
 variable (p b) in
 /-- The projection of the Moore fibre to `E`, `(e, γ) ↦ e`. -/
 def proj : C(Fiber p b, E) :=
@@ -420,6 +431,17 @@ theorem fiberAct_one {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) (f : {e
   Subtype.ext <| by
     rw [coe_fiberAct, Φ.lift_eq_refl_of_length_eq_zero _ _ _ (by simp), MoorePath.target_refl]
 
+/-- **The Moore loops act trivially on the fibre of a product projection**: lifting a loop at `b`
+from `(b, f)` through the lifting function of `B × F → B` pairs it with the constant path at `f`,
+so it ends at `(b, f)`. -/
+@[simp]
+theorem fiberAct_fst {F : Type*} [TopologicalSpace F] (b : B)
+    (f : {e // (ContinuousMap.fst : C(B × F, B)) e = b}) (ω : MooreLoopSpace B b) :
+    (fst F).fiberAct b f ω = f := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · exact ((fst F).target_lift _ _ _).trans (ω.target_eq.trans f.property.symm)
+  · rw [coe_fiberAct, MoorePath.target_def, fst_lift_apply]
+
 /-- For a transitive lifting function, the action of the Moore loops on the fibre is a right
 action: acting by `ω * ω'` is acting by `ω`, then by `ω'`. -/
 theorem IsTransitive.fiberAct_mul {p : C(E, B)} {Φ : MooreLiftingFunction p} (hΦ : Φ.IsTransitive)
@@ -436,6 +458,14 @@ abbrev IsTransitive.mulAction {p : C(E, B)} {Φ : MooreLiftingFunction p} (hΦ :
   smul ω f := Φ.fiberAct b f ω.unop
   one_smul := Φ.fiberAct_one b
   mul_smul ω ω' f := hΦ.fiberAct_mul b f ω'.unop ω.unop
+
+/-- A Moore loop `ω` acts on the fibre, through a transitive lifting function, by `fiberAct`. -/
+@[simp]
+theorem IsTransitive.op_smul_eq_fiberAct {p : C(E, B)} {Φ : MooreLiftingFunction p}
+    (hΦ : Φ.IsTransitive) (b : B) (f : {e // p e = b}) (ω : MooreLoopSpace B b) :
+    letI := hΦ.mulAction b
+    op ω • f = Φ.fiberAct b f ω :=
+  (rfl)
 
 /-- The action through a transitive lifting function is continuous. -/
 theorem IsTransitive.continuousSMul {p : C(E, B)} {Φ : MooreLiftingFunction p}

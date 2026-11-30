@@ -51,6 +51,11 @@ of more regular functions, then the solution is bounded in the smaller space by 
   continuous linear map.
 * `ContinuousLinearMap.exists_norm_le_of_range_le_range`: under the same hypotheses, the solutions
   `y` of `g y = f x` are bounded by a constant multiple of `‖x‖`.
+* `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`: if moreover `f` is
+  injective and the two ranges are equal, `g⁻¹ ∘ f` is a continuous linear equivalence.
+* `LinearMap.continuous_of_injective_comp_eq`: by the closed graph theorem, a linear map `e`
+  between Banach spaces is continuous when `g ∘ e = f` for continuous maps `f` and `g` into a
+  Hausdorff space with `g` injective.
 * `ContinuousLinearMap.spectrum_restrictScalars`: realification preserves the spectrum of an
   operator on a Banach space.
 
@@ -219,7 +224,42 @@ theorem exists_norm_le_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] 
   obtain rfl : y = h x := hg (hxy.trans (DFunLike.congr_fun hgh x).symm)
   exact h.le_opNorm x
 
+/-- **Continuous linear equivalence from equal ranges.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F`
+be injective continuous linear maps out of Banach spaces with the same range. Then `g⁻¹ ∘ f` is a
+continuous linear equivalence `e : E ≃L[𝕜] G` with `g ∘ e = f`, by the closed graph theorem
+applied in both directions (`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
+theorem exists_continuousLinearEquiv_comp_eq_of_range_eq (f : E →L[𝕜] F) (g : G →L[𝕜] F)
+    (hf : Injective f) (hg : Injective g) (hfg : f.range = g.range) :
+    ∃ e : E ≃L[𝕜] G, g.comp (e : E →L[𝕜] G) = f := by
+  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg.le
+  obtain ⟨h', hfh'⟩ := exists_comp_eq_of_range_le_range g f hf hfg.ge
+  refine ⟨.ofContinuousLinearMap h h' (ext fun y ↦ hg ?_) (ext fun x ↦ hf ?_), hgh⟩
+  · exact (DFunLike.congr_fun hgh (h' y)).trans (DFunLike.congr_fun hfh' y)
+  · exact (DFunLike.congr_fun hfh' (h x)).trans (DFunLike.congr_fun hgh x)
+
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E G X : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [TopologicalSpace X] [T2Space X]
+
+/-- **Continuity through an injective continuous map.** Let `e : E →ₗ[𝕜] G` be a linear map
+between Banach spaces, and let `f : E → X` and `g : G → X` be continuous maps into a Hausdorff
+space with `g` injective and `g ∘ e = f`. Then `e` is continuous: its graph is the closed set of
+pairs `(x, y)` with `g y = f x`, so the closed graph theorem applies. -/
+theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g : G → X}
+    (hf : Continuous f) (hg : Continuous g) (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) :
+    Continuous e := by
+  refine e.continuous_of_isClosed_graph ?_
+  have : (e.graph : Set (E × G)) = {q | g q.2 = f q.1} := by
+    ext q
+    simp only [SetLike.mem_coe, mem_graph_iff, mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
+  rw [this]
+  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+
+end LinearMap
 
 namespace ContinuousLinearMap
 

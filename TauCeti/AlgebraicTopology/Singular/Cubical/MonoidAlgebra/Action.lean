@@ -42,12 +42,16 @@ algebra already acts on itself, and the wrapper keeps the two actions apart.
 * `TauCeti.cubicalChainModule Y G R`: the DG right module `⨁ n, C^□_n(Y; R)`.
 * `TauCeti.cubicalChainModuleDG Y G R`: it, as an object of `DGRightModuleCat`.
 * `TauCeti.cubicalChainModuleMap R f hf`: the morphism induced by an equivariant map.
+* `TauCeti.cubicalChainModulePhantomEquiv Y G G' R`: the change of phantom monoid, induced by the
+  identity of `Y`.
 
 ## Main results
 
 * `TauCeti.NormalizedCubicalChain.act_assoc`, `TauCeti.NormalizedCubicalChain.act_one`: the
   action is strictly associative and unital.
 * `TauCeti.NormalizedCubicalChain.boundary_act`: the Leibniz rule.
+* `TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`: a point `y` acts on chains of `G`
+  by push-forward along any map `f` with `f g = y · g`, such as its orbit map.
 * `TauCeti.cubicalChainModule_isDGRightModule`: the chains form a DG right module.
 * `TauCeti.cubicalChainModuleMap_id`, `TauCeti.cubicalChainModuleMap_comp`: functoriality.
 
@@ -81,6 +85,12 @@ theorem actMap_apply (x : Y × G) : actMap Y G x = op x.2 • x.1 :=
 
 end ActMap
 
+/-- For a topological magma acting on itself by right multiplication, the action map is the
+multiplication map. -/
+theorem actMap_self {G : Type*} [Mul G] [TopologicalSpace G] [ContinuousMul G] :
+    actMap G G = mulMap G :=
+  ContinuousMap.ext fun x ↦ by rw [actMap_apply, mulMap_apply, op_smul_eq_mul]
+
 namespace NormalizedCubicalChain
 
 section Act
@@ -100,6 +110,31 @@ variable {Y G R}
 theorem act_def {p q : ℕ} (c : NormalizedCubicalChain Y R p) (a : NormalizedCubicalChain G R q) :
     act Y G R p q c a = map R (actMap Y G) (p + q) (crossProduct Y G R p q c a) :=
   (rfl)
+
+/-- The `0`-cube at `g` acts on the `0`-cube at `y` as `g` acts on `y`. -/
+@[simp]
+theorem act_ofCube_point (y : Y) (g : G) :
+    act Y G R 0 0 (ofCube Y R (SingularCube.point y)) (ofCube G R (SingularCube.point g)) =
+      ofCube Y R (SingularCube.point (op g • y)) := by
+  rw [act_def, crossProduct_ofCube, map_ofCube]
+  congr 1
+  ext t
+  rw [ContinuousMap.comp_apply, SingularCube.crossProduct_zero_left, actMap_apply,
+    SingularCube.point_apply, SingularCube.point_apply, SingularCube.point_apply]
+
+/-- **A point acts by its orbit map**: the action of a chain `a` of `G` on the `0`-cube at `y` is
+the push-forward of `a` along any map `f` with `f g = y · g`, such as the orbit map of `y`. -/
+theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain G R q)
+    (f : C(G, Y)) (hf : ∀ g, f g = op g • y) :
+    cast R (Nat.zero_add q) (act Y G R 0 q (ofCube Y R (SingularCube.point y)) a) =
+      map R f q a := by
+  have h : (actMap Y G).comp ((ContinuousMap.const G y).prodMk (ContinuousMap.id G)) = f := by
+    ext g
+    simp [hf]
+  -- Crossing with the point `y` is the push-forward along `g ↦ (y, g)`
+  -- (`crossProduct_point_left`), so `[y] · a` is the push-forward along the action map composed
+  -- with it, which is `f`.
+  rw [act_def, ← map_cast, crossProduct_point_left, ← h, map_comp, LinearMap.comp_apply]
 
 /-- **The Leibniz rule for the action**: for `c` of degree `p + 1` and `a` of degree `q + 1`,
 `∂ (c · a) = ∂ c · a + (-1) ^ (p + 1) • (c · ∂ a)`, in degree `p + q + 1`. -/
@@ -201,9 +236,7 @@ variable {G : Type*} [Mul G] [TopologicalSpace G] [ContinuousMul G] {R : Type*} 
 Pontryagin product. -/
 theorem act_eq_mul {p q : ℕ} (a : NormalizedCubicalChain G R p)
     (b : NormalizedCubicalChain G R q) : act G G R p q a b = mul G R p q a b := by
-  have h : actMap G G = mulMap G :=
-    ContinuousMap.ext fun x ↦ by rw [actMap_apply, mulMap_apply, op_smul_eq_mul]
-  rw [act_def, mul_def, h]
+  rw [act_def, mul_def, actMap_self]
 
 end Self
 
@@ -362,6 +395,45 @@ theorem eq_zero_of_mem_cubicalChainModuleGrading {i : ℤ} {x : cubicalChainModu
   rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
   · rfl
   · omega
+
+variable (Y G R) in
+/-- The chains of dimension `n` are the homogeneous elements of degree `-n` of the cubical chain
+module. -/
+def cubicalChainModuleGradingEquiv (n : ℕ) :
+    NormalizedCubicalChain Y R n ≃ₗ[R] cubicalChainModuleGrading Y G R (-(n : ℤ)) :=
+  LinearEquiv.ofBijective ((cubicalChainModuleLof Y G R n).codRestrict _ cubicalChainModuleLof_mem)
+    ⟨fun c c' h ↦ by
+        have := congrArg (fun x : cubicalChainModuleGrading Y G R (-(n : ℤ)) ↦
+          cubicalChainModuleEquiv Y G R x n) h
+        simpa [cubicalChainModuleEquiv_lof, DirectSum.lof_eq_of] using this,
+      fun x ↦ (exists_cubicalChainModuleLof_eq x.property n (neg_neg _).symm).imp fun _ h ↦
+        Subtype.ext h⟩
+
+/-- The equivalence `TauCeti.cubicalChainModuleGradingEquiv` sends a chain of dimension `n` to
+itself, as an element of the cubical chain module. -/
+@[simp]
+theorem coe_cubicalChainModuleGradingEquiv (n : ℕ) (c : NormalizedCubicalChain Y R n) :
+    (cubicalChainModuleGradingEquiv Y G R n c : cubicalChainModule Y G R) =
+      cubicalChainModuleLof Y G R n c :=
+  (rfl)
+
+/-- A homogeneous element of degree `-n` is the chain of dimension `n` it corresponds to under
+`TauCeti.cubicalChainModuleGradingEquiv`. -/
+@[simp]
+theorem cubicalChainModuleLof_cubicalChainModuleGradingEquiv_symm (n : ℕ)
+    (x : cubicalChainModuleGrading Y G R (-(n : ℤ))) :
+    cubicalChainModuleLof Y G R n ((cubicalChainModuleGradingEquiv Y G R n).symm x) = x := by
+  rw [← coe_cubicalChainModuleGradingEquiv, LinearEquiv.apply_symm_apply]
+
+/-- The chains of dimension `n` embed in the cubical chain module. -/
+theorem cubicalChainModuleLof_injective (n : ℕ) :
+    Function.Injective (cubicalChainModuleLof Y G R n) :=
+  Subtype.val_injective.comp (cubicalChainModuleGradingEquiv Y G R n).injective
+
+/-- The cubical chain module has no nonzero element of positive degree. -/
+theorem cubicalChainModuleGrading_eq_bot {i : ℤ} (hi : 0 < i) :
+    cubicalChainModuleGrading Y G R i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hx ↦ eq_zero_of_mem_cubicalChainModuleGrading hx hi
 
 variable (Y G R) in
 /-- The decomposition of the module along its grading. -/
@@ -725,6 +797,58 @@ theorem cubicalChainModuleLinearMap_linearMap (f : C(Y, Y')) (g : C(Y', Y''))
     cubicalChainModuleLinearMap (G := G') (G' := G'') R g (cubicalChainModuleLinearMap R f x) =
       cubicalChainModuleLinearMap R (g.comp f) x :=
   (LinearMap.congr_fun (cubicalChainModuleLinearMap_comp f g) x).symm
+
+/-- A left inverse `g` of `f` induces a left inverse of the induced map, whatever the phantom
+monoid of the middle module. -/
+theorem cubicalChainModuleLinearMap_linearMap_of_comp_eq_id {f : C(Y, Y')} {g : C(Y', Y)}
+    (h : g.comp f = .id Y) (x : cubicalChainModule Y G R) :
+    cubicalChainModuleLinearMap (G := G') R g (cubicalChainModuleLinearMap R f x) = x := by
+  rw [cubicalChainModuleLinearMap_linearMap, h, cubicalChainModuleLinearMap_id, LinearMap.id_apply]
+
+/-- A left inverse `g` of `f` induces a left inverse of the induced map on finitely supported
+vectors of chains, whatever the phantom monoid of the middle module. -/
+theorem mapRange_cubicalChainModuleLinearMap_mapRange_of_comp_eq_id {P : Type*} {f : C(Y, Y')}
+    {g : C(Y', Y)} (h : g.comp f = .id Y) (u : P →₀ cubicalChainModule Y G R) :
+    Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap (G := G') R g)
+      (Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R f) u) = u :=
+  Finsupp.ext fun x ↦ by
+    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+      cubicalChainModuleLinearMap_linearMap_of_comp_eq_id h]
+
+variable (Y G G' R) in
+/-- The change of phantom monoid: the map induced by the identity of `Y` is a linear equivalence
+between the modules with phantom monoids `G` and `G'`, its own inverse. -/
+def cubicalChainModulePhantomEquiv : cubicalChainModule Y G R ≃ₗ[R] cubicalChainModule Y G' R :=
+  .ofLinearMap (cubicalChainModuleLinearMap R (ContinuousMap.id Y))
+    (cubicalChainModuleLinearMap R (ContinuousMap.id Y))
+    (by rw [← cubicalChainModuleLinearMap_comp, ContinuousMap.id_comp,
+      cubicalChainModuleLinearMap_id])
+    (by rw [← cubicalChainModuleLinearMap_comp, ContinuousMap.id_comp,
+      cubicalChainModuleLinearMap_id])
+
+/-- The change of phantom monoid is the map induced by the identity. -/
+theorem cubicalChainModulePhantomEquiv_apply (x : cubicalChainModule Y G R) :
+    cubicalChainModulePhantomEquiv Y G G' R x =
+      cubicalChainModuleLinearMap R (ContinuousMap.id Y) x :=
+  (rfl)
+
+/-- The inverse of the change of phantom monoid is the change back. -/
+@[simp]
+theorem cubicalChainModulePhantomEquiv_symm :
+    (cubicalChainModulePhantomEquiv Y G G' R).symm = cubicalChainModulePhantomEquiv Y G' G R :=
+  (rfl)
+
+/-- The change of phantom monoid commutes with the differentials. -/
+theorem cubicalChainModuleDifferential_phantomEquiv (x : cubicalChainModule Y G R) :
+    cubicalChainModuleDifferential Y G' R (cubicalChainModulePhantomEquiv Y G G' R x) =
+      cubicalChainModulePhantomEquiv Y G G' R (cubicalChainModuleDifferential Y G R x) :=
+  cubicalChainModuleDifferential_linearMap _ x
+
+/-- The change of phantom monoid preserves the grading. -/
+theorem cubicalChainModulePhantomEquiv_mem {i : ℤ} {x : cubicalChainModule Y G R}
+    (hx : x ∈ cubicalChainModuleGrading Y G R i) :
+    cubicalChainModulePhantomEquiv Y G G' R x ∈ cubicalChainModuleGrading Y G' R i :=
+  cubicalChainModuleLinearMap_mem _ hx
 
 /-- The induced map of a map `f` that intertwines the actions through a map `g` of the acting
 monoids is semilinear for the action, through the push-forward along `g`. -/

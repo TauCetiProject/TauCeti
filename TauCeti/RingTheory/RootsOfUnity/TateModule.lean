@@ -11,7 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ZHat
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
-import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.Algebra.Group.Hom.CompatibleRoots
 
 /-!
 # The prime-to-`p` Tate module of the roots of unity
@@ -539,69 +539,52 @@ end Action
 
 section RatChar
 
-/-- The value `ζ_{q.den} ^ q.num` of the character `TauCeti.PrimeToPTateModule.ratChar`, before
-bundling. -/
-private def ratCharFun (x : PrimeToPTateModule 1 E) (q : ℚ) : Eˣ :=
-  (proj ⟨q.den, q.den_nz, Nat.coprime_one_right _⟩ x : Eˣ) ^ q.num
-
-/-- `ζ_{q.den} ^ q.num = ζ_n ^ k` whenever `q = k / n`, by compatibility of the components. -/
-private theorem ratCharFun_eq_zpow (x : PrimeToPTateModule 1 E)
-    (n : {m : ℕ // m ≠ 0 ∧ m.Coprime 1}) {q : ℚ} {k : ℤ} (h : (k : ℚ) = q * (n : ℕ)) :
-    ratCharFun x q = (proj n x : Eˣ) ^ k := by
-  have hdvd : q.den ∣ (n : ℕ) := Int.natCast_dvd_natCast.mp
-    (Rat.den_dvd_of_intCast_eq_mul_intCast q (by rw [h, Int.cast_natCast]))
-  obtain ⟨c, hc⟩ := hdvd
-  have hk : k = c * q.num := by
-    have : (k : ℚ) = c * q.num := by
-      rw [h, hc, Nat.cast_mul, ← mul_assoc, Rat.mul_den_eq_num, mul_comm]
-    exact_mod_cast this
-  have hpow := proj_pow_div x (m := n) (n := ⟨q.den, q.den_nz, Nat.coprime_one_right _⟩) ⟨c, hc⟩
-  have hdiv : (n : ℕ) / q.den = c := by rw [hc, Nat.mul_div_cancel_left _ q.den_pos]
-  rw [hdiv] at hpow
-  rw [ratCharFun, hk, zpow_mul, zpow_natCast, hpow]
+/-- The components `n ↦ ζ_n` of a point of the Tate module, indexed by `ℕ+`, form a compatible
+system of roots: `ζ_{m n} ^ m = ζ_n`. -/
+private theorem proj_pnat_pow_mul (x : PrimeToPTateModule 1 E) (m n : ℕ+) :
+    (proj ⟨(m * n : ℕ+), (m * n).ne_zero, Nat.coprime_one_right _⟩ x : Eˣ) ^ (m : ℕ) =
+      proj ⟨n, n.ne_zero, Nat.coprime_one_right _⟩ x := by
+  have h := proj_pow_div x (m := ⟨(m * n : ℕ+), (m * n).ne_zero, Nat.coprime_one_right _⟩)
+    (n := ⟨n, n.ne_zero, Nat.coprime_one_right _⟩) (PNat.dvd_iff.mp (dvd_mul_left n m))
+  have he : ((m * n : ℕ+) : ℕ) / n = m := by rw [PNat.mul_coe, Nat.mul_div_cancel _ n.pos]
+  rwa [he] at h
 
 variable (E) in
 /-- The **character of rational exponents** attached to a point `ζ = (ζ_n)_n` of the Tate module
-`lim_n μ_n(E)`: the homomorphism `ℚ → Eˣ` sending `k / n` to `ζ_n ^ k`. It is well defined by
-compatibility of the components and trivial on `ℤ`
-(`TauCeti.PrimeToPTateModule.ratChar_ofAdd_intCast`), and it determines `ζ`
+`lim_n μ_n(E)`: the homomorphism `ℚ → Eˣ` sending `k / n` to `ζ_n ^ k`. It is the homomorphism
+`TauCeti.ratHomOfCompatibleRoots` of the compatible system of roots `n ↦ ζ_n`, and it is trivial
+on `ℤ` (`TauCeti.PrimeToPTateModule.ratChar_ofAdd_intCast`) and determines `ζ`
 (`TauCeti.PrimeToPTateModule.ratChar_injective`). -/
 def ratChar : PrimeToPTateModule 1 E →* (Multiplicative ℚ →* Eˣ) where
-  toFun x :=
-    { toFun q := ratCharFun x q.toAdd
-      map_one' := by simp [ratCharFun]
-      map_mul' q r := by
-        -- Compute all three values at the common level `q.den * r.den`.
-        set a := q.toAdd
-        set b := r.toAdd
-        let N : {m : ℕ // m ≠ 0 ∧ m.Coprime 1} :=
-          ⟨a.den * b.den, mul_ne_zero a.den_nz b.den_nz, Nat.coprime_one_right _⟩
-        have ha : ((a.num * b.den : ℤ) : ℚ) = a * (N : ℕ) := by
-          push_cast [N]
-          rw [← mul_assoc, Rat.mul_den_eq_num]
-        have hb : ((b.num * a.den : ℤ) : ℚ) = b * (N : ℕ) := by
-          push_cast [N]
-          rw [mul_left_comm, Rat.mul_den_eq_num, mul_comm]
-        rw [toAdd_mul, ratCharFun_eq_zpow x N ha, ratCharFun_eq_zpow x N hb,
-          ratCharFun_eq_zpow x N (k := a.num * b.den + b.num * a.den)
-            (by rw [Int.cast_add, ha, hb, add_mul]), zpow_add] }
+  toFun x := ratHomOfCompatibleRoots (fun n ↦ (proj ⟨n, n.ne_zero, Nat.coprime_one_right _⟩ x : Eˣ))
+    (proj_pnat_pow_mul x)
   map_one' := by
     ext q
-    simp [ratCharFun]
+    simp [ratHomOfCompatibleRoots_ofAdd]
   map_mul' x y := by
     ext q
-    simp [ratCharFun, mul_zpow]
+    simp [ratHomOfCompatibleRoots_ofAdd, mul_zpow]
+
+/-- The character attached to `ζ` is the homomorphism of the compatible system of roots
+`n ↦ ζ_n` (the definition of `ratChar`). -/
+private theorem ratChar_apply (x : PrimeToPTateModule 1 E) :
+    ratChar E x = ratHomOfCompatibleRoots
+      (fun n ↦ (proj ⟨n, n.ne_zero, Nat.coprime_one_right _⟩ x : Eˣ)) (proj_pnat_pow_mul x) :=
+  rfl
 
 /-- The character attached to `ζ` sends `q` to `ζ_{q.den} ^ q.num`. -/
 theorem ratChar_ofAdd (x : PrimeToPTateModule 1 E) (q : ℚ) :
-    ratChar E x (.ofAdd q) = (proj ⟨q.den, q.den_nz, Nat.coprime_one_right _⟩ x : Eˣ) ^ q.num :=
-  (rfl)
+    ratChar E x (.ofAdd q) = (proj ⟨q.den, q.den_nz, Nat.coprime_one_right _⟩ x : Eˣ) ^ q.num := by
+  rw [ratChar_apply, ratHomOfCompatibleRoots_ofAdd]
+  exact congrArg (fun n ↦ (proj n x : Eˣ) ^ q.num) (Subtype.ext (Rat.coe_pnatDen q))
 
 /-- The character attached to `ζ` sends `q` to `ζ_n ^ k` whenever `q = k / n`. -/
 theorem ratChar_ofAdd_eq_zpow (x : PrimeToPTateModule 1 E) (n : {m : ℕ // m ≠ 0 ∧ m.Coprime 1})
     {q : ℚ} {k : ℤ} (h : (k : ℚ) = q * (n : ℕ)) :
-    ratChar E x (.ofAdd q) = (proj n x : Eˣ) ^ k :=
-  ratCharFun_eq_zpow x n h
+    ratChar E x (.ofAdd q) = (proj n x : Eˣ) ^ k := by
+  have hn : 0 < (n : ℕ) := Nat.pos_of_ne_zero n.property.1
+  rw [ratChar_apply, ratHomOfCompatibleRoots_ofAdd_eq_zpow _ _ ⟨n, hn⟩ h]
+  exact congrArg (fun m ↦ (proj m x : Eˣ) ^ k) (Subtype.ext (PNat.mk_coe (n : ℕ) hn))
 
 /-- The character attached to `ζ` sends `k / n` to `ζ_n ^ k`. -/
 @[simp]
@@ -700,28 +683,18 @@ point of `lim_n μ_n(R)` whose level-`n` component is a primitive `n`-th root of
 `n`, then `zHat.lift ζ` is an isomorphism of topological groups `ℤ̂ ≃ₜ* lim_n μ_n(R)`; this is its
 inverse, sending `ζ` to the canonical generator `zHat.gen`. -/
 noncomputable def continuousMulEquivZHat : PrimeToPTateModule 1 R ≃ₜ* zHat.{u} :=
-  -- The construction follows `TauCeti.maximalUnramifiedGaloisGroupEquivZHat`: a bijective
-  -- `zHat.lift`, whose inverse is continuous because `ℤ̂` is compact and the target is Hausdorff.
-  let e : zHat.{u} ≃* PrimeToPTateModule 1 R :=
-    MulEquiv.ofBijective (zHat.lift ζ).toMonoidHom
-      ⟨zHatLift_injective hζ, zHatLift_surjective hζ⟩
-  ContinuousMulEquiv.symm
-    { e with
-      continuous_toFun := (zHat.lift ζ).continuous
-      continuous_invFun := (zHat.lift ζ).continuous.continuous_symm_of_equiv_compact_to_t2
-        (f := e.toEquiv) }
+  zHat.liftContinuousMulEquiv ζ ⟨zHatLift_injective hζ, zHatLift_surjective hζ⟩
 
 /-- The inverse of `continuousMulEquivZHat ζ hζ` is `zHat.lift ζ`. -/
 @[simp]
 theorem continuousMulEquivZHat_symm_apply (a : zHat.{u}) :
     (continuousMulEquivZHat ζ hζ).symm a = zHat.lift ζ a :=
-  (rfl)
+  zHat.liftContinuousMulEquiv_symm_apply _ _ a
 
 /-- The isomorphism `continuousMulEquivZHat ζ hζ` sends `ζ` to the canonical generator of `ℤ̂`. -/
 @[simp]
 theorem continuousMulEquivZHat_self : continuousMulEquivZHat.{u} ζ hζ ζ = zHat.gen :=
-  (continuousMulEquivZHat ζ hζ).symm.injective <| by
-    rw [ContinuousMulEquiv.symm_apply_apply, continuousMulEquivZHat_symm_apply, zHat.lift_gen]
+  zHat.liftContinuousMulEquiv_apply_self _ _
 
 /-- **The coordinates of the isomorphism with `ℤ̂`.** The residue modulo `n` of the image of `x`
 under `continuousMulEquivZHat ζ hζ` is the exponent by which `ζ_n` gives the level-`n` component

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 import Mathlib.FieldTheory.Normal.Closure
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.NumberFieldEmbedding
 
 /-!
@@ -24,7 +25,7 @@ vary with `ℓ`.
 
 Let `L` be a Galois closure of `K` and `H ≤ Gal(L/ℚ)` the subgroup fixing `K`. An embedding of
 `K` into `ℚ_[ℓ]` gives a prime of `K` of residue degree one above `ℓ`
-(`RingHom.exists_inertiaDeg_eq_one_of_padic`), and at a prime unramified in `L` this says that
+(`RingHom.inertiaDeg_padicPrime`), and at a prime unramified in `L` this says that
 the Frobenius class meets `H`. By Chebotarev every conjugacy class of `Gal(L/ℚ)` is the Frobenius
 class of infinitely many primes, hence of one outside the finite exceptional set, so every class
 meets `H`. Jordan's covering lemma (`Subgroup.conjugatesOfSet_eq_univ_iff`) then forces
@@ -75,12 +76,19 @@ theorem Subgroup.eq_top_of_forall_ringHom_padic {L : Type*} [Field L] [NumberFie
     S.finite_toSet.preimage Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn
   obtain ⟨𝔭, h𝔭C, h𝔭S⟩ :=
     ((Chebotarev.infinite_frobeniusPrimeSet ℚ L (ConjClasses.mk σ)).sdiff hfin).nonempty
-  have : Fact (Ideal.absNorm 𝔭.asIdeal).Prime :=
-    ⟨by simpa using Rat.HeightOneSpectrum.prime_natGenerator 𝔭⟩
-  -- The embedding at that prime gives a residue-degree-one prime, so the class meets `H`.
+  have : Fact (Ideal.absNorm 𝔭.asIdeal).Prime := ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal 𝔭⟩
+  -- The prime of the embedding at that prime lies over `𝔭` and has residue degree one, so the
+  -- class meets `H`.
   obtain ⟨φ⟩ := hH _ h𝔭S
+  have h𝔭 : (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm
+      ⟨Ideal.absNorm 𝔭.asIdeal, Fact.out⟩ = 𝔭 :=
+    Rat.HeightOneSpectrum.absNorm_asIdeal_injective <|
+      (Rat.HeightOneSpectrum.absNorm_asIdeal _).trans
+        (Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨_, Fact.out⟩)
+  have hunder : (φ.padicPrime _).under (𝓞 ℚ) = 𝔭 :=
+    HeightOneSpectrum.under_eq_iff_liesOver.mpr (h𝔭 ▸ φ.liesOver_padicPrime _)
   obtain ⟨τ, hτC, hτ⟩ := (Chebotarev.exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet h𝔭C).mp
-    (φ.exists_inertiaDeg_eq_one_of_padic rfl)
+    ⟨φ.padicPrime _, hunder, φ.inertiaDeg_padicPrime⟩
   exact Group.mem_conjugatesOfSet_iff.mpr ⟨τ, Subgroup.relIndex_eq_one.mp hτ
     (Subgroup.mem_zpowers τ), ConjClasses.mk_eq_mk_iff_isConj.mp
       (ConjClasses.mem_carrier_iff_mk_eq.mp hτC)⟩

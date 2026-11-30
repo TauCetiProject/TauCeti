@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Fin.Basic
-public import TauCeti.Geometry.Neuromanifold.Chain
+public import TauCeti.Geometry.Neuromanifold.Chain.Basic
 public import TauCeti.Geometry.Neuromanifold.Polynomial.Homogeneous
 import TauCeti.Geometry.Neuromanifold.Polynomial.Map
 

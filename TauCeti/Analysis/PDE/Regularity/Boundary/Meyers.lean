@@ -30,8 +30,16 @@ that is `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`, with `F 
 complement of `Ω` has density at least `θ > 0` at its points up to a scale `r₀ > 0`:
 `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀`, as for Lipschitz domains. This file
 proves the two global estimates of Meyers' Theorem 1, for exponents near `2` on either side, and
-the existence of solutions in `W^{1,p}_0(Ω)` for data in `Lᵖ(Ω)` below `2`, with `ε₀ > 0` and the
-constants depending only on `n`, `K` and `θ`.
+the existence of solutions in `W^{1,p}_0(Ω)` for data in `Lᵖ(Ω)` below `2`. The range of exponents
+is explicit through Gehring's gain: with a constant `A` depending only on `n` and the normalization
+of the measure, it is `0 < ε ≤ ε₀` for
+
+`ε₀ = meyersGain n (A (1 + K²) (1 + θ⁻¹))`
+
+(`TauCeti.PDE.meyersGain`), the gain of Meyers' estimate up to the boundary
+(`TauCeti.PDE.exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`). It is positive,
+and it decreases as `K ≥ 0` grows and as `θ` decreases (`TauCeti.PDE.meyersGain_antitoneOn`). The
+constants `C` below depend only on `n`, `K`, `θ` and `ε`.
 
 * **Above `2`.** For `0 < ε ≤ ε₀`,
 
@@ -137,8 +145,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure]
 
 /-- **Meyers' global estimate above `2`.** Let `n ≥ 1` be the dimension, let `K` bound the
-ellipticity ratio and let `θ > 0`. There is `ε₀ > 0`, and for each `0 < ε ≤ ε₀` a constant `C`,
-both depending only on `n`, `K` and `θ`, with the following property. Let `a` be measurable and
+ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on `n` and the
+normalization of `mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`,
+depending only on `n`, `K`, `θ` and `ε`, with the following property. Let `a` be measurable and
 uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, let `F ∈ L²(Ω; ℝⁿ)`, and let
 `u ∈ H¹₀(Ω)` satisfy `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. Suppose that the complement
 of `Ω` has density at least `θ` at its points up to a scale `r₀ > 0`:
@@ -147,9 +156,9 @@ of `Ω` has density at least `θ` at its points up to a scale `r₀ > 0`:
 `∫_Ω ‖∇u‖^(2+ε) ≤ C (|B_{r₀}|^(-ε/2) (∫_Ω (‖F‖/λ)²)^((2+ε)/2) + ∫_Ω (‖F‖/λ)^(2+ε))`,
 
 where `B_{r₀}` is a ball of radius `r₀`. No boundedness of `Ω` is assumed. -/
-theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] (K : ℝ) {θ : ℝ}
-    (hθ : 0 < θ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∃ C : ℝ≥0,
+theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega 2}
         {r₀ : ℝ},
@@ -164,10 +173,9 @@ theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] (K : �
         C * ((mu (ball 0 r₀))⁻¹ ^ (ε / 2) *
             (∫⁻ x in Omega, (‖F x‖ₑ / ENNReal.ofReal lam) ^ (2 : ℝ) ∂mu) ^ ((2 + ε) / 2) +
           ∫⁻ x in Omega, (‖F x‖ₑ / ENNReal.ofReal lam) ^ (2 + ε) ∂mu) := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence
-    (mu := mu) K hθ
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence (mu := mu)
+  refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   refine ⟨C, fun {Omega a lam Lam F u r₀} h hK ha hF hu hdens hr₀ => ?_⟩
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
   -- The zero extensions of `‖∇u‖` and of `‖F‖ / λ`; their integrals are integrals over `Ω`.
@@ -199,16 +207,18 @@ theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] (K : �
   gcongr
 
 /-- **Meyers' global estimate above `2`, in norm form.** Let `K` bound the ellipticity ratio and
-let `θ > 0`. There is `ε₀ > 0`, and for each `0 < ε ≤ ε₀` a constant `C`, both depending only on
-the dimension, `K` and `θ`, with the following property. Under the hypotheses of
+let `θ > 0`. There is a constant `A`, depending only on the dimension and the normalization of
+`mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`, depending only on
+the dimension, `K`, `θ` and `ε`, with the following property. Under the hypotheses of
 `TauCeti.PDE.exists_lintegral_enorm_gradient_rpow_le_divergence`,
 
 `‖∇u‖_{L^{2+ε}(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{L^{2+ε}(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. The bound is finite when `Ω` has finite measure and
 `F ∈ L^{2+ε}(Ω)`. -/
-theorem exists_eLpNorm_gradient_le_divergence [Nonempty ι] (K : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∃ C : ℝ≥0,
+theorem exists_eLpNorm_gradient_le_divergence [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega 2}
         {r₀ : ℝ},
@@ -222,9 +232,9 @@ theorem exists_eLpNorm_gradient_le_divergence [Nonempty ι] (K : ℝ) {θ : ℝ}
       eLpNorm (W1p.gradient (u : W1p mu Omega 2)) (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) ≤
         (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
           eLpNorm F (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) / ENNReal.ofReal lam := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_lintegral_enorm_gradient_rpow_le_divergence (mu := mu) K hθ
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_lintegral_enorm_gradient_rpow_le_divergence (mu := mu)
+  refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   refine ⟨C, fun {Omega a lam Lam F u r₀} h hK ha hF hu hdens hr₀ => ?_⟩
   have hq : 0 < 2 + ε := by linarith
   -- Jensen's inequality bounds the `L²` term by the `L^{2+ε}` term and the measure of `Ω`.
@@ -513,11 +523,12 @@ private theorem exists_forall_setIntegral_matrixBilinearForm_eq_of_stability [No
 end BelowTwo
 
 /-- **Meyers' global estimate below `2`.** Let `K` bound the ellipticity ratio and let `θ > 0`.
-There is `ε₀ > 0`, and for each `0 < ε ≤ ε₀` a constant `C`, both depending only on the dimension,
-`K` and `θ`, with the following property for the exponent `p = (2+ε)/(1+ε)`, the conjugate of
-`2 + ε`. Let `Ω ⊆ ℝⁿ` be open of finite measure, and suppose that its complement has density at
-least `θ` at its points up to a scale `r₀ > 0`: `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and
-`0 < r ≤ r₀`. Let `a` be measurable and uniformly elliptic on `Ω` with constants
+There is a constant `A`, depending only on the dimension and the normalization of `mu`, and for
+each `0 < ε ≤ ε₀ = meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`, depending only on the
+dimension, `K`, `θ` and `ε`, with the following property for the exponent `p = (2+ε)/(1+ε)`, the
+conjugate of `2 + ε`. Let `Ω ⊆ ℝⁿ` be open of finite measure, and suppose that its complement has
+density at least `θ` at its points up to a scale `r₀ > 0`: `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for
+`z ∉ Ω` and `0 < r ≤ r₀`. Let `a` be measurable and uniformly elliptic on `Ω` with constants
 `0 < λ ≤ Λ ≤ K λ`, and let `u ∈ W^{1,p}_0(Ω)` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`: `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`. Then
@@ -527,9 +538,9 @@ least `θ` at its points up to a scale `r₀ > 0`: `θ |B(z, r)| ≤ |B(z, r) \ 
 where `B_{r₀}` is a ball of radius `r₀`. The exponents `p` fill `[(2+ε₀)/(1+ε₀), 2)`. The test
 functions include `C_c^∞(Ω)`, and every `u ∈ H¹₀(Ω)` solving the equation against all of `H¹₀(Ω)`
 is such a solution (`TauCeti.W1p0.ofExponentLEL`). -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] (K : ℝ) {θ : ℝ}
-    (hθ : 0 < θ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∃ C : ℝ≥0,
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
         {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega p}
@@ -547,9 +558,9 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] (K : �
       eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
         (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
           eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_eLpNorm_gradient_le_divergence (mu := mu) K hθ
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_le_divergence (mu := mu)
+  refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   refine ⟨C, fun {p _ _ Omega a lam Lam F u r₀} h hK ha hu hdens hr₀ hfin => ?_⟩
   have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 hfin
@@ -557,13 +568,9 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] (K : �
     continuous_id.matrix_transpose.comp_aestronglyMeasurable ha
   set D := (C : ℝ≥0∞) * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))
   have hD : D ≠ ∞ := coe_mul_one_add_div_rpow_ne_top C hfin hr₀ hε.le
-  have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 + ε) := by
-    rw [← ENNReal.ofReal_ofNat 2]
-    exact ENNReal.ofReal_le_ofReal (by linarith)
   -- Norm `∇u` in `Lᵖ` against bounded test fields `g`, which lie in `L²(Ω)` and `L^{2+ε}(Ω)`.
   refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ)
-    (q' := ENNReal.ofReal (2 + ε)) ((ENNReal.HolderConjugate.ne_top_iff_ne_one p _).2
-      (ENNReal.one_lt_two.trans_le h2).ne') fun g s _ _ hg => ?_
+    (q' := ENNReal.ofReal (2 + ε)) fun g s _ _ hg => ?_
   have hg2 : MemLp g 2 (mu.restrict Omega) := hg.mono_exponent le_top
   have hgq : MemLp g (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) := hg.mono_exponent le_top
   -- Test the equation of `u` with the solution `v` of the adjoint problem with datum `g`, whose
@@ -594,8 +601,9 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] (K : �
 
 /-- **Existence, and uniqueness in a solution class, for the Dirichlet problem in `W^{1,p}_0`
 below the exponent `2`.** Let `K` bound
-the ellipticity ratio and let `θ > 0`. There is `ε₀ > 0`, depending only on the dimension, `K`
-and `θ`, with the following property for every `0 < ε ≤ ε₀` and the conjugate exponent
+the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the dimension
+and the normalization of `mu`, with the following property for every
+`0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` and the conjugate exponent
 `p = (2+ε)/(1+ε)` of `2 + ε`. Let `Ω ⊆ ℝⁿ` be open of finite measure, and suppose that its
 complement has density at least `θ` at its points up to a scale `r₀ > 0`, as for Lipschitz
 domains. Let `a` be measurable and uniformly elliptic on `Ω` with constants
@@ -610,7 +618,7 @@ within the solution class above, which is built to contain the adjoint solutions
 argument. Uniqueness among all solutions tested only against `C_c^∞(Ω)` would also need every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`, which is not proved here.
 
-When `ε` is also below the threshold of
+When `ε` also lies in the range of
 `TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence`, the gradient of `u` obeys that
 theorem's bound.
 
@@ -618,9 +626,9 @@ For `F ∈ L²(Ω)` the `H¹₀(Ω)` solution, included by `TauCeti.W1p0.ofExpon
 in this sense, hence it is the solution. For `F` only in `Lᵖ(Ω)` there is in general no solution
 in `H¹₀(Ω)`. Uniqueness is a property of exponents near `2`: far below `2` it fails in general, by
 Serrin's pathological solutions. -/
-theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence [Nonempty ι]
-    (K : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ →
+theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
         {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r₀ : ℝ},
@@ -634,9 +642,9 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence 
         ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
           (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
             -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu) K hθ
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
+  refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   intro p _ _ Omega a lam Lam F r₀ h hK ha hF hdens hr₀ hfin
   have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 + ε) := by
     rw [← ENNReal.ofReal_ofNat 2]
@@ -667,8 +675,9 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence 
   exact ⟨u, hu, fun w hw => eq_of_forall_setIntegral_matrixBilinearForm_eq h ha hstab hF hw hu⟩
 
 /-- **Meyers' `W^{1,p}` solutions of the Dirichlet problem below `2`.** Let `K` bound the
-ellipticity ratio and let `θ > 0`. There is `ε₀ > 0`, and for each `0 < ε ≤ ε₀` a constant `C`, both
-depending only on the dimension, `K` and `θ`, with the following property for the exponent
+ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the dimension and the
+normalization of `mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`,
+depending only on the dimension, `K`, `θ` and `ε`, with the following property for the exponent
 `p = (2+ε)/(1+ε)` and its conjugate `q = 2 + ε`. Let `Ω ⊆ ℝⁿ` be open of finite measure, and suppose
 that its complement has density at least `θ` at its points up to a scale `r₀ > 0`:
 `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀`. Let `a` be measurable and uniformly
@@ -680,8 +689,9 @@ integrable. Then the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in
 
 where `B_{r₀}` is a ball of radius `r₀`. -/
 theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conjExponent_le
-    [Nonempty ι] (K : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∃ C : ℝ≥0,
+    [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)], p = ENNReal.ofReal (2 + ε).conjExponent →
       q = ENNReal.ofReal (2 + ε) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -698,9 +708,9 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conj
         eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
           (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
             eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu) K hθ
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
+  refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   refine ⟨C, fun {p q} _ _ hp hq {Omega a lam Lam F r₀} h hK ha hF hdens hr₀ hfin => ?_⟩
   subst hp hq
   have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=

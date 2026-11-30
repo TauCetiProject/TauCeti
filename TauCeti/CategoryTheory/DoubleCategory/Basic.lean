@@ -201,6 +201,19 @@ theorem hComp_cast_cast {p p' : Edge H a b} {q q' : Edge H b c} {r r' : Edge H d
   subst hp hq hr ht hl hm hn
   rfl
 
+/-- Horizontal pasting respects identification of all input boundaries and cells. -/
+theorem hComp_heq {p p' : Edge H a b} {q q' : Edge H b c} {r r' : Edge H d e}
+    {t t' : Edge H e f} {l l' : Edge V a d} {m m' : Edge V b e} {n n' : Edge V c f}
+    (hp : p = p') (hq : q = q') (hr : r = r') (ht : t = t') (hl : l = l')
+    (hm : m = m') (hn : n = n')
+    {α : D.Cell p r l m} {α' : D.Cell p' r' l' m'}
+    {β : D.Cell q t m n} {β' : D.Cell q' t' m' n'} (hα : α ≍ α') (hβ : β ≍ β') :
+    D.hComp α β ≍ D.hComp α' β' := by
+  subst hp hq hr ht hl hm hn
+  cases hα
+  cases hβ
+  rfl
+
 /-- Transporting the left factor of a horizontal pasting, away from the common edge. -/
 @[simp]
 theorem hComp_cast_left {p p' : Edge H a b} {q : Edge H b c} {r r' : Edge H d e}
@@ -231,6 +244,19 @@ theorem vComp_cast_cast {p p' : Edge H a b} {q q' : Edge H c d} {r r' : Edge H e
     D.vComp (α.cast hp hq hl hm) (β.cast hq hr hn ht) =
       (D.vComp α β).cast hp hr (by rw [hl, hn]) (by rw [hm, ht]) := by
   subst hp hq hr hl hm hn ht
+  rfl
+
+/-- Vertical pasting respects identification of all input boundaries and cells. -/
+theorem vComp_heq {p p' : Edge H a b} {q q' : Edge H c d} {r r' : Edge H e f}
+    {l l' : Edge V a c} {m m' : Edge V b d} {n n' : Edge V c e} {t t' : Edge V d f}
+    (hp : p = p') (hq : q = q') (hr : r = r') (hl : l = l') (hm : m = m')
+    (hn : n = n') (ht : t = t')
+    {α : D.Cell p q l m} {α' : D.Cell p' q' l' m'}
+    {β : D.Cell q r n t} {β' : D.Cell q' r' n' t'} (hα : α ≍ α') (hβ : β ≍ β') :
+    D.vComp α β ≍ D.vComp α' β' := by
+  subst hp hq hr hl hm hn ht
+  cases hα
+  cases hβ
   rfl
 
 /-- Transporting the upper factor of a vertical pasting, away from the common edge. -/
@@ -341,6 +367,27 @@ structure StrictDoubleCategory (O : Type u) (H : Category.{h} O) (V : Category.{
 namespace StrictDoubleCategory
 
 attribute [simp] hId_hComp hComp_hId vId_vComp vComp_vId
+
+variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
+  (D : StrictDoubleCategory.{s} O H V)
+
+/-- The vertical identity cell on an identity horizontal edge is a left unit for horizontal
+pasting, since it is the horizontal identity cell on the identity vertical edge. -/
+@[simp]
+theorem vId_edgeId_hComp {a b d : O} {p : Edge H a b} {q : Edge H a d} {r : Edge V b d}
+    (α : D.Cell p q (edgeId V a) r) :
+    D.hComp (D.vId (edgeId H a)) α = α.cast (Category.id_comp (self := H) p).symm
+      (Category.id_comp (self := H) q).symm rfl rfl := by
+  rw [← hId_id, hId_hComp]
+
+/-- The vertical identity cell on an identity horizontal edge is a right unit for horizontal
+pasting, since it is the horizontal identity cell on the identity vertical edge. -/
+@[simp]
+theorem hComp_vId_edgeId {a b c : O} {p : Edge H a b} {q : Edge H c b} {l : Edge V a c}
+    (α : D.Cell p q l (edgeId V b)) :
+    D.hComp α (D.vId (edgeId H b)) = α.cast (Category.comp_id (self := H) p).symm
+      (Category.comp_id (self := H) q).symm rfl rfl := by
+  rw [← hId_id, hComp_hId]
 
 end StrictDoubleCategory
 

@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -56,6 +56,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   `extDeriv_mul_of_mem_grading`: the graded Leibniz rule for `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_extDeriv`, `extDeriv_comp_extDeriv`: `extDeriv R S` squares to
   zero.
+* `TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D`: the logarithmic differential `u⁻¹ du` of a
+  unit is closed.
 * `TauCeti.KaehlerDeRham.isDGAlgebra`: `ExteriorAlgebra S Ω[S⁄R]` is a differential graded
   `R`-algebra under `grading R S` and `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_unique`, `extDeriv_unique_of_isDGAlgebra`: uniqueness of the
@@ -256,17 +258,6 @@ private theorem extDerivOne_mem_exteriorPower_two (ω : Ω[S⁄R]) :
     rw [map_add]
     exact add_mem ih₁ ih₂
 
-private theorem extDerivOne_mul_ι_add_involute_ι_mul (ω : Ω[S⁄R]) :
-    extDerivOne R S ω * ExteriorAlgebra.ι S ω +
-      involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (ExteriorAlgebra.ι S ω) *
-        extDerivOne R S ω = 0 := by
-  have hinv : involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (extDerivOne R S ω) =
-      extDerivOne R S ω := by
-    rw [TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower
-      (extDerivOne_mem_exteriorPower_two R S ω)]
-    simp
-  rw [involute_ι, neg_mul, ExteriorAlgebra.ι_mul_eq_involute_mul, hinv, add_neg_cancel]
-
 /-- **The algebraic exterior derivative** on the algebraic de Rham algebra
 `ExteriorAlgebra S Ω[S⁄R]`, the unique `R`-linear endomorphism extending
 `KaehlerDifferential.D R S` in degree zero, annihilating exact `1`-forms `ι (D R S s)`, and
@@ -280,7 +271,8 @@ noncomputable def extDeriv : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgeb
         (ExteriorAlgebra.ι S ω))
     (extDerivOne R S)
     (fun s ω ↦ by simpa using extDerivOne_smul R S s ω)
-    (extDerivOne_mul_ι_add_involute_ι_mul R S)
+    (fun ω ↦ ExteriorAlgebra.mul_ι_add_involute_ι_mul_of_mem_exteriorPower even_two
+      (extDerivOne_mem_exteriorPower_two R S ω) ω)
 
 variable {R S}
 
@@ -327,6 +319,12 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (s • x) =
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * x + s • extDeriv R S x := by
   simp [extDeriv]
+
+/-- The logarithmic differential `u⁻¹ du` of a unit `u` is closed: its exterior derivative is
+`du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
+theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :
+    extDeriv R S ((↑u⁻¹ : S) • ExteriorAlgebra.ι S (KaehlerDifferential.D R S u)) = 0 := by
+  simp [extDeriv_smul, (KaehlerDifferential.D R S).leibniz_of_mul_eq_one u.inv_mul]
 
 /-- The graded Leibniz rule for a left factor in the `n`-th exterior power `⋀[S]^n Ω[S⁄R]`. -/
 theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}

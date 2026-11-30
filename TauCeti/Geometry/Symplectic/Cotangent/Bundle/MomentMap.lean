@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift
+public import TauCeti.Geometry.Symplectic.Cotangent.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -41,6 +43,11 @@ infinitesimal invariance integrates fundamental vector fields, so this theorem a
 finite-dimensional Hausdorff base without boundary and a Hausdorff Lie group without boundary;
 the formula `⟨μ, ξ⟩ = λ(ξ_{T*M})` and the equivariance need neither.
 
+The moment map is local: for a `G`-invariant open subset `U ⊆ M`, the moment map of `T*U` is
+that of `T*M` along the cotangent inclusion `T*U → T*M`
+(`TauCeti.CotangentBundle.momentMap_openInclusion`), since the inclusion `U → M` does not change
+differentials of orbit maps.
+
 This is the intrinsic version of the moment map `TauCeti.cotangentMomentMap` of a cotangent-lifted
 linear action on a vector space, and the moment map with respect to which cotangent bundles are
 reduced.
@@ -53,6 +60,11 @@ reduced.
 
 * `TauCeti.CotangentBundle.liouvilleForm_apply_fundamentalVectorField`: `⟨μ, ξ⟩ = λ(ξ_{T*M})`.
 * `TauCeti.CotangentBundle.momentMap_smul`: coadjoint equivariance.
+* `TauCeti.CotangentBundle.momentMap_apply_eq_cotangentMomentMap`: for a linear action on a normed
+  space `V`, the moment map on `T*V` is the linear cotangent moment map `A ↦ p(A q)` evaluated at
+  the infinitesimal generator of `ξ`.
+* `TauCeti.CotangentBundle.momentMap_openInclusion`: on an invariant open subset, the moment map
+  is the restriction of the ambient one.
 * `TauCeti.CotangentBundle.momentMap_eq_zero_iff`: a covector lies in the zero level `μ⁻¹(0)`
   exactly when it vanishes on the orbit directions `𝔤 · x`.
 * `TauCeti.CotangentBundle.momentMap_comp_groupLieAlgebraMap`: for an action through a
@@ -77,7 +89,7 @@ public section
 
 noncomputable section
 
-open Bundle Manifold
+open Bundle Manifold TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti.CotangentBundle
@@ -117,6 +129,42 @@ theorem momentMap_comp_groupLieAlgebraMap {EK HK : Type*} [NormedAddCommGroup EK
   ext ξ
   rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, momentMap_apply, momentMap_apply,
     φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+
+/-- **Linear actions.** If `G` acts on a normed space `V` through `ρ : G → (V →L[ℝ] V)`, and `ρ`
+is differentiable at the identity, then at a covector `p` at `q` the cotangent moment map is the
+moment map `A ↦ p(A q)` of the cotangent-lifted linear action (`TauCeti.cotangentMomentMap`),
+evaluated at the infinitesimal generator `dρ₁(ξ)`. -/
+theorem momentMap_apply_eq_cotangentMomentMap {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [MulAction G V] {ρ : G → V →L[ℝ] V} (hρ : ∀ g v, g • v = ρ g v)
+    (hd : MDifferentiableAt IG 𝓘(ℝ, V →L[ℝ] V) ρ 1) (z : CotangentBundle 𝓘(ℝ, V) V)
+    (ξ : GroupLieAlgebra IG G) :
+    momentMap IG G z ξ = cotangentMomentMap (z.proj, z.snd)
+      (tangentSpaceCastModel 𝓘(ℝ, V →L[ℝ] V) (ρ 1) (mfderiv IG 𝓘(ℝ, V →L[ℝ] V) ρ 1 ξ) :
+        V →ₗ[ℝ] V) := by
+  rw [momentMap_apply, fundamentalVectorField_eq_mfderiv_apply hρ hd, cotangentMomentMap_apply,
+    ContinuousLinearMap.coe_coe]
+  -- The covector of `T*V` at `q` is a continuous linear form on `V` itself.
+  rfl
+
+/-- **The moment map of an invariant open subset.** If `G` acts on an open subset `U ⊆ M` through
+its action on `M`, the moment map of the cotangent lift to `T*U` is that of `T*M`, along the
+cotangent inclusion `T*U → T*M` (`TauCeti.CotangentBundle.openInclusion`). -/
+theorem momentMap_openInclusion (U : Opens M) [MulAction G U]
+    (hU : ∀ (g : G) (x : U), ((g • x : U) : M) = g • (x : M)) (z : CotangentBundle I U) :
+    momentMap IG G (openInclusion U z) = momentMap IG G z := by
+  ext ξ
+  -- The orbit map of `x` in `M` is its orbit map in `U` followed by the inclusion, which does not
+  -- change differentials.
+  have horbit : (fun g : G ↦ g • (z.proj : M)) = Subtype.val ∘ fun g : G ↦ g • z.proj :=
+    funext fun g ↦ (hU g z.proj).symm
+  have hξ : (fundamentalVectorField I ξ (z.proj : M) : E) = fundamentalVectorField I ξ z.proj := by
+    rw [fundamentalVectorField_apply, fundamentalVectorField_apply]
+    exact (congrArg (fun f : G → M ↦ (mfderiv IG I f 1 ξ : E)) horbit).trans
+      (Manifold.mfderiv_subtype_val_comp_apply ξ)
+  rw [momentMap_apply, momentMap_apply]
+  refine (congrArg (fun x : M ↦ (openInclusion U z).snd (fundamentalVectorField I ξ x))
+    (proj_openInclusion U z)).trans ?_
+  rw [openInclusion_snd_apply, Manifold.tangentSpaceOpenEquiv_symm_apply, hξ]
 
 section Smooth
 

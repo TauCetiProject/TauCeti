@@ -30,7 +30,7 @@ of a primitive element of degree one.
 
 The remaining results assume that `S` has characteristic `p`, that every topologically nilpotent
 element of `S` lies in the Jacobson radical (for instance, `S` is adically complete with respect to
-an open ideal, by `topologicalNilradical_le_jacobson_bot`), and that the topology of `S` is linear.
+an open ideal, by `topologicalNilradical_le_jacobson`), and that the topology of `S` is linear.
 In characteristic `p` the first Witt coordinate of a product is `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`
 (`WittVector.mul_coeff_one_charP`). So when `ξ₀` lies in the Jacobson radical, `y ξ` is
 distinguished exactly when `y` is a unit and `ξ` is distinguished, with no topology involved.
@@ -39,14 +39,15 @@ nilpotent `ϖ` and every `α`, primitivity is invariant under multiplication by 
 of a primitive element that is itself distinguished is a unit multiple. Over a perfect ring, every
 primitive element is moreover a unit multiple of some `p + [ϖ] α`.
 
-Over a perfect ring `S` of characteristic `p`, let `ϖ` be a nonzerodivisor and `ξ = [ξ₀] + p u` a
-distinguished element with `ξ₀` in the radical of `(ϖ)`. Modulo `[ϖ]` the relation `ξ x = 0` reads
-`p u x = -[ξ₀] x`, and raising it to a power that puts `[ξ₀]` into `([ϖ])` shows that `[ϖ]` divides
-`x`, since `p` only shifts Teichmüller coordinates. So `ξ` is a nonzerodivisor modulo `[ϖ]`, `[ϖ]`
-is a nonzerodivisor modulo `ξ`, and, if `S` is `ϖ`-adically separated, `ξ` is a nonzerodivisor of
-`𝕎 S`. For `S = R⁺` the ring of integral elements of a perfectoid Tate ring of characteristic `p`
-and `ϖ` a pseudouniformiser, this applies to every primitive `ξ`. These are the regularity
-properties used to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
+Over a perfect ring `S` of characteristic `p`, let `ξ = [ξ₀] + p u` be a distinguished element
+with `ξ₀` in the radical of `(ϖ)`. Modulo `[ϖ]` the relation `ξ x = 0` reads `p u x = -[ξ₀] x`, and
+raising it to a power that puts `[ξ₀]` into `([ϖ])` shows that `[ϖ]` divides `x`, since `p` only
+shifts Teichmüller coordinates. So `ξ` is a nonzerodivisor modulo every power of `[ϖ]`, and, if
+`S` is `ϖ`-adically separated, `ξ` is a nonzerodivisor of `𝕎 S`; no regularity of `ϖ` is needed for
+this. If moreover `ϖ` is a nonzerodivisor, `[ϖ]` is a nonzerodivisor modulo `ξ`. For `S = R⁺`
+the ring of integral elements of a perfectoid Tate ring of characteristic `p` and `ϖ` a
+pseudouniformiser, this applies to every primitive `ξ`. These are the regularity properties used
+to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
 
 ## Main definitions
 
@@ -64,7 +65,8 @@ properties used to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
 * `WittVector.isDistinguished_sum_teichmuller_pow_of_pow_eq_one`: a Teichmüller geometric sum
   for a `p`-th root of one is distinguished.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
-  `WittVector.isDistinguished_frobenius_iff`: Frobenius preserves and reflects distinguishedness.
+  `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
+  Frobenius and its iterates preserve and reflect distinguishedness.
 * `WittVector.isPrimitive_p_add_teichmuller_mul`,
   `WittVector.isPrimitive_p_add_teichmuller_mul_of_isAdic`,
   `WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete`: `p + [ϖ] α` is primitive
@@ -226,6 +228,15 @@ theorem isDistinguished_frobenius_iff {ξ : 𝕎 S} :
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_charP,
     isUnit_pow_iff hp.out.ne_zero]
 
+/-- Over a perfect ring of characteristic `p`, every power of `WittVector.frobeniusEquiv` preserves
+and reflects distinguishedness. -/
+theorem isDistinguished_frobeniusEquiv_pow_iff [PerfectRing S p] (n : ℕ) {ξ : 𝕎 S} :
+    ((frobeniusEquiv p S ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  induction n with
+  | zero => rw [pow_zero, RingAut.one_apply]
+  | succ n ih =>
+    rw [pow_succ', RingAut.mul_apply, frobeniusEquiv_apply, isDistinguished_frobenius_iff, ih]
+
 /-- In characteristic `p`, the Witt vector Frobenius carries primitive elements to primitive
 elements: it raises every Witt coordinate to the `p`-th power. -/
 theorem IsPrimitive.frobenius [TopologicalSpace S] {ξ : 𝕎 S} (h : ξ.IsPrimitive) :
@@ -274,8 +285,7 @@ theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpote
   · rw [isDistinguished_iff, teichmuller_add_verschiebung_coeff_succ, add_coeff_zero,
       one_coeff_zero, hw₀, mul_coeff_one_charP, teichmuller_coeff_pos p ϖ 1 one_pos, mul_zero,
       add_zero]
-    exact ((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS) isUnit_one
+    exact ((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left hS isUnit_one
 
 /-- **Primitivity is invariant under multiplication by units.** This holds when `S` has
 characteristic `p` and a linear topology, and its topological nilradical lies in the Jacobson
@@ -289,8 +299,7 @@ theorem isPrimitive_units_mul (u : (𝕎 S)ˣ) {ξ : 𝕎 S} :
   refine ⟨by rw [mul_coeff_zero]; exact h.isTopologicallyNilpotent_coeff_zero.mul_left _, ?_⟩
   rw [isDistinguished_iff, mul_coeff_one_charP]
   exact ((h.isTopologicallyNilpotent_coeff_zero.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS)
-    (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
+    hS (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
 
 /-- **The unit criterion.** Let `S` have characteristic `p` and a linear topology, and suppose its
 topological nilradical lies in the Jacobson radical (for instance, `S` is adically complete with
@@ -415,26 +424,17 @@ theorem IsDistinguished.teichmuller_pow_dvd_of_dvd_mul {ξ : 𝕎 S} (hξ : ξ.I
   exact Ideal.pow_mem_pow hN n
 
 /-- **Distinguished elements are nonzerodivisors.** Over a perfect ring `S` of characteristic `p`
-which is `ϖ`-adically separated for a nonzerodivisor `ϖ`, a distinguished Witt vector `ξ` whose
-zeroth Witt coordinate lies in the radical of `(ϖ)` is a nonzerodivisor of `𝕎 S`. Indeed, if
-`ξ x = 0`, then `[ϖ] ^ n` divides `x` for every `n`, so `x = 0` (Scholze, *Étale cohomology of
-diamonds*, Lemma 3.16; Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge theory*, Lemma 3.10). -/
+which is `ϖ`-adically separated, a distinguished Witt vector `ξ` whose zeroth Witt coordinate lies
+in the radical of `(ϖ)` is a nonzerodivisor of `𝕎 S`. Indeed, if `ξ x = 0`, then `[ϖ] ^ n` divides
+`x` for every `n`, so `x = 0` (Scholze, *Étale cohomology of diamonds*, Lemma 3.16;
+Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge theory*, Lemma 3.10). No regularity of `ϖ` is
+needed, so this applies over perfect rings with zero divisors. -/
 theorem IsDistinguished.mem_nonZeroDivisors {ξ : 𝕎 S} (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (Ideal.span {ϖ}).radical) (hϖ : ϖ ∈ S⁰)
-    [IsHausdorff (Ideal.span {ϖ}) S] : ξ ∈ (𝕎 S)⁰ := by
-  have hϖ' : teichmuller p ϖ ∈ (𝕎 S)⁰ := teichmuller_mem_nonZeroDivisors_iff.mpr hϖ
-  have key (n : ℕ) : ∀ x, ξ * x = 0 → teichmuller p ϖ ^ n ∣ x := by
-    induction n with
-    | zero => exact fun x _ ↦ by simp
-    | succ n ih =>
-      intro x hx
-      obtain ⟨y, rfl⟩ := hξ.teichmuller_dvd_of_dvd_mul hξ₀ (hx ▸ dvd_zero _)
-      rw [pow_succ']
-      refine mul_dvd_mul_left _ (ih y ?_)
-      rwa [← mul_left_mem_nonZeroDivisors_eq_zero_iff hϖ', mul_left_comm]
+    (hξ₀ : ξ.coeff 0 ∈ (Ideal.span {ϖ}).radical) [IsHausdorff (Ideal.span {ϖ}) S] :
+    ξ ∈ (𝕎 S)⁰ := by
   refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
     (isHausdorff_span_p_teichmuller (p := p) ϖ).haus x fun n ↦ ?_
-  obtain ⟨y, rfl⟩ := key n x hx
+  obtain ⟨y, rfl⟩ := hξ.teichmuller_pow_dvd_of_dvd_mul hξ₀ (n := n) (hx ▸ dvd_zero _)
   rw [smul_eq_mul, Ideal.mul_top, SModEq.zero]
   exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) n)
 
@@ -455,19 +455,19 @@ theorem IsDistinguished.mk_teichmuller_mem_nonZeroDivisors {ξ : 𝕎 S} (hξ : 
   exact ⟨w, hz⟩
 
 /-- **Primitive elements are nonzerodivisors.** Let `S` be a perfect topological ring of
-characteristic `p` and `ϖ` a nonzerodivisor such that `S` is `ϖ`-adically separated and `(ϖ)` is a
+characteristic `p` and `ϖ` an element such that `S` is `ϖ`-adically separated and `(ϖ)` is a
 neighbourhood of `0`, for instance `S = R⁺` and `ϖ` a pseudouniformiser of a perfectoid Tate pair
 `(R, R⁺)` of characteristic `p`. Then every primitive `ξ : 𝕎 S` is a nonzerodivisor (Scholze,
 *Étale cohomology of diamonds*, Lemma 3.16). -/
 theorem IsPrimitive.mem_nonZeroDivisors [TopologicalSpace S] {ξ : 𝕎 S} (hξ : ξ.IsPrimitive)
-    (hϖ : ϖ ∈ S⁰) [IsHausdorff (Ideal.span {ϖ}) S] (hϖ₀ : (Ideal.span {ϖ} : Set S) ∈ 𝓝 0) :
+    [IsHausdorff (Ideal.span {ϖ}) S] (hϖ₀ : (Ideal.span {ϖ} : Set S) ∈ 𝓝 0) :
     ξ ∈ (𝕎 S)⁰ :=
   hξ.isDistinguished.mem_nonZeroDivisors
-    (hξ.isTopologicallyNilpotent_coeff_zero.eventually_mem hϖ₀).exists hϖ
+    (hξ.isTopologicallyNilpotent_coeff_zero.eventually_mem hϖ₀).exists
 
-/-- **`[ϖ]` is a nonzerodivisor modulo a primitive element.** Under the hypotheses of
-`WittVector.IsPrimitive.mem_nonZeroDivisors` except separatedness, the image of `[ϖ]` in
-`𝕎 S ⧸ (ξ)` is a nonzerodivisor for every primitive `ξ`. -/
+/-- **`[ϖ]` is a nonzerodivisor modulo a primitive element.** Let `S` be a perfect topological
+ring of characteristic `p`, and `ϖ` a nonzerodivisor of `S` such that `(ϖ)` is a neighbourhood of
+`0`. Then the image of `[ϖ]` in `𝕎 S ⧸ (ξ)` is a nonzerodivisor for every primitive `ξ`. -/
 theorem IsPrimitive.mk_teichmuller_mem_nonZeroDivisors [TopologicalSpace S] {ξ : 𝕎 S}
     (hξ : ξ.IsPrimitive) (hϖ : ϖ ∈ S⁰) (hϖ₀ : (Ideal.span {ϖ} : Set S) ∈ 𝓝 0) :
     Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller p ϖ) ∈ (𝕎 S ⧸ Ideal.span {ξ})⁰ :=

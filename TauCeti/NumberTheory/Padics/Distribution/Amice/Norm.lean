@@ -204,12 +204,6 @@ theorem tendsto_amiceRadius : Tendsto (amiceRadius p) atTop (𝓝 1) := by
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 
-/-- The norm in `ℚ_p` of a nonzero natural number `m` is `p ^ (-v_p(m))`, as a real power. -/
-private theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
-    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
-  rw [Padic.norm_natCast_eq_zpow hm, ← Real.rpow_intCast]
-  simp
-
 /-- **Lower weight bound.** `r_hⁿ ≤ ‖⌊n / pʰ⌋!‖`: the weight `r_hⁿ` of the Gauss norm at the
 radius `r_h` is at most the weight of the dual stage norm at level `h`. -/
 theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
@@ -230,7 +224,7 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRi
     [NormOneClass L] [NormedAlgebra ℚ_[p] L] {n : ℕ} (hn : n ≠ 0) :
     amiceRadius p 0 ^ (n - 1) ≤ ‖(n ! : L)‖ := by
   rw [norm_natCast_eq_norm_padic (p := p), amiceRadius_pow,
-    norm_natCast_eq_rpow (factorial_ne_zero n)]
+    Padic.norm_natCast_eq_rpow (factorial_ne_zero n)]
   refine Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le ?_
   -- Legendre's formula: `(p - 1) v_p(n!) = n - s_p(n) < n`.
   have hleg : (((p - 1) * padicValNat p n ! : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by
@@ -257,7 +251,7 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_natCast {L : Type*} [SeminormedRing
 level `h` is at most `p` times the weight `r_{h+1}ⁿ` of the Gauss norm at the radius `r_{h+1}`. -/
 theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
     ‖((n / p ^ h)! : ℚ_[p])‖ ≤ p * amiceRadius p (h + 1) ^ n := by
-  rw [amiceRadius_pow, norm_natCast_eq_rpow (factorial_ne_zero _)]
+  rw [amiceRadius_pow, Padic.norm_natCast_eq_rpow (factorial_ne_zero _)]
   have hp0 := natCast_pos (p := p)
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
   -- Compare both sides through `k = ⌊n / p^(h+1)⌋`.
@@ -290,12 +284,8 @@ theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
     ‖((p ^ k)! : ℚ_[p])‖ = (p : ℝ) ^ (1 / ((p : ℝ) - 1)) * amiceRadius p h ^ p ^ (h + k) := by
   have hsub := sub_one_pos (p := p)
   have hp0 := natCast_pos (p := p)
-  have hv : (padicValNat p (p ^ k)! : ℝ) = ((p : ℝ) ^ k - 1) / ((p : ℝ) - 1) := by
-    have hc := congrArg (Nat.cast : ℕ → ℝ) (sub_one_mul_padicValNat_factorial_pow p k)
-    rw [Nat.cast_mul, Nat.cast_sub hp.out.one_le, Nat.cast_sub (Nat.one_le_pow _ _ hp.out.pos),
-      Nat.cast_pow, Nat.cast_one] at hc
-    rw [eq_div_iff hsub.ne', mul_comm, hc]
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), hv, amiceRadius_pow, ← Real.rpow_add hp0]
+  rw [Padic.norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def,
+    cast_multiplicity_factorial_pow, amiceRadius_pow, ← Real.rpow_add hp0]
   congr 1
   push_cast
   rw [pow_add]

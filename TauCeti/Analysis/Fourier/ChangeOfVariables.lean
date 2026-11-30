@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Group.Integral
@@ -15,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
 /-!
 # Linear change of variables for the Fourier transform
@@ -29,10 +29,15 @@ and multiplies the moment `∫ ‖y‖ ^ s ‖𝓕⁻ f y‖` of order `s` of th
 `|c| ^ s`, while for `R > 0` replacing `g` by `g (R⁻¹ • ·)` multiplies the `Lʳ` norm of its inverse
 Fourier transform by `R ^ (n - n / r)`.
 
-The Jacobian factor comes from Mathlib's
-`MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar`. The formulas use the total Bochner
+The Jacobian factor comes from the linear change of variables
+`MeasureTheory.Measure.integral_comp_linearMap`. The formulas use the total Bochner
 integral, so no integrability hypothesis is necessary. They apply to functions with values in any
 complex normed space, including Schwartz functions by coercion.
+
+For Mathlib's transform `VectorFourier.fourierIntegral e μ L` with an arbitrary character `e` and
+pairing `L`, rescaling the measure by `c` rescales the transform by `c`, and so the double
+transform by `c ^ 2`. Over `ℝ`, replacing the pairing by `(x, y) ↦ L (A x) y` for a linear
+automorphism `A` multiplies the transform by `|det A|⁻¹`.
 
 ## Main results
 
@@ -49,16 +54,28 @@ complex normed space, including Schwartz functions by coercion.
   inverse Fourier transform.
 * `TauCeti.eLpNorm_fourierInv_comp_inv_smul`: for `R > 0`, replacing `g` by `g (R⁻¹ • ·)`
   multiplies the `Lʳ` norm of the inverse Fourier transform by `R ^ (n - n / r)`.
-* `TauCeti.fourier_comp_sub_const`, `TauCeti.support_fourier_comp_sub_const`: translating a
-  function by `a` multiplies its Fourier transform by the character `𝐞 (-⟪a, ·⟫)`, so the support
-  of the Fourier transform does not change.
+* `TauCeti.fourier_comp_sub_const`, `TauCeti.fourierInv_comp_sub_const`,
+  `TauCeti.support_fourier_comp_sub_const`: translating a function by `a` multiplies its Fourier
+  transform by the character `𝐞 (-⟪a, ·⟫)`, and its inverse Fourier transform by `𝐞 ⟪a, ·⟫`, so
+  the support of the Fourier transform does not change.
+* `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
+  inverse Fourier transform.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`.
 * `Real.conj_fourier_apply`, `Real.conj_fourierInv_apply`: conjugating the Fourier transform of
   `v` gives the Fourier transform of `ξ ↦ conj (v (-ξ))`.
+* `Real.fourier_star_apply`: the Fourier transform of `star v` at `x` is the conjugate of that of
+  `v` at `-x`.
 * `TauCeti.exp_inner_mul_I_eq_fourierChar`: the exponential `exp(i ⟪y, ξ⟫)` is the Fourier
   character at the frequency `ξ / 2π`.
+* `VectorFourier.fourierIntegral_smul_measure`,
+  `VectorFourier.fourierIntegral_fourierIntegral_smul_measure`: rescaling the measures by `c`
+  multiplies the transform by `c` and the double transform by `c ^ 2`.
+* `VectorFourier.fourierIntegral_comp_linearEquiv`: the transform for the pairing
+  `(x, y) ↦ L (A x) y` is `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`.
+* `VectorFourier.fourierIntegral_eq_fourierIntegral_flip`: if `L (τ x) y = L y x`, the transform
+  for `L` at `z` is the transform for `L.flip` at `τ z`.
 -/
 
 public section
@@ -82,15 +99,10 @@ theorem _root_.ContinuousLinearEquiv.fourier_comp (A : E ≃L[ℝ] E) (f : E →
     simp [ContinuousLinearMap.adjoint_inner_right]
   simp only [Real.fourier_eq, Function.comp_apply]
   simp_rw [← hinner]
-  have hcov := integral_map_equiv (μ := volume) A.toHomeomorph.toMeasurableEquiv
-    (fun x : E ↦ 𝐞 (-⟪x, ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y⟫) • f x)
-  simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at hcov
-  rw [← hcov]
-  have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar volume
-    A.toLinearEquiv.isUnit_det'.ne_zero
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
-  rw [hmap, integral_smul_measure]
-  simp [abs_inv]
+  have h := Measure.integral_comp_linearMap volume
+    (fun x ↦ 𝐞 (-⟪x, ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y⟫) • f x)
+    A.toLinearEquiv.toLinearMap
+  simpa only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- The inverse Fourier transform has the same linear change-of-variables law. -/
 theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E → F) (y : E) :
@@ -197,6 +209,19 @@ theorem fourier_comp_sub_const (f : E → F) (a ξ : E) :
     innerₗ_apply_apply] at h
   exact h
 
+/-- **Inverse Fourier transform of a translate**: translation becomes modulation,
+`𝓕⁻ (f (· - a)) x = 𝐞 ⟪a, x⟫ • 𝓕⁻ f x`. -/
+theorem fourierInv_comp_sub_const (f : E → F) (a x : E) :
+    𝓕⁻ (fun ξ ↦ f (ξ - a)) x = 𝐞 ⟪a, x⟫ • 𝓕⁻ f x := by
+  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, fourier_comp_sub_const,
+    inner_neg_right, neg_neg]
+
+/-- Translating a function does not change the `L¹` norm of its inverse Fourier transform:
+`∫ ‖𝓕⁻ (f (· - a))‖ = ∫ ‖𝓕⁻ f‖`. -/
+theorem integral_norm_fourierInv_comp_sub_const (f : E → F) (a : E) :
+    ∫ y, ‖𝓕⁻ (fun ξ ↦ f (ξ - a)) y‖ = ∫ y, ‖𝓕⁻ f y‖ := by
+  simp_rw [fourierInv_comp_sub_const, Circle.norm_smul]
+
 /-- **Frequencies of a translate**: translating a function does not change the support of its
 Fourier transform. -/
 theorem support_fourier_comp_sub_const (f : E → F) (a : E) :
@@ -240,6 +265,16 @@ theorem _root_.Real.conj_fourierInv_apply (v : E → ℂ) (x : E) :
     conj (𝓕⁻ v x) = 𝓕⁻ (fun ξ ↦ conj (v (-ξ))) x := by
   rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, Real.conj_fourier_apply]
 
+open ComplexConjugate in
+/-- **The Fourier transform of a conjugate.** The Fourier integral of the conjugate `star v` at
+`x` is the conjugate of the Fourier integral of `v` at `-x`. -/
+theorem _root_.Real.fourier_star_apply (v : E → ℂ) (x : E) : 𝓕 (star v) x = conj (𝓕 v (-x)) := by
+  have h : (fun ξ ↦ (fun η ↦ conj (v (-η))) (-ξ)) = star v := by
+    ext ξ
+    simp only [neg_neg, Pi.star_apply, starRingEnd_apply]
+  rw [Real.conj_fourier_apply, ← Real.fourierInv_eq_fourier_neg,
+    Real.fourierInv_eq_fourier_comp_neg, h]
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The exponential `exp(i ⟪y, ξ⟫)` is the Fourier character `𝐞 ⟪y, ξ / 2π⟫`. -/
 theorem exp_inner_mul_I_eq_fourierChar (y ξ : E) :
@@ -250,3 +285,76 @@ theorem exp_inner_mul_I_eq_fourierChar (y ξ : E) :
   field_simp
 
 end TauCeti
+
+/-! ### Rescaling the measure and changing the pairing -/
+
+namespace VectorFourier
+
+open scoped NNReal
+
+section General
+
+variable {𝕜 : Type*} [CommRing 𝕜] {V W U : Type*} [AddCommGroup V] [Module 𝕜 V]
+  [MeasurableSpace V] [AddCommGroup W] [Module 𝕜 W] [AddCommGroup U] [Module 𝕜 U]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- Rescaling the measure by `c` rescales the transform by `c`. -/
+theorem fourierIntegral_smul_measure (e : AddChar 𝕜 Circle) (μ : Measure V)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (c : ℝ≥0) (f : V → E) :
+    fourierIntegral e ((c : ℝ≥0∞) • μ) L f = (c : ℂ) • fourierIntegral e μ L f := by
+  ext w
+  rw [Pi.smul_apply, fourierIntegral, integral_smul_measure, ENNReal.coe_toReal, fourierIntegral,
+    ← Complex.coe_smul]
+
+/-- **Rescaling the measures by `c` multiplies the double transform by `c ^ 2`.** -/
+theorem fourierIntegral_fourierIntegral_smul_measure [MeasurableSpace W] (e : AddChar 𝕜 Circle)
+    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (L' : W →ₗ[𝕜] U →ₗ[𝕜] 𝕜)
+    (c : ℝ≥0) (f : V → E) :
+    fourierIntegral e ((c : ℝ≥0∞) • ν) L' (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) =
+      ((c : ℂ) ^ 2) • fourierIntegral e ν L' (fourierIntegral e μ L f) := by
+  rw [fourierIntegral_smul_measure, fourierIntegral_smul_measure, fourierIntegral_const_smul,
+    smul_smul, sq]
+
+/-- For `c ≠ 0`, the transform for `c • μ` is integrable for `c • ν` exactly when the transform
+for `μ` is integrable for `ν`. -/
+theorem integrable_fourierIntegral_smul_measure_iff [MeasurableSpace W] (e : AddChar 𝕜 Circle)
+    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) {c : ℝ≥0} (hc : c ≠ 0) (f : V → E) :
+    Integrable (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) ((c : ℝ≥0∞) • ν) ↔
+      Integrable (fourierIntegral e μ L f) ν := by
+  rw [fourierIntegral_smul_measure, integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top,
+    integrable_smul_iff (by exact_mod_cast hc)]
+
+omit [MeasurableSpace V] in
+/-- The transposed pairing of `(x, y) ↦ L (A x) y` evaluates the transform for `L.flip` at
+`A z`. -/
+theorem fourierIntegral_flip_comp [MeasurableSpace W] (e : AddChar 𝕜 Circle) (ν : Measure W)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (A : U →ₗ[𝕜] V) (g : W → E) (z : U) :
+    fourierIntegral e ν (L ∘ₗ A).flip g z = fourierIntegral e ν L.flip g (A z) := by
+  simp [fourierIntegral]
+
+/-- If `L (τ x) y = L y x`, the transform for `L` at `z` is the transform for `L.flip` at
+`τ z`. -/
+theorem fourierIntegral_eq_fourierIntegral_flip (e : AddChar 𝕜 Circle) (μ : Measure V)
+    {L : V →ₗ[𝕜] V →ₗ[𝕜] 𝕜} {τ : V → V} (hτ : ∀ x y, L (τ x) y = L y x) (g : V → E) (z : V) :
+    fourierIntegral e μ L g z = fourierIntegral e μ L.flip g (τ z) := by
+  simp [fourierIntegral, hτ]
+
+end General
+
+variable {V W E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [AddCommGroup W] [Module ℝ W] [NormedAddCommGroup E]
+  [NormedSpace ℂ E]
+
+/-- **Changing the pairing.** For a linear automorphism `A` of a finite-dimensional real vector
+space and an additive Haar measure, the transform for the pairing `(x, y) ↦ L (A x) y` is
+`|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`. -/
+theorem fourierIntegral_comp_linearEquiv (e : AddChar ℝ Circle) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (L : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (A : V ≃ₗ[ℝ] V) (f : V → E) :
+    fourierIntegral e μ (L ∘ₗ (A : V →ₗ[ℝ] V)) f =
+      |LinearMap.det (A : V →ₗ[ℝ] V)|⁻¹ • fourierIntegral e μ L (f ∘ A.symm) := by
+  ext w
+  have h := Measure.integral_comp_linearMap μ (fun x ↦ e (-L x w) • f (A.symm x))
+    (A : V →ₗ[ℝ] V)
+  simpa [fourierIntegral] using h
+
+end VectorFourier

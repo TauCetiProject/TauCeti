@@ -8,18 +8,21 @@ module
 public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Order.Fin.Tuple
+import TauCeti.Order.Fin.Tuple
 
 /-!
 # `Finsupp.cons`, `Finsupp.snoc` and their lexicographic comparison
 
-`Finsupp.cons x s : Fin (n + 1) →₀ M` puts `x` in front of `s`. Adding two of them adds heads and
-tails separately. The lexicographic order compares the entries at `0` first, so two of them are
+`Finsupp.cons x s : Fin (n + 1) →₀ M` puts `x` in front of `s`, and `s.mapDomain Fin.succ` is
+`Finsupp.cons 0 s`. Adding or componentwise comparing two `Finsupp.cons` vectors operates on heads
+and tails separately. The lexicographic order compares the entries at `0` first, so two of them are
 compared by their heads, and then by their tails.
 
 Dually, `Finsupp.snoc s x : Fin (n + 1) →₀ M` appends `x` after `s`, and `Finsupp.init t` forgets
-the last entry of `t`; these are the `Finsupp` versions of `Fin.snoc` and `Fin.init`. Adding two
-such vectors adds initial parts and last entries separately. Two such vectors are compared
-lexicographically by their initial parts first, and then by their last entries.
+the last entry of `t`; these are the `Finsupp` versions of `Fin.snoc` and `Fin.init`. Adding or
+componentwise comparing two such vectors operates on initial parts and last entries separately. Two
+such vectors are compared lexicographically by their initial parts first, and then by their last
+entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
@@ -35,6 +38,28 @@ theorem cons_add_cons [AddZeroClass M] (x y : M) (s t : Fin n →₀ M) :
     cons x s + cons y t = cons (x + y) (s + t) := by
   ext i
   cases i using Fin.cases <;> simp
+
+/-- Pushing forward along `Fin.succ` prepends `0` at coordinate `0`. Not tagged `@[simp]` because
+rewriting `mapDomain Fin.succ` to `cons 0` shadows `Finsupp.degree_mapDomain`,
+`Finsupp.sum_mapDomain_index_addMonoidHom`, and `MvPolynomial.coeff_rename_mapDomain`, and is
+non-confluent with `Finsupp.mapDomain_single`. -/
+theorem mapDomain_finSucc [AddCommMonoid M] (s : Fin n →₀ M) :
+    s.mapDomain Fin.succ = cons 0 s := by
+  ext k
+  cases k using Fin.cases with
+  | zero => exact (mapDomain_of_notMem_range s 0 (by simp)).trans (cons_zero 0 s).symm
+  | succ i => rw [cons_succ, mapDomain_apply_of_injective (Fin.succ_injective n)]
+
+/-- Componentwise comparison of `Finsupp.cons` compares heads and tails separately. -/
+@[simp]
+theorem cons_le_cons_iff [Zero M] [LE M] {x y : M} {s t : Fin n →₀ M} :
+    cons x s ≤ cons y t ↔ x ≤ y ∧ s ≤ t := by
+  simp [Finsupp.le_def, Fin.forall_fin_succ]
+
+/-- If `α : Fin (n + 1) →₀ M` vanishes at `0`, prepending `0` to `α.tail` recovers `α`. -/
+theorem cons_zero_tail [Zero M] {α : Fin (n + 1) →₀ M} (h : α 0 = 0) :
+    cons 0 α.tail = α := by
+  rw [← h, cons_tail]
 
 /-- Strict lexicographic comparison of `Finsupp.cons` compares the heads first and compares
 the tails when the heads are equal. -/
@@ -87,9 +112,9 @@ theorem snoc_zero_zero : snoc (0 : Fin n →₀ M) 0 = 0 := by
   ext i
   cases i using Fin.lastCases <;> simp
 
-theorem snoc_injective2 : Function.Injective2 (snoc (n := n) (M := M)) := by
-  intro s s' y y' h
-  exact ⟨by simpa using congrArg init h, by simpa using DFunLike.congr_fun h (Fin.last n)⟩
+theorem snoc_injective2 : Function.Injective2 (snoc (n := n) (M := M)) := fun _ _ _ _ h ↦
+  (Fin.snoc_injective2 (α := fun _ ↦ M)
+    (by simpa only [coe_snoc] using congrArg DFunLike.coe h)).imp_left (DFunLike.coe_injective ·)
 
 @[simp]
 theorem snoc_inj {s s' : Fin n →₀ M} {y y' : M} : snoc s y = snoc s' y' ↔ s = s' ∧ y = y' :=
@@ -100,29 +125,19 @@ theorem eq_snoc_iff {t : Fin (n + 1) →₀ M} {s : Fin n →₀ M} {y : M} :
   conv_lhs => rw [← snoc_init_self t]
   exact snoc_inj
 
+/-- Componentwise comparison of `Finsupp.snoc` compares initial parts and last entries
+separately. -/
+@[simp]
+theorem snoc_le_snoc_iff [LE M] {s t : Fin n →₀ M} {x y : M} :
+    snoc s x ≤ snoc t y ↔ s ≤ t ∧ x ≤ y := by
+  simp [Finsupp.le_def, Fin.forall_fin_succ']
+
 /-- Strict lexicographic comparison of `Finsupp.snoc` compares the initial parts first and
 compares the last entries when the initial parts are equal. -/
 theorem toLex_snoc_lt_toLex_snoc_iff [LT M] {x y : M} {s t : Fin n →₀ M} :
     toLex (snoc s x) < toLex (snoc t y) ↔ toLex s < toLex t ∨ s = t ∧ x < y := by
-  simp only [Lex.lt_iff, ofLex_toLex, coe_snoc]
-  constructor
-  · rintro ⟨i, hlt, hi⟩
-    cases i using Fin.lastCases with
-    | last =>
-      refine .inr ⟨ext fun j ↦ ?_, by simpa using hi⟩
-      simpa using hlt j.castSucc (Fin.castSucc_lt_last j)
-    | cast i =>
-      refine .inl ⟨i, fun j hj ↦ ?_, by simpa using hi⟩
-      simpa using hlt j.castSucc (Fin.castSucc_lt_castSucc_iff.2 hj)
-  · rintro (⟨i, hlt, hi⟩ | ⟨rfl, h⟩)
-    · refine ⟨i.castSucc, fun j hj ↦ ?_, by simpa using hi⟩
-      cases j using Fin.lastCases with
-      | last => exact absurd hj (Fin.castSucc_lt_last i).not_gt
-      | cast j => simpa using hlt j (Fin.castSucc_lt_castSucc_iff.1 hj)
-    · refine ⟨Fin.last n, fun j hj ↦ ?_, by simpa using h⟩
-      cases j using Fin.lastCases with
-      | last => exact absurd hj (lt_irrefl _)
-      | cast j => simp
+  simp only [Lex.lt_iff, ofLex_toLex, coe_snoc, ← DFunLike.coe_injective.eq_iff]
+  exact Fin.pi_lex_lt_snoc_snoc (α := fun _ ↦ M) (s := fun {_} ↦ (· < ·))
 
 end Snoc
 

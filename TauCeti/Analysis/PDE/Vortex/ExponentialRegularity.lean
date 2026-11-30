@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.EllipticRegularity
 public import TauCeti.Analysis.PDE.Vortex.Fredholm
+public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.SoftMin
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Vortex.Multiplier
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
-import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -60,7 +62,16 @@ then raises its regularity one step at a time up to `H^(k+1)`.
 * `gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq`,
   `integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq`: for `w = exp(c ρ)` the commutator is the
   multiplication of `w y` by the smooth matrix `expWeightCoeff c`, whose entries have bounded
-  derivatives of every order (`exists_norm_iteratedFDeriv_expWeightCoeff_le`).
+  derivatives of every order (`exists_norm_iteratedFDeriv_expWeightCoeff_le`), with one bound
+  for all entries (`exists_forall_norm_iteratedFDeriv_expWeightCoeff_le`).
+* `fderivWeightCoeff`, `gaugeFixedOperatorSymbol_fderiv_exp_mul`,
+  `integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff`: for a general smooth
+  weight `w = exp(c φ)` the commutator is the multiplication of `w y` by the matrix
+  `fderivWeightCoeff φ c`, whose entries are `c` times derivatives of `φ`
+  (`norm_iteratedFDeriv_fderivWeightCoeff_le`); for `φ = ρ` this is `expWeightCoeff c`
+  (`expWeightCoeff_eq_fderivWeightCoeff`). For the soft minimum `φ = softMinDist b s` of the
+  regularized distances to a finite set the entries have derivatives bounded independently of `s`
+  (`exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le`).
 * `integral_inner_fun_smul_gaugeFixedOperator_eq`,
   `gaugeFixedAdjointSymbol_fderiv_exp_mul_sqrt_add_norm_sq`,
   `integral_inner_exp_mul_smul_gaugeFixedOperator_eq`: the same for weak solutions of
@@ -177,6 +188,71 @@ the matrix `(d (e i j))`. -/
 private def symbolDirection : Fin 4 → Fin 4 → ℂ :=
   ![![1, I, 0, 0], ![I, -1, 0, 0], ![0, 0, 1, -I], ![0, 0, I, 1]]
 
+/-- The coefficients of the commutator of `L_x` with the weight `exp(c φ)` of a real function `φ`:
+the entry `(i, j)` is `c dφ(e i j)`, where `e i j` is the complex number with `σ(d) = (d (e i j))`
+for the principal symbol `σ` of `L_x`. Multiplying a field `v` by this matrix gives
+`σ(d exp(c φ)) v / exp(c φ)` (`gaugeFixedOperatorSymbol_fderiv_exp_mul`). For the radial weight
+`φ(z) = √(1 + |z|²)` these are the coefficients `expWeightCoeff c`
+(`expWeightCoeff_eq_fderivWeightCoeff`). -/
+def fderivWeightCoeff (φ : ℂ → ℝ) (c : ℝ) (i j : Fin 4) (z : ℂ) : ℝ :=
+  c * fderiv ℝ φ z (symbolDirection i j)
+
+/-- The commutator of `L_x` with the weight `w = exp(c φ)`: `σ(dw) v` is the multiplication of
+`w v` by the matrix `fderivWeightCoeff φ c`. -/
+theorem gaugeFixedOperatorSymbol_fderiv_exp_mul {φ : ℂ → ℝ} {z : ℂ}
+    (hφ : DifferentiableAt ℝ φ z) (c : ℝ) (v : EuclideanSpace ℝ (Fin 4)) :
+    gaugeFixedOperatorSymbol (fderiv ℝ (fun t ↦ Real.exp (c * φ t)) z) v =
+      WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
+        fderivWeightCoeff φ c i j z * (Real.exp (c * φ z) • v) j) := by
+  rw [((hφ.hasFDerivAt.const_mul c).exp).fderiv]
+  ext i
+  fin_cases i <;>
+    simp [gaugeFixedOperatorSymbol_def, fderivWeightCoeff, symbolDirection, Fin.sum_univ_four] <;>
+    ring
+
+/-- The coefficients of the commutator with the weight `exp(c φ)` are smooth when `φ` is. -/
+theorem contDiff_fderivWeightCoeff {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) (c : ℝ) (i j : Fin 4) :
+    ContDiff ℝ ∞ (fderivWeightCoeff φ c i j) :=
+  contDiff_const.mul ((hφ.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const)
+
+/-- The derivatives of the coefficients of the commutator with the weight `exp(c φ)` are bounded by
+`|c|` times the derivatives of `φ` of one order higher. -/
+theorem norm_iteratedFDeriv_fderivWeightCoeff_le {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) (c : ℝ)
+    (i j : Fin 4) (n : ℕ) (z : ℂ) :
+    ‖iteratedFDeriv ℝ n (fderivWeightCoeff φ c i j) z‖ ≤
+      |c| * ‖iteratedFDeriv ℝ (n + 1) φ z‖ := by
+  set L : (ℂ →L[ℝ] ℝ) →L[ℝ] ℝ := c • ContinuousLinearMap.apply ℝ ℝ (symbolDirection i j)
+  have hL : ‖L‖ ≤ |c| := by
+    have he : ‖symbolDirection i j‖ ≤ 1 := by
+      fin_cases i <;> fin_cases j <;> simp [symbolDirection]
+    refine (ContinuousLinearMap.opNorm_smul_le c
+      (ContinuousLinearMap.apply ℝ ℝ (symbolDirection i j))).trans ?_
+    rw [Real.norm_eq_abs]
+    refine mul_le_of_le_one_right (abs_nonneg c) ?_
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun d ↦ ?_
+    rw [ContinuousLinearMap.apply_apply, mul_comm]
+    exact (d.le_opNorm _).trans (by gcongr)
+  have heq : fderivWeightCoeff φ c i j = L ∘ fderiv ℝ φ := by
+    funext z
+    simp [L, fderivWeightCoeff]
+  rw [heq, ← norm_iteratedFDeriv_fderiv]
+  refine (L.norm_iteratedFDeriv_comp_left (hφ.fderiv_right (m := ∞) le_rfl).contDiffAt
+    (by exact_mod_cast le_top)).trans ?_
+  gcongr
+
+/-- The coefficients of the commutator with the weight `exp(c Φ)`, `Φ = softMinDist b s` the soft
+minimum of the regularized distances to a finite set `s`, have derivatives through order `k`
+bounded by one constant, uniformly in the entry and in the set `s`. -/
+theorem exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le {b : ℝ} (hb : 0 < b)
+    (c : ℝ) (k : ℕ) :
+    ∃ M ≥ 0, ∀ (s : Finset ℂ) (i j : Fin 4), ∀ n ≤ k, ∀ z,
+      ‖iteratedFDeriv ℝ n (fderivWeightCoeff (softMinDist b s) c i j) z‖ ≤ M := by
+  obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_softMinDist_le (E := ℂ) hb (k + 1)
+  refine ⟨|c| * max C 0, by positivity, fun s i j n hn z ↦
+    (norm_iteratedFDeriv_fderivWeightCoeff_le (contDiff_softMinDist hb s) c i j n z).trans ?_⟩
+  gcongr
+  exact (hC s z (n + 1) (by omega) (by omega)).trans (le_max_left _ _)
+
 /-- The coefficients of the commutator of `L_x` with the weight `exp(c ρ)`,
 `ρ(z) = √(1 + |z|²)`: the entry `(i, j)` is `c ⟪z, e i j⟫ / ρ(z)`, where `e i j` is the complex
 number with `σ(d) = (d (e i j))` for the principal symbol `σ` of `L_x`. Multiplying a field `v`
@@ -184,6 +260,19 @@ by this matrix gives `σ(d exp(c ρ)) v / exp(c ρ)`
 (`gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq`). -/
 def expWeightCoeff (c : ℝ) (i j : Fin 4) (z : ℂ) : ℝ :=
   inner ℝ z (c • symbolDirection i j) * (1 + ‖z‖ ^ 2) ^ (-(1 / 2) : ℝ)
+
+/-- The coefficients of the commutator with the radial weight `exp(c ρ)` are those of
+`fderivWeightCoeff` for `φ = ρ`, `ρ(z) = √(1 + |z|²)`. -/
+theorem expWeightCoeff_eq_fderivWeightCoeff (c : ℝ) :
+    expWeightCoeff c = fderivWeightCoeff (fun t ↦ √(1 + ‖t‖ ^ 2)) c := by
+  funext i j z
+  have hρ : ((1 + ‖z‖ ^ 2) ^ (-(1 / 2) : ℝ)) = (√(1 + ‖z‖ ^ 2))⁻¹ := by
+    rw [Real.rpow_neg (by positivity), Real.sqrt_eq_rpow]
+  have hd := hasFDerivAt_sqrt_add_norm_sub_sq (b := 1) (x₀ := (0 : ℂ)) (x := z) (by positivity)
+  simp only [sub_zero] at hd
+  rw [expWeightCoeff, fderivWeightCoeff, hd.fderiv, hρ]
+  simp
+  ring
 
 /-- The coefficients of the commutator with the weight `exp(c ρ)` are smooth. -/
 theorem contDiff_expWeightCoeff (c : ℝ) (i j : Fin 4) : ContDiff ℝ ∞ (expWeightCoeff c i j) :=
@@ -198,6 +287,14 @@ theorem exists_norm_iteratedFDeriv_expWeightCoeff_le (c : ℝ) (i j : Fin 4) (k 
       (c • symbolDirection i j) le_rfl n
   ⟨M, (nonneg_and_norm_le_of_norm_iteratedFDeriv_le hM).1, hM⟩
 
+/-- The coefficients of the commutator with the weight `exp(c ρ)` have derivatives through order
+`k` bounded by one constant, uniformly in the entry. -/
+theorem exists_forall_norm_iteratedFDeriv_expWeightCoeff_le (c : ℝ) (k : ℕ) :
+    ∃ M ≥ 0, ∀ i j, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (expWeightCoeff c i j) z‖ ≤ M := by
+  choose M hM hMb using fun i j ↦ exists_norm_iteratedFDeriv_expWeightCoeff_le c i j k
+  obtain ⟨N, hN⟩ := Finite.exists_le fun p : Fin 4 × Fin 4 ↦ M p.1 p.2
+  exact ⟨N, (hM 0 0).trans (hN (0, 0)), fun i j n hn z ↦ (hMb i j n hn z).trans (hN (i, j))⟩
+
 /-- The commutator of `L_x` with the weight `w = exp(c ρ)`: `σ(dw) v` is the multiplication of
 `w v` by the matrix `expWeightCoeff c`. -/
 theorem gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : ℂ)
@@ -205,14 +302,27 @@ theorem gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : 
     gaugeFixedOperatorSymbol (fderiv ℝ (fun t : ℂ ↦ Real.exp (c * √(1 + ‖t‖ ^ 2))) z) v =
       WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
         expWeightCoeff c i j z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • v) j) := by
-  have hρ : ((1 + ‖z‖ ^ 2) ^ (-(1 / 2) : ℝ)) = (√(1 + ‖z‖ ^ 2))⁻¹ := by
-    rw [Real.rpow_neg (by positivity), Real.sqrt_eq_rpow]
-  rw [fderiv_exp_mul_sqrt_add_norm_sq c one_pos]
-  simp only [expWeightCoeff, hρ]
-  ext i
-  fin_cases i <;>
-    simp [gaugeFixedOperatorSymbol_def, symbolDirection, Fin.sum_univ_four, div_eq_mul_inv] <;>
-    ring
+  rw [expWeightCoeff_eq_fderivWeightCoeff]
+  exact gaugeFixedOperatorSymbol_fderiv_exp_mul
+    ((contDiff_sqrt_add_norm_sq (n := 1) one_pos).differentiable one_ne_zero z) c v
+
+/-- **The weighted weak equation for a general weight.** Let `x` be continuous and let `y` be a
+square-integrable weak solution of `L_x y = f` with `f ∈ L²`, tested against smooth compactly
+supported fields. For a smooth real function `φ` and `Y = exp(c φ) y`, the field `Y` is a weak
+solution of `L_x Y = exp(c φ) f + A Y`, where `A = fderivWeightCoeff φ c` is the matrix of the
+commutator of `L_x` with the weight. -/
+theorem integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff (hx : Continuous x)
+    {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hy : MemLp y 2 volume) (hf : MemLp f 2 volume)
+    (hweak : ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ η → HasCompactSupport η →
+      ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) {c : ℝ}
+    {η : ℂ → EuclideanSpace ℝ (Fin 4)} (hη : ContDiff ℝ ∞ η) (hηc : HasCompactSupport η) :
+    ∫ z, ⟪Real.exp (c * φ z) • y z, gaugeFixedAdjoint x η z⟫ =
+      ∫ z, ⟪Real.exp (c * φ z) • f z + WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
+        fderivWeightCoeff φ c i j z * (Real.exp (c * φ z) • y z) j), η z⟫ := by
+  rw [integral_inner_fun_smul_gaugeFixedAdjoint_eq hx (contDiff_const.mul hφ).exp hy hf hweak hη
+    hηc]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [gaugeFixedOperatorSymbol_fderiv_exp_mul (hφ.differentiable (by simp) z)]
 
 /-- **The weighted weak equation.** Let `x` be continuous and let `y` be a square-integrable weak
 solution of `L_x y = f` with `f ∈ L²`, tested against smooth compactly supported fields. With
@@ -227,9 +337,9 @@ theorem integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq (hx : Continuous x)
     ∫ z, ⟪Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z, gaugeFixedAdjoint x η z⟫ =
       ∫ z, ⟪Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z + WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
         expWeightCoeff c i j z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) j), η z⟫ := by
-  rw [integral_inner_fun_smul_gaugeFixedAdjoint_eq hx
-    (contDiff_exp_mul_sqrt_add_norm_sq c one_pos) hy hf hweak hη hηc]
-  simp only [gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq]
+  rw [expWeightCoeff_eq_fderivWeightCoeff]
+  exact integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff hx
+    (contDiff_sqrt_add_norm_sq one_pos) hy hf hweak hη hηc
 
 /-! ### The weighted weak equation for the adjoint -/
 
@@ -256,6 +366,19 @@ theorem integral_inner_fun_smul_gaugeFixedOperator_eq (hx : Continuous x) {w : �
         real_inner_comm])
     hη hg hweak hv hvc
 
+/-- The commutator of `L_x*` with the weight `w = exp(c φ)`: `σ*(dw) v` is the multiplication of
+`w v` by minus the transpose of the matrix `fderivWeightCoeff φ c`. -/
+theorem gaugeFixedAdjointSymbol_fderiv_exp_mul {φ : ℂ → ℝ} {z : ℂ}
+    (hφ : DifferentiableAt ℝ φ z) (c : ℝ) (v : EuclideanSpace ℝ (Fin 4)) :
+    gaugeFixedAdjointSymbol (fderiv ℝ (fun t ↦ Real.exp (c * φ t)) z) v =
+      WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
+        -fderivWeightCoeff φ c j i z * (Real.exp (c * φ z) • v) j) := by
+  rw [((hφ.hasFDerivAt.const_mul c).exp).fderiv]
+  ext i
+  fin_cases i <;>
+    simp [gaugeFixedAdjointSymbol_def, fderivWeightCoeff, symbolDirection, Fin.sum_univ_four] <;>
+    ring
+
 /-- The commutator of `L_x*` with the weight `w = exp(c ρ)`: `σ*(dw) v` is the multiplication of
 `w v` by minus the transpose of the matrix `expWeightCoeff c`. -/
 theorem gaugeFixedAdjointSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : ℂ)
@@ -263,14 +386,28 @@ theorem gaugeFixedAdjointSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : �
     gaugeFixedAdjointSymbol (fderiv ℝ (fun t : ℂ ↦ Real.exp (c * √(1 + ‖t‖ ^ 2))) z) v =
       WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
         -expWeightCoeff c j i z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • v) j) := by
-  have hρ : ((1 + ‖z‖ ^ 2) ^ (-(1 / 2) : ℝ)) = (√(1 + ‖z‖ ^ 2))⁻¹ := by
-    rw [Real.rpow_neg (by positivity), Real.sqrt_eq_rpow]
-  rw [fderiv_exp_mul_sqrt_add_norm_sq c one_pos]
-  simp only [expWeightCoeff, hρ]
-  ext i
-  fin_cases i <;>
-    simp [gaugeFixedAdjointSymbol_def, symbolDirection, Fin.sum_univ_four, div_eq_mul_inv] <;>
-    ring
+  rw [expWeightCoeff_eq_fderivWeightCoeff]
+  exact gaugeFixedAdjointSymbol_fderiv_exp_mul
+    ((contDiff_sqrt_add_norm_sq (n := 1) one_pos).differentiable one_ne_zero z) c v
+
+/-- **The weighted weak equation for the adjoint, for a general weight.** Let `x` be continuous
+and let `η` be a square-integrable weak solution of `L_x* η = g` with `g ∈ L²`, tested against
+`L_x` on smooth compactly supported fields. For a smooth real function `φ` and `H = exp(c φ) η`,
+the field `H` is a weak solution of `L_x* H = exp(c φ) g + A H`, where `A` is minus the transpose
+of `fderivWeightCoeff φ c`, the matrix of the commutator of `L_x*` with the weight. -/
+theorem integral_inner_exp_mul_smul_gaugeFixedOperator_eq_fderivWeightCoeff (hx : Continuous x)
+    {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) {η g : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hη : MemLp η 2 volume) (hg : MemLp g 2 volume)
+    (hweak : ∀ v : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ v → HasCompactSupport v →
+      ∫ z, ⟪η z, gaugeFixedOperator x v z⟫ = ∫ z, ⟪g z, v z⟫) {c : ℝ}
+    {v : ℂ → EuclideanSpace ℝ (Fin 4)} (hv : ContDiff ℝ ∞ v) (hvc : HasCompactSupport v) :
+    ∫ z, ⟪Real.exp (c * φ z) • η z, gaugeFixedOperator x v z⟫ =
+      ∫ z, ⟪Real.exp (c * φ z) • g z + WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
+        -fderivWeightCoeff φ c j i z * (Real.exp (c * φ z) • η z) j), v z⟫ := by
+  rw [integral_inner_fun_smul_gaugeFixedOperator_eq hx (contDiff_const.mul hφ).exp hη hg hweak hv
+    hvc]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [gaugeFixedAdjointSymbol_fderiv_exp_mul (hφ.differentiable (by simp) z)]
 
 /-- **The weighted weak equation for the adjoint.** Let `x` be continuous and let `η` be a
 square-integrable weak solution of `L_x* η = g` with `g ∈ L²`, tested against `L_x` on smooth
@@ -285,9 +422,9 @@ theorem integral_inner_exp_mul_smul_gaugeFixedOperator_eq (hx : Continuous x)
     ∫ z, ⟪Real.exp (c * √(1 + ‖z‖ ^ 2)) • η z, gaugeFixedOperator x v z⟫ =
       ∫ z, ⟪Real.exp (c * √(1 + ‖z‖ ^ 2)) • g z + WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4,
         -expWeightCoeff c j i z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • η z) j), v z⟫ := by
-  rw [integral_inner_fun_smul_gaugeFixedOperator_eq hx
-    (contDiff_exp_mul_sqrt_add_norm_sq c one_pos) hη hg hweak hv hvc]
-  simp only [gaugeFixedAdjointSymbol_fderiv_exp_mul_sqrt_add_norm_sq]
+  rw [expWeightCoeff_eq_fderivWeightCoeff]
+  exact integral_inner_exp_mul_smul_gaugeFixedOperator_eq_fderivWeightCoeff hx
+    (contDiff_sqrt_add_norm_sq one_pos) hη hg hweak hv hvc
 
 /-! ### Weighted regularity -/
 
@@ -358,7 +495,7 @@ theorem exp_mul_smul_mem_sobolevFields_natCast_add_one_of_forall_mem_framedField
   exp_mul_smul_mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedAdjoint_eq k
     (contDiff_of_forall_mem_framedFieldSpace hx hmem) hsol
     (tendsto_normSq_of_forall_mem_framedFieldSpace hx hmem)
-    (fun i n _ ↦ exists_norm_iteratedFDeriv_le_of_mem_framedFieldSpace hx i n (hmem (n + 2))) hc
+    (fun i n _ ↦ exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace hx hmem i n) hc
     hweak horth hwf
 
 /-! ### The weighted `H¹` estimate -/
@@ -387,9 +524,11 @@ private theorem sum_setIntegral_value_sq_le {w : Fin 4 → W1p (volume : Measure
     ∑ j, ∫ z in Metric.ball (0 : ℂ) R, W1p.value (w j) z ^ 2 ≤
       4 * lpNorm Y 2 volume ^ 2 := by
   have hint : Integrable (fun z ↦ ‖Y z‖ ^ 2) volume := hY.integrable_norm_pow two_ne_zero
+  have hY2 := lpNorm_natCast_pow_eq_integral_norm_pow hY.aestronglyMeasurable two_ne_zero
+  rw [Nat.cast_ofNat] at hY2
   have hj (j : Fin 4) :
       ∫ z in Metric.ball (0 : ℂ) R, W1p.value (w j) z ^ 2 ≤ lpNorm Y 2 volume ^ 2 := by
-    rw [lpNorm_two_sq_eq_integral_norm_sq hY.aestronglyMeasurable,
+    rw [hY2,
       integral_congr_ae (ae_restrict_of_ae ((hw j).mono fun z hz ↦ by rw [hz]))]
     refine (integral_mono_of_nonneg (.of_forall fun z ↦ sq_nonneg _) hint.integrableOn
       (.of_forall fun z ↦ ?_)).trans
@@ -430,7 +569,8 @@ private theorem le_sqrt_mul_of_sq_le_mul_add {N C F S B A b K : ℝ} (hC : 0 ≤
   have hN2 : N ^ 2 ≤ C * ((1 + b * K) ^ 2 + 4 * K ^ 2) * A ^ 2 :=
     h.trans <| (mul_le_mul_of_nonneg_left (b := F ^ 2 + S)
       (c := ((1 + b * K) * A) ^ 2 + 4 * (K * A) ^ 2) (by linarith) hC).trans_eq (by ring)
-  exact Real.le_sqrt_mul_of_sq_le_mul hA hN2
+  exact (Real.le_sqrt_of_sq_le hN2).trans_eq
+    (by rw [Real.sqrt_mul_sq, abs_of_nonneg hA])
 
 /-- **The weighted `H¹` estimate for the right inverse.** Let `x` be a bounded `C¹` solution of the
 plane vortex equations with `|α| → 1` and `∇₁ α → 0` at infinity, let `ρ(z) = √(1 + |z|²)` and

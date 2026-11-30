@@ -100,9 +100,6 @@ theorem ncard_unstableSet_inter_stableSet_inter_level_eq_two
     omega
   obtain ⟨u, hu⟩ : ∃ u : φ.stableSubspace, u ≠ 0 :=
     (Module.finrank_pos_iff_exists_ne_zero (R := ℝ) (M := φ.stableSubspace)).1 (by omega)
-  have hpq : p ≠ q := by
-    rintro rfl
-    exact (hqc.trans hcp).false
   have hmem (v : φ.stableSubspace) (hv : v ≠ 0) :
       ι v ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q :=
     ⟨hW _ (hrange ▸ mem_range_self v) fun h ↦ hv (hinj (h.trans h0.symm)),
@@ -111,7 +108,7 @@ theorem ncard_unstableSet_inter_stableSet_inter_level_eq_two
   have key (v : φ.stableSubspace) (hv : v ≠ 0) : ∃ s : ℝ, f (ι (Real.exp (-s) • v)) = c ∧
       ∀ a : ℝ, 0 < a → f (ι (a • v)) = c → a • v = Real.exp (-s) • v := by
     obtain ⟨s, hs, huniq⟩ :=
-      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpq (hmem v hv) hqc hcp
+      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hmem v hv) hqc hcp
     refine ⟨s, by rwa [hsmul], fun a ha hfa ↦ ?_⟩
     have hfa' : f (hX.flow (-Real.log a) (ι v)) = c := by
       rwa [← hsmul, neg_neg, Real.exp_log ha]
@@ -160,7 +157,7 @@ theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank {p q : M}
     (hX.morseTrajectorySlice p q).ncard = 2 := by
   -- Every trajectory into `q` comes from a critical point of index `n`, hence from `p`.
   have hW (y : M) (hys : y ∈ hX.flow.stableSet q) (hyq : y ≠ q) : y ∈ hX.flow.unstableSet p := by
-    obtain ⟨p', hp', hyp'⟩ := hX.exists_mem_unstableSet hf y
+    obtain ⟨p', hp', hyp'⟩ := hX.exists_mem_unstableSet y
     have hp'q : p' ≠ q := by
       rintro rfl
       exact hyq (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hyp', hys⟩)
@@ -190,7 +187,7 @@ theorem mem_stableSet_of_unique_index_zero {q m : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f q = 1)
     (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = m)
     {y : M} (hyu : y ∈ hX.flow.unstableSet q) (hyq : y ≠ q) : y ∈ hX.flow.stableSet m := by
-  obtain ⟨m', hm', hym'⟩ := hX.exists_mem_stableSet hf y
+  obtain ⟨m', hm', hym'⟩ := hX.exists_mem_stableSet y
   have hqm' : q ≠ m' := by
     rintro rfl
     exact hyq (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hyu, hym'⟩)

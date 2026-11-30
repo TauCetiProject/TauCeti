@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.Nat.GCD
+import TauCeti.Data.ZMod.GCD
+import TauCeti.Data.ZMod.MulCastHom
 
 /-!
 # Units and coprimality over `ZMod d`
@@ -24,6 +26,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma0/`, which need the `Int.gcd` form of the unit
   condition carried by membership of `Δ₀(N)`, and `Int.exists_nonneg_lt_and_dvd_mul_sub` in
   `TauCeti/Data/Int/LinearCongruence.lean`, which needs the other direction.
+* `ZMod.isUnit_intCast_natAbs_iff_isCoprime`: an integer is a unit modulo the absolute
+  value of an integer exactly when those integers are coprime.
 * `ZMod.isUnit_intCast_two_pow_of_odd` — an odd integer is a unit modulo every power
   of two, including the trivial modulus at exponent zero.
 * `ZMod.natAbs_cast` — the absolute value of the integer cast of a residue is its `ZMod.val`, at
@@ -31,9 +35,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_coprime_val`.
 * `IsCoprime.exists_int_lifts` — a *pair* of coprime residues mod `d` lifts to a coprime pair
   of integers. Ported from the AINTLIB `LeanModularForms` project
-  (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck); its consumers are the
-  strong approximation theorem `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective` in
-  `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean`,
+  (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck); its consumers include
   `TauCeti.gamma1CuspLabel_surjective` in
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
@@ -61,8 +63,17 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   proves it through a product of primes of `l` (`primeProductCoprime` and two supports), which is
   not ported.
 * `ZMod.unitOfCoprime_mul` — `ZMod.unitOfCoprime` is multiplicative in its numerator.
+* `ZMod.val_mul_unitOfCoprime` — the least nonnegative representative of `c b` is `b c₀ mod d`
+  for a unit `c` and the class of `b`. Its consumer is the positive smoothing of the Stickelberger
+  element in `TauCeti/NumberTheory/Cyclotomic/Stickelberger/Smoothing.lean`.
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
+* `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
+* `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
+  of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
+  group form of the Jacobi symbol on the class of `1` in
+  `TauCeti/NumberTheory/LegendreSymbol/JacobiSymbol/ClassOfOne.lean`.
 * `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — a unit homomorphism that agrees with a lowered
   one after restriction along `ZMod.unitsMap` is itself that lowered one, read at the smaller
   modulus. Its consumers are the descent arguments of
@@ -73,6 +84,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `Q` of the modulus reduces to `ZMod.unitOfCoprime n` inverted, respectively to `1`, modulo `Q`.
   Their consumer is the diamond label of the Atkin-Lehner matrices in
   `TauCeti/NumberTheory/ModularForms/AtkinLehner/Hecke.lean`.
+* `ZMod.unit_mul_eq_self_of_mem_ker_unitsMap` — a unit that reduces to `1` modulo
+  `N / gcd(t, N)` fixes `t`. Its consumer is the vanishing of the Dirichlet convolution at a
+  nonunit in `TauCeti/NumberTheory/DirichletCharacter/Basic.lean`.
 * `ZMod.zmultiples_coe_unit_eq_top` — a unit of `ZMod d` generates `ZMod d` additively, so that
   translation by it is a single cycle; its consumer is the genus-one Heegaard diagram of a lens
   space in `TauCeti/LowDimTopology/Heegaard/LensSpace/Diagram.lean`.
@@ -94,11 +108,22 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_val_inv_modEq_one` — for `m` coprime to `n`, `(m⁻¹ : ZMod n).val` is an inverse of
   `m` modulo `n`, as a `Nat.ModEq`. Its consumer is the distribution relation for `1 - ζ` in
   `TauCeti/NumberTheory/Cyclotomic/DistributionRelation.lean`.
+* `ZMod.mul_inv_eq_iff_eq_mul_of_isUnit`: for a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly
+  when `b = c a`. Its consumer is the moment identities of the multiplicative energy in
+  `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
 -/
 
 public section
 
 variable {d : ℕ}
+
+/-- An integer is a unit modulo the absolute value of `d` exactly when it is coprime to `d`.
+This includes negative and zero moduli. -/
+theorem ZMod.isUnit_intCast_natAbs_iff_isCoprime (n d : ℤ) :
+    IsUnit (n : ZMod d.natAbs) ↔ IsCoprime n d := by
+  rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm]
+  simp only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
+
 
 /-- **An integer is a unit mod `d` exactly when it is coprime to `d`.** The `Int.gcd` form is
 what consumers of `Nat.Coprime` want; `ZMod.isUnit_intCast_iff_isCoprime` states the same
@@ -131,6 +156,13 @@ theorem ZMod.mul_val_inv_modEq_one {m n : ℕ} (h : m.Coprime n) :
     m * ((m : ZMod n)⁻¹).val ≡ 1 [MOD n] := by
   rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_mul, Nat.cast_one]
   exact ZMod.mul_val_inv h
+
+/-- **Division by a unit modulo `d`.** For a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly when
+`b = c a`, where `a⁻¹` is the inverse of `ZMod`. -/
+theorem ZMod.mul_inv_eq_iff_eq_mul_of_isUnit {a : ZMod d} (ha : IsUnit a) {b c : ZMod d} :
+    b * a⁻¹ = c ↔ b = c * a := by
+  obtain ⟨u, rfl⟩ := ha
+  rw [ZMod.inv_coe_unit, Units.mul_inv_eq_iff_eq_mul]
 
 private lemma isCoprime_emod {a₁ c₁ : ℤ}
     (hac : IsCoprime (a₁ : ZMod d) (c₁ : ZMod d)) :
@@ -268,6 +300,12 @@ theorem ZMod.unitOfCoprime_mul {m n : ℕ} (hm : Nat.Coprime m d) (hn : Nat.Copr
       = ZMod.unitOfCoprime m hm * ZMod.unitOfCoprime n hn :=
   Units.ext (by push_cast [ZMod.coe_unitOfCoprime]; ring)
 
+/-- **The representative of a unit times `ZMod.unitOfCoprime b`.** The least nonnegative
+representative of `c b` is `b c₀ mod d`, where `c₀` is that of `c`. -/
+theorem ZMod.val_mul_unitOfCoprime {b : ℕ} (hb : b.Coprime d) (c : (ZMod d)ˣ) :
+    ((c * ZMod.unitOfCoprime b hb : (ZMod d)ˣ) : ZMod d).val = b * (c : ZMod d).val % d := by
+  simp [mul_comm, ZMod.coe_unitOfCoprime, ZMod.val_mul, ZMod.val_natCast]
+
 /-- **Reducing `ZMod.unitOfCoprime` to a divisor of the modulus.** The class of `a` modulo `n`
 reduces to the class of `a` modulo `m` for `m ∣ n`. -/
 @[simp]
@@ -276,6 +314,19 @@ theorem ZMod.unitsMap_unitOfCoprime {m n : ℕ} (hmn : m ∣ n) {a : ℕ} (ha : 
       ZMod.unitOfCoprime a (ha.coprime_dvd_right hmn) :=
   Units.ext (by rw [ZMod.unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime,
     ZMod.cast_natCast hmn])
+
+/-- **Reduction of units commutes with negation.** -/
+theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :
+    ZMod.unitsMap hmn (-u) = -ZMod.unitsMap hmn u := by
+  rw [ZMod.unitsMap_def, Units.map_neg]
+
+/-- For `m ∣ n`, the class of a natural number `a` prime to `n` lies in the kernel of the reduction
+`ZMod.unitsMap : (ZMod n)ˣ →* (ZMod m)ˣ` exactly when `a ≡ 1 (mod m)`. -/
+theorem ZMod.unitOfCoprime_mem_ker_unitsMap_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
+    (ha : Nat.Coprime a n) :
+    ZMod.unitOfCoprime a ha ∈ (ZMod.unitsMap hmn).ker ↔ a ≡ 1 [MOD m] := by
+  rw [MonoidHom.mem_ker, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, ZMod.coe_unitOfCoprime,
+    Units.val_one, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
 
 /-- **A unit with an integer lift `c`, `c n ≡ 1` modulo a divisor `Q`, reduces to `n⁻¹`.** If the
 unit `u` of `ZMod N` is the class of an integer `c` with `c n = 1 + Q t`, where `Q ∣ N` and `n` is
@@ -299,6 +350,18 @@ theorem ZMod.unitsMap_eq_one_of_intCast_eq {N d : ℕ} (hdN : d ∣ N) {u : (ZMo
   rw [ZMod.unitsMap_val, hu, ZMod.cast_intCast hdN, Units.val_one, hc]
   simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast, ZMod.natCast_self, zero_mul, add_zero,
     Int.cast_one]
+
+/-- **A unit `u ≡ 1` modulo `N / gcd(t, N)` fixes `t`.** If the unit `u` of `ZMod N` reduces to
+`1` modulo `N / gcd(t, N)`, then `u t = t`. -/
+theorem ZMod.unit_mul_eq_self_of_mem_ker_unitsMap {N : ℕ} {t : ZMod N} {u : (ZMod N)ˣ}
+    (hu : u ∈ (ZMod.unitsMap (Nat.div_dvd_of_dvd (Nat.gcd_dvd_right t.val N))).ker) :
+    (u : ZMod N) * t = t := by
+  have hg : t.val.gcd N ∣ N := Nat.gcd_dvd_right _ _
+  rw [MonoidHom.mem_ker, Units.ext_iff, ZMod.unitsMap_val, Units.val_one] at hu
+  -- `t` is `gcd(t, N)` times a class `a` modulo `N / gcd(t, N)`, and `u` reduces to `1` there.
+  obtain ⟨a, ha⟩ := (ZMod.exact_mulCastHom_castHom _ (Nat.div_mul_cancel hg) t).mp
+    ((t.dvd_gcd_val_iff_castHom_eq_zero hg).mp dvd_rfl)
+  rw [← ha, ← ZMod.mulCastHom_castHom_mul, ZMod.castHom_apply, hu, one_mul]
 
 /-- A unit of `ZMod d` generates `ZMod d` as an additive group. -/
 theorem ZMod.zmultiples_coe_unit_eq_top (u : (ZMod d)ˣ) :

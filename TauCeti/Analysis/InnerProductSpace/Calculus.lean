@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -18,6 +20,7 @@ import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
@@ -40,6 +43,12 @@ proves that both are smooth; this file computes their derivatives. The first is
 `v ↦ s v - s³ ⟪x, v⟫ x`, where `s = 1 / √(1 + ‖x‖²)`: a multiple `s` of the identity on the
 orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r` times the first.
 
+## The second derivative of the squared norm
+
+On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
+`2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
+squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
+
 ## Phases of Fourier integrals under a change of variables
 
 A change of variables `f` in a Fourier integral produces the phases `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫`. Their
@@ -48,6 +57,14 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
 ## Main results
 
+* `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
+  of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
+* `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
+  the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
+  `v ↦ -2 ⟪x, v⟫`.
+* `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
+  `(u, v)` to `-2 ⟪u, v⟫`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -81,9 +98,57 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
   ext1 h
   simp [fderivInnerCLM_apply, inner_smul_left, inner_smul_right, mul_add, add_comm]
 
-section UnitBall
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The second derivative of the squared norm is twice the inner product:
+`D²(‖·‖²)(y) = 2 • innerSL ℝ` at every point `y`. -/
+theorem TauCeti.fderiv_fderiv_norm_sq (y : E) :
+    fderiv ℝ (fderiv ℝ fun z : E ↦ ‖z‖ ^ 2) y = 2 • innerSL ℝ := by
+  rw [fderiv_norm_sq]
+  exact (2 • innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).fderiv
+
+/-- The second derivative of the squared norm is twice the inner product, evaluated:
+`D²(‖·‖²)(y)(u, v) = 2 ⟪u, v⟫`. -/
+theorem TauCeti.fderiv_fderiv_norm_sq_apply (y u v : E) :
+    fderiv ℝ (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2)) y u v = 2 * inner ℝ u v := by
+  rw [TauCeti.fderiv_fderiv_norm_sq]
+  simp only [two_smul, add_apply]
+  rw [innerSL_apply_apply]
+  ring
+
+/-- The derivative of `x ↦ 1 - ‖x‖²` is `v ↦ -2 ⟪x, v⟫`. -/
+theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
+    HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
+  (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
+
+/-- The second derivative of `1 - ‖·‖²` is minus twice the inner product, evaluated:
+`D²(1 - ‖·‖²)(y)(u, v) = -2 ⟪u, v⟫`. -/
+theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
+    fderiv ℝ (fderiv ℝ fun z : E ↦ 1 - ‖z‖ ^ 2) y u v = -(2 * ⟪u, v⟫) := by
+  have hf : fderiv ℝ (fun z : E ↦ 1 - ‖z‖ ^ 2) = -fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) :=
+    funext fun _ ↦ fderiv_const_sub 1
+  rw [hf, fderiv_neg, neg_apply, neg_apply, TauCeti.fderiv_fderiv_norm_sq_apply]
+
+/-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
+theorem Submodule.hasFDerivAt_norm_sq_starProjection (K : Submodule ℝ E)
+    [K.HasOrthogonalProjection] (x : E) :
+    HasFDerivAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ))
+      ((2 : ℝ) • innerSL ℝ (K.starProjection x)) x := by
+  convert (K.starProjection.hasFDerivAt (x := x)).norm_sq using 1
+  ext v
+  simp [K.inner_starProjection_left_eq_right, K.starProjection_starProjection_apply, two_mul]
+
+/-- The squared norm of the orthogonal projection onto `K` has gradient `2 P x`. -/
+theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Submodule ℝ E)
+    [K.HasOrthogonalProjection] (x : E) :
+    HasGradientAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) ((2 : ℝ) • K.starProjection x)
+      x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert K.hasFDerivAt_norm_sq_starProjection x using 1
+  ext v
+  simp
+
+section UnitBall
 
 /-- **The derivative of the radial map onto the unit ball.** Mathlib's
 `OpenPartialHomeomorph.univUnitBall`, `x ↦ (√(1 + ‖x‖²))⁻¹ • x`, has derivative
@@ -128,8 +193,7 @@ section Phase
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- The derivatives of order at least one of the phase `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` are bounded by
 `‖ζ‖` times those of `f`, plus `‖ξ‖`. -/

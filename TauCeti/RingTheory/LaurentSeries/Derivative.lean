@@ -39,6 +39,9 @@ operation is introduced.
 
 * `TauCeti.laurentSeriesDerivation` and `TauCeti.laurentSeriesAlgebraDerivation`: `D` as a
   derivation for the coefficientwise and `Algebra.toModule` scalar actions.
+* `TauCeti.relativeLaurentSeriesDerivation k R`: `D` as a `k`-derivation of `R⸨X⸩` for a
+  `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it commutes with coefficient
+  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
 * `Derivation.laurentSeries_module_eq_algebraModule`: agreement of the coefficientwise and
   `Algebra.toModule` scalar actions of `R` on `R⸨X⸩`.
 * `Derivation.laurentSeriesLieRing` and `Derivation.laurentSeriesLieAlgebra`: the commutator
@@ -57,6 +60,10 @@ operation is introduced.
   `f` is nonzero in a ring without zero divisors, then `ord (D f) = r - 1`.
 * `LaurentSeries.derivative_eq_zero_iff_exists_C`: without additive torsion the kernel of `D`
   consists of the constants.
+* `LaurentSeries.derivative_map_addMonoidHom`: differentiation commutes with applying an additive
+  map to the coefficients.
+* `LaurentSeries.derivative_mapRingHom`: differentiation commutes with coefficient extension along
+  a ring homomorphism.
 * `LaurentSeries.derivative_inv` and `LaurentSeries.derivative_div`: the inverse and quotient
   rules over a field.
 * `LaurentSeries.continuous_derivative`: `D` is continuous for the valuation topology.
@@ -335,6 +342,22 @@ theorem derivative_eq_zero_iff_exists_C {R : Type*} [Ring R] [IsAddTorsionFree R
   rintro ⟨c, rfl⟩
   simp
 
+/-- **Coefficient maps commute with differentiation**: differentiation only multiplies
+coefficients by integers, so applying an additive map `g : V → W` to the coefficients of `f'`
+gives the derivative of the image of `f`, for any scalar rings of `V` and `W`. -/
+theorem derivative_map_addMonoidHom {R S V W F : Type*} [Semiring R] [Semiring S]
+    [AddCommGroup V] [AddCommGroup W] [Module R V] [Module S W] [FunLike F V W]
+    [AddMonoidHomClass F V W] (g : F) (f : LaurentSeries V) :
+    derivative S (f.map g) = (derivative R f).map g := by
+  ext n
+  simp only [coeff_derivative, map_coeff, map_zsmul]
+
+/-- **Coefficient extension commutes with differentiation**: for a ring homomorphism
+`φ : R →+* S`, applying `φ` to the coefficients of `f'` gives the derivative of the image of `f`. -/
+theorem derivative_mapRingHom {R S : Type*} [Ring R] [Ring S] (φ : R →+* S) (f : R⸨X⸩) :
+    derivative S (mapRingHom φ f) = mapRingHom φ (derivative R f) := by
+  simpa only [mapRingHom_apply] using derivative_map_addMonoidHom (R := R) φ f
+
 section Ramified
 
 /-- **Chain rule for Laurent expansion**: the derivative of `f (X ^ d)` is
@@ -433,3 +456,42 @@ theorem continuous_derivative : Continuous (derivative K : K⸨X⸩ → K⸨X⸩
 end Field
 
 end LaurentSeries
+
+namespace TauCeti
+
+section Relative
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k R : Type*) [CommRing k] [CommRing R] [Algebra k R]
+
+/-- **The relative derivative** `d/dt` of Laurent series over a `k`-algebra `R`, as a
+`k`-derivation of `R⸨X⸩` with its coefficientwise `k`-algebra structure `HahnSeries.instAlgebra`.
+It is `R`-linear, so it kills the coefficients `R`. -/
+noncomputable def relativeLaurentSeriesDerivation : Derivation k R⸨X⸩ R⸨X⸩ where
+  toLinearMap := (_root_.LaurentSeries.derivative R).restrictScalars k
+  -- `laurentSeriesDerivation R` uses the default `R`-algebra structure on `R⸨X⸩`, not the local
+  -- coefficientwise one, so its `Algebra` argument is left to unification.
+  map_one_eq_zero' := @Derivation.map_one_eq_zero _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
+  leibniz' := @Derivation.leibniz _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
+
+/-- The relative derivative is the coefficientwise derivative. -/
+@[simp]
+theorem relativeLaurentSeriesDerivation_apply (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k R f = _root_.LaurentSeries.derivative R f :=
+  (rfl)
+
+variable {k R} in
+/-- **Coefficient maps commute with the relative derivative**: for a `k`-algebra map
+`φ : R → S`, applying `φ` to the coefficients of `f'` gives the derivative of the image of `f`. -/
+theorem relativeLaurentSeriesDerivation_mapAlgHom {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k S (HahnSeries.mapAlgHom φ f) =
+      HahnSeries.mapAlgHom φ (relativeLaurentSeriesDerivation k R f) := by
+  simpa only [relativeLaurentSeriesDerivation_apply, HahnSeries.mapAlgHom_apply] using
+    _root_.LaurentSeries.derivative_map_addMonoidHom (R := R) (S := S) φ f
+
+end Relative
+
+end TauCeti

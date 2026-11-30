@@ -33,7 +33,8 @@ from the subspace exactly when its image lies in the subspace
 
 The quotient map on zeroth homology is an epimorphism already for preadditive coefficients with
 coproducts and homology. Degree equalities induce canonical isomorphisms on relative homology
-(`TopPair.singularHomologyCongrDegreeIso`).
+(`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
+coefficient object (the `Functor.Additive` instance on `TopPair.singularChainComplexFunctor`).
 
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
 pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
@@ -213,6 +214,13 @@ lemma singularChainComplexFunctor_map_app {R R' : C} (g : R ⟶ R') :
   rw [singularChainComplexFunctor.eq_def, Functor.comp_map,
     Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app]
 
+/-- **Relative singular chains are additive in the coefficients**, as the relative chains of the
+singular simplicial-set pair are. -/
+instance : (singularChainComplexFunctor.{w} C).Additive where
+  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
+    simp only [NatTrans.app_add, singularChainComplexFunctor_map_app, Functor.map_add,
+      Preadditive.add_comp, Preadditive.comp_add]
+
 /-- The relative singular chain complex functor is the relative chain complex functor of the
 singular simplicial-set pair. -/
 lemma singularChainComplexFunctor_obj_eq_toSSetPair_comp :
@@ -252,6 +260,17 @@ lemma singularChainComplexFunctor_obj_map :
   rw [singularChainComplexFunctor.eq_def, Functor.comp_obj,
     Functor.whiskeringLeft_obj_obj, Functor.comp_map, singularChainComplexMap.eq_def]
 
+variable {P P'} in
+/-- Read in the relative singular chain complexes, the relative singular chain functor sends a map
+of pairs to its chain map `TopPair.singularChainComplexMap`. -/
+@[reassoc]
+lemma singularChainComplexFunctor_obj_map_comp_eqToHom :
+    ((singularChainComplexFunctor C).obj R).map f ≫
+        eqToHom (singularChainComplexFunctor_obj_obj (C := C) P' R) =
+      eqToHom (singularChainComplexFunctor_obj_obj (C := C) P R) ≫
+        singularChainComplexMap f R := by
+  simp [singularChainComplexFunctor_obj_map]
+
 /-- The quotient map from ambient singular chains to relative singular chains. -/
 noncomputable abbrev singularChainComplexπ :
     (toSSetPair.obj P).right.chainComplex R ⟶ P.singularChainComplex R :=
@@ -269,6 +288,24 @@ lemma singularChainComplexπ_pair_naturality
         P.singularChainComplexπ M ≫ singularChainComplexMap f M :=
     ((SSetPair.chainComplexFunctorπ C).app M).naturality (toSSetPair.map f)
   rwa [toSSetPair_map_right] at h
+
+/-- The relative chain map of a map of pairs `f` sends the class of a simplex `σ` of the ambient
+space of `P` to the class of the simplex `f ∘ σ`. -/
+-- No `reassoc`: the domain of `singularChainComplexπ` is the ambient chain complex only up to
+-- unfolding `toSSetPair`, so the reassociated lemma would come out unassociated.
+lemma ιChainComplex_singularChainComplexπ_f_singularChainComplexMap_f
+    {P Q : TopPair.{w}} (f : P ⟶ Q) (M : C) {n : ℕ} (σ : (TopCat.toSSet.obj P.fst) _⦋n⦌) :
+    (toSSetPair.obj P).right.ιChainComplex σ ≫ (P.singularChainComplexπ M).f n ≫
+        (singularChainComplexMap f M).f n =
+      (toSSetPair.obj Q).right.ιChainComplex ((TopCat.toSSet.map (Hom.fst f)).app _ σ) ≫
+        (Q.singularChainComplexπ M).f n := by
+  have h := (toSSetPair.obj P).right.ιChainComplex (R := M) σ ≫=
+    congrArg (·.f n) (singularChainComplexπ_pair_naturality f M)
+  rw [HomologicalComplex.comp_f] at h
+  -- `erw`: the chain map of `f` lands in the singular chains of `Q.fst`, which are the source of
+  -- the quotient map of `Q` only up to unfolding `toSSetPair`
+  erw [HomologicalComplex.comp_f, SSet.ι_chainComplexMap_f_assoc] at h
+  exact h.symm
 
 /-- The quotient map from ambient to relative singular chains is natural in the map of pairs of
 subsets `(X, B) ⟶ (Y, B')` induced by a continuous map `g : X ⟶ Y` carrying `B` into `B'`. -/
@@ -719,6 +756,13 @@ lemma isIso_homologyMap_map_of_isZero {n : ℕ} (h₁ : IsZero (P.singularHomolo
   have := P.mono_homologyMap_map_of_isZero R h₁
   have := P.epi_homologyMap_map_of_isZero R h₀
   isIso_of_mono_of_epi _
+
+/-- If `Hₙ(A)` and `Hₙ(X, A)` vanish, so does `Hₙ(X)`. -/
+lemma isZero_singularHomology_fst_of_isZero {n : ℕ}
+    (hA : IsZero ((toSSetPair.obj P).left.homology R n))
+    (hXA : IsZero (P.singularHomology R n)) :
+    IsZero ((toSSetPair.obj P).right.homology R n) :=
+  (P.singularHomology_exact_space R n).isZero_X₂ (hA.eq_of_src _ _) (hXA.eq_of_tgt _ _)
 
 /-- If the inclusion of the subspace induces an epimorphism `Hₙ(A) ⟶ Hₙ(X)` and a monomorphism
 `Hₘ(A) ⟶ Hₘ(X)`, where `m + 1 = n`, then `Hₙ(X, A)` vanishes. -/

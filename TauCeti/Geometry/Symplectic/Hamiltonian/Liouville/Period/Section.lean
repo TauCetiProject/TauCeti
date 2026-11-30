@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.CoordinateCover
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The section map of a regular Lagrangian torus fibration
@@ -37,8 +38,9 @@ which the canonical form appears with a plus sign. In particular, if `s` is a La
 (`IsLagrangianTorusFibration.mpullback_sectionMap_eq_symplecticForm`). Together with the
 description of its fibres, this says that `Φ_s` induces a bijective symplectic local
 diffeomorphism from `T*B / Λ` onto `M`, which is how Duistermaat identifies a regular Lagrangian
-torus fibration with a Lagrangian section with its period torus bundle. The quotient `T*B / Λ` of
-an arbitrary period lattice is not constructed here.
+torus fibration with a Lagrangian section with its period torus bundle
+(`IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient`).
 
 ## Implementation notes
 

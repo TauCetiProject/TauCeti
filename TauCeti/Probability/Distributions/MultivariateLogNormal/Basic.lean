@@ -50,6 +50,13 @@ instance isProbabilityMeasure_multivariateLogNormalMeasure (m : EuclideanSpace �
   rw [multivariateLogNormalMeasure_def]
   infer_instance
 
+/-- On an empty coordinate type, the multivariate log-normal law is the point mass at the unique
+vector. -/
+@[simp high]
+theorem multivariateLogNormalMeasure_of_isEmpty [IsEmpty ι] (m : EuclideanSpace ℝ ι)
+    (S : Matrix ι ι ℝ) : multivariateLogNormalMeasure m S = Measure.dirac 0 :=
+  Measure.eq_dirac_of_subsingleton _ _
+
 /-- Invalid covariance parameters give a Dirac law. -/
 theorem multivariateLogNormalMeasure_of_not_posSemidef (m : EuclideanSpace ℝ ι)
     {S : Matrix ι ι ℝ} (hS : ¬ S.PosSemidef) :
@@ -91,6 +98,13 @@ theorem map_eval_multivariateLogNormalMeasure (m : EuclideanSpace ℝ ι)
     Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop)]
   rfl
+
+/-- A coordinate of a random vector with a multivariate log-normal law has the corresponding
+scalar log-normal law. -/
+theorem _root_.ProbabilityTheory.HasLaw.eval_multivariateLogNormalMeasure {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (multivariateLogNormalMeasure m S) P) (hS : S.PosSemidef) (i : ι) :
+    HasLaw (fun ω ↦ X ω i) (logNormalMeasure (m i) (S i i).toNNReal) P :=
+  HasLaw.comp ⟨by fun_prop, map_eval_multivariateLogNormalMeasure m hS i⟩ hX
 
 /-- Joint Giry measurability in the log-mean and all raw covariance coordinates. -/
 @[fun_prop]

@@ -41,8 +41,13 @@ records the source, target, forward map and inverse map of Mathlib's composition
 
 ## Main results
 
+* `PartialDiffeomorph.contDiffOn_comp_of_contMDiffOn`: the coordinate map `Φ ∘ u` of a `Cᵏ` map
+  `u` from a normed space into the source of a `Cⁿ` partial diffeomorphism `Φ` into a normed
+  space is `Cᵏ`, for `k ≤ n`.
 * `PartialDiffeomorph.toPartialEquiv_injective` and `PartialDiffeomorph.ext`: extensionality for
   `PartialDiffeomorph` through its underlying `PartialEquiv`.
+* `PartialDiffeomorph.coe_toPartialEquiv_symm`: the inverse of the underlying `PartialEquiv` is
+  the inverse of the partial diffeomorphism.
 * `PartialDiffeomorph.exists_transition`: charts with a common coordinate induce a local change
   of parameters carrying the specified points to one another.
 * `ContinuousLinearEquiv.hasMFDerivAt_toPartialDiffeomorphProd`: for `A : E ≃L[𝕜] F × G`, the
@@ -82,6 +87,13 @@ protected theorem ext {Φ Ψ : PartialDiffeomorph I J M N n} (h : ∀ x, Φ x = 
     (hinv : ∀ y, Φ.symm y = Ψ.symm y) (hs : Φ.source = Ψ.source) : Φ = Ψ :=
   toPartialEquiv_injective (PartialEquiv.ext h hinv hs)
 
+/-- The inverse of the partial equivalence underlying a partial diffeomorphism is, as a function,
+the inverse of the partial diffeomorphism. Not `@[simp]`: with `symm_toPartialEquiv` it would
+change the simp-normal form of existing `toPartialEquiv.symm` lemmas. -/
+theorem coe_toPartialEquiv_symm (Φ : PartialDiffeomorph I J M N n) :
+    ⇑Φ.toPartialEquiv.symm = ⇑Φ.symm :=
+  (rfl)
+
 /-- A `C^n` partial diffeomorphism as a `C^m` one, for `m ≤ n`. -/
 def ofLE (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) : PartialDiffeomorph I J M N m where
   toPartialEquiv := Φ.toPartialEquiv
@@ -95,6 +107,21 @@ def ofLE (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) : PartialDiffeomorp
 theorem ofLE_toPartialEquiv (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) :
     (Φ.ofLE hmn).toPartialEquiv = Φ.toPartialEquiv :=
   (rfl)
+
+section ContDiffOn
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The coordinate map in a chart is `Cᵏ`.** The coordinate map `Φ ∘ u` of a `Cᵏ` map `u` on a
+set `U` of a normed space, with values in the source of a `Cⁿ` partial diffeomorphism `Φ` into a
+normed space, is `Cᵏ` on `U` when `k ≤ n`. -/
+theorem contDiffOn_comp_of_contMDiffOn {k : WithTop ℕ∞} (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n)
+    (hk : k ≤ n) {u : G → M} {U : Set G} (hu : ContMDiffOn 𝓘(𝕜, G) I k u U)
+    (huΦ : ∀ z ∈ U, u z ∈ Φ.source) :
+    ContDiffOn 𝕜 k (Φ ∘ u) U :=
+  contMDiffOn_iff_contDiffOn.1 <| (Φ.contMDiffOn.of_le hk).comp hu huΦ
+
+end ContDiffOn
 
 section Trans
 

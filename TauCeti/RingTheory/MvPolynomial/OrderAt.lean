@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -42,6 +43,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 ## Main definitions
 
 * `MvPolynomial.taylor`: the Taylor shift `p ↦ p(X + a)`.
+* `MvPolynomial.taylorEquiv`: over a commutative ring, the Taylor shift as an algebra
+  automorphism, with inverse the Taylor shift at `-a`.
 * `MvPolynomial.orderAt`: the order of vanishing of `p` at `a`.
 
 ## Main results
@@ -321,6 +324,22 @@ variable [CommRing R]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
 
+/-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
+at `-a`. -/
+noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
+    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+
+/-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
+@[simp]
+theorem coe_taylorEquiv (a : σ → R) : ⇑(taylorEquiv a) = taylor a :=
+  (rfl)
+
+/-- The inverse of `taylorEquiv a` is the Taylor shift at `-a`. -/
+@[simp]
+theorem taylorEquiv_symm (a : σ → R) : (taylorEquiv a).symm = taylorEquiv (-a) :=
+  AlgEquiv.ext fun _ ↦ rfl
+
 /-- The Taylor shift preserves the total degree. -/
 @[simp]
 theorem totalDegree_taylor (a : σ → R) (p : MvPolynomial σ R) :
@@ -354,13 +373,6 @@ end TaylorRing
 section Substitution
 
 variable [CommSemiring R]
-
-/-- The constant coefficient of a polynomial viewed as a power series is its constant
-coefficient as a polynomial. -/
-@[simp]
-theorem constantCoeff_coe (p : MvPolynomial σ R) :
-    MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p :=
-  (rfl)
 
 /-- Substituting polynomials without constant terms into a polynomial does not decrease its
 order. -/

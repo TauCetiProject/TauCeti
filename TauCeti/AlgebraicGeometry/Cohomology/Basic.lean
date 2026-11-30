@@ -10,6 +10,9 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Topology.Sheaves.Abelian
+public import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.AlgebraicGeometry.Modules.Sections
+import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
 # Cohomology of sheaves of modules on a scheme
@@ -29,7 +32,11 @@ For a scheme `X` and `M : X.Modules`, the main declarations are:
   `Scheme.Modules.cohomologyOnMap` its functoriality in the coefficient sheaf, bundled as the
   functor `Scheme.Modules.cohomologyOnFunctor X n U`,
   `Scheme.Modules.cohomologyOnZeroEquiv` the identification of `H⁰(U, M)` with `Γ(M, U)`, and
-  `Scheme.Modules.cohomologyOnTopIso` the identification of `Hⁿ(⊤, M)` with `Hⁿ(X, M)`.
+  `Scheme.Modules.cohomologyOnTopIso` the identification of `Hⁿ(⊤, M)` with `Hⁿ(X, M)`;
+* `Scheme.Modules.subsingleton_cohomology_of_isEmpty`, the vanishing of all cohomology on the
+  empty scheme;
+* `Scheme.Modules.subsingleton_cohomology_congr`, invariance of cohomology vanishing under
+  isomorphisms of `𝒪_X`-modules.
 
 The construction is stated for every sheaf of modules, which is the natural generality of sheaf
 cohomology. In particular it applies to finitely presented sheaves through their underlying
@@ -100,6 +107,49 @@ lemma cohomologyZeroEquiv_naturality {M N : X.Modules} (f : M ⟶ N) (x : Cohomo
   (CategoryTheory.Sheaf.H.equiv₀_naturality isTerminalTop
     ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).map f) x).symm
 
+/-- On an empty scheme every sheaf of modules has trivial cohomology in every degree, as it is the
+zero sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_isEmpty [IsEmpty X]
+    (M : X.Modules) (i : ℕ) :
+    Subsingleton (Cohomology M i) := by
+  have hM : IsZero M := by
+    rw [IsZero.iff_id_eq_zero]
+    refine AlgebraicGeometry.Scheme.Modules.hom_ext _ _ fun U ↦ ?_
+    have : IsEmpty U := ⟨fun x ↦ isEmptyElim x.val⟩
+    ext s
+    exact AlgebraicGeometry.Scheme.Modules.section_ext_of_isEmpty _ _
+  exact (AddCommGrpCat.isZero_iff_subsingleton).mp ((cohomologyFunctor X i).map_isZero hM)
+
+/-- An isomorphism of `𝒪_X`-modules induces an additive equivalence on cohomology. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) :
+    Cohomology M q ≃+ Cohomology N q :=
+  ((cohomologyFunctor X q).mapIso e).addCommGroupIsoToAddEquiv
+
+/-- Applying `cohomologyAddEquivOfIso` is the map on cohomology induced by `e.hom`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso_apply
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) (x : Cohomology M q) :
+    _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q x =
+      (cohomologyFunctor X q).map e.hom x :=
+  (rfl)
+
+/-- Applying the inverse of `cohomologyAddEquivOfIso` is the map on cohomology induced by
+`e.inv`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso_symm_apply
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) (x : Cohomology N q) :
+    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q).symm x =
+      (cohomologyFunctor X q).map e.inv x :=
+  (rfl)
+
+/-- Isomorphic sheaves of modules have trivial cohomology in the same degrees. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_congr
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) :
+    Subsingleton (Cohomology M q) ↔ Subsingleton (Cohomology N q) :=
+  Equiv.subsingleton_congr
+    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q).toEquiv
+
 section Opens
 
 variable (M : X.Modules)
@@ -118,7 +168,6 @@ abbrev cohomologyOnRes (n : ℕ) {U V : Opens X} (h : U ≤ V) :
   (CategoryTheory.Sheaf.cohomologyPresheaf.{u}
     ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).obj M) n).map (homOfLE h).op
 
-@[simp]
 lemma cohomologyOnRes_refl (n : ℕ) (U : Opens X) :
     cohomologyOnRes M n (le_refl U) = 𝟙 _ := by
   dsimp only [cohomologyOnRes]
@@ -189,6 +238,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyOnMap_cohomologyOnRes {N
       cohomologyOnRes N n h (Scheme.Modules.cohomologyOnMap f n V x) :=
   ConcreteCategory.congr_hom (((CategoryTheory.Sheaf.cohomologyPresheafFunctor _ n).map
     ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).map f)).naturality (homOfLE h).op) x
+
+variable {M} in
+/-- The maps on cohomology induced by a morphism of sheaves commute with restriction, as an equality
+of morphisms. -/
+@[reassoc]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyOnRes_comp_cohomologyOnMap
+    {N : X.Modules} (f : M ⟶ N) (n : ℕ) {U V : Opens X} (h : U ≤ V) :
+    cohomologyOnRes M n h ≫ Scheme.Modules.cohomologyOnMap f n U =
+      Scheme.Modules.cohomologyOnMap f n V ≫ cohomologyOnRes N n h :=
+  ((CategoryTheory.Sheaf.cohomologyPresheafFunctor _ n).map
+    ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).map f)).naturality (homOfLE h).op
 
 variable (X) in
 /-- The cohomology `Hⁿ(U, -)` of an open subset `U`, as a functor from sheaves of modules to

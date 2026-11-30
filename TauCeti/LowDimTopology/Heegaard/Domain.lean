@@ -417,6 +417,20 @@ theorem betaArcBoundary_eq_zero_iff (c : Point → ℤ) :
     H.betaArcBoundary c = 0 ↔ ∃ b : Fin n → ℤ, ∀ p, c p = b (H.beta p) := by
   simpa [funext_iff] using H.betaNext.forall_comp_symm_sub_eq_zero_iff H.betaNext_isCycleOn c
 
+/-- Summation by parts along the oriented `α`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `α`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_alphaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.alphaArcBoundary c q * c q = -∑ q, H.alphaArcBoundary c q ^ 2 :=
+  H.alphaNext.two_mul_sum_comp_symm_sub_mul_self c
+
+/-- Summation by parts along the oriented `β`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `β`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_betaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.betaArcBoundary c q * c q = -∑ q, H.betaArcBoundary c q ^ 2 :=
+  H.betaNext.two_mul_sum_comp_symm_sub_mul_self c
+
 end Boundary
 
 section Domain
@@ -445,6 +459,13 @@ theorem isDomainBetween_withBasepoints {B : Type*} (b : B → Region) {x y : H.G
 /-- The zero domain connects every generator to itself. -/
 theorem isDomainBetween_zero (x : H.Generator) : H.IsDomainBetween x x 0 := by
   simp
+
+/-- The zero domain connects a generator only to itself. -/
+theorem isDomainBetween_zero_iff {x y : H.Generator} : H.IsDomainBetween x y 0 ↔ x = y := by
+  refine ⟨fun h => H.generatorChain_injective ?_, fun h => h ▸ isDomainBetween_zero x⟩
+  have := h.1
+  rw [map_zero, map_zero] at this
+  exact (sub_eq_zero.mp this.symm).symm
 
 /-- The whole surface connects every generator to itself. -/
 theorem isDomainBetween_one (x : H.Generator) : H.IsDomainBetween x x 1 := by
@@ -510,6 +531,15 @@ theorem mem_periodicDomains_iff {P : Region → ℤ} :
       H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧ H.betaArcBoundary (H.betaBoundary P) = 0 :=
   Iff.rfl
 
+/-- A domain is periodic for the diagram pointed at the region `z` exactly when it vanishes at
+`z` and its `α`- and `β`-parts are cycles. -/
+theorem mem_periodicDomains_withBasepoints_iff {z : Region} {P : Region → ℤ} :
+    P ∈ (H.withBasepoints fun _ : Unit => z).periodicDomains ↔
+      P z = 0 ∧ H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧
+        H.betaArcBoundary (H.betaBoundary P) = 0 :=
+  -- `withBasepoints` changes only `basepoint`, so the boundary maps agree definitionally.
+  ⟨fun h => ⟨h.1 (), h.2⟩, fun h => ⟨fun _ => h.1, h.2⟩⟩
+
 /-- A domain is periodic exactly when it has multiplicity zero at every basepoint and its
 boundary is `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` for some integers `aᵢ`, `bⱼ`. -/
 theorem mem_periodicDomains_iff_exists_curves {P : Region → ℤ} :
@@ -523,6 +553,16 @@ periodic. -/
 theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
+
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
 
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting

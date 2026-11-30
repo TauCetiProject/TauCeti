@@ -17,7 +17,8 @@ transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
 Every power of a kernel preserves each of its invariant measures.
 
-The powers of a deterministic kernel are the deterministic kernels of the iterates. Restricting
+The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
+that one step keeps fixed is kept fixed by every power. Restricting
 the Chapman–Kolmogorov integral to one intermediate state bounds `(κ ^ (m + n)) x s` below by
 `(κ ^ m) x {y} * (κ ^ n) y s`; this is how positivity of multi-step transition masses propagates
 along paths of states.
@@ -63,6 +64,33 @@ variable {α : Type*} [MeasurableSpace α]
 /-- The unit of the monoid of kernels `Kernel α α` is the identity kernel. -/
 theorem one_def : (1 : Kernel α α) = Kernel.id := (rfl)
 
+/-- The unit kernel returns the Dirac measure at the starting state. -/
+@[simp] theorem one_apply (x : α) : (1 : Kernel α α) x = Measure.dirac x := by
+  rw [one_def, id_apply]
+
+/-- Multiplication in the monoid of kernels `Kernel α α` is composition. -/
+theorem mul_def (κ η : Kernel α α) : κ * η = κ ∘ₖ η := (rfl)
+
+variable (α) in
+/-- Markov kernels form a submonoid of the monoid `Kernel α α`, whose multiplication is
+composition. -/
+def markovSubmonoid : Submonoid (Kernel α α) where
+  carrier := {κ | IsMarkovKernel κ}
+  mul_mem' {κ η} (_ : IsMarkovKernel κ) (_ : IsMarkovKernel η) := by
+    rw [Set.mem_ofPred_eq, mul_def]
+    infer_instance
+  one_mem' := by
+    rw [Set.mem_ofPred_eq, one_def]
+    infer_instance
+
+/-- Membership in `markovSubmonoid` is being a Markov kernel. -/
+@[simp]
+theorem mem_markovSubmonoid {κ : Kernel α α} : κ ∈ markovSubmonoid α ↔ IsMarkovKernel κ :=
+  Iff.rfl
+
+/-- An element of `markovSubmonoid` is a Markov kernel. -/
+instance (κ : markovSubmonoid α) : IsMarkovKernel (κ : Kernel α α) := κ.property
+
 /-- Every power of a kernel preserves each of its invariant measures. -/
 @[simp]
 theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invariant ν)
@@ -103,6 +131,20 @@ theorem deterministic_pow {f : α → α} (hf : Measurable f) (n : ℕ) :
   | succ n ih =>
     rw [pow_add, pow_one, ih, deterministic_comp_deterministic]
     simp_rw [Function.iterate_succ]
+
+/-- An absorbing state stays put: if one step of `κ` keeps `a` fixed, so does every power. -/
+theorem pow_apply_eq_dirac_of_apply_eq_dirac {κ : Kernel α α} {a : α}
+    (ha : κ a = Measure.dirac a) (n : ℕ) : (κ ^ n) a = Measure.dirac a := by
+  induction n with
+  | zero => rw [pow_zero, one_apply]
+  | succ n ih => rw [pow_succ, mul_def, comp_apply, ha, Measure.dirac_bind (κ ^ n).measurable, ih]
+
+/-- The constant kernel sending every state to `Measure.dirac b` is the deterministic kernel of
+the constant map `fun _ => b`. -/
+theorem const_dirac_eq_deterministic {β : Type*} [MeasurableSpace β] (b : β) :
+    const α (Measure.dirac b) = deterministic (fun _ : α => b) measurable_const := by
+  ext1 _
+  simp [deterministic_apply]
 
 /-- **Chapman–Kolmogorov lower bound.** The `m + n`-step mass of a set `s` is at least the mass of
 the paths that sit at the intermediate state `y` at time `m`. -/

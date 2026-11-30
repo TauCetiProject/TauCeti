@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Chart
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Local collars of a manifold with boundary
@@ -52,6 +58,13 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
+* `TauCeti.EuclideanHalfSpace.contMDiffOn_normalRay`: the normal ray is smooth on `[0, ∞)`.
+* `TauCeti.EuclideanHalfSpace.isLocalDiffeomorphAt_normalRay`: the normal ray is a local
+  diffeomorphism at every positive parameter.
+* `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
+  `TauCeti.EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm`: `interiorEmbedding` is smooth,
+  and so is its inverse on the open half-space, so charts of a boundaryless manifold followed by it
+  are smooth charts of interior points.
 * `TauCeti.exists_isProductCollarChart_of_mem_boundary`: **every boundary point has a product
   collar chart.** This is the shrinking step.
 * `TauCeti.IsProductCollarChart.image_source_inter_boundary`: a product collar chart carries the
@@ -107,6 +120,10 @@ def normalRay (r : ℝ) : EuclideanHalfSpace 1 := ⟨toLp 2 fun _ ↦ max r 0, l
 @[simp]
 theorem normalRay_coe_apply (r : ℝ) : (normalRay r).val 0 = max r 0 := (rfl)
 
+/-- The normal coordinate of a nonnegative point on the normal ray is its parameter. -/
+theorem normalRay_coe_apply_of_nonneg {r : ℝ} (hr : 0 ≤ r) : (normalRay r).val 0 = r :=
+  (normalRay_coe_apply r).trans (max_eq_left hr)
+
 /-- The origin of the one-dimensional half-space model has vanishing normal coordinate. -/
 @[simp]
 theorem val_zero_apply : (0 : EuclideanHalfSpace 1).val 0 = 0 := (rfl)
@@ -140,6 +157,20 @@ theorem normalRay_eq_symm (r : ℝ) :
 theorem continuous_normalRay : Continuous normalRay := by
   refine Continuous.subtype_mk ?_ _
   fun_prop
+
+/-- The normal ray along a nonnegative `C^k` function is `C^k` into the one-dimensional
+half-space model. -/
+theorem _root_.ContMDiff.normalRay {E' H' M : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I : ModelWithCorners ℝ E' H'} [TopologicalSpace M]
+    [ChartedSpace H' M] {k : WithTop ℕ∞} {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, 0 ≤ f x) : ContMDiff I (𝓡∂ 1) k fun x ↦ normalRay (f x) := by
+  have hcoord : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) k
+      fun x ↦ (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (f x) :=
+    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.contDiff.contMDiff.comp hf
+  have hrange (x : M) : (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (f x) ∈ range (𝓡∂ 1) := by
+    rw [range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq]
+    simpa using hf0 x
+  exact ((𝓡∂ 1).contMDiffOn_symm.comp_contMDiff hcoord hrange).congr fun x ↦ normalRay_eq_symm _
 
 /-- A point of the one-dimensional half-space model vanishes exactly when its normal coordinate
 does. -/
@@ -206,13 +237,10 @@ def homeomorphNormalIio (ε : ℝ) : ↥(normalIio ε) ≃ₜ ↥(Set.Ico (0 : �
   toEquiv :=
     { toFun := fun t ↦ ⟨t.val.val 0, t.val.property, mem_normalIio.1 t.property⟩
       invFun := fun r ↦ ⟨normalRay r.val, by
-        rw [mem_normalIio, normalRay_coe_apply, max_eq_left r.property.1]
+        rw [mem_normalIio, normalRay_coe_apply_of_nonneg r.property.1]
         exact r.property.2⟩
       left_inv := fun t ↦ Subtype.ext (normalRay_normalCoord t.val)
-      right_inv := fun r ↦ Subtype.ext (by
-        have hr : (normalRay r.val).val 0 = r.val := by
-          rw [normalRay_coe_apply, max_eq_left r.property.1]
-        exact hr) }
+      right_inv := fun r ↦ Subtype.ext (normalRay_coe_apply_of_nonneg r.property.1) }
   continuous_toFun := by fun_prop
   continuous_invFun := (continuous_normalRay.comp continuous_subtypeVal).subtype_mk _
 
@@ -335,6 +363,70 @@ theorem range_interiorEmbedding (n : ℕ) :
     refine congrArg _ (Prod.ext rfl ?_)
     rw [expRay, Real.exp_log hy, ← collarDiffeomorph_symm_apply_snd_apply_zero (k := ⊤),
       normalRay_normalCoord]
+
+/-- The normal ray is `C^k` on the nonnegative reals, where it is the inverse of the model with
+corners of the half-line. -/
+theorem contMDiffOn_normalRay {k : WithTop ℕ∞} :
+    ContMDiffOn 𝓘(ℝ) (𝓡∂ 1) k normalRay (Ici 0) := by
+  refine ((𝓡∂ 1).contMDiffOn_symm.comp
+    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.contDiff.contMDiff.contMDiffOn
+    fun r hr ↦ ?_).congr fun r _ ↦ normalRay_eq_symm r
+  rw [mem_preimage, range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq]
+  simpa using hr
+
+/-- At a positive parameter `r`, the normal ray is a local diffeomorphism from `ℝ` to the
+half-line: near `r` it is the identification of `ℝ` with `EuclideanSpace ℝ (Fin 1)`, read in the
+half-line. -/
+theorem isLocalDiffeomorphAt_normalRay {k : WithTop ℕ∞} {r : ℝ} (hr : 0 < r) :
+    IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k normalRay r := by
+  let L : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1) := (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm
+  have hL {u : ℝ} (hu : 0 < u) : (normalRay u).val = L u := by
+    ext i
+    rw [Subsingleton.elim i 0]
+    simp [L, max_eq_left hu.le]
+  refine isLocalDiffeomorphAt_of_writtenInExtChartAt BoundarylessManifold.isInteriorPoint ?_
+    continuous_normalRay.continuousAt ?_
+  · rw [ModelWithCorners.IsInteriorPoint, interior_range_modelWithCornersEuclideanHalfSpace]
+    simpa using hr
+  · refine (isLocalDiffeomorphAt_of_eqOn (Φ := L.toPartialDiffeomorph) (by simp)
+      fun _ _ ↦ by rw [L.coe_toPartialDiffeomorph]).congr_of_eventuallyEq ?_
+    filter_upwards [Ioi_mem_nhds hr] with u hu
+    simpa [writtenInExtChartAt] using hL hu
+
+/-- `interiorEmbedding` is `C^k`, from `ℝⁿ⁺¹` to the half-space with its model with corners. -/
+theorem contMDiff_interiorEmbedding (n : ℕ) {k : WithTop ℕ∞} :
+    ContMDiff (𝓡 (n + 1)) (𝓡∂ (n + 1)) k (interiorEmbedding n) := by
+  have hval : ContDiff ℝ k fun v ↦ (interiorEmbedding n v).val := by
+    refine contDiff_piLp' 2 fun i ↦ Fin.cases ?_ (fun j ↦ ?_) i
+    · simp only [interiorEmbedding_coe_apply_zero]
+      exact Real.contDiff_exp.comp (contDiff_piLp_apply 2)
+    · simp only [interiorEmbedding_coe_apply_succ]
+      exact contDiff_piLp_apply 2
+  exact ((𝓡∂ (n + 1)).contMDiffOn_symm.comp_contMDiff hval.contMDiff
+    fun v ↦ ⟨interiorEmbedding n v, rfl⟩).congr fun v ↦ ((𝓡∂ (n + 1)).left_inv _).symm
+
+/-- The inverse of `interiorEmbedding` is `C^k` on the open half-space, its image. -/
+theorem contMDiffOn_interiorEmbedding_symm (n : ℕ) {k : WithTop ℕ∞} :
+    ContMDiffOn (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      ((isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph (interiorEmbedding n)).symm
+      {y | 0 < y.val 0} := by
+  let g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)) :=
+    fun v ↦ WithLp.toLp 2 (Fin.cons (Real.log (v 0)) fun j : Fin n ↦ v j.succ)
+  have hg : ContDiffOn ℝ k g {v | 0 < v 0} := by
+    refine contDiffOn_piLp' 2 fun i ↦ Fin.cases ?_ (fun j ↦ ?_) i
+    · simp only [g, Fin.cons_zero]
+      exact Real.contDiffOn_log.comp (contDiffOn_piLp_apply 2) fun v (hv : 0 < v 0) ↦ hv.ne'
+    · simp only [g, Fin.cons_succ]
+      exact contDiffOn_piLp_apply 2
+  have hie (y : EuclideanHalfSpace (n + 1)) (hy : 0 < y.val 0) :
+      interiorEmbedding n (g y.val) = y := by
+    refine EuclideanHalfSpace.ext _ _ (PiLp.ext fun i ↦ Fin.cases ?_ (fun j ↦ ?_) i)
+    · simp [g, Real.exp_log hy]
+    · simp [g]
+  refine ((hg.contMDiffOn.comp (𝓡∂ (n + 1)).contMDiff.contMDiffOn fun y hy ↦ hy).congr
+    fun y hy ↦ ?_)
+  conv_lhs => rw [← hie y hy]
+  exact (isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph_left_inv
 
 end EuclideanHalfSpace
 
