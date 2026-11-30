@@ -84,6 +84,9 @@ embedded by `ι` to `K`, given that `q_K` is invertible in `E`: the coinduced re
 the Weil transfer, with monodromy `(N F)(w) = q_K ^ deg w • N' (F w)`. -/
 def ind (hq : (Nat.card 𝓀[K] : E) ≠ 0) (D' : LocalWeilDeligneParameter L E V') :
     LocalWeilDeligneParameter K E (Representation.coindV (weilTransfer K L ι) D'.r) :=
+  -- The body has carrier `coindV … (D'.castQ _).r`; it matches the stated carrier
+  -- `coindV … D'.r` because the exposed `castQ` unfolds so that `(D'.castQ h).r` is `D'.r` by
+  -- definition. `ind_r` below and the target type of `restrictIndHomEquiv` rely on this too.
   WeilDeligneParameter.ind (weilTransfer K L ι) (inertiaDegree K L)
     (toAdd_weilDegree_weilTransfer ι) hq (isOpenMap_weilTransfer K L ι)
     (D'.castQ (natCard_residueField K L))
@@ -91,6 +94,7 @@ def ind (hq : (Nat.card 𝓀[K] : E) ≠ 0) (D' : LocalWeilDeligneParameter L E 
 @[simp]
 theorem ind_r (hq : (Nat.card 𝓀[K] : E) ≠ 0) (D' : LocalWeilDeligneParameter L E V') :
     (ind ι hq D').r = Representation.coind (weilTransfer K L ι) D'.r :=
+  -- `WeilDeligneParameter.ind_r` is stated for `(D'.castQ _).r`, which is `D'.r` by definition.
   WeilDeligneParameter.ind_r _
 
 @[simp]

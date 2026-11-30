@@ -249,6 +249,10 @@ variable {q' : ℕ}
 
 /-- The **transport of a raw Weil–Deligne parameter** along an equality `q = q'` of Frobenius
 scalings: the same action and monodromy, as a parameter for `q'`. -/
+-- `@[expose]` is needed: the type of `LocalWeilDeligneParameter.ind` (in
+-- `WeilDeligne/Local/Extension.lean`) and its lemma `ind_r` rely on `(D.castQ h).r` unfolding
+-- definitionally to `D.r` in importing modules, which the lemma `castQ_r` cannot provide inside
+-- a type.
 @[expose]
 def castQ (h : q = q') (D : WeilDeligneParameter E W V deg q) :
     WeilDeligneParameter E W V deg q' where
