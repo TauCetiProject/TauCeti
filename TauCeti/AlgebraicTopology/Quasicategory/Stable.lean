@@ -32,7 +32,9 @@ squares, respectively (`SSet.PreservesFiniteLimits.isPullbackSquare_comp` and
 `SSet.PreservesFiniteColimits.isPushoutSquare_comp`). For maps between stable quasicategories,
 the two square-preservation properties agree
 (`SSet.preservesPullbackSquares_iff_preservesPushoutSquares`). This is a prerequisite for
-finite exactness: preserving squares alone does not assert preservation of a zero vertex.
+finite exactness, not the finite-exactness equivalence itself. The converses from preserving
+pullbacks and a terminal vertex, or pushouts and an initial vertex, to preserving all finite
+limits or colimits, respectively, are not proved here.
 
 A quasicategory is *stable* (`SSet.IsStable`) if it is pointed (`SSet.HasZeroVertex`), has
 limits and colimits of all diagrams indexed by finite simplicial sets, and a square in it is a

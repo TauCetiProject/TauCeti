@@ -26,7 +26,10 @@ quasicategories and continuous and cocontinuous functors are defined.
 A simplicial map preserves finite limits or finite colimits (`SSet.PreservesFiniteLimits` or
 `SSet.PreservesFiniteColimits`) if the corresponding slice or coslice maps preserve limit cones or
 colimit cocones over `SSet.Finite` indexing shapes. Isomorphisms and composites of preserving maps
-preserve these cones and cocones.
+preserve these cones and cocones. In particular, finite limit and colimit preservation send
+terminal and initial vertices to terminal and initial vertices, respectively
+(`SSet.PreservesFiniteLimits.isTerminalVertex_map`,
+`SSet.PreservesFiniteColimits.isInitialVertex_map`).
 
 Slices and coslices are only formed for a diagram and a simplicial set in one universe. A diagram
 indexed by a simplicial set `K` of the universe `w` is therefore a map from the universe lift
@@ -260,6 +263,36 @@ instance hasLimitsOfSize_stdSimplex_zero : (Δ[0] : SSet.{max w u}).HasLimitsOfS
 instance hasColimitsOfSize_stdSimplex_zero : (Δ[0] : SSet.{max w u}).HasColimitsOfSize.{w} :=
   hasColimitsOfSize_of_isTerminal stdSimplex.isTerminalObj₀
 
+/-- If `F` preserves limit cones over a diagram with empty shape, then it sends
+terminal vertices to terminal vertices. -/
+lemma isTerminalVertex_map_of_isLimit_map {C D K : SSet.{w'}} (F : C ⟶ D)
+    (p : K ⟶ C) (hK : ¬ K.Nonempty)
+    (hmap : ∀ ⦃c : (slice p) _⦋0⦌⦄, slice.IsLimit p c →
+      slice.IsLimit (p ≫ F) ((slice.map (𝟙 _) F (Category.id_comp _)).app _ c))
+    {x : C _⦋0⦌} (hx : C.IsTerminalVertex x) : D.IsTerminalVertex (F.app _ x) := by
+  have := slice.isIso_π p hK
+  obtain ⟨c, rfl⟩ : ∃ c, (slice.π p).app _ c = x := ⟨(inv (slice.π p)).app _ x, by simp⟩
+  have hc := hmap ((slice.isLimit_iff_isTerminalVertex_π p hK c).2 hx)
+  rw [slice.isLimit_iff_isTerminalVertex_π _ hK] at hc
+  have hπ := congr_arg (fun f ↦ f.app _ c) (slice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
+  rwa [← hπ]
+
+/-- If `F` preserves colimit cocones under a diagram with empty shape, then it sends
+initial vertices to initial vertices. -/
+lemma isInitialVertex_map_of_isColimit_map {C D K : SSet.{w'}} (F : C ⟶ D)
+    (p : K ⟶ C) (hK : ¬ K.Nonempty)
+    (hmap : ∀ ⦃c : (coslice p) _⦋0⦌⦄, coslice.IsColimit p c →
+      coslice.IsColimit (p ≫ F) ((coslice.map (𝟙 _) F (Category.id_comp _)).app _ c))
+    {x : C _⦋0⦌} (hx : C.IsInitialVertex x) : D.IsInitialVertex (F.app _ x) := by
+  have := coslice.isIso_π p hK
+  obtain ⟨c, rfl⟩ : ∃ c, (coslice.π p).app _ c = x := ⟨(inv (coslice.π p)).app _ x, by simp⟩
+  have hc := hmap ((coslice.isColimit_iff_isInitialVertex_π p hK c).2 hx)
+  rw [coslice.isColimit_iff_isInitialVertex_π _ hK] at hc
+  have hπ := congr_arg (fun f ↦ f.app _ c) (coslice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
+  rwa [← hπ]
+
 namespace PreservesLimitsOfSize
 
 /-- Isomorphisms preserve limits of every size. -/
@@ -291,19 +324,10 @@ lemma of_isTerminal (F : C ⟶ D) (hD : IsTerminal D) : PreservesLimitsOfSize.{w
 cone points of the limit cones over the empty diagram. -/
 lemma isTerminalVertex_map (F : C ⟶ D) [PreservesLimitsOfSize.{w} F] {x : C _⦋0⦌}
     (hx : C.IsTerminalVertex x) : D.IsTerminalVertex (F.app _ x) := by
-  -- The empty diagram `p` is indexed by the universe lift of the empty subcomplex of `Δ[0]`.
-  have hK : ¬ (uliftFunctor.{u}.obj ((⊥ : (Δ[0] : SSet.{w}).Subcomplex) : SSet.{w})).Nonempty := by
-    simp
-  let p := (isInitialOfNotNonempty hK).to C
-  -- Over the empty diagram `p`, cones are their cone points, and limit cones are the cones whose
-  -- cone point is terminal.
-  have := slice.isIso_π p hK
-  obtain ⟨c, rfl⟩ : ∃ c, (slice.π p).app _ c = x := ⟨(inv (slice.π p)).app _ x, by simp⟩
-  have hc := isLimit_map (F := F) rfl ((slice.isLimit_iff_isTerminalVertex_π p hK c).2 hx)
-  rw [slice.isLimit_iff_isTerminalVertex_π _ hK] at hc
-  have hπ := congr_arg (fun f ↦ f.app _ c) (slice.map_π (𝟙 _) F (q := 𝟙 _ ≫ p ≫ F) rfl)
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
-  rwa [← hπ]
+  have hK := (nonempty_uliftFunctor_obj_iff.{w, u} _).not.mpr
+    (Subcomplex.not_nonempty_bot (X := (Δ[0] : SSet.{w})))
+  exact isTerminalVertex_map_of_isLimit_map F ((isInitialOfNotNonempty hK).to C) hK
+    (fun {c} hc ↦ isLimit_map (Category.id_comp _) hc) hx
 
 end PreservesLimitsOfSize
 
@@ -337,22 +361,13 @@ lemma of_isTerminal (F : C ⟶ D) (hD : IsTerminal D) : PreservesColimitsOfSize.
   isColimit_map _ _ q _ _ _ := coslice.isColimit_of_isTerminal q hD _
 
 /-- A map preserving colimits of size `w` sends initial vertices to initial vertices: they are the
-cone points of the colimit cocones under the empty diagram. -/
+cocone points of the colimit cocones under the empty diagram. -/
 lemma isInitialVertex_map (F : C ⟶ D) [PreservesColimitsOfSize.{w} F] {x : C _⦋0⦌}
     (hx : C.IsInitialVertex x) : D.IsInitialVertex (F.app _ x) := by
-  -- The empty diagram `p` is indexed by the universe lift of the empty subcomplex of `Δ[0]`.
-  have hK : ¬ (uliftFunctor.{u}.obj ((⊥ : (Δ[0] : SSet.{w}).Subcomplex) : SSet.{w})).Nonempty := by
-    simp
-  let p := (isInitialOfNotNonempty hK).to C
-  -- Under the empty diagram `p`, cocones are their cone points, and colimit cocones are the
-  -- cocones whose cone point is initial.
-  have := coslice.isIso_π p hK
-  obtain ⟨c, rfl⟩ : ∃ c, (coslice.π p).app _ c = x := ⟨(inv (coslice.π p)).app _ x, by simp⟩
-  have hc := isColimit_map (F := F) rfl ((coslice.isColimit_iff_isInitialVertex_π p hK c).2 hx)
-  rw [coslice.isColimit_iff_isInitialVertex_π _ hK] at hc
-  have hπ := congr_arg (fun f ↦ f.app _ c) (coslice.map_π (𝟙 _) F (q := 𝟙 _ ≫ p ≫ F) rfl)
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
-  rwa [← hπ]
+  have hK := (nonempty_uliftFunctor_obj_iff.{w, u} _).not.mpr
+    (Subcomplex.not_nonempty_bot (X := (Δ[0] : SSet.{w})))
+  exact isInitialVertex_map_of_isColimit_map F ((isInitialOfNotNonempty hK).to C) hK
+    (fun {c} hc ↦ isColimit_map (Category.id_comp _) hc) hx
 
 end PreservesColimitsOfSize
 
@@ -583,6 +598,24 @@ instance PreservesFiniteColimits.comp (F : C ⟶ D) (G : D ⟶ E) [PreservesFini
       simp only [coslice.map_comp, Category.id_comp]
     rw [← e, comp_app, ConcreteCategory.comp_apply]
     exact PreservesFiniteColimits.isColimit_map h' (PreservesFiniteColimits.isColimit_map _ hc)
+
+/-- A map `F` preserving finite limits sends terminal vertices to terminal vertices,
+by preservation of the limit over the empty diagram. -/
+lemma PreservesFiniteLimits.isTerminalVertex_map (F : C ⟶ D) [PreservesFiniteLimits F]
+    {x : C _⦋0⦌} (hx : C.IsTerminalVertex x) : D.IsTerminalVertex (F.app _ x) := by
+  have hK := Subcomplex.not_nonempty_bot (X := (Δ[0] : SSet.{u}))
+  exact isTerminalVertex_map_of_isLimit_map F
+    ((isInitialOfNotNonempty hK).to C) hK (fun {c} hc ↦ PreservesFiniteLimits.isLimit_map
+      (Category.id_comp _) hc) hx
+
+/-- A map `F` preserving finite colimits sends initial vertices to initial vertices,
+by preservation of the colimit under the empty diagram. -/
+lemma PreservesFiniteColimits.isInitialVertex_map (F : C ⟶ D) [PreservesFiniteColimits F]
+    {x : C _⦋0⦌} (hx : C.IsInitialVertex x) : D.IsInitialVertex (F.app _ x) := by
+  have hK := Subcomplex.not_nonempty_bot (X := (Δ[0] : SSet.{u}))
+  exact isInitialVertex_map_of_isColimit_map F
+    ((isInitialOfNotNonempty hK).to C) hK (fun {c} hc ↦ PreservesFiniteColimits.isColimit_map
+      (Category.id_comp _) hc) hx
 
 end Finite
 
