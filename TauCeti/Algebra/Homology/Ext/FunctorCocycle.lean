@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.Ext.Total
-import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 
 /-!
 # 1-cocycles of functors and their `Ext¹` extension classes
@@ -18,8 +17,9 @@ preadditive category attaches to each morphism `f : c ⟶ d` a morphism `D.compo
 G.obj d` satisfying `D(f ≫ g) = D(f) ≫ G(g) + F(f) ≫ D(g)`.
 
 When `𝒜` has binary biproducts, `D` twists `c ↦ G.obj c ⊞ F.obj c` into an extension
-`D.extension : ShortComplex (C ⥤ 𝒜)` of `F` by `G`. When `𝒜` is abelian, `D.extension` is short
-exact and defines `D.extClass ∈ Ext¹(F, G)` and `D.totalExtClass ∈ TotalExt F G`.
+`D.extension : ShortComplex (C ⥤ 𝒜)` of `F` by `G`. When `𝒜` also has a zero object, `D.extension`
+is short exact (`shortExact_extension`). When `𝒜` is abelian and `C ⥤ 𝒜` has `Ext`, this defines
+`D.extClass ∈ Ext¹(F, G)` and `D.totalExtClass ∈ TotalExt F G`.
 
 ## Main definitions and results
 
@@ -47,6 +47,7 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocyc
 public section
 
 open CategoryTheory Limits Abelian
+open scoped ZeroObject
 
 universe w w' v₁ u₁ v₂ u₂ v₃ u₃
 
@@ -106,23 +107,43 @@ noncomputable def extension : ShortComplex (C ⥤ 𝒜) where
   g := { app _ := biprod.snd, naturality _ _ _ := by ext <;> simp [Preadditive.add_comp] }
   zero := by ext c; simp
 
+/-- The extension attached to a 1-cocycle is short exact in any preadditive category with a zero
+object and binary biproducts. -/
+theorem shortExact_extension [HasZeroObject 𝒜] : D.extension.ShortExact := by
+  -- At each object `c`, `D.extension` evaluates to the split sequence `G c ⟶ G c ⊞ F c ⟶ F c`.
+  let split (c : C) : (D.extension.map ((evaluation C 𝒜).obj c)).Splitting :=
+    ShortComplex.Splitting.mk (r := biprod.fst) (s := biprod.inr)
+      (by simp [extension]) (by simp [extension]) biprod.total
+  have hi : IsLimit (KernelFork.ofι D.extension.f D.extension.zero) :=
+    evaluationJointlyReflectsLimits _ fun c ↦
+      (isLimitMapConeForkEquiv _ _).symm (split c).fIsKernel
+  have hp : IsColimit (CokernelCofork.ofπ D.extension.g D.extension.zero) :=
+    evaluationJointlyReflectsColimits _ fun c ↦
+      (isColimitMapCoconeCoforkEquiv _ _).symm (split c).gIsCokernel
+  have hf' : hi.lift (KernelFork.ofι D.extension.f D.extension.zero) = 𝟙 G :=
+    Fork.IsLimit.hom_ext hi (by rw [Fork.IsLimit.lift_ι]; exact (Category.id_comp _).symm)
+  have hg' : hp.desc (CokernelCofork.ofπ D.extension.g D.extension.zero) = 𝟙 F :=
+    Cofork.IsColimit.hom_ext hp (by rw [Cofork.IsColimit.π_desc]; exact (Category.comp_id _).symm)
+  let hL : D.extension.LeftHomologyData :=
+    { K := G, H := 0, i := D.extension.f, wi := D.extension.zero, hi := hi, π := 0,
+      wπ := comp_zero,
+      hπ := CokernelCofork.IsColimit.ofEpiOfIsZero _
+        (by rw [hf']; exact IsIso.epi_of_iso (𝟙 G)) (isZero_zero _) }
+  let hR : D.extension.RightHomologyData :=
+    { Q := F, H := 0, p := D.extension.g, wp := D.extension.zero, hp := hp, ι := 0,
+      wι := zero_comp,
+      hι := KernelFork.IsLimit.ofMonoOfIsZero _
+        (by rw [hg']; exact IsIso.mono_of_iso (𝟙 F)) (isZero_zero _) }
+  exact ShortComplex.ShortExact.mk' ⟨⟨hL, hR, Iso.refl 0,
+    by simp only [hL, hR, Iso.refl_hom, comp_zero]; exact D.extension.zero.symm⟩, isZero_zero _⟩
+    (mono_of_isLimit_fork hi) (epi_of_isColimit_cofork hp)
+
 end Extension
 
 section Abelian
 
 variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂} 𝒜] [Abelian 𝒜]
-  {F G : C ⥤ 𝒜} (D : FunctorCocycle F G)
-
-/-- The extension attached to a 1-cocycle in an abelian category is short exact. -/
-theorem shortExact_extension : D.extension.ShortExact := by
-  have (c : C) : Mono (D.extension.f.app c) := by dsimp [extension]; infer_instance
-  have (c : C) : Epi (D.extension.g.app c) := by dsimp [extension]; infer_instance
-  refine ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_evaluation _).mpr fun c ↦ ?_)
-    (NatTrans.mono_of_mono_app _) (NatTrans.epi_of_epi_app _)
-  exact (ShortComplex.Splitting.mk (r := biprod.fst) (s := biprod.inr)
-    (by simp [extension]) (by simp [extension]) biprod.total).shortExact.exact
-
-variable [HasExt.{w} (C ⥤ 𝒜)]
+  {F G : C ⥤ 𝒜} (D : FunctorCocycle F G) [HasExt.{w} (C ⥤ 𝒜)]
 
 /-- The class in `Ext¹(F, G)` of the extension attached to a 1-cocycle `D`. -/
 noncomputable abbrev extClass : Ext.{w} F G 1 := D.shortExact_extension.extClass
