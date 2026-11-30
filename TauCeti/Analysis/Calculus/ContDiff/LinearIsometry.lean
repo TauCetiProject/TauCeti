@@ -43,3 +43,25 @@ theorem LinearIsometry.comp_contDiff_iff (i : E →ₗᵢ[𝕜] F)
       (by rintro _ ⟨y, rfl⟩; exact ⟨f y, rfl⟩) m hm x v
   · intro h
     exact i.contDiff.comp h
+
+/-- A closed linear isometric inclusion reflects finite-order and infinite-order smoothness
+on sets of unique differentiability. -/
+theorem LinearIsometry.comp_contDiffOn_iff (i : E →ₗᵢ[𝕜] F)
+    (hi : IsClosed (range i)) {f : D → E} {s : Set D} (hs : UniqueDiffOn 𝕜 s) {n : ℕ∞} :
+    ContDiffOn 𝕜 n (i ∘ f) s ↔ ContDiffOn 𝕜 n f s := by
+  constructor
+  · intro hf
+    have hq := hf.ftaylorSeriesWithin hs
+    obtain ⟨_, hp⟩ := i.exists_hasFTaylorSeriesUpToOn_of_comp hq fun m hm x hx v ↦
+      hq.apply_mem_of_mapsTo (S := i.toLinearMap.range) hs hi
+        (fun y _ ↦ ⟨f y, rfl⟩) m hm hx v
+    exact hp.contDiffOn
+  · intro hf
+    exact i.contDiff.comp_contDiffOn hf
+
+/-- Smoothness on a set of unique differentiability is reflected by inclusion into an ambient
+normed space for maps with values in a closed submodule. -/
+theorem ContDiffOn.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F))
+    {s : Set D} (hs : UniqueDiffOn 𝕜 s) {f : D → S} {n : ℕ∞}
+    (hf : ContDiffOn 𝕜 n (Subtype.val ∘ f) s) : ContDiffOn 𝕜 n f s :=
+  (S.subtypeₗᵢ.comp_contDiffOn_iff (by simpa using hS) hs).1 hf

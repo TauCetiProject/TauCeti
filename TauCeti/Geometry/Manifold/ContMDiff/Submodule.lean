@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Topology.Algebra.Module.Complement
+public import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 
 /-!
-# Smoothness of maps into a closed complemented subspace
+# Smoothness of maps into closed subspaces
 
 A map from a manifold into a normed space whose values lie in a closed complemented subspace `p`
 is `C^n` as a map into `p` as soon as it is `C^n` into the ambient space: composing with a
@@ -21,11 +23,14 @@ subspace of a normed space over a complete field is closed complemented
 
 * `ContMDiff.codRestrict_submodule`: a `C^n` map with values in a closed complemented subspace is
   `C^n` into that subspace.
+* `ContMDiff.of_subtypeVal_comp`: inclusion into the ambient space reflects finite-order
+  and infinite-order smoothness into any closed submodule.
 -/
 
 public section
 
 open scoped ContDiff Manifold
+open Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -40,3 +45,16 @@ theorem ContMDiff.codRestrict_submodule {p : Submodule 𝕜 F} (hp : p.ClosedCom
     ContMDiff I 𝓘(𝕜, p) n (fun x ↦ (⟨f x, h x⟩ : p)) := by
   obtain ⟨P, hP⟩ := hp
   exact (P.contDiff.contMDiff.comp hf).congr fun x ↦ (hP ⟨f x, h x⟩).symm
+
+/-- A map from a manifold to a closed submodule is smooth to order `n` if its composite with
+the inclusion into the ambient normed space is smooth to order `n`. -/
+theorem ContMDiff.of_subtypeVal_comp {m : ℕ∞} [IsManifold I m M]
+    {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F)) {f : M → S}
+    (hf : ContMDiff I 𝓘(𝕜, F) m (Subtype.val ∘ f)) :
+    ContMDiff I 𝓘(𝕜, S) m f := by
+  refine contMDiff_iff.2 ⟨IsEmbedding.subtypeVal.isInducing.continuous_iff.2 hf.continuous, ?_⟩
+  intro x y
+  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_source, Set.preimage_univ,
+    Set.inter_univ, PartialEquiv.refl_coe, Function.id_comp]
+  exact ContDiffOn.of_subtypeVal_comp hS (uniqueDiffOn_extChartAt_target x)
+    ((hf.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn)
