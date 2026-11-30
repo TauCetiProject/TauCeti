@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.TowerCoordinates
+public import TauCeti.NumberTheory.Padics.QuotientTower
 public import Mathlib.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Group.Profinite.Limit
 

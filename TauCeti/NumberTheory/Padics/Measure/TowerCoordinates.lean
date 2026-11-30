@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Basic
 public import TauCeti.NumberTheory.Padics.PadicIntegers
-public import TauCeti.NumberTheory.Padics.QuotientTower
+public import TauCeti.Topology.Algebra.Group.Profinite.QuotientTower
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Tower
 
 /-!
