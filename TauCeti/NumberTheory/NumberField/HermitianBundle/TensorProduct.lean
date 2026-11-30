@@ -225,6 +225,15 @@ def tensorRId : IsometryEquiv (h.tmul (trivial K)) h where
 theorem tensorRId_apply_tmul (x : E) (a : 𝓞 K) : tensorRId h (x ⊗ₜ a) = a • x :=
   (rfl)
 
+@[simp]
+theorem toLinearEquiv_tensorRId : (tensorRId h).toLinearEquiv = TensorProduct.rid (𝓞 K) E :=
+  (rfl)
+
+@[simp]
+theorem tensorRId_symm_apply (x : E) : (tensorRId h).symm x = x ⊗ₜ 1 := by
+  rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
+    toLinearEquiv_tensorRId, TensorProduct.rid_symm_apply]
+
 end NumberField
 
 end HermitianMetric
