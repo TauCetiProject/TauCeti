@@ -94,10 +94,9 @@ onto the image under `Θ` of the corresponding negative disc bundle of `f`.
 
 In the namespace `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`:
 
-* `normalMap_mem_negativeNormalSpace_iff`: for corresponding fibre metrics, `dσ` carries negative
-  normal spaces onto negative normal spaces.
 * `preimage_normalBundleMap_negativeDiscBundle`, `image_normalBundleMap_negativeDiscBundle` and
-  their sphere-bundle counterparts: the same for negative disc and sphere bundles.
+  their sphere-bundle counterparts: for corresponding fibre metrics, `dσ` carries negative disc and
+  sphere bundles onto negative disc and sphere bundles.
 * `comp_apply_comapNormalBundlePartialDiffeomorph`: a Morse–Bott normal form of `f` pulls back to
   one of `f ∘ σ`.
 * `image_image_comapNormalBundlePartialDiffeomorph_negativeDiscBundle` and
@@ -527,31 +526,6 @@ section Map
 variable {σ : M → M'} (hσi : σ ∘ i = i') (h : i.IsCriticalSubmanifold (f ∘ σ))
   (h' : i'.IsCriticalSubmanifold f)
 
-/-- **Negative normal spaces along a map, for corresponding metrics.** If `σ ∘ i = i'`, with `i` a
-critical submanifold of `f ∘ σ` and `i'` one of `f`, `σ` is `C²` with invertible differential at
-`i s`, and the normal map induced by `dσ` carries the fibre metric `g` at `s` to `g'`, then it
-carries the negative normal space of `i` at `s` relative to `g` onto that of `i'` relative to `g'`:
-a normal vector lies in the first exactly when its image lies in the second. -/
-theorem normalMap_mem_negativeNormalSpace_iff {s : S} (hσ : ContMDiffAt I I' 2 σ (i s))
-    (hσs : (mfderiv I I' σ (i s)).IsInvertible)
-    (hg : ∀ v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
-      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w)
-    (v : i.isImmersion.NormalSpace s hn) :
-    i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v ∈ h'.negativeNormalSpace hn' g' s ↔
-      v ∈ h.negativeNormalSpace hn g s := by
-  let e := i.normalSpaceEquivOfComp i' hn hn' hσi s hσs
-  have hgg : (g.inner s).toBilinForm =
-      (g'.inner s).toBilinForm.compl₁₂ (e.toLinearEquiv : _ →ₗ[ℝ] _) e.toLinearEquiv := by
-    ext v w
-    simp [e, hg]
-  have hHH : h.normalHessian hn s =
-      (h'.normalHessian hn' s).compl₁₂ (e.toLinearEquiv : _ →ₗ[ℝ] _) e.toLinearEquiv := by
-    ext v w
-    simp [e, h.normalHessian_normalMap hn hn' hσi h' hσ]
-  rw [negativeNormalSpace_def, negativeNormalSpace_def, hgg, hHH,
-    LinearMap.BilinForm.mem_relativeSpectralSubspace_compl₁₂_iff,
-    ContinuousLinearEquiv.coe_toLinearEquiv, normalSpaceEquivOfComp_apply]
-
 include hσi h h' in
 /-- **Negative disc bundles along a map, for corresponding metrics.** If `σ ∘ i = i'`, with `i` a
 critical submanifold of `f ∘ σ` and `i'` one of `f`, `σ` is `C²` with invertible differential at the
@@ -639,10 +613,10 @@ include h h' hm2 in
 diffeomorphism with `σ ∘ i = i'`, where `i` is a critical submanifold of `f ∘ σ` and `i'` one of
 `f`, and let `Θ` be a partial diffeomorphism from the normal bundle of `i'` to `M'` putting `f` in
 the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` on its source, with `Hessₛ` the normal
-Hessian of `f` along `i'`. Then the pulled-back partial diffeomorphism `σ⁻¹ ∘ Θ ∘ dσ`
+Hessian of `f` along `i'`. Then the pulled-back partial diffeomorphism `Θ_σ = σ⁻¹ ∘ Θ ∘ dσ`
 (`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`) puts `f ∘ σ` in the Morse–Bott
-normal form `(f ∘ σ) (Θ v) = c + ½ Hessₛ (v, v)` on its source, with the normal Hessian of
-`f ∘ σ` along `i`. -/
+normal form `(f ∘ σ) (Θ_σ v) = c + ½ Hessₛ (v, v)` on its source, with `Hessₛ` now the
+normal Hessian of `f ∘ σ` along `i`. -/
 theorem comp_apply_comapNormalBundlePartialDiffeomorph {c : ℝ}
     (hΘ : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h'.normalHessian hn' x.proj x.snd x.snd) :
     ∀ x ∈ (i.comapNormalBundlePartialDiffeomorph i' hn hn' hnr hnr' hdim hdim' σ hm hσi Θ).source,
