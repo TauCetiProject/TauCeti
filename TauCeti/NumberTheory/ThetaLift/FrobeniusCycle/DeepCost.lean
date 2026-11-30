@@ -13,6 +13,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.MvPolynomial.CombinatorialNullstellensatz
 import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
@@ -244,13 +245,6 @@ private theorem twistedAction_unipotent_inv_X
     rw [T.sum_one_smul_X, h_entry]
 
 /-! ### The common zeros -/
-
-/-- `ι s` detects residues. -/
-private theorem residue_eq_of_ι_eq [Nontrivial K] {s : ZMod N} {a a' : W} (h : T.ι s a = T.ι s a') :
-    IsLocalRing.residue W a = IsLocalRing.residue W a' := by
-  rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
-    mem_nonunits_iff]
-  exact fun hu ↦ (hu.map (T.ι s)).ne_zero (by rw [map_sub, h, sub_self])
 
 section Points
 
@@ -527,7 +521,7 @@ private theorem entryValue_injective [Nontrivial K] (hx : Function.Injective x) 
   have h_eq := (hge y).symm.trans ((congrArg (eval · g) h).trans (hge y'))
   simp only [T.entryLinearMap_apply, dotProduct, Pi.single_apply,
     ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h_eq
-  have := T.residue_eq_of_ι_eq (C_injective _ _ (hx h_eq))
+  have := IsLocalRing.residue_eq_of_map_eq (f := T.ι 0) (C_injective _ _ (hx h_eq))
   rwa [lift, Function.surjInv_eq IsLocalRing.residue_surjective,
     Function.surjInv_eq IsLocalRing.residue_surjective] at this
 
