@@ -64,6 +64,8 @@ tangent inequality `f(ν) ≤ ∑_j ν_j ∂_j f(μ)` of a concave homogeneous f
   intersections of admissible cones, `Γ_1` and `Γ_n` are admissible.
 * `TauCeti.IsAdmissiblePair.sum_mul_fderiv_single`: Euler's identity.
 * `TauCeti.IsAdmissiblePair.pos_of_forall_pos`: an admissible pair is positive on `Γ_n`.
+* `TauCeti.IsAdmissiblePair.fderiv_one_single`: at `e = (1, …, 1)` every partial derivative is
+  `f(e) / n`, by symmetry and Euler's identity.
 * `TauCeti.IsAdmissiblePair.const_smul`, `TauCeti.IsAdmissiblePair.add`, and the corresponding
   `TauCeti.HasStructuralConstant.const_smul` and `TauCeti.HasStructuralConstant.add`: positive
   combinations of admissible pairs and their structural constants.
@@ -119,6 +121,15 @@ theorem nonempty (hΓ : IsAdmissibleCone Γ) : Nonempty ι := by
 /-- An admissible cone contains the positive orthant `Γ_n`. -/
 theorem setOf_forall_pos_subset (hΓ : IsAdmissibleCone Γ) : {μ : ι → ℝ | ∀ i, 0 < μ i} ⊆ Γ :=
   fun _ ↦ hΓ.mem_of_forall_pos
+
+/-- A convex admissible cone is stable under addition of a strictly positive vector. -/
+theorem add_mem_of_convex_of_forall_pos (hΓ : IsAdmissibleCone Γ) (hconv : Convex ℝ Γ)
+    {μ d : ι → ℝ} (hμ : μ ∈ Γ) (hd : ∀ i, 0 < d i) : μ + d ∈ Γ := by
+  have hmid := hconv hμ (hΓ.mem_of_forall_pos hd)
+    (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
+  have hsum := hΓ.smul_mem (t := 2) (by norm_num) hmid
+  have ht : (2 : ℝ) * (1 / 2) = 1 := by norm_num
+  simpa only [smul_add, smul_smul, ht, one_smul] using hsum
 
 /-- An admissible cone is contained in the half-space `Γ_1`. -/
 theorem subset_setOf_sum_pos (hΓ : IsAdmissibleCone Γ) : Γ ⊆ {μ : ι → ℝ | 0 < ∑ i, μ i} :=
@@ -188,6 +199,19 @@ namespace IsAdmissiblePair
 
 variable {Γ Γ' Γ₁ Γ₂ : Set (ι → ℝ)} {f f₁ f₂ : (ι → ℝ) → ℝ} {μ : ι → ℝ}
 
+/-- The zero extension of an admissible scalar function is permutation invariant. -/
+theorem indicator_apply_comp_perm (hf : IsAdmissiblePair Γ f)
+    (σ : Equiv.Perm ι) (μ : ι → ℝ) :
+    Γ.indicator f (μ ∘ σ) = Γ.indicator f μ := by
+  classical
+  have hmem : μ ∘ σ ∈ Γ ↔ μ ∈ Γ := by
+    refine ⟨fun h ↦ ?_, hf.isAdmissibleCone.comp_perm_mem σ⟩
+    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
+      hf.isAdmissibleCone.comp_perm_mem σ.symm h
+  by_cases h : μ ∈ Γ
+  · simp only [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.mpr h), hf.apply_comp_perm σ h]
+  · simp only [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' ↦ h (hmem.mp h'))]
+
 /-- The function of an admissible pair is differentiable at every point of its cone. -/
 theorem differentiableAt (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) : DifferentiableAt ℝ f μ :=
   (h.contDiffOn.differentiableOn one_ne_zero μ hμ).differentiableAt
@@ -208,6 +232,26 @@ theorem sum_mul_fderiv_single (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) :
     ∑ j, μ j * fderiv ℝ f μ (Pi.single j 1) = f μ := by
   rw [← h.fderiv_apply_self hμ, ContinuousLinearMap.apply_eq_sum_smul_single]
   simp only [smul_eq_mul]
+
+/-- At the symmetric point `e = (1, …, 1)` the partial derivatives of an admissible pair are all
+equal, `∂_i f(e) = ∂_j f(e)`, by the symmetry of `f`. -/
+theorem fderiv_one_single_eq (h : IsAdmissiblePair Γ f) (i j : ι) :
+    fderiv ℝ f 1 (Pi.single i 1) = fderiv ℝ f 1 (Pi.single j 1) := by
+  have h1 : (1 : ι → ℝ) ∈ Γ := h.isAdmissibleCone.mem_of_forall_pos fun _ ↦ one_pos
+  have hf : (fun ν ↦ f (ν ∘ Equiv.swap i j)) =ᶠ[𝓝 1] f := by
+    filter_upwards [h.isAdmissibleCone.isOpen.mem_nhds h1] with μ hμ
+    exact h.apply_comp_perm _ hμ
+  simpa using (fderiv_comp_perm_apply_single (𝕜 := ℝ) hf j 1).symm
+
+/-- At the symmetric point `e = (1, …, 1)` every partial derivative of an admissible pair is
+`∂_j f(e) = f(e) / n`, by Euler's identity and the symmetry of `f`. -/
+theorem fderiv_one_single (h : IsAdmissiblePair Γ f) (j : ι) :
+    fderiv ℝ f 1 (Pi.single j 1) = f 1 / Fintype.card ι := by
+  have := h.isAdmissibleCone.nonempty
+  have h1 : (1 : ι → ℝ) ∈ Γ := h.isAdmissibleCone.mem_of_forall_pos fun _ ↦ one_pos
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rw [eq_div_iff hn, ← h.sum_mul_fderiv_single h1]
+  simp [h.fderiv_one_single_eq _ j, mul_comm]
 
 /-- An admissible pair is positive on the positive orthant `Γ_n`. -/
 theorem pos_of_forall_pos (h : IsAdmissiblePair Γ f) (hμ : ∀ i, 0 < μ i) : 0 < f μ := by

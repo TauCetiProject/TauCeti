@@ -16,7 +16,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.ENNReal.Inv
@@ -231,6 +231,18 @@ theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Mod
   filter_upwards [coeFn_normLp (c • f), Lp.coeFn_smul c f,
     Lp.coeFn_smul ‖c‖ (normLp f), coeFn_normLp f] with x h₁ h₂ h₃ h₄
   simp [h₁, h₂, h₃, h₄, norm_smul]
+
+/-- `Lp.normLp` of `hf.toLp f` is `hf.norm.toLp (fun x ↦ ‖f x‖)`. -/
+theorem normLp_toLp [NormedAddCommGroup E] {f : α → E} (hf : MemLp f p μ) :
+    normLp (hf.toLp f) = hf.norm.toLp fun x ↦ ‖f x‖ := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_normLp (hf.toLp f), hf.norm.coeFn_toLp, hf.coeFn_toLp] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
+/-- `Lp.normLp` of `hf.toL1 f` is `hf.norm.toL1 (fun x ↦ ‖f x‖)`. -/
+theorem normLp_toL1 [NormedAddCommGroup E] {f : α → E} (hf : Integrable f μ) :
+    normLp (hf.toL1 f) = hf.norm.toL1 fun x ↦ ‖f x‖ :=
+  normLp_toLp (memLp_one_iff_integrable.2 hf)
 
 end MeasureTheory.Lp
 
@@ -509,6 +521,23 @@ theorem MemLp.norm_toLp_sq {alpha F : Type*} [MeasurableSpace alpha] {m : Measur
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp] with x hx
   rw [hx]
+
+/-- The inner product of an `L²` zero extension with itself is the integral of the squared
+norm over the original measurable set. -/
+theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] {μ : Measure X} {s : Set X}
+    {f : X → F} (hs : MeasurableSet s) (hf : MemLp (s.indicator f) 2 μ) :
+    inner 𝕜 (hf.toLp (s.indicator f)) (hf.toLp (s.indicator f)) =
+      (∫ x in s, ‖f x‖ ^ 2 ∂μ : ℝ) := by
+  rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, MemLp.norm_toLp_sq,
+    ← integral_indicator hs]
+  congr 1
+  apply integral_congr_ae
+  filter_upwards [] with x
+  by_cases hx : x ∈ s
+  · simp only [Set.indicator_of_mem hx]
+  · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
+
 
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 square of the real part of its `L²` seminorm. Both sides vanish when the function is not square
