@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Basic
 public import TauCeti.AlgebraicTopology.Singular.Relative
-import Mathlib.Algebra.Category.ModuleCat.Abelian
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
 # Relative Lipschitz singular chains
 
-For a subspace of a pseudometric space, take the quotient of its ambient Lipschitz
+For a subspace of a pseudo-extended metric space, take the quotient of its ambient Lipschitz
 chains by the subspace Lipschitz chains. The natural comparison with the ordinary
 relative singular complex is a quasi-isomorphism whenever the two absolute
 comparisons are quasi-isomorphisms.
@@ -43,24 +43,27 @@ abbrev relativeLipschitzSingularChainComplex : ChainComplex (ModuleCat.{u} ℤ) 
 private abbrev ordinaryPair := TopPair.ofSubset (X := TopCat.of X) A
 
 /-- Absolute comparison commutes with the subspace inclusion on singular chains. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem lipschitzSingularChainSubtypeInclusion_comp_inclusion :
     lipschitzSingularChainSubtypeInclusion A ≫ lipschitzSingularChainInclusion X =
       lipschitzSingularChainInclusion A ≫
         ((TopPair.ofSubset (X := TopCat.of X) A).singularChainComplexShortComplex
           (ModuleCat.of ℤ (ULift.{u} ℤ))).f := by
-  rw [lipschitzSingularChainSubtypeInclusion, LipschitzWith.lipschitzSingularChainMap_inclusion]
-  rfl
+  rw [lipschitzSingularChainSubtypeInclusion, LipschitzWith.lipschitzSingularChainMap_inclusion,
+    TopPair.ofSubset_singularChainComplexShortComplex_f]
+  congr 1
 
 /-- A subspace includes into ambient Lipschitz singular chains by a monomorphism. -/
 instance mono_lipschitzSingularChainSubtypeInclusion :
     Mono (lipschitzSingularChainSubtypeInclusion A) := by
-  have h := (ordinaryPair A).shortExact_singularChainComplexShortComplex
-    (ModuleCat.of ℤ (ULift.{u} ℤ))
-  let S := (ordinaryPair A).singularChainComplexShortComplex (ModuleCat.of ℤ (ULift.{u} ℤ))
-  have hcomp : Mono (lipschitzSingularChainInclusion A ≫ S.f) :=
-    @mono_comp _ _ _ _ _ _ inferInstance _ h.mono_f
-  exact @mono_of_mono_fac _ _ _ _ _ _ _ _ hcomp
+  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+  let F := (AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj R
+  let ι : TopCat.of A ⟶ TopCat.of X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+  have h := (ordinaryPair A).shortExact_singularChainComplexShortComplex R
+  have : Mono (F.map ι) := h.mono_f
+  have : Mono (lipschitzSingularChainInclusion A ≫ F.map ι) :=
+    mono_comp (lipschitzSingularChainInclusion A) (F.map ι)
+  exact mono_of_mono_fac (h := lipschitzSingularChainInclusion A ≫ F.map ι)
     (lipschitzSingularChainSubtypeInclusion_comp_inclusion A)
 
 /-- The comparison from relative Lipschitz singular chains to relative singular chains. -/
@@ -83,7 +86,7 @@ def relativeLipschitzSingularChainInclusion :
         _ = 0 := comp_zero)
 
 /-- The relative comparison commutes with passage to the quotient complex. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cokernel_π_relativeLipschitzSingularChainInclusion :
     cokernel.π (lipschitzSingularChainSubtypeInclusion A) ≫
         relativeLipschitzSingularChainInclusion A =
@@ -107,10 +110,7 @@ theorem quasiIso_relativeLipschitzSingularChainInclusion
     (hX : QuasiIso (lipschitzSingularChainInclusion X))
     (hA : QuasiIso (lipschitzSingularChainInclusion A)) :
     QuasiIso (relativeLipschitzSingularChainInclusion A) := by
-  let f := lipschitzSingularChainSubtypeInclusion A
-  have h : (ShortComplex.cokernelSequence f).ShortExact :=
-    { exact := ShortComplex.cokernelSequence_exact f
-      mono_f := inferInstanceAs (Mono (lipschitzSingularChainSubtypeInclusion A)) }
+  have h := TauCeti.cokernelSequence_shortExact (lipschitzSingularChainSubtypeInclusion A)
   exact HomologicalComplex.HomologySequence.quasiIso_τ₃ (relativeLipschitzSingularShortComplexHom A)
     h ((ordinaryPair A).shortExact_singularChainComplexShortComplex (ModuleCat.of ℤ (ULift.{u} ℤ)))
     hA hX

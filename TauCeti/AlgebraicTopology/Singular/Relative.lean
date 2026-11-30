@@ -396,6 +396,14 @@ relative chains. -/
 noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainComplex C ℕ) :=
   (toSSetPair.obj P).chainComplexShortComplex R
 
+/-- For a pair defined by a subset, the first map in the singular chain sequence is
+ordinary singular pushforward along the subtype inclusion. -/
+lemma ofSubset_singularChainComplexShortComplex_f (X : TopCat.{w}) (A : Set X) :
+    ((ofSubset (X := X) A).singularChainComplexShortComplex R).f =
+      ((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) :=
+  rfl
+
 section
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
