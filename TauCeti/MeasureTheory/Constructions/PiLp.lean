@@ -89,8 +89,7 @@ theorem addHaar_setOf_apply_eq_eq_zero [Finite ι]
     have hLe (z : PiLp p β) : L (e z) = z j := by simp [L, e]
     have hLg : L (g (Pi.single j a)) = a := by simp [L]
     ext x
-    rw [Set.mem_preimage, Set.mem_preimage, SetLike.mem_coe, LinearMap.mem_ker, map_add, map_neg,
-      hLe, hLg, add_neg_eq_zero, Set.mem_ofPred_eq]
+    simp [hLe, hLg, add_neg_eq_zero]
   have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
   rw [hset, ← he.map_apply, measure_preimage_add_right]
   exact Measure.addHaar_submodule _ _ hL
