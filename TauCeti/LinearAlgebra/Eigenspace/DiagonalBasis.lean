@@ -43,9 +43,6 @@ algebraic closedness, and the answer names the basis vectors involved.
 
 ## Main results
 
-* `Module.Basis.diagMap`, `Module.Basis.diagMap_apply_basis`, `Module.Basis.diagMap_comp`,
-  `Module.Basis.diagMap_one`, `Module.Basis.repr_diagMap`: diagonal endomorphisms scaling each
-  basis vector by prescribed coefficients, and their coordinate, composition, and identity laws.
 * `Module.Basis.repr_aeval_apply_of_apply_basis`: the coordinates of `q(f) w` are those of `w`
   scaled by the values of the polynomial `q` at the eigenvalues (the polynomial form of
   `Module.Basis.repr_apply_eq_mul_of_apply_eq_smul`).
@@ -93,26 +90,6 @@ section CommSemiring
 
 variable [CommSemiring K] [AddCommMonoid V] [Module K V] {f : V →ₗ[K] V} {a : ι → K}
 
-/-- The linear endomorphism scaling each basis vector `b i` by `c i`. -/
-noncomputable def _root_.Module.Basis.diagMap (b : Module.Basis ι K V) (c : ι → K) :
-    Module.End K V := b.constr K fun i ↦ c i • b i
-
-/-- A diagonal endomorphism scales each basis vector `b i` by `c i`. -/
-@[simp]
-theorem _root_.Module.Basis.diagMap_apply_basis (b : Module.Basis ι K V) (c : ι → K) (i : ι) :
-    b.diagMap c (b i) = c i • b i := b.constr_basis K _ i
-
-/-- Composing two diagonal endomorphisms multiplies their eigenvalues pointwise. -/
-@[simp]
-theorem _root_.Module.Basis.diagMap_comp (b : Module.Basis ι K V) (c d : ι → K) :
-    (b.diagMap d).comp (b.diagMap c) = b.diagMap fun i ↦ d i * c i :=
-  b.ext fun i ↦ by simp [smul_smul, mul_comm]
-
-/-- The diagonal endomorphism with eigenvalue `1` on every basis vector is the identity. -/
-@[simp]
-theorem _root_.Module.Basis.diagMap_one (b : Module.Basis ι K V) :
-    b.diagMap 1 = LinearMap.id := b.ext fun i ↦ by simp
-
 open Polynomial in
 /-- **A polynomial in an endomorphism diagonal in a basis scales the coordinates**: if
 `f (b i) = a i • b i` for every `i`, then `q(f)` multiplies the `i`-th coordinate of every vector
@@ -129,12 +106,6 @@ theorem _root_.Module.Basis.repr_aeval_apply_of_apply_basis (b : Module.Basis ι
   rw [aeval_algebraMap_apply_eq_algebraMap_eval, LinearMap.comp_apply,
     Module.algebraMap_end_apply] at hv
   simpa [F] using hv.symm
-
-/-- The `i`-th coordinate of `b.diagMap c v` in the basis `b` is `c i * b.repr v i`. -/
-@[simp]
-theorem _root_.Module.Basis.repr_diagMap (b : Module.Basis ι K V) (c : ι → K) (v : V) (i : ι) :
-    b.repr (b.diagMap c v) i = c i * b.repr v i :=
-  b.repr_apply_eq_mul_of_apply_eq_smul b (b.diagMap_apply_basis c) v i
 
 end CommSemiring
 

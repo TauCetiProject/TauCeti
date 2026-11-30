@@ -17,7 +17,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
-import TauCeti.Order.Minimal
+import Mathlib.Order.Minimal
 
 /-!
 # The Cartan decomposition of a Lie algebra automorphism
@@ -265,7 +265,12 @@ theorem maximal_abelian_submodule_cartanP_iff {M : Type*} [LieRing M] [LieAlgebr
     · obtain ⟨x₀, hx₀, rfl⟩ := hx; obtain ⟨y₀, hy₀, rfl⟩ := hy
       simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
       rw [← e.map_lie, hab x₀ hx₀ y₀ hy₀, map_zero]
-  simpa only [φ, Submodule.orderIsoMapComap_apply, he_lin] using φ.maximal_apply_iff hP 𝔞
+  simpa only [φ, Submodule.orderIsoMapComap_apply, he_lin, OrderIso.coe_toOrderEmbedding,
+      Set.mem_ofPred_eq] using
+    (φ.toOrderEmbedding.maximal_apply_mem_iff
+      (t := {𝔟 | 𝔟 ≤ θ'.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0})
+      (by simp [φ.surjective.range_eq])).trans
+      (by simp only [OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq, hP])
 
 /-- An intertwining Lie equivalence preserves maximal abelian Lie subalgebras inside `𝔭`. -/
 theorem maximal_isLieAbelian_cartanP_iff {M : Type*} [LieRing M] [LieAlgebra R M]
@@ -285,7 +290,11 @@ theorem maximal_isLieAbelian_cartanP_iff {M : Type*} [LieRing M] [LieAlgebra R M
       exact Submodule.map_le_map_iff_of_injective e.injective _ _
     exact and_congr hsub
       (hφ 𝔟 ▸ (lie_abelian_iff_equiv_lie_abelian (e.lieSubalgebraMap 𝔟)).symm)
-  simpa only [hφ] using φ.maximal_apply_iff hP 𝔞
+  simpa only [hφ, OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq] using
+    (φ.toOrderEmbedding.maximal_apply_mem_iff
+      (t := {𝔟 | 𝔟.toSubmodule ≤ θ'.cartanP ∧ IsLieAbelian 𝔟})
+      (by simp [φ.surjective.range_eq])).trans
+      (by simp only [OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq, hP])
 
 /-- `[𝔨, 𝔭] ⊆ 𝔭`. -/
 theorem lie_mem_cartanP {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
