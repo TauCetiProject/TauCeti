@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
-public import Mathlib.Topology.UniformSpace.CompactConvergence
-import TauCeti.Dynamics.Entropy.Equicontinuous
+import TauCeti.Dynamics.TopologicalEntropy.Basic
 
 /-!
 # Zero entropy on flow orbit segments
@@ -33,16 +32,8 @@ open scoped Uniformity
 
 namespace Flow
 
-variable {τ X : Type*} [TopologicalSpace τ] [UniformSpace X] [CompactSpace X]
-
-/-- On a compact uniform space, the time-`r` maps of a flow converge uniformly to the time-`s`
-map as `r → s`. -/
-theorem tendstoUniformly_nhds [AddZero τ] (g : Flow τ X) (s : τ) :
-    TendstoUniformly (fun r ↦ g r) (g s) (𝓝 s) :=
-  ContinuousMap.tendsto_iff_tendstoUniformly.1
-    ((ContinuousMap.curry ⟨_, g.cont'⟩).continuous.tendsto s)
-
-variable [AddCommMonoid τ] (g : Flow τ X)
+variable {τ X : Type*} [TopologicalSpace τ] [UniformSpace X] [CompactSpace X] [AddCommMonoid τ]
+  (g : Flow τ X)
 
 /-- For each time map `g t` and each entourage, the minimal dynamical cover sizes of the orbit
 segment of `x` over a compact set of phases are bounded independently of the horizon. -/

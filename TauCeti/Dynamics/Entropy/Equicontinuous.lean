@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Equicontinuity
+import TauCeti.Dynamics.TopologicalEntropy.Basic
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -30,9 +31,6 @@ the circle.
 
 ## Main results
 
-* `TauCeti.coverEntropyEntourage_nonpos_of_coverMincard_le`,
-  `TauCeti.coverEntropy_eq_zero_of_forall_exists_coverMincard_le`: bounded minimal dynamical
-  covers give zero entropy.
 * `TauCeti.coverEntropy_nonpos_of_uniformEquicontinuous`,
   `TauCeti.coverEntropy_eq_zero_of_uniformEquicontinuous`: zero entropy on totally bounded sets
   for uniformly equicontinuous iterates.
@@ -52,26 +50,7 @@ namespace TauCeti
 open Dynamics Set Filter ExpGrowth
 open scoped Uniformity ENNReal
 
-variable {X : Type*} {T : X → X} {F : Set X}
-
-/-- If the minimal dynamical covers of `F` at an entourage `U` have bounded cardinality, the cover
-entropy of `T` at `U` on `F` is at most `0`. -/
-theorem coverEntropyEntourage_nonpos_of_coverMincard_le {U : SetRel X X} {b : ℕ}
-    (hb : ∀ n, coverMincard T F U n ≤ b) : coverEntropyEntourage T F U ≤ 0 :=
-  calc coverEntropyEntourage T F U ≤ expGrowthSup fun _ ↦ (1 : ℝ≥0∞) :=
-        expGrowthSup_le_of_eventually_le (b := b) (ENNReal.natCast_ne_top b)
-          (Eventually.of_forall fun n ↦ by simpa using ENat.toENNReal_le.2 (hb n))
-    _ = 0 := expGrowthSup_const one_ne_zero ENNReal.one_ne_top
-
-variable [UniformSpace X]
-
-/-- If at every entourage the minimal dynamical covers of a nonempty set `F` have bounded
-cardinality, the topological entropy of `T` on `F` is `0`. -/
-theorem coverEntropy_eq_zero_of_forall_exists_coverMincard_le
-    (h : ∀ U ∈ 𝓤 X, ∃ b : ℕ, ∀ n, coverMincard T F U n ≤ b) (hne : F.Nonempty) :
-    coverEntropy T F = 0 :=
-  (iSup₂_le fun U hU ↦ (h U hU).elim fun _ hb ↦
-    coverEntropyEntourage_nonpos_of_coverMincard_le hb).antisymm (coverEntropy_nonneg T hne)
+variable {X : Type*} [UniformSpace X] {T : X → X} {F : Set X}
 
 /-- If the iterates of `T` are uniformly equicontinuous and `F` is totally bounded, the minimal
 dynamical covers of `F` at an entourage of `X` have bounded cardinality. -/
