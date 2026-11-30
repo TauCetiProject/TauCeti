@@ -94,9 +94,8 @@ variable {B G F : Type*}
 at the point `x`, as a linear map on the tangent space. -/
 private def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
     EB →L[ℝ] EG :=
-  ((ContinuousAlternatingMap.ofSubsingleton ℝ _ EG (0 : Fin 1)).symm
-    (A.val (PrincipalBundle.preferredSection G P x x))).comp
-      (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
+  (SmoothForm.degreeOneEquiv A (PrincipalBundle.preferredSection G P x x)).comp
+    (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 private theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
@@ -105,9 +104,7 @@ private theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotal
       mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) A.val x
         ![v] := by
   rw [mpullback_apply_one]
-  -- The one-form read as a linear map takes `w` to its value on the one-element family `![w]`.
-  exact (ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply ℝ _ EG (0 : Fin 1) _ _).trans
-    (congrArg _ (funext fun i ↦ by fin_cases i; rfl))
+  exact SmoothForm.degreeOneEquiv_apply_apply_vec A _ _
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
