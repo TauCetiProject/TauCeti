@@ -11,7 +11,8 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Map
 /-!
 # Twisted complexes with coefficients acted on trivially
 
-The twisted differential `(D f) y = dM (f y) + Σ_x op (m x y) • ε (f x)` of a matrix `m` sees the
+The twisted differential `(D f) y = dM (f y) + Σ_x op (m x y) • koszulTwist 1 (f x)` of a matrix
+`m`, where the Koszul sign `koszulTwist 1` multiplies the degree-`k` part by `(-1) ^ k`, sees the
 entries of `m` only through their action on the coefficient module `M`. So two twisting cocycles
 whose entries act in the same way on `M` have the same twisted differential
 (`TauCeti.twistedDifferential_congr_of_op_smul_eq`), and the identity of `P → M` is an isomorphism
@@ -37,7 +38,8 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
 * `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfOpSmulEq`: the identity of `P → M`, as an
   isomorphism between the twisted complexes of two cocycles whose entries act alike on `M`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexTrivialActionIso`: for coefficients acted on
-  trivially through an augmentation `ε`, the twisted complex of `m` is that of `ε ∘ m`.
+  trivially through an augmentation `ε`, the twisted complex of `m` is that of `ε ∘ m`. Its `hom`
+  and `inv` are the identity of the underlying functions.
 
 ## Main results
 
@@ -158,6 +160,30 @@ noncomputable def twistedCochainComplexTrivialActionIso
     m.twistedCochainComplex dM hM ≅ (m.map e.trivialAction).twistedCochainComplex dM hM :=
   twistedCochainComplexIsoOfOpSmulEq hM fun x y α ↦ by
     rw [hε, hε, map_m, DGAlgAugmentation.trivialAction_apply, e.map_algebraMap]
+
+/-- The isomorphism `twistedCochainComplexTrivialActionIso` is the identity of the underlying
+functions. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_hom_f_apply
+    (hε : ∀ (a : A) (α : M), op a • α = e a • α) (n : ℤ)
+    (g : (m.twistedCochainComplex dM hM).X n) :
+    twistedCochainComplexXEquiv (m.map e.trivialAction).mem_graded
+        (m.map e.trivialAction).twisting hM n
+        (((m.twistedCochainComplexTrivialActionIso hM e hε).hom.f n).hom g) =
+      twistedCochainComplexXEquiv m.mem_graded m.twisting hM n g :=
+  twistedCochainComplexXEquiv_twistedCochainComplexIsoOfOpSmulEq_hom_f_apply hM _ n g
+
+/-- The inverse of `twistedCochainComplexTrivialActionIso` is the identity of the underlying
+functions. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_inv_f_apply
+    (hε : ∀ (a : A) (α : M), op a • α = e a • α) (n : ℤ)
+    (g : ((m.map e.trivialAction).twistedCochainComplex dM hM).X n) :
+    twistedCochainComplexXEquiv m.mem_graded m.twisting hM n
+        (((m.twistedCochainComplexTrivialActionIso hM e hε).inv.f n).hom g) =
+      twistedCochainComplexXEquiv (m.map e.trivialAction).mem_graded
+        (m.map e.trivialAction).twisting hM n g :=
+  twistedCochainComplexXEquiv_twistedCochainComplexIsoOfOpSmulEq_inv_f_apply hM _ n g
 
 end TwistingCocycle
 

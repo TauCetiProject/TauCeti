@@ -23,7 +23,7 @@ trivial: `y · g = y` for all `g` and `y`. The chains `C^□_*(G; R)` then act o
 acts by zero (`TauCeti.NormalizedCubicalChain.act_eq_zero_of_forall_op_smul_eq`): the action map
 `Y × G → Y` is the first projection, which factors through `Y × pt`, and a point has no
 nondegenerate cubes of positive dimension. A `0`-chain acts by multiplication by its
-augmentation (`TauCeti.NormalizedCubicalChain.act_zero_right_of_forall_op_smul_eq`), since each
+augmentation (`TauCeti.NormalizedCubicalChain.act_eq_augment_smul_of_forall_op_smul_eq`), since each
 point of `G` acts as the identity.
 
 So the DG right module `C^□_*(Y; R)` over `C^□_*(G; R)` is the restriction of the chains of `Y`
@@ -35,7 +35,7 @@ system of the trivial fibration, the chains on `F` acted on trivially.
 
 * `TauCeti.NormalizedCubicalChain.act_eq_zero_of_forall_op_smul_eq`: chains of positive dimension
   act by zero.
-* `TauCeti.NormalizedCubicalChain.act_zero_right_of_forall_op_smul_eq`: a `0`-chain acts by its
+* `TauCeti.NormalizedCubicalChain.act_eq_augment_smul_of_forall_op_smul_eq`: a `0`-chain acts by its
   augmentation.
 * `TauCeti.op_smul_cubicalChainModule_of_forall_op_smul_eq`: every chain acts by its augmentation.
 
@@ -76,7 +76,7 @@ theorem act_eq_zero_of_forall_op_smul_eq (h : ∀ (g : G) (y : Y), op g • y = 
     Subsingleton.elim (map R (ContinuousMap.const G ()) (q + 1) a) 0, map_zero, map_zero]
 
 /-- **A `0`-chain acts by its augmentation on the chains of a space acted on trivially.** -/
-theorem act_zero_right_of_forall_op_smul_eq (h : ∀ (g : G) (y : Y), op g • y = y) {p : ℕ}
+theorem act_eq_augment_smul_of_forall_op_smul_eq (h : ∀ (g : G) (y : Y), op g • y = y) {p : ℕ}
     (c : NormalizedCubicalChain Y R p) (a : NormalizedCubicalChain G R 0) :
     act Y G R p 0 c a = augment G R a • c := by
   induction a using induction_on with
@@ -122,7 +122,7 @@ theorem op_smul_cubicalChainModule_of_forall_op_smul_eq (h : ∀ (g : G) (y : Y)
         cubicalChainAugmentation_lof]
       rcases q with _ | q
       · -- `p + 0` and `p` are the same dimension, so the two module elements agree
-        rw [act_zero_right_of_forall_op_smul_eq h, cubicalChainAugmentLof_zero, map_smul]
+        rw [act_eq_augment_smul_of_forall_op_smul_eq h, cubicalChainAugmentLof_zero, map_smul]
         rfl
       · rw [act_eq_zero_of_forall_op_smul_eq h, cubicalChainAugmentLof_of_ne_zero q.succ_ne_zero,
           map_zero, zero_smul]

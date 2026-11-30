@@ -26,7 +26,7 @@ with coefficients in its DG local system only sees the classical counts of traje
   the DG Morse complex is the twisted complex of the augmented Barraud–Cornea cocycle `ε ∘ m`
   (`dgMorseComplexTrivialActionIso`). So the DG Morse complex with coefficients in `C_*(F')` is
   quasi-isomorphic to the twisted complex of `ε ∘ m` with coefficients in `C_*(F)`
-  (`quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom_fst`).
+  (`quasiIso_map_transportLocalSystemHom_fst_comp_dgMorseComplexTrivialActionIso_hom`).
 * **The augmented cocycle.** Its entries vanish outside index difference one
   (`TauCeti.TwistingCocycle.map_trivialAction_m_eq_zero`). Between critical points of consecutive
   index, for a chain system giving every trajectory the coefficient `1`, the entry is the number
@@ -34,10 +34,12 @@ with coefficients in its DG local system only sees the classical counts of traje
   in `ZMod 2` it is the coefficient of the Morse boundary
   (`IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`).
 
-All of these except the first two are in the namespace `TauCeti.IsAdaptedPseudoGradient`. So the
-DG Morse complex of the trivial fibration is the complex `C_*(F) ⊗ ⟨Crit f⟩` with differential
-`D (α ⊗ x) = ∂α ⊗ x ± Σ_y ε(m x y) α ⊗ y`, the tensor product of the chains on the fibre with the
-complex of the augmented counts, which modulo two is the Morse complex of `f`. Over a field the
+The declarations cited without the `TauCeti.` prefix are in the namespace
+`TauCeti.IsAdaptedPseudoGradient`. So the DG Morse complex of the trivial fibration is the complex
+`C_*(F) ⊗ ⟨Crit f⟩` with differential `D (α ⊗ x) = ∂α ⊗ x ± Σ_y ε(m x y) α ⊗ y`, the tensor
+product of the chains on the fibre with the complex of the augmented counts. With coefficients in
+`ZMod 2` and a chain system giving every trajectory the coefficient `1`, the matrix `ε(m x y)` of
+that complex has the coefficients of the mod-two Morse boundary of `f`. Over a field the
 Künneth theorem, not formalized here, then computes its homology as `H_*(M) ⊗ H_*(F)`. The twisting
 of the Barraud–Cornea cocycle is invisible for this local system, unlike for the path-loop
 fibration, where the loops act on their own chains.
@@ -46,14 +48,15 @@ fibration, where the loops act on their own chains.
 
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTrivialActionIso`: with coefficients acted on
   trivially, the DG Morse complex is the twisted complex of the augmented Barraud–Cornea cocycle.
+  Its `hom` and `inv` are the identity of the functions on the critical points.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom_fst`: the DG Morse complex of the
-  trivial fibration is quasi-isomorphic to the twisted complex of the augmented Barraud–Cornea
-  cocycle with coefficients in the chains on the fibre.
+* `quasiIso_map_transportLocalSystemHom_fst_comp_dgMorseComplexTrivialActionIso_hom`: the DG Morse
+  complex of the trivial fibration is quasi-isomorphic to the twisted complex of the augmented
+  Barraud–Cornea cocycle with coefficients in the chains on the fibre.
 * `IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m`: between consecutive indices the augmented
   entry counts trajectories.
 * `IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`: modulo two it is
@@ -112,6 +115,45 @@ def dgMorseComplexTrivialActionIso (𝓕 : DGLocalSystem.{uM} Y y₀ R)
   (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexTrivialActionIso
     𝓕.isDGRightModule _ h𝓕
 
+/-- The isomorphism `dgMorseComplexTrivialActionIso` is the identity of the underlying functions on
+the critical points. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_dgMorseComplexTrivialActionIso_hom_f
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R)
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
+    (n : ℤ) (a : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).X n) :
+    twistedCochainComplexXEquiv
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ R).trivialAction).mem_graded
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ R).trivialAction).twisting
+        𝓕.isDGRightModule n (((hX.dgMorseComplexTrivialActionIso hf hdense hθ hc S 𝓕 h𝓕).hom.f
+          n).hom a) =
+      twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting 𝓕.isDGRightModule n a :=
+  TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_hom_f_apply
+    _ _ _ h𝓕 n a
+
+/-- The inverse of `dgMorseComplexTrivialActionIso` is the identity of the underlying functions on
+the critical points. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_dgMorseComplexTrivialActionIso_inv_f
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R)
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
+    (n : ℤ) (a : (((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+      (loopChainAugmentation Y y₀ R).trivialAction).twistedCochainComplex 𝓕.differential
+        𝓕.isDGRightModule).X n) :
+    twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting 𝓕.isDGRightModule n
+        (((hX.dgMorseComplexTrivialActionIso hf hdense hθ hc S 𝓕 h𝓕).inv.f n).hom a) =
+      twistedCochainComplexXEquiv
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ R).trivialAction).mem_graded
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ R).trivialAction).twisting 𝓕.isDGRightModule n a :=
+  TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_inv_f_apply
+    _ _ _ h𝓕 n a
+
 end TrivialAction
 
 section TrivialFibration
@@ -128,8 +170,8 @@ projection `Y × F → Y`, transport from the fibre of the Moore-path replacemen
 a quasi-isomorphism from the DG Morse complex with coefficients in the DG local system of the
 projection to the twisted complex of the augmented Barraud–Cornea cocycle with coefficients in the
 chains on the fibre. -/
-theorem quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom_fst (F : Type u)
-    [TopologicalSpace F] :
+theorem quasiIso_map_transportLocalSystemHom_fst_comp_dgMorseComplexTrivialActionIso_hom
+    (F : Type u) [TopologicalSpace F] :
     QuasiIso ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
         (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀) ≫
       (hX.dgMorseComplexTrivialActionIso hf hdense hθ hc S
