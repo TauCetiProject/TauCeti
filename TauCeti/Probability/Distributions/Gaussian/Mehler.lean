@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -135,7 +134,9 @@ theorem integral_mehler (t : ℝ) (ht : 0 ≤ t) {f : ℝ → ℝ}
   have hT : Measurable T := by fun_prop
   have hmap : ((gaussianReal 0 1).prod (gaussianReal 0 1)).map T = gaussianReal 0 1 :=
     gaussianReal_map_mehler t ht
-  exact (show MeasurePreserving T _ _ from ⟨hT, hmap⟩).integral_integral_comp hf
+  have hpres : MeasurePreserving T ((gaussianReal 0 1).prod (gaussianReal 0 1))
+      (gaussianReal 0 1) := ⟨hT, hmap⟩
+  exact hpres.integral_integral_comp hf
 
 private theorem tendsto_mehler_of_coefficients {ι : Type*} (l : Filter ι)
     [l.IsCountablyGenerated] (s : ι → ℝ) (a b : ℝ)
