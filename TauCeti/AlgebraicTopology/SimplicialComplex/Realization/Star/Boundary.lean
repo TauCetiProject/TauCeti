@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.HalfB
 public import TauCeti.Analysis.InnerProductSpace.Hemisphere
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import Mathlib.Geometry.Manifold.Instances.Real
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
@@ -51,6 +52,27 @@ private def unitAxisZero (n : ℕ) : sphere (0 : EuclideanSpace ℝ (Fin (n + 1)
     simpa only [EuclideanSpace.single, norm_one] using
       (PiLp.norm_single 2 (fun _ : Fin (n + 1) => ℝ) 0 1))⟩
 
+private theorem inner_unitAxisZero (z : EuclideanSpace ℝ (Fin (n + 1))) :
+    ⟪z, (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1)))⟫ = z 0 := by
+  simp [unitAxisZero, EuclideanSpace.inner_single_right]
+
+private theorem isCompact_closedStarRealization_of_link_homeomorph
+    (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
+      closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    IsCompact (closedStarRealization K {v}) := by
+  have hcomp_ball : CompactSpace (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :=
+    isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
+  have hcomp_link : IsCompact {x : Realization K | x.val.support ∈ K.link {v}} :=
+    isCompact_iff_compactSpace.mpr a.symm.compactSpace
+  obtain ⟨V, hV⟩ := exists_finset_support_subset_of_isCompact hcomp_link
+  have hfin_link : (K.toPreAbstractSimplicialComplex.link {v}).faces.Finite := by
+    refine V.powerset.finite_toSet.subset fun σ hσ => ?_
+    obtain ⟨x, hx⟩ := exists_support_eq (link_le hσ)
+    refine Finset.mem_powerset.mpr ?_
+    rw [← hx]
+    exact hV x (show x.val.support ∈ K.link {v} by rw [hx]; exact hσ)
+  exact K.isCompact_closedStarRealization (finite_faces_closedStar_iff.mpr hfin_link)
+
 private def linkBallToOrthogonalBall (n : ℕ) :
     closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ≃ₜ
       closedBall (0 : (ℝ ∙ (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))))ᗮ) 1 :=
@@ -60,6 +82,10 @@ private def linkBallToOrthogonalBall (n : ℕ) :
   (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n hp).repr.symm.toHomeomorph.subtype
     fun x => by simp
 
+private def linkSetCongr (K : AbstractSimplicialComplex ι) (v : ι) :
+    geometricLink K v ≃ₜ {x : Realization K | x.val.support ∈ K.link {v}} :=
+  Homeomorph.setCongr (Set.ext (mem_geometricLink_iff K v))
+
 private def linkToHemisphere
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
@@ -67,107 +93,126 @@ private def linkToHemisphere
       {z : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 //
         0 ≤ ⟪(z : EuclideanSpace ℝ (Fin (n + 1))),
           (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1)))⟫} :=
-  let r := Homeomorph.setCongr (s := K.geometricLink v)
-    (t := {x : Realization K | x.val.support ∈ K.link {v}}) (Set.ext (mem_geometricLink_iff K v))
-  r.trans (a.trans ((linkBallToOrthogonalBall n).trans
+  (linkSetCongr K v).trans (a.trans ((linkBallToOrthogonalBall n).trans
     (TauCeti.hemisphereHomeomorph (unitAxisZero n)).symm))
 
-/-- Given a compact closed star at `v` and a homeomorphism `a` from the geometric link to the closed
-unit `n`-ball, build a homeomorphism from `openStarRealization K v` to the open unit half-ball
+private theorem coe_linkToHemisphere_apply
+    (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
+      closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
+    (y : geometricLink K v) :
+    ((linkToHemisphere a y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+        EuclideanSpace ℝ (Fin (n + 1))) =
+      ((linkBallToOrthogonalBall n
+        (a ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩) :
+        (ℝ ∙ (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))))ᗮ) :
+        EuclideanSpace ℝ (Fin (n + 1))) +
+      √(1 - ‖(linkBallToOrthogonalBall n
+        (a ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩) :
+        (ℝ ∙ (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))))ᗮ)‖ ^ 2) •
+        (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))) := by
+  rw [linkToHemisphere, Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.trans_apply]
+  have hr : linkSetCongr K v y = ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩ := by
+    simp [linkSetCongr, Homeomorph.setCongr]
+  rw [hr]
+  exact TauCeti.coe_hemisphereHomeomorph_symm_apply (unitAxisZero n) _
+
+private def halfBallToEuclideanHalfSpace (n : ℕ) :
+    ↥(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ∩
+        {z | 0 ≤ ⟪z, (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1)))⟫}) ≃ₜ
+      {z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1} where
+  toFun z := ⟨⟨z.val, by
+    simpa only [Set.mem_ofPred_eq, inner_unitAxisZero] using z.property.2⟩,
+    mem_ball_zero_iff.mp z.property.1⟩
+  invFun z := ⟨z.val.val, mem_ball_zero_iff.mpr z.property, by
+    simpa only [Set.mem_ofPred_eq, inner_unitAxisZero] using z.val.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+private theorem coe_halfBallToEuclideanHalfSpace_apply (n : ℕ)
+    (z : ↥(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ∩
+      {z | 0 ≤ ⟪z, (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1)))⟫})) :
+    (halfBallToEuclideanHalfSpace n z).val.val = z.val :=
+  rfl
+
+/-- Given a homeomorphism `a` from the geometric link at `v` to the closed unit `n`-ball,
+build a homeomorphism from `openStarRealization K v` to the open unit half-ball
 `{z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1}`. -/
 def openStarHomeomorphHalfBallOfLink
-    (hc : IsCompact (closedStarRealization K {v}))
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
     openStarRealization K v ≃ₜ {z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1} :=
-  let E := EuclideanSpace ℝ (Fin (n + 1))
-  let f := openStarHomeomorphHalfBall hc (linkToHemisphere a)
-  have hinner (z : E) : ⟪z, (unitAxisZero n : E)⟫ = z 0 := by
-    simp [unitAxisZero, E, EuclideanSpace.inner_single_right]
-  let q : ↥(ball (0 : E) 1 ∩ {z | 0 ≤ ⟪z, (unitAxisZero n : E)⟫}) ≃ₜ
-      {z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1} := {
-    toFun z := ⟨⟨z.val, by
-      simpa only [Set.mem_ofPred_eq, hinner] using z.property.2⟩,
-      mem_ball_zero_iff.mp z.property.1⟩
-    invFun z := ⟨z.val.val, mem_ball_zero_iff.mpr z.property, by
-      simpa only [Set.mem_ofPred_eq, hinner] using z.val.property⟩
-    left_inv _ := rfl
-    right_inv _ := rfl
-    continuous_toFun := by fun_prop
-    continuous_invFun := by fun_prop }
-  f.trans q
+  (openStarHomeomorphHalfBall (isCompact_closedStarRealization_of_link_homeomorph a)
+    (linkToHemisphere a)).trans (halfBallToEuclideanHalfSpace n)
+
+private theorem coe_openStarHomeomorphHalfBallOfLink_apply
+    (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
+      closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
+    (x : openStarRealization K v) :
+    (openStarHomeomorphHalfBallOfLink a x).val.val =
+      (openStarHomeomorphHalfBall (isCompact_closedStarRealization_of_link_homeomorph a)
+        (linkToHemisphere a) x : EuclideanSpace ℝ (Fin (n + 1))) := by
+  rw [openStarHomeomorphHalfBallOfLink, Homeomorph.trans_apply,
+    coe_halfBallToEuclideanHalfSpace_apply]
 
 /-- The Euclidean norm under `openStarHomeomorphHalfBallOfLink` equals one minus the apex
 barycentric coordinate. -/
 theorem norm_openStarHomeomorphHalfBallOfLink
-    (hc : IsCompact (closedStarRealization K {v}))
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
     (x : openStarRealization K v) :
-    ‖(openStarHomeomorphHalfBallOfLink hc a x).val.val‖ = 1 - x.val.val v := by
-  have hval : (openStarHomeomorphHalfBallOfLink hc a x).val.val =
-      (openStarHomeomorphHalfBall hc (linkToHemisphere a) x : EuclideanSpace ℝ (Fin (n + 1))) :=
-    rfl
-  rw [hval, coe_openStarHomeomorphHalfBall_apply, norm_closedStarHomeomorphHalfBall]
+    ‖(openStarHomeomorphHalfBallOfLink a x).val.val‖ = 1 - x.val.val v := by
+  rw [coe_openStarHomeomorphHalfBallOfLink_apply, coe_openStarHomeomorphHalfBall_apply,
+    norm_closedStarHomeomorphHalfBall]
 
 /-- Away from the vertex `v`, the half-space normal coordinate of
 `openStarHomeomorphHalfBallOfLink` is `(1 - x v) * √(1 - ‖a (starLinkProjection x)‖²)`. -/
 theorem coe_openStarHomeomorphHalfBallOfLink_apply_zero
-    (hc : IsCompact (closedStarRealization K {v}))
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
     (x : openStarRealization K v) (hx : x.val.val v < 1) :
-    (openStarHomeomorphHalfBallOfLink hc a x).val.val 0 =
+    (openStarHomeomorphHalfBallOfLink a x).val.val 0 =
       (1 - x.val.val v) *
-        √(1 - ‖(a ⟨(starLinkProjection K v ⟨x.val, (mem_puncturedClosedStar K v _).mpr
-          ⟨openStarRealization_subset_closedStarRealization K v x.property, hx⟩⟩).val,
+        √(1 - ‖(a ⟨(starLinkProjection K v ⟨x.val,
+            mem_puncturedClosedStar_of_mem_openStar K v x.property hx⟩).val,
           (mem_geometricLink_iff K v _).mp (starLinkProjection K v _).property⟩ :
             EuclideanSpace ℝ (Fin n))‖ ^ 2) := by
   let E := EuclideanSpace ℝ (Fin (n + 1))
-  have hinner (z : E) : z 0 = ⟪z, (unitAxisZero n : E)⟫ := by
-    simp [unitAxisZero, E, EuclideanSpace.inner_single_right]
-  have hval : (openStarHomeomorphHalfBallOfLink hc a x).val.val =
-      (openStarHomeomorphHalfBall hc (linkToHemisphere a) x : E) := rfl
-  rw [hval, hinner, coe_openStarHomeomorphHalfBall_apply,
-    coe_closedStarHomeomorphHalfBall_of_lt hc (linkToHemisphere a) _ hx, real_inner_smul_left]
-  set y : geometricLink K v := starLinkProjection K v ⟨x.val, (mem_puncturedClosedStar K v _).mpr
-    ⟨openStarRealization_subset_closedStarRealization K v x.property, hx⟩⟩
-  let r := Homeomorph.setCongr (s := K.geometricLink v)
-    (t := {x : Realization K | x.val.support ∈ K.link {v}}) (Set.ext (mem_geometricLink_iff K v))
-  have hry : r y = ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩ := rfl
-  have hl : ((linkToHemisphere a y : sphere (0 : E) 1) : E) =
-      ((linkBallToOrthogonalBall n (a (r y)) : (ℝ ∙ (unitAxisZero n : E))ᗮ) : E) +
-        √(1 - ‖(linkBallToOrthogonalBall n (a (r y)) : (ℝ ∙ (unitAxisZero n : E))ᗮ)‖ ^ 2) •
-          (unitAxisZero n : E) :=
-    TauCeti.coe_hemisphereHomeomorph_symm_apply (unitAxisZero n)
-      (linkBallToOrthogonalBall n (a (r y)))
-  have horth : ⟪((linkBallToOrthogonalBall n (a (r y)) : (ℝ ∙ (unitAxisZero n : E))ᗮ) : E),
+  rw [coe_openStarHomeomorphHalfBallOfLink_apply, ← inner_unitAxisZero,
+    coe_openStarHomeomorphHalfBall_apply,
+    coe_closedStarHomeomorphHalfBall_of_lt _ (linkToHemisphere a) _ hx, real_inner_smul_left]
+  set y : geometricLink K v :=
+    starLinkProjection K v ⟨x.val, mem_puncturedClosedStar_of_mem_openStar K v x.property hx⟩
+  set ry : {x : Realization K | x.val.support ∈ K.link {v}} :=
+    ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩
+  have horth : ⟪((linkBallToOrthogonalBall n (a ry) : (ℝ ∙ (unitAxisZero n : E))ᗮ) : E),
       (unitAxisZero n : E)⟫ = 0 :=
     Submodule.mem_orthogonal_singleton_iff_inner_left.mp
-      (linkBallToOrthogonalBall n (a (r y))).val.property
+      (linkBallToOrthogonalBall n (a ry)).val.property
   have hpp : ⟪(unitAxisZero n : E), (unitAxisZero n : E)⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere (unitAxisZero n), one_pow]
-  have hnorm : ‖(linkBallToOrthogonalBall n (a (r y)) : (ℝ ∙ (unitAxisZero n : E))ᗮ)‖ =
-      ‖(a (r y) : EuclideanSpace ℝ (Fin n))‖ := by
+  have hnorm : ‖(linkBallToOrthogonalBall n (a ry) : (ℝ ∙ (unitAxisZero n : E))ᗮ)‖ =
+      ‖(a ry : EuclideanSpace ℝ (Fin n))‖ := by
     simp [linkBallToOrthogonalBall]
-  rw [hl, inner_add_left, real_inner_smul_left, horth, hpp, zero_add, mul_one, hnorm, hry]
+  rw [coe_linkToHemisphere_apply, inner_add_left, real_inner_smul_left, horth, hpp, zero_add,
+    mul_one, hnorm]
 
 /-- Away from the vertex `v`, `openStarHomeomorphHalfBallOfLink` hits the boundary hyperplane
 `z 0 = 0` iff the link projection maps to the boundary sphere `‖a (starLinkProjection x)‖ = 1`. -/
 theorem openStarHomeomorphHalfBallOfLink_apply_zero_eq_zero_iff
-    (hc : IsCompact (closedStarRealization K {v}))
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
     (x : openStarRealization K v) (hx : x.val.val v < 1) :
-    (openStarHomeomorphHalfBallOfLink hc a x).val.val 0 = 0 ↔
-      ‖(a ⟨(starLinkProjection K v ⟨x.val, (mem_puncturedClosedStar K v _).mpr
-        ⟨openStarRealization_subset_closedStarRealization K v x.property, hx⟩⟩).val,
-        (mem_geometricLink_iff K v _).mp (starLinkProjection K v _).property⟩ :
-          EuclideanSpace ℝ (Fin n))‖ = 1 := by
-  rw [coe_openStarHomeomorphHalfBallOfLink_apply_zero hc a x hx, mul_eq_zero]
+    (openStarHomeomorphHalfBallOfLink a x).val.val 0 = 0 ↔
+      ‖(a ⟨(starLinkProjection K v ⟨x.val,
+            mem_puncturedClosedStar_of_mem_openStar K v x.property hx⟩).val,
+          (mem_geometricLink_iff K v _).mp (starLinkProjection K v _).property⟩ :
+            EuclideanSpace ℝ (Fin n))‖ = 1 := by
+  rw [coe_openStarHomeomorphHalfBallOfLink_apply_zero a x hx, mul_eq_zero]
   have hpos : 0 < 1 - x.val.val v := sub_pos.mpr hx
-  set u := a ⟨(starLinkProjection K v ⟨x.val, (mem_puncturedClosedStar K v _).mpr
-    ⟨openStarRealization_subset_closedStarRealization K v x.property, hx⟩⟩).val,
+  set u := a ⟨(starLinkProjection K v ⟨x.val,
+    mem_puncturedClosedStar_of_mem_openStar K v x.property hx⟩).val,
     (mem_geometricLink_iff K v _).mp (starLinkProjection K v _).property⟩
   have hle : ‖(u : EuclideanSpace ℝ (Fin n))‖ ≤ 1 := mem_closedBall_zero_iff.mp u.property
   have hnonneg : 0 ≤ 1 - ‖(u : EuclideanSpace ℝ (Fin n))‖ ^ 2 := by
@@ -175,11 +220,10 @@ theorem openStarHomeomorphHalfBallOfLink_apply_zero_eq_zero_iff
   rw [or_iff_right hpos.ne', Real.sqrt_eq_zero hnonneg, sub_eq_zero, eq_comm,
     pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
 
-/-- Given a compact closed star at `v` and a link-to-ball homeomorphism `a`, build a half-space
-chart on `Realization K` whose source is `openStarRealization K v`, agreeing there with
+/-- Given a link-to-ball homeomorphism `a` at `v`, build a half-space chart on `Realization K`
+whose source is `openStarRealization K v`, agreeing there with
 `openStarHomeomorphHalfBallOfLink`. -/
 theorem exists_openPartialHomeomorph_openStar_halfBall_of_link
-    (hc : IsCompact (closedStarRealization K {v}))
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
     ∃ c : OpenPartialHomeomorph (Realization K) (EuclideanHalfSpace (n + 1)),
@@ -187,15 +231,15 @@ theorem exists_openPartialHomeomorph_openStar_halfBall_of_link
       c.target = {z | ‖z.val‖ < 1} ∧
       c (vertex K v) = 0 ∧
       (∀ x : openStarRealization K v, ‖(c x.val).val‖ = 1 - x.val.val v) ∧
-      (∀ x : openStarRealization K v, c x.val = openStarHomeomorphHalfBallOfLink hc a x) := by
+      (∀ x : openStarRealization K v, c x.val = openStarHomeomorphHalfBallOfLink a x) := by
   have hU : IsOpen {z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1} :=
     isOpen_lt continuous_subtypeVal.norm continuous_const
   obtain ⟨c, hs, ht, hc_apply⟩ := OpenPartialHomeomorph.exists_source_eq_target_eq_of_homeomorph
-    (K.isOpen_openStarRealization v) hU (openStarHomeomorphHalfBallOfLink hc a)
+    (K.isOpen_openStarRealization v) hU (openStarHomeomorphHalfBallOfLink a)
     ⟨vertex K v, by simp [mem_openStarRealization]⟩
   have hradius (x : openStarRealization K v) : ‖(c x.val).val‖ = 1 - x.val.val v := by
     rw [hc_apply x]
-    exact norm_openStarHomeomorphHalfBallOfLink hc a x
+    exact norm_openStarHomeomorphHalfBallOfLink a x
   refine ⟨c, hs, ht, ?_, hradius, hc_apply⟩
   · apply Subtype.ext
     apply norm_eq_zero.mp
@@ -210,9 +254,7 @@ theorem IsCombinatorialBall.exists_homeomorph_openStar_halfBall
         {z : EuclideanHalfSpace (n + 1) | ‖z.val‖ < 1},
       ∀ x, ‖(e x).val.val‖ = 1 - x.val.val v := by
   obtain ⟨a⟩ := h.nonempty_homeomorph_closedBall link_le
-  have hc := K.isCompact_closedStarRealization
-    (finite_faces_closedStar_iff.mpr h.finite_faces)
-  exact ⟨openStarHomeomorphHalfBallOfLink hc a, norm_openStarHomeomorphHalfBallOfLink hc a⟩
+  exact ⟨openStarHomeomorphHalfBallOfLink a, norm_openStarHomeomorphHalfBallOfLink a⟩
 
 /-- A combinatorial ball link gives a chart on the weak realization with source
 the open vertex star and target the open unit half-ball. Its radius records the
@@ -225,10 +267,7 @@ theorem IsCombinatorialBall.exists_openPartialHomeomorph_openStar_halfBall
       c (vertex K v) = 0 ∧
       ∀ x : openStarRealization K v, ‖(c x.val).val‖ = 1 - x.val.val v := by
   obtain ⟨a⟩ := h.nonempty_homeomorph_closedBall link_le
-  have hc := K.isCompact_closedStarRealization
-    (finite_faces_closedStar_iff.mpr h.finite_faces)
-  obtain ⟨c, hs, ht, hcv, hrad, -⟩ :=
-    exists_openPartialHomeomorph_openStar_halfBall_of_link hc a
+  obtain ⟨c, hs, ht, hcv, hrad, -⟩ := exists_openPartialHomeomorph_openStar_halfBall_of_link a
   exact ⟨c, hs, ht, hcv, hrad⟩
 
 end PreAbstractSimplicialComplex

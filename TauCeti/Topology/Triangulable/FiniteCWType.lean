@@ -60,6 +60,27 @@ theorem IsTriangulable.finiteCWType {X : Type u} [TopologicalSpace X] [CompactSp
   have : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
   exact e.symm.finiteCWType
 
+/-- Given a triangulation `e : Realization K ≃ₜ X` of a compact space `X` and a finite subset
+`S : Set X`, there exist a finite complex `K'`, a homeomorphism `e' : Realization K' ≃ₜ X`, and a
+vertex subset `V` whose vertex image under `e'` equals `S`, preserving combinatorial manifold
+dimension. -/
+theorem _root_.AbstractSimplicialComplex.exists_finite_vertex_image_of_homeomorph
+    {X : Type u} [TopologicalSpace X] [CompactSpace X] {ι : Type w}
+    (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
+    ∃ (ι' : Type w) (K' : AbstractSimplicialComplex ι')
+      (e' : Realization K' ≃ₜ X) (V : Set ι'),
+      Finite ι' ∧
+      (∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
+        K'.toPreAbstractSimplicialComplex.IsCombinatorialManifold n) ∧
+      e' '' (K'.vertex '' V) = S := by
+  have := e.symm.compactSpace
+  have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
+  obtain ⟨ι', inst', K', e', V, hfin', hman', hV⟩ :=
+    K.exists_homeomorph_vertex_image_of_homeomorph e hS
+  exact ⟨ι', K', e', V, hfin' hfin, fun n hK =>
+    (K'.toPreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
+      inst' (Classical.decEq ι')).mp (hman' n hK), hV⟩
+
 /-- Every finite subset of a compact triangulable space is the image of a vertex set in some
 finite complex `K'` and homeomorphism `e : Realization K' ≃ₜ X`. -/
 theorem IsTriangulable.exists_vertex_image_of_compactSpace
@@ -68,11 +89,8 @@ theorem IsTriangulable.exists_vertex_image_of_compactSpace
     ∃ (ι : Type w) (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) (V : Set ι),
       Finite ι ∧ e '' (K.vertex '' V) = S := by
   obtain ⟨ι, K, ⟨e⟩⟩ := (isTriangulable_iff X).mp htri
-  have := e.symm.compactSpace
-  have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
-  obtain ⟨ι', _, K', e', V, hfin', -, hV⟩ :=
-    K.exists_homeomorph_vertex_image_of_homeomorph e hS
-  exact ⟨ι', K', e', V, hfin' hfin, hV⟩
+  obtain ⟨ι', K', e', V, hfin', -, hV⟩ := K.exists_finite_vertex_image_of_homeomorph e hS
+  exact ⟨ι', K', e', V, hfin', hV⟩
 
 /-- Removing any finite subset from a compact triangulable space leaves a space of finite CW type.
 No manifold, smoothness, connectedness, or dimension lower bound is needed. -/

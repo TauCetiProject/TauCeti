@@ -141,98 +141,113 @@ theorem isCombinatorialManifold_stellarSubdivisionOption (hσ : σ ∈ K) (hgt :
       (Option.some_injective (α := ι))).mpr hK
   exact hKopt.stellarSubdivision (K.notMem_map_some_singleton)
 
-private def stellarSubdivisionOptionData (hσ : σ ∈ K) (hgt : 1 < σ.card) :
-    { e : Realization (K.stellarSubdivisionOption hσ hgt) ≃ₜ Realization K //
-      (e ((K.stellarSubdivisionOption hσ hgt).vertex none)).val =
-        faceBarycenter K ⟨σ, hσ⟩ ∧
-      ∀ w : ι, e ((K.stellarSubdivisionOption hσ hgt).vertex (some w)) = K.vertex w } := by
+private def stellarOptionRelabelLeft (hσ : σ ∈ K) (hgt : 1 < σ.card) :
+    Realization (K.stellarSubdivisionOption hσ hgt) ≃ₜ
+      {z : Realization (⊤ : AbstractSimplicialComplex (Option ι)) //
+        z.val.support ∈ PreAbstractSimplicialComplex.stellarSubdivision
+          (K.toPreAbstractSimplicialComplex.map Function.Embedding.some)
+          (σ.map Function.Embedding.some) none} :=
+  let K' := K.stellarSubdivisionOption hσ hgt
+  let Kopt := K.toPreAbstractSimplicialComplex.map Function.Embedding.some
+  let σopt := σ.map Function.Embedding.some
+  let P := PreAbstractSimplicialComplex.stellarSubdivision Kopt σopt none
+  K'.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
+    (Function.Embedding.refl _)
+    (by rw [Function.Embedding.coe_refl, PreAbstractSimplicialComplex.map_id,
+      stellarSubdivisionOption_toPreAbstractSimplicialComplex])
+    rfl (PreAbstractSimplicialComplex.le_top P)
+
+private theorem stellarOptionRelabelLeft_vertex (hσ : σ ∈ K) (hgt : 1 < σ.card)
+    (u : Option ι) :
+    (K.stellarOptionRelabelLeft hσ hgt
+      ((K.stellarSubdivisionOption hσ hgt).vertex u)).val.val = Finsupp.single u 1 := by
+  dsimp only [stellarOptionRelabelLeft]
+  rw [PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val]
+  simp
+
+private def stellarOptionRelabelRight :
+    Realization K ≃ₜ
+      {z : Realization (⊤ : AbstractSimplicialComplex (Option ι)) //
+        z.val.support ∈ K.toPreAbstractSimplicialComplex.map Function.Embedding.some} :=
+  let Kopt := K.toPreAbstractSimplicialComplex.map Function.Embedding.some
+  K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
+    Function.Embedding.some rfl rfl (PreAbstractSimplicialComplex.le_top Kopt)
+
+private theorem stellarOptionRelabelRight_val (x : Realization K) :
+    (K.stellarOptionRelabelRight x).val.val =
+      Finsupp.mapDomain Function.Embedding.some x.val :=
+  PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val _
+    Function.Embedding.some rfl rfl _ x
+
+private theorem stellarSubdivisionLinearMap_none_eq_faceBarycenter (hσ : σ ∈ K) :
+    Finset.stellarSubdivisionLinearMap (σ.map Function.Embedding.some) none
+        (Finsupp.single none 1) =
+      (K.stellarOptionRelabelRight ⟨faceBarycenter K ⟨σ, hσ⟩,
+        mem_realization_iff.2 ⟨σ, hσ, faceBarycenter_mem K ⟨σ, hσ⟩⟩⟩).val.val := by
+  rw [Finset.stellarSubdivisionLinearMap_single, stellarOptionRelabelRight_val]
+  ext u
+  rcases u with _ | w
+  · have hnotin :
+        (none : Option ι) ∉ Set.range (Function.Embedding.some : ι ↪ Option ι) := by
+      rintro ⟨w, hw⟩
+      exact Option.some_ne_none w hw
+    rw [Finsupp.mapDomain_of_notMem_range _ _ hnotin]
+    simp [Finset.sum_apply]
+  · rw [← Function.Embedding.some_apply,
+      Finsupp.mapDomain_apply_of_injective Function.Embedding.some.injective, faceBarycenter_apply]
+    by_cases hw : w ∈ σ <;> simp [Finset.sum_apply, Finsupp.single_apply, hw]
+
+private theorem exists_stellarSubdivisionOptionHomeomorph (hσ : σ ∈ K) (hgt : 1 < σ.card) :
+    ∃ e : Realization (K.stellarSubdivisionOption hσ hgt) ≃ₜ Realization K,
+      (e ((K.stellarSubdivisionOption hσ hgt).vertex none)).val = faceBarycenter K ⟨σ, hσ⟩ ∧
+      ∀ w : ι, e ((K.stellarSubdivisionOption hσ hgt).vertex (some w)) = K.vertex w := by
   let K' := K.stellarSubdivisionOption hσ hgt
   let Kopt := K.toPreAbstractSimplicialComplex.map Function.Embedding.some
   let σopt := σ.map Function.Embedding.some
   let P := PreAbstractSimplicialComplex.stellarSubdivision Kopt σopt none
   let top := (⊤ : AbstractSimplicialComplex (Option ι))
-  have hmapP : K'.toPreAbstractSimplicialComplex.map (Function.Embedding.refl (Option ι)) = P := by
-    rw [Function.Embedding.coe_refl, PreAbstractSimplicialComplex.map_id,
-      stellarSubdivisionOption_toPreAbstractSimplicialComplex]
-  let r1 : Realization K' ≃ₜ {z : Realization top // z.val.support ∈ P} :=
-    K'.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
-      (Function.Embedding.refl _) hmapP rfl (PreAbstractSimplicialComplex.le_top P)
-  let estPair := Classical.choose
-    (PreAbstractSimplicialComplex.exists_homeomorph_stellarSubdivision
-      (A := top) (K.map_some_mem_of_mem hσ) (K.notMem_map_some_singleton)
-      (PreAbstractSimplicialComplex.le_top Kopt) (PreAbstractSimplicialComplex.le_top P))
-  have hest : ∀ x,
-      (estPair x).val.val = Finset.stellarSubdivisionLinearMap σopt none x.val.val :=
-    Classical.choose_spec
-      (PreAbstractSimplicialComplex.exists_homeomorph_stellarSubdivision
-        (A := top) (K.map_some_mem_of_mem hσ) (K.notMem_map_some_singleton)
-        (PreAbstractSimplicialComplex.le_top Kopt) (PreAbstractSimplicialComplex.le_top P))
-  let r2 : Realization K ≃ₜ {z : Realization top // z.val.support ∈ Kopt} :=
-    K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
-      Function.Embedding.some rfl rfl (PreAbstractSimplicialComplex.le_top Kopt)
-  refine ⟨r1.trans (estPair.trans r2.symm), ?_, ?_⟩
+  obtain ⟨estPair, hest⟩ := PreAbstractSimplicialComplex.exists_homeomorph_stellarSubdivision
+    (A := top) (K.map_some_mem_of_mem hσ) (K.notMem_map_some_singleton)
+    (PreAbstractSimplicialComplex.le_top Kopt) (PreAbstractSimplicialComplex.le_top P)
+  refine ⟨(K.stellarOptionRelabelLeft hσ hgt).trans
+      (estPair.trans K.stellarOptionRelabelRight.symm), ?_, ?_⟩
   · let b : Realization K :=
       ⟨faceBarycenter K ⟨σ, hσ⟩,
         mem_realization_iff.2 ⟨σ, hσ, faceBarycenter_mem K ⟨σ, hσ⟩⟩⟩
-    have hstnone : (estPair (r1 (K'.vertex none))).val.val = (r2 b).val.val := by
-      rw [hest]
-      have hr1 : (r1 (K'.vertex none)).val.val = Finsupp.single none 1 := by
-        dsimp only [r1]
-        rw [PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val]
-        simp
-      rw [hr1, Finset.stellarSubdivisionLinearMap_single]
-      dsimp only [r2]
-      rw [PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val]
-      ext u
-      rcases u with _ | w
-      · have hnotin :
-            (none : Option ι) ∉ Set.range (Function.Embedding.some : ι ↪ Option ι) := by
-          rintro ⟨w, hw⟩
-          exact Option.some_ne_none w hw
-        rw [Finsupp.mapDomain_of_notMem_range _ _ hnotin]
-        simp [σopt, Finset.sum_apply]
-      · rw [← Function.Embedding.some_apply,
-          Finsupp.mapDomain_apply_of_injective Function.Embedding.some.injective]
-        dsimp only [b]
-        rw [faceBarycenter_apply]
-        by_cases hw : w ∈ σ <;>
-          simp [σopt, Finset.sum_apply, Finsupp.single_apply, hw]
-    have hr2b : r2.symm (estPair (r1 (K'.vertex none))) = b :=
-      r2.symm_apply_eq.mpr (Subtype.ext (Subtype.ext hstnone))
-    exact congrArg Subtype.val hr2b
+    have hst : (estPair (K.stellarOptionRelabelLeft hσ hgt (K'.vertex none))).val.val =
+        (K.stellarOptionRelabelRight b).val.val := by
+      rw [hest, stellarOptionRelabelLeft_vertex, stellarSubdivisionLinearMap_none_eq_faceBarycenter]
+    exact congrArg Subtype.val
+      (K.stellarOptionRelabelRight.symm_apply_eq.mpr (Subtype.ext (Subtype.ext hst)))
   · intro w
-    have hstw : (estPair (r1 (K'.vertex (some w)))).val.val = (r2 (K.vertex w)).val.val := by
-      rw [hest]
-      have hr1 : (r1 (K'.vertex (some w))).val.val = Finsupp.single (some w) 1 := by
-        dsimp only [r1]
-        rw [PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val]
-        simp
-      rw [hr1, Finset.stellarSubdivisionLinearMap_single_of_ne (by simp)]
-      dsimp only [r2]
-      rw [PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val]
+    have hst : (estPair (K.stellarOptionRelabelLeft hσ hgt (K'.vertex (some w)))).val.val =
+        (K.stellarOptionRelabelRight (K.vertex w)).val.val := by
+      rw [hest, stellarOptionRelabelLeft_vertex,
+        Finset.stellarSubdivisionLinearMap_single_of_ne (by simp),
+        stellarOptionRelabelRight_val]
       simp
-    exact r2.symm_apply_eq.mpr (Subtype.ext (Subtype.ext hstw))
+    exact K.stellarOptionRelabelRight.symm_apply_eq.mpr (Subtype.ext (Subtype.ext hst))
 
 /-- Canonical homeomorphism from `Realization (K.stellarSubdivisionOption hσ hgt)` to
 `Realization K`, sending `vertex none` to the barycenter of `σ` and `vertex (some w)` to
 `K.vertex w`. -/
 def stellarSubdivisionOptionHomeomorph (hσ : σ ∈ K) (hgt : 1 < σ.card) :
     Realization (K.stellarSubdivisionOption hσ hgt) ≃ₜ Realization K :=
-  (K.stellarSubdivisionOptionData hσ hgt).val
+  Classical.choose (K.exists_stellarSubdivisionOptionHomeomorph hσ hgt)
 
 /-- `stellarSubdivisionOptionHomeomorph` sends the new vertex `none` to the barycenter of `σ`. -/
 @[simp]
 theorem stellarSubdivisionOptionHomeomorph_vertex_none (hσ : σ ∈ K) (hgt : 1 < σ.card) :
     (K.stellarSubdivisionOptionHomeomorph hσ hgt
       ((K.stellarSubdivisionOption hσ hgt).vertex none)).val = faceBarycenter K ⟨σ, hσ⟩ :=
-  (K.stellarSubdivisionOptionData hσ hgt).property.1
+  (Classical.choose_spec (K.exists_stellarSubdivisionOptionHomeomorph hσ hgt)).1
 
 /-- `stellarSubdivisionOptionHomeomorph` sends each original vertex `some w` to `K.vertex w`. -/
 @[simp]
 theorem stellarSubdivisionOptionHomeomorph_vertex_some (hσ : σ ∈ K) (hgt : 1 < σ.card) (w : ι) :
     K.stellarSubdivisionOptionHomeomorph hσ hgt
       ((K.stellarSubdivisionOption hσ hgt).vertex (some w)) = K.vertex w :=
-  (K.stellarSubdivisionOptionData hσ hgt).property.2 w
+  (Classical.choose_spec (K.exists_stellarSubdivisionOptionHomeomorph hσ hgt)).2 w
 
 end StellarOption
 
@@ -279,7 +294,7 @@ theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
     · rw [Homeomorph.trans_apply]
       dsimp only [est, move]
       rw [K.stellarSubdivisionOptionHomeomorph_vertex_some hσK hgt w,
-        K.simplexMoveHomeomorph_vertex b x hb rfl hgt w]
+        K.simplexMoveHomeomorph_vertex b x hb rfl w]
 
 /-- Given any finite set of points `S : Finset (Realization K)`, there exist a complex `K'` on the
 same universe as `ι` and a homeomorphism `e : Realization K' ≃ₜ Realization K` preserving vertex

@@ -170,4 +170,13 @@ theorem _root_.PreAbstractSimplicialComplex.restrictToVerticesRealizationHomeomo
   PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val _
     (Function.Embedding.subtype _) _ rfl hL x
 
+/-- Pushing forward the barycentric coordinates of a point in `Realization L.restrictToVertices`
+along `Subtype.val` lies in `Realization K` whenever `L ≤ K`. -/
+theorem _root_.PreAbstractSimplicialComplex.mapDomain_mem_realization_of_restrictToVertices
+    {K : AbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex ι}
+    (hL : L ≤ K.toPreAbstractSimplicialComplex) (x : Realization L.restrictToVertices) :
+    Finsupp.mapDomain Subtype.val x.val ∈ (standardGeometricComplex K).space := by
+  rw [← L.restrictToVerticesRealizationHomeomorph_val hL x]
+  exact (L.restrictToVerticesRealizationHomeomorph hL x).val.property
+
 end AbstractSimplicialComplex

@@ -51,7 +51,7 @@ of finite CW type. -/
 theorem finiteCWType_compl (s : PLStructure M n) {S : Set M} (hS : S.Finite) :
     FiniteCWType ↥Sᶜ := by
   have := s.compactSpace
-  exact s.isCombinatoriallyTriangulable.finiteCWType_compl hS
+  exact s.isCombinatoriallyTriangulable.isTriangulable.finiteCWType_compl hS
 
 end PLStructure
 

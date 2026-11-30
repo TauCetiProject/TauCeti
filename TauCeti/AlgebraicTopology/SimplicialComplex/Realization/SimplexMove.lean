@@ -14,8 +14,8 @@ import Mathlib.Topology.Order.Lattice
 Given two points `b` and `x` in the weak realization `Realization K` with the same carrier
 `σ = b.val.support = x.val.support`, the map
 `y ↦ y + (min_{i ∈ σ} y i / b i) • (x - b)`
-is a self-homeomorphism of `Realization K` that sends `b` to `x` and fixes every point whose
-support does not contain `σ` (in particular, every vertex when `1 < σ.card`).
+is a self-homeomorphism of `Realization K` that sends `b` to `x`, fixes every point whose
+support does not contain `σ`, and fixes every vertex of `K`.
 
 No finiteness or local-finiteness hypothesis on `K` is needed: continuity is checked on each
 closed simplex `StandardSimplex τ.val` using `continuous_iff_faceInclusion`.
@@ -42,17 +42,25 @@ namespace AbstractSimplicialComplex
 
 variable {ι : Type*} (K : AbstractSimplicialComplex ι)
 
+/-- Any realization point whose support equals `σ` witnesses that `σ` is nonempty. -/
+theorem Realization.nonempty_of_support_eq {σ : Finset ι} (b : Realization K)
+    (hb : b.val.support = σ) : σ.Nonempty :=
+  hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)
+
+private theorem val_eq_zero_of_notMem {σ : Finset ι} {b : Realization K}
+    (hb : b.val.support = σ) {i : ι} (hi : i ∉ σ) : b.val i = 0 :=
+  Finsupp.notMem_support_iff.mp (hb ▸ hi)
+
 /-- The radial scale factor `min_{i ∈ σ} y i / b i` controlling movement from `b` toward `x`
 inside the open star of `σ`. -/
 private def simplexMoveFactor {σ : Finset ι} (b : Realization K) (hb : b.val.support = σ)
     (y : Realization K) : ℝ :=
-  σ.inf' (hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)) fun i => y.val i / b.val i
+  σ.inf' (Realization.nonempty_of_support_eq K b hb) fun i => y.val i / b.val i
 
 private theorem simplexMoveFactor_def {σ : Finset ι} (b : Realization K)
     (hb : b.val.support = σ) (y : Realization K) :
     simplexMoveFactor K b hb y =
-      σ.inf' (hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b))
-        fun i => y.val i / b.val i :=
+      σ.inf' (Realization.nonempty_of_support_eq K b hb) fun i => y.val i / b.val i :=
   rfl
 
 private theorem simplexMoveFactor_nonneg {σ : Finset ι} (b : Realization K)
@@ -93,9 +101,7 @@ private theorem simplexMoveFun_mem {σ : Finset ι}
     · have hle := simplexMoveFactor_mul_le K b hb y hi
       have hxi : 0 ≤ x.val i := Realization.nonneg K x i
       nlinarith
-    · have hbi : b.val i = 0 := Finsupp.notMem_support_iff.mp (hb ▸ hi)
-      have hxi : x.val i = 0 := Finsupp.notMem_support_iff.mp (hx ▸ hi)
-      simp [hbi, hxi, Realization.nonneg K y i]
+    · simp [val_eq_zero_of_notMem K hb hi, val_eq_zero_of_notMem K hx hi, Realization.nonneg K y i]
   have hsum : (y.val + α • (x.val - b.val)).sum (fun _ r => r) = 1 := by
     let S := Finsupp.linearCombination ℝ (fun _ : ι => (1 : ℝ))
     have hS (z : ι →₀ ℝ) : S z = z.sum (fun _ r => r) := by
@@ -110,9 +116,7 @@ private theorem simplexMoveFun_mem {σ : Finset ι}
         rw [Finsupp.mem_support_iff] at hi ⊢
         by_cases hiσ : i ∈ σ
         · exact Finsupp.mem_support_iff.mp (hsub hiσ)
-        · have hbi : b.val i = 0 := Finsupp.notMem_support_iff.mp (hb ▸ hiσ)
-          have hxi : x.val i = 0 := Finsupp.notMem_support_iff.mp (hx ▸ hiσ)
-          simpa [hbi, hxi] using hi
+        · simpa [val_eq_zero_of_notMem K hb hiσ, val_eq_zero_of_notMem K hx hiσ] using hi
       exact K.isRelLowerSet_faces.mem_of_le (support_mem K y) hle
         (Finsupp.support_nonempty_iff.mpr fun h0 => by simp [h0] at hsum)
     · have hα0 : α = 0 := simplexMoveFactor_eq_zero_of_not_subset K b hb hsub
@@ -146,7 +150,7 @@ private theorem simplexMoveFactor_comp {σ : Finset ι}
     simplexMoveFactor K x hx (simplexMoveFun K b x hb hx y) =
       simplexMoveFactor K b hb y := by
   by_cases hsub : σ ⊆ y.val.support
-  · have hσ : σ.Nonempty := hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)
+  · have hσ := Realization.nonempty_of_support_eq K b hb
     obtain ⟨j, hjσ, hjmin⟩ := Finset.exists_mem_eq_inf' hσ fun i => y.val i / b.val i
     have hxj : 0 < x.val j := Realization.pos_of_mem_support K x (hx ▸ hjσ)
     have hbj : 0 < b.val j := Realization.pos_of_mem_support K b (hb ▸ hjσ)
@@ -196,9 +200,8 @@ private theorem continuous_simplexMoveFun {σ : Finset ι}
       by_cases hiσ : i ∈ σ
       · exact StandardSimplex.support_subset y
           (by simpa [fy, faceInclusion_val] using hσf hiσ)
-      · have hbi : b.val i = 0 := Finsupp.notMem_support_iff.mp (hb ▸ hiσ)
-        have hxi : x.val i = 0 := Finsupp.notMem_support_iff.mp (hx ▸ hiσ)
-        have hyi : fy.val i ≠ 0 := by simpa [fy, hbi, hxi] using hi
+      · have hyi : fy.val i ≠ 0 := by
+          simpa [fy, val_eq_zero_of_notMem K hb hiσ, val_eq_zero_of_notMem K hx hiσ] using hi
         exact StandardSimplex.support_subset y
           (by simpa [fy, faceInclusion_val, Finsupp.mem_support_iff] using hyi)
     · rw [simplexMoveFun_of_not_subset K b x hb hx hσf]
@@ -214,7 +217,7 @@ private theorem continuous_simplexMoveFun {σ : Finset ι}
   refine continuous_induced_rng.mpr (continuous_pi fun i => ?_)
   have hcoord : ∀ j : ι, Continuous (fun y : StandardSimplex τ.val => (y.val j : ℝ)) :=
     fun j => (continuous_apply j).comp continuous_induced_dom
-  have hσ : σ.Nonempty := hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)
+  have hσ := Realization.nonempty_of_support_eq K b hb
   have hfac : Continuous (fun y : StandardSimplex τ.val =>
       simplexMoveFactor K b hb (faceInclusion K τ y)) := by
     have hinf : Continuous fun y : StandardSimplex τ.val =>
@@ -230,8 +233,8 @@ private theorem continuous_simplexMoveFun {σ : Finset ι}
   exact (hcoord i).add (hfac.mul continuous_const)
 
 /-- Radial self-homeomorphism of `Realization K` moving `b` to `x` inside the open simplex `σ`,
-fixing every point whose support does not contain `σ` (in particular every vertex when
-`1 < σ.card`). Works for arbitrary complexes without any finiteness hypothesis. -/
+fixing every point whose support does not contain `σ` (in particular every vertex). Works for
+arbitrary complexes without any finiteness hypothesis. -/
 def simplexMoveHomeomorph {σ : Finset ι}
     (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ) :
     Realization K ≃ₜ Realization K where
@@ -254,7 +257,7 @@ theorem simplexMoveHomeomorph_val {σ : Finset ι}
     (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
     (y : Realization K) :
     (simplexMoveHomeomorph K b x hb hx y).val =
-      y.val + (σ.inf' (hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b))
+      y.val + (σ.inf' (Realization.nonempty_of_support_eq K b hb)
         fun i => y.val i / b.val i) • (x.val - b.val) :=
   (rfl)
 
@@ -263,7 +266,7 @@ theorem simplexMoveHomeomorph_val_apply {σ : Finset ι}
     (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
     (y : Realization K) (i : ι) :
     (simplexMoveHomeomorph K b x hb hx y).val i =
-      y.val i + (σ.inf' (hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b))
+      y.val i + (σ.inf' (Realization.nonempty_of_support_eq K b hb)
         fun j => y.val j / b.val j) * (x.val i - b.val i) :=
   (rfl)
 
@@ -283,7 +286,7 @@ theorem simplexMoveHomeomorph_apply_left {σ : Finset ι}
     simplexMoveHomeomorph K b x hb hx b = x := by
   apply Subtype.ext
   rw [simplexMoveHomeomorph_apply, simplexMoveFun_val]
-  have hσ : σ.Nonempty := hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)
+  have hσ := Realization.nonempty_of_support_eq K b hb
   have hfac : simplexMoveFactor K b hb b = 1 := by
     refine le_antisymm ?_ ((Finset.le_inf'_iff hσ _).mpr fun i hi => ?_)
     · obtain ⟨i, hi⟩ := hσ
@@ -303,14 +306,22 @@ theorem simplexMoveHomeomorph_apply_of_not_subset {σ : Finset ι}
     simplexMoveHomeomorph K b x hb hx y = y :=
   simplexMoveFun_of_not_subset K b x hb hx hy
 
-/-- When `1 < σ.card`, `simplexMoveHomeomorph` fixes every vertex of `K`. -/
+/-- `simplexMoveHomeomorph` fixes every vertex of `K`. -/
 theorem simplexMoveHomeomorph_vertex {σ : Finset ι}
-    (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
-    (hcard : 1 < σ.card) (w : ι) :
+    (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ) (w : ι) :
     simplexMoveHomeomorph K b x hb hx (K.vertex w) = K.vertex w := by
-  refine simplexMoveHomeomorph_apply_of_not_subset K b x hb hx fun hsub => ?_
-  rw [support_vertex] at hsub
-  have hle := (Finset.card_le_card hsub).trans (Finset.card_singleton w).le
-  omega
+  by_cases hcard : 1 < σ.card
+  · refine simplexMoveHomeomorph_apply_of_not_subset K b x hb hx fun hsub => ?_
+    rw [support_vertex] at hsub
+    have hle := (Finset.card_le_card hsub).trans (Finset.card_singleton w).le
+    omega
+  · have h1 : σ.card = 1 :=
+      le_antisymm (not_lt.mp hcard) (Realization.nonempty_of_support_eq K b hb).card_pos
+    obtain ⟨u, rfl⟩ := Finset.card_eq_one.mp h1
+    have hbx : x = b :=
+      (Realization.eq_vertex_of_support_eq K x hx).trans
+        (Realization.eq_vertex_of_support_eq K b hb).symm
+    apply Subtype.ext
+    rw [simplexMoveHomeomorph_val, hbx, sub_self, smul_zero, add_zero]
 
 end AbstractSimplicialComplex
