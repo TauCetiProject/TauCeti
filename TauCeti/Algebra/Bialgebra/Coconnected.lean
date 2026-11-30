@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Flag.Induction
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Coconnected bialgebras
@@ -104,7 +105,9 @@ theorem IsCoconnected.of_surjective {B : Type w} [Semiring B] [Bialgebra R B] (f
     refine iSup₂_mono fun p _ ↦ ?_
     rw [Submodule.map_map₂, Submodule.map₂_map_map]
     -- both bilinear maps send `(a, b)` to `f a ⊗ f b`
-    rfl
+    refine le_of_eq (congrArg (Submodule.map₂ · _ _) ?_)
+    ext a b
+    simp
 
 end Semiring
 
@@ -114,40 +117,6 @@ variable {k : Type u} {H : Type v} {M : Type w} [Field k] [Ring H] [Bialgebra k 
   [AddCommGroup M] [Module k M] [Comodule k H M]
 
 open Comodule
-
-/-- Applying the counit to the middle factor after coacting on the first factor of `M ⊗ Q` is the
-identity of `M ⊗ Q`. -/
-private theorem lTensor_counit_comp_assoc_comp_rTensor_coact (Q : Type x) [AddCommGroup Q]
-    [Module k Q] :
-    (TensorProduct.lid k Q ∘ₗ (Coalgebra.counit (R := k) (A := H)).rTensor Q).lTensor M ∘ₗ
-        (TensorProduct.assoc k M H Q).toLinearMap ∘ₗ
-          (coact (R := k) (C := H) (M := M)).rTensor Q = LinearMap.id := by
-  ext m q
-  have key : ∀ t : M ⊗[k] H,
-      (TensorProduct.lid k Q ∘ₗ (Coalgebra.counit (R := k) (A := H)).rTensor Q).lTensor M
-          (TensorProduct.assoc k M H Q (t ⊗ₜ q)) =
-        TensorProduct.rid k M ((Coalgebra.counit (R := k) (A := H)).lTensor M t) ⊗ₜ q := by
-    intro t
-    induction t using TensorProduct.inductionOn with
-    | tmul m h => simp [TensorProduct.smul_tmul]
-    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
-  simpa [rid_lTensor_counit_coact] using key (coact (R := k) (C := H) (M := M) m)
-
-/-- Coassociativity of the coaction, with a linear map `g` applied to the right factor: coacting on
-the first factor of `(id ⊗ g)(ρ m)` gives `(id ⊗ (id ⊗ g) ∘ Δ)(ρ m)`. -/
-private theorem assoc_rTensor_coact_lTensor_coact {Q : Type x} [AddCommGroup Q] [Module k Q]
-    (g : H →ₗ[k] Q) (m : M) :
-    TensorProduct.assoc k M H Q ((coact (R := k) (C := H) (M := M)).rTensor Q
-        (g.lTensor M (coact (R := k) (C := H) m))) =
-      ((g.lTensor H ∘ₗ Coalgebra.comul).lTensor M) (coact (R := k) (C := H) m) := by
-  have e : (coact (R := k) (C := H) (M := M)).rTensor Q (g.lTensor M (coact (R := k) (C := H) m)) =
-      g.lTensor (M ⊗[k] H) ((coact (R := k) (C := H) (M := M)).rTensor H (coact m)) := by
-    simp only [← LinearMap.comp_apply]
-    rw [← LinearMap.comp_assoc, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_assoc]
-  rw [e, LinearMap.lTensor_tensor]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-    coassoc_apply, LinearMap.lTensor_comp]
 
 /-- **One step down the filtration.** Let `V` and `W` be submodules of `H` such that the
 comultiplication of every element of `W`, followed by the projection of its right factor onto
@@ -169,8 +138,7 @@ private theorem coact_mem_range_lTensor_of_injective (V W : Submodule k H)
   -- by `hVW`, it lies in `M ⊗ 1 ⊗ (H ⧸ V)`
   have hle : LinearMap.range ((V.mkQ.lTensor H ∘ₗ Coalgebra.comul ∘ₗ W.subtype).lTensor M) ≤
       LinearMap.range ((TensorProduct.mk k H (H ⧸ V) 1).lTensor M) := by
-    rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
-    refine TensorProduct.range_map_mono le_rfl ?_
+    refine LinearMap.range_lTensor_mono ?_
     rw [LinearMap.range_comp, LinearMap.range_comp, Submodule.range_subtype]
     exact hVW
   obtain ⟨s, hs⟩ := hm
@@ -187,7 +155,7 @@ private theorem coact_mem_range_lTensor_of_injective (V W : Submodule k H)
     rw [← LinearMap.comp_apply (e.lTensor M), ← LinearMap.lTensor_comp, he, LinearMap.lTensor_id,
       LinearMap.id_apply] at h
     rw [h]
-    exact congr($(lTensor_counit_comp_assoc_comp_rTensor_coact (M := M) (H := H) (H ⧸ V)) y)
+    exact congr($(lTensor_counit_comp_assoc_comp_rTensor_coact (M := M) (C := H) (H ⧸ V)) y)
   -- so `y` is killed by the injective map `(ρ - (· ⊗ 1)) ⊗ id`
   have hfix : (ρ - (TensorProduct.mk k M H).flip 1).rTensor (H ⧸ V) y = 0 := by
     apply (TensorProduct.assoc k M H (H ⧸ V)).injective
@@ -197,7 +165,7 @@ private theorem coact_mem_range_lTensor_of_injective (V W : Submodule k H)
           ((TensorProduct.mk k M H).flip 1).rTensor (H ⧸ V) := by
       -- both sides send `m ⊗ q` to `m ⊗ (1 ⊗ q)`
       ext m q
-      rfl
+      simp
     exact congr($h y)
   exact Module.Flat.rTensor_preserves_injective_linearMap _ hφ (hfix.trans (map_zero _).symm)
 
@@ -235,25 +203,6 @@ private theorem map_lTensor_mkQ_map_comul_le (hmono : Monotone F) (h0 : F 0 = k 
     obtain ⟨c, rfl⟩ := ha
     exact ⟨c • (F n).mkQ b, by simp⟩
 
-omit [Comodule k H M] in
-/-- An exhaustive increasing filtration of `H` is exhaustive on `M ⊗ H`: every element lies in
-some `M ⊗ Fₙ`. -/
-private theorem exists_mem_range_lTensor_subtype (hmono : Monotone F) (htop : ⨆ n, F n = ⊤)
-    (t : M ⊗[k] H) : ∃ n, t ∈ LinearMap.range ((F n).subtype.lTensor M) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul m a =>
-    obtain ⟨n, ha⟩ := (Submodule.mem_iSup_of_directed F hmono.directed_le).mp
-      (htop ▸ Submodule.mem_top : a ∈ ⨆ n, F n)
-    exact ⟨n, m ⊗ₜ ⟨a, ha⟩, rfl⟩
-  | add x y hx hy =>
-    obtain ⟨n₁, hx⟩ := hx
-    obtain ⟨n₂, hy⟩ := hy
-    have hle {i : ℕ} (hi : i ≤ max n₁ n₂) : LinearMap.range ((F i).subtype.lTensor M) ≤
-        LinearMap.range ((F (max n₁ n₂)).subtype.lTensor M) := by
-      rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
-      exact TensorProduct.range_map_mono le_rfl (by simpa using hmono hi)
-    exact ⟨max n₁ n₂, add_mem (hle (le_max_left _ _) hx) (hle (le_max_right _ _) hy)⟩
-
 /-- **Coconnected bialgebras have fixed vectors.** Over a field, every nonzero comodule over a
 coconnected bialgebra has a nonzero vector `v` with coaction `v ↦ v ⊗ 1`. Neither the comodule
 nor the bialgebra need be finite-dimensional. -/
@@ -282,7 +231,8 @@ theorem IsCoconnected.hasNonzeroFixedVector [Nontrivial M] (hH : IsCoconnected k
       exact fun m hm ↦ ih m (coact_mem_range_lTensor_of_injective _ _
         (map_lTensor_mkQ_map_comul_le hmono h0 hcomul n) hφ hm)
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  obtain ⟨n, hn⟩ := exists_mem_range_lTensor_subtype hmono htop (coact (R := k) (C := H) m)
+  obtain ⟨n, hn⟩ := Submodule.exists_mem_range_lTensor_subtype_of_directed hmono.directed_le htop
+    (coact (R := k) (C := H) m)
   exact hm (hzero n m hn)
 
 end Field
