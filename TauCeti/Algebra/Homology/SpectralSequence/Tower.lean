@@ -713,20 +713,6 @@ lemma degeneratesAt_iff_of_iso (s : ℤ) (hs : r₀ ≤ s := by lia) :
 
 end
 
-/-- If `(E.page r hr).X pq` is zero, then `E` stabilises at `pq` from page `r`. -/
-lemma stabilisesAt_of_isZero (E : SpectralSequence C c r₀) (pq : κ) (r : ℤ) (hr : r₀ ≤ r)
-    (h : IsZero ((E.page r hr).X pq)) : E.StabilisesAt pq r hr := by
-  have hBZ : E.boundariesSubobject pq r hr = E.cyclesSubobject pq r hr :=
-    (E.isZero_page_X_iff pq r hr).mp h
-  refine (E.stabilisesAt_iff_const_cyclesSubobject_and_boundariesSubobject pq r hr).mpr
-    fun s hrs ↦
-      ⟨le_antisymm (E.cyclesSubobject_anti pq hr hrs)
-        (hBZ.symm.trans_le ((E.boundariesSubobject_mono pq hr hrs).trans
-          (E.boundariesSubobject_le_cyclesSubobject pq s s (hr.trans hrs) (hr.trans hrs)))),
-       le_antisymm
-        ((E.boundariesSubobject_le_cyclesSubobject pq s r (hr.trans hrs) hr).trans hBZ.symm.le)
-        (E.boundariesSubobject_mono pq hr hrs)⟩
-
 end Stabilisation
 
 end CategoryTheory.SpectralSequence

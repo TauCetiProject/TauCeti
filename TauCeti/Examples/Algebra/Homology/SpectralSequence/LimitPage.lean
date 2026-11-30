@@ -108,10 +108,10 @@ private lemma pair_ne : ((0 : ℕ), (1 : ℕ)) ≠ (2, 0) := by
   decide
 
 /-- The free rank-one `ℤ`-module. -/
-abbrev ZModZ : ModuleCat ℤ := ModuleCat.of ℤ ℤ
+abbrev freeZ : ModuleCat ℤ := ModuleCat.of ℤ ℤ
 
 /-- Multiplication by `2` on `ℤ`. -/
-abbrev mulTwo : ZModZ ⟶ ZModZ := 2 • 𝟙 ZModZ
+abbrev mulTwo : freeZ ⟶ freeZ := 2 • 𝟙 freeZ
 
 private lemma mono_mulTwo : Mono mulTwo :=
   (ModuleCat.mono_iff_injective _).2 fun x y h ↦ by simpa [mulTwo] using h
@@ -180,17 +180,12 @@ private lemma timesTwoPage2_page (r : ℤ) (hr : 2 ≤ r) :
 lemma d_timesTwoPage2_two_ne_zero :
     (timesTwoPage2.page 2 le_rfl).d (0, 1) (2, 0) ≠ 0 := by
   intro h
-  rw [timesTwoPage2_page, timesTwoPage_two] at h
-  have h1 : (HomologicalComplex.doubleXIso₀ mulTwo cohShape_rel_two).hom ≫ mulTwo ≫
-      (HomologicalComplex.doubleXIso₁ mulTwo cohShape_rel_two pair_ne).inv = 0 :=
-    (HomologicalComplex.double_d mulTwo cohShape_rel_two pair_ne).symm.trans h
-  have h2 : mulTwo = 0 := by
-    rw [← cancel_epi (HomologicalComplex.doubleXIso₀ mulTwo cohShape_rel_two).hom,
-      ← cancel_mono (HomologicalComplex.doubleXIso₁ mulTwo cohShape_rel_two pair_ne).inv,
-      comp_zero, zero_comp, Category.assoc]
-    exact h1
-  have h3 := ConcreteCategory.congr_hom h2 (1 : ℤ)
-  norm_num [mulTwo, ZModZ] at h3
+  rw [timesTwoPage2_page, timesTwoPage_two, HomologicalComplex.double_d _ _ pair_ne] at h
+  have hm : mulTwo = 0 := by
+    simpa using congrArg ((HomologicalComplex.doubleXIso₀ mulTwo cohShape_rel_two).inv ≫ · ≫
+      (HomologicalComplex.doubleXIso₁ mulTwo cohShape_rel_two pair_ne).hom) h
+  have h3 := ConcreteCategory.congr_hom hm (1 : ℤ)
+  norm_num [mulTwo, freeZ] at h3
 
 lemma not_degeneratesAt_timesTwoPage2_two : ¬ timesTwoPage2.DegeneratesAt 2 le_rfl := by
   intro h
@@ -249,7 +244,7 @@ lemma not_isZero_limitPage_timesTwoPage2_two_zero :
     ¬ IsZero (timesTwoPage2.limitPage (2, 0)) := by
   intro hz
   have hzCok : IsZero targetCok := hz.of_iso targetCokIsoLimitPage
-  let φ : ZModZ ⟶ ModuleCat.of ℤ (ZMod 2) := ModuleCat.ofHom (Algebra.linearMap ℤ (ZMod 2))
+  let φ : freeZ ⟶ ModuleCat.of ℤ (ZMod 2) := ModuleCat.ofHom (Algebra.linearMap ℤ (ZMod 2))
   have hφ : mulTwo ≫ φ = 0 := by
     ext
     simp only [Linear.smul_comp, Category.id_comp, ModuleCat.hom_smul, LinearMap.smul_apply,
@@ -260,7 +255,7 @@ lemma not_isZero_limitPage_timesTwoPage2_two_zero :
       _ = 0 ≫ cokernel.desc mulTwo φ hφ := by rw [hzCok.eq_of_tgt (cokernel.π mulTwo) 0]
       _ = 0 := zero_comp
   have h1 := ConcreteCategory.congr_hom hzero (1 : ℤ)
-  simp [φ, ZModZ] at h1
+  simp [φ, freeZ] at h1
 
 end TimesTwoPage2
 
@@ -287,7 +282,7 @@ example :
     rw [hZ] at hBZ ⊢
     exact le_antisymm hBZ bot_le
   have hst : filteredTimesTwo.StabilisesAt ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) :=
-    filteredTimesTwo.stabilisesAt_of_isZero ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) hX
+    filteredTimesTwo.stabilisesAt_of_isZero_page_X ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) hX
   refine ⟨hX, hst, fun {_} ↦ hX.of_iso (filteredTimesTwo.limitPageIsoPageX ((1 : ℤ), (-1 : ℤ))
     3 (by norm_num) hst)⟩
 

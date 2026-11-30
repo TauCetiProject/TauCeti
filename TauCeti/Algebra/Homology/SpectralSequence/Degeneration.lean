@@ -43,6 +43,8 @@ page `2` survives unchanged to every later page
   position whose neighbours vanish are zero on a later page, or on all later pages.
 * `CategoryTheory.SpectralSequence.stabilisesAt_of_forall_isZero`: an object whose neighbours
   vanish stabilises from page `r`.
+* `CategoryTheory.SpectralSequence.stabilisesAt_of_isZero_page_X`: an object that is zero on
+  page `r` stabilises from page `r`.
 * `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours
   vanish up to a given page survives unchanged up to that page, with
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_self` and
@@ -169,6 +171,13 @@ lemma stabilisesAt_of_forall_isZero {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
   (E.stabilisesAt_iff_forall_d_eq_zero pq r hr).mpr fun s hrs _pq' ↦
     ⟨E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inl rfl),
      E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inr rfl)⟩
+
+/-- If `(E.page r hr).X pq` is zero, then `E` stabilises at `pq` from page `r`
+(`CategoryTheory.SpectralSequence.StabilisesAt`). -/
+lemma stabilisesAt_of_isZero_page_X (pq : κ) (r : ℤ) (hr : r₀ ≤ r)
+    (h : IsZero ((E.page r hr).X pq)) : E.StabilisesAt pq r hr :=
+  (E.stabilisesAt_iff_forall_d_eq_zero pq r hr).mpr fun s hrs _ ↦
+    ⟨E.page_d_eq_zero_of_le hr (.inl h) s hrs, E.page_d_eq_zero_of_le hr (.inr h) s hrs⟩
 
 section Cohomological
 

@@ -139,6 +139,7 @@ lemma fromPage_fromPage (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t) :
 lemma fromPageFunctor_self :
     fromPageFunctor C c r₀ r₀ le_rfl = 𝟭 (SpectralSequence C c r₀) :=
   Functor.ext (fun _ ↦ rfl) (fun _ _ f ↦ by
+    -- `eqToHom` endpoints are only definitionally equal after unfolding `fromPageFunctor`.
     change f.fromPage r₀ le_rfl = eqToHom rfl ≫ f ≫ eqToHom rfl
     simp)
 
@@ -147,6 +148,7 @@ lemma fromPageFunctor_comp_fromPageFunctor {s t : ℤ} (hs : r₀ ≤ s) (hst : 
     fromPageFunctor C c r₀ s hs ⋙ fromPageFunctor C c s t hst =
       fromPageFunctor C c r₀ t (hs.trans hst) :=
   Functor.ext (fun _ ↦ rfl) (fun _ _ f ↦ by
+    -- `eqToHom` endpoints are only definitionally equal after unfolding `fromPageFunctor`.
     change (f.fromPage s hs).fromPage t hst =
       eqToHom rfl ≫ f.fromPage t (hs.trans hst) ≫ eqToHom rfl
     simp)
