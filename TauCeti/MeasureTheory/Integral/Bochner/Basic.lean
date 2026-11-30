@@ -50,10 +50,12 @@ for set and probability integrals.
 * `TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le` bounds the norm of an integral by any
   real bound on the `L¹` norm of the integrand.
 
-## Finite averages
+## Finite averages and weighted double sums
 
 * `MeasureTheory.integrable_expect` and `MeasureTheory.integral_expect`: a finite average of
   integrable functions is integrable, and its integral is the average of the integrals.
+* `MeasureTheory.integral_sum_smul_sum` and `MeasureTheory.integral_sum_mul_sum`: commute Bochner
+  integration with a weighted finite sum of finite sums of integrable functions.
 
 ## Counting measures of multisets
 
@@ -138,6 +140,9 @@ for set and probability integrals.
 * `exists_mem_sub_div_lt_of_sub_lt_integral`: if `f ≤ M` on a probability space has integral
   within `δ` of `M`, then every set `B` of positive mass contains a point where `f` exceeds
   `M - δ / μ B`.
+* `TauCeti.aestronglyMeasurable_of_integrableOn_sub_pow_smul`: recovers
+  `AEStronglyMeasurable f (μ.restrict (Set.Ioi y))` from integrability of
+  `t ↦ (t - y) ^ m • f t` on `(y, ∞)`.
 
 ## Uniformly bounded centers
 
@@ -262,6 +267,36 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
   rw [← integral_const_mul]
   exact norm_integral_le_of_norm_le (hf.norm.const_mul K)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+namespace MeasureTheory
+
+/-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
+integrable real function also bounds the sum of their integrals under a probability measure. -/
+theorem lintegral_add_integral_le_of_ae {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {e : Ω → ℝ≥0∞} {F : Ω → ℝ} {c : ℝ}
+    (hF : Integrable F μ) (h : ∀ᵐ x ∂μ, (e x : EReal) + (F x : EReal) ≤ c) :
+    ((∫⁻ x, e x ∂μ) : EReal) + (∫ x, F x ∂μ : ℝ) ≤ c := by
+  have hsub : ∀ᵐ x ∂μ, (e x : EReal) ≤ ((c - F x : ℝ) : EReal) := h.mono fun x hx ↦ by
+    apply (EReal.addLECancellable_coe (F x)).add_le_add_iff_right.1
+    rwa [← EReal.coe_add, sub_add_cancel]
+  have hnn : 0 ≤ᵐ[μ] fun x ↦ c - F x := hsub.mono fun x hx ↦
+    EReal.coe_nonneg.1 ((EReal.coe_ennreal_nonneg _).trans hx)
+  have hdiff : Integrable (fun x ↦ c - F x) μ := (integrable_const c).sub hF
+  have hle : ∫⁻ x, e x ∂μ ≤ ENNReal.ofReal (c - ∫ x, F x ∂μ) := by
+    have hm := lintegral_mono_ae (hsub.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)
+    simp only [EReal.toENNReal_coe, EReal.real_coe_toENNReal] at hm
+    rw [← ofReal_integral_eq_lintegral_ofReal hdiff hnn,
+      integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hm
+    exact hm
+  have hc : 0 ≤ c - ∫ x, F x ∂μ := by
+    have hpos := integral_nonneg_of_ae hnn
+    rwa [integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hpos
+  have he := EReal.coe_ennreal_le_coe_ennreal_iff.2 hle
+  rw [EReal.coe_ennreal_ofReal, max_eq_left hc] at he
+  simpa only [← EReal.coe_add, sub_add_cancel] using
+    add_le_add he (le_refl ((∫ x, F x ∂μ : ℝ) : EReal))
+
+end MeasureTheory
 
 namespace Multiset
 
@@ -441,6 +476,30 @@ theorem _root_.MeasureTheory.integral_expect (hf : ∀ i ∈ s, Integrable (f i)
     integral_finsetSum s hf]
 
 end Expect
+
+/-- Commute Bochner integration with a weighted finite sum of finite sums of integrable
+functions. -/
+theorem _root_.MeasureTheory.integral_sum_smul_sum {α ι 𝕜 E : Type*} {κ : ι → Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedRing 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    (s : Finset ι) (t : ∀ i, Finset (κ i)) (w : ι → 𝕜) (g : ∀ i, κ i → α → E)
+    (hg : ∀ i ∈ s, ∀ k ∈ t i, Integrable (g i k) μ) :
+    ∫ y, (∑ i ∈ s, w i • ∑ k ∈ t i, g i k y) ∂μ =
+      ∑ i ∈ s, w i • ∑ k ∈ t i, ∫ y, g i k y ∂μ := by
+  rw [integral_finsetSum (f := fun i y ↦ w i • ∑ k ∈ t i, g i k y) s fun i hi ↦
+    (integrable_finsetSum (t i) fun k hk ↦ hg i hi k hk).smul _]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [(integrable_finsetSum (t i) fun k hk ↦ hg i hi k hk).integral_smul,
+    integral_finsetSum (t i) fun k hk ↦ hg i hi k hk]
+
+/-- Scalar-multiplication form of `MeasureTheory.integral_sum_smul_sum` over `[RCLike 𝕜]`. -/
+theorem _root_.MeasureTheory.integral_sum_mul_sum {α ι 𝕜 : Type*} {κ : ι → Type*}
+    [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜]
+    (s : Finset ι) (t : ∀ i, Finset (κ i)) (w : ι → 𝕜) (g : ∀ i, κ i → α → 𝕜)
+    (hg : ∀ i ∈ s, ∀ k ∈ t i, Integrable (g i k) μ) :
+    ∫ y, (∑ i ∈ s, w i * ∑ k ∈ t i, g i k y) ∂μ =
+      ∑ i ∈ s, w i * ∑ k ∈ t i, ∫ y, g i k y ∂μ :=
+  _root_.MeasureTheory.integral_sum_smul_sum s t w g hg
 
 /-- The negative exponential of an almost-everywhere nonnegative, almost-everywhere measurable
 function is integrable on a finite measure space. -/
@@ -1300,5 +1359,16 @@ theorem sqrt_integral_sq_le_of_ae_abs_sub_le {α : Type*} [MeasurableSpace α] {
           Real.sqrt_sq hW]
 
 end MeasureTheory
+
+/-- Recover `AEStronglyMeasurable f` on `(y, ∞)` from integrability of `(t - y) ^ m • f t`
+with respect to any measure `μ : Measure ℝ`. -/
+theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [SeminormedAddCommGroup E]
+    [MulAction ℝ E] [ContinuousSMul ℝ E] {μ : Measure ℝ} {f : ℝ → E} {y : ℝ} {m : ℕ}
+    (hf : IntegrableOn (fun t : ℝ ↦ (t - y) ^ m • f t) (Set.Ioi y) μ) :
+    AEStronglyMeasurable f (μ.restrict (Set.Ioi y)) :=
+  (aestronglyMeasurable_fun_smul_iff₀
+    (by fun_prop : Continuous fun t : ℝ ↦ (t - y) ^ m).aestronglyMeasurable
+    (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
+        exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
 
 end TauCeti

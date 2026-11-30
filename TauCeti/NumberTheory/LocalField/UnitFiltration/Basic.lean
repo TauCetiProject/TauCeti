@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.LocalRing.UnitFiltration
 import Mathlib.Topology.Algebra.Group.Pointwise
+import Mathlib.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -72,6 +73,7 @@ action on a finite extension, and its behaviour under a field embedding.
   `TauCeti.compactSpace_unitFiltration` and `TauCeti.hasBasis_nhds_one_unitFiltration`: every
   `U(K,i)` is an open compact subgroup of `Kˣ` (hence compact as a topological space), and the
   family is a neighbourhood basis of `1`; in particular `Kˣ` is Hausdorff.
+* `TauCeti.isClopen_image_val_unitFiltration`: the image of every `U(K,i)` in `K` is clopen.
 * `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
   valuation is a continuous homomorphism with kernel `U(K,0)`.
 * `ContinuousMonoidHom.valuation_apply_eq_one`: every continuous homomorphism from a compact
@@ -587,6 +589,12 @@ theorem isCompact_unitFiltration (i : ℕ) : IsCompact (unitFiltration K i : Set
 compact space. -/
 instance compactSpace_unitFiltration (i : ℕ) : CompactSpace (unitFiltration K i) :=
   isCompact_iff_compactSpace.mp (isCompact_unitFiltration i)
+
+/-- The image of each step `U(K,i)` of the unit filtration in `K` is open and closed. -/
+theorem isClopen_image_val_unitFiltration (i : ℕ) :
+    IsClopen (Units.val '' (unitFiltration K i : Set Kˣ)) := by
+  exact ⟨((isCompact_unitFiltration i).image Units.continuous_val).isClosed,
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap _ (isOpen_unitFiltration i)⟩
 
 /-- The unit filtration is a neighbourhood basis of `1` in `Kˣ`. -/
 theorem hasBasis_nhds_one_unitFiltration :

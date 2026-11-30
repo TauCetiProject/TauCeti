@@ -42,8 +42,8 @@ which is continuous, and so is its inverse.
   through its matrix entries.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
-* `TauCeti.continuous_prodEquivGL_symm`: the inverse of `GL n (A × B) ≃* GL n A × GL n B` is
-  continuous.
+* `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
+  `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
 -/
 
 public section
@@ -92,6 +92,17 @@ theorem TauCeti.continuous_prodEquivGL_symm {n A B : Type*} [Fintype n] [Decidab
       Prod.snd_inv]
     exact ((Units.continuous_coe_inv.comp continuous_fst).matrix_elem i j).prodMk
       ((Units.continuous_coe_inv.comp continuous_snd).matrix_elem i j)
+
+/-- Taking the two components of an invertible matrix over `A × B`, `TauCeti.prodEquivGL`, is
+continuous for the units topologies. -/
+theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq n]
+    [Semiring A] [TopologicalSpace A] [Semiring B] [TopologicalSpace B] :
+    Continuous (prodEquivGL n A B) :=
+  ((Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.fst A B)).toMonoidHom)
+      (continuous_id.matrix_map continuous_fst)).prodMk
+    (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
+      (continuous_id.matrix_map continuous_snd))).congr fun w ↦
+    Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
 
 namespace Matrix.GeneralLinearGroup
 

@@ -19,8 +19,12 @@ principal fibre identifies the model vector space linearly with the associated f
 that point acts by the given representation, with the convention `[p g, v] = [p, g v]`.
 
 Structure on the model that is compatible with the representation therefore descends to the
-fibers: an equivariant alternating map `η` induces `TauCeti.AssociatedBundle.alternatingMap`, which
-reads `[p, v i] ↦ [p, η v]` in every frame `p` (`TauCeti.AssociatedBundle.alternatingMap_mk`).
+fibers. A family `φ` of linear maps out of the model, indexed by the principal fiber and
+equivariant in the sense `φ (p g) v = φ p (g v)`, induces
+`TauCeti.AssociatedBundle.descendLinearMap`, which reads `[p, v] ↦ φ p v` in every frame `p`
+(`TauCeti.AssociatedBundle.descendLinearMap_mk`). An equivariant alternating map `η` induces
+`TauCeti.AssociatedBundle.alternatingMap`, which reads `[p, v i] ↦ [p, η v]` in every frame `p`
+(`TauCeti.AssociatedBundle.alternatingMap_mk`).
 The induced alternating map vanishes only when `η` does
 (`TauCeti.AssociatedBundle.alternatingMap_eq_zero_iff`).
 
@@ -245,6 +249,41 @@ instance instIsModuleTopology [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] (b
     IsModuleTopology 𝕜 (AssociatedBundle G P F b) :=
   haveI := FiberBundle.t2Space F (AssociatedBundle G P F) b
   isModuleTopologyOfFiniteDimensional
+
+section LinearMap
+
+variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [Module S F]
+
+variable (𝕜 G P) in
+/-- The linear map on the fiber over `b` induced by a family `φ` of linear maps out of the model,
+indexed by the principal fiber over `b`, read through a fixed reference point `p₀` as
+`[p₀, v] ↦ φ p₀ v`. The maps may be linear over any scalars `S` compatible with the
+`𝕜`-linear structure, such as `ℝ` for complex `𝕜`. When `φ` is equivariant,
+`φ (p g) v = φ p (g v)`, it reads `[p, v] ↦ φ p v` in every frame `p`
+(`TauCeti.AssociatedBundle.descendLinearMap_mk`), so it does not depend on that choice. -/
+def descendLinearMap {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] (φ : P b → F →ₗ[S] M) :
+    AssociatedBundle G P F b →ₗ[S] M :=
+  φ (refPoint G P b) ∘ₗ
+    (((mkContinuousLinearEquiv 𝕜 G (F := F) (refPoint G P b)).symm.toLinearEquiv :
+      AssociatedBundle G P F b →ₗ[𝕜] F).restrictScalars S)
+
+/-- **An equivariant family of linear maps descends**: if `φ (p g) v = φ p (g v)`, the induced
+linear map sends `[p, v]` to `φ p v` in every frame `p`. -/
+theorem descendLinearMap_mk {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
+    (hφ : ∀ (p : P b) (g : G) (v : F), φ (op g • p) v = φ p (g • v)) (p : P b) (v : F) :
+    descendLinearMap 𝕜 G P φ (mk G p v) = φ p v := by
+  simp [descendLinearMap, mkContinuousLinearEquiv_symm_apply_mk, ← hφ,
+    PrincipalBundle.smul_division]
+
+/-- The induced linear map is injective when every map of the family is. -/
+theorem descendLinearMap_injective {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
+    (hφ : ∀ p, Function.Injective (φ p)) : Function.Injective (descendLinearMap 𝕜 G P φ) :=
+  (hφ _).comp (mkContinuousLinearEquiv 𝕜 G (F := F) _).symm.injective
+
+end LinearMap
 
 section AlternatingMap
 
