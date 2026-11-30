@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Weibull.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Exponential.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -382,3 +383,82 @@ theorem cgf_id_weibullMeasure_one (hlam : 0 < lam) (ht : t < lam⁻¹) :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {k lam t : ℝ} {Ω : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : Ω → ℝ}
+
+/-- Every exponential moment of a superlinear-shape Weibull random variable is integrable. This
+also holds at invalid scales, where the totalized law is zero. -/
+theorem integrable_exp_mul_weibullMeasure_of_one_lt
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 1 < k) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).2
+      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_of_one_lt
+        (lam := lam) hk t)
+
+/-- For positive sublinear shape and positive scale, a Weibull random variable has a finite
+exponential moment exactly at nonpositive rates. -/
+theorem integrable_exp_mul_weibullMeasure_iff_of_lt_one
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 0 < k) (hk' : k < 1)
+    (hlam : 0 < lam) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ 0 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_iff_of_lt_one hk hk' hlam t)
+
+/-- For positive scale, a shape-one Weibull random variable has a finite exponential moment
+exactly below the reciprocal scale. -/
+theorem integrable_exp_mul_weibullMeasure_one_iff
+    (hX : HasLaw X (weibullMeasure 1 lam) P) (hlam : 0 < lam) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < lam⁻¹ := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_one_iff hlam t)
+
+/-- The exact exponential-integrability domain of a Weibull random variable with positive shape
+and scale. -/
+theorem integrableExpSet_weibullMeasure
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 0 < k) (hlam : 0 < lam) :
+    integrableExpSet X P =
+      if k < 1 then Set.Iic 0 else if k = 1 then Set.Iio lam⁻¹ else Set.univ :=
+  hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_weibullMeasure hk hlam)
+
+/-- For shape greater than one, the moment-generating function of a Weibull random variable is
+the convergent Gamma-coefficient series obtained from its raw moments. -/
+theorem mgf_weibullMeasure_of_one_lt
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
+    mgf X P t =
+      ∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_weibullMeasure_of_one_lt hk hlam t]
+
+/-- For shape greater than one, the cumulant-generating function of a Weibull random variable is
+the logarithm of its Gamma-coefficient series. -/
+theorem cgf_weibullMeasure_of_one_lt
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
+    cgf X P t = Real.log
+      (∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial) := by
+  rw [cgf, hX.mgf_weibullMeasure_of_one_lt hk hlam]
+
+/-- Below the reciprocal scale, the moment-generating function of a shape-one Weibull random
+variable is the reciprocal of `1 - lam * t`. -/
+theorem mgf_weibullMeasure_one
+    (hX : HasLaw X (weibullMeasure 1 lam) P) (hlam : 0 < lam) (ht : t < lam⁻¹) :
+    mgf X P t = (1 - lam * t)⁻¹ := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_weibullMeasure_one hlam ht]
+
+/-- Below the reciprocal scale, the cumulant-generating function of a shape-one Weibull random
+variable is `-log (1 - lam * t)`. -/
+theorem cgf_weibullMeasure_one
+    (hX : HasLaw X (weibullMeasure 1 lam) P) (hlam : 0 < lam) (ht : t < lam⁻¹) :
+    cgf X P t = -Real.log (1 - lam * t) := by
+  rw [cgf, hX.mgf_weibullMeasure_one hlam ht, Real.log_inv]
+
+end ProbabilityTheory.HasLaw
