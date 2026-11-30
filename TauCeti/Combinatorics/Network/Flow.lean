@@ -44,7 +44,8 @@ flows is assembled.
 * `TauCeti.Flow.IsMaximum`: an ordinary `s`–`t` flow of largest value.
 * `TauCeti.Flow.zero`: the zero flow for nonnegative capacities.
 * `TauCeti.BoundedFlow.swapFlow`: terminal exchange, turning a capacity-feasible assignment of
-  nonpositive value into an ordinary flow in the opposite direction.
+  nonpositive value into an ordinary flow in the opposite direction, with value computed by
+  `TauCeti.BoundedFlow.val_swapFlow`.
 * `TauCeti.Flow.augment`: augmentation of a flow by a flow of its residual network.
 
 ## Main results
@@ -650,6 +651,11 @@ def BoundedFlow.swapFlow {cap : Assignment Q K} {s t : V} (f : BoundedFlow 0 cap
 theorem BoundedFlow.toBoundedFlow_swapFlow {cap : Assignment Q K} {s t : V}
     (f : BoundedFlow 0 cap s t) (hf : f.val ≤ 0) : (f.swapFlow hf).toBoundedFlow = f.swap :=
   (rfl)
+
+/-- Terminal exchange negates the value of a capacity-feasible assignment. -/
+theorem BoundedFlow.val_swapFlow {cap : Assignment Q K} {s t : V}
+    (f : BoundedFlow 0 cap s t) (hf : f.val ≤ 0) : (f.swapFlow hf).val = -f.val := by
+  simp only [BoundedFlow.toBoundedFlow_swapFlow, BoundedFlow.val_swap]
 
 namespace BoundedFlow
 
