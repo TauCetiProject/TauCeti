@@ -128,6 +128,24 @@ theorem isPullback_smallEtaleBaseChange_obj (V : Y.Etale) :
     IsPullback (pullback.fst V.hom f) (f.smallEtaleBaseChange.obj V).hom V.hom f :=
   IsPullback.of_hasPullback V.hom f
 
+/-- Base change identifies the identity neighbourhood at the target with the
+identity neighbourhood at the source. -/
+noncomputable def smallEtaleBaseChangeObjIdIso (f : X ⟶ Y) :
+    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) := by
+  let V := Etale.mk (𝟙 Y)
+  have : IsIso V.hom := (inferInstance : IsIso (𝟙 Y))
+  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
+    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
+  let e : (f.smallEtaleBaseChange.obj V).left ≅ X :=
+    @asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso
+  exact MorphismProperty.Over.isoMk e (Category.comp_id _)
+
+/-- The forward identity-neighbourhood comparison is the second pullback projection. -/
+@[simp]
+theorem smallEtaleBaseChangeObjIdIso_hom_left (f : X ⟶ Y) :
+    (f.smallEtaleBaseChangeObjIdIso.hom).left = pullback.snd (𝟙 Y) f :=
+  (rfl)
+
 /-- For any morphism `φ : W ⟶ V` in `Y.Etale`, `(f.smallEtaleBaseChange.map φ).left` fits into a
 pullback square with `φ.left` along the first projections to `W.left` and `V.left`. -/
 theorem isPullback_smallEtaleBaseChange_map {W V : Y.Etale} (φ : W ⟶ V) :
