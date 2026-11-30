@@ -43,6 +43,8 @@ namespace Subgroup
 variable {G : Type*} [Group G] (A : Subgroup G)
 
 /-- If the normal subgroup `A` has index dividing `m`, every `m`-th power lies in `A`. -/
+@[to_additive /-- If the normal additive subgroup `A` has index dividing `m`, every `m`-th
+multiple lies in `A`. -/]
 theorem pow_mem_of_index_dvd [A.Normal] {m : ℕ} (hm : A.index ∣ m) (x : G) : x ^ m ∈ A := by
   obtain ⟨c, rfl⟩ := hm
   rw [pow_mul]
