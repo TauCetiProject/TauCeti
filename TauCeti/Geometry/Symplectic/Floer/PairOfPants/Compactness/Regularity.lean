@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Topology.Order.Compact
 
 /-!
 # The limit of Floer pairs of pants in a closed manifold is a Floer solution
@@ -31,9 +30,9 @@ converge locally uniformly. In the same namespace, this is
 Each `uₖ` is smooth, so its energy density is continuous and hence bounded on every compact set;
 together with the eventual local bounds, the energy densities along the subsequence are then
 uniformly bounded on every compact subset of `S \ Z`
-(`IsCompact.exists_forall_le_of_eventually_nhds`). Bounded energy densities bound the
-derivatives of the solutions in the charts of `M`, so the elliptic `C¹` convergence theorem for
-the coordinate Floer equation applies near every point of `S \ Z`
+(`SmoothTwoForm.forall_isCompact_exists_forall_floerEnergyDensity_le_parametric`). Bounded
+energy densities bound the derivatives of the solutions in the charts of `M`, so the elliptic `C¹`
+convergence theorem for the coordinate Floer equation applies near every point of `S \ Z`
 (`SmoothTwoForm.IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`).
 Since the convergence off `Z` was obtained on all of `S` at once, with one quantum `δ` of energy
 for the windows of the core and of the ends, no new bubbling point appears in this step.
@@ -155,16 +154,18 @@ theorem
   have hSZ : IsOpen (S \ ↑Z) := hS.sdiff Z.finite_toSet.isClosed
   -- The energy densities are continuous, so their eventual bounds are bounds along the whole
   -- subsequence.
-  have hbd' (L : Set (ℝ × ℝ)) (hL : IsCompact L) (hLZ : L ⊆ S \ ↑Z) :
-      ∃ A', ∀ n, ∀ y ∈ L, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
-        (u (φ n)) y ≤ A' := by
-    exact hL.exists_forall_le_of_eventually_nhds (fun n ↦
-      (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS
-        ((hu (φ n)).of_le (by norm_cast)) (fun α ↦ (hX 1 α).continuousOn)
-        fun α ↦ (hX Complex.I α).continuousOn).mono (hLZ.trans sdiff_subset))
-      fun y hy ↦ hbd y (hLZ hy)
+  have hT (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+      ((univ ×ˢ S) ×ˢ (extChartAt I α).target) (S ×ˢ (extChartAt I α).target) :=
+    fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  have hbd' := forall_isCompact_exists_forall_floerEnergyDensity_le_parametric hSZ
+    (Ks := fun (_ : Unit) z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+    (Kt := fun (_ : Unit) z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+    (prod_mono subset_rfl sdiff_subset)
+    (fun α ↦ ω.continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const
+      (hX 1 α).continuousOn (hT α))
+    (fun α ↦ ω.continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const
+      (hX Complex.I α).continuousOn (hT α))
+    (fun _ ↦ mem_univ ()) (fun n ↦ ((hu (φ n)).mono sdiff_subset).of_le (by norm_cast)) hbd
   -- Off the bubbling points, the limit is a `C¹` Floer solution.
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     hSZ isCompact_univ
