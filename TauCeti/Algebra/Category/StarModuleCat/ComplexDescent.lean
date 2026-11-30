@@ -100,7 +100,7 @@ noncomputable def _root_.ModuleCat.realPointsComplexificationEquiv (W : ModuleCa
       -- The functor's bundled module instances prevent simp from matching comp_apply.
       change (1 : ℂ) ⊗ₜ[ℝ] realPart W (v : ℂ ⊗[ℝ] W) = (v : ℂ ⊗[ℝ] W)
       obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W (v : ℂ ⊗[ℝ] W)).mp
-        (mem_realPoints.mp v.property)
+        (map_coe_realPoints v)
       simp [hw])
     (by ext w; exact realPart_one_tmul W w)
 
