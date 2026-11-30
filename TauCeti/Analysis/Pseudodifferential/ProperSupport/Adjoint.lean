@@ -76,6 +76,8 @@ triple integral.
 * `TauCeti.Symbol.properAdjoint_eq_leftSymbol_ofRightCutoff`: the formula as the left symbol of the
   right quantization of `a†` cut off near the diagonal.
 * `TauCeti.Symbol.isAsymptoticSum_properAdjoint`: the adjoint expansion.
+* `TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`: on distributions, the adjoint symbol
+  `a*` of a scalar symbol acts as the transpose of `Op(a)`, `Op(a*) T (φ) = T (conj (Op(a) φ))`.
 * `TauCeti.ClassicalSymbol.properAdjoint`: the adjoint of a properly supported classical symbol,
   with `TauCeti.ClassicalSymbol.principal_properAdjoint` and
   `TauCeti.ClassicalSymbol.isElliptic_properAdjoint_iff`.
@@ -388,6 +390,30 @@ theorem isAsymptoticSum_properAdjoint (ha : a.HasNearDiagonalKernel R) :
   exact Amplitude.isAsymptoticSum_leftSymbol_ofRightCutoff hχ hχs h0 (a.map adjointRealCLM)
 
 end ProperAdjoint
+
+/-! ### The transpose action on distributions -/
+
+section Transpose
+
+/-- **`Op(a*)` on distributions is the transpose of `Op(a)`.** The quantization on distributions of
+the adjoint symbol `a*` (`TauCeti.Symbol.properAdjoint`) of a scalar symbol `a` pairs a real test
+function `φ` with `T` as `T` with the complex conjugate of `Op(a) φ`. -/
+theorem quantizeDistribution_properAdjoint_apply {a : Symbol n ℂ ℂ m}
+    (ha : a.HasNearDiagonalKernel R) {R' : ℝ} (hR : R < R')
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
+    quantizeDistribution (ha.properAdjoint hR) T φ =
+      T.complexPairing (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ))) := by
+  -- The adjoint symbol of `a*` is `a`, so `Op(a*)* = Op(a)` on test functions.
+  have h : quantizeTestFunctionCLM ((ha.properAdjoint hR).properAdjoint (lt_add_one R')) =
+      quantizeTestFunctionCLM ha :=
+    ContinuousLinearMap.ext fun ψ ↦ TestFunction.ext fun x ↦ by
+      rw [quantizeTestFunctionCLM_apply, quantizeTestFunctionCLM_apply,
+        properAdjoint_properAdjoint ha hR]
+  rw [quantizeDistribution_apply,
+    ← quantizeTestFunctionCLM_properAdjoint (ha.properAdjoint hR) (lt_add_one R'), h]
+
+end Transpose
 
 end Symbol
 

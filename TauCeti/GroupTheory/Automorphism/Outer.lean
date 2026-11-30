@@ -163,6 +163,16 @@ theorem congr_trans (e : G ≃* H) (f : H ≃* K) : congr (e.trans f) = (congr e
   obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective φ
   simp
 
+/-- Transport of outer automorphisms along an inner automorphism is the identity. -/
+@[simp]
+theorem congr_conj (g : G) : congr (MulAut.conj g) = MulEquiv.refl (OuterAut G) := by
+  ext a
+  obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
+  have hf : MulAut.congr (MulAut.conj g) f = MulAut.conj g * f * (MulAut.conj g)⁻¹ :=
+    MulEquiv.ext fun _ ↦ rfl
+  rw [congr_mk, hf, MulEquiv.refl_apply]
+  simp
+
 /-- Inversion `Gᵐᵒᵖ ≃* G`, `op g ↦ g⁻¹`, identifies the outer automorphism group of the opposite
 group with that of `G`; it sends the class of `MulEquiv.op φ` to the class of `φ`. -/
 theorem congr_symm_inv'_mk_op (φ : MulAut G) :
