@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -47,6 +48,12 @@ theorem timeMeasure_def (T : ℝ≥0) :
     timeMeasure T = (Measure.comap ((↑) : ℝ≥0 → ℝ) volume).restrict (Ioc 0 T) :=
   (rfl)
 
+/-- Finite-horizon Lebesgue time `timeMeasure T` equals `TauCeti.nnvolume` restricted to
+`(0, T]`. -/
+theorem timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
+    timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
+  rw [timeMeasure_def, TauCeti.nnvolume_def]
+
 /-- The mass of a measurable time set is its real Lebesgue mass within the horizon. -/
 theorem timeMeasure_apply (T : ℝ≥0) {s : Set ℝ≥0} (hs : MeasurableSet s) :
     timeMeasure T s = volume (((↑) : ℝ≥0 → ℝ) '' (s ∩ Ioc 0 T)) := by
@@ -77,6 +84,14 @@ theorem timeMeasure_uIoc (T s t : ℝ≥0) :
     simp only [min_eq_right (le_of_not_ge hsT), min_eq_right htT, sub_self,
       neg_zero, ENNReal.ofReal_zero]
     exact ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr (by exact_mod_cast le_of_not_ge hsT))
+
+/-- The real-valued mass of a half-open interval `(s, t]` under `timeMeasure T` when `s ≤ t`. -/
+theorem toReal_timeMeasure_Ioc_of_le (T : ℝ≥0) {s t : ℝ≥0} (hst : s ≤ t) :
+    (timeMeasure T (Ioc s t)).toReal = (min t T : ℝ≥0) - (min s T : ℝ≥0) := by
+  have hmin : ((min s T : ℝ≥0) : ℝ) ≤ ((min t T : ℝ≥0) : ℝ) :=
+    NNReal.coe_le_coe.mpr (min_le_min_right T hst)
+  rw [← Set.uIoc_of_le hst, timeMeasure_uIoc, abs_of_nonpos (sub_nonpos.mpr hmin), neg_sub,
+    ENNReal.toReal_ofReal (sub_nonneg.mpr hmin)]
 
 /-- An initial closed interval has its length clipped at the horizon; time zero is null. -/
 @[simp]

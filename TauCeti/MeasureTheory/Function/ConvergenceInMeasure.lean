@@ -61,6 +61,9 @@ between equivalent finite measures.
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
+* `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
+  complements of measurable events containing almost every point eventually along a countably
+  generated filter have measure tending to zero.
 * `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
   zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
   finite measure space to a measurable family dominated eventually in the filter for almost every
@@ -69,12 +72,16 @@ between equivalent finite measures.
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
   and algebraic stability for convergence in measure of slice square lower integrals.
+* `MeasureTheory.tendsto_measure_ge_of_eventually_le`: tail-measure convergence transfers
+  along any filter from a dominating family to a family dominated outside exceptional sets of
+  vanishing measure.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
-* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event covered by finitely many
-  events of vanishing measure has vanishing measure, along any filter and on varying spaces.
+* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
+  finitely many events of vanishing measure has vanishing measure, along any filter and on varying
+  spaces.
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
@@ -674,6 +681,17 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
+/-- On a finite measure space, the complements of measurable events containing almost every point
+eventually along a countably generated filter have measure tending to `0`. -/
+theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
+    (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
+    Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
+  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
+    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
+      simp [hi]
+
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
 dominated by it eventually in the filter for almost every sample point. -/
@@ -771,17 +789,38 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
-tending to zero along `l` and every `B i` is covered by them, then `P i (B i)` tends to zero. The
-sample spaces and measures may vary with the index, and no measurability is needed because the
-statement uses outer measures. -/
+tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
+The sample spaces and measures may vary with the index, and no measurability is needed because
+the statement uses outer measures. -/
 theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι} (s : Finset J)
     {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
-    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0)) (hB : ∀ i, B i ⊆ ⋃ j ∈ s, A j i) :
+    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
+    (hB : ∀ᶠ i in l, B i ⊆ ⋃ j ∈ s, A j i) :
     Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
-  exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hB] with i hi
+  exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
+eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
+`μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
+or exceptional sets, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [Preorder β] {l : Filter ι}
+    {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
+    (hδ : ∀ᶠ k in l, rate k ≤ δ k)
+    (hB : Tendsto (fun k ↦ μ (B k)) l (𝓝 0))
+    (hF : Tendsto (fun k ↦ μ {x | rate k ≤ F k x}) l (𝓝 0))
+    (hdom : ∀ᶠ k in l, ∀ x, x ∉ B k → E k x ≤ F k x) :
+    Tendsto (fun k ↦ μ {x | δ k ≤ E k x}) l (𝓝 0) := by
+  refine tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset Bool)
+    (A := fun b k ↦ if b then B k else {x | rate k ≤ F k x})
+    (fun b _ ↦ Bool.rec hF hB b) ((hδ.and hdom).mono fun k ⟨hk, hdomk⟩ x hx ↦ ?_)
+  by_cases hxB : x ∈ B k
+  · exact Set.mem_biUnion (Finset.mem_univ true) hxB
+  · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
 
 /-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
 theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -829,7 +868,7 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     obtain ⟨s, W, hW, hWV⟩ := hV
     choose δ hδ hδW using fun j ↦ Metric.mem_nhds_iff.1 (hW j)
     refine tendsto_measure_of_subset_biUnion_finset s (fun j _ ↦ h j (δ j) (hδ j))
-      fun i ω hω ↦ ?_
+      (Eventually.of_forall fun i ω hω ↦ ?_)
     simp only [mem_iUnion, mem_ofPred_eq]
     by_contra! hgood
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))
