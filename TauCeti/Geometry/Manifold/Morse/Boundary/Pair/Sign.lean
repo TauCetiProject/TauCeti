@@ -364,11 +364,8 @@ same chart and orientation at both ends: `W^u(x) ∩ W^s(x)` is the critical poi
 theorem signedPairCount_self
     (o : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) :
     hX.signedPairCount hX φ φ o o rfl = 1 := by
-  have hset : hX.flow.unstableSet x ∩ hX.flow.stableSet x = {x} :=
-    eq_singleton_iff_unique_mem.2
-      ⟨hX.mem_unstableSet_inter_stableSet_self φ.toMorseBottChart.mfderiv_self,
-        fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
-  rw [signedPairCount_def, hset, finsum_mem_singleton, pairSign_self hφ]
+  rw [signedPairCount_def, hX.unstableSet_inter_stableSet_self φ.toMorseBottChart.mfderiv_self,
+    finsum_mem_singleton, pairSign_self hφ]
 
 end Self
 
@@ -523,12 +520,9 @@ theorem IsMorseSmale.signedPairCoeff_self {𝔬 : MorseOrientation f X} (h : hX.
     simp
   simp only [hpq, ↓reduceIte]
   by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q
-  · -- A point of `W^u(p) ∩ W^s(q)` would make the index drop strictly from `p` to `q`.
-    have hempty : hX.flow.unstableSet p ∩ hX.flow.stableSet q = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun y hy ↦
-        (hX.manifoldMorseIndex_lt_of_mem_unstableSet_inter_stableSet hf
-          (Subtype.coe_injective.ne hpq) hy (h.span_mtangentConeAt_sup_eq_top hy)).ne' hind
-    rw [signedPairCoeff_of_morseIndex_eq hind, signedPairCount_def, hempty, finsum_mem_empty]
+  · rw [signedPairCoeff_of_morseIndex_eq hind, signedPairCount_def,
+      h.unstableSet_inter_stableSet_eq_empty hf (Subtype.coe_injective.ne hpq) hind.le,
+      finsum_mem_empty]
   · exact signedPairCoeff_eq_zero_of_morseIndex_ne hind
 
 variable (hX₀ hX₁ 𝔬₀ 𝔬₁) in

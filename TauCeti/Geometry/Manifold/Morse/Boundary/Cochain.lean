@@ -241,6 +241,16 @@ theorem morseCochainRestriction_hom_apply (n : ℕ)
   unfold morseCochainRestriction
   rfl
 
+/-- **Restriction undoes extension by zero.** Restricting to the chains of index `i` the extension
+by zero of a cochain `a` of degree `i` gives back `a`. -/
+@[simp]
+theorem morseCochainRestriction_morseCochainExtension (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
+    h.morseCochainRestriction hf i (h.morseCochainExtension hf i a) = a := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainRestriction_hom_apply, morseCochainExtension_apply,
+    Finsupp.subtypeDomain_mapDomain_subtype]
+
 /-- **Extension by zero and the coboundary.** The extension by zero of the coboundary `δa = a ∘ ∂`
 of a cochain `a` is the extension of `a` composed with the total mod-two Morse boundary. -/
 theorem morseCochainExtension_d (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
