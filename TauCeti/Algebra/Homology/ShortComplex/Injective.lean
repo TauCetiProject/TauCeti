@@ -10,7 +10,8 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 /-!
 # Extending a morphism to a morphism of short complexes with injective middle term
 
-Let `S` be a short exact sequence and `T` a short complex whose middle object is injective. A
+In a balanced preadditive category, let `S` be a short exact sequence and `T` a short complex
+whose middle object is injective. A
 morphism `f : S.X₁ ⟶ T.X₁` extends to a morphism of short complexes `S ⟶ T`
 (`CategoryTheory.ShortComplex.ShortExact.homOfInjective`): its middle component extends
 `f ≫ T.f` along the monomorphism `S.f`, and its last component is induced on the cokernel `S.X₃`
@@ -25,8 +26,9 @@ open Limits
 
 variable {C : Type*} [Category* C] [Preadditive C] [Balanced C] {S T : ShortComplex C}
 
-/-- A morphism `f : S.X₁ ⟶ T.X₁` from the first object of a short exact sequence `S` to the first
-object of a short complex `T` with injective middle object extends to a morphism `S ⟶ T`. Its
+/-- In a balanced preadditive category, a morphism `f : S.X₁ ⟶ T.X₁` from the first object of a
+short exact sequence `S` to the first object of a short complex `T` with injective middle object
+extends to a morphism `S ⟶ T`. Its
 middle component extends `f ≫ T.f` along the monomorphism `S.f`; its last component is the
 induced map on the cokernel `S.X₃` of `S.f`. The extension is a choice, not unique. -/
 noncomputable def homOfInjective (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ ⟶ T.X₁) :
@@ -34,7 +36,7 @@ noncomputable def homOfInjective (hS : S.ShortExact) [Injective T.X₂] (f : S.X
   have := hS.mono_f
   have := hS.epi_g
   have hg : S.f ≫ Injective.factorThru (f ≫ T.f) S.f ≫ T.g = 0 := by
-    rw [Injective.comp_factorThru_assoc, Category.assoc, T.zero, comp_zero]
+    simp
   { τ₁ := f
     τ₂ := Injective.factorThru (f ≫ T.f) S.f
     τ₃ := hS.exact.desc (Injective.factorThru (f ≫ T.f) S.f ≫ T.g) hg
@@ -51,7 +53,6 @@ lemma homOfInjective_τ₁ (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ �
 @[reassoc (attr := simp)]
 lemma f_homOfInjective_τ₂ (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ ⟶ T.X₁) :
     S.f ≫ (hS.homOfInjective f).τ₂ = f ≫ T.f :=
-  have := hS.mono_f
-  Injective.comp_factorThru _ _
+  by simpa only [homOfInjective_τ₁] using (hS.homOfInjective f).comm₁₂.symm
 
 end CategoryTheory.ShortComplex.ShortExact

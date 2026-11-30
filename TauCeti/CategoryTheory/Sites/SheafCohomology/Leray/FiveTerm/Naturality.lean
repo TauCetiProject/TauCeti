@@ -11,9 +11,11 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 /-!
 # Naturality of the low-degree Leray map
 
-A morphism between two short exact sequences with injective middle terms commutes with the
-first non-edge map of the Leray sequence. This gives naturality in the coefficient sheaf
-and independence of its injective presentation.
+A morphism between two short exact sequences with injective middle terms commutes with
+`Sheaf.H.lerayFiveTermMap`, the map `H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` constructed from an injective
+presentation `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` for the five-term sequence of the Leray spectral sequence. This
+gives naturality of `Sheaf.H.lerayFiveTermMap` in the coefficient sheaf and its independence of the
+injective presentation.
 -/
 
 public section
@@ -72,8 +74,7 @@ theorem lerayFiveTermMap_naturality_of_shortComplexHom
     (φ : S ⟶ T) (x : H S.X₁ 1) :
     lerayFiveTermMap adj c hT (H.map φ.τ₁ 1 x) =
       H.map ((pf.rightDerived 1).map φ.τ₁) 0 (lerayFiveTermMap adj c hS x) := by
-  simp only [lerayFiveTermMap_apply_cokernel]
-  rw [lerayFiveTermCokernelMap_naturality adj c hS hT φ, ← H.map_comp_apply,
+  simp only [lerayFiveTermMap_apply_cokernel, lerayFiveTermCokernelMap_naturality adj c hS hT φ,
     ← H.map_comp_apply, pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
 
 /-- The Leray map is natural in the coefficient sheaf, for any injective

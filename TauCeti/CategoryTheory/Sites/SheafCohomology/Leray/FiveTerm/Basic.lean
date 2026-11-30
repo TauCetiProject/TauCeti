@@ -150,6 +150,8 @@ theorem exact_lerayEdge_one_lerayFiveTermCokernelMap :
       lerayFiveTermAux_lerayEdge]
     exact (exact_map_map (pf.shortExact_cokernelMapFToMapX₃ hS) 0).apply_apply_eq_zero v
 
+section HasInjectiveResolutions
+
 variable [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{w})]
 
 /-- **A map `H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` for the five-term exact sequence** of the Leray spectral
@@ -161,12 +163,13 @@ map of the spectral sequence is not proved here. -/
 def lerayFiveTermMap : H S.X₁ 1 →+ H ((pf.rightDerived 1).obj S.X₁) 0 :=
   (H.map (pf.rightDerivedOneIsoCokernel hS).inv 0).comp (lerayFiveTermCokernelMap adj c hS)
 
-/-- The map in the five-term sequence is the cokernel map followed by the
-degree-zero comparison to the first derived direct image. -/
+/-- `lerayFiveTermMap`, the map `H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` constructed from the injective
+presentation `hS`, is `lerayFiveTermCokernelMap` followed by the degree-zero comparison
+`coker (f_* I ⟶ f_* Q) ≅ R¹ f_* F`. -/
 lemma lerayFiveTermMap_apply_cokernel (x : H S.X₁ 1) :
     lerayFiveTermMap adj c hS x =
-      H.map (pf.rightDerivedOneIsoCokernel hS).inv 0 (lerayFiveTermCokernelMap adj c hS x) :=
-  (rfl)
+      H.map (pf.rightDerivedOneIsoCokernel hS).inv 0 (lerayFiveTermCokernelMap adj c hS x) := by
+  simp only [lerayFiveTermMap, AddMonoidHom.comp_apply]
 
 /-- `lerayFiveTermMap` sends `δ y`, for a section `y` of `Q`, to the image of `y` in
 `H⁰(C, coker (f_* I ⟶ f_* Q)) ≅ H⁰(C, R¹ f_* F)`. -/
@@ -174,7 +177,7 @@ lemma lerayFiveTermMap_apply_cokernel (x : H S.X₁ 1) :
 lemma lerayFiveTermMap_δ (y : H S.X₃ 0) :
     lerayFiveTermMap adj c hS (H.δ hS 0 1 rfl y) =
       H.map (pf.rightDerivedOneIsoCokernel hS).inv 0 (lerayFiveTermAux adj c y) := by
-  rw [lerayFiveTermMap, AddMonoidHom.comp_apply, lerayFiveTermCokernelMap_δ]
+  rw [lerayFiveTermMap_apply_cokernel, lerayFiveTermCokernelMap_δ]
 
 /-- **Exactness of `H¹(C, f_* F) ⟶ H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` at `H¹(D, F)`**, when the
 comparison `c` of constant sheaves is an isomorphism: the image of the edge map is the kernel of
@@ -245,6 +248,8 @@ theorem exact_lerayFiveTermMap_lerayTransgression :
     rw [← hz, ← lerayEdge_lerayEdgeZeroEquiv_symm adj c y, lerayFiveTermAux_lerayEdge,
       (exact_map_δ (pf.shortExact_cokernelMapFToMapX₃ hS) 0 1 rfl).apply_apply_eq_zero]
     exact map_zero (H.δ (TauCeti.cokernelSequence_shortExact (pf.map S.f)) 1 2 rfl)
+
+end HasInjectiveResolutions
 
 /-- The five-term sequence is exact at `H²(C, f_* F)`. -/
 theorem exact_lerayTransgression_lerayEdge_two [EnoughInjectives (Sheaf K AddCommGrpCat.{w})] :
