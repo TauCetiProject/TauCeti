@@ -95,12 +95,14 @@ theorem sternBrocotBounds_append (w v : List Bool) :
   rw [sternBrocotBounds, List.foldl_append, ← sternBrocotBounds]
 
 /-- The left child keeps the lower bound and takes the mediant as its upper bound. -/
+@[simp]
 theorem sternBrocotBounds_concat_false (w : List Bool) :
     sternBrocotBounds (w ++ [false]) =
       ((sternBrocotBounds w).1, (sternBrocotBounds w).1 + (sternBrocotBounds w).2) := by
   rw [sternBrocotBounds_append, List.foldl_cons, List.foldl_nil, sternBrocotStep_false]
 
 /-- The right child takes the mediant as its lower bound and keeps the upper bound. -/
+@[simp]
 theorem sternBrocotBounds_concat_true (w : List Bool) :
     sternBrocotBounds (w ++ [true]) =
       ((sternBrocotBounds w).1 + (sternBrocotBounds w).2, (sternBrocotBounds w).2) := by
@@ -117,10 +119,10 @@ theorem sternBrocotBounds_snd_fst_mul_fst_snd (w : List Bool) :
     cases r
     · -- Left: `(a + c) * b = a * (b + d) + 1`.
       simp only [sternBrocotBounds_concat_false, Prod.fst_add, Prod.snd_add]
-      rw [add_mul, ih, mul_add, add_assoc]
+      linarith [ih]
     · -- Right: `c * (b + d) = (a + c) * d + 1`.
       simp only [sternBrocotBounds_concat_true, Prod.fst_add, Prod.snd_add]
-      rw [mul_add, ih, add_mul, add_right_comm]
+      linarith [ih]
 
 /-- The denominator `b` of the lower bound of a node is nonzero. -/
 theorem sternBrocotBounds_fst_snd_ne_zero (w : List Bool) : (sternBrocotBounds w).1.2 ≠ 0 := by
@@ -173,30 +175,40 @@ private theorem cast_det (w : List Bool) :
       (sternBrocotBounds w).1.1 * (sternBrocotBounds w).2.2 + 1 :=
   mod_cast sternBrocotBounds_snd_fst_mul_fst_snd w
 
+/-- The value of a node as a quotient of integer casts, the form of Mathlib's lemmas on the
+numerator and denominator of a quotient of coprime integers. -/
+private theorem sternBrocot_eq_intCast_div (w : List Bool) :
+    sternBrocot w =
+      (((sternBrocotBounds w).1.1 + (sternBrocotBounds w).2.1 : ℕ) : ℤ) /
+        (((sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 : ℕ) : ℤ) := by
+  push_cast
+  exact sternBrocot_eq_div w
+
+/-- The denominator `b + d` is positive, in `ℤ`. -/
+private theorem intCast_add_pos (w : List Bool) :
+    (0 : ℤ) < ((sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 : ℕ) :=
+  Int.natCast_pos.2 (sternBrocotBounds_fst_snd_add_snd_snd_pos w)
+
+/-- The coprimality of `a + c` and `b + d`, for their integer casts. -/
+private theorem coprime_natAbs_intCast (w : List Bool) :
+    (((sternBrocotBounds w).1.1 + (sternBrocotBounds w).2.1 : ℕ) : ℤ).natAbs.Coprime
+      (((sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 : ℕ) : ℤ).natAbs := by
+  simpa only [Int.natAbs_natCast] using coprime_add_add_sternBrocotBounds w
+
 /-- The value of a node with bounds `((a, b), (c, d))` has numerator `a + c`: the fraction
 `(a + c) / (b + d)` is in lowest terms. -/
 theorem num_sternBrocot (w : List Bool) :
     (sternBrocot w).num = ((sternBrocotBounds w).1.1 + (sternBrocotBounds w).2.1 : ℕ) := by
-  have hpos : (0 : ℤ) < ((sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 : ℕ) :=
-    Int.natCast_pos.2 (sternBrocotBounds_fst_snd_add_snd_snd_pos w)
-  have h := Rat.num_div_eq_of_coprime
-    (a := ((sternBrocotBounds w).1.1 + (sternBrocotBounds w).2.1 : ℕ)) hpos
-    (by simpa only [Int.natAbs_natCast] using coprime_add_add_sternBrocotBounds w)
-  rwa [Int.cast_natCast, Int.cast_natCast, Nat.cast_add (R := ℚ), Nat.cast_add (R := ℚ),
-    ← sternBrocot_eq_div] at h
+  rw [sternBrocot_eq_intCast_div]
+  exact Rat.num_div_eq_of_coprime (intCast_add_pos w) (coprime_natAbs_intCast w)
 
 /-- The value of a node with bounds `((a, b), (c, d))` has denominator `b + d`: the fraction
 `(a + c) / (b + d)` is in lowest terms. -/
 theorem den_sternBrocot (w : List Bool) :
     (sternBrocot w).den = (sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 := by
-  have hpos : (0 : ℤ) < ((sternBrocotBounds w).1.2 + (sternBrocotBounds w).2.2 : ℕ) :=
-    Int.natCast_pos.2 (sternBrocotBounds_fst_snd_add_snd_snd_pos w)
-  have h := Rat.den_div_eq_of_coprime
-    (a := ((sternBrocotBounds w).1.1 + (sternBrocotBounds w).2.1 : ℕ)) hpos
-    (by simpa only [Int.natAbs_natCast] using coprime_add_add_sternBrocotBounds w)
-  rw [Int.cast_natCast, Int.cast_natCast, Nat.cast_add (R := ℚ), Nat.cast_add (R := ℚ),
-    ← sternBrocot_eq_div] at h
-  exact Int.natCast_inj.1 h
+  rw [sternBrocot_eq_intCast_div]
+  exact Int.natCast_inj.1
+    (Rat.den_div_eq_of_coprime (intCast_add_pos w) (coprime_natAbs_intCast w))
 
 /-- The values of the Stern–Brocot tree are positive. -/
 theorem sternBrocot_pos (w : List Bool) : 0 < sternBrocot w := by
@@ -224,6 +236,18 @@ theorem sternBrocot_lt_div {w : List Bool} (hd : (sternBrocotBounds w).2.2 ≠ 0
     sternBrocot w < ((sternBrocotBounds w).2.1 : ℚ) / (sternBrocotBounds w).2.2 :=
   (lt_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd))).2 (sternBrocot_mul_lt w)
 
+/-- The lower bound of the right child of a node is the value of the node. -/
+theorem sternBrocotBounds_concat_true_fst_div (w : List Bool) :
+    ((sternBrocotBounds (w ++ [true])).1.1 : ℚ) / (sternBrocotBounds (w ++ [true])).1.2 =
+      sternBrocot w := by
+  simp only [sternBrocotBounds_concat_true, sternBrocot]
+
+/-- The upper bound of the left child of a node is the value of the node. -/
+theorem sternBrocotBounds_concat_false_snd_div (w : List Bool) :
+    ((sternBrocotBounds (w ++ [false])).2.1 : ℚ) / (sternBrocotBounds (w ++ [false])).2.2 =
+      sternBrocot w := by
+  simp only [sternBrocotBounds_concat_false, sternBrocot]
+
 /-! ### The bounds of a subtree -/
 
 /-- The lower bounds increase along a path: the lower bound at `w ++ v` is at least the lower
@@ -239,8 +263,7 @@ theorem sternBrocotBounds_fst_div_le_append (w v : List Bool) :
     · -- The left child has the same lower bound.
       simpa only [sternBrocotBounds_concat_false] using ih
     · -- The lower bound of the right child is the value of its parent.
-      simp only [sternBrocotBounds_concat_true, Prod.fst_add, Prod.snd_add, Nat.cast_add]
-      rw [← sternBrocot_eq_div]
+      rw [sternBrocotBounds_concat_true_fst_div]
       exact ih.trans (div_lt_sternBrocot (w ++ v)).le
 
 /-- If the upper bound at `w` is finite, so is the upper bound at every node below `w`. -/
@@ -268,8 +291,7 @@ theorem sternBrocotBounds_append_snd_div_le {w : List Bool}
     rw [← List.append_assoc]
     cases r
     · -- The upper bound of the left child is the value of its parent.
-      simp only [sternBrocotBounds_concat_false, Prod.fst_add, Prod.snd_add, Nat.cast_add]
-      rw [← sternBrocot_eq_div]
+      rw [sternBrocotBounds_concat_false_snd_div]
       exact (sternBrocot_lt_div (sternBrocotBounds_append_snd_snd_ne_zero hd v)).le.trans ih
     · -- The right child has the same upper bound.
       simpa only [sternBrocotBounds_concat_true] using ih
@@ -282,8 +304,7 @@ theorem sternBrocot_lt_sternBrocot_append_true (w v : List Bool) :
     sternBrocot w < sternBrocot (w ++ true :: v) := by
   -- The value at `w` is the lower bound of the right child of `w`.
   have hlower := sternBrocotBounds_fst_div_le_append (w ++ [true]) v
-  simp only [sternBrocotBounds_concat_true w, Prod.fst_add, Prod.snd_add, Nat.cast_add] at hlower
-  rw [← sternBrocot_eq_div, List.append_assoc, List.singleton_append] at hlower
+  rw [sternBrocotBounds_concat_true_fst_div, List.append_assoc, List.singleton_append] at hlower
   exact hlower.trans_lt (div_lt_sternBrocot _)
 
 /-- **The left subtree lies below its root.** Every node of the left subtree of `w` has a smaller
@@ -296,8 +317,7 @@ theorem sternBrocot_append_false_lt (w v : List Bool) :
     exact (sternBrocotBounds_fst_snd_add_snd_snd_pos w).ne'
   have hd' := sternBrocotBounds_append_snd_snd_ne_zero hd v
   have hupper := sternBrocotBounds_append_snd_div_le hd v
-  simp only [sternBrocotBounds_concat_false w, Prod.fst_add, Prod.snd_add, Nat.cast_add] at hupper
-  rw [← sternBrocot_eq_div] at hupper
+  rw [sternBrocotBounds_concat_false_snd_div] at hupper
   rw [List.append_assoc, List.singleton_append] at hupper hd'
   exact (sternBrocot_lt_div hd').trans_le hupper
 
