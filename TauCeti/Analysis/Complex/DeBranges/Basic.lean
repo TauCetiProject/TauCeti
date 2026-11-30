@@ -55,7 +55,7 @@ theorem memDeBranges_iff : MemDeBranges E F ↔
 /-- A de Branges function is entire. -/
 theorem MemDeBranges.differentiable (hF : MemDeBranges E F) : Differentiable ℂ F := hF.1
 
-/-- The quotient of a de Branges function by its Hermite–Biehler denominator is in `H²`. -/
+/-- The quotient of a de Branges function by the denominator `E` is in `H²`. -/
 theorem MemDeBranges.memUpperHalfPlaneHardy_div (hF : MemDeBranges E F) :
     MemUpperHalfPlaneHardy 2 (fun z ↦ F z / E z) := hF.2.1
 
@@ -90,8 +90,8 @@ def deBrangesSubmodule (E : ℂ → ℂ) : Submodule ℂ (ℂ → ℂ) where
   add_mem' := by
     intro F G hF hG
     refine ⟨hF.1.add hG.1, ?_, ?_⟩
-    · simpa only [Pi.add_apply, add_div] using hF.2.1.add one_le_two hG.2.1
-    · simpa only [Pi.add_apply, map_add, add_div] using hF.2.2.add one_le_two hG.2.2
+    · simpa only [Pi.add_apply, add_div] using hF.2.1.add hG.2.1
+    · simpa only [Pi.add_apply, map_add, add_div] using hF.2.2.add hG.2.2
   smul_mem' := by
     intro c F hF
     refine ⟨hF.1.const_mul c, ?_, ?_⟩
@@ -112,6 +112,12 @@ theorem deBrangesNorm_def :
     deBrangesNorm E F = (upperHalfPlaneHardyNorm 2 (fun z ↦ F z / E z)).toReal := by
   rw [deBrangesNorm]
 
+/-- The real de Branges norm is nonnegative. -/
+@[simp]
+theorem deBrangesNorm_nonneg (E F : ℂ → ℂ) : 0 ≤ deBrangesNorm E F := by
+  rw [deBrangesNorm_def]
+  exact ENNReal.toReal_nonneg
+
 /-- Evaluation at an upper-half-plane point has a bound in terms of the de Branges norm.
 The denominator value rescales the Hardy evaluation bound. -/
 theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F)
@@ -127,7 +133,8 @@ theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F)
   simpa only [mul_comm] using h
 
 
-/-- The Hardy quotient norm vanishes on a de Branges function only if the function is zero. -/
+/-- If the denominator has no zeros in the upper half-plane, a de Branges function
+with zero de Branges norm is zero. -/
 theorem MemDeBranges.eq_zero_of_deBrangesNorm_eq_zero (hF : MemDeBranges E F)
     (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0) (hn : deBrangesNorm E F = 0) : F = 0 := by
   have hvanish : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, F z = 0 := by

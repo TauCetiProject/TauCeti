@@ -47,12 +47,19 @@ theorem upperHalfPlaneHardyNorm_const_mul (c : ℂ) :
   refine iSup_congr fun y ↦ iSup_congr fun _ ↦ ?_
   exact eLpNorm_const_smul c (fun x : ℝ ↦ F (x + y * I)) p volume
 
-/-- The sum of two Hardy functions is a Hardy function when the exponent is at least one. -/
-theorem MemUpperHalfPlaneHardy.add (hF : MemUpperHalfPlaneHardy p F) (hp : 1 ≤ p)
-    (hG : MemUpperHalfPlaneHardy p G) : MemUpperHalfPlaneHardy p (fun z ↦ F z + G z) :=
-  (memUpperHalfPlaneHardy_iff _ _).2 ⟨hF.differentiableOn.add hG.differentiableOn,
-    (upperHalfPlaneHardyNorm_add_le hp).trans_lt
-    (ENNReal.add_lt_top.mpr ⟨hF.upperHalfPlaneHardyNorm_lt_top, hG.upperHalfPlaneHardyNorm_lt_top⟩)⟩
+/-- The sum of two Hardy functions is a Hardy function for every exponent. -/
+theorem MemUpperHalfPlaneHardy.add (hF : MemUpperHalfPlaneHardy p F)
+    (hG : MemUpperHalfPlaneHardy p G) : MemUpperHalfPlaneHardy p (fun z ↦ F z + G z) := by
+  refine MemUpperHalfPlaneHardy.of_eLpNorm_le (hF.differentiableOn.add hG.differentiableOn)
+    (C := ENNReal.LpAddConst p * (upperHalfPlaneHardyNorm p F + upperHalfPlaneHardyNorm p G))
+    (ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top p)
+      (ENNReal.add_lt_top.mpr ⟨hF.upperHalfPlaneHardyNorm_lt_top,
+        hG.upperHalfPlaneHardyNorm_lt_top⟩)) ?_
+  intro y hy
+  have h := eLpNorm_add_le' (f := fun x : ℝ ↦ F (x + y * I))
+    (g := fun x : ℝ ↦ G (x + y * I)) (μ := volume) p
+  exact h.trans (mul_le_mul_of_nonneg_left (add_le_add (eLpNorm_le_upperHalfPlaneHardyNorm p hy)
+    (eLpNorm_le_upperHalfPlaneHardyNorm p hy)) zero_le)
 
 /-- A complex constant multiple of a Hardy function is a Hardy function. -/
 theorem MemUpperHalfPlaneHardy.const_mul (hF : MemUpperHalfPlaneHardy p F) (c : ℂ) :
