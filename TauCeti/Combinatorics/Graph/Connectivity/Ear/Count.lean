@@ -48,7 +48,7 @@ theorem kindCount_eq_card_filter (d : G.EarDecomposition H) (k : Graph.EarKind) 
 /-- The open and closed ear counts partition all steps of a decomposition. -/
 theorem openEarCount_add_closedEarCount (d : G.EarDecomposition H) :
     d.openEarCount + d.closedEarCount = d.length := by
-  change d.kindCount .open + d.kindCount .closed = d.length
+  simp only [openEarCount, closedEarCount]
   rw [kindCount_eq_card_filter, kindCount_eq_card_filter]
   have hfilter : (Finset.univ.filter fun i : Fin d.length ↦ d.kindAt i = .closed) =
       Finset.univ.filter fun i ↦ ¬ d.kindAt i = .open := by
@@ -94,9 +94,9 @@ theorem IsOpen.openEarCount_eq_length {d : G.EarDecomposition H} (hd : d.IsOpen)
 @[simp]
 theorem IsOpen.closedEarCount_eq_zero {d : G.EarDecomposition H} (hd : d.IsOpen) :
     d.closedEarCount = 0 :=
-  (d.kindCount_eq_zero_iff .closed).mpr fun i hclosed ↦ by
-    rw [hd.kindAt_eq_open i] at hclosed
-    exact Graph.EarKind.noConfusion hclosed
+  (d.kindCount_eq_zero_iff .closed).mpr fun i ↦ by
+    rw [hd.kindAt_eq_open i]
+    simp
 
 /-- A decomposition consisting only of its initial vertex has no ears of either kind. -/
 @[simp]
