@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.Analysis.Normed.Module.InfiniteSum
@@ -26,14 +23,6 @@ Then `a` has the mean value `C = ∏_p (1 + h(p) / p)`, with a square-root error
 depends only on `K`:
 
 `‖∑_{1 ≤ t ≤ x} a(t) - x C‖ ≤ B √x` for every real `x ≥ 0`.
-
-The function `a` is the divisor sum of the multiplicative function `g(d) = μ(d) ∏_{p ∣ d} (-h(p))`,
-which is supported on the squarefree integers and equals `∏_{p ∣ d} h(p)` there: this is Mathlib's
-expansion `ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub`. For squarefree `d` one
-has `‖g(d)‖ ≤ K ^ ω(d) / d`, so `∑_d ‖g(d)‖ / √d` converges, with a bound depending only on `K`,
-and the mean value estimate for divisor sums
-(`TauCeti.norm_sum_Ioc_mul_zeta_sub_mul_tsum_le`) applies. The constant `∑_d g(d) / d` is the
-Euler product `C`.
 
 Taking `h(p) = (1 + f(p)) ^ n - 1` for a function `f` with `‖f(p)‖ ≤ c / p` gives the mean value of
 `∏_{p ∣ t} (1 + f(p)) ^ n`, with a constant depending only on `n` and `c`.
@@ -159,8 +148,9 @@ private theorem exists_summable_norm_primeDivisorWeight_div_sqrt (K : ℝ) :
           (hA d hd.ne')) hd'.le)
     calc ‖primeDivisorWeight h d‖ / √d ≤ A * (d : ℝ) ^ (1 / 4 : ℝ) / d / √d := by gcongr
       _ = A * (d : ℝ) ^ (-(5 / 4) : ℝ) := by
-          rw [show (-(5 / 4) : ℝ) = 1 / 4 - 1 - 1 / 2 by norm_num, Real.rpow_sub hd',
-            Real.rpow_sub hd', Real.rpow_one, Real.sqrt_eq_rpow]
+          -- Split the exponent as `1 / 4 - 1 - 1 / 2`, the three powers of `d` on the left.
+          have hexp : (-(5 / 4) : ℝ) = 1 / 4 - 1 - 1 / 2 := by norm_num
+          rw [hexp, Real.rpow_sub hd', Real.rpow_sub hd', Real.rpow_one, Real.sqrt_eq_rpow]
           ring
   exact ⟨Summable.of_nonneg_of_le (fun d ↦ by positivity) hle hsum,
     Summable.tsum_le_tsum hle (Summable.of_nonneg_of_le (fun d ↦ by positivity) hle hsum) hsum⟩
