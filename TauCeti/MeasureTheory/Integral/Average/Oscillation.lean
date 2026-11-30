@@ -32,7 +32,8 @@ averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
 In a real inner product space, the square mean oscillation about the average on a subset `t ⊆ s`
 is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. On balls of a finite-dimensional
 space with an additive Haar measure, the averaged form is
-`⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `t ≤ R`, with `d` the dimension.
+`⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `t ≤ R`, with `d` the dimension,
+and in any normed space of values the `γ`-th powers satisfy the same bound up to the factor `2^γ`.
 
 ## Main results
 
@@ -49,6 +50,8 @@ space with an additive Haar measure, the averaged form is
   `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²` for `t ⊆ s`.
 * `TauCeti.setAverage_norm_sub_setAverage_sq_le_mul`:
   `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `g ∈ Lᵖ`, `2 ≤ p`, `t ≤ R`.
+* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_mul`: for `1 ≤ γ ≤ p`,
+  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖^γ ≤ 2^γ (R / t)^d ⨍_{B(c, R)} ‖g‖^γ`.
 -/
 
 public section
@@ -178,5 +181,28 @@ theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGro
     (ball_subset_ball htR)
     (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
       measure_ball_lt_top.ne 0))
+
+open Metric Module in
+/-- **The trivial bound for the `L^γ` mean oscillation on a smaller ball.** In a finite-dimensional
+real normed space with an additive Haar measure `μ`, for `1 ≤ γ` and `g ∈ Lᵖ(μ)` with `γ ≤ p`, the
+`L^γ` mean oscillation of `g` on `B(c, t)` is at most `2^γ (R / t)^d` times the average of `‖g‖^γ`
+over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+theorem setAverage_norm_sub_setAverage_rpow_le_mul {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
+    [μ.IsAddHaarMeasure] {g : Y → F} {p : ENNReal} (hg : MemLp g p μ) {γ : ℝ} (hγ : 1 ≤ γ)
+    (hγp : ENNReal.ofReal γ ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t) (htR : t ≤ R) :
+    ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ γ ∂μ ≤
+      2 ^ γ * (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ γ ∂μ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have hrpow (r : ℝ) : IntegrableOn (fun x ↦ ‖g x‖ ^ γ) (ball c r) μ :=
+    (hg.restrict (ball c r)).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+      measure_ball_lt_top.ne
+  refine (setAverage_norm_sub_setAverage_rpow_le
+    ((hg.restrict (ball c t)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
+      subset_rfl measure_ball_lt_top.ne) hγ (c := 0) (by simpa using hrpow t)).trans ?_
+  simp only [sub_zero, mul_assoc]
+  gcongr
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x ↦ by positivity) ht
+    (ball_subset_ball htR) (hrpow R)
 
 end TauCeti
