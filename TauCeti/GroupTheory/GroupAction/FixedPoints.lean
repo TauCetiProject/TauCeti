@@ -14,18 +14,25 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.Index
 
 /-!
-# The additive fixed points of a subgroup
+# The fixed points of a subgroup
 
 Mathlib's `Mathlib/GroupTheory/GroupAction/SubMulAction.lean` and
 `Mathlib/GroupTheory/GroupAction/OfQuotient.lean` put a `MulAction G (fixedPoints H α)` and a
 `MulAction (G ⧸ H) (fixedPoints H α)` on the fixed points of a normal subgroup `H`, and refine the
-latter to a `MulDistribMulAction` on `FixedPoints.subgroup H α`. This file is the additive
+latter to a `MulDistribMulAction` on `FixedPoints.subgroup H α`. This file is mostly the additive
 counterpart of that refinement: for a distributive action on an additive monoid it upgrades both of
 Mathlib's `MulAction`s to `DistribMulAction`s on `FixedPoints.addSubmonoid H M`, records the
 coercion lemmas that characterise the two actions on the `AddSubgroup` carrier, computes the fixed
 points of `⊥` and `⊤`, and supplies the inclusion and map API for additive fixed points. It also
 compares the fixed points of related actions: restriction along a map of monoids and componentwise
 actions on products.
+
+For the multiplicative fixed subgroup `FixedPoints.subgroup H α` of a distributive action on a
+group, the file records the coercion lemma for Mathlib's quotient action, shows that the points of
+it fixed by `G ⧸ H` are exactly the points of `α` fixed by `G`, and shows that coprime `Nat.card`
+of `α` and `G` passes to `FixedPoints.subgroup H α` and `G ⧸ H`, the group acted on and the acting
+group of the quotient action when `H` is normal. It also shows that this fixed subgroup only
+depends on the image of the acting group in `MulAut α`.
 
 Nothing here is specific to topology or cohomology. The topology of these actions and pairings is
 developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
