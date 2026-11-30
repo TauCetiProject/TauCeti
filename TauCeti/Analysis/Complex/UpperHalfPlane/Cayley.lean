@@ -635,6 +635,14 @@ theorem contDiffAt_I_mul_sub_div_add {n : ℕ∞ω} (ζ : ℂ) {z : ℂ} (hz : �
   (contDiffAt_const.mul (contDiffAt_const.sub contDiffAt_id)).div
     (contDiffAt_const.add contDiffAt_id) hz
 
+/-- The derivative of the rotated inverse Cayley transform away from its pole. -/
+theorem hasDerivAt_mul_I_sub_div_add_I (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
+    HasDerivAt (fun z : ℂ ↦ ζ * (I - z) / (z + I)) (-2 * ζ * I / (w + I) ^ 2) w := by
+  refine ((((hasDerivAt_id w).const_sub I).const_mul ζ).div
+    ((hasDerivAt_id w).add_const I) hw).congr_deriv ?_
+  simp only [id]
+  ring
+
 /-- The map `w ↦ ζ (i - w) / (w + i)` is analytic away from its pole `-i`. -/
 theorem contDiffAt_mul_I_sub_div_add_I {n : ℕ∞ω} (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
     ContDiffAt ℂ n (fun w : ℂ ↦ ζ * (I - w) / (w + I)) w :=

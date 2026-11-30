@@ -44,13 +44,6 @@ theorem cayleyTangentFactor_ne_zero (x : 𝕔𝔻) : cayleyTangentFactor x ≠ 0
   exact div_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hc) I_ne_zero)
     (pow_ne_zero 2 (add_I_extChartAt_ne_zero x))
 
-private theorem hasDerivAt_inverseCayley (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
-    HasDerivAt (fun z : ℂ ↦ ζ * (I - z) / (z + I)) (-2 * ζ * I / (w + I) ^ 2) w := by
-  refine ((((hasDerivAt_id w).const_sub I).const_mul ζ).div
-    ((hasDerivAt_id w).add_const I) hw).congr_deriv ?_
-  simp only [id]
-  ring
-
 private theorem writtenInExtChartAt_coe_eqOn_inverseCayley (x : 𝕔𝔻) :
     EqOn (writtenInExtChartAt ID IC x ((↑) : 𝕔𝔻 → ℂ))
       (fun w ↦ chartCenter x * (I - w) / (w + I)) (range ID) := by
@@ -71,6 +64,12 @@ theorem ambientTangentEquiv_apply (x : 𝕔𝔻) (v : ℂ) :
     ambientTangentEquiv x v = cayleyTangentFactor x * v :=
   (rfl)
 
+/-- The inverse tangent reading divides by the inverse Cayley derivative. -/
+@[simp]
+theorem ambientTangentEquiv_symm_apply (x : 𝕔𝔻) (v : ℂ) :
+    (ambientTangentEquiv x).symm v = (cayleyTangentFactor x)⁻¹ * v :=
+  (rfl)
+
 /-- The complex-linear ambient reading is the derivative of the actual disc inclusion, including
 at its boundary points. -/
 theorem hasMFDerivAt_coe (x : 𝕔𝔻) :
@@ -78,12 +77,14 @@ theorem hasMFDerivAt_coe (x : 𝕔𝔻) :
       ((ambientTangentEquiv x).restrictScalars ℝ).toContinuousLinearMap := by
   have hx : extChartAt ID x x ∈ range ID := mem_range_self _
   have hc := writtenInExtChartAt_coe_eqOn_inverseCayley x
-  have hd := (hasDerivAt_inverseCayley (chartCenter x)
+  have hd := (hasDerivAt_mul_I_sub_div_add_I (chartCenter x)
     (add_I_extChartAt_ne_zero x)).hasFDerivAt.restrictScalars ℝ
   have hd' := hd.hasFDerivWithinAt.congr hc (hc hx)
   refine ⟨continuous_coe.continuousAt, ?_⟩
   convert hd' using 1
   ext v
+  -- The tangent-to-model casts and real scalar restriction keep the vector unchanged.
+  -- In model coordinates the scalar derivative is multiplication on the right.
   change ambientTangentEquiv x v = v * cayleyTangentFactor x
   rw [ambientTangentEquiv_apply, mul_comm]
 
@@ -91,7 +92,10 @@ theorem hasMFDerivAt_coe (x : 𝕔𝔻) :
 theorem mvfderiv_coe_apply (x : 𝕔𝔻) (v : TangentSpace ID x) :
     mvfderiv ID ((↑) : 𝕔𝔻 → ℂ) x v = ambientTangentEquiv x v := by
   rw [mvfderiv_apply_eq_mfderiv_apply, (hasMFDerivAt_coe x).mfderiv]
-  rfl
+  change (((ambientTangentEquiv x).restrictScalars ℝ).toContinuousLinearMap : ℂ →L[ℝ] ℂ) v =
+    ambientTangentEquiv x v
+  rw [ContinuousLinearEquiv.coe_coe]
+  exact ContinuousLinearEquiv.restrictScalars_apply ℝ (ambientTangentEquiv x) (v : ℂ)
 
 /-- The tangent reading intertwines the intrinsic almost complex structure and ambient
 multiplication by `I`. -/
@@ -109,12 +113,12 @@ private def ambientTangentRealEquiv (x : 𝕔𝔻) :
     TangentSpace ID x ≃L[ℝ] Trivial 𝕔𝔻 ℂ x :=
   (ambientTangentEquiv x).restrictScalars ℝ
 
-private theorem contMDiff_ambientTangentHom :
-    ContMDiff ID (closedUpperHalfPlaneModel.prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞
+private theorem contMDiff_ambientTangentHom {n : ℕ∞ω} :
+    ContMDiff ID (closedUpperHalfPlaneModel.prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) n
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ)
         (E := fun z : 𝕔𝔻 ↦ TangentSpace ID z →L[ℝ] Trivial 𝕔𝔻 ℂ z)
         x (ambientTangentRealEquiv x).toContinuousLinearMap) := by
-  apply (contMDiff_coe (n := ∞)).contMDiff_totalSpaceMk_mvfderiv.congr
+  apply (contMDiff_coe (n := n + 1)).contMDiff_totalSpaceMk_mvfderiv.congr
   intro x
   congr 1
   ext v
@@ -135,6 +139,17 @@ theorem ambientTangentBundleDiffeomorph_apply (p : TangentBundle ID 𝕔𝔻) :
 theorem ambientTangentBundleDiffeomorph_symm_apply (p : TotalSpace ℂ (Trivial 𝕔𝔻 ℂ)) :
     ambientTangentBundleDiffeomorph.symm p = ⟨p.proj, (ambientTangentEquiv p.proj).symm p.snd⟩ :=
   bundleDiffeomorphOfHom_symm_apply ambientTangentRealEquiv contMDiff_ambientTangentHom p
+
+/-- The inverse ambient tangent trivialization preserves every regularity order,
+including real analyticity. -/
+theorem contMDiff_ambientTangentBundleDiffeomorph_symm {n : ℕ∞ω} :
+    ContMDiff (closedUpperHalfPlaneModel.prod IC) closedUpperHalfPlaneModel.tangent n
+      ambientTangentBundleDiffeomorph.symm :=
+  ((bundleDiffeomorphOfHom ambientTangentRealEquiv
+    (contMDiff_ambientTangentHom (n := n))).symm.contMDiff).congr fun p ↦ by
+    rw [ambientTangentBundleDiffeomorph_symm_apply, bundleDiffeomorphOfHom_symm_apply]
+    exact congrArg (TotalSpace.mk' ℂ (E := TangentSpace ID) p.proj)
+      (ContinuousLinearEquiv.restrictScalars_symm_apply ℝ (ambientTangentEquiv p.proj) p.snd).symm
 
 /-- The intrinsic vector with ambient value `I * w`. At a circle point this is the
 counterclockwise unit angular vector. -/

@@ -108,6 +108,19 @@ theorem conjCovectorEquiv_symm_apply_apply (η : antilinearCovectors E) (v : E) 
     (conjCovectorEquiv E).symm η v = conj ((η : E →L[ℝ] ℂ) v) :=
   conjAntilinear_apply η v
 
+/-- An antilinear covector on the complex line is determined by its value at one. -/
+theorem apply_eq_apply_one_mul_conj_of_mem_antilinearCovectors {η : ℂ →L[ℝ] ℂ}
+    (hη : η ∈ antilinearCovectors ℂ) (v : ℂ) : η v = η 1 * conj v := by
+  let e : antilinearCovectors ℂ := ⟨η, hη⟩
+  let φ := (conjCovectorEquiv ℂ).symm e
+  have hφ (u : ℂ) : φ u = u * φ 1 := by
+    simpa only [smul_eq_mul, mul_one] using map_smul φ u (1 : ℂ)
+  have h (u : ℂ) : conj (φ u) = η u := by
+    rw [show φ u = conj (η u) from conjCovectorEquiv_symm_apply_apply e u, Complex.conj_conj]
+  calc
+    η v = conj (φ v) := (h v).symm
+    _ = η 1 * conj v := by rw [hφ, map_mul, h, mul_comm]
+
 /-- The complex antilinear covectors are exactly the conjugates of the complex linear ones. -/
 theorem range_conjCovector : LinearMap.range (conjCovector E) = antilinearCovectors E := by
   refine le_antisymm ?_ fun η hη ↦ ⟨(conjCovectorEquiv E).symm ⟨η, hη⟩, ?_⟩

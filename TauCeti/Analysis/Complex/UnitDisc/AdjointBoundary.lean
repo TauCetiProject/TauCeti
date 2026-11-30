@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The adjoint problem on the disc with boundary values on a rotating line
@@ -98,6 +99,32 @@ theorem adjoint_boundary_iff {w : ℂ} (hw : ‖w‖ = 1) (c : ℂ) :
   · intro h
     linear_combination (-(w ^ k) * w) * h + I * conj c * conj w * e₂ -
       I * conj c * w ^ k * w ^ (-k - 2) * w * e₁
+
+/-- The half-twist power of index `-k-2` is the conjugate original power times `w⁻¹`. -/
+theorem adjoint_halfTwistPower_shift {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) :
+    w ^ (((-k - 2 : ℤ) : ℂ) / 2) = w⁻¹ * conj (w ^ ((k : ℂ) / 2)) := by
+  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hn : ‖w ^ ((k : ℂ) / 2)‖ = 1 := by
+    rw [norm_cpow_of_ne_zero hw₀, hw]
+    simp
+  have hexp : ((-k - 2 : ℤ) : ℂ) / 2 = -1 + -((k : ℂ) / 2) := by
+    push_cast
+    ring
+  rw [hexp, cpow_add _ _ hw₀, cpow_neg_one, cpow_neg, inv_eq_conj hn]
+
+/-- The angular adjoint equation preserves the real coefficient when expressed
+in the half-twist line of index `-k-2`. -/
+theorem adjoint_halfTwist_boundary_iff {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) (c : ℂ) (r : ℝ) :
+    -I * conj w * conj c = w ^ ((k : ℂ) / 2) * (r : ℂ) ↔
+      I * c = w ^ (((-k - 2 : ℤ) : ℂ) / 2) * (r : ℂ) := by
+  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hcancel : w⁻¹ * (I * w * c) = I * c := by
+    field_simp
+  have hf : Function.Injective (fun u : ℂ ↦ w⁻¹ * conj u) :=
+    (mul_right_injective₀ (inv_ne_zero hw₀)).comp Complex.conjCLE.injective
+  refine hf.eq_iff.symm.trans ?_
+  simp only [map_mul, map_neg, conj_I, _root_.neg_neg, conj_conj, conj_ofReal, hcancel]
+  rw [adjoint_halfTwistPower_shift hw, mul_assoc]
 
 /-- The adjoint boundary condition, solved for `conj w * conj c`. -/
 private theorem adjoint_boundary_iff' {w : ℂ} (c : ℂ) :
