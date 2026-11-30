@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.WittVector.Complete
-public import Mathlib.RingTheory.WittVector.Frobenius
+public import TauCeti.RingTheory.DeltaRing.PadicInt
+public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Prismatic.Prism
-public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Crystalline prisms
@@ -23,25 +20,19 @@ the ideal `(p)` is isomorphic to `B` since `p` is regular, and `p ∈ (p)`. A cr
 bounded, since `p = 0` in `B ⧸ (p)`.
 
 The two basic examples are the `p`-adic integers and the Witt vectors of a perfect ring of
-characteristic `p`. A Frobenius lift on a ring in which `p` is a nonzerodivisor determines the
-`δ`-structure (`TauCeti.DeltaRing.ofFrobeniusLift`):
-
-* on `ℤ_[p]` the identity is a Frobenius lift, as `x ^ p ≡ x` modulo `p` by Fermat's little
-  theorem in `ℤ_[p] ⧸ (p) = ℤ/p`; the resulting prism `(ℤ_[p], (p))` is perfect and bounded;
-* on `W(k)`, for a perfect ring `k` of characteristic `p`, the Witt vector Frobenius is a Frobenius
-  lift (`WittVector.isFrobeniusLift_frobenius`) and `p` is a nonzerodivisor
-  (`WittVector.p_mem_nonZeroDivisors`); the resulting prism
-  `(W(k), (p))` is perfect, since the Witt vector Frobenius is bijective.
+characteristic `p`, with the `δ`-structures of `TauCeti.instDeltaRingPadicInt` (Frobenius lift
+the identity) and `TauCeti.instDeltaRingWittVector` (Frobenius lift the Witt vector Frobenius).
+Both are perfect `δ`-rings (`TauCeti.isPerfect_padicInt`, `TauCeti.isPerfect_wittVector`), so
+the prisms `(ℤ_[p], (p))` and `(W(k), (p))` are perfect, and they are bounded.
 
 ## Main declarations
 
 * `TauCeti.Prism.crystalline`: the crystalline prism `(B, (p))` of a `p`-regular derived
   `p`-complete `δ`-ring, with `TauCeti.Prism.crystalline_ideal` and
   `TauCeti.Prism.isBounded_crystalline`.
-* `TauCeti.instDeltaRingPadicInt`, `TauCeti.frobenius_padicInt`, `TauCeti.isPerfect_padicInt`,
-  `TauCeti.Prism.padicInt`: the prism `(ℤ_[p], (p))`, perfect and bounded.
-* `TauCeti.instDeltaRingWittVector`, `TauCeti.frobenius_wittVector`,
-  `TauCeti.isPerfect_wittVector`, `TauCeti.Prism.wittVector`: the perfect prism `(W(k), (p))`.
+* `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
+* `TauCeti.Prism.padicInt`: the prism `(ℤ_[p], (p))`, bounded.
+* `TauCeti.Prism.wittVector`: the prism `(W(k), (p))`, bounded.
 
 ## References
 
@@ -79,48 +70,24 @@ theorem crystalline_ideal (hB : IsRegular (p : B))
     (crystalline hB hc).ideal = Ideal.span {(p : B)} :=
   (rfl)
 
-/-- A prism whose ideal is `(p)` is bounded: `p = 0` in `B ⧸ (p)`. -/
-theorem isBounded_of_ideal_eq (P : Prism p B) (h : P.ideal = Ideal.span {(p : B)}) :
-    P.IsBounded :=
+/-- A prism whose ideal contains `p` is bounded: `p = 0` in `B ⧸ I`. -/
+theorem isBounded_of_natCast_mem (P : Prism p B) (h : (p : B) ∈ P.ideal) : P.IsBounded :=
   isBounded_of_pow_eq_zero (n := 1) P <| by
-    rw [pow_one, ← map_natCast (Ideal.Quotient.mk P.ideal), Ideal.Quotient.eq_zero_iff_mem, h]
-    exact Ideal.mem_span_singleton_self _
+    rw [pow_one, ← map_natCast (Ideal.Quotient.mk P.ideal)]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr h
 
 /-- The crystalline prism is bounded. -/
 theorem isBounded_crystalline (hB : IsRegular (p : B))
     (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) : (crystalline hB hc).IsBounded :=
-  isBounded_of_ideal_eq _ (crystalline_ideal hB hc)
+  isBounded_of_natCast_mem _ (Ideal.mem_span_singleton_self _)
 
 end Prism
 
 section PadicInt
 
-/-- `p` is a nonzerodivisor in `ℤ_[p]`. -/
-theorem isRegular_natCast_padicInt : IsRegular (p : ℤ_[p]) :=
-  IsRegular.of_ne_zero' (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-
-/-- The identity of `ℤ_[p]` is a Frobenius lift: `x ^ p ≡ x` modulo `p`. -/
-theorem isFrobeniusLift_id_padicInt : IsFrobeniusLift p (RingHom.id ℤ_[p]) := by
-  refine (isFrobeniusLift_iff _).mpr fun x ↦ ?_
-  rw [← Ideal.mem_span_singleton, ← PadicInt.maximalIdeal_eq_span_p, ← PadicInt.ker_toZMod,
-    RingHom.mem_ker, map_sub, map_pow, RingHom.id_apply, ZMod.pow_card, sub_self]
-
-/-- The `δ`-structure on `ℤ_[p]` whose Frobenius lift is the identity. -/
-noncomputable instance instDeltaRingPadicInt : DeltaRing p ℤ_[p] :=
-  ofFrobeniusLift isRegular_natCast_padicInt _ isFrobeniusLift_id_padicInt
-
-/-- The Frobenius lift of `ℤ_[p]` is the identity. -/
-theorem frobenius_padicInt : frobenius p ℤ_[p] = RingHom.id ℤ_[p] :=
-  frobenius_ofFrobeniusLift isRegular_natCast_padicInt _ isFrobeniusLift_id_padicInt
-
-/-- `ℤ_[p]` is a perfect `δ`-ring. -/
-theorem isPerfect_padicInt : IsPerfect p ℤ_[p] := by
-  rw [isPerfect_iff, frobenius_padicInt]
-  exact Function.bijective_id
-
 /-- The **crystalline prism** `(ℤ_[p], (p))`. -/
 def Prism.padicInt : Prism p ℤ_[p] :=
-  Prism.crystalline isRegular_natCast_padicInt IsDerivedComplete.of_isAdicComplete
+  Prism.crystalline PadicInt.isRegular_natCast_p IsDerivedComplete.of_isAdicComplete
 
 /-- The ideal of the prism `(ℤ_[p], (p))` is `(p)`. -/
 @[simp]
@@ -136,22 +103,6 @@ end PadicInt
 section WittVector
 
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-
-/-- The `δ`-structure on `W(k)` whose Frobenius lift is the Witt vector Frobenius. -/
-noncomputable instance instDeltaRingWittVector : DeltaRing p (WittVector p k) :=
-  ofFrobeniusLift (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors) _
-    (WittVector.isFrobeniusLift_frobenius p k)
-
-/-- The Frobenius lift of `W(k)` is the Witt vector Frobenius. -/
-theorem frobenius_wittVector : frobenius p (WittVector p k) = WittVector.frobenius :=
-  frobenius_ofFrobeniusLift
-    (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors) _
-    (WittVector.isFrobeniusLift_frobenius p k)
-
-/-- `W(k)` is a perfect `δ`-ring. -/
-theorem isPerfect_wittVector : IsPerfect p (WittVector p k) := by
-  rw [isPerfect_iff, frobenius_wittVector]
-  exact WittVector.frobenius_bijective p k
 
 /-- The **perfect crystalline prism** `(W(k), (p))`. -/
 def Prism.wittVector : Prism p (WittVector p k) :=
