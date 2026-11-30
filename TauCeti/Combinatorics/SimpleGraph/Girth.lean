@@ -23,8 +23,6 @@ are the facts behind the Moore bounds.
   distances from `x` when twice the first distance plus one is less than the extended girth.
 * `SimpleGraph.eq_of_adj_of_dist_add_one_eq`: a vertex `w` has at most one neighbour one step
   closer to `x` when twice the distance from `x` to `w` is less than the extended girth.
-* `SimpleGraph.exists_adj_dist_add_one_eq`: a vertex at positive distance from `x` has a
-  neighbour one step closer to `x`.
 -/
 
 public section
@@ -79,16 +77,5 @@ theorem eq_of_adj_of_dist_add_one_eq {v' : V} (hv : G.Adj v w) (hv' : G.Adj v' w
   have he : p.concat hv = p'.concat hv' :=
     Walk.eq_of_length_eq_dist (by simp [hp, hdv]) (by simp [hp', hdv']) hg
   exact (Walk.concat_inj he).1
-
-/-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
-theorem exists_adj_dist_add_one_eq (h : G.dist x v ≠ 0) :
-    ∃ u, G.Adj u v ∧ G.dist x u + 1 = G.dist x v := by
-  obtain ⟨p, hp⟩ := exists_walk_of_dist_ne_zero h
-  have hnil : ¬p.Nil := fun hn ↦ h (by rw [← hp, hn.length_eq_zero])
-  refine ⟨p.penultimate, p.adj_penultimate hnil, ?_⟩
-  have h1 : G.dist x p.penultimate ≤ p.length - 1 := p.length_dropLast ▸ G.dist_le p.dropLast
-  have h2 := (p.adj_penultimate hnil).reachable.dist_triangle_right x
-  rw [dist_eq_one_iff_adj.mpr (p.adj_penultimate hnil)] at h2
-  omega
 
 end SimpleGraph

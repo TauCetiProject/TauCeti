@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Combinatorics.SimpleGraph.Girth
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # The bipartite Moore bound
@@ -19,9 +20,9 @@ and extended girth at least `2t` has at least that many vertices for `m = t`
 `k`-regular graphs of girth `2t`].
 
 The proof fixes an edge `xy` and, for `i < t`, the set of vertices at distance `i` from `x` and
-`i + 1` from `y`, and the symmetric set. These `2t` sets are disjoint, and below half the girth
-each vertex of the `i`-th set has at least `k - 1` neighbours in the next one, each of which has
-only one neighbour in the `i`-th set.
+`i + 1` from `y`, and the symmetric set. These `2t` sets are disjoint, and for `i + 1 < t` each
+vertex of the `i`-th set has at least `k - 1` neighbours in the `(i + 1)`-th set, each of which
+has only one neighbour in the `i`-th set.
 
 ## Main definitions
 
