@@ -46,7 +46,7 @@ Small rectangles are combined by the concatenation and reversal laws of transpor
 * `TauCeti.detLineOrientationTransport_map_detLineCongrOfEq`: transport along pointwise equal paths
   commutes with the identifications of the determinant lines of equal operators.
 * `TauCeti.detLineOrientationTransport_comp_map_eq_map_comp_of_forall_eq`: commuting transports
-  along two paths pass to pointwise equal paths.
+  along two paths pass to paths pointwise equal to them.
 * `TauCeti.detLineOrientationTransport_eq_map_of_comp_eq_of_forall_eq`: transport along a path
   that agrees with transport along a constant path is the identification of the determinant lines.
 * `TauCeti.detLineOrientationTransport_comm`: transport around a rectangle commutes.
@@ -166,7 +166,7 @@ theorem detLineOrientationTransport_map_detLineCongrOfEq {T₁ T₂ : ℝ → E 
 
 /-- **Commuting transports along pointwise equal paths.** If transport along `T₁'` and along `T₂'`
 commute with the identifications of the determinant lines of their equal operators at `a` and at
-`b`, then so do transport along pointwise equal paths `T₁` and `T₂`. -/
+`b`, then so do transport along paths `T₁`, `T₂` pointwise equal to `T₁'`, `T₂'`. -/
 theorem detLineOrientationTransport_comp_map_eq_map_comp_of_forall_eq
     {T₁ T₂ T₁' T₂' : ℝ → E →L[ℝ] F} (h₁ : ∀ t, T₁ t = T₁' t) (h₂ : ∀ t, T₂ t = T₂' t) {a b : ℝ}
     {hT₁ : ContinuousOn T₁ (uIcc a b)} {hF₁ : ∀ t ∈ uIcc a b, IsFredholm (T₁ t)}
