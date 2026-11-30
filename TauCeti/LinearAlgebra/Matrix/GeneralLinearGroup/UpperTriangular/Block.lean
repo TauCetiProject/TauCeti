@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 -- Non-public: the counting argument passes through the quotient by the kernel.
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Groups of invertible block triangular matrices and their orders
@@ -31,9 +31,9 @@ entries strictly above the diagonal blocks. Over any commutative ring `R` this g
 finiteness assumption on `R`.
 
 The case of one block indexed by `N` followed by `j` blocks indexed by `T`
-(`TauCeti.exists_natCard_blockTriangularGroup_sum_eq`) is the order
-`#GL N R · #GL T R ^ j · #R ^ e`, with `e` independent of `R`, of the level groups of a chain of
-theta lifts.
+(`TauCeti.natCard_blockTriangularGroup_sum`) is the order
+`#GL N R · #GL T R ^ j · #R ^ e`, where `e = #N · j · #T + (j.choose 2) · #T²`.
+These are the block sizes of the level groups of a chain of theta lifts.
 
 ## Main declarations
 
@@ -43,8 +43,10 @@ theta lifts.
 * `TauCeti.BlockTriangularGroup.kerDiagBlocksEquiv`: its kernel is in bijection with the families
   of entries `(i, j)` with `b i < b j`, through the unit diagonal matrices
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
+* `TauCeti.sumIsRightLeviEquiv`: for the two blocks of `m ⊕ n` ranked by `Sum.isRight`, the Levi
+  factor is `GL m R × GL n R`.
 * `TauCeti.natCard_blockTriangularGroup`: the order of the group.
-* `TauCeti.exists_natCard_blockTriangularGroup_sum_eq`: the order for the blocks `N, T, …, T`.
+* `TauCeti.natCard_blockTriangularGroup_sum`: the order for the blocks `N, T, …, T`.
 
 ## References
 
@@ -223,6 +225,69 @@ theorem coe_kerDiagBlocksEquiv_symm_apply (N : {p : m × m // b p.1 < b p.2} →
 
 end BlockTriangularGroup
 
+section SumIsRight
+
+variable {m n S : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [CommRing S]
+
+variable (m n S) in
+/-- The Levi factor of the ranking `Sum.isRight` of `m ⊕ n` is `GL_m × GL_n`: the diagonal block of
+`false` is indexed by the left summand and that of `true` by the right summand. -/
+def sumIsRightLeviEquiv :
+    ((a : Bool) → GL {i : m ⊕ n // i.isRight = a} S) ≃* GL m S × GL n S where
+  toFun h :=
+    (GeneralLinearGroup.reindex S
+        ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft) (h false),
+      GeneralLinearGroup.reindex S Equiv.sumIsRight (h true))
+  invFun p
+    | false => (GeneralLinearGroup.reindex S
+        ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft)).symm p.1
+    | true => (GeneralLinearGroup.reindex S Equiv.sumIsRight).symm p.2
+  left_inv _ := funext fun
+    | false => MulEquiv.symm_apply_apply _ _
+    | true => MulEquiv.symm_apply_apply _ _
+  right_inv _ := Prod.ext (MulEquiv.apply_symm_apply _ _) (MulEquiv.apply_symm_apply _ _)
+  map_mul' _ _ := Prod.ext (map_mul _ _ _) (map_mul _ _ _)
+
+/-- The first component of `sumIsRightLeviEquiv` is the block of `false`, indexed by `m`. -/
+@[simp]
+theorem coe_sumIsRightLeviEquiv_apply_fst (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S)
+    (i j : m) :
+    ((sumIsRightLeviEquiv m n S h).1 : Matrix m m S) i j =
+      ((h false : GL {i : m ⊕ n // i.isRight = false} S) :
+        Matrix {i : m ⊕ n // i.isRight = false} {i : m ⊕ n // i.isRight = false} S)
+        ⟨Sum.inl i, rfl⟩ ⟨Sum.inl j, rfl⟩ :=
+  (rfl)
+
+/-- The second component of `sumIsRightLeviEquiv` is the block of `true`, indexed by `n`. -/
+@[simp]
+theorem coe_sumIsRightLeviEquiv_apply_snd (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S)
+    (i j : n) :
+    ((sumIsRightLeviEquiv m n S h).2 : Matrix n n S) i j =
+      ((h true : GL {i : m ⊕ n // i.isRight = true} S) :
+        Matrix {i : m ⊕ n // i.isRight = true} {i : m ⊕ n // i.isRight = true} S)
+        ⟨Sum.inr i, rfl⟩ ⟨Sum.inr j, rfl⟩ :=
+  (rfl)
+
+/-- The inverse of `sumIsRightLeviEquiv` puts the first component in the block of `false`. -/
+@[simp]
+theorem coe_sumIsRightLeviEquiv_symm_apply_false (p : GL m S × GL n S) (i j : m) :
+    (((sumIsRightLeviEquiv m n S).symm p false : GL {i : m ⊕ n // i.isRight = false} S) :
+        Matrix {i : m ⊕ n // i.isRight = false} {i : m ⊕ n // i.isRight = false} S)
+        ⟨Sum.inl i, rfl⟩ ⟨Sum.inl j, rfl⟩ =
+      (p.1 : Matrix m m S) i j :=
+  (rfl)
+
+/-- The inverse of `sumIsRightLeviEquiv` puts the second component in the block of `true`. -/
+@[simp]
+theorem coe_sumIsRightLeviEquiv_symm_apply_true (p : GL m S × GL n S) (i j : n) :
+    (((sumIsRightLeviEquiv m n S).symm p true : GL {i : m ⊕ n // i.isRight = true} S) :
+        Matrix {i : m ⊕ n // i.isRight = true} {i : m ⊕ n // i.isRight = true} S)
+        ⟨Sum.inr i, rfl⟩ ⟨Sum.inr j, rfl⟩ =
+      (p.2 : Matrix n n S) i j :=
+  (rfl)
+
+end SumIsRight
+
 open BlockTriangularGroup
 
 /-- **The order of a block triangular group.** The invertible matrices that are block upper
@@ -266,24 +331,46 @@ private def sumBlockSuccEquiv (k : Fin j) :
     · obtain rfl : l = k := Fin.succ_injective _ h
       rfl
 
+/-- Entries strictly above the diagonal blocks come either from the first block to a later
+block, or from a strictly increasing pair of later blocks. -/
+private def sumBlockUpperEquiv :
+    {p : (N ⊕ Fin j × T) × (N ⊕ Fin j × T) //
+      Sum.elim (fun _ ↦ 0) (·.1.succ) p.1 < Sum.elim (fun _ ↦ 0) (·.1.succ) p.2} ≃
+      (N × (Fin j × T)) ⊕ ({p : Fin j × Fin j // p.1 < p.2} × T × T) := by
+  refine
+    { toFun := ?_, invFun := ?_, left_inv := ?_, right_inv := ?_ }
+  · rintro ⟨⟨a | ⟨i, x⟩, c | ⟨k, y⟩⟩, h⟩
+    · exact (lt_irrefl _ h).elim
+    · exact .inl (a, k, y)
+    · exact (Fin.not_lt_zero _ h).elim
+    · exact .inr (⟨(i, k), Fin.succ_lt_succ_iff.mp h⟩, x, y)
+  · rintro (⟨a, k, y⟩ | ⟨⟨⟨i, k⟩, h⟩, x, y⟩)
+    · exact ⟨(.inl a, .inr (k, y)), Fin.succ_pos k⟩
+    · exact ⟨(.inr (i, x), .inr (k, y)), Fin.succ_lt_succ_iff.mpr h⟩
+  · rintro ⟨⟨a | ⟨i, x⟩, c | ⟨k, y⟩⟩, h⟩
+    · exact (lt_irrefl _ h).elim
+    · rfl
+    · exact (Fin.not_lt_zero _ h).elim
+    · rfl
+  · rintro (⟨a, k, y⟩ | ⟨⟨⟨i, k⟩, h⟩, x, y⟩) <;> rfl
+
 end Sum
 
 /-- **The order of the block triangular group with blocks `N, T, …, T`.** Rank the indices
-`N ⊕ Fin j × T` by sending `N` to the block `0` and the `k`-th copy of `T` to the block `k + 1`.
-The invertible block upper triangular matrices form a group of order
-`#GL N R · #GL T R ^ j · #R ^ e`, with `e` independent of the commutative ring `R`. -/
-theorem exists_natCard_blockTriangularGroup_sum_eq (N T : Type*) [Fintype N] [DecidableEq N]
-    [Fintype T] [DecidableEq T] (j : ℕ) :
-    ∃ e : ℕ, ∀ (R : Type u) [CommRing R],
-      Nat.card (blockTriangularGroup R
-          (Sum.elim (fun _ => 0) (fun p => p.1.succ) : N ⊕ Fin j × T → Fin (j + 1))) =
-        Nat.card (GL N R) * Nat.card (GL T R) ^ j * Nat.card R ^ e := by
-  let b : N ⊕ Fin j × T → Fin (j + 1) := Sum.elim (fun _ => 0) (fun p => p.1.succ)
-  refine ⟨Nat.card {p : (N ⊕ Fin j × T) × (N ⊕ Fin j × T) // b p.1 < b p.2}, fun R _ => ?_⟩
+`N ⊕ Fin j × T` by sending `N` to block `0` and the `k`-th copy of `T` to block `k + 1`.
+The unipotent exponent is `#N · j · #T + (j.choose 2) · #T²`. -/
+theorem natCard_blockTriangularGroup_sum (N T : Type*) [Fintype N] [DecidableEq N]
+    [Fintype T] [DecidableEq T] (j : ℕ) (R : Type u) [CommRing R] :
+    Nat.card (blockTriangularGroup R
+        (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin j × T → Fin (j + 1))) =
+      Nat.card (GL N R) * Nat.card (GL T R) ^ j *
+        Nat.card R ^ (Nat.card N * j * Nat.card T + j.choose 2 * Nat.card T ^ 2) := by
   rw [natCard_blockTriangularGroup, Fin.prod_univ_succ,
     Nat.card_congr (GeneralLinearGroup.reindex (R := R) sumBlockZeroEquiv).toEquiv,
-    Fintype.prod_congr _ (fun _ => Nat.card (GL T R)) fun k =>
+    Fintype.prod_congr _ (fun _ ↦ Nat.card (GL T R)) fun k ↦
       Nat.card_congr (GeneralLinearGroup.reindex (R := R) (sumBlockSuccEquiv k)).toEquiv,
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_assoc]
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_assoc,
+    Nat.card_congr (sumBlockUpperEquiv (N := N) (T := T) (j := j))]
+  simp [pow_two, mul_assoc]
 
 end TauCeti

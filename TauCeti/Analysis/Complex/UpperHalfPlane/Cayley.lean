@@ -10,7 +10,10 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Topology.Bornology.BoundedOperation
@@ -31,6 +34,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 
 * `TauCeti.norm_sub_I_lt_norm_add_I_iff`: a point is closer to `i` than to `-i` exactly when it
   lies in the open upper half-plane.
+* `TauCeti.im_pos_of_norm_sub_I_lt_one`: a point at distance less than `1` from `i` lies in the
+  open upper half-plane.
 * `TauCeti.norm_sub_I_div_add_I_le_one_iff` and `TauCeti.norm_sub_I_div_add_I_lt_one_iff`: the
   transform lands in the closed (open) unit disc exactly at points of the closed (open) upper
   half-plane.
@@ -51,7 +56,11 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.differentiableOn_sub_I_div_add_I`: the transform is holomorphic away from its pole.
 * `TauCeti.differentiableOn_sub_I_div_add_I_im_nonneg`: in particular, it is holomorphic on a
   neighbourhood of the closed upper half-plane.
+* `TauCeti.differentiableOn_inv_add_I` and `TauCeti.differentiableOn_inv_add_I_im_nonneg`: the
+  same for `z ↦ 1 / (z + i)`.
 * `TauCeti.hasDerivAt_I_mul_one_add_div_one_sub`: the derivative of the inverse transform.
+* `DifferentiableOn.comp_I_mul_one_add_div_one_sub`: a function holomorphic on the upper half-plane
+  transports to a function holomorphic on the unit disc.
 * `TauCeti.logDeriv_deriv_I_mul_one_add_div_one_sub`: its pre-Schwarzian.
 * `TauCeti.cayley_simple_fraction`: transport of a real-boundary simple fraction.
 * `TauCeti.I_mul_one_add_sub_I_div_add_I_div_one_sub`: the inverse identity.
@@ -66,6 +75,14 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.re_I_mul_one_add_div_one_sub_mul_norm_one_sub_sq`: the real part of the inverse
   transform, `re (i (1 + w) / (1 - w)) ‖1 - w‖² = -2 im w`.
 * `TauCeti.boundaryCayley`: the boundary Cayley map from `ℝ` to `Circle`.
+* `TauCeti.cayleyAngle`: the angle `θ = π + 2 arctan x`, with `e^{iθ} = (x - i) / (x + i)`
+  (`TauCeti.exp_cayleyAngle` in `Circle`, `TauCeti.exp_cayleyAngle_mul_I` in `ℂ`), derivative
+  `2 / (1 + x ^ 2)` (`TauCeti.hasDerivAt_cayleyAngle`) and range `(0, 2π)`
+  (`TauCeti.range_cayleyAngle`).
+* `TauCeti.I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I` and
+  `TauCeti.re_I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I`: the inverse transform on the
+  radius `r ↦ r (x - i) / (x + i)` of the disc, in closed form, and its real part in terms of its
+  imaginary part.
 * `TauCeti.tendsto_sub_I_div_add_I_cobounded`: the transform tends to `1` at infinity.
 * `TauCeti.tendsto_I_mul_one_add_div_one_sub_nhdsNE_one`: its inverse tends to infinity at `1`,
   within the closed upper half-plane when approached from the closed disc
@@ -114,6 +131,12 @@ theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im :
 theorem norm_sub_I_lt_norm_add_I_iff {z : ℂ} : ‖z - I‖ < ‖z + I‖ ↔ 0 < z.im := by
   rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_I_sq]
   constructor <;> intro h <;> linarith
+
+/-- A point at distance less than `1` from `i` lies in the open upper half-plane. -/
+theorem im_pos_of_norm_sub_I_lt_one {z : ℂ} (hz : ‖z - I‖ < 1) : 0 < z.im := by
+  have h := (abs_im_le_norm (z - I)).trans_lt hz
+  rw [sub_im, I_im] at h
+  linarith [neg_abs_le (z.im - 1)]
 
 /-- The Cayley transform lies in the closed unit disc exactly on the closed upper half-plane. -/
 theorem norm_sub_I_div_add_I_le_one_iff {z : ℂ} (hz : z + I ≠ 0) :
@@ -325,6 +348,16 @@ theorem differentiableOn_sub_I_div_add_I_im_nonneg :
     DifferentiableOn ℂ (fun z : ℂ => (z - I) / (z + I)) {z | 0 ≤ z.im} :=
   differentiableOn_sub_I_div_add_I.mono fun _ hz => add_I_ne_zero_of_im_nonneg hz
 
+/-- `z ↦ 1 / (z + i)` is complex differentiable away from its pole at `-i`. -/
+theorem differentiableOn_inv_add_I :
+    DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | z + I ≠ 0} :=
+  (differentiableOn_id.add_const I).inv fun _ hz => hz
+
+/-- `z ↦ 1 / (z + i)` is complex differentiable on the closed upper half-plane `{z | 0 ≤ Im z}`. -/
+theorem differentiableOn_inv_add_I_im_nonneg :
+    DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | 0 ≤ z.im} :=
+  differentiableOn_inv_add_I.mono fun _ hz => add_I_ne_zero_of_im_nonneg hz
+
 /-- The derivative of the inverse Cayley transform `w ↦ i (1 + w) / (1 - w)` away from its pole
 at `1` is `2 i / (1 - w) ^ 2`. -/
 theorem hasDerivAt_I_mul_one_add_div_one_sub {w : ℂ} (hw : w ≠ 1) :
@@ -335,6 +368,17 @@ theorem hasDerivAt_I_mul_one_add_div_one_sub {w : ℂ} (hw : w ≠ 1) :
   simp only [id]
   field_simp
   ring
+
+/-- **Transport to the disc.** If `F` is holomorphic on the upper half-plane, then
+`w ↦ F (i (1 + w) / (1 - w))` is holomorphic on the unit disc. -/
+theorem _root_.DifferentiableOn.comp_I_mul_one_add_div_one_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} (hF : DifferentiableOn ℂ F UpperHalfPlane.upperHalfPlaneSet) :
+    DifferentiableOn ℂ (fun w ↦ F (I * (1 + w) / (1 - w))) (ball 0 1) := by
+  refine hF.comp (fun w hw ↦ ?_) bijOn_I_mul_one_add_div_one_sub_ball.mapsTo
+  have hw1 : w ≠ 1 := by
+    rintro rfl
+    simp at hw
+  exact (hasDerivAt_I_mul_one_add_div_one_sub hw1).differentiableAt.differentiableWithinAt
 
 /-- The inverse Cayley transform tends to infinity as the disc variable tends to its pole `1`. -/
 theorem tendsto_I_mul_one_add_div_one_sub_nhdsNE_one :
@@ -447,6 +491,85 @@ theorem boundaryCayley_ne_one (x : ℝ) : boundaryCayley x ≠ 1 := by
   rw [div_eq_one_iff_eq hden] at h'
   have := congrArg im h'
   norm_num at this
+
+open scoped Real in
+/-- The **Cayley angle** `θ = π + 2 arctan x ∈ (0, 2π)` of `x ∈ ℝ`: the boundary point
+`(x - i) / (x + i)` of the Cayley transform is `e^{iθ}` (`TauCeti.exp_cayleyAngle_mul_I`). -/
+noncomputable def cayleyAngle (x : ℝ) : ℝ := π + 2 * Real.arctan x
+
+open scoped Real in
+/-- The defining formula of `TauCeti.cayleyAngle`. -/
+theorem cayleyAngle_def (x : ℝ) : cayleyAngle x = π + 2 * Real.arctan x := (rfl)
+
+/-- The point `e^{iθ}` of the circle at the Cayley angle `θ = π + 2 arctan x` is the boundary
+Cayley point `TauCeti.boundaryCayley x = (x - i) / (x + i)`. -/
+@[simp]
+theorem exp_cayleyAngle (x : ℝ) : Circle.exp (cayleyAngle x) = boundaryCayley x := by
+  have hxI : (x : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  have hxI' : 1 - (x : ℂ) * I ≠ 0 := by
+    rw [show 1 - (x : ℂ) * I = -I * ((x : ℂ) + I) by linear_combination I_sq]
+    exact mul_ne_zero (neg_ne_zero.2 I_ne_zero) hxI
+  ext1
+  rw [Circle.coe_exp, coe_boundaryCayley, cayleyAngle_def, ofReal_add, add_mul, exp_add,
+    exp_pi_mul_I, ← one_add_mul_I_div_one_sub_mul_I_eq_exp]
+  field_simp
+  linear_combination -2 * (x : ℂ) * I_sq
+
+/-- The boundary point `(x - i) / (x + i)` of the Cayley transform is `e^{iθ}` for the Cayley angle
+`θ = π + 2 arctan x`. -/
+@[simp]
+theorem exp_cayleyAngle_mul_I (x : ℝ) :
+    exp (cayleyAngle x * I) = ((x : ℂ) - I) / ((x : ℂ) + I) := by
+  rw [← Circle.coe_exp, exp_cayleyAngle, coe_boundaryCayley]
+
+/-- The derivative of the Cayley angle `π + 2 arctan x` is `2 / (1 + x ^ 2)`. -/
+theorem hasDerivAt_cayleyAngle (x : ℝ) : HasDerivAt cayleyAngle (2 * (1 + x ^ 2)⁻¹) x := by
+  unfold cayleyAngle
+  simpa [one_div] using ((Real.hasDerivAt_arctan x).const_mul 2).const_add Real.pi
+
+/-- The Cayley angle is injective. -/
+theorem cayleyAngle_injective : Function.Injective cayleyAngle := fun x y h ↦ by
+  rw [cayleyAngle_def, cayleyAngle_def] at h
+  exact Real.arctan_injective (by linarith)
+
+open scoped Real in
+/-- The Cayley angle takes exactly the values in `(0, 2π)`. -/
+theorem range_cayleyAngle : range cayleyAngle = Ioo 0 (2 * π) := by
+  have h : cayleyAngle = (π + ·) ∘ (2 * ·) ∘ Real.arctan := funext cayleyAngle_def
+  rw [h, range_comp, range_comp, Real.range_arctan, image_mul_left_Ioo two_pos,
+    image_const_add_Ioo]
+  congr 1 <;> ring
+
+/-- The inverse Cayley transform of a point `r ζ` on the radius of the disc through the boundary
+point `ζ = (x - i) / (x + i)`, in closed form. -/
+theorem I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I (x r : ℝ) :
+    I * (1 + r * (((x : ℂ) - I) / ((x : ℂ) + I))) / (1 - r * (((x : ℂ) - I) / ((x : ℂ) + I))) =
+      ((1 + r) * x * I - (1 - r) : ℂ) / ((1 - r) * x + (1 + r) * I) := by
+  have hxI : (x : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  rw [← mul_div_mul_right _ _ hxI]
+  congr 1
+  · field_simp
+    linear_combination (1 - (r : ℂ)) * I_sq
+  · field_simp
+    ring
+
+/-- Along the radius `r ↦ r ζ` of the disc through `ζ = (x - i) / (x + i)`, the inverse Cayley
+transform `z = i (1 + r ζ) / (1 - r ζ)` satisfies `Re z = x - x (1 - r) / (1 + r) Im z`. -/
+theorem re_I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I (x : ℝ) {r : ℝ} (hr : r ≠ -1) :
+    (I * (1 + r * (((x : ℂ) - I) / ((x : ℂ) + I))) /
+        (1 - r * (((x : ℂ) - I) / ((x : ℂ) + I)))).re =
+      x - x * ((1 - r) / (1 + r)) * (I * (1 + r * (((x : ℂ) - I) / ((x : ℂ) + I))) /
+        (1 - r * (((x : ℂ) - I) / ((x : ℂ) + I)))).im := by
+  have hr' : 1 + r ≠ 0 := fun h => hr (by linarith)
+  have hN : normSq ((1 - r) * x + (1 + r) * I) = (1 - r) ^ 2 * x ^ 2 + (1 + r) ^ 2 := by
+    simp only [normSq_apply, add_re, mul_re, mul_im, add_im, sub_re, sub_im, ofReal_re, ofReal_im,
+      one_re, one_im, I_re, I_im]
+    ring
+  rw [I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I, div_re, div_im, hN]
+  simp only [sub_re, add_re, mul_re, mul_im, add_im, sub_im, ofReal_re, ofReal_im, one_re,
+    one_im, I_re, I_im]
+  field_simp
+  ring
 
 
 /-- Under the inverse Cayley transform `c`, the simple fraction `c' / (c - x)` at a real point `x`

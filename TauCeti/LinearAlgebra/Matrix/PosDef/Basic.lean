@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Positive definiteness over the rationals
@@ -29,14 +31,20 @@ an empty index type is positive definite, which is what the rank-zero members of
 Cartan families need. So is the `1 × 1` criterion: such a matrix over a nontrivial star-ordered
 ring without zero divisors is positive definite exactly when its single entry is positive. So is
 the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper star, such as `ℝ`.
+On at most two indices over a linearly ordered ring with trivial star, a symmetric
+matrix is positive definite if its diagonal entries and order-two principal minors are positive.
 
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
+* `Matrix.IsSymm.posDef_of_card_le_two`: positive diagonal entries and order-two principal
+  minors imply positive definiteness on at most two indices.
 * `Matrix.posDef_one_add_mul_conjTranspose`: `1 + A Aᴴ` is positive definite over a star-ordered
   ring with a proper star.
+* `Matrix.posDef_one_sub_conjTranspose_mul_iff`: `1 - Zᴴ * Z` and `1 - Z * Zᴴ` are positive
+  definite simultaneously.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `TauCeti.Matrix.posDef_map_intCast`: an integer matrix that is positive definite over `ℤ` is
@@ -63,6 +71,35 @@ the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
 public section
 
 open scoped Matrix
+
+namespace Matrix
+
+private theorem posDef_one_sub_conjTranspose_mul {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] {Z : Matrix m n 𝕜}
+    (hZ : (1 - Z * Zᴴ).PosDef) : (1 - Zᴴ * Z).PosDef := by
+  let _ : Invertible (1 : Matrix m m 𝕜) := invertibleOne
+  let _ : Invertible (1 : Matrix n n 𝕜) := invertibleOne
+  have h₁ : (fromBlocks (1 : Matrix m m 𝕜) Z Zᴴ (1 : Matrix n n 𝕜)).PosSemidef := by
+    apply (PosDef.fromBlocks₂₂ _ _ PosDef.one).2
+    simpa using hZ.posSemidef
+  have h₂ : (1 - Zᴴ * Z).PosSemidef := by
+    simpa using (PosDef.fromBlocks₁₁ _ _ PosDef.one).1 h₁
+  exact h₂.posDef_iff_det_ne_zero.2 (by
+    rw [← det_one_sub_mul_comm Z Zᴴ]
+    exact ((isUnit_iff_isUnit_det _).mp hZ.isUnit).ne_zero)
+
+/-- The two identity defects of a rectangular matrix are positive definite simultaneously. -/
+theorem posDef_one_sub_conjTranspose_mul_iff {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] (Z : Matrix m n 𝕜) :
+    (1 - Zᴴ * Z).PosDef ↔ (1 - Z * Zᴴ).PosDef := by
+  refine ⟨fun h ↦ ?_, posDef_one_sub_conjTranspose_mul⟩
+  simpa only [conjTranspose_conjTranspose] using
+    (posDef_one_sub_conjTranspose_mul (Z := Zᴴ)
+      (by simpa only [conjTranspose_conjTranspose] using h))
+
+end Matrix
 
 namespace TauCeti
 
@@ -124,6 +161,50 @@ theorem _root_.Matrix.posDef_fin_one_iff {R : Type*} [Ring R] [PartialOrder R] [
     simp
   rw [hdiag, _root_.Matrix.posDef_diagonal_iff]
   simp
+
+/-- A symmetric matrix on at most two indices over a linearly ordered ring with
+trivial star is positive definite if its diagonal entries and order-two principal minors are
+positive. The minor condition is vacuous on an empty or singleton index type. -/
+theorem _root_.Matrix.IsSymm.posDef_of_card_le_two {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [Finite n] {M : Matrix n n R}
+    (hM : M.IsSymm) (hn : Nat.card n ≤ 2) (hdiag : ∀ i, 0 < M i i)
+    (hminor : ∀ i j, i ≠ j → 0 < M i i * M j j - M i j * M j i) : M.PosDef := by
+  classical
+  let : CommRing R := {
+    ‹Ring R› with
+    mul_comm := fun a b ↦ by simpa only [star_trivial] using star_mul a b }
+  let := Fintype.ofFinite n
+  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos
+    (_root_.Matrix.isHermitian_iff_isSymm.mpr hM) ?_
+  intro x hx
+  obtain ⟨i, hxi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx (funext h)
+  by_cases hpair : ∃ j, j ≠ i
+  · obtain ⟨j, hji⟩ := hpair
+    have hij := hji.symm
+    simp only [dotProduct, _root_.Matrix.mulVec, Pi.star_apply, star_trivial,
+      Fintype.sum_eq_add_of_natCard_le_two hn hij]
+    -- Multiplying by the first diagonal entry completes the square without division.
+    have hquad :
+        M i i * (x i * (M i i * x i + M i j * x j) +
+          x j * (M j i * x i + M j j * x j)) =
+        (M i i * x i + M i j * x j) ^ 2 +
+          (M i i * M j j - M i j * M j i) * (x j) ^ 2 := by
+      rw [hM.apply i j]
+      ring
+    apply (mul_pos_iff_of_pos_left (hdiag i)).mp
+    rw [hquad]
+    by_cases hxj : x j = 0
+    · simpa only [hxj, mul_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero] using
+        sq_pos_of_ne_zero (mul_ne_zero (hdiag i).ne' hxi)
+    · exact add_pos_of_nonneg_of_pos (sq_nonneg _)
+        (mul_pos (hminor i j hij) (sq_pos_of_ne_zero hxj))
+  · have hi (j : n) : j = i := not_not.mp fun hji ↦ hpair ⟨j, hji⟩
+    let : Subsingleton n := ⟨fun j k ↦ (hi j).trans (hi k).symm⟩
+    simpa only [dotProduct, _root_.Matrix.mulVec, Pi.star_apply, star_trivial,
+      Fintype.sum_subsingleton _ i, mul_left_comm] using
+      mul_pos (hdiag i) (mul_self_pos.mpr hxi)
 
 /-- The finite case of `TauCeti.Matrix.posDef_map_intCast`, where positive definiteness can be
 tested against ordinary vectors. -/
