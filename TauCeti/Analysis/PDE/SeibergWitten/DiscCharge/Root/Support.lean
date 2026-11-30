@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
+public import TauCeti.MeasureTheory.Integral.Tent
 
 /-!
 # Roots of the Newton polynomial of a slice and the zeros of the field
@@ -53,8 +54,9 @@ Both comparisons rest on two elementary facts about a density whose normalized s
 within every `ρ > ε` of a point of `S` the density does not vanish
 (`TauCeti.SeibergWitten.exists_mem_closedBall_dist_lt_ne_zero`), and a subdisc of radius `ρ₁`
 carrying charge `κ` has a point of `S` within `ρ` once `ε < (ρ - ρ₁) (κ - ν)`, where `ν` bounds
-the negative mass (`TauCeti.SeibergWitten.exists_mem_dist_lt_of_le_setIntegral`). Both are
-tested against a Lipschitz plateau (`TauCeti.exists_lipschitzWith_one_plateau`).
+the negative mass (`TauCeti.SeibergWitten.exists_mem_dist_lt_of_le_setIntegral`). The first is
+tested against a tent (`TauCeti.lipschitzWith_max_sub_dist`), the second against a Lipschitz
+plateau (`TauCeti.exists_lipschitzWith_one_plateau`).
 
 ## References
 
@@ -85,22 +87,24 @@ theorem exists_mem_closedBall_dist_lt_ne_zero {f : ℂ → ℝ} {R ε ρ : ℝ} 
     (hε : ε < 1) (hερ : ε < ρ) {V : ℂ} (hV : V ∈ S) :
     ∃ w ∈ closedBall (0 : ℂ) R, dist w V < ρ ∧ f w ≠ 0 := by
   by_contra! hf
-  -- The plateau `g`, of height `t = min ρ 1` at `V` and vanishing off the open disc of radius `t`
-  -- about `V`, lives where `f = 0`.
+  -- The tent `g w = max (t - |w - V|) 0`, of height `t = min ρ 1` at `V`, lives where `f = 0`.
   set t := min ρ 1
   have hεt : ε < t := lt_min hερ hε
-  have hε₀ : 0 ≤ ε := by simpa using hS (fun _ ↦ 0) (LipschitzWith.const' 0) (by simp)
-  obtain ⟨g, hgL, hgt, hg₁, hg_in, hg_out⟩ :=
-    exists_lipschitzWith_one_plateau (hε₀.trans hεt.le) (min_le_right _ _) V t
+  set g : ℂ → ℝ := fun w ↦ max (t - dist w V) 0 with hg
+  have hg₀ (w : ℂ) : 0 ≤ g w := le_max_right _ _
   have hint : ∫ w in closedBall 0 R, f w * g w = 0 := by
     refine setIntegral_eq_zero_of_forall_eq_zero fun w hw ↦ ?_
     rcases lt_or_ge (dist w V) t with hlt | hge
     · rw [hf w hw (hlt.trans_le (min_le_left _ _)), zero_mul]
-    · rw [hg_out w hge, mul_zero]
-  have := hS g hgL hg₁
-  have hsum : t ≤ (S.map g).sum := hg_in V (by simp) ▸ Multiset.single_le_sum (fun x hx ↦ by
+    · rw [show g w = 0 from max_eq_right (by linarith), mul_zero]
+  have := hS g (lipschitzWith_max_sub_dist V t) (abs_max_sub_dist_le_one (min_le_right ρ 1) · V)
+  have ht₀ : 0 ≤ t := by linarith [(abs_nonneg _).trans this]
+  have hgV : g V = t := by
+    simp only [hg, dist_self, sub_zero]
+    exact max_eq_left ht₀
+  have hsum : t ≤ (S.map g).sum := hgV ▸ Multiset.single_le_sum (fun x hx ↦ by
     obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx
-    exact (hgt y).1) (g V) (Multiset.mem_map_of_mem g hV)
+    exact hg₀ y) (g V) (Multiset.mem_map_of_mem g hV)
   rw [hint, mul_zero, zero_sub, abs_neg, abs_of_nonneg (by linarith)] at this
   linarith
 
@@ -121,7 +125,7 @@ theorem exists_mem_dist_lt_of_le_setIntegral {f : ℂ → ℝ} {R ε ρ₁ ρ κ
   by_contra! hS'
   set t := ρ - ρ₁ with ht
   have ht₀ : 0 < t := by linarith
-  -- The tent `g`, equal to `t` on the subdisc and to `0` off the open disc of radius `ρ`,
+  -- The plateau `g`, equal to `t` on the subdisc and to `0` off the open disc of radius `ρ`,
   -- vanishes at every point of `S`.
   obtain ⟨g, hgL, hgt, hg₁, hg_in, hg_out⟩ :=
     exists_lipschitzWith_one_plateau ht₀.le (by linarith) w₀ ρ

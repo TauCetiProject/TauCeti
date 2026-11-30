@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
 
 /-!
 # Represented expansion of double functors
