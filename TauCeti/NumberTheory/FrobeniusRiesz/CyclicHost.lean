@@ -37,11 +37,9 @@ variable {B : ℝ} {a q d : ℕ}
 /-- The discriminant `-d` of the quadratic subfield specified by an admissible pair is
 fundamental. -/
 theorem isFundamentalDiscr_neg (h : IsAdmissibleAuxiliaryPair B a q d) :
-    Int.IsFundamentalDiscr (-(d : ℤ)) := by
-  have hmod := h.d_mod_eight
-  have hodd : Odd d := Nat.odd_iff.mpr (by omega)
-  rw [← oddPrimeDiscriminant_of_mod_four_eq_three (by omega : d % 4 = 3)]
-  exact (isPrimeDiscriminant_oddPrimeDiscriminant h.d_prime hodd).isFundamentalDiscr
+    Int.IsFundamentalDiscr (-(d : ℤ)) :=
+  isFundamentalDiscr_neg_of_prime_of_mod_four_eq_three h.d_prime
+    (by have := h.d_mod_eight; omega)
 
 /-- The cyclotomic split-ramification conditions for an admissible pair. Away from `d`, every
 prime factor of the ambient level is `2`, the first auxiliary prime `q`, or a prime at most `B`.
@@ -71,13 +69,7 @@ theorem cyclotomic_split_ramification (h : IsAdmissibleAuxiliaryPair B a q d)
     exact ⟨σ, hσ, hσne⟩
   · intro p hp hpd hI g hg
     have hpN : p ∣ N := not_not.mp (hI ∘ f.cyclotomicInertia_eq_bot_of_not_dvd)
-    have hs : kroneckerSym (-(d : ℤ)) (p : ℤ) = 1 := by
-      rcases hN p hp hpN hpd with rfl | hsmall
-      · have hd := h.d_mod_eight
-        have hmod : (-(d : ℤ)) % 8 = 1 := by omega
-        rw [Nat.cast_ofNat, kroneckerSym_two_right, ZMod.χ₈_int_mod_eight, hmod]
-        decide
-      · exact h.kroneckerSym_eq_one hp hsmall
+    have hs : kroneckerSym (-(d : ℤ)) (p : ℤ) = 1 := h.kroneckerSym_eq_one hp (hN p hp hpN hpd)
     apply f.cyclotomicInertia_le_ker_and_apply_eq_one_of_primitiveCharacter_apply_eq_one χ hp hg
     rw [← Int.cast_natCast, ← hψ.apply_intCast_eq_primitiveCharacter_of_changeLevel_eq
       (by simpa using hdN) hpull.symm, fundamentalDiscriminantChar_intCast]
