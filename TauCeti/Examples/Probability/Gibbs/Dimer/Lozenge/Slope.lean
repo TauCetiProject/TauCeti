@@ -60,10 +60,8 @@ theorem lozengeSlope_dirac_frozen_two : lozengeSlope (Measure.dirac (frozen 2)) 
 
 /-- `ρ` carries the frozen tiling by lozenges of type `k + 1` to that of type `k + 2`. -/
 theorem edgePermConfig_rot_frozen (k : Fin 3) :
-    edgePermConfig TriEdge.rot (frozen k) = frozen (k + 1) := by
-  funext e
-  obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
-  simp [frozen]
+    edgePermConfig TriEdge.rot (frozen k) = frozen (k + 1) :=
+  edgePermConfig_rot_decide_k_eq k
 
 /-- `ρ_* δ_{M₁} = δ_{M₂}`. -/
 theorem map_edgePermConfig_rot_dirac_frozen_zero :

@@ -37,6 +37,8 @@ each null for every lozenge Gibbs measure.
   `TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`: `ρ` commutes with the translations
   up to `ρ` on the translation vector (`TauCeti.edgePermConfig_rot_vadd`), so it preserves
   translation invariance and the invariant lozenge Gibbs measures `𝒢_inv`.
+* `TauCeti.edgePermConfig_rot_decide_k_eq`: `ρ` carries the frozen configuration of direction `k`
+  to that of direction `k + 1`.
 * `TauCeti.isLozengeGibbs_of_tendsto`: they are preserved by limits of cylinder probabilities.
 
 ## References
@@ -126,12 +128,20 @@ theorem IsLozengeGibbs.map_rot {μ : Measure (TriEdge → Bool)} (h : IsLozengeG
   h.map_edgePermConfig (σ := TriFace.rot) fun _ _ => TriEdge.rot_mem_edges_rot
 
 /-- `ρ` commutes with the translations of configurations up to `ρ` on the translation vector. -/
-theorem edgePermConfig_rot_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
+@[simp] theorem edgePermConfig_rot_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
     edgePermConfig TriEdge.rot (w +ᵥ ω) = latticeRot w +ᵥ edgePermConfig TriEdge.rot ω := by
   funext e
   obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
   simp only [edgePermConfig_apply, vadd_config_apply, Equiv.symm_apply_apply]
   rw [← map_neg, ← TriEdge.rot_vadd, Equiv.symm_apply_apply]
+
+/-- `ρ` carries the frozen configuration of all edges of direction `k` to that of all edges of
+direction `k + 1`. -/
+@[simp] theorem edgePermConfig_rot_decide_k_eq (k : Fin 3) :
+    edgePermConfig TriEdge.rot (fun e => decide (e.k = k)) = fun e => decide (e.k = k + 1) := by
+  funext e
+  obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
+  simp
 
 /-- The rotation `ρ` carries translation-invariant measures to translation-invariant measures. -/
 instance vaddInvariantMeasure_map_edgePermConfig_rot (μ : Measure (TriEdge → Bool))
@@ -141,7 +151,7 @@ instance vaddInvariantMeasure_map_edgePermConfig_rot (μ : Measure (TriEdge → 
   have hpre : edgePermConfig TriEdge.rot ⁻¹' ((w +ᵥ ·) ⁻¹' s) =
       (latticeRot.symm w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) := by
     ext ω
-    simp [edgePermConfig_rot_vadd]
+    simp
   rw [Measure.map_apply (edgePermConfig TriEdge.rot).measurable (measurable_const_vadd w hs),
     hpre, VAddInvariantMeasure.measure_preimage_vadd _
       ((edgePermConfig TriEdge.rot).measurable hs),
