@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.NumberTheory.Chebyshev.PowerTail
-import TauCeti.NumberTheory.Chebyshev.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.WeightedAbelSummation
 import TauCeti.NumberTheory.Chebyshev.Integrability
 import TauCeti.NumberTheory.PrimeCounting
 

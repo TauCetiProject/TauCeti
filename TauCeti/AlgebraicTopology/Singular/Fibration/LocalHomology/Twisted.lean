@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology
 public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
+import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 
 /-!
 # Local homology of a Serre fibration along a fibre, with local coefficients
@@ -24,7 +25,9 @@ base. This file computes the local homology `Hₖ(E, E ∖ F; p*L)` of `E` along
   `Hₖ(E, E ∖ F; p*L) ≅ Hₖ(E, E ∖ F; L_b)`
   (`TauCeti.TopCat.twistedHomologyComplFiberConstantIso`);
 * hence `Hₙ₊ᵣ(E, E ∖ F; p*L) ≅ Hₙ(F; L_b)` (`TauCeti.TopCat.twistedHomologyComplFiberIso`), and
-  `Hₘ(E, E ∖ F; p*L) = 0` for `m < r` (`TauCeti.TopCat.isZero_twistedHomology_complFiber`).
+  `Hₘ(E, E ∖ F; p*L) = 0` for `m < r` (`TauCeti.TopCat.isZero_twistedHomology_complFiber`);
+* for the identity of `B`, the twisted local homology of `B` at `b` in the top degree is the fibre
+  of `L`, `H_r(B, B ∖ {b}; L) ≅ L_b` (`TauCeti.TopCat.twistedHomologyComplSingletonIso`).
 
 Composing with the map of pairs `(E, ∅) → (E, E ∖ F)` gives a map
 `Hₙ₊ᵣ(E; p*L) → Hₙ(F; L_b)`; this file does not define the composite. For `L` the orientation
@@ -56,6 +59,7 @@ then `TauCeti.TopCat.singularHomologyComplFiberIso`.
 * `TauCeti.TopCat.twistedHomologyComplFiberConstantIso`:
   `Hₖ(E, E ∖ p⁻¹(b); p*L) ≅ Hₖ(E, E ∖ p⁻¹(b); L_b)`.
 * `TauCeti.TopCat.twistedHomologyComplFiberIso`: `Hₙ₊ᵣ(E, E ∖ p⁻¹(b); p*L) ≅ Hₙ(p⁻¹(b); L_b)`.
+* `TauCeti.TopCat.twistedHomologyComplSingletonIso`: `H_r(B, B ∖ {b}; L) ≅ L_b`.
 
 ## Main results
 
@@ -329,6 +333,37 @@ lemma twistedHomologyComplFiberIso_hom_constant (M : ModuleCat.{u} R) (hε₀ : 
   -- two factors are composed in term mode rather than by rewriting.
   (congrArg (· ≫ _) (twistedHomologyComplFiberConstantIso_hom_constant e hb hε M hε₀ m)).trans
     (Category.assoc _ _ _)
+
+/-- **Twisted local homology at a point is the fibre of the coefficient system.** Let `L` be a
+local coefficient system on a `T₁` space `B`, and `b` a point in the source of an open partial
+homeomorphism `e : B → V` to a real normed space of finite dimension `r`, such as a chart of a
+topological manifold modelled on `V`. Then `H_r(B, B ∖ {b}; L) ≅ L_b`, where `L_b` is the fibre of
+`L` over `b`.
+
+It is the case `p = 𝟙 B` of `TauCeti.TopCat.twistedHomologyComplFiberConstantIso`, after the
+identification of `L` with its pullback along the identity, followed by the local homology
+`TauCeti.singularHomologyComplSingletonFinrankIso` with coefficients in `L_b`. -/
+def twistedHomologyComplSingletonIso (hε₀ : 0 < ε) :
+    (TopPair.ofSubset ({b}ᶜ : Set B)).twistedHomology.{_, _, u} L (finrank ℝ V) ≅
+      L.obj (FundamentalGroupoid.mk b) :=
+  TopPair.twistedHomologyCoefficientIso (P := TopPair.ofSubset ({b}ᶜ : Set B))
+      ((LocalCoefficientSystem.pullbackIdIso B).app L).symm (finrank ℝ V) ≪≫
+    twistedHomologyComplFiberConstantIso (p := 𝟙 B) L e hb hε hε₀ (finrank ℝ V) ≪≫
+    singularHomologyComplSingletonFinrankIso (L.obj (FundamentalGroupoid.mk b)) e hb
+
+/-- `TauCeti.TopCat.twistedHomologyComplSingletonIso` is the change of coefficients from `L` to its
+pullback along the identity, followed by `TauCeti.TopCat.twistedHomologyComplFiberConstantIso` for
+`p = 𝟙 B` and by `TauCeti.singularHomologyComplSingletonFinrankIso`. -/
+lemma twistedHomologyComplSingletonIso_hom (hε₀ : 0 < ε) :
+    (twistedHomologyComplSingletonIso L e hb hε hε₀).hom =
+      (TopPair.ofSubset ({b}ᶜ : Set B)).twistedHomologyCoefficientMap
+          ((LocalCoefficientSystem.pullbackIdIso B).inv.app L) (finrank ℝ V) ≫
+        (twistedHomologyComplFiberConstantIso (p := 𝟙 B) L e hb hε hε₀ (finrank ℝ V)).hom ≫
+          (singularHomologyComplSingletonFinrankIso (L.obj (FundamentalGroupoid.mk b)) e hb).hom :=
+  -- The pairs `{b}ᶜ` and `((𝟙 B) ⁻¹' {b})ᶜ` along the composite are equal only by definition, so
+  -- the composite is split in term mode rather than by rewriting with `Iso.trans_hom`.
+  congrArg (· ≫ _) (TopPair.twistedHomologyCoefficientIso_hom (P := TopPair.ofSubset ({b}ᶜ : Set B))
+    ((LocalCoefficientSystem.pullbackIdIso B).app L).symm (finrank ℝ V))
 
 end TauCeti.TopCat
 
