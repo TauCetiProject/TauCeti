@@ -209,10 +209,7 @@ private theorem setAverage_norm_gradient_sub_sq_le
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- The coefficient deviation is at most `2Λ` on `B_r`.
   have haK : ∀ y ∈ ball c r, ‖matrixBilinearForm (a y) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun y _ =>
-    (norm_sub_le (matrixBilinearForm (a y)) (matrixBilinearForm A)).trans (by
-      linarith [hbd y,
-        hA.opNorm_matrixBilinearForm_le (mem_ball_self hr)])
+    fun y _ => hA.norm_matrixBilinearForm_sub_le_two_mul (mem_ball_self hr) (hbd y)
   have hg2 := hgp.mono_exponent h2p
   have hG2 := hGp.mono_exponent h2p
   have hgq := hgp.mono_exponent hqp
