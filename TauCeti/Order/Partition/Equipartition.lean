@@ -27,8 +27,8 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
   cell of `P` has size at least `m`.
 * `Finpartition.IsEquipartition.mul_average_div_le_card_part` and
   `Finpartition.IsEquipartition.card_part_le_mul_average_div_add_one`: with
-  `q = #s / #P.parts / a`, every cell of `P` has size between `a * q` and `a * (q + 1)`, so it can
-  be split into `a` pieces of sizes `q` and `q + 1`.
+  `q = #s / #P.parts / a`, every cell of `P` has size at least `a * q`, and, for `a ≠ 0`, at most
+  `a * (q + 1)`, so it can be split into `a` pieces of sizes `q` and `q + 1`.
 * `Finpartition.IsEquipartition.le_mul_card_part_of_sup_mul_le`: if `#s` is at least `k` times the
   supremum of `⌈a / g j⌉₊` over `j ≤ k`, then `a ≤ g t * #C` for every cell `C ∈ P.parts` and every
   `t ≤ k` with `0 < g t`.

@@ -104,7 +104,8 @@ theorem IsEquipartition.exists_refining_equipartition_card_eq_mul (hP : P.IsEqui
       have hk : 0 < #P.parts := card_pos.2 ⟨A, A.property⟩
       refine (Nat.div_pos ?_ (Nat.pos_of_ne_zero ha)).ne'
       rwa [Nat.le_div_iff_mul_le hk]
-    have hA : #A.val ≤ a * q + a := hP.card_part_le_mul_average_div_add_one ha A.property
+    have hA : #A.val ≤ a * q + a :=
+      (hP.card_part_le_mul_average_div_add_one ha A.property).trans_eq (by ring)
     rw [card_parts_equitabilise _ _ hq]
     omega
   · -- Split the exceptional set along the parts of `P`, where `Q` and `R` restrict to the
