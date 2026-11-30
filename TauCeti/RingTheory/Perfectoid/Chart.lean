@@ -52,6 +52,12 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.untilt_pow_mul_fontaineTheta_unitSeries`: `θ(z) ^ e θ(A(z)) = -p`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
+* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
+  when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
+* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
+  `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
+  `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
+  `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
 
 ## References
 
@@ -247,6 +253,52 @@ theorem e_ne_zero : c.e ≠ 0 := fun he ↦ by
   rw [he, pow_zero, one_mul] at h
   exact (Fact.out : ¬IsUnit (p : A))
     ((IsUnit.neg_iff _).mp (h ▸ c.isUnit_fontaineTheta_unitSeries))
+
+/-- When `(p : A) ≠ 0`, the uniformizer `ϖ♭` of a chart is nonzero. -/
+theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
+  intro h0
+  have h := c.untilt_pow_mul_fontaineTheta_unitSeries
+  rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
+  exact hp (neg_eq_zero.mp h.symm)
+
+/-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
+theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 := by
+  intro h0
+  apply c.uniformizer_ne_zero hp
+  rw [← teichmuller_coeff_zero p c.uniformizer, ← c.z_def, h0, zero_coeff]
+
+/-- The element `z` divides `E - p` in `W(A♭)`. -/
+theorem z_dvd_E_sub_p : c.z ∣ c.E - p := by
+  rw [c.E_def, add_sub_cancel_right]
+  exact dvd_mul_of_dvd_left (dvd_pow_self c.z c.e_ne_zero) _
+
+/-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
+theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
+  have h : c.z ^ c.e = (c.E - p) * c.seriesMap (↑c.unitSeries⁻¹) := by
+    rw [c.E_def, add_sub_cancel_right, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
+  rw [h]
+  exact Ideal.mul_mem_right _ _
+    (sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp)))
+
+/-- The image of a power series `F ∈ Λ⟦X⟧` under `c.seriesMap` decomposes as the image of its
+constant term plus `c.z` times the image of its shifted series. -/
+theorem seriesMap_eq_const_add_z_mul
+    (F : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧) :
+    c.seriesMap F =
+      WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype (constantCoeff F) +
+        c.z * c.seriesMap (PowerSeries.mk fun n ↦ coeff (n + 1) F) := by
+  conv_lhs => rw [F.eq_X_mul_shift_add_const]
+  rw [map_add, map_mul, c.seriesMap_X_eq_z, c.seriesMap_C, add_comm]
+
+/-- Every element of the chart ring `S` is a constant in `Λ` plus `z` times an element of `S`. -/
+theorem exists_eq_const_add_z_mul {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
+    ∃ (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f))
+      (t : WittVector p (PreTilt A p)),
+      t ∈ c.S ∧
+        s = WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype a + c.z * t := by
+  obtain ⟨F, rfl⟩ := c.mem_S.mp hs
+  exact ⟨constantCoeff F, c.seriesMap (PowerSeries.mk fun n ↦ coeff (n + 1) F),
+    c.seriesMap_mem_S _, c.seriesMap_eq_const_add_z_mul F⟩
 
 end Chart
 
