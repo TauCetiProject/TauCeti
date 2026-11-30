@@ -73,8 +73,7 @@ theorem isOrientable (d : Orientation P) : P.IsOrientable := by
   rw [isOrientable_iff, d.ideal_eq]
   exact ⟨⟨d.gen, rfl⟩⟩
 
-/-- **The generator of an oriented prism is distinguished**: `p ∈ (d, φ d)`, and `d` and `p`
-lie in the Jacobson radical. -/
+/-- **The generator of an oriented prism is distinguished.** -/
 theorem isDistinguished : IsDistinguished p d.gen := by
   refine (isDistinguished_iff_natCast_mem_span_frobenius (P.ideal_le_jacobson d.gen_mem)
     P.natCast_mem_jacobson).2 ?_
@@ -88,32 +87,32 @@ private def mulGen : B →ₗ[B] P.ideal where
   map_add' x y := Subtype.ext (add_mul x y d.gen)
   map_smul' x y := Subtype.ext (mul_assoc x y d.gen)
 
+private theorem mulGen_apply (x : B) : (d.mulGen x : B) = x * d.gen :=
+  rfl
+
 private theorem mulGen_surjective : Function.Surjective d.mulGen := by
   rintro ⟨y, hy⟩
   rw [d.ideal_eq, Ideal.mem_span_singleton'] at hy
   obtain ⟨x, rfl⟩ := hy
   exact ⟨x, rfl⟩
 
-/-- **The generator of an oriented prism is a nonzerodivisor**: `x ↦ x d` is a surjection from
-`B` onto the invertible module `J`, hence a bijection. -/
+/-- **The generator of an oriented prism is a nonzerodivisor.** -/
 theorem isRegular : IsRegular d.gen := by
+  -- `x ↦ x d` is a surjection from `B` onto the invertible module `J`, hence a bijection.
   have hinj := (Module.Invertible.bijective_of_surjective d.mulGen_surjective).injective
-  have hright : IsRightRegular d.gen := fun x y hxy ↦
-    hinj (Subtype.ext (by simpa only [mulGen, LinearMap.coe_mk, AddHom.coe_mk] using hxy))
-  exact ⟨fun x y hxy ↦ hright (by simpa only [mul_comm d.gen] using hxy), hright⟩
+  refine isRightRegular_iff_isRegular.mp fun x y hxy ↦ hinj (Subtype.ext ?_)
+  rw [mulGen_apply, mulGen_apply]
+  exact hxy
 
 /-- **Two orientations of a prism differ by a unit.** -/
 theorem exists_unit_mul_eq (d e : Orientation P) : ∃ u : Bˣ, (u : B) * d.gen = e.gen := by
   have hde : Ideal.span {d.gen} = Ideal.span {e.gen} := d.ideal_eq.symm.trans e.ideal_eq
   obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 (hde ▸ Ideal.mem_span_singleton_self e.gen)
   obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 (hde.symm ▸ Ideal.mem_span_singleton_self d.gen)
-  have hba : b * a = 1 := d.isRegular.right (by
-    simp only
-    rw [one_mul, mul_assoc, ha, hb])
-  exact ⟨⟨a, b, by rw [mul_comm, hba], hba⟩, ha⟩
+  have hba : b * a * d.gen = 1 * d.gen := by rw [one_mul, mul_assoc, ha, hb]
+  exact ⟨Units.mkOfMulEqOne a b (by rw [mul_comm]; exact d.isRegular.right hba), ha⟩
 
-/-- **On a nonzero ring the generator of an oriented prism is not a unit**: it lies in the
-Jacobson radical. -/
+/-- **On a nonzero ring the generator of an oriented prism is not a unit.** -/
 theorem not_isUnit [Nontrivial B] : ¬IsUnit d.gen := fun h ↦ by
   have h0 := (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (P.ideal_le_jacobson d.gen_mem)).2 h.neg
   rw [neg_add_cancel] at h0
