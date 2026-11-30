@@ -16,9 +16,8 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Meromorphic.PrincipalPart
-import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
-import TauCeti.Analysis.ODE.Wronskian
+import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.RiemannEquation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -68,17 +67,6 @@ open scoped BigOperators
 namespace TauCeti
 
 /-! ### Section 1.1: Fuchs' theorem and the Fuchs relation -/
-
-private theorem finset_compl_mem_codiscreteWithin_univ (A : Finset ℂ) :
-    ((A : Set ℂ)ᶜ) ∈ codiscreteWithin (univ : Set ℂ) := by
-  rw [mem_codiscreteWithin]
-  intro x _
-  rw [disjoint_principal_right]
-  refine mem_nhdsWithin.mpr ⟨_, (A.erase x).finite_toSet.isClosed.isOpen_compl, by simp,
-    fun z hz hzx ↦ ?_⟩
-  simp only [mem_inter_iff, mem_compl_iff, Finset.mem_coe, Finset.mem_erase,
-    mem_singleton_iff] at hz hzx
-  exact hz.left ⟨hz.right, by simpa using hzx.right⟩
 
 private theorem analyticAt_sum_div_sub {A : Finset ℂ} (A₁ : ℂ → ℂ) {z : ℂ}
     (hz : z ∉ A) :
@@ -149,14 +137,10 @@ private theorem eq_zero_of_analytic_compl_tendsto {A : Finset ℂ} {r : ℂ → 
       ∃ h : ℂ → ℂ, AnalyticAt ℂ h c ∧ r =ᶠ[𝓝[≠] c] h)
     (htend : Tendsto r (cocompact ℂ) (𝓝 0)) : ∀ z ∉ A, r z = 0 := by
   obtain ⟨r_ent, hr_ent, hr_eq⟩ := exists_differentiableOn_eqOn_of_analyticAt_nhdsNE
-    (finset_compl_mem_codiscreteWithin_univ A) hr hext
-  have hev_compl : ∀ᶠ z in cocompact ℂ, z ∉ (A : Set ℂ) := by
-    obtain ⟨R, hR⟩ := A.finite_toSet.isBounded.subset_closedBall 0
-    filter_upwards [tendsto_norm_cocompact_atTop.eventually (eventually_gt_atTop R)]
-      with z hz hza
-    have := Metric.mem_closedBall.mp (hR hza); rw [dist_zero_right] at this; linarith
+    (compl_finite_mem_codiscreteWithin A.finite_toSet) hr hext
   have hlim : Tendsto r_ent (cocompact ℂ) (𝓝 0) :=
-    htend.congr' (hev_compl.mono fun z hz ↦ hr_eq ⟨mem_univ z, hz⟩)
+    htend.congr' (Eventually.mono A.finite_toSet.isCompact.compl_mem_cocompact fun z hz ↦
+      hr_eq ⟨mem_univ z, hz⟩)
   intro z hz
   rw [hr_eq ⟨mem_univ z, by simpa using hz⟩]
   exact (differentiableOn_univ.mp hr_ent).apply_eq_of_tendsto_cocompact z hlim
@@ -280,15 +264,11 @@ theorem fuchsian_partial_fractions {A : Finset ℂ} {f g : ℂ → ℂ}
         simpa using (tendsto_const_nhds (x := C₁ c)).mul
           ((tendsto_const_nhds (x := (1 : ℂ))).add (tendsto_div_sub_cocompact c c))
       exact ((h1.add h2).congr' hev.symm).trans (by simp)
-    have hev_compl : ∀ᶠ z in cocompact ℂ, z ∉ A := by
-      obtain ⟨Ra, hRa⟩ := A.finite_toSet.isBounded.subset_closedBall 0
-      filter_upwards [tendsto_norm_cocompact_atTop.eventually (eventually_gt_atTop Ra)]
-        with z hz hza
-      have := Metric.mem_closedBall.mp (hRa hza); rw [dist_zero_right] at this; linarith
     have hsum_lim :
         Tendsto (fun z : ℂ ↦ z * g z) (cocompact ℂ) (𝓝 (∑ c ∈ A, C₁ c)) :=
-      (tendsto_finsetSum A hterm).congr' (hev_compl.mono fun z hz ↦ by
-        dsimp only; rw [sub_eq_zero.mp (hrg_zero z hz), Finset.mul_sum])
+      (tendsto_finsetSum A hterm).congr'
+        (Eventually.mono A.finite_toSet.isCompact.compl_mem_cocompact fun z hz ↦ by
+          dsimp only; rw [sub_eq_zero.mp (hrg_zero z hz), Finset.mul_sum])
     exact tendsto_nhds_unique hsum_lim hzg
   exact ⟨A₁, B₁, C₁, hsumC, fun z hz ↦
     ⟨sub_eq_zero.mp (hrf_zero z hz), sub_eq_zero.mp (hrg_zero z hz)⟩⟩
@@ -625,7 +605,8 @@ theorem fuchsian_two_finite_singular_points_hypergeometric_check (a b c : ℂ) :
   simp only [A₁, B₁, C₁, ↓reduceIte, one_ne_zero]
   exact ⟨by field_simp; ring, by field_simp; ring⟩
 
-private theorem hasDerivAt_sub_cpow {c₁ ρ z : ℂ} (hz : z - c₁ ∈ slitPlane) :
+/-- The complex derivative of `x ↦ (x - c₁) ^ ρ` at `z` when `z - c₁ ∈ slitPlane`. -/
+theorem hasDerivAt_sub_cpow {c₁ ρ z : ℂ} (hz : z - c₁ ∈ slitPlane) :
     HasDerivAt (fun x : ℂ ↦ (x - c₁) ^ ρ) ((z - c₁) ^ ρ * (ρ / (z - c₁))) z := by
   have hz0 : z - c₁ ≠ 0 := slitPlane_ne_zero hz
   refine (((hasDerivAt_id z).sub_const c₁).cpow_const hz).congr_deriv ?_
@@ -864,45 +845,6 @@ theorem fuchsian_one_finite_singular_point_basis_log {c₁ ρ : ℂ} :
     Complex.deriv_mul_log (hu_diff _ hz) hz, hp2, hp1]
   dsimp only [w]; field_simp; ring
 
-private theorem eqOn_linComb_of_wronskian_ne_zero {f g w w₁ w₂ : ℂ → ℂ} {U : Set ℂ}
-    (hUo : IsOpen U) (hUc : IsPreconnected U) (hf : AnalyticOnNhd ℂ f U)
-    (hg : AnalyticOnNhd ℂ g U) (hw : DifferentiableOn ℂ w U)
-    (hode : ∀ z ∈ U, deriv (deriv w) z + f z * deriv w z + g z * w z = 0)
-    (hw₁ : DifferentiableOn ℂ w₁ U)
-    (hode₁ : ∀ z ∈ U, deriv (deriv w₁) z + f z * deriv w₁ z + g z * w₁ z = 0)
-    (hw₂ : DifferentiableOn ℂ w₂ U)
-    (hode₂ : ∀ z ∈ U, deriv (deriv w₂) z + f z * deriv w₂ z + g z * w₂ z = 0)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ U)
-    (hW : w₁ z₀ * deriv w₂ z₀ - w₂ z₀ * deriv w₁ z₀ ≠ 0) :
-    ∃ α β : ℂ, ∀ z ∈ U, w z = α * w₁ z + β * w₂ z := by
-  let W₀ : ℂ := w₁ z₀ * deriv w₂ z₀ - w₂ z₀ * deriv w₁ z₀
-  let α : ℂ := (w z₀ * deriv w₂ z₀ - deriv w z₀ * w₂ z₀) / W₀
-  let β : ℂ := (w₁ z₀ * deriv w z₀ - deriv w₁ z₀ * w z₀) / W₀
-  refine ⟨α, β, fun z hz ↦ ?_⟩
-  let u : ℂ → ℂ := fun x ↦ α * w₁ x + β * w₂ x
-  have hu_diff : DifferentiableOn ℂ u U := (hw₁.const_mul α).add (hw₂.const_mul β)
-  have hud : ∀ x ∈ U, deriv u x = α * deriv w₁ x + β * deriv w₂ x := fun x hx ↦
-    (((hw₁.differentiableAt (hUo.mem_nhds hx)).hasDerivAt.const_mul α).add
-      ((hw₂.differentiableAt (hUo.mem_nhds hx)).hasDerivAt.const_mul β)).deriv
-  have hudd : ∀ x ∈ U, deriv (deriv u) x =
-      α * deriv (deriv w₁) x + β * deriv (deriv w₂) x := fun x hx ↦ by
-    have hev : deriv u =ᶠ[𝓝 x] fun y ↦ α * deriv w₁ y + β * deriv w₂ y :=
-      Filter.eventually_of_mem (hUo.mem_nhds hx) hud
-    rw [hev.deriv_eq]
-    exact ((((hw₁.deriv hUo).differentiableAt (hUo.mem_nhds hx)).hasDerivAt.const_mul α).add
-      (((hw₂.deriv hUo).differentiableAt (hUo.mem_nhds hx)).hasDerivAt.const_mul β)).deriv
-  have hu_ode : ∀ x ∈ U, deriv (deriv u) x + f x * deriv u x + g x * u x = 0 := fun x hx ↦ by
-    rw [hudd x hx, hud x hx]; linear_combination α * hode₁ x hx + β * hode₂ x hx
-  have hu0 : u z₀ = w z₀ := by
-    dsimp only [u, α, β]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_iff hW]; ring
-  have hdu0 : deriv u z₀ = deriv w z₀ := by
-    rw [hud z₀ hz₀]; dsimp only [α, β]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_iff hW]; ring
-  exact eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq hUo hUc hz₀ (hf z₀ hz₀) (hg z₀ hz₀)
-    hw hu_diff (Filter.eventually_of_mem (hUo.mem_nhds hz₀)
-      fun x hx ↦ (hode x hx).trans (hu_ode x hx).symm) hu0.symm hdu0.symm hz
-
 /-- **Classification of solutions with two singular points `{c₁, ∞}`**
 (Whittaker–Watson §10.8, p. 208): on any open preconnected subset `U` of
 `{z | z - c₁ ∈ slitPlane}`, every solution of
@@ -918,11 +860,6 @@ theorem fuchsian_one_finite_singular_point_span {c₁ ρ ρ' : ℂ} {U : Set ℂ
         ∃ α β : ℂ, ∀ z ∈ U, w z = α * (z - c₁) ^ ρ + β * (z - c₁) ^ ρ') ∧
       (ρ = ρ' → ∃ α β : ℂ, ∀ z ∈ U,
         w z = α * (z - c₁) ^ ρ + β * ((z - c₁) ^ ρ * Complex.log (z - c₁))) := by
-  have hfan : AnalyticOnNhd ℂ (fun z : ℂ ↦ (1 - ρ - ρ') / (z - c₁)) U := fun z hz ↦
-    analyticAt_const.div (analyticAt_id.sub analyticAt_const) (slitPlane_ne_zero (hU hz))
-  have hgan : AnalyticOnNhd ℂ (fun z : ℂ ↦ (ρ * ρ') / (z - c₁) ^ 2) U := fun z hz ↦
-    analyticAt_const.div ((analyticAt_id.sub analyticAt_const).pow 2)
-      (pow_ne_zero 2 (slitPlane_ne_zero (hU hz)))
   constructor
   · intro hne
     rcases U.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
@@ -933,19 +870,21 @@ theorem fuchsian_one_finite_singular_point_span {c₁ ρ ρ' : ℂ} {U : Set ℂ
         (ρ' := ρ) with ⟨hb₂d, hb₂e⟩
       have hz0' := slitPlane_ne_zero (hU hz₀)
       have hW : (z₀ - c₁) ^ ρ * deriv (fun z ↦ (z - c₁) ^ ρ') z₀ -
-          (z₀ - c₁) ^ ρ' * deriv (fun z ↦ (z - c₁) ^ ρ) z₀ ≠ 0 := by
+          deriv (fun z ↦ (z - c₁) ^ ρ) z₀ * (z₀ - c₁) ^ ρ' ≠ 0 := by
         rw [(hasDerivAt_sub_cpow (hU hz₀)).deriv, (hasDerivAt_sub_cpow (hU hz₀)).deriv,
           show (z₀ - c₁) ^ ρ * ((z₀ - c₁) ^ ρ' * (ρ' / (z₀ - c₁))) -
-              (z₀ - c₁) ^ ρ' * ((z₀ - c₁) ^ ρ * (ρ / (z₀ - c₁))) =
+              (z₀ - c₁) ^ ρ * (ρ / (z₀ - c₁)) * (z₀ - c₁) ^ ρ' =
             (z₀ - c₁) ^ ρ * (z₀ - c₁) ^ ρ' * ((ρ' - ρ) / (z₀ - c₁)) by ring]
         exact mul_ne_zero (mul_ne_zero (cpow_ne_zero_iff.mpr (Or.inl hz0'))
           (cpow_ne_zero_iff.mpr (Or.inl hz0'))) (div_ne_zero (sub_ne_zero.mpr hne.symm) hz0')
-      exact eqOn_linComb_of_wronskian_ne_zero hUo hUc hfan hgan hw hode
-        (hb₁d.mono hU) (fun z hz ↦ hb₁e z (hU hz))
-        (hb₂d.mono hU) (fun z hz ↦ by
-          have e2 := hb₂e z (hU hz)
-          rwa [show 1 - ρ' - ρ = 1 - ρ - ρ' by ring, show ρ' * ρ = ρ * ρ' by ring] at e2)
-        hz₀ hW
+      exact hUo.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ
+        (P := fun _ ↦ 1) (fun _ _ ↦ one_ne_zero) (hb₁d.mono hU) (hb₂d.mono hU) hw
+        (fun z hz ↦ by simpa using hb₁e z (hU hz.1))
+        (fun z hz ↦ by
+          have e2 := hb₂e z (hU hz.1)
+          rw [show 1 - ρ' - ρ = 1 - ρ - ρ' by ring, show ρ' * ρ = ρ * ρ' by ring] at e2
+          simpa using e2)
+        (fun z hz ↦ by simpa using hode z hz.1) hz₀ hW
   · rintro rfl
     rcases U.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
     · exact ⟨0, 0, fun _ h ↦ False.elim h⟩
@@ -961,22 +900,24 @@ theorem fuchsian_one_finite_singular_point_span {c₁ ρ ρ' : ℂ} {U : Set ℂ
           (((hasDerivAt_id z₀).sub_const c₁).clog (hU hz₀))).deriv
       have hW :
           (z₀ - c₁) ^ ρ * deriv (fun z ↦ (z - c₁) ^ ρ * Complex.log (z - c₁)) z₀ -
-          ((z₀ - c₁) ^ ρ * Complex.log (z₀ - c₁)) *
-            deriv (fun z ↦ (z - c₁) ^ ρ) z₀ ≠ 0 := by
+          deriv (fun z ↦ (z - c₁) ^ ρ) z₀ *
+            ((z₀ - c₁) ^ ρ * Complex.log (z₀ - c₁)) ≠ 0 := by
         rw [(hasDerivAt_sub_cpow (hU hz₀)).deriv, h2d,
           show (z₀ - c₁) ^ ρ *
                 ((z₀ - c₁) ^ ρ * (ρ / (z₀ - c₁)) * Complex.log (z₀ - c₁) +
                   (z₀ - c₁) ^ ρ * (z₀ - c₁)⁻¹) -
-              (z₀ - c₁) ^ ρ * Complex.log (z₀ - c₁) *
-                ((z₀ - c₁) ^ ρ * (ρ / (z₀ - c₁))) =
+              (z₀ - c₁) ^ ρ * (ρ / (z₀ - c₁)) *
+                ((z₀ - c₁) ^ ρ * Complex.log (z₀ - c₁)) =
             ((z₀ - c₁) ^ ρ) ^ 2 * (z₀ - c₁)⁻¹ by ring]
         exact mul_ne_zero (pow_ne_zero 2 (cpow_ne_zero_iff.mpr (Or.inl hz0')))
           (inv_ne_zero hz0')
-      exact eqOn_linComb_of_wronskian_ne_zero hUo hUc hfan hgan hw hode
-        (hb₁d.mono hU) (fun z hz ↦ hb₁e z (hU hz))
-        (hb₂d.mono hU) (fun z hz ↦ by
-          have e2 := hb₂e z (hU hz)
-          rwa [show 1 - 2 * ρ = 1 - ρ - ρ by ring, show ρ ^ 2 = ρ * ρ by ring] at e2)
-        hz₀ hW
+      exact hUo.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ
+        (P := fun _ ↦ 1) (fun _ _ ↦ one_ne_zero) (hb₁d.mono hU) (hb₂d.mono hU) hw
+        (fun z hz ↦ by simpa using hb₁e z (hU hz.1))
+        (fun z hz ↦ by
+          have e2 := hb₂e z (hU hz.1)
+          rw [show 1 - 2 * ρ = 1 - ρ - ρ by ring, show ρ ^ 2 = ρ * ρ by ring] at e2
+          simpa using e2)
+        (fun z hz ↦ by simpa using hode z hz.1) hz₀ hW
 
 end TauCeti

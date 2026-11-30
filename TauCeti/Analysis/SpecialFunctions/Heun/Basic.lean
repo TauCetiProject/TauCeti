@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.ODE.Fuchsian.Basic
@@ -65,10 +66,6 @@ def IsHeunSolutionOn (a q α β γ δ : ℂ) (w : ℂ → ℂ) (U : Set ℂ) : P
     deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
       + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0
 
-/-- Unfolding formula for `heunEps`. -/
-theorem heunEps_def (α β γ δ : ℂ) : heunEps α β γ δ = α + β + 1 - γ - δ := by
-  dsimp only [heunEps]
-
 /-- The Fuchs exponent balance `γ + δ + heunEps α β γ δ = α + β + 1`. -/
 theorem heunEps_add (α β γ δ : ℂ) : γ + δ + heunEps α β γ δ = α + β + 1 := by
   dsimp only [heunEps]
@@ -78,16 +75,6 @@ theorem heunEps_add (α β γ δ : ℂ) : γ + δ + heunEps α β γ δ = α + �
 theorem heunEps_comm (α β γ δ : ℂ) : heunEps α β γ δ = heunEps β α γ δ := by
   dsimp only [heunEps]
   ring
-
-/-- Characterization of `IsHeunSolutionOn` by complex differentiability and the differential
-equation. -/
-theorem isHeunSolutionOn_iff {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U : Set ℂ} :
-    IsHeunSolutionOn a q α β γ δ w U ↔
-      DifferentiableOn ℂ w U ∧ ∀ z ∈ U,
-        deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
-          + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0 := by
-  dsimp only [IsHeunSolutionOn]
-  exact Iff.rfl
 
 /-- Equivalence between `IsHeunSolutionOn` and the polynomial-coefficient operator form
 `z(z - 1)(z - a) w'' + (γ(z - 1)(z - a) + δz(z - a) + εz(z - 1)) w' + (αβz - q) w = 0`
@@ -151,53 +138,50 @@ theorem congr {a q α β γ δ : ℂ} {w₁ w₂ : ℂ → ℂ} {U : Set ℂ}
 
 /-- The zero function solves Heun's equation on every set `U`. -/
 theorem zero (a q α β γ δ : ℂ) (U : Set ℂ) :
-    IsHeunSolutionOn a q α β γ δ (fun _ ↦ 0) U := by
-  refine ⟨differentiableOn_const 0, fun z _ ↦ ?_⟩
-  rw [show deriv (fun _ : ℂ ↦ (0 : ℂ)) = fun _ ↦ 0 from funext fun _ ↦ deriv_const _ _,
-    deriv_const]; ring
+    IsHeunSolutionOn a q α β γ δ (fun _ ↦ 0) U :=
+  ⟨differentiableOn_const 0, fun _ _ ↦ by simp⟩
 
-/-- Negation of a solution of Heun's equation on an open set `U`. -/
-theorem neg {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
-    (hw : IsHeunSolutionOn a q α β γ δ w U) :
-    IsHeunSolutionOn a q α β γ δ (-w) U := by
-  refine ⟨hw.left.neg, fun z hz ↦ ?_⟩
-  have hd1 : deriv (-w) =ᶠ[𝓝 z] fun x ↦ -deriv w x :=
-    Filter.eventually_of_mem (hUo.mem_nhds hz) fun x hx ↦
-      (hw.left.differentiableAt (hUo.mem_nhds hx)).hasDerivAt.neg.deriv
-  have hd2 : deriv (deriv (-w)) z = -deriv (deriv w) z := by
-    rw [hd1.deriv.eq_of_nhds]
-    exact ((hw.left.deriv hUo).differentiableAt (hUo.mem_nhds hz)).hasDerivAt.neg.deriv
-  rw [hd2, hd1.eq_of_nhds]; change _ + _ + _ * (-w z) = 0; linear_combination -(hw.right z hz)
+private theorem linearComb {a q α β γ δ : ℂ} (c₁ c₂ : ℂ) {w₁ w₂ : ℂ → ℂ} {U : Set ℂ}
+    (hUo : IsOpen U) (hw₁ : IsHeunSolutionOn a q α β γ δ w₁ U)
+    (hw₂ : IsHeunSolutionOn a q α β γ δ w₂ U) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ c₁ * w₁ z + c₂ * w₂ z) U := by
+  refine ⟨(hw₁.left.const_mul c₁).add (hw₂.left.const_mul c₂), fun z hz ↦ ?_⟩
+  have h1 : ContDiffAt ℂ 2 w₁ z := (hw₁.left.analyticOnNhd hUo z hz).contDiffAt
+  have h2 : ContDiffAt ℂ 2 w₂ z := (hw₂.left.analyticOnNhd hUo z hz).contDiffAt
+  have hd1 : deriv (fun x ↦ c₁ * w₁ x + c₂ * w₂ x) z = c₁ * deriv w₁ z + c₂ * deriv w₂ z := by
+    simpa only [iteratedDeriv_one, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using
+      (iteratedDeriv_fun_add (n := 1) (f := c₁ • w₁) (g := c₂ • w₂)
+        ((h1.const_smul c₁).of_le (by norm_num))
+        ((h2.const_smul c₂).of_le (by norm_num))).trans (by
+          simp [iteratedDeriv_const_smul_field, iteratedDeriv_one])
+  have hd2 : deriv (deriv fun x ↦ c₁ * w₁ x + c₂ * w₂ x) z =
+      c₁ * deriv (deriv w₁) z + c₂ * deriv (deriv w₂) z := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero, Pi.add_apply, Pi.smul_apply,
+      smul_eq_mul] using
+      (iteratedDeriv_fun_add (n := 2) (f := c₁ • w₁) (g := c₂ • w₂)
+        (h1.const_smul c₁) (h2.const_smul c₂)).trans (by
+          simp [iteratedDeriv_const_smul_field, iteratedDeriv_succ])
+  rw [hd2, hd1]
+  linear_combination c₁ * hw₁.right z hz + c₂ * hw₂.right z hz
 
 /-- Sum of two solutions of Heun's equation on an open set `U`. -/
 theorem add {a q α β γ δ : ℂ} {w₁ w₂ : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
     (hw₁ : IsHeunSolutionOn a q α β γ δ w₁ U)
     (hw₂ : IsHeunSolutionOn a q α β γ δ w₂ U) :
-    IsHeunSolutionOn a q α β γ δ (w₁ + w₂) U := by
-  refine ⟨hw₁.left.add hw₂.left, fun z hz ↦ ?_⟩
-  have hd1 : deriv (w₁ + w₂) =ᶠ[𝓝 z] fun x ↦ deriv w₁ x + deriv w₂ x :=
-    Filter.eventually_of_mem (hUo.mem_nhds hz) fun x hx ↦
-      ((hw₁.left.differentiableAt (hUo.mem_nhds hx)).hasDerivAt.add
-        (hw₂.left.differentiableAt (hUo.mem_nhds hx)).hasDerivAt).deriv
-  have hd2 : deriv (deriv (w₁ + w₂)) z = deriv (deriv w₁) z + deriv (deriv w₂) z := by
-    rw [hd1.deriv.eq_of_nhds]
-    exact (((hw₁.left.deriv hUo).differentiableAt (hUo.mem_nhds hz)).hasDerivAt.add
-      ((hw₂.left.deriv hUo).differentiableAt (hUo.mem_nhds hz)).hasDerivAt).deriv
-  rw [hd2, hd1.eq_of_nhds]; change _ + _ + _ * (w₁ z + w₂ z) = 0
-  linear_combination hw₁.right z hz + hw₂.right z hz
+    IsHeunSolutionOn a q α β γ δ (w₁ + w₂) U :=
+  (hw₁.linearComb 1 1 hUo hw₂).congr hUo fun _ _ ↦ by simp
 
 /-- Constant scalar multiple of a solution of Heun's equation on an open set `U`. -/
 theorem smul {a q α β γ δ : ℂ} (c : ℂ) {w : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
     (hw : IsHeunSolutionOn a q α β γ δ w U) :
-    IsHeunSolutionOn a q α β γ δ (fun z ↦ c * w z) U := by
-  refine ⟨hw.left.const_mul c, fun z hz ↦ ?_⟩
-  have hd1 : deriv (fun x ↦ c * w x) =ᶠ[𝓝 z] fun x ↦ c * deriv w x :=
-    Filter.eventually_of_mem (hUo.mem_nhds hz) fun x hx ↦
-      ((hw.left.differentiableAt (hUo.mem_nhds hx)).hasDerivAt.const_mul c).deriv
-  have hd2 : deriv (deriv (fun x ↦ c * w x)) z = c * deriv (deriv w) z := by
-    rw [hd1.deriv.eq_of_nhds]
-    exact (((hw.left.deriv hUo).differentiableAt (hUo.mem_nhds hz)).hasDerivAt.const_mul c).deriv
-  rw [hd2, hd1.eq_of_nhds]; linear_combination c * hw.right z hz
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ c * w z) U :=
+  (hw.linearComb c 0 hUo (zero a q α β γ δ U)).congr hUo fun _ _ ↦ by ring
+
+/-- Negation of a solution of Heun's equation on an open set `U`. -/
+theorem neg {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
+    (hw : IsHeunSolutionOn a q α β γ δ w U) :
+    IsHeunSolutionOn a q α β γ δ (-w) U :=
+  (hw.smul (-1) hUo).congr hUo fun _ _ ↦ by simp
 
 /-- Difference of two solutions of Heun's equation on an open set `U`. -/
 theorem sub {a q α β γ δ : ℂ} {w₁ w₂ : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
@@ -254,28 +238,22 @@ theorem heun_accessory_parameter_ne_sum {a α β C₀ C₁ Ca : ℂ}
   rintro ⟨q, hq⟩
   obtain ⟨z₁, hz1⟩ := Infinite.exists_notMem_finset ({0, 1, a} : Finset ℂ)
   obtain ⟨z₂, hz2⟩ := Infinite.exists_notMem_finset (insert z₁ ({0, 1, a} : Finset ℂ))
-  obtain ⟨z₃, hz3⟩ :=
-    Infinite.exists_notMem_finset (insert z₂ (insert z₁ ({0, 1, a} : Finset ℂ)))
-  rw [Finset.mem_insert, not_or] at hz2
-  rw [Finset.mem_insert, not_or, Finset.mem_insert, not_or] at hz3
+  obtain ⟨z₃, hz3⟩ := Infinite.exists_notMem_finset (insert z₂ (insert z₁ ({0, 1, a} : Finset ℂ)))
+  rw [Finset.mem_insert, not_or] at hz2 hz3
+  rw [Finset.mem_insert, not_or] at hz3
   have hpoly : ∀ z : ℂ, z ∉ ({0, 1, a} : Finset ℂ) →
-      (C₀ + C₁ + Ca) * z ^ 2 -
-        (C₀ * (1 + a) + C₁ * a + Ca + α * β) * z + (a * C₀ + q) = 0 := by
+      (C₀ + C₁ + Ca) * z ^ 2 - (C₀ * (1 + a) + C₁ * a + Ca + α * β) * z + (a * C₀ + q) = 0 := by
     intro z hz
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz
-    have hz1' := sub_ne_zero.mpr hz.right.left
-    have hza' := sub_ne_zero.mpr hz.right.right
-    have hmul := congrArg (fun x ↦ z * (z - 1) * (z - a) * x)
-      (hq z hz.left hz.right.left hz.right.right)
-    field_simp [hz.left, hz1', hza'] at hmul
+    have hmul := congrArg (fun x ↦ z * (z - 1) * (z - a) * x) (hq z hz.1 hz.2.1 hz.2.2)
+    field_simp [hz.1, sub_ne_zero.mpr hz.2.1, sub_ne_zero.mpr hz.2.2] at hmul
     linear_combination hmul
   have hvan : (C₀ + C₁ + Ca) * ((z₁ - z₂) * (z₁ - z₃) * (z₂ - z₃)) = 0 := by
     linear_combination (z₂ - z₃) * hpoly z₁ hz1 +
-      (z₃ - z₁) * hpoly z₂ hz2.right + (z₁ - z₂) * hpoly z₃ hz3.right.right
+      (z₃ - z₁) * hpoly z₂ hz2.2 + (z₁ - z₂) * hpoly z₃ hz3.2.2
   have hne : (z₁ - z₂) * (z₁ - z₃) * (z₂ - z₃) ≠ 0 := mul_ne_zero
-    (mul_ne_zero (sub_ne_zero.mpr (Ne.symm hz2.left))
-      (sub_ne_zero.mpr (Ne.symm hz3.right.left)))
-    (sub_ne_zero.mpr (Ne.symm hz3.left))
+    (mul_ne_zero (sub_ne_zero.mpr (Ne.symm hz2.1)) (sub_ne_zero.mpr (Ne.symm hz3.2.1)))
+    (sub_ne_zero.mpr (Ne.symm hz3.1))
   exact hsum ((mul_eq_zero.mp hvan).resolve_right hne)
 
 private lemma sum_01a {a : ℂ} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) (f : ℂ → ℂ) :
@@ -370,14 +348,8 @@ theorem heun_fuchs_relation {a α β γ δ q : ℂ} (ha₀ : a ≠ 0) (ha₁ : a
 
 private lemma exists_quadratic_roots (b c : ℂ) :
     ∃ r₁ r₂ : ℂ, ∀ X : ℂ, X ^ 2 + b * X + c = (X - r₁) * (X - r₂) := by
-  let Δ := b ^ 2 - 4 * c
-  let s := Δ ^ (1 / 2 : ℂ)
-  have hs : s ^ 2 = Δ := by
-    by_cases hΔ : Δ = 0
-    · simp [s, hΔ]
-    · dsimp only [s]; rw [sq, ← Complex.cpow_add _ _ hΔ]; norm_num
-  refine ⟨(-b + s) / 2, (-b - s) / 2, fun X ↦ ?_⟩
-  linear_combination (1 / 4 : ℂ) * hs
+  obtain ⟨r₁, hr₁⟩ := exists_quadratic_eq_zero one_ne_zero (IsAlgClosed.isSquare (discrim 1 b c))
+  exact ⟨r₁, -b - r₁, fun X ↦ by linear_combination hr₁⟩
 
 /-- **Gauge reduction of a Fuchsian equation on `{0, 1, a, ∞}` to Heun's equation**: for any
 Fuchsian equation with finite singular points `A = {0, 1, a}` (`a ∉ {0, 1}`) and exponents
@@ -396,6 +368,9 @@ theorem fuchsian_zero_one_a_to_heun {a : ℂ} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1
       γ = 1 + ρ 0 - ρ' 0 ∧
       δ = 1 + ρ 1 - ρ' 1 ∧
       heunEps α β γ δ = 1 + ρ a - ρ' a ∧
+      (∀ X : ℂ, X ^ 2 + (1 - (A₁ 0 + A₁ 1 + A₁ a)) * X +
+          (B₁ 0 + B₁ 1 + B₁ a + C₁ 1 + a * C₁ a) =
+        (X - (α - ρ 0 - ρ 1 - ρ a)) * (X - (β - ρ 0 - ρ 1 - ρ a))) ∧
       ∀ {u : ℂ → ℂ}, DifferentiableOn ℂ u U →
         let w : ℂ → ℂ := fun z ↦ z ^ ρ 0 * (z - 1) ^ ρ 1 * (z - a) ^ ρ a * u z
         DifferentiableOn ℂ w U ∧
@@ -416,61 +391,75 @@ theorem fuchsian_zero_one_a_to_heun {a : ℂ} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1
   have hA1_root : ∀ c ∈ A, A₁ c = 1 - (ρ c + ρ' c) ∧ B₁ c = ρ c * ρ' c := fun c hc ↦
     ⟨by linear_combination hρ c hc 1 - hρ c hc 0, by linear_combination hρ c hc 0⟩
   have hA1' : ∀ c ∈ A, A₁' c = 1 + ρ c - ρ' c := fun c hc ↦ by
-    dsimp only [A₁']; rw [(hA1_root c hc).left]; ring
+    dsimp only [A₁']; rw [(hA1_root c hc).1]; ring
   have hB1' : ∀ c ∈ A, B₁' c = 0 := fun c hc ↦ by
-    dsimp only [B₁']; rw [(hA1_root c hc).left, (hA1_root c hc).right]; ring
-  have hCsum' : ∑ c ∈ A, C₁' c = 0 :=
-    (fuchsian_mul_cpow_prod A₁ B₁ C₁ ρ hCsum isOpen_empty (fun _ h ↦ False.elim h)
-      (differentiableOn_const 0)).right.left
-  have hC01a : C₁' 0 + C₁' 1 + C₁' a = 0 := by
-    rw [← sum_01a ha₀ ha₁ C₁']; exact hCsum'
-  obtain ⟨α, β, hinf⟩ :=
-    exists_quadratic_roots (1 - (A₁' 0 + A₁' 1 + A₁' a)) (C₁' 1 + a * C₁' a)
+    dsimp only [B₁']; rw [(hA1_root c hc).1, (hA1_root c hc).2]; ring
+  have hCsum' : ∑ c ∈ A, C₁' c = 0 := (fuchsian_mul_cpow_prod A₁ B₁ C₁ ρ hCsum isOpen_empty
+    (fun _ h ↦ False.elim h) (differentiableOn_const 0)).2.1
+  have hC01a : C₁' 0 + C₁' 1 + C₁' a = 0 := by rw [← sum_01a ha₀ ha₁ C₁']; exact hCsum'
+  obtain ⟨α₀, β₀, hinf₀⟩ :=
+    exists_quadratic_roots (1 - (A₁ 0 + A₁ 1 + A₁ a)) (B₁ 0 + B₁ 1 + B₁ a + C₁ 1 + a * C₁ a)
+  let α := α₀ + ρ 0 + ρ 1 + ρ a
+  let β := β₀ + ρ 0 + ρ 1 + ρ a
+  have hαβ₀_sum : α₀ + β₀ = A₁ 0 + A₁ 1 + A₁ a - 1 := by linear_combination hinf₀ 1 - hinf₀ 0
+  have hαβ₀_mul : α₀ * β₀ = B₁ 0 + B₁ 1 + B₁ a + C₁ 1 + a * C₁ a := by linear_combination -(hinf₀ 0)
   have hαβ_sum : α + β = A₁' 0 + A₁' 1 + A₁' a - 1 := by
-    linear_combination hinf 1 - hinf 0
-  have hαβ_mul : α * β = C₁' 1 + a * C₁' a := by linear_combination -(hinf 0)
-  let γ := A₁' 0
-  let δ := A₁' 1
-  let ε := A₁' a
-  have hε : heunEps α β γ δ = ε := by
-    dsimp only [heunEps, γ, δ, ε]; linear_combination hαβ_sum
-  refine ⟨-a * C₁' 0, α, β, γ, δ, hA1' 0 h0A, hA1' 1 h1A, hε.trans (hA1' a haA), ?_⟩
+    dsimp only [α, β, A₁']; linear_combination hαβ₀_sum
+  have hαβ_mul : α * β = C₁' 1 + a * C₁' a := by
+    have ⟨hA0, hB0⟩ := hA1_root 0 h0A; have ⟨hA1, hB1⟩ := hA1_root 1 h1A
+    have ⟨hAa, hBa⟩ := hA1_root a haA
+    have he1 : ∑ k ∈ A.erase 1, (A₁ 1 * ρ k + ρ 1 * A₁ k + 2 * ρ 1 * ρ k) / (1 - k) =
+        (A₁ 1 * ρ 0 + ρ 1 * A₁ 0 + 2 * ρ 1 * ρ 0) / (1 - 0) +
+          (A₁ 1 * ρ a + ρ 1 * A₁ a + 2 * ρ 1 * ρ a) / (1 - a) := by
+      rw [Finset.sum_erase_eq_sub h1A, sum_01a ha₀ ha₁]; simp
+    have hea : ∑ k ∈ A.erase a, (A₁ a * ρ k + ρ a * A₁ k + 2 * ρ a * ρ k) / (a - k) =
+        (A₁ a * ρ 0 + ρ a * A₁ 0 + 2 * ρ a * ρ 0) / (a - 0) +
+          (A₁ a * ρ 1 + ρ a * A₁ 1 + 2 * ρ a * ρ 1) / (a - 1) := by
+      rw [Finset.sum_erase_eq_sub haA, sum_01a ha₀ ha₁]; simp
+    dsimp only [α, β, C₁']; rw [he1, hea, ← sub_eq_zero,
+      show (α₀ + ρ 0 + ρ 1 + ρ a) * (β₀ + ρ 0 + ρ 1 + ρ a) =
+        α₀ * β₀ + (α₀ + β₀) * (ρ 0 + ρ 1 + ρ a) + (ρ 0 + ρ 1 + ρ a) ^ 2 by ring,
+      hαβ₀_mul, hαβ₀_sum, hA0, hA1, hAa, hB0, hB1, hBa]
+    field_simp [ha₀, sub_ne_zero.mpr ha₁, sub_ne_zero.mpr ha₁.symm]; ring
+  let γ := A₁' 0; let δ := A₁' 1; let ε := A₁' a
+  have hε : heunEps α β γ δ = ε := by dsimp only [heunEps, γ, δ, ε]; linear_combination hαβ_sum
+  refine ⟨-a * C₁' 0, α, β, γ, δ, hA1' 0 h0A, hA1' 1 h1A, hε.trans (hA1' a haA),
+    fun X ↦ by
+      simpa only [show α - ρ 0 - ρ 1 - ρ a = α₀ by dsimp [α]; ring,
+        show β - ρ 0 - ρ 1 - ρ a = β₀ by dsimp [β]; ring] using hinf₀ X,
+    ?_⟩
   intro u hu w
-  have hprod := fuchsian_mul_cpow_prod A₁ B₁ C₁ ρ hCsum hUo (mem_slitPlane_01a hU) hu
-  rcases hprod with ⟨hw_diff', _, _, hiff⟩
+  rcases fuchsian_mul_cpow_prod A₁ B₁ C₁ ρ hCsum hUo (mem_slitPlane_01a hU) hu
+    with ⟨hw_diff', _, _, hiff⟩
   have hPeq : ∀ z : ℂ, (∏ c ∈ A, (z - c) ^ ρ c) * u z = w z := fun z ↦ by
     dsimp only [A, w]; rw [prod_01a ha₀ ha₁, sub_zero]
   refine ⟨hw_diff'.congr fun z _ ↦ (hPeq z).symm, ?_⟩
-  have hode_eq : (∀ z ∈ U, deriv (deriv w) z +
-        (∑ c ∈ A, A₁ c / (z - c)) * deriv w z +
+  have hode_eq : (∀ z ∈ U, deriv (deriv w) z + (∑ c ∈ A, A₁ c / (z - c)) * deriv w z +
         (∑ c ∈ A, (B₁ c / (z - c) ^ 2 + C₁ c / (z - c))) * w z = 0) ↔
       ∀ z ∈ U, deriv (deriv (fun x ↦ (∏ c ∈ A, (x - c) ^ ρ c) * u x)) z +
         (∑ c ∈ A, A₁ c / (z - c)) * deriv (fun x ↦ (∏ c ∈ A, (x - c) ^ ρ c) * u x) z +
         (∑ c ∈ A, (B₁ c / (z - c) ^ 2 + C₁ c / (z - c))) *
-          ((∏ c ∈ A, (z - c) ^ ρ c) * u z) = 0 := by
-    refine forall₂_congr fun z hz ↦ ?_
+          ((∏ c ∈ A, (z - c) ^ ρ c) * u z) = 0 := forall₂_congr fun z hz ↦ by
     have hev : (fun x ↦ (∏ c ∈ A, (x - c) ^ ρ c) * u x) =ᶠ[𝓝 z] w :=
       Filter.eventually_of_mem (hUo.mem_nhds hz) fun x _ ↦ hPeq x
     rw [hev.deriv.deriv.eq_of_nhds, hev.deriv.eq_of_nhds, hPeq z]
   rw [hode_eq, hiff]
   have hacc := (heun_accessory_parameter ha₁ hC01a hαβ_mul.symm).left
   dsimp only [C₁'] at hacc
-  have hfg : ∀ z ∈ U,
-      (∑ c ∈ A, (A₁ c + 2 * ρ c) / (z - c) =
+  have hfg : ∀ z ∈ U, (∑ c ∈ A, (A₁ c + 2 * ρ c) / (z - c) =
         γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) ∧
       (∑ c ∈ A, ((B₁ c + A₁ c * ρ c + ρ c * (ρ c - 1)) / (z - c) ^ 2 +
         (C₁ c + ∑ k ∈ A.erase c,
           (A₁ c * ρ k + ρ c * A₁ k + 2 * ρ c * ρ k) / (c - k)) / (z - c)) =
         (α * β * z - (-a * C₁' 0)) / (z * (z - 1) * (z - a))) := fun z hz ↦ by
     rcases hU z hz with ⟨hz0, hz1, hza⟩
-    refine ⟨?_, ?_⟩
-    · rw [sum_01a ha₀ ha₁, sub_zero, hε]
-    · rw [sum_01a ha₀ ha₁]
-      have hb0 := hB1' 0 h0A; have hb1 := hB1' 1 h1A; have hba := hB1' a haA
-      dsimp only [B₁'] at hb0 hb1 hba
-      rw [hb0, hb1, hba, zero_div, zero_div, zero_div, zero_add, zero_add, zero_add, sub_zero]
-      exact hacc z (slitPlane_ne_zero hz0) (sub_ne_zero.mp (slitPlane_ne_zero hz1))
-        (sub_ne_zero.mp (slitPlane_ne_zero hza))
+    refine ⟨by rw [sum_01a ha₀ ha₁, sub_zero, hε], ?_⟩
+    have hb0 := hB1' 0 h0A; have hb1 := hB1' 1 h1A; have hba := hB1' a haA
+    dsimp only [B₁'] at hb0 hb1 hba
+    rw [sum_01a ha₀ ha₁, hb0, hb1, hba, zero_div, zero_div, zero_div,
+      zero_add, zero_add, zero_add, sub_zero]
+    exact hacc z (slitPlane_ne_zero hz0) (sub_ne_zero.mp (slitPlane_ne_zero hz1))
+      (sub_ne_zero.mp (slitPlane_ne_zero hza))
   exact ⟨fun h ↦ ⟨hu, fun z hz ↦ by
       rcases hfg z hz with ⟨hf_eq, hg_eq⟩
       have hz_eq := h z hz; dsimp only at hz_eq; rwa [hf_eq, hg_eq] at hz_eq⟩,
@@ -478,9 +467,11 @@ theorem fuchsian_zero_one_a_to_heun {a : ℂ} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1
       rcases hfg z hz with ⟨hf_eq, hg_eq⟩
       dsimp only; rw [hf_eq, hg_eq]; exact h.right z hz⟩
 
-private theorem mobius_to_heun_aux {S : Finset ℂ} {A₁ B₁ C₁ Af Bf Cf : ℂ → ℂ}
+private theorem mobius_to_heun_aux {S : Finset ℂ} {A₁ B₁ C₁ Af Bf Cf ρ ρ' : ℂ → ℂ}
     {k l m n a : ℂ} (hD : k * n - l * m ≠ 0) (ha0 : a ≠ 0) (ha1 : a ≠ 1)
     (hCsum' : ∑ c ∈ ({0, 1, a} : Finset ℂ), Cf c = 0)
+    (hρ : ∀ c ∈ ({0, 1, a} : Finset ℂ),
+      ∀ X : ℂ, X ^ 2 + (Af c - 1) * X + Bf c = (X - ρ c) * (X - ρ' c))
     {U : Set ℂ} (hUo : IsOpen U) (hm : ∀ ζ ∈ U, m * ζ + n ≠ 0)
     (hU : ∀ ζ ∈ U, ζ ∈ slitPlane ∧ ζ - 1 ∈ slitPlane ∧ ζ - a ∈ slitPlane)
     (hfx_eq : ∀ x ∈ U,
@@ -491,7 +482,13 @@ private theorem mobius_to_heun_aux {S : Finset ℂ} {A₁ B₁ C₁ Af Bf Cf : �
       (∑ c ∈ S, (B₁ c / ((k * x + l) / (m * x + n) - c) ^ 2 +
           C₁ c / ((k * x + l) / (m * x + n) - c))) * ((k * n - l * m) / (m * x + n) ^ 2) ^ 2 =
         ∑ c ∈ ({0, 1, a} : Finset ℂ), (Bf c / (x - c) ^ 2 + Cf c / (x - c))) :
-    ∃ q α β γ δ ρ₀ μ ν : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+    ∃ q α β γ δ : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+      γ = 1 + ρ 0 - ρ' 0 ∧
+      δ = 1 + ρ 1 - ρ' 1 ∧
+      heunEps α β γ δ = 1 + ρ a - ρ' a ∧
+      (∀ X : ℂ, X ^ 2 + (1 - (Af 0 + Af 1 + Af a)) * X +
+          (Bf 0 + Bf 1 + Bf a + Cf 1 + a * Cf a) =
+        (X - (α - ρ 0 - ρ 1 - ρ a)) * (X - (β - ρ 0 - ρ 1 - ρ a))) ∧
       ∀ {w : ℂ → ℂ},
         DifferentiableOn ℂ w ((fun ζ ↦ (k * ζ + l) / (m * ζ + n)) '' U) →
         (∀ z ∈ (fun ζ ↦ (k * ζ + l) / (m * ζ + n)) '' U,
@@ -499,13 +496,12 @@ private theorem mobius_to_heun_aux {S : Finset ℂ} {A₁ B₁ C₁ Af Bf Cf : �
             (∑ c ∈ S, (B₁ c / (z - c) ^ 2 + C₁ c / (z - c))) * w z = 0) →
         let T : ℂ → ℂ := fun ζ ↦ (k * ζ + l) / (m * ζ + n)
         let u : ℂ → ℂ :=
-          fun ζ ↦ ζ ^ (-ρ₀) * (ζ - 1) ^ (-μ) * (ζ - a) ^ (-ν) * w (T ζ)
+          fun ζ ↦ ζ ^ (-ρ 0) * (ζ - 1) ^ (-ρ 1) * (ζ - a) ^ (-ρ a) * w (T ζ)
         IsHeunSolutionOn a q α β γ δ u U ∧
-          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ₀ * (ζ - 1) ^ μ * (ζ - a) ^ ν * u ζ := by
-  choose ρ ρ' hρ_all using fun c ↦ exists_quadratic_roots (Af c - 1) (Bf c)
-  obtain ⟨q, α, β, γ, δ, _, _, _, hred⟩ :=
-    fuchsian_zero_one_a_to_heun ha0 ha1 Af Bf Cf ρ ρ' hCsum' (fun c _ ↦ hρ_all c) hUo hU
-  refine ⟨q, α, β, γ, δ, ρ 0, ρ 1, ρ a, ha0, ha1, fun {w} hw hode ↦ ?_⟩
+          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ 0 * (ζ - 1) ^ ρ 1 * (ζ - a) ^ ρ a * u ζ := by
+  obtain ⟨q, α, β, γ, δ, hγ, hδ, hε, hinf_poly, hred⟩ :=
+    fuchsian_zero_one_a_to_heun ha0 ha1 Af Bf Cf ρ ρ' hCsum' hρ hUo hU
+  refine ⟨q, α, β, γ, δ, ha0, ha1, hγ, hδ, hε, hinf_poly, fun {w} hw hode ↦ ?_⟩
   intro T u
   have hmob_ode := ode_comp_mobius_iff
     (f := fun z ↦ ∑ c ∈ S, A₁ c / (z - c))
@@ -542,19 +538,30 @@ private theorem mobius_to_heun_aux {S : Finset ℂ} {A₁ B₁ C₁ Af Bf Cf : �
   rwa [hfx_eq ζ hζ, hgx_eq ζ hζ] at hvx
 
 /-- **Reduction of a Fuchsian equation with three finite singular points `{p₀, p₁, p₃}`
-and `∞` to Heun's equation**: sending `(p₀, p₁, p₃)` to `(0, 1, a)` via
-`T(ζ) = (p₁ - p₀) ζ + p₀` (`a = (p₃ - p₀) / (p₁ - p₀) ∉ {0, 1}`) and factoring out
-`ζ^{ρ₀} (ζ - 1)^{μ} (ζ - a)^{ν}` transforms every solution `w` on `T '' U` into a
-solution `u` of Heun's equation on `U`. -/
+and `∞` to Heun's equation**: given exponents `{ρ(c), ρ'(c)}` at `c ∈ {p₀, p₁, p₃}`,
+sending `(p₀, p₁, p₃)` to `(0, 1, a)` via `T(ζ) = (p₁ - p₀) ζ + p₀`
+(`a = (p₃ - p₀) / (p₁ - p₀) ∉ {0, 1}`) and factoring out
+`ζ^{ρ(p₀)} (ζ - 1)^{ρ(p₁)} (ζ - a)^{ρ(p₃)}` transforms every solution `w` on `T '' U` into a
+solution `u` of Heun's equation on `U` with `γ = 1 + ρ(p₀) - ρ'(p₀)`, `δ = 1 + ρ(p₁) - ρ'(p₁)`,
+`ε = 1 + ρ(p₃) - ρ'(p₃)`, and `{α - ∑ ρ, β - ∑ ρ}` the exponents at `∞`. -/
 theorem fuchsian_three_finite_to_heun {p₀ p₁ p₃ : ℂ}
     (hp01 : p₀ ≠ p₁) (hp03 : p₀ ≠ p₃) (hp13 : p₁ ≠ p₃)
-    (A₁ B₁ C₁ : ℂ → ℂ) (hCsum : ∑ c ∈ ({p₀, p₁, p₃} : Finset ℂ), C₁ c = 0)
+    (A₁ B₁ C₁ ρ ρ' : ℂ → ℂ) (hCsum : ∑ c ∈ ({p₀, p₁, p₃} : Finset ℂ), C₁ c = 0)
+    (hρ : ∀ c ∈ ({p₀, p₁, p₃} : Finset ℂ),
+      ∀ X : ℂ, X ^ 2 + (A₁ c - 1) * X + B₁ c = (X - ρ c) * (X - ρ' c))
     {U : Set ℂ} (hUo : IsOpen U)
     (hU : ∀ ζ ∈ U, ζ ∈ slitPlane ∧ ζ - 1 ∈ slitPlane ∧
       ζ - (p₃ - p₀) / (p₁ - p₀) ∈ slitPlane) :
     let a : ℂ := (p₃ - p₀) / (p₁ - p₀)
     let T : ℂ → ℂ := fun ζ ↦ (p₁ - p₀) * ζ + p₀
-    ∃ q α β γ δ ρ₀ μ ν : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+    ∃ q α β γ δ : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+      γ = 1 + ρ p₀ - ρ' p₀ ∧
+      δ = 1 + ρ p₁ - ρ' p₁ ∧
+      heunEps α β γ δ = 1 + ρ p₃ - ρ' p₃ ∧
+      (∀ X : ℂ,
+        X ^ 2 + (1 - (A₁ p₀ + A₁ p₁ + A₁ p₃)) * X +
+          (B₁ p₀ + p₀ * C₁ p₀ + (B₁ p₁ + p₁ * C₁ p₁) + (B₁ p₃ + p₃ * C₁ p₃)) =
+          (X - (α - ρ p₀ - ρ p₁ - ρ p₃)) * (X - (β - ρ p₀ - ρ p₁ - ρ p₃))) ∧
       ∀ {w : ℂ → ℂ}, DifferentiableOn ℂ w (T '' U) →
         (∀ z ∈ T '' U,
           deriv (deriv w) z +
@@ -562,20 +569,18 @@ theorem fuchsian_three_finite_to_heun {p₀ p₁ p₃ : ℂ}
             (∑ c ∈ ({p₀, p₁, p₃} : Finset ℂ),
               (B₁ c / (z - c) ^ 2 + C₁ c / (z - c))) * w z = 0) →
         let u : ℂ → ℂ :=
-          fun ζ ↦ ζ ^ (-ρ₀) * (ζ - 1) ^ (-μ) * (ζ - a) ^ (-ν) * w (T ζ)
+          fun ζ ↦ ζ ^ (-ρ p₀) * (ζ - 1) ^ (-ρ p₁) * (ζ - a) ^ (-ρ p₃) * w (T ζ)
         IsHeunSolutionOn a q α β γ δ u U ∧
-          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ₀ * (ζ - 1) ^ μ * (ζ - a) ^ ν * u ζ := by
+          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ p₀ * (ζ - 1) ^ ρ p₁ * (ζ - a) ^ ρ p₃ * u ζ := by
   intro a T
   have h10 : p₁ - p₀ ≠ 0 := sub_ne_zero.mpr hp01.symm
   have ha0 : a ≠ 0 := div_ne_zero (sub_ne_zero.mpr hp03.symm) h10
   have ha1 : a ≠ 1 := fun h ↦
     hp13 (by have := (div_eq_one_iff_eq h10).mp h; linear_combination -this)
   have hD : (p₁ - p₀) * 1 - p₀ * 0 ≠ 0 := by simpa using h10
-  have hmob :=
-    fuchsian_comp_mobius A₁ B₁ C₁ hCsum (k := p₁ - p₀) (l := p₀) (m := 0) (n := 1) hD
-  rcases hmob with ⟨hCsum', _, _, hpt⟩
-  have hS : ({p₀, p₁, p₃} : Finset ℂ).filter (fun c ↦ (p₁ - p₀) - 0 * c ≠ 0) =
-      {p₀, p₁, p₃} := by
+  rcases fuchsian_comp_mobius A₁ B₁ C₁ hCsum (k := p₁ - p₀) (l := p₀) (m := 0) (n := 1) hD with
+    ⟨hCsum', _, _, hpt⟩
+  have hS : ({p₀, p₁, p₃} : Finset ℂ).filter (fun c ↦ (p₁ - p₀) - 0 * c ≠ 0) = {p₀, p₁, p₃} := by
     ext c; simp [h10]
   have hi0 : (1 * p₀ - p₀) / ((p₁ - p₀) - 0 * p₀) = 0 := by simp
   have hi1 : (1 * p₁ - p₀) / ((p₁ - p₀) - 0 * p₁) = 1 := by simp [div_self h10]
@@ -583,49 +588,64 @@ theorem fuchsian_three_finite_to_heun {p₀ p₁ p₃ : ℂ}
   dsimp only at hCsum' hpt
   simp only [↓reduceIte, hS, Finset.image_insert, Finset.image_singleton, hi0, hi1, hia]
     at hCsum' hpt
-  let Af := fun c ↦ A₁ ((p₁ - p₀) * c + p₀)
-  let Bf := fun c ↦ B₁ ((p₁ - p₀) * c + p₀)
+  let Af := fun c ↦ A₁ ((p₁ - p₀) * c + p₀); let Bf := fun c ↦ B₁ ((p₁ - p₀) * c + p₀)
   let Cf := fun c ↦ (p₁ - p₀) ^ 2 * C₁ ((p₁ - p₀) * c + p₀) / (p₁ - p₀)
+  let ρtilde := fun c ↦ ρ ((p₁ - p₀) * c + p₀); let ρtilde' := fun c ↦ ρ' ((p₁ - p₀) * c + p₀)
+  have hT0 : (p₁ - p₀) * 0 + p₀ = p₀ := by ring
+  have hT1 : (p₁ - p₀) * 1 + p₀ = p₁ := by ring
+  have hTa : (p₁ - p₀) * a + p₀ = p₃ := by dsimp only [a]; field_simp [h10]; ring
+  have hρtilde : ∀ c ∈ ({0, 1, a} : Finset ℂ),
+      ∀ X : ℂ, X ^ 2 + (Af c - 1) * X + Bf c = (X - ρtilde c) * (X - ρtilde' c) := by
+    intro c hc X; simp only [Finset.mem_insert, Finset.mem_singleton] at hc
+    rcases hc with rfl | rfl | rfl <;>
+      [simpa [Af, Bf, ρtilde, ρtilde', hT0] using hρ p₀ (by simp) X;
+       simpa [Af, Bf, ρtilde, ρtilde', hT1] using hρ p₁ (by simp) X;
+       simpa [Af, Bf, ρtilde, ρtilde', hTa] using hρ p₃ (by simp) X]
   have hCsum01a : ∑ c ∈ ({0, 1, a} : Finset ℂ), Cf c = 0 := by simpa [Cf] using hCsum'
-  have hT_eq : (fun ζ ↦ ((p₁ - p₀) * ζ + p₀) / ((0 : ℂ) * ζ + 1)) = T := by
-    ext ζ; simp [T]
-  have haux :=
+  have hT_eq : (fun ζ ↦ ((p₁ - p₀) * ζ + p₀) / ((0 : ℂ) * ζ + 1)) = T := by ext ζ; simp [T]
+  have hxnotin : ∀ x ∈ U, x ∉ ({0, 1, a} : Finset ℂ) := fun x hx ↦ by
+    rcases hU x hx with ⟨hx0, hx1, hxa⟩
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨slitPlane_ne_zero hx0, sub_ne_zero.mp (slitPlane_ne_zero hx1),
+      sub_ne_zero.mp (slitPlane_ne_zero hxa)⟩
+  obtain ⟨q, α, β, γ, δ, ha0', ha1', hγ, hδ, hε, hinf_poly, hrest⟩ :=
     mobius_to_heun_aux (S := {p₀, p₁, p₃}) (A₁ := A₁) (B₁ := B₁) (C₁ := C₁)
-      (Af := Af) (Bf := Bf) (Cf := Cf) hD ha0 ha1 hCsum01a hUo (fun _ _ ↦ by simp) hU
-      (fun x hx ↦ by
-        rcases hU x hx with ⟨hx0, hx1, hxa⟩
-        have hxnotin : x ∉ ({0, 1, a} : Finset ℂ) := by
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-          exact ⟨slitPlane_ne_zero hx0, sub_ne_zero.mp (slitPlane_ne_zero hx1),
-            sub_ne_zero.mp (slitPlane_ne_zero hxa)⟩
-        simpa [Af] using (hpt x hxnotin).right.right.left)
-      (fun x hx ↦ by
-        rcases hU x hx with ⟨hx0, hx1, hxa⟩
-        have hxnotin : x ∉ ({0, 1, a} : Finset ℂ) := by
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-          exact ⟨slitPlane_ne_zero hx0, sub_ne_zero.mp (slitPlane_ne_zero hx1),
-            sub_ne_zero.mp (slitPlane_ne_zero hxa)⟩
-        simpa [Bf, Cf] using (hpt x hxnotin).right.right.right)
-  rcases haux with ⟨q, α, β, γ, δ, ρ₀, μ, ν, ha0', ha1', hrest⟩
-  refine ⟨q, α, β, γ, δ, ρ₀, μ, ν, ha0', ha1', fun hw hode ↦ ?_⟩
-  rw [← hT_eq] at hw hode
-  simpa [hT_eq] using hrest hw hode
+      (Af := Af) (Bf := Bf) (Cf := Cf) (ρ := ρtilde) (ρ' := ρtilde')
+      hD ha0 ha1 hCsum01a hρtilde hUo (fun _ _ ↦ by simp) hU
+      (fun x hx ↦ by simpa [Af] using (hpt x (hxnotin x hx)).2.2.1)
+      (fun x hx ↦ by simpa [Bf, Cf] using (hpt x (hxnotin x hx)).2.2.2)
+  have hC013 : C₁ p₀ + C₁ p₁ + C₁ p₃ = 0 := by
+    rw [Finset.sum_insert (by simp [hp01, hp03]), Finset.sum_insert (by simp [hp13]),
+      Finset.sum_singleton] at hCsum
+    linear_combination hCsum
+  simp only [ρtilde, ρtilde', hT0, hT1, hTa] at hγ hδ hε hinf_poly hrest
+  refine ⟨q, α, β, γ, δ, ha0', ha1', hγ, hδ, hε, fun X ↦ ?_, fun hw hode ↦ ?_⟩
+  · have hinf' := hinf_poly X; dsimp only [Af, Bf, Cf] at hinf'; rw [hT0, hT1, hTa] at hinf'
+    have hCeq : (p₁ - p₀) ^ 2 * C₁ p₁ / (p₁ - p₀) + a * ((p₁ - p₀) ^ 2 * C₁ p₃ / (p₁ - p₀)) =
+        p₀ * C₁ p₀ + p₁ * C₁ p₁ + p₃ * C₁ p₃ := by
+      dsimp only [a]; field_simp [h10]; linear_combination -p₀ * hC013
+    rw [add_assoc (B₁ p₀ + B₁ p₁ + B₁ p₃), hCeq] at hinf'; linear_combination hinf'
+  · rw [← hT_eq] at hw hode; simpa [hT_eq] using hrest hw hode
 
 /-- **Reduction of a general four-point Fuchsian equation `{p₀, p₁, p₂, p₃}`
-(`∞` ordinary) to Heun's equation** (Ronveaux Part A, §2.3, (2.3.3)–(2.3.5), p. 19): the
-Möbius transformation sending `(p₀, p₁, p₂, p₃)` to `(0, 1, ∞, a)` with cross-ratio
-`a = ((p₃ - p₀)(p₁ - p₂)) / ((p₀ - p₁)(p₂ - p₃)) ∉ {0, 1}` together with a
-power-product gauge factor `ζ^{λ} (ζ - 1)^{μ} (ζ - a)^{ν}` carries every solution `w` on
-`T '' U` into a solution `u` of Heun's equation on `U`. -/
+(`∞` ordinary) to Heun's equation** (Ronveaux Part A, §2.3, (2.3.3)–(2.3.5), p. 19): given
+exponents `{ρ(c), ρ'(c)}` at `c ∈ {p₀, p₁, p₃}`, the Möbius transformation sending
+`(p₀, p₁, p₂, p₃)` to `(0, 1, ∞, a)` with cross-ratio
+`a = ((p₃ - p₀)(p₁ - p₂)) / ((p₀ - p₁)(p₂ - p₃)) ∉ {0, 1}` together with the gauge factor
+`ζ^{ρ(p₀)} (ζ - 1)^{ρ(p₁)} (ζ - a)^{ρ(p₃)}` carries every solution `w` on `T '' U` into a
+solution `u` of Heun's equation on `U` with `γ = 1 + ρ(p₀) - ρ'(p₀)`, `δ = 1 + ρ(p₁) - ρ'(p₁)`,
+`ε = 1 + ρ(p₃) - ρ'(p₃)`, and `{α - ∑ ρ, β - ∑ ρ}` the exponents at `p₂`. -/
 theorem fuchsian_four_singular_points_to_heun {p₀ p₁ p₂ p₃ : ℂ}
     (hp01 : p₀ ≠ p₁) (hp02 : p₀ ≠ p₂) (hp03 : p₀ ≠ p₃)
     (hp12 : p₁ ≠ p₂) (hp13 : p₁ ≠ p₃) (hp23 : p₂ ≠ p₃)
-    (A₁ B₁ C₁ : ℂ → ℂ)
+    (A₁ B₁ C₁ ρ ρ' : ℂ → ℂ)
     (hCsum : ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), C₁ c = 0)
     (hinfA : ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), A₁ c = 2)
     (hinfB : ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), (B₁ c + c * C₁ c) = 0)
     (hinfC :
       ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), (2 * c * B₁ c + c ^ 2 * C₁ c) = 0)
+    (hρ : ∀ c ∈ ({p₀, p₁, p₃} : Finset ℂ),
+      ∀ X : ℂ, X ^ 2 + (A₁ c - 1) * X + B₁ c = (X - ρ c) * (X - ρ' c))
     {U : Set ℂ} (hUo : IsOpen U)
     (hUm : ∀ ζ ∈ U, (p₀ - p₁) * ζ + (p₁ - p₂) ≠ 0)
     (hU : ∀ ζ ∈ U, ζ ∈ slitPlane ∧ ζ - 1 ∈ slitPlane ∧
@@ -633,7 +653,12 @@ theorem fuchsian_four_singular_points_to_heun {p₀ p₁ p₂ p₃ : ℂ}
     let a : ℂ := ((p₃ - p₀) * (p₁ - p₂)) / ((p₀ - p₁) * (p₂ - p₃))
     let T : ℂ → ℂ := fun ζ ↦
       (p₂ * (p₀ - p₁) * ζ + p₀ * (p₁ - p₂)) / ((p₀ - p₁) * ζ + (p₁ - p₂))
-    ∃ q α β γ δ ρ₀ μ ν : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+    ∃ q α β γ δ : ℂ, a ≠ 0 ∧ a ≠ 1 ∧
+      γ = 1 + ρ p₀ - ρ' p₀ ∧
+      δ = 1 + ρ p₁ - ρ' p₁ ∧
+      heunEps α β γ δ = 1 + ρ p₃ - ρ' p₃ ∧
+      (∀ X : ℂ, X ^ 2 + (A₁ p₂ - 1) * X + B₁ p₂ =
+        (X - (α - ρ p₀ - ρ p₁ - ρ p₃)) * (X - (β - ρ p₀ - ρ p₁ - ρ p₃))) ∧
       ∀ {w : ℂ → ℂ}, DifferentiableOn ℂ w (T '' U) →
         (∀ z ∈ T '' U,
           deriv (deriv w) z +
@@ -641,30 +666,24 @@ theorem fuchsian_four_singular_points_to_heun {p₀ p₁ p₂ p₃ : ℂ}
             (∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ),
               (B₁ c / (z - c) ^ 2 + C₁ c / (z - c))) * w z = 0) →
         let u : ℂ → ℂ :=
-          fun ζ ↦ ζ ^ (-ρ₀) * (ζ - 1) ^ (-μ) * (ζ - a) ^ (-ν) * w (T ζ)
+          fun ζ ↦ ζ ^ (-ρ p₀) * (ζ - 1) ^ (-ρ p₁) * (ζ - a) ^ (-ρ p₃) * w (T ζ)
         IsHeunSolutionOn a q α β γ δ u U ∧
-          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ₀ * (ζ - 1) ^ μ * (ζ - a) ^ ν * u ζ := by
+          ∀ ζ ∈ U, w (T ζ) = ζ ^ ρ p₀ * (ζ - 1) ^ ρ p₁ * (ζ - a) ^ ρ p₃ * u ζ := by
   intro a T
-  let k := p₂ * (p₀ - p₁)
-  let l := p₀ * (p₁ - p₂)
-  let m := p₀ - p₁
-  let n := p₁ - p₂
-  have hm0 : m ≠ 0 := sub_ne_zero.mpr hp01
-  have hn0 : n ≠ 0 := sub_ne_zero.mpr hp12
-  have hp20 : p₂ ≠ p₀ := hp02.symm
-  have hp23' : p₂ - p₃ ≠ 0 := sub_ne_zero.mpr hp23
+  let k := p₂ * (p₀ - p₁); let l := p₀ * (p₁ - p₂); let m := p₀ - p₁; let n := p₁ - p₂
+  have hm0 : m ≠ 0 := sub_ne_zero.mpr hp01; have hn0 : n ≠ 0 := sub_ne_zero.mpr hp12
+  have hp20 : p₂ ≠ p₀ := hp02.symm; have hp23' : p₂ - p₃ ≠ 0 := sub_ne_zero.mpr hp23
   have hD : k * n - l * m ≠ 0 := by
-    have hDeq : k * n - l * m = (p₀ - p₁) * (p₁ - p₂) * (p₂ - p₀) := by
-      dsimp only [k, l, m, n]; ring
-    rw [hDeq]; exact mul_ne_zero (mul_ne_zero hm0 hn0) (sub_ne_zero.mpr hp20)
+    rw [show k * n - l * m = (p₀ - p₁) * (p₁ - p₂) * (p₂ - p₀) by dsimp only [k, l, m, n]; ring]
+    exact mul_ne_zero (mul_ne_zero hm0 hn0) (sub_ne_zero.mpr hp20)
   have ha0 : a ≠ 0 := div_ne_zero (mul_ne_zero (sub_ne_zero.mpr hp03.symm) hn0)
     (mul_ne_zero hm0 hp23')
   have ha1 : a ≠ 1 := by
     intro h; dsimp only [a] at h; rw [div_eq_one_iff_eq (mul_ne_zero hm0 hp23')] at h
-    have hfac : (p₃ - p₁) * (p₀ - p₂) = 0 := by linear_combination h
-    exact absurd (mul_eq_zero.mp hfac) (by simp [sub_ne_zero.mpr hp13.symm, sub_ne_zero.mpr hp02])
-  have hmob := fuchsian_comp_mobius A₁ B₁ C₁ hCsum (k := k) (l := l) (m := m) (n := n) hD
-  rcases hmob with ⟨hCsum', _, hinf0, hpt⟩
+    exact absurd (mul_eq_zero.mp (by linear_combination h : (p₃ - p₁) * (p₀ - p₂) = 0))
+      (by simp [sub_ne_zero.mpr hp13.symm, sub_ne_zero.mpr hp02])
+  rcases fuchsian_comp_mobius A₁ B₁ C₁ hCsum (k := k) (l := l) (m := m) (n := n) hD with
+    ⟨hCsum', _, hinf0, hpt⟩
   have hkm0 : k - m * p₀ ≠ 0 := by
     rw [show k - m * p₀ = (p₀ - p₁) * (p₂ - p₀) by dsimp only [k, m]; ring]
     exact mul_ne_zero hm0 (sub_ne_zero.mpr hp20)
@@ -675,94 +694,120 @@ theorem fuchsian_four_singular_points_to_heun {p₀ p₁ p₂ p₃ : ℂ}
   have hkm3 : k - m * p₃ ≠ 0 := by
     rw [show k - m * p₃ = (p₀ - p₁) * (p₂ - p₃) by dsimp only [k, m]; ring]
     exact mul_ne_zero hm0 hp23'
-  have hS : ({p₀, p₁, p₂, p₃} : Finset ℂ).filter (fun c ↦ k - m * c ≠ 0) =
-      {p₀, p₁, p₃} := by
+  have hS : ({p₀, p₁, p₂, p₃} : Finset ℂ).filter (fun c ↦ k - m * c ≠ 0) = {p₀, p₁, p₃} := by
     ext c; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
     refine ⟨?_, ?_⟩
-    · rintro ⟨hc | hc | hc | hc, hne⟩
-      · exact Or.inl hc
-      · exact Or.inr (Or.inl hc)
-      · exact absurd (hc ▸ hkm2) hne
-      · exact Or.inr (Or.inr hc)
+    · rintro ⟨rfl | rfl | rfl | rfl, hne⟩
+      exacts [Or.inl rfl, Or.inr (Or.inl rfl), absurd hkm2 hne, Or.inr (Or.inr rfl)]
     · rintro (rfl | rfl | rfl)
-      · exact ⟨Or.inl rfl, hkm0⟩
-      · exact ⟨Or.inr (Or.inl rfl), hkm1⟩
-      · exact ⟨Or.inr (Or.inr (Or.inr rfl)), hkm3⟩
+      exacts [⟨Or.inl rfl, hkm0⟩, ⟨Or.inr (Or.inl rfl), hkm1⟩, ⟨Or.inr (Or.inr (Or.inr rfl)), hkm3⟩]
   let invT : ℂ → ℂ := fun c ↦ (n * c - l) / (k - m * c)
   have hi0 : invT p₀ = 0 := by
     dsimp only [invT]; rw [show n * p₀ - l = 0 by dsimp only [n, l]; ring, zero_div]
-  have hi1 : invT p₁ = 1 := by
-    dsimp only [invT, k, l, m, n]; rw [div_eq_one_iff_eq hkm1]; ring
+  have hi1 : invT p₁ = 1 := by dsimp only [invT, k, l, m, n]; rw [div_eq_one_iff_eq hkm1]; ring
   have hia : invT p₃ = a := by dsimp only [invT, a, k, l, m, n]; field_simp [hm0, hp23']
   have hAfin :
-      (({p₀, p₁, p₂, p₃} : Finset ℂ).filter (fun c ↦ k - m * c ≠ 0)).image invT =
-        {0, 1, a} := by
+      (({p₀, p₁, p₂, p₃} : Finset ℂ).filter (fun c ↦ k - m * c ≠ 0)).image invT = {0, 1, a} := by
     rw [hS, Finset.image_insert, Finset.image_insert, Finset.image_singleton, hi0, hi1, hia]
   have hm_n_notin : -n / m ∉ ({0, 1, a} : Finset ℂ) := by
-    intro hmem
-    have hmn' : m * (-n / m) + n = 0 := by field_simp [hm0]; ring
+    intro hmem; have hmn' : m * (-n / m) + n = 0 := by field_simp [hm0]; ring
     simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with h0 | h1 | ha
     · rw [h0] at hmn'; exact hp12 (sub_eq_zero.mp (by linear_combination hmn'))
     · rw [h1] at hmn'; exact hp02 (sub_eq_zero.mp (by linear_combination hmn'))
     · rw [ha] at hmn'; dsimp only [m, n, a] at hmn'
       have hm_eq := congrArg (fun x ↦ ((p₀ - p₁) * (p₂ - p₃)) * x) hmn'
-      have hl : (p₀ - p₁) * (p₂ - p₃) *
-            ((p₀ - p₁) * ((p₃ - p₀) * (p₁ - p₂) / ((p₀ - p₁) * (p₂ - p₃))) +
-              (p₁ - p₂)) =
-          (p₀ - p₁) * ((p₁ - p₂) * (p₂ - p₀)) := by field_simp [hm0, hp23']; ring
-      rw [hl, mul_zero] at hm_eq
+      rw [show (p₀ - p₁) * (p₂ - p₃) *
+            ((p₀ - p₁) * ((p₃ - p₀) * (p₁ - p₂) / ((p₀ - p₁) * (p₂ - p₃))) + (p₁ - p₂)) =
+          (p₀ - p₁) * ((p₁ - p₂) * (p₂ - p₀)) by field_simp [hm0, hp23']; ring, mul_zero] at hm_eq
       exact hp12 (sub_eq_zero.mp
         ((mul_eq_zero.mp ((mul_eq_zero.mp hm_eq).resolve_left hm0)).resolve_right
           (sub_ne_zero.mpr hp20)))
   rcases hinf0 hm0 with ⟨_, _, hC0_val⟩
-  have hA0 : 2 - ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), A₁ c = 0 := by
-    rw [hinfA, sub_self]
-  let Af : ℂ → ℂ := fun c' ↦
-    if m * c' + n = 0 then 2 - ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), A₁ c
+  have hA0 : 2 - ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), A₁ c = 0 := by rw [hinfA, sub_self]
+  let Af : ℂ → ℂ := fun c' ↦ if m * c' + n = 0 then 2 - ∑ c ∈ {p₀, p₁, p₂, p₃}, A₁ c
     else A₁ ((k * c' + l) / (m * c' + n))
-  let Bf : ℂ → ℂ := fun c' ↦
-    if m * c' + n = 0 then ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ), (B₁ c + c * C₁ c)
+  let Bf : ℂ → ℂ := fun c' ↦ if m * c' + n = 0 then ∑ c ∈ {p₀, p₁, p₂, p₃}, (B₁ c + c * C₁ c)
     else B₁ ((k * c' + l) / (m * c' + n))
   let Cf : ℂ → ℂ := fun c' ↦
-    if m * c' + n = 0 then
-      ∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ),
-        (2 * m * (k - m * c) * B₁ c - (k - m * c) ^ 2 * C₁ c) / (k * n - l * m)
-    else
-      (-2 * m * (k - m * ((k * c' + l) / (m * c' + n))) * B₁ ((k * c' + l) / (m * c' + n)) +
-        (k - m * ((k * c' + l) / (m * c' + n))) ^ 2 * C₁ ((k * c' + l) / (m * c' + n))) /
-        (k * n - l * m)
+    if m * c' + n = 0 then ∑ c ∈ {p₀, p₁, p₂, p₃},
+      (2 * m * (k - m * c) * B₁ c - (k - m * c) ^ 2 * C₁ c) / (k * n - l * m)
+    else (-2 * m * (k - m * ((k * c' + l) / (m * c' + n))) * B₁ ((k * c' + l) / (m * c' + n)) +
+      (k - m * ((k * c' + l) / (m * c' + n))) ^ 2 * C₁ ((k * c' + l) / (m * c' + n))) /
+      (k * n - l * m)
   have hCf0 : Cf (-n / m) = 0 := by
     dsimp only [Cf]; dsimp only at hC0_val; rw [hC0_val, hinfB, hinfC]; ring
   dsimp only at hCsum' hpt; dsimp only [invT] at hAfin
   simp only [hm0, ↓reduceIte, hAfin] at hCsum' hpt
-  rw [Finset.sum_insert hm_n_notin] at hCsum'
-  dsimp only [Cf] at hCf0
+  rw [Finset.sum_insert hm_n_notin] at hCsum'; dsimp only [Cf] at hCf0
   rw [hCf0, zero_add] at hCsum'
   have hmn_zero : m * (-n / m) + n = 0 := by field_simp [hm0]; ring
   have hAf0 : Af (-n / m) = 0 := by dsimp only [Af]; simp only [hmn_zero, ↓reduceIte, hA0]
   have hBf0 : Bf (-n / m) = 0 := by dsimp only [Bf]; simp only [hmn_zero, ↓reduceIte, hinfB]
+  have hm_ne_01a : ∀ c' ∈ ({0, 1, a} : Finset ℂ), m * c' + n ≠ 0 := fun c' hc' hmn' ↦
+    hm_n_notin ((show c' = -n / m by field_simp [hm0]; linear_combination hmn') ▸ hc')
+  have hm_0 : m * 0 + n ≠ 0 := hm_ne_01a 0 (by simp)
+  have hm_1 : m * 1 + n ≠ 0 := hm_ne_01a 1 (by simp)
+  have hm_a : m * a + n ≠ 0 := hm_ne_01a a (by simp)
+  have hT0 : (k * 0 + l) / (m * 0 + n) = p₀ := by
+    dsimp only [k, l, m, n] at hm_0 ⊢; field_simp [hm_0]; ring
+  have hT1 : (k * 1 + l) / (m * 1 + n) = p₁ := by
+    dsimp only [k, l, m, n]; rw [show (p₀ - p₁) * 1 + (p₁ - p₂) = p₀ - p₂ by ring]
+    field_simp [sub_ne_zero.mpr hp02]; ring
+  have hTa : (k * a + l) / (m * a + n) = p₃ := by
+    dsimp only [k, l, m, n, a]; field_simp [hm0, hp23', sub_ne_zero.mpr hp20]; ring
+  let ρtilde := fun c ↦ ρ ((k * c + l) / (m * c + n))
+  let ρtilde' := fun c ↦ ρ' ((k * c + l) / (m * c + n))
+  have hρtilde : ∀ c ∈ ({0, 1, a} : Finset ℂ),
+      ∀ X : ℂ, X ^ 2 + (Af c - 1) * X + Bf c = (X - ρtilde c) * (X - ρtilde' c) := by
+    intro c hc X; simp only [Finset.mem_insert, Finset.mem_singleton] at hc
+    rcases hc with rfl | rfl | rfl <;> dsimp only [Af, Bf, ρtilde, ρtilde']
+    · simp only [hm_0, ↓reduceIte, hT0]; exact hρ p₀ (by simp) X
+    · simp only [hm_1, ↓reduceIte, hT1]; exact hρ p₁ (by simp) X
+    · simp only [hm_a, ↓reduceIte, hTa]; exact hρ p₃ (by simp) X
   have hx_notin : ∀ x ∈ U, x ∉ insert (-n / m) ({0, 1, a} : Finset ℂ) := fun x hx ↦ by
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
     exact ⟨fun h0 ↦ hUm x hx (by rw [h0]; field_simp [hm0]; ring),
-      slitPlane_ne_zero (hU x hx).left,
-      sub_ne_zero.mp (slitPlane_ne_zero (hU x hx).right.left),
-      sub_ne_zero.mp (slitPlane_ne_zero (hU x hx).right.right)⟩
+      slitPlane_ne_zero (hU x hx).1, sub_ne_zero.mp (slitPlane_ne_zero (hU x hx).2.1),
+      sub_ne_zero.mp (slitPlane_ne_zero (hU x hx).2.2)⟩
   have hfx : ∀ x ∈ U, (∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ),
         A₁ c / ((k * x + l) / (m * x + n) - c)) * ((k * n - l * m) / (m * x + n) ^ 2) +
       2 * m / (m * x + n) = ∑ c ∈ ({0, 1, a} : Finset ℂ), Af c / (x - c) := fun x hx ↦ by
-    have h := (hpt x (hx_notin x hx)).right.right.left
-    rw [Finset.sum_insert hm_n_notin] at h
+    have h := (hpt x (hx_notin x hx)).2.2.1; rw [Finset.sum_insert hm_n_notin] at h
     dsimp only [Af] at hAf0; rwa [hAf0, zero_div, zero_add] at h
   have hgx : ∀ x ∈ U, (∑ c ∈ ({p₀, p₁, p₂, p₃} : Finset ℂ),
-        (B₁ c / ((k * x + l) / (m * x + n) - c) ^ 2 +
-          C₁ c / ((k * x + l) / (m * x + n) - c))) *
+        (B₁ c / ((k * x + l) / (m * x + n) - c) ^ 2 + C₁ c / ((k * x + l) / (m * x + n) - c))) *
       ((k * n - l * m) / (m * x + n) ^ 2) ^ 2 =
       ∑ c ∈ ({0, 1, a} : Finset ℂ), (Bf c / (x - c) ^ 2 + Cf c / (x - c)) := fun x hx ↦ by
-    have h := (hpt x (hx_notin x hx)).right.right.right
-    rw [Finset.sum_insert hm_n_notin] at h
+    have h := (hpt x (hx_notin x hx)).2.2.2; rw [Finset.sum_insert hm_n_notin] at h
     dsimp only [Bf] at hBf0; rwa [hBf0, hCf0, zero_div, zero_div, zero_add, zero_add] at h
-  exact mobius_to_heun_aux hD ha0 ha1 hCsum' hUo hUm hU hfx hgx
+  obtain ⟨q, α, β, γ, δ, ha0', ha1', hγ, hδ, hε, hinf_poly, hrest⟩ :=
+    mobius_to_heun_aux hD ha0 ha1 hCsum' hρtilde hUo hUm hU hfx hgx
+  rw [Finset.sum_insert (by simp [hp01, hp02, hp03]), Finset.sum_insert (by simp [hp12, hp13]),
+    Finset.sum_insert (by simp [hp23]), Finset.sum_singleton] at hCsum hinfA hinfB hinfC
+  simp only [ρtilde, ρtilde', hT0, hT1, hTa] at hγ hδ hε hinf_poly hrest
+  refine ⟨q, α, β, γ, δ, ha0', ha1', hγ, hδ, hε, fun X ↦ ?_, hrest⟩
+  have hinf' := hinf_poly X; dsimp only [Af, Bf, Cf] at hinf'
+  simp only [hm_0, hm_1, hm_a, ↓reduceIte, hT0, hT1, hTa] at hinf'
+  have hA_eq : 1 - (A₁ p₀ + A₁ p₁ + A₁ p₃) = A₁ p₂ - 1 := by linear_combination -hinfA
+  have hB_eq : B₁ p₀ + B₁ p₁ + B₁ p₃ +
+        (-2 * m * (k - m * p₁) * B₁ p₁ + (k - m * p₁) ^ 2 * C₁ p₁) / (k * n - l * m) +
+        a * ((-2 * m * (k - m * p₃) * B₁ p₃ + (k - m * p₃) ^ 2 * C₁ p₃) / (k * n - l * m)) =
+      B₁ p₂ := by
+    have hp02' : p₂ - p₀ ≠ 0 := sub_ne_zero.mpr hp20
+    rw [← sub_eq_zero]; apply mul_left_cancel₀ hp02'; rw [mul_zero]
+    have hcomb : (p₂ - p₀) * (B₁ p₀ + B₁ p₁ + B₁ p₃ +
+          (-2 * m * (k - m * p₁) * B₁ p₁ + (k - m * p₁) ^ 2 * C₁ p₁) / (k * n - l * m) +
+          a * ((-2 * m * (k - m * p₃) * B₁ p₃ + (k - m * p₃) ^ 2 * C₁ p₃) / (k * n - l * m)) -
+          B₁ p₂) =
+        -(2 * p₀ * B₁ p₀ + p₀ ^ 2 * C₁ p₀ + (2 * p₁ * B₁ p₁ + p₁ ^ 2 * C₁ p₁ +
+          (2 * p₂ * B₁ p₂ + p₂ ^ 2 * C₁ p₂ + (2 * p₃ * B₁ p₃ + p₃ ^ 2 * C₁ p₃)))) +
+        (p₀ + p₂) * (B₁ p₀ + p₀ * C₁ p₀ + (B₁ p₁ + p₁ * C₁ p₁ +
+          (B₁ p₂ + p₂ * C₁ p₂ + (B₁ p₃ + p₃ * C₁ p₃)))) -
+        p₀ * p₂ * (C₁ p₀ + (C₁ p₁ + (C₁ p₂ + C₁ p₃))) := by
+      dsimp only [a, k, l, m, n]; field_simp [hm0, hn0, hp02', hp23']; ring
+    rw [hcomb, hinfC, hinfB, hCsum]; ring
+  rwa [hA_eq, hB_eq] at hinf'
 
 /-! ### Section 1.4: The normal form -/
 

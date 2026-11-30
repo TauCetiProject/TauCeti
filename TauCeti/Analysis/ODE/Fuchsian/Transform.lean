@@ -13,6 +13,7 @@ import Mathlib.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.ODE.Fuchsian.Basic
 
 /-!
 # Transformations of second-order Fuchsian differential equations
@@ -44,14 +45,6 @@ open Complex Filter Finset Set Topology
 open scoped BigOperators
 
 namespace TauCeti
-
-private theorem hasDerivAt_sub_cpow {c₁ ρ z : ℂ} (hz : z - c₁ ∈ slitPlane) :
-    HasDerivAt (fun x : ℂ ↦ (x - c₁) ^ ρ) ((z - c₁) ^ ρ * (ρ / (z - c₁))) z := by
-  have hz0 : z - c₁ ≠ 0 := slitPlane_ne_zero hz
-  refine (((hasDerivAt_id z).sub_const c₁).cpow_const hz).congr_deriv ?_
-  dsimp only [id]
-  rw [cpow_sub _ _ hz0, cpow_one]
-  field_simp
 
 private theorem hasDerivAt_prod_sub_cpow (A : Finset ℂ) (μ : ℂ → ℂ) {z : ℂ}
     (hz : ∀ c ∈ A, z - c ∈ slitPlane) :
