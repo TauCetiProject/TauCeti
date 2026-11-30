@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Haar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
 /-!
@@ -206,8 +207,8 @@ theorem infiniteAdeleHaar_eq_map_pi :
       (2 : ℝ≥0) • (volume : Measure ℂ)) =
       (2 : ℝ≥0∞) ^ InfinitePlace.nrComplexPlaces K •
         Measure.pi fun _ : {w : InfinitePlace K // w.IsComplex} ↦ (volume : Measure ℂ) := by
-    refine Measure.pi_eq (μ := fun _ ↦ (2 : ℝ≥0) • (volume : Measure ℂ)) fun s _ ↦ ?_
-    simp [Finset.prod_mul_distrib, Finset.prod_const, InfinitePlace.nrComplexPlaces]
+    rw [Measure.pi_smul (fun _ ↦ (2 : ℝ≥0)) (fun _ ↦ (volume : Measure ℂ)), Finset.prod_const,
+      Finset.card_univ, ENNReal.smul_def, ENNReal.coe_pow, ENNReal.coe_ofNat]
   rw [hpi, Measure.prod_smul_right, Measure.map_smul, infiniteAdeleHaar_def,
     Measure.volume_eq_prod, volume_pi, volume_pi]
   exact (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm.continuous.aemeasurable
