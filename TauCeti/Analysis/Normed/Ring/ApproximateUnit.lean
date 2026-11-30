@@ -10,8 +10,6 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -36,9 +34,6 @@ We prove:
 * transfer under continuous multiplicative maps with dense range, provided the image of the
   approximate unit is eventually norm bounded. This allows a bounded approximate unit of a
   dense subalgebra to serve in its completion;
-* uniform convergence on totally bounded sets along an eventually norm-bounded approximate unit
-  (`Filter.IsApproximateUnit.tendstoUniformlyOn_mul_right` and
-  `Filter.IsApproximateUnit.tendstoUniformlyOn_mul_left`);
 * squaring an eventually bounded two-sided approximate identity gives another two-sided
   approximate identity (`Filter.IsApproximateUnit.map_mul_self`);
 * `IsClosed.mem_of_tendsto_mul`: if an eventually norm-bounded filter of elements `e` is a
@@ -74,8 +69,8 @@ theorem eventually_forall_mem_mul_sub_lt {α : Type*} {l : Filter α} {φ : α �
     (hml : ∀ x ∈ G, Tendsto (fun a => x * φ a) l (𝓝 x)) :
     ∀ᶠ a in l, ∀ x ∈ G, ‖φ a * x - x‖ < ε ∧ ‖x * φ a - x‖ < ε :=
   G.eventually_all.mpr fun x hx =>
-    (tendsto_nhds_iff_norm_sub_lt.mp (hmr x hx) ε hε).and
-      (tendsto_nhds_iff_norm_sub_lt.mp (hml x hx) ε hε)
+    ((Metric.tendsto_nhds.mp (hmr x hx) ε hε).mono fun _ h => by rwa [← dist_eq_norm]).and
+      ((Metric.tendsto_nhds.mp (hml x hx) ε hε).mono fun _ h => by rwa [← dist_eq_norm])
 
 /-- A normed ring has a left approximate identity bounded by `C` iff every finite set of
 elements is approximately fixed under left multiplication, to any accuracy, by a single element
@@ -368,26 +363,6 @@ theorem map_mul_self {A : Type*} [NonUnitalSeminormedRing A] {l : Filter A}
     exact (norm_add_le _ _).trans <| add_le_add
       ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right he (norm_nonneg _))) le_rfl
   neBot := have := hl.neBot; inferInstance
-
-/-- Along an eventually norm-bounded approximate unit of a seminormed ring, `e * a → a`
-uniformly for `a` in a totally bounded set. -/
-theorem tendstoUniformlyOn_mul_right {A : Type*} [NonUnitalSeminormedRing A] {l : Filter A}
-    (hl : l.IsApproximateUnit) {C : ℝ} (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
-    {K : Set A} (hK : TotallyBounded K) : TendstoUniformlyOn (fun e a => e * a) id l K :=
-  TauCeti.tendstoUniformlyOn_of_lipschitzWith
-    (TauCeti.eventually_lipschitzWith_mul_left (K := C.toNNReal)
-      (hC.mono fun _ he => by exact_mod_cast he.trans (Real.le_coe_toNNReal C)))
-    hK fun a _ => hl.tendsto_mul_right a
-
-/-- Along an eventually norm-bounded approximate unit of a seminormed ring, `a * e → a`
-uniformly for `a` in a totally bounded set. -/
-theorem tendstoUniformlyOn_mul_left {A : Type*} [NonUnitalSeminormedRing A] {l : Filter A}
-    (hl : l.IsApproximateUnit) {C : ℝ} (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
-    {K : Set A} (hK : TotallyBounded K) : TendstoUniformlyOn (fun e a => a * e) id l K :=
-  TauCeti.tendstoUniformlyOn_of_lipschitzWith
-    (TauCeti.eventually_lipschitzWith_mul_right (K := C.toNNReal)
-      (hC.mono fun _ he => by exact_mod_cast he.trans (Real.le_coe_toNNReal C)))
-    hK fun a _ => hl.tendsto_mul_left a
 
 end Filter.IsApproximateUnit
 

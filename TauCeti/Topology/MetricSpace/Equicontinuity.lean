@@ -154,6 +154,45 @@ theorem exists_forall_lt_of_le_mul_add_mul {κ X P : Type*} [PseudoMetricSpace X
 
 end UniformEquicontinuous
 
+namespace TauCeti
+
+open scoped NNReal
+
+/-- If `F : ι → X → Y` is eventually uniformly `K`-Lipschitz along `l`, `g : X → Y` is continuous
+at `x`, and `F i d → g d` along `l` for every `d` in a dense set `D`, then `F i x → g x`. -/
+theorem tendsto_of_dense_of_eventually_lipschitz {ι X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {l : Filter ι} {F : ι → X → Y} {g : X → Y} {D : Set X}
+    (hD : Dense D) {K : ℝ≥0} (hF : ∀ᶠ i in l, LipschitzWith K (F i)) {x : X}
+    (hg : ContinuousAt g x) (hlim : ∀ d ∈ D, Tendsto (fun i => F i d) l (𝓝 (g d))) :
+    Tendsto (fun i => F i x) l (𝓝 (g x)) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨δ₁, hδ₁, hδ₁g⟩ := Metric.continuousAt_iff.mp hg (ε / 3) (by positivity)
+  let δ : ℝ := min δ₁ (ε / (3 * ((K : ℝ) + 1)))
+  have hδ : 0 < δ := lt_min hδ₁ (by positivity)
+  obtain ⟨d, hdD, hxd⟩ := hD.exists_dist_lt x hδ
+  have hdx₁ : dist d x < δ₁ := by
+    rw [dist_comm]
+    exact hxd.trans_le (min_le_left _ _)
+  have hgd : dist (g d) (g x) < ε / 3 := hδ₁g hdx₁
+  have hxd₂ : dist x d < ε / (3 * ((K : ℝ) + 1)) := hxd.trans_le (min_le_right _ _)
+  have hprod : (K : ℝ) * dist x d < ε / 3 := by
+    calc (K : ℝ) * dist x d
+        ≤ ((K : ℝ) + 1) * dist x d := mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
+      _ < ((K : ℝ) + 1) * (ε / (3 * ((K : ℝ) + 1))) :=
+          mul_lt_mul_of_pos_left hxd₂ (by positivity)
+      _ = ε / 3 := by field_simp
+  filter_upwards [hF, Metric.tendsto_nhds.mp (hlim d hdD) (ε / 3) (by positivity)] with i hi hid
+  have hdist : dist (F i x) (g x) ≤ (K : ℝ) * dist x d + dist (F i d) (g d) + dist (g d) (g x) := by
+    calc dist (F i x) (g x)
+        ≤ dist (F i x) (F i d) + dist (F i d) (g d) + dist (g d) (g x) := dist_triangle4 _ _ _ _
+      _ ≤ K * dist x d + dist (F i d) (g d) + dist (g d) (g x) := by
+          gcongr
+          exact hi.dist_le_mul x d
+  linarith
+
+end TauCeti
+
 /-- The iterates of a `1`-Lipschitz map are uniformly equicontinuous. -/
 theorem LipschitzWith.uniformEquicontinuous_iterate {X : Type*} [PseudoEMetricSpace X]
     {f : X → X} (hf : LipschitzWith 1 f) : UniformEquicontinuous fun n : ℕ ↦ f^[n] :=
@@ -193,14 +232,6 @@ theorem tendsto_of_mem_closure_of_lipschitzWith {l : Filter ι} {F : ι → X �
       fun j ↦ j.property).equicontinuous x).tendsto_of_mem_closure hf
       (fun y hy ↦ (hs y hy).comp tendsto_comap) hx
   rwa [← hmap, tendsto_map'_iff]
-
-/-- If `F : ι → X → Y` is eventually uniformly `K`-Lipschitz along `l`, `g : X → Y` is continuous
-at `x`, and `F i d → g d` along `l` for every `d` in a dense set `D`, then `F i x → g x`. -/
-theorem tendsto_of_dense_of_eventually_lipschitz {l : Filter ι} {F : ι → X → Y} {g : X → Y}
-    {D : Set X} (hD : Dense D) {K : ℝ≥0} (hF : ∀ᶠ i in l, LipschitzWith K (F i)) {x : X}
-    (hg : ContinuousAt g x) (hlim : ∀ d ∈ D, Tendsto (fun i => F i d) l (𝓝 (g d))) :
-    Tendsto (fun i => F i x) l (𝓝 (g x)) :=
-  tendsto_of_mem_closure_of_lipschitzWith hF (hg.tendsto.mono_left nhdsWithin_le_nhds) hlim (hD x)
 
 /-- If a family `F : ι → X → Y` is eventually `K`-Lipschitz along `l : Filter ι` and converges
 pointwise to `f` on a totally bounded set `s`, then `F` converges uniformly to `f` on `s` along

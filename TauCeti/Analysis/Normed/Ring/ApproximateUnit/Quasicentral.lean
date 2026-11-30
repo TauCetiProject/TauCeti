@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Instances
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 public import TauCeti.Topology.ApproximateUnit
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.MetricSpace.Equicontinuity
@@ -45,7 +44,8 @@ and ambient commutators `e * a - a * e → 0` for every `a : A`.
   `Filter.IsApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: subtype pullback and
   pushforward characterizations for an arbitrary two-sided ideal `I` of a seminormed ring.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map_of_continuous`: pushforward along
-  dense-range continuous homomorphisms.
+  continuous, dense-range, nonnegativity-preserving homomorphisms that send contractions to
+  contractions.
 * `TwoSidedIdeal.quasicentralSet` and
   `TwoSidedIdeal.exists_isQuasicentralApproximateUnit_iff_forall_finset`: finite-set quasicentral
   approximation neighborhoods, projection accessors, and the finite-set criterion.
@@ -468,8 +468,8 @@ theorem exists_isQuasicentralApproximateUnit_iff_forall_finset (I : TwoSidedIdea
         fun _ he x hx => he (x : A) (Finset.mem_image_of_mem Subtype.val hx)
     have hF : ∀ᶠ e in l, ∀ a ∈ F, ‖e * a - a * e‖ < ε :=
       F.eventually_all.mpr fun a _ =>
-        (TauCeti.tendsto_nhds_iff_norm_sub_lt.mp (hl.tendsto_commutator a) ε hε).mono fun _ ha =>
-          by simpa only [sub_zero] using ha
+        (Metric.tendsto_nhds.mp (hl.tendsto_commutator a) ε hε).mono fun _ ha => by
+          simpa only [dist_zero_right] using ha
     exact (hl.eventually_mem.and (hl.eventually_nonneg.and
       (hl.eventually_norm.and (hG.and hF)))).exists
   · intro h
@@ -496,15 +496,17 @@ theorem exists_isQuasicentralApproximateUnit_iff_forall_finset (I : TwoSidedIdea
         (hmem_set ∅ ∅ zero_lt_one).mono fun _ he => nonneg_of_mem_quasicentralSet he
       eventually_norm :=
         (hmem_set ∅ ∅ zero_lt_one).mono fun _ he => norm_le_one_of_mem_quasicentralSet he
-      tendsto_mul_right := fun {x} hx => TauCeti.tendsto_nhds_iff_norm_sub_lt.mpr fun _ hε =>
-        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he =>
-          norm_mul_sub_lt_right_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
-      tendsto_mul_left := fun {x} hx => TauCeti.tendsto_nhds_iff_norm_sub_lt.mpr fun _ hε =>
-        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he =>
-          norm_mul_sub_lt_left_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
-      tendsto_commutator := fun a => TauCeti.tendsto_nhds_iff_norm_sub_lt.mpr fun _ hε =>
+      tendsto_mul_right := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
+        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he => by
+          rw [dist_eq_norm]
+          exact norm_mul_sub_lt_right_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
+      tendsto_mul_left := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
+        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he => by
+          rw [dist_eq_norm]
+          exact norm_mul_sub_lt_left_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
+      tendsto_commutator := fun a => Metric.tendsto_nhds.mpr fun _ hε =>
         (hmem_set ∅ {a} hε).mono fun _ he => by
-          simpa only [sub_zero] using
+          simpa only [dist_zero_right] using
             norm_commutator_lt_of_mem_quasicentralSet he (Finset.mem_singleton_self a) }⟩
 
 end QuasicentralSet
