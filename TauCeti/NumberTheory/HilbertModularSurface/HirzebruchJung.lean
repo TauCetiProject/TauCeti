@@ -30,13 +30,14 @@ n / r = b₁ - 1 / (b₂ - 1 / (⋯ - 1 / bₗ)).
 ```
 
 Equivalently, `n / r` corresponds to the product of `SL₂(ℤ)` step matrices
-`∏ i, !![bᵢ, -1; 1, 0]`, which transforms `(n, r)` down to `(1, 0)` in the coprime case.
-Reversing the list of digits corresponds to transposing-and-conjugating this matrix product,
-which replaces `r mod n` by its multiplicative inverse `r' mod n`. Compared with Mathlib's
-regular continued fraction `GenContFract.of ((n : ℚ) / r) = [a₀; a₁, a₂, …]`, each
-odd-indexed partial quotient `a₂ₖ₊₁` contributes `a₂ₖ₊₁ - 1` copies of `2`, while
-even-indexed partial quotients shift by `+1` or `+2` according to Hirzebruch's conversion
-identity.
+`∏ i, !![bᵢ, -1; 1, 0]`, whose first column is `(n, r)` in the coprime case (it sends
+`(1, 0)` to `(n, r)`). Reversing the list of digits corresponds to transposing-and-conjugating
+this matrix product, which replaces `r mod n` by its multiplicative inverse `r' mod n`. Compared
+with Mathlib's regular continued fraction `GenContFract.of ((n : ℚ) / r) = [a₀; a₁, a₂, …]`,
+each odd-indexed partial quotient `a₂ₖ₊₁` contributes `a₂ₖ₊₁ - 1` copies of `2`, while
+even-indexed partial quotients follow Hirzebruch's conversion rule: `a₀ ↦ a₀ + 1` unless it is
+the only quotient (a lone `a₀` is kept unchanged), an interior even-indexed `a₂ₖ ↦ a₂ₖ + 2`, and
+a final even-indexed `a₂ₖ` (`k ≥ 1`) `↦ a₂ₖ + 1`.
 
 ## Main definitions
 
@@ -58,12 +59,14 @@ identity.
 * `TauCeti.HilbertModularSurface.hjExpansion_mul_left`,
   `TauCeti.HilbertModularSurface.hjExpansion_div_gcd`: invariance under common positive scaling.
 * `TauCeti.HilbertModularSurface.hjExpansion_hjMatrix`,
-  `TauCeti.HilbertModularSurface.hjMatrix_hjExpansion_col0_eq_div_gcd`: correspondence between
-  `hjExpansion` and the first column of `hjMatrix`.
+  `TauCeti.HilbertModularSurface.hjMatrix_hjExpansion_col0_eq_div_gcd`,
+  `TauCeti.HilbertModularSurface.hjMatrix_reverse`: correspondence between `hjExpansion` and the
+  first column of `hjMatrix`, and reversal identity for `hjMatrix`.
 * `TauCeti.HilbertModularSurface.hjExpansion_reverse`: for `r, r' < n` with `r * r' ≡ 1 [MOD n]`,
   `hjExpansion n r' = (hjExpansion n r).reverse`.
-* `TauCeti.HilbertModularSurface.hjExpansion_eq_regToHJ_of_genContFract`: comparison between
-  `hjExpansion n r` and Mathlib's `GenContFract.of ((n : ℚ) / r)`.
+* `TauCeti.HilbertModularSurface.hjExpansion_eq_regToHJ_regCF`,
+  `TauCeti.HilbertModularSurface.hjExpansion_eq_regToHJ_of_genContFract`: comparison between
+  `hjExpansion n r` and `regCF n r` / Mathlib's `GenContFract.of ((n : ℚ) / r)`.
 
 ## References
 
@@ -80,6 +83,32 @@ open scoped Matrix
 
 /-! ### Definition and basic properties -/
 
+private lemma hjCeil_eq_iff {n r b : ℕ} (hr : 0 < r) (hn : 0 < n) :
+    (n + r - 1) / r = b ↔ (b - 1) * r < n ∧ n ≤ b * r := by
+  constructor
+  · rintro rfl
+    have hle : ((n + r - 1) / r) * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
+    have hlt : n + r - 1 < ((n + r - 1) / r) * r + r := Nat.lt_div_mul_add hr
+    have hb1 : 1 ≤ (n + r - 1) / r := (Nat.le_div_iff_mul_le hr).mpr (by omega)
+    have hmul : ((n + r - 1) / r - 1) * r + r = ((n + r - 1) / r) * r := by
+      calc ((n + r - 1) / r - 1) * r + r = ((n + r - 1) / r - 1 + 1) * r := by ring
+        _ = ((n + r - 1) / r) * r := by rw [Nat.sub_add_cancel hb1]
+    exact ⟨by omega, by omega⟩
+  · rintro ⟨hlow, hhigh⟩
+    have hb1 : 1 ≤ b := Nat.pos_of_ne_zero fun hb0 => by subst hb0; omega
+    have hmul1 : (b - 1) * r + r = b * r := by
+      calc (b - 1) * r + r = (b - 1 + 1) * r := by ring
+        _ = b * r := by rw [Nat.sub_add_cancel hb1]
+    have hmul2 : (b + 1) * r = b * r + r := by ring
+    exact Nat.div_eq_of_lt_le (by omega) (by omega)
+
+private lemma hjStep_bounds {n r : ℕ} (hr : 0 < r) (h : r < n) :
+    n ≤ ((n + r - 1) / r) * r ∧ ((n + r - 1) / r) * r - n < r ∧ 2 ≤ (n + r - 1) / r := by
+  have hle : ((n + r - 1) / r) * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
+  have hlt : n + r - 1 < ((n + r - 1) / r) * r + r := Nat.lt_div_mul_add hr
+  have h2 : 2 ≤ (n + r - 1) / r := (Nat.le_div_iff_mul_le hr).mpr (by omega)
+  exact ⟨by omega, by omega, h2⟩
+
 /-- The Hirzebruch–Jung (minus) continued fraction `[[b₁, …, bₗ]]` of `n / r`, where
 `b₁ = ⌈n / r⌉ = (n + r - 1) / r ≥ 2` and the next remainder is `r' = b₁ * r - n < r`.
 Totalized to `[]` when `r = 0` or `n ≤ r`. -/
@@ -92,9 +121,8 @@ termination_by r
 decreasing_by
   have hnot : ¬(r = 0 ∨ n ≤ r) := by assumption
   have hr0 : 0 < r := Nat.pos_of_ne_zero fun h => hnot (Or.inl h)
-  have _ : r < n := Nat.lt_of_not_ge fun h => hnot (Or.inr h)
-  have hle : ((n + r - 1) / r) * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
-  omega
+  have hlt : r < n := Nat.lt_of_not_ge fun h => hnot (Or.inr h)
+  exact (hjStep_bounds hr0 hlt).2.1
 
 /-- At `r = 0`, `hjExpansion` is empty. -/
 @[simp]
@@ -142,11 +170,11 @@ theorem two_le_mem_hjExpansion {n r b : ℕ} (hb : b ∈ hjExpansion n r) : 2 �
       · simp [h] at hb
     · have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
       have hnr : r < n := Nat.lt_of_not_ge fun hle => h (Or.inr hle)
+      obtain ⟨-, hlt, hb2⟩ := hjStep_bounds hr0 hnr
       rw [hjExpansion_of_lt hr0 hnr, List.mem_cons] at hb
       rcases hb with rfl | hb
-      · exact (Nat.le_div_iff_mul_le hr0).mpr (by omega)
-      · have hle : ((n + r - 1) / r) * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
-        exact ih (((n + r - 1) / r) * r - n) (by omega) hb
+      · exact hb2
+      · exact ih (((n + r - 1) / r) * r - n) hlt hb
 
 /-- The length of the Hirzebruch–Jung continued fraction of `n / r`. -/
 def hjLength (n r : ℕ) : ℕ :=
@@ -174,59 +202,51 @@ theorem hjLength_pos {n r : ℕ} (hr : 0 < r) (h : r < n) : 0 < hjLength n r :=
 
 /-! ### Finite examples -/
 
-/-- `hjExpansion 3 1 = [3]`. -/
-theorem hjExpansion_three_one : hjExpansion 3 1 = [3] := by
+-- `hjExpansion 3 1 = [3]`
+example : hjExpansion 3 1 = [3] := by
   rw [hjExpansion_of_lt (by omega) (by omega)]
   norm_num
 
-/-- `hjExpansion 3 2 = [2, 2]`. -/
-theorem hjExpansion_three_two : hjExpansion 3 2 = [2, 2] := by
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num
-
-/-- `hjExpansion 5 2 = [3, 2]`. -/
-theorem hjExpansion_five_two : hjExpansion 5 2 = [3, 2] := by
+-- `hjExpansion 3 2 = [2, 2]`
+example : hjExpansion 3 2 = [2, 2] := by
   rw [hjExpansion_of_lt (by omega) (by omega)]
   norm_num
   rw [hjExpansion_of_lt (by omega) (by omega)]
   norm_num
 
-/-- `hjExpansion 5 3 = [2, 3]`. -/
-theorem hjExpansion_five_three : hjExpansion 5 3 = [2, 3] := by
+-- `hjExpansion 5 2 = [3, 2]`
+example : hjExpansion 5 2 = [3, 2] := by
   rw [hjExpansion_of_lt (by omega) (by omega)]
   norm_num
-  exact hjExpansion_three_one
+  rw [hjExpansion_of_lt (by omega) (by omega)]
+  norm_num
 
-/-- `hjExpansion 6 5 = [2, 2, 2, 2, 2]`. -/
-theorem hjExpansion_six_five : hjExpansion 6 5 = [2, 2, 2, 2, 2] := by
-  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
-  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
-  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
-  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
-  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+-- `hjExpansion 5 3 = [2, 3]`
+example : hjExpansion 5 3 = [2, 3] := by
+  rw [hjExpansion_of_lt (by omega) (by omega)]
+  norm_num
+  rw [hjExpansion_of_lt (by omega) (by omega)]
+  norm_num
 
-/-- `hjExpansion 12 5 = [3, 2, 3]`. -/
-theorem hjExpansion_twelve_five : hjExpansion 12 5 = [3, 2, 3] := by
+-- `hjExpansion 6 5 = [2, 2, 2, 2, 2]`
+example : hjExpansion 6 5 = [2, 2, 2, 2, 2] := by
   rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
-  exact hjExpansion_five_three
-
-/-- `hjExpansion 12 7 = [2, 4, 2]`. -/
-theorem hjExpansion_twelve_seven : hjExpansion 12 7 = [2, 4, 2] := by
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
   rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
   rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
   rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
 
-/-- `hjExpansion 4 2 = hjExpansion 2 1` (both equal `[2]`). -/
-theorem hjExpansion_four_two : hjExpansion 4 2 = hjExpansion 2 1 := by
-  have h42 : hjExpansion 4 2 = [2] := by
-    rw [hjExpansion_of_lt (by omega) (by omega)]
-    simp
-  have h21 : hjExpansion 2 1 = [2] := by
-    rw [hjExpansion_of_lt (by omega) (by omega)]
-    simp
-  rw [h42, h21]
+-- `hjExpansion 12 5 = [3, 2, 3]`
+example : hjExpansion 12 5 = [3, 2, 3] := by
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+
+-- `hjExpansion 12 7 = [2, 4, 2]`
+example : hjExpansion 12 7 = [2, 4, 2] := by
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
+  rw [hjExpansion_of_lt (by omega) (by omega)]; norm_num
 
 /-! ### Rational evaluation -/
 
@@ -246,15 +266,16 @@ theorem hjEval_singleton (b : ℕ) : hjEval [b] = (b : ℚ) := by
   rw [hjEval]
 
 /-- Evaluation of a list of length at least two. -/
+@[simp]
 theorem hjEval_cons_cons (b c : ℕ) (cs : List ℕ) :
     hjEval (b :: c :: cs) = (b : ℚ) - (hjEval (c :: cs))⁻¹ := by
   rw [hjEval]
 
-/-- Evaluation of `b :: cs` when `cs` is nonempty. -/
-theorem hjEval_cons_of_ne_nil {b : ℕ} {cs : List ℕ} (hcs : cs ≠ []) :
+/-- Evaluation of `b :: cs` (using `0⁻¹ = 0` in `ℚ` when `cs = []`). -/
+theorem hjEval_cons (b : ℕ) (cs : List ℕ) :
     hjEval (b :: cs) = (b : ℚ) - (hjEval cs)⁻¹ := by
   cases cs with
-  | nil => exact (hcs rfl).elim
+  | nil => simp
   | cons c cs' => rw [hjEval]
 
 /-- Every nonempty list of integers at least `2` evaluates to a rational strictly greater
@@ -286,14 +307,7 @@ theorem hjEval_hjExpansion {n r : ℕ} (h : r < n) :
     · rw [hjExpansion_of_lt hr0 h]
       set b := (n + r - 1) / r
       set r' := b * r - n
-      have hle : b * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
-      have hlt : n + r - 1 < b * r + r := by
-        have := Nat.div_add_mod (n + r - 1) r
-        have := Nat.mod_lt (n + r - 1) hr0
-        have : b * r = r * ((n + r - 1) / r) := mul_comm b r
-        omega
-      have hnb : n ≤ b * r := by omega
-      have hr'lt : r' < r := by omega
+      obtain ⟨hnb, hr'lt, -⟩ : n ≤ b * r ∧ b * r - n < r ∧ 2 ≤ b := hjStep_bounds hr0 h
       have hbQ : (b : ℚ) * r - r' = n := by
         have hsum : r' + n = b * r := by omega
         have hsumQ : (r' : ℚ) + n = b * r := by exact_mod_cast hsum
@@ -305,7 +319,7 @@ theorem hjEval_hjExpansion {n r : ℕ} (h : r < n) :
         have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
         field_simp
         exact hbnQ
-      · rw [hjEval_cons_of_ne_nil (hjExpansion_ne_nil hr'pos hr'lt), ih r' hr'lt hr'lt]
+      · rw [hjEval_cons, ih r' hr'lt hr'lt]
         have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
         have _ : (r' : ℚ) ≠ 0 := by exact_mod_cast hr'pos.ne'
         field_simp
@@ -327,32 +341,20 @@ theorem hjExpansion_mul_left (k n r : ℕ) (hk : k ≠ 0) :
       have hnr : r < n := Nat.lt_of_not_ge fun hle => h (Or.inr hle)
       have hknr : k * r < k * n := Nat.mul_lt_mul_of_pos_left hnr hk0
       set b := (n + r - 1) / r
-      have h1 : b * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
-      have h2 : n + r - 1 < b * r + r := by
-        have := Nat.div_add_mod (n + r - 1) r
-        have := Nat.mod_lt (n + r - 1) hr0
-        have : b * r = r * ((n + r - 1) / r) := mul_comm b r
-        omega
+      obtain ⟨hnb, hr'lt, -⟩ : n ≤ b * r ∧ b * r - n < r ∧ 2 ≤ b := hjStep_bounds hr0 hnr
+      have hlow0 : (b - 1) * r < n := ((hjCeil_eq_iff hr0 (by omega)).mp rfl).1
       have hkr : 0 < k * r := Nat.mul_pos hk0 hr0
       have hceil : (k * n + k * r - 1) / (k * r) = b := by
-        have hlow : b * (k * r) ≤ k * n + k * r - 1 := by
-          have hbr : b * r + 1 ≤ n + r := by omega
-          have : b * (k * r) + k ≤ k * n + k * r := by nlinarith
-          omega
-        have hhigh : k * n + k * r - 1 < (b + 1) * (k * r) := by
-          have hnr' : n + r ≤ (b + 1) * r := by
-            have : (b + 1) * r = b * r + r := by ring
-            omega
-          have hle1 : 1 ≤ k * n + k * r := by nlinarith
-          zify [hle1]; nlinarith
-        exact Nat.le_antisymm
-          (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hkr).mpr hhigh))
-          ((Nat.le_div_iff_mul_le hkr).mpr hlow)
+        refine (hjCeil_eq_iff hkr (Nat.mul_pos hk0 (by omega))).mpr ⟨?_, ?_⟩
+        · have : (b - 1) * (k * r) = k * ((b - 1) * r) := by ring
+          nlinarith
+        · have : b * (k * r) = k * (b * r) := by ring
+          nlinarith
       rw [hjExpansion_of_lt hkr hknr, hjExpansion_of_lt hr0 hnr, hceil]
       have hrem : b * (k * r) - k * n = k * (b * r - n) := by
         have : b * (k * r) = k * (b * r) := by ring
         rw [this, ← Nat.mul_sub_left_distrib]
-      rw [hrem, ih (b * r - n) (by omega) r]
+      rw [hrem, ih (b * r - n) hr'lt r]
 
 /-- Dividing both arguments by `Nat.gcd n r` preserves `hjExpansion`. -/
 theorem hjExpansion_div_gcd (n r : ℕ) :
@@ -426,7 +428,7 @@ private lemma hjStepMatrix_mul_apply {b : ℤ} (M : Matrix (Fin 2) (Fin 2) ℤ) 
     (hjStepMatrix b * M) 1 1 = M 0 1 := by
   simp [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg]
 
-/-- Sign, ordering, and congruence inequalities for `hjMatrix L` when `L ≠ []` and all entries are
+/-- Sign and ordering inequalities for the entries of `hjMatrix L` when `L ≠ []` and all digits are
 at least `2`. -/
 theorem hjMatrix_entries {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤ b) :
     let M := hjMatrix L
@@ -490,15 +492,15 @@ theorem hjExpansion_hjMatrix {L : List ℕ} (hb : ∀ b ∈ L, 2 ≤ b) :
         have : p ≤ b * p := Nat.le_mul_of_pos_left p (by omega); omega
       have hP_nat : ((hjMatrix (b :: c :: L')) 0 0).natAbs = b * p - q := by
         zify [hqbp]; rw [hjMatrix_cons, e00, abs_of_nonneg hP_pos.le, hpZ, hqZ]
-      have hdiv : (b * p - q + p - 1) / p = b := by
-        have hlow : b * p ≤ b * p - q + p - 1 := by omega
-        have hle1 : 1 ≤ b * p - q + p := by omega
-        have hhigh : b * p - q + p - 1 < (b + 1) * p := by zify [hle1, hqbp]; nlinarith
-        exact Nat.le_antisymm
-          (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul (hqp.1.trans hqp.2)).mpr hhigh))
-          ((Nat.le_div_iff_mul_le (hqp.1.trans hqp.2)).mpr hlow)
       have hlt_pq : p < b * p - q := by
         have : 2 * p ≤ b * p := Nat.mul_le_mul_right p hb2; omega
+      have hdiv : (b * p - q + p - 1) / p = b := by
+        have hqp2 : q < p := hqp.2
+        refine (hjCeil_eq_iff (hqp.1.trans hqp2) (by omega)).mpr ⟨?_, Nat.sub_le _ _⟩
+        have : (b - 1) * p + p = b * p := by
+          calc (b - 1) * p + p = (b - 1 + 1) * p := by ring
+            _ = b * p := by rw [Nat.sub_add_cancel (by omega)]
+        omega
       rw [hP_nat, hQ_nat, hjExpansion_of_lt (hqp.1.trans hqp.2) hlt_pq, hdiv,
         Nat.sub_sub_self hqbp, ih_rec]
 
@@ -514,12 +516,7 @@ theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
     · rw [hjExpansion_of_lt hr h]
       set b := (n + r - 1) / r
       set r' := b * r - n
-      have hle : b * r ≤ n + r - 1 := Nat.div_mul_le_self (n + r - 1) r
-      have hlt : n + r - 1 < b * r + r := by
-        have := Nat.div_add_mod (n + r - 1) r; have := Nat.mod_lt (n + r - 1) hr
-        have : b * r = r * ((n + r - 1) / r) := mul_comm b r; omega
-      have hnb : n ≤ b * r := by omega
-      have hr'lt : r' < r := by omega
+      obtain ⟨hnb, hr'lt, -⟩ : n ≤ b * r ∧ b * r - n < r ∧ 2 ≤ b := hjStep_bounds hr h
       rcases Nat.eq_zero_or_pos r' with hr'0 | _
       · have hbn : b * r = n := by omega
         have hd : n.gcd r = r := by rw [← hbn]; exact Nat.gcd_mul_left_left b r
@@ -560,23 +557,18 @@ theorem hjMatrix_hjExpansion_col0 {n r : ℕ} (h : r < n) (hcop : Nat.Coprime n 
   rw [hcop.gcd_eq_one, Nat.div_one, Nat.div_one] at hcol
   exact hcol
 
-private theorem hjMatrix_reverse (L : List ℕ) :
+/-- Reversing a digit list corresponds to transposing `hjMatrix L` and conjugating by
+`!![1, 0; 0, -1]`. -/
+theorem hjMatrix_reverse (L : List ℕ) :
     hjMatrix L.reverse =
       !![(1 : ℤ), 0; 0, -1] * (hjMatrix L)ᵀ * !![(1 : ℤ), 0; 0, -1] := by
   set S : Matrix (Fin 2) (Fin 2) ℤ := !![(1 : ℤ), 0; 0, -1]
   have hSS : S * S = 1 := by
     ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp only [S, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply, Matrix.of_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] <;> decide
+    fin_cases i <;> fin_cases j <;> simp [S, Matrix.mul_apply]
   have hSstep (b : ℤ) : S * (hjStepMatrix b)ᵀ * S = hjStepMatrix b := by
-    refine Matrix.ext ?_
-    rw [Fin.forall_fin_two]
-    refine ⟨?_, ?_⟩ <;> rw [Fin.forall_fin_two] <;> refine ⟨?_, ?_⟩ <;>
-      simp only [S, Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply,
-        hjStepMatrix_zero_zero, hjStepMatrix_zero_one, hjStepMatrix_one_zero,
-        hjStepMatrix_one_one, Matrix.of_apply, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one] <;> ring
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [S, hjStepMatrix, Matrix.mul_apply] <;> rfl
   induction L with
   | nil => simp [hSS]
   | cons b L ih =>
@@ -592,19 +584,17 @@ private theorem hjMatrix_reverse (L : List ℕ) :
       _ = S * ((hjMatrix L)ᵀ * (hjStepMatrix (b : ℤ))ᵀ) * S := by
           rw [hSS, Matrix.mul_one]
 
-private lemma hjMatrix_reverse_zero_zero (L : List ℕ) :
+/-- The `(0, 0)` entry of `hjMatrix L.reverse` equals that of `hjMatrix L`. -/
+theorem hjMatrix_reverse_zero_zero (L : List ℕ) :
     hjMatrix L.reverse 0 0 = hjMatrix L 0 0 := by
-  rw [hjMatrix_reverse]
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply, Matrix.of_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  ring
+  rw [hjMatrix_reverse, Matrix.eta_fin_two (hjMatrix L)ᵀ, Matrix.mul_fin_two, Matrix.mul_fin_two]
+  simp
 
-private lemma hjMatrix_reverse_one_zero (L : List ℕ) :
+/-- The `(1, 0)` entry of `hjMatrix L.reverse` equals `-hjMatrix L 0 1`. -/
+theorem hjMatrix_reverse_one_zero (L : List ℕ) :
     hjMatrix L.reverse 1 0 = -hjMatrix L 0 1 := by
-  rw [hjMatrix_reverse]
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply, Matrix.of_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  ring
+  rw [hjMatrix_reverse, Matrix.eta_fin_two (hjMatrix L)ᵀ, Matrix.mul_fin_two, Matrix.mul_fin_two]
+  simp
 
 /-- Reversal symmetry of the Hirzebruch–Jung expansion: if `r, r' < n` and `r * r' ≡ 1 [MOD n]`,
 then `hjExpansion n r' = (hjExpansion n r).reverse`. -/
@@ -701,13 +691,12 @@ theorem regToHJ_cons_cons_cons (a b c : ℕ) (rest : List ℕ) :
       (a + 1) :: List.replicate (b - 1) 2 ++ regToHJ ((c + 1) :: rest) := by
   rw [regToHJ]
 
-private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : m' < m) :
+private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : 0 < m) :
     hjExpansion ((k + 1) * m + m') (k * m + m') =
       List.replicate k 2 ++ hjExpansion (m + m') m' := by
   induction k with
   | zero => simp
   | succ j ih =>
-    have hm0 : 0 < m := by omega
     have hv0 : 0 < (j + 1) * m + m' := by
       have : 1 * m ≤ (j + 1) * m := Nat.mul_le_mul_right m (by omega)
       omega
@@ -715,22 +704,13 @@ private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : m' < m) :
       have : (j + 2) * m = (j + 1) * m + m := by ring
       omega
     have hdiv : ((j + 2) * m + m' + ((j + 1) * m + m') - 1) / ((j + 1) * m + m') = 2 := by
-      have hlow : 2 * ((j + 1) * m + m') ≤ (j + 2) * m + m' + ((j + 1) * m + m') - 1 := by
-        have : (j + 2) * m + (j + 1) * m = 2 * ((j + 1) * m) + m := by ring
+      refine (hjCeil_eq_iff hv0 (by omega)).mpr ⟨?_, ?_⟩
+      · have : (2 - 1) * ((j + 1) * m + m') = (j + 1) * m + m' := by ring
         omega
-      have hle1 : 1 ≤ (j + 2) * m + m' + ((j + 1) * m + m') := by omega
-      have hhigh : (j + 2) * m + m' + ((j + 1) * m + m') - 1 < 3 * ((j + 1) * m + m') := by
-        zify [hle1]
-        have : (0 : ℤ) ≤ j * m := by positivity
-        linarith
-      exact Nat.le_antisymm
-        (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hv0).mpr hhigh))
-        ((Nat.le_div_iff_mul_le hv0).mpr hlow)
+      · have : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
+        omega
     have hrem_le : (j + 2) * m + m' ≤ 2 * ((j + 1) * m + m') := by
-      have : (j + 2) * m ≤ 2 * ((j + 1) * m) := by
-        zify
-        have : (0 : ℤ) ≤ j * m := by positivity
-        linarith
+      have : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
       omega
     have hrem : 2 * ((j + 1) * m + m') - ((j + 2) * m + m') = j * m + m' := by
       zify [hrem_le]
@@ -751,14 +731,11 @@ private lemma hjExpansion_mod_step {n r : ℕ} (hr0 : 0 < r) (h : r < n) (hm0 : 
   set a₁ := r / m
   set m' := r % m
   have hr_div : r = a₁ * m + m' := by rw [mul_comm]; exact (Nat.div_add_mod r m).symm
-  have hm'_lt : m' < m := Nat.mod_lt r hm0
   have hceil : (n + r - 1) / r = a₀ + 1 := by
-    have hle1 : 1 ≤ a₀ * r + m + r := by omega
-    have hlow : (a₀ + 1) * r ≤ n + r - 1 := by rw [hdiv]; zify [hle1]; linarith
-    have hhigh : n + r - 1 < (a₀ + 2) * r := by rw [hdiv]; zify [hle1]; linarith
-    exact Nat.le_antisymm
-      (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hr0).mpr hhigh))
-      ((Nat.le_div_iff_mul_le hr0).mpr hlow)
+    refine (hjCeil_eq_iff hr0 (by omega)).mpr ⟨?_, ?_⟩
+    · simp only [Nat.add_sub_cancel]; omega
+    · have : (a₀ + 1) * r = a₀ * r + r := by ring
+      omega
   have hrem : (a₀ + 1) * r - n = r - m := by
     have hn_le : n ≤ (a₀ + 1) * r := by nlinarith
     have hm_le : m ≤ r := by omega
@@ -768,11 +745,8 @@ private lemma hjExpansion_mod_step {n r : ℕ} (hr0 : 0 < r) (h : r < n) (hm0 : 
   have hrm_eq : r - m = (a₁ - 1) * m + m' := by
     have hm_le : m ≤ r := by omega
     zify [hm_le, ha₁]; nlinarith
-  rw [hjExpansion_of_lt hr0 h, hceil, hrem]
-  conv_lhs => arg 2; arg 1; rw [hr_eq]
-  conv_lhs => arg 2; arg 2; rw [hrm_eq]
-  rw [hjExpansion_replicate_two (a₁ - 1) m m' hm'_lt]
-  rfl
+  rw [hjExpansion_of_lt hr0 h, hceil, hrem, hrm_eq, hr_eq,
+    hjExpansion_replicate_two (a₁ - 1) m m' hm0, List.cons_append]
 
 /-- For `r < n`, `hjExpansion n r` equals `regToHJ (regCF n r)`. -/
 theorem hjExpansion_eq_regToHJ_regCF {n r : ℕ} (h : r < n) :
@@ -789,15 +763,15 @@ theorem hjExpansion_eq_regToHJ_regCF {n r : ℕ} (h : r < n) :
       · have hnr : n = a₀ * r := by
           rw [mul_comm]
           exact (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm0)).symm
+        have ha₀_pos : 1 ≤ a₀ := Nat.pos_of_ne_zero fun h0 => by rw [h0, zero_mul] at hnr; omega
         have hm_eq : n % r = 0 := hm0
         rw [hm_eq, regCF_zero, regToHJ_singleton, hjExpansion_of_lt hr0 h]
         have hceil : (n + r - 1) / r = a₀ := by
-          have hlow : a₀ * r ≤ n + r - 1 := by omega
-          have hle1 : 1 ≤ a₀ * r + r := by omega
-          have hhigh : n + r - 1 < (a₀ + 1) * r := by rw [hnr]; zify [hle1]; linarith
-          exact Nat.le_antisymm
-            (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hr0).mpr hhigh))
-            ((Nat.le_div_iff_mul_le hr0).mpr hlow)
+          refine (hjCeil_eq_iff hr0 (by omega)).mpr ⟨?_, by omega⟩
+          have : (a₀ - 1) * r + r = a₀ * r := by
+            calc (a₀ - 1) * r + r = (a₀ - 1 + 1) * r := by ring
+              _ = a₀ * r := by rw [Nat.sub_add_cancel ha₀_pos]
+          omega
         rw [hceil, ← hnr, Nat.sub_self, hjExpansion_zero]
       · rw [hjExpansion_mod_step hr0 h hm0, regCF_of_pos hm0]
         set m' := r % m
@@ -839,58 +813,38 @@ private lemma of_partDens_none_of_dvd {n r : ℕ} (h : r = 0 ∨ n % r = 0) (k :
       · rw [regCF_of_pos hr, List.tail_cons, hm0, regCF_zero]
   exact ⟨GenContFract.partDen_none_iff_s_none.mpr (by simp [hs.1]), hs.2⟩
 
-private lemma of_partDens_succ_eq (n r k : ℕ) :
-    (GenContFract.of ((n : ℚ) / r)).partDens.get? (k + 1) =
-      (GenContFract.of ((r : ℚ) / (n % r : ℕ))).partDens.get? k := by
-  have hinv : (Int.fract ((n : ℚ) / r))⁻¹ = (r : ℚ) / (n % r : ℕ) := by
-    rw [Int.fract_div_natCast_eq_div_natCast_mod, inv_div]
-  cases hs : (GenContFract.of ((n : ℚ) / r)).s.get? (k + 1) with
-  | none =>
-    have hs1 := GenContFract.partDen_none_iff_s_none.mpr hs
-    rw [GenContFract.of_s_succ, hinv] at hs
-    rw [hs1, GenContFract.partDen_none_iff_s_none.mpr hs]
-  | some gp =>
-    have hs1 := GenContFract.partDen_eq_s_b hs
-    rw [GenContFract.of_s_succ, hinv] at hs
-    rw [hs1, GenContFract.partDen_eq_s_b hs]
-
 /-- The partial denominators of Mathlib's `GenContFract.of ((n : ℚ) / r)` are the tail of
 `regCF n r`. -/
 theorem of_partDens_get?_eq_tail_regCF (n r k : ℕ) :
     (GenContFract.of ((n : ℚ) / r)).partDens.get? k =
       ((regCF n r).tail[k]?.map (Nat.cast : ℕ → ℚ)) := by
-  induction k generalizing n r with
-  | zero =>
-    rcases eq_or_ne r 0 with rfl | hr0
-    · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (n := n) (r := 0) (Or.inl rfl) 0
+  rcases eq_or_ne r 0 with rfl | hr0
+  · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (n := n) (r := 0) (Or.inl rfl) k
+    rw [hp, ht]; rfl
+  · have hr : 0 < r := Nat.pos_of_ne_zero hr0
+    rcases eq_or_ne (n % r) 0 with hm0 | hm0
+    · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (Or.inr hm0) k
       rw [hp, ht]; rfl
-    · have hr : 0 < r := Nat.pos_of_ne_zero hr0
-      rcases eq_or_ne (n % r) 0 with hm0 | hm0
-      · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (Or.inr hm0) 0
-        rw [hp, ht]; rfl
-      · have hm_pos : 0 < n % r := Nat.pos_of_ne_zero hm0
+    · have hm_pos : 0 < n % r := Nat.pos_of_ne_zero hm0
+      have hinv : (Int.fract ((n : ℚ) / r))⁻¹ = (r : ℚ) / (n % r : ℕ) := by
+        rw [Int.fract_div_natCast_eq_div_natCast_mod, inv_div]
+      cases k with
+      | zero =>
         have hfr : Int.fract ((n : ℚ) / r) ≠ 0 := by
           rw [Int.fract_div_natCast_eq_div_natCast_mod]
           exact div_ne_zero (by exact_mod_cast hm0) (by exact_mod_cast hr0)
-        have hinv : (Int.fract ((n : ℚ) / r))⁻¹ = (r : ℚ) / (n % r : ℕ) := by
-          rw [Int.fract_div_natCast_eq_div_natCast_mod, inv_div]
         have hs : (GenContFract.of ((n : ℚ) / r)).s.get? 0 =
             some ⟨1, ⌊(Int.fract ((n : ℚ) / r))⁻¹⌋⟩ := GenContFract.of_s_head hfr
         rw [GenContFract.partDen_eq_s_b hs, hinv, Rat.floor_natCast_div_natCast,
           ← Int.natCast_ediv, regCF_of_pos hr, List.tail_cons, regCF_of_pos hm_pos]
         simp only [List.getElem?_cons_zero, Option.map_some, Int.cast_natCast]
-  | succ k ih =>
-    rcases eq_or_ne r 0 with rfl | hr0
-    · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (n := n) (r := 0) (Or.inl rfl) (k + 1)
-      rw [hp, ht]; rfl
-    · have hr : 0 < r := Nat.pos_of_ne_zero hr0
-      rcases eq_or_ne (n % r) 0 with hm0 | hm0
-      · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (Or.inr hm0) (k + 1)
-        rw [hp, ht]; rfl
-      · have hm_pos : 0 < n % r := Nat.pos_of_ne_zero hm0
-        rw [of_partDens_succ_eq n r k, ih r (n % r), regCF_of_pos hr, List.tail_cons,
+      | succ k =>
+        rw [GenContFract.partDens, Stream'.Seq.map_get?, GenContFract.of_s_succ, hinv,
+          ← Stream'.Seq.map_get?, ← GenContFract.partDens,
+          of_partDens_get?_eq_tail_regCF r (n % r) k, regCF_of_pos hr, List.tail_cons,
           regCF_of_pos hm_pos, List.tail_cons]
         rfl
+termination_by k
 
 /-- Comparison with Mathlib's regular continued fraction: for `0 < r < n`, if
 `GenContFract.of ((n : ℚ) / r)` has head `a₀` and partial denominators `as`, then
