@@ -21,7 +21,8 @@ predicates, together with `IsCoinitial.toCofinal` packaging a coinitial subset o
 * `isCoinitial_empty_iff`, `IsCoinitial.mono`, `IsCoinitial.nonempty`: duals of the basic
   `IsCofinal` lemmas.
 * `IsCoinitialFor.inter_of_isLowerSet_left`, `IsCoinitial.inter_of_isLowerSet_left`,
-  `IsCoinitial.biInter_of_finite`: intersections of coinitial lower sets remain coinitial.
+  `Set.Finite.isCoinitial_biInter`, `Set.Finite.isCoinitial_sInter`: intersections of coinitial
+  lower sets remain coinitial.
 * `IsCoinitial.toCofinal`: packages a coinitial set in `P` as an `Order.Cofinal Pᵒᵈ`.
 -/
 
@@ -108,8 +109,16 @@ theorem inter_of_isLowerSet_right (hs : IsCoinitial s) (ht : IsCoinitial t) (htL
     IsCoinitial (s ∩ t) :=
   inter_comm t s ▸ ht.inter_of_isLowerSet_left htL hs
 
+end Preorder
+
+end IsCoinitial
+
+namespace Set.Finite
+
+variable {P : Type*} [Preorder P]
+
 /-- A finite bounded indexed intersection of coinitial lower sets is coinitial. -/
-theorem biInter_of_finite {ι : Type*} {u : Set ι} (hu : u.Finite) {D : ι → Set P}
+theorem isCoinitial_biInter {ι : Type*} {u : Set ι} (hu : u.Finite) {D : ι → Set P}
     (hd : ∀ i ∈ u, IsCoinitial (D i)) (hl : ∀ i ∈ u, IsLowerSet (D i)) :
     IsCoinitial (⋂ i ∈ u, D i) := by
   induction u, hu using Set.Finite.induction_on with
@@ -122,12 +131,10 @@ theorem biInter_of_finite {ι : Type*} {u : Set ι} (hu : u.Finite) {D : ι → 
     exact (hd.1).inter_of_isLowerSet_left hl.1 (ih hd.2 hl.2)
 
 /-- A finite intersection of a family of coinitial lower sets is coinitial. -/
-theorem sInter_of_finite {𝒟 : Set (Set P)} (h𝒟 : 𝒟.Finite)
+theorem isCoinitial_sInter {𝒟 : Set (Set P)} (h𝒟 : 𝒟.Finite)
     (hd : ∀ D ∈ 𝒟, IsCoinitial D) (hl : ∀ D ∈ 𝒟, IsLowerSet D) :
     IsCoinitial (⋂₀ 𝒟) := by
   rw [sInter_eq_biInter]
-  exact biInter_of_finite h𝒟 hd hl
+  exact h𝒟.isCoinitial_biInter hd hl
 
-end Preorder
-
-end IsCoinitial
+end Set.Finite

@@ -43,8 +43,8 @@ This file develops equivalences and standard constructions on forcing preorders:
 
 ## References
 
-* K. Kunen, *Set Theory*, 2011, Chapter VII: separative quotients, dense embeddings, and
-  atomlessness.
+* K. Kunen, *Set Theory: An Introduction to Independence Proofs*, 1980, Chapter VII: separative
+  quotients, dense embeddings, and atomlessness.
 * Dense embedding and separative quotient interface inspired in part by C. Freer's
   `cameronfreer/forcing` (Apache-2.0).
 -/
@@ -56,6 +56,25 @@ open Set
 universe u v w
 
 namespace TauCeti.Forcing
+
+private def decisionTest {P : Type u} [LE P] (S : Set P) (q : P) : Set P :=
+  {r : P | (r ∈ S ∧ r ≤ q) ∨ ¬ Compatible r q}
+
+private theorem isCoinitial_decisionTest {P : Type u} [Preorder P] {S : Set P}
+    (hS : IsCoinitial S) (q : P) : IsCoinitial (decisionTest S q) := by
+  intro x
+  by_cases hcomp : Compatible x q
+  · obtain ⟨y, hyx, hyq⟩ := compatible_iff.1 hcomp
+    obtain ⟨r, hrS, hry⟩ := hS y
+    exact ⟨r, Or.inl ⟨hrS, hry.trans hyq⟩, hry.trans hyx⟩
+  · exact ⟨x, Or.inr hcomp, le_rfl⟩
+
+private theorem exists_mem_le_of_decisionTest {P : Type u} [Preorder P] {G : Order.PFilter P}
+    {S : Set P} {q : P} (hmem : ∃ r ∈ G, r ∈ decisionTest S q)
+    (hcomp : ∀ r ∈ G, Compatible r q) : ∃ r ∈ G, r ∈ S ∧ r ≤ q := by
+  obtain ⟨r, hrG, ⟨hrS, hrq⟩ | hincomp⟩ := hmem
+  · exact ⟨r, hrG, hrS, hrq⟩
+  · exact absurd (hcomp r hrG) hincomp
 
 section DenseOrderEmbedding
 
@@ -74,8 +93,7 @@ section
 
 variable (e : DenseOrderEmbedding P Q)
 
-@[ext]
-theorem ext {e₁ e₂ : DenseOrderEmbedding P Q} (h : ∀ p, e₁.embedding p = e₂.embedding p) :
+@[ext] theorem ext {e₁ e₂ : DenseOrderEmbedding P Q} (h : ∀ p, e₁.embedding p = e₂.embedding p) :
     e₁ = e₂ := by
   cases e₁; cases e₂; congr 1; exact RelEmbedding.ext h
 
@@ -98,8 +116,7 @@ def comp {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
     let ⟨_, ⟨p, rfl⟩, hpq⟩ := e.dense_range q
     ⟨f.embedding (e.embedding p), ⟨p, rfl⟩, (f.embedding.monotone hpq).trans hqr⟩
 
-@[simp]
-theorem comp_embedding {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
+@[simp] theorem comp_embedding {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
     (e : DenseOrderEmbedding P Q) :
     (f.comp e).embedding = e.embedding.trans f.embedding := by rfl
 
@@ -107,17 +124,14 @@ theorem comp_apply {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
     (e : DenseOrderEmbedding P Q) (p : P) :
     (f.comp e).embedding p = f.embedding (e.embedding p) := by rfl
 
-@[simp]
-theorem comp_id (e : DenseOrderEmbedding P Q) : e.comp (DenseOrderEmbedding.id P) = e :=
+@[simp] theorem comp_id (e : DenseOrderEmbedding P Q) : e.comp (DenseOrderEmbedding.id P) = e :=
   ext fun _ ↦ rfl
 
-@[simp]
-theorem id_comp (e : DenseOrderEmbedding P Q) : (DenseOrderEmbedding.id Q).comp e = e :=
+@[simp] theorem id_comp (e : DenseOrderEmbedding P Q) : (DenseOrderEmbedding.id Q).comp e = e :=
   ext fun _ ↦ rfl
 
 /-- A dense order embedding preserves and reflects compatibility. -/
-@[simp]
-theorem compatible_embedding_iff (p q : P) :
+@[simp] theorem compatible_embedding_iff (p q : P) :
     Compatible (e.embedding p) (e.embedding q) ↔ Compatible p q := by
   rw [compatible_iff, compatible_iff]
   refine ⟨fun ⟨s, hsp, hsq⟩ ↦ ?_, fun ⟨r, hrp, hrq⟩ ↦ ?_⟩
@@ -135,20 +149,16 @@ theorem coe_mapFilter (G : Order.PFilter P) :
     (e.mapFilter G : Set Q) = upperClosure (e.embedding '' (G : Set P)) :=
   Order.PFilter.coe_map e.embedding.toOrderHom G
 
-@[simp]
-theorem mem_mapFilter_iff (G : Order.PFilter P) (q : Q) :
-    q ∈ e.mapFilter G ↔ ∃ p ∈ G, e.embedding p ≤ q :=
-  Order.PFilter.mem_map_iff _ _ _
+@[simp] theorem mem_mapFilter_iff (G : Order.PFilter P) (q : Q) :
+    q ∈ e.mapFilter G ↔ ∃ p ∈ G, e.embedding p ≤ q := Order.PFilter.mem_map_iff _ _ _
 
 theorem embedding_mem_mapFilter_iff (G : Order.PFilter P) (p : P) :
-    e.embedding p ∈ e.mapFilter G ↔ p ∈ G :=
-  Order.PFilter.apply_mem_map_iff _ _ _
+    e.embedding p ∈ e.mapFilter G ↔ p ∈ G := Order.PFilter.apply_mem_map_iff _ _ _
 
 /-- Pull a test set in `Q` back to `P` after closing it under strengthening. -/
 def pullTest (D : Set Q) : Set P := e.embedding ⁻¹' (lowerClosure D : Set Q)
 
-@[simp]
-theorem mem_pullTest_iff (D : Set Q) (p : P) :
+@[simp] theorem mem_pullTest_iff (D : Set Q) (p : P) :
     p ∈ e.pullTest D ↔ ∃ q ∈ D, e.embedding p ≤ q := Iff.rfl
 
 theorem pullTest_isLowerSet (D : Set Q) : IsLowerSet (e.pullTest D) :=
@@ -169,29 +179,22 @@ theorem genericFor_mapFilter_iff (𝒟 : Set (Set Q)) (G : Order.PFilter P) :
 
 /-- The local-range decision test at `q : Q`: conditions strengthening `q` from the range of
 `e.embedding`, or incompatible with `q`. -/
-def localRangeTest (q : Q) : Set Q :=
-  {r : Q | (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q}
+def localRangeTest (q : Q) : Set Q := {r : Q | (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q}
 
-@[simp]
-theorem mem_localRangeTest_iff (q r : Q) :
+@[simp] theorem mem_localRangeTest_iff (q r : Q) :
     r ∈ e.localRangeTest q ↔ (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q := Iff.rfl
 
 /-- The family of all local-range decision tests for `e`. -/
 def localRangeTests : Set (Set Q) := Set.range e.localRangeTest
 
 /-- Every condition `q : Q` defines a dense local-range decision test. -/
-theorem isCoinitial_localRangeTest (q : Q) : IsCoinitial (e.localRangeTest q) := by
-  intro x
-  by_cases hcomp : Compatible x q
-  · obtain ⟨y, hyx, hyq⟩ := compatible_iff.1 hcomp
-    obtain ⟨_, ⟨p, rfl⟩, hpy⟩ := e.dense_range y
-    exact ⟨e.embedding p, Or.inl ⟨p, rfl, hpy.trans hyq⟩, hpy.trans hyx⟩
-  · exact ⟨x, Or.inr hcomp, le_rfl⟩
+theorem isCoinitial_localRangeTest (q : Q) : IsCoinitial (e.localRangeTest q) :=
+  (isCoinitial_decisionTest e.dense_range q).mono fun _ hr ↦
+    (e.mem_localRangeTest_iff q _).2 <| hr.imp (fun ⟨⟨p, hp⟩, hrq⟩ ↦ ⟨p, hp, hrq⟩) _root_.id
 
 /-- A filter `H` on `Q` satisfies the **local range** condition for `e` if every condition in `H`
 has a strengthening in `H` from the range of `e.embedding`. -/
-def LocalRange (H : Order.PFilter Q) : Prop :=
-  ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q
+def LocalRange (H : Order.PFilter Q) : Prop := ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q
 
 theorem localRange_iff (H : Order.PFilter Q) :
     e.LocalRange H ↔ ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q := Iff.rfl
@@ -199,34 +202,38 @@ theorem localRange_iff (H : Order.PFilter Q) :
 /-- Meeting all local-range decision tests implies the local range condition on `H`. -/
 theorem localRange_of_genericFor {H : Order.PFilter Q}
     (hgen : GenericFor e.localRangeTests H) : e.LocalRange H := by
+  rw [localRange_iff]
   intro q hqH
-  obtain ⟨r, hrH, ⟨p, rfl, hrq⟩ | hincomp⟩ :=
-    (genericFor_iff.1 hgen) (e.localRangeTest q) ⟨q, rfl⟩
-  · exact ⟨p, hrH, hrq⟩
-  · exact absurd (Compatible.of_mem_filter hrH hqH) hincomp
+  obtain ⟨r, hrH, hmem⟩ := (genericFor_iff.1 hgen) (e.localRangeTest q) ⟨q, rfl⟩
+  obtain ⟨_, hr'H, ⟨p, rfl⟩, hr'q⟩ := exists_mem_le_of_decisionTest (S := Set.range e.embedding)
+    ⟨r, hrH, ((e.mem_localRangeTest_iff q r).1 hmem).imp (fun ⟨p, hp, hrq⟩ ↦ ⟨⟨p, hp⟩, hrq⟩)
+      _root_.id⟩
+    fun s hsH ↦ Compatible.of_mem_filter hsH hqH
+  exact ⟨p, hr'H, hr'q⟩
 
 /-- A forward-transported filter automatically satisfies the local range condition. -/
 theorem localRange_mapFilter (G : Order.PFilter P) : e.LocalRange (e.mapFilter G) :=
-  fun q hq ↦ let ⟨p, hpG, hpq⟩ := (e.mem_mapFilter_iff G q).1 hq
+  (e.localRange_iff _).2 fun q hq ↦
+    let ⟨p, hpG, hpq⟩ := (e.mem_mapFilter_iff G q).1 hq
     ⟨p, (e.embedding_mem_mapFilter_iff G p).2 hpG, hpq⟩
 
 /-- Reverse filter transport along `e` under the local range condition. -/
 def pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) : Order.PFilter P :=
   H.comap e.embedding.toOrderHom
-    (let ⟨q, hqH⟩ := H.nonempty; let ⟨p, hpH, _⟩ := hloc q hqH; ⟨p, hpH⟩)
-    (fun p₁ p₂ hp₁ hp₂ ↦ by
+    (let ⟨q, hqH⟩ := H.nonempty
+      let ⟨p, hpH, _⟩ := (e.localRange_iff H).1 hloc q hqH
+      ⟨p, hpH⟩)
+    ((Order.PFilter.preimageDirected_iff H e.embedding.toOrderHom).2 fun p₁ p₂ hp₁ hp₂ ↦ by
       obtain ⟨q, hqH, hq₁, hq₂⟩ := H.directed _ hp₁ _ hp₂
-      obtain ⟨r, hrH, hrq⟩ := hloc q hqH
+      obtain ⟨r, hrH, hrq⟩ := (e.localRange_iff H).1 hloc q hqH
       exact ⟨r, hrH, e.embedding.map_rel_iff.1 (hrq.trans hq₁),
         e.embedding.map_rel_iff.1 (hrq.trans hq₂)⟩)
 
-@[simp]
-theorem coe_pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) :
+@[simp] theorem coe_pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) :
     (e.pullFilter H hloc : Set P) = e.embedding ⁻¹' (H : Set Q) :=
   Order.PFilter.coe_comap e.embedding.toOrderHom H _ _
 
-@[simp]
-theorem mem_pullFilter_iff (H : Order.PFilter Q) (hloc : e.LocalRange H) (p : P) :
+@[simp] theorem mem_pullFilter_iff (H : Order.PFilter Q) (hloc : e.LocalRange H) (p : P) :
     p ∈ e.pullFilter H hloc ↔ e.embedding p ∈ H :=
   Order.PFilter.mem_comap_iff e.embedding.toOrderHom H _ _ p
 
@@ -281,30 +288,25 @@ end
 omit P Q
 
 /-- Pushing a filter forward along the identity dense order embedding leaves it unchanged. -/
-@[simp]
-theorem mapFilter_id {P : Type u} [Preorder P] (G : Order.PFilter P) :
-    (DenseOrderEmbedding.id P).mapFilter G = G :=
-  Order.PFilter.map_id G
+@[simp] theorem mapFilter_id {P : Type u} [Preorder P] (G : Order.PFilter P) :
+    (DenseOrderEmbedding.id P).mapFilter G = G := Order.PFilter.map_id G
 
 /-- Pushing a filter forward along a composition of dense order embeddings agrees with iterating
 `mapFilter`. -/
-@[simp]
-theorem mapFilter_comp {P : Type u} {Q : Type v} {R : Type w} [Preorder P] [Preorder Q]
+@[simp] theorem mapFilter_comp {P : Type u} {Q : Type v} {R : Type w} [Preorder P] [Preorder Q]
     [Preorder R] (f : DenseOrderEmbedding Q R) (e : DenseOrderEmbedding P Q)
     (G : Order.PFilter P) :
     (f.comp e).mapFilter G = f.mapFilter (e.mapFilter G) :=
   (Order.PFilter.map_map f.embedding.toOrderHom e.embedding.toOrderHom G).symm
 
 /-- Pulling a test back along the identity dense order embedding yields its downward closure. -/
-@[simp]
-theorem pullTest_id {P : Type u} [Preorder P] (D : Set P) :
+@[simp] theorem pullTest_id {P : Type u} [Preorder P] (D : Set P) :
     (DenseOrderEmbedding.id P).pullTest D = (lowerClosure D : Set P) := by
   ext p; simp [mem_pullTest_iff]
 
 /-- Pulling a test back along a composition of dense order embeddings agrees with iterating
 `pullTest`. -/
-@[simp]
-theorem pullTest_comp {P : Type u} {Q : Type v} {R : Type w} [Preorder P] [Preorder Q]
+@[simp] theorem pullTest_comp {P : Type u} {Q : Type v} {R : Type w} [Preorder P] [Preorder Q]
     [Preorder R] (f : DenseOrderEmbedding Q R) (e : DenseOrderEmbedding P Q) (D : Set R) :
     (f.comp e).pullTest D = e.pullTest (f.pullTest D) := by
   ext p
@@ -322,7 +324,7 @@ section Separative
 
 variable {P : Type u}
 
-/-- The **separative preorder** `p ≤* q`: every strengthening of `p` is compatible with `q`. -/
+/-- The **separative preorder** `SepLE p q`: every strengthening of `p` is compatible with `q`. -/
 def SepLE [LE P] (p q : P) : Prop := ∀ r ≤ p, Compatible r q
 
 theorem sepLE_iff [LE P] {p q : P} : SepLE p q ↔ ∀ r ≤ p, Compatible r q := Iff.rfl
@@ -334,10 +336,9 @@ theorem Compatible.of_sepLE_left [Preorder P] {p₁ p₂ q : P} (h : Compatible 
   exact compatible_iff.2 ⟨s, hsp₂, hsr.trans hrq⟩
 
 theorem Compatible.of_sepLE_right [Preorder P] {p q₁ q₂ : P} (h : Compatible p q₁)
-    (hq : SepLE q₁ q₂) : Compatible p q₂ :=
-  (h.symm.of_sepLE_left hq).symm
+    (hq : SepLE q₁ q₂) : Compatible p q₂ := (h.symm.of_sepLE_left hq).symm
 
-/-- Universal characterization of `SepLE` by compatibility tests: `p ≤* q` if and only if every
+/-- Universal characterization of `SepLE` by compatibility tests: `SepLE p q` if and only if every
 condition compatible with `p` is compatible with `q`. -/
 theorem sepLE_iff_forall_compatible [Preorder P] {p q : P} :
     SepLE p q ↔ ∀ r, Compatible r p → Compatible r q :=
@@ -354,8 +355,7 @@ theorem sepLE_of_le [Preorder P] {p q : P} (h : p ≤ q) : SepLE p q :=
 
 /-- Two conditions above a common `SepLE`-strengthening are compatible. -/
 theorem SepLE.compatible [Preorder P] {w a b : P} (ha : SepLE w a) (hb : SepLE w b) :
-    Compatible a b :=
-  (sepLE_iff.1 hb w le_rfl).of_sepLE_left ha
+    Compatible a b := (sepLE_iff.1 hb w le_rfl).of_sepLE_left ha
 
 /-- Two conditions `SepLE`-above `x` admit a common strengthening below `x`. -/
 theorem SepLE.exists_le_le_le [Preorder P] {x a b : P} (ha : SepLE x a) (hb : SepLE x b) :
@@ -374,18 +374,15 @@ theorem isSeparative_iff_sepLE_iff_le [Preorder P] :
   ⟨fun h p q ↦ ⟨h p q, sepLE_of_le⟩, fun h p q ↦ (h p q).1⟩
 
 /-- Wrapper equipping `P` with its separative preorder `SepLE`. -/
-@[ext]
-structure SepPreorder (P : Type u) where
+@[ext] structure SepPreorder (P : Type u) where
   /-- Unpack a condition from `SepPreorder P`. -/
   val : P
 
 namespace SepPreorder
 
-@[simp]
-theorem val_mk (p : P) : (SepPreorder.mk p).val = p := rfl
+@[simp] theorem val_mk (p : P) : (SepPreorder.mk p).val = p := rfl
 
-@[simp]
-theorem mk_val (a : SepPreorder P) : SepPreorder.mk a.val = a := rfl
+@[simp] theorem mk_val (a : SepPreorder P) : SepPreorder.mk a.val = a := rfl
 
 instance [Preorder P] : Preorder (SepPreorder P) where
   le a b := SepLE a.val b.val
@@ -394,8 +391,7 @@ instance [Preorder P] : Preorder (SepPreorder P) where
 
 theorem le_iff [Preorder P] {a b : SepPreorder P} : a ≤ b ↔ SepLE a.val b.val := Iff.rfl
 
-@[simp]
-theorem mk_le_mk_iff [Preorder P] {p q : P} :
+@[simp] theorem mk_le_mk_iff [Preorder P] {p q : P} :
     SepPreorder.mk p ≤ SepPreorder.mk q ↔ SepLE p q := Iff.rfl
 
 /-- Canonical monotone map from `P` to `SepPreorder P`. -/
@@ -403,19 +399,18 @@ def toSepPreorder (P : Type u) [Preorder P] : P →o SepPreorder P where
   toFun := SepPreorder.mk
   monotone' _ _ h := sepLE_of_le h
 
-@[simp]
-theorem toSepPreorder_apply [Preorder P] (p : P) :
+@[simp] theorem toSepPreorder_apply [Preorder P] (p : P) :
     toSepPreorder P p = SepPreorder.mk p := by rfl
 
 /-- Compatibility in `SepPreorder P` agrees with compatibility in `P`. -/
-@[simp]
-theorem compatible_mk_iff [Preorder P] (p q : P) :
+@[simp] theorem compatible_mk_iff [Preorder P] (p q : P) :
     Compatible (SepPreorder.mk p) (SepPreorder.mk q) ↔ Compatible p q := by
   rw [compatible_iff, compatible_iff]
   refine ⟨fun ⟨⟨_⟩, hrp, hrq⟩ ↦ ?_, fun ⟨r, hrp, hrq⟩ ↦
     ⟨⟨r⟩, mk_le_mk_iff.2 (sepLE_of_le hrp), mk_le_mk_iff.2 (sepLE_of_le hrq)⟩⟩
   exact compatible_iff.1 (SepLE.compatible (mk_le_mk_iff.1 hrp) (mk_le_mk_iff.1 hrq))
 
+/-- `SepPreorder P` is separative. -/
 theorem isSeparative [Preorder P] : IsSeparative (SepPreorder P) := fun ⟨_⟩ ⟨q⟩ hpq r hrp ↦
   (compatible_mk_iff r q).1 ((le_iff.1 hpq) ⟨r⟩ (mk_le_mk_iff.2 (sepLE_of_le hrp)))
 
@@ -441,16 +436,20 @@ variable [Preorder P]
 /-- Canonical quotient map from `P` to its separative quotient `SepQuot P`. -/
 def toSepQuot (p : P) : SepQuot P := toAntisymmetrization (· ≤ ·) (SepPreorder.mk p)
 
+/-- Induction principle on `SepQuot P` via representatives in `P`. -/
+@[elab_as_elim] theorem sepQuot_ind {motive : SepQuot P → Prop} (h : ∀ p, motive (toSepQuot p))
+    (x : SepQuot P) : motive x := Antisymmetrization.ind (· ≤ ·) (fun ⟨p⟩ ↦ h p) x
+
+/-- `toSepQuot` is surjective onto `SepQuot P`. -/
 theorem toSepQuot_surjective : Function.Surjective (toSepQuot (P := P)) :=
-  fun x ↦ Quot.inductionOn x fun ⟨p⟩ ↦ ⟨p, rfl⟩
+  sepQuot_ind fun p ↦ ⟨p, rfl⟩
 
-@[elab_as_elim]
-theorem sepQuot_ind {motive : SepQuot P → Prop} (h : ∀ p, motive (toSepQuot p))
-    (x : SepQuot P) : motive x :=
-  Antisymmetrization.ind (· ≤ ·) (fun ⟨p⟩ ↦ h p) x
+/-- Applying `toSepQuot` to the representative `(ofAntisymmetrization _ x).val` recovers `x`. -/
+@[simp] theorem toSepQuot_ofAntisymmetrization_val (x : SepQuot P) :
+    toSepQuot (ofAntisymmetrization (· ≤ ·) x).val = x := by
+  rw [toSepQuot, SepPreorder.mk_val, toAntisymmetrization_ofAntisymmetrization]
 
-@[simp]
-theorem toSepQuot_le_toSepQuot_iff {p q : P} : toSepQuot p ≤ toSepQuot q ↔ SepLE p q :=
+@[simp] theorem toSepQuot_le_toSepQuot_iff {p q : P} : toSepQuot p ≤ toSepQuot q ↔ SepLE p q :=
   toAntisymmetrization_le_toAntisymmetrization_iff
 
 theorem toSepQuot_eq_iff {p q : P} : toSepQuot p = toSepQuot q ↔ SepLE p q ∧ SepLE q p := by
@@ -464,17 +463,16 @@ def toSepQuotOrderHom (P : Type u) [Preorder P] : P →o SepQuot P where
   toFun := toSepQuot
   monotone' := toSepQuot_monotone
 
-@[simp]
-theorem toSepQuotOrderHom_apply (p : P) : toSepQuotOrderHom P p = toSepQuot p := by rfl
+@[simp] theorem toSepQuotOrderHom_apply (p : P) : toSepQuotOrderHom P p = toSepQuot p := by rfl
 
+/-- The quotient map `toSepQuot` sends dense sets in `P` to dense sets in `SepQuot P`. -/
 theorem isCoinitial_image_toSepQuot {D : Set P} (hD : IsCoinitial D) :
     IsCoinitial (toSepQuot '' D) :=
   IsCofinal.image (α := Pᵒᵈ) (β := (SepQuot P)ᵒᵈ) hD toSepQuot_monotone.dual
     (fun x ↦ let ⟨p, hp⟩ := toSepQuot_surjective x; ⟨toSepQuot p, ⟨p, rfl⟩, hp.le⟩)
 
 /-- `toSepQuot` preserves and reflects compatibility. -/
-@[simp]
-theorem compatible_toSepQuot_iff (p q : P) :
+@[simp] theorem compatible_toSepQuot_iff (p q : P) :
     Compatible (toSepQuot p) (toSepQuot q) ↔ Compatible p q := by
   rw [compatible_iff, ← SepPreorder.compatible_mk_iff p q, compatible_iff]
   refine ⟨fun ⟨x, hxp, hxq⟩ ↦ ?_, fun ⟨⟨r⟩, hrp, hrq⟩ ↦
@@ -488,20 +486,16 @@ theorem isSeparative_sepQuot : IsSeparative (SepQuot P) :=
     (compatible_toSepQuot_iff r q).1 (hpq (toSepQuot r) (toSepQuot_monotone hrp))
 
 /-- Every condition `q : P` defines a dense separation decision test. -/
-theorem isCoinitial_sepTest (q : P) : IsCoinitial (sepTest q) := by
-  intro x
-  by_cases hcomp : Compatible x q
-  · obtain ⟨r, hrx, hrq⟩ := compatible_iff.1 hcomp
-    exact ⟨r, Or.inl hrq, hrx⟩
-  · exact ⟨x, Or.inr hcomp, le_rfl⟩
+theorem isCoinitial_sepTest (q : P) : IsCoinitial (sepTest q) :=
+  (isCoinitial_decisionTest (fun p ↦ ⟨p, mem_univ p, le_rfl⟩) q).mono fun _ hr ↦
+    hr.imp And.right id
 
 /-- The pair-witness decision test at `(p₁, p₂)` in `SepQuot P`. -/
 def sepQuotPairTest (p₁ p₂ : P) : Set (SepQuot P) :=
   {y : SepQuot P | (∃ r, toSepQuot r = y ∧ r ≤ p₁ ∧ r ≤ p₂) ∨
     ∀ z ≤ y, ¬ (z ≤ toSepQuot p₁ ∧ z ≤ toSepQuot p₂)}
 
-@[simp]
-theorem mem_sepQuotPairTest_iff (p₁ p₂ : P) (y : SepQuot P) :
+@[simp] theorem mem_sepQuotPairTest_iff (p₁ p₂ : P) (y : SepQuot P) :
     y ∈ sepQuotPairTest p₁ p₂ ↔ (∃ r, toSepQuot r = y ∧ r ≤ p₁ ∧ r ≤ p₂) ∨
       ∀ z ≤ y, ¬ (z ≤ toSepQuot p₁ ∧ z ≤ toSepQuot p₂) := Iff.rfl
 
@@ -549,17 +543,15 @@ open TauCeti.Forcing
 
 variable {P : Type u} [Preorder P]
 
-/-- Forward filter transport from `P` to `SepQuot P` via upward closure under `≤*`. -/
+/-- Forward filter transport from `P` to `SepQuot P` via upward closure under `SepLE`. -/
 def mapToSepQuot (G : PFilter P) : PFilter (SepQuot P) := G.map (toSepQuotOrderHom P)
 
-@[simp]
-theorem mem_mapToSepQuot_iff (G : PFilter P) (x : SepQuot P) :
+@[simp] theorem mem_mapToSepQuot_iff (G : PFilter P) (x : SepQuot P) :
     x ∈ G.mapToSepQuot ↔ ∃ p ∈ G, toSepQuot p ≤ x := mem_map_iff _ _ _
 
 /-- The quotient class of any member of `G` belongs to `G.mapToSepQuot`. -/
 theorem toSepQuot_mem_mapToSepQuot {G : PFilter P} {p : P} (hp : p ∈ G) :
-    toSepQuot p ∈ G.mapToSepQuot :=
-  (mem_mapToSepQuot_iff G (toSepQuot p)).2 ⟨p, hp, le_rfl⟩
+    toSepQuot p ∈ G.mapToSepQuot := (mem_mapToSepQuot_iff G (toSepQuot p)).2 ⟨p, hp, le_rfl⟩
 
 private theorem preimage_mapToSepQuot_eq {G : PFilter P}
     (hclosed : ∀ ⦃p q : P⦄, p ∈ G → SepLE p q → q ∈ G) :
@@ -579,19 +571,21 @@ theorem preimage_mapToSepQuot_eq_of_isSeparative (G : PFilter P) (hsep : IsSepar
 theorem preimage_mapToSepQuot_eq_of_genericFor {G : PFilter P} (hgen : GenericFor (sepTests P) G) :
     toSepQuot ⁻¹' (G.mapToSepQuot : Set (SepQuot P)) = G :=
   preimage_mapToSepQuot_eq fun p q hpG hpq ↦ by
-    obtain ⟨r, hrG, hrq | hincomp⟩ := (genericFor_iff.1 hgen) (sepTest q) ⟨q, rfl⟩
-    · exact G.mem_of_le hrq hrG
-    · exact absurd ((Compatible.of_mem_filter hpG hrG).of_sepLE_left hpq).symm hincomp
+    obtain ⟨r, hrG, hmem⟩ := (genericFor_iff.1 hgen) (sepTest q) ⟨q, rfl⟩
+    obtain ⟨r', hr'G, -, hr'q⟩ := exists_mem_le_of_decisionTest (S := Set.univ)
+      ⟨r, hrG, ((mem_sepTest_iff q r).1 hmem).imp (fun hrq ↦ ⟨mem_univ r, hrq⟩) _root_.id⟩
+      fun s hsG ↦ ((Compatible.of_mem_filter hpG hsG).of_sepLE_left hpq).symm
+    exact G.mem_of_le hr'q hr'G
 
 /-- A filter `H` on `SepQuot P` is **pair-directed** over `P` if its preimage under
 `toSepQuotOrderHom P` is downward directed. -/
-@[expose] def SepQuotPairDirected (H : PFilter (SepQuot P)) : Prop :=
-  H.PreimageDirected (toSepQuotOrderHom P)
+def SepQuotPairDirected (H : PFilter (SepQuot P)) : Prop := H.PreimageDirected (toSepQuotOrderHom P)
 
+/-- Unfolding lemma for `SepQuotPairDirected`. -/
 theorem sepQuotPairDirected_iff (H : PFilter (SepQuot P)) :
     H.SepQuotPairDirected ↔
       ∀ p₁ p₂, toSepQuot p₁ ∈ H → toSepQuot p₂ ∈ H →
-        ∃ r, toSepQuot r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂ := Iff.rfl
+        ∃ r, toSepQuot r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂ := H.preimageDirected_iff (toSepQuotOrderHom P)
 
 /-- Pull a filter `H` on `SepQuot P` back along `toSepQuot` under the pair-witness condition. -/
 def comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) : PFilter P :=
@@ -600,26 +594,23 @@ def comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) : P
       let ⟨p, hp⟩ := toSepQuot_surjective x; ⟨p, by rw [toSepQuotOrderHom_apply, hp]; exact hxH⟩)
     hpair
 
-@[simp]
-theorem coe_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) :
+@[simp] theorem coe_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) :
     (H.comapToSepQuot hpair : Set P) = toSepQuot ⁻¹' (H : Set (SepQuot P)) :=
   coe_comap (toSepQuotOrderHom P) H _ _
 
-@[simp]
-theorem mem_comapToSepQuot_iff (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected)
+@[simp] theorem mem_comapToSepQuot_iff (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected)
     (p : P) : p ∈ H.comapToSepQuot hpair ↔ toSepQuot p ∈ H :=
   mem_comap_iff (toSepQuotOrderHom P) H _ _ p
 
 /-- Pull a filter `H` on `SepQuot P` back unconditionally when `P` is separative. -/
 def comapToSepQuotOfSeparative (H : PFilter (SepQuot P)) (hsep : IsSeparative P) : PFilter P :=
-  H.comapToSepQuot fun p₁ p₂ hp₁ hp₂ ↦ by
+  H.comapToSepQuot <| (sepQuotPairDirected_iff H).2 fun p₁ p₂ hp₁ hp₂ ↦ by
     obtain ⟨x, hxH, hx₁, hx₂⟩ := H.directed _ hp₁ _ hp₂
     obtain ⟨r, rfl⟩ := toSepQuot_surjective x
     exact ⟨r, hxH, hsep _ _ (toSepQuot_le_toSepQuot_iff.1 hx₁),
       hsep _ _ (toSepQuot_le_toSepQuot_iff.1 hx₂)⟩
 
-@[simp]
-theorem mem_comapToSepQuotOfSeparative_iff (H : PFilter (SepQuot P)) (hsep : IsSeparative P)
+@[simp] theorem mem_comapToSepQuotOfSeparative_iff (H : PFilter (SepQuot P)) (hsep : IsSeparative P)
     (p : P) : p ∈ H.comapToSepQuotOfSeparative hsep ↔ toSepQuot p ∈ H :=
   mem_comapToSepQuot_iff H _ p
 
@@ -648,6 +639,7 @@ variable {P : Type u} [Preorder P]
 /-- Being generic for `sepQuotPairTests P` guarantees that `H.SepQuotPairDirected` holds. -/
 theorem sepQuotPairDirected_of_genericFor {H : Order.PFilter (SepQuot P)}
     (hgen : GenericFor (sepQuotPairTests P) H) : H.SepQuotPairDirected := by
+  rw [Order.PFilter.sepQuotPairDirected_iff]
   intro p₁ p₂ hp₁ hp₂
   obtain ⟨y, hyH, ⟨r, rfl, hr₁, hr₂⟩ | hno⟩ :=
     (genericFor_iff.1 hgen) (sepQuotPairTest p₁ p₂) ⟨(p₁, p₂), rfl⟩
@@ -659,6 +651,7 @@ theorem sepQuotPairDirected_of_genericFor {H : Order.PFilter (SepQuot P)}
 /-- Mapping a separation-generic filter `G` to `SepQuot P` yields a pair-directed filter. -/
 theorem sepQuotPairDirected_mapToSepQuot_of_genericFor {G : Order.PFilter P}
     (hgen : GenericFor (sepTests P) G) : G.mapToSepQuot.SepQuotPairDirected := by
+  rw [Order.PFilter.sepQuotPairDirected_iff]
   intro p₁ p₂ hp₁ hp₂
   have hpre := Set.ext_iff.1 (Order.PFilter.preimage_mapToSepQuot_eq_of_genericFor hgen)
   obtain ⟨r, hrG, hr₁, hr₂⟩ := G.directed p₁ ((hpre p₁).1 hp₁) p₂ ((hpre p₂).1 hp₂)
@@ -734,21 +727,17 @@ noncomputable def sepQuotOrderIso [PartialOrder P] (hsep : IsSeparative P) : P �
   toFun := toSepQuot
   invFun x := (ofAntisymmetrization (· ≤ ·) x).val
   left_inv p := by
-    have hEq := toAntisymmetrization_ofAntisymmetrization (· ≤ ·) (toSepQuot p)
-    rw [← SepPreorder.mk_val (ofAntisymmetrization (· ≤ ·) (toSepQuot p))] at hEq
-    have hSep := toSepQuot_eq_iff.1 hEq
+    have hSep := toSepQuot_eq_iff.1 (toSepQuot_ofAntisymmetrization_val (toSepQuot p))
     exact le_antisymm (hsep _ _ hSep.1) (hsep _ _ hSep.2)
   right_inv x := toAntisymmetrization_ofAntisymmetrization _ x
   map_rel_iff' {p q} := toSepQuot_le_toSepQuot_iff.trans ⟨hsep p q, sepLE_of_le⟩
 
-@[simp]
-theorem sepQuotOrderIso_apply [PartialOrder P] (hsep : IsSeparative P) (p : P) :
+@[simp] theorem sepQuotOrderIso_apply [PartialOrder P] (hsep : IsSeparative P) (p : P) :
     sepQuotOrderIso hsep p = toSepQuot p := by rfl
 
 @[simp]
 theorem sepQuotOrderIso_symm_apply_toSepQuot [PartialOrder P] (hsep : IsSeparative P) (p : P) :
-    (sepQuotOrderIso hsep).symm (toSepQuot p) = p :=
-  (sepQuotOrderIso hsep).symm_apply_apply p
+    (sepQuotOrderIso hsep).symm (toSepQuot p) = p := (sepQuotOrderIso hsep).symm_apply_apply p
 
 end
 
@@ -759,8 +748,7 @@ section Restriction
 variable {P : Type u} [Preorder P]
 
 /-- Compatibility inside the principal down-set `Set.Iic p₀` agrees with compatibility in `P`. -/
-@[simp]
-theorem compatible_Iic_iff {p₀ : P} {a b : Set.Iic p₀} :
+@[simp] theorem compatible_Iic_iff {p₀ : P} {a b : Set.Iic p₀} :
     Compatible a b ↔ Compatible a.val b.val := by
   simp only [compatible_iff]
   exact ⟨fun ⟨r, hra, hrb⟩ ↦ ⟨r.val, Subtype.coe_le_coe.2 hra, Subtype.coe_le_coe.2 hrb⟩,
@@ -777,7 +765,7 @@ theorem isCoinitial_iff_isCoinitialFor_image_val {p₀ : P} {D : Set (Set.Iic p�
     exact ⟨r, hrD, Subtype.coe_le_coe.1 hrq⟩
 
 /-- Local density of `D : Set P` below `p₀` is coinitiality of its preimage in `Set.Iic p₀`. -/
-theorem isCoinitial_preimage_Iic_iff {p₀ : P} {D : Set P} :
+theorem isCoinitial_preimage_val_iff_isCoinitialFor {p₀ : P} {D : Set P} :
     IsCoinitial ((Subtype.val : Set.Iic p₀ → P) ⁻¹' D) ↔ IsCoinitialFor (Set.Iic p₀) D := by
   rw [isCoinitial_iff_isCoinitialFor_image_val, Subtype.image_preimage_val]
   exact ⟨fun h q hq ↦ let ⟨r, ⟨_, hrD⟩, hrq⟩ := h hq; ⟨r, hrD, hrq⟩,
@@ -807,29 +795,29 @@ def withTopCoeDenseOrderEmbedding (P : Type u) [Preorder P] [Nonempty P] :
     | top => let ⟨p⟩ := ‹Nonempty P›; exact ⟨(p : WithTop P), ⟨p, rfl⟩, le_top⟩
     | coe p => exact ⟨(p : WithTop P), ⟨p, rfl⟩, le_rfl⟩
 
-@[simp]
-theorem withTopCoeDenseOrderEmbedding_embedding [Nonempty P] :
+@[simp] theorem withTopCoeDenseOrderEmbedding_embedding [Nonempty P] :
     (withTopCoeDenseOrderEmbedding P).embedding = WithTop.coeOrderHom := by rfl
 
-@[simp]
-theorem compatible_withTop_coe_iff {p q : P} :
+@[simp] theorem compatible_withTop_coe_iff {p q : P} :
     Compatible (p : WithTop P) (q : WithTop P) ↔ Compatible p q :=
   letI : Nonempty P := ⟨p⟩
   (withTopCoeDenseOrderEmbedding P).compatible_embedding_iff p q
 
-@[simp]
-theorem compatible_withTop_top_left {x : WithTop P} : Compatible (⊤ : WithTop P) x :=
+@[simp] theorem compatible_withTop_top_left {x : WithTop P} : Compatible (⊤ : WithTop P) x :=
   compatible_iff.2 ⟨x, le_top, le_rfl⟩
 
-@[simp]
-theorem compatible_withTop_top_right {x : WithTop P} : Compatible x (⊤ : WithTop P) :=
+@[simp] theorem compatible_withTop_top_right {x : WithTop P} : Compatible x (⊤ : WithTop P) :=
   compatible_iff.2 ⟨x, le_rfl, le_top⟩
 
 /-- A filter on `WithTop P` that contains at least one non-top condition satisfies the local
 range condition for `withTopCoeDenseOrderEmbedding P`. -/
-theorem exists_coe_mem_le_of_exists_coe {H : Order.PFilter (WithTop P)}
+theorem localRange_withTopCoeDenseOrderEmbedding {H : Order.PFilter (WithTop P)}
     (hH : ∃ p : P, (p : WithTop P) ∈ H) :
-    ∀ q ∈ H, ∃ p : P, (p : WithTop P) ∈ H ∧ (p : WithTop P) ≤ q := fun q hqH ↦ by
+    haveI : Nonempty P := ⟨hH.choose⟩
+    (withTopCoeDenseOrderEmbedding P).LocalRange H := by
+  have : Nonempty P := ⟨hH.choose⟩
+  rw [DenseOrderEmbedding.localRange_iff]
+  intro q hqH
   cases q with
   | top => let ⟨p, hpH⟩ := hH; exact ⟨p, hpH, le_top⟩
   | coe p => exact ⟨p, hqH, le_rfl⟩
@@ -908,8 +896,7 @@ theorem isAtomless_sepQuot_iff [Preorder P] : IsAtomless (SepQuot P) ↔ IsAtoml
 
 /-- Adjoining a weakest condition preserves and reflects atomlessness on nonempty preorders. -/
 theorem isAtomless_withTop_iff [Preorder P] [Nonempty P] :
-    IsAtomless (WithTop P) ↔ IsAtomless P :=
-  (withTopCoeDenseOrderEmbedding P).isAtomless_iff.symm
+    IsAtomless (WithTop P) ↔ IsAtomless P := (withTopCoeDenseOrderEmbedding P).isAtomless_iff.symm
 
 /-- Atomlessness passes to restrictions below any condition. -/
 theorem IsAtomless.Iic [Preorder P] (h : IsAtomless P) (p₀ : P) : IsAtomless (Set.Iic p₀) := by
@@ -942,15 +929,13 @@ def toDenseOrderEmbedding (e : P ≃o Q) : DenseOrderEmbedding P Q where
   embedding := e.toOrderEmbedding
   dense_range q := ⟨q, ⟨e.symm q, by simp⟩, le_rfl⟩
 
-@[simp]
-theorem toDenseOrderEmbedding_embedding (e : P ≃o Q) :
+@[simp] theorem toDenseOrderEmbedding_embedding (e : P ≃o Q) :
     e.toDenseOrderEmbedding.embedding = e.toOrderEmbedding := by rfl
 
 /-- Mapping a filter forward along `e.toDenseOrderEmbedding` agrees with `e.mapPFilter`. -/
-@[simp]
-theorem toDenseOrderEmbedding_mapFilter (e : P ≃o Q) (G : Order.PFilter P) :
+@[simp] theorem toDenseOrderEmbedding_mapFilter (e : P ≃o Q) (G : Order.PFilter P) :
     e.toDenseOrderEmbedding.mapFilter G = e.mapPFilter G := by
-  rw [DenseOrderEmbedding.mapFilter, toDenseOrderEmbedding_embedding]; rfl
+  rw [DenseOrderEmbedding.mapFilter, toDenseOrderEmbedding_embedding, mapPFilter_apply]
 
 /-- An order isomorphism preserves and reflects compatibility. -/
 @[simp]
@@ -958,8 +943,7 @@ theorem compatible_map_iff (e : P ≃o Q) (p q : P) : Compatible (e p) (e q) ↔
   e.toDenseOrderEmbedding.compatible_embedding_iff p q
 
 /-- An order isomorphism preserves and reflects `SepLE`. -/
-@[simp]
-theorem sepLE_map_iff (e : P ≃o Q) (p q : P) : SepLE (e p) (e q) ↔ SepLE p q := by
+@[simp] theorem sepLE_map_iff (e : P ≃o Q) (p q : P) : SepLE (e p) (e q) ↔ SepLE p q := by
   simp only [sepLE_iff]
   refine ⟨fun h r hrp ↦ (e.compatible_map_iff r q).1 (h (e r) (e.monotone hrp)), fun h s hsp ↦ ?_⟩
   have hcomp := (e.compatible_map_iff (e.symm s) q).2 (h (e.symm s) (e.symm_apply_le.2 hsp))

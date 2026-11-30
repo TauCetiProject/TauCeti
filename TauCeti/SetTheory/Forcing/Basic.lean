@@ -23,7 +23,7 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
 * **Density and dense-open sets.** Density is Mathlib's `IsCoinitial`, local density below `p` is
   `IsCoinitialFor (Set.Iic p) D`, and dense-open sets are `IsCoinitial D ∧ IsLowerSet D`.
   Finite intersections of dense-open sets remain dense (coinitial)
-  (`IsCoinitial.inter_of_isLowerSet_left`, `IsCoinitial.biInter_of_finite` in
+  (`IsCoinitial.inter_of_isLowerSet_left`, `Set.Finite.isCoinitial_biInter` in
   `TauCeti/Order/Cofinal.lean`).
 * **Compatibility and predensity.** Two conditions `p, q : P` are compatible
   (`TauCeti.Forcing.Compatible p q`) when they have a common strengthening `r ≤ p` and `r ≤ q`.
@@ -46,8 +46,8 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
 
 ## References
 
-* K. Kunen, *Set Theory*, 2011, Chapter VII: poset forcing, dense sets, antichains, and generic
-  filters.
+* K. Kunen, *Set Theory: An Introduction to Independence Proofs*, 1980, Chapter VII: poset
+  forcing, dense sets, antichains, and generic filters.
 * Poset-first compatibility, predensity, and family-relative genericity interface inspired by
   C. Freer's `cameronfreer/forcing` (Apache-2.0).
 -/
@@ -232,7 +232,7 @@ theorem genericFor_lowerClosure_iff {𝒟 : Set (Set P)} {G : Order.PFilter P} :
 theorem GenericFor.exists_mem_le_of_isLowerSet {𝒟 : Set (Set P)} {G : Order.PFilter P}
     (hG : GenericFor 𝒟 G) {D : Set P} (hD : D ∈ 𝒟) (hL : IsLowerSet D) {p : P} (hp : p ∈ G) :
     ∃ r ∈ G, r ≤ p ∧ r ∈ D :=
-  (G.exists_mem_le_of_isLowerSet hL hp).1 (hG D hD)
+  (G.exists_mem_iff_exists_le_mem_of_isLowerSet hL hp).1 (hG D hD)
 
 /-- General transport of `GenericFor` along `Order.PFilter.map`: a pushed-forward filter
 `G.map f` is `𝒟`-generic iff `G` meets the preimage under `f` of the downward closure of every
@@ -274,20 +274,26 @@ noncomputable def genericFilterOfCountable {ι : Type*} [Countable ι]
   letI := Encodable.ofCountable ι
   ⟨Order.idealOfCofinals (OrderDual.toDual p) fun i ↦ (hdense i).toCofinal⟩
 
+/-- The countable Rasiowa–Sikorski filter contains the starting condition `p`. -/
 theorem mem_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) :
     p ∈ genericFilterOfCountable D hdense p := by
   let := Encodable.ofCountable ι
+  rw [genericFilterOfCountable, Order.PFilter.mem_mk]
   exact Order.mem_idealOfCofinals (OrderDual.toDual p) fun i ↦ (hdense i).toCofinal
 
+/-- The countable Rasiowa–Sikorski filter meets every dense set `D i` in the family. -/
 theorem exists_mem_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) (i : ι) :
     ∃ q ∈ genericFilterOfCountable D hdense p, q ∈ D i := by
   let := Encodable.ofCountable ι
   obtain ⟨x, hxD, hx⟩ :=
     Order.cofinal_meets_idealOfCofinals (OrderDual.toDual p) (fun j ↦ (hdense j).toCofinal) i
-  exact ⟨OrderDual.ofDual x, hx, (IsCoinitial.mem_toCofinal_iff _ _).1 hxD⟩
+  refine ⟨OrderDual.ofDual x, ?_, (IsCoinitial.mem_toCofinal_iff _ _).1 hxD⟩
+  rw [genericFilterOfCountable, Order.PFilter.mem_mk]
+  exact hx
 
+/-- The countable Rasiowa–Sikorski filter is generic for `Set.range D`. -/
 theorem genericFor_range_genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) :
     GenericFor (Set.range D) (genericFilterOfCountable D hdense p) := by
