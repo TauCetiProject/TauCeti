@@ -14,8 +14,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metri
 /-!
 # The Ricci equation of an immersion
 
-Let `f : M → N` be a map into a Riemannian manifold with a smooth metric-compatible connection
-`∇` on `TN`, `C²` at `x` with injective differential there. For a field `ν` along `f` and a vector
+Let `f : M → N` be a map with injective differential at `x` into a Riemannian manifold with a
+smooth metric-compatible connection `∇` on `TN`. For a field `ν` along `f` and a vector
 field `X` on `M`, write `∇^⊥_X ν = (∇_X ν)^⊥` for the normal connection
 (`TauCeti.immersionNormalConnection`) and `A_ν X = -(∇_X ν)^⊤` for the shape operator
 (`TauCeti.immersionShapeOperator`), whose values lie in `range df ⊆ TN`. The **Ricci equation**
@@ -75,13 +75,14 @@ variable
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] {f : M → N} {x : M}
 
 /-- **The normal part of a second covariant derivative along an immersion.** Let `∇` be a smooth
-metric-compatible connection on `TN`, `f` a map `C²` at `x` with injective differential there,
-`η` a field along `f` which is `C²` at `x`, `ξ` a field along `f` with a differentiable reading
-at `x` which is normal near `x`, and `Y` a vector field differentiable at `x`. Then for every
-vector field `X`, `⟪∇_X ∇_Y η, ξ⟫ = ⟪∇^⊥_X ∇^⊥_Y η, ξ⟫ - ⟪A_η Y, A_ξ X⟫` at `x`. -/
+metric-compatible connection on `TN`, `f` a map with injective differential at `x`, `η` a
+field along `f` which is `C²` at `x` (so `f` is `C²` there too), `ξ` a field along `f` with a
+differentiable reading at `x` which is normal near `x`, and `Y` a vector field differentiable at
+`x`. Then for every vector field `X`, `⟪∇_X ∇_Y η, ξ⟫ = ⟪∇^⊥_X ∇^⊥_Y η, ξ⟫ - ⟪A_η Y, A_ξ X⟫`
+at `x`. -/
 theorem inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (hf : ContMDiffAt I J 2 f x) (hinj : Function.Injective (mfderiv I J f x))
+    (hinj : Function.Injective (mfderiv I J f x))
     {η ξ : Π y : M, TangentSpace J (f y)}
     (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
     (hξ : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f ξ (f x)) x)
@@ -93,12 +94,13 @@ theorem inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub
           (ξ x) -
         inner ℝ (immersionShapeOperator cov f η Y x) (immersionShapeOperator cov f ξ X x) := by
   have hξx : ξ x ∈ orthogonalNormalSpace I J f x := hξn.self_of_nhds
-  have hf1 : MDifferentiableAt I J f x := hf.mdifferentiableAt (by simp)
+  have hf1 : MDifferentiableAt I J f x :=
+    ((contMDiffAt_proj (TangentSpace J)).comp x hη).mdifferentiableAt (by simp)
   have hbase := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
   have hNd := mdifferentiableAt_sectionCoord f _ (mdifferentiableAt_immersionNormalConnection
-    (cov := cov) (n := ∞) (by simp) hf hinj hη hY) hbase
+    (cov := cov) (n := ∞) (by simp) hinj hη hY) hbase
   have hAd := mdifferentiableAt_sectionCoord f _ (mdifferentiableAt_immersionShapeOperator
-    (cov := cov) (n := ∞) (by simp) hf hinj hη hY) hbase
+    (cov := cov) (n := ∞) (by simp) hinj hη hY) hbase
   -- The Weingarten decomposition `∇_Y η = ∇^⊥_Y η - A_η Y`.
   have hsplit : (fun y ↦ cov.alongMap I f η y (Y y)) =
       (fun y ↦ immersionNormalConnection cov f η Y y) -
@@ -122,14 +124,15 @@ theorem inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub
   linarith
 
 /-- **The Ricci equation.** Let `∇` be a smooth metric-compatible connection on `TN`, `f` a map
-`C²` at `x` with injective differential there, `η` a field along `f` which is `C²` at `x`, `ξ` a
-field along `f` with a differentiable reading at `x` which is normal near `x`, and `X`, `Y` vector
-fields differentiable at `x`. Then at `x`, the curvature of the normal connection `∇^⊥` satisfies
+with injective differential at `x`, `η` a field along `f` which is `C²` at `x` (so `f` is
+`C²` there too), `ξ` a field along `f` with a differentiable reading at `x` which is normal near
+`x`, and `X`, `Y` vector fields differentiable at `x`. Then at `x`, the curvature of the normal
+connection `∇^⊥` satisfies
 `⟪∇^⊥_X ∇^⊥_Y η - ∇^⊥_Y ∇^⊥_X η - ∇^⊥_[X, Y] η, ξ⟫ = ⟪R^N(df X, df Y) η, ξ⟫ + ⟪A_η Y, A_ξ X⟫ -
 ⟪A_η X, A_ξ Y⟫`, where `A` is the shape operator `TauCeti.immersionShapeOperator`. -/
 theorem inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (hf : ContMDiffAt I J 2 f x) (hinj : Function.Injective (mfderiv I J f x))
+    (hinj : Function.Injective (mfderiv I J f x))
     {η ξ : Π y : M, TangentSpace J (f y)}
     (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
     (hξ : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f ξ (f x)) x)
@@ -147,8 +150,8 @@ theorem inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add
   have hξx : ξ x ∈ orthogonalNormalSpace I J f x := hξn.self_of_nhds
   rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hη hX hY,
     inner_sub_left, inner_sub_left, inner_sub_left, inner_sub_left,
-    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hf hinj hη hξ hξn X hY,
-    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hf hinj hη hξ hξn Y hX,
+    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hinj hη hξ hξn X hY,
+    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hinj hη hξ hξn Y hX,
     inner_immersionNormalConnection_of_mem η (mlieBracket I X Y) hξx]
   ring
 

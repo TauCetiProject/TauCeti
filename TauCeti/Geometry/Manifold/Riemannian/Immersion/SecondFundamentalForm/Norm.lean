@@ -8,13 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.Tensoriality
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
