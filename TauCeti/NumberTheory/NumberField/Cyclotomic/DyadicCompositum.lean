@@ -59,13 +59,15 @@ theorem relfinrank_sup_field_four_sup_field_two_pow_dvd {L : Type*} [Field L]
   have hmono : Monotone F := fun _ _ hjk ↦ sup_le_sup_left
     (T.field_le K (pow_dvd_pow 2 (Nat.add_le_add_right hjk 2))) M
   have hstep (j : ℕ) : (F j).relfinrank (F (j + 1)) ∣ 2 := by
-    let z := T.root (2 ^ (j + 1 + 2))
-    have hz : z ^ 2 ∈ F j := by
-      have hpow : z ^ 2 = T.root (2 ^ (j + 2)) := T.root_mul_pow (2 ^ (j + 2)) 2
+    have hz : T.root (2 ^ (j + 1 + 2)) ^ 2 ∈ F j := by
+      have hpow : T.root (2 ^ (j + 1 + 2)) ^ 2 = T.root (2 ^ (j + 2)) := by
+        -- `root_mul_pow` at `2 ^ (j + 1 + 2) = 2 ^ (j + 2) * 2`
+        convert T.root_mul_pow (2 ^ (j + 2)) 2 using 3
+        ring
       have hj : T.field K (2 ^ (j + 2)) ≤ F j := le_sup_right
       exact hpow ▸ hj (T.root_mem_field K (2 ^ (j + 2)))
-    have hF : F j ⊔ K⟮z⟯ = F (j + 1) := by
-      dsimp only [F, z]
+    have hF : F j ⊔ K⟮T.root (2 ^ (j + 1 + 2))⟯ = F (j + 1) := by
+      dsimp only [F]
       rw [← T.field_def, sup_assoc, sup_eq_right.mpr
         (T.field_le K (pow_dvd_pow 2 (by omega : j + 2 ≤ j + 1 + 2)))]
     rw [← hF]
@@ -156,7 +158,9 @@ theorem relfinrank_sup_field_two_pow_dvd_two (M : IntermediateField ℚ L) (n : 
       (M ⊔ T.field ℚ (2 ^ (n + 2))) ∣ 2 := by
   rw [← T.sup_adjoin_add_inv_two_pow_sup_field_four M n, T.field_def ℚ 4]
   apply relfinrank_sup_adjoin_simple_dvd_two
-  have hi : T.root 4 ^ 2 = (-1 : L) := (T.root_mul_pow 2 2).trans T.root_two
+  -- `ζ₄ ^ 2 = ζ₂ = -1`, from `root_mul_pow` at `4 = 2 * 2`.
+  have hi : T.root 4 ^ 2 = (-1 : L) := by
+    simpa only [Nat.reduceMul, T.root_two] using T.root_mul_pow 2 2
   rw [hi]
   exact neg_mem (one_mem _)
 
