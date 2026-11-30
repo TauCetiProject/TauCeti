@@ -97,6 +97,33 @@ private theorem memLp_fderiv_apply_of_mem_realSobolevFunctions_one {f : ℂ → 
     (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hf₁
       (by rwa [zero_add]) v)
 
+/-- **Gauge directions are square integrable.** At an essentially bounded field `x`, the
+infinitesimal gauge transformation `d₀ u` of a `C¹` phase `u ∈ H¹(ℂ)` is square integrable: its
+coordinates are `-∂₁ u`, `-∂₂ u`, `-u x₃` and `u x₂`. -/
+theorem memLp_gaugeDirection (hx : MemLp x ⊤) (hu : u ∈ realSobolevFunctions ℂ 1 2)
+    (hu₁ : ContDiff ℝ 1 u) : MemLp (gaugeDirection x u) 2 := by
+  have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu
+  have hxi (i : Fin 4) : MemLp (fun z ↦ x z i) ⊤ := memLp_piLp_iff.1 hx i
+  refine memLp_piLp_iff.2 fun i ↦ ?_
+  fin_cases i
+  · simpa [Pi.neg_def] using
+      (memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ 1).neg
+  · simpa [Pi.neg_def] using
+      (memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ I).neg
+  · simpa [Pi.neg_def, Pi.mul_def] using (huL.mul (hxi 3)).neg
+  · simpa [Pi.neg_def, Pi.mul_def] using huL.mul (hxi 2)
+
+/-- At an essentially bounded field `x`, the variation `y + d₀ u₁ + J d₀ u₂` is square integrable
+for a square-integrable `y` and two `C¹` phases `u₁, u₂ ∈ H¹(ℂ)`. -/
+theorem memLp_add_gaugeDirection_add (hx : MemLp x ⊤) (hy : MemLp y 2) {u₁ u₂ : ℂ → ℝ}
+    (hu₁ : u₁ ∈ realSobolevFunctions ℂ 1 2) (hu₁c : ContDiff ℝ 1 u₁)
+    (hu₂ : u₂ ∈ realSobolevFunctions ℂ 1 2) (hu₂c : ContDiff ℝ 1 u₂) :
+    MemLp (fun z ↦ y z + gaugeDirection x u₁ z +
+      variationComplexStructure (gaugeDirection x u₂ z)) 2 :=
+  (hy.add (memLp_gaugeDirection hx hu₁ hu₁c)).add
+    (variationComplexStructure.toContinuousLinearEquiv.toContinuousLinearMap.comp_memLp'
+      (memLp_gaugeDirection hx hu₂ hu₂c))
+
 /-- The currents `u yᵢ` of a `C¹` phase `u ∈ H¹(ℂ)` and a `C¹` field `y ∈ H¹(ℂ)⁴`, and their
 directional derivatives, are integrable. -/
 private theorem integrable_mul_and_integrable_fderiv_mul (hyS : y ∈ sobolevFields 1)
@@ -187,11 +214,10 @@ end Orthogonal
 
 /-! ### The projection onto the kernel -/
 
-/-- **The projection onto the kernel removes the gauge directions.** Let `x` be a smooth field
-whose coordinates have bounded derivatives of every order, `y` an element of the kernel of `L_x`,
-and `u₁`, `u₂` two `C¹` phases in `H¹(ℂ)`. The `L²`-orthogonal projection onto the weak kernel of
-`L_x` sends the class of `y + d₀ u₁ + J d₀ u₂` to the class of `y`. -/
-theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : ContDiff ℝ ∞ x)
+/-- `starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add`, for a given proof that the
+variation is square integrable. -/
+private theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add_of_memLp
+    (hx : ContDiff ℝ ∞ x)
     (hbound : ∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
     (hy : y ∈ gaugeFixedKernel x) {u₁ u₂ : ℂ → ℝ} (hu₁ : u₁ ∈ realSobolevFunctions ℂ 1 2)
     (hu₁c : ContDiff ℝ 1 u₁) (hu₂ : u₂ ∈ realSobolevFunctions ℂ 1 2) (hu₂c : ContDiff ℝ 1 u₂)
@@ -222,5 +248,23 @@ theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : Co
     integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero hκ₁ hκc (hκS 1) hu₁ hu₁c,
     integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel hκ
       (hκS 1) hu₂ hu₂c, add_zero]
+
+/-- **The projection onto the kernel removes the gauge directions.** Let `x` be a smooth field
+whose coordinates have bounded derivatives of every order, `y` an element of the kernel of `L_x`,
+and `u₁`, `u₂` two `C¹` phases in `H¹(ℂ)`. The `L²`-orthogonal projection onto the weak kernel of
+`L_x` sends the class of `y + d₀ u₁ + J d₀ u₂` to the class of `y`. -/
+theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : ContDiff ℝ ∞ x)
+    (hbound : ∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
+    (hy : y ∈ gaugeFixedKernel x) {u₁ u₂ : ℂ → ℝ} (hu₁ : u₁ ∈ realSobolevFunctions ℂ 1 2)
+    (hu₁c : ContDiff ℝ 1 u₁) (hu₂ : u₂ ∈ realSobolevFunctions ℂ 1 2) (hu₂c : ContDiff ℝ 1 u₂) :
+    (weakGaugeFixedKernel x).starProjection
+        ((memLp_add_gaugeDirection_add
+          (memLp_piLp_iff.2 fun i ↦ (hbound i 0).elim fun C hC ↦ memLp_top_of_bound
+            ((EuclideanSpace.proj i).continuous.comp hx.continuous).aestronglyMeasurable C
+            (.of_forall fun z ↦ by simpa using hC z))
+          (memLp_of_mem_gaugeFixedKernel hy) hu₁ hu₁c hu₂ hu₂c).toLp _) =
+      gaugeFixedKernelToLp x ⟨y, hy⟩ :=
+  starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add_of_memLp hx hbound hy hu₁ hu₁c
+    hu₂ hu₂c _
 
 end TauCeti.Vortex
