@@ -46,7 +46,8 @@ The adjoint symbol is determined by its defining identity
 (`TauCeti.Symbol.eq_properAdjoint_iff`). Consequently it does not depend on the radius `R`, it is
 again properly supported, with kernel within every distance larger than `R` of the diagonal
 (`TauCeti.Symbol.HasNearDiagonalKernel.properAdjoint`), taking adjoint symbols is an involution
-(`TauCeti.Symbol.properAdjoint_properAdjoint`), and for a symbol that also has compact spatial
+(`TauCeti.Symbol.properAdjoint_properAdjoint`), the adjoint of a smoothing symbol is smoothing
+(`TauCeti.Symbol.IsSmoothing.properAdjoint`), and for a symbol that also has compact spatial
 support it is the adjoint symbol `TauCeti.Symbol.adjoint` given by Fourier transforms of the
 position slices (`TauCeti.Symbol.properAdjoint_eq_adjoint`).
 
@@ -76,6 +77,8 @@ triple integral.
 * `TauCeti.Symbol.properAdjoint_eq_leftSymbol_ofRightCutoff`: the formula as the left symbol of the
   right quantization of `a†` cut off near the diagonal.
 * `TauCeti.Symbol.isAsymptoticSum_properAdjoint`: the adjoint expansion.
+* `TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`: on distributions, the adjoint symbol
+  `a*` of a scalar symbol acts as the transpose of `Op(a)`, `Op(a*) T (φ) = T (conj (Op(a) φ))`.
 * `TauCeti.ClassicalSymbol.properAdjoint`: the adjoint of a properly supported classical symbol,
   with `TauCeti.ClassicalSymbol.principal_properAdjoint` and
   `TauCeti.ClassicalSymbol.isElliptic_properAdjoint_iff`.
@@ -299,6 +302,18 @@ theorem properAdjoint_congr {R' : ℝ} (ha : a.HasNearDiagonalKernel R)
       rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
         adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply]
 
+/-- **The adjoint of a smoothing symbol is smoothing**: for a properly supported smoothing symbol
+`a`, the adjoint symbol `a*` (whose quantization is the formal adjoint of `Op(a)`) is smoothing. -/
+theorem IsSmoothing.properAdjoint (ha : a.HasNearDiagonalKernel R) (has : a.IsSmoothing) :
+    (properAdjoint a ha).IsSmoothing := isSmoothing_iff.2 fun m' ↦ by
+  obtain ⟨b, hb⟩ := isSmoothing_iff.1 has m'
+  have hbR : b.HasNearDiagonalKernel R :=
+    hasNearDiagonalKernel_iff.2 fun u x hu ↦ by rw [hb]; exact hasNearDiagonalKernel_iff.1 ha u x hu
+  refine ⟨b.properAdjoint hbR, coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq
+    fun φ ↦ funext fun x ↦ ?_⟩
+  rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
+    adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply, hb]
+
 /-- **The formula for the adjoint symbol.** For a smooth compactly supported cutoff `χ` equal to
 `1` near the closed ball of radius `R`, the adjoint symbol `a*` is the left symbol of the amplitude
 `χ(x - y) a(y, ξ)†`: the right quantization of the pointwise adjoint with kernel cut off by
@@ -388,6 +403,30 @@ theorem isAsymptoticSum_properAdjoint (ha : a.HasNearDiagonalKernel R) :
   exact Amplitude.isAsymptoticSum_leftSymbol_ofRightCutoff hχ hχs h0 (a.map adjointRealCLM)
 
 end ProperAdjoint
+
+/-! ### The transpose action on distributions -/
+
+section Transpose
+
+/-- **`Op(a*)` on distributions is the transpose of `Op(a)`.** The quantization on distributions of
+the adjoint symbol `a*` (`TauCeti.Symbol.properAdjoint`) of a scalar symbol `a` pairs a real test
+function `φ` with `T` as `T` with the complex conjugate of `Op(a) φ`. -/
+theorem quantizeDistribution_properAdjoint_apply {a : Symbol n ℂ ℂ m}
+    (ha : a.HasNearDiagonalKernel R) {R' : ℝ} (hR : R < R')
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
+    quantizeDistribution (ha.properAdjoint hR) T φ =
+      T.complexPairing (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ))) := by
+  -- The adjoint symbol of `a*` is `a`, so `Op(a*)* = Op(a)` on test functions.
+  have h : quantizeTestFunctionCLM ((ha.properAdjoint hR).properAdjoint (lt_add_one R')) =
+      quantizeTestFunctionCLM ha :=
+    ContinuousLinearMap.ext fun ψ ↦ TestFunction.ext fun x ↦ by
+      rw [quantizeTestFunctionCLM_apply, quantizeTestFunctionCLM_apply,
+        properAdjoint_properAdjoint ha hR]
+  rw [quantizeDistribution_apply,
+    ← quantizeTestFunctionCLM_properAdjoint (ha.properAdjoint hR) (lt_add_one R'), h]
+
+end Transpose
 
 end Symbol
 

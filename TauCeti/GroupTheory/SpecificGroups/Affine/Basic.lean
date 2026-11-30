@@ -285,8 +285,8 @@ theorem fixedPointFree_conjNormal_affineTranslationSubgroup
 theorem isTISubgroup_affineLinearSubgroup
     (F : Type*) [Ring F] [NoZeroDivisors F] :
     IsTISubgroup (affineLinearSubgroup F) := by
-  apply isTISubgroup_of_isComplement'_of_fixedPointFree
-    (isComplement'_affineTranslationSubgroup_affineLinearSubgroup F)
+  apply isTISubgroup_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_affineTranslationSubgroup_affineLinearSubgroup F).sup_eq_top
   exact fixedPointFree_conjNormal_affineTranslationSubgroup
 
 /-- For a finite division ring of order at least three, its affine group is a Frobenius group
@@ -294,8 +294,8 @@ with the linear factor as a Frobenius complement. -/
 theorem isFrobeniusComplement_affineLinearSubgroup
     (F : Type*) [DivisionRing F] (hF : 3 ≤ Nat.card F) :
     IsFrobeniusComplement (affineLinearSubgroup F) := by
-  refine isFrobeniusComplement_of_isComplement'_of_fixedPointFree
-    (isComplement'_affineTranslationSubgroup_affineLinearSubgroup F) ?_ ?_
+  refine isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_affineTranslationSubgroup_affineLinearSubgroup F).sup_eq_top ?_ ?_
     fixedPointFree_conjNormal_affineTranslationSubgroup
   · intro hbot
     have hcard := card_affineLinearSubgroup F

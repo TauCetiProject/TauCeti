@@ -66,6 +66,8 @@ analogue of the power-rule integral identity for tails.
   the bilateral geometric series `r ^ k.natAbs` on `ℤ` for `0 ≤ r < 1`.
 * `TauCeti.cauchySeq_of_eventually_dist_le_of_summable`: a sequence whose steps are eventually
   bounded by a summable sequence is Cauchy.
+* `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
+  sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
 
 ## References
 
@@ -317,6 +319,21 @@ theorem cauchySeq_of_eventually_dist_le_of_summable {α : Type*} [PseudoMetricSp
   exact (cauchySeq_shift n).mp <| cauchySeq_of_dist_le_of_summable (fun k ↦ d (k + n))
     (fun k ↦ by simpa only [Nat.succ_add] using hn (k + n) (Nat.le_add_left n k))
     ((summable_nat_add_iff n).mpr hd)
+
+/-- A nonnegative family, split into shells by `shell : α → ℕ`, is summable with total at most
+`∑' j, bound j` if the finite partial sums over each shell are at most `bound j` and `bound` is
+summable. -/
+theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
+    {w : α → ℝ} {bound : ℕ → ℝ} (hw : ∀ γ, 0 ≤ w γ) (hsum : Summable bound)
+    (hshell : ∀ (t : Finset α) j, ∑ γ ∈ t with shell γ = j, w γ ≤ bound j) :
+    Summable w ∧ (∑' γ, w γ) ≤ ∑' j, bound j := by
+  classical
+  have hb (j : ℕ) : 0 ≤ bound j := by simpa using hshell ∅ j
+  have hpartial (t : Finset α) : ∑ γ ∈ t, w γ ≤ ∑' j, bound j := by
+    let J := t.image shell
+    rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
+    exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
+  exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
 
 end TauCeti
 
