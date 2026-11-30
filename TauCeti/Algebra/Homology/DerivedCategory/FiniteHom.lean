@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.Algebra.Category.ModuleCat.Ext.Finite
-import TauCeti.Algebra.Category.ModuleCat.Zero
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Linear
 import TauCeti.CategoryTheory.Linear.Zero
 import TauCeti.CategoryTheory.Triangulated.Linear
@@ -61,30 +61,21 @@ section TruncFinite
 
 variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
-private def moduleFiniteProperty (A : Type u) [Ring A] : ObjectProperty (ModuleCat.{v} A) :=
-  fun M ↦ Module.Finite A M
-
-private instance (A : Type u) [Ring A] :
-    (moduleFiniteProperty.{v} A).IsClosedUnderIsomorphisms where
-  of_iso e h := letI : Module.Finite A _ := h; Module.Finite.equiv e.toLinearEquiv
-
-private instance (A : Type u) [Ring A] : (moduleFiniteProperty.{v} A).ContainsZero where
-  exists_zero := ⟨ModuleCat.of A PUnit, ModuleCat.isZero_iff_subsingleton.mpr inferInstance,
-    show Module.Finite A PUnit from inferInstance⟩
-
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≤ n} X)` (for `i > n` it is zero). -/
 theorem moduleFinite_homology_truncLE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
     [Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)] :
     Module.Finite A
       ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncLE n).obj X)) :=
-  prop_homology_truncLE_obj (moduleFiniteProperty A) X n i ‹_›
+  (ModuleCat.isFG_iff _).mp <|
+    prop_homology_truncLE_obj (ModuleCat.isFG A) X n i ((ModuleCat.isFG_iff _).mpr ‹_›)
 
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≥ n} X)` (for `i < n` it is zero). -/
 theorem moduleFinite_homology_truncGE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
     [Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)] :
     Module.Finite A
       ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncGE n).obj X)) :=
-  prop_homology_truncGE_obj (moduleFiniteProperty A) X n i ‹_›
+  (ModuleCat.isFG_iff _).mp <|
+    prop_homology_truncGE_obj (ModuleCat.isFG A) X n i ((ModuleCat.isFG_iff _).mpr ‹_›)
 
 /-- Amplitude induction for bounded objects in `DerivedCategory (ModuleCat.{v} A)` with degreewise
 finite cohomology: to prove `P X` for every `X` concentrated in `[a, b]` with finite cohomology on
@@ -101,7 +92,9 @@ theorem induction_of_isGE_of_isLE_of_moduleFinite_homology
     (hX : ∀ i, a ≤ i → i ≤ b →
       Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) :
     P X :=
-  induction_of_isGE_of_isLE_of_prop_homology (moduleFiniteProperty A) P hsingle hzero htri X a b hX
+  induction_of_isGE_of_isLE_of_prop_homology (ModuleCat.isFG A) P
+    (fun X n _ _ h ↦ hsingle X n ((ModuleCat.isFG_iff _).mp h)) hzero htri X a b
+    fun i hia hib ↦ (ModuleCat.isFG_iff _).mpr (hX i hia hib)
 
 end TruncFinite
 
