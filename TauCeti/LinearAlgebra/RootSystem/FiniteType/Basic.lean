@@ -21,19 +21,19 @@ of such a matrix exist. This file introduces the matrix-level condition, `TauCet
 develops the tools that eliminate diagrams from the list, and proves that the Cartan matrix of a
 base of a finite crystallographic root system satisfies it.
 
-Positive definiteness is asked for over `ℚ`, not over `ℤ`.
-`TauCeti.Matrix.posDef_map_intCast` shows that positive definiteness over `ℤ` implies positive
-definiteness over `ℚ`, and the rational form is the one downstream arguments use, since a test
-vector produced by a diagram computation need not have integer entries. The symmetrizer `d` is
-likewise rational: it is the vector of inverse root lengths, which is integral only after clearing
-denominators. The symmetrization itself is not redone here: Mathlib packages it over `ℤ` as
-`RootPairing.Base.exists_cartanMatrix_diagonal_mul_posDef`, resting on
-`RootPairing.posRootForm_rootFormIn_posDef`.
+`TauCeti.IsFiniteType` wraps Mathlib's `Matrix.IsFiniteCartan` (packaging `Fintype` and
+`DecidableEq` existentially), which asks for a generalized Cartan matrix with a positive `ℤ`
+symmetrizer whose `ℤ` symmetrization is positive definite. Downstream arguments work with the
+equivalent `ℚ`-symmetrizer characterization `TauCeti.isFiniteType_iff` and
+`TauCeti.IsFiniteType.exists_symmetrizer`, since a test vector produced by a diagram computation
+need not have integer entries; `TauCeti.Matrix.posDef_map_intCast` passes from `ℤ` to `ℚ`, while
+`Matrix.IsFiniteCartan.mk_of_posDef_rat` clears denominators back to `ℤ`. For root systems, Mathlib
+provides `RootPairing.Base.cartanMatrix_isFiniteCartan` directly.
 
 ## Main definitions
 
-* `TauCeti.IsFiniteType`: an integer matrix over a finite index type is a generalized Cartan
-  matrix admitting a positive rational symmetrizer whose symmetrization is positive definite.
+* `TauCeti.IsFiniteType`: an integer matrix whose index type admits `Fintype` and `DecidableEq`
+  instances satisfying Mathlib's `Matrix.IsFiniteCartan`.
 
 ## Main results
 
@@ -249,8 +249,7 @@ theorem submatrix {C : Type*} (h : IsFiniteType A) {e : C → B}
   have _ : Fintype C := Fintype.ofFinite C
   exact ⟨_, _, hM.submatrix he⟩
 
-/-- **Finite type is invariant under transposition.** The reciprocal vector is a symmetrizer for
-the transpose. -/
+/-- **Finite type is invariant under transposition.** -/
 theorem transpose (h : IsFiniteType A) : IsFiniteType A.transpose :=
   let ⟨_, _, hM⟩ := h
   ⟨_, _, hM.transpose⟩
