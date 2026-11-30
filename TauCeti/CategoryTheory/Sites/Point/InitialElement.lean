@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Point.Basic
+public import TauCeti.CategoryTheory.Elements
 
 /-!
 # Fibres at an initial element of a point of a site
@@ -13,15 +14,14 @@ public import Mathlib.CategoryTheory.Sites.Point.Basic
 Let `Φ` be a point of a site `(C, J)`, `X : C` and `x : Φ.fiber.obj X`. When the element
 `(X, x)` is initial in the category of elements of the fibre functor, taking the germ at `x`
 identifies the value of a presheaf on `X` with its fibre at `Φ`. This holds when every element
-of the fibre functor receives a unique map from `x`, or when `x` is the universal element of a
-corepresentation of the fibre functor. Mathlib's
+of the fibre functor receives a unique map from `x`
+(`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`), or when `x` is the universal
+element of a corepresentation of the fibre functor. Mathlib's
 `CategoryTheory.GrothendieckTopology.pointBotPresheafFiberIso` is the case of the points of the
 trivial topology.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.Elements.isInitialOfExistsUnique`: an element receiving a unique map
-  to every element is initial.
 * `CategoryTheory.GrothendieckTopology.Point.presheafFiberIsoOfIsInitial`: the germ at an
   initial element is an isomorphism.
 -/
@@ -31,23 +31,6 @@ public section
 universe w v u
 
 open CategoryTheory Limits Opposite
-
-namespace CategoryTheory.Functor.Elements
-
-variable {C : Type u} [Category.{v} C] {F : C ⥤ Type w}
-
-/-- An element `x : F.obj X` is initial in the category of elements of `F` when every element
-of `F` is the image of `x` under a unique morphism. -/
-noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
-    (h : ∀ (U : C) (s : F.obj U), ∃! g : X ⟶ U, F.map g x = s) :
-    IsInitial (F.elementsMk X x) :=
-  IsInitial.ofUniqueHom
-    (fun e ↦ ⟨(h e.obj e.val).exists.choose, (h e.obj e.val).exists.choose_spec⟩)
-    (fun e f ↦ by
-      apply Functor.Elements.hom_ext
-      exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
-
-end CategoryTheory.Functor.Elements
 
 namespace CategoryTheory.GrothendieckTopology.Point
 
