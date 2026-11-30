@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 import Mathlib.NumberTheory.NumberField.House
+import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.Ideal.Span
 
@@ -16,6 +17,8 @@ import TauCeti.RingTheory.Ideal.Span
 Let `K` be a number field with `f′` infinite places and `ι` a finite set. A set of vectors in
 `(𝓞 K) ^ ι` all of whose entries have absolute value at most `r` at every infinite place of `K` has
 at most `(1 + 2r) ^ (2 · #ι · f′)` elements.
+For a finitely generated `𝓞 K`-submodule of `K`, bounding the absolute values separately at each
+infinite place also leaves a finite set.
 
 The proof is a pigeonhole argument. Put `m = ⌊2r⌋₊ + 1`. Two such vectors that are congruent
 modulo `m` are equal: an entry of their difference is `m y` with `y ∈ 𝓞 K`, it has absolute value at
@@ -31,6 +34,8 @@ most `2r < m` at every place, while a nonzero `y` has a conjugate of absolute va
   `(⌊2r⌋₊ + 1) ^ (#ι · [K : ℚ])` elements.
 * `NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow`: such a set has at most
   `(1 + 2r) ^ (2 · #ι · f′)` elements.
+* `NumberField.finite_bounded_of_fg`: finitely generated submodules have finite subsets of
+  elements bounded at every infinite place.
 
 ## References
 
@@ -129,3 +134,33 @@ theorem ncard_le_one_add_two_mul_pow (hS : ∀ v ∈ S, ∀ i (w : InfinitePlace
         pow_le_pow_right₀ (by linarith) hdeg
 
 end NumberField.RingOfIntegers
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- Within a finitely generated submodule over the ring of integers, bounds at all infinite
+places leave only finitely many elements. -/
+theorem finite_bounded_of_fg {M : Submodule (𝓞 K) K} (hM : M.FG)
+    (C : InfinitePlace K → ℝ) : {x ∈ M | ∀ w, w x ≤ C w}.Finite := by
+  classical
+  obtain ⟨r, hr, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors (𝓞 K)) hM
+  let d := algebraMap (𝓞 K) K r
+  let B := ∑ w : InfinitePlace K, max (w d * C w) 0
+  apply Set.Finite.of_injOn (f := fun x : K ↦ d * x) _
+    (mul_right_injective₀ ((IsFractionRing.injective (𝓞 K) K).ne
+      (nonZeroDivisors.ne_zero hr))).injOn
+    (Embeddings.finite_of_norm_le K ℂ B)
+  rintro x ⟨hx, hbound⟩
+  obtain ⟨y, hy⟩ := hclear x hx
+  refine ⟨?_, fun σ ↦ ?_⟩
+  · have h : (y : K) = d * x := by simpa [Algebra.smul_def, d] using hy
+    simpa only [h] using y.isIntegral_coe
+  · let w := InfinitePlace.mk σ
+    rw [← InfinitePlace.apply σ, map_mul]
+    calc w d * w x ≤ w d * C w := mul_le_mul_of_nonneg_left (hbound w) (apply_nonneg _ _)
+      _ ≤ max (w d * C w) 0 := le_max_left _ _
+      _ ≤ B := Finset.single_le_sum (fun w _ ↦ le_max_right (w d * C w) 0)
+        (Finset.mem_univ w)
+
+end NumberField
