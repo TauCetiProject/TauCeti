@@ -1,0 +1,170 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.ZLattice.Basic
+import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.LinearAlgebra.FreeModule.Int
+
+/-!
+# The index of a lattice in its preimage under a linear map
+
+Let `L` be a full lattice in a finite-dimensional real normed space `E` and `f` a linear
+endomorphism of `E` with `f L ⊆ L`. Then `L` lies in its preimage `f⁻¹ L = ZLattice.comap ℝ L f`,
+and the index of `L` in `f⁻¹ L`, in the sense of `Nat.card`, is `|det f|`
+(`ZLattice.natCard_quotient_comap_eq_abs_det`). When `det f ≠ 0`, `f` is bijective, as `E` is
+finite-dimensional, so it maps `f⁻¹ L` onto `L` and `L` onto `f L`; the relative index of `L` in
+`f⁻¹ L` is then that of `f L` in `L`, the absolute value of the determinant of the integer matrix of
+`f` on a `ℤ`-basis of `L` (`LinearMap.index_range_eq_natAbs_det_toMatrix`), which is `det f`
+(`ZLattice.det_eq_intCast_det_restrict`). In finite dimension and with `det f ≠ 0`, the quotient is
+finite for any finitely generated subgroup `L` with `f L ⊆ L`
+(`ZLattice.finite_quotient_comap_of_det_ne_zero`): the restriction of `f` to `L` is injective, so
+its image has full rank. When `det f = 0`, the quotient `f⁻¹ L / (f⁻¹ L ∩ L)` is infinite
+(`ZLattice.infinite_quotient_comap_of_det_eq_zero`, for any countable subgroup `L` and without
+assuming `f L ⊆ L`): the preimage contains the uncountable kernel of `f` while `L` is countable.
+When `f L ⊆ L`, this quotient is `f⁻¹ L / L` and its `Nat.card` is `0`, which is `|det f|`.
+
+Let now `E` be a finite-dimensional complex normed space, `L` a full lattice in `E` and `f` a
+complex linear endomorphism, and assume `f L ⊆ L`. The real determinant of `f` is `|det f|²`, so
+`Nat.card (f⁻¹ L / L) = normSq (det f)` (`ZLattice.natCard_quotient_comap_eq_normSq_det`), and the
+quotient is finite when `det f ≠ 0`, for any finitely generated subgroup `L` with `f L ⊆ L`
+(`ZLattice.finite_quotient_comap_complex_of_det_ne_zero`), as the preimage of `L` does not depend
+on the field of scalars (`ZLattice.comap_restrictScalars`). As `f L ⊆ L`, `f` induces an
+endomorphism of the complex torus `E / L`, whose kernel is `f⁻¹ L / L`: when `det f ≠ 0`, the
+formula gives its order; when `det f = 0`, that kernel is infinite and both sides are `0`.
+
+## Main results
+
+* `ZLattice.infinite_quotient_comap_of_det_eq_zero`: `f⁻¹ L / (f⁻¹ L ∩ L)` is infinite when
+  `det f = 0`, for a countable subgroup `L`.
+* `ZLattice.natCard_quotient_comap_eq_abs_det`: `Nat.card (f⁻¹ L / L) = |det f|` for a full
+  lattice `L` in finite dimension with `f L ⊆ L`.
+* `ZLattice.finite_quotient_comap_of_det_ne_zero`: `f⁻¹ L / L` is finite when `det f ≠ 0`, for a
+  finitely generated subgroup `L` in finite dimension with `f L ⊆ L`.
+* `ZLattice.natCard_quotient_comap_eq_normSq_det`: `Nat.card (f⁻¹ L / L) = |det f|²` for a full
+  lattice `L` in a finite-dimensional complex space and a complex linear `f` with `f L ⊆ L`.
+* `ZLattice.finite_quotient_comap_complex_of_det_ne_zero`: finiteness when `det f ≠ 0`, for a
+  finitely generated subgroup `L` of a finite-dimensional complex space and a complex linear `f`
+  with `f L ⊆ L`.
+-/
+
+public section
+
+open Module
+
+namespace ZLattice
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (L : Submodule ℤ E) {f : E →ₗ[ℝ] E}
+
+/-- **A singular map has a preimage of infinite index.** If `det f = 0` and `L` is a countable
+subgroup, the quotient `f⁻¹ L / (f⁻¹ L ∩ L)` is infinite: `f⁻¹ L` contains the kernel of `f`, a
+nonzero real vector space, hence is uncountable, while `L` is countable. When `f L ⊆ L`, so that
+`L ⊆ f⁻¹ L`, this quotient is `f⁻¹ L / L`. (In infinite dimension `det f = 1` by convention.) -/
+theorem infinite_quotient_comap_of_det_eq_zero [Countable L] (hdet : LinearMap.det f = 0) :
+    Infinite (ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f)) := by
+  have : FiniteDimensional ℝ E := by
+    by_contra hE
+    rw [LinearMap.det_eq_one_of_not_module_finite hE] at hdet
+    exact one_ne_zero hdet
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (LinearMap.bot_lt_ker_of_det_eq_zero hdet).ne'
+  set N := ZLattice.comap ℝ L f
+  refine not_finite_iff_infinite.mp fun _ ↦ ?_
+  -- `L ∩ N` embeds into the countable group `L`, so `N ≃ (N / (L ∩ N)) × (L ∩ N)` is countable.
+  have : Countable (L.submoduleOf N).toAddSubgroup :=
+    ((Submodule.inclusion_injective inf_le_right).comp
+      (Submodule.submoduleOfEquivInf L N).injective).countable
+  -- The quotient module is by definition the quotient group by the underlying subgroup.
+  have : Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) := ‹Finite (N ⧸ L.submoduleOf N)›
+  have : Countable N := (AddSubgroup.addGroupEquivQuotientProdAddSubgroup
+    (s := (L.submoduleOf N).toAddSubgroup)).injective.countable
+  -- `t ↦ t • v` embeds `ℝ` into `N`.
+  have hmem (t : ℝ) : t • v ∈ N := by
+    rw [ZLattice.mem_comap, map_smul, LinearMap.mem_ker.mp hv, smul_zero]
+    exact L.zero_mem
+  have : Countable ℝ := Function.Injective.countable (f := fun t : ℝ ↦ (⟨t • v, hmem t⟩ : N))
+    fun s t h ↦ smul_left_injective ℝ hv0 (congrArg Subtype.val h)
+  exact Cardinal.not_countable_real Set.countable_univ
+
+/-- **The index of a lattice in its preimage.** If `f L ⊆ L` for a full lattice `L` in a
+finite-dimensional real normed space `E`, then `L` has index `|det f|` in its preimage `f⁻¹ L`,
+in the sense of `Nat.card`: when `det f = 0` the quotient is infinite and both sides are `0`. -/
+theorem natCard_quotient_comap_eq_abs_det [FiniteDimensional ℝ E] [DiscreteTopology L]
+    [IsZLattice ℝ L] (hf : ∀ l ∈ L, f l ∈ L) :
+    (Nat.card (ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f)) : ℝ) =
+      |LinearMap.det f| := by
+  rcases eq_or_ne (LinearMap.det f) 0 with hdet | hdet
+  · have : Countable L := Countable.of_moduleFinite (R := ℤ)
+    have := infinite_quotient_comap_of_det_eq_zero L hdet
+    rw [hdet, abs_zero, Nat.card_eq_zero_of_infinite, Nat.cast_zero]
+  let b := Free.chooseBasis ℤ L
+  -- The index of the image is `|det|` of the integer matrix of `f` on a basis of `L`.
+  rw [ZLattice.comap, Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective L hf
+      (LinearMap.equivOfDetNeZero f hdet).bijective,
+    LinearMap.index_range_eq_natAbs_det_toMatrix b b, Nat.cast_natAbs, Int.cast_abs,
+    LinearMap.det_toMatrix, ← det_eq_intCast_det_restrict L hf]
+
+/-- **A nonsingular map has a preimage of finite index.** If `f L ⊆ L` for a finitely generated
+subgroup `L` of a finite-dimensional real normed space and `det f ≠ 0`, the quotient `f⁻¹ L / L` is
+finite: the restriction of `f` to the finitely generated free group `L` is injective, so its image
+has full rank and finite index. -/
+theorem finite_quotient_comap_of_det_ne_zero [FiniteDimensional ℝ E] [Module.Finite ℤ L]
+    (hf : ∀ l ∈ L, f l ∈ L) (hdet : LinearMap.det f ≠ 0) :
+    Finite (ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f)) := by
+  have hbij : Function.Bijective f := (LinearMap.equivOfDetNeZero f hdet).bijective
+  have hidx := Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective L
+    (g := f.restrictScalars ℤ) hf hbij
+  set g := (f.restrictScalars ℤ).restrict hf
+  have hinj : Function.Injective g := fun x y h ↦ Subtype.ext (hbij.1 (congrArg Subtype.val h))
+  -- `E` is torsion-free over `ℤ` as a real vector space, hence so is `L`.
+  have := IsTorsionFree.trans_faithfulSMul ℤ ℝ E
+  -- The image of `g` has the rank of the finitely generated free group `L`.
+  have : Module.Free ℤ L := Module.free_of_finite_type_torsion_free'
+  have : Finite (L ⧸ LinearMap.range g) :=
+    Submodule.finiteQuotientOfFreeOfRankEq _ (LinearMap.finrank_range_of_inj hinj)
+  -- The quotient module is by definition the quotient group by the underlying subgroup.
+  have : Finite (L ⧸ (LinearMap.range g).toAddSubgroup) := ‹Finite (L ⧸ LinearMap.range g)›
+  rw [ZLattice.comap]
+  exact Nat.finite_of_card_ne_zero (hidx.trans_ne AddSubgroup.index_ne_zero_of_finite)
+
+section Complex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  (L : Submodule ℤ E) {f : E →ₗ[ℂ] E}
+
+/-- **The index of a lattice in its preimage, complex case.** If `f L ⊆ L` for a full lattice `L`
+in a finite-dimensional complex normed space `E` and a complex linear `f`, then `L` has index
+`|det f|² = normSq (det f)` in its preimage `f⁻¹ L`, in the sense of `Nat.card`: both sides are
+`0` when `det f = 0`. -/
+theorem natCard_quotient_comap_eq_normSq_det [DiscreteTopology L] [IsZLattice ℝ L]
+    (hf : ∀ l ∈ L, f l ∈ L) :
+    (Nat.card (ZLattice.comap ℂ L f ⧸ L.submoduleOf (ZLattice.comap ℂ L f)) : ℝ) =
+      Complex.normSq (LinearMap.det f) := by
+  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+  rw [← ZLattice.comap_restrictScalars ℝ,
+    natCard_quotient_comap_eq_abs_det L (f := f.restrictScalars ℝ) hf,
+    abs_of_nonneg (LinearMap.det_restrictScalars_nonneg f), LinearMap.det_restrictScalars_eq_normSq]
+
+/-- **A nonsingular map has a preimage of finite index, complex case.** If `f L ⊆ L` for a finitely
+generated subgroup `L` of a finite-dimensional complex normed space, `f` is complex linear and
+`det f ≠ 0`, the quotient `f⁻¹ L / L` is finite. -/
+theorem finite_quotient_comap_complex_of_det_ne_zero [Module.Finite ℤ L] (hf : ∀ l ∈ L, f l ∈ L)
+    (hdet : LinearMap.det f ≠ 0) :
+    Finite (ZLattice.comap ℂ L f ⧸ L.submoduleOf (ZLattice.comap ℂ L f)) := by
+  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+  -- The real determinant of `f` is `|det f|² ≠ 0`.
+  have hdet' : LinearMap.det (f.restrictScalars ℝ) ≠ 0 := by
+    rw [LinearMap.det_restrictScalars_eq_normSq]
+    exact Complex.normSq_pos.mpr hdet |>.ne'
+  rw [← ZLattice.comap_restrictScalars ℝ]
+  exact finite_quotient_comap_of_det_ne_zero L (f := f.restrictScalars ℝ) hf hdet'
+
+end Complex
+
+end ZLattice

@@ -20,6 +20,26 @@ public section
 
 open Bundle Set
 
+/-- On the source base set, `Trivialization.coordChange` for product trivializations
+is the pair of the transitions of the factors. -/
+@[simp]
+theorem Trivialization.coordChange_prod
+    {B F G : Type*} [TopologicalSpace B] [TopologicalSpace F] [TopologicalSpace G]
+    {P Q : B → Type*} [TopologicalSpace (TotalSpace F P)] [TopologicalSpace (TotalSpace G Q)]
+    [∀ b, Zero (P b)] [∀ b, Zero (Q b)]
+    (e e' : Trivialization F (π F P)) (d d' : Trivialization G (π G Q))
+    {b : B} (he : b ∈ e.baseSet) (hd : b ∈ d.baseSet) (v : F × G) :
+    (e.prod d).coordChange (e'.prod d') b v =
+      (e.coordChange e' b v.1, d.coordChange d' b v.2) := by
+  rcases v with ⟨v, w⟩
+  have h : (e.prod d).toOpenPartialHomeomorph.symm (b, v, w) =
+      ⟨b, e.symm b v, d.symm b w⟩ := e.prod_symm_apply d b v w
+  -- Compute each transition using its inverse at the common source base point.
+  rw [Trivialization.coordChange, Trivialization.coordChange, Trivialization.coordChange,
+    h, ← e.mk_symm he, ← d.mk_symm hd]
+  -- The forward product trivialization applies each factor to its own coordinate.
+  rfl
+
 namespace FiberBundle.Prod
 
 variable {B F₁ F₂ : Type*} {E₁ : B → Type*} {E₂ : B → Type*}
