@@ -60,8 +60,9 @@ theorem scalarTransport_isClassicalSolution (a : ℝ) :
       (fun z ↦ z.2 - z.1 • EuclideanSpace.single 0 a) := by
   let L : (ℝ × EuclideanSpace ℝ (Fin 1)) →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
     snd ℝ ℝ _ - (fst ℝ ℝ _).smulRight (EuclideanSpace.single 0 a)
-  have hL : (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 - z.1 • EuclideanSpace.single 0 a) = L :=
-    rfl
+  have hL : (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 - z.1 • EuclideanSpace.single 0 a) = L := by
+    funext z
+    simp [L]
   refine ⟨uniqueDiffOn_univ, ?_, mapsTo_univ _ _, fun z _ ↦ ?_⟩
   · rw [hL]
     exact L.contDiff.contDiffOn
