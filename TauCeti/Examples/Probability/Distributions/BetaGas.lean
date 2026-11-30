@@ -8,6 +8,7 @@ module
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
 /-!
@@ -113,14 +114,9 @@ example : hermiteBetaPartition 1 2 = 4 * sqrt π := by
   norm_num [Real.Gamma_one, Real.rpow_natCast]
 
 example : hermiteBetaPartition 2 2 = π := by
-  have hGamma : Gamma (3 / 2 : ℝ) = sqrt π / 2 := by
-    have h := Real.Gamma_add_one (s := (1 / 2 : ℝ)) (by norm_num)
-    rw [Real.Gamma_one_half_eq] at h
-    norm_num at h ⊢
-    convert h using 1; ring
   rw [← betaGasPartitionFunction_quadratic_eq_hermite,
     betaGasPartitionFunction_two_quadratic_eq (by norm_num : (0 : ℝ) < 2)]
-  norm_num [Real.rpow_natCast, Real.rpow_neg, hGamma]
+  norm_num [Real.rpow_natCast, Real.rpow_neg, Real.Gamma_three_halves]
   calc
     _ = sqrt π * sqrt π := by ring
     _ = π := Real.mul_self_sqrt Real.pi_pos.le

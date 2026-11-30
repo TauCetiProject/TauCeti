@@ -94,9 +94,9 @@ theorem betaGasWeight_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
       ring
 
 /-- The coordinate majorant is integrable when the logarithmic growth coefficient makes its
-exponent strictly smaller than `-1`; this condition implies that the gas is nonempty. -/
+exponent strictly smaller than `-1`. -/
 theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
-    (n : ℕ) {β c : ℝ} (hβ : 0 < β)
+    (n : ℕ) {β c : ℝ} (hβ : 0 ≤ β)
     {V : ℝ → ℝ} (hV : Continuous V)
     (hq : β * ((n - 1 : ℕ) : ℝ) - (β * (n : ℝ) / 2) * c < -1)
     (hRatio : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
@@ -104,14 +104,9 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
     Integrable (betaGasWeight n β V)
       (volume : Measure (Fin n → ℝ)) := by
   classical
-  have hn : 0 < n := by
-    by_contra h
-    have : n = 0 := by omega
-    subst n
-    norm_num at hq
   let a : ℝ := β * (n : ℝ) / 2
   let p : ℝ := β * ((n - 1 : ℕ) : ℝ)
-  have ha : 0 < a := by
+  have ha : 0 ≤ a := by
     dsimp [a]
     positivity
   have hGrowth := TauCeti.eventually_mul_log_abs_le_of_eventually_le_div_log
@@ -122,14 +117,14 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
       (volume : Measure (Fin n → ℝ)) :=
     Integrable.fintype_prod fun _ =>
       integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
-        ha.le hq hV hGrowth
+        ha hq hV hGrowth
   apply Integrable.mono' hmajor
-    ((continuous_betaGasWeight n hβ.le hV).aestronglyMeasurable)
+    ((continuous_betaGasWeight n hβ hV).aestronglyMeasurable)
   filter_upwards with x
   simpa only [Real.norm_eq_abs, abs_of_nonneg (betaGasWeight_nonneg n β V x),
     abs_of_nonneg (by positivity :
       0 ≤ ∏ i : Fin n, ((1 + |x i|) ^ p * exp (-a * V (x i))))] using
-    betaGasWeight_le_coord_prod n hβ.le V x
+    betaGasWeight_le_coord_prod n hβ V x
 
 /-- For a continuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
 integrable if eventually as `|x| → ∞`, `2 * β' / β ≤ V x / log |x|`. -/
@@ -145,7 +140,7 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : �
     simp
   · have hnle : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
     apply integrable_betaGasWeight_of_eventually_le_div_log_of_exponent n
-      hβ hV _ hRatio
+      hβ.le hV _ hRatio
     have hq : β * ((n - 1 : ℕ) : ℝ) -
         (β * (n : ℝ) / 2) * (2 * β' / β) < -1 := by
       have hncast : (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 := by

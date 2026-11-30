@@ -130,7 +130,8 @@ private theorem betaGasWeight_two_quadratic_eq (β : ℝ) (x : Fin 2 → ℝ) :
     ext ⟨i, j⟩
     simp only [mem_betaGasPairs, Finset.mem_singleton]
     fin_cases i <;> fin_cases j <;> decide
-  rw [betaGasWeight_def, twoParticleGaussianBetaGasWeight_def, hpairs]
+  rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
+    twoParticleGaussianBetaGasWeight_def, hpairs]
   simp only [Fin.sum_univ_two, Nat.cast_ofNat, Finset.prod_singleton]
   congr 2
   ring
@@ -148,15 +149,14 @@ private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
 /-- The quadratic beta-gas weight agrees with the Hermite beta-ensemble weight. -/
 theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
     betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
-  rw [betaGasWeight_def, hermiteBetaWeight_def]
+  rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
+    hermiteBetaWeight_def]
   have hpairs :
       (∏ p ∈ betaGasPairs n, |x p.1 - x p.2| ^ β) =
         ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
     rw [Finset.prod_finset_product (betaGasPairs n) Finset.univ
       (fun i => Finset.Ioi i) (by intro z; simp)]
-  rw [hpairs, ← Finset.sum_div]
-  congr 2
-  ring
+  rw [hpairs]
 
 /-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
 theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :

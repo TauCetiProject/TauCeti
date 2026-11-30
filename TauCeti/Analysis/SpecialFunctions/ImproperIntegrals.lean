@@ -119,7 +119,9 @@ private theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
         _ ≤ (1 / 2 : ℝ) ^ (-(a * c)) :=
           Real.rpow_le_rpow_of_nonpos (by norm_num) hratio_lo (by linarith)
         _ = 2 ^ (a * c) := by
-          rw [one_div, Real.inv_rpow (by positivity), Real.rpow_neg (by positivity), inv_inv]
+          rw [Real.div_rpow_eq_rpow_neg_mul_rpow (by norm_num : (0 : ℝ) ≤ 1)
+            (by norm_num : (0 : ℝ) < 2)]
+          simp only [neg_neg, Real.one_rpow, mul_one]
         _ = _ := by rw [max_eq_left hac]
     · calc
         _ ≤ (1 : ℝ) ^ (-(a * c)) :=
