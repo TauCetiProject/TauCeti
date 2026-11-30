@@ -35,6 +35,7 @@ norm `1`.
 * `TauCeti.MinTensorProduct.norm_mul_norm_le_of_tmul`: `‖f‖ ‖g‖ ≤ ‖Φ‖` when `Φ` restricts to
   `a ⊗ b ↦ f a * g b`.
 * `TauCeti.MinTensorProduct.norm_tensorFunctionalCP`: `‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`.
+* `TauCeti.MinTensorProduct.tensorFunctionalCP_comp_mapCP`: `(φ ⊗ ψ) ∘ (f ⊗ g) = (φ ∘ f) ⊗ (ψ ∘ g)`.
 
 ## References
 
@@ -81,8 +82,10 @@ end Bound
 
 section Functional
 
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] [PartialOrder A]
-  [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
+variable {A A' B B' : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra A']
+  [NonUnitalCStarAlgebra B] [NonUnitalCStarAlgebra B'] [PartialOrder A] [StarOrderedRing A]
+  [PartialOrder A'] [StarOrderedRing A'] [PartialOrder B] [StarOrderedRing B] [PartialOrder B']
+  [StarOrderedRing B']
 
 /-- **The tensor product of completely positive functionals** `φ : A → ℂ` and `ψ : B → ℂ` on the
 minimal tensor product, `a ⊗ b ↦ φ a * ψ b`
@@ -96,6 +99,24 @@ def tensorFunctionalCP (φ : A →CP ℂ) (ψ : B →CP ℂ) : MinTensorProduct 
 theorem tensorFunctionalCP_of_tmul (φ : A →CP ℂ) (ψ : B →CP ℂ) (a : A) (b : B) :
     tensorFunctionalCP φ ψ (of (minCStarTensorNorm A B) (a ⊗ₜ b)) = φ a * ψ b := by
   simp [tensorFunctionalCP]
+
+/-- `(φ ⊗ ψ) ∘ (f ⊗ g) = (φ ∘ f) ⊗ (ψ ∘ g)`. -/
+theorem tensorFunctionalCP_comp_mapCP (φ : A' →CP ℂ) (ψ : B' →CP ℂ) (f : A →CP A')
+    (g : B →CP B') :
+    tensorFunctionalCP φ ψ ∘L mapCP f g = tensorFunctionalCP (φ.comp f) (ψ.comp g) :=
+  continuousLinearMap_ext fun a b ↦ by simp
+
+/-- `0 ⊗ ψ = 0`. -/
+@[simp]
+theorem tensorFunctionalCP_zero_left (ψ : B →CP ℂ) :
+    tensorFunctionalCP (0 : A →CP ℂ) ψ = 0 :=
+  continuousLinearMap_ext fun a b ↦ by simp
+
+/-- `φ ⊗ 0 = 0`. -/
+@[simp]
+theorem tensorFunctionalCP_zero_right (φ : A →CP ℂ) :
+    tensorFunctionalCP φ (0 : B →CP ℂ) = 0 :=
+  continuousLinearMap_ext fun a b ↦ by simp
 
 /-- **`‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`** for completely positive functionals on the minimal tensor
 product. -/
