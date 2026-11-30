@@ -21,6 +21,7 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_add_pow_le_max`: `v (x + y) ^ n ≤ max (v x ^ n) (v y ^ n)`.
 * `Valuation.map_natCast_le_one`: `v n ≤ 1` for every natural number `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
+* `Valuation.map_eq_one_of_map_sub_one_lt_one`: if `v (x - 1) < 1`, then `v x = 1`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
@@ -43,6 +44,10 @@ theorem map_natCast_le_one (n : ℕ) : v (n : R) ≤ 1 := by
 /-- When `x` and `y` have distinct valuations, `v (x - y) = max (v x) (v y)`. -/
 theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v x) (v y) := by
   rw [sub_eq_add_neg, v.map_add_of_distinct_val (by simpa [v.map_neg] using h), v.map_neg]
+
+/-- If `v (x - 1) < 1`, then `v x = 1`. -/
+theorem map_eq_one_of_map_sub_one_lt_one {x : R} (h : v (x - 1) < 1) : v x = 1 := by
+  simpa only [map_one] using v.map_eq_of_sub_lt (x := 1) (by simpa only [map_one] using h)
 
 /-- The additive subgroup `v.leAddSubgroup γ` is the closed ball `{x | v x ≤ γ}`. -/
 @[simp]

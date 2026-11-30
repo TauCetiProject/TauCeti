@@ -17,6 +17,12 @@ of the Borel subgroup `B` in the construction of the standard Tits system of `GL
 when an element of `B` is factored as a product with a transvection at a simple root, and,
 together with their conjugates by permutation matrices, in the proof that `B` and the permutation
 matrices generate `GLₙ(k)`. As elements of the upper-unitriangular group they detect its centre.
+
+Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff`
+characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
+congruence subgroup modulo an ideal `I` as `i < j ∨ a ∈ I`; this underlies the pro-`p` Iwahori
+transvection criterion in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`.
 -/
 
 public section
@@ -63,11 +69,7 @@ theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing 
     · exact Or.inr (by
         simpa [transvectionUnit_apply_self] using
           (mem_upperUnitriangularCongruenceSubgroup_iff.mp h).1 hgt)
-  · have hcomap : (upperUnitriangularGroup m (R ⧸ I)).comap
-        (GeneralLinearGroup.map (Ideal.Quotient.mk I)) =
-        upperUnitriangularCongruenceSubgroup m I := by
-      rw [comap_generalLinearGroupMap_upperUnitriangularGroup, Ideal.mk_ker]
-    rw [← hcomap, Subgroup.mem_comap, map_transvectionUnit]
+  · rw [← map_mem_upperUnitriangularGroup_iff, map_transvectionUnit]
     rintro (hlt | ha)
     · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
     · rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, transvectionUnit_zero]
