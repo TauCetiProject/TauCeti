@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Quotient
-public import TauCeti.LowDimTopology.Heegaard.FlavorExactSequence
+public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -88,7 +88,7 @@ minus, infinity and plus differentials have degree `-1`
 `U ^ (j + k) y`, of degree `gr(y) - 2 (j + k) = gr(x) - 2 j - 1`.
 
 The maps of the short exact sequences relating the flavors
-(`TauCeti.LowDimTopology.Heegaard.FlavorExactSequence`) are homogeneous: the inclusion of `CF⁻`
+(`TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`) are homogeneous: the inclusion of `CF⁻`
 into `CF^∞` (`isHomogeneous_mapRange_toLaurent`), the quotient map onto `CF⁺`
 (`TauCeti.InternalGrading.isHomogeneous_mkQ`) and setting `U = 0`
 (`isHomogeneous_mapRange_constantCoeff`) have degree `0`, and the inclusion of `CF̂` into
