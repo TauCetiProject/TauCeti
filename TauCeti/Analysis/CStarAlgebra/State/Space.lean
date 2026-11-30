@@ -211,6 +211,13 @@ theorem isSelfAdjoint_apply_of_mem_stateSpace (hφ : φ ∈ stateSpace A) {a : A
   simpa only [PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply] using
     ha.map' (PositiveContinuousLinearMap.mk₀ _ hpos)
 
+/-- A state takes real values on self-adjoint elements, expressed as `((φ a).re : ℂ) = φ a`. -/
+theorem ofReal_re_apply_of_mem_stateSpace (hφ : φ ∈ stateSpace A) {a : A}
+    (ha : IsSelfAdjoint a) : ((φ a).re : ℂ) = φ a := by
+  have him : (φ a).im = 0 := by
+    simpa using RCLike.conj_eq_iff_im.1 (isSelfAdjoint_apply_of_mem_stateSpace hφ ha).star_eq
+  exact Complex.ext rfl him.symm
+
 /-- A state sees only the real part of an element: `re (φ (ℜ x)) = re (φ x)`. -/
 theorem re_apply_realPart_of_mem_stateSpace (hφ : φ ∈ stateSpace A) (x : A) :
     (φ (ℜ x : A)).re = (φ x).re := by

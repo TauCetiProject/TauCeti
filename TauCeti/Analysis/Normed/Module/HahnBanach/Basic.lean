@@ -16,7 +16,8 @@ A continuous functional extends along a linear isometric embedding without chang
 This form of Hahn–Banach allows the embedded space to be given by a map rather than a submodule,
 for example when comparing injective tensor norms in different ambient spaces.
 
-The construction applies Mathlib's `exists_extension_norm_eq` to the range of the embedding.
+The construction applies Mathlib's `exists_extension_norm_eq` to the range of the embedding,
+descending the functional along the surjective range restriction.
 Applying the scalar extension theorem coordinatewise also extends operators into scalar-valued
 `ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`, equipping the space with the
 induced seminormed structure yields a linear functional attaining `p a` and dominated by `p`
@@ -60,42 +61,44 @@ end Submodule
 namespace LinearIsometry
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- A continuous linear functional extends along a linear isometric embedding with the same
-operator norm. No completeness or closed-range hypothesis is required. -/
+/-- A continuous linear functional extends along a linear isometry from a seminormed space with
+the same operator norm. No separation, completeness, or closed-range hypothesis is required. -/
 theorem exists_extension_norm_eq (i : E →ₗᵢ[𝕜] F) (f : StrongDual 𝕜 E) :
     ∃ g : StrongDual 𝕜 F, g.comp i.toContinuousLinearMap = f ∧ ‖g‖ = ‖f‖ := by
-  let e := i.equivRange
-  let f' : StrongDual 𝕜 i.toLinearMap.range :=
-    f.comp e.symm.toLinearIsometry.toContinuousLinearMap
-  -- The range is only seminormed, so Mathlib's normed-domain composition lemma does not apply.
+  have hker : LinearMap.ker i.toLinearMap.rangeRestrict ≤ LinearMap.ker f.toLinearMap := by
+    intro x hx
+    rw [LinearMap.mem_ker] at hx ⊢
+    have hix : ‖x‖ = 0 := by
+      have : i x = 0 := congrArg Subtype.val hx
+      rw [← i.norm_map, this, norm_zero]
+    exact norm_eq_zero.mp <| le_antisymm
+      ((f.le_opNorm x).trans (by rw [hix, mul_zero])) (norm_nonneg _)
+  let f₀ : i.toLinearMap.range →ₗ[𝕜] 𝕜 :=
+    i.toLinearMap.rangeRestrict.liftOfSurjective i.toLinearMap.surjective_rangeRestrict
+      ⟨f.toLinearMap, hker⟩
+  have hf₀_apply (x : E) : f₀ (i.toLinearMap.rangeRestrict x) = f x :=
+    LinearMap.equivOfSurjective_apply _ hker
+  have norm_rangeRestrict_apply (x : E) : ‖i.toLinearMap.rangeRestrict x‖ = ‖x‖ := by
+    rw [← Submodule.norm_coe, LinearMap.codRestrict_apply, LinearIsometry.coe_toLinearMap,
+      i.norm_map]
+  let f' : StrongDual 𝕜 i.toLinearMap.range := f₀.mkContinuous ‖f‖ fun y ↦ by
+    obtain ⟨x, rfl⟩ := i.toLinearMap.surjective_rangeRestrict y
+    rw [hf₀_apply, norm_rangeRestrict_apply]
+    exact f.le_opNorm x
   have hnorm' : ‖f'‖ = ‖f‖ := by
-    apply le_antisymm
-    · apply f'.opNorm_le_bound (norm_nonneg f)
-      intro x
-      calc
-        ‖f' x‖ = ‖f (e.symm x)‖ := rfl
-        _ ≤ ‖f‖ * ‖e.symm x‖ := f.le_opNorm _
-        _ = ‖f‖ * ‖x‖ := by rw [e.symm.norm_map]
-    · apply f.opNorm_le_bound (norm_nonneg f')
-      intro x
-      calc
-        ‖f x‖ = ‖f' (e x)‖ := by
-          -- Expose the composed functional to cancel the range equivalence without unfolding it.
-          change ‖f x‖ = ‖f (e.symm (e x))‖
-          rw [e.symm_apply_apply]
-        _ ≤ ‖f'‖ * ‖e x‖ := f'.le_opNorm _
-        _ = ‖f'‖ * ‖x‖ := by rw [e.norm_map]
+    refine le_antisymm (f'.mkContinuous_norm_le (norm_nonneg f) _) ?_
+    refine f.opNorm_le_bound (norm_nonneg f') fun x ↦ ?_
+    calc
+      ‖f x‖ = ‖f' (i.toLinearMap.rangeRestrict x)‖ := by simp [f', hf₀_apply]
+      _ ≤ ‖f'‖ * ‖i.toLinearMap.rangeRestrict x‖ := f'.le_opNorm _
+      _ = ‖f'‖ * ‖x‖ := by rw [norm_rangeRestrict_apply]
   obtain ⟨g, hg, hnorm⟩ := _root_.exists_extension_norm_eq i.toLinearMap.range f'
   refine ⟨g, ?_, hnorm.trans hnorm'⟩
   ext x
-  -- Expose composition and the range subtype at this point, without unfolding the equivalence.
-  change g (i x) = f x
-  have hx := hg (e x)
-  change g (i x) = f (e.symm (e x)) at hx
-  simpa only [e.symm_apply_apply] using hx
+  simpa [f', hf₀_apply] using hg (i.toLinearMap.rangeRestrict x)
 
 end LinearIsometry
 
