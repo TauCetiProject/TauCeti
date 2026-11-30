@@ -49,11 +49,12 @@ of copies of the homology of `F'_b`, one for each cell, through the chains
 `append_*(z × [Iᵐ⁺¹])` (`TauCeti.cellReplacementPullbackHomologyEquiv`). Read on chains, these say
 that a cycle of coefficient vectors whose append map bounds modulo `∂P` is itself a boundary, and
 that every relative cycle of `(P, ∂P)` is, up to a relative boundary, the append map of a cycle of
-coefficient vectors (`TopPair.exists_d_eq_of_sum_sub_d_mem_range`,
-`TopPair.exists_sub_sum_sub_d_mem_range`). These combine with the quasi-isomorphism onto the
-skeletal quotient by `TauCeti.exists_relative_boundary_of_comp`, as for the based path space, the
-inclusion of a point, in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with the
-coefficients in the chains of the fibre in place of the chains on the Moore loops.
+coefficient vectors (`TauCeti.exists_d_eq_of_cubicalChainModuleLof_sum_sub_differential_mem`,
+`TauCeti.exists_sub_cubicalChainModuleLof_sum_sub_differential_mem`). These combine with the
+quasi-isomorphism onto the skeletal quotient by `TauCeti.exists_relative_boundary_of_comp`, as for
+the based path space, the inclusion of a point, in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with the coefficients in the chains of
+the fibre in place of the chains on the Moore loops.
 
 ## Main results
 
@@ -121,19 +122,14 @@ private def cellAppendMap :
   Finsupp.lsum R (cellAppendChain (H := H) γ)
 
 /-- On a finite sum of generators with coefficients of a single dimension `q`, the append map is
-the sum of the chains `append_*(aⱼ × [Iᵐ⁺¹])`, in dimension `q + m + 1`. -/
+the sum of the chains `append_*(aⱼ × [Iᵐ⁺¹])`, in dimension `q + (m + 1)`. -/
 private theorem cellAppendMap_sum_single {q : ℕ} (s : Finset (cell C (m + 1)))
     (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q) :
     cellAppendMap (H := H) γ
         (∑ j ∈ s, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R q (a j))) =
-      cubicalChainModuleLof _ H R (q + m + 1) (∑ j ∈ s, cellAppendCube γ j (a j)) := by
+      cubicalChainModuleLof _ H R (q + (m + 1)) (∑ j ∈ s, cellAppendCube γ j (a j)) := by
   simp only [map_sum, cellAppendMap, lsum_single, cellAppendChain, LinearMap.flip_apply,
-    cubicalChainPairing_lof_lof]
-  -- The two sides differ only in the dimension index: `q + (m + 1)`, the dimension of the cross
-  -- product, against `q + m + 1`. The index is a dependent argument of `cubicalChainModuleLof`, so
-  -- it cannot be rewritten; both reduce to `Nat.succ (q + m)` by the definition of `Nat.add`, so
-  -- the two terms are definitionally equal.
-  rfl
+    cubicalChainPairing_lof_lof, cellAppendCube]
 
 /-- Appending the radial paths of a cell over the boundary of the cube lands over the boundary
 sphere of the cell. -/
@@ -299,16 +295,14 @@ private theorem exists_mapRange_eq_of_cellAppendMap_sub_differential_mem {i : �
       ← cubicalChainModuleEquiv_differential,
       LinearEquiv.map_eq_zero_iff, ha]
     simpa using DFunLike.congr_fun hdy j
-  obtain ⟨u, rfl⟩ := exists_cubicalChainModuleLof_eq hu (q + m + 1 + 1) (by push_cast; omega)
-  rw [hy', cellAppendMap_sum_single, cubicalChainModuleDifferential_lof_succ, ← map_sub,
-    cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hyu
+  rw [hy', cellAppendMap_sum_single] at hyu
   have hc (j : cell C (m + 1)) (hj : j ∈ y.support) :
       ∃ c : NormalizedCubicalChain (Fiber p b) R (q + 1),
         NormalizedCubicalChain.boundary _ R q c = a j := by
-    obtain ⟨c, hc⟩ := TopPair.exists_d_eq_of_sum_sub_d_mem_range
+    obtain ⟨c, hc⟩ := exists_d_eq_of_cubicalChainModuleLof_sum_sub_differential_mem
       (cellReplacementPullbackHomologyEquiv p γ R q) (fun j ↦ cellAppendCube γ j)
-      (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q) y.support a hcyc u
-      ((TopPair.sub_d_mem_range_ofSubset_map_f_iff _ u).2 hyu) j hj
+      (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q) y.support a hcyc hu
+      (by push_cast; omega) hyu j hj
     exact ⟨c, (normalizedCubicalChainComplex_obj_d_apply _ q c).symm.trans hc⟩
   choose! c hc using hc
   refine ⟨∑ j ∈ y.support, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R (q + 1) (c j)),
@@ -343,54 +337,20 @@ private theorem exists_sub_cellAppendMap_sub_differential_mem {i : ℤ}
         r - cellAppendMap γ z - cubicalChainModuleDifferential _ H R v ∈
           cubicalChainModuleSupportedIn H R (cellReplacementSphere p C (m + 1)) := by
   classical
-  rcases lt_or_ge 0 i with hi | hi
-  · refine ⟨0, 0, map_zero _, ?_⟩
-    rw [eq_zero_of_mem_cubicalChainModuleGrading hr hi, map_zero, map_zero, sub_zero, sub_zero]
-    exact zero_mem _
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = -i := ⟨(-i).toNat, Int.toNat_of_nonneg (by omega)⟩
-  rcases lt_or_ge n (m + 1) with hnm | hnm
-  · obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr n hn
-    -- Below the cell dimension the relative homology vanishes, so `r` is a relative boundary.
-    obtain ⟨v, hv⟩ : ∃ v : NormalizedCubicalChain
-        (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R (n + 1), _ :=
-      TopPair.exists_d_sub_mem_range_of_isZero
-        (isZero_cubicalHomology_cellReplacementPullbackPair_of_lt p R hnm) r (by
-          rcases n with _ | n
-          · rw [HomologicalComplex.shape _ 0 (0 - 1) (by simp)]
-            exact zero_mem _
-          · rw [cubicalChainModuleDifferential_lof_succ,
-              cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
-            rw [Nat.add_sub_cancel]
-            exact (TopPair.d_mem_range_ofSubset_map_f_iff r).2 hdr)
-    refine ⟨0, cubicalChainModuleLof _ H R (n + 1) v, map_zero _, ?_⟩
-    rw [map_zero, sub_zero, cubicalChainModuleDifferential_lof_succ, ← map_sub]
-    exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
-      ((TopPair.sub_d_mem_range_ofSubset_map_f_iff r v).1 hv)
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + (m + 1) := ⟨n - (m + 1), by omega⟩
-    obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr (q + m + 1) (by push_cast; omega)
-    rw [cubicalChainModuleDifferential_lof_succ,
-      cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
-    -- Above it, `r` is `∑ⱼ append_*(aⱼ × [Iᵐ⁺¹])` up to a relative boundary.
-    obtain ⟨s, a, ha, v, hv⟩ : ∃ (s : Finset (cell C (m + 1)))
-        (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q), _ ∧
-        ∃ v : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R
-          (q + (m + 1) + 1), _ :=
-      TopPair.exists_sub_sum_sub_d_mem_range (cellReplacementPullbackHomologyEquiv p γ R q)
-        (fun j ↦ cellAppendCube γ j)
-        (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q) r
-        ((TopPair.d_mem_range_ofSubset_map_f_iff (n := q + m) r).2 hdr)
-    refine ⟨∑ j ∈ s, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R q (a j)),
-      cubicalChainModuleLof _ H R (q + m + 1 + 1) v, ?_, ?_⟩
-    · rw [map_sum]
-      refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have h := (normalizedCubicalChainComplex_d_eq_zero_iff (a j)).1 (ha j)
-      rw [← cubicalChainModuleEquiv_lof (G := MooreLoopSpace B b),
-        ← cubicalChainModuleEquiv_differential, LinearEquiv.map_eq_zero_iff] at h
-      rw [mapRange.linearMap_apply, mapRange_single, h, single_zero]
-    · rw [cellAppendMap_sum_single, cubicalChainModuleDifferential_lof_succ, ← map_sub,
-        ← map_sub]
-      exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
-        ((TopPair.sub_d_mem_range_ofSubset_map_f_iff _ v).1 hv)
+  obtain ⟨q, s, a, ha, v, hv⟩ : ∃ (q : ℕ) (s : Finset (cell C (m + 1)))
+      (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q), _ ∧ ∃ v, _ :=
+    exists_sub_cubicalChainModuleLof_sum_sub_differential_mem
+      (fun _ ↦ isZero_cubicalHomology_cellReplacementPullbackPair_of_lt p R)
+      (cellReplacementPullbackHomologyEquiv p γ R) (fun _ j ↦ cellAppendCube γ j)
+      (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R) hr hdr
+  refine ⟨∑ j ∈ s, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R q (a j)), v, ?_, ?_⟩
+  · rw [map_sum]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    have h := (normalizedCubicalChainComplex_d_eq_zero_iff (a j)).1 (ha j)
+    rw [← cubicalChainModuleEquiv_lof (G := MooreLoopSpace B b),
+      ← cubicalChainModuleEquiv_differential, LinearEquiv.map_eq_zero_iff] at h
+    rw [mapRange.linearMap_apply, mapRange_single, h, single_zero]
+  · rwa [cellAppendMap_sum_single]
 
 namespace MooreReplacement
 
