@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainder
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Clipped
 
 /-!
 # Passing from clipped prime sums to Dirichlet Riesz remainders
 
-A bound for a clipped von Mangoldt sum on `[Y, Y^K]` transfers to the Riesz
-remainder on the same window. Use just one truncation of `−L′/L` at `1`, evaluated
-at a cutoff at least `Y^K`, so that the correction at every point of the window
-is controlled by the error at the long end. The cutoff comparison follows the
-twist-selection argument in L. Alpöge's [formalization of Dirichlet GRH][alpo].
+A bound for a clipped von Mangoldt sum twisted by a Dirichlet character `χ` on `[Y, Y^K]`
+transfers to the corrected Riesz sum `rieszSum (χ Λ) y + y L'/L(1, χ)` on the same window. The
+result holds for any truncation index `N` with `⌊y⌋₊ ≤ N`, given a bound in terms of `Y^K` on
+the error of truncating `−L′/L(1, χ)` at `N`; hence a single `N ≥ ⌊Y^K⌋₊` serves the whole
+window. This is the case `a = χ Λ`, `c = L'/L(1, χ)`, `ℓ = log Q` of
+`TauCeti.eventually_norm_rieszSum_add_mul_le_of_sum_min`.
+
+The clipped-sum decomposition and cutoff comparison follow the twist-selection argument in
+L. Alpöge's [formalization of Dirichlet GRH][alpo].
 
 [alpo]: https://github.com/leanprover-community/riemann-hypothesis
 -/
@@ -28,12 +32,12 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace DirichletCharacter
 
-/-- Uniform passage from the clipped prime-sum estimate to the Riesz estimate on
-`[Y, Y^K]`. The truncation error at height `Q` is at most
-`C (Y^K)^(-1+d) (log Q)^2`, where `|log Q| ≤ Y^b`. The exponent gap `2b + Kd < 1/2 + τ`
-lets this error use the other half of the budget, with a threshold independent of the
-character, the truncation index, and `Q`. For a nonprincipal character the conclusion
-bounds its first Riesz remainder. -/
+/-- Let `2b + Kd < 1/2 + τ` with `0 ≤ 1/2 + τ`. For all large `Y`, uniformly in the character
+`χ`, the truncation index `N`, the scale `y ∈ [Y, Y^K]` with `⌊y⌋₊ ≤ N` and the height `Q` with
+`|log Q| ≤ Y^b`: if `‖L'/L(1, χ) + ∑_{n ≤ N} χ(n) Λ(n)/n‖ ≤ C (Y^K)^(-1+d) (log Q)^2` and the
+clipped sum `∑_{n ≤ N} χ(n) Λ(n) min(1, y/n)` has norm at most `y^(1/2+τ)/2`, then
+`‖rieszSum (χ Λ) y + y L'/L(1, χ)‖ ≤ y^(1/2+τ)`. For a nonprincipal character the left side is
+its first Riesz remainder. -/
 theorem eventually_norm_rieszSum_add_mul_logDeriv_le_of_sum_min {C K b d τ : ℝ}
     (hgap : 2 * b + K * d < 1 / 2 + τ) (hτ : 0 ≤ 1 / 2 + τ) :
     ∀ᶠ Y : ℝ in atTop, ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
@@ -42,44 +46,8 @@ theorem eventually_norm_rieszSum_add_mul_logDeriv_le_of_sum_min {C K b d τ : �
         C * (Y ^ K) ^ (-1 + d) * log Q ^ 2 →
       ‖∑ n ∈ Icc 1 N, χ n * Λ n * (min 1 (y / n) : ℝ)‖ ≤ y ^ (1 / 2 + τ) / 2 →
       ‖rieszSum (fun n ↦ χ n * Λ n) y + (y : ℂ) * logDeriv χ.LFunction 1‖ ≤
-        y ^ (1 / 2 + τ) := by
-  have ht : Tendsto (fun Y : ℝ ↦ Y ^ (1 / 2 + τ - (K * d + 2 * b))) atTop atTop :=
-    tendsto_rpow_atTop (by linarith)
-  filter_upwards [eventually_gt_atTop (0 : ℝ), (tendsto_atTop.1 ht) (2 * max C 0)]
-    with Y hY₀ hlarge
-  intro q _ χ N y Q hy hX hN hQ htail hsum
-  have hy₀ : 0 ≤ y := hY₀.le.trans hy
-  have hX₀ : 0 < Y ^ K := rpow_pos_of_pos hY₀ _
-  have hC : C * (Y ^ K) ^ (-1 + d) * log Q ^ 2 ≤
-      max C 0 * (Y ^ K) ^ (-1 + d) * log Q ^ 2 := by
-    gcongr
-    exact le_max_left ..
-  have hxpower : Y ^ K * (Y ^ K) ^ (-1 + d) = Y ^ (K * d) := by
-    rw [mul_comm, ← rpow_add_one hX₀.ne', neg_add_cancel_comm, ← rpow_mul hY₀.le]
-  have hpower : (Y ^ b) ^ 2 = Y ^ (2 * b) := by
-    rw [← rpow_natCast, ← rpow_mul hY₀.le]
-    congr 1
-    push_cast
-    ring
-  have hbound : max C 0 * Y ^ (K * d + 2 * b) ≤ Y ^ (1 / 2 + τ) / 2 := by
-    rw [le_div_iff₀ (by norm_num), mul_comm _ (2 : ℝ), ← mul_assoc]
-    calc
-      _ ≤ Y ^ (1 / 2 + τ - (K * d + 2 * b)) * Y ^ (K * d + 2 * b) := by gcongr
-      _ = _ := by rw [← rpow_add hY₀]; congr 1; ring
-  rw [rieszSum_add_mul_eq_sub_sum_min _ _ hN]
-  have hadd : y ^ (1 / 2 + τ) / 2 + y ^ (1 / 2 + τ) / 2 = y ^ (1 / 2 + τ) := by ring
-  refine (norm_sub_le _ _).trans ((add_le_add ?_ hsum).trans hadd.le)
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hy₀]
-  calc
-    _ ≤ Y ^ K * (max C 0 * (Y ^ K) ^ (-1 + d) * log Q ^ 2) :=
-      mul_le_mul hX (htail.trans hC) (norm_nonneg _) hX₀.le
-    _ = max C 0 * (Y ^ K * (Y ^ K) ^ (-1 + d)) * log Q ^ 2 := by ring
-    _ = max C 0 * Y ^ (K * d) * log Q ^ 2 := by rw [hxpower]
-    _ ≤ max C 0 * Y ^ (K * d) * (Y ^ b) ^ 2 := by
-      rw [← sq_abs (log Q)]
-      gcongr
-    _ = max C 0 * Y ^ (K * d + 2 * b) := by rw [hpower, mul_assoc, ← rpow_add hY₀]
-    _ ≤ Y ^ (1 / 2 + τ) / 2 := hbound
-    _ ≤ y ^ (1 / 2 + τ) / 2 := by gcongr
+        y ^ (1 / 2 + τ) :=
+  (eventually_norm_rieszSum_add_mul_le_of_sum_min hgap hτ).mono
+    fun _ hY _ _ χ _ _ _ ↦ hY (fun n ↦ χ n * Λ n) (logDeriv χ.LFunction 1)
 
 end DirichletCharacter
