@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Topology.Algebra.Support
 
 /-!
