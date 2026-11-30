@@ -273,6 +273,29 @@ theorem deltaHom_apply (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul
       ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) = x := by
   simp [deltaHom_hom]
 
+/-- A morphism out of `δ_g` is determined by the image of the element corresponding to `1`. -/
+theorem hom_ext_delta {X : VecTwisted R G c} {g : G} {f₁ f₂ : delta g ⟶ X}
+    (h : (f₁.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) =
+      (f₂.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :
+    f₁ = f₂ := by
+  refine InducedCategory.hom_ext (funext fun n ↦ ?_)
+  by_cases hn : n = Additive.ofMul g
+  · -- In degree `g` the component is identified with `R`, where a linear map is determined by
+    -- its value at `1`.
+    subst n
+    exact (cancel_epi (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv).1
+      (ModuleCat.hom_ext (LinearMap.ext_ring h))
+  · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
+
+/-- Every morphism out of `δ_g` is `VecTwisted.deltaHom` of the image of the element
+corresponding to `1`. -/
+theorem eq_deltaHom {X : VecTwisted R G c} {g : G} (f : delta g ⟶ X) :
+    f = deltaHom X g ((f.hom (Additive.ofMul g)).hom
+      ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :=
+  hom_ext_delta (deltaHom_apply X g _).symm
+
 end VecTwisted
 
 end Monoid
