@@ -143,7 +143,7 @@ theorem koszul_add_second (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     g.koszul X (Y + Y') Z x = g.koszul X Y Z x + g.koszul X Y' Z x := by
   simpa only [koszul] using
     (TauCeti.Manifold.koszulBilinear_add_second (b := g)
-      (fun hU hV ↦ g.mdifferentiableAt_apply hU hV) hX hY hY' hZ)
+      (fun hU hV ↦ g.mdifferentiableAt_apply (by simp) hU hV) hX hY hY' hZ)
 
 /-- The Koszul expression obeys the connection Leibniz rule in its second argument. -/
 theorem koszul_smul_second (hf : MDiffAt f x) (hX : MDiffAt (T% X) x)
@@ -152,21 +152,21 @@ theorem koszul_smul_second (hf : MDiffAt f x) (hX : MDiffAt (T% X) x)
       f x * g.koszul X Y Z x + 2 * d% f x (X x) * g x (Y x) (Z x) := by
   simpa only [koszul] using
     (TauCeti.Manifold.koszulBilinear_smul_second (b := g)
-      (fun hU hV ↦ g.mdifferentiableAt_apply hU hV) g.apply_comm hf hX hY hZ)
+      (fun hU hV ↦ g.mdifferentiableAt_apply (by simp) hU hV) g.apply_comm hf hX hY hZ)
 
 /-- The Koszul expression is tensorial in its first argument. -/
 theorem tensorialAt_koszul_first (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     TensorialAt I E (fun X : Π y : M, TangentSpace I y ↦ g.koszul X Y Z x) x := by
   simpa only [koszul] using
     (TauCeti.Manifold.tensorialAt_koszulBilinear_first (b := g)
-      (fun hU hV ↦ g.mdifferentiableAt_apply hU hV) g.apply_comm hY hZ)
+      (fun hU hV ↦ g.mdifferentiableAt_apply (by simp) hU hV) g.apply_comm hY hZ)
 
 /-- The Koszul expression is tensorial in its third argument. -/
 theorem tensorialAt_koszul_third (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
     TensorialAt I E (fun Z : Π y : M, TangentSpace I y ↦ g.koszul X Y Z x) x := by
   simpa only [koszul] using
     (TauCeti.Manifold.tensorialAt_koszulBilinear_third (b := g)
-      (fun hU hV ↦ g.mdifferentiableAt_apply hU hV) g.apply_comm hX hY)
+      (fun hU hV ↦ g.mdifferentiableAt_apply (by simp) hU hV) g.apply_comm hX hY)
 
 end Koszul
 
@@ -231,7 +231,7 @@ variable [FiniteDimensional ℝ E]
 exactly when the covariant derivative `∇g` of `g`, as a field of bilinear forms, vanishes. -/
 theorem isMetricCompatible_iff_derivBilinearTensor_eq_zero :
     g.IsMetricCompatible cov ↔ ∀ x, cov.derivBilinearTensor g x = 0 :=
-  (cov.derivBilinearTensor_eq_zero_iff fun _ _ _ ↦ g.mdifferentiableAt_apply).symm
+  (cov.derivBilinearTensor_eq_zero_iff fun _ _ _ ↦ g.mdifferentiableAt_apply (by simp)).symm
 
 variable (g) in
 /-- A covariant derivative on the tangent bundle is a **Levi-Civita connection** of the
@@ -255,7 +255,7 @@ theorem IsLeviCivitaConnection.two_apply_eq_koszul (h : g.IsLeviCivitaConnection
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     2 * g x (cov Y x (X x)) (Z x) = g.koszul X Y Z x := by
   have := TauCeti.Manifold.koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor h.torsion
-    g.apply_comm (fun _ _ ↦ g.mdifferentiableAt_apply) hX hY hZ
+    g.apply_comm (fun _ _ ↦ g.mdifferentiableAt_apply (by simp)) hX hY hZ
   simp only [h.derivBilinearTensor_eq_zero, zero_apply] at this
   rw [koszul]
   linarith
