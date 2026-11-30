@@ -15,7 +15,10 @@ import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 # The small Nisnevich site of a henselian local spectrum
 
 A Nisnevich covering of the identity neighbourhood has a point with the same residue field
-above the closed point. Henselian lifting extends that point to a section, making the site local.
+above the closed point. Henselian lifting, in the form of
+`AlgebraicGeometry.Scheme.Hom.exists_lift_of_isIso_residueFieldMap`, extends that point to a
+section, making the site local; the stalk at the closed point is identified with the ring through
+Mathlib's `AlgebraicGeometry.stalkClosedPointIso` and `AlgebraicGeometry.Spec_stalkClosedPointIso`.
 In particular every abelian sheaf on it, for instance on the small Nisnevich site of a field, has
 zero cohomology in positive degrees, by the local-site instance
 `CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.

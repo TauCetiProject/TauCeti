@@ -14,10 +14,16 @@ public import TauCeti.Algebra.Category.Grp.Projective
 # Positive-degree cohomology on local sites
 
 On a `w`-locally small local site the global sections functor of sheaves of abelian groups in
-`AddCommGrpCat.{w}` is a left adjoint, so it preserves epimorphisms.
+`AddCommGrpCat.{w}` is a left adjoint, by Mathlib's
+`GrothendieckTopology.IsLocalSite.Γ_isLeftAdjoint`, so it preserves epimorphisms.
 Its left adjoint, the constant sheaf functor, therefore sends the projective group `ℤ` to a
-projective sheaf. Sheaf cohomology is `Ext` out of that constant sheaf, so it vanishes in
-positive degrees.
+projective sheaf, through Mathlib's `constantSheafΓAdj` and `Adjunction.map_projective`. Sheaf
+cohomology is `Ext` out of that constant sheaf, so it vanishes in positive degrees by Mathlib's
+`Abelian.Ext.subsingleton_of_projective`.
+
+The argument generalizes the proof of the separably closed étale case, formerly the instance
+`AlgebraicGeometry.Scheme.subsingleton_H_succ_of_isSepClosed` in
+`TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed`, from that site to every local site.
 -/
 
 public section
