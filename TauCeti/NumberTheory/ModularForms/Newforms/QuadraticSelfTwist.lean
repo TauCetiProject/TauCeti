@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Quadratic self-twists of newforms
@@ -41,9 +42,14 @@ structure IsQuadraticSelfTwist (f : Newform N k) (ψ : DirichletCharacter ℂ M)
 
 /-- A newform has a quadratic self-twist if a character at some positive modulus witnesses
 the coefficient condition. -/
-@[expose]
 def HasQuadraticSelfTwist (f : Newform N k) : Prop :=
   ∃ M : ℕ, 0 < M ∧ ∃ ψ : DirichletCharacter ℂ M, f.IsQuadraticSelfTwist ψ
+
+/-- A quadratic self-twist is witnessed by a Dirichlet character at a positive modulus. -/
+theorem hasQuadraticSelfTwist_iff (f : Newform N k) :
+    f.HasQuadraticSelfTwist ↔ ∃ M : ℕ, 0 < M ∧
+      ∃ ψ : DirichletCharacter ℂ M, f.IsQuadraticSelfTwist ψ :=
+  Iff.rfl
 
 variable {f : Newform N k} {ψ : DirichletCharacter ℂ M}
 
@@ -58,31 +64,21 @@ theorem changeLevel [NeZero L] (hML : M ∣ L) (hψ : f.IsQuadraticSelfTwist ψ)
   coeff_mul_eq p hp hpNL := by
     have hpL : p.Coprime L := hpNL.of_dvd_right (dvd_mul_left L N)
     have hpNM : p.Coprime (N * M) := hpNL.of_dvd_right (Nat.mul_dvd_mul_left N hML)
-    have hv := DirichletCharacter.changeLevel_eq_cast_of_dvd' ψ hML
-      (Nat.isCoprime_iff_coprime.2 hpL)
-    rw [Int.cast_natCast, Int.cast_natCast] at hv
-    rw [hv]
+    rw [DirichletCharacter.changeLevel_natCast_of_coprime hML ψ hpL]
     exact hψ.coeff_mul_eq p hp hpNM
 
 /-- The coefficient condition yields a quadratic self-twist at any positive witness modulus. -/
 theorem hasQuadraticSelfTwist (hψ : f.IsQuadraticSelfTwist ψ) (hM : 0 < M) :
     f.HasQuadraticSelfTwist :=
-  ⟨M, hM, ψ, hψ⟩
+  (hasQuadraticSelfTwist_iff f).2 ⟨M, hM, ψ, hψ⟩
 
-/-- The modulus of a witness may be multiplied by any positive integer. -/
-theorem changeLevel_mul (hψ : f.IsQuadraticSelfTwist ψ) (hM : 0 < M) {r : ℕ} (hr : 0 < r) :
-    f.IsQuadraticSelfTwist (DirichletCharacter.changeLevel (dvd_mul_right M r) ψ) := by
-  let : NeZero (M * r) := ⟨(Nat.mul_pos hM hr).ne'⟩
-  exact hψ.changeLevel (dvd_mul_right M r)
-
-/-- A quadratic self-twist preserves the level and the underlying holomorphic function of the
-primitive twist. -/
-theorem primitiveTwistLevel_eq_and_coe_primitiveTwist [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
+private theorem primitiveTwistLevel_eq_and_coe_primitiveTwist
+    [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
     f.primitiveTwistLevel ψ = N ∧ ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm := by
   let : NeZero (N * M) := ⟨mul_ne_zero (NeZero.ne N) (NeZero.ne M)⟩
   have hu : ψ.toUnitHom ^ 2 = 1 := by
-    change (MulChar.mulEquivToUnitHom ψ) ^ 2 = 1
-    rw [← map_pow, hψ.sq_eq_one, map_one]
+    rw [MulChar.toUnitHom_eq, ← MulChar.mulEquivToUnitHom_apply, ← map_pow,
+      hψ.sq_eq_one, map_one]
   have h := f.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist ψ f
     (dvd_mul_right N M) (dvd_mul_right N M) (dvd_mul_left M N)
     (S := ∅) ?_ (fun p hp hcop _ ↦ by
@@ -95,6 +91,16 @@ theorem primitiveTwistLevel_eq_and_coe_primitiveTwist [NeZero M] (hψ : f.IsQuad
       MonoidHom.one_apply] at he ⊢
     rw [he, mul_one]
 
+/-- The primitive twist by a quadratic self-twist has the original level. -/
+theorem primitiveTwistLevel_eq [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
+    f.primitiveTwistLevel ψ = N :=
+  (primitiveTwistLevel_eq_and_coe_primitiveTwist hψ).1
+
+/-- The primitive twist by a quadratic self-twist has the original holomorphic function. -/
+theorem coe_primitiveTwist [NeZero M] (hψ : f.IsQuadraticSelfTwist ψ) :
+    ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm :=
+  (primitiveTwistLevel_eq_and_coe_primitiveTwist hψ).2
+
 end IsQuadraticSelfTwist
 
 /-- A nonprincipal quadratic character witnesses self-twisting exactly when its primitive twist
@@ -102,7 +108,7 @@ has the same underlying function. -/
 theorem isQuadraticSelfTwist_iff_coe_primitiveTwist_eq [NeZero M]
     (hψ : ψ ≠ 1) (hψ₂ : ψ ^ 2 = 1) :
     f.IsQuadraticSelfTwist ψ ↔ ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm := by
-  refine ⟨fun h ↦ h.primitiveTwistLevel_eq_and_coe_primitiveTwist.2, fun h ↦ ⟨hψ, hψ₂, ?_⟩⟩
+  refine ⟨fun h ↦ h.coe_primitiveTwist, fun h ↦ ⟨hψ, hψ₂, ?_⟩⟩
   intro p hp hcop
   have hq := f.qExpansion_coeff_primitiveTwist ψ hp
     (hcop.of_dvd_right (dvd_mul_right N M)) (hcop.of_dvd_right (dvd_mul_left M N))
@@ -118,10 +124,11 @@ theorem hasQuadraticSelfTwist_iff_exists_coe_primitiveTwist_eq (f : Newform N k)
         let : NeZero M := ⟨hM.ne'⟩
         ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm := by
   constructor
-  · rintro ⟨M, hM, ψ, hψ⟩
+  · intro h
+    obtain ⟨M, hM, ψ, hψ⟩ := (hasQuadraticSelfTwist_iff f).1 h
     let : NeZero M := ⟨hM.ne'⟩
     exact ⟨M, hM, ψ, hψ.ne_one, hψ.sq_eq_one,
-      hψ.primitiveTwistLevel_eq_and_coe_primitiveTwist.2⟩
+      hψ.coe_primitiveTwist⟩
   · rintro ⟨M, hM, ψ, hψ, hψ₂, h⟩
     let : NeZero M := ⟨hM.ne'⟩
     exact ((isQuadraticSelfTwist_iff_coe_primitiveTwist_eq hψ hψ₂).2 h).hasQuadraticSelfTwist hM
