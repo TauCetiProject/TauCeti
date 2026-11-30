@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.Algebra.Ring.Pi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
