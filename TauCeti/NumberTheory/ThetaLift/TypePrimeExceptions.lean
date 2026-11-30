@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Data.ZMod.RootsOfUnity
-import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.OrderOf.Basic
 
 /-!
 # Disjoint exceptional sets for type primes

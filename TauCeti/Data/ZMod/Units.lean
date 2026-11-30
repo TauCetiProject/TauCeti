@@ -9,7 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.OrderOf.Basic
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.Nat.GCD

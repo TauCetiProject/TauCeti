@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.ZMod.OrderOf
+public import TauCeti.Data.ZMod.OrderOf.Basic
 import TauCeti.GroupTheory.OrderOfElement.SignedPowers
 
 /-!

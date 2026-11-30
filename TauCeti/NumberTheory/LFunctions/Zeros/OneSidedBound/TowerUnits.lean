@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.OrderOf.Basic
 
 /-!
 # A cyclic family of labels in the cyclotomic tower
