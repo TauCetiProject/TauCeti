@@ -74,7 +74,8 @@ norm is `2 ‖∂bar L‖ ‖u‖`
 (`TauCeti.OrthonormalFrameBundle.norm_sum_smul_cliffordMul_canonicalSpinor`), it vanishes exactly
 when `L` is complex linear, `L (J w) = i L w`
 (`TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff`), and a Dirac
-equation `∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` determines `‖∂bar L‖` from the remaining terms
+equation `∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` gives `2 ‖∂bar L‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`, which for
+`u ≠ 0` determines `‖∂bar L‖` from the remaining terms
 (`two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero`); the declarations
 cited here without a namespace are in `TauCeti.OrthonormalFrameBundle`. These are statements at
 one point, with the derivatives taken as data; the Dirac operator of a connection and `∂bar_a α`
@@ -109,7 +110,7 @@ as a differential operator are not constructed here.
 * `TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff`: the symbol
   vanishes exactly when `L` is complex linear.
 * `two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero`: the Dirac
-  equation on `α u₀ + β` determines `‖∂bar L‖`.
+  equation on `α u₀ + β` gives `2 ‖∂bar L‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`.
 
 The two entries cited without a namespace are in `TauCeti.OrthonormalFrameBundle`.
 
@@ -539,11 +540,12 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
   ring
 
 include hJV hu hJc in
-/-- **The Dirac equation on `α u₀ + β` determines `‖∂bar α‖`**: if `D v = (L v + i L (J v)) / 2` is
-the complex-antilinear part of a real-linear `L : E x → ℂ` and the positive spinors `wᵢ` satisfy
-`∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` in an orthonormal basis `f` of `E x`, then
-`2 ‖D‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`. For the Dirac equation `D_A (α u₀ + β) = 0` at `x`, `L` is the
-covariant derivative of `α` and `wᵢ = α ∇_{fᵢ} u₀ + ∇_{fᵢ} β`. -/
+/-- **The Dirac equation on `α u₀ + β` computes `2 ‖∂bar α‖ ‖u‖`**: if
+`D v = (L v + i L (J v)) / 2` is the complex-antilinear part of a real-linear `L : E x → ℂ` and
+the positive spinors `wᵢ` satisfy `∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` in an orthonormal basis `f` of
+`E x`, then `2 ‖D‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`, so for `u ≠ 0` the remaining terms determine `‖D‖`. For
+the Dirac equation `D_A (α u₀ + β) = 0` at `x`, `L` is the covariant derivative of `α` and
+`wᵢ = α ∇_{fᵢ} u₀ + ∇_{fᵢ} β`. -/
 theorem two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero {x : X}
     (f : OrthonormalBasis ι ℝ (E x)) (L : E x →L[ℝ] ℂ) {D : E x →L[ℝ] ℂ}
     (hD : ∀ v, D v = (L v + Complex.I * L (J x v)) / 2)
