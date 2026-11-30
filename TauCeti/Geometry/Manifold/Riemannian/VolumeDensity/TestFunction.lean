@@ -89,10 +89,9 @@ variable [MeasurableSpace F] [BorelSpace F] [FiniteDimensional ℝ E]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- A smooth coordinate function `a` with compact support inside `Φ.source` gives a Lie test
-function `f` with `tsupport f ⊆ Φ '' tsupport a`. On `Φ.target` the function `f` is the quotient
-of `a` by the Riemannian Jacobian, composed with `Φ.symm`, and elsewhere it is zero.
-For every vector-valued function `w`, the Riemannian volume integral of `f • w` equals the
-integral of `a • (w ∘ Φ)` against `b.addHaar`. The identity allows arbitrary `w`. -/
+function `f` with `tsupport f ⊆ Φ '' tsupport a`. For every vector-valued function `w`, the
+Riemannian volume integral of `f • w` equals the integral of `a • (w ∘ Φ)` against `b.addHaar`.
+The identity allows arbitrary `w`. -/
 theorem exists_lieTestFunction_integral_eq
     (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M ∞) (b : Module.Basis ι ℝ F)
     {a : F → ℂ} (ha : ContDiffOn ℝ ∞ a Φ.source) (hc : HasCompactSupport a)
