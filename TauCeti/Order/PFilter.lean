@@ -23,7 +23,7 @@ This file develops general helpers and functorial transport for Mathlib's `Order
 * `OrderIso.mapPFilter`: the order isomorphism on `Order.PFilter` induced by an order isomorphism.
 -/
 
-@[expose] public section
+public section
 
 open Set
 
@@ -67,7 +67,7 @@ def map (f : P →o Q) (G : PFilter P) : PFilter Q :=
 
 /-- The underlying set of `G.map f` is the upward closure of `f '' G`. -/
 theorem coe_map (f : P →o Q) (G : PFilter P) :
-    (G.map f : Set Q) = upperClosure (f '' (G : Set P)) :=
+    (G.map f : Set Q) = upperClosure (f '' (G : Set P)) := by
   rfl
 
 /-- Membership in `G.map f`. -/
@@ -99,15 +99,15 @@ def comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
 @[simp]
 theorem coe_comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
     (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) :
-    (H.comap f hne hdir : Set P) = f ⁻¹' (H : Set Q) :=
+    (H.comap f hne hdir : Set P) = f ⁻¹' (H : Set Q) := by
   rfl
 
 /-- Membership in `H.comap f hne hdir`. -/
 @[simp]
 theorem mem_comap_iff (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
     (hdir : ∀ p₁, f p₁ ∈ H → ∀ p₂, f p₂ ∈ H → ∃ r, f r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂) (p : P) :
-    p ∈ H.comap f hne hdir ↔ f p ∈ H :=
-  Iff.rfl
+    p ∈ H.comap f hne hdir ↔ f p ∈ H := by
+  rfl
 
 /-- Pulling back along `f` and pushing forward along `f` recovers `H` when every member of `H`
 lies above some `f p ∈ H`. -/
@@ -163,25 +163,26 @@ def mapPFilter (e : P ≃o Q) : Order.PFilter P ≃o Order.PFilter Q where
       exact e.symm_apply_apply p ▸ (mem_map_orderIso e G₂ (e p)).1 hp'
     · exact (mem_map_orderIso e G₂ q).2 (h ((mem_map_orderIso e G₁ q).1 hq))
 
-/-- The underlying set of `e.mapPFilter G` is the image `e '' G`. -/
-@[simp]
-theorem coe_mapPFilter (e : P ≃o Q) (G : Order.PFilter P) :
-    (e.mapPFilter G : Set Q) = e '' (G : Set P) := by
-  ext q
-  rw [SetLike.mem_coe, show q ∈ e.mapPFilter G ↔ e.symm q ∈ G from mem_map_orderIso e G q]
-  exact ⟨fun h ↦ ⟨e.symm q, h, e.apply_symm_apply q⟩,
-    fun ⟨p, hpG, hpq⟩ ↦ hpq ▸ (e.symm_apply_apply p).symm ▸ hpG⟩
-
 /-- Membership in `e.mapPFilter G` reduces to membership of `e.symm q` in `G`. -/
 @[simp]
 theorem mem_mapPFilter_iff (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
     q ∈ e.mapPFilter G ↔ e.symm q ∈ G :=
   mem_map_orderIso e G q
 
+/-- The underlying set of `e.mapPFilter G` is the image `e '' G`. -/
+@[simp]
+theorem coe_mapPFilter (e : P ≃o Q) (G : Order.PFilter P) :
+    (e.mapPFilter G : Set Q) = e '' (G : Set P) := by
+  ext q
+  rw [SetLike.mem_coe, mem_mapPFilter_iff]
+  exact ⟨fun h ↦ ⟨e.symm q, h, e.apply_symm_apply q⟩,
+    fun ⟨p, hpG, hpq⟩ ↦ hpq ▸ (e.symm_apply_apply p).symm ▸ hpG⟩
+
 /-- The inverse of `e.mapPFilter` is `e.symm.mapPFilter`. -/
 @[simp]
-theorem mapPFilter_symm (e : P ≃o Q) : e.mapPFilter.symm = e.symm.mapPFilter :=
-  OrderIso.ext rfl
+theorem mapPFilter_symm (e : P ≃o Q) : e.mapPFilter.symm = e.symm.mapPFilter := by
+  ext H
+  rfl
 
 /-- `mapPFilter` sends `OrderIso.refl` to `OrderIso.refl`. -/
 @[simp]

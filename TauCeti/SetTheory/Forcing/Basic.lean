@@ -22,8 +22,9 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
 
 * **Density and dense-open sets.** Density is Mathlib's `IsCoinitial`, local density below `p` is
   `IsCoinitialFor (Set.Iic p) D`, and dense-open sets are `IsCoinitial D ∧ IsLowerSet D`.
-  Finite intersections of dense-open sets remain dense-open
-  (`IsCoinitial.inter_of_isLowerSet_left`, `IsCoinitial.biInter_of_finite`).
+  Finite intersections of dense-open sets remain dense (coinitial)
+  (`IsCoinitial.inter_of_isLowerSet_left`, `IsCoinitial.biInter_of_finite` in
+  `TauCeti/Order/Cofinal.lean`).
 * **Compatibility and predensity.** Two conditions `p, q : P` are compatible
   (`TauCeti.Forcing.Compatible p q`) when they have a common strengthening `r ≤ p` and `r ≤ q`.
   A set `A` is predense (`TauCeti.Forcing.IsPredense A`) when every condition is compatible with
@@ -174,15 +175,6 @@ theorem isPredense_iff_isCoinitial_of_isLowerSet [Preorder P] {A : Set P} (hL : 
     IsPredense A ↔ IsCoinitial A :=
   ⟨fun h ↦ h.isCoinitial_of_isLowerSet hL, IsPredense.of_isCoinitial⟩
 
-/-- A set is predense if and only if its downward closure is dense. -/
-theorem isPredense_iff_isCoinitial_lowerClosure [Preorder P] {A : Set P} :
-    IsPredense A ↔ IsCoinitial (lowerClosure A : Set P) := by
-  refine ⟨fun h p ↦ ?_, fun h p ↦ ?_⟩
-  · obtain ⟨q, hq, r, hrp, hrq⟩ := h p
-    exact ⟨r, ⟨q, hq, hrq⟩, hrp⟩
-  · obtain ⟨r, ⟨q, hq, hrq⟩, hrp⟩ := h p
-    exact ⟨q, hq, r, hrp, hrq⟩
-
 /-- A set `A` is locally predense on `s` if and only if `lowerClosure A` is coinitial for `s`. -/
 theorem isPredenseFor_iff_isCoinitialFor_lowerClosure [Preorder P] {s A : Set P} :
     IsPredenseFor s A ↔ IsCoinitialFor s (lowerClosure A : Set P) := by
@@ -191,6 +183,12 @@ theorem isPredenseFor_iff_isCoinitialFor_lowerClosure [Preorder P] {s A : Set P}
     exact ⟨r, ⟨q, hq, hrq⟩, hrp⟩
   · obtain ⟨r, ⟨q, hq, hrq⟩, hrp⟩ := h hp
     exact ⟨q, hq, r, hrp, hrq⟩
+
+/-- A set is predense if and only if its downward closure is dense. -/
+theorem isPredense_iff_isCoinitial_lowerClosure [Preorder P] {A : Set P} :
+    IsPredense A ↔ IsCoinitial (lowerClosure A : Set P) :=
+  isPredenseFor_univ_iff.symm.trans <|
+    isPredenseFor_iff_isCoinitialFor_lowerClosure.trans isCoinitialFor_univ_iff
 
 end Predensity
 
@@ -310,28 +308,19 @@ end Genericity
 
 section Antichains
 
-variable {P : Type*} [Preorder P]
+variable {P : Type*}
 
-/-- A `Compatible`-antichain is a maximal `Compatible`-antichain if and only if it is a
-predense `Compatible`-antichain. -/
-theorem isMaxAntichain_compatible_iff (A : Set P) :
-    IsMaxAntichain Compatible A ↔ IsAntichain Compatible A ∧ IsPredense A := by
-  refine ⟨fun ⟨hA, hmax⟩ ↦ ⟨hA, fun p ↦ ?_⟩, fun ⟨hA, hpred⟩ ↦ ⟨hA, fun B hB hAB ↦ ?_⟩⟩
-  · by_cases hp : p ∈ A
-    · exact ⟨p, hp, Compatible.refl p⟩
-    · by_contra! hincomp
-      have hins : IsAntichain Compatible (insert p A) :=
-        hA.insert_of_symm fun q hq _ ↦ hincomp q hq
-      have hEq : A = insert p A := hmax hins (subset_insert p A)
-      exact hp (hEq ▸ mem_insert p A)
-  · refine Subset.antisymm hAB fun p hpB ↦ ?_
-    obtain ⟨q, hqA, hpq⟩ := hpred p
-    obtain rfl : p = q := hB.eq hpB (hAB hqA) hpq
-    exact hqA
+private theorem mem_of_forall_not_compatible_of_maximal [LE P] {D A : Set P} {d : P}
+    (hAD : A ⊆ D) (hA : IsAntichain Compatible A)
+    (hmax : ∀ ⦃B⦄, B ⊆ D → IsAntichain Compatible B → A ⊆ B → A = B)
+    (hdD : d ∈ D) (hincomp : ∀ q ∈ A, ¬ Compatible d q) : d ∈ A := by
+  have hins : IsAntichain Compatible (insert d A) :=
+    hA.insert_of_symm fun q hq _ ↦ hincomp q hq
+  exact hmax (insert_subset hdD hAD) hins (subset_insert d A) ▸ mem_insert d A
 
-/-- Any `Compatible`-antichain contained in `D` extends to a maximal `Compatible`-antichain
-contained in `D`. -/
-theorem exists_maximal_isAntichain_subset_of_subset {D A₀ : Set P} (hA₀sub : A₀ ⊆ D)
+/-- Any `Compatible`-antichain contained in `D` extends to a `Compatible`-antichain contained in
+`D` that is maximal among `Compatible`-antichains contained in `D`. -/
+theorem exists_maximal_isAntichain_subset_of_subset [LE P] {D A₀ : Set P} (hA₀sub : A₀ ⊆ D)
     (hA₀ : IsAntichain Compatible A₀) :
     ∃ A, A₀ ⊆ A ∧ A ⊆ D ∧ IsAntichain Compatible A ∧
       ∀ ⦃B⦄, B ⊆ D → IsAntichain Compatible B → A ⊆ B → A = B := by
@@ -349,10 +338,27 @@ theorem exists_maximal_isAntichain_subset_of_subset {D A₀ : Set P} (hA₀sub :
     fun B hBD hB hAB ↦ hAmax.eq_of_subset ⟨hA₀A.trans hAB, hBD, hB⟩ hAB⟩
 
 /-- Every `Compatible`-antichain extends to a maximal `Compatible`-antichain. -/
-theorem exists_isMaxAntichain_superset {A₀ : Set P} (hA₀ : IsAntichain Compatible A₀) :
+theorem exists_isMaxAntichain_superset [LE P] {A₀ : Set P} (hA₀ : IsAntichain Compatible A₀) :
     ∃ A, A₀ ⊆ A ∧ IsMaxAntichain Compatible A := by
   obtain ⟨A, hA₀A, _, hA, hmax⟩ := exists_maximal_isAntichain_subset_of_subset (subset_univ A₀) hA₀
   exact ⟨A, hA₀A, hA, fun B hB hAB ↦ hmax (subset_univ B) hB hAB⟩
+
+variable [Preorder P]
+
+/-- A `Compatible`-antichain is a maximal `Compatible`-antichain if and only if it is a
+predense `Compatible`-antichain. -/
+theorem isMaxAntichain_compatible_iff (A : Set P) :
+    IsMaxAntichain Compatible A ↔ IsAntichain Compatible A ∧ IsPredense A := by
+  refine ⟨fun ⟨hA, hmax⟩ ↦ ⟨hA, fun p ↦ ?_⟩, fun ⟨hA, hpred⟩ ↦ ⟨hA, fun B hB hAB ↦ ?_⟩⟩
+  · by_cases hp : p ∈ A
+    · exact ⟨p, hp, Compatible.refl p⟩
+    · by_contra! hincomp
+      exact hp (mem_of_forall_not_compatible_of_maximal (subset_univ A) hA
+        (fun _ _ hB hAB ↦ hmax hB hAB) (mem_univ p) hincomp)
+  · refine Subset.antisymm hAB fun p hpB ↦ ?_
+    obtain ⟨q, hqA, hpq⟩ := hpred p
+    obtain rfl : p = q := hB.eq hpB (hAB hqA) hpq
+    exact hqA
 
 /-- Every dense set `D` contains a maximal `Compatible`-antichain. -/
 theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
@@ -362,10 +368,8 @@ theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
   refine ⟨A, hAD, (isMaxAntichain_compatible_iff A).2 ⟨hA, fun p ↦ ?_⟩⟩
   obtain ⟨d, hdD, hdp⟩ := hD p
   by_contra! hincomp
-  have hins : IsAntichain Compatible (insert d A) :=
-    hA.insert_of_symm fun q hq _ ⟨r, hrd, hrq⟩ ↦ hincomp q hq ⟨r, hrd.trans hdp, hrq⟩
-  have hEq : A = insert d A := hmax (insert_subset hdD hAD) hins (subset_insert d A)
-  have hdA : d ∈ A := hEq ▸ mem_insert d A
+  have hdA : d ∈ A := mem_of_forall_not_compatible_of_maximal hAD hA hmax hdD
+    fun q hq hcomp ↦ hincomp q hq (hcomp.mono_left hdp)
   exact hincomp d hdA (compatible_of_ge hdp)
 
 /-- General refinement criterion for `GenericFor`: if every test in `𝒟` contains a member of `𝒜`

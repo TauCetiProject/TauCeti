@@ -47,9 +47,19 @@ theorem mono (hs : IsCoinitial s) (hst : s ⊆ t) : IsCoinitial t :=
 theorem nonempty [Nonempty P] (hs : IsCoinitial s) : s.Nonempty :=
   IsCofinal.nonempty (α := Pᵒᵈ) hs
 
+/-- A coinitial set is coinitial for every subset. -/
+theorem isCoinitialFor {s : Set P} (hs : IsCoinitial s) (u : Set P) :
+    IsCoinitialFor u s :=
+  fun _ _ ↦ hs _
+
 end LE
 
 end IsCoinitial
+
+/-- Local coinitiality on `Set.univ` is equivalent to global coinitiality. -/
+theorem isCoinitialFor_univ_iff {P : Type*} [LE P] {s : Set P} :
+    IsCoinitialFor Set.univ s ↔ IsCoinitial s :=
+  ⟨fun h p ↦ h (mem_univ p), fun h ↦ h.isCoinitialFor Set.univ⟩
 
 namespace IsCoinitialFor
 
@@ -64,13 +74,6 @@ theorem inter_of_isLowerSet_left {u s t : Set P} (hu : IsLowerSet u) (hs : IsCoi
   obtain ⟨w, hwt, hwr⟩ := ht (hu hrq hqu)
   exact ⟨w, ⟨hsL hwr hrs, hwt⟩, hwr.trans hrq⟩
 
-/-- Local coinitiality below `p` is preserved under intersecting a locally coinitial lower set with
-another locally coinitial set. -/
-theorem inter_of_isLowerSet_left_Iic {p : P} {s t : Set P} (hs : IsCoinitialFor (Set.Iic p) s)
-    (hsL : IsLowerSet s) (ht : IsCoinitialFor (Set.Iic p) t) :
-    IsCoinitialFor (Set.Iic p) (s ∩ t) :=
-  inter_of_isLowerSet_left (IsLowerSet.Iic p) hs hsL ht
-
 end IsCoinitialFor
 
 namespace IsCoinitial
@@ -78,11 +81,6 @@ namespace IsCoinitial
 section Preorder
 
 variable {P : Type*} [Preorder P]
-
-/-- Every coinitial set is coinitial below any element. -/
-theorem isCoinitialFor_Iic {s : Set P} (hs : IsCoinitial s) (p : P) :
-    IsCoinitialFor (Set.Iic p) s :=
-  fun q _ ↦ hs q
 
 /-- Package a coinitial subset of `P` as an `Order.Cofinal Pᵒᵈ`. -/
 def toCofinal {s : Set P} (hs : IsCoinitial s) : Order.Cofinal Pᵒᵈ where
@@ -100,9 +98,10 @@ variable {s t : Set P}
 
 /-- The intersection of a coinitial lower set and a coinitial set is coinitial. -/
 theorem inter_of_isLowerSet_left (hs : IsCoinitial s) (hsL : IsLowerSet s) (ht : IsCoinitial t) :
-    IsCoinitial (s ∩ t) := fun p ↦
-  IsCoinitialFor.inter_of_isLowerSet_left isLowerSet_univ (fun q _ ↦ hs q) hsL
-    (fun q _ ↦ ht q) (mem_univ p)
+    IsCoinitial (s ∩ t) :=
+  isCoinitialFor_univ_iff.1 <|
+    IsCoinitialFor.inter_of_isLowerSet_left isLowerSet_univ (hs.isCoinitialFor univ) hsL
+      (ht.isCoinitialFor univ)
 
 /-- The intersection of a coinitial set and a coinitial lower set is coinitial. -/
 theorem inter_of_isLowerSet_right (hs : IsCoinitial s) (ht : IsCoinitial t) (htL : IsLowerSet t) :
