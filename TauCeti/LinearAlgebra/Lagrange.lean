@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
-# Lagrange residue sums and derivative signs of nodal polynomials
+# Lagrange interpolation identities and nodal polynomial derivatives
 
 For a finite family of distinct nodes `x : ι → K`, the nodal polynomial
 `Lagrange.nodal Finset.univ x = ∏ j, (X - C (x j))` is the monic polynomial with simple roots
@@ -19,8 +20,14 @@ This file records the classical residue-sum identity over a field for rational f
 `F / ((X - C c) * p)` with `deg F < deg p`, and the alternating signs of `p'(x i)` when the
 nodes are strictly monotone or antitone in a linearly ordered commutative ring.
 
+Adding a constant multiple of the node polynomial to an interpolant prescribes its top
+formal derivative, supplying the algebraic step in interpolation remainder formulas.
+
 ## Main results
 
+* `Lagrange.iterate_derivative_interpolate_add_C_mul_nodal`: the top derivative of an
+  interpolant corrected by `c` times the node polynomial is the constant `c * (#s)!`,
+  over any field and including repeated nodes.
 * `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`: for `x` injective on `s`, `deg F < #s`,
   and `c ∉ x '' s`,
   `∑ i ∈ s, F.eval (x i) / ((x i - c) * (derivative (nodal s x)).eval (x i)) =
@@ -47,6 +54,29 @@ noncomputable section
 open Finset Polynomial
 
 namespace Lagrange
+
+/-- Adding `c` times the node polynomial to the interpolant gives a polynomial whose `#s`-th
+formal derivative is the constant `c * (#s)!`, even when nodes are repeated. -/
+theorem iterate_derivative_interpolate_add_C_mul_nodal {F ι : Type*} [Field F] [DecidableEq ι]
+    (s : Finset ι) (v : ι → F) (r : ι → F) (c : F) :
+    derivative^[s.card] (interpolate s v r + C c * nodal s v) =
+      C (c * (s.card.factorial : F)) := by
+  have hp : derivative^[s.card] (interpolate s v r) = 0 := by
+    apply iterate_derivative_eq_zero_of_degree_lt
+    rw [interpolate_eq_sum]
+    refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).2 ?_)
+    intro i hi
+    refine (degree_mul_le_of_le degree_C_le le_rfl).trans_lt ?_
+    rw [← nodal_eq, degree_nodal, zero_add]
+    exact_mod_cast card_erase_lt_of_mem hi
+  -- The top derivative uses Mathlib's `hasseDeriv_natDegree_eq_C` and
+  -- `factorial_smul_hasseDeriv` for the monic node polynomial.
+  have hhasse : hasseDeriv s.card (nodal s v) = C 1 := by
+    rw [← natDegree_nodal (s := s) (v := v), hasseDeriv_natDegree_eq_C,
+      nodal_monic.leadingCoeff]
+  rw [iterate_map_add derivative, hp, zero_add, iterate_derivative_C_mul,
+    ← factorial_smul_hasseDeriv, LinearMap.smul_apply, hhasse]
+  simp [nsmul_eq_mul, C_mul]
 
 section Residues
 
