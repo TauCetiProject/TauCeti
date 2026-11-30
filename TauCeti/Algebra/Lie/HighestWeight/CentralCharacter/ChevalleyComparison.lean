@@ -168,21 +168,10 @@ theorem harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious {n : ℕ}
   have hqq : (q : _root_.SymmetricAlgebra K L) =
       (harishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) - p :=
     Subalgebra.coe_sub _ _
-  rw [← hqq]
   -- the restriction of `q` has degree below `n`
-  have hres : lieCartanRestriction H (q : _root_.SymmetricAlgebra K L) ∈
-      wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n := by
-    rw [hqq, map_sub, lieCartanRestriction_harishChandraChevalleyIso_apply]
-    exact hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz
-  cases n with
-  | zero =>
-      rw [wordFiltrationPrevious_zero, Submodule.mem_bot] at hres ⊢
-      exact H.lieCartanRestriction_injOn_lieInvariants q.property (zero_mem _)
-        (by rw [hres, map_zero])
-  | succ n =>
-      rw [wordFiltrationPrevious_succ] at hres ⊢
-      rw [← LieSubalgebra.lieChevalleyRestrictionIso_mem_wordFiltration_iff (H := H),
-        LieSubalgebra.coe_lieChevalleyRestrictionIso_apply]
-      exact hres
+  rw [← hqq, ← LieSubalgebra.lieChevalleyRestrictionIso_mem_wordFiltrationPrevious_iff (H := H),
+    LieSubalgebra.coe_lieChevalleyRestrictionIso_apply, hqq, map_sub,
+    lieCartanRestriction_harishChandraChevalleyIso_apply]
+  exact hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz
 
 end TauCeti
