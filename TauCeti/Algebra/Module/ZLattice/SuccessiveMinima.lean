@@ -495,6 +495,16 @@ theorem successiveMin_zero_le_iff (L : Submodule ℤ E) [DiscreteTopology L] [Is
   have hx : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   exact ⟨_, hx, fun _ ↦ ⟨hxL, hxK⟩⟩
 
+/-- The first successive minimum for the closed unit ball is at most the norm of any nonzero
+lattice vector. -/
+theorem firstMinimum_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
+    (hE : 0 < finrank ℝ E) {x : E} (hx : x ∈ L) (hx0 : x ≠ 0) :
+    successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ ≤ ‖x‖ := by
+  have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
+  refine successiveMin_le (norm_nonneg x) hi (fun _ ↦ hx) (fun _ ↦ ?_)
+  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+    ConvexBody.coe_closedUnitBall (norm_nonneg x)).2 le_rfl
+
 /-- **Enlarging the lattice decreases the successive minima.** If `L ≤ M` for a discrete
 spanning lattice `L`, then every successive minimum of `M` with respect to `K` is at most the
 corresponding minimum of `L`. -/
