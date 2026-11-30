@@ -32,65 +32,75 @@ open Set
 
 namespace TauCeti
 
-variable {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-  [NormedAddCommGroup S] [NormedSpace ℝ S]
-
-/-- Under the Hadamard–Perron smallness inequality, the unstable cone is preserved and the norm
-of the new unstable component is at least `μ - (1 + γ) * δ` times the original norm `‖u‖`. -/
-theorem hadamardPerron_cone_step
-    (A : U →L[ℝ] U) (B : S →L[ℝ] S) {μ lam δ γ : ℝ}
-    (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
-    (hδ : 0 ≤ δ) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+/-- Let `a` and `b` be vectors with `μ * ‖u‖ ≤ ‖a‖` and `‖b‖ ≤ λ * ‖v‖`, typically the images of
+`u` and `v` under the linear parts, and let `e` and `d` be increments bounded by
+`δ * (‖u‖ + ‖v‖)`. Under the Hadamard–Perron smallness inequality, if `(u, v)` lies in the
+unstable cone then so does `(a + e, b + d)`, and `‖a + e‖` is at least `μ - (1 + γ) * δ` times
+`‖u‖`. -/
+theorem hadamardPerron_cone_step {U S : Type*} [SeminormedAddCommGroup U]
+    [SeminormedAddCommGroup S] {μ lam δ γ : ℝ} (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
     (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))
-    {u e : U} {v d : S} (hcone : ‖v‖ ≤ γ * ‖u‖)
+    {u a e : U} {v b d : S} (ha : μ * ‖u‖ ≤ ‖a‖) (hb : ‖b‖ ≤ lam * ‖v‖)
+    (hcone : ‖v‖ ≤ γ * ‖u‖)
     (he : ‖e‖ ≤ δ * (‖u‖ + ‖v‖)) (hd : ‖d‖ ≤ δ * (‖u‖ + ‖v‖)) :
-    ‖B v + d‖ ≤ γ * ‖A u + e‖ ∧
-      (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖A u + e‖ := by
-  have hinc : δ * (‖u‖ + ‖v‖) ≤ (1 + γ) * δ * ‖u‖ := calc
-    _ ≤ δ * (‖u‖ + γ * ‖u‖) := mul_le_mul_of_nonneg_left (add_le_add le_rfl hcone) hδ
-    _ = _ := by ring
-  have hu : (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖A u + e‖ := by
-    nlinarith [hA u, he.trans hinc, norm_le_add_norm_add (A u) e]
+    ‖b + d‖ ≤ γ * ‖a + e‖ ∧
+      (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖a + e‖ := by
+  have hinc : δ * (‖u‖ + ‖v‖) ≤ (1 + γ) * δ * ‖u‖ := by
+    rcases le_or_gt 0 δ with hδ | hδ
+    · nlinarith [mul_le_mul_of_nonneg_left hcone hδ]
+    · -- A negative `δ` forces `u` and `v` to have norm zero.
+      have h0 : ‖u‖ + ‖v‖ ≤ 0 := nonpos_of_mul_nonneg_right ((norm_nonneg e).trans he) hδ
+      have hu0 : ‖u‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
+      have hv0 : ‖v‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
+      simp [hu0, hv0]
+  have hu : (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖a + e‖ := by
+    nlinarith [he.trans hinc, norm_le_add_norm_add a e]
   have hcoef : lam * γ + (1 + γ) * δ ≤ γ * (μ - (1 + γ) * δ) := by
     nlinarith only [hsmall]
   refine ⟨?_, hu⟩
   calc
-    ‖B v + d‖ ≤ ‖B v‖ + ‖d‖ := norm_add_le _ _
+    ‖b + d‖ ≤ ‖b‖ + ‖d‖ := norm_add_le _ _
     _ ≤ lam * (γ * ‖u‖) + (1 + γ) * δ * ‖u‖ :=
-      add_le_add ((hB v).trans (mul_le_mul_of_nonneg_left hcone hlam)) (hd.trans hinc)
+      add_le_add (hb.trans (mul_le_mul_of_nonneg_left hcone hlam)) (hd.trans hinc)
     _ = (lam * γ + (1 + γ) * δ) * ‖u‖ := by ring
     _ ≤ (γ * (μ - (1 + γ) * δ)) * ‖u‖ :=
       mul_le_mul_of_nonneg_right hcoef (norm_nonneg _)
-    _ ≤ γ * ‖A u + e‖ := by
+    _ ≤ γ * ‖a + e‖ := by
       rw [mul_assoc]
       exact mul_le_mul_of_nonneg_left hu hγ
 
-omit [NormedSpace ℝ U] in
-/-- In the complementary cone, the norm of the new stable component is at most
-`λ + (1 + γ⁻¹) * δ` times `‖v‖`; this is the factor λ′ of Climenhaga and Pesin (2016),
-Theorem 11.1. -/
-theorem hadamardPerron_stable_increment_le
-    (B : S →L[ℝ] S) {lam δ γ : ℝ} (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
-    (hδ : 0 ≤ δ) (hγ : 0 < γ)
-    {u : U} {v d : S} (hcone : γ * ‖u‖ ≤ ‖v‖)
+/-- Let `b` be a vector with `‖b‖ ≤ λ * ‖v‖`, typically the image of `v` under the stable linear
+part, and let `d` be an increment bounded by `δ * (‖u‖ + ‖v‖)`. In the complementary cone, the
+norm of `b + d` is at most `λ + (1 + γ⁻¹) * δ` times `‖v‖`; this is the factor λ′ of Climenhaga
+and Pesin (2016), Theorem 11.1. -/
+theorem hadamardPerron_stable_increment_le {U S : Type*} [SeminormedAddCommGroup U]
+    [SeminormedAddCommGroup S] {lam δ γ : ℝ} (hγ : 0 < γ)
+    {u : U} {v b d : S} (hb : ‖b‖ ≤ lam * ‖v‖) (hcone : γ * ‖u‖ ≤ ‖v‖)
     (hd : ‖d‖ ≤ δ * (‖u‖ + ‖v‖)) :
-    ‖B v + d‖ ≤ (lam + (1 + γ⁻¹) * δ) * ‖v‖ := by
+    ‖b + d‖ ≤ (lam + (1 + γ⁻¹) * δ) * ‖v‖ := by
   have hu : ‖u‖ ≤ γ⁻¹ * ‖v‖ := (le_inv_mul_iff₀ hγ).2 hcone
+  have hinc : δ * (‖u‖ + ‖v‖) ≤ δ * (γ⁻¹ * ‖v‖ + ‖v‖) := by
+    rcases le_or_gt 0 δ with hδ | hδ
+    · exact mul_le_mul_of_nonneg_left (add_le_add hu le_rfl) hδ
+    · -- A negative `δ` forces `u` and `v` to have norm zero.
+      have h0 : ‖u‖ + ‖v‖ ≤ 0 := nonpos_of_mul_nonneg_right ((norm_nonneg d).trans hd) hδ
+      have hu0 : ‖u‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
+      have hv0 : ‖v‖ = 0 := by linarith [norm_nonneg u, norm_nonneg v]
+      simp [hu0, hv0]
   calc
-    _ ≤ ‖B v‖ + ‖d‖ := norm_add_le _ _
-    _ ≤ lam * ‖v‖ + δ * (‖u‖ + ‖v‖) := add_le_add (hB v) hd
-    _ ≤ lam * ‖v‖ + δ * (γ⁻¹ * ‖v‖ + ‖v‖) :=
-      add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add hu le_rfl) hδ)
+    _ ≤ ‖b‖ + ‖d‖ := norm_add_le _ _
+    _ ≤ lam * ‖v‖ + δ * (γ⁻¹ * ‖v‖ + ‖v‖) := add_le_add hb (hd.trans hinc)
     _ = _ := by ring
 
 /-- For the map `(u, v) ↦ (A u + r (u, v), B v + s (u, v))` on a convex subset of
 `U × S`, derivative bounds on `r` and `s` preserve the unstable-cone condition on differences.
 The norm of the new unstable difference is at least `μ - (1 + γ) * δ` times the original norm
 `‖x.1 - y.1‖`. -/
-theorem hadamardPerron_map_cone_step
+theorem hadamardPerron_map_cone_step {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S]
     (A : U →L[ℝ] U) (B : S →L[ℝ] S) {μ lam δ γ : ℝ}
     (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
-    (hδ : 0 ≤ δ) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+    (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
     (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) {D : Set (U × S)} (hD : Convex ℝ D)
     {r : U × S → U} {s : U × S → S} (hr : DifferentiableOn ℝ r D)
     (hs : DifferentiableOn ℝ s D) (hr' : ∀ z ∈ D, ‖fderivWithin ℝ r D z‖ ≤ δ)
@@ -105,7 +115,7 @@ theorem hadamardPerron_map_cone_step
     rw [map_sub]
     abel
   rw [hu, hv]
-  exact hadamardPerron_cone_step A B hA hB hδ hγ hlam hsmall hcone
+  exact hadamardPerron_cone_step hγ hlam hsmall (hA _) (hB _) hcone
     (hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hr hr' hx hy)
     (hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hs hs' hx hy)
 
