@@ -41,16 +41,10 @@ private theorem sum_norm_charSum_pow_four_mul_eq_zero {G : Type*} [AddCommGroup 
       (‖charSum A ψ‖ : ℂ) ^ 4 * ψ (-x) =
         ∑ q ∈ (A ×ˢ A) ×ˢ (A ×ˢ A), ψ (q.1.1 + q.2.1 - q.1.2 - q.2.2 - x) := by
     have h4 : (‖charSum A ψ‖ : ℂ) ^ 4 = ((‖charSum A ψ‖ : ℂ) ^ 2) ^ 2 := by ring
-    rw [h4, norm_charSum_sq_eq_sum A ψ, sq, sum_product]
-    simp_rw [sum_product]
-    rw [sum_mul, sum_mul]
-    refine sum_congr rfl fun a₁ _ ↦ ?_
-    rw [sum_mul, sum_mul]
-    refine sum_congr rfl fun a₃ _ ↦ ?_
-    rw [mul_sum, sum_mul]
-    refine sum_congr rfl fun a₂ _ ↦ ?_
-    rw [mul_sum, sum_mul]
-    refine sum_congr rfl fun a₄ _ ↦ ?_
+    rw [h4, norm_charSum_sq_eq_sum A ψ, sq]
+    simp_rw [← sum_product' A A fun a b ↦ ψ (a - b)]
+    rw [sum_mul_sum, ← sum_product', sum_mul]
+    refine sum_congr rfl fun q _ ↦ ?_
     rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
     congr 1
     abel
@@ -65,26 +59,26 @@ private theorem sum_norm_charSum_pow_four_mul_eq_zero {G : Type*} [AddCommGroup 
     exact hx (sub_eq_zero.mp hzero ▸ sub_mem_sub (sub_mem_sub (add_mem_add ha₁ ha₂) ha₃) ha₄)
   rw [hempty, Nat.cast_zero, mul_zero]
 
-private theorem bohr_rank_lt {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset G)
-    (hA : A.Nonempty) (R : Finset (AddChar G ℂ)) (hR0 : (0 : AddChar G ℂ) ∉ R)
-    (hR : ∀ ψ ∈ R, (#A : ℝ) ^ 3 < Fintype.card G * ‖charSum A ψ‖ ^ 2) :
+private theorem bohr_rank_lt {G : Type*} [AddMonoid G] [Fintype G] (A : Finset G)
+    (R : Finset (AddChar G ℂ))
+    (hR : ∀ ψ ∈ R, (#A : ℝ) ^ 3 < Fintype.card G * ‖charSum A ψ‖ ^ 2)
+    (hParseval : ∑ ψ ∈ R, ‖charSum A ψ‖ ^ 2 ≤ (Fintype.card G : ℝ) * #A) :
     #R * #A ^ 2 < Fintype.card G ^ 2 := by
-  have hApos : (0 : ℝ) < #A := Nat.cast_pos.mpr hA.card_pos
-  have : Nonempty G := ⟨hA.choose⟩
   have hGpos : (0 : ℝ) < Fintype.card G := Nat.cast_pos.mpr Fintype.card_pos
+  rcases A.eq_empty_or_nonempty with rfl | hA
+  · simpa using pow_pos Fintype.card_pos 2
+  rcases R.eq_empty_or_nonempty with rfl | hRne
+  · simpa using pow_pos Fintype.card_pos 2
+  have hApos : (0 : ℝ) < #A := Nat.cast_pos.mpr hA.card_pos
   have hsum : (#R : ℝ) * (#A : ℝ) ^ 3 < (Fintype.card G : ℝ) ^ 2 * #A := by
     calc (#R : ℝ) * (#A : ℝ) ^ 3
         = ∑ _ψ ∈ R, (#A : ℝ) ^ 3 := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ ∑ ψ ∈ R, (Fintype.card G : ℝ) * ‖charSum A ψ‖ ^ 2 :=
-          sum_le_sum fun ψ hψ ↦ (hR ψ hψ).le
-      _ ≤ ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), (Fintype.card G : ℝ) * ‖charSum A ψ‖ ^ 2 :=
-          sum_le_sum_of_subset_of_nonneg (fun ψ hψ ↦ mem_erase.mpr ⟨fun h ↦ hR0 (h ▸ hψ),
-            mem_univ _⟩) fun _ _ _ ↦ by positivity
-      _ = (Fintype.card G : ℝ) * ((Fintype.card G : ℝ) * #A - (#A : ℝ) ^ 2) := by
-          rw [← mul_sum, sum_erase_zero_norm_charSum_sq]
-      _ < (Fintype.card G : ℝ) ^ 2 * #A := by
-          have h0 : 0 < (Fintype.card G : ℝ) * (#A : ℝ) ^ 2 := by positivity
-          linarith
+      _ < ∑ ψ ∈ R, (Fintype.card G : ℝ) * ‖charSum A ψ‖ ^ 2 :=
+          sum_lt_sum_of_nonempty hRne fun ψ hψ ↦ hR ψ hψ
+      _ ≤ (Fintype.card G : ℝ) * ((Fintype.card G : ℝ) * #A) := by
+          rw [← mul_sum]
+          exact mul_le_mul_of_nonneg_left hParseval hGpos.le
+      _ = (Fintype.card G : ℝ) ^ 2 * #A := by ring
   have hcast : (#R : ℝ) * (#A : ℝ) ^ 2 < (Fintype.card G : ℝ) ^ 2 :=
     lt_of_mul_lt_mul_right (by linarith [hsum]) hApos.le
   exact_mod_cast hcast
@@ -129,7 +123,9 @@ theorem exists_bohr_subset_add_sub {G : Type*} [AddCommGroup G] [Fintype G] [Dec
   classical
   let R : Finset (AddChar G ℂ) :=
     univ.filter fun ψ ↦ ψ ≠ 0 ∧ (#A : ℝ) ^ 3 < Fintype.card G * ‖charSum A ψ‖ ^ 2
-  refine ⟨R, bohr_rank_lt A hA R (by simp [R]) fun ψ hψ ↦ (mem_filter.mp hψ).2.2, ?_⟩
+  refine ⟨R, bohr_rank_lt A R (fun ψ hψ ↦ (mem_filter.mp hψ).2.2)
+    ((sum_le_sum_of_subset_of_nonneg (subset_univ R) fun _ _ _ ↦ sq_nonneg _).trans
+      (sum_norm_charSum_sq A).le), ?_⟩
   intro x hx
   by_contra hnx
   have hre := congrArg Complex.re (sum_norm_charSum_pow_four_mul_eq_zero A hnx)
