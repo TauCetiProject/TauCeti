@@ -120,18 +120,14 @@ theorem homologyMap_orbitMap_one (x : Fiber p b) :
       (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).homologyπ 0).hom
         (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).cycles₀Iso.inv
           (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x))) := by
-  -- `cycles₀Iso` is `iCyclesIso 0 0`, whose inverse is a section of `iCycles 0`.
-  have hi (K : ChainComplex (ModuleCat R) ℕ) (a : K.X 0) :
-      (K.iCycles 0).hom (K.cycles₀Iso.inv a) = a :=
-    ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) a
   rw [← loopHomologyZeroπ_one, loopHomologyZeroπ_apply]
-  refine homologyMap_orbitMap_homologyπ x _ _ ?_
-  refine (hi _ _).trans ((NormalizedCubicalChain.cast_rfl R _).trans ?_).symm
-  refine (congrArg (NormalizedCubicalChain.act (Fiber p b) (MooreLoopSpace B b) R 0 0
-    (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x)))
-      (hi ((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b)))
-        (NormalizedCubicalChain.one (MooreLoopSpace B b) R))).trans ?_
-  rw [NormalizedCubicalChain.one_def, NormalizedCubicalChain.act_ofCube_point, op_one, one_smul]
+  refine homologyMap_orbitMap_homologyπ x _ _
+    ((ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply _ _).trans ?_)
+  -- The unit is the `0`-cube at the constant loop, which acts trivially on the `0`-cube at `x`.
+  rw [NormalizedCubicalChain.cast_rfl, ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply
+      ((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b)))
+      (NormalizedCubicalChain.one (MooreLoopSpace B b) R),
+    NormalizedCubicalChain.one_def, NormalizedCubicalChain.act_ofCube_point, op_one, one_smul]
 
 /-- **The orbit map of a point over an `n`-connected total space is a homology isomorphism below
 degree `n`.** If `π_k(E, e)` is trivial for every `k ≤ n`, at the point `e = x.val.point` under `x`,

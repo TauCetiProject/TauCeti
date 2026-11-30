@@ -553,7 +553,6 @@ theorem isZero_homology_sphereLoop {j : ℕ} (hj : ¬ (m + 1) ∣ j) :
     (by simp [finrank_euclideanSpace, h]) (by omega) (spherePolePoint h) k hj).of_iso
     (singularCubicalHomologyIso k _ j).symm
 
-
 /-- **`H_{n-1}(Ω_b Sⁿ; k)` is free of rank one on the class of the attaching cycle.** For the
 sphere `Sⁿ`, `n = m + 2`, `r ↦ r • [x]` is a bijection `k ≃ H_{n-1}(Ω_b Sⁿ; k)`, where `x` is the
 attaching cycle. The sphere is simply connected, so `H₀(Ω_b Sⁿ; k)` is free of rank one on the
@@ -570,9 +569,6 @@ theorem bijective_smul_homologyπ_sphereAttachingCycle :
     (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))
   let one := NormalizedCubicalChain.one (MooreLoopSpace Sph (spherePolePoint h)) k
   let x := (K.iCycles (m + 1)).hom (sphereAttachingCycle h k)
-  -- `cycles₀Iso` is `iCyclesIso 0 0`, whose inverse is a section of `iCycles 0`.
-  have hone : (K.iCycles 0).hom (K.cycles₀Iso.inv one) = one :=
-    ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) one
   -- The product with `x` sends the unit of `H₀` to the class of a cycle with the chain `1 · x`,
   -- which lives in degree `0 + (m + 1)`; generalize the degree to reach `m + 1`.
   have key : ∀ n (hn : 0 + (m + 1) = n) (y : K.cycles n), (K.iCycles n).hom y =
@@ -584,7 +580,8 @@ theorem bijective_smul_homologyπ_sphereAttachingCycle :
     rw [← loopHomologyZeroπ_one, loopHomologyZeroπ_apply]
     exact sphereLoopHomologyMulRightEquiv_homologyπ h k 0 _ y (hy.trans
       ((NormalizedCubicalChain.cast_rfl k _).trans
-        (congrArg (fun c ↦ NormalizedCubicalChain.mul _ k 0 (m + 1) c x) hone.symm)))
+        (congrArg (fun c ↦ NormalizedCubicalChain.mul _ k 0 (m + 1) c x)
+          (ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply K one).symm)))
   obtain ⟨e, he⟩ := key (m + 1) (Nat.zero_add _) (sphereAttachingCycle h k)
     (NormalizedCubicalChain.one_mul x).symm
   have hfun : (fun r : k ↦ r • (K.homologyπ (m + 1)).hom (sphereAttachingCycle h k)) =

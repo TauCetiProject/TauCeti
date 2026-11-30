@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.OrbitHomology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Sphere.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomologyZero
-public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.Topology.ComplexProjectiveSpace.Sphere2
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Exact
 
 /-!
 # The attaching class of `S²` acting on the fibre of the Hopf fibration
@@ -70,27 +69,21 @@ public section
 
 noncomputable section
 
-open CategoryTheory Metric
-open scoped Topology
+open CategoryTheory
 
 namespace TauCeti
 
 variable {h : Fintype.card (Fin 3) = 0 + 3} (k : Type) [CommRing k]
   (x₀ : MooreReplacement.Fiber hopfSphere2 (spherePolePoint h))
 
-/-- The total space `S³` of the Hopf fibration is `2`-connected. -/
-private theorem subsingleton_homotopyGroup_sphere_complex {j : ℕ} (hj : j ≤ 2)
-    (e : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    Subsingleton (π_ j (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) e) :=
-  subsingleton_homotopyGroup_sphere_of_lt (n := 3) (finrank_real_euclideanSpace_complex 1)
-    (by simpa using hj.trans_lt (by norm_num : 2 < 3)) e
-
 /-- The orbit map of a point of the fibre of the Hopf fibration induces isomorphisms on homology in
 degrees `0` and `1`. -/
 private theorem isIso_homologyMap_orbitMap_hopfSphere2 {q : ℕ} (hq : q < 2) :
     IsIso (HomologicalComplex.homologyMap
       ((normalizedCubicalChainComplex k).map (TopCat.ofHom (x₀.orbitMap))) q) :=
-  x₀.isIso_homologyMap_orbitMap (fun _ hj ↦ subsingleton_homotopyGroup_sphere_complex hj _) hq
+  -- The total space `S³` of the Hopf fibration is `2`-connected.
+  x₀.isIso_homologyMap_orbitMap (fun _ hj ↦ ComplexProjectiveSpace.subsingleton_homotopyGroup_sphere
+    (n := 1) (by simpa using hj.trans_lt (by norm_num : 2 < 3)) _) hq
 
 /-- **`H₀` of the fibre of the Hopf fibration is free of rank one on the class of a point.** For a
 point `x₀` of the fibre `F'` over the pole of the Moore-path replacement of the Hopf map `S³ → S²`,
