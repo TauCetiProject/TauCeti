@@ -57,16 +57,11 @@ operator of that functional, read with the same convention.
 
 ## Main definitions
 
-* `TauCeti.linearHomComplexCurryRightIso`: the isomorphism `Hom(A ⊗ L, B) ≅ Hom(L, Hom(A, B))`
-  currying the right factor of the source.
 * `TauCeti.linearHomComplexParameterReadoutIso`: the parameter-first readout
   `((A ⊗ L) ⊗ B∨)∨ ≅ Hom(L, Hom(A, B))`.
 
 ## Main results
 
-* `TauCeti.linearHomComplexCurryRightIso_hom_f_apply_v_apply`: currying the right factor is
-  `(-1)^(p r)` times evaluation at `a ⊗ ℓ`, and
-  `TauCeti.linearHomComplexCurryRightIso_inv_f_apply_v_apply` evaluates its inverse.
 * `TauCeti.linearHomComplexParameterReadoutIso_hom_f_apply_v_apply`: the parameter-first reading
   is `(-1)^(p r)` times the input-first reading of `A ⊗ L`.
 * `TauCeti.linearDualXEquiv_linearHomComplexParameterReadoutIso_hom_f_apply` and
@@ -92,76 +87,6 @@ namespace TauCeti
 universe v
 
 variable {R : Type v} [CommRing R]
-
-section CurryRight
-
-variable (A L B : CochainComplex (ModuleCat.{v} R) ℤ)
-
-/-- **Currying the right factor.** A cochain `A ⊗ L ⟶ B` is precomposed with the Koszul
-interchange `L ⊗ A ≅ A ⊗ L` and curried into a cochain from `L` to `Hom(A, B)`. -/
-noncomputable def linearHomComplexCurryRightIso :
-    linearHomComplex R (A ⊗ L) B ≅ linearHomComplex R L (linearHomComplex R A B) :=
-  ((linearHomComplexFunctor R).mapIso (β_ L A).op).app B ≪≫ linearHomComplexCurryIso L A B
-
-/-- Currying the right factor is precomposition with the interchange `L ⊗ A ⟶ A ⊗ L`, then
-currying. -/
-theorem linearHomComplexCurryRightIso_hom :
-    (linearHomComplexCurryRightIso A L B).hom =
-      linearHomComplexPrecomp R (β_ L A).hom B ≫ (linearHomComplexCurryIso L A B).hom :=
-  (rfl)
-
-/-- Uncurrying the right factor is uncurrying, then precomposition with the interchange
-`A ⊗ L ⟶ L ⊗ A`. -/
-theorem linearHomComplexCurryRightIso_inv :
-    (linearHomComplexCurryRightIso A L B).inv =
-      (linearHomComplexCurryIso L A B).inv ≫ linearHomComplexPrecomp R (β_ L A).inv B :=
-  (rfl)
-
-variable {A L B}
-
-/-- **The Koszul sign of currying the right factor.** The curried form of a cochain `f` from
-`A ⊗ L` to `B` takes `ℓ` in `Lʳ` and `a` in `Aᵖ` to `(-1)^(p r)` times the value of `f` at `a ⊗ ℓ`:
-the Koszul sign of moving `ℓ` past `a`. -/
-theorem linearHomComplexCurryRightIso_hom_f_apply_v_apply {m r p : ℤ}
-    (f : (linearHomComplex R (A ⊗ L) B).X m) (l : L.X r) (a : A.X p) :
-    ((((((linearHomComplexCurryRightIso A L B).hom.f m).hom f :
-        Cochain L (linearHomComplex R A B) m).v r (r + m) rfl).hom l :
-          Cochain A B (r + m)).v p (r + p + m) (by omega)).hom a =
-      (p * r).negOnePow • ((f : Cochain (A ⊗ L) B m).v (r + p) (r + p + m) rfl).hom
-        ((HomologicalComplex.ιTensorObj A L p r (r + p) (add_comm p r)).hom (a ⊗ₜ l)) := by
-  have hβ := congrArg (fun g => g.hom (l ⊗ₜ a))
-    (HomologicalComplex.ιTensorObj_tensorBraiding_hom_f L A r p (r + p) rfl)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, Units.smul_def,
-    ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
-  rw [linearHomComplexCurryRightIso_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, linearHomComplexCurryIso_hom_f_apply,
-    Cochain.curry_v_hom_apply_v_hom_apply _ rfl l _ a rfl, linearHomComplexPrecomp_f_apply,
-    Cochain.zero_cochain_comp_v _ _ _ _ rfl, Cochain.ofHom_v]
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, braiding_eq_tensorBraiding, hβ, map_zsmul,
-    mul_comm r p, Units.smul_def]
-
-/-- **The Koszul sign of uncurrying the right factor.** The uncurried form of a cochain
-`ℓ ↦ T_ℓ` from `L` to `Hom(A, B)` takes `a ⊗ ℓ`, for `a` in `Aᵖ` and `ℓ` in `Lʳ`, to `(-1)^(p r)`
-times `T_ℓ a`. -/
-@[simp]
-theorem linearHomComplexCurryRightIso_inv_f_apply_v_apply {m r p : ℤ}
-    (T : (linearHomComplex R L (linearHomComplex R A B)).X m) (l : L.X r) (a : A.X p) :
-    (dsimp% only [linearHomComplex_X]
-      ((((linearHomComplexCurryRightIso A L B).inv.f m).hom T :
-        Cochain (A ⊗ L) B m).v (r + p) (r + p + m) rfl).hom
-          ((HomologicalComplex.ιTensorObj A L p r (r + p) (add_comm p r)).hom (a ⊗ₜ l))) =
-      (p * r).negOnePow • ((((T : Cochain L (linearHomComplex R A B) m).v r (r + m) rfl).hom l :
-        Cochain A B (r + m)).v p (r + p + m) (by omega)).hom a := by
-  have := linearHomComplexCurryRightIso_hom_f_apply_v_apply
-    (((linearHomComplexCurryRightIso A L B).inv.f m).hom T) l a
-  have hT : ((linearHomComplexCurryRightIso A L B).hom.f m).hom
-      (((linearHomComplexCurryRightIso A L B).inv.f m).hom T) = T :=
-    Iso.inv_hom_id_apply (HomologicalComplex.Hom.isoApp (linearHomComplexCurryRightIso A L B) m) T
-  rw [hT] at this
-  rw [this, smul_smul, Int.units_mul_self, one_smul]
-
-end CurryRight
 
 variable (A L B : CochainComplex (ModuleCat.{v} R) ℤ) [∀ p, Module.IsReflexive R (B.X p)]
 
