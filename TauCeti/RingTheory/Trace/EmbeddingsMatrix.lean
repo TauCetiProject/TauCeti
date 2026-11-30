@@ -16,10 +16,12 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 Let `K` be a finite-dimensional algebra over a field `F` and `Ω` an integral domain over `F`
 (typically a field). For a family
 `α : ι → K`, Mathlib's `Algebra.embeddingsMatrix F Ω α` is the matrix whose `(i, σ)` entry is
-`σ (α i)`, the column index `σ` running over the `F`-algebra maps `K →ₐ[F] Ω`. When there are as
-many of these maps as the degree `[K : F]` (for instance when `K / F` is a separable field
-extension and `Ω` is algebraically closed, `AlgHom.card`), the rows of this matrix are linearly
-independent over `Ω` exactly when `α` is linearly independent over `F`.
+`σ (α i)`, the column index `σ` running over the `F`-algebra maps `K →ₐ[F] Ω`. When there are at
+least as many of these maps as the degree `[K : F]` (there are never more,
+`card_algHom_le_finrank`; for instance when `K / F` is a separable field extension and `Ω` is
+algebraically closed, `AlgHom.card`), the rows of this matrix are linearly independent over `Ω`
+exactly when `α` is linearly independent over `F`. The forward implication only needs `Ω` to have
+no zero divisors, which also admits the zero ring, over which every family is independent.
 
 The proof passes to the fraction field `L` of `Ω`. Since there are at most `[K : F]` algebra maps
 `K →ₐ[F] L` (`card_algHom_le_finrank`), composing with `Ω → L` identifies them with the maps
@@ -53,16 +55,17 @@ public section
 
 namespace Algebra
 
-variable {F K Ω ι : Type*} [Field F] [CommRing K] [Algebra F K] [CommRing Ω] [IsDomain Ω]
-  [Algebra F Ω]
+variable {F K Ω ι : Type*} [Field F] [CommRing K] [Algebra F K] [CommRing Ω] [Algebra F Ω]
 
-/-- **Conjugate vectors of independent elements are independent.** If there are `[K : F]`
-algebra maps `K →ₐ[F] Ω` and `α` is linearly independent over `F`, then the vectors
-`(σ (α i))_σ` are linearly independent over `Ω`. -/
-theorem linearIndependent_embeddingsMatrix_row [FiniteDimensional F K]
-    (hcard : Nat.card (K →ₐ[F] Ω) = Module.finrank F K) {α : ι → K}
+/-- **Conjugate vectors of independent elements are independent.** If `Ω` has no zero divisors,
+there are at least `[K : F]` algebra maps `K →ₐ[F] Ω` and `α` is linearly independent over `F`,
+then the vectors `(σ (α i))_σ` are linearly independent over `Ω`. -/
+theorem linearIndependent_embeddingsMatrix_row [NoZeroDivisors Ω] [FiniteDimensional F K]
+    (hcard : Module.finrank F K ≤ Nat.card (K →ₐ[F] Ω)) {α : ι → K}
     (hα : LinearIndependent F α) : LinearIndependent Ω (embeddingsMatrix F Ω α).row := by
   classical
+  nontriviality Ω
+  have := NoZeroDivisors.to_isDomain Ω
   -- Pass to the fraction field `L` of `Ω`: composing with `j : Ω → L` is a bijection
   -- `(K →ₐ[F] Ω) ≃ (K →ₐ[F] L)`, since there are at most `[K : F]` maps `K →ₐ[F] L`.
   let L := FractionRing Ω
@@ -71,8 +74,8 @@ theorem linearIndependent_embeddingsMatrix_row [FiniteDimensional F K]
   have hinj : Function.Injective (j.comp : (K →ₐ[F] Ω) → K →ₐ[F] L) := fun σ τ h ↦
     AlgHom.ext fun x ↦ hj (DFunLike.congr_fun h x)
   have hcardL : Nat.card (K →ₐ[F] L) = Module.finrank F K :=
-    le_antisymm (card_algHom_le_finrank F K L) (hcard ▸ Nat.card_le_card_of_injective _ hinj)
-  have hsurj := (hinj.bijective_of_nat_card_le (hcardL.trans hcard.symm).le).2
+    le_antisymm (card_algHom_le_finrank F K L) (hcard.trans (Nat.card_le_card_of_injective _ hinj))
+  have hsurj := (hinj.bijective_of_nat_card_le (hcardL.le.trans hcard)).2
   have := Fintype.ofFinite (K →ₐ[F] L)
   -- The `[K : F]` algebra maps span the `[K : F]`-dimensional space `K →ₗ[F] L` over `L`.
   have hspan : Submodule.span L
@@ -98,10 +101,11 @@ theorem linearIndependent_embeddingsMatrix_row [FiniteDimensional F K]
   simpa [Λ, hψα, Finsupp.single_apply, hk] using
     LinearMap.congr_fun hΛ ((Algebra.linearMap F L).comp ((Finsupp.lapply k).comp ψ))
 
-/-- If there are `[K : F]` algebra maps `K →ₐ[F] Ω`, the vectors `(σ (α i))_σ` are linearly
-independent over `Ω` exactly when `α` is linearly independent over `F`. -/
-theorem linearIndependent_embeddingsMatrix_row_iff [FiniteDimensional F K]
-    (hcard : Nat.card (K →ₐ[F] Ω) = Module.finrank F K) {α : ι → K} :
+/-- If `Ω` is an integral domain and there are at least `[K : F]` algebra maps `K →ₐ[F] Ω`, the
+vectors `(σ (α i))_σ` are linearly independent over `Ω` exactly when `α` is linearly independent
+over `F`. -/
+theorem linearIndependent_embeddingsMatrix_row_iff [IsDomain Ω] [FiniteDimensional F K]
+    (hcard : Module.finrank F K ≤ Nat.card (K →ₐ[F] Ω)) {α : ι → K} :
     LinearIndependent Ω (embeddingsMatrix F Ω α).row ↔ LinearIndependent F α := by
   refine ⟨fun h ↦ ?_, linearIndependent_embeddingsMatrix_row hcard⟩
   -- The rows are the images of `α` under the `F`-linear map `x ↦ (σ x)_σ`.
