@@ -28,7 +28,9 @@ is `C t (1 - t²) • D`, its trajectories along the line are those of the line 
 `(C u (1 - u²), C v (1 - v²))`. Along the edge `v = 0`, read as `t ↦ (0, 0) + t • (1, 0)`, along
 the edge `u = 1`, read as `t ↦ (1, 0) + t • (0, 1)`, and along the diagonal `u = v`, read as
 `t ↦ (0, 0) + t • (1, 1)`, it is `C t (1 - t²)` times the direction of the edge. The base flow
-preserves the three edges, so the line fields of these three edges are continuation fields:
+preserves the three edges (`TauCeti.IsTriangleField.snd_snd_eq_zero`,
+`TauCeti.IsTriangleField.snd_fst_eq_one`, `TauCeti.IsTriangleField.snd_fst_eq_snd_snd`), so the
+line fields of these three edges are continuation fields:
 
 * from `X₀` to `X₁` along the edge `v = 0`
   (`TauCeti.IsTriangleField.isContinuationField_bottomEdge`);
@@ -53,9 +55,6 @@ orbit parameter `0`.
 
 ## Main results
 
-* `TauCeti.IsTriangleField.snd_snd_eq_zero`, `TauCeti.IsTriangleField.snd_fst_eq_one`,
-  `TauCeti.IsTriangleField.snd_fst_eq_snd_snd`: the trajectories of a triangle field stay on the
-  edge they meet.
 * `TauCeti.IsTriangleField.isContinuationField_bottomEdge`,
   `TauCeti.IsTriangleField.isContinuationField_rightEdge`,
   `TauCeti.IsTriangleField.isContinuationField_diagonal`: the three edge fields of a triangle field
@@ -79,43 +78,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-
-/-! ### Trajectories along the edges -/
-
-namespace IsTriangleField
-
-variable {X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {C : ℝ}
-  {W : (z : M × WithLp 2 (ℝ × ℝ)) → TangentSpace (𝓘(ℝ, E).prod 𝓘(ℝ, WithLp 2 (ℝ × ℝ))) z}
-  {γ : ℝ → M × WithLp 2 (ℝ × ℝ)} {s₀ : ℝ}
-
-section Edges
-
-variable (hW : IsTriangleField X₀ X₁ X₂ C W) (hγ : IsMIntegralCurve γ W)
-  (h₀ : (γ s₀).2 ∈ triangleBase)
-include hW hγ h₀
-
-/-- **A trajectory meeting the edge `v = 0` stays on it.** -/
-theorem snd_snd_eq_zero (hv : (γ s₀).2.snd = 0) (s : ℝ) : (γ s).2.snd = 0 := by
-  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
-  exact (snd_triangleBaseFlow_eq_zero_iff C _ (by simp [hv])).2 hv
-
-/-- **A trajectory meeting the edge `u = 1` stays on it.** -/
-theorem snd_fst_eq_one (hu : (γ s₀).2.fst = 1) (s : ℝ) : (γ s).2.fst = 1 := by
-  have h := mem_triangleBase.1 h₀
-  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
-  exact (fst_triangleBaseFlow_eq_one_iff C _ ⟨by linarith, h.2.2⟩).2 hu
-
-/-- **A trajectory meeting the diagonal `u = v` stays on it.** -/
-theorem snd_fst_eq_snd_snd (huv : (γ s₀).2.fst = (γ s₀).2.snd) (s : ℝ) :
-    (γ s).2.fst = (γ s).2.snd := by
-  have h := mem_triangleBase.1 h₀
-  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
-  exact (fst_triangleBaseFlow_eq_snd_iff C _ ⟨by linarith, h.2.2⟩
-    ⟨by linarith, by linarith⟩).2 huv
-
-end Edges
-
-end IsTriangleField
 
 /-! ### The three edges of a triangle field -/
 

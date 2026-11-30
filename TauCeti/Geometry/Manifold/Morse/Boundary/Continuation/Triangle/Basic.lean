@@ -34,7 +34,9 @@ run between the vertices, and admit a strict Lyapunov function.
 * **Confinement.** The base component of every trajectory is a trajectory of the triangle base
   (`TauCeti.IsTriangleField.isIntegralCurve_snd`), and of a trajectory meeting the triangle it is a
   flow line of the triangle base (`TauCeti.IsTriangleField.snd_eq_triangleBaseFlow`). So a
-  trajectory meeting the triangle stays in it, and one meeting it away from the vertices never
+  trajectory meeting the triangle stays in it, as does one meeting an edge of the triangle
+  (`TauCeti.IsTriangleField.snd_snd_eq_zero`, `TauCeti.IsTriangleField.snd_fst_eq_one`,
+  `TauCeti.IsTriangleField.snd_fst_eq_snd_snd`), and one meeting it away from the vertices never
   reaches a vertex (`TauCeti.IsTriangleField.gradient_snd_ne_zero`).
 * **Limits at the vertices.** For `C > 0`, a trajectory through the triangle tends at `-∞` to
   `(p, (0, 0))` for a critical point `p` of `f₀` when `u < 1`, and to `(q, (1, 0))` for a critical
@@ -72,6 +74,9 @@ triangle trajectory spaces requires.
 * `TauCeti.IsTriangleField.isIntegralCurve_snd`, `TauCeti.IsTriangleField.snd_eq_triangleBaseFlow`,
   `TauCeti.IsTriangleField.snd_mem_triangleBase`, `TauCeti.IsTriangleField.gradient_snd_ne_zero`:
   confinement of the base component.
+* `TauCeti.IsTriangleField.snd_snd_eq_zero`, `TauCeti.IsTriangleField.snd_fst_eq_one`,
+  `TauCeti.IsTriangleField.snd_fst_eq_snd_snd`: a trajectory meeting an edge of the triangle stays
+  on it.
 * `TauCeti.IsTriangleField.tendsto_snd_atBot_of_tendsto_triangleBaseFlow`,
   `TauCeti.IsTriangleField.tendsto_snd_atTop_of_tendsto_triangleBaseFlow`: the base component of a
   trajectory through the triangle tends, within the triangle, to the limits of its base flow line.
@@ -182,6 +187,27 @@ theorem snd_eq_triangleBaseFlow (h₀ : (γ s₀).2 ∈ triangleBase) (s : ℝ) 
 theorem snd_mem_triangleBase (h₀ : (γ s₀).2 ∈ triangleBase) (s : ℝ) : (γ s).2 ∈ triangleBase := by
   rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
   exact mapsTo_triangleBaseFlow C _ h₀
+
+/-- **A trajectory meeting the edge `v = 0` stays on it.** -/
+theorem snd_snd_eq_zero (h₀ : (γ s₀).2 ∈ triangleBase) (hv : (γ s₀).2.snd = 0) (s : ℝ) :
+    (γ s).2.snd = 0 := by
+  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
+  exact (snd_triangleBaseFlow_eq_zero_iff C _ (by simp [hv])).2 hv
+
+/-- **A trajectory meeting the edge `u = 1` stays on it.** -/
+theorem snd_fst_eq_one (h₀ : (γ s₀).2 ∈ triangleBase) (hu : (γ s₀).2.fst = 1) (s : ℝ) :
+    (γ s).2.fst = 1 := by
+  have h := mem_triangleBase.1 h₀
+  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
+  exact (fst_triangleBaseFlow_eq_one_iff C _ ⟨by linarith, h.2.2⟩).2 hu
+
+/-- **A trajectory meeting the diagonal `u = v` stays on it.** -/
+theorem snd_fst_eq_snd_snd (h₀ : (γ s₀).2 ∈ triangleBase) (huv : (γ s₀).2.fst = (γ s₀).2.snd)
+    (s : ℝ) : (γ s).2.fst = (γ s).2.snd := by
+  have h := mem_triangleBase.1 h₀
+  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s]
+  exact (fst_triangleBaseFlow_eq_snd_iff C _ ⟨by linarith, h.2.2⟩
+    ⟨by linarith, by linarith⟩).2 huv
 
 /-- **A trajectory not at a vertex never reaches one.** If the base component of an integral curve
 of a triangle field is not a zero of the base field at one time, it is not one at any time: the
