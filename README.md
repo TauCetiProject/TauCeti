@@ -150,6 +150,12 @@ ones `lake lint` runs) on the exact head, and explains on the PR any head that f
 If a PR build runs on the current head and fails, the label is removed and the PR follows the
 ordinary failed-build path. Reviews on the current head and staging tests still run.
 
+## Depending on Tau Ceti
+
+Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot tag
+`main-YYYY-MM-DD`. Those are the commits that get a clean-build Lake cache, and the only TauCeti pins
+[Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
+
 ## Mathlib dependency
 
 Although Tau Ceti and [Mathlib](https://leanprover-community.github.io/) differ both in the review mechanisms and in design standards, and while they target different mathematical goals, we envision a strong synergy between the two libraries. We hope to build overlapping communities around both libraries.
