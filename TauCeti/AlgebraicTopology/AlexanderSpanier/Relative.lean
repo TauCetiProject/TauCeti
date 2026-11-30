@@ -39,6 +39,8 @@ exact at each of its three kinds of terms
 (`TauCeti.AlexanderSpanier.exact_cohomologyMap_subtypeVal`,
 `TauCeti.AlexanderSpanier.exact_connectingHom` and
 `TauCeti.AlexanderSpanier.exact_relativeCohomologyMap`).
+In particular a class which restricts to zero on `A` is represented by a function which is locally
+zero on `A` (`TauCeti.AlexanderSpanier.exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero`).
 
 A **map of pairs** `f : (Y, B) → (X, A)`, a continuous map `f : Y → X` sending `B` into `A`, pulls
 relative cochains back to relative cochains
@@ -219,6 +221,26 @@ theorem exact_cohomologyMap_subtypeVal (n : ℕ) :
       (by rw [← HomologicalComplex.homologyMap_comp, relativeCochainComplexι_comp_restriction,
         HomologicalComplex.homologyMap_zero])).Exact :=
   (shortExact_shortComplex R M A).homology_exact₂ n
+
+variable {R M A} in
+/-- **Representatives vanishing on a subspace.** A class of `H^n(X; M)` which restricts to zero on
+`A` is the class of a cocycle represented by a function which is locally zero on `A`: by exactness
+of the sequence of the pair, it is the image of a relative class. -/
+theorem exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero {n : ℕ} (c : cohomology R X M n)
+    (hc : (cohomologyMap R M (ContinuousMap.subtypeVal A) n).hom c = 0) :
+    ∃ (z : (cochainComplex R X M).cycles n) (φ : (Fin (n + 1) → X) → M),
+      ((cochainComplex R X M).homologyπ n).hom z = c ∧
+        ((cochainComplex R X M).iCycles n).hom z = cochainClass R X M n φ ∧
+          IsLocallyZero fun y : Fin (n + 1) → A ↦ φ (Subtype.val ∘ y) := by
+  obtain ⟨r, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1
+    (exact_cohomologyMap_subtypeVal R M A n) c hc
+  obtain ⟨z', rfl⟩ := (relativeCochainComplex R M A).moduleCat_homologyπ_surjective n r
+  obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) n (((cochainComplex R X M).iCycles n).hom
+    ((HomologicalComplex.cyclesMap (relativeCochainComplexι R M A) n).hom z'))
+  refine ⟨_, φ, (HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z').symm, hφ.symm, ?_⟩
+  rw [← mem_range_relativeCochainComplexι_f_iff (R := R), hφ,
+    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  exact LinearMap.mem_range_self _ _
 
 /-- **Exactness at `H^n(A; M)`** of the long exact sequence of the pair: the kernel of the
 connecting morphism is the image of restriction from `X`. -/
