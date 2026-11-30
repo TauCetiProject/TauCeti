@@ -202,61 +202,48 @@ section Hom
 
 variable {X} {Y : LocallyRingedSpace.{u}} (f : X ⟶ Y)
 
-/-- The section maps of the universe lift of a morphism `f`: over the open set of `ULift Y`
-corresponding to `V`, the universe lift of the section map of `f` over `V`.
-
-This is an implementation detail of `uliftMap`; use `uliftMap` and `uliftMap_c_app` instead. It is
-public and exposed only because `uliftMap` must be exposed. -/
-@[expose] def uliftMapC : (ulift.{v} Y).presheaf ⟶
-    (TopCat.uliftFunctor.{v}.map f.base) _* (ulift.{v} X).presheaf where
-  app V := CommRingCat.uliftFunctor.{v}.map
-    (f.c.app (op ((uliftOpensEquiv.{v} Y).functor.obj V.unop)))
-  naturality _ _ i :=
-    (CommRingCat.uliftFunctor.{v}.map_comp _ _).symm.trans
-      ((congrArg CommRingCat.uliftFunctor.{v}.map
-        (f.c.naturality ((uliftOpensEquiv.{v} Y).functor.map i.unop).op)).trans
-        (CommRingCat.uliftFunctor.{v}.map_comp _ _))
-
-/-- The universe lift of a morphism `f` as a morphism of presheafed spaces.
-
-This is an implementation detail of `uliftMap`; use `uliftMap` instead. It is public and exposed
-only because `uliftMap` must be exposed. -/
-@[expose] def uliftMapHom : (ulift.{v} X).toPresheafedSpace ⟶ (ulift.{v} Y).toPresheafedSpace where
-  base := TopCat.uliftFunctor.{v}.map f.base
-  c := uliftMapC.{v} f
-
-/-- The stalk maps of the universe lift of `f` are the universe lifts of the stalk maps of `f`. -/
-private theorem uliftMapHom_stalkMap_comp (x : X.carrier) :
-    (uliftMapHom.{v} f).stalkMap (ULift.up x) ≫ (uliftStalkIso.{v} X x).hom =
+/-- The stalk maps of a morphism of presheafed spaces which is `ULift.map f` on points and the
+universe lift of the section maps of `f` on sections are the universe lifts of the stalk maps of
+`f`. This describes the stalk maps of `uliftMap f` before `uliftMap f` itself is defined, since
+their locality is a field of `uliftMap f`. -/
+private theorem stalkMap_mk_comp_uliftStalkIso_hom
+    (c : (ulift.{v} Y).presheaf ⟶ (TopCat.uliftFunctor.{v}.map f.base) _* (ulift.{v} X).presheaf)
+    (hc : ∀ V, c.app V = CommRingCat.uliftFunctor.{v}.map
+      (f.c.app (op ((uliftOpensEquiv.{v} Y).functor.obj V.unop))))
+    (x : X.carrier) :
+    PresheafedSpace.Hom.stalkMap (X := (ulift.{v} X).toPresheafedSpace)
+        (Y := (ulift.{v} Y).toPresheafedSpace) ⟨TopCat.uliftFunctor.{v}.map f.base, c⟩
+        (ULift.up x) ≫ (uliftStalkIso.{v} X x).hom =
       (uliftStalkIso.{v} Y (f.base x)).hom ≫
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) := by
   refine TopCat.Presheaf.stalk_hom_ext _ fun V hV ↦ ?_
   -- The points of `X.ulift` are only definitionally those of `ULift X`, so these rewrites need
   -- `erw`.
-  erw [PresheafedSpace.stalkMap_germ_assoc, germ_uliftStalkIso_hom_assoc, germ_uliftStalkIso_hom]
+  erw [PresheafedSpace.stalkMap_germ_assoc, germ_uliftStalkIso_hom_assoc, germ_uliftStalkIso_hom,
+    hc]
   exact (CommRingCat.uliftFunctor.{v}.map_comp _ _).symm.trans
     ((congrArg CommRingCat.uliftFunctor.{v}.map
       (PresheafedSpace.stalkMap_germ f.toHom _ x hV).symm).trans
       (CommRingCat.uliftFunctor.{v}.map_comp _ _))
 
-private theorem uliftMapHom_stalkMap (x : X.carrier) :
-    (uliftMapHom.{v} f).stalkMap (ULift.up x) =
-      (uliftStalkIso.{v} Y (f.base x)).hom ≫
-        CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) ≫ (uliftStalkIso.{v} X x).inv := by
-  rw [← Category.assoc]
-  exact (Iso.eq_comp_inv _).mpr (uliftMapHom_stalkMap_comp f x)
-
-instance (p : (ulift.{v} X).carrier) :
-    IsLocalHom ((uliftMapHom.{v} f).stalkMap p).hom := by
+/-- The stalk maps of the morphism of presheafed spaces in
+`stalkMap_mk_comp_uliftStalkIso_hom` are local. -/
+private theorem isLocalHom_stalkMap_mk
+    (c : (ulift.{v} Y).presheaf ⟶ (TopCat.uliftFunctor.{v}.map f.base) _* (ulift.{v} X).presheaf)
+    (hc : ∀ V, c.app V = CommRingCat.uliftFunctor.{v}.map
+      (f.c.app (op ((uliftOpensEquiv.{v} Y).functor.obj V.unop))))
+    (p : (ulift.{v} X).carrier) :
+    IsLocalHom (PresheafedSpace.Hom.stalkMap (X := (ulift.{v} X).toPresheafedSpace)
+        (Y := (ulift.{v} Y).toPresheafedSpace) ⟨TopCat.uliftFunctor.{v}.map f.base, c⟩ p).hom := by
   obtain ⟨x⟩ := p
   have : IsLocalHom (CommRingCat.uliftFunctor.{v}.map (f.stalkMap x)).hom :=
     ⟨fun a ha ↦ (IsLocalHom.map_nonunit (f := (f.stalkMap x).hom) a.down
       (ha.map ULift.ringEquiv)).map ULift.ringEquiv.symm⟩
-  have key : IsLocalHom ((uliftStalkIso.{v} Y (f.base x)).hom ≫
-      CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) ≫ (uliftStalkIso.{v} X x).inv).hom := by
+  have key : IsLocalHom (((uliftStalkIso.{v} Y (f.base x)).hom ≫
+      CommRingCat.uliftFunctor.{v}.map (f.stalkMap x)) ≫ (uliftStalkIso.{v} X x).inv).hom := by
     simp only [CommRingCat.hom_comp]
     infer_instance
-  exact (uliftMapHom_stalkMap f x) ▸ key
+  exact ((Iso.eq_comp_inv _).mpr (stalkMap_mk_comp_uliftStalkIso_hom f c hc x)) ▸ key
 
 /-- **The universe lift of a morphism of locally ringed spaces.** On points it is `ULift.map` of
 the underlying map, and on the sections over the open set corresponding to `V` it is the universe
@@ -269,8 +256,17 @@ isomorphisms `uliftStalkIso` (`uliftMap_stalkMap_comp_uliftStalkIso_hom`).
 The body is exposed because the statement of `uliftMap_stalkMap_comp_uliftStalkIso_hom` composes
 the stalk map at `(uliftMap f).base (ULift.up x)` with a map out of the stalk at
 `ULift.up (f.base x)`, which typechecks only when these points are definitionally equal. -/
-@[expose] def uliftMap : ulift.{v} X ⟶ ulift.{v} Y :=
-  ⟨uliftMapHom.{v} f, inferInstance⟩
+@[expose] def uliftMap : ulift.{v} X ⟶ ulift.{v} Y where
+  base := TopCat.uliftFunctor.{v}.map f.base
+  c :=
+    { app V := CommRingCat.uliftFunctor.{v}.map
+        (f.c.app (op ((uliftOpensEquiv.{v} Y).functor.obj V.unop)))
+      naturality _ _ i :=
+        (CommRingCat.uliftFunctor.{v}.map_comp _ _).symm.trans
+          ((congrArg CommRingCat.uliftFunctor.{v}.map
+            (f.c.naturality ((uliftOpensEquiv.{v} Y).functor.map i.unop).op)).trans
+            (CommRingCat.uliftFunctor.{v}.map_comp _ _)) }
+  prop p := by exact isLocalHom_stalkMap_mk f _ (fun _ ↦ rfl) p
 
 /-- The universe lift of the identity is the identity. -/
 @[simp]
@@ -310,7 +306,7 @@ theorem uliftMap_stalkMap_comp_uliftStalkIso_hom (x : X.carrier) :
     (uliftMap.{v} f).stalkMap (ULift.up x) ≫ (uliftStalkIso.{v} X x).hom =
       (uliftStalkIso.{v} Y (f.base x)).hom ≫
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) :=
-  uliftMapHom_stalkMap_comp f x
+  stalkMap_mk_comp_uliftStalkIso_hom f _ (fun _ ↦ rfl) x
 
 /-- The universe lift of an open immersion is an open immersion. -/
 instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by
@@ -318,12 +314,10 @@ instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by
     H.base_open).comp Homeomorph.ulift.isOpenEmbedding) (stalk_iso := ?_)
   rintro ⟨x⟩
   have : IsIso (f.stalkMap x) := IsOpenImmersion.stalk_iso f x
-  have key : IsIso ((uliftStalkIso.{v} Y (f.base x)).hom ≫
-      CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) ≫ (uliftStalkIso.{v} X x).inv) :=
+  have key : IsIso (((uliftStalkIso.{v} Y (f.base x)).hom ≫
+      CommRingCat.uliftFunctor.{v}.map (f.stalkMap x)) ≫ (uliftStalkIso.{v} X x).inv) :=
     inferInstance
-  -- The stalk maps of `uliftMap f` are by definition those of `uliftMapHom f`.
-  change IsIso ((uliftMapHom.{v} f).stalkMap (ULift.up x))
-  exact (uliftMapHom_stalkMap.{v} f x) ▸ key
+  exact ((Iso.eq_comp_inv _).mpr (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)) ▸ key
 
 end Hom
 
