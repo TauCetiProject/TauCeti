@@ -91,6 +91,35 @@ theorem euclideanHausdorffMeasure_image_le {K : ℝ≥0} {f : X → Y} {s : Set 
   gcongr
   exact hf.hausdorffMeasure_image_le d.cast_nonneg
 
+/-- The normalized Hausdorff measure on the image of a Lipschitz map is dominated by its
+pushforward from the source, with the Lipschitz constant raised to the Hausdorff degree. -/
+theorem restrict_euclideanHausdorffMeasure_image_le_smul_map {K : ℝ≥0}
+    {f : X → Y} {s : Set X} (hf : LipschitzOnWith K f s) (d : ℕ)
+    (hs : NullMeasurableSet s μHE[d]) :
+    μHE[d].restrict (f '' s) ≤ ((K : ℝ≥0∞) ^ d) • (μHE[d].restrict s).map f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [Measure.restrict_apply ht, smul_apply,
+    Measure.map_apply_of_aemeasurable (hf.continuousOn.aemeasurable₀ hs) ht,
+    Measure.restrict_apply₀' hs, smul_eq_mul]
+  rw [← image_preimage_inter]
+  exact (hf.mono inter_subset_right).euclideanHausdorffMeasure_image_le d
+
+/-- An inverse with Lipschitz constant `K` bounds the pushforward of normalized Hausdorff
+measure by the corresponding multiple of Hausdorff measure on the image. -/
+theorem map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn {K : ℝ≥0}
+    {f : X → Y} {g : Y → X} {s : Set X}
+    (hg : LipschitzOnWith K g (f '' s)) (hgf : LeftInvOn g f s) (hf : ContinuousOn f s) (d : ℕ)
+    (hs : NullMeasurableSet s μHE[d]) :
+    (μHE[d].restrict s).map f ≤ ((K : ℝ≥0∞) ^ d) • μHE[d].restrict (f '' s) := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [Measure.map_apply_of_aemeasurable (hf.aemeasurable₀ hs) ht,
+    Measure.restrict_apply₀' hs, smul_apply, Measure.restrict_apply ht, smul_eq_mul]
+  have himage : g '' (t ∩ f '' s) = f ⁻¹' t ∩ s := by
+    rw [← image_preimage_inter]
+    exact hgf.image_image' inter_subset_right
+  rw [← himage]
+  exact (hg.mono inter_subset_right).euclideanHausdorffMeasure_image_le d
+
 end LipschitzOnWith
 
 namespace LipschitzOnWith
