@@ -163,16 +163,22 @@ noncomputable def uliftFinTwoAddEquiv (M : Type*) [AddZeroClass M] :
   toEquiv := (Finsupp.equivCongrLeft Equiv.ulift).trans (finTwoArrowEquiv' M)
   map_add' f g := by simp
 
+/-- Forward evaluation of `uliftFinTwoAddEquiv`: sends `f` to its entries at lifted indices `⟨0⟩`
+and `⟨1⟩`. -/
 @[simp]
 theorem uliftFinTwoAddEquiv_apply [AddZeroClass M] (f : ULift (Fin 2) →₀ M) :
     uliftFinTwoAddEquiv M f = (f ⟨0⟩, f ⟨1⟩) :=
   (rfl)
 
+/-- The inverse of `uliftFinTwoAddEquiv` recovers the first entry of the pair at lifted index
+`⟨0⟩`. -/
 @[simp]
 theorem uliftFinTwoAddEquiv_symm_apply_zero [AddZeroClass M] (p : M × M) :
     (uliftFinTwoAddEquiv M).symm p ⟨0⟩ = p.1 :=
   (rfl)
 
+/-- The inverse of `uliftFinTwoAddEquiv` recovers the second entry of the pair at lifted index
+`⟨1⟩`. -/
 @[simp]
 theorem uliftFinTwoAddEquiv_symm_apply_one [AddZeroClass M] (p : M × M) :
     (uliftFinTwoAddEquiv M).symm p ⟨1⟩ = p.2 :=

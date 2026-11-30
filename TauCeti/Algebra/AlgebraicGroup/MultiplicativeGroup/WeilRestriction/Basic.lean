@@ -122,9 +122,10 @@ theorem multiplicativeGroupPoints_naturality {T' : Type*} [CommRing T'] [Algebra
 
 variable (A B) in
 /-- **The diagonal `𝔾ₘ → Res_{B/A} 𝔾ₘ`**, as a bialgebra homomorphism of coordinate algebras. It
-composes the base-change identification `B ⊗[A] A[T;T⁻¹] ≃ₐc[B] B[T;T⁻¹]` on the Weil restriction
-with `WeilRestriction.diagonal`. On points over `T` it sends a unit `r` of `T` to `1 ⊗ r` in
-`(B ⊗[A] T)ˣ`, see `multiplicativeGroupPoints_mapDomain_multiplicativeGroupDiagonal`. -/
+first applies `WeilRestriction.mapBialgHom` to the inverse base-change equivalence
+`(AddMonoidAlgebra.scalarTensorBialgEquiv A B (G := ℤ)).symm : B[T;T⁻¹] ≃ₐc[B] B ⊗[A] A[T;T⁻¹]`,
+and then applies `WeilRestriction.diagonal`. On points over `T` it sends a unit `r` of `T` to
+`1 ⊗ r` in `(B ⊗[A] T)ˣ`, see `multiplicativeGroupPoints_mapDomain_multiplicativeGroupDiagonal`. -/
 noncomputable def multiplicativeGroupDiagonal :
     WeilRestriction A B B[T;T⁻¹] →ₐc[A] A[T;T⁻¹] :=
   (diagonal A B A[T;T⁻¹]).comp

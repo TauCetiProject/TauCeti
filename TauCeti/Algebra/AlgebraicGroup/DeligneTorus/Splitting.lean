@@ -191,23 +191,6 @@ theorem baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single (p q : ℤ) 
   rw [BialgEquiv.symm_apply_apply, SplitTorus.rankTwoTensorBialgEquiv_single]
   simp
 
-/-- The forward bialgebra morphism of `baseChangeSplitTorusBialgEquiv` factors through
-`SplitTorus.rankTwoTensorBialgEquiv` and `baseChangeComplexBialgEquiv.symm`. -/
-theorem baseChangeSplitTorusBialgEquiv_toBialgHom :
-    baseChangeSplitTorusBialgEquiv.toBialgHom =
-      baseChangeComplexBialgEquiv.symm.toBialgHom.comp
-        (SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ).toBialgHom :=
-  BialgHom.ext fun x ↦ by
-    rw [baseChangeComplexBialgEquiv, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe,
-      BialgEquiv.coe_toBialgHom, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-      BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom]
-    change baseChangeSplitTorusBialgEquiv x =
-      baseChangeSplitTorusBialgEquiv.symm.symm
-        ((SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ).symm
-          (SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ x))
-    rw [BialgEquiv.symm_apply_apply]
-    rfl
-
 /-- **Compatibility of `baseChangeComplexBialgEquiv` with `complexSplitting` on points** over every
 commutative `ℂ`-algebra `R` with compatible `ℝ`-algebra structure. -/
 @[simp↓]
@@ -219,13 +202,9 @@ theorem mapDomain_baseChangeComplexBialgEquiv {R : Type*} [CommRing R] [Algebra 
       (baseChangeComplexPointsMulEquiv R).symm
         ((complexSplitting R).symm
           (MultiplicativeGroup.pointsMulEquiv p.1, MultiplicativeGroup.pointsMulEquiv p.2)) := by
-  have hfactor :
-      baseChangeComplexBialgEquiv.toBialgHom =
-        (SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ).toBialgHom.comp
-          baseChangeSplitTorusBialgEquiv.symm.toBialgHom := by
-    rw [baseChangeComplexBialgEquiv, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.trans_toBialgHom]
-    rfl
-  rw [hfactor, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [baseChangeComplexBialgEquiv, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.trans_toBialgHom,
+    ← BialgEquiv.toBialgHom_eq_coe, ← BialgEquiv.toBialgHom_eq_coe, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
   set q := BialgHom.mapDomain baseChangeSplitTorusBialgEquiv.symm.toBialgHom
     (BialgHom.mapDomain (SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ).toBialgHom
       (AffineGroup.Product.pointsMulEquiv.symm p))

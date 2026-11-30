@@ -65,28 +65,24 @@ universal point of `S`. A point `g` of `S` sends it to `Nm(g)` (`apply_normUnit`
 noncomputable def normUnit : Sˣ :=
   norm S (toConv (AlgHom.id ℝ S))
 
-/-- A point `g` of `S` sends the image under `TauCeti.NormTorus.normBialgHom ℝ ℂ` of the
-coordinate `T` of `𝔾ₘ` to the norm `Nm(g)`: `TauCeti.NormTorus.ofConv_normBialgHom_T`.
-The public form is `apply_normUnit`. -/
-private theorem apply_normBialgHom_T_one {R : Type*} [CommRing R] [Algebra ℝ R]
-    (g : WithConv (S →ₐ[ℝ] R)) :
-    g.ofConv (NormTorus.normBialgHom ℝ ℂ (LaurentPolynomial.T 1)) = (norm R g : R) := by
-  have hg : WeilRestriction.multiplicativeGroupPoints ℝ ℂ R g = pointsMulEquiv R g :=
-    Units.ext (by rw [WeilRestriction.multiplicativeGroupPoints_apply, coe_pointsMulEquiv])
-  rw [NormTorus.ofConv_normBialgHom_T, hg, norm_apply]
-
 /-- The norm morphism `TauCeti.NormTorus.normBialgHom ℝ ℂ` sends the coordinate `T` of `𝔾ₘ` to
 the norm character. -/
 @[simp]
 theorem normBialgHom_T_one :
     NormTorus.normBialgHom ℝ ℂ (LaurentPolynomial.T 1) = (normUnit : S) := by
-  rw [normUnit, ← apply_normBialgHom_T_one, ofConv_toConv, AlgHom.id_apply]
+  have h := NormTorus.ofConv_normBialgHom_T_one (k := ℝ) (k' := ℂ) (toConv (AlgHom.id ℝ S))
+  rw [ofConv_toConv, AlgHom.id_apply] at h
+  rw [h, normUnit, norm_apply]
+  congr 2
+  exact Units.ext (by simp)
 
 /-- **A point of `S` sends the norm character to its norm.** -/
 @[simp]
 theorem apply_normUnit {R : Type*} [CommRing R] [Algebra ℝ R] (g : WithConv (S →ₐ[ℝ] R)) :
     g.ofConv (normUnit : S) = (norm R g : R) := by
-  rw [← normBialgHom_T_one, apply_normBialgHom_T_one]
+  rw [← normBialgHom_T_one, NormTorus.ofConv_normBialgHom_T_one, norm_apply]
+  congr 2
+  exact Units.ext (by simp)
 
 /-- **The norm character is group-like**: `ε(Nm) = 1` and `Δ(Nm) = Nm ⊗ Nm`. -/
 theorem isGroupLikeElem_normUnit : IsGroupLikeElem ℝ (normUnit : S) where

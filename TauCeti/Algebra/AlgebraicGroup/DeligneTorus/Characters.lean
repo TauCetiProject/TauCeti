@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -24,24 +26,29 @@ structure (`[Algebra ℝ R] [Algebra ℂ R] [IsScalarTower ℝ ℂ R]`).
 * At the coordinate Hopf algebra level over `ℂ`, `μ` and `muConj` are the bialgebra homomorphisms
   `TauCeti.DeligneTorus.muBialgHom` and `TauCeti.DeligneTorus.muConjBialgHom` obtained by composing
   `TauCeti.DeligneTorus.baseChangeComplexBialgEquiv` with the left and right tensor projections,
-  inducing `TauCeti.DeligneTorus.mu` and `TauCeti.DeligneTorus.muConj` on `R`-points
+  sending character monomials to `C r * T p` and `C r * T q`
+  (`TauCeti.DeligneTorus.muBialgHom_splittingBialgEquiv_symm_single`,
+  `TauCeti.DeligneTorus.muConjBialgHom_splittingBialgEquiv_symm_single`) and inducing
+  `TauCeti.DeligneTorus.mu` and `TauCeti.DeligneTorus.muConj` on `R`-points
   (`TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muBialgHom`,
   `TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muConjBialgHom`).
 * Over every such algebra `R`, `d(r) = μ(r) * muConj(r)` and `w(r) = μ(r⁻¹) * muConj(r⁻¹)`
   (`TauCeti.DeligneTorus.diagonal_eq_mu_mul_muConj`,
   `TauCeti.DeligneTorus.weight_eq_mu_inv_mul_muConj_inv`), while `μ` does not descend to `ℝ`
-  (`TauCeti.DeligneTorus.not_exists_realPoints_lift_mu`,
-  `TauCeti.DeligneTorus.not_exists_bialgHom_inducing_mu_on_realPoints`).
+  either on real points (`TauCeti.DeligneTorus.not_exists_realPoints_lift_mu`,
+  `TauCeti.DeligneTorus.not_exists_bialgHom_inducing_mu_on_realPoints`) or as a coordinate
+  bialgebra morphism (`TauCeti.DeligneTorus.not_exists_bialgHom_eq_muBialgHom`).
 * Pairing `characterGroup R` with `muConj R` extracts the second exponent
   (`TauCeti.DeligneTorus.characterGroup_muConj`), and on real points the character `(1, 1)` equals
   `norm ℝ` embedded into `ℂˣ` (`TauCeti.DeligneTorus.characterGroup_norm_real`).
 * The additive group of group-like elements of `baseChangeComplex` is isomorphic to `ℤ × ℤ`
   (`TauCeti.DeligneTorus.characterLatticeEquiv`), derived from
-  `TauCeti.DeligneTorus.splittingBialgEquiv`, with the group-like element corresponding to
-  `(p, q)` evaluating on a base-changed `R`-point `g` to the value of
-  `characterGroup R (.ofAdd (p, q))` at the corresponding point of `S(R)`, coerced from `Rˣ` to
-  `R` (`TauCeti.DeligneTorus.ofConv_characterLatticeEquiv_symm`), and complex conjugation swapping
-  the two coordinates (`TauCeti.DeligneTorus.characterLatticeEquiv_conjAe_smul`).
+  `TauCeti.DeligneTorus.splittingBialgEquiv`, with inverse coordinate formula
+  `TauCeti.DeligneTorus.val_toMul_characterLatticeEquiv_symm`, evaluating on a base-changed
+  `R`-point `g` to `characterGroup R (.ofAdd (p, q))` at the corresponding point of `S(R)`, coerced
+  from `Rˣ` to `R` (`TauCeti.DeligneTorus.ofConv_characterLatticeEquiv_symm`), and complex
+  conjugation swapping the two coordinates
+  (`TauCeti.DeligneTorus.characterLatticeEquiv_conjAe_smul`).
 
 ## Main definitions
 
@@ -54,6 +61,9 @@ structure (`[Algebra ℝ R] [Algebra ℂ R] [IsScalarTower ℝ ℂ R]`).
 
 ## Main results
 
+* `TauCeti.DeligneTorus.muBialgHom_splittingBialgEquiv_symm_single`,
+  `TauCeti.DeligneTorus.muConjBialgHom_splittingBialgEquiv_symm_single`: coordinate-ring pullback
+  of character monomials along `muBialgHom` and `muConjBialgHom`.
 * `TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muBialgHom`,
   `TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muConjBialgHom`: point-level
   compatibility for `muBialgHom` and `muConjBialgHom`.
@@ -62,10 +72,11 @@ structure (`[Algebra ℝ R] [Algebra ℂ R] [IsScalarTower ℝ ℂ R]`).
   `TauCeti.DeligneTorus.weight_eq_mu_inv_mul_muConj_inv`: factorization of `d` and `w` via `μ` and
   `muConj`.
 * `TauCeti.DeligneTorus.not_exists_realPoints_lift_mu`,
-  `TauCeti.DeligneTorus.not_exists_bialgHom_inducing_mu_on_realPoints`: `μ` does not lift to `ℝ`
-  on real points.
+  `TauCeti.DeligneTorus.not_exists_bialgHom_inducing_mu_on_realPoints`,
+  `TauCeti.DeligneTorus.not_exists_bialgHom_eq_muBialgHom`: `μ` does not descend to `ℝ`.
 * `TauCeti.DeligneTorus.norm_mu`, `TauCeti.DeligneTorus.norm_muConj`,
   `TauCeti.DeligneTorus.characterGroup_muConj`, `TauCeti.DeligneTorus.characterGroup_norm_real`,
+  `TauCeti.DeligneTorus.val_toMul_characterLatticeEquiv_symm`,
   `TauCeti.DeligneTorus.ofConv_characterLatticeEquiv_symm`,
   `TauCeti.DeligneTorus.characterLatticeEquiv_conjAe_smul`.
 
@@ -154,6 +165,29 @@ noncomputable def muConjBialgHom : baseChangeComplex →ₐc[ℂ] ℂ[T;T⁻¹] 
   (Bialgebra.TensorProduct.projectRight (R := ℂ) (H₁ := ℂ[T;T⁻¹]) (H₂ := ℂ[T;T⁻¹])).comp
     baseChangeComplexBialgEquiv.toBialgHom
 
+/-- Evaluating `muBialgHom` on the coordinate basis element
+`splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)` yields `C r * T p`. -/
+@[simp]
+theorem muBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
+    muBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
+      LaurentPolynomial.C r * LaurentPolynomial.T p := by
+  rw [muBialgHom, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
+    baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single,
+    Bialgebra.TensorProduct.projectLeft_tmul, Algebra.smul_def, ← LaurentPolynomial.C_eq_algebraMap]
+  simp
+
+/-- Evaluating `muConjBialgHom` on the coordinate basis element
+`splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)` yields `C r * T q`. -/
+@[simp]
+theorem muConjBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
+    muConjBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
+      LaurentPolynomial.C r * LaurentPolynomial.T q := by
+  rw [muConjBialgHom, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
+    baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single,
+    Bialgebra.TensorProduct.projectRight_tmul, Algebra.smul_def,
+    ← LaurentPolynomial.C_eq_algebraMap]
+  simp
+
 /-- **Compatibility of `muBialgHom` with `mu` on points** over every commutative `ℂ`-algebra `R`
 with compatible `ℝ`-algebra structure. -/
 @[simp↓]
@@ -204,6 +238,44 @@ theorem not_exists_bialgHom_inducing_mu_on_realPoints :
   exact not_exists_realPoints_lift_mu ⟨(BialgHom.mapDomain φ).comp
     (MultiplicativeGroup.pointsMulEquiv (R := ℝ) (A := ℝ)).symm.toMonoidHom, hφ⟩
 
+/-- **Non-example: `muBialgHom` does not descend to `ℝ`**: no coordinate bialgebra homomorphism
+`φ : S →ₐc[ℝ] ℝ[T;T⁻¹]` has scalar extension equal to `muBialgHom` under the Laurent base-change
+identification `AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ`. -/
+theorem not_exists_bialgHom_eq_muBialgHom :
+    ¬ ∃ φ : S →ₐc[ℝ] ℝ[T;T⁻¹],
+      (AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ)).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (BialgHom.id ℂ ℂ) φ) = muBialgHom := by
+  rintro ⟨φ, hφ⟩
+  refine not_exists_bialgHom_inducing_mu_on_realPoints ⟨φ, fun r ↦ ?_⟩
+  let x : WithConv (ℝ[T;T⁻¹] →ₐ[ℝ] ℝ) := MultiplicativeGroup.pointsMulEquiv.symm r
+  let g : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] ℂ) :=
+    MultiplicativeGroup.pointsMulEquiv.symm (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r)
+  have hg :
+      BialgHom.mapDomain (AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ)).toBialgHom g =
+        AlgHom.pointsBaseChange ℂ x := by
+    ext1
+    refine Algebra.TensorProduct.ext' fun s p ↦ ?_
+    simp only [BialgHom.mapDomain_apply_apply, BialgEquiv.toBialgHom_eq_coe,
+      BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.scalarTensorBialgEquiv_tmul,
+      AlgHom.ofConv_pointsBaseChange, AlgHom.sectionBaseChange_tmul]
+    rw [map_smul, smul_eq_mul]
+    congr 1
+    induction p using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add p₁ p₂ hp₁ hp₂ => simp only [map_add, hp₁, hp₂]
+    | single n a =>
+      rw [AddMonoidAlgebra.mapAlgHom_single, Algebra.ofId_apply,
+        LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.single_eq_C_mul_T, map_mul, map_mul,
+        map_mul, LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes,
+        LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes]
+      simp [g, x]
+  have hpt := congrArg (fun ψ ↦ baseChangeComplexPointsMulEquiv ℂ (BialgHom.mapDomain ψ g)) hφ
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, hg, BialgHom.mapDomain_pointsBaseChange,
+    baseChangeComplexPointsMulEquiv_mapDomain_muBialgHom, AlgHom.pointsBaseChange_def,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply,
+    MulEquiv.symm_apply_apply] at hpt
+  exact hpt
+
 end Cocharacters
 
 /-! ### Additional character properties and algebraic character lattice over `ℂ` -/
@@ -238,7 +310,10 @@ noncomputable def characterLatticeEquiv :
         (H := Multiplicative (ℤ × ℤ))))).trans
     (AddEquiv.additiveMultiplicative (ℤ × ℤ))
 
-private lemma val_toMul_characterLatticeEquiv_symm (pq : ℤ × ℤ) :
+/-- Coordinate formula for the inverse of `characterLatticeEquiv`: the group-like element
+corresponding to `pq : ℤ × ℤ` is `splittingBialgEquiv.symm (single (.ofAdd pq) 1)`. -/
+@[simp]
+theorem val_toMul_characterLatticeEquiv_symm (pq : ℤ × ℤ) :
     ((characterLatticeEquiv.symm pq).toMul : baseChangeComplex) =
       splittingBialgEquiv.symm (_root_.MonoidAlgebra.single (Multiplicative.ofAdd pq) 1) := by
   simp only [characterLatticeEquiv, AddEquiv.symm_trans_apply,
@@ -258,14 +333,6 @@ theorem ofConv_characterLatticeEquiv_symm (pq : ℤ × ℤ)
       (characterGroup R (.ofAdd pq) (baseChangeComplexPointsMulEquiv R g) : R) := by
   rw [val_toMul_characterLatticeEquiv_symm, ofConv_splittingBialgEquiv_symm_single]
 
-private lemma ofConv_conjAe_smul (g : WithConv (baseChangeComplex →ₐ[ℂ] ℂ))
-    (z : ℂ ⊗[ℝ] S) :
-    g.ofConv (Complex.conjAe • z) =
-      star (((baseChangeComplexPointsMulEquiv ℂ).symm
-        (AlgHom.mapValue Complex.conjAe.toAlgHom
-          (baseChangeComplexPointsMulEquiv ℂ g))).ofConv z) := by
-  simp [g.ofConv.apply_scalarAut_smul Complex.conjAe z]
-
 /-- **Galois equivariance of the algebraic character lattice**: the action of complex conjugation
 `Complex.conjAe` on `Additive (GroupLike ℂ baseChangeComplex)` corresponds under
 `characterLatticeEquiv` to swapping the two coordinates `(p, q) ↦ (q, p)`. -/
@@ -273,21 +340,19 @@ private lemma ofConv_conjAe_smul (g : WithConv (baseChangeComplex →ₐ[ℂ] �
 theorem characterLatticeEquiv_conjAe_smul
     (x : Additive (_root_.GroupLike ℂ baseChangeComplex)) :
     characterLatticeEquiv (Complex.conjAe • x) = (characterLatticeEquiv x).swap := by
-  apply Multiplicative.ofAdd.injective
-  apply characterGroup_injective
-  refine MonoidHom.ext fun f ↦ Units.ext ?_
-  let g : WithConv (baseChangeComplex →ₐ[ℂ] ℂ) := (baseChangeComplexPointsMulEquiv ℂ).symm f
-  have hf : baseChangeComplexPointsMulEquiv ℂ g = f :=
-    (baseChangeComplexPointsMulEquiv ℂ).apply_symm_apply f
-  obtain ⟨⟨p, q⟩, hpq⟩ : ∃ pq, characterLatticeEquiv x = pq := ⟨_, rfl⟩
-  rw [← hf, ← ofConv_characterLatticeEquiv_symm, AddEquiv.symm_apply_apply,
-    Additive.toMul_smul, TauCeti.ScalarAut.val_smul, ofConv_conjAe_smul, hf, hpq]
-  dsimp only [Prod.swap]
-  rw [← star_star (characterGroup ℂ (.ofAdd (q, p)) f), ← characterGroup_conj, Units.coe_star]
-  congr 1
-  have h1 := ofConv_characterLatticeEquiv_symm (R := ℂ) (characterLatticeEquiv x)
-    ((baseChangeComplexPointsMulEquiv ℂ).symm (AlgHom.mapValue Complex.conjAe.toAlgHom f))
-  rwa [AddEquiv.symm_apply_apply, MulEquiv.apply_symm_apply, hpq] at h1
+  obtain ⟨⟨p, q⟩, hx⟩ : ∃ pq, x = characterLatticeEquiv.symm pq :=
+    ⟨characterLatticeEquiv x, (characterLatticeEquiv.symm_apply_apply x).symm⟩
+  subst hx
+  refine characterLatticeEquiv.symm.injective ?_
+  rw [characterLatticeEquiv.symm_apply_apply, characterLatticeEquiv.apply_symm_apply]
+  apply Additive.toMul.injective
+  apply _root_.GroupLike.val_injective
+  refine EquivLike.injective splittingBialgEquiv ?_
+  rw [Additive.toMul_smul, TauCeti.ScalarAut.val_smul,
+    ← TauCeti.ScalarAut.tensorProductMap_eq_smul, splittingBialgEquiv_map_conj,
+    val_toMul_characterLatticeEquiv_symm, val_toMul_characterLatticeEquiv_symm,
+    BialgEquiv.apply_symm_apply, BialgEquiv.apply_symm_apply, conjSwap_single, map_one,
+    Prod.swap_prod_mk]
 
 end Characters
 

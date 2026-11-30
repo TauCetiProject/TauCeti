@@ -89,6 +89,8 @@ noncomputable def finTwoMulEquiv :
   (AddEquiv.toMultiplicative (Finsupp.uliftFinTwoAddEquiv ℤ)).trans
     (MulEquiv.prodMultiplicative ℤ ℤ)
 
+/-- Evaluating `finTwoMulEquiv` reads the exponents at lifted indices `⟨0⟩` and `⟨1⟩`, in that
+order, and wraps them multiplicatively. -/
 @[simp]
 theorem finTwoMulEquiv_apply (m : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)) :
     finTwoMulEquiv m =
@@ -148,7 +150,7 @@ theorem rankTwoTensorBialgEquiv_single (R : Type v) [CommSemiring R]
 
 /-- Evaluating a tensor-product point transported along `rankTwoTensorBialgEquiv` at any character
 monomial `single m 1`. -/
-theorem mapDomain_rankTwoTensorBialgEquiv_single {R A : Type*} [CommSemiring R]
+theorem mapDomain_rankTwoTensorBialgEquiv_single_one {R A : Type*} [CommSemiring R]
     [CommSemiring A] [Algebra R A]
     (p : WithConv (R[T;T⁻¹] →ₐ[R] A) × WithConv (R[T;T⁻¹] →ₐ[R] A))
     (m : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)) :
@@ -174,7 +176,7 @@ theorem pointsMulEquiv_mapDomain_rankTwoTensorBialgEquiv {R A : Type*} [CommSemi
         (AffineGroup.Product.pointsMulEquiv.symm p)) ⟨1⟩) =
       (MultiplicativeGroup.pointsMulEquiv p.1, MultiplicativeGroup.pointsMulEquiv p.2) := by
   apply Prod.ext <;> apply Units.ext <;>
-    rw [pointsMulEquiv_apply_coe, mapDomain_rankTwoTensorBialgEquiv_single] <;> simp
+    rw [pointsMulEquiv_apply_coe, mapDomain_rankTwoTensorBialgEquiv_single_one] <;> simp
 
 end RankTwo
 

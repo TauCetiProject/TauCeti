@@ -140,6 +140,20 @@ theorem complexSplitting_diagonal (r : Rˣ) : complexSplitting R (diagonal R r) 
 theorem complexSplitting_weight (r : Rˣ) : complexSplitting R (weight R r) = (r⁻¹, r⁻¹) := by
   rw [weight_eq_inv_diagonal, map_inv (complexSplitting R), complexSplitting_diagonal, Prod.inv_mk]
 
+/-- **Scalar units in the splitting**: the `R`-point corresponding to `1 ⊗ r` in `(ℂ ⊗[ℝ] R)ˣ`
+maps to `(r, r)` under `complexSplitting R`. In particular, over `ℂ`, the scalar unit `1 ⊗ I`
+maps to `(I, I)`, whereas the real point `I` (corresponding to `I ⊗ 1`) maps to `(I, -I)`. -/
+@[simp]
+theorem complexSplitting_pointsMulEquiv_symm_includeRight (r : Rˣ) :
+    complexSplitting R ((pointsMulEquiv R).symm
+        (Units.map ((Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R) : R →* ℂ ⊗[ℝ] R)
+          r)) =
+      (r, r) := by
+  have h :
+      ((Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R) : R →* ℂ ⊗[ℝ] R) =
+        (Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R).toMonoidHom := rfl
+  rw [h, ← pointsMulEquiv_diagonal, MulEquiv.symm_apply_apply, complexSplitting_diagonal]
+
 end Splitting
 
 /-- **Real points in the splitting**: the image in `S(ℂ)` of the real point `z ∈ S(ℝ) = ℂˣ` is
@@ -183,15 +197,6 @@ theorem complexSplitting_imaginaryUnitPoint :
   rw [← AlgHom.mapValue_apply, complexSplitting_real, realPointsMulEquiv_imaginaryUnitPoint]
   ext <;> simp
 
-/-- **Scalar `I` versus real `I`**: the `ℂ`-point corresponding to `1 ⊗ I` in `(ℂ ⊗[ℝ] ℂ)ˣ` maps to
-`(I, I)`, whereas the real point `I` (corresponding to `I ⊗ 1`) maps to `(I, -I)`. -/
-example :
-    complexSplitting ℂ ((pointsMulEquiv ℂ).symm
-        (Units.map (Algebra.TensorProduct.includeRight : ℂ →ₐ[ℝ] ℂ ⊗[ℝ] ℂ).toMonoidHom
-          (Units.mk0 Complex.I Complex.I_ne_zero))) =
-      (Units.mk0 Complex.I Complex.I_ne_zero, Units.mk0 Complex.I Complex.I_ne_zero) := by
-  rw [← pointsMulEquiv_diagonal, MulEquiv.symm_apply_apply, complexSplitting_diagonal]
-
 /-! ### The cocharacter `μ` -/
 
 section Mu
@@ -205,6 +210,7 @@ noncomputable def mu : Rˣ →* WithConv (S →ₐ[ℝ] R) :=
 
 variable {R}
 
+/-- Under `complexSplitting R`, `mu R z` has components `(z, 1)`. -/
 @[simp]
 theorem complexSplitting_mu (z : Rˣ) : complexSplitting R (mu R z) = (z, 1) := by
   simp [mu]
@@ -254,6 +260,8 @@ noncomputable def characterGroup : Multiplicative (ℤ × ℤ) →* (WithConv (S
 
 variable {R}
 
+/-- Under `characterGroup R`, the character `(p, q)` evaluates on a point `f` to the product
+`z₁ ^ p * z₂ ^ q` of the powers of the two `complexSplitting R` components of `f`. -/
 @[simp]
 theorem characterGroup_apply (p q : ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (p, q)) f =
