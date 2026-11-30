@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Semiring
+public import Mathlib.Algebra.Order.Floor.Semifield
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -28,6 +28,18 @@ open Filter Real
 
 namespace TauCeti.ThetaLift
 
+-- Shared exponent bookkeeping for the eventual estimates below.
+private theorem rpow_pow_eq_rpow_mul {x : ℝ} (hx : 0 ≤ x) (t : ℝ) (n : ℕ) :
+    (x ^ t) ^ n = x ^ (n * t) := by
+  rw [mul_comm, rpow_mul_natCast hx]
+
+-- A quantity above `x ^ K` with `K ≥ 1` and `x ≥ e` has logarithm at least one.
+private theorem one_le_log_of_rpow_le {x K k : ℝ} (hx : exp 1 ≤ x) (hK : 1 ≤ K)
+    (hk : x ^ K ≤ k) : 1 ≤ log k := by
+  have hx₀ := (exp_pos 1).trans_le hx
+  have hlog : 1 ≤ log x := (le_log_iff_exp_le hx₀).2 hx
+  exact hlog.trans <| (le_mul_of_one_le_left (by linarith) hK).trans (le_log_of_rpow_le hx₀ hk)
+
 /-- Both rank windows contain even positive integers at every scale `x ≥ 1`, provided
 the corresponding exponents are nonnegative. -/
 theorem exists_even_chain_ranks {x ε : ℝ} (hx : 1 ≤ x) (hε : ε ≤ 8) (hk : -(9 / 20) ≤ ε) :
@@ -38,12 +50,8 @@ theorem exists_even_chain_ranks {x ε : ℝ} (hx : 1 ≤ x) (hε : ε ≤ 8) (hk
   have hn (p : ℝ) (hp : 0 ≤ p) : x ^ p ≤ (n p : ℝ) ∧ (n p : ℝ) ≤ 2 * x ^ p := by
     have hx' := one_le_rpow hx hp
     simp only [n, Nat.cast_mul, Nat.cast_ofNat]
-    refine ⟨by linarith [Nat.le_ceil (x ^ p / 2)], ?_⟩
-    by_cases h : 2 ≤ x ^ p
-    · linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ x ^ p / 2)]
-    · have hceil : ⌈x ^ p / 2⌉₊ ≤ 1 := Nat.ceil_le.mpr (by norm_num; linarith)
-      have hceil' : (⌈x ^ p / 2⌉₊ : ℝ) ≤ 1 := by exact_mod_cast hceil
-      linarith
+    exact ⟨by linarith [Nat.le_ceil (x ^ p / 2)],
+      by linarith [Nat.ceil_le_two_mul (by linarith : (2 : ℝ)⁻¹ ≤ x ^ p / 2)]⟩
   obtain ⟨hm₁, hm₂⟩ := hn (1 / 2 - ε / 16) (by linarith)
   obtain ⟨hk₁, hk₂⟩ := hn (9 / 2 + 10 * ε) (by linarith)
   exact ⟨n _, n _, even_two.mul_right _, even_two.mul_right _, hm₁, hm₂, hk₁, hk₂⟩
@@ -86,8 +94,7 @@ theorem eventually_chain_word_count_bounds {ε : ℝ} (hε : 0 < ε) (C : ℝ) :
       dsimp [M, F, K]; linarith) (64 * |C|)] with x hx h4 h5 hC A m k hA hA₂ hm₀ hm hk
   have hx₀ := zero_lt_one.trans_le hx
   have hA₀ := (rpow_pos_of_pos hx₀ F).le.trans hA
-  have hpow (n : ℕ) : (x ^ M) ^ n = x ^ (n * M) := by
-    rw [mul_comm, rpow_mul_natCast hx₀.le]
+  have hpow := rpow_pow_eq_rpow_mul hx₀.le M
   refine ⟨?_, ?_, ?_⟩
   · calc
       m ^ 4 ≤ (2 * x ^ M) ^ 4 := by gcongr
@@ -133,7 +140,7 @@ theorem eventually_chain_rank_comparison {ε : ℝ} (hε : 0 < ε) :
   have hm₀ := (rpow_pos_of_pos hx₀ M).trans_le hm₁
   have hA₀ := (rpow_pos_of_pos hx₀ F).trans_le hA
   have hpow (t : ℝ) : (x ^ t) ^ 2 = x ^ (2 * t) := by
-    rw [mul_comm, ← rpow_mul_natCast hx₀.le t 2]; norm_num
+    simpa using rpow_pow_eq_rpow_mul hx₀.le t 2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · calc
       x * m ≤ x * (2 * x ^ M) := by gcongr
@@ -175,13 +182,11 @@ theorem eventually_chain_rank_log_comparison {ε : ℝ} (hε : 0 ≤ ε) (D : �
     eventually_const_mul_rpow_le_rpow (show 3 * M + 2 * ε + ε / 100 < K by
       dsimp [M, K]; linarith) (8 * |D|)] with x hx hlog hb₁ hb₂ hb₃ m k rd hm₀ hm hk hrd
   have hx₀ := (exp_pos _).trans_le hx
-  have hlog₁ : 1 ≤ log x := by simpa only [log_exp] using log_le_log (exp_pos 1) hx
+  have hlog₁ : 1 ≤ log x := (le_log_iff_exp_le hx₀).2 hx
   rw [Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by positivity)] at hlog
   have hk₀ := (rpow_pos_of_pos hx₀ K).trans_le hk
-  have hlogk : 1 ≤ log k := hlog₁.trans <| (le_mul_of_one_le_left (by linarith)
-    (show 1 ≤ K by dsimp [K]; linarith)).trans (le_log_of_rpow_le hx₀ hk)
-  have hpow (n : ℕ) : (x ^ M) ^ n = x ^ (n * M) := by
-    rw [mul_comm, rpow_mul_natCast hx₀.le]
+  have hlogk : 1 ≤ log k := one_le_log_of_rpow_le hx (by linarith) hk
+  have hpow := rpow_pow_eq_rpow_mul hx₀.le M
   refine ⟨?_, ?_, ?_⟩
   · calc
       _ ≤ (2 * x ^ M) * x ^ (1 / 2 : ℝ) * x ^ (1 / 16 : ℝ) := by rw [sqrt_eq_rpow]; gcongr
@@ -227,7 +232,7 @@ theorem eventually_chain_host_log_bounds {ε : ℝ} (hε : ε < 8) :
     eventually_const_mul_rpow_le_rpow (half_lt_self hM) 4] with x hx hxM hlog hb f m hf hf₂ hm
   have hx₀ := (exp_pos _).trans_le hx
   have hx₁ := (one_le_exp (by norm_num : (0 : ℝ) ≤ 1)).trans hx
-  have hlog₁ : 1 ≤ log x := by simpa only [log_exp] using log_le_log (exp_pos 1) hx
+  have hlog₁ : 1 ≤ log x := (le_log_iff_exp_le hx₀).2 hx
   have hm₄ := hxM.trans hm
   rw [Real.norm_of_nonneg (mul_nonneg hFM (by linarith)),
     Real.norm_of_nonneg (by positivity)] at hlog
@@ -239,17 +244,16 @@ theorem eventually_chain_host_log_bounds {ε : ℝ} (hε : ε < 8) :
     _ ≤ _ := hlog
   have hlogf_sq : (log f) ^ 2 ≤ x ^ (M / 2) := calc
     _ ≤ (x ^ (M / 2 / 2)) ^ 2 := by gcongr; exact log_nonneg hf
-    _ = x ^ (M / 2) := by rw [← rpow_mul_natCast hx₀.le]; congr 1; norm_num
+    _ = x ^ (M / 2) := by rw [rpow_pow_eq_rpow_mul hx₀.le]; congr 1; ring
   refine ⟨(le_sqrt (log_nonneg hf) (by linarith)).2 (by linarith [hb.trans hm]), ?_⟩
   calc
     _ ≤ x ^ (M / 2) := hlogf_sq
-    _ ≤ x ^ (M * (2 : ℕ) + ε) := by
-      apply rpow_le_rpow_of_exponent_le hx₁
-      dsimp [F] at hF
-      dsimp [M]
-      norm_num
-      linarith
-    _ = (x ^ M) ^ 2 * x ^ ε := by rw [rpow_add hx₀, rpow_mul_natCast hx₀.le]
+    _ ≤ x ^ (M * 2 + ε) := by
+      have hexp : M / 2 ≤ M * 2 + ε := by
+        dsimp [M, F] at hF ⊢
+        linarith
+      exact rpow_le_rpow_of_exponent_le hx₁ hexp
+    _ = (x ^ M) ^ 2 * x ^ ε := by rw [rpow_add hx₀, rpow_mul hx₀.le, rpow_two]
     _ ≤ _ := by gcongr
 
 /-- The host degree and target rank dominate the remaining logarithmic costs in the
@@ -271,12 +275,11 @@ theorem eventually_chain_host_size_bounds {ε : ℝ} (hε : 0 ≤ ε) (hε₈ : 
     with x hx hxM hlog hF A m k hA₁ hA₂ hm hk f r
   have hx₀ := (exp_pos _).trans_le hx
   have hx₁ := one_le_exp (by norm_num : (0 : ℝ) ≤ 1) |>.trans hx
-  have hlog₁ : 1 ≤ log x := by simpa only [log_exp] using log_le_log (exp_pos 1) hx
+  have hlog₁ : 1 ≤ log x := (le_log_iff_exp_le hx₀).2 hx
   have hA : 1 ≤ A := (one_le_rpow hx₁ (show 0 ≤ F by dsimp [F]; linarith)).trans hA₁
   have hm₂ := hxM.trans hm
   have hk₁ := (one_le_rpow hx₁ (show 0 ≤ K by dsimp [K]; linarith)).trans hk
-  have hlogk : 1 ≤ log k := hlog₁.trans <| (le_mul_of_one_le_left (by linarith)
-    (show 1 ≤ K by dsimp [K]; linarith)).trans (le_log_of_rpow_le hx₀ hk)
+  have hlogk : 1 ≤ log k := one_le_log_of_rpow_le hx (by linarith) hk
   have hf : 1 ≤ f := by dsimp [f]; linarith
   have hkr : k ≤ r := by dsimp [r]; linarith
   have hlogr := hlogk.trans (log_le_log (by linarith) hkr)
