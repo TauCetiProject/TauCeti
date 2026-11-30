@@ -96,33 +96,6 @@ open StripSobolev (jet stripMeasure jet_apply jet_smul_fst jetLp coeFn_jetLp nor
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The integral over the rectangle `[-1, 1] × [0, 1]` of `ℂ` of `g (w.re + c, w.im)` is the
-integral of `g` over the window `[c - 1, c + 1] × [0, 1]` of the strip. -/
-private theorem setLIntegral_reProdIm_Icc_comp_add (g : ℝ × ℝ → ℝ≥0∞) (c : ℝ) :
-    ∫⁻ w in Icc (-1) 1 ×ℂ Icc 0 1, g (w.re + c, w.im) =
-      ∫⁻ z in Icc (c - 1) (c + 1) ×ˢ Icc 0 1, g z := by
-  have h := setLIntegral_reProdIm_comp_add g c (Icc (c - 1) (c + 1)) (Icc 0 1)
-  rwa [preimage_add_const_Icc, sub_sub_cancel_left, add_sub_cancel_left] at h
-
-/-- For `g` of period one in `t`, the integral over the rectangle `(-2, 2) × (-1, 2)` of `ℂ` of
-`g (w.re + c, w.im)` is at most three times the integral of `g` over the window
-`(c - 2, c + 2) × [0, 1]` of the strip. -/
-private theorem setLIntegral_reProdIm_Ioo_comp_add_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) (c : ℝ) :
-    ∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2, g (w.re + c, w.im) ≤
-      3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, g z := by
-  have h := setLIntegral_reProdIm_comp_add g c (Ioo (c - 2) (c + 2)) (Ioo (-1) 2)
-  rw [preimage_add_const_Ioo, sub_sub_cancel_left, add_sub_cancel_left] at h
-  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦ by
-    obtain ⟨a, b⟩ := z
-    simpa using hg a b
-  have hsub : Ioo (-1 : ℝ) 2 ⊆ Ico (((-1 : ℤ) : ℝ)) ((-1 : ℤ) + (3 : ℕ)) := fun t ht ↦ by
-    push_cast
-    exact ⟨ht.1.le, by linarith [ht.2]⟩
-  refine h.trans_le ((hper.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo
-    hsub).trans_eq ?_)
-  norm_num
-
 /-- **The interior estimate on a rectangle of `ℂ`.** For `1 < p < ∞` there is a constant `A` such
 that every `C¹` map `u : ℂ → F` satisfies `∫_K ‖u‖ᵖ + ∫_K ‖Du‖ᵖ ≤ A (∫_Ω ‖\bar∂u‖ᵖ + ∫_Ω ‖u‖ᵖ)` for
 the rectangles `K = [-1, 1] × [0, 1]` and `Ω = (-2, 2) × (-1, 2)`: the interior Calderón–Zygmund
