@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Dimension
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Cochain.Basic
 public import TauCeti.KnotTheory.Khovanov.Homology
 public import TauCeti.KnotTheory.Khovanov.Mirror
+import Mathlib.Algebra.Category.ModuleCat.Injective
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Module.Injective.DivisionRing
 

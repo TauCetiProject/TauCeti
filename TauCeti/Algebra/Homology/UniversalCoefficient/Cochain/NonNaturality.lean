@@ -212,7 +212,7 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
   let y₀ : Cocycle mulTwoCochainComplex singleIntComplex 0 :=
     Cocycle.toSingleMk (doubleXIso₀ mulTwoHom ComplexShape.up_rel_zero_one).hom
       (add_zero 0) (-1) (by decide)
-      (by rw [double_d_to₀_eq_zero mulTwoHom ComplexShape.up_rel_zero_one zero_ne_one (-1),
+      (by rw [double_d_eq_zero₁ mulTwoHom ComplexShape.up_rel_zero_one (-1) 0 zero_ne_one,
         zero_comp])
   have hclass := congrArg (homologyLinearEquiv ℤ mulTwoCochainComplex singleIntComplex 0) hpull
   rw [map_zero, homologyLinearEquiv_homologyMap_symm_mk ℤ
@@ -226,7 +226,7 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
     CohomologyClass.mk_eq_zero_iff] at hclass
   exact not_exists_leftInverse_mulTwoCochainComplex_d
     ((Cocycle.toSingleMk_mem_coboundaries_iff _ (add_zero 0) (-1) (by decide)
-      (by rw [double_d_to₀_eq_zero mulTwoHom ComplexShape.up_rel_zero_one zero_ne_one (-1),
+      (by rw [double_d_eq_zero₁ mulTwoHom ComplexShape.up_rel_zero_one (-1) 0 zero_ne_one,
         zero_comp])
       1 (by decide)).1 hclass)
 
