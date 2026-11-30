@@ -49,36 +49,23 @@ open IntermediateField
 namespace TauCeti.CompatibleCyclotomicTower
 
 /-- Over `M(i)`, the full dyadic compositum at order `2^(n+2)` has relative degree dividing `2^n`,
-over any base field `K`. No disjointness hypothesis is needed: each successive compositum adjoins
-a square root. -/
+over any base field `K`. No disjointness hypothesis is needed: `ζ_{2^(n+2)} ^ 2 ^ n = i`, so this
+is `relfinrank_sup_adjoin_simple_dvd_two_pow`. -/
 theorem relfinrank_sup_field_four_sup_field_two_pow_dvd {L : Type*} [Field L]
     (T : CompatibleCyclotomicTower L) (K : Type*) [Field K] [Algebra K L]
     (M : IntermediateField K L) (n : ℕ) :
     (M ⊔ T.field K 4).relfinrank (M ⊔ T.field K (2 ^ (n + 2))) ∣ 2 ^ n := by
-  let F (j : ℕ) := M ⊔ T.field K (2 ^ (j + 2))
-  have hmono : Monotone F := fun _ _ hjk ↦ sup_le_sup_left
-    (T.field_le K (pow_dvd_pow 2 (Nat.add_le_add_right hjk 2))) M
-  have hstep (j : ℕ) : (F j).relfinrank (F (j + 1)) ∣ 2 := by
-    have hz : T.root (2 ^ (j + 1 + 2)) ^ 2 ∈ F j := by
-      have hpow : T.root (2 ^ (j + 1 + 2)) ^ 2 = T.root (2 ^ (j + 2)) := by
-        -- `root_mul_pow` at `2 ^ (j + 1 + 2) = 2 ^ (j + 2) * 2`
-        convert T.root_mul_pow (2 ^ (j + 2)) 2 using 3
-        ring
-      have hj : T.field K (2 ^ (j + 2)) ≤ F j := le_sup_right
-      exact hpow ▸ hj (T.root_mem_field K (2 ^ (j + 2)))
-    have hF : F j ⊔ K⟮T.root (2 ^ (j + 1 + 2))⟯ = F (j + 1) := by
-      dsimp only [F]
-      rw [← T.field_def, sup_assoc, sup_eq_right.mpr
-        (T.field_le K (pow_dvd_pow 2 (by omega : j + 2 ≤ j + 1 + 2)))]
-    rw [← hF]
-    exact relfinrank_sup_adjoin_simple_dvd_two _ hz
-  have h (j : ℕ) : (F 0).relfinrank (F j) ∣ 2 ^ j := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [← relfinrank_mul_relfinrank (hmono (Nat.zero_le j)) (hmono j.le_succ), pow_succ]
-      exact mul_dvd_mul ih (hstep j)
-  exact h n
+  have hpow : T.root (2 ^ (n + 2)) ^ 2 ^ n = T.root 4 := by
+    -- `root_mul_pow` at `2 ^ (n + 2) = 4 * 2 ^ n`
+    convert T.root_mul_pow 4 (2 ^ n) using 3
+    ring
+  have hx : T.root (2 ^ (n + 2)) ^ 2 ^ n ∈ M ⊔ T.field K 4 :=
+    hpow ▸ (le_sup_right : T.field K 4 ≤ M ⊔ T.field K 4) (T.root_mem_field K 4)
+  have hF : M ⊔ T.field K 4 ⊔ K⟮T.root (2 ^ (n + 2))⟯ = M ⊔ T.field K (2 ^ (n + 2)) := by
+    have h4 : 4 ∣ 2 ^ (n + 2) := by simp [pow_add]
+    rw [← T.field_def, sup_assoc, sup_eq_right.mpr (T.field_le K h4)]
+  rw [← hF]
+  exact relfinrank_sup_adjoin_simple_dvd_two_pow _ hx
 
 variable {L : Type*} [Field L] [CharZero L] (T : CompatibleCyclotomicTower L)
 
