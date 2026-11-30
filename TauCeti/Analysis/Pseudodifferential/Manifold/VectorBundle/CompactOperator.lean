@@ -147,8 +147,7 @@ theorem sectionClassicalPrincipalSymbol_eq_zero_of_isCompactOperator
         hχφ, has.quantizeSobolev_toBesselPotentialSpaceCLM]
     congr 1
     ext y
-    rw [HasCompactSupport.toSchwartzMap_toFun, ha, complexChartCompression_apply,
-      cutoffPushforwardSchwartz_apply, sectionEntry_apply_eq_cutoffFrameCoeff]
+    simp [ha, A, sectionEntry_apply_eq_cutoffFrameCoeff]
   have hcomp : IsCompactOperator (a.toSymbol.quantizeSobolev has s) := by
     rw [hfac]
     exact (hT.comp_clm _).clm_comp _

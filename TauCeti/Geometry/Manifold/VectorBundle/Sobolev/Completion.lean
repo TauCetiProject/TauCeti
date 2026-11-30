@@ -281,16 +281,11 @@ theorem exists_norm_sectionChartReading_complexCutoffPullback_smul_le (s : ℝ) 
         ((SchwartzMap.smulLeftCLM ℂ (w ik : CoordinateSpace n → ℂ) u).smooth ⊤)) := by
     ext x
     by_cases hx : x ∈ c.source
-    · rw [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem hc _ _ hx,
-        complexCutoffPullback_apply_of_mem hc _ _ hx, ContMDiffMap.coe_ofContDiff,
-        ContMDiffMap.coe_ofContDiff,
-        SchwartzMap.smulLeftCLM_apply_apply (w ik).hasTemperateGrowth,
-        cutoffPushforwardSchwartz_apply, c.left_inv hx]
-      by_cases hθx : θ (c x) = 0
-      · simp [hθx]
-      · rw [hθ₁.self_of_nhdsSet _ (subset_tsupport _ hθx), one_smul, Complex.real_smul,
-          Complex.real_smul]
-        ring
+    · by_cases hθx : θ (c x) = 0
+      · simp [complexCutoffPullback_apply_of_mem hc _ _ hx, hθx]
+      · simp [complexCutoffPullback_apply_of_mem hc _ _ hx,
+          SchwartzMap.smulLeftCLM_apply_apply (w ik).hasTemperateGrowth, w, U, c.left_inv hx,
+          hθ₁.self_of_nhdsSet _ (subset_tsupport _ hθx), mul_left_comm]
     · simp [complexCutoffPullback_apply_of_notMem hc _ _ hx]
   have hik (ik : ι × κ) : ‖sectionChartReading he ψ t ρ hρ b s
       (c.complexCutoffPullback hc θ U • σ) ik‖ ≤
