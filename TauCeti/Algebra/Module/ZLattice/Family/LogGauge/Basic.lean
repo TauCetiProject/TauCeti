@@ -763,6 +763,19 @@ noncomputable def torusFamilyLogGaugeEquiv :
   let _ := logTranslationMulAction P l
   exact torusFamilyLogGauge_out (mt (torusFamilyCyclicQuotientProjection_eq_zero_iff ..).2 hx)
 
+/-- **Branch independence of the logarithmic gauge equivalence.** Over `z ≠ 0`, any logarithm `L`
+of `z` computes `torusFamilyLogGaugeEquiv` on the class of `[z, e]`. -/
+theorem torusFamilyLogGaugeEquiv_mk_of_exp_eq {z : rootsOfUnityBall m r} {L : ℂ}
+    (hL : exp L = (z : ℂ)) (e : E) (hz) :
+    letI := periodAddAction P
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    (torusFamilyLogGaugeEquiv P l hr ⟨Quotient.mk _ (Quotient.mk _ (z, e)), hz⟩ :
+        AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E)) =
+      Quotient.mk _ (rootsOfUnityBall.powMap m r z,
+        e - (L / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) :=
+  (torusFamilyLogGaugeEquiv_mk P l hr _ hz).trans (torusFamilyLogGauge_mk_of_exp_eq P l hL e)
+
 /-- **The inverse of the logarithmic gauge**, with any root and branch: if `z ^ m = t` and
 `exp L = z`, it sends `[t, e]` to the class of `[z, e + (L / 2πi) • P t l]`. -/
 theorem torusFamilyLogGaugeEquiv_symm_mk {t : Metric.ball (0 : ℂ) (r ^ m)}
@@ -1046,6 +1059,20 @@ theorem coe_torusFamilyLogGaugeHomeomorph_symm
   rw [coe_torusFamilyLogGaugeHomeomorph]
   exact torusFamilyLogGaugeEquiv_mk P l hr x
     ((mem_logTranslationQuotientNonzeroOpens P l _).1 (SetLike.mem_coe.1 hx))
+
+/-- **Branch independence of the logarithmic gauge homeomorphism.** Over `z ≠ 0`, any logarithm `L`
+of `z` computes `torusFamilyLogGaugeHomeomorph` on the class of `[z, e]`. -/
+theorem torusFamilyLogGaugeHomeomorph_mk_of_exp_eq {z : rootsOfUnityBall m r} {L : ℂ}
+    (hL : exp L = (z : ℂ)) (e : E) (hz) :
+    letI := periodAddAction P
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    (torusFamilyLogGaugeHomeomorph P l hr hcont ⟨Quotient.mk _ (Quotient.mk _ (z, e)), hz⟩ :
+        AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E)) =
+      Quotient.mk _ (rootsOfUnityBall.powMap m r z,
+        e - (L / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) :=
+  (torusFamilyLogGaugeHomeomorph_mk P l hr hcont _ hz).trans
+    (torusFamilyLogGauge_mk_of_exp_eq P l hL e)
 
 /-- The logarithmic gauge homeomorphism lies over the identity of the punctured disc: the image of
 a point of `Q*` with coordinate `t` lies over `t`. -/

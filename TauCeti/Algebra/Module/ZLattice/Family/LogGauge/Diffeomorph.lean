@@ -474,6 +474,30 @@ theorem coe_torusFamilyLogGaugeDiffeomorph_symm
       torusFamilyLogGauge P l x :=
   torusFamilyLogGaugeHomeomorph_mk P l hr (fun l' ↦ (hP l').continuous) x hx
 
+/-- **Branch independence of the logarithmic gauge diffeomorphism.** Over `z ≠ 0`, any logarithm
+`L` of `z` computes `torusFamilyLogGaugeDiffeomorph` on the class of `[z, e]`. -/
+theorem torusFamilyLogGaugeDiffeomorph_mk_of_exp_eq {z : rootsOfUnityBall m r} {L : ℂ}
+    (hL : exp L = (z : ℂ)) (e : E) (hz) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    letI := logTranslationMulAction P l
+    letI := logTranslationQuotientChartedSpace P hinj (fun l' ↦ (hP l').continuous) l hfree
+    letI := Opens.instChartedSpace (H := ModelProd ℂ E)
+      (logTranslationQuotientNonzeroOpens P l)
+    letI := Opens.instChartedSpace (H := ModelProd ℂ E)
+      (torusFamilyNonzeroOpens Subtype.val P continuous_subtypeVal)
+    (torusFamilyLogGaugeDiffeomorph P hP hinj l hr hfree
+        ⟨Quotient.mk _ (Quotient.mk _ (z, e)), hz⟩ :
+        AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E)) =
+      Quotient.mk _ (rootsOfUnityBall.powMap m r z,
+        e - (L / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) :=
+  (torusFamilyLogGaugeDiffeomorph_mk P hP hinj l hr hfree _ hz).trans
+    (torusFamilyLogGauge_mk_of_exp_eq P l hL e)
+
 /-- The logarithmic gauge lies over the identity of the punctured disc: the image of a point of
 `Q*` with coordinate `t` lies over `t`. -/
 @[simp] theorem coe_torusFamilyProjection_torusFamilyLogGaugeDiffeomorph
