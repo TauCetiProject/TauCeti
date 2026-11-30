@@ -431,6 +431,17 @@ theorem fiberAct_one {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) (f : {e
   Subtype.ext <| by
     rw [coe_fiberAct, Φ.lift_eq_refl_of_length_eq_zero _ _ _ (by simp), MoorePath.target_refl]
 
+/-- **The Moore loops act trivially on the fibre of a product projection**: lifting a loop at `b`
+from `(b, f)` through the lifting function of `B × F → B` pairs it with the constant path at `f`,
+so it ends at `(b, f)`. -/
+@[simp]
+theorem fiberAct_fst {F : Type*} [TopologicalSpace F] (b : B)
+    (f : {e // (ContinuousMap.fst : C(B × F, B)) e = b}) (ω : MooreLoopSpace B b) :
+    (fst F).fiberAct b f ω = f := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · exact ((fst F).target_lift _ _ _).trans (ω.target_eq.trans f.property.symm)
+  · rw [coe_fiberAct, MoorePath.target_def, fst_lift_apply]
+
 /-- For a transitive lifting function, the action of the Moore loops on the fibre is a right
 action: acting by `ω * ω'` is acting by `ω`, then by `ω'`. -/
 theorem IsTransitive.fiberAct_mul {p : C(E, B)} {Φ : MooreLiftingFunction p} (hΦ : Φ.IsTransitive)
