@@ -188,6 +188,7 @@ theorem starProjection_sup (hUV : U.IsOrtho V) :
 
 /-- Under the sum equivalence for orthogonal subspaces, projection to the sum splits into the
 two component projections. -/
+@[simp]
 theorem prodEquivSupOfDisjoint_symm_orthogonalProjectionOnto (hUV : U.IsOrtho V) (x : E) :
     letI := hUV.hasOrthogonalProjection_sup
     (U.prodEquivSupOfDisjoint V hUV.disjoint).symm ((U ⊔ V).orthogonalProjectionOnto x) =

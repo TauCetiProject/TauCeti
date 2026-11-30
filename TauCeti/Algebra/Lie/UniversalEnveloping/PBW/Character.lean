@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Modules induced from a character of a Lie subalgebra
@@ -542,13 +543,8 @@ private theorem exists_adapted_basis {B : LieSubalgebra K L} {ι : Type w₁} [L
   let bV : Basis s K V := Basis.span hv
   rw [Set.image_eq_range] at hvB
   obtain ⟨A', hA'⟩ := Submodule.exists_isCompl (V ⊔ (B : Submodule K L))
-  let f : V × A' →ₗ[K] L := V.subtype.coprod A'.subtype
-  have hf : Function.Injective f := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range, Submodule.ker_subtype,
-      Submodule.ker_subtype, Submodule.prod_bot]
-    simpa using hA'.disjoint.mono_left le_sup_left
-  have hA : IsCompl (LinearMap.range f) (B : Submodule K L) := by
-    rw [LinearMap.range_coprod, Submodule.range_subtype, Submodule.range_subtype]
+  have hVA' : Disjoint V A' := hA'.disjoint.mono_left le_sup_left
+  have hA : IsCompl (V ⊔ A') (B : Submodule K L) := by
     refine ⟨(hvB.symm.disjoint_sup_right_of_disjoint_sup_left ?_).symm, ?_⟩
     · rw [sup_comm]
       exact hA'.disjoint
@@ -556,13 +552,14 @@ private theorem exists_adapted_basis {B : LieSubalgebra K L} {ι : Type w₁} [L
       exact hA'.codisjoint.eq_top
   let _ : LinearOrder (Module.Free.ChooseBasisIndex K A') := IsWellOrder.linearOrder WellOrderingRel
   let bA := ((bV.prod (Module.Free.chooseBasis K A')).map
-    (LinearEquiv.ofInjective f hf)).reindex (toLex : s ⊕ _ ≃ _)
-  exact ⟨_, inferInstance, _, hA, bA,
+    (V.prodEquivSupOfDisjoint A' hVA')).reindex (toLex : s ⊕ _ ≃ _)
+  let inl : s ↪o s ⊕ₗ Module.Free.ChooseBasisIndex K A' :=
     ⟨⟨fun i ↦ toLex (Sum.inl i), fun _ _ h ↦ Sum.inl_injective (toLex.injective h)⟩,
-      Sum.Lex.inl_le_inl_iff⟩, fun i ↦ by
-      -- `inl i` unfolds by definition to `toLex (Sum.inl i)`, so `change` exposes it to `simp`.
-      change (bA (toLex (Sum.inl i)) : L) = v i
-      simp [bA, f, bV, Basis.span_apply hv i]⟩
+      Sum.Lex.inl_le_inl_iff⟩
+  refine ⟨_, inferInstance, _, hA, bA, inl, fun i ↦ ?_⟩
+  have hi : inl i = toLex (Sum.inl i) := rfl
+  rw [hi]
+  simp [bA, bV, Basis.span_apply hv i]
 
 /-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_subtype`: an exponent
 vector supported on `s` is the push-forward of its restriction along the inclusion `s ↪o ι`. -/

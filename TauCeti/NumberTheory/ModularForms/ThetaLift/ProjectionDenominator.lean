@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -18,9 +19,10 @@ A basis `b : Module.Basis ι R E` determines an integral model of a module `E`. 
 homomorphism `place : R →+* K` into a seminormed ring `K`, a vector is
 coordinate-integral at `place` (`TauCeti.ThetaLift.IsCoordinateIntegralAt`) when every coordinate
 has norm at most one. When `K` is ultrametric, the coordinate-integral vectors form an additive
-subgroup `TauCeti.ThetaLift.coordinateIntegralLattice`. A vector is globally coordinate-integral at
-a prime `p` (`TauCeti.ThetaLift.IsCoordinateIntegralEverywhere`) if it is coordinate-integral at
-every complex embedding `ℂ →+* ℂ_[p]`.
+subgroup `TauCeti.ThetaLift.coordinateIntegralLattice` and a submodule
+`TauCeti.ThetaLift.coordinateIntegralSubmodule` over the ring of integral scalars. A vector is
+globally coordinate-integral at a prime `p` (`TauCeti.ThetaLift.IsCoordinateIntegralEverywhere`)
+if it is coordinate-integral at every complex embedding `ℂ →+* ℂ_[p]`.
 
 For a finite-dimensional subspace `Z` of a complex inner product space `E`, an ultrametric place
 `place : ℂ →+* K`, a rank factor `r`, an admissible subspace `admissible`, and a real budget `β`,
@@ -34,6 +36,7 @@ coordinate-integral vector.
 
 * `TauCeti.ThetaLift.IsCoordinateIntegralAt`: coordinate norm bound at a place.
 * `TauCeti.ThetaLift.coordinateIntegralLattice`: the local coordinate lattice as an `AddSubgroup`.
+* `TauCeti.ThetaLift.coordinateIntegralSubmodule`: the lattice over the ring of integral scalars.
 * `TauCeti.ThetaLift.IsCoordinateIntegralEverywhere`: global coordinate integrality at a prime `p`.
 * `TauCeti.ThetaLift.DenominatorLe`: determinant-controlled denominator bound for orthogonal
   projection onto a finite-dimensional subspace.
@@ -89,8 +92,23 @@ theorem isCoordinateIntegralAt_basis {K : Type w} [SeminormedRing K] [NormOneCla
     (place : R →+* K) (b : Basis ι R E) (i : ι) : IsCoordinateIntegralAt place b (b i) := by
   classical
   intro j
-  simp only [Basis.repr_self, Finsupp.single_apply]
+  rw [b.repr_self_apply]
   split <;> simp
+
+/-- The zero vector is coordinate-integral at every place. -/
+@[simp]
+theorem isCoordinateIntegralAt_zero {K : Type w} [SeminormedRing K]
+    (place : R →+* K) (b : Basis ι R E) : IsCoordinateIntegralAt place b 0 := by
+  intro j
+  simp
+
+/-- Adding coordinate-integral vectors preserves coordinate integrality at an ultrametric place. -/
+theorem IsCoordinateIntegralAt.add {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
+    {place : R →+* K} {b : Basis ι R E} {x y : E} (hx : IsCoordinateIntegralAt place b x)
+    (hy : IsCoordinateIntegralAt place b y) : IsCoordinateIntegralAt place b (x + y) := by
+  intro j
+  rw [map_add, Finsupp.add_apply, map_add]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hx j) (hy j))
 
 /-- Multiplying by a scalar of norm at most one preserves coordinate integrality. -/
 theorem IsCoordinateIntegralAt.smul {K : Type w} [SeminormedRing K] {place : R →+* K}
@@ -98,12 +116,21 @@ theorem IsCoordinateIntegralAt.smul {K : Type w} [SeminormedRing K] {place : R �
     (ha : ‖place a‖ ≤ 1) : IsCoordinateIntegralAt place b (a • x) := by
   intro j
   rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul]
-  refine (norm_mul_le _ _).trans ?_
-  simpa only [one_mul] using mul_le_mul ha (hx j) (norm_nonneg _) zero_le_one
+  simpa only [one_mul] using norm_mul_le_of_le ha (hx j)
 
 end AddCommMonoid
 
 variable [AddCommGroup E] [Module R E]
+
+/-- Negating a coordinate-integral vector preserves coordinate integrality. -/
+theorem IsCoordinateIntegralAt.neg {K : Type w} [SeminormedRing K]
+    {place : R →+* K} {b : Basis ι R E} {x : E} (hx : IsCoordinateIntegralAt place b x) :
+    IsCoordinateIntegralAt place b (-x) := by
+  intro j
+  have hneg : place (b.repr (-x) j) = -place (b.repr x j) :=
+    map_neg (place.toAddMonoidHom.comp (b.coord j).toAddMonoidHom) x
+  rw [hneg, norm_neg]
+  exact hx j
 
 /-- The coordinate lattice at an ultrametric place, as an additive subgroup of the ambient space. -/
 noncomputable def coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
@@ -119,9 +146,49 @@ theorem mem_coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrame
   simp [coordinateIntegralLattice, IsCoordinateIntegralAt, Basis.coord_apply,
     IsUltrametricDist.closedBall_openAddSubgroup]
 
+/-- A scalar integral at `place` preserves membership in the coordinate lattice. -/
+theorem smul_mem_coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
+    {place : R →+* K} {b : Basis ι R E} {x : E} {a : R} (ha : ‖place a‖ ≤ 1)
+    (hx : x ∈ coordinateIntegralLattice place b) : a • x ∈ coordinateIntegralLattice place b :=
+  mem_coordinateIntegralLattice.mpr ((mem_coordinateIntegralLattice.mp hx).smul ha)
+
 end Local
 
-variable [AddCommGroup E] [Module ℂ E]
+section IntegralScalars
+
+variable {R : Type*} [Ring R] {K : Type w} [SeminormedRing K] [NormOneClass K]
+  [IsUltrametricDist K]
+
+/-- The subring of scalars whose images at `place` have norm at most one. -/
+def integralScalarSubring (place : R →+* K) : Subring R :=
+  (Subring.unitClosedBall K).comap place
+
+/-- An integral scalar is one whose image at the place has norm at most one. -/
+@[simp]
+theorem mem_integralScalarSubring {place : R →+* K} {a : R} :
+    a ∈ integralScalarSubring place ↔ ‖place a‖ ≤ 1 :=
+  Subring.mem_unitClosedBall
+
+variable [AddCommGroup E] [Module R E]
+
+/-- The coordinate lattice viewed as a module over the subring of integral scalars. -/
+noncomputable def coordinateIntegralSubmodule (place : R →+* K) (b : Basis ι R E) :
+    Submodule (integralScalarSubring place) E where
+  __ := coordinateIntegralLattice place b
+  smul_mem' a _ hx :=
+    smul_mem_coordinateIntegralLattice (mem_integralScalarSubring.mp a.property) hx
+
+/-- Membership in the coordinate submodule is coordinate integrality at the place. -/
+@[simp]
+theorem mem_coordinateIntegralSubmodule {place : R →+* K} {b : Basis ι R E} {x : E} :
+    x ∈ coordinateIntegralSubmodule place b ↔ IsCoordinateIntegralAt place b x :=
+  mem_coordinateIntegralLattice
+
+end IntegralScalars
+
+section Global
+
+variable [AddCommMonoid E] [Module ℂ E]
 
 /-- Global coordinate integrality at a prime `p` means coordinate integrality under every complex
 embedding into `ℂ_[p]`. -/
@@ -144,29 +211,27 @@ variable {p : ℕ} [Fact p.Prime] {b : Basis ι ℂ E} {x y : E}
 /-- The zero vector is globally coordinate-integral. -/
 @[simp]
 theorem isCoordinateIntegralEverywhere_zero (p : ℕ) [Fact p.Prime] (b : Basis ι ℂ E) :
-    IsCoordinateIntegralEverywhere p b 0 := by
-  intro place
-  exact mem_coordinateIntegralLattice.mp ((coordinateIntegralLattice place b).zero_mem)
-
-/-- Global coordinate integrality is preserved by negation. -/
-theorem IsCoordinateIntegralEverywhere.neg (hx : IsCoordinateIntegralEverywhere p b x) :
-    IsCoordinateIntegralEverywhere p b (-x) := by
-  intro place
-  exact mem_coordinateIntegralLattice.mp (neg_mem (mem_coordinateIntegralLattice.mpr (hx place)))
+    IsCoordinateIntegralEverywhere p b 0 :=
+  fun place ↦ isCoordinateIntegralAt_zero place b
 
 /-- Global coordinate integrality is preserved by addition. -/
 theorem IsCoordinateIntegralEverywhere.add (hx : IsCoordinateIntegralEverywhere p b x)
-    (hy : IsCoordinateIntegralEverywhere p b y) : IsCoordinateIntegralEverywhere p b (x + y) := by
-  intro place
-  exact mem_coordinateIntegralLattice.mp
-    (add_mem (mem_coordinateIntegralLattice.mpr (hx place))
-      (mem_coordinateIntegralLattice.mpr (hy place)))
+    (hy : IsCoordinateIntegralEverywhere p b y) : IsCoordinateIntegralEverywhere p b (x + y) :=
+  fun place ↦ (hx place).add (hy place)
 
 /-- A scalar integral at every place over `p` preserves global coordinate integrality. -/
 theorem IsCoordinateIntegralEverywhere.smul (hx : IsCoordinateIntegralEverywhere p b x)
     {a : ℂ} (ha : ∀ place : ℂ →+* ℂ_[p], ‖place a‖ ≤ 1) :
     IsCoordinateIntegralEverywhere p b (a • x) :=
   fun place ↦ (hx place).smul (ha place)
+
+end Global
+
+/-- Global coordinate integrality is preserved by negation. -/
+theorem IsCoordinateIntegralEverywhere.neg [AddCommGroup E] [Module ℂ E] {p : ℕ} [Fact p.Prime]
+    {b : Basis ι ℂ E} {x : E} (hx : IsCoordinateIntegralEverywhere p b x) :
+    IsCoordinateIntegralEverywhere p b (-x) :=
+  fun place ↦ (hx place).neg
 
 end CoordinateIntegrality
 
@@ -177,7 +242,7 @@ variable {ι : Type u} {E : Type v} [NormedAddCommGroup E] [InnerProductSpace �
 /-- The projection to `Z` has denominator at most `β` at `place` if some endomorphism `Λ` of `Z`
 has determinant norm at least `exp(-(finrank ℂ Z * r) * β)` and clears the projection denominators
 on `admissible`, with integral pairings against every globally integral vector. -/
-def DenominatorLe (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K] [IsUltrametricDist K]
+def DenominatorLe (p : ℕ) [Fact p.Prime] {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
     (place : ℂ →+* K) (b : Basis ι ℂ E) (Z : Submodule ℂ E) [FiniteDimensional ℂ Z]
     (admissible : Submodule ℂ E) (r : ℕ) (β : ℝ) : Prop :=
   ∃ Λ : Module.End ℂ Z,
@@ -189,9 +254,9 @@ def DenominatorLe (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K] [IsUltra
 
 /-- A denominator bound is equivalent to the existence of a denominator-clearing endomorphism
 with the required determinant bound and integral pairings on `admissible`. -/
-theorem denominatorLe_def {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K] [IsUltrametricDist K]
-    {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E} [FiniteDimensional ℂ Z]
-    {admissible : Submodule ℂ E} {r : ℕ} {β : ℝ} :
+theorem denominatorLe_def {p : ℕ} [Fact p.Prime] {K : Type w}
+    [SeminormedRing K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    {Z : Submodule ℂ E} [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β : ℝ} :
     DenominatorLe p place b Z admissible r β ↔
       ∃ Λ : Module.End ℂ Z,
         Real.exp (-((Module.finrank ℂ Z * r : ℕ) : ℝ) * β) ≤ ‖place (LinearMap.det Λ)‖ ∧
@@ -203,8 +268,9 @@ theorem denominatorLe_def {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K] 
 /-- The projection to the zero subspace has every denominator bound, witnessed by the zero
 endomorphism, whose determinant is one on the zero space. -/
 @[simp]
-theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K] [IsUltrametricDist K]
-    (place : ℂ →+* K) (b : Basis ι ℂ E) (admissible : Submodule ℂ E) (r : ℕ) (β : ℝ) :
+theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [SeminormedRing K] [NormOneClass K]
+    [IsUltrametricDist K] (place : ℂ →+* K) (b : Basis ι ℂ E) (admissible : Submodule ℂ E)
+    (r : ℕ) (β : ℝ) :
     DenominatorLe p place b ⊥ admissible r β := by
   refine ⟨0, ?_, ?_⟩
   · simp
@@ -214,8 +280,9 @@ theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K] 
 /-- If every globally integral vector pairs integrally with the locally integral vectors in
 `admissible`, then the projection to the whole space has denominator zero, witnessed by
 `LinearMap.id`. -/
-theorem denominatorLe_top_zero (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K]
-    [IsUltrametricDist K] (place : ℂ →+* K) (b : Basis ι ℂ E) [FiniteDimensional ℂ E]
+theorem denominatorLe_top_zero (p : ℕ) [Fact p.Prime] {K : Type w}
+    [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K]
+    (place : ℂ →+* K) (b : Basis ι ℂ E) [FiniteDimensional ℂ E]
     (admissible : Submodule ℂ E) (r : ℕ)
     (hpair : ∀ y', IsCoordinateIntegralEverywhere p b y' →
       ∀ y ∈ coordinateIntegralLattice place b, y ∈ admissible → ‖place ⟪y', y⟫_ℂ‖ ≤ 1) :
@@ -225,7 +292,7 @@ theorem denominatorLe_top_zero (p : ℕ) [Fact p.Prime] {K : Type w} [NormedFiel
   simpa [Submodule.starProjection_top] using And.intro hy (fun y' hy' ↦ hpair y' hy' y hy hadm)
 
 /-- Increasing the product of the rank factor and budget preserves the denominator bound. -/
-theorem DenominatorLe.mono_mul {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+theorem DenominatorLe.mono_mul {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r₁ r₂ : ℕ} {β₁ β₂ : ℝ}
     (h : DenominatorLe p place b Z admissible r₁ β₁)
@@ -236,7 +303,7 @@ theorem DenominatorLe.mono_mul {p : ℕ} [Fact p.Prime] {K : Type w} [NormedFiel
   exact mul_le_mul_of_nonneg_left hβ (Nat.cast_nonneg _)
 
 /-- Increasing the real denominator budget preserves `DenominatorLe`. -/
-theorem DenominatorLe.mono_beta {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+theorem DenominatorLe.mono_beta {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ : ℝ}
     (hβ : β₁ ≤ β₂) (h : DenominatorLe p place b Z admissible r β₁) :
@@ -244,7 +311,7 @@ theorem DenominatorLe.mono_beta {p : ℕ} [Fact p.Prime] {K : Type w} [NormedFie
   h.mono_mul (mul_le_mul_of_nonneg_left hβ (Nat.cast_nonneg _))
 
 /-- For a nonnegative denominator budget, increasing the rank factor preserves `DenominatorLe`. -/
-theorem DenominatorLe.mono_rank {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+theorem DenominatorLe.mono_rank {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r₁ r₂ : ℕ} {β : ℝ}
     (hr : r₁ ≤ r₂) (hβ : 0 ≤ β) (h : DenominatorLe p place b Z admissible r₁ β) :
@@ -252,7 +319,7 @@ theorem DenominatorLe.mono_rank {p : ℕ} [Fact p.Prime] {K : Type w} [NormedFie
   h.mono_mul (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hr) hβ)
 
 /-- A denominator bound provides a projection-clearing map at every larger budget. -/
-theorem DenominatorLe.clearsProjection {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+theorem DenominatorLe.clearsProjection {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ : ℝ}
     (h : DenominatorLe p place b Z admissible r β₁) (hβ : β₁ ≤ β₂) :
@@ -265,7 +332,7 @@ theorem DenominatorLe.clearsProjection {p : ℕ} [Fact p.Prime] {K : Type w} [No
 
 /-- In rank one, the determinant bound controls the pairing with the unscaled projection. -/
 theorem DenominatorLe.norm_inner_starProjection_le {p : ℕ} [Fact p.Prime] {K : Type w}
-    [NormedField K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    [SeminormedRing K] [NormMulClass K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
     {Z : Submodule ℂ E} [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E}
     {r : ℕ} {β : ℝ} (h : DenominatorLe p place b Z admissible r β)
     (hZ : Module.finrank ℂ Z = 1) {y y' : E}
@@ -281,7 +348,7 @@ theorem DenominatorLe.norm_inner_starProjection_le {p : ℕ} [Fact p.Prime] {K :
   exact (mul_le_mul_of_nonneg_right hdet' (norm_nonneg _)).trans hpair
 
 /-- Restricting to a smaller admissible subspace preserves `DenominatorLe`. -/
-theorem DenominatorLe.restrict_admissible {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+theorem DenominatorLe.restrict_admissible {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {U W : Submodule ℂ E} {r : ℕ} {β : ℝ} (hUW : U ≤ W)
     (h : DenominatorLe p place b Z W r β) : DenominatorLe p place b Z U r β := by
@@ -290,7 +357,7 @@ theorem DenominatorLe.restrict_admissible {p : ℕ} [Fact p.Prime] {K : Type w} 
 
 /-- Orthogonal summands combine with a dimension-weighted denominator budget. -/
 theorem DenominatorLe.sup_of_orthogonal_of_le {p : ℕ} [Fact p.Prime] {K : Type w}
-    [NormedField K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    [SeminormedRing K] [NormMulClass K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
     {Z₁ Z₂ : Submodule ℂ E} [FiniteDimensional ℂ Z₁] [FiniteDimensional ℂ Z₂]
     {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ β : ℝ} (hZ : Z₁ ≤ Z₂ᗮ)
     (h₁ : DenominatorLe p place b Z₁ admissible r β₁)
@@ -328,10 +395,10 @@ theorem DenominatorLe.sup_of_orthogonal_of_le {p : ℕ} [Fact p.Prime] {K : Type
       (max_le ((hΛ₁ y hy hadm).2 y' hy') ((hΛ₂ y hy hadm).2 y' hy'))
 
 /-- Orthogonal summands with a common denominator budget give the same budget on their sum. -/
-theorem DenominatorLe.sup_of_orthogonal {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
-    [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z₁ Z₂ : Submodule ℂ E}
-    [FiniteDimensional ℂ Z₁] [FiniteDimensional ℂ Z₂] {admissible : Submodule ℂ E}
-    {r : ℕ} {β : ℝ} (hZ : Z₁ ≤ Z₂ᗮ)
+theorem DenominatorLe.sup_of_orthogonal {p : ℕ} [Fact p.Prime] {K : Type w}
+    [SeminormedRing K] [NormMulClass K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    {Z₁ Z₂ : Submodule ℂ E} [FiniteDimensional ℂ Z₁] [FiniteDimensional ℂ Z₂]
+    {admissible : Submodule ℂ E} {r : ℕ} {β : ℝ} (hZ : Z₁ ≤ Z₂ᗮ)
     (h₁ : DenominatorLe p place b Z₁ admissible r β)
     (h₂ : DenominatorLe p place b Z₂ admissible r β) :
     DenominatorLe p place b (Z₁ ⊔ Z₂) admissible r β :=

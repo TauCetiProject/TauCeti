@@ -48,4 +48,26 @@ theorem coe_prodEquivSupOfDisjoint_apply (p q : Submodule R E) (h : Disjoint p q
     (x : p × q) : (p.prodEquivSupOfDisjoint q h x : E) = (x.1 : E) + (x.2 : E) := by
   rfl
 
+/-- The inverse of the product-to-supremum equivalence recovers the two summands of a sum. -/
+theorem prodEquivSupOfDisjoint_symm_apply_eq_iff (p q : Submodule R E) (h : Disjoint p q)
+    {z : ↥(p ⊔ q)} {u : p} {v : q} :
+    (p.prodEquivSupOfDisjoint q h).symm z = (u, v) ↔ (z : E) = (u : E) + (v : E) := by
+  rw [LinearEquiv.symm_apply_eq, Subtype.ext_iff, coe_prodEquivSupOfDisjoint_apply]
+
+/-- An element included from the left summand decomposes as that element and zero. -/
+@[simp]
+theorem prodEquivSupOfDisjoint_symm_apply_inclusion_left (p q : Submodule R E) (h : Disjoint p q)
+    (x : p) :
+    (p.prodEquivSupOfDisjoint q h).symm (inclusion le_sup_left x) = (x, 0) := by
+  rw [prodEquivSupOfDisjoint_symm_apply_eq_iff]
+  simp
+
+/-- An element included from the right summand decomposes as zero and that element. -/
+@[simp]
+theorem prodEquivSupOfDisjoint_symm_apply_inclusion_right (p q : Submodule R E) (h : Disjoint p q)
+    (y : q) :
+    (p.prodEquivSupOfDisjoint q h).symm (inclusion le_sup_right y) = (0, y) := by
+  rw [prodEquivSupOfDisjoint_symm_apply_eq_iff]
+  simp
+
 end Submodule
