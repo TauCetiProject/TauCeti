@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
 
@@ -60,6 +61,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
+  indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
@@ -263,6 +266,17 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
+`x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/
+theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [Zero M] {s : Set G} (hs : IsCompact s) (f : G → M) (a : G) :
+    HasCompactSupport fun x ↦ s.indicator f (x - a) := by
+  refine HasCompactSupport.of_support_subset_isCompact
+    (hs.image (f := fun x : G ↦ x + a) (continuous_id.add continuous_const))
+    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
+  by_contra h
+  exact hx (Set.indicator_of_notMem h _)
 
 namespace TauCeti
 
