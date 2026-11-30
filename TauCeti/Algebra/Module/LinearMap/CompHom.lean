@@ -80,6 +80,18 @@ theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : 
     ⇑(g.toSemilinearMapOfCompHom hM) = g :=
   (rfl)
 
+@[simp]
+theorem toSemilinearMapOfCompHom_toLinearMapOfCompHom (g : P →ₛₗ[σ] M)
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (g.toLinearMapOfCompHom hM).toSemilinearMapOfCompHom hM = g :=
+  LinearMap.ext fun _ ↦ rfl
+
+@[simp]
+theorem toLinearMapOfCompHom_toSemilinearMapOfCompHom (g : P →ₗ[R] M)
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (g.toSemilinearMapOfCompHom hM).toLinearMapOfCompHom hM = g :=
+  LinearMap.ext fun _ ↦ rfl
+
 /-- An `S`-linear map between modules on which `R` acts through `σ` commutes with the action of
 `R`, so it restricts to an `R`-linear map (`LinearMap.restrictScalars`). -/
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)

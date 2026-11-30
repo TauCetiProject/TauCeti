@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
-import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -25,8 +25,9 @@ equivariance near `1`), extension of scalars preserves Hodge–Tate weight space
   pointwise eventual equivariance `h (ρ g x) = ρ' g (h x)` near `1`, then pullback along `h` is a
   `PadicAlgCl p`-linear equivalence
   `hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u`.
-* `PadicComplex.hodgeTateMaps.baseChangeEquiv_apply` and `baseChangeEquiv_symm_apply`: forward
-  evaluation and inverse restriction laws.
+* `PadicComplex.hodgeTateMaps.toLinearMap_baseChangeEquiv`, `baseChangeEquiv_apply`,
+  `baseChangeEquiv_symm_apply`, and `eq_baseChangeEquiv_symm_iff`: pullback identification, forward
+  and inverse evaluation laws, and uniqueness of base-change extensions on generators.
 * `PadicComplex.hodgeTateJump_baseChange` and `PadicComplex.hasHodgeTateJumps_baseChange`: under
   the hypotheses of `hodgeTateMaps.baseChangeEquiv`, `hodgeTateJump` is preserved and, for a given
   multiset `J`, `HasHodgeTateJumps j ρ' γ' J ↔ HasHodgeTateJumps j ρ γ J`.
@@ -55,16 +56,6 @@ variable {p : ℕ} [Fact p.Prime] {Γ R R' T T' : Type*} [Monoid Γ]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ρ : Representation R Γ T} {ρ' : Representation R' Γ T'}
   {γ : R →+* ℂ_[p]} {γ' : R' →+* ℂ_[p]}
-
-private theorem hodgeTateMaps.pull_toSemilinearMapOfCompHom_apply
-    [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ) (h : T →ₗ[R] T')
-    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1),
-      h.toSemilinearMapOfCompHom (fun r y ↦ (algebraMap_smul R' r y).symm) (ρ g x) =
-        ρ' g (h.toSemilinearMapOfCompHom (fun r y ↦ (algebraMap_smul R' r y).symm) x))
-    (f : hodgeTateMaps j ρ' γ' u) (x : T) :
-    ((hodgeTateMaps.pull u (h.toSemilinearMapOfCompHom fun r y ↦ (algebraMap_smul R' r y).symm)
-        hh f : hodgeTateMaps j ρ γ u) : T →ₛₗ[γ] ℂ_[p]) x = f.val (h x) := by
-  simp only [hodgeTateMaps.pull_apply, LinearMap.comp_apply, LinearMap.coe_toSemilinearMapOfCompHom]
 
 /-- Extension of scalars for Hodge–Tate weight spaces: if `h : T →ₗ[R] T'` is a base change to
 `R'` (`IsBaseChange R' h`), with compatible scalar maps `γ = γ'.comp (algebraMap R R')`
@@ -102,18 +93,33 @@ noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R
       filter_upwards [hh x, (mem_hodgeTateMaps.mp f.property) x] with g h_eq hw
       have hFrho : liftMap f.val (ρ' g (h x)) = f.val (ρ g x) := by rw [← h_eq, hlift_apply]
       simpa only [hlift_apply, hFrho] using hw⟩
-  have hliftHT_apply (f : hodgeTateMaps j ρ γ u) (x : T) : (liftHT f).val (h x) = f.val x :=
-    hlift_apply f.val x
   LinearEquiv.ofBijective (hodgeTateMaps.pull u hₛ hhₛ) <|
     Function.bijective_iff_has_inverse.mpr
       ⟨liftHT,
-        fun f ↦ Subtype.ext <| LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦
-          (hliftHT_apply _ x).trans
-            (hodgeTateMaps.pull_toSemilinearMapOfCompHom_apply u h hhₛ f x),
-        fun f ↦ Subtype.ext <| LinearMap.ext fun x ↦
-          (hodgeTateMaps.pull_toSemilinearMapOfCompHom_apply u h hhₛ (liftHT f) x).trans
-            (hliftHT_apply f x)⟩
+        fun f ↦ Subtype.ext <| LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦ by
+          simpa only [LinearMap.comp_apply, hₛ,
+            LinearMap.coe_toSemilinearMapOfCompHom] using
+            (hlift_apply _ x).trans <|
+              congrArg (fun g : T →ₛₗ[γ] ℂ_[p] ↦ g x) (hodgeTateMaps.pull_apply u hₛ hhₛ f),
+        fun f ↦ Subtype.ext <|
+          (hodgeTateMaps.pull_apply u hₛ hhₛ (liftHT f)).trans <| LinearMap.ext fun x ↦ by
+            simpa only [LinearMap.comp_apply, hₛ, LinearMap.coe_toSemilinearMapOfCompHom] using
+              hlift_apply f.val x⟩
 
+/-- The underlying linear map of `hodgeTateMaps.baseChangeEquiv` is `hodgeTateMaps.pull` along
+`h` viewed as an `algebraMap R R'`-semilinear map. -/
+theorem hodgeTateMaps.toLinearMap_baseChangeEquiv [RingHomCompTriple (algebraMap R R') γ' γ]
+    (u : ℤ) (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
+    (hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).toLinearMap =
+      hodgeTateMaps.pull u (h.toSemilinearMapOfCompHom fun r y ↦ (algebraMap_smul R' r y).symm)
+        (fun x ↦ by simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using hh x) := by
+  ext f x
+  simp only [baseChangeEquiv, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
+
+/-- Forward evaluation of `hodgeTateMaps.baseChangeEquiv`: pulling back a Hodge–Tate map `f` on
+`T'` evaluates `f` at `h x` for each `x : T`. -/
 @[simp]
 theorem hodgeTateMaps.baseChangeEquiv_apply [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
     (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
@@ -122,9 +128,12 @@ theorem hodgeTateMaps.baseChangeEquiv_apply [RingHomCompTriple (algebraMap R R')
     (f : hodgeTateMaps j ρ' γ' u) (x : T) :
     ((hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh f : hodgeTateMaps j ρ γ u) :
       T →ₛₗ[γ] ℂ_[p]) x = f.val (h x) := by
-  simpa only [baseChangeEquiv, LinearEquiv.ofBijective_apply] using
-    hodgeTateMaps.pull_toSemilinearMapOfCompHom_apply u h _ f x
+  rw [← LinearEquiv.coe_toLinearMap, hodgeTateMaps.toLinearMap_baseChangeEquiv]
+  simp only [hodgeTateMaps.pull_apply, LinearMap.comp_apply,
+    LinearMap.coe_toSemilinearMapOfCompHom]
 
+/-- Inverse restriction law for `hodgeTateMaps.baseChangeEquiv`: extending a Hodge–Tate map `f`
+on `T` produces a Hodge–Tate map on `T'` whose value at `h x` is `f.val x`. -/
 @[simp]
 theorem hodgeTateMaps.baseChangeEquiv_symm_apply [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
     (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
@@ -136,6 +145,19 @@ theorem hodgeTateMaps.baseChangeEquiv_symm_apply [RingHomCompTriple (algebraMap 
   have happly := hodgeTateMaps.baseChangeEquiv_apply u h hbc hγ' hh
     ((hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).symm f) x
   simpa only [LinearEquiv.apply_symm_apply] using happly.symm
+
+/-- A Hodge–Tate map `g` on `T'` equals the base-change extension
+`(hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).symm f` if and only if `g` agrees with `f` on the
+image of `h`. -/
+theorem hodgeTateMaps.eq_baseChangeEquiv_symm_iff [RingHomCompTriple (algebraMap R R') γ' γ]
+    (u : ℤ) (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x))
+    (f : hodgeTateMaps j ρ γ u) (g : hodgeTateMaps j ρ' γ' u) :
+    g = (hodgeTateMaps.baseChangeEquiv u h hbc hγ' hh).symm f ↔
+      ∀ x : T, g.val (h x) = f.val x := by
+  rw [LinearEquiv.eq_symm_apply, Subtype.ext_iff, LinearMap.ext_iff]
+  simp only [hodgeTateMaps.baseChangeEquiv_apply]
 
 /-- Extension of scalars preserves Hodge–Tate jumps: under the hypotheses of
 `hodgeTateMaps.baseChangeEquiv`, `hodgeTateJump j ρ' γ' u = hodgeTateJump j ρ γ u`. -/

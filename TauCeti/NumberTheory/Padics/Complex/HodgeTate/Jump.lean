@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import TauCeti.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.LinearIndependent.Restrict
@@ -69,9 +70,9 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
   suffices whenever every scalar `γ r` is eventually fixed near `1`.
 * `PadicComplex.hasHodgeTateJumps_of_basis`: a finite `ℂ_p`-basis of Hodge–Tate maps computes the
   jumps.
-* `PadicComplex.hasHodgeTateJumps_trivial`: when `Set.range j ∈ 𝓝 1` and `T` has a finite
-  `R`-basis with eventually fixed scalars `γ r`, the trivial representation has jump `0` with
-  multiplicity `Fintype.card ι`.
+* `PadicComplex.hasHodgeTateJumps_trivial`: when `Set.range j ∈ 𝓝 1` and `T` is a finite free
+  `R`-module with eventually fixed scalars `γ r`, the trivial representation has jump `0` with
+  multiplicity `Module.finrank R T`.
 
 ## References
 
@@ -83,7 +84,8 @@ The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.
 `New.Period.hodgeTateMaps.mem_span_same_weight`, `New.Period.mem_hodgeTateMaps_of_span`,
 `New.Period.hasJumps_of_basis`
 (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), `New.Period.jump_eq_zero_iff`, and
-`New.Period.hodgeTateMaps.pull`
+`New.Period.hodgeTateMaps.pull`, and the `hasJumps_of_rows` /
+`New.Period.hasJumps_of_cyclotomicGp_zpow` coordinate-form argument
 (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`)
 of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -385,17 +387,25 @@ theorem hasHodgeTateJumps_of_basis (hj : Set.range j ∈ 𝓝 1) {ι : Type*} [F
     Finset.filter_val]
   simp_rw [eq_comm]
 
-/-- Let the image of `j` be a neighbourhood of `1`. If `T` has a finite `R`-basis `b : Basis ι R T`
-and every scalar `γ r` is eventually fixed by `j g` near `1`, then the trivial representation
-`Representation.trivial R Γ T` has Hodge–Tate jump multiset
-`Multiset.replicate (Fintype.card ι) 0`. -/
-theorem hasHodgeTateJumps_trivial {ι : Type*} [Fintype ι] (hj : Set.range j ∈ 𝓝 1)
-    (b : Basis ι R T) (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r) :
+/-- Let the image of `j` be a neighbourhood of `1`. If `T` is a finite free `R`-module (with
+`StrongRankCondition R`) and every scalar `γ r` is eventually fixed by `j g` near `1`, then the
+trivial representation `Representation.trivial R Γ T` has Hodge–Tate jump multiset
+`Multiset.replicate (Module.finrank R T) 0`.
+
+Adapted from the weight-zero case of the `hasJumps_of_rows` /
+`New.Period.hasJumps_of_cyclotomicGp_zpow` coordinate-form argument in
+`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem hasHodgeTateJumps_trivial [Module.Free R T] [Module.Finite R T] [StrongRankCondition R]
+    (hj : Set.range j ∈ 𝓝 1) (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r) :
     HasHodgeTateJumps j (Representation.trivial R Γ T) γ
-      (Multiset.replicate (Fintype.card ι) 0) := by
+      (Multiset.replicate (Module.finrank R T) 0) := by
   classical
-  let e : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) := Basis.ofEquivFun (b.semilinearEquivFun γ)
-  have he_mem (i : ι) : e i ∈ hodgeTateMaps j (Representation.trivial R Γ T) γ 0 := by
+  let b := Module.Free.chooseBasis R T
+  let e : Basis (Module.Free.ChooseBasisIndex R T) ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) :=
+    Basis.ofEquivFun (b.semilinearMapEquivFun ℂ_[p] γ)
+  have he_mem (i : Module.Free.ChooseBasisIndex R T) :
+      e i ∈ hodgeTateMaps j (Representation.trivial R Γ T) γ 0 := by
     refine mem_hodgeTateMaps_of_span b.span_eq hγ ?_
     rintro _ ⟨l, rfl⟩
     refine Filter.Eventually.of_forall fun g ↦ ?_
@@ -403,6 +413,7 @@ theorem hasHodgeTateJumps_trivial {ι : Type*} [Fintype ι] (hj : Set.range j �
       simp [e, Pi.single_apply, eq_comm]
     rw [Representation.trivial_apply, hval]
     split_ifs <;> simp
+  rw [Module.finrank_eq_card_basis b]
   simpa only [Multiset.map_const', Finset.card_val, Finset.card_univ] using
     hasHodgeTateJumps_of_basis hj e (k := fun _ ↦ 0) he_mem
 
