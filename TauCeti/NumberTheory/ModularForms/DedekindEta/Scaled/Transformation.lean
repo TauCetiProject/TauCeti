@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
-public import TauCeti.NumberTheory.ModularForms.Degeneracy
-import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # The transformation of `η(δ τ)`
