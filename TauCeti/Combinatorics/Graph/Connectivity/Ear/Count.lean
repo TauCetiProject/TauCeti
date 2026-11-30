@@ -33,6 +33,11 @@ variable {α : Type u} {β : Type v} {G H : Graph α β}
 def kindCount (d : G.EarDecomposition H) (kind : Graph.EarKind) : ℕ :=
   (Finset.univ.filter fun i => d.kindAt i = kind).card
 
+/-- The number of displayed ears of a given kind is the cardinality of the corresponding filter. -/
+theorem kindCount_def (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    d.kindCount kind = (Finset.univ.filter fun i => d.kindAt i = kind).card :=
+  (rfl)
+
 /-- The number of displayed ears of one kind is at most the length of the decomposition. -/
 theorem kindCount_le_length (d : G.EarDecomposition H) (kind : Graph.EarKind) :
     d.kindCount kind ≤ d.length := by
@@ -60,6 +65,27 @@ theorem kindCount_eq_length_iff (d : G.EarDecomposition H) (kind : Graph.EarKind
 theorem kindCount_eq_zero_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) :
     d.kindCount kind = 0 ↔ ∀ i, d.kindAt i ≠ kind := by
   simp [kindCount]
+
+/-- A decomposition consisting only of one vertex has no displayed ears. -/
+@[simp]
+theorem kindCount_vertex (v : V(G)) (kind : Graph.EarKind) :
+    (vertex v).kindCount kind = 0 := by
+  simp [kindCount]
+
+/-- A decomposition consisting only of one cycle has no displayed ears. -/
+@[simp]
+theorem kindCount_cycle {s : α} (walk : G.Walk s s) (isCycle : walk.IsCycle)
+    (kind : Graph.EarKind) : (cycle walk isCycle).kindCount kind = 0 := by
+  simp [kindCount]
+
+/-- A single-ear decomposition contains one ear exactly when its kind is the specified kind. -/
+@[simp]
+theorem kindCount_ofEar {s : α} (ear : G.Ear (Graph.noEdge {s} β))
+    (kind : Graph.EarKind) :
+    (ofEar ear).kindCount kind = if ear.kind = kind then 1 else 0 := by
+  rw [kindCount_def]
+  simp_rw [kindAt_ofEar]
+  by_cases h : ear.kind = kind <;> simp [h]
 
 /-- Copying an ear decomposition does not change the number of ears of either kind. -/
 @[simp]
