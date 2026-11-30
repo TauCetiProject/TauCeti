@@ -12,7 +12,6 @@ import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Torsion
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ModuloTorsion
 import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
-import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 import TauCeti.Topology.PathComponent
 
 /-!
@@ -144,14 +143,8 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent 
     (hY : ∀ i, Subsingleton
       (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
     (n : ℕ) : Module.IsTorsion' (Additive (π_ (n + 2) Y y)) S :=
-  have : Subsingleton (π_ 1 (pathComponent y) (pathComponentSelf y)) :=
-    ((HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl rfl).trans
-      HomotopyGroup.pi1MulEquivFundamentalGroup).toEquiv.subsingleton
-  (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl rfl).toAdditive.isTorsion'_iff.1
-    (isTorsion'_homotopyGroup_of_subsingleton_singularHomology S k (y := pathComponentSelf y)
-      (n := n) fun q hq _ ↦ by
-        rcases q with _ | q'
-        · omega
-        · exact hY q')
+  prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent k (fun e ↦ e.isTorsion'_iff.1)
+    y hY n fun h ↦ isTorsion'_homotopyGroup_of_subsingleton_singularHomology S k (n := n)
+      fun q hq _ ↦ h q hq
 
 end TauCeti

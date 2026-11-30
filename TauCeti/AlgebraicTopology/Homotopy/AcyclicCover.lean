@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.NConnectedCover
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.Topology.PathComponent
 import TauCeti.AlgebraicTopology.EilenbergMacLane.PathFibration
 import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
@@ -17,6 +18,7 @@ import TauCeti.AlgebraicTopology.Homotopy.WhiteheadTower
 import TauCeti.AlgebraicTopology.Singular.Homotopy.CWApproximation
 import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 import TauCeti.Data.ZMod.RingHoms
+import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 
 /-!
 # Homotopy groups of acyclic spaces along the Whitehead tower
@@ -68,6 +70,9 @@ and no spectral sequence is needed.
 * `TauCeti.prop_homotopyGroup_of_subsingleton_singularHomology`: given the two inputs, every
   homotopy group `πₙ₊₂(Y, y)` of a pointed space with trivial `π₁(Y, y)` and vanishing
   `k`-homology in `2 ≤ q ≤ n + 2 + r` has the property `P`.
+* `TauCeti.prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent`: path-component
+  reduction transferring a higher-homotopy-group vanishing theorem from `pathComponent y` to
+  `πₙ₊₂(Y, y)`.
 
 ## References
 
@@ -158,6 +163,8 @@ theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEqu
       (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
     i (hWk i hi)
 
+section
+
 variable (P : (G : Type u) → [AddCommGroup G] → Prop) (r : ℕ)
   (hP : ∀ {G H : Type u} [AddCommGroup G] [AddCommGroup H], (G ≃+ H) → P G → P H)
   (hπ : ∀ {Z : Type u} [TopologicalSpace Z] [PathConnectedSpace Z] (z : Z) (n : ℕ),
@@ -215,5 +222,32 @@ theorem prop_homotopyGroup_of_subsingleton_singularHomology {Y : Type u} [Topolo
       (fun hY' ↦ hK (hπ w m hW fun j hj1 hj2 ↦ hWk j (by omega) (by omega))
         (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
       q (hWk q hq1 hq2)
+
+end
+
+/-- **Path-component reduction for higher-homotopy-group vanishing.** If `π₁(Y, y)` is trivial
+and `pathComponent y` has vanishing positive-degree `k`-homology, then any isomorphism-invariant
+property `P` of `Additive (π_{n + 2})` that follows on `pathComponent y` from trivial `π₁` and
+vanishing `k`-homology in degrees `q ≥ 2` holds for `π_{n + 2}(Y, y)`. -/
+theorem prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent
+    {P : (G : Type u) → [AddCommGroup G] → Prop}
+    (hP : ∀ {G H : Type u} [AddCommGroup G] [AddCommGroup H], (G ≃+ H) → P G → P H)
+    {Y : Type u} [TopologicalSpace Y] (y : Y) [Subsingleton (π_ 1 Y y)]
+    (hY : ∀ i, Subsingleton
+      (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
+    (n : ℕ)
+    (h : [Subsingleton (π_ 1 (pathComponent y) (pathComponentSelf y))] →
+      (∀ q, 2 ≤ q →
+        Subsingleton (((singularChains k).obj (TopCat.of (pathComponent y))).homology q)) →
+      P (Additive (π_ (n + 2) (pathComponent y) (pathComponentSelf y)))) :
+    P (Additive (π_ (n + 2) Y y)) :=
+  have : Subsingleton (π_ 1 (pathComponent y) (pathComponentSelf y)) :=
+    (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl
+      rfl).toEquiv.subsingleton_congr.2 ‹_›
+  hP (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl rfl).toAdditive <|
+    h fun q hq ↦ by
+      rcases q with _ | q'
+      · omega
+      · exact hY q'
 
 end TauCeti

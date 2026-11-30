@@ -20,7 +20,6 @@ import TauCeti.AlgebraicTopology.Homotopy.AcyclicCover
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
 import TauCeti.Data.ZMod.RingHoms
-import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 
 /-!
 # Mod-`m` and mod-two vanishing theorems for higher homotopy groups
@@ -213,17 +212,10 @@ theorem bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathCompo
     (hY : ∀ i, Subsingleton
       (((singularChains k).obj (TopCat.of (pathComponent y))).homology (i + 1)))
     (n : ℕ) : Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
-  have : Subsingleton (π_ 1 (pathComponent y) (pathComponentSelf y)) :=
-    (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl
-      rfl).toEquiv.subsingleton_congr.2 ‹_›
-  ((HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl
-    rfl).toAdditive.bijective_zsmul_iff (m : ℤ)).1
-    (bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv e
-      (y := pathComponentSelf y) (n := n) fun q hq _ ↦
-        ModuleCat.isZero_iff_subsingleton.2 <| by
-          rcases q with _ | q'
-          · omega
-          · exact hY q')
+  prop_homotopyGroup_of_subsingleton_singularHomology_pathComponent k
+    (fun hE h ↦ (hE.bijective_zsmul_iff (m : ℤ)).1 h) y hY n fun h ↦
+      bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv e
+        fun q hq _ ↦ ModuleCat.isZero_iff_subsingleton.2 (h q hq)
 
 /-- **Mod-two vanishing for a path component.** If `π₁(Y, y)` is trivial and the path component of
 `y` has the mod-two homology of a point, with coefficients in a ring `k ≃+* ZMod 2` in the

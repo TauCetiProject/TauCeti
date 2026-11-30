@@ -122,8 +122,11 @@ private lemma homologyMap_zsmulAddProjEndo_eq_zero {X : Type u} [TopologicalSpac
     TopCat.ofHom (ContinuousMap.const PUnit.{u + 1} x)
   let F := MonoidalCategory.tensorLeft M'
   let FCh := F.mapHomologicalComplex (.down ℕ)
-  -- Multiplication by `m` kills `M'`, hence kills every tensor product `M' ⊗ Y`.
-  have hM0 : m • 𝟙 M' = 0 := by ext a; exact hmM' a
+  -- Multiplication by `m` on `ModuleCat.of (ULift.{u} ℤ) M` is definitionally the `ℤ`-action on
+  -- `M`, and scalar multiplication on `ModuleCat` morphisms acts pointwise.
+  have hM0 : m • 𝟙 M' = 0 := by
+    ext a
+    simpa using hmM' a
   have hkill : m • 𝟙 (FCh.obj (C.obj (TopCat.of X))) = 0 := by
     ext q : 1
     let Y := (C.obj (TopCat.of X)).X q
