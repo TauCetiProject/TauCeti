@@ -16,7 +16,8 @@ import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
-import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
 /-!
 # Duals of lattices for a sesquilinear form
@@ -38,8 +39,7 @@ taken for lattices on which the form need not be integral.
 
 The route goes through linear forms. The vector `x` gives the `K`-linear form `B x`, and
 `x ↦ B x` is a `σ`-semilinear bijection of `V` onto its dual space
-(`LinearMap.exists_eq_of_separatingRight`, in
-`TauCeti/LinearAlgebra/SesquilinearForm/Separating.lean`). Every `R`-linear form on a full
+(`TauCeti.SignedHermitianSpace.form_bijective`). Every `R`-linear form on a full
 lattice `L` extends uniquely to a `K`-linear form on `V`
 (`Submodule.exists_dual_apply_eq_algebraMap`), so `L^∨` is identified with the forms mapping `L`
 into `R` (`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x y ∈ R` for all
@@ -47,15 +47,16 @@ into `R` (`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x
 projective module `L` (every finitely generated torsion-free module over a Dedekind domain is
 projective) produces a vector of `L` with the same evaluations, which is `y`
 (`LinearMap.dualSubmodule_dualSubmodule_of_projective`). Finite generation of `L^∨` comes from a
-basis of `V` inside `L` and its dual basis for `B` (`LinearMap.exists_dualBasis`): over a noetherian
+basis of `V` inside `L` and its dual basis for `B`
+(`TauCeti.SignedHermitianSpace.exists_form_apply_eq_ite`): over a noetherian
 `R`, the dual of the span of the basis lies in the span of the dual basis. The hermitian facts used
 throughout (right separation, `σ` an involution, nondegeneracy of `B` on a complemented subspace)
 are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermitianSpace K V σ ε`.
 
 ## Main statements
 
-* `LinearMap.exists_mem_dualSubmodule_apply_eq`: an `R`-linear form on a full lattice `L` is
-  `B x` restricted to `L` for some `x ∈ L^∨`.
+* `LinearMap.exists_mem_dualSubmodule_apply_eq`: for `B` onto the dual space, an `R`-linear form
+  on an `R`-submodule `L` is `B x` restricted to `L` for some `x ∈ L^∨`.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
 * `LinearMap.dualSubmodule_dualSubmodule_of_projective`: `(L^∨)^∨ = L` for a projective full
   lattice `L`.
@@ -79,15 +80,14 @@ variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R 
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
   (B : V →ₛₗ[σ] V →ₗ[K] K) (hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K))
 
-/-- **Linear forms on a full lattice come from its dual.** Let `B` be separating in its second
-variable and `σ` surjective. Every `R`-linear form `f` on a full lattice `L` is the restriction of
-`B x` for a vector `x` of the dual `L^∨`. -/
-theorem exists_mem_dualSubmodule_apply_eq (hσs : Function.Surjective σ) (hB : B.SeparatingRight)
-    (L : Submodule R V) [L.IsFullLattice K] (f : L →ₗ[R] R) :
-    ∃ x ∈ B.dualSubmodule hσ L, ∀ y : L, B x y = algebraMap R K (f y) := by
-  have := Module.Finite.of_isFullLattice (A := K) L
+/-- **Linear forms on a submodule come from its dual.** Let `B` map `V` onto its dual space, as a
+nondegenerate form on a finite-dimensional space does for surjective `σ`
+(`TauCeti.SignedHermitianSpace.form_bijective`). Every `R`-linear form `f` on an `R`-submodule `L`
+is the restriction of `B x` for a vector `x` of the dual `L^∨`. -/
+theorem exists_mem_dualSubmodule_apply_eq (hB : Function.Surjective B) (L : Submodule R V)
+    (f : L →ₗ[R] R) : ∃ x ∈ B.dualSubmodule hσ L, ∀ y : L, B x y = algebraMap R K (f y) := by
   obtain ⟨fK, hfK⟩ := L.exists_dual_apply_eq_algebraMap K (nonZeroDivisors R) f
-  obtain ⟨x, hx⟩ := exists_eq_of_separatingRight B hσs hB fK
+  obtain ⟨x, hx⟩ := hB fK
   refine ⟨x, mem_dualSubmodule.2 fun y hy ↦ ?_, fun y ↦ by rw [hx, hfK]⟩
   rw [hx]
   exact Submodule.mem_one.2 ⟨f ⟨y, hy⟩, (hfK ⟨y, hy⟩).symm⟩
@@ -143,10 +143,11 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
       rw [Basis.isUnitSMul_apply, algebraMap_smul]
       exact hp i
     exact this ▸ (p i).fst.property
-  obtain ⟨e, he⟩ := exists_dualBasis B hσ₂.surjective H.separatingRight b
+  have : RingHomSurjective σ := ⟨hσ₂.surjective⟩
+  choose e he using H.exists_form_apply_eq_ite b.linearIndependent
   have hle : B.dualSubmodule hσ L ≤ Submodule.span R (Set.range e) :=
     (dualSubmodule_anti B hσ (Submodule.span_le.2 (Set.range_subset_iff.2 hb))).trans
-      (dualSubmodule_span_le_span_dualBasis hσ₂ hnd b he)
+      (dualSubmodule_span_le_span_dualBasis hσ₂ hnd b fun i j ↦ (he i j).trans (by simp [eq_comm]))
   have : (Submodule.span R (Set.range e)).IsLattice K :=
     Submodule.IsLattice.of_fg K (Submodule.fg_span (Set.finite_range e))
   have : (B.dualSubmodule hσ L).IsLattice K := Submodule.IsLattice.mono K hle
@@ -179,9 +180,10 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
   have hσ₂ : Function.Involutive σ := H.map_map_eq_of_nontrivial
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
   have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
-  have hloc := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R)
-    (Submodule.IsFullLattice.span_eq_top (A := K))
+  have := Module.Finite.of_isFullLattice (A := K) L
+  have : RingHomSurjective σ := ⟨hσ₂.surjective⟩
   have hspan : Submodule.span K (L : Set V) = ⊤ := Submodule.IsFullLattice.span_eq_top (A := K)
+  have hloc := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R) hspan
   refine le_antisymm (fun y hy ↦ ?_) fun x hx ↦
     (mem_dualSubmodule_iff_flip hB).2 fun z hz ↦ mem_dualSubmodule.1 hz x hx
   have hy' := (mem_dualSubmodule_iff_flip hB).1 hy
@@ -192,8 +194,7 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
     IsLocalizedModule.map_apply (nonZeroDivisors R) L.subtype (Algebra.linearMap R K) g l
   -- the extension of an `R`-linear form is `B x` for some `x ∈ L^∨`, so it is integral at `y`
   have hint (g : Dual R L) : ext g y ∈ (1 : Submodule R K) := by
-    obtain ⟨x, hx, hxg⟩ :=
-      exists_mem_dualSubmodule_apply_eq B hσ hσ₂.surjective H.separatingRight L g
+    obtain ⟨x, hx, hxg⟩ := exists_mem_dualSubmodule_apply_eq B hσ H.form_bijective.2 L g
     have : B x = ext g := LinearMap.ext_on hspan fun v hv ↦
       (hxg ⟨v, hv⟩).trans (hext g ⟨v, hv⟩).symm
     exact this ▸ hy' x hx
