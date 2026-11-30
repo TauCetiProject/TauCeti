@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.EgyptianFraction
-public import TauCeti.NumberTheory.EgyptianFraction.GreedyStep
+public import TauCeti.NumberTheory.EgyptianFraction.Greedy.Step
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Tactic.NormNum
 
@@ -31,8 +31,8 @@ before it, and the remainder after the last entry is not positive.
 
 ## Main results
 
-* `Rat.isGreedyExpansion_iff`: `IsGreedyExpansion r l ↔ l = greedyDenominators r`, so the greedy
-  expansion exists and is unique.
+* `Rat.isGreedyExpansion_iff_eq_greedyDenominators`: a list is a greedy expansion of `r` exactly
+  when it is `greedyDenominators r`, so the greedy expansion exists and is unique.
 * `Rat.sum_map_one_div_greedyDenominators`: for `0 ≤ r`, the reciprocals of the greedy
   denominators sum to `r`.
 * `Rat.length_greedyDenominators_le`: the number of terms is at most the numerator of `r`.
@@ -84,11 +84,16 @@ theorem greedyDenominators_of_pos (hr : 0 < r) :
   rfl
 
 /-- The greedy expansion is empty exactly for `r ≤ 0`. -/
+@[simp]
 theorem greedyDenominators_eq_nil_iff : greedyDenominators r = [] ↔ r ≤ 0 := by
   refine ⟨fun h ↦ ?_, greedyDenominators_of_nonpos⟩
   by_contra hr
   rw [greedyDenominators_of_pos (not_le.1 hr)] at h
   exact List.cons_ne_nil _ _ h
+
+/-- A number with a nonempty greedy expansion is positive. -/
+theorem pos_of_greedyDenominators_ne_nil (h : greedyDenominators r ≠ []) : 0 < r :=
+  not_le.1 (mt greedyDenominators_eq_nil_iff.2 h)
 
 /-- **Induction along the greedy algorithm.** A property of rational numbers that holds for every
 `r ≤ 0`, and holds for `r > 0` whenever it holds for the greedy remainder `r - 1 / ⌈1 / r⌉`, holds
@@ -153,10 +158,8 @@ theorem natCeil_inv_le_of_mem_greedyDenominators (hd : d ∈ greedyDenominators 
     · exact le_rfl
     rcases le_or_gt r 1 with hr1 | hr1
     · -- `d` is a greedy denominator of the remainder, which is positive.
-      have hpos : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ) := by
-        by_contra h
-        rw [greedyDenominators_of_nonpos (not_lt.1 h)] at hd
-        exact absurd hd List.not_mem_nil
+      have hpos : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
+        pos_of_greedyDenominators_ne_nil (List.ne_nil_of_mem hd)
       exact (natCeil_inv_lt_natCeil_inv_sub hr1 hpos).le.trans (ih hd)
     · -- For `r > 1` the first denominator is `1`.
       have h1 : ⌈r⁻¹⌉₊ ≤ 1 :=
@@ -175,10 +178,8 @@ theorem pairwise_lt_greedyDenominators (hr1 : r ≤ 1) :
       (sub_le_self _ (by positivity)).trans hr1
     rw [greedyDenominators_of_pos hr]
     refine List.pairwise_cons.2 ⟨fun d hd ↦ ?_, ih hle⟩
-    have hpos : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ) := by
-      by_contra h
-      rw [greedyDenominators_of_nonpos (not_lt.1 h)] at hd
-      exact absurd hd List.not_mem_nil
+    have hpos : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
+      pos_of_greedyDenominators_ne_nil (List.ne_nil_of_mem hd)
     exact (natCeil_inv_lt_natCeil_inv_sub hr1 hpos).trans_le
       (natCeil_inv_le_of_mem_greedyDenominators hd)
 
@@ -211,13 +212,15 @@ def IsGreedyExpansion : ℚ → List ℕ → Prop
 @[simp]
 theorem isGreedyExpansion_nil : IsGreedyExpansion r [] ↔ r ≤ 0 := Iff.rfl
 
+@[simp]
 theorem isGreedyExpansion_cons :
     IsGreedyExpansion r (c :: l) ↔
       0 < r ∧ ⌈r⁻¹⌉₊ = c ∧ IsGreedyExpansion (r - 1 / (c : ℚ)) l := Iff.rfl
 
 /-- **Existence and uniqueness of the greedy expansion.** A list is a greedy expansion of `r`
 exactly when it is the list of the greedy denominators of `r`. -/
-theorem isGreedyExpansion_iff : IsGreedyExpansion r l ↔ l = greedyDenominators r := by
+theorem isGreedyExpansion_iff_eq_greedyDenominators :
+    IsGreedyExpansion r l ↔ l = greedyDenominators r := by
   induction l generalizing r with
   | nil => rw [isGreedyExpansion_nil, eq_comm, greedyDenominators_eq_nil_iff]
   | cons c l ih =>
@@ -226,10 +229,7 @@ theorem isGreedyExpansion_iff : IsGreedyExpansion r l ↔ l = greedyDenominators
     · rintro ⟨hr, rfl, h⟩
       rw [greedyDenominators_of_pos hr, ih.1 h]
     · intro h
-      have hr : 0 < r := by
-        by_contra hr
-        rw [greedyDenominators_of_nonpos (not_lt.1 hr)] at h
-        exact List.cons_ne_nil _ _ h
+      have hr : 0 < r := pos_of_greedyDenominators_ne_nil (h ▸ List.cons_ne_nil c l)
       rw [greedyDenominators_of_pos hr, List.cons.injEq] at h
       obtain ⟨rfl, h⟩ := h
       exact ⟨hr, rfl, ih.2 h⟩
@@ -237,35 +237,35 @@ theorem isGreedyExpansion_iff : IsGreedyExpansion r l ↔ l = greedyDenominators
 /-- The list of the greedy denominators of `r` is a greedy expansion of `r`. -/
 theorem isGreedyExpansion_greedyDenominators (r : ℚ) :
     IsGreedyExpansion r (greedyDenominators r) :=
-  isGreedyExpansion_iff.2 rfl
+  isGreedyExpansion_iff_eq_greedyDenominators.2 rfl
 
 /-- The reciprocals of the entries of a greedy expansion of `r ≥ 0` sum to `r`. -/
 theorem IsGreedyExpansion.sum_map_one_div (h : IsGreedyExpansion r l) (hr : 0 ≤ r) :
     (l.map fun c : ℕ ↦ (1 : ℚ) / c).sum = r := by
-  rw [isGreedyExpansion_iff.1 h]
+  rw [isGreedyExpansion_iff_eq_greedyDenominators.1 h]
   exact sum_map_one_div_greedyDenominators hr
 
 /-! ### Examples -/
 
 /-- `4 / 13 = 1 / 4 + 1 / 18 + 1 / 468`. -/
 example : greedyDenominators (4 / 13) = [4, 18, 468] := by
-  rw [eq_comm, ← isGreedyExpansion_iff]
-  norm_num [isGreedyExpansion_cons, Nat.ceil_eq_iff]
+  rw [eq_comm, ← isGreedyExpansion_iff_eq_greedyDenominators]
+  norm_num [Nat.ceil_eq_iff]
 
 /-- `2 / 7 = 1 / 4 + 1 / 28`. -/
 example : greedyDenominators (2 / 7) = [4, 28] := by
-  rw [eq_comm, ← isGreedyExpansion_iff]
-  norm_num [isGreedyExpansion_cons, Nat.ceil_eq_iff]
+  rw [eq_comm, ← isGreedyExpansion_iff_eq_greedyDenominators]
+  norm_num [Nat.ceil_eq_iff]
 
 /-- `5 / 31` has five greedy terms, although `5 / 31 = 1 / 7 + 1 / 62 + 1 / 434`: the greedy
 expansion need not be the shortest. -/
 example : greedyDenominators (5 / 31) = [7, 55, 3979, 23744683, 1127619917796295] := by
-  rw [eq_comm, ← isGreedyExpansion_iff]
-  norm_num [isGreedyExpansion_cons, Nat.ceil_eq_iff]
+  rw [eq_comm, ← isGreedyExpansion_iff_eq_greedyDenominators]
+  norm_num [Nat.ceil_eq_iff]
 
 /-- The greedy expansion of `2` is `1 + 1`: for `r > 1` the denominators need not be distinct. -/
 example : greedyDenominators 2 = [1, 1] := by
-  rw [eq_comm, ← isGreedyExpansion_iff]
-  norm_num [isGreedyExpansion_cons, Nat.ceil_eq_iff]
+  rw [eq_comm, ← isGreedyExpansion_iff_eq_greedyDenominators]
+  norm_num [Nat.ceil_eq_iff]
 
 end Rat
