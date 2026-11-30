@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
+import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
 # Continuous cohomology of a compact group is torsion in positive degrees

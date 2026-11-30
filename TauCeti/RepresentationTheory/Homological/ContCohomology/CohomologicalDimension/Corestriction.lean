@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Continuous
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Conjugation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.TraceExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
 # Corestriction in the top degree of strict cohomological dimension
