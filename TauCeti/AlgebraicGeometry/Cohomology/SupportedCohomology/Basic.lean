@@ -73,53 +73,74 @@ def tildeCompRightDerivedSupportedSectionsIso [IsNoetherianRing R] (I : Ideal R)
     (supportedSubmoduleSectionsFunctor (R := R) (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
     (isFlasque (Spec R) (ModuleCat.{u} R))
     (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
-    flasque_cokernel
-    (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
+    (fun _ hT h₁ h₂ ↦
+      have := isFlasque_iff.mp h₁; have := isFlasque_iff.mp h₂
+      isFlasque_iff.mpr hT.isFlasque_X₃_of_isFlasque)
+    (fun _ hT h₁ _ ↦
+      have := isFlasque_iff.mp h₁
+      shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque
+        (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ hT)
     (tildeSheafFunctor R) I.primaryComponentFunctor.{u}
     (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
     (fun M _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective M)) q
 
-/-- At each module `M`, `tildeCompRightDerivedSupportedSectionsIso` is computed by
-`Functor.compRightDerivedIsoOfResolution_hom_app` from the chosen injective resolution of `M`. -/
-lemma tildeCompRightDerivedSupportedSectionsIso_hom_app [IsNoetherianRing R]
-    (I : Ideal R) (q : ℕ) (M : ModuleCat.{u} R) :
-    (tildeCompRightDerivedSupportedSectionsIso I q).hom.app M =
-      ((supportedSubmoduleSectionsFunctor (R := R)
-          (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤).rightDerivedObjIsoOfResolution
-          (isFlasque (Spec R) (ModuleCat.{u} R))
-          (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
-          flasque_cokernel
-          (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
-          ((injectiveResolution M).mapι (tildeSheafFunctor R))
-          (fun _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective _)) q).hom ≫
-        (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) _ q).map
-          ((Functor.mapHomologicalComplexCompIso
-            (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
-            (ComplexShape.up ℕ)).app (injectiveResolution M).cocomplex).hom ≫
-        ((injectiveResolution M).isoRightDerivedObj I.primaryComponentFunctor.{u} q).inv :=
-  Functor.compRightDerivedIsoOfResolution_hom_app _ _ _ _ _ _ _ _ _ q M
-
 /-- For any injective resolution `J` of `M`, `tildeCompRightDerivedSupportedSectionsIso` agrees
-with `Functor.rightDerivedObjIsoOfResolution` on `J.mapι (tildeSheafFunctor R)` followed by
-`tildeCompSupportedSubmoduleSectionsTopIso` on `J.cocomplex`. -/
+with `rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque` on `J.mapι (tildeSheafFunctor R)`
+followed by `tildeCompSupportedSubmoduleSectionsTopIso` on `J.cocomplex`. -/
 @[reassoc]
 lemma tildeCompRightDerivedSupportedSectionsIso_hom_app_comp_isoRightDerivedObj
     [IsNoetherianRing R] (I : Ideal R) (q : ℕ) {M : ModuleCat.{u} R} (J : InjectiveResolution M) :
     (tildeCompRightDerivedSupportedSectionsIso I q).hom.app M ≫
         (J.isoRightDerivedObj I.primaryComponentFunctor.{u} q).hom =
-      ((supportedSubmoduleSectionsFunctor (R := R)
-          (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤).rightDerivedObjIsoOfResolution
-          (isFlasque (Spec R) (ModuleCat.{u} R))
-          (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
-          flasque_cokernel
-          (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
+      (rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque
+          (Spec.zeroLocusClosed (R := R) (I : Set R))
           (J.mapι (tildeSheafFunctor R))
-          (fun _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective _)) q).hom ≫
+          (fun _ ↦ isFlasque_modulesSpecToSheaf_tilde_of_injective _) ⊤ q).hom ≫
         (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) _ q).map
           ((Functor.mapHomologicalComplexCompIso
             (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
-            (ComplexShape.up ℕ)).app J.cocomplex).hom :=
-  Functor.compRightDerivedIsoOfResolution_hom_app_comp_isoRightDerivedObj _ _ _ _ _ _ _ _ _ q J
+            (ComplexShape.up ℕ)).app J.cocomplex).hom := by
+  rw [tildeCompRightDerivedSupportedSectionsIso,
+    Functor.compRightDerivedIsoOfResolution_hom_app_comp_isoRightDerivedObj]
+  refine congrArg (· ≫ _) ?_
+  let S := Spec.zeroLocusClosed (R := R) (I : Set R)
+  let I' := injectiveResolution ((tildeSheafFunctor R).obj M)
+  let φ := InjectiveResolution.descOfQuasiIso (𝟙 _) I' (J.mapι (tildeSheafFunctor R))
+  have := quasiIso_map_supportedSubmoduleSectionsFunctor_of_isFlasque S
+    (J.mapι (tildeSheafFunctor R)) (fun _ ↦ isFlasque_modulesSpecToSheaf_tilde_of_injective _)
+    ⊤ I' φ (by simp [φ])
+  have : IsIso (((supportedSubmoduleSectionsFunctor S ⊤).mapHomologicalComplex _ ⋙
+      HomologicalComplex.homologyFunctor _ _ q).map φ) :=
+    inferInstanceAs (IsIso (HomologicalComplex.homologyMap
+      (((supportedSubmoduleSectionsFunctor S ⊤).mapHomologicalComplex _).map φ) q))
+  refine (cancel_mono (((supportedSubmoduleSectionsFunctor S ⊤).mapHomologicalComplex _ ⋙
+    HomologicalComplex.homologyFunctor _ _ q).map φ)).1 ?_
+  rw [Functor.rightDerivedObjIsoOfResolution_hom_comp_homologyMap
+      _ _ _ _ _ _ _ q I' φ (by simp [φ]),
+    rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_hom_comp_homologyMap
+      S (J.mapι (tildeSheafFunctor R))
+      (fun _ ↦ isFlasque_modulesSpecToSheaf_tilde_of_injective _) ⊤ q I' φ (by simp [φ])]
+
+/-- At each module `M`, `tildeCompRightDerivedSupportedSectionsIso` is computed by
+`rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque` from the chosen injective resolution of
+`M`. -/
+lemma tildeCompRightDerivedSupportedSectionsIso_hom_app [IsNoetherianRing R]
+    (I : Ideal R) (q : ℕ) (M : ModuleCat.{u} R) :
+    (tildeCompRightDerivedSupportedSectionsIso I q).hom.app M =
+      (rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque
+          (Spec.zeroLocusClosed (R := R) (I : Set R))
+          ((injectiveResolution M).mapι (tildeSheafFunctor R))
+          (fun _ ↦ isFlasque_modulesSpecToSheaf_tilde_of_injective _) ⊤ q).hom ≫
+        (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) _ q).map
+          ((Functor.mapHomologicalComplexCompIso
+            (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
+            (ComplexShape.up ℕ)).app (injectiveResolution M).cocomplex).hom ≫
+        ((injectiveResolution M).isoRightDerivedObj I.primaryComponentFunctor.{u} q).inv := by
+  rw [← cancel_mono
+    ((injectiveResolution M).isoRightDerivedObj I.primaryComponentFunctor.{u} q).hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact tildeCompRightDerivedSupportedSectionsIso_hom_app_comp_isoRightDerivedObj
+    I q (injectiveResolution M)
 
 /-- In degree zero, `tildeCompRightDerivedSupportedSectionsIso` is compatible with the canonical
 morphisms `Functor.toRightDerivedZero` along `tildeCompSupportedSubmoduleSectionsTopIso`. -/

@@ -185,14 +185,12 @@ lemma maximalIdealOneObjLinearEquivQuotientFractionRing_apply
 theorem isZero_obj_maximalIdeal_add_two_of_isDiscreteValuationRing (n : ℕ) :
     IsZero ((localCohomology (IsLocalRing.maximalIdeal R) (n + 2)).obj (.of R R)) := by
   let 𝔪 := IsLocalRing.maximalIdeal R
-  let S := (Algebra.linearMap R (FractionRing R)).quotientRangeShortComplex
-  let _ : Injective S.X₂ := Module.injective_object_of_injective_module R (FractionRing R)
-  let _ : Injective S.X₃ := Module.injective_object_of_injective_module R _
-  have hS : S.ShortExact :=
-    LinearMap.shortExact_quotientRangeShortComplex (FaithfulSMul.algebraMap_injective R _)
+  let I := fractionRingInjectiveResolution R (FractionRing R)
   refine IsZero.of_iso ?_ ((isoRightDerivedPrimaryComponent 𝔪 (n + 2)).app (.of R R) ≪≫
-    𝔪.primaryComponentFunctor.{u}.rightDerivedObjX₁IsoOfShortExact hS n)
-  exact Functor.isZero_rightDerived_obj_injective_succ 𝔪.primaryComponentFunctor.{u} n S.X₃
+    I.isoRightDerivedObj 𝔪.primaryComponentFunctor.{u} (n + 2))
+  exact ShortComplex.isZero_homology_of_isZero_X₂ _
+    (𝔪.primaryComponentFunctor.{u}.map_isZero
+      (isZero_fractionRingInjectiveResolution_cocomplex_X_add_two R (FractionRing R) n))
 
 end DiscreteValuationRing
 

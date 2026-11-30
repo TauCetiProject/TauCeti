@@ -142,14 +142,10 @@ lemma extMk_ι_f_zero : R.extMk (R.ι.f 0) 1 rfl (by simp) = Ext.mk₀ (𝟙 Y) 
       ShiftedHom.mk₀ ((0 : ℕ) : ℤ) (by simp) R.ι' := by
     refine Cocycle.equivHomShift.injective ?_
     rw [AddEquiv.apply_symm_apply]
-    refine Cocycle.ext (Cochain.ext _ _ fun p q hpq ↦ ?_)
-    by_cases hp : p = 0
-    · subst hp; obtain rfl : q = 0 := by simpa using hpq.symm
-      simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, shiftFunctorZero',
-        Cochain.rightUnshift_v _ 0 _ _ _ _ _ rfl, InjectiveResolution.ι'_f_zero,
-        CochainComplex.shiftFunctorZero_inv_app_f]
-    · rw [Cocycle.fromSingleMk_coe, Cochain.fromSingleMk_v_eq_zero _ _ _ _ _ hp]
-      exact ((HomologicalComplex.isZero_single_obj_X _ 0 Y p hp).eq_of_src _ _).symm
+    refine Cocycle.ext ((Cochain.fromSingleEquiv (by simp : (0 : ℤ) + 0 = 0)).injective ?_)
+    simp [Cochain.fromSingleEquiv, Cocycle.equivHomShift_apply, ShiftedHom.mk₀, shiftFunctorZero',
+      Cochain.rightUnshift_v _ 0 _ _ _ _ _ rfl, InjectiveResolution.ι'_f_zero,
+      CochainComplex.shiftFunctorZero_inv_app_f]
   ext; rw [R.extMk_hom, hc, ShiftedHom.map_mk₀, ShiftedHom.mk₀_comp_mk₀, IsIso.hom_inv_id_assoc,
     ShiftedHom.mk₀_comp_mk₀]; erw [Iso.hom_inv_id_app]; simp [Ext.mk₀_hom]
 

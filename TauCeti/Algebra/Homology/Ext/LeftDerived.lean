@@ -119,15 +119,10 @@ lemma extMk_π_f_zero (P : ProjectiveResolution X) :
       ShiftedHom.mk₀ ((0 : ℕ) : ℤ) (by simp) P.π' := by
     refine Cocycle.equivHomShift.injective ?_
     rw [AddEquiv.apply_symm_apply]
-    refine Cocycle.ext (Cochain.ext _ _ fun p q hpq ↦ ?_)
-    by_cases hp : p = 0
-    · subst hp; obtain rfl : q = 0 := by simpa using hpq.symm
-      simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, shiftFunctorZero',
-        Cochain.rightUnshift_v _ 0 _ _ _ _ _ rfl, ProjectiveResolution.π'_f_zero,
-        CochainComplex.shiftFunctorZero_inv_app_f]
-    · obtain rfl : p = q := by simpa using hpq
-      rw [Cocycle.toSingleMk_coe, Cochain.toSingleMk_v_eq_zero _ _ p p hpq (by simpa using hp)]
-      exact ((HomologicalComplex.isZero_single_obj_X _ 0 X p hp).eq_of_tgt _ _).symm
+    refine Cocycle.ext ((Cochain.toSingleEquiv (by simp : (0 : ℤ) + 0 = 0)).injective ?_)
+    simp [Cochain.toSingleEquiv, Cocycle.equivHomShift_apply, ShiftedHom.mk₀, shiftFunctorZero',
+      Cochain.rightUnshift_v _ 0 _ _ _ _ _ rfl, ProjectiveResolution.π'_f_zero,
+      CochainComplex.shiftFunctorZero_inv_app_f]
   ext; rw [P.extMk_hom, hc, ShiftedHom.map_mk₀, ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀,
     Category.assoc, IsIso.inv_hom_id_assoc]; erw [Iso.hom_inv_id_app]; simp [Ext.mk₀_hom]
 
