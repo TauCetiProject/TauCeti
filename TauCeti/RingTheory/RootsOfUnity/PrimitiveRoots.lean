@@ -93,9 +93,8 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
-* `TauCeti.isPrimitiveRoot_map_of_isRoot_cyclotomic`: the image in a domain of a root of the
-  `ℓ`-th cyclotomic polynomial is a primitive `ℓ`-th root of unity whenever `ℓ` is a unit in the
-  source ring.
+* `IsPrimitiveRoot.exists_pow_mul_eq_of_pow_eq_pow`: in a domain with a primitive `ℓ`-th root of
+  unity `ζ`, if `W ^ ℓ = u ^ ℓ` then `W = ζ ^ i * u` for some `i < ℓ`.
 
 ## References
 

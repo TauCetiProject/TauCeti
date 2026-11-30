@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.Topology.LocallyConstant.Fiber
+import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.Prime
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -30,7 +31,9 @@ The range of a locally constant function on the quasi-compact space `Spec R` is 
 (`IsLocallyConstant.range_finite`), so a finite set of values containing it always exists. The main
 example is the rank `Module.rankAtStalk M` of a finite projective module, whose fibre idempotents
 split `M` into pieces of constant rank; see
-`TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition`.
+`TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition`. Fibre idempotents also encode a locally
+constant `ZMod ℓ`-valued function as an `ℓ`-th root of unity, and the encoding can be read back
+pointwise in residue fields.
 
 ## Main declarations
 
@@ -50,6 +53,10 @@ split `M` into pieces of constant rank; see
   `M = ⨁ₐ eₐ • M` of an arbitrary `R`-module.
 * `PrimeSpectrum.projective_smul_top_fiberIdempotent`: each piece `eₐ • M` of a projective module
   is projective.
+* `PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent`: evaluating a fibre-idempotent
+  combination in the residue field at `p` recovers the `v p`-th coefficient.
+* `PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one`: any `ℓ`-th root of unity in an
+  `R`-algebra agrees locally constantly on `Spec` with powers of a cyclotomic root `ζ`.
 
 ## References
 
@@ -181,30 +188,6 @@ theorem isInternal_smul_top_fiberIdempotent [DecidableEq α] (M : Type*) [AddCom
     DirectSum.IsInternal fun a : s ↦ fiberIdempotent hf a • (⊤ : Submodule R M) :=
   TauCeti.isInternal_smul_top (completeOrthogonalIdempotents_fiberIdempotent hf hs)
 
-/-- Power of a linear combination weighted by the complete orthogonal fiber idempotents of a
-locally constant function into a finite type. -/
-theorem pow_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι]
-    (v : LocallyConstant (PrimeSpectrum R) ι) (g : ι → R) (n : ℕ) :
-    (∑ c : ι, g c * fiberIdempotent v.isLocallyConstant c) ^ n =
-      ∑ c : ι, g c ^ n * fiberIdempotent v.isLocallyConstant c := by
-  classical
-  have h_orth := completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-    (s := Finset.univ) (by simp)
-  induction n with
-  | zero => simpa using h_orth.complete.symm
-  | succ n ih =>
-    rw [pow_succ, ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single c]
-    · have hidem : fiberIdempotent v.isLocallyConstant c *
-          fiberIdempotent v.isLocallyConstant c = fiberIdempotent v.isLocallyConstant c :=
-        isIdempotentElem_fiberIdempotent v.isLocallyConstant c
-      rw [pow_succ, mul_mul_mul_comm, hidem]
-    · intro d _ hdc
-      have hzero := fiberIdempotent_mul_fiberIdempotent_of_ne v.isLocallyConstant hdc.symm
-      rw [mul_mul_mul_comm, hzero, mul_zero]
-    · intro hc; exact (hc (Finset.mem_univ c)).elim
-
 /-- Evaluating a sum weighted by the fiber idempotents of `v` in the residue field at `p` picks out
 the `v p`-th coefficient. -/
 theorem algebraMap_residueField_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι]
@@ -213,26 +196,12 @@ theorem algebraMap_residueField_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι
       (∑ c : ι, g c * fiberIdempotent v.isLocallyConstant c) =
       algebraMap R p.asIdeal.ResidueField (g (v p)) := by
   classical
-  rw [map_sum, Finset.sum_eq_single (v p)]
-  · have hidem :=
-      (isIdempotentElem_fiberIdempotent v.isLocallyConstant (v p)).mul_one_sub_self
-    have hnotmem : fiberIdempotent v.isLocallyConstant (v p) ∉ p.asIdeal := by
-      rw [fiberIdempotent_mem_iff]; exact not_not.mpr rfl
-    have h1 : 1 - fiberIdempotent v.isLocallyConstant (v p) ∈ p.asIdeal :=
-      (p.isPrime.mem_or_mem (hidem ▸ p.asIdeal.zero_mem)).resolve_left hnotmem
-    have he1 : algebraMap R p.asIdeal.ResidueField
-        (fiberIdempotent v.isLocallyConstant (v p)) = 1 := by
-      have h0 : algebraMap R p.asIdeal.ResidueField
-          (1 - fiberIdempotent v.isLocallyConstant (v p)) = 0 :=
-        p.asIdeal.algebraMap_residueField_eq_zero.mpr h1
-      rw [map_sub, map_one, sub_eq_zero] at h0
-      exact h0.symm
-    rw [map_mul, he1, mul_one]
-  · intro c _ hc
-    have hmem : fiberIdempotent v.isLocallyConstant c ∈ p.asIdeal :=
-      (fiberIdempotent_mem_iff v.isLocallyConstant).mpr (Ne.symm hc)
-    rw [map_mul, p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem, mul_zero]
-  · intro hp; exact (hp (Finset.mem_univ _)).elim
+  have hmem := (completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
+    (s := Finset.univ) (by simp)).sum_mul_sub_mem_of_notMem (p := p.asIdeal)
+    (fun c : Finset.univ ↦ g c) (j := ⟨v p, Finset.mem_univ _⟩)
+    (by rw [fiberIdempotent_mem_iff]; exact not_not.mpr rfl)
+  rw [← sub_eq_zero, ← map_sub, p.asIdeal.algebraMap_residueField_eq_zero]
+  simpa using hmem
 
 /-- For an `R`-algebra `S` where `ℓ` is a unit in `R` and `ζ : R` is a root of the `ℓ`-th
 cyclotomic polynomial, any `ℓ`-th root of unity `y : S` agrees locally constantly on `Spec S` with

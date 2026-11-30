@@ -62,6 +62,8 @@ of `u`.
   the radical of `(x)` has a nonzerodivisor generator.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
+* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`,
+  `(integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U ↔ S ≤ U ∧ s ∈ U`.
 * `Subring.isIntegrallyClosedIn_map_of_ker_le`: a surjective ring homomorphism carries an
   integrally closed subring containing its kernel to an integrally closed subring.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
@@ -358,3 +360,26 @@ theorem IsIntegrallyClosed.isSquare_algebraMap_iff {R : Type*} [CommRing R] [IsI
     two_pos (by rw [sq, ← hr]; exact isIntegral_algebraMap)
   rw [← map_mul, (IsFractionRing.injective R K).eq_iff] at hr
   exact ⟨y, hr⟩
+
+/-- Universal property of the integral closure of a simple adjunction `S[s]` in `K`: when a subring
+`U ≤ K` is integrally closed in `K`, `(integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U`
+holds if and only if `S ≤ U` and `s ∈ U`. -/
+theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
+    {S U : Subring K} {s : K} [IsIntegrallyClosedIn U K] :
+    (integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U ↔ S ≤ U ∧ s ∈ U := by
+  refine ⟨fun h ↦ ⟨fun x hx ↦ h (Subalgebra.algebraMap_mem _ (algebraMap S _ ⟨x, hx⟩)),
+      h (Subalgebra.algebraMap_mem _
+        (⟨s, Algebra.self_mem_adjoin_singleton S s⟩ : Algebra.adjoin S {s}))⟩,
+    fun ⟨hSU, hsU⟩ x hx ↦ ?_⟩
+  have hle : (Algebra.adjoin S {s}).toSubring ≤ U := fun y hy ↦ by
+    rw [Subalgebra.mem_toSubring] at hy
+    refine Algebra.adjoin_induction
+      (fun z hz ↦ by simp only [Set.mem_singleton_iff] at hz; rwa [hz])
+      (fun r ↦ hSU r.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) hy
+  obtain ⟨p, hp, hpx⟩ := hx
+  have hqx : (p.map (Subring.inclusion hle)).eval₂ (algebraMap U K) x = 0 := by
+    rw [Polynomial.eval₂_map]
+    exact hpx
+  obtain ⟨u, rfl⟩ := (isIntegrallyClosedIn_iff.mp ‹IsIntegrallyClosedIn U K›).2
+    ⟨p.map (Subring.inclusion hle), hp.map _, hqx⟩
+  exact u.property

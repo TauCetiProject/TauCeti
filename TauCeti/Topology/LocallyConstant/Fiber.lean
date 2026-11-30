@@ -33,6 +33,10 @@ open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoi
 `CompactOpens X`. A compact open set `K ⊆ X × Y` whose slice at `x` is `π (f x)`, with `π b₀ = ⊥`,
 is then the union of the rectangles over these fibers
 (`IsLocallyConstant.mem_iff_exists_fiberCompactOpens`).
+
+Locally constant functions on two spaces whose images cover `X` glue to a locally constant function
+on `X` when each pair of fibers is cut out by a common open set
+(`LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers`).
 -/
 
 public section
@@ -203,7 +207,8 @@ theorem preimage_fiberClopens {Y : Type*} [TopologicalSpace Y] (g : C(Y, X))
 /-- If the images of `f₁ : X₁ → X` and `f₂ : X₂ → X` cover `X`, then locally constant functions
 `x` on `X₁` and `y` on `X₂` glue to a locally constant function on `X` provided every fiber pair
 `(x ⁻¹' {c}, y ⁻¹' {c})` is the preimage of a single open set `W ⊆ X`. -/
-theorem exists_of_fibers {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
+theorem exists_apply_eq_and_apply_eq_of_fibers {X₁ X₂ : Type*}
+    [TopologicalSpace X₁] [TopologicalSpace X₂]
     {f₁ : X₁ → X} {f₂ : X₂ → X} (hcover : ∀ p : X, p ∈ Set.range f₁ ∨ p ∈ Set.range f₂)
     (x : LocallyConstant X₁ α) (y : LocallyConstant X₂ α)
     (hfiber : ∀ c : α, ∃ W : Set X, IsOpen W ∧ x ⁻¹' {c} = f₁ ⁻¹' W ∧ y ⁻¹' {c} = f₂ ⁻¹' W) :

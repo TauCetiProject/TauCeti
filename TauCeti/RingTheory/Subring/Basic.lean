@@ -35,8 +35,11 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
 * `Subring.isUnit_of_inv_mem`: a nonzero element of a subring of a field whose inverse lies in the
   subring is a unit of the subring.
-* `Subring.exists_inclusion_eq_and_inclusion_eq_of_inf_eq`: if `S₁ ⊓ S₂ = S`, a pair in `S₁ × S₂`
-  agreeing in `T` lifts to `S`.
+* `Subring.exists_notMem_and_inv_notMem_of_not_isUnit`: if neither `b` nor `1 - b` is a unit in a
+  subring `S` of a field `K`, then `t = 1 - b⁻¹` satisfies `t ∉ S`, `t⁻¹ ∉ S`, and
+  `b * (1 - t) = 1`.
+* `Subring.exists_inclusion_eq_and_inclusion_eq`: if `S₁ ⊓ S₂ ≤ S`, a pair in `S₁ × S₂` agreeing
+  in `T` lifts to `S`.
 * `Subring.map_equiv_eq_of_le_comap`: a ring equivalence `e` maps `S` onto `S'` when `e(S) ⊆ S'`
   and `e⁻¹(S') ⊆ S`.
 * `Subring.coe_algebraMap_algebraOfMem`, `Subring.coe_smul_algebraOfMem`: the algebra map and
@@ -70,15 +73,35 @@ theorem isUnit_of_inv_mem {K : Type*} [Field K] {S : Subring K} (a : S) (ha : (a
     (hmem : (a : K)⁻¹ ∈ S) : IsUnit a :=
   isUnit_iff_exists_inv.mpr ⟨⟨(a : K)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ ha)⟩
 
-/-- If `S₁ ⊓ S₂ = S` for subrings `S ≤ S₁, S₂ ≤ T` of `K`, then any pair `(x, y) : S₁ × S₂`
+/-- If neither `b` nor `1 - b` is a unit of a subring `S` of a field `K`, then `t = 1 - b⁻¹`
+satisfies `t ∉ S`, `t⁻¹ ∉ S`, and `b * (1 - t) = 1`. -/
+theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Subring K}
+    (b : S) (hb : ¬IsUnit b) (h1 : ¬IsUnit (1 - b)) :
+    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧ (b : K) * (1 - t) = 1 := by
+  have hb0 : (b : K) ≠ 0 := fun h ↦ h1 (by simp [ZeroMemClass.coe_eq_zero.mp h])
+  have h10 : 1 - (b : K) ≠ 0 := fun h ↦
+    hb (by simp [show b = 1 from Subtype.ext (sub_eq_zero.mp h).symm])
+  refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, by simp [hb0]⟩
+  · exact isUnit_of_inv_mem b hb0 (by simpa using S.sub_mem S.one_mem hmem)
+  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ := by
+      have h1 : 1 - (b : K)⁻¹ = -((1 - (b : K)) * (b : K)⁻¹) := by
+        rw [sub_mul, one_mul, mul_inv_cancel₀ hb0, neg_sub]
+      rw [h1, inv_neg, mul_inv_rev, inv_inv, sub_neg_eq_add]
+      calc (1 - (b : K))⁻¹ = ((1 - (b : K)) + (b : K)) * (1 - (b : K))⁻¹ := by
+            rw [sub_add_cancel, one_mul]
+        _ = 1 + (b : K) * (1 - (b : K))⁻¹ := by rw [add_mul, mul_inv_cancel₀ h10]
+    exact isUnit_of_inv_mem (1 - b) h10
+      (by push_cast; rw [hinv]; exact S.sub_mem S.one_mem hmem)
+
+/-- If `S₁ ⊓ S₂ ≤ S` for subrings `S ≤ S₁, S₂ ≤ T` of `K`, then any pair `(x, y) : S₁ × S₂`
 whose components agree in `T` lifts to a common element of `S`. -/
-theorem exists_inclusion_eq_and_inclusion_eq_of_inf_eq {K : Type*} [Ring K]
+theorem exists_inclusion_eq_and_inclusion_eq {K : Type*} [Ring K]
     {S T S₁ S₂ : Subring K} (h₁ : S ≤ S₁) (h₂ : S ≤ S₂) (h₁T : S₁ ≤ T) (h₂T : S₂ ≤ T)
-    (hinf : S₁ ⊓ S₂ = S) (x : S₁) (y : S₂)
+    (hinf : S₁ ⊓ S₂ ≤ S) (x : S₁) (y : S₂)
     (hxy : Subring.inclusion h₁T x = Subring.inclusion h₂T y) :
     ∃ a : S, Subring.inclusion h₁ a = x ∧ Subring.inclusion h₂ a = y := by
   have hval : (x : K) = y := congrArg Subtype.val hxy
-  have hx : (x : K) ∈ S := hinf.le ⟨x.property, hval ▸ y.property⟩
+  have hx : (x : K) ∈ S := hinf ⟨x.property, hval ▸ y.property⟩
   exact ⟨⟨x, hx⟩, Subtype.ext rfl, Subtype.ext hval⟩
 
 /-- If a ring equivalence `e : A ≃+* B` maps `S` into `S'` and `e.symm` maps `S'` into `S`,
