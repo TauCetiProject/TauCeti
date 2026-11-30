@@ -51,6 +51,7 @@ seminorms `LinearMap.endSobolevSeminorm` along the operators `dπ(X_i)` (in
 * `ContRepresentation.wordSeminorm_apply`, `ContRepresentation.sobolevSeminorm_apply`: the two
   seminorms as explicit sums.
 * `ContRepresentation.wordSeminorm_zero`: `P_0` is the norm.
+* `ContRepresentation.norm_wordAction_le_wordSeminorm`: `‖dπ(X_w) v‖ ≤ P_k(v)` for `|w| ≤ k`.
 * `ContRepresentation.wordSeminorm_succ`: `P_{k+1}(v) = ‖v‖ + ∑ i, P_k(dπ(X_i) v)`.
 * `ContRepresentation.sobolevSeminorm_le_wordSeminorm`: `Q_k ≤ P_k`.
 * `ContRepresentation.wordSeminorm_mono`: `P_k ≤ P_l` for `k ≤ l`.
@@ -59,6 +60,8 @@ seminorms `LinearMap.endSobolevSeminorm` along the operators `dπ(X_i)` (in
   `P_k(dπ(Y) v) ≤ (∑ i, |b.repr Y i|) P_{k+1}(v)`.
 * `ContRepresentation.wordSeminorm_trivial`, `ContRepresentation.sobolevSeminorm_trivial`: for
   the trivial representation, every nonempty word acts by zero, so `P_k = Q_k = ‖·‖`.
+* `ContIntertwiningMap.mapLieSmoothVectors_wordAction`: a continuous intertwiner commutes with
+  the operator of every word.
 
 ## References
 
@@ -133,6 +136,19 @@ theorem wordAction_trivial_of_ne_nil (X : ι → LeftInvariantDerivation I G) {w
   obtain ⟨i, w, rfl⟩ := List.exists_cons_of_ne_nil hw
   simp
 
+/-- A continuous intertwiner commutes with the operator of every word on smooth vectors. -/
+theorem _root_.ContIntertwiningMap.mapLieSmoothVectors_wordAction {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [Module R W] [SMulCommClass ℝ R W]
+    [ContinuousConstSMul R W] {ρ : ContRepresentation R G W} (f : ContIntertwiningMap π ρ)
+    (X : ι → LeftInvariantDerivation I G) (w : List ι) (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (wordAction I π X w v) =
+      wordAction I ρ X w (f.mapLieSmoothVectors v) := by
+  induction w with
+  | nil => simp only [wordAction_nil, one_apply_eq_self]
+  | cons j w ih =>
+    rw [wordAction_cons, wordAction_cons, mul_apply_eq_comp, mul_apply_eq_comp, ← ih,
+      ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsDerivative]
+
 end WordAction
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
@@ -168,6 +184,17 @@ theorem wordSeminorm_apply (X : ι → LeftInvariantDerivation I G) (k : ℕ)
     wordSeminorm I π X k v =
       ∑ w : BoundedWord ι k, ‖(wordAction I π X (List.ofFn w.2) v : V)‖ := by
   simp [wordSeminorm_eq_endWordSeminorm, Seminorm.endWordSeminorm_apply, wordAction]
+
+/-- A word of length at most `k` is bounded by the word seminorm `P_k`:
+`‖dπ(X_w) v‖ ≤ P_k(v)` for `|w| ≤ k`. -/
+theorem norm_wordAction_le_wordSeminorm (X : ι → LeftInvariantDerivation I G) {k : ℕ}
+    {w : List ι} (hw : w.length ≤ k) (v : lieSmoothVectors I π) :
+    ‖(wordAction I π X w v : V)‖ ≤ wordSeminorm I π X k v := by
+  rw [wordSeminorm_apply]
+  have h := Finset.single_le_sum (f := fun bw : BoundedWord ι k ↦
+      ‖(wordAction I π X (List.ofFn bw.2) v : V)‖) (fun _ _ ↦ norm_nonneg _)
+    (Finset.mem_univ ⟨⟨w.length, Nat.lt_succ_of_le hw⟩, w.get⟩)
+  simpa only [List.ofFn_get] using h
 
 /-- The word seminorm of order zero is the norm of `V`. -/
 @[simp]

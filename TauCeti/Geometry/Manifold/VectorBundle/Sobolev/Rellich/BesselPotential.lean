@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
 
@@ -85,21 +84,15 @@ theorem smulLeftCLM_apply_of_eqOn_one {s : ℝ} {φ : 𝓢(E, ℂ)} {i : ι}
     (hφ : EqOn φ 1 (A.chartSupport i)) (u : A.sobolevSpace s) (j : Fin (Module.finrank ℝ F)) :
     BesselPotentialSpace.smulLeftCLM s φ (u.val (i, j)) = u.val (i, j) :=
   BesselPotentialSpace.ext <| by
-    rw [BesselPotentialSpace.toDistr_smulLeftCLM, ← A.localization_toDistribution s u (i, j),
-      localization_apply]
-    exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ φ.hasTemperateGrowth
-      (hφ.mono (A.tsupport_chartCutoff_subset i))
+    rw [BesselPotentialSpace.toDistr_smulLeftCLM, ← A.localization_toDistribution s u (i, j)]
+    exact A.smulLeftCLM_localization_of_eqOn_one φ.hasTemperateGrowth hφ j _
 
 /-- **The Rellich theorem.** For real orders `r < s`, the inclusion `H^s ⊆ H^r` of the Sobolev
 spaces of a square chart partition is a compact operator. -/
 theorem isCompactOperator_inclusion {r s : ℝ} (h : r < s) :
     IsCompactOperator (A.inclusion h.le) := by
   -- A Schwartz function `φ` equal to `1` on the finitely many compact chart supports.
-  obtain ⟨φ, -, -, hφ1⟩ :=
-    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
-      (subset_univ _)
-  have hφ (i : ι) : EqOn φ 1 (A.chartSupport i) := fun y hy ↦
-    hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)
+  obtain ⟨φ, hφ⟩ := A.exists_schwartzMap_eqOn_one_chartSupport
   exact BesselPotentialSpace.isCompactOperator_piLp_of_smulLeftCLM_eq φ h
     (i := Subtype.val) continuous_subtypeVal rfl
     (A.isClosed_sobolevSpace r).isClosedEmbedding_subtypeVal

@@ -36,6 +36,8 @@ For the cyclotomic fields `ℚ(ζ_m) = TauCeti.Cyclotomic.complexField m` of `�
   of order `mn`.
 * `IsCyclotomicExtension.restrictNormalHomSupProd_bijective_of_coprime`: automorphisms of the two
   factors extend uniquely to the compositum.
+* `IntermediateField.finrank_sup_sup_of_le_cyclotomic_of_coprime`: the degree formula for
+  composita of three subfields of cyclotomic fields of pairwise coprime levels.
 * `TauCeti.Cyclotomic.complexField_inf_eq_bot`, `TauCeti.Cyclotomic.complexField_sup_eq`: the
   statements for `ℚ(ζ_m) ⊆ ℂ`.
 
@@ -92,6 +94,24 @@ theorem restrictNormalHomSupProd_bijective_of_coprime (h : m.Coprime n) :
   exact restrictNormalHomSupProd_bijective_of_inf_eq_bot F₁ F₂ (inf_eq_bot_of_coprime h)
 
 end IsCyclotomicExtension
+
+namespace IntermediateField
+
+/-- Three subfields of cyclotomic fields of pairwise coprime levels have compositum degree
+ equal to the product of their degrees, whether or not the subfields are cyclotomic. -/
+theorem finrank_sup_sup_of_le_cyclotomic_of_coprime {K : Type*} [Field K] [CharZero K]
+    {A B C F G H : IntermediateField ℚ K} {m n l : ℕ}
+    [IsCyclotomicExtension {m} ℚ F] [IsCyclotomicExtension {n} ℚ G]
+    [IsCyclotomicExtension {l} ℚ H]
+    (hA : A ≤ F) (hB : B ≤ G) (hC : C ≤ H) (hmn : m.Coprime n)
+    (hl : (m * n).Coprime l) :
+    finrank ℚ ↥(A ⊔ B ⊔ C) = finrank ℚ A * finrank ℚ B * finrank ℚ C := by
+  have hFG : F.LinearDisjoint G := IsCyclotomicExtension.linearDisjoint_of_coprime hmn
+  have := isCyclotomicExtension_sup_of_coprime (F₁ := F) (F₂ := G) hmn
+  have hFGH : (F ⊔ G).LinearDisjoint H := IsCyclotomicExtension.linearDisjoint_of_coprime hl
+  rw [(hFGH.of_le (sup_le_sup hA hB) hC).finrank_sup, (hFG.of_le hA hB).finrank_sup]
+
+end IntermediateField
 
 namespace TauCeti.Cyclotomic
 

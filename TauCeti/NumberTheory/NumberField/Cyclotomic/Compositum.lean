@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -43,7 +44,9 @@ The two general prerequisites this rests on are stated where they belong rather 
 the degree identity `[M : K] = φ m` is `IsCyclotomicExtension.finrank_eq_totient` in
 `TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank`, and the compositum step
 `K(ζ) ⊔ L = ⊤` is `TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top` in
-`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`.
+`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`, with its form `K(μ_S) ⊔ L = ⊤` for
+`M = L(μ_S)` being `IsCyclotomicExtension.adjoin_sup_fieldRange_eq_top` in
+`TauCeti.NumberTheory.Cyclotomic.Basic`.
 
 ## Implementation notes
 
@@ -200,10 +203,7 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
   have : Algebra.IsIntegral K M := Algebra.IsIntegral.trans L
   -- The roots of unity of the orders in `S` generate an `S`-cyclotomic, hence Galois,
   -- extension of `K` inside `M`.
-  have : IsCyclotomicExtension S K
-      (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
-    IntermediateField.isCyclotomicExtension_adjoin_of_exists_isPrimitiveRoot S K M
-      fun _ hn hn0 ↦ IsCyclotomicExtension.exists_isPrimitiveRoot L M hn hn0
+  have := isCyclotomicExtension_adjoin S K L (F := M)
   have : IsGalois K (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
     IsCyclotomicExtension.isGalois S K _
   have : Normal K ((IsScalarTower.toAlgHom K L M).fieldRange) :=
@@ -212,9 +212,7 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
       (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1} ⊔
         (IsScalarTower.toAlgHom K L M).fieldRange : IntermediateField K M) :=
     IntermediateField.normal_sup K M _ _
-  rw [TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top K L M
-    (IntermediateField.adjoin_eq_top_of_algebra _ _
-      ((IsCyclotomicExtension.iff_adjoin_eq_top S L M).1 ‹_›).2)] at hsup
+  rw [adjoin_sup_fieldRange_eq_top S K L M] at hsup
   have : Normal K M := Normal.of_algEquiv (h := hsup) IntermediateField.topEquiv
   have : Algebra.IsSeparable L M := IsCyclotomicExtension.isSeparable S L M
   have : Algebra.IsSeparable K M := Algebra.IsSeparable.trans K L M
