@@ -78,6 +78,12 @@ theorem naturalExtensionOfEquiv_symm_apply (x : NaturalExtensionSpace e) :
     (naturalExtensionOfEquiv e).symm x = naturalExtensionProjection x :=
   (rfl)
 
+/-- The inverse of the history map is the present projection, as functions. -/
+@[simp]
+theorem coe_naturalExtensionOfEquiv_symm :
+    ⇑(naturalExtensionOfEquiv e).symm = naturalExtensionProjection :=
+  funext (naturalExtensionOfEquiv_symm_apply e)
+
 /-- The history map conjugates `e` to the forward shift of histories. -/
 @[simp]
 theorem naturalExtensionForward_naturalExtensionOfEquiv (x : X) :
@@ -100,8 +106,7 @@ theorem measurePreserving_naturalExtensionOfEquiv [StandardBorelSpace X] {μ : M
     MeasurePreserving (naturalExtensionOfEquiv e) μ (naturalExtensionHistoryLaw hT) := by
   have h :
       MeasurePreserving (naturalExtensionOfEquiv e).symm (naturalExtensionHistoryLaw hT) μ := by
-    rw [show ⇑(naturalExtensionOfEquiv e).symm = naturalExtensionProjection from
-      funext (naturalExtensionOfEquiv_symm_apply e)]
+    rw [coe_naturalExtensionOfEquiv_symm]
     exact measurePreserving_naturalExtensionProjection hT
   simpa only [MeasurableEquiv.symm_symm] using MeasurePreserving.symm _ h
 
