@@ -246,6 +246,25 @@ private theorem brownModel_exists_of_mem_rowFiniteIndexFiltration (n : ℕ)
     abel
 
 variable (p) in
+/-- **Brown's theorem on the stages of the skeletal filtrations, below the stage `0`.** At and
+below the stage `-1` both stages vanish, so every relative cycle of them is a relative boundary. -/
+private theorem brownModel_exists_of_le_neg_one {k : ℤ} (hk : k ≤ -1)
+    {u : (Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
+    (hu : u ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) k)
+    {w : cubicalChainModule (MooreReplacement p) H R}
+    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) k)) :
+    ∃ u' ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) k,
+      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) k),
+        (brownModel H R τ hC).cocycle.coefficientDifferential
+            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
+          (brownModel H R τ hC).fibrationComparison p u' +
+            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w := by
+  rw [rowFiniteIndexFiltration_eq_bot _ fun x ↦ by omega, Submodule.mem_bot] at hu
+  rw [preimageSkeleton_eq_empty _ (by omega), cubicalChainModuleSupportedIn_empty,
+    Submodule.mem_bot] at hw
+  exact ⟨0, zero_mem _, 0, zero_mem _, by simp [hu], by simp [hw]⟩
+
+variable (p) in
 /-- **Brown's theorem on the stages of the skeletal filtrations.** For Brown's model of a CW
 complex `C`, a map `p : E → B` and every `q`, the fibration comparison is a quasi-isomorphism from
 the coefficients carried by the cells of dimension at most `q` to the chains over the preimage of
@@ -267,34 +286,15 @@ theorem exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_a
             (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
           (brownModel H R τ hC).fibrationComparison p u' +
             cubicalChainModuleDifferential (MooreReplacement p) H R w' = w := by
-  -- At and below the stage `-1` both stages vanish.
-  have hbase (k : ℤ) (hk : k ≤ -1) :
-      ∀ u ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) k,
-      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) k),
-      (brownModel H R τ hC).cocycle.coefficientDifferential
-          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
-      (brownModel H R τ hC).fibrationComparison p u =
-          cubicalChainModuleDifferential (MooreReplacement p) H R w →
-      ∃ u' ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) k,
-        ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) k),
-          (brownModel H R τ hC).cocycle.coefficientDifferential
-              (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
-            (brownModel H R τ hC).fibrationComparison p u' +
-              cubicalChainModuleDifferential (MooreReplacement p) H R w' = w := by
-    rw [rowFiniteIndexFiltration_eq_bot _ fun x ↦ by omega,
-      preimageSkeleton_eq_empty _ (by omega), cubicalChainModuleSupportedIn_empty]
-    rintro u hu w hw - -
-    rw [Submodule.mem_bot] at hu hw
-    exact ⟨0, zero_mem _, 0, zero_mem _, by simp [hu], by simp [hw]⟩
   rcases lt_or_ge q (-1) with hq | hq
-  · exact hbase q hq.le u hu w hw hdu huw
+  · exact brownModel_exists_of_le_neg_one τ hC p hq.le hu hw
   · exact exists_differential_eq_and_add_eq_of_monotone
       (fun f ↦ (brownModel H R τ hC).fibrationComparison_coefficientDifferential p f)
       ((brownModel H R τ hC).cocycle.coefficientDifferential_sq_zero _)
       cubicalChainModuleDifferential_cubicalChainModuleDifferential
       (rowFiniteIndexFiltration_mono _)
       (fun _ _ h ↦ cubicalChainModuleSupportedIn_mono (monotone_preimageSkeleton _ h))
-      (hbase (-1) le_rfl)
+      (fun _ hu _ hw _ _ ↦ brownModel_exists_of_le_neg_one τ hC p le_rfl hu hw)
       (fun k hk u hu w hw hDu huw ↦ by
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = (n : ℤ) - 1 := ⟨(k + 1).toNat, by omega⟩
         rw [sub_add_cancel] at hu hw ⊢

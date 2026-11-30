@@ -69,6 +69,12 @@ variable {R : Type uR} {A : Type uA} {P : Type uP}
 def rowFiniteIndexFiltration (p : ℤ) : Submodule R (P →₀ A) :=
   Finsupp.supported A R {x | ind x ≤ p}
 
+/-- The stage `p` of the index filtration is the submodule of vectors supported on the generators
+of index at most `p`. -/
+theorem rowFiniteIndexFiltration_eq_supported (p : ℤ) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = Finsupp.supported A R {x | ind x ≤ p} :=
+  (rfl)
+
 @[simp]
 theorem mem_rowFiniteIndexFiltration_iff {p : ℤ} {f : P →₀ A} :
     f ∈ rowFiniteIndexFiltration (R := R) ind p ↔ ∀ x, p < ind x → f x = 0 := by
@@ -234,6 +240,7 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
       split_ifs
       · exact (mem_rowFiniteTotalGrading_iff ℳ ind).1 hg x
       · exact zero_mem _
+  rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
   have hrf : r f = f := congrArg Subtype.val
     (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M) (R := R) _) ⟨f, hf⟩)
   have key := hr.map_decompose n f

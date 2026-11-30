@@ -135,6 +135,19 @@ def fibrationComparisonCochainMap (M : BrownModel B b H R P ind) (p : C(E, B)) :
       (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p f).symm) ≫
     (cubicalChainModuleCochainComplexIso (MooreReplacement p) H R).hom
 
+/-- The cochain map `TauCeti.BrownModel.fibrationComparisonCochainMap` sends a coefficient vector
+of total degree `-n` to its image under the fibration comparison, a chain of dimension `n`. -/
+theorem fibrationComparisonCochainMap_f_apply (M : BrownModel B b H R P ind) (p : C(E, B))
+    {n : ℕ} {i : ℤ} (h : ComplexShape.embeddingDownNat.f n = i)
+    (x : (M.cocycle.coefficientCochainComplex
+      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)).X i) :
+    cubicalChainModuleLof (MooreReplacement p) H R n
+      ((((normalizedCubicalChainComplex R).obj (TopCat.of (MooreReplacement p))).extendXIso
+        ComplexShape.embeddingDownNat h).hom (((M.fibrationComparisonCochainMap p).f i).hom x)) =
+      M.fibrationComparison p (M.cocycle.coefficientCochainComplexXEquiv _ i x) :=
+  (cubicalChainModuleCochainComplexIso_hom_f_apply h _).trans
+    (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ i x)
+
 /-! ### The skeletal filtrations -/
 
 section Filtration
@@ -156,10 +169,9 @@ private def stageComparison (q : ℤ) :
     (M.fibrationComparison p ∘ₗ (Finsupp.supported _ R {x | ind x ≤ q}).subtype ∘ₗ
       Finsupp.restrictDom _ R {x | ind x ≤ q}).codRestrict _ fun f ↦
       LinearMap.mem_range.2 (mem_cubicalChainModuleSupportedIn_iff.1
-        -- The stage `q` of the index filtration is the vectors supported on the generators of
-        -- index at most `q`.
-        (M.fibrationComparison_mem_cubicalChainModuleSupportedIn p hM
-          (Finsupp.restrictDom _ R {x | ind x ≤ q} f).property))
+        (M.fibrationComparison_mem_cubicalChainModuleSupportedIn p hM (by
+          rw [rowFiniteIndexFiltration_eq_supported]
+          exact (Finsupp.restrictDom _ R {x | ind x ≤ q} f).property)))
 
 private theorem cubicalChainModuleLinearMap_stageComparison (q : ℤ) {f}
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind q) :
@@ -167,6 +179,7 @@ private theorem cubicalChainModuleLinearMap_stageComparison (q : ℤ) {f}
         (ContinuousMap.subtypeVal (preimageSkeleton C (endpoint p) q))
         (stageComparison M p hM q f) =
       M.fibrationComparison p f := by
+  rw [rowFiniteIndexFiltration_eq_supported] at hf
   rw [stageComparison, LinearMap.comp_apply, LinearEquiv.coe_coe,
     LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply, LinearMap.comp_apply,
     LinearMap.comp_apply]
@@ -243,10 +256,11 @@ private theorem stageCochainMap_comp_chainFiltrationι (q : ℤ) :
       (M.fibrationComparison p) _ _ n ((M.cocycle.indexCochainComplexι _ hm q).f n x)).symm
     exact congrArg _ (gradedCochainComplexInclusion_apply _ n x).symm
   rw [chainFiltrationι_def, TopPair.ofSubset_map]
-  exact ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+  -- The two sides agree only after unfolding the graded cochain complexes, which `rw` does not
+  -- see through; chain naturality of the cubical isomorphism with `key` instead.
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
     (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom
-      _).symm)).trans
-      (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) key)).trans (Category.assoc _ _ _))
+      _).symm).trans (((reassoc_of% key) _).trans (Category.assoc _ _ _)))
 
 include hM in
 /-- **The fibration comparison preserves the skeletal filtrations**: it carries the stage `q` of
@@ -261,9 +275,8 @@ theorem factors_chainFiltration_fibrationComparisonCochainMap (q : ℤ) :
   rw [RowFiniteTwistingCocycle.indexSubobject_eq_mk, chainFiltration_def]
   exact (Subobject.mk_factors_iff _ _).2 ⟨(Subobject.underlyingIso _).hom ≫
     stageCochainMap M p hM hm q, (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q)).trans <|
-        (Category.assoc _ _ _).symm.trans
-          (congrArg (· ≫ _) (Subobject.underlyingIso_hom_comp_eq_mk _))⟩
+      (congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q)).trans
+        (Subobject.underlyingIso_hom_comp_eq_mk_assoc _ _)⟩
 
 end Filtration
 
@@ -310,13 +323,11 @@ private theorem fibrationComparisonFiltrationMap_app_comp (q : ℤ) :
       (M.cocycle.indexFiltrationFunctorObjIso _ hm q).hom ≫ stageCochainMap M p hM hm q := by
   refine (cancel_mono (chainFiltrationι (normalizedCubicalChainComplex R)
     (Y := TopCat.of (MooreReplacement p)) (preimageSkeleton C (endpoint p)) q)).1 ?_
-  refine ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp _ _ _ _)).trans
-      ((CochainComplex.filtrationFunctorMap_app_comp _ _ q).trans ?_))).trans
-        (Category.assoc _ _ _).symm
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q).symm)
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-    (M.cocycle.indexFiltrationFunctorObjIso_hom_comp_ι _ hm q).symm).trans (Category.assoc _ _ _))
+  rw [Category.assoc, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp,
+    CochainComplex.filtrationFunctorMap_app_comp]
+  exact (M.cocycle.indexFiltrationFunctorObjIso_hom_comp_ι_assoc _ hm q _).symm.trans
+    ((congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q).symm).trans
+      (Category.assoc _ _ _).symm)
 
 end SpectralSequence
 
