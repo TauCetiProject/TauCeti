@@ -41,7 +41,7 @@ namespace TauCeti.SuperadditiveErrorExamples
 def floorThird (n : ℕ) : ℝ := if n = 4 then 0 else ((n / 3 : ℕ) : ℝ)
 
 /-- `floorThird` is superadditive on the pairs with `n ≤ 2 m` and `m ≤ 2 n`. -/
-theorem floorThird_add_le {n m : ℕ} (hnm : n ≤ 2 * m) (hmn : m ≤ 2 * n) :
+theorem le_floorThird_add {n m : ℕ} (hnm : n ≤ 2 * m) (hmn : m ≤ 2 * n) :
     floorThird n + floorThird m ≤ floorThird (n + m) := by
   simp only [floorThird]
   split_ifs <;> norm_cast <;> omega
@@ -64,7 +64,7 @@ example : ¬Subadditive fun n ↦ -floorThird n := fun h ↦ by
 /-- The theorem applies with the error `0`. -/
 example : ∃ L, Tendsto (fun n : ℕ ↦ floorThird n / n) atTop (𝓝 L) :=
   tendsto_div_of_superadditive_error (f := 0) (n₀ := 0) monotone_const (by simp)
-    (fun n m _ _ hnm hmn ↦ by simpa using floorThird_add_le hnm hmn)
+    (fun n m _ _ hnm hmn ↦ by simpa using le_floorThird_add hnm hmn)
     ⟨1 / 3, by rintro _ ⟨n, rfl⟩; exact floorThird_div_le n⟩
 
 /-- The limit is `1 / 3`. -/
@@ -94,7 +94,7 @@ noncomputable def linearAddLog (μ C : ℝ) (n : ℕ) : ℝ := n * μ + C * log 
 
 /-- For `C ≥ 0`, the sequence `linearAddLog μ C` satisfies the inequality of the theorem for all
 pairs, with the error `C log (k + 1)`. -/
-theorem linearAddLog_add_sub_le (μ : ℝ) {C : ℝ} (hC : 0 ≤ C) (n m : ℕ) :
+theorem le_linearAddLog_add (μ : ℝ) {C : ℝ} (hC : 0 ≤ C) (n m : ℕ) :
     linearAddLog μ C n + linearAddLog μ C m - C * log ((n + m : ℕ) + 1) ≤
       linearAddLog μ C (n + m) := by
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -127,7 +127,7 @@ example (μ : ℝ) {C : ℝ} (hC : 0 ≤ C) :
   tendsto_div_of_superadditive_error (f := fun k ↦ C * log (k + 1)) (n₀ := 0)
     (fun j k hjk ↦ mul_le_mul_of_nonneg_left (log_le_log (by positivity) (by gcongr)) hC)
     (by simpa [mul_div_assoc] using summable_log_add_one_div_sq.mul_left C)
-    (fun n m _ _ _ _ ↦ linearAddLog_add_sub_le μ hC n m)
+    (fun n m _ _ _ _ ↦ le_linearAddLog_add μ hC n m)
     (tendsto_linearAddLog_div μ C).bddAbove_range
 
 /-- For `C > 0` the sequence is not superadditive: `a 2 < a 1 + a 1`, as `log 3 < 2 log 2`. -/
