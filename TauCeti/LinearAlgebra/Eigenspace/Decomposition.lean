@@ -32,7 +32,7 @@ endomorphism may be defined by prescribing a scalar on each of them.
   scalar `s μ`, with `Module.End.scalarOn_apply`, `Module.End.scalarOn_mul` and
   `Module.End.commute_scalarOn`.
 * `Module.End.IsSemisimple.scalarOn_mem_adjoin_singleton`: for a semisimple `F`, `scalarOn F s` is
-  a polynomial in `F`, namely the Lagrange interpolation of `s` on the eigenvalues of `F`.
+  a polynomial in `F`.
 -/
 
 public section
@@ -117,13 +117,13 @@ private theorem IsSemisimple.hasEigenvector_and_mem_roots [DecidableEq K] {F : E
   exact hasEigenvalue_iff_isRoot.mp (hasEigenvalue_of_hasEigenvector hev)
 
 /-- For a semisimple endomorphism `F`, the endomorphism `scalarOn F s` acting by the scalar `s μ` on
-each eigenspace of `F` is a polynomial in `F`: the Lagrange interpolation of `s` on the eigenvalues
-of `F`. In particular each projection onto an eigenspace of `F` along the others is a polynomial in
-`F`. -/
+each eigenspace of `F` is a polynomial in `F`. In particular each projection onto an eigenspace of
+`F` along the others is a polynomial in `F`. -/
 theorem IsSemisimple.scalarOn_mem_adjoin_singleton {F : End K V} (hF : F.IsSemisimple)
     (s : K → K) : scalarOn F s ∈ Algebra.adjoin K {F} := by
   classical
   rw [Algebra.adjoin_singleton_eq_range_aeval]
+  -- the witness is the Lagrange interpolation of `s` on the eigenvalues of `F`
   refine ⟨Lagrange.interpolate (minpoly K F).roots.toFinset id s, ?_⟩
   refine LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ ?_
   rcases eq_or_ne v 0 with rfl | hv₀
