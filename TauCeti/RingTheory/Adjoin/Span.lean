@@ -11,10 +11,8 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 
 import Mathlib.Algebra.Algebra.Operations
-import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.Order.Filter.AtTopBot.Finset
-import Mathlib.Tactic.Ring
 
 /-!
 # Submodule spans and powers of adjoined subalgebras
@@ -28,12 +26,10 @@ General commutative-algebra facts relating `Algebra.adjoin` and `Submodule.span`
   finite family indexed by `ℤ`, on a symmetric interval `[-k, k]`.
 * `Submodule.mem_span_range_zpowers_of_mem_adjoin`: every element of `Algebra.adjoin A {τ, τ⁻¹}`
   lies in the `A`-span of the integer powers of `τ : Dˣ`.
-* `Submodule.exists_binom_remainder`: binomial expansion
-  `(1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ)` with remainder `Φ ∈ T ^ (m + 1)`.
 
 ## Provenance
 
-`Submodule.eventually_mem_span_Icc` and `Submodule.exists_binom_remainder` are adapted from
+`Submodule.eventually_mem_span_Icc` is adapted from
 `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -73,8 +69,7 @@ theorem eventually_mem_span_Icc {A D ι : Type*} [CommRing A] [CommRing D] [Alge
     rw [Finset.mem_Icc]
     have habs : (z.natAbs : ℤ) ≤ k :=
       (Int.ofNat_le.mpr (Finset.le_sup (f := Int.natAbs) hz)).trans hk
-    rw [Int.natCast_natAbs] at habs
-    exact abs_le.mp habs
+    omega
   exact hE (Finset.Icc (-k) k) hEsub
 
 /-- Every element of `Algebra.adjoin A {τ, τ⁻¹}` lies in the `A`-span of the integer powers of
@@ -113,25 +108,5 @@ theorem toSubmodule_adjoin_eq_iSup_pow {R D : Type*} [CommRing R] [CommRing D] [
       rw [pow_succ, Submodule.mul_le]
       intro x hx y hy
       exact (Algebra.adjoin R (F : Set D)).mul_mem (ih hx) (Algebra.subset_adjoin hy)
-
-/-- Binomial expansion `(1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ)` with remainder
-`Φ` in `T ^ (m + 1)` whenever `1, g, c ∈ T`. -/
-theorem exists_binom_remainder {R S M : Type*} [CommRing R] [CommRing S] [CommRing M]
-    [Algebra R S] [Algebra R M] [Algebra S M] [IsScalarTower R S M]
-    (T : Submodule S M) (ϖ : R) {g c : M} (h1 : (1 : M) ∈ T) (hg : g ∈ T) (hc : c ∈ T) (m : ℕ) :
-    ∃ Φ ∈ T ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
-  induction m with
-  | zero => exact ⟨0, by simp⟩
-  | succ m ih =>
-    obtain ⟨Φ, hΦ, ih⟩ := ih
-    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
-    · exact Submodule.mul_mem_mul hΦ (add_mem h1 (smul_of_tower_mem _ ϖ hc))
-    · have h_mem : (1 : M) ^ m * c * (g + m • c) ∈ T ^ m * T * T :=
-        Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h1 m) hc)
-          (add_mem hg (nsmul_mem hc m))
-      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
-    · rw [pow_succ', mul_assoc, ih]
-      simp only [Algebra.smul_def, map_add, map_one]
-      ring
 
 end Submodule

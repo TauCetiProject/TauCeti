@@ -23,7 +23,6 @@ import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.Adjoin.Span
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.Lifting
-import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Noetherian.LinearMap
@@ -247,7 +246,7 @@ private theorem exists_common_lift_of_isIdempotentElem
       algebraMap B D x ∈ E ∧ algebraMap C D y ∈ E ∧ α ∈ E ∧ β ∈ E := by
     simpa [Set.subset_def] using hGF.trans hFE
   -- Stabilize `ϖ`-torsion on `F / N`, then lift `p = (1 - (1 - x^n)^n, 1 - (1 - y^n)^n)`.
-  obtain ⟨k, hk⟩ := Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range R F φ ϖ
+  obtain ⟨k, hk⟩ := Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem F (LinearMap.range φ) ϖ
   let n : ℕ := k + 1
   let p : B × C := (1 - (1 - x ^ n) ^ n, 1 - (1 - y ^ n) ^ n)
   have h_dvd (u v : E) : u ^ n * (1 - v) ^ n ∣ (1 - (1 - u ^ n) ^ n) * (1 - v ^ n) ^ n :=
@@ -347,6 +346,24 @@ theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
     exists_common_lift_of_isIdempotentElem I t s hts hD hA_onto he hf hϖ hα hβ
   exact ⟨k, by rw [hku], by rw [hkv]⟩
 
+private theorem exists_binom_remainder {R S M : Type*} [CommRing R] [CommRing S] [CommRing M]
+    [Algebra R S] [Algebra R M] [Algebra S M] [IsScalarTower R S M]
+    (T : Submodule S M) (ϖ : R) {g c : M} (h1 : (1 : M) ∈ T) (hg : g ∈ T) (hc : c ∈ T) (m : ℕ) :
+    ∃ Φ ∈ T ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨Φ, hΦ, ih⟩ := ih
+    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
+    · exact Submodule.mul_mem_mul hΦ (add_mem h1 (smul_of_tower_mem _ ϖ hc))
+    · have h_mem : (1 : M) ^ m * c * (g + m • c) ∈ T ^ m * T * T :=
+        Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h1 m) hc)
+          (add_mem hg (nsmul_mem hc m))
+      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
+    · rw [pow_succ', mul_assoc, ih]
+      simp only [Algebra.smul_def, map_add, map_one]
+      ring
+
 /-- Local-ring Kummer factorization: over an absolutely integrally closed local ring `A`, any
 `w ∈ D` with `w ^ ℓ = 1 + ϖ • G` (`ϖ` non-unit, `ℓ` unit) adjusts by `1 + ϖ • c` to a product of
 elements congruent to `1` mod `ϖ` from `B` and `C`, via multivariate Hensel lifting. -/
@@ -383,7 +400,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   have hc : c ∈ T N :=
     smul_of_tower_mem _ u (add_mem (subset_span ⟨G, hGN (by simp), rfl⟩) (hL hy))
   -- Phase 3: perform the binomial expansion and express the remainder `Ψ` over the generators `e`.
-  obtain ⟨Φ, hΦ, h_expand⟩ := Submodule.exists_binom_remainder (T N) ϖ
+  obtain ⟨Φ, hΦ, h_expand⟩ := exists_binom_remainder (T N) ϖ
     (subset_span ⟨1, hGN (by simp), rfl⟩) (subset_span ⟨G, hGN (by simp), rfl⟩) hc ℓ
   let Ψ : MvPolynomial e D :=
     Φ - (L fun k : e ↦ algebraMap B D (a k)) * L fun k : e ↦ algebraMap C D (b k)
@@ -533,14 +550,9 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [C
     rw [IsScalarTower.algebraMap_apply A D (D ⧸ K), ← map_pow, hζD.pow_eq_one, map_one]
   let z : D ⧸ K := ∑ c : ZMod ℓ,
     algebraMap A (D ⧸ K) ζ ^ c.val * fiberIdempotent v.isLocallyConstant c
-  have h_root : z ^ ℓ = 1 := by
-    have h_orth := completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-      (s := Finset.univ) (by simp)
-    have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
+  have h_root : z ^ ℓ = 1 :=
+    sum_mul_fiberIdempotent_pow_eq_one v.isLocallyConstant _ fun c ↦ by
       rw [← pow_mul, mul_comm c.val ℓ, pow_mul, hζ_pow, one_pow]
-    have hpow := h_orth.sum_mul_pow
-      (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
-    simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
   -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
   obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
@@ -579,8 +591,9 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [C
     have hW_eq : ρ (Ideal.Quotient.mk K
         (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
     have hρz : ρ z = η ^ (v p).val := by
-      classical
-      simp [z, ρ, η, map_sum, map_mul]
+      rw [algebraMap_residueField_sum_mul_fiberIdempotent v.isLocallyConstant
+        (fun c : ZMod ℓ ↦ algebraMap A (D ⧸ K) ζ ^ c.val) p, map_pow]
+      simp only [η, ρ, LocallyConstant.toFun_eq_coe]
     rw [hρz] at hW_eq
     simp only [map_mul, map_pow, ← Ideal.Quotient.algebraMap_eq,
       ← IsScalarTower.algebraMap_apply] at hW_eq

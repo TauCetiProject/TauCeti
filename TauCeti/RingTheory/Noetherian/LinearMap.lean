@@ -43,7 +43,7 @@ have trivial common kernel with every finite subintersection nonzero.
 
 ## Provenance
 
-`Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range` is adapted from
+`Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem` is adapted from
 `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -129,17 +129,18 @@ theorem Submodule.exists_finset_eq_zero_of_apply_eq_zero {R M ι : Type*} [CommR
     (fun p hp ↦ Subtype.ext (funext hp))
   exact ⟨S, fun f hf hfS ↦ congrArg Subtype.val (hS ⟨f, hf⟩ hfS)⟩
 
-/-- Stabilization of `ϖ`-torsion modulo the range of a linear map `φ : M →ₗ[A] D` on a Noetherian
-`R`-submodule `F ⊆ D` for a subring `R ≤ A`. -/
-theorem Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range {A M D : Type*} [CommRing A]
-    [AddCommMonoid M] [Module A M] [AddCommGroup D] [Module A D] (R : Subring A)
-    (F : Submodule R D) [IsNoetherian R F] (φ : M →ₗ[A] D) (ϖ : A) :
-    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ (LinearMap.range φ).restrictScalars R →
-      ϖ ^ k • z.val ∈ (LinearMap.range φ).restrictScalars R := by
+/-- Stabilization of `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` on a Noetherian `R`-submodule
+`F ⊆ D` for a commutative `R`-algebra `A`. -/
+theorem Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem {R A D : Type*} [CommRing R]
+    [CommRing A] [AddCommGroup D] [Algebra R A] [Module A D] [Module R D] [IsScalarTower R A D]
+    (F : Submodule R D) [IsNoetherian R F] (N : Submodule A D) (ϖ : A) :
+    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ N.restrictScalars R →
+      ϖ ^ k • z.val ∈ N.restrictScalars R := by
   let chain (m : ℕ) : Submodule R F :=
-    ((LinearMap.range φ).restrictScalars R).comap (ϖ ^ m • F.subtype)
+    (N.restrictScalars R).comap (ϖ ^ m • F.subtype)
   obtain ⟨k, h_not_lt⟩ : ∃ k : ℕ, ¬chain (k + 1) > chain k := WellFounded.not_rel_apply_succ chain
-  have h_mono : chain k ≤ chain (k + 1) := by
-    rintro z ⟨v, hv⟩
-    exact ⟨ϖ • v, by simp [hv, pow_succ', mul_smul]⟩
+  have h_mono : chain k ≤ chain (k + 1) := fun z hz ↦ by
+    have h1 : ϖ • (ϖ ^ k • z.val) ∈ N := N.smul_mem ϖ hz
+    simpa only [chain, Submodule.mem_comap, LinearMap.smul_apply, Submodule.coe_subtype,
+      Submodule.restrictScalars_mem, pow_succ', mul_smul] using h1
   exact ⟨k, not_lt_iff_le_imp_ge.mp h_not_lt h_mono⟩

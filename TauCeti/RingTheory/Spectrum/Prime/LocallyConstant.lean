@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.Topology.LocallyConstant.Fiber
+import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.Prime
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -54,6 +55,10 @@ pointwise in residue fields.
   is projective.
 * `PrimeSpectrum.algebraMap_residueField_fiberIdempotent`: evaluating a fibre idempotent in the
   residue field at `p` yields `1` on the matching fibre and `0` elsewhere.
+* `PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent`,
+  `PrimeSpectrum.sum_mul_fiberIdempotent_pow_eq_one`: evaluating a fibre-idempotent combination in
+  the residue field at `p` recovers the `f p`-th coefficient, and when every coefficient is an
+  `ℓ`-th root of unity so is the combination.
 * `PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one`: any `ℓ`-th root of unity in an
   `R`-algebra agrees locally constantly on `Spec` with powers of a cyclotomic root `ζ`.
 
@@ -208,15 +213,39 @@ theorem algebraMap_residueField_fiberIdempotent (c : α) (p : PrimeSpectrum R)
   · rw [p.asIdeal.algebraMap_residueField_eq_zero, fiberIdempotent_mem_iff]
     exact h
 
+/-- Evaluating a fibre-idempotent combination `∑ a, g a * fiberIdempotent hf a` in the residue
+field at `p` recovers `algebraMap R p.asIdeal.ResidueField (g (f p))`. -/
+theorem algebraMap_residueField_sum_mul_fiberIdempotent [Fintype α] (g : α → R)
+    (p : PrimeSpectrum R) :
+    algebraMap R p.asIdeal.ResidueField (∑ a : α, g a * fiberIdempotent hf a) =
+      algebraMap R p.asIdeal.ResidueField (g (f p)) := by
+  classical
+  simp [map_sum, map_mul]
+
+/-- If every coefficient `g a` satisfies `g a ^ ℓ = 1`, then the fibre-idempotent combination
+`∑ a, g a * fiberIdempotent hf a` also satisfies `(∑ a, g a * fiberIdempotent hf a) ^ ℓ = 1`. -/
+theorem sum_mul_fiberIdempotent_pow_eq_one [Fintype α] (g : α → R) {ℓ : ℕ}
+    (hg : ∀ a : α, g a ^ ℓ = 1) :
+    (∑ a : α, g a * fiberIdempotent hf a) ^ ℓ = 1 := by
+  classical
+  have h_orth := completeOrthogonalIdempotents_fiberIdempotent hf (s := Finset.univ) (by simp)
+  have hpow := h_orth.sum_mul_pow (fun a : (Finset.univ : Finset α) ↦ g a.val) ℓ
+  simpa [hg] using hpow.trans (by simpa [hg] using h_orth.complete)
+
 /-- For an `R`-algebra `S` where `ℓ` is a unit in `S` and `ζ : R` is a root of the `ℓ`-th
 cyclotomic polynomial, any `ℓ`-th root of unity `y : S` agrees locally constantly on `Spec S` with
 powers of `algebraMap R S ζ`, with exponents strictly less than `ℓ`. -/
 theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {S : Type*} [CommRing S] [Algebra R S]
-    {ℓ : ℕ} [NeZero ℓ] (hℓ : IsUnit (ℓ : S)) {ζ : R} (hζ : (Polynomial.cyclotomic ℓ R).IsRoot ζ)
+    {ℓ : ℕ} (hℓ : IsUnit (ℓ : S)) {ζ : R} (hζ : (Polynomial.cyclotomic ℓ R).IsRoot ζ)
     {y : S} (hy : y ^ ℓ = 1) :
     ∃ e : LocallyConstant (PrimeSpectrum S) ℕ,
       (∀ p : PrimeSpectrum S, e p < ℓ) ∧
       ∀ p : PrimeSpectrum S, y - algebraMap R S ζ ^ e p ∈ p.asIdeal := by
+  by_cases hS : Subsingleton S
+  · have hbot (p : PrimeSpectrum S) : False := p.isPrime.ne_top (Subsingleton.elim _ _)
+    exact ⟨LocallyConstant.const _ 0, fun p ↦ (hbot p).elim, fun p ↦ (hbot p).elim⟩
+  have : Nontrivial S := not_subsingleton_iff_nontrivial.mp hS
+  have : NeZero ℓ := ⟨fun h ↦ by simpa [h] using hℓ.ne_zero⟩
   have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap R (S ⧸ p.asIdeal) ζ) ℓ := by
     have : NeZero (ℓ : S ⧸ p.asIdeal) :=
       ⟨by simpa using (hℓ.map (Ideal.Quotient.mk p.asIdeal)).ne_zero⟩
