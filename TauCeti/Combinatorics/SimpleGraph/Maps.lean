@@ -145,6 +145,7 @@ theorem mapDart_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : Si
   (rfl)
 
 /-- An injective endomorphism of a graph with finitely many edges reflects adjacency. -/
+@[simp]
 theorem map_adj_iff_of_injective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
     (hf : Function.Injective f) {u v : V} : G.Adj (f u) (f v) ↔ G.Adj u v := by
   refine ⟨fun h => ?_, f.map_adj⟩
