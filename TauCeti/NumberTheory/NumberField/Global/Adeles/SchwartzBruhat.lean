@@ -87,17 +87,9 @@ local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 /-- The indicator `x ↦ 1_L (x - a)` of a coset `a + L` of an open subgroup is locally constant. -/
 theorem isLocallyConstant_indicator_sub (L : OpenAddSubgroup 𝔸f) (a : 𝔸f) :
     IsLocallyConstant fun x ↦ (L : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - a) := by
-  refine (IsLocallyConstant.iff_exists_open _).mpr fun x ↦
-    ⟨{y | y - x ∈ L}, L.isOpen.preimage (continuous_id.sub continuous_const), by simp,
-      fun y (hy : y - x ∈ L) ↦ ?_⟩
-  have h : y - a ∈ L ↔ x - a ∈ L := by
-    rw [show y - a = (y - x) + (x - a) by abel]
-    exact L.toAddSubgroup.add_mem_cancel_left hy
-  by_cases hx : x - a ∈ L
-  · simp [Set.indicator_of_mem (SetLike.mem_coe.mpr hx), Set.indicator_of_mem
-      (SetLike.mem_coe.mpr (h.mpr hx))]
-  · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.mp hx), Set.indicator_of_notMem
-      (mt SetLike.mem_coe.mp (mt h.mp hx))]
+  simpa [Function.comp_def, LocallyConstant.coe_charFn] using
+    (LocallyConstant.charFn ℂ L.isClopen).isLocallyConstant.comp_continuous
+      (continuous_sub_right a)
 
 /-- The indicator of a coset `a + L` of a compact subgroup has compact support. -/
 theorem hasCompactSupport_indicator_sub {L : OpenAddSubgroup 𝔸f} (hL : IsCompact (L : Set 𝔸f))

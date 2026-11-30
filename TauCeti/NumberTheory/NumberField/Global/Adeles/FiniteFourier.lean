@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.CharacterAnnihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -129,45 +130,14 @@ theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]}
     rw [Subalgebra.coe_mul, ← ht, Subtype.coe_mk, Units.mul_inv_cancel_left]
   simpa [hx'] using hNU hmem
 
-/-- Every finite adele becomes integral after multiplication by a nonzero element of `R`. -/
-theorem exists_algebraMap_mul_mem_integralAdeles (x : 𝔸ᶠ[R, K]) :
-    ∃ r ∈ R⁰, algebraMap R 𝔸ᶠ[R, K] r * x ∈ integralAdeles R K := by
-  obtain ⟨k, hk⟩ := exists_sub_algebraMap_mem_integralAdeles x
-  obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj R⁰ k
-  refine ⟨b, b.property, ?_⟩
-  have hb : algebraMap R 𝔸ᶠ[R, K] b * algebraMap K 𝔸ᶠ[R, K] k = algebraMap R 𝔸ᶠ[R, K] a := by
-    simp only at hab
-    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K] a,
-      ← map_mul, mul_comm, hab]
-  have h := add_mem (mul_mem ((integralAdeles R K).algebraMap_mem (b : R)) hk)
-    ((integralAdeles R K).algebraMap_mem a)
-  rwa [mul_sub, ← hb, sub_add_cancel] at h
-
 /-- **Compact sets of finite adeles lie in an adelic ideal.** Every compact set of finite adeles
 is contained in `t Ô` for some finite idele `t`. -/
 theorem exists_subset_finiteAdelicIdeal_of_isCompact {C : Set 𝔸ᶠ[R, K]} (hC : IsCompact C) :
     ∃ t : 𝔸ᶠ[R, K]ˣ, C ⊆ finiteAdelicIdeal (toFractionalIdeal t) := by
-  -- The sets `r⁻¹ Ô` for `r ∈ R⁰` form a directed open cover of the finite adeles.
-  let V : R⁰ → Set 𝔸ᶠ[R, K] := fun r ↦
-    (fun x ↦ algebraMap R 𝔸ᶠ[R, K] r * x) ⁻¹' (integralAdeles R K : Set 𝔸ᶠ[R, K])
-  have hVo (r : R⁰) : IsOpen (V r) :=
-    (isOpen_integralAdeles R K).preimage (continuous_const.mul continuous_id)
-  have hcover : C ⊆ ⋃ r, V r := fun x _ ↦ by
-    obtain ⟨r, hr, hx⟩ := exists_algebraMap_mul_mem_integralAdeles x
-    exact Set.mem_iUnion.mpr ⟨⟨r, hr⟩, hx⟩
-  have hdir : Directed (· ⊆ ·) V := fun r s ↦ ⟨r * s,
-    fun x (hx : algebraMap R 𝔸ᶠ[R, K] r * x ∈ integralAdeles R K) ↦ by
-      change algebraMap R 𝔸ᶠ[R, K] ((r * s : R⁰) : R) * x ∈ integralAdeles R K
-      rw [Submonoid.coe_mul, map_mul, mul_right_comm]
-      exact mul_mem hx ((integralAdeles R K).algebraMap_mem (s : R)),
-    fun x (hx : algebraMap R 𝔸ᶠ[R, K] s * x ∈ integralAdeles R K) ↦ by
-      change algebraMap R 𝔸ᶠ[R, K] ((r * s : R⁰) : R) * x ∈ integralAdeles R K
-      rw [Submonoid.coe_mul, map_mul, mul_assoc]
-      exact mul_mem ((integralAdeles R K).algebraMap_mem (r : R)) hx⟩
-  obtain ⟨r, hr⟩ := hC.elim_directed_cover V hVo hcover hdir
-  refine ⟨(unitOfNeZero (K := K) r (nonZeroDivisors.coe_ne_zero r))⁻¹, fun x hx ↦ ?_⟩
-  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl, inv_inv, coe_unitOfNeZero]
-  exact hr hx
+  obtain ⟨b, hb, hC'⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hC
+  refine ⟨(unitOfNeZero (K := K) b (nonZeroDivisors.ne_zero hb))⁻¹, fun x hx ↦ ?_⟩
+  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl, inv_inv, coe_unitOfNeZero, mul_comm]
+  exact hC' x hx
 
 /-- **A test function on the finite adeles has an adelic ideal of periods.** A locally constant
 compactly supported function on the finite adeles is invariant under translation by `t Ô` for some
@@ -273,8 +243,7 @@ theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ �
       exact coe_mem_finiteAdelicIdeal_of_mem_completedIdeal hN hy
     · obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
       have hxt := (mem_finiteAdelicIdeal_iff t ht).mp hx
-      have htO : (t : 𝔸f) ∈ integralAdeles (𝓞 K) K := (toFractionalIdeal_le_one_iff t).mp
-        (by rw [ht, FractionalIdeal.coe_mk0]; exact FractionalIdeal.coeIdeal_le_one)
+      have htO := coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht
       have hxO : x ∈ integralAdeles (𝓞 K) K := by
         simpa [← mul_assoc] using mul_mem htO hxt
       exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
