@@ -14,7 +14,9 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Abel
@@ -187,6 +189,44 @@ theorem LinearSystem.apply_smul (S : LinearSystem n N)
     congrFun (fderiv_const_smul_field (f := u t) c) x
   simp only [LinearSystem.apply, deriv_fun_const_smul_field, hx,
     smul_apply, Matrix.mulVec_smul, Finset.smul_sum, smul_add]
+
+/-- Applying the differential expression after the change of unknown `u = P v`
+differentiates the matrix field and the vector field separately. -/
+theorem LinearSystem.apply_mulVec (S : LinearSystem n N)
+    (P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
+    (v : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ)
+    (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (hPt : ∀ a b, DifferentiableAt ℝ (fun s ↦ P s x a b) t)
+    (hPx : ∀ a b, DifferentiableAt ℝ (fun y ↦ P t y a b) x)
+    (hvt : DifferentiableAt ℝ (fun s ↦ v s x) t)
+    (hvx : DifferentiableAt ℝ (v t) x) :
+    S.apply (fun s y ↦ P s y *ᵥ v s y) t x =
+      S.A0 t x *ᵥ (matDt P t x *ᵥ v t x + P t x *ᵥ deriv (fun s ↦ v s x) t) +
+        (∑ j, S.A j t x *ᵥ (matDx P j t x *ᵥ v t x +
+          P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1))) +
+        S.B t x *ᵥ (P t x *ᵥ v t x) := by
+  have htime : deriv (fun s ↦ P s x *ᵥ v s x) t =
+      matDt P t x *ᵥ v t x + P t x *ᵥ deriv (fun s ↦ v s x) t := by
+    apply (Matrix.hasDerivAt_mulVec_of_entries (A := fun s ↦ P s x) ?_ hvt.hasDerivAt).deriv
+    intro a b
+    rw [matDt_apply]
+    exact (hPt a b).hasDerivAt
+  have hu : DifferentiableAt ℝ (fun y ↦ P t y *ᵥ v t y) x := by
+    rw [differentiableAt_pi]
+    intro a
+    change DifferentiableAt ℝ (fun y ↦ ∑ b, P t y a b * v t y b) x
+    exact DifferentiableAt.fun_sum fun b _ ↦ (hPx a b).mul (differentiableAt_pi.mp hvx b)
+  have hspace (j : Fin n) : fderiv ℝ (fun y ↦ P t y *ᵥ v t y) x (EuclideanSpace.single j 1) =
+      matDx P j t x *ᵥ v t x + P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1) := by
+    let d : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single j 1
+    have h := Matrix.hasDerivAt_mulVec_of_entries (A := fun s : ℝ ↦ P t (x + s • d))
+      (A' := matDx P j t x) (t := 0) (by
+        intro a b
+        rw [matDx_apply]
+        exact (hPx a b).hasFDerivAt.hasLineDerivAt d) (hvx.hasFDerivAt.hasLineDerivAt d)
+    simpa only [zero_smul, add_zero] using
+      (hu.hasFDerivAt.hasLineDerivAt d).deriv.symm.trans h.deriv
+  simp only [LinearSystem.apply_def, htime, hspace]
 
 /-- For a jointly differentiable function, the differential expression uses the joint
 derivative in the time and spatial coordinate directions. -/
