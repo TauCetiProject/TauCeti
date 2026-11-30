@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordC
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 
 /-!
-# The manifold Cauchy–Riemann linearization
+# The normalized manifold Cauchy–Riemann linearization
 
 The linearization of the Cauchy–Riemann operator at a curve `f` takes an ambient section `ξ` along
 `f` to a one-form with values in the pullback tangent bundle. At each point `x` it is given by a
@@ -34,14 +34,15 @@ one-form, including through critical points of the curve.
 
 ## Main results
 
-* `TauCeti.manifoldCauchyRiemannLinearization`: the linearization, with its chart formula
-  `TauCeti.manifoldCauchyRiemannLinearization_def`, its real homogeneity, and its additivity on
-  sections that are `C^1` at the point.
-* `TauCeti.isComplexAntilinear_manifoldCauchyRiemannLinearization`: for a curve into a
+* `TauCeti.normalizedManifoldCauchyRiemannLinearization`: the linearization, with its chart
+  formula `TauCeti.normalizedManifoldCauchyRiemannLinearization_def`, its real homogeneity, and its
+  additivity on sections that are `C^1` at the point.
+* `TauCeti.isComplexAntilinear_normalizedManifoldCauchyRiemannLinearization`: for a curve into a
   boundaryless target that is pseudoholomorphic at `x`, its value at `x` is complex antilinear.
 * `TauCeti.normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp`:
   the chart-change identity at a point where the curve is pseudoholomorphic.
-* `TauCeti.contMDiff_manifoldCauchyRiemannLinearization`: smooth sections have smooth images.
+* `TauCeti.contMDiff_normalizedManifoldCauchyRiemannLinearization`: smooth sections have smooth
+  images.
 
 ## References
 
@@ -228,9 +229,9 @@ point `x` it is the half-normalized coordinate linearization of the chart repres
 curve, applied to the coordinate reading of the section, both in the preferred charts at `x` and
 at `f x`, carried to the fibre by the inverse tangent trivialization. The formula is total. Along
 a pseudoholomorphic curve into a boundaryless target it is independent of the charts on smooth
-sections (`inCoordinates_manifoldCauchyRiemannLinearization`), and smooth sections have smooth
-images (`contMDiff_manifoldCauchyRiemannLinearization`). -/
-def manifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
+sections (`inCoordinates_normalizedManifoldCauchyRiemannLinearization`), and smooth sections have
+smooth images (`contMDiff_normalizedManifoldCauchyRiemannLinearization`). -/
+def normalizedManifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) : ℂ →L[ℝ] V x :=
   (trivializationAt E V x).symmL ℝ x ∘L
     normalizedCauchyRiemannLinearization j (J.inChart (f x))
@@ -240,9 +241,9 @@ def manifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
 
 /-- The linearization at `x` is the coordinate linearization in the preferred charts at `x` and
 `f x`, read in the pullback fibre at `x`. -/
-theorem manifoldCauchyRiemannLinearization_def (J : SmoothAlmostComplexStructure I N)
+theorem normalizedManifoldCauchyRiemannLinearization_def (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) :
-    manifoldCauchyRiemannLinearization f J ξ x =
+    normalizedManifoldCauchyRiemannLinearization f J ξ x =
       ((normalizedCauchyRiemannLinearization j (J.inChart (f x))
         (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
         (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm)
@@ -250,54 +251,57 @@ theorem manifoldCauchyRiemannLinearization_def (J : SmoothAlmostComplexStructure
   ext v
   -- The preferred pullback trivialization is the tangent chart at `f x` pulled back along `f`,
   -- whose inverse at its own centre is the identity.
-  rw [manifoldCauchyRiemannLinearization, comp_apply]
+  rw [normalizedManifoldCauchyRiemannLinearization, comp_apply]
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.pullback_symmL_apply]
   exact Manifold.symmL_trivializationAt_self (f x) _
 
 /-- Evaluation of the linearization in the preferred charts at `x` and `f x`. -/
-theorem manifoldCauchyRiemannLinearization_apply (J : SmoothAlmostComplexStructure I N)
+theorem normalizedManifoldCauchyRiemannLinearization_apply (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) (v : ℂ) :
-    manifoldCauchyRiemannLinearization f J ξ x v =
+    normalizedManifoldCauchyRiemannLinearization f J ξ x v =
       (normalizedCauchyRiemannLinearization j (J.inChart (f x))
         (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
         (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm)
         (extChartAt 𝓘(ℝ, ℂ) x x) v : V x) :=
-  DFunLike.congr_fun (manifoldCauchyRiemannLinearization_def f J ξ x) v
+  DFunLike.congr_fun (normalizedManifoldCauchyRiemannLinearization_def f J ξ x) v
 
 /-- The linearization respects real scaling of the ambient section. -/
 @[simp]
-theorem manifoldCauchyRiemannLinearization_smul (J : SmoothAlmostComplexStructure I N)
+theorem normalizedManifoldCauchyRiemannLinearization_smul (J : SmoothAlmostComplexStructure I N)
     (c : ℝ) (ξ : ∀ y : S, V y) (x : S) :
-    manifoldCauchyRiemannLinearization f J (c • ξ) x =
-      c • manifoldCauchyRiemannLinearization f J ξ x := by
+    normalizedManifoldCauchyRiemannLinearization f J (c • ξ) x =
+      c • normalizedManifoldCauchyRiemannLinearization f J ξ x := by
   have h : Manifold.sectionCoord ℝ (F := E) f (c • ξ) (f x) =
       c • Manifold.sectionCoord ℝ (F := E) f ξ (f x) :=
     Manifold.sectionCoord_const_smul _ _ _ _
-  rw [manifoldCauchyRiemannLinearization, manifoldCauchyRiemannLinearization, h, Pi.smul_comp,
-    normalizedCauchyRiemannLinearization_smul, comp_smul]
+  rw [normalizedManifoldCauchyRiemannLinearization, normalizedManifoldCauchyRiemannLinearization, h,
+    Pi.smul_comp, normalizedCauchyRiemannLinearization_smul, comp_smul]
 
 /-- The linearization of the zero section vanishes. -/
 @[simp]
-theorem manifoldCauchyRiemannLinearization_zero (J : SmoothAlmostComplexStructure I N) (x : S) :
-    manifoldCauchyRiemannLinearization f J 0 x = 0 := by
-  have h := manifoldCauchyRiemannLinearization_smul f J 0 0 x
+theorem normalizedManifoldCauchyRiemannLinearization_zero (J : SmoothAlmostComplexStructure I N)
+    (x : S) :
+    normalizedManifoldCauchyRiemannLinearization f J 0 x = 0 := by
+  have h := normalizedManifoldCauchyRiemannLinearization_smul f J 0 0 x
   rw [zero_smul] at h
   ext v
-  exact (DFunLike.congr_fun h v).trans (zero_smul ℝ (manifoldCauchyRiemannLinearization f J 0 x v))
+  exact (DFunLike.congr_fun h v).trans
+    (zero_smul ℝ (normalizedManifoldCauchyRiemannLinearization f J 0 x v))
 
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
 /-- The linearization at `x` is additive on ambient sections that are `C^1` at `x`. -/
 @[simp]
-theorem manifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure I N)
+theorem normalizedManifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure I N)
     {ξ η : ∀ y : S, V y}
     {x : S} (hξ : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) x)
     (hη : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y (η y)) x) :
-    manifoldCauchyRiemannLinearization f J (ξ + η) x =
-      manifoldCauchyRiemannLinearization f J ξ x + manifoldCauchyRiemannLinearization f J η x := by
+    normalizedManifoldCauchyRiemannLinearization f J (ξ + η) x =
+      normalizedManifoldCauchyRiemannLinearization f J ξ x +
+        normalizedManifoldCauchyRiemannLinearization f J η x := by
   have hd {ζ : ∀ y : S, V y} (hζ : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y (ζ y)) x) :
       DifferentiableAt ℝ (Manifold.sectionCoord ℝ (F := E) f ζ (f x) ∘
@@ -310,8 +314,8 @@ theorem manifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure
   have h : Manifold.sectionCoord ℝ (F := E) f (ξ + η) (f x) =
       Manifold.sectionCoord ℝ (F := E) f ξ (f x) + Manifold.sectionCoord ℝ (F := E) f η (f x) :=
     Manifold.sectionCoord_add _ _ _ _
-  rw [manifoldCauchyRiemannLinearization, manifoldCauchyRiemannLinearization,
-    manifoldCauchyRiemannLinearization, h, Pi.add_comp,
+  rw [normalizedManifoldCauchyRiemannLinearization, normalizedManifoldCauchyRiemannLinearization,
+    normalizedManifoldCauchyRiemannLinearization, h, Pi.add_comp,
     normalizedCauchyRiemannLinearization_add _ _ _ _ _ _ (hd hξ) (hd hη), comp_add]
 
 variable [I.Boundaryless]
@@ -319,11 +323,11 @@ variable [I.Boundaryless]
 /-- For a curve into a boundaryless target that is pseudoholomorphic at `x`, the linearization of
 any ambient section is complex antilinear at `x`: it anti-intertwines multiplication by `i` on the
 source tangent space and the almost complex structure at `f x`. -/
-theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
+theorem isComplexAntilinear_normalizedManifoldCauchyRiemannLinearization
     (J : SmoothAlmostComplexStructure I N) (ξ : ∀ y : S, V y) {x : S}
     (hfx : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x) :
     IsComplexAntilinear (j : ℂ →L[ℝ] ℂ).toLinearMap (J.toEndomorphism (f x)).toLinearMap
-      (manifoldCauchyRiemannLinearization f J ξ x).toLinearMap := by
+      (normalizedManifoldCauchyRiemannLinearization f J ξ x).toLinearMap := by
   have hwx : writtenInExtChartAt 𝓘(ℝ, ℂ) I x f (extChartAt 𝓘(ℝ, ℂ) x x) =
       extChartAt I (f x) (f x) := writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
   have hj (v : ℂ) : j (j v) = -v := by simp [← mul_assoc]
@@ -336,8 +340,8 @@ theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
     (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) hj
     (J.eventually_inChart_inChart_writtenInExtChartAt f x) hhol
   rw [hwx, SmoothAlmostComplexStructure.inChart_extChartAt_self] at hD
-  rw [manifoldCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def, hwx,
-    SmoothAlmostComplexStructure.inChart_extChartAt_self]
+  rw [normalizedManifoldCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
+    hwx, SmoothAlmostComplexStructure.inChart_extChartAt_self]
   -- The structure at `f x` commutes with itself, and real scaling preserves antilinearity.
   have hT : IsComplexLinear (J.toEndomorphism (f x)).toLinearMap
       (J.toEndomorphism (f x)).toLinearMap (J.toEndomorphism (f x)).toLinearMap :=
@@ -349,13 +353,13 @@ that is `C^1` at `x`, the linearization at `x` read in the tangent trivializatio
 is the normalized coordinate linearization in the preferred charts at `b` and `f b`, evaluated at
 the chart image of `x`. Here `x` lies in the source of the chart at `b` and `f x` lies in the
 source of the chart at `f b`. -/
-theorem inCoordinates_manifoldCauchyRiemannLinearization
+theorem inCoordinates_normalizedManifoldCauchyRiemannLinearization
     (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y}
     {b x : S} (hξ : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) x)
     (hfx : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (hb : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source) (hfb : f x ∈ (extChartAt I (f b)).source) :
-    inCoordinates ℂ TS E V b x b x (manifoldCauchyRiemannLinearization f J ξ x) =
+    inCoordinates ℂ TS E V b x b x (normalizedManifoldCauchyRiemannLinearization f J ξ x) =
       normalizedCauchyRiemannLinearization j (J.inChart (f b))
         (writtenInExtChartAt 𝓘(ℝ, ℂ) I b f)
           (Manifold.sectionCoord ℝ (F := E) f ξ (f b) ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm)
@@ -377,10 +381,10 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
     (extChartAt 𝓘(ℝ, ℂ) x x)
   ext v
   have h_coord :
-      inCoordinates ℂ TS E V b x b x (manifoldCauchyRiemannLinearization f J ξ x) v =
+      inCoordinates ℂ TS E V b x b x (normalizedManifoldCauchyRiemannLinearization f J ξ x) v =
         tangentCoordChange I (f x) (f b) (f x) (A (tangentCoordChange 𝓘(ℝ, ℂ) b x x v)) := by
     unfold ContinuousLinearMap.inCoordinates
-    rw [hTarget, hSource, manifoldCauchyRiemannLinearization_def]
+    rw [hTarget, hSource, normalizedManifoldCauchyRiemannLinearization_def]
     -- Both sides are the composite of the two transitions and `A`, applied to `v`; they agree by
     -- unfolding `ContinuousLinearMap.comp` and the definitional identification of the fibres
     -- `V x` and `TS x` with `E` and `ℂ`. Rewriting with `comp_apply` fails here, because the
@@ -395,7 +399,7 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
 
 /-- Along a pseudoholomorphic curve into a boundaryless target, the linearization of a smooth
 ambient section is a smooth one-form. -/
-theorem contMDiff_manifoldCauchyRiemannLinearization
+theorem contMDiff_normalizedManifoldCauchyRiemannLinearization
     (J : SmoothAlmostComplexStructure I N)
     (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
     {ξ : ∀ y : S, V y}
@@ -403,7 +407,7 @@ theorem contMDiff_manifoldCauchyRiemannLinearization
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] E)) ∞
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] E) (E := fun y ↦ TS y →L[ℝ] V y) x
-        (manifoldCauchyRiemannLinearization f J ξ x)) := by
+        (normalizedManifoldCauchyRiemannLinearization f J ξ x)) := by
   intro b
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨contMDiffAt_id, ?_⟩
@@ -421,7 +425,7 @@ theorem contMDiff_manifoldCauchyRiemannLinearization
     ((isOpen_extChartAt_source (f b)).mem_nhds (mem_extChartAt_source (I := I) (f b)))
   filter_upwards [hb, hfb] with x hx hfx
   rw [hom_trivializationAt_apply]
-  exact inCoordinates_manifoldCauchyRiemannLinearization f J (hξ.contMDiffAt.of_le (by simp))
-    (hJu.isPseudoholomorphicAt x) hx hfx
+  exact inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
+    (hξ.contMDiffAt.of_le (by simp)) (hJu.isPseudoholomorphicAt x) hx hfx
 
 end TauCeti
