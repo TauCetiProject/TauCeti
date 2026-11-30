@@ -115,6 +115,14 @@ theorem rootSet_subset_unramifiedExtension (f : ℕ) :
   subset_adjoin _ _
 
 variable {K Ω} in
+/-- Every root of `X^{q^f} − X` (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
+theorem mem_unramifiedExtension_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
+    (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f :=
+  rootSet_subset_unramifiedExtension K Ω f <|
+    (Polynomial.mem_rootSet_of_ne
+      (Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card))).mpr (by simp [hx])
+
+variable {K Ω} in
 /-- The unramified extension of degree `f` is the least intermediate field of `Ω / K` containing
 the roots of `X^{q^f} − X`. -/
 @[simp]
@@ -133,9 +141,9 @@ a root of `X^{q^f} − X` is a root of `X^{q^g} − X`. -/
 theorem unramifiedExtension_le_of_dvd {f g : ℕ} (hg : g ≠ 0) (h : f ∣ g) :
     unramifiedExtension K Ω f ≤ unramifiedExtension K Ω g := by
   obtain ⟨k, rfl⟩ := h
-  refine unramifiedExtension_le_iff.2 fun x hx ↦ rootSet_subset_unramifiedExtension K Ω _ ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx ⊢
-  refine ⟨X_pow_sub_X_ne_zero (Nat.one_lt_pow hg Finite.one_lt_card), ?_⟩
+  refine unramifiedExtension_le_iff.2 fun x hx ↦
+    mem_unramifiedExtension_of_pow_natCard_pow_eq_self hg ?_
+  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
   -- `x` is fixed by `y ↦ y ^ (q ^ f)`, hence by its `k`-th iterate `y ↦ y ^ (q ^ (f * k))`.
   have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := hx.2
   have h := hfix.iterate k
@@ -163,9 +171,9 @@ theorem unramifiedExtension_le_restrictScalars_unramifiedExtension (L : Type*) [
     unramifiedExtension K Ω f ≤ (unramifiedExtension L Ω f).restrictScalars K := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  refine unramifiedExtension_le_iff.2 fun x hx ↦ rootSet_subset_unramifiedExtension L Ω f ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx ⊢
-  refine ⟨X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card), ?_⟩
+  refine unramifiedExtension_le_iff.2 fun x hx ↦
+    mem_unramifiedExtension_of_pow_natCard_pow_eq_self (K := L) hf ?_
+  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
   -- `x` is fixed by `y ↦ y ^ (q ^ f)`, hence by its `f(L/K)`-th iterate `y ↦ y ^ (q' ^ f)`.
   have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := hx.2
   have h := hfix.iterate (inertiaDegree K L)
@@ -377,14 +385,6 @@ theorem _root_.AlgHom.fieldRange_eq_unramifiedExtension {F : Type*} [Field F] [V
   rw [ι.fieldRange.eq_unramifiedExtension_finrank,
     ← ι.equivFieldRange.toLinearEquiv.finrank_eq, IsUnramified.inertiaDegree_eq_finrank]
 
-variable {K Ω} in
-/-- Every root of `X^{q^f} − X` (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
-theorem mem_unramifiedExtension_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
-    (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f :=
-  rootSet_subset_unramifiedExtension K Ω f <|
-    (Polynomial.mem_rootSet_of_ne
-      (Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card))).mpr (by simp [hx])
-
 section IsSepClosed
 
 variable [IsSepClosed Ω]
@@ -479,6 +479,8 @@ variable {K Ω} in
 theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0)
     (σ : Ω ≃ₐ[K] Ω) :
     ∃ j < f, ∀ x : Ω, x ^ Nat.card 𝓀[K] ^ f = x → σ x = x ^ Nat.card 𝓀[K] ^ j := by
+  -- Step 1: equip `M = unramifiedExtension K (AlgebraicClosure Ω) f` with its local-field
+  -- structure so `frobeniusAlgEquiv` generates `Gal(M / K)` of order `f`.
   let L := unramifiedExtension K Ω f
   let ι : Ω →ₐ[K] AlgebraicClosure Ω := IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)
   let M := unramifiedExtension K (AlgebraicClosure Ω) f
@@ -487,6 +489,8 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure Ω) M
   have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure Ω) M
   have : IsUnramified K M := isUnramified_unramifiedExtension
+  -- Step 2: lift `σ|_L` along `L ≃ L.map ι ≤ M` to `τ ∈ Gal(M / K)` and write `τ = Frob ^ j`
+  -- with `j < [M : K] = f`.
   let eL : L ≃ₐ[K] L.map ι := L.equivMapOfInjective ι ι.injective
   let inc : L.map ι →ₐ[K] M := IntermediateField.inclusion (map_unramifiedExtension_le f ι)
   let : Algebra (L.map ι) M := inc.toRingHom.toAlgebra
@@ -497,6 +501,7 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   obtain ⟨j, hj, hτ⟩ := TauCeti.exists_lt_finrank_eq_pow
     (fun g ↦ by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top g) τ
   refine ⟨j, finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf ▸ hj, fun x hx ↦ ?_⟩
+  -- Step 3: evaluate `τ` on `⟨ι x, hxM⟩` both as the lift of `σ` and as `Frob ^ j`.
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
   have hxM : ι x ∈ M := map_unramifiedExtension_le f ι ⟨x, hxL, rfl⟩
   have hxM_pow : (⟨ι x, hxM⟩ : M) ^ Nat.card 𝓀[K] ^ f = ⟨ι x, hxM⟩ :=
@@ -504,7 +509,9 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   have h1 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (σ x) := by
     have harg : algebraMap (L.map ι) M (eL ⟨x, hxL⟩) = ⟨ι x, hxM⟩ := by
       apply Subtype.ext
-      rw [RingHom.algebraMap_toAlgebra]
+      simp only [RingHom.algebraMap_toAlgebra, inc, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        IntermediateField.coe_inclusion, eL]
+      -- `IntermediateField.equivMapOfInjective` acts on underlying values as `ι`.
       rfl
     have hval := congrArg Subtype.val (AlgHom.liftNormal_commutes φ M (eL ⟨x, hxL⟩))
     rw [harg, ← AlgEquiv.ofBijective_apply (f := φ.liftNormal M)

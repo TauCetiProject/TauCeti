@@ -99,11 +99,8 @@ theorem exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k 
 theorem exists_forall_apply_eq_pow_prime_pow (hm : ¬ p ∣ m)
     (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     ∃ j : ℕ, ∀ ζ : PadicAlgCl p, ζ ^ m = 1 → σ ζ = ζ ^ p ^ j := by
-  have hcop : (Nat.card (IsLocalRing.ResidueField (ValuativeRel.valuation ℚ_[p]).integer)).Coprime
-      m := by
-    rw [Padic.natCard_residueField p]
-    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm
-  obtain ⟨j, hact⟩ := exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one (K := ℚ_[p]) hcop σ
+  obtain ⟨j, hact⟩ := exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one (K := ℚ_[p])
+    (by rw [Padic.natCard_residueField]; exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm) σ
   exact ⟨j, fun ζ hζ ↦ by simpa only [Padic.natCard_residueField] using hact ζ hζ⟩
 
 /-- An element `ζ` of `PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` has minimal polynomial over `ℚ_p`
