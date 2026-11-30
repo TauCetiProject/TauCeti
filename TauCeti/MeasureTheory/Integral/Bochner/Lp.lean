@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.Lp.Complete
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -47,6 +48,8 @@ functions `(t, ω) ↦ G k t ω` of simple approximants `G k` of `F` converging 
 * `MeasureTheory.Integrable.exists_integral_Lp_representative`: every integrable curve in `Lᵖ` has
   a jointly strongly measurable representative whose samplewise integrals represent its Bochner
   integral.
+* `MeasureTheory.Integrable.coeFn_integral_Lp_ae_eq`: curves in `Lᵖ` and `L^q` that agree almost
+  everywhere have Bochner integrals that agree almost everywhere.
 
 ## References
 
@@ -319,5 +322,31 @@ theorem Integrable.exists_integral_Lp_representative [NormedSpace ℝ E] [Comple
     (ae_restrict_iff' hT.compl).1 (hF.ae_restrict_compl_integral_Lp_eq hT hXT heq)] with ω h1 h2
   by_cases hω : ω ∈ T
   exacts [h1 hω, h2 hω]
+
+/-- **Bochner integrals in different `Lᵖ` spaces agree.** Let `F` and `G` be integrable curves in
+`Lp E p P` and `Lp E q P`, on a σ-finite sample measure. If `F t = G t` almost everywhere for
+almost every `t`, then the Bochner integrals of `F` and `G` agree almost everywhere. -/
+theorem Integrable.coeFn_integral_Lp_ae_eq [NormedSpace ℝ E] [CompleteSpace E] [SigmaFinite P]
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] {G : α → Lp E q P} (hF : Integrable F μ) (hG : Integrable G μ)
+    (h : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] G t) :
+    ⇑(∫ t, F t ∂μ : Lp E p P) =ᵐ[P] (∫ t, G t ∂μ : Lp E q P) := by
+  -- On a set `s` of finite measure, both curves restrict to the same curve in `L¹`.
+  refine ae_of_forall_measure_lt_top_ae_restrict _ fun s _ hs ↦ ?_
+  have _ : IsFiniteMeasure (P.restrict s) := isFiniteMeasure_restrict.2 hs.ne
+  let A := (Lp.ofExponentLEL ℝ E (Fact.out : 1 ≤ p)).comp (LpToLpRestrictCLM Ω E ℝ P p s)
+  let B := (Lp.ofExponentLEL ℝ E (Fact.out : 1 ≤ q)).comp (LpToLpRestrictCLM Ω E ℝ P q s)
+  have hA (f : Lp E p P) : ⇑(A f) =ᵐ[P.restrict s] f := by
+    rw [ContinuousLinearMap.comp_apply, Lp.coeFn_ofExponentLEL]
+    exact LpToLpRestrictCLM_coeFn ℝ s f
+  have hB (g : Lp E q P) : ⇑(B g) =ᵐ[P.restrict s] g := by
+    rw [ContinuousLinearMap.comp_apply, Lp.coeFn_ofExponentLEL]
+    exact LpToLpRestrictCLM_coeFn ℝ s g
+  have hAB : A (∫ t, F t ∂μ) = B (∫ t, G t ∂μ) := by
+    rw [← A.integral_comp_comm hF, ← B.integral_comp_comm hG]
+    refine integral_congr_ae (h.mono fun t ht ↦ ?_)
+    refine Lp.ext (f := A (F t)) (g := B (G t)) ?_
+    filter_upwards [hA (F t), hB (G t), ae_restrict_of_ae ht] with ω h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  exact (hA _).symm.trans (hAB ▸ hB _)
 
 end MeasureTheory
