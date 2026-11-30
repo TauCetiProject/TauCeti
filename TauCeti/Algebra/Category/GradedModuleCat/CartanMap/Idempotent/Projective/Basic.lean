@@ -236,6 +236,8 @@ open _root_.DirectSum in
 degree-zero piece is spanned by the orthogonal idempotents `eᵢ`. -/
 theorem isPrimitiveIdempotent_of_gradeZero_le_span (i : I) (hne : e i ≠ 0) :
     IsPrimitiveIdempotent (e i) := by
+  have hneg' : ∀ p : ℤ, ¬0 ≤ p → ∀ a ∈ 𝒜 p, a = 0 := fun p hp a ha ↦ by
+    rwa [hneg p (not_le.mp hp), Submodule.mem_bot] at ha
   have hei := ho.idem i
   refine isPrimitiveIdempotent_of_eq_zero_or_eq hei hne fun f hf hef hfe => ?_
   -- The degree-zero component of `f` is an idempotent of `eᵢ A eᵢ ∩ 𝒜 0 = k eᵢ`, hence `0` or
@@ -247,14 +249,14 @@ theorem isPrimitiveIdempotent_of_gradeZero_le_span (i : I) (hne : e i ≠ 0) :
     Submodule.mem_span_singleton] at hmem
   obtain ⟨c, hc⟩ := hmem
   have hcc : c * c = c := by
-    have h := GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg f f
+    have h := GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg' f f
     rw [hf.eq, ← hc, smul_mul_smul_comm, hei.eq] at h
     exact smul_left_injective k hne h.symm
   rcases IsIdempotentElem.iff_eq_zero_or_one.1 hcc with rfl | rfl
-  · exact .inl (GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg hf
+  · exact .inl (GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg' hf
       (by rw [← hc, zero_smul]))
   · refine .inr (sub_eq_zero.1 ?_).symm
-    refine GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg
+    refine GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg'
       (hf.sub hei hfe hef) ?_
     rw [decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, decompose_of_mem_same 𝒜 (he₀ i),
       ← hc, one_smul, sub_self]
@@ -270,6 +272,8 @@ theorem isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span {i j : I} (hij :
   -- `φ` and its inverse send the generators to `x ∈ eᵢ A eⱼ` and `y ∈ eⱼ A eᵢ` with `eᵢ = x y`;
   -- the degree-zero component of `x` lies in `eᵢ A eⱼ ∩ 𝒜 0 = 0`, so that of `x y` vanishes.
   refine ⟨fun φ => hi ?_⟩
+  have hneg' : ∀ p : ℤ, ¬0 ≤ p → ∀ a ∈ 𝒜 p, a = 0 := fun p hp a ha ↦ by
+    rwa [hneg p (not_le.mp hp), Submodule.mem_bot] at ha
   set x : A := (φ (spanSingletonGenerator (e i)) : A)
   have hx : x ∈ cornerSubmodule k (e i) (e j) :=
     apply_generator_mem_cornerSubmodule (ho.idem i) φ.toLinearMap
@@ -282,7 +286,7 @@ theorem isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span {i j : I} (hij :
     exact lt_irrefl 0 (pos_of_mem_cornerSubmodule_inf ho hneg hspan hij
       ⟨coe_decompose_mem_cornerSubmodule (he₀ i) (he₀ j) hx 0,
         (decompose 𝒜 x 0).property⟩ h)
-  rw [← decompose_of_mem_same 𝒜 (he₀ i), hxy, GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg,
+  rw [← decompose_of_mem_same 𝒜 (he₀ i), hxy, GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg',
     hx₀, zero_mul]
 
 end Corner
