@@ -51,6 +51,12 @@ private theorem isCompact_rootBoundSet (c C : ℝ) :
     IsCompact (rootBoundSet (ι := ι) (𝕜 := 𝕜) c C) :=
   (isCompact_closedBall 0 C).inter_right (isClosed_le continuous_const continuous_id)
 
+omit [Fintype ι] in
+/-- A matrix with a positive Loewner lower bound `c • 1 ≤ Q` is positive definite. -/
+private theorem posDef_of_smul_one_le {c : ℝ} {Q : Mat ι 𝕜} (hc : 0 < c)
+    (hQ : c • (1 : Mat ι 𝕜) ≤ Q) : Q.PosDef :=
+  (Matrix.PosDef.one.smul hc).of_le hQ
+
 /-- The square-root and inverse-square-root bounds follow from bounds on the powers `1 / 2` and
 `-(1 / 2)`, after applying any map `φ` to the matrix values. -/
 private theorem exists_bound_iteratedFDeriv_sqrt_of_rpow {X F : Type*}
@@ -91,31 +97,26 @@ theorem exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm {X : Type*}
   have hPherm {Q : Mat ι 𝕜} (hQ : Q.IsHermitian) : P Q = Q := by
     rw [hPapply, selfAdjointPartL_apply_coe, (isHermitian_iff_isSelfAdjoint.mp hQ).star_eq,
       invOf_two_smul_add_invOf_two_smul]
-  set U : Set (Mat ι 𝕜) := {Q | (P Q).PosDef} with hUdef
+  let U : Set (Mat ι 𝕜) := {Q | (P Q).PosDef}
   let g : Mat ι 𝕜 → Mat ι 𝕜 := fun Q ↦ P Q ^ s
-  have hU : IsOpen U := by
-    have hpre : U = selfAdjointPartL ℝ (Mat ι 𝕜) ⁻¹'
-        {Q : selfAdjoint (Mat ι 𝕜) | (Q : Mat ι 𝕜).PosDef} := by
-      ext Q
-      rw [hUdef, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_ofPred_eq, hPapply]
-    rw [hpre]
-    exact Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage
-      (selfAdjointPartL ℝ (Mat ι 𝕜)).continuous
+  have hU : IsOpen U :=
+    Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage (selfAdjointPartL ℝ (Mat ι 𝕜)).continuous
   have hg : ContDiffOn ℝ m g U :=
     ((Matrix.contDiffOn_rpow s (𝕜 := 𝕜) (n := ι)).restrict_scalars ℝ).comp P.contDiff.contDiffOn
-      fun Q hQ ↦ by rw [Set.mem_ofPred_eq]; rwa [hUdef, Set.mem_ofPred_eq] at hQ
+      fun _ hQ ↦ hQ
   have hgAt {Q : Mat ι 𝕜} (hQ : Q ∈ U) : ContDiffAt ℝ m g Q := hg.contDiffAt (hU.mem_nhds hQ)
   -- The field takes values in the compact set `K = rootBoundSet c C ⊆ U`.
   have hKU : rootBoundSet (ι := ι) (𝕜 := 𝕜) c C ⊆ U := fun Q hQ ↦ by
-    have hp := (Matrix.PosDef.one.smul hc).of_le hQ.2
-    rwa [hUdef, Set.mem_ofPred_eq, hPherm hp.isHermitian]
+    have hp := posDef_of_smul_one_le hc hQ.2
+    change (P Q).PosDef
+    rwa [hPherm hp.isHermitian]
   have hAK (x : X) : A x ∈ rootBoundSet c C := by
     refine ⟨?_, hlower x⟩
     rw [Metric.mem_closedBall, dist_zero_right, ← norm_iteratedFDeriv_zero (𝕜 := ℝ) (f := A)]
     exact hC 0 (Nat.zero_le _) x
   have hfg : g ∘ A = fun y ↦ A y ^ s :=
     funext fun y ↦ congrArg (fun Q : Mat ι 𝕜 ↦ Q ^ s)
-      (hPherm ((Matrix.PosDef.one.smul hc).of_le (hlower y)).isHermitian)
+      (hPherm (posDef_of_smul_one_le hc (hlower y)).isHermitian)
   -- The jets of `g` are bounded on `K`, and compose with the bounded jets of `A`.
   have hgK : HasUniformJetBoundsOn ℝ m (rootBoundSet c C) (fun _ : Unit ↦ g) :=
     (isCompact_rootBoundSet c C).hasUniformJetBoundsOn fun Q hQ ↦ hgAt (hKU hQ)
@@ -140,13 +141,13 @@ theorem exists_bound_iteratedFDeriv_sqrt_comp_l2_opNorm {X : Type*}
       ‖iteratedFDeriv ℝ i (fun y ↦ CFC.sqrt (A y)) x‖ ≤ C' ∧
       ‖iteratedFDeriv ℝ i (fun y ↦ (CFC.sqrt (A y))⁻¹) x‖ ≤ C' :=
   exists_bound_iteratedFDeriv_sqrt_of_rpow (fun Q ↦ Q)
-    (fun x ↦ (Matrix.PosDef.one.smul hc).of_le (hlower x))
+    (fun x ↦ posDef_of_smul_one_le hc (hlower x))
     (exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm hA hc hlower hC)
 
-/-- The entrywise form of `ContDiff.exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm`: if the
-entries of a `C^m` matrix field `A` have a positive Loewner lower bound and `C` bounds their
-values and their derivatives of every order `i ≤ m` (order `0` included), then the same holds,
-with some bound, for the entries of each real power of `A`. -/
+/-- The entrywise form of `ContDiff.exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm`: if a matrix
+field `A` has a positive Loewner lower bound `c • 1 ≤ A x`, its entries are `C^m`, and `C` bounds
+their values and their derivatives of every order `i ≤ m` (order `0` included), then the entries
+of each real power of `A` have uniformly bounded values and derivatives up to order `m`. -/
 theorem exists_bound_iteratedFDeriv_rpow_comp {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X]
     {A : X → Matrix ι ι 𝕜} {m : ℕ} {c C : ℝ}
@@ -168,15 +169,15 @@ theorem exists_bound_iteratedFDeriv_rpow_comp {X : Type*}
   obtain ⟨B, hB⟩ := exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm hA' hc hlower hC' s
   have hs : ContDiff ℝ m (fun y ↦ A y ^ s) :=
     ((Matrix.contDiffOn_rpow s (𝕜 := 𝕜) (n := ι)).restrict_scalars ℝ).comp_contDiff hA'
-      fun x ↦ (Matrix.PosDef.one.smul hc).of_le (hlower x)
+      fun x ↦ posDef_of_smul_one_le hc (hlower x)
   refine ⟨‖(e : Matrix ι ι 𝕜 →L[ℝ] (ι → ι → 𝕜))‖ * B, ?_⟩
   simpa only [ContinuousLinearEquiv.coe_coe, he, Function.comp_def] using
     (e : Matrix ι ι 𝕜 →L[ℝ] (ι → ι → 𝕜)).norm_iteratedFDeriv_comp_left_le_of_forall_le hs hB
 
-/-- If the entries of a `C^m` matrix field `A` have a positive Loewner lower bound
-`c • 1 ≤ A x` and `C` bounds their values and their derivatives of every order `i ≤ m` (order
-`0` included), then the entries of its square root and of its inverse square root also have
-uniformly bounded values and derivatives up to order `m`. -/
+/-- If a matrix field `A` has a positive Loewner lower bound `c • 1 ≤ A x`, its entries are `C^m`,
+and `C` bounds their values and their derivatives of every order `i ≤ m` (order `0` included),
+then the entries of its square root and of its inverse square root have uniformly bounded values
+and derivatives up to order `m`. -/
 theorem exists_bound_iteratedFDeriv_sqrt_comp {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X]
     {A : X → Matrix ι ι 𝕜} {m : ℕ} {c C : ℝ}
@@ -187,7 +188,7 @@ theorem exists_bound_iteratedFDeriv_sqrt_comp {X : Type*}
       ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm (CFC.sqrt (A y))) x‖ ≤ C' ∧
       ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm ((CFC.sqrt (A y))⁻¹)) x‖ ≤ C' :=
   exists_bound_iteratedFDeriv_sqrt_of_rpow Matrix.of.symm
-    (fun x ↦ (Matrix.PosDef.one.smul hc).of_le (hlower x))
+    (fun x ↦ posDef_of_smul_one_le hc (hlower x))
     (exists_bound_iteratedFDeriv_rpow_comp hA hc hlower hC)
 
 end ContDiff
