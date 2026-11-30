@@ -12,7 +12,6 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.SubstInv
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -476,16 +475,12 @@ theorem coeff_one_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) 
     coeff 1 (f.binomialPow r) = r • coeff 1 f := by
   rw [binomialPow_def, coeff_one_subst (by simp [hf])]; simp [Algebra.smul_def]
 
-/-- The quadratic coefficient of `f.binomialPow r` is
+/-- The quadratic coefficient of `f.binomialPow r`, for `f` with `constantCoeff f = 1`, is
 `r • coeff 2 f + Ring.choose r 2 • coeff 1 f ^ 2`. -/
 theorem coeff_two_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
     coeff 2 (f.binomialPow r) = r • coeff 2 f + Ring.choose r 2 • coeff 1 f ^ 2 := by
-  have hg : constantCoeff (f - 1) = 0 := by simp [hf]
-  -- the square of `f - 1` contributes only the square of its linear coefficient
-  have hsq : coeff 2 ((f - 1) ^ 2) = coeff 1 (f - 1) ^ 2 :=
-    coeff_pow_mul_of_le_order (n := 1) (one_le_order_iff_constCoeff_eq_zero.mpr hg) 2
-  rw [binomialPow_def, coeff_subst_eq_sum_range _ hg]
-  simp [sum_range_succ, hsq, binomialSeries_coeff, coeff_one]
+  rw [binomialPow_def, coeff_two_subst (by simp [hf])]
+  simp [binomialSeries_coeff, coeff_one]
 
 /-- **Chain rule for formal binomial powers**:
 `d⁄dX (f.binomialPow r) = r • (f.binomialPow (r - 1) * d⁄dX f)`. -/

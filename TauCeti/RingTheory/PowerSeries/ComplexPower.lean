@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Formal complex powers of power series
@@ -35,6 +36,8 @@ The branch parameter `ℓ` fixes the constant term to `Complex.exp (r * ℓ)`, m
   `formalCpow`.
 * `PowerSeries.coeff_one_formalCpow`, `PowerSeries.coeff_two_formalCpow`: the linear and
   quadratic coefficients of `formalCpow`.
+* `Complex.exp_sub_natCast_mul`: the shift
+  `Complex.exp ((r - k) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ k` used for them.
 * `PowerSeries.formalCpow_zero`, `PowerSeries.formalCpow_one`, `PowerSeries.formalCpow_add`,
   `PowerSeries.formalCpow_natCast`, `PowerSeries.formalCpow_intCast`, `PowerSeries.formalCpow_neg`:
   exponent laws for `formalCpow`.
@@ -93,13 +96,21 @@ theorem constantCoeff_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoef
   rw [formalCpow_def, map_mul, constantCoeff_C,
     constantCoeff_binomialPow (constantCoeff_C_cexp_neg_mul hP), mul_one]
 
+/-- Shifting an exponent by a natural number `k` divides `Complex.exp (r * ℓ)` by
+`Complex.exp ℓ ^ k`. -/
+theorem _root_.Complex.exp_sub_natCast_mul (r ℓ : ℂ) (k : ℕ) :
+    Complex.exp ((r - k) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ k := by
+  rw [sub_mul, Complex.exp_sub, Complex.exp_natCast_mul]
+
 /-- The linear coefficient of `P.formalCpow ℓ r` is `r * Complex.exp ((r - 1) * ℓ) * p₁` when
 `constantCoeff P = Complex.exp ℓ` and `p₁ = coeff 1 P`. -/
 theorem coeff_one_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
     (r : ℂ) :
     coeff 1 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 1 P := by
+  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 1
   rw [formalCpow_def, coeff_C_mul, coeff_one_binomialPow (constantCoeff_C_cexp_neg_mul hP),
-    smul_eq_mul, coeff_C_mul, sub_one_mul, sub_eq_add_neg, Complex.exp_add]
+    smul_eq_mul, coeff_C_mul, h1, Complex.exp_neg]
   ring
 
 /-- The quadratic coefficient of `P.formalCpow ℓ r` is
@@ -109,16 +120,13 @@ theorem coeff_two_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P 
     (r : ℂ) :
     coeff 2 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 2 P +
       r * (r - 1) / 2 * Complex.exp ((r - 2) * ℓ) * coeff 1 P ^ 2 := by
-  have hchoose : Ring.choose r 2 = r * (r - 1) / 2 := by
-    rw [Ring.choose_eq_smul]
-    simp [descPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_X]
-    ring
-  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) * Complex.exp (-ℓ) := by
-    rw [← Complex.exp_add]; congr 1; ring
-  have h2 : Complex.exp ((r - 2) * ℓ) = Complex.exp (r * ℓ) * Complex.exp (-ℓ) ^ 2 := by
-    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 1
+  have h2 : Complex.exp ((r - 2) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ 2 := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 2
   rw [formalCpow_def, coeff_C_mul, coeff_two_binomialPow (constantCoeff_C_cexp_neg_mul hP),
-    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, hchoose, h1, h2]
+    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, TauCeti.Ring.choose_two_eq, h1, h2,
+    Complex.exp_neg]
   ring
 
 /-- The formal complex power of a constant series `C (Complex.exp ℓ)` on branch `ℓ` is
