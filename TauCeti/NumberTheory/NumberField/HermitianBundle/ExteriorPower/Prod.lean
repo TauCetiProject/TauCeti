@@ -133,6 +133,13 @@ theorem isometryEquivWedgeTensor_apply {p q n : ℕ} (hp : Module.finrank (𝓞 
     h.isometryEquivWedgeTensor h' hp hq hpq t = exteriorPower.wedgeTensor (𝓞 K) E F p q n hpq t :=
   exteriorPower.wedgeTensorEquivOfFinrank_apply hp hq hpq t
 
+@[simp]
+theorem toLinearEquiv_isometryEquivWedgeTensor {p q n : ℕ} (hp : Module.finrank (𝓞 K) E = p)
+    (hq : Module.finrank (𝓞 K) F = q) (hpq : p + q = n) :
+    (h.isometryEquivWedgeTensor h' hp hq hpq).toLinearEquiv =
+      exteriorPower.wedgeTensorEquivOfFinrank (𝓞 K) E F hp hq hpq :=
+  (rfl)
+
 end HermitianMetric
 
 namespace HermitianBundle
@@ -156,6 +163,13 @@ theorem isometryEquivDetProd_apply (E F : HermitianBundle.{u, v} K)
       exteriorPower.wedgeTensor (𝓞 K) E F E.rank F.rank (E.prod F).rank
         (rank_prod E F).symm t :=
   HermitianMetric.isometryEquivWedgeTensor_apply _ _ _ _ _ t
+
+@[simp]
+theorem toLinearEquiv_isometryEquivDetProd (E F : HermitianBundle.{u, v} K) :
+    (E.isometryEquivDetProd F).toLinearEquiv =
+      exteriorPower.wedgeTensorEquivOfFinrank (𝓞 K) E F (rank_def E).symm (rank_def F).symm
+        (rank_prod E F).symm :=
+  (rfl)
 
 end HermitianBundle
 
