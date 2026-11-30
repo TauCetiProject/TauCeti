@@ -54,7 +54,7 @@ def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
   classical
   exact if HasCollisionBy ε s a u then
     let t := collisionTime ε a u
-    let q := a + t • u
+    let q := collisionPoint ε a u
     let w := (ℝ ∙ q)ᗮ.reflection u
     (q + (s - t) • w, w)
   else (a + s • u, u)
@@ -62,9 +62,9 @@ def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
 /-- The two-body map follows the reflected trajectory from the first contact when it occurs. -/
 theorem twoBodyMap_of_hasCollisionBy {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) :
     twoBodyMap ε s a u =
-      (a + collisionTime ε a u • u +
-          (s - collisionTime ε a u) • (ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u,
-        (ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u) := by
+      (collisionPoint ε a u +
+          (s - collisionTime ε a u) • (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u,
+        (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) := by
   simp [twoBodyMap, h]
 
 /-- Without a nongrazing collision by the given time, the two-body map is free transport. -/
@@ -92,13 +92,11 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
 
 /-- Reflection of the incoming velocity at a nongrazing contact has positive radial component. -/
-theorem inner_collisionTime_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
+theorem inner_collisionPoint_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
     (hD : 0 < collisionDiscriminant ε a u) :
-    0 < inner ℝ (a + collisionTime ε a u • u)
-      ((ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u) := by
+    0 < inner ℝ (collisionPoint ε a u) ((ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) := by
   rw [TauCeti.inner_reflection_orthogonal_singleton]
-  exact neg_pos.mpr (by
-    simpa only [collisionPoint_def] using (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD)
+  exact neg_pos.mpr ((inner_collisionPoint_velocity_lt_zero_iff hu).2 hD)
 
 /-- The two-body map cannot take a separated initial pair inside the collision sphere. -/
 theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
@@ -109,12 +107,11 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
   by_cases h : HasCollisionBy ε s a u
   · rw [twoBodyMap_of_hasCollisionBy h]
     obtain ⟨_, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
-    let q := a + collisionTime ε a u • u
+    let q := collisionPoint ε a u
     have hu : u ≠ 0 := h.ne_zero
-    have hq : ‖q‖ = ε := by
-      simpa only [q, collisionPoint_def] using norm_collisionPoint hε hu hD.le
+    have hq : ‖q‖ = ε := norm_collisionPoint hε hu hD.le
     have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) :=
-      (inner_collisionTime_reflection_pos hu hD).le
+      (inner_collisionPoint_reflection_pos hu hD).le
     exact hq.ge.trans (norm_le_norm_add_smul_of_inner_nonneg hout (sub_nonneg.mpr ht))
   · rw [twoBodyMap_of_not_hasCollisionBy h]
     exact le_of_not_gt fun hn ↦ h (hasCollisionBy_of_norm_lt ha hs hn)
@@ -169,10 +166,10 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     have h' : HasCollisionBy ε (s + r) a u := ⟨hi, hD, by linarith⟩
     rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy h']
     let t := collisionTime ε a u
-    let q := a + t • u
+    let q := collisionPoint ε a u
     let w := (ℝ ∙ q)ᗮ.reflection u
     have hu : u ≠ 0 := h.ne_zero
-    have hout : 0 ≤ inner ℝ q w := (inner_collisionTime_reflection_pos hu hD).le
+    have hout : 0 ≤ inner ℝ q w := (inner_collisionPoint_reflection_pos hu hD).le
     have hn : ¬ HasCollisionBy ε r (q + (s - t) • w) w := by
       intro hc
       have hh := hc.1
@@ -188,8 +185,9 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     · rw [twoBodyMap_of_hasCollisionBy h', twoBodyMap_of_hasCollisionBy (he.2 h')]
       have hu : u ≠ 0 := h'.ne_zero
       rw [collisionTime_add_smul _ _ _ hu]
-      have hpos : a + s • u + (collisionTime ε a u - s) • u =
-          a + collisionTime ε a u • u := by module
+      have hpos : collisionPoint ε (a + s • u) u = collisionPoint ε a u := by
+        rw [collisionPoint_def, collisionTime_add_smul _ _ _ hu, collisionPoint_def]
+        module
       rw [hpos]
       congr 1
       module

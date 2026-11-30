@@ -67,7 +67,8 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
     rw [hpr, inner_add_smul_self_right]
     exact add_neg_of_neg_of_nonpos hqw (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hd)
       (sq_nonneg _)), by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
-  have hq' : b + d • (-w) = q := by
+  have hq' : collisionPoint ε b (-w) = q := by
+    rw [collisionPoint_def, hrTime]
     dsimp only [b]
     module
   have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
@@ -83,18 +84,16 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
     twoBodyMap ε s (twoBodyMap ε s a u).1 (-(twoBodyMap ε s a u).2) = (a, -u) := by
   obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
   let t := collisionTime ε a u
-  let q := a + t • u
+  let q := collisionPoint ε a u
   let w := (ℝ ∙ q)ᗮ.reflection u
   let d := s - t
   let b := q + d • w
   have ht₀ : 0 ≤ t := collisionTime_nonneg hε ha hi.le
   have hd : 0 ≤ d := sub_nonneg.2 ht
   have hu : u ≠ 0 := h.ne_zero
-  have hq : ‖q‖ = ε := by
-    simpa only [q, collisionPoint_def] using norm_collisionPoint hε hu hD.le
-  have hqu : inner ℝ q u < 0 := by
-    simpa only [q, collisionPoint_def] using (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
-  have hout : 0 < inner ℝ q w := inner_collisionTime_reflection_pos hu hD
+  have hq : ‖q‖ = ε := norm_collisionPoint hε hu hD.le
+  have hqu : inner ℝ q u < 0 := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
+  have hout : 0 < inner ℝ q w := inner_collisionPoint_reflection_pos hu hD
   have hreverse := reverse_to_contact hq hout hd
   have hfree : ¬ HasCollisionBy ε t q (-u) := by
     intro hh
@@ -110,6 +109,7 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   rw [twoBodyMap_of_not_hasCollisionBy hfree]
   congr 1
   dsimp only [q]
+  rw [collisionPoint_def]
   module
 
 /-- Reversing the final velocity retraces the two-body trajectory from a strictly separated
