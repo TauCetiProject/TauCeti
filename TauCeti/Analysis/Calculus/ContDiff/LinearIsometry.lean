@@ -20,7 +20,8 @@ restriction. The analytic order `ω` is not covered by this criterion.
 The main result `LinearIsometry.comp_contDiffOn_iff` states this criterion for `ContDiffOn` on
 sets of unique differentiability, and `LinearIsometry.comp_contDiff_iff` is its global case.
 `ContDiffOn.of_subtypeVal_comp` specializes it to maps into a closed submodule through
-`Subtype.val`, the form used in manifold charts.
+`Subtype.val`, and `ContDiffWithinAt.of_subtypeVal_comp` is the pointwise version at a point of a
+set of unique differentiability, the form used in manifold charts.
 -/
 
 public section
@@ -62,3 +63,14 @@ theorem ContDiffOn.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S :
     {s : Set D} (hs : UniqueDiffOn 𝕜 s) {f : D → S} {n : ℕ∞}
     (hf : ContDiffOn 𝕜 n (Subtype.val ∘ f) s) : ContDiffOn 𝕜 n f s :=
   (S.subtypeₗᵢ.comp_contDiffOn_iff (by simpa using hS) hs).1 hf
+
+/-- Smoothness within a set of unique differentiability at a point of that set is reflected by
+inclusion into an ambient normed space for maps with values in a closed submodule. -/
+theorem ContDiffWithinAt.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F))
+    {s : Set D} (hs : UniqueDiffOn 𝕜 s) {f : D → S} {x : D} (hx : x ∈ s) {n : ℕ∞}
+    (hf : ContDiffWithinAt 𝕜 n (Subtype.val ∘ f) s x) : ContDiffWithinAt 𝕜 n f s x := by
+  refine contDiffWithinAt_iff_forall_nat_le.2 fun k hk ↦ ?_
+  obtain ⟨u, hu, hxu, hfu⟩ := hf.contDiffOn' (m := k) (mod_cast hk) (by simp)
+  rw [insert_eq_of_mem hx] at hfu
+  exact (contDiffWithinAt_inter (hu.mem_nhds hxu)).1
+    ((hfu.of_subtypeVal_comp hS (hs.inter hu)).contDiffWithinAt ⟨hx, hxu⟩)
