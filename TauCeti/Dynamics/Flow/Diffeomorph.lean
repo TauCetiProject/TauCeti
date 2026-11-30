@@ -13,8 +13,8 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 A flow whose time maps are all `C^n` acts on a manifold by `C^n` diffeomorphisms: the time-`t`
 map `Flow.toDiffeomorph` upgrades Mathlib's homeomorphism `Flow.toHomeomorph` and has inverse the
 time-`(-t)` map. Mathlib's `Diffeomorph.vadd` builds the same maps for a jointly `C^n` additive
-action (`ContMDiffVAdd`); here only the regularity of each time map is assumed. For a real flow
-that is jointly `C^n`, this regularity follows from `ContMDiff.curry_right`.
+action (`ContMDiffVAdd`); here only the regularity of each time map is assumed. For a flow that is
+jointly `C^n` in time and space, this regularity is `Flow.contMDiff_apply_of_contMDiff_uncurry`.
 -/
 
 public section
@@ -23,9 +23,15 @@ open scoped Manifold ContDiff
 
 namespace Flow
 
-variable {τ E H M : Type*} [TopologicalSpace τ] [AddGroup τ] [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
-  {I : ModelWithCorners ℝ E H} {n : ℕ∞ω} {g : Flow τ M}
+variable {𝕜 τ E H M : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace τ] [AddGroup τ]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] [TopologicalSpace M]
+  [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω} {g : Flow τ M}
+
+/-- If a flow is jointly `C^n` in time and space, each of its time maps is `C^n`. -/
+theorem contMDiff_apply_of_contMDiff_uncurry {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G} [ChartedSpace G τ]
+    (hg : ContMDiff (J.prod I) I n (Function.uncurry g)) (t : τ) : ContMDiff I I n (g t) :=
+  hg.curry_right
 
 /-- A time map of a flow whose time maps are `C^n`, with inverse given by the opposite time. -/
 noncomputable def toDiffeomorph (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) :
