@@ -60,8 +60,16 @@ theorem continuous_dual_apply_rectangularHomogeneousMatrixRep (d : ℕ)
       (continuousSubmodule (GL ι ℂ × GL κ ℂ) ℂ ℂ).comap coeff := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨Z, rfl⟩
-    change Continuous fun g : GL ι ℂ × GL κ ℂ ↦
-      aeval (Function.uncurry Z) (rectangularHomogeneousMatrixRep d g P : MvPolynomial _ ℂ)
+    rw [SetLike.mem_coe, Submodule.mem_comap]
+    -- Mathlib has no membership lemma for `continuousSubmodule`, whose carrier is by definition
+    -- the set of continuous maps; `change` unfolds only that carrier.
+    change Continuous (coeff (ev Z))
+    have hcoeff : coeff (ev Z) = fun g : GL ι ℂ × GL κ ℂ ↦
+        aeval (Function.uncurry Z) (rectangularHomogeneousMatrixRep d g P : MvPolynomial _ ℂ) := by
+      funext g
+      simp only [coeff, ev, LinearMap.pi_apply, LinearMap.applyₗ_apply_apply, LinearMap.coe_comp,
+        Function.comp_apply, Submodule.coe_subtype, AlgHom.toLinearMap_apply]
+    rw [hcoeff]
     simp only [aeval_eq_eval, eval_rectangularHomogeneousMatrixRep]
     have hM : Continuous fun g : GL ι ℂ × GL κ ℂ ↦
         (g.1 : Matrix ι ι ℂ)ᵀ * Z * (g.2 : Matrix κ κ ℂ) :=
