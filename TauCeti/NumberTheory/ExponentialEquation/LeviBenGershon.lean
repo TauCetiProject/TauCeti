@@ -40,6 +40,7 @@ public section
 namespace TauCeti
 
 /-- Two powers of `2` that differ by `2` are `2` and `4`. -/
+@[simp]
 theorem two_pow_add_two_eq_two_pow_iff {i j : ℕ} : 2 ^ i + 2 = 2 ^ j ↔ i = 1 ∧ j = 2 := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; norm_num⟩
   rcases i with _ | _ | i
@@ -61,6 +62,7 @@ theorem two_pow_add_two_eq_two_pow_iff {i j : ℕ} : 2 ^ i + 2 = 2 ^ j ↔ i = 1
       omega
 
 /-- Two powers of `3` that differ by `2` are `1` and `3`. -/
+@[simp]
 theorem three_pow_add_two_eq_three_pow_iff {i j : ℕ} : 3 ^ i + 2 = 3 ^ j ↔ i = 0 ∧ j = 1 := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; norm_num⟩
   rcases i with _ | i
@@ -75,6 +77,7 @@ theorem three_pow_add_two_eq_three_pow_iff {i j : ℕ} : 3 ^ i + 2 = 3 ^ j ↔ i
 
 /-- **Levi ben Gershon's theorem, first half.** `2 ^ a + 1 = 3 ^ b` holds exactly for
 `(a, b) = (1, 1)` and `(a, b) = (3, 2)`: `2 + 1 = 3` and `8 + 1 = 9`. -/
+@[simp]
 theorem two_pow_add_one_eq_three_pow_iff {a b : ℕ} :
     2 ^ a + 1 = 3 ^ b ↔ a = 1 ∧ b = 1 ∨ a = 3 ∧ b = 2 := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -110,6 +113,7 @@ theorem two_pow_add_one_eq_three_pow_iff {a b : ℕ} :
 
 /-- **Levi ben Gershon's theorem, second half.** `3 ^ b + 1 = 2 ^ a` holds exactly for
 `(a, b) = (1, 0)` and `(a, b) = (2, 1)`: `1 + 1 = 2` and `3 + 1 = 4`. -/
+@[simp]
 theorem three_pow_add_one_eq_two_pow_iff {a b : ℕ} :
     3 ^ b + 1 = 2 ^ a ↔ a = 1 ∧ b = 0 ∨ a = 2 ∧ b = 1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -142,6 +146,7 @@ theorem three_pow_add_one_eq_two_pow_iff {a b : ℕ} :
 
 /-- **Levi ben Gershon's theorem.** A power of `2` and a power of `3` differ by `1` exactly in
 the four cases `2 - 1`, `3 - 2`, `4 - 3` and `9 - 8`. -/
+@[simp]
 theorem abs_two_pow_sub_three_pow_eq_one_iff {a b : ℕ} :
     |(2 : ℤ) ^ a - 3 ^ b| = 1 ↔
       (a, b) ∈ ({(1, 0), (1, 1), (2, 1), (3, 2)} : Finset (ℕ × ℕ)) := by
@@ -160,9 +165,9 @@ theorem abs_two_pow_sub_three_pow_eq_one_iff {a b : ℕ} :
 
 /-! ### Examples -/
 
-/-- `9 - 8 = 1` is the only case with both exponents at least `2`. -/
-example {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (h : |(2 : ℤ) ^ a - 3 ^ b| = 1) :
-    a = 3 ∧ b = 2 := by
+/-- `9 - 8 = 1` is the only case in which the exponent of `3` is at least `2`; in particular it
+is the only case with both exponents at least `2`. -/
+example {a b : ℕ} (hb : 2 ≤ b) (h : |(2 : ℤ) ^ a - 3 ^ b| = 1) : a = 3 ∧ b = 2 := by
   rw [abs_two_pow_sub_three_pow_eq_one_iff] at h
   simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at h
   omega
