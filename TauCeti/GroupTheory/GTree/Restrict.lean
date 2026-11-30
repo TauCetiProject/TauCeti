@@ -22,6 +22,7 @@ is elliptic exactly when its image is, and its translation length is that of its
 a minimal tree along a surjective homomorphism, for instance precomposing the action with an
 automorphism of `G`, gives a minimal tree; restricting to a subgroup need not. Stabilizers and
 distances in an invariant subtree are those of the tree.
+
 For a subgroup `H` and a nonempty convex `H`-invariant set `C` of vertices, `GTree.restrict` is
 the action of `H` on the subtree spanned by `C`: an element of `H` moves a vertex or a dart of the
 subtree as it does in `T`, so the stabilizer in `H` of a vertex or a dart is its stabilizer in `G`

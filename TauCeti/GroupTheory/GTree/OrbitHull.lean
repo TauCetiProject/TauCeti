@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GTree.Restrict
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Finiteness
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # The convex hull of an orbit in a tree with a group action
@@ -308,13 +309,6 @@ end Generators
 
 section Minimal
 
-/-- A point of the translates of a set `K` under a subgroup `H` is moved into `K` by an element
-of `H`. -/
-private theorem exists_smul_mem_of_mem_smul {α : Type*} [MulAction G α] {K : Set α} {a : α}
-    (ha : a ∈ (H : Set G) • K) : ∃ g ∈ H, g • a ∈ K := by
-  obtain ⟨g, hg, k, hk, rfl⟩ := Set.mem_smul.mp ha
-  exact ⟨g⁻¹, H.inv_mem hg, by simpa using hk⟩
-
 /-- A finitely generated group acting minimally on a tree has a quotient graph with finitely many
 vertices. -/
 theorem IsMinimal.finite_quotient_V [Group.FG G] (hT : T.IsMinimal) : Finite T.quotient.V := by
@@ -322,7 +316,7 @@ theorem IsMinimal.finite_quotient_V [Group.FG G] (hT : T.IsMinimal) : Finite T.q
   obtain ⟨K, hK, -, -, hV, -⟩ := exists_finite_orbitHull_eq_smul ⊤ x (Group.fg_def.mp ‹_›)
   refine finite_quotient_V_of_forall_exists_smul_mem hK fun v => ?_
   have hv : v ∈ T.orbitHull ⊤ x := by simp [hT.orbitHull_top x]
-  obtain ⟨g, -, hg⟩ := exists_smul_mem_of_mem_smul (hV.subset hv)
+  obtain ⟨g, -, hg⟩ := Subgroup.mem_smul_set_iff_exists_smul_mem.mp (hV.subset hv)
   exact ⟨g, hg⟩
 
 /-- A finitely generated group acting minimally on a tree has a quotient graph with finitely many
@@ -333,7 +327,7 @@ theorem IsMinimal.finite_quotient_E [Group.FG G] (hT : T.IsMinimal) : Finite T.q
   refine finite_quotient_E_of_forall_exists_smul_mem (T.isAcyclic.finite_inducedDarts hK)
     fun e => ?_
   have he : e ∈ T.inducedDarts (T.orbitHull ⊤ x) := by simp [hT.orbitHull_top x]
-  obtain ⟨g, -, hg⟩ := exists_smul_mem_of_mem_smul (hE.subset he)
+  obtain ⟨g, -, hg⟩ := Subgroup.mem_smul_set_iff_exists_smul_mem.mp (hE.subset he)
   exact ⟨g, hg⟩
 
 end Minimal
@@ -394,7 +388,8 @@ theorem finite_quotient_V_orbitTree (hH : H.FG) (x : T.V) :
   obtain ⟨K, hK, -, -, hV, -⟩ := exists_finite_orbitHull_eq_smul H x hH
   refine finite_quotient_V_of_forall_exists_smul_mem
     (hK.preimage Subtype.val_injective.injOn) fun v => ?_
-  obtain ⟨g, hg, hk⟩ := exists_smul_mem_of_mem_smul (hV.subset (orbitTree_vertex_val_mem v))
+  obtain ⟨g, hg, hk⟩ :=
+    Subgroup.mem_smul_set_iff_exists_smul_mem.mp (hV.subset (orbitTree_vertex_val_mem v))
   exact ⟨⟨g, hg⟩, Set.mem_preimage.mpr ((orbitTree_smul_vertex_val _ v).symm ▸ hk)⟩
 
 variable (H) in
@@ -405,7 +400,8 @@ theorem finite_quotient_E_orbitTree (hH : H.FG) (x : T.V) :
   obtain ⟨K, hK, -, -, -, hE⟩ := exists_finite_orbitHull_eq_smul H x hH
   refine finite_quotient_E_of_forall_exists_smul_mem
     ((T.isAcyclic.finite_inducedDarts hK).preimage Subtype.val_injective.injOn) fun e => ?_
-  obtain ⟨g, hg, hk⟩ := exists_smul_mem_of_mem_smul (hE.subset (orbitTree_dart_val_mem e))
+  obtain ⟨g, hg, hk⟩ :=
+    Subgroup.mem_smul_set_iff_exists_smul_mem.mp (hE.subset (orbitTree_dart_val_mem e))
   exact ⟨⟨g, hg⟩, Set.mem_preimage.mpr ((orbitTree_smul_dart_val _ e).symm ▸ hk)⟩
 
 /-- The convex hull of the orbit of a vertex fixed by the subgroup is that vertex. -/
