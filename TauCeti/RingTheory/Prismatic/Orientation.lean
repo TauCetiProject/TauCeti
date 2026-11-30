@@ -71,7 +71,7 @@ theorem gen_mem : d.gen ∈ P.ideal := by
 /-- A prism with an orientation is orientable. -/
 theorem isOrientable (d : Orientation P) : P.IsOrientable := by
   rw [isOrientable_iff, d.ideal_eq]
-  exact ⟨⟨d.gen, rfl⟩⟩
+  exact ⟨⟨d.gen, Ideal.submodule_span_eq.symm⟩⟩
 
 /-- **The generator of an oriented prism is distinguished.** -/
 theorem isDistinguished : IsDistinguished p d.gen := by
