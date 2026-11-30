@@ -115,6 +115,14 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
   `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
   block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+* `LinearMap.det_shear`, `LinearMap.det_coe_shear`: the determinant of a shear is one, read as a
+  linear equivalence or as a linear map, including when `V × W` has no finite basis.
+* `TauCeti.LinearMap.prodSubAdd`: the endomorphism `(x, y) ↦ (x - y, x + y)` of `V × V`, and
+  `TauCeti.LinearMap.det_prodSubAdd`: over a free module its determinant is `2 ^ finrank R V`,
+  whether or not two is a unit.
+* `TauCeti.LinearEquiv.prodSubAdd`: the same map as a linear equivalence when two is a unit,
+  with inverse `(u, w) ↦ (2⁻¹ • (w + u), 2⁻¹ • (w - u))`, and
+  `TauCeti.LinearEquiv.det_prodSubAdd`: its determinant is the unit two raised to the finrank.
 
 ## References
 
@@ -1168,9 +1176,23 @@ theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     rw [he, LinearEquiv.det_prodCongr, LinearEquiv.det_refl, mul_one, hf] at hd
     exact hd
   · apply Units.ext
-    rw [LinearEquiv.coe_det, LinearMap.det_def, dite_eq_right]
-    · rfl
-    · exact fun ht ↦ (h ht).elim
+    rw [LinearEquiv.coe_det, LinearMap.det_def, dite_eq_right, MonoidHom.one_apply, Units.val_one]
+    exact fun ht ↦ (h ht).elim
+
+/-- The determinant of a shear, read as a linear map, is one. -/
+@[simp]
+theorem det_coe_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] (s : W →ₗ[R] V) :
+    LinearMap.det (s.shear : (V × W) →ₗ[R] (V × W)) = 1 := by
+  rw [← LinearEquiv.coe_det, det_shear, Units.val_one]
+
+end LinearMap
+
+namespace TauCeti
+
+namespace LinearMap
+
+open _root_.LinearMap
 
 section SubAdd
 
@@ -1189,8 +1211,8 @@ theorem prodSubAdd_apply (p : V × V) : prodSubAdd R V p = (p.1 - p.2, p.1 + p.2
 
 end SubAdd
 
-/-- The difference-and-sum map has a factor of two for each basis vector, whether or not two is
-a unit. -/
+/-- The determinant of the difference-and-sum map is two to the power of the finrank, whether or
+not two is a unit. When `V` has no finite basis, both sides are one. -/
 @[simp]
 theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] :
     LinearMap.det (prodSubAdd R V) = (2 : R) ^ Module.finrank R V := by
@@ -1199,11 +1221,14 @@ theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] 
     let g : Module.End R (V × V) := (fst R V V).prod (fst R V V + (2 : R) • snd R V V)
     have h : prodSubAdd R V = g ∘ₗ (-(LinearMap.id : V →ₗ[R] V)).shear.toLinearMap := by
       ext p <;> simp [g, two_smul]
+    -- `g` fixes the first coordinate and doubles the second block.
+    have hg1 : ∀ z, (g z).1 = z.1 := fun z ↦ by simp [g]
     have hg : snd R V V ∘ₗ g ∘ₗ inr R V V = (2 : R) • LinearMap.id := by
       ext v
       simp [g]
-    rw [h, LinearMap.det_comp, ← LinearEquiv.coe_det, det_shear, Units.val_one, mul_one,
-      det_eq_det_snd_comp_comp_inr fun _ ↦ rfl, hg, LinearMap.det_smul, LinearMap.det_id, mul_one]
+    have hdet : LinearMap.det g = 2 ^ Module.finrank R V := by
+      rw [det_eq_det_snd_comp_comp_inr hg1, hg, LinearMap.det_smul, LinearMap.det_id, mul_one]
+    simp [h, hdet]
   · have hprod : ¬Module.Finite R (V × V) := fun h ↦
       hV (Module.Finite.of_surjective _ ((LinearMap.fst_surjective (R := R) (M := V) (M₂ := V))))
     have hdim : Module.finrank R V = 0 :=
@@ -1214,6 +1239,8 @@ theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] 
 end LinearMap
 
 namespace LinearEquiv
+
+open _root_.LinearEquiv
 
 section SubAdd
 
@@ -1256,7 +1283,7 @@ theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : R)) (p : V × V) :
 
 end SubAdd
 
-/-- The determinant is the unit two raised to the rank, a factor of two for each basis vector. -/
+/-- The determinant is the unit two raised to the finrank of `V`. -/
 @[simp]
 theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
     (h2 : IsUnit (2 : R)) :
@@ -1266,3 +1293,5 @@ theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] 
     h2.unit_spec]
 
 end LinearEquiv
+
+end TauCeti
