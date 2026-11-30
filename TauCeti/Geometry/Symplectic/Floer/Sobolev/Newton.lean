@@ -89,34 +89,6 @@ private theorem floerSection_ae_eq_neg_floerOperator_of_ae_floer (hp : 2 < p) (h
   rw [floerSection_def, h₁, floerOperator_eq_add_floerZerothOrder, ← sub_eq_zero, ← h₂]
   abel
 
-/-- A zero of `F(w) + S` for the Floer section `S` around `w` is a weak solution `w + ξ` of the
-Floer equation. -/
-private theorem ae_floer_add_of_toLp_add_quasilinearSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
-    (hJc : Continuous (Function.uncurry J))
-    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
-    (hw : AEStronglyMeasurable w stripMeasure) {B C : ℝ} {K L : ℝ≥0}
-    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJL : ∀ z, LipschitzWith K (J z)) (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
-    (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure) {ξ : W1p V p}
-    (hξc : hF.toLp + quasilinearSection (continuousValue p) J (ω.floerZerothOrder J Ks Kt) w
-      (fun z ↦ fderiv ℝ w z (0, 1)) ξ = 0) :
-    ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
-          J z (w z + continuousValue p ξ z)
-            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
-        ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0 := by
-  have h0 : ⇑(hF.toLp + quasilinearSection (continuousValue p) J (ω.floerZerothOrder J Ks Kt) w
-      (fun z ↦ fderiv ℝ w z (0, 1)) ξ) =ᵐ[stripMeasure] 0 := by
-    rw [hξc]
-    exact Lp.coeFn_zero _ _ _
-  filter_upwards [h0, Lp.coeFn_add hF.toLp (quasilinearSection (continuousValue p) J
-      (ω.floerZerothOrder J Ks Kt) w (fun z ↦ fderiv ℝ w z (0, 1)) ξ), hF.coeFn_toLp,
-    quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
-      (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL ξ] with z e₀ e₁ e₂ e₃
-  rw [e₁, Pi.add_apply, e₂, e₃, Pi.zero_apply, floerOperator_eq_add_floerZerothOrder] at e₀
-  rw [← e₀]
-  abel
-
 /-- **Floer cylinders near an approximate solution.** Let `2 < p < ∞`, let `w` be a measurable map
 of the cylinder with `∂t w` bounded by `B`, and let `J` be bounded and continuous, with
 derivative `J'` in the target point bounded by `K` and `M`-Lipschitz, and let the zeroth-order term
@@ -165,8 +137,12 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
   obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hb hwB hJC hJ hJ'K
     hJ'L hG hG'K hG'L hQ' (c := hF.toLp) (by rwa [Lp.norm_toLp])
-  exact ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn,
-    ae_floer_add_of_toLp_add_quasilinearSection_eq_zero hp hpt hJc hGc hw hwB hJC hJL hGL hF hξc⟩
+  -- The zero of `F(w) + S ξ` is the weak Floer equation for `w + ξ`.
+  refine ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn, ((add_floerSection_eq_zero_iff
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hw hwB hJC hJL hGL hF.coeFn_toLp ξ).1
+      (by rwa [floerSection_def])).mono fun z hz ↦ ?_⟩
+  rw [← hz, floerZerothOrder_def, map_sub]
+  abel
 
 /-- **Floer cylinders near an approximate solution are determined by their kernel components.**
 Under the hypotheses of `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`, let `Q` be
@@ -266,7 +242,9 @@ theorem exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (hp : 2 < p) (hpt : p �
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
     (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp)
     hk hkκ hκρ (by rwa [Lp.norm_toLp])
-  exact ⟨ξ, hξk, ae_floer_add_of_toLp_add_quasilinearSection_eq_zero hp hpt hJc hGc hw hwB hJC
-    hJL hGL hF hξc, hξ⟩
+  refine ⟨ξ, hξk, ((add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
+    hwB hJC hJL hGL hF.coeFn_toLp ξ).1 (by rwa [floerSection_def])).mono fun z hz ↦ ?_, hξ⟩
+  rw [← hz, floerZerothOrder_def, map_sub]
+  abel
 
 end TauCeti.SymplecticForm

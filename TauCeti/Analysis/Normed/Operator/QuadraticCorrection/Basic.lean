@@ -426,6 +426,28 @@ theorem eq_of_add_add_eq_zero_of_lt_min {x y : E} (hx : ‖x‖ < min (δ / 2) (
   exact eq_of_add_add_eq_zero hDQ hQ hN (by linarith) hCL (le_max_left _ _) (le_max_right _ _) hxQ
     hxe hyQ hye
 
+omit hDQ in
+/-- The contraction step shared by the existence theorems: for a centre `k` with `‖k‖ ≤ κ`, if
+`κ + R ≤ δ`, `C L (κ + R) < 1` and `z ↦ -Q (e + N (k + z))` sends the closed ball of radius `R`
+into itself, this map has a fixed point in that ball. -/
+private theorem exists_norm_le_neg_apply_add_apply_add_eq [CompleteSpace E] {k : E} {κ R : ℝ}
+    (hk : ‖k‖ ≤ κ) (hκR : κ + R ≤ δ) (hR0 : 0 ≤ R) (hCL : C * L * (κ + R) < 1)
+    (hmaps : ∀ z : E, ‖z‖ ≤ R → ‖Q (e + N (k + z))‖ ≤ R) :
+    ∃ z : E, ‖z‖ ≤ R ∧ -Q (e + N (k + z)) = z := by
+  set T : E → E := fun z ↦ -Q (e + N (k + z)) with hT
+  have hTR : MapsTo T (closedBall 0 R) (closedBall 0 R) := fun z hz ↦ by
+    rw [mem_closedBall_zero_iff] at hz ⊢
+    simpa only [hT, norm_neg] using hmaps z hz
+  have hlip : LipschitzOnWith (C * L * (κ + R)).toNNReal T (closedBall 0 R) :=
+    LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦ by
+      rw [dist_eq_norm, neg_sub_neg, norm_sub_rev, ← dist_eq_norm]
+      exact (lipschitzOnWith_apply_add_apply_add (e := e) hQ hN hk hκR).dist_le_mul z hz w hw
+  have hK : ContractingWith (C * L * (κ + R)).toNNReal (hTR.restrict T _ _) :=
+    ⟨Real.toNNReal_lt_one.2 hCL, hlip.mapsToRestrict hTR⟩
+  obtain ⟨z, hzs, hfix, -⟩ := hK.exists_fixedPoint' isClosed_closedBall.isComplete hTR
+    (mem_closedBall_self hR0) (edist_ne_top _ _)
+  exact ⟨z, mem_closedBall_zero_iff.1 hzs, hfix⟩
+
 /-- **Existence.** If `E` is complete, `2 C ‖e‖ ≤ δ` and `2 C² L ‖e‖ < 1`, the equation
 `e + D x + N x = 0` has a solution `x` in the range of `Q` with `‖x‖ ≤ 2 C ‖e‖`. It is the fixed
 point of the contraction `x ↦ -Q (e + N x)` of the closed ball of radius `2 C ‖e‖`, and by
@@ -437,34 +459,25 @@ theorem exists_mem_range_norm_le_add_add_eq_zero [CompleteSpace E] (hN0 : N 0 = 
   set R : ℝ := 2 * C * ‖e‖ with hR
   have hR0 : 0 ≤ R := by positivity
   have hball : closedBall (0 : E) R ⊆ closedBall 0 δ := closedBall_subset_closedBall hδ
-  set T : E → E := fun x ↦ -Q (e + N x) with hT
   -- On the ball of radius `R`, the remainder is bounded by `L ‖x‖² / 2`.
   have hsq (x : E) (hx : ‖x‖ ≤ R) : ‖N x‖ ≤ L / 2 * (‖x‖ * ‖x‖) := by
     have := hN x (hball (mem_closedBall_zero_iff.2 hx)) 0 (hball (mem_closedBall_self hR0))
     simpa [hN0, mul_assoc] using this
-  have hmaps : MapsTo T (closedBall 0 R) (closedBall 0 R) := by
-    intro x hx
-    rw [mem_closedBall_zero_iff] at hx ⊢
-    calc ‖T x‖ ≤ C * ‖e + N x‖ := by rw [hT, norm_neg]; exact hQ _
-      _ ≤ C * (‖e‖ + L / 2 * (R * R)) := by
-          gcongr
-          refine (norm_add_le e (N x)).trans ?_
-          gcongr
-          exact (hsq x hx).trans (by gcongr)
-      _ = C * ‖e‖ * (1 + 2 * C ^ 2 * L * ‖e‖) := by rw [hR]; ring
-      _ ≤ C * ‖e‖ * 2 := by gcongr; linarith
-      _ = R := by rw [hR]; ring
-  have hlip : LipschitzOnWith (Real.toNNReal (C * L * R)) T (closedBall 0 R) :=
-    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
-      have h := (lipschitzOnWith_apply_add_apply (e := e) hQ hN hδ).dist_le_mul x hx y hy
-      rw [dist_comm, dist_eq_norm] at h
-      simpa only [hT, dist_eq_norm, neg_sub_neg] using h
-  have hK : ContractingWith (Real.toNNReal (C * L * R)) (hmaps.restrict T _ _) :=
-    ⟨Real.toNNReal_lt_one.2 (by rw [hR]; linarith), hlip.mapsToRestrict hmaps⟩
-  obtain ⟨x, hxs, hfix, -⟩ := hK.exists_fixedPoint' isClosed_closedBall.isComplete hmaps
-    (mem_closedBall_self hR0) (edist_ne_top _ _)
+  obtain ⟨x, hx, hfix⟩ := exists_norm_le_neg_apply_add_apply_add_eq (e := e) hQ hN (k := 0)
+    (κ := 0) norm_zero.le (by rwa [zero_add]) hR0 (by rw [zero_add, hR]; linarith) fun x hx ↦ by
+      rw [zero_add]
+      calc ‖Q (e + N x)‖ ≤ C * ‖e + N x‖ := hQ _
+        _ ≤ C * (‖e‖ + L / 2 * (R * R)) := by
+            gcongr
+            refine (norm_add_le e (N x)).trans ?_
+            gcongr
+            exact (hsq x hx).trans (by gcongr)
+        _ = C * ‖e‖ * (1 + 2 * C ^ 2 * L * ‖e‖) := by rw [hR]; ring
+        _ ≤ C * ‖e‖ * 2 := by gcongr; linarith
+        _ = R := by rw [hR]; ring
+  rw [zero_add] at hfix
   obtain ⟨hxQ, hxe⟩ := (mem_range_and_add_add_eq_zero_iff hDQ).2 hfix.symm
-  exact ⟨x, hxQ, mem_closedBall_zero_iff.1 hxs, hxe⟩
+  exact ⟨x, hxQ, hx, hxe⟩
 
 /-- **Existence with a prescribed kernel component.** Let `E` be complete, `N 0 = 0` and `D`
 additive, and let `k` lie in the kernel of `D` with `‖k‖ ≤ κ`. If `κ + ρ ≤ δ`,
@@ -477,40 +490,32 @@ theorem exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq [CompleteSpace E] (h
     ∃ x, ‖x - k‖ ≤ ρ ∧ e + D x + N x = 0 ∧ x - Q (D x) = k := by
   have hκ : 0 ≤ κ := (norm_nonneg k).trans hkκ
   have hρ0 : 0 ≤ ρ := le_trans (by positivity) hρ
-  set T : E → E := fun z ↦ -Q (e + N (k + z)) with hT
-  -- On the ball of radius `ρ`, `T` is Lipschitz with constant `C L (κ + ρ) ≤ 1 / 2`.
-  have hlip : LipschitzOnWith (C * L * (κ + ρ)).toNNReal T (closedBall 0 ρ) :=
-    LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦ by
-      simp only [hT]
-      rw [dist_eq_norm, neg_sub_neg, norm_sub_rev, ← dist_eq_norm]
-      exact (lipschitzOnWith_apply_add_apply_add (e := e) hQ hN hkκ hδ).dist_le_mul z hz w hw
-  -- The centre is moved by `T` by at most `C (‖e‖ + L κ² / 2)`, since `N` is quadratic at `0`.
-  have hT0 : ‖T 0‖ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
+  -- The centre is moved by at most `C (‖e‖ + L κ² / 2)`, since `N` is quadratic at `0`.
+  have hT0 : ‖Q (e + N (k + 0))‖ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
     have hNk := hN k (mem_closedBall_zero_iff.2 (hkκ.trans ((le_add_of_nonneg_right hρ0).trans
       hδ))) 0 (mem_closedBall_self ((add_nonneg hκ hρ0).trans hδ))
     simp only [hN0, sub_zero, norm_zero, add_zero, mul_assoc] at hNk
-    calc ‖T 0‖ ≤ C * ‖e + N k‖ := by simpa only [hT, add_zero, norm_neg] using hQ (e + N k)
+    calc ‖Q (e + N (k + 0))‖ ≤ C * ‖e + N k‖ := by simpa only [add_zero] using hQ (e + N k)
       _ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
           grw [norm_add_le, hNk, ← sq, hkκ]
-  have hmaps : MapsTo T (closedBall 0 ρ) (closedBall 0 ρ) := by
-    intro z hz
-    have h := hlip.dist_le_mul z hz 0 (mem_closedBall_self hρ0)
-    rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_zero_right] at h
-    rw [mem_closedBall_zero_iff] at hz ⊢
-    calc ‖T z‖ ≤ ‖T z - T 0‖ + ‖T 0‖ := norm_le_norm_sub_add _ _
-      _ ≤ C * L * (κ + ρ) * ρ + C * (‖e‖ + L / 2 * κ ^ 2) := by grw [h, hz, hT0]
-      _ ≤ ρ := by nlinarith [mul_le_mul_of_nonneg_right hκρ hρ0]
-  have hK : ContractingWith (Real.toNNReal (C * L * (κ + ρ))) (hmaps.restrict T _ _) :=
-    ⟨Real.toNNReal_lt_one.2 (by linarith), hlip.mapsToRestrict hmaps⟩
-  obtain ⟨z, hzs, hfix, -⟩ := hK.exists_fixedPoint' isClosed_closedBall.isComplete hmaps
-    (mem_closedBall_self hρ0) (edist_ne_top _ _)
+  -- On the ball of radius `ρ`, the map moves points by at most `C L (κ + ρ) ≤ 1 / 2` times their
+  -- distance, so it sends the ball into itself.
+  obtain ⟨z, hzs, hfix⟩ := exists_norm_le_neg_apply_add_apply_add_eq (e := e) hQ hN hkκ hδ hρ0
+    (by linarith) fun z hz ↦ by
+      have h := (lipschitzOnWith_apply_add_apply_add (e := e) hQ hN hkκ hδ).dist_le_mul z
+        (mem_closedBall_zero_iff.2 hz) 0 (mem_closedBall_self hρ0)
+      rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_zero_right] at h
+      calc ‖Q (e + N (k + z))‖ ≤ ‖Q (e + N (k + z)) - Q (e + N (k + 0))‖ + ‖Q (e + N (k + 0))‖ :=
+            norm_le_norm_sub_add _ _
+        _ ≤ C * L * (κ + ρ) * ρ + C * (‖e‖ + L / 2 * κ ^ 2) := by grw [h, hz, hT0]
+        _ ≤ ρ := by nlinarith [mul_le_mul_of_nonneg_right hκρ hρ0]
   -- `x = k + z` solves the equation, and `Q (D x) = z`.
   have hz : z = Q (-(e + N (k + z))) := by rw [map_neg]; exact hfix.symm
   have hDz : D z = -(e + N (k + z)) := by
     conv_lhs => rw [hz]
     exact hDQ _
   have hDx : D (k + z) = -(e + N (k + z)) := by rw [hD, hk, zero_add, hDz]
-  refine ⟨k + z, by rwa [add_sub_cancel_left, ← mem_closedBall_zero_iff], ?_, ?_⟩
+  refine ⟨k + z, by rwa [add_sub_cancel_left], ?_, ?_⟩
   · rw [hDx]
     abel
   · rw [hDx, ← hz, add_sub_cancel_right]
