@@ -44,8 +44,9 @@ instance instFiniteConnectedComponentsRealPoints
   have : Algebra.FinitePresentation ℝ B :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   let P := Algebra.Presentation.ofFinitePresentation ℝ B
-  have h : IsSemialgebraic {y | (fun j ↦ eval y (P.relation j)) = 0} :=
-    (isSemialgebraic_singleton (fun _ ↦ (0 : ℝ))).preimage_eval P.relation
+  have h : IsSemialgebraic {y | (fun j ↦ eval y (P.relation j)) = 0} := by
+    simpa only [Set.preimage_singleton] using
+      (isSemialgebraic_singleton (R := ℝ) 0).preimage_eval P.relation
   have := finite_connectedComponents_iff_finite_image_connectedComponentIn.2
     h.finite_image_connectedComponentIn
   let e := P.pointsHomeomorphZeroSet.symm.trans (baseChangeHomeomorph k ℝ A ℝ)
