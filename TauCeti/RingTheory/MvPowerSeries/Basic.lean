@@ -10,11 +10,13 @@ public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.MvPolynomial.Coeff
 
 /-!
-# Polynomial products as power series
+# Polynomials as power series
 
 `MvPolynomial.coe_finsuppProd_pow` moves a finitely supported product of polynomial powers
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
+`MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
+using Mathlib's `MvPolynomial.coeff_coe`.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -24,7 +26,9 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
 `MvPowerSeries.mem_support` together with `support_zero`, `support_add`, `support_smul_subset`,
 `support_neg`, and `support_sub` bridges `Function.support` with `MvPowerSeries.coeff` and the
-algebraic operations on `MvPowerSeries`, and `MvPowerSeries.coeff_map_mul_mem` shows that left
+algebraic operations on `MvPowerSeries`;
+`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
+`MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
 -/
 
@@ -33,6 +37,13 @@ public section
 namespace MvPolynomial
 
 variable {σ τ R : Type*} [CommSemiring R]
+
+/-- The constant coefficient of a polynomial viewed as a power series is its constant
+coefficient as a polynomial. -/
+@[simp]
+theorem constantCoeff_coe (p : MvPolynomial σ R) :
+    MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p := by
+  rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, constantCoeff_eq]
 
 /-- The coercion of polynomials to power series commutes with products of powers. -/
 @[simp, norm_cast]
@@ -82,6 +93,12 @@ theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
     α ∈ f.support ↔ coeff α f ≠ 0 := by
   simp only [coeff_apply]
   exact Function.mem_support
+
+/-- A series supported in nonzero total degrees has zero constant coefficient. -/
+theorem constantCoeff_eq_zero_of_degree_ne_zero {σ : Type*} (f : MvPowerSeries σ R)
+    (hf : ∀ d ∈ f.support, d.degree ≠ 0) : constantCoeff f = 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, ← not_not (a := coeff 0 f = 0)]
+  exact fun h ↦ hf 0 (mem_support.mpr h) ((Finsupp.degree_eq_zero_iff _).mpr rfl)
 
 /-- The zero power series has empty support. -/
 @[simp]
