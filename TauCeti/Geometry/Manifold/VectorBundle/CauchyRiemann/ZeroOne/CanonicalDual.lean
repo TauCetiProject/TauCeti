@@ -166,6 +166,8 @@ def zeroOneFormCanonicalDualEquiv (x : M) : ZeroOne x ≃L[ℝ] CanonicalDualCov
   letI : FiniteDimensional ℝ (ZeroOne x) :=
     FiniteDimensional.of_injective (((J).zeroOneFormSubmodule (V := V) x).subtype.restrictScalars ℝ)
       Subtype.val_injective
+  -- Unfold the `CanonicalDualCovectors` abbreviation so the linear equivalence below can be
+  -- stated against the underlying Hom fibre.
   change ZeroOne x ≃L[ℝ] (TangentSpace 𝓘(ℂ) x →L[ℂ] StrongDual ℂ (V x))
   let e : ZeroOne x ≃ₗ[ℝ] (TangentSpace 𝓘(ℂ) x →L[ℂ] StrongDual ℂ (V x)) :=
     { toFun := zeroOneToCanonicalDual g hI x
