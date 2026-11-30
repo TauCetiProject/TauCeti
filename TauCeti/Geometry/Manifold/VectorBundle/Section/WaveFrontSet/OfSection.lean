@@ -22,7 +22,10 @@ representative of `T` are smooth functions near the chart image of `x`. This fil
 is the intrinsic notion: `x` lies outside the singular support of `T` exactly when, near `x`, `T`
 is the distributional section of a smooth section of `W`
 (`TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`),
-that is, when `T - ofSection u` vanishes near `x` for a smooth section `u`.
+that is, when `T - ofSection u` vanishes near `x` for a smooth section `u`. On a σ-compact base,
+gluing these local smooth representatives with a smooth partition of unity shows that `T` has empty
+singular support exactly when `T = ofSection u` for a smooth section `u`
+(`TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`).
 
 In particular a smooth section `u` has empty singular support and empty wave front set
 (`TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
@@ -66,6 +69,9 @@ extension of its chart localization along a cutoff equal to `1` on its support.
 * `TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`:
   `x` lies outside the singular support of `T` exactly when `T` agrees near `x` with the
   distributional section of a smooth section.
+* `TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`: on a
+  σ-compact base, `T` has empty singular support exactly when `T = ofSection u` for a smooth
+  section `u`, obtained by gluing local representatives with a smooth partition of unity.
 
 ## References
 

@@ -19,6 +19,12 @@ of the dual-density bundle `W →L |Λ|`, the component of `ofSection I G u` alo
 `y ↦ v (u read at y)`, Mathlib's `Distribution.ofFun`, for the Haar measure of the fixed basis of
 the model (`TauCeti.chartComponent_ofSection`). This is the form in which local regularity of
 `ofSection I G u` (`TauCeti.BundleTest.IsLocallySobolevAt`) is read off from the readings of `u`.
+
+As a consequence, `ofSection` is injective on continuous sections
+(`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
+continuous section are continuous on the chart target
+(`TauCeti.continuousOn_localRep_baseSetChart_target`), and `Distribution.ofFun` is injective on
+continuous functions modulo null sets.
 -/
 
 public section

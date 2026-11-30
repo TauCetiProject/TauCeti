@@ -20,7 +20,8 @@ boundary. A smooth section determines an element of each of these spaces, and th
 real-linear map has dense range for every real order `s`.
 
 Reconstructions of tuples of Schwartz functions lie in every Sobolev order, so their singular
-supports are empty. A finite smooth partition of unity combines their local smooth
+supports are empty. A locally finite smooth partition of unity, subordinate to the
+neighbourhoods where the reconstruction agrees with a smooth section, combines these local smooth
 representatives into smooth sections with exactly the reconstructed distributions. The density
 of the Schwartz reconstructions gives density of the smooth sections.
 
