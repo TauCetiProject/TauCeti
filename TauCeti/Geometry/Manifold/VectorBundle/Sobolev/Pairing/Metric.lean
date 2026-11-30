@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Section

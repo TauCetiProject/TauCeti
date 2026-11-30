@@ -74,8 +74,10 @@ Lipschitz test function.
   bilinear form on a finite-dimensional space.
 * `TauCeti.integral_bilinForm_fderiv_apply_eq_zero_of_isAlt`: for an alternating bilinear form
   the integral vanishes.
-* `TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport`: the integral of a directional
-  derivative of a compactly supported `C¹` map vanishes.
+* `TauCeti.integral_fderiv_apply_eq_zero_of_integrable`: the integral of a directional derivative
+  `∂_v u` vanishes when `u` and `∂_v u` are integrable, and
+  `TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport` its form for a compactly supported
+  `C¹` map.
   `TauCeti.integral_fderiv_eq_zero_of_hasCompactSupport` is the same statement for the whole
   derivative, and `TauCeti.setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero` its form for a
   difference of two directional derivatives over a set containing both supports.
@@ -234,17 +236,23 @@ theorem integral_bilinear_fderiv_apply_comm (B : V →L[ℝ] V →L[ℝ] W) (hu 
       (fun x _ ↦ hu.contDiffAt) hu₁ hsupp w v]
   simp only [hsymm]
 
+/-- The integral of a directional derivative `∂_v u` of a differentiable integrable map vanishes
+when `∂_v u` is integrable as well. -/
+theorem integral_fderiv_apply_eq_zero_of_integrable (hu : Differentiable ℝ u)
+    (hint : Integrable u μ) {v : E} (hint' : Integrable (fun x ↦ fderiv ℝ u x v) μ) :
+    ∫ x, fderiv ℝ u x v ∂μ = 0 := by
+  have h := integral_smul_fderiv_eq_neg_fderiv_smul_of_integrable (μ := μ)
+    (f := fun _ ↦ (1 : ℝ)) (g := u) (v := v) (by simp) (by simpa using hint')
+    (by simpa using hint) (fun _ _ ↦ differentiableAt_const _) (fun x _ ↦ hu x)
+  simpa using h
+
 /-- The integral of a directional derivative of a compactly supported `C¹` map vanishes. -/
 theorem integral_fderiv_apply_eq_zero_of_hasCompactSupport (hu : ContDiff ℝ 1 u)
-    (hsupp : HasCompactSupport u) (v : E) : ∫ x, fderiv ℝ u x v ∂μ = 0 := by
-  have h := integral_smul_fderiv_eq_neg_fderiv_smul_of_integrable (μ := μ)
-    (f := fun _ ↦ (1 : ℝ)) (g := u) (v := v) (by simp)
-    (by simpa using ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      |>.integrable_of_hasCompactSupport (hsupp.fderiv_apply (𝕜 := ℝ) v))
-    (by simpa using hu.continuous.integrable_of_hasCompactSupport hsupp)
-    (fun _ _ ↦ differentiableAt_const _)
-    (fun _ _ ↦ (hu.differentiable one_ne_zero).differentiableAt)
-  simpa using h
+    (hsupp : HasCompactSupport u) (v : E) : ∫ x, fderiv ℝ u x v ∂μ = 0 :=
+  integral_fderiv_apply_eq_zero_of_integrable (hu.differentiable one_ne_zero)
+    (hu.continuous.integrable_of_hasCompactSupport hsupp)
+    (((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
+      (hsupp.fderiv_apply (𝕜 := ℝ) v))
 
 omit [FiniteDimensional ℝ E] in
 /-- A directional derivative of a compactly supported `C¹` map is integrable. -/

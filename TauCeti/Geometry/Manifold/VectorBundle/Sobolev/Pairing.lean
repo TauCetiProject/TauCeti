@@ -5,261 +5,501 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Integral
-public import Mathlib.MeasureTheory.Function.Holder
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
+import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
+import TauCeti.Geometry.Manifold.Sobolev.Pairing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 
 /-!
-# Bilinear pairings of Sobolev sections
+# Pairing Sobolev sections of a bundle on a compact manifold with smooth sections
 
-A continuous bilinear coefficient in each preferred chart of a finite bundle
-atlas gives an integral pairing between two native Sobolev section spaces.
-The exponents are Hölder conjugates, including the endpoints, and the two
-finite orders may differ. The integral is measured by a positive density on
-the base and can be evaluated on any two representatives.
+Let `M` be a compact manifold modelled on `ℝⁿ` and `E → M` a smooth complex vector bundle of finite
+rank, whose fibres carry smooth real inner products. Read sections of `E` through finitely many
+cutoffs `ψᵢ` in charts `eᵢ` whose readings `ψᵢ ∘ eᵢ` on `M` add up to `1`, trivializations `tᵢ`
+of `E`, smooth functions `ρᵢ` supported in their base sets and equal to `1` on `eᵢ⁻¹(supp ψᵢ)`,
+and a basis `(b_k)` of the model fibre, and let `H^s(M; E)` be the Sobolev space of real order `s`
+of these data (`TauCeti.sectionChartSobolevSpace`), the closure of the chart readings of the smooth
+sections. Let `μ` be a finite measure on `M` with a smooth positive density
+(`TauCeti.HasSmoothPositiveDensity`), such as a Riemannian volume.
 
-The bound follows from the operator norm of each coefficient on the compact
-chart margin, the chartwise Hölder inequality, and the comparison between
-the density measure and the chart Haar measures.
+For a smooth section `v` of `E`, the `L²` pairing `u ↦ ∫ ⟪v, u⟫_ℂ dμ` on smooth sections, for the
+complex pairing `⟪v, u⟫_ℂ = ⟪v, u⟫ - i ⟪v, i u⟫` of the fibres
+(`ContMDiffSection.complexInnerSection`), is bounded in the norm of `H^s(M; E)` **for every real
+order `s`**, negative orders included
+(`TauCeti.exists_norm_integral_complexInnerSection_le_norm_sectionChartReading`). So it extends to a
+continuous linear functional on `H^s(M; E)` (`TauCeti.sectionChartSobolevPairing`). Indeed,
+`u = ∑ᵢ (ψᵢ ∘ eᵢ) u`, and over the support of `ψᵢ ∘ eᵢ`, where `ρᵢ = 1`, the section `u` is
+`∑ₖ ρᵢ b_k*(tᵢ u) · ρᵢ tᵢ⁻¹ b_k`
+(`Bundle.Trivialization.smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`). So `∫ ⟪v, u⟫_ℂ dμ`
+is a finite sum of the scalar pairings of the smooth functions `⟪v, ρᵢ tᵢ⁻¹ b_k⟫_ℂ` with
+`(ψᵢ ∘ eᵢ) ρᵢ b_k*(tᵢ u)`, and in the chart `eᵢ` such a pairing is bounded by the `H^s(ℝⁿ)` norm
+of the reading `ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)`
+(`TauCeti.exists_norm_integral_inner_mul_cutoffPullback_le`), which is a component of the chart
+readings of `u`.
+
+These functionals are the compatibility conditions of an equation `P u = f` between bundles on the
+whole Sobolev scale. If `Q : Γ(F) → Γ(E)` is a formal adjoint of an operator `P : Γ(E) → Γ(F)`
+(`LinearMap.IsFormalAdjoint`) and `L : H^s(M; E) → H^t(M; F)` is a continuous extension of `P`, then
+pairing with `w` after `L` is pairing with `Q w`
+(`TauCeti.sectionChartSobolevPairing_comp_of_isFormalAdjoint`). In particular every `f` in the
+range of `L` satisfies `⟨w, f⟩ = 0` for each smooth solution `w` of `Q w = 0`
+(`TauCeti.sectionChartSobolevPairing_apply_eq_zero_of_mem_range`), also when `t` is negative and
+`f` is not a section.
+
+The pairings with smooth sections determine the elements of `H^s(M; E)`
+(`TauCeti.eq_of_forall_sectionChartSobolevPairing_eq`). For the component of index `(i, k)` of
+`x ∈ H^s(M; E)` and a Schwartz function `c`, the `L²` pairing of `c` with that component is, on
+smooth sections, `∫ ⟪g, ρᵢ b_k*(tᵢ u)⟫ dμ` for a smooth function `g` on `M`
+(`TauCeti.exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz`). The complex-linear
+functional `y ↦ conj (g x) ρᵢ(x) b_k*(tᵢ y)` on the fibre `E_x` is determined by its real part,
+which is a real inner product `⟪w x, y⟫` for the smooth section `w = ∑ₗ aₗ sₗ` built from a finite
+Parseval frame `(sₗ)` of `E` (`IsCompact.exists_sum_inner_smul_apply_eq`). So it is the pairing of
+`x` with `w`, and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝⁿ)`
+(`BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero`). This needs no compatibility of the
+inner products with multiplication by `i`; that compatibility, which makes `⟪v, u⟫_ℂ` a Hermitian
+metric, is only used for the conjugate-linearity of the pairing in `v`
+(`TauCeti.sectionChartSobolevPairing_smul`).
+
+This is the bundle form of the pairing `TauCeti.chartSobolevPairing` of the Sobolev spaces of
+functions.
+
+## Main definitions
+
+* `TauCeti.sectionChartSobolevPairing μ he ψ t ρ hρ b v s`: the continuous linear functional on
+  `H^s(M; E)` extending `u ↦ ∫ ⟪v, u⟫_ℂ dμ`.
+* `TauCeti.sectionChartSobolevPairingₛₗ`: the pairing `v ↦ ⟨v, ·⟩`, bundled as a conjugate-linear
+  map into the continuous linear functionals on `H^s(M; E)`, for Hermitian fibres.
+
+## Main results
+
+* `TauCeti.exists_norm_integral_complexInnerSection_le_norm_sectionChartReading`:
+  `|∫ ⟪v, u⟫_ℂ dμ| ≤ C ‖u‖_{H^s(M; E)}`.
+* `TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace`: on smooth sections the pairing is
+  `∫ ⟪v, u⟫_ℂ dμ`.
+* `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevInclusion`: the pairings of the
+  different orders agree along the inclusions `H^s(M; E) ⊆ H^r(M; E)`.
+* `TauCeti.sectionChartSobolevPairing_comp_of_isFormalAdjoint`: transposition of an operator with a
+  formal adjoint.
+* `TauCeti.sectionChartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P`
+  is annihilated by the pairings with the kernel of the formal adjoint.
+* `TauCeti.eq_of_forall_sectionChartSobolevPairing_eq`: an element of `H^s(M; E)` is determined by
+  its pairings with smooth sections.
+
+## References
+
+* M. E. Taylor, *Partial Differential Equations I*, 2nd ed., Springer, 2011, Chapter 4, §3
+  (Sobolev spaces of sections of vector bundles on compact manifolds and the pairing of `H^s` with
+  `H^{-s}`).
+* M. F. Atiyah, I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
+  §6, pp. 517–519 (the cokernel of an elliptic operator through its formal adjoint).
 -/
 
-public noncomputable section
+public section
 
-open Bundle ENNReal MeasureTheory Set
-open scoped ENNReal Manifold
+noncomputable section
 
-namespace TauCeti.SobolevSection
+open Bundle Set MeasureTheory OpenPartialHomeomorph ComplexConjugate
+open ContMDiffSection (complexInnerSection complexInnerSection_apply integrable_complexInnerSection)
+open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace InnerProductSpace
+  RealInnerProductSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  [MeasurableSpace M] [BorelSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, NormedSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {A : FiniteBundleAtlas E M F V} {μ : Measure E} [μ.IsAddHaarMeasure]
-  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {k l : ℕ} {ν : Measure M}
+namespace TauCeti
 
-/-- A representative has the given chart readings almost everywhere in each preferred chart. -/
-abbrev Represents {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ}
-    (w : SobolevSection A μ r n) (s : ∀ x, V x) : Prop :=
-  ∀ i, A.sectionChartData.chartValueL μ r n i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [MeasurableSpace M] {μ : Measure M}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
 
-variable {β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ}
+/-! ### The bound -/
 
-/-- The coefficient of a bilinear bundle pairing in a preferred frame. -/
-@[expose] def chartBilinear (A : FiniteBundleAtlas E M F V) (β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ)
-    (i : Fin A.n) (x : M) : F →L[ℝ] F →L[ℝ] ℝ :=
-  (β x).bilinearComp ((A.triv i).symmL ℝ x) ((A.triv i).symmL ℝ x)
+section Bound
 
-variable (hβ : ∀ i, ContinuousOn (chartBilinear A β i) (closure (A.dom i)))
+variable [BorelSpace M] [IsFiniteMeasure μ]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ F] in
-private theorem chart_pair_eq {i : Fin A.n} {y : E} (hy : y ∈ A.image i) (s t : ∀ x, V x) :
-    β ((A.chart i).symm y) (s ((A.chart i).symm y)) (t ((A.chart i).symm y)) =
-      chartBilinear A β i ((A.chart i).symm y) (A.coord i s y) (A.coord i t y) := by
-  simp only [chartBilinear, ContinuousLinearMap.bilinearComp_apply]
-  have hyt := A.dom_subset_baseSet i (A.symm_mem_dom hy)
-  rw [A.symmL_coord hyt, A.symmL_coord hyt]
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- **The complex pairing in charts and frames.** If the readings `Ψᵢ = ψᵢ ∘ eᵢ` of the cutoffs add
+up to `1` and `ρᵢ = 1` on the support of `Ψᵢ`, then `⟪v, u⟫_ℂ` is the sum over `i` and `k` of
+`⟪v, ρᵢ tᵢ⁻¹ b_k⟫_ℂ Ψᵢ ρᵢ b_k*(tᵢ u)`, written as scalar pairings. -/
+private theorem complexInnerSection_apply_eq_sum
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (v u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    complexInnerSection v u x = ∑ ik : ι × κ,
+      ⟪ContMDiffMap.conj (complexInnerSection v
+          ((t ik.1).cutoffFrameSection (ρ ik.1) (hρ ik.1) (b ik.2))) x,
+        ((e ik.1).cutoffPullback (he ik.1) (ψ ik.1) 1 x : ℂ) *
+          (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap u x⟫_ℂ
+    := by
+  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
+  have hΨρ (i : ι) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
+  -- `u = ∑ᵢ Ψᵢ u`, and `Ψᵢ u` expands in the cut-off frame of `tᵢ`.
+  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
+    rw [← Finset.sum_smul]
+    ext y
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+    simp [← Complex.ofReal_sum, hψ y]
+  conv_lhs => rw [hu]
+  simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u,
+    map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra, ContMDiffMap.coe_mul,
+    Pi.mul_apply, RCLike.inner_apply, ContMDiffMap.conj_apply]
+  simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
+    ContMDiffMap.ofReal_apply, RCLike.star_def, Complex.conj_conj]
 
-variable (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν)
-include hν hβ
+/-- **The `L²` pairing is bounded in every Sobolev norm.** On a compact manifold read through
+cutoffs `ψᵢ` in charts `eᵢ` whose readings on `M` add up to `1`, with trivializations `tᵢ` of `E`
+and functions `ρᵢ` supported in their base sets and equal to `1` on `eᵢ⁻¹(supp ψᵢ)`, let `μ` be a
+finite measure with a smooth positive density, and `v` a smooth section of `E`. For every real `s`,
+negative orders included, `|∫ ⟪v, u⟫_ℂ dμ| ≤ C ‖u‖_{H^s(M; E)}` for all smooth sections `u`, the
+norm being that of the chart readings of `u` in `⨁ᵢₖ H^s(ℝⁿ)`. -/
+theorem exists_norm_integral_complexInnerSection_le_norm_sectionChartReading
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ∃ C, ∀ u, ‖∫ x, complexInnerSection v u x ∂μ‖ ≤
+      C * ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
+  -- The scalar pairing with `conj ⟪v, ρᵢ tᵢ⁻¹ b_k⟫_ℂ` in the chart `eᵢ`.
+  choose C hC using fun ik : ι × κ ↦ exists_norm_integral_inner_mul_cutoffPullback_le (he ik.1) hμ
+    (ψ ik.1) s (ContMDiffMap.conj
+      (complexInnerSection v ((t ik.1).cutoffFrameSection (ρ ik.1) (hρ ik.1) (b ik.2))))
+  refine ⟨∑ ik, |C ik|, fun u ↦ ?_⟩
+  have hint (ik : ι × κ) (_ : ik ∈ Finset.univ) : Integrable (fun x ↦
+      ⟪ContMDiffMap.conj (complexInnerSection v
+          ((t ik.1).cutoffFrameSection (ρ ik.1) (hρ ik.1) (b ik.2))) x,
+        ((e ik.1).cutoffPullback (he ik.1) (ψ ik.1) 1 x : ℂ) *
+          (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap u x⟫_ℂ)
+      μ :=
+    ((ContMDiffMap.contMDiff _).continuous.inner ((Complex.continuous_ofReal.comp
+      ((e ik.1).cutoffPullback (he ik.1) (ψ ik.1) 1).contMDiff.continuous).mul
+      (ContMDiffMap.contMDiff _).continuous)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  simp_rw [complexInnerSection_apply_eq_sum he ψ t ρ hρ b hψ hρψ v u]
+  rw [integral_finsetSum _ hint, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun ik _ ↦ (hC ik _).trans ?_)
+  rw [← sectionChartReading_apply he ψ t ρ hρ b s u ik]
+  exact mul_le_mul (le_abs_self _) (PiLp.norm_apply_le _ ik) (norm_nonneg _) (abs_nonneg _)
 
-/-- Pairing any two Sobolev representatives gives an almost everywhere strongly measurable
-function for the positive density measure. -/
-theorem aestronglyMeasurable_pair {u : SobolevSection A μ p k} {v : SobolevSection A μ q l}
-    {s t : ∀ x, V x} (hs : Represents u s) (ht : Represents v t) :
-    AEStronglyMeasurable (fun x ↦ β x (s x) (t x)) ν := by
-  refine A.aestronglyMeasurable_of_forall (μ := μ) hν fun i ↦ ?_
-  have hmeas := (A.image i).isOpen.measurableSet
-  have hc : ContinuousOn (fun y ↦ chartBilinear A β i ((A.chart i).symm y)) (A.image i) :=
-    (hβ i).comp (A.continuousOn_chart_symm i) fun _ hy ↦ subset_closure (A.symm_mem_dom hy)
-  let T := A.sectionChartData.chartValueL μ p k i
-  let R := A.sectionChartData.chartValueL μ q l i
-  let B := fun y ↦ chartBilinear A β i ((A.chart i).symm y)
-  have h₁ : AEStronglyMeasurable (T u) (μ.restrict (A.image i)) :=
-    Lp.aestronglyMeasurable (T u)
-  have h₂ : AEStronglyMeasurable (R v) (μ.restrict (A.image i)) :=
-    Lp.aestronglyMeasurable (R v)
-  have hB : AEStronglyMeasurable B (μ.restrict (A.image i)) := hc.aestronglyMeasurable hmeas
-  let f : ((F →L[ℝ] F →L[ℝ] ℝ) × F) × F → ℝ := fun ((b, a), c) ↦ b a c
-  have hf : Continuous f := by fun_prop
-  refine (hf.comp_aestronglyMeasurable ((hB.prodMk h₁).prodMk h₂)).congr ?_
-  filter_upwards [hs i, ht i, ae_restrict_mem hmeas] with y hy hz hyi
-  rw [chart_pair_eq hyi, ← hy, ← hz]
+end Bound
 
-omit hν [MeasurableSpace M] [BorelSpace M] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
-private theorem exists_chartBilinear_norm_le (i : Fin A.n) :
-    ∃ K : ℝ, ∀ x ∈ closure (A.dom i), ‖chartBilinear A β i x‖ ≤ K := by
-  have hNorm : Continuous (fun b : F →L[ℝ] F →L[ℝ] ℝ ↦ ‖b‖) :=
-    continuous_norm (E := F →L[ℝ] F →L[ℝ] ℝ)
-  obtain ⟨K, hK⟩ := (A.isCompact_closure_dom i).exists_bound_of_continuousOn
-    (hNorm.comp_continuousOn (hβ i))
-  refine ⟨K, fun x hx ↦ ?_⟩
-  have h : ‖(‖chartBilinear A β i x‖ : ℝ)‖ ≤ K := hK x hx
-  rwa [Real.norm_of_nonneg (norm_nonneg (chartBilinear A β i x))] at h
+/-! ### Complex-linear functionals on the fibres -/
 
+omit [T2Space M] [MeasurableSpace M] [Fintype ι] [Fintype κ] in
+/-- **Complex-linear functionals on the fibres as pairings.** Let `g` be a smooth function on `M`
+and `(σₗ)` real Parseval frame sections of `E`, with `y = ∑ₗ ⟪σₗ x, y⟫ σₗ x` on every fibre. The
+complex pairing with the smooth section `w = ∑ₗ Re (conj g · ρᵢ b_k*(tᵢ σₗ)) σₗ` is the
+complex-linear functional `y ↦ conj (g x) ρᵢ(x) b_k*(tᵢ y)` on every fibre: its real part
+`⟪w x, ·⟫` is the real part of that functional, which determines it. -/
+private theorem exists_complexInnerSection_eq (i : ι) (k : κ) {N : ℕ}
+    {σ : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hσ : ∀ x (y : E x), ∑ l, ⟪σ l x, y⟫ • σ l x = y)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ u x, complexInnerSection w u x =
+      ⟪g x, (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u x⟫_ℂ := by
+  set F := (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap
+  refine ⟨∑ l, (ContMDiffMap.conj g * F (σ l)).re • σ l, fun u x ↦ ?_⟩
+  -- The complex-linear functional `φ y = conj (g x) ρᵢ(x) b_k*(tᵢ y)` on the fibre `E x`.
+  set φ : E x →ₗ[ℂ] ℂ := (starRingEnd ℂ (g x) * (ρ i x : ℂ)) •
+    ((b.coord k).toContinuousLinearMap.toLinearMap ∘ₗ
+      ((t i).continuousLinearMapAt ℂ x).toLinearMap)
+  have hF (r : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : ⟪g x, F r x⟫_ℂ = φ (r x) := by
+    simp [F, φ, Bundle.Trivialization.cutoffFrameCoeff_apply, RCLike.inner_apply,
+      Complex.real_smul]
+    ring
+  -- The real inner product with `w x` is the real part of `φ`.
+  have hre (y : E x) : ⟪(∑ l, (ContMDiffMap.conj g * F (σ l)).re • σ l) x, y⟫ = (φ y).re := by
+    conv_rhs => rw [← hσ x y, map_sum]
+    simp only [ContMDiffSection.coe_sum, Finset.sum_apply, ContMDiffSection.smul_apply,
+      sum_inner, real_inner_smul_left, Complex.re_sum, LinearMap.map_smul_of_tower,
+      Complex.smul_re, smul_eq_mul, ContMDiffMap.re_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
+      ContMDiffMap.conj_apply]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [← hF, RCLike.inner_apply, mul_comm (F (σ l) x)]
+    exact mul_comm (G := ℝ) _ _
+  -- A complex-linear functional is determined by its real part.
+  rw [hF, complexInnerSection_apply, extendRCLike_innerₗ_apply, hre, hre, map_smul, smul_eq_mul]
+  apply Complex.ext <;> simp
 
-variable [HolderConjugate p q]
+/-! ### The pairing -/
 
-omit hν [MeasurableSpace M] [BorelSpace M] in
-private theorem exists_setLIntegral_pair_le (i : Fin A.n) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (u : SobolevSection A μ p k) (v : SobolevSection A μ q l)
-      (s t : ∀ x, V x), Represents u s → Represents v t →
-      (∫⁻ y in A.image i, ‖β ((A.chart i).symm y) (s ((A.chart i).symm y))
-        (t ((A.chart i).symm y))‖ₑ ∂μ) ≤ C * ‖u‖ₑ * ‖v‖ₑ := by
-  obtain ⟨K, hK⟩ := exists_chartBilinear_norm_le hβ i
-  let T := A.sectionChartData.chartValueL μ p k i
-  let R := A.sectionChartData.chartValueL μ q l i
-  refine ⟨ENNReal.ofReal K * ‖T‖ₑ * ‖R‖ₑ,
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top eNorm_ne_top) eNorm_ne_top,
-    fun u v s t hs ht ↦ ?_⟩
-  have hmeas := (A.image i).isOpen.measurableSet
-  let m : Measure E := μ.restrict (A.sectionChartData.image i)
-  have h₁ : AEStronglyMeasurable (T u) m := Lp.aestronglyMeasurable (T u)
-  have h₂ : AEStronglyMeasurable (R v) m := Lp.aestronglyMeasurable (R v)
-  have hmul : AEStronglyMeasurable (fun y ↦ ‖T u y‖ * ‖R v y‖) m := h₁.norm.mul h₂.norm
-  have hh :
-      eLpNorm (fun y ↦ ‖T u y‖ * ‖R v y‖) 1 m ≤ eLpNorm (T u) p m * eLpNorm (R v) q m := by
-    simpa only [ENNReal.coe_one, one_mul] using
-      (eLpNorm_le_eLpNorm_mul_eLpNorm (p := p) (q := q) (r := 1)
-        (fun (a b : F) ↦ ‖a‖ * ‖b‖) 1 (by fun_prop) h₁ h₂
-        (.of_forall fun _ ↦ by simp))
-  have hT : ‖T u‖ₑ ≤ ‖T‖ₑ * ‖u‖ₑ := by
-    simp only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal ((T.le_opNorm _).trans_eq (by rw [Submodule.norm_coe]))
-  have hR : ‖R v‖ₑ ≤ ‖R‖ₑ * ‖v‖ₑ := by
-    simp only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal ((R.le_opNorm _).trans_eq (by rw [Submodule.norm_coe]))
-  calc
-    _ ≤ ∫⁻ y in A.image i, ENNReal.ofReal K * ‖‖T u y‖ * ‖R v y‖‖ₑ ∂μ := by
-      apply lintegral_mono_ae
-      filter_upwards [hs i, ht i, ae_restrict_mem hmeas] with y hy hz hyi
-      rw [chart_pair_eq hyi, ← hy, ← hz]
-      let B := chartBilinear A β i ((A.chart i).symm y)
-      have hBK : ‖B‖ ≤ K := hK _ (subset_closure (A.symm_mem_dom hyi))
-      have hbound := B.le_opNorm₂ (T u y) (R v y)
-      rw [← ofReal_norm, ← ofReal_norm,
-        Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-      refine (ENNReal.ofReal_le_ofReal hbound).trans ?_
-      rw [mul_assoc, ENNReal.ofReal_mul (norm_nonneg B)]
-      gcongr
-    _ = ENNReal.ofReal K * eLpNorm (fun y ↦ ‖T u y‖ * ‖R v y‖) 1 m := by
-      rw [← FiniteBundleAtlas.sectionChartData_image,
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, eLpNorm_one_eq_lintegral_eNorm hmul]
-    _ ≤ ENNReal.ofReal K * (‖T u‖ₑ * ‖R v‖ₑ) := by
-      gcongr
-      simpa only [Lp.eNorm_def] using hh
-    _ ≤ ENNReal.ofReal K * ((‖T‖ₑ * ‖u‖ₑ) * (‖R‖ₑ * ‖v‖ₑ)) := by gcongr
-    _ = _ := by ring
+variable [BorelSpace M] [CompactSpace M] [IsFiniteMeasure μ]
 
-/-- The integral of the absolute value of the fibre pairing is bounded by the product of the two
-native Sobolev norms. -/
-theorem exists_lintegral_pair_le :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (u : SobolevSection A μ p k) (v : SobolevSection A μ q l)
-      (s t : ∀ x, V x), Represents u s → Represents v t →
-      (∫⁻ x, ‖β x (s x) (t x)‖ₑ ∂ν) ≤ C * ‖u‖ₑ * ‖v‖ₑ := by
-  obtain ⟨C, hC, hle⟩ := A.exists_lintegral_le (μ := μ) hν
-  choose c hc hci using fun i ↦ exists_setLIntegral_pair_le (p := p) (q := q)
-    (k := k) (l := l) (μ := μ) hβ i
-  refine ⟨C * ∑ i, c i, ENNReal.mul_ne_top hC
-    (ENNReal.sum_ne_top.2 fun i _ ↦ hc i), fun u v s t hs ht ↦ (hle _).trans ?_⟩
-  calc
-    _ ≤ C * ∑ i, c i * ‖u‖ₑ * ‖v‖ₑ :=
-      by
-        gcongr
-        exact hci _ u v s t hs ht
-    _ = _ := by simp only [← Finset.sum_mul, mul_assoc]
+variable (μ) in
+/-- The `L²` pairing `u ↦ ∫ ⟪v, u⟫_ℂ dμ` with a smooth section `v`, on the smooth sections of a
+bundle over a compact manifold. -/
+private def integralComplexInner (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] ℂ where
+  toFun u := ∫ x, complexInnerSection v u x ∂μ
+  map_add' u w := by
+    simp only [map_add, ContMDiffMap.coe_add, Pi.add_apply]
+    exact integral_add (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
+      (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
+  map_smul' c u := by
+    simp [ContMDiffMap.complex_smul_apply, integral_const_mul]
 
-/-- The fibre pairing of representatives at conjugate exponents is integrable. -/
-theorem integrable_pair {u : SobolevSection A μ p k} {v : SobolevSection A μ q l}
-    {s t : ∀ x, V x} (hs : Represents u s) (ht : Represents v t) :
-    Integrable (fun x ↦ β x (s x) (t x)) ν := by
-  obtain ⟨C, hC, hle⟩ := exists_lintegral_pair_le (p := p) (q := q) (k := k) (l := l) (μ := μ) hβ hν
-  exact ⟨aestronglyMeasurable_pair hβ hν hs ht,
-    (hle u v s t hs ht).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top hC.lt_top eNorm_lt_top)
-      eNorm_lt_top)⟩
+omit [T2Space M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+private theorem integralComplexInner_apply (v u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    integralComplexInner μ v u = ∫ x, complexInnerSection v u x ∂μ :=
+  rfl
 
+variable (μ) in
+/-- **The pairing of `H^s(M; E)` with a smooth section.** The continuous linear functional on the
+Sobolev space `H^s(M; E)` of the charts `eᵢ`, cutoffs `ψᵢ`, trivializations `tᵢ`, functions `ρᵢ`
+and basis `(b_k)` extending the `L²` pairing `u ↦ ∫ ⟪v, u⟫_ℂ dμ` with the smooth section `v`, by
+continuity from the dense smooth sections (`LinearMap.extendOfNorm`). It extends the pairing when
+the readings `ψᵢ ∘ eᵢ` add up to `1`, each `ρᵢ` is `1` on `eᵢ⁻¹(supp ψᵢ)` and `μ` has a smooth
+positive density (`TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace`), for every real
+order `s`. -/
+def sectionChartSobolevPairing (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s : ℝ) :
+    sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] ℂ :=
+  (integralComplexInner μ v).extendOfNorm (toSectionChartSobolevSpace he ψ t ρ hρ b s)
 
-private def rep {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ}
-    (w : SobolevSection A μ r n) : ∀ x, V x :=
-  (exists_ae_eq_coord w).choose
+variable {he ψ t ρ hρ b}
 
-omit [MeasurableSpace M] [BorelSpace M] hβ hν in
-private theorem represents_rep {r : ℝ≥0∞} [Fact (1 ≤ r)] {n : ℕ}
-    (w : SobolevSection A μ r n) : Represents w (rep w) :=
-  (exists_ae_eq_coord w).choose_spec
+omit [T2Space M] in
+/-- The pairing with the zero section vanishes. -/
+@[simp]
+theorem sectionChartSobolevPairing_zero (s : ℝ) :
+    sectionChartSobolevPairing μ he ψ t ρ hρ b 0 s = 0 :=
+  LinearMap.rangeClosure_ext _ fun u ↦ by
+    rw [sectionChartSobolevPairing,
+      LinearMap.extendOfNorm_eq (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
+        ⟨0, fun w ↦ by simp [integralComplexInner_apply, Module.Dual.extendRCLike_apply]⟩]
+    simp [integralComplexInner_apply, Module.Dual.extendRCLike_apply]
 
-omit hν hβ [HolderConjugate p q] in
-private def integralPair (β : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ) (ν : Measure M)
-    (u : SobolevSection A μ p k) (v : SobolevSection A μ q l) : ℝ :=
-  ∫ x, β x (rep u x) (rep v x) ∂ν
+variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
 
-omit hβ [HolderConjugate p q] in
-private theorem integralPair_eq {u : SobolevSection A μ p k} {v : SobolevSection A μ q l}
-    {s t : ∀ x, V x} (hs : Represents u s) (ht : Represents v t) :
-    integralPair β ν u v = ∫ x, β x (s x) (t x) ∂ν := by
-  apply integral_congr_ae
-  filter_upwards [ae_eq_of_ae_eq_coord hν (represents_rep u) hs,
-    ae_eq_of_ae_eq_coord hν (represents_rep v) ht] with x hx hy
-  rw [hx, hy]
+include hμ hψ hρψ
 
-private def pairLinear : SobolevSection A μ p k →ₗ[ℝ] SobolevSection A μ q l →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ (integralPair β ν)
-    (fun u₁ u₂ v ↦ by
-      have hs₁ := represents_rep u₁
-      have hs₂ := represents_rep u₂
-      have ht := represents_rep v
-      have hs : Represents (u₁ + u₂) (rep u₁ + rep u₂) :=
-        fun i ↦ chartValueL_add_ae_coord (hs₁ i) (hs₂ i)
-      rw [integralPair_eq hν hs ht, integralPair_eq hν hs₁ ht, integralPair_eq hν hs₂ ht]
-      simp only [Pi.add_apply, map_add, add_apply]
-      exact integral_add (integrable_pair hβ hν hs₁ ht) (integrable_pair hβ hν hs₂ ht))
-    (fun c u v ↦ by
-      have hs := represents_rep u
-      have ht := represents_rep v
-      have hs' : Represents (c • u) (c • rep u) :=
-        fun i ↦ chartValueL_smul_ae_coord c (hs i)
-      rw [integralPair_eq hν hs' ht, integralPair_eq hν hs ht]
-      simp only [Pi.smul_apply, map_smul, smul_apply, smul_eq_mul]
-      exact integral_const_mul c _)
-    (fun u v₁ v₂ ↦ by
-      have hs := represents_rep u
-      have ht₁ := represents_rep v₁
-      have ht₂ := represents_rep v₂
-      have ht : Represents (v₁ + v₂) (rep v₁ + rep v₂) :=
-        fun i ↦ chartValueL_add_ae_coord (ht₁ i) (ht₂ i)
-      rw [integralPair_eq hν hs ht, integralPair_eq hν hs ht₁, integralPair_eq hν hs ht₂]
-      simp only [Pi.add_apply, map_add]
-      exact integral_add (integrable_pair hβ hν hs ht₁) (integrable_pair hβ hν hs ht₂))
-    (fun c u v ↦ by
-      have hs := represents_rep u
-      have ht := represents_rep v
-      have ht' : Represents (c • v) (c • rep v) :=
-        fun i ↦ chartValueL_smul_ae_coord c (ht i)
-      rw [integralPair_eq hν hs ht', integralPair_eq hν hs ht]
-      simp only [Pi.smul_apply, map_smul, smul_eq_mul]
-      exact integral_const_mul c _)
+/-- On a smooth section `u`, the pairing of `H^s(M; E)` with the smooth section `v` is the `L²`
+pairing `∫ ⟪v, u⟫_ℂ dμ`. -/
+@[simp]
+theorem sectionChartSobolevPairing_toSectionChartSobolevSpace
+    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionChartSobolevPairing μ he ψ t ρ hρ b v s (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      ∫ x, complexInnerSection v u x ∂μ :=
+  LinearMap.extendOfNorm_eq (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
+    (by
+      obtain ⟨C, hC⟩ := exists_norm_integral_complexInnerSection_le_norm_sectionChartReading he ψ t
+        ρ hρ b hμ hψ hρψ s v
+      exact ⟨C, fun u ↦ by
+        rw [integralComplexInner_apply, LinearMap.norm_toRangeClosure]
+        exact hC u⟩) u
 
-/-- A continuous bilinear fibre pairing whose chart coefficients are continuous on the
-compact preferred chart margins induces a bounded Sobolev pairing at conjugate exponents. -/
-def pairingL : SobolevSection A μ p k →L[ℝ] SobolevSection A μ q l →L[ℝ] ℝ :=
-  (pairLinear hβ hν).mkContinuousOfExistsBound₂ (by
-    obtain ⟨C, hC, hle⟩ := exists_lintegral_pair_le (p := p) (q := q) (k := k) (l := l)
-      (μ := μ) hβ hν
-    refine ⟨C.toReal, fun u v ↦ ?_⟩
-    change ‖integralPair β ν u v‖ ≤ C.toReal * ‖u‖ * ‖v‖
-    refine (norm_integral_le_lintegral_norm _).trans ?_
-    simp only [ofReal_norm]
-    refine (ENNReal.toReal_mono
-      (ENNReal.mul_ne_top (ENNReal.mul_ne_top hC eNorm_ne_top) eNorm_ne_top)
-      (hle u v _ _ (represents_rep u) (represents_rep v))).trans_eq ?_
-    simp only [ENNReal.toReal_mul, toReal_eNorm])
+/-- **Uniqueness of the pairing.** A continuous linear functional on `H^s(M; E)` that is the `L²`
+pairing `∫ ⟪v, u⟫_ℂ dμ` on smooth sections `u` is the pairing with `v`. -/
+theorem sectionChartSobolevPairing_eq {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {s : ℝ}
+    (L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] ℂ)
+    (hL : ∀ u, L (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      ∫ x, complexInnerSection v u x ∂μ) :
+    sectionChartSobolevPairing μ he ψ t ρ hρ b v s = L :=
+  LinearMap.rangeClosure_ext _ fun u ↦ by
+    rw [sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ, hL]
 
-/-- The Sobolev pairing integrates the pointwise pairing of any representatives. -/
-theorem pairingL_apply {u : SobolevSection A μ p k} {v : SobolevSection A μ q l}
-    {s t : ∀ x, V x} (hs : Represents u s) (ht : Represents v t) :
-    pairingL hβ hν u v = ∫ x, β x (s x) (t x) ∂ν :=
-  integralPair_eq hν hs ht
+/-- The pairing is additive in the smooth section. -/
+theorem sectionChartSobolevPairing_add (v w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s : ℝ) :
+    sectionChartSobolevPairing μ he ψ t ρ hρ b (v + w) s =
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s +
+        sectionChartSobolevPairing μ he ψ t ρ hρ b w s :=
+  sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
+    rw [FunLike.coe_add, Pi.add_apply,
+      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ,
+      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ,
+      ← integral_add (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
+        (integrable_complexInnerSection (.inl w.isClosed_tsupport.isCompact))]
+    congr 1
+    funext x
+    simp only [complexInnerSection_apply, ContMDiffSection.coe_add, Pi.add_apply,
+      extendRCLike_innerₗ_apply, inner_add_left]
+    push_cast
+    ring
 
-end TauCeti.SobolevSection
+/-- **The pairings of different orders agree.** For `r ≤ s`, pairing an element of `H^s(M; E)` with
+a smooth section is pairing its image under the inclusion `H^s(M; E) ⊆ H^r(M; E)`. -/
+theorem sectionChartSobolevPairing_comp_sectionChartSobolevInclusion
+    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {r s : ℝ} (h : r ≤ s) :
+    (sectionChartSobolevPairing μ he ψ t ρ hρ b v r).comp
+        (sectionChartSobolevInclusion he ψ t ρ hρ b h) =
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s :=
+  (sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
+    rw [ContinuousLinearMap.comp_apply, LinearMap.rangeClosureMap_toRangeClosure,
+      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ]).symm
+
+/-! ### Hermitian fibres -/
+
+section Hermitian
+
+variable (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+
+include hE
+
+/-- For Hermitian fibres, where multiplication by `i` preserves the inner products, the pairing is
+conjugate-linear in the smooth section. -/
+theorem sectionChartSobolevPairing_smul (c : ℂ) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (s : ℝ) :
+    sectionChartSobolevPairing μ he ψ t ρ hρ b (c • v) s =
+      conj c • sectionChartSobolevPairing μ he ψ t ρ hρ b v s :=
+  sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
+    simp only [FunLike.coe_smul, Pi.smul_apply,
+      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ, smul_eq_mul,
+      ← integral_const_mul]
+    congr 1
+    funext x
+    rw [complexInnerSection_apply, complexInnerSection_apply,
+      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+      extendRCLike_innerₗ_smul_left (hE x)]
+
+/-- The pairing `v ↦ ⟨v, ·⟩` with the smooth sections, bundled as a conjugate-linear map into the
+continuous linear functionals on `H^s(M; E)` (`TauCeti.sectionChartSobolevPairing_add`,
+`TauCeti.sectionChartSobolevPairing_smul`), for Hermitian fibres. -/
+def sectionChartSobolevPairingₛₗ (s : ℝ) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ⋆[ℂ]
+      (sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] ℂ) where
+  toFun v := sectionChartSobolevPairing μ he ψ t ρ hρ b v s
+  map_add' v w := sectionChartSobolevPairing_add hμ hψ hρψ v w s
+  map_smul' c v := sectionChartSobolevPairing_smul hμ hψ hρψ hE c v s
+
+@[simp]
+theorem sectionChartSobolevPairingₛₗ_apply (s : ℝ) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionChartSobolevPairingₛₗ hμ hψ hρψ hE s v =
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s :=
+  (rfl)
+
+end Hermitian
+
+/-! ### The pairings determine the elements -/
+
+/-- The `L²` pairing of a Schwartz function `c` with the component of index `(i, k)` of an element
+`x` of `H^s(M; E)` is the pairing of `x` with a smooth section of `E`. -/
+private theorem exists_sectionChartSobolevPairing_eq_inner [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    (s : ℝ) (ik : ι × κ) (c : 𝓢(CoordinateSpace n, ℂ)) :
+    ∃ w, ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b s,
+      sectionChartSobolevPairing μ he ψ t ρ hρ b w s x =
+        ⟪(SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 c).toLp,
+          ((x : PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) ik).toLp⟫_ℂ := by
+  -- `∫ ⟪c, ψᵢ (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)⟫ dy` is `∫ ⟪g, ρᵢ b_k*(tᵢ u)⟫ dμ`, a pairing with a section.
+  obtain ⟨g, hg⟩ := exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz (he ik.1) hμ
+    (ψ ik.1) c
+  obtain ⟨N, σ, -, hσ⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  obtain ⟨w, hw⟩ := exists_complexInnerSection_eq t ρ hρ b ik.1 ik.2
+    (fun x ↦ hσ x (mem_univ x)) g
+  -- The right side is continuous in `x`.
+  let L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] ℂ :=
+    innerSL ℂ (SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 c).toLp ∘L
+      (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s 2).toLinearIsometry.toContinuousLinearMap
+      ∘L PiLp.proj 2 _ ik ∘L (sectionChartSobolevSpace he ψ t ρ hρ b s).subtypeL
+  have hL : sectionChartSobolevPairing μ he ψ t ρ hρ b w s = L :=
+    sectionChartSobolevPairing_eq hμ hψ hρψ L fun u ↦ by
+      simp only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+        LinearMap.coe_toRangeClosure, PiLp.proj_apply, sectionChartReading_apply,
+        LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+        BesselPotentialSpace.toLpₗᵢ_apply, innerSL_apply_apply, hw, hg]
+      exact SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg s c _
+  refine ⟨w, fun x ↦ ?_⟩
+  rw [hL]
+  simp [L]
+
+/-- **The pairings determine the elements of `H^s(M; E)`.** On a compact manifold read through
+charts, trivializations and cutoffs whose readings add up to `1`, with a finite measure `μ` having a
+smooth positive density, two elements of `H^s(M; E)` with the same pairings with every smooth
+section are equal, for every real order `s`. So an element `x` of `H^s(M; E)` is determined by the
+functional `v ↦ ⟨v, x⟩` on smooth sections. -/
+theorem eq_of_forall_sectionChartSobolevPairing_eq [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {s : ℝ}
+    {x y : sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (h : ∀ v, sectionChartSobolevPairing μ he ψ t ρ hρ b v s x =
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s y) : x = y := by
+  rw [← sub_eq_zero]
+  refine Subtype.ext (PiLp.ext fun ik ↦ ?_)
+  -- Each component of `x - y` is orthogonal to all Schwartz functions, read in `H^{-s}(ℝⁿ)`.
+  refine BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero _ fun c ↦ ?_
+  obtain ⟨w, hw⟩ := exists_sectionChartSobolevPairing_eq_inner (t := t) (hρ := hρ) (b := b) hμ hψ
+    hρψ s ik c
+  rw [← hw, map_sub, h, sub_self]
+
+/-! ### Transposition -/
+
+section Transpose
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+  {t' : ι' → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+  {χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
+  {b' : Module.Basis κ' ℂ W}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {s r : ℝ}
+  {L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] sectionChartSobolevSpace he' φ t' χ hχ b' r}
+
+/-- **Transposition.** Let `Q : Γ(F) → Γ(E)` be a formal adjoint of an operator `P : Γ(E) → Γ(F)`
+(`LinearMap.IsFormalAdjoint`, for the real inner products of the fibres), and
+`L : H^s(M; E) → H^r(M; F)` a continuous extension of `P`. Then pairing `L x` with a smooth section
+`w` of `F` is pairing `x` with `Q w`, for all real orders `s` and `r`. -/
+theorem sectionChartSobolevPairing_comp_of_isFormalAdjoint
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (hL : ∀ u, L (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' r (P u))
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    (sectionChartSobolevPairing μ he' φ t' χ hχ b' w r).comp L =
+      sectionChartSobolevPairing μ he ψ t ρ hρ b (Q w) s :=
+  (sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
+    rw [ContinuousLinearMap.comp_apply, hL,
+      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hφ hχφ]
+    exact (hPQ.symm.integral_complexInnerSection_eq
+      (ContMDiffSection.isClosed_tsupport w).isCompact
+      (ContMDiffSection.isClosed_tsupport u).isCompact).symm).symm
+
+/-- **Compatibility conditions.** Let `Q : Γ(F) → Γ(E)` be a formal adjoint of an operator
+`P : Γ(E) → Γ(F)` and `L : H^s(M; E) → H^r(M; F)` a continuous extension of `P`. Every `f` in the
+range of `L` satisfies `⟨w, f⟩ = 0` for each smooth solution `w` of `Q w = 0`, for all real orders
+`s` and `r`. -/
+theorem sectionChartSobolevPairing_apply_eq_zero_of_mem_range
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (hL : ∀ u, L (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' r (P u))
+    {f : sectionChartSobolevSpace he' φ t' χ hχ b' r} (hf : f ∈ Set.range L)
+    {w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hw : Q w = 0) :
+    sectionChartSobolevPairing μ he' φ t' χ hχ b' w r f = 0 := by
+  obtain ⟨x, rfl⟩ := hf
+  rw [← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevPairing_comp_of_isFormalAdjoint hμ hψ hρψ hφ hχφ hPQ hL, hw]
+  simp
+
+end Transpose
+
+end TauCeti
