@@ -102,7 +102,6 @@ private theorem exists_wkp_value_eq_of_system [DecidableEq ι] {lam Lam : ℝ}
       exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
     set W : Opens (EuclideanSpace ℝ ι) := ⟨W₀, hW₀⟩
     have hWΩ : W ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-    have hVW : V ≤ W := SetLike.coe_subset_coe.mp (subset_closure.trans hVW₀)
     have hWΩ' : (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega := SetLike.coe_subset_coe.mpr hWΩ
     -- The right-hand side of the equation of `u_β` lies in `W^{k+1,2}(W)`.
     choose G hG using fun α ↦ exists_wkp_value_ae_eq_inner_gradient_add_mul
