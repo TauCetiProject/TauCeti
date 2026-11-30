@@ -147,25 +147,6 @@ section Coherence
 
 variable [∀ W : C, IsGroupoid (F.obj (.mk (op W)))]
 
-omit [F.IsPrestack J] [∀ W : C, IsGroupoid (F.obj (.mk (op W)))] in
-/-- Two successive fibre transports applied to an isomorphism are the transport along the
-composite. -/
-private theorem selfTransportActionIso_hom_hom_hom_hom {x x' x'' : F.obj (.mk (op U))}
-    (X : HomCategory b b) (e : x ≅ x') (e' : x' ≅ x'')
-    (q : x ≅ (X.obj.app (.mk (op U))).toFunctor.obj x) :
-    (selfTransportActionIso X e').hom.hom ((selfTransportActionIso X e).hom.hom q) =
-      (selfTransportActionIso X (e ≪≫ e')).hom.hom q := by
-  rw [selfTransportActionIso_trans]
-  rfl
-
-omit [F.IsPrestack J] [∀ W : C, IsGroupoid (F.obj (.mk (op W)))] in
-/-- The fibre transport of an isomorphism does not depend on the connecting isomorphism. -/
-private theorem selfTransportActionIso_hom_hom_congr {x x' : F.obj (.mk (op U))}
-    (X : HomCategory b b) (e e' : x ≅ x') {q q' : x ≅ (X.obj.app (.mk (op U))).toFunctor.obj x}
-    (hq : q = q') :
-    (selfTransportActionIso X e).hom.hom q = (selfTransportActionIso X e').hom.hom q' := by
-  rw [hq, selfTransportActionIso_independent X e e']
-
 /-- **Base change along the identity**, for any connecting isomorphism: for
 `e : F(𝟙 U) x ≅ x`, the comparison `(𝟙 U)^* H_x(X) ≅ H_{F(𝟙 U) x}(X)` followed by the transport
 along `e` is the component at `H_x(X)` of `overMapPullbackId`. -/
@@ -190,7 +171,7 @@ theorem selfHomBaseChangeIso_id_of_iso (X : HomCategory b b) (x : F.obj (.mk (op
     ((Cat.Hom.toNatIso (F.mapComp' (𝟙 U).op.toLoc T.hom.op.toLoc
       ((Over.map (𝟙 U)).obj T).hom.op.toLoc)).app x ≪≫
         (F.map T.hom.op.toLoc).toFunctor.mapIso e)).symm
-  exact selfTransportActionIso_hom_hom_hom_hom X _ _ _
+  exact selfTransportActionIso_hom_hom_trans X _ _ _
 
 /-- **Base change along the identity**: the comparison `(𝟙 U)^* H_x(X) ≅ H_{F(𝟙 U) x}(X)`
 followed by the transport along `F.mapId` at `x` is the component at `H_x(X)` of
@@ -235,9 +216,11 @@ theorem selfHomBaseChangeIso_comp_of_iso {W : C} (f : V ⟶ U) (g : W ⟶ V) (X 
       (eqToIso (by rw [Category.assoc])))))).trans ?_
   refine Eq.trans ?_ ((selfHomBaseChangeIso_transport g _ X T _).trans
     (congrArg _ (selfHomBaseChangeIso_transport f x X ((Over.map g).obj T) p))).symm
-  rw [selfTransportActionIso_hom_hom_hom_hom, selfTransportActionIso_hom_hom_hom_hom,
-    selfTransportActionIso_hom_hom_hom_hom]
-  exact selfTransportActionIso_hom_hom_congr X _ _ rfl
+  rw [selfTransportActionIso_hom_hom_trans, selfTransportActionIso_hom_hom_trans,
+    selfTransportActionIso_hom_hom_trans]
+  -- After independence of the transport, the two sides differ only by the definitional equality
+  -- `Over.mk ((T.hom ≫ g) ≫ f) = (Over.map f).obj ((Over.map g).obj T)`, which `rfl` closes.
+  exact (selfTransportActionIso_independent X _ _).symm ▸ rfl
 
 /-- **Base change along a composite**: the component of `overMapPullbackComp g f` followed by
 the comparison along `g ≫ f` and the transport along the composition isomorphism
