@@ -55,7 +55,8 @@ of operator norm at most `‖B‖` (`ContinuousLinearMap.norm_compLeftContinuous
 preserves the norm.
 
 `BoundedContinuousFunction.compContinuousₗ` is linear precomposition over a semiring
-with a bounded scalar action.
+with a bounded scalar action; `BoundedContinuousFunction.compContinuousCLM_toLinearMap` rewrites
+Mathlib's continuous linear precomposition `compContinuousCLM` over a normed field to it.
 
 `BoundedContinuousFunction.ofContinuousOn` is the bounded continuous function on a set given by
 a function continuous and bounded on that set.
@@ -325,6 +326,14 @@ theorem compContinuousPositiveLinearMap_toLinearMap (g : C(Y, X)) :
 
 end LinearPrecomposition
 
+/-- The linear map underlying Mathlib's continuous linear precomposition `compContinuousCLM` is
+`compContinuousₗ`, the simp normal form of linear precomposition. -/
+@[simp]
+theorem compContinuousCLM_toLinearMap {X Y V 𝕜 : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [NormedField 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] (g : C(Y, X)) :
+    (compContinuousCLM V 𝕜 g).toLinearMap = compContinuousₗ V 𝕜 g :=
+  (rfl)
+
 /-- Precomposition with a surjective continuous map preserves the supremum norm. -/
 theorem norm_compContinuous_eq_of_surjective {X Y V : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [SeminormedAddCommGroup V] (f : X →ᵇ V) (a : C(Y, X))
@@ -413,8 +422,9 @@ theorem norm_norm_smul_one_sub_le_of_nonneg {X : Type*} [TopologicalSpace X] {f 
 /-- Evaluating `F⁻¹ʳ` at a point `x` gives `(F x)⁻¹ʳ` whenever `F` is a unit of the ring of
 bounded continuous functions with values in a seminormed ring. -/
 theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R]
-    {F : α →ᵇ R} (hF : IsUnit F) (x : α) : F⁻¹ʳ x = (F x)⁻¹ʳ :=
-  hF.map_ringInverse ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α R))
+    {F : α →ᵇ R} (hF : IsUnit F) (x : α) : F⁻¹ʳ x = (F x)⁻¹ʳ := by
+  simpa using
+    hF.map_ringInverse ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α R))
 
 section Dilate
 
