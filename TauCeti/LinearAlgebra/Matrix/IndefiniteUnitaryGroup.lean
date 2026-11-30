@@ -161,8 +161,15 @@ theorem mem_unitaryGroupOf_iff' (hA : IsUnit A) {g : GL n R} :
 /-- For invertible `A`, conjugate transposition maps `unitaryGroupOf A` onto
 `unitaryGroupOf A⁻¹`. -/
 theorem star_mem_unitaryGroupOf_inv_iff (hA : IsUnit A) {g : GL n R} :
-    star g ∈ unitaryGroupOf A⁻¹ ↔ g ∈ unitaryGroupOf A := by
-  rw [mem_unitaryGroupOf_iff, mem_unitaryGroupOf_iff' hA, Units.coe_star, star_star]
+    star g ∈ unitaryGroupOf A⁻¹ ↔ g ∈ unitaryGroupOf A :=
+  ⟨fun hg ↦ by
+    simpa only [star_star, inv_inv] using
+      star_inv_mem_unitaryGroupOf (nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA))
+        (inv_mem hg),
+   fun hg ↦ by
+    simpa only [inv_inv] using
+      star_inv_mem_unitaryGroupOf (mul_nonsing_inv A ((isUnit_iff_isUnit_det A).mp hA))
+        (inv_mem hg)⟩
 
 /-- For an involution `A` (`A * A = 1`), `unitaryGroupOf A` is stable under conjugate
 transposition (`star`). -/
