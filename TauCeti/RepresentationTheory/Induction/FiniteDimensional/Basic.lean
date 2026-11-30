@@ -98,11 +98,9 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
           Quotient (QuotientGroup.rightRel S)) = g := by
   simp [rightCosetFactor]
 
-/-- Right cosets of a subgroup, as used by the finite-dimensional induction model. -/
-abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
-
 /-- At a fixed right coset the subgroup factor is the conjugated group element. -/
-theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G) (q : RightCosets S)
+theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel S))
     (hfix : Quotient.mk'' (q.out * g) = q) :
     rightCosetFactor (S := S) (q.out * g) =
       ⟨q.out * g * q.out⁻¹, (S.rightCosetConj_mem_iff g q).mpr hfix⟩ := by
@@ -276,7 +274,7 @@ theorem indSubtypeEquivPi_ρ_apply [S.FiniteIndex] (A : Rep.{max w u} k S) (g : 
 
 /-- Conjugating induction into its right-coset coordinates gives a weighted right translation. -/
 theorem indSubtypeEquivPi_conj_ρ_apply [S.FiniteIndex] (A : Rep.{max w u} k S) (g : G)
-    (x : RightCosets S → A) (q : RightCosets S) :
+    (x : Quotient (QuotientGroup.rightRel S) → A) (q : Quotient (QuotientGroup.rightRel S)) :
     (indSubtypeEquivPi A).conj ((Rep.ind S.subtype A).ρ g) x q =
       A.ρ (rightCosetFactor (S := S) (q.out * g)) (x (S.rightCosetPerm g q)) := by
   let e := indSubtypeEquivPi A

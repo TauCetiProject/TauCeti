@@ -16,8 +16,6 @@ import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.Cycle.RootsOfUnity
 import TauCeti.LinearAlgebra.Pi.CycleCoordinates
 
-import TauCeti.RingTheory.RootsOfUnity.Basic
-
 /-!
 # Lifted characteristic roots of a weighted coordinate permutation
 
@@ -136,9 +134,9 @@ private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
     simpa only [e, cycleCoordinates_apply, cycleBlock_apply] using hf v x.val
   apply LinearMap.ext
   intro w
-  let v := e.symm (fun r => if h : r = q then h ▸ w else 0)
+  let v := e.symm (Pi.single q w)
   have hv : e v q = w := by
-    simp [v]
+    rw [LinearEquiv.apply_symm_apply, Pi.single_eq_same]
   have heq := (hs.iterate_right m) v
   simpa only [← FunLike.coe_pow_eq_iterate, hpow, one_apply_eq_self, hv] using heq.symm
 

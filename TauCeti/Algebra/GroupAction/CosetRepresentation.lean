@@ -165,8 +165,8 @@ theorem rightCosetConj_mem_iff (H : Subgroup G) (g : G)
     q.out * g * q.out⁻¹ ∈ H ↔ Quotient.mk'' (q.out * g) = q := by
   rw [← Quotient.out_eq' q, Quotient.eq'', QuotientGroup.rightRel_apply]
   simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
-  exact ⟨fun h => by simpa [mul_assoc] using H.inv_mem h, fun h => by
-    simpa [mul_assoc] using H.inv_mem h⟩
+  rw [← H.inv_mem_iff]
+  simp [mul_assoc]
 
 /-- Right multiplication by `g⁻¹` induces the inverse permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :

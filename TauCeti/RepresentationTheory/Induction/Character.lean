@@ -58,16 +58,17 @@ private theorem character_mem_classFunction {V : Type u} [AddCommGroup V] [Modul
 
 open scoped Classical in
 /-- The trace of the induced action, computed on the right-coset model. -/
-private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCosets S)]
+private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex]
+    [Fintype (Quotient (QuotientGroup.rightRel S))]
     (A : Rep.{u} k S) [FiniteDimensional k A] (g : G) :
     LinearMap.trace k (Rep.ind S.subtype A) ((Rep.ind S.subtype A).ρ g) =
-      ∑ q : RightCosets S,
+      ∑ q : Quotient (QuotientGroup.rightRel S),
         if Quotient.mk'' (q.out * g) = q then
           LinearMap.trace k A (A.ρ (rightCosetFactor (S := S) (q.out * g)))
         else 0 := by
   let e := indSubtypeEquivPi A
   rw [← LinearMap.trace_conj' ((Rep.ind S.subtype A).ρ g) e]
-  have hT (x : RightCosets S → A) (q : RightCosets S) :
+  have hT (x : Quotient (QuotientGroup.rightRel S) → A) (q : Quotient (QuotientGroup.rightRel S)) :
       e.conj ((Rep.ind S.subtype A).ρ g) x q =
         A.ρ (rightCosetFactor (S := S) (q.out * g))
           (x (Quotient.mk'' (q.out * g))) := by
@@ -77,7 +78,7 @@ private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCose
   intro q _
   have hblock :
       LinearMap.proj q ∘ₗ e.conj ((Rep.ind S.subtype A).ρ g) ∘ₗ
-        LinearMap.single k (fun _ : RightCosets S => A) q =
+        LinearMap.single k (fun _ : Quotient (QuotientGroup.rightRel S) => A) q =
       if Quotient.mk'' (q.out * g) = q then
         A.ρ (rightCosetFactor (S := S) (q.out * g)) else 0 := by
     ext a
@@ -89,10 +90,11 @@ private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCose
 open scoped Classical in
 /-- The trace computation expressed as the standard character summand, still indexed by right
 cosets. -/
-private theorem trace_ind_eq_sum_terms [S.FiniteIndex] [Fintype (RightCosets S)]
+private theorem trace_ind_eq_sum_terms [S.FiniteIndex]
+    [Fintype (Quotient (QuotientGroup.rightRel S))]
     (A : Rep.{u} k S) [FiniteDimensional k A] (g : G) :
     LinearMap.trace k (Rep.ind S.subtype A) ((Rep.ind S.subtype A).ρ g) =
-      ∑ q : RightCosets S, Function.indTerm A.ρ.character g q.out⁻¹ := by
+      ∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm A.ρ.character g q.out⁻¹ := by
   rw [trace_ind_eq_sum_rightCosets A g]
   apply Finset.sum_congr rfl
   intro q _
@@ -138,7 +140,7 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
   let := Fintype.ofFinite (G ⧸ S)
   let A' : Rep.{u} k S := (forget₂ (FDRep k S) (Rep k S)).obj A
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  let : Fintype (Rep.RightCosets S) := QuotientGroup.fintypeQuotientRightRel
+  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
   have hforgetCharacter (s : S) : A'.ρ.character s = A.character s :=
     FDRep.character_forget₂_obj A s
   have hcharacter :
@@ -147,7 +149,7 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
     rw [hindCharacter, Representation.character]
   rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g]
   calc
-    (∑ q : Rep.RightCosets S, Function.indTerm A'.ρ.character g q.out⁻¹) =
+    (∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm A'.ρ.character g q.out⁻¹) =
         S.indClassFun A'.ρ.character g :=
       S.sum_rightCosets_indTerm_eq_indClassFun (Rep.character_mem_classFunction A'.ρ) g
     _ = _ := by

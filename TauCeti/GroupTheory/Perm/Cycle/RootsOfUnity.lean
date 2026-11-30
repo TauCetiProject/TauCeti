@@ -39,7 +39,6 @@ theorem exists_cycleWeight_rootsOfUnity
   have := HasEnoughRootsOfUnity.of_dvd k hdiv
   obtain ⟨U, hU⟩ := exists_rootsOfUnity_isPrimitiveRoot_of_dvd (M := k) hdiv
   have hUne : U ≠ 1 := fun h ↦ hU.ne_one hone (by simp [h])
-  have hup : (U : kˣ) ^ d = 1 := hU.pow_eq_one
   let e := p.cycleIterateEquiv a hd
   let j (x : {x : α // p.SameCycle a x}) := (e.symm x).val
   let w (x : {x : α // p.SameCycle a x}) := (U : kˣ) ^ j x
@@ -51,8 +50,6 @@ theorem exists_cycleWeight_rootsOfUnity
     apply (iterate_eq_iterate_iff_of_lt_minimalPeriod (e.symm _).isLt (Nat.mod_lt _ hd)).mp
     rw [heq, iterate_mod_minimalPeriod_eq, iterate_succ_apply', heq]
   dsimp only [w]
-  rw [hj]
-  have hpow := congrArg (fun n : ℕ ↦ (U : kˣ) ^ n) (Nat.mod_add_div (j ⟨x, hx⟩ + 1) d)
-  simpa only [pow_add, pow_mul, hup, one_pow, mul_one, pow_succ'] using hpow
+  rw [hj, hU.eq_orderOf, pow_mod_orderOf, pow_succ']
 
 end Equiv.Perm

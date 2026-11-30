@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RepresentationTheory.BrauerCharacter.CycleTrace
 
 /-!
@@ -31,24 +32,18 @@ namespace TauCeti
 open CategoryTheory
 universe u v
 
-open TauCeti.Rep (RightCosets rightCosetFactor_eq_of_fixed)
+open TauCeti.Rep (rightCosetFactor_eq_of_fixed)
 
 section
 variable {k : Type u} {L : Type*} {G : Type v} [Field k] [Field L] [Group G] {S : Subgroup G}
   [S.FiniteIndex] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
 
-omit [S.FiniteIndex] in
-/-- An element of `S` whose underlying element is conjugate to `g` has the order of `g`. -/
-private theorem orderOf_eq_of_coe_eq_conj {s : S} {x g : G} (hs : (s : G) = x * g * x⁻¹) :
-    orderOf s = orderOf g := by
-  rw [← Subgroup.orderOf_coe, hs]
-  exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
-
 omit [S.FiniteIndex] [HasEnoughRootsOfUnity k m] in
-private theorem brauerCharacter_rightCoset_term [DecidableEq (RightCosets S)]
+private theorem brauerCharacter_rightCoset_term
+    [DecidableEq (Quotient (QuotientGroup.rightRel S))]
     (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
     (A : Rep.{u} k S) [FiniteDimensional k A] {g : G}
-    (hg : p.Coprime (orderOf g)) (q : RightCosets S) :
+    (hg : p.Coprime (orderOf g)) (q : Quotient (QuotientGroup.rightRel S)) :
     (if S.rightCosetPerm g q = q then
       ((A.ρ (TauCeti.Rep.rightCosetFactor (S := S) (q.out * g))).charpoly.roots.map
         (rootsOfUnityLift τ)).sum else 0) =
@@ -58,9 +53,10 @@ private theorem brauerCharacter_rightCoset_term [DecidableEq (RightCosets S)]
   simp only [inv_inv]
   by_cases hfix : Quotient.mk'' (q.out * g) = q
   · have hmem := (S.rightCosetConj_mem_iff g q).mpr hfix
+    have horder : orderOf (⟨q.out * g * q.out⁻¹, hmem⟩ : S) = orderOf g :=
+      Subgroup.orderOf_eq_of_coe_eq_conj rfl
     rw [ite_eq_left hfix, dite_eq_left hmem, rightCosetFactor_eq_of_fixed S g q hfix,
-      Representation.brauerCharacter_of_coprime p τ _
-        ((orderOf_eq_of_coe_eq_conj (s := ⟨_, hmem⟩) rfl).symm ▸ hg)]
+      Representation.brauerCharacter_of_coprime p τ _ (horder ▸ hg)]
   · rw [ite_eq_right hfix, dite_eq_right (mt (S.rightCosetConj_mem_iff g q).mp hfix)]
 
 private theorem ind_brauerCharacter_eq_indClassFun_of_coprime
@@ -72,12 +68,14 @@ private theorem ind_brauerCharacter_eq_indClassFun_of_coprime
   classical
   let := Fintype.ofFinite (G ⧸ S)
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  let : Fintype (RightCosets S) := QuotientGroup.fintypeQuotientRightRel
+  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
   let e := TauCeti.Rep.indSubtypeEquivPi A
-  let f := e.conj ((Rep.ind S.subtype A).ρ g)
-  let A' (q : RightCosets S) := A.ρ (TauCeti.Rep.rightCosetFactor (S := S) (q.out * g))
+  set f := e.conj ((Rep.ind S.subtype A).ρ g) with hf_def
+  let A' (q : Quotient (QuotientGroup.rightRel S)) :=
+    A.ρ (TauCeti.Rep.rightCosetFactor (S := S) (q.out * g))
   have hgm := orderOf_dvd_iff_pow_eq_one.mp hm
-  have hf (x : RightCosets S → A) (q : RightCosets S) :
+  have hf (x : Quotient (QuotientGroup.rightRel S) → A)
+      (q : Quotient (QuotientGroup.rightRel S)) :
       f x q = A' q (x (S.rightCosetPerm g q)) :=
     TauCeti.Rep.indSubtypeEquivPi_conj_ρ_apply A g x q
   have hpow : f ^ m = 1 := by
@@ -86,13 +84,12 @@ private theorem ind_brauerCharacter_eq_indClassFun_of_coprime
       ext x
       simp [f, LinearEquiv.conj_apply]
     rw [← hring, ← map_pow, ← map_pow, hgm, map_one, map_one]
-  rw [Representation.brauerCharacter_of_coprime p τ _ hg, ← LinearEquiv.charpoly_conj e]
   -- In the right-coset coordinates this is the lifted characteristic-root sum of `f`.
-  change (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = _
-  rw [liftedRootsSum_eq_sum_fixed_of_weightedPerm τ (S.rightCosetPerm g)
-    (by rw [← S.rightCosetPerm_pow, hgm, S.rightCosetPerm_one]) A' f hf hpow]
+  rw [Representation.brauerCharacter_of_coprime p τ _ hg, ← LinearEquiv.charpoly_conj e,
+    ← hf_def, liftedRootsSum_eq_sum_fixed_of_weightedPerm τ (S.rightCosetPerm g)
+      (by rw [← S.rightCosetPerm_pow, hgm, S.rightCosetPerm_one]) A' f hf hpow]
   let φ := A.ρ.brauerCharacter p τ
-  trans (∑ q : RightCosets S, Function.indTerm φ g q.out⁻¹)
+  trans (∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm φ g q.out⁻¹)
   · exact Finset.sum_congr rfl fun q _ ↦ brauerCharacter_rightCoset_term p τ A hg q
   exact S.sum_rightCosets_indTerm_eq_indClassFun (A.ρ.brauerCharacter_mem_classFunction p τ) g
 
@@ -112,7 +109,7 @@ theorem ind_brauerCharacter_eq_indClassFun
     refine Finset.sum_eq_zero fun q _ ↦ ?_
     split_ifs with h
     · have horder : orderOf (⟨q.out⁻¹ * g * q.out, h⟩ : S) = orderOf g :=
-        orderOf_eq_of_coe_eq_conj (by rw [inv_inv])
+        Subgroup.orderOf_eq_of_coe_eq_conj (by rw [inv_inv])
       exact Representation.brauerCharacter_of_not_coprime p τ _ (horder.symm ▸ hg)
     · rfl
 
