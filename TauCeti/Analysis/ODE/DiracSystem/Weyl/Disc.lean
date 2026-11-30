@@ -103,8 +103,9 @@ private theorem diracWeylDisc_geometry
     rw [hdet, norm_one, one_pow] at he
     rw [hrad, mulVec_fin_two]
     simp only [cons_val_zero, cons_val_one, mul_one]
-    rw [add_comm (M 0 0 * w), mul_comm (M 0 0), add_comm (M 1 0 * w), mul_comm (M 1 0)]
-    exact he
+    convert he using 4
+    · exact congrArg conj (by ring)
+    · ring
   -- Multiplying by `δ > 0` and applying `H` turns each comparison of `‖w - c‖` with `r` into the
   -- same comparison of the terminal flux with zero.
   refine ⟨c, Set.ext fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩
@@ -164,16 +165,28 @@ theorem diracWeylDisc_subset_of_le
 
 /-- The combination `X₀ - i X₁` of the solution `X = M_q(t, z) (w, 1)` is
 `diracHermiteBiehlerDirichlet q t z + w * diracHermiteBiehler q t z`. -/
-private theorem diracFundamentalMatrix_mulVec_sub_I_mul (q : ℝ → ℂ) (t : ℝ) (z w : ℂ) :
+theorem diracFundamentalMatrix_mulVec_sub_I_mul (q : ℝ → ℂ) (t : ℝ) (z w : ℂ) :
     (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0 - I * (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1 =
       diracHermiteBiehlerDirichlet q t z + w * diracHermiteBiehler q t z := by
   simp only [mulVec_fin_two, cons_val_zero, cons_val_one, mul_one,
     diracHermiteBiehlerDirichlet_def, diracHermiteBiehler_def]
   ring
 
+/-- The combination `X₀ + i X₁` of the solution `X = M_q(t, z) (w, 1)` is
+`conj (diracHermiteBiehlerDirichlet q t (conj z)) + w * conj (diracHermiteBiehler q t (conj z))`,
+the reflected counterpart of `TauCeti.diracFundamentalMatrix_mulVec_sub_I_mul`. -/
+theorem diracFundamentalMatrix_mulVec_add_I_mul
+    {q : ℝ → ℂ} {t : ℝ} (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) (z w : ℂ) :
+    (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0 + I * (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1 =
+      conj (diracHermiteBiehlerDirichlet q t (conj z)) +
+        w * conj (diracHermiteBiehler q t (conj z)) := by
+  simp only [mulVec_fin_two, cons_val_zero, cons_val_one, mul_one,
+    conj_diracHermiteBiehlerDirichlet_conj hq ht, conj_diracHermiteBiehler_conj hq ht]
+  ring
+
 /-- The Weyl inequality is equivalent to comparing the Dirac Hermite–Biehler
 linear combination with the corresponding reflected combination. -/
-theorem mem_diracWeylDisc_iff_norm_diracHermiteBiehler_le
+theorem mem_diracWeylDisc_iff_norm_diracHermiteBiehlerDirichlet_add_mul_le
     {q : ℝ → ℂ} {t : ℝ} {z w : ℂ} (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) :
     w ∈ diracWeylDisc q t z ↔
       ‖diracHermiteBiehlerDirichlet q t z + w * diracHermiteBiehler q t z‖ ≤
@@ -186,10 +199,8 @@ theorem mem_diracWeylDisc_iff_norm_diracHermiteBiehler_le
     diracFundamentalMatrix_mulVec_sub_I_mul q t z w
   have hp : v 0 + I * v 1 =
       conj (diracHermiteBiehlerDirichlet q t (conj z)) +
-        w * conj (diracHermiteBiehler q t (conj z)) := by
-    simp only [v, mulVec_fin_two, cons_val_zero, cons_val_one, mul_one,
-      conj_diracHermiteBiehlerDirichlet_conj hq ht, conj_diracHermiteBiehler_conj hq ht]
-    ring
+        w * conj (diracHermiteBiehler q t (conj z)) :=
+    diracFundamentalMatrix_mulVec_add_I_mul hq ht z w
   rw [mem_diracWeylDisc_iff_im_conj_mul_mulVec_nonpos hi, ← hm, ← hp,
     ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
   have hiff : ‖v 0 - I * v 1‖ ^ 2 ≤ ‖v 0 + I * v 1‖ ^ 2 ↔
@@ -243,7 +254,7 @@ theorem neg_div_mem_frontier_diracWeylDisc
 
 /-- The parameter annihilating the Hermite–Biehler linear combination belongs to the
 interior of the finite Weyl disc. -/
-theorem neg_diracHermiteBiehlerDirichlet_div_mem_interior_diracWeylDisc
+theorem neg_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_mem_interior_diracWeylDisc
     {q : ℝ → ℂ} {t : ℝ} {z : ℂ} (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 < t)
     (hz : 0 < z.im) :
     -(diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z) ∈

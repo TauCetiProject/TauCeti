@@ -245,8 +245,7 @@ theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
   have hs (r : ℝ) : ‖M r e‖ ^ 2 = ‖(diracFundamentalMatrix q r z *ᵥ v) 0‖ ^ 2 +
       ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, hcoord, hcoord]
-  simp only [hs, hcoord] at hI
-  simp only [e] at hI
+  simp only [hs, hcoord, e] at hI
   simp only [mul_im, conj_re, conj_im]
   linear_combination (1 / 2) * hI
 

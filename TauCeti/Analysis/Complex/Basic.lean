@@ -415,6 +415,11 @@ theorem norm_sub_I_mul_sq_sub_norm_add_I_mul_sq (u v : ℂ) :
 noncomputable def imConjAffineMulCenter (a b c d : ℂ) : ℂ :=
   I * (conj a * d - b * conj c) / (2 * (conj a * c).im)
 
+/-- The defining formula of `Complex.imConjAffineMulCenter`. -/
+theorem imConjAffineMulCenter_def (a b c d : ℂ) :
+    imConjAffineMulCenter a b c d = I * (conj a * d - b * conj c) / (2 * (conj a * c).im) :=
+  (rfl)
+
 /-- **Completing the square** for `w ↦ Im (conj (b + w a) (d + w c))`. If `δ = Im (conj a c)` is
 nonzero and `c₀ = imConjAffineMulCenter a b c d`, then
 `δ ‖w - c₀‖² = Im (conj (b + w a) (d + w c)) + ‖a d - b c‖² / (4 δ)`. -/
