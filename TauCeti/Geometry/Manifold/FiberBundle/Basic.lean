@@ -788,6 +788,17 @@ theorem contMDiff_homeomorph_symm :
 
 end ManifoldTotalSpace
 
+/-- The preferred trivialization with fixed fibre coordinate gives a local section smooth at
+its centre in the native total-space charts, without smooth coordinate-change assumptions. -/
+theorem contMDiffAt_constSection_trivializationAt [∀ b, Nonempty (E b)] (b₀ : B) (v : F) :
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n
+      (fun b ↦ TotalSpace.mk' F b ((trivializationAt F E b₀).symm b v)) b₀ := by
+  refine ((ManifoldTotalSpace.contMDiff_homeomorph_symm n F E IB).contMDiffAt.comp b₀
+    (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm
+      (IB := IB) (IF := 𝓘(𝕜, F)) (E := E) b₀ v)).congr_of_eventuallyEq ?_
+  exact .of_forall fun b ↦ ((ManifoldTotalSpace.homeomorph F E).symm_apply_apply
+    ⟨b, (trivializationAt F E b₀).symm b v⟩).symm
+
 end NormedFiber
 
 end TauCeti
