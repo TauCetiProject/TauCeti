@@ -56,7 +56,10 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 * its kernel embeds into the `Λ`-periodic solutions of `∂bar v + ν v + μ conj v = 0` on `ℂ` by
   lifting (`TauCeti.kerTorusCauchyRiemannSobolevLLift`,
   `TauCeti.kerTorusCauchyRiemannSobolevLLift_injective`), with image exactly the `C¹` periodic
-  solutions (`TauCeti.mem_range_kerTorusCauchyRiemannSobolevLLift_iff`);
+  solutions (`TauCeti.mem_range_kerTorusCauchyRiemannSobolevLLift_iff`), so that lifting
+  identifies it with the `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`)
+  and, in the phase frame of a sign character `χ`, with the `C¹` solutions twisted by `χ`
+  (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`);
 * hence it is injective when there is no nonzero periodic solution
   (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot`), and, in the phase frame of a sign character
   `χ`, when the normal operator has no nonzero solution twisted by `χ`
@@ -73,6 +76,9 @@ Fourier series in `TauCeti.UnitAddTorus.finrank_ker_sub_finrank_cokernel_cauchyR
 * `TauCeti.torusCauchyRiemannSobolevL`: its realization `W^{1,p} → Lᵖ`.
 * `TauCeti.kerTorusCauchyRiemannSobolevLLift`: the kernel of the realization, lifted to periodic
   solutions on `ℂ`.
+* `TauCeti.kerTorusCauchyRiemannSobolevLEquiv`,
+  `TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`: the kernel of a realization as a space
+  of `C¹` periodic, respectively twisted, solutions on the plane.
 
 ## Main results
 
@@ -370,6 +376,77 @@ theorem mem_range_kerTorusCauchyRiemannSobolevLLift_iff (hp : 1 < p)
       (comp_quotientMk_mem_cauchyRiemannKernel_iff.1 hker).2
   exact ⟨⟨_, hs⟩, Subtype.ext ((coe_kerTorusCauchyRiemannSobolevLLift_ofContMDiffSection
     A hν hμ hp hs).trans hσv)⟩
+
+/-- The lifts of the kernel of the realization, as maps on the plane, are the `C¹` periodic
+solutions (`TauCeti.mem_range_kerTorusCauchyRiemannSobolevLLift_iff`). -/
+theorem range_subtype_comp_kerTorusCauchyRiemannSobolevLLift (hp : 1 < p) :
+    LinearMap.range ((Submodule.subtype _).comp (kerTorusCauchyRiemannSobolevLLift A hν hμ hp)) =
+      signTwisted ℝ Λ.subtype 0 ⊓
+        contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) := by
+  ext v
+  rw [Submodule.mem_inf, mem_contDiffCauchyRiemannKernel]
+  refine ⟨?_, fun ⟨h₀, hk, hv⟩ ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    have hw := (mem_range_kerTorusCauchyRiemannSobolevLLift_iff A hν hμ hp).1 ⟨w, rfl⟩
+    exact ⟨(kerTorusCauchyRiemannSobolevLLift A hν hμ hp w).property.1,
+      (kerTorusCauchyRiemannSobolevLLift A hν hμ hp w).property.2, hw⟩
+  · obtain ⟨w, hw⟩ := (mem_range_kerTorusCauchyRiemannSobolevLLift_iff A hν hμ hp
+      (v := ⟨v, h₀, hk⟩)).2 hv
+    exact ⟨w, congrArg Subtype.val hw⟩
+
+/-- **The kernel of the realization as `C¹` periodic solutions.** For `p > 1`, lifting to the plane
+is a linear equivalence from the kernel of the realization `W^{1,p} → Lᵖ` of
+`∂bar + ν + μ conj` on `ℂ ⧸ Λ` onto the `C¹` `Λ`-periodic solutions on `ℂ` of the operator with the
+lifted coefficients. -/
+def kerTorusCauchyRiemannSobolevLEquiv (hp : 1 < p) :
+    (torusCauchyRiemannSobolevL A hν hμ p).ker ≃ₗ[ℝ]
+      ↥(signTwisted ℝ Λ.subtype 0 ⊓
+        contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) :=
+  (LinearEquiv.ofInjective ((Submodule.subtype _).comp
+    (kerTorusCauchyRiemannSobolevLLift A hν hμ hp)) ((Submodule.injective_subtype _).comp
+      (kerTorusCauchyRiemannSobolevLLift_injective A hν hμ hp))).trans
+    (LinearEquiv.ofEq _ _ (range_subtype_comp_kerTorusCauchyRiemannSobolevLLift A hν hμ hp))
+
+@[simp]
+theorem coe_kerTorusCauchyRiemannSobolevLEquiv_apply (hp : 1 < p)
+    (w : (torusCauchyRiemannSobolevL A hν hμ p).ker) :
+    (kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp w : ℂ → ℂ) =
+      kerTorusCauchyRiemannSobolevLLift A hν hμ hp w := by
+  -- Unfold with `delta`: generating the equation lemma of the definition times out.
+  delta kerTorusCauchyRiemannSobolevLEquiv
+  rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    LinearMap.comp_apply, Submodule.coe_subtype]
+
+open Complex in
+open scoped Real in
+/-- **The kernel of the realization of a twisted operator in its phase frame.** Let `c` be a real
+linear form lifting the sign character `χ`, `exp (2π i c ω) = (-1) ^ χ ω` on `Λ`, and let the
+coefficients on `ℂ ⧸ Λ` be those of `∂bar + ν₀ + μ₀ conj` in the phase frame `e_c`:
+`ν = ν₀ + π i (c 1 + i c i)` and `μ = μ₀ e_(-2c)` on `ℂ`. For `p > 1`, the kernel of the realization
+on `ℂ ⧸ Λ` is linearly equivalent, by lifting and multiplying by `e_c`, to the `C¹` solutions of
+`∂bar v + ν₀ v + μ₀ conj v = 0` twisted by `χ`. -/
+def kerTorusCauchyRiemannSobolevLEquivSignTwisted (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
+    (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) :
+    (torusCauchyRiemannSobolevL A hν hμ p).ker ≃ₗ[ℝ]
+      ↥(signTwisted ℝ Λ.subtype χ ⊓ contDiffCauchyRiemannKernel ν₀ μ₀) :=
+  (kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp).trans
+    ((LinearEquiv.ofEq _ _ (by rw [funext hν₀, funext hμ₀])).trans
+      (phaseContDiffKernelEquiv c hc ν₀ μ₀))
+
+open Complex in
+open scoped Real in
+@[simp]
+theorem coe_kerTorusCauchyRiemannSobolevLEquivSignTwisted_apply (c : ℂ →L[ℝ] ℝ)
+    {χ : Λ →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
+    (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p)
+    (w : (torusCauchyRiemannSobolevL A hν hμ p).ker) :
+    (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hν hμ c hc hν₀ hμ₀ hp w : ℂ → ℂ) =
+      linearPhase c * kerTorusCauchyRiemannSobolevLLift A hν hμ hp w := by
+  simp [kerTorusCauchyRiemannSobolevLEquivSignTwisted]
 
 /-- **Nondegeneracy from the periodic kernel.** If `∂bar v + ν v + μ conj v = 0` has no nonzero
 `Λ`-periodic solution on `ℂ`, then the realization of the normal operator on `ℂ ⧸ Λ` is

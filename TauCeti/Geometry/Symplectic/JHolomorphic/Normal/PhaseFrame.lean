@@ -52,7 +52,9 @@ the operator `∂bar + (ν + κ) + μ ρ conj` with the constant `κ = π i (c 1
 operator becomes a real Cauchy–Riemann operator of the form `∂bar + ν' + μ' conj` on the trivial
 line `C × ℂ`, and it has no kernel exactly when this periodic operator has none
 (`TauCeti.signTwisted_inf_cauchyRiemannKernel_eq_bot_iff`). The frame preserves the
-complex-linear reference: `μ' = μ ρ` vanishes exactly when `μ` does. On the trivial line of a closed
+complex-linear reference: `μ' = μ ρ` vanishes exactly when `μ` does. As `e_c` is smooth, the
+equivalence restricts to the `C¹` solutions (`TauCeti.contDiffCauchyRiemannKernel`,
+`TauCeti.phaseContDiffKernelEquiv`). On the trivial line of a closed
 surface, `∂bar` plus a zeroth-order term is the setting of the Fredholm realizations
 `TauCeti.IsRealCauchyRiemannOperator.isFredholm_perturbedSobolevL`; the realizations on the torus
 itself are not constructed here.
@@ -69,6 +71,7 @@ of the frame.
 * `TauCeti.twistedKernelFrameEquiv`: the change of frame on twisted kernels.
 * `TauCeti.linearPhase c`: the phase `z ↦ exp (2π i c z)` of a real linear form `c`.
 * `TauCeti.phaseKernelEquiv`: a twisted kernel in the phase frame of its sign character.
+* `TauCeti.phaseContDiffKernelEquiv`: the phase frame on `C¹` twisted solutions.
 
 ## Main results
 
@@ -260,6 +263,16 @@ theorem differentiable_linearPhase : Differentiable ℝ (linearPhase c) :=
 theorem contDiff_linearPhase {n : WithTop ℕ∞} : ContDiff ℝ n (linearPhase c) :=
   (contDiff_const.mul (ofRealCLM.contDiff.comp c.contDiff)).cexp
 
+/-- Multiplication by the phase `e_c` preserves `C^n` maps, and so does its inverse. -/
+theorem contDiff_linearPhase_mul_iff {n : WithTop ℕ∞} {w : ℂ → ℂ} :
+    ContDiff ℝ n (linearPhase c * w) ↔ ContDiff ℝ n w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (contDiff_linearPhase c).mul h⟩
+  have hinv : ContDiff ℝ n fun z ↦ (linearPhase c z)⁻¹ :=
+    (contDiff_linearPhase c).inv (linearPhase_ne_zero c)
+  convert hinv.mul h using 1
+  ext z
+  simp
+
 /-- **The connection form of the phase frame.** `∂bar e_c = π i (c 1 + i c i) e_c`. -/
 theorem conjWirtingerDeriv_linearPhase (z : ℂ) :
     conjWirtingerDeriv (linearPhase c) z 1 = π * I * (c 1 + I * c I) * linearPhase c z := by
@@ -332,5 +345,78 @@ theorem signTwisted_inf_cauchyRiemannKernel_eq_bot_iff
     fun _ ↦ (phaseKernelEquiv c hc ν μ).symm.toEquiv.subsingleton⟩
 
 end Phase
+
+/-! ### `C¹` solutions in the phase frame -/
+
+section ContDiff
+
+variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ : G →+ ZMod 2} (c : ℂ →L[ℝ] ℝ)
+
+/-- **`C¹` twisted solutions in the phase frame.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every
+`g`, multiplication by the phase `e_c` carries the `C¹` solutions periodic along `j` of
+`∂bar + (ν + κ) + μ e_(-2c) conj`, with `κ = π i (c 1 + i c i)`, onto the `C¹` solutions of
+`∂bar + ν + μ conj` twisted by `χ`. -/
+theorem map_frameMulEquiv_linearPhase_signTwisted_inf_contDiffCauchyRiemannKernel
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    (signTwisted ℝ j 0 ⊓ contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
+        (fun z ↦ μ z * linearPhase (-2 • c) z)).map
+        (frameMulEquiv (linearPhase c) (linearPhase_ne_zero c) : (ℂ → ℂ) →ₗ[ℝ] (ℂ → ℂ)) =
+      signTwisted ℝ j χ ⊓ contDiffCauchyRiemannKernel ν μ := by
+  -- Without regularity this is the change of frame by `e_c`, with the coefficients of
+  -- `TauCeti.phaseKernelEquiv`.
+  have hmap := map_frameMulEquiv_signTwisted_inf_cauchyRiemannKernel (ν := ν) (μ := μ) (χ' := 0)
+    (differentiable_linearPhase c) (linearPhase_ne_zero c) (linearPhase_mem_signTwisted c hc)
+  have hν : (fun z ↦ ν z + conjWirtingerDeriv (linearPhase c) z 1 / linearPhase c z) =
+      fun z ↦ ν z + π * I * (c 1 + I * c I) :=
+    funext fun z ↦ by
+      rw [conjWirtingerDeriv_linearPhase, mul_div_cancel_right₀ _ (linearPhase_ne_zero c z)]
+  have hμ : (fun z ↦ μ z * conj (linearPhase c z) / linearPhase c z) =
+      fun z ↦ μ z * linearPhase (-2 • c) z :=
+    funext fun z ↦ by rw [mul_div_assoc, conj_linearPhase_div]
+  rw [add_zero, hν, hμ] at hmap
+  ext v
+  have key := congrArg (v ∈ ·) hmap
+  simp only [Submodule.mem_map_equiv, frameMulEquiv_symm_apply, eq_iff_iff] at key
+  rw [Submodule.mem_map_equiv, frameMulEquiv_symm_apply]
+  -- It remains to compare regularity: `v = e_c w` is `C¹` exactly when `w = e_c⁻¹ v` is.
+  have hv : v = linearPhase c * ((linearPhase c)⁻¹ * v) := by
+    ext z
+    simp
+  have hC : ContDiff ℝ 1 v ↔ ContDiff ℝ 1 ((linearPhase c)⁻¹ * v) := by
+    conv_lhs => rw [hv]
+    exact contDiff_linearPhase_mul_iff c
+  simp only [Submodule.mem_inf, mem_contDiffCauchyRiemannKernel] at key ⊢
+  tauto
+
+/-- **The phase frame on `C¹` twisted solutions.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every
+`g`, multiplication by the phase `e_c` is a linear equivalence from the `C¹` solutions periodic
+along `j` of `∂bar + (ν + κ) + μ e_(-2c) conj`, with `κ = π i (c 1 + i c i)`, onto the `C¹`
+solutions of `∂bar + ν + μ conj` twisted by `χ`. It is `TauCeti.phaseKernelEquiv` on `C¹`
+solutions. -/
+def phaseContDiffKernelEquiv
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    ↥(signTwisted ℝ j 0 ⊓ contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
+        (fun z ↦ μ z * linearPhase (-2 • c) z)) ≃ₗ[ℝ]
+      ↥(signTwisted ℝ j χ ⊓ contDiffCauchyRiemannKernel ν μ) :=
+  (frameMulEquiv (linearPhase c) (linearPhase_ne_zero c)).ofSubmodules _ _
+    (map_frameMulEquiv_linearPhase_signTwisted_inf_contDiffCauchyRiemannKernel c hc ν μ)
+
+@[simp]
+theorem coe_phaseContDiffKernelEquiv_apply
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (w : ↥(signTwisted ℝ j 0 ⊓
+      contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
+        (fun z ↦ μ z * linearPhase (-2 • c) z))) :
+    (phaseContDiffKernelEquiv c hc ν μ w : ℂ → ℂ) = linearPhase c * w := by
+  rw [phaseContDiffKernelEquiv, LinearEquiv.ofSubmodules_apply, frameMulEquiv_apply]
+
+@[simp]
+theorem coe_phaseContDiffKernelEquiv_symm_apply
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (v : ↥(signTwisted ℝ j χ ⊓ contDiffCauchyRiemannKernel ν μ)) :
+    ((phaseContDiffKernelEquiv c hc ν μ).symm v : ℂ → ℂ) = (linearPhase c)⁻¹ * v := by
+  rw [phaseContDiffKernelEquiv, LinearEquiv.ofSubmodules_symm_apply, frameMulEquiv_symm_apply]
+
+end ContDiff
 
 end TauCeti
