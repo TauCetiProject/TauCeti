@@ -143,12 +143,20 @@ private theorem exists_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg
   have hLx := congrArg (fun g : HolderSpace α Ω ℝ => g ⟨x, hx⟩) hLv
   simp only [CkHolderSpaceOn.nonDivergenceOperatorL_apply hLip hb hα1.le v hwv,
     HolderSpace.neg_apply, hF, hA, hB, HolderSpace.zero_apply, zero_mul, add_zero] at hLx
-  rw [← hLx]
-  simp only [EuclideanSpace.basisFun_apply, Finset.sum_add_distrib]
-  rw [add_comm]
-  congr 1
-  simp only [Finset.sum_mul]
-  exact Finset.sum_comm
+  -- Regroup the left side into the two sums of `L v`: swap `+` and the order of the first sum.
+  have hsum : ∑ i, ∑ j,
+      (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
+          fderiv ℝ w x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
+        a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
+          (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) =
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.single i 1)
+          (EuclideanSpace.single j 1) +
+        ∑ j, (∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1)) *
+          fderiv ℝ w x (EuclideanSpace.single j 1) := by
+    simp only [EuclideanSpace.basisFun_apply, Finset.sum_add_distrib, Finset.sum_mul]
+    rw [add_comm, Finset.sum_comm (f := fun i j => fderiv ℝ (fun y => a y i j) x
+      (EuclideanSpace.single i 1) * fderiv ℝ w x (EuclideanSpace.single j 1))]
+  rw [hsum, hLx]
 
 /-- **`C^{2,α}` regularity of the divergence-form Dirichlet problem on a `C^{2,α}` domain.** Let
 `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, let `a` be uniformly

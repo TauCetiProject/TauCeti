@@ -66,7 +66,7 @@ theorem HasC2HolderBoundary.exists_chart_of_mem_frontier {n : ℕ} (hF : finrank
   -- `w ↦ x + ψ⁻¹ w`, written through `L`.
   set L : EuclideanSpace ℝ (Fin n) →L[ℝ] F :=
     ((ℝ ∙ ν)ᗮ.subtypeₗᵢ.comp ψ.symm.toLinearIsometry).toContinuousLinearMap
-  have hL : ∀ w, L w = (ψ.symm w : F) := fun _ => rfl
+  have hL : ∀ w, L w = (ψ.symm w : F) := fun w => by simp [L]
   have hφ : ∀ w, HasFDerivAt (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ)
       ((fderiv ℝ γ (x + L w)).comp L) w := fun w => by
     have hT : HasFDerivAt (fun w => x + L w) L w := (L.hasFDerivAt).const_add x
@@ -83,8 +83,7 @@ theorem HasC2HolderBoundary.exists_chart_of_mem_frontier {n : ℕ} (hF : finrank
       ((hγ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num))
       (fun y => by exact_mod_cast hG1 y) (fun y => by exact_mod_cast hG2 y)
   have hTL : LipschitzWith 1 fun w => x + L w := LipschitzWith.of_dist_le_mul fun w w' => by
-    rw [dist_add_left, NNReal.coe_one, one_mul, hL, hL, ← Subtype.dist_eq,
-      LinearIsometryEquiv.dist_map]
+    simp [hL, dist_add_left, ← Subtype.dist_eq]
   have hcomp : LipschitzWith ‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊
       fun M : F →L[ℝ] ℝ => M.comp L := ((ContinuousLinearMap.compL ℝ _ F ℝ).flip L).lipschitzWith
   have hH : HolderWith (‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊ * (G + 2 * G)) β
