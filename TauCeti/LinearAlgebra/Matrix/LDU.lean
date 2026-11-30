@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Block `LDU` factorization
@@ -431,11 +432,9 @@ theorem det_submatrix_mul_of_apply_eq_one_apply {ι : Type*} [Fintype ι] [Linea
     ((M * A).submatrix f f).det = (M.submatrix f f).det := by
   -- The columns `f b` of `A` vanish outside the rows `f a`, so the block of `M * A` on `f` is the
   -- product of the blocks of `M` and `A`, and the block of `A` is unitriangular.
-  have h_block : (M * A).submatrix f f = M.submatrix f f * A.submatrix f f := by
-    ext a b
-    rw [submatrix_apply, Matrix.mul_apply, Matrix.mul_apply]
-    refine (Fintype.sum_of_injective f hf _ _ (fun k hk => ?_) fun _ => rfl).symm
-    rw [hA k b fun a h => (hk ⟨a, h⟩).elim, one_apply_ne fun h => hk ⟨b, h.symm⟩, mul_zero]
+  have h_block : (M * A).submatrix f f = M.submatrix f f * A.submatrix f f :=
+    submatrix_mul_of_injective_right M A f f f hf fun k b hk => by_contra fun hk' => hk <| by
+      rw [hA k b fun a h => (hk' ⟨a, h⟩).elim, one_apply_ne fun h => hk' ⟨b, h.symm⟩]
   have h_tri : (A.submatrix f f).BlockUnitriangular id :=
     blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b hab => by
       have hba : b ≤ a := not_lt.mp hab

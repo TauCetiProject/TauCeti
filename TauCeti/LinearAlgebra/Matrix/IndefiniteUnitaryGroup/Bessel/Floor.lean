@@ -211,11 +211,18 @@ theorem floorFixingSubgroup_eq_bot {l : ℕ} (hl : ϱ + 2 ≤ l) : floorFixingSu
 theorem unipotentBelow_monotone : Monotone (unipotentBelow ϱ T) := by
   refine monotone_nat_of_le_succ fun l g hg ↦ mem_unipotentBelow.2 fun i j hij ↦
     mem_unipotentBelow.1 hg i j ?_
-  -- Only the levels of the two vectors of floor `l` change, from `ϱ` to their true level.
-  rcases i with a | (i | u) | a <;> rcases j with b | (j | v) | b <;>
-    simp only [besselFloor_inl, besselFloor_x, besselFloor_z, besselFloor_eStar, splitLevel_inl,
-      splitLevel_middle, splitLevel_eStar] at hij ⊢ <;>
-    split_ifs at hij ⊢ <;> omega
+  -- The levels at stage `l` are those at stage `l + 1` followed by the monotone map collapsing
+  -- the interval `[l, 2ϱ - l]`, which holds the levels of the two vectors of floor `l`, to `ϱ`.
+  set φ : ℕ → ℕ := fun x ↦ if l ≤ x ∧ x ≤ 2 * ϱ - l then ϱ else x
+  have hφ : Monotone φ := fun x y hxy ↦ by simp only [φ]; split_ifs <;> omega
+  have h (k : BesselIndex ϱ κ) : (if besselFloor k < l then splitLevel k else ϱ) =
+      φ (if besselFloor k < l + 1 then splitLevel k else ϱ) := by
+    rcases k with a | (k | u) | a <;>
+      simp only [φ, besselFloor_inl, besselFloor_x, besselFloor_z, besselFloor_eStar,
+        splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;>
+      split_ifs <;> omega
+  rw [h i, h j]
+  exact hφ hij
 
 /-- For `l ≥ ϱ` the group `𝒩_{<l}` is the unipotent Bessel group `U`. -/
 theorem unipotentBelow_eq_besselU {l : ℕ} (hl : ϱ ≤ l) : unipotentBelow ϱ T l = besselU ϱ T := by
@@ -455,6 +462,13 @@ variable {ϱ} (l : ℕ) (p : Fin ϱ → Rˣ)
     splitWeylMatrix (μ := μ) ϱ l p (.inr (.inr a)) (.inr (.inr b)) =
       diagonal (fun a : Fin ϱ ↦ if (a : ℕ) < l then (0 : R) else 1) a b := (rfl)
 
+/-- The conjugate transpose of the Weyl matrix is the Weyl matrix with the inverse parameters. -/
+theorem star_splitWeylMatrix :
+    star (splitWeylMatrix (μ := μ) ϱ l p) = splitWeylMatrix ϱ l fun a ↦ (p a)⁻¹ := by
+  ext (a | i | a) (b | j | b) <;>
+    simp [Matrix.star_apply, diagonal_apply, Matrix.one_apply, eq_comm, apply_ite star] <;>
+    split_ifs <;> simp_all
+
 variable [Fintype μ]
 
 /-- Left multiplication by the Weyl matrix, in the row `e_a`. -/
@@ -477,32 +491,6 @@ theorem splitWeylMatrix_mul_apply_eStar (M : Matrix (SplitIndex ϱ μ) (SplitInd
     (splitWeylMatrix (μ := μ) ϱ l p * M) (.inr (.inr a)) k =
       if (a : ℕ) < l then (p a : R) * M (.inl a) k else M (.inr (.inr a)) k := by
   by_cases ha : (a : ℕ) < l <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, diagonal_apply, ha]
-
-/-- Left multiplication by the conjugate transpose of the Weyl matrix, in the row `e_a`. -/
-theorem star_splitWeylMatrix_mul_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R)
-    (a : Fin ϱ) (k : SplitIndex ϱ μ) :
-    (star (splitWeylMatrix (μ := μ) ϱ l p) * M) (.inl a) k =
-      if (a : ℕ) < l then star (p a : R) * M (.inr (.inr a)) k else M (.inl a) k := by
-  by_cases ha : (a : ℕ) < l <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, diagonal_apply, Matrix.star_apply, ha,
-      apply_ite star, ite_mul, Finset.sum_ite_eq']
-
-/-- Left multiplication by the conjugate transpose of the Weyl matrix, in a row of the middle
-block. -/
-theorem star_splitWeylMatrix_mul_apply_middle (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R)
-    (i : μ) (k : SplitIndex ϱ μ) :
-    (star (splitWeylMatrix (μ := μ) ϱ l p) * M) (.inr (.inl i)) k = M (.inr (.inl i)) k := by
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Matrix.star_apply, apply_ite star]
-
-/-- Left multiplication by the conjugate transpose of the Weyl matrix, in the row `e*_a`. -/
-theorem star_splitWeylMatrix_mul_apply_eStar (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R)
-    (a : Fin ϱ) (k : SplitIndex ϱ μ) :
-    (star (splitWeylMatrix (μ := μ) ϱ l p) * M) (.inr (.inr a)) k =
-      if (a : ℕ) < l then star (((star (p a))⁻¹ : Rˣ) : R) * M (.inl a) k
-      else M (.inr (.inr a)) k := by
-  by_cases ha : (a : ℕ) < l <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, diagonal_apply, Matrix.star_apply, ha,
-      apply_ite star, ite_mul, Finset.sum_ite_eq']
 
 /-- Right multiplication by the Weyl matrix, in the column `e_b`. -/
 theorem mul_splitWeylMatrix_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R)
@@ -546,14 +534,15 @@ theorem star_splitWeylMatrix_mul_splitGram_mul_splitWeylMatrix (T : Matrix μ μ
   have key (a : Fin ϱ) : star (p a : R) * star (((p a)⁻¹ : Rˣ) : R) = 1 := by
     simpa using Units.mul_inv (star (p a))
   ext (a | i | a) k
-  · rw [Matrix.mul_assoc, star_splitWeylMatrix_mul_apply_inl, splitGram_mul_apply_eStar,
-      splitGram_mul_apply_inl]
+  · rw [Matrix.mul_assoc, star_splitWeylMatrix, splitWeylMatrix_mul_apply_inl,
+      splitGram_mul_apply_eStar, splitGram_mul_apply_inl]
     by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
       simp [ha, diagonal_apply, Matrix.one_apply, key]
-  · rw [Matrix.mul_assoc, star_splitWeylMatrix_mul_apply_middle, splitGram_mul_apply_middle]
+  · rw [Matrix.mul_assoc, star_splitWeylMatrix, splitWeylMatrix_mul_apply_middle,
+      splitGram_mul_apply_middle]
     rcases k with b | j | b <;> simp [Matrix.one_apply]
-  · rw [Matrix.mul_assoc, star_splitWeylMatrix_mul_apply_eStar, splitGram_mul_apply_inl,
-      splitGram_mul_apply_eStar]
+  · rw [Matrix.mul_assoc, star_splitWeylMatrix, splitWeylMatrix_mul_apply_eStar,
+      splitGram_mul_apply_inl, splitGram_mul_apply_eStar]
     by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
       simp [ha, diagonal_apply, Matrix.one_apply]
 

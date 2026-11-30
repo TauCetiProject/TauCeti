@@ -55,7 +55,8 @@ def subringCongruenceSubgroup (g : Rˣ) : Subgroup (GL n R) where
       simp only [sub_mul, Matrix.one_mul]
       abel
     simp only [Units.val_mul, h, smul_add, ← Matrix.smul_mul]
-    exact add_mem (mul_mem hx.2 ((Submonoid.mem_units_iff _ _).1 hy.1).1) hy.2
+    exact add_mem
+      (mul_mem hx.2 (Subring.mem_toSubmonoid.1 ((Submonoid.mem_units_iff _ _).1 hy.1).1)) hy.2
   inv_mem' {x} hx := by
     refine ⟨inv_mem hx.1, ?_⟩
     -- `x⁻¹ - 1 = -x⁻¹ (x - 1)`.
@@ -63,7 +64,8 @@ def subringCongruenceSubgroup (g : Rˣ) : Subgroup (GL n R) where
         -(((x⁻¹ : GL n R) : Matrix n n R) * ((x : Matrix n n R) - 1)) := by
       rw [Matrix.mul_sub, Units.inv_mul, Matrix.mul_one, neg_sub]
     simp only [h, smul_neg, ← Matrix.mul_smul]
-    exact neg_mem (mul_mem ((Submonoid.mem_units_iff _ _).1 hx.1).2 hx.2)
+    exact neg_mem
+      (mul_mem (Subring.mem_toSubmonoid.1 ((Submonoid.mem_units_iff _ _).1 hx.1).2) hx.2)
 
 /-- Membership in the congruence subgroup of level `g` over `𝒪`, in terms of the matrix subring
 `𝒪.matrix`. -/
@@ -73,6 +75,7 @@ theorem mem_subringCongruenceSubgroup {g : Rˣ} {γ : GL n R} :
       ((γ⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix ∧
       ((g⁻¹ : Rˣ) : R) • ((γ : Matrix n n R) - 1) ∈ 𝒪.matrix :=
   -- Membership in the subgroup is membership in its carrier.
-  (and_congr_left' (Submonoid.mem_units_iff _ _)).trans and_assoc
+  (and_congr_left' ((Submonoid.mem_units_iff _ _).trans
+    (and_congr Subring.mem_toSubmonoid Subring.mem_toSubmonoid))).trans and_assoc
 
 end TauCeti
