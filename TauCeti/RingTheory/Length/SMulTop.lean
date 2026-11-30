@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
@@ -13,11 +12,8 @@ import Mathlib.Data.ENat.BigOperators
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Finiteness.Ideal
-import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
 import TauCeti.RingTheory.Length
@@ -33,10 +29,7 @@ finite products, since there `I • ⊤` is the product of the `I • ⊤` of th
 `M ⧸ I ^ (k + 1) M` of the `I`-adic filtration, and the first fact computes the length of the
 graded piece `I ^ k M ⧸ I ^ (k + 1) M` from the lengths of these truncations. Over the quotient
 ring, the base change `(A ⧸ I) ⊗[A] M` has the length of `M ⧸ I • M`; for `M` killed by `I` this is
-the length of `M` itself, which over a field `A ⧸ I` is its rank. Over a Dedekind domain,
-the colength of `I` bounds the length of `J / IJ` and, after multiplication by rank, that of
-`E / IE` for finite torsion-free `E`. This also bounds the colength of a submodule containing
-both the kernel of a map into `E` and the image of the ideal action on its source.
+the length of `M` itself, which over a field `A ⧸ I` is its rank.
 
 ## Main results
 
@@ -48,12 +41,6 @@ both the kernel of a map into `E` and the image of the ideal action on its sourc
   of the `M i ⧸ p i`.
 * `TauCeti.length_pi_quotient_smul_top`: the length of `(∀ i, M i) ⧸ I • ⊤` is the sum of the
   lengths of the `M i ⧸ I • ⊤`.
-* `Ideal.length_quotient_smul_top_le`: the length of `J / IJ` over a Dedekind domain is at most
-  the length of `O / I`.
-* `TauCeti.length_quotient_smul_top_le_finrank_mul`: the length of `E / IE` is at most the rank
-  of a finite torsion-free module `E` times the length of `O / I`.
-* `LinearMap.length_quotient_le_finrank_mul_length_of_ker_le`: this rank bound also applies
-  to the colength of `K` when `K` contains `ker f` and `I • N` for a map `f : N →ₗ[O] E`.
 * `Ideal.length_quotient_pow_succ_smul_top`: the length of the next adic truncation is the sum of
   the current truncation length and the graded-piece length.
 * `Ideal.isFiniteLength_smul_top_quotient_smul_top` and
@@ -108,97 +95,6 @@ theorem length_pi_quotient_smul_top {A : Type*} [CommRing A] {ι : Type*} [Finty
       ∑ i, Module.length A (M i ⧸ I • (⊤ : Submodule A (M i))) := by
   classical
   rw [Submodule.smul_top_eq_pi, length_quotient_pi]
-
-end TauCeti
-
-open scoped nonZeroDivisors in
-open Submodule in
-/-- Over a Dedekind domain, the length of `J / IJ` is bounded by the length of `O / I`. -/
-theorem Ideal.length_quotient_smul_top_le {O : Type*} [CommRing O] [IsDedekindDomain O]
-    (J I : Ideal O) :
-    Module.length O (↥J ⧸ I • (⊤ : Submodule O J)) ≤ Module.length O (O ⧸ I) := by
-  rcases eq_or_ne J ⊥ with rfl | hJ
-  · simp
-  rcases eq_or_ne I ⊥ with rfl | hI
-  · rw [bot_smul, (quotEquivOfEqBot (⊥ : Submodule O J) rfl).length_eq,
-      (quotEquivOfEqBot (⊥ : Submodule O O) rfl).length_eq]
-    exact Module.length_le_of_injective J.subtype J.injective_subtype
-  let F := FractionalIdeal O⁰ (FractionRing O)
-  have hle (L : Ideal O) : (↑(I * L) : F) ≤ (L : F) := by
-    simpa only [FractionalIdeal.coeIdeal_le_coeIdeal] using (Ideal.mul_le_right : I * L ≤ L)
-  -- Transport the quotient along the embedding of an integral ideal in the fraction field.
-  have hlength (L : Ideal O) :
-      Module.length O (↥L ⧸ I • (⊤ : Submodule O L)) =
-        Module.length O ((L : F) ⧸
-          (↑(I * L) : F).coeToSubmodule.comap (L : F).coeToSubmodule.subtype) := by
-    let e : L ≃ₗ[O] (L : F) :=
-      equivMapOfInjective (Algebra.linearMap O (FractionRing O))
-        (IsFractionRing.injective O (FractionRing O)) L
-    refine (Submodule.Quotient.equiv _ _ e ?_).length_eq
-    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
-    apply map_injective_of_injective (injective_subtype _)
-    have hsub : (↑(I * L) : F).coeToSubmodule ≤ (L : F).coeToSubmodule :=
-      FractionalIdeal.coeToSubmodule_le_coeToSubmodule.mpr (hle L)
-    rw [Submodule.map_smul'', Submodule.map_top, range_subtype, map_comap_subtype,
-      inf_of_le_right hsub]
-    simp only [FractionalIdeal.coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule,
-      ← map_smul'', Ideal.smul_eq_mul]
-  have he := (FractionalIdeal.quotientEquiv (J : F) (↑(I * J) : F) (1 : F) (I : F)
-    (by rw [one_mul, FractionalIdeal.coeIdeal_mul, mul_comm])
-    (hle J) FractionalIdeal.coeIdeal_le_one
-    (FractionalIdeal.coeIdeal_ne_zero.mpr hI) (FractionalIdeal.coeIdeal_ne_zero.mpr hJ)).length_eq
-  rw [← FractionalIdeal.coeIdeal_top] at he
-  have htop := hlength (⊤ : Ideal O)
-  rw [← Ideal.one_eq_top, mul_one, Ideal.one_eq_top] at htop
-  rw [hlength J, he, ← htop,
-    TauCeti.length_quotient_smul_top_congr (LinearEquiv.ofTop _ rfl) I,
-    Ideal.smul_eq_mul, ← Ideal.one_eq_top, mul_one]
-
-namespace TauCeti
-
-/-- Over a Dedekind domain, the length of `E / IE` for a finite torsion-free module is
-bounded by the rank of `E` times the length of `O / I`. -/
-theorem length_quotient_smul_top_le_finrank_mul {O E : Type*} [CommRing O]
-    [IsDedekindDomain O] [AddCommGroup E] [Module O E] [Module.Finite O E]
-    [Module.IsTorsionFree O E] (I : Ideal O) :
-    Module.length O (E ⧸ I • (⊤ : Submodule O E)) ≤
-      (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
-  classical
-  obtain ⟨J, _, ⟨e⟩⟩ := Module.exists_linearEquiv_pi_ideal O (FractionRing O) E
-  rw [length_quotient_smul_top_congr e I, length_pi_quotient_smul_top]
-  refine (Finset.sum_le_sum fun i _ ↦ (J i).length_quotient_smul_top_le I).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    (TensorProduct.isBaseChange O E (FractionRing O)).finrank_eq]
-
-end TauCeti
-
-namespace LinearMap
-
-/-- Over a Dedekind domain, if `ker f ≤ K` and `I • N ≤ K`, then the colength of `K` is at most
-the colength of `I` times the rank of the finite torsion-free codomain of `f`. -/
-theorem length_quotient_le_finrank_mul_length_of_ker_le
-    {O N E : Type*} [CommRing O] [IsDedekindDomain O] [AddCommGroup N] [Module O N]
-    [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
-    (f : N →ₗ[O] E) (K : Submodule O N) (hker : f.ker ≤ K) (I : Ideal O)
-    (hK : I • (⊤ : Submodule O N) ≤ K) :
-    Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
-  let e := f.quotKerEquivRange
-  let g := f.range.subtype.comp e.toLinearMap
-  have hg : Function.Injective g := f.range.injective_subtype.comp e.injective
-  have := Module.Finite.of_injective g hg
-  have := hg.moduleIsTorsionFree g (map_smul g)
-  rw [← (f.ker.quotientQuotientEquivQuotient K hker).length_eq]
-  have hmap : I • (⊤ : Submodule O (N ⧸ f.ker)) ≤ K.map f.ker.mkQ := by
-    simpa only [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] using
-      Submodule.map_mono (f := f.ker.mkQ) hK
-  refine (Module.length_le_of_surjective _ (Submodule.factor_surjective hmap)).trans ?_
-  refine (TauCeti.length_quotient_smul_top_le_finrank_mul I).trans ?_
-  gcongr
-  exact g.finrank_le_finrank_of_injective hg
-
-end LinearMap
-
-namespace TauCeti
 
 section Tensor
 
