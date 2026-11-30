@@ -23,9 +23,10 @@ constructs that series, proves it satisfies the equation, and proves it is the o
 vanishing constant coefficient that does.
 
 The equation is also recorded with its parameter left free, as `WeierstrassCurve.wEquationRHS`,
-and its solution shown unique at every parameter with vanishing constant coefficient: the formal
-group obtains the inverse and the group law by substitution, and a substituted series solves the
-equation at the substituted parameter rather than at `z`.
+and among series with vanishing constant coefficient its solution is shown unique at every
+parameter with vanishing constant coefficient: the formal group obtains the inverse and the group
+law by substitution, and a series substituted at a `PowerSeries.HasSubst` parameter solves the
+equation at that parameter rather than at `z`.
 
 ## Main definitions
 
@@ -64,10 +65,11 @@ equation at the substituted parameter rather than at `z`.
   conversely over a field, a solution with `w ≠ 0` yields a nonsingular affine point when
   `W.Δ ≠ 0`.
 * `WeierstrassCurve.subst_wEquationRHS`, `WeierstrassCurve.subst_formalW_wEquation`, and
-  `WeierstrassCurve.algebraMap_subst_formalW_wEquation`: substituting a series `q` into the
-  equation gives the equation at `q`, so `w(q)` solves it there and across any commutative
-  algebra. When moreover `constantCoeff q = 0`, `eq_subst_formalW_of_wEquation` combines this with
-  `eq_of_wEquation` to identify `w(q)` as the only such solution.
+  `WeierstrassCurve.algebraMap_subst_formalW_wEquation`: substituting a series `q` satisfying
+  `PowerSeries.HasSubst q` into the equation gives the equation at `q`, so `w(q)` solves it
+  there and across any commutative algebra. When moreover `constantCoeff q = 0`,
+  `eq_subst_formalW_of_wEquation` combines this with `eq_of_wEquation` to identify `w(q)` as the
+  unique solution with vanishing constant coefficient.
 * `WeierstrassCurve.subst_formalW_eq_zero_iff`, `WeierstrassCurve.subst_formalW_ne_zero`, and
   `WeierstrassCurve.algebraMap_subst_formalW_ne_zero`: over any commutative ring,
   `w(q) = 0 ↔ q ^ 3 = 0` for every substitutable `q`; when `q ≠ 0`, `subst_formalW_ne_zero`
@@ -628,10 +630,9 @@ theorem _root_.RingHom.map_wEquationRHS {S A B : Type*} [CommRing S] [CommSemiri
     (hf : f.comp (algebraMap R A) = (algebraMap S B).comp φ) (W : WeierstrassCurve R)
     (q v : A) :
     f (wEquationRHS W q v) = wEquationRHS (W.map φ) (f q) (f v) := by
-  have h : ∀ r : R, f (algebraMap R A r) = algebraMap S B (φ r) := RingHom.congr_fun hf
-  simp only [wEquationRHS_def, map_add, map_mul, map_pow, h,
-    WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃,
-    WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆]
+  let : Algebra R B := Algebra.compHom B φ
+  exact AlgHom.map_wEquationRHS
+    ({ toRingHom := f, commutes' := RingHom.congr_fun hf } : A →ₐ[R] B) W q v
 
 /-- Pushing the substituted `w`-expansion into any commutative `MvPowerSeries τ S`-algebra `T`
 gives a solution of the `w`-equation of `W` base-changed to `T`. -/
@@ -644,7 +645,8 @@ theorem algebraMap_subst_formalW_wEquation {τ S T : Type*} [CommRing S] [Algebr
         (algebraMap (MvPowerSeries τ S) T a)
         (algebraMap (MvPowerSeries τ S) T (PowerSeries.subst a (formalW W))) := by
   conv_lhs => rw [subst_formalW_wEquation W ha]
-  exact (algebraMap (MvPowerSeries τ S) T).map_wEquationRHS rfl W _ _
+  exact (algebraMap (MvPowerSeries τ S) T).map_wEquationRHS
+    (by simp only [Algebra.algebraMap_self, RingHom.id_comp]) W _ _
 
 /-- **The substituted `w`-expansion is the unique solution at the substituted parameter.** For a
 parameter `q` with vanishing constant coefficient, any series with vanishing constant coefficient
@@ -694,9 +696,8 @@ theorem algebraMap_subst_formalW_ne_zero {σ KK : Type*} [CommRing KK] [IsReduce
     algebraMap (MvPowerSeries σ R) KK (PowerSeries.subst q (formalW W)) ≠ 0 := by
   have hinj := FaithfulSMul.algebraMap_injective (MvPowerSeries σ R) KK
   have := isReduced_of_injective (algebraMap (MvPowerSeries σ R) KK) hinj
-  rw [ne_eq, map_eq_zero_iff _ hinj,
-    W.subst_formalW_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)]
-  exact pow_ne_zero 3 hq0
+  exact (map_ne_zero_iff _ hinj).2
+    (W.subst_formalW_ne_zero (PowerSeries.HasSubst.of_constantCoeff_zero hq) hq0)
 
 /-! ### Base change
 

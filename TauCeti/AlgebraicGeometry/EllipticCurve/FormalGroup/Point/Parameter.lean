@@ -219,18 +219,13 @@ theorem thetaPoint_inj (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   have hinj : Function.Injective ρ := FaithfulSMul.algebraMap_injective (MvPowerSeries σ O) KK
   simp only [thetaPoint, Affine.Point.some.injEq] at h
   simp only [← hρ] at h
-  have hw₁0 : ρ (PowerSeries.subst q₁ (formalW W)) ≠ 0 :=
-    W.algebraMap_subst_formalW_ne_zero h₁ hq₁0
   have hw₂0 : ρ (PowerSeries.subst q₂ (formalW W)) ≠ 0 :=
     W.algebraMap_subst_formalW_ne_zero h₂ hq₂0
   have hw : ρ (PowerSeries.subst q₁ (formalW W)) = ρ (PowerSeries.subst q₂ (formalW W)) := by
-    have h2 := h.2
-    field_simp at h2
-    linear_combination h2
-  refine hinj ?_
+    simpa only [neg_div, one_div, neg_inj, inv_inj] using h.2
   have h1 := h.1
-  rw [div_eq_div_iff hw₁0 hw₂0, hw] at h1
-  exact mul_right_cancel₀ hw₂0 h1
+  rw [hw, div_left_inj₀ hw₂0] at h1
+  exact hinj h1
 
 /-- **The parametrized point of the inverted parameter is the negative**: `θ(ι(q)) = -θ(q)`.
 
@@ -266,8 +261,7 @@ theorem thetaPoint_subst_formalInverse (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   simp only [Affine.Point.neg_some, Affine.Point.some.injEq]
   simp only [← hρ]
   constructor
-  · rw [hIeq, hwIeq]
-    field_simp
+  · rw [hIeq, hwIeq, neg_div_neg_eq, mul_div_mul_right _ _ hsp0]
   · rw [hwIeq, Affine.negY]
     field_simp
     linear_combination

@@ -219,7 +219,6 @@ private theorem subst_invPair_formalThirdRoot_of_isDomain (h2 : (2 : O) ≠ 0) :
     (formalSlope W)
   set Tp := subst (pairSubstitution (PowerSeries.X : PowerSeries O) (formalInverse W))
     (formalThirdRoot W)
-  rw [← PowerSeries.subst_def] at hOL
   rw [PowerSeries.X_apply] at hrel hslope
   set wT := PowerSeries.subst Tp (formalW W)
   have hTP : Tp * (Lp - Tp ^ 2 - C W.a₁ * Lp * Tp - C W.a₂ * Lp * Tp ^ 2 -

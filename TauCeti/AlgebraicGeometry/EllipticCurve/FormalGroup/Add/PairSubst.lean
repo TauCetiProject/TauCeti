@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Series
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Unit
 
 /-!
 # The chord construction along an arbitrary pair of parameters
@@ -43,6 +44,10 @@ this file's, specialized; see the Provenance note there.
   `q₁ w(q₂) - q₂ w(q₁) = ν(q₁, q₂) * (q₁ - q₂)`, which is what the two readings buy.
 * `WeierstrassCurve.subst_pair_formalThirdRoot_ne_zero`: a nonzero intercept forces a nonzero
   third root.
+* `WeierstrassCurve.map_subst_pair_X_formalAdd`,
+  `WeierstrassCurve.subst_subst_pair_formalAdd_eq_X`, and
+  `WeierstrassCurve.subst_pair_formalAdd_ne_zero`: base change, right-unit specialization, and
+  nonvanishing of `formalAdd` at a pair of parameters.
 
 ## Implementation notes
 
@@ -138,13 +143,14 @@ theorem subst_pair_formalSlope_mul (h₁ : constantCoeff q₁ = 0) (h₂ : const
 /-- The on-line identity at the pair `(q₁, q₂)`: reading the `w`-expansion at the third root
 gives the chord line read there. -/
 theorem subst_pair_formalThirdRoot_formalW (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoeff q₂ = 0) :
-    subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) (formalW W) =
+    PowerSeries.subst (subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) (formalW W) =
       subst (pairSubstitution q₁ q₂)
           (formalSlope W) *
         subst (pairSubstitution q₁ q₂)
           (formalThirdRoot W) +
         subst (pairSubstitution q₁ q₂)
           (formalIntercept W) := by
+  rw [PowerSeries.subst_def]
   have h := congrArg (substAlgHom (hasSubst_pair h₁ h₂)) (subst_formalThirdRoot_formalW W)
   simp only [map_add, map_mul] at h
   simp only [coe_substAlgHom (hasSubst_pair h₁ h₂)] at h
@@ -344,11 +350,43 @@ theorem subst_pair_formalThirdRoot_ne_zero (h₁ : constantCoeff q₁ = 0) (h₂
   intro h
   refine hN ?_
   have honline := subst_pair_formalThirdRoot_formalW W h₁ h₂
-  -- `rw [h]` leaves the substitution family as the literal `fun _ ↦ 0`, which is the zero
-  -- function only definitionally, so it must be folded before
-  -- `subst_zero_of_constantCoeff_zero` will match.
-  rw [h, show (fun _ : Unit ↦ (0 : MvPowerSeries σ O)) = 0 from rfl,
-    subst_zero_of_constantCoeff_zero (constantCoeff_formalW W)] at honline
+  rw [h, PowerSeries.subst_zero_of_constantCoeff_zero (constantCoeff_formalW W)] at honline
   linear_combination -honline
+
+/-! ### Reading a pair through a further substitution -/
+
+/-- Base change commutes with reading the addition series at a pair of variables: the variables
+are fixed by `MvPowerSeries.map`, so only `map_formalAdd` is doing any work. -/
+theorem map_subst_pair_X_formalAdd {σ' S : Type*} [CommRing S] (φ : O →+* S)
+    (s₁ s₂ : σ') :
+    MvPowerSeries.map φ (subst (pairSubstitution (X s₁ : MvPowerSeries σ' O) (X s₂))
+        (formalAdd W)) =
+      subst (pairSubstitution (X s₁ : MvPowerSeries σ' S) (X s₂)) (formalAdd (W.map φ)) := by
+  rw [MvPowerSeries.map_subst (hasSubst_pair (constantCoeff_X _) (constantCoeff_X _)),
+    map_formalAdd, pairSubstitution, ← Function.comp_def, Sum.comp_elim]
+  simp only [Function.comp_def, MvPowerSeries.map_X]
+
+/-- The addition series at a pair, read through a further substitution `g` that sends the first
+parameter to `X` and the second to `0`: the right unit law makes the result `X`. -/
+theorem subst_subst_pair_formalAdd_eq_X {σ' : Type*}
+    {g : σ' → MvPowerSeries Unit O} (hg : HasSubst g) {a b : MvPowerSeries σ' O}
+    (ha : constantCoeff a = 0) (hb : constantCoeff b = 0)
+    (hga : subst g a = PowerSeries.X) (hgb : subst g b = 0) :
+    subst g (subst (pairSubstitution a b)
+      (formalAdd W)) = PowerSeries.X := by
+  rw [subst_comp_subst_apply (hasSubst_pair ha hb) hg, pairSubstitution, ← Function.comp_def,
+    Sum.comp_elim]
+  simp only [Function.comp_def, hga, hgb, PowerSeries.X_apply]
+  exact subst_unitR_formalAdd W
+
+/-- The addition series at a pair of parameters is nonzero, as soon as some substitution
+separates the two: it sends the sum to `X` and the zero series to `0`. -/
+theorem subst_pair_formalAdd_ne_zero [Nontrivial O] {σ' : Type*}
+    {g : σ' → MvPowerSeries Unit O} (hg : HasSubst g) {a b : MvPowerSeries σ' O}
+    (ha : constantCoeff a = 0) (hb : constantCoeff b = 0)
+    (hga : subst g a = PowerSeries.X) (hgb : subst g b = 0) :
+    subst (pairSubstitution a b) (formalAdd W) ≠ 0 :=
+  ne_of_subst_eq_X_of_subst_eq_zero (subst_subst_pair_formalAdd_eq_X W hg ha hb hga hgb)
+    (by rw [← coe_substAlgHom hg, map_zero])
 
 end WeierstrassCurve

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Derivation
-import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Assoc
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.PairSubst
+import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Point
 import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
