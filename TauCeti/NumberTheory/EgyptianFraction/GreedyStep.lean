@@ -30,8 +30,8 @@ ordered field with a floor function; the statements about `m` and `n` are for ra
 
 ## Main results
 
-* `TauCeti.one_div_natCeil_inv_le`: `1 / ⌈x⁻¹⌉₊ ≤ x` for `x > 0` in a linearly ordered field with a
-  floor function.
+* `TauCeti.one_div_natCeil_inv_le`: `1 / ⌈x⁻¹⌉₊ ≤ x` for `x > 0` in a linearly ordered semifield
+  with a floor function.
 * `TauCeti.two_le_natCeil_inv_iff`: for `x > 0`, `2 ≤ ⌈x⁻¹⌉₊ ↔ x < 1`.
 * `Rat.sub_one_div_natCeil_inv_eq`: `r - 1 / c = (m c - n) / (n c)`.
 * `Rat.num_mul_natCeil_inv_sub_den_eq_emod`: the unreduced numerator `m c - n` is `(-n) % m`.
@@ -55,9 +55,10 @@ namespace TauCeti
 
 /-! ### The greedy unit fraction in an ordered field -/
 
-section Field
+section Semifield
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K] {x : K}
+variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+  {x : K}
 
 /-- The greedy unit fraction does not exceed `x`: `1 / ⌈x⁻¹⌉₊ ≤ x` for `x > 0`. -/
 theorem one_div_natCeil_inv_le (hx : 0 < x) : 1 / (⌈x⁻¹⌉₊ : K) ≤ x := by
@@ -65,13 +66,19 @@ theorem one_div_natCeil_inv_le (hx : 0 < x) : 1 / (⌈x⁻¹⌉₊ : K) ≤ x :=
   rw [one_div_le hc hx, one_div]
   exact Nat.le_ceil x⁻¹
 
-/-- The greedy remainder `x - 1 / ⌈x⁻¹⌉₊` is nonnegative for `x > 0`. -/
-theorem sub_one_div_natCeil_inv_nonneg (hx : 0 < x) : 0 ≤ x - 1 / (⌈x⁻¹⌉₊ : K) :=
-  sub_nonneg.2 (one_div_natCeil_inv_le hx)
-
 /-- For `x > 0`, the greedy denominator `⌈x⁻¹⌉₊` is at least `2` exactly when `x < 1`. -/
 theorem two_le_natCeil_inv_iff (hx : 0 < x) : 2 ≤ ⌈x⁻¹⌉₊ ↔ x < 1 := by
   rw [Nat.succ_le_iff, Nat.lt_ceil, Nat.cast_one, one_lt_inv₀ hx]
+
+end Semifield
+
+section Field
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K] {x : K}
+
+/-- The greedy remainder `x - 1 / ⌈x⁻¹⌉₊` is nonnegative for `x > 0`. -/
+theorem sub_one_div_natCeil_inv_nonneg (hx : 0 < x) : 0 ≤ x - 1 / (⌈x⁻¹⌉₊ : K) :=
+  sub_nonneg.2 (one_div_natCeil_inv_le hx)
 
 /-- **The greedy denominators increase.** If `x ≤ 1` and the greedy remainder
 `x - 1 / ⌈x⁻¹⌉₊` is positive, then its greedy denominator exceeds that of `x`. -/
