@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Defining functions of regular domains: regular and critical values
@@ -43,11 +44,6 @@ open scoped Manifold RealInnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The derivative of `x ↦ 1 - ‖x‖²` is `v ↦ -2 ⟪x, v⟫`. -/
-theorem hasFDerivAt_one_sub_norm_sq (x : E) :
-    HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
-  (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
 
 /-! ### A positive multiplier -/
 

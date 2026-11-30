@@ -62,7 +62,8 @@ private theorem hasFDerivAt_expInnerBallFun (e x : E) :
     ((innerSL ℝ e).hasFDerivAt (x := x)).exp
   convert (hA.mul (hasFDerivAt_one_sub_norm_sq x)).neg using 1
   ext v
-  simp [expInnerBallDeriv]
+  simp only [expInnerBallDeriv, smul_apply, sub_apply, add_apply, neg_apply, coe_innerSL_apply,
+    smul_eq_mul]
   ring
 
 /-- The function `-ρ(x) = -e^{⟪e, x⟫} (1 - ‖x‖²)` is smooth. -/
@@ -113,7 +114,7 @@ private theorem fderiv_fderiv_expInnerBallFun (e : E) {x : E}
   rw [hneg, fderiv_neg, neg_apply, neg_apply,
     fderiv_fderiv_fun_mul_apply hf.contDiffAt hg.contDiffAt, fderiv_fderiv_one_sub_norm_sq_apply,
     (hasFDerivAt_one_sub_norm_sq x).fderiv, one_sub_norm_sq_eq_zero_of_norm_eq_one hx]
-  simp [hU, hW]
+  simp only [neg_apply, smul_apply, coe_innerSL_apply, hU, hW]
   ring
 
 /-- **The tangential Hessian of `-ρ` on the unit sphere**: at `x` with `‖x‖ = 1`, for `U` and
@@ -149,10 +150,9 @@ private theorem expInnerBallDeriv_apply_eq_zero_iff (e : E) {x : E} (hx : ‖x�
 /-- The length of the gradient of `-ρ` at a point `x` of the unit sphere is `2 e^{⟪e, x⟫}`. -/
 theorem norm_mgradient_expInnerBallFun [FiniteDimensional ℝ E] (e : E) {x : E} (hx : ‖x‖ = 1) :
     ‖Manifold.mgradient 𝓘(ℝ, E) (expInnerBallFun e) x‖ = 2 * Real.exp ⟪e, x⟫ := by
-  have hD := expInnerBallDeriv_of_norm_eq_one e hx
   rw [Manifold.norm_mgradient_eq_norm_gradient_of_eq rfl, gradient,
-    LinearIsometryEquiv.norm_map, (hasFDerivAt_expInnerBallFun e x).fderiv, hD, norm_smul,
-    innerSL_apply_norm, hx, Real.norm_eq_abs, abs_of_pos (by positivity), mul_one]
+    (hasFDerivAt_expInnerBallFun e x).fderiv, expInnerBallDeriv_of_norm_eq_one e hx]
+  simp [norm_smul, hx]
 
 variable [FiniteDimensional ℝ E] (e : E) (hn : finrank ℝ E = n + 1)
 
