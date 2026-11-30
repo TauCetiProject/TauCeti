@@ -150,6 +150,44 @@ already public, and no workflow or queue step may wait for it. A Mathlib or tool
 directly can exceed the hosted runner's 6h limit and stay unpublished; staging then waits for that
 base, and the queue alerts, until the map is published, by hand if necessary.
 
+## Trusted channel
+
+A second, separate channel lives in its own bucket, `tauceti-trusted-cache`, served at
+`trusted-cache.taucetiproject.org`, with its own upload token. Only clean builds write it:
+TauCetiTools' `nightly-verify.yml` builds a commit from source with no cached TauCeti output
+restored, stages that build's own archives, and its `publish-trusted-cache` job uploads them
+through the same isolated publisher with `trusted: true`. Merge-group builds run unmerged PR code
+while producing their outputs, and main CI restores from the shared channel, so neither may write
+here; the publisher refuses the trusted channel for anything but a scheduled or manual run on
+`main`, and an unset trusted variable never falls back to the shared endpoints.
+
+The TauCeti commits Palomar accepts as pins are these two kinds. The channel holds an exact map
+for each one whose clean build ran and published; a tag without one (an older tag not yet
+backfilled, or one whose build failed) is still accepted, but builds from source:
+
+- `main-YYYY-MM-DD`: the head of `main` when that day's nightly run started (UTC). The tag is
+  pushed only after the clean build, its audits and the trusted publication have all passed.
+  A re-run keeps its tag; a second run on another commit the same day fails rather than move it.
+- toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
+  [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
+  tagged commit, which the publisher checks against the tag itself. Tags made before this existed
+  are backfilled by hand: `gh workflow run nightly-verify-schedule.yml --ref main -f tag=v4.36.0`.
+
+A clean build takes about four hours on the nightly slot, and tag runs queue there behind the
+nightly. Find the newest snapshot with
+`git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`.
+
+| Purpose | Value |
+|---|---|
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/revisions` |
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/revisions` |
+| `LAKE_CACHE_TRUSTED_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>` of a token for that bucket only, passed only to `publish-trusted-cache` |
+
+The channel is dormant until those four variables and the secret are set, and no
+`main-YYYY-MM-DD` tag is pushed while it is. The shared channel's key cannot write this bucket.
+
 ## Why the upload is its own job
 
 `ci.yml` publishes in two jobs, both defined in TauCetiTools' reusable `ci.yml` and shown as

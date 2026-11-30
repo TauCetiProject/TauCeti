@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Harmonic.Bounds
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 public import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Explicit bounds for the harmonic remainder
@@ -42,6 +43,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
 * `TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`: `R₁(n) ≤ 1 / (2n)`.
 * `TauCeti.one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant`:
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
+* `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log_div_two`:
+  `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`.
 * `TauCeti.eulerMascheroniConstant_gt_d5`: `0.57721 < γ`.
 * `TauCeti.harmonicRemainder_le`: `R₁(X) ≤ 1 / (2X)` for every real `X > 0`.
 * `TauCeti.abs_harmonicRemainder_le`: `|R₁(X)| ≤ 6 / (11 X)` for every real `X ≥ 1`.
@@ -149,6 +152,48 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
       ring
     rw [he]
     linarith
+
+/-- A logarithmic upper bound for the harmonic numbers:
+`Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`. This form controls the maximum of the smooth remainder
+in the fractional-part version of Dirichlet's hyperbola identity. -/
+theorem harmonic_sub_eulerMascheroniConstant_le_log_div_two (n : ℕ) :
+    (harmonic n : ℝ) - eulerMascheroniConstant ≤ log ((n : ℝ) ^ 2 + n + 1 / 2) / 2 := by
+  let f (k : ℕ) := (harmonic k : ℝ) - log ((k : ℝ) ^ 2 + k + 1 / 2) / 2
+  have hlim : Tendsto f atTop (𝓝 eulerMascheroniConstant) := by
+    have hinv : Tendsto (fun k : ℕ ↦ (k : ℝ)⁻¹) atTop (𝓝 0) :=
+      tendsto_natCast_atTop_atTop.inv_tendsto_atTop
+    have ht : Tendsto (fun k : ℕ ↦ 1 + (k : ℝ)⁻¹ + (k : ℝ)⁻¹ ^ 2 / 2) atTop (𝓝 1) := by
+      simpa only [add_zero, zero_pow two_ne_zero, zero_div] using
+        (hinv.const_add 1).add ((hinv.pow 2).div_const 2)
+    have hl := (ht.log one_ne_zero).div_const 2
+    have hl' := tendsto_harmonic_sub_log.sub hl
+    simp only [log_one, zero_div, sub_zero] at hl'
+    refine hl'.congr' ?_
+    filter_upwards [eventually_ge_atTop (1 : ℕ)] with k hk
+    have hkr : (0 : ℝ) < k := Nat.cast_pos'.mpr hk
+    have he : (k : ℝ) ^ 2 + k + 1 / 2 = (k : ℝ) ^ 2 *
+        (1 + (k : ℝ)⁻¹ + (k : ℝ)⁻¹ ^ 2 / 2) := by field
+    dsimp only [f]
+    rw [he, log_mul (pow_ne_zero _ hkr.ne') (by positivity), log_pow]
+    ring
+  have hmono : Monotone f := monotone_nat_of_le_succ fun k ↦ by
+    let t : ℝ := (k : ℝ) + 1
+    have ht : 0 < t := Nat.cast_add_one_pos k
+    have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
+    have hb : 0 < t ^ 2 + t + 1 / 2 := by positivity
+    have hlog := (log_le_iff_le_exp (div_pos hb ha)).2
+      (sq_add_add_half_div_sq_sub_add_half_le_exp_two_div ht.le)
+    have ha' : t ^ 2 - t + 1 / 2 = (k : ℝ) ^ 2 + k + 1 / 2 := by dsimp [t]; ring
+    rw [log_div hb.ne' ha.ne', ha'] at hlog
+    have hstep : f (k + 1) - f k =
+        t⁻¹ - (log (t ^ 2 + t + 1 / 2) - log ((k : ℝ) ^ 2 + k + 1 / 2)) / 2 := by
+      simp only [f, t, harmonic_succ]
+      push_cast
+      ring
+    grind
+  have hn : (harmonic n : ℝ) - log ((n : ℝ) ^ 2 + n + 1 / 2) / 2 ≤
+      eulerMascheroniConstant := hmono.ge_of_tendsto hlim n
+  linarith
 
 /-- The upper integer bound in the form `n R₁(n) ≤ 1/2`. -/
 private theorem natCast_mul_harmonicRemainder_natCast_le (n : ℕ) :
