@@ -352,6 +352,18 @@ theorem liftRightTranslation_mk_one (z : Z) :
     liftRightTranslation ι (mk K (K.toRightTranslation 1) z) = ι z := by
   simp
 
+/-- If the stabilizer of `ι z` lies in `K` and fixes `z`, it also stabilizes the class
+`[1, z]` in the balanced product. -/
+theorem stabilizer_liftRightTranslation_mk_one_le {z : Z}
+    (hK : MulAction.stabilizer G (ι z) ≤ K)
+    (hz : ∀ k : K, (k : G) ∈ MulAction.stabilizer G (ι z) → k • z = z) :
+    MulAction.stabilizer G (liftRightTranslation ι (mk K (K.toRightTranslation 1) z)) ≤
+      MulAction.stabilizer G (mk K (K.toRightTranslation 1) z) := by
+  rw [liftRightTranslation_mk_one, stabilizer_mk_toRightTranslation_one]
+  intro g hg
+  let k : K := ⟨g, hK hg⟩
+  exact Subgroup.mem_map.mpr ⟨k, MulAction.mem_stabilizer_iff.mpr (hz k hg), rfl⟩
+
 /-- On representatives `(g, z)` of `G ×_K Z`, the action map is `(g, z) ↦ g • ι z`. -/
 theorem liftRightTranslation_comp_quotientMk :
     liftRightTranslation ι ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =

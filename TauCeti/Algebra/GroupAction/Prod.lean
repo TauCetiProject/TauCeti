@@ -27,11 +27,17 @@ abbrev Prod.leftMulAction (G S : Type*) [Monoid G] : MulAction G (G × S) where
   one_smul p := Prod.ext (one_mul p.1) rfl
   mul_smul g h p := Prod.ext (mul_assoc g h p.1) rfl
 
+section
+
+attribute [local instance] Prod.leftMulAction
+
 /-- The action `Prod.leftMulAction` translates only the first coordinate. -/
 @[to_additive (attr := simp) /-- The action `Prod.leftAddAction` translates only the first
 coordinate. -/]
 theorem Prod.leftMulAction_smul {G S : Type*} [Monoid G] (g : G) (p : G × S) :
-    (Prod.leftMulAction G S).smul g p = (g * p.1, p.2) := rfl
+    g • p = (g * p.1, p.2) := rfl
+
+end
 
 namespace TauCeti.IndependentProd
 

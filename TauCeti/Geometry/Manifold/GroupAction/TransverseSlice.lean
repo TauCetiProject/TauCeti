@@ -169,15 +169,13 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Con
       InjOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) ∧
       IsLocalDiffeomorphOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) := by
   let : MulAction G (G × S) := Prod.leftMulAction G S
-  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) :=
-    Prod.leftMulAction_smul g p
   let : ContinuousSMul G (G × S) :=
     ⟨(continuous_fst.mul continuous_snd.fst).prodMk continuous_snd.snd⟩
   let : ContMDiffConstSMul (I.prod J) n G (G × S) :=
     ⟨fun g ↦ ((contMDiff_const_smul g).comp contMDiff_fst).prodMk contMDiff_snd⟩
   let f : G × S → M := fun p ↦ p.1 • σ p.2
   have hequiv (g : G) (p : G × S) : f (g • p) = g • f p := by
-    simp only [hsmul, f, mul_smul]
+    simp only [Prod.leftMulAction_smul, f, mul_smul]
   have hstab : MulAction.stabilizer G (f (1, s₀)) ≤ MulAction.stabilizer G ((1 : G), s₀) := by
     have hf : f (1, s₀) = σ s₀ := one_smul _ _
     rw [hf, hfree]
@@ -189,7 +187,7 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Con
   have hsub : (univ ×ˢ U : Set (G × S)) ⊆ T := by
     rintro ⟨g, s⟩ ⟨-, hs⟩
     have hg : g • ((1 : G), s) ∈ (T : Set (G × S)) := hT g hs
-    simpa only [hsmul, mul_one] using hg
+    simpa only [Prod.leftMulAction_smul, mul_one] using hg
   refine ⟨U, hU, hsT, ?_, ?_⟩
   · intro p hp q hq hpq
     exact congrArg Subtype.val (e.injective (Subtype.ext

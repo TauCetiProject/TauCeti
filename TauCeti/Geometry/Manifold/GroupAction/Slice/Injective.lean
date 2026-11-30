@@ -12,8 +12,8 @@ public import TauCeti.Topology.Covering.BalancedProduct.SliceInjective
 # The slice map of a proper action is injective after shrinking the slice
 
 Let a finite-dimensional real Lie group `G` act smoothly and properly on a manifold `M`, let `K`
-be the stabilizer of a point `x`, and let `ι : Z → M` be a smooth `K`-equivariant transverse slice
-at a `K`-fixed point `z₀` with `ι z₀ = x`. The descended action map `[g, z] ↦ g • ι z` of
+contain the stabilizer of a point `x`, and let `ι : Z → M` be a smooth `K`-equivariant transverse
+slice at a point `z₀` with `ι z₀ = x`, fixed by the stabilizer of `x`. The map `[g, z] ↦ g • ι z` of
 `G ×_K Z` is a local diffeomorphism at `[1, z₀]`
 (`TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_one`), hence injective near
 `[1, z₀]`. By properness it is then injective on `G ×_K V` for a neighbourhood `V` of `z₀`
@@ -56,13 +56,14 @@ variable {G : Type*} [Group G] {K : Subgroup G} {Z : Type*} [MulAction K Z]
   {ι : Z →ₑ[((↑) : K → G)] M}
 
 /-- **The slice map of a proper action is injective after shrinking the slice.** Let `G` act
-properly on `M`, let `K` be the stabilizer of `ι z₀` for a smooth `K`-equivariant `ι : Z → M` at a
-`K`-fixed point `z₀`, whose differential at `z₀` is injective with range a complement of the orbit
-tangent space `𝔤 · ι z₀`, and let `dim K = dim 𝔤_{ι z₀}`. Then `[g, z] ↦ g • ι z` is injective on
-the classes `[g, z]` with `z` in some neighbourhood `V` of `z₀`. -/
+properly on `M`, and let `ι : Z → M` be smooth and `K`-equivariant, with injective differential
+at `z₀` whose range complements the orbit tangent space `𝔤 · ι z₀`. If the stabilizer of `ι z₀`
+lies in `K` and fixes `z₀`, and `dim K = dim 𝔤_{ι z₀}`, then `[g, z] ↦ g • ι z` is injective
+on the classes `[g, z]` with `z` in some neighbourhood `V` of `z₀`. -/
 theorem exists_mem_nhds_injOn_liftRightTranslation_of_isCompl [CompleteSpace EM] [ProperSMul G M]
-    (hι : ContMDiff IZ IM ∞ ι) {z₀ : Z} (hz₀ : ∀ k : K, k • z₀ = z₀)
-    (hK : (K : Set G) = MulAction.stabilizer G (ι z₀)) (hinj : Injective (mfderiv IZ IM ι z₀))
+    (hι : ContMDiff IZ IM ∞ ι) {z₀ : Z}
+    (hz₀ : ∀ k : K, (k : G) ∈ MulAction.stabilizer G (ι z₀) → k • z₀ = z₀)
+    (hK : MulAction.stabilizer G (ι z₀) ≤ K) (hinj : Injective (mfderiv IZ IM ι z₀))
     (hcompl : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent (ι z₀))
       (LinearMap.range (mfderiv IZ IM ι z₀).toLinearMap))
     (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy (ι z₀))) :
@@ -73,8 +74,6 @@ theorem exists_mem_nhds_injOn_liftRightTranslation_of_isCompl [CompleteSpace EM]
   have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := IZ) (G := K) (M := Z) ∞
   obtain ⟨U, hU, hUinj⟩ :=
     (isLocalDiffeomorphAt_liftRightTranslation_one hι hinj hcompl hF).exists_mem_nhds_injOn
-  have hle : MulAction.stabilizer G (ι z₀) ≤ K := hK.ge
-  exact exists_mem_nhds_injOn_liftRightTranslation (fun k _ ↦ hz₀ k) hle
-    hι.continuous.continuousAt hU hUinj
+  exact exists_mem_nhds_injOn_liftRightTranslation hz₀ hK hι.continuous.continuousAt hU hUinj
 
 end TauCeti.BalancedProduct

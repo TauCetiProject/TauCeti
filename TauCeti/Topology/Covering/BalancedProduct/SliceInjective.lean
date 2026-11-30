@@ -62,14 +62,8 @@ theorem exists_mem_nhds_injOn_liftRightTranslation {z₀ : Z}
       funext fun p ↦ liftRightTranslation_mk ι p.1 p.2
     rw [hcomp]
     exact hrep
-  have hstab : MulAction.stabilizer G (liftRightTranslation ι (mk K (K.toRightTranslation 1) z₀)) ≤
-      MulAction.stabilizer G (mk K (K.toRightTranslation 1) z₀) := by
-    rw [liftRightTranslation_mk_one, stabilizer_mk_toRightTranslation_one]
-    intro g hg
-    let k : K := ⟨g, hK hg⟩
-    exact Subgroup.mem_map.mpr ⟨k, MulAction.mem_stabilizer_iff.mpr (hz₀ k hg), rfl⟩
   obtain ⟨W, hW, hzW, -, hinjW⟩ := ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer
-    hcont (liftRightTranslation_smul ι) hstab hU hinj
+    hcont (liftRightTranslation_smul ι) (stabilizer_liftRightTranslation_mk_one_le ι hK hz₀) hU hinj
   have hsection : Continuous (mk K (K.toRightTranslation 1) : Z → _) :=
     hρ.continuous.comp (continuous_const.prodMk continuous_id)
   refine ⟨_, hsection.continuousAt.preimage_mem_nhds (hW.mem_nhds hzW), hinjW.mono ?_⟩

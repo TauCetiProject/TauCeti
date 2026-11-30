@@ -237,15 +237,9 @@ theorem exists_diffeomorph_liftRightTranslation {n : ℕ∞ω}
   have hconst : ContMDiffConstSMul 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) n G
       (BalancedProduct K K.RightTranslation Z) :=
     (ContMDiffSMul.contMDiffConstSMul I (n := ∞)).of_le hn
-  have hstab : MulAction.stabilizer G (liftRightTranslation ι
-      (mk K (K.toRightTranslation 1) z₀)) ≤
-      MulAction.stabilizer G (mk K (K.toRightTranslation 1) z₀) := by
-    intro g hg
-    rw [liftRightTranslation_mk_one] at hg
-    rw [stabilizer_mk_toRightTranslation_one]
-    exact Subgroup.mem_map.mpr ⟨⟨g, hK hg⟩, MulAction.mem_stabilizer_iff.mpr (hz₀ _ hg), rfl⟩
   obtain ⟨U, V, e, hzU, hzV, hUinv, hVinv, he⟩ :=
-    hloc.exists_diffeomorph_opens_of_le_stabilizer (liftRightTranslation_smul ι) hstab
+    hloc.exists_diffeomorph_opens_of_le_stabilizer (liftRightTranslation_smul ι)
+      (stabilizer_liftRightTranslation_mk_one_le ι hK hz₀)
   let W := mk K (K.toRightTranslation 1) ⁻¹' (U : Set (BalancedProduct K K.RightTranslation Z))
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := ContMDiffSMul.continuousSMul
