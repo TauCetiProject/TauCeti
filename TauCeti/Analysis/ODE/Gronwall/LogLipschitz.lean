@@ -240,9 +240,10 @@ theorem IsIntegralCurveOn.eqOn_Icc_of_logLipschitz {γ₁ γ₂ : ℝ → E} {v 
       rw [preimage_mul_const_Icc_of_neg a b neg_one_lt_zero]
       simp only [div_neg, div_one]
       exact Icc_subset_Icc_left (neg_le_neg hc.2)
+    have ht' : -t ∈ Icc (-c) (-a) := ⟨neg_le_neg htc, neg_le_neg ht.1⟩
     have h := IsIntegralCurveOn.eqOn_Icc_of_logLipschitz_of_left ((h₁.comp_mul (-1)).mono hsub)
       ((h₂.comp_mul (-1)).mono hsub) (fun s hs hd ↦ by
         simpa only [Function.comp_apply, Pi.smul_apply, neg_one_smul, dist_neg_neg] using
           hv (s * -1) ⟨by linarith [hs.2], by linarith [hs.1, hc.2]⟩ hd)
-      (by simpa using hγ) (a := -c) (b := -a) (x := -t) ⟨neg_le_neg htc, neg_le_neg ht.1⟩
+      (by simpa using hγ) ht'
     simpa using h
