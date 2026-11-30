@@ -38,6 +38,12 @@ theorem complexTraceBilinForm_apply (B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ) (x y :
     complexTraceBilinForm B x y = 2 * (B x y).re := by
   simp [complexTraceBilinForm, Algebra.trace_complex_apply]
 
+/-- `Tr_{ℂ/ℝ} ∘ B` is the transfer of `B` along the trace (`LinearMap.compBilinForm`). -/
+theorem complexTraceBilinForm_eq_compBilinForm (B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ) :
+    complexTraceBilinForm B = (Algebra.trace ℝ ℂ).compBilinForm B := by
+  ext x y
+  simp [complexTraceBilinForm]
+
 /-- If `y ↦ B (·, y)` is injective, then so is `y ↦ Tr_{ℂ/ℝ} B (·, y)`. -/
 theorem complexTraceBilinForm_flip_injective {B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ} (hB : Injective B.flip) :
     Injective (complexTraceBilinForm B).flip := by
