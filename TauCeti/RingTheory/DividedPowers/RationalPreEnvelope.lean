@@ -18,12 +18,11 @@ For a commutative ring `T` and a subset `J ⊆ T`, `TauCeti.rationalPDPreEnvelop
 `n : ℕ`. It is the uncompleted algebraic input to the `p`-adically complete divided power envelope
 construction.
 
-This file proves that `rationalPDPreEnvelope T J` is `ℤ`-torsion-free (more generally, so is any
-`T`-subalgebra of a `ℚ`-algebra), that every `x ∈ J` maps into
-`TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`, and that for any commutative semiring
-`S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-torsion-free `S`-algebra `B` sending
-`J` into `TauCeti.factorialDvdPowIdeal B` factors uniquely through `rationalPDPreEnvelope T J`
-via `AlgHom.liftRationalPDPreEnvelope`.
+This file proves that `rationalPDPreEnvelope T J` is `ℤ`-torsion-free, that every `x ∈ J` maps
+into `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`, and that for any commutative
+semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-torsion-free `S`-algebra
+`B` sending `J` into `TauCeti.factorialDvdPowIdeal B` factors uniquely through
+`rationalPDPreEnvelope T J` via `AlgHom.liftRationalPDPreEnvelope`.
 
 ## Main definitions
 
@@ -39,17 +38,20 @@ via `AlgHom.liftRationalPDPreEnvelope`.
 * `TauCeti.rationalPDPreEnvelope.tmul_factorial_inv_mem`: generator membership
   `(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹ ∈ rationalPDPreEnvelope T J` for `x ∈ J`.
 * `TauCeti.rationalPDPreEnvelope.le_iff`: inclusion criterion `rationalPDPreEnvelope T J ≤ K`.
-* `TauCeti.rationalPDPreEnvelope.isTorsionFree_int_of_algebra_rat`,
-  `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `ℤ`-torsion-freeness for subalgebras of
-  `ℚ`-algebras and in particular for `rationalPDPreEnvelope T J`.
+* `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `rationalPDPreEnvelope T J` is
+  `ℤ`-torsion-free.
 * `TauCeti.rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
   `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`.
 * `AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope`: if `h : T →ₐ[ℤ] B` sends `J`
   into `TauCeti.factorialDvdPowIdeal B`, then `h ⊗ id_ℚ` carries `rationalPDPreEnvelope T J` into
   the image of `B` in `B ⊗[ℤ] ℚ`.
-* `AlgHom.liftRationalPDPreEnvelope_algebraMap`,
-  `AlgHom.existsUnique_lift_rationalPDPreEnvelope`: computation rule and uniqueness of
-  `AlgHom.liftRationalPDPreEnvelope`.
+* `TauCeti.rationalPDPreEnvelope.algHom_ext`: extensionality for `S`-algebra maps from
+  `rationalPDPreEnvelope T J` into a `ℤ`-torsion-free `S`-algebra `B`.
+* `AlgHom.includeLeft_liftRationalPDPreEnvelope`, `AlgHom.liftRationalPDPreEnvelope_algebraMap`,
+  `AlgHom.liftRationalPDPreEnvelope_comp_toAlgHom`,
+  `AlgHom.nsmul_liftRationalPDPreEnvelope_tmul_factorial_inv`,
+  `AlgHom.liftRationalPDPreEnvelope_unique`, `AlgHom.existsUnique_lift_rationalPDPreEnvelope`:
+  characterization, computation rules, and uniqueness of `AlgHom.liftRationalPDPreEnvelope`.
 
 ## Provenance
 
@@ -83,11 +85,6 @@ section Basic
 
 variable {T : Type*} [CommRing T] {J : Set T}
 
-private lemma nsmul_tmul_factorial_inv {M : Type*} [AddCommGroup M] (a : M) (n : ℕ) :
-    n ! • (a ⊗ₜ[ℤ] (n ! : ℚ)⁻¹) = a ⊗ₜ[ℤ] (1 : ℚ) := by
-  have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [← TensorProduct.tmul_smul, nsmul_eq_mul, mul_inv_cancel₀ hfac]
-
 /-- Each divided-power generator `(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹` for `x ∈ J` lies in
 `rationalPDPreEnvelope T J`. -/
 theorem tmul_factorial_inv_mem {x : T} (hx : x ∈ J) (n : ℕ) :
@@ -106,18 +103,12 @@ theorem le_iff {K : Subalgebra T (T ⊗[ℤ] ℚ)} :
   · rintro h _ ⟨x, hx, n, rfl⟩
     exact h x hx n
 
-/-- Any `T`-subalgebra of a `ℚ`-algebra is `ℤ`-torsion-free. -/
-theorem isTorsionFree_int_of_algebra_rat {A : Type*} [CommRing A] [Algebra T A] [Algebra ℚ A]
-    (K : Subalgebra T A) : Module.IsTorsionFree ℤ K := by
-  have hA : Module.IsTorsionFree ℤ A :=
-    Module.IsTorsionFree.comap (Int.cast : ℤ → ℚ)
-      (fun _ hr => (Ne.isUnit (Int.cast_ne_zero.mpr hr.ne_zero)).isRegular)
-      (fun r a => Int.cast_smul_eq_zsmul ℚ r a)
-  exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
-
 /-- `rationalPDPreEnvelope T J` is `ℤ`-torsion-free. -/
-instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J) :=
-  @isTorsionFree_int_of_algebra_rat T _ (T ⊗[ℤ] ℚ) _ _ Algebra.TensorProduct.rightAlgebra _
+instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J) := by
+  let _ : Algebra ℚ (T ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+  have _ : Module.IsTorsionFree ℤ (T ⊗[ℤ] ℚ) :=
+    Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ (T ⊗[ℤ] ℚ)
+  exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
 
 /-- Every `x ∈ J` maps into `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`. -/
 theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :
@@ -125,11 +116,11 @@ theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :
       factorialDvdPowIdeal (rationalPDPreEnvelope T J) := by
   rw [mem_factorialDvdPowIdeal]
   intro n
-  refine ⟨⟨(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹, tmul_factorial_inv_mem hx n⟩, ?_⟩
-  apply Subtype.ext
-  rw [← map_pow, Subalgebra.coe_algebraMap, MulMemClass.coe_mul, SubringClass.coe_natCast,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    ← nsmul_eq_mul, nsmul_tmul_factorial_inv]
+  refine ⟨⟨(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹, tmul_factorial_inv_mem hx n⟩, Subtype.ext ?_⟩
+  have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  have hcancel : (n ! : T ⊗[ℤ] ℚ) * ((x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹) = (x ^ n) ⊗ₜ[ℤ] (1 : ℚ) := by
+    rw [← nsmul_eq_mul, ← TensorProduct.tmul_smul, nsmul_eq_mul, mul_inv_cancel₀ hfac]
+  simpa [Algebra.TensorProduct.algebraMap_apply] using hcancel.symm
 
 end Basic
 
@@ -161,40 +152,54 @@ theorem AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope
     · rintro _ ⟨x, hx, n, rfl⟩
       obtain ⟨c, hc⟩ := (mem_factorialDvdPowIdeal.mp (hJ x hx)) n
       refine ⟨c, ?_⟩
-      simp only [mapQ, inclB, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.includeLeft_apply,
-        map_pow, hc, ← nsmul_eq_mul]
-      exact (nsmul_tmul_factorial_inv c n).symm
+      have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+      have hcancel : (n ! • c) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹ = c ⊗ₜ[ℤ] (1 : ℚ) := by
+        rw [TensorProduct.smul_tmul, nsmul_eq_mul, mul_inv_cancel₀ hfac]
+      simpa [mapQ, inclB, hc, ← nsmul_eq_mul] using hcancel.symm
   exact hle hy
 
 variable {S T B : Type*} [CommSemiring S] [CommRing T] [CommRing B]
   [Algebra S T] [Algebra S B] [Module.IsTorsionFree ℤ B] {J : Set T}
 
+/-- Two `S`-algebra homomorphisms from `rationalPDPreEnvelope T J` into a `ℤ`-torsion-free
+`S`-algebra `B` agree as soon as they agree after precomposition with `T →ₐ[S] _`. -/
+@[ext]
+theorem TauCeti.rationalPDPreEnvelope.algHom_ext
+    {g₁ g₂ : rationalPDPreEnvelope T J →ₐ[S] B}
+    (h : g₁.comp (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) =
+      g₂.comp (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J))) :
+    g₁ = g₂ := by
+  ext x
+  obtain ⟨⟨t, n⟩, hx⟩ := IsLocalizedModule.surj ℤ⁰
+    (IsScalarTower.toAlgHom ℤ T (T ⊗[ℤ] ℚ)).toLinearMap x.val
+  have hx' : (n : ℤ) • x = algebraMap T (rationalPDPreEnvelope T J) t :=
+    Subtype.ext (by simpa [Submonoid.smul_def] using hx)
+  have ht : g₁ (algebraMap T (rationalPDPreEnvelope T J) t) =
+      g₂ (algebraMap T (rationalPDPreEnvelope T J) t) := AlgHom.congr_fun h t
+  refine smul_right_injective B (mem_nonZeroDivisors_iff_ne_zero.mp n.property) ?_
+  dsimp only
+  rw [← map_zsmul, ← map_zsmul, hx', ht]
+
 private noncomputable def liftRationalPDPreEnvelopeInt (h : T →ₐ[ℤ] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) :
     rationalPDPreEnvelope T J →ₐ[ℤ] B :=
-  let inclB : B →ₐ[ℤ] B ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ)
-  let hinj : Function.Injective inclB :=
-    Algebra.TensorProduct.includeLeft_injective (S := ℤ) Int.cast_injective
-  let eB : B ≃ₐ[ℤ] inclB.range := AlgEquiv.ofInjective inclB hinj
-  let mapQ : T ⊗[ℤ] ℚ →ₐ[ℤ] B ⊗[ℤ] ℚ := Algebra.TensorProduct.map h (AlgHom.id ℤ ℚ)
-  eB.symm.toAlgHom.comp
-    ((mapQ.comp ((rationalPDPreEnvelope T J).val.restrictScalars ℤ)).codRestrict inclB.range
+  (AlgEquiv.ofInjective (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (A := B) (B := ℚ))
+    (Algebra.TensorProduct.includeLeft_injective (S := ℤ) Int.cast_injective)).symm.toAlgHom.comp
+    (((Algebra.TensorProduct.map h (AlgHom.id ℤ ℚ)).comp
+      ((rationalPDPreEnvelope T J).val.restrictScalars ℤ)).codRestrict _
       fun x => h.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope hJ x.property)
 
 private lemma includeLeft_liftRationalPDPreEnvelopeInt (h : T →ₐ[ℤ] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) (x : rationalPDPreEnvelope T J) :
     Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (liftRationalPDPreEnvelopeInt h hJ x) =
       Algebra.TensorProduct.map h (AlgHom.id ℤ ℚ) x.val := by
-  let inclB : B →ₐ[ℤ] B ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ)
-  let hinj : Function.Injective inclB :=
-    Algebra.TensorProduct.includeLeft_injective (S := ℤ) Int.cast_injective
-  let eB : B ≃ₐ[ℤ] inclB.range := AlgEquiv.ofInjective inclB hinj
-  have h1 : inclB (liftRationalPDPreEnvelopeInt h hJ x) =
-      (eB (liftRationalPDPreEnvelopeInt h hJ x)).val := rfl
-  rw [h1, liftRationalPDPreEnvelopeInt, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    AlgEquiv.apply_symm_apply]
-  rfl
+  have hval := congrArg Subtype.val
+    ((AlgEquiv.ofInjective (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (A := B) (B := ℚ))
+      (Algebra.TensorProduct.includeLeft_injective (S := ℤ) Int.cast_injective)).apply_symm_apply
+      ⟨Algebra.TensorProduct.map h (AlgHom.id ℤ ℚ) x.val,
+        h.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope hJ x.property⟩)
+  rw [AlgEquiv.ofInjective_apply] at hval
+  exact hval
 
 private lemma liftRationalPDPreEnvelopeInt_algebraMap (h : T →ₐ[ℤ] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) (t : T) :
@@ -208,13 +213,19 @@ sending `J` into `TauCeti.factorialDvdPowIdeal B`, when `B` is `ℤ`-torsion-fre
 noncomputable def AlgHom.liftRationalPDPreEnvelope (h : T →ₐ[S] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) :
     rationalPDPreEnvelope T J →ₐ[S] B :=
-  { (liftRationalPDPreEnvelopeInt h.toRingHom.toIntAlgHom
-      (fun x hx => hJ x hx)).toRingHom with
+  { (liftRationalPDPreEnvelopeInt h.toRingHom.toIntAlgHom (fun x hx => hJ x hx)).toRingHom with
     commutes' := fun s => by
       dsimp only [RingHom.toFun_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
       rw [IsScalarTower.algebraMap_apply S T (rationalPDPreEnvelope T J)]
       exact (liftRationalPDPreEnvelopeInt_algebraMap h.toRingHom.toIntAlgHom
         (fun x hx => hJ x hx) (algebraMap S T s)).trans (h.commutes s) }
+
+/-- Characterization of `AlgHom.liftRationalPDPreEnvelope` inside `B ⊗[ℤ] ℚ`. -/
+theorem AlgHom.includeLeft_liftRationalPDPreEnvelope (h : T →ₐ[S] B)
+    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) (y : rationalPDPreEnvelope T J) :
+    Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (h.liftRationalPDPreEnvelope hJ y) =
+      Algebra.TensorProduct.map h.toRingHom.toIntAlgHom (AlgHom.id ℤ ℚ) y.val :=
+  includeLeft_liftRationalPDPreEnvelopeInt h.toRingHom.toIntAlgHom (fun x hx => hJ x hx) y
 
 /-- `AlgHom.liftRationalPDPreEnvelope` extends `h : T →ₐ[S] B` along `algebraMap T _`. -/
 @[simp]
@@ -223,21 +234,42 @@ theorem AlgHom.liftRationalPDPreEnvelope_algebraMap (h : T →ₐ[S] B)
     h.liftRationalPDPreEnvelope hJ (algebraMap T (rationalPDPreEnvelope T J) t) = h t :=
   liftRationalPDPreEnvelopeInt_algebraMap h.toRingHom.toIntAlgHom (fun x hx => hJ x hx) t
 
+/-- `AlgHom.liftRationalPDPreEnvelope` composes with `T →ₐ[S] rationalPDPreEnvelope T J` to `h`. -/
+@[simp]
+theorem AlgHom.liftRationalPDPreEnvelope_comp_toAlgHom (h : T →ₐ[S] B)
+    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) :
+    (h.liftRationalPDPreEnvelope hJ).comp
+      (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) = h :=
+  AlgHom.ext (h.liftRationalPDPreEnvelope_algebraMap hJ)
+
+/-- On a divided-power generator `(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹`, `AlgHom.liftRationalPDPreEnvelope`
+sends it to the unique element of `B` whose `n !`-multiple is `h x ^ n`. -/
+theorem AlgHom.nsmul_liftRationalPDPreEnvelope_tmul_factorial_inv (h : T →ₐ[S] B)
+    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) {x : T} (hx : x ∈ J) (n : ℕ) :
+    n ! • h.liftRationalPDPreEnvelope hJ
+      ⟨(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹, tmul_factorial_inv_mem hx n⟩ = h x ^ n := by
+  apply Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective
+  have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  rw [map_nsmul, h.includeLeft_liftRationalPDPreEnvelope hJ]
+  simp [← TensorProduct.tmul_smul, nsmul_eq_mul, mul_inv_cancel₀ hfac]
+
+/-- Any `S`-algebra lift of `h` to `rationalPDPreEnvelope T J` equals
+`AlgHom.liftRationalPDPreEnvelope`. -/
+theorem AlgHom.liftRationalPDPreEnvelope_unique (h : T →ₐ[S] B)
+    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B)
+    {g : rationalPDPreEnvelope T J →ₐ[S] B}
+    (hg : g.comp (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) = h) :
+    g = h.liftRationalPDPreEnvelope hJ :=
+  rationalPDPreEnvelope.algHom_ext (hg.trans (h.liftRationalPDPreEnvelope_comp_toAlgHom hJ).symm)
+
 /-- **Universal property of `rationalPDPreEnvelope T J`.** Any `S`-algebra map `h : T →ₐ[S] B`
 into a `ℤ`-torsion-free `S`-algebra `B` sending `J` into `TauCeti.factorialDvdPowIdeal B` factors
 uniquely through `T →ₐ[S] rationalPDPreEnvelope T J`. -/
 theorem AlgHom.existsUnique_lift_rationalPDPreEnvelope (h : T →ₐ[S] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) :
     ∃! g : rationalPDPreEnvelope T J →ₐ[S] B,
-      g.comp (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) = h := by
-  refine ⟨h.liftRationalPDPreEnvelope hJ,
-    AlgHom.ext (h.liftRationalPDPreEnvelope_algebraMap hJ), fun g' hg' => AlgHom.ext fun x => ?_⟩
-  obtain ⟨⟨t, n⟩, hx⟩ := IsLocalizedModule.surj ℤ⁰
-    (IsScalarTower.toAlgHom ℤ T (T ⊗[ℤ] ℚ)).toLinearMap x.val
-  have hx' : (n : ℤ) • x = algebraMap T (rationalPDPreEnvelope T J) t := Subtype.ext hx
-  have hg'_t : g' (algebraMap T (rationalPDPreEnvelope T J) t) = h t := AlgHom.congr_fun hg' t
-  refine smul_right_injective B (mem_nonZeroDivisors_iff_ne_zero.mp n.property) ?_
-  dsimp only
-  rw [← map_zsmul, ← map_zsmul, hx', hg'_t, h.liftRationalPDPreEnvelope_algebraMap hJ t]
+      g.comp (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) = h :=
+  ⟨h.liftRationalPDPreEnvelope hJ, h.liftRationalPDPreEnvelope_comp_toAlgHom hJ,
+    fun _ hg => h.liftRationalPDPreEnvelope_unique hJ hg⟩
 
 end UniversalProperty
