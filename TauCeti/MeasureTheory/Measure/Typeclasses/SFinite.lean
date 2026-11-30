@@ -27,6 +27,8 @@ compact sets are replaced by their measurable envelopes.
   pullback `μ.comap (↑)` to every measurable σ-compact set.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
+* `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
+  sets with sigma-finite restrictions is sigma-finite.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
   same intersections with all sets of finite measure are a.e. equal.
 -/
@@ -57,6 +59,21 @@ theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [Measu
     exact (measure_mono inter_subset_left).trans_lt
       ((measure_toMeasurable (s (e n))).trans_lt (hfin (e n)))
   · rw [← iUnion_union, union_compl_self]
+
+/-- Restriction to a countable union of sets, on each of which the measure is sigma-finite, is
+sigma-finite. This extends Mathlib's instance for the union of two such sets. -/
+instance MeasureTheory.Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite {α ι : Type*}
+    [MeasurableSpace α] [Countable ι] {μ : Measure α} {s : ι → Set α}
+    [∀ i, SigmaFinite (μ.restrict (s i))] : SigmaFinite (μ.restrict (⋃ i, s i)) := by
+  -- Cut each set along the spanning sets of its own restricted measure.
+  have hs : ⋃ i, s i = ⋃ p : ι × ℕ, s p.1 ∩ spanningSets (μ.restrict (s p.1)) p.2 := by
+    ext x
+    simp only [mem_iUnion, mem_inter_iff, Prod.exists]
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, _, hi, mem_spanningSetsIndex _ x⟩, fun ⟨i, _, hi, _⟩ ↦ ⟨i, hi⟩⟩
+  rw [hs]
+  refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
+  rw [inter_comm, ← Measure.restrict_apply (measurableSet_spanningSets _ _)]
+  exact measure_spanningSets_lt_top _ _
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
 

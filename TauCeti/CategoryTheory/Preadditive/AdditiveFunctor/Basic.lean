@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Center.Linear
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -20,7 +21,6 @@ public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
-import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 
 /-!
 # Closure properties and linear structures of additive functors
@@ -184,6 +184,12 @@ instance additiveFunctor_isClosedUnderColimitsOfShape (J : Type*) [Category* J]
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, Preadditive.comp_add, hn,
       Functor.map_add, Preadditive.add_comp]
 
+/-- Finite limits of additive functors are additive when the target has finite limits. -/
+instance [HasFiniteLimits A] : (additiveFunctor D A).IsClosedUnderFiniteLimits where
+
+/-- Finite colimits of additive functors are additive when the target has finite colimits. -/
+instance [HasFiniteColimits A] : (additiveFunctor D A).IsClosedUnderFiniteColimits where
+
 /-- Additive functors have filtered colimits of every size supported by the target category. -/
 instance [HasFilteredColimitsOfSize.{w, w'} A] : HasFilteredColimitsOfSize.{w, w'} (D ⥤+ A) where
   HasColimitsOfShape _ _ _ := inferInstance
@@ -196,9 +202,8 @@ the full subcategory of additive functors, which preserves finite limits and col
 `J`. -/
 instance hasExactColimitsOfShape_additiveFunctor (J : Type*) [Category* J] [HasFiniteLimits A]
     [HasColimitsOfShape J A] [HasExactColimitsOfShape J A] :
-    HasExactColimitsOfShape J (D ⥤+ A) := by
-  have : (additiveFunctor D A).IsClosedUnderFiniteLimits := ⟨fun _ _ _ ↦ inferInstance⟩
-  exact HasExactColimitsOfShape.domain_of_functor J (additiveFunctor D A).ι
+    HasExactColimitsOfShape J (D ⥤+ A) :=
+  HasExactColimitsOfShape.domain_of_functor J (additiveFunctor D A).ι
 
 /-- Filtered colimits of additive functors are exact if they are exact in a target with finite
 limits: apply `hasExactColimitsOfShape_additiveFunctor` to each filtered shape. -/
