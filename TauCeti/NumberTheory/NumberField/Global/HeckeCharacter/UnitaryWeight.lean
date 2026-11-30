@@ -150,6 +150,17 @@ theorem unitaryIdealWeight_apply_of_not_isPrimeTo (χ : HeckeCharacter K) {I : I
   ext v
   exact (χ.mem_badPrimes_unitaryIdealWeight_iff v).symm
 
+/-- If the unitary ideal weight of `χ` is trivial, then its finite conductor is `⊤`. -/
+theorem finiteConductor_eq_top_of_unitaryIdealWeight_eq_one (χ : HeckeCharacter K)
+    (h : χ.unitaryIdealWeight = 1) : χ.finiteConductor = ⊤ := by
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  let v : HeightOneSpectrum (𝓞 K) :=
+    ⟨m, hm.isPrime, ne_bot_of_le_ne_bot χ.finiteConductor_ne_bot hle⟩
+  have h0 := χ.unitaryIdealWeight_apply_of_dvd (v := v) (Ideal.dvd_iff_le.mpr hle)
+  rw [h] at h0
+  simp [v.ne_bot] at h0
+
 /-- The trivial Hecke character has the trivial unitary ideal weight. -/
 @[simp]
 theorem unitaryIdealWeight_one : (1 : HeckeCharacter K).unitaryIdealWeight = 1 := by

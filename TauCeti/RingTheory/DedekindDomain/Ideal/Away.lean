@@ -247,6 +247,7 @@ theorem mem_integralIdealsAway_iff_count_eq_zero {S : Finset (HeightOneSpectrum 
     (FractionalIdeal.count_coeIdeal_eq_zero_iff hI).symm
 
 /-- A nonzero integral ideal maps into `idealsAway K S` iff it is prime to `S`. -/
+@[simp↓]
 theorem mk0_mem_idealsAway_iff_isPrimeTo {S : Finset (HeightOneSpectrum R)}
     {𝔟 : (Ideal R)⁰} :
     FractionalIdeal.mk0 K 𝔟 ∈ idealsAway K S ↔
