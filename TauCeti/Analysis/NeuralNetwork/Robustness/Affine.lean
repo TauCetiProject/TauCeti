@@ -20,7 +20,7 @@ the infimum of this gap is `(f x i - f x j) - r * ‖φ i - φ j‖`, so the bal
 class `i` exactly when every gap is positive at `x` and at least `r * ‖φ i - φ j‖` there. Unlike
 the Lipschitz-margin certificates of `TauCeti.Analysis.NeuralNetwork.Robustness.Margin`, this
 criterion is exact, and it computes the certified radius:
-`min_{j ≠ i} (f x i - f x j) / ‖φ i - φ j‖` in `ℝ≥0∞` when `f` predicts `i` at `x`, a term with
+`inf_{j ≠ i} (f x i - f x j) / ‖φ i - φ j‖` in `ℝ≥0∞` when `f` predicts `i` at `x`, a term with
 `φ i = φ j` being `⊤`.
 
 For a matrix classifier `y ↦ W *ᵥ y + b` the dual norms are explicit. On `η → ℝ`, whose norm is
@@ -72,8 +72,17 @@ theorem certifiedOn_ball_affine_iff {r : ℝ} (hr : 0 < r) :
     have := (key j).1 ⟨by linarith [(h j hj).1], by linarith [(h j hj).2]⟩ y hy
     linarith
 
+/-- For a positive gap `g`, a radius `r` is at most `g / ‖ψ‖` in `ℝ≥0∞` exactly when
+`r * ‖ψ‖ ≤ g`. -/
+private theorem coe_le_ofReal_div_enorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ}
+    (hg : 0 < g) (r : ℝ≥0) (ψ : E) :
+    (r : ℝ≥0∞) ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g := by
+  rw [ENNReal.le_div_iff_mul_le (by simp [hg]) (by simp),
+    ENNReal.le_ofReal_iff_toReal_le (by finiteness) hg.le]
+  simp
+
 /-- **Certified radius of an affine classifier.** If the affine classifier `y ↦ (φ j y + b j)_j`
-predicts `i` at `x`, its certified radius there is the minimum over `j ≠ i` of the gap
+predicts `i` at `x`, its certified radius there is the infimum over `j ≠ i` of the gap
 `(φ i x + b i) - (φ j x + b j)` divided by the dual norm `‖φ i - φ j‖`, computed in `ℝ≥0∞`, so
 that a term with `φ i = φ j` is `⊤`. -/
 theorem certifiedRadius_affine (hx : ∀ j, j ≠ i → φ j x + b j < φ i x + b i) :
@@ -88,9 +97,7 @@ theorem certifiedRadius_affine (hx : ∀ j, j ≠ i → φ j x + b j < φ i x + 
     rw [certifiedOn_ball_affine_iff (by exact_mod_cast hr)]
     refine forall₂_congr fun j hj => ?_
     have hg := sub_pos.2 (hx j hj)
-    rw [and_iff_right hg, ENNReal.le_div_iff_mul_le (Or.inr (ENNReal.ofReal_pos.2 hg).ne')
-      (Or.inr ENNReal.ofReal_ne_top), ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_le_ofReal_iff hg.le]
+    rw [and_iff_right hg, coe_le_ofReal_div_enorm_iff hg]
   exact le_antisymm (ENNReal.le_of_forall_nnreal_lt fun r hr => (key r).1 hr.le)
     (ENNReal.le_of_forall_nnreal_lt fun r hr => (key r).2 hr.le)
 
@@ -134,7 +141,7 @@ theorem certifiedOn_ball_mulVec_add_iff {x : η → ℝ} {r : ℝ} (hr : 0 < r) 
     certifiedOn_ball_affine_iff (φ := rowCLM W) (b := b) (i := i) (x := x) hr
 
 /-- **Certified radius of a matrix classifier in the sup norm.** If `y ↦ W *ᵥ y + b` predicts
-`i` at `x : η → ℝ`, its certified radius for the sup norm is the minimum over `j ≠ i` of the gap
+`i` at `x : η → ℝ`, its certified radius for the sup norm is the infimum over `j ≠ i` of the gap
 divided by the `ℓ¹` norm `∑ p, |W i p - W j p|` of the row difference. -/
 theorem certifiedRadius_mulVec_add {x : η → ℝ}
     (hx : ∀ j, j ≠ i → (W *ᵥ x + b) j < (W *ᵥ x + b) i) :
@@ -144,13 +151,18 @@ theorem certifiedRadius_mulVec_add {x : η → ℝ}
   rw [affine_eq_rowCLM, certifiedRadius_affine (by simpa [rowCLM_apply] using hx)]
   simp [rowCLM_apply, ← ofReal_norm, norm_rowCLM_sub_rowCLM]
 
+/-- The inner product with the row `W j` is the `j`-th logit of `y ↦ W *ᵥ ofLp y`. -/
+private theorem innerSL_toLp_apply (W : Matrix ι η ℝ) (j : ι) (y : EuclideanSpace ℝ η) :
+    innerSL ℝ (toLp 2 (W j)) y = (W *ᵥ ofLp y) j := by
+  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
 /-- The matrix classifier `y ↦ W *ᵥ ofLp y + b` on Euclidean space is the affine classifier of the
 inner products with the rows of `W`. -/
 private theorem affine_eq_innerSL (W : Matrix ι η ℝ) (b : ι → ℝ) :
     (fun y : EuclideanSpace ℝ η => W *ᵥ ofLp y + b) =
       fun y j => innerSL ℝ (toLp 2 (W j)) y + b j := by
   ext y j
-  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  simp [innerSL_toLp_apply]
 
 /-- The dual norm of a difference of rows of `W` on Euclidean space is the `ℓ²` norm of that
 difference. -/
@@ -167,21 +179,19 @@ theorem certifiedOn_ball_mulVec_ofLp_add_iff {x : EuclideanSpace ℝ η} {r : �
       ∀ j, j ≠ i → 0 < (W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j ∧
         r * ‖toLp 2 (W i - W j)‖ ≤ (W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j := by
   rw [affine_eq_innerSL, certifiedOn_ball_affine_iff hr]
-  simp only [norm_innerSL_sub_innerSL]
-  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  simp [innerSL_toLp_apply, norm_innerSL_sub_innerSL]
 
 /-- **Certified radius of a matrix classifier in `ℓ²`.** If `y ↦ W *ᵥ ofLp y + b` predicts `i` at
-`x : EuclideanSpace ℝ η`, its certified radius for the Euclidean norm is the minimum over
+`x : EuclideanSpace ℝ η`, its certified radius for the Euclidean norm is the infimum over
 `j ≠ i` of the gap divided by the `ℓ²` norm of the row difference. -/
 theorem certifiedRadius_mulVec_ofLp_add {x : EuclideanSpace ℝ η}
     (hx : ∀ j, j ≠ i → (W *ᵥ ofLp x + b) j < (W *ᵥ ofLp x + b) i) :
     certifiedRadius (fun y : EuclideanSpace ℝ η => W *ᵥ ofLp y + b) x i =
       ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j) /
         ‖toLp 2 (W i - W j)‖ₑ := by
-  rw [affine_eq_innerSL, certifiedRadius_affine (by
-    simpa [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using hx)]
+  rw [affine_eq_innerSL, certifiedRadius_affine (by simpa [innerSL_toLp_apply] using hx)]
   simp only [← ofReal_norm, norm_innerSL_sub_innerSL]
-  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  simp [innerSL_toLp_apply]
 
 end Matrix
 
