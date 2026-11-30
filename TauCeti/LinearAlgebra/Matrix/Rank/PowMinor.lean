@@ -42,7 +42,11 @@ public section
 
 namespace Matrix
 
-variable {N R S : Type*} [Fintype N] [DecidableEq N] [CommRing R] [CommRing S]
+variable {N R S : Type*} [Fintype N] [DecidableEq N]
+
+section Semiring
+
+variable [Semiring R] [Semiring S]
 
 /-- The matrix with rows indexed by `Fin m` and columns indexed by `N × N` whose row `j` lists
 the entries of `y ^ j`. Its `m × m` minors obtained by keeping every row and selecting the
@@ -61,6 +65,23 @@ theorem powRows_map (y : Matrix N N R) (f : R →+* S) (m : ℕ) :
     (y.map f).powRows m = (y.powRows m).map f := by
   ext j p
   simp [← y.map_pow f]
+
+/-- The rows of `powRows y m` are linearly independent if and only if the matrices `y ^ j` for
+`j < m` are. -/
+theorem linearIndependent_powRows_row_iff (y : Matrix N N R) (m : ℕ) :
+    LinearIndependent R (y.powRows m).row ↔ LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ) := by
+  -- Row `j` of `powRows y m` is the image of `y ^ j` under the linear equivalence `e`.
+  let e : Matrix N N R ≃ₗ[R] (N × N → R) :=
+    (ofLinearEquiv R).symm ≪≫ₗ (LinearEquiv.curry R R N N).symm
+  have h_row : (y.powRows m).row = e ∘ fun j : Fin m ↦ y ^ (j : ℕ) := by
+    ext j p
+    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def, row_apply]
+  rw [h_row]
+  exact e.toLinearMap.linearIndependent_iff_of_injOn e.injective.injOn
+
+end Semiring
+
+variable [CommRing R] [CommRing S]
 
 /-- The `m × m` minor of `powRows y m` in the columns `a`: its entry at `(j, i)` is the entry of
 `y ^ j` at the position `a i`. -/
@@ -88,19 +109,6 @@ theorem eval_powMinor_mvPolynomialX (y : Matrix N N R) (m : ℕ) (a : Fin m → 
   rw [← powMinor_map]
   congr 1
   exact mvPolynomialX_map_eval₂ (RingHom.id R) y
-
-/-- The rows of `powRows y m` are linearly independent if and only if the matrices `y ^ j` for
-`j < m` are. -/
-theorem linearIndependent_powRows_row_iff (y : Matrix N N R) (m : ℕ) :
-    LinearIndependent R (y.powRows m).row ↔ LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ) := by
-  -- Row `j` of `powRows y m` is the image of `y ^ j` under the linear equivalence `e`.
-  let e : Matrix N N R ≃ₗ[R] (N × N → R) :=
-    (ofLinearEquiv R).symm ≪≫ₗ (LinearEquiv.curry R R N N).symm
-  have h_row : (y.powRows m).row = e ∘ fun j : Fin m ↦ y ^ (j : ℕ) := by
-    ext j p
-    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def, row_apply]
-  rw [h_row]
-  exact e.toLinearMap.linearIndependent_iff_of_injOn e.injective.injOn
 
 /-- Over an integral domain, all minors `powMinor y m a` vanish if and only if the matrices
 `y ^ j` for `j < m` are linearly dependent. -/
