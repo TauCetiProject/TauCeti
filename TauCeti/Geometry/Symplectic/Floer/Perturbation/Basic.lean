@@ -82,8 +82,11 @@ theorem floerZerothOrder_add_sum_mul (ω : SymplecticForm V) {ι : Type*} [Finty
       ω.floerZerothOrder J Ks Kt z y - ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
   have hX : ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) y =
       ω.hamiltonianVectorField (Ks z) y + ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
-    rw [show (fun y ↦ Ks z y + ∑ i, c i * δK i z y) = Ks z + fun y ↦ ∑ i, c i * δK i z y from rfl,
-      ω.hamiltonianVectorField_add hKs (DifferentiableAt.fun_sum fun i _ ↦ (hδK i).const_mul _),
+    have h : (fun y ↦ Ks z y + ∑ i, c i * δK i z y) = Ks z + fun y ↦ ∑ i, c i * δK i z y := by
+      ext
+      rw [Pi.add_apply]
+    rw [h, ω.hamiltonianVectorField_add hKs
+        (DifferentiableAt.fun_sum fun i _ ↦ (hδK i).const_mul _),
       ω.hamiltonianVectorField_fun_sum fun i _ ↦ (hδK i).const_mul _]
     simp only [hamiltonianVectorField_const_mul]
   simp only [floerZerothOrder_def, hX]
@@ -96,8 +99,11 @@ theorem floerZerothOrder_add (ω : SymplecticForm V) (J : ℝ × ℝ → V → V
     (hδK : DifferentiableAt ℝ (δK z) y) :
     ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
       ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
+  have h : (fun y ↦ Ks z y + δK z y) = Ks z + δK z := by
+    ext
+    rw [Pi.add_apply]
   simp only [floerZerothOrder_def]
-  rw [show (fun y ↦ Ks z y + δK z y) = Ks z + δK z from rfl, ω.hamiltonianVectorField_add hKs hδK]
+  rw [h, ω.hamiltonianVectorField_add hKs hδK]
   abel
 
 /-- Over a point where the Hamiltonian variation `δK` vanishes identically, it does not change the

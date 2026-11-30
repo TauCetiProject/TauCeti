@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -52,11 +53,13 @@ universal operator is onto, and the local parametric Sard–Smale theorem
 `TauCeti.exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl` applies to the family
 section. When `D_w` has index at most `0`, which is the case of the rigid problems of continuation
 maps, the `C¹` regularity of the section is Smale's threshold, and the conclusion is
-(`TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_not_surjective_floerFamilySection`):
+(`TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_surjective_floerFamilySection`):
 there are a neighbourhood `Q` of `(0, 0)` and a nowhere dense set `B ⊆ ℝᴺ` of parameters such
 that, for every parameter `c ∉ B`, every zero `(x, c)` of the family section in `Q` is regular,
-that is, the derivative of `S_c` at `x` is onto. So for the parameters off a nowhere dense set,
-every solution of the perturbed Floer equation near `w` is cut out transversally.
+that is, the derivative of `S_c` at `x` is onto. When `w` solves the Floer equation and the
+functions `-X_{δKᵢ}(w)` lie in `Lᵖ`, these zeros are the weak solutions of the perturbed equation
+(`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`), so for the parameters off a nowhere
+dense set, every such solution near `w` is cut out transversally.
 
 The statement is local and restricted to index at most `0`. Problems of positive index, such as
 the Floer cylinders of the differential, need a Floer section of class `C^k` with `k > index`, and
@@ -81,7 +84,7 @@ neighbourhoods; neither is treated here.
   perturbed Floer equations.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerFamilySection_zero`: its derivative at `(0, 0)`
   is the universal linearized operator.
-* `TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_not_surjective_floerFamilySection`:
+* `TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_surjective_floerFamilySection`:
   local parametric transversality for Floer cylinders of index at most `0`.
 
 ## References
@@ -303,6 +306,31 @@ theorem floerFamilySection_eq_add_sum
   rw [floerFamilySection, floerSection_add_sum_mul he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK hGL
     hGᵢL]
 
+/-- `TauCeti.SymplecticForm.floerFamilySection_eq_add_sum`, with the Lipschitz bounds on `J` and on
+the zeroth-order terms obtained from bounded derivatives, as in the hypotheses of
+`TauCeti.SymplecticForm.contDiff_floerSection`. -/
+private theorem floerFamilySection_eq_add_sum_of_hasFDerivAt
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGᵢc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K : ℝ≥0}
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hGᵢ : ∀ i z y, HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)
+      (G'ᵢ i z y) y) (hGᵢ'K : ∀ i z y, ‖G'ᵢ i z y‖ ≤ Lᵢ i) :
+    ω.floerFamilySection e J Ks Kt δK w = fun xc ↦
+      ∑ i, xc.2 i • ω.floerVariationTerm p μ (δK i) w + (ω.floerSection e J Ks Kt w xc.1 +
+        ∑ i, xc.2 i • (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w xc.1 -
+          ω.floerSection e J Ks Kt w xc.1)) :=
+  floerFamilySection_eq_add_sum he hJc hGc hGᵢc hw hwB hJC
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)) hKs hδK
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
+    (fun i z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z))
+
 /-- **The family Floer section is `C¹`.** Let `e` give continuous representatives of the values of
 the elements of `X`, and let `K_s` and the variations `δKᵢ` be differentiable. If the Floer data
 `(J, K_s, K_t)` and `(J, K_s + δKᵢ, K_t)` satisfy the hypotheses of
@@ -325,14 +353,11 @@ theorem contDiff_floerFamilySection
       (G'ᵢ i z y) y) (hGᵢ'K : ∀ i z y, ‖G'ᵢ i z y‖ ≤ Lᵢ i)
     (hGᵢ'u : ∀ i, UniformEquicontinuous (G'ᵢ i)) :
     ContDiff ℝ 1 (ω.floerFamilySection e J Ks Kt δK w) := by
-  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   have hS := contDiff_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u
   have hSᵢ (i : ι) := contDiff_floerSection he hJc (hGᵢc i) hJ'c (hGᵢ'c i) hw hwB hJC hJ hJ'K hJ'u
     (hGᵢ i) (hGᵢ'K i) (hGᵢ'u i)
-  rw [floerFamilySection_eq_add_sum he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
-    (fun i z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z))]
+  rw [floerFamilySection_eq_add_sum_of_hasFDerivAt he hJc hGc hGᵢc hw hwB hJC hJ hJ'K hKs hδK hG
+    hG'K hGᵢ hGᵢ'K]
   refine (ContDiff.sum fun i _ ↦ ?_).add ((hS.comp contDiff_fst).add
     (ContDiff.sum fun i _ ↦ ?_))
   · exact (((ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).contDiff).comp contDiff_snd).smul
@@ -451,8 +476,6 @@ theorem hasStrictFDerivAt_floerFamilySection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     HasStrictFDerivAt (ω.floerFamilySection (continuousValue p) J Ks Kt δK w)
       ((ω.floerSobolevOperator p J Ks Kt w).coprod (ω.floerVariationMap p δK w)) (0, 0) := by
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
-  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   set S := ω.floerSection (continuousValue p) J Ks Kt w
   set Sᵢ := fun i ↦ ω.floerSection (continuousValue p) J (fun z y ↦ Ks z y + δK i z y) Kt w
   have hS : HasStrictFDerivAt S (ω.floerSobolevOperator p J Ks Kt w) 0 :=
@@ -466,28 +489,19 @@ theorem hasStrictFDerivAt_floerFamilySection_zero (hp : 2 < p) (hpt : p ≠ ∞)
       ω.floerVariationMap p δK w xc.2 + (S xc.1 + ∑ i, xc.2 i • (Sᵢ i xc.1 - S xc.1)) := by
     funext xc
     rw [floerVariationMap_apply]
-    exact congrFun (floerFamilySection_eq_add_sum he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK
-      (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
-      (fun i z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z))) xc
+    exact congrFun (floerFamilySection_eq_add_sum_of_hasFDerivAt he hJc hGc hGᵢc hw hwB hJC hJ
+      hJ'K hKs hδK hG hG'K hGᵢ hGᵢ'K) xc
   -- each term `cᵢ • (Sᵢ x - S x)` has derivative `0` at `(0, 0)`, where both factors vanish
   have hterm (i : ι) : HasStrictFDerivAt
       (fun xc : CylinderSobolev.W1p V p × (ι → ℝ) ↦ xc.2 i • (Sᵢ i xc.1 - S xc.1))
-      (0 : CylinderSobolev.W1p V p × (ι → ℝ) →L[ℝ] Lp V p stripMeasure) (0, 0) := by
-    have hc : HasStrictFDerivAt (fun xc : CylinderSobolev.W1p V p × (ι → ℝ) ↦ xc.2 i)
-        ((ContinuousLinearMap.proj i).comp
-          (ContinuousLinearMap.snd ℝ (CylinderSobolev.W1p V p) (ι → ℝ))) (0, 0) :=
+      (0 : CylinderSobolev.W1p V p × (ι → ℝ) →L[ℝ] Lp V p stripMeasure) (0, 0) :=
+    hasStrictFDerivAt_smul_of_isBigO_sub
       ((ContinuousLinearMap.proj i).comp
-        (ContinuousLinearMap.snd ℝ (CylinderSobolev.W1p V p) (ι → ℝ))).hasStrictFDerivAt
-    have hf : HasStrictFDerivAt (fun xc : CylinderSobolev.W1p V p × (ι → ℝ) ↦ Sᵢ i xc.1 - S xc.1)
-        ((fderiv ℝ (Sᵢ i) 0 - ω.floerSobolevOperator p J Ks Kt w).comp
-          (ContinuousLinearMap.fst ℝ (CylinderSobolev.W1p V p) (ι → ℝ))) (0, 0) :=
-      ((hSᵢ i).sub hS).comp (0, 0)
-        (ContinuousLinearMap.fst ℝ (CylinderSobolev.W1p V p) (ι → ℝ)).hasStrictFDerivAt
-    have h := hc.smul hf
-    have h0 : Sᵢ i 0 - S 0 = 0 := by simp only [Sᵢ, S, floerSection_zero, sub_zero]
-    refine h.congr_fderiv ?_
-    refine ContinuousLinearMap.ext fun xc ↦ ?_
-    simp [h0]
+        (ContinuousLinearMap.snd ℝ (CylinderSobolev.W1p V p) (ι → ℝ))).hasStrictFDerivAt.isBigO_sub
+      (((hSᵢ i).sub hS).comp (0, 0)
+        (ContinuousLinearMap.fst ℝ (CylinderSobolev.W1p V p) (ι → ℝ)).hasStrictFDerivAt).isBigO_sub
+      rfl
+      (by simp only [Sᵢ, S, floerSection_zero, sub_zero])
   rw [heq]
   convert ((ω.floerVariationMap p δK w).comp
     (ContinuousLinearMap.snd ℝ (CylinderSobolev.W1p V p) (ι → ℝ))).hasStrictFDerivAt.add
@@ -512,7 +526,7 @@ parameter `c ∉ N`, the derivative of the family section in the map direction i
 these zeros are the weak solutions `w + ξ` of the Floer equation of the perturbation
 `K_s + ∑ cᵢ δKᵢ` (`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`): off a nowhere dense
 set of parameters, all of them near `w` are cut out transversally. -/
-theorem exists_mem_nhds_isNowhereDense_not_surjective_floerFamilySection (hp : 2 < p)
+theorem exists_mem_nhds_isNowhereDense_surjective_floerFamilySection (hp : 2 < p)
     (hpt : p ≠ ∞)
     (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
     (hGᵢc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
