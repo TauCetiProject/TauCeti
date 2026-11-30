@@ -15,7 +15,8 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 An injective resolution is minimal when its cycles are essential in the corresponding injective
 terms. If every object in a class has an injective envelope whose target and cokernel lie in the
 class, every object in the class has a minimal injective resolution with all its terms in the
-class. This applies, in particular, to finitely generated modules over an Artin algebra. The
+class. This applies, in particular, to finitely generated modules over an Artin algebra that is
+small in the module universe. The
 construction iterates the same injective-envelope step as
 `CategoryTheory.ComposableArrows.exists_isMinimalInjectiveCoresolution` for finite coresolutions.
 The complex, its exactness, and the quasi-isomorphism proof adapt Mathlib's
@@ -147,7 +148,7 @@ private theorem quasiIso_augmentation : QuasiIso (augmentation hQ X) := by
       rintro f w rfl
       exact ⟨ShortComplex.exact_of_f_is_kernel _
         (presentationIsKernel hQ X 0 (cochainComplex_d hQ X 0)), (presentation hQ X 0).mono⟩
-    exact (quasiIsoAt_zero_iff _).2 (h _ _ (augmentation_f_zero hQ X))
+    exact (quasiIsoAt_zero_iff_exact_and_mono_f_zero _).2 (h _ _ (augmentation_f_zero hQ X))
   | succ n =>
     exact (quasiIsoAt_iff_exactAt _ _ (exactAt_succ_single_obj _ n)).2 (exactAt_succ hQ X n)
 

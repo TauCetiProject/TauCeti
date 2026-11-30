@@ -187,9 +187,9 @@ theorem IsInjectiveEnvelope.comp {N : Type*} [AddCommGroup N] [Module R N] {f : 
     rw [LinearMap.range_comp]
     exact hgrange.map hf.injective hf.isEssential_range
 
-/-- Postcomposing an injective envelope with a linear equivalence gives an injective envelope.
-Smallness of the ring in the original target's universe lets Baer's criterion transfer
-injectivity across universes. -/
+/-- When the ring is small in the universe of the original codomain, postcomposing an injective
+envelope with a linear equivalence, possibly into another universe, gives an injective envelope.
+Smallness lets Baer's criterion transfer injectivity across universes. -/
 theorem IsInjectiveEnvelope.linearEquiv_comp [Small.{w} R]
     {Q' : Type w'} [AddCommGroup Q'] [Module R Q']
     {f : M →ₗ[R] Q} (hf : IsInjectiveEnvelope f) (e : Q ≃ₗ[R] Q') :
