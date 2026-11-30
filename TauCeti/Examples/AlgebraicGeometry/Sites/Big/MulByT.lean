@@ -43,8 +43,9 @@ isomorphism.
   the image of the quotient map `𝒪_S ⟶ (k[t]/(t))~` under `F ↦ F^a` is an isomorphism on the
   sections over the origin.
 * `exact_bigPresheafFunctor_map_app_origin_mulTComplex` (in the same namespace): on the sections
-  over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is the exact sequence `k → k → k`
-  with maps zero and an isomorphism.
+  over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` under `F ↦ F^a` is exact in the
+  middle. Its first map is zero (`bigPresheafFunctor_map_app_origin_eq_zero`) and its second map is
+  an isomorphism (`isIso_bigPresheafFunctor_map_app_origin_quotT`).
 -/
 
 public section
@@ -215,9 +216,10 @@ theorem nontrivial_bigPresheaf_obj_origin_quotient :
     (nontrivial_bigPresheaf_obj_origin k)
 
 /-- **The image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is exact at the origin**: on the sections
-over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~ ⟶ 0` under `F ↦ F^a` is the exact
-sequence `k → k → k → 0` whose first map is zero (`bigPresheafFunctor_map_app_origin_eq_zero`)
-and whose second map is an isomorphism (`isIso_bigPresheafFunctor_map_app_origin_quotT`). -/
+over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` under `F ↦ F^a` is exact in the
+middle. Separately, its first map is zero (`bigPresheafFunctor_map_app_origin_eq_zero`) and its
+second map is an isomorphism (`isIso_bigPresheafFunctor_map_app_origin_quotT`); informally, the
+sections form the sequence `k → k → k → 0`. -/
 theorem exact_bigPresheafFunctor_map_app_origin_mulTComplex :
     (ShortComplex.mk (((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)))
       (((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k)))
