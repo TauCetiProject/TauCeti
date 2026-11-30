@@ -86,7 +86,7 @@ continuous linear. For an isometric action it preserves norms
 (`TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`). -/
 def associatedContinuousLinearEquiv (ψ : Equiv G P Q) (b : B) :
     AssociatedBundle G P F b ≃L[𝕜] AssociatedBundle G Q F b :=
-  have : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have := nonempty_fiber_of_nonempty G P b
   { AssociatedBundle.equivOfEquivariant (MonoidHom.id G) (fun b ↦ ψ.toEquiv b)
       (fun b p g ↦ ψ.map_smul b p g) (fun _ _ ↦ rfl) b with
     map_add' z w := by
