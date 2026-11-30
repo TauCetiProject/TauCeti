@@ -55,34 +55,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   (A : FiniteBundleAtlas E M F V)
 
-private abbrev DualDensity (E M : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace M] [ChartedSpace E M] (V : M → Type*) [∀ x, TopologicalSpace (V x)]
-    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] (x : M) :=
-  V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x
-
-private abbrev dualFrame (i : Fin A.n) :
-    Trivialization (F →L[ℝ] ℝ) (π (F →L[ℝ] ℝ) (DualDensity E M V)) :=
-  trivializationAt (F →L[ℝ] ℝ) (DualDensity E M V) (A.center i)
-
-/-- A square chart partition using the preferred charts and frames at the centres of `A`. -/
-private def adaptedPartition (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ)
-    (hρ : ρ.IsSubordinate A.dom) :
-    SquareChartPartition (Fin A.n) 𝓘(ℝ, E) (F →L[ℝ] ℝ) (DualDensity E M V) where
-  chartData i :=
-    { chart := A.dualDensityCenterChart i
-      trivialization := dualFrame A i
-      contMDiffOn_chart := contMDiffOn_baseSetChart _ _
-      source_subset := baseSetChart_source_subset _ _ }
-  contMDiffOn_chart_symm i := contMDiffOn_baseSetChart_symm _ _
-  cutoff := ρ.sqrtNormalized
-  isCompact_tsupport_cutoff i := (A.isCompact_closure_dom i).of_isClosed_subset
-    (isClosed_tsupport _) ((hρ.tsupport_sqrtNormalized_subset i).trans subset_closure)
-  tsupport_cutoff_subset i :=
-    (hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_baseSetChart_source i)
-  sum_sq_cutoff x := by
-    rw [← finsum_eq_sum_of_fintype]
-    exact ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
-
 /-- For a section vanishing off a subset of one chart domain, its distributional evaluation
 is the integral of the test frame paired with the chart data. -/
 theorem toBundleDistribution_apply_of_mem_aeZeroOff
@@ -113,8 +85,7 @@ theorem toBundleDistribution_apply_of_mem_aeZeroOff
         by_contra h
         exact hy ((A.image_extChartAt_center (𝕜 := ℝ) i) ▸
           ⟨_, hdom h, (extChartAt 𝓘(ℝ, E) (A.center i)).right_inv ht⟩)
-      rw [d.inChartAt_of_mem_target _ _ ht, hd]
-      rfl
+      rw [d.inChartAt_of_mem_target _ _ ht, hd, Density.zero_apply]
     · exact d.inChartAt_of_notMem_target _ _ ht
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
   have hac := Measure.absolutelyContinuous_isAddHaarMeasure
@@ -136,17 +107,7 @@ section Reconstruction
 
 variable (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom)
 
-local notation "𝒫" => adaptedPartition A ρ hρ
-
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-private theorem adaptedPartition_chart (i : Fin A.n) :
-    ((𝒫).chartData i).chart = A.dualDensityCenterChart i := rfl
-
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-private theorem adaptedPartition_trivialization (i : Fin A.n) :
-    ((𝒫).chartData i).trivialization = dualFrame A i := rfl
+local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
@@ -155,10 +116,9 @@ private theorem adaptedCutoff_eq_zero_of_notMem_image (i : Fin A.n)
     (𝒫).cutoff i ((A.dualDensityCenterChart i).symm y) = 0 := by
   by_contra h
   have hx := hρ.tsupport_sqrtNormalized_subset i (subset_tsupport ((𝒫).cutoff i) h)
-  have hc : A.chart i ((A.dualDensityCenterChart i).symm y) = y := by
-    have hcoord := congrFun (coe_baseSetChart (F := F →L[ℝ] ℝ) (I := 𝓘(ℝ, E))
-      (V := DualDensity E M V) (A.center i)) ((A.dualDensityCenterChart i).symm y)
-    exact hcoord.symm.trans ((A.dualDensityCenterChart i).right_inv hyc)
+  have hc : A.chart i ((A.dualDensityCenterChart i).symm y) = y :=
+    (A.dualDensityCenterChart_apply_eq_chart i _).symm.trans
+      ((A.dualDensityCenterChart i).right_inv hyc)
   exact hy (A.mem_image.2 ⟨_, hx, hc⟩)
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] in
@@ -214,7 +174,7 @@ private def chartComponents (i : Fin A.n) (c : ℝ)
     have hyc := (A.image_dualDensityCenterChart_dom i).2 hyi
     have hz : (𝒫).cutoff i (((𝒫).chartData i).chart.symm y) = 0 :=
       image_eq_zero_of_notMem_tsupport (by
-        rwa [adaptedPartition_chart, A.dualDensityCenterChart_symm_apply i hyc])
+        rwa [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply i hyc])
     rw [hy]
     simp [chartRepresentative, (𝒫).chartCutoff_apply_of_mem hyc, hz]⟩
 
@@ -277,8 +237,8 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(𝒫).testLocalization_apply_of_mem i j φ hyc, (𝒫).chartCutoff_apply_of_mem hyc,
     Complex.ofReal_re, map_smul, smul_eq_mul, Module.Basis.apply_predualVector]
-  rw [adaptedPartition_chart, A.dualDensityCenterChart_symm_apply i hyc,
-    adaptedPartition_trivialization, smul_eq_mul, Complex.re_ofReal_mul]
+  rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply i hyc,
+    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization, smul_eq_mul, Complex.re_ofReal_mul]
   field_simp [NNReal.coe_ne_zero.mpr hc]
 
 end Reconstruction
@@ -294,7 +254,7 @@ theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
   have := A.compactSpace
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
     A.isOpen_dom fun x _ ↦ A.iUnion_dom.symm ▸ mem_univ x
-  let B := adaptedPartition A ρ hρ
+  let B := A.dualDensitySquareChartPartition ρ hρ
   have hB : B.MemSobolev 0 T := (P.memSobolev_iff_memSobolev B).1 hT
   choose g hg using fun (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) ↦
     TemperedDistribution.memSobolev_zero_iff.1 (B.memSobolev_iff.1 hB i j)

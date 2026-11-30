@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 
@@ -23,6 +24,10 @@ preferred trivialization of `V` inside the preferred chart source, so the domain
 (`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`). The image lies in the center
 chart target (`TauCeti.FiniteBundleAtlas.image_dualDensityCenterChart_dom`), where the two chart
 inverses agree (`TauCeti.FiniteBundleAtlas.dualDensityCenterChart_symm_apply`).
+
+A smooth partition of unity subordinate to the chart domains of `A` gives a square chart partition
+of the dual-density bundle in these charts and preferred frames
+(`TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition`).
 -/
 
 public section
@@ -61,6 +66,11 @@ theorem dualDensityCenterChart_apply (i : Fin A.n) (x : M) :
   congrFun (coe_baseSetChart (F := F →L[ℝ] ℝ) (I := 𝓘(ℝ, E))
     (fun y ↦ V y →L[ℝ] DensityBundle 𝓘(ℝ, E) M y) (A.center i)) x
 
+/-- The center chart has the same values as the atlas chart. -/
+theorem dualDensityCenterChart_apply_eq_chart (i : Fin A.n) (x : M) :
+    A.dualDensityCenterChart i x = A.chart i x := by
+  rw [dualDensityCenterChart_apply, extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+
 /-- The dual-density center chart sends the atlas domain to the atlas image, which lies in the
 target of the center chart. -/
 theorem image_dualDensityCenterChart_dom (i : Fin A.n) :
@@ -87,6 +97,47 @@ theorem dualDensityCenterChart_symm_apply (i : Fin A.n) {y : E}
     _ = (extChartAt 𝓘(ℝ, E) (A.center i)).symm
         (extChartAt 𝓘(ℝ, E) (A.center i) ((A.dualDensityCenterChart i).symm y)) :=
       ((extChartAt 𝓘(ℝ, E) (A.center i)).left_inv hsrc).symm
-    _ = _ := congrArg _ (extChartAt_baseSetChart_symm _ _ hy)
+    _ = _ := by
+      rw [extChartAt_baseSetChart_symm _ _ hy, extChartAt_coe_symm, modelWithCornersSelf_coe_symm,
+        Function.comp_id]
+
+/-- The square chart partition of the dual-density bundle given by the dual-density center charts and
+preferred frames at the centres of `A`, with cutoffs the normalized square roots of a smooth
+partition of unity subordinate to the chart domains of `A`. -/
+noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+    (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) :
+    SquareChartPartition (Fin A.n) 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) :=
+  SquareChartPartition.ofIsSubordinate A ρ hρ
+    (fun i ↦
+      { chart := A.dualDensityCenterChart i
+        trivialization := trivializationAt (F →L[ℝ] ℝ)
+          (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
+        contMDiffOn_chart := contMDiffOn_baseSetChart _ _
+        source_subset := baseSetChart_source_subset _ _ })
+    (fun _ ↦ contMDiffOn_baseSetChart_symm _ _) A.dom_subset_baseSetChart_source
+
+section DualDensitySquareChartPartition
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) (i : Fin A.n)
+
+@[simp]
+theorem dualDensitySquareChartPartition_chartData_chart :
+    ((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart = A.dualDensityCenterChart i :=
+  rfl
+
+@[simp]
+theorem dualDensitySquareChartPartition_chartData_trivialization :
+    ((A.dualDensitySquareChartPartition ρ hρ).chartData i).trivialization =
+      trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i) :=
+  rfl
+
+@[simp]
+theorem dualDensitySquareChartPartition_cutoff :
+    (A.dualDensitySquareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized :=
+  rfl
+
+end DualDensitySquareChartPartition
 
 end TauCeti.FiniteBundleAtlas

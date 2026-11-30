@@ -206,6 +206,7 @@ noncomputable def predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι)
 
 /-- Evaluating a continuous functional at the primal coordinate vector gives its basis
 coordinate. -/
+@[simp]
 theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (ℓ : F →L[𝕜] 𝕜) :
     ℓ (b.predualVector i) = b.repr ℓ i := by
   have hℓ : LinearMap.toContinuousLinearMap ℓ.toLinearMap = ℓ := rfl
