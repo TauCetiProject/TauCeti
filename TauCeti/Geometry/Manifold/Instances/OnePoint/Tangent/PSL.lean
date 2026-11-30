@@ -70,11 +70,9 @@ private def pslFundamentalMap : GroupLieAlgebra IG G →ₗ[ℂ] OnePoint.holomo
   map_smul' c v := Subtype.ext (fundamentalVectorField_smul (I' := IC) (M := Sphere) c v)
 
 private theorem tripleOrbitDerivative (b : OnePoint.distinctTriples ℂ) (v : GroupLieAlgebra IG G) :
-    let Φ := OnePoint.pslDiffeomorphDistinctTriples b
-    TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)
-      (Φ.mfderivToContinuousLinearEquiv (by simp) 1 v) =
+    TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (OnePoint.pslDiffeomorphDistinctTriples b 1)
+      ((OnePoint.pslDiffeomorphDistinctTriples b).mfderivToContinuousLinearEquiv (by simp) 1 v) =
       fun i ↦ (pslFundamentalMap v : Sphere → ℂ) (b.val i) := by
-  dsimp only
   let Φ := OnePoint.pslDiffeomorphDistinctTriples b
   rw [Diffeomorph.mfderivToContinuousLinearEquiv_apply,
     TauCeti.Manifold.tangentSpaceOpenEquiv_apply,
@@ -96,28 +94,34 @@ private theorem pslFundamentalMap_injective : Injective pslFundamentalMap := by
       OnePoint.mem_distinctTriples.2 (OnePoint.zeroOneInftyTriple ℂ).property⟩
   let Φ := OnePoint.pslDiffeomorphDistinctTriples b
   let dΦ := Φ.mfderivToContinuousLinearEquiv (by simp) (1 : G)
+  let e := TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)
   have h := tripleOrbitDerivative b v
   rw [hv] at h
-  let e := TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)
-  have hzero : e (dΦ (0 : GroupLieAlgebra IG G)) = 0 := by rw [map_zero, map_zero]
-  exact dΦ.injective (e.injective (h.trans hzero.symm))
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply] at h
+  refine dΦ.injective (e.injective (h.trans ?_))
+  rw [map_zero, map_zero, Pi.zero_def]
 
 /-- The Lie algebra of the actual analytic Möbius group identifies with the native holomorphic
 vector fields by taking the fundamental field of each Lie-algebra vector. -/
 def pslLieEquivHolomorphicVectorFields :
-    GroupLieAlgebra IG G ≃ₗ[ℂ] OnePoint.holomorphicVectorFields := by
-  letI : FiniteDimensional ℂ OnePoint.holomorphicVectorFields :=
-    FiniteDimensional.of_injective OnePoint.holomorphicVectorFieldsEquiv.toLinearMap
-      OnePoint.holomorphicVectorFieldsEquiv.injective
-  refine LinearMap.linearEquivOfInjective pslFundamentalMap pslFundamentalMap_injective ?_
-  rw [OnePoint.finrank_holomorphicVectorFields]
-  exact (tangentSpaceCastModel IG (1 : G)).toLinearEquiv.finrank_eq.trans (by simp)
+    GroupLieAlgebra IG G ≃ₗ[ℂ] OnePoint.holomorphicVectorFields :=
+  LinearMap.linearEquivOfInjective pslFundamentalMap pslFundamentalMap_injective <| by
+    rw [OnePoint.finrank_holomorphicVectorFields]
+    exact (tangentSpaceCastModel IG (1 : G)).toLinearEquiv.finrank_eq.trans (by simp)
+
+/-- The equivalence takes each Lie-algebra vector to its fundamental vector field. -/
+@[simp]
+theorem coe_pslLieEquivHolomorphicVectorFields (v : GroupLieAlgebra IG G) :
+    (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) =
+      fun x ↦ fundamentalVectorField IC v x := by
+  simp only [pslLieEquivHolomorphicVectorFields, LinearMap.linearEquivOfInjective_apply,
+    pslFundamentalMap, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- The equivalence takes precisely the differential at the identity of the actual action. -/
 theorem pslLieEquivHolomorphicVectorFields_apply (v : GroupLieAlgebra IG G) (x : Sphere) :
     (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) x =
-      mfderiv IG IC (fun g : G ↦ g • x) 1 v :=
-  fundamentalVectorField_apply (I' := IC) v x
+      mfderiv IG IC (fun g : G ↦ g • x) 1 v := by
+  rw [coe_pslLieEquivHolomorphicVectorFields, fundamentalVectorField_apply]
 
 /-- The holomorphic fundamental fields of the left action carry the opposite Lie bracket. -/
 theorem mlieBracket_pslLieEquivHolomorphicVectorFields (v w : GroupLieAlgebra IG G) :
@@ -125,6 +129,7 @@ theorem mlieBracket_pslLieEquivHolomorphicVectorFields (v w : GroupLieAlgebra IG
       (fun x : Sphere ↦ (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) x)
       (fun x : Sphere ↦ (pslLieEquivHolomorphicVectorFields w : Sphere → ℂ) x) =
       -(fun x : Sphere ↦ (pslLieEquivHolomorphicVectorFields ⁅v, w⁆ : Sphere → ℂ) x) := by
+  simp only [coe_pslLieEquivHolomorphicVectorFields]
   exact mlieBracket_fundamentalVectorField (I' := IC) (M := Sphere) v w
 
 local notation "PLine" => Projectivization ℂ (Fin 2 → ℂ)
@@ -137,6 +142,7 @@ theorem mfderiv_diffeomorphProjectivization_pslLieEquivHolomorphicVectorFields
     mfderiv IC IP (diffeomorphProjectivization ℂ ω) x
         ((pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) x) =
       fundamentalVectorField IP v (diffeomorphProjectivization ℂ ω x : PLine) := by
+  rw [coe_pslLieEquivHolomorphicVectorFields]
   let e := diffeomorphProjectivization ℂ ω
   have horbit : MDifferentiableAt IG IC (fun g : G ↦ g • x) 1 :=
     (ContMDiffSMul.contMDiff_smul_const (n := ω) x).mdifferentiableAt (by simp)
