@@ -25,15 +25,15 @@ This module specializes the configuration-level sentence-spectrum and split resu
 2. **Single-sentence splits.** If for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
    has at most countably many countable models up to isomorphism across all finite and infinite
    tiers, then `φ` does not have perfectly many countable models
-   (`not_hasPerfectlyManyCountableModels_of_countableModelCount_inf_or_not`).
+   (`not_hasPerfectlyManyCountableModels_of_countableModelCount_le_aleph0_inf_or_inf_not`).
 
 ## Main results
 
 * `TauCeti.IsThinOnNatModels.countable_image_sentenceTheory` and
   `TauCeti.isThinOnNatModels_iff_countable_image_sentenceTheory`: sentence-spectrum characterization
   of thinness on `ℕ`.
-* `TauCeti.not_hasPerfectlyManyCountableModels_of_countableModelCount_inf_or_not`: absence of
-  perfectly many countable models from single-sentence splits.
+* `TauCeti.not_hasPerfectlyManyCountableModels_of_countableModelCount_le_aleph0_inf_or_inf_not`:
+  absence of perfectly many countable models from single-sentence splits.
 
 ## References
 
@@ -90,17 +90,17 @@ variable {L : Language.{u, v}} [L.IsRelational]
 countable relational vocabulary, if for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
 has at most countably many countable models up to isomorphism across all finite and infinite tiers,
 then `φ` does not have perfectly many countable models. -/
-theorem not_hasPerfectlyManyCountableModels_of_countableModelCount_inf_or_not
+theorem not_hasPerfectlyManyCountableModels_of_countableModelCount_le_aleph0_inf_or_inf_not
     [∀ n, Countable (L.Relations n)] {φ : L.Sentenceω}
     (h : ∀ θ : L.Sentenceω,
       countableModelCount (φ ⊓ θ) ≤ ℵ₀ ∨ countableModelCount (φ ⊓ θ.not) ≤ ℵ₀) :
     ¬ HasPerfectlyManyCountableModels φ := by
   refine not_hasPerfectlyManyCountableModels_iff.2 ⟨?_, fun n => ?_⟩
   · exact isThinOnNatModels_iff_isThinOn.2 <|
-      RelationalConfiguration.isThinOn_modelsOf_of_countable_quotient_inf_or_not fun θ =>
+      RelationalConfiguration.isThinOn_modelsOf_of_countable_quotient_inf_or_inf_not fun θ =>
         (h θ).imp (fun hle => (countableModelCount_le_aleph0_iff.1 hle).1)
           (fun hle => (countableModelCount_le_aleph0_iff.1 hle).1)
-  · exact RelationalConfiguration.isThinOn_modelsOf_of_countable_quotient_inf_or_not fun θ =>
+  · exact RelationalConfiguration.isThinOn_modelsOf_of_countable_quotient_inf_or_inf_not fun θ =>
       (h θ).imp (fun hle => (countableModelCount_le_aleph0_iff.1 hle).2 n)
         (fun hle => (countableModelCount_le_aleph0_iff.1 hle).2 n)
 

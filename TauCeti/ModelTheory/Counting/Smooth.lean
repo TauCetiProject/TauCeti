@@ -45,8 +45,8 @@ theorem countable_quotient_isoSetoidOn_nat_iff_isThinOnNatModels_and_isSmooth
     {L : Language.{u, v}} [L.IsRelational] [∀ n, Countable (L.Relations n)]
     {κ : Type uκ} [Countable κ] {φ : L.SentenceInf κ} :
     Countable (Quotient (isoSetoidOn ℕ φ)) ↔
-      IsThinOnNatModels φ ∧ (isoSetoidOn ℕ φ).IsSmooth := by
-  rw [isoSetoidOn, classIso_def, countable_quotient_comap_isoSetoid_iff_isThinOn_and_isSmooth
-    (measurableSet_modelsOf φ), isThinOnNatModels_iff_isThinOn]
+      IsThinOnNatModels φ ∧ (isoSetoidOn ℕ φ).IsSmooth :=
+  (countable_quotient_comap_isoSetoid_iff_isThinOn_and_isSmooth
+    (measurableSet_modelsOf φ)).trans (and_congr_left' isThinOnNatModels_iff_isThinOn.symm)
 
 end TauCeti

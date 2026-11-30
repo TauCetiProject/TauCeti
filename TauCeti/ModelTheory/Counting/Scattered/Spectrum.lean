@@ -118,7 +118,7 @@ theorem concentratedAtBFLevels_modelsOf_iff_forall_countable_quotient_isoSetoidO
           Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) := by
   refine ⟨fun hφ θ => hφ.countable_quotient_isoSetoidOn_inf_or_inf_not θ, fun hsplit => ?_⟩
   exact concentratedAtBFLevels_of_measurableSet_of_sentence_splits (measurableSet_modelsOf φ)
-    fun θ => (countable_quotient_isoSetoidOn_inf_or_not_iff φ θ).1 (hsplit θ)
+    fun θ => (countable_quotient_isoSetoidOn_inf_or_inf_not_iff φ θ).1 (hsplit θ)
 
 end Splits
 

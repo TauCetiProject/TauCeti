@@ -32,11 +32,11 @@ terms of `L_{ω₁ω}` sentence truth sequences (`sentenceTheory`):
    sequences on `C` (`countable_image_sentenceTheory_of_splits_along`), so `C` carries no Cantor
    antichain in an arbitrary relational vocabulary (`not_hasCantorAntichainOn_of_splits_along`,
    `not_hasCantorAntichainOn_of_holds_splits`, `not_hasCantorAntichainOn_of_sentence_splits`, and
-   `not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_not`), and `C` is thin when `L`
-   is countable (`isThinOn_of_splits_along`, `isThinOn_of_holds_splits`,
-   `isThinOn_of_sentence_splits`, and `isThinOn_modelsOf_of_countable_quotient_inf_or_not`). Neither
-   measurability nor isomorphism invariance of `C`, nor any topology, σ-algebra, or surjectivity on
-   `Q`, is assumed.
+   `not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_inf_not`), and `C` is thin
+   when `L` is countable (`isThinOn_of_splits_along`, `isThinOn_of_holds_splits`,
+   `isThinOn_of_sentence_splits`, and
+   `isThinOn_modelsOf_of_countable_quotient_inf_or_inf_not`). Neither measurability nor
+   isomorphism invariance of `C`, nor any topology, σ-algebra, or surjectivity on `Q`, is assumed.
 
 ## Main results
 
@@ -46,11 +46,11 @@ terms of `L_{ω₁ω}` sentence truth sequences (`sentenceTheory`):
 * Cantor-antichain exclusion from single-sentence countable splits in arbitrary vocabularies:
   `TauCeti.RelationalConfiguration.not_hasCantorAntichainOn_of_splits_along`,
   `not_hasCantorAntichainOn_of_holds_splits`, `not_hasCantorAntichainOn_of_sentence_splits`, and
-  `not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_not`.
+  `not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_inf_not`.
 * Thinness from single-sentence countable splits:
   `TauCeti.RelationalConfiguration.isThinOn_of_splits_along`,
   `isThinOn_of_holds_splits`, `isThinOn_of_sentence_splits`, and
-  `isThinOn_modelsOf_of_countable_quotient_inf_or_not`.
+  `isThinOn_modelsOf_of_countable_quotient_inf_or_inf_not`.
 
 ## References
 
@@ -249,11 +249,12 @@ theorem not_hasCantorAntichainOn_of_sentence_splits [Countable V]
   have himg (s : Set (RelationalConfiguration L V)) :
       C.domRestrict (Quotient.mk (isoSetoid L V)) '' {c : C | c.val ∈ s} =
         Quotient.mk (isoSetoid L V) '' (C ∩ s) := by
-    rw [show {c : C | c.val ∈ s} = Subtype.val ⁻¹' s from rfl,
-      Set.image_domRestrict, Set.inter_comm]
-  rw [himg (modelsOf θ),
-    show {c : C | c.val ∉ modelsOf θ} = {c : C | c.val ∈ (modelsOf θ)ᶜ} from rfl,
-    himg (modelsOf θ)ᶜ, ← Set.sdiff_eq]
+    have hpre : {c : C | c.val ∈ s} = Subtype.val ⁻¹' s :=
+      Set.ext fun _ => Set.mem_preimage.symm
+    rw [hpre, Set.image_domRestrict, Set.inter_comm]
+  have hcompl : {c : C | c.val ∉ modelsOf θ} = {c : C | c.val ∈ (modelsOf θ)ᶜ} :=
+    Set.ext fun _ => (Set.mem_compl_iff _ _).symm
+  rw [himg (modelsOf θ), hcompl, himg (modelsOf θ)ᶜ, ← Set.sdiff_eq]
   exact hsplit θ
 
 /-- **Thinness from single-sentence isomorphism-class cuts.** If for every `L_{ω₁ω}` sentence `θ`
@@ -272,27 +273,27 @@ theorem isThinOn_of_sentence_splits [∀ n, Countable (L.Relations n)] [Countabl
 `V` in an arbitrary relational vocabulary, if for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or
 `φ ⊓ θ.not` has countably many models on `V` up to isomorphism, then `modelsOf (V := V) φ` carries
 no Cantor antichain for isomorphism. -/
-theorem not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_not
+theorem not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_inf_not
     [Countable V] {φ : L.Sentenceω}
     (h : ∀ θ : L.Sentenceω,
       Countable (Quotient (isoSetoidOn V (φ ⊓ θ))) ∨
         Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not)))) :
     ¬ (isoSetoid L V).HasCantorAntichainOn (modelsOf (V := V) φ) :=
   not_hasCantorAntichainOn_of_sentence_splits fun θ =>
-    (countable_quotient_isoSetoidOn_inf_or_not_iff φ θ).1 (h θ)
+    (countable_quotient_isoSetoidOn_inf_or_inf_not_iff φ θ).1 (h θ)
 
 /-- **Single-sentence `φ ⊓ θ` / `φ ⊓ θ.not` cuts force thinness.** On a countable carrier `V` in a
 countable relational vocabulary, if for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
 has countably many models on `V` up to isomorphism, then `modelsOf (V := V) φ` is thin for
 isomorphism. -/
-theorem isThinOn_modelsOf_of_countable_quotient_inf_or_not
+theorem isThinOn_modelsOf_of_countable_quotient_inf_or_inf_not
     [∀ n, Countable (L.Relations n)] [Countable V] {φ : L.Sentenceω}
     (h : ∀ θ : L.Sentenceω,
       Countable (Quotient (isoSetoidOn V (φ ⊓ θ))) ∨
         Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not)))) :
     (isoSetoid L V).IsThinOn (modelsOf (V := V) φ) :=
   Setoid.isThinOn_iff_not_hasCantorAntichainOn.2
-    (not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_not h)
+    (not_hasCantorAntichainOn_modelsOf_of_countable_quotient_inf_or_inf_not h)
 
 end Splits
 
