@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Fin
-public import Mathlib.Order.Interval.Set.Defs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetParameter
-import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
@@ -38,13 +36,11 @@ Here `k` is the source rank, `κ` the base weight, `g` the half-gap, and `t` the
 def descentPairJump (k κ g t j : ℕ) (ε : ℤˣ) (i : ℕ) : ℤ :=
   (t / 2 : ℕ) - (ε : ℤ) * (targetParameter k κ g i + (κ + (2 * j + 1) * g : ℕ))
 
-/-- On the stem, the row is consecutive. -/
-@[simp] theorem descentPairJump_of_succ_lt {k i : ℕ} (κ g t j : ℕ) (ε : ℤˣ)
-    (hi : i + 1 < k) :
+/-- The jump is the signed shifted target parameter subtracted from the half-length. -/
+theorem descentPairJump_def (k κ g t j : ℕ) (ε : ℤˣ) (i : ℕ) :
     descentPairJump k κ g t j ε i =
-      (t / 2 : ℕ) - (ε : ℤ) * ((k / 2 : ℕ) - 1 - (i : ℤ) +
-        (κ + (2 * j + 1) * g : ℕ)) := by
-  rw [descentPairJump, targetParameter_of_succ_lt _ _ hi]
+      (t / 2 : ℕ) - (ε : ℤ) *
+        (targetParameter k κ g i + (κ + (2 * j + 1) * g : ℕ)) := (rfl)
 
 /-- On the tail, the base weight cancels and the offset from the lift centre is an odd
 multiple of the half-gap. -/
@@ -52,17 +48,45 @@ multiple of the half-gap. -/
     (hi : k ≤ i + 1) :
     descentPairJump k κ g t j ε i =
       (t / 2 : ℕ) - (ε : ℤ) * ((2 * ((j : ℤ) - ((i : ℤ) + 2 - k)) + 1) * g) := by
-  rw [descentPairJump, targetParameter_of_le_succ _ _ hi]
-  push_cast
-  ring
+  rw [descentPairJump_def]
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+  rw [targetParameter_add_liftWeight_of_le_succ _ _ _ hi]
 
-/-- Stem jumps lie within `t` of the signed negative lift weight when `k ≤ t`. -/
+/-- Stem jumps lie within `⌊t/2⌋ + ⌊(k - 1)/2⌋` of the signed negative lift weight.
+This radius is at most `t` whenever `k ≤ t`. -/
 theorem abs_sign_mul_descentPairJump_add_liftWeight_le {k t i : ℕ} (κ g j : ℕ) (ε : ℤˣ)
-    (hkt : k ≤ t) (hi : i + 1 < k) :
-    |(ε : ℤ) * descentPairJump k κ g t j ε i + (κ + (2 * j + 1) * g : ℕ)| ≤ t := by
-  rw [descentPairJump_of_succ_lt _ _ _ _ _ hi]
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp only [Units.val_one, Units.val_neg,
-    one_mul, neg_mul] <;> rw [abs_le] <;> constructor <;> omega
+    (hi : i + 1 < k) :
+    |(ε : ℤ) * descentPairJump k κ g t j ε i + (κ + (2 * j + 1) * g : ℕ)| ≤
+      (t / 2 + (k - 1) / 2 : ℕ) := by
+  have he : (ε : ℤ) * descentPairJump k κ g t j ε i + (κ + (2 * j + 1) * g : ℕ) =
+      (ε : ℤ) * (t / 2 : ℕ) - ((k / 2 : ℕ) - 1 - (i : ℤ)) := by
+    rw [descentPairJump_def, targetParameter_of_succ_lt _ _ hi, mul_sub, ← mul_assoc,
+      Int.isUnit_mul_self ε.isUnit, one_mul]
+    ring
+  rw [he]
+  have hstem : |(k / 2 : ℕ) - 1 - (i : ℤ)| ≤ ((k - 1) / 2 : ℕ) := by
+    rw [abs_le]
+    omega
+  have htriangle := abs_sub ((ε : ℤ) * (t / 2 : ℕ)) ((k / 2 : ℕ) - 1 - (i : ℤ))
+  rw [abs_mul, Int.isUnit_iff_abs_eq.mp ε.isUnit, one_mul,
+    abs_of_nonneg (Nat.cast_nonneg (α := ℤ) (t / 2))] at htriangle
+  rw [Nat.cast_add]
+  linarith
+
+/-- A tail jump has magnitude at least the half-gap minus the half-length, independently
+of the chain length and lift index. -/
+theorem le_abs_descentPairJump_of_tail {k t i : ℕ} (κ g j : ℕ) (ε : ℤˣ)
+    (hi : k ≤ i + 1) :
+    (g : ℤ) - (t / 2 : ℕ) ≤ |descentPairJump k κ g t j ε i| := by
+  have hlo := le_abs_targetParameter_add_liftWeight_of_le_succ κ g j hi
+  have htriangle := abs_sub_abs_le_abs_sub
+    ((ε : ℤ) * (targetParameter k κ g i + (κ + (2 * (j : ℤ) + 1) * g)))
+    ((t / 2 : ℕ) : ℤ)
+  rw [abs_mul, Int.isUnit_iff_abs_eq.mp ε.isUnit, one_mul,
+    abs_of_nonneg (Nat.cast_nonneg (α := ℤ) (t / 2)), abs_sub_comm] at htriangle
+  rw [descentPairJump_def]
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+  linarith
 
 /-- Tail jumps are bounded above and below independently of the base weight. The lower
 endpoint is allowed to be negative, so this estimate needs no relation between `t` and `g`. -/
@@ -70,60 +94,58 @@ theorem abs_descentPairJump_mem_Icc_of_tail {k m t j i : ℕ} (κ g : ℕ) (ε :
     (hjm : j ≤ m) (hi : k ≤ i + 1) (him : i + 2 ≤ k + m) :
     |descentPairJump k κ g t j ε i| ∈
       Set.Icc ((g : ℤ) - (t / 2 : ℕ)) ((2 * (m : ℤ) - 1) * g + (t / 2 : ℕ)) := by
+  refine Set.mem_Icc.mpr ⟨le_abs_descentPairJump_of_tail κ g j ε hi, ?_⟩
   rw [descentPairJump_of_le_succ _ _ _ _ _ hi]
   let c : ℤ := 2 * ((j : ℤ) - ((i : ℤ) + 2 - k)) + 1
-  have hc : 1 ≤ |c| := Int.one_le_abs (by dsimp [c]; omega)
   have hcm : |c| ≤ 2 * (m : ℤ) - 1 := by
     rw [abs_le]
     dsimp [c]
     omega
-  have hlo : (g : ℤ) ≤ |c * g| := by
-    simpa [abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℤ) g)] using
-      mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (α := ℤ) g)
   have hhi : |c * g| ≤ (2 * (m : ℤ) - 1) * g := by
     simpa [abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℤ) g)] using
       mul_le_mul_of_nonneg_right hcm (Nat.cast_nonneg (α := ℤ) g)
-  have hε : |(ε : ℤ)| = 1 := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
-  have hnorm : |(ε : ℤ) * (c * g)| = |c * g| := by rw [abs_mul, hε, one_mul]
-  have hhalf : (0 : ℤ) ≤ ((t / 2 : ℕ) : ℤ) := Nat.cast_nonneg _
-  have h₁ := abs_sub_abs_le_abs_sub ((ε : ℤ) * (c * g)) ((t / 2 : ℕ) : ℤ)
-  have h₂ := abs_add_le ((t / 2 : ℕ) : ℤ) (-((ε : ℤ) * (c * g)))
-  rw [← sub_eq_add_neg, abs_neg] at h₂
-  rw [hnorm, abs_of_nonneg hhalf, abs_sub_comm] at h₁
-  rw [hnorm, abs_of_nonneg hhalf] at h₂
-  exact ⟨by linarith, by linarith⟩
+  have htriangle := abs_sub ((t / 2 : ℕ) : ℤ) ((ε : ℤ) * (c * g))
+  rw [abs_mul, Int.isUnit_iff_abs_eq.mp ε.isUnit, one_mul,
+    abs_of_nonneg (Nat.cast_nonneg (α := ℤ) (t / 2))] at htriangle
+  exact htriangle.trans (by linarith)
 
-/-- A cutoff above all tail jumps and strictly below the stem jumps selects exactly the
-tail indices. This identifies the selected jumps, rather than just their number. -/
+/-- A cutoff at least as large as every tail magnitude and strictly below every stem
+magnitude selects exactly the tail indices. This identifies the selected jumps, rather than
+just their number. -/
 theorem abs_descentPairJump_le_iff {k m t j i : ℕ} (κ g : ℕ) (ε : ℤˣ) (B : ℤ)
-    (hkt : k ≤ t) (hjm : j ≤ m) (him : i + 2 ≤ k + m)
+    (hjm : j ≤ m) (him : i + 2 ≤ k + m)
     (hB : (2 * (m : ℤ) - 1) * g + (t / 2 : ℕ) ≤ B)
-    (hlarge : B + t < (κ + (2 * j + 1) * g : ℕ)) :
+    (hlarge : B + (t / 2 + (k - 1) / 2 : ℕ) < (κ + (2 * j + 1) * g : ℕ)) :
     |descentPairJump k κ g t j ε i| ≤ B ↔ k ≤ i + 1 := by
   constructor
   · intro hlow
     by_contra! hi
-    have hstem := abs_sign_mul_descentPairJump_add_liftWeight_le κ g j ε hkt hi
-    rcases Int.units_eq_one_or ε with rfl | rfl <;>
-      simp only [Units.val_one, Units.val_neg, one_mul, neg_mul] at hstem hlow
-    all_goals rw [abs_le] at hstem hlow; omega
+    have hstem := abs_sign_mul_descentPairJump_add_liftWeight_le (t := t) κ g j ε hi
+    have htriangle := abs_add_le
+      ((ε : ℤ) * descentPairJump k κ g t j ε i + (κ + (2 * j + 1) * g : ℕ))
+      (-((ε : ℤ) * descentPairJump k κ g t j ε i))
+    have hcancel : (ε : ℤ) * descentPairJump k κ g t j ε i + (κ + (2 * j + 1) * g : ℕ) +
+        -((ε : ℤ) * descentPairJump k κ g t j ε i) = (κ + (2 * j + 1) * g : ℕ) := by ring
+    rw [hcancel,
+      abs_of_nonneg (Nat.cast_nonneg (α := ℤ) (κ + (2 * j + 1) * g)), abs_neg, abs_mul,
+      Int.isUnit_iff_abs_eq.mp ε.isUnit, one_mul] at htriangle
+    omega
   · intro hi
-    exact (abs_descentPairJump_mem_Icc_of_tail κ g ε hjm hi him).2.trans hB
+    exact (Set.mem_Icc.mp (abs_descentPairJump_mem_Icc_of_tail κ g ε hjm hi him)).2.trans hB
 
-/-- In rank `k - 1 + m`, precisely `m` normalized jumps are at most a cutoff separating the
-tail from the stem. The count includes multiplicities and allows an empty tail. -/
-theorem card_abs_descentPairJump_le {k m t j : ℕ} (κ g : ℕ) (ε : ℤˣ) (B : ℤ)
-    (hk : 0 < k) (hkt : k ≤ t) (hjm : j ≤ m)
+/-- In rank `k - 1 + m`, precisely `m` normalized jumps have absolute value at most a cutoff
+separating the tail from the stem. The count includes multiplicities and allows an empty tail. -/
+theorem card_filter_abs_descentPairJump_le {k m t j : ℕ} (κ g : ℕ) (ε : ℤˣ) (B : ℤ)
+    (hk : 0 < k) (hjm : j ≤ m)
     (hB : (2 * (m : ℤ) - 1) * g + (t / 2 : ℕ) ≤ B)
-    (hlarge : B + t < (κ + (2 * j + 1) * g : ℕ)) :
+    (hlarge : B + (t / 2 + (k - 1) / 2 : ℕ) < (κ + (2 * j + 1) * g : ℕ)) :
     (Finset.univ.filter fun i : Fin (k - 1 + m) ↦
       |descentPairJump k κ g t j ε i.val| ≤ B).card = m := by
   have heq : (fun i : Fin (k - 1 + m) ↦ |descentPairJump k κ g t j ε i.val| ≤ B) =
       (fun i ↦ ¬i.val < k - 1) := by
     funext i
     apply propext
-    rw [abs_descentPairJump_le_iff κ g ε B hkt hjm (by omega) hB hlarge]
+    rw [abs_descentPairJump_le_iff κ g ε B hjm (by omega) hB hlarge]
     omega
   simp only [heq]
   have hcard := Finset.card_filter_add_card_filter_not (s := Finset.univ)

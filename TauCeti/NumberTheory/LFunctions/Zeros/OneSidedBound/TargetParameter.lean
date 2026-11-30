@@ -170,6 +170,24 @@ theorem two_mul_le_targetParameter_sub {k κ g i j : ℕ}
       (2 : ℤ) * g ≤ ((j : ℤ) - i) * (2 * g) := by simpa only [one_mul] using hstep
       _ = _ := by ring
 
+/-- On the tail, the offset from a negative lift centre is an odd multiple of the half-gap. -/
+theorem targetParameter_add_liftWeight_of_le_succ {k i : ℕ} (κ g j : ℕ)
+    (hi : k ≤ i + 1) :
+    targetParameter k κ g i + (κ + (2 * (j : ℤ) + 1) * g) =
+      (2 * ((j : ℤ) - ((i : ℤ) + 2 - k)) + 1) * g := by
+  rw [targetParameter_of_le_succ _ _ hi]
+  ring
+
+/-- Every tail entry is at least a half-gap from each negative lift centre. -/
+theorem le_abs_targetParameter_add_liftWeight_of_le_succ {k i : ℕ} (κ g j : ℕ)
+    (hi : k ≤ i + 1) :
+    (g : ℤ) ≤ |targetParameter k κ g i + (κ + (2 * (j : ℤ) + 1) * g)| := by
+  rw [targetParameter_add_liftWeight_of_le_succ _ _ _ hi, abs_mul,
+    abs_of_nonneg (Nat.cast_nonneg (α := ℤ) g)]
+  simpa only [one_mul] using mul_le_mul_of_nonneg_right
+    (Int.one_le_abs (by omega : 2 * ((j : ℤ) - ((i : ℤ) + 2 - k)) + 1 ≠ 0))
+    (Nat.cast_nonneg (α := ℤ) g)
+
 /-- Every doubled row entry is at distance at least `2g` from the doubled negative lift centre
 `-2(κ + (2j + 1)g)` when `κ + 2jg` is at least `⌈k/2⌉ - 1`. -/
 theorem le_abs_two_mul_targetParameter_add {k κ g i j : ℕ}
@@ -181,13 +199,9 @@ theorem le_abs_two_mul_targetParameter_add {k κ g i j : ℕ}
     refine le_trans ?_ (le_abs_self _)
     have hstem : (↑(k / 2) : ℤ) + 1 - k ≤ (↑(k / 2) : ℤ) - 1 - i := by omega
     nlinarith only [hstem, hbound]
-  · rw [targetParameter_of_le_succ _ _ (by omega)]
-    -- Tail entries are at odd multiples of the doubled half-gap from every negative centre.
-    have he : 2 * (-((κ : ℤ) + ((i : ℤ) + 2 - k) * (2 * g))) +
-        2 * (κ + (2 * (j : ℤ) + 1) * g) = (2 * (j - ((i : ℤ) + 2 - k)) + 1) * (2 * g) := by ring
-    rw [he, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 : ℤ) * g)]
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right
-      (Int.one_le_abs (by omega : 2 * (j - ((i : ℤ) + 2 - k)) + 1 ≠ 0)) (by positivity)
+  · have h := le_abs_targetParameter_add_liftWeight_of_le_succ κ g j (by omega : k ≤ i + 1)
+    rw [← mul_add, abs_mul, abs_of_nonneg (by norm_num : (0 : ℤ) ≤ 2)]
+    omega
 
 /-- Every doubled row entry is at distance at least `2g` from the doubled positive lift centre
 `2(κ + (2j + 1)g)` when `κ + 2jg` is at least `⌊k/2⌋ - 1`. -/
