@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -66,16 +67,14 @@ theorem tendsto_eLpNorm_fderiv_comp_sub_of_tendstoUniformlyOn {Du : ι → E →
       (fderiv ℝ g (u₀ x)).comp (Du₀ x)) p (μ.restrict K)) l (𝓝 0) := by
   have hDg : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
   have hDgu₀ : ContinuousOn (fun x ↦ fderiv ℝ g (u₀ x)) K := hDg.comp hu₀ hu₀W
-  have hm := hDgu₀.aestronglyMeasurable_of_isCompact (μ := μ) hK hK.measurableSet
+  have hA₀ := hDgu₀.memLp_top_restrict_of_subset_isCompact (μ := μ) hK hK.measurableSet subset_rfl
+  have hm := hA₀.aestronglyMeasurable
   have hmaps : ∀ᶠ j in l, MapsTo (u j) K W := h.eventually_mapsTo_of_isOpen hK hu₀ hW hu₀W
   have hA : ∀ᶠ j in l, AEStronglyMeasurable (fun x ↦ fderiv ℝ g (u j x)) (μ.restrict K) :=
     hmaps.mono fun j hj ↦
       (hDg.comp (hu j) hj).aestronglyMeasurable_of_isCompact hK hK.measurableSet
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hDgu₀
-  have hA₀t : eLpNorm (fun x ↦ fderiv ℝ g (u₀ x)) ∞ (μ.restrict K) ≠ ∞ :=
-    (memLp_top_of_bound hm C ((ae_restrict_iff' hK.measurableSet).2 (.of_forall hC))).eLpNorm_ne_top
   exact tendsto_eLpNorm_clm_comp_sub_clm_comp hA hm
     (tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn hK.measurableSet hA hm
-      (hK.comp_tendstoUniformlyOn_of_continuousOn hu₀ hW hDg hu₀W h)) hA₀t hDD hDu₀
+      (hK.comp_tendstoUniformlyOn_of_continuousOn hu₀ hW hDg hu₀W h)) hA₀.eLpNorm_ne_top hDD hDu₀
 
 end TauCeti
