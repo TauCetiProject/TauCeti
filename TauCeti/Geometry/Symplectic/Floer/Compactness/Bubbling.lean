@@ -1108,10 +1108,9 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (hK : IsCompact K
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
   exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric
     (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) hK
-    (fun x hx ↦ ((hXs x hx).comp (by fun_prop) (hT x)).congr fun _ _ ↦
-      ω.hamiltonianVectorFieldInChartAt_uncurry x _ _ _ _)
-    (fun x hx ↦ ((hXt x hx).comp (by fun_prop) (hT x)).congr fun _ _ ↦
-      ω.hamiltonianVectorFieldInChartAt_uncurry x _ _ _ _) he he_inj hS (p := fun _ ↦ ())
+    (fun x hx ↦ continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs x hx) (hT x))
+    (fun x hx ↦ continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt x hx) (hT x))
+    he he_inj hS (p := fun _ ↦ ())
     tendsto_const_nhds (fun z hz ↦ prod_mem_nhds univ_mem (mem_of_superset (hS.mem_nhds hz) hSU))
     hu huK hv hvK hconv hdconv
 

@@ -59,9 +59,9 @@ the elliptic `C¹` convergence theorem over converging parameters, through
 `contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`.
 
 **The energy of the limit.** For these families no energy is lost off the bubbling points: along a
-further subsequence the energy densities converge to that of `v` locally uniformly on `S \ Z`, and
-every bubbling point `z` carries a mass `m z ≥ δ`, the limit of the energies of small discs about
-`z` minus the energy of `v` on the punctured disc, with `∫_{S \ Z} ρ(v) + ∑ m z ≤ E`
+further subsequence every bubbling point `z` carries a mass `m z ≥ δ`, the limit of the energies
+of small discs about `z` minus the energy of `v` on the punctured disc, with
+`∫_{S \ Z} ρ(v) + ∑ m z ≤ E`
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_recentered`,
 in the same namespace). So the limit `v` is a Floer pair of pants of finite energy on `S \ Z`, as
 the convergence of a Floer pair of pants to periodic orbits along its ends and the removal of its
