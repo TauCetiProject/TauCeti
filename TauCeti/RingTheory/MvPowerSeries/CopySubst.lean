@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.Prod
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Substituting a linear combination of copies of the variables
@@ -20,7 +21,9 @@ For a finite type `K` and coefficients `a : K → R`, the substitution
 `copySubst a : F ↦ F (∑ k, a k • z_k)` replaces each variable `z_x` of a power series `F` by the
 same linear combination `∑ k, a k • z_(x, k)` of `K` copies of it. The copy `k` of the variable
 `x` is the variable `(x, k)` of `MvPowerSeries (σ × K) R`. The set `σ` of variables may be
-infinite; the chain rule, the coefficient formula and the norm bound take it finite.
+infinite; the chain rule and the coefficient formula take it finite. The norm bound holds for any
+`σ`: a coefficient of `F (∑ a_k z_k)` only involves the finitely many variables with a copy in its
+exponent (`coeff_copySubst_rename_killCompl`), which reduces it to the finite case.
 
 The coefficient formula is the multinomial theorem: the coefficient of `z ^ γ` in
 `F (∑ a_k z_k)` is `a ^ γ` times a product of multinomial coefficients times the coefficient of `F`
@@ -42,12 +45,15 @@ which the formula above expresses through a coefficient of `G_c`.
   `substAlgHom` and `subst`.
 * `MvPowerSeries.pderiv_copySubst`: the chain rule, for finitely many variables.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
-* `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`: compatibility with scaling
-  and with ring maps.
+* `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`,
+  `MvPowerSeries.copySubst_rename`: compatibility with scaling, ring maps and renaming along an
+  embedding.
+* `MvPowerSeries.coeff_copySubst_rename_killCompl`: a coefficient only depends on the variables
+  with a copy in its exponent.
 * `MvPowerSeries.coeff_copySubst`: the coefficients, by the multinomial theorem, for finitely many
   variables.
-* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, for finitely many variables
-  and coefficients `a_k` of norm at most `1`,
+* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, for any set of variables and
+  coefficients `a_k` of norm at most `1`,
   `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
 
 ## References
@@ -63,8 +69,9 @@ which the formula above expresses through a coefficient of `G_c`.
   from a factorial identity through jets along linear substitutions, and the norm bound is over
   `ℂ_[p]`. Here the substitution allows any set of variables, the formula holds over every
   commutative ring, proved by the multinomial theorem, and the bound holds over every ultrametric
-  seminormed commutative ring; its intermediate step
-  `MvPowerSeries.coeff_prod_sum_smul_X_pow`, which holds over every commutative semiring, is new.
+  seminormed commutative ring and any set of variables. The intermediate steps
+  `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
+  and `coeff_copySubst_rename_killCompl` are new.
 -/
 
 public section
@@ -165,6 +172,64 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
   · symm
     rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
 
+/-- Renaming the variables along an embedding commutes with the substitution of copies:
+`(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to `(e t, k)`. -/
+theorem copySubst_rename {τ : Type*} (e : τ ↪ σ) (a : K → R) (G : MvPowerSeries τ R) :
+    copySubst a (rename e G) =
+      rename (e.prodMap (Function.Embedding.refl K)) (copySubst a G) := by
+  have ha' := hasSubst_sum_smul_X (σ := τ) a
+  have he' := HasSubst.X_comp (R := R) (σ := τ × K) (e.prodMap (Function.Embedding.refl K))
+  rw [copySubst_apply, copySubst_apply, subst_rename e G (hasSubst_sum_smul_X a), rename_eq_subst,
+    subst_comp_subst_apply ha' he']
+  congr 1
+  funext t
+  -- Both sides are the linear form `∑ a_k z_(e t, k)`.
+  rw [Function.comp_apply, ← coe_substAlgHom he', map_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [map_smul, coe_substAlgHom, subst_X he']
+  rfl
+
+/-- **Locality of the coefficients.** If every variable `(x, k)` in `γ` has `x` in the range of
+an embedding `e`, then the coefficient of `z ^ γ` in `F (∑ a_k z_k)` does not change when the
+variables of `F` outside the range of `e` are set to zero. -/
+theorem coeff_copySubst_rename_killCompl {τ : Type*} (e : τ ↪ σ) (a : K → R)
+    (F : MvPowerSeries σ R) {γ : σ × K →₀ ℕ} (hγ : ∀ y ∈ γ.support, y.1 ∈ Set.range e) :
+    coeff γ (copySubst a (rename e (killCompl e F))) = coeff γ (copySubst a F) := by
+  classical
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, copySubst_apply,
+    coeff_subst (hasSubst_sum_smul_X a)]
+  refine finsum_eq_zero_of_forall_eq_zero fun d ↦ ?_
+  by_cases hd : ∀ x ∈ d.support, x ∈ Set.range e
+  · -- On the range of `e`, the two series have the same coefficients.
+    obtain ⟨d', rfl⟩ : d ∈ Set.range (Finsupp.embDomain e) :=
+      (Finsupp.mem_range_embDomain_iff _ _).2 fun x hx ↦ hd x hx
+    simp [coeff_killCompl]
+  · -- A variable `x` outside the range occurs in `d`, but no copy of it occurs in `γ`.
+    push Not at hd
+    obtain ⟨x, hx, hxe⟩ := hd
+    let w : σ × K → ℕ := fun y ↦ if y.1 = x then 1 else 0
+    have hγw : Finsupp.weight w γ = 0 := by
+      rw [Finsupp.weight_apply, Finsupp.sum, sum_eq_zero fun y hy ↦ ?_]
+      simp only [w, smul_eq_mul, mul_eq_zero, ite_eq_right_iff, one_ne_zero, imp_false]
+      exact Or.inr fun h ↦ hxe (h ▸ hγ y hy)
+    have hL : 1 ≤ (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R)).weightedOrder w := by
+      refine nat_le_weightedOrder w fun d' hd' ↦ ?_
+      simp only [map_sum, coeff_smul, coeff_X]
+      refine sum_eq_zero fun k _ ↦ ?_
+      have hk : d' ≠ Finsupp.single (x, k) 1 := fun h ↦ by simp [h, w, Finsupp.weight_single] at hd'
+      simp [hk]
+    have hpow : 1 ≤ (d.prod fun y n ↦
+        (∑ k : K, a k • (X (y, k) : MvPowerSeries (σ × K) R)) ^ n).weightedOrder w := by
+      rw [Finsupp.prod, ← mul_prod_erase _ _ hx]
+      refine le_trans ?_ (le_weightedOrder_mul w)
+      refine le_trans ?_ le_self_add
+      refine le_trans ?_ (le_weightedOrder_pow w _)
+      calc (1 : ℕ∞) ≤ d x • 1 := by
+            simpa using Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hx)
+        _ ≤ _ := nsmul_le_nsmul_right hL _
+    rw [smul_eq_mul, coeff_eq_zero_of_lt_weightedOrder w
+      (by rw [hγw]; exact lt_of_lt_of_le zero_lt_one hpow), mul_zero]
+
 section Fintype
 
 variable [Fintype σ]
@@ -233,24 +298,37 @@ theorem coeff_copySubst (a : K → R) (F : MvPowerSeries σ R) (γ : σ × K →
 end Fintype
 
 /-- **Copies with small coefficients do not enlarge coefficients.** Over an ultrametric
-seminormed ring, for finitely many variables, if the coefficients `a k` have norm at most `1`, then
+seminormed ring, for any set of variables, if the coefficients `a k` have norm at most `1`, then
 `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`: each coefficient of
 `F (∑ a_k z_k)` is at most as large as the coefficient of `F` at the exponent that adds up the
-copies of each variable. The normalisation `‖1‖ = 1` is not needed. -/
-theorem norm_coeff_copySubst_le [Finite σ] {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
+copies of each variable. Neither `‖1‖ = 1` nor finitely many variables are needed. -/
+theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
     {a : K → R} (ha : ∀ k, ‖a k‖ ≤ 1) (F : MvPowerSeries σ R) (γ : σ × K →₀ ℕ) :
     ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  have := Fintype.ofFinite σ
-  rw [coeff_copySubst, ← Nat.cast_prod]
-  set N : ℕ := ∏ x : σ, Nat.multinomial univ fun k : K ↦ γ (x, k)
-  set c := coeff (γ.mapDomain Prod.fst) F
+  classical
+  -- Only the finitely many variables `x` with a copy in `γ` matter.
+  let s : Finset σ := γ.support.image Prod.fst
+  let e : s ↪ σ := Function.Embedding.subtype _
+  have hγ : ∀ y ∈ γ.support, y.1 ∈ Set.range e := fun y hy ↦ ⟨⟨y.1, mem_image_of_mem _ hy⟩, rfl⟩
+  obtain ⟨γ', hγ'⟩ : γ ∈ Set.range (Finsupp.embDomain (e.prodMap (Function.Embedding.refl K))) :=
+    (Finsupp.mem_range_embDomain_iff _ _).2 fun y hy ↦ by
+      obtain ⟨x, hx⟩ := hγ y hy
+      exact ⟨(x, y.2), by simp [hx]⟩
+  have h_fst : γ.mapDomain Prod.fst = Finsupp.embDomain e (γ'.mapDomain Prod.fst) := by
+    rw [← hγ', Finsupp.embDomain_eq_mapDomain, Finsupp.embDomain_eq_mapDomain,
+      ← Finsupp.mapDomain_comp, ← Finsupp.mapDomain_comp]
+    rfl
+  rw [← coeff_copySubst_rename_killCompl e a F hγ, copySubst_rename, h_fst, ← hγ',
+    coeff_embDomain_rename, ← coeff_killCompl, coeff_copySubst, ← Nat.cast_prod]
+  set N : ℕ := ∏ x : s, Nat.multinomial univ fun k : K ↦ γ' (x, k)
+  set c := coeff (γ'.mapDomain Prod.fst) (killCompl e F)
   -- The multinomial factor is a natural-number multiple, bounded by the ultrametric inequality,
   -- and the product of powers of the real numbers `‖a k‖ ≤ 1` is at most `1`.
-  calc _ = ‖N • (c * ∏ y : σ × K, a y.2 ^ γ y)‖ := by
+  calc _ = ‖N • (c * ∏ y : s × K, a y.2 ^ γ' y)‖ := by
         rw [nsmul_eq_mul, mul_comm _ (N : R), mul_assoc, mul_comm c]
-    _ ≤ ‖c * ∏ y : σ × K, a y.2 ^ γ y‖ := IsUltrametricDist.norm_nsmul_le _ _
-    _ ≤ ‖c‖ * ∏ y : σ × K, ‖a y.2‖ ^ γ y :=
-        Finset.norm_mul_prod_pow_le univ (fun y ↦ a y.2) (fun y ↦ γ y) c
+    _ ≤ ‖c * ∏ y : s × K, a y.2 ^ γ' y‖ := IsUltrametricDist.norm_nsmul_le _ _
+    _ ≤ ‖c‖ * ∏ y : s × K, ‖a y.2‖ ^ γ' y :=
+        Finset.norm_mul_prod_pow_le univ (fun y ↦ a y.2) (fun y ↦ γ' y) c
     _ ≤ ‖c‖ := mul_le_of_le_one_right (norm_nonneg _)
         (prod_le_one₀ (fun _ _ ↦ by positivity) fun y _ ↦ pow_le_one₀ (norm_nonneg _) (ha y.2))
 
