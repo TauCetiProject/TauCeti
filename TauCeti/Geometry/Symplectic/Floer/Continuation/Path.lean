@@ -34,7 +34,9 @@ their common value where the two sets of data agree (`TauCeti.Floer.pathAlmostCo
 compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
-(`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`).
+(`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`), also
+as a family in a further parameter when the two sets of data are families
+(`TauCeti.Floer.contDiffAt_pathAlmostComplex_and_pathHamiltonian_family`).
 Deforming the data along this path is how the Fredholm index of a linearized Floer operator is shown
 not to depend on the data away from the ends.
 
@@ -237,6 +239,42 @@ theorem contDiff_pathAlmostComplex {n : ℕ∞} (h₀ : ω.Compatible J₀)
       (pathAlmostComplex h₀ hJt hJ't q.1 q.2).toLinearMap.toContinuousLinearMap :=
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_pathAlmostComplex h₀ hJt hJ't hJ.contDiffAt hJ'.contDiffAt
+
+/-- The path of data between two families of data `(J_i(p), K_{s,i}(p), K_{t,i}(p))`, `i = 1, 2`,
+indexed by a parameter `p`, read as a family in the parameter `(σ, p)`, is `Cⁿ` (with `Cᵐ`
+Hamiltonians) wherever both families are. -/
+theorem contDiffAt_pathAlmostComplex_and_pathHamiltonian_family {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {n m : ℕ∞} (h₀ : ω.Compatible J₀)
+    {J₁ J₂ : P × Z → V → AlmostComplexStructure V} (hJt₁ : ∀ p y, ω.Tames (J₁ p y))
+    (hJt₂ : ∀ p y, ω.Tames (J₂ p y)) {Ks₁ Kt₁ Ks₂ Kt₂ : P × Z → V → ℝ} {p : ℝ × P} {z : Z} {y : V}
+    (hJ₁ : ContDiffAt ℝ n
+      (fun r : (P × Z) × V ↦ (J₁ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
+    (hJ₂ : ContDiffAt ℝ n
+      (fun r : (P × Z) × V ↦ (J₂ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
+    (hKs₁ : ContDiffAt ℝ m (uncurry Ks₁) ((p.2, z), y))
+    (hKs₂ : ContDiffAt ℝ m (uncurry Ks₂) ((p.2, z), y))
+    (hKt₁ : ContDiffAt ℝ m (uncurry Kt₁) ((p.2, z), y))
+    (hKt₂ : ContDiffAt ℝ m (uncurry Kt₂) ((p.2, z), y)) :
+    ContDiffAt ℝ n (fun r : ((ℝ × P) × Z) × V ↦ (pathAlmostComplex h₀ hJt₁ hJt₂
+      (r.1.1.1, (r.1.1.2, r.1.2)) r.2).toLinearMap.toContinuousLinearMap) ((p, z), y) ∧
+    ContDiffAt ℝ m (uncurry fun r : (ℝ × P) × Z ↦
+      pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) ∧
+    ContDiffAt ℝ m (uncurry fun r : (ℝ × P) × Z ↦
+      pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) := by
+  -- Each is the corresponding path, a function of `((σ, (p, z)), y)`, after reassociation. The
+  -- empty ascriptions `(e :)` elaborate each composite `F ∘ g`, with `g` the map of `hg`, on its
+  -- own first; the result then matches the stated reassociated map because `Function.comp`
+  -- unfolds definitionally.
+  have hg : ContDiffAt ℝ ⊤ (fun r : ((ℝ × P) × Z) × V ↦
+      ((r.1.1.1, (r.1.1.2, r.1.2)), r.2)) ((p, z), y) :=
+    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
+      contDiff_snd).contDiffAt
+  exact ⟨((contDiffAt_pathAlmostComplex h₀ hJt₁ hJt₂ (p := (p.1, (p.2, z))) hJ₁ hJ₂).comp
+      ((p, z), y) (hg.of_le le_top) :),
+    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKs₁ hKs₂).comp ((p, z), y)
+      (hg.of_le le_top) :),
+    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKt₁ hKt₂).comp ((p, z), y)
+      (hg.of_le le_top) :)⟩
 
 end Smooth
 
