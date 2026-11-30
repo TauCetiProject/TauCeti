@@ -35,12 +35,14 @@ with coefficients in its DG local system only sees the classical counts of traje
   (`IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`).
 
 The declarations cited without the `TauCeti.` prefix are in the namespace
-`TauCeti.IsAdaptedPseudoGradient`. So the DG Morse complex of the trivial fibration is the complex
-`C_*(F) ⊗ ⟨Crit f⟩` with differential `D (α ⊗ x) = ∂α ⊗ x ± Σ_y ε(m x y) α ⊗ y`, the tensor
-product of the chains on the fibre with the complex of the augmented counts. With coefficients in
-`ZMod 2` and a chain system giving every trajectory the coefficient `1`, the matrix `ε(m x y)` of
-that complex has the coefficients of the mod-two Morse boundary of `f`. Over a field the
-Künneth theorem, not formalized here, then computes its homology as `H_*(M) ⊗ H_*(F)`. The twisting
+`TauCeti.IsAdaptedPseudoGradient`. So the DG Morse complex of the trivial fibration is
+quasi-isomorphic to the twisted complex of `ε ∘ m` with coefficients in `C_*(F)`. Informally, and
+without a Lean statement here, that twisted complex is the complex `C_*(F) ⊗ ⟨Crit f⟩` with
+differential `D (α ⊗ x) = ∂α ⊗ x ± Σ_y ε(m x y) α ⊗ y`, the tensor product of the chains on the
+fibre with the complex of the augmented counts. With coefficients in `ZMod 2` and a chain system
+giving every trajectory the coefficient `1`, the entries `ε(m x y)` between consecutive indices
+are the coefficients of the mod-two Morse boundary of `f`. Over a field the Künneth theorem, not
+formalized here, would then compute its homology as `H_*(M) ⊗ H_*(F)`. The twisting
 of the Barraud–Cornea cocycle is invisible for this local system, unlike for the path-loop
 fibration, where the loops act on their own chains.
 
