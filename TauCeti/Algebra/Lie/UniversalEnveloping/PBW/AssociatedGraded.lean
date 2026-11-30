@@ -42,6 +42,8 @@ here.
   zero in `PBWGradedPiece R L k` iff it lies in `pbwFiltrationPrevious R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_surjective`: every class in
   `PBWGradedPiece R L k` is represented by an element of `pbwFiltration R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.gradedMul_pbwGradedPieceMk`: the graded product of two
+  projected PBW filtration representatives is the projection of their filtered product.
 * `TauCeti.UniversalEnvelopingAlgebra.PBWAssociatedGraded`: the direct sum of the PBW graded
   pieces.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedGenerator`: the degree-one class of the canonical
@@ -116,6 +118,17 @@ step. -/
 theorem pbwGradedPieceMk_surjective (k : ℕ) :
     Function.Surjective (pbwGradedPieceMk R L k) :=
   (Submodule.mkQ_surjective _).comp (LinearEquiv.surjective _)
+
+/-- The graded product of two projected PBW filtration representatives is the projection of their
+filtered product. -/
+@[simp]
+theorem gradedMul_pbwGradedPieceMk {i j : ℕ} (x : pbwFiltration R L i)
+    (y : pbwFiltration R L j) :
+    gradedMul (_root_.UniversalEnvelopingAlgebra.ι R : L →ₗ⁅R⁆ U).toLinearMap i j
+        (pbwGradedPieceMk R L i x) (pbwGradedPieceMk R L j y) =
+      pbwGradedPieceMk R L (i + j)
+        ⟨(x : U) * (y : U), mul_mem_pbwFiltration R L x.property y.property⟩ := by
+  rw [pbwGradedPieceMk_apply, pbwGradedPieceMk_apply, pbwGradedPieceMk_apply, gradedMul_apply_mk]
 
 /-- The associated graded of the PBW filtration of `U(L)`. -/
 abbrev PBWAssociatedGraded (R : Type u) (L : Type v) [CommRing R] [LieRing L]

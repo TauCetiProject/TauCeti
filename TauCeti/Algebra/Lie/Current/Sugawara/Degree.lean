@@ -107,6 +107,13 @@ theorem sugawaraDegree_def (c : K) :
     sugawaraDegree Φ hΦ hΦs a c = -sugawaraVirasoro Φ hΦ hΦs a c 0 :=
   (rfl)
 
+/-- At the critical parameter `1 - 2 * a * c = 0`, the totalised Sugawara degree element
+vanishes. -/
+@[simp]
+theorem sugawaraDegree_eq_zero_of_one_sub_two_mul_eq_zero {c : K} (hc : 1 - 2 * a * c = 0) :
+    sugawaraDegree Φ hΦ hΦs a c = 0 := by
+  simp [sugawaraDegree_def, hc]
+
 /-- **The completed degree derivation `t d/dt` multiplies `Sₙ` by `n`**, at every level (including
 the critical level and `a = 0`) and for every invariant symmetric form `Φ`. -/
 theorem vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraMode (n : ℤ) :
@@ -214,7 +221,7 @@ theorem sugawaraDegree_mul_sugawaraVirasoro_sub_mul {c : K}
         sugawaraVirasoro Φ hΦ hΦs a c n * sugawaraDegree Φ hΦ hΦs a c =
       (n : K) • sugawaraVirasoro Φ hΦ hΦs a c n := by
   by_cases hc : 1 - 2 * a * c = 0
-  · simp [sugawaraDegree_def, sugawaraVirasoro_def, hc]
+  · simp [hc]
   · rw [sugawaraDegree_mul_sub_mul h hc,
       vectorFieldCompletedEnvelopingDerivation_single_one_sugawaraVirasoro,
       Int.cast_smul_eq_zsmul]

@@ -30,8 +30,8 @@ Applying generator multiplication to the canonical Killing Casimir tensor
 `TauCeti.killingCasimirTensor K L ∈ L ⊗[K] L` yields the **quadratic symmetric Casimir**
 `∑ᵢ xᵢ yᵢ ∈ S²(L)` (`TauCeti.symmetricCasimir`), which expands identically in any basis, is
 homogeneous of degree two, and evaluates under `κ(v, ·)` to `κ(v, v)`. Away from characteristic
-two it is nonzero whenever `L` is nontrivial; in characteristic two the Killing form is alternating,
-so the sum vanishes in `S²(L)`.
+two it is nonzero whenever `L` is nontrivial; in characteristic two, the nondegenerate Killing form
+assumed here is alternating, so the sum vanishes in `S²(L)`.
 
 ## Main definitions
 
@@ -48,10 +48,11 @@ so the sum vanishes in `S²(L)`.
   action on `S(L)` with the coadjoint action on `S(L*)`.
 * `TauCeti.map_killingSymmetricEquiv_lieInvariants`: it carries the invariants `S(L)^L` onto the
   invariant polynomial functions `S(L*)^L`.
-* `TauCeti.symmetricCasimir_eq_sum`, `TauCeti.symmetricCasimir_mem_homogeneousSubmodule`,
-  `TauCeti.symmetricCasimir_mem_lieInvariants`, `TauCeti.lift_killingForm_symmetricCasimir`,
-  `TauCeti.symmetricCasimir_ne_zero`: basis independence, degree-two homogeneity, adjoint
-  invariance, Killing evaluation, and nonvanishing of `symmetricCasimir`.
+* `TauCeti.symmetricCasimir_def`, `TauCeti.symmetricCasimir_eq_sum`,
+  `TauCeti.symmetricCasimir_mem_homogeneousSubmodule`, `TauCeti.symmetricCasimir_mem_lieInvariants`,
+  `TauCeti.lift_killingForm_symmetricCasimir`, `TauCeti.symmetricCasimir_ne_zero`: defining
+  equation, basis independence, degree-two homogeneity, adjoint invariance, Killing evaluation, and
+  nonvanishing of `symmetricCasimir`.
 
 ## References
 
@@ -136,6 +137,14 @@ noncomputable def symmetricCasimir : SymmetricAlgebra K L :=
   LinearMap.mul' K (SymmetricAlgebra K L)
     (TensorProduct.map (ι K L) (ι K L) (killingCasimirTensor K L))
 
+/-- The quadratic symmetric Casimir is obtained by applying generator multiplication to
+`TauCeti.killingCasimirTensor K L`. -/
+theorem symmetricCasimir_def :
+    symmetricCasimir K L =
+      LinearMap.mul' K (SymmetricAlgebra K L)
+        (TensorProduct.map (ι K L) (ι K L) (killingCasimirTensor K L)) := by
+  rw [symmetricCasimir]
+
 variable {K L} in
 /-- **The quadratic symmetric Casimir may be computed in any basis.** -/
 theorem symmetricCasimir_eq_sum {ι' : Type*} [DecidableEq ι'] [Fintype ι']
@@ -178,8 +187,8 @@ theorem lift_killingForm_symmetricCasimir (v : L) :
   rw [LinearMap.BilinForm.sum_apply_smul_dualBasis hnd b v]
 
 /-- **Away from characteristic two, the quadratic symmetric Casimir of a nontrivial Lie algebra is
-nonzero.** In characteristic two the Killing form is alternating, so `∑ᵢ xᵢ yᵢ` vanishes in
-`S²(L)`. -/
+nonzero.** In characteristic two, the nondegenerate Killing form assumed here is alternating, so
+`∑ᵢ xᵢ yᵢ` vanishes in `S²(L)`. -/
 theorem symmetricCasimir_ne_zero [NeZero (2 : K)] [Nontrivial L] :
     symmetricCasimir K L ≠ 0 := by
   intro h0

@@ -147,6 +147,13 @@ def sugawaraMode (n : ℤ) : CompletedEnveloping Φ hΦ hΦs a :=
 
 variable {Φ hΦ hΦs a}
 
+/-- The Segal--Sugawara mode `Sₙ` is obtained by applying `normalOrderedMode` to
+`TauCeti.killingCasimirTensor K L`. -/
+theorem sugawaraMode_def (n : ℤ) :
+    sugawaraMode Φ hΦ hΦs a n =
+      TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) (killingCasimirTensor K L) :=
+  (rfl)
+
 /-- **The Segal--Sugawara modes may be computed in any basis**: `Sₙ = ∑ᵢ :xᵢ yᵢ:_n` for every basis
 `xᵢ` of `L` and its Killing-dual basis `yᵢ`. -/
 theorem sugawaraMode_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Module.Basis ι K L)
@@ -308,6 +315,14 @@ theorem sugawaraVirasoro_def (c : K) (m : ℤ) :
     sugawaraVirasoro Φ hΦ hΦs a c m = (1 - 2 * a * c)⁻¹ • sugawaraMode Φ hΦ hΦs a m :=
   (rfl)
 
+/-- At the critical parameter `1 - 2 * a * c = 0`, the totalised Segal--Sugawara Virasoro mode
+vanishes. -/
+@[simp]
+theorem sugawaraVirasoro_eq_zero_of_one_sub_two_mul_eq_zero {c : K} (hc : 1 - 2 * a * c = 0)
+    (m : ℤ) :
+    sugawaraVirasoro Φ hΦ hΦs a c m = 0 := by
+  simp [sugawaraVirasoro_def, hc]
+
 /-- **The commutator of a normalised Segal--Sugawara Virasoro mode with a current mode**:
 `[Lₘ, z_k] = -k z_{m+k}` whenever `Φ = c • κ_L` and `1 - 2 a c ≠ 0`. -/
 theorem sugawaraVirasoro_mul_toCompletedEnveloping_sub_mul {c : K}
@@ -348,6 +363,16 @@ variable (K L) in
 theorem sugawaraCentralCharge_def (a c : K) :
     sugawaraCentralCharge K L a c = -(2 * a * c) / (1 - 2 * a * c) * (Module.finrank K L : K) :=
   (rfl)
+
+omit [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
+variable (K L) in
+/-- At the critical parameter `1 - 2 * a * c = 0`, the totalised Sugawara central charge scalar
+vanishes. -/
+@[simp]
+theorem sugawaraCentralCharge_eq_zero_of_one_sub_two_mul_eq_zero {a c : K}
+    (hc : 1 - 2 * a * c = 0) :
+    sugawaraCentralCharge K L a c = 0 := by
+  simp [sugawaraCentralCharge_def, hc]
 
 /-- **The completed level comparison preserves the Segal--Sugawara modes.** If `Ψ = k • Φ`, the
 completed level comparison from `Û(ĝ_Ψ)` at central value `1` to `Û(ĝ_Φ)` at central value `k`

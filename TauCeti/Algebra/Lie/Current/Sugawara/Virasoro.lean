@@ -246,7 +246,7 @@ theorem sugawaraVirasoro_mul_sugawaraVirasoro_sub_mul [NeZero (2 : K)] [NeZero (
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
           (if m + n = 0 then ((m : K) ^ 3 - m) / 12 * sugawaraCentralCharge K L a c else 0) := by
   by_cases hc : 1 - 2 * a * c = 0
-  · simp [sugawaraVirasoro_def, sugawaraCentralCharge_def, hc]
+  · simp [hc]
   have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
   have h3 : (3 : K) ≠ 0 := NeZero.ne (3 : K)
   have h6 : (6 : K) ≠ 0 := by

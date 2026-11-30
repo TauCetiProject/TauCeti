@@ -41,9 +41,11 @@ well as the quadratic Segal--Sugawara state `S₋₂ |0⟩` (`TauCeti.CurrentAlg
   (`TauCeti.CurrentAlgebra.envelopingι_single_one_smul_sugawaraVacuum_of_eq_smul_killingForm`).
   Hence `S₋₂ |0⟩` is killed by all nonnegative currents `L[[t]]` at the critical level `2 a Φ = κ_L`
   (`TauCeti.CurrentAlgebra.envelopingι_smul_sugawaraVacuum_eq_zero`), and is not killed by all of
-  `L[[t]]` when `Φ = c • κ_L`, `1 - 2 a c ≠ 0`, and `L` is nontrivial
+  `L[[t]]` whenever `2 a Φ ≠ κ_L`
   (`TauCeti.CurrentAlgebra.not_forall_envelopingι_smul_sugawaraVacuum_eq_zero`), so
-  `S₋₂ ∉ Z(Û)` (`TauCeti.CurrentAlgebra.sugawaraMode_neg_two_notMem_center`).
+  `S₋₂ ∉ Z(Û)` (`TauCeti.CurrentAlgebra.sugawaraMode_neg_two_notMem_center`), yielding the exact
+  characterizations `TauCeti.CurrentAlgebra.forall_envelopingι_smul_sugawaraVacuum_eq_zero_iff` and
+  `TauCeti.CurrentAlgebra.sugawaraMode_neg_two_mem_center_iff`.
 
 ## Main definitions
 
@@ -62,9 +64,10 @@ well as the quadratic Segal--Sugawara state `S₋₂ |0⟩` (`TauCeti.CurrentAlg
 * `TauCeti.CurrentAlgebra.sugawaraVacuum_eq_sum`: `S₋₂ |0⟩ = ∑ᵢ (bᵢ)₋₁ (b'ᵢ)₋₁ |0⟩`.
 * `TauCeti.CurrentAlgebra.envelopingι_smul_sugawaraVacuum_eq_zero`,
   `TauCeti.CurrentAlgebra.not_forall_envelopingι_smul_sugawaraVacuum_eq_zero`,
-  `TauCeti.CurrentAlgebra.sugawaraMode_neg_two_notMem_center`: `L[[t]]`-invariance of `S₋₂ |0⟩`
-  at the critical level `2 a Φ = κ_L`, and non-annihilation by `L[[t]]` and non-centrality of `S₋₂`
-  when `Φ = c • κ_L`, `1 - 2 a c ≠ 0`, and `L` is nontrivial.
+  `TauCeti.CurrentAlgebra.forall_envelopingι_smul_sugawaraVacuum_eq_zero_iff`,
+  `TauCeti.CurrentAlgebra.sugawaraMode_neg_two_notMem_center`,
+  `TauCeti.CurrentAlgebra.sugawaraMode_neg_two_mem_center_iff`: `L[[t]]`-invariance of `S₋₂ |0⟩`
+  and centrality of `S₋₂` hold if and only if `2 a Φ = κ_L`.
 
 ## References
 
@@ -303,30 +306,58 @@ theorem envelopingι_smul_sugawaraVacuum_eq_zero (h : (2 * a) • Φ = killingFo
   rw [sugawaraVacuum_def, ← limSmul_smul_of_mem_center hV (sugawaraMode_mem_center h (-2)),
     envelopingι_smul_vacuum hu, ModuleTower.limSmul_zero]
 
-/-- **When `Φ = c • κ_L`, `1 - 2 a c ≠ 0`, and `L` is nontrivial, `S₋₂ |0⟩` is not annihilated by
-`L[[t]]`**: if `z ≠ 0`, the mode `z₁` sends `S₋₂ |0⟩` to the nonzero vector
-`(1 - 2 a c) • z₋₁ |0⟩`. -/
-theorem not_forall_envelopingι_smul_sugawaraVacuum_eq_zero [Nontrivial L] {c : K}
-    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
+/-- **Away from the critical level `2 a Φ = κ_L`, `S₋₂ |0⟩` is not annihilated by `L[[t]]`**:
+if `2 a Φ ≠ κ_L`, some first-order current mode `z₁` sends `S₋₂ |0⟩` to the nonzero vector
+`(z - 2 a w)₋₁ |0⟩`, where `κ_L(w, ·) = Φ(z, ·)`. -/
+theorem not_forall_envelopingι_smul_sugawaraVacuum_eq_zero (h : (2 * a) • Φ ≠ killingForm K L) :
     ¬ ∀ u ∈ orderSubmodule K L 0, envelopingι c₀ a u • sugawaraVacuum Φ hΦ hΦs a = 0 := by
   intro hall
-  obtain ⟨z, hz⟩ := exists_ne (0 : L)
+  have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
+  obtain ⟨z, hz⟩ : ∃ z : L, ((2 * a) • Φ) z ≠ killingForm K L z :=
+    not_forall.1 fun hforall ↦ h (LinearMap.ext hforall)
+  obtain ⟨y, hzy⟩ : ∃ y : L, ((2 * a) • Φ) z y ≠ killingForm K L z y :=
+    not_forall.1 fun hforall ↦ hz (LinearMap.ext hforall)
+  set w := ((killingForm K L).toDual hnd).symm (Φ z)
+  have hw (u : L) : killingForm K L w u = Φ z u := LinearMap.BilinForm.apply_toDual_symm_apply ..
+  have hzw : z - (2 * a) • w ≠ 0 := by
+    intro h0
+    have hky : killingForm K L (z - (2 * a) • w) y = 0 := by rw [h0, map_zero, LinearMap.zero_apply]
+    rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, hw,
+      sub_eq_zero] at hky
+    exact hzy (by simpa [mul_assoc] using hky.symm)
   have h1 := hall (HahnSeries.single 1 (1 : K) ⊗ₜ[K] z)
     (single_tmul_mem_orderSubmodule K L zero_le_one 1 z)
-  rw [envelopingι_single_one_smul_sugawaraVacuum_of_eq_smul_killingForm h z, smul_eq_zero] at h1
-  have hv0 : ι[z, -1] • vacuum Φ hΦ hΦs a = 0 := h1.resolve_left hc
-  exact hz (envelopingι_single_smul_vacuum_injective neg_one_lt_zero (hv0.trans (by simp)))
+  rw [envelopingι_single_smul_sugawaraVacuum_of_nonneg hw zero_le_one, Int.cast_one, one_smul] at h1
+  have hidx : (1 - 2 : ℤ) = -1 := by norm_num
+  rw [hidx] at h1
+  exact hzw (envelopingι_single_smul_vacuum_injective neg_one_lt_zero (h1.trans (by simp)))
 
-/-- **When `Φ = c • κ_L`, `1 - 2 a c ≠ 0`, and `L` is nontrivial, `S₋₂` does not lie in the
-completed center `Z(Û)`.** -/
-theorem sugawaraMode_neg_two_notMem_center [Nontrivial L] {c : K}
-    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
+/-- **`S₋₂ |0⟩` is annihilated by all nonnegative currents `L[[t]]` if and only if the level is
+critical (`2 a Φ = κ_L`).** -/
+theorem forall_envelopingι_smul_sugawaraVacuum_eq_zero_iff :
+    (∀ u ∈ orderSubmodule K L 0, envelopingι c₀ a u • sugawaraVacuum Φ hΦ hΦs a = 0) ↔
+      (2 * a) • Φ = killingForm K L :=
+  ⟨fun hall ↦ not_not.1 fun hne ↦
+      not_forall_envelopingι_smul_sugawaraVacuum_eq_zero (hΦ := hΦ) (hΦs := hΦs) hne hall,
+    fun h _ hu ↦ envelopingι_smul_sugawaraVacuum_eq_zero h hu⟩
+
+/-- **Away from the critical level `2 a Φ = κ_L`, `S₋₂` does not lie in the completed center
+`Z(Û)`.** -/
+theorem sugawaraMode_neg_two_notMem_center (h : (2 * a) • Φ ≠ killingForm K L) :
     sugawaraMode Φ hΦ hΦs a (-2) ∉ Subalgebra.center K Û := by
   intro hz
-  refine not_forall_envelopingι_smul_sugawaraVacuum_eq_zero (hΦ := hΦ) (hΦs := hΦs) h hc
+  refine not_forall_envelopingι_smul_sugawaraVacuum_eq_zero (hΦ := hΦ) (hΦs := hΦs) h
     fun u hu ↦ ?_
   rw [sugawaraVacuum_def, ← limSmul_smul_of_mem_center hV hz, envelopingι_smul_vacuum hu,
     ModuleTower.limSmul_zero]
+
+/-- **`S₋₂` lies in the completed center `Z(Û)` if and only if the level is critical
+(`2 a Φ = κ_L`).** -/
+theorem sugawaraMode_neg_two_mem_center_iff :
+    sugawaraMode Φ hΦ hΦs a (-2) ∈ Subalgebra.center K Û ↔ (2 * a) • Φ = killingForm K L :=
+  ⟨fun hz ↦ not_not.1 fun hne ↦
+      sugawaraMode_neg_two_notMem_center (hΦ := hΦ) (hΦs := hΦs) hne hz,
+    fun h ↦ sugawaraMode_mem_center h (-2)⟩
 
 end SugawaraVacuum
 

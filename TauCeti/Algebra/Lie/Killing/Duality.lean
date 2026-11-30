@@ -35,6 +35,8 @@ form, with its evaluation lemmas, and constructs the canonical Killing Casimir t
 * `TauCeti.toLinearMap_killingDuality`: its underlying linear map is the Killing form.
 * `TauCeti.killingDuality_symm_coord`: `killingDuality.symm` sends `b.coord i` to
   `killingDualBasis b i`.
+* `TauCeti.killingCasimirTensor_def`: `killingCasimirTensor K L` is the image of
+  `coevaluation K L 1` under `killingDuality.symm` on the second factor.
 * `TauCeti.killingCasimirTensor_eq_sum`: `killingCasimirTensor K L = ∑ᵢ bᵢ ⊗ b'ᵢ` in any finite
   basis `b` and its Killing-dual basis `b'`.
 * `TauCeti.lie_killingCasimirTensor_eq_zero`: `killingCasimirTensor K L` is invariant under the
@@ -95,6 +97,13 @@ theorem killingDuality_symm_coord {ι : Type*} [DecidableEq ι] [Finite ι]
 `TauCeti.killingDuality` to the second factor of `coevaluation K L 1`. -/
 noncomputable def killingCasimirTensor : L ⊗[K] L :=
   ((killingDuality K L).symm : Dual K L →ₗ[K] L).lTensor L (_root_.coevaluation K L 1)
+
+/-- The Killing Casimir tensor is obtained by applying the inverse of `TauCeti.killingDuality` to
+the second factor of `coevaluation K L 1`. -/
+theorem killingCasimirTensor_def :
+    killingCasimirTensor K L =
+      ((killingDuality K L).symm : Dual K L →ₗ[K] L).lTensor L (_root_.coevaluation K L 1) := by
+  rw [killingCasimirTensor]
 
 variable {K L} in
 /-- **The Killing Casimir tensor expands as `∑ᵢ bᵢ ⊗ b'ᵢ` in every finite basis `b`** and its
