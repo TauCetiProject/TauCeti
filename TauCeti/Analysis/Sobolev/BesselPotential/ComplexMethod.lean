@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.RealInterpolation
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -358,7 +357,8 @@ private theorem exists_toDistr_eq_and_norm_le_of_complexMethod (hθ : θ ∈ Icc
     ∃ Y : H^{(1 - θ) * s₀ + θ * s₁}(E, H),
       Y.toDistr = (besselPotentialSpace E H s₀ 2 s₁ 2).sumSpaceEmbed (ComplexMethodSpace.toSum u) ∧
         ‖Y‖ ≤ ‖u‖ := by
-  have hm := min_le_one_sub_mul_add_mul (a := s₀) (b := s₁) hθ.1 hθ.2
+  have hm : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁ :=
+    Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
   -- Every trace `g` representing `u` gives an element of `H^{s_θ}` of norm at most `‖g‖`.
   have key (g) (hg : ComplexMethodSpace.mk θ g = u) : ∃ Y : H^{(1 - θ) * s₀ + θ * s₁}(E, H),
       inclusion hm Y = besselPotentialSpaceSumToMin E H 2 s₀ s₁ (ComplexMethodSpace.toSum u) ∧

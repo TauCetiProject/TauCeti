@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
-public import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 
@@ -262,7 +261,8 @@ private theorem bijective_toChartSobolevComplexMethod
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (hθ : θ ∈ Icc 0 1) :
     Function.Bijective (toChartSobolevComplexMethod he ψ (s₀ := s₀) (s₁ := s₁) χ hθ) := by
-  have h := min_le_one_sub_mul_add_mul (a := s₀) (b := s₁) hθ.1 hθ.2
+  have h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁ :=
+    Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
   refine ⟨fun x y hxy ↦ chartSobolevInclusion_injective he ψ h ?_, fun u ↦ ?_⟩
   · rw [← sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ χ hψ hχ hθ h,
       ← sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ χ hψ hχ hθ h, hxy]
@@ -306,7 +306,8 @@ theorem sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply
     (x : chartSobolevSpace he ψ ((1 - θ) * s₀ + θ * s₁)) :
     (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed
         (ComplexMethodSpace.toSum ((chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ).symm x)) =
-      chartSobolevInclusion he ψ (min_le_one_sub_mul_add_mul hθ.1 hθ.2) x :=
+      chartSobolevInclusion he ψ
+        (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)) x :=
   sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ _ hψ
     (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec hθ _ x
 
@@ -320,7 +321,7 @@ theorem chartSobolevInclusion_chartSobolevComplexMethodEquiv
     chartSobolevInclusion he ψ h (chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ u) =
       (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
   conv_rhs => rw [← (chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ).symm_apply_apply u]
-  rw [sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply]
+  exact (sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply he ψ hψ hθ _).symm
 
 /-- **Complex interpolation of the Sobolev spaces of a compact manifold**, membership form: for a
 chart partition and `0 ≤ θ ≤ 1`, an element `w` of `H^{s₀}(M) + H^{s₁}(M)` lies in
@@ -332,7 +333,8 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_chartSobolevInclusion
     (∃ v : (chartSobolevCouple he ψ s₀ s₁).ComplexMethodSpace θ,
         ComplexMethodSpace.toSum v = w) ↔
       (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed w ∈
-        range (chartSobolevInclusion he ψ (min_le_one_sub_mul_add_mul hθ.1 hθ.2)) := by
+        range (chartSobolevInclusion he ψ
+          (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))) := by
   refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨(chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ).symm x,
     sumSpace_ext _ ?_⟩⟩
   · rintro ⟨v, rfl⟩

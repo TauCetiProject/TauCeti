@@ -28,10 +28,6 @@ reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the 
 `a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
 Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 
-In a linearly ordered ring, a convex combination `(1 - t) a + t b`, `0 ≤ t ≤ 1`, is at least
-`min a b`. For the orders `s₀`, `s₁` of an interpolation couple, this places the interpolated order
-`s_θ` above the order `min s₀ s₁` of the space containing both.
-
 In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
@@ -46,7 +42,6 @@ linear programme at `1` without losing feasibility.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
-* `TauCeti.min_le_one_sub_mul_add_mul`: `min a b ≤ (1 - t) a + t b` for `0 ≤ t ≤ 1`.
 -/
 
 public section
@@ -120,14 +115,5 @@ theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrdere
       · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
   · rw [min_eq_right hyc]
     exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
-
-/-- A convex combination of `a` and `b` is at least their minimum:
-`min a b ≤ (1 - t) * a + t * b` for `0 ≤ t ≤ 1`. -/
-theorem min_le_one_sub_mul_add_mul {α : Type*} [Ring α] [LinearOrder α] [IsOrderedRing α]
-    {a b t : α} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) : min a b ≤ (1 - t) * a + t * b :=
-  calc min a b = (1 - t) * min a b + t * min a b := by rw [← add_mul, sub_add_cancel, one_mul]
-    _ ≤ (1 - t) * a + t * b :=
-      add_le_add (mul_le_mul_of_nonneg_left (min_le_left a b) (sub_nonneg.2 ht₁))
-        (mul_le_mul_of_nonneg_left (min_le_right a b) ht₀)
 
 end TauCeti
