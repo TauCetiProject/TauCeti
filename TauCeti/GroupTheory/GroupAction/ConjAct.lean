@@ -50,7 +50,6 @@ value of `ρ`.
 * `MonoidHom.conj_smul_eq_self_iff`: `MulAut.conj g` fixes `ρ` iff `ρ g` commutes with the image.
 * `MonoidHom.forall_conj_smul_eq_self_iff`: all inner automorphisms fix `ρ` iff the values of `ρ`
   commute pairwise.
-* `MonoidHom.conjugacyClass_mulAut_smul`: the quotient map to conjugacy classes is equivariant.
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
@@ -140,10 +139,13 @@ variable {G K : Type*} [Group G]
 commutes with the whole image. -/
 theorem conj_smul_eq_self_iff [Monoid K] (g : G) (ρ : G →* K) :
     MulAut.conj g • ρ = ρ ↔ ∀ x : G, Commute (ρ g) (ρ x) := by
+  rw [MonoidHom.ext_iff]
+  refine forall_congr' fun x ↦ ?_
+  -- `(MulAut.conj g • ρ) x = ρ g⁻¹ * ρ x * ρ g`. The target `K` is only a monoid, so `ρ g⁻¹` is
+  -- cancelled as the inverse of the unit `ρ.toHomUnits g`.
   have h : ρ g⁻¹ = ↑(ρ.toHomUnits g)⁻¹ := by rw [← map_inv, coe_toHomUnits]
-  simp only [MonoidHom.ext_iff, mulAut_smul_apply, MulAut.conj_symm_apply, map_mul, h, mul_assoc,
-    Units.inv_mul_eq_iff_eq_mul, coe_toHomUnits, commute_iff_eq]
-  exact forall_congr' fun _ ↦ eq_comm
+  rw [commute_iff_eq, eq_comm (a := ρ g * ρ x)]
+  simp [h, mul_assoc, Units.inv_mul_eq_iff_eq_mul]
 
 /-- All inner automorphisms fix a homomorphism exactly when its values commute pairwise. -/
 theorem forall_conj_smul_eq_self_iff [Monoid K] (ρ : G →* K) :
@@ -152,7 +154,8 @@ theorem forall_conj_smul_eq_self_iff [Monoid K] (ρ : G →* K) :
 
 /-- For a commutative target, inner automorphisms act trivially on homomorphisms. -/
 @[simp]
-theorem conj_smul_of_commMonoid [CommMonoid K] (g : G) (ρ : G →* K) : MulAut.conj g • ρ = ρ :=
+theorem conj_smul_eq_self_of_commMonoid [CommMonoid K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = ρ :=
   (conj_smul_eq_self_iff g ρ).mpr fun _ ↦ Commute.all _ _
 
 /-- An inner automorphism acts on homomorphisms into a group by conjugation in the target:
@@ -367,10 +370,11 @@ instance : MulAction (MulAut G) (ConjugacyClass G K) where
 theorem smul_def (φ : MulAut G) (c : ConjugacyClass G K) :
     φ • c = pullback φ.symm.toMonoidHom c := (rfl)
 
-/-- Precomposition by the inverse describes the action on a representative. -/
+/-- The quotient map from homomorphisms to conjugacy classes is equivariant for source
+automorphisms. -/
 @[simp]
 theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
-    φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
+    φ • ρ.conjugacyClass = (φ • ρ).conjugacyClass :=
   pullback_conjugacyClass _ _
 
 /-- Postcomposition in the target commutes with the action of source automorphisms. -/
@@ -385,7 +389,7 @@ theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
   ext c
   constructor
   · rintro ⟨φ, rfl⟩
-    simp [Subgroup.smul_def]
+    simp [Subgroup.smul_def, mulAut_smul_def]
   · rintro rfl
     exact MulAction.mem_orbit_self _
 
@@ -408,13 +412,6 @@ theorem congr_conj {G : Type*} [Group G] (g : G) :
   exact conj_smul g c
 
 end ConjugacyClass
-
-/-- The quotient map from homomorphisms to conjugacy classes is equivariant for source
-automorphisms. -/
-@[simp]
-theorem conjugacyClass_mulAut_smul (φ : MulAut G) (ρ : G →* K) :
-    (φ • ρ).conjugacyClass = φ • ρ.conjugacyClass :=
-  (ConjugacyClass.smul_conjugacyClass φ ρ).symm
 
 end ConjugacyClass
 

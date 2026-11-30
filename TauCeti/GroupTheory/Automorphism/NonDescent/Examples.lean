@@ -39,10 +39,8 @@ def freeGroupSymThree : FreeGroup (Fin 2) →* Equiv.Perm (Fin 3) :=
 theorem conj_smul_freeGroupSymThree_apply_eq_swap :
     (MulAut.conj (FreeGroup.of (0 : Fin 2)) • freeGroupSymThree) (FreeGroup.of 1) =
       Equiv.swap 0 2 := by
-  simp only [MonoidHom.conj_smul, freeGroupSymThree, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_comp, MonoidHom.coe_ofClass, Function.comp_apply, FreeGroup.lift_apply_of,
-    MulAut.conj_apply, inv_inv]
-  decide
+  have h : Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 * Equiv.swap 0 1 = Equiv.swap 0 2 := by decide
+  simpa [freeGroupSymThree] using h
 
 /-- The based action of `MulAut F₂` on `F₂ →* S₃` does not descend to the outer automorphism
 group. -/
