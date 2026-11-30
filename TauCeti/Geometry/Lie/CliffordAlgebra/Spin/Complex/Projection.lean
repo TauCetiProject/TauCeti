@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Complex.Basic
-public import TauCeti.Geometry.Lie.Subgroup.SpecialOrthogonal.Basic
+public import TauCeti.Geometry.Lie.Subgroup.SpecialOrthogonal.Complex
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange
 
 /-!
@@ -15,7 +15,8 @@ public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange
 
 For any quadratic form `Q` on `Fin n → ℂ`, `TauCeti.Geometry.Lie.Subgroup.SpecialOrthogonal.Basic`
 equips the coordinate range of `SO(Q)` inside `(Matrix (Fin n) (Fin n) ℂ)ˣ` with a real Lie-group
-structure and, when `Q` is nondegenerate, identifies its real Lie algebra with
+structure and, when `Q` is nondegenerate,
+`TauCeti.Geometry.Lie.Subgroup.SpecialOrthogonal.Complex` identifies its real Lie algebra with
 `RestrictScalars ℝ ℂ (skewAdjointMatricesLieSubalgebra (toMatrix' Q.polarBilin))` and
 `RestrictScalars ℝ ℂ (skewAdjointLieSubalgebra Q.polarBilin)`.
 
