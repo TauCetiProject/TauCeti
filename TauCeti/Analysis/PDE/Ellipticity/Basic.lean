@@ -115,6 +115,8 @@ constants are parameters, not hidden existential data.
   the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.opNorm_matrixBilinearForm_le`: pointwise operator-norm
   boundedness of the bilinear form attached to a uniformly elliptic coefficient field.
+* `TauCeti.PDE.UniformlyEllipticOn.norm_matrixBilinearForm_sub_le_two_mul`: a matrix whose form
+  has norm at most `Λ` is within `2Λ` of the coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.isBounded_image_matrixBilinearForm`: these bilinear forms
   are bounded uniformly over the domain.
 * `TauCeti.PDE.UniformlyEllipticOn.pow_card_le_det`: a symmetric uniformly elliptic coefficient
@@ -889,6 +891,14 @@ lemma opNorm_matrixBilinearForm_le_add (h : UniformlyEllipticOn Ω a lam Lam) {x
     ‖matrixBilinearForm M‖ ≤ Lam + δ :=
   (norm_le_insert' _ (matrixBilinearForm (a x))).trans
     (add_le_add (h.opNorm_matrixBilinearForm_le hx) hM)
+
+/-- A matrix whose form has norm at most `Λ` is within `2Λ` of a uniformly elliptic one: the
+deviation `‖a - A‖` from a frozen matrix is at most `2Λ` wherever both forms are bounded by `Λ`. -/
+lemma norm_matrixBilinearForm_sub_le_two_mul (h : UniformlyEllipticOn Ω a lam Lam) {x : X}
+    (hx : x ∈ Ω) {M : Matrix n n ℝ} (hM : ‖matrixBilinearForm M‖ ≤ Lam) :
+    ‖matrixBilinearForm M - matrixBilinearForm (a x)‖ ≤ 2 * Lam :=
+  (norm_sub_le (matrixBilinearForm M) (matrixBilinearForm (a x))).trans (by
+    linarith [h.opNorm_matrixBilinearForm_le hx])
 
 /-- At every point of the domain, the quadratic form is bounded above by `Λ‖ξ‖²`. -/
 @[grind =>]
