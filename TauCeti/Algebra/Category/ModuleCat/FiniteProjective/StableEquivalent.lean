@@ -159,17 +159,6 @@ theorem classOf_free (n : ℕ) : classOf Λ (Fin n → Λ) n = 0 := by
   exact SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := of Λ (Fin n → Λ)) (R' := of Λ Λ)
     (.refl _ _) (.refl _ _)
 
-/-- Extension of scalars on split `K₀` sends `[M] - n[Λ]` to `[Λ' ⊗_Λ M] - n[Λ']`, for every
-finitely generated projective `Λ`-module `M`. -/
-@[simp]
-theorem map_extendScalars_classOf {Λ' : Type u} [Ring Λ'] (f : Λ →+* Λ') (n : ℕ) :
-    SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars (classOf Λ M n) =
-      classOf Λ' (BalancedExtension f M) n := by
-  rw [classOf_def, classOf_def, map_sub, map_nsmul,
-    SplitK0.map_of, SplitK0.map_of,
-    SplitK0.of_extendScalars_obj (Q := of Λ' (BalancedExtension f M)) (.refl _ _),
-    SplitK0.of_extendScalars_obj (Q := of Λ' Λ') (BalancedExtension.rid f)]
-
 end ClassOf
 
 end FiniteProjectiveModules

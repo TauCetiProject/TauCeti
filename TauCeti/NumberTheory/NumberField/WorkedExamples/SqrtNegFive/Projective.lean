@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.ClassNumber
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.LocalRing
 import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
 import TauCeti.RingTheory.PicardGroup.RankOne
 

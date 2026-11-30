@@ -254,14 +254,20 @@ noncomputable def liftNatIso : F ≅ G :=
   (Q.fullyFaithfulι.whiskeringRight _).preimageIso
     (eF ≪≫ P.ι.isoWhiskerLeft α ≪≫ eG.symm)
 
+/-- Lifting the identity natural isomorphism between identical lifts yields the identity natural
+isomorphism. -/
 theorem liftNatIso_refl : liftNatIso eF eF (Iso.refl F') = Iso.refl F :=
   Iso.ext <| (Q.fullyFaithfulι.whiskeringRight _).map_injective <| by
     simp [-Functor.whiskeringRight_obj_map, liftNatIso]
 
+/-- Lifting the inverse of a natural isomorphism is the inverse of the lifted natural
+isomorphism, exchanging the source and target compatibility isomorphisms. -/
 theorem liftNatIso_symm : (liftNatIso eF eG α).symm = liftNatIso eG eF α.symm :=
   Iso.ext <| (Q.fullyFaithfulι.whiskeringRight _).map_injective <| by
     simp [-Functor.whiskeringRight_obj_map, liftNatIso, Category.assoc]
 
+/-- Composing two lifted natural isomorphisms sharing the intermediate compatibility isomorphism
+`eG` yields the lift of the composite natural isomorphism. -/
 theorem liftNatIso_trans :
     liftNatIso eF eG α ≪≫ liftNatIso eG eH β = liftNatIso eF eH (α ≪≫ β) :=
   Iso.ext <| (Q.fullyFaithfulι.whiskeringRight _).map_injective <| by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Ring.Opposite
 
 /-!
 # Finiteness of modules under scalar pullback and change of rings
@@ -70,11 +71,13 @@ theorem finite_toModule_snd (R S : Type*) [Ring R] [Ring S] :
 /-- `Rᵐᵒᵖ` is finitely generated as an `(R × S)ᵐᵒᵖ`-module via `RingHom.op (RingHom.fst R S)`. -/
 theorem finite_toModule_op_fst (R S : Type*) [Ring R] [Ring S] :
     letI := (op (fst R S)).toModule; Module.Finite (R × S)ᵐᵒᵖ Rᵐᵒᵖ :=
-  Module.Finite.compHom_of_surjective (M := _) _ fun a ↦ ⟨MulOpposite.op (a.unop, 0), rfl⟩
+  Module.Finite.compHom_of_surjective (M := _) _
+    ((RingHom.surjective_op_iff _).2 Prod.fst_surjective)
 
 /-- `Sᵐᵒᵖ` is finitely generated as an `(R × S)ᵐᵒᵖ`-module via `RingHom.op (RingHom.snd R S)`. -/
 theorem finite_toModule_op_snd (R S : Type*) [Ring R] [Ring S] :
     letI := (op (snd R S)).toModule; Module.Finite (R × S)ᵐᵒᵖ Sᵐᵒᵖ :=
-  Module.Finite.compHom_of_surjective (M := _) _ fun b ↦ ⟨MulOpposite.op (0, b.unop), rfl⟩
+  Module.Finite.compHom_of_surjective (M := _) _
+    ((RingHom.surjective_op_iff _).2 Prod.snd_surjective)
 
 end RingHom

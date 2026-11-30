@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Rank
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 
 import Mathlib.LinearAlgebra.FreeModule.PID

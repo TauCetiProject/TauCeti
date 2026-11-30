@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 
 /-!

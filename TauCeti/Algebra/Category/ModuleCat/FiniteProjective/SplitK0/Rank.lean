@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 public import TauCeti.LinearAlgebra.InvariantBasisNumber
-public import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # Split `K₀` of rings whose projective modules are stably free
@@ -25,12 +23,12 @@ Both hypotheses are also necessary for `n ↦ n[A]` to be an isomorphism. If it 
 `Aⁿ ≃ Aᵐ` forces `n = m`, as it gives `n[A] = m[A]`. The class of a module `P` is a multiple of
 `[A]` only when `P` is stably free, since `[P] = a[A] - b[A]` makes `P × Aᵇ` stably equivalent to
 `Aᵃ`. In general every class is `[P] - n[A]` (established in
-`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic`). Over a possibly
-noncommutative local ring every finitely generated projective module is free, so split `K₀` is
-torsion-free (`TauCeti.FiniteProjectiveModules.isAddTorsionFree_splitK0`).
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic`).
 
-For right-module specializations (`KZero`, including principal right-ideal domains and commutative
-PIDs), see `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
+For local-ring torsion-freeness see
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.LocalRing`, and for right-module
+specializations (`KZero`, including principal right-ideal domains and commutative PIDs), see
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
 
 ## Main definitions
 
@@ -56,13 +54,10 @@ PIDs), see `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
   `n ↦ n[A]` is bijective exactly when `A` has invariant basis number and every finitely generated
   projective module is stably free.
 * `TauCeti.FiniteProjectiveModules.rankEquiv_of`: the class of a free module goes to its rank.
-* `TauCeti.FiniteProjectiveModules.isAddTorsionFree_splitK0`: the split `K₀` of finitely
-  generated projective modules over a possibly noncommutative local ring is torsion-free.
 
 ## References
 
-* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II, §2, pp. 5–7,
-  and Chapter I, Lemma 2.2 (finitely generated projective modules over a local ring are free).
+* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II, §2, pp. 5–7.
 -/
 
 public section
@@ -77,20 +72,24 @@ namespace FiniteProjectiveModules
 
 variable (A : Type u) [Ring A]
 
+/-- Integer difference `(a - b) • [A]` in `SplitK0` equals `[Aᵃ] - [Aᵇ]`. -/
+private theorem zsmul_sub_zsmul_of_regular (a b : ℕ) :
+    ((a : ℤ) - b) • SplitK0.of.{u} (finiteProjectiveModulesRegular A) =
+      SplitK0.of.{u} (freeProjective A a) - SplitK0.of.{u} (freeProjective A b) := by
+  simp only [sub_smul, natCast_zsmul, of_freeProjective]
+
 /-- **Invariant basis number in `K₀`.** If `A` has the invariant basis number property, then the
 multiples `n[A]`, `n : ℤ`, of the class of the regular module are pairwise distinct. -/
 theorem zsmul_of_finiteProjectiveModulesRegular_injective [InvariantBasisNumber A] :
     Function.Injective fun z : ℤ ↦ z • SplitK0.of.{u} (finiteProjectiveModulesRegular A) := by
   refine (injective_iff_map_eq_zero
     (zmultiplesHom _ (SplitK0.of.{u} (finiteProjectiveModulesRegular A)))).2 fun z hz ↦ ?_
-  -- Write `z = n - m` with `n m : ℕ`, so that `n[A] = m[A]`, that is `[Aⁿ] = [Aᵐ]`.
+  -- Write `z = n - m` with `n m : ℕ`, so that `[Aⁿ] = [Aᵐ]`.
   obtain ⟨n, m, rfl⟩ : ∃ n m : ℕ, z = n - m := ⟨z.toNat, (-z).toNat, by omega⟩
-  rw [zmultiplesHom_apply, sub_smul, sub_eq_zero, natCast_zsmul, natCast_zsmul,
-    ← of_freeProjective A n, ← of_freeProjective A m, SplitK0.of_eq_of_iff_stableEquivalent,
-    stableEquivalent_iff] at hz
-  obtain ⟨k, ⟨e⟩⟩ := hz
-  have := eq_of_fin_equiv A <| (LinearEquiv.piFinAppend A A n k).trans <|
-    e.trans (LinearEquiv.piFinAppend A A m k).symm
+  rw [zmultiplesHom_apply, zsmul_sub_zsmul_of_regular, sub_eq_zero] at hz
+  obtain ⟨k, ⟨e⟩⟩ :=
+    (SplitK0.of_eq_of_iff_exists_prod_linearEquiv_fin (R := A) (.refl _ _)).1 hz
+  have := eq_of_fin_equiv A <| (LinearEquiv.piFinAppend A A n k).trans e
   omega
 
 /-- The class of a stably free finitely generated projective `A`-module is an integer multiple
@@ -106,10 +105,12 @@ theorem exists_zsmul_eq_of_isStablyFree
     SplitK0.of_eq_add_of_linearEquiv_prod (.refl _ _)
   refine ⟨(Fintype.card (Module.Free.ChooseBasisIndex A (P.obj × N)) : ℤ) -
     Fintype.card (Module.Free.ChooseBasisIndex A N), ?_⟩
-  rw [sub_smul, natCast_zsmul, natCast_zsmul,
-    ← SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := of A (P.obj × N)) eP (.refl _ _),
-    ← SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := of A N) eN (.refl _ _), hPN,
-    add_sub_cancel_right]
+  rw [zsmul_sub_zsmul_of_regular,
+    SplitK0.of_congr.{u}
+      (ObjectProperty.isoMk _ eP.symm.toModuleIso : freeProjective A _ ≅ of A (P.obj × N)),
+    SplitK0.of_congr.{u}
+      (ObjectProperty.isoMk _ eN.symm.toModuleIso : freeProjective A _ ≅ of A N),
+    hPN, add_sub_cancel_right]
 
 /-- If every finitely generated projective `A`-module is stably free, every class in the split
 `K₀` of finitely generated projective `A`-modules is an integer multiple of `[A]`. -/
@@ -147,8 +148,7 @@ theorem exists_zsmul_eq_iff_isStablyFree (P : (finiteProjectiveModules A).FullSu
   obtain ⟨a, b, rfl⟩ : ∃ a b : ℕ, z = a - b := ⟨z.toNat, (-z).toNat, by omega⟩
   -- `[P] = a[A] - b[A]` says that `P × Aᵇ` and `Aᵃ` have the same class.
   have h : SplitK0.of.{u} (P ⊞ freeProjective A b) = SplitK0.of.{u} (freeProjective A a) := by
-    rw [SplitK0.of_biprod, of_freeProjective, of_freeProjective, ← hz, sub_smul, natCast_zsmul,
-      natCast_zsmul, sub_add_cancel]
+    rw [SplitK0.of_biprod, ← hz, zsmul_sub_zsmul_of_regular, sub_add_cancel]
   obtain ⟨k, ⟨e⟩⟩ := (SplitK0.of_eq_of_iff_exists_prod_linearEquiv_fin (.refl _ _)).1 h
   -- So `P × (Aᵇ × Aᵏ) ≃ Aᵃ⁺ᵏ` is free.
   have : Module.Free A (P.obj × ((Fin b → A) × (Fin k → A))) :=
@@ -214,16 +214,5 @@ theorem rankEquiv_of [StrongRankCondition A] (P : (finiteProjectiveModules A).Fu
     rankEquiv_zsmul_of_finiteProjectiveModulesRegular]
 
 end FiniteProjectiveModules
-
-/-- Over a possibly noncommutative local ring every finitely generated projective module is free,
-so the split `K₀` of finitely generated projective modules is `ℤ`
-(`TauCeti.FiniteProjectiveModules.rankEquiv`) and in particular torsion-free. -/
-instance FiniteProjectiveModules.isAddTorsionFree_splitK0 (B : Type u) [Ring B]
-    [IsLocalRing B] :
-    IsAddTorsionFree (SplitK0.{u} (finiteProjectiveModules B).FullSubcategory) :=
-  let e := rankEquiv B fun P ↦
-    have := Module.free_of_projective_of_isLocalRing (R := B) (M := P.obj)
-    inferInstance
-  e.injective.isAddTorsionFree e.toAddMonoidHom
 
 end TauCeti

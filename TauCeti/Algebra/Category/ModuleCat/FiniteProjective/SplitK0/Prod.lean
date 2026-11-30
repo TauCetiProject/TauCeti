@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 public import TauCeti.Algebra.Module.Projective.RingHom
 public import TauCeti.RingTheory.Finiteness.Basic
 
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
+import TauCeti.Algebra.Category.ModuleCat.BalancedExtension.Prod
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -59,17 +59,21 @@ noncomputable def finiteProjectiveModulesProdSplitK0Equiv :
       exact (SplitK0.of_eq_add_of_linearEquiv_prod
         ((BalancedExtension.prodModuleLinearEquiv R S P.obj).trans
           (LinearEquiv.prodCongr (e _ _ _) (e _ _ _)))).symm)
-    (SplitK0.map_extendScalars_comp_restrictScalars_self _ Prod.fst_surjective _ _)
+    (SplitK0.map_extendScalars_comp_restrictScalars_eq_id _ Prod.fst_surjective _ _)
     (SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (1, 0) rfl rfl)
     (SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (0, 1) rfl rfl)
-    (SplitK0.map_extendScalars_comp_restrictScalars_self _ Prod.snd_surjective _ _)
+    (SplitK0.map_extendScalars_comp_restrictScalars_eq_id _ Prod.snd_surjective _ _)
 
+/-- Evaluating `TauCeti.finiteProjectiveModulesProdSplitK0Equiv` gives the pair of extensions of
+scalars along `RingHom.fst R S` and `RingHom.snd R S`. -/
 @[simp] theorem finiteProjectiveModulesProdSplitK0Equiv_apply (x) :
     finiteProjectiveModulesProdSplitK0Equiv R S x =
       (SplitK0.map.{u, u} (RingHom.fst R S).finiteProjectiveModulesExtendScalars x,
         SplitK0.map.{u, u} (RingHom.snd R S).finiteProjectiveModulesExtendScalars x) :=
   AddEquiv.ofProdCoprod_apply _ _ _ _ _ _ _ _ _ x
 
+/-- Evaluating the inverse of `TauCeti.finiteProjectiveModulesProdSplitK0Equiv` adds the
+restrictions of scalars along `RingHom.fst R S` and `RingHom.snd R S`. -/
 @[simp] theorem finiteProjectiveModulesProdSplitK0Equiv_symm_apply (x) :
     (finiteProjectiveModulesProdSplitK0Equiv R S).symm x =
       SplitK0.map.{u, u} ((RingHom.fst R S).finiteProjectiveModulesRestrictScalars

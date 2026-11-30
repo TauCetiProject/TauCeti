@@ -36,12 +36,12 @@ theorem projective_toModule_of_split (f : R →+* S) (j : S →+ R)
 /-- `R` is projective as an `(R × S)`-module via `RingHom.fst R S`. -/
 theorem projective_toModule_fst (R S : Type*) [Ring R] [Ring S] :
     letI := (fst R S).toModule; Module.Projective (R × S) R :=
-  projective_toModule_of_split _ (AddMonoidHom.inl R S) (fun _ ↦ rfl) TauCeti.mul_inl
+  projective_toModule_of_split _ (AddMonoidHom.inl R S) (fun _ ↦ rfl) Prod.mul_inl
 
 /-- `S` is projective as an `(R × S)`-module via `RingHom.snd R S`. -/
 theorem projective_toModule_snd (R S : Type*) [Ring R] [Ring S] :
     letI := (snd R S).toModule; Module.Projective (R × S) S :=
-  projective_toModule_of_split _ (AddMonoidHom.inr R S) (fun _ ↦ rfl) TauCeti.mul_inr
+  projective_toModule_of_split _ (AddMonoidHom.inr R S) (fun _ ↦ rfl) Prod.mul_inr
 
 /-- `Rᵐᵒᵖ` is projective as an `(R × S)ᵐᵒᵖ`-module via `RingHom.op (RingHom.fst R S)`. -/
 theorem projective_toModule_op_fst (R S : Type*) [Ring R] [Ring S] :
@@ -49,7 +49,7 @@ theorem projective_toModule_op_fst (R S : Type*) [Ring R] [Ring S] :
   projective_toModule_of_split _
     ((MulOpposite.opAddEquiv.toAddMonoidHom.comp (AddMonoidHom.inl R S)).comp
       MulOpposite.opAddEquiv.symm.toAddMonoidHom)
-    (fun _ ↦ rfl) fun _ _ ↦ MulOpposite.unop_injective (by ext <;> simp)
+    (fun _ ↦ rfl) fun _ _ ↦ MulOpposite.unop_injective (Prod.inl_mul _ _)
 
 /-- `Sᵐᵒᵖ` is projective as an `(R × S)ᵐᵒᵖ`-module via `RingHom.op (RingHom.snd R S)`. -/
 theorem projective_toModule_op_snd (R S : Type*) [Ring R] [Ring S] :
@@ -57,6 +57,6 @@ theorem projective_toModule_op_snd (R S : Type*) [Ring R] [Ring S] :
   projective_toModule_of_split _
     ((MulOpposite.opAddEquiv.toAddMonoidHom.comp (AddMonoidHom.inr R S)).comp
       MulOpposite.opAddEquiv.symm.toAddMonoidHom)
-    (fun _ ↦ rfl) fun _ _ ↦ MulOpposite.unop_injective (by ext <;> simp)
+    (fun _ ↦ rfl) fun _ _ ↦ MulOpposite.unop_injective (Prod.inr_mul _ _)
 
 end RingHom

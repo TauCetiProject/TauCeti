@@ -15,8 +15,8 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
--- Proof-only: `K₀` of the zero ring is trivial.
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank
+-- Proof-only: `K₀` scalar change for ideal-class functoriality.
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.RingTheory.DedekindDomain.Localization.Basic

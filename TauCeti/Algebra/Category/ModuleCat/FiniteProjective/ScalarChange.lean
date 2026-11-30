@@ -7,16 +7,14 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Basic
-public import TauCeti.CategoryTheory.GrothendieckGroup.Split
-
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Scalar change on finitely generated projective modules
 
 Let `f : R →+* S` be a ring homomorphism of possibly noncommutative rings. This file records how
 the two scalar-change functors act on the object property `TauCeti.finiteProjectiveModules`
-whose split Grothendieck group is the projective `K₀`.
+whose split Grothendieck group is the projective `K₀` (for the induced `SplitK0` maps, see
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange`).
 
 * Extension of scalars `P ↦ S ⊗_R P` (`TauCeti.BalancedExtension.functor f`) sends finitely
   generated projective `R`-modules to finitely generated projective `S`-modules, for every `f`.
@@ -55,12 +53,6 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 
 ## Main results
 
-* `TauCeti.SplitK0.of_extendScalars_obj`: the split `K₀` class of an extended module agrees
-  with the class of any module linearly isomorphic to its balanced extension; in particular
-  `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`: `[S ⊗_R R] = [S]`.
-* `TauCeti.SplitK0.map_finiteProjectiveModulesExtendScalars_{congr,id,comp}`,
-  `map_extendScalars_comp_restrictScalars_{self,eq_zero}`: functoriality and restriction-extension
-  compositions on split `K₀`.
 * `TauCeti.BalancedExtension.finiteProjectiveModules_le_inverseImage_functor`: extension of
   scalars preserves finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply`: on every element, the
@@ -199,18 +191,23 @@ noncomputable def finiteProjectiveModulesExtendScalarsCongr {f₁ f₂ : R →+*
   -- `ObjectProperty.ι_obj` / `Functor.comp_obj` definitional equality inside `eqToHom` endpoints.
   rfl
 
+/-- Congruence of scalar extension along a ring homomorphism with itself is the identity. -/
 @[simp] theorem finiteProjectiveModulesExtendScalarsCongr_refl :
     finiteProjectiveModulesExtendScalarsCongr (rfl : f = f) =
       Iso.refl f.finiteProjectiveModulesExtendScalars := by
   rw [finiteProjectiveModulesExtendScalarsCongr, BalancedExtension.functorCongr_refl,
     ObjectProperty.liftNatIso_refl]
 
+/-- Inverting `RingHom.finiteProjectiveModulesExtendScalarsCongr` along `h : f₁ = f₂` yields
+`RingHom.finiteProjectiveModulesExtendScalarsCongr h.symm`. -/
 @[simp] theorem finiteProjectiveModulesExtendScalarsCongr_symm {f₁ f₂ : R →+* S} (h : f₁ = f₂) :
     (finiteProjectiveModulesExtendScalarsCongr h).symm =
       finiteProjectiveModulesExtendScalarsCongr h.symm := by
   rw [finiteProjectiveModulesExtendScalarsCongr, finiteProjectiveModulesExtendScalarsCongr,
     ObjectProperty.liftNatIso_symm, BalancedExtension.functorCongr_symm]
 
+/-- Composing `RingHom.finiteProjectiveModulesExtendScalarsCongr` along `h₁₂` and `h₂₃` yields
+`RingHom.finiteProjectiveModulesExtendScalarsCongr (h₁₂.trans h₂₃)`. -/
 @[simp] theorem finiteProjectiveModulesExtendScalarsCongr_trans {f₁ f₂ f₃ : R →+* S}
     (h₁₂ : f₁ = f₂) (h₂₃ : f₂ = f₃) : finiteProjectiveModulesExtendScalarsCongr h₁₂ ≪≫
       finiteProjectiveModulesExtendScalarsCongr h₂₃ =
@@ -346,6 +343,16 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
       F.map ((BalancedExtension.functorComp f g).hom.app P.obj) := by
   simp only [← Functor.map_comp, extendScalarsComp_hom_app_hom_comp]
 
+private theorem compιIso_hom_app_congr {A B : Type u} [Ring A] [Ring B] {f₁ f₂ : A →+* B}
+    (h : f₁ = f₂) (P : (finiteProjectiveModules A).FullSubcategory) :
+    f₁.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P =
+      eqToHom (congrArg
+          (fun g : A →+* B ↦ (g.finiteProjectiveModulesExtendScalars.obj P).obj) h) ≫
+        f₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P ≫
+        eqToHom (congrArg (fun g : A →+* B ↦ (BalancedExtension.functor g).obj P.obj) h.symm) := by
+  subst h
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+
 /-- **Pentagon coherence** for `RingHom.finiteProjectiveModulesExtendScalarsComp`. -/
 @[reassoc] theorem finiteProjectiveModulesExtendScalarsComp_assoc {R₁ R₂ R₃ R₄ : Type u}
     [Ring R₁] [Ring R₂] [Ring R₃] [Ring R₄] (f₁₂ : R₁ →+* R₂) (f₂₃ : R₂ →+* R₃) (f₃₄ : R₃ →+* R₄) :
@@ -371,7 +378,9 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
   simp only [Category.assoc, extendScalars_map_hom_comp_assoc,
     map_extendScalarsComp_hom_app_hom_comp, extendScalarsComp_hom_app_hom_comp_assoc, hnat,
     BalancedExtension.functorComp_assoc_app.{u, u} f₁₂ f₂₃ f₃₄ P.obj]
-  rfl
+  rw [compιIso_hom_app_congr (RingHom.comp_assoc f₁₂ f₂₃ f₃₄).symm P]
+  -- Differently bracketed `RingHom.comp` composites have definitionally equal endpoints.
+  simp only [eqToHom_refl, Category.id_comp, Category.assoc]
 
 /-- **Left-unit coherence** for `RingHom.finiteProjectiveModulesExtendScalars{Id,Comp}`. -/
 @[reassoc] theorem finiteProjectiveModulesExtendScalarsComp_id_comp :
@@ -387,6 +396,9 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
   simp only [Category.assoc, extendScalars_map_hom_comp, extendScalarsId_hom_app_hom,
     Functor.map_comp, extendScalarsComp_hom_app_hom_comp_assoc,
     BalancedExtension.functorComp_id_comp_app.{u, u} f P.obj, Category.id_comp]
+  rw [compιIso_hom_app_congr (RingHom.comp_id f) P]
+  -- `f.comp (RingHom.id R)` and `f` have definitionally equal endpoints.
+  simp only [eqToHom_refl, Category.id_comp]
   exact Category.comp_id _
 
 /-- **Right-unit coherence** for `RingHom.finiteProjectiveModulesExtendScalars{Id,Comp}`. -/
@@ -406,6 +418,9 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
   simp only [Category.assoc, extendScalarsId_hom_app_hom, hnat,
     extendScalarsComp_hom_app_hom_comp_assoc,
     BalancedExtension.functorComp_comp_id_app.{u, u} f P.obj, Category.id_comp]
+  rw [compιIso_hom_app_congr (RingHom.id_comp f) P]
+  -- `(RingHom.id S).comp f` and `f` have definitionally equal endpoints.
+  simp only [eqToHom_refl, Category.id_comp]
   exact Category.comp_id _
 
 section Square
@@ -503,9 +518,11 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_tmul
 @[simp]
 theorem finiteProjectiveModulesExtendScalarsCompIso_refl :
     finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₁ g₁ rfl = Iso.refl _ := by
-  rw [finiteProjectiveModulesExtendScalarsCompIso, BalancedExtension.functorCompCongr_self,
+  rw [finiteProjectiveModulesExtendScalarsCompIso, BalancedExtension.functorCompCongr_refl,
     ObjectProperty.liftNatIso_refl]
 
+/-- Inverting `RingHom.finiteProjectiveModulesExtendScalarsCompIso` exchanges the two paths of the
+commutative square and reverses the commutativity proof. -/
 @[simp] theorem finiteProjectiveModulesExtendScalarsCompIso_symm :
     (finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).symm =
       finiteProjectiveModulesExtendScalarsCompIso f₂ g₂ f₁ g₁ h.symm := by
@@ -514,6 +531,8 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_refl :
 
 end Square
 
+/-- Composing the square comparison isomorphisms of two commutative squares sharing the middle path
+`A → B₂ → D` yields the comparison isomorphism of the outer square. -/
 @[simp] theorem finiteProjectiveModulesExtendScalarsCompIso_trans {A B₁ B₂ B₃ D : Type u}
     [Ring A] [Ring B₁] [Ring B₂] [Ring B₃] [Ring D] (f₁ : A →+* B₁) (g₁ : B₁ →+* D) (f₂ : A →+* B₂)
     (g₂ : B₂ →+* D) (f₃ : A →+* B₃) (g₃ : B₃ →+* D) (h₁₂ : g₁.comp f₁ = g₂.comp f₂)
@@ -658,84 +677,4 @@ end RestrictScalars
 
 end RingHom
 
-namespace TauCeti.SplitK0
 
-variable {f}
-
-/-- The class of `S ⊗_R P` is the class of any module isomorphic to it. -/
-theorem of_extendScalars_obj {P : (finiteProjectiveModules R).FullSubcategory}
-    {Q : (finiteProjectiveModules S).FullSubcategory}
-    (θ : BalancedExtension f P.obj ≃ₗ[S] Q.obj) :
-    SplitK0.of.{u} (f.finiteProjectiveModulesExtendScalars.obj P) = SplitK0.of.{u} Q :=
-  SplitK0.of_congr (ObjectProperty.isoMk _
-    (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫ θ.toModuleIso))
-
-/-- Equal ring homomorphisms induce equal extension-of-scalars maps on split `K₀`. -/
-theorem map_finiteProjectiveModulesExtendScalars_congr {f₁ f₂ : R →+* S} (h : f₁ = f₂) :
-    SplitK0.map.{u, u} f₁.finiteProjectiveModulesExtendScalars =
-      SplitK0.map.{u, u} f₂.finiteProjectiveModulesExtendScalars :=
-  SplitK0.map_congr.{u, u} fun P ↦ ⟨(RingHom.finiteProjectiveModulesExtendScalarsCongr h).app P⟩
-
-/-- Extension of scalars along `RingHom.id` induces the identity on split `K₀`. -/
-@[simp] theorem map_finiteProjectiveModulesExtendScalars_id :
-    SplitK0.map.{u, u} (RingHom.id R).finiteProjectiveModulesExtendScalars = AddMonoidHom.id _ :=
-  (SplitK0.map_congr.{u, u} fun P ↦
-    ⟨(RingHom.finiteProjectiveModulesExtendScalarsId R).app P⟩).trans SplitK0.map_id.{u}
-
-/-- Extension of scalars along a composite `g ∘ f` induces the composite on split `K₀`. -/
-theorem map_finiteProjectiveModulesExtendScalars_comp {T : Type u} [Ring T] (g : S →+* T) :
-    SplitK0.map.{u, u} (g.comp f).finiteProjectiveModulesExtendScalars =
-      (SplitK0.map.{u, u} g.finiteProjectiveModulesExtendScalars).comp
-        (SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars) :=
-  (SplitK0.map_congr.{u, u} fun P ↦ ⟨(f.finiteProjectiveModulesExtendScalarsComp g).app P⟩).trans
-    (SplitK0.map_comp.{u, u, u} _ _)
-
-@[simp] theorem map_finiteProjectiveModulesExtendScalars_apply_map {T : Type u} [Ring T]
-    (g : S →+* T) (x) : SplitK0.map.{u, u} g.finiteProjectiveModulesExtendScalars
-      (SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars x) =
-    SplitK0.map.{u, u} (g.comp f).finiteProjectiveModulesExtendScalars x :=
-  (DFunLike.congr_fun (map_finiteProjectiveModulesExtendScalars_comp (f := f) g) x).symm
-
-variable (f) in
-/-- The class of `S ⊗_R R` is the class `[S]` of the free module of rank one. -/
-@[simp]
-theorem of_extendScalars_obj_finiteProjectiveModulesRegular :
-    SplitK0.of.{u} (f.finiteProjectiveModulesExtendScalars.obj (finiteProjectiveModulesRegular R)) =
-      SplitK0.of.{u} (finiteProjectiveModulesRegular S) :=
-  of_extendScalars_obj (BalancedExtension.rid f)
-
-/-- Along a surjective `p : E →+* A` making `A` finite projective over `E`, extending scalars after
-restricting scalars induces the identity on `SplitK0`. -/
-theorem map_extendScalars_comp_restrictScalars_self {E A : Type u} [Ring E] [Ring A] (p : E →+* A)
-    (hp : Function.Surjective p) (hfin : letI := p.toModule; Module.Finite E A)
-    (hproj : letI := p.toModule; Module.Projective E A) :
-    (SplitK0.map.{u, u} p.finiteProjectiveModulesExtendScalars).comp
-      (SplitK0.map.{u, u} (p.finiteProjectiveModulesRestrictScalars hfin hproj)) =
-        AddMonoidHom.id _ :=
-  SplitK0.hom_ext fun M ↦ by
-    rw [AddMonoidHom.comp_apply, SplitK0.map_of, SplitK0.map_of, AddMonoidHom.id_apply]
-    have := p.full_restrictScalars.{u} hp
-    exact of_extendScalars_obj <| (BalancedExtension.congr p
-      (eqToIso (p.finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).toLinearEquiv).trans
-        (asIso ((BalancedExtension.adjunction.{u, u, u} p).counit.app M.obj)).toLinearEquiv
-
-/-- If `p : E →+* A`, `p' : E →+* B` satisfy `p e = 1` and `p' e = 0`, then extending along `p`
-after restricting along `p'` induces the zero map on `SplitK0`. -/
-theorem map_extendScalars_comp_restrictScalars_eq_zero {E A B : Type u} [Ring E] [Ring A] [Ring B]
-    (p : E →+* A) (p' : E →+* B) (hfin : letI := p'.toModule; Module.Finite E B)
-    (hproj : letI := p'.toModule; Module.Projective E B) (e : E) (hp : p e = 1) (hp' : p' e = 0) :
-    (SplitK0.map.{u, u} p.finiteProjectiveModulesExtendScalars).comp
-      (SplitK0.map.{u, u} (p'.finiteProjectiveModulesRestrictScalars hfin hproj)) = 0 :=
-  SplitK0.hom_ext fun N ↦ by
-    rw [AddMonoidHom.comp_apply, SplitK0.map_of, SplitK0.map_of, AddMonoidHom.zero_apply]
-    have : Subsingleton ((BalancedExtension.functor p).obj
-        ((ModuleCat.restrictScalars.{u} p').obj N.obj)) :=
-      BalancedExtension.subsingleton_extendScalars_restrictScalars_of_map_eq_one_of_map_eq_zero
-        p p' e hp hp' _
-    exact of_eq_zero_of_isZero <| Limits.IsZero.of_full_of_faithful_of_isZero
-      (finiteProjectiveModules A).ι _ <| (ModuleCat.isZero_of_subsingleton _).of_iso <|
-        eqToIso ((p.finiteProjectiveModulesExtendScalars_obj_obj _).trans <| congrArg
-          (BalancedExtension.functor p).obj
-          (p'.finiteProjectiveModulesRestrictScalars_obj_obj _ _ N))
-
-end TauCeti.SplitK0

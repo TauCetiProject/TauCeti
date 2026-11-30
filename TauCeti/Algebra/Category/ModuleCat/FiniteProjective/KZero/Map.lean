@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.ScalarChange
 
 import TauCeti.Algebra.Ring.Opposite
 
@@ -24,10 +24,12 @@ of the projective `K₀`-groups of finitely generated projective right modules
 extension of scalars `Sᵐᵒᵖ ⊗_{Rᵐᵒᵖ} P` along `fᵐᵒᵖ : Rᵐᵒᵖ →+* Sᵐᵒᵖ`; extension of scalars
 preserves finitely generated projective modules without any flatness hypothesis, and it is
 additive, so it descends to split Grothendieck groups. The construction is covariantly functorial:
-`K₀(id) = id` and `K₀(g ∘ f) = K₀(g) ∘ K₀(f)`. The composition law comes from the natural
-isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` comparing the two ways of
-extending around a commuting square of ring homomorphisms; this isomorphism also glues the two
-extensions of a module over a fibre product of rings in Milnor's patching construction.
+`K₀(id) = id` and `K₀(g ∘ f) = K₀(g) ∘ K₀(f)`, via the identity and composition coherences for
+extension of scalars on split `K₀` (`TauCeti.SplitK0.map_finiteProjectiveModulesExtendScalars_id`
+and `TauCeti.SplitK0.map_finiteProjectiveModulesExtendScalars_comp`). Separately, for a commuting
+square of ring homomorphisms, `RingHom.finiteProjectiveModulesExtendScalarsCompIso` compares the
+two iterated extensions and glues the two extensions of a module over a fibre product of rings in
+Milnor's patching construction.
 
 On generators, `K₀(f)` sends the free module of rank one `[R]` (`TauCeti.KZero.regular R`) to `[S]`.
 Its action on idempotent matrices (`TauCeti.KZero.map_kZeroEquiv_of_mk`) is proved downstream in

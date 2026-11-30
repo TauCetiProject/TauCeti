@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.CategoryTheory.Functor.SummandDense
-
-import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
 # Extension of scalars is summand-dense on finitely generated projective modules
@@ -46,15 +44,12 @@ the extension of scalars of `Rⁿ`. -/
 instance isSummandDense_finiteProjectiveModulesExtendScalars (f : R →+* S) :
     f.finiteProjectiveModulesExtendScalars.IsSummandDense where
   exists_biprod_mem_essImage Q := by
-    obtain ⟨N, _, _, _, _, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin S Q.obj
-    let N' : (finiteProjectiveModules S).FullSubcategory :=
-      ⟨ModuleCat.of S N, finiteProjectiveModules_iff.2 ⟨‹_›, ‹_›⟩⟩
-    let F : (finiteProjectiveModules R).FullSubcategory :=
-      ⟨ModuleCat.of R (Fin n → R), finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
-    -- `S ⊗_R Rⁿ ≅ Sⁿ ≅ Q × N ≅ Q ⊞ N`.
-    exact ⟨N', F, ⟨ObjectProperty.isoMk _
-      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj F) ≪≫
-        ((BalancedExtension.piScalarRight f (Fin n)).trans
-          (e.symm.trans (FiniteProjectiveModules.biprodLinearEquiv Q N').symm)).toModuleIso)⟩⟩
+    obtain ⟨N, n, ⟨e⟩⟩ := FiniteProjectiveModules.exists_biprod_iso_fin Q
+    -- `S ⊗_R Rⁿ ≅ Sⁿ ≅ Q ⊞ N`.
+    exact ⟨N, FiniteProjectiveModules.freeProjective R n, ⟨ObjectProperty.isoMk _
+      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj
+          (FiniteProjectiveModules.freeProjective R n)) ≪≫
+        (BalancedExtension.piScalarRight f (Fin n)).toModuleIso ≪≫
+        ((finiteProjectiveModules S).ι.mapIso e).symm)⟩⟩
 
 end RingHom

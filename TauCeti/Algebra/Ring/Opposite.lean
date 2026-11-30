@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Equiv
-public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Opposite
 public import Mathlib.Algebra.Ring.Prod
 
@@ -23,9 +22,13 @@ public section
 
 namespace RingHom
 
+/-- Taking the opposite of the identity ring homomorphism yields the identity on the opposite
+ring. -/
 @[simp] theorem op_id (R : Type*) [NonAssocSemiring R] :
     RingHom.op (RingHom.id R) = RingHom.id Rᵐᵒᵖ := by ext; rfl
 
+/-- Taking the opposite of a composite ring homomorphism equals the composite of the opposite
+homomorphisms. -/
 @[simp] theorem op_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     [NonAssocSemiring T] (f : R →+* S) (g : S →+* T) :
     RingHom.op (g.comp f) = (RingHom.op g).comp (RingHom.op f) := by ext; rfl
@@ -56,10 +59,14 @@ def prodMulOpposite : (R × S)ᵐᵒᵖ ≃+* Rᵐᵒᵖ × Sᵐᵒᵖ where
 
 end Prod
 
+/-- Composing `RingEquiv.prodMulOpposite` with the first projection yields the opposite of the
+first projection `RingHom.fst R S`. -/
 @[simp] theorem fst_comp_prodMulOpposite (R S : Type*) [NonAssocSemiring R] [NonAssocSemiring S] :
     (RingHom.fst Rᵐᵒᵖ Sᵐᵒᵖ).comp (prodMulOpposite R S : (R × S)ᵐᵒᵖ →+* Rᵐᵒᵖ × Sᵐᵒᵖ) =
       RingHom.op (RingHom.fst R S) := by ext; rfl
 
+/-- Composing `RingEquiv.prodMulOpposite` with the second projection yields the opposite of the
+second projection `RingHom.snd R S`. -/
 @[simp] theorem snd_comp_prodMulOpposite (R S : Type*) [NonAssocSemiring R] [NonAssocSemiring S] :
     (RingHom.snd Rᵐᵒᵖ Sᵐᵒᵖ).comp (prodMulOpposite R S : (R × S)ᵐᵒᵖ →+* Rᵐᵒᵖ × Sᵐᵒᵖ) =
       RingHom.op (RingHom.snd R S) := by ext; rfl

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Pi
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Rank
 public import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.RingTheory.Idempotents.Matrix
 

@@ -11,10 +11,6 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Adjunction.Unique
 
-import TauCeti.Algebra.Module.LinearMap.CompHom
-import TauCeti.Algebra.Ring.Prod
-import TauCeti.RingTheory.Idempotents.Module
-
 /-!
 # Extension of scalars along a ring homomorphism of noncommutative rings, as a functor
 
@@ -41,9 +37,8 @@ Mathlib's `ModuleCat.extendScalars f`, by `s ⊗ p ↦ s ⊗ₜ p`.
 * `TauCeti.BalancedExtension.restrictScalarsTensorIso f Q P`: for commutative rings, the
   projection formula `Q ⊗_S (S ⊗_R P) ≅ Q ⊗_R P` of `R`-modules, with the scalars of the left side
   restricted along `f`.
-* `TauCeti.BalancedExtension` vanishing under annihilators
-  (`subsingleton_extendScalars_restrictScalars_of_map_eq_one_of_map_eq_zero`) and `(R × S)`-module
-  decomposition (`prodModuleLinearEquiv`).
+* `BalancedExtension.subsingleton_extendScalars_restrictScalars_of_map_eq_one_of_map_eq_zero`:
+  vanishing under annihilators.
 
 ## Main results
 
@@ -241,12 +236,14 @@ theorem functorCongr_refl (f : R →+* S) :
   Iso.ext (NatTrans.ext (funext fun P ↦ ModuleCat.hom_ext (hom_ext fun p ↦
     functorCongr_hom_app_tmul rfl P 1 p)))
 
+/-- Inverting `functorCongr` along an equality `h : f₁ = f₂` yields `functorCongr h.symm`. -/
 @[simp]
 theorem functorCongr_symm {f₁ f₂ : R →+* S} (h : f₁ = f₂) :
     (functorCongr.{u₁, u₂, v} h).symm = functorCongr h.symm := by
   subst h
   rw [functorCongr_refl, Iso.refl_symm]
 
+/-- Composing `functorCongr h₁₂` and `functorCongr h₂₃` yields `functorCongr (h₁₂.trans h₂₃)`. -/
 @[simp]
 theorem functorCongr_trans {f₁ f₂ f₃ : R →+* S} (h₁₂ : f₁ = f₂) (h₂₃ : f₂ = f₃) :
     functorCongr.{u₁, u₂, v} h₁₂ ≪≫ functorCongr h₂₃ = functorCongr (h₁₂.trans h₂₃) := by
@@ -473,11 +470,14 @@ theorem functorCompCongr_hom_app_tmul_tmul (f₁ : A →+* B) (g₁ : B →+* D)
   (functorCompCongr_hom_app_apply f₁ g₁ f₂ g₂ h M (tmul g₁ d (tmul f₁ b m))).trans
     (by rw [cancelBaseChange_tmul, congrRingHom_tmul, cancelBaseChange_symm_tmul])
 
-@[simp] theorem functorCompCongr_self (f : A →+* B) (g : B →+* D) :
+/-- Comparing a composite path with itself yields the identity natural isomorphism. -/
+@[simp] theorem functorCompCongr_refl (f : A →+* B) (g : B →+* D) :
     functorCompCongr.{u₁, v} f g f g rfl =
       Iso.refl (functor.{u₁, u₁, max v u₁} f ⋙ functor.{u₁, u₁, max v u₁} g) := by
   simp [functorCompCongr_def]
 
+/-- Inverting `functorCompCongr` exchanges the two paths of the commutative square and reverses the
+commutativity proof. -/
 @[simp] theorem functorCompCongr_symm (f₁ : A →+* B) (g₁ : B →+* D) (f₂ : A →+* C) (g₂ : C →+* D)
     (h : g₁.comp f₁ = g₂.comp f₂) :
     (functorCompCongr.{u₁, v} f₁ g₁ f₂ g₂ h).symm =
@@ -535,37 +535,34 @@ noncomputable def functorRingEquivIso (e : R ≃+* S) :
 theorem functorRingEquivIso_hom_app_tmul_one (e : R ≃+* S) (M : ModuleCat.{max v u₂} R)
     (m : M) :
     (functorRingEquivIso e).hom.app M (tmul (e : R →+* S) 1 m) =
-      ModuleCat.restrictScalarsAddEquiv (e.symm : S →+* R) M m := by
+      (show (ModuleCat.restrictScalars (e.symm : S →+* R)).obj M from m) := by
   let adj₂ : ModuleCat.restrictScalars.{max v u₂} (e.symm : S →+* R) ⊣
       ModuleCat.restrictScalars.{max v u₂} (e : R →+* S) :=
     (ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).symm.toAdjunction
-  have h := congrArg (ModuleCat.restrictScalarsAddEquiv (e : R →+* S)
-      ((ModuleCat.restrictScalars (e.symm : S →+* R)).obj M)).symm
-    (ConcreteCategory.congr_hom
-      (Adjunction.unit_leftAdjointUniq_hom_app (adjunction (e : R →+* S)) adj₂ M) m)
-  rw [ConcreteCategory.comp_apply, ModuleCat.restrictScalarsAddEquiv_symm_map_apply,
-    ModuleCat.restrictScalarsAddEquiv_symm_apply, adjunction_unit_app_apply,
-    ModuleCat.restrictScalarsAddEquiv_symm_apply] at h
-  rw [ModuleCat.restrictScalarsAddEquiv_apply]
+  have h := ConcreteCategory.congr_hom
+    (Adjunction.unit_leftAdjointUniq_hom_app (adjunction (e : R →+* S)) adj₂ M) m
+  rw [ConcreteCategory.comp_apply, ModuleCat.restrictScalars.map_apply,
+    adjunction_unit_app_apply] at h
   exact h.trans (restrictScalarsEquivalenceOfRingEquiv_symm_toAdjunction_unit_app_apply e M m)
 
+/-- Evaluating `functorRingEquivIso` on a pure tensor `s ⊗ m` sends it to `e.symm s • m` in the
+restricted module. -/
 @[simp] theorem functorRingEquivIso_hom_app_tmul (e : R ≃+* S) (M : ModuleCat.{max v u₂} R)
     (s : S) (m : M) :
     (functorRingEquivIso e).hom.app M (tmul (e : R →+* S) s m) =
-      ModuleCat.restrictScalarsAddEquiv (e.symm : S →+* R) M (e.symm s • m) := by
+      (show (ModuleCat.restrictScalars (e.symm : S →+* R)).obj M from e.symm s • m) := by
   rw [tmul_eq_smul_one_tmul]
   refine (((functorRingEquivIso e).hom.app M).hom.map_smul s _).trans ?_
-  rw [functorRingEquivIso_hom_app_tmul_one, ModuleCat.smul_restrictScalarsAddEquiv,
+  rw [functorRingEquivIso_hom_app_tmul_one, ModuleCat.restrictScalars.smul_def,
     RingEquiv.coe_toRingHom]
 
+/-- The inverse of `functorRingEquivIso` sends `m` in the restricted module to `1 ⊗ m`. -/
 @[simp] theorem functorRingEquivIso_inv_app_apply (e : R ≃+* S) (M : ModuleCat.{max v u₂} R)
     (m : (ModuleCat.restrictScalars (e.symm : S →+* R)).obj M) :
-    (functorRingEquivIso e).inv.app M m =
-      tmul (e : R →+* S) 1
-        ((ModuleCat.restrictScalarsAddEquiv (e.symm : S →+* R) M).symm m) := by
-  have h : (functorRingEquivIso e).hom.app M (tmul (e : R →+* S) 1
-      ((ModuleCat.restrictScalarsAddEquiv (e.symm : S →+* R) M).symm m)) = m := by simp
-  exact (congrArg _ h.symm).trans (ModuleCat.inv_hom_apply ((functorRingEquivIso e).app M) _)
+    (functorRingEquivIso e).inv.app M m = tmul (e : R →+* S) 1 (show M from m) :=
+  (congrArg ((functorRingEquivIso e).inv.app M)
+    (functorRingEquivIso_hom_app_tmul_one e M (show M from m)).symm).trans
+    (ModuleCat.inv_hom_apply ((functorRingEquivIso e).app M) _)
 
 end RingEquiv
 
@@ -616,192 +613,12 @@ then extending along `p` any `B`-module restricted along `p'` yields a subsingle
 theorem subsingleton_extendScalars_restrictScalars_of_map_eq_one_of_map_eq_zero (p : E →+* A)
     (p' : E →+* B) (e : E) (hp : p e = 1) (hp' : p' e = 0) (N : ModuleCat.{v} B) :
     Subsingleton (BalancedExtension p ((ModuleCat.restrictScalars.{v} p').obj N)) :=
-  subsingleton_of_isUnit_of_smul_eq_zero p e (by rw [hp]; exact isUnit_one) fun n ↦
-    (ModuleCat.restrictScalarsAddEquiv p' N).symm.injective
-      (by rw [ModuleCat.restrictScalarsAddEquiv_symm_smul, hp', zero_smul, _root_.map_zero])
-
-private noncomputable def splitInclude (p : E →+* A) (P : ModuleCat.{v} E) :
-    P →ₗ[E] (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P)) :=
-  letI : Module E (BalancedExtension p P) := Module.compHom _ p
-  (includeRight p P).toLinearMapOfCompHom (fun _ _ ↦ rfl)
-
-private theorem splitInclude_apply (p : E →+* A) (P : ModuleCat.{v} E) (x : P) :
-    splitInclude p P x = ModuleCat.restrictScalarsAddEquiv p _ (tmul p 1 x) :=
-  -- `ModuleCat.restrictScalars` keeps the carrier `BalancedExtension p P` with action
-  -- `Module.compHom _ p`.
-  letI : Module E (BalancedExtension p P) := Module.compHom _ p
-  (congrFun (LinearMap.coe_toLinearMapOfCompHom (includeRight p P) fun _ _ ↦ rfl) x).trans <|
-    (includeRight_apply (f := p) (P := P) x).trans
-      (ModuleCat.restrictScalarsAddEquiv_apply p (ModuleCat.of A (BalancedExtension p P))
-        (tmul p 1 x)).symm
-
-section SplitLift
-
-variable (p : E →+* A) (j : A →+ E) (hL : ∀ e a, e * j a = j (p e * a))
-  (hR : ∀ a e, j a * e = j (a * p e)) (P : ModuleCat.{v} E)
-
-private noncomputable def splitLift :
-    (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P)) →ₗ[E] P :=
-  let aux := BalancedTensorProduct.lift
-    (LinearMap.mk₂ ℤ (fun a x ↦ j ((Scalars.of p).symm a) • x)
-      (fun _ _ _ ↦ by rw [_root_.map_add, _root_.map_add, add_smul])
-      (fun _ _ _ ↦ by rw [map_zsmul, map_zsmul, smul_assoc])
-      (fun _ _ _ ↦ smul_add _ _ _) (fun _ _ _ ↦ smul_comm _ _ _))
-    fun e a x ↦ by
-      obtain ⟨a, rfl⟩ := (Scalars.of p).surjective a
-      simp only [LinearMap.mk₂_apply, Scalars.op_smul_of, AddEquiv.symm_apply_apply, ← mul_smul, hR]
-  { toFun q := aux ((ModuleCat.restrictScalarsAddEquiv p _).symm q)
-    map_add' _ _ := by rw [_root_.map_add, _root_.map_add]
-    map_smul' e q := by
-      rw [ModuleCat.restrictScalarsAddEquiv_symm_smul, RingHom.id_apply]
-      induction (ModuleCat.restrictScalarsAddEquiv p _).symm q using induction_on with
-      | tmul a x =>
-        dsimp only [aux]
-        rw [smul_tmul, tmul_def, tmul_def, BalancedTensorProduct.lift_tmul,
-          BalancedTensorProduct.lift_tmul]
-        simp [← hL, mul_smul]
-      | add _ _ hx hy => rw [smul_add, _root_.map_add, hx, hy, _root_.map_add, smul_add] }
-
-private theorem splitLift_tmul (a : A) (x : P) :
-    splitLift p j hL hR P (ModuleCat.restrictScalarsAddEquiv p
-      (ModuleCat.of A (BalancedExtension p P)) (tmul p a x)) = j a • x := by
-  dsimp only [splitLift, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [AddEquiv.symm_apply_apply, tmul_def, BalancedTensorProduct.lift_tmul]; simp
-
-end SplitLift
-
-private theorem tmul_splitLift_self {p : E →+* A} {j : A →+ E} (hpj : ∀ a, p (j a) = a)
-    {hL : ∀ e a, e * j a = j (p e * a)} {hR : ∀ a e, j a * e = j (a * p e)} {P : ModuleCat.{v} E}
-    (q : (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P))) :
-    tmul p 1 (splitLift p j hL hR P q) =
-      (ModuleCat.restrictScalarsAddEquiv p (ModuleCat.of A (BalancedExtension p P))).symm q := by
-  obtain ⟨q, rfl⟩ := (ModuleCat.restrictScalarsAddEquiv p _).surjective q
-  simp only [AddEquiv.symm_apply_apply]
-  induction q using induction_on with
-  | tmul a x => rw [splitLift_tmul, tmul_smul, one_mul, hpj]
-  | add _ _ hx hy => rw [_root_.map_add, _root_.map_add, tmul_add, hx, hy]
+  subsingleton_of_isUnit_of_smul_eq_zero p e (by rw [hp]; exact isUnit_one) fun n ↦ by
+    rw [ModuleCat.restrictScalars.smul_def, hp', zero_smul]
+    -- The restricted module has the same underlying additive group and zero as `N`.
+    rfl
 
 end Split
-
-section Prod
-
-open scoped Pointwise
-
-private noncomputable def splitSummandEquiv {E : Type u₁} {A : Type u₂} [Ring E] [Ring A]
-    (p : E →+* A) (j : A →+ E) (hpj : ∀ a, p (j a) = a)
-    (hL : ∀ e a, e * j a = j (p e * a)) (hR : ∀ a e, j a * e = j (a * p e))
-    (c : Subring.center E) (hc : (c : E) = j 1) (hc_idem : IsIdempotentElem c)
-    (P : ModuleCat.{v} E) :
-    ↥(c • (⊤ : Submodule E P)) ≃ₗ[E]
-      (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P)) :=
-  LinearEquiv.ofLinearMap
-    ((splitInclude p P).comp (Submodule.subtype _))
-    ((splitLift p j hL hR P).codRestrict _ fun q ↦ by
-      have hfix : (c : E) • splitLift p j hL hR P q = splitLift p j hL hR P q := by
-        rw [← (splitLift p j hL hR P).map_smul, ModuleCat.restrictScalars.smul_def, hc, hpj,
-          one_smul]
-      rw [← hfix]
-      exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
-    (LinearMap.ext fun q ↦ (ModuleCat.restrictScalarsAddEquiv p _).symm.injective <| by
-      simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.codRestrict_apply,
-        LinearMap.id_apply, splitInclude_apply, AddEquiv.symm_apply_apply]
-      exact tmul_splitLift_self hpj q)
-    (LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype,
-        LinearMap.id_apply, splitInclude_apply]
-      rw [splitLift_tmul, ← hc]
-      exact hc_idem.smul_eq_self_of_mem_smul_top hx)
-
-private theorem splitSummandEquiv_apply {E : Type u₁} {A : Type u₂} [Ring E] [Ring A]
-    (p : E →+* A) (j : A →+ E) (hpj : ∀ a, p (j a) = a)
-    (hL : ∀ e a, e * j a = j (p e * a)) (hR : ∀ a e, j a * e = j (a * p e))
-    (c : Subring.center E) (hc : (c : E) = j 1) (hc_idem : IsIdempotentElem c)
-    (P : ModuleCat.{v} E) (x : ↥(c • (⊤ : Submodule E P))) :
-    splitSummandEquiv p j hpj hL hR c hc hc_idem P x = splitInclude p P (x : P) := rfl
-
-private theorem splitSummandEquiv_symm_apply {E : Type u₁} {A : Type u₂} [Ring E] [Ring A]
-    (p : E →+* A) (j : A →+ E) (hpj : ∀ a, p (j a) = a)
-    (hL : ∀ e a, e * j a = j (p e * a)) (hR : ∀ a e, j a * e = j (a * p e))
-    (c : Subring.center E) (hc : (c : E) = j 1) (hc_idem : IsIdempotentElem c)
-    (P : ModuleCat.{v} E)
-    (q : (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P))) :
-    ((splitSummandEquiv p j hpj hL hR c hc hc_idem P).symm q : P) = splitLift p j hL hR P q := rfl
-
-variable (R : Type u₁) (S : Type u₂) [Ring R] [Ring S]
-
-private def prodCenterFst : Subring.center (R × S) :=
-  ⟨(1, 0), Subring.mem_center_iff.mpr fun _ ↦ by ext <;> simp⟩
-
-private def prodCenterSnd : Subring.center (R × S) :=
-  ⟨(0, 1), Subring.mem_center_iff.mpr fun _ ↦ by ext <;> simp⟩
-
-private theorem isIdempotentElem_prodCenterFst : IsIdempotentElem (prodCenterFst R S) :=
-  Subtype.ext (by ext <;> simp [prodCenterFst])
-
-private theorem isIdempotentElem_prodCenterSnd : IsIdempotentElem (prodCenterSnd R S) :=
-  Subtype.ext (by ext <;> simp [prodCenterSnd])
-
-private theorem prodCenterFst_add_prodCenterSnd : prodCenterFst R S + prodCenterSnd R S = 1 :=
-  Subtype.ext (by ext <;> simp [prodCenterFst, prodCenterSnd])
-
-private theorem fst_inl_apply (a : R) : RingHom.fst R S (AddMonoidHom.inl R S a) = a := rfl
-private theorem snd_inr_apply (b : S) : RingHom.snd R S (AddMonoidHom.inr R S b) = b := rfl
-private theorem coe_prodCenterFst : (prodCenterFst R S : R × S) = AddMonoidHom.inl R S 1 := rfl
-private theorem coe_prodCenterSnd : (prodCenterSnd R S : R × S) = AddMonoidHom.inr R S 1 := rfl
-
-/-- **Coordinate decomposition of a module over a product ring `R × S`.** Any `(R × S)`-module `P`
-is canonically isomorphic to the product of its extensions of scalars along `RingHom.fst R S` and
-`RingHom.snd R S` (viewed back as `(R × S)`-modules by restriction of scalars). -/
-noncomputable def prodModuleLinearEquiv (P : ModuleCat.{v} (R × S)) :
-    P ≃ₗ[R × S]
-      ((ModuleCat.restrictScalars (RingHom.fst R S)).obj
-        (ModuleCat.of R (BalancedExtension (RingHom.fst R S) P))) ×
-      ((ModuleCat.restrictScalars (RingHom.snd R S)).obj
-        (ModuleCat.of S (BalancedExtension (RingHom.snd R S) P))) :=
-  ((isIdempotentElem_prodCenterFst R S).smulTopProdEquiv (S := R × S) (f := prodCenterSnd R S)
-      (prodCenterFst_add_prodCenterSnd R S)).trans
-    ((splitSummandEquiv (RingHom.fst R S) (AddMonoidHom.inl R S) (fst_inl_apply R S)
-        (fun e a ↦ by rw [RingHom.coe_fst]; exact TauCeti.mul_inl e a)
-        (fun a e ↦ by rw [RingHom.coe_fst]; exact TauCeti.inl_mul a e)
-        (prodCenterFst R S) (coe_prodCenterFst R S)
-        (isIdempotentElem_prodCenterFst R S) P).prodCongr
-      (splitSummandEquiv (RingHom.snd R S) (AddMonoidHom.inr R S) (snd_inr_apply R S)
-        (fun e b ↦ by rw [RingHom.coe_snd]; exact TauCeti.mul_inr e b)
-        (fun b e ↦ by rw [RingHom.coe_snd]; exact TauCeti.inr_mul b e)
-        (prodCenterSnd R S) (coe_prodCenterSnd R S) (isIdempotentElem_prodCenterSnd R S) P))
-
-@[simp] theorem prodModuleLinearEquiv_apply (P : ModuleCat.{v} (R × S)) (p : P) :
-    prodModuleLinearEquiv R S P p =
-      (ModuleCat.restrictScalarsAddEquiv (RingHom.fst R S)
-          (ModuleCat.of R (BalancedExtension (RingHom.fst R S) P)) (tmul (RingHom.fst R S) 1 p),
-        ModuleCat.restrictScalarsAddEquiv (RingHom.snd R S)
-          (ModuleCat.of S (BalancedExtension (RingHom.snd R S) P))
-          (tmul (RingHom.snd R S) 1 p)) := by
-  simp only [prodModuleLinearEquiv, LinearEquiv.trans_apply,
-    IsIdempotentElem.smulTopProdEquiv_apply, LinearEquiv.prodCongr_apply,
-    splitSummandEquiv_apply, TauCeti.coe_smulTopRetraction_apply]
-  refine Prod.ext ?_ ?_ <;> dsimp only
-  · have h1 : RingHom.fst R S (prodCenterFst R S : R × S) = 1 := rfl
-    rw [Submonoid.smul_def, (splitInclude (RingHom.fst R S) P).map_smul,
-      ModuleCat.restrictScalars.smul_def, h1, one_smul, splitInclude_apply]
-  · have h2 : RingHom.snd R S (prodCenterSnd R S : R × S) = 1 := rfl
-    rw [Submonoid.smul_def, (splitInclude (RingHom.snd R S) P).map_smul,
-      ModuleCat.restrictScalars.smul_def, h2, one_smul, splitInclude_apply]
-
-@[simp] theorem prodModuleLinearEquiv_symm_tmul (P : ModuleCat.{v} (R × S)) (r : R) (p₁ : P)
-    (s : S) (p₂ : P) :
-    (prodModuleLinearEquiv R S P).symm
-        (ModuleCat.restrictScalarsAddEquiv (RingHom.fst R S)
-          (ModuleCat.of R (BalancedExtension (RingHom.fst R S) P)) (tmul (RingHom.fst R S) r p₁),
-        ModuleCat.restrictScalarsAddEquiv (RingHom.snd R S)
-          (ModuleCat.of S (BalancedExtension (RingHom.snd R S) P)) (tmul (RingHom.snd R S) s p₂)) =
-      (r, (0 : S)) • p₁ + ((0 : R), s) • p₂ := by
-  simp only [prodModuleLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.prodCongr_symm,
-    LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
-    IsIdempotentElem.smulTopProdEquiv_symm_apply, splitSummandEquiv_symm_apply]
-  rw [splitLift_tmul, splitLift_tmul, AddMonoidHom.inl_apply, AddMonoidHom.inr_apply]
-
-end Prod
 
 section Monoidal
 

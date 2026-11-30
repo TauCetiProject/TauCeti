@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
 
-import TauCeti.LinearAlgebra.Matrix.Module
-
 /-!
 # Matrix Morita invariance on split `K₀` of finitely generated projective modules
 
@@ -56,8 +54,8 @@ end FiniteProjectiveModules
 section Index
 variable (ι : Type v) [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
-/-- **Matrix Morita invariance of `SplitK0`:** `P ↦ (ι → P)` induces a canonical isomorphism
-`K₀(proj R) ≃+ K₀(proj (Matrix ι ι R))`. -/
+/-- **Matrix Morita invariance of `SplitK0`:** for a nonempty finite index type `ι`, `P ↦ (ι → P)`
+induces a canonical isomorphism `K₀(proj R) ≃+ K₀(proj (Matrix ι ι R))`. -/
 noncomputable def finiteProjectiveModulesMatrixSplitK0Equiv :
     SplitK0.{u} (finiteProjectiveModules R).FullSubcategory ≃+
       SplitK0.{max u v} (finiteProjectiveModules (Matrix ι ι R)).FullSubcategory :=
@@ -150,7 +148,9 @@ end SplitK0
 /-- For every `i : ι`, `finiteProjectiveModulesMatrixSplitK0Equiv` agrees with the Morita
 equivalence induced by `ModuleCat.matrixEquivalence R i`. -/
 theorem finiteProjectiveModulesMatrixSplitK0Equiv_eq (ι : Type u) [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] (i : ι) : finiteProjectiveModulesMatrixSplitK0Equiv R ι =
+    (i : ι) :
+    haveI : Nonempty ι := ⟨i⟩
+    finiteProjectiveModulesMatrixSplitK0Equiv R ι =
       (ModuleCat.matrixEquivalence R (ι := ι) i).finiteProjectiveModulesSplitK0Equiv :=
   open SplitK0 in
   AddEquiv.toAddMonoidHom_injective <| (mapEquiv_toAddMonoidHom.{u, u} _).trans

@@ -175,6 +175,8 @@ noncomputable def finiteProjectiveModulesSplitK0EquivExactK0 :
       ExactK0.{u} (finiteProjectiveModulesExactStructure R) :=
   ExactK0.fromSplitEquiv.{u} (finiteProjectiveModulesExactStructure_conflation_split R)
 
+/-- The forward equivalence of `TauCeti.finiteProjectiveModulesSplitK0EquivExactK0` is
+`CategoryTheory.ExactK0.fromSplit`. -/
 theorem finiteProjectiveModulesSplitK0EquivExactK0_apply (x) :
     finiteProjectiveModulesSplitK0EquivExactK0 R x =
       ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R) x := by
@@ -188,7 +190,7 @@ theorem finiteProjectiveModulesSplitK0EquivExactK0_apply (x) :
 /-- The inverse comparison sends the exact class of `P` to the split class of the same `P`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0EquivExactK0_symm_of (P) :
     (finiteProjectiveModulesSplitK0EquivExactK0 R).symm (ExactK0.of.{u} P) = SplitK0.of.{u} P :=
-  (finiteProjectiveModulesSplitK0EquivExactK0 R).injective (by simp)
+  ExactK0.fromSplitEquiv_symm_of.{u} (finiteProjectiveModulesExactStructure_conflation_split R) P
 
 /-- The comparison from split to exact `K₀` of the finitely generated projective modules is
 injective, because their exact structure is the split one. -/

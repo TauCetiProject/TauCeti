@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Basic
 public import TauCeti.RingTheory.Morita.Matrix
 
-import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Matrix Morita functor on finitely generated projective modules
@@ -85,7 +83,8 @@ namespace FiniteProjectiveModules
 
 /-- The column module `R^ι` over the matrix ring `Matrix ι ι R`, with matrices acting by
 `(A • v) i = ∑ j, A i j * v j`, as a finitely generated projective module. It is the image of the
-regular `R`-module under the matrix Morita equivalence. -/
+regular `R`-module under the column functor `TauCeti.finiteProjectiveModulesToMatrixFunctor`, which
+is an equivalence for nonempty `ι`. -/
 @[expose] def matrixColumn : (finiteProjectiveModules (Matrix ι ι R)).FullSubcategory :=
   ⟨ModuleCat.of (Matrix ι ι R) (ι → R),
     finiteProjectiveModules_le_inverseImage_toMatrixModCat R ι

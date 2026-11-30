@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
 
 import TauCeti.Algebra.Ring.Opposite
 
@@ -51,16 +50,19 @@ theorem toAddMonoidHom_kZeroEquiv (e : R ≃+* S) :
     e.kZeroEquiv x = KZero.map e.toRingHom x :=
   DFunLike.congr_fun (toAddMonoidHom_kZeroEquiv e) x
 
+/-- The inverse of `e.kZeroEquiv` is `e.symm.kZeroEquiv`. -/
 @[simp] theorem kZeroEquiv_symm (e : R ≃+* S) :
     e.kZeroEquiv.symm = e.symm.kZeroEquiv := by
   ext x
   apply e.kZeroEquiv.injective
   simp [kZeroEquiv_apply, KZero.map_map]
 
+/-- Composition of ring isomorphisms induces composition of the corresponding `K₀` isomorphisms. -/
 theorem kZeroEquiv_trans (e : R ≃+* S) (e' : S ≃+* T) :
     (e.trans e').kZeroEquiv = e.kZeroEquiv.trans e'.kZeroEquiv := by
   ext; simp [RingEquiv.toRingHom_trans]
 
+/-- The identity ring isomorphism induces the identity isomorphism on `K₀`. -/
 @[simp] theorem kZeroEquiv_refl (R : Type u) [Ring R] :
     (RingEquiv.refl R).kZeroEquiv = AddEquiv.refl (KZero R) := by ext; simp
 

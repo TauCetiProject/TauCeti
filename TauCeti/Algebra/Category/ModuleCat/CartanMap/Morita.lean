@@ -215,13 +215,25 @@ theorem finiteProjectiveModulesK0Equiv_symm_of
 /-- `finiteProjectiveModulesSplitK0EquivExactK0` intertwines Morita equivalences on `SplitK0` and
 `ExactK0`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0EquivExactK0_finiteProjectiveModulesSplitK0Equiv (x) :
-    TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 B (e.finiteProjectiveModulesSplitK0Equiv x) =
-      e.finiteProjectiveModulesK0Equiv (TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 A x) :=
-  DFunLike.congr_fun (SplitK0.hom_ext
-    (f := (TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 B).toAddMonoidHom.comp
-      e.finiteProjectiveModulesSplitK0Equiv.toAddMonoidHom)
-    (g := e.finiteProjectiveModulesK0Equiv.toAddMonoidHom.comp
-      (TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 A).toAddMonoidHom) fun _ ↦ by simp) x
+    TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 B
+        (e.finiteProjectiveModulesSplitK0Equiv x) =
+      e.finiteProjectiveModulesK0Equiv
+        (TauCeti.finiteProjectiveModulesSplitK0EquivExactK0 A x) := by
+  have hSplit : e.finiteProjectiveModulesSplitK0Equiv x =
+      SplitK0.map.{u, u'} e.finiteProjectiveModulesEquivalence.functor x :=
+    DFunLike.congr_fun e.finiteProjectiveModulesSplitK0Equiv_toAddMonoidHom x
+  have hExact : e.finiteProjectiveModulesK0Equiv.toAddMonoidHom =
+      ExactK0.map.{u, u'} e.finiteProjectiveModulesEquivalence.functor
+        e.isConflationExact_finiteProjectiveModulesEquivalence_functor :=
+    ExactK0.map_unique.{u, u'} e.finiteProjectiveModulesEquivalence.functor
+      e.isConflationExact_finiteProjectiveModulesEquivalence_functor
+      e.finiteProjectiveModulesK0Equiv.toAddMonoidHom e.finiteProjectiveModulesK0Equiv_of
+  rw [TauCeti.finiteProjectiveModulesSplitK0EquivExactK0_apply, hSplit,
+    ← AddEquiv.coe_toAddMonoidHom, hExact,
+    TauCeti.finiteProjectiveModulesSplitK0EquivExactK0_apply]
+  exact DFunLike.congr_fun (ExactK0.map_comp_fromSplit.{u, u'}
+    e.finiteProjectiveModulesEquivalence.functor
+    e.isConflationExact_finiteProjectiveModulesEquivalence_functor).symm x
 
 /-! ### Compatibility with the Cartan map -/
 

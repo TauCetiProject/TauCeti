@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Equivalence
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 
 /-!
 # Basic split `K₀` theory of finitely generated projective modules
@@ -21,9 +21,7 @@ For a possibly noncommutative ring `R`, this file develops the basic theory of `
 * normal form `[P] - n • [R]`
   (`TauCeti.FiniteProjectiveModules.exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq`),
 * triviality over the zero ring (`TauCeti.FiniteProjectiveModules.subsingleton_splitK0`),
-* Morita invariance (`CategoryTheory.Equivalence.finiteProjectiveModulesSplitK0Equiv`),
-* agreement of extension of scalars along a ring isomorphism with restriction of scalars along its
-  inverse (`RingEquiv.splitK0Map_finiteProjectiveModulesExtendScalars_eq_restrictScalars`).
+* Morita invariance (`CategoryTheory.Equivalence.finiteProjectiveModulesSplitK0Equiv`).
 
 ## References
 
@@ -150,25 +148,3 @@ applied to `e.finiteProjectiveModulesEquivalence.functor`. -/
   SplitK0.mapEquiv_toAddMonoidHom.{u, u'} _
 
 end CategoryTheory.Equivalence
-
-namespace RingEquiv
-
-open TauCeti
-
-variable {R S : Type u} [Ring R] [Ring S]
-
-/-- On `SplitK0`, extension of scalars along a ring isomorphism `e : R ≃+* S` agrees with
-restriction of scalars along `e.symm`. -/
-theorem splitK0Map_finiteProjectiveModulesExtendScalars_eq_restrictScalars (e : R ≃+* S) :
-    SplitK0.map.{u, u} e.toRingHom.finiteProjectiveModulesExtendScalars =
-      ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).symm.finiteProjectiveModulesSplitK0Equiv
-        : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+
-          SplitK0.{u} (finiteProjectiveModules S).FullSubcategory) :=
-  SplitK0.hom_ext fun P ↦ by
-    simpa using SplitK0.of_congr.{u} <| ObjectProperty.isoMk _ <|
-      eqToIso (e.toRingHom.finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫
-        (BalancedExtension.functorRingEquivIso.{u, u, u} e).app P.obj ≪≫
-        eqToIso ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-          e).symm.finiteProjectiveModulesEquivalence_functor_obj_obj P).symm
-
-end RingEquiv

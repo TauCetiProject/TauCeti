@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Unique
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 
@@ -573,31 +571,6 @@ namespace KZero
 
 variable {R S : Type u} [Ring R] [Ring S]
 
-/-- `TauCeti.KZero.map_kZeroEquiv_of_mk` for matrices indexed by `Fin n`, whose images are
-modules in the universe of the rings. -/
-private theorem map_kZeroEquiv_of_mk_fin {n : ℕ} (f : R →+* S) {e : Matrix (Fin n) (Fin n) R}
-    (he : IsIdempotentElem e) :
-    map f (IdempotentMonoid.kZeroEquiv R (GrothendieckAddGroup.of (IdempotentMonoid.mk e he))) =
-      IdempotentMonoid.kZeroEquiv S
-        (GrothendieckAddGroup.of (IdempotentMonoid.mk (e.map f) (he.matrix_map f))) := by
-  -- Over the opposite ring, `eRⁿ` is the image of the row action of the transpose of `e`.
-  have he' := he.matrix_transpose_map_op
-  have hfe' := (he.matrix_map f).matrix_transpose_map_op
-  let X : FiniteProjectiveRight R :=
-    ⟨ModuleCat.of Rᵐᵒᵖ (range (eᵀ.map MulOpposite.op).vecMulLinear),
-      finiteProjectiveModules_iff.2 ⟨inferInstance, he'.projective_range_vecMulLinear⟩⟩
-  let Y : FiniteProjectiveRight S :=
-    ⟨ModuleCat.of Sᵐᵒᵖ (range ((e.map f)ᵀ.map MulOpposite.op).vecMulLinear),
-      finiteProjectiveModules_iff.2 ⟨inferInstance, hfe'.projective_range_vecMulLinear⟩⟩
-  have hmap : (eᵀ.map MulOpposite.op).map (RingHom.op f) = (e.map f)ᵀ.map MulOpposite.op :=
-    Matrix.ext fun _ _ ↦ rfl
-  rw [IdempotentMonoid.kZeroEquiv_of_mk he X (rangeVecMulLinearTransposeMapOpEquiv e),
-    IdempotentMonoid.kZeroEquiv_of_mk (he.matrix_map f) Y
-      (rangeVecMulLinearTransposeMapOpEquiv (e.map f))]
-  exact map_of_linearEquiv f X Y
-    ((BalancedExtension.rangeVecMulLinearEquiv (RingHom.op f) he').trans
-      (LinearEquiv.ofEq _ _ (by rw [hmap])))
-
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
 /-- **`K₀(f)` on idempotent matrices.** For an idempotent matrix `e` over `R`, `K₀(f)` sends the
@@ -608,13 +581,9 @@ theorem map_kZeroEquiv_of_mk {ι : Type*} [Fintype ι] (f : R →+* S) {e : Matr
     map f (IdempotentMonoid.kZeroEquiv R (GrothendieckAddGroup.of (IdempotentMonoid.mk e he))) =
       IdempotentMonoid.kZeroEquiv S
         (GrothendieckAddGroup.of (IdempotentMonoid.mk (e.map f) (he.matrix_map f))) := by
-  -- Relabel the indices by `Fin (card ι)`, which does not change the classes.
-  let σ := (Fintype.equivFin ι).symm
-  have h := idempotentEquivalent_submatrix he σ
-  have hf := idempotentEquivalent_submatrix (he.matrix_map f) σ
-  rw [IdempotentMonoid.mk_eq_mk h, IdempotentMonoid.mk_eq_mk hf,
-    map_kZeroEquiv_of_mk_fin f h.isIdempotentElem_right]
-  simp only [submatrix_map]
+  rw [IdempotentMonoid.kZeroEquiv_of, IdempotentMonoid.kZeroEquiv_of, map_eq_splitK0Map,
+    IdempotentMonoid.map_toKZero, IdempotentMonoid.map_mk]
+  rfl
 
 end KZero
 

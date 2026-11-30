@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Basic
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
 import TauCeti.CategoryTheory.Adjunction.Additive
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Equivalences of categories of finitely generated projective modules

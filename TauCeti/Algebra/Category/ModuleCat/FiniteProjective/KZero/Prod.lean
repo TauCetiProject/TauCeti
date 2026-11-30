@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Prod
+public import TauCeti.Algebra.Module.Projective.RingHom
+public import TauCeti.RingTheory.Finiteness.Basic
 public import TauCeti.RingTheory.GrothendieckRing
 
 import TauCeti.Algebra.Ring.Opposite
-import TauCeti.Algebra.Ring.Prod
 
 /-!
 # Projective `K₀` of a product of rings
@@ -28,9 +27,9 @@ matrix over `R × S` is a pair of matrices of the same size over `R` and over `S
 `R × S` are equivalent exactly when their components are
 (`Matrix.idempotentEquivalent_prod_iff`). So the idempotent monoid of `R × S` is the product of
 those of `R` and `S` (`TauCeti.IdempotentMonoid.prodEquiv`), and passing to group completions
-gives the isomorphism of `K₀`. It sends the class `[eRⁿ]` of an idempotent `e` over `R × S` to the
-classes of its two components `e.map Prod.fst` and `e.map Prod.snd`. When `R` and `S` live in the
-same universe, its two components are the maps of `K₀` induced by the two projections
+gives the isomorphism of `K₀`. It sends the class `[e(R × S)ⁿ]` of an idempotent `e` over `R × S`
+to the classes of its two components `e.map Prod.fst` and `e.map Prod.snd`. When `R` and `S` live in
+the same universe, its two components are the maps of `K₀` induced by the two projections
 (`TauCeti.KZero.map`), that is, extension of scalars along `R × S → R` and `R × S → S`, and its
 inverse is the sum of the restrictions of scalars along `(RingHom.fst R S).op` and
 `(RingHom.snd R S).op`. In particular the free module of rank one goes to the pair of free modules
@@ -46,8 +45,8 @@ The zero-ring value `K₀(0) = 0`, the empty case of the product formula, is the
 ## Main results
 
 * `TauCeti.KZero.prodEquiv_toKZero`, `TauCeti.KZero.prodEquiv_symm_toKZero_toKZero`: on the
-  classes `[eRⁿ]` of idempotents, the isomorphism takes components, and its inverse pairs them.
-  `TauCeti.KZero.prodEquiv_of_ofIdempotent` and
+  classes `[e(R × S)ⁿ]` of idempotents, the isomorphism takes components, and its inverse pairs
+  them. `TauCeti.KZero.prodEquiv_of_ofIdempotent` and
   `TauCeti.KZero.prodEquiv_symm_of_ofIdempotent_of_ofIdempotent` state the same on the classes
   `SplitK0.of (ofIdempotent e he)`, the simp normal form of `toKZero _ (mk e he)`.
 * `TauCeti.KZero.toAddMonoidHom_prodEquiv`, `TauCeti.KZero.prodEquiv_apply_fst`,
@@ -82,8 +81,8 @@ section Prod
 
 variable (R : Type u) (S : Type v) [Ring R] [Ring S]
 
-/-- **`K₀` of a product of rings.** `K₀(R × S) ≃+ K₀(R) × K₀(S)`, sending the class `[eRⁿ]` of an
-idempotent matrix `e` over `R × S` to the classes of its two components
+/-- **`K₀` of a product of rings.** `K₀(R × S) ≃+ K₀(R) × K₀(S)`, sending the class `[e(R × S)ⁿ]`
+of an idempotent matrix `e` over `R × S` to the classes of its two components
 (`TauCeti.KZero.prodEquiv_toKZero`), and the free module of rank one to the pair of free modules of
 rank one (`TauCeti.KZero.prodEquiv_of_finiteProjectiveModulesRegular`). When `R` and `S` live in the
 same universe, the two components are extension of scalars along the projections
@@ -202,54 +201,6 @@ theorem prodEquiv_apply (x : KZero (R × S)) :
     prodEquiv R S x = (map (RingHom.fst R S) x, map (RingHom.snd R S) x) :=
   Prod.ext (prodEquiv_apply_fst R S x) (prodEquiv_apply_snd R S x)
 
-private def prodEquivSplit : KZero (R × S) ≃+ KZero R × KZero S :=
-  (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-    (RingEquiv.prodMulOpposite R S)).symm.finiteProjectiveModulesSplitK0Equiv.trans
-    (finiteProjectiveModulesProdSplitK0Equiv Rᵐᵒᵖ Sᵐᵒᵖ)
-
-private theorem prodEquiv_eq_prodEquivSplit :
-    prodEquiv R S = prodEquivSplit R S := by
-  refine AddEquiv.ext fun x ↦ ?_
-  have hx : (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-        (RingEquiv.prodMulOpposite R S)).symm.finiteProjectiveModulesSplitK0Equiv x =
-      SplitK0.map.{u, u}
-        (RingEquiv.prodMulOpposite R S).toRingHom.finiteProjectiveModulesExtendScalars x :=
-    (DFunLike.congr_fun
-      (RingEquiv.splitK0Map_finiteProjectiveModulesExtendScalars_eq_restrictScalars
-        (RingEquiv.prodMulOpposite R S)) x).symm
-  rw [prodEquiv_apply, prodEquivSplit, AddEquiv.trans_apply, hx,
-    finiteProjectiveModulesProdSplitK0Equiv_apply, map_eq_splitK0Map, map_eq_splitK0Map]
-  simp only [SplitK0.map_finiteProjectiveModulesExtendScalars_apply_map]
-  exact Prod.ext
-    (DFunLike.congr_fun (SplitK0.map_finiteProjectiveModulesExtendScalars_congr
-      (RingEquiv.fst_comp_prodMulOpposite R S)) x).symm
-    (DFunLike.congr_fun (SplitK0.map_finiteProjectiveModulesExtendScalars_congr
-      (RingEquiv.snd_comp_prodMulOpposite R S)) x).symm
-
-private theorem map_restrictScalars_comp_prodMulOpposite {A : Type u} [Ring A]
-    (p : Rᵐᵒᵖ × Sᵐᵒᵖ →+* A) (hfin : letI := p.toModule; Module.Finite (Rᵐᵒᵖ × Sᵐᵒᵖ) A)
-    (hproj : letI := p.toModule; Module.Projective (Rᵐᵒᵖ × Sᵐᵒᵖ) A)
-    (q : (R × S)ᵐᵒᵖ →+* A) (hq : q = p.comp (RingEquiv.prodMulOpposite R S).toRingHom)
-    (hfin' : letI := q.toModule; Module.Finite (R × S)ᵐᵒᵖ A)
-    (hproj' : letI := q.toModule; Module.Projective (R × S)ᵐᵒᵖ A) :
-    ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-        (RingEquiv.prodMulOpposite R S)).symm.finiteProjectiveModulesSplitK0Equiv.symm
-        : _ ≃+ _).toAddMonoidHom.comp
-      (SplitK0.map.{u, u} (p.finiteProjectiveModulesRestrictScalars hfin hproj)) =
-      SplitK0.map.{u, u} (q.finiteProjectiveModulesRestrictScalars hfin' hproj') :=
-  SplitK0.hom_ext fun P ↦ by
-    simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, SplitK0.map_of,
-      CategoryTheory.Equivalence.finiteProjectiveModulesSplitK0Equiv_symm_of]
-    refine SplitK0.of_congr.{u} <| CategoryTheory.ObjectProperty.isoMk _ <|
-      CategoryTheory.eqToIso ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-        (RingEquiv.prodMulOpposite R S)).symm.finiteProjectiveModulesEquivalence_inverse_obj_obj
-        _) ≪≫
-      (ModuleCat.restrictScalars (RingEquiv.prodMulOpposite R S).toRingHom).mapIso
-        (CategoryTheory.eqToIso (p.finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj P)) ≪≫
-      (ModuleCat.restrictScalarsComp'App (RingEquiv.prodMulOpposite R S).toRingHom p q hq
-        P.obj).symm ≪≫
-      CategoryTheory.eqToIso (q.finiteProjectiveModulesRestrictScalars_obj_obj hfin' hproj' P).symm
-
 /-- When `R` and `S` live in the same universe, the inverse of `TauCeti.KZero.prodEquiv` sends
 `(x, y)` to the sum of the restrictions of scalars of `x` along `(RingHom.fst R S).op` and of `y`
 along `(RingHom.snd R S).op`. -/
@@ -259,15 +210,22 @@ theorem prodEquiv_symm_apply (x : KZero R × KZero S) :
         (RingHom.finite_toModule_op_fst R S) (RingHom.projective_toModule_op_fst R S)) x.1 +
       SplitK0.map.{u, u} ((RingHom.op (RingHom.snd R S)).finiteProjectiveModulesRestrictScalars
         (RingHom.finite_toModule_op_snd R S) (RingHom.projective_toModule_op_snd R S)) x.2 := by
-  rw [prodEquiv_eq_prodEquivSplit R S, prodEquivSplit, AddEquiv.symm_trans_apply,
-    finiteProjectiveModulesProdSplitK0Equiv_symm_apply, map_add]
-  congr 1
-  · exact DFunLike.congr_fun (map_restrictScalars_comp_prodMulOpposite R S
-      (RingHom.fst Rᵐᵒᵖ Sᵐᵒᵖ) _ _ (RingHom.op (RingHom.fst R S))
-      (RingEquiv.fst_comp_prodMulOpposite R S).symm _ _) x.1
-  · exact DFunLike.congr_fun (map_restrictScalars_comp_prodMulOpposite R S
-      (RingHom.snd Rᵐᵒᵖ Sᵐᵒᵖ) _ _ (RingHom.op (RingHom.snd R S))
-      (RingEquiv.snd_comp_prodMulOpposite R S).symm _ _) x.2
+  apply (prodEquiv R S).injective
+  rw [(prodEquiv R S).apply_symm_apply, prodEquiv_apply, map_add, map_add, map_eq_splitK0Map,
+    map_eq_splitK0Map]
+  refine Prod.ext ?_ ?_ <;> dsimp only
+  · rw [← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply,
+      SplitK0.map_extendScalars_comp_restrictScalars_eq_id _
+        ((RingHom.surjective_op_iff _).2 Prod.fst_surjective),
+      SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (MulOpposite.op (1, 0))
+        rfl rfl,
+      AddMonoidHom.id_apply, AddMonoidHom.zero_apply, add_zero]
+  · rw [← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply,
+      SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (MulOpposite.op (0, 1))
+        rfl rfl,
+      SplitK0.map_extendScalars_comp_restrictScalars_eq_id _
+        ((RingHom.surjective_op_iff _).2 Prod.snd_surjective),
+      AddMonoidHom.zero_apply, AddMonoidHom.id_apply, zero_add]
 
 end Components
 

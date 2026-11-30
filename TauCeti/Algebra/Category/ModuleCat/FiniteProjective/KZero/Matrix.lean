@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Matrix.Basic
-import TauCeti.Algebra.Category.ModuleCat.Equivalence
-import TauCeti.LinearAlgebra.Matrix.Module
 import TauCeti.RingTheory.Idempotents.Matrix
 
 /-!
@@ -30,11 +26,11 @@ right ideal `e_{ii} Matrix ι ι R` of matrices supported on one row, and the re
 isomorphism is the left-module Morita isomorphism for `Rᵐᵒᵖ`
 (`TauCeti.finiteProjectiveModulesMatrixSplitK0Equiv` in
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Matrix.Basic`), transported along the
-transpose isomorphism `(Matrix ι ι R)ᵐᵒᵖ ≃+* Matrix ι ι Rᵐᵒᵖ` (`RingEquiv.mopMatrix`). Over a
-division ring `D`, this gives `KZero (Matrix ι ι D) ≃+ ℤ` sending each corner right ideal to `1`
-and `[Matrix ι ι D]` to `card ι`.
+transpose isomorphism `(Matrix ι ι R)ᵐᵒᵖ ≃+* Matrix ι ι Rᵐᵒᵖ` (`RingEquiv.mopMatrix`).
 
-For the left-module column normalization and non-stable-freeness of the column module, see
+For the division-ring rank specialization over right matrix rings, see
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Matrix.Rank`. For the left-module
+column normalization and non-stable-freeness of the column module, see
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Matrix.Rank`.
 
 ## Main definitions
@@ -57,8 +53,6 @@ For the left-module column normalization and non-stable-freeness of the column m
   `TauCeti.KZero.matrixEquiv_card_nsmul_regular`: the right Morita isomorphism sends `[P]` to the
   class of the rows `P^ι` and `[R]` to the row class, its inverse sends the regular class of
   `Matrix ι ι R` to `card ι • [R]`, and it sends `card ι • regular R` to `regular (Matrix ι ι R)`.
-* `TauCeti.kZero_matrix_divisionRing`: over a division ring `D`, `KZero (Matrix ι ι D) ≃+ ℤ` with
-  the corner classes going to `1` and the regular class to `card ι`.
 
 ## References
 
@@ -138,9 +132,9 @@ private theorem rowAddEquiv_smul (A : Matrix ι ι R)
   funext fun _ ↦ (Finset.unop_sum _ _).trans (Finset.sum_congr rfl fun _ _ ↦ rfl)
 
 /-- The **row module** `R^ι` over the matrix ring `Matrix ι ι R`, as a finitely generated
-projective right module: matrices act on row vectors by `v • op A = v ᵥ* A`. It is isomorphic to
-each corner right ideal `e_{ii} Matrix ι ι R` (`TauCeti.Matrix.rowLinearEquivSpanSingle`), and it
-is the image of the regular right `R`-module under the matrix Morita equivalence. -/
+projective right module: matrices act on row vectors by `op A • v = v ᵥ* A`. It is isomorphic to
+each corner right ideal `e_{ii} Matrix ι ι R` (`TauCeti.Matrix.rowLinearEquivSpanSingle`), and for
+nonempty `ι` it is the image of the regular right `R`-module under the matrix Morita equivalence. -/
 def matrixRow : FiniteProjectiveRight (Matrix ι ι R) :=
   ⟨ModuleCat.of (Matrix ι ι R)ᵐᵒᵖ (ι → R), by
     rw [finiteProjectiveModules_iff]
@@ -195,11 +189,11 @@ theorem of_matrixRow_eq_of_matrixCorner (i : ι) :
 
 variable [Nonempty ι]
 
-/-- **Morita invariance of `K₀` for matrix rings, for right modules.** The isomorphism
-`K₀(R) ≃+ K₀(Matrix ι ι R)` sending the class of a right `R`-module `P` to the class of the right
-`Matrix ι ι R`-module `P^ι` of rows (`TauCeti.KZero.matrixEquiv_of`); in particular `[R]` goes to
-the row module and the regular right module of `Matrix ι ι R` comes from `card ι • [R]`. It is the
-matrix Morita isomorphism of `Rᵐᵒᵖ` followed by the transport along
+/-- **Morita invariance of `K₀` for matrix rings, for right modules.** For nonempty `ι`, the
+isomorphism `K₀(R) ≃+ K₀(Matrix ι ι R)` sends the class of a right `R`-module `P` to the class of
+the right `Matrix ι ι R`-module `P^ι` of rows (`TauCeti.KZero.matrixEquiv_of`); in particular `[R]`
+goes to the row module and the regular right module of `Matrix ι ι R` comes from `card ι • [R]`.
+It is the matrix Morita isomorphism of `Rᵐᵒᵖ` followed by the transport along
 `(Matrix ι ι R)ᵐᵒᵖ ≃+* Matrix ι ι Rᵐᵒᵖ`. -/
 noncomputable def matrixEquiv : KZero R ≃+ KZero (Matrix ι ι R) :=
   (finiteProjectiveModulesMatrixSplitK0Equiv Rᵐᵒᵖ ι).trans
@@ -249,15 +243,5 @@ theorem matrixEquiv_card_nsmul_regular :
     AddEquiv.apply_symm_apply]
 
 end KZero
-
-/-- `K₀` of a matrix ring over a division ring `D` is `ℤ`, with every corner right ideal
-`e_{ii} Matrix ι ι D` going to `1` and the free right module of rank one going to `card ι`. -/
-theorem kZero_matrix_divisionRing (D : Type u) [DivisionRing D] (ι : Type) [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] :
-    ∃ e : KZero (Matrix ι ι D) ≃+ ℤ, (∀ i, e (SplitK0.of (KZero.matrixCorner D ι i)) = 1) ∧
-      e (SplitK0.of (finiteProjectiveModulesRegular (Matrix ι ι D)ᵐᵒᵖ)) = Fintype.card ι := by
-  obtain ⟨e, he⟩ := kZero_divisionRing D
-  refine ⟨(KZero.matrixEquiv D ι).symm.trans e, fun i ↦ ?_, by simp [map_nsmul, he]⟩
-  simp [← KZero.of_matrixRow_eq_of_matrixCorner, he]
 
 end TauCeti

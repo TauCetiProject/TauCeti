@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
-public import Mathlib.Algebra.Module.StablyFree.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Algebra.EuclideanDomain.Int
@@ -30,8 +29,7 @@ This is the arbitrary-rank form of Lang, *Algebra*, Chapter III, Theorem 7.1.  M
 `Submodule.nonempty_basis_of_pid` is the finite-rank form.  A projective module embeds in a free
 module, so every submodule of a projective module is free as well
 (`Submodule.free_of_projective_of_isPrincipalIdealRing`), as is every projective module itself
-(`Module.Free.of_projective_of_isPrincipalIdealRing`, hence
-`Module.IsStablyFree.of_projective_of_isPrincipalIdealRing`), every module that injects into a
+(`Module.Free.of_projective_of_isPrincipalIdealRing`), every module that injects into a
 projective module (`Module.Free.of_injective_of_projective_of_isPrincipalIdealRing`), and any
 middle term of an exact sequence `0 → M → N → P` with `M` free and `P` projective
 (`Function.Exact.free_of_injective_of_projective_of_isPrincipalIdealRing`). Over `ℤ`, every
@@ -151,13 +149,6 @@ theorem of_projective_of_isPrincipalIdealRing [Module.Projective R M] : Module.F
     Function.injective_id
 
 end Module.Free
-
-/-- Every projective module over a principal ideal ring without zero divisors is stably free. -/
-theorem Module.IsStablyFree.of_projective_of_isPrincipalIdealRing
-    {R M : Type*} [Ring R] [NoZeroDivisors R] [IsPrincipalIdealRing R]
-    [AddCommGroup M] [Module R M] [Module.Projective R M] : Module.IsStablyFree R M :=
-  have := Module.Free.of_projective_of_isPrincipalIdealRing (R := R) (M := M)
-  inferInstance
 
 /-- Every subgroup of a free abelian group is free. -/
 theorem AddSubgroup.free_of_free {G : Type*} [AddCommGroup G] [Module.Free ℤ G]

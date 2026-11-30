@@ -26,7 +26,9 @@ A ring endomorphism of `R × R` acting as the swap `(a, b) ↦ (b, a)` is an inv
 
 public section
 
-namespace TauCeti
+namespace Prod
+
+section MulInlInr
 
 variable {R S : Type*} [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S]
 
@@ -35,7 +37,7 @@ theorem mul_inl (x : R × S) (r : R) :
     x * AddMonoidHom.inl R S r = AddMonoidHom.inl R S (x.1 * r) := by ext <;> simp
 
 /-- Right multiplication in `R × S` pulls through `AddMonoidHom.inl` via the first coordinate. -/
-theorem inl_mul (r : R) (x : R × S) :
+theorem inl_mul (x : R × S) (r : R) :
     AddMonoidHom.inl R S r * x = AddMonoidHom.inl R S (r * x.1) := by ext <;> simp
 
 /-- Left multiplication in `R × S` pulls through `AddMonoidHom.inr` via the second coordinate. -/
@@ -43,12 +45,10 @@ theorem mul_inr (x : R × S) (s : S) :
     x * AddMonoidHom.inr R S s = AddMonoidHom.inr R S (x.2 * s) := by ext <;> simp
 
 /-- Right multiplication in `R × S` pulls through `AddMonoidHom.inr` via the second coordinate. -/
-theorem inr_mul (s : S) (x : R × S) :
+theorem inr_mul (x : R × S) (s : S) :
     AddMonoidHom.inr R S s * x = AddMonoidHom.inr R S (s * x.2) := by ext <;> simp
 
-end TauCeti
-
-namespace Prod
+end MulInlInr
 
 variable {R : Type*} [Ring R] [Invertible (2 : R)]
 

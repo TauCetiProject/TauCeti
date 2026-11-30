@@ -68,8 +68,9 @@ variable (R : Type u) [Ring R] [Nontrivial R] [NoZeroDivisors R] [IsPrincipalIde
 class of a finitely generated projective right module to its rank (`Module.finrank` over `Rᵐᵒᵖ`)
 and `[R] ↦ 1`. -/
 noncomputable def rankEquivOfIsPrincipalIdealRingOpposite : KZero R ≃+ ℤ :=
-  FiniteProjectiveModules.rankEquiv Rᵐᵒᵖ fun _ ↦
-    Module.IsStablyFree.of_projective_of_isPrincipalIdealRing
+  FiniteProjectiveModules.rankEquiv Rᵐᵒᵖ fun P ↦
+    have := Module.Free.of_projective_of_isPrincipalIdealRing (R := Rᵐᵒᵖ) (M := P.obj)
+    inferInstance
 
 /-- Under `KZero.rankEquivOfIsPrincipalIdealRingOpposite`, the class of a finitely generated
 projective right `R`-module maps to its rank, computed as `Module.finrank` over `Rᵐᵒᵖ`. -/
