@@ -97,8 +97,10 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   `TauCeti.finite_criticalValuePreimage`: on a compact connected Riemann surface the fibres, the
   critical set and the preimage of the critical values of a nonconstant `C¹` pseudoholomorphic map
   are finite.
-* `TauCeti.compl_criticalValuePreimage_mem_nhdsNE`: the preimage of the critical values is avoided
-  on a punctured neighbourhood of every source point.
+* `TauCeti.exists_isOpen_forall_mem_closure_apply_eq_imp_eq`: each point has arbitrarily small
+  open neighbourhoods whose closures meet its fibre only at that point.
+* `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`: points sufficiently near a given
+  source point other than that point lie outside the preimage of the critical values.
 * `TauCeti.germFactorsThrough_of_frequently_mem_image`, `TauCeti.germFactorsThrough_of_tendsto`:
   accumulating coincidences factor a pseudoholomorphic curve (McDuff–Salamon, Lemma 2.4.3).
 * `TauCeti.germFactorsThrough_iff_frequently_mem_image`: holomorphic factorization of germs at an
@@ -638,6 +640,22 @@ theorem finite_preimage_singleton_of_isPseudoholomorphic [CompactSpace S] [Preco
   ext x
   simp
 
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
+surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets
+the fibre `u⁻¹(u ξ)` only at `ξ`, since that fibre is finite. -/
+theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
+    [PreconnectedSpace S] [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {ξ : S} {W : Set S} (hW : W ∈ 𝓝 ξ) :
+    ∃ W' ⊆ W, IsOpen W' ∧ ξ ∈ W' ∧ ∀ y ∈ closure W', u y = u ξ → y = ξ := by
+  have hF : (u ⁻¹' {u ξ} \ {ξ}).Finite :=
+    (finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u ξ)).sdiff
+  obtain ⟨C, hC, hCc, hCW⟩ := exists_mem_nhds_isClosed_subset
+    (inter_mem hW (hF.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl))
+  refine ⟨interior C, interior_subset.trans (hCW.trans inter_subset_left), isOpen_interior,
+    mem_interior_iff_mem_nhds.2 hC, fun y hy hyu ↦ by_contra fun h ↦ ?_⟩
+  exact (hCW (closure_minimal interior_subset hCc hy)).2 ⟨hyu, h⟩
+
 /-- **Finitely many critical points.** On a compact connected Riemann surface, a nonconstant `C¹`
 pseudoholomorphic map into an almost complex manifold has finitely many critical points. -/
 theorem finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
@@ -660,11 +678,13 @@ theorem finite_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
 
 /-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
 points near `z` other than `z` lie outside the finite set `u⁻¹(u(Crit u))`. -/
-theorem compl_criticalValuePreimage_mem_nhdsNE [CompactSpace S] [PreconnectedSpace S]
+theorem eventually_ne_imp_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) : (criticalValuePreimage I u)ᶜ ∈ 𝓝[≠] z := by
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝 z, w ≠ z → w ∉ criticalValuePreimage I u := by
   have := ChartedSpace.t1Space ℂ S
-  simpa [← compl_eq_univ_sdiff] using nhdsNE_of_nhdsNE_sdiff_finite (x := z) univ_mem
-    (finite_criticalValuePreimage hu hJu hne).to_subtype
+  have hB := ((finite_criticalValuePreimage hu hJu hne).sdiff (t := {z})).isClosed
+  filter_upwards [hB.compl_mem_nhds (fun hz ↦ hz.2 rfl)] with w hw hwz hwB
+  exact hw ⟨hwB, hwz⟩
 
 end TauCeti

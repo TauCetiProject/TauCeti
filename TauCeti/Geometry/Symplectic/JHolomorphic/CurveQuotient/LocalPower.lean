@@ -15,11 +15,11 @@ import TauCeti.Geometry.Manifold.Complex.Chart
 /-!
 # Exact multiplicity and power coordinates for branch products
 
-A branch product pulled back to the source curve vanishes to order exactly the local number
-of coincident branches. Its holomorphic power normal form therefore has exponent
-`TauCeti.coincidentBranchMultiplicity`. The proof compares the norms of two centered
-holomorphic coordinates, controls every product factor using compactness, and applies the local
-fibre count.
+For a branch product taken in a centred holomorphic coordinate, the pullback has vanishing order
+`TauCeti.coincidentBranchMultiplicity` if the support isolates the quotient fibre at the centre
+and the pullback is holomorphic near the centre, vanishing there exactly on that fibre. The
+nearby fibres outside the preimage of the critical values must meet the support in
+`TauCeti.coincidentBranchMultiplicity` points.
 
 The existence theorem keeps the product support inside the given coordinate chart and any
 prescribed neighbourhood. This is the local branch model used in McDuff–Salamon,
@@ -124,8 +124,7 @@ private theorem eventually_norm_branchProduct_bounds
     (inter_mem (χ.open_source.mem_nhds hzχ) (inter_mem hnormC hnormD))
   have hpartners := eventually_forall_mem_of_mk_eq hu hJu hne his hGo hzG
   have hepos := coincidentBranchMultiplicity_pos hu hJu hne z
-  have hB := eventually_nhdsWithin_iff.1
-    (compl_criticalValuePreimage_mem_nhdsNE (hu.of_le one_le_two) hJu hne z)
+  have hB := eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z
   refine ⟨C, D, ?_⟩
   filter_upwards [hpartners, hcount, χ.open_source.mem_nhds hzχ, hB]
     with w hw hc hwχ hwB
@@ -133,21 +132,18 @@ private theorem eventually_norm_branchProduct_bounds
   · simp [hwz, hpow z hzχ, hχ0, zero_pow hepos.ne', zero_pow hk.ne']
   have hwreg : w ∉ criticalValuePreimage I u := hwB hwz
   have hfin := (finite_preimage_mk (hu.of_le one_le_two) hJu hne (mk I u w)).inter_of_right V
-  have hnorm (y) (hy : y ∈ hfin.toFinset) : ‖χ y‖ = ‖χ w‖ := by
+  have hbounds (y) (hy : y ∈ hfin.toFinset) :
+      ‖φ y‖ ≤ C * ‖χ w‖ ∧ ‖χ w‖ ≤ D * ‖φ y‖ := by
     obtain ⟨hyV, hyq⟩ := hfin.mem_toFinset.1 hy
     have hyG := hGsub (hw y hyV hyq)
-    apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hk.ne').1
-    rw [← norm_pow, ← norm_pow, ← hpow y hyG.1, ← hpow w hwχ]
-    exact congrArg norm (congrArg (branchProduct V φ) hyq)
-  have hC' (y) (hy : y ∈ hfin.toFinset) : ‖φ y‖ ≤ C * ‖χ w‖ := by
-    obtain ⟨hyV, hyq⟩ := hfin.mem_toFinset.1 hy
-    have hi : ‖φ y‖ ≤ C * ‖χ y‖ := (hGsub (hw y hyV hyq)).2.1
-    simpa only [hnorm y hy] using hi
-  have hD' (y) (hy : y ∈ hfin.toFinset) : ‖χ w‖ ≤ D * ‖φ y‖ := by
-    obtain ⟨hyV, hyq⟩ := hfin.mem_toFinset.1 hy
-    have hi : ‖χ y‖ ≤ D * ‖φ y‖ := (hGsub (hw y hyV hyq)).2.2
-    simpa only [hnorm y hy] using hi
-  simpa only [hc hwreg] using norm_branchProduct_bounds hfin (norm_nonneg (χ w)) hC' hD'
+    have hnorm : ‖χ y‖ = ‖χ w‖ := by
+      apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hk.ne').1
+      rw [← norm_pow, ← norm_pow, ← hpow y hyG.1, ← hpow w hwχ]
+      exact congrArg norm (congrArg (branchProduct V φ) hyq)
+    have hybounds : ‖φ y‖ ≤ C * ‖χ y‖ ∧ ‖χ y‖ ≤ D * ‖φ y‖ := hyG.2
+    simpa only [hnorm] using hybounds
+  simpa only [hc hwreg] using norm_branchProduct_bounds hfin (norm_nonneg (χ w))
+    (fun y hy ↦ (hbounds y hy).1) (fun y hy ↦ (hbounds y hy).2)
 
 /-- An isolating local branch product has exactly the coincident-branch multiplicity as its
 holomorphic vanishing order. The cardinality hypothesis is the local degree property of the
@@ -209,9 +205,9 @@ theorem localMultiplicity_branchProduct_comp_mk
 
 /-- There is an open neighbourhood `V ⊆ W ∩ φ.source` of `z` on which to take the branch product.
 Its pullback is holomorphic near `z` and has vanishing order `coincidentBranchMultiplicity I u z`,
-and its only zero on the quotient is `mk I u z`. On a centred chart with source in `V`, the
-pullback is the chart coordinate raised to that order. This is the local branch model in
-McDuff–Salamon, Proposition 2.5.1. -/
+and its only zero on the quotient is `mk I u z`. There is a centred chart `χ` with source in `V`
+in which the pullback is `χ w ^ coincidentBranchMultiplicity I u z` for every `w ∈ χ.source`.
+This is the local branch model in McDuff–Salamon, Proposition 2.5.1. -/
 theorem exists_isOpen_branchProduct_eq_pow
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)

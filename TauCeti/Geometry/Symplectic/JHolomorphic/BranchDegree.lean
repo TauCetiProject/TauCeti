@@ -679,7 +679,7 @@ theorem eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure [Com
     exists_isClosed_mem_nhds_eventually_preimage_subset (b := b) hu₁ hJu hne hW
   obtain ⟨V, hV, hVU, hVc⟩ := exists_mem_nhds_subset_isConnected_sdiff_singleton (E := ℂ)
     (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) b (inter_mem hTfib
-      (eventually_nhdsWithin_iff.1 (compl_criticalValuePreimage_mem_nhdsNE hu₁ hJu hne b)))
+      (eventually_ne_imp_notMem_criticalValuePreimage hu₁ hJu hne b))
   have hP : ∀ z ∈ V, z ∉ B → z ∈ V \ {b} := fun z hzV hzB ↦ ⟨hzV, fun h ↦ hzB (h ▸ hb)⟩
   -- The points with a coincident branch in `interior T` form an open set `R`, by continuation of
   -- factorizations, whose complement is open near the points of `V \ {b}`, since points unrelated
@@ -756,25 +756,10 @@ private theorem exists_notMem_criticalValuePreimage_of_eventually [CompactSpace 
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S}
     {P : S → Prop} (h : ∀ᶠ w in 𝓝 z, P w) : ∃ w ∉ criticalValuePreimage I u, P w := by
   have : PerfectSpace S := ChartedSpace.perfectSpace (H := ℂ)
-  obtain ⟨w, hw, hwB⟩ := ((h.filter_mono nhdsWithin_le_nhds).and
-    (compl_criticalValuePreimage_mem_nhdsNE hu hJu hne z)).exists
+  have hB : ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u :=
+    eventually_nhdsWithin_iff.2 (eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z)
+  obtain ⟨w, hw, hwB⟩ := ((h.filter_mono nhdsWithin_le_nhds).and hB).exists
   exact ⟨w, hwB, hw⟩
-
-/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
-surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets
-the fibre `u⁻¹(u ξ)` only at `ξ`, since that fibre is finite. -/
-theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
-    [PreconnectedSpace S] [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    {ξ : S} {W : Set S} (hW : W ∈ 𝓝 ξ) :
-    ∃ W' ⊆ W, IsOpen W' ∧ ξ ∈ W' ∧ ∀ y ∈ closure W', u y = u ξ → y = ξ := by
-  have hF : (u ⁻¹' {u ξ} \ {ξ}).Finite :=
-    (finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u ξ)).sdiff
-  obtain ⟨C, hC, hCc, hCW⟩ := exists_mem_nhds_isClosed_subset
-    (inter_mem hW (hF.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl))
-  refine ⟨interior C, interior_subset.trans (hCW.trans inter_subset_left), isOpen_interior,
-    mem_interior_iff_mem_nhds.2 hC, fun y hy hyu ↦ by_contra fun h ↦ ?_⟩
-  exact (hCW (closure_minimal interior_subset hCc hy)).2 ⟨hyu, h⟩
 
 /-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, every
 neighbourhood of `ζ` contains an open neighbourhood `D` of `ζ` such that `D \ u⁻¹(u(Crit u))` is

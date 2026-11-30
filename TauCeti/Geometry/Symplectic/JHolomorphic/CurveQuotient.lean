@@ -292,8 +292,7 @@ theorem isOpenMap_mk [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space
   -- If `a ∈ W` is related to `z` by `Γ`, then every point near `z` outside the finite set `B` has
   -- a coincident branch at a point of `W`, so the saturation of `W` is a neighbourhood of `z`.
   -- The points near `z` other than `z` lie outside the finite set `B`.
-  have hB := eventually_nhdsWithin_iff.1
-    (compl_criticalValuePreimage_mem_nhdsNE (hu.of_le one_le_two) hJu hne z)
+  have hB := eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z
   filter_upwards [hB, eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure hu hJu
     hne ((mk_eq_mk_iff hu hJu hne).1 haz) (hW.mem_nhds ha)] with y hyB hy
   by_cases hyz : y = z
