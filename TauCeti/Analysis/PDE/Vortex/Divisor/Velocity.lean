@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Cohomology
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Tangent
+import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
@@ -75,6 +76,8 @@ The proof assembles three facts about the velocity.
   direction `v` has divisor variation the polynomial with coefficients `v`.
 * `TauCeti.Vortex.fderiv_normalizedVortex_mem_sobolevFields`: the velocity of `y_c` lies in
   `H^s(ℂ)⁴` for every `s`.
+* `TauCeti.Vortex.mem_sobolevFields_of_mem_gaugeFixedKernel_normalizedVortex`: the kernel of the
+  gauge-fixed operator at `y_c` lies in `H^s(ℂ)⁴` for every `s`.
 * `TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection`: `∂_v y_c = E⁻¹ v + d₀ u`.
 * `TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_gaugeDirection_iff`: `∂_v y_c` is an
   infinitesimal gauge transformation exactly when `v = 0`.
@@ -174,6 +177,17 @@ theorem fderiv_normalizedVortex_mem_sobolevFields (hm : 0 < m) (c v : Fin m → 
     v
   convert h using 2 with w
   rw [fderiv_sub_const, (differentiableAt_normalizedVortex_apply c w).fderiv_piLp_apply]
+
+/-- **The kernel at a normalized vortex lies in every Sobolev space.** For `m ≥ 1`, every element
+of the kernel of the gauge-fixed operator at the normalized vortex `y_c` lies in `H^s(ℂ)⁴` for every
+`s`. -/
+theorem mem_sobolevFields_of_mem_gaugeFixedKernel_normalizedVortex (hm : 0 < m) (c : Fin m → ℂ)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ gaugeFixedKernel (normalizedVortex c)) (s : ℝ) :
+    y ∈ sobolevFields s :=
+  (contDiff_and_mem_sobolevFields_of_mem_gaugeFixedKernel (contDiff_normalizedVortex c)
+    (fun i n ↦ exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace
+      (contDiff_normalizedVortex c).continuous
+      (fun k ↦ normalizedVortex_mem_framedFieldSpace hm default c k) i n) hy).2 s
 
 /-- The velocity of the normalized vortices is smooth in the point. -/
 private theorem contDiff_fderiv_normalizedVortex (c v : Fin m → ℂ) :

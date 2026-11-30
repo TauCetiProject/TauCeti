@@ -60,6 +60,9 @@ the kernel of `L_x` in `H¹`
 preserved by the complex structure `J` of variations, so the rotations `J d₀ u` are orthogonal to
 it as well
 (`integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`).
+These identities hold at any field `x`. For bounded continuous `x`, such as a vortex, `d₀ u` is
+square integrable and they are genuine `L²`-orthogonality; for unbounded `x` the pairing
+`⟪d₀ u, y⟫` need not be integrable and the Bochner integral may vanish by convention.
 
 ## Main results
 
@@ -248,7 +251,8 @@ open scoped RealInnerProductSpace
 
 /-- **Infinitesimal gauge transformations are `L²`-orthogonal to the Coulomb slice.** At any field
 `x`, for a `C¹` phase `u ∈ H¹` and a `C¹` variation `y ∈ H¹` with `d₀* y = 0`,
-`∫ ⟪d₀ u, y⟫ = ∫ u d₀* y = 0`. -/
+`∫ ⟪d₀ u, y⟫ = ∫ u d₀* y = 0`. For bounded continuous `x` this is `L²`-orthogonality; for general
+`x` the integral may vanish because `⟪d₀ u, y⟫` is not integrable. -/
 theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero {u : ℂ → ℝ}
     (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields 1) (hyc : ContDiff ℝ 1 y)
@@ -256,7 +260,8 @@ theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero {u : ℂ �
     ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
   rw [← integral_mul_gaugeAdjoint_of_memLp hyc huc (memLp_of_mem_sobolevFields hy)
     (fun i v ↦ memLp_of_mem_realSobolevFunctions
-      (fderiv_apply_mem_of_mem_sobolevFields (k := 0) (by simpa using hy) hyc i v))
+      (fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields (k := 0) (by simpa using hy) hyc
+        i v))
     (memLp_of_mem_realSobolevFunctions hu)
     fun v ↦ memLp_of_mem_realSobolevFunctions (fderiv_apply_mem_realSobolevFunctions (s := 0)
       (by norm_num) (by norm_num) le_rfl huc (by simpa using hu) v)]
@@ -264,8 +269,9 @@ theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero {u : ℂ �
 
 /-- **Infinitesimal gauge transformations are `L²`-orthogonal to the kernel of `L_x`.** At any
 field `x`, for a `C¹` phase `u ∈ H¹` and an element `y` of the kernel of the gauge-fixed operator
-lying in `H¹`, `∫ ⟪d₀ u, y⟫ = 0`. In particular the coboundaries of the deformation complex are
-orthogonal to its harmonic representatives. -/
+lying in `H¹`, `∫ ⟪d₀ u, y⟫ = 0`. In particular, for bounded continuous `x`, the coboundaries of
+the deformation complex are `L²`-orthogonal to its harmonic representatives; for general `x` the
+integral may vanish because `⟪d₀ u, y⟫` is not integrable. -/
 theorem integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel {u : ℂ → ℝ}
     (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hyK : y ∈ gaugeFixedKernel x)
@@ -275,26 +281,11 @@ theorem integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel {u : ℂ �
     ((mem_gaugeFixedKernel.1 hyK).1.of_le (by norm_num)) fun z ↦ by
       simpa using congrArg (· 0) ((mem_gaugeFixedKernel.1 hyK).2.2 z)
 
-/-- `J` preserves the Sobolev fields: it permutes the coordinates of a variation up to sign. -/
-theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ}
-    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields s) :
-    (fun z ↦ variationComplexStructure (y z)) ∈ sobolevFields s := by
-  have hy' := mem_sobolevFields.1 hy
-  refine mem_sobolevFields.2 fun i ↦ ?_
-  fin_cases i
-  · convert neg_mem (hy' 1) using 1
-    ext z
-    simp
-  · simpa using hy' 0
-  · convert neg_mem (hy' 3) using 1
-    ext z
-    simp
-  · simpa using hy' 2
-
 /-- **The rotations by `J` of infinitesimal gauge transformations are `L²`-orthogonal to the
 kernel of `L_x`.** At any field `x`, for a `C¹` phase `u ∈ H¹` and an element `y` of the kernel of
 the gauge-fixed operator lying in `H¹`, `∫ ⟪J (d₀ u), y⟫ = -∫ ⟪d₀ u, J y⟫ = 0`, since the kernel
-is preserved by `J`. -/
+is preserved by `J`. As for `integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`, this
+is `L²`-orthogonality for bounded continuous `x`. -/
 theorem integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel
     {u : ℂ → ℝ} (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hyK : y ∈ gaugeFixedKernel x)

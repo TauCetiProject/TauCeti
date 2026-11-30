@@ -465,17 +465,6 @@ open scoped ContDiff
 
 variable {m : ℕ} {σ : ℂ → Fin m → ℂ} {w : ℂ}
 
-/-- The kernel of the gauge-fixed operator at a normalized vortex lies in `H¹`. -/
-private theorem mem_sobolevFields_one_of_mem_gaugeFixedKernel_normalizedVortex (hm : 0 < m)
-    (c : Fin m → ℂ) {y : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hy : y ∈ Vortex.gaugeFixedKernel (Vortex.normalizedVortex c)) :
-    y ∈ Vortex.sobolevFields 1 :=
-  (Vortex.contDiff_and_mem_sobolevFields_of_mem_gaugeFixedKernel
-    (Vortex.contDiff_normalizedVortex c)
-    (fun i n ↦ Vortex.exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace
-      (Vortex.contDiff_normalizedVortex c).continuous
-      (fun k ↦ Vortex.normalizedVortex_mem_framedFieldSpace hm default c k) i n) hy).2 1
-
 /-- An infinitesimal gauge transformation at a normalized vortex, of a phase in `H⁵` of class
 `C³`, and its rotation by `J` are square integrable. -/
 private theorem memLp_gaugeDirection_normalizedVortex (hm : 0 < m) (c : Fin m → ℂ) {u : ℂ → ℝ}
@@ -520,7 +509,7 @@ theorem integral_inner_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
     exists_pairedBaseCoupling_fderiv_normalizedVortex_eq hm (k := 3) le_rfl hσ
   set K : ℂ → EuclideanSpace ℝ (Fin 4) := ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
     (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I) : ℂ → EuclideanSpace ℝ (Fin 4))
-  have hy₁ := mem_sobolevFields_one_of_mem_gaugeFixedKernel_normalizedVortex hm (σ w) hy
+  have hy₁ := Vortex.mem_sobolevFields_of_mem_gaugeFixedKernel_normalizedVortex hm (σ w) hy 1
   have hy₂ := Vortex.memLp_of_mem_gaugeFixedKernel hy
   -- The phases lie in `H¹`, and the three summands of the base coupling are square integrable.
   have hu₁' : u₁ ∈ realSobolevFunctions ℂ 1 2 :=

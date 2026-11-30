@@ -114,7 +114,7 @@ theorem equation_referenceField_apply_mem_realSobolevFunctions (f : ContDiffBump
 
 /-- A first directional derivative of a coordinate of a `C¹` variation in `H^(k+1)` lies in
 `H^k`. -/
-theorem fderiv_apply_mem_of_mem_sobolevFields {k : ℕ}
+theorem fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields {k : ℕ}
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y)
     (b : Fin 4) (v : ℂ) :
     (fun z ↦ fderiv ℝ (fun w ↦ y w b) z v) ∈ realSobolevFunctions ℂ k 2 :=
@@ -141,7 +141,7 @@ theorem linearizedEquation_apply_mem_realSobolevFunctions {f : ContDiffBump (0 :
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y)
     (i : Fin 3) :
     (fun z ↦ linearizedEquation x y z i) ∈ realSobolevFunctions ℂ k 2 := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hy hyc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hy hyc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hy
   fin_cases i
   · convert add_mem (add_mem (sub_mem (hd 0 I) (hd 1 1)) (hp 2 2)) (hp 3 3) using 1
@@ -165,7 +165,7 @@ theorem gaugeAdjoint_mem_realSobolevFunctions {f : ContDiffBump (0 : ℝ)} {m k 
     (hk : 1 ≤ k) {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : x ∈ framedFieldSpace f m (k + 1))
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y) :
     gaugeAdjoint x y ∈ realSobolevFunctions ℂ k 2 := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hy hyc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hy hyc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hy
   convert sub_mem (add_mem (add_mem (hd 0 1) (hd 1 I)) (hp 2 3)) (hp 3 2) using 1
   ext z
@@ -192,7 +192,7 @@ theorem gaugeFixedAdjoint_mem_sobolevFields {f : ContDiffBump (0 : ℝ)} {m k : 
     (hk : 1 ≤ k) {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : x ∈ framedFieldSpace f m (k + 1))
     {η : ℂ → EuclideanSpace ℝ (Fin 4)} (hη : η ∈ sobolevFields (k + 1)) (hηc : ContDiff ℝ 1 η) :
     gaugeFixedAdjoint x η ∈ sobolevFields k := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hη hηc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hη hηc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hη
   refine mem_sobolevFields.2 fun i ↦ ?_
   fin_cases i
