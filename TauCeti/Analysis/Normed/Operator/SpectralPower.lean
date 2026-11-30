@@ -137,24 +137,20 @@ theorem exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots (f : End ℝ E)
     ∃ N : ℕ, 0 < N ∧ ∀ x : E, c * ‖x‖ ≤ ‖(f ^ N) x‖ := by
   obtain ⟨e, rfl, C, r, hC, hr0, hr1, h⟩ :=
     f.exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
-  set c' := max c 1
-  have hc' : 0 < c' := lt_max_of_lt_right one_pos
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (c' * C) by positivity) hr1
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (max c 1 * C) by positivity) hr1
   refine ⟨n + 1, n.succ_pos, fun x ↦ ?_⟩
   have hle := h (n + 1) (((e : End ℝ E) ^ (n + 1)) x)
-  have hinv : (⇑(e.symm : End ℝ E))^[n + 1] ((⇑(e : End ℝ E))^[n + 1] x) = x :=
-    Function.LeftInverse.iterate (fun y ↦ e.symm_apply_apply y) (n + 1) x
-  simp only [pow_apply_eq_iterate] at hle ⊢
-  rw [hinv] at hle
-  have hrn : r ^ (n + 1) ≤ r ^ n := pow_le_pow_of_le_one hr0.le hr1.le n.le_succ
-  have hCr : C * r ^ (n + 1) ≤ 1 / c' := by
-    calc C * r ^ (n + 1) ≤ C * (1 / (c' * C)) := by gcongr; exact hrn.trans hn.le
-      _ = 1 / c' := by field_simp
-  have := norm_nonneg ((⇑(e : End ℝ E))^[n + 1] x)
-  have hcx : c * ‖x‖ ≤ c' * ‖x‖ := mul_le_mul_of_nonneg_right (le_max_left c 1) (norm_nonneg x)
-  have hx : ‖x‖ ≤ 1 / c' * ‖(⇑(e : End ℝ E))^[n + 1] x‖ :=
-    hle.trans (mul_le_mul_of_nonneg_right hCr this)
-  rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hc', mul_comm] at hx
-  exact hcx.trans hx
+  rw [← mul_apply_eq_comp, pow_mul_pow_eq_one _ (LinearMap.ext e.symm_apply_apply),
+    one_apply_eq_self] at hle
+  rw [lt_div_iff₀ (by positivity)] at hn
+  calc c * ‖x‖ ≤ max c 1 * (C * r ^ (n + 1) * ‖((e : End ℝ E) ^ (n + 1)) x‖) := by
+        gcongr
+        exact le_max_left c 1
+    _ = r ^ (n + 1) * (max c 1 * C) * ‖((e : End ℝ E) ^ (n + 1)) x‖ := by ring
+    _ ≤ 1 * ‖((e : End ℝ E) ^ (n + 1)) x‖ := by
+        gcongr
+        exact (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0.le hr1.le n.le_succ)
+          (by positivity)).trans hn.le
+    _ = ‖((e : End ℝ E) ^ (n + 1)) x‖ := one_mul _
 
 end LinearMap
