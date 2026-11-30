@@ -110,9 +110,8 @@ theorem IsPowerful.gradedPow_add_zero (hp : p.Prime) (hG : IsPowerful p G)
   · rw [gradedPow_add_zero_of_two rfl, hG.gradedBracket_zero_zero_eq_zero_of_two, add_zero]
   · exact gradedPow_add_zero_of_odd hodd x y
 
-/-- **In a powerful group the iterated `p`-power operator `π^j` is additive**, for a prime `p`:
-`π` is additive in degree zero by `TauCeti.IsPowerful.gradedPow_add_zero`, and above degree zero
-by `TauCeti.gradedPow_add_of_one_le`. -/
+/-- **In a powerful group the iterated `p`-power operator `π^j : gr_0(G) → gr_j(G)` is
+additive**, for a prime `p`. -/
 theorem IsPowerful.gradedPowIter_add (hp : p.Prime) (hG : IsPowerful p G) (j : ℕ)
     (x y : gradedPiece p G 0) :
     gradedPowIter p G j (x + y) = gradedPowIter p G j x + gradedPowIter p G j y := by
@@ -120,6 +119,7 @@ theorem IsPowerful.gradedPowIter_add (hp : p.Prime) (hG : IsPowerful p G) (j : �
   | zero => simp only [gradedPowIter_zero]
   | succ j ih =>
     rw [gradedPowIter_succ, gradedPowIter_succ, gradedPowIter_succ, ih]
+    -- `π` is additive in degree zero for a powerful group, and above degree zero in general.
     cases j with
     | zero => exact hG.gradedPow_add_zero hp _ _
     | succ j => exact gradedPow_add_of_one_le (Nat.le_add_left 1 j) _ _

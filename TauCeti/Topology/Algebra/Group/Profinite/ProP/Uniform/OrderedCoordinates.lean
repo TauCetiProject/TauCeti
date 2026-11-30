@@ -59,6 +59,9 @@ compactness gives the homeomorphism.
   `TauCeti.IsUniform.image_padicPowProd`,
   `TauCeti.IsUniform.image_padicPowProd_eq_closedPowerSubgroup`: the ordered product carries
   `p ^ n ℤ_p ^ d` onto `λ_n = G^{p^n}`, and only those coordinates.
+* `TauCeti.IsProP.exists_mk_padicPowProd_eq`, `TauCeti.IsProP.padicPowProd_surjective`: in a
+  topologically finitely generated powerful pro-`p` group, every element, and every class modulo
+  `λ_n`, is an ordered product of any topological generating family.
 * `TauCeti.IsUniform.padicPowProd_bijective`: every element of a uniform group is a unique ordered
   product.
 * `TauCeti.IsUniform.nonempty_homeomorph_pi_padicInt`: a uniform group of dimension `d` is
@@ -147,6 +150,16 @@ theorem padicPowProd_mem_pLowerCentralSeries {n : ℕ} {x : Fin d → ℤ_[p]}
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hg
     exact hG.padicPow_mem_pLowerCentralSeries (u i) (h i)
 
+/-- Every coordinate of `p ^ n • z` is divisible by `p ^ n`. -/
+private theorem pow_dvd_pow_smul_apply (n : ℕ) (z : Fin d → ℤ_[p]) (i : Fin d) :
+    (p : ℤ_[p]) ^ n ∣ ((p : ℤ_[p]) ^ n • z) i :=
+  ⟨z i, rfl⟩
+
+/-- An ordered product with coordinates `p ^ n • z` lies in `λ_n`. -/
+theorem padicPowProd_pow_smul_mem_pLowerCentralSeries (n : ℕ) (z : Fin d → ℤ_[p]) :
+    hG.padicPowProd u ((p : ℤ_[p]) ^ n • z) ∈ pLowerCentralSeries p G n :=
+  hG.padicPowProd_mem_pLowerCentralSeries u (pow_dvd_pow_smul_apply n z)
+
 /-- **Ordered products are additive modulo the next term in exponents divisible by `p ^ n`.**
 If every coordinate of `w` is divisible by `p ^ n`, then modulo `λ_{n+1}` the ordered product of
 `x + w` is the ordered product of `x` times that of `w`: the factors `uᵢ ^ wᵢ` lie in `λ_n`, so they
@@ -190,10 +203,10 @@ operator `π^n` of the class of `c(z)` in `gr_0(G)`. -/
 theorem gradedMk_padicPowProd_pow_smul (hG : IsProP p G) (hP : IsPowerful p G) {d : ℕ}
     (u : Fin d → G) (n : ℕ) (z : Fin d → ℤ_[p]) :
     gradedMk p G n ⟨hG.padicPowProd u ((p : ℤ_[p]) ^ n • z),
-        hG.padicPowProd_mem_pLowerCentralSeries u fun i ↦ by
-          rw [Pi.smul_apply, smul_eq_mul]
-          exact dvd_mul_right _ _⟩ =
+        hG.padicPowProd_pow_smul_mem_pLowerCentralSeries u n z⟩ =
       gradedPowIter p G n (gradedMkZero p G (hG.padicPowProd u z)) := by
+  have hpow (g : G) : g ^ p ^ n ∈ pLowerCentralSeries p G n := by
+    simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p g) n
   -- The class of a product of `p ^ n`-th powers is `π^n` of the class of the product.
   have hl (l : List G) (hmem : (l.map (· ^ p ^ n)).prod ∈ pLowerCentralSeries p G n) :
       gradedMk p G n ⟨_, hmem⟩ = gradedPowIter p G n (gradedMkZero p G l.prod) := by
@@ -202,14 +215,12 @@ theorem gradedMk_padicPowProd_pow_smul (hG : IsProP p G) (hP : IsPowerful p G) {
       rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G n) = 1 from Subtype.ext (by simp),
         gradedMk_one, List.prod_nil, gradedMkZero_one, gradedPowIter_zero_right]
     | cons g l ih =>
-      have hg : g ^ p ^ n ∈ pLowerCentralSeries p G n := by
-        simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p g) n
       have hl : (l.map (· ^ p ^ n)).prod ∈ pLowerCentralSeries p G n :=
         list_prod_mem fun y hy ↦ by
           obtain ⟨y, -, rfl⟩ := List.mem_map.mp hy
-          simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p y) n
+          exact hpow y
       rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G n) =
-          ⟨g ^ p ^ n, hg⟩ * ⟨(l.map (· ^ p ^ n)).prod, hl⟩ from Subtype.ext (by simp),
+          ⟨g ^ p ^ n, hpow g⟩ * ⟨(l.map (· ^ p ^ n)).prod, hl⟩ from Subtype.ext (by simp),
         gradedMk_mul, ih hl, List.prod_cons, gradedMkZero_mul,
         hP.gradedPowIter_add hp.out, gradedPowIter_gradedMkZero n g]
   have heq : hG.padicPowProd u ((p : ℤ_[p]) ^ n • z) =
@@ -221,15 +232,14 @@ theorem gradedMk_padicPowProd_pow_smul (hG : IsProP p G) (hP : IsPowerful p G) {
       ← Nat.cast_pow, hG.padicPow_natCast]
   have hmem : ((List.ofFn fun i ↦ hG.padicPow (u i) (z i)).map (· ^ p ^ n)).prod ∈
       pLowerCentralSeries p G n :=
-    heq ▸ hG.padicPowProd_mem_pLowerCentralSeries u fun i ↦ by
-      rw [Pi.smul_apply, smul_eq_mul]
-      exact dvd_mul_right _ _
+    heq ▸ hG.padicPowProd_pow_smul_mem_pLowerCentralSeries u n z
   rw [show (⟨hG.padicPowProd u ((p : ℤ_[p]) ^ n • z), _⟩ : pLowerCentralSeries p G n) =
     ⟨_, hmem⟩ from Subtype.ext heq, hl, padicPowProd_def]
 
 /-! ### Minimal topological generating families -/
 
-/-- **A minimal topological generating family is a basis of `gr_0(G)`.** In a topologically
+/-- **The classes of a minimal topological generating family are linearly independent in
+`gr_0(G)`.** In a topologically
 finitely generated pro-`p` group, the classes in `gr_0(G) = G ⧸ λ_1` of a topological generating
 family `u : Fin d → G` with `d` the topological generator rank are linearly independent over `𝔽_p`;
 they span `gr_0(G)` by `TauCeti.span_gradedMkZero_image_eq_top`. -/
@@ -275,8 +285,60 @@ private theorem dvd_of_padicPowProd_mem_pLowerCentralSeries_one (hG : IsProP p G
     (hz : hG.padicPowProd u z ∈ pLowerCentralSeries p G 1) (i : Fin d) : (p : ℤ_[p]) ∣ z i := by
   rw [← gradedMkZero_eq_zero_iff, gradedMkZero_padicPowProd] at hz
   have h := Fintype.linearIndependent_iff.mp (hG.linearIndependent_gradedMkZero hfg hu hd) _ hz i
-  rwa [← RingHom.mem_ker, PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p,
-    Ideal.mem_span_singleton] at h
+  exact (PadicInt.toZMod_eq_zero_iff_dvd _).mp h
+
+/-! ### Ordered products in a finitely generated powerful group -/
+
+/-- **Every class modulo `λ_n` is the class of an ordered product** of a topological generating
+family of a topologically finitely generated powerful pro-`p` group. -/
+theorem exists_mk_padicPowProd_eq (hG : IsProP p G) (hP : IsPowerful p G)
+    (hfg : IsTopologicallyFinitelyGenerated G) {d : ℕ} {u : Fin d → G}
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) (n : ℕ) (g : G) :
+    ∃ x : Fin d → ℤ_[p], QuotientGroup.mk' (pLowerCentralSeries p G n)
+      (hG.padicPowProd u x) = QuotientGroup.mk' (pLowerCentralSeries p G n) g := by
+  induction n with
+  | zero =>
+    refine ⟨0, ?_⟩
+    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
+    exact mem_pLowerCentralSeries_zero p _
+  | succ n ih =>
+    obtain ⟨x, hx⟩ := ih
+    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hx
+    -- Correct `x` by `p ^ n • z`, where `c(p ^ n • z)` represents `c(x)⁻¹ g` modulo `λ_{n+1}`.
+    obtain ⟨v, hv⟩ := hP.gradedPowIter_surjective hp.out
+      (hfg.isOpen_pLowerCentralSeries hp.out (n + 1)) (gradedMk p G n ⟨_, hx⟩)
+    obtain ⟨h, rfl⟩ := gradedMkZero_surjective v
+    obtain ⟨z, hz⟩ := hG.exists_gradedMkZero_padicPowProd_eq hfg hu h
+    have hE := hG.gradedMk_padicPowProd_pow_smul hP u n z
+    rw [hz, hv, gradedMk_eq_gradedMk_iff] at hE
+    refine ⟨x + (p : ℤ_[p]) ^ n • z, ?_⟩
+    rw [hG.mk_padicPowProd_add u x (pow_dvd_pow_smul_apply n z)]
+    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, hE,
+      ← QuotientGroup.mk_mul, mul_inv_cancel_left]
+
+/-- **Every element is an ordered product**: the ordered product of a topological generating family
+of a topologically finitely generated powerful pro-`p` group is surjective. -/
+theorem padicPowProd_surjective (hG : IsProP p G) (hP : IsPowerful p G)
+    (hfg : IsTopologicallyFinitelyGenerated G) {d : ℕ} {u : Fin d → G}
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) :
+    Function.Surjective (hG.padicPowProd u) := by
+  intro g
+  -- The coordinates representing `g` modulo `λ_n` form a decreasing sequence of nonempty closed
+  -- subsets of the compact space `ℤ_p ^ d`; a common point represents `g` modulo `⋂ λ_n = 1`.
+  set t : ℕ → Set (Fin d → ℤ_[p]) :=
+    fun n ↦ {x | (hG.padicPowProd u x)⁻¹ * g ∈ pLowerCentralSeries p G n}
+  have hcl (n : ℕ) : IsClosed (t n) :=
+    (isClosed_pLowerCentralSeries n).preimage
+      ((hG.continuous_padicPowProd u).inv.mul continuous_const)
+  have hne (n : ℕ) : (t n).Nonempty := by
+    obtain ⟨x, hx⟩ := hG.exists_mk_padicPowProd_eq hP hfg hu n g
+    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hx
+    exact ⟨x, hx⟩
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed t
+    (fun n _ hx ↦ pLowerCentralSeries_succ_le n hx) hne (hcl 0).isCompact hcl
+  refine ⟨x, inv_mul_eq_one.mp ?_⟩
+  rw [← Subgroup.mem_bot, ← hG.iInf_pLowerCentralSeries_eq_bot hp.out, Subgroup.mem_iInf]
+  exact fun n ↦ Set.mem_iInter.mp hx n
 
 end IsProP
 
@@ -310,10 +372,8 @@ theorem mk_padicPowProd_eq_mk_padicPowProd_iff {n : ℕ} {x y : Fin d → ℤ_[p
       rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hz, add_sub_cancel]
     -- Then `c(p ^ n • z) ∈ λ_{n+1}`, so the class of `c(z)` in `gr_0(G)` is killed by `π^n`.
     have hw : hG.isProP.padicPowProd u ((p : ℤ_[p]) ^ n • z) ∈ pLowerCentralSeries p G (n + 1) := by
-      rw [hy, hG.isProP.mk_padicPowProd_add u x fun i ↦ by
-        rw [Pi.smul_apply, smul_eq_mul]
-        exact dvd_mul_right _ _, left_eq_mul, QuotientGroup.mk'_apply,
-        QuotientGroup.eq_one_iff] at h
+      rw [hy, hG.isProP.mk_padicPowProd_add u x (IsProP.pow_dvd_pow_smul_apply n z), left_eq_mul,
+        QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h
       exact h
     rw [← gradedMk_eq_zero_iff (x := ⟨_, pLowerCentralSeries_succ_le n hw⟩),
       hG.isProP.gradedMk_padicPowProd_pow_smul hG.isPowerful u n z,
@@ -332,35 +392,6 @@ theorem padicPowProd_mem_pLowerCentralSeries_iff {n : ℕ} {x : Fin d → ℤ_[p
   simpa only [IsProP.padicPowProd_zero, map_one, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, Pi.zero_apply, sub_zero] using h
 
-omit hd in
-/-- **Every class modulo `λ_n` is the class of an ordered product** of a topological generating
-family of a uniform group. -/
-theorem exists_mk_padicPowProd_eq (n : ℕ) (g : G) :
-    ∃ x : Fin d → ℤ_[p], QuotientGroup.mk' (pLowerCentralSeries p G n)
-      (hG.isProP.padicPowProd u x) = QuotientGroup.mk' (pLowerCentralSeries p G n) g := by
-  have hfg := hG.isTopologicallyFinitelyGenerated
-  induction n with
-  | zero =>
-    refine ⟨0, ?_⟩
-    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
-    exact mem_pLowerCentralSeries_zero p _
-  | succ n ih =>
-    obtain ⟨x, hx⟩ := ih
-    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hx
-    -- Correct `x` by `p ^ n • z`, where `c(p ^ n • z)` represents `c(x)⁻¹ g` modulo `λ_{n+1}`.
-    obtain ⟨v, hv⟩ := hG.isPowerful.gradedPowIter_surjective hp.out
-      (hfg.isOpen_pLowerCentralSeries hp.out (n + 1)) (gradedMk p G n ⟨_, hx⟩)
-    obtain ⟨h, rfl⟩ := gradedMkZero_surjective v
-    obtain ⟨z, hz⟩ := hG.isProP.exists_gradedMkZero_padicPowProd_eq hfg hu h
-    have hE := hG.isProP.gradedMk_padicPowProd_pow_smul hG.isPowerful u n z
-    rw [hz, hv, gradedMk_eq_gradedMk_iff] at hE
-    refine ⟨x + (p : ℤ_[p]) ^ n • z, ?_⟩
-    rw [hG.isProP.mk_padicPowProd_add u x fun i ↦ by
-      rw [Pi.smul_apply, smul_eq_mul]
-      exact dvd_mul_right _ _]
-    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, hE,
-      ← QuotientGroup.mk_mul, mul_inv_cancel_left]
-
 /-- The ordered product of a minimal topological generating family of a uniform group is
 injective. -/
 theorem padicPowProd_injective : Function.Injective (hG.isProP.padicPowProd u) := by
@@ -368,34 +399,14 @@ theorem padicPowProd_injective : Function.Injective (hG.isProP.padicPowProd u) :
   funext i
   rw [← sub_eq_zero]
   refine PadicInt.ext_of_toZModPow.mp fun n ↦ ?_
-  rw [map_zero, ← RingHom.mem_ker, PadicInt.ker_toZModPow, Ideal.mem_span_singleton]
+  rw [map_zero, PadicInt.toZModPow_eq_zero_iff_dvd]
   exact (hG.mk_padicPowProd_eq_mk_padicPowProd_iff hu hd).mp (congrArg _ h) i
-
-omit hd in
-/-- The ordered product of a topological generating family of a uniform group is surjective. -/
-theorem padicPowProd_surjective : Function.Surjective (hG.isProP.padicPowProd u) := by
-  intro g
-  -- The coordinates representing `g` modulo `λ_n` form a decreasing sequence of nonempty closed
-  -- subsets of the compact space `ℤ_p ^ d`; a common point represents `g` modulo `⋂ λ_n = 1`.
-  set t : ℕ → Set (Fin d → ℤ_[p]) :=
-    fun n ↦ {x | (hG.isProP.padicPowProd u x)⁻¹ * g ∈ pLowerCentralSeries p G n}
-  have hcl (n : ℕ) : IsClosed (t n) :=
-    (isClosed_pLowerCentralSeries n).preimage
-      ((hG.isProP.continuous_padicPowProd u).inv.mul continuous_const)
-  have hne (n : ℕ) : (t n).Nonempty := by
-    obtain ⟨x, hx⟩ := hG.exists_mk_padicPowProd_eq hu n g
-    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hx
-    exact ⟨x, hx⟩
-  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed t
-    (fun n _ hx ↦ pLowerCentralSeries_succ_le n hx) hne (hcl 0).isCompact hcl
-  refine ⟨x, inv_mul_eq_one.mp ?_⟩
-  rw [← Subgroup.mem_bot, ← hG.isProP.iInf_pLowerCentralSeries_eq_bot hp.out, Subgroup.mem_iInf]
-  exact fun n ↦ Set.mem_iInter.mp hx n
 
 /-- **Every element of a uniform group is a unique ordered product** of `p`-adic powers of a
 minimal topological generating family. -/
 theorem padicPowProd_bijective : Function.Bijective (hG.isProP.padicPowProd u) :=
-  ⟨hG.padicPowProd_injective hu hd, hG.padicPowProd_surjective hu⟩
+  ⟨hG.padicPowProd_injective hu hd,
+    hG.isProP.padicPowProd_surjective hG.isPowerful hG.isTopologicallyFinitelyGenerated hu⟩
 
 /-- **Ordered coordinates of a uniform group.** For a uniform group of dimension `d` and a
 topological generating family `u₁, …, u_d`, the ordered product `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d` is a
@@ -418,7 +429,7 @@ theorem image_padicPowProd (n : ℕ) :
   · rintro ⟨x, hx, rfl⟩
     exact hG.isProP.padicPowProd_mem_pLowerCentralSeries u hx
   · intro hg
-    obtain ⟨x, rfl⟩ := hG.padicPowProd_surjective hu g
+    obtain ⟨x, rfl⟩ := (hG.padicPowProd_bijective hu hd).surjective g
     exact ⟨x, (hG.padicPowProd_mem_pLowerCentralSeries_iff hu hd).mp hg, rfl⟩
 
 /-- The ordered product carries `p ^ n ℤ_p ^ d` onto the closed power subgroup `G^{p^n}`. -/
@@ -436,11 +447,9 @@ theorem nonempty_homeomorph_pi_padicInt :
       G) := by
   obtain ⟨s, hs, hgen⟩ :=
     exists_finset_card_eq_topologicalGeneratorRankNat hG.isTopologicallyFinitelyGenerated
-  let e : Fin (topologicalGeneratorRankNat G hG.isTopologicallyFinitelyGenerated) ≃ s :=
-    (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hs])).symm
-  have hrange : Set.range (fun i ↦ (e i : G)) = s := by
-    ext g
-    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hg ↦ ⟨e.symm ⟨g, hg⟩, by simp⟩⟩
+  let e := (Finset.equivFinOfCardEq hs).symm
+  have hrange : Set.range (fun i ↦ (e i : G)) = s :=
+    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
   exact ⟨hG.padicPowProdHomeomorph (u := fun i ↦ (e i : G)) (by rwa [hrange]) rfl⟩
 
 end IsUniform

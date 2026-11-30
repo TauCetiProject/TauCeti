@@ -144,8 +144,7 @@ theorem IsProP.gradedMkZero_padicPow_eq_toZMod_smul (hG : IsProP p G) (x : G) (u
     gradedMkZero p G (hG.padicPow x u) = PadicInt.toZMod u • gradedMkZero p G x := by
   -- The exponent is congruent modulo `p` to the natural number representing its residue.
   have hdvd : (p : ℤ_[p]) ^ 1 ∣ u - ((PadicInt.toZMod u).val : ℤ_[p]) := by
-    rw [pow_one, ← Ideal.mem_span_singleton, ← PadicInt.maximalIdeal_eq_span_p,
-      ← PadicInt.ker_toZMod, RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val,
+    rw [pow_one, ← PadicInt.toZMod_eq_zero_iff_dvd, map_sub, map_natCast, ZMod.natCast_zmod_val,
       sub_self]
   have hmk := hG.mk_padicPow_eq_of_pow_dvd_sub x 1 hdvd
   rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, ← gradedMkZero_eq_gradedMkZero_iff,
