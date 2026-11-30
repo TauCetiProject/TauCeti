@@ -33,9 +33,7 @@ theorem countablePartitionEntropy_orbitLabel_iterateWindow_fairBernoulli (n : �
   have hlabel : orbitLabel (iterateWindow (shift Bool) n) coordZero =
       (fun w : Fin n → Bool ↦ w ∘ e) ∘ iteratedPartitionLabel (shift Bool) coordZero n :=
     funext fun x ↦ orbitLabel_iterateWindow (shift Bool) coordZero n x
-  have hinj : Function.Injective fun w : Fin n → Bool ↦ w ∘ e := fun w w' h ↦ funext fun k ↦ by
-    simpa using congrFun h (e.symm k)
-  rw [hlabel, countablePartitionEntropy_comp_of_injective _ hinj,
+  rw [hlabel, countablePartitionEntropy_comp_of_injective _ e.surjective.injective_comp_right,
     countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli]
 
 /-- **Check.** For the fair Bernoulli shift, the orbit label of the coordinate label along the
