@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Data.Set.Finite
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -460,15 +461,6 @@ theorem exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul
       ((hconv i hi).comp_tendsto hψ.tendsto_atTop),
     fun i hi ↦ tendstoLocallyUniformlyOn_univ.1 (hconvα i hi)⟩
 
-/-- Bounds for each order `i` give one bound for all orders `i ≤ N`, when larger bounds are again
-bounds. -/
-private theorem exists_forall_le_of_forall_exists {p : ℕ → ℝ → Prop}
-    (hp : ∀ i A B, A ≤ B → p i A → p i B) (h : ∀ i, ∃ A, p i A) (N : ℕ) :
-    ∃ A, ∀ i ≤ N, p i A :=
-  ((finite_Iic N).eventually_all.2 fun i _ ↦
-    let ⟨A, hA⟩ := h i
-    eventually_atTop.2 ⟨A, fun B hB ↦ hp i A B hB hA⟩).exists
-
 /-- **Smooth compactness modulo gauge on the whole space.** Let `bₙ` be smooth connection forms on
 a finite-dimensional space and `αₙ = (αₙⱼ)ⱼ` finitely many smooth sections, such as the components
 of a spinor in a constant frame. Suppose that for every order `i` and on every ball about `x₀` the
@@ -509,15 +501,15 @@ theorem exists_strictMono_forall_tendstoLocallyUniformly_iteratedFDeriv_radialGa
         (Nat.le_succ m) (fun n ↦ contDiff_infty.1 (hb (ψ n)) _)
         (fun n j ↦ contDiff_infty.1 (hα (ψ n) j) _)
         (fun R ↦
-          let ⟨A, hA⟩ := exists_forall_le_of_forall_exists
+          let ⟨A, hA⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
             (p := fun i A ↦ ∀ n, ∀ x ∈ ball x₀ R, ‖iteratedFDeriv ℝ i (extDeriv (b n)) x‖ ≤ A)
-            (fun _ _ _ hAB hA n x hx ↦ (hA n x hx).trans hAB) (fun i ↦ hF i R) (m + 1)
+            (fun _ _ _ _ hAB hA n x hx ↦ (hA n x hx).trans hAB) fun i _ ↦ hF i R
           ⟨A, fun n i hi x hx ↦ hA i hi (ψ n) x hx⟩)
         fun R ↦
-          let ⟨C, hC⟩ := exists_forall_le_of_forall_exists
+          let ⟨C, hC⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
             (p := fun i C ↦ ∀ n j, ∀ x ∈ ball x₀ R,
               ‖iteratedCovariantDeriv (b n) (α n j) i x‖ ≤ C)
-            (fun _ _ _ hCD hC n j x hx ↦ (hC n j x hx).trans hCD) (fun i ↦ hcov i R) (m + 1)
+            (fun _ _ _ _ hCD hC n j x hx ↦ (hC n j x hx).trans hCD) fun i _ ↦ hcov i R
           ⟨C, fun n j i hi x hx ↦ hC i hi (ψ n) j x hx⟩
     exact ⟨ψ', hψ', b', α', hconv m le_rfl, hconvα m le_rfl⟩
   -- A diagonal extraction gives one subsequence along which the radial connections converge in
