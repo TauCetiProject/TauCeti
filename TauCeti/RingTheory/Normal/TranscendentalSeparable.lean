@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.TranscendentalSeparable
 public import TauCeti.RingTheory.Normal.GeometricallyNormal
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.FieldTheory.IntermediateField.FG
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Normal.DirectLimit
 import TauCeti.RingTheory.Normal.SeparablyGenerated
@@ -33,9 +34,6 @@ by the finitely generated case
 directed colimit of normal rings is normal
 (`TauCeti.forall_isDomain_and_isIntegrallyClosed_of_directed`).
 
-This is *isNormal_tensorProduct_of_isTranscendentalSeparable* and
-*isGeometricallyNormal_of_isTranscendentalSeparable* of NashBlowups §0.6.
-
 ## References
 
 * The Stacks project, Lemma 10.165.4 (tag 0C30) and Lemma 10.165.5 (tag 06DF).
@@ -48,12 +46,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
-
-/-- The finitely generated subextensions of `K / k` form a directed order. -/
-private instance isDirectedOrder_fg :
-    IsDirectedOrder {L : IntermediateField k K // L.FG} :=
-  ⟨fun L M ↦ ⟨⟨L.val ⊔ M.val, IntermediateField.fg_sup L.property M.property⟩,
-    le_sup_left (a := L.val), le_sup_right (a := L.val)⟩⟩
 
 variable (B : Type*) [CommRing B] [Algebra k B]
 
@@ -126,14 +118,6 @@ theorem forall_isDomain_and_isIntegrallyClosed_tensorProduct_of_isTranscendental
     Algebra.IsTranscendentalSeparable.forall_isSeparablyGenerated L.val this
   exact forall_isDomain_and_isIntegrallyClosed_tensorProduct_of_isSeparablyGenerated hB p
 
-/-- Every localization of a field at a prime is an integrally closed domain. -/
-private theorem forall_isDomain_and_isIntegrallyClosed_of_field (F : Type*) [Field F]
-    (p : Ideal F) [p.IsPrime] :
-    IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) :=
-  ⟨IsLocalization.isDomain_localization p.primeCompl_le_nonZeroDivisors,
-    isIntegrallyClosed_of_isLocalization (R := F) (S := Localization.AtPrime p) p.primeCompl
-      p.primeCompl_le_nonZeroDivisors⟩
-
 /-- **A separable field extension is geometrically normal**: if `K / k` is separable
 (`Algebra.IsTranscendentalSeparable`), then `F ⊗[k] K` is normal for every field extension
 `F / k`. Stacks, Lemma 10.165.4 (0C30). -/
@@ -142,6 +126,6 @@ theorem isGeometricallyNormal_of_isTranscendentalSeparable
   forall_isDomain_and_isIntegrallyClosed F _ _ P _ :=
     (Algebra.TensorProduct.comm k K F).toRingEquiv.forall_isDomain_and_isIntegrallyClosed
       (fun _ _ ↦ forall_isDomain_and_isIntegrallyClosed_tensorProduct_of_isTranscendentalSeparable
-        (forall_isDomain_and_isIntegrallyClosed_of_field F) _) P
+        (forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed F) _) P
 
 end TauCeti

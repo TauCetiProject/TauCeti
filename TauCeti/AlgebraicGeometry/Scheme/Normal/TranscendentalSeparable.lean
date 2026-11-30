@@ -15,9 +15,8 @@ For a field `k`, a normal `k`-scheme `X` and a separable field extension `K / k`
 `Algebra.IsTranscendentalSeparable` (not necessarily algebraic or finitely generated), the base
 change `X ×_{Spec k} Spec K` is normal
 (`TauCeti.AlgebraicGeometry.isNormalScheme_pullback_of_isTranscendentalSeparable`). No finiteness
-or Noetherian hypothesis is made on `X` or `K / k`. This is
-*isNormalScheme_pullback_of_isTranscendentalSeparable* of NashBlowups §0.6, generalizing main's
-finitely generated case `TauCeti.AlgebraicGeometry.isNormalScheme_pullback_of_isSeparablyGenerated`.
+or Noetherian hypothesis is made on `X` or `K / k`. This generalizes the finitely generated case
+`TauCeti.AlgebraicGeometry.isNormalScheme_pullback_of_isSeparablyGenerated`.
 
 ## References
 
