@@ -189,24 +189,8 @@ theorem form_tmul_map_tmul_map_eq_mul_of_ιMulti {n : ℕ} {g : HermitianMetric 
           (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n b))
     (x y : ⋀[𝓞 K]^n E) :
     g'.form σ (1 ⊗ₜ f x) (1 ⊗ₜ f' y) = c * g.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
-  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction generalizing y with
-  | mem _ hx =>
-    obtain ⟨a, rfl⟩ := hx
-    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
-    | mem _ hy =>
-      obtain ⟨b, rfl⟩ := hy
-      exact hf a b
-    | zero => simp
-    | add _ _ _ _ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂, mul_add]
-    | smul r _ _ hy =>
-      simp only [map_smul, Codomain.tmul_smul, hy, smul_eq_mul]
-      ring
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ =>
-    simp only [map_add, TensorProduct.tmul_add, LinearMap.add_apply, h₁, h₂, mul_add]
-  | smul r _ _ hx =>
-    simp only [map_smul, Codomain.tmul_smul, LinearMap.map_smulₛₗ₂, hx, smul_eq_mul]
-    ring
+  exact form_tmul_map_tmul_map_eq_mul_of_span_eq_top f f' σ c
+    (exteriorPower.ιMulti_span (𝓞 K) n E) hf x y
 
 /-- The forms of a metric on `⋀ⁿ E` and of a metric on `F`, pulled back along a linear map
 `f : ⋀ⁿ E → F`, agree on all of `⋀ⁿ E` once they agree on decomposable vectors. -/
@@ -267,6 +251,30 @@ theorem isometryEquivExteriorPowerOne_apply (x : ⋀[𝓞 K]^1 E) :
     h.isometryEquivExteriorPowerOne x = exteriorPower.oneEquiv (𝓞 K) E x :=
   (rfl)
 
+/-- Equal exterior degrees give canonically isometric exterior power metrics. -/
+def isometryEquivExteriorPowerOfEq {n m : ℕ} (hnm : n = m) :
+    IsometryEquiv (h.exteriorPower n) (h.exteriorPower m) where
+  toLinearEquiv := LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 K]^· E) hnm)
+  form_tmul σ x y := by
+    subst m
+    rw [LinearEquiv.ofEq_rfl, LinearEquiv.refl_apply, LinearEquiv.refl_apply]
+
+/-- The underlying linear equivalence identifies exterior powers of equal degree. -/
+@[simp]
+theorem toLinearEquiv_isometryEquivExteriorPowerOfEq {n m : ℕ} (hnm : n = m) :
+    (h.isometryEquivExteriorPowerOfEq hnm).toLinearEquiv =
+      LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 K]^· E) hnm) :=
+  (rfl)
+
+/-- The identification renumbers the factors of a decomposable vector by the degree equality. -/
+@[simp]
+theorem isometryEquivExteriorPowerOfEq_apply_ιMulti {n m : ℕ} (hnm : n = m)
+    (x : Fin n → E) :
+    h.isometryEquivExteriorPowerOfEq hnm (exteriorPower.ιMulti (𝓞 K) n x) =
+      exteriorPower.ιMulti (𝓞 K) m (x ∘ Fin.cast hnm.symm) := by
+  rw [← IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_isometryEquivExteriorPowerOfEq,
+    exteriorPower.ofEq_ιMulti hnm]
+
 namespace IsometryEquiv
 
 variable {h} {h' : HermitianMetric K F}
@@ -279,6 +287,12 @@ def exteriorPower (e : IsometryEquiv h h') (n : ℕ) :
   form_tmul σ := form_tmul_map_eq_of_ιMulti _ σ fun a b ↦ by
     simp only [LinearEquiv.coe_coe, LinearEquiv.exteriorPower_apply_ιMulti,
       exteriorPower_form_tmul_ιMulti, Function.comp_apply, coe_toLinearEquiv, form_tmul_map]
+
+/-- The induced exterior-power isometry has the usual exterior-power linear equivalence. -/
+@[simp]
+theorem toLinearEquiv_exteriorPower (e : IsometryEquiv h h') (n : ℕ) :
+    (e.exteriorPower n).toLinearEquiv = e.toLinearEquiv.exteriorPower n :=
+  (rfl)
 
 @[simp]
 theorem exteriorPower_apply_ιMulti (e : IsometryEquiv h h') {n : ℕ} (a : Fin n → E) :
