@@ -414,8 +414,11 @@ theorem knotInfinityFiltration_le_comap_knotInfinityDifferential {S : Set (ℤ �
 variable (H) in
 /-- The differential of the quotient of the full infinity knot complex by the subcomplex over a
 lower set `S` of filtration levels, induced by the infinity knot differential. For
-`S = {(i, j) | i ≤ 0}`, intersecting with `CFK^∞` gives the complex `C{i > 0}`, identified with
-`CF⁺` in `TauCeti.LowDimTopology.Heegaard.Knot.Flavor`. -/
+`S = {(i, j) | i ≤ 0}`, intersecting with `CFK^∞` would give the complex `C{i > 0}`; that
+intersection is not formed here. `TauCeti.LowDimTopology.Heegaard.Knot.Flavor` instead identifies
+`C{i > 0} = CFK^∞ / C{i ≤ 0}` with `CF⁺` through the surjection
+`TauCeti.HeegaardRegionSystem.knotInfinityPlusMap` and its kernel
+(`TauCeti.HeegaardRegionSystem.ker_knotInfinityPlusMap`). -/
 noncomputable def knotInfinityQuotientDifferential (χ : Region → ℤ) (w z : Basepoint)
     {S : Set (ℤ × ℤ)} (hS : IsLowerSet S) :
     ((H.Generator × ℤ × ℤ →₀ ZMod 2) ⧸ H.knotInfinityFiltration S) →ₗ[ZMod 2]

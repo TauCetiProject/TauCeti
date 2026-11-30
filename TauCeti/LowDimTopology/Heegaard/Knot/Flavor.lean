@@ -55,11 +55,11 @@ In each case the second index `j`, which equals `i + A(x)` on the cell `[x, i, j
 knot filtration of the subquotient; the identifications above are those obtained after forgetting
 it.
 
-Ozsváth and Szabó write `CFK⁻` for the subcomplex `C{i < 0}`, which the action of `U`, the shift by
-`(1, 1)` (`TauCeti.HeegaardRegionSystem.knotInfinityAlexanderShift`), carries isomorphically onto
-`C{i ≤ 0}`. The convention `i ≤ 0` used here matches that of
-`TauCeti.HeegaardRegionSystem.minusLattice`, in which `CF⁻` is spanned by the chains `U ^ k x` with
-`k ≥ 0`.
+Ozsváth and Szabó write `CFK⁻` for the subcomplex `C{i < 0}`, onto which the action of `U`, the
+shift by `(1, 1)` (`TauCeti.HeegaardRegionSystem.knotInfinityAlexanderShift`) sending `[x, i, j]`
+to `[x, i - 1, j - 1]`, carries `C{i ≤ 0}` isomorphically. The convention `i ≤ 0` used here
+matches that of `TauCeti.HeegaardRegionSystem.minusLattice`, in which `CF⁻` is spanned by the
+chains `U ^ k x` with `k ≥ 0`.
 
 As for the other differentials of `TauCeti.HeegaardRegionSystem`, these are counts of domains rather
 than of holomorphic disks, and `∂ ∘ ∂ = 0` is not proved here. The identifications hold for every
@@ -198,42 +198,32 @@ theorem map_knotInfinityMinusSubmodule :
   rw [Submodule.mem_map_equiv, Submodule.restrictScalars_mem,
     ← knotInfinityAlexanderEquiv_mem_minusLattice_iff, LinearEquiv.apply_symm_apply]
 
-/-- The chains of `CF⁻`, with polynomial coefficients, placed in `C{i ≤ 0}`: the chain `U ^ k x`
-goes to the cell `[x, -k, A(x) - k]`. This is the inverse of
-`TauCeti.HeegaardRegionSystem.knotInfinityMinusEquiv`. -/
-private noncomputable def knotInfinityMinusLift (A : H.Generator → ℤ) :
-    (H.Generator →₀ (ZMod 2)[X]) →ₗ[ZMod 2] H.knotInfinityMinusSubmodule A :=
-  LinearMap.codRestrict _
-    ((H.knotInfinityAlexanderEquiv A).symm.toLinearMap ∘ₗ
-      Finsupp.mapRange.linearMap (toLaurentAlg (R := ZMod 2)).toLinearMap)
-    fun d => by
-      rw [← knotInfinityAlexanderEquiv_mem_minusLattice_iff]
-      simp
-
-private theorem knotInfinityForget_knotInfinityMinusLift (d : H.Generator →₀ (ZMod 2)[X]) :
-    H.knotInfinityForget (H.knotInfinityMinusLift A d : H.knotInfinityAlexanderSubmodule A) =
-      Finsupp.mapRange toLaurent (map_zero _) d := by
-  simp [knotInfinityMinusLift]
-
-private theorem knotInfinityMinusLift_bijective :
-    Function.Bijective (H.knotInfinityMinusLift A) := by
-  refine ⟨fun d d' h => ?_, fun c => ?_⟩
-  · have h' := congrArg (fun c : H.knotInfinityMinusSubmodule A =>
-      H.knotInfinityForget (c : H.knotInfinityAlexanderSubmodule A)) h
-    simp only [knotInfinityForget_knotInfinityMinusLift] at h'
-    exact Finsupp.mapRange_injective _ _ toLaurent_injective h'
-  · obtain ⟨d, hd⟩ := mem_minusLattice_iff_exists.mp
-      (knotInfinityAlexanderEquiv_mem_minusLattice_iff.mpr c.property)
-    refine ⟨d, Subtype.ext <| (H.knotInfinityAlexanderEquiv A).injective ?_⟩
-    rw [knotInfinityAlexanderEquiv_apply, knotInfinityForget_knotInfinityMinusLift, hd]
-
 variable (H) in
 /-- **`C{i ≤ 0}` is `CF⁻`.** The linear isomorphism from the subcomplex `C{i ≤ 0}` of `CFK^∞` onto
 the chains of `CF⁻`, the free `𝔽₂[U]`-module on the generators, forgetting the second index: the
-cell `[x, i, j]` goes to `U ^ (-i) x`. -/
+cell `[x, i, j]` goes to `U ^ (-i) x`. It is the restriction of
+`TauCeti.HeegaardRegionSystem.knotInfinityAlexanderEquiv` to `C{i ≤ 0}`, whose image is `CF⁻`
+(`TauCeti.HeegaardRegionSystem.map_knotInfinityMinusSubmodule`), followed by the inverse of the
+inclusion of the chains with polynomial coefficients onto `CF⁻`. -/
 noncomputable def knotInfinityMinusEquiv (A : H.Generator → ℤ) :
     H.knotInfinityMinusSubmodule A ≃ₗ[ZMod 2] H.Generator →₀ (ZMod 2)[X] :=
-  (LinearEquiv.ofBijective _ knotInfinityMinusLift_bijective).symm
+  (H.knotInfinityAlexanderEquiv A).submoduleMap (H.knotInfinityMinusSubmodule A) ≪≫ₗ
+    LinearEquiv.ofEq _ _ (map_knotInfinityMinusSubmodule.trans <| by
+      ext c
+      simp [mem_minusLattice_iff_exists]) ≪≫ₗ
+    (LinearEquiv.ofInjective (Finsupp.mapRange.linearMap (toLaurentAlg (R := ZMod 2)).toLinearMap)
+      (Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective)).symm
+
+/-- The isomorphism `TauCeti.HeegaardRegionSystem.knotInfinityMinusEquiv` is characterized by
+forgetting the second index: the image of `c` in `CF^∞` is its image in `CF⁻`, viewed in `CF^∞`. -/
+@[simp]
+theorem mapRange_toLaurent_knotInfinityMinusEquiv (c : H.knotInfinityMinusSubmodule A) :
+    Finsupp.mapRange toLaurent (map_zero _) (H.knotInfinityMinusEquiv A c) =
+      H.knotInfinityForget (c : H.knotInfinityAlexanderSubmodule A) := by
+  rw [← knotInfinityAlexanderEquiv_apply]
+  exact LinearEquiv.ofInjective_symm_apply
+    (Finsupp.mapRange.linearMap (toLaurentAlg (R := ZMod 2)).toLinearMap)
+    (h := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective) _
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.knotInfinityMinusEquiv` places a chain `d` of
 `CF⁻` in `C{i ≤ 0}`: the image in `CF^∞` of the chain it produces is `d`, viewed in `CF^∞`. So
@@ -242,17 +232,19 @@ noncomputable def knotInfinityMinusEquiv (A : H.Generator → ℤ) :
 theorem knotInfinityForget_knotInfinityMinusEquiv_symm_apply (d : H.Generator →₀ (ZMod 2)[X]) :
     H.knotInfinityForget ((H.knotInfinityMinusEquiv A).symm d :
         H.knotInfinityAlexanderSubmodule A) =
-      Finsupp.mapRange toLaurent (map_zero _) d :=
-  knotInfinityForget_knotInfinityMinusLift d
+      Finsupp.mapRange toLaurent (map_zero _) d := by
+  rw [← mapRange_toLaurent_knotInfinityMinusEquiv, LinearEquiv.apply_symm_apply]
 
-/-- The isomorphism `TauCeti.HeegaardRegionSystem.knotInfinityMinusEquiv` is characterized by
-forgetting the second index: the image of `c` in `CF^∞` is its image in `CF⁻`, viewed in `CF^∞`. -/
+/-- **The coefficients of `C{i ≤ 0}` in `CF⁻`.** The coefficient of `U ^ k` in the coefficient of
+`x` of the image of `c` in `CF⁻` is the coefficient of `c` at the cell `[x, -k, A(x) - k]`. -/
 @[simp]
-theorem mapRange_toLaurent_knotInfinityMinusEquiv (c : H.knotInfinityMinusSubmodule A) :
-    Finsupp.mapRange toLaurent (map_zero _) (H.knotInfinityMinusEquiv A c) =
-      H.knotInfinityForget (c : H.knotInfinityAlexanderSubmodule A) := by
-  obtain ⟨d, rfl⟩ := (H.knotInfinityMinusEquiv A).symm.surjective c
-  rw [LinearEquiv.apply_symm_apply, knotInfinityForget_knotInfinityMinusEquiv_symm_apply]
+theorem coeff_knotInfinityMinusEquiv_apply (c : H.knotInfinityMinusSubmodule A) (x : H.Generator)
+    (k : ℕ) :
+    (H.knotInfinityMinusEquiv A c x).coeff k =
+      (c : H.Generator × ℤ × ℤ →₀ ZMod 2) (x, -k, A x - k) := by
+  rw [← coeff_toLaurent_natCast, ← Finsupp.mapRange_apply (hf := map_zero toLaurent),
+    mapRange_toLaurent_knotInfinityMinusEquiv, coeff_knotInfinityForget_apply
+      (c : H.knotInfinityAlexanderSubmodule A).property]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
@@ -328,8 +320,8 @@ theorem ker_knotInfinityPlusMap :
     LinearMap.ker (H.knotInfinityPlusMap A w) = H.knotInfinityMinusSubmodule A := by
   ext c
   rw [LinearMap.mem_ker, knotInfinityPlusMap_apply, Submodule.Quotient.mk_eq_zero,
-    mem_minusLattice_iff, ← knotInfinityAlexanderEquiv_mem_minusLattice_iff, mem_minusLattice_iff,
-    knotInfinityAlexanderEquiv_apply]
+    minusLattice_withBasepoints, ← knotInfinityAlexanderEquiv_apply,
+    knotInfinityAlexanderEquiv_mem_minusLattice_iff]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
@@ -377,13 +369,6 @@ theorem knotInfinityHatMap_eq_mapRange_constantCoeff (c : H.knotInfinityMinusSub
 @[simp]
 theorem knotInfinityHatMap_apply (c : H.knotInfinityMinusSubmodule A) (x : H.Generator) :
     H.knotInfinityHatMap A c x = (c : H.Generator × ℤ × ℤ →₀ ZMod 2) (x, 0, A x) := by
-  have h := congrArg (fun d : H.Generator →₀ (ZMod 2)[T;T⁻¹] => (d x).coeff 0)
-    (mapRange_toLaurent_knotInfinityMinusEquiv c)
-  simp only [Finsupp.mapRange_apply, coeff_knotInfinityForget_apply
-    (c : H.knotInfinityAlexanderSubmodule A).property, neg_zero, sub_zero] at h
-  have h0 := coeff_trunc (toLaurent (H.knotInfinityMinusEquiv A c x)) 0
-  rw [Polynomial.trunc_toLaurent, Nat.cast_zero] at h0
-  rw [← h, ← h0]
   simp [knotInfinityHatMap]
 
 /-- The map from `C{i ≤ 0}` to the chains of `CF̂` is onto. -/
