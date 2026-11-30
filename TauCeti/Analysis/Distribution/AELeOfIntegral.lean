@@ -247,7 +247,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [SeparableSpace 
 omit [SeparableSpace F] in
 /-- The components of a dual-valued density bounded on test vector fields are bounded: under the
 hypotheses of `ae_enorm_le_of_forall_enorm_integral_apply_le`, `‖h x w‖ ≤ ‖w‖ k x` for almost every
-`x`, for each fixed `w`. It tests `h` against the vector fields `ψ ‖w‖⁻¹ w`. -/
+`x`, for each fixed `w`. -/
 private theorem ae_enorm_apply_le_of_forall_enorm_integral_apply_le {h : Ω → StrongDual ℝ F}
     (hh : LocallyIntegrable h ρ) (hkm : Measurable k)
     (hk : ∀ K, IsCompact K → ∫⁻ x in K, k x ∂ρ ≠ ∞)
@@ -280,11 +280,11 @@ private theorem ae_enorm_apply_le_of_forall_enorm_integral_apply_le {h : Ω → 
     exact tsupport_smul_subset_left _ _
   have hU := H ⟨(↑) '' W, Ω.isOpen.isOpenMap_subtypeVal W hW⟩ (Subtype.coe_image_subset _ _)
     φ (hφs.trans hψW) fun x => by
-      rw [hφ, norm_smul, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hw0),
-        mul_one, Real.norm_of_nonneg (hψ0 x)]
-      exact hψ1 x
-  rw [hint, eNorm_mul, eNorm_inv (by simpa using hw0), eNorm_norm, Opens.coe_mk,
-    preimage_image_eq W Subtype.val_injective] at hU
+      -- `‖φ x‖ = ψ x`, since `0 ≤ ψ x` and `‖‖w‖⁻¹ • w‖ = 1`.
+      simpa [hφ, norm_smul, abs_of_nonneg (hψ0 x), hw0] using hψ1 x
+  have hU' : ‖w‖ₑ⁻¹ * ‖∫ x, ψ x * h x w ∂ρ‖ₑ ≤ ∫⁻ x in W, k x ∂ρ := by
+    simpa only [hint, eNorm_mul, eNorm_inv (norm_ne_zero_iff.2 hw0), eNorm_norm, Opens.coe_mk,
+      preimage_image_eq W Subtype.val_injective] using hU
   calc ‖∫ x, ψ x * h x w ∂ρ‖ₑ
       = ‖w‖ₑ * (‖w‖ₑ⁻¹ * ‖∫ x, ψ x * h x w ∂ρ‖ₑ) := by
         rw [← mul_assoc, ENNReal.mul_inv_cancel (by simpa using hw0) eNorm_ne_top, one_mul]
