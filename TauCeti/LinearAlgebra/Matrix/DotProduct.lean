@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
@@ -48,6 +49,7 @@ two values at the differences divided by `ρ`.
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * A` is the
   standard form pulled back along `A`.
+* `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint`: `x* S x` is skew-adjoint for a
   skew-hermitian `S`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
@@ -66,6 +68,14 @@ public section
 
 open Matrix
 
+/-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
+by `c * star c`. -/
+theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
+    [StarMul R] (c : R) (x y : n → R) :
+    star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
+  simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
+  exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
+
 /-- The zero-diagonal part of a matrix bilinear form is its sum over ordered off-diagonal pairs. -/
 theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
     [Fintype n] [DecidableEq n] [Ring 𝕜] (A : Matrix n n 𝕜) (u v : n → 𝕜) :
@@ -75,12 +85,9 @@ theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
   have he : u ⬝ᵥ (A - diagonal A.diag) *ᵥ v =
       ∑ p ∈ (Finset.univ : Finset n) ×ˢ (Finset.univ : Finset n), f p := by
     rw [dot_mulVec_eq_sum_sum, Finset.sum_comm, Finset.sum_product]
-  rw [he, ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag _),
-    Finset.sum_diag]
-  simp only [f, Matrix.sub_apply, diagonal_apply_eq, diag_apply, sub_self, mul_zero, zero_mul,
-    Finset.sum_const_zero, zero_add]
+  rw [he, ← Finset.sum_offDiag_eq_sum_product _ fun a _ ↦ by simp [f]]
   exact Finset.sum_congr rfl fun _ hp ↦ by
-    rw [diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
+    simp only [f, Matrix.sub_apply, diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
 
 
 /-- `n` linearly independent linear forms on `K ^ n` do not all vanish at a nonzero point. -/

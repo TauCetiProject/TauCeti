@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -20,7 +21,17 @@ also locally integrable.
 
 In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s) ^ i (1 + t) ^ j` is
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
-decay estimates in `1 + ‖ξ‖ + ‖m‖`.
+decay estimates in `1 + ‖ξ‖ + ‖m‖`. Also `(n : α) * b` is nonnegative as soon as `0 < n → 0 ≤ b`
+(`TauCeti.natCast_mul_nonneg`).
+
+In an ordered semiring, `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for `0 ≤ a ≤ 1`. With subtraction this
+reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the chord of
+`a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
+Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
+
+In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
+lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
+linear programme at `1` without losing feasibility.
 
 For `t ∈ [0, 1]`, `1 + t c = (1 - t) + t (1 + c)` is a convex combination of `1` and `1 + c`, so it
 is positive when `1 + c` is. With `c` the derivative of a displacement, this keeps the straight-line
@@ -32,6 +43,11 @@ deformation `x ↦ x + t d x` of an increasing map `x ↦ x + d x` increasing.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
 * `TauCeti.one_add_mul_pos`: `0 < 1 + t c` from `0 < 1 + c` for `t ∈ [0, 1]`.
+* `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
+  `0 ≤ a ≤ 1`.
+* `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
+* `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
+  `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 -/
 
 public section
@@ -65,5 +81,52 @@ theorem one_add_mul_pos {α : Type*} [CommRing α] [LinearOrder α] [IsStrictOrd
     {t c : α} (ht : t ∈ Set.Icc 0 1) (hc : 0 < 1 + c) : 0 < 1 + t * c := by
   obtain ⟨ht₀, ht₁⟩ := ht
   nlinarith [mul_nonneg (sub_nonneg.2 ht₁) hc.le, mul_nonneg ht₀ hc.le]
+
+/-- An upper bound of Bernoulli type: `(1 + a) ^ n + a ≤ 1 + 2 ^ n * a` for `0 ≤ a ≤ 1`, with
+equality at `a = 0` and at `a = 1`. Where subtraction is available this reads
+`(1 + a) ^ n ≤ 1 + (2 ^ n - 1) * a`. -/
+theorem one_add_pow_add_le_one_add_two_pow_mul {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {a : α} (h0 : 0 ≤ a) (h1 : a ≤ 1) (n : ℕ) :
+    (1 + a) ^ n + a ≤ 1 + 2 ^ n * a := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h2 : (1 + a) ^ n ≤ 2 ^ n :=
+      pow_le_pow_left₀ (add_nonneg zero_le_one h0)
+        ((add_le_add_right h1 1).trans_eq one_add_one_eq_two) n
+    calc (1 + a) ^ (n + 1) + a = (1 + a) ^ n + a + (1 + a) ^ n * a := by
+          simp only [pow_succ, mul_add, mul_one]
+          ac_rfl
+      _ ≤ 1 + 2 ^ n * a + 2 ^ n * a := add_le_add ih (mul_le_mul_of_nonneg_right h2 h0)
+      _ = 1 + 2 ^ (n + 1) * a := by
+          simp only [pow_succ, mul_two, add_mul]
+          ac_rfl
+
+/-- In an ordered semiring, `(n : α) * b` is nonnegative whenever `0 ≤ b` holds for positive
+`n`. -/
+theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedRing α]
+    {n : ℕ} {b : α} (hb : 0 < n → 0 ≤ b) : 0 ≤ (n : α) * b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
+
+/-- Clipping `x` and `y` at a nonnegative cap `c` preserves the covering inequality
+`c ≤ a * x + y` when `x, y ≥ 0` and `a = 0` or `1 ≤ a`. The unit-cap case is the scalar
+inequality used in Alpöge's `Formalism.IncomingBounds.FlowLoadBounds.clip_dual`. -/
+theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrderedRing α]
+    {a c x y : α} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : a = 0 ∨ 1 ≤ a)
+    (h : c ≤ a * x + y) :
+    c ≤ a * min x c + min y c := by
+  have ha0 : 0 ≤ a := ha.elim (·.ge) zero_le_one.trans
+  rcases le_total y c with hyc | hyc
+  · rw [min_eq_left hyc]
+    rcases le_total x c with hxc | hxc
+    · rwa [min_eq_left hxc]
+    · rw [min_eq_right hxc]
+      rcases ha with rfl | ha
+      · simpa using h
+      · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
+  · rw [min_eq_right hyc]
+    exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
 
 end TauCeti
