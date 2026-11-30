@@ -38,7 +38,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions
    - **Free cyclic orbits** (`weylGroupToPerm_pow_apply_eq_self_iff`,
      `minimalPeriod_weylGroupToPerm`, `ncard_setOf_sameCycle_weylGroupToPerm`).
    - **Unique inversion per orbit & `|Φ| = r · h`**
-     (`card_quotient_sameCycle_weylGroupToPerm`,
+     (`natCard_quotient_sameCycle_weylGroupToPerm`,
      `existsUnique_sameCycle_mem_inversions`, `existsUnique_pow_mem_inversions`,
      `natCard_eq_card_support_mul_orderOf`,
      `orderOf_eq_natCard_div_card_support` (when `[Nonempty ι]`),
@@ -152,7 +152,7 @@ private theorem subsingleton_fin_pow_mem_inversions_bipartite_of_isFiniteType
   exact Real.eq_of_cos_pos_of_cos_add_one_nonpos
     (hstep m₁ hm₁).1 (hstep m₁ hm₁).2 (hstep m₂ hm₂).1 (hstep m₂ hm₂).2
 
-private theorem card_quotient_sameCycle_bipartite_of_isFiniteType
+private theorem natCard_quotient_sameCycle_bipartite_of_isFiniteType
     [Nontrivial b.support] (col : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
     Nat.card (Quotient (Equiv.Perm.SameCycle.setoid
       (P.weylGroupToPerm ((weylCoxeterSystem P b).bipartiteCoxeterElement col)))) =
@@ -252,7 +252,7 @@ theorem natCard_eq_card_support_mul_orderOf_of_isFiniteType :
         (isAcyclic_graph_coxeterMatrixOfBase_of_isFiniteType P b hft) col hc
       rw [b.natCard_eq_card_quotient_mul_orderOf hft hconn
           (b.isCoxeterElement_bipartiteCoxeterElement col),
-        b.card_quotient_sameCycle_bipartite_of_isFiniteType hft hconn col,
+        b.natCard_quotient_sameCycle_bipartite_of_isFiniteType hft hconn col,
         hconj.choose_spec.orderOf_eq]
 
 /-- **Coxeter number as `h = |Φ| / r`** (Cartan-matrix form): for a nonempty root pairing whose
@@ -282,7 +282,7 @@ theorem ncard_posRoots_eq_card_support_mul_orderOf_div_two_of_isFiniteType :
 /-- **Number of Coxeter orbits on roots** (Cartan-matrix form): when `b.cartanMatrix` is of finite
 type with preconnected Dynkin diagram, every Coxeter element `c` partitions `ι` into
 `b.support.card` cyclic orbits. -/
-theorem card_quotient_sameCycle_weylGroupToPerm_of_isFiniteType :
+theorem natCard_quotient_sameCycle_weylGroupToPerm_of_isFiniteType :
     Nat.card (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) = b.support.card :=
   have := P.finite_weylGroup_of_base b
   Nat.mul_right_cancel (orderOf_pos c) <|
@@ -301,7 +301,7 @@ theorem existsUnique_sameCycle_mem_inversions_of_isFiniteType (j : ι) :
       Quotient.mk (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c)) k.val) :=
     (Nat.bijective_iff_surjective_and_card _).mpr ⟨b.surjective_quotientMk_inversions hft hc, by
       rw [Nat.card_coe_set_eq, hncard,
-        b.card_quotient_sameCycle_weylGroupToPerm_of_isFiniteType hft hconn hc]⟩
+        b.natCard_quotient_sameCycle_weylGroupToPerm_of_isFiniteType hft hconn hc]⟩
   obtain ⟨⟨k, hk_inv⟩, hk_eq⟩ := hbij.surjective ⟦j⟧
   exact ⟨k, ⟨(Quotient.exact hk_eq).symm, hk_inv⟩, fun y ⟨hy_sc, hy_inv⟩ ↦ congrArg Subtype.val <|
     hbij.injective (a₁ := ⟨y, hy_inv⟩) (a₂ := ⟨k, hk_inv⟩)
@@ -377,9 +377,9 @@ theorem ncard_posRoots_eq_card_support_mul_orderOf_div_two :
 
 /-- **Number of Coxeter orbits on roots.** Every Coxeter element `c` (`b.IsCoxeterElement c`)
 partitions the root indices `ι` into `b.support.card` cyclic orbits. -/
-theorem card_quotient_sameCycle_weylGroupToPerm :
+theorem natCard_quotient_sameCycle_weylGroupToPerm :
     Nat.card (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) = b.support.card :=
-  b.card_quotient_sameCycle_weylGroupToPerm_of_isFiniteType
+  b.natCard_quotient_sameCycle_weylGroupToPerm_of_isFiniteType
     (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc
 
 /-- **Steinberg's unique inversion per Coxeter orbit.** For any Coxeter element `c`

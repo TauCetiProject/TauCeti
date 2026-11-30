@@ -33,8 +33,8 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
   `R → S`, `w` acts on simple-root coordinate combinations in `S ⊗[R] M` by the matrix `W` cast to
   `S`.
 * `RootPairing.Base.corootEval_weylGroupToPerm_inv`: equivariance of `corootEval` under `ActsBy`.
-* `RootPairing.Base.eq_one_of_actsBy_fix_of_forall_pos`: an element fixing a strictly dominant
-  coordinate vector is `1`.
+* `RootPairing.Base.eq_one_of_forall_pos_of_actsBy_of_mulVec_eq_self`: an element fixing a
+  strictly dominant coordinate vector is `1`.
 * `RootPairing.Base.actsBy_wordProd`: a word in the simple reflections acts by the product of the
   corresponding reflection matrices.
 * `RootPairing.Base.ActsBy.orderOf_eq`: if `w` acts by `W`, then `orderOf w = orderOf W`.
@@ -162,7 +162,7 @@ theorem corootEval_weylGroupToPerm_inv (b : P.Base) [CharZero R] {w : P.weylGrou
 omit [DecidableEq ι] in
 /-- If a Weyl-group element `g` acts by `G` fixing a strictly dominant coordinate vector `y₀` over
 a partially ordered commutative ring `S`, then `g = 1`. -/
-theorem eq_one_of_actsBy_fix_of_forall_pos [Finite ι] [CharZero R] [IsDomain R]
+theorem eq_one_of_forall_pos_of_actsBy_of_mulVec_eq_self [Finite ι] [CharZero R] [IsDomain R]
     [P.IsReduced] (b : P.Base) {S : Type*} [CommRing S] [PartialOrder S]
     [IsOrderedAddMonoid S] {y₀ : b.support → S}
     (hy₀ : ∀ k : b.support, 0 < b.corootEval S (k : ι) y₀)

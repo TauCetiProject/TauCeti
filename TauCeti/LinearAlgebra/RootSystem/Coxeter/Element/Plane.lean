@@ -204,7 +204,7 @@ private theorem coxeterPlane_angle_eq_pi_div_orderOf [Nontrivial b.support]
   obtain ⟨m', hm'⟩ := (Real.cos_eq_one_iff (2 * (h' : ℝ) * θ)).mp hcos'
   have hang : θ / 2 + 2 * (h' : ℝ) * θ = θ / 2 + m' * (2 * Real.pi) := by linarith
   exact Nat.not_dvd_of_pos_of_lt hh'0 hh'lt <| orderOf_dvd_iff_pow_eq_one.mpr <| inv_eq_one.mp <|
-    inv_pow c h' ▸ eq_one_of_actsBy_fix_of_forall_pos b
+    inv_pow c h' ▸ eq_one_of_forall_pos_of_actsBy_of_mulVec_eq_self b
       (coxeterPlane_corootEval_pos b col hxC hμ_eq hx hθlt hsinθ (φ := θ / 2) (by linarith)
         (by linarith)) ((b.actsBy_bipartiteCoxeterElement_inv col).pow h') (by
         rw [Matrix.map_pow, hWinv_pow h' (θ / 2), hang]
@@ -331,7 +331,7 @@ private theorem exists_eigenvector_subsingleton [Nonempty ι] (b : P.Base) [Subs
       rw [hW_eq, hord, harg, Complex.exp_pi_mul_I]; simp [Matrix.map_neg, neg_mulVec, one_mulVec],
     fun j hj ↦ b.corootEval_ne_zero_of_forall_pos hv_re j <| Complex.ofReal_eq_zero.mp <|
       (b.corootEval_comp_addMonoidHom Complex.ofRealHom j _).symm.trans (by simpa using hj),
-    fun g G hG hGv ↦ b.eq_one_of_actsBy_fix_of_forall_pos hv_re hG <| funext fun i ↦
+    fun g G hG hGv ↦ b.eq_one_of_forall_pos_of_actsBy_of_mulVec_eq_self hv_re hG <| funext fun i ↦
       Complex.ofReal_injective <| by
         have h1 := congrFun (Matrix.map_ofReal_mulVec (G.map (Int.castRingHom ℝ)) (fun _ ↦ 1)) i
         rw [Matrix.map_intCast_ofReal] at h1
@@ -364,7 +364,7 @@ private theorem exists_eigenvector_bipartite_of_isFiniteType [DecidableEq ι] (b
       have hre : b.corootEval ℝ j e₁ = 0 := by simpa using congrArg Complex.re hv0'
       have him : b.corootEval ℝ j e₂ = 0 := by simpa using congrArg Complex.im hv0'
       b.corootEval_ne_zero_of_forall_pos hy₀ j (by simp [hre, him]),
-    fun g G hG hGv ↦ b.eq_one_of_actsBy_fix_of_forall_pos hy₀ hG <| funext fun i ↦ by
+    fun g G hG hGv ↦ b.eq_one_of_forall_pos_of_actsBy_of_mulVec_eq_self hy₀ hG <| funext fun i ↦ by
       rw [← Matrix.map_intCast_ofReal, mulVec_add, mulVec_smul,
         Matrix.map_ofReal_mulVec, Matrix.map_ofReal_mulVec] at hGv
       have hre : ((G.map (Int.castRingHom ℝ)) *ᵥ e₁) i = e₁ i := by
