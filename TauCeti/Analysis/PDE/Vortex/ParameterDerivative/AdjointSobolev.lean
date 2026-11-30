@@ -1243,16 +1243,19 @@ private theorem coeFn_inclusionLp_neg_sum_nsmul_ae_eq_exp_mul_smul {s c : ℝ} {
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F i z) j : ℂ)) :
     ⇑(inclusionLp hs (-∑ i ∈ t, N i • v i)) =ᵐ[volume]
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (-∑ i ∈ t, N i • F i) z) j : ℂ) := by
-  have hF : ⇑(-∑ i ∈ t, N i • F i) =ᵐ[volume] fun z ↦ -∑ i ∈ t, (N i : ℝ) • F i z := by
+  have hF : ⇑(-∑ i ∈ t, N i • F i) =ᵐ[volume] -∑ i ∈ t, (N i : ℝ) • ⇑(F i) := by
     simp only [← Nat.cast_smul_eq_nsmul ℝ]
-    exact (Lp.coeFn_neg_ae_eq_of_ae_eq (Lp.coeFn_finsetSum_smul t _ F)).filter_mono
+    exact (Lp.coeFn_neg_ae_eq_of_ae_eq ((Lp.coeFn_finsetSum _ _).trans
+      (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul _ _))).filter_mono
       (ae_mono (Measure.restrict_coe_opens_top _).ge)
   have hv' : ⇑(inclusionLp hs (-∑ i ∈ t, N i • v i)) =ᵐ[volume]
-      fun z ↦ -∑ i ∈ t, (N i : ℂ) • inclusionLp hs (v i) z := by
+      -∑ i ∈ t, (N i : ℂ) • ⇑(inclusionLp hs (v i)) := by
     simp only [map_neg, map_sum, map_nsmul]
     simp only [← Nat.cast_smul_eq_nsmul ℂ]
-    exact Lp.coeFn_neg_ae_eq_of_ae_eq (Lp.coeFn_finsetSum_smul t _ _)
+    exact Lp.coeFn_neg_ae_eq_of_ae_eq ((Lp.coeFn_finsetSum _ _).trans
+      (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul _ _))
   filter_upwards [hF, hv', (Filter.eventually_all_finset t).2 hv] with z hz hz' hzv
+  simp only [Pi.neg_apply, Finset.sum_apply, Pi.smul_apply] at hz hz'
   rw [hz', hz, smul_neg, Finset.smul_sum, PiLp.neg_apply, ofReal_neg, neg_inj, WithLp.ofLp_sum,
     Finset.sum_apply, ofReal_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
