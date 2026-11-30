@@ -129,6 +129,23 @@ theorem signedMorseBoundaryAt_single_apply
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
 
+/-- **An integral cochain on a graded boundary.** The value of an additive map `a` from the integral
+chains of index `n` to `R` on the graded boundary of a critical point `p` of index `n + 1` is the
+sum over the critical points `q` of index `n` of the value of `a` at `q` times the boundary
+coefficient from `p` to `q`. -/
+theorem apply_signedMorseBoundaryAt_single
+    (a : ({q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = n} →₀ ℤ) →ₗ[ℤ] R)
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1}) :
+    a (hX.signedMorseBoundaryAt 𝔬 hf ℤ n (Finsupp.single p 1)) =
+      ∑ᶠ q, a (Finsupp.single q 1) * (hX.signedMorseBoundaryCoeff 𝔬 p q : R) := by
+  have := hf.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
+  conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ n _)]
+  rw [map_sum, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id, ← Finsupp.smul_single_one,
+    map_zsmul, zsmul_eq_mul']
+
 /-- **The graded and total boundaries agree.** Including the chains of index `n + 1` and of index
 `n` into all Morse chains intertwines the graded boundary with the total boundary
 `signedMorseBoundary`: the boundary of a chain of index `n + 1` is a chain of index `n`. -/

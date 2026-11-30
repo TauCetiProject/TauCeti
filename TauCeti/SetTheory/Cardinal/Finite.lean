@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Basic.Denumerable
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
@@ -65,6 +66,8 @@ ring.
   both infinite.
 * `TauCeti.finite_of_natCast_card_ne_zero`: a type whose cardinality has a nonzero cast in an
   additive monoid with one is finite, since `Nat.card` vanishes on infinite types.
+* `TauCeti.isUnit_natCard_pi_iff`: the cardinality of a product `∀ i, X i` over a finite index
+  type is a unit of a commutative semiring exactly when the cardinality of every factor is.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
@@ -197,6 +200,15 @@ theorem one_lt_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ} (hq : 
     (h : Nat.card α = q ^ k) : 1 < q := by
   have := finite_of_natCard_eq_pow hq h
   exact lt_of_pow_lt_pow_left₀ k q.zero_le (by rw [one_pow, ← h]; exact Finite.one_lt_card)
+
+/-- **The order of a finite product is a unit exactly when the orders of its factors are**: the
+cardinality of `∀ i, X i` over a finite index type is the product of the cardinalities of the
+factors (`Nat.card_pi`), and a finite product in a commutative semiring is a unit exactly when
+every factor is. -/
+theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : Type*}
+    [CommSemiring R] : IsUnit (Nat.card (∀ i, X i) : R) ↔ ∀ i, IsUnit (Nat.card (X i) : R) := by
+  let := Fintype.ofFinite ι
+  rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
 
 end TauCeti
 
