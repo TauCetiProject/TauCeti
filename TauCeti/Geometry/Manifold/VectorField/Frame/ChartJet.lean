@@ -14,7 +14,8 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 At a fixed point of a chart target, convergence of the norms of the chart derivatives
 through order `n + w.length` to zero implies convergence to zero at order `n` after
 differentiating along the word `w` of vector fields. The function and fields need
-only the indicated finite regularity on the chart source.
+only the indicated finite regularity on the chart source; for a single field, class `Cⁿ`
+suffices.
 
 The comparison transfers convergence of coordinate jets to convergence of iterated frame
 derivatives. For a Lie-group orbit, evaluating these derivatives at the identity recovers the
@@ -34,7 +35,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {ι A : Type*} {l : Filter A} {x : M} {y : E}
 
-private theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
+/-- At one point of a chart target, the norm of the order-`n` chart derivative tends to zero
+after differentiating along the single field `W j` if the input derivatives through order
+`n + 1` do. The field need only be of class `Cⁿ` on the chart source. -/
+public theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
     {W : ι → Π z : M, TangentSpace I z} (j : ι) (n : ℕ)
     (hW : ContMDiffOn I I.tangent n (fun z ↦ (W j z : TangentBundle I M))
       (extChartAt I x).source)

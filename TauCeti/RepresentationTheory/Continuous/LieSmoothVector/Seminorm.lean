@@ -216,18 +216,10 @@ theorem wordSeminorm_subfamily_le {κ : Type*} [Fintype κ]
     (a : κ → ι) (ha : ∀ j, Y j = X (a j)) (m : ℕ) (v : lieSmoothVectors I π) :
     wordSeminorm I π Y m v ≤
       (Fintype.card (BoundedWord κ m) : ℝ) * wordSeminorm I π X m v := by
-  have he (w : List κ) : wordAction I π Y w = wordAction I π X (w.map a) := by
-    induction w with
-    | nil => simp only [wordAction_nil, List.map_nil]
-    | cons j w ih => simp only [List.map_cons, wordAction_cons, ha j, ih]
-  rw [wordSeminorm_apply]
-  calc
-    _ ≤ ∑ _ : BoundedWord κ m, wordSeminorm I π X m v := by
-      apply Finset.sum_le_sum
-      intro w _
-      rw [he]
-      exact norm_wordAction_le_wordSeminorm X (by simpa using Nat.le_of_lt_succ w.1.isLt) v
-    _ = _ := by simp [nsmul_eq_mul]
+  obtain rfl : Y = fun j ↦ X (a j) := funext ha
+  rw [wordSeminorm_eq_endWordSeminorm, wordSeminorm_eq_endWordSeminorm]
+  exact Seminorm.endWordSeminorm_subfamily_le _
+    (fun i ↦ lieSmoothVectorsDerivative I π (X i)) a m v
 
 /-- **The derivative estimate along a family element.** `P_k(dπ(X_i) v) ≤ P_{k+1}(v)` for the
 word seminorms along any family `X`. -/

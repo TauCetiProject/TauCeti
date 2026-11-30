@@ -28,7 +28,8 @@ word seminorms. Subtraction gives the corresponding distance estimate for two or
 ## Main results
 
 * `ContRepresentation.frameDerivWord_orbit`: `L_w (g ↦ π g v) = (g ↦ π g (dπ(X_w) v))`.
-* `ContRepresentation.lieSmoothOrbitMap`: the orbit map bundled as a smooth map.
+* `ContRepresentation.lieSmoothOrbitMap`: the orbit map bundled as a smooth map, injective by
+  `ContRepresentation.lieSmoothOrbitMap_injective`.
 * `ContRepresentation.iteratedFDerivWithin_orbit_sub_apply`: chart derivatives respect subtraction.
 * `ContRepresentation.LieSmoothSpace.exists_norm_iteratedFDerivWithin_orbit_le` and
   `ContRepresentation.LieSmoothSpace.exists_dist_iteratedFDerivWithin_orbit_le`:
@@ -145,6 +146,15 @@ theorem lieSmoothOrbitMap_smul [NormedSpace ℝ 𝕜] [IsScalarTower ℝ 𝕜 V]
   ext g
   simp only [lieSmoothOrbitMap_apply, Submodule.coe_smul_of_tower,
     ContinuousLinearMap.map_smul_of_tower, ContMDiffMap.coe_smul, Pi.smul_apply]
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map is injective: evaluation at the identity recovers the vector. -/
+theorem lieSmoothOrbitMap_injective :
+    Function.Injective (lieSmoothOrbitMap : lieSmoothVectors I π → C^∞⟮I, G; 𝓘(ℝ, V), V⟯) := by
+  intro v w h
+  have he := congrArg (fun f : C^∞⟮I, G; 𝓘(ℝ, V), V⟯ ↦ f 1) h
+  simp only [lieSmoothOrbitMap_apply, map_one, one_apply_eq_self] at he
+  exact Subtype.ext he
 
 omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
 /-- The coordinate derivative of the orbit of a difference is the difference of the
