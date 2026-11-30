@@ -19,9 +19,7 @@ import TauCeti.GroupTheory.Perm.Basic
 Antisymmetrization supplies the differential-forms-to-homology direction of the
 Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signed
 permutation tensors give cycles and homology classes alternating in the entries
-after the initial coefficient. In degree one these homology classes satisfy the
-Leibniz relation with multiplication on the initial coefficient, as required for
-the map from Kähler differentials.
+after the initial coefficient.
 
 ## References
 
@@ -200,30 +198,5 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
     antisymmetrizedClass R A n a₀ a =
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
-
-/-- The degree-one homology classes satisfy the Leibniz relation, with multiplication
-by the corresponding factor on the initial coefficient. -/
-theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
-    antisymmetrizedClass R A 1 a₀ (fun _ ↦ x * y) =
-      antisymmetrizedClass R A 1 (a₀ * x) (fun _ ↦ y) +
-        antisymmetrizedClass R A 1 (a₀ * y) (fun _ ↦ x) := by
-  simp only [antisymmetrizedClass_apply, ← map_add]
-  apply ((chainComplex R A).moduleCat_homologyπ_eq_iff (ChainComplex.prev ℕ 1) _ _).mpr
-  let u := tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))
-  refine ⟨-(chainComplexXIso R A 2).inv u, ?_⟩
-  have hd := ConcreteCategory.congr_hom (chainComplex_d R A 1) ((chainComplexXIso R A 2).inv u)
-  simp only [ConcreteCategory.comp_apply, Iso.inv_hom_id_apply] at hd
-  apply (chainComplexXIso R A 1).toLinearEquiv.injective
-  -- Identify each degree-one cycle with its underlying normalized tensor.
-  change (chainComplexXIso R A 1).hom _ = (chainComplexXIso R A 1).hom _
-  simp only [map_neg, map_sub, map_add]
-  rw [iCycles_antisymmetrizedCycle R A 1 a₀ (fun _ ↦ x * y),
-    iCycles_antisymmetrizedCycle R A 1 (a₀ * x) (fun _ ↦ y),
-    iCycles_antisymmetrizedCycle R A 1 (a₀ * y) (fun _ ↦ x)]
-  simp only [antisymmetrizedChain_one]
-  rw [hd, ModuleCat.ofHom_apply]
-  dsimp only [u]
-  rw [b_tensor_pair, mul_comm y a₀]
-  abel
 
 end TauCeti.normalizedHochschildChains
