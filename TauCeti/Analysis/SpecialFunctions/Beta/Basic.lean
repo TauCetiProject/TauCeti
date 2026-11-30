@@ -938,6 +938,42 @@ theorem integral_mul_div_sq_add_sq_sub_div_one_add_sq (t : ℝ) :
   ring
 
 open Real in
+/-- The case `1 < α` of `integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq`: after the linear
+tail cancels, both terms are Mellin transforms at exponent `α - 1`. -/
+private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {α a : ℝ}
+    (h1 : 1 < α) (hα2 : α < 2) (ha : 0 < a) :
+    ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
+      -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
+  have h0 : 0 < α - 1 := by linarith
+  have h2 : α - 1 < 2 := by linarith
+  have hsin : sin (π * (α - 1) / 2) = -cos (π * α / 2) := by
+    have he : π * (α - 1) / 2 = π * α / 2 - π / 2 := by ring
+    rw [he, sin_sub_pi_div_two]
+  have hsin' : sin (π * (α - 1)) = -sin (π * α) := by
+    have he : π * (α - 1) = π * α - π := by ring
+    rw [he, sin_sub_pi]
+  -- Splitting off `y ^ 2` from `y ^ α`, for `y = x` and for `y = a`.
+  have hp {y : ℝ} (hy : 0 < y) : y ^ α = y ^ (α - 1 - 1) * y ^ 2 := by
+    rw [← rpow_natCast, ← rpow_add hy]
+    congr 1
+    norm_num
+    ring
+  calc
+    _ = ∫ x in Ioi (0 : ℝ), a ^ 2 * (x ^ (α - 1 - 1) / (x + a)) -
+        a * (x ^ (α - 1 - 1) / (x ^ 2 + 1 ^ 2)) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
+      rw [hp hx, one_pow]
+      field_simp
+      ring
+    _ = _ := by
+      rw [integral_sub ((integrableOn_rpow_div_add (α - 1) a h0 (by linarith) ha).const_mul _)
+        ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
+        integral_const_mul, integral_const_mul,
+        integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
+        integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin, hsin', hp ha]
+      ring
+
+open Real in
 /-- The Mellin integral of the rational sine-compensated Laplace transform, away from
 exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. -/
 theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
@@ -965,40 +1001,7 @@ theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
           integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin,
           rpow_sub_one ha.ne']
         field_simp
-  · -- Above one, cancel the linear tail before separating the integrals.
-    have h0 : 0 < α - 1 := by linarith
-    have h2 : α - 1 < 2 := by linarith
-    have hsin : sin (π * (α - 1) / 2) = -cos (π * α / 2) := by
-      have he : π * (α - 1) / 2 = π * α / 2 - π / 2 := by ring
-      rw [he, sin_sub_pi_div_two]
-    have hsin' : sin (π * (α - 1)) = -sin (π * α) := by
-      have he : π * (α - 1) = π * α - π := by ring
-      rw [he, sin_sub_pi]
-    calc
-      _ = ∫ x in Ioi (0 : ℝ), a ^ 2 * (x ^ (α - 1 - 1) / (x + a)) -
-          a * (x ^ (α - 1 - 1) / (x ^ 2 + 1 ^ 2)) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-        have hp : x ^ α = x ^ (α - 1 - 1) * x ^ 2 := by
-          rw [← rpow_natCast, ← rpow_add hx]
-          congr 1
-          norm_num
-          ring
-        rw [hp, one_pow]
-        field_simp
-        ring
-      _ = _ := by
-        rw [integral_sub ((integrableOn_rpow_div_add (α - 1) a h0 (by linarith) ha).const_mul _)
-          ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
-          integral_const_mul, integral_const_mul,
-          integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
-          integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin, hsin']
-        have hp : a ^ 2 * a ^ (α - 1 - 1) = a ^ α := by
-          rw [← rpow_natCast, ← rpow_add ha]
-          congr 1
-          norm_num
-          ring
-        rw [← mul_assoc, hp]
-        ring
+  · exact integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt h1 hα2 ha
 
 open Real Topology in
 /-- At exponent one, the rational compensated Laplace integral is logarithmic. -/
