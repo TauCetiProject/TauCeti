@@ -211,8 +211,9 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
 
 /-! ### Connectedness of the pieces -/
 
-/-- The set `leftOpen = {re z < 1}` is not simply connected: it is the half-plane
-`re z < 1` punctured at `0`, whose fundamental group is infinite cyclic. -/
+/-- The subset `leftOpen` of the thrice-punctured sphere is not simply connected: it is
+homeomorphic to the complex half-plane `re z < 1` punctured at `0`, whose fundamental group is
+infinite cyclic. -/
 theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
   intro h
   exact starConvex_halfPlane.not_simplyConnectedSpace_diff_singleton one_half_pos
