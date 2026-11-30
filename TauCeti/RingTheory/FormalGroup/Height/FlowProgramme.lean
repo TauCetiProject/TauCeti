@@ -152,7 +152,7 @@ theorem IsDualRadiusVector.mono {σ τ : ZMod n → ℝ} (hσ : IsDualRadiusVect
     (add_le_add (mul_le_mul_of_nonneg_left (hστ s) (by positivity)) (hστ (s + i)))
 
 /-- The uniform radii `σ s = 1 / (p + 1)` form a dual radius vector for every cycle length. -/
-theorem isDualRadiusVector_const_one_div :
+theorem isDualRadiusVector_const_one_div (p n : ℕ) :
     IsDualRadiusVector p n (fun _ ↦ 1 / ((p : ℝ) + 1)) := by
   have hp : (0 : ℝ) < p + 1 := by positivity
   refine isDualRadiusVector_iff.mpr
@@ -253,7 +253,7 @@ theorem IsFlow.sum_sum_le_sum_mul {σ : ZMod n → ℝ} (hx : IsFlow p D x) (h0 
 with the uniform radii `σ s = 1 / (p + 1)`. -/
 theorem IsFlow.sum_sum_le_div (hx : IsFlow p D x) :
     ∑ s, ∑ i ∈ (range n).filter Odd, x s i ≤ (∑ s, D s) / (p + 1) := by
-  have hσ := isDualRadiusVector_const_one_div (p := p) (n := n)
+  have hσ := isDualRadiusVector_const_one_div p n
   exact (hx.sum_sum_le_sum_mul hσ.nonneg hσ.one_le).trans_eq (by rw [← sum_mul, mul_one_div])
 
 /-- The total of a flow is at most the supremum of the totals of all flows. -/
@@ -495,7 +495,7 @@ private theorem exists_isDualRadiusVector_sum_mul_le {M : ℝ} (hD : ∀ s, 0 �
 /-- **Strong duality** for the flow programme on a positive cycle with nonnegative demand `D`.
 The dual objective `∑ₛ D s * (γ_LT(p) - σ s)` takes the value `𝔉_p(D)` at some dual radius vector
 `σ`. By weak duality (`sum_mul_sub_le_flowProgramme`) this is the maximum of the dual objective. -/
-theorem exists_isDualRadiusVector_flowProgramme_eq (hD : ∀ s, 0 ≤ D s) :
+theorem exists_isDualRadiusVector_flowProgramme_eq (p : ℕ) (hD : ∀ s, 0 ≤ D s) :
     ∃ σ : ZMod n → ℝ, IsDualRadiusVector p n σ ∧
       flowProgramme p n D = ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) := by
   obtain ⟨σ, hσ, hsum⟩ := exists_isDualRadiusVector_sum_mul_le hD fun _ hx ↦ hx.sum_sum_le_sSup
@@ -508,14 +508,14 @@ theorem exists_isDualRadiusVector_flowProgramme_eq (hD : ∀ s, 0 ≤ D s) :
 vectors `σ`: the objective is at most `𝔉_p(D)` at every dual radius vector, and equals it at one
 that also satisfies `1 ≤ pⁱ σ s + σ (s + i)` for every odd `i : ℕ`, including `i ≥ n`.
 This generalizes `Formalism.IncomingBounds.LemmaFa` to all natural `p`. -/
-theorem flowProgramme_duality (hn : Even n) (hD : ∀ s, 0 ≤ D s) :
+theorem flowProgramme_duality (p : ℕ) (hn : Even n) (hD : ∀ s, 0 ≤ D s) :
     (∀ σ, IsDualRadiusVector p n σ →
         ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) ≤ flowProgramme p n D) ∧
       ∃ σ : ZMod n → ℝ, IsDualRadiusVector p n σ ∧
         (∀ s, ∀ i : ℕ, Odd i → 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i)) ∧
         flowProgramme p n D = ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) := by
   refine ⟨fun σ hσ ↦ sum_mul_sub_le_flowProgramme hσ.nonneg hσ.one_le hD, ?_⟩
-  obtain ⟨σ, hσ, heq⟩ := exists_isDualRadiusVector_flowProgramme_eq (p := p) hD
+  obtain ⟨σ, hσ, heq⟩ := exists_isDualRadiusVector_flowProgramme_eq p hD
   exact ⟨σ, hσ, ((isDualRadiusVector_iff_of_even hn).mp hσ).2, heq⟩
 
 end TauCeti
