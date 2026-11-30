@@ -34,9 +34,11 @@ pushing cones forward commutes with restricting them along an isomorphism of ind
 sets (`SSet.slice.isLimit_map_map_iff`). For the empty diagram, the slice and
 the coslice are `C` itself, so that its limits are the terminal vertices of `C`
 (`SSet.slice.isLimit_iff_isTerminalVertex_π`) and its colimits the initial vertices
-(`SSet.coslice.isColimit_iff_isInitialVertex_π`). In the nerve of a category these are the
-terminal and the initial objects (`SSet.slice.isLimit_iff_nonempty_isTerminal`,
-`SSet.coslice.isColimit_iff_nonempty_isInitial`). In the nerve of a preorder, a cocone under any
+(`SSet.coslice.isColimit_iff_isInitialVertex_π`). Preserving these (co)limits preserves those
+vertices (`SSet.isTerminalVertex_map_of_isLimit_map`, `SSet.isInitialVertex_map_of_isColimit_map`).
+In a category nerve these are terminal and initial objects
+(`SSet.slice.isLimit_iff_nonempty_isTerminal`, `SSet.coslice.isColimit_iff_nonempty_isInitial`).
+In the nerve of a preorder, a cocone under any
 diagram is a colimit cocone exactly when its cone point is a least upper bound of the vertices of
 the diagram (`SSet.coslice.isColimit_iff_isLUB`), through the identification of the coslice with
 the nerve of the upper bounds (`CategoryTheory.nerve.upperBoundsCosliceIso`). Limit cones and
@@ -144,6 +146,21 @@ lemma isLimit_map_map_iff {L D : SSet.{u}} {q : K ⟶ D} {p' : L ⟶ C} {q' : L 
   exact isTerminalVertex_iff_of_iso (asIso (map i (𝟙 D) hq)) _
 
 end slice
+
+/-- If `F` preserves limit cones over a diagram with empty shape, then it sends
+terminal vertices to terminal vertices. -/
+lemma isTerminalVertex_map_of_isLimit_map {C D K : SSet.{u}} (F : C ⟶ D)
+    (p : K ⟶ C) (hK : ¬ K.Nonempty)
+    (hmap : ∀ ⦃c : (slice p) _⦋0⦌⦄, slice.IsLimit p c →
+      slice.IsLimit (p ≫ F) ((slice.map (𝟙 _) F (Category.id_comp _)).app _ c))
+    {x : C _⦋0⦌} (hx : C.IsTerminalVertex x) : D.IsTerminalVertex (F.app _ x) := by
+  have := slice.isIso_π p hK
+  obtain ⟨c, rfl⟩ : ∃ c, (slice.π p).app _ c = x := ⟨(inv (slice.π p)).app _ x, by simp⟩
+  have hc := hmap ((slice.isLimit_iff_isTerminalVertex_π p hK c).2 hx)
+  rw [slice.isLimit_iff_isTerminalVertex_π _ hK] at hc
+  have hπ := congr_arg (fun f ↦ f.app _ c) (slice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
+  rwa [← hπ]
 
 namespace coslice
 
@@ -276,5 +293,20 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
 
 end coslice
+
+/-- If `F` preserves colimit cocones under a diagram with empty shape, then it sends
+initial vertices to initial vertices. -/
+lemma isInitialVertex_map_of_isColimit_map {C D K : SSet.{u}} (F : C ⟶ D)
+    (p : K ⟶ C) (hK : ¬ K.Nonempty)
+    (hmap : ∀ ⦃c : (coslice p) _⦋0⦌⦄, coslice.IsColimit p c →
+      coslice.IsColimit (p ≫ F) ((coslice.map (𝟙 _) F (Category.id_comp _)).app _ c))
+    {x : C _⦋0⦌} (hx : C.IsInitialVertex x) : D.IsInitialVertex (F.app _ x) := by
+  have := coslice.isIso_π p hK
+  obtain ⟨c, rfl⟩ : ∃ c, (coslice.π p).app _ c = x := ⟨(inv (coslice.π p)).app _ x, by simp⟩
+  have hc := hmap ((coslice.isColimit_iff_isInitialVertex_π p hK c).2 hx)
+  rw [coslice.isColimit_iff_isInitialVertex_π _ hK] at hc
+  have hπ := congr_arg (fun f ↦ f.app _ c) (coslice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
+  rwa [← hπ]
 
 end SSet

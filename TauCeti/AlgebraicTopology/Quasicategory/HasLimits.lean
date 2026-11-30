@@ -263,36 +263,6 @@ instance hasLimitsOfSize_stdSimplex_zero : (Δ[0] : SSet.{max w u}).HasLimitsOfS
 instance hasColimitsOfSize_stdSimplex_zero : (Δ[0] : SSet.{max w u}).HasColimitsOfSize.{w} :=
   hasColimitsOfSize_of_isTerminal stdSimplex.isTerminalObj₀
 
-/-- If `F` preserves limit cones over a diagram with empty shape, then it sends
-terminal vertices to terminal vertices. -/
-lemma isTerminalVertex_map_of_isLimit_map {C D K : SSet.{w'}} (F : C ⟶ D)
-    (p : K ⟶ C) (hK : ¬ K.Nonempty)
-    (hmap : ∀ ⦃c : (slice p) _⦋0⦌⦄, slice.IsLimit p c →
-      slice.IsLimit (p ≫ F) ((slice.map (𝟙 _) F (Category.id_comp _)).app _ c))
-    {x : C _⦋0⦌} (hx : C.IsTerminalVertex x) : D.IsTerminalVertex (F.app _ x) := by
-  have := slice.isIso_π p hK
-  obtain ⟨c, rfl⟩ : ∃ c, (slice.π p).app _ c = x := ⟨(inv (slice.π p)).app _ x, by simp⟩
-  have hc := hmap ((slice.isLimit_iff_isTerminalVertex_π p hK c).2 hx)
-  rw [slice.isLimit_iff_isTerminalVertex_π _ hK] at hc
-  have hπ := congr_arg (fun f ↦ f.app _ c) (slice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
-  rwa [← hπ]
-
-/-- If `F` preserves colimit cocones under a diagram with empty shape, then it sends
-initial vertices to initial vertices. -/
-lemma isInitialVertex_map_of_isColimit_map {C D K : SSet.{w'}} (F : C ⟶ D)
-    (p : K ⟶ C) (hK : ¬ K.Nonempty)
-    (hmap : ∀ ⦃c : (coslice p) _⦋0⦌⦄, coslice.IsColimit p c →
-      coslice.IsColimit (p ≫ F) ((coslice.map (𝟙 _) F (Category.id_comp _)).app _ c))
-    {x : C _⦋0⦌} (hx : C.IsInitialVertex x) : D.IsInitialVertex (F.app _ x) := by
-  have := coslice.isIso_π p hK
-  obtain ⟨c, rfl⟩ : ∃ c, (coslice.π p).app _ c = x := ⟨(inv (coslice.π p)).app _ x, by simp⟩
-  have hc := hmap ((coslice.isColimit_iff_isInitialVertex_π p hK c).2 hx)
-  rw [coslice.isColimit_iff_isInitialVertex_π _ hK] at hc
-  have hπ := congr_arg (fun f ↦ f.app _ c) (coslice.map_π (𝟙 _) F (Category.id_comp (p ≫ F)))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hπ
-  rwa [← hπ]
-
 namespace PreservesLimitsOfSize
 
 /-- Isomorphisms preserve limits of every size. -/
