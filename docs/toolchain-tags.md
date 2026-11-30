@@ -26,9 +26,10 @@ the protected [security audit cursor](security-audit.md). The tool reads fresh r
 refs and repeats the coverage check immediately before publishing. This is a bounded
 source inspection, with the scope and bootstrap limits described in that policy.
 Tag creation is admin-only, and published `v*` tags cannot be changed or deleted.
-Tags made before this requirement keep the coverage they had: `v4.33.0-rc1` to `v4.35.0-rc3`
-name commits at or before the audit's bootstrap snapshot (see [security-audit.md](security-audit.md)),
-and `v4.33.0` and the maintenance release `v4.35.0+patch1` are not on `main`'s history.
+Older tags are not security-audited: `v4.33.0-rc1` to `v4.35.0-rc3` name grandfathered commits
+at or before the audit's bootstrap snapshot, which were not individually audited
+([security-audit.md](security-audit.md)), and `v4.33.0` and the maintenance release
+`v4.35.0+patch1` are not on `main`'s history.
 
 ## Which commits to pin
 
