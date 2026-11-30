@@ -18,7 +18,12 @@ import Mathlib.SetTheory.Cardinal.Arithmetic
 A restriction of the Čech nerve over a subcomplex of the small singular simplices
 restricts each tuple intersection. Exactness of the coproduct indexed by the tuples
 in a fixed degree passes comparison on each tuple intersection to the column.
-For finite covers these coproducts are exact in any abelian category.
+
+Exactness of coproducts indexed by the cover gives exactness of the tuple coproducts in
+every Čech degree: for a finite cover these are finite coproducts, exact in any abelian
+category, and for an infinite cover each nonempty finite power of the index has the
+cardinality of the index. So comparisons on all tuple intersections show that the chains
+of the restriction compute ordinary singular homology.
 -/
 
 public section
@@ -60,22 +65,13 @@ theorem mem_openCoverCechTupleSubcomplex_iff {p : ℕ} (a : Fin (p + 1) → ι)
     exact S.preimage_comp _ _
   rw [← hcomp, SSet.Subcomplex.preimage_obj, Set.mem_preimage]
 
-/-- The inclusion from a restricted tuple summand into the restricted Čech term. -/
+/-- The inclusion from a restricted tuple summand into the restricted Čech term.
+Its composition with the restriction inclusion is computed by `SSet.Subcomplex.fromPreimage_ι`. -/
 abbrev openCoverCechTupleSubcomplexInclusion {p : ℕ} (a : Fin (p + 1) → ι) :
     (openCoverCechTupleSubcomplex U S a).toSSet ⟶
       (openCoverSubcomplexAugmentedSingularNerve U S).left.obj (op ⦋p⦌) :=
   (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).fromPreimage
     (TopCat.toSSet.map (openCoverCechTupleInclusion U a))
-
-/-- Composing the restricted tuple inclusion with the restriction inclusion recovers the ordinary
-tuple map on its restricted domain. -/
-@[simp]
-theorem openCoverCechTupleSubcomplexInclusion_ι {p : ℕ} (a : Fin (p + 1) → ι) :
-    openCoverCechTupleSubcomplexInclusion U S a ≫
-        (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).ι =
-      (openCoverCechTupleSubcomplex U S a).ι ≫
-        TopCat.toSSet.map (openCoverCechTupleInclusion U a) :=
-  SSet.Subcomplex.fromPreimage_ι _ _
 
 /-- The restricted Čech term is the coproduct of the restricted tuple summands. -/
 def isColimitOpenCoverCechSubcomplexCofan (p : ℕ) :
@@ -119,7 +115,7 @@ theorem quasiIso_openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ)
     (fun a ↦ by
       simp only [cK, cL, α, Cofan.mk_ι_app, Discrete.natTrans_app]
       exact (F.map_comp (openCoverCechTupleSubcomplexInclusion U S a.as) P.ι).symm.trans
-        ((congrArg F.map (openCoverCechTupleSubcomplexInclusion_ι U S a.as)).trans
+        ((congrArg F.map (SSet.Subcomplex.fromPreimage_ι _ _)).trans
           (F.map_comp (openCoverCechTupleSubcomplex U S a.as).ι (i a.as))))
   rw [openCoverSubcomplexSingularBicomplexInclusion_f]
   exact (HomologicalComplex.mem_quasiIso_iff _).mp hc
@@ -130,17 +126,15 @@ private theorem hasExactColimitsOfShape_discrete_tuples [HasExactColimitsOfShape
   rcases finite_or_infinite ι with hι | hι
   · have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
     infer_instance
-  · have hcard : Cardinal.lift.{u} (Cardinal.mk (Fin (p + 1) → ι)) =
-        Cardinal.lift.{u} (Cardinal.mk ι) := by
-      rw [Cardinal.lift_id, Cardinal.lift_id, Cardinal.mk_arrow, Cardinal.lift_uzero,
-        Cardinal.lift_mk_fin]
+  · have hcard : Cardinal.mk (Fin (p + 1) → ι) = Cardinal.mk ι := by
+      rw [Cardinal.mk_arrow, Cardinal.lift_uzero, Cardinal.lift_mk_fin]
       exact Cardinal.power_nat_eq (Cardinal.aleph0_le_mk ι) (by omega)
-    let e := (Cardinal.lift_mk_eq'.1 hcard).some
+    let e := (Cardinal.eq.1 hcard).some
     exact HasExactColimitsOfShape.of_domain_equivalence C (Discrete.equivalence e.symm)
 
 /-- If the restriction compares by quasi-isomorphisms on every tuple intersection of
-an open cover and the tuple coproducts are exact, its small chains compute ordinary
-singular homology. -/
+an open cover and coproducts indexed by the cover are exact, the chains of the restriction
+compute ordinary singular homology. -/
 theorem quasiIso_openCoverSubcomplexSingularChainMap_of_tuples
     [HasExactColimitsOfShape (Discrete ι) C]
     (hU : ⋃ i, (U i : Set X) = Set.univ)
