@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.NumberTheory.ZetaValues
-import TauCeti.NumberTheory.Bernoulli.Values
+public import TauCeti.NumberTheory.Bernoulli.Values
 
 /-!
 # The size of the even Bernoulli numbers and the divergence of the Bernoulli series
 
 The Bernoulli numbers are Mathlib's `bernoulli`, with `B₁ = -1/2`. For `k ≥ 1`,
 
-`|B_{2k}| * (2π) ^ (2k) / (2k)! = 2 ζ(2k) ≥ 2`,
+`ζ(2k) = |B_{2k}| * (2π) ^ (2k) / (2 * (2k)!)`, hence `2 * (2k)! / (2π) ^ (2k) ≤ |B_{2k}|`,
 
-and for `|z| ≥ 2π` the terms of the exponential generating series `∑ B_n z ^ n / n!` do not tend to
-`0`, so the series is not summable. The number `2π` is the radius of convergence of this series;
-the statements here include the circle `|z| = 2π`.
+and for `‖z‖ ≥ 2π` the terms of the exponential generating series `∑ B_n z ^ n / n!` do not tend to
+`0`, so the series is not summable. The statements include the circle `‖z‖ = 2π`.
 
 ## Main results
 
@@ -36,6 +34,8 @@ the statements here include the circle `|z| = 2π`.
 
 * F. W. J. Olver et al. (eds.), *NIST Digital Library of Mathematical Functions*, §24.9,
   (24.9.8), for the lower bound of `|B_{2k}|`.
+* Mathlib's `hasSum_zeta_nat` (`Mathlib.NumberTheory.ZetaValues`), Euler's evaluation of `ζ(2k)`,
+  from which `TauCeti.hasSum_one_div_nat_pow_abs_bernoulli` is derived.
 -/
 
 public section
@@ -69,7 +69,7 @@ theorem two_mul_factorial_div_le_abs_bernoulli {k : ℕ} (hk : k ≠ 0) :
   rw [Nat.cast_one, one_pow, div_one, le_div_iff₀ (by positivity), one_mul] at h
   rwa [div_le_iff₀ (by positivity)]
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {z : 𝕜}
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] [NormedAlgebra ℝ 𝕜] {z : 𝕜}
 
 /-- For `2π ≤ ‖z‖` and `k ≠ 0`, the term `B_{2k} * z ^ (2k) / (2k)!` of the Bernoulli series has
 norm at least `2`. -/
@@ -92,7 +92,7 @@ theorem not_tendsto_bernoulli_mul_pow_div_factorial (hz : 2 * π ≤ ‖z‖) :
     ¬Tendsto (fun n : ℕ ↦ (bernoulli n : 𝕜) * z ^ n / (n ! : 𝕜)) atTop (𝓝 0) := by
   intro h
   have hsub : Tendsto (fun k : ℕ ↦ 2 * (k + 1)) atTop atTop :=
-    tendsto_atTop_mono (fun k ↦ show k ≤ 2 * (k + 1) by omega) tendsto_id
+    (strictMono_nat_of_lt_succ fun k ↦ by omega).tendsto_atTop
   have hnorm : Tendsto (fun k : ℕ ↦
       ‖(bernoulli (2 * (k + 1)) : 𝕜) * z ^ (2 * (k + 1)) / ((2 * (k + 1))! : 𝕜)‖)
       atTop (𝓝 0) := by
