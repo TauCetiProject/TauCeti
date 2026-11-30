@@ -13,7 +13,8 @@ public import TauCeti.Algebra.Category.Grp.Projective
 /-!
 # Positive-degree cohomology on local sites
 
-On a local site the global sections functor is a left adjoint, so it preserves epimorphisms.
+On a `w`-locally small local site the global sections functor of sheaves of abelian groups in
+`AddCommGrpCat.{w}` is a left adjoint, so it preserves epimorphisms.
 Its left adjoint, the constant sheaf functor, therefore sends the projective group `ℤ` to a
 projective sheaf. Sheaf cohomology is `Ext` out of that constant sheaf, so it vanishes in
 positive degrees.
@@ -23,18 +24,19 @@ public section
 
 open CategoryTheory.Limits
 
-universe w u v
+universe w' w u v
 
 namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  [J.IsLocalSite] [HasSheafify J AddCommGrpCat.{v}]
-  [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
+  [LocallySmall.{w} C] [J.IsLocalSite] [HasSheafify J AddCommGrpCat.{w}]
+  [HasExt.{w'} (Sheaf J AddCommGrpCat.{w})]
 
 /-- All positive-degree cohomology of an abelian sheaf on a local site vanishes. -/
-instance subsingleton_H_succ_of_isLocalSite (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
+instance subsingleton_H_succ_of_isLocalSite (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
     Subsingleton (H F (n + 1)) :=
-  have : Projective ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) :=
+  have := GrothendieckTopology.IsLocalSite.Γ_isLeftAdjoint.{w} J AddCommGrpCat.{w}
+  have : Projective ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift ℤ))) :=
     (constantSheafΓAdj J _).map_projective _ inferInstance
   Abelian.Ext.subsingleton_of_projective _ F n
 

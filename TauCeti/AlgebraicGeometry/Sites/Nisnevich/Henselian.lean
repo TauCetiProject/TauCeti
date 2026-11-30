@@ -16,10 +16,14 @@ import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 
 A Nisnevich covering of the identity neighbourhood has a point with the same residue field
 above the closed point. Henselian lifting extends that point to a section, making the site local.
+In particular every abelian sheaf on it, for instance on the small Nisnevich site of a field, has
+zero cohomology in positive degrees, by the local-site instance
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.
 
 ## References
 
-* Morel and Voevodsky, *A¹-homotopy theory of schemes*, §3.1, for Nisnevich coverings.
+* Morel and Voevodsky, *A¹-homotopy theory of schemes*, §3.1, for Nisnevich coverings, and
+  §3.1, Proposition 1.8, for the vanishing of higher cohomology in the field case.
 * [Stacks Project, Lemma 15.11.6](https://stacks.math.columbia.edu/tag/09XI), for henselian lifting.
 -/
 
