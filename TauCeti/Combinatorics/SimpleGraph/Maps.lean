@@ -23,12 +23,14 @@ The window of a graph on `ℕ` spanned by the first `n` labels is the pullback a
 is how a graph on an infinite label set is read as a finite sample. A graph is also recorded by
 its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges of `G` by
 `SimpleGraph.Iso.mapEdgeSet`. When `G` has finitely many edges, an injective endomorphism of `G`
-reflects adjacency, so `RelIso.ofBijective` makes a bijective one an automorphism.
+reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoOfBijective`).
 
 ## Main definitions
 
 * `SimpleGraph.restrictFin` — the initial `n`-label window of a graph on `ℕ`;
 * `SimpleGraph.adjArray` — the Boolean adjacency array of a graph;
+* `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
+  as an automorphism;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it.
 
@@ -155,6 +157,17 @@ theorem map_adj_iff_of_injective {G : SimpleGraph V} [Finite G.edgeSet] (f : G �
   have hev : (e : Sym2 V) = s(u, v) :=
     Sym2.map.injective hf (by simpa using congrArg Subtype.val he)
   simpa [hev] using e.property
+
+/-- A bijective endomorphism of a graph with finitely many edges, as an automorphism. -/
+noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : G ≃g G :=
+  .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
+
+/-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
+@[simp]
+theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
+  (rfl)
 
 end Hom
 

@@ -99,8 +99,12 @@ theorem IsCore.nonempty_iso {H : SimpleGraph V} {K : SimpleGraph W} [Finite H.ed
     (hH : H.IsCore) (hK : K.IsCore) (f : H →g K) (g : K →g H) : Nonempty (H ≃g K) := by
   have hgf : Function.Bijective (g ∘ f) := hH (g.comp f)
   have hfg : Function.Bijective (f ∘ g) := hK (f.comp g)
-  exact ⟨.ofBijective f ⟨hgf.injective.of_comp, hfg.surjective.of_comp⟩ fun _ _ =>
-    ⟨fun h => (Hom.map_adj_iff_of_injective (g.comp f) hgf.injective).mp (g.map_adj h), f.map_adj⟩⟩
+  -- `f` reflects adjacency because the automorphism `g ∘ f` of `H` does.
+  refine ⟨.ofBijective f ⟨hgf.injective.of_comp, hfg.surjective.of_comp⟩ fun u v =>
+    ⟨fun h => ?_, f.map_adj⟩⟩
+  have hα := ((g.comp f).isoOfBijective (hH _)).map_adj_iff (v := u) (w := v)
+  rw [Hom.coe_isoOfBijective] at hα
+  exact hα.mp (g.map_adj h)
 
 /-- A set `s` is a core retract of `G` exactly when `G.induce s` is a core and some homomorphism
 `G →g G.induce s` fixes each vertex of `s`. -/
@@ -152,12 +156,13 @@ private theorem isCore_induce_of_forall_card_le {G : SimpleGraph V} {s : Finset 
 of `G`. -/
 theorem IsCore.isCoreRetract {G : SimpleGraph V} {s : Finset V} (hs : (G.induce (s : Set V)).IsCore)
     (r : G →g G.induce (s : Set V)) : G.IsCoreRetract s := by
-  -- The endomorphism `r ∘ ι` of the core, for the inclusion `ι`, is an automorphism `α`, and
-  -- `α⁻¹ ∘ r` is a retraction onto `s`: for `x` in `s`, `r x` is `α x` by the definition of `ρ`.
+  -- The endomorphism `ρ = r ∘ ι` of the core, for the inclusion `ι`, is an automorphism `α`, and
+  -- `α⁻¹ ∘ r` is a retraction onto `s`: for `x` in `s`, `r x` is `α x`.
   let ρ := r.comp (Embedding.induce (G := G) (s : Set V)).toHom
-  let α : G.induce (s : Set V) ≃g G.induce (s : Set V) :=
-    .ofBijective ρ (hs ρ) fun _ _ => ρ.map_adj_iff_of_injective (hs ρ).injective
-  exact ⟨hs, α.symm.toHom.comp r, fun x => α.symm_apply_apply x⟩
+  let α := ρ.isoOfBijective (hs ρ)
+  refine ⟨hs, α.symm.toHom.comp r, fun x => ?_⟩
+  have hx : r x = α x := by simp [α, ρ]
+  simp [hx]
 
 /-- **Godsil and Royle, Lemma 6.2.2.** A graph that maps homomorphically to the subgraph induced
 on a finite set of vertices has a core retract. -/
