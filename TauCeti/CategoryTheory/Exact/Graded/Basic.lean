@@ -310,11 +310,7 @@ theorem toGradedConflationExact_commShift (h : GradedExactEquiv E E') :
 
 /-- The identity equivalence is a graded exact equivalence. -/
 protected def refl (E : GradedExactStructure C) : GradedExactEquiv E E :=
-  haveI : (CategoryTheory.Equivalence.refl (C := C)).functor.Additive :=
-    inferInstanceAs (𝟭 C).Additive
-  { equiv := CategoryTheory.Equivalence.refl
-    isConflationExact := ExactStructure.IsConflationExact.id
-    inverse_isConflationExact := ExactStructure.IsConflationExact.id
+  { toExactEquiv := ExactEquiv.refl E.toExactStructure
     commShift := Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm }
 
 /-- The equivalence underlying the identity graded exact equivalence. -/
@@ -326,25 +322,22 @@ theorem refl_equiv (E : GradedExactStructure C) :
 /-- The exact equivalence underlying the identity graded exact equivalence is the identity. -/
 theorem refl_toExactEquiv (E : GradedExactStructure C) :
     (GradedExactEquiv.refl E).toExactEquiv = ExactEquiv.refl E.toExactStructure :=
-  ExactEquiv.ext (by simp)
+  (rfl)
 
 /-- The identity graded exact equivalence commutes with the shift by the canonical identity
 morphism. -/
 @[simp]
 theorem refl_commShift_hom_app (E : GradedExactStructure C) (X : C) :
     (GradedExactEquiv.refl E).commShift.hom.app X = eqToHom (by simp) := by
-  simp only [GradedExactEquiv.refl, Equivalence.refl_functor, Functor.comp_obj, Functor.id_obj,
-    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app,
+  simp only [GradedExactEquiv.refl, ExactEquiv.refl, Equivalence.refl_functor, Functor.comp_obj,
+    Functor.id_obj, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app,
     Functor.leftUnitor_inv_app, Category.comp_id]
   -- the remaining `eqToHom` is between definitionally equal objects, hence the identity
   exact (eqToHom_refl _ _).symm
 
 /-- The inverse of a graded exact equivalence is a graded exact equivalence. -/
 protected def symm (h : GradedExactEquiv E E') : GradedExactEquiv E' E :=
-  haveI : h.equiv.symm.functor.Additive := inferInstanceAs h.equiv.inverse.Additive
-  { equiv := h.equiv.symm
-    isConflationExact := h.inverse_isConflationExact
-    inverse_isConflationExact := h.isConflationExact
+  { toExactEquiv := h.toExactEquiv.symm
     commShift :=
       (Functor.leftUnitor (E'.shift.functor ⋙ h.equiv.inverse)).symm ≪≫
         Functor.isoWhiskerRight h.equiv.counitIso.symm
@@ -372,7 +365,7 @@ theorem symm_equiv (h : GradedExactEquiv E E') : h.symm.equiv = h.equiv.symm :=
 its underlying exact equivalence. -/
 theorem symm_toExactEquiv (h : GradedExactEquiv E E') :
     h.symm.toExactEquiv = h.toExactEquiv.symm :=
-  ExactEquiv.ext (by simp)
+  (rfl)
 
 /-- The shift commutation of the inverse equivalence is the inverse of the original commutation,
 conjugated by the unit and counit of the equivalence. -/
@@ -384,23 +377,19 @@ theorem symm_commShift_hom_app (h : GradedExactEquiv E E') (X : D) :
         h.equiv.inverse.map (h.commShift.inv.app (h.equiv.inverse.obj X)) ≫
         h.equiv.unitIso.inv.app (E.shift.functor.obj (h.equiv.inverse.obj X)) ≫
         eqToHom (by simp) := by
-  simp only [GradedExactEquiv.symm, Equivalence.symm_functor, Functor.comp_obj, Iso.trans_hom,
-    Iso.symm_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, NatTrans.comp_app,
-    Functor.id_obj, Functor.leftUnitor_inv_app, Functor.whiskerRight_app, Functor.comp_map,
-    Functor.associator_hom_app, Functor.whiskerLeft_app, Functor.associator_inv_app,
-    Functor.rightUnitor_hom_app, Category.comp_id, Category.id_comp, eqToHom_naturality,
-    eqToHom_refl]
+  simp only [GradedExactEquiv.symm, ExactEquiv.symm, Equivalence.symm_functor, Functor.comp_obj,
+    Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    NatTrans.comp_app, Functor.id_obj, Functor.leftUnitor_inv_app, Functor.whiskerRight_app,
+    Functor.comp_map, Functor.associator_hom_app, Functor.whiskerLeft_app,
+    Functor.associator_inv_app, Functor.rightUnitor_hom_app, Category.comp_id, Category.id_comp,
+    eqToHom_naturality, eqToHom_refl]
   exact (eqToHom_self_comp _ _).symm
 
 /-- A composite of graded exact equivalences is a graded exact equivalence, for the composed
 commutation isomorphism. -/
 protected def trans (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
     GradedExactEquiv E E'' :=
-  haveI : (h.equiv.trans h'.equiv).functor.Additive :=
-    inferInstanceAs (h.equiv.functor ⋙ h'.equiv.functor).Additive
-  { equiv := h.equiv.trans h'.equiv
-    isConflationExact := h.isConflationExact.comp h'.isConflationExact
-    inverse_isConflationExact := h'.inverse_isConflationExact.comp h.inverse_isConflationExact
+  { toExactEquiv := h.toExactEquiv.trans h'.toExactEquiv
     commShift := (h.toGradedConflationExact.comp h'.toGradedConflationExact).commShift }
 
 /-- The equivalence underlying a composite of graded exact equivalences. -/
@@ -413,7 +402,7 @@ theorem trans_equiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
 the underlying exact equivalences. -/
 theorem trans_toExactEquiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
     (h.trans h').toExactEquiv = h.toExactEquiv.trans h'.toExactEquiv :=
-  ExactEquiv.ext (by simp)
+  (rfl)
 
 /-- The shift commutation of a composite equivalence composes the two shift commutations. -/
 @[simp]
@@ -422,7 +411,7 @@ theorem trans_commShift_hom_app (h : GradedExactEquiv E E') (h' : GradedExactEqu
     (h.trans h').commShift.hom.app X =
       eqToHom (by simp) ≫ h'.equiv.functor.map (h.commShift.hom.app X) ≫
         h'.commShift.hom.app (h.equiv.functor.obj X) ≫ eqToHom (by simp) := by
-  simp only [GradedExactEquiv.trans, Equivalence.trans_functor, Functor.comp_obj,
+  simp only [GradedExactEquiv.trans, ExactEquiv.trans, Equivalence.trans_functor, Functor.comp_obj,
     GradedConflationExact.comp_commShift, toGradedConflationExact_commShift, Iso.trans_hom,
     Iso.symm_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, NatTrans.comp_app,
     Functor.associator_inv_app, Functor.whiskerRight_app, Functor.associator_hom_app,

@@ -427,7 +427,7 @@ theorem exists_equiv_eq_iff (e : C ≌ D) [e.functor.Additive] :
     exact ⟨ofReflectsConflations e hF hR, rfl⟩
 
 /-- The identity equivalence is an exact equivalence. -/
-protected def refl (E : ExactStructure C) : ExactEquiv E E :=
+@[expose] protected def refl (E : ExactStructure C) : ExactEquiv E E :=
   haveI : (CategoryTheory.Equivalence.refl (C := C)).functor.Additive :=
     inferInstanceAs (𝟭 C).Additive
   { equiv := CategoryTheory.Equivalence.refl
@@ -441,7 +441,7 @@ theorem refl_equiv (E : ExactStructure C) :
   (rfl)
 
 /-- The inverse of an exact equivalence is an exact equivalence. -/
-protected def symm (h : ExactEquiv E E') : ExactEquiv E' E :=
+@[expose] protected def symm (h : ExactEquiv E E') : ExactEquiv E' E :=
   haveI : h.equiv.symm.functor.Additive := inferInstanceAs h.equiv.inverse.Additive
   { equiv := h.equiv.symm
     isConflationExact := h.inverse_isConflationExact
@@ -469,7 +469,7 @@ theorem conflation_map_inverse_iff (h : ExactEquiv E E') (S : ShortComplex D) :
   h.symm.conflation_map_iff S
 
 /-- A composite of exact equivalences is an exact equivalence. -/
-protected def trans (h : ExactEquiv E E') (h' : ExactEquiv E' E'') : ExactEquiv E E'' :=
+@[expose] protected def trans (h : ExactEquiv E E') (h' : ExactEquiv E' E'') : ExactEquiv E E'' :=
   haveI : (h.equiv.trans h'.equiv).functor.Additive :=
     inferInstanceAs (h.equiv.functor ⋙ h'.equiv.functor).Additive
   { equiv := h.equiv.trans h'.equiv
