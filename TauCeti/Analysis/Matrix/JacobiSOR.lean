@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.StationaryIteration
 public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # The Jacobi and the successive over-relaxation iterations

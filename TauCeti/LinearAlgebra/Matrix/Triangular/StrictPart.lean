@@ -14,8 +14,7 @@ For a square matrix `A` with ordered indices, `strictLowerPart A` keeps the entr
 `j < i` and `strictUpperPart A` keeps the entries with `i < j`; all other entries are `0`. With
 `D = diagonal A.diag`, `L = strictLowerPart A` and `U = strictUpperPart A`, a square matrix splits
 as `A = D + L + U`. This splitting is the base of the Jacobi and the successive over-relaxation
-iterations. The file also proves that a scalar multiple of a block triangular matrix is block
-triangular.
+iterations.
 
 ## Main declarations
 
@@ -24,7 +23,6 @@ triangular.
 * `Matrix.isLowerTriangular_strictLowerPart`, `Matrix.isUpperTriangular_strictUpperPart`: the two
   parts are triangular.
 * `Matrix.diagonal_diag_add_strictLowerPart_add_strictUpperPart`: `D + L + U = A`.
-* `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 -/
 
 public section
@@ -60,12 +58,6 @@ theorem strictUpperPart_apply (A : Matrix ι ι R) (i j : ι) :
   (rfl)
 
 end Parts
-
-/-- A scalar multiple of a block triangular matrix is block triangular. -/
-protected theorem BlockTriangular.smul {S α : Type*} [Zero R] [SMulZeroClass S R] [LT α]
-    {b : ι → α} {M : Matrix ι ι R} (hM : M.BlockTriangular b) (c : S) :
-    (c • M).BlockTriangular b :=
-  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
 
 section Triangular
 
