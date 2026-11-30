@@ -58,7 +58,8 @@ include hb
 endomorphism by `log √|ν|`, the logarithm of `Module.Basis.sqrtAbsLieEquiv`. -/
 noncomputable def logSqrtAbsLieDerivation (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆)
     (hν : ∀ i, ν i ≠ 0) : LieDerivation ℂ L L :=
-  b.scaleLieDerivation ν (b.apply_eq_algebraMap_smul ν hb) hN hν (fun t ↦ Real.log √|t|)
+  b.scaleLieDerivation ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) hN hν
+    (fun t ↦ Real.log √|t|)
     fun s t hs ht ↦ by
       rw [abs_mul, Real.sqrt_mul (abs_nonneg s), Real.log_mul
         (Real.sqrt_pos.2 (abs_pos.2 hs)).ne' (Real.sqrt_pos.2 (abs_pos.2 ht)).ne']
@@ -74,8 +75,9 @@ theorem logSqrtAbsLieDerivation_apply (x : L) :
 /-- `logSqrtAbsLieDerivation` scales an eigenvector of eigenvalue `μ` by `log √|μ|`. -/
 theorem logSqrtAbsLieDerivation_apply_of_eigenvector {v : L} {μ : ℝ} (hv : N v = (μ : ℂ) • v) :
     b.logSqrtAbsLieDerivation ν hb hN hν v = ((Real.log √|μ| : ℝ) : ℂ) • v := by
-  rw [logSqrtAbsLieDerivation_apply, b.scale_apply_of_eigenvector ν
-    (b.apply_eq_algebraMap_smul ν hb) _ (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
+  rw [logSqrtAbsLieDerivation_apply,
+    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) _
+    (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
 
 /-- `logSqrtAbsLieDerivation` scales `b i` by `log √|ν i|`. -/
 theorem logSqrtAbsLieDerivation_apply_basis (i : ι) :
@@ -102,8 +104,7 @@ theorem exists_toMatrix_sqrtAbsLieEquiv_eq_exp_ad [Fintype ι] [DecidableEq ι]
       fun i ↦ b.sqrtAbsLieEquiv_apply_of_eigenvector ν hb hN hν (hb i),
     Matrix.exp_diagonal]
   congr 1
-  funext i
-  rw [Pi.coe_exp, ← Complex.exp_eq_exp_ℂ, ← Complex.ofReal_exp,
-    Real.exp_log (Real.sqrt_pos.2 (abs_pos.2 (hν i)))]
+  ext i
+  simp [← Complex.exp_eq_exp_ℂ, ← Complex.ofReal_exp, Real.exp_log, hν i]
 
 end Module.Basis

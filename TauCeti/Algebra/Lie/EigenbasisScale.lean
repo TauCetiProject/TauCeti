@@ -111,8 +111,10 @@ variable {ι L : Type*} [LieRing L] [LieAlgebra ℂ L] (b : Basis ι ℂ L) (ν 
   {N : L →ₗ[ℂ] L} (hb : ∀ i, N (b i) = (ν i : ℂ) • b i)
 include hb
 
-/-- The eigenbasis hypothesis with the real eigenvalues mapped by `algebraMap ℝ ℂ`. -/
-theorem apply_eq_algebraMap_smul (i : ι) : N (b i) = algebraMap ℝ ℂ (ν i) • b i := by
+/-- An eigenbasis hypothesis `N (b i) = (ν i : ℂ) • b i` with real eigenvalues, restated with the
+cast `ℝ → ℂ` written as `algebraMap ℝ ℂ`, the form `Module.Basis.scale` expects. -/
+theorem apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul (i : ι) :
+    N (b i) = algebraMap ℝ ℂ (ν i) • b i := by
   rw [Complex.coe_algebraMap, hb]
 
 /-- The Lie automorphism scaling each eigenvector of eigenvalue `ν ≠ 0` of a bracket-preserving
@@ -125,7 +127,7 @@ noncomputable def sqrtAbsLieEquiv (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) 
   { b.equiv (b.isUnitSMul hw) (Equiv.refl ι) with
     map_lie' {x y} := by
       simpa only [LinearEquiv.toFun_eq_coe, b.equiv_isUnitSMul_apply ν (fun t ↦ √|t|) hw] using
-        b.scale_lie ν (b.apply_eq_algebraMap_smul ν hb) hN _
+        b.scale_lie ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) hN _
           (fun s t ↦ by rw [abs_mul, Real.sqrt_mul (abs_nonneg s)]) x y }
 
 variable (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (hν : ∀ i, ν i ≠ 0)
@@ -149,14 +151,15 @@ theorem sqrtAbsLieEquiv_symm_apply (x : L) :
 /-- `sqrtAbsLieEquiv` scales an eigenvector of eigenvalue `μ` by `√|μ|`. -/
 theorem sqrtAbsLieEquiv_apply_of_eigenvector {v : L} {μ : ℝ} (hv : N v = (μ : ℂ) • v) :
     b.sqrtAbsLieEquiv ν hb hN hν v = ((√|μ| : ℝ) : ℂ) • v := by
-  rw [sqrtAbsLieEquiv_apply, b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul ν hb) _
+  rw [sqrtAbsLieEquiv_apply,
+    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) _
     (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
 
 /-- The inverse of `sqrtAbsLieEquiv` scales an eigenvector of eigenvalue `μ` by `(√|μ|)⁻¹`. -/
 theorem sqrtAbsLieEquiv_symm_apply_of_eigenvector {v : L} {μ : ℝ} (hv : N v = (μ : ℂ) • v) :
     (b.sqrtAbsLieEquiv ν hb hN hν).symm v = (((√|μ|)⁻¹ : ℝ) : ℂ) • v := by
   rw [sqrtAbsLieEquiv_symm_apply,
-    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul ν hb) _
+    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) _
     (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
 
 end SqrtAbs
