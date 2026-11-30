@@ -253,7 +253,8 @@ theorem exists_norm_le_mul_norm
         C * (letI : RiemannianBundle E := ⟨g₀.toRiemannianMetric⟩; ‖v‖) := by
   obtain ⟨A, hA, hbound⟩ := g.exists_inner_le_mul_inner g₀ hK
   refine ⟨Real.sqrt A, Real.sqrt_pos.2 hA, fun x hx v ↦ ?_⟩
-  rw [g.norm_eq_sqrt_inner x v, g₀.norm_eq_sqrt_inner x v, ← Real.sqrt_mul hA.le]
+  rw [g.toRiemannianMetric.norm_eq_sqrt_inner x v, g₀.toRiemannianMetric.norm_eq_sqrt_inner x v,
+    g.toRiemannianMetric_inner, g₀.toRiemannianMetric_inner, ← Real.sqrt_mul hA.le]
   exact Real.sqrt_le_sqrt (hbound x hx v)
 
 end Bundle.ContinuousRiemannianMetric
