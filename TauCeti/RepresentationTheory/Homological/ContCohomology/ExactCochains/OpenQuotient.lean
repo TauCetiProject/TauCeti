@@ -9,22 +9,20 @@ public import TauCeti.RepresentationTheory.Continuous.TopRep.Subquotients
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.Basic
 
 /-!
-# Quotients by open subrepresentations are discrete
+# The short exact sequence of an open subrepresentation
 
 Let `X` be a topological representation of a topological group `G` and `W ⊆ X` an invariant
-submodule that is open in `X`. Then the quotient `X/W`, with the quotient topology, is discrete
-(`TopRep.discreteTopology_quotient`), and the short complex `0 → W → X → X/W → 0`
-(`TopRep.quotientShortComplex`) is topologically short exact as soon as `G` acts jointly
-continuously on `X`: the inclusion is an embedding, and every set-theoretic section of `X → X/W` is
-continuous because `X/W` is discrete. So continuous cohomology has a long exact sequence for it
-(`CategoryTheory.ShortComplex.TopShortExact.delta`).
+submodule that is open in `X`. The quotient `X/W` is then discrete
+(`TopRep.discreteTopology_quotient`, imported from `TopRep/Subquotients`), so every set-theoretic
+section of `X → X/W` is continuous. Together with the inclusion `W → X` being an embedding, this
+makes the short complex `0 → W → X → X/W → 0` (`TopRep.quotientShortComplex`) topologically short
+exact as soon as `G` acts jointly continuously on `X`. When `G` is moreover a locally compact
+topological group (for instance a profinite group), continuous cohomology therefore has a long
+exact sequence for it (`CategoryTheory.ShortComplex.TopShortExact.delta`).
 
-The main instance is a lattice `T` in a `ℚ_p`-vector space `V`: `T` is open in `V`, so `W = V/T`
-is a discrete torsion module and `0 → T → V → V/T → 0` is topologically short exact.
-
-## Main definitions
-
-* `TopRep.quotientShortComplex X W hW`: the short complex `0 → W → X → X/W → 0`.
+For example, let `V` be a continuous `ℚ_p`-representation, viewed as a `ℤ_p`-representation, and
+`T ⊆ V` a `G`-stable open `ℤ_p`-submodule (such as a lattice). Then `V/T` is discrete and
+`0 → T → V → V/T → 0` is topologically short exact.
 
 ## Main results
 
@@ -41,51 +39,6 @@ namespace TopRep
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Group G]
-
-/-- The short complex `0 → W → X → X/W → 0` of an invariant submodule `W` of a topological
-representation `X`, with the subspace and quotient topologies. -/
-@[expose] noncomputable def quotientShortComplex (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : ShortComplex (TopRep.{v} R G) :=
-  ShortComplex.mk (subrepresentationι X W hW) (quotientπ X W hW) (by
-    ext x
-    -- `ext` lands on the underlying continuous linear maps; evaluate the composite pointwise.
-    change (quotientπ X W hW).hom ((subrepresentationι X W hW).hom x) = 0
-    rw [quotientπ_apply, subrepresentationι_apply, Submodule.Quotient.mk_eq_zero]
-    exact x.property)
-
-/-- The first term of `0 → W → X → X/W → 0` is the subrepresentation `W`. -/
-@[simp]
-theorem quotientShortComplex_X₁ (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
-    (quotientShortComplex X W hW).X₁ = subrepresentation X W hW :=
-  (rfl)
-
-/-- The middle term of `0 → W → X → X/W → 0` is `X`. -/
-@[simp]
-theorem quotientShortComplex_X₂ (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : (quotientShortComplex X W hW).X₂ = X :=
-  (rfl)
-
-/-- The last term of `0 → W → X → X/W → 0` is the quotient `X/W`. -/
-@[simp]
-theorem quotientShortComplex_X₃ (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
-    (quotientShortComplex X W hW).X₃ = quotient X W hW :=
-  (rfl)
-
-/-- The first map of `0 → W → X → X/W → 0` is the inclusion. -/
-@[simp]
-theorem quotientShortComplex_f (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
-    (quotientShortComplex X W hW).f = subrepresentationι X W hW :=
-  (rfl)
-
-/-- The second map of `0 → W → X → X/W → 0` is the projection. -/
-@[simp]
-theorem quotientShortComplex_g (X : TopRep.{v} R G) (W : Submodule R X.V)
-    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
-    (quotientShortComplex X W hW).g = quotientπ X W hW :=
-  (rfl)
 
 /-- **Open subrepresentations give topologically short exact sequences.** If `W` is open in `X` and
 `G` acts jointly continuously on `X`, then `0 → W → X → X/W → 0` is topologically short exact. -/
