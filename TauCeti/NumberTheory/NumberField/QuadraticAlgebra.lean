@@ -16,7 +16,7 @@ import Mathlib.Data.Rat.Lemmas
 A quadratic algebra over a number field whose defining polynomial has no root in the base field
 is a number field. The nonsquare hypothesis for an integer parameter transfers to its rational
 cast, and holds automatically for a negative integer parameter by the ordered-ring instance
-`instFactNotIsSquareNegNatCast`, which this file re-exports.
+`TauCeti.instFactNotIsSquareNegNatCast`, which this file re-exports.
 -/
 
 public section
