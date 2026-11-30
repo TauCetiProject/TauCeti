@@ -126,7 +126,8 @@ theorem completedTensorCounit_of_representative (hneg : ∀ n, d n < 0 → ℒ n
     ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp,
     Bialgebra.counitAlgHom_apply]
 
-/-- The completed tensor counit is multiplicative on completed pure tensors. -/
+/-- The completed tensor counit of a completed pure tensor is the product of the completed counits
+of its factors. -/
 theorem completedTensorCounit_completedTensor (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
     (x y : completedEnveloping ℒ d hneg) :
     completedTensorCounit ℒ d hneg ((𝓕 hneg).completedTensor R (𝓕 hneg) x y) =
