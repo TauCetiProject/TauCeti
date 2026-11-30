@@ -36,7 +36,7 @@ polynomials over `L` in variables `X_j` (`j ∈ J`): an `O`-subalgebra `S` of `Y
 
 The families `β` of interest are the determinants `x ↦ det (∑_g ω_g (u_x(g) - 1))`. They lie in
 `S` as soon as `S` contains the coefficients of the characteristic polynomials of the `u_x(g)`
-(`TauCeti.C_det_linearCombination_sub_one_mem`, in
+(`TauCeti.algebraMap_det_linearCombination_sub_one_mem`, in
 `TauCeti.LinearAlgebra.Matrix.Charpoly.Family`).
 
 ## Main definitions
@@ -233,7 +233,7 @@ theorem isCommonRibetElement_det [Fintype J] [Monoid G] {𝒥 : Submodule S (Y �
     (hπ : ((f : Y → MvPolynomial J L) π).coeff (∑ j, Finsupp.single j 1) = c) :
     IsCommonRibetElement 𝒥
       (fun (θ : G →₀ O) x ↦ (Finsupp.linearCombination O (fun g ↦ u x g - 1) θ).det) π c f where
-  C_mem θ := C_det_linearCombination_sub_one_mem u hS θ
+  C_mem θ := algebraMap_det_linearCombination_sub_one_mem u hS θ
   eq_zero θ x := by
     obtain ⟨j₀, hj₀⟩ := hfix x.val x.property
     refine det_eq_zero_of_column_eq_zero j₀ fun i ↦ ?_
