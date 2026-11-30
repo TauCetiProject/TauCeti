@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 public import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Polar coordinates on `ℂ^κ` through the unitary group
@@ -38,12 +39,8 @@ squared norm (`TauCeti.measurePreserving_sum_norm_sq`) then gives the radial den
 
 ## Main results
 
-* `Matrix.unitaryGroupOf.measurePreserving_mulVec`: elements of `unitaryGroupOf A`, for
-  invertible `A`, preserve every additive Haar measure on `ℂ^κ`.
 * `Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single`: polar coordinates
   for a right invariant probability measure on `U(κ)`.
-* `Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure`: the Haar probability measure of
-  `U(n)` is right invariant.
 * `Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure`:
   polar coordinates for the Haar probability measure of `U(n)`.
 
@@ -68,24 +65,6 @@ open scoped ENNReal Nat Real
 namespace Matrix
 
 namespace unitaryGroupOf
-
-section MeasurePreserving
-
-variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- **Unitary matrices preserve Haar measure on `ℂ^κ`.** For an invertible Gram matrix `A`, every
-element of `unitaryGroupOf A` has determinant of norm one, so multiplication by it preserves every
-additive Haar measure on `κ → ℂ`. -/
-theorem measurePreserving_mulVec {A : Matrix κ κ ℂ} (hA : IsUnit A) (h : unitaryGroupOf A)
-    (μ : Measure (κ → ℂ)) [μ.IsAddHaarMeasure] :
-    MeasurePreserving (fun ω : κ → ℂ ↦ ((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ ω) μ μ := by
-  have h_norm : ‖((h : GL κ ℂ) : Matrix κ κ ℂ).det‖ = 1 :=
-    norm_det_eq_one_of_mem_unitaryGroupOf hA h.property
-  refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
-  rw [TauCeti.map_mulVec_addHaar_eq_smul fun h0 ↦ by simp [h0] at h_norm]
-  simp [h_norm]
-
-end MeasurePreserving
 
 section Polar
 
@@ -176,29 +155,22 @@ variable {n : ℕ} [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) 
   [BorelSpace (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ))]
   (μ : Measure (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ)))
 
-/-- **The Haar probability measure of `U(n)` is right invariant.** By uniqueness it is the
-Cayley measure divided by `vol U(n)` (`Matrix.unitaryGroupOf.eq_inv_smul_cayleyMeasure_one`), which
-is right invariant. -/
-theorem isMulRightInvariant_of_isHaarMeasure [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
-    μ.IsMulRightInvariant := by
-  have := isMulRightInvariant_cayleyMeasure (TauCeti.skewHermitianLebesgue n) isHermitian_one
-    isUnit_one
-  rw [eq_inv_smul_cayleyMeasure_one μ]
-  infer_instance
-
 /-- **Polar coordinates on `ℂⁿ` for the Haar probability measure of `U(n)`.** For `k : Fin n`
 and every measurable `g ≥ 0` on `ℂⁿ`,
 
 `∫ g(ω) dω = ∫_0^∞ (π ^ n r ^ (n - 1) / (n - 1)!) ∫_{U(n)} g(h (√r e_k)) dh dr`,
 
-where `dh` is the Haar probability measure of `U(n)`. -/
+where `dh` is the Haar probability measure of `U(n)`. Being a finite Haar measure on a locally
+compact group, `dh` is right invariant
+(`MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure`). -/
 theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure
     [IsProbabilityMeasure μ] [μ.IsHaarMeasure] (k : Fin n) {g : (Fin n → ℂ) → ℝ≥0∞}
     (hg : Measurable g) :
     ∫⁻ ω, g ω = ∫⁻ r in Ioi 0, ENNReal.ofReal (π ^ n * r ^ (n - 1) / (n - 1)!) *
       ∫⁻ h, g (((h : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) *ᵥ
         Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  have := isMulRightInvariant_of_isHaarMeasure μ
+  have := (isClosedEmbedding_val (isUnit_one (M := Matrix (Fin n) (Fin n) ℂ))).locallyCompactSpace
+  have := Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
   simpa only [Fintype.card_fin] using lintegral_eq_lintegral_Ioi_lintegral_mulVec_single μ k hg
 
 end HaarProbability
