@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.PowerMap
 
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.RestrictOver
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.FiberCount
+import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.GroupTheory.GroupAction.Free
 
@@ -350,15 +351,13 @@ theorem ncard_preimage_marked_add_ramificationDegree_β (P : AnalyticBelyiPair.{
 theorem ncard_preimage_marked (P : AnalyticBelyiPair.{u}) :
     (P.β ⁻¹' marked).ncard = (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)}).ncard +
       (P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}).ncard + (P.β ⁻¹' {(∞ : OnePoint ℂ)}).ncard := by
-  have hd {a b : OnePoint ℂ} (h : a ≠ b) := Disjoint.preimage P.β (disjoint_singleton.2 h)
-  have hf := P.β.finite_fiber
-  have hmarked : marked =
-      ({((0 : ℂ) : OnePoint ℂ)} ∪ {((1 : ℂ) : OnePoint ℂ)}) ∪ {(∞ : OnePoint ℂ)} := by
-    ext; simp only [mem_marked, mem_union, mem_singleton_iff, or_assoc]
-  rw [hmarked, preimage_union, preimage_union,
-    ncard_union_eq (disjoint_union_left.2 ⟨hd (by simp), hd (by simp)⟩)
-      ((hf _).union (hf _)) (hf _),
-    ncard_union_eq (hd (by simp)) (hf _) (hf _)]
+  classical
+  rw [Set.ncard_preimage_eq_sum_ncard_preimage_singleton P.β finite_marked
+      fun y _ ↦ P.β.finite_fiber y,
+    show finite_marked.toFinset =
+      {((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), (∞ : OnePoint ℂ)} by
+      ext; simp [mem_marked],
+    Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton, add_assoc]
 
 /-! ### Maps over the sphere are holomorphic -/
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.RibbonGraph.Basic
-public import TauCeti.GroupTheory.Perm.Partition
 
 /-!
 # Cycle data of a bipartite ribbon graph
@@ -36,20 +35,22 @@ variable (Γ : BipartiteRibbonGraph.{u})
 theorem fullCycleType_rotB :
     fullCycleType Γ.rotB = (Finset.univ : Finset Γ.B).val.map Γ.blackDegree :=
   Γ.rotB.fullCycleType_eq_map_degree Γ.blackEnd Γ.blackEnd_surjective
-    (fun _ _ => Γ.blackEnd_eq_blackEnd_iff.symm) Γ.blackDegree Γ.blackDegree_def
+    (fun _ _ => Γ.blackEnd_eq_blackEnd_iff.symm) Γ.blackDegree
+    fun _ => (Γ.blackDegree_def _).trans Nat.card_eq_fintype_card.symm
 
 /-- The full cycle type of the white rotation is the multiset of white vertex degrees. -/
 theorem fullCycleType_rotW :
     fullCycleType Γ.rotW = (Finset.univ : Finset Γ.W).val.map Γ.whiteDegree :=
   Γ.rotW.fullCycleType_eq_map_degree Γ.whiteEnd Γ.whiteEnd_surjective
-    (fun _ _ => Γ.whiteEnd_eq_whiteEnd_iff.symm) Γ.whiteDegree Γ.whiteDegree_def
+    (fun _ _ => Γ.whiteEnd_eq_whiteEnd_iff.symm) Γ.whiteDegree
+    fun _ => (Γ.whiteDegree_def _).trans Nat.card_eq_fintype_card.symm
 
 /-- The full cycle type of the face permutation is the multiset of face degrees. -/
 theorem fullCycleType_facePerm :
     fullCycleType Γ.facePerm = (Finset.univ : Finset Γ.Face).val.map Γ.faceDegree :=
   Γ.facePerm.fullCycleType_eq_map_degree (fun e => (Quotient.mk'' e : Γ.Face))
     Quotient.mk''_surjective (fun _ _ => (Quotient.eq'' (s₁ := SameCycle.setoid Γ.facePerm)).symm)
-    Γ.faceDegree Γ.faceDegree_def
+    Γ.faceDegree fun _ => (Γ.faceDegree_def _).trans Nat.card_eq_fintype_card.symm
 
 /-! ### Cycle data of a bipartite ribbon graph -/
 

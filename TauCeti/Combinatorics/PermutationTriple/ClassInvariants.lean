@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PermutationTriple.AutomorphismOrder
-public import TauCeti.Combinatorics.PermutationTriple.CycleData
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
-public import TauCeti.Combinatorics.PermutationTriple.IsoClass
 public import TauCeti.Combinatorics.PermutationTriple.Regular
 
 /-!

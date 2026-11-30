@@ -523,17 +523,17 @@ theorem fullCycleType_eq_map_card_filter {γ : Type*}
     Finset.filter_val, Multiset.filter_add_not]
 
 /-- If a surjection `q : α → γ` onto a finite type has the orbits of `σ` as its fibres and
-`d c = Fintype.card {x : α // q x = c}`, then `fullCycleType σ` is the multiset of values of `d`. -/
-theorem fullCycleType_eq_map_degree {γ : Type*} [Fintype γ] [DecidableEq γ]
+`d c = Nat.card {x : α // q x = c}`, then `fullCycleType σ` is the multiset of values of `d`. -/
+theorem fullCycleType_eq_map_degree {γ : Type*} [Fintype γ]
     (σ : Equiv.Perm α) (q : α → γ) (hq : Function.Surjective q)
     (hm : ∀ x y, σ.SameCycle x y ↔ q x = q y) (d : γ → ℕ)
-    (hd : ∀ c, d c = Fintype.card {x : α // q x = c}) :
+    (hd : ∀ c, d c = Nat.card {x : α // q x = c}) :
     fullCycleType σ = (Finset.univ : Finset γ).val.map d := by
+  classical
   rw [fullCycleType_eq_map_card_filter σ q hm]
   refine Multiset.map_congr (congrArg Finset.val (by convert Finset.image_univ_of_surjective hq))
     fun c _ => ?_
-  rw [hd c, Fintype.card_subtype]
-  exact congrArg Finset.card (Finset.filter_congr_decidable _ _ _)
+  rw [hd c, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 open scoped Classical in
 /-- If `σ` preserves the fibres of `π : α → ι`, then the full cycle type of `σ` is the sum, over
@@ -669,8 +669,8 @@ theorem fullCycleType_eq_map_univ {γ : Type*} [Fintype γ] (e : Quotient (SameC
     e.surjective.comp Quotient.mk_surjective
   refine fullCycleType_eq_map_degree σ (fun x => e (Quotient.mk _ x)) hs hm f fun c => ?_
   obtain ⟨x, rfl⟩ := hs c
-  rw [hf, ← ncard_setOf_sameCycle, ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun y => by simp [hm, eq_comm])
+  rw [hf, ← ncard_setOf_sameCycle, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y => by simp [hm, eq_comm])
 
 /-- The parts equal to one in the full cycle type of `σ` count its fixed points. -/
 theorem count_one_fullCycleType_eq_card_filter :

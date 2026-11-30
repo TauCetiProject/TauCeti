@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Genus
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Superelliptic
+public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 
 /-!
 # The compact superelliptic curve `y ^ 4 = t (t - 1)` as an analytic Belyi pair

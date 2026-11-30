@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.PermutationTriple.ClassInvariants
 public import TauCeti.Combinatorics.RibbonGraph.Connected.Classification
-public import TauCeti.Combinatorics.RibbonGraph.CycleData
 public import TauCeti.Combinatorics.RibbonGraph.Genus
 public import TauCeti.Combinatorics.RibbonGraph.Regular
 

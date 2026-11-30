@@ -713,6 +713,17 @@ instance : Group Γ.Aut where
 @[simp] theorem Aut.inv_edge {Γ : BipartiteRibbonGraph.{u}} (f : Γ.Aut) :
     f⁻¹.edge = f.edge⁻¹ := (rfl)
 
+/-- Automorphisms of a bipartite ribbon graph act on its edges by evaluation. -/
+instance (Γ : BipartiteRibbonGraph.{u}) : SMul Γ.Aut Γ.E := ⟨fun f e ↦ f.edge e⟩
+
+/-- An automorphism acts on an edge by applying its underlying edge bijection. -/
+@[simp] theorem Aut.smul_def {Γ : BipartiteRibbonGraph.{u}} (f : Γ.Aut) (e : Γ.E) :
+    f • e = f.edge e := (rfl)
+
+/-- The action of `Γ.Aut` on `Γ.E` is a multiplicative group action. -/
+instance (Γ : BipartiteRibbonGraph.{u}) : MulAction Γ.Aut Γ.E :=
+  { one_smul _ := by simp, mul_smul _ _ _ := by simp }
+
 universe v
 section
 variable {Γ : BipartiteRibbonGraph.{u}} {Δ : BipartiteRibbonGraph.{v}} (φ : Γ.Iso Δ)

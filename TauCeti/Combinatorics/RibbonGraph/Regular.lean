@@ -11,8 +11,8 @@ public import TauCeti.Combinatorics.RibbonGraph.Classification
 /-!
 # Regular bipartite ribbon graphs
 
-Defines `BipartiteRibbonGraph.IsRegular`, the edge action of `Γ.Aut` on `Γ.E`, and matches
-regularity with `PermutationTriple.IsRegular` and `Nat.card Γ.Aut = Fintype.card Γ.E`.
+Defines `BipartiteRibbonGraph.IsRegular` and matches regularity with
+`PermutationTriple.IsRegular` and `Nat.card Γ.Aut = Fintype.card Γ.E`.
 
 ## References
 
@@ -24,17 +24,6 @@ public section
 
 universe u v
 namespace TauCeti.BipartiteRibbonGraph
-
-/-- Automorphisms of a bipartite ribbon graph act on its edges by evaluation. -/
-instance (Γ : BipartiteRibbonGraph.{u}) : SMul Γ.Aut Γ.E := ⟨fun f e ↦ f.edge e⟩
-
-/-- An automorphism acts on an edge by applying its underlying edge bijection. -/
-@[simp] theorem Aut.smul_def {Γ : BipartiteRibbonGraph.{u}} (f : Γ.Aut) (e : Γ.E) :
-    f • e = f.edge e := (rfl)
-
-/-- The action of `Γ.Aut` on `Γ.E` is a multiplicative group action. -/
-instance (Γ : BipartiteRibbonGraph.{u}) : MulAction Γ.Aut Γ.E :=
-  { one_smul _ := by simp, mul_smul _ _ _ := by simp }
 
 /-- A ribbon graph is *regular* when it is connected and `Γ.Aut` acts transitively on `Γ.E`. -/
 def IsRegular (Γ : BipartiteRibbonGraph.{u}) : Prop :=
