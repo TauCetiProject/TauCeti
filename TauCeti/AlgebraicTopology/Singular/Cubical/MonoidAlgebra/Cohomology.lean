@@ -250,10 +250,9 @@ theorem cubicalChainModuleCohomologyEquiv_homologyπ {n : ℕ}
       HomologicalComplex.extendCyclesIso_inv_iCycles, ConcreteCategory.comp_apply, toExtend,
       ComplexShape.Embedding.liftExtend_f _ _ _ (i' := -(n : ℤ)) rfl]
     simp [restrictionIso, HomologicalComplex.restrictionXIso]
-  rw [cubicalChainModuleCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, Iso.toLinearEquiv_apply,
-    Iso.toLinearEquiv_apply, Iso.symm_hom, Iso.symm_hom, key, Iso.hom_inv_id_apply,
-    shiftedModuleComplexHomologyEquiv_homologyπ]
+  simp only [cubicalChainModuleCohomologyEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    LinearEquiv.coe_ofEq_apply, Iso.symm_hom, key, Iso.hom_inv_id_apply]
+  rw [shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk
     (Subtype.ext (coe_shiftedModuleComplexXEquiv_shiftedXEquiv Y G R n _))
 

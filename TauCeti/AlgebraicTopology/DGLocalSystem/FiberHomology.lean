@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Fibration
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Cohomology
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
-public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
+public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.ReplacementFiber
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 import TauCeti.AlgebraicTopology.Singular.Sphere
@@ -34,7 +34,9 @@ sequence.
 
 In particular the DG local system has no cohomology in the degrees in which the fibre has no
 homology (`TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot`). For the Hopf fibration
-`S²ⁿ⁺¹ → CPⁿ`, whose fibres are circles, it has no cohomology in the degrees `-k`, `k ≥ 2`
+`S²ⁿ⁺¹ → CPⁿ`, whose `F'` is homotopy equivalent to a circle
+(`TauCeti.ComplexProjectiveSpace.hopfReplacementFiberHomotopyEquiv`), it has no cohomology in the
+degrees `-k`, `k ≥ 2`
 (`TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`); this is
 the vanishing of `H_q(𝓕)` for `q ≥ 2` used in the Wang sequence of the twisted complex of `S²`
 with coefficients in the DG local system of the Hopf fibration `S³ → S²`.
@@ -137,33 +139,29 @@ namespace ComplexProjectiveSpace
 
 variable (R : Type) [CommRing R] (n : ℕ)
 
-/-- The fibres of the Hopf fibration `S²ⁿ⁺¹ → CPⁿ` have no normalized cubical homology in degrees
-`k ≥ 2`: each is a circle. -/
-theorem isZero_normalizedCubicalChainComplex_homology_hopfFiber (b : ComplexProjectiveSpace n)
-    {k : ℕ} (hk : 2 ≤ k) :
+/-- The fibre `F'` of the Moore-path replacement of the Hopf fibration `S²ⁿ⁺¹ → CPⁿ` has no
+normalized cubical homology in degrees `k ≥ 2`: it is homotopy equivalent to a circle
+(`TauCeti.ComplexProjectiveSpace.hopfReplacementFiberHomotopyEquiv`). -/
+theorem isZero_normalizedCubicalChainComplex_homology_hopfReplacementFiber
+    (b : ComplexProjectiveSpace n) {k : ℕ} (hk : 2 ≤ k) :
     Limits.IsZero (((normalizedCubicalChainComplex R).obj
-      (TopCat.of {e // (hopfHom n).hom e = b})).homology k) := by
+      (TopCat.of (MooreReplacement.Fiber (hopfHom n).hom b))).homology k) := by
   obtain ⟨v, rfl⟩ := mk_surjective n b
-  -- The fibre over `[v]` is the orbit circle of `v`.
-  let e : Circle ≃ₜ {e // (hopfHom n).hom e = mk n v} :=
-    (Circle.homeomorphSphere.trans (hopfFiberHomeomorph v)).trans
-      ((Homeomorph.refl _).subtype fun _ ↦ by simp [hopfHom])
-  have hcircle : Limits.IsZero
-      (((normalizedCubicalChainComplex R).obj (TopCat.of Circle)).homology k) :=
-    (isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) hk).of_iso
-      (singularCubicalHomologyIso R (TopCat.of Circle) k).symm
-  exact hcircle.of_iso
+  exact ((isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) hk).of_iso
+    (singularCubicalHomologyIso R (TopCat.of Circle) k).symm).of_iso
     ((ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R
-      e.toHomotopyEquiv).toHomologyIso k).symm
+      (Circle.homeomorphSphere.toHomotopyEquiv.trans
+        (hopfReplacementFiberHomotopyEquiv v))).toHomologyIso k).symm
 
 /-- **The DG local system of the Hopf fibration has no cohomology in degrees `-k`, `k ≥ 2`**: at
 every point `b` of `CPⁿ`, the cohomology of the DG local system `C_*(F')` of the Hopf fibration
-`S²ⁿ⁺¹ → CPⁿ` vanishes in the degrees `-k`, `k ≥ 2`, since the fibres are circles. -/
+`S²ⁿ⁺¹ → CPⁿ` vanishes in the degrees `-k`, `k ≥ 2`, since `F'` is homotopy equivalent to a
+circle. -/
 theorem fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot (b : ComplexProjectiveSpace n)
     {k : ℕ} (hk : 2 ≤ k) :
     (fibrationLocalSystem R (hopfHom n).hom b).isDGRightModule.cohomologyGrading (-(k : ℤ)) = ⊥ :=
-  fibrationLocalSystem_cohomologyGrading_eq_bot R (isHurewiczFibration_mk n) b
-    (isZero_normalizedCubicalChainComplex_homology_hopfFiber R n b hk)
+  cubicalChainModule_cohomologyGrading_eq_bot_of_isZero _ _ R
+    (isZero_normalizedCubicalChainComplex_homology_hopfReplacementFiber R n b hk)
 
 end ComplexProjectiveSpace
 
