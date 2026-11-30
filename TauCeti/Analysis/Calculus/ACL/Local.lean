@@ -39,8 +39,8 @@ namespace TauCeti
 
 variable {n : ℕ} {F : Type*} [NormedAddCommGroup F]
 
-/-- **A fine grid.** If every point of a closed box `Q = Π_j [a_j, b_j]` has an open neighbourhood
-`U` such that `u` is `ACL` on `Q ∩ U`, then for some `N > 0` each cell
+/-- **A fine grid.** If every point of a closed box `Q = Π_j [a_j, b_j]` with `a_j < b_j` for all
+`j` has an open neighbourhood `U` such that `u` is `ACL` on `Q ∩ U`, then for some `N > 0` each cell
 `Π_j [a_j + β_j w_j, a_j + (β_j + 1) w_j]`, `w_j = (b_j - a_j) / N`, `β_j < N`, of the uniform grid
 lies in a set on which `u` is `ACL`. -/
 private theorem exists_grid_of_locally_isACLOn {u : EuclideanSpace ℝ (Fin (n + 1)) → F}
@@ -91,9 +91,10 @@ private theorem exists_grid_of_locally_isACLOn {u : EuclideanSpace ℝ (Fin (n +
     constructor <;> nlinarith [hwδ j, this.1, this.2]
   simpa using hx hz'
 
-/-- **Locality of the line condition.** If every point of a closed box `Q = Π_j [a_j, b_j]` has an
-open neighbourhood `U` such that `u` is `ACL` on `Q ∩ U`, then, in each direction `i`, the line
-function of `u` is absolutely continuous on `[aᵢ, bᵢ]` through almost every point of `Q`. -/
+/-- **Locality of the line condition.** If every point of a closed box `Q = Π_j [a_j, b_j]` with
+`a_j < b_j` for all `j` has an open neighbourhood `U` such that `u` is `ACL` on `Q ∩ U`, then, in
+each direction `i`, the line function of `u` is absolutely continuous on `[aᵢ, bᵢ]` through almost
+every point of `Q`. -/
 theorem ae_absolutelyContinuousOnInterval_lineFunction_of_locally_isACLOn
     {u : EuclideanSpace ℝ (Fin (n + 1)) → F} {a b : Fin (n + 1) → ℝ} (hab : ∀ j, a j < b j)
     (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (coordinateBox a b ∩ U))
