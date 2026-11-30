@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Scattering
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.LinearAlgebra.Reflection
@@ -34,10 +35,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Pair scattering reflects the relative velocity across the orthogonal complement of the
 normal line. The normalized normal is zero when `q = 0`, so this includes that case. -/
 theorem scatter_fst_sub_snd_eq_reflection (q v w : E) :
-    (scatter (‖q‖⁻¹ • q) (v, w)).1 - (scatter (‖q‖⁻¹ • q) (v, w)).2 =
+    (scatter (NormedSpace.normalize q) (v, w)).1 -
+        (scatter (NormedSpace.normalize q) (v, w)).2 =
       (ℝ ∙ q)ᗮ.reflection (v - w) := by
-  rw [scatter_apply, TauCeti.reflection_orthogonal_singleton_apply_div_norm_sq,
-    real_inner_smul_right, real_inner_comm (v - w) q]
+  rw [NormedSpace.normalize, scatter_apply,
+    TauCeti.reflection_orthogonal_singleton_apply_div_norm_sq, real_inner_smul_right,
+    real_inner_comm (v - w) q]
   simp only [smul_smul, div_eq_mul_inv, ← inv_pow]
   module
 

@@ -241,9 +241,9 @@ theorem collisionPoint_eq_self_of_norm_eq {ε : ℝ} {q u : E}
 @[simp]
 theorem collisionDiscriminant_add_smul (ε t : ℝ) (a u : E) :
     collisionDiscriminant ε (a + t • u) u = collisionDiscriminant ε a u := by
-  rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_add_smul_self_right,
-    norm_add_smul_sq_real_inner]
-  ring
+  have h₀ := norm_sq_sub_radius_sq_mul_velocity_sq ε (a + t • u) u 0
+  rw [zero_smul, add_zero] at h₀
+  linarith [norm_sq_sub_radius_sq_mul_velocity_sq ε a u t]
 
 /-- Changing the time origin along the free flight shifts its smaller-root formula. -/
 theorem collisionTime_add_smul (ε t : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
@@ -288,13 +288,13 @@ approaching. -/
 theorem inner_neg_of_collisionTime_neg_velocity_nonpos {ε : ℝ} {a u : E} (hε : 0 ≤ ε)
     (ha : ε < ‖a‖) (hD : 0 < collisionDiscriminant ε a u)
     (h : collisionTime ε a (-u) ≤ 0) : inner ℝ a u < 0 := by
-  have hu : u ≠ 0 := ne_zero_of_collisionDiscriminant_pos hD
-  have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
-  rw [collisionTime_neg_velocity, div_le_iff₀ hp, zero_mul, sub_nonpos] at h
+  have hu : -u ≠ 0 := neg_ne_zero.2 (ne_zero_of_collisionDiscriminant_pos hD)
   by_contra! hn
-  have hsq : collisionDiscriminant ε a u < inner ℝ a u ^ 2 := by
-    rw [collisionDiscriminant_def]
-    exact sub_lt_self _ (mul_pos hp (sub_pos.2 (pow_lt_pow_left₀ ha hε two_ne_zero)))
-  exact h.not_gt ((Real.sqrt_lt hD.le hn).2 hsq)
+  -- An outward pair would have its reversed contact at time zero, so `a` itself is on the sphere.
+  have hzero : collisionTime ε a (-u) = 0 :=
+    le_antisymm h (collisionTime_nonneg hε ha.le (by rwa [inner_neg_right, neg_nonpos]))
+  have hq := norm_collisionPoint hε hu (collisionDiscriminant_neg_velocity ε a u ▸ hD.le)
+  rw [collisionPoint_def, hzero, zero_smul, add_zero] at hq
+  exact ha.ne' hq
 
 end TauCeti.HardSphere

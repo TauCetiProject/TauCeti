@@ -51,7 +51,7 @@ theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
 
 /-- The velocity of a nongrazing collision is nonzero. -/
 theorem HasCollisionBy.ne_zero {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) : u ≠ 0 :=
-  TauCeti.right_ne_zero_of_inner_ne_zero h.1.ne
+  ne_zero_of_collisionDiscriminant_pos h.2.1
 
 /-- A nongrazing collision by time `s` has occurred by every later time. -/
 theorem HasCollisionBy.mono {ε s s' : ℝ} {a u : E} (h : HasCollisionBy ε s a u) (hss' : s ≤ s') :
@@ -100,7 +100,7 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
   have happ : inner ℝ a u < 0 := by
     by_contra! hn
     exact h.not_ge (ha.trans (norm_le_norm_add_smul_of_inner_nonneg hn hs))
-  have hu : u ≠ 0 := TauCeti.right_ne_zero_of_inner_ne_zero happ.ne
+  have hu : u ≠ 0 := ne_zero_of_map (f := innerₛₗ ℝ a) happ.ne
   exact ⟨happ, collisionDiscriminant_pos_of_norm_add_smul_lt hu h,
     (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
 
@@ -136,7 +136,7 @@ theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
   rw [hasCollisionBy_iff]
   constructor
   · rintro ⟨hi, hD, ht⟩
-    have hu : u ≠ 0 := TauCeti.right_ne_zero_of_inner_ne_zero hi.ne
+    have hu : u ≠ 0 := ne_zero_of_collisionDiscriminant_pos hD
     have hzero : collisionTime ε a u = 0 := le_antisymm ht (collisionTime_nonneg hε ha hi.le)
     have hnorm := norm_collisionPoint hε hu hD.le
     simpa only [collisionPoint_def, hzero, zero_smul, add_zero] using And.intro hnorm hi

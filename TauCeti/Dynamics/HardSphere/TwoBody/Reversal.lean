@@ -37,8 +37,8 @@ private theorem not_hasCollisionBy_reverse_free {ε s : ℝ} {a u : E}
   intro h
   obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s (a + s • u) (-u)).1 h
   have huNeg : -u ≠ 0 := h.ne_zero
-  have hb : ε ≤ ‖a + s • u‖ :=
-    le_of_not_gt fun h ↦ hf (hasCollisionBy_of_norm_lt ha.le hs h)
+  have hb : ε ≤ ‖a + s • u‖ := by
+    simpa only [twoBodyMap_of_not_hasCollisionBy hf] using le_norm_twoBodyMap_fst (u := u) ha.le hs
   have hnonneg := collisionTime_nonneg hε hb hi.le
   have hpos : (a + s • u) = a + (-s) • (-u) := by simp
   rw [hpos, collisionDiscriminant_add_smul, collisionDiscriminant_neg_velocity] at hD
@@ -57,9 +57,9 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
   have hqw : inner ℝ q (-w) < 0 := by
     rw [inner_neg_right]
     exact neg_lt_zero.mpr hout
-  have hwn : -w ≠ 0 := TauCeti.right_ne_zero_of_inner_ne_zero hqw.ne
-  have hpr : b = q + (-d) • (-w) := by simp [b]
   have hrD := collisionDiscriminant_pos_of_norm_eq hq hqw.ne
+  have hwn : -w ≠ 0 := ne_zero_of_collisionDiscriminant_pos hrD
+  have hpr : b = q + (-d) • (-w) := by simp [b]
   have hrTime : collisionTime ε b (-w) = d := by
     rw [hpr, collisionTime_add_smul _ _ _ hwn, collisionTime_eq_zero_of_norm_eq hq hqw]
     exact zero_sub (-d) |>.trans (neg_neg d)
