@@ -31,15 +31,18 @@ open Neuromanifold
 
 variable {L n : ℕ} {d : Fin (L + 1) → ℕ}
 
+private theorem isPiecewiseAffineOn_reluSpec_activation (j : Fin L) (hj : j.val + 1 < L) :
+    IsPiecewiseAffineOn
+      (activation (ι := Fin ((reluSpec d).width j.succ))
+        ((reluSpec d).activation ⟨j.val, by omega⟩) ()) univ := by
+  simp only [reluSpec_activation, ← reluActivation_def, isPiecewiseAffineOn_reluActivation]
+
 /-- Every vector-valued prefix of a ReLU network is affine on the cells of a finite
 polyhedral cover of the input space. This includes the final, unrectified output. -/
 theorem isPiecewiseAffineOn_evalPrefix_reluSpec (θ : (reluSpec d).Parameters)
     (i : Fin (L + 1)) :
-    IsPiecewiseAffineOn (fun x => (reluSpec d).evalPrefix θ x i) univ := by
-  refine (reluSpec d).isPiecewiseAffineOn_evalPrefix θ ?_ i
-  intro j _
-  simpa only [reluSpec_activation, reluActivation_def] using
-    isPiecewiseAffineOn_reluActivation (ι := Fin ((reluSpec d).width j.succ)) () univ
+    IsPiecewiseAffineOn (fun x => (reluSpec d).evalPrefix θ x i) univ :=
+  (reluSpec d).isPiecewiseAffineOn_evalPrefix θ isPiecewiseAffineOn_reluSpec_activation i
 
 /-- A scalar function computed by a ReLU network agrees with a continuous affine map on
 each cell of a finite cover of the whole input space by convex polyhedra. -/
@@ -52,9 +55,8 @@ theorem isPiecewiseAffineOn_of_reluNetComputes {f : (Fin n → ℝ) → ℝ}
       output.toContinuousAffineMap y = y (Fin.cast hout.symm 0) := by
     simp only [ContinuousLinearMap.coe_toContinuousAffineMap, output,
       ContinuousLinearMap.proj_apply]
-  have hrealize := (reluSpec d).isPiecewiseAffineOn_realize θ (by
-    intro j _
-    simp only [reluSpec_activation, ← reluActivation_def, isPiecewiseAffineOn_reluActivation])
+  have hrealize :=
+    (reluSpec d).isPiecewiseAffineOn_realize θ isPiecewiseAffineOn_reluSpec_activation
   refine ((isPiecewiseAffineOn_continuousAffineMap output.toContinuousAffineMap univ).comp
     hrealize (mapsTo_univ _ _)).congr ?_
   intro x _
