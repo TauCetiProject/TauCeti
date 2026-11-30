@@ -14,6 +14,9 @@ The digraph `D.induce S` induced by a digraph `D` on a set `S` of its vertices h
 `S`, two of which are adjacent exactly when they are adjacent in `D`. Inducing on the complement
 of a set of vertices deletes those vertices.
 
+An arc of a digraph is an arc of every digraph above it in the order of `Digraph`
+(`Digraph.adj_of_le`).
+
 ## Main definitions
 
 * `Digraph.induce`: the digraph `D.induce S` induced by `D` on a set `S` of vertices.
@@ -35,5 +38,12 @@ def induce (D : Digraph V) (S : Set V) : Digraph S where
 @[simp]
 theorem induce_adj {D : Digraph V} {S : Set V} {v w : S} : (D.induce S).Adj v w ↔ D.Adj v w :=
   (Iff.rfl)
+
+/-- An arc of a digraph `D` is an arc of every digraph `E` with `D ≤ E`. -/
+theorem adj_of_le {D E : Digraph V} (hDE : D ≤ E) {v w : V} (h : D.Adj v w) : E.Adj v w := by
+  have hsub : D.IsSubgraph E := by
+    rw [isSubgraph_eq_le]
+    exact hDE
+  exact hsub h
 
 end Digraph

@@ -21,6 +21,11 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
+ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
+`i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
+of a threshold rounding.
+
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
@@ -48,6 +53,24 @@ public section
 
 namespace Finset
 
+/-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
+theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha : ∀ i ∈ t, 0 ≤ a i) :
+    1 + ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 + a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha i (mem_insert_self i t)
+    have ht (k) (hk : k ∈ t) := ha k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi, ← add_assoc]
+    calc
+      _ ≤ (1 + a i) + (1 + a i) * ∑ k ∈ t, a k := by
+        rw [add_mul, one_mul]
+        exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
+      _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/
 theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -57,6 +80,18 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
   rw [sum_mul]
   exact sum_le_sum fun i hi ↦ by
     simpa only [pow_two] using mul_le_mul_of_nonneg_left (hδ i hi) (hf i hi)
+
+/-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
+`i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
+theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
+    [DecidablePred fun i ↦ 1 ≤ g i]
+    (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    ∑ i ∈ s with 1 ≤ g i, c i ≤ ∑ i ∈ s, c i * g i := by
+  refine (sum_le_sum fun i hi ↦ ?_).trans
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ s) fun i hi _ ↦ mul_nonneg (hc i hi) (hg i hi))
+  obtain ⟨his, hgi⟩ := mem_filter.mp hi
+  exact le_mul_of_one_le_right (hc i his) hgi
 
 /-- Along a monotone prefix, the sum of squared successive differences is at most the
 endpoint difference times any common upper bound on the successive differences. -/

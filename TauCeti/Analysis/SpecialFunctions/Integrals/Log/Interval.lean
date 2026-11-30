@@ -19,6 +19,8 @@ When the closed unordered interval `[[a, b]]` avoids `0`, the substitution `u = 
 * `TauCeti.integral_log_pow_div_self`:
   `∫ t in a..b, (log t) ^ k / t = ((log b) ^ (k + 1) - (log a) ^ (k + 1)) / (k + 1)` when
   `0 ∉ [[a, b]]`.
+* `TauCeti.integral_log_div_add_pow_div` evaluates the shifted integrand
+  `(Real.log (x / t) + a)^k / t` by the same substitution with an affine change of variable.
 -/
 
 public section
@@ -36,5 +38,28 @@ theorem integral_log_pow_div_self (k : ℕ) {a b : ℝ} (h : (0 : ℝ) ∉ Set.u
       (g := fun u ↦ u ^ k) (fun t ht ↦ Real.hasDerivAt_log (hne t ht))
       (continuousOn_inv₀.mono fun t ht ↦ hne t ht) (continuous_pow k)).trans
       (integral_pow (a := Real.log a) (b := Real.log b) k)
+
+/-- For nonzero `x` and an interval `[[u, v]]` avoiding zero, the integral of
+`(Real.log (x / t) + a)^k / t` is the difference of the shifted logarithmic powers at the
+endpoints, divided by `k + 1`. The substitution is `s = Real.log x - Real.log t + a`. -/
+theorem integral_log_div_add_pow_div (k : ℕ) {x a u v : ℝ} (hx : x ≠ 0)
+    (h : (0 : ℝ) ∉ Set.uIcc u v) :
+    (∫ t in u..v, (Real.log (x / t) + a) ^ k / t) =
+      (Real.log (x / u) + a) ^ (k + 1) / (k + 1 : ℕ) -
+        (Real.log (x / v) + a) ^ (k + 1) / (k + 1 : ℕ) := by
+  let s (t : ℝ) := Real.log x - Real.log t + a
+  have hne (t : ℝ) (ht : t ∈ Set.uIcc u v) : t ≠ 0 := fun ht₀ ↦ h (ht₀ ▸ ht)
+  calc
+    _ = ∫ t in u..v, -(s t ^ k) * -t⁻¹ := by
+      refine intervalIntegral.integral_congr fun t ht => ?_
+      simp only [s, Real.log_div hx (hne t ht), neg_mul_neg]
+      rw [div_eq_mul_inv]
+    _ = ∫ w in s u..s v, -(w ^ k) :=
+      intervalIntegral.integral_comp_mul_deriv (f := s) (g := fun w => -(w ^ k))
+        (fun t ht => ((Real.hasDerivAt_log (hne t ht)).const_sub (Real.log x)).add_const a)
+        (continuousOn_inv₀.neg.mono hne) (continuous_pow k).neg
+    _ = _ := by
+      simp only [intervalIntegral.integral_neg, integral_pow, neg_sub, sub_div, ← Nat.cast_succ, s,
+        Real.log_div hx (hne u Set.left_mem_uIcc), Real.log_div hx (hne v Set.right_mem_uIcc)]
 
 end TauCeti

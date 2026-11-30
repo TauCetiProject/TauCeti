@@ -13,8 +13,11 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # The first-border expansion of a quantum minor
 
-Adjoining a common first row and column to a quantum minor gives a corner term and a
-contraction of the two off-diagonal borders against the smaller minors. The corner
+A quantum minor whose first row index does not occur among its columns is the signed
+contraction of its cofactors at `u - 1` with the entries of that row, placed on the right
+(`quantumMinor_cons_eq_sum_mul`). Adjoining a common first row and column to a quantum minor
+gives a corner term and a contraction of the two off-diagonal borders against the smaller
+minors (`quantumMinor_first_border`). The corner
 cofactor starts at `u - 1`; the cofactors in the contraction start at `u - 2` and
 are multiplied by the border entries on opposite sides.
 
@@ -44,10 +47,15 @@ private theorem firstBorder_column_shift (E : Matrix ι ι A) (u : K) (i j : ι)
     abel
   · simp [hij, Ne.symm hij, pow_succ]
 
-private theorem firstBorder_row_expansion (E : Matrix ι ι A) {n : ℕ} (u : K)
+/-- The expansion of a quantum minor whose first row index `e` is not among the column indices:
+the minor is the signed contraction of the cofactors at `u - 1` with the entries of row `e`,
+which stand to the right. Only the indicated mixed commutators between row `e` and the other
+rows are needed; in particular the tuples need not be injective. -/
+theorem quantumMinor_cons_eq_sum_mul (E : Matrix ι ι A) {n : ℕ} (u : K)
     (a : Fin n → ι) (b : Fin (n + 1) → ι) (e : ι) (hb : ∀ j, b j ≠ e)
     (hE : ∀ i j (k : Fin (n + 1)), j < k →
-      ⁅E e (b j), E (a i) (b k)⁆ = if b j = a i then E e (b k) else 0) :
+      E e (b j) * E (a i) (b k) - E (a i) (b k) * E e (b j) =
+        if b j = a i then E e (b k) else 0) :
     E.quantumMinor u (Fin.cons e a) b = ∑ j, (-1 : ℤ) ^ j.val •
       (E.quantumMinor (u - 1) a (j.removeNth b) * E e (b j)) := by
   induction n generalizing u with
@@ -67,7 +75,7 @@ private theorem firstBorder_row_expansion (E : Matrix ι ι A) {n : ℕ} (u : K)
     have hcomm (x y : A) : x * y = y * x + ⁅x, y⁆ := by rw [Ring.lie_def]; abel
     rw [hcomm (E e (b 0)), add_assoc, add_right_inj,
       E.lie_quantumMinor (u - 1) a (Fin.tail b) (fun i j ↦ by
-        simpa [Fin.tail, Ne.symm (hb j.succ)] using hE i 0 j.succ (Fin.succ_pos _))]
+        simpa [Ring.lie_def, Fin.tail, Ne.symm (hb j.succ)] using hE i 0 j.succ (Fin.succ_pos _))]
     have htail (j : Fin (n + 1)) : e ≠ Fin.tail b j := Ne.symm (hb j.succ)
     simp only [htail, ite_false, Finset.sum_const_zero, sub_zero, hreplace]
     rw [← Finset.sum_add_distrib]
@@ -103,10 +111,8 @@ theorem quantumMinor_first_border (E : Matrix ι ι A) {n : ℕ} (u : K)
   rw [E.quantumMinor_succ_column_zero, Fin.sum_univ_succ]
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.cons_zero, Fin.cons_succ, Fin.tail_cons,
     Fin.removeNth_zero, Fin.removeNth_succ_cons, ite_true, ha, ite_false, zero_add]
-  have hrec (i : Fin (n + 1)) := firstBorder_row_expansion E (u - 1) (i.removeNth a) b e hb
-    (fun r j k hjk ↦ by
-      rw [Ring.lie_def]
-      exact hE (i.succAbove r) j k hjk)
+  have hrec (i : Fin (n + 1)) := quantumMinor_cons_eq_sum_mul E (u - 1) (i.removeNth a) b e hb
+    (fun r j k hjk ↦ hE (i.succAbove r) j k hjk)
   have hshift : u - 1 - 1 = u - 2 := by ring
   simp only [hrec, hshift]
   simp only [Fin.val_succ, pow_succ, mul_neg, mul_one, Finset.mul_sum, Finset.smul_sum,
