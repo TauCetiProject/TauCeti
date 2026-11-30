@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -276,11 +277,8 @@ private theorem exists_marked_etale_curve_of_isIntegral {k : Type u} [Field k] {
         (q ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) ∧
       (g ⁻¹ᵁ U : Set C).Nonempty ∧ Dense (g ⁻¹ᵁ U : Set C) := by
   have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian π
-  have hU_ne : (U : Set V)ᶜ ≠ Set.univ := fun h ↦ by
-    obtain ⟨z, hz⟩ := hU.nonempty
-    have hz' : z ∈ (U : Set V)ᶜ := h ▸ Set.mem_univ z
-    exact hz' hz
-  obtain ⟨h, hh, hsub⟩ := π.exists_ne_zero_image_subset_zeroLocus U.isOpen.isClosed_compl hU_ne
+  obtain ⟨h, hh, hsub⟩ := π.exists_ne_zero_image_subset_zeroLocus U.isOpen.isClosed_compl
+    (Set.compl_ne_univ.mpr hU.nonempty)
   obtain ⟨B, hB2, -, hφ⟩ := exists_avoiding_graph hh
   have hB : B ≠ 0 := by omega
   refine ⟨B, (π.markedComponent hB y hy).toScheme,
@@ -324,39 +322,20 @@ theorem exists_marked_etale_curve {k : Type u} [Field k] {m : ℕ} {V : Scheme.{
     HasRingHomProperty.Spec_iff.mpr <| by
       rw [CommRingCat.hom_ofHom, ← MvPolynomial.algebraMap_eq, RingHom.smooth_algebraMap]
       infer_instance
-  have : IsLocallyNoetherian (Spec (.of (MvPolynomial (Fin m) k))) :=
-    LocallyOfFiniteType.isLocallyNoetherian (Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := k))))
-  obtain ⟨W, hW, hxW, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (y default))
-  have : IsAffine W.toScheme := hW
-  have : IsLocallyNoetherian W.toScheme := LocallyOfFiniteType.isLocallyNoetherian (W.ι ≫ π)
-  let xW : W.toScheme := ⟨y default, hxW⟩
-  let V₀ := W.toScheme.connectedComponentOpen xW
-  let ι₀ : V₀.toScheme ⟶ V := V₀.ι ≫ W.ι
-  have : IsClosedImmersion V₀.ι :=
-    inferInstanceAs (IsClosedImmersion (Scheme.connectedComponentOpen _ _).ι)
-  have : ConnectedSpace V₀.toScheme :=
-    inferInstanceAs (ConnectedSpace (Scheme.connectedComponentOpen _ _).toScheme)
-  have : IsAffine V₀.toScheme := isAffine_of_isAffineHom V₀.ι
-  have : Etale (ι₀ ≫ π) := inferInstanceAs (Etale (ι₀ ≫ π))
-  have : IsIntegral V₀.toScheme :=
-    have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth
-      ((ι₀ ≫ π) ≫ Spec.map (CommRingCat.ofHom MvPolynomial.C))
-    TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk _
-  let y₀ : Spec (.of k) ⟶ V₀.toScheme := IsOpenImmersion.lift ι₀ y (by
-    rintro _ ⟨z, rfl⟩
-    rw [Subsingleton.elim z default]
-    refine ⟨⟨xW, ?_⟩, rfl⟩
-    rw [← SetLike.mem_coe, Scheme.coe_connectedComponentOpen]
-    exact mem_connectedComponent)
-  have hy₀_ι : y₀ ≫ ι₀ = y := IsOpenImmersion.lift_fac _ _ _
-  have hy₀ : (y₀ ≫ (ι₀ ≫ π)) = Spec.map (CommRingCat.ofHom MvPolynomial.constantCoeff) := by
+  obtain ⟨V₀, hV₀, hV₀int, -, y₀, hy₀_ι⟩ :=
+    Smooth.exists_isAffineOpen_isIntegral_of_mem
+      (π ≫ Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := k)))) y
+      (TopologicalSpace.Opens.mem_top (y default))
+  have : IsAffine V₀.toScheme := hV₀
+  have : IsIntegral V₀.toScheme := hV₀int
+  have : Etale (V₀.ι ≫ π) := inferInstanceAs (Etale (V₀.ι ≫ π))
+  have hy₀ : y₀ ≫ (V₀.ι ≫ π) = Spec.map (CommRingCat.ofHom MvPolynomial.constantCoeff) := by
     rw [← Category.assoc, hy₀_ι, hy]
-  have hU₀ : Dense ((ι₀ ⁻¹ᵁ U : V₀.toScheme.Opens) : Set V₀.toScheme) :=
-    hU.preimage ι₀.isOpenMap
+  have hU₀ : Dense ((V₀.ι ⁻¹ᵁ U : V₀.toScheme.Opens) : Set V₀.toScheme) :=
+    hU.preimage V₀.ι.isOpenMap
   obtain ⟨B, C, q, g₀, c, hB2, _, _, hg₀, hcg₀, hcq, hsmooth, hgi, hne, hdense⟩ :=
-    exists_marked_etale_curve_of_isIntegral (ι₀ ≫ π) y₀ hy₀ (ι₀ ⁻¹ᵁ U) hU₀
-  refine ⟨B, C, q, g₀ ≫ ι₀, c, hB2, inferInstance, inferInstance,
+    exists_marked_etale_curve_of_isIntegral (V₀.ι ≫ π) y₀ hy₀ (V₀.ι ⁻¹ᵁ U) hU₀
+  refine ⟨B, C, q, g₀ ≫ V₀.ι, c, hB2, inferInstance, inferInstance,
     by rw [Category.assoc, hg₀], by rw [← Category.assoc, hcg₀, hy₀_ι], hcq,
     hsmooth, hgi, ?_, ?_⟩
   · simpa only [Scheme.Hom.comp_preimage] using hne
