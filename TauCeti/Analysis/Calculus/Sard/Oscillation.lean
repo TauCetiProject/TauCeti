@@ -42,16 +42,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [Nontrivial F] in
 /-- **The image under a small local Hölder modulus.** Let `r > 0` and let `f : E → F` satisfy
-`‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r` for all `x, y ∈ A` closer than `δ`. For every measurable `B ⊇ A`,
-and every `d ≥ 0`, the `d`-dimensional Hausdorff measure of `f '' A` is at most `ε ^ d`
-times the `r * d`-dimensional Hausdorff measure of `B`. The proof cuts `B` into Borel pieces of
-diameter less than `δ` and applies `HolderOnWith.hausdorffMeasure_image_le` on each. -/
+`‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r` for all `x, y ∈ A` closer than `δ`. For every `d ≥ 0`, the
+`d`-dimensional Hausdorff measure of `f '' A` is at most `ε ^ d` times the `r * d`-dimensional
+Hausdorff measure of `A`. The proof cuts a measurable hull of `A` into Borel pieces of diameter
+less than `δ` and applies `HolderOnWith.hausdorffMeasure_image_le` on each. -/
 theorem hausdorffMeasure_image_le_of_norm_sub_le [MeasurableSpace E] [BorelSpace E]
     [TopologicalSpace.SeparableSpace E] {r : ℕ} (hr0 : 0 < r) {d : ℝ} (hd₀ : 0 ≤ d)
-    {A B : Set E} (hAB : A ⊆ B) (hB : MeasurableSet B) {f : E → F} {ε : ℝ≥0} {δ : ℝ}
+    {A : Set E} {f : E → F} {ε : ℝ≥0} {δ : ℝ}
     (hδ : 0 < δ) (hd : ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
-    μH[d] (f '' A) ≤ (ε : ℝ≥0∞) ^ d * μH[((r : ℝ≥0) : ℝ) * d] B := by
+    μH[d] (f '' A) ≤ (ε : ℝ≥0∞) ^ d * μH[((r : ℝ≥0) : ℝ) * d] A := by
   set μ : Measure E := μH[((r : ℝ≥0) : ℝ) * d]
+  -- Run the partition on a measurable hull `B` of `A`, which has the same measure.
+  set B := toMeasurable μ A
+  have hAB : A ⊆ B := subset_toMeasurable μ A
+  have hB : MeasurableSet B := measurableSet_toMeasurable μ A
+  rw [← measure_toMeasurable A]
   obtain ⟨c, hc⟩ := TopologicalSpace.exists_dense_seq E
   let T : ℕ → Set E := disjointed fun j ↦ Metric.ball (c j) (δ / 2)
   have hTsub : ∀ j, T j ⊆ Metric.ball (c j) (δ / 2) := disjointed_subset _
@@ -119,8 +124,9 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
   have key (ε : ℝ≥0) (hε : 0 < ε) :
       μH[finrank ℝ F] (f '' A) ≤ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
     obtain ⟨δ, hδ, hd⟩ := hosc ε hε
-    simpa only [ENNReal.rpow_natCast] using hausdorffMeasure_image_le_of_norm_sub_le hr0
-      (Nat.cast_nonneg (finrank ℝ F)) hAB measurableSet_closedBall hδ hd
+    have h := hausdorffMeasure_image_le_of_norm_sub_le hr0 (Nat.cast_nonneg (finrank ℝ F)) hδ hd
+    rw [ENNReal.rpow_natCast] at h
+    exact h.trans (by gcongr)
   -- The ball has finite measure, so arbitrarily small Hölder constants force nullity.
   have htend : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B) (𝓝[>] 0) (𝓝 0) := by
     have h0 : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F) (𝓝 0) (𝓝 0) := by
