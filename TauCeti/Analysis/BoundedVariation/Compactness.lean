@@ -158,8 +158,8 @@ theorem totallyBounded_of_setLIntegral_le_of_totalVariationOn_le (hK : IsCompact
   -- The cut-off functions `χ u` are integrable, and bounded in `L¹` and in variation on the
   -- whole space.
   have hnorm (u : E → ℝ) : ∫⁻ x, ‖(χ * u) x‖ₑ ∂μ ≤ ∫⁻ x in Ω, ‖u x‖ₑ ∂μ :=
-    lintegral_enorm_smul_le_setLIntegral_of_support_subset
-      (.of_forall fun x => by simpa using hχ1 x) ((subset_tsupport χ).trans hχΩ) u
+    lintegral_enorm_smul_le_setLIntegral (.of_forall fun x => by simpa using hχ1 x)
+      (.of_forall fun x hx => image_eq_zero_of_notMem_tsupport fun hmem => hx (hχΩ hmem)) u
   have huΩ (u : E → ℝ) (hu : u ∈ S) : IntegrableOn u Ω μ :=
     ⟨hmeas u hu, (hbdd u hu).trans_lt hM.lt_top⟩
   have hint (u : E → ℝ) (hu : u ∈ S) : Integrable (χ * u) μ :=
