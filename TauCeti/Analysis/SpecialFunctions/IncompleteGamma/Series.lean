@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
-import Mathlib.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.SpecialValues
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -44,9 +44,10 @@ together with the complementary relation DLMF 8.2.3
 
 DLMF 8.7.2 is proved for real `x`, where the segment from `x` to `x + y` lies in the right half
 plane. There `Γ(a, x) − Γ(a, x + y)` is the integral of `t^{a−1} e^{−t}` along the segment; the
-binomial series of `(1 + t y / x)^{a−1}` (Mathlib's `binomialSeries`) is integrated termwise by
-dominated convergence, and `∫₀^y sⁿ e^{−s} ds = n! (1 − e^{−y} eₙ(y))` is `γ(n + 1, y)` by
-DLMF 8.2.1 (`Complex.lowerIncompleteGamma_eq_integral`) and DLMF 8.4.7
+binomial series of `(1 + t y / x)^{a−1}` is integrated termwise by dominated convergence
+(`TauCeti.hasSum_integral_mul_multichoose_mul_pow`, with exponent `1 − a`), and
+`∫₀^y sⁿ e^{−s} ds = n! (1 − e^{−y} eₙ(y))` is `γ(n + 1, y)` by DLMF 8.2.1
+(`Complex.lowerIncompleteGamma_eq_integral`) and DLMF 8.4.7
 (`Complex.lowerIncompleteGamma_natCast_add_one`). The upper form holds at every `a`; the lower form
 excludes `a ∈ −ℕ` because `γ(a, ·)` is identically zero at those poles (Mathlib's junk value).
 
@@ -116,79 +117,37 @@ theorem hasSum_Gamma_sub_upperIncompleteGamma_cexp {a z : ℂ} (ha : ∀ n : ℕ
     lowerIncompleteGamma_def]
   exact ((hasSum_regularizedGamma a z).mul_left (Gamma a)).congr_fun fun k => by ring
 
-/-- For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖`. -/
-private theorem norm_ofReal_mul_le {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (y : ℂ) :
-    ‖(t : ℂ) * y‖ ≤ ‖y‖ := by
-  rw [norm_mul, norm_real, Real.norm_of_nonneg ht.1]
-  exact mul_le_of_le_one_left (norm_nonneg y) ht.2
-
-/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the right half
-plane. -/
-private theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : 0 < ((x : ℂ) + t * y).re := by
-  rw [add_re, ofReal_re]
-  linarith [(abs_le.mp (abs_re_le_norm ((t : ℂ) * y))).1, norm_ofReal_mul_le ht y]
-
-/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the slit plane. -/
-private theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
-  mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
-
 /-- The binomial series of `(1 + t y / x)^{a−1}` integrates termwise along the segment from `x`
-to `x + y`, for real `x` and `|y| < x`. -/
+to `x + y`, for real `x` and `|y| < x`. This is `TauCeti.hasSum_integral_mul_multichoose_mul_pow`
+with exponent `1 − a`, `v t = −t y / x` and the weight `y e^{−(x + t y)} x^{a−1}`. -/
 private theorem hasSum_integral_binomialSeries (a : ℂ) {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) :
     HasSum (fun n : ℕ => ∫ t in (0 : ℝ)..1, y * cexp (-((x : ℂ) + t * y)) * (x : ℂ) ^ (a - 1) *
         (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n))
       (∫ t in (0 : ℝ)..1, y * (((x : ℂ) + t * y) ^ (a - 1) * cexp (-((x : ℂ) + t * y)))) := by
   have hx : 0 < x := (norm_nonneg y).trans_lt hy
-  -- on the segment, `t y / x` lies in the disc of radius `ρ = |y| / x < 1`
-  set ρ : ℝ≥0 := ⟨‖y‖ / x, by positivity⟩
-  have hρ1 : (ρ : ℝ) < 1 := (div_lt_one hx).mpr hy
-  have hsmall (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : ‖(t : ℂ) * y / x‖ ≤ ρ := by
-    rw [norm_div, norm_real, Real.norm_of_nonneg hx.le]
-    exact div_le_div_of_nonneg_right (norm_ofReal_mul_le ht y) hx.le
-  have hIoc {t : ℝ} (ht : t ∈ Ι (0 : ℝ) 1) : t ∈ Set.Icc (0 : ℝ) 1 :=
-    Ioc_subset_Icc_self (by rwa [uIoc_of_le zero_le_one] at ht)
-  -- the binomial series of `(1 + t y / x)^{a − 1}` on the segment
-  have hpt (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : HasSum (fun n => y * cexp (-((x : ℂ) + t * y)) *
-      (x : ℂ) ^ (a - 1) * (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n))
-      (y * (((x : ℂ) + t * y) ^ (a - 1) * cexp (-((x : ℂ) + t * y)))) := by
-    have hw : (t : ℂ) * y / x ∈ Metric.eball (0 : ℂ) 1 := by
-      rw [← ENNReal.ofReal_one, Metric.eball_ofReal]
-      simpa using (hsmall t ht).trans_lt hρ1
-    have h := (one_add_cpow_hasFPowerSeriesOnBall_zero (a := a - 1)).hasSum hw
-    simp only [binomialSeries, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul,
-      zero_add] at h
-    have hsplit : (x : ℂ) + t * y = x * (1 + t * y / x) := by
-      field_simp [ofReal_ne_zero.mpr hx.ne']
-    rw [hsplit, TauCeti.ofReal_mul_cpow hx.le, ← hsplit]
-    convert h.mul_left (y * cexp (-((x : ℂ) + t * y)) * (x : ℂ) ^ (a - 1)) using 1
+  have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
+  -- on the segment, `−t y / x` lies in the closed disc of radius `|y| / x < 1`
+  have hv (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) 1) : ‖-((t : ℂ) * y / x)‖ ≤ ‖y‖ / x := by
+    rw [norm_neg, norm_div, norm_real, Real.norm_of_nonneg hx.le]
+    exact div_le_div_of_nonneg_right (norm_ofReal_mul_le (Ioc_subset_Icc_self ht) y) hx.le
+  have h := TauCeti.hasSum_integral_mul_multichoose_mul_pow (1 - a)
+    (w := fun t : ℝ => y * cexp (-((x : ℂ) + t * y)) * (x : ℂ) ^ (a - 1))
+    (v := fun t : ℝ => -((t : ℂ) * y / x))
+    ((by fun_prop : Continuous fun t : ℝ => y * cexp (-((x : ℂ) + t * y)) *
+      (x : ℂ) ^ (a - 1)).intervalIntegrable 0 1)
+    (by fun_prop) ((div_lt_one hx).mpr hy) hv
+  -- `a − 1 = −(1 − a)`, so `(a − 1 choose n) = (−1)ⁿ (1 − a multichoose n)`
+  have hneg : a - 1 = -(1 - a) := by ring
+  convert h using 1
+  · refine funext fun n => intervalIntegral.integral_congr fun t _ => ?_
+    simp only [hneg, Ring.choose_neg', Units.smul_def, Int.coe_negOnePow_natCast, zsmul_eq_mul,
+      Int.cast_pow, Int.cast_neg, Int.cast_one, neg_pow ((t : ℂ) * y / x)]
     ring
-  -- a summable bound, uniform on the segment
-  have hsum : Summable fun n : ℕ => ‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n := by
-    have h := (binomialSeries ℂ (a - 1)).summable_norm_mul_pow (r := ρ)
-      ((ENNReal.coe_lt_one_iff.mpr (by exact_mod_cast hρ1)).trans_le binomialSeries_radius_ge_one)
-    simpa only [binomialSeries, FormalMultilinearSeries.ofScalars_norm] using h
-  have hbound (n : ℕ) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-      ‖y * cexp (-((x : ℂ) + t * y)) * (x : ℂ) ^ (a - 1) *
-        (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n)‖ ≤
-      ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ * (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n) := by
-    have hE : ‖cexp (-((x : ℂ) + t * y))‖ ≤ 1 := by
-      rw [norm_exp, Real.exp_le_one_iff, neg_re, neg_nonpos]
-      exact (re_ofReal_add_mul_pos hy ht).le
-    have := hsmall t ht
-    simp only [norm_mul, norm_pow]
-    calc _ ≤ ‖y‖ * 1 * ‖(x : ℂ) ^ (a - 1)‖ * (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n) := by
-          gcongr
-      _ = _ := by rw [mul_one]
-  exact intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun n _ => ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ *
-      (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n))
-    (fun n => (by fun_prop : Continuous fun t : ℝ => y * cexp (-((x : ℂ) + t * y)) *
-      (x : ℂ) ^ (a - 1) * (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n)).aestronglyMeasurable)
-    (fun n => .of_forall fun t ht => hbound n t (hIoc ht))
-    (.of_forall fun _ _ => hsum.mul_left _) intervalIntegrable_const
-    (.of_forall fun t ht => hpt t (hIoc ht))
+  · refine intervalIntegral.integral_congr fun t _ => ?_
+    have hsplit : (x : ℂ) + t * y = x * (1 - -((t : ℂ) * y / x)) := by field_simp; ring
+    simp only [← hneg]
+    rw [hsplit, ofReal_mul_cpow hx.le, ← hsplit]
+    ring
 
 /-- The `n`-th term of the binomial series in DLMF 8.7.2, integrated along the segment from `x`
 to `x + y`: `∫₀¹ y e^{−(x + t y)} x^{a−1} (a − 1 choose n) (t y / x)ⁿ dt` is

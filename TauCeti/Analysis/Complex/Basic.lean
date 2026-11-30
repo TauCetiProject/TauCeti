@@ -107,6 +107,11 @@ and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`).
 
+For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
+`‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
+half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
+`Complex.ofReal_add_mul_mem_slitPlane`).
+
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
 `‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `1 ≤ r`,
@@ -776,6 +781,25 @@ theorem exists_ball_re_add_ne_neg_natCast_and_lt_iff (w₀ : ℂ) {σ : ℝ}
   have h := (hav w hw).2 (-(k : ℝ) - σ) ⟨k, by ring⟩
   simp only [sub_re, neg_re, natCast_re]
   exact ⟨fun _ => by linarith [h.1 (by linarith)], fun _ => by linarith [h.2 (by linarith)]⟩
+
+/-- For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖`. -/
+theorem norm_ofReal_mul_le {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (y : ℂ) :
+    ‖(t : ℂ) * y‖ ≤ ‖y‖ := by
+  rw [norm_mul, norm_real, Real.norm_of_nonneg ht.1]
+  exact mul_le_of_le_one_left (norm_nonneg y) ht.2
+
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the open right half
+plane: `0 < Re (x + t y)` for `t ∈ [0, 1]`. -/
+theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < ((x : ℂ) + t * y).re := by
+  rw [add_re, ofReal_re]
+  linarith [(abs_le.mp (abs_re_le_norm ((t : ℂ) * y))).1, norm_ofReal_mul_le ht y]
+
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the slit plane:
+`x + t y ∈ slitPlane` for `t ∈ [0, 1]`. -/
+theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
+  mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
 
 end Complex
 
