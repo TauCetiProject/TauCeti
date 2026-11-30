@@ -64,12 +64,10 @@ section Semiring
 
 variable [CommSemiring O] {A : Subalgebra O (X → O)}
 
-private def evalAt (A : Subalgebra O (X → O)) (x : X) : A →ₐ[O] O :=
-  (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
-
-@[simp]
-private theorem evalAt_apply (x : X) (f : A) : evalAt A x f = (f : X → O) x :=
-  rfl
+/-- Coordinate evaluation `(Pi.evalAlgHom O _ x).comp A.val` sends `f` to its value at `x`. -/
+private theorem evalAlgHom_comp_val_apply (x : X) (f : A) :
+    (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val f = (f : X → O) x := by
+  rw [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.coe_val]
 
 /-- The relative congruence ideal of `A` at `x` along `Z`: the values at `x` of the elements of
 `A` vanishing off `Z`. -/
@@ -84,7 +82,8 @@ theorem relCongruenceIdeal_def (Z : Set X) (x : X) :
 theorem mem_relCongruenceIdeal {Z : Set X} {x : X} {a : O} :
     a ∈ A.relCongruenceIdeal Z x ↔ ∃ f ∈ A.supportIdeal Z, (f : X → O) x = a := by
   rw [relCongruenceIdeal_def]
-  exact Ideal.mem_map_iff_of_surjective _ (Function.LeftInverse.surjective (evalAt A x).commutes)
+  refine Ideal.mem_map_iff_of_surjective _ fun a ↦ ⟨algebraMap O A a, ?_⟩
+  rw [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
 
 theorem relCongruenceIdeal_mono {Z Z' : Set X} (h : Z ⊆ Z') (x : X) :
     A.relCongruenceIdeal Z x ≤ A.relCongruenceIdeal Z' x := by
@@ -127,9 +126,9 @@ theorem smul_mem_torsionBySet_supportIdeal_compl {Z : Set X} {g : A}
   rintro ⟨k, hk⟩
   rw [← mul_smul]
   have hz : k * g = 0 := by
-    suffices ∀ y, evalAt A y (k * g) = evalAt A y 0 from Subtype.ext (funext this)
-    intro y
-    rw [map_mul, map_zero, evalAt_apply, evalAt_apply]
+    refine Subtype.ext <| funext fun y ↦ ?_
+    rw [← evalAlgHom_comp_val_apply, ← evalAlgHom_comp_val_apply, map_mul, map_zero,
+      evalAlgHom_comp_val_apply, evalAlgHom_comp_val_apply]
     by_cases hy : y ∈ Z
     · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (Set.notMem_compl_iff.mpr hy), zero_mul]
     · rw [mem_supportIdeal.mp hg y hy, mul_zero]
@@ -196,9 +195,9 @@ theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
     let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
     have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
       simp [c]
-    have hy' := congrArg (evalAt A y) (ha c hc)
+    have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
     simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-      RingHom.id_apply, evalAt_apply, map_zero] at hy'
+      RingHom.id_apply, evalAlgHom_comp_val_apply, map_zero] at hy'
     exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
 
 /-- For the singleton cut at a point separated from every other point, the relative congruence
@@ -223,8 +222,8 @@ theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M}
   have hd : k * (algebraMap O A ((g : X → O) x) - g) ∈ A.supportIdeal S := by
     apply mem_supportIdeal.mpr
     intro y hy
-    rw [← evalAt_apply, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-      RingHom.id_apply, evalAt_apply, evalAt_apply]
+    rw [← evalAlgHom_comp_val_apply, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, evalAlgHom_comp_val_apply, evalAlgHom_comp_val_apply]
     by_cases hyx : y = x
     · rw [hyx, sub_self, mul_zero]
     · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (by simp [hyx, hy]), zero_mul]
@@ -265,7 +264,7 @@ noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O))
     [IsDomain O] (x : X) (h : A.relCongruenceIdeal {x} x ≠ ⊥) :
     (M ⧸ A.relCongruenceSubmodule M {x}) ≃ₗ[O]
       ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModule M := by
-  let φ := evalAt A x
+  let φ := (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
   have hker : A.supportIdeal {x}ᶜ = RingHom.ker φ := supportIdeal_compl_singleton_eq_ker x
   have hle : (RingHom.ker φ • ⊤ : Submodule A M) ≤ torsionBySet A M (A.supportIdeal {x}) := by
     rw [← hker]
@@ -292,6 +291,22 @@ noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O))
       exact (IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero ha)) (hk.trans (smul_zero _).symm)
   exact (Submodule.quotEquivOfEq _ _ heq).trans
     ((φ.congruenceModuleMk M).quotKerEquivOfSurjective (φ.congruenceModuleMk_surjective M))
+
+@[simp]
+theorem relCongruenceModuleSingletonEquiv_mk [Module.IsTorsionFree O M] [IsDomain O] {x : X}
+    (h : A.relCongruenceIdeal {x} x ≠ ⊥) (m : M) :
+    A.relCongruenceModuleSingletonEquiv M x h (Submodule.Quotient.mk m) =
+      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModuleMk M m := by
+  simp only [relCongruenceModuleSingletonEquiv, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+@[simp]
+theorem relCongruenceModuleSingletonEquiv_symm_congruenceModuleMk [Module.IsTorsionFree O M]
+    [IsDomain O] {x : X} (h : A.relCongruenceIdeal {x} x ≠ ⊥) (m : M) :
+    (A.relCongruenceModuleSingletonEquiv M x h).symm
+        (((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModuleMk M m) =
+      Submodule.Quotient.mk m := by
+  rw [LinearEquiv.symm_apply_eq, relCongruenceModuleSingletonEquiv_mk]
 
 variable [IsDedekindDomain O] [Module.Finite O M] [Module.IsTorsionFree O M]
 
