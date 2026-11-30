@@ -446,6 +446,14 @@ theorem mem_unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 
   ⟨Flow.self_mem_unstableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hx),
     Flow.self_mem_stableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hx)⟩
 
+/-- **The only trajectory from a critical point to itself is the constant one**:
+`W^u(x) ∩ W^s(x) = {x}` for a critical point `x`. -/
+theorem unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) :
+    hX.flow.unstableSet x ∩ hX.flow.stableSet x = {x} :=
+  eq_singleton_iff_unique_mem.2
+    ⟨hX.mem_unstableSet_inter_stableSet_self hx,
+      fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
+
 /-- **A critical point lies only on its own unstable manifold.** If `x` is a critical point of `f`
 and `x ∈ W^u(p)`, then `x = p`: the flow fixes `x`, so `x ∈ W^u(x)`, and unstable sets of distinct
 points are disjoint. -/
