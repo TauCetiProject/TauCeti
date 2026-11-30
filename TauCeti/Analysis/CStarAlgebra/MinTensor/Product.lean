@@ -210,6 +210,15 @@ theorem map_map (φ' : A' →⋆ₙₐ[ℂ] A'') (ψ' : B' →⋆ₙₐ[ℂ] B''
     map φ' ψ' (map φ ψ u) = map (φ'.comp φ) (ψ'.comp ψ) u := by
   rw [map_comp, NonUnitalStarAlgHom.comp_apply]
 
+/-- If `φ` factors through `φ'` and `ψ` factors through `ψ'`, the range of `map φ ψ` lies in the
+range of `map φ' ψ'`. -/
+theorem range_map_le_of_comp_eq {φ : A →⋆ₙₐ[ℂ] A''} {φ' : A' →⋆ₙₐ[ℂ] A''} {ψ : B →⋆ₙₐ[ℂ] B''}
+    {ψ' : B' →⋆ₙₐ[ℂ] B''} {g : A →⋆ₙₐ[ℂ] A'} {k : B →⋆ₙₐ[ℂ] B'} (hφ : φ'.comp g = φ)
+    (hψ : ψ'.comp k = ψ) : (map φ ψ).range ≤ (map φ' ψ').range := by
+  subst hφ hψ
+  rw [map_comp]
+  exact NonUnitalStarAlgHom.range_comp_le_range _ _
+
 /-- Star isomorphisms `e : A ≃ A'` and `f : B ≃ B'` induce a star isomorphism
 `A ⊗min B ≃ A' ⊗min B'`, sending `a ⊗ b` to `e a ⊗ f b`. -/
 def congr (e : A ≃⋆ₐ[ℂ] A') (f : B ≃⋆ₐ[ℂ] B') :

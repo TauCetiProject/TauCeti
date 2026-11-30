@@ -113,14 +113,12 @@ theorem CStarAlgebra.isExact_of_dense_iUnion_range (φ : ∀ i, A i →⋆ₙₐ
       (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range ≤
         (MinTensorProduct.map (φ k) (NonUnitalStarAlgHom.id ℂ B)).range := by
     let e := StarAlgEquiv.ofInjective' (φ k) (hφ k)
-    let c := (φ i).codRestrict (φ k).range fun x ↦ h ⟨x, rfl⟩
+    let c := (φ i).codRestrict (φ k).range fun x ↦ h ((φ i).mem_range_self x)
     let g : A i →⋆ₙₐ[ℂ] A k := (NonUnitalStarAlgHom.ofClass e.symm).comp c
-    have hg : (φ k).comp g = φ i :=
-      NonUnitalStarAlgHom.ext fun x ↦ congrArg Subtype.val (e.apply_symm_apply (c x))
-    rw [← SetLike.coe_subset_coe, NonUnitalStarAlgHom.coe_range, NonUnitalStarAlgHom.coe_range]
-    rintro _ ⟨u, rfl⟩
-    refine ⟨MinTensorProduct.map g (NonUnitalStarAlgHom.id ℂ B) u, ?_⟩
-    rw [MinTensorProduct.map_map, hg, NonUnitalStarAlgHom.id_comp]
+    have hg : (φ k).comp g = φ i := NonUnitalStarAlgHom.ext fun x ↦ by
+      rw [NonUnitalStarAlgHom.comp_apply, ← StarAlgEquiv.ofInjective'_apply (φ k) (hφ k)]
+      simp [g, e, c]
+    exact range_map_le_of_comp_eq hg (NonUnitalStarAlgHom.comp_id _)
   have hdirB : Directed (· ≤ ·)
       fun i ↦ (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range :=
     fun i j ↦ (hdir i j).imp fun _ ⟨hik, hjk⟩ ↦ ⟨hle hik, hle hjk⟩
@@ -158,26 +156,20 @@ variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι �
   [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)]
   {B : Type*} [NonUnitalCStarAlgebra B]
 
-/-- For `i ≤ j`, the image of `A i ⊗min B` in `(lim A) ⊗min B` lies in the image of
-`A j ⊗min B`. -/
-theorem range_minTensorProductMap_subset {i j : ι} (h : i ≤ j) :
-    Set.range (MinTensorProduct.map (of A f i) (NonUnitalStarAlgHom.id ℂ B)) ⊆
-      Set.range (MinTensorProduct.map (of A f j) (NonUnitalStarAlgHom.id ℂ B)) := by
-  rintro _ ⟨u, rfl⟩
-  refine ⟨MinTensorProduct.map (NonUnitalStarAlgHom.ofClass (f i j h) :
-    A i →⋆ₙₐ[ℂ] A j) (NonUnitalStarAlgHom.id ℂ B) u, ?_⟩
-  rw [MinTensorProduct.map_map]
-  congr 2
-  exact NonUnitalStarAlgHom.ext fun a ↦ of_f h a
+variable (A f B) in
+/-- The images of the minimal tensor products `A i ⊗min B` in `(lim A) ⊗min B` increase along
+`ι`. -/
+theorem range_minTensorProductMap_mono :
+    Monotone fun i ↦ (MinTensorProduct.map (of A f i) (NonUnitalStarAlgHom.id ℂ B)).range :=
+  fun i j h ↦ range_map_le_of_comp_eq
+    (g := (NonUnitalStarAlgHom.ofClass (f i j h) : A i →⋆ₙₐ[ℂ] A j))
+    (NonUnitalStarAlgHom.ext fun a ↦ of_f h a) (NonUnitalStarAlgHom.comp_id _)
 
 variable (A f B) in
 /-- The images of the minimal tensor products `A i ⊗min B` are dense in `(lim A) ⊗min B`. -/
 theorem dense_iUnion_range_minTensorProductMap :
     Dense (⋃ i, Set.range (MinTensorProduct.map (of A f i) (NonUnitalStarAlgHom.id ℂ B))) :=
-  dense_iUnion_range_map_of_directed (of A f)
-    (directed_of (· ≤ ·) · · |>.imp fun _ ⟨hik, hjk⟩ ↦
-      ⟨fun _ hx ↦ range_minTensorProductMap_subset hik hx,
-        fun _ hx ↦ range_minTensorProductMap_subset hjk hx⟩)
+  dense_iUnion_range_map_of_directed (of A f) (range_minTensorProductMap_mono A f B).directed_le
     (dense_iUnion_range_of A f)
 
 /-- **Exactness passes to inductive limits with injective connecting maps** (Blackadar
@@ -187,10 +179,7 @@ theorem isExact (hf : ∀ i j (h : i ≤ j), Function.Injective (f i j h))
     [∀ i, CStarAlgebra.IsExact.{w} (A i)] :
     CStarAlgebra.IsExact.{w} (CStarInductiveLimit A f) :=
   CStarAlgebra.isExact_of_dense_iUnion_range (of A f) (fun i ↦ of_injective fun j h ↦ hf i j h)
-    (fun i j ↦ (directed_of (· ≤ ·) i j).imp fun _ ⟨hik, hjk⟩ ↦
-      ⟨fun _ ⟨a, ha⟩ ↦ ⟨f i _ hik a, (of_f hik a).trans ha⟩,
-        fun _ ⟨a, ha⟩ ↦ ⟨f j _ hjk a, (of_f hjk a).trans ha⟩⟩)
-    (dense_iUnion_range_of A f)
+    range_of_mono.directed_le (dense_iUnion_range_of A f)
 
 end CStarInductiveLimit
 
