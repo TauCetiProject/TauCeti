@@ -13,7 +13,6 @@ public import TauCeti.Analysis.PDE.Vortex.WindowEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
-import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.Lp.PiLp
