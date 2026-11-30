@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Size bounds for thin theta-chain windows
 
-At scale `x`, the least base size `w″` (the left endpoint of the thin window) is
+At scale `x`, the least base size `w''` (the left endpoint of the thin window) is
 `exp (x ^ ε) / (|A| * exp (x ^ (ε / 3)))`.
 The radius of a thin congruence window includes the rounded depth term `⌊2b / ℓ*⌋₊`.
 Since `ℓ* = mb / D`, the factor `b` cancels in that term and the radius grows only
