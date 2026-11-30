@@ -179,7 +179,7 @@ theorem trivialEquiv_lpSectionRep_trivial_one (g : G) (f : LpSection 𝕜 F (Tri
     (trivial M 1).coeFn_lpSectionRep hμ g f,
     coeFn_lpKoopman (𝕜 := 𝕜) (hμ := hμ) g (LpSection.trivialEquiv 𝕜 p μ f),
     (hμ g⁻¹).quasiMeasurePreserving.ae (LpSection.coeFn_trivialEquiv f)] with y h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, trivial_apply, MonoidHom.one_apply]
+  rw [h₁, h₂, h₃, trivial_apply, MonoidHom.one_apply, LinearIsometryEquiv.coe_one, id_eq]
   exact h₄.symm
 
 end LpSection
