@@ -84,6 +84,7 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 cell `X_i` and `none` for the remaining set `Y`, such that the partition of the union of the `X_i`
 is equitable in the subgraph it induces, and every vertex of `Y` has none, exactly half, or all of
 each `X_i` as neighbours. -/
+@[ext]
 structure GodsilMcKayPartition (ι : Type*) [DecidableEq ι] where
   /-- The cell of a vertex: `some i` for the cell `X_i`, and `none` for `Y`. -/
   cell : V → Option ι
@@ -110,8 +111,9 @@ private theorem filter_neighborFinset_eq (H : SimpleGraph V) [DecidableRel H.Adj
   simp_rw [and_comm]
 
 /-- **Double counting in an equitable partition.** If `u ∈ X_i` and `w ∈ X_j`, the number of
-edges between `X_i` and `X_j` is both `|X_j|` times the number of neighbours of `w` in `X_i`, and
-`|X_i|` times the number of neighbours of `u` in `X_j`. -/
+ordered pairs `(a, b)` of adjacent vertices with `a ∈ X_i` and `b ∈ X_j` is both `|X_j|` times the
+number of neighbours of `w` in `X_i`, and `|X_i|` times the number of neighbours of `u` in `X_j`.
+For `i = j` this is twice the number of edges inside `X_i`. -/
 theorem card_mul_card_neighborFinset_filter {u w : V} {i j : ι} (hu : P.cell u = some i)
     (hw : P.cell w = some j) :
     #{z | P.cell z = some j} * #{z ∈ G.neighborFinset w | P.cell z = some i} =
@@ -312,9 +314,8 @@ theorem conjMatrix_mul_apply_of_eq_some (M : Matrix V V K) {u : V} {i : ι}
     (P.conjMatrix K * M) u w =
       2 / (#{z | P.cell z = some i} : K) * ∑ z with P.cell z = some i, M z w - M u w := by
   rw [Matrix.mul_apply]
-  simp_rw [P.conjMatrix_apply_of_eq_some hu, sub_mul, sum_sub_distrib, ite_mul, zero_mul,
-    ← sum_filter, ← mul_sum, Matrix.one_apply, ite_mul, one_mul, zero_mul, sum_ite_eq,
-    mem_univ, ite_true]
+  simp [P.conjMatrix_apply_of_eq_some hu, sub_mul, sum_sub_distrib, sum_filter, mul_sum,
+    Matrix.one_apply]
 
 /-- Multiplying by `Q` on the right leaves the columns of `Y` alone. -/
 theorem mul_conjMatrix_apply_of_eq_none (M : Matrix V V K) (u : V) {w : V}
@@ -343,6 +344,7 @@ private theorem sum_conjMatrix_apply (i : ι) (w : V) :
   split_ifs <;> simp
 
 /-- **`Q` is an involution.** -/
+@[simp]
 theorem conjMatrix_mul_self : P.conjMatrix K * P.conjMatrix K = 1 := by
   ext u w
   rcases hu : P.cell u with _ | i
@@ -367,6 +369,7 @@ private theorem card_cell_ne_zero {x : V} {i : ι} (hx : P.cell x = some i) :
   Nat.cast_ne_zero.mpr (card_ne_zero.mpr ⟨x, by simp [hx]⟩)
 
 /-- **`Q` fixes the all-ones matrix**, on the left. -/
+@[simp]
 theorem conjMatrix_mul_of_one : P.conjMatrix K * of 1 = of 1 := by
   ext u w
   rcases hu : P.cell u with _ | i
@@ -377,6 +380,7 @@ theorem conjMatrix_mul_of_one : P.conjMatrix K * of 1 = of 1 := by
     ring
 
 /-- **`Q` fixes the all-ones matrix**, on the right. -/
+@[simp]
 theorem of_one_mul_conjMatrix : of 1 * P.conjMatrix K = of 1 := by
   have hJ : (of 1 : Matrix V V K)ᵀ = of 1 := by
     ext
@@ -428,9 +432,8 @@ private theorem adjMatrix_switch_apply_of_eq_none_of_eq_some {y x : V} {i : ι}
       rw [← heq, mem_filter, mem_neighborFinset] at hmem
       exact hmem.1
     rw [hfull]
-    simp [hadj, show 2 * #{z | P.cell z = some i} ≠ #{z | P.cell z = some i} by omega,
+    norm_num [hadj, show 2 * #{z | P.cell z = some i} ≠ #{z | P.cell z = some i} by omega,
       div_mul_cancel₀ _ hm]
-    norm_num
 
 /-- **`Q` intertwines the adjacency matrices of `G` and of the switched graph.** -/
 theorem conjMatrix_mul_adjMatrix :
@@ -465,22 +468,18 @@ theorem conjMatrix_mul_adjMatrix :
 
 /-- **The conjugating matrix conjugates the adjacency matrix of `G` to that of the switched
 graph.** -/
+@[simp]
 theorem conjMatrix_mul_adjMatrix_mul_conjMatrix :
     P.conjMatrix K * G.adjMatrix K * P.conjMatrix K = P.switch.adjMatrix K := by
   rw [conjMatrix_mul_adjMatrix, Matrix.mul_assoc, conjMatrix_mul_self, Matrix.mul_one]
 
 /-- **The conjugating matrix conjugates the adjacency matrix of the complement of `G` to that of
 the complement of the switched graph.** -/
+@[simp]
 theorem conjMatrix_mul_adjMatrix_compl_mul_conjMatrix :
     P.conjMatrix K * Gᶜ.adjMatrix K * P.conjMatrix K = P.switchᶜ.adjMatrix K := by
-  -- the adjacency matrix of a complement is `J - I - A`
-  have hcompl (H : SimpleGraph V) [DecidableRel H.Adj] :
-      Hᶜ.adjMatrix K = of 1 - 1 - H.adjMatrix K := by
-    classical
-    rw [← one_add_adjMatrix_add_compl_adjMatrix_eq_of_one (G := H) (α := K),
-      compl_adjMatrix_eq_adjMatrix_compl]
-    abel
-  rw [hcompl, hcompl, Matrix.mul_sub, Matrix.mul_sub, Matrix.sub_mul,
+  rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix,
+    adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix, Matrix.mul_sub, Matrix.mul_sub, Matrix.sub_mul,
     Matrix.sub_mul, conjMatrix_mul_of_one, of_one_mul_conjMatrix, Matrix.mul_one,
     conjMatrix_mul_self, conjMatrix_mul_adjMatrix_mul_conjMatrix]
 

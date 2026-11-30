@@ -32,6 +32,8 @@ spectra under adding edges rest on this decomposition.
   to `1`.
 * `SimpleGraph.charpoly_adjMatrix_eq_of_rat`: two graphs whose rational adjacency matrices have
   the same characteristic polynomial have this property over every commutative ring.
+* `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
+  complement is `J - I - A`, where `J` is the all-ones matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
@@ -79,6 +81,15 @@ theorem charpoly_adjMatrix_eq_of_rat [Fintype V] [DecidableEq V] {W : Type*} [Fi
     rw [← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map, h]
   rw [← adjMatrix_map (G := G) (R := ℤ) (Int.castRingHom R),
     ← adjMatrix_map (G := H) (R := ℤ) (Int.castRingHom R), charpoly_map, charpoly_map, hℤ]
+
+/-- The adjacency matrix of the complement of `G` is `J - I - A`, where `J` is the all-ones matrix
+and `A` is the adjacency matrix of `G`. -/
+theorem adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix [DecidableEq V] [AddGroup R] [One R] :
+    Gᶜ.adjMatrix R = of 1 - 1 - G.adjMatrix R := by
+  ext v w
+  by_cases h : v = w
+  · simp [h]
+  · by_cases hG : G.Adj v w <;> simp [h, hG]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
