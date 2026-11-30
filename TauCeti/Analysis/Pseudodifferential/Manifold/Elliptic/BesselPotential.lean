@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Estimate
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.KernelProjection
-import TauCeti.Analysis.Sobolev.BesselPotential.CompactlySupported
+import TauCeti.Geometry.Manifold.Sobolev.BesselPotential
 
 /-!
 # The elliptic estimate on `H^{s,p}` without lower-order term
@@ -30,9 +30,10 @@ the namespace `TauCeti`).
 The `L²(μ)`-orthogonal projection of a smooth `u` onto `ker P` is the smooth `w ∈ ker P` with
 `u - w` orthogonal to the kernel, and it is bounded in every `H^{σ,p}` norm:
 `‖w‖_{H^{σ,p}} ≤ C ‖u‖_{H^{σ,p}}`
-(`TauCeti.IsClassicalElliptic.exists_projection_ker_sum_norm_toBesselPotentialSpaceCLM_le`). So
-it extends from smooth functions to the `H^{σ,p}` completions, and on its kernel the estimate above
-holds; for `W^{k,p}`, `k` a natural number, this is the case `σ = k`.
+(`TauCeti.IsClassicalElliptic.exists_projection_ker_sum_norm_toBesselPotentialSpaceCLM_le`). By
+density it would therefore extend to the `H^{σ,p}` completions, with the estimate above holding on
+its kernel; this file proves only the bounds on smooth functions. For `W^{k,p}`, `k` a natural
+number, these are the case `σ = k`.
 
 The orthogonality is an `L²` condition, and the estimate without lower-order term is already known
 on the `L²` Sobolev scale, where `P` is Fredholm
@@ -41,8 +42,11 @@ namespace `TauCeti`).
 It is transferred to the `Lᵖ` scale with a loss of orders, which the lower-order term absorbs. The
 chart readings are supported in the fixed compact supports of the cutoffs, and for such functions
 the `H^{σ,p}` norm controls the `H^{τ,q}` norm whenever `τ ≤ σ` and `τ + n (1 / p - 1 / q) ≤ σ`
-(`SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_support_subset`). Let `u` be orthogonal
-to the kernel and put `t = s + m - n`, `r = t - n`. Then
+(`SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_support_subset`), which compares the
+`H^{σ,p}` norms of the readings with the `L²` Sobolev norms
+(`TauCeti.exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_toChartSobolevSpace`,
+`TauCeti.exists_norm_toChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM`). Let `u` be
+orthogonal to the kernel and put `t = s + m - n`, `r = t - n`. Then
 
 `‖u‖_{H^{r,p}} ≲ ‖u‖_{H^t} ≲ ‖P u‖_{H^{t - m}} = ‖P u‖_{H^{s - n}} ≲ ‖P u‖_{H^{s,p}}`,
 
@@ -80,77 +84,10 @@ namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-
-/-! ### Changing the exponent of the chart readings -/
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- In a chart, the `H^{σ,p}` norm of the reading `ψ · (u ∘ e⁻¹)` controls its `H^{τ,q}` norm, for
-`τ ≤ σ` and `τ + n (1 / p - 1 / q) ≤ σ`: the readings are supported in the compact support of
-`ψ`. -/
-private theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 1 < p) (hp_top : p ≠ ⊤) (hq : 1 < q)
-    (hq_top : q ≠ ⊤) {σ τ : ℝ} (hτσ : τ ≤ σ) (hδ : τ + n * (p.toReal⁻¹ - q.toReal⁻¹) ≤ σ) :
-    ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖SchwartzMap.toBesselPotentialSpaceCLM τ q (e.cutoffPushforwardSchwartz he ψ u)‖ ≤
-        C * ‖SchwartzMap.toBesselPotentialSpaceCLM σ p (e.cutoffPushforwardSchwartz he ψ u)‖ :=
-  (SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_support_subset (F := ℂ)
-    ψ.hasCompactSupport.isCompact hp hp_top hq hq_top hτσ
-    (by rwa [finrank_euclideanSpace_fin])).imp fun _ hC u ↦
-      hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
-
-variable {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (ψ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ))
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **From the `L²` Sobolev scale to `H^{τ,p}`.** For `1 < p < ∞`, `τ ≤ t` and
-`τ + n (1 / 2 - 1 / p) ≤ t`, the norm of `u` in the `L²` Sobolev space `H^t` of the chart readings
-controls `∑ᵢ ‖ψᵢ · (u ∘ e'ᵢ⁻¹)‖_{H^{τ,p}}`. -/
-private theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_toChartSobolevSpace
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {t τ : ℝ} (hτt : τ ≤ t)
-    (hδ : τ + n * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ t) :
-    ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM τ p
-          ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) u)‖ ≤
-        C * ‖toChartSobolevSpace he' ψ t u‖ := by
-  choose C hC using fun i ↦ exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
-    (he' i) (ψ i) ENNReal.one_lt_two ENNReal.ofNat_ne_top hp hp_top hτt hδ
-  refine ⟨∑ i, |C i|, fun u ↦ ?_⟩
-  rw [LinearMap.norm_toRangeClosure, Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ ↦ (hC i u).trans ?_
-  rw [← chartReading_apply]
-  exact mul_le_mul (le_abs_self _) (PiLp.norm_apply_le _ i) (norm_nonneg _) (abs_nonneg _)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **From `H^{σ,p}` to the `L²` Sobolev scale.** For `1 < p < ∞`, `τ ≤ σ` and
-`τ + n (1 / p - 1 / 2) ≤ σ`, the norm of `u` in the `L²` Sobolev space `H^τ` of the chart readings
-is controlled by `∑ᵢ ‖ψᵢ · (u ∘ e'ᵢ⁻¹)‖_{H^{σ,p}}`. -/
-private theorem exists_norm_toChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {σ τ : ℝ} (hτσ : τ ≤ σ)
-    (hδ : τ + n * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ σ) :
-    ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖toChartSobolevSpace he' ψ τ u‖ ≤
-        C * ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
-          ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) u)‖ := by
-  choose C hC using fun i ↦ exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
-    (he' i) (ψ i) hp hp_top ENNReal.one_lt_two ENNReal.ofNat_ne_top hτσ hδ
-  refine ⟨∑ i, |C i|, fun u ↦ ?_⟩
-  rw [LinearMap.norm_toRangeClosure]
-  refine (PiLp.norm_le_sum_norm _).trans ?_
-  simp only [chartReading_apply]
-  calc _ ≤ ∑ i, (∑ j, |C j|) * ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
-          ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) u)‖ :=
-        Finset.sum_le_sum fun i _ ↦ (hC i u).trans (mul_le_mul_of_nonneg_right
-          ((le_abs_self _).trans (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j))
-            (Finset.mem_univ i))) (norm_nonneg _))
-    _ = _ := Finset.mul_sum ..|>.symm
-
-/-! ### The estimate without lower-order term -/
-
-variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
   {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
   {κ : Type*} [Fintype κ] {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
