@@ -417,6 +417,20 @@ theorem betaArcBoundary_eq_zero_iff (c : Point → ℤ) :
     H.betaArcBoundary c = 0 ↔ ∃ b : Fin n → ℤ, ∀ p, c p = b (H.beta p) := by
   simpa [funext_iff] using H.betaNext.forall_comp_symm_sub_eq_zero_iff H.betaNext_isCycleOn c
 
+/-- Summation by parts along the oriented `α`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `α`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_alphaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.alphaArcBoundary c q * c q = -∑ q, H.alphaArcBoundary c q ^ 2 :=
+  H.alphaNext.two_mul_sum_comp_symm_sub_mul_self c
+
+/-- Summation by parts along the oriented `β`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `β`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_betaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.betaArcBoundary c q * c q = -∑ q, H.betaArcBoundary c q ^ 2 :=
+  H.betaNext.two_mul_sum_comp_symm_sub_mul_self c
+
 end Boundary
 
 section Domain
@@ -539,6 +553,16 @@ periodic. -/
 theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
+
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
 
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting

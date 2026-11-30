@@ -40,6 +40,8 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_add_const_nonpos`,
   `TauCeti.PDE.energyFormH1_restrictL_add_const_nonneg`: the restriction of a weak subsolution
   or supersolution with no mass term, shifted by a constant, is again one.
+* `TauCeti.PDE.energyFormH1_restrictL_add_const_nonneg_of_mul_nonneg`: with a mass term `c`, the
+  same for a weak supersolution and a shift `δ` with `c δ ≥ 0`.
 * `TauCeti.PDE.energyFormH1_restrictL_add_const_nonneg_mass`: with a mass term, the restriction
   of a nonnegative weak supersolution shifted by `δ > 0` is a weak supersolution of the equation
   with the modified mass coefficient `c u⁺ / (u⁺ + δ)`, still bounded by `|c|`.
@@ -81,6 +83,9 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner`: the
   same for `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` with `f, G ∈ L²(B)`, in the integral form
   `a(u, v) = ∫_B f v - ∫_B ⟪-G, ∇v⟫`.
+* `TauCeti.PDE.forall_energyFormH1_restrictL_eq_of_eqOn`: if `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+  on `Ω`, tested against test functions, then `u|_B` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu) = -div G` on an open
+  `B ⊆ Ω`, tested against test functions, for every `a'` equal to `a` on `B`.
 * `TauCeti.PDE.inner_toLp_gradient_ofTestFunctionₗ`: the test-function case,
   `⟪G - c, ∇φ⟫_{L²(B)} = ∫_B ⟨G, ∇φ⟩`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_top_eq_setIntegral`: if `v ∈ H¹(ℝⁿ)` solves `Δv = G`
@@ -311,6 +316,29 @@ theorem energyFormH1_restrictL_add_const_nonneg {a : EuclideanSpace ℝ ι → M
     0 ≤ energyFormH1 a b 0 (W1p.restrictL hU u + W1p.const δ) (v : W1p mu U 2) := by
   rw [energyFormH1_add_const_left]
   exact energyFormH1_restrictL_nonneg hU hu v hv
+
+/-- **Shifted weak supersolutions with a mass term.** Let `u ∈ H¹(Ω)` satisfy `a(u, v) ≥ 0` for
+every nonnegative `v ∈ H¹₀(Ω)`, for an energy form with drift `b` and mass coefficient `c`, and let
+`U ⊆ Ω` be open of finite measure, with an essentially bounded energy density for `a` and `b` and a
+bounded `c` on `U`. Then for every constant `δ` with `c δ ≥ 0` almost everywhere on `U`, the
+shifted restriction `u|_U + δ ∈ H¹(U)` satisfies `a(u|_U + δ, v) ≥ 0` for every nonnegative
+`v ∈ H¹₀(U)`, since `a(u|_U + δ, v) = a(u|_U, v) + ∫_U c δ v`. Without a mass term this is
+`TauCeti.PDE.energyFormH1_restrictL_add_const_nonneg`, for every `δ`. -/
+theorem energyFormH1_restrictL_add_const_nonneg_of_mul_nonneg
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega) [IsFiniteMeasure (mu.restrict U)]
+    (hab : MemLp (fun x => energyIntegrand (a x) (b x) 0) ⊤ (mu.restrict U))
+    (hc : MemLp c ⊤ (mu.restrict U)) {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        0 ≤ energyFormH1 a b c u (v : W1p mu Omega 2))
+    {δ : ℝ} (hcδ : ∀ᵐ x ∂mu.restrict U, 0 ≤ c x * δ) (v : W1p0 mu U 2)
+    (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
+    0 ≤ energyFormH1 a b c (W1p.restrictL hU u + W1p.const δ) (v : W1p mu U 2) := by
+  rw [energyFormH1_add_const_left_eq_add_setIntegral hab hc]
+  refine add_nonneg (energyFormH1_restrictL_nonneg hU hu v hv) (integral_nonneg_of_ae ?_)
+  filter_upwards [hcδ, hv] with x hxc hx
+  exact mul_nonneg hxc hx
 
 /-- **Shifted nonnegative supersolutions with a mass coefficient.** Let `u` be a weak
 supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ 0` on `Ω`, let `U ⊆ Ω` be open of finite measure
@@ -738,6 +766,29 @@ theorem forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner
     filter_upwards [hG0.coeFn_toLp] with x hx
     simp only [inner_neg_left, neg_neg]
     rw [hx, sub_zero]
+
+/-- On an open `B ⊆ Ω`, the restriction of a weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+in `Ω` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu) = -div G` weakly in `B` for every coefficient `a'` equal to `a` on
+`B`, provided `a` is bounded on `B` and `G ∈ L²(B)`. -/
+theorem forall_energyFormH1_restrictL_eq_of_eqOn {B : Opens (EuclideanSpace ℝ ι)} (hB : B ≤ Omega)
+    {a a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (haa' : EqOn a' a B) {M : ℝ} (hM : 0 ≤ M)
+    (ha : AEStronglyMeasurable a (mu.restrict B))
+    (hbd : ∀ x ∈ (B : Set (EuclideanSpace ℝ ι)), ‖matrixBilinearForm (a x)‖ ≤ M)
+    {u : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    (hG : MemLp G 2 (mu.restrict B)) (φ : 𝓓(B, ℝ)) :
+    energyFormH1 a' 0 0 (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
+      ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  rw [energyFormH1_congr_ae (ae_restrict_of_forall_mem B.isOpen.measurableSet haa') .rfl .rfl,
+    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB
+      (memLp_energyIntegrand_zero_zero_of_norm_le hM ha hbd) (f := 0) (fun φ => by simp [hu φ])
+      hG MemLp.zero ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+  simp only [Pi.zero_apply, zero_mul, integral_zero, inner_neg_left, integral_neg, neg_neg,
+    zero_sub]
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := B) 2 φ] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- **Global weak solutions of Poisson's equation restrict to weak solutions.** If `v ∈ H¹(ℝⁿ)`
 solves `Δv = G` weakly, tested against compactly supported smooth functions, and `G` agrees on an
