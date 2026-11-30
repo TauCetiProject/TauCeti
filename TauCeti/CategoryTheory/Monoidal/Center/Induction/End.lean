@@ -296,10 +296,12 @@ section UniversalEnd
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [RightRigidCategory C]
   [Fintype (SimpleClasses C)]
 
-/-- Morphisms into `F.obj (inductionObj X)` for an additive functor `F : C ⥤ D` agree once they
-agree after every summand projection `F.map (biproduct.π (inductionSummand X) S)`. -/
-theorem inductionObj_map_hom_ext {D : Type*} [Category* D] [Preadditive D]
-    {F : C ⥤ D} [F.Additive] {W : D} {X : C}
+/-- Morphisms into `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the biproduct
+of `inductionSummand X` agree once they agree after every summand projection
+`F.map (biproduct.π (inductionSummand X) S)`. -/
+theorem inductionObj_map_hom_ext {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {F : C ⥤ D} [F.PreservesZeroMorphisms] {W : D} {X : C}
+    [PreservesBiproduct (inductionSummand X) F]
     {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
     (h : ∀ S : SimpleClasses C,
       f₁ ≫ F.map (biproduct.π (inductionSummand X) S) =
@@ -348,10 +350,12 @@ theorem inductionLift_comp_π {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ) 
 
 variable [IsFiniteSemisimpleCategory C]
 
-/-- Morphisms into `F.obj (inductionObj X)` for an additive functor `F : C ⥤ D` agree once they
-agree after every end projection `F.map (inductionEndπ X Y)`. -/
-theorem inductionObj_map_hom_ext_endπ {D : Type*} [Category* D] [Preadditive D]
-    {F : C ⥤ D} [F.Additive] {W : D} {X : C}
+/-- Morphisms into `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the biproduct
+of `inductionSummand X` agree once they agree after every end projection
+`F.map (inductionEndπ X Y)`. -/
+theorem inductionObj_map_hom_ext_endπ {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {F : C ⥤ D} [F.PreservesZeroMorphisms] {W : D} {X : C}
+    [PreservesBiproduct (inductionSummand X) F]
     {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
     (h : ∀ Y : C, f₁ ≫ F.map (inductionEndπ X Y) = f₂ ≫ F.map (inductionEndπ X Y)) :
     f₁ = f₂ := by
