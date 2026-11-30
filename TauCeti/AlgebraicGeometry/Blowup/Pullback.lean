@@ -273,7 +273,7 @@ theorem opensRange_blowupMap [IsOpenImmersion g] :
 /-- When the centre pulls back to an effective Cartier divisor along `g`, the blowup of `X'` along
 the inverse image of the centre is `X'` itself, and the lift of `g` to `Bl_I X` is the morphism of
 blowups. -/
-private theorem blowupLift_eq_inv_blowupToBase_comp_blowupMap
+theorem blowupLift_eq_inv_blowupToBase_comp_blowupMap
     (hg : (I.comap g).IsEffectiveCartier) [IsIso (I.comap g).blowupToBase] :
     I.blowupLift g hg = inv (I.comap g).blowupToBase ≫ I.blowupMap g :=
   (I.eq_blowupLift hg (by simp)).symm
