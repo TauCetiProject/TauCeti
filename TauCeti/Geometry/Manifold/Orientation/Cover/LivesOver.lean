@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.Geometry.Manifold.Orientation.Cover.FundamentalClass
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology.Twisted
@@ -65,8 +64,6 @@ under such a map generates is itself a generator
   orientation-twisted fundamental class lives over the fundamental class at every point.
 * `TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`: its
   localization at every point generates the twisted local homology there.
-* `TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`: the fundamental
-  class of the orientation cover with integer coefficients is a fundamental class.
 
 ## References
 
@@ -88,14 +85,6 @@ namespace TauCeti.Manifold.OrientationCover
 variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1) [CompactSpace M]
-
-/-- The fundamental class `[M']` of the orientation cover, with coefficients in `ℤ`, is a
-fundamental class: its image in the local homology of the cover at every point generates it. -/
-theorem isFundamentalClass_coverFundamentalClass :
-    IsFundamentalClass (coverFundamentalClass M hE) := by
-  rw [coverFundamentalClass_def, uliftIntHomologyIso_hom]
-  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
-    ((homologicalOrientation hE).isFundamentalClass_fundamentalClass hE)
 
 /-- The image of the fundamental class `[M']` of the orientation cover in the relative homology
 `Hₙ₊₁(M', M' ∖ π⁻¹(p⁻¹(b)); ℤ)` is nonzero for a map `p : M → N` and a point `b` in its range: its
