@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Product identities for the Dedekind eta function
@@ -33,6 +32,8 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
 * `TauCeti.ModularForm.eta_eq_exp_mul_tprod`: `η(τ) = e^{2π i τ / 24} ∏_{n ≥ 1} (1 - qⁿ)`.
 * `TauCeti.ModularForm.norm_eta_q_lt_one`: the factors `qⁿ` of the product have modulus less
   than one.
+* `TauCeti.ModularForm.discriminant_eq_qParam_mul_tprod_pow`: `Δ(τ) = q (∏_{n ≥ 1} (1 - qⁿ))²⁴`,
+  the product form of the discriminant with the power taken outside the product.
 * `TauCeti.ModularForm.tendsto_eta_div_exp`: `η(z) / e^{2π i z / 24} → 1` as `Im z → ∞`.
 * `TauCeti.ModularForm.eta_two_mul`, `TauCeti.ModularForm.eta_div_two`,
   `TauCeti.ModularForm.eta_add_one_div_two`: the three product identities above.
@@ -65,6 +66,17 @@ theorem norm_eta_q_lt_one (n : ℕ) {τ : ℂ} (hτ : 0 < τ.im) :
     ‖_root_.ModularForm.eta_q n τ‖ < 1 := by
   simpa using pow_lt_one₀ (norm_nonneg _) (Function.Periodic.norm_qParam_lt_one one_pos hτ)
     n.succ_ne_zero
+
+/-- The discriminant as `q = e^{2π i τ}` times the twenty-fourth power of the Euler product:
+`Δ(τ) = q (∏_{n ≥ 1} (1 - qⁿ))²⁴`. Mathlib's `ModularForm.discriminant_eq_q_prod` states this with
+the power inside the product. -/
+theorem discriminant_eq_qParam_mul_tprod_pow (τ : UpperHalfPlane) :
+    _root_.ModularForm.discriminant τ =
+      Function.Periodic.qParam 1 (τ : ℂ) * (∏' n, (1 - _root_.ModularForm.eta_q n τ)) ^ 24 := by
+  rw [_root_.ModularForm.discriminant_eq_q_prod]
+  congr 1
+  exact (_root_.ModularForm.multipliableLocallyUniformlyOn_eta.multipliable
+    τ.coe_im_pos).tprod_pow _
 
 /-- `η(z) ~ e^{2 π i z / 24}` as `Im z → ∞`: the quotient `η(z) / e^{2 π i z / 24}` is the Euler
 product `∏_{n ≥ 1} (1 - qⁿ)`, which tends to `1` as `q = e^{2 π i z} → 0`. -/
@@ -155,10 +167,8 @@ theorem eta_neg_one_div_ofReal_mul_mul {c : ℝ} (hc : 0 < c) {τ : ℂ} (hτ : 
     simpa using _root_.ModularForm.eta_comp_eq_csqrt_I_inv hcτ
   have h₂ : η (-1 / τ) = (Complex.sqrt I)⁻¹ * (Complex.sqrt τ * η τ) := by
     simpa using _root_.ModularForm.eta_comp_eq_csqrt_I_inv hτ
-  -- `Complex.sqrt` is the principal power `2⁻¹`, which splits across the real factor `c ≥ 0`.
-  have hsqrt : Complex.sqrt (c * τ) = √c * Complex.sqrt τ :=
-    (TauCeti.ofReal_mul_cpow hc.le τ 2⁻¹).trans
-      (congrArg (· * Complex.sqrt τ) (Complex.sqrt_of_nonneg (zero_le_real.2 hc.le)))
+  have hsqrt : Complex.sqrt (c * τ) = √c * Complex.sqrt τ := by
+    rw [Complex.sqrt_ofReal_mul hc.le τ, Complex.sqrt_of_nonneg (zero_le_real.2 hc.le), ofReal_re]
   rw [h₁, h₂, hsqrt]
   ring
 

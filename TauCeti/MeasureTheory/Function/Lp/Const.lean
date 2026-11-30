@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -22,6 +23,9 @@ Fatou's lemma bounds the deviation from a constant along an exhaustion: the `L�
 `f - b` on `Ω` is at most the `liminf` of the seminorms of `f - aₙ` on measurable sets `Vₙ ↑ Ω`,
 when `aₙ → b`.
 
+On a nonzero measure space, constant functions whose values are uniformly separated have no
+subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded below.
+
 It also records that the constant class `t / (1 - t)` has `Lᵖ` norm tending to infinity as
 `t → 1⁻`, for every finite nonzero measure. This is the check that the family of real
 Cauchy–Riemann operators `\bar∂ + t / (1 - t)` has unbounded zeroth-order term, so it does not
@@ -29,14 +33,34 @@ extend continuously to `t = 1`.
 
 ## Main declarations
 
+* `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
+  everywhere with subtracting `c` pointwise.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
+* `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
+  subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
   unbounded in `Lᵖ` as `t → 1⁻`.
 -/
 
 public section
+
+namespace MeasureTheory.Lp
+
+open scoped ENNReal
+
+variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measure α}
+  [IsFiniteMeasure μ] {p : ℝ≥0∞}
+
+/-- On a finite measure space, subtracting a constant element `Lp.const p μ c` agrees almost
+everywhere with subtracting `c` pointwise. -/
+theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
+    ⇑(f - Lp.const p μ c) =ᵐ[μ] fun x ↦ f x - c := by
+  filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
+  rw [hx, Pi.sub_apply, hc, Function.const_apply]
+
+end MeasureTheory.Lp
 
 namespace TauCeti
 
@@ -51,7 +75,7 @@ variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measur
 theorem eLpNorm_sub_const_eq_enorm (a : F) (f : Lp F p μ) :
     eLpNorm (fun x => f x - a) p μ = ‖f - Lp.const p μ a‖ₑ := by
   rw [Lp.eNorm_def]
-  exact eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans (.sub .rfl (Lp.coeFn_const p μ a))).symm
+  exact eLpNorm_congr_ae (Lp.coeFn_sub_const f a).symm
 
 omit [IsFiniteMeasure μ] in
 /-- The `Lᵖ` seminorm of `f - b` on `Ω` is at most the `liminf` of the `Lᵖ` seminorms of `f - aₙ`
@@ -91,6 +115,28 @@ theorem eLpNorm_sub_const_restrict_le_liminf {Ω : Set α} {f : α → F}
     ((aestronglyMeasurable_indicator_iff hΩ).2 (hf.sub aestronglyMeasurable_const))
     (ae_of_all _ hptw)).trans_eq ?_
   simp only [hgdef, eLpNorm_indicator_eq_eLpNorm_restrict (hV _).nullMeasurableSet]
+
+omit [IsFiniteMeasure μ] in
+/-- If the points `x n` are pairwise at distance at least `δ > 0`, no subsequence of the constant
+functions `t ↦ x n` converges in `Lᵖ(μ)`, for any nonzero measure `μ` and `p ≠ 0`. -/
+theorem not_exists_tendsto_eLpNorm_const_sub [NeZero μ] (hp : p ≠ 0) {δ : ℝ} (hδ : 0 < δ)
+    {x : ℕ → F} (hx : Pairwise fun m n ↦ δ ≤ ‖x m - x n‖) :
+    ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : α → F,
+      Tendsto (fun n ↦ eLpNorm (fun t ↦ x (φ n) - g t) p μ) atTop (𝓝 0) := by
+  rintro ⟨φ, hφ, g, hg⟩
+  -- Consecutive terms of the subsequence stay `δ * μ univ ^ (1 / p)` apart in `Lᵖ`.
+  have hc : ENNReal.ofReal δ * μ Set.univ ^ (1 / p.toReal) ≠ 0 := by
+    simp [ENNReal.rpow_eq_zero_iff, NeZero.ne μ, hδ]
+  have hle (n : ℕ) : ENNReal.ofReal δ * μ Set.univ ^ (1 / p.toReal) ≤
+      eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ := by
+    rw [eLpNorm_const _ hp (NeZero.ne μ), ← ofReal_norm]
+    gcongr
+    exact hx (hφ.injective.ne (Nat.lt_succ_self n).ne)
+  have hlim : Tendsto (fun n ↦ eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ) atTop
+      (𝓝 0) :=
+    (tendsto_eLpNorm_sub_prod_of_tendsto_eLpNorm_sub (f := fun n _ ↦ x (φ n)) hg).comp
+      (tendsto_id.prodMk (tendsto_add_atTop_nat 1))
+  exact hc (nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (Eventually.of_forall hle)))
 
 end TauCeti
 
