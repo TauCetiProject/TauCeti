@@ -114,7 +114,7 @@ omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- Each component `(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is
 `C³` jointly in the parameter, the domain point of `S` and the target point, so its Hamiltonian
 vector field is `C²` in every chart, on `P × S` times the chart target. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
