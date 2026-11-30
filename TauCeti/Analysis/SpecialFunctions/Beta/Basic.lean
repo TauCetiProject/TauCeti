@@ -89,7 +89,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `TauCeti.integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq` and
   `TauCeti.integral_mul_inv_add_sub_inv_add_div_one_add_sq` — the Mellin integrals of the rational
   sine-compensated Laplace transform `(x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)`, with a power formula
-  for `0 < α < 2`, `α ≠ 1`, and the logarithmic value `a * log a` at exponent one;
+  for `0 < α < 2` with `a = 0` or `α ≠ 1`, and the logarithmic value `a * log a` at exponent one;
 * `TauCeti.inv_sq_smul_rpow_mul_one_add_rpow` — the change-of-variables identity relating the first
   and second beta-integral kernels under the chart `u ↦ u / (1 - u)`;
 * `TauCeti.integrable_one_add_sq_rpow`, `TauCeti.integral_one_add_sq_rpow`,
@@ -974,16 +974,16 @@ private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {
       ring
 
 open Real in
-/-- The Mellin integral of the rational sine-compensated Laplace transform, away from
-exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. At `a = 0` both
+/-- The Mellin integral of the rational sine-compensated Laplace transform, for `a = 0` or away
+from exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. At `a = 0` both
 sides are `0`. -/
 theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
-    (hα : 0 < α) (hα2 : α < 2) (hα1 : α ≠ 1) (ha : 0 ≤ a) :
+    (hα : 0 < α) (hα2 : α < 2) (hα1 : a = 0 ∨ α ≠ 1) (ha : 0 ≤ a) :
     ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
       -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
   rcases ha.eq_or_lt with rfl | ha
   · simp [zero_rpow hα.ne']
-  rcases hα1.lt_or_gt with h1 | h1
+  rcases (hα1.resolve_left ha.ne').lt_or_gt with h1 | h1
   · -- Below one, the two separate Mellin integrals converge.
     have h0 : 0 < α + 1 := by linarith
     have h2 : α + 1 < 2 := by linarith
