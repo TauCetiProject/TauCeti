@@ -106,12 +106,11 @@ theorem sylvester_succ_eq_mul_sub_one_add_one (k : ℕ) :
 `s k = s 0 * s 1 * ⋯ * s (k - 1) + 1`. For `k = 0` the product is empty and `s 0 = 2`. -/
 theorem sylvester_eq_prod_add_one (k : ℕ) :
     sylvester k = ∏ j ∈ range k, sylvester j + 1 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hprod : sylvester k - 1 = ∏ j ∈ range k, sylvester j := by
-      rw [ih, Nat.add_sub_cancel]
-    rw [prod_range_succ_comm, sylvester_succ_eq_mul_sub_one_add_one, hprod]
+  -- The product of the first `k` terms is `s k - 1`, by induction along the range.
+  have hprod : ∏ j ∈ range k, sylvester j = sylvester k - 1 :=
+    prod_range_induction sylvester (fun j ↦ sylvester j - 1) (by simp) k fun j _ ↦ by
+      rw [sylvester_succ_eq_mul_sub_one_add_one, Nat.add_sub_cancel, mul_comm]
+  rw [hprod, Nat.sub_add_cancel (Nat.le_of_succ_le (two_le_sylvester k))]
 
 /-- **Doubly exponential growth**: `2 ^ 2 ^ k + 1 ≤ s (k + 1)`. -/
 theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
@@ -159,7 +158,8 @@ theorem coprime_sylvester_sylvester_iff {i j : ℕ} :
 
 /-! ### Examples -/
 
-/-- The bound `2 ≤ s k` is available to `grind` at every occurrence of `s k`. -/
+/-- The term `sylvester k` is an E-matching trigger for the lower bound `2 ≤ sylvester k`; here
+`grind` uses it. -/
 example (k : ℕ) : 0 < sylvester k - 1 := by
   grind
 
