@@ -12,7 +12,10 @@ public import Mathlib.MeasureTheory.Integral.Prod
 # Pointwise products of `Lᵖ` functions on a product measure
 
 For every exponent `p`, the product `(x, y) ↦ f x * g y` of two `Lᵖ` functions with values in a
-nonunital seminormed ring is `Lᵖ` for the product measure. Neither measure needs to be s-finite.
+nonunital seminormed ring is `Lᵖ` for the product measure. The left measure `μ` may be arbitrary.
+The statements also hold when the right measure `ν` is not s-finite, but only trivially: Mathlib
+then defines `Measure.prod μ ν` to be the zero measure, so `MeasureTheory.Lp.prodMul` and
+`MeasureTheory.Lp.prodMulL` are zero. They carry content for s-finite `ν`.
 `MeasureTheory.eLpNorm_mul_prod_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.mul_prod` gives membership. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
@@ -41,7 +44,8 @@ namespace MeasureTheory
 variable [NonUnitalSeminormedRing A]
 
 /-- The `Lᵖ` seminorm of a product on a product measure is at most the product of the factor
-seminorms, for every exponent and without finiteness assumptions on either measure. -/
+seminorms, for every exponent and without finiteness assumptions on `μ`. When `ν` is not s-finite,
+`μ.prod ν` is the zero measure and the left side vanishes. -/
 theorem eLpNorm_mul_prod_le {f : α → A} {g : β → A}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) :
     eLpNorm (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) ≤
@@ -95,7 +99,8 @@ section NonUnitalNormedRing
 variable [NonUnitalNormedRing A]
 
 /-- The pointwise product `(x, y) ↦ F x * G y` of `F : Lᵖ(μ)` and `G : Lᵖ(ν)`, as a vector of
-`Lᵖ(μ ⊗ ν)`. -/
+`Lᵖ(μ ⊗ ν)`. When `ν` is not s-finite, `μ.prod ν` is the zero measure and this is the zero
+vector. -/
 noncomputable def prodMul (F : Lp A p μ) (G : Lp A p ν) :
     Lp A p (μ.prod ν) :=
   ((Lp.memLp F).mul_prod (Lp.memLp G)).toLp _
@@ -106,7 +111,7 @@ theorem coeFn_prodMul (F : Lp A p μ) (G : Lp A p ν) :
   MemLp.coeFn_toLp _
 
 /-- The tensor norm is at most the product of the factor norms, for every exponent and without
-finiteness assumptions on either measure. -/
+finiteness assumptions on `μ`. When `ν` is not s-finite, the left side is zero. -/
 theorem norm_prodMul_le (F : Lp A p μ) (G : Lp A p ν) : ‖prodMul F G‖ ≤ ‖F‖ * ‖G‖ := by
   rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_prodMul F G)]
   have h := ENNReal.toReal_mono (by finiteness)
@@ -193,7 +198,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 A] [IsS
 variable (𝕜) in
 /-- **The tensor as a bounded bilinear map.** `prodMulL 𝕜 F G = prodMul F G`, packaged so that
 either operand can be fixed: `prodMulL 𝕜 F` fixes the left factor, `(prodMulL 𝕜).flip G` the
-right. Its operator norm is at most `1`; neither measure needs to be s-finite. -/
+right. Its operator norm is at most `1`. The measure `μ` is arbitrary; when `ν` is not s-finite,
+`μ.prod ν` is the zero measure and this map is zero. -/
 noncomputable def prodMulL :
     Lp A p μ →L[𝕜] Lp A p ν →L[𝕜] Lp A p (μ.prod ν) :=
   LinearMap.mkContinuous₂
