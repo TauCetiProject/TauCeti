@@ -19,6 +19,12 @@ continuous linear projection onto `p` reads it as a map into `p`. Every finite-d
 subspace of a normed space over a complete field is closed complemented
 (`Submodule.ClosedComplemented.of_finiteDimensional`).
 
+For a closed submodule `S` that need not be complemented, and an ambient space that need not be
+complete, inclusion into the ambient space still reflects smoothness when the order `m` is
+finite or `∞` and the source is a `C^m` manifold: a map into `S` is `C^m` once its composite
+with the inclusion is. The proof reads the map in charts and applies the within-set criterion
+`ContDiffOn.of_subtypeVal_comp` on the unique-differentiability chart targets.
+
 ## Main results
 
 * `ContMDiff.codRestrict_submodule`: a `C^n` map with values in a closed complemented subspace is
