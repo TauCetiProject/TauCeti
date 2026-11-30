@@ -39,8 +39,7 @@ its coefficients.
 ## Main results
 
 * `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
-* `Complex.norm_Gamma_le_one_of_re_mem_Icc`: `‖Γ(s)‖ ≤ 1` for `1 ≤ Re s ≤ 2`,
-  using `Real.Gamma_le_one_of_mem_Icc`.
+* `Complex.norm_Gamma_le_one_of_re_mem_Icc`: `‖Γ(s)‖ ≤ 1` for `1 ≤ Re s ≤ 2`.
 * `Complex.norm_Gamma_mul_prod_norm_le`: `‖Γ(s)‖ ∏_{k < n} ‖s + k‖ ≤ Γ(Re s + n)` whenever
   `Re s + n > 0`.
 * `Complex.norm_Gamma_mul_abs_im_le_one`: `‖Γ(s)‖ |Im s| ≤ 1` on the vertical line `Re s = -k`
