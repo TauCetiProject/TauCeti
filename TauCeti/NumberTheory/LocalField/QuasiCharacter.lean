@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!

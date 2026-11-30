@@ -20,6 +20,12 @@ The height also controls the endpoint error in a dyadic decomposition of the pri
 For a whole-interval formula, the larger truncation error `T * log (q * x)^3` fits the same
 saving: `T ≤ √x` leaves a power of `x` to absorb the logarithms.
 
+In Linnik's range `x ≥ q ^ L`, the height `q² exp (√(log x))` is used instead. Its logarithmic
+scale `log (q * (T + 2))` lies between `log q` and `4 log q + √(log x)`; for `L = 16 B²` the
+cutoff logarithm is at least `B` times this scale, and a saving `exp (-c' log x / ℒ)` at this
+scale splits into a small-modulus saving `exp (-c log x / log q)` and a large-cutoff saving
+`exp (-c √(log x))`.
+
 For the prime number theorem with the exceptional term, see Iwaniec–Kowalski,
 *Analytic Number Theory*, Theorem 5.27.
 -/
@@ -339,5 +345,81 @@ theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 
         _ ≤ 18 ^ 3 * (x * log q ^ 4 * exp (-b * (log x / (√(log x) + log q)))))
       exact (add_le_add (mul_le_mul_of_nonneg_left herr (by dsimp [M]; positivity))
         (mul_le_mul_of_nonneg_left htail' hA)).trans_eq (by ring)
+
+/-- At the height `q² exp (√(log x))`, the logarithmic zero-counting scale is at least
+`log q`. -/
+theorem log_le_log_mul_sq_mul_exp_sqrt_log_add_two {q : ℝ} (x : ℝ) (hq : 1 ≤ q) :
+    log q ≤ log (q * (q ^ 2 * exp (√(log x)) + 2)) := by
+  have hq₀ : 0 < q := zero_lt_one.trans_le hq
+  exact log_le_log hq₀ (le_mul_of_one_le_right hq₀.le
+    (le_add_of_nonneg_of_le (by positivity) one_le_two))
+
+/-- At the height `q² exp (√(log x))`, with `q ≥ 2`, the logarithmic zero-counting scale is at
+most `4 log q + √(log x)`. -/
+theorem log_mul_sq_mul_exp_sqrt_log_add_two_le {q : ℝ} (x : ℝ) (hq : 2 ≤ q) :
+    log (q * (q ^ 2 * exp (√(log x)) + 2)) ≤ 4 * log q + √(log x) := by
+  have hq₀ : 0 < q := by linarith
+  have hq₂ : 2 ≤ q ^ 2 := hq.trans (le_self_pow₀ (by linarith) (by decide))
+  have hT : 2 ≤ q ^ 2 * exp (√(log x)) :=
+    hq₂.trans (le_mul_of_one_le_right (by positivity) (one_le_exp (sqrt_nonneg _)))
+  have hTp : 0 < q ^ 2 * exp (√(log x)) := by linarith
+  rw [log_mul hq₀.ne' (by positivity)]
+  have h := log_le_log (by positivity) (by linarith :
+    q ^ 2 * exp (√(log x)) + 2 ≤ 2 * (q ^ 2 * exp (√(log x))))
+  rw [log_mul two_ne_zero hTp.ne', log_mul (pow_ne_zero _ hq₀.ne') (exp_ne_zero _), log_exp,
+    log_pow] at h
+  push_cast at h
+  linarith [log_le_log two_pos hq]
+
+/-- For `q ≥ 2`, `B ≥ 1` and `x ≥ q ^ (16 B²)`, the cutoff logarithm `log x` is at least `4`
+and at least `B` times the zero-counting scale `4 log q + √(log x)` at the height
+`q² exp (√(log x))`. -/
+theorem mul_four_mul_log_add_sqrt_log_le_log_of_rpow_le {q x B : ℝ} (hq : 2 ≤ q) (hB : 1 ≤ B)
+    (hx : q ^ (16 * B ^ 2) ≤ x) :
+    B * (4 * log q + √(log x)) ≤ log x ∧ 4 ≤ log x := by
+  have hq₀ : 0 < q := by linarith
+  have hqlog : 1 / 2 ≤ log q := by
+    have h := one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
+    norm_num at h
+    exact h.trans (log_le_log (by norm_num) hq)
+  have h := log_le_log (rpow_pos_of_pos hq₀ _) hx
+  rw [log_rpow hq₀] at h
+  have hBsq : B ≤ B ^ 2 := le_self_pow₀ hB (by decide)
+  have hB₁₆ : 0 ≤ 16 * B ^ 2 := by positivity
+  have hBq : 0 ≤ B ^ 2 * log q := mul_nonneg (sq_nonneg B) (by linarith)
+  have hxlog : 8 * B ^ 2 ≤ log x := by
+    nlinarith only [h, mul_le_mul_of_nonneg_left hqlog hB₁₆]
+  have hqpart : 4 * B * log q ≤ log x / 2 := by
+    calc
+      4 * B * log q ≤ 4 * B ^ 2 * log q := by gcongr
+      _ ≤ log x / 2 := by linarith only [h, hBq]
+  have hroot : 2 * B ≤ √(log x) := by
+    rw [le_sqrt (by linarith) (by linarith : 0 ≤ log x)]
+    nlinarith only [hxlog, sq_nonneg B]
+  have hs := mul_le_mul_of_nonneg_right hroot (sqrt_nonneg (log x))
+  rw [mul_self_sqrt (by linarith : 0 ≤ log x)] at hs
+  constructor <;> nlinarith only [hs, hqpart, hxlog, hBsq, hB]
+
+/-- If the zero-counting scale satisfies `0 < ℒ ≤ 4 log q + √(log x)`, then the saving
+`exp (-(c / 4) log x / ℒ)` is at most the sum of the small-modulus saving
+`exp (-(c / 20) log x / log q)` and the large-cutoff saving `exp (-(c / 20) √(log x))`. -/
+theorem exp_neg_mul_log_div_le_exp_add_exp {q x ℒ c : ℝ} (hV : 0 < log x) (hℒ : 0 < ℒ)
+    (hscale : ℒ ≤ 4 * log q + √(log x)) (hc : 0 ≤ c) :
+    exp (-(c / 4) * log x / ℒ) ≤
+      exp (-(c / 20) * log x / log q) + exp (-(c / 20) * √(log x)) := by
+  have hcx : 0 ≤ c / 4 * log x := mul_nonneg (by positivity) hV.le
+  have hcompare (u : ℝ) (hle : ℒ ≤ 5 * u) :
+      exp (-(c / 4) * log x / ℒ) ≤ exp (-(c / 20) * log x / u) := by
+    apply exp_le_exp.mpr
+    calc
+      _ ≤ -(c / 4) * log x / (5 * u) := by
+        simpa only [neg_mul, neg_div] using neg_le_neg (div_le_div_of_nonneg_left hcx hℒ hle)
+      _ = _ := by ring
+  by_cases hs : √(log x) ≤ log q
+  · exact (hcompare _ (hscale.trans (by linarith))).trans
+      (le_add_of_nonneg_right (exp_pos _).le)
+  · have h := hcompare (√(log x)) (hscale.trans (by linarith [le_of_not_ge hs]))
+    rw [mul_div_assoc (-(c / 20)), div_sqrt] at h
+    exact h.trans (le_add_of_nonneg_left (exp_pos _).le)
 
 end TauCeti
