@@ -200,7 +200,8 @@ theorem dimerBoltzmann_apply (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω 
       s.indicator (fun _ => ENNReal.ofReal
         (G.dimerWeight w F ω' / G.dimerPartitionFunction w F ω)) ω' := by
   rw [dimerBoltzmann_def, finiteBoltzmannMeasure_apply' _ _ hs, ← dimerPartitionFunction_def]
-  rfl
+  refine Finset.sum_congr rfl fun ω' _ => ?_
+  by_cases hω' : ω' ∈ s <;> simp [hω']
 
 /-- For a positive weight and a dimer configuration `ω`, `γ^w_F(· | ω)` is a probability
 measure. -/

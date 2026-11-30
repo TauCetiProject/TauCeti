@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Data.Set.BoolIndicator
 public import TauCeti.MeasureTheory.Measure.Dirac
-import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Partition functions and Boltzmann measures of lozenge tilings
