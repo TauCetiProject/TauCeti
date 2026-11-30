@@ -232,7 +232,7 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_eq_comp_normalDilation (j : 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For a compactly supported cutoff `η` of class `Cʲ`, `f` of class `Cʲ` and `h ≠ 0`, each
 localization `y ↦ η (N_{h⁻¹} (y - x)) • f y` is of class `Cʲ` with compact support. -/
-private theorem contDiff_and_hasCompactSupport_localization (hη : ContDiff ℝ j η)
+theorem contDiff_and_hasCompactSupport_localization (hη : ContDiff ℝ j η)
     (hηc : HasCompactSupport η) (hf : ContDiff ℝ j f) (hh : h ≠ 0) (x : E) :
     ContDiff ℝ j (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y) ∧
       HasCompactSupport fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y := by

@@ -40,6 +40,8 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
 * `Submodule.det_normalDilation`: `det (normalDilation V t) = t ^ dim V`.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
+* `Submodule.map_inrL2_eq_comap_bot_prod`, `Submodule.comap_sndₗ_eq_comap_top_prod`: these two
+  subspaces of `ℝ × E` are the product subspaces `0 × V` and `ℝ × V`.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
   normal dilations of `ℝ × E` along `V` with the first coordinate tangent or normal.
 -/
@@ -174,6 +176,28 @@ theorem normalDilation_comap_prod (t : ℝ) (x : WithLp 2 (E₁ × E₂)) :
 end Prod
 
 /-! ### Normal dilations of `ℝ × E` -/
+
+omit [V.HasOrthogonalProjection] in
+/-- The subspace of vectors `(0, v)`, `v ∈ V`, of `ℝ × E` is the product subspace `0 × V`. -/
+theorem map_inrL2_eq_comap_bot_prod :
+    V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap =
+      ((⊥ : Submodule ℝ ℝ).prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap := by
+  ext x
+  simp only [mem_map, mem_comap, mem_prod, mem_bot, ContinuousLinearMap.coe_coe,
+    WithLp.inrL2_apply, LinearEquiv.coe_coe, WithLp.linearEquiv_apply]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨rfl, hy⟩
+  · rintro ⟨hx, hv⟩
+    exact ⟨x.snd, hv, WithLp.ofLp_injective 2 (Prod.ext hx.symm rfl)⟩
+
+omit [V.HasOrthogonalProjection] in
+/-- The subspace of vectors `(s, v)`, `v ∈ V`, of `ℝ × E` is the product subspace `ℝ × V`. -/
+theorem comap_sndₗ_eq_comap_top_prod :
+    V.comap (WithLp.sndₗ 2 ℝ ℝ E) =
+      ((⊤ : Submodule ℝ ℝ).prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap := by
+  ext x
+  simp
 
 /-- **A tangent coordinate.** Along the subspace of vectors `(0, v)`, `v ∈ V`, of `ℝ × E`, the
 normal dilation by `t` fixes the first coordinate and acts on the second as the normal dilation
