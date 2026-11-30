@@ -620,10 +620,11 @@ theorem map_comp_curvatureEndomorphism_compContinuousLinearMap
   rw [e.toLinearIsometry.toContinuousLinearMap.curvatureEndomorphism_compContinuousLinearMap,
     LinearIsometry.toLinearMap_toContinuousLinearMap, e.toLinearIsometry_toLinearMap,
     e.adjoint_exteriorPower_map, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc]
+  -- Both `e.toLinearMap` and `e.symm.toLinearMap` unfold definitionally to
+  -- `e.toLinearEquiv.toLinearMap` and `e.toLinearEquiv.symm.toLinearMap`.
   have hcomp : exteriorPower.map 2 e.toLinearMap ∘ₗ exteriorPower.map 2 e.symm.toLinearMap =
-      LinearMap.id := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, ← LinearIsometryEquiv.exteriorPower_apply,
-      ← LinearIsometryEquiv.exteriorPower_symm, LinearIsometryEquiv.apply_symm_apply]
+      LinearMap.id :=
+    LinearMap.ext (exteriorPower.map_map_symm e.toLinearEquiv)
   rw [hcomp, LinearMap.id_comp]
 
 /-- Pulling back `ofBivectorEnd T` along a linear isometric equivalence conjugates `T` by the
