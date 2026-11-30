@@ -106,7 +106,7 @@ theorem exists_finset_subset_hamiltonianVariations_range_sup_span_eq_top_cappedC
     {W : Set ((ℝ × ℝ) × F)} (hW : ∀ z ∈ U, W ∈ 𝓝 (z, u z)) :
     ∃ t : Finset (Lp F 2 stripMeasure), (t : Set _) ⊆ ω.hamiltonianVariations
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (cappedCylinderComponent Hb L 1)
-        (cappedCylinderComponent Hb L Complex.I) u W ∧
+        (cappedCylinderComponent Hb L Complex.I) u 2 W ∧
       (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
         (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u).range ⊔
           Submodule.span ℝ t = ⊤ :=
