@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Logarithm
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.HighFrequency
-import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 /-!
 # The finite-time Dirac Plancherel identity
@@ -38,24 +37,10 @@ private theorem tendsto_mul_log_norm_diracScatteringA_mul_I
     Tendsto (fun y : ℝ ↦ y * Real.log ‖diracScatteringA q t (y * I)‖) atTop
       (𝓝 ((1 / 2) * ∫ r in (0 : ℝ)..t, ‖q r‖ ^ 2)) := by
   have hfreq := tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I hq ht
-  have hinv : Tendsto (fun y : ℝ ↦ y⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
-  have hzero : Tendsto (fun y : ℝ ↦ diracScatteringA q t (y * I) - 1) atTop (𝓝 0) := by
-    refine ((continuous_ofReal.continuousAt.tendsto.comp hinv).mul hfreq).congr' ?_ |>.trans_eq ?_
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
-      rw [Function.comp_apply, ofReal_inv, ← mul_assoc, inv_mul_cancel₀ (ofReal_ne_zero.mpr hy.ne'),
-        one_mul]
-    · rw [ofReal_zero, zero_mul]
-  have ha : Tendsto (fun y : ℝ ↦ diracScatteringA q t (y * I)) atTop (𝓝 1) := by
-    simpa only [sub_add_cancel, zero_add] using hzero.add_const (1 : ℂ)
-  have hd := Complex.hasDerivAt_log (z := 1) (by simp)
-  have hs := (continuousAt_dslope_same.mpr hd.differentiableAt).tendsto.comp ha
-  rw [dslope_same, hd.deriv, inv_one] at hs
-  have H := hfreq.mul hs
-  have hlog (w : ℂ) : (w - 1) * dslope Complex.log 1 w = w.log := by
-    simpa only [smul_eq_mul, log_one, sub_zero] using sub_smul_dslope Complex.log 1 w
-  have h := continuous_re.continuousAt.tendsto.comp H
-  simpa only [Function.comp_def, mul_one, ofReal_re, mul_assoc, hlog,
-    mul_re, ofReal_im, zero_mul, sub_zero, log_re] using h
+  have hlog := Complex.tendsto_mul_log_one_add_of_tendsto hfreq
+  simp only [add_comm (1 : ℂ), sub_add_cancel] at hlog
+  have hre := continuous_re.continuousAt.tendsto.comp hlog
+  simpa only [Function.comp_def, re_ofReal_mul, log_re, ofReal_re] using hre
 
 private theorem lintegral_ofReal_log_norm_diracScatteringA
     (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) :
