@@ -207,7 +207,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
       rw [ball_eq_empty.2 hr] at hx
       exact hx.elim
   -- Step 1: the Cauchy estimate bounds the Hessian of `g` by `D` on `ball 0 r`.
-  let T := Matrix.ofContinuousLinearMap₂ n
+  let T := Matrix.ofContinuousLinearMap₂ (Fin n) ℂ
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
     (E := Fin n → ℂ) (F := ℂ) 2 (c := 0) (show r < 2 * r by linarith)
   let D := max 0 (C * Λ)

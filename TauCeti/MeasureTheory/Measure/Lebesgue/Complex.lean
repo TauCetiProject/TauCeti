@@ -330,6 +330,14 @@ theorem euclideanReImEquiv_apply (n : ℕ)
     (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
     euclideanReImEquiv n p i = ⟨p.1 i, p.2 i⟩ := (rfl)
 
+@[simp]
+theorem euclideanReImEquiv_symm_apply_fst (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).1 i = (z i).re := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_snd (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).2 i = (z i).im := (rfl)
+
 /-- The real coordinates `TauCeti.euclideanReImEquiv` preserve volume. -/
 theorem measurePreserving_euclideanReImEquiv (n : ℕ) :
     MeasurePreserving (euclideanReImEquiv n) volume volume := by
