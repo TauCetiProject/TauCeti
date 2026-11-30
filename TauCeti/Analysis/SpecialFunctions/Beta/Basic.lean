@@ -938,12 +938,14 @@ theorem integral_mul_div_sq_add_sq_sub_div_one_add_sq (t : ℝ) :
   ring
 
 open Real in
-/-- The case `1 < α` of `integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq`: after the linear
-tail cancels, both terms are Mellin transforms at exponent `α - 1`. -/
+/-- For `1 < α < 2` and `0 < a`, the Mellin integral
+`∫₀^∞ x ^ α ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) dx` is
+`-a ^ α π / sin (π α) + a π / (2 cos (π α / 2))`. -/
 private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {α a : ℝ}
     (h1 : 1 < α) (hα2 : α < 2) (ha : 0 < a) :
     ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
       -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
+  -- The linear tail cancels, and both remaining terms are Mellin transforms at exponent `α - 1`.
   have h0 : 0 < α - 1 := by linarith
   have h2 : α - 1 < 2 := by linarith
   have hsin : sin (π * (α - 1) / 2) = -cos (π * α / 2) := by
@@ -953,11 +955,9 @@ private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {
     have he : π * (α - 1) = π * α - π := by ring
     rw [he, sin_sub_pi]
   -- Splitting off `y ^ 2` from `y ^ α`, for `y = x` and for `y = a`.
-  have hp {y : ℝ} (hy : 0 < y) : y ^ α = y ^ (α - 1 - 1) * y ^ 2 := by
-    rw [← rpow_natCast, ← rpow_add hy]
-    congr 1
-    norm_num
-    ring
+  have hp {y : ℝ} (hy : 0 < y) : y ^ α = y ^ (α - 1 - 1) * y ^ 2 :=
+    calc y ^ α = y ^ (α - 1 - 1 + (2 : ℕ)) := by congr 1; push_cast; ring
+      _ = _ := rpow_add_natCast hy.ne' _ _
   calc
     _ = ∫ x in Ioi (0 : ℝ), a ^ 2 * (x ^ (α - 1 - 1) / (x + a)) -
         a * (x ^ (α - 1 - 1) / (x ^ 2 + 1 ^ 2)) := by
@@ -975,11 +975,14 @@ private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {
 
 open Real in
 /-- The Mellin integral of the rational sine-compensated Laplace transform, away from
-exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. -/
+exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. At `a = 0` both
+sides are `0`. -/
 theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
-    (hα : 0 < α) (hα2 : α < 2) (hα1 : α ≠ 1) (ha : 0 < a) :
+    (hα : 0 < α) (hα2 : α < 2) (hα1 : α ≠ 1) (ha : 0 ≤ a) :
     ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
       -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · simp [zero_rpow hα.ne']
   rcases hα1.lt_or_gt with h1 | h1
   · -- Below one, the two separate Mellin integrals converge.
     have h0 : 0 < α + 1 := by linarith
