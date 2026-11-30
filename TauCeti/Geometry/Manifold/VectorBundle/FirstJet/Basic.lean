@@ -71,8 +71,9 @@ change of charts.
   section that is `C^n` at the base point.
 
 * `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`: pulling a section back
-  along an open inclusion leaves its local representative unchanged on the inherited chart target,
-  so derivatives there can be compared using the same function.
+  along an open inclusion leaves its local representative unchanged on the inherited chart target.
+  Use this equality to compare the first jets of the original and restricted sections: first
+  identify their local representatives on that target, then compare their derivatives.
 
 The construction follows Mathlib's `tangentBundleCore`: the bundle is indexed by the points of `M`,
 and derivatives in charts are taken within `range I`, so manifolds with boundary are allowed.
@@ -533,10 +534,9 @@ theorem localRep_apply (s : ∀ x, V x) (i : M) (z : E) :
   (rfl)
 
 variable {I F} in
-/-- Pullback of a section along an open inclusion preserves its local representative on the
-inherited extended chart target. This gives a common representative for taking derivatives in
-the inherited and ambient charts. The pullback formula is `Bundle.Pullback.trivializationAt_snd`
-and the inverse chart formula is `TopologicalSpace.Opens.coe_extChartAt_symm_apply`. -/
+/-- Restricting a section by pullback along an open inclusion preserves its local representative
+on the inherited extended chart target. To compare the local first jets, use this equality to
+identify the representatives on that target before taking derivatives. -/
 theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target
     (U : TopologicalSpace.Opens M) (s : ∀ y, V y) (x : U)
     {z : E} (hz : z ∈ (extChartAt I x).target) :
