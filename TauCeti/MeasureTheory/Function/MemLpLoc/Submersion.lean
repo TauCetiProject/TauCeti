@@ -19,12 +19,12 @@ Let `E₀` and `E` be finite-dimensional real normed spaces with additive Haar m
 (`TauCeti.MemLpLoc.comp_contDiffOn_of_surjective_fderiv`). A submersion need not be injective or
 proper, and `E₀` and `E` may have different dimensions.
 
-The proof first treats a surjective linear map `A`: it is the first coordinate of the linear
-equivalence `ContinuousLinearMap.linearCoord`, so the claim follows from the first projection
-(`TauCeti.MemLpLoc.comp_fst`) and a linear change of variables
-(`TauCeti.MemLpLoc.comp_surjective`). Near each point a submersion is `A ∘ Ψ` for a `C¹` map `Ψ`
-with invertible derivative (`ContDiffOn.exists_straightening_of_surjective_fderiv`), which is a
-change of variables (`TauCeti.MemLpLoc.comp_contDiffOn_diffeo`), and membership is local
+The proof first treats a surjective linear map `A` (`TauCeti.MemLpLoc.comp_surjective`): it is
+the first coordinate of the linear equivalence `ContinuousLinearMap.linearCoord`, so the claim
+follows from the first projection (`TauCeti.MemLpLoc.comp_fst`) and a linear change of variables
+(`ContinuousLinearEquiv.memLpLoc_comp_right_iff`). Near each point a submersion is `A ∘ Ψ` for a
+`C¹` map `Ψ` with invertible derivative (`ContDiffOn.exists_straightening_of_surjective_fderiv`),
+which is a change of variables (`TauCeti.MemLpLoc.comp_contDiffOn_diffeo`), and membership is local
 (`TauCeti.memLpLoc_iff_locally`).
 -/
 

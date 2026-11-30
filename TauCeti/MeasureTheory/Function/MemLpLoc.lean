@@ -566,16 +566,6 @@ theorem MemLpLoc.comp_fst {p : ℝ≥0∞} {f : X → G} {V : Set X} (hf : MemLp
     ⟨mem_image_of_mem _ hx, mem_image_of_mem _ hx⟩
   exact h.mono_measure (Measure.restrict_mono hsub le_rfl)
 
-/-- Local integrability on an open set `V` pulls back along the first projection to `V × Y`. This
-is the case `p = 1` of `TauCeti.MemLpLoc.comp_fst`. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.comp_fst [LocallyCompactSpace X]
-    [LocallyCompactSpace Y] {f : X → G} {V : Set X} (hV : IsOpen V)
-    (hf : LocallyIntegrableOn f V μ) :
-    LocallyIntegrableOn (fun x : X × Y ↦ f x.1) (Prod.fst ⁻¹' V) (μ.prod ν) :=
-  (locallyIntegrableOn_iff (hV.preimage continuous_fst).isLocallyClosed).2 fun k hk hc ↦
-    memLp_one_iff_integrable.1 <| MemLpLoc.comp_fst (ν := ν)
-      (fun _ hK hKc ↦ memLp_one_iff_integrable.2 (hf.integrableOn_compact_subset hK hKc)) k hk hc
-
 end Prod
 
 end TauCeti

@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
 # Haar measures under surjective linear maps

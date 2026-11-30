@@ -734,8 +734,8 @@ map `Ψ` with invertible derivative, namely `Ψ x = x + s (θ x - A x)` for the 
 `s = ContinuousLinearMap.linearSection` of `A`.
 
 Compared with `ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`, the map `Ψ` is explicit,
-the identity `A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and no inverse function
-theorem is used; only the invertibility of `DΨ` is recorded, not a local inverse of `Ψ`. -/
+the identity `A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and only the
+invertibility of `DΨ` is recorded, not a local inverse of `Ψ`. -/
 theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
     (hθ : ContDiffOn ℝ 1 θ s) (hs : IsOpen s) {x₀ : E} (hx₀ : x₀ ∈ s)
     (hA : Function.Surjective (fderiv ℝ θ x₀)) :
