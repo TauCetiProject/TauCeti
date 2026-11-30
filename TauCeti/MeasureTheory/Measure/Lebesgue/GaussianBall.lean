@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.UpperLower.Relative
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.Lebesgue.InitialSegment
 
 /-!
@@ -78,16 +79,12 @@ section Ray
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A point at radius `r > 0` on the ray in direction `u` has norm `r`. -/
-private lemma norm_smul_of_mem_sphere (u : sphere (0 : E) 1) {r : ℝ} (hr : r ∈ Ioi 0) :
-    ‖r • (u : E)‖ = r := by
-  rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (le_of_lt hr)]
-
 /-- Along the ray in direction `u`, the closed ball `closedBall 0 ρ` is the radii `(0, ρ]`. -/
 private lemma indicator_closedBall_smul (u : sphere (0 : E) 1) {r ρ : ℝ} (hr : r ∈ Ioi 0) :
     (closedBall (0 : E) ρ).indicator 1 (r • (u : E)) = (Iic ρ).indicator (1 : ℝ → ℝ≥0∞) r := by
   classical
-  rw [indicator_apply, indicator_apply, mem_closedBall_zero_iff, norm_smul_of_mem_sphere u hr]
+  rw [indicator_apply, indicator_apply, mem_closedBall_zero_iff,
+    norm_smul_of_mem_sphere (le_of_lt hr) u]
   simp only [mem_Iic, Pi.one_apply]
 
 /-- The comparison along the ray in direction `u`, for a set `A` star-shaped about the origin:
@@ -114,8 +111,8 @@ private lemma lintegral_ray_le {w φ : ℝ → ℝ≥0∞} {ρ : ℝ}
       = ∫⁻ r in Ioi (0 : ℝ), R.indicator (fun r ↦ w r * φ r) r := by
         refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
         rw [indicator_mul_right]
-        exact congrArg (w r * ·) <|
-          indicator_eq_indicator mem_preimage.symm (congrArg φ (norm_smul_of_mem_sphere u hr))
+        exact congrArg (w r * ·) <| indicator_eq_indicator mem_preimage.symm
+          (congrArg φ (norm_smul_of_mem_sphere (le_of_lt hr) u))
     _ ≤ ∫⁻ r in Ioi (0 : ℝ), (R ∩ Iic ρ).indicator w r :=
         setLIntegral_indicator_le_setLIntegral_indicator_inter measurableSet_Ioi.nullMeasurableSet
           (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ mul_le_of_le_one_right' (hφ r hr))
@@ -159,7 +156,8 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
   set c := ∫⁻ r in Ioi (0 : ℝ), w r * φ r
   set d := ∫⁻ r in Ioi (0 : ℝ), (Iic ρ).indicator w r
   have hc (u : sphere (0 : E) 1) : ∫⁻ r in Ioi (0 : ℝ), w r * φ ‖r • (u : E)‖ = c :=
-    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by rw [norm_smul_of_mem_sphere u hr]
+    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
+      rw [norm_smul_of_mem_sphere (le_of_lt hr) u]
   have hd (u : sphere (0 : E) 1) :
       ∫⁻ r in Ioi (0 : ℝ), w r * (closedBall (0 : E) ρ).indicator 1 (r • (u : E)) = d := by
     refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
