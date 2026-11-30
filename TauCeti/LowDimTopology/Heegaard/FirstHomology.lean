@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
+public import TauCeti.LowDimTopology.DehnSurgery.Framing
 public import TauCeti.LowDimTopology.Heegaard.FundamentalGroup
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Meridian
 
@@ -215,24 +216,22 @@ theorem boundaryInclusion_rightTorusHomeomorph_symm_apply (y : ↥(s.left ∩ s.
 handlebody, the boundary of the meridian disc `φ⁻¹ (D² × {1})`. In a genus-one Heegaard diagram it
 is the class of the `α` curve. -/
 def leftMeridian : ((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1 :=
-  singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _)) (torusClass 1 0)
+  FramedBoundaryTorus.torusCurveClass (s.leftTorusHomeomorph hE φ) 1 0
 
 theorem leftMeridian_def :
     s.leftMeridian hE φ =
-      singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _))
-        (torusClass 1 0) :=
+      FramedBoundaryTorus.torusCurveClass (s.leftTorusHomeomorph hE φ) 1 0 :=
   (rfl)
 
 /-- The class `[β]` in `H₁(H₁ ∩ H₂; ℤ)` of the meridian `t ↦ ψ⁻¹ (exp (2πit), 1)` of the second
 handlebody, the boundary of the meridian disc `ψ⁻¹ (D² × {1})`. In a genus-one Heegaard diagram it
 is the class of the `β` curve. -/
 def rightMeridian : ((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1 :=
-  singularHomologyMap ℤ 1 (s.rightTorusHomeomorph hE ψ : C(Circle × Circle, _)) (torusClass 1 0)
+  FramedBoundaryTorus.torusCurveClass (s.rightTorusHomeomorph hE ψ) 1 0
 
 theorem rightMeridian_def :
     s.rightMeridian hE ψ =
-      singularHomologyMap ℤ 1 (s.rightTorusHomeomorph hE ψ : C(Circle × Circle, _))
-        (torusClass 1 0) :=
+      FramedBoundaryTorus.torusCurveClass (s.rightTorusHomeomorph hE ψ) 1 0 :=
   (rfl)
 
 /-- **The `α` curve generates the kernel of the first handlebody.** For a homeomorphism `φ` of the
@@ -240,16 +239,18 @@ first handlebody of a Heegaard splitting of a `3`-manifold onto the solid torus,
 map `H₁(H₁ ∩ H₂; ℤ) → H₁(H₁; ℤ)` is spanned by the meridian class `[α]` of `φ`. -/
 theorem ker_singularHomologyMap_inclusion_inter_left :
     LinearMap.ker (singularHomologyMap ℤ 1 (inclusion (inter_subset_left (s := s.left)))) =
-      ℤ ∙ s.leftMeridian hE φ :=
-  SolidTorus.ker_singularHomologyMap_inclusion_frontier ..
+      ℤ ∙ s.leftMeridian hE φ := by
+  rw [leftMeridian_def, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap]
+  exact SolidTorus.ker_singularHomologyMap_inclusion_frontier ..
 
 /-- **The `β` curve generates the kernel of the second handlebody.** For a homeomorphism `ψ` of
 the second handlebody of a Heegaard splitting of a `3`-manifold onto the solid torus, the kernel of
 the map `H₁(H₁ ∩ H₂; ℤ) → H₁(H₂; ℤ)` is spanned by the meridian class `[β]` of `ψ`. -/
 theorem ker_singularHomologyMap_inclusion_inter_right :
     LinearMap.ker (singularHomologyMap ℤ 1 (inclusion (inter_subset_right (s := s.left)))) =
-      ℤ ∙ s.rightMeridian hE ψ :=
-  SolidTorus.ker_singularHomologyMap_inclusion_frontier ..
+      ℤ ∙ s.rightMeridian hE ψ := by
+  rw [rightMeridian_def, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap]
+  exact SolidTorus.ker_singularHomologyMap_inclusion_frontier ..
 
 /-- **The first homology of a genus-one Heegaard splitting.** For a Heegaard splitting of a
 `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ` onto `D² × S¹`, the
@@ -312,15 +313,16 @@ private theorem surjective_coordModLinearMap (q : ℤ) :
 `[α]` and `[β]` span the classes whose second coordinate is divisible by `q`. -/
 private theorem span_meridian_eq_ker_coordModLinearMap {p q : ℤ}
     (h : s.rightMeridian hE ψ =
-      singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _))
-        (torusClass p q)) :
+      FramedBoundaryTorus.torusCurveClass (s.leftTorusHomeomorph hE φ) p q) :
     Submodule.span ℤ {s.leftMeridian hE φ, s.rightMeridian hE ψ} =
       LinearMap.ker (s.coordModLinearMap hE φ q) := by
   set c := circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ)
   have hα : c (s.leftMeridian hE φ) = ![1, 0] := by
-    rw [leftMeridian_def, circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
+    rw [leftMeridian_def, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
+      circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
   have hβ : c (s.rightMeridian hE ψ) = ![p, q] := by
-    rw [h, circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
+    rw [h, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
+      circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
   ext v
   simp only [Submodule.mem_span_pair, LinearMap.mem_ker, coordModLinearMap_apply,
     ZMod.intCast_zmod_eq_zero_iff_dvd, Int.natCast_natAbs, abs_dvd]
@@ -347,8 +349,7 @@ its longitude coordinate modulo `q`
 (`TauCeti.HeegaardSplitting.firstHomologyEquivZMod_singularHomologyMap`). -/
 def firstHomologyEquivZMod {p q : ℤ}
     (h : s.rightMeridian hE ψ =
-      singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _))
-        (torusClass p q)) :
+      FramedBoundaryTorus.torusCurveClass (s.leftTorusHomeomorph hE φ) p q) :
     ((singularChains ℤ).obj (TopCat.of M)).homology 1 ≃ₗ[ℤ] ZMod q.natAbs :=
   (s.meridianQuotientEquiv hE φ ψ).symm.trans
     ((Submodule.quotEquivOfEq _ _ (s.span_meridian_eq_ker_coordModLinearMap hE φ ψ h)).trans
@@ -361,8 +362,7 @@ handlebody. -/
 @[simp]
 theorem firstHomologyEquivZMod_singularHomologyMap {p q : ℤ}
     (h : s.rightMeridian hE ψ =
-      singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _))
-        (torusClass p q))
+      FramedBoundaryTorus.torusCurveClass (s.leftTorusHomeomorph hE φ) p q)
     (c : ((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1) :
     s.firstHomologyEquivZMod hE φ ψ h (singularHomologyMap ℤ 1 (subtypeVal (s.left ∩ s.right)) c) =
       (circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ) c 1 : ZMod q.natAbs) := by
