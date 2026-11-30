@@ -288,17 +288,11 @@ private theorem memLp_flux {Omega : Opens (EuclideanSpace ℝ ι)}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     {ξ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r : ℝ≥0∞}
-    (hξ : MemLp ξ r (mu.restrict Omega)) : MemLp (flux a ξ) r (mu.restrict Omega) := by
-  have hcont : Continuous fun z : (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) ×
-      EuclideanSpace ℝ ι => (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm (z.1 z.2) :=
-    (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm.continuous.comp
-      (continuous_fst.clm_apply continuous_snd)
-  refine hξ.of_le_mul (c := Lam) (hcont.comp_aestronglyMeasurable
-    ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
-      hξ.aestronglyMeasurable)) ?_
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  rw [flux, LinearIsometryEquiv.norm_map]
-  exact (matrixBilinearForm (a x)).le_of_opNorm_le (h.opNorm_matrixBilinearForm_le hx) (ξ x)
+    (hξ : MemLp ξ r (mu.restrict Omega)) : MemLp (flux a ξ) r (mu.restrict Omega) :=
+  (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm.toContinuousLinearEquiv
+    |>.toContinuousLinearMap.comp_memLp' <| memLp_matrixBilinearForm_apply ha
+    ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun _ hx =>
+      h.opNorm_matrixBilinearForm_le hx) hξ
 
 omit [DecidableEq ι] in
 /-- Pairing the flux of `ξ` with the gradient is integrating the weak-form integrand. -/

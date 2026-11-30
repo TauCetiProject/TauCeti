@@ -792,43 +792,33 @@ conjugate exponent `q < ∞`:
 Both sides are continuous in `v` by Hölder's inequality, and they agree on the test functions,
 which are dense in `W^{1,q}(ℝ^{n+1})`. -/
 private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (hq : q ≠ ⊤) (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {u : W1p volume (⊤ : Opens E) p} {G : E → E}
+    [p.HolderConjugate q] (hq : q ≠ ⊤) {lam : ℝ} (hell : UniformlyEllipticOn univ a lam Lam)
+    (ha : AEStronglyMeasurable a volume) {u : W1p volume (⊤ : Opens E) p} {G : E → E}
     {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) (hu : IsWeakSolution a κ f G u)
     (v : W1p volume (⊤ : Opens E) q) :
     ∫ x, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂volume +
         ∫ x, κ * W1p.value u x * W1p.value v x ∂volume =
       ∫ x, f x * W1p.value v x ∂volume + ∫ x, ⟪G x, W1p.gradient v x⟫_ℝ ∂volume := by
   set μ := volume.restrict ((⊤ : Opens E) : Set E) with hμ
-  -- The field of functionals `x ↦ ⟨·, a x ∇u x⟩`, in `Lᵖ`.
-  have hgu : MemLp (W1p.gradient u : E → E) p μ := (W1p.memLp_gradient u).restrict _
-  have hM : MemLp (fun x => matrixBilinearForm (a x)ᵀ (W1p.gradient u x)) p μ :=
-    memLp_matrixBilinearForm_apply
-      ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict)
-      (ae_of_all _ fun x => (norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x)) hgu
   have hκu : MemLp (fun x => κ * W1p.value u x) p μ := ((W1p.memLp_value u).const_mul κ).restrict _
-  let Φ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
-    ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).lpPairing μ p q (hM.toLp _)).comp W1p.gradientL +
-      (hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL
-  let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
-    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
-      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
-  have hΦ (w : W1p volume (⊤ : Opens E) q) : Φ w =
+  -- The left side is continuous in `v`: its gradient part is the energy form of `aᵀ`.
+  have hΦ : Continuous fun w : W1p volume (⊤ : Opens E) q =>
       ∫ x, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂volume +
         ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
-    simp only [Φ, add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.lpPairing_eq_integral, MemLp.innerLpCLM_apply,
-      ContinuousLinearMap.id_apply]
-    have hMa := hM.coeFn_toLp
-    rw [W1p.gradientL_apply, W1p.valueL_apply]
-    simp only [hμ, Opens.coe_top, Measure.restrict_univ] at hMa ⊢
+    refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
+      (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
+      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL).continuous).congr fun w => ?_
+    rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
+      MemLp.innerLpCLM_apply, W1p.valueL_apply]
+    simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
     congr 1
-    · exact integral_congr_ae (hMa.mono fun x hx => by
-        dsimp only
-        rw [hx, matrixBilinearForm_transpose_apply])
+    · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
     · exact integral_congr_ae (ae_of_all _ fun x => by
         simp only [RCLike.inner_apply, conj_trivial]
         ring)
+  let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
+    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
+      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
   have hΨ (w : W1p volume (⊤ : Opens E) q) : Ψ w =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
     simp only [Ψ, add_apply, ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
@@ -838,11 +828,12 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
     exact integral_congr_ae (ae_of_all _ fun x => by
       simp only [RCLike.inner_apply, conj_trivial]
       ring)
-  rw [← hΦ, ← hΨ]
+  rw [← hΨ]
   refine (W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := q) hq).induction_on v
-    (isClosed_eq Φ.continuous Ψ.continuous) fun φ => ?_
-  rw [hΦ, hΨ]
-  exact integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution ha hbd hu φ
+    (isClosed_eq hΦ Ψ.continuous) fun φ => ?_
+  rw [hΨ]
+  exact integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution ha
+    (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu φ
 
 end WeakEquation
 
@@ -878,12 +869,8 @@ private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModu
       hq_top lam Lam
   refine ⟨2 * C, δ, hδ, fun {a r₀ κ} hr₀ hκ ham hell hη u G f hG hf hu => ?_⟩
   have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
-  have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Lam :=
-    hell.opNorm_matrixBilinearForm_le (mem_univ x)
   have haT : AEStronglyMeasurable (fun x => (a x)ᵀ) volume :=
     (continuous_id.matrix_transpose).comp_aestronglyMeasurable ham
-  have hbdT (x : E) : ‖matrixBilinearForm (a x)ᵀ‖ ≤ Lam :=
-    (norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x)
   have hηT : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)ᵀ) volume r₀ ≤
       ENNReal.ofReal δ := (vmoModulus_toEuclideanCLM_transpose r₀).trans_le hη
   refine eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq (q := q) hκ0
@@ -895,8 +882,8 @@ private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModu
   obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq (p := q) hgw hvw hw
   refine ⟨W1p.value w', W1p.gradient w', ?_, by rwa [eLpNorm_congr_ae hv1, eLpNorm_congr_ae hv2]⟩
   -- Testing each equation with the other solution.
-  rw [← integral_add_integral_eq_of_isWeakSolution hq_top ham hbd hG hf hu w',
-    ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top haT hbdT hHq hgq hw' u]
+  rw [← integral_add_integral_eq_of_isWeakSolution hq_top hell ham hG hf hu w',
+    ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top hell.transpose haT hHq hgq hw' u]
   congr 1
   · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
   · exact integral_congr_ae (ae_of_all _ fun x => by ring)
