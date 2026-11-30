@@ -42,8 +42,8 @@ open scoped ContDiff Manifold InnerProductSpace
 
 /-- **Compactly supported smooth functions are dense in `L²`.** On a σ-compact Hausdorff
 manifold modelled on a finite-dimensional real space, a `𝕜`-subspace of `L²(M, μ)` containing the
-class of every real-valued compactly supported smooth function is dense, for every measure `μ` that
-is finite on compact sets: a function orthogonal to it vanishes almost everywhere by the
+class of every real-valued compactly supported smooth function is dense, for every locally finite
+measure `μ`: a function orthogonal to it vanishes almost everywhere by the
 fundamental lemma of the calculus of variations on manifolds. -/
 theorem Submodule.dense_of_contMDiff_hasCompactSupport
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

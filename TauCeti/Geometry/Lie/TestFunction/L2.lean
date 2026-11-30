@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
 A test function on a manifold `M` (a smooth compactly supported complex function,
 `TauCeti.LieTestFunction I M`) is continuous with compact support, hence square integrable for
-every measure that is finite on compact sets. This file defines its class in `L²(M, μ)` as a
+every locally finite measure. This file defines its class in `L²(M, μ)` as a
 complex-linear map (`TauCeti.LieTestFunction.toL2`), computes the inner product of two classes
 (`TauCeti.LieTestFunction.inner_toL2`), and shows that the map is injective when `μ` charges every
 nonempty open set (`TauCeti.LieTestFunction.toL2_injective`) and has dense range on a σ-compact
@@ -36,7 +36,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [MeasurableSpace M] [BorelSpace M] (μ : Measure M) [IsLocallyFiniteMeasure μ]
 
-/-- A test function is square integrable for a measure that is finite on compact sets. -/
+/-- A test function is square integrable for a locally finite measure. -/
 theorem memLp (u : LieTestFunction I M) : MemLp (u : M → ℂ) 2 μ :=
   u.continuous.memLp_of_hasCompactSupport u.hasCompactSupport
 
@@ -67,8 +67,7 @@ theorem toL2_injective [μ.IsOpenPosMeasure] : Function.Injective (toL2 (I := I)
   exact DFunLike.coe_injective ((u.continuous.ae_eq_iff_eq μ v.continuous).1 hae)
 
 /-- **Test functions are dense in `L²`.** On a σ-compact Hausdorff manifold,
-the classes of the test functions are dense in `L²(M, μ)` for every measure `μ` that is finite on
-compact sets. -/
+the classes of the test functions are dense in `L²(M, μ)` for every locally finite measure `μ`. -/
 theorem denseRange_toL2 [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
     [IsManifold I ∞ M] : DenseRange (toL2 (I := I) μ) := by
   rw [DenseRange, ← LinearMap.coe_range]
