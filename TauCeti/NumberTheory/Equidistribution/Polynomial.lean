@@ -109,8 +109,8 @@ private theorem totallyAsympEquidistributedInt_poly_of_forall_exists_addOrderOf_
   totallyAsympEquidistributedInt_iff_forall_affine.mpr fun Q hQ R ↦
     asympEquidistributed_volume_iff_forall_pairing.mpr fun k hk ↦ by
       simp_rw [(fun n : ℕ ↦ (by
-        rw [← _root_.UnitAddTorus.pairing_apply, map_sum]
-        simp_rw [map_zsmul, _root_.UnitAddTorus.pairing_apply] :
+        rw [← TauCeti.UnitAddTorus.pairing_apply, map_sum]
+        simp_rw [map_zsmul, TauCeti.UnitAddTorus.pairing_apply] :
         ∑ i, k i • (∑ j ∈ range (s + 1), (Q * (n : ℤ) + R) ^ j • α j) i =
           ∑ j ∈ range (s + 1), (Q * (n : ℤ) + R) ^ j • ∑ i, k i • α j i))]
       exact asympEquidistributed_poly_comp_affine_unitAddCircle _ (h6 k hk) hQ R
@@ -126,10 +126,10 @@ private theorem forall_exists_pairing_ne_zero_of_asympEquidistributed_poly
   have hconst_term (n : ℕ) : UnitAddTorus.mFourier k (∑ j ∈ range (s + 1), n ^ j • α j) =
       UnitAddTorus.mFourier k (α 0) := by
     rw [UnitAddTorus.mFourier_eq_fourier_sum, UnitAddTorus.mFourier_eq_fourier_sum]; congr 1
-    rw [← _root_.UnitAddTorus.pairing_apply,
-      ← _root_.UnitAddTorus.pairing_apply (k := k) (α := α 0), map_sum, sum_range_succ', pow_zero,
+    rw [← TauCeti.UnitAddTorus.pairing_apply,
+      ← TauCeti.UnitAddTorus.pairing_apply (k := k) (α := α 0), map_sum, sum_range_succ', pow_zero,
       one_nsmul, sum_eq_zero fun j hj ↦ by
-        rw [map_nsmul, _root_.UnitAddTorus.pairing_apply,
+        rw [map_nsmul, TauCeti.UnitAddTorus.pairing_apply,
           hnone (j + 1) (mem_Icc.mpr ⟨by omega, by have := mem_range.mp hj; omega⟩), smul_zero],
       zero_add]
   exact not_asympEquidistributed_volume_of_mFourier_const hk

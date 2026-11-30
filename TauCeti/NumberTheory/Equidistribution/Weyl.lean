@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-public import TauCeti.Probability.Process.Equidistribution
+public import TauCeti.NumberTheory.Equidistribution.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.SpecificLimits.Cesaro.ResidueClass

@@ -14,13 +14,22 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
-# The quotient map from `d → ℝ` onto the unit torus
+# Quotient map, integer pairing, and irrationality on the unit torus
 
 The unit torus `UnitAddTorus d = (ℝ / ℤ)^d` is the image of `d → ℝ` under the map
-`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file records that
-this map is a surjective open quotient map whose fibres are the cosets of the integer vectors, so
-that functions on the torus are the same as `ℤ^d`-periodic functions on `d → ℝ`, and continuous
-functions on the torus are the same as continuous `ℤ^d`-periodic functions on `d → ℝ`.
+`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file develops three
+foundational pieces for harmonic analysis and equidistribution on `UnitAddTorus d`:
+
+* The quotient map from `d → ℝ` onto `UnitAddTorus d` is a surjective open quotient map whose
+  fibres are the cosets of `ℤ^d`, identifying (continuous) functions on the torus with (continuous)
+  `ℤ^d`-periodic functions on `d → ℝ`.
+* The biadditive integer pairing `TauCeti.UnitAddTorus.pairing : (d → ℤ) →+ UnitAddTorus d →+
+  UnitAddCircle`, sending `(k, α) ↦ ∑ i, k i • α i` and continuous in `α`, which relates torus
+  monomial characters and `ℤ`-linear combinations of torus points to 1D circle elements.
+* Irrationality on the torus (`TauCeti.TorusIrrational`) and a `Finset` non-annihilation lemma
+  (`Finset.forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero`), which express the
+  non-annihilation conditions that feed Weyl's criterion and the linear and polynomial
+  equidistribution theorems on `UnitAddTorus d`.
 
 ## Main results
 
@@ -34,8 +43,8 @@ functions on the torus are the same as continuous `ℤ^d`-periodic functions on 
 * `TauCeti.UnitAddTorus.periodic_comp_coe`: the lift of a function on the torus is `ℤ^d`-periodic.
 * `TauCeti.UnitAddTorus.exists_continuous_comp_coe_eq`: a continuous `ℤ^d`-periodic function on
   `d → ℝ` descends to a continuous function on the torus.
-* `UnitAddTorus.pairing`, `UnitAddTorus.continuous_pairing`: the biadditive integer pairing
-  `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
+* `TauCeti.UnitAddTorus.pairing`, `TauCeti.UnitAddTorus.continuous_pairing`: the biadditive integer
+  pairing `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
 * `Finset.forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero`: non-annihilation
   of a finite family of torus points implies existence of an infinite-order pairing for every
   nonzero frequency.
@@ -110,12 +119,6 @@ theorem exists_continuous_comp_coe_eq {X : Type*} [TopologicalSpace X] {G : (d �
     fun x ↦ ?_⟩
   exact DFunLike.congr_fun (hq.lift_comp (f := ⟨_, hq.continuous⟩) ⟨G, hG⟩ hfac) x
 
-end UnitAddTorus
-
-end TauCeti
-
-namespace UnitAddTorus
-
 section Pairing
 
 variable {d : Type*} [Fintype d]
@@ -145,8 +148,6 @@ end Pairing
 
 end UnitAddTorus
 
-namespace TauCeti
-
 section TorusIrrational
 
 variable {d : Type*} [Fintype d]
@@ -171,10 +172,9 @@ theorem torusIrrational_unique_iff [Unique d] {α : UnitAddTorus d} :
 @[simp] theorem torusIrrational_zsmul_iff {α : UnitAddTorus d} {m : ℤ} (hm : m ≠ 0) :
     TorusIrrational (m • α) ↔ TorusIrrational α := by
   refine ⟨fun h k hk hsum ↦ h k hk ?_, fun h k hk hsum ↦ h (m • k) (smul_ne_zero hm hk) ?_⟩
-  · rw [← _root_.UnitAddTorus.pairing_apply, map_zsmul, _root_.UnitAddTorus.pairing_apply, hsum,
-      smul_zero]
-  · rw [← _root_.UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, ← map_zsmul,
-      _root_.UnitAddTorus.pairing_apply]; exact hsum
+  · rw [← UnitAddTorus.pairing_apply, map_zsmul, UnitAddTorus.pairing_apply, hsum, smul_zero]
+  · rw [← UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, ← map_zsmul,
+      UnitAddTorus.pairing_apply]; exact hsum
 
 /-- A nonzero integer multiple of an irrational torus point is irrational. -/
 theorem TorusIrrational.zsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {m : ℤ} (hm : m ≠ 0) :
@@ -208,8 +208,8 @@ theorem forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero {d ι 
   obtain ⟨M, hMpos, hM⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hpi
   obtain ⟨j, hj, hne⟩ := h ((M : ℤ) • k) (smul_ne_zero (Int.natCast_ne_zero.mpr hMpos.ne') hk)
   refine hne ?_
-  rw [← UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
-    UnitAddTorus.pairing_apply, natCast_zsmul]
+  rw [← TauCeti.UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
+    TauCeti.UnitAddTorus.pairing_apply, natCast_zsmul]
   exact congrFun hM ⟨j, hj⟩
 
 end Finset
