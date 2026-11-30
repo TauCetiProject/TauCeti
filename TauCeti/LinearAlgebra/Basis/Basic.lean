@@ -417,28 +417,22 @@ noncomputable def semilinearEquivFun : (M →ₛₗ[σ] M') ≃ₗ[S] (ι → M'
   haveI : SMulCommClass R S M' := SMul.comp.smulCommClass σ
   have hM' : ∀ (a : R) (m : M'), a • m = σ a • m := fun a m ↦
     MulAction.compHom_smul_def σ.toMonoidHom a m
-  let toLinear : (M →ₛₗ[σ] M') ≃ₗ[S] (M →ₗ[R] M') :=
-    { toFun := fun f ↦ f.toLinearMapOfCompHom hM'
-      invFun := fun g ↦ g.toSemilinearMapOfCompHom hM'
-      left_inv := fun f ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toSemilinearMapOfCompHom]
-      right_inv := fun g ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toSemilinearMapOfCompHom]
-      map_add' := fun f₁ f₂ ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom]
-      map_smul' := fun c f ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom] }
-  toLinear.trans (b.constr S).symm
+  { toFun := fun f i ↦ f (b i)
+    invFun := fun v ↦ (b.constr S v).toSemilinearMapOfCompHom hM'
+    left_inv := fun f ↦ b.ext fun i ↦ by
+      simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using
+        b.constr_basis S (fun j ↦ f (b j)) i
+    right_inv := fun v ↦ funext fun i ↦ by
+      simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using b.constr_basis S v i
+    map_add' := fun _ _ ↦ rfl
+    map_smul' := fun _ _ ↦ rfl }
 
 /-- Forward evaluation of `Module.Basis.semilinearEquivFun` evaluates the semilinear map on the
 basis vectors. -/
 @[simp]
 theorem semilinearEquivFun_apply (f : M →ₛₗ[σ] M') (i : ι) :
     b.semilinearEquivFun σ f i = f (b i) := by
-  let _ : Module R M' := Module.compHom M' σ
-  have _ : SMulCommClass R S M' := SMul.comp.smulCommClass σ
-  simp only [semilinearEquivFun, LinearEquiv.trans_apply, LinearEquiv.coe_mk,
-    LinearMap.coe_mk, AddHom.coe_mk, b.constr_symm_apply, LinearMap.coe_toLinearMapOfCompHom]
+  rfl
 
 /-- Applying the inverse of `Module.Basis.semilinearEquivFun` to a tuple `v` gives a semilinear
 map taking `b i` to `v i`. -/
@@ -452,12 +446,10 @@ theorem semilinearEquivFun_symm_apply_basis (v : ι → M') (i : ι) :
 `x : M`. -/
 theorem semilinearEquivFun_symm_apply (v : ι → M') (x : M) :
     (b.semilinearEquivFun σ).symm v x = (b.repr x).sum fun i r ↦ σ r • v i := by
-  let _ : Module R M' := Module.compHom M' σ
-  have _ : SMulCommClass R S M' := SMul.comp.smulCommClass σ
-  simpa only [semilinearEquivFun, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearEquiv.coe_symm_mk, LinearMap.coe_toSemilinearMapOfCompHom,
-    MulAction.compHom_smul_def, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
-    b.constr_apply S v x
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
+  rw [Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smulₛₗ, semilinearEquivFun_symm_apply_basis]
 
 end SemilinearEquivFun
 
