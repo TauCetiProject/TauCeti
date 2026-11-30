@@ -61,7 +61,8 @@ source with `ℂ × ℂ`, with coordinates `(w, p)`, carrying the pullback `Φ^*
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Theorem 9.44 (commuting flows, on the times where the composites are defined).
+  Springer, 2013, Theorem 9.44 (commuting flows, for times in a rectangle on which one composite
+  is defined; this file shows that the rectangle cannot be dropped).
 -/
 
 public section
