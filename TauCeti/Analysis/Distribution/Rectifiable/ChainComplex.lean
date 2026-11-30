@@ -102,9 +102,7 @@ def integralCurrentChainComplex : ChainComplex (ModuleCat ℤ) ℕ :=
 theorem integralCurrentChainComplex_d (k : ℕ) :
     (integralCurrentChainComplex Ω K).d (k + 1) k =
       ModuleCat.ofHom (integralCurrentsSupportedBoundary Ω K k) := by
-  unfold integralCurrentChainComplex
-  exact ChainComplex.of_d (fun j ↦ ModuleCat.of ℤ (integralCurrentsSupported Ω K j))
-    (fun j ↦ ModuleCat.ofHom (integralCurrentsSupportedBoundary Ω K j)) k
+  simp [integralCurrentChainComplex]
 
 /-- In consecutive degrees, evaluating the differential gives the supported boundary. -/
 theorem integralCurrentChainComplex_d_apply (k : ℕ)
@@ -153,8 +151,10 @@ def integralCurrentChainInclusion (hAK : A ⊆ K) :
 theorem integralCurrentChainInclusion_f_apply (hAK : A ⊆ K) (k : ℕ)
     (T : (integralCurrentChainComplex Ω A).X k) :
     (((integralCurrentChainInclusion Ω A K hAK).f k).hom T).val = T.val := by
-  unfold integralCurrentChainInclusion
-  rfl
+  simp only [integralCurrentChainInclusion]
+  -- The objects of `ChainComplex.of` are only definitionally `ModuleCat.of`, so
+  -- `ModuleCat.hom_ofHom` cannot rewrite here; the degreewise lemma closes it up to that unfolding.
+  exact integralCurrentsSupportedInclusion_apply_coe Ω A K hAK k T
 
 /-- Inclusion into the same support is the identity of the supported complex. -/
 @[simp]
