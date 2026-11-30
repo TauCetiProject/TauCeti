@@ -260,26 +260,14 @@ theorem smallEtalePushforwardBaseChangeMap_paste (w₁ : f' ≫ g = g' ≫ f) (w
   ext F : 2
   apply Sheaf.hom_ext
   ext ⟨v⟩ : 2
-  -- Invert the site-level pasting of `smallEtaleBaseChangeCommSq` for the transposed squares.
-  have hs : (smallEtaleBaseChangeCommSq ((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w).hom.app v =
-      f''.smallEtaleBaseChange.map ((j.smallEtaleBaseChangeComp g).hom.app v) ≫
-        (smallEtaleBaseChangeCommSq w₂).hom.app (g.smallEtaleBaseChange.obj v) ≫
-        j'.smallEtaleBaseChange.map ((smallEtaleBaseChangeCommSq w₁).hom.app v) ≫
-        (j'.smallEtaleBaseChangeComp g').inv.app (f.smallEtaleBaseChange.obj v) := by
-    rw [← smallEtaleBaseChangeCommSq_symm w₁.symm, ← smallEtaleBaseChangeCommSq_symm w₂.symm,
-      ← smallEtaleBaseChangeCommSq_symm (((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w.symm)]
-    simp only [Iso.symm_hom]
-    rw [← Iso.app_inv]
-    apply Iso.inv_ext
-    rw [Iso.app_hom, ← smallEtaleBaseChangeCommSq_paste w₁.symm w₂.symm v]
-    simp [← Functor.map_comp_assoc]
   simp only [NatTrans.comp_app, TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app,
     TwoSquare.hComp_app, ObjectProperty.FullSubcategory.comp_hom,
     Functor.sheafPushforwardContinuous_map_hom_app, Category.assoc]
   rw [mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
     mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
     mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
-    smallEtalePushforwardComp_hom_app_hom_app, smallEtalePushforwardComp_inv_app_hom_app, hs]
+    smallEtalePushforwardComp_hom_app_hom_app, smallEtalePushforwardComp_inv_app_hom_app,
+    smallEtaleBaseChangeCommSq_vert_comp_hom_app w₁ w₂ v]
   simp only [op_comp, Functor.map_comp, Category.assoc]
   -- Sections of a direct image are sections at the base-changed étale object.
   rfl
