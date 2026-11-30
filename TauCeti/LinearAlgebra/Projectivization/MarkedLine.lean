@@ -109,6 +109,9 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   `span {v, w}`, which meets `ker φ` exactly in the span of the marked point `0`.
 * `TauCeti.existsUnique_markedLine`: there is exactly one line through `p` and `q` marked at its
   point on `H`.
+* `TauCeti.markedLine_rep_injective`, `TauCeti.map_eq_map_markedLine`: the marked line built on the
+  representatives of `p` and `q` is a line, and every line through `p` and `q` marked at its point
+  on `H` is the map it induces.
 * `TauCeti.not_exists_markedLine_of_mem_projectivization`: there is none when `p` lies on `H` and
   `q` does not.
 
@@ -331,6 +334,16 @@ theorem mem_ker_markedLineIncidence_iff_map {p q : ℙ K V} {A : (Fin 2 → K) �
     LinearMap.mem_ker]
   conv_rhs => rw [← mk_rep p, ← mk_rep q, mk_eq_mk_iff_mem_span, mk_eq_mk_iff_mem_span]
 
+/-- The marked line through two distinct points `p` and `q` of `ℙ(V)` off the hyperplane
+`ℙ(ker φ)`, built on their representatives, is injective, so it is a line of `ℙ(V)`. -/
+theorem markedLine_rep_injective {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization) :
+    Injective (markedLine φ p.rep q.rep) := by
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
+  refine markedLine_injective ?_ hp hq
+  rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
+  exact (independent_pair_iff_ne p q).2 hpq
+
 /-- **The line through two points, marked at its point on a hyperplane.** Let `p ≠ q` be points of
 `ℙ(V)` off the hyperplane `ℙ(ker φ)`. Exactly one map `ℙ(K²) → ℙ(V)` induced by an injective
 linear map sends the marked point `[0 : 1]` into the hyperplane, the marked point `[1 : 1]` to `p`
@@ -344,11 +357,8 @@ theorem existsUnique_markedLine {p q : ℙ K V} (hpq : p ≠ q)
       (∃ (A : (Fin 2 → K) →ₗ[K] V) (hA : Injective A), map A hA = u) ∧
         u (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization ∧
         u (mk K 1 one_ne_zero) = p ∧ u (mk K (Pi.single 0 1) (by simp)) = q := by
-  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hpq' : LinearIndependent K ![p.rep, q.rep] := by
-    rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne p q).2 hpq
-  have hM := markedLine_injective hpq' hp hq
+  have hM := markedLine_rep_injective hpq hp hq
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp
   refine ⟨map _ hM, ⟨⟨_, hM, rfl⟩, (mem_ker_markedLineIncidence_iff_map hM).1
     (LinearMap.mem_ker.2 markedLineIncidence_markedLine)⟩, ?_⟩
   · rintro u ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
@@ -357,6 +367,20 @@ theorem existsUnique_markedLine {p q : ℙ K V} (hpq : p ≠ q)
     rw [ker_markedLineIncidence hp] at hker
     obtain ⟨c, rfl⟩ := mem_span_singleton.1 hker
     exact map_smul_eq_map hM hA
+
+/-- **Lines through two points marked on a hyperplane are the marked line.** Let `p ≠ q` be points
+of `ℙ(V)` off the hyperplane `ℙ(ker φ)`. A map `ℙ(K²) → ℙ(V)` induced by an injective linear map
+that sends `[0 : 1]` into the hyperplane, `[1 : 1]` to `p` and `[1 : 0]` to `q` is the map induced
+by the marked line `TauCeti.markedLine φ p.rep q.rep`. -/
+theorem map_eq_map_markedLine {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {A : (Fin 2 → K) →ₗ[K] V} (hA : Injective A)
+    (h₀ : map A hA (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization)
+    (h₁ : map A hA (mk K 1 one_ne_zero) = p) (h₂ : map A hA (mk K (Pi.single 0 1) (by simp)) = q) :
+    map A hA = map (markedLine φ p.rep q.rep) (markedLine_rep_injective hpq hp hq) :=
+  (existsUnique_markedLine hpq hp hq).unique ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
+    ⟨⟨_, _, rfl⟩, (mem_ker_markedLineIncidence_iff_map _).1
+      (LinearMap.mem_ker.2 markedLineIncidence_markedLine)⟩
 
 /-- **No marked line through a point of the hyperplane.** If `p` lies on the hyperplane
 `ℙ(ker φ)` and `q` does not, no map `ℙ(K²) → ℙ(V)` induced by an injective linear map sends
