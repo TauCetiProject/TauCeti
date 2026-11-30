@@ -252,7 +252,8 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
       lintegral_add_right_eq_self (fun T ↦ F (T, (√r : ℂ) • w))]
   calc _ = ENNReal.ofReal (r ^ k) *
         ∫⁻ w, ∫⁻ X : Matrix (Fin k) (Fin k) ℂ, F (hermitianGram X + outer w, (√r : ℂ) • w) := by
-        rw [← lintegral_comp_unitary_mul hu,
+        rw [← (measurePreserving_mul_left_of_norm_det_eq_one
+            (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hu))).lintegral_comp (by fun_prop),
           ← measurePreserving_snocRow.lintegral_comp (by fun_prop)]
         simp only [h_gram, h_prod]
         rw [Measure.volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]

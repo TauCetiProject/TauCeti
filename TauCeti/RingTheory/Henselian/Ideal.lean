@@ -58,8 +58,8 @@ theorem henselianRing_of_quotient (hJI : J ≤ I) [HenselianRing R J]
     refine h.trans ((comap_mono HenselianRing.jac).trans ?_)
     rw [← Ideal.jacobson_bot, comap_jacobson_of_surjective Quotient.mk_surjective,
       ← RingHom.ker_eq_comap_bot, mk_ker]
-    exact (jacobson_mono (show J ≤ jacobson ⊥ by simpa only [Ideal.jacobson_bot] using
-      (HenselianRing.jac (I := J)))).trans_eq jacobson_idem
+    exact (jacobson_mono ((HenselianRing.jac (I := J)).trans jacobson_bot.ge)).trans_eq
+      jacobson_idem
   have := isLocalHom_of_le_jacobson hjac
   refine ⟨hjac, fun f hf a₀ ha hu ↦ ?_⟩
   have hunit : IsUnit (f.derivative.eval a₀) := isUnit_of_map_unit _ _ hu
