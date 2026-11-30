@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
@@ -687,12 +688,6 @@ theorem sign_det_toMatrix_eq_neg_one_pow_sigNeg {B : LinearMap.BilinForm K M} {�
   obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
   set d : Fin (Module.finrank K M) → K := fun i ↦ B (v i) (v i)
   have hd : ∀ i, d i ≠ 0 := hv.not_isOrtho_basis_self_of_separatingLeft hnd.1
-  have hdiag : B.toMatrix v = Matrix.diagonal d := by
-    ext i j
-    rw [toMatrix_apply, Matrix.diagonal_apply]
-    split_ifs with h
-    · rw [h]
-    · exact hv h
   have hneg : _root_.sigNeg B.toQuadraticMap = #{i | d i < 0} := by
     have hQ : (associated (R := K) B.toQuadraticMap).IsOrthoᵢ v := by
       rwa [associated_left_inverse K fun x y ↦ hB.eq x y]
@@ -706,13 +701,14 @@ theorem sign_det_toMatrix_eq_neg_one_pow_sigNeg {B : LinearMap.BilinForm K M} {�
     have := (Matrix.isUnit_det_of_invertible (v'.toMatrix e)).ne_zero
     positivity
   have hdet : (B.toMatrix e).det = (v'.toMatrix e).det ^ 2 * ∏ i, d i := by
-    rw [det_toMatrix_eq_det_sq_mul_det v' e, det_toMatrix_reindex, hdiag, Matrix.det_diagonal]
+    rw [det_toMatrix_eq_det_sq_mul_det v' e, det_toMatrix_reindex, iIsOrtho.det_toMatrix hv]
   -- The product of the diagonal entries has sign `(-1) ^ #{i | d i < 0}`.
   have hprod : 0 < (-1) ^ #{i | d i < 0} * ∏ i, d i := by
     rw [← prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod]
     exact prod_pos fun i _ ↦ abs_pos.mpr (hd i)
   have hsq : ∏ i, d i = (-1) ^ #{i | d i < 0} * ((-1) ^ #{i | d i < 0} * ∏ i, d i) := by
-    rw [← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+    rw [← mul_assoc, ← mul_pow]
+    simp
   rw [hdet, hneg, hsq]
   simp only [sign_mul, sign_pow, sign_pos hP, sign_pos hprod, sign_neg neg_one_lt_zero, one_mul,
     mul_one]

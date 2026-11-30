@@ -105,7 +105,8 @@ theorem not_isLorentzian_b₃ : ¬ b₃.IsLorentzian := fun hb ↦ by
     exact Finset.sum_pos' (fun j _ ↦ mul_self_nonneg (w j))
       ⟨i, Finset.mem_univ i, mul_self_pos.mpr hi⟩
   have hw' : b₃ w w = -∑ i, w i * w i := by
-    simp [Matrix.toBilin'_apply', dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_succ]
+    simp only [Matrix.toBilin'_apply', dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_three,
+      Matrix.cons_val]
     ring
   linarith
 

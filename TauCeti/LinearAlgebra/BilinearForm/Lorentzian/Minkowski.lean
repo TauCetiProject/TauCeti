@@ -26,6 +26,7 @@ Minkowski form is its underlying bilinear form.
 
 ## Main results
 
+* `TauCeti.toBilinForm_lorentzForm`: the bilinear form of `lorentzForm` is `minkowskiForm E`.
 * `TauCeti.minkowskiForm_apply_self`: `minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2`.
 * `TauCeti.isLorentzian_minkowskiForm`: the Minkowski form of a finite-dimensional inner product
   space is Lorentzian.
@@ -67,6 +68,10 @@ variable (E) in
 Lorentz form `TauCeti.lorentzForm`. -/
 noncomputable def minkowskiForm : LinearMap.BilinForm ℝ (ℝ × E) :=
   lorentzForm.toBilinForm
+
+/-- The bilinear form of the Lorentz form is the Minkowski form. -/
+theorem toBilinForm_lorentzForm : (lorentzForm (E := E)).toBilinForm = minkowskiForm E :=
+  (rfl)
 
 @[simp]
 theorem minkowskiForm_apply (v w : ℝ × E) :
