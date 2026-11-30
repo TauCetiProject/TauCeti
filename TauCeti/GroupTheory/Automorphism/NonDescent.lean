@@ -60,8 +60,7 @@ theorem exists_outerAut_hom_perm_iff_commute :
     · rintro _ ⟨g, rfl⟩
       ext ρ : 1
       exact (MonoidHom.forall_conj_smul_eq_self_iff ρ).mpr (h ρ) g
-    · rw [OuterAut.mk, QuotientGroup.mk'_apply, QuotientGroup.lift_mk,
-        MulAction.toPermHom_apply, MulAction.toPerm_apply, MonoidHom.mulAut_smul_eq_comp_inv]
+    · simp [MonoidHom.mulAut_smul_eq_comp_inv]
 
 /-- If some homomorphism `G → K` has noncommuting values, the based action of `MulAut G` on
 `G →* K` does not factor through the outer automorphism group. -/
