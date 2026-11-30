@@ -387,20 +387,6 @@ section CirclePolygon
 
 variable (R : Type*) [Ring R] (n : ℕ)
 
-/-- **The grading of the cellular chains of the circle** with `n` vertices `v_i` and `n` edges
-`e_i`, indexed by `ZMod n`: in `(ZMod n → R) × (ZMod n → R)`, the first factor, the coefficients
-of the vertices, has degree `0`, and the second, the coefficients of the edges, has degree `1`. -/
-def circlePolygonGrading (j : ℤ) : Submodule R ((ZMod n → R) × (ZMod n → R)) :=
-  (if j = 0 then ⊤ else ⊥ : Submodule R (ZMod n → R)).prod (if j = 1 then ⊤ else ⊥)
-
-variable {R n} in
-/-- A cellular chain has degree `j` exactly when its vertex coefficients vanish unless `j = 0` and
-its edge coefficients vanish unless `j = 1`. -/
-theorem mem_circlePolygonGrading_iff {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)} :
-    x ∈ circlePolygonGrading R n j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ 1 → x.2 = 0) := by
-  rw [circlePolygonGrading, Submodule.mem_prod]
-  split_ifs <;> simp_all
-
 /-- **The cellular boundary of the circle with `n` vertices.** The edge `e_i` runs from `v_i` to
 `v_{i + 1}`, so `∂ e_i = v_{i + 1} - v_i` and `∂ v_i = 0`: the coefficient of `v_i` in the boundary
 of a chain is `e_{i - 1} - e_i`. -/
@@ -491,26 +477,26 @@ theorem circlePolygonBoundary_comp_circlePolygonPrism_add (k : ℕ) :
 variable {R n}
 
 /-- The cellular boundary lowers the degree by one. -/
-theorem circlePolygonBoundary_mem_circlePolygonGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}
-    (hx : x ∈ circlePolygonGrading R n j) :
-    circlePolygonBoundary R n x ∈ circlePolygonGrading R n (j - 1) := by
-  rw [mem_circlePolygonGrading_iff] at hx ⊢
+theorem circlePolygonBoundary_mem_circleCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}
+    (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
+    circlePolygonBoundary R n x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) (j - 1) := by
+  rw [mem_circleCellGrading_iff] at hx ⊢
   refine ⟨fun h ↦ ?_, fun _ ↦ by simp⟩
   ext i
   simp [hx.2 (by omega)]
 
 /-- The rotation preserves the degree. -/
-theorem circlePolygonRotation_mem_circlePolygonGrading (k : ℕ) {j : ℤ}
-    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circlePolygonGrading R n j) :
-    circlePolygonRotation R n k x ∈ circlePolygonGrading R n j := by
-  rw [mem_circlePolygonGrading_iff] at hx ⊢
+theorem circlePolygonRotation_mem_circleCellGrading (k : ℕ) {j : ℤ}
+    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
+    circlePolygonRotation R n k x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j := by
+  rw [mem_circleCellGrading_iff] at hx ⊢
   exact ⟨fun h ↦ by ext; simp [hx.1 h], fun h ↦ by ext; simp [hx.2 h]⟩
 
 /-- The prism operator raises the degree by one. -/
-theorem circlePolygonPrism_mem_circlePolygonGrading (k : ℕ) {j : ℤ}
-    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circlePolygonGrading R n j) :
-    circlePolygonPrism R n k x ∈ circlePolygonGrading R n (j + 1) := by
-  rw [mem_circlePolygonGrading_iff] at hx ⊢
+theorem circlePolygonPrism_mem_circleCellGrading (k : ℕ) {j : ℤ}
+    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
+    circlePolygonPrism R n k x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) (j + 1) := by
+  rw [mem_circleCellGrading_iff] at hx ⊢
   refine ⟨fun _ ↦ by simp, fun h ↦ ?_⟩
   ext i
   simp [hx.1 (by omega)]
@@ -531,10 +517,11 @@ noncomputable abbrev shearedTorusPolygonComplex : ChainComplex (ModuleCat R) ℤ
   shearedTorusComplex (circlePolygonBoundary R n)
     (circlePolygonBoundary_comp_circlePolygonBoundary R n)
     (circlePolygonRotation R n k - LinearMap.id)
-    (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k) (circlePolygonGrading R n)
-    (fun _ _ ↦ circlePolygonBoundary_mem_circlePolygonGrading)
-    (fun _ _ hx ↦ (circlePolygonGrading R n _).sub_mem
-      (circlePolygonRotation_mem_circlePolygonGrading k hx) hx)
+    (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)
+    (circleCellGrading R (ZMod n → R) (ZMod n → R))
+    (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
+    (fun _ _ hx ↦ (circleCellGrading R (ZMod n → R) (ZMod n → R) _).sub_mem
+      (circlePolygonRotation_mem_circleCellGrading k hx) hx)
 
 /-- **The cellular sheared torus is isomorphic to the symmetric one**: the shear by the rotation
 prism, `Φ (x, y) = (x + P y, y)`, is an isomorphism from the cellular Bott complex with
@@ -543,10 +530,11 @@ noncomputable def shearedTorusPolygonComplexIso :
     shearedTorusPolygonComplex R n k ≅
       shearedTorusComplex (circlePolygonBoundary R n)
         (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)
-        (circlePolygonGrading R n) (fun _ _ ↦ circlePolygonBoundary_mem_circlePolygonGrading)
+        (circleCellGrading R (ZMod n → R) (ZMod n → R))
+        (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
         (fun _ _ _ ↦ by simp) :=
   shearedTorusComplexIso _ _ _ _ _ _ _ _ _ _
-    (fun _ _ ↦ circlePolygonPrism_mem_circlePolygonGrading k)
+    (fun _ _ ↦ circlePolygonPrism_mem_circleCellGrading k)
     (by rw [circlePolygonBoundary_comp_circlePolygonPrism_add, sub_zero])
 
 /-- The isomorphism of the cellular models is the shear `(x, y) ↦ (x + P y, y)` by the rotation
@@ -557,13 +545,13 @@ theorem shearedTorusPolygonComplexIso_hom_f_apply (j : ℤ)
     (((shearedTorusPolygonComplexIso R n k).hom.f j).hom x :
         (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)).totalDegree
-            (fun _ ↦ circlePolygonGrading R n) j).val =
+            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val =
       shearedTorusShear (circlePolygonPrism R n k)
         (x : (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n)
           (circlePolygonRotation R n k - LinearMap.id)
           (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
-            (fun _ ↦ circlePolygonGrading R n) j).val :=
+            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val :=
   shearedTorusComplexIso_hom_f_apply ..
 
 /-- The inverse of the isomorphism of the cellular models is the shear `(x, y) ↦ (x - P y, y)` by
@@ -572,13 +560,13 @@ the rotation prism on chains. -/
 theorem shearedTorusPolygonComplexIso_inv_f_apply (j : ℤ)
     (x : (shearedTorus (circlePolygonBoundary R n)
       (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)).totalDegree
-        (fun _ ↦ circlePolygonGrading R n) j) :
+        (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j) :
     (((shearedTorusPolygonComplexIso R n k).inv.f j).hom x :
         (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n)
           (circlePolygonRotation R n k - LinearMap.id)
           (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
-            (fun _ ↦ circlePolygonGrading R n) j).val =
+            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val =
       (shearedTorusShear (circlePolygonPrism R n k)).symm x.val :=
   shearedTorusComplexIso_inv_f_apply ..
 

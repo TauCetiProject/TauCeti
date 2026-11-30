@@ -92,6 +92,8 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   given by a change of chains that preserves the total degree and intertwines the differentials.
 * `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates, and
   `TauCeti.coordinateGradingEquiv`: its piece of degree `i` is `R`, by the coordinate `i`.
+* `TauCeti.circleCellGrading`: the grading of the cellular chains `V × E` of a circle, vertices in
+  degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
   (`TauCeti.BottChainData.differential_ofBoundary_apply`).
@@ -344,6 +346,30 @@ theorem coordinateGradingEquiv_symm_apply_coe {d : ℕ} (i : Fin (d + 1)) {j : �
   (rfl)
 
 end CoordinateGrading
+
+/-! ### The cellular grading of the circle -/
+
+section CircleCellGrading
+
+variable (R : Type*) [Semiring R] (V E : Type*) [AddCommMonoid V] [Module R V] [AddCommMonoid E]
+  [Module R E]
+
+/-- **The grading of the cellular chains of the circle**: in `V × E`, the first factor, the
+coefficients of the vertices, has degree `0`, and the second, the coefficients of the edges, has
+degree `1`. -/
+def circleCellGrading (j : ℤ) : Submodule R (V × E) :=
+  (if j = 0 then ⊤ else ⊥ : Submodule R V).prod (if j = 1 then ⊤ else ⊥)
+
+variable {R V E}
+
+/-- A cellular chain of the circle has degree `j` exactly when its vertex coefficients vanish
+unless `j = 0` and its edge coefficients vanish unless `j = 1`. -/
+theorem mem_circleCellGrading_iff {j : ℤ} {x : V × E} :
+    x ∈ circleCellGrading R V E j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ 1 → x.2 = 0) := by
+  rw [circleCellGrading, Submodule.mem_prod]
+  split_ifs <;> simp_all
+
+end CircleCellGrading
 
 /-! ### The total differential -/
 
