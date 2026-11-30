@@ -47,10 +47,10 @@ theorem card_finsuppAntidiag_le_pow {σ : Type*} [DecidableEq σ] (s : Finset σ
 /-- For `i ∈ s`, the function `Finsupp.single i n` is supported in `s` with sum `n`, so it lies in
 `s.finsuppAntidiag n`. -/
 theorem single_mem_finsuppAntidiag {ι μ : Type*} [DecidableEq ι] [AddCommMonoid μ]
-    [HasAntidiagonal μ] [DecidableEq μ] {s : Finset ι} {i : ι} (hi : i ∈ s) (n : μ) :
+    [HasAntidiagonal μ] [DecidableEq μ] (s : Finset ι) {i : ι} (hi : i ∈ s) (n : μ) :
     Finsupp.single i n ∈ s.finsuppAntidiag n :=
-  mem_finsuppAntidiag.2
-    ⟨by simp [Finsupp.single_apply, hi], Finsupp.support_single_subset.trans (by simpa using hi)⟩
+  mem_finsuppAntidiag.2 ⟨by simp [Finsupp.single_apply, hi],
+    Finsupp.support_single_subset.trans (singleton_subset_iff.2 hi)⟩
 
 end Finset
 

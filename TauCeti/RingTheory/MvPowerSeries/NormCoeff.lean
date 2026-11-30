@@ -300,13 +300,17 @@ theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod {σ R ι : Type*} [S
   obtain ⟨i₀, hi₀⟩ := ht
   -- One term of the sum that gives the coefficient of the product is as large as the sum.
   rw [coeff_prod] at h
-  obtain ⟨β, hβ, h_max⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty
-    ⟨_, single_mem_finsuppAntidiag hi₀ γ⟩ fun β ↦ ∏ i ∈ t, coeff (β i) (G i)
+  obtain ⟨β, hβ, h_max⟩ : ∃ β ∈ finsuppAntidiag t γ,
+      ‖∑ β ∈ finsuppAntidiag t γ, ∏ i ∈ t, coeff (β i) (G i)‖ ≤ ‖∏ i ∈ t, coeff (β i) (G i)‖ :=
+    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty
+      ⟨_, t.single_mem_finsuppAntidiag hi₀ γ⟩ fun β ↦ ∏ i ∈ t, coeff (β i) (G i)
   -- That term is bounded by the product of the norms of its factors.
-  have h_prod := norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
-  refine ⟨β, (mem_finsuppAntidiag.1 hβ).1, ?_⟩
-  rw [← NNReal.coe_le_coe] at h ⊢
-  simp only [NNReal.coe_prod, coe_nnNorm] at h ⊢
+  have h_prod : ‖∏ i ∈ t, coeff (β i) (G i)‖ ≤ ∏ i ∈ t, ‖coeff (β i) (G i)‖ :=
+    norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
+  refine ⟨β, (mem_finsuppAntidiag.1 hβ).1, NNReal.coe_le_coe.mp ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm] at h
+  rw [NNReal.coe_prod]
+  simp only [coe_nnNorm]
   exact h.trans (h_max.trans h_prod)
 
 end TauCeti

@@ -453,8 +453,13 @@ theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst {R ι : Ty
   obtain ⟨β, h_sum, h_le⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod _ ht h
   -- Each selected coefficient of a substitution of copies is bounded by `norm_coeff_copySubst_le`.
   have h_factor (i : ι) (hi : i ∈ t) :
-      ‖coeff (β i) (copySubst (a i) (F i))‖₊ ≤ ‖coeff ((β i).mapDomain Prod.fst) (F i)‖₊ :=
-    norm_coeff_copySubst_le (fun k ↦ by simpa using NNReal.coe_le_coe.2 (ha i hi k)) _ _
+      ‖coeff (β i) (copySubst (a i) (F i))‖₊ ≤ ‖coeff ((β i).mapDomain Prod.fst) (F i)‖₊ := by
+    have h_a (k : K) : ‖a i k‖ ≤ 1 := by
+      have h_coe := NNReal.coe_le_coe.mpr (ha i hi k)
+      rwa [coe_nnNorm, NNReal.coe_one] at h_coe
+    refine NNReal.coe_le_coe.mp ?_
+    simp only [coe_nnNorm]
+    exact norm_coeff_copySubst_le h_a (F i) (β i)
   refine ⟨fun i ↦ (β i).mapDomain Prod.fst, ?_, h_le.trans (prod_le_prod h_factor)⟩
   rw [← Finsupp.mapDomain_finsetSum, h_sum]
 

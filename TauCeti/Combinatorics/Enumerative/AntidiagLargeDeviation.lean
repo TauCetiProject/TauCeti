@@ -247,7 +247,7 @@ theorem exists_bound_mul_card_filter_piFinset_finsuppAntidiag_sum_apply_div_le_l
   have hpi_pos (d : κ → ℕ) {i : ι} (hi : i ∈ s) :
       0 < (Fintype.piFinset (fun h ↦ finsuppAntidiag s (d h))).card :=
     card_pos.mpr ⟨fun h ↦ Finsupp.single i (d h),
-      Fintype.mem_piFinset.mpr fun h ↦ single_mem_finsuppAntidiag hi (d h)⟩
+      Fintype.mem_piFinset.mpr fun h ↦ s.single_mem_finsuppAntidiag hi (d h)⟩
   rcases eq_or_lt_of_le hc with rfl | hc_pos
   · exact ⟨1, one_pos, fun d _ i hi ↦ by rw [zero_mul]; exact Nat.cast_pos.mpr (hpi_pos d hi)⟩
   by_cases hκ : Fintype.card κ = 0
