@@ -136,13 +136,18 @@ instance instIsZLatticeLattice : IsZLattice ℝ (lattice n) :=
 def latticeBasis (n : ℕ) : Basis (Fin n) ℤ (lattice n) :=
   (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.restrictScalars ℤ
 
+/-- The `i`-th vector of the standard basis of `ℤⁿ` is the `i`-th standard basis vector
+of `ℝⁿ`. -/
+@[simp]
+theorem coe_latticeBasis_apply (i : Fin n) :
+    (latticeBasis n i : EuclideanSpace ℝ (Fin n)) = EuclideanSpace.basisFun (Fin n) ℝ i :=
+  Basis.restrictScalars_apply ℤ _ i
+
 /-- The real basis spanned by the standard basis of `ℤⁿ` is the standard basis of `ℝⁿ`. -/
 @[simp]
 theorem ofZLatticeBasis_latticeBasis :
     (latticeBasis n).ofZLatticeBasis ℝ (lattice n) = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis :=
-  Basis.eq_of_apply_eq fun i ↦ by
-    rw [Basis.ofZLatticeBasis_apply]
-    exact Basis.restrictScalars_apply ℤ _ i
+  Basis.ofZLatticeBasis_restrictScalars _
 
 /-- The standard integer lattice has Euclidean covolume one. -/
 @[simp]

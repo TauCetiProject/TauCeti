@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Coordinates on the unit flat torus
@@ -95,8 +96,6 @@ theorem measurePreserving_coordEquiv :
     MeasurePreserving (coordEquiv d) volume volume := by
   have : IsProbabilityMeasure (volume : Measure (UnitFlatTorus d)) := ⟨volume_univ⟩
   have := FlatPositionSpace.isAddHaarMeasure_volume (d := d) (X := UnitFlatTorus d)
-  have : IsProbabilityMeasure (volume : Measure (UnitAddTorus (Fin d))) :=
-    ⟨by simp [volume_pi, Measure.pi_univ]⟩
   have hm : Measurable (coordEquiv d) := (coordEquiv d).continuous.measurable
   exact ⟨hm, Measure.isAddHaarMeasure_eq_of_isProbabilityMeasure _ _⟩
 
