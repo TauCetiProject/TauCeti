@@ -106,24 +106,6 @@ private theorem coe_top_eq_prod :
         ((⊤ : Opens (CoordinateSpace n)) : Set (CoordinateSpace n)) := by
   simp
 
-/-- The lift `y ↦ (ψ y : ℂ)` of a real test function `ψ` has the same topological support. -/
-private theorem tsupport_postcompCLM_ofRealCLM (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
-    tsupport (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ)) =
-      tsupport ψ := by
-  unfold tsupport
-  congr 1
-  ext y
-  simp
-
-/-- A scalar continuous linear map applied to the lift `(ψ y : ℂ)` of a real test function `ψ` is
-`ψ y` times its value at `1`. -/
-private theorem clm_apply_postcompCLM_ofRealCLM (k : ℂ →L[ℂ] ℂ)
-    (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (y : CoordinateSpace n) :
-    k (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ) y) =
-      ψ y • k 1 := by
-  rw [SchwartzMap.postcompCLM_apply, TestFunction.toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
-    ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
-
 /-- The operator `ψ ↦ Op(a) ψ` from real test functions to complex-valued distributions. -/
 private def quantizeOfFunₗ (a : Symbol n ℂ ℂ m) :
     𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) →ₗ[ℝ] 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) where
@@ -301,7 +283,8 @@ theorem schwartzKernel_eq_ofFun_quantizationKernel (a : Symbol n ℂ ℂ m) (hm 
   congr 1
   funext x
   rw [quantizeSchwartzValue_eq_integral_quantizationKernel (a.integrable_coefficient hm x)]
-  exact integral_congr_ae (ae_of_all _ fun y ↦ (clm_apply_postcompCLM_ofRealCLM _ ψ y).symm)
+  exact integral_congr_ae (ae_of_all _ fun y ↦
+    (TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM _ ψ y).symm)
 
 /-- On an open rectangle `Ω × O` with `Ω` and `O` disjoint, the Schwartz kernel of `Op(a)` is the
 function `TauCeti.Symbol.offDiagonalKernel`. -/
@@ -339,18 +322,19 @@ private theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel_of_prod
     have hxψ : x ∉ tsupport (SchwartzMap.postcompCLM Complex.ofRealCLM
         (TestFunction.toSchwartzMapCLM ℝ (TestFunction.monoCLM ℝ ψ :
           𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)))) := by
-      rw [tsupport_postcompCLM_ofRealCLM, hψ]
+      rw [TestFunction.tsupport_postcompCLM_toSchwartzMapCLM Complex.ofReal_injective, hψ]
       exact fun hx' ↦ disjoint_left.1 hΩO hxΩ (ψ.tsupport_subset hx')
     have hψc : HasCompactSupport (SchwartzMap.postcompCLM Complex.ofRealCLM
         (TestFunction.toSchwartzMapCLM ℝ (TestFunction.monoCLM ℝ ψ :
           𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)))) := by
-      rw [HasCompactSupport, tsupport_postcompCLM_ofRealCLM]
+      rw [HasCompactSupport,
+        TestFunction.tsupport_postcompCLM_toSchwartzMapCLM Complex.ofReal_injective]
       exact (TestFunction.monoCLM ℝ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)).hasCompactSupport
     rw [quantizeSchwartzValue_eq_integral_offDiagonalKernel a hψc hxψ]
     congr 1
     refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
     dsimp only
-    rw [clm_apply_postcompCLM_ofRealCLM, hψ]
+    rw [TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM, hψ]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **The kernel is smooth off the diagonal.** On every open set `V` of pairs `(x, y)` with
