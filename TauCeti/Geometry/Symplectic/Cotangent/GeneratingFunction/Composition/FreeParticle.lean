@@ -29,9 +29,9 @@ position that composes the motions for times `s` and `t`, in closed form and glo
     the composite `φ_t ∘ φ_(-t)` is the identity, whose graph lies over the diagonal `q = Q`.
 * **The intermediate Hessian.** The negative `a`-Hessian of `S_s(q, a) + S_t(a, Q)` is
   `(m / s + m / t) ⟪δa, δa'⟫`
-  (`cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_apply_apply`),
-  for `m ≠ 0` invertible on a nonzero Hilbert space exactly when `s + t ≠ 0`
-  (`isInvertible_cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_iff`).
+  (`cotangentLegendreHessian_cotangentGeneratingSum_freeParticleGeneratingFunction_apply_apply`),
+  for `m ≠ 0` invertible on a nonzero Hilbert space exactly when `s + t ≠ 0`; see
+  `isInvertible_cotangentLegendreHessian_cotangentGeneratingSum_freeParticleGeneratingFunction_iff`.
 * **The critical value.** Along `b`,
   `S_s(q, b) + S_t(b, Q) = S_(s+t)(q, Q) = -m ‖q - Q‖² / (2(s + t))`
   (`freeParticleGeneratingFunction_add_freeParticleGeneratingFunction_intermediatePosition`),
@@ -118,7 +118,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The negative intermediate Hessian of `S_s(q, a) + S_t(a, Q)` is
 `(m / s + m / t) ⟪δa, δa'⟫`. -/
-theorem cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_apply_apply
+theorem cotangentLegendreHessian_cotangentGeneratingSum_freeParticleGeneratingFunction_apply_apply
     (m s t : ℝ) (x : (E × E) × E) (c d : E) :
     cotangentLegendreHessian (cotangentGeneratingSum (freeParticleGeneratingFunction m s)
         (freeParticleGeneratingFunction m t)) x c d = (m / s + m / t) * ⟪c, d⟫ := by
@@ -133,12 +133,14 @@ theorem cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_apply_apply
 
 /-- For `m ≠ 0`, on a nonzero Hilbert space, the intermediate Hessian of the composition of free
 motions for times `s` and `t` is invertible exactly when `s + t ≠ 0`. -/
-theorem isInvertible_cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_iff
+theorem
+    isInvertible_cotangentLegendreHessian_cotangentGeneratingSum_freeParticleGeneratingFunction_iff
     [CompleteSpace E] [Nontrivial E] {m s t : ℝ} (hm : m ≠ 0) (x : (E × E) × E) :
     (cotangentLegendreHessian (cotangentGeneratingSum (freeParticleGeneratingFunction m s)
         (freeParticleGeneratingFunction m t)) x).IsInvertible ↔ s + t ≠ 0 := by
-  have hH := cotangentLegendreHessian_cotangentGeneratingSum_freeParticle_apply_apply
-    (E := E) m s t x
+  have hH :=
+    cotangentLegendreHessian_cotangentGeneratingSum_freeParticleGeneratingFunction_apply_apply
+      (E := E) m s t x
   -- The coefficient `m / s + m / t` vanishes exactly when `s + t = 0`, also when `s` or `t` is
   -- zero, since then `m / 0 = 0`.
   have hcoef : m / s + m / t ≠ 0 ↔ s + t ≠ 0 := by
