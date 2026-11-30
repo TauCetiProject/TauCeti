@@ -813,19 +813,13 @@ theorem exists_continuousLinearEquiv_of_ofLinearEquiv_iso {n : ℕ}
     ((β.inv.fiberMap x).comp (e₁ x).symm.toContinuousLinearMap)
   refine ⟨fun x ↦ ContinuousLinearEquiv.ofContinuousLinearMap (f x) (g x)
       (ContinuousLinearMap.ext fun w ↦ by
-        have h := congrArg (fun k : ofLinearEquiv c₁ E₁ ⟶ _ ↦
-          k.fiberMap x ((e₁ x).symm w)) β.inv_hom_id
-        simpa only [f, g, fiberMap_comp, fiberMap_id, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
-          ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.apply_symm_apply]
-          using congrArg (e₁ x) h)
+        simp only [f, g, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
+          Iso.fiberMap_inv_hom_id_apply, ContinuousLinearEquiv.apply_symm_apply])
       (ContinuousLinearMap.ext fun v ↦ by
-        have h := congrArg (fun k : ofLinearEquiv c₀ E₀ ⟶ _ ↦
-          k.fiberMap x ((e₀ x).symm v)) β.hom_inv_id
-        simpa only [f, g, fiberMap_comp, fiberMap_id, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
-          ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.apply_symm_apply]
-          using congrArg (e₀ x) h),
+        simp only [f, g, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
+          Iso.fiberMap_hom_inv_id_apply, ContinuousLinearEquiv.apply_symm_apply]),
     ((ofLinearEquivTotalSpaceHomeomorph c₁ E₁).continuous.comp
       (β.hom.continuous_totalSpaceMap.comp
         (ofLinearEquivTotalSpaceHomeomorph c₀ E₀).symm.continuous)).congr fun p ↦ by

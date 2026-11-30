@@ -133,27 +133,47 @@ theorem normalizedFiberMap_eq_of_heq {r : ℕ} {A D : FiniteRankBundleCore 𝕜 
   rw [normalizedFiberMap_apply]
   simp only [Fin.cast_eq_self]
 
+private theorem fiberMap_eqToHom_zero {A D : FiniteRankBundleCore 𝕜 B} (h : A = D)
+    (hA : A.rank = 1) (hD : D.rank = 1) (x : B) (v : Fin A.rank → 𝕜) :
+    (eqToHom h).fiberMap x v ⟨0, hD ▸ Nat.zero_lt_one⟩ = v ⟨0, hA ▸ Nat.zero_lt_one⟩ := by
+  rw [fiberMap_eqToHom_apply]
+  exact congrArg v (Fin.ext (Fin.val_cast _ _))
+
+private theorem fiberMap_exteriorPower_top_zero {r : ℕ} {A D : FiniteRankBundleCore 𝕜 B}
+    (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B)
+    (w : Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜) :
+    (((exteriorPower 𝕜 B r).map f).fiberMap x w)
+        ⟨0, by rw [rank_exteriorPower_obj, hD, Nat.choose_self]; exact Nat.zero_lt_one⟩ =
+      (normalizedFiberMap f hA hD x).det *
+        w ⟨0, by rw [rank_exteriorPower_obj, hA, Nat.choose_self]; exact Nat.zero_lt_one⟩ := by
+  rcases A with ⟨nA, cA, hcA⟩
+  rcases D with ⟨nD, cD, hcD⟩
+  dsimp only at hA hD
+  subst hA hD
+  let w' : Fin (nD.choose nD) → 𝕜 := w
+  refine (congrFun (DFunLike.congr_fun
+    ((fiberMap_exteriorPower_map nD f x).trans
+      (ContinuousLinearMap.exteriorPowerCoords_self (f.fiberMap x))) w') _).trans ?_
+  refine (congrFun (smul_apply (ContinuousLinearMap.id 𝕜 (Fin (nD.choose nD) → 𝕜))
+    (f.fiberMap x).det w') _).trans ?_
+  refine (congrArg (fun u : Fin (nD.choose nD) → 𝕜 ↦ u _)
+    (congrArg ((f.fiberMap x).det • ·) (ContinuousLinearMap.id_apply w'))).trans ?_
+  refine (Pi.smul_apply (f.fiberMap x).det w' _).trans ?_
+  rw [smul_eq_mul, normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  rfl
+
 /-- On scalar coordinates, `detMap r f hA hD` multiplies by the determinant of
 `normalizedFiberMap f hA hD x`. -/
 theorem detScalarEquiv_fiberMap_detMap (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B) (u : Fin A.det.rank → 𝕜) :
     detScalarEquiv D ((detMap r f hA hD).fiberMap x u) =
       (normalizedFiberMap f hA hD x).det * detScalarEquiv A u := by
-  rcases A with ⟨nA, cA, hcA⟩
-  rcases D with ⟨nD, cD, hcD⟩
-  dsimp only at hA hD
-  subst hA hD
-  have hmap (w) (i) :
-      (((exteriorPower 𝕜 B nD).map f).fiberMap x w) i =
-        (f.fiberMap x).det * w (Fin.cast (by simp) i) :=
-    (congrFun (DFunLike.congr_fun
-      ((fiberMap_exteriorPower_map nD f x).trans
-        (ContinuousLinearMap.exteriorPowerCoords_self (f.fiberMap x))) w) i).trans rfl
   rw [detScalarEquiv_apply, detMap, fiberMap_comp, fiberMap_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, detExteriorPowerIso_inv, fiberMap_eqToHom_apply, hmap,
-    detExteriorPowerIso_hom, fiberMap_eqToHom_apply,
-    normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
-  rfl
+    ContinuousLinearMap.comp_apply, detExteriorPowerIso_inv,
+    fiberMap_eqToHom_zero _ (by rw [rank_exteriorPower_obj, hD, Nat.choose_self]) D.rank_det,
+    fiberMap_exteriorPower_top_zero f hA hD x, detExteriorPowerIso_hom,
+    fiberMap_eqToHom_zero _ A.rank_det (by rw [rank_exteriorPower_obj, hA, Nat.choose_self]),
+    detScalarEquiv_apply]
 
 /-- If `f.fiberMap x` acts in normalized `Fin r → 𝕜` coordinates as `T`, then on scalar
 coordinates `detMap r f hA hD` multiplies by `T.det`. -/
@@ -287,13 +307,17 @@ theorem coordChange_comp_dualDet (A : FiniteRankBundleCore 𝕜 B) (i j x : B) :
     coordChange_det_dual]
   simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, map_smul]
 
+/-- The chart domains of `A.dual.det` and `A.det.dual` coincide. -/
+theorem baseSet_dual_det_eq (A : FiniteRankBundleCore 𝕜 B) (i : B) :
+    A.dual.det.core.baseSet i = A.det.dual.core.baseSet i :=
+  (localTriv_baseSet_det A.dual i).trans ((localTriv_baseSet_dual A i).trans
+    ((localTriv_baseSet_det A i).symm.trans (localTriv_baseSet_dual A.det i).symm))
+
 /-- The determinant of the dual core is canonically isomorphic to the dual of the determinant core,
 preserving scalar coordinates. -/
 noncomputable def dualDetIso (A : FiniteRankBundleCore 𝕜 B) :
     A.dual.det ≅ A.det.dual :=
-  constIso
-    (fun i ↦ ((localTriv_baseSet_det A.dual i).trans ((localTriv_baseSet_dual A i).trans
-      ((localTriv_baseSet_det A i).symm.trans (localTriv_baseSet_dual A.det i).symm))).le)
+  constIso (fun i ↦ (baseSet_dual_det_eq A i).le)
     ((detScalarEquiv A.dual).trans (detScalarEquiv A).symm)
     fun i j x _ _ ↦ coordChange_comp_dualDet A i j x
 
@@ -301,8 +325,7 @@ noncomputable def dualDetIso (A : FiniteRankBundleCore 𝕜 B) :
 theorem dualDetIso_def (A : FiniteRankBundleCore 𝕜 B) :
     dualDetIso A =
       constIso (D := A.det.dual)
-        (fun i ↦ ((localTriv_baseSet_det A.dual i).trans ((localTriv_baseSet_dual A i).trans
-          ((localTriv_baseSet_det A i).symm.trans (localTriv_baseSet_dual A.det i).symm))).le)
+        (fun i ↦ (baseSet_dual_det_eq A i).le)
         ((detScalarEquiv A.dual).trans (detScalarEquiv A).symm)
         fun i j x _ _ ↦ coordChange_comp_dualDet A i j x := (rfl)
 

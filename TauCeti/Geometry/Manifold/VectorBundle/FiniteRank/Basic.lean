@@ -382,6 +382,64 @@ def isoToDiffeomorph {A D : FiniteRankBundleCore 𝕜 B} (e : A ≅ D)
     ⇑(isoToDiffeomorph e he_hom he_inv).symm = e.inv.totalSpaceMap :=
   CoordinateHom.coe_toDiffeomorphOfInv_symm _ _ _ _ _ _
 
+/-- Equal core isomorphisms induce the same `C^n` diffeomorphism of total spaces. -/
+theorem isoToDiffeomorph_congr {A D : FiniteRankBundleCore 𝕜 B} {e₁ e₂ : A ≅ D} (he : e₁ = e₂)
+    (he₁_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      e₁.hom.totalSpaceMap)
+    (he₁_inv : ContMDiff (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      e₁.inv.totalSpaceMap)
+    (he₂_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      e₂.hom.totalSpaceMap)
+    (he₂_inv : ContMDiff (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      e₂.inv.totalSpaceMap) :
+    isoToDiffeomorph e₁ he₁_hom he₁_inv = isoToDiffeomorph e₂ he₂_hom he₂_inv := by
+  subst he
+  rfl
+
+/-- Upgrading the identity isomorphism yields the identity diffeomorphism on total spaces. -/
+@[simp] theorem isoToDiffeomorph_refl (A : FiniteRankBundleCore 𝕜 B)
+    (he_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      (Iso.refl A).hom.totalSpaceMap)
+    (he_inv : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      (Iso.refl A).inv.totalSpaceMap) :
+    isoToDiffeomorph (Iso.refl A) he_hom he_inv =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) A.core.TotalSpace n :=
+  Diffeomorph.ext fun p ↦ by
+    rw [coe_isoToDiffeomorph, Iso.refl_hom]
+    exact congrFun (CoordinateHom.totalSpaceMap_id _) p
+
+/-- Inverting `isoToDiffeomorph` upgrades the inverse core isomorphism. -/
+theorem isoToDiffeomorph_symm {A D : FiniteRankBundleCore 𝕜 B} (e : A ≅ D)
+    (he_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      e.hom.totalSpaceMap)
+    (he_inv : ContMDiff (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      e.inv.totalSpaceMap) :
+    (isoToDiffeomorph e he_hom he_inv).symm = isoToDiffeomorph e.symm he_inv he_hom :=
+  Diffeomorph.ext fun p ↦ by
+    rw [coe_isoToDiffeomorph_symm, coe_isoToDiffeomorph, Iso.symm_hom]
+
+/-- Composing `isoToDiffeomorph` along composable core isomorphisms upgrades their composite. -/
+theorem isoToDiffeomorph_trans {A D C : FiniteRankBundleCore 𝕜 B}
+    (e₁ : A ≅ D) (e₂ : D ≅ C)
+    (he₁_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      e₁.hom.totalSpaceMap)
+    (he₁_inv : ContMDiff (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      e₁.inv.totalSpaceMap)
+    (he₂_hom : ContMDiff (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin C.rank → 𝕜)) n
+      e₂.hom.totalSpaceMap)
+    (he₂_inv : ContMDiff (I.prod 𝓘(𝕜, Fin C.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      e₂.inv.totalSpaceMap)
+    (he₁₂_hom : ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin C.rank → 𝕜)) n
+      (e₁.trans e₂).hom.totalSpaceMap)
+    (he₁₂_inv : ContMDiff (I.prod 𝓘(𝕜, Fin C.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) n
+      (e₁.trans e₂).inv.totalSpaceMap) :
+    (isoToDiffeomorph e₁ he₁_hom he₁_inv).trans (isoToDiffeomorph e₂ he₂_hom he₂_inv) =
+      isoToDiffeomorph (e₁.trans e₂) he₁₂_hom he₁₂_inv :=
+  Diffeomorph.ext fun p ↦ by
+    rw [Diffeomorph.coe_trans, Function.comp_apply, coe_isoToDiffeomorph, coe_isoToDiffeomorph,
+      coe_isoToDiffeomorph, Iso.trans_hom]
+    exact (congrFun (CoordinateHom.totalSpaceMap_comp e₂.hom e₁.hom) p).symm
+
 /-- A core equality `h : A = D` induces a `C^n` total-space map at every regularity `n`, without
 smoothness assumptions on the cores. -/
 theorem contMDiff_totalSpaceMap_eqToHom {A D : FiniteRankBundleCore 𝕜 B} (h : A = D) :

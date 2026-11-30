@@ -127,14 +127,15 @@ theorem ofLinearEquivTotalSpaceHomeomorph_changeIso_hom
         ((ofLinearEquivChangeIso e₁ e₂ V).hom.totalSpaceMap p) =
       ofLinearEquivTotalSpaceHomeomorph e₁ V p := by
   rcases p with ⟨x, u⟩
-  rw [CoordinateHom.totalSpaceMap_mk, fiberMap_ofLinearEquivChangeIso_hom,
-    ofLinearEquivTotalSpaceHomeomorph_apply, ofLinearEquivTotalSpaceHomeomorph_apply]
-  -- `u : (ofLinearEquiv e₁ V).core.Fiber x` is definitionally `Fin r₁ → 𝕜`.
-  let u' : Fin r₁ → 𝕜 := u
-  change TotalSpace.mk' F x (ofLinearEquivFiberEquiv e₂ V x
-      ((e₁.symm.trans e₂ : (Fin r₁ → 𝕜) →L[𝕜] (Fin r₂ → 𝕜)) u')) =
-    TotalSpace.mk' F x (ofLinearEquivFiberEquiv e₁ V x u')
-  simp
+  rw [CoordinateHom.totalSpaceMap_mk, ofLinearEquivTotalSpaceHomeomorph_apply,
+    ofLinearEquivTotalSpaceHomeomorph_apply]
+  dsimp only
+  refine congrArg (TotalSpace.mk' F x) ?_
+  rw [fiberMap_ofLinearEquivChangeIso_hom]
+  refine (ofLinearEquivFiberEquiv_apply e₂ V x _).trans ?_
+  exact (congrArg (fun f : F ↦ (trivializationAt F V x).symm x f)
+    (e₂.symm_apply_apply (e₁.symm (u : Fin r₁ → 𝕜)))).trans
+    (ofLinearEquivFiberEquiv_apply e₁ V x u).symm
 
 end Change
 
@@ -171,17 +172,48 @@ theorem baseSet_ofLinearEquiv_dual (i : B) :
     (ofLinearEquiv e V).dual.core.baseSet i = (trivializationAt F V i).baseSet :=
   (localTriv_baseSet_dual (ofLinearEquiv e V) i).trans (baseSet_ofLinearEquiv e V i)
 
+/-- The chart domain of `ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)` at `i` is
+`(trivializationAt F V i).baseSet`. -/
+theorem baseSet_ofLinearEquiv_dualCoords (i : B) :
+    (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).core.baseSet i =
+      (trivializationAt F V i).baseSet := by
+  rw [baseSet_ofLinearEquiv]; simp
+
+/-- The chart domains of `(ofLinearEquiv e V).dual` and
+`ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)` coincide. -/
+theorem baseSet_ofLinearEquiv_dual_eq (i : B) :
+    (ofLinearEquiv e V).dual.core.baseSet i =
+      (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).core.baseSet i :=
+  (baseSet_ofLinearEquiv_dual e V i).trans (baseSet_ofLinearEquiv_dualCoords e V i).symm
+
+/-- The identity on `Fin r → 𝕜` intertwines the transitions of `(ofLinearEquiv e V).dual` and
+`ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)` on overlapping chart domains. -/
+theorem coordChange_comp_ofLinearEquiv_dualCoords {i j x : B}
+    (hi : x ∈ (ofLinearEquiv e V).dual.core.baseSet i)
+    (hj : x ∈ (ofLinearEquiv e V).dual.core.baseSet j) :
+    ((ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜)).toContinuousLinearMap.comp
+        ((ofLinearEquiv e V).dual.core.coordChange i j x)) =
+      ((ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).core.coordChange i j x).comp
+        (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜)).toContinuousLinearMap := by
+  rw [baseSet_ofLinearEquiv_dual] at hi hj
+  exact ContinuousLinearMap.ext fun (w : Fin r → 𝕜) ↦
+    congrFun (congrArg DFunLike.coe (coordChange_ofLinearEquiv_dualCoords e V hi hj).symm) w
+
 /-- The dual of `ofLinearEquiv e V` is canonically isomorphic to the core of Mathlib's dual bundle
 `fun x ↦ V x →L[𝕜] 𝕜` in `e.dualCoords`, by the identity on every coordinate fibre. -/
 noncomputable def ofLinearEquivDualIso :
     (ofLinearEquiv e V).dual ≅ ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜) :=
-  constIso (fun i ↦ ((baseSet_ofLinearEquiv_dual e V i).trans
-      (by rw [baseSet_ofLinearEquiv]; simp)).le)
+  constIso (fun i ↦ (baseSet_ofLinearEquiv_dual_eq e V i).le)
     (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
-    fun _ _ _ hi hj ↦ by
-      rw [baseSet_ofLinearEquiv_dual] at hi hj
-      exact ContinuousLinearMap.ext fun (w : Fin r → 𝕜) ↦
-        congrFun (congrArg DFunLike.coe (coordChange_ofLinearEquiv_dualCoords e V hi hj).symm) w
+    fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj
+
+/-- Explicit characterization of `ofLinearEquivDualIso` as a constant identity isomorphism. -/
+theorem ofLinearEquivDualIso_def :
+    ofLinearEquivDualIso e V =
+      constIso (fun i ↦ (baseSet_ofLinearEquiv_dual_eq e V i).le)
+        (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
+        fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj :=
+  (rfl)
 
 @[simp] theorem fiberMap_ofLinearEquivDualIso_hom (x : B) :
     (ofLinearEquivDualIso e V).hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) :=

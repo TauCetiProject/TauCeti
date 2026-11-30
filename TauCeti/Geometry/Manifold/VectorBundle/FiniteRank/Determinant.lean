@@ -99,8 +99,7 @@ noncomputable def dualDetDiffeomorph (A : FiniteRankBundleCore 𝕜 B)
     A.dual.det.core.TotalSpace ≃ₘ^n⟮I.prod 𝓘(𝕜, Fin A.dual.det.rank → 𝕜),
       I.prod 𝓘(𝕜, Fin A.det.dual.rank → 𝕜)⟯ A.det.dual.core.TotalSpace :=
   constIsoDiffeomorph
-    (fun i ↦ (localTriv_baseSet_det A.dual i).trans ((localTriv_baseSet_dual A i).trans
-      ((localTriv_baseSet_det A i).symm.trans (localTriv_baseSet_dual A.det i).symm)))
+    (baseSet_dual_det_eq A)
     ((detScalarEquiv A.dual).trans (detScalarEquiv A).symm)
     fun i j x _ _ ↦ coordChange_comp_dualDet A i j x
 

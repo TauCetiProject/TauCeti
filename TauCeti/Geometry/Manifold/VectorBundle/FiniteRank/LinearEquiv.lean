@@ -167,17 +167,17 @@ theorem coe_ofLinearEquivChangeDiffeomorph_symm :
     ofLinearEquivChangeDiffeomorph e₁ e₁ V I n =
       Diffeomorph.refl (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e₁ V).rank → 𝕜))
         (ofLinearEquiv e₁ V).core.TotalSpace n :=
-  Diffeomorph.ext fun p ↦ by
-    rw [coe_ofLinearEquivChangeDiffeomorph, ofLinearEquivChangeIso_self, Iso.refl_hom]
-    exact congrFun (CoordinateHom.totalSpaceMap_id _) p
+  (isoToDiffeomorph_congr (ofLinearEquivChangeIso_self e₁ V) _ _
+    (by rw [Iso.refl_hom]; exact CoordinateHom.contMDiff_totalSpaceMap_id _)
+    (by rw [Iso.refl_inv]; exact CoordinateHom.contMDiff_totalSpaceMap_id _)).trans
+    (isoToDiffeomorph_refl (ofLinearEquiv e₁ V) _ _)
 
 /-- Inverting a coordinate-change diffeomorphism reverses the two coordinate equivalences. -/
 @[simp] theorem ofLinearEquivChangeDiffeomorph_symm :
     (ofLinearEquivChangeDiffeomorph e₁ e₂ V I n).symm =
       ofLinearEquivChangeDiffeomorph e₂ e₁ V I n :=
-  Diffeomorph.ext fun p ↦ by
-    rw [coe_ofLinearEquivChangeDiffeomorph_symm, coe_ofLinearEquivChangeDiffeomorph,
-      ← Iso.symm_hom, ofLinearEquivChangeIso_symm]
+  (isoToDiffeomorph_symm (ofLinearEquivChangeIso e₁ e₂ V) _ _).trans
+    (isoToDiffeomorph_congr (ofLinearEquivChangeIso_symm e₁ e₂ V) _ _ _ _)
 
 /-- Composing two coordinate-change diffeomorphisms yields the direct coordinate-change
 diffeomorphism. -/
@@ -185,13 +185,15 @@ diffeomorphism. -/
     (ofLinearEquivChangeDiffeomorph e₁ e₂ V I n).trans
         (ofLinearEquivChangeDiffeomorph e₂ e₃ V I n) =
       ofLinearEquivChangeDiffeomorph e₁ e₃ V I n :=
-  Diffeomorph.ext fun p ↦ by
-    rw [Diffeomorph.coe_trans, Function.comp_apply, coe_ofLinearEquivChangeDiffeomorph,
-      coe_ofLinearEquivChangeDiffeomorph, coe_ofLinearEquivChangeDiffeomorph]
-    exact (congrFun (CoordinateHom.totalSpaceMap_comp
-      (ofLinearEquivChangeIso e₂ e₃ V).hom (ofLinearEquivChangeIso e₁ e₂ V).hom) p).symm.trans
-      (congrArg (fun f : ofLinearEquiv e₁ V ⟶ ofLinearEquiv e₃ V ↦ f.totalSpaceMap p)
-        (ofLinearEquivChangeIso_hom_comp e₁ e₂ e₃ V))
+  (isoToDiffeomorph_trans (ofLinearEquivChangeIso e₁ e₂ V) (ofLinearEquivChangeIso e₂ e₃ V)
+    _ _ _ _
+    (by
+      rw [ofLinearEquivChangeIso_trans]
+      exact contMDiff_totalSpaceMap_ofLinearEquivChangeIso_hom e₁ e₃ V)
+    (by
+      rw [ofLinearEquivChangeIso_trans]
+      exact contMDiff_totalSpaceMap_ofLinearEquivChangeIso_inv e₁ e₃ V)).trans
+    (isoToDiffeomorph_congr (ofLinearEquivChangeIso_trans e₁ e₂ e₃ V) _ _ _ _)
 
 /-- The change-of-coordinates diffeomorphism `ofLinearEquivChangeDiffeomorph e₁ e₂ V I n` commutes
 with the two reconstruction diffeomorphisms `ofLinearEquivTotalSpaceDiffeomorph e₁ V I n` and
@@ -228,14 +230,11 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 theorem contMDiff_totalSpaceMap_ofLinearEquivDualIso_hom :
     ContMDiff (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).dual.rank → 𝕜))
       (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜)) n
-      (ofLinearEquivDualIso e V).hom.totalSpaceMap :=
-  contMDiff_totalSpaceMap_of_fiberMap_eq (ofLinearEquivDualIso e V).hom
-    (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
-    (fiberMap_ofLinearEquivDualIso_hom e V)
-    fun _ _ _ hi hj ↦ by
-      rw [baseSet_ofLinearEquiv_dual] at hi hj
-      exact ContinuousLinearMap.ext fun (w : Fin r → 𝕜) ↦
-        congrFun (congrArg DFunLike.coe (coordChange_ofLinearEquiv_dualCoords e V hi hj).symm) w
+      (ofLinearEquivDualIso e V).hom.totalSpaceMap := by
+  rw [ofLinearEquivDualIso_def]
+  exact contMDiff_totalSpaceMap_constIso_hom (fun i ↦ (baseSet_ofLinearEquiv_dual_eq e V i).le)
+    (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
+    fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj
 
 /-- Over a complete scalar field, the inverse total-space map of `ofLinearEquivDualIso e V` is
 `C^n` at every regularity. -/
@@ -243,15 +242,11 @@ theorem contMDiff_totalSpaceMap_ofLinearEquivDualIso_inv :
     ContMDiff
       (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜))
       (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).dual.rank → 𝕜)) n
-      (ofLinearEquivDualIso e V).inv.totalSpaceMap :=
-  contMDiff_totalSpaceMap_of_fiberMap_eq (ofLinearEquivDualIso e V).inv
-    (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
-    (fiberMap_ofLinearEquivDualIso_inv e V)
-    fun _ _ _ hi hj ↦ by
-      rw [baseSet_ofLinearEquiv] at hi hj
-      exact ContinuousLinearMap.ext fun (w : Fin r → 𝕜) ↦
-        congrFun (congrArg DFunLike.coe
-          (coordChange_ofLinearEquiv_dualCoords e V (by simpa using hi) (by simpa using hj))) w
+      (ofLinearEquivDualIso e V).inv.totalSpaceMap := by
+  rw [ofLinearEquivDualIso_def]
+  exact contMDiff_totalSpaceMap_constIso_inv (baseSet_ofLinearEquiv_dual_eq e V)
+    (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
+    fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj
 
 /-- Over a complete scalar field, `(ofLinearEquiv e V).dual` is `C^n` diffeomorphic on total spaces
 to `ofLinearEquiv e.dualCoords (fun x ↦ V x →L[𝕜] 𝕜)` by the identity on every coordinate fibre,

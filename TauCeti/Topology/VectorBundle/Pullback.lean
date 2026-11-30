@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Fibres and linear charts of pullback bundles
@@ -127,6 +128,23 @@ theorem symm_pullback (e : Trivialization F (π F E)) (f : K) {b : B'}
     (e.pullback f).symm b y = e.symm (f b) y := by
   simpa only [pullback_apply, Pullback.lift_mk, apply_mk_symm e hb] using
     (e.pullback f).symm_apply_apply_mk hb (e.symm (f b) y)
+
+/-- The linear coordinate change between two pulled-back trivializations equals the original
+coordinate change at the image point, both on and off the overlap of their base sets. -/
+@[simp]
+theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
+    (f : K) (x : B') :
+    (e.pullback f).coordChangeL 𝕜 (e'.pullback f) x = e.coordChangeL 𝕜 e' (f x) := by
+  have hmem : x ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet ↔
+      f x ∈ e.baseSet ∩ e'.baseSet := by
+    rw [pullback_baseSet, pullback_baseSet]
+    rfl
+  by_cases hx : x ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet
+  · ext v
+    rw [e.coordChangeL_apply e' (hmem.1 hx), (e.pullback f).coordChangeL_apply' (e'.pullback f) hx]
+    rfl
+  · rw [(e.pullback f).coordChangeL_of_notMem 𝕜 (e'.pullback f) hx,
+      e.coordChangeL_of_notMem 𝕜 e' (fun h ↦ hx (hmem.2 h))]
 
 end Bundle.Trivialization
 
