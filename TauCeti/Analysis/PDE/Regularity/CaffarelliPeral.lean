@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Localization
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -149,12 +150,6 @@ private theorem exists_replacement
   rw [hE, ← hGn, le_div_iff₀ (by positivity), ← mul_pow, mul_comm]
   exact pow_le_pow_left₀ (by positivity) hest 2
 
-/-- The average of a nonnegative function is nonnegative. -/
-private theorem setAverage_nonneg_of_nonneg {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : ∀ x, 0 ≤ f x) : 0 ≤ ⨍ x in s, f x := by
-  rw [setAverage_eq]
-  exact smul_nonneg (by positivity) (integral_nonneg hf)
-
 /-- Meyers' estimate read in real averages: a bound of the average of `‖g‖ᵖ` on `t` by a power of
 the average of `‖g‖²` on `s`, stated with lower integrals, gives the same bound for the Bochner
 averages when `g ∈ L²(s)`. -/
@@ -276,17 +271,17 @@ private theorem setAverage_sq_mul_norm_sq_le_of_setLAverage_le {K q q' : ℝ}
     (measure_ball_pos volume x₀ hR).ne'
     (hg.aestronglyMeasurable.mono_measure (Measure.restrict_mono hsub le_rfl)) hg hM
   rw [mul_div_cancel_left₀ q two_ne_zero] at h3
-  have hnn : 0 ≤ ⨍ x in ball x₀ R, ‖g x‖ ^ 2 := setAverage_nonneg_of_nonneg fun _ => by positivity
+  have hnn : 0 ≤ ⨍ x in ball x₀ R, ‖g x‖ ^ 2 := average_nonneg fun _ => by positivity
   have h4 : (⨍ x in ball x₀ (R / 2), ‖g x‖ ^ (2 * q)) ^ q⁻¹ ≤
       (CM : ℝ) ^ q⁻¹ * ⨍ x in ball x₀ R, ‖g x‖ ^ 2 := by
     calc (⨍ x in ball x₀ (R / 2), ‖g x‖ ^ (2 * q)) ^ q⁻¹
         ≤ ((CM : ℝ) * (⨍ x in ball x₀ R, ‖g x‖ ^ 2) ^ q) ^ q⁻¹ :=
-          Real.rpow_le_rpow (setAverage_nonneg_of_nonneg fun _ => by positivity) h3
+          Real.rpow_le_rpow (average_nonneg fun _ => by positivity) h3
             (by linarith [hq.pos, inv_pos.2 hq.pos])
       _ = _ := by
           rw [Real.mul_rpow (by positivity) (by positivity), Real.rpow_rpow_inv hnn hq.pos.ne']
   exact h2.trans (mul_le_mul_of_nonneg_left h4 (Real.rpow_nonneg (mul_nonneg
-    (Real.rpow_nonneg hK _) (setAverage_nonneg_of_nonneg fun x =>
+    (Real.rpow_nonneg hK _) (average_nonneg fun x =>
       norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A))) _))
 
 /-- The coefficient term `(K^e ⨍_{B_{R/2}} ‖a - A‖)^p` is nonnegative when `‖a - A‖ ≤ K` on
@@ -296,45 +291,8 @@ private theorem rpow_mul_setAverage_nonneg {K e p : ℝ} (hR : 0 < R)
     0 ≤ (K ^ e * ⨍ x in ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) ^ p :=
   Real.rpow_nonneg (mul_nonneg (Real.rpow_nonneg ((norm_nonneg (matrixBilinearForm (a x₀) -
     matrixBilinearForm A)).trans (haK x₀ (mem_ball_self (by positivity)))) _)
-    (setAverage_nonneg_of_nonneg fun x =>
+    (average_nonneg fun x =>
       norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A))) _
-
-/-- Averages are monotone for a nonnegative function below an integrable one. -/
-private theorem setAverage_le_setAverage {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {f g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : ∀ x, 0 ≤ f x)
-    (hg : Integrable g (volume.restrict s)) (hfg : ∀ x, f x ≤ g x) :
-    ⨍ x in s, f x ≤ ⨍ x in s, g x := by
-  rw [setAverage_eq, setAverage_eq]
-  exact smul_le_smul_of_nonneg_left (integral_mono_of_nonneg (ae_of_all _ hf) hg
-    (ae_of_all _ hfg)) (by positivity)
-
-/-- On the half ball, the average of a nonnegative function is at most `2^(n + 1)` times its
-average on the ball. -/
-private theorem setAverage_ball_half_le {F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hF : ∀ x, 0 ≤ F x) (hFi : IntegrableOn F (ball x₀ R)) (hR : 0 < R) :
-    ⨍ x in ball x₀ (R / 2), F x ≤ 2 ^ (n + 1) * ⨍ x in ball x₀ R, F x := by
-  have hV : volume.real (ball x₀ (R / 2)) = (1 / 2) ^ (n + 1) * volume.real (ball x₀ R) := by
-    simp only [Measure.addHaar_real_ball_of_pos _ _ (half_pos hR),
-      Measure.addHaar_real_ball_of_pos _ _ hR, finrank_euclideanSpace_fin, div_pow]
-    ring
-  have hV0 : 0 < volume.real (ball x₀ R) :=
-    ENNReal.toReal_pos (measure_ball_pos volume x₀ hR).ne' measure_ball_lt_top.ne
-  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, hV, mul_inv, one_div, inv_pow,
-    inv_inv, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (setIntegral_mono_set hFi
-    (ae_of_all _ hF) (Filter.Eventually.of_forall fun _ hx =>
-      ball_subset_ball (half_le_self hR.le) hx))
-    (by positivity))
-    (by positivity)
-
-/-- Linearity of the average in the form `⨍ 2 (f + g) = 2 (⨍ f + ⨍ g)`. -/
-private theorem setAverage_two_mul_add {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {f g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : Integrable f (volume.restrict s))
-    (hg : Integrable g (volume.restrict s)) :
-    ⨍ x in s, 2 * (f x + g x) = 2 * ((⨍ x in s, f x) + ⨍ x in s, g x) := by
-  have h := integral_add hf hg
-  simp only [setAverage_eq, smul_eq_mul, integral_const_mul, h]
-  ring
 
 /-- The squared triangle inequality `‖f - g‖² ≤ 2 (‖f - h‖² + ‖g - h‖²)` for mean squares. -/
 private theorem setAverage_norm_sub_sq_le {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -345,10 +303,11 @@ private theorem setAverage_norm_sub_sq_le {s : Set (EuclideanSpace ℝ (Fin (n +
       2 * ((⨍ x in s, ‖f x - h x‖ ^ 2) + ⨍ x in s, ‖g x - h x‖ ^ 2) := by
   have h1 := (hf.sub hh).integrable_norm_pow two_ne_zero
   have h2 := (hg.sub hh).integrable_norm_pow two_ne_zero
-  refine (setAverage_le_setAverage (fun _ => by positivity)
+  refine (average_mono_ae ((hf.sub hg).integrable_norm_pow two_ne_zero)
     (by simpa only [Pi.add_apply, Pi.sub_apply] using (h1.add h2).const_mul 2)
-    fun x => norm_sub_sq_le_two_mul (f x) (g x) (h x)).trans_eq ?_
-  exact setAverage_two_mul_add h1 h2
+    (ae_of_all _ fun x => norm_sub_sq_le_two_mul (f x) (g x) (h x))).trans_eq ?_
+  rw [average_const_mul]
+  exact congrArg (2 * ·) (setAverage_fun_add h1 h2)
 
 /-- The assembly of the comparison: the replacement error of `u₁` on `B_R` and the error of `w`
 against `u₁` on `B_{R/2}` combine into the error of `w` against `u`. -/
@@ -385,9 +344,10 @@ private theorem setAverage_norm_gradient_sub_sq_le_of_replacement {u : W1p volum
       (⨍ x in ball x₀ R, ‖G x‖ ^ 2) / lam ^ 2 := by
     rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left hE (by positivity)
-  have hX := (setAverage_ball_half_le (fun _ => by positivity)
-    ((hmu.sub hm1).integrable_norm_pow two_ne_zero) hR).trans
-    (mul_le_mul_of_nonneg_left hS2 (by positivity))
+  have hX := (volume : Measure _).setAverage_ball_le_div_pow_mul_setAverage_ball
+    (fun _ => by positivity) (half_pos hR) hsub ((hmu.sub hm1).integrable_norm_pow two_ne_zero)
+  rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at hX
+  replace hX := hX.trans (mul_le_mul_of_nonneg_left hS2 (by positivity))
   have hZ := hS4.trans (mul_le_mul_of_nonneg_left (add_le_add_left hS2 _) zero_le_two)
   have hY := hcore.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hZ hc)
     (by positivity))
@@ -606,14 +566,14 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_mul_add {lam Lam : ℝ
   -- The coefficient term is at most `((2 Λ)^(2q' - 1))^(1/q') η^(1/q')`.
   have hθ0 : 0 ≤ ⨍ x in ball x₀ (4 * r / 2),
       ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
-    setAverage_nonneg_of_nonneg fun x =>
+    average_nonneg fun x =>
       norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)
   have hηq := Real.rpow_le_rpow (by positivity)
     (mul_le_mul_of_nonneg_left hη (by positivity : 0 ≤ (2 * |Lam|) ^ (2 * q' - 1))) hp.le
   rw [Real.mul_rpow (by positivity) (hθ0.trans hη)] at hηq
   refine ⟨w, hw0, le_mul_add_of_le_add_mul hlam (by positivity) hCc (by positivity)
-    (Real.rpow_nonneg (hθ0.trans hη) _) hδ0 hδ1 (setAverage_nonneg_of_nonneg fun _ => by positivity)
-    (setAverage_nonneg_of_nonneg fun _ => by positivity) hGa (by simpa using hU) hηq hErr⟩
+    (Real.rpow_nonneg (hθ0.trans hη) _) hδ0 hδ1 (average_nonneg fun _ => by positivity)
+    (average_nonneg fun _ => by positivity) hGa (by simpa using hU) hηq hErr⟩
 
 /-- The averages of `2 ‖∇w‖²` over the balls of radius at most `r` about the points of
 `B(x₀, r)`, for an `A`-harmonic `w` on `B(x₀, R)`, `R = 2 r`, with `⨍_{B(x₀, R)} ‖∇w‖² ≤ M`. -/
@@ -747,18 +707,20 @@ theorem exists_measure_ball_inter_lt_maximalFunction_le {lam Lam : ℝ} (hlam : 
   have hr : 0 < r := pos_of_mem_ball hy
   obtain ⟨w, hw0, hE⟩ := hcmp ha hA ham hu hball hG hη hy hMu hMG hδ0 hδ1
   have h42 : 4 * r / 2 = 2 * r := by ring
-  have hη0 : 0 ≤ η := (setAverage_nonneg_of_nonneg fun x =>
+  have hη0 : 0 ≤ η := (average_nonneg fun x =>
     norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)).trans hη
   have hηp1 : η ^ p ≤ 1 := Real.rpow_le_one hη0 hη1 hp.le
   -- On `B(x₀, 2 r)` the mean square of `∇w` is bounded, through that of `∇u` on `B(x₀, 4 r)`.
   have hmu : MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → _) 2
       (volume.restrict (ball x₀ (4 * r))) :=
     (Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hball le_rfl)
-  have hmu2 := hmu.mono_measure (Measure.restrict_mono
-    (ball_subset_ball (by linarith) : ball x₀ (4 * r / 2) ⊆ ball x₀ (4 * r)) le_rfl)
+  have h4 : ball x₀ (4 * r / 2) ⊆ ball x₀ (4 * r) := ball_subset_ball (by linarith)
+  have hmu2 := hmu.mono_measure (Measure.restrict_mono h4 le_rfl)
   have hmw := Lp.memLp (W1p.gradient w)
-  have hU2 := (setAverage_ball_half_le (fun _ => by positivity)
-    (hmu.integrable_norm_pow two_ne_zero) (by positivity)).trans
+  have hU2 := (volume : Measure _).setAverage_ball_le_div_pow_mul_setAverage_ball
+    (fun _ => by positivity) (by positivity) h4 (hmu.integrable_norm_pow two_ne_zero)
+  rw [show 4 * r / (4 * r / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at hU2
+  replace hU2 := hU2.trans
     (mul_le_mul_of_nonneg_left (setAverage_norm_sq_le_of_maximalFunction_le zero_le_one hy hball
       hmu (by simpa using hMu)) (by positivity))
   have hW2 := setAverage_norm_sub_sq_le hmw (MemLp.zero (μ := volume.restrict _)) hmu2
