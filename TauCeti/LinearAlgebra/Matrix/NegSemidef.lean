@@ -91,9 +91,11 @@ private lemma exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum [CommRing K]
   classical
   have hy : (∏ k, m k) • x = m * fun i ↦ (∏ k ∈ univ.erase i, m k) * x i :=
     Fintype.prod_smul_eq_smul_prod_erase_smul m x
+  have hscale : ((∏ k, m k) • x) ⬝ᵥ A *ᵥ ((∏ k, m k) • x) = (∏ k, m k) ^ 2 * (x ⬝ᵥ A *ᵥ x) := by
+    simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+    ring
   refine ⟨_, hy, ?_⟩
-  rw [← two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA, ← hy, mulVec_smul, dotProduct_smul,
-    smul_dotProduct, smul_eq_mul, smul_eq_mul, sq, mul_assoc]
+  rw [← hscale, hy, two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA]
 
 variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
 
@@ -147,10 +149,12 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
     · simp [dotProduct]
     have hx : m i₀ • x = x i₀ • m := funext fun j ↦ by
       simpa [mul_comm] using h j i₀
-    have h₀ : m i₀ * (m i₀ * (x ⬝ᵥ A *ᵥ x)) = 0 := by
-      rw [← smul_eq_mul, ← smul_eq_mul, ← dotProduct_smul, ← smul_dotProduct, ← mulVec_smul, hx,
-        mulVec_smul, hAm, smul_zero, dotProduct_zero]
-    exact (mul_eq_zero.mp ((mul_eq_zero.mp h₀).resolve_left (hm i₀).ne')).resolve_left
-      (hm i₀).ne'
+    have hscale : (m i₀ • x) ⬝ᵥ A *ᵥ (m i₀ • x) = m i₀ ^ 2 * (x ⬝ᵥ A *ᵥ x) := by
+      simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+      ring
+    have h₀ : (m i₀ • x) ⬝ᵥ A *ᵥ (m i₀ • x) = 0 := by
+      rw [hx, mulVec_smul, hAm, smul_zero, dotProduct_zero]
+    rw [hscale] at h₀
+    exact (mul_eq_zero.mp h₀).resolve_left (pow_ne_zero 2 (hm i₀).ne')
 
 end Matrix

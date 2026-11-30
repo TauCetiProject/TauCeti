@@ -377,7 +377,12 @@ private theorem specialFiberMultiplicity_vecMul_map [Ring K] :
       (toBase.specialFiberIntersectionMatrix hX hη).map (Int.cast : ℤ → K) = 0 := by
   rw [← ((toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).map _).eq]
   funext j
-  rw [← congrFun (toBase.map_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg) j]
+  have hj := congrFun (toBase.map_mulVec_specialFiberMultiplicity (K := K) hX hη h₀ h₁ hπ hreg) j
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Pi.zero_apply] at hj
+  simp only [Matrix.vecMul, dotProduct, Matrix.transpose_apply, Matrix.map_apply, Pi.zero_apply]
+  -- `Matrix.vecMul_transpose` needs a commutative ring; over the possibly noncommutative `K`,
+  -- the natural-number casts of the multiplicities commute with every entry instead.
+  rw [← hj]
   exact Finset.sum_congr rfl fun i _ ↦ Nat.cast_comm _ _
 
 variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
