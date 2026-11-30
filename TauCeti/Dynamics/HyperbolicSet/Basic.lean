@@ -222,13 +222,6 @@ theorem isHyperbolicSet_empty [IsContinuousRiemannianBundle E (fun x : M ↦ Tan
     IsHyperbolicSet I f ∅ :=
   .mk isCompact_empty (image_empty _) (HyperbolicSplitting.empty I f)
 
-omit [IsManifold I 1 M] in
-/-- The derivative of an iterate of the identity diffeomorphism preserves norms. -/
-theorem norm_mfderiv_iterate_refl (n : ℕ) {x : M} (v : TangentSpace I x) :
-    ‖mfderiv I I (⇑(Diffeomorph.refl I M 1))^[n] x v‖ = ‖v‖ := by
-  have h : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
-  rw [h, mfderiv_id, ContinuousLinearMap.id_apply]
-
 /-- If the model space is nontrivial and the metric continuous, a set is hyperbolic for the
 identity exactly when it is empty. -/
 @[simp]
@@ -249,7 +242,9 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
       simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
         S.C).mul_const ‖v‖
     refine le_antisymm (ge_of_tendsto' hlim fun n ↦ ?_) (norm_nonneg v)
-    simpa only [norm_mfderiv_iterate_refl] using hp n v hv
+    have hid : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
+    have := hp n v hv
+    rwa [hid, mfderiv_id, ContinuousLinearMap.id_apply] at this
   have hs := hzero (S.stable ⟨x, hx⟩) fun n ↦ S.norm_stable_le ⟨x, hx⟩ n
   have hu := hzero (S.unstable ⟨x, hx⟩) fun n v hv ↦ by
     have := S.norm_unstable_le ⟨x, hx⟩ n v hv
