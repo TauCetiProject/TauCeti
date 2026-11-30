@@ -43,7 +43,8 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
 
 * `TauCeti.ClassFieldTheory.absoluteGaloisGroupExtend_mem_localWeilGroup_iff`: `W_L` is the
   preimage of `W_K` in `G_L`.
-* `TauCeti.ClassFieldTheory.weilDegree_weilTransfer`: `deg_K ∘ weilTransfer = f · deg_L`.
+* `TauCeti.ClassFieldTheory.weilDegree_weilTransfer`,
+  `TauCeti.ClassFieldTheory.toAdd_weilDegree_weilTransfer`: `deg_K ∘ weilTransfer = f · deg_L`.
 * `TauCeti.ClassFieldTheory.injective_weilTransfer`,
   `TauCeti.ClassFieldTheory.continuous_weilTransfer`: the Weil transfer is a continuous injection.
 * `TauCeti.ClassFieldTheory.range_weilTransfer`,
@@ -125,6 +126,12 @@ theorem weilDegree_weilTransfer (w : WeilGroup L) :
   exact (restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend_eq_zpow_iff ι _ _).2
     (restrictMaximalUnramifiedHom_weilToAbsolute w)
 
+/-- The degree along the Weil transfer in additive form:
+`deg_K (weilTransfer w) = f(L/K) · deg_L w`. -/
+theorem toAdd_weilDegree_weilTransfer (w : WeilGroup L) :
+    (weilDegree K (weilTransfer K L ι w)).toAdd = inertiaDegree K L * (weilDegree L w).toAdd := by
+  rw [weilDegree_weilTransfer, toAdd_pow, nsmul_eq_mul]
+
 variable [FiniteDimensional K L] in
 /-- An element of inertia of `L` maps to inertia of `K` under the Weil transfer. -/
 @[simp]
@@ -165,12 +172,9 @@ theorem isEmbedding_weilTransfer : IsEmbedding (weilTransfer K L ι) := by
       (injective_absoluteGaloisGroupExtend K L ι)).isEmbedding
   have hinj : Function.Injective fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L :=
     pow_left_injective (inertiaDegree_pos (K := K) (L := L)).ne'
-  have hpow : IsEmbedding fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L := by
-    refine .mk' _ hinj fun x ↦ ?_
-    rw [nhds_discrete, Filter.comap_pure, ← Filter.principal_singleton]
-    congr 1
-    ext y
-    exact hinj.eq_iff
+  have hpow : IsEmbedding fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L :=
+    (IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_of_discreteTopology hinj
+      fun _ _ ↦ isOpen_discrete _).isEmbedding
   refine .of_comp (continuous_weilTransfer K L ι)
     (isEmbedding_weilToAbsolute_prod_weilDegree K).continuous ?_
   have h : (weilToAbsolute K).prod (weilDegree K) ∘ weilTransfer K L ι =

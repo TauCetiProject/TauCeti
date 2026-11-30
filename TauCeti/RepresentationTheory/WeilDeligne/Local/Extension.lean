@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
 public import TauCeti.RepresentationTheory.WeilDeligne.Induction.Basic
-public import TauCeti.RepresentationTheory.WeilDeligne.Local
+public import TauCeti.RepresentationTheory.WeilDeligne.Local.Basic
 
 /-!
 # Restriction and induction of local Weil–Deligne parameters along a finite extension
@@ -30,12 +30,11 @@ Frobenius reciprocity `TauCeti.LocalWeilDeligneParameter.restrictIndHomEquiv` id
 morphisms from the restriction of `D` to `D'` with morphisms from `D` to the induction of `D'`.
 
 The raw constructions produce parameters with Frobenius scaling `q_K ^ f`, while the local
-parameters of `L` have scaling `q_L`. The transport `TauCeti.WeilDeligneParameter.castQ` along an
-equality of scalings keeps the action and the monodromy and changes only the type.
+parameters of `L` have scaling `q_L`; the transport `TauCeti.WeilDeligneParameter.castQ` along
+`q_L = q_K ^ f` identifies them.
 
 ## Main definitions
 
-* `TauCeti.WeilDeligneParameter.castQ`: transport of a raw parameter along `q = q'`.
 * `TauCeti.LocalWeilDeligneParameter.restrict`, `TauCeti.LocalWeilDeligneParameter.ind`:
   restriction and induction along the Weil transfer of `L/K`.
 * `TauCeti.LocalWeilDeligneParameter.restrictIndHomEquiv`: Frobenius reciprocity.
@@ -54,55 +53,6 @@ open _root_.ValuativeRel
 
 namespace TauCeti
 
-namespace WeilDeligneParameter
-
-variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W] [AddCommGroup V]
-  [Module E V] [AddCommGroup V'] [Module E V'] {deg : W →* Multiplicative ℤ} {q q' : ℕ}
-
-/-- The **transport of a raw Weil–Deligne parameter** along an equality `q = q'` of Frobenius
-scalings: the same action and monodromy, as a parameter for `q'`. -/
-@[expose]
-def castQ (h : q = q') (D : WeilDeligneParameter E W V deg q) :
-    WeilDeligneParameter E W V deg q' where
-  r := D.r
-  isOpen_ker := D.isOpen_ker
-  N := D.N
-  isNilpotent_N := D.isNilpotent_N
-  conj_N w := h ▸ D.conj_N w
-
-@[simp]
-theorem castQ_r (h : q = q') (D : WeilDeligneParameter E W V deg q) : (D.castQ h).r = D.r :=
-  (rfl)
-
-@[simp]
-theorem castQ_N (h : q = q') (D : WeilDeligneParameter E W V deg q) : (D.castQ h).N = D.N :=
-  (rfl)
-
-@[simp]
-theorem castQ_rfl (D : WeilDeligneParameter E W V deg q) : D.castQ rfl = D :=
-  (rfl)
-
-/-- Morphisms out of a transported parameter are morphisms into the transport of the target the
-other way: both are linear maps intertwining the same actions and monodromies. -/
-def homCastQEquiv (h : q = q') (D : WeilDeligneParameter E W V deg q)
-    (D' : WeilDeligneParameter E W V' deg q') : Hom (D.castQ h) D' ≃ Hom D (D'.castQ h.symm) where
-  toFun φ := ⟨φ.toIntertwiningMap, φ.comp_N⟩
-  invFun φ := ⟨φ.toIntertwiningMap, φ.comp_N⟩
-
-@[simp]
-theorem homCastQEquiv_apply_apply (h : q = q') (D : WeilDeligneParameter E W V deg q)
-    (D' : WeilDeligneParameter E W V' deg q') (φ : Hom (D.castQ h) D') (v : V) :
-    homCastQEquiv h D D' φ v = φ v :=
-  (rfl)
-
-@[simp]
-theorem homCastQEquiv_symm_apply_apply (h : q = q') (D : WeilDeligneParameter E W V deg q)
-    (D' : WeilDeligneParameter E W V' deg q') (φ : Hom D (D'.castQ h.symm)) (v : V) :
-    (homCastQEquiv h D D').symm φ v = φ v :=
-  (rfl)
-
-end WeilDeligneParameter
-
 namespace LocalWeilDeligneParameter
 
 open ClassFieldTheory
@@ -112,12 +62,6 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
   (ι : L →ₐ[K] SeparableClosure K) {E V V' : Type*} [Field E] [AddCommGroup V] [Module E V]
   [AddCommGroup V'] [Module E V']
-
-/-- The degree relation along the Weil transfer in additive form:
-`deg_K (weilTransfer w) = f(L/K) · deg_L w`. -/
-theorem toAdd_weilDegree_weilTransfer (w : WeilGroup L) :
-    (weilDegree K (weilTransfer K L ι w)).toAdd = inertiaDegree K L * (weilDegree L w).toAdd := by
-  rw [weilDegree_weilTransfer, toAdd_pow, nsmul_eq_mul]
 
 /-- The **restriction** of a local Weil–Deligne parameter of `K` to the finite extension `L`
 embedded by `ι`: the parameter `(V, r ∘ weilTransfer, N)` of `L`. -/
@@ -166,6 +110,7 @@ def restrictIndHomEquiv (hq : (Nat.card 𝓀[K] : E) ≠ 0) (D : LocalWeilDelign
       (continuous_weilTransfer K L ι) D _)
 
 /-- Frobenius reciprocity sends `φ` to `v ↦ (w ↦ φ (r(w) v))`. -/
+@[simp]
 theorem restrictIndHomEquiv_apply_apply_val (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (D : LocalWeilDeligneParameter K E V) (D' : LocalWeilDeligneParameter L E V')
     (φ : WeilDeligneParameter.Hom (restrict ι D) D') (v : V) (w : WeilGroup K) :
@@ -174,10 +119,12 @@ theorem restrictIndHomEquiv_apply_apply_val (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (isOpenMap_weilTransfer K L ι) (continuous_weilTransfer K L ι) D
     (D'.castQ (natCard_residueField K L))
     (WeilDeligneParameter.homCastQEquiv (natCard_residueField K L).symm _ D' φ)
-  exact (congrArg (fun Ψ ↦ (Ψ v).val w) h).trans
-    (WeilDeligneParameter.Hom.toInd_apply_val _ _ _ _ _)
+  exact ((congrArg (fun Ψ ↦ (Ψ v).val w) h).trans
+    (WeilDeligneParameter.Hom.toInd_apply_val _ _ _ _ _)).trans
+      (WeilDeligneParameter.homCastQEquiv_apply_apply _ _ _ _ _)
 
 /-- The inverse of Frobenius reciprocity evaluates at `1`: `Ψ ↦ (v ↦ (Ψ v)(1))`. -/
+@[simp]
 theorem restrictIndHomEquiv_symm_apply_apply (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (D : LocalWeilDeligneParameter K E V) (D' : LocalWeilDeligneParameter L E V')
     (Ψ : WeilDeligneParameter.Hom D (ind ι hq D')) (v : V) :
@@ -185,7 +132,8 @@ theorem restrictIndHomEquiv_symm_apply_apply (hq : (Nat.card 𝓀[K] : E) ≠ 0)
   have h := WeilDeligneParameter.restrictIndHomEquiv_symm_apply
     (isOpenMap_weilTransfer K L ι) (continuous_weilTransfer K L ι) D
     (D'.castQ (natCard_residueField K L)) Ψ
-  exact (congrArg (fun φ ↦ φ v) h).trans (WeilDeligneParameter.Hom.ofInd_apply _ _ _ _)
+  exact (WeilDeligneParameter.homCastQEquiv_symm_apply_apply _ _ _ _ v).trans
+    ((congrArg (fun φ ↦ φ v) h).trans (WeilDeligneParameter.Hom.ofInd_apply _ _ _ _))
 
 end LocalWeilDeligneParameter
 
