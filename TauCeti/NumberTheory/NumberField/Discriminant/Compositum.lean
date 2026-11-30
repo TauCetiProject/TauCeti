@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
@@ -70,7 +71,7 @@ theorem natAbs_discr_sup_of_isCoprime_discr [IsGalois ℚ K]
   have hd := _root_.NumberField.natAbs_discr_eq_natAbs_discr_pow_mul_natAbs_discr_pow
     (↥(K ⊔ F)) K' F'
     (_root_.NumberField.linearDisjoint_of_isGalois_isCoprime_discr (↥(K ⊔ F)) K' F' hc)
-    (by rw [← lift_inj, lift_sup, lift_restrict, lift_restrict, lift_top])
+    (restrict_sup_restrict_eq_top K F)
     (_root_.NumberField.isCoprime_differentIdeal_of_isCoprime_discr (↥(K ⊔ F)) hc)
   rwa [← hK, ← hF, ← eK.toLinearEquiv.finrank_eq, ← eF.toLinearEquiv.finrank_eq] at hd
 
@@ -86,7 +87,7 @@ theorem rootDiscr_sup_eq_mul_of_isCoprime_discr [IsGalois ℚ K]
   have hK := _root_.NumberField.discr_eq_discr_of_algEquiv K eK
   have hF := _root_.NumberField.discr_eq_discr_of_algEquiv F eF
   exact rootDiscr_eq_mul_of_isCoprime_discr
-    (by rw [← lift_inj, lift_sup, lift_restrict, lift_restrict, lift_top]) (hK ▸ hF ▸ hcop)
+    (restrict_sup_restrict_eq_top K F) (hK ▸ hF ▸ hcop)
 
 end Sup
 
