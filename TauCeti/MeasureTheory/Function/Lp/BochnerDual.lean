@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Analysis.Normed.Operator.Norming
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -67,13 +63,9 @@ isometry theorems for `X⋆` with the exponents exchanged, applied to the image 
 `MeasureTheory.Lp.indicatorMultiplication`, to a measurable set on which `μ` is σ-finite and off
 which `f` vanishes.
 
-For a general norming bilinear form `B` and `p < ∞`, simple functions are dense in `Lᵖ(μ; E)`, and
-a simple `g` is tested against `σ • u`, where `u` is a simple function with `‖u‖ ≤ 1` and
-`‖B (g x) (u x)‖ ≥ θ ‖g x‖` for a fixed `θ < 1`, and `σ` runs through the scalar simple
-functions; the scalar norming theorem for `Lᵖ` then bounds `‖g‖_p`. For `p = ∞` the function `g`
-has separable range, so on a set of finite positive measure where `‖g‖` is close to its essential
-supremum it stays close to a single vector `d`, and an indicator function in `L¹(μ; F)` with a
-value norming `d` tests the essential supremum.
+For a general norming bilinear form `B`, the functional `B.lpPairing μ p q g` is the integral
+pairing of `B.compLp g ∈ Lᵖ(μ; F⋆)`, so the isometry theorems for `F⋆` give its norm, and
+`‖g x‖ ≤ ‖B (g x)‖` bounds `‖g‖_p` by it.
 
 ## References
 
@@ -323,54 +315,12 @@ variable {α 𝕜 E F : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {μ : Me
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-/-- **Norming of `Lᵖ` by a norming pairing, simple functions.** For a simple function `g` and
-`θ < 1`, the extended norm of `B.lpPairing μ p q g` is at least `θ ‖g‖_p`. -/
-private theorem mul_eLpNorm_le_enorm_lpPairing (B : E →L[𝕜] F →L[𝕜] 𝕜)
-    (hB : ∀ e, ‖e‖ ≤ ‖B e‖) (hp : p ≠ ∞) (g : Lp E p μ) (ψ : SimpleFunc α E)
-    (hψ : ⇑ψ =ᵐ[μ] g) {a : ℝ≥0∞} (ha : a < 1) :
-    a * eLpNorm g p μ ≤ ‖B.lpPairing μ p q g‖ₑ := by
-  set θ := a.toReal
-  have hθ : θ < 1 := by
-    simpa [θ] using ENNReal.toReal_strict_mono ENNReal.one_ne_top ha
-  choose c hc1 hc2 using fun e : E ↦ (B e).exists_norm_le_one_mul_opNorm_le hθ
-  -- The scalar simple function `x ↦ B (ψ x) (c (ψ x))` dominates `θ ‖ψ‖`.
-  set h : SimpleFunc α 𝕜 := ψ.map fun e ↦ B e (c e)
-  have hψp : MemLp ψ p μ := (Lp.memLp g).ae_eq hψ.symm
-  have hhp : MemLp h p μ := hψp.of_le_mul (c := ‖B‖) h.aestronglyMeasurable
-    (ae_of_all _ fun x ↦ by
-      rw [SimpleFunc.map_apply]
-      exact (B.le_opNorm₂ (ψ x) (c (ψ x))).trans
-        (mul_le_of_le_one_right (by positivity) (hc1 _)))
-  -- The scalar norming theorem bounds `‖h‖_p` by the norm of the pairing.
-  have hh : eLpNorm h p μ ≤ ‖B.lpPairing μ p q g‖ₑ := by
-    refine hhp.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top (q' := q) hp fun σ hσ ↦ ?_
-    set w : α → F := fun x ↦ σ x • c (ψ x)
-    have hwm : AEStronglyMeasurable w μ :=
-      σ.aestronglyMeasurable.smul (ψ.map c).aestronglyMeasurable
-    have hwσ (x : α) : ‖w x‖ ≤ ‖σ x‖ := by
-      simpa [w, norm_smul] using mul_le_of_le_one_right (norm_nonneg _) (hc1 (ψ x))
-    have hw : MemLp w q μ := hσ.of_le hwm (ae_of_all _ hwσ)
-    have hint : ∫ x, h x * σ x ∂μ = B.lpPairing μ p q g (hw.toLp w) := by
-      rw [lpPairing_eq_integral]
-      refine integral_congr_ae ?_
-      filter_upwards [hψ, hw.coeFn_toLp] with x hx hx'
-      simp [h, w, hx', ← hx, mul_comm]
-    calc ‖∫ x, h x * σ x ∂μ‖ₑ ≤ ‖B.lpPairing μ p q g‖ₑ * ‖hw.toLp w‖ₑ := by
-          rw [hint]; exact (B.lpPairing μ p q g).le_opENorm _
-      _ ≤ ‖B.lpPairing μ p q g‖ₑ * eLpNorm σ q μ := by
-          rw [Lp.eNorm_toLp]
-          gcongr
-          exact eLpNorm_mono hwm hwσ
-  have ha' : a = ‖(θ : 𝕜)‖ₑ := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (ha.trans ENNReal.one_lt_top).ne]
-  calc a * eLpNorm g p μ = eLpNorm ((θ : 𝕜) • ⇑ψ) p μ := by
-        rw [eLpNorm_const_smul, eLpNorm_congr_ae hψ, ha']
-    _ ≤ eLpNorm h p μ := eLpNorm_mono (ψ.aestronglyMeasurable.const_smul _) fun x ↦ by
-        rw [Pi.smul_apply, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ENNReal.toReal_nonneg,
-          SimpleFunc.map_apply]
-        exact (mul_le_mul_of_nonneg_left (hB _) ENNReal.toReal_nonneg).trans (hc2 (ψ x))
-    _ ≤ ‖B.lpPairing μ p q g‖ₑ := hh
+/-- The pairing of `g ∈ Lᵖ(μ; E)` through `B` is the integral pairing of
+`B.compLp g ∈ Lᵖ(μ; F⋆)`. -/
+private theorem lpPairing_eq_bochnerDualMap_compLp (B : E →L[𝕜] F →L[𝕜] 𝕜) (g : Lp E p μ) :
+    B.lpPairing μ p q g = TauCeti.bochnerDualMap 𝕜 F μ q p (B.compLp g) := by
+  ext f
+  rw [lpPairing_eq_integral, TauCeti.bochnerDualMap_apply_of_ae_eq (B.coeFn_compLp g) .rfl]
 
 /-- **Norming of `Lᵖ` by a norming pairing, `p < ∞`.** Let `B : E →L[𝕜] F →L[𝕜] 𝕜` norm `E`,
 in the sense that `‖e‖ ≤ ‖B e‖` for every `e`. Then for `p < ∞` on an arbitrary measure space,
@@ -378,74 +328,8 @@ in the sense that `‖e‖ ≤ ‖B e‖` for every `e`. Then for `p < ∞` on a
 theorem norm_le_norm_lpPairing_apply_of_ne_top (B : E →L[𝕜] F →L[𝕜] 𝕜)
     (hB : ∀ e, ‖e‖ ≤ ‖B e‖) (hp : p ≠ ∞) (g : Lp E p μ) :
     ‖g‖ ≤ ‖B.lpPairing μ p q g‖ := by
-  -- Both sides are continuous in `g`, and simple functions are dense in `Lᵖ`.
-  refine (Lp.simpleFunc.denseRange hp).induction_on g
-    (isClosed_le continuous_norm (continuous_norm.comp (B.lpPairing μ p q).continuous))
-    fun φ ↦ ?_
-  rw [← toReal_eNorm, ← toReal_eNorm]
-  refine ENNReal.toReal_mono eNorm_ne_top (ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_)
-  rw [Lp.eNorm_def]
-  exact mul_eLpNorm_le_enorm_lpPairing B hB hp _ _ (Lp.simpleFunc.toSimpleFunc_eq_toFun φ) ha
-
-/-- If `g ∈ L^∞(μ; E)` stays `ε`-close to `d` on a set `s` of finite positive measure, then
-pairing `g` with the indicator function `1_s y ∈ L¹(μ; F)`, for `‖y‖ ≤ 1`, shows that
-`‖B d y‖ ≤ ‖B.lpPairing μ ∞ 1 g‖ + ‖B‖ ε`. -/
-private theorem norm_apply_le_norm_lpPairing_apply_top_add (B : E →L[𝕜] F →L[𝕜] 𝕜)
-    (g : Lp E ∞ μ) {s : Set α} (hs : MeasurableSet s) (hspos : 0 < μ s) (hstop : μ s < ∞)
-    {d : E} {ε : ℝ} (hsd : ∀ x ∈ s, ‖g x - d‖ < ε) {y : F} (hy : ‖y‖ ≤ 1) :
-    ‖B d y‖ ≤ ‖B.lpPairing μ ∞ 1 g‖ + ‖B‖ * ε := by
-  have hμs : 0 < μ.real s := ENNReal.toReal_pos hspos.ne' hstop.ne
-  set f := indicatorConstLp 1 hs hstop.ne y
-  have hf : ‖f‖ ≤ μ.real s := by
-    rw [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top]
-    simpa using mul_le_of_le_one_left hμs.le hy
-  have hint : B.lpPairing μ ∞ 1 g f = ∫ x in s, B (g x) y ∂μ :=
-    B.lpPairing_indicatorConstLp g hs hstop.ne y
-  have hbound : ∀ x ∈ s, ‖B (g x) y - B d y‖ ≤ ‖B‖ * ε := fun x hx ↦ by
-    rw [← sub_apply, ← map_sub]
-    refine (B.le_opNorm₂ _ _).trans ?_
-    have := hsd x hx
-    have : ‖B‖ * ‖g x - d‖ * ‖y‖ ≤ ‖B‖ * ‖g x - d‖ * 1 := by gcongr
-    nlinarith [norm_nonneg B]
-  have hgs : IntegrableOn (fun x ↦ B (g x) y) s μ := by
-    refine Measure.integrableOn_of_bounded (M := ‖B d y‖ + ‖B‖ * ε) hstop.ne
-      ((B.flip y).continuous.comp_stronglyMeasurable
-        (Lp.stronglyMeasurable g)).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem hs] with x hx
-    have := norm_sub_norm_le (B (g x) y) (B d y)
-    linarith [hbound x hx]
-  -- The pairing is close to `μ(s) B d y`, and bounded by `‖B.lpPairing g‖ μ(s)`.
-  have hclose : ‖∫ x in s, B (g x) y ∂μ - μ.real s • B d y‖ ≤ ‖B‖ * ε * μ.real s := by
-    rw [← setIntegral_const, ← integral_sub hgs (integrableOn_const hstop.ne)]
-    exact norm_setIntegral_le_of_norm_le_const hstop hbound
-  have hupper : ‖∫ x in s, B (g x) y ∂μ‖ ≤ ‖B.lpPairing μ ∞ 1 g‖ * μ.real s := by
-    rw [← hint]
-    exact ((B.lpPairing μ ∞ 1 g).le_opNorm f).trans (by gcongr)
-  have := norm_le_insert' (μ.real s • B d y) (∫ x in s, B (g x) y ∂μ)
-  rw [norm_sub_rev, norm_smul, Real.norm_of_nonneg hμs.le] at this
-  refine le_of_mul_le_mul_left ?_ hμs
-  linarith
-
-/-- **Norming of `L^∞` by a norming pairing.** Let `B : E →L[𝕜] F →L[𝕜] 𝕜` norm `E`, in the
-sense that `‖e‖ ≤ ‖B e‖` for every `e`. On a σ-finite measure space, `g ∈ L^∞(μ; E)` is normed
-by its pairings with the unit ball of `L¹(μ; F)`. -/
-theorem norm_le_norm_lpPairing_apply_top [SigmaFinite μ] (B : E →L[𝕜] F →L[𝕜] 𝕜)
-    (hB : ∀ e, ‖e‖ ≤ ‖B e‖) (g : Lp E ∞ μ) :
-    ‖g‖ ≤ ‖B.lpPairing μ ∞ 1 g‖ := by
-  by_contra! hlt
-  set N := ‖B.lpPairing μ ∞ 1 g‖
-  obtain ⟨t, hNt, htg⟩ := exists_between hlt
-  -- With `ε = (t - N) / (2 (2 + ‖B‖))`, a vector norming `d` contradicts `N < t`.
-  set ε := (t - N) / (2 * (2 + ‖B‖))
-  have hε : 0 < ε := div_pos (by linarith) (by positivity)
-  obtain ⟨s, hs, hspos, hstop, d, hdt, hsd⟩ :=
-    Lp.exists_measurableSet_forall_norm_sub_lt_of_lt_norm g ((norm_nonneg _).trans hNt.le) htg hε
-  obtain ⟨y, hy, hdy⟩ := (B d).exists_lt_apply_of_lt_opNorm
-    ((show t - 2 * ε < t - ε by linarith).trans (hdt.trans_le (hB d)))
-  have := norm_apply_le_norm_lpPairing_apply_top_add B g hs hspos hstop hsd hy.le
-  have hεB : (2 + ‖B‖) * ε = (t - N) / 2 := by
-    simp only [ε]; field_simp
-  nlinarith
+  rw [lpPairing_eq_bochnerDualMap_compLp, TauCeti.norm_bochnerDualMap_of_ne_top hp]
+  exact Lp.norm_le_norm_of_ae_le ((B.coeFn_compLp g).mono fun x hx ↦ hx ▸ hB _)
 
 /-- **Norming of `Lᵖ` by a norming pairing.** Let `B : E →L[𝕜] F →L[𝕜] 𝕜` norm `E`, in the
 sense that `‖e‖ ≤ ‖B e‖` for every `e`. On a σ-finite measure space, `g ∈ Lᵖ(μ; E)` is normed
@@ -453,9 +337,7 @@ by its pairings with the unit ball of `L^q(μ; F)`, for all conjugate exponents.
 theorem norm_le_norm_lpPairing_apply [SigmaFinite μ] (B : E →L[𝕜] F →L[𝕜] 𝕜)
     (hB : ∀ e, ‖e‖ ≤ ‖B e‖) (g : Lp E p μ) :
     ‖g‖ ≤ ‖B.lpPairing μ p q g‖ := by
-  rcases eq_or_ne p ∞ with rfl | hp
-  · obtain rfl : q = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ q).1 rfl
-    exact norm_le_norm_lpPairing_apply_top B hB g
-  · exact norm_le_norm_lpPairing_apply_of_ne_top B hB hp g
+  rw [lpPairing_eq_bochnerDualMap_compLp, TauCeti.norm_bochnerDualMap]
+  exact Lp.norm_le_norm_of_ae_le ((B.coeFn_compLp g).mono fun x hx ↦ hx ▸ hB _)
 
 end ContinuousLinearMap
