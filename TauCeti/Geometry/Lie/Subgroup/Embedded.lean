@@ -30,9 +30,13 @@ homomorphism -- a Lie group in its own right.  Conversely an embedded Lie subgro
 it is locally compact in its subspace topology, so the embedded Lie subgroups are exactly the closed
 subgroups.
 
-The model space being the Lie algebra pins the dimension of `K`.  The finer statement that the Lie
-algebra of `K` *as a Lie group* maps isomorphically onto `lieSubalgebraOfSubgroup K` along the
-differential of the inclusion is not proved here.
+The model space being the Lie algebra pins the dimension of `K`.  The differential at `1` of the
+inclusion, from the Lie algebra of `K` *as a Lie group* to that of `G`, is injective
+(`TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`).  Its image is
+`lieSubalgebraOfSubgroup K`, read in the tangent space at `1`, for every finite-dimensional model
+of `K` (`TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`, proved in
+`TauCeti.Geometry.Lie.Subgroup.Differential` from
+`TauCeti.Lie.EmbeddedLieSubgroupData.range_lieMapSubtypeVal_eq`).
 
 ## Main definitions and results
 
@@ -41,6 +45,8 @@ differential of the inclusion is not proved here.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_subtypeVal`: the immersion half of being
   an embedded submanifold, read off from the data.  The topological-embedding half is
   `Topology.IsEmbedding.subtypeVal`, since `K` carries the subspace topology.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`: the differential
+  at `1` of the inclusion is injective on tangent Lie algebras.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_subtypeVal`: the smooth embedding of
   a subgroup with a finite-dimensional boundaryless ambient model.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.isImmersion_codRestrict`: an immersion into the ambient
@@ -121,6 +127,16 @@ theorem injective_mfderiv_subtypeVal (d : EmbeddedLieSubgroupData I K E') (k : K
   dsimp only
   let _ : ChartedSpace E' K := d.chartedSpace
   exact (d.isDiffImmersionAt_subtypeVal k).mfderiv_injective
+
+/-- The differential at `1` of the inclusion of an embedded Lie subgroup, as a map of tangent Lie
+algebras `Lie(K) → Lie(G)`, is injective. -/
+theorem injective_groupLieAlgebraMap_subtype (d : EmbeddedLieSubgroupData I K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Function.Injective (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I) := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  intro _ a b hab
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
+  exact d.injective_mfderiv_subtypeVal 1 hab
 
 /-- **The model space of an embedded Lie subgroup is finite-dimensional** when that of the ambient
 group is: the differential of the inclusion at `1` embeds it linearly in `E`. -/
