@@ -22,6 +22,9 @@ logarithm bound along the reals. It also records the coarser estimates
 `-log (1 - x) ≤ x + 2 x ^ 2 ≤ 2 x` for `0 ≤ x ≤ 1/2`, and the real series `∑ xⁿ / n = -log (1 - x)`
 together with its exact domain of summability and truncated power-series remainder bounds.
 
+The logarithmic Schwarz bound and its seminormed-ring extensions control products
+of two elements in the open unit ball.
+
 ## Main results
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
@@ -46,6 +49,12 @@ together with its exact domain of summability and truncated power-series remaind
   `c > 0` and `|u| < 1`.
 * `Complex.norm_neg_log_one_sub_sub_le`: for complex `z` with `‖z‖ ≤ 1/2`, the remainder
   `-log (1 - z) - z` has norm at most `‖z‖ ^ 2`.
+
+* `Real.neg_log_one_sub_mul_le_sqrt_mul_sqrt`: for `|a|, |b| < 1`, `-log (1 - a * b)`
+  is at most `√(-log (1 - a²)) * √(-log (1 - b²))`.
+* `abs_log_norm_one_add_le_neg_log_one_sub_norm` and
+  `abs_log_norm_one_add_mul_le_sqrt_mul_sqrt`: bounds for `|log ‖1 + w‖|`
+  in a seminormed ring with `‖1‖ = 1`, including the product bound for `w = a * b`.
 
 ## References
 
@@ -295,6 +304,40 @@ theorem neg_log_one_sub_mul_le_sqrt_mul_sqrt {a b : ℝ}
         (abs_nonneg a) ha (abs_nonneg b) hb
 
 end Real
+
+/-- For `‖w‖ < 1`, the absolute logarithm `|log ‖1 + w‖|` is at most `-log (1 - ‖w‖)`. -/
+theorem abs_log_norm_one_add_le_neg_log_one_sub_norm {R : Type*} [SeminormedRing R]
+    [NormOneClass R] {w : R} (hw : ‖w‖ < 1) :
+    |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
+  have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by
+    have h := norm_sub_norm_le (1 : R) (-w)
+    simpa only [norm_one, norm_neg, sub_neg_eq_add] using h
+  have hhi : ‖1 + w‖ ≤ (1 - ‖w‖)⁻¹ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_one, ← one_div, le_div_iff₀ (sub_pos.mpr hw)]
+    nlinarith [sq_nonneg ‖w‖]
+  have hpos := (sub_pos.mpr hw).trans_le hlo
+  rw [abs_le]
+  constructor
+  · rw [neg_neg]
+    exact Real.log_le_log (sub_pos.mpr hw) hlo
+  · rw [← Real.log_inv]
+    exact Real.log_le_log hpos hhi
+
+/-- For two elements of norm less than one, `|log ‖1 + a * b‖|` is bounded by the geometric
+mean of the negative logarithms of one minus their respective squared norms. -/
+theorem abs_log_norm_one_add_mul_le_sqrt_mul_sqrt {R : Type*} [SeminormedRing R]
+    [NormOneClass R] {a b : R} (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) :
+    |Real.log ‖1 + a * b‖| ≤
+      √(-Real.log (1 - ‖a‖ ^ 2)) * √(-Real.log (1 - ‖b‖ ^ 2)) := by
+  have hab : ‖a‖ * ‖b‖ < 1 := by nlinarith [norm_nonneg a, norm_nonneg b]
+  refine (abs_log_norm_one_add_le_neg_log_one_sub_norm ((norm_mul_le a b).trans_lt hab)).trans ?_
+  calc
+    -Real.log (1 - ‖a * b‖) ≤ -Real.log (1 - ‖a‖ * ‖b‖) := by
+      exact neg_le_neg (Real.log_le_log (sub_pos.mpr hab) (sub_le_sub_left (norm_mul_le a b) 1))
+    _ ≤ _ := Real.neg_log_one_sub_mul_le_sqrt_mul_sqrt
+      (by simpa only [abs_of_nonneg (norm_nonneg a)] using ha)
+      (by simpa only [abs_of_nonneg (norm_nonneg b)] using hb)
 
 namespace Complex
 

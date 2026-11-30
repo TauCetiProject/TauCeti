@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 public import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
-import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
@@ -172,44 +171,6 @@ theorem norm_log_one_sub_le_neg_log_one_sub_norm {z : ℂ} (hz : ‖z‖ < 1) :
   refine (hasSum_taylorSeries_neg_log' hz).norm_le_of_bounded
     (Real.hasSum_pow_div_log_of_abs_lt_one (by rwa [abs_norm])) fun j ↦ ?_
   rw [norm_div, norm_pow, ← Nat.cast_add_one, norm_natCast, Nat.cast_add_one]
-
-end Complex
-
-/-- For `‖w‖ < 1`, the absolute logarithm `|log ‖1 + w‖|` is at most `-log (1 - ‖w‖)`. -/
-theorem abs_log_norm_one_add_le_neg_log_one_sub_norm {R : Type*} [SeminormedRing R]
-    [NormOneClass R] {w : R} (hw : ‖w‖ < 1) :
-    |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
-  have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by
-    have h := norm_sub_norm_le (1 : R) (-w)
-    simpa only [norm_one, norm_neg, sub_neg_eq_add] using h
-  have hhi : ‖1 + w‖ ≤ (1 - ‖w‖)⁻¹ := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_one, ← one_div, le_div_iff₀ (sub_pos.mpr hw)]
-    nlinarith [sq_nonneg ‖w‖]
-  have hpos := (sub_pos.mpr hw).trans_le hlo
-  rw [abs_le]
-  constructor
-  · rw [neg_neg]
-    exact Real.log_le_log (sub_pos.mpr hw) hlo
-  · rw [← Real.log_inv]
-    exact Real.log_le_log hpos hhi
-
-/-- For two elements of norm less than one, `|log ‖1 + a * b‖|` is bounded by the geometric
-mean of the negative logarithms of one minus their respective squared norms. -/
-theorem abs_log_norm_one_add_mul_le_sqrt_mul_sqrt {R : Type*} [SeminormedRing R]
-    [NormOneClass R] {a b : R} (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) :
-    |Real.log ‖1 + a * b‖| ≤
-      √(-Real.log (1 - ‖a‖ ^ 2)) * √(-Real.log (1 - ‖b‖ ^ 2)) := by
-  have hab : ‖a‖ * ‖b‖ < 1 := by nlinarith [norm_nonneg a, norm_nonneg b]
-  refine (abs_log_norm_one_add_le_neg_log_one_sub_norm ((norm_mul_le a b).trans_lt hab)).trans ?_
-  calc
-    -Real.log (1 - ‖a * b‖) ≤ -Real.log (1 - ‖a‖ * ‖b‖) := by
-      exact neg_le_neg (Real.log_le_log (sub_pos.mpr hab) (sub_le_sub_left (norm_mul_le a b) 1))
-    _ ≤ _ := Real.neg_log_one_sub_mul_le_sqrt_mul_sqrt
-      (by simpa only [abs_of_nonneg (norm_nonneg a)] using ha)
-      (by simpa only [abs_of_nonneg (norm_nonneg b)] using hb)
-
-namespace Complex
 
 /-- **The truncation error of the Taylor series of `log (1 - z)⁻¹`.** For `‖z‖ < 1`, the partial
 sum `∑ j ∈ Icc 1 n, z ^ j / j` approximates `log (1 - z)⁻¹ = -log (1 - z)` to within

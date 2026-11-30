@@ -49,6 +49,10 @@ Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹`
   `eLpNorm f 1 μ ≤ eLpNorm g 1 μ` to `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ` when `g` is integrable.
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
+
+The square root of a nonnegative integrable function belongs to `L²`
+(`Integrable.memLp_two_sqrt`), and its norm is the square root of the integral
+(`MeasureTheory.lpNorm_two_sqrt_eq_sqrt_integral`).
 -/
 
 public section

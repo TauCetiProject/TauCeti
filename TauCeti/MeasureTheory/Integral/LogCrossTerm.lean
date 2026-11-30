@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
+public import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
@@ -58,7 +58,7 @@ theorem integrable_log_norm_one_add_mul [MeasurableSpace R] [OpensMeasurableSpac
   exact hdom.mono' hmeas (by simpa only [Real.norm_eq_abs, Pi.mul_apply] using hbound)
 
 /-- The integral of the absolute logarithmic cross term is at most the geometric mean of the
-two integrable logarithmic defects. -/
+integrals of the two logarithmic defects. -/
 theorem integral_abs_log_norm_one_add_mul_le [MeasurableSpace R] [OpensMeasurableSpace R]
     [MeasurableAdd R] [MeasurableMul₂ R] (hma : AEMeasurable a μ) (hmb : AEMeasurable b μ)
     (ha : ∀ᵐ x ∂μ, ‖a x‖ < 1) (hb : ∀ᵐ x ∂μ, ‖b x‖ < 1)

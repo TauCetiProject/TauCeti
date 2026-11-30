@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Real.Sqrt
@@ -67,10 +67,8 @@ theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
 /-- The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable,
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
 theorem memLp_two_sqrt_toReal_rnDeriv (μ ν : Measure α) [IsFiniteMeasure μ] :
-    MemLp (fun x ↦ √(μ.rnDeriv ν x).toReal) 2 ν := by
-  refine (memLp_two_iff_integrable_sq
-    (μ.measurable_rnDeriv _).ennreal_toReal.sqrt.aestronglyMeasurable).mpr ?_
-  simpa only [Real.sq_sqrt ENNReal.toReal_nonneg] using integrable_toReal_rnDeriv
+    MemLp (fun x ↦ √(μ.rnDeriv ν x).toReal) 2 ν :=
+  integrable_toReal_rnDeriv.memLp_two_sqrt (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg)
 
 /-- The geometric mean `√(dμ/dκ · dν/dκ)` of the densities of finite measures `μ` and `ν` is
 integrable, whatever the reference measure `κ`. -/
