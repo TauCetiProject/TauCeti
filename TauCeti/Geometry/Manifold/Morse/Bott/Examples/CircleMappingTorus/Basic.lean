@@ -60,10 +60,24 @@ and the other homology groups vanish. For the Klein bottle over `ℤ` this is `H
 Replacing the negative line by a trivial line, `u = 1`, would instead give `H₁ = R²` and
 `H₂ = R`, the homology of the torus.
 
-Only the model is constructed here. Its identification with the Bott complex of geometric chains
-of the height function, the vanishing of the trajectory correspondence for a reflection-invariant
-metric, and the comparison of the homology classes of the critical circles with those of `K`
-through chain maps are not.
+**The critical circles in `H₁`.** In degree one the comparison with `H₁(K; ℤ)` is geometric. Orient
+both critical circles by increasing `t`. The edge of `C₀` goes to the class of `C₀`, and the vertex
+of `C₁` to the class of the fibre circle, which for a reflection-invariant product metric is the
+closure of the unstable manifold of a point of `C₁`
+(`circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_neg_one` and
+`circleMappingTorusSingularHomologyEquivNegOne_symm_singularHomologyMap_mk_zero`). In the
+coordinates `(a, b mod 2)` of `H₁ = ℤ × ℤ/2`, the class of `C₀` is `(1, 0)`, the fibre circle is
+`(0, 1)`, and the class of `C₁` is `(1, 1)`
+(`circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_one`). So the two
+critical circles agree modulo torsion but differ by the nonzero torsion class. This rests on the
+computation of their singular classes
+(`TauCeti.KleinBottle.singularHomologyOneLinearEquiv_closedOrbitHomologyClass_one`,
+`TauCeti.KleinBottle.singularHomologyOneLinearEquiv_closedOrbitHomologyClass_neg_one`).
+
+Only the model and this identification of homology are constructed here. They do not include the
+identification of the model with the Bott complex of geometric chains of the height function, the
+vanishing of the trajectory correspondence for a reflection-invariant metric, or chain maps between
+the model and singular chains inducing the comparison.
 
 ## Main definitions
 
@@ -102,6 +116,11 @@ through chain maps are not.
 * `TauCeti.BottChainData.circleMappingTorusSingularHomologyEquivNegOne`: in every degree, an
   isomorphism of the homology of the Klein bottle model over `ℤ` with the singular homology of the
   Klein bottle.
+* `circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_neg_one`,
+  `circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_one`,
+  `circleMappingTorusSingularHomologyEquivNegOne_symm_singularHomologyMap_mk_zero`: in degree one,
+  the critical circles `C₀` and `C₁` correspond to `(1, 0)` and `(1, 1)` and the fibre circle to
+  `(0, 1)`.
 
 ## References
 
@@ -645,23 +664,37 @@ theorem isZero_homology_two_circleMappingTorusComplex_neg_one :
         smul_eq_mul] at h
       omega
 
+/-- The automorphism `(a, b) ↦ (-a, b + a mod 2)` of `ℤ × ℤ/2`. It converts the coordinates of the
+Klein bottle model (the coefficients on the edge of `C₀` and on the vertex of `C₁`) into the
+coordinates of `H₁(K; ℤ) ≃ ℤ × ℤ/2` given by `TauCeti.KleinBottle.singularHomologyOneLinearEquiv`,
+in which the edge of `C₀` is the closed orbit through `-1` and the vertex of `C₁` the fibre
+circle. -/
+private def circleMappingTorusCoordChange : (ℤ × ZMod 2) ≃ₗ[ℤ] ℤ × ZMod 2 :=
+  (LinearEquiv.neg ℤ).skewProd (LinearEquiv.refl ℤ (ZMod 2))
+    (Int.castAddHom (ZMod 2)).toIntLinearMap
+
 /-- **The Klein bottle model has the integral homology of the Klein bottle**: in every degree `k`,
 the homology of the model over `ℤ` is isomorphic to the singular homology `H_k(K; ℤ)`. Both are
-`ℤ`, `ℤ × ℤ/2` and `0` in degrees `0`, `1` and `≥ 2`; in degrees `0` and `1` the isomorphism is
-`TauCeti.BottChainData.circleMappingTorusHomologyZeroEquiv` and
-`TauCeti.BottChainData.circleMappingTorusHomologyOneEquivNegOne` followed by the inverse of
-`TauCeti.KleinBottle.singularHomologyZeroLinearEquiv` and
-`TauCeti.KleinBottle.singularHomologyOneLinearEquiv`
-(`TauCeti.BottChainData.circleMappingTorusSingularHomologyEquivNegOne_zero`,
-`TauCeti.BottChainData.circleMappingTorusSingularHomologyEquivNegOne_one`). The isomorphisms are
-not induced by chain maps between the model and singular chains. -/
+`ℤ`, `ℤ × ℤ/2` and `0` in degrees `0`, `1` and `≥ 2`. In degree `0` the isomorphism is
+`TauCeti.BottChainData.circleMappingTorusHomologyZeroEquiv` followed by the inverse of
+`TauCeti.KleinBottle.singularHomologyZeroLinearEquiv`
+(`TauCeti.BottChainData.circleMappingTorusSingularHomologyEquivNegOne_zero`). In degree `1` it is
+the geometric identification: the class of the edge of the minimum circle `C₀`, oriented by
+increasing `t`, goes to the class of `C₀`, and the class of the vertex of the maximum circle `C₁`
+to the class of the fibre circle, which for a reflection-invariant product metric is the closure of
+the unstable manifold of a point of `C₁`
+(`circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_neg_one`,
+`circleMappingTorusSingularHomologyEquivNegOne_symm_singularHomologyMap_mk_zero`). The class of `C₁`
+then corresponds to the edge of `C₀` plus the vertex of `C₁`
+(`circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_one`). The
+isomorphisms are not induced by chain maps between the model and singular chains. -/
 noncomputable def circleMappingTorusSingularHomologyEquivNegOne :
     (k : ℕ) → (circleMappingTorusComplex ℤ (-1)).homology k ≃ₗ[ℤ]
       ((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of KleinBottle)
   | 0 => circleMappingTorusHomologyZeroEquiv ℤ (-1) ≪≫ₗ
       KleinBottle.singularHomologyZeroLinearEquiv.symm
-  | 1 => circleMappingTorusHomologyOneEquivNegOne ≪≫ₗ
+  | 1 => circleMappingTorusHomologyOneEquivNegOne ≪≫ₗ circleMappingTorusCoordChange ≪≫ₗ
       KleinBottle.singularHomologyOneLinearEquiv.symm
   | n + 2 =>
     have h : IsZero ((circleMappingTorusComplex ℤ (-1)).homology ((n + 2 : ℕ) : ℤ)) := by
@@ -679,14 +712,67 @@ theorem circleMappingTorusSingularHomologyEquivNegOne_zero :
         KleinBottle.singularHomologyZeroLinearEquiv.symm :=
   (rfl)
 
-/-- In degree `1` the comparison with the singular homology of the Klein bottle is
-`TauCeti.BottChainData.circleMappingTorusHomologyOneEquivNegOne` followed by the inverse of
-`TauCeti.KleinBottle.singularHomologyOneLinearEquiv`. -/
-theorem circleMappingTorusSingularHomologyEquivNegOne_one :
-    circleMappingTorusSingularHomologyEquivNegOne 1 =
-      circleMappingTorusHomologyOneEquivNegOne ≪≫ₗ
-        KleinBottle.singularHomologyOneLinearEquiv.symm :=
-  (rfl)
+/-- **The degree-one comparison in coordinates.** If a class of `H₁` of the Klein bottle model has
+coefficient `a` on the edge of `C₀` and coefficient `b mod 2` on the vertex of `C₁`
+(`TauCeti.BottChainData.circleMappingTorusHomologyOneEquivNegOne`), then its image in `H₁(K; ℤ)` has
+coordinates `(-a, b + a mod 2)` under `TauCeti.KleinBottle.singularHomologyOneLinearEquiv`. -/
+theorem singularHomologyOneLinearEquiv_circleMappingTorusSingularHomologyEquivNegOne_one
+    (x : (circleMappingTorusComplex ℤ (-1)).homology 1) :
+    KleinBottle.singularHomologyOneLinearEquiv (circleMappingTorusSingularHomologyEquivNegOne 1 x) =
+      (-(circleMappingTorusHomologyOneEquivNegOne x).1,
+        (circleMappingTorusHomologyOneEquivNegOne x).2 +
+          ((circleMappingTorusHomologyOneEquivNegOne x).1 : ZMod 2)) := by
+  simp [circleMappingTorusSingularHomologyEquivNegOne, circleMappingTorusCoordChange,
+    LinearEquiv.skewProd_apply]
+
+attribute [local instance] finrank_real_complex_fact'
+
+/-- **The minimum circle `C₀` is the edge of `C₀`.** The class of the closed orbit through `-1`,
+the minimum circle `C₀` of the height function, traversed `d` times in the direction of increasing
+`t`, corresponds to `d` times the edge of `C₀` in the Klein bottle model. -/
+theorem circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_neg_one {d : ℕ}
+    (hx : Function.IsPeriodicPt conjCircleDiffeomorph d (-1)) :
+    (circleMappingTorusSingularHomologyEquivNegOne 1).symm
+        (SmoothMappingTorus.closedOrbitHomologyClass hx) =
+      circleMappingTorusHomologyOneEquivNegOne.symm ((d : ℤ), 0) :=
+  (LinearEquiv.symm_apply_eq _).2 <| KleinBottle.singularHomologyOneLinearEquiv.injective <|
+    (KleinBottle.singularHomologyOneLinearEquiv_closedOrbitHomologyClass_neg_one hx).trans (by
+      rw [singularHomologyOneLinearEquiv_circleMappingTorusSingularHomologyEquivNegOne_one,
+        LinearEquiv.apply_symm_apply]
+      simp)
+
+/-- **The maximum circle `C₁` is the edge of `C₀` plus the vertex of `C₁`.** The class of the
+closed orbit through `1`, the maximum circle `C₁` of the height function, traversed `d` times in
+the direction of increasing `t`, corresponds in the Klein bottle model to `d` times the edge of
+`C₀` plus `d` times the vertex of `C₁`. So `C₀` and `C₁` have the same image in `H₁(K; ℤ)` modulo
+torsion, and for odd `d` they differ by the nonzero torsion class, the vertex of `C₁`. -/
+theorem circleMappingTorusSingularHomologyEquivNegOne_symm_closedOrbitHomologyClass_one {d : ℕ}
+    (hx : Function.IsPeriodicPt conjCircleDiffeomorph d 1) :
+    (circleMappingTorusSingularHomologyEquivNegOne 1).symm
+        (SmoothMappingTorus.closedOrbitHomologyClass hx) =
+      circleMappingTorusHomologyOneEquivNegOne.symm ((d : ℤ), (d : ZMod 2)) :=
+  (LinearEquiv.symm_apply_eq _).2 <| KleinBottle.singularHomologyOneLinearEquiv.injective <|
+    (KleinBottle.singularHomologyOneLinearEquiv_closedOrbitHomologyClass_one hx).trans (by
+      rw [singularHomologyOneLinearEquiv_circleMappingTorusSingularHomologyEquivNegOne_one,
+        LinearEquiv.apply_symm_apply]
+      simp [CharTwo.add_self_eq_zero])
+
+/-- **The fibre circle is the vertex of `C₁`.** The image of `y ∈ H₁(S¹; ℤ)` under the inclusion of
+the fibre `z ↦ [0, z]` corresponds in the Klein bottle model to `n mod 2` times the vertex of the
+maximum circle `C₁`, where `n ∈ ℤ` is the class of `y` under `H₁(S¹; ℤ) ≅ ℤ`. -/
+theorem circleMappingTorusSingularHomologyEquivNegOne_symm_singularHomologyMap_mk_zero (y) :
+    (circleMappingTorusSingularHomologyEquivNegOne 1).symm
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).map
+          (TopCat.ofHom ⟨KleinBottle.mk 0,
+            (SmoothMappingTorus.isClosedEmbedding_mk _ 0).continuous⟩)).hom y) =
+      circleMappingTorusHomologyOneEquivNegOne.symm (0,
+        (((ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of ℤ ℤ)
+          Complex.finrank_real_complex le_rfl).hom.hom y : ZMod 2)) :=
+  (LinearEquiv.symm_apply_eq _).2 <| KleinBottle.singularHomologyOneLinearEquiv.injective <|
+    (KleinBottle.singularHomologyOneLinearEquiv_singularHomologyMap_mk_zero y).trans (by
+      rw [singularHomologyOneLinearEquiv_circleMappingTorusSingularHomologyEquivNegOne_one,
+        LinearEquiv.apply_symm_apply]
+      simp only [neg_zero, Int.cast_zero, add_zero])
 
 variable (R) in
 /-- **For a trivial negative line, `H₁ = R²`**: the differential `d₂` vanishes. This is the case of
