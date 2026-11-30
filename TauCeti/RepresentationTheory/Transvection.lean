@@ -96,7 +96,8 @@ variable [CommRing k] [AddCommGroup H] [Module k H]
 
 /-- The transvection representation is unipotent: each `transvectionRepresentation k a σ - 1`
 squares to zero. -/
-theorem transvectionRepresentation_sub_one_sq [Monoid G] (a : G →* Multiplicative H) (σ : G) :
+theorem transvectionRepresentation_sub_one_sq_eq_zero [Monoid G] (a : G →* Multiplicative H)
+    (σ : G) :
     (transvectionRepresentation k a σ - 1) ^ 2 = 0 := by
   ext p <;> simp [sq]
 
