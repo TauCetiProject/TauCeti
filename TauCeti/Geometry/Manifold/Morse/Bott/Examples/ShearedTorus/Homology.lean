@@ -71,7 +71,8 @@ not induced by chain maps.
   of a cycle `(x, y)` of degree `1` of the sheared model, read through `x + P y`.
 * `TauCeti.BottChainData.isZero_homology_shearedTorusPolygonComplex`: the homology of the sheared
   model vanishes outside degrees `0`, `1` and `2`.
-* `coe_orbitRelQuotientFirstHomologyEquiv_shearedTorusPolygonSingularHomologyEquiv_one`,
+* `coe_orbitRelQuotientFirstHomologyEquiv_shearedTorusPolygonSingularHomologyEquiv_one`, in the
+  namespace `TauCeti.BottChainData`, and
   `TauCeti.BottChainData.shearedTorusPolygonSingularHomologyEquiv_two`: the images in the homology
   of the torus in degrees `1` and `2`.
 
@@ -105,9 +106,10 @@ abbrev symmetricTorusPolygonChains (j : ℤ) : Submodule R (Fin 2 → (ZMod n �
 
 variable {R n}
 
-/-- A chain of the symmetric model has total degree `j` exactly when its vertex and edge
-coefficients on `C₀` vanish unless `j = 0` and `j = 1`, and those on `C₁`, shifted by the rank
-`1`, vanish unless `j = 1` and `j = 2`. -/
+/-- A chain of the symmetric model has total degree `j` exactly when its vertex coefficients on
+`C₀` vanish unless `j = 0` and its edge coefficients on `C₀` unless `j = 1`, and, shifted by the
+rank `1`, its vertex coefficients on `C₁` vanish unless `j = 1` and its edge coefficients on `C₁`
+unless `j = 2`. -/
 theorem mem_symmetricTorusPolygonChains_iff {j : ℤ} {x : Fin 2 → (ZMod n → R) × (ZMod n → R)} :
     x ∈ symmetricTorusPolygonChains R n j ↔
       (j ≠ 0 → (x 0).1 = 0) ∧ (j ≠ 1 → (x 0).2 = 0) ∧ (j ≠ 1 → (x 1).1 = 0) ∧
