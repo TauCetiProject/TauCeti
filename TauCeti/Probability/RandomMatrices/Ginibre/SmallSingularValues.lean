@@ -73,12 +73,9 @@ theorem measureReal_infDist_row_span_shifted_ginibreComplex_lt_le
     (htranspose.comp_aemeasurable hAm) i ?_
   intro v
   let U := span ℂ (range v)
-  have hdim := U.finrank_add_finrank_orthogonal
-  rw [finrank_euclideanSpace, Fintype.card_fin] at hdim
-  have hspan : finrank ℂ U ≤ m - 1 := by
-    have hcard : Fintype.card {j : Fin m // j ≠ i} = m - 1 := by simp
-    exact (finrank_range_le_card (R := ℂ) v).trans_eq hcard
-  have hd : n - (m - 1) ≤ finrank ℂ Uᗮ := by omega
+  have hd : n - (m - 1) ≤ finrank ℂ Uᗮ := by
+    simpa [U, finrank_euclideanSpace] using
+      TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℂ) v
   have hrow : HasLaw (fun ω ↦ X ω i) (Measure.pi fun _ ↦ properComplexGaussianScalar) P :=
     hasLaw_pi_iff.mpr
       ⟨hind.precomp (g := fun j ↦ (i, j)) (fun _ _ h ↦ congrArg Prod.snd h), hentry i⟩
