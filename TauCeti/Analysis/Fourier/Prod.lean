@@ -26,10 +26,12 @@ either composite of the two is the full transform `𝓕 f`
 (`Real.fourier_eq_partialFourierFst_partialFourierSnd`,
 `Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
 (`Real.partialFourierFst_partialFourierSnd_comm`). A partial transform sends a tensor product to
-the tensor product with the transformed factor (`Real.partialFourierSnd_prod_smul`), and applied
-twice it reflects its own variable (`Real.partialFourierSnd_partialFourierSnd`), by Fourier
-inversion on each fibre. `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` show
-that the partial transforms preserve Schwartz space.
+the tensor product with the transformed factor (`Real.partialFourierSnd_prod_smul`). For complete
+`F`, applied twice it reflects its own variable at a point
+(`Real.partialFourierSnd_partialFourierSnd`) by Fourier inversion on the fibre through that point,
+provided the fibre and its Fourier transform are integrable and the fibre is continuous at the
+reflected point. `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` show that the
+partial transforms preserve Schwartz space.
 -/
 
 public section
@@ -89,6 +91,58 @@ omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] 
 theorem partialFourierFst_apply (f : WithLp 2 (E × D) → F) (p : WithLp 2 (E × D)) :
     partialFourierFst f p = 𝓕 (fun x ↦ f (toLp 2 (x, p.snd))) p.fst :=
   (rfl)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+@[simp]
+theorem partialFourierSnd_zero : partialFourierSnd (0 : WithLp 2 (E × D) → F) = 0 := by
+  ext p
+  simp [partialFourierSnd_apply, fourier_eq]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+@[simp]
+theorem partialFourierFst_zero : partialFourierFst (0 : WithLp 2 (E × D) → F) = 0 := by
+  ext p
+  simp [partialFourierFst_apply, fourier_eq]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+theorem partialFourierSnd_const_smul (c : ℂ) (f : WithLp 2 (E × D) → F) :
+    partialFourierSnd (c • f) = c • partialFourierSnd f := by
+  ext p
+  simp only [partialFourierSnd_apply, fourier_eq, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+theorem partialFourierFst_const_smul (c : ℂ) (f : WithLp 2 (E × D) → F) :
+    partialFourierFst (c • f) = c • partialFourierFst f := by
+  ext p
+  simp only [partialFourierFst_apply, fourier_eq, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- The partial Fourier transform in the second variable is additive at `p = (x, η)` on functions
+whose fibres `f (x, ·)` and `g (x, ·)` are integrable. -/
+theorem partialFourierSnd_add {f g : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun y ↦ f (toLp 2 (p.fst, y)))
+    (hg : Integrable fun y ↦ g (toLp 2 (p.fst, y))) :
+    partialFourierSnd (f + g) p = partialFourierSnd f p + partialFourierSnd g p := by
+  simp only [partialFourierSnd_apply, fourier_eq, Pi.add_apply, smul_add]
+  exact integral_add ((fourierIntegral_convergent_iff _).mpr hf)
+    ((fourierIntegral_convergent_iff _).mpr hg)
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+/-- The partial Fourier transform in the first variable is additive at `p = (ξ, y)` on functions
+whose fibres `f (·, y)` and `g (·, y)` are integrable. -/
+theorem partialFourierFst_add {f g : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun x ↦ f (toLp 2 (x, p.snd)))
+    (hg : Integrable fun x ↦ g (toLp 2 (x, p.snd))) :
+    partialFourierFst (f + g) p = partialFourierFst f p + partialFourierFst g p := by
+  simp only [partialFourierFst_apply, fourier_eq, Pi.add_apply, smul_add]
+  exact integral_add ((fourierIntegral_convergent_iff _).mpr hf)
+    ((fourierIntegral_convergent_iff _).mpr hg)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E] in

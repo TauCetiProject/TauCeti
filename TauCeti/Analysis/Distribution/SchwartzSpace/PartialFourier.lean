@@ -14,13 +14,14 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 /-!
 # Partial Fourier transforms of Schwartz functions
 
-On the Euclidean product `WithLp 2 (E × D)` of finite-dimensional real inner product spaces, the
-partial Fourier transforms `Real.partialFourierSnd` and `Real.partialFourierFst` (the Fourier
-transform in one of the two variables) preserve Schwartz space. This file packages them as linear
-maps `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` of
-`𝓢(WithLp 2 (E × D), F)` and records, for Schwartz functions, that either composite of the two
-partial transforms is the Fourier transform, so they commute, and that each applied twice reflects
-its own variable, so it is bijective.
+On the product `WithLp 2 (E × D)` of finite-dimensional real normed spaces, the partial Fourier
+transforms `Real.partialFourierSnd` and `Real.partialFourierFst` (the Fourier transform in one of
+the two variables, which needs an inner product only on the transformed factor) preserve Schwartz
+space. This file packages them as linear maps `SchwartzMap.partialFourierSnd` and
+`SchwartzMap.partialFourierFst` of `𝓢(WithLp 2 (E × D), F)` and records, for Schwartz functions,
+that when both factors are inner product spaces either composite of the two partial transforms is
+the Fourier transform, so they commute, and that for complete `F` each applied twice reflects its
+own variable, so it is bijective.
 
 Both are instances of one construction, the transform in the `D`-variable on a
 finite-dimensional space `V` split as `E × D` by a continuous linear equivalence `e`, for any
@@ -42,8 +43,9 @@ smoothness and the decay of every derivative.
 * `SchwartzMap.fourier_eq_partialFourierFst_partialFourierSnd`: `𝓕 f` is the partial transform in
   the second variable followed by that in the first, and
   `SchwartzMap.partialFourierFst_partialFourierSnd_comm`: the two commute.
-* `SchwartzMap.partialFourierSnd_partialFourierSnd`: applied twice, the partial transform in the
-  second variable is `f ↦ f (x, -y)`; `SchwartzMap.partialFourierSnd_bijective`.
+* `SchwartzMap.partialFourierSnd_partialFourierSnd`: for complete `F`, applied twice, the partial
+  transform in the second variable is `f ↦ f (x, -y)`; `SchwartzMap.partialFourierSnd_bijective`:
+  for complete `F`, it is bijective.
 
 ## References
 
@@ -133,6 +135,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (e : V ≃L[ℝ]
 /-- The partial Fourier transform in the `D`-variable of a function on `V ≃ E × D`. -/
 private def pfe {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] (f : V → G) (v : V) : G :=
   𝓕 (fun y ↦ f (e.symm ((e v).1, y))) (e v).2
+
+/-- The partial transform along `e` as a parametric integral over `D`. -/
+private theorem pfe_eq_integral {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    (f : V → G) : pfe e f = fun v ↦ ∫ y, 𝐞 (-⟪y, (e v).2⟫) • f (e.symm ((e v).1, y)) :=
+  funext fun v ↦ fourier_eq _ (e v).2
 
 omit [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
 /-- The slice `y ↦ f (e⁻¹ (x, y))` of a Schwartz function. -/
@@ -230,8 +237,7 @@ private theorem hasFDerivAt_pfe (f : 𝓢(V, F)) (v : V) :
     (compCLMOfContinuousLinearEquiv ℝ e.symm (pfeDeriv e f)) (Module.finrank ℝ D + 1)
   have hchar (q : V) : Continuous fun y : D ↦ 𝐞 (-⟪y, (e q).2⟫) :=
     continuous_fourierChar.comp (by fun_prop)
-  rw [show pfe e f = fun q ↦ ∫ y, 𝐞 (-⟪y, (e q).2⟫) • f (e.symm ((e q).1, y)) from
-    funext fun q ↦ fourier_eq _ _, pfe, fourier_eq]
+  rw [pfe_eq_integral, pfe_eq_integral]
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le
     (bound := fun y ↦ C * (1 + ‖y‖) ^ (-((Module.finrank ℝ D + 1 : ℕ) : ℝ))) Filter.univ_mem
     (Filter.Eventually.of_forall fun q ↦
@@ -332,25 +338,17 @@ private theorem pfeLinear_apply (f : 𝓢(V, F)) (v : V) : pfeLinear e f v = pfe
 
 end Core
 
-section Partial
+section PartialSnd
 
-variable {E D F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup D] [InnerProductSpace ℝ D]
-  [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
-  [NormedAddCommGroup F] [NormedSpace ℂ F]
+variable {E D F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- **The partial Fourier transform in the second variable preserves Schwartz space**: the linear
 map `f ↦ ((x, η) ↦ 𝓕 (f (x, ·)) η)` of `𝓢(WithLp 2 (E × D), F)`. -/
 def partialFourierSnd : 𝓢(WithLp 2 (E × D), F) →ₗ[ℂ] 𝓢(WithLp 2 (E × D), F) :=
   pfeLinear (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
 
-/-- **The partial Fourier transform in the first variable preserves Schwartz space**: the linear
-map `f ↦ ((ξ, y) ↦ 𝓕 (f (·, y)) ξ)` of `𝓢(WithLp 2 (E × D), F)`. -/
-def partialFourierFst : 𝓢(WithLp 2 (E × D), F) →ₗ[ℂ] 𝓢(WithLp 2 (E × D), F) :=
-  pfeLinear
-    ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).trans (ContinuousLinearEquiv.prodComm ℝ E D))
-
-omit [MeasurableSpace E] [BorelSpace E] in
 @[simp]
 theorem coe_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F)) :
     ⇑(partialFourierSnd f) = Real.partialFourierSnd ⇑f := by
@@ -359,7 +357,59 @@ theorem coe_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F)) :
   simp only [prodContinuousLinearEquiv_apply, prodContinuousLinearEquiv_symm_apply, ofLp_fst,
     ofLp_snd]
 
-omit [MeasurableSpace D] [BorelSpace D] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
+/-- The fibres `y ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
+private theorem exists_schwartz_eq_fibre_snd (f : 𝓢(WithLp 2 (E × D), F)) (x : E) :
+    ∃ g : 𝓢(D, F), ⇑g = fun y ↦ f (WithLp.toLp 2 (x, y)) :=
+  ⟨_, by simpa only [prodContinuousLinearEquiv_symm_apply] using
+    slice_eq (WithLp.prodContinuousLinearEquiv 2 ℝ E D) f x⟩
+
+variable [CompleteSpace F]
+
+/-- **Fourier inversion for the partial transform in the second variable**: for complete `F`, on
+Schwartz space, applying it twice is `f ↦ ((x, y) ↦ f (x, -y))`. -/
+theorem partialFourierSnd_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F))
+    (p : WithLp 2 (E × D)) :
+    partialFourierSnd (partialFourierSnd f) p = f (WithLp.toLp 2 (p.fst, -p.snd)) := by
+  rw [coe_partialFourierSnd, coe_partialFourierSnd]
+  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_snd f p.fst
+  refine Real.partialFourierSnd_partialFourierSnd ?_ ?_ ?_ <;> rw [← hg]
+  · exact g.integrable (μ := volume)
+  · rw [← fourier_coe]
+    exact (𝓕 g).integrable (μ := volume)
+  · exact g.continuous.continuousAt
+
+/-- For complete `F`, applying the partial Fourier transform in the second variable four times
+gives the original Schwartz function. -/
+theorem partialFourierSnd_four (f : 𝓢(WithLp 2 (E × D), F)) :
+    partialFourierSnd (partialFourierSnd (partialFourierSnd (partialFourierSnd f))) = f := by
+  ext p
+  rw [partialFourierSnd_partialFourierSnd, partialFourierSnd_partialFourierSnd]
+  simp only [toLp_fst, toLp_snd, neg_neg]
+  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
+
+/-- For complete `F`, the partial Fourier transform in the second variable is a bijection of
+Schwartz space. -/
+theorem partialFourierSnd_bijective :
+    Function.Bijective (partialFourierSnd : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨fun f ↦ partialFourierSnd (partialFourierSnd (partialFourierSnd f)),
+      partialFourierSnd_four, partialFourierSnd_four⟩
+
+end PartialSnd
+
+section PartialFst
+
+variable {E D F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup D] [NormedSpace ℝ D]
+  [FiniteDimensional ℝ D] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **The partial Fourier transform in the first variable preserves Schwartz space**: the linear
+map `f ↦ ((ξ, y) ↦ 𝓕 (f (·, y)) ξ)` of `𝓢(WithLp 2 (E × D), F)`. -/
+def partialFourierFst : 𝓢(WithLp 2 (E × D), F) →ₗ[ℂ] 𝓢(WithLp 2 (E × D), F) :=
+  pfeLinear
+    ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).trans (ContinuousLinearEquiv.prodComm ℝ E D))
+
 @[simp]
 theorem coe_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F)) :
     ⇑(partialFourierFst f) = Real.partialFourierFst ⇑f := by
@@ -369,6 +419,57 @@ theorem coe_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F)) :
     prodContinuousLinearEquiv_apply, prodContinuousLinearEquiv_symm_apply,
     ContinuousLinearEquiv.prodComm_apply, ContinuousLinearEquiv.prodComm_symm, Prod.swap_prod_mk,
     Prod.fst_swap, Prod.snd_swap, ofLp_fst, ofLp_snd]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D] in
+/-- The fibres `x ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
+private theorem exists_schwartz_eq_fibre_fst (f : 𝓢(WithLp 2 (E × D), F)) (y : D) :
+    ∃ g : 𝓢(E, F), ⇑g = fun x ↦ f (WithLp.toLp 2 (x, y)) :=
+  ⟨_, by simpa only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.prodComm_symm,
+    ContinuousLinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+    prodContinuousLinearEquiv_symm_apply] using
+    slice_eq ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).trans
+      (ContinuousLinearEquiv.prodComm ℝ E D)) f y⟩
+
+variable [CompleteSpace F]
+
+/-- **Fourier inversion for the partial transform in the first variable**: for complete `F`, on
+Schwartz space, applying it twice is `f ↦ ((x, y) ↦ f (-x, y))`. -/
+theorem partialFourierFst_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F))
+    (p : WithLp 2 (E × D)) :
+    partialFourierFst (partialFourierFst f) p = f (WithLp.toLp 2 (-p.fst, p.snd)) := by
+  rw [coe_partialFourierFst, coe_partialFourierFst]
+  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_fst f p.snd
+  refine Real.partialFourierFst_partialFourierFst ?_ ?_ ?_ <;> rw [← hg]
+  · exact g.integrable (μ := volume)
+  · rw [← fourier_coe]
+    exact (𝓕 g).integrable (μ := volume)
+  · exact g.continuous.continuousAt
+
+/-- For complete `F`, applying the partial Fourier transform in the first variable four times
+gives the original Schwartz function. -/
+theorem partialFourierFst_four (f : 𝓢(WithLp 2 (E × D), F)) :
+    partialFourierFst (partialFourierFst (partialFourierFst (partialFourierFst f))) = f := by
+  ext p
+  rw [partialFourierFst_partialFourierFst, partialFourierFst_partialFourierFst]
+  simp only [toLp_fst, toLp_snd, neg_neg]
+  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
+
+/-- For complete `F`, the partial Fourier transform in the first variable is a bijection of
+Schwartz space. -/
+theorem partialFourierFst_bijective :
+    Function.Bijective (partialFourierFst : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨fun f ↦ partialFourierFst (partialFourierFst (partialFourierFst f)),
+      partialFourierFst_four, partialFourierFst_four⟩
+
+end PartialFst
+
+section Partial
+
+variable {E D F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup D] [InnerProductSpace ℝ D]
+  [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- The Fourier transform of a Schwartz function on `WithLp 2 (E × D)` is its partial transform
 in the second variable followed by the partial transform in the first. -/
@@ -391,85 +492,6 @@ theorem partialFourierFst_partialFourierSnd_comm (f : 𝓢(WithLp 2 (E × D), F)
     partialFourierFst (partialFourierSnd f) = partialFourierSnd (partialFourierFst f) := by
   rw [← fourier_eq_partialFourierFst_partialFourierSnd,
     fourier_eq_partialFourierSnd_partialFourierFst]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
-  [MeasurableSpace D] [BorelSpace D] in
-/-- The fibres `y ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
-private theorem exists_schwartz_eq_fibre_snd (f : 𝓢(WithLp 2 (E × D), F)) (x : E) :
-    ∃ g : 𝓢(D, F), ⇑g = fun y ↦ f (WithLp.toLp 2 (x, y)) :=
-  ⟨_, slice_eq (WithLp.prodContinuousLinearEquiv 2 ℝ E D) f x⟩
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
-  [MeasurableSpace D] [BorelSpace D] in
-/-- The fibres `x ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
-private theorem exists_schwartz_eq_fibre_fst (f : 𝓢(WithLp 2 (E × D), F)) (y : D) :
-    ∃ g : 𝓢(E, F), ⇑g = fun x ↦ f (WithLp.toLp 2 (x, y)) :=
-  ⟨_, slice_eq ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).trans
-    (ContinuousLinearEquiv.prodComm ℝ E D)) f y⟩
-
-variable [CompleteSpace F]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **Fourier inversion for the partial transform in the second variable**: on Schwartz space,
-applying it twice is `f ↦ ((x, y) ↦ f (x, -y))`. -/
-theorem partialFourierSnd_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F))
-    (p : WithLp 2 (E × D)) :
-    partialFourierSnd (partialFourierSnd f) p = f (WithLp.toLp 2 (p.fst, -p.snd)) := by
-  rw [coe_partialFourierSnd, coe_partialFourierSnd]
-  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_snd f p.fst
-  refine Real.partialFourierSnd_partialFourierSnd ?_ ?_ ?_ <;> rw [← hg]
-  · exact g.integrable (μ := volume)
-  · rw [← fourier_coe]
-    exact (𝓕 g).integrable (μ := volume)
-  · exact g.continuous.continuousAt
-
-omit [MeasurableSpace D] [BorelSpace D] in
-/-- **Fourier inversion for the partial transform in the first variable**: on Schwartz space,
-applying it twice is `f ↦ ((x, y) ↦ f (-x, y))`. -/
-theorem partialFourierFst_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F))
-    (p : WithLp 2 (E × D)) :
-    partialFourierFst (partialFourierFst f) p = f (WithLp.toLp 2 (-p.fst, p.snd)) := by
-  rw [coe_partialFourierFst, coe_partialFourierFst]
-  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_fst f p.snd
-  refine Real.partialFourierFst_partialFourierFst ?_ ?_ ?_ <;> rw [← hg]
-  · exact g.integrable (μ := volume)
-  · rw [← fourier_coe]
-    exact (𝓕 g).integrable (μ := volume)
-  · exact g.continuous.continuousAt
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The partial Fourier transform in the second variable has order four on Schwartz space. -/
-theorem partialFourierSnd_four (f : 𝓢(WithLp 2 (E × D), F)) :
-    partialFourierSnd (partialFourierSnd (partialFourierSnd (partialFourierSnd f))) = f := by
-  ext p
-  rw [partialFourierSnd_partialFourierSnd, partialFourierSnd_partialFourierSnd]
-  simp only [toLp_fst, toLp_snd, neg_neg]
-  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
-
-omit [MeasurableSpace D] [BorelSpace D] in
-/-- The partial Fourier transform in the first variable has order four on Schwartz space. -/
-theorem partialFourierFst_four (f : 𝓢(WithLp 2 (E × D), F)) :
-    partialFourierFst (partialFourierFst (partialFourierFst (partialFourierFst f))) = f := by
-  ext p
-  rw [partialFourierFst_partialFourierFst, partialFourierFst_partialFourierFst]
-  simp only [toLp_fst, toLp_snd, neg_neg]
-  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The partial Fourier transform in the second variable is a bijection of Schwartz space. -/
-theorem partialFourierSnd_bijective :
-    Function.Bijective (partialFourierSnd : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
-  Function.bijective_iff_has_inverse.mpr
-    ⟨fun f ↦ partialFourierSnd (partialFourierSnd (partialFourierSnd f)),
-      partialFourierSnd_four, partialFourierSnd_four⟩
-
-omit [MeasurableSpace D] [BorelSpace D] in
-/-- The partial Fourier transform in the first variable is a bijection of Schwartz space. -/
-theorem partialFourierFst_bijective :
-    Function.Bijective (partialFourierFst : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
-  Function.bijective_iff_has_inverse.mpr
-    ⟨fun f ↦ partialFourierFst (partialFourierFst (partialFourierFst f)),
-      partialFourierFst_four, partialFourierFst_four⟩
 
 end Partial
 
