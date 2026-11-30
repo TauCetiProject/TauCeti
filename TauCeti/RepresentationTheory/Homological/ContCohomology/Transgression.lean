@@ -87,6 +87,13 @@ continuous.
   transgression.
 * `TauCeti.ContCohomology.transgression_eq_mk_cocycle`: the transgression is the class of the
   descended coboundary of any transgression lift of a representative.
+* `TauCeti.ContCohomology.exists_isTransgressionLift_of_section`: a continuous section and a
+  continuous choice of conjugation primitives give a lift, for any topological group.
+* `TauCeti.ContCohomology.IsTransgressionLift.exists_explicitResConj1_eq` and
+  `TauCeti.ContCohomology.exists_isTransgressionLift_of_explicitInfl2_eq_zero`: the two cochain
+  arguments behind exactness at `H¹(N, M) ^ (G ⧸ N)` and at `H²(G ⧸ N, M ^ N)`, stated for lifts of
+  any topological group, so that they also give the five-term sequence of a discrete group
+  (`TauCeti.ContCohomology.discreteTransgression`).
 * `TauCeti.ContCohomology.fiveTerm_exact_H1N` and `TauCeti.ContCohomology.fiveTerm_exact_H2Q`:
   exactness of the five-term sequence at `H¹(N, M) ^ (G ⧸ N)` and at `H²(G ⧸ N, M ^ N)`. Together
   with `TauCeti.ContCohomology.explicitInfl1_injective` and
@@ -570,7 +577,119 @@ private theorem isTransgressionLift_sectionLift (hs_cont : Continuous s) {c : N 
     have h := smul_conj_sub_mul (mem_Z1_iff.1 hc).2 (hFc (s g)) (sectionOffset s hs g) n
     rwa [mul_sectionOffset] at h
 
+include hs in
+/-- **Lifts through a continuous section.** Given a continuous section `s` of `G → G ⧸ N`, a
+continuous `1`-cocycle `c` on `N`, and a continuous choice `F` of elements trivialising the
+differences between `c` and its conjugates, `c` has a transgression lift, namely
+`g ↦ F (s (g N)) + s (g N) • c ((s (g N))⁻¹ * g)`. No compactness is needed: for a discrete
+group every section and every choice is continuous. -/
+theorem exists_isTransgressionLift_of_section (hs_cont : Continuous s) {c : N → M}
+    (hc : c ∈ Z1 N M) {F : G → M} (hF : Continuous F)
+    (hFc : ∀ (g : G) (n : N), g • c (inverseConjugationHom N g n) - c n = d0 N M (F g) n) :
+    ∃ f : G → M, IsTransgressionLift c f :=
+  ⟨_, isTransgressionLift_sectionLift s hs hs_cont hc hF hFc⟩
+
 end SectionLift
+
+section LiftCriteria
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
+  [hquot : ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
+
+omit hquot in
+/-- **Vanishing descended coboundary gives a restriction.** If the descended coboundary of a
+transgression lift of a `1`-cocycle `c` on `N` has zero class in `H²(G ⧸ N, M ^ N)`, then the class
+of `c` is the restriction of a class in `H¹(G, M)`. If that coboundary is the coboundary of `e`
+on `G ⧸ N`, the lift, normalised to vanish at `1`, minus the inflation of `e` is a continuous
+`1`-cocycle on `G` restricting to `c`. -/
+theorem IsTransgressionLift.exists_explicitResConj1_eq {c : Z1 N M} {f : G → M}
+    (hf : IsTransgressionLift (c : N → M) f)
+    (h : (hf.cocycle : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) = 0) :
+    ∃ x : H1 G M, ((explicitResConj1 G M N x : H1ConjInvariants G M N) : H1 N M) = c := by
+  have hf₀ := hf.sub_apply_one
+  set f₀ : G → M := fun g => f g - f 1 with hf₀_def
+  rw [← IsTransgressionLift.mk_cocycle_eq hf₀ hf (by rw [sub_self]; exact zero_mem _),
+    H2pi_eq_zero_iff, mem_B2_iff] at h
+  obtain ⟨e, he_cont, he⟩ := h
+  -- The coboundary of `e` at `(g N, h N)`, read in `M`, is the coboundary of `f₀` at `(g, h)`.
+  have hde : ∀ g h : G, g • (e h : M) - e (g * h : G) + e g = d1 G M f₀ (g, h) := fun g h => by
+    have := congrArg (fun w => (w ((g : G ⧸ N), (h : G ⧸ N)) : M)) he
+    simpa only [d1_apply, AddSubgroup.coe_add, AddSubgroup.coe_sub,
+      coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
+      ← QuotientGroup.mk_mul, IsTransgressionLift.coe_cocycle_apply_mk] using this
+  have he₁ : (e 1 : M) = 0 := by
+    have := hde 1 1
+    simp only [d1_apply, one_smul, mul_one, sub_self, zero_add, QuotientGroup.mk_one] at this
+    rw [this]
+    exact sub_self _
+  let z : G → M := fun g => f₀ g - e g
+  have hz : z ∈ Z1 G M := by
+    refine mem_Z1_iff.2 ⟨hf₀.continuous.sub
+      (continuous_subtypeVal.comp (he_cont.comp QuotientGroup.continuous_mk)), fun g h => ?_⟩
+    have := hde g h
+    rw [d1_apply, QuotientGroup.mk_mul] at this
+    simp only [z, QuotientGroup.mk_mul, smul_sub]
+    rw [← sub_eq_zero, ← sub_eq_zero.2 this]
+    abel
+  refine ⟨(⟨z, hz⟩ : Z1 G M), ?_⟩
+  rw [coe_explicitResConj1, explicitRes1_mk]
+  congr 1
+  ext n
+  simp only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,
+    AddMonoidHom.id_apply, z, (QuotientGroup.eq_one_iff (n : G)).2 n.property, he₁, sub_zero,
+    f₀, hf.apply_coe n]
+  abel
+
+/-- **A class inflating to zero comes from a transgression lift.** If the inflation to
+`H²(G, M)` of a `2`-cocycle `z` on `G ⧸ N` vanishes, then some `1`-cocycle on `N` has a
+transgression lift whose descended coboundary has the class of `z`. If the inflation of `z` is the
+coboundary of `f` on `G`, then `f`, shifted by the constant `z (1, 1)`, has coboundary vanishing
+on `G × N` and `N × G`, so it is a transgression lift of its restriction to `N`. -/
+theorem exists_isTransgressionLift_of_explicitInfl2_eq_zero
+    (z : Z2 (G ⧸ N) (FixedPoints.addSubgroup N M))
+    (hz : explicitInfl2 G M N (z : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) = 0) :
+    ∃ (c : Z1 N M) (f : G → M) (hf : IsTransgressionLift (c : N → M) f),
+      (hf.cocycle : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) = z := by
+  rw [explicitInfl2_mk, H2pi_eq_zero_iff, mem_B2_iff'] at hz
+  obtain ⟨f, hf_cont, hf⟩ := hz
+  set a : FixedPoints.addSubgroup N M :=
+    (z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (1, 1) with ha
+  let f₀ : G → M := fun g => f g - a
+  -- The coboundary of `f₀` is the inflation of `z` shifted by the coboundary of the constant `a`.
+  have hd1 : ∀ g h : G, d1 G M f₀ (g, h) =
+      ((z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (g, h) : M) - g • (a : M) :=
+    fun g h => by
+      have := hf g h
+      simp only [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+        AddSubgroup.coe_subtype] at this
+      rw [← this, d1_apply]
+      simp only [f₀, smul_sub]
+      abel
+  have hmk : ∀ n : N, ((n : G) : G ⧸ N) = 1 := fun n => (QuotientGroup.eq_one_iff
+      (n : G)).2 n.property
+  have hlift : IsTransgressionLift (fun n : N => f₀ n) f₀ :=
+    IsTransgressionLift.of_d1_apply_eq_zero (hf_cont.sub continuous_const)
+      (fun g n => by
+        rw [hd1, hmk, map_one_snd_of_mem_Z2 z.property, ← ha,
+            coe_quotient_smul_fixedPoints_addSubgroup,
+          coe_smul_fixedPoints_addSubgroup, sub_self])
+      (fun n g => by
+        rw [hd1, hmk, map_one_fst_of_mem_Z2 z.property, ← ha,
+          ← Subgroup.smul_def, (FixedPoints.mem_addSubgroup N M _).1 a.property n, sub_self])
+  refine ⟨⟨_, hlift.mem_Z1⟩, f₀, hlift, ?_⟩
+  rw [H2pi_eq_iff, mem_B2_iff']
+  refine ⟨fun _ => -a, continuous_const, fun q r => ?_⟩
+  induction q using QuotientGroup.induction_on with | H g => ?_
+  induction r using QuotientGroup.induction_on with | H h => ?_
+  refine Subtype.ext ?_
+  simp only [AddSubgroup.coe_add, AddSubgroup.coe_sub, AddSubgroup.coe_neg, Pi.sub_apply,
+    coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
+    IsTransgressionLift.coe_cocycle_apply_mk, hd1, smul_neg]
+  abel
+
+end LiftCriteria
 
 section Transgression
 
@@ -782,43 +901,13 @@ theorem fiveTerm_exact_H1N (hN : IsClosed (N : Set G)) :
   refine le_antisymm ?_ fun y hy => ?_
   · rintro _ ⟨x, rfl⟩
     exact transgression_explicitResConj1 G M N hN x
-  -- If the descended coboundary of a lift `f` of `c` is the coboundary of `e` on `G ⧸ N`, then
-  -- `f` minus the inflation of `e` is a continuous `1`-cocycle on `G` restricting to `c`.
   obtain ⟨s, hs_cont, hs, -⟩ := exists_continuous_section N hN
   obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (y : H1 N M)
   have hf := isTransgressionLift_transgressionLift G M N hN.isCompact s hs_cont hs c
       (hc ▸ y.property)
-  set f : G → M := (transgressionLift G M N hN.isCompact s hs_cont hs c (hc ▸ y.property) : G → M)
-  rw [AddMonoidHom.mem_ker, transgression_eq_mk_cocycle G M N hN y c hc hf, H2pi_eq_zero_iff,
-    mem_B2_iff] at hy
-  obtain ⟨e, he_cont, he⟩ := hy
-  -- The coboundary of `e` at `(g N, h N)`, read in `M`, is the coboundary of `f` at `(g, h)`.
-  have hde : ∀ g h : G, g • (e h : M) - e (g * h : G) + e g = d1 G M f (g, h) := fun g h => by
-    have := congrArg (fun w => (w ((g : G ⧸ N), (h : G ⧸ N)) : M)) he
-    simpa only [d1_apply, AddSubgroup.coe_add, AddSubgroup.coe_sub,
-      coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
-      ← QuotientGroup.mk_mul, IsTransgressionLift.coe_cocycle_apply_mk] using this
-  have he₁ : (e 1 : M) = 0 := by
-    have := hde 1 1
-    simp only [d1_apply, one_smul, mul_one, sub_self, zero_add, QuotientGroup.mk_one] at this
-    rw [this]
-    exact transgressionLift_apply_one G M N _ s hs_cont hs c _
-  let z : G → M := fun g => f g - e g
-  have hz : z ∈ Z1 G M := by
-    refine mem_Z1_iff.2 ⟨hf.continuous.sub
-      (continuous_subtypeVal.comp (he_cont.comp QuotientGroup.continuous_mk)), fun g h => ?_⟩
-    have := hde g h
-    rw [d1_apply, QuotientGroup.mk_mul] at this
-    simp only [z, QuotientGroup.mk_mul, smul_sub]
-    rw [← sub_eq_zero, ← sub_eq_zero.2 this]
-    abel
-  refine ⟨(⟨z, hz⟩ : Z1 G M), Subtype.ext ?_⟩
-  rw [coe_explicitResConj1, explicitRes1_mk, ← hc]
-  congr 1
-  ext n
-  simp only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-    AddMonoidHom.id_apply, z, (QuotientGroup.eq_one_iff (n : G)).2 n.property, he₁, sub_zero, f,
-    transgressionLift_apply_coe]
+  rw [AddMonoidHom.mem_ker, transgression_eq_mk_cocycle G M N hN y c hc hf] at hy
+  obtain ⟨x, hx⟩ := hf.exists_explicitResConj1_eq hy
+  exact ⟨x, Subtype.ext (hx.trans hc)⟩
 
 /-- **Exactness of the five-term sequence at `H²(G ⧸ N, M ^ N)`.** A class in `H²(G ⧸ N, M ^ N)`
 inflates to zero in `H²(G, M)` exactly when it is a transgression. -/
@@ -827,47 +916,10 @@ theorem fiveTerm_exact_H2Q (hN : IsClosed (N : Set G)) :
   refine le_antisymm ?_ fun x hx => ?_
   · rintro _ ⟨y, rfl⟩
     exact explicitInfl2_transgression G M N hN y
-  -- If the inflation of `z` is the coboundary of `f` on `G`, then `f`, shifted by the constant
-  -- `z (1, 1)`, has coboundary vanishing on `G × N` and `N × G`; it is therefore a transgression
-  -- lift of its restriction to `N`, whose transgression is the class of `z`.
   induction x using QuotientAddGroup.induction_on with | _ z => ?_
-  rw [AddMonoidHom.mem_ker, explicitInfl2_mk, H2pi_eq_zero_iff, mem_B2_iff'] at hx
-  obtain ⟨f, hf_cont, hf⟩ := hx
-  set a : FixedPoints.addSubgroup N M :=
-    (z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (1, 1) with ha
-  let f₀ : G → M := fun g => f g - a
-  -- The coboundary of `f₀` is the inflation of `z` shifted by the coboundary of the constant `a`.
-  have hd1 : ∀ g h : G, d1 G M f₀ (g, h) =
-      ((z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (g, h) : M) - g • (a : M) :=
-    fun g h => by
-      have := hf g h
-      simp only [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-        AddSubgroup.coe_subtype] at this
-      rw [← this, d1_apply]
-      simp only [f₀, smul_sub]
-      abel
-  have hmk : ∀ n : N, ((n : G) : G ⧸ N) = 1 := fun n => (QuotientGroup.eq_one_iff
-      (n : G)).2 n.property
-  have hlift : IsTransgressionLift (fun n : N => f₀ n) f₀ :=
-    IsTransgressionLift.of_d1_apply_eq_zero (hf_cont.sub continuous_const)
-      (fun g n => by
-        rw [hd1, hmk, map_one_snd_of_mem_Z2 z.property, ← ha,
-            coe_quotient_smul_fixedPoints_addSubgroup,
-          coe_smul_fixedPoints_addSubgroup, sub_self])
-      (fun n g => by
-        rw [hd1, hmk, map_one_fst_of_mem_Z2 z.property, ← ha,
-          ← Subgroup.smul_def, (FixedPoints.mem_addSubgroup N M _).1 a.property n, sub_self])
-  have hc : (fun n : N => f₀ n) ∈ Z1 N M := hlift.mem_Z1
-  refine ⟨⟨((⟨_, hc⟩ : Z1 N M) : H1 N M), hlift.mk_mem_H1ConjInvariants⟩, ?_⟩
-  rw [transgression_eq_mk_cocycle G M N hN _ ⟨_, hc⟩ rfl hlift, H2pi_eq_iff, mem_B2_iff']
-  refine ⟨fun _ => -a, continuous_const, fun q r => ?_⟩
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  induction r using QuotientGroup.induction_on with | H h => ?_
-  refine Subtype.ext ?_
-  simp only [AddSubgroup.coe_add, AddSubgroup.coe_sub, AddSubgroup.coe_neg, Pi.sub_apply,
-    coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
-    IsTransgressionLift.coe_cocycle_apply_mk, hd1, smul_neg]
-  abel
+  obtain ⟨c, f, hf, hz⟩ := exists_isTransgressionLift_of_explicitInfl2_eq_zero z hx
+  exact ⟨⟨(c : H1 N M), hf.mk_mem_H1ConjInvariants⟩,
+    (transgression_eq_mk_cocycle G M N hN _ c rfl hf).trans hz⟩
 
 /-- **Injectivity of the transgression.** By exactness of the five-term sequence at
 `H¹(N, M) ^ (G ⧸ N)`, the transgression is injective exactly when restriction
