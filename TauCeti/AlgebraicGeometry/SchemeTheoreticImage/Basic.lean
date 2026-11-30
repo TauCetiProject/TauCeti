@@ -25,8 +25,8 @@ factorization is surjective on points.
 
 * `TauCeti.specTargetImageIdeal_specMap`: the ideal defining the image of a spectrum map is the
   kernel of the corresponding ring homomorphism.
-* `AlgebraicGeometry.Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism
-  from a reduced scheme is the vanishing ideal of the closure of its topological image.
+* `AlgebraicGeometry.Scheme.Hom.ker_imageι_comp`: following the inclusion of the scheme-theoretic
+  image of `f` by `g` has the same kernel as `f ≫ g`.
 
 ## References
 
@@ -65,25 +65,25 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-open Scheme.IdealSheafData in
-/-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
-topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that
-closure. No quasi-compactness is needed. -/
-theorem ker_eq_vanishingIdeal_closure_range {X Y : Scheme.{u}} [IsReduced X] (f : X ⟶ Y) :
-    f.ker = vanishingIdeal (.closure (Set.range f)) := by
-  rw [← map_bot, ← X.nilradical_eq_bot, ← vanishingIdeal_top, map_vanishingIdeal,
-    TopologicalSpace.Closeds.coe_top, Set.image_univ]
-
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- Following the inclusion of the scheme-theoretic image of `f` by `g` has the same kernel as
+`f ≫ g`. -/
+theorem ker_imageι_comp {Z : Scheme.{u}} (g : Y ⟶ Z) : (f.imageι ≫ g).ker = (f ≫ g).ker :=
+  -- `f.ker.map g` is by definition the kernel of `f.ker.subschemeι ≫ g`, which is `f.imageι ≫ g`.
+  Scheme.IdealSheafData.map_ker f g
 
 /-- The factorization through the scheme-theoretic image is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_toImage : IsSchemeTheoreticallyDominant f.toImage := by
-  -- The closed subscheme of `f.image` cut out by `ker f.toImage` maps to `Y` by a closed
-  -- immersion with kernel `ker f`, so its inclusion into `f.image` is an isomorphism.
+  -- The scheme-theoretic image of `f.toImage` maps to `Y` by a closed immersion with the same
+  -- kernel as `f.imageι`, so its inclusion into `f.image` is an isomorphism.
+  have hker : (f.toImage.imageι ≫ f.imageι).ker = f.imageι.ker :=
+    calc (f.toImage.imageι ≫ f.imageι).ker
+        = (f.toImage ≫ f.imageι).ker := f.toImage.ker_imageι_comp f.imageι
+      _ = f.ker := congrArg Scheme.Hom.ker f.toImage_imageι
+      _ = f.imageι.ker := f.ker.ker_subschemeι.symm
   rw [isSchemeTheoreticallyDominant_iff, ← Scheme.isIso_subschemeι_iff_eq_bot]
-  refine IsClosedImmersion.isIso_of_ker_eq (f.toImage.ker.subschemeι ≫ f.imageι) f.imageι _ rfl ?_
-  rw [Scheme.Hom.ker_comp, Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.map_ker,
-    f.toImage_imageι, Scheme.IdealSheafData.ker_subschemeι]
+  exact IsClosedImmersion.isIso_of_ker_eq (f.toImage.imageι ≫ f.imageι) f.imageι _ rfl hker
 
 /-- The scheme-theoretic image of a morphism from a reduced scheme is reduced. -/
 instance isReduced_image [IsReduced X] : IsReduced f.image := by
