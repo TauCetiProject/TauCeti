@@ -71,10 +71,9 @@ theorem lerayFiveTermMap_naturality_of_shortComplexHom
     (φ : S ⟶ T) (x : H S.X₁ 1) :
     lerayFiveTermMap adj c hT (H.map φ.τ₁ 1 x) =
       H.map ((pf.rightDerived 1).map φ.τ₁) 0 (lerayFiveTermMap adj c hS x) := by
-  obtain ⟨y, rfl⟩ := δ_surjective hS 0 1 rfl inferInstance x
-  rw [← δ_naturality 0 1 rfl hS hT φ, lerayFiveTermMap_δ, lerayFiveTermMap_δ,
-    lerayFiveTermAux_naturality adj c φ y, ← H.map_comp_apply, ← H.map_comp_apply,
-    pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
+  simp only [lerayFiveTermMap_apply_cokernel]
+  rw [lerayFiveTermCokernelMap_naturality adj c hS hT φ, ← H.map_comp_apply,
+    ← H.map_comp_apply, pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
 
 /-- The Leray map is natural in the coefficient sheaf, for any injective
 presentations of its source and target. -/

@@ -159,6 +159,13 @@ is proved in `FiveTerm/Naturality.lean`. -/
 def lerayFiveTermMap : H S.X₁ 1 →+ H ((pf.rightDerived 1).obj S.X₁) 0 :=
   (H.map (pf.rightDerivedOneIsoCokernel hS).inv 0).comp (lerayFiveTermCokernelMap adj c hS)
 
+/-- The map in the five-term sequence is the cokernel map followed by the
+degree-zero comparison to the first derived direct image. -/
+lemma lerayFiveTermMap_apply_cokernel (x : H S.X₁ 1) :
+    lerayFiveTermMap adj c hS x =
+      H.map (pf.rightDerivedOneIsoCokernel hS).inv 0 (lerayFiveTermCokernelMap adj c hS x) :=
+  (rfl)
+
 /-- `lerayFiveTermMap` sends `δ y`, for a section `y` of `Q`, to the image of `y` in
 `H⁰(C, coker (f_* I ⟶ f_* Q)) ≅ H⁰(C, R¹ f_* F)`. -/
 @[simp]
