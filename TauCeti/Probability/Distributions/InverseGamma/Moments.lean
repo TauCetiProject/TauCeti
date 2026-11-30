@@ -254,9 +254,8 @@ variable is the nonpositive half-line. -/
 theorem integrableExpSet_inverseGammaMeasure
     (hX : HasLaw X (inverseGammaMeasure a r) P) (ha : 0 < a) (hr : 0 < r) :
     integrableExpSet X P = Set.Iic 0 := by
-  simpa only [Function.id_comp] using
-    (hX.integrableExpSet_comp (f := id) aemeasurable_id).trans
-      (TauCeti.Probability.integrableExpSet_id_inverseGammaMeasure ha hr)
+  exact hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_inverseGammaMeasure ha hr)
 
 /-- For positive shape and rate, an inverse-gamma random variable has a finite exponential moment
 exactly at nonpositive rates. -/

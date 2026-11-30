@@ -282,9 +282,7 @@ theorem integrable_exp_mul_map_cast_poissonMeasure
 /-- The exact exponential-integrability domain of a Poisson random variable is all of `ℝ`. -/
 theorem integrableExpSet_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) :
     integrableExpSet X P = Set.univ := by
-  simpa only [Function.id_comp] using
-    (hX.integrableExpSet_comp (f := id) aemeasurable_id).trans
-      (integrableExpSet_id_map_cast_poissonMeasure r)
+  exact hX.integrableExpSet_eq.trans (integrableExpSet_id_map_cast_poissonMeasure r)
 
 grind_pattern integrableExpSet_map_cast_poissonMeasure =>
   HasLaw X Po(ℝ, r) P, integrableExpSet X P

@@ -50,8 +50,9 @@ moments are dominated by those of a measure for which it is finite.
   finite and dominated by those of a measure with a finite exponential moment `∫ e^{a|x|}` has
   that exponential moment too. This is how the method of moments transfers exponential moments
   between measures with the same moments.
-* `ProbabilityTheory.HasLaw.integrableExpSet_comp` — exponential-integrability domains transport
-  along a random variable with a prescribed law.
+* `ProbabilityTheory.HasLaw.integrableExpSet_comp` and
+  `ProbabilityTheory.HasLaw.integrableExpSet_eq` — exponential-integrability domains transport
+  along a random variable with a prescribed law, for general observables and the identity.
 -/
 
 public section
@@ -211,5 +212,10 @@ theorem integrableExpSet_comp (hX : HasLaw X μ P) (hf : AEMeasurable f μ) :
   have hmap := (integrable_map_measure htf.aestronglyMeasurable hX.aemeasurable).symm
   rw [hX.map_eq] at hmap
   simpa only [integrableExpSet, Set.mem_ofPred_eq, Function.comp_def] using hmap
+
+/-- A real random variable and its law have the same exponential-integrability domain. -/
+theorem integrableExpSet_eq {X : Ω → ℝ} {μ : Measure ℝ} (hX : HasLaw X μ P) :
+    integrableExpSet X P = integrableExpSet id μ := by
+  simpa only [Function.id_comp] using hX.integrableExpSet_comp (f := id) aemeasurable_id
 
 end ProbabilityTheory.HasLaw

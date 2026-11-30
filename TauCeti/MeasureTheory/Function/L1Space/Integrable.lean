@@ -165,7 +165,8 @@ theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpa
   simp [hx, hf] at h
 
 /-- Under a finite measure on `ℕ`, every nonpositive power of the cast count is integrable using
-Lean's totalized `Real.rpow`, which assigns zero to a zero base. -/
+Lean's totalized `Real.rpow`, which assigns zero to a zero base under a negative exponent and one
+when the exponent is zero. -/
 theorem integrable_natCast_rpow_of_nonpos {μ : Measure ℕ} [IsFiniteMeasure μ]
     {p : ℝ} (hp : p ≤ 0) : Integrable (fun n : ℕ ↦ (n : ℝ) ^ p) μ := by
   refine (integrable_const (1 : ℝ)).mono
