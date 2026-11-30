@@ -36,7 +36,8 @@ open scoped ContDiff Matrix.Norms.Elementwise
 namespace TauCeti
 
 /-- A first-order quasilinear system with smooth symmetric coefficients and a positive definite
-time coefficient on its open state region. -/
+time coefficient on its open state region. The coefficients and source vanish off that region,
+so a system is determined by its values there. -/
 structure QuasilinearSystem (n N : ℕ) where
   /-- Admissible states. -/
   domain : Set (EuclideanSpace ℝ (Fin N))
@@ -58,17 +59,48 @@ structure QuasilinearSystem (n N : ℕ) where
   posDef_timeCoefficient : ∀ u ∈ domain, (timeCoefficient u).PosDef
   /-- Each spatial coefficient is symmetric at each admissible state. -/
   isHermitian_spaceCoefficient : ∀ i u, u ∈ domain → (spaceCoefficient i u).IsHermitian
+  /-- The time coefficient vanishes at inadmissible states. -/
+  timeCoefficient_of_notMem : ∀ u ∉ domain, timeCoefficient u = 0
+  /-- Each spatial coefficient vanishes at inadmissible states. -/
+  spaceCoefficient_of_notMem : ∀ i, ∀ u ∉ domain, spaceCoefficient i u = 0
+  /-- The source vanishes at inadmissible states. -/
+  source_of_notMem : ∀ u ∉ domain, source u = 0
 
 namespace QuasilinearSystem
 
 variable {n N : ℕ} (Q : QuasilinearSystem n N)
 
+/-- Two systems are equal when they have the same admissible states and their coefficients and
+sources agree on those states. -/
+@[ext (iff := false)]
+theorem ext {Q Q' : QuasilinearSystem n N} (hdomain : Q.domain = Q'.domain)
+    (htime : EqOn Q.timeCoefficient Q'.timeCoefficient Q.domain)
+    (hspace : ∀ i, EqOn (Q.spaceCoefficient i) (Q'.spaceCoefficient i) Q.domain)
+    (hsource : EqOn Q.source Q'.source Q.domain) : Q = Q' := by
+  have hA : Q.timeCoefficient = Q'.timeCoefficient := funext fun u ↦ by
+    by_cases hu : u ∈ Q.domain
+    · exact htime hu
+    · rw [Q.timeCoefficient_of_notMem u hu, Q'.timeCoefficient_of_notMem u (hdomain ▸ hu)]
+  have hB : Q.spaceCoefficient = Q'.spaceCoefficient := funext fun i ↦ funext fun u ↦ by
+    by_cases hu : u ∈ Q.domain
+    · exact hspace i hu
+    · rw [Q.spaceCoefficient_of_notMem i u hu, Q'.spaceCoefficient_of_notMem i u (hdomain ▸ hu)]
+  have hF : Q.source = Q'.source := funext fun u ↦ by
+    by_cases hu : u ∈ Q.domain
+    · exact hsource hu
+    · rw [Q.source_of_notMem u hu, Q'.source_of_notMem u (hdomain ▸ hu)]
+  cases Q
+  cases Q'
+  subst hdomain hA hB hF
+  rfl
+
 /-- A continuously differentiable field satisfies the first-order system on its region.
-All derivatives are taken within that region, which has unique tangent cones, so that these
-derivatives are determined by the field. -/
+All derivatives are taken within that region. At each of its points the tangent cone of the
+region spans the ambient spacetime, so these derivatives are determined by the field. -/
 structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
     (U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)) : Prop where
-  /-- Derivatives within the spacetime region are unique. -/
+  /-- At each point of the spacetime region its tangent cone spans the ambient spacetime, so
+  derivatives within the region are unique. -/
   uniqueDiffOn : UniqueDiffOn ℝ D
   /-- The state field is continuously differentiable on the spacetime region. -/
   contDiffOn_state : ContDiffOn ℝ 1 U D

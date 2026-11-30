@@ -40,6 +40,9 @@ noncomputable def scalarTransport (a : ℝ) : QuasilinearSystem 1 1 where
   contDiffOn_source := contDiffOn_const
   posDef_timeCoefficient _ _ := PosDef.one
   isHermitian_spaceCoefficient _ _ _ := isHermitian_one.smul (IsSelfAdjoint.all a)
+  timeCoefficient_of_notMem _ hu := absurd (mem_univ _) hu
+  spaceCoefficient_of_notMem _ _ hu := absurd (mem_univ _) hu
+  source_of_notMem _ hu := absurd (mem_univ _) hu
 
 /-- The symbol of scalar transport is the covector evaluated at `(1, a)`. -/
 theorem scalarTransport_symbol (a : ℝ) (U : EuclideanSpace ℝ (Fin 1))
