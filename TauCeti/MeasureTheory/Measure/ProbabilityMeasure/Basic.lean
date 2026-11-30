@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Weak topology on probability measures
@@ -14,12 +15,15 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 the weak topology on probability measures with the topology induced by all bounded continuous
 real test integrals. This provides a common interface for other families of tests determining
 weak convergence.
+
+The mass of a clopen set is weakly continuous in the probability measure
+(`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`).
 -/
 
 public section
 
 open Filter Topology
-open scoped Topology BoundedContinuousFunction
+open scoped Topology BoundedContinuousFunction NNReal
 
 namespace MeasureTheory.ProbabilityMeasure
 
@@ -35,5 +39,18 @@ theorem isInducing_integral_boundedContinuousFunction
   · exact tendsto_iff_forall_integral_tendsto.2 fun f ↦
       ((continuous_apply f).tendsto (fun g : X →ᵇ ℝ ↦ ∫ x, g x ∂(ν : Measure X))).comp
         tendsto_comap
+
+/-- The mass of a clopen set is weakly continuous in the probability measure. -/
+theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω]
+    [OpensMeasurableSpace Ω] [HasOuterApproxClosed Ω] {E : Set Ω} (hE : IsClopen E) :
+    Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E := by
+  have h : (fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E) =
+      fun μ => ((μ E : ℝ≥0) : ℝ) := by
+    funext μ
+    rw [measureReal_def, ← ennreal_coeFn_eq_coeFn_toMeasure,
+      ENNReal.coe_toReal]
+  rw [h]
+  exact NNReal.continuous_coe.comp (continuous_iff_continuousAt.2 fun _ =>
+    tendsto_measure_of_isClopen_of_tendsto tendsto_id hE)
 
 end MeasureTheory.ProbabilityMeasure
