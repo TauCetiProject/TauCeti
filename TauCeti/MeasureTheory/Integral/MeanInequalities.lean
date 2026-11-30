@@ -13,7 +13,6 @@ public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -58,9 +57,11 @@ For a product of `k` functions, the norm of its integral is at most the average 
 absolute moments. This form of the arithmetic-geometric mean inequality gives uniform bounds on
 expected products without any independence assumption.
 
-On a probability space, Jensen's inequality for `Real.exp` yields the geometric–power mean bound
-`exp (α ∫ log g) ≤ (∫ g ^ p) ^ (α / p)` and its `ε`-regularized `Lᵖ` counterpart for
-`log (max g ε)`, together with integrability of `log (max g ε)` on any finite measure space.
+On a probability space, for `0 ≤ α`, `0 < p`, and `g > 0` almost everywhere with `log ∘ g` and
+`g ^ p` integrable, Jensen's inequality for `Real.exp` yields the geometric–power mean bound
+`exp (α ∫ log g) ≤ (∫ g ^ p) ^ (α / p)`. When `0 ≤ α`, `0 < p`, `0 < ε`, `g ≥ 0` almost
+everywhere, and `g ^ p` is integrable, the same inequality applied to `max g ε` gives the
+`ε`-regularized `Lᵖ` bound `exp (α ∫ log (max g ε)) ≤ ((∫ g ^ p) + ε ^ p) ^ (α / p)`.
 
 ## Main declarations
 
@@ -78,9 +79,10 @@ On a probability space, Jensen's inequality for `Real.exp` yields the geometric�
   and `TauCeti.setAverage_rpow_mul_norm_rpow_le_of_ae_le` the form for averages.
 * `TauCeti.setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq`: the averaged form of a decay
   estimate whose error is controlled by Hölder's inequality with a bounded weight.
-* `TauCeti.integrable_log_max_of_integrable_rpow`: integrability of `log (max g ε)` from `g ^ p`.
-* `TauCeti.exp_mul_integral_log_le_rpow_integral_rpow` and
-  `TauCeti.exp_mul_integral_log_max_le_rpow_integral_rpow_add`: geometric–`Lᵖ` mean inequalities.
+* `TauCeti.exp_mul_integral_log_le_rpow_integral_rpow` (for `0 ≤ α`, `0 < p`, `0 <ᵐ g`,
+  `log ∘ g` and `g ^ p` integrable) and
+  `TauCeti.exp_mul_integral_log_max_le_rpow_integral_rpow_add` (for `0 ≤ α`, `0 < p`, `0 < ε`,
+  `0 ≤ᵐ g`, `g ^ p` integrable): geometric–`Lᵖ` mean inequalities.
 * `MeasureTheory.norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow`:
   the absolute-moment bound for an integral of a finite product.
 
@@ -387,26 +389,6 @@ theorem setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq {E : Type*} [NormedAd
   rw [inv_pow]
   field_simp
   ring
-
-/-- On a finite measure space, `x ↦ Real.log (max (g x) ε)` is integrable whenever `0 < p`,
-`0 < ε`, `g ≥ 0` almost everywhere, and `g ^ p` is integrable. -/
-theorem integrable_log_max_of_integrable_rpow [IsFiniteMeasure ν] {g : β → ℝ} {p ε : ℝ}
-    (hp : 0 < p) (hε : 0 < ε) (h0 : ∀ᵐ x ∂ν, 0 ≤ g x) (hgp : Integrable (fun x ↦ g x ^ p) ν) :
-    Integrable (fun x ↦ Real.log (max (g x) ε)) ν := by
-  have hmax := integrable_max_rpow hp.le hε.le h0 hgp
-  refine ((integrable_const |Real.log ε|).add (hmax.const_mul p⁻¹)).mono'
-    (((Real.measurable_log.comp_aemeasurable hmax.aemeasurable).const_mul p⁻¹).congr
-      (.of_forall fun _ ↦ by
-        simp [Real.log_rpow (lt_max_of_lt_right hε), hp.ne'])).aestronglyMeasurable
-    (.of_forall fun x ↦ ?_)
-  have hpos : 0 < max (g x) ε := lt_max_of_lt_right hε
-  have hhi : Real.log (max (g x) ε) ≤ p⁻¹ * (max (g x) ε) ^ p := by
-    rw [mul_comm, ← div_eq_mul_inv]
-    exact Real.log_le_rpow_div hpos.le hp
-  have hnonneg : 0 ≤ p⁻¹ * (max (g x) ε) ^ p := by positivity
-  simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
-  exact ⟨by linarith [Real.log_le_log hε (le_max_right (g x) ε), neg_abs_le (Real.log ε)],
-    by linarith [abs_nonneg (Real.log ε)]⟩
 
 /-- **Geometric–power mean inequality (Jensen's inequality for `Real.exp`).** On a probability
 space, for `0 ≤ α`, `0 < p`, and an almost everywhere positive `g` with `log ∘ g` and `g ^ p`

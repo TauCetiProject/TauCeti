@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Strip
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.Herglotz
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -27,9 +28,9 @@ bounds on `[X₀, X₁]_θ` without completeness, density of the intersection, o
   Calderón's log-convexity bound for `[X₀, X₁]_θ`.
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_rpow_integral_stripPoissonMeasure`,
   `norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure`,
-  `norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow`, and
-  `norm_le_rpow_integral_stripPoissonKernel`: `(L^{p₀}, L^{p₁})`, mixed, and `L¹` strip Poisson
-  bounds.
+  `norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow`,
+  `norm_le_rpow_integral_stripPoissonKernel`, and `norm_mk_le_stripPoissonMeasure`:
+  `(L^{p₀}, L^{p₁})`, mixed, `L¹`, and extended-exponent strip Poisson bounds.
 
 ## References
 
@@ -44,7 +45,7 @@ public noncomputable section
 
 open Complex Complex.HadamardThreeLines TauCeti.Complex.HadamardThreeLines
 open Filter MeasureTheory Metric Real Set
-open scoped Topology ZeroAtInfty
+open scoped ENNReal Topology ZeroAtInfty
 
 namespace TauCeti
 
@@ -56,53 +57,6 @@ variable {X₀ X₁ V : Type*}
   [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {C : CompatibleCouple ℂ X₀ X₁ V}
-
-private theorem exists_herglotz_multiplier {θ δ : ℝ} (hθ : θ ∈ Ioo 0 1) (hδ : 0 < δ)
-    {ψ : ℂ → ℝ} (hψ : ContinuousOn ψ (sphere 0 1)) :
-    ∃ (r : ℝ) (c : ℂ → ℂ) (K : ℝ), r ∈ Ioo 0 1 ∧
-      DiffContOnCl ℂ c (verticalStrip 0 1) ∧
-      (∀ z ∈ verticalClosedStrip 0 1, ‖c z‖ ≤ K) ∧
-      c θ = 1 ∧
-      (∀ ζ ∈ sphere 0 |1|, |ψ ζ - planarPoissonIntegral ψ 0 1 ((r : ℂ) * ζ)| < δ) ∧
-      ∀ z ∈ verticalClosedStrip 0 1,
-        ‖c z‖ = Real.exp (circleAverage ψ 0 1 -
-          planarPoissonIntegral ψ 0 1 ((r : ℂ) * stripToUnitDisc θ z)) := by
-  have hψ' : ContinuousOn ψ (sphere 0 |1|) := by simpa using hψ
-  have hψi : CircleIntegrable ψ 0 1 := hψ'.circleIntegrable'
-  have hψic : CircleIntegrable (fun ζ ↦ (ψ ζ : ℂ)) 0 1 :=
-    (Complex.continuous_ofReal.comp_continuousOn hψ').circleIntegrable'
-  let H : ℂ → ℂ := fun w ↦ circleAverage (fun ζ ↦ herglotzRieszKernel 0 w ζ • (ψ ζ : ℂ)) 0 1
-  have hH_re {w : ℂ} (hw : w ∈ ball 0 1) : (H w).re = planarPoissonIntegral ψ 0 1 w := by
-    rw [planarPoissonIntegral_def, poissonKernel_eq_re_herglotzRieszKernel]
-    exact re_circleAverage_herglotzRieszKernel_smul hψi (by simpa using (mem_ball_zero_iff.1 hw).ne)
-  have hH0 : (H 0).re = circleAverage ψ 0 1 := by
-    rw [hH_re (mem_ball_self zero_lt_one), planarPoissonIntegral_def]
-    exact circleAverage_congr_sphere fun ζ hζ ↦ by
-      simp [poissonKernel_def, (by simpa using hζ : ‖ζ‖ = 1)]
-  obtain ⟨r, hr_dist, hr_mem⟩ := ((Metric.tendstoUniformlyOn_iff.1
-    (tendstoUniformlyOn_planarPoissonIntegral_smul one_ne_zero hψ') δ hδ).and
-    (Ioo_mem_nhdsLT zero_lt_one)).exists
-  let c : ℂ → ℂ := fun z ↦ exp (H 0 - H ((r : ℂ) * stripToUnitDisc θ z))
-  have hc_ball {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
-      (r : ℂ) * stripToUnitDisc θ z ∈ closedBall 0 r := by
-    rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_of_nonneg hr_mem.1.le]
-    exact mul_le_of_le_one_right hr_mem.1.le (norm_stripToUnitDisc_le_one hθ hz)
-  have hcb_sub : closedBall (0 : ℂ) r ⊆ (sphere 0 |1|)ᶜ := fun w hw ↦ by
-    simpa only [mem_compl_iff, mem_sphere_zero_iff_norm, abs_one] using
-      ((mem_closedBall_zero_iff.1 hw).trans_lt hr_mem.2).ne
-  have hc_diff : DifferentiableOn ℂ c (verticalClosedStrip 0 1) := fun z hz ↦
-    ((differentiableAt_const _).sub ((hasDerivAt_circleAverage_herglotzRieszKernel_smul hψic
-      (hcb_sub (hc_ball hz))).differentiableAt.comp z
-      ((differentiableAt_stripToUnitDisc hθ hz).const_mul (r : ℂ)))).cexp.differentiableWithinAt
-  obtain ⟨K, hK⟩ := (isCompact_closedBall (0 : ℂ) r).exists_bound_of_continuousOn
-    (continuous_exp.comp_continuousOn (continuousOn_const.sub
-      ((differentiableOn_circleAverage_herglotzRieszKernel_smul hψic).continuousOn.mono hcb_sub)))
-  exact ⟨r, c, K, hr_mem,
-    ⟨hc_diff.mono (verticalStrip_subset_verticalClosedStrip 0 1),
-      hc_diff.continuousOn.mono (closure_verticalStrip_subset 0 1)⟩,
-    fun _ hz ↦ hK _ (hc_ball hz), by simp [c],
-    fun ζ hζ ↦ by simpa [Real.dist_eq, Complex.real_smul] using hr_dist ζ hζ, fun z hz ↦ by
-      rw [Complex.norm_exp, sub_re, hH0, hH_re (closedBall_subset_ball hr_mem.2 (hc_ball hz))]⟩
 
 private theorem norm_le_exp_circleAverage_add {θ ε δ : ℝ} (hθ : θ ∈ Ioo 0 1) (hε : 0 < ε)
     (hδ : 0 < δ) {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace}
@@ -210,6 +164,13 @@ theorem norm_mk_le_rpow_integral_stripPoissonMeasure {θ p₀ p₁ : ℝ} (hθ :
   norm_le_rpow_integral_stripPoissonMeasure hθ hp₀ hp₁ (C.isStripFunction_stripFunction g)
     (by simp [stripEval_apply])
 
+private theorem integral_norm_le_norm {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (g : C₀(ℝ, E)) : ∫ t, ‖g t‖ ∂μ ≤ ‖g‖ :=
+  (le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
+    (MeasureTheory.norm_integral_le_of_norm_le_const (.of_forall fun t ↦
+      (Real.norm_of_nonneg (norm_nonneg (g t))).trans_le (g.norm_coe_le_norm t))).trans_eq
+      (by simp [probReal_univ])
+
 /-- **Mixed `(L^∞, L^{p₁})` strip Poisson bound for `[X₀, X₁]_θ`.** -/
 theorem norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure {θ p₁ : ℝ}
     (hθ : θ ∈ Ioo 0 1) (hp₁ : 0 < p₁) {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace}
@@ -220,11 +181,7 @@ theorem norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure {θ p₁ : �
   simp only [div_one, Real.rpow_one] at h
   exact h.trans <| mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow (integral_nonneg fun _ ↦ norm_nonneg _)
-      ((le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
-        (MeasureTheory.norm_integral_le_of_norm_le_const (.of_forall fun t ↦
-          (Real.norm_of_nonneg (norm_nonneg (g.1 t))).trans_le
-            (g.1.norm_coe_le_norm t))).trans_eq (by simp [probReal_univ]))
-      (sub_nonneg.2 hθ.2.le))
+      (integral_norm_le_norm g.1) (sub_nonneg.2 hθ.2.le))
     (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
 
 /-- **Mixed `(L^{p₀}, L^∞)` strip Poisson bound for `[X₀, X₁]_θ`.** -/
@@ -237,11 +194,7 @@ theorem norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow {θ p₀ : �
   simp only [div_one, Real.rpow_one] at h
   exact h.trans <| mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (integral_nonneg fun _ ↦ norm_nonneg _)
-      ((le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
-        (MeasureTheory.norm_integral_le_of_norm_le_const (.of_forall fun t ↦
-          (Real.norm_of_nonneg (norm_nonneg (g.2 t))).trans_le
-            (g.2.norm_coe_le_norm t))).trans_eq (by simp [probReal_univ]))
-      hθ.1.le)
+      (integral_norm_le_norm g.2) hθ.1.le)
     (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
 
 /-- **`L¹` strip Poisson bound (Calderón–Hirschman).** -/
@@ -253,6 +206,49 @@ theorem norm_le_rpow_integral_stripPoissonKernel {θ : ℝ} (hθ : θ ∈ Ioo 0 
   simpa [div_one, Real.rpow_one, integral_stripPoissonMeasure₀ hθ,
     integral_stripPoissonMeasure₁ hθ, smul_eq_mul] using
     norm_le_rpow_integral_stripPoissonMeasure hθ one_pos one_pos hF hu
+
+/-- Strip Poisson bound on `mk θ g` for extended exponents `q₀, q₁ : ℝ≥0∞` under unit boundary
+norms `‖g.val.1‖ ≤ 1` and `‖g.val.2‖ ≤ 1`. -/
+theorem norm_mk_le_stripPoissonMeasure {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q₀ q₁ : ℝ≥0∞}
+    {g : C.stripTraces} (hg₀ : ‖g.val.1‖ ≤ 1) (hg₁ : ‖g.val.2‖ ≤ 1) :
+    ‖mk θ g‖ ≤
+      (∫ t, ‖g.val.1 t‖ ^ q₀.toReal ∂stripPoissonMeasure₀ θ) ^ ((1 - θ) * (q₀⁻¹).toReal) *
+      (∫ t, ‖g.val.2 t‖ ^ q₁.toReal ∂stripPoissonMeasure₁ θ) ^ (θ * (q₁⁻¹).toReal) := by
+  have hu : toSum (mk θ g) = C.stripFunction g θ :=
+    (toSum_mk g).trans (C.stripEval_apply θ g)
+  have hF := C.isStripFunction_stripFunction g
+  have hmax : ‖mk θ g‖ ≤ 1 :=
+    (norm_mk_le g).trans (Submodule.norm_coe g ▸ norm_prod_le_iff.2 ⟨hg₀, hg₁⟩)
+  rcases eq_or_ne q₀ 0 with rfl | hq₀0 <;> rcases eq_or_ne q₁ 0 with rfl | hq₁0
+  · simpa using hmax
+  · have := by_cases (p := q₁ = ∞)
+      (fun hq₁ ↦ by simpa [hq₁] using hmax)
+      (fun hq₁ ↦ (norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure hθ
+        (ENNReal.toReal_pos hq₁0 hq₁) hF hu).trans
+          (mul_le_of_le_one_left (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
+            (Real.rpow_le_one (norm_nonneg _) hg₀ (sub_nonneg.2 hθ.2.le))))
+    simpa [ENNReal.toReal_inv, ← div_eq_mul_inv] using this
+  · have := by_cases (p := q₀ = ∞)
+      (fun hq₀ ↦ by simpa [hq₀] using hmax)
+      (fun hq₀ ↦ (norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow hθ
+        (ENNReal.toReal_pos hq₀0 hq₀) hF hu).trans
+          (mul_le_of_le_one_right (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
+            (Real.rpow_le_one (norm_nonneg _) hg₁ hθ.1.le)))
+    simpa [ENNReal.toReal_inv, ← div_eq_mul_inv] using this
+  · by_cases hq₀ : q₀ = ∞ <;> by_cases hq₁ : q₁ = ∞ <;>
+      simp only [hq₀, hq₁, ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, Real.rpow_zero,
+        one_mul, mul_one, ENNReal.toReal_inv, ← div_eq_mul_inv]
+    · exact hmax
+    · exact (norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure hθ
+        (ENNReal.toReal_pos hq₁0 hq₁) hF hu).trans
+          (mul_le_of_le_one_left (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
+            (Real.rpow_le_one (norm_nonneg _) hg₀ (sub_nonneg.2 hθ.2.le)))
+    · exact (norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow hθ
+        (ENNReal.toReal_pos hq₀0 hq₀) hF hu).trans
+          (mul_le_of_le_one_right (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
+            (Real.rpow_le_one (norm_nonneg _) hg₁ hθ.1.le))
+    · exact norm_le_rpow_integral_stripPoissonMeasure hθ
+        (ENNReal.toReal_pos hq₀0 hq₀) (ENNReal.toReal_pos hq₁0 hq₁) hF hu
 
 end CompatibleCouple.ComplexMethodSpace
 

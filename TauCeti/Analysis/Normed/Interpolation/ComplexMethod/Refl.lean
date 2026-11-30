@@ -15,6 +15,8 @@ isomorphic to `X` (`CompatibleCouple.ComplexMethodSpace.reflEquiv`).
 
 ## Main definitions and results
 
+* `CompatibleCouple.ComplexMethodSpace.norm_refl`: for the couple `(X, X)`, the complex method gives
+  back the norm of `X`.
 * `CompatibleCouple.ComplexMethodSpace.reflEquiv`: isometric equivalence `[X, X]_θ ≃ₗᵢ[ℂ] X` for
   `θ ∈ [0, 1]`.
 * `CompatibleCouple.ComplexMethodSpace.reflEquiv_apply`,
@@ -27,6 +29,22 @@ public noncomputable section
 open Set
 
 namespace TauCeti.CompatibleCouple.ComplexMethodSpace
+
+/-- For the couple `(X, X)`, the norm of `[X, X]_θ` is the norm of `X`: the inclusion into the sum
+space, which is `X`, is an isometry. -/
+theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
+    (u : (refl ℂ X).ComplexMethodSpace θ) : ‖u‖ = ‖toSum u‖ := by
+  by_cases hθ : θ ∈ Icc 0 1
+  · refine le_antisymm ?_ (norm_toSum_le u)
+    set x := (refl ℂ X).sumSpaceEmbed (toSum u)
+    have hx : (x, x) ∈ (refl ℂ X).inter := by simp
+    have hu : ofInter θ ⟨(x, x), hx⟩ = u := by
+      ext
+      simp [x, toSum_ofInter hθ]
+    calc ‖u‖ = ‖ofInter θ ⟨(x, x), hx⟩‖ := by rw [hu]
+      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le hθ _
+      _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
+  · simp [eq_zero_of_notMem hθ u]
 
 /-- For `0 ≤ θ ≤ 1`, `[X, X]_θ ≃ₗᵢ[ℂ] X` via evaluation in the ambient space. -/
 def reflEquiv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}

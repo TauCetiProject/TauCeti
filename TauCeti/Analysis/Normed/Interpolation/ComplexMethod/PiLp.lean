@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
-public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Poisson
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Refl
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
-public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import Mathlib.Analysis.MeanInequalities
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Integral.Bochner.PiLp
 
@@ -28,16 +24,17 @@ For `0 ≤ θ ≤ 1` (including the endpoints `θ = 0, 1`) and `1 / q = (1 - θ)
 `q < ∞` unless `q₀ = q₁ = ∞`, we also record the contractive inclusion
 `TauCeti.CompatibleCouple.ComplexMethodSpace.ofPiLp :`
 `  PiLp q (fun i ↦ [X₀ i, X₁ i]_θ) →L[ℂ] [PiLp q₀ X₀, PiLp q₁ X₁]_θ`,
-induced by the coordinate inclusions `piLpSingle` and left-inverted by the coordinate projections
-`piLpCoord`.
+induced by the coordinate inclusions `piLpSingle`. Composing with `piLpCoord θ C k` recovers the
+`k`-th coordinate, and the assembled family of projections is a left inverse.
 
 ## Main definitions and results
 
 * `TauCeti.CompatibleCouple.piLpCoord`, `TauCeti.CompatibleCouple.piLpCoord_mk`,
   `TauCeti.CompatibleCouple.norm_piLpCoord_le`, `TauCeti.CompatibleCouple.toSum_piLpCoord`,
   `TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_piLpCoord`,
-  `TauCeti.CompatibleCouple.piLpCoord_injective`, `TauCeti.CompatibleCouple.piLpSingle`,
-  `TauCeti.CompatibleCouple.piLpSingle_mk`, `TauCeti.CompatibleCouple.toSum_piLpSingle`,
+  `TauCeti.CompatibleCouple.ComplexMethodSpace.ext_piLpCoord`,
+  `TauCeti.CompatibleCouple.piLpSingle`, `TauCeti.CompatibleCouple.piLpSingle_mk`,
+  `TauCeti.CompatibleCouple.toSum_piLpSingle`,
   `TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_piLpSingle`,
   `TauCeti.CompatibleCouple.piLpCoord_piLpSingle_same`,
   `TauCeti.CompatibleCouple.piLpCoord_piLpSingle_of_ne`,
@@ -48,9 +45,11 @@ induced by the coordinate inclusions `piLpSingle` and left-inverted by the coord
   `TauCeti.CompatibleCouple.ComplexMethodSpace.piLpCoord_ofPiLp`,
   `TauCeti.CompatibleCouple.ComplexMethodSpace.sumSpaceEmbed_toSum_ofPiLp`,
   `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofPiLp_le`,
-  `TauCeti.CompatibleCouple.ComplexMethodSpace.opNorm_ofPiLp_le`, and
-  `TauCeti.CompatibleCouple.ComplexMethodSpace.ofPiLp_injective`: the `0 ≤ θ ≤ 1` inclusion for
-  `q < ∞` unless `q₀ = q₁ = ∞`.
+  `TauCeti.CompatibleCouple.ComplexMethodSpace.opNorm_ofPiLp_le`,
+  `TauCeti.CompatibleCouple.ComplexMethodSpace.ofPiLp_injective`, and
+  `TauCeti.CompatibleCouple.ComplexMethodSpace.ofPiLp_eq_piLpComplexMethodEquiv_symm`: the
+  `0 ≤ θ ≤ 1` inclusion for `q < ∞` unless `q₀ = q₁ = ∞`, and its identification with the
+  inverse equivalence on `0 < θ < 1`.
 * `TauCeti.CompatibleCouple.piLpComplexMethodEquiv` and
   `TauCeti.CompatibleCouple.piLpReflComplexMethodEquiv`: the `0 < θ < 1` linear isometry
   equivalences.
@@ -106,9 +105,9 @@ private theorem exists_weighted_trace {Y₀ Y₁ W : Type*}
       stripFunction_eq hsmul (by simpa [mem_verticalClosedStrip_iff] using hθ)]
     simp [hwθ]
   · rw [hg'₀, norm_smul, norm_scaleFactor_mul_I hM₀]
-    exact hbd rfl ((g.val.1.norm_coe_le_norm t).trans ((norm_fst_le g.val).trans hgb.le))
+    exact hbd rfl ((D.norm_stripTraces_fst_apply_le g t).trans hgb.le)
   · rw [hg'₁, norm_smul, norm_scaleFactor_one_add_mul_I hM₁]
-    exact hbd rfl ((g.val.2.norm_coe_le_norm t).trans ((norm_snd_le g.val).trans hgb.le))
+    exact hbd rfl ((D.norm_stripTraces_snd_apply_le g t).trans hgb.le)
 
 /-! ### Coordinate projections and inclusions on `[PiLp q₀ X₀, PiLp q₁ X₁]_θ` -/
 
@@ -163,7 +162,8 @@ theorem sumSpaceEmbed_toSum_piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple �
   rw [toSum_piLpCoord, sumSpaceEmbed_sumProj]
 
 /-- Elements of `[PiLp q₀ X₀, PiLp q₁ X₁]_θ` are determined by their coordinate projections. -/
-theorem piLpCoord_injective (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
+@[ext]
+theorem ComplexMethodSpace.ext_piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
     {u u' : (piLp q₀ q₁ C).ComplexMethodSpace θ}
     (h : ∀ i, piLpCoord θ C i u = piLpCoord θ C i u') : u = u' :=
   ComplexMethodSpace.ext <| (piLp q₀ q₁ C).sumSpaceEmbed_injective <| funext fun i ↦ by
@@ -255,39 +255,12 @@ theorem piLpCoord_piLpFromCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X�
 theorem piLpFromCoord_piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
     (u : (piLp q₀ q₁ C).ComplexMethodSpace θ) :
     piLpFromCoord q₀ q₁ θ C (fun i ↦ piLpCoord θ C i u) = u :=
-  piLpCoord_injective θ C (piLpCoord_piLpFromCoord θ C _)
+  ComplexMethodSpace.ext_piLpCoord θ C (piLpCoord_piLpFromCoord θ C _)
 
 /-! ### Lower bound via strip Poisson integrals and weighted AM–GM -/
 
 private theorem ne_zero_of_fact {p : ℝ≥0∞} [Fact (1 ≤ p)] : p ≠ 0 :=
   (zero_lt_one.trans_le Fact.out).ne'
-
-private theorem norm_mk_le_stripPoissonMeasure {Y₀ Y₁ W : Type*}
-    [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [NormedAddCommGroup Y₁] [NormedSpace ℂ Y₁]
-    [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W] [T1Space W]
-    {D : CompatibleCouple ℂ Y₀ Y₁ W} {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
-    {gi : D.stripTraces} (hgi₀ : ‖gi.val.1‖ ≤ 1) (hgi₁ : ‖gi.val.2‖ ≤ 1) :
-    ‖ComplexMethodSpace.mk θ gi‖ ≤
-      (∫ t, ‖gi.val.1 t‖ ^ q₀.toReal ∂stripPoissonMeasure₀ θ) ^ ((1 - θ) * (q₀⁻¹).toReal) *
-      (∫ t, ‖gi.val.2 t‖ ^ q₁.toReal ∂stripPoissonMeasure₁ θ) ^ (θ * (q₁⁻¹).toReal) := by
-  have hu : ComplexMethodSpace.toSum (ComplexMethodSpace.mk θ gi) = D.stripFunction gi θ :=
-    (ComplexMethodSpace.toSum_mk gi).trans (D.stripEval_apply θ gi)
-  have hF := D.isStripFunction_stripFunction gi
-  by_cases hq₀ : q₀ = ∞ <;> by_cases hq₁ : q₁ = ∞ <;>
-    simp only [hq₀, hq₁, ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, Real.rpow_zero,
-      one_mul, mul_one, ENNReal.toReal_inv, ← div_eq_mul_inv]
-  · exact (ComplexMethodSpace.norm_mk_le gi).trans
-      (Submodule.norm_coe gi ▸ norm_prod_le_iff.2 ⟨hgi₀, hgi₁⟩)
-  · exact (ComplexMethodSpace.norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure hθ
-      ((ENNReal.toReal_pos_iff_ne_top _).2 hq₁) hF hu).trans
-        (mul_le_of_le_one_left (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
-          (Real.rpow_le_one (norm_nonneg _) hgi₀ (sub_nonneg.2 hθ.2.le)))
-  · exact (ComplexMethodSpace.norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow hθ
-      ((ENNReal.toReal_pos_iff_ne_top _).2 hq₀) hF hu).trans
-        (mul_le_of_le_one_right (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
-          (Real.rpow_le_one (norm_nonneg _) hgi₁ hθ.1.le))
-  · exact ComplexMethodSpace.norm_le_rpow_integral_stripPoissonMeasure hθ
-      ((ENNReal.toReal_pos_iff_ne_top _).2 hq₀) ((ENNReal.toReal_pos_iff_ne_top _).2 hq₁) hF hu
 
 private theorem coord_le_poisson {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
     (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
@@ -302,12 +275,13 @@ private theorem coord_le_poisson {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
   have hgi2 (t : ℝ) : gi.val.2 t = (g.val.2 t) i := by
     rw [stripTracesMap_apply_snd, PiLp.proj_apply]
   rw [piLpCoord_mk]; simp_rw [← hgi1, ← hgi2]
-  have h1 := (norm_fst_le g.val).trans hg; have h2 := (norm_snd_le g.val).trans hg
-  exact norm_mk_le_stripPoissonMeasure (q₀ := q₀) (q₁ := q₁) hθ
+  exact ComplexMethodSpace.norm_mk_le_stripPoissonMeasure (q₀ := q₀) (q₁ := q₁) hθ
     ((ZeroAtInftyContinuousMap.norm_le zero_le_one).2 fun t ↦
-      hgi1 t ▸ (PiLp.norm_apply_le _ i).trans ((g.val.1.norm_coe_le_norm t).trans h1))
+      hgi1 t ▸ (PiLp.norm_apply_le _ i).trans
+        (((piLp q₀ q₁ C).norm_stripTraces_fst_apply_le g t).trans hg))
     ((ZeroAtInftyContinuousMap.norm_le zero_le_one).2 fun t ↦
-      hgi2 t ▸ (PiLp.norm_apply_le _ i).trans ((g.val.2.norm_coe_le_norm t).trans h2))
+      hgi2 t ▸ (PiLp.norm_apply_le _ i).trans
+        (((piLp q₀ q₁ C).norm_stripTraces_snd_apply_le g t).trans hg))
 
 private theorem norm_toLp_piLpCoord_mk_le_one [Fact (1 ≤ q)] {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
@@ -344,13 +318,13 @@ private theorem norm_toLp_piLpCoord_mk_le_one [Fact (1 ≤ q)] {θ : ℝ} (hθ :
   have hsum₀ : α₀ * ∑ i, S₀ i ≤ α₀ := if hq₀ : q₀ = ∞ then by simp [α₀, hq₀] else
     mul_le_of_le_one_right hα₀ <| (sum_integral_norm_rpow_le_rpow (μ := stripPoissonMeasure₀ θ)
       ((ENNReal.toReal_pos_iff_ne_top _).2 hq₀)
-      (.of_forall fun t ↦ (g.val.1.norm_coe_le_norm t).trans
-        ((norm_fst_le g.val).trans hg))).trans_eq (Real.one_rpow _)
+      (.of_forall fun t ↦ ((piLp q₀ q₁ C).norm_stripTraces_fst_apply_le g t).trans hg)).trans_eq
+        (Real.one_rpow _)
   have hsum₁ : α₁ * ∑ i, S₁ i ≤ α₁ := if hq₁ : q₁ = ∞ then by simp [α₁, hq₁] else
     mul_le_of_le_one_right hα₁ <| (sum_integral_norm_rpow_le_rpow (μ := stripPoissonMeasure₁ θ)
       ((ENNReal.toReal_pos_iff_ne_top _).2 hq₁)
-      (.of_forall fun t ↦ (g.val.2.norm_coe_le_norm t).trans
-        ((norm_snd_le g.val).trans hg))).trans_eq (Real.one_rpow _)
+      (.of_forall fun t ↦ ((piLp q₀ q₁ C).norm_stripTraces_snd_apply_le g t).trans hg)).trans_eq
+        (Real.one_rpow _)
   refine (Finset.sum_le_sum fun i _ ↦ hpt i).trans ?_
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; linarith
 
@@ -417,9 +391,9 @@ private theorem norm_piLpFromCoord_le_top {θ : ℝ}
   have hb : 0 ≤ ‖v‖ + δ := add_nonneg (norm_nonneg v) hδ.le
   exact norm_piLpFromCoord_le_of_traces C v.ofLp g hg_mk
     (fun t ↦ (PiLp.norm_toLp _).trans_le ((pi_norm_le_iff_of_nonneg hb).2 fun j ↦
-      ((g j).val.1.norm_coe_le_norm t).trans ((norm_fst_le (g j).val).trans (hg_norm j).le)))
+      ((C j).norm_stripTraces_fst_apply_le (g j) t).trans (hg_norm j).le))
     (fun t ↦ (PiLp.norm_toLp _).trans_le ((pi_norm_le_iff_of_nonneg hb).2 fun j ↦
-      ((g j).val.2.norm_coe_le_norm t).trans ((norm_snd_le (g j).val).trans (hg_norm j).le)))
+      ((C j).norm_stripTraces_snd_apply_le (g j) t).trans (hg_norm j).le))
 
 private theorem norm_piLpFromCoord_le [Fact (1 ≤ q)] {θ : ℝ} (hθ : θ ∈ Icc 0 1)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
@@ -475,11 +449,12 @@ def ofPiLp : (PiLp q fun i ↦ (C i).ComplexMethodSpace θ) →L[ℂ]
     (piLp q₀ q₁ C).ComplexMethodSpace θ :=
   LinearMap.mkContinuous
     { toFun u := piLpFromCoord q₀ q₁ θ C u.ofLp
-      map_add' u w := piLpCoord_injective θ C fun i ↦ by simp
-      map_smul' a u := piLpCoord_injective θ C fun i ↦ by simp }
+      map_add' u w := ext_piLpCoord θ C fun i ↦ by simp
+      map_smul' a u := ext_piLpCoord θ C fun i ↦ by simp }
     1 fun u ↦ by simpa using norm_piLpFromCoord_le hθ hq hq_top C u
 
-/-- The coordinate projections `piLpCoord` are left inverse to `ofPiLp`. -/
+/-- Composing `ofPiLp` with the `k`-th coordinate projection `piLpCoord θ C k` recovers `u k`
+(and the assembled family of projections is a left inverse). -/
 @[simp]
 theorem piLpCoord_ofPiLp (k : ι) (u : PiLp q fun i ↦ (C i).ComplexMethodSpace θ) :
     piLpCoord θ C k (ofPiLp hθ hq hq_top C u) = u k :=
@@ -550,6 +525,18 @@ theorem piLpCoord_piLpComplexMethodEquiv_symm [Fact (1 ≤ q)] {θ : ℝ} (hθ :
     (v : PiLp q (fun i ↦ (C i).ComplexMethodSpace θ)) (i : ι) :
     piLpCoord θ C i ((piLpComplexMethodEquiv hθ hq C).symm v) = v i :=
   piLpCoord_piLpFromCoord (q₀ := q₀) (q₁ := q₁) θ C v.ofLp i
+
+/-- On the open strip `0 < θ < 1`, `ofPiLp` agrees pointwise with
+`(piLpComplexMethodEquiv hθ hq C).symm`. -/
+@[simp]
+theorem ComplexMethodSpace.ofPiLp_eq_piLpComplexMethodEquiv_symm [Fact (1 ≤ q)] {θ : ℝ}
+    (hθ : θ ∈ Ioo 0 1) (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (hq_top : q = ∞ → q₀ = ∞ ∧ q₁ = ∞)
+    (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
+    (u : PiLp q fun i ↦ (C i).ComplexMethodSpace θ) :
+    ComplexMethodSpace.ofPiLp ⟨hθ.1.le, hθ.2.le⟩ hq hq_top C u =
+      (piLpComplexMethodEquiv hθ hq C).symm u := by
+  ext i; simp
 
 /-- **Constant-fiber complex interpolation of finite `ℓ^q` spaces** (`0 < θ < 1`,
 `1 / q = (1 - θ) / q₀ + θ / q₁`). -/

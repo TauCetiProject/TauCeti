@@ -112,7 +112,8 @@ private theorem embed₁_single [DecidableEq ι] (k : ι) (x : X₁ k) :
 
 variable [∀ i, ContinuousAdd (V i)]
 
-/-- Compatibility of the `k`-th coordinate inclusions on the intersection space of `piLp`. -/
+/-- The two coordinate inclusions agree on `(C k).inter` after embedding into the product sum
+space `(piLp q₀ q₁ C).SumSpace`. -/
 theorem piLp_single_compat [DecidableEq ι]
     (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) (k : ι) (x : (C k).inter) :
     (piLp q₀ q₁ C).fstToSum (PiLp.singleCLM q₀ 𝕜 X₀ k ((C k).interFst x)) =

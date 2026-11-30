@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
+public import TauCeti.Analysis.Normed.Lp.PiLp.Clarkson
 import Mathlib.Algebra.Order.Interval.Set.Group
-import Mathlib.Analysis.MeanInequalitiesPow
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Boas–Kosaki–McCarthy–Clarkson inequalities via complex interpolation
@@ -24,7 +22,7 @@ duality; `ComplexMethodSpace.swap` transfers them to the left Hilbertian endpoin
 ## Main results
 
 * `norm_add_rpow_add_norm_sub_rpow_le_right` / `_left`: Boas–Kosaki–McCarthy on `[X₀, X₁]_θ`.
-* `norm_add_rpow_add_norm_sub_rpow_le_two_pow_right` / `_left`: Clarkson for `2 < q`.
+* `norm_add_rpow_add_norm_sub_rpow_le_two_rpow_mul_right` / `_left`: Clarkson for `2 < q`.
 * `norm_add_rpow_add_norm_sub_rpow_le_two_mul_right` / `_left`: Clarkson for `1 < p < 2`.
 
 ## References
@@ -68,26 +66,26 @@ private def swapOfSubEq (C : CompatibleCouple ℂ X₀ X₁ V) {θ η : ℝ} (h 
     C.ComplexMethodSpace θ ≃ₗᵢ[ℂ] C.swap.ComplexMethodSpace η := h ▸ swap C θ
 
 omit [T1Space V] in
-private theorem clarksonPair_compat (C : CompatibleCouple ℂ X₀ X₁ V)
+private theorem addSub_compat (C : CompatibleCouple ℂ X₀ X₁ V)
     (x : (piLp 1 2 fun _ : Fin 2 ↦ C).inter) :
     (piLp ∞ 2 fun _ : Fin 2 ↦ C).fstToSum
-        (PiLp.clarksonPairCLM 1 ∞ ℂ X₀ ((piLp 1 2 fun _ : Fin 2 ↦ C).interFst x)) =
+        (PiLp.addSubCLM 1 ∞ ℂ X₀ ((piLp 1 2 fun _ : Fin 2 ↦ C).interFst x)) =
       (piLp ∞ 2 fun _ : Fin 2 ↦ C).sndToSum
-        (PiLp.clarksonPairCLM 2 2 ℂ X₁ ((piLp 1 2 fun _ : Fin 2 ↦ C).interSnd x)) := by
+        (PiLp.addSubCLM 2 2 ℂ X₁ ((piLp 1 2 fun _ : Fin 2 ↦ C).interSnd x)) := by
   have h (j : Fin 2) : C.embed₀ (x.val.1 j) = C.embed₁ (x.val.2 j) := by
     simpa using congr_fun ((piLp 1 2 fun _ : Fin 2 ↦ C).embed₀_interFst x) j
   refine (piLp ∞ 2 fun _ : Fin 2 ↦ C).sumSpace_ext (funext fun i ↦ ?_)
   simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, piLp_embed₀_apply,
-    piLp_embed₁_apply, PiLp.clarksonPairCLM_apply]
+    piLp_embed₁_apply, PiLp.addSubCLM_apply]
   split_ifs <;> simp [h 0, h 1]
 
-private theorem piLpCoord_map_clarksonPair {θ : ℝ} {C : CompatibleCouple ℂ X₀ X₁ V}
+private theorem piLpCoord_map_addSub {θ : ℝ} {C : CompatibleCouple ℂ X₀ X₁ V}
     {w : (piLp 1 2 fun _ : Fin 2 ↦ C).ComplexMethodSpace θ} {u v : C.ComplexMethodSpace θ}
     (hu : piLpCoord θ (fun _ : Fin 2 ↦ C) 0 w = u)
     (hv : piLpCoord θ (fun _ : Fin 2 ↦ C) 1 w = v) (i : Fin 2) :
     piLpCoord θ (fun _ : Fin 2 ↦ C) i
-      (map θ (PiLp.clarksonPairCLM 1 ∞ ℂ X₀) (PiLp.clarksonPairCLM 2 2 ℂ X₁)
-        (clarksonPair_compat C) w) = if i = 0 then u + v else u - v := by
+      (map θ (PiLp.addSubCLM 1 ∞ ℂ X₀) (PiLp.addSubCLM 2 2 ℂ X₁)
+        (addSub_compat C) w) = if i = 0 then u + v else u - v := by
   obtain ⟨x₀, x₁, hx⟩ :=
     (piLp 1 2 fun _ : Fin 2 ↦ C).exists_fstToSum_add_sndToSum_eq (toSum w)
   have hu' : C.sumSpaceEmbed (toSum u) = C.embed₀ (x₀ 0) + C.embed₁ (x₁ 0) := by
@@ -96,7 +94,7 @@ private theorem piLpCoord_map_clarksonPair {θ : ℝ} {C : CompatibleCouple ℂ 
     rw [← hv, sumSpaceEmbed_toSum_piLpCoord θ (fun _ : Fin 2 ↦ C) 1]; simp [← hx]
   refine ComplexMethodSpace.ext <| C.sumSpaceEmbed_injective ?_
   rw [sumSpaceEmbed_toSum_piLpCoord θ (fun _ : Fin 2 ↦ C) i, toSum_map_of_eq_add _ _ _ hx]
-  split_ifs with hi <;> simp [hi, PiLp.clarksonPairCLM_apply, hu', hv'] <;> abel
+  split_ifs with hi <;> simp [hi, PiLp.addSubCLM_apply, hu', hv'] <;> abel
 
 /-! ### Boas–Kosaki–McCarthy–Clarkson inequalities on `[X₀, X₁]_θ` -/
 
@@ -121,17 +119,17 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_right [InnerProductSpaceable X₁]
   let pair : PiLp (ENNReal.ofReal p) (fun _ : Fin 2 ↦ C.ComplexMethodSpace θ) :=
     toLp (ENNReal.ofReal p) (fun i : Fin 2 ↦ if i = 0 then u else v)
   let w := eDom.symm pair
-  let Tw := map θ (PiLp.clarksonPairCLM 1 ∞ ℂ X₀) (PiLp.clarksonPairCLM 2 2 ℂ X₁)
-    (clarksonPair_compat C) w
+  let Tw := map θ (PiLp.addSubCLM 1 ∞ ℂ X₀) (PiLp.addSubCLM 2 2 ℂ X₁)
+    (addSub_compat C) w
   have hTw : ‖eCod Tw‖ ≤ (2 : ℝ) ^ (θ / 2) * ‖pair‖ := by
     rw [eCod.norm_map, ← eDom.symm.norm_map pair]
     refine (norm_map_le _ _ _ ⟨hθ.1.le, hθ.2.le⟩ zero_le_one (Real.rpow_nonneg zero_le_two _)
-      (fun x ↦ (PiLp.norm_clarksonPairCLM_one_top_apply_le ℂ x).trans_eq (one_mul _).symm)
-      (fun x ↦ (PiLp.norm_clarksonPairCLM_two_two_apply ℂ x).le.trans_eq
+      (fun x ↦ (PiLp.norm_addSubCLM_one_top_apply_le ℂ x).trans_eq (one_mul _).symm)
+      (fun x ↦ (PiLp.norm_addSubCLM_two_two_apply ℂ x).le.trans_eq
         (by rw [Real.sqrt_eq_rpow])) w).trans_eq ?_
     rw [Real.one_rpow, one_mul, ← Real.rpow_mul zero_le_two, one_div_mul_eq_div]
   have hcoord (i : Fin 2) : eCod Tw i = if i = 0 then u + v else u - v :=
-    (piLpComplexMethodEquiv_apply _ _ _ Tw i).trans <| piLpCoord_map_clarksonPair
+    (piLpComplexMethodEquiv_apply _ _ _ Tw i).trans <| piLpCoord_map_addSub
       (piLpCoord_piLpComplexMethodEquiv_symm hθ (inv_ofReal_two_div_two_sub hθ) _ pair 0)
       (piLpCoord_piLpComplexMethodEquiv_symm hθ (inv_ofReal_two_div_two_sub hθ) _ pair 1) i
   have hlhs : ‖u + v‖ ^ q + ‖u - v‖ ^ q = ‖eCod Tw‖ ^ q := by
@@ -161,7 +159,7 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_left [InnerProductSpaceable X₀]
       (swap C θ u) (swap C θ v)
 
 /-- **Clarkson's inequality on `[X₀, X₁]_{2/q}` for `2 < q` (right Hilbertian endpoint).** -/
-theorem norm_add_rpow_add_norm_sub_rpow_le_two_pow_right [InnerProductSpaceable X₁]
+theorem norm_add_rpow_add_norm_sub_rpow_le_two_rpow_mul_right [InnerProductSpaceable X₁]
     {C : CompatibleCouple ℂ X₀ X₁ V} {q : ℝ} (hq : 2 < q) (u v : C.ComplexMethodSpace (2 / q)) :
     ‖u + v‖ ^ q + ‖u - v‖ ^ q ≤ 2 ^ (q - 1) * (‖u‖ ^ q + ‖v‖ ^ q) := by
   have hq1 : 2 / (2 / q) = q := by field_simp
@@ -180,14 +178,14 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_two_pow_right [InnerProductSpaceable 
     div_mul_cancel₀ q hqm1, Real.rpow_sub_one two_ne_zero]; ring
 
 /-- **Clarkson's inequality on `[X₀, X₁]_{1 - 2/q}` for `2 < q` (left Hilbertian endpoint).** -/
-theorem norm_add_rpow_add_norm_sub_rpow_le_two_pow_left [InnerProductSpaceable X₀]
+theorem norm_add_rpow_add_norm_sub_rpow_le_two_rpow_mul_left [InnerProductSpaceable X₀]
     {C : CompatibleCouple ℂ X₀ X₁ V} {q : ℝ} (hq : 2 < q)
     (u v : C.ComplexMethodSpace (1 - 2 / q)) :
     ‖u + v‖ ^ q + ‖u - v‖ ^ q ≤ 2 ^ (q - 1) * (‖u‖ ^ q + ‖v‖ ^ q) := by
   have hθ : 1 - (1 - 2 / q) = 2 / q := by ring
   let e := swapOfSubEq C hθ
   simpa only [← map_add, ← map_sub, LinearIsometryEquiv.norm_map] using
-    norm_add_rpow_add_norm_sub_rpow_le_two_pow_right hq (e u) (e v)
+    norm_add_rpow_add_norm_sub_rpow_le_two_rpow_mul_right hq (e u) (e v)
 
 /-- **Clarkson's inequality on `[X₀, X₁]_{2 - 2/p}` for `1 < p < 2` (right endpoint).** -/
 theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul_right [InnerProductSpaceable X₁]

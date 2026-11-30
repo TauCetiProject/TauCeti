@@ -6,23 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Circle integrals: linear maps, the angle interval, the radius, and arc pullbacks
+# Circle integrals: linear maps, the angle interval and the radius
 
 This file records that continuous linear maps commute with Mathlib's circle integrals
 `∮ z in C(c, R), f z`, the circle-integral analogue of
 `ContinuousLinearMap.intervalIntegral_comp_comm`. It also writes a circle integral over the angle
-interval `[-π, π]` instead of `[0, 2π]`, shows that for `f` continuous on a closed disc the
+interval `[-π, π]` instead of `[0, 2π]`, and shows that for `f` continuous on a closed disc the
 circle integrals over the concentric circles depend continuously on the radius up to the
-boundary circle, and provides change-of-variables lemmas for pulling circle-arc integrals back
-along injective differentiable angle parametrizations. By periodicity of `circleMap` a circle
-integral may also be computed over any parameter interval `[a, a + 2π]`.
+boundary circle. By periodicity of `circleMap` a circle integral may also be computed over
+any parameter interval `[a, a + 2π]`.
 
 ## Main results
 
@@ -38,9 +36,6 @@ integral may also be computed over any parameter interval `[a, a + 2π]`.
   through clockwise at the speed `2π` is the integral over the angles `[-π, π]` divided by `2π`.
 * `ContinuousOn.continuousOn_circleIntegral`: for `f` continuous on the closed disc
   `|z - c| ≤ R`, the map `r ↦ ∮ z in C(c, r), f z` is continuous on `[0, R]`.
-* `TauCeti.integrableOn_circleMap_iff_of_hasDerivAt` and
-  `TauCeti.setIntegral_circleMap_eq_of_hasDerivAt`: change of variables for pulling normalized
-  circle-arc integrals back along an injective differentiable angle parametrization.
 * `TauCeti.norm_circleIntegral_sub_inv_smul_sub_le` and
   `TauCeti.norm_circleIntegral_sub_inv_smul_sub_le_sSup`: quantitative bounds on
   `‖(∮ z in C(c, R), (z - c)⁻¹ • f z) - (2 * π * I) • y‖` in terms of `‖f z - y‖` on the circle.
@@ -53,8 +48,6 @@ integral may also be computed over any parameter interval `[a, a + 2π]`.
 -/
 
 public section
-
-section Complex
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -213,40 +206,3 @@ theorem ContinuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsGT [CompleteSpace E
   refine (hf.continuousAt hs).tendsto_circleIntegral_sub_inv_smul_nhdsGT ?_
   filter_upwards [Ioo_mem_nhdsGT hδ] with R hR
   exact (hf.mono ((sphere_subset_ball hR.2).trans hsub)).circleIntegrable hR.1.le
-
-end Complex
-
-section Pullback
-
-open MeasureTheory Real Set
-
-private theorem circleMap_abs_deriv_smul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {c : ℂ} {R : ℝ} {g d k : ℝ → ℝ} {b : ℝ → ℂ} (ψ : ℂ → E)
-    (habs : ∀ t, |d t| = 2 * π * k t) (hb : ∀ t, circleMap c R (g t) = b t) :
-    (fun t ↦ |d t| • ψ (circleMap c R (g t))) = fun t ↦ (2 * π) • (k t • ψ (b t)) :=
-  funext fun t ↦ by rw [habs, hb, mul_smul]
-
-/-- Pulling an integrable function on a circle arc `circleMap c R '' s` back along an injective
-differentiable angle parametrization `g` with `range g = s` and `|g' t| = 2 * π * k t`. -/
-theorem TauCeti.integrableOn_circleMap_iff_of_hasDerivAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {c : ℂ} {R : ℝ} {g d k : ℝ → ℝ} {b : ℝ → ℂ} {s : Set ℝ} {ψ : ℂ → E}
-    (hrange : range g = s) (hinj : Function.Injective g) (hd : ∀ t, HasDerivAt g (d t) t)
-    (habs : ∀ t, |d t| = 2 * π * k t) (hb : ∀ t, circleMap c R (g t) = b t) :
-    IntegrableOn (fun φ ↦ ψ (circleMap c R φ)) s ↔ Integrable (fun t ↦ k t • ψ (b t)) := by
-  rw [← hrange, ← image_univ, integrableOn_image_iff_integrableOn_abs_deriv_smul .univ
-    (fun t _ ↦ (hd t).hasDerivWithinAt) hinj.injOn, integrableOn_univ,
-    circleMap_abs_deriv_smul_eq ψ habs hb]
-  exact integrable_smul_iff two_pi_pos.ne' _
-
-/-- Change of variables for a circle-arc integral along an injective differentiable angle
-parametrization `g` with `range g = s` and `|g' t| = 2 * π * k t`. -/
-theorem TauCeti.setIntegral_circleMap_eq_of_hasDerivAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {c : ℂ} {R : ℝ} {g d k : ℝ → ℝ} {b : ℝ → ℂ} {s : Set ℝ} {ψ : ℂ → E}
-    (hrange : range g = s) (hinj : Function.Injective g) (hd : ∀ t, HasDerivAt g (d t) t)
-    (habs : ∀ t, |d t| = 2 * π * k t) (hb : ∀ t, circleMap c R (g t) = b t) :
-    (∫ φ in s, ψ (circleMap c R φ)) = (2 * π) • ∫ t, k t • ψ (b t) := by
-  rw [← hrange, ← image_univ, integral_image_eq_integral_abs_deriv_smul .univ
-    (fun t _ ↦ (hd t).hasDerivWithinAt) hinj.injOn, setIntegral_univ, ← integral_smul]
-  exact integral_congr_ae (.of_forall (congr_fun (circleMap_abs_deriv_smul_eq ψ habs hb)))
-
-end Pullback

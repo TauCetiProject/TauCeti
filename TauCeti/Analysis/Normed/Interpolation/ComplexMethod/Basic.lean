@@ -102,8 +102,6 @@ admissible functions through their boundary traces:
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
   the intersections induce an isomorphism of the complex interpolation spaces, isometric when the
   endpoint isomorphisms are (`ComplexMethodSpace.norm_mapEquiv`).
-* `ComplexMethodSpace.norm_refl`: for the couple `(X, X)`, the complex method gives back the norm
-  of `X`.
 
 ## References
 
@@ -267,8 +265,9 @@ theorem smul (hF : C.IsStripFunction F g) {c : ℂ → ℂ} (hc : DiffContOnCl �
     C.IsStripFunction (fun z => c z • F z) g' :=
   isBoundedStripFunction_iff.2 (hF.isBoundedStripFunction.smul hc hK hg'₀ hg'₁)
 
-/-- Multiplying an admissible function by a bounded holomorphic scalar function `c` yields an
-admissible function with boundary traces `(t ↦ c (t * I) • g₀ t, t ↦ c (1 + t * I) • g₁ t)`. -/
+/-- Multiplying an admissible function by a scalar function `c`, holomorphic on the open strip and
+continuous and bounded on the closed strip, yields an admissible function with boundary traces
+`(t ↦ c (t * I) • g₀ t, t ↦ c (1 + t * I) • g₁ t)`. -/
 theorem exists_smul_of_diffContOnCl (hF : C.IsStripFunction F g) {c : ℂ → ℂ}
     (hc : DiffContOnCl ℂ c (verticalStrip 0 1))
     {K : ℝ} (hK : ∀ z ∈ verticalClosedStrip 0 1, ‖c z‖ ≤ K) :
@@ -846,22 +845,6 @@ theorem norm_toSnd_le (u : C.ComplexMethodSpace 1) : ‖toSnd u‖ ≤ ‖u‖ :
 @[simp] theorem toSnd_ofInter (x : C.inter) : toSnd (ofInter 1 x) = C.interSnd x :=
   C.sndToSum_injective <| by
     rw [sndToSum_toSnd, toSum_ofInter ⟨zero_le_one, le_rfl⟩, C.fstToSum_interFst]
-
-/-- For the couple `(X, X)`, the norm of `[X, X]_θ` is the norm of `X`: the inclusion into the sum
-space, which is `X`, is an isometry. -/
-theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
-    (u : (refl ℂ X).ComplexMethodSpace θ) : ‖u‖ = ‖toSum u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  · refine le_antisymm ?_ (norm_toSum_le u)
-    set x := (refl ℂ X).sumSpaceEmbed (toSum u)
-    have hx : (x, x) ∈ (refl ℂ X).inter := by simp
-    have hu : ofInter θ ⟨(x, x), hx⟩ = u := by
-      ext
-      simp [x, toSum_ofInter hθ]
-    calc ‖u‖ = ‖ofInter θ ⟨(x, x), hx⟩‖ := by rw [hu]
-      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le hθ _
-      _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
-  · simp [eq_zero_of_notMem hθ u]
 
 end ComplexMethodSpace
 
@@ -1456,12 +1439,16 @@ variable (θ) in
 its inverse by `norm_map_le`; if `e₀` and `e₁` preserve norms, so does it (`norm_mapEquiv`). -/
 def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
   ContinuousLinearEquiv.ofContinuousLinearMap (map θ e₀ e₁ h) (map θ e₀.symm e₁.symm hsymm)
-    (ContinuousLinearMap.ext fun x ↦ leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀)
-      (e₁.symm : Y₁ →L[ℂ] X₁) hsymm (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
-      e₀.apply_symm_apply e₁.apply_symm_apply x)
-    (ContinuousLinearMap.ext fun x ↦ leftInverse_map (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
-      (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm e₀.symm_apply_apply
-      e₁.symm_apply_apply x)
+    (ContinuousLinearMap.ext fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      exact leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀)
+        (e₁.symm : Y₁ →L[ℂ] X₁) hsymm (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
+        e₀.apply_symm_apply e₁.apply_symm_apply x)
+    (ContinuousLinearMap.ext fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      exact leftInverse_map (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
+        (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm e₀.symm_apply_apply
+        e₁.symm_apply_apply x)
 
 theorem mapEquiv_apply (u : C.ComplexMethodSpace θ) :
     mapEquiv θ e₀ e₁ h hsymm u = map θ e₀ e₁ h u := (rfl)

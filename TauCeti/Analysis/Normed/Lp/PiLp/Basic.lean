@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
@@ -23,11 +22,10 @@ of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
-`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `0 < p < ∞`,
-`‖x‖ ^ p.toReal = ∑ i, ‖x i‖ ^ p.toReal` (`PiLp.norm_rpow_eq_sum`). For `p ≥ 1`, a real family
-with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for `1 ≤ q < ∞`
-rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to
-`ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
+`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `p ≥ 1`, a real
+family with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for
+`1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
+from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
@@ -69,10 +67,7 @@ For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operato
 Hilbert spaces this is the orthogonal direct sum of the `T i` on a finite Hilbert sum. Its
 coordinates and its action on coordinate inclusions are computed blockwise
 (`PiLp.proj_comp_piMap`, `PiLp.piMap_comp_singleCLM`), and for `p ≥ 1` its operator norm is at
-most any common bound on the norms of the blocks (`PiLp.norm_piMap_le`). We also expose the
-two-point sum-and-difference operator `PiLp.clarksonPairCLM` together with its coordinate
-evaluation `PiLp.clarksonPairCLM_apply` and endpoint norm estimates
-`PiLp.norm_clarksonPairCLM_one_top_apply_le` and `PiLp.norm_clarksonPairCLM_two_two_apply`.
+most any common bound on the norms of the blocks (`PiLp.norm_piMap_le`).
 
 ## Source
 
@@ -680,56 +675,6 @@ theorem norm_piMap_le {T : ∀ i, E i →L[𝕜] F i} {C : ℝ} (hC : 0 ≤ C) (
   calc ‖piMap p T x‖ ≤ ‖C • WithLp.toLp p (fun i ↦ ‖x i‖)‖ := norm_mono fun i ↦ by
         simpa [abs_of_nonneg hC] using (T i).le_of_opNorm_le (hT i) (x i)
     _ = C * ‖x‖ := by rw [norm_smul, Real.norm_of_nonneg hC, norm_norm]
-
-end PiLp
-
-namespace PiLp
-
-/-- The two-point sum-and-difference operator `(x₀, x₁) ↦ (x₀ + x₁, x₀ - x₁)` from `ℓ^p_2(X)` to
-`ℓ^q_2(X)` as a continuous `𝕜`-linear map. -/
-noncomputable def clarksonPairCLM (p q : ℝ≥0∞) (𝕜 X : Type*) [Ring 𝕜] [TopologicalSpace X]
-    [AddCommGroup X] [IsTopologicalAddGroup X] [Module 𝕜 X] :
-    PiLp p (fun _ : Fin 2 ↦ X) →L[𝕜] PiLp q (fun _ : Fin 2 ↦ X) :=
-  let pr := fun i : Fin 2 ↦
-    (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin 2 ↦ X) i).comp
-      (continuousLinearEquiv p 𝕜 (fun _ : Fin 2 ↦ X)).toContinuousLinearMap
-  (continuousLinearEquiv q 𝕜 (fun _ : Fin 2 ↦ X)).symm.toContinuousLinearMap.comp
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦ if i = 0 then pr 0 + pr 1 else pr 0 - pr 1)
-
-/-- Coordinate evaluation of `PiLp.clarksonPairCLM`. -/
-@[simp]
-theorem clarksonPairCLM_apply (p q : ℝ≥0∞) (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [TopologicalSpace X] [AddCommGroup X] [IsTopologicalAddGroup X] [Module 𝕜 X]
-    (x : PiLp p (fun _ : Fin 2 ↦ X)) (i : Fin 2) :
-    clarksonPairCLM p q 𝕜 X x i = if i = 0 then x 0 + x 1 else x 0 - x 1 := by
-  split_ifs with hi <;> simp [clarksonPairCLM, hi]
-
-/-- As an operator `ℓ¹_2(X) → ℓ^∞_2(X)`, `PiLp.clarksonPairCLM` has norm at most `1`. -/
-theorem norm_clarksonPairCLM_one_top_apply_le (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [SeminormedAddCommGroup X] [Module 𝕜 X] (x : PiLp 1 (fun _ : Fin 2 ↦ X)) :
-    ‖clarksonPairCLM 1 ∞ 𝕜 X x‖ ≤ ‖x‖ := by
-  have hx : ‖x‖ = ‖x 0‖ + ‖x 1‖ := by
-    simp [norm_eq_sum (p := 1) (by simp), Fin.sum_univ_two]
-  rw [norm_eq_ciSup, hx]
-  refine ciSup_le fun i ↦ ?_
-  fin_cases i
-  · simpa using norm_add_le (x 0) (x 1)
-  · simpa using norm_sub_le (x 0) (x 1)
-
-/-- When `X` satisfies `InnerProductSpaceable`, `PiLp.clarksonPairCLM` from `ℓ²_2(X)` to
-`ℓ²_2(X)` scales norms by `√2`. -/
-theorem norm_clarksonPairCLM_two_two_apply (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [NormedAddCommGroup X] [Module 𝕜 X] [InnerProductSpaceable X]
-    (x : PiLp 2 (fun _ : Fin 2 ↦ X)) :
-    ‖clarksonPairCLM 2 2 𝕜 X x‖ = Real.sqrt 2 * ‖x‖ := by
-  have hpar : ‖x 0 + x 1‖ ^ (2 : ℝ) + ‖x 0 - x 1‖ ^ (2 : ℝ) =
-      2 * (‖x 0‖ ^ (2 : ℝ) + ‖x 1‖ ^ (2 : ℝ)) := by
-    simp only [Real.rpow_two, sq]
-    exact InnerProductSpaceable.parallelogram_identity (x 0) (x 1)
-  rw [norm_eq_sum (p := 2) (by simp), norm_eq_sum (p := 2) (by simp)]
-  simp only [ENNReal.toReal_ofNat, Fin.sum_univ_two, clarksonPairCLM_apply, Fin.isValue,
-    ↓reduceIte, one_ne_zero, hpar, Real.sqrt_eq_rpow]
-  exact Real.mul_rpow zero_le_two (by positivity)
 
 end PiLp
 
