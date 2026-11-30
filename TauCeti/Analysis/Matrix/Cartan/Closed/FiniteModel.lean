@@ -1,0 +1,214 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Cover
+import TauCeti.Topology.Covering.Homeomorph
+import TauCeti.Topology.Covering.Proper
+
+/-!
+# Finite central covers of closed transpose-stable matrix groups
+
+A **global matrix-cover model** (`TauCeti.FiniteCartanMatrixModel G`) of a topological group `G`
+consists of a closed subgroup `H ≤ GL(N, ℝ)`, stable under the transpose and with finitely many
+connected components, and a covering homomorphism `π : G →* H` which is surjective, with finite
+kernel contained in the centre of `G`: a finite central covering of `H`.
+
+The Cartan decomposition and Cartan involution of `H` lift to such a `G`
+(`Subgroup.coverCartanHomeomorphOfIsClosed`, `Subgroup.coverCartanInvolutionOfIsClosed`). This file
+records them on the model:
+
+* `TauCeti.FiniteCartanMatrixModel.cartanInvolution`: the Cartan automorphism `θ` of `G`, the lift
+  of `h ↦ (hᵀ)⁻¹` that fixes the whole preimage `K = π⁻¹(H ∩ O(N))` pointwise, kernel included; it
+  is continuous and involutive, its fixed points are exactly `K`
+  (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_eq_self_iff`), and it is the only continuous
+  lift of `h ↦ (hᵀ)⁻¹` fixing `K` pointwise
+  (`TauCeti.FiniteCartanMatrixModel.eq_cartanInvolution`);
+* `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
+  `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`;
+* `π` is proper, since its fibres are cosets of the finite kernel
+  (`TauCeti.FiniteCartanMatrixModel.isProperMap`), so `K` is compact
+  (`TauCeti.FiniteCartanMatrixModel.isCompact_compactSubgroup`), and it is a maximal compact
+  subgroup of `G` (`TauCeti.FiniteCartanMatrixModel.maximal_isCompact_compactSubgroup`).
+
+A merely compatible lift of `h ↦ (hᵀ)⁻¹` need not fix the kernel of `π` (on `SL₂(ℝ)`, the double
+cover of `SO₀(2, 1)`, the map `g ↦ -(gᵀ)⁻¹` also lifts it but is not a homomorphism), so the model
+uses the lift fixing all of `K`. A closed transpose-stable `H` is its own model, with `π` the
+identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`).
+
+## Main definitions
+
+* `TauCeti.FiniteCartanMatrixModel`: a finite central covering of a closed transpose-stable
+  subgroup of `GL(N, ℝ)` with finitely many components.
+* `TauCeti.FiniteCartanMatrixModel.compactSubgroup`: the preimage `K` of `H ∩ O(N)`.
+* `TauCeti.FiniteCartanMatrixModel.cartanInvolution`: the Cartan automorphism of `G`.
+* `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the Cartan decomposition `K × 𝔭_H ≃ₜ G`.
+
+## References
+
+* Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
+  140, Birkhäuser, 2002, Chapter VI, Section 2 (Theorem 6.31, the Cartan decomposition on the
+  group level).
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+/-- **A global matrix-cover model** of a topological group `G`: a closed subgroup
+`H ≤ GL(N, ℝ)`, stable under the transpose and with finitely many connected components, and a
+surjective covering homomorphism `π : G →* H` with finite kernel contained in the centre of `G`.
+-/
+structure FiniteCartanMatrixModel (G : Type*) [Group G] [TopologicalSpace G] where
+  /-- The size of the matrices. -/
+  N : ℕ
+  /-- The closed transpose-stable matrix group covered by `G`. -/
+  H : Subgroup (GL (Fin N) ℝ)
+  isClosed : IsClosed (H : Set (GL (Fin N) ℝ))
+  star_mem : ∀ g ∈ H, star g ∈ H
+  finite_connectedComponents : Finite (ConnectedComponents H)
+  /-- The covering homomorphism. -/
+  π : G →* H
+  isCoveringMap : IsCoveringMap π
+  surjective : Function.Surjective π
+  finite_ker : Finite π.ker
+  ker_le_center : π.ker ≤ Subgroup.center G
+
+namespace FiniteCartanMatrixModel
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (M : FiniteCartanMatrixModel G)
+
+/-- The compact subgroup `K = π⁻¹(H ∩ O(N))` of `G`. -/
+def compactSubgroup : Subgroup G :=
+  ((unitarySubgroup (GL (Fin M.N) ℝ)).subgroupOf M.H).comap M.π
+
+/-- `g ∈ K` exactly when `π g` is orthogonal. -/
+theorem mem_compactSubgroup_iff {g : G} :
+    g ∈ M.compactSubgroup ↔ ((M.π g : GL (Fin M.N) ℝ)) ∈ unitarySubgroup (GL (Fin M.N) ℝ) :=
+  Iff.rfl
+
+/-- The covering homomorphism is continuous. -/
+theorem continuous_π : Continuous M.π :=
+  M.isCoveringMap.continuous
+
+/-- The fibres of `π` are finite: each is a coset of the finite kernel. -/
+theorem finite_preimage_singleton (h : M.H) : Finite (M.π ⁻¹' {h}) := by
+  obtain ⟨g₀, rfl⟩ := M.surjective h
+  have := M.finite_ker
+  refine Set.Finite.to_subtype (((M.π.ker : Set G).toFinite.image (g₀ * ·)).subset fun g hg ↦ ?_)
+  refine ⟨g₀⁻¹ * g, ?_, by simp⟩
+  rw [Set.mem_preimage, Set.mem_singleton_iff] at hg
+  simp [MonoidHom.mem_ker, hg]
+
+/-- The covering homomorphism of a model is a proper map. -/
+theorem isProperMap : IsProperMap M.π :=
+  M.isCoveringMap.isProperMap M.finite_preimage_singleton
+
+/-- `K = π⁻¹(H ∩ O(N))` is compact. -/
+theorem isCompact_compactSubgroup : IsCompact (M.compactSubgroup : Set G) :=
+  M.isProperMap.isCompact_preimage
+    (Subgroup.maximal_isCompact_unitarySubgroup_subgroupOf_of_isClosed M.isClosed M.star_mem
+      M.finite_connectedComponents).prop
+
+/-- **`K` is a maximal compact subgroup** of `G`. -/
+theorem maximal_isCompact_compactSubgroup :
+    Maximal (fun K : Subgroup G ↦ IsCompact (K : Set G)) M.compactSubgroup :=
+  Subgroup.maximal_isCompact_comap_unitarySubgroup_subgroupOf_of_isClosed M.isClosed M.star_mem
+    M.finite_connectedComponents M.continuous_π M.surjective M.isCompact_compactSubgroup
+
+variable [IsTopologicalGroup G]
+
+/-- **The Cartan decomposition of a model**: `(k, X) ↦ k * exp~ X` is a homeomorphism from
+`K × 𝔭_H` onto `G`, where `exp~` is the lift of the exponential of `𝔭_H` through `π`. -/
+def cartanHomeomorph : M.compactSubgroup × M.H.hermitianLieSubmodule ≃ₜ G :=
+  Subgroup.coverCartanHomeomorphOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents
+    M.isCoveringMap
+
+/-- The Cartan decomposition sends `(k, X)` to `k * exp~ X`. -/
+theorem cartanHomeomorph_apply (p : M.compactSubgroup × M.H.hermitianLieSubmodule) :
+    M.cartanHomeomorph p = p.1 * Subgroup.coverExpOfIsClosed M.isClosed M.star_mem
+      M.finite_connectedComponents M.isCoveringMap p.2 :=
+  Subgroup.coverCartanHomeomorphOfIsClosed_apply _ _ _ _ p
+
+/-- **The Cartan automorphism of a model**: the continuous involutive automorphism of `G` lifting
+`h ↦ (hᵀ)⁻¹` and fixing `K` pointwise. -/
+def cartanInvolution : G ≃* G :=
+  Subgroup.coverCartanInvolutionOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents
+    M.isCoveringMap
+
+/-- The Cartan automorphism lifts `h ↦ (hᵀ)⁻¹`. -/
+@[simp]
+theorem map_cartanInvolution (g : G) :
+    M.π (M.cartanInvolution g) = M.H.restrictStarInv M.star_mem (M.π g) :=
+  Subgroup.map_coverCartanInvolutionOfIsClosed _ _ _ _ g
+
+/-- The Cartan automorphism fixes `K` pointwise, including the kernel of `π`. -/
+theorem cartanInvolution_of_mem {k : G} (hk : k ∈ M.compactSubgroup) :
+    M.cartanInvolution k = k :=
+  Subgroup.coverCartanInvolutionOfIsClosed_of_mem_comap _ _ _ _ hk
+
+/-- The fixed points of the Cartan automorphism are exactly `K`. -/
+theorem cartanInvolution_eq_self_iff (g : G) :
+    M.cartanInvolution g = g ↔ g ∈ M.compactSubgroup :=
+  Subgroup.coverCartanInvolutionOfIsClosed_eq_self_iff _ _ _ _ g
+
+/-- The Cartan automorphism is involutive. -/
+@[simp]
+theorem cartanInvolution_cartanInvolution (g : G) :
+    M.cartanInvolution (M.cartanInvolution g) = g :=
+  Subgroup.coverCartanInvolutionOfIsClosed_coverCartanInvolutionOfIsClosed _ _ _ _ g
+
+/-- The Cartan automorphism is its own inverse. -/
+@[simp]
+theorem cartanInvolution_symm : M.cartanInvolution.symm = M.cartanInvolution :=
+  Subgroup.coverCartanInvolutionOfIsClosed_symm _ _ _ _
+
+/-- The Cartan automorphism is continuous. -/
+theorem continuous_cartanInvolution : Continuous M.cartanInvolution :=
+  Subgroup.continuous_coverCartanInvolutionOfIsClosed _ _ _ _
+
+/-- The Cartan automorphism on the Cartan decomposition: `k * exp~ X ↦ k * (exp~ X)⁻¹`. -/
+theorem cartanInvolution_cartanHomeomorph (p : M.compactSubgroup × M.H.hermitianLieSubmodule) :
+    M.cartanInvolution (M.cartanHomeomorph p) =
+      p.1 * (Subgroup.coverExpOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents
+        M.isCoveringMap p.2)⁻¹ := by
+  rw [cartanHomeomorph_apply]
+  exact Subgroup.coverCartanInvolutionOfIsClosed_mul_coverExpOfIsClosed _ _ _ _ p.1 p.2
+
+/-- **Uniqueness of the Cartan automorphism**: a continuous map `G → G` lifting `h ↦ (hᵀ)⁻¹` and
+fixing `K` pointwise is `cartanInvolution`. -/
+theorem eq_cartanInvolution {θ : G → G} (hθc : Continuous θ)
+    (hθπ : ∀ g, M.π (θ g) = M.H.restrictStarInv M.star_mem (M.π g))
+    (hθK : ∀ k ∈ M.compactSubgroup, θ k = k) :
+    θ = M.cartanInvolution :=
+  Subgroup.eq_coverCartanInvolutionOfIsClosed _ _ _ _ hθc hθπ hθK
+
+end FiniteCartanMatrixModel
+
+/-- **A closed transpose-stable matrix group is its own model**, with `π` the identity. -/
+def FiniteCartanMatrixModel.ofSubgroup {N : ℕ} (H : Subgroup (GL (Fin N) ℝ))
+    (hH : IsClosed (H : Set (GL (Fin N) ℝ))) (hstar : ∀ g ∈ H, star g ∈ H)
+    (hfin : Finite (ConnectedComponents H)) : FiniteCartanMatrixModel H where
+  N := N
+  H := H
+  isClosed := hH
+  star_mem := hstar
+  finite_connectedComponents := hfin
+  π := MonoidHom.id H
+  isCoveringMap := IsCoveringMap.id
+  surjective := Function.surjective_id
+  finite_ker := by
+    rw [MonoidHom.ker_id]
+    infer_instance
+  ker_le_center := by
+    rw [MonoidHom.ker_id]
+    exact bot_le
+
+end TauCeti
