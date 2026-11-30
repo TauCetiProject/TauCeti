@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 -- Proof-only: `ε ^ (1 / p) - 1` is a `p`-th root of `ε - 1`, and `(p)`-cyclotomic identity.
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -437,8 +438,7 @@ Jacobson radical of `S`. -/
 theorem map_mk_jacobson_cyclotomicXi_eq_natCast {ε : S} (hε : ε - 1 ∈ Ring.jacobson S) :
     map (Ideal.Quotient.mk (Ring.jacobson S)) (cyclotomicXi p ε) = p := by
   have : IsReduced (S ⧸ Ring.jacobson S) :=
-    (Ideal.isRadical_iff_quotient_reduced (Ring.jacobson S)).mp
-      (Ideal.jacobson_bot (R := S) ▸ Ideal.isRadical_jacobson ⊥)
+    (Ideal.isRadical_iff_quotient_reduced (Ring.jacobson S)).mp (Ring.isRadical_jacobson S)
   refine map_cyclotomicXi_eq_natCast p ?_
   rw [← map_one (Ideal.Quotient.mk (Ring.jacobson S)), Ideal.Quotient.eq]
   exact hε
