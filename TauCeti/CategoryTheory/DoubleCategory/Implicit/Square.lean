@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Square
 
 /-!
