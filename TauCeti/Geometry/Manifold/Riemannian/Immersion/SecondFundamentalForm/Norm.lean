@@ -13,6 +13,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -21,9 +23,9 @@ import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 The second fundamental form of a `C²` map is tensorial in both tangent
 arguments. Its squared Hilbert–Schmidt norm is the sum of the squares of its coefficients in
 any orthonormal tangent frame. Along an immersion that is `C^{k+2}`, the second fundamental
-form of a `C^k` field and a `C^{k+1}` field is a `C^k` field along the map, and for a `C²`
-immersion the squared norm is continuous, including at boundary and corner points of the
-source.
+form of a `C^k` field and a `C^{k+1}` field is a `C^k` field along the map, and its squared
+norm is `C^k` for compatible metric regularities. These statements include boundary and corner
+points of the source.
 
 The squared norm uses Otis Chodosh's intrinsic two-slot Hilbert–Schmidt construction,
 `TauCeti.bilinearHilbertSchmidtEnergy`, from
@@ -65,12 +67,8 @@ omit [FiniteDimensional ℝ E] in
 private theorem tensorialAt_immersionSecondFundamentalForm_right
     (hf : ContMDiffAt I J 2 f x) (X : Π y : M, TangentSpace I y) :
     TensorialAt I E (fun Y ↦ immersionSecondFundamentalForm cov f X Y x) x := by
-  have coord {W : Π y : M, TangentSpace I y} (hW : MDiffAt (T% W) x) :
-      MDifferentiableAt I 𝓘(ℝ, F)
-        (sectionCoord ℝ (F := F) f (fun y ↦ mfderiv I J f y (W y)) (f x)) x := by
-    have h := hf.contMDiffAt_tangentMap (X := (W x : TangentBundle I M)) (m := 1) (by norm_num)
-    exact mdifferentiableAt_sectionCoord f _ ((h.mdifferentiableAt one_ne_zero).comp
-      x hW) (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
+  have coord {W : Π y : M, TangentSpace I y} (hW : MDiffAt (T% W) x) :=
+    hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hW
   exact ⟨fun {g Y} hg hY ↦ immersionSecondFundamentalForm_smul_right X Y g hg (coord hY),
     fun {Y Z} hY hZ ↦ immersionSecondFundamentalForm_add_right X Y Z (coord hY) (coord hZ)⟩
 
@@ -184,6 +182,55 @@ theorem contMDiffAt_immersionSecondFundamentalForm (hf : ContMDiffAt I J (k + 1 
     hf.starProjection_orthogonal_range_mfderiv_apply le_self_add hinj
       (cov.contMDiffAt_alongMap_apply hdf hX)
 
+variable [IsManifold I (k + 1 + 1) M]
+  [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I (k + 1) E (fun y : M ↦ TangentSpace I y)]
+
+/-- The squared norm of the second fundamental form is `C^k` at a point of a
+`C^{k+2}` immersion, for a `C^{k+1}` source metric, a `C^k` ambient metric, and a
+`C^k` covariant derivative. -/
+theorem contMDiffAt_immersionSecondFundamentalFormNormSq
+    (hf : ContMDiffAt I J (k + 1 + 1) f x) (hinj : Function.Injective (mfderiv I J f x)) :
+    ContMDiffAt I 𝓘(ℝ) k (immersionSecondFundamentalFormNormSq (I := I) cov f) x := by
+  have : ContMDiffVectorBundle (k + 1) E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  obtain ⟨s, hs, hx, X, hX, ho⟩ := exists_isLocalFrameOn_orthonormal
+    (I := I) (n := k + 1) (F := E) (V := TangentSpace I) x
+  have hval (i j : Fin (Module.finrank ℝ E)) :
+      ContMDiffAt I J.tangent k
+        (fun y ↦ TotalSpace.mk' F (f y) (immersionSecondFundamentalForm cov f (X i) (X j) y))
+        x :=
+    contMDiffAt_immersionSecondFundamentalForm hf hinj
+      ((hX.contMDiffAt hs hx i).of_le le_self_add) (hX.contMDiffAt hs hx j)
+  have hsq (i j : Fin (Module.finrank ℝ E)) :
+      ContMDiffAt I 𝓘(ℝ) k
+        (fun y ↦ ‖immersionSecondFundamentalForm cov f (X i) (X j) y‖ ^ 2) x := by
+    simpa only [real_inner_self_eq_norm_sq] using
+      (hval i j).inner_bundle (IB := J) (F := F) (E := fun z : N ↦ TangentSpace J z) (b := f)
+        (h := (inferInstance : IsContMDiffRiemannianBundle J k F (fun z : N ↦ TangentSpace J z)))
+        (hval i j)
+  have hsum : ContMDiffAt I 𝓘(ℝ) k (fun y ↦ ∑ i, ∑ j,
+      ‖immersionSecondFundamentalForm cov f (X i) (X j) y‖ ^ 2) x :=
+    contMDiffAt_finsetSum fun i _ ↦ contMDiffAt_finsetSum fun j _ ↦ hsq i j
+  apply hsum.congr_of_eventuallyEq
+  have h2 : (2 : ℕ∞ω) ≤ k + 1 + 1 := by
+    rw [← one_add_one_eq_two]; gcongr; exact le_add_self
+  have hfn := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 (hf.of_le h2)
+  filter_upwards [hs.mem_nhds hx, hfn] with y hy hyf
+  let b := OrthonormalBasis.mk (ho y hy) (hX.generating hy).ge
+  rw [immersionSecondFundamentalFormNormSq_eq_sum b]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simpa only [b, OrthonormalBasis.coe_mk] using congrArg (fun z ↦ ‖z‖ ^ 2)
+    (immersionSecondFundamentalFormAt_apply (cov := cov) hyf
+      ((hX.contMDiffAt hs hy i).mdifferentiableAt (by simp))
+      ((hX.contMDiffAt hs hy j).mdifferentiableAt (by simp)))
+
+/-- The squared norm of the second fundamental form of a `C^{k+2}` immersion is `C^k`. -/
+theorem contMDiff_immersionSecondFundamentalFormNormSq
+    (hf : ContMDiff I J (k + 1 + 1) f) (hinj : ∀ y, Function.Injective (mfderiv I J f y)) :
+    ContMDiff I 𝓘(ℝ) k (immersionSecondFundamentalFormNormSq (I := I) cov f) :=
+  fun y ↦ contMDiffAt_immersionSecondFundamentalFormNormSq (hf y) (hinj y)
+
 end Regularity
 
 section Continuity
@@ -200,34 +247,14 @@ points with injective differential, including boundary and corner points. -/
 theorem continuousAt_immersionSecondFundamentalFormNormSq
     (hf : ContMDiffAt I J 2 f x) (hinj : Function.Injective (mfderiv I J f x)) :
     ContinuousAt (immersionSecondFundamentalFormNormSq (I := I) cov f) x := by
-  obtain ⟨s, hs, hx, X, hX, ho⟩ := exists_isLocalFrameOn_orthonormal
-    (I := I) (n := 1) (F := E) (V := TangentSpace I) x
-  have hval (i j : Fin (Module.finrank ℝ E)) :
-      ContMDiffAt I J.tangent 0
-        (fun y ↦ TotalSpace.mk' F (f y) (immersionSecondFundamentalForm cov f (X i) (X j) y))
-        x :=
-    contMDiffAt_immersionSecondFundamentalForm (k := 0) (hf.of_le (by norm_num)) hinj
-      ((hX.contMDiffAt hs hx i).of_le zero_le) (by simpa using hX.contMDiffAt hs hx j)
-  have : IsContinuousRiemannianBundle F (TangentSpace J : N → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 0)
-  have hn : Continuous (fun z : TangentBundle J N ↦ ‖z.snd‖) :=
-    ContinuousFiberNorm.continuous_norm (F := F) (E := TangentSpace J)
-  have hsq (i j : Fin (Module.finrank ℝ E)) :
-      ContinuousAt (fun y ↦ ‖immersionSecondFundamentalForm cov f (X i) (X j) y‖ ^ 2) x :=
-    (hn.continuousAt.comp (hval i j).continuousAt).pow 2
-  have hsum : ContinuousAt (fun y ↦ ∑ i, ∑ j,
-      ‖immersionSecondFundamentalForm cov f (X i) (X j) y‖ ^ 2) x :=
-    tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦ hsq i j
-  apply hsum.congr_of_eventuallyEq
-  have hfn := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf
-  filter_upwards [hs.mem_nhds hx, hfn] with y hy hyf
-  let b := OrthonormalBasis.mk (ho y hy) (hX.generating hy).ge
-  rw [immersionSecondFundamentalFormNormSq_eq_sum b]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simpa only [b, OrthonormalBasis.coe_mk] using congrArg (fun z ↦ ‖z‖ ^ 2)
-    (immersionSecondFundamentalFormAt_apply (cov := cov) hyf
-      ((hX.contMDiffAt hs hy i).mdifferentiableAt one_ne_zero)
-      ((hX.contMDiffAt hs hy j).mdifferentiableAt one_ne_zero))
+  have : IsManifold I (0 + 1 + 1) M := by
+    simpa only [zero_add, one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have : IsContMDiffRiemannianBundle I (0 + 1) E (fun z : M ↦ TangentSpace I z) := by
+    simpa only [zero_add] using
+      (inferInstance : IsContMDiffRiemannianBundle I 1 E (fun z : M ↦ TangentSpace I z))
+  have hreg := contMDiffAt_immersionSecondFundamentalFormNormSq (k := 0) (cov := cov)
+    (hf := by simpa only [zero_add, one_add_one_eq_two] using hf) hinj
+  exact hreg.continuousAt
 
 /-- The squared norm of the second fundamental form of a `C²` immersion is continuous on the
 entire source. -/

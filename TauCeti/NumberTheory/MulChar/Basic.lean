@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -44,6 +45,9 @@ its inverse carry the trivial character `1` and the trivial unit homomorphism `1
 Pushing a character along an injective ring homomorphism of the coefficients preserves its order
 (`MulChar.orderOf_ringHomComp`). If `χ ^ n = 1` and a ring endomorphism `σ` of a domain sends a
 primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
+The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
+equality for a character that is injective on units
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -164,6 +168,22 @@ theorem ringHomComp_eq_pow {M R : Type*} [CommMonoid M] [CommRing R] [IsDomain R
   refine MulChar.ext fun u ↦ ?_
   rw [ringHomComp_apply, pow_apply_coe]
   exact hμ.map_eq_pow σ hσ <| by rw [← pow_apply_coe, hχ, one_apply_coe]
+
+/-- The order of a character divides the exponent of `Mˣ`. -/
+theorem orderOf_dvd_exponent {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
+    (χ : MulChar M R) : orderOf χ ∣ Monoid.exponent Mˣ :=
+  orderOf_dvd_of_pow_eq_one <| eq_one_iff.2 fun u ↦ by
+    rw [pow_apply_coe, ← map_pow, ← Units.val_pow_eq_pow_val, Monoid.pow_exponent_eq_one,
+      Units.val_one, map_one]
+
+/-- A character that is injective on units has the exponent of `Mˣ` as its order. -/
+theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
+    [CommMonoidWithZero R] {ω : MulChar M R} (hω : Function.Injective ω.toUnitHom) :
+    orderOf ω = Monoid.exponent Mˣ := by
+  refine Nat.dvd_antisymm ω.orderOf_dvd_exponent
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun u ↦ hω <| Units.ext ?_)
+  rw [map_pow, map_one, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
+    pow_orderOf_eq_one, one_apply_coe, Units.val_one]
 
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]

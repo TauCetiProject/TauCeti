@@ -63,6 +63,9 @@ finite-measure sets.
   `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_subset`: a function in `Lᵖ(t)`, `1 ≤ p`, is
   integrable on every subset of `t` of finite measure, and for `p = 2` so is its squared distance
   to any constant.
+* `MeasureTheory.MemLp.locallyIntegrableOn` and `MeasureTheory.MemLp.integrableOn_Icc_of_Ici`:
+  for a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`, and
+  a function in `Lᵖ` on `[a, ∞)` is integrable on every `[a, b]`.
 * `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_two_le` and
   `MeasureTheory.MemLp.integrableOn_norm_rpow_of_subset`: for a function in `Lᵖ(t)`, the squared
   distance to any constant, `2 ≤ p`, and the `q`-th power of the norm, `0 < q ≤ p`, are integrable
@@ -227,14 +230,20 @@ theorem MemLp.coeFn_toLp_indicator_restrict {E F : Type*} [MeasurableSpace E]
   filter_upwards [ae_restrict_of_ae hf.coeFn_toLp, ae_restrict_mem hW] with x h₁ h₂
   rw [h₁, Set.indicator_of_mem (hWs h₂)]
 
+/-- On a subset `s ⊆ Ω`, the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` is finite. -/
+theorem Lp.eLpNorm_restrict_ne_top {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
+    {μ : Measure α} {p : ENNReal} {Ω : Set α} (g : Lp F p (μ.restrict Ω)) {s : Set α}
+    (hs : s ⊆ Ω) : eLpNorm g p (μ.restrict s) ≠ ⊤ :=
+  ((eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl)).trans_lt (Lp.eLpNorm_lt_top g)).ne
+
 /-- On nested sets `s ⊆ t ⊆ Ω`, the `Lᵖ` seminorm on `s` of an element of `Lᵖ(Ω)` is at most its
 seminorm on `t`; both are finite, so the inequality holds for their real values. -/
 theorem Lp.toReal_eLpNorm_restrict_mono {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
     {μ : Measure α} {p : ENNReal} {Ω : Set α} (g : Lp F p (μ.restrict Ω)) {s t : Set α}
     (hst : s ⊆ t) (htΩ : t ⊆ Ω) :
     (eLpNorm g p (μ.restrict s)).toReal ≤ (eLpNorm g p (μ.restrict t)).toReal :=
-  ENNReal.toReal_mono ((eLpNorm_mono_measure _ (Measure.restrict_mono htΩ le_rfl)).trans_lt
-    (Lp.eLpNorm_lt_top g)).ne (eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl))
+  ENNReal.toReal_mono (Lp.eLpNorm_restrict_ne_top g htΩ)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl))
 
 /-- On a subset `s ⊆ Ω`, the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` is at most its norm. -/
 theorem Lp.toReal_eLpNorm_restrict_le_norm {α F : Type*} [MeasurableSpace α]
@@ -274,6 +283,21 @@ theorem MemLp.integrableOn_of_subset {ε : Type*} [TopologicalSpace ε] [Continu
     IntegrableOn g s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   exact (hg.mono_measure (Measure.restrict_mono hst le_rfl)).integrable hp
+
+/-- For a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`. -/
+theorem MemLp.locallyIntegrableOn [TopologicalSpace X] [OpensMeasurableSpace X]
+    [IsLocallyFiniteMeasure μ] {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hp : 1 ≤ p) :
+    LocallyIntegrableOn g t μ :=
+  locallyIntegrableOn_of_locallyIntegrable_restrict (hg.locallyIntegrable hp)
+
+/-- For a locally finite measure, a function in `Lᵖ` on `[a, ∞)`, `1 ≤ p`, is integrable on every
+closed interval `[a, b]`. -/
+theorem MemLp.integrableOn_Icc_of_Ici [Preorder X] [TopologicalSpace X] [CompactIccSpace X]
+    [IsLocallyFiniteMeasure μ] {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} {a b : X} (hg : MemLp g p (μ.restrict (Set.Ici a))) (hp : 1 ≤ p) :
+    IntegrableOn g (Set.Icc a b) μ :=
+  hg.integrableOn_of_subset hp Set.Icc_subset_Ici_self measure_Icc_lt_top.ne
 
 /-- For a function `g` in `L²(t)`, the squared distance `‖g - c‖²` to a constant `c` is integrable
 on every subset `s ⊆ t` of finite measure. -/
