@@ -203,6 +203,7 @@ theorem morseCochainExtension_apply (i : ℕ) (a : (h.morseCochainComplex hf).X 
 
 /-- The extension by zero of a cochain `a` of degree `i` takes at a critical point `q` of index `i`
 the value of `a` at `q`. -/
+@[simp]
 theorem morseCochainExtension_single_of_eq (i : ℕ) (a : (h.morseCochainComplex hf).X i)
     {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i) :
     h.morseCochainExtension hf i a (Finsupp.single q 1) =

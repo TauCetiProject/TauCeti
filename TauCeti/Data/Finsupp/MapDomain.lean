@@ -116,12 +116,14 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
       simp [single_eq_of_ne hix]
 
 /-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
+@[simp]
 theorem subtypeDomain_single_of_pos {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : p a)
     (m : M) : (single a m).subtypeDomain p = single ⟨a, ha⟩ m := by
   ext x
   exact single_apply_left Subtype.val_injective ⟨a, ha⟩ x m
 
 /-- Restricting `single a m` to a predicate `p` which fails at `a` gives `0`. -/
+@[simp]
 theorem subtypeDomain_single_of_neg {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : ¬p a)
     (m : M) : (single a m).subtypeDomain p = 0 :=
   subtypeDomain_eq_zero_iff'.2 fun _ hx ↦ single_eq_of_ne (by rintro rfl; exact ha hx)
