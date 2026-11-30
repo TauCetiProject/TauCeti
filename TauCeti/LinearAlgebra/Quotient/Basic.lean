@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Basic facts about quotient modules
@@ -17,7 +20,9 @@ submodule is torsion-free exactly when the submodule is saturated, that is, cont
 of which it contains a multiple by a regular scalar. A linear map that vanishes at every `v` with
 `Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so descends through the quotient by that
 inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ` sends every
-multiple `p • v` into `N`.
+multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and `W` has the
+dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the only vector
+of `W` sent into `S`.
 
 ## Main results
 
@@ -28,6 +33,8 @@ multiple `p • v` into `N`.
   it is saturated.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
+* `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
+  quotient by `S`, then `0` is the only vector of `W` sent into `S`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
   `Φ⁻¹(N)`.
 * `Submodule.smul_quotient_comap_eq_zero`: if `Φ (p • v) ∈ N` for all `v`, then `p` kills
@@ -69,6 +76,22 @@ theorem surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top {N : Type*} [AddCommG
     Function.Surjective (S.mkQ ∘ₗ d ∘ₗ W.subtype) :=
   LinearMap.range_eq_top.1 <| by
     simpa [LinearMap.range_comp, map_mkQ_eq_top, sup_comm] using h
+
+/-- If the image of a finite-dimensional `W` under `d` and `S` span the target, and `W` has the
+dimension of the quotient by `S`, then `0` is the only vector of `W` that `d` sends into `S`: the
+onto map `W → N ⧸ S` of `surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top` is between spaces of
+the same dimension, hence injective. -/
+theorem eq_zero_of_map_sup_eq_top_of_finrank_eq {K V N : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [AddCommGroup N] [Module K N] {d : V →ₗ[K] N} {W : Submodule K V}
+    {S : Submodule K N} [FiniteDimensional K W] (h : W.map d ⊔ S = ⊤)
+    (hdim : Module.finrank K W = Module.finrank K (N ⧸ S)) {v : V} (hv : v ∈ W) (hdv : d v ∈ S) :
+    v = 0 := by
+  have hsurj := surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top h
+  have : FiniteDimensional K (N ⧸ S) := Module.Finite.of_surjective _ hsurj
+  have hinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).2 hsurj
+  have hv0 : (S.mkQ ∘ₗ d ∘ₗ W.subtype) ⟨v, hv⟩ = 0 := by
+    simpa [Quotient.mk_eq_zero] using hdv
+  exact congrArg Subtype.val (hinj (hv0.trans (map_zero _).symm))
 
 end Submodule
 

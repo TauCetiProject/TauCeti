@@ -34,15 +34,17 @@ equal mass. It is `IsDimerGibbs hexGraph 1` read along `lozengeConfigEquiv`
 (`TauCeti.isLozengeGibbs_iff_isDimerGibbs`), and the lozenge Gibbs measures form a convex set
 (`TauCeti.convex_setOf_isLozengeGibbs`).
 
-The translation-invariant lozenge Gibbs measures `TauCeti.lozengeGibbsInvariant` form a face of the
-translation-invariant probability measures (`TauCeti.isExtreme_lozengeGibbsInvariant`), and an
+The translation-invariant lozenge Gibbs measures `TauCeti.lozengeGibbsInvariant` form a convex set
+(`TauCeti.convex_lozengeGibbsInvariant`) and a face of the translation-invariant probability
+measures (`TauCeti.isExtreme_lozengeGibbsInvariant`), and an
 invariant lozenge Gibbs measure is extreme among them if and only if it is ergodic under the
 translations (`TauCeti.mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd`). Both are
 transported from the dimer statements `SimpleGraph.isExtreme_dimerGibbsInvariant` and
 `ErgodicSMul.iff_mem_extremePoints` for `hexGraph`, unit weights and `Multiplicative (ℤ × ℤ)`
 acting by the translations `hexGraphTranslation`; `lozengeConfigEquiv` intertwines the
-translations of configurations (`TauCeti.lozengeConfigEquiv_vadd`), so it pushes invariant
-probability measures forward to invariant probability measures
+translations of configurations (`TauCeti.lozengeConfigEquiv_vadd`), so a push-forward along it is
+invariant exactly when the measure is (`TauCeti.smulInvariantMeasure_map_lozengeConfigEquiv_iff`)
+and it pushes invariant probability measures forward to invariant probability measures
 (`TauCeti.map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq`).
 
 ## References
@@ -218,6 +220,18 @@ theorem lozengeConfigEquiv_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
     ← TriEdge.equivHexGraphEdgeSet_vadd, lozengeConfigEquiv_apply, lozengeConfigEquiv_apply,
     vadd_config_apply]
 
+/-- The push-forward along `lozengeConfigEquiv` of a measure is invariant under the translations of
+configurations on the edges of `hexGraph` exactly when the measure is translation-invariant. -/
+theorem smulInvariantMeasure_map_lozengeConfigEquiv_iff {μ : Measure (TriEdge → Bool)} :
+    letI := hexGraphConfigMulAction
+    SMulInvariantMeasure (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool)
+        (μ.map lozengeConfigEquiv) ↔
+      VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ := by
+  let _ := hexGraphConfigMulAction
+  rw [vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative]
+  exact lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
+    fun g ω => lozengeConfigEquiv_vadd g.toAdd ω
+
 /-- The push-forward along `lozengeConfigEquiv` of a translation-invariant probability measure is a
 translation-invariant probability measure on configurations on the edges of `hexGraph`. -/
 theorem map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq
@@ -228,9 +242,7 @@ theorem map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq
       invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) 1 :=
   let _ := hexGraphConfigMulAction
   mem_invariantMeasuresOfMeasureUnivEq_iff.2
-    ⟨(lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
-        fun g ω => lozengeConfigEquiv_vadd g.toAdd ω).2
-      (vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 inferInstance),
+    ⟨smulInvariantMeasure_map_lozengeConfigEquiv_iff.2 inferInstance,
     by rw [lozengeConfigEquiv.map_apply, preimage_univ, measure_univ]⟩
 
 /-- Every finite set of edges of `hexGraph` can be moved off every finite set of edges by a
@@ -254,6 +266,14 @@ theorem mem_lozengeGibbsInvariant_iff {μ : Measure (TriEdge → Bool)} :
     μ ∈ lozengeGibbsInvariant ↔
       IsLozengeGibbs μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ :=
   Iff.rfl
+
+/-- The invariant lozenge Gibbs measures form a convex set. -/
+theorem convex_lozengeGibbsInvariant : Convex ℝ≥0∞ lozengeGibbsInvariant := by
+  intro μ hμ ν hν a b ha hb hab
+  rw [mem_lozengeGibbsInvariant_iff] at hμ hν ⊢
+  have := hμ.2
+  have := hν.2
+  exact ⟨convex_setOf_isLozengeGibbs hμ.1 hν.1 ha hb hab, inferInstance⟩
 
 /-- **The face property for lozenge tilings.** The invariant lozenge Gibbs measures form a face of
 the translation-invariant probability measures on configurations. -/
