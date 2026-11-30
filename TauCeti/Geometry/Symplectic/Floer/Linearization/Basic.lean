@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Constructions.SumProd
 
@@ -915,7 +916,6 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     {u : ℝ × ℝ → V} {μ : MeasureTheory.Measure (ℝ × ℝ)}
     (hu : MeasureTheory.AEStronglyMeasurable u μ) :
     MeasureTheory.AEStronglyMeasurable (ω.floerOperator J Ks Kt u) μ := by
-  borelize V
   have hS := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKs).continuous
   have hT := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKt).continuous
   have hpt : Continuous fun q : (ℝ × ℝ) × V × V × V ↦ (q.1, q.2.1) :=
@@ -926,7 +926,7 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     (continuous_snd.snd.fst.sub (hS.comp hpt)).add
       ((hJ.comp hpt).clm_apply (continuous_snd.snd.snd.sub (hT.comp hpt)))
   have hd (e : ℝ × ℝ) : MeasureTheory.AEStronglyMeasurable (fun z ↦ fderiv ℝ u z e) μ :=
-    (measurable_fderiv_apply_const ℝ _ e).aestronglyMeasurable
+    aestronglyMeasurable_fderiv_apply_const ℝ u e
   rw [funext (ω.floerOperator_def J Ks Kt u)]
   exact hG.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk
     (hu.prodMk ((hd stdComplexLineReal).prodMk (hd stdComplexLineImag))))
