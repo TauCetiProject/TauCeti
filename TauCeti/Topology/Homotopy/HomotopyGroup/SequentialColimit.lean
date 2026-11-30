@@ -106,6 +106,17 @@ end Lift
 
 section HomotopyGroup
 
+private theorem homOfLE_induction {C : Type*} [Category* C] {F : ℕ ⥤ C} (m : ℕ)
+    (P : ∀ n, (F.obj m ⟶ F.obj n) → Prop) (h₀ : P m (𝟙 (F.obj m)))
+    (hsucc : ∀ (k : ℕ) (hmk : m ≤ k), P k (F.map (homOfLE hmk)) →
+      P (k + 1) (F.map (homOfLE hmk) ≫ F.map (homOfLE k.le_succ)))
+    {n : ℕ} (hmn : m ≤ n) : P n (F.map (homOfLE hmn)) := by
+  induction hmn with
+  | refl => simpa only [homOfLE_refl, F.map_id] using h₀
+  | @step k hmk ih =>
+    simpa only [← F.map_comp, Subsingleton.elim (homOfLE hmk ≫ homOfLE k.le_succ)
+      (homOfLE (Nat.le_succ_of_le hmk))] using hsucc k hmk ih
+
 /-- Compatibility of `HomotopyGroup.map` with a cocone leg and a transition morphism
 `f : i ⟶ j` in a diagram `F : J ⥤ TopCat.{u}`. -/
 theorem homotopyGroup_map_ι_comp {J : Type*} [Category* J] {F : J ⥤ TopCat.{u}}
@@ -131,8 +142,8 @@ theorem surjective_homotopyGroup_map_ι {N : Type*} (m : ℕ) (x : F.obj m)
     Function.Surjective (HomotopyGroup.map (N := N) (c.ι.app m).hom rfl (x := x)) := by
   have hstep : ∀ ⦃n : ℕ⦄ (hmn : m ≤ n),
       Function.Surjective (HomotopyGroup.map (N := N) (x := x) (F.map (homOfLE hmn)).hom rfl) :=
-    fun _ hmn ↦ homOfLE_induction m
-      (fun _ f ↦ Function.Surjective (HomotopyGroup.map (N := N) (x := x) f rfl))
+    fun _ hmn ↦ homOfLE_induction (F := F) m
+      (fun _ f ↦ Function.Surjective (HomotopyGroup.map (N := N) (x := x) f.hom rfl))
       (fun b ↦ ⟨b, HomotopyGroup.map_id_apply b⟩)
       (fun k hmk ih ↦
         HomotopyGroup.map_comp_map (F.map (homOfLE k.le_succ)).hom rfl
@@ -142,11 +153,8 @@ theorem surjective_homotopyGroup_map_ι {N : Type*} (m : ℕ) (x : F.obj m)
   obtain ⟨n, hmn, p', hp'⟩ := exists_lift_genLoop_of_le hc hι m x p
   obtain ⟨a, ha⟩ := hstep hmn ⟦p'⟧
   refine ⟨a, ?_⟩
-  have h1 : HomotopyGroup.map (c.ι.app m).hom rfl a =
-      HomotopyGroup.map (c.ι.app n).hom (c.w_apply (homOfLE hmn) x)
-        (HomotopyGroup.map (F.map (homOfLE hmn)).hom rfl a) :=
-    (congrFun (homotopyGroup_map_ι_comp c (homOfLE hmn) x) a).symm
-  rw [h1, ha, HomotopyGroup.map_mk]
+  rw [← congrFun (homotopyGroup_map_ι_comp c (homOfLE hmn) x) a, Function.comp_apply, ha,
+    HomotopyGroup.map_mk]
   exact congrArg Quotient.mk' hp'
 
 include hc hι in
@@ -160,9 +168,10 @@ theorem injective_homotopyGroup_map_ι {N : Type*} (m : ℕ) (x : F.obj m)
     Function.Injective (HomotopyGroup.map (N := N) (c.ι.app m).hom rfl (x := x)) := by
   have hstep : ∀ ⦃n : ℕ⦄ (hmn : m ≤ n),
       Function.Injective (HomotopyGroup.map (N := N) (x := x) (F.map (homOfLE hmn)).hom rfl) :=
-    fun _ hmn ↦ homOfLE_induction m
-      (fun _ f ↦ Function.Injective (HomotopyGroup.map (N := N) (x := x) f rfl))
-      (fun a b hab ↦ by rwa [HomotopyGroup.map_id_apply, HomotopyGroup.map_id_apply] at hab)
+    fun _ hmn ↦ homOfLE_induction (F := F) m
+      (fun _ f ↦ Function.Injective (HomotopyGroup.map (N := N) (x := x) f.hom rfl))
+      (fun a b hab ↦ by
+        rwa [TopCat.hom_id, HomotopyGroup.map_id_apply, HomotopyGroup.map_id_apply] at hab)
       (fun k hmk ih ↦
         HomotopyGroup.map_comp_map (F.map (homOfLE k.le_succ)).hom rfl
           (F.map (homOfLE hmk)).hom rfl ▸ (hinj k hmk).comp ih) hmn
@@ -225,7 +234,7 @@ theorem isNConnected_ι_of_forall_succ (m d : ℕ)
     have hmk : m ≤ k := le_max_left m n₀
     have hn₀ : n₀ ≤ k := le_max_right m n₀
     have hstep : ∀ ⦃n : ℕ⦄ (hmn : m ≤ n), (F.map (homOfLE hmn)).hom.IsNConnected d :=
-      fun _ hmn ↦ homOfLE_induction m (fun _ f ↦ f.IsNConnected d)
+      fun _ hmn ↦ homOfLE_induction (F := F) m (fun _ f ↦ f.hom.IsNConnected d)
         (ContinuousMap.IsWeakHomotopyEquivalence.id.isNConnected d)
         (fun j hmj ih ↦ (hconn j hmj).comp ih) hmn
     obtain ⟨x, hx⟩ := (hstep hmk).exists_joined (F.map (homOfLE hn₀) x₀)

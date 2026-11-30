@@ -45,7 +45,9 @@ finite, which is impossible.
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Proposition A.1, that a compact subset of a CW complex meets only finitely many cells.
+  Proposition A.1, that a compact subset of a CW complex meets only finitely many cells, and
+  Theorem A.6, whose nested-neighbourhood argument gives compact generation for products of
+  countable CW complexes.
 * M. Hovey, *Model Categories*, Mathematical Surveys and Monographs 63, American Mathematical
   Society, 1999, Section 2.4, on compact spaces and sequential colimits of `T1` spaces.
 -/
@@ -271,7 +273,8 @@ private theorem exists_prodChainInv_succ
     d.V_subset_K.trans hKV_sub, d.W_subset_L.trans hLW_sub⟩
 
 /-- The product of two sequential colimits of `u`-small compact Hausdorff spaces along embeddings in
-`TopCat` is `u`-compactly generated in the ordinary product topology. -/
+`TopCat` is `u`-compactly generated in the ordinary product topology, following Hatcher's nested
+neighbourhood construction (Theorem A.6; see `## References`). -/
 theorem uCompactlyGeneratedSpace_prod_of_isColimit
     {F₁ : ℕ ⥤ TopCat.{w}} {F₂ : ℕ ⥤ TopCat.{w}}
     [∀ n, CompactSpace (F₁.obj n)] [∀ n, T2Space (F₁.obj n)]

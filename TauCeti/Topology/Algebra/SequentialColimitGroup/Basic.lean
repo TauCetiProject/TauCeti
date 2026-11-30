@@ -325,12 +325,17 @@ theorem of_injective (hφ : ∀ n, Function.Injective (φ n)) (n : ℕ) :
   rw [coe_of]
   refine TopCat.injective_ι_of_isColimit (fun i j f x y hxy ↦ ?_) (isColimitTopCocone φ) n
   have htrans : ∀ ⦃a b : ℕ⦄ (hab : a ≤ b),
-      Function.Injective ((topDiagram φ).map (homOfLE hab)).hom :=
-    fun a b hab ↦ TopCat.homOfLE_induction a (fun _ g ↦ Function.Injective g)
-      Function.injective_id
-      (fun k _ ih ↦
-        (show Function.Injective ((topDiagram φ).map (homOfLE k.le_succ)).hom from
-          funext (topDiagram_map_succ φ k) ▸ hφ k).comp ih) hab
+      Function.Injective ((topDiagram φ).map (homOfLE hab)).hom := by
+    intro a b hab
+    induction hab with
+    | refl =>
+      rw [Subsingleton.elim (homOfLE _) (𝟙 a), (topDiagram φ).map_id]
+      exact Function.injective_id
+    | @step k hmk ih =>
+      rw [Subsingleton.elim (homOfLE (Nat.le_succ_of_le hmk)) (homOfLE hmk ≫ homOfLE k.le_succ),
+        Functor.map_comp]
+      exact (show Function.Injective ((topDiagram φ).map (homOfLE k.le_succ)).hom from
+        funext (topDiagram_map_succ φ k) ▸ hφ k).comp ih
   rw [Subsingleton.elim f (homOfLE (leOfHom f))] at hxy
   exact htrans (leOfHom f) hxy
 

@@ -77,8 +77,7 @@ matrix is placed in the upper-left block and the last basis vector is fixed. -/
 def specialOrthogonalBlockSucc :
     Matrix.specialOrthogonalGroup (Fin n) k →* Matrix.specialOrthogonalGroup (Fin (n + 1)) k :=
   (Matrix.blockSuccMonoidHom k n).restrict fun _ h ↦ by
-    rw [Matrix.blockSuccMonoidHom_apply]
-    exact blockSucc_mem_specialOrthogonalGroup_iff.mpr h
+    simpa using blockSucc_mem_specialOrthogonalGroup_iff.mpr h
 
 /-- The special orthogonal block inclusion has the extended matrix as its underlying matrix. -/
 @[simp]
@@ -144,14 +143,6 @@ theorem reindex_coe_specialOrthogonalBlockSucc_eq_fromBlocksOne
     Fin.ext (by dsimp [e]; simp)
   have hik (a : Fin n) : e.symm (Fin.natAdd 1 a) = Fin.castSucc a :=
     Fin.ext (by dsimp [e]; simp)
-  rcases i with i | i <;> rcases j with j | j
-  · obtain rfl : i = 0 := Subsingleton.elim i 0
-    obtain rfl : j = 0 := Subsingleton.elim j 0
-    simp [hi0]
-  · obtain rfl : i = 0 := Subsingleton.elim i 0
-    simp [hi0, hik]
-  · obtain rfl : j = 0 := Subsingleton.elim j 0
-    simp [hi0, hik]
-  · simp [hik]
+  rcases i with i | i <;> rcases j with j | j <;> simp [Fin.eq_zero, hi0, hik]
 
 end TauCeti

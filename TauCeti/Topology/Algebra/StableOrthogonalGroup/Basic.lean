@@ -77,6 +77,15 @@ instance instT4Space : T4Space StableOrthogonalGroup :=
   SequentialColimitGroup.t4Space (continuousOrthogonalBlockSucc ℝ)
     (isClosedEmbedding_continuousOrthogonalBlockSucc ℝ)
 
+/-- Evaluating `SequentialColimitGroup.of` after `orthogonalBlockSucc` agrees with
+`SequentialColimitGroup.of` at the previous stage. -/
+@[simp]
+theorem of_orthogonalBlockSucc (n : ℕ) (A : Matrix.orthogonalGroup (Fin n) ℝ) :
+    SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) (n + 1)
+        (orthogonalBlockSucc ℝ n A) =
+      SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n A := by
+  rw [← continuousOrthogonalBlockSucc_apply, SequentialColimitGroup.of_succ]
+
 /-- The determinant on `O`, taking values in `ℤˣ = {±1}` (with the discrete topology). -/
 def det : StableOrthogonalGroup →ₜ* ℤˣ :=
   SequentialColimitGroup.lift (continuousOrthogonalBlockSucc ℝ)
@@ -84,7 +93,6 @@ def det : StableOrthogonalGroup →ₜ* ℤˣ :=
       -- Unfold the `ContinuousMonoidHom` coercion of `⟨orthogonalDetSign ..., _⟩`.
       change orthogonalDetSign (Fin (n + 1)) ℝ (continuousOrthogonalBlockSucc ℝ n A) =
         orthogonalDetSign (Fin n) ℝ A
-      rw [continuousOrthogonalBlockSucc_apply]
       simp [orthogonalDetSign_apply, Matrix.det_blockSucc]
 
 open Classical in
@@ -140,6 +148,15 @@ instance instT4Space : T4Space StableSpecialOrthogonalGroup :=
   SequentialColimitGroup.t4Space (continuousSpecialOrthogonalBlockSucc ℝ)
     (isClosedEmbedding_continuousSpecialOrthogonalBlockSucc ℝ)
 
+/-- Evaluating `SequentialColimitGroup.of` after `specialOrthogonalBlockSucc` agrees with
+`SequentialColimitGroup.of` at the previous stage. -/
+@[simp]
+theorem of_specialOrthogonalBlockSucc (n : ℕ) (A : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
+    SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) (n + 1)
+        (specialOrthogonalBlockSucc ℝ n A) =
+      SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n A := by
+  rw [← continuousSpecialOrthogonalBlockSucc_apply, SequentialColimitGroup.of_succ]
+
 /-- **The stable special orthogonal group is path-connected.** -/
 instance instPathConnectedSpace : PathConnectedSpace StableSpecialOrthogonalGroup := by
   refine ⟨⟨1⟩, fun x y ↦ ?_⟩
@@ -155,16 +172,13 @@ def toStableOrthogonalGroup : StableSpecialOrthogonalGroup →ₜ* StableOrthogo
       ⟨Matrix.specialOrthogonalGroup.toOrthogonalGroup,
         Matrix.specialOrthogonalGroup.continuous_toOrthogonalGroup⟩)
     (fun n A ↦ by
-      rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_comp,
-        Function.comp_apply]
-      -- Unfold the `ContinuousMonoidHom` coercion of `⟨toOrthogonalGroup, _⟩` to `O(n)`.
+      -- Unfold `ContinuousMonoidHom.comp` and the coercion of `⟨toOrthogonalGroup, _⟩`.
       change SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) (n + 1)
           (Matrix.specialOrthogonalGroup.toOrthogonalGroup
             (continuousSpecialOrthogonalBlockSucc ℝ n A)) =
         SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n
           (Matrix.specialOrthogonalGroup.toOrthogonalGroup A)
-      rw [continuousSpecialOrthogonalBlockSucc_apply, toOrthogonalGroup_specialOrthogonalBlockSucc,
-        ← continuousOrthogonalBlockSucc_apply, SequentialColimitGroup.of_succ])
+      simp)
 
 /-- On a finite stage `SO(n)`, `toStableOrthogonalGroup` agrees with the stage inclusion
 `SO(n) → O(n) → O`. -/

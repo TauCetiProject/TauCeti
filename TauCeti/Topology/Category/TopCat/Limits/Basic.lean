@@ -33,8 +33,7 @@ The ranges of the maps to the vertex of a cocone over a preorder increase
 range in a relatively closed set. These are the hypotheses under which the colimit of a sequence is
 treated as the increasing union of its stages; in particular, an increasing union of sets relatively
 open in increasing stages of a sequential colimit is open
-(`TauCeti.TopCat.isOpen_iUnion_of_isColimit`), and predicates closed under successor transitions
-propagate along transition maps `F.map (homOfLE h)` (`TauCeti.TopCat.homOfLE_induction`).
+(`TauCeti.TopCat.isOpen_iUnion_of_isColimit`).
 
 Conversely, an increasing family of subsets `A j` of a space `Y`, indexed by a directed order,
 forms a diagram in `TopCat` along the inclusions (`TauCeti.TopCat.subspaceDiagram`), with `Y` as
@@ -141,43 +140,14 @@ theorem isOpen_iUnion_of_isColimit {F : ℕ ⥤ TopCat.{u}} {c : Cocone F}
       have hz_mem := hV_mono (le_max_right m k) hk
       have hzA : c.ι.app m z ∈ range (c.ι.app (n₀ + max m k)) :=
         monotone_range_ι c (Nat.le_trans (le_max_left m k) (Nat.le_add_left _ _)) ⟨z, rfl⟩
-      have hz_pre : ⟨c.ι.app m z, hzA⟩ ∈
-          (Subtype.val : range (c.ι.app (n₀ + max m k)) → c.pt) ⁻¹' O (max m k) := by
-        rw [hO_eq (max m k)]
-        exact hz_mem
-      exact hz_pre
+      exact (Set.ext_iff.1 (hO_eq (max m k)) ⟨c.ι.app m z, hzA⟩).2 hz_mem
     · rintro ⟨k, hmk, hk⟩
       have hzA : c.ι.app m z ∈ range (c.ι.app (n₀ + k)) :=
         monotone_range_ι c (hmk.trans (Nat.le_add_left _ _)) ⟨z, rfl⟩
-      have hz_pre : ⟨c.ι.app m z, hzA⟩ ∈
-          (Subtype.val : range (c.ι.app (n₀ + k)) → c.pt) ⁻¹' V k := by
-        rw [← hO_eq k]
-        exact hk
-      exact ⟨k, hz_pre⟩
+      exact ⟨k, (Set.ext_iff.1 (hO_eq k) ⟨c.ι.app m z, hzA⟩).1 hk⟩
   rw [hpre]
   exact isOpen_iUnion fun k ↦
     isOpen_iUnion fun _ ↦ (hO_open k).preimage (c.ι.app m).hom.continuous
-
-/-- Induction principle along transition morphisms `F.map (homOfLE hmn)` of a sequential diagram
-`F : ℕ ⥤ TopCat` starting from stage `m`. -/
-theorem homOfLE_induction {F : ℕ ⥤ TopCat.{u}} (m : ℕ) (P : ∀ ⦃n : ℕ⦄, C(F.obj m, F.obj n) → Prop)
-    (hid : P (ContinuousMap.id (F.obj m)))
-    (hstep : ∀ ⦃n : ℕ⦄ (hmn : m ≤ n), P (F.map (homOfLE hmn)).hom →
-      P ((F.map (homOfLE n.le_succ)).hom.comp (F.map (homOfLE hmn)).hom))
-    {n : ℕ} (hmn : m ≤ n) : P (F.map (homOfLE hmn)).hom := by
-  induction hmn with
-  | refl =>
-    have h : (F.map (homOfLE (le_refl m))).hom = ContinuousMap.id (F.obj m) := by
-      ext z
-      rw [Subsingleton.elim (homOfLE (le_refl m)) (𝟙 m), F.map_id, TopCat.coe_id, id_eq,
-        ContinuousMap.id_apply]
-    exact h ▸ hid
-  | @step k hmk ih =>
-    have h : (F.map (homOfLE hmk.step)).hom =
-        (F.map (homOfLE k.le_succ)).hom.comp (F.map (homOfLE hmk)).hom := by
-      ext z
-      rw [ContinuousMap.comp_apply, ← ConcreteCategory.comp_apply, ← F.map_comp, homOfLE_comp]
-    exact h ▸ hstep hmk ih
 
 end Sequential
 

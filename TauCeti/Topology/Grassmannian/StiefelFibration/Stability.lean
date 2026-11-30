@@ -121,9 +121,9 @@ theorem isNConnected_specialOrthogonalBlockSucc (n : ℕ) :
     change (_root_.Matrix.specialOrthogonalReindexContinuousMulEquiv ℝ e
       (continuousSpecialOrthogonalBlockSucc ℝ n A) :
         _root_.Matrix (Fin (1 + n)) (Fin (1 + n)) ℝ) i j = _
-    rw [continuousSpecialOrthogonalBlockSucc_apply,
-      _root_.Matrix.coe_specialOrthogonalReindexContinuousMulEquiv_apply]
-    exact congrFun (congrFun (reindex_coe_specialOrthogonalBlockSucc_eq_fromBlocksOne ℝ n A) i) j
+    rw [_root_.Matrix.coe_specialOrthogonalReindexContinuousMulEquiv_apply]
+    simpa [e] using congrFun (congrFun
+      (reindex_coe_specialOrthogonalBlockSucc_eq_fromBlocksOne ℝ n A) i) j
   refine (ContinuousMap.IsWeakHomotopyEquivalence.isNConnected_comp_iff
     φHomeo.toHomotopyEquiv.isWeakHomotopyEquivalence).1 ?_
   rw [hcomp]
@@ -151,8 +151,7 @@ private lemma homotopyGroup_toOrthogonalGroup_blockSucc_sq (n : ℕ) (N : Type*)
       (continuousOrthogonalBlockSucc ℝ (n + 1)).toContinuousMap.comp
         ⟨_root_.Matrix.specialOrthogonalGroup.toOrthogonalGroup,
           _root_.Matrix.specialOrthogonalGroup.continuous_toOrthogonalGroup⟩ :=
-    ContinuousMap.ext fun A ↦ Subtype.ext <| by
-      simp [continuousSpecialOrthogonalBlockSucc_apply, continuousOrthogonalBlockSucc_apply]
+    ContinuousMap.ext fun A ↦ Subtype.ext <| by simp
   exact (HomotopyGroup.map_comp_map _
       (map_one _root_.Matrix.specialOrthogonalGroup.toOrthogonalGroup) _
       (map_one (continuousSpecialOrthogonalBlockSucc ℝ (n + 1)))).trans
@@ -171,15 +170,14 @@ theorem isNConnected_orthogonalBlockSucc (n : ℕ) :
     · exact ⟨1, TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq.2 (by simp [f, hy])⟩
     · refine ⟨orthogonalDiagonalReflection ℝ 0,
         TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq.2 ?_⟩
-      dsimp only [f]
-      rw [continuousOrthogonalBlockSucc_apply, coe_orthogonalBlockSucc,
-        _root_.Matrix.det_blockSucc, det_orthogonalDiagonalReflection, hy]
+      simpa [f, _root_.Matrix.det_blockSucc, hy] using
+        det_orthogonalDiagonalReflection (R := ℝ) (0 : Fin (n + 1))
   refine ⟨hex, fun k hk x ↦ ?_, fun k hk x ↦ ?_⟩
   · cases k with
     | zero =>
       refine HomotopyGroup.map_injective_of_isEmpty_of_joined f.toContinuousMap rfl fun a b hab ↦ ?_
       rw [TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq] at hab ⊢
-      simpa [f, continuousOrthogonalBlockSucc_apply] using hab
+      simpa [f] using hab
     | succ m =>
       refine HomotopyGroup.injective_map_of_one f (Fin (m + 1)) ?_ x
       have hinjSO := (HomotopyGroup.injective_map_congr rfl rfl

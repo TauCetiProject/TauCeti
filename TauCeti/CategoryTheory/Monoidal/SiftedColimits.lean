@@ -24,6 +24,10 @@ Since filtered categories (in particular `ℕ`) are sifted (`IsFiltered.isSifted
 filtered and sequential colimits of monoid and group objects in Cartesian closed categories such as
 `CompactlyGenerated`, computed on the underlying colimit in `C`.
 
+The construction follows `CategoryTheory.Mod.ColimitConstruction`
+(`TauCeti/CategoryTheory/Monoidal/Mod/Colimits.lean`), itself modelled on
+`Monad.ForgetCreatesColimits` in Mathlib's `CategoryTheory/Monad/Limits`.
+
 ## Main results
 
 * `CategoryTheory.Mon.isColimitOfForget`, `CategoryTheory.Mon.forgetCreatesColimitsOfShape`:
@@ -93,13 +97,13 @@ private noncomputable def mulCocone : Cocone ((F ⋙ Mon.forget C) ⊗ (F ⋙ Mo
   Cocone.mk c.pt
     { app j := μ[(F.obj j).X] ≫ c.ι.app j
       naturality i j f := by
-        let φ : (F.obj i).X ⟶ (F.obj j).X := (F.map f).hom
         let ιi : (F.obj i).X ⟶ c.pt := c.ι.app i
         let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
-        have hw : φ ≫ ιj = ιi := c.w f
-        -- Unfold `(F ⋙ Mon.forget C).map f` to `φ` and `(Functor.const J).map f` to `𝟙 c.pt`.
-        change (φ ⊗ₘ φ) ≫ μ[(F.obj j).X] ≫ ιj = (μ[(F.obj i).X] ≫ ιi) ≫ 𝟙 c.pt
-        rw [← IsMonHom.mul_hom_assoc φ, hw, Category.comp_id] }
+        -- Unfold `(F ⋙ Mon.forget C).map f` and `(Functor.const J).map f`.
+        change ((F.map f).hom ⊗ₘ (F.map f).hom) ≫ μ[(F.obj j).X] ≫ ιj =
+          (μ[(F.obj i).X] ≫ ιi) ≫ 𝟙 c.pt
+        rw [← IsMonHom.mul_hom_assoc (F.map f).hom,
+          show (F.map f).hom ≫ ιj = ιi from c.w f, Category.comp_id] }
 
 private noncomputable def colimitMul : c.pt ⊗ c.pt ⟶ c.pt := (hc.tensor hc).desc (mulCocone F c)
 
@@ -384,14 +388,12 @@ private noncomputable def invCocone : Cocone (F ⋙ Grp.forget C) :=
   Cocone.mk c.pt
     { app j := ι[(F.obj j).X] ≫ c.ι.app j
       naturality i j f := by
-        let φ : (F.obj i).X ⟶ (F.obj j).X := (F.map f).hom.hom
         let ιi : (F.obj i).X ⟶ c.pt := c.ι.app i
         let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
-        have hinv : φ ≫ ι[(F.obj j).X] = ι[(F.obj i).X] ≫ φ := (GrpObj.inv_hom φ).symm
-        have hw : φ ≫ ιj = ιi := c.w f
-        -- Unfold `(F ⋙ Grp.forget C).map f` to `φ` and `(Functor.const J).map f` to `𝟙 c.pt`.
-        change φ ≫ ι[(F.obj j).X] ≫ ιj = (ι[(F.obj i).X] ≫ ιi) ≫ 𝟙 c.pt
-        rw [← Category.assoc, hinv, Category.assoc, hw, Category.comp_id] }
+        -- Unfold `(F ⋙ Grp.forget C).map f` and `(Functor.const J).map f`.
+        change (F.map f).hom.hom ≫ ι[(F.obj j).X] ≫ ιj = (ι[(F.obj i).X] ≫ ιi) ≫ 𝟙 c.pt
+        rw [← Category.assoc, ← GrpObj.inv_hom, Category.assoc,
+          show (F.map f).hom.hom ≫ ιj = ιi from c.w f, Category.comp_id] }
 
 private noncomputable def colimitInv : c.pt ⟶ c.pt := hc.desc (invCocone F c)
 

@@ -236,6 +236,7 @@ def continuousOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k] 
   continuous_toFun := continuous_orthogonalBlockSucc k n
 
 /-- Evaluating `TauCeti.continuousOrthogonalBlockSucc` agrees with `TauCeti.orthogonalBlockSucc`. -/
+@[simp]
 theorem continuousOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k] (n : ℕ)
     (A : _root_.Matrix.orthogonalGroup (Fin n) k) :
     continuousOrthogonalBlockSucc k n A = orthogonalBlockSucc k n A := (rfl)
@@ -244,9 +245,7 @@ theorem continuousOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [Topologica
 theorem isClosedEmbedding_continuousOrthogonalBlockSucc (k : Type*) [CommRing k]
     [TopologicalSpace k] [T1Space k] (n : ℕ) :
     Topology.IsClosedEmbedding (continuousOrthogonalBlockSucc k n) :=
-  (funext (continuousOrthogonalBlockSucc_apply k n) :
-    (continuousOrthogonalBlockSucc k n : _ → _) = orthogonalBlockSucc k n) ▸
-    isClosedEmbedding_orthogonalBlockSucc k n
+  isClosedEmbedding_orthogonalBlockSucc k n
 
 /-- The block inclusion `SO(n, k) → SO(n + 1, k)` is continuous. -/
 theorem continuous_specialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k]
@@ -271,6 +270,7 @@ def continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSp
 
 /-- Evaluating `TauCeti.continuousSpecialOrthogonalBlockSucc` agrees with
 `TauCeti.specialOrthogonalBlockSucc`. -/
+@[simp]
 theorem continuousSpecialOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k]
     (n : ℕ) (A : _root_.Matrix.specialOrthogonalGroup (Fin n) k) :
     continuousSpecialOrthogonalBlockSucc k n A = specialOrthogonalBlockSucc k n A := (rfl)
@@ -279,9 +279,7 @@ theorem continuousSpecialOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [Top
 theorem isClosedEmbedding_continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k]
     [TopologicalSpace k] [T1Space k] (n : ℕ) :
     Topology.IsClosedEmbedding (continuousSpecialOrthogonalBlockSucc k n) :=
-  (funext (continuousSpecialOrthogonalBlockSucc_apply k n) :
-    (continuousSpecialOrthogonalBlockSucc k n : _ → _) = specialOrthogonalBlockSucc k n) ▸
-    isClosedEmbedding_specialOrthogonalBlockSucc k n
+  isClosedEmbedding_specialOrthogonalBlockSucc k n
 
 end BlockSucc
 
