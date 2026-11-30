@@ -11,13 +11,16 @@ public import Mathlib.MeasureTheory.Integral.Prod
 /-!
 # Pointwise products of `Lᵖ` functions on a product measure
 
-For every exponent `p`, the product `(x, y) ↦ f x * g y` of two `Lᵖ` functions with values in a
-nonunital seminormed ring is `Lᵖ` for the product measure. The left measure `μ` may be arbitrary.
-The statements also hold when the right measure `ν` is not s-finite, but only trivially: Mathlib
-then defines `Measure.prod μ ν` to be the zero measure, so `MeasureTheory.Lp.prodMul` and
-`MeasureTheory.Lp.prodMulL` are zero. They carry content for s-finite `ν`.
-`MeasureTheory.eLpNorm_mul_prod_le` bounds the seminorm for a.e.-strongly-measurable functions,
-and `MeasureTheory.MemLp.mul_prod` gives membership. `MeasureTheory.Lp.prodMul` packages the
+For every exponent `p` and every continuous operation `op` with `‖op a b‖ ≤ C * ‖a‖ * ‖b‖`, such
+as a bounded bilinear map or the multiplication of a nonunital seminormed ring, the function
+`(x, y) ↦ op (f x) (g y)` built from two `Lᵖ` functions is `Lᵖ` for the product measure. The left
+measure `μ` may be arbitrary. The statements also hold when the right measure `ν` is not
+s-finite, but only trivially: Mathlib then defines `Measure.prod μ ν` to be the zero measure, so
+`MeasureTheory.Lp.prodMul` and `MeasureTheory.Lp.prodMulL` are zero. They carry content for
+s-finite `ν`.
+`MeasureTheory.eLpNorm_op_fst_snd_le` bounds the seminorm for a.e.-strongly-measurable functions,
+and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mul_prod_le` and
+`MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
 The norm is at most the product of the factor norms. For `1 ≤ p` and a normed algebra over a
 nontrivially normed field whose scalars commute and associate with the multiplication,
@@ -34,12 +37,85 @@ multiplication, and scalars acting on the right factor must commute with it.
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {A α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞}
 
 namespace MeasureTheory
+
+section Op
+
+variable {E F G : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F] [SeminormedAddGroup G]
+
+/-- The `Lᵖ` seminorm of `(x, y) ↦ op (f x) (g y)` on a product measure is at most
+`c * ‖f‖ₚ * ‖g‖ₚ` for a continuous operation `op` with `‖op a b‖ ≤ c * ‖a‖ * ‖b‖`, such as a
+bounded bilinear map (with `c = ‖B‖₊`, by `ContinuousLinearMap.le_opNorm₂`). This holds for every
+exponent and without finiteness assumptions on `μ`. When `ν` is not s-finite, `μ.prod ν` is the
+zero measure and the left side vanishes. -/
+theorem eLpNorm_op_fst_snd_le {op : E → F → G} (hop : Continuous op.uncurry) (c : ℝ≥0)
+    (hop_norm : ∀ a b, ‖op a b‖ ≤ c * ‖a‖ * ‖b‖) {f : α → E} {g : β → F}
+    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) :
+    eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) ≤
+      c * eLpNorm f p μ * eLpNorm g p ν := by
+  have hmeas : AEStronglyMeasurable (fun z : α × β => op (f z.1) (g z.2)) (μ.prod ν) :=
+    hop.comp_aestronglyMeasurable₂ hf.comp_fst hg.comp_snd
+  have hmul (z : α × β) : ‖op (f z.1) (g z.2)‖ₑ ≤ c * ‖f z.1‖ₑ * ‖g z.2‖ₑ := by
+    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
+      NNReal.coe_mul, coe_nnNorm] using hop_norm (f z.1) (g z.2)
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [eLpNorm_exponent_zero hmeas]
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · rw [eLpNorm_exponent_top hmeas, eLpNorm_exponent_top hf, eLpNorm_exponent_top hg]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
+        (ae_le_eLpNormEssSup (f := f)),
+      Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
+        (ae_le_eLpNormEssSup (f := g))] with z hz₁ hz₂
+    exact (hmul z).trans (by gcongr)
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
+  have hc : (c : ℝ≥0∞) = ((c : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
+    rw [one_div, ENNReal.rpow_rpow_inv hr.ne']
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hg, hc,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_assoc]
+  gcongr
+  calc
+    ∫⁻ z : α × β, ‖op (f z.1) (g z.2)‖ₑ ^ p.toReal ∂(μ.prod ν)
+        ≤ ∫⁻ z : α × β, (c : ℝ≥0∞) ^ p.toReal * (‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal)
+          ∂(μ.prod ν) := by
+      refine lintegral_mono fun z => ?_
+      rw [← ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+        ← mul_assoc]
+      exact ENNReal.rpow_le_rpow (hmul z) hr.le
+    _ = (c : ℝ≥0∞) ^ p.toReal *
+          ∫⁻ z : α × β, ‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal ∂(μ.prod ν) :=
+      lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hr.le ENNReal.coe_ne_top)
+    _ ≤ (c : ℝ≥0∞) ^ p.toReal * ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p.toReal * ‖g y‖ₑ ^ p.toReal ∂ν ∂μ := by
+      gcongr
+      exact lintegral_prod_le _
+    _ = (c : ℝ≥0∞) ^ p.toReal * ((∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) * ∫⁻ y, ‖g y‖ₑ ^ p.toReal ∂ν) := by
+      rw [lintegral_lintegral_mul (hf.eNorm.pow_const _) (hg.eNorm.pow_const _)]
+
+/-- The function `(x, y) ↦ op (f x) (g y)` is `Lᵖ` for the product measure `μ ⊗ ν` when `f` is
+`Lᵖ(μ)`, `g` is `Lᵖ(ν)`, and `op` is continuous with `‖op a b‖ ≤ C * ‖a‖ * ‖b‖` for some `C`,
+such as a bounded bilinear map. This is the `Lᵖ` analogue of `Integrable.op_fst_snd`. -/
+theorem MemLp.op_fst_snd {op : E → F → G} (hop : Continuous op.uncurry)
+    (hop_norm : ∃ C, ∀ a b, ‖op a b‖ ≤ C * ‖a‖ * ‖b‖) {f : α → E} {g : β → F}
+    (hf : MemLp f p μ) (hg : MemLp g p ν) :
+    MemLp (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) := by
+  obtain ⟨C, hC⟩ := hop_norm
+  rw [memLp_iff]
+  refine (eLpNorm_op_fst_snd_le hop C.toNNReal (fun a b => (hC a b).trans ?_)
+    hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
+      hg.eLpNorm_lt_top)
+  gcongr
+  exact C.le_coe_toNNReal
+
+end Op
 
 variable [NonUnitalSeminormedRing A]
 
@@ -50,45 +126,15 @@ theorem eLpNorm_mul_prod_le {f : α → A} {g : β → A}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) :
     eLpNorm (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) ≤
       eLpNorm f p μ * eLpNorm g p ν := by
-  have hmeas : AEStronglyMeasurable (fun z : α × β => f z.1 * g z.2) (μ.prod ν) :=
-    hf.comp_fst.mul hg.comp_snd
-  have hmul (z : α × β) : ‖f z.1 * g z.2‖ₑ ≤ ‖f z.1‖ₑ * ‖g z.2‖ₑ := by
-    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
-      using nnNorm_mul_le (f z.1) (g z.2)
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp [eLpNorm_exponent_zero hmeas]
-  rcases eq_or_ne p ∞ with rfl | hptop
-  · rw [eLpNorm_exponent_top hmeas, eLpNorm_exponent_top hf, eLpNorm_exponent_top hg]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
-        (ae_le_eLpNormEssSup (f := f)),
-      Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
-        (ae_le_eLpNormEssSup (f := g))] with z hz₁ hz₂
-    exact (hmul z).trans (mul_le_mul' hz₁ hz₂)
-  have hr : 0 ≤ p.toReal := ENNReal.toReal_nonneg
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hg,
-    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
-  gcongr
-  calc
-    ∫⁻ z : α × β, ‖f z.1 * g z.2‖ₑ ^ p.toReal ∂(μ.prod ν)
-        ≤ ∫⁻ z : α × β, ‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal ∂(μ.prod ν) := by
-      refine lintegral_mono fun z => ?_
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ hr]
-      exact ENNReal.rpow_le_rpow (hmul z) hr
-    _ ≤ ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p.toReal * ‖g y‖ₑ ^ p.toReal ∂ν ∂μ := lintegral_prod_le _
-    _ = (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) * ∫⁻ y, ‖g y‖ₑ ^ p.toReal ∂ν :=
-      lintegral_lintegral_mul (hf.eNorm.pow_const _) (hg.eNorm.pow_const _)
+  simpa using eLpNorm_op_fst_snd_le continuous_mul 1
+    (fun a b => by simpa only [NNReal.coe_one, one_mul] using norm_mul_le a b) hf hg
 
 /-- The pointwise product `(x, y) ↦ f x * g y` of an `Lᵖ(μ)` and an `Lᵖ(ν)` function is `Lᵖ` for
 the product measure `μ ⊗ ν`. -/
 theorem MemLp.mul_prod {f : α → A} {g : β → A}
     (hf : MemLp f p μ) (hg : MemLp g p ν) :
-    MemLp (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) := by
-  rw [memLp_iff]
-  exact (eLpNorm_mul_prod_le hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top)
+    MemLp (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) :=
+  hf.op_fst_snd continuous_mul ⟨1, fun a b => by simpa only [one_mul] using norm_mul_le a b⟩ hg
 
 end MeasureTheory
 
