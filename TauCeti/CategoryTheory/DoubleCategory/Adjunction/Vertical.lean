@@ -56,6 +56,14 @@ def verticalCellEquiv (l r : @Path B (adjunctionQuiver B) a b) :
   (quintet.verticalCellEquiv (B := Paths B) l.leftAdjoints r.leftAdjoints).trans
     (Iso.homCongr (eqToIso r.leftAdjoints_eval) (eqToIso l.leftAdjoints_eval))
 
+/-- Vertical evaluation is quintet evaluation with the evaluated left-adjoint paths
+identified with the left adjoints of the fully evaluated adjunctions. -/
+theorem verticalCellEquiv_projection (l r : @Path B (adjunctionQuiver B) a b)
+    (α : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l r) :
+    verticalCellEquiv l r α = eqToHom r.leftAdjoints_eval.symm ≫
+      quintet.verticalCellEquiv (B := Paths B) l.leftAdjoints r.leftAdjoints
+        ((leftAdjointDoubleProjection B).map α) ≫ eqToHom l.leftAdjoints_eval := (rfl)
+
 /-- Removing the horizontal unitors gives the reversed left component in the original
 bicategory, with the same convention as conjugate adjunction maps. -/
 theorem verticalCellEquiv_apply (l r : @Path B (adjunctionQuiver B) a b)
