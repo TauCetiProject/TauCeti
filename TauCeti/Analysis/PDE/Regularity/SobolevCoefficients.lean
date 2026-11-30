@@ -331,12 +331,18 @@ private theorem memLp_top_of_forall_exists_wkp_top {k : ℕ}
     MemLp b ⊤ (mu.restrict Omega) :=
   memLp_piLp_iff.2 fun i => (Lp.memLp (Wkp.value k (hb i).choose)).ae_eq (hb i).choose_spec
 
-/-- **The forcing of the principal equation, for lower-order coefficients in `W^{k,∞}`.** Let the
-components of the drift `b` and the mass `c` agree almost everywhere on `Ω` with elements of
-`W^{k,∞}(Ω)`, let the principal energy density of `a` be essentially bounded on `Ω`, let
-`F ∈ W^{k,2}(Ω)`, and let `u ∈ H^{k+1}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` against
-`H¹₀(Ω)`. Then `u` solves the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = G` with
-`G = F - ⟪b, ∇u⟫ - c u ∈ W^{k,2}(Ω)`. -/
+/-- **The forcing of the principal equation inherits the regularity of the solution.** Let the
+coordinates `bᵢ` of the drift and the mass `c` lie in `W^{k,∞}(Ω)`, let the principal energy
+density of `a` be essentially bounded on `Ω`, let `F ∈ W^{k,2}(Ω)`, and let `u ∈ H^{k+1}(Ω)` be a
+weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`.
+
+Then `u` is a weak solution of the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = G` in `Ω` with
+`G = F - ⟪b, ∇u⟫ - c u ∈ W^{k,2}(Ω)`: multiplication by elements of `W^{k,∞}(Ω)` preserves
+`W^{k,2}(Ω)` (`TauCeti.Wkp.exists_value_ae_eq_mul_top`), and `∇u` and `u` lie in it.
+
+No ellipticity is needed, and no boundary condition is imposed on `u`. -/
 theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c : EuclideanSpace ℝ ι → ℝ}
@@ -345,41 +351,40 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
       (Wkp.value k B : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
     (hc : ∃ C : Wkp mu Omega ∞ k,
       (Wkp.value k C : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] c)
-    {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
-    (hw : ∃ w : Wkp mu Omega 2 (k + 1), Wkp.value (k + 1) w = W1p.value u)
+    {F : Wkp mu Omega 2 k}
+    {u : W1p mu Omega 2} (hw : ∃ w : Wkp mu Omega 2 (k + 1), Wkp.value (k + 1) w = W1p.value u)
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
     ∃ G : Wkp mu Omega 2 k, ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
   obtain ⟨w, hw⟩ := hw
-  set e := EuclideanSpace.basisFun ι ℝ
-  have hbtop := memLp_top_of_forall_exists_wkp_top hb
   choose B hB using hb
   obtain ⟨C, hC⟩ := hc
-  -- The drift is `⟪b, ∇u⟫ = ∑ᵢ bᵢ ∂ᵢu`, a sum of products of `W^{k,2}` and `W^{k,∞}` functions.
-  choose M hM using fun i => Wkp.exists_value_ae_eq_mul_top k (Wkp.lineDerivL (e i) k w) (B i)
+  set e := EuclideanSpace.basisFun ι ℝ
+  -- The drift is `⟪b, ∇u⟫ = ∑ᵢ bᵢ ∂ᵢu`, a sum of products of first derivatives with elements of
+  -- `W^{k,∞}(Ω)`.
+  choose D hD using fun i => Wkp.exists_hasWeakLineDerivOn_value k w (e i)
+  rw [hw] at hD
+  choose M hM using fun i => Wkp.exists_value_ae_eq_mul_top k (D i) (B i)
   obtain ⟨N, hN⟩ := Wkp.exists_value_ae_eq_mul_top k (Wkp.lowerOrder k w) C
   refine ⟨F - ∑ i, M i - N, fun v => ?_⟩
-  rw [energyFormH1_principal_eq_setIntegral_sub ha hbtop ((Lp.memLp (Wkp.value k C)).ae_eq hC)
-    hu v]
+  rw [energyFormH1_principal_eq_setIntegral_sub ha
+    (memLp_piLp_iff.2 fun i => (Lp.memLp (Wkp.value k (B i))).ae_eq (hB i))
+    ((Lp.memLp (Wkp.value k C)).ae_eq hC) hu v]
   refine integral_congr_ae ?_
-  have hD : ∀ i, (fun x => innerSL ℝ (W1p.gradient u x) (e i)) =ᵐ[mu.restrict Omega]
-      Wkp.value k (Wkp.lineDerivL (e i) k w) := fun i => by
-    have h := Wkp.hasWeakLineDerivOn_lineDerivL (e i) k w
-    rw [hw] at h
-    exact ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (e i)).ae_eq h
+  have hDi : ∀ᵐ x ∂mu.restrict Omega, ∀ i, Wkp.value k (D i) x = ⟪e i, W1p.gradient u x⟫_ℝ :=
+    Filter.eventually_all.2 fun i => by
+      filter_upwards [(hD i).ae_eq ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (e i))] with x hx
+      rw [hx, innerSL_apply_apply, real_inner_comm]
   have hval : Wkp.value k (Wkp.lowerOrder k w) = W1p.value u := by rw [← Wkp.value_succ, hw]
   rw [Wkp.value_sub, Wkp.value_sub]
   filter_upwards [Lp.coeFn_sub (Wkp.value k F - Wkp.value k (∑ i, M i)) (Wkp.value k N),
     Lp.coeFn_sub (Wkp.value k F) (Wkp.value k (∑ i, M i)),
-    Wkp.value_finsetSum_ae k Finset.univ M, Filter.eventually_all.2 hD,
-    Filter.eventually_all.2 hM, Filter.eventually_all.2 hB, hN, hC] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
-  have hsum : ∑ i, Wkp.value k (M i) x = ∑ i, ⟪b x, e i⟫_ℝ * ⟪e i, W1p.gradient u x⟫_ℝ :=
-    Finset.sum_congr rfl fun i _ => by
-      rw [h₅ i, h₆ i, ← h₄ i, innerSL_apply_apply]
-      simp only [e, EuclideanSpace.basisFun_inner, EuclideanSpace.inner_basisFun_real, mul_comm]
-  simp only [h₁, h₂, h₃, h₇, h₈, hval, hsum, Pi.sub_apply, e.sum_inner_mul_inner]
-  ring
+    Wkp.value_finsetSum_ae k Finset.univ M, hDi, Filter.eventually_all.2 hM,
+    Filter.eventually_all.2 hB, hN, hC] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₇, hval, h₈,
+    ← e.sum_inner_mul_inner (b x) (W1p.gradient u x)]
+  simp only [h₅, h₄, h₆, e, EuclideanSpace.inner_basisFun_real, mul_comm]
 
 /-! ### Interior `H^{k+2}` regularity -/
 
