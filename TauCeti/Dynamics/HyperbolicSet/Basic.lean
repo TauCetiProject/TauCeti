@@ -141,15 +141,14 @@ def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) (hf : MapsTo f Λ' Λ
 
 /-- Stable subspaces of a hyperbolic splitting at equal base points agree. -/
 theorem stable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
-    S.stable x = S.stable y := by
-  obtain rfl : x = y := Subtype.ext h
-  rfl
+    S.stable x = S.stable y :=
+  -- `TangentSpace I x` is `E` by definition, so `S.stable` is a function `Λ → Submodule ℝ E`.
+  congrArg (β := Submodule ℝ E) S.stable (Subtype.ext h)
 
 /-- Unstable subspaces of a hyperbolic splitting at equal base points agree. -/
 theorem unstable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
-    S.unstable x = S.unstable y := by
-  obtain rfl : x = y := Subtype.ext h
-  rfl
+    S.unstable x = S.unstable y :=
+  congrArg (β := Submodule ℝ E) S.unstable (Subtype.ext h)
 
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and

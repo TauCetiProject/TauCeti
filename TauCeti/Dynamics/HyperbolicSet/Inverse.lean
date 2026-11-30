@@ -54,13 +54,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- A family of subspaces over `Λ` takes equal values at equal base points. -/
-private theorem family_congr (P : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) {x y : Λ}
-    (h : (x : M) = y) : P x = P y := by
-  obtain rfl : x = y := Subtype.ext h
-  rfl
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
 /-- The differentials of the iterates of `f` carry a family of subspaces over `Λ` onto itself
 when the differential of `f` does. -/
 private theorem map_iterate_of_map (hΛ : MapsTo f Λ Λ)
@@ -71,7 +64,8 @@ private theorem map_iterate_of_map (hΛ : MapsTo f Λ Λ)
   induction n generalizing x with
   | zero =>
     simp only [iterate_zero, mfderiv_id, ContinuousLinearMap.coe_id]
-    exact (Submodule.map_id _).trans (family_congr P rfl)
+    -- `TangentSpace I x` is `E` by definition, so `P` is a function `Λ → Submodule ℝ E`.
+    exact (Submodule.map_id _).trans (congrArg (β := Submodule ℝ E) P (Subtype.ext rfl))
   | succ n ih =>
     have hd : MDifferentiableAt I I (⇑f)^[n] x :=
       ((f.contMDiff.iterate n).mdifferentiable one_ne_zero) x
@@ -83,7 +77,7 @@ private theorem map_iterate_of_map (hΛ : MapsTo f Λ Λ)
     refine (Submodule.map_comp _ _ _).trans ?_
     rw [ih x]
     exact (hP ⟨(⇑f)^[n] x, hΛ.iterate n x.property⟩).trans
-      (family_congr P (iterate_succ_apply' f n x).symm)
+      (congrArg (β := Submodule ℝ E) P (Subtype.ext (iterate_succ_apply' f n x).symm))
 
 namespace HyperbolicSplitting
 
@@ -110,7 +104,8 @@ private theorem map_symm_of_map (hΛ : MapsTo f Λ Λ) (hΛ' : MapsTo f.symm Λ 
   obtain ⟨x, hx⟩ := x
   obtain ⟨y, rfl⟩ : ∃ y, f y = x := ⟨f.symm x, f.apply_symm_apply x⟩
   have hy : y ∈ Λ := by simpa using hΛ' hx
-  have hPy : P ⟨f.symm (f y), hΛ' hx⟩ = P ⟨y, hy⟩ := family_congr P (f.symm_apply_apply y)
+  have hPy : P ⟨f.symm (f y), hΛ' hx⟩ = P ⟨y, hy⟩ :=
+    congrArg (β := Submodule ℝ E) P (Subtype.ext (f.symm_apply_apply y))
   have hid : (mfderiv I I f.symm (f y)).toLinearMap ∘ₗ (mfderiv I I f y).toLinearMap =
       LinearMap.id :=
     LinearMap.ext fun v ↦ f.mfderiv_symm_apply_mfderiv_apply one_ne_zero y v
