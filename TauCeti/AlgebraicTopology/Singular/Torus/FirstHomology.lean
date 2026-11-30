@@ -40,6 +40,8 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.torusFirstHomologyEquiv`: the isomorphism `H₁(Tⁱ; ℤ) ≃ₗ[ℤ] (ι → ℤ)`.
 * `TauCeti.torusFirstHomologyEquiv_loopClass`, `TauCeti.torusFirstHomologyEquiv_symm_apply`: the
   class of the straight loop of `n` corresponds to `n`.
+* `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
+  from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
@@ -97,6 +99,27 @@ theorem torusFirstHomologyEquiv_symm_apply (n : ι → ℤ) :
       H₁AddEquivHomology ℤ _
         (loopClass ℤ (X := TopCat.of (∀ i, AddCircle (p i))) (torusLoop p n)) := by
   rw [LinearEquiv.symm_apply_eq, torusFirstHomologyEquiv_loopClass]
+
+variable {p} in
+/-- **A loop of the torus is homologous to the straight loop with the same lift.** A loop of the
+torus `∀ i, AddCircle (p i)` at `0` that lifts to a path in `ι → ℝ` from `0` to
+`fun i ↦ n i * p i` is homologous to the straight loop `TauCeti.torusLoop p n`: the two lifts are
+homotopic, since `ι → ℝ` is simply connected. -/
+theorem loopClass_eq_loopClass_torusLoop_of_lift (R : Type) [Ring R] {n : ι → ℤ}
+    {γ : Path (0 : ∀ i, AddCircle (p i)) 0} (L : Path (0 : ι → ℝ) fun i ↦ n i * p i)
+    (hL : ∀ s, γ s = fun i ↦ (L s i : AddCircle (p i))) :
+    loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) γ = loopClass R (torusLoop p n) := by
+  rw [loopClass_eq_iff]
+  let π : C(ι → ℝ, ∀ i, AddCircle (p i)) := ⟨fun u i ↦ (u i : AddCircle (p i)), by fun_prop⟩
+  let S := Path.segment (0 : ι → ℝ) fun i ↦ n i * p i
+  have hhom : Path.Homotopic (L.map π.continuous) (S.map π.continuous) :=
+    (SimplyConnectedSpace.paths_homotopic _ _).map π
+  have e₁ : γ.toContinuousMap = (L.map π.continuous).toContinuousMap := ContinuousMap.ext hL
+  have e₂ : (torusLoop p n).toContinuousMap = (S.map π.continuous).toContinuousMap := by
+    ext s i : 2
+    simp [π, S, Path.segment_apply, AffineMap.lineMap_apply_module, zsmul_eq_mul]
+  rw [e₁, e₂]
+  exact pathChain_sub_mem_boundaries₁_of_homotopy R hhom.some
 
 /-- **The first homology of a torus is natural in integer matrices.** Under the identifications
 `H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map induced on first homology by the

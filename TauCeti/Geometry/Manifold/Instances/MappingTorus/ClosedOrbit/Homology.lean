@@ -276,24 +276,6 @@ theorem closedOrbitHomologyClass_eq_loopClass (hx : Function.IsPeriodicPt φ d x
   rw [closedOrbitHomologyClass_def, AddCircle.fundamentalClass_def,
     ContinuousMap.singularHomologyMap_loopClass]
 
-variable (φ) in
-/-- The inclusion `y ↦ [0, y]` of the fibre at height zero, as a continuous map. -/
-def fiberInclusion : C(M, SmoothMappingTorus φ) :=
-  ⟨mk φ 0, (isClosedEmbedding_mk φ 0).continuous⟩
-
-@[simp]
-theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
-
-/-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
-`(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
-theorem homotopic_fiberInclusion_comp :
-    (fiberInclusion φ).Homotopic ((fiberInclusion φ).comp ⟨φ, φ.continuous⟩) :=
-  ⟨{ toFun := fun z ↦ mk φ z.1 z.2
-     continuous_toFun := (continuous_uncurry_mk φ).comp
-       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
-     map_zero_left := fun y ↦ by simp
-     map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
-
 /-- The inclusion of the fibre induces the same map on singular homology as its composite with
 the monodromy. -/
 @[simp]
@@ -346,9 +328,8 @@ private theorem pathChain_closedOrbit_add_sub_mem_boundaries₁ (hx : Function.I
       (q'.map (fiberInclusion φ).continuous).toContinuousMap := by
     ext t
     simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply, s₂, Path.segment_apply,
-      AffineMap.lineMap_apply_module, hG, fiberInclusion_apply, hq]
+      AffineMap.lineMap_apply_module, hG, fiberInclusion_apply, hq, ← mk_add_natCast]
     norm_num
-    rw [← mk_add_natCast, zero_add]
   have e₃ : (s₃.map G.continuous).toContinuousMap =
       (q.map (fiberInclusion φ).continuous).toContinuousMap := by
     ext t

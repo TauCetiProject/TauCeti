@@ -85,6 +85,9 @@ every period.
   `det (1 - A) ≠ 0`.
 * `AddCircle.ptsOfPeriod_generalLinearGroup_smul_eq_ker`: the periodic points of period `n` are
   the kernel of the map of the torus induced by `1 - Aⁿ`.
+* `AddCircle.mem_ker_smulVecHom_of_isPeriodicPt`,
+  `AddCircle.isPeriodicPt_generalLinearGroup_smul_zero`: a periodic point lies in this kernel, and
+  the origin has every period.
 * `AddCircle.finite_ptsOfPeriod_generalLinearGroup_smul_iff`: the periodic points of period `n` are
   finite exactly when `det (1 - Aⁿ) ≠ 0`.
 * `AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul`: `det (1 - df_x) =
@@ -174,6 +177,21 @@ theorem ptsOfPeriod_generalLinearGroup_smul_eq_ker (A : GL ι ℤ) (n : ℕ) :
     ext x
     simp [IsPeriodicPt, IsFixedPt, smul_iterate]
   rw [h, fixedPoints_generalLinearGroup_smul_eq_ker, Units.val_pow_eq_pow_val]
+
+variable {p} in
+/-- A periodic point of period `n` of `x ↦ A • x` lies in the kernel of the map of the torus
+induced by `1 - Aⁿ`, the domain of its torsion label `Matrix.torsionLabel`. -/
+theorem mem_ker_smulVecHom_of_isPeriodicPt {A : GL ι ℤ} {n : ℕ} {x : ι → AddCircle p}
+    (hx : IsPeriodicPt (fun x ↦ A • x) n x) :
+    x ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
+      (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [← SetLike.mem_coe, ← ptsOfPeriod_generalLinearGroup_smul_eq_ker]
+  exact hx
+
+/-- The origin is a periodic point of `x ↦ A • x` of every period. -/
+theorem isPeriodicPt_generalLinearGroup_smul_zero (A : GL ι ℤ) (n : ℕ) :
+    IsPeriodicPt (fun x : ι → AddCircle p ↦ A • x) n 0 := by
+  simp [IsPeriodicPt, IsFixedPt, smul_iterate]
 
 /-- **Finitely many periodic points of a given period.** The toral automorphism `x ↦ A • x` has
 finitely many periodic points of period `n` exactly when `det (1 - Aⁿ) ≠ 0`. -/
