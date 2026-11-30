@@ -71,9 +71,10 @@ weighted `L²` estimates with the distance to the zeros are uniform in this sens
 (`TauCeti.Vortex.`
 `exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFixedAdjoint_eq`,
 `TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_infDist_smul_adjoint_apply_le`), and they pass to the
-comparable weight `exp(c Φ_D)`. The commutator of `L_x` with `exp(c Φ_D)` is multiplication by the
-matrix `TauCeti.Vortex.fderivWeightCoeff Φ_D c`, whose entries are `c` times derivatives of `Φ_D`,
-and the derivatives of the soft minimum of every order are bounded independently of the set of
+comparable weight `exp(c Φ_D)` (`TauCeti.Vortex.eLpNorm_exp_mul_softMinDist_smul_le`). The
+commutator of `L_x` with `exp(c Φ_D)` is multiplication by the matrix
+`TauCeti.Vortex.fderivWeightCoeff Φ_D c`, whose entries are `c` times derivatives of `Φ_D`, and the
+derivatives of the soft minimum of every order are bounded independently of the set of
 points (`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`). So the uniform elliptic
 estimate applies with a bound that does not see the zeros.
 
@@ -655,10 +656,12 @@ theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_
 
 /-! ### Weights centred on the zeros -/
 
-/-- A weighted `L²` bound with the weight `exp(c d_D)`, `d_D` the distance to a set `D` of at most
-`m` points, gives one with the smooth weight `exp(c Φ_D)`, `Φ_D = softMinDist 1 D`, at the cost of
-the factor `E² = exp(|c| (1 + log m))²`, since `|Φ_D - d_D| ≤ 1 + log m`. -/
-private theorem eLpNorm_exp_mul_softMinDist_smul_le {m : ℕ} {D : Finset ℂ} (hD : D.card ≤ m)
+/-- **From the distance to the zeros to the soft distance.** A weighted `L²` bound
+`‖exp(c d_D) y‖₂ ≤ K₀ ‖exp(c d_D) f‖₂` with the weight `exp(c d_D)`, `d_D` the distance to a set
+`D` of at most `m` points, gives one with the smooth weight `exp(c Φ_D)`,
+`Φ_D = softMinDist 1 D`, at the cost of the factor `E² = exp(|c| (1 + log m))²`, since
+`|Φ_D - d_D| ≤ 1 + log m`. -/
+theorem eLpNorm_exp_mul_softMinDist_smul_le {m : ℕ} {D : Finset ℂ} (hD : D.card ≤ m)
     {c : ℝ} {K₀ : ℝ≥0} {f y : ℂ → EuclideanSpace ℝ (Fin 4)} (hf : AEStronglyMeasurable f volume)
     (hy : AEStronglyMeasurable y volume)
     (h : eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • y z) 2 volume ≤
