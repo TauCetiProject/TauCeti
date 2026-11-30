@@ -25,6 +25,10 @@ namespace Nat
 def smoothPart (m k : ℕ) : ℕ :=
   TauCeti.Nat.prodPrimePow m (Finset.range k)
 
+/-- The smooth part is the exact prime-power product selected by the cutoff range. -/
+theorem smoothPart_def (m k : ℕ) :
+    m.smoothPart k = TauCeti.Nat.prodPrimePow m (Finset.range k) := (rfl)
+
 /-- The smooth part is an exact divisor, including at zero where the smooth part is one. -/
 theorem isExactDivisor_smoothPart (m k : ℕ) : TauCeti.Nat.IsExactDivisor (m.smoothPart k) m :=
   TauCeti.Nat.isExactDivisor_prodPrimePow (N := m) (s := Finset.range k)

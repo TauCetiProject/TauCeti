@@ -42,6 +42,12 @@ theorem IsSignedFactorization.coeff_pos (h : IsSignedFactorization n d k ℓ A z
     0 < A i :=
   Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers (h.smooth i))
 
+/-- Each progression term in a signed factorization is nonzero. -/
+theorem IsSignedFactorization.progressionTerm_ne_zero
+    (h : IsSignedFactorization n d k ℓ A z) (i : Fin k) : n.progressionTerm d i ≠ 0 := by
+  rw [h.term_eq i]
+  exact mul_ne_zero (Nat.cast_ne_zero.mpr (h.coeff_pos i).ne') (pow_ne_zero _ (h.root_ne_zero i))
+
 /-- Each coefficient divides the absolute value of its progression term. -/
 theorem IsSignedFactorization.coeff_dvd_natAbs (h : IsSignedFactorization n d k ℓ A z)
     (i : Fin k) : A i ∣ (n.progressionTerm d i).natAbs := by
