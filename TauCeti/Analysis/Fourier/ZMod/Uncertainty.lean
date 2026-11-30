@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
-public import Mathlib.Data.Nat.Prime.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Block
@@ -28,15 +27,16 @@ uncertainty principle for a prime modulus: every nonzero function `f : ZMod p �
 
 * `IsPrimitiveRoot.det_pow_mul_ne_zero`: Chebotarev's theorem over any characteristic-zero
   integral domain `K`: for a prime `p`, a primitive `p`-th root of unity `ζ ∈ K`, and injections
-  `a, b : Fin n → ZMod p`, the minor `(ζ ^ (a i * b j).val)` has nonzero determinant.
+  `a, b : ι → ZMod p`, the minor `(ζ ^ (a i * b j).val)` has nonzero determinant.
 * `ZMod.det_stdAddChar_mul_ne_zero` and `ZMod.det_stdAddChar_neg_mul_ne_zero`: every square minor
-  of `(e(j k / p))` and of the DFT matrix `(e(-j k / p))` is invertible.
+  of `(e(a i * b j / p))` and of the DFT matrix `(e(-(a i * b j) / p))` is invertible.
 * `ZMod.add_one_le_ncard_support_add`: Tao's uncertainty principle for a prime modulus,
   `p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard`.
 
 ## References
 
-* Terence Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12
+* N. G. Chebotarev (1926), as proved via cyclotomic divisibility and Vandermonde determinants in
+  Terence Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12
   (2005), 121–127.
 -/
 
@@ -46,14 +46,6 @@ open Finset Function Polynomial
 open scoped Matrix
 
 section Chebotarev
-
-private lemma min_eq_sum_range (m n : ℕ) :
-    min m n = ∑ k ∈ Finset.range n, if k < m then 1 else 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ← ih]
-    split_ifs <;> omega
 
 private lemma sum_range_sub_add_one (n : ℕ) :
     ∑ k ∈ Finset.range n, (n - (k + 1)) = n * (n - 1) / 2 := by
@@ -65,19 +57,6 @@ private lemma sum_range_sub_add_one (n : ℕ) :
       rw [Finset.sum_range_reflect (fun k => k) n]
     _ = n * (n - 1) / 2 := Finset.sum_range_id n
 
-private lemma card_filter_lt_add_card_filter_gt {n : ℕ} (r : Fin n → ℕ) (k : ℕ) :
-    (Finset.univ.filter fun i : Fin n => k < r i).card +
-      (Finset.univ.filter fun i : Fin n => r i < k + 1).card = n := by
-  have hdisj : Disjoint (Finset.univ.filter fun i : Fin n => k < r i)
-      (Finset.univ.filter fun i : Fin n => r i < k + 1) :=
-    Finset.disjoint_filter.2 fun _ _ h1 h2 => by omega
-  have hun : (Finset.univ.filter fun i : Fin n => k < r i) ∪
-      (Finset.univ.filter fun i : Fin n => r i < k + 1) = Finset.univ := by
-    ext i
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    omega
-  rw [← Finset.card_union_of_disjoint hdisj, hun, Finset.card_fin]
-
 private lemma sum_filter_gt_le_sum {n : ℕ} (r : Fin n → ℕ) :
     ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card ≤
       ∑ i : Fin n, r i := by
@@ -85,9 +64,12 @@ private lemma sum_filter_gt_le_sum {n : ℕ} (r : Fin n → ℕ) :
     ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card
         = ∑ k ∈ Finset.range n, ∑ i : Fin n, (if k < r i then 1 else 0) :=
       Finset.sum_congr rfl fun k _ => by rw [Finset.card_filter]
+    _ = ∑ i : Fin n, ∑ k ∈ Finset.range n, (if k < r i then 1 else 0) := Finset.sum_comm
     _ = ∑ i : Fin n, min (r i) n := by
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun i _ => (min_eq_sum_range (r i) n).symm
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.card_filter]
+      simp_rw [← Finset.mem_range (n := r i), Finset.filter_mem_eq_inter,
+        Finset.range_inter_range, Finset.card_range, min_comm]
     _ ≤ ∑ i : Fin n, r i := Finset.sum_le_sum fun i _ => min_le_left _ _
 
 private lemma injective_of_card_filter_lt_eq {n : ℕ} (r : Fin n → ℕ)
@@ -129,7 +111,8 @@ private lemma exists_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
   by_contra! hle
   have hge : ∀ k ∈ Finset.range n,
       n - (k + 1) ≤ (Finset.univ.filter fun i : Fin n => k < r i).card := fun k _ => by
-    have hc := card_filter_lt_add_card_filter_gt r k
+    have hc := (Finset.univ : Finset (Fin n)).card_filter_add_card_filter_not (fun i => k < r i)
+    simp only [not_lt, ← Nat.lt_add_one_iff, Finset.card_fin] at hc
     have hk' := hle (k + 1)
     omega
   have heq_sum : ∑ k ∈ Finset.range n, (n - (k + 1)) =
@@ -143,7 +126,8 @@ private lemma exists_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
   have hfilt : ∀ k ∈ Finset.range n,
       (Finset.univ.filter fun i : Fin n => r i < k + 1).card = k + 1 := fun k hk => by
     have h1 := ((Finset.sum_eq_sum_iff_of_le hge).mp heq_sum k hk).symm
-    have hc := card_filter_lt_add_card_filter_gt r k
+    have hc := (Finset.univ : Finset (Fin n)).card_filter_add_card_filter_not (fun i => k < r i)
+    simp only [not_lt, ← Nat.lt_add_one_iff, Finset.card_fin] at hc
     rw [Finset.mem_range] at hk
     omega
   exact hnot (injective_of_card_filter_lt_eq r hle hfilt)
@@ -177,15 +161,6 @@ private lemma det_eq_zero_of_natDegree_lt {n : ℕ} (α : Fin n → ℚ) (Q : Fi
   have hcard : S.card ≤ Module.finrank ℚ V := by
     simpa [Fintype.card_coe] using hliS.fintype_card_le_finrank
   omega
-
-private lemma coeff_comp_C_mul_X {R : Type*} [CommRing R] (P : R[X]) (c : R) (d : ℕ) :
-    (P.comp (C c * X)).coeff d = P.coeff d * c ^ d := by
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq => simp [Polynomial.add_comp, hp, hq, add_mul]
-  | monomial n a =>
-    simp only [Polynomial.monomial_comp, Polynomial.coeff_monomial, mul_pow, ← C_pow,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    split_ifs with h <;> simp [h, mul_comm]
 
 private lemma natDegree_comp_C_mul_X_le {R : Type*} [CommRing R]
     (P : R[X]) (c : R) : (P.comp (C c * X)).natDegree ≤ P.natDegree := by
@@ -243,7 +218,7 @@ private lemma det_choose_perm_coeff_mat {n : ℕ} (β : Fin n → ℕ) (σ : Equ
     have hdiag : ∀ d : Fin n, (Cmat.submatrix σ.symm id) d d =
         ((d : ℕ).factorial : ℚ)⁻¹ * (β (σ.symm d) : ℚ) ^ (d : ℕ) := fun d => by
       simp only [Matrix.submatrix_apply, id_eq, Cmat, Matrix.of_apply, Q,
-        AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_comp_C_mul_X,
+        AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, Polynomial.comp_C_mul_X_coeff,
         Equiv.apply_symm_apply]
       have hlc : (descPochhammer ℚ d).coeff d = 1 := by
         simpa [descPochhammer_natDegree] using (monic_descPochhammer (R := ℚ) d).coeff_natDegree
@@ -312,17 +287,18 @@ private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : 
   have hf_expand : (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det =
       ∑ r ∈ Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1)),
         C ((Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det) * X ^ (∑ i, r i) := by
-    change (Matrix.detRowAlternating : (Fin n → ℚ[X]) [⋀^Fin n]→ₗ[ℚ[X]] ℚ[X])
-      (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)) = _
-    rw [hmat]
-    change Matrix.detRowAlternating.toMultilinearMap
-      (fun i => ∑ r ∈ Finset.range (M + 1), g i r) = _
-    rw [MultilinearMap.map_sum_finset]
+    have hdet_eq : (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det =
+        Matrix.detRowAlternating.toMultilinearMap
+          (fun i => ∑ r ∈ Finset.range (M + 1), g i r) := by
+      rw [← hmat]; rfl
+    rw [hdet_eq, MultilinearMap.map_sum_finset]
     refine Finset.sum_congr rfl fun r _ => ?_
-    simp only [g, MultilinearMap.map_smul_univ, smul_eq_mul]
-    change (∏ i, X ^ r i) *
-      ((C : ℚ →+* ℚ[X]).mapMatrix (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ))).det = _
-    rw [Finset.prod_pow_eq_pow_sum, mul_comm, RingHom.map_det]
+    simp only [g, MultilinearMap.map_smul_univ, smul_eq_mul, RingHom.id_apply]
+    have hC : (Matrix.detRowAlternating.toMultilinearMap
+        (fun i j => C (((α j * β i).choose (r i) : ℕ) : ℚ))) =
+        ((C : ℚ →+* ℚ[X]).mapMatrix (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ))).det :=
+      rfl
+    rw [hC, Finset.prod_pow_eq_pow_sum, mul_comm, RingHom.map_det]
   rw [hf_expand, Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_C_mul_X_pow]
   rw [Finset.sum_filter]
@@ -432,50 +408,15 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
     rw [det_X_add_one_pow_coeff_eq α β M hM K, sum_det_choose_eq_perm_sum α β M hn_le,
       sum_det_choose_perm_eq_vandermonde]
 
-private lemma factor_X_pow_of_coeff_lt {R : Type*} [CommRing R] (p : R[X]) (K : ℕ)
-    (hvan : ∀ m < K, p.coeff m = 0) :
-    ∃ h : R[X], p = X ^ K * h ∧ h.eval 0 = p.coeff K := by
-  let h : R[X] := ∑ m ∈ Finset.range (p.natDegree + 1 - K), C (p.coeff (m + K)) * X ^ m
-  refine ⟨h, ?_, ?_⟩
-  · ext d
-    rw [Polynomial.coeff_X_pow_mul']
-    split_ifs with hd
-    · simp only [h, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-      rw [Finset.sum_congr rfl (fun m _ => by
-        rw [show (if d - K = m then p.coeff (m + K) else 0) =
-          (if m = d - K then p.coeff (m + K) else 0) by simp only [eq_comm]]),
-        Finset.sum_ite_eq']
-      split_ifs with hd'
-      · congr 1; omega
-      · rw [Finset.mem_range] at hd'
-        have hlt : p.natDegree < d := by omega
-        exact Polynomial.coeff_eq_zero_of_natDegree_lt hlt
-    · exact hvan d (not_le.1 hd)
-  · rw [Polynomial.eval_finsetSum]
-    rcases eq_or_ne (p.natDegree + 1 - K) 0 with h0 | hpos
-    · rw [h0, Finset.range_zero, Finset.sum_empty]
-      have hlt : p.natDegree < K := by omega
-      exact (Polynomial.coeff_eq_zero_of_natDegree_lt hlt).symm
-    · rw [Finset.sum_eq_single 0]
-      · simp
-      · intro b _ hb
-        simp [Polynomial.eval_mul, Polynomial.eval_C, hb]
-      · intro h0'; exact absurd (Finset.mem_range.2 (Nat.pos_of_ne_zero hpos)) h0'
-
-private lemma map_comp_X_add_one_eq_aeval (p : ℤ[X]) :
-    (p.comp (X + 1)).map (Int.castRingHom ℚ) = aeval (X + 1 : ℚ[X]) p := by
-  induction p using Polynomial.induction_on' with
-  | add f g hf hg => simp [Polynomial.add_comp, hf, hg]
-  | monomial n a => simp [Polynomial.monomial_comp]
-
 private lemma map_det_comp_X_add_one {n : ℕ} (α β : Fin n → ℕ) :
     ((Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det.comp (X + 1)).map
         (Int.castRingHom ℚ) =
       (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det := by
-  rw [map_comp_X_add_one_eq_aeval, AlgHom.map_det]
+  have halg : Int.castRingHom ℚ = algebraMap ℤ ℚ := rfl
+  rw [halg, ← Polynomial.aeval_X_left_eq_map (S := ℚ), Polynomial.aeval_comp]
+  simp only [map_add, aeval_X, map_one, AlgHom.map_det]
   congr 1; refine Matrix.ext fun i j => ?_
-  change aeval (X + 1 : ℚ[X]) ((X : ℤ[X]) ^ (α j * β i)) = _
-  simp
+  simp [AlgHom.mapMatrix_apply]
 
 private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero K]
     {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
@@ -489,21 +430,24 @@ private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero
     have := (det_X_add_one_pow_coeff α β).1 m hm
     rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map] at this
     exact Int.cast_eq_zero.1 this
-  obtain ⟨h, hf₁_eq, hh0⟩ := factor_X_pow_of_coeff_lt f₁ (n * (n - 1) / 2) hf₁_van
+  obtain ⟨h, hf₁_eq⟩ := Polynomial.X_pow_dvd_iff.mpr hf₁_van
   let q : ℤ[X] := h.comp (X - 1)
   have hf_eq : f = (X - 1) ^ (n * (n - 1) / 2) * q := by
     have hcomp : f = f₁.comp (X - 1) := by simp [f₁, Polynomial.comp_assoc]
     rw [hcomp, hf₁_eq, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp]
   have hζ_ne : ζ ≠ 1 := fun h1 => hp.ne_one (by simpa [h1] using hζ.eq_orderOf)
   have hq_root : aeval ζ q = 0 := by
-    change aeval ζ f = 0 at hzero
-    rw [hf_eq, map_mul, map_pow, map_sub, aeval_X, map_one] at hzero
-    exact (mul_eq_zero.1 hzero).resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
+    have hzero' : aeval ζ f = 0 := hzero
+    rw [hf_eq, map_mul, map_pow, map_sub, aeval_X, map_one] at hzero'
+    exact (mul_eq_zero.1 hzero').resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
   have hdvd : Polynomial.cyclotomic p ℤ ∣ q := by
     rw [Polynomial.cyclotomic_eq_minpoly hζ hp.pos]
     exact minpoly.isIntegrallyClosed_dvd (hζ.isIntegral hp.pos) hq_root
   have hq1_eq : q.eval 1 = f₁.coeff (n * (n - 1) / 2) := by
-    simpa [q, Polynomial.eval_comp] using hh0
+    simp only [q, Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one,
+      sub_self]
+    rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_X_pow_mul h (n * (n - 1) / 2) 0,
+      zero_add, ← hf₁_eq]
   obtain ⟨r, hr⟩ := hdvd
   exact ⟨r.eval 1, by rw [← hq1_eq, hr, Polynomial.eval_mul, Polynomial.eval_one_cyclotomic_prime]⟩
 
@@ -564,10 +508,9 @@ private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
     rw [AlgHom.map_det]
     congr 1
     ext i j
-    change aeval ζ ((X : ℤ[X]) ^ (α j * β i)) = ζ ^ (a i * b j).val
-    rw [map_pow, aeval_X, mul_comm (α j) (β i),
-      ← Nat.mod_add_div (β i * α j) p, pow_add, pow_mul, hζ.pow_eq_one, one_pow, mul_one,
-      ← ZMod.val_mul]
+    simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_pow, aeval_X]
+    rw [mul_comm (α j) (β i), ← Nat.mod_add_div (β i * α j) p, pow_add, pow_mul, hζ.pow_eq_one,
+      one_pow, mul_one, ← ZMod.val_mul]
   intro hzero
   rw [← hf_eval] at hzero
   have hp_dvd := dvd_vandermonde_of_det_pow_mul_eq_zero hp hζ α β hzero
@@ -592,20 +535,29 @@ private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
   · exact hndvd α hα (fun j => ZMod.val_lt _) h2
 
 /-- **Chebotarev's theorem on roots of unity.** Let `p` be a prime, let `ζ` be a primitive
-`p`-th root of unity in a characteristic-zero integral domain `K`, and let `a, b : Fin n → ZMod p`
-be injective maps. Then the `n × n` minor `(ζ ^ (a i * b j).val)` has nonzero determinant. -/
-theorem IsPrimitiveRoot.det_pow_mul_ne_zero {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
-    {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
-    {a b : Fin n → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
+`p`-th root of unity in a characteristic-zero integral domain `K`, and let `a, b : ι → ZMod p`
+be injective maps from a finite index type `ι`. Then the minor `(ζ ^ (a i * b j).val)` has
+nonzero determinant. -/
+theorem IsPrimitiveRoot.det_pow_mul_ne_zero {K ι : Type*} [CommRing K] [IsDomain K] [CharZero K]
+    [Fintype ι] [DecidableEq ι] {p : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+    {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
     (Matrix.of fun i j => ζ ^ (a i * b j).val).det ≠ 0 := by
+  let e := Fintype.equivFin ι
+  rw [← Matrix.det_reindex_self e]
+  let a' : Fin (Fintype.card ι) → ZMod p := a ∘ e.symm
+  let b' : Fin (Fintype.card ι) → ZMod p := b ∘ e.symm
+  have hreidx : Matrix.reindex e e (Matrix.of fun i j => ζ ^ (a i * b j).val) =
+      Matrix.of fun i j => ζ ^ (a' i * b' j).val := rfl
+  rw [hreidx]
   let φ : K →+* FractionRing K := algebraMap K (FractionRing K)
   have hφ : Function.Injective φ := IsFractionRing.injective K (FractionRing K)
   have hζ' : IsPrimitiveRoot (φ ζ) p := hζ.map_of_injective hφ
-  have hdet := det_pow_mul_ne_zero_of_field hp hζ' ha hb
+  have hdet := det_pow_mul_ne_zero_of_field hp hζ' (ha.comp e.symm.injective)
+    (hb.comp e.symm.injective)
   intro hzero
   apply hdet
-  have hmap : (Matrix.of fun i j => φ ζ ^ (a i * b j).val) =
-      (Matrix.of fun i j => ζ ^ (a i * b j).val).map φ := by
+  have hmap : (Matrix.of fun i j => φ ζ ^ (a' i * b' j).val) =
+      (Matrix.of fun i j => ζ ^ (a' i * b' j).val).map φ := by
     ext i j; simp
   rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hzero, map_zero]
 
@@ -615,8 +567,8 @@ namespace ZMod
 
 /-- Every square minor of the Fourier character matrix `(e(a i * b j / p))` modulo a prime `p`
 has nonzero determinant. -/
-theorem det_stdAddChar_mul_ne_zero {p n : ℕ} [Fact p.Prime] {a b : Fin n → ZMod p}
-    (ha : Function.Injective a) (hb : Function.Injective b) :
+theorem det_stdAddChar_mul_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ} [Fact p.Prime]
+    {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
     (Matrix.of fun i j => (stdAddChar (a i * b j) : ℂ)).det ≠ 0 := by
   have hζ : IsPrimitiveRoot (stdAddChar (1 : ZMod p)) p := isPrimitiveRoot_stdAddChar_one p
   have hmat : (Matrix.of fun i j => (stdAddChar (a i * b j) : ℂ)) =
@@ -626,10 +578,10 @@ theorem det_stdAddChar_mul_ne_zero {p n : ℕ} [Fact p.Prime] {a b : Fin n → Z
   rw [hmat]
   exact hζ.det_pow_mul_ne_zero Fact.out ha hb
 
-/-- Every square minor of the DFT matrix `(e(-a i * b j / p))` modulo a prime `p` has nonzero
+/-- Every square minor of the DFT matrix `(e(-(a i * b j) / p))` modulo a prime `p` has nonzero
 determinant. -/
-theorem det_stdAddChar_neg_mul_ne_zero {p n : ℕ} [Fact p.Prime] {a b : Fin n → ZMod p}
-    (ha : Function.Injective a) (hb : Function.Injective b) :
+theorem det_stdAddChar_neg_mul_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    [Fact p.Prime] {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
     (Matrix.of fun i j => (stdAddChar (-(a i * b j)) : ℂ)).det ≠ 0 := by
   have hmat : (Matrix.of fun i j => (stdAddChar (-(a i * b j)) : ℂ)) =
       Matrix.of fun i j => (stdAddChar ((-a i) * b j) : ℂ) := by
