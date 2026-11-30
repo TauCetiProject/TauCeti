@@ -80,8 +80,7 @@ theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
   let := isProbabilityMeasure_gammaMeasure hγ one_pos
   have hint := integrable_exp_mul_id_gammaMeasure hγ one_pos (t := -s) (by linarith)
   have h := measure_le_le_exp_mul_mgf (X := id) (t ^ 2) (neg_nonpos.mpr hs) hint
-  rw [mgf_id_gammaMeasure hγ one_pos (by linarith), div_one, sub_neg_eq_add,
-    Real.rpow_neg (by positivity), Real.rpow_natCast, neg_neg, ← div_eq_mul_inv] at h
+  rw [mgf_id_gammaMeasure hγ one_pos (by linarith)] at h
   let f (x : ι → ℂ) := ∑ i, ‖x i‖ ^ 2
   refine (measureReal_mono (s₂ := f ⁻¹' Iic (t ^ 2)) ?_).trans ?_
   · intro x hx
@@ -90,7 +89,7 @@ theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
   · rw [← map_measureReal_apply (f := fun x : ι → ℂ ↦ ∑ i, ‖x i‖ ^ 2)
       (by fun_prop) (s := Iic (t ^ 2)) measurableSet_Iic,
       map_sum_norm_sq_pi_properComplexGaussianScalar]
-    exact h
+    simpa [Set.Iic, div_eq_mul_inv, Real.rpow_neg (by positivity : 0 ≤ 1 + s)] using h
 
 /-- For independent standard proper complex Gaussian coordinates, the probability that a
 deterministic translate is within distance `t` of a fixed complex subspace has the gamma
