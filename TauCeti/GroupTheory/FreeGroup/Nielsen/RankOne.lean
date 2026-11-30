@@ -95,7 +95,7 @@ theorem elementaryNielsenSubgroup_eq_top_of_unique [DecidableEq α] :
 /-- The free group on a one-element type has exactly two automorphisms. -/
 theorem card_mulAut_of_unique : Nat.card (MulAut (FreeGroup α)) = 2 := by
   rw [Nat.card_congr ((MulAut.congr mulEquivIntOfUnique).trans (MulAutMultiplicative ℤ)).toEquiv,
-    Nat.card_eq_fintype_card]
+    Nat.card_eq_fintype_card, Fintype.card_multiplicative]
   exact Int.card_fintype_addEquiv
 
 end TauCeti.FreeGroup
