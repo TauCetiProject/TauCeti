@@ -31,10 +31,6 @@ of the parameters of the one-layer upper part with a single weight-bias pair, or
 matrix, and by the insertion of the trivial parameter of the activation layer.
 
 This is the last-layer counterpart of the first-layer splitting `MLPSpec.realize_comp_consEquiv`.
-Consequently the neuromanifold of `A` consists of the composites `g ∘ σ ∘ f` of a function `f`
-realized by `A.lowerLayers`, the junction activation `σ` and a dense (or linear) layer `g`
-(`realizedFunctions_realize_eq_image2_lowerLayers_dense`,
-`realizedFunctions_realizeWeights_eq_image2_lowerLayers_mulVec`).
 
 The layer-by-layer reading of a network as a composite of realization maps follows
 Marchetti–Shahverdi–Mereta–Trager–Kohn,
@@ -62,6 +58,11 @@ def lastLayerParameters (A : MLPSpec K (L + 1 + 1)) :
       Matrix (Fin (A.width (Fin.natAdd (L + 1) i.succ)))
           (Fin (A.width (Fin.natAdd (L + 1) i.castSucc))) K ×
         (Fin (A.width (Fin.natAdd (L + 1) i.succ)) → K)))
+
+/-- The lower part of `lastLayerParameters` is the lower part of `splitParameters`, paired with
+the trivial parameter of the activation layer. -/
+theorem lastLayerParameters_apply_fst (A : MLPSpec K (L + 1 + 1)) (θ : A.Parameters) :
+    (A.lastLayerParameters θ).1 = ((A.splitParameters θ).1, ()) := (rfl)
 
 /-- The first component of `lastLayerParameters` records the parameters of the first `L + 1`
 layers. -/
@@ -108,6 +109,11 @@ def lastLayerWeights (A : MLPSpec K (L + 1 + 1)) :
       Matrix (Fin (A.width (Fin.natAdd (L + 1) i.succ)))
         (Fin (A.width (Fin.natAdd (L + 1) i.castSucc))) K))
 
+/-- The lower part of `lastLayerWeights` is the lower part of `splitWeights`, paired with the
+trivial parameter of the activation layer. -/
+theorem lastLayerWeights_apply_fst (A : MLPSpec K (L + 1 + 1)) (w : A.Weights) :
+    (A.lastLayerWeights w).1 = ((A.splitWeights w).1, ()) := (rfl)
+
 /-- The first component of `lastLayerWeights` records the weights of the first `L + 1`
 layers. -/
 @[simp]
@@ -145,10 +151,10 @@ theorem lastLayerWeights_symm_apply_last (A : MLPSpec K (L + 1 + 1))
 theorem lastLayerParameters_zeroBias [Zero K] (A : MLPSpec K (L + 1 + 1)) (w : A.Weights) :
     A.lastLayerParameters (A.zeroBias w) =
       ((A.lowerLayers.zeroBias (A.lastLayerWeights w).1.1, ()), ((A.lastLayerWeights w).2, 0)) := by
-  rw [lastLayerParameters, Equiv.trans_apply, splitParameters_zeroBias]
-  -- The lower components agree by the definitions of `Equiv.prodCongr` and `Equiv.prodPUnit`, as
-  -- in `lastLayerWeights`; the last layer is evaluated by `Equiv.piUnique`.
-  exact Prod.ext (Prod.ext rfl rfl) (zeroBias_apply _ _ _)
+  refine Prod.ext ?_ ?_
+  · rw [lastLayerParameters_apply_fst, lastLayerWeights_apply_fst, splitParameters_zeroBias]
+  · rw [lastLayerParameters_apply_snd, lastLayerWeights_apply_snd]
+    exact zeroBias_apply _ _ _
 
 section Evaluation
 
@@ -163,14 +169,12 @@ theorem realize_eq_compose_comp_lastLayerParameters (A : MLPSpec K (L + 1 + 1)) 
           (Neuromanifold.activation A.junctionActivation)) dense ∘
         A.lastLayerParameters := by
   funext θ x
-  -- Both sides evaluate the one-layer upper part at `splitParameters θ`; the components of
-  -- `lastLayerParameters θ` are those of `splitParameters θ` by definition of `Equiv.prodCongr`,
-  -- `Equiv.prodPUnit` and `Equiv.piUnique`.
-  rw [Function.comp_apply, realize_eq_upperLayers_realize,
-    realize_depth_one_eq_dense]
+  rw [Function.comp_apply, realize_eq_upperLayers_realize, realize_depth_one_eq_dense]
   refine Eq.trans ?_ (compose_apply_apply _ _ _ x).symm
   refine Eq.trans ?_ (congrArg _ (compose_apply_apply _ _ _ x).symm)
-  rw [activation_def]
+  simp only [lastLayerParameters_apply_fst, lastLayerParameters_apply_snd,
+    splitParameters_apply_snd, activation_def]
+  -- The last layer is indexed by `Fin.natAdd (L + 1) 0`, which is `Fin.last (L + 1)`.
   rfl
 
 /-- The bias-free realization of an MLP specification of depth `L + 2` is, through
@@ -183,46 +187,13 @@ theorem realizeWeights_eq_compose_comp_lastLayerWeights (A : MLPSpec K (L + 1 + 
           (Neuromanifold.activation A.junctionActivation)) Matrix.mulVec ∘
         A.lastLayerWeights := by
   funext w x
-  -- As for `realize_eq_compose_comp_lastLayerParameters`, with `splitWeights`.
-  rw [Function.comp_apply, realizeWeights_eq_upperLayers_realizeWeights,
-    realizeWeights_depth_one]
+  rw [Function.comp_apply, realizeWeights_eq_upperLayers_realizeWeights, realizeWeights_depth_one]
   refine Eq.trans ?_ (compose_apply_apply _ _ _ x).symm
   refine Eq.trans ?_ (congrArg _ (compose_apply_apply _ _ _ x).symm)
-  rw [activation_def]
+  simp only [lastLayerWeights_apply_fst, lastLayerWeights_apply_snd, splitWeights_apply_snd,
+    activation_def]
+  -- As for `realize_eq_compose_comp_lastLayerParameters`.
   rfl
-
-/-- The functions realized by an MLP specification of depth `L + 2` are the composites
-`g ∘ σ ∘ f` of a function `f` realized by its first `L + 1` layers, the coordinatewise junction
-activation `σ`, and a dense affine layer `g`. -/
-theorem realizedFunctions_realize_eq_image2_lowerLayers_dense (A : MLPSpec K (L + 1 + 1)) :
-    realizedFunctions A.realize =
-      Set.image2 (fun f g => g ∘ Neuromanifold.activation A.junctionActivation () ∘ f)
-        (realizedFunctions A.lowerLayers.realize) (realizedFunctions dense) := by
-  calc
-    _ = realizedFunctions (compose (compose A.lowerLayers.realize
-          (Neuromanifold.activation A.junctionActivation)) dense) :=
-      (congrArg realizedFunctions A.realize_eq_compose_comp_lastLayerParameters).trans
-        (realizedFunctions_comp_equiv _ _)
-    _ = _ := by
-      rw [realizedFunctions_compose, realizedFunctions_compose, realizedFunctions_activation,
-        Set.image2_singleton_right, Set.image2_image_left, activation_def]
-
-/-- The functions realized by an MLP specification of depth `L + 2` on bias-free parameters are
-the composites `g ∘ σ ∘ f` of a function `f` realized by its first `L + 1` layers on bias-free
-parameters, the coordinatewise junction activation `σ`, and a linear layer `g`. -/
-theorem realizedFunctions_realizeWeights_eq_image2_lowerLayers_mulVec
-    (A : MLPSpec K (L + 1 + 1)) :
-    realizedFunctions A.realizeWeights =
-      Set.image2 (fun f g => g ∘ Neuromanifold.activation A.junctionActivation () ∘ f)
-        (realizedFunctions A.lowerLayers.realizeWeights) (realizedFunctions Matrix.mulVec) := by
-  calc
-    _ = realizedFunctions (compose (compose A.lowerLayers.realizeWeights
-          (Neuromanifold.activation A.junctionActivation)) Matrix.mulVec) :=
-      (congrArg realizedFunctions A.realizeWeights_eq_compose_comp_lastLayerWeights).trans
-        (realizedFunctions_comp_equiv _ _)
-    _ = _ := by
-      rw [realizedFunctions_compose, realizedFunctions_compose, realizedFunctions_activation,
-        Set.image2_singleton_right, Set.image2_image_left, activation_def]
 
 end Evaluation
 
