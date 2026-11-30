@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.MvPolynomial.SpanUpToTorsion
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
@@ -35,7 +36,7 @@ theorem exists_bijective_awayMap_of_torsion_ker {R T S : Type*}
     [CommRing R] [IsDomain R] [CommRing T] [Algebra R T] [Algebra.FiniteType R T]
     [CommRing S] [Algebra R S] (π : T →ₐ[R] S) (hπ : Function.Surjective π)
     (htorsion : ∀ t, π t = 0 → ∃ b : R, b ≠ 0 ∧ b • t = 0) :
-    ∃ a : R, a ≠ 0 ∧ Function.Bijective (Localization.awayMap π.toRingHom (algebraMap R T a)) := by
+    ∃ a : R, a ≠ 0 ∧ Function.Bijective (Localization.awayMapₐ π (algebraMap R T a)) := by
   obtain ⟨a, ha₀, hflat⟩ :=
     Module.exists_flat_localizedModule_away_of_finiteType (A := R) (B := T) T
   have hreg := powers_le_nonZeroDivisors_of_noZeroDivisors ha₀
@@ -45,26 +46,23 @@ theorem exists_bijective_awayMap_of_torsion_ker {R T S : Type*}
     obtain ⟨b, hb, hbt⟩ := htorsion t (LinearMap.mem_ker.mp ht)
     exact (Submodule.mem_torsion_iff _).mpr ⟨⟨b, mem_nonZeroDivisors_of_ne_zero hb⟩, hbt⟩
   have hinj := LocalizedModule.map_injective_of_ker_le_torsion (.powers a) π.toLinearMap hker
-  refine ⟨a, ha₀, ?_, ?_⟩
-  · let Tₐ := Localization.Away (algebraMap R T a)
-    let Sₐ := Localization.Away (π (algebraMap R T a))
-    have : IsLocalization (Algebra.algebraMapSubmonoid S (.powers a)) Sₐ := by
-      rw [Algebra.algebraMapSubmonoid_powers, ← π.commutes a]
-      infer_instance
-    let lT := (IsScalarTower.toAlgHom R T Tₐ).toLinearMap
-    let lS := (IsScalarTower.toAlgHom R S Sₐ).toLinearMap
-    have h := (IsLocalizedModule.map_injective_iff_localizedModuleMap_injective lT lS).mpr hinj
-    apply IsLocalization.injective_of_map_algebraMap_zero (M := .powers (algebraMap R T a))
-    intro t ht
-    apply (injective_iff_map_eq_zero _).mp h
-    have hlT : lT t = algebraMap T Tₐ t := IsScalarTower.toAlgHom_apply R T Tₐ t
-    rw [← hlT, IsLocalizedModule.map_apply]
-    simpa only [lS, AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply, AlgHom.coe_toRingHom,
-      Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_eq] using! ht
-  · have hsurj : Function.Surjective (Localization.awayMapₐ π (algebraMap R T a)) :=
-      IsLocalization.Away.mapₐ_surjective_of_surjective _ hπ
-    simpa only [Function.Surjective, IsLocalization.Away.mapₐ_apply, Localization.awayMap]
-      using! hsurj
+  refine ⟨a, ha₀, ?_, IsLocalization.Away.mapₐ_surjective_of_surjective _ hπ⟩
+  let Tₐ := Localization.Away (algebraMap R T a)
+  let Sₐ := Localization.Away (π (algebraMap R T a))
+  have : IsLocalization (Algebra.algebraMapSubmonoid S (.powers a)) Sₐ := by
+    rw [Algebra.algebraMapSubmonoid_powers, ← π.commutes a]
+    infer_instance
+  let lT := (IsScalarTower.toAlgHom R T Tₐ).toLinearMap
+  let lS := (IsScalarTower.toAlgHom R S Sₐ).toLinearMap
+  have h := (IsLocalizedModule.map_injective_iff_localizedModuleMap_injective lT lS).mpr hinj
+  apply IsLocalization.injective_of_map_algebraMap_zero (S := Tₐ)
+    (M := .powers (algebraMap R T a)) (IsLocalization.Away.mapₐ Tₐ Sₐ π _).toRingHom
+  intro t ht
+  apply (injective_iff_map_eq_zero _).mp h
+  have hlT : lT t = algebraMap T Tₐ t := IsScalarTower.toAlgHom_apply R T Tₐ t
+  rw [← hlT, IsLocalizedModule.map_apply]
+  simpa only [lS, AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map_eq] using ht
 
 end AlgHom
 
@@ -120,9 +118,6 @@ theorem exists_finitePresentation_away_of_finiteType {R S : Type*}
   obtain ⟨a, ha₀, hmap⟩ := π.exists_bijective_awayMap_of_torsion_ker hπ htorsion
   refine ⟨a, ha₀, ?_⟩
   rw [← π.commutes a]
-  exact Algebra.FinitePresentation.equiv
-    (AlgEquiv.ofBijective (IsLocalization.Away.mapₐ _ _ π (algebraMap R T a)) (by
-      simpa only [Function.Bijective, Function.Injective, Function.Surjective,
-        IsLocalization.Away.mapₐ_apply, Localization.awayMap] using! hmap))
+  exact Algebra.FinitePresentation.equiv (AlgEquiv.ofBijective _ hmap)
 
 end TauCeti

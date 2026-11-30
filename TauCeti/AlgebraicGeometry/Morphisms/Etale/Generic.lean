@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
 
@@ -55,8 +56,6 @@ theorem etaleAt_genericPoint_iff_isSeparable_functionField [LocallyOfFiniteType 
   have hr : r ∉ (hV.primeIdealOf ⟨_, hxV⟩).asIdeal := by
     rw [hV.primeIdealOf_genericPoint, genericPoint_eq_bot_of_affine]
     exact haV
-  have : MorphismProperty.IsMultiplicative @LocallyOfFinitePresentation.{u} :=
-    { id_mem := fun Z ↦ locallyOfFinitePresentation_of_isOpenImmersion (𝟙 Z) }
   obtain ⟨W, hxW, _⟩ := HasRingHomProperty.exists_ι_comp_of_away @LocallyOfFinitePresentation
     hU hV hVU hxV r hr (RingHom.finitePresentation_algebraMap.mpr hfp)
   have hfield : IsField (Y.presheaf.stalk (f (genericPoint X))) := by
