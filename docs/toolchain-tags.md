@@ -33,12 +33,29 @@ A project that depends on Tau Ceti should pin one of two kinds of tagged commit,
 accepts no other TauCeti pin:
 
 - a toolchain tag `vX`, when the project wants a Lean release;
-- a nightly snapshot tag `main-YYYY-MM-DD`, when it wants something newer. The nightly
-  verification pushes one each day it builds `main` from source cleanly
-  ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)).
+- a nightly snapshot tag `main-YYYY-MM-DD`, when it wants something newer.
+
+`main` itself is not audited; never depend on an untagged commit. A `main-YYYY-MM-DD` tag names
+a commit that meets both conditions:
+
+- **Nightly-verified.** The nightly run of `nightly-verify-schedule.yml` created on that UTC
+  date built the commit, then `main`'s head, from source with no cached TauCeti output, passed
+  its build audits, and published that build to the trusted channel
+  ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)). Its
+  `snapshot-candidate` job records this; a failed nightly makes no candidate.
+- **Security-audited.** The commit lies on `main`'s first-parent history at or behind the
+  [security audit cursor](security-audit.md) `refs/heads/security-audit`.
+
+The security-audit pool in TauCetiWorker pushes the tag, as the security-audit GitHub App,
+when it sees the candidate and again after each cursor advance, re-reading the cursor and `main`
+just before the push. If the audit lags, the tag arrives late but keeps the nightly's date. The
+nightly is scheduled for 15:25 UTC, 02:25 the next morning in Sydney, so a tag's date is the day
+before the Sydney date. A day with no candidate, or whose candidate is already tagged, gets no tag. Tags are annotated;
+the message names the nightly run and the cursor commit it was checked against. A tag is never
+moved or deleted, and each date gets at most one.
 
 A tag gets an exact map in the trusted Lake cache channel once its clean build has run and
-published. Every `main-YYYY-MM-DD` tag has one, since the tag is pushed only after publication.
+published. Every `main-YYYY-MM-DD` tag has one, since only a published nightly is a candidate.
 A toolchain tag has one only if its clean build ran (automatic for new tags, by hand for older
 ones) and passed; otherwise it is still a valid pin but builds from source. The newest snapshot is the last
 line of `git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`; put its commit
