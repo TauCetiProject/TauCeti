@@ -26,6 +26,8 @@ sum of arguments eventually stays in `(-π, π]` and the principal logarithm spl
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
+  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
@@ -90,3 +92,15 @@ theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
   exact ⟨by linarith, by linarith⟩
 
 end Complex
+
+namespace Real
+
+/-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is the logarithm of the
+chord length `|2 * sin (θ / 2)|`. The absolute value may be omitted by `Real.log_abs`.
+The identity includes the zero chord because `Real.log 0 = 0`. -/
+theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
+    (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
+  rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,
+    Real.norm_eq_abs, log_abs]
+
+end Real

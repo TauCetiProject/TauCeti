@@ -50,6 +50,7 @@ set of the earlier ones.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
+* `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
@@ -198,6 +199,13 @@ theorem init_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
     init (a ∘ rev) = tail a ∘ rev := by
   funext i
   simp [init, tail, rev_castSucc]
+
+/-- Dropping the last entry of `Fin.cons z a` is prepending `z` to `Fin.init a`. -/
+@[simp]
+theorem init_cons {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
+    init (cons z a : Fin (n + 2) → α) = cons z (init a) := by
+  funext k
+  cases k using cases <;> simp [init]
 
 /-- Closing a tuple up with its first entry: the entry of `q 0, …, q n, q 0` after the `i`-th is
 `q (i + 1)`, with `q n` followed by `q 0`. -/
@@ -722,5 +730,54 @@ theorem exists_tuple_forall_image_Iio {α : Type*} {Q : Set α → α → Prop} 
 theorem ofFn_drop_eq_drop_ofFn {α : Type*} {n : ℕ} (s : ℕ) (a : Fin n → α) :
     List.ofFn (fun l : Fin (n - s) ↦ a ⟨s + l, by have := l.isLt; omega⟩) = (List.ofFn a).drop s :=
   List.ext_getElem (by simp) fun m _ _ ↦ by simp
+
+end Fin
+
+namespace Nat
+
+/-- Insert an entry at a natural position in a sequence, shifting later entries one place. -/
+def insertNat {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) : X :=
+  if k < p then f k else if k = p then x else f (k - 1)
+
+/-- The defining formula for insertion into a sequence indexed by natural numbers. -/
+theorem insertNat_def {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) :
+    insertNat p x f k = (if k < p then f k else if k = p then x else f (k - 1)) := by
+  unfold insertNat
+  rfl
+
+/-- At the insertion position, the sequence takes the inserted value. -/
+@[simp]
+theorem insertNat_apply_same {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) :
+    insertNat p x f p = x := by
+  simp [insertNat]
+
+/-- Entries below the insertion position keep their original indices. -/
+@[simp]
+theorem insertNat_apply_below {X : Type*} {p k : ℕ} (h : k < p) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f k := by
+  simp [insertNat, h]
+
+/-- Entries above the insertion position come from the preceding original index. -/
+@[simp]
+theorem insertNat_apply_above {X : Type*} {p k : ℕ} (h : p < k) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f (k - 1) := by
+  simp [insertNat, h.not_gt, h.ne']
+
+end Nat
+
+namespace Fin
+
+/-- Restricting insertion on natural indices to a finite tuple agrees with tuple insertion. -/
+theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : X)
+    (f : ℕ → X) :
+    p.insertNth (α := fun _ ↦ X) x (fun i ↦ f i.val) k = Nat.insertNat p.val x f k.val := by
+  rcases lt_trichotomy k p with h | rfl | h
+  · have hk : k.val < p.val := h
+    rw [Fin.insertNth_apply_below h, Nat.insertNat_apply_below hk]
+    simp
+  · rw [Fin.insertNth_apply_same, Nat.insertNat_apply_same]
+  · have hk : p.val < k.val := h
+    rw [Fin.insertNth_apply_above h, Nat.insertNat_apply_above hk]
+    simp
 
 end Fin
