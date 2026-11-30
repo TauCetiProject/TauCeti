@@ -48,6 +48,8 @@ numbers to the first power.
 * `TauCeti.domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one`: nontriviality on
   the class of `1`, group form: for `(-1 : R) ≠ 1` the restriction of the lifted character to
   that kernel is not the trivial homomorphism.
+* `TauCeti.not_factorsThrough_changeLevel_jacobiChar`: no descent: for `(-1 : R) ≠ 1`, the
+  lifted Jacobi character `J(· | s)` at level `m₀ s` does not factor through `m₀`.
 * `TauCeti.exists_mem_ker_unitsMap_changeLevel_jacobiChar_ne`: the group form of separation, with
   values in a nontrivial ring of characteristic not `2`.
 

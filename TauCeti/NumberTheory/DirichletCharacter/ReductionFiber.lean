@@ -16,8 +16,15 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 # Dirichlet character sums over reduction fibers
 
 Averaging over the unit lifts of a residue class projects a Dirichlet character onto the
-characters that descend to the smaller modulus. Division by the *fine* totient then leaves
-exactly division by the *coarse* totient in the surviving term.
+characters that descend to the smaller modulus (`sum_unitsMap_fiber_div_totient`). Division by
+the *fine* totient then leaves exactly division by the *coarse* totient in the surviving term.
+
+For a character `η` of square one, the product `η * χ` descends to the smaller modulus exactly
+when `χ` agrees with `η` on the kernel of `ZMod.unitsMap`
+(`mul_factorsThrough_iff_eqOn_unitsMap_ker`). A sum of character values over the members of a
+finite set of naturals in a unit class modulo `m` regroups over the unit classes modulo `N` above
+that class, each weighted by how many members it contains; members that are nonunits modulo `N`
+contribute zero (`sum_filter_natCast_eq_sum_unitsMap_fiber`).
 -/
 
 public section
