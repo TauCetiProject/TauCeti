@@ -11,11 +11,15 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Option
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Data.Finsupp.Lex
+public import Mathlib.Algebra.Order.Ring.Int
 public import TauCeti.Data.Finsupp.Order
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Tactic.Linarith
 
 /-!
 # Weights of finitely supported functions
@@ -57,8 +61,13 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   occurring in `f` is at most `i`, then `weight w f ≤ degree f • w i`.
 * `Finsupp.weight_filter_lt_add_smul_add_weight_filter_gt`: split a weight at a coordinate.
 * `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
-* `Finsupp.weight_comp_eq_apply_linearCombination`: the weight of `u` for the weights `f ∘ w` is
-  `f (∑ i, u i • w i)`, for an additive map `f`.
+* `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
+  the weight of `w`.
+* `Finsupp.weight_comp_eq_apply_linearCombination`, `Finsupp.weight_comp`: the weight of `u` for
+  the weights `f ∘ w` is `f (∑ i, u i • w i) = f (weight w u)`, for an additive map `f`.
+* `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
+  whenever `i < j`, the weight `weight y` is strictly monotone for the lexicographic order on
+  exponent vectors of a fixed degree at most `B`.
 * `Finsupp.weight_ite_fst_eq_sum`: the indicator weight of a block sums its coefficients; for
   natural-valued exponents, this is the degree in that block.
 * `Finsupp.weight_ite_eq_mapDomain_apply`: the indicator weight of a fibre of `b : σ → τ` is the
@@ -204,11 +213,26 @@ theorem weight_smul_left {R S : Type*} [Semiring R] [AddCommMonoid M] [Module R 
   simp only [weight_apply, smul_sum, Pi.smul_apply]
   exact sum_congr fun _ _ ↦ smul_comm _ s _
 
+/-- Translating the weight vector `c` by `m` adds `degree w • m` to the weight of `w`. -/
+@[simp]
+theorem weight_add_const {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (c : σ → M)
+    (m : M) (w : σ →₀ R) : weight (fun i ↦ c i + m) w = weight c w + w.degree • m := by
+  simp [weight_apply, degree_apply, Finsupp.sum, smul_add, Finset.sum_add_distrib,
+    Finset.sum_smul]
+
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of `∑ i, u i • w i`. -/
 theorem weight_comp_eq_apply_linearCombination {D : Type*} [AddCommMonoid M] [AddCommMonoid D]
     (f : M →+ D) (w : σ → M) (u : σ →₀ ℕ) :
     weight (f ∘ w) u = f (linearCombination ℕ w u) := by
   simp [weight_apply, linearCombination_apply, map_finsuppSum]
+
+/-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
+`w`. It is `weight_comp_eq_apply_linearCombination`, since `weight w u` is by definition
+`linearCombination ℕ w u`. -/
+@[simp]
+theorem weight_comp {D : Type*} [AddCommMonoid M] [AddCommMonoid D] (f : M →+ D) (w : σ → M)
+    (u : σ →₀ ℕ) : weight (f ∘ w) u = f (weight w u) :=
+  weight_comp_eq_apply_linearCombination f w u
 
 end Finsupp
 
@@ -394,3 +418,94 @@ theorem finite_weightedStrip (B N : ℕ) :
       fun _ h ↦ h.2
 
 end Finsupp
+
+section LexWeight
+
+open Finset
+
+variable {σ : Type*}
+
+/-- Let `a, b` be integers, `b` nonnegative, with equal sums over a finite set `s`, agreeing
+below `j ∈ s`, with `a j < b j`. Then the sum of the `a i` with `j < i` is at least `1`. -/
+private theorem one_le_sum_ite_lt [LinearOrder σ] {s : Finset σ} {j : σ} (hjs : j ∈ s)
+    {a b : σ → ℤ} (hb : ∀ i, 0 ≤ b i) (h_eq : ∀ i < j, a i = b i) (h_j : a j < b j)
+    (h_sum : ∑ i ∈ s, a i = ∑ i ∈ s, b i) : 1 ≤ ∑ i ∈ s, if j < i then a i else 0 := by
+  have h : ∑ i ∈ s, ((if i = j then 1 else 0) - if j < i then a i else 0) ≤
+      ∑ i ∈ s, (b i - a i) := by
+    refine sum_le_sum fun i _ ↦ ?_
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [h.ne, h.not_gt, h_eq i h]
+    · simp only [lt_irrefl, ite_true, ite_false]
+      lia
+    · simp only [h, h.ne', ite_true, ite_false]
+      linarith [hb i]
+  rw [sum_sub_distrib, sum_sub_distrib, h_sum, sub_self] at h
+  simp only [sum_ite_eq', hjs, ite_true] at h
+  lia
+
+/-- Let `y` be nonnegative integers with `B * y j < y i` whenever `i < j`, and let `a, b` be
+nonnegative integers on a finite set `s` with equal sums at most `B`, agreeing below `j ∈ s`,
+with `a j < b j`. Then `∑ a i * y i < ∑ b i * y i`. -/
+private theorem sum_mul_lt_sum_mul [LinearOrder σ] {B : ℕ} {y : σ → ℤ} (hy : ∀ i, 0 ≤ y i)
+    (h_gap : ∀ i j, i < j → B * y j < y i) {s : Finset σ} {j : σ} (hjs : j ∈ s)
+    {a b : σ → ℤ} (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i) (h_eq : ∀ i < j, a i = b i)
+    (h_j : a j < b j) (h_sum : ∑ i ∈ s, a i = ∑ i ∈ s, b i) (hB : ∑ i ∈ s, a i ≤ B) :
+    ∑ i ∈ s, a i * y i < ∑ i ∈ s, b i * y i := by
+  -- `F i` is `a i` for `i > j` and `0` otherwise.
+  set F : σ → ℤ := fun i ↦ if j < i then a i else 0
+  have h_one : 1 ≤ ∑ i ∈ s, F i := one_le_sum_ite_lt hjs hb h_eq h_j h_sum
+  -- The difference of the sums is at least `y j - ∑ F i * y i`.
+  have h_diff : y j - ∑ i ∈ s, F i * y i ≤ ∑ i ∈ s, (b i - a i) * y i := by
+    rw [show y j = ∑ i ∈ s, (if i = j then y j else 0) by simp [hjs], ← sum_sub_distrib]
+    refine sum_le_sum fun i _ ↦ ?_
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [F, h.ne, h.not_gt, h_eq i h]
+    · simp only [F, lt_irrefl, ite_true, ite_false]
+      nlinarith [hy i]
+    · simp only [F, h, h.ne', ite_true, ite_false]
+      nlinarith [hy i, hb i]
+  have h_le : ∑ i ∈ s, F i ≤ B :=
+    (sum_le_sum fun i _ ↦ by by_cases h : j < i <;> simp [F, h, ha i]).trans hB
+  -- Each term `F i * y i` is at most `F i * (y j - 1) / B`.
+  have h_term : (B : ℤ) * ∑ i ∈ s, F i * y i ≤ (∑ i ∈ s, F i) * (y j - 1) := by
+    rw [mul_sum, sum_mul]
+    refine sum_le_sum fun i _ ↦ ?_
+    by_cases h : j < i
+    · simp only [F, h, ite_true]
+      nlinarith [h_gap j i h, ha i]
+    · simp [F, h]
+  have h_small : ∑ i ∈ s, F i * y i < y j := by
+    refine lt_of_mul_lt_mul_left ?_ (show (0 : ℤ) ≤ B by lia)
+    nlinarith [mul_le_mul_of_nonneg_right h_le (hy j)]
+  simp only [sub_mul, sum_sub_distrib] at h_diff
+  linarith
+
+namespace Finsupp
+
+/-- Let `y` be nonnegative integers with `B * y j < y i` whenever `i < j`. If `α, β : σ →₀ ℕ`
+have the same degree at most `B` and `toLex α < toLex β`, then the weight of `α` with respect
+to `y` is less than that of `β`. -/
+theorem weight_lt_weight_of_toLex_lt [LinearOrder σ] {B : ℕ} {y : σ → ℤ} (hy : ∀ i, 0 ≤ y i)
+    (h_gap : ∀ i j, i < j → B * y j < y i) {α β : σ →₀ ℕ} (h_deg : α.degree = β.degree)
+    (hB : β.degree ≤ B) (h_lt : toLex α < toLex β) : weight y α < weight y β := by
+  obtain ⟨j, h_eq, h_j⟩ := Lex.lt_iff.1 h_lt
+  simp only [ofLex_toLex] at h_eq h_j
+  classical
+  -- Write all sums over `s = supp α ∪ supp β`.
+  set s := α.support ∪ β.support
+  have hjs : j ∈ s := mem_union_right _ (mem_support_iff.2 (by lia))
+  have h_weight (γ : σ →₀ ℕ) (hγ : γ.support ⊆ s) : weight y γ = ∑ i ∈ s, (γ i : ℤ) * y i := by
+    rw [weight_apply, sum_of_support_subset _ hγ _ (by simp)]
+    simp
+  have h_degree (γ : σ →₀ ℕ) (hγ : γ.support ⊆ s) : (γ.degree : ℤ) = ∑ i ∈ s, (γ i : ℤ) := by
+    rw [degree_apply, sum_subset hγ (by simp_all), Nat.cast_sum]
+  rw [h_weight α subset_union_left, h_weight β subset_union_right]
+  refine sum_mul_lt_sum_mul hy h_gap hjs (fun i ↦ (α i).cast_nonneg)
+    (fun i ↦ (β i).cast_nonneg) (fun i hi ↦ by rw [h_eq i hi]) (by exact_mod_cast h_j) ?_ ?_
+  · rw [← h_degree α subset_union_left, ← h_degree β subset_union_right, h_deg]
+  · rw [← h_degree α subset_union_left]
+    exact_mod_cast h_deg ▸ hB
+
+end Finsupp
+
+end LexWeight
