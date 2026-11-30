@@ -401,11 +401,17 @@ open MooreFreeLoopSpace (closedSample_constOfLength_toFreeLoop)
 variable (n : ℕ) (x : M) (L : ℝ≥0)
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- Each diagonal pair `(x, x)` lies at distance less than `r`, since `r` is positive. -/
+private theorem mk_self_mem_setOf_dist_lt : (x, x) ∈ {p : M × M | dist p.1 p.2 < r} := by
+  simpa using (hr x).zero_mem
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- A constant free loop has its `n + 1` arcs within distance `r` of their initial vertices. -/
 theorem constOfLength_toFreeLoop_mem_arcsWithin :
     (MooreLoopSpace.constOfLength x L).toFreeLoop ∈
       MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1) :=
-  MooreFreeLoopSpace.constOfLength_toFreeLoop_mem_arcsWithin (by simpa using (hr x).zero_mem) L
+  MooreFreeLoopSpace.constOfLength_toFreeLoop_mem_arcsWithin
+    (mk_self_mem_setOf_dist_lt hr x) L
 
 /-- **The broken geodesic through the samples of a constant loop** of any duration is the
 constant loop of duration zero at its point. -/
@@ -443,7 +449,6 @@ theorem brokenPathDurationHomotopy_constOfLength (s : unitInterval) :
         constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩) =
       (MooreLoopSpace.constOfLength x
         (unitInterval.toNNReal (unitInterval.symm s) * L)).toFreeLoop := by
-  have hx : (x, x) ∈ {p : M × M | dist p.1 p.2 < r} := by simpa using (hr x).zero_mem
   refine MooreFreeLoopSpace.ext ?_
   rw [toMoorePath_brokenPathDurationHomotopy hr n s _ fun i ↦
       ⟨MooreFreeLoopSpace.closedSample_mem_of_mem_arcsWithin
@@ -455,7 +460,8 @@ theorem brokenPathDurationHomotopy_constOfLength (s : unitInterval) :
       ∑ _ : Fin (n + 1), unitInterval.toNNReal (unitInterval.symm s) * (L / (n + 1)) := by
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_left_comm,
       Nat.cast_add_one, mul_div_cancel₀ _ (by positivity)]
-  rw [hsum, ← brokenMoorePath_const (isPathInterpolation_geodesicInterpolation hr) (n + 1) hx]
+  rw [hsum, ← brokenMoorePath_const (isPathInterpolation_geodesicInterpolation hr) (n + 1)
+    (mk_self_mem_setOf_dist_lt hr x)]
   refine brokenMoorePath_congr _ _ _ (closedSample_constOfLength_toFreeLoop x L (n + 1))
     (funext fun i ↦ ?_)
   simp
@@ -470,11 +476,10 @@ theorem sampleBrokenGeodesicLoopHomotopy_constOfLength (s : unitInterval) :
     sampleBrokenGeodesicLoopHomotopy hr n (s, ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
         constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩) =
       (MooreLoopSpace.constOfLength x ((min 1 (2 * (1 - (s : ℝ)))).toNNReal * L)).toFreeLoop := by
-  have hx : (x, x) ∈ {p : M × M | dist p.1 p.2 < r} := by simpa using (hr x).zero_mem
   rw [sampleBrokenGeodesicLoopHomotopy, ContinuousMap.Homotopy.trans_apply]
   split_ifs with h
   · rw [MooreFreeLoopSpace.arcStraightening_apply,
-      MooreFreeLoopSpace.arcStraighteningMap_constOfLength _ _ hx,
+      MooreFreeLoopSpace.arcStraighteningMap_constOfLength _ _ (mk_self_mem_setOf_dist_lt hr x),
       min_eq_left (by linarith), Real.toNNReal_one, one_mul]
   · rw [brokenPathDurationHomotopy_constOfLength]
     refine congrArg (fun ℓ ↦ (MooreLoopSpace.constOfLength x (ℓ * L)).toFreeLoop) ?_
