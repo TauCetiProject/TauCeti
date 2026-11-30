@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LpSpace
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.Analysis.Fourier.L2Multiplier
 
 /-!
 # Homogeneous Sobolev seminorms of `L²` functions
@@ -39,6 +43,9 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
   `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`, the squared `L²` norm of the gradient.
+* `MeasureTheory.Lp.coeFn_fourier_translateLp`: on the Fourier side, translation by `h` is
+  multiplication by `exp(2πi ⟪h, ξ⟫)`.
+* `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_rpow_mul_rpow`: the interpolation inequality
   `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ` for `s₀, s₁ ≥ 0`
   and `θ ∈ [0, 1]`.
@@ -197,5 +204,53 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := ENNReal.pow_le_pow_left h
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+/-- **Translation is modulation on the Fourier side.** For `f ∈ L²`, the `L²` Fourier transform of
+the translate `f (· + h)` is almost everywhere `ξ ↦ exp(2πi ⟪h, ξ⟫) • 𝓕 f ξ`. -/
+theorem coeFn_fourier_translateLp (h : E) (f : Lp F 2 (volume : Measure E)) :
+    ⇑(𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (𝐞 ⟪h, ξ⟫ : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
+  have hm : MemLp (fun ξ : E ↦ (𝐞 ⟪h, ξ⟫ : ℂ)) ∞ volume :=
+    memLp_top_of_bound (by fun_prop) 1 (.of_forall fun ξ ↦ by simp)
+  suffices volume.translateLp 2 h f = fourierMultiplierCLM F (hm.toLp _) f by
+    rw [this]
+    exact coeFn_fourier_fourierMultiplierCLM_toLp f hm
+  -- Both operators are continuous, so it is enough to compare them on Schwartz functions.
+  refine DenseRange.induction_on
+    (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f ?_ fun f ↦ ?_
+  · exact isClosed_eq (volume.translateLp 2 h).continuous
+      (fourierMultiplierCLM F (hm.toLp _)).continuous
+  have hf := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _ (f := f)
+    (g := f.compSubConstCLM ℂ (-h)) hm.coeFn_toLp fun ξ ↦ by
+      rw [SchwartzMap.fourier_compSubConstCLM_apply, inner_neg_left, neg_neg, Circle.smul_def]
+  rw [SchwartzMap.toLpCLM_apply, ← hf]
+  apply Lp.ext
+  filter_upwards [Measure.coeFn_translateLp (mu := (volume : Measure E)) h (f.toLp 2),
+    (f.compSubConstCLM ℂ (-h)).coeFn_toLp 2,
+    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (f.coeFn_toLp 2 volume)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, Function.comp_apply, h₃, SchwartzMap.compSubConstCLM_apply, sub_neg_eq_add]
+
+/-- **Translation differences are controlled by the gradient.** For `f ∈ L²`,
+`‖f (· + h) - f‖₂ ≤ ‖h‖ |f|_{\dot H^1}`. -/
+theorem enorm_translateLp_sub_le (h : E) (f : Lp F 2 (volume : Measure E)) :
+    ‖volume.translateLp 2 h f - f‖ₑ ≤ ‖h‖ₑ * eHomogeneousSobolevNorm f 1 := by
+  rw [← ofReal_norm, ← Lp.norm_fourier_eq, ofReal_norm, Lp.eNorm_def,
+    eHomogeneousSobolevNorm_def, ← eNorm_norm h, ← eLpNorm_const_smul,
+    FourierTransform.fourier_sub]
+  refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [Lp.coeFn_sub (𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) (𝓕 f),
+    coeFn_fourier_translateLp h f] with ξ h₁ h₂
+  have hchar := Real.norm_fourierChar_sub_fourierChar_le ⟪h, ξ⟫ 0
+  rw [AddChar.map_zero_eq_one, Circle.coe_one, sub_zero] at hchar
+  have hsub (c : ℂ) (v : F) : c • v - v = (c - 1) • v := by rw [sub_smul, one_smul]
+  rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply, Real.rpow_one, norm_smul, norm_smul, norm_norm,
+    Real.norm_of_nonneg (by positivity), hsub, norm_smul, ← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  calc ‖(𝐞 ⟪h, ξ⟫ : ℂ) - 1‖ ≤ 2 * π * |⟪h, ξ⟫| := hchar
+    _ ≤ 2 * π * (‖h‖ * ‖ξ‖) := by
+      gcongr
+      exact abs_real_inner_le_norm h ξ
+    _ = ‖h‖ * (2 * π * ‖ξ‖) := by ring
 
 end MeasureTheory.Lp
