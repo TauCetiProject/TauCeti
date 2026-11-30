@@ -46,7 +46,8 @@ theorem jacobiTheta₂_add_intCast (z τ : ℂ) (m : ℤ) : jacobiTheta₂ (z + 
 `θ(z + nτ, τ) = e^{-πin(nτ + 2z)} θ(z, τ)`. -/
 theorem jacobiTheta₂_add_intCast_mul (z τ : ℂ) (n : ℤ) :
     jacobiTheta₂ (z + n * τ) τ = cexp (-π * I * n * (n * τ + 2 * z)) * jacobiTheta₂ z τ := by
-  conv_rhs => rw [jacobiTheta₂, ← tsum_mul_left, ← (Equiv.addRight n).tsum_eq]
+  unfold jacobiTheta₂
+  conv_rhs => rw [← tsum_mul_left, ← (Equiv.addRight n).tsum_eq]
   refine tsum_congr fun k ↦ ?_
   simp only [jacobiTheta₂_term, ← exp_add, Equiv.coe_addRight, Int.cast_add]
   ring_nf
@@ -55,6 +56,7 @@ theorem jacobiTheta₂_add_intCast_mul (z τ : ℂ) (n : ℤ) :
 integer `n`. -/
 theorem jacobiTheta₂_add_one_right (z τ : ℂ) :
     jacobiTheta₂ z (τ + 1) = jacobiTheta₂ (z + 1 / 2) τ := by
+  unfold jacobiTheta₂
   refine tsum_congr fun n ↦ ?_
   obtain ⟨k, hk⟩ := Int.even_mul_pred_self n
   rw [jacobiTheta₂_term, jacobiTheta₂_term, exp_eq_exp_iff_exists_int]

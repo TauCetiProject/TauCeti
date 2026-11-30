@@ -89,6 +89,12 @@ noncomputable def jacobiThetaOne (z τ : ℂ) : ℂ :=
 /-- The defining formula of the multiplier `M(z|τ)`. -/
 theorem thetaMultiplier_def (z τ : ℂ) : thetaMultiplier z τ = cexp (I * z + π * I * τ / 4) := (rfl)
 
+/-- The multiplier `M(z|τ)` never vanishes. -/
+@[simp]
+theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
+  rw [thetaMultiplier_def]
+  exact exp_ne_zero _
+
 /-- The defining formula of `θ₃` through `jacobiTheta₂`. -/
 theorem jacobiThetaThree_def (z τ : ℂ) :
     jacobiThetaThree z τ = jacobiTheta₂ (z / π) τ := (rfl)

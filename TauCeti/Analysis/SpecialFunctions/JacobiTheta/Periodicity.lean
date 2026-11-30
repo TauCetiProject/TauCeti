@@ -25,8 +25,10 @@ translations of `z` by the lattice `πℤ + πτℤ` and by the half periods `π
 * `τ ↦ τ + 1` (DLMF 20.7.26–20.7.29): `θ₁(z|τ + 1) = e^{iπ/4} θ₁(z|τ)`,
   `θ₂(z|τ + 1) = e^{iπ/4} θ₂(z|τ)`, `θ₃(z|τ + 1) = θ₄(z|τ)` and `θ₄(z|τ + 1) = θ₃(z|τ)`.
 
-All identities hold for every `τ`: for `τ.im ≤ 0` both sides are the junk value `0`, and
-`(τ + 1).im = τ.im`. Here `q^{-n²}` is `e^{-iπτn²}`, never a principal power of `q`.
+All identities hold for every `τ`. For `τ.im ≤ 0` both sides of the identities for `θ₁`
+through `θ₄` are the junk value `0` (and `(τ + 1).im = τ.im`); the multiplier `M(z|τ)` is never
+zero (`TauCeti.thetaMultiplier_ne_zero`), and its translation identities hold as stated. Here
+`q^{-n²}` is `e^{-iπτn²}`, never a principal power of `q`.
 
 ## Main results
 
@@ -62,14 +64,10 @@ namespace TauCeti
 
 /-! ### The multiplier -/
 
-/-- The multiplier `M(z|τ)` never vanishes. -/
-theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
-  rw [thetaMultiplier_def]
-  exact exp_ne_zero _
-
 /-- `M(z + π/2|τ) = i M(z|τ)`. -/
 theorem thetaMultiplier_add_pi_div_two (z τ : ℂ) :
     thetaMultiplier (z + π / 2) τ = I * thetaMultiplier z τ := by
+  -- split off the exponent `π/2 * i` so that `exp_pi_div_two_mul_I` applies
   rw [thetaMultiplier_def, thetaMultiplier_def,
     show I * (z + π / 2) + π * I * τ / 4 = I * z + π * I * τ / 4 + π / 2 * I by ring, exp_add,
     exp_pi_div_two_mul_I, mul_comm]
@@ -80,6 +78,29 @@ theorem thetaMultiplier_add_one (z τ : ℂ) :
   rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_add]
   ring_nf
 
+/-! ### Shared normalizations -/
+
+/-- The sign `(-1)^n` as an exponential, so that it merges with the other exponential factors. -/
+private theorem neg_one_zpow_eq_cexp (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
+  rw [exp_intCast_mul, exp_pi_mul_I]
+
+/-- Division by `π` of a translate by `π/2`. -/
+private theorem add_pi_div_two_div_pi (z : ℂ) : (z + π / 2) / π = z / π + 1 / 2 := by
+  field_simp
+
+/-- Division by `π` of a translate by `πτ/2`. -/
+private theorem add_pi_mul_div_two_div_pi (z τ : ℂ) : (z + π * τ / 2) / π = z / π + τ / 2 := by
+  field_simp
+
+/-- The lattice translation of `jacobiTheta₂` in the normalization of the four theta functions:
+the argument `(z + (m + nτ)π) / π + c` is `(z / π + c) + nτ + m`, and the translations by `m`
+and `nτ` act by `1` and `e^{-iπn(nτ + 2(z/π + c))}`. -/
+private theorem jacobiTheta₂_div_pi_add_lattice (z τ c : ℂ) (m n : ℤ) :
+    jacobiTheta₂ ((z + (m + n * τ) * π) / π + c) τ =
+      cexp (-π * I * n * (n * τ + 2 * (z / π + c))) * jacobiTheta₂ (z / π + c) τ := by
+  rw [show (z + (m + n * τ) * π) / π + c = z / π + c + n * τ + m by field_simp; ring,
+    jacobiTheta₂_add_intCast, jacobiTheta₂_add_intCast_mul]
+
 /-! ### Lattice translations -/
 
 /-- Quasi-periodicity of `θ₃` on the lattice `πℤ + πτℤ`:
@@ -87,9 +108,9 @@ theorem thetaMultiplier_add_one (z τ : ℂ) :
 theorem jacobiThetaThree_add_lattice (z τ : ℂ) (m n : ℤ) :
     jacobiThetaThree (z + (m + n * τ) * π) τ =
       cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) * jacobiThetaThree z τ := by
-  rw [jacobiThetaThree_def, jacobiThetaThree_def,
-    show (z + (m + n * τ) * π) / π = z / π + n * τ + m by field_simp; ring,
-    jacobiTheta₂_add_intCast, jacobiTheta₂_add_intCast_mul, ← exp_add]
+  have h := jacobiTheta₂_div_pi_add_lattice z τ 0 m n
+  simp only [add_zero] at h
+  rw [jacobiThetaThree_def, jacobiThetaThree_def, h, ← exp_add]
   congr 2
   field_simp
   ring
@@ -101,13 +122,12 @@ theorem jacobiThetaFour_add_lattice (z τ : ℂ) (m n : ℤ) :
     jacobiThetaFour (z + (m + n * τ) * π) τ =
       (-1) ^ n * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
         jacobiThetaFour z τ := by
-  rw [jacobiThetaFour_def, jacobiThetaFour_def,
-    show (z + (m + n * τ) * π) / π + 1 / 2 = z / π + 1 / 2 + n * τ + m by field_simp; ring,
-    jacobiTheta₂_add_intCast, jacobiTheta₂_add_intCast_mul, ← exp_pi_mul_I, ← exp_intCast_mul,
-    ← exp_add, ← exp_add]
-  congr 1
-  rw [exp_eq_exp_iff_exists_int]
-  exact ⟨-n, by field_simp; push_cast; ring⟩
+  have he : cexp (-π * I * n * (n * τ + 2 * (z / π + 1 / 2))) =
+      (-1) ^ n * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) := by
+    simp only [neg_one_zpow_eq_cexp, ← exp_add]
+    rw [exp_eq_exp_iff_exists_int]
+    exact ⟨-n, by field_simp; push_cast; ring⟩
+  rw [jacobiThetaFour_def, jacobiThetaFour_def, jacobiTheta₂_div_pi_add_lattice, he]
 
 /-- Quasi-periodicity of `θ₂` on the lattice `πℤ + πτℤ`:
 `θ₂(z + (m + nτ)π|τ) = (-1)^m q^{-n²} e^{-2inz} θ₂(z|τ)` with `q^{-n²} = e^{-iπτn²}`
@@ -116,14 +136,15 @@ theorem jacobiThetaTwo_add_lattice (z τ : ℂ) (m n : ℤ) :
     jacobiThetaTwo (z + (m + n * τ) * π) τ =
       (-1) ^ m * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
         jacobiThetaTwo z τ := by
-  rw [jacobiThetaTwo_def, jacobiThetaTwo_def,
-    show (z + (m + n * τ) * π) / π + τ / 2 = z / π + τ / 2 + n * τ + m by field_simp; ring,
-    jacobiTheta₂_add_intCast, jacobiTheta₂_add_intCast_mul, thetaMultiplier_def,
-    thetaMultiplier_def, ← exp_pi_mul_I, ← exp_intCast_mul, ← mul_assoc, ← exp_add, ← exp_add,
-    ← exp_add, ← mul_assoc, ← exp_add]
-  congr 1
-  rw [exp_eq_exp_iff_exists_int]
-  exact ⟨0, by field_simp; push_cast; ring⟩
+  have he : thetaMultiplier (z + (m + n * τ) * π) τ *
+      cexp (-π * I * n * (n * τ + 2 * (z / π + τ / 2))) =
+        (-1) ^ m * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
+          thetaMultiplier z τ := by
+    simp only [thetaMultiplier_def, neg_one_zpow_eq_cexp, ← exp_add]
+    rw [exp_eq_exp_iff_exists_int]
+    exact ⟨0, by field_simp; push_cast; ring⟩
+  rw [jacobiThetaTwo_def, jacobiThetaTwo_def, jacobiTheta₂_div_pi_add_lattice]
+  linear_combination jacobiTheta₂ (z / π + τ / 2) τ * he
 
 /-- Quasi-periodicity of `θ₁` on the lattice `πℤ + πτℤ`:
 `θ₁(z + (m + nτ)π|τ) = (-1)^{m+n} q^{-n²} e^{-2inz} θ₁(z|τ)` with `q^{-n²} = e^{-iπτn²}`
@@ -133,25 +154,24 @@ theorem jacobiThetaOne_add_lattice (z τ : ℂ) (m n : ℤ) :
       (-1) ^ (m + n) * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
         jacobiThetaOne z τ := by
   have he : thetaMultiplier (z + (m + n * τ) * π) τ *
-      cexp (-π * I * n * (n * τ + 2 * (z / π + 1 / 2 + τ / 2))) =
+      cexp (-π * I * n * (n * τ + 2 * (z / π + (1 / 2 + τ / 2)))) =
         (-1) ^ (m + n) * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
           thetaMultiplier z τ := by
-    rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_pi_mul_I, ← exp_intCast_mul, ← exp_add,
-      ← exp_add, ← exp_add, ← exp_add, exp_eq_exp_iff_exists_int]
+    simp only [thetaMultiplier_def, neg_one_zpow_eq_cexp, ← exp_add]
+    rw [exp_eq_exp_iff_exists_int]
     exact ⟨-n, by field_simp; push_cast; ring⟩
-  rw [jacobiThetaOne_def, jacobiThetaOne_def,
-    show (z + (m + n * τ) * π) / π + 1 / 2 + τ / 2 = z / π + 1 / 2 + τ / 2 + n * τ + m by
-      field_simp; ring,
-    jacobiTheta₂_add_intCast, jacobiTheta₂_add_intCast_mul]
-  linear_combination (-I * jacobiTheta₂ (z / π + 1 / 2 + τ / 2) τ) * he
+  rw [jacobiThetaOne_def, jacobiThetaOne_def, add_assoc _ (1 / 2 : ℂ), add_assoc _ (1 / 2 : ℂ),
+    jacobiTheta₂_div_pi_add_lattice]
+  linear_combination (-I * jacobiTheta₂ (z / π + (1 / 2 + τ / 2)) τ) * he
 
 /-! ### Half periods -/
 
 /-- `θ₁(z + π/2|τ) = θ₂(z|τ)` (DLMF 20.2.12). -/
 theorem jacobiThetaOne_add_pi_div_two (z τ : ℂ) :
     jacobiThetaOne (z + π / 2) τ = jacobiThetaTwo z τ := by
+  -- the two halves add up to the period `1` of `jacobiTheta₂_add_left`
   rw [jacobiThetaOne_def, jacobiThetaTwo_def, thetaMultiplier_add_pi_div_two,
-    show (z + π / 2) / π + 1 / 2 + τ / 2 = z / π + τ / 2 + 1 by field_simp; ring,
+    add_pi_div_two_div_pi, show z / π + 1 / 2 + 1 / 2 + τ / 2 = z / π + τ / 2 + 1 by ring,
     jacobiTheta₂_add_left]
   linear_combination (-(thetaMultiplier z τ * jacobiTheta₂ (z / π + τ / 2) τ)) * I_sq
 
@@ -159,19 +179,19 @@ theorem jacobiThetaOne_add_pi_div_two (z τ : ℂ) :
 theorem jacobiThetaTwo_add_pi_div_two (z τ : ℂ) :
     jacobiThetaTwo (z + π / 2) τ = -jacobiThetaOne z τ := by
   rw [jacobiThetaTwo_def, jacobiThetaOne_def, thetaMultiplier_add_pi_div_two,
-    show (z + π / 2) / π + τ / 2 = z / π + 1 / 2 + τ / 2 by field_simp]
+    add_pi_div_two_div_pi]
   ring
 
 /-- `θ₃(z + π/2|τ) = θ₄(z|τ)` (DLMF 20.2.14). -/
 theorem jacobiThetaThree_add_pi_div_two (z τ : ℂ) :
     jacobiThetaThree (z + π / 2) τ = jacobiThetaFour z τ := by
-  rw [jacobiThetaThree_def, jacobiThetaFour_def, show (z + π / 2) / π = z / π + 1 / 2 by field_simp]
+  rw [jacobiThetaThree_def, jacobiThetaFour_def, add_pi_div_two_div_pi]
 
 /-- `θ₄(z + π/2|τ) = θ₃(z|τ)` (DLMF 20.2.13). -/
 theorem jacobiThetaFour_add_pi_div_two (z τ : ℂ) :
     jacobiThetaFour (z + π / 2) τ = jacobiThetaThree z τ := by
-  rw [jacobiThetaFour_def, jacobiThetaThree_def,
-    show (z + π / 2) / π + 1 / 2 = z / π + 1 by field_simp; ring, jacobiTheta₂_add_left]
+  rw [jacobiThetaFour_def, jacobiThetaThree_def, add_pi_div_two_div_pi, add_assoc, add_halves,
+    jacobiTheta₂_add_left]
 
 /-- `θ₁(z + πτ/2|τ) = i M(z|τ)⁻¹ θ₄(z|τ)` (DLMF 20.2.14). -/
 theorem jacobiThetaOne_add_pi_mul_div_two (z τ : ℂ) :
@@ -181,17 +201,17 @@ theorem jacobiThetaOne_add_pi_mul_div_two (z τ : ℂ) :
     rw [thetaMultiplier_def, ← exp_add, ← exp_add, exp_eq_exp_iff_exists_int]
     exact ⟨-1, by field_simp; push_cast; ring⟩
   rw [exp_pi_mul_I, exp_neg, ← thetaMultiplier_def, neg_one_mul] at he
-  rw [jacobiThetaOne_def, jacobiThetaFour_def,
-    show (z + π * τ / 2) / π + 1 / 2 + τ / 2 = z / π + 1 / 2 + τ by field_simp; ring,
-    jacobiTheta₂_add_left']
+  -- the two halves `τ / 2` add up to the quasi-period `τ` of `jacobiTheta₂_add_left'`
+  rw [jacobiThetaOne_def, jacobiThetaFour_def, add_pi_mul_div_two_div_pi,
+    show z / π + τ / 2 + 1 / 2 + τ / 2 = z / π + 1 / 2 + τ by ring, jacobiTheta₂_add_left']
   linear_combination (-I * jacobiTheta₂ (z / π + 1 / 2) τ) * he
 
 /-- `θ₂(z + πτ/2|τ) = M(z|τ)⁻¹ θ₃(z|τ)` (DLMF 20.2.13). -/
 theorem jacobiThetaTwo_add_pi_mul_div_two (z τ : ℂ) :
     jacobiThetaTwo (z + π * τ / 2) τ = (thetaMultiplier z τ)⁻¹ * jacobiThetaThree z τ := by
-  rw [jacobiThetaTwo_def, jacobiThetaThree_def,
-    show (z + π * τ / 2) / π + τ / 2 = z / π + τ by field_simp; ring, jacobiTheta₂_add_left',
-    ← mul_assoc, thetaMultiplier_def, thetaMultiplier_def, ← exp_neg, ← exp_add]
+  rw [jacobiThetaTwo_def, jacobiThetaThree_def, add_pi_mul_div_two_div_pi, add_assoc, add_halves,
+    jacobiTheta₂_add_left', ← mul_assoc, thetaMultiplier_def, thetaMultiplier_def, ← exp_neg,
+    ← exp_add]
   congr 2
   field_simp
   ring
@@ -199,15 +219,13 @@ theorem jacobiThetaTwo_add_pi_mul_div_two (z τ : ℂ) :
 /-- `θ₃(z + πτ/2|τ) = M(z|τ)⁻¹ θ₂(z|τ)` (DLMF 20.2.12). -/
 theorem jacobiThetaThree_add_pi_mul_div_two (z τ : ℂ) :
     jacobiThetaThree (z + π * τ / 2) τ = (thetaMultiplier z τ)⁻¹ * jacobiThetaTwo z τ := by
-  rw [jacobiThetaThree_def, jacobiThetaTwo_def,
-    show (z + π * τ / 2) / π = z / π + τ / 2 by field_simp, ← mul_assoc,
+  rw [jacobiThetaThree_def, jacobiThetaTwo_def, add_pi_mul_div_two_div_pi, ← mul_assoc,
     inv_mul_cancel₀ (thetaMultiplier_ne_zero z τ), one_mul]
 
 /-- `θ₄(z + πτ/2|τ) = i M(z|τ)⁻¹ θ₁(z|τ)` (DLMF 20.2.11). -/
 theorem jacobiThetaFour_add_pi_mul_div_two (z τ : ℂ) :
     jacobiThetaFour (z + π * τ / 2) τ = I * (thetaMultiplier z τ)⁻¹ * jacobiThetaOne z τ := by
-  rw [jacobiThetaFour_def, jacobiThetaOne_def,
-    show (z + π * τ / 2) / π + 1 / 2 = z / π + 1 / 2 + τ / 2 by field_simp; ring]
+  rw [jacobiThetaFour_def, jacobiThetaOne_def, add_pi_mul_div_two_div_pi, add_right_comm]
   linear_combination (I ^ 2 * jacobiTheta₂ (z / π + 1 / 2 + τ / 2) τ) *
       inv_mul_cancel₀ (thetaMultiplier_ne_zero z τ) +
     jacobiTheta₂ (z / π + 1 / 2 + τ / 2) τ * I_sq
@@ -247,25 +265,24 @@ theorem jacobiThetaFour_add_pi_div_two_add_pi_mul_div_two (z τ : ℂ) :
 theorem jacobiThetaThree_add_one (z τ : ℂ) : jacobiThetaThree z (τ + 1) = jacobiThetaFour z τ := by
   rw [jacobiThetaThree_def, jacobiThetaFour_def, jacobiTheta₂_add_one_right]
 
-/-- `θ₄(z|τ + 1) = θ₃(z|τ)` (DLMF 20.7.29). -/
+/-- `θ₄(z|τ + 1) = θ₃(z|τ)` (DLMF 20.7.29): the case `z + π/2` of `θ₃(z|τ + 1) = θ₄(z|τ)`. -/
 theorem jacobiThetaFour_add_one (z τ : ℂ) : jacobiThetaFour z (τ + 1) = jacobiThetaThree z τ := by
-  rw [jacobiThetaFour_def, jacobiThetaThree_def, jacobiTheta₂_add_one_right, add_assoc,
-    add_halves, jacobiTheta₂_add_left]
+  simpa only [jacobiThetaThree_add_pi_div_two, jacobiThetaFour_add_pi_div_two] using
+    jacobiThetaThree_add_one (z + π / 2) τ
 
 /-- `θ₂(z|τ + 1) = e^{iπ/4} θ₂(z|τ)` (DLMF 20.7.27). -/
 theorem jacobiThetaTwo_add_one (z τ : ℂ) :
     jacobiThetaTwo z (τ + 1) = cexp (π * I / 4) * jacobiThetaTwo z τ := by
+  -- after `jacobiTheta₂_add_one_right` the two halves add up to the period `1`
   rw [jacobiThetaTwo_def, jacobiThetaTwo_def, thetaMultiplier_add_one,
     jacobiTheta₂_add_one_right, show z / π + (τ + 1) / 2 + 1 / 2 = z / π + τ / 2 + 1 by ring,
     jacobiTheta₂_add_left, mul_assoc]
 
-/-- `θ₁(z|τ + 1) = e^{iπ/4} θ₁(z|τ)` (DLMF 20.7.26). -/
+/-- `θ₁(z|τ + 1) = e^{iπ/4} θ₁(z|τ)` (DLMF 20.7.26): the case `z + π/2` of
+`θ₂(z|τ + 1) = e^{iπ/4} θ₂(z|τ)`. -/
 theorem jacobiThetaOne_add_one (z τ : ℂ) :
     jacobiThetaOne z (τ + 1) = cexp (π * I / 4) * jacobiThetaOne z τ := by
-  rw [jacobiThetaOne_def, jacobiThetaOne_def, thetaMultiplier_add_one,
-    jacobiTheta₂_add_one_right,
-    show z / π + 1 / 2 + (τ + 1) / 2 + 1 / 2 = z / π + 1 / 2 + τ / 2 + 1 by ring,
-    jacobiTheta₂_add_left]
-  ring
+  simpa only [jacobiThetaTwo_add_pi_div_two, mul_neg, neg_inj] using
+    jacobiThetaTwo_add_one (z + π / 2) τ
 
 end TauCeti
