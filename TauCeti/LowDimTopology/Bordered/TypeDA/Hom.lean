@@ -78,6 +78,8 @@ are not treated here.
   `D` structures from `P ⊠ N` to `P' ⊠ N`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`:
   `∂(H ⊠ N) = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_of_zero`: `∂(K ⊠ N) = φ ⊠ N`
+  for a null-homotopy `K` of `φ`.
 * `TauCeti.TypeDAHom.boxMorphism_id`: `id ⊠ N` is the identity morphism of `P ⊠ N`.
 * `TauCeti.TypeDAHom.boxMorphism_add`: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`.
 
@@ -412,6 +414,18 @@ instance : Add (TypeDAHom P P') where
 theorem add_coeff (f g : TypeDAHom P P') (n : ℕ) : (f + g).coeff n = f.coeff n + g.coeff n :=
   (rfl)
 
+/-- The zero homomorphism of type `DA` bimodules, with zero coefficient matrices. -/
+instance : Zero (TypeDAHom P P') where
+  zero :=
+    { coeff _ := 0
+      idem_mul_coeff _ _ _ _ := by simp
+      coeff_mul_idem _ _ _ _ := by simp
+      morphismDifferential_eq_zero n a := TypeDAStructure.morphismDifferential_zero P P' n a }
+
+@[simp]
+theorem zero_coeff (n : ℕ) : (0 : TypeDAHom P P').coeff n = 0 :=
+  (rfl)
+
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
@@ -423,6 +437,12 @@ theorem boxMorphism_add (f g : TypeDAHom P P')
     (f + g).boxMorphism N = f.boxMorphism N + g.boxMorphism N := by
   rw [boxMorphism_eq_boxMatrix, boxMorphism_eq_boxMatrix, boxMorphism_eq_boxMatrix]
   exact boxMatrix_add f.coeff N g.coeff hf hg
+
+/-- `0 ⊠ N = 0`. -/
+@[simp]
+theorem boxMorphism_zero : (0 : TypeDAHom P P').boxMorphism N = 0 := by
+  ext p q
+  simp [boxMorphism_apply]
 
 end Add
 
@@ -811,6 +831,22 @@ theorem morphismDifferential_boxMorphism_eq_add (hι : ∀ s, IsIdempotentElem (
   refine (add_eq_zero_iff_eq_of_charTwo R).mp ?_
   rw [← hpq]
   abel
+
+omit [DecidableEq Y] in
+/-- **A null-homotopy of a homomorphism of type `DA` bimodules induces one of box tensor
+products.** For a homomorphism `φ` and a homotopy `K` between `φ` and `0`, that is a family with
+`∂K = φ`, under the hypotheses of `morphismDifferential_boxMorphism_eq_add`,
+`∂(K ⊠ N) = φ ⊠ N` for the differential of morphisms from `P ⊠ N` to `P' ⊠ N`. -/
+theorem morphismDifferential_boxMorphism_eq_of_zero {φ : TypeDAHom P P'} (K : φ.Homotopy 0)
+    (hι : ∀ s, IsIdempotentElem (ιB s)) (hdι : ∀ s, dB (ιB s) = 0)
+    (hdB : IsUngradedDGAlgebra dB) (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hφ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → φ.coeff k = 0)
+    (hK : N.IsBounded ∨ ∃ k₀, ∀ k, k₀ ≤ k → K.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP')
+      (K.boxMorphism N) = φ.boxMorphism N := by
+  rw [K.morphismDifferential_boxMorphism_eq_add N hι hdι hdB hP hP' hφ
+    (Or.inr ⟨0, fun _ _ => zero_coeff _⟩) hK, boxMorphism_zero, add_zero]
 
 end ToCone
 

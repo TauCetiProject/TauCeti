@@ -24,7 +24,8 @@ For a homomorphism `f : M × N →* P` into a group, the triangular map
 surjective. The additive version gives the same criterion for additive homomorphisms, without
 any scalar or topological assumptions. For a homomorphism `f : M →* P` into a commutative group,
 the kernel of `(m, p) ↦ f m * p` is the graph of `m ↦ (f m)⁻¹`, so it is isomorphic to `M`, and
-more generally its fibre over `p` is the graph of `m ↦ p / f m`.
+more generally its fibre over `p` is the graph of `m ↦ p / f m`. A homomorphism out of `M` that
+kills the second factor of a splitting `M ≃* N × P` only sees the first factor.
 
 The file also records the value and the inverse of a product `MulEquiv.prodCongr` of two
 multiplicative isomorphisms, which Mathlib states only for the underlying `Equiv.prodCongr`, the
@@ -48,6 +49,8 @@ identities as the product of the two factors.
   if and only if `f.comp (MonoidHom.inr M N)` is.
 * `MonoidHom.preimage_coprod_id_singleton`: the fibre of `(m, p) ↦ f m * p` over `p` is the graph
   of `m ↦ p / f m`.
+* `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
+  splitting `e : M ≃* N × P` only depends on the first component of `e x`.
 * `MulEquiv.prodCongr_apply`, `MulEquiv.prodCongr_symm`: the product of two isomorphisms acts
   componentwise, and its inverse is the product of the inverses.
 * `MulEquiv.iterate_prodCongr_eq_id`: the product of two automorphisms of order dividing `m` has
@@ -149,6 +152,17 @@ theorem preimage_coprod_id_singleton (f : M →* P) (p : P) :
     exact mul_div_cancel _ _
 
 end MkerCoprodId
+
+/-- If `e : M ≃* N × P` splits `M` and a homomorphism `f` kills the second factor of `e`, then
+`f x` only depends on the first component of `e x`. -/
+@[to_additive /-- If `e : M ≃+ N × P` splits `M` and an additive homomorphism `f` kills the second
+factor of `e`, then `f x` only depends on the first component of `e x`. -/]
+theorem apply_eq_apply_symm_fst_of_forall {M N P Q : Type*} [MulOneClass M] [MulOneClass N]
+    [MulOneClass P] [MulOneClass Q] (e : M ≃* N × P) (f : M →* Q)
+    (hf : ∀ p, f (e.symm (1, p)) = 1) (x : M) : f x = f (e.symm ((e x).1, 1)) := by
+  have hx : x = e.symm ((e x).1, 1) * e.symm (1, (e x).2) := by
+    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, MulEquiv.symm_apply_apply]
+  conv_lhs => rw [hx, map_mul, hf, mul_one]
 
 end MonoidHom
 
