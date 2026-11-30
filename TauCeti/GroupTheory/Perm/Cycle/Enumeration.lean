@@ -10,7 +10,6 @@ public import TauCeti.Algebra.BigOperators.Finset.Range
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
-public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.Data.Fin.Basic
@@ -129,27 +128,9 @@ noncomputable def cycleIterateEquiv (a : α) (ha : 0 < minimalPeriod σ a) :
         exact (MulAction.zpow_smul_mod_minimalPeriod σ a j).trans hj)
 
 /-- The coordinates in the cycle enumeration are given by iterates. -/
+@[simp]
 theorem cycleIterateEquiv_apply_val (a : α) (ha : 0 < minimalPeriod σ a)
     (i : Fin (minimalPeriod σ a)) : (σ.cycleIterateEquiv a ha i).val = σ^[i] a := (rfl)
-
-/-- Reindex a function on a permutation's underlying type by its cycles. -/
-noncomputable def cycleCoordinates {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V] :
-    (α → V) ≃ₗ[k] ((q : σ.CycleIndex) → σ.CycleCarrier q → V) :=
-  (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.cycleSigmaEquiv).trans
-      (LinearEquiv.piCurry k (fun (q : σ.CycleIndex) (_ : σ.CycleCarrier q) ↦ V))
-
-/-- Evaluating in cycle coordinates is evaluation at the underlying point. -/
-@[simp] theorem cycleCoordinates_apply {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
-    (v : α → V) (q : σ.CycleIndex) (x : σ.CycleCarrier q) :
-    σ.cycleCoordinates (k := k) v q x = v x.val := (rfl)
-
-/-- Recover a function value by selecting the cycle containing the given point. -/
-theorem cycleCoordinates_symm_apply {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
-    (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
-    (x : α) (q : σ.CycleIndex) (hq : σ.SameCycle q.out x) :
-    (σ.cycleCoordinates (k := k)).symm w x = w q ⟨x, hq⟩ := by
-  simpa using congrArg (fun r : (q : σ.CycleIndex) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
-    ((σ.cycleCoordinates (k := k) (V := V)).apply_symm_apply w)
 
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 

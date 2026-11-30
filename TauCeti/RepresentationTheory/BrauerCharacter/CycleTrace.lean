@@ -11,9 +11,10 @@ import Mathlib.GroupTheory.Perm.Cycle.Basic
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.Cycle.RootsOfUnity
-import TauCeti.RingTheory.Polynomial.Roots
+import TauCeti.LinearAlgebra.Pi.CycleCoordinates
 
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -66,10 +67,12 @@ private theorem brauerLiftedRootSum_eq_zero_of_conj_smul
     dsimp only [c]
     rw [rootsOfUnityLift_coe]
     exact fun h ↦ hζ (τ.injective (Subtype.ext (Units.ext (by simpa using h))))
+  -- By `hsum'`, scaling by the lift of `c` fixes the root sum, so `1 - lift c` annihilates it;
+  -- since `hlift` makes that factor nonzero, the root sum vanishes.
+  have hprod : (1 - rootsOfUnityLift τ c) * ∑ i, rootsOfUnityLift τ (d i) = 0 := by
+    rw [sub_mul, one_mul, ← hsum', sub_self]
   rw [hsum]
-  apply (mul_eq_zero.mp (show (1 - rootsOfUnityLift τ c) *
-    (∑ i, rootsOfUnityLift τ (d i)) = 0 by rw [sub_mul, one_mul, ← hsum', sub_self])).resolve_left
-  exact sub_ne_zero.mpr hlift.symm
+  exact (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hlift.symm)
 
 private theorem brauerLiftedRootSum_cycle_eq_zero
     {k L V α : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]

@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+
+/-!
+# Function spaces in the coordinates of a permutation's cycles
+
+A permutation `σ` of `α` splits `α` into the disjoint union of its cycles
+(`Equiv.Perm.cycleSigmaEquiv`). Correspondingly, functions `α → V` are linearly equivalent to
+families, indexed by the cycles `q`, of functions on the points of `q`.
+
+## Main definitions
+
+* `Equiv.Perm.cycleCoordinates`: the linear reindexing of `α → V` by the cycles of `σ`.
+-/
+
+public section
+
+namespace Equiv.Perm
+
+variable {α : Type*} (σ : Perm α) {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
+
+/-- Reindex a function on a permutation's underlying type by its cycles. -/
+noncomputable def cycleCoordinates :
+    (α → V) ≃ₗ[k] ((q : σ.CycleIndex) → σ.CycleCarrier q → V) :=
+  (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.cycleSigmaEquiv).trans
+      (LinearEquiv.piCurry k (fun (q : σ.CycleIndex) (_ : σ.CycleCarrier q) ↦ V))
+
+/-- Evaluating in cycle coordinates is evaluation at the underlying point. -/
+@[simp] theorem cycleCoordinates_apply (v : α → V) (q : σ.CycleIndex) (x : σ.CycleCarrier q) :
+    σ.cycleCoordinates (k := k) v q x = v x.val := by
+  simp [cycleCoordinates, Sigma.curry]
+
+/-- Recover a function value by selecting the cycle containing the given point. -/
+theorem cycleCoordinates_symm_apply (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
+    (x : α) (q : σ.CycleIndex) (hq : σ.SameCycle q.out x) :
+    (σ.cycleCoordinates (k := k)).symm w x = w q ⟨x, hq⟩ := by
+  simpa using congrArg (fun r : (q : σ.CycleIndex) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
+    ((σ.cycleCoordinates (k := k) (V := V)).apply_symm_apply w)
+
+end Equiv.Perm

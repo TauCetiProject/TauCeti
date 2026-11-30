@@ -23,7 +23,7 @@ open Function TauCeti
 /-- Along a nontrivial periodic cycle of length dividing `m`, there are unit weights
 that advance by multiplication by one fixed nonidentity `m`-th root of unity. -/
 theorem exists_cycleWeight_rootsOfUnity
-    {k α : Type*} [Field k] (p : Equiv.Perm α) {m : ℕ}
+    {k α : Type*} [CommMonoid k] (p : Equiv.Perm α) {m : ℕ}
     (hm : 0 < m) {ζ : k} (hζ : IsPrimitiveRoot ζ m)
     {a : α} (hper : IsPeriodicPt p m a) (ha : p a ≠ a) :
     ∃ (u : rootsOfUnity m k) (w : {x : α // p.SameCycle a x} → kˣ),
