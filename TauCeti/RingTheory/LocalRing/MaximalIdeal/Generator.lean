@@ -308,11 +308,10 @@ theorem exact_residueMul (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) 
   rw [Submodule.range_liftQ, LinearMap.range_toSpanSingleton]
   exact hm
 
-/-- A generator of the maximal ideal kills the residue field. -/
-theorem smul_residue_eq_zero_of_maximalIdeal_eq_span (hm : maximalIdeal R = .span {ε})
+/-- An element of the maximal ideal kills the residue field. -/
+theorem smul_residue_eq_zero_of_mem_maximalIdeal (hε : ε ∈ maximalIdeal R)
     (x : R ⧸ maximalIdeal R) : ε • x = 0 :=
-  Module.mem_annihilator.mp
-    (by rw [Ideal.annihilator_quotient, hm]; exact Ideal.mem_span_singleton_self ε) x
+  Module.mem_annihilator.mp (by rwa [Ideal.annihilator_quotient]) x
 
 end ResidueMul
 

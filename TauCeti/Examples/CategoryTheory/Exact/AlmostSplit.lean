@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DualNumber
-public import Mathlib.RingTheory.ZMod.LocalRing
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent

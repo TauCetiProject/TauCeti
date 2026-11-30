@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
-import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.End
 
 /-!
@@ -32,13 +31,13 @@ This file packages it as a short complex and as a Yoneda extension.
 
 ## Main results
 
-* `TauCeti.exists_eq_smul_residueSequence_f`: every morphism `R/𝔪 ⟶ R` is a multiple of
-  multiplication by `ε`.
+* `TauCeti.exists_eq_smul_residueSequence_f`: when `ε ≠ 0`, every morphism `R/𝔪 ⟶ R` is a
+  multiple of multiplication by `ε`.
 * `TauCeti.residueSequence_f_comp_eq_zero`: every morphism `R ⟶ R/𝔪` kills multiplication by `ε`.
 * `TauCeti.residueEndEquiv`: evaluation at `1` identifies the endomorphisms of the residue field
   with the residue field.
 
-The residue sequence is almost split, by `TauCeti.isAlmostSplit_residueSequence` in
+When `ε ≠ 0`, the residue sequence is almost split, by `TauCeti.isAlmostSplit_residueSequence` in
 `TauCeti/Algebra/Category/FGModuleCat/Residue/AlmostSplit.lean`.
 
 -/
@@ -73,9 +72,10 @@ instance : IsLocalRing (End (residueFG R)) := by
   -- `R ⧸ maximalIdeal R` by definition.
   exact FGModuleCat.isLocalRing_end_iff.mpr ‹IsLocalRing (Module.End R (R ⧸ maximalIdeal R))›
 
-/-- The sequence `0 ⟶ R/𝔪 ⟶ R ⟶ R/𝔪 ⟶ 0` of finitely generated modules, whose first map is
+/-- The short complex `R/𝔪 ⟶ R ⟶ R/𝔪` of finitely generated modules, whose first map is
 multiplication by a generator `ε` of the maximal ideal with `ε * ε = 0` and whose second map is the
-quotient map. -/
+quotient map. It is defined even for `ε = 0`; it is short exact when `ε ≠ 0`
+(`TauCeti.shortExact_residueSequence`). -/
 noncomputable abbrev residueSequence (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) :
     ShortComplex (FGModuleCat.{u} R) :=
   .mk (X₁ := residueFG R) (X₂ := FGModuleCat.of R R) (X₃ := residueFG R)
@@ -89,7 +89,8 @@ theorem exists_eq_smul_residueSequence_f (hm : maximalIdeal R = .span {ε}) (hε
     ∃ y : R, u = y • (residueSequence hm hε).f := by
   -- `u` sends `1` to an element killed by `ε`, which is not a unit since `ε ≠ 0`, so it lies in
   -- `𝔪 = (ε)`.
-  have hkill : ε • (1 : R ⧸ maximalIdeal R) = 0 := smul_residue_eq_zero_of_maximalIdeal_eq_span hm 1
+  have hkill : ε • (1 : R ⧸ maximalIdeal R) = 0 :=
+    smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε) 1
   have hx : ε * u.hom.hom 1 = 0 := by rw [← smul_eq_mul, ← map_smul, hkill, map_zero]
   have hmem : u.hom.hom 1 ∈ maximalIdeal R :=
     (mem_maximalIdeal _).2 fun hu => hε₀ (hu.mul_left_eq_zero.1 hx)
@@ -137,6 +138,7 @@ theorem residueExtension_obj (hm : maximalIdeal R = .span {ε}) (hε : ε * ε =
 
 /-- The inflation of the residue extension is multiplication by `ε`, after transport along
 `residueExtension_obj`. -/
+@[reassoc]
 theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
     (residueExtension hm hε hε₀).f ≫ eqToHom (residueExtension_obj hm hε hε₀) =
@@ -146,6 +148,7 @@ theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0
 
 /-- The deflation of the residue extension is the quotient map, after transport along
 `residueExtension_obj`. -/
+@[reassoc]
 theorem residueExtension_g (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
     eqToHom (residueExtension_obj hm hε hε₀).symm ≫ (residueExtension hm hε hε₀).g =
@@ -160,7 +163,7 @@ theorem residueSequence_f_comp_eq_zero (hm : maximalIdeal R = .span {ε}) (hε :
   refine FGModuleCat.hom_ext (Submodule.linearMap_qext _ (LinearMap.ext_ring ?_))
   have ht : t.hom.hom (residueMul hm hε 1) = 0 := by
     rw [residueMul_one, ← mul_one ε, ← smul_eq_mul, map_smul,
-      smul_residue_eq_zero_of_maximalIdeal_eq_span hm]
+      smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε)]
   exact ht
 
 variable (R) in
