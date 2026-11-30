@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -477,6 +479,49 @@ theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_eq_zero_iff 
     (ofComplexManifold E M).dbarFunction σ x = 0 ↔ MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F) σ x := by
   rw [dbarFunction_eq_zero_iff_isPseudoholomorphicAt _ hσ,
     isPseudoholomorphicAt_ofComplexManifold_iff]
+
+/-- Applying a holomorphic family of continuous complex-linear operators to a real differentiable
+function commutes with the Cauchy–Riemann derivative. -/
+theorem SmoothAlmostComplexStructure.dbarFunction_clm_apply_of_holomorphic {E M F G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℂ, E) ∞ M] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [NormedAddCommGroup G] [NormedSpace ℂ G] {A : M → F →L[ℂ] G}
+    {f : M → F} {x : M} (hA : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F →L[ℂ] G) A x)
+    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) f x)
+    (v : TangentSpace 𝓘(ℝ, E) x) :
+    (ofComplexManifold E M).dbarFunction (fun y ↦ A y (f y)) x v =
+      A x ((ofComplexManifold E M).dbarFunction f x v) := by
+  let R := ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
+  let B : M → F →L[ℝ] G := R ∘ A
+  have hBA (y : M) (u : F) : B y u = A y u := by
+    simp only [B, Function.comp_apply, R, ContinuousLinearMap.coe_restrict_scalarsL',
+      ContinuousLinearMap.coe_restrictScalars']
+  have hAr := hA.restrictScalars ℝ
+  rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hAr
+  have hB : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F →L[ℝ] G) B x :=
+    R.mdifferentiableAt.comp x hAr
+  have hAc : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, G) (fun y ↦ B y (f x)) x := by
+    simp only [hBA]
+    exact hA.clm_apply mdifferentiableAt_const
+  have hBc : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, G) (fun y ↦ B y (f x)) x :=
+    hB.clm_apply mdifferentiableAt_const
+  have hzero := (dbarFunction_ofComplexManifold_eq_zero_iff hBc).2 hAc
+  have hsplit (w : TangentSpace 𝓘(ℝ, E) x) :
+      mvfderiv 𝓘(ℝ, E) (fun y ↦ A y (f y)) x w =
+        mvfderiv 𝓘(ℝ, E) (fun y ↦ B y (f x)) x w + A x (mvfderiv 𝓘(ℝ, E) f x w) := by
+    calc
+      _ = mvfderiv 𝓘(ℝ, E) (fun y ↦ B y (f y)) x w := by simp only [hBA]
+      _ = _ := by
+        rw [mvfderiv_clm_apply hB hf, mvfderiv_clm_apply_const hB]
+        simp only [hBA]
+  calc
+    _ = (ofComplexManifold E M).dbarFunction (fun y ↦ B y (f x)) x v +
+          A x ((ofComplexManifold E M).dbarFunction f x v) := by
+      have hR (a : ℝ) (u : F) : A x (a • u) = a • A x u := by
+        rw [← hBA x (a • u), map_smul, hBA]
+      simp only [dbarFunction_apply, hsplit, smul_add, map_add, hR, map_smul]
+      abel
+    _ = _ := by rw [hzero, zero_apply, zero_add]
 
 /-! ### Functions on a complex normed space -/
 
