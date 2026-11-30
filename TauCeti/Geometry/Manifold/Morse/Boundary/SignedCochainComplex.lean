@@ -252,6 +252,17 @@ theorem intLinearMapEquiv_signedMorseBoundaryAt {n : ℕ}
     rw [hp, map_smul, Finsupp.intLinearMapEquiv_apply_mapRange,
       Finsupp.intLinearMapEquiv_apply_single, LinearMap.comp_apply]
 
+/-- `intLinearMapEquiv_signedMorseBoundaryAt` for the `ModuleCat` form
+`Finsupp.intLinearMapEquivModuleCat`, whose values are lifted to the universe of the chains. -/
+private theorem intLinearMapEquivModuleCat_signedMorseBoundaryAt {n : ℕ}
+    (a : ({q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = n} →₀ ℤ) →ₗ[ℤ] R)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} →₀ R) :
+    (Finsupp.intLinearMapEquivModuleCat _ R a (hX.signedMorseBoundaryAt 𝔬 hf R n c)).down =
+      (Finsupp.intLinearMapEquivModuleCat _ R (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n) c).down :=
+  (Finsupp.intLinearMapEquivModuleCat_apply _ _).trans
+    ((intLinearMapEquiv_signedMorseBoundaryAt a c).trans
+      (Finsupp.intLinearMapEquivModuleCat_apply _ _).symm)
+
 variable (R) in
 /-- **The integral Morse cochains are the `R`-dual of the Morse chains with coefficients in `R`.**
 For a commutative ring `R`, reading an additive map from the integral Morse chains to `R` as the
@@ -275,9 +286,7 @@ noncomputable def signedMorseCochainComplexIso :
       -- The terms of both complexes are the modules of `Finsupp.intLinearMapEquivModuleCat` only by
       -- definition (`signedMorseCochainComplex_X`, `signedMorseComplex_X`), so the elementwise
       -- identity is applied with `exact` rather than rewritten into the goal.
-      exact (Finsupp.intLinearMapEquivModuleCat_apply _ _).trans
-        ((intLinearMapEquiv_signedMorseBoundaryAt a (Finsupp.single p r)).trans
-          (Finsupp.intLinearMapEquivModuleCat_apply _ _).symm)
+      exact intLinearMapEquivModuleCat_signedMorseBoundaryAt a (Finsupp.single p r)
 
 /-- The `R`-linear form associated with an integral cochain `a` of index `n` takes the value
 `r * a p` at `r • p`, for every critical point `p` of index `n`. -/
@@ -335,9 +344,7 @@ noncomputable def signedMorseCochainComplexIsoMorseCochainComplex (h : hX.IsMors
       refine ModuleCat.hom_ext (Finsupp.lhom_ext fun p r ↦ ULift.ext ?_)
       -- As in `signedMorseCochainComplexIso`, the mod-two boundary being the integral one cast
       -- into `ZMod 2`.
-      exact (Finsupp.intLinearMapEquivModuleCat_apply _ _).trans
-        ((intLinearMapEquiv_signedMorseBoundaryAt a (Finsupp.single p r)).trans
-          (Finsupp.intLinearMapEquivModuleCat_apply _ _).symm)
+      exact intLinearMapEquivModuleCat_signedMorseBoundaryAt a (Finsupp.single p r)
 
 /-- The mod-two linear form associated with an integral cochain `a` of index `n` takes the value
 `r * a p` at `r • p`, for every critical point `p` of index `n`. -/
