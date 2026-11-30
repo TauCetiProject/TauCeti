@@ -85,13 +85,12 @@ modules: a biproduct is a product of modules, and multiplicities add over produc
 private noncomputable def indecomposableInvariant :
     AdditiveInvariant (FGModuleCat.{v} R) ℤ where
   obj X := (indecomposableMultiplicity R X N : ℤ)
-  map_iso _ _ e :=
-    congrArg Int.ofNat
-      (indecomposableMultiplicity_eq_of_linearEquiv (FGModuleCat.isoToLinearEquiv e))
+  map_iso _ _ e := by
+    exact_mod_cast indecomposableMultiplicity_eq_of_linearEquiv (FGModuleCat.isoToLinearEquiv e)
   map_biprod X Y := by
     rw [indecomposableMultiplicity_eq_of_linearEquiv
       (FGModuleCat.isoToLinearEquiv (FGModuleCat.biprodIsoProd X Y))]
-    exact congrArg Int.ofNat indecomposableMultiplicity_prod
+    exact_mod_cast indecomposableMultiplicity_prod
 
 /-- **The Krull-Schmidt coordinate** of a fixed module `N` on split `K₀` of finitely generated
 modules. On the class of a module `M` it is the number of summands of `M` isomorphic to `N` in a
