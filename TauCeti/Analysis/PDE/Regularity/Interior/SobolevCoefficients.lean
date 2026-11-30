@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
@@ -73,9 +72,6 @@ restricted to an open set between `V` and `Ω` with compact closure in `Ω`
 * `TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top`: for drift and mass in
   `W^{k,∞}(Ω)`, `u ∈ H^{k+1}(Ω)` and data in `W^{k,2}(Ω)`, the forcing of the principal equation
   lies in `W^{k,2}(Ω)`.
-* `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
-  `W^{k,2}(Ω)` restricts to a weak solution on an open set between a compactly contained `V` and
-  `Ω`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`: interior
   `H^{k+2}` regularity for principal coefficients in `W^{k+1,∞}(Ω)`, lower-order coefficients in
   `W^{k,∞}(Ω)` and data in `W^{k,2}(Ω)`.
@@ -188,32 +184,6 @@ private theorem integral_smul_value_add_sum_sum {k : ℕ} (φ : 𝓓(Omega, ℝ)
     integrable_finsetSum _ fun _ _ => hloc _]
   simp only [integral_finsetSum _ fun _ _ => hloc _]
 
-/-- Coefficients continuous on `Ω` whose entries agree almost everywhere on `Ω` with elements of
-`W^{m,∞}(Ω)` have an essentially bounded drift- and mass-free energy density on `Ω`. -/
-private theorem memLp_energyIntegrand_of_continuousOn_of_wkp_top {m : ℕ}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (hcont : ∀ i j, ContinuousOn (fun x => a x i j) Omega)
-    (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ m,
-      (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) :
-    MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) := by
-  have hmem : ∀ i j, MemLp (fun x => a x i j) ⊤ (mu.restrict Omega) := fun i j =>
-    Wkp.memLp_of_exists_value_ae_eq (hA i j)
-  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) 0 0)
-    (aestronglyMeasurable_energyIntegrand (b := fun _ => 0) (c := fun _ => 0)
-      (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ)
-        (continuousOn_pi.2 fun i => continuousOn_pi.2 (hcont i)) Omega.isOpen.measurableSet)
-      aestronglyMeasurable_const aestronglyMeasurable_const)
-    (∑ i, ∑ j, lpNorm (fun x => a x i j) ⊤ (mu.restrict Omega) + 0 + 0) ?_
-  -- Almost everywhere, each entry is bounded by its `L^∞` norm.
-  filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
-    ae_le_lpNorm_exponent_top (hmem i j)] with x hx
-  refine opNorm_energyIntegrand_le_of_bounds
-    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lpNorm_nonneg) (fun eta xi => ?_)
-    (by simp) (by simp)
-  simpa [Real.norm_eq_abs] using (matrixBilinearForm (a x)).le_of_opNorm₂_le_of_le
-    ((norm_matrixBilinearForm_le_sum_abs (a x)).trans (Finset.sum_le_sum fun i _ =>
-      Finset.sum_le_sum fun j _ => (Real.norm_eq_abs (a x i j)) ▸ hx i j)) le_rfl le_rfl
-
 /-- The precise representatives of the entries of a coefficient field in `W^{m+1,∞}(Ω)` form a
 coefficient field with locally Lipschitz entries, equal almost everywhere on `Ω` to the given one,
 whose entries again agree almost everywhere on `Ω` with elements of `W^{m+1,∞}(Ω)`. -/
@@ -256,7 +226,11 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp
       HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value d) e ∧
       ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
         ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  have hcoeff := memLp_energyIntegrand_of_continuousOn_of_wkp_top hcont hA
+  have hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) :=
+    memLp_energyIntegrand_of_forall_memLp_top (b := fun _ => 0) (c := fun _ => 0)
+      (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ)
+        (continuousOn_pi.2 fun i => continuousOn_pi.2 (hcont i)) Omega.isOpen.measurableSet)
+      (fun i j => Wkp.memLp_of_exists_value_ae_eq (hA i j)) (memLp_top_const _) (memLp_top_const _)
   obtain ⟨w, hw⟩ := hw
   set b := EuclideanSpace.basisFun ι ℝ
   choose A hA using hA
@@ -377,32 +351,6 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
   simp only [h₅, h₄, h₆, e, EuclideanSpace.inner_basisFun_real, mul_comm]
 
 /-! ### Interior `H^{k+2}` regularity -/
-
-/-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
-`Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
-the restriction of `u` solves the same equation with the restricted data. -/
-theorem exists_energyFormH1_restrictL_eq_setIntegral
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {c : EuclideanSpace ℝ ι → ℝ} {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
-    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
-    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
-    ∃ (W : Opens (EuclideanSpace ℝ ι)) (hWΩ : W ≤ Omega),
-      closure (V : Set (EuclideanSpace ℝ ι)) ⊆ W ∧
-      closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega ∧
-      IsCompact (closure (W : Set (EuclideanSpace ℝ ι))) ∧
-      ∀ v : W1p0 mu W 2, energyFormH1 a b c (W1p.restrictL hWΩ u) (v : W1p mu W 2) =
-        ∫ x in W, Wkp.value k (Wkp.restrictL hWΩ k F) x * W1p.value (v : W1p mu W 2) x ∂mu := by
-  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
-    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
-  have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
-    SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
-  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
-  refine integral_congr_ae ?_
-  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
-  rw [hx]
 
 /-- Interior `H^{k+2}` regularity when the entries of `a` are themselves locally Lipschitz on `Ω`,
 as the precise representatives of elements of `W^{k+1,∞}(Ω)` are. -/
