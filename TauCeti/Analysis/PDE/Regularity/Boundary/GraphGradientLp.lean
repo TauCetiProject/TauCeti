@@ -917,12 +917,8 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
   -- The flat estimate for small mean oscillation, applied to `b`.
   exact eLpNorm_gradient_le_of_shearAlong hν hγd hγν hK hΩ (H := H) (fun _ => Iff.rfl) hbeq
     (fun v G' hv0 _ hvb hvp hG'p => hflat (H := H) (ν := ν) (c₀ := 0) (a := b)
-      (fun h => by simp [h] at hν) (fun _ => Iff.rfl) hbm hbbd hbosc v G' hv0 (fun φ => by
-        -- Test functions lie in `H¹₀(H)`, and their gradients are the classical ones.
-        rw [hvb ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
-        refine integral_congr_ae ?_
-        filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := H) 2 φ] with x hx
-        rw [W1p.gradient_ofTestFunctionₗ, hx]) hvp hG'p) hu0 hus hu hgp hGp
+      (fun h => by simp [h] at hν) (fun _ => Iff.rfl) hbm hbbd hbosc v G' hv0
+      (energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0 hvb) hvp hG'p) hu0 hus hu hgp hGp
 
 /-! ### The local estimate near a curved boundary portion -/
 

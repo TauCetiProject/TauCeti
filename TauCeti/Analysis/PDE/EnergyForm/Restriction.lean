@@ -92,6 +92,8 @@ integrability hypotheses on `Ω`.
   `B ⊆ Ω`, tested against test functions, for every `a'` equal to `a` on `B`.
 * `TauCeti.PDE.inner_toLp_gradient_ofTestFunctionₗ`: the test-function case,
   `⟪G - c, ∇φ⟫_{L²(B)} = ∫_B ⟨G, ∇φ⟩`.
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0`: an equation
+  `a(u, v) = ∫_B ⟨G, ∇v⟩` tested against `H¹₀(B)` holds for test functions on `B`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_top_eq_setIntegral`: if `v ∈ H¹(ℝⁿ)` solves `Δv = G`
   weakly, tested against compactly supported smooth functions, and `G = -F` on an open `Ω` with
   `F ∈ L²(Ω)`, then `v|_Ω` solves `-Δv = F` weakly on `Ω`, tested against `H¹₀(Ω)`.
@@ -600,6 +602,20 @@ theorem inner_toLp_gradient_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)
     _ = ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
         rw [integral_sub ((hGint.add hcint).congr (ae_of_all _ fun x => by simp)) hcint, hc,
           sub_zero]
+
+/-- An equation `a(u, v) = ∫_B ⟨G, ∇v⟩` tested against `v ∈ H¹₀(B)` holds in particular for test
+functions `φ` on `B`, with the classical gradient `∇φ`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0 {B : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu B 2}
+    (hu : ∀ v : W1p0 mu B 2, energyFormH1 a b c u (v : W1p mu B 2) =
+      ∫ x in B, ⟪G x, W1p.gradient (v : W1p mu B 2) x⟫_ℝ ∂mu) (φ : 𝓓(B, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu B 2 φ) =
+      ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  rw [hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := B) 2 φ] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- The `L²` pairing on `B` of a square-integrable `f` with a test function `φ` on `B` is
 `∫_B f φ`. -/

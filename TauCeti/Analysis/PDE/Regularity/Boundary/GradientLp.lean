@@ -160,7 +160,7 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   refine h (a := b) hν hH
     (ham.restrict.piecewise (hs.inter H.isOpen.measurableSet).nullMeasurableSet
       aestronglyMeasurable_const) (fun x _ => ?_) (fun c r _ _ => ⟨A, ?_, ?_⟩) u G hu0
-    (fun φ => ?_) hgp hGp
+    (energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0 hub) hgp hGp
   · -- `b x` is within `1` of `A`, whose form has norm at most `Λ`.
     exact hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hbA x).trans (min_le_right _ _))
   · exact (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith)
@@ -169,11 +169,6 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
       ((norm_setAverage_le_of_norm_le_const hm fun x _ => ?_).trans (min_le_left _ _))
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact hbA x
-  · -- Test functions lie in `H¹₀(H)`, and their gradients are the classical ones.
-    rw [hub ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
-    refine integral_congr_ae ?_
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := H) 2 φ] with x hx
-    rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-! ### Near a flat boundary portion -/
 
