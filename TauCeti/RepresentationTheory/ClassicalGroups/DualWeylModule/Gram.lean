@@ -9,8 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # The Gram matrix of a Weyl module
@@ -23,12 +22,12 @@ linear functionals on it, and a matrix acts on it through its Schur matrix
 (`TauCeti.DualWeylModule.schurMatrix`). This file puts an integral, symmetric, positive definite
 and contravariant form on the Weyl module.
 
-**The tensor embedding.** A *column-strict filling* `S` of `μ` (`ColumnStrictFilling N μ`) assigns
-to each column `j` of `μ` a set `S j` of `μ.colLen j` letters, listed increasingly down the column.
-These index the basis tensors of the tensor product over the columns `j` of the exterior powers
-`⋀^{μ.colLen j} R^N`. The bideterminant `Π_S` of such a filling is the product over the columns of
-the minors of `y` on the rows `S j` and the first `μ.colLen j` columns. Its coordinates in the
-standard basis form the **tensor embedding**
+**The tensor embedding.** A *column-strict filling* `S` of `μ` (`TauCeti.ColumnStrictFilling N μ`)
+assigns to each column `j` of `μ` a set `S j` of `μ.colLen j` letters, listed increasingly down
+the column. These index the basis tensors of the tensor product over the columns `j` of the
+exterior powers `⋀^{μ.colLen j} R^N`. The bideterminant `Π_S` of such a filling is the product
+over the columns of the minors of `y` on the rows `S j` and the first `μ.colLen j` columns. Its
+coordinates in the standard basis form the **tensor embedding**
 `ι = TauCeti.DualWeylModule.tensorEmbedding R N μ`: `Π_S = ∑ U, ι S U • b_U`. The entries are
 integers, the same over every ring. Semistandard tableaux have strictly increasing columns, and
 their rows of `ι` are the rows of the identity matrix, so `ι` is injective. A matrix `g` acts on
@@ -42,16 +41,17 @@ is `∑ S, Π_S(x) * Π_S(y)`; expanding each `Π_S` in the standard basis gives
 `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)` for the **Gram matrix** `G = ιᵀ * ι`
 (`TauCeti.DualWeylModule.gramMatrix R N μ`), `ev_x` the values of the standard bideterminants at
 `x` (`TauCeti.DualWeylModule.evalVector`). Over an infinite integral domain, `ℤ` for instance,
-`G` is the only matrix with this property. It is symmetric, positive definite over `ℤ`, `ℚ`, `ℝ`
-and `ℂ` (indeed over every ordered star ring in which `star x * x > 0` for `x ≠ 0`), and it makes
-`g` and its
-transpose adjoint: `G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
+`G` is the only matrix with this property. It is symmetric and positive definite over `ℤ`, `ℚ`,
+`ℝ` and `ℂ` (indeed over every ordered star ring in which `star x * x > 0` for `x ≠ 0`).
+
+**Contravariance.** The Gram matrix defines the symmetric bilinear pairing
+`⟨v, w⟩ = v ⬝ᵥ (G *ᵥ w)` on the Weyl module; over `ℂ` this is the bilinear form, not the
+positive definite Hermitian form `star v ⬝ᵥ (G *ᵥ w)`. For this pairing the action of a matrix `g`
+and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ) *ᵥ v, w⟩`, that is
+`G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
 
 ## Main definitions
 
-* `TauCeti.DualWeylModule.ColumnStrictFilling N μ`: the column-strict fillings of `μ`, recorded by
-  the sets of letters of their columns, and `TauCeti.DualWeylModule.ColumnStrictFilling.filling`,
-  the filling itself.
 * `TauCeti.DualWeylModule.tensorEmbedding R N μ`: the coordinates of the bideterminants of
   column-strict fillings in the standard basis.
 * `TauCeti.DualWeylModule.tensorCompound μ g`: the action of `g` on the tensors, the product over
@@ -64,12 +64,12 @@ transpose adjoint: `G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
 * `TauCeti.DualWeylModule.bideterminant_filling_eq_sum` and
   `TauCeti.DualWeylModule.tensorEmbedding_eq_iff`: the expansion that defines the tensor
   embedding, and its uniqueness.
-* `TauCeti.DualWeylModule.span_range_bideterminant_filling`: the bideterminants of column-strict
-  fillings span the dual Weyl module.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
 * `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT` and
-  `TauCeti.DualWeylModule.mulVec_injective_tensorEmbedding`: the rows of the semistandard
+  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`: the rows of the semistandard
   tableaux form the identity matrix, so the embedding is injective.
+* `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
+  `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_schurMatrix`: `ι * S(g) = Λ(g) * ι`.
 * `TauCeti.DualWeylModule.weylKernel_eq_sum`: the Cauchy–Binet expansion of the Weyl kernel.
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
@@ -109,81 +109,7 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N N' n : ℕ} {μ : YoungDiagram}
 
-/-! ### Column-strict fillings -/
-
-/-- A **column-strict filling** of the Young diagram `μ` by the letters `0, …, N - 1`, recorded by
-its columns: the set `S j` of the `μ.colLen j` letters of each column `j` of `μ`. Listed in
-increasing order down each column, they give a filling whose columns increase strictly
-(`TauCeti.DualWeylModule.ColumnStrictFilling.filling`). They index the basis tensors of the tensor
-product over the columns `j` of the exterior powers `⋀^{μ.colLen j} R^N`. -/
-abbrev ColumnStrictFilling (N : ℕ) (μ : YoungDiagram) : Type :=
-  ∀ j : Fin (μ.rowLen 0), Set.powersetCard (Fin N) (μ.colLen j)
-
-namespace ColumnStrictFilling
-
-/-- The filling of `μ` by letters of a column-strict filling: the cell `(i, j)` holds the `i`-th
-smallest letter of the column set `S j`. -/
-def filling (S : ColumnStrictFilling N μ) (i j : ℕ) (h : (i, j) ∈ μ) : Fin N :=
-  ofFinEmbEquiv.symm
-    (S ⟨j, (YoungDiagram.mem_iff_lt_rowLen.mp h).trans_le (μ.rowLen_anti 0 i (Nat.zero_le i))⟩)
-    ⟨i, YoungDiagram.mem_iff_lt_colLen.mp h⟩
-
-@[simp]
-theorem filling_apply (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0))
-    (a : Fin (μ.colLen j)) (h : ((a : ℕ), (j : ℕ)) ∈ μ) :
-    S.filling a j h = ofFinEmbEquiv.symm (S j) a :=
-  (rfl)
-
-/-- The column sets of a semistandard tableau, whose columns increase strictly. -/
-def ofBoundedSSYT (U : BoundedSSYT N μ) : ColumnStrictFilling N μ := fun j ↦
-  ofFinEmbEquiv (OrderEmbedding.ofStrictMono
-    (fun a : Fin (μ.colLen j) ↦ ssytFilling U a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt))
-    fun a b hab ↦ Fin.lt_def.mpr (by
-      simpa only [val_ssytFilling] using
-        U.val.col_strict hab (YoungDiagram.mem_iff_lt_colLen.mpr b.isLt)))
-
-/-- The column sets of a semistandard tableau, listed increasingly, give back the tableau. -/
-@[simp]
-theorem filling_ofBoundedSSYT (U : BoundedSSYT N μ) :
-    (ofBoundedSSYT U).filling = ssytFilling U := by
-  funext i j h
-  simp only [filling, ofBoundedSSYT, Equiv.symm_apply_apply]
-  -- The order embedding of the column evaluates to the column, as in
-  -- `OrderEmbedding.coe_ofStrictMono`; its column index `⟨j, _⟩` blocks rewriting with it.
-  rfl
-
-end ColumnStrictFilling
-
 open ColumnStrictFilling
-
-/-- The bideterminant of a column-strict filling is the product over the columns `j` of `μ` of the
-minors of the matrix of variables on the rows `S j` and the first `μ.colLen j` columns. -/
-theorem bideterminant_filling (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFilling N μ) :
-    bideterminant R μ hμ S.filling = ∏ j : Fin (μ.rowLen 0),
-      mvPolynomialMinor R (ofFinEmbEquiv.symm (S j))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)) := by
-  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl, Finset.prod_range]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp only [columnMinor_def, filling_apply]
-
-/-- The value of the bideterminant of a column-strict filling at a matrix `x`: the product over the
-columns `j` of `μ` of the minors of `x` on the rows `S j` and the first `μ.colLen j` columns. -/
-theorem eval_bideterminant_filling (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFilling N μ)
-    (x : Matrix (Fin N) (Fin n) R) :
-    eval (fun p ↦ x p.1 p.2) (bideterminant R μ hμ S.filling) = ∏ j : Fin (μ.rowLen 0),
-      (x.submatrix (ofFinEmbEquiv.symm (S j))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
-  simp [bideterminant_filling, ← coe_aeval_eq_eval]
-
-/-- **The bideterminants of column-strict fillings span the dual Weyl module**: the standard
-bideterminant `b_U` of a semistandard tableau `U` is the bideterminant of its column sets. -/
-theorem span_range_bideterminant_filling (hμ : μ.colLen 0 ≤ n) :
-    Submodule.span R (Set.range fun S : ColumnStrictFilling N μ ↦ bideterminant R μ hμ S.filling) =
-      dualWeylModule R N fun s : Fin n ↦ μ.rowLen s :=
-  le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun S ↦
-      bideterminant_mem_dualWeylModule R μ hμ S.filling))
-    ((span_bideterminant_ssytFilling_eq R N hμ).symm.le.trans (Submodule.span_mono
-      (Set.range_subset_iff.mpr fun U ↦ ⟨ofBoundedSSYT U, congrArg _ (filling_ofBoundedSSYT U)⟩)))
 
 /-! ### The tensor embedding -/
 
@@ -238,7 +164,8 @@ theorem tensorEmbedding_map {S : Type*} [CommRing S] (φ : R →+* S) :
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
 
 /-- **The rows of the semistandard tableaux form the identity matrix.** The bideterminant of the
-column sets of a semistandard tableau `U` is the standard bideterminant `b_U`. -/
+column-strict filling of a semistandard tableau `U` is the standard bideterminant `b_U`. -/
+@[simp]
 theorem submatrix_tensorEmbedding_ofBoundedSSYT [DecidableEq (BoundedSSYT N μ)] :
     (tensorEmbedding R N μ).submatrix ofBoundedSSYT id = 1 := by
   ext U V
@@ -252,7 +179,7 @@ theorem submatrix_tensorEmbedding_ofBoundedSSYT [DecidableEq (BoundedSSYT N μ)]
 
 /-- **The tensor embedding is injective**: it has the left inverse that keeps the rows of the
 semistandard tableaux. -/
-theorem mulVec_injective_tensorEmbedding :
+theorem tensorEmbedding_mulVec_injective :
     Function.Injective (tensorEmbedding R N μ).mulVec := by
   classical
   intro v w hvw
@@ -278,6 +205,23 @@ theorem tensorCompound_apply (g : Matrix (Fin N') (Fin N) R) (S : ColumnStrictFi
     (T : ColumnStrictFilling N μ) :
     tensorCompound μ g S T = ∏ j : Fin (μ.rowLen 0), g.compound (μ.colLen j) (S j) (T j) :=
   (rfl)
+
+/-- The identity matrix acts on the tensors as the identity. -/
+@[simp]
+theorem tensorCompound_one [DecidableEq (ColumnStrictFilling N μ)] :
+    tensorCompound μ (1 : Matrix (Fin N) (Fin N) R) = 1 := by
+  ext S T
+  simp [tensorCompound_apply, Matrix.one_apply, Fintype.prod_boole, funext_iff]
+
+/-- **The action on tensors is multiplicative**, for rectangular matrices too: by the Cauchy–Binet
+formula `Matrix.compound_mul` in each column. -/
+@[simp]
+theorem tensorCompound_mul {N'' : ℕ} (g : Matrix (Fin N'') (Fin N') R)
+    (h : Matrix (Fin N') (Fin N) R) :
+    tensorCompound μ (g * h) = tensorCompound μ g * tensorCompound μ h := by
+  ext S T
+  simp only [tensorCompound_apply, compound_mul, Matrix.mul_apply, Finset.prod_univ_sum,
+    Fintype.piFinset_univ, Finset.prod_mul_distrib]
 
 /-- The action on tensors commutes with transposition. -/
 @[simp]
@@ -344,12 +288,18 @@ theorem weylKernel_eq_sum (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det *
         (y.submatrix (ofFinEmbEquiv.symm T)
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
-    rw [submatrix_mul _ _ _ id _ Function.bijective_id]
-    refine (TauCeti.det_mul_transpose_eq_sum_plucker_mul (yᵀ.submatrix _ id).row
-      (x.submatrix id _)ᵀ.row).trans (Finset.sum_congr rfl fun T _ ↦ ?_)
-    rw [TauCeti.plucker_apply, TauCeti.plucker_apply, mul_comm, ← det_transpose (x.submatrix _ _),
-      ← det_transpose (y.submatrix _ _)]
-    rfl
+    set c := Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)
+    have hM : (yᵀ * x).submatrix c c =
+        Matrix.of (fun i k ↦ y k (c i)) * (Matrix.of fun i k ↦ x k (c i))ᵀ := by
+      ext i i'
+      simp [Matrix.mul_apply]
+    -- The Plücker coordinate of the columns `c` of `z` at `T` is the minor on the rows `T`.
+    have hpl (z : Matrix (Fin N) (Fin n) R) (T : Set.powersetCard (Fin N) (μ.colLen j)) :
+        TauCeti.plucker (fun i k ↦ z k (c i)) T = (z.submatrix (ofFinEmbEquiv.symm T) c).det := by
+      rw [TauCeti.plucker_apply, ← det_transpose]
+      exact congrArg det (Matrix.ext fun _ _ ↦ by simp)
+    rw [hM, TauCeti.det_mul_transpose_eq_sum_plucker_mul]
+    exact Finset.sum_congr rfl fun T _ ↦ by rw [hpl, hpl, mul_comm]
   simp only [weylKernel_def, hj, prod_univ_sum, Fintype.piFinset_univ,
     eval_bideterminant_filling, prod_mul_distrib]
 
@@ -402,17 +352,12 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
     (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
   have hv (x : {x ∈ Set.pi Set.univ fun _ : Fin N × Fin n ↦ Set.range φ |
       eval x (1 : MvPolynomial (Fin N × Fin n) (FractionRing R)) ≠ 0}) :
-      ∃ x' : Matrix (Fin N) (Fin n) R, (fun T : BoundedSSYT N μ ↦
-        eval x.val (bideterminant (FractionRing R) μ hμ (ssytFilling T))) =
-          φ ∘ evalVector μ hμ x' := by
+      ∃ x' : Matrix (Fin N) (Fin n) R,
+        evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b)) = φ ∘ evalVector μ hμ x' := by
     choose x' hx' using fun p ↦ Set.mem_univ_pi.mp x.prop.1 p
-    refine ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
-    rw [← evalVector_map]
-    funext T
-    rw [evalVector_apply]
-    congr 2
-    funext p
-    exact (hx' p).symm
+    have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ :=
+      Matrix.ext fun a b ↦ by rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply, hx' (a, b)]
+    exact ⟨Matrix.of fun a b ↦ x' (a, b), by rw [hx, evalVector_map]⟩
   suffices hA : (A - gramMatrix R N μ).map φ = 0 by
     rw [eq_comm, ← sub_eq_zero]
     exact (Matrix.map_injective hφ) (hA.trans (Matrix.map_zero φ (map_zero φ)).symm)
@@ -432,9 +377,8 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
 partial order in which `star x * x` is positive for every nonzero `x`: over `ℤ`, `ℚ` and `ℝ`
 (`mul_self_pos`), over `ℂ` and every star-ordered ring with a proper star
 (`star_mul_self_pos_iff`), and over ordered rings that are not star-ordered, such as `ℤ[X]` ordered
-by the sign of the leading coefficient. It is `ιᵀ * ι` for an injective `ι` with integer entries,
-so that `star v ⬝ᵥ (G *ᵥ v)` is the sum over the column-strict fillings `S` of
-`star (ι *ᵥ v) S * (ι *ᵥ v) S`. -/
+by the sign of the leading coefficient. It is `ιᴴ * ι` for the injective `ι`, whose entries are
+integers (`Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`). -/
 theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
   have hι : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
@@ -442,23 +386,29 @@ theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     ext S U
     simp
   rw [gramMatrix_def, ← hι]
-  refine PosDef.of_dotProduct_mulVec_pos (isHermitian_conjTranspose_mul_self _) fun v hv ↦ ?_
-  obtain ⟨S, hS⟩ := Function.ne_iff.mp
-    ((mulVec_injective_tensorEmbedding (R := R) (N := N) (μ := μ)).ne hv)
-  rw [mulVec_zero] at hS
-  rw [← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
-  refine Finset.sum_pos' (fun T _ ↦ ?_) ⟨S, Finset.mem_univ S, h _ hS⟩
-  obtain hT | hT := eq_or_ne ((tensorEmbedding R N μ *ᵥ v) T) 0
-  · simp [hT]
-  · exact (h _ hT).le
+  exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _ tensorEmbedding_mulVec_injective
 
 /-- **The Gram form makes a matrix and its transpose adjoint**: `G * S(g) = S(gᵀ)ᵀ * G` for every
-rectangular matrix `g`. -/
+rectangular matrix `g : Matrix (Fin N') (Fin N) R`. Equivalently, for the symmetric bilinear
+pairings `⟨v, w⟩ = v ⬝ᵥ (G *ᵥ w)` defined by the Gram matrices in `N'` and in `N` letters (bilinear,
+without complex conjugation), `S(g)` and `S(gᵀ)` are adjoint:
+`⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ) *ᵥ v, w⟩`. -/
 theorem gramMatrix_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
     gramMatrix R N' μ * schurMatrix μ g = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
-  rw [gramMatrix_def, gramMatrix_def, Matrix.mul_assoc, tensorEmbedding_mul_schurMatrix,
-    ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← transpose_mul, tensorEmbedding_mul_schurMatrix,
-    transpose_mul, tensorCompound_transpose, transpose_transpose, Matrix.mul_assoc]
+  -- The intertwining identity at `gᵀ`, transposed: `S(gᵀ)ᵀ * ιᵀ = ιᵀ * Λ(g)`.
+  have hgT : (schurMatrix μ gᵀ)ᵀ * (tensorEmbedding R N μ)ᵀ =
+      (tensorEmbedding R N' μ)ᵀ * tensorCompound μ g := by
+    rw [← transpose_mul, tensorEmbedding_mul_schurMatrix, transpose_mul, tensorCompound_transpose,
+      transpose_transpose]
+  calc gramMatrix R N' μ * schurMatrix μ g
+      = (tensorEmbedding R N' μ)ᵀ * (tensorEmbedding R N' μ * schurMatrix μ g) := by
+        rw [gramMatrix_def, Matrix.mul_assoc]
+    _ = (tensorEmbedding R N' μ)ᵀ * (tensorCompound μ g * tensorEmbedding R N μ) := by
+        rw [tensorEmbedding_mul_schurMatrix]
+    _ = (schurMatrix μ gᵀ)ᵀ * (tensorEmbedding R N μ)ᵀ * tensorEmbedding R N μ := by
+        rw [hgT, Matrix.mul_assoc]
+    _ = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
+        rw [gramMatrix_def, Matrix.mul_assoc]
 
 end DualWeylModule
 

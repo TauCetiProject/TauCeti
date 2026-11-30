@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -61,8 +62,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 ## Main definitions
 
 * `TauCeti.DualWeylModule.schurMatrix μ z`: the Schur matrix of `z`.
-* `TauCeti.DualWeylModule.evalVector μ hμ y`: the values of the standard bideterminants at a matrix
-  `y`.
 * `TauCeti.DualWeylModule.schurMatrixHom μ` and `TauCeti.DualWeylModule.schurRep μ e`: the Schur
   matrices of square matrices as a monoid homomorphism, and the representation
   `g ↦ det g ^ e • schurMatrix μ g` of `GL_N(R)`.
@@ -81,7 +80,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector`: `S(z) *ᵥ ev_y = ev_{z * y}`.
-* `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -281,28 +279,6 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
   (rfl)
 
 /-! ### Evaluation vectors -/
-
-/-- The **evaluation vector** of a matrix `y` with `n ≥ μ.colLen 0` columns: the values at `y` of
-the standard bideterminants of the tableaux of shape `μ` in `N` letters. -/
-noncomputable def evalVector (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
-    BoundedSSYT N μ → R :=
-  fun U => eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U))
-
-@[simp]
-theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R)
-    (U : BoundedSSYT N μ) :
-    evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
-  (rfl)
-
-/-- **Base change of evaluation vectors.** The evaluation vector of the image of `y` under a
-homomorphism of commutative rings `φ : R → S` is the image of the evaluation vector of `y`. -/
-theorem evalVector_map {S : Type*} [CommRing S] (hμ : μ.colLen 0 ≤ n) (φ : R →+* S)
-    (y : Matrix (Fin N) (Fin n) R) :
-    evalVector μ hμ (y.map φ) = φ ∘ evalVector μ hμ y := by
-  funext U
-  rw [Function.comp_apply, evalVector_apply, evalVector_apply, ← map_bideterminant R φ, eval_map,
-    eval₂_comp]
-  rfl
 
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
 theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin N') (Fin N) R)

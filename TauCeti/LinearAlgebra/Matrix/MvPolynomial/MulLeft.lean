@@ -144,12 +144,16 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor_eq_sum {R : Type*} [CommRing R] [L
     mvPolynomialMulLeft g (mvPolynomialMinor R row col) =
       ∑ T : Set.powersetCard m r, C (g.submatrix row (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
         mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm T) col := by
-  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
-    submatrix_mul _ _ _ id _ Function.bijective_id]
-  refine (TauCeti.det_mul_transpose_eq_sum_plucker_mul (((g.map C).submatrix row id).row)
-    (((mvPolynomialX m n R).submatrix id col)ᵀ.row)).trans (Finset.sum_congr rfl fun T _ ↦ ?_)
+  have hM : (g.map C * mvPolynomialX m n R).submatrix row col =
+      Matrix.of (fun i k ↦ C (g (row i) k)) * (Matrix.of fun i k ↦ X (k, col i))ᵀ := by
+    ext i i'
+    simp [Matrix.mul_apply]
+  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor, hM,
+    TauCeti.det_mul_transpose_eq_sum_plucker_mul]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
   rw [TauCeti.plucker_apply, TauCeti.plucker_apply, RingHom.map_det,
     mvPolynomialMinor_eq_det_submatrix, ← det_transpose (Matrix.submatrix _ _ col)]
-  rfl
+  exact congrArg₂ (· * ·) (congrArg det (Matrix.ext fun _ _ ↦ by simp))
+    (congrArg det (Matrix.ext fun _ _ ↦ by simp))
 
 end Matrix
