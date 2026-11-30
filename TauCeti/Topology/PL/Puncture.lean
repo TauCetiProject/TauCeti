@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.PL.Structure
+public import TauCeti.Topology.Triangulable.FiniteCWType
 
 /-!
 # Finite punctures of spaces with a PL structure
 
 By placing vertices at arbitrary finite subsets
-(`TauCeti.IsTriangulable.exists_vertex_image_of_compactSpace`) and passing to the complement model
-in the barycentric subdivision (`TauCeti.IsTriangulable.finiteCWType_compl`), removing any finite
-subset `S` from a space carrying a `PLStructure` (with or without boundary, connected or not, in any
-dimension `n`) yields a space `↥Sᶜ` of finite CW type.
+(`AbstractSimplicialComplex.exists_vertex_image_of_compactSpace`) and passing to the complement
+model in the barycentric subdivision (`TauCeti.IsTriangulable.finiteCWType_compl`), removing any
+finite subset `S` from a space carrying a `PLStructure` (with or without boundary, connected or
+not, in any dimension `n`) yields a space `↥Sᶜ` of finite CW type.
 
 ## Main results
 
@@ -42,9 +43,9 @@ connectedness, or dimension lower bound is required. -/
 theorem exists_vertex_image (s : PLStructure M n) {S : Set M} (hS : S.Finite) :
     ∃ (s' : PLStructure M n) (V : Set s'.ι), s'.e '' (s'.K.vertex '' V) = S := by
   have := s.compactSpace
-  obtain ⟨ι', K', e', V, hfin, hman, hV⟩ :=
-    s.isCombinatoriallyTriangulable.exists_vertex_image_of_compactSpace hS
-  exact ⟨{ ι := ι', K := K', isCombinatorialManifold := hman, e := e' }, V, hV⟩
+  obtain ⟨ι', K', e', V, hfin, hman, hV⟩ := s.K.exists_vertex_image_of_compactSpace s.e hS
+  exact ⟨{ ι := ι', K := K', isCombinatorialManifold := hman n s.isCombinatorialManifold, e := e' },
+    V, hV⟩
 
 /-- Removing any finite subset `S : Set M` from a space carrying a `PLStructure` leaves a space
 of finite CW type. -/

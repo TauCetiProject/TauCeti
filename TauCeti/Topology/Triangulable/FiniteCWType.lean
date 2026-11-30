@@ -18,16 +18,17 @@ forces the triangulating complex to have finitely many vertices, hence finitely 
 the existing simplicial CW structure then supplies a Hausdorff finite CW model. In particular,
 no local finiteness hypothesis on the supplied triangulation is needed.
 
-Moreover, any finite subset `S` of a compact triangulable space can be realized as a vertex image
-in some finite triangulation (`TauCeti.IsTriangulable.exists_vertex_image_of_compactSpace`), so
-passing to the complement model in the barycentric subdivision shows that deleting any finite
-subset preserves `TauCeti.FiniteCWType` (`TauCeti.IsTriangulable.finiteCWType_compl`).
+Moreover, any finite subset `S` of a compact space triangulated by `K` can be realized as a
+vertex image in some finite triangulation
+(`AbstractSimplicialComplex.exists_vertex_image_of_compactSpace`), so passing to the complement
+model in the barycentric subdivision shows that deleting any finite subset preserves
+`TauCeti.FiniteCWType` (`TauCeti.IsTriangulable.finiteCWType_compl`).
 
 ## Main results
 
 * `TauCeti.IsTriangulable.finiteCWType`: a compact triangulable space has finite CW type.
-* `TauCeti.IsTriangulable.exists_vertex_image_of_compactSpace`: every finite subset of a compact
-  triangulable space is a vertex image in a finite triangulation.
+* `AbstractSimplicialComplex.exists_vertex_image_of_compactSpace`: every finite subset of a
+  compact space triangulated by `K` is a vertex image in a finite triangulation.
 * `TauCeti.IsTriangulable.finiteCWType_compl`: removing any finite subset from a compact
   triangulable space leaves a space of finite CW type.
 
@@ -64,7 +65,7 @@ theorem IsTriangulable.finiteCWType {X : Type u} [TopologicalSpace X] [CompactSp
 `S : Set X`, there exist a finite complex `K'`, a homeomorphism `e' : Realization K' ≃ₜ X`, and a
 vertex subset `V` whose vertex image under `e'` equals `S`, preserving combinatorial manifold
 dimension. -/
-theorem _root_.AbstractSimplicialComplex.exists_finite_vertex_image_of_homeomorph
+theorem _root_.AbstractSimplicialComplex.exists_vertex_image_of_compactSpace
     {X : Type u} [TopologicalSpace X] [CompactSpace X] {ι : Type w}
     (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
     ∃ (ι' : Type w) (K' : AbstractSimplicialComplex ι')
@@ -75,20 +76,12 @@ theorem _root_.AbstractSimplicialComplex.exists_finite_vertex_image_of_homeomorp
       e' '' (K'.vertex '' V) = S := by
   have := e.symm.compactSpace
   have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
-  obtain ⟨ι', K', e', V, hfin', hman', hV⟩ :=
-    K.exists_homeomorph_vertex_image_of_homeomorph e hS
-  exact ⟨ι', K', e', V, hfin' hfin, hman', hV⟩
-
-/-- Every finite subset of a compact triangulable space is the image of a vertex set in some
-finite complex `K'` and homeomorphism `e : Realization K' ≃ₜ X`. -/
-theorem IsTriangulable.exists_vertex_image_of_compactSpace
-    {X : Type u} [TopologicalSpace X] [CompactSpace X]
-    (htri : IsTriangulable.{w} X) {S : Set X} (hS : S.Finite) :
-    ∃ (ι : Type w) (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) (V : Set ι),
-      Finite ι ∧ e '' (K.vertex '' V) = S := by
-  obtain ⟨ι, K, ⟨e⟩⟩ := (isTriangulable_iff X).mp htri
-  obtain ⟨ι', K', e', V, hfin', -, hV⟩ := K.exists_finite_vertex_image_of_homeomorph e hS
-  exact ⟨ι', K', e', V, hfin', hV⟩
+  obtain ⟨ι', K', e₀, V, hfin', hman', hV⟩ :=
+    K.exists_homeomorph_vertex_image_of_finite (hS.preimage e.injective.injOn)
+  refine ⟨ι', K', e₀.trans e, V, hfin' hfin, hman', ?_⟩
+  rw [← Set.image_preimage_eq S e.surjective, ← hV]
+  ext y
+  simp [Homeomorph.trans_apply]
 
 /-- Removing any finite subset from a compact triangulable space leaves a space of finite CW type.
 No manifold, smoothness, connectedness, or dimension lower bound is needed. -/
@@ -97,7 +90,8 @@ theorem IsTriangulable.finiteCWType_compl
     (htri : IsTriangulable.{w} X) {S : Set X} (hS : S.Finite) :
     FiniteCWType ↥Sᶜ := by
   have htri' : IsTriangulable.{u} X := htri.lift_of_compactSpace
-  obtain ⟨ι, K, e, V, hfin, hV⟩ := htri'.exists_vertex_image_of_compactSpace hS
+  obtain ⟨ι₀, K₀, ⟨e₀⟩⟩ := (isTriangulable_iff X).mp htri'
+  obtain ⟨ι, K, e, V, hfin, -, hV⟩ := K₀.exists_vertex_image_of_compactSpace e₀ hS
   have heq : e ⁻¹' Sᶜ = (K.vertex '' V)ᶜ := by
     rw [← hV, preimage_compl, e.injective.preimage_image]
   have := K.instFiniteCWTypeComplVertexImage V

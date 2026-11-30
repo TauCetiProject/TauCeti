@@ -45,8 +45,6 @@ of `S` is a vertex image.
 * `AbstractSimplicialComplex.exists_homeomorph_finset_vertex_image` and
   `AbstractSimplicialComplex.exists_homeomorph_vertex_image_of_finite`: finite-set vertex
   placement.
-* `AbstractSimplicialComplex.exists_homeomorph_vertex_image_of_homeomorph`: finite-set vertex
-  placement transported along a homeomorphism `Realization K ≃ₜ X`.
 
 ## References
 
@@ -356,28 +354,6 @@ theorem exists_homeomorph_vertex_image_of_finite {ι : Type u} [DecidableEq ι]
   · intro hs
     obtain ⟨u, hu⟩ := hvert s (hS.mem_toFinset.mpr hs)
     exact ⟨K'.vertex u, ⟨u, by simpa [hu] using hs, rfl⟩, hu⟩
-
-/-- Transporting `exists_homeomorph_vertex_image_of_finite` along a homeomorphism
-`e : Realization K ≃ₜ X`: any finite subset `S : Set X` is the vertex image under some complex
-`K'` and homeomorphism `e' : Realization K' ≃ₜ X`, preserving vertex finiteness and combinatorial
-manifold dimension. -/
-theorem exists_homeomorph_vertex_image_of_homeomorph {ι : Type u} [DecidableEq ι]
-    {X : Type*} [TopologicalSpace X] (K : AbstractSimplicialComplex ι)
-    (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
-    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
-      (e' : Realization K' ≃ₜ X) (V : Set ι'),
-      (Finite ι → Finite ι') ∧
-      (∀ n, PreAbstractSimplicialComplex.IsCombinatorialManifold
-        K.toPreAbstractSimplicialComplex n →
-        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
-          K'.toPreAbstractSimplicialComplex n) ∧
-      e' '' (K'.vertex '' V) = S := by
-  obtain ⟨ι', K', e₀, V, hfin, hman, hV⟩ :=
-    K.exists_homeomorph_vertex_image_of_finite (hS.preimage e.injective.injOn)
-  refine ⟨ι', K', e₀.trans e, V, hfin, hman, ?_⟩
-  rw [← Set.image_preimage_eq S e.surjective, ← hV]
-  ext y
-  simp [Homeomorph.trans_apply]
 
 end VertexPlacement
 
