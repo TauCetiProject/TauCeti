@@ -116,10 +116,10 @@ private theorem hasDerivAt_aeval_diagonal_add_smul (d : n → ℝ) (K : Matrix n
         diagonal fun i ↦ ((q.eval (d i) : ℝ) : 𝕜) := by
     have hd : (diagonal (RCLike.ofReal ∘ d) : Matrix n n 𝕜) =
         (Algebra.ofId ℝ 𝕜).mapMatrix (diagonal d) := by
-      rw [AlgHom.mapMatrix_apply, diagonal_map (map_zero _)]
-      rfl
+      simp only [AlgHom.mapMatrix_apply, diagonal_map (map_zero _), Algebra.ofId_apply,
+        RCLike.algebraMap_eq_ofReal, Function.comp_def]
     rw [hd, aeval_algHom_apply, aeval_diagonal, AlgHom.mapMatrix_apply, diagonal_map (map_zero _)]
-    rfl
+    simp only [Algebra.ofId_apply, RCLike.algebraMap_eq_ofReal]
   induction p using Polynomial.induction_on with
   | C c =>
     simp only [aeval_C]
