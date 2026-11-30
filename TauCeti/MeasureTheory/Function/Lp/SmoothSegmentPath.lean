@@ -14,18 +14,18 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 
 For points `x` and `y` in a real normed space and any measure `μ` on `ℝ`, the smooth path
 `TauCeti.smoothSegmentPath x y` (`s ↦ x + ψ(s) (y - x)`) is essentially bounded and defines an
-element `TauCeti.smoothSegmentPathL x y` of `L∞(μ)`. It depends `1`-Lipschitz on the endpoint `y`
-(`TauCeti.lipschitzWith_smoothSegmentPathL`) and reduces to the constant class when `x = y`
-(`TauCeti.smoothSegmentPathL_self`).
+element `TauCeti.smoothSegmentPathLp x y` of `L∞(μ)`. It depends `1`-Lipschitz on the endpoint `y`
+(`TauCeti.lipschitzWith_smoothSegmentPathLp`) and reduces to the constant class when `x = y`
+(`TauCeti.smoothSegmentPathLp_self`).
 
 ## Main declarations
 
 * `TauCeti.memLp_smoothSegmentPath`: `TauCeti.smoothSegmentPath x y` belongs to `L∞(μ)`.
-* `TauCeti.smoothSegmentPathL`: the `L∞(μ)` class of `TauCeti.smoothSegmentPath x y`.
-* `TauCeti.smoothSegmentPathL_def`: definitional equation for `TauCeti.smoothSegmentPathL`.
-* `TauCeti.coeFn_smoothSegmentPathL`: almost everywhere agreement with `TauCeti.smoothSegmentPath`.
-* `TauCeti.smoothSegmentPathL_self`: normal form for equal endpoints.
-* `TauCeti.lipschitzWith_smoothSegmentPathL`: `1`-Lipschitz dependence on the endpoint.
+* `TauCeti.smoothSegmentPathLp`: the `L∞(μ)` class of `TauCeti.smoothSegmentPath x y`.
+* `TauCeti.smoothSegmentPathLp_def`: definitional equation for `TauCeti.smoothSegmentPathLp`.
+* `TauCeti.coeFn_smoothSegmentPathLp`: almost everywhere agreement with `TauCeti.smoothSegmentPath`.
+* `TauCeti.smoothSegmentPathLp_self`: normal form for equal endpoints.
+* `TauCeti.lipschitzWith_smoothSegmentPathLp`: `1`-Lipschitz dependence on the endpoint.
 -/
 
 public section
@@ -47,35 +47,35 @@ theorem memLp_smoothSegmentPath (x y : E) : MemLp (smoothSegmentPath x y) ∞ μ
         norm_smoothSegmentPath_sub_smoothSegmentPath_le x y 0 0 s
 
 /-- The `L∞` class of `TauCeti.smoothSegmentPath x y`. -/
-def smoothSegmentPathL (x y : E) : Lp E ∞ μ :=
+def smoothSegmentPathLp (x y : E) : Lp E ∞ μ :=
   (memLp_smoothSegmentPath x y).toLp _
 
-/-- Definitional equation for `TauCeti.smoothSegmentPathL`. -/
-theorem smoothSegmentPathL_def (x y : E) :
-    (smoothSegmentPathL x y : Lp E ∞ μ) = (memLp_smoothSegmentPath x y).toLp _ :=
+/-- Definitional equation for `TauCeti.smoothSegmentPathLp`. -/
+theorem smoothSegmentPathLp_def (x y : E) :
+    (smoothSegmentPathLp x y : Lp E ∞ μ) = (memLp_smoothSegmentPath x y).toLp _ :=
   (rfl)
 
-/-- `TauCeti.smoothSegmentPathL x y` agrees almost everywhere with
+/-- `TauCeti.smoothSegmentPathLp x y` agrees almost everywhere with
 `TauCeti.smoothSegmentPath x y`. -/
-theorem coeFn_smoothSegmentPathL (x y : E) :
-    (smoothSegmentPathL x y : Lp E ∞ μ) =ᵐ[μ] smoothSegmentPath x y :=
+theorem coeFn_smoothSegmentPathLp (x y : E) :
+    (smoothSegmentPathLp x y : Lp E ∞ μ) =ᵐ[μ] smoothSegmentPath x y :=
   (memLp_smoothSegmentPath x y).coeFn_toLp
 
-/-- When the endpoints coincide, `TauCeti.smoothSegmentPathL x x` is the constant class `x`. -/
+/-- When the endpoints coincide, `TauCeti.smoothSegmentPathLp x x` is the constant class `x`. -/
 @[simp]
-theorem smoothSegmentPathL_self (x : E) :
-    (smoothSegmentPathL x x : Lp E ∞ μ) = (memLp_top_const x).toLp (fun _ ↦ x) :=
-  Lp.ext ((coeFn_smoothSegmentPathL x x).trans <|
+theorem smoothSegmentPathLp_self (x : E) :
+    (smoothSegmentPathLp x x : Lp E ∞ μ) = (memLp_top_const x).toLp (fun _ ↦ x) :=
+  Lp.ext ((coeFn_smoothSegmentPathLp x x).trans <|
     (Filter.EventuallyEq.of_eq (funext fun s ↦ smoothSegmentPath_self x s)).trans
       (memLp_top_const x).coeFn_toLp.symm)
 
-/-- The `L∞` class `TauCeti.smoothSegmentPathL x` depends `1`-Lipschitz on the endpoint `y`. -/
-theorem lipschitzWith_smoothSegmentPathL (x : E) :
-    LipschitzWith 1 (smoothSegmentPathL (μ := μ) x) :=
+/-- The `L∞` class `TauCeti.smoothSegmentPathLp x` depends `1`-Lipschitz on the endpoint `y`. -/
+theorem lipschitzWith_smoothSegmentPathLp (x : E) :
+    LipschitzWith 1 (smoothSegmentPathLp (μ := μ) x) :=
   LipschitzWith.of_dist_le_mul fun y y' ↦ by
     rw [NNReal.coe_one, one_mul]
     refine Lp.dist_le_of_ae_dist_le_top dist_nonneg ?_
-    filter_upwards [coeFn_smoothSegmentPathL x y, coeFn_smoothSegmentPathL x y'] with s h h'
+    filter_upwards [coeFn_smoothSegmentPathLp x y, coeFn_smoothSegmentPathLp x y'] with s h h'
     rw [h, h', dist_eq_norm, dist_eq_norm]
     simpa only [sub_self, norm_zero, max_eq_right (norm_nonneg _)] using
       norm_smoothSegmentPath_sub_smoothSegmentPath_le x y x y' s

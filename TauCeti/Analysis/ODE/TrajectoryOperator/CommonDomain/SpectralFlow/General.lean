@@ -98,7 +98,7 @@ variable [CompleteSpace D] [CompleteSpace H]
 
 /-- The index of the trajectory operator along `TauCeti.smoothSegmentPath B₀ B`. -/
 private def modelIndex (ι B₀ B : D →L[ℝ] H) : ℤ :=
-  (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₀ B)).index
+  (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathLp (μ := μ₀) B₀ B)).index
 
 omit [CompleteSpace D] in
 private theorem modelIndex_eq_add_sub_smul (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
@@ -109,7 +109,7 @@ private theorem modelIndex_eq_add_sub_smul (hι : IsCompactOperator ι) {A : ℝ
     modelIndex ι (A a) (A t₂ - c₂ • ι) =
       modelIndex ι (A a) (A t₁ - c₁ • ι) + modelIndex ι (A t₁ - c₁ • ι) (A t₂ - c₂ • ι) := by
   have hpt := ContinuousLinearMap.exists_norm_sub_apply_le hb
-  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_add hι
+  exact index_familyDomainTrajectoryOperator_smoothSegmentPathLp_eq_add hι
     (B₁ := A a) (B₂ := A t₁ - c₁ • ι) (B₃ := A t₂ - c₂ • ι) (hSymm a) ha
     (fun x y ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
@@ -150,7 +150,7 @@ private theorem staircaseDefect_eq_of_isInvertible (hι : IsCompactOperator ι)
     staircaseDefect ι A a t c₁ = staircaseDefect ι A a t c₂ := by
   have hm := modelIndex_eq_add_sub_smul hι hSymm hb ha hc₁ hc₂
   have hseg :=
-    index_familyDomainTrajectoryOperator_smoothSegmentPathL_sub_smul_eq_domainSpectralFlow
+    index_familyDomainTrajectoryOperator_smoothSegmentPathLp_sub_smul_eq_domainSpectralFlow
       hι (hSymm t) hc₁ hc₂
   have htri := domainSpectralFlow_sub_smul_add_domainSpectralFlow_sub_smul_eq hι (hSymm t)
     (c₂ := c₂) hc₁
@@ -168,8 +168,9 @@ private theorem staircaseDefect_eq_of_forall_isInvertible (hι : IsCompactOperat
   have hpt := ContinuousLinearMap.exists_norm_sub_apply_le hb
   have hm := modelIndex_eq_add_sub_smul hι hSymm hb ha (hinv u (left_mem_Icc.2 huv))
     (hinv v (right_mem_Icc.2 huv))
-  have hm0 := index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_forall_isInvertible
-    (A := fun t ↦ A t - c • ι) hι huv (hA.sub continuous_const).continuousOn
+  have hm0 :=
+    index_familyDomainTrajectoryOperator_smoothSegmentPathLp_eq_zero_of_forall_isInvertible
+      (A := fun t ↦ A t - c • ι) hι huv (hA.sub continuous_const).continuousOn
     (fun t _ x y ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
         (hSymm t x y) c)
@@ -183,16 +184,24 @@ private theorem staircaseDefect_eq_of_forall_isInvertible (hι : IsCompactOperat
   simp only [staircaseDefect, modelIndex] at hm hm0 ⊢
   linarith
 
+omit [CompleteSpace D] in
+private theorem exists_isInvertible_smul_sub (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
+    {Btop : D →L[ℝ] H} (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
+    (hBtop : Btop.IsInvertible)
+    (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖) (t : ℝ) :
+    ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible := by
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+    hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
+      (ContinuousLinearMap.exists_norm_sub_apply_le hb t)
+
 private theorem modelIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
     {Btop : D →L[ℝ] H} (hA : Continuous A) (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
     (hBtop : Btop.IsInvertible)
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖)
     {a b : ℝ} (hab : a ≤ b) (ha : (A a).IsInvertible) (hbInv : (A b).IsInvertible) :
     modelIndex ι (A a) (A b) = domainSpectralFlow ι A a b := by
-  have h₀ (t : ℝ) : ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible := by
-    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-      hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
-        (ContinuousLinearMap.exists_norm_sub_apply_le hb t)
+  have h₀ (t : ℝ) : ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible :=
+    exists_isInvertible_smul_sub hι hSymm hBtop hb t
   have h₀' (t : ℝ) : ∃ c : ℝ, (A t - c • ι).IsInvertible :=
     ⟨_, ContinuousLinearMap.isInvertible_sub_comm.1 (h₀ t).choose_spec⟩
   obtain ⟨δ, hδ, hloc⟩ := ι.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
@@ -213,7 +222,7 @@ private theorem modelIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) {A
     rw [hψ a 0 (by simpa only [zero_smul, sub_zero] using ha),
       staircaseDefect_zero hι hSymm h₀ a a, modelIndex,
       domainSpectralFlow_self, sub_zero]
-    simpa only [smoothSegmentPathL_self, familyDomainTrajectoryOperator_toLp_const] using
+    simpa only [smoothSegmentPathLp_self, familyDomainTrajectoryOperator_toLp_const] using
       index_domainTrajectoryOperator (hSymm a) ha
   have hψb : ψ b = modelIndex ι (A a) (A b) - domainSpectralFlow ι A a b := by
     rw [hψ b 0 (by simpa only [zero_smul, sub_zero] using hbInv),
@@ -252,12 +261,10 @@ private theorem index_familyDomainTrajectoryOperator_eq_modelIndex (hι : IsComp
         (ContinuousLinearMap.exists_norm_sub_apply_le hb b)
         (ContinuousLinearMap.exists_norm_sub_apply_le hb a) 0 0
   rw [hloc, modelIndex]
-  exact index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL hι (hSymm a)
+  exact index_familyDomainTrajectoryOperator_eq_smoothSegmentPathLp hι (hSymm a)
     (hInv a left_notMem_Ioo) (hSymm b) (hInv b right_notMem_Ioo) hm.coeFn_toLp
-    (by simpa only [Set.domRestrict_apply] using
-      TauCeti.tendsto_IccExtend_atBot hab ((Icc a b).domRestrict A))
-    (by simpa only [Set.domRestrict_apply] using
-      TauCeti.tendsto_IccExtend_atTop hab ((Icc a b).domRestrict A))
+    (TauCeti.tendsto_IccExtend_domRestrict_atBot hab A)
+    (TauCeti.tendsto_IccExtend_domRestrict_atTop hab A)
     (ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le hb
       (ContinuousLinearMap.exists_norm_sub_apply_le hb b) hab) hba
 
@@ -326,10 +333,7 @@ theorem index_familyDomainTrajectoryOperator_eq_neg_domainSpectralFlow_of_ae_eq_
       exact ⟨c, hcT.mono fun s hs hsT x ↦ by
         simpa only [sub_apply, neg_apply, neg_sub_neg, norm_sub_rev] using hs hsT x⟩
   rw [hind, domainSpectralFlow_neg_of_ker_eq_bot hι hab hA.continuousOn (fun t _ ↦ hSymm t)
-    (fun t _ ↦ by
-      simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-        hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
-          (ContinuousLinearMap.exists_norm_sub_apply_le hb t))
+    (fun t _ ↦ exists_isInvertible_smul_sub hι hSymm hBtop hb t)
     (LinearMap.ker_eq_bot.2 (hInv a left_notMem_Ioo).injective)
     (LinearMap.ker_eq_bot.2 (hInv b right_notMem_Ioo).injective)]
 
@@ -380,10 +384,7 @@ theorem index_familyDomainTrajectoryOperator_eq_finsum_sigPos_sub_sigNeg_domainC
       hAL hbot htop hc,
     domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm hι hab hA.continuousOn
       (fun t _ ↦ hSymm t)
-      (fun t _ ↦ by
-        simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-          hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
-            (ContinuousLinearMap.exists_norm_sub_apply_le hb t))
+      (fun t _ ↦ exists_isInvertible_smul_sub hι hSymm hBtop hb t)
       (hker left_notMem_Ioo) (hker right_notMem_Ioo)
       (fun t _ hne ↦ hderiv t hne) (fun t _ hne ↦ hreg t hne)]
   refine (finsum_mem_inter_support_eq' _ (Ioo a b) univ fun t ht ↦

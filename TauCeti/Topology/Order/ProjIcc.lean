@@ -31,6 +31,9 @@ coordinate to `[a, b]` with `Set.projIcc`.
   `s ↦ f (min s t)` and `s ↦ f (max s t)`.
 * `TauCeti.tendsto_IccExtend_atBot` and `TauCeti.tendsto_IccExtend_atTop`: the limits at `±∞` of
   `Set.IccExtend`.
+* `TauCeti.tendsto_IccExtend_domRestrict_atBot` and
+  `TauCeti.tendsto_IccExtend_domRestrict_atTop`: the limits at `±∞` of `Set.IccExtend` of a
+  restriction `(Icc a b).domRestrict f`.
 -/
 
 public section
@@ -126,3 +129,15 @@ theorem TauCeti.tendsto_IccExtend_atTop {ι X : Type*} [LinearOrder ι] [Topolog
     Tendsto (IccExtend hab g) atTop (𝓝 (g ⟨b, right_mem_Icc.2 hab⟩)) :=
   tendsto_const_nhds.congr' ((eventually_ge_atTop b).mono fun _ hs ↦
     (IccExtend_of_right_le hab g hs).symm)
+
+/-- `Set.IccExtend` of `(Icc a b).domRestrict f` tends to `f a` at `-∞`. -/
+theorem TauCeti.tendsto_IccExtend_domRestrict_atBot {ι X : Type*} [LinearOrder ι]
+    [TopologicalSpace X] {a b : ι} (hab : a ≤ b) (f : ι → X) :
+    Tendsto (IccExtend hab ((Icc a b).domRestrict f)) atBot (𝓝 (f a)) :=
+  TauCeti.tendsto_IccExtend_atBot hab ((Icc a b).domRestrict f)
+
+/-- `Set.IccExtend` of `(Icc a b).domRestrict f` tends to `f b` at `+∞`. -/
+theorem TauCeti.tendsto_IccExtend_domRestrict_atTop {ι X : Type*} [LinearOrder ι]
+    [TopologicalSpace X] {a b : ι} (hab : a ≤ b) (f : ι → X) :
+    Tendsto (IccExtend hab ((Icc a b).domRestrict f)) atTop (𝓝 (f b)) :=
+  TauCeti.tendsto_IccExtend_atTop hab ((Icc a b).domRestrict f)

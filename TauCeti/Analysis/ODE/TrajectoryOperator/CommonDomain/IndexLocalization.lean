@@ -179,10 +179,8 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
         (familyDomainTrajectoryOperator (p := 2) ι (hR.toLp _)).index :=
     index_familyDomainTrajectoryOperator_eq_add hι (hSymm a) (hInv a left_notMem_Ioo) (hSymm b)
       (hInv b right_notMem_Ioo) hSymmtop hBtop (hpt b) hAL'
-      (by simpa only [Set.domRestrict_apply] using
-        TauCeti.tendsto_IccExtend_atBot hab ((Icc a b).domRestrict A))
-      (by simpa only [Set.domRestrict_apply] using
-        TauCeti.tendsto_IccExtend_atTop hab ((Icc a b).domRestrict A))
+      (TauCeti.tendsto_IccExtend_domRestrict_atBot hab A)
+      (TauCeti.tendsto_IccExtend_domRestrict_atTop hab A)
       (ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le hb (hpt b) hab) hR.coeFn_toLp
       (tendsto_comp_max_atBot b) (htop.comp_max_atTop b) (hmax b) hM.coeFn_toLp
       (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) (hmax a)
