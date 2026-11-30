@@ -34,7 +34,7 @@ characteristic two that translates an element by a scalar is an involution on th
 Since `1 + 1 = 0`, the exclusive-or of bits is their sum: the indicator of a bit of an exclusive-or
 of natural numbers accumulated over a list is the sum of the indicators of that bit of the terms
 (`TauCeti.ite_testBit_foldl_xor_of_charTwo`). This compares a computation on binary
-representations with a sum in the semiring.
+representations with a sum in any additive monoid with one of characteristic two.
 
 A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two
 (`TauCeti.charP_two_of_algebra_zmod_two`). This is the instance-shaped `p = 2` case of Mathlib's
@@ -83,7 +83,7 @@ theorem add_eq_zero_iff_eq_of_charTwo (R : Type*) {M : Type*} [Semiring R] [Char
 `a + p = D k + k'` and `p + b = D t + t'` for an additive map `D` cancels the shared term `p`:
 `a + b = D (k + t) + (k' + t')`. -/
 theorem add_eq_map_add_add_of_charTwo (R : Type*) {V W F : Type*} [Semiring R] [CharP R 2]
-    [AddCommMonoid V] [AddCommMonoid W] [Module R W] [FunLike F V W] [AddHomClass F V W] (D : F)
+    [Add V] [AddCommMonoid W] [Module R W] [FunLike F V W] [AddHomClass F V W] (D : F)
     {a b p k' t' : W} {k t : V} (h₁ : a + p = D k + k') (h₂ : p + b = D t + t') :
     a + b = D (k + t) + (k' + t') := by
   rw [map_add, add_add_add_comm, ← h₁, ← h₂, add_assoc, ← add_assoc p,
@@ -91,7 +91,7 @@ theorem add_eq_map_add_add_of_charTwo (R : Type*) {V W F : Type*} [Semiring R] [
 
 /-- In characteristic two, the indicator of a bit of an exclusive-or accumulated over a list is
 the sum of the indicators of that bit of the initial value and of the terms. -/
-theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [NonAssocSemiring R] [CharP R 2]
+theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [AddMonoidWithOne R] [CharP R 2]
     (f : α → ℕ) (l : List α) (a p : ℕ) :
     (if (l.foldl (fun acc i ↦ acc ^^^ f i) a).testBit p then (1 : R) else 0) =
       (if a.testBit p then (1 : R) else 0) +
@@ -100,7 +100,7 @@ theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [NonAssocSemiring R] [Ch
   | nil => rw [List.foldl_nil, List.map_nil, List.sum_nil, add_zero]
   | cons x l ih =>
     rw [List.foldl_cons, ih, Nat.testBit_xor, List.map_cons, List.sum_cons, ← add_assoc]
-    cases a.testBit p <;> cases (f x).testBit p <;> simp [CharTwo.add_self_eq_zero]
+    cases a.testBit p <;> cases (f x).testBit p <;> simp [one_add_one_eq_two, CharTwo.two_eq_zero]
 
 /-- A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two, the algebra map
 from the field `ZMod 2` being injective. -/
