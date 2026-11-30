@@ -84,6 +84,18 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
+omit [Fintype n] in
+/-- A real diagonal matrix cast to `ℂ` is Hermitian. -/
+private theorem isHermitian_diagonal_ofReal (d : n → ℝ) :
+    (diagonal fun i ↦ (d i : ℂ)).IsHermitian :=
+  Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
+
+omit [DecidableEq n] in
+/-- A product of nonzero real numbers cast to `ℂ` over any subtype is nonzero. -/
+private theorem prod_ofReal_ne_zero {d : n → ℝ} (hd : ∀ i : n, d i ≠ 0) (P : n → Prop)
+    [DecidablePred P] : (∏ i : {i // P i}, (d i : ℂ)) ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
+
 /-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
 `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
 private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
@@ -95,12 +107,11 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
       (∏ i : {i // P i}, (d i : ℂ)) *
         ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
   set J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
-  have hJ : J.IsHermitian :=
-    Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
   have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t) =
       J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v) hJ (-t)
+    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v)
+      (isHermitian_diagonal_ofReal d) (-t)
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
     rwa [hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] at h
@@ -138,16 +149,14 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
   set G : Matrix n n ℂ :=
     (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t)
-  have hJ : J.IsHermitian :=
-    Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
   -- Every closed initial-segment principal minor of `G` is nonzero, so `G` admits a Hermitian LDU.
   have hminors : ∀ k : n, IsUnit (G.toSquareBlockProp fun j ↦ o j ≤ o k).det := fun k ↦ by
     rw [det_toSquareBlockProp_gram_unitaryTransvection hv]
-    refine isUnit_iff_ne_zero.mpr (mul_ne_zero ?_ (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
+    exact isUnit_iff_ne_zero.mpr (mul_ne_zero (prod_ofReal_ne_zero hd _)
+      (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
-    Matrix.IsHermitian.exists_blockLDU (G := G) (Matrix.isHermitian_conjTranspose_mul_mul _ hJ)
-      hminors
+    Matrix.IsHermitian.exists_blockLDU (G := G)
+      (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_diagonal_ofReal d)) hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
   have hdet_le := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
@@ -158,13 +167,11 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
   have hrel := hD.det_toSquareBlockProp_le_eq_mul_lt ho k
   rw [← hdet_le, ← hdet_lt,
     Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ (d j : ℂ)) k] at hrel
-  have hne : (∏ j : {j // o j < o k}, (d j : ℂ)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
   have hDkk : D k k * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
         d l * ‖v l‖ ^ 2 : ℝ) : ℂ) =
       (d k : ℂ) * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k),
         d l * ‖v l‖ ^ 2 : ℝ) : ℂ) :=
-    mul_left_cancel₀ hne (by linear_combination -hrel)
+    mul_left_cancel₀ (prod_ofReal_ne_zero hd _) (by linear_combination -hrel)
   rw [Complex.ofReal_div, ← mul_div_assoc]
   exact eq_div_of_mul_eq (Complex.ofReal_ne_zero.mpr (hp_lt k).ne') hDkk
 
@@ -370,47 +377,50 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
       (diagonal (fun i ↦ (s i : ℂ))).unitaryTransvection (starRingEnd ℂ) v (-t) =
         ((h : GL n ℂ) : Matrix n n ℂ) * b ∧
       ‖∏ k : n, b k k ^ u k‖ ≤ Real.exp (2 * B * η) / √y := by
-  let d (k : n) : ℝ := (s k : ℝ)
+  set d : n → ℝ := fun k ↦ (s k : ℝ) with hd_def
   have hd : ∀ k : n, d k ≠ 0 := fun k ↦ Int.cast_ne_zero.mpr (Units.ne_zero (s k))
-  have hd_coe : (fun k : n ↦ (d k : ℂ)) = fun k : n ↦ (s k : ℂ) := funext fun k ↦ by simp [d]
-  let x (k : n) : ℝ := d k * ‖v k‖ ^ 2
+  have hd_coe : (fun k : n ↦ (d k : ℂ)) = fun k : n ↦ (s k : ℂ) := funext fun k ↦ by simp [hd_def]
+  set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2 with hx_def
+  have hx (k : n) : x k = d k * ‖v k‖ ^ 2 := rfl
   have hx_sign (k : n) : 0 ≤ (s k : ℝ) * x k := by
     have hmul : (s k : ℝ) * x k = ((s k : ℝ) * (s k : ℝ)) * ‖v k‖ ^ 2 := by
-      simp only [x, d]; ring
+      rw [hx, hd_def]; ring
     rw [hmul]
     exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
-  have hsum_x : ∑ k : n, x k = 0 :=
-    sum_mul_norm_sq_eq_zero_of_isotropic (by simpa [d] using hv)
+  have hsum_x : ∑ k : n, x k = 0 := by
+    simpa only [← hx] using
+      sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
     have habs_x (k : n) : |x k| = ‖v k‖ ^ 2 := by
       have hs_abs : |(s k : ℝ)| = 1 := by
         rcases Int.units_eq_one_or (s k) with h | h <;> simp [h]
-      rw [abs_mul, hs_abs, one_mul, abs_of_nonneg (sq_nonneg _)]
+      rw [hx, hd_def, abs_mul, hs_abs, one_mul, abs_of_nonneg (sq_nonneg _)]
     rw [← sum_abs_eq_two_mul_sum_filter_eq_one (S := Finset.univ) (fun k _ ↦ hx_sign k) hsum_x]
     exact Finset.sum_congr rfl fun k _ ↦ habs_x k
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith
   have hp_lt (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2 :=
+      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l :=
     one_sub_mul_sum_filter_pos (S := Finset.univ) (fun l _ ↦ hx_sign l) hsum_x hpos_eq (by linarith)
       (fun l ↦ o l < o k) (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi hj).trans hjk)
   have hp_le (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2 :=
+      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l :=
     one_sub_mul_sum_filter_pos (S := Finset.univ) (fun l _ ↦ hx_sign l) hsum_x hpos_eq (by linarith)
       (fun l ↦ o l ≤ o k) (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi hj).le.trans hjk)
   obtain ⟨h, b, hb_tri, hb_det, h_eq, hb_diag⟩ :=
     exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd ho_inj
-      (by rwa [hd_coe]) hp_lt hp_le
+      (by rwa [hd_coe]) (fun k ↦ by simpa only [hx] using hp_lt k)
+      (fun k ↦ by simpa only [hx] using hp_le k)
   refine ⟨⟨h.val, by simpa only [hd_coe] using h.property⟩, b, hb_tri, hb_det,
     by simpa only [hd_coe] using h_eq, ?_⟩
   have hlog_bound := log_character_bound_of_sign_weight ho_inj ho_pos hu hB hB₂ hx_sign hsum_x
     hp_lt hp_le hpos_eq hy hη hη'
   calc ‖∏ k : n, b k k ^ u k‖
       = Real.exp ((∑ k : n,
-          (Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) -
-            Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
-              d l * ‖v l‖ ^ 2)) * u k) / 2) := by
-        simp only [hb_diag, norm_prod, norm_zpow, Complex.norm_real, Real.norm_eq_abs,
+          (Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
+            Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)) *
+              u k) / 2) := by
+        simp only [hb_diag, ← hx, norm_prod, norm_zpow, Complex.norm_real, Real.norm_eq_abs,
           abs_of_pos (Real.exp_pos _), ← Real.exp_mul_intCast, ← Real.exp_sum]
         congr 1; rw [div_eq_mul_inv, Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ ↦ by ring
