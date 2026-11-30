@@ -46,12 +46,12 @@ theorem isBigO_ncard_quadraticTwistBadPrimes {q : ℕ} [NeZero q] {a : ZMod q} {
   rw [← hexp, ← hbox]
   apply isBigO_ncard_quadraticTwistBadPrimes_of_thetaTails (fun {d} hd hda ↦ ha hd hda)
   · intro χ j
-    obtain ⟨C, _, hC⟩ := exists_sum_quadraticTwistGaussianThetaTailIntegral_jacobiSym_le j hδ
+    obtain ⟨C, _, hC⟩ := exists_sum_quadraticTwistGaussianThetaTailIntegral_jacobiSym_le hδ
     refine IsBigO.of_bound C ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
     rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦
       quadraticTwistGaussianThetaTailIntegral_nonneg T), Real.norm_of_nonneg (by positivity)]
-    exact hC _ (fun n ↦ χ.primitiveCharacter.norm_le_one n) T hT.le
+    exact hC j _ (fun n ↦ χ.primitiveCharacter.norm_le_one n) T hT.le
   · -- Take one threshold for both parities before quantifying over conductors.
     have h := eventually_all.mpr fun j : Fin 2 ↦
       eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral j H hδ
