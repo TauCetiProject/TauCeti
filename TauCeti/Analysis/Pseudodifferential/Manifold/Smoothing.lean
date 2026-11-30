@@ -58,6 +58,8 @@ operators is `TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferen
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`: an operator has order `-∞`
   exactly when it is properly supported and its chart compressions are quantizations of smoothing
   symbols.
+* `TauCeti.isSmoothing_of_eq_complexChartCompression`: every chart symbol of an operator of order
+  `-∞` is smoothing.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order `-∞`
   exactly when it has every order `m - N`, `N ∈ ℕ`, for one real `m`.
 * `TauCeti.classicalPrincipalSymbol_eq_zero_of_mem_smoothingPseudodifferentialOperators`: the
@@ -138,6 +140,26 @@ theorem mem_smoothingPseudodifferentialOperators_iff_isSmoothing (m : ℝ) :
       (Symbol.isSmoothing_iff.1 hr m'').imp fun _ h ↦ h.trans hb.symm),
       fun u x ↦ ?_⟩
     rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop]
+
+/-- **The chart symbols of an operator of order `-∞` are smoothing.** If `P` has order `-∞`, then
+every symbol whose quantization is a chart compression of `P` is smoothing: it has the coefficient
+of the smoothing symbol given by `TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`.
+-/
+theorem isSmoothing_of_eq_complexChartCompression (hP : P ∈ smoothingPseudodifferentialOperators)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {m : ℝ} {a : Symbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u x =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) :
+    a.IsSmoothing := by
+  obtain ⟨r, hr, hrq⟩ :=
+    ((mem_smoothingPseudodifferentialOperators_iff_isSmoothing m).1 hP).2 e he φ ψ
+  have hcoeff : r.coefficient = a.coefficient :=
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
+      funext fun x ↦ (hrq u x).trans (ha u x).symm
+  exact Symbol.isSmoothing_iff.2 fun m' ↦
+    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
 
 /-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator has order
 `-∞` exactly when it is a classical pseudodifferential operator of order `m - N` for every natural

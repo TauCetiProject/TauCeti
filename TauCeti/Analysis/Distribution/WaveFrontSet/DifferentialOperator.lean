@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Basic
+public import TauCeti.Analysis.Distribution.WaveFrontSet.EllipticRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.BigOperators.Pi
@@ -13,10 +14,10 @@ import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.WaveFrontSet.LineDeriv
-import TauCeti.Analysis.Distribution.WaveFrontSet.EllipticRegularity
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.LineDeriv
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Differential operators on `C^∞(E)` and wave front sets
@@ -49,8 +50,9 @@ differential operator of order at most `m`
 `Dᵗ = ∑_{|α| ≤ m} d_α ∂^α` in coordinates, the formal transpose of this expression is
 `φ ↦ ∑_{|α| ≤ m} (-1) ^ |α| ∂^α (d_α φ)` (`LinearMap.isFormalTranspose_coordinateOperator`), which
 is `D` by uniqueness of formal transposes. So `φ ↦ S (D φ)` is the distribution
-`∑_{|α| ≤ m} d_α ∂^α S`, to which microlocal elliptic regularity for operators with smooth
-coefficients applies
+`∑_{|α| ≤ m} d_α ∂^α S`, with principal symbol `(-1) ^ m σ(D)`
+(`Distribution.exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators`),
+to which microlocal elliptic regularity for operators with smooth coefficients applies
 (`Distribution.IsMicrolocallySmoothAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp`).
 
 The same holds for square systems: if `R j` is the transpose `φ ↦ ∑ i, S i (D i j φ)` of
@@ -67,6 +69,10 @@ frames, a differential operator between vector bundles is such a system.
 * `Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`:
   a differential operator of order at most `m` on `C^∞(E)` acts on distributions by transposition,
   costing at most `m` orders of microlocal and of local Sobolev regularity.
+* `Distribution.eq_of_forall_apply_eq_of_mem_differentialOperators`: this transpose is unique.
+* `Distribution.exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators`:
+  this action in coordinates, as an operator `∑ i, g i ∂^(v i)` with smooth coefficients whose
+  principal symbol is `(-1) ^ m σ(D)`.
 * `Distribution.IsMicrolocallySmoothAt.of_mem_differentialOperators`,
   `Distribution.waveFrontSet_subset_waveFrontSet_union_of_mem_differentialOperators`: microlocal
   elliptic regularity for this action.
@@ -265,6 +271,33 @@ theorem exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOpe
   obtain ⟨R, hR, hR', -⟩ := (hasMicrolocalTranspose_of_mem_differentialOperators hD).2 S
   exact ⟨R, hR, hR'⟩
 
+/-- A differential operator `D` on `C^∞(E)` sends a smooth function `f` agreeing with a test
+function `φ` on `Ω` to a function agreeing with a test function on `Ω`, since `D` does not enlarge
+supports. -/
+theorem _root_.TestFunction.exists_coe_eq_apply_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ) : ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
+  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
+    (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
+
+/-- **Uniqueness of transposes by differential operators.** For a differential operator `D` on
+`C^∞(E)` and a distribution `T` on `Ω`, there is at most one distribution `P` on `Ω` with
+`P φ = T (D φ)` for every test function `φ`. -/
+theorem eq_of_forall_apply_eq_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {T P₁ P₂ : 𝓓'(Ω, ℂ)}
+    (h₁ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₁ φ = T ψ)
+    (h₂ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₂ φ = T ψ) :
+    P₁ = P₂ := by
+  ext φ
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_apply_of_mem_differentialOperators hD
+    (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
+  rw [h₁ φ ψ _ rfl hψ, h₂ φ ψ _ rfl hψ]
+
 /-! ### Microlocal elliptic regularity -/
 
 /-- The multi-indices `α : Fin n → ℕ` of order `|α| ≤ m`, each tagged with its order. -/
@@ -328,6 +361,54 @@ private theorem principalSymbol_multiIndexWord {n : ℕ} (b : Fin n → E) (m : 
     simp [(Finset.mem_piAntidiag.1 hα).1, hk]
   · exact fun h ↦ absurd (Finset.mem_range.2 (Nat.lt_succ_self m)) h
 
+/-- **A differential operator acting on distributions, in coordinates.** Let `D` be a differential
+operator of order at most `m` on the smooth functions on `E`, in Grothendieck's sense. There is an
+expression `∑ i ∈ t, g i ∂^(v i)`, with smooth real coefficients `g i` and words of directions
+`v i` of lengths `k i ≤ m`, such that for every distribution `S` on an open set `Ω`, the transpose
+`R : φ ↦ S (D φ)` is the distribution `∑ i ∈ t, g i ∂^(v i) S`, and the principal symbol of order
+`m` of this expression is `(-1) ^ m` times that of `D`. This turns statements about operators
+`∑ i ∈ t, c i g i ∂^(v i)` into statements about the transposes of differential operators. -/
+theorem exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m) :
+    ∃ (ι : Type) (t : Finset ι) (k : ι → ℕ) (v : ∀ i, Fin (k i) → E) (g : ι → E → ℝ)
+      (hg : ∀ i, ContDiff ℝ ∞ (g i)), (∀ i ∈ t, k i ≤ m) ∧
+      (∀ x ξ : E, TauCeti.principalSymbol t (fun i y ↦ 1 * (g i y : ℂ)) v m x ξ =
+        (((-1) ^ m * TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) (x := x)
+          BoundarylessManifold.isInteriorPoint ⟨D, hD⟩ (innerSL ℝ ξ : E →L[ℝ] ℝ) : ℝ) : ℂ)) ∧
+      ∀ (Ω : Opens E) (S R : 𝓓'(Ω, ℂ)),
+        (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → R φ = S ψ) →
+        R = ∑ i ∈ t, (1 : ℂ) • smulLeftCLM (hg i) (∂^{v i} S) := by
+  let _ : MeasurableSpace E := borel E
+  have _ : BorelSpace E := ⟨rfl⟩
+  -- The formal transpose `D'` of `D` for a Haar measure, in coordinates `∑_{|α| ≤ m} d_α ∂^α`.
+  obtain ⟨D', hD', hT⟩ := LinearMap.exists_isFormalTranspose_of_mem_differentialOperators hD
+  let μ : MeasureTheory.Measure E := MeasureTheory.Measure.addHaar
+  let b := Module.finBasis ℝ E
+  let d := TauCeti.coordinateCoeff b.smoothCoord D'
+  have hG := LinearMap.isFormalTranspose_coordinateOperator (μ := μ) b m d
+  rw [← b.eq_coordinateOperator_coordinateCoeff hD'] at hG
+  -- By uniqueness of formal transposes, `D φ = ∑_{|α| ≤ m} (-1) ^ |α| ∂^α (d_α φ)`.
+  have hDG := (hT μ).symm.unique hG
+  refine ⟨_, multiIndicesLE _ m, fun i ↦ ∑ j, i.2 j,
+    fun i ↦ b ∘ TauCeti.multiIndexWord i.2 ∘ Fin.rev, fun i ↦ d i.2,
+    fun i ↦ contMDiff_iff_contDiff.1 (d i.2).contMDiff, fun i hi ↦ ?_,
+    fun x ξ ↦ ?_, fun Ω S R hR ↦ ?_⟩
+  · have hi' : i.1 ≤ m ∧ ∑ j, i.2 j = i.1 := by simpa [multiIndicesLE, Nat.lt_succ_iff] using hi
+    exact hi'.2.le.trans hi'.1
+  · -- The principal symbol of `∑_{|α| ≤ m} d_α ∂^α` is `σ(D') = (-1) ^ m σ(D)`.
+    have h₁ :=
+      b.smoothPrincipalSymbol_eq_sum_coordinateCoeff ⟨D', hD'⟩ x (innerSL ℝ ξ : E →L[ℝ] ℝ)
+    have h₂ := LinearMap.IsFormalTranspose.smoothPrincipalSymbol_eq (D := ⟨D, hD⟩)
+      (D' := ⟨D', hD'⟩) (hT μ) (x := x) (innerSL ℝ ξ : E →L[ℝ] ℝ)
+    rw [principalSymbol_multiIndexWord]
+    exact congrArg _ (h₁.symm.trans h₂)
+  · ext φ
+    obtain ⟨ψ, hψ, hSψ⟩ := exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp b m d S φ
+      (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
+    rw [hR φ ψ _ rfl (hDG ▸ hψ), hSψ]
+
 /-- **Microlocal elliptic regularity for systems of differential operators on `C^∞(E)`**
 (Hörmander I, Theorem 8.3.1). Let `D i j`, for `i j` in a finite type `ι`, be differential
 operators of order at most `m` on the smooth functions on `E`, in Grothendieck's sense, and let
@@ -388,17 +469,7 @@ theorem IsMicrolocallySmoothAt.of_forall_mem_differentialOperators {ι : Type*} 
     rw [principalSymbol_multiIndexWord, h₃]
     push_cast
     ring
-  have hmat : (Matrix.of fun i j ↦ TauCeti.principalSymbol (multiIndicesLE _ m)
-      (fun α y ↦ 1 * (d i j α.2 y : ℂ)) (fun α ↦ b ∘ TauCeti.multiIndexWord α.2 ∘ Fin.rev) m x ξ) =
-        ((-1 : ℂ) ^ m) • (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) (x := x)
-          BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩
-            (innerSL ℝ ξ : E →L[ℝ] ℝ)).map (algebraMap ℝ ℂ) := by
-    ext i j
-    rw [Matrix.of_apply, hσ]
-    simp
-  rw [hmat, Matrix.det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ (by norm_num)))
-    ((map_ne_zero (algebraMap ℝ ℂ)).2 hξ)
+  exact Matrix.det_ne_zero_of_forall_eq_mul_ofReal (pow_ne_zero _ (by norm_num)) hσ hξ
 
 /-- **Microlocal elliptic regularity for systems of differential operators on `C^∞(E)`**: if
 `R j` is the transpose `φ ↦ ∑ i, S i (D i j φ)` of distributions `S i` on `Ω` by differential
