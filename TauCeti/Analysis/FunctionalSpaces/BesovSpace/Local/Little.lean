@@ -252,7 +252,7 @@ theorem exists_memLittleBesov_cutoffTempered (hp : 1 < p) (T : 𝓓'(Ω, ℂ)) (
     ∃ s : ℝ, (T.cutoffTempered χ).MemLittleBesov φ s p := by
   rcases eq_or_ne p ∞ with rfl | hp_top
   · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) ENNReal.one_lt_two one_ne_zero T χ
-    exact ⟨_, hs.memLittleBesov_top ENNReal.one_ne_top⟩
+    exact ⟨_, hs.memLittleBesov_top ENNReal.ofNat_ne_top ENNReal.one_ne_top⟩
   · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) hp one_ne_zero T χ
     exact ⟨s, hs.memLittleBesov_of_ne_top hp_top ENNReal.one_ne_top⟩
 
