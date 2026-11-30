@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.AddChar.PontryaginDual
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -30,6 +31,9 @@ character** `ψ_v = adicCompletionAddChar K v` of `K_v`. This file proves:
   is deduced. In particular `ψ_v` is nontrivial and its conductor exponent is `d_v`
   (`conductorExponent_adicCompletionAddChar`): the largest fractional ideal on which `ψ_v` is
   trivial is `𝔇_v⁻¹`.
+* `K_v` is its own Pontryagin dual through `a ↦ ψ_v (a ·)`
+  (`adicCompletionContinuousMulEquiv`): every continuous additive character of `K_v` is
+  `ψ_v (a ·)` for exactly one `a` (`existsUnique_eq_mulShift_adicCompletionAddChar`).
 * The self-dual Haar measure of `ψ_v` (`AddChar.selfDualMeasure`) is `N(𝔇_v)^(-1/2) dx_v`, where
   `dx_v` gives `𝒪_v` mass one and `N(𝔇_v) = N(v)^(d_v)`
   (`selfDualMeasure_adicCompletionAddChar`); it gives `𝒪_v` the mass `N(𝔇_v)^(-1/2)`, which is
@@ -55,6 +59,9 @@ self-dual-measure statements here hold verbatim for `ψ_v⁻¹`.
 * `TauCeti.GlobalNumberFields.forall_adicCompletionAddChar_mul_eq_one_iff`: the annihilator of
   `𝒪_v` is the local inverse different.
 * `TauCeti.GlobalNumberFields.conductorExponent_adicCompletionAddChar`: `ν(ψ_v) = d_v`.
+* `TauCeti.GlobalNumberFields.adicCompletionContinuousMulEquiv`,
+  `TauCeti.GlobalNumberFields.existsUnique_eq_mulShift_adicCompletionAddChar`: Pontryagin
+  self-duality of `K_v`.
 * `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar`,
   `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers`: the
   self-dual measure is `N(𝔇_v)^(-1/2) dx_v`.
@@ -196,6 +203,27 @@ theorem conductorExponent_adicCompletionAddChar :
   rw [hy, WithZero.exp_le_exp] at h₁
   rw [hz, WithZero.exp_le_exp] at h₂
   omega
+
+/-! ### Pontryagin self-duality -/
+
+/-- **Every continuous additive character of `K_v` is `ψ_v (a ·)`** for exactly one `a ∈ K_v`. -/
+theorem existsUnique_eq_mulShift_adicCompletionAddChar {χ : AddChar (v.adicCompletion K) Circle}
+    (hχ : Continuous χ) : ∃! a, χ = (adicCompletionAddChar K v).mulShift a :=
+  AddChar.existsUnique_eq_mulShift continuous_adicCompletionAddChar adicCompletionAddChar_ne_one hχ
+
+/-- **Pontryagin self-duality of `K_v`** (AnalyticNumberTheoryPartII §5.3g, first clause, for
+`V = K_v` and `B (x, y) = x y`): `a ↦ ψ_v (a ·)` is an isomorphism of topological groups from
+`K_v` onto its Pontryagin dual. -/
+noncomputable def adicCompletionContinuousMulEquiv :
+    Multiplicative (v.adicCompletion K) ≃ₜ* PontryaginDual (Multiplicative (v.adicCompletion K)) :=
+  AddChar.localFieldContinuousMulEquiv (adicCompletionAddChar K v) continuous_adicCompletionAddChar
+    adicCompletionAddChar_ne_one
+
+/-- `adicCompletionContinuousMulEquiv` sends `a` to the character `x ↦ ψ_v (x a)`. -/
+theorem adicCompletionContinuousMulEquiv_apply_apply (a x : v.adicCompletion K) :
+    adicCompletionContinuousMulEquiv (K := K) (v := v) (.ofAdd a) (.ofAdd x) =
+      adicCompletionAddChar K v (x * a) :=
+  AddChar.localFieldContinuousMulEquiv_apply_apply ..
 
 /-! ### The self-dual measure -/
 
