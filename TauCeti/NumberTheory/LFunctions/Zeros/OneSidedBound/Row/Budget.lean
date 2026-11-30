@@ -31,13 +31,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
 
-/-- At admissible scales the dyadic chain length is bounded by the short cutoff. -/
-theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ x := by
-  have hx := D.three_pow_eight_le_cutoff
-  have hx₄ : 4 ≤ x := by omega
-  apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
-  exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
-
 /-- The dyadic chain length is at most the target rank. -/
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
   D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
