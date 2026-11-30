@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Quiver.Preprojective.CyclicQuotient
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.GraphOrientation
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.Affine.Tree
 
-import TauCeti.Combinatorics.Quiver.LoopPower
+import TauCeti.RepresentationTheory.Quiver.Preprojective.Cycle
 
 /-!
 # Positive-degree cyclic classes of non-Dynkin preprojective algebras
@@ -40,9 +40,10 @@ through the signless algebra.
 
 ## Main results
 
-* `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph_copy` and
-  `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_not_isAcyclic`: a cycle of
-  length `m ≥ 3` in `G` produces a nonzero cyclic class of degree `m` in every orientation of `G`.
+* `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_not_isAcyclic`: a graph
+  that is not acyclic has a nonzero cyclic class of some degree `d ≥ 3` in every orientation, by
+  `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph` applied to a
+  cycle in `G`.
 * `SimpleGraph.IsTree.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule`: every orientation
   of a finite non-Dynkin tree has a nonzero cyclic class in path degree `4`, `6`, `8` or `12`.
 * `TauCeti.exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_not_exists_dynkinType_iso`:
@@ -69,40 +70,6 @@ section Cycle
 
 variable (k : Type w) [CommRing k] [Nontrivial k] {V : Type u} [Finite V] {G : SimpleGraph V}
 
-/-- A copy of a cycle graph of length `m ≥ 3` in a finite simple graph `G` yields a homogeneous
-element of path degree `m` outside the commutator submodule of `Π_k(OrientedQuiver G o)` for every
-orientation `o` of `G`. -/
-theorem exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph_copy
-    {m : ℕ} (hm : 3 ≤ m) (c : (SimpleGraph.cycleGraph m).Copy G) (o : Orientation G) :
-    ∃ x ∈ preprojectiveGrade k (OrientedQuiver G o) m,
-      x ∉ commutatorSubmodule k (preprojectiveAlgebra k (OrientedQuiver G o)) := by
-  classical
-  have : NeZero m := ⟨by omega⟩
-  let φ := (OrientedQuiver.vertexEquiv G o).symm
-  let σ : ∀ ⦃i j : OrientedQuiver G o⦄, (i ⟶ j) → Bool :=
-    fun i j _ => decide (∃ r : Fin m, c (r + 1) = φ i ∧ c r = φ j)
-  let u (r : Fin m) : Reorient (OrientedQuiver G o) σ :=
-    reorientVertex σ (OrientedQuiver.vertex G o (c r))
-  have step (r : Fin m) : u r ⟶ u (r + 1) := by
-    have hadj : G.Adj (c r) (c (r + 1)) :=
-      c.toHom.map_adj (cycleGraph_adj_add_one hm r)
-    by_cases ho : (⟨(c r, c (r + 1)), hadj⟩ : G.Dart) ∈ o
-    · refine reorientKeep σ (OrientedQuiver.arrow G o hadj ho) ?_
-      simp only [σ, φ, OrientedQuiver.vertexEquiv_symm_vertex, decide_eq_true_eq, not_exists,
-        not_and]
-      intro s hs₁ hs₂
-      have hsr₁ : s + 1 = r := c.injective hs₁
-      have hsr₂ : s = r + 1 := c.injective hs₂
-      exact add_one_add_one_ne_self hm r (hsr₂ ▸ hsr₁)
-    · have ho' : (⟨(c (r + 1), c r), hadj.symm⟩ : G.Dart) ∈ o :=
-        (o.symm_mem_iff_notMem _).2 ho
-      refine reorientFlip σ (OrientedQuiver.arrow G o hadj.symm ho') ?_
-      simp only [σ, φ, OrientedQuiver.vertexEquiv_symm_vertex, decide_eq_true_eq]
-      exact ⟨r, rfl, rfl⟩
-  obtain ⟨p, hp⟩ := exists_path_length_eq_of_step u step
-  simpa only [hp] using
-    exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_reorient k σ p
-
 /-- If a finite simple graph `G` is not acyclic, then over every nontrivial commutative ring and for
 every orientation `o` of `G`, the preprojective algebra `Π_k(OrientedQuiver G o)` has a nonzero
 cyclic class in some path degree `d ≥ 3`. -/
@@ -114,7 +81,7 @@ theorem exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_not_isAcycli
   rw [AffineDynkinType.graph_A] at hc'
   obtain ⟨c⟩ := hc'
   exact ⟨n + 1, by omega,
-    exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph_copy k (by omega) c o⟩
+    exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_cycleGraph k o (by omega) c⟩
 
 end Cycle
 
