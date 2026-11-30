@@ -83,8 +83,6 @@ This file records general-purpose facts about open subsets of schemes.
   complement.
 * `AlgebraicGeometry.IsAffineOpen.finset_inf`: on a scheme with affine diagonal, nonempty finite
   intersections of affine opens are affine.
-* `AlgebraicGeometry.Scheme.Opens.ι_image_preimage_eq_inf`: applying `U.ι` to `U.ι ⁻¹ᵁ V` recovers
-  `U ⊓ V`.
 * `AlgebraicGeometry.Scheme.Hom.quasiCompact_preimage_ι`,
   `AlgebraicGeometry.Scheme.Hom.isCompact_preimage_of_quasiCompact_ι`, and
   `AlgebraicGeometry.Scheme.Opens.isCompact_ι_preimage_of_quasiCompact`: quasi-compactness of open
@@ -507,11 +505,6 @@ lemma _root_.AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIs
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   rw [hl]
   exact (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top (X.basicOpen s)).symm
-
-/-- Applying the open immersion `U.ι` to the preimage `U.ι ⁻¹ᵁ V` recovers `U ⊓ V`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Opens.ι_image_preimage_eq_inf
-    (U V : X.Opens) : U.ι ''ᵁ (U.ι ⁻¹ᵁ V) = U ⊓ V := by
-  rw [U.ι.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
 
 -- Not an instance: `(𝟙 X) ⁻¹ᵁ U` is definitionally `U`, which would loop typeclass search.
 /-- Pulling back an open `U` with quasi-compact inclusion along a scheme morphism `f` gives an open

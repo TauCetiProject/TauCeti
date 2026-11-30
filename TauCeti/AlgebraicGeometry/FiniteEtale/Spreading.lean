@@ -11,24 +11,22 @@ public import TauCeti.AlgebraicGeometry.Stalk
 import TauCeti.AlgebraicGeometry.FiniteEtale.BaseChange
 import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
-import TauCeti.AlgebraicGeometry.Pullback.SpecMap
-import TauCeti.RingTheory.Etale.DirectLimit
 import TauCeti.RingTheory.Etale.Localization
 
 /-!
 # Spreading out finite étale schemes from stalks and cofiltered limits
 
-For a scheme `X`, an open `U : X.Opens`, and `s : X`, this file proves stalk object descent
-(`exists_pullback_fromSpecStalkOfMem_iso`), localization-cone object descent
-(`exists_pullback_localizationAwaySpecCone_iso`), cofiltered affine-transition limit descent
+For a scheme `X`, an open `U : X.Opens`, and `s : X`, this file proves localization-cone object
+descent (`exists_pullback_localizationAwaySpecCone_iso`), stalk object descent
+(`exists_pullback_fromSpecStalkOfMem_iso`), cofiltered affine-transition limit descent
 (`exists_hom_pullback_of_isLimit`, `exists_pullback_map_eq_of_isLimit`,
 `exists_iso_pullback_of_isLimit`), binary open gluing (`exists_sup_of_iso_inf`), and spreading of
 finite étale extensions from `Spec (X.presheaf.stalk s)` (`exists_spread_fromSpecStalk`).
 
 ## References
 
-* [The Stacks Project, Tag 01Z4](https://stacks.math.columbia.edu/tag/01Z4) (limits of finite
-  étale schemes).
+* [The Stacks Project, Lemma 10.143.3](https://stacks.math.columbia.edu/tag/00U2) (descent of
+  étale algebras from localizations).
 * [The Stacks Project, Lemma 32.10.1](https://stacks.math.columbia.edu/tag/01ZM) (descent of
   morphisms and isomorphisms along cofiltered limits).
 * [The Stacks Project, Tag 01LH](https://stacks.math.columbia.edu/tag/01LH) (gluing schemes
@@ -48,39 +46,6 @@ open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace TauCeti.Algebrai
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
-
-/-- Every finite étale scheme over `Spec (X.presheaf.stalk s)` descends to a finite étale scheme
-over some affine open neighborhood `W₀ : X.AffineOpenNhds s`. -/
-@[stacks 01Z4 "for finite étale schemes"]
-theorem exists_pullback_fromSpecStalkOfMem_iso {X : Scheme.{u}} (s : X)
-    (Ys : FiniteEtaleScheme (Spec (X.presheaf.stalk s))) :
-    ∃ (W₀ : X.AffineOpenNhds s) (YW₀ : FiniteEtaleScheme W₀.opens.toScheme),
-      Nonempty ((pullback (W₀.opens.fromSpecStalkOfMem s W₀.mem)).obj YW₀ ≅ Ys) := by
-  let L := Ring.DirectLimit (X.stalkDirectSystemObj s) (fun U V h ↦ X.stalkDirectSystemMap s U V h)
-  let φ : CommRingCat.of L ≅ X.presheaf.stalk s := (X.directLimitRingEquivStalk s).toCommRingCatIso
-  let YL := (pullback (Spec.map φ.inv)).obj Ys
-  let AL_op := (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of L)).inverse.obj YL
-  obtain ⟨W₀, AW₀, ⟨eAW₀⟩⟩ :=
-    Ring.DirectLimit.finiteEtale_essSurj (f := X.stalkDirectSystemMap s) AL_op.unop
-  let R₀ := X.stalkDirectSystemObj s W₀
-  let := (Ring.DirectLimit.of _ (X.stalkDirectSystemMap s · · ·) W₀).toAlgebra
-  let Z₀ := (spec Γ(X, W₀.opens)).obj (op AW₀)
-  have heL : (pullback (Spec.map (CommRingCat.ofHom (algebraMap R₀ L)))).obj Z₀ ≅ YL :=
-    (specCompPullbackIso R₀ L).app (op AW₀) ≪≫ (spec (.of L)).mapIso (Iso.op eAW₀).symm ≪≫
-      eqToIso (by simp [AL_op]) ≪≫
-      (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of L)).counitIso.app YL
-  have hgerm : Spec.map φ.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R₀ L)) =
-      W₀.opens.fromSpecStalkOfMem s W₀.mem ≫ W₀.opens.toSpecΓ := by
-    rw [← Spec.map_comp, Scheme.Opens.fromSpecStalkOfMem_toSpecΓ]
-    congr 1; ext x; exact X.directLimitRingEquivStalk_of s W₀ x
-  have hφ : Spec.map φ.hom ≫ Spec.map φ.inv = 𝟙 _ := by
-    rw [← Spec.map_comp, Iso.inv_hom_id, Spec.map_id]
-  exact ⟨W₀, (pullback W₀.opens.toSpecΓ).obj Z₀,
-    ⟨((pullbackComp (W₀.opens.fromSpecStalkOfMem s W₀.mem) W₀.opens.toSpecΓ).app Z₀).symm ≪≫
-      (pullbackCompIsoOfEq (Spec.map φ.hom) _ _ hgerm).symm.app Z₀ ≪≫
-      (pullback (Spec.map φ.hom)).mapIso heL ≪≫
-      (pullbackCompIsoOfEq (Spec.map φ.hom) (Spec.map φ.inv) (𝟙 _) hφ).app Ys ≪≫
-      pullbackId.app Ys⟩⟩
 
 section Localization
 
@@ -113,6 +78,39 @@ theorem exists_pullback_localizationAwaySpecCone_iso
       (spec (.of S)).mapIso (CommAlgCat.FiniteEtale.isoMk e).op ≪≫ eB⟩⟩
 
 end Localization
+
+/-- Every finite étale scheme over `Spec (X.presheaf.stalk s)` descends to a finite étale scheme
+over some affine open neighborhood `W₀ : X.AffineOpenNhds s`. -/
+theorem exists_pullback_fromSpecStalkOfMem_iso {X : Scheme.{u}} (s : X)
+    (Ys : FiniteEtaleScheme (Spec (X.presheaf.stalk s))) :
+    ∃ (W₀ : X.AffineOpenNhds s) (YW₀ : FiniteEtaleScheme W₀.opens.toScheme),
+      Nonempty ((pullback (W₀.opens.fromSpecStalkOfMem s W₀.mem)).obj YW₀ ≅ Ys) := by
+  obtain ⟨A⟩ := (inferInstance : Nonempty (X.AffineOpenNhds s))
+  let M := (A.isAffineOpen.primeIdealOf ⟨s, A.mem⟩).asIdeal.primeCompl
+  let : Algebra Γ(X, A.opens) (X.presheaf.stalk s) :=
+    TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨s, A.mem⟩
+  have : IsLocalization M (X.presheaf.stalk s) := A.isAffineOpen.isLocalization_stalk ⟨s, A.mem⟩
+  obtain ⟨t, Y₀, ⟨ε⟩⟩ :=
+    @exists_pullback_localizationAwaySpecCone_iso _ _ M (X.presheaf.stalk s) _ ‹_› ‹_› Ys
+  let g : M.localizationAwaySpecDiagram.obj t ⟶ X :=
+    M.localizationAwaySpecToSpec t ≫ A.isAffineOpen.fromSpec
+  have hcg : (M.localizationAwaySpecCone (X.presheaf.stalk s)).π.app t ≫ g = X.fromSpecStalk s := by
+    rw [M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
+      ← A.isAffineOpen.fromSpecStalk_eq_fromSpecStalk A.mem, IsAffineOpen.fromSpecStalk,
+      TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨s, A.mem⟩, CommRingCat.ofHom_hom]
+  have hsW₀ : s ∈ g.opensRange := by
+    have h₁ : ((M.localizationAwaySpecCone (X.presheaf.stalk s)).π.app t ≫ g)
+        (IsLocalRing.closedPoint (X.presheaf.stalk s)) = s := by
+      rw [hcg]; exact Scheme.fromSpecStalk_closedPoint
+    exact Scheme.Hom.mem_opensRange.mpr ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans h₁⟩
+  let W₀ := Scheme.AffineOpenNhds.mk g.opensRange (isAffineOpen_opensRange g) hsW₀
+  let φ : W₀.opens.toScheme ⟶ M.localizationAwaySpecDiagram.obj t :=
+    (X.isoOfEq (Scheme.AffineOpenNhds.mk_opens g.opensRange _ hsW₀)).hom ≫ g.isoOpensRange.inv
+  have hfac : W₀.opens.fromSpecStalkOfMem s W₀.mem ≫ φ =
+      (M.localizationAwaySpecCone (X.presheaf.stalk s)).π.app t := by
+    rw [← cancel_mono g, Category.assoc, Category.assoc, Scheme.Hom.isoOpensRange_inv_comp,
+      Scheme.isoOfEq_hom_ι, Scheme.Opens.fromSpecStalkOfMem_ι, hcg]
+  exact ⟨W₀, (pullback φ).obj Y₀, ⟨(pullbackCompIsoOfEq _ _ _ hfac).app Y₀ ≪≫ ε⟩⟩
 
 section LimitSpreading
 

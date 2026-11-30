@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Colimit.Ring
 public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Transition
 
@@ -17,9 +16,8 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 For `x : X`, the affine open neighbourhoods `X.AffineOpenNhds x` form a cofiltered poset.
 `X.specStalkCone x` exhibits `Spec 𝒪_{X,x}` as the limit of `X.affineOpenNhdsDiagram x`
-(`isLimitSpecStalkCone`), `directLimitRingEquivStalk` identifies `colim Γ(X, W)` with `𝒪_{X,x}`,
-and `stalkOpensCone` expresses `(X.fromSpecStalk x ⁻¹ᵁ U).toScheme` as a cofiltered limit over
-`Over W₀` (`isLimitStalkOpensCone`;
+(`isLimitSpecStalkCone`), and `stalkOpensCone` expresses `(X.fromSpecStalk x ⁻¹ᵁ U).toScheme` as
+a cofiltered limit over `Over W₀` (`isLimitStalkOpensCone`;
 [Stacks Project, Lemma 32.20.3](https://stacks.math.columbia.edu/tag/0BQ5)).
 -/
 
@@ -50,15 +48,8 @@ instance : PartialOrder (X.AffineOpenNhds x) :=
 /-- Construct an affine open neighbourhood of `x` from `U : X.Opens`, `IsAffineOpen U`, `x ∈ U`. -/
 def mk (U : X.Opens) (hU : IsAffineOpen U) (hx : x ∈ U) : X.AffineOpenNhds x := ⟨⟨U, hU⟩, hx⟩
 
-/-- The underlying affine open of `X`. -/
-def affineOpen (W : X.AffineOpenNhds x) : X.affineOpens := W.val
-
 /-- The underlying open subset of `X`. -/
 def opens (W : X.AffineOpenNhds x) : X.Opens := W.val.val
-
-/-- The underlying affine open of `AffineOpenNhds.mk`. -/
-@[simp] theorem mk_affineOpen (U : X.Opens) (hU : IsAffineOpen U) (hx : x ∈ U) :
-    (mk U hU hx).affineOpen = ⟨U, hU⟩ := (rfl)
 
 /-- The underlying open subset of `AffineOpenNhds.mk`. -/
 @[simp] theorem mk_opens (U : X.Opens) (hU : IsAffineOpen U) (hx : x ∈ U) :
@@ -73,6 +64,12 @@ theorem isAffineOpen (W : X.AffineOpenNhds x) : IsAffineOpen W.opens := W.val.pr
 /-- Two affine open neighbourhoods of `x` are equal when their underlying open subsets agree. -/
 @[ext] theorem ext {W₁ W₂ : X.AffineOpenNhds x} (h : W₁.opens = W₂.opens) : W₁ = W₂ :=
   Subtype.ext (Subtype.ext h)
+
+/-- Eta lemma for `AffineOpenNhds`: reconstructing from `opens`, `isAffineOpen`, and `mem`
+recovers `W`. -/
+@[simp] theorem mk_opens_isAffineOpen_mem (W : X.AffineOpenNhds x) :
+    mk W.opens W.isAffineOpen W.mem = W := by
+  ext; rfl
 
 /-- Ordering on `X.AffineOpenNhds x` is inclusion of underlying open subsets. -/
 @[simp] theorem le_iff {W₁ W₂ : X.AffineOpenNhds x} : W₁ ≤ W₂ ↔ W₁.opens ≤ W₂.opens := Iff.rfl
@@ -225,63 +222,6 @@ def isLimitSpecStalkCone : IsLimit (X.specStalkCone x) := by
   rw [Category.id_comp, ← Opens.fromSpecStalkOfMem_toSpecΓ_assoc W.opens x W.mem,
     ← IsAffineOpen.isoSpec_hom W.isAffineOpen, Iso.hom_inv_id, Category.comp_id]
 
-/-- The directed system of section rings `Γ(X, W)` over `(X.AffineOpenNhds x)ᵒᵈ`. -/
-abbrev stalkDirectSystemObj (W : (X.AffineOpenNhds x)ᵒᵈ) : Type u :=
-  X.presheaf.obj (op (OrderDual.ofDual W).opens)
-
-/-- The restriction maps in the directed system of section rings around `x`. -/
-def stalkDirectSystemMap (W₁ W₂ : (X.AffineOpenNhds x)ᵒᵈ) (h : W₁ ≤ W₂) :
-    X.stalkDirectSystemObj x W₁ →+* X.stalkDirectSystemObj x W₂ :=
-  (X.presheaf.map (homOfLE (AffineOpenNhds.le_iff.mp (OrderDual.ofDual_le_ofDual.mpr h))).op).hom
-
-/-- Evaluation of `stalkDirectSystemMap` as presheaf restriction. -/
-@[simp] theorem stalkDirectSystemMap_apply (W₁ W₂ : (X.AffineOpenNhds x)ᵒᵈ) (h : W₁ ≤ W₂)
-    (s : X.stalkDirectSystemObj x W₁) : X.stalkDirectSystemMap x W₁ W₂ h s =
-      X.presheaf.map (homOfLE (AffineOpenNhds.le_iff.mp (OrderDual.ofDual_le_ofDual.mpr h))).op s :=
-  (rfl)
-
-instance : DirectedSystem (X.stalkDirectSystemObj x) (X.stalkDirectSystemMap x · · ·) where
-  map_self _ _ := by simp
-  map_map _ _ _ _ _ _ := by simp [← CommRingCat.comp_apply, ← X.presheaf.map_comp, ← op_comp]
-
-/-- The canonical ring isomorphism from the concrete directed colimit of affine open section rings
-around `x` to the stalk `𝒪_{X,x}`. -/
-def directLimitRingEquivStalk :
-    Ring.DirectLimit (X.stalkDirectSystemObj x) (X.stalkDirectSystemMap x · · ·) ≃+*
-      X.presheaf.stalk x :=
-  RingEquiv.ofBijective (Ring.DirectLimit.lift _ _ _
-    (fun W ↦ (X.presheaf.germ (OrderDual.ofDual W).opens x (OrderDual.ofDual W).mem).hom)
-    fun _ _ _ _ ↦ by simp) (by
-      refine ⟨?_, fun t ↦ ?_⟩
-      · rw [RingHom.injective_iff_ker_eq_bot, Submodule.eq_bot_iff]; intro z hz
-        induction z using Ring.DirectLimit.induction_on with
-        | ih W s =>
-          rw [RingHom.mem_ker, Ring.DirectLimit.lift_of] at hz
-          obtain ⟨V, hxV, hV, hVW, _, heq⟩ := TopCat.Presheaf.germ_eq_of_isBasis
-            X.isBasis_affineOpens X.presheaf x (OrderDual.ofDual W).mem
-            (OrderDual.ofDual W).mem (hz.trans (map_zero _).symm)
-          have hWW' : W ≤ OrderDual.toDual (AffineOpenNhds.mk V hV hxV) :=
-            OrderDual.le_toDual.mpr (AffineOpenNhds.le_iff.mpr hVW)
-          have hzero : X.stalkDirectSystemMap x W _ hWW' s = 0 := by
-            rw [stalkDirectSystemMap_apply]
-            exact heq.trans (map_zero _)
-          rw [← Ring.DirectLimit.of_f (hij := hWW'), hzero, map_zero]
-      · obtain ⟨V, hxV, hV, s, rfl⟩ :=
-          TopCat.Presheaf.exists_mem_germ_eq_of_isBasis X.isBasis_affineOpens X.presheaf x t
-        let W : (X.AffineOpenNhds x)ᵒᵈ := OrderDual.toDual (AffineOpenNhds.mk V hV hxV)
-        exact ⟨Ring.DirectLimit.of _ _ W (s : X.stalkDirectSystemObj x W),
-          Ring.DirectLimit.lift_of ..⟩)
-
-/-- Evaluation of `directLimitRingEquivStalk` on `Ring.DirectLimit.of` is the stalk germ. -/
-@[simp] theorem directLimitRingEquivStalk_of (W : (X.AffineOpenNhds x)ᵒᵈ)
-    (s : X.stalkDirectSystemObj x W) :
-    X.directLimitRingEquivStalk x
-        (Ring.DirectLimit.of (X.stalkDirectSystemObj x) (X.stalkDirectSystemMap x · · ·) W s) =
-      X.presheaf.germ (OrderDual.ofDual W).opens x (OrderDual.ofDual W).mem s :=
-  Ring.DirectLimit.lift_of (G := X.stalkDirectSystemObj x) (f := (X.stalkDirectSystemMap x · · ·))
-    _ (fun W ↦ (X.presheaf.germ (OrderDual.ofDual W).opens x (OrderDual.ofDual W).mem).hom)
-    (fun _ _ _ _ ↦ by simp) W s
-
 end Stalk
 
 section ExplicitNhds
@@ -426,7 +366,8 @@ theorem stalkOpensCone_π_top_toOpen (W₀ : X.AffineOpenNhds x) :
 def stalkOpensStageIso {W₀ : X.AffineOpenNhds x} (k : Over W₀) :
     (U ⊓ k.left.opens).toScheme ≅ (X.stalkOpensDiagram U x W₀).obj k :=
   (k.left.opens.ι.isoImage (k.left.opens.ι ⁻¹ᵁ U) ≪≫
-    X.isoOfEq ((k.left.opens.ι_image_preimage_eq_inf U).trans (inf_comm _ _))).symm ≪≫
+    X.isoOfEq (by rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+      inf_comm])).symm ≪≫
     (X.stalkOpensObjIso U x k).symm
 
 /-- Compatibility of `stalkOpensStageIso` with the transition map to `W₀.opens.toScheme`. -/
@@ -438,7 +379,8 @@ theorem stalkOpensStageIso_hom_map_toNhds {W₀ : X.AffineOpenNhds x} {k : Over 
         X.homOfLE (AffineOpenNhds.le_iff.mp (leOfHom k.hom)) := by
   have hmap := X.stalkOpensDiagram_map_comp_objIso_hom_ι U x fk
   have hfac : (k.left.opens.ι.isoImage (k.left.opens.ι ⁻¹ᵁ U) ≪≫
-        X.isoOfEq ((k.left.opens.ι_image_preimage_eq_inf U).trans (inf_comm _ _))).inv ≫
+        X.isoOfEq (by rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+          inf_comm])).inv ≫
       (k.left.opens.ι ⁻¹ᵁ U).ι = X.homOfLE inf_le_right := by
     rw [← cancel_mono k.left.opens.ι]; simp
   simp only [stalkOpensStageIso, stalkOpensTopToNhds, Iso.trans_hom, Iso.symm_hom, Over.mk_left,
