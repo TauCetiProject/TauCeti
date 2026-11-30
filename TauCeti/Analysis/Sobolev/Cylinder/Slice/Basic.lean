@@ -35,8 +35,9 @@ integrability of `η` is used, so the argument applies to the `Lᵠ` duals of `W
 
 ## Main results
 
-* `TauCeti.CylinderSobolev.integrable_abs_mul_norm`,
-  `TauCeti.CylinderSobolev.integrable_re_inner_smul`: the pairing of `η` with a product section
+* `TauCeti.CylinderSobolev.integrable_abs_mul_norm`: `|φ(s)| ‖η‖` is integrable on the strip for
+  `φ` continuous with compact support.
+* `TauCeti.CylinderSobolev.integrable_re_inner_smul`: the pairing of `η` with a product section
   `φ(s) ψ(t)` is integrable on the strip.
 * `TauCeti.CylinderSobolev.integral_re_inner_smul_eq_integral_mul_slice`: Fubini's theorem for
   the pairing of `η` with a product section `φ(s) ψ(t)`.
@@ -57,11 +58,18 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Complex
-open TauCeti.StripSobolev (stripMeasure stripMeasure_eq_prod stripMeasure_restrict_prod_Icc)
+open TauCeti.StripSobolev (stripMeasure stripMeasure_eq_prod stripMeasure_restrict_prod_Icc
+  integrable_prod_Icc_of_locallyIntegrable)
 
 namespace TauCeti.CylinderSobolev
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
+/-- `|Re ⟪v, w⟫| ≤ B ‖w‖` whenever `‖v‖ ≤ B`. -/
+private theorem abs_re_inner_le_mul_norm {v w : F} {B : ℝ} (hv : ‖v‖ ≤ B) :
+    |(inner ℂ v w).re| ≤ B * ‖w‖ :=
+  ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
+    (mul_le_mul_of_nonneg_right hv (norm_nonneg _))
 
 omit [InnerProductSpace ℂ F] in
 /-- The product of `|φ(s)|`, for `φ` continuous with compact support, with the norm of a locally
@@ -100,12 +108,10 @@ theorem integrable_re_inner_smul {η : ℝ × ℝ → F} (hη : LocallyIntegrabl
     (((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)).aestronglyMeasurable.inner
       (𝕜 := ℂ) hη.aestronglyMeasurable).re ?_
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-  rw [Real.norm_eq_abs]
-  refine ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans ?_
-  calc ‖φ z.1 • ψ z.2‖ * ‖η z‖ = ‖ψ z.2‖ * (|φ z.1| * ‖η z‖) := by
-        rw [norm_smul, Real.norm_eq_abs]
-        ring
-    _ ≤ B * (|φ z.1| * ‖η z‖) := mul_le_mul_of_nonneg_right (hB z.2 hz.2) (by positivity)
+  rw [Real.norm_eq_abs, ← mul_assoc]
+  refine abs_re_inner_le_mul_norm ?_
+  rw [norm_smul, Real.norm_eq_abs, mul_comm]
+  exact mul_le_mul_of_nonneg_right (hB z.2 hz.2) (abs_nonneg _)
 
 /-- **Fubini for product sections.** Pairing `η` with `φ(s) ψ(t)` over the strip integrates `φ`
 against the slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫`. -/
@@ -127,14 +133,11 @@ private theorem integrable_re_inner_prod {η : ℝ × ℝ → F} (hη : LocallyI
     {ψ : ℝ → F} (hψ : Continuous ψ) {B : ℝ} (hB : ∀ t, ‖ψ t‖ ≤ B) (a b : ℝ) :
     Integrable (fun z : ℝ × ℝ ↦ (inner ℂ (ψ z.2) (η z)).re)
       ((volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
-  have hη' := hη.integrableOn_isCompact (isCompact_Icc (a := a) (b := b).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
-  rw [IntegrableOn, stripMeasure_restrict_prod_Icc] at hη'
+  have hη' := integrable_prod_Icc_of_locallyIntegrable hη a b
   refine (hη'.norm.const_mul B).mono' ((hψ.comp continuous_snd).aestronglyMeasurable.inner
     (𝕜 := ℂ) hη'.aestronglyMeasurable).re (ae_of_all _ fun z ↦ ?_)
   rw [Real.norm_eq_abs]
-  exact ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
-    (mul_le_mul_of_nonneg_right (hB _) (norm_nonneg _))
+  exact abs_re_inner_le_mul_norm (hB _)
 
 /-- The slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫` of `η` with a bounded continuous `ψ` is
 integrable on every interval `[a, b]`. -/
@@ -151,9 +154,7 @@ theorem integral_abs_slice_re_inner_le {η : ℝ × ℝ → F} (hη : LocallyInt
       B * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖η z‖ ∂stripMeasure := by
   set μ : Measure (ℝ × ℝ) := (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))
   have hg := integrable_re_inner_prod hη hψ hB a b
-  have hη' := hη.integrableOn_isCompact (isCompact_Icc (a := a) (b := b).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
-  rw [IntegrableOn, stripMeasure_restrict_prod_Icc] at hη'
+  have hη' := integrable_prod_Icc_of_locallyIntegrable hη a b
   rw [stripMeasure_restrict_prod_Icc]
   calc ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, (inner ℂ (ψ t) (η (s, t))).re|
       ≤ ∫ s in Icc a b, ∫ t in Icc (0 : ℝ) 1, ‖(inner ℂ (ψ t) (η (s, t))).re‖ :=
@@ -163,8 +164,7 @@ theorem integral_abs_slice_re_inner_le {η : ℝ × ℝ → F} (hη : LocallyInt
     _ = ∫ z, ‖(inner ℂ (ψ z.2) (η z)).re‖ ∂μ := (integral_prod _ hg.norm).symm
     _ ≤ ∫ z, B * ‖η z‖ ∂μ := integral_mono hg.norm (hη'.norm.const_mul B) fun z ↦ by
         rw [Real.norm_eq_abs]
-        exact ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
-          (mul_le_mul_of_nonneg_right (hB _) (norm_nonneg _))
+        exact abs_re_inner_le_mul_norm (hB _)
     _ = B * ∫ z, ‖η z‖ ∂μ := integral_const_mul _ _
 
 /-- The slice pairing `s ↦ ∫₀¹ Re ⟪χ(t), η(s, t)⟫` with a continuous loop `χ` of period one is
@@ -211,13 +211,10 @@ theorem slice_re_inner_ae_eq_zero_of_dense_span [FiniteDimensional ℂ F] {η : 
     (∫ z, |φ z.1| * ‖η z‖ ∂stripMeasure) fun χ ↦ by
       refine (norm_integral_le_of_norm_le ((integrable_abs_mul_norm hη hφ.continuous hφc).const_mul
         ‖χ‖) (ae_of_all _ fun z ↦ ?_)).trans_eq (by rw [integral_const_mul, mul_comm])
-      rw [Real.norm_eq_abs]
-      refine ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans ?_
-      calc ‖φ z.1 • χ z.2‖ * ‖η z‖ = ‖χ z.2‖ * (|φ z.1| * ‖η z‖) := by
-            rw [norm_smul, Real.norm_eq_abs]
-            ring
-        _ ≤ ‖χ‖ * (|φ z.1| * ‖η z‖) :=
-            mul_le_mul_of_nonneg_right (χ.norm_coe_le_norm _) (by positivity)
+      rw [Real.norm_eq_abs, ← mul_assoc]
+      refine abs_re_inner_le_mul_norm ?_
+      rw [norm_smul, Real.norm_eq_abs, mul_comm]
+      exact mul_le_mul_of_nonneg_right (χ.norm_coe_le_norm _) (abs_nonneg _)
   have hΛ (χ : C(AddCircle (1 : ℝ), F)) :
       Λ χ = ∫ s, φ s * ∫ t in Icc (0 : ℝ) 1, (inner ℂ (χ t) (η (s, t))).re :=
     integral_re_inner_smul_eq_integral_mul_slice (ψ := fun t : ℝ ↦ χ t) hη hφ.continuous hφc

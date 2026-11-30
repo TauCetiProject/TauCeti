@@ -135,6 +135,14 @@ theorem setIntegral_norm_Icc_prod_Icc_le_toReal_eLpNorm {E : Type*} [NormedAddCo
       (eLpNorm_mono_measure _ Measure.restrict_le_self))
   · exact hf.aestronglyMeasurable.restrict
 
+/-- A locally integrable section on the strip is integrable on every window `[a, b] × [0, 1]`, for
+the product of the restricted Lebesgue measures. -/
+theorem integrable_prod_Icc_of_locallyIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ × ℝ → E} (hf : LocallyIntegrable f stripMeasure) (a b : ℝ) :
+    Integrable f ((volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
+  rw [← stripMeasure_restrict_prod_Icc]
+  exact hf.integrableOn_isCompact (isCompact_Icc.prod isCompact_Icc)
+
 /-- Almost every slice `t ↦ f (s, t)` of a locally integrable section on the strip is integrable
 on `[0, 1]`. -/
 theorem ae_integrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
@@ -143,19 +151,17 @@ theorem ae_integrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ �
   -- On each window `[n, n + 1] × [0, 1]`, `f` is integrable for a product measure.
   have hn (n : ℤ) : ∀ᵐ s, s ∈ Icc (n : ℝ) (n + 1) →
       Integrable (fun t ↦ f (s, t)) (volume.restrict (Icc (0 : ℝ) 1)) := by
-    have h := hf.integrableOn_isCompact (isCompact_Icc (a := (n : ℝ)) (b := n + 1).prod
-      (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
-    rw [IntegrableOn, stripMeasure_restrict_prod_Icc] at h
-    exact (ae_restrict_iff' measurableSet_Icc).1 h.prod_right_ae
+    exact (ae_restrict_iff' measurableSet_Icc).1
+      (integrable_prod_Icc_of_locallyIntegrable hf n (n + 1)).prod_right_ae
   filter_upwards [ae_all_iff.2 hn] with s hs
   exact hs ⌊s⌋ ⟨Int.floor_le s, (Int.lt_floor_add_one s).le⟩
 
-/-- Almost every slice `t ↦ f (s, t)` of a square integrable section on the strip is interval
+/-- Almost every slice `t ↦ f (s, t)` of a locally integrable section on the strip is interval
 integrable on `[0, 1]`. -/
 theorem ae_intervalIntegrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
-    (hf : MemLp f 2 stripMeasure) :
+    (hf : LocallyIntegrable f stripMeasure) :
     ∀ᵐ s, IntervalIntegrable (fun t ↦ f (s, t)) volume 0 1 := by
-  filter_upwards [ae_integrable_slice (hf.locallyIntegrable one_le_two)] with s hs
+  filter_upwards [ae_integrable_slice hf] with s hs
   exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hs
 
 section NormedSpace

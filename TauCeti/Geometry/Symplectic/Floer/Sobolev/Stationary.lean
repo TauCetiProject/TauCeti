@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.DenseRange
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Estimate
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
-import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Sobolev.Cylinder.LpEstimate
 import TauCeti.Analysis.Sobolev.Cylinder.W1p
@@ -557,31 +556,23 @@ theorem denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL
     refine Submodule.eq_top_iff'.2 fun f ↦ ?_
     rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
     intro Λ hΛ
-    -- `Λ` is integration against a covector field `η` in `Lᵠ` for the conjugate exponent `q`,
-    -- and `η` is the field of covectors `Re ⟪η', ·⟫` of a section `η'` in `Lᵠ`.
+    -- `Λ` is integration of `Re ⟪·, η⟫` against a section `η` in `Lᵠ` for the conjugate
+    -- exponent `q`.
     have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
     have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
-    set η := (Lp.strongDualEquiv ℝ stripMeasure p.conjExponent p hp hp_top).symm Λ
-    have hηΛ (g : Lp F p stripMeasure) : ∫ z, η z (g z) ∂stripMeasure = Λ g :=
-      Lp.integral_strongDualEquiv_symm_apply hp hp_top Λ g
-    set η' : ℝ × ℝ → F := fun z ↦ (InnerProductSpace.toDual ℝ F).symm (η z)
-    have hη' : MemLp η' p.conjExponent stripMeasure :=
-      (Lp.memLp η).of_le ((InnerProductSpace.toDual ℝ F).symm.continuous.comp_aestronglyMeasurable
-        (Lp.aestronglyMeasurable η)) (ae_of_all _ fun z ↦ by simp [η'])
-    have hηη' (z : ℝ × ℝ) (v : F) : η z v = (inner ℂ v (η' z)).re := by
-      rw [← InnerProductSpace.toDual_symm_apply, real_inner_comm, real_inner_eq_re_inner,
-        RCLike.re_to_complex]
+    obtain ⟨η, hη, hηΛ⟩ := Lp.exists_memLp_forall_integral_re_inner_eq (p := p.conjExponent) hp
+      hp_top Λ
     have h0 := ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero hS₁ hS
-      hnd Fact.out hη' fun ξ hξ ↦ by
+      hnd Fact.out hη fun ξ hξ ↦ by
         rw [← hΛ _ (LinearMap.mem_range_self _ (toW1p p ⟨ξ, hξ⟩)), ← hηΛ]
         refine integral_congr_ae ?_
         filter_upwards [coeFn_jetOperator hM ((toW1p p ⟨ξ, hξ⟩ : W1p F p) :
           Lp (F × F × F) p stripMeasure), StripSobolev.coeFn_jetLp p ⟨ξ, hξ⟩] with z h₁ h₂
-        rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-          Submodule.subtypeL_apply, h₁, StripSobolev.coe_toJetClosure, h₂, stationaryJetCoeff_jet,
-          hηη']
+        simp only [StripSobolev.coe_toJetClosure, h₂] at h₁
+        simp only [D, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+          Submodule.subtypeL_apply, StripSobolev.coe_toJetClosure, h₁, stationaryJetCoeff_jet]
     rw [← hηΛ]
-    exact integral_eq_zero_of_ae (h0.mono fun z hz ↦ by simp [hηη', hz])
+    exact integral_eq_zero_of_ae (h0.mono fun z hz ↦ by simp [hz])
   have hK := Submodule.dense_iff_topologicalClosure_eq_top.2 hcl
   rwa [LinearMap.coe_range] at hK
 
@@ -612,8 +603,7 @@ theorem isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL
     rw [← range_eq_univ, ← (hD.isClosed_range D.uniformContinuous).closure_eq]
     exact (denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL hS₁ hS hdet
       (by exact_mod_cast one_lt_two.trans hp) ENNReal.coe_ne_top).closure_range
-  exact ⟨.ofBijective D (LinearMap.ker_eq_bot.2 hD.injective) (LinearMap.range_eq_top.2 hsurj),
-    ContinuousLinearEquiv.coe_ofBijective _ _ _⟩
+  exact ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le hsurj hC
 
 end Unitary
 

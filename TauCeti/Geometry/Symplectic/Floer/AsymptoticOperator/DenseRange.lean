@@ -53,9 +53,10 @@ use any regularity theory for weak solutions of the adjoint equation.
   The integrals of `|A|` over unit intervals are bounded by `‖e‖_∞ ‖η‖_{Lᵠ}`, since the windows
   `[n, n + 1] × [0, 1]` have measure one, while those of `e^{λ s}` are not, so `c = 0`.
 * **All loops.** Since `A` is invertible from `H¹` onto `H⁰`, the eigenfunctions span a dense
-  subspace of `H¹`. For a test function `φ`, the functional `ψ ↦ ∫ φ(s) ∫₀¹ Re ⟪ψ, η(s, ·)⟫` is
-  continuous for the uniform norm, hence on `H¹`, and it vanishes on the eigenfunctions; so the
-  slice pairing of `η` with every continuous loop vanishes almost everywhere
+  subspace of `H¹` (`TauCeti.CircleSobolev.dense_span_of_I_smul_loopOperator_eq_smul`). For a
+  test function `φ`, the functional `ψ ↦ ∫ φ(s) ∫₀¹ Re ⟪ψ, η(s, ·)⟫` is continuous for the uniform
+  norm, hence on `H¹`, and it vanishes on the eigenfunctions; so the slice pairing of `η` with
+  every continuous loop vanishes almost everywhere
   (`TauCeti.CylinderSobolev.slice_re_inner_ae_eq_zero_of_dense_span`).
 * **Slices.** By separability of the space of loops, for almost every `s` the slice pairing
   vanishes for all loops at once; testing against loops `g(t) v` with `g` supported in `(0, 1)`
@@ -162,30 +163,9 @@ theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zer
     have := (hab i).2.1
     rw [h0, abs_zero] at this
     linarith
-  -- They span a dense subspace of `H¹`: the inverse `x ↦ L_S⁻¹ (-i x)` of `A` is a
-  -- homeomorphism `H⁰ → H¹`, and it sends `b i` to `(λ i)⁻¹ a i`.
-  obtain ⟨E, hE⟩ := hL
-  set N : CircleSobolev 0 F ≃L[ℝ] CircleSobolev 0 F := .ofContinuousLinearMap
-    ((-I) • ContinuousLinearMap.id ℝ (CircleSobolev 0 F))
-    (I • ContinuousLinearMap.id ℝ (CircleSobolev 0 F)) (by ext x; simp [smul_smul])
-    (by ext x; simp [smul_smul])
-  set G : CircleSobolev 0 F ≃L[ℝ] CircleSobolev 1 F := N.trans E.symm
-  have hG (i : ι) : G (b i) = (lam i)⁻¹ • a i := by
-    have h2 : E (a i) = (-I) • (lam i • b i) := by
-      rw [← (hab i).2.2, smul_smul, ← ContinuousLinearEquiv.coe_coe, hE]
-      simp
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq, map_smul, h2,
-      smul_comm (lam i)⁻¹ (-I), inv_smul_smul₀ (hlam i)]
-    simp [N]
-  have ha : Dense (Submodule.span ℝ (Set.range a) : Set (CircleSobolev 1 F)) := by
-    refine (G.surjective.denseRange.dense_image G.continuous
-      (Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span)).mono ?_
-    rintro _ ⟨x, hx, rfl⟩
-    refine (Submodule.map_span_le (G : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 1 F) _ _).2 ?_
-      ⟨x, hx, rfl⟩
-    rintro _ ⟨i, rfl⟩
-    simpa [hG] using Submodule.smul_mem _ (lam i)⁻¹
-      (Submodule.subset_span (R := ℝ) (Set.mem_range_self (f := a) i))
+  -- They span a dense subspace of `H¹`.
+  have ha := CircleSobolev.dense_span_of_I_smul_loopOperator_eq_smul 1 S hL b a lam hlam
+    fun i ↦ (hab i).2.2
   have hηl := hη.locallyIntegrable hq
   refine ae_eq_zero_of_forall_slice_re_inner_ae_eq_zero hηl
     (slice_re_inner_ae_eq_zero_of_dense_span hηl a ha fun i ↦ ?_)
