@@ -133,15 +133,12 @@ theorem reductiveHarishChandraChevalleyIso_mem_wordFiltrationPrevious_iff {n : �
     (reductiveHarishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) ∈
         wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K L) n ↔
       (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L n := by
-  cases n with
-  | zero =>
-      rw [wordFiltrationPrevious_zero, UniversalEnvelopingAlgebra.pbwFiltrationPrevious_zero,
-        Submodule.mem_bot, Submodule.mem_bot, ZeroMemClass.coe_eq_zero,
-        ZeroMemClass.coe_eq_zero,
-        map_eq_zero_iff _ (reductiveHarishChandraChevalleyIso b).injective]
-  | succ n =>
-      rw [wordFiltrationPrevious_succ, UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ,
-        reductiveHarishChandraChevalleyIso_mem_wordFiltration_iff]
+  rw [UniversalEnvelopingAlgebra.pbwFiltrationPrevious_def]
+  refine mem_wordFiltrationPrevious_iff_of_mem_wordFiltration_iff ?_ fun k ↦ ?_
+  · rw [ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
+      map_eq_zero_iff _ (reductiveHarishChandraChevalleyIso b).injective]
+  · rw [reductiveHarishChandraChevalleyIso_mem_wordFiltration_iff,
+      UniversalEnvelopingAlgebra.pbwFiltration_def]
 
 /-- **The inverse isomorphism `S(L)^L ≃ Z(U(L))` preserves degrees**: an invariant polynomial has
 degree at most `n` exactly when the corresponding central element has PBW degree at most `n`. -/
