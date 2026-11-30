@@ -14,11 +14,11 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 import TauCeti.Analysis.PDE.Incompressible.StationaryEuler
-import TauCeti.LinearAlgebra.Determinant.RankOne
 
 /-!
 # Checks: shear, strain and Beltrami flows
@@ -152,19 +152,11 @@ theorem hasFDerivAt_add_mul_comp_inner_smul {α : E} (hg : DifferentiableAt ℝ 
 theorem det_fderiv_add_mul_comp_inner_smul (hvw : ⟪v, w⟫_ℝ = 0) {α : E}
     (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
     LinearMap.det (fderiv ℝ (fun y ↦ y + (t * g ⟪v, y⟫_ℝ) • w) α : E →ₗ[ℝ] E) = 1 := by
-  rw [(hasFDerivAt_add_mul_comp_inner_smul hg t).fderiv]
   by_cases hfin : FiniteDimensional ℝ E
-  swap
+  · have hγ := (hg.hasDerivAt.const_mul t).hasFDerivAt_comp_inner
+    simpa only [ContinuousLinearMap.det, funext (shearAlong_def _ w)] using
+      det_fderiv_shearAlong (ν := w) hγ.differentiableAt (by simp [hγ.fderiv, hvw])
   · exact LinearMap.det_eq_one_of_not_module_finite hfin _
-  rcases eq_or_ne (Module.finrank ℝ E) 0 with h | h
-  · exact LinearMap.det_eq_one_of_finrank_eq_zero h _
-  have hdet := LinearMap.det_smul_one_add_smulRight (Nat.pos_of_ne_zero h) (1 : ℝ)
-    (innerSL ℝ v : E →ₗ[ℝ] ℝ) ((t * deriv g ⟪v, α⟫_ℝ) • w)
-  simp only [one_smul, one_pow, one_mul, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
-    inner_smul_right, hvw, mul_zero, add_zero] at hdet
-  rw [← hdet]
-  refine congrArg LinearMap.det (LinearMap.ext fun y ↦ ?_)
-  simp
 
 /-- **The deformation of a shear flow grows without bound.** If `v` and `w` are nonzero and
 `g` has nonzero derivative at `⟪v, α⟫`, the Jacobian of the time-`t` flow map
