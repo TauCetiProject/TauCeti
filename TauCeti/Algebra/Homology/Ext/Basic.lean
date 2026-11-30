@@ -481,10 +481,10 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {S : ShortComp
 include hS
 
 /-- **Dimension shifting.** If `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and
-`Extⁿ⁺¹(P, S.X₂)` and `Extⁿ⁺²(P, S.X₂)` vanish, then the connecting map
-`Extⁿ⁺¹(P, S.X₃) ⟶ Extⁿ⁺²(P, S.X₁)` is bijective. -/
-theorem extClass_postcomp_bijective (P : C) {n m : ℕ} (h : n + 1 + 1 = m)
-    (h₁ : Subsingleton (Ext.{w} P S.X₂ (n + 1))) (h₂ : Subsingleton (Ext.{w} P S.X₂ m)) :
+`Extᵏ(P, S.X₂)` and `Extᵏ⁺¹(P, S.X₂)` vanish, then the connecting map
+`Extᵏ(P, S.X₃) ⟶ Extᵏ⁺¹(P, S.X₁)` is bijective, in every degree `k`, including `0`. -/
+theorem extClass_postcomp_bijective (P : C) {k m : ℕ} (h : k + 1 = m)
+    (h₁ : Subsingleton (Ext.{w} P S.X₂ k)) (h₂ : Subsingleton (Ext.{w} P S.X₂ m)) :
     Function.Bijective (hS.extClass.postcomp P h) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨z, rfl⟩ := Ext.covariant_sequence_exact₃ P hS x h hx

@@ -84,13 +84,9 @@ theorem subsingleton_ext_cokernel_iff {T M I : ModuleCat.{v} A} (f : M ⟶ I)
   -- Use the explicit short complex to keep its middle object reducibly equal to `I`.
   let S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f)
   have h : S.ShortExact := TauCeti.cokernelSequence_shortExact f
-  have : Injective S.X₂ := ‹Injective I›
-  refine ⟨fun h₀ ↦ TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero h T i
-    (fun x ↦ by rw [h₀.elim x 0, Ext.zero_comp]), fun h₁ ↦ ?_⟩
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T h x rfl (h₁.elim _ _)
-  have hmid := subsingleton_ext_of_projective_of_injective (I := I) hT i
-  rw [hmid.elim y 0, Ext.zero_comp]
+  exact (Equiv.ofBijective _ (h.extClass_postcomp_bijective T rfl
+    (subsingleton_ext_of_projective_of_injective (I := I) hT i)
+    (subsingleton_ext_of_projective_of_injective (I := I) hT (i + 1)))).subsingleton_congr
 
 end ModuleCat
 
