@@ -273,8 +273,8 @@ noncomputable def completedAwayToStalk (f : BasicNeighbourhood p) :
 
 private theorem completedAwayToStalk_apply (f : BasicNeighbourhood p)
     (x : CompletedAway A f.elem) :
-    completedAwayToStalk p f x = (colimitIso p).hom (leg p f x) :=
-  rfl
+    completedAwayToStalk p f x = (colimitIso p).hom (leg p f x) := by
+  rw [completedAwayToStalk, RingHom.comp_apply]
 
 /-- On elements of `A`, `completedAwayToStalk p f` agrees with `toStalk p`. -/
 @[simp]
