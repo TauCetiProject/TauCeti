@@ -8,9 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-public import Mathlib.LinearAlgebra.FixedSubmodule
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
-import TauCeti.RepresentationTheory.BaseChange.Invariants
 
 /-!
 # Extension of scalars commutes with the operations on continuous representations
@@ -26,8 +24,7 @@ extension of scalars `M ↦ B ⊗[A] M` (`TauCeti.ContinuousRep.baseChange`) com
   `TensorProduct.AlgebraTensorModule.distribBaseChange : B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗_B (B ⊗ N)`;
 * contragredients of finite projective modules, through
   `TauCeti.Module.Dual.baseChangeEvaluationEquiv : B ⊗ M^∨ ≃ (B ⊗ M)^∨`;
-* fixed vectors and continuous intertwiners, via the algebraic comparisons in
-  `TauCeti.RepresentationTheory.BaseChange.Invariants` and
+* continuous intertwiners, via the algebraic comparison in
   `TauCeti.RepresentationTheory.BaseChange.Intertwiner`.
 
 The raw reduction `TauCeti.ContinuousRep.reduction` to the residue field is a base change, so it
@@ -41,7 +38,6 @@ identifications.
 * `TauCeti.ContinuousRep.baseChange_twist`: `B ⊗ M(χ) = (B ⊗ M)(χ_B)`.
 * `TauCeti.ContinuousRep.baseChangeTprodIso`: `B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`.
 * `TauCeti.ContinuousRep.baseChangeDualIso`: `B ⊗ M^∨ ≅ (B ⊗ M)^∨` for finite projective `M`.
-* `TauCeti.ContinuousRep.fixedPointsBaseChangeEquiv`: scalar extension of the fixed submodule.
 * `TauCeti.ContinuousRep.intertwiningMapBaseChangeEquiv`: scalar extension of
   continuous intertwiners.
 -/
@@ -199,34 +195,6 @@ theorem baseChangeDualIso_tmul_tmul (ρ : ContinuousRep Γ A M) (b c : B) (ψ : 
 
 end Dual
 
-section FixedPointsBaseChange
-
-variable {Γ A M : Type*} [Group Γ] [TopologicalSpace Γ]
-  [CommRing A] [TopologicalSpace A]
-  [AddCommGroup M] [Module A M] [TopologicalSpace M]
-variable (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B]
-  [ContinuousSMul A B] [Module.Free A B] [IsModuleTopology A M] [Module.Finite A M]
-  [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)]
-
-/-- Extension to an algebra `B` free over `A` identifies the scalar extension of the invariant
-submodule with the invariant submodule of the scalar-extended representation. -/
-def fixedPointsBaseChangeEquiv (ρ : ContinuousRep Γ A M) :
-    B ⊗[A] ρ.toRepresentation.invariants ≃ₗ[B]
-      (ρ.baseChange B).toRepresentation.invariants :=
-  (ρ.toRepresentation.invariantsBaseChangeEquivOfFree (A := B)).trans <|
-    LinearEquiv.ofEq _ _ (congrArg Representation.invariants (ρ.toRepresentation_baseChange B).symm)
-
-/-- The fixed-point comparison is induced by scalar extension of the submodule inclusion. -/
-@[simp]
-theorem coe_fixedPointsBaseChangeEquiv_apply (ρ : ContinuousRep Γ A M)
-    (z : B ⊗[A] ρ.toRepresentation.invariants) :
-    (ρ.fixedPointsBaseChangeEquiv B z : B ⊗[A] M) =
-      ρ.toRepresentation.invariants.subtype.lTensor B z := by
-  rw [fixedPointsBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    Representation.coe_invariantsBaseChangeEquivOfFree]
-
-end FixedPointsBaseChange
-
 section IntertwiningMap
 
 variable {Γ A M N : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [TopologicalSpace A]
@@ -245,17 +213,18 @@ def intertwiningMapBaseChangeEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousR
     haveI := IsModuleTopology.toContinuousSMul A N
     haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
     haveI := IsModuleTopology.toContinuousSMul B (B ⊗[A] N)
-    B ⊗[A] Hom ρ σ ≃ₗ[B] Hom (ρ.baseChange B) (σ.baseChange B) := by
-  letI := IsModuleTopology.toContinuousAdd A N
-  letI := IsModuleTopology.toContinuousSMul A N
-  letI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
-  letI := IsModuleTopology.toContinuousSMul B (B ⊗[A] N)
+    B ⊗[A] Hom ρ σ ≃ₗ[B] Hom (ρ.baseChange B) (σ.baseChange B) :=
+  haveI := IsModuleTopology.toContinuousAdd A N
+  haveI := IsModuleTopology.toContinuousSMul A N
+  haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
+  haveI := IsModuleTopology.toContinuousSMul B (B ⊗[A] N)
+  -- The two base-change definitions are opaque across module boundaries.
   let transport := LinearEquiv.cast (R := B)
     (M := fun p : Representation B Γ (B ⊗[A] M) × Representation B Γ (B ⊗[A] N) ↦
       p.1.IntertwiningMap p.2)
     (congrArg₂ Prod.mk (ρ.toRepresentation_baseChange B).symm
       (σ.toRepresentation_baseChange B).symm)
-  exact (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl B B)
+  (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl B B)
     Hom.intertwiningMapEquiv).trans <|
       (ρ.toRepresentation.intertwiningMapBaseChangeEquivOfFree σ.toRepresentation).trans <|
         transport.trans Hom.intertwiningMapEquiv.symm
@@ -264,20 +233,16 @@ def intertwiningMapBaseChangeEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousR
 base-changed morphism. -/
 @[simp]
 theorem intertwiningMapBaseChangeEquiv_tmul (ρ : ContinuousRep Γ A M)
-    (σ : ContinuousRep Γ A N)
-    (b : B) (f : Hom ρ σ) :
+    (σ : ContinuousRep Γ A N) (b : B) (f : Hom ρ σ) :
     haveI := IsModuleTopology.toContinuousAdd A N
     haveI := IsModuleTopology.toContinuousSMul A N
     haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
     ρ.intertwiningMapBaseChangeEquiv B σ (b ⊗ₜ[A] f) = b • f.baseChange B := by
-  let := IsModuleTopology.toContinuousAdd A N
-  let := IsModuleTopology.toContinuousSMul A N
-  let := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
-  let := IsModuleTopology.toContinuousSMul B (B ⊗[A] N)
-  rw [intertwiningMapBaseChangeEquiv, LinearEquiv.trans_apply,
+  -- Reduce the tensor equivalence to the algebraic pure-tensor formula.
+  rw [intertwiningMapBaseChangeEquiv]
+  simp only [LinearEquiv.trans_apply,
     TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
-    LinearEquiv.trans_apply, Representation.intertwiningMapBaseChangeEquivOfFree_tmul,
-    LinearEquiv.trans_apply]
+    Representation.intertwiningMapBaseChangeEquivOfFree_tmul]
   have hcast {p q : Representation B Γ (B ⊗[A] M) × Representation B Γ (B ⊗[A] N)}
       (h : p = q) (u : p.1.IntertwiningMap p.2) :
       (LinearEquiv.cast (R := B) (M := fun p ↦ p.1.IntertwiningMap p.2) h u).toLinearMap =
