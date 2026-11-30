@@ -92,6 +92,34 @@ theorem toLinearMapOfCompHom_toSemilinearMapOfCompHom (g : P →ₗ[R] M)
     (g.toSemilinearMapOfCompHom hM).toLinearMapOfCompHom hM = g :=
   LinearMap.ext fun _ ↦ rfl
 
+/-- When `R` acts on `M` through `σ` and `K` acts on `M` commuting with both `S` and `R`,
+`LinearMap.toLinearMapOfCompHom` and `LinearMap.toSemilinearMapOfCompHom` form a `K`-linear
+equivalence `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)`. -/
+def semilinearEquivLinearOfCompHom (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M) where
+  toFun g := g.toLinearMapOfCompHom hM
+  invFun g := g.toSemilinearMapOfCompHom hM
+  left_inv g := toSemilinearMapOfCompHom_toLinearMapOfCompHom g hM
+  right_inv g := toLinearMapOfCompHom_toSemilinearMapOfCompHom g hM
+  map_add' _ _ := LinearMap.ext fun _ ↦ by simp [coe_toLinearMapOfCompHom]
+  map_smul' _ _ := LinearMap.ext fun _ ↦ by simp [coe_toLinearMapOfCompHom]
+
+@[simp]
+theorem semilinearEquivLinearOfCompHom_apply (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) (g : P →ₛₗ[σ] M) (x : P) :
+    semilinearEquivLinearOfCompHom K hM g x = g x :=
+  (rfl)
+
+@[simp]
+theorem semilinearEquivLinearOfCompHom_symm_apply (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) (g : P →ₗ[R] M) (x : P) :
+    (semilinearEquivLinearOfCompHom K hM).symm g x = g x :=
+  (rfl)
+
 /-- An `S`-linear map between modules on which `R` acts through `σ` commutes with the action of
 `R`, so it restricts to an `R`-linear map (`LinearMap.restrictScalars`). -/
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)
