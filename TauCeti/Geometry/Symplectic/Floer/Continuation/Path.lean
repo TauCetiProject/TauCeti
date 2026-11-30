@@ -35,6 +35,10 @@ compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
 (`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`).
+Between two families of data with a parameter, the paths at each parameter form a homotopy of
+families, `Cⁿ` jointly in both parameters where the families are
+(`TauCeti.Floer.contDiffAt_pathAlmostComplex_comp_prodAssoc`,
+`TauCeti.Floer.contDiffAt_pathHamiltonian_comp_prodAssoc`).
 Deforming the data along this path is how the Fredholm index of a linearized Floer operator is shown
 not to depend on the data away from the ends.
 
@@ -237,6 +241,51 @@ theorem contDiff_pathAlmostComplex {n : ℕ∞} (h₀ : ω.Compatible J₀)
       (pathAlmostComplex h₀ hJt hJ't q.1 q.2).toLinearMap.toContinuousLinearMap :=
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_pathAlmostComplex h₀ hJt hJ't hJ.contDiffAt hJ'.contDiffAt
+
+/-! ### Homotopies between two paths of data
+
+For two families of data `J_p`, `J'_p` (and `K_p`, `K'_p`) with a parameter `p` in a space `P`, the
+path between them at each parameter, `((μ, p), z) ↦ pathAlmostComplex (μ, (p, z))`, is a homotopy
+between the two families. Comparing the orientation transport of linearized Floer operators along
+two paths of data uses this homotopy. -/
+
+section Homotopy
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+omit [FiniteDimensional ℝ V] in
+/-- The segment between two families of Hamiltonians `K_p`, `K'_p` with a parameter `p`, read as a
+family in `(μ, p)`, is `Cⁿ` at `(((μ, p), z), y)` when both families are `Cⁿ` at `((p, z), y)`,
+jointly in the parameter, the domain point and the target point. -/
+theorem contDiffAt_pathHamiltonian_comp_prodAssoc {n : ℕ∞} {K K' : P × Z → V → ℝ} {μ : ℝ} {p : P}
+    {z : Z} {y : V} (hK : ContDiffAt ℝ n (uncurry K) ((p, z), y))
+    (hK' : ContDiffAt ℝ n (uncurry K') ((p, z), y)) :
+    ContDiffAt ℝ n (uncurry fun r : (ℝ × P) × Z ↦ pathHamiltonian K K' (r.1.1, (r.1.2, r.2)))
+      (((μ, p), z), y) :=
+  -- The ascription elaborates the composite with the reassociation before matching the goal.
+  ((contDiffAt_pathHamiltonian (p := (μ, (p, z))) hK hK').comp (((μ, p), z), y)
+    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
+      contDiff_snd).contDiffAt :)
+
+/-- The path between two families of almost complex structures `J_p`, `J'_p` with a parameter
+`p`, read as a family in `(μ, p)`, is `Cⁿ` at `(((μ, p), z), y)` when both families are `Cⁿ` at
+`((p, z), y)`, jointly in the parameter, the domain point and the target point. -/
+theorem contDiffAt_pathAlmostComplex_comp_prodAssoc {n : ℕ∞}
+    {J J' : P × Z → V → AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
+    (hJt : ∀ q y, ω.Tames (J q y)) (hJ't : ∀ q y, ω.Tames (J' q y)) {μ : ℝ} {p : P} {z : Z}
+    {y : V}
+    (hJ : ContDiffAt ℝ n
+      (fun q : (P × Z) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) ((p, z), y))
+    (hJ' : ContDiffAt ℝ n
+      (fun q : (P × Z) × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap) ((p, z), y)) :
+    ContDiffAt ℝ n (fun r : ((ℝ × P) × Z) × V ↦ (pathAlmostComplex h₀ hJt hJ't
+      (r.1.1.1, (r.1.1.2, r.1.2)) r.2).toLinearMap.toContinuousLinearMap) (((μ, p), z), y) :=
+  -- The ascription elaborates the composite with the reassociation before matching the goal.
+  ((contDiffAt_pathAlmostComplex h₀ hJt hJ't (p := (μ, (p, z))) hJ hJ').comp (((μ, p), z), y)
+    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
+      contDiff_snd).contDiffAt :)
+
+end Homotopy
 
 end Smooth
 
