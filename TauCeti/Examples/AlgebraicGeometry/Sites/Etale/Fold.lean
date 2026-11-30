@@ -47,13 +47,19 @@ theorem not_isCocontinuous_smallEtaleBaseChange_fold (S : Scheme.{u}) [Nonempty 
     ((smallEtaleTopology T).pullback_stable c.hom hR)
   obtain ⟨W, a, w, ha, _⟩ := (mem_smallEtaleTopology_iff _).mp h
     (Classical.choice (inferInstance : Nonempty S))
-  have ha' : R (f.smallEtaleBaseChange.map a ≫ c.hom) := ha
+  have ha' : R (f.smallEtaleBaseChange.map a ≫ c.hom) := by
+    simpa only [Sieve.functorPullback_apply, Presieve.functorPullback_mem,
+      Sieve.pullback_apply] using ha
   obtain ⟨j, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp ha'
   have heq : (f.smallEtaleBaseChange.map a).left ≫ pullback.snd (𝟙 S) f =
       b.left ≫ Sigma.ι Y j := by
     have hleft := congrArg (fun (g : f.smallEtaleBaseChange.obj W ⟶ Etale.mk (𝟙 T)) ↦ g.left) hb
-    -- Composition in the small étale site composes the underlying scheme maps.
-    change (f.smallEtaleBaseChange.map a).left ≫ c.hom.left = b.left ≫ (i j).left at hleft
+    have hcomp₁ : (f.smallEtaleBaseChange.map a ≫ c.hom).left =
+        (f.smallEtaleBaseChange.map a).left ≫ c.hom.left :=
+      MorphismProperty.Comma.comp_left (f.smallEtaleBaseChange.map a) c.hom
+    have hcomp₂ : (b ≫ i j).left = b.left ≫ (i j).left :=
+      MorphismProperty.Comma.comp_left b (i j)
+    rw [hcomp₁, hcomp₂] at hleft
     simp only [c, Hom.smallEtaleBaseChangeObjIdIso_hom_left, i, Etale.sigmaInclusion_left] at hleft
     exact hleft
   have hs : (W.hom ≫ Sigma.ι Y (!j)) ≫ f = W.hom := by
