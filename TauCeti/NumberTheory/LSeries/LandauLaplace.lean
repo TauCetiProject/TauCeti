@@ -54,50 +54,31 @@ theorem lintegral_summatory_comp_exp_mul_exp (hc : ∀ n, 0 ≤ c n) (hσ : 0 < 
     (∫⁻ t in Ioi (0 : ℝ),
       ENNReal.ofReal (summatory id (Function.update c 0 0) (Real.exp t) * Real.exp (-σ * t))) =
       ENNReal.ofReal σ⁻¹ * ∑' n, ENNReal.ofReal (c n * (n : ℝ) ^ (-σ)) := by
-  let f (n : ℕ) : ℝ → ℝ≥0∞ :=
-    if n = 0 then 0
-    else (Ici (Real.log n)).indicator fun t ↦ ENNReal.ofReal (c n * Real.exp (-σ * t))
-  have hmeas (n : ℕ) : Measurable (f n) := by
+  -- Transport the Mellin form of the identity along `x = exp t`.
+  have hmellin := lintegral_eNorm_summatory_mul_cpow_of_nonneg (fun n ↦ hc n) hσ
+  have himg : Real.exp '' Ioi 0 = Ioi 1 := by rw [Real.image_exp_Ioi, Real.exp_zero]
+  rw [← himg, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
+    (fun t _ ↦ (Real.hasDerivAt_exp t).hasDerivWithinAt) Real.exp_injective.injOn] at hmellin
+  rw [← ENNReal.tsum_mul_left]
+  convert hmellin using 1
+  · refine setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    have hS : 0 ≤ ∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n := Finset.sum_nonneg fun n _ ↦ hc n
+    have hnorm : ‖(∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, (c n : ℂ)) *
+        ((Real.exp t : ℝ) : ℂ) ^ (-((σ : ℂ) + 1))‖ =
+        (∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n) * Real.exp (t * -(σ + 1)) := by
+      rw [norm_mul, ← Complex.ofReal_sum, Complex.norm_real, Real.norm_of_nonneg hS,
+        Complex.norm_cpow_eq_rpow_re_of_pos (Real.exp_pos t), Real.exp_mul]
+      simp
+    rw [summatory_update_zero_eq_sum, abs_of_pos (Real.exp_pos t), ← ofReal_norm, hnorm,
+      ← ENNReal.ofReal_mul (Real.exp_pos t).le, mul_left_comm, ← Real.exp_add]
+    ring_nf
+  · refine tsum_congr fun n ↦ ?_
+    rw [← ENNReal.ofReal_mul (inv_nonneg.mpr hσ.le), LSeries.norm_term_eq]
     by_cases hn : n = 0
-    · simpa only [f, ite_eq_left hn] using (measurable_zero : Measurable (0 : ℝ → ℝ≥0∞))
-    · simp only [f, ite_eq_right hn]
-      exact (show Measurable (fun t : ℝ ↦ ENNReal.ofReal (c n * Real.exp (-σ * t))) by
-        fun_prop).indicator measurableSet_Ici
-  have hmem {n : ℕ} (hn : n ≠ 0) (t : ℝ) :
-      Real.log n ≤ t ↔ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊ := by
-    rw [Real.log_le_iff_le_exp (by exact_mod_cast Nat.pos_of_ne_zero hn), Finset.mem_Icc,
-      Nat.le_floor_iff' hn, and_iff_right (show 1 ≤ n from Nat.pos_of_ne_zero hn)]
-  have hsum (t : ℝ) : (∑' n, f n t) =
-      ENNReal.ofReal (summatory id (Function.update c 0 0) (Real.exp t) * Real.exp (-σ * t)) := by
-    rw [summatory_update_zero_eq_sum, Finset.sum_mul,
-      ENNReal.ofReal_sum_of_nonneg (fun n _ ↦ mul_nonneg (hc n) (Real.exp_nonneg _)),
-      tsum_eq_sum (s := Finset.Icc 1 ⌊Real.exp t⌋₊)]
-    · refine Finset.sum_congr rfl fun n hn ↦ ?_
-      have hn0 := Nat.ne_zero_of_lt (Finset.mem_Icc.mp hn).1
-      simp [f, hn0, (hmem hn0 t).mpr hn]
-    · intro n hn
-      by_cases hn0 : n = 0
-      · simp [f, hn0]
-      · simp [f, hn0, (hmem hn0 t).not.mpr hn]
-  simp_rw [← hsum]
-  rw [lintegral_tsum (fun n ↦ (hmeas n).aemeasurable), ← ENNReal.tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  by_cases hn : n = 0
-  · subst n
-    simp [f, Real.zero_rpow (neg_ne_zero.mpr hσ.ne')]
-  -- The index contributes on the ray starting at `log n ≥ 0`. Singleton endpoints have zero mass.
-  have hneg : -σ < 0 := neg_lt_zero.mpr hσ
-  simp only [f, ite_eq_right hn]
-  rw [lintegral_indicator measurableSet_Ici, restrict_Ioi_eq_restrict_Ici,
-    Measure.restrict_restrict_of_subset (Ici_subset_Ici.mpr (Real.log_natCast_nonneg n)),
-    ← restrict_Ioi_eq_restrict_Ici,
-    ← ofReal_integral_eq_lintegral_ofReal ((integrableOn_exp_mul_Ioi hneg _).const_mul (c n))
-      (.of_forall fun t ↦ mul_nonneg (hc n) (Real.exp_nonneg _)),
-    integral_const_mul, integral_exp_mul_Ioi hneg, neg_div_neg_eq, div_eq_mul_inv,
-    Real.rpow_def_of_pos (by exact_mod_cast Nat.pos_of_ne_zero hn), mul_comm (Real.log _),
-    ← ENNReal.ofReal_mul (inv_nonneg.mpr hσ.le)]
-  congr 1
-  ring
+    · subst n
+      simp [Real.zero_rpow (neg_ne_zero.mpr hσ.ne')]
+    · simp [hn, abs_of_nonneg (hc n), Real.rpow_neg (Nat.cast_nonneg n), div_eq_mul_inv,
+        mul_comm]
 
 /-- At a positive real parameter, the weighted summatory function is Laplace integrable exactly
 when the corresponding Dirichlet series is summable. -/
@@ -149,11 +130,12 @@ theorem sInf_integrableOn_summatory_comp_exp (hc : ∀ n, 0 ≤ c n) (hσa : 0 <
     apply LSeriesSummable_of_abscissaOfAbsConv_lt_re
     simpa only [habsc, Complex.ofReal_re, EReal.coe_lt_coe_iff, mem_Ioi] using hx
   -- Convergence at any real parameter propagates to the positive parameter `max x (σa / 2)`.
-  have hlower : S ⊆ Ici σa := by
+  have hlower : ∀ x ∈ S, σa ≤ x := by
     intro x hx
     have hy : 0 < max x (σa / 2) := lt_max_of_lt_right (half_pos hσa)
-    have hL : HasLaplace (fun t ↦ ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ))
-        x _ := hasLaplace_iff.mpr ⟨by simp only [smul_eq_mul]; exact hx, rfl⟩
+    have hL := Integrable.hasLaplace (μ := volume.restrict (Ioi 0)) (s := (x : ℂ))
+      (f := fun t ↦ ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ))
+      (by simp only [smul_eq_mul]; exact hx)
     have hint := hL.integrableOn_of_re_le (s := (max x (σa / 2) : ℝ)) (by simp)
     have h := ((integrableOn_summatory_comp_exp_iff hc hy).mp
       (by simpa only [smul_eq_mul] using hint)).abscissaOfAbsConv_le
@@ -161,27 +143,18 @@ theorem sInf_integrableOn_summatory_comp_exp (hc : ∀ n, 0 ≤ c n) (hσa : 0 <
     rcases le_max_iff.mp h with h | h
     · exact h
     · linarith
-  have hbdd : BddBelow S := ⟨σa, hlower⟩
-  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun x hx ↦ csInf_le hbdd (hupper hx)) ?_
-  exact le_csInf (nonempty_Ioi.mono hupper) hlower
+  refine csInf_eq_of_forall_ge_of_forall_gt_exists_lt (nonempty_Ioi.mono hupper) hlower
+    fun w hw ↦ ?_
+  obtain ⟨x, hσx, hxw⟩ := exists_between hw
+  exact ⟨x, hupper hσx, hxw⟩
 
-/-- To the right of a positive abscissa of absolute convergence, the Laplace transform of the
-summatory function in the log variable is the L-series divided by its parameter. -/
-theorem hasLaplace_summatory_comp_exp_of_abscissa_lt (hσa : 0 < σa)
-    (habsc : LSeries.abscissaOfAbsConv (fun n ↦ (c n : ℂ)) = (σa : EReal))
-    {s : ℂ} (hs : σa < s.re) :
-    HasLaplace (fun t ↦ ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ)) s
-      (LSeries (fun n ↦ (c n : ℂ)) s / s) := by
-  have h : LSeriesSummable (fun n ↦ (c n : ℂ)) s :=
-    LSeriesSummable_of_abscissaOfAbsConv_lt_re (by
-      simpa only [habsc, EReal.coe_lt_coe_iff] using hs)
-  -- The positive-index finite sum is the one used by the Mellin-to-Laplace formula.
-  simpa only [summatory_update_zero_eq_sum, Complex.ofReal_sum] using
-    h.hasLaplace_summatory_comp_exp (hσa.trans hs)
+/-! ### Agreement with `TauCeti.LSeries.landau`
 
-/-- Landau's theorem for Laplace transforms implies that the Dirichlet series is singular at
-its positive abscissa of absolute convergence when the coefficients are nonnegative. -/
-theorem not_hasAnalyticExtensionAt_of_laplace (hc : ∀ n, 0 ≤ c n) (hσa : 0 < σa)
+For nonnegative coefficients and a positive abscissa of absolute convergence, Landau's theorem for
+Laplace transforms, applied to the continuation divided by its parameter, recovers the
+Dirichlet-series singularity that `TauCeti.LSeries.landau` proves directly. -/
+
+example (hc : ∀ n, 0 ≤ c n) (hσa : 0 < σa)
     (habsc : LSeries.abscissaOfAbsConv (fun n ↦ (c n : ℂ)) = (σa : EReal)) :
     ¬ HasAnalyticExtensionAt (fun n ↦ (c n : ℂ)) σa := by
   rw [HasAnalyticExtensionAt]
@@ -200,8 +173,13 @@ theorem not_hasAnalyticExtensionAt_of_laplace (hc : ∀ n, 0 ≤ c n) (hσa : 0 
   have hmatch (z : ℂ) (hz : z ∈ ball (σa : ℂ) ρ) (hzre : σa < z.re) :
       HasLaplace (fun t ↦ ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ)) z
         (F z / z) := by
+    have h : LSeriesSummable (fun n ↦ (c n : ℂ)) z :=
+      LSeriesSummable_of_abscissaOfAbsConv_lt_re (by
+        simpa only [habsc, EReal.coe_lt_coe_iff] using hzre)
     rw [heq z (hsub hz) hzre]
-    exact hasLaplace_summatory_comp_exp_of_abscissa_lt hσa habsc hzre
+    -- The positive-index finite sum is the one used by the Mellin-to-Laplace formula.
+    simpa only [summatory_update_zero_eq_sum, Complex.ofReal_sum] using
+      h.hasLaplace_summatory_comp_exp (hσa.trans hzre)
   have hnonneg : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
       0 ≤ summatory id (Function.update c 0 0) (Real.exp t) :=
     .of_forall fun t ↦ by
