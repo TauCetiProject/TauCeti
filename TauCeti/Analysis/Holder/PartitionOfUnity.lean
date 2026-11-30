@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Holder.Leibniz
-import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -24,7 +22,7 @@ function `w` that is `C¹` on `E` and whose derivative is `β`-Hölder on a ball
 (`IsClosed.exists_contDiff_eqOn_and_holderOnWith_fderiv`). This is the local-to-global step of
 extension theorems for `C^{1,β}` functions: the local extensions are glued with a smooth partition
 of unity subordinate to their domains, and the derivative of each product `ρᵢ gᵢ` is `β`-Hölder by
-the Leibniz rule (`ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂`).
+the Leibniz rule (`ContDiff.eventually_holderOnWith_fderiv_smul`).
 -/
 
 public section
@@ -34,31 +32,6 @@ open scoped Topology NNReal ContDiff Manifold
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The product of a smooth function `ρ` with a function `g` that is `C¹` on an open set `U` with
-`β`-Hölder derivative there, `β ≤ 1`, is `C¹` on all small balls around a point `x₀ ∈ U`, with
-`β`-Hölder derivative on them. -/
-private theorem ContDiff.eventually_holderOnWith_fderiv_smul {ρ : E → ℝ}
-    (hρ : ContDiff ℝ ∞ ρ) {β : ℝ≥0} (hβ : β ≤ 1) {U : Set E} (hU : IsOpen U) {x₀ : E}
-    (hx₀ : x₀ ∈ U) {g : E → F} (hg : ContDiffOn ℝ 1 g U)
-    (hgH : ∃ C, HolderOnWith C β (fderiv ℝ g) U) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), ball x₀ r ⊆ U ∧
-      ∃ C, HolderOnWith C β (fderiv ℝ fun x => ρ x • g x) (ball x₀ r) := by
-  have hn : U ∩ ball x₀ 1 ∈ 𝓝 x₀ := inter_mem (hU.mem_nhds hx₀) (ball_mem_nhds x₀ one_pos)
-  -- The derivative of `ρ` is `C¹`, hence `β`-Hölder on the compact convex closed unit ball.
-  obtain ⟨Cρ, hCρ⟩ := (hρ.fderiv_right (m := 1) (by simp)).contDiffOn.exists_holderOnWith
-    (convex_closedBall x₀ 1) (isCompact_closedBall x₀ 1) hβ
-  obtain ⟨Cg, hCg⟩ := hgH
-  obtain ⟨r, hr, hrs, -, K, hK⟩ :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).exists_holderOnWith_iteratedFDeriv_comp₂ hn hβ
-      (hρ.contDiffOn.of_le (by simp)) (hg.mono inter_subset_left)
-      (TauCeti.holderOnWith_iteratedFDeriv_one_iff.2
-        (hCρ.mono (inter_subset_right.trans ball_subset_closedBall)))
-      (TauCeti.holderOnWith_iteratedFDeriv_one_iff.2 (hCg.mono inter_subset_left))
-  filter_upwards [Ioo_mem_nhdsGT hr] with r' hr'
-  have hsub : ball x₀ r' ⊆ ball x₀ r := ball_subset_ball hr'.2.le
-  exact ⟨hsub.trans (hrs.trans inter_subset_left),
-    K, (TauCeti.holderOnWith_iteratedFDeriv_one_iff.1 hK).mono hsub⟩
 
 /-- **Gluing `C^{1,β}` extensions.** Let `s` be a closed subset of a finite-dimensional real
 normed space and `β ≤ 1`. Suppose that near every point `x` of `s`, `u` agrees on `s` with a
@@ -97,7 +70,7 @@ theorem IsClosed.exists_contDiff_eqOn_and_holderOnWith_fderiv {s : Set E} (hs : 
   -- For `i ∈ t`, the product `ρ i • g i` is `C¹` with `β`-Hölder derivative near `x₀`.
   have hloc (i : s) (hi : i ∈ t) : ∀ᶠ r in 𝓝[>] (0 : ℝ), ball x₀ r ⊆ interior (U i) ∧
       ∃ C, HolderOnWith C β (fderiv ℝ fun x => ρ i x • g i x) (ball x₀ r) :=
-    (hρs i).eventually_holderOnWith_fderiv_smul hβ isOpen_interior (ht i hi)
+    ((hρs i).of_le (by simp)).eventually_holderOnWith_fderiv_smul hβ isOpen_interior (ht i hi)
       ((hg i i.property).mono interior_subset)
       ((hgH i i.property).imp fun _ hC => hC.mono interior_subset)
   obtain ⟨ε, hε, hεt⟩ := Metric.eventually_nhds_iff_ball.1 (ρ.eventually_fintsupport_subset x₀)

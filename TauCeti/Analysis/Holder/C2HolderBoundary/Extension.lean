@@ -14,8 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.GraphFlattening.Extension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Analysis.Holder.FaaDiBruno
-import TauCeti.Analysis.Holder.HalfSpace
+import TauCeti.Analysis.Holder.GraphFlattening
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Holder.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
@@ -84,8 +83,9 @@ hyperplane, and the shear `y ↦ y + γ y ν` flattens it to a half-space.
   is `β`-Hölder near the flattened boundary when that of the flattened function is
   (`TauCeti.HalfSpaceExtension.exists_local_contDiff_holderOnWith_extension_halfSpace`). The
   flattening shear and its inverse are `C²`, so composing with them and with their derivatives keeps
-  the Hölder bounds, and the partition of unity of
-  `IsClosed.exists_contDiff_eqOn_and_holderOnWith_fderiv` glues the local extensions.
+  the Hölder bounds (`TauCeti.exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner`), and the
+  partition of unity of `IsClosed.exists_contDiff_eqOn_and_holderOnWith_fderiv` glues the local
+  extensions.
 
 ## References
 
@@ -221,66 +221,6 @@ theorem exists_contDiff_eqOn_of_tendsto [FiniteDimensional ℝ E] (h : Ω.HasC2H
   exact ⟨w, hw, fun x hx => (hwu (subset_closure hx)).trans
     (extendFrom_extends hu.continuousOn x hx)⟩
 
-/-- **Local `C^{1,β}` extension across a `C²` graph.** Let `γ` be `C²` and invariant along the
-unit vector `ν`, let `R = {γ ≤ ⟪·, ν⟫}` be the closed region on or above its graph, and let
-`z ∈ V` lie on the graph, `V` open. If `u` is `C¹` on `V ∩ R`, with derivative `D x` within `R`
-and `D` `β`-Hölder on `V ∩ R`, then near `z` the function `u` agrees on `R` with a function that
-is `C¹` near `z` with `β`-Hölder derivative. The region is flattened by the shear
-`y ↦ y + γ y ν`, and the two-term reflection extends across the flattened boundary
-(`TauCeti.HalfSpaceExtension.exists_local_contDiff_holderOnWith_extension_halfSpace`). -/
-private theorem exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner [FiniteDimensional ℝ E]
-    {ν : E} {γ : E → ℝ} (hν : ‖ν‖ = 1) (hγ : ContDiff ℝ 2 γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {V : Set E} (hV : IsOpen V) {u : E → F}
-    {D : E → E →L[ℝ] F} (hu : ContDiffOn ℝ 1 u (V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}))
-    (hD : ∀ x ∈ V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}, HasFDerivWithinAt u (D x) {x | γ x ≤ ⟪x, ν⟫_ℝ} x)
-    {β C : ℝ≥0} (hβ : β ≤ 1) (hH : HolderOnWith C β D (V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ})) {z : E}
-    (hzV : z ∈ V) (hz : ⟪z, ν⟫_ℝ = γ z) :
-    ∃ U ∈ 𝓝 z, ∃ g : E → F, ContDiffOn ℝ 1 g U ∧ (∃ K, HolderOnWith K β (fderiv ℝ g) U) ∧
-      EqOn g u (U ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}) := by
-  obtain ⟨χ, ψ, hχc, hψc, hχψ, hψ1, hχ1⟩ := TauCeti.exists_contDiff_flattening hν hγ hγν
-  have hχR (y) (hy : 0 ≤ y.1) : γ (χ y) ≤ ⟪χ y, ν⟫_ℝ := by linarith [hχ1 y]
-  set p := ψ z
-  have hp : p.1 = 0 := by rw [hψ1, hz, sub_self]
-  have hχp : χ p = z := hχψ z
-  -- The flattened function `u ∘ χ` and its derivative within the upper half-space.
-  set Up := TauCeti.HalfSpaceExtension.upperHalfSpace
-    (LinearMap.ker ((innerSL ℝ ν : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ))
-  have hmaps : MapsTo χ (Up ∩ χ ⁻¹' V) (V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}) := fun y hy =>
-    ⟨hy.2, hχR y (TauCeti.HalfSpaceExtension.mem_upperHalfSpace.1 hy.1)⟩
-  have hv : ContDiffOn ℝ 1 (u ∘ χ) (Up ∩ χ ⁻¹' V) :=
-    hu.comp (hχc.of_le (by norm_num)).contDiffOn hmaps
-  have hv' (y) (hy : y ∈ Up ∩ χ ⁻¹' V) :
-      HasFDerivWithinAt (u ∘ χ) ((D (χ y)).comp (fderiv ℝ χ y)) Up y :=
-    (hD _ (hmaps hy)).comp y ((hχc.differentiable (by norm_num) y).hasFDerivAt.hasFDerivWithinAt)
-      fun y' hy' => hχR y' (TauCeti.HalfSpaceExtension.mem_upperHalfSpace.1 hy')
-  have hχV : ∀ᶠ y in 𝓝[Up] p, χ y ∈ V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ} := by
-    filter_upwards [nhdsWithin_le_nhds (hχc.continuous.continuousAt.preimage_mem_nhds
-      (hχp ▸ hV.mem_nhds hzV)), self_mem_nhdsWithin] with y hy hyU
-    exact ⟨hy, hχR y (TauCeti.HalfSpaceExtension.mem_upperHalfSpace.1 hyU)⟩
-  obtain ⟨ρ₁, hρ₁, K₁, hK₁⟩ :=
-    TauCeti.exists_holderOnWith_comp_comp_fderiv hχc.contDiffAt hβ hH hχV
-  obtain ⟨δ, hδ, G, hG, ⟨K₂, hK₂⟩, hGv⟩ :=
-    TauCeti.HalfSpaceExtension.exists_local_contDiff_holderOnWith_extension_halfSpace
-      (hV.preimage hχc.continuous) hv hv' hp (by rw [mem_preimage, hχp]; exact hzV) hρ₁
-      (hK₁.mono fun y hy => ⟨hy.2, hy.1⟩)
-  -- Back in `E`, the extension is `G ∘ ψ`.
-  have hψp : ∀ᶠ x in 𝓝[univ] z, ψ x ∈ ball p δ := by
-    rw [nhdsWithin_univ]
-    exact hψc.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds p hδ)
-  obtain ⟨ρ₂, hρ₂, K₃, hK₃⟩ :=
-    TauCeti.exists_holderOnWith_comp_comp_fderiv hψc.contDiffAt hβ hK₂ hψp
-  obtain ⟨ρ, hρ, hρs⟩ := Metric.mem_nhds_iff.1 (inter_mem (ball_mem_nhds z hρ₂)
-    (hψc.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds p hδ)))
-  have hGψ : ContDiff ℝ 1 (G ∘ ψ) := hG.comp (hψc.of_le (by norm_num))
-  refine ⟨ball z ρ, ball_mem_nhds z hρ, G ∘ ψ, hGψ.contDiffOn, ⟨K₃, ?_⟩, fun x hx => ?_⟩
-  · refine (hK₃.mono fun x hx => ⟨(hρs hx).1, mem_univ x⟩).congr fun x _ => ?_
-    exact (fderiv_comp x (hG.differentiable one_ne_zero _)
-      (hψc.differentiable (by norm_num) x)).symm
-  · have hψU : ψ x ∈ Up ∩ ball p δ :=
-      ⟨TauCeti.HalfSpaceExtension.mem_upperHalfSpace.2 (by rw [hψ1]; linarith [hx.2.out]),
-        (hρs hx.1).2⟩
-    simpa only [Function.comp_apply, hχψ] using hGv hψU
-
 /-- A function that is `C¹` on a set `Ω` with `C^{2,α}` boundary, with limits at the frontier and
 derivative `β`-Hölder on `Ω` near every point of `closure Ω`, `0 < β`, extends to a `C¹` function
 on `closure Ω`: its continuous extension `extendFrom Ω u` has derivative `extendFrom Ω (fderiv ℝ u)`
@@ -357,11 +297,14 @@ theorem exists_contDiff_eqOn_and_holderOnWith_fderiv [FiniteDimensional ℝ E] [
         HasFDerivWithinAt (extendFrom Ω u) (extendFrom Ω (fderiv ℝ u) y)
           {y | γ y ≤ ⟪y, ν⟫_ℝ} y := by
       have hyb : ball x r ∈ 𝓝 y := isOpen_ball.mem_nhds (ball_subset_ball (min_le_left _ _) hy.1)
-      rw [← hasFDerivWithinAt_inter hyb, inter_comm, ← hcl, inter_comm,
-        hasFDerivWithinAt_inter hyb]
-      exact hderiv y (hVcl hy).2
-    obtain ⟨U, hU, g, hg, hgH, hgu⟩ := exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner
-      hν hγ hγν isOpen_ball (hū.mono fun y hy => (hVcl hy).2) hDR hβ1
+      -- Near `y`, `closure Ω` is the closed region above the graph.
+      have hR : closure Ω =ᶠ[𝓝 y] {y | γ y ≤ ⟪y, ν⟫_ℝ} := by
+        filter_upwards [hyb] with z hz
+        exact ⟨fun h => (hcl.subset ⟨hz, h⟩).2, fun h => (hcl.symm.subset ⟨hz, h⟩).2⟩
+      exact (hasFDerivWithinAt_congr_set hR).1 (hderiv y (hVcl hy).2)
+    obtain ⟨U, hU, g, hg, hgH, hgu⟩ :=
+      TauCeti.exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner hν hγ hγν isOpen_ball
+      (hū.mono fun y hy => (hVcl hy).2) hDR hβ1
       (hC.mono fun y hy => ⟨ball_subset_ball (min_le_right _ _) hy.1, (hVcl hy).2⟩)
       (mem_ball_self (lt_min hr hr')) hxγ
     exact ⟨U ∩ ball x r, inter_mem hU (ball_mem_nhds x hr), g, hg.mono inter_subset_left,
