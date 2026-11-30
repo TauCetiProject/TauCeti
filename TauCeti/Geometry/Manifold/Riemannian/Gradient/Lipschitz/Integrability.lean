@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -24,7 +24,9 @@ public section
 open Bundle MeasureTheory Riemannian.Tensor Set
 open scoped ContDiff Manifold NNReal
 
-namespace TauCeti.Manifold
+namespace LipschitzWith
+
+open TauCeti TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -87,7 +89,7 @@ variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M
 
 /-- The squared norm of the Riemannian gradient of a compactly supported Lipschitz function on a
 boundaryless manifold is integrable with respect to Riemannian volume. -/
-theorem integrable_norm_sq_mgradient_of_lipschitzWith
+theorem integrable_norm_sq_mgradient
     [LindelofSpace M] [IsRiemannianManifold I M] {f : M → ℝ} {K : ℝ≥0}
     (hf : LipschitzWith K f) (hc : HasCompactSupport f) :
     Integrable (fun x ↦ ‖mgradient I f x‖ ^ 2) (riemannianVolume I M) := by
@@ -117,4 +119,4 @@ theorem integrable_norm_sq_mgradient_of_lipschitzWith
     exact pow_le_pow_left₀ (norm_nonneg _) (hf.norm_mgradient_le x) 2
   · rw [indicator_of_notMem hx, hzero x hx, norm_zero]
 
-end TauCeti.Manifold
+end LipschitzWith
