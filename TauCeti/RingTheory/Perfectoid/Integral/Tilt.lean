@@ -57,6 +57,8 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
 * `PreTilt.quotientSpanEquiv`: for `t♯ ∣ p`, the sharp map induces `A♭ ⧸ (t) ≃+* A ⧸ (t♯)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero`: for a generator `g` of
   `ker θ`, `(g₀)♯` is a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_mem_ringJacobson`: the sharp map sends the
+  Jacobson radical of `A♭` into that of `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`: for a generator `g` of
   `ker θ`, `A♭` is `(g₀)`-adically complete.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span`: every
@@ -260,6 +262,19 @@ theorem associated_untilt_coeff_zero {g : WittVector p (PreTilt A p)}
     Associated (g.coeff 0).untilt (p : A) :=
   associated_untilt_coeff_zero_of_isDistinguished (hg ▸ mem_span_singleton_self g)
     (isDistinguished_of_ker_fontaineTheta_eq_span hg)
+
+/-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
+tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/
+theorem untilt_mem_ringJacobson {e : PreTilt A p} (he : e ∈ Ring.jacobson (PreTilt A p)) :
+    e.untilt ∈ Ring.jacobson A := by
+  rw [Ring.mem_jacobson_iff]
+  intro y
+  have : IsLocalHom (Ideal.Quotient.mk (span {(p : A)})) :=
+    isLocalHom_of_le_jacobson (IsAdicComplete.le_jacobson _)
+  refine IsUnit.of_map (Ideal.Quotient.mk (span {(p : A)})) _ ?_
+  obtain ⟨y', hy'⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) y)
+  simpa only [map_add, map_mul, map_one, hy', ← PreTilt.mk_untilt_eq_coeff_zero] using
+    (Ring.mem_jacobson_iff.mp he y').map (PreTilt.coeff 0)
 
 /-- **The tilt is complete for the zeroth Witt coordinate of a generator of `ker θ`.** If `g`
 generates `ker θ`, then `A♭` is `(g₀)`-adically complete and separated: `(g₀)♯` is a unit multiple
