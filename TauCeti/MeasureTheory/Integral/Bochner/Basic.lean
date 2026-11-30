@@ -268,6 +268,36 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
   exact norm_integral_le_of_norm_le (hf.norm.const_mul K)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
+namespace MeasureTheory
+
+/-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
+integrable real function also bounds the sum of their integrals under a probability measure. -/
+theorem lintegral_add_integral_le_of_ae {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {e : Ω → ℝ≥0∞} {F : Ω → ℝ} {c : ℝ}
+    (hF : Integrable F μ) (h : ∀ᵐ x ∂μ, (e x : EReal) + (F x : EReal) ≤ c) :
+    ((∫⁻ x, e x ∂μ) : EReal) + (∫ x, F x ∂μ : ℝ) ≤ c := by
+  have hsub : ∀ᵐ x ∂μ, (e x : EReal) ≤ ((c - F x : ℝ) : EReal) := h.mono fun x hx ↦ by
+    apply (EReal.addLECancellable_coe (F x)).add_le_add_iff_right.1
+    rwa [← EReal.coe_add, sub_add_cancel]
+  have hnn : 0 ≤ᵐ[μ] fun x ↦ c - F x := hsub.mono fun x hx ↦
+    EReal.coe_nonneg.1 ((EReal.coe_ennreal_nonneg _).trans hx)
+  have hdiff : Integrable (fun x ↦ c - F x) μ := (integrable_const c).sub hF
+  have hle : ∫⁻ x, e x ∂μ ≤ ENNReal.ofReal (c - ∫ x, F x ∂μ) := by
+    have hm := lintegral_mono_ae (hsub.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)
+    simp only [EReal.toENNReal_coe, EReal.real_coe_toENNReal] at hm
+    rw [← ofReal_integral_eq_lintegral_ofReal hdiff hnn,
+      integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hm
+    exact hm
+  have hc : 0 ≤ c - ∫ x, F x ∂μ := by
+    have hpos := integral_nonneg_of_ae hnn
+    rwa [integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hpos
+  have he := EReal.coe_ennreal_le_coe_ennreal_iff.2 hle
+  rw [EReal.coe_ennreal_ofReal, max_eq_left hc] at he
+  simpa only [← EReal.coe_add, sub_add_cancel] using
+    add_le_add he (le_refl ((∫ x, F x ∂μ : ℝ) : EReal))
+
+end MeasureTheory
+
 namespace Multiset
 
 variable {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [NormedAddCommGroup E]

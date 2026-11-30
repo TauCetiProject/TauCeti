@@ -28,6 +28,10 @@ reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the 
 `a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
 Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 
+In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
+lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
+linear programme at `1` without losing feasibility.
+
 ## Main results
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
@@ -36,6 +40,8 @@ Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
+* `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
+  `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 -/
 
 public section
@@ -90,5 +96,24 @@ theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrder
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
+
+/-- Clipping `x` and `y` at a nonnegative cap `c` preserves the covering inequality
+`c ≤ a * x + y` when `x, y ≥ 0` and `a = 0` or `1 ≤ a`. The unit-cap case is the scalar
+inequality used in Alpöge's `Formalism.IncomingBounds.FlowLoadBounds.clip_dual`. -/
+theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrderedRing α]
+    {a c x y : α} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : a = 0 ∨ 1 ≤ a)
+    (h : c ≤ a * x + y) :
+    c ≤ a * min x c + min y c := by
+  have ha0 : 0 ≤ a := ha.elim (·.ge) zero_le_one.trans
+  rcases le_total y c with hyc | hyc
+  · rw [min_eq_left hyc]
+    rcases le_total x c with hxc | hxc
+    · rwa [min_eq_left hxc]
+    · rw [min_eq_right hxc]
+      rcases ha with rfl | ha
+      · simpa using h
+      · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
+  · rw [min_eq_right hyc]
+    exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
 
 end TauCeti
