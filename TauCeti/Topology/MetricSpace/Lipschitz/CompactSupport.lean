@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.Bounded
+public import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Locally Lipschitz functions with compact support
@@ -38,28 +39,22 @@ theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
     (c := fun i : {x // x ∈ s} ↦ ball (i : X) (r i))
     hs.isCompact (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using hscover)
   obtain ⟨C, hC⟩ := isBounded_range_iff.mp (hs.isCompact_range hf.continuous).isBounded
-  let L : ℝ≥0 := s.sup K + (C / δ).toNNReal
   have hclose (x y : X) (hx : x ∈ tsupport f) (hxy : dist x y < δ) :
-      dist (f x) (f y) ≤ L * dist x y := by
+      dist (f x) (f y) ≤ (s.sup K : ℝ≥0) * dist x y := by
     obtain ⟨i, hi⟩ := hball x hx
-    have hle : K i ≤ L := (Finset.le_sup i.property).trans (le_add_of_nonneg_right zero_le)
     exact ((hK i).dist_le_mul x (hi (mem_ball_self hδ)) y
       (hi (mem_ball.mpr ((dist_comm y x).trans_lt hxy)))).trans
-        (mul_le_mul_of_nonneg_right (by exact_mod_cast hle) dist_nonneg)
-  refine ⟨L, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-  by_cases hxy : dist x y < δ
-  · by_cases hx : x ∈ tsupport f
+        (mul_le_mul_of_nonneg_right (by exact_mod_cast Finset.le_sup i.property) dist_nonneg)
+  have hholder := HolderOnWith.of_dist_lt_of_dist_le (f := f) (s := univ)
+    (K := s.sup K) (D := C.toNNReal) (δ := ⟨δ, hδ.le⟩) (r := 1)
+    (by exact hδ) ?_ (fun x _ y _ ↦ (hC x y).trans (Real.le_coe_toNNReal C))
+  · exact ⟨_, holderWith_one.mp (holderOnWith_univ.mp hholder)⟩
+  · intro x _ y _ hxy
+    simp only [NNReal.coe_one, Real.rpow_one]
+    by_cases hx : x ∈ tsupport f
     · exact hclose x y hx hxy
     · by_cases hy : y ∈ tsupport f
       · simpa only [dist_comm y x, dist_comm (f y) (f x)] using
           hclose y x hy ((dist_comm y x).trans_lt hxy)
       · rw [image_eq_zero_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hy, dist_self]
         positivity
-  · calc
-      dist (f x) (f y) ≤ C := hC x y
-      _ = (C / δ) * δ := by field_simp
-      _ ≤ L * dist x y := by
-        have hle : C / δ ≤ (L : ℝ) :=
-          (Real.le_coe_toNNReal _).trans (by simp [L])
-        gcongr
-        exact le_of_not_gt hxy
