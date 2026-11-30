@@ -146,6 +146,119 @@ theorem localMass_empty (T : Current I M k) : localMass T ∅ = 0 := by
 theorem localMass_zero (U : Set M) : localMass (0 : Current I M k) U = 0 :=
   le_antisymm (localMass_le_iff.2 fun s _ _ ↦ by rw [zero_apply, eNorm_zero]) bot_le
 
+/-- Local mass is subadditive on pairs of open sets in a Hausdorff manifold. -/
+theorem localMass_union_le [T2Space M] (hU : IsOpen U) (hV : IsOpen V) :
+    localMass T (U ∪ V) ≤ localMass T U + localMass T V := by
+  refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
+  let K := closure {x | s x ≠ 0}
+  have hK : IsCompact (K \ V) := s.isCompact_tsupport.diff hV
+  have hKU : K \ V ⊆ U := fun x hx ↦ (hs hx.1).resolve_right hx.2
+  obtain ⟨ρ, hρ, hone, -, hsupp, hρ₁⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset I hU hKU
+  let χ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
+  -- Multiply on the form side so that the comass bounds use pointwise scalar multiplication.
+  let α := TestForm.formEquiv s
+  let piece (f : C^∞⟮I, M; ℝ⟯) := TestForm.formEquiv.symm (BundleTest.smulLeftCLM f α)
+  have hform (f : C^∞⟮I, M; ℝ⟯) :
+      TestForm.formEquiv (piece f) = BundleTest.smulLeftCLM f α :=
+    TestForm.formEquiv.apply_symm_apply _
+  have hclosedSupport (t : TestForm I M k) :
+      closure {x | TestForm.formEquiv t x ≠ 0} = closure {x | t x ≠ 0} :=
+    congrArg closure (Set.ext fun _ ↦ not_congr TestForm.formEquiv_apply_eq_zero_iff)
+  have hαK : closure {x | α x ≠ 0} = K := hclosedSupport s
+  have hsupport (f : C^∞⟮I, M; ℝ⟯) : closure {x | piece f x ≠ 0} ⊆ tsupport f ∩ K := by
+    rw [← hclosedSupport (piece f), hform, ← hαK]
+    exact BundleTest.tsupport_smulLeftCLM_subset f α
+  have hcompl_apply (x : M) : (1 - χ) x = 1 - χ x := by
+    rw [ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coe_one, Pi.one_apply]
+  have hpieceV : closure {x | piece (1 - χ) x ≠ 0} ⊆ V := by
+    intro x hx
+    by_contra hxV
+    have hnear := eventually_nhdsSet_iff_forall.1 hone x ⟨(hsupport _ hx).2, hxV⟩
+    have hzero : ⇑(1 - χ) =ᶠ[𝓝 x] 0 := hnear.mono fun y hy ↦
+      (hcompl_apply y).trans (by simp only [χ, ContMDiffMap.coeFn_mk, hy, sub_self, Pi.zero_apply])
+    exact (notMem_tsupport_iff_eventuallyEq.mpr hzero) (hsupport _ hx).1
+  have hbound (f : C^∞⟮I, M; ℝ⟯) (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1) (x : M) :
+      ‖TestForm.formEquiv (piece f) x‖ ≤ 1 := by
+    rw [hform, BundleTest.smulLeftCLM_apply, norm_smul_of_nonneg (hf x).1 (α x)]
+    exact (mul_le_of_le_one_left (norm_nonneg (α x)) (hf x).2).trans (h₁ x)
+  have hχ (x : M) : χ x ∈ Icc (0 : ℝ) 1 := by
+    simpa only [χ, ContMDiffMap.coeFn_mk] using hρ₁ x
+  have hcompl (x : M) : (1 - χ) x ∈ Icc (0 : ℝ) 1 := by
+    rw [hcompl_apply]
+    exact ⟨sub_nonneg.mpr (hχ x).2, sub_le_self 1 (hχ x).1⟩
+  have hsum : piece χ + piece (1 - χ) = s := by
+    apply TestForm.formEquiv.injective
+    rw [TestForm.formEquiv.map_add, hform, hform, ← add_apply,
+      ← BundleTest.smulLeftCLM_add, add_sub_cancel, BundleTest.smulLeftCLM_one,
+      ContinuousLinearMap.id_apply]
+  rw [← hsum, map_add]
+  exact (eNorm_add_le _ _).trans (add_le_add
+    (eNorm_apply_le_localMass ((hsupport χ).trans (inter_subset_left.trans hsupp)) (hbound χ hχ))
+    (eNorm_apply_le_localMass hpieceV (hbound _ hcompl)))
+
+private theorem exists_unitTest_apply_eq_abs (T : Current I M k) (s : TestForm I M k)
+    (hs : closure {x | s x ≠ 0} ⊆ U) (hs₁ : ∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) :
+    ∃ t : TestForm I M k,
+      closure {x | t x ≠ 0} ⊆ U ∧ (∀ x, ‖TestForm.formEquiv t x‖ ≤ 1) ∧ T t = |T s| := by
+  rcases le_or_gt 0 (T s) with h | h
+  · exact ⟨s, hs, hs₁, (abs_of_nonneg h).symm⟩
+  refine ⟨-s, ?_, fun x ↦ ?_, ?_⟩
+  · simpa only [BundleTest.neg_apply, neg_ne_zero] using hs
+  · rw [TestForm.formEquiv.map_neg, BundleTest.neg_apply, norm_neg (TestForm.formEquiv s x)]
+    exact hs₁ x
+  · rw [map_neg, abs_of_neg h]
+
+private theorem eNorm_apply_add_le_localMass_union_of_disjoint (h : Disjoint U V)
+    {s t : TestForm I M k} (hs : closure {x | s x ≠ 0} ⊆ U) (ht : closure {x | t x ≠ 0} ⊆ V)
+    (hs₁ : ∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) (ht₁ : ∀ x, ‖TestForm.formEquiv t x‖ ≤ 1) :
+    ‖T s‖ₑ + ‖T t‖ₑ ≤ localMass T (U ∪ V) := by
+  -- As in `Distribution.localMass_add_localMass_le`, choose signs to avoid cancellation.
+  obtain ⟨s', hs', hs'₁, hTs'⟩ := exists_unitTest_apply_eq_abs T s hs hs₁
+  obtain ⟨t', ht', ht'₁, hTt'⟩ := exists_unitTest_apply_eq_abs T t ht ht₁
+  have hsupport : closure {x | (s' + t') x ≠ 0} ⊆ U ∪ V :=
+    (BundleTest.tsupport_add_subset s' t').trans (union_subset_union hs' ht')
+  have hnorm (x : M) : ‖TestForm.formEquiv (s' + t') x‖ ≤ 1 := by
+    rw [TestForm.formEquiv.map_add, BundleTest.add_apply]
+    by_cases hx : x ∈ U
+    · have hz : t' x = 0 := by
+        by_contra hn
+        exact disjoint_left.1 h hx (ht' (subset_closure hn))
+      rw [(TestForm.formEquiv_apply_eq_zero_iff (s := t') (x := x)).2 hz, add_zero]
+      exact hs'₁ x
+    · have hz : s' x = 0 := by
+        by_contra hn
+        exact hx (hs' (subset_closure hn))
+      rw [(TestForm.formEquiv_apply_eq_zero_iff (s := s') (x := x)).2 hz, zero_add]
+      exact ht'₁ x
+  calc
+    ‖T s‖ₑ + ‖T t‖ₑ = ‖T (s' + t')‖ₑ := by
+      rw [map_add T s' t', hTs', hTt',
+        Real.eNorm_of_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)),
+        ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _), Real.eNorm_eq_ofReal_abs (T s),
+        Real.eNorm_eq_ofReal_abs (T t)]
+    _ ≤ localMass T (U ∪ V) := eNorm_apply_le_localMass (T := T) (s := s' + t') hsupport hnorm
+
+/-- On disjoint sets, the sum of the local masses is bounded by the local mass on their union. -/
+theorem localMass_add_localMass_le (h : Disjoint U V) :
+    localMass T U + localMass T V ≤ localMass T (U ∪ V) := by
+  simp only [localMass_def T U, localMass_def T V, iSup_and']
+  have hzero (W : Set M) : ∃ s : TestForm I M k,
+      closure {x | s x ≠ 0} ⊆ W ∧ ∀ x, ‖TestForm.formEquiv s x‖ ≤ 1 := by
+    refine ⟨0, ?_, fun x ↦ ?_⟩
+    · simp only [BundleTest.zero_apply, ne_self_iff_false, ofPred_false, closure_empty,
+        empty_subset]
+    · rw [TestForm.formEquiv.map_zero, BundleTest.zero_apply,
+        norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)]
+      exact zero_le_one
+  exact ENNReal.biSup_add_biSup_le' (hzero U) (hzero V) fun s hs t ht ↦
+    eNorm_apply_add_le_localMass_union_of_disjoint (T := T) (s := s) (t := t)
+      h hs.1 ht.1 hs.2 ht.2
+
+/-- Local mass is additive on disjoint open sets in a Hausdorff manifold. -/
+theorem localMass_union_of_disjoint [T2Space M] (hU : IsOpen U) (hV : IsOpen V)
+    (h : Disjoint U V) : localMass T (U ∪ V) = localMass T U + localMass T V :=
+  le_antisymm (localMass_union_le hU hV) (localMass_add_localMass_le h)
+
 /-- The zero current has zero mass. -/
 @[simp]
 theorem mass_zero : mass (0 : Current I M k) = 0 := localMass_zero univ
@@ -223,6 +336,11 @@ theorem eNorm_apply_le_localMass_mul {s : TestForm I M k} (hs : closure {x | s x
     _ ≤ ‖(c : ℝ)‖ₑ * localMass T U := by gcongr
     _ = localMass T U * c := by simp [mul_comm]
 
+/-- A uniform comass bound times the total mass bounds the evaluation of a test form. -/
+theorem eNorm_apply_le_mass_mul {s : TestForm I M k} {c : ℝ≥0}
+    (hc : ∀ x, ‖TestForm.formEquiv s x‖ ≤ c) : ‖T s‖ₑ ≤ mass T * c := by
+  simpa only [localMass_univ] using eNorm_apply_le_localMass_mul (T := T) (subset_univ _) hc
+
 /-- A current has locally finite mass if each compact set admits a uniform order-zero estimate
 on tests supported in it. The bound `r` applies to the Riemannian comass in every fibre. -/
 def HasLocallyFiniteMass (T : Current I M k) : Prop :=
@@ -248,6 +366,16 @@ theorem hasLocallyFiniteMass_iff_localMass_ne_top :
     have hbound := eNorm_apply_le_localMass_mul (T := T) hs hr
     apply ENNReal.coe_le_coe.mp
     simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal (h K hK), eNorm_eq_nnNorm] using hbound
+
+/-- A compact set inside an open set in a Hausdorff manifold has a relatively compact open
+neighbourhood of finite local mass, with closure still inside the given open set. -/
+theorem HasLocallyFiniteMass.exists_open_localMass_ne_top [T2Space M]
+    (hT : HasLocallyFiniteMass T) {K : Set M} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ V, IsOpen V ∧ K ⊆ V ∧ closure V ⊆ U ∧ IsCompact (closure V) ∧ localMass T V ≠ ⊤ := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨V, hV, hKV, hVU, hVc⟩ := exists_open_between_and_isCompact_closure hK hU hKU
+  exact ⟨V, hV, hKV, hVU, hVc, ne_top_of_le_ne_top
+    (hasLocallyFiniteMass_iff_localMass_ne_top.1 hT _ hVc) (localMass_mono subset_closure)⟩
 
 /-- Globally finite mass implies locally finite mass. -/
 theorem hasLocallyFiniteMass_of_mass_ne_top (h : mass T ≠ ⊤) : HasLocallyFiniteMass T :=
