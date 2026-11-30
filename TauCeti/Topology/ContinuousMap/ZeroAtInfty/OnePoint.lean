@@ -85,13 +85,15 @@ theorem norm_toOnePoint [SeminormedAddCommGroup E] (f : C₀(X, E)) :
 theorem toContinuousMap_extendByZero_complSingleton {K : Type*} [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
-    (extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g).toContinuousMap =
+    (extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton) g
+      ).toContinuousMap =
       g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm := by
   ext x
   by_cases hx : x = x₀
   · subst hx
     simp [TauCeti.onePointComplSingletonHomeomorph_symm_apply_self]
-  · simp [extendByZero_apply (TauCeti.isOpenEmbedding_complSingleton x₀) g ⟨x, hx⟩,
+  · simp [extendByZero_apply
+      (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton) g ⟨x, hx⟩,
       TauCeti.onePointComplSingletonHomeomorph_symm_apply_of_ne hx]
 
 end OnePoint

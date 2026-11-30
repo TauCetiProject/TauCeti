@@ -156,6 +156,13 @@ theorem evalMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (t : I)
       (inr (Φ.eval t)).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B t)) :=
   map_comp_inr _
 
+private theorem cast_mappingCone_hom {C : Type*} [NonUnitalCStarAlgebra C]
+    {ψ χ : A →⋆ₙₐ[ℂ] B} (h : ψ = χ) (g : C →⋆ₙₐ[ℂ] MappingCone ψ) :
+    cast (congrArg (fun ξ => C →⋆ₙₐ[ℂ] MappingCone ξ) h) g =
+      (map ψ χ (.id ℂ A) (.id ℂ B) (by rw [h]; rfl)).comp g := by
+  subst h
+  simp
+
 /-- Endpoint evaluation `MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone φ₀` at `t = 0`, obtained by
 specializing `evalMap Φ 0` along `Φ.eval_zero`. -/
 def evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
@@ -165,12 +172,8 @@ def evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
 /-- Transporting `evalMap Φ 0` along `Φ.eval_zero : Φ.eval 0 = φ₀` recovers `evalZeroMap Φ`. -/
 @[simp] theorem cast_evalMap_zero (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     cast (congrArg (fun ψ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ) Φ.eval_zero)
-      (evalMap Φ 0) = evalZeroMap Φ := by
-  have hrec : ∀ {ψ : A →⋆ₙₐ[ℂ] B} (h : ψ = φ₀) (g : MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ),
-      cast (congrArg (fun χ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone χ) h) g =
-        (map ψ φ₀ (.id ℂ A) (.id ℂ B) (by rw [h]; rfl)).comp g := by
-    rintro _ rfl g; simp
-  exact hrec Φ.eval_zero (evalMap Φ 0)
+      (evalMap Φ 0) = evalZeroMap Φ :=
+  cast_mappingCone_hom Φ.eval_zero (evalMap Φ 0)
 
 @[simp]
 theorem fst_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom) :
@@ -204,12 +207,8 @@ def evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
 /-- Transporting `evalMap Φ 1` along `Φ.eval_one : Φ.eval 1 = φ₁` recovers `evalOneMap Φ`. -/
 @[simp] theorem cast_evalMap_one (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     cast (congrArg (fun ψ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ) Φ.eval_one)
-      (evalMap Φ 1) = evalOneMap Φ := by
-  have hrec : ∀ {ψ : A →⋆ₙₐ[ℂ] B} (h : ψ = φ₁) (g : MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ),
-      cast (congrArg (fun χ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone χ) h) g =
-        (map ψ φ₁ (.id ℂ A) (.id ℂ B) (by rw [h]; rfl)).comp g := by
-    rintro _ rfl g; simp
-  exact hrec Φ.eval_one (evalMap Φ 1)
+      (evalMap Φ 1) = evalOneMap Φ :=
+  cast_mappingCone_hom Φ.eval_one (evalMap Φ 1)
 
 @[simp]
 theorem fst_evalOneMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom) :
@@ -413,11 +412,18 @@ private theorem snd_inclZeroMap_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homo
     (inclZeroMap Φ (evalZeroMap Φ y)).snd s t =
       CStarCone.toUnitIntervalMap y.snd (scaleClamp (Set.inclusion Ioc_subset_Icc_self s, t))
         (shiftClamp (Set.inclusion Ioc_subset_Icc_self s, t)) := by
-  have hpath0 := congrFun
-    (eq_of_eq_at_left_endpoint_of_eq_on_Ioc
-      (g₁ := fun u => CStarCone.toUnitIntervalMap (evalZeroMap Φ y).snd u)
-      (g₂ := fun u => CStarCone.toUnitIntervalMap y.snd u 0)
-      (fun u hu => by obtain rfl : u = 0 := Subtype.ext hu; simp) (by simp))
+  have hsnd0 : (evalZeroMap Φ y).snd =
+      CStarCone.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0) y.snd := by
+    ext s; simp
+  have hpath0 (u : I) :
+      CStarCone.toUnitIntervalMap (evalZeroMap Φ y).snd u =
+        CStarCone.toUnitIntervalMap y.snd u 0 := by
+    rw [hsnd0]
+    simpa using DFunLike.congr_fun
+      (DFunLike.congr_fun
+        (CStarCone.toUnitIntervalMap_comp_map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0))
+        y.snd)
+      u
   rw [snd_inclZeroMap_apply]
   split_ifs with hs
   · rw [shiftClamp_of_le_one hs, hpath0]

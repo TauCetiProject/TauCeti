@@ -202,6 +202,8 @@ def sndHom (φ : A →⋆ₙₐ[ℂ] B) : MappingCone φ →⋆ₙₐ[ℂ] CStar
 @[simp] theorem snd_sum {ι : Type*} {φ : A →⋆ₙₐ[ℂ] B} (s : Finset ι) (f : ι → MappingCone φ) :
     (∑ i ∈ s, f i).snd = ∑ i ∈ s, (f i).snd := map_sum (sndHom φ) f s
 
+/-- Defining pullback equation of `MappingCone φ`: applying `φ` after the first projection
+`fstHom φ` equals evaluating the cone projection `sndHom φ` at `1`. -/
 theorem comp_fstHom_eq (φ : A →⋆ₙₐ[ℂ] B) :
     φ.comp (fstHom φ) = CStarCone.evalOne.comp (sndHom φ) := NonUnitalStarAlgHom.ext eq_evalOne
 
@@ -274,6 +276,8 @@ homomorphisms. -/
 theorem fstHom_comp_map (φ : A →⋆ₙₐ[ℂ] B) (ψ : C →⋆ₙₐ[ℂ] D) (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D)
     (hsq : ψ.comp α = β.comp φ) : (fstHom ψ).comp (map φ ψ α β hsq) = α.comp (fstHom φ) := (rfl)
 
+/-- Naturality of the cone projection `sndHom` with respect to a commuting square of input
+homomorphisms. -/
 @[simp]
 theorem sndHom_comp_map (φ : A →⋆ₙₐ[ℂ] B) (ψ : C →⋆ₙₐ[ℂ] D) (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D)
     (hsq : ψ.comp α = β.comp φ) :
@@ -385,7 +389,7 @@ def sectionCLM (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] MappingCone φ :=
 theorem isometry_sectionCLM (φ : A →⋆ₙₐ[ℂ] B) : Isometry (sectionCLM φ) :=
   AddMonoidHomClass.isometry_of_norm (sectionCLM φ) (norm_sectionCLM_apply φ)
 
-theorem norm_sectionCLM_le (φ : A →⋆ₙₐ[ℂ] B) : ‖sectionCLM φ‖ ≤ 1 :=
+theorem norm_sectionCLM_le_one (φ : A →⋆ₙₐ[ℂ] B) : ‖sectionCLM φ‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by simp
 
 /-- `sectionCLM φ` is a continuous `ℂ`-linear right inverse to `fstHom φ`. -/

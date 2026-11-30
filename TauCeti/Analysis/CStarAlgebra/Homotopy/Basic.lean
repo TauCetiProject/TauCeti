@@ -103,6 +103,10 @@ def refl (φ : A →⋆ₙₐ[𝕜] B) : Homotopy φ φ where
 theorem refl_toHom_apply (φ : A →⋆ₙₐ[𝕜] B) (a : A) (t : I) : (refl φ).toHom a t = φ a := by
   simp [refl]
 
+@[simp]
+theorem eval_refl (φ : A →⋆ₙₐ[𝕜] B) (t : I) : (refl φ).eval t = φ := by
+  ext a; simp
+
 /-- Reverse a homotopy using `unitInterval.symmHomeomorph` (`t ↦ 1 - t`). -/
 def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
   toHom := (ContinuousMap.compNonUnitalStarAlgHom' 𝕜 B unitInterval.symmHomeomorph).comp H.toHom
@@ -111,6 +115,9 @@ def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
 
 @[simp] theorem symm_toHom_apply (H : Homotopy φ₀ φ₁) (a : A) (t : I) :
     H.symm.toHom a t = H.toHom a (σ t) := by simp [symm]
+
+@[simp] theorem eval_symm (H : Homotopy φ₀ φ₁) (t : I) :
+    H.symm.eval t = H.eval (σ t) := by ext a; simp
 
 @[simp] theorem symm_symm (H : Homotopy φ₀ φ₁) : H.symm.symm = H := by ext a t; simp
 
@@ -153,6 +160,15 @@ theorem trans_toHom_apply_of_le_half (H₀ : Homotopy φ₀ φ₁) (H₁ : Homot
       H₀.toHom a ⟨2 * t, mul_nonneg zero_le_two (nonneg t), by linarith⟩ := by
   rw [trans_toHom_apply, dite_eq_left ht]
 
+/-- On the first half `t ≤ 2⁻¹`, evaluating `H₀.trans H₁` at `t` gives `H₀.eval (2 * t)` (stated
+with `2⁻¹` for `simp` normal form). -/
+@[simp]
+theorem eval_trans_of_le_half (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) {t : I}
+    (ht : (t : ℝ) ≤ 2⁻¹) :
+    (H₀.trans H₁).eval t =
+      H₀.eval ⟨2 * t, mul_nonneg zero_le_two (nonneg t), by linarith⟩ := by
+  ext a; simp [ht]
+
 /-- On the second half `2⁻¹ ≤ t`, `H₀.trans H₁` evaluates `H₁` at `2 * t - 1` (stated with `2⁻¹`
 for `simp` normal form). -/
 @[simp]
@@ -170,6 +186,15 @@ theorem trans_toHom_apply_of_half_le (H₀ : Homotopy φ₀ φ₁) (H₁ : Homot
       exact (Path.extend_apply (γ₀.trans γ₁) t.property).symm
     _ = γ₁.extend (2 * t - 1) := Path.extend_trans_of_half_le γ₀ γ₁ (by linarith)
     _ = H₁.toHom a ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩ := Path.extend_apply γ₁ _
+
+/-- On the second half `2⁻¹ ≤ t`, evaluating `H₀.trans H₁` at `t` gives `H₁.eval (2 * t - 1)`
+(stated with `2⁻¹` for `simp` normal form). -/
+@[simp]
+theorem eval_trans_of_half_le (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) {t : I}
+    (ht : 2⁻¹ ≤ (t : ℝ)) :
+    (H₀.trans H₁).eval t =
+      H₁.eval ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩ := by
+  ext a; simp [ht]
 
 /-- Precompose a homotopy `H : Homotopy φ₀ φ₁` on the right with `ψ : C →⋆ₙₐ[𝕜] A`. -/
 def compRight {C : Type*} [NonUnitalNonAssocSemiring C] [DistribMulAction 𝕜 C] [Star C]

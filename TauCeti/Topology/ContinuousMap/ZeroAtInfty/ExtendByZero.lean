@@ -14,7 +14,7 @@ import TauCeti.Data.Set.Function
 Given an open embedding `e : X → Y` into an `R₁` space `Y`, every continuous function vanishing at
 infinity `f : C₀(X, R)` extends by `0` outside `Set.range e` to a continuous function vanishing at
 infinity `ZeroAtInftyContinuousMap.extendByZero he f : C₀(Y, R)`. In the opposite direction, for any
-topological embedding `e : X → Y` (with no separation assumption on `Y`), restricting a function
+inducing map `e : X → Y` (with no separation or injectivity assumption), restricting a function
 `g : C₀(Y, R)` that vanishes outside `Set.range e` along `e` produces a function
 `ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange he g hg : C₀(X, R)`.
 
@@ -38,7 +38,7 @@ cone of a normed or C⋆-algebra with the endpoint-vanishing ideals of the cone 
   `ZeroAtInftyContinuousMap.isometry_restrictOfZeroOnComplRange`,
   `ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange`, and
   `ZeroAtInftyContinuousMap.norm_restrictOfZeroOnComplRange`: restrict `g : C₀(Y, R)` vanishing
-  outside `Set.range e` along an embedding `e : X → Y` to `C₀(X, R)`, isometrically (and
+  outside `Set.range e` along an inducing map `e : X → Y` to `C₀(X, R)`, isometrically (and
   continuously in families) for pointed pseudometric codomains and norm-preservingly for seminormed
   additive commutative group codomains.
 * `ZeroAtInftyContinuousMap.range_extendByZero`: the range of `extendByZero he` is
@@ -140,9 +140,9 @@ section Restrict
 
 variable [Zero R] {e : X → Y}
 
-/-- Restrict `g : C₀(Y, R)` vanishing outside `Set.range e` along an embedding `e : X → Y` to
+/-- Restrict `g : C₀(Y, R)` vanishing outside `Set.range e` along an inducing map `e : X → Y` to
 `C₀(X, R)`. -/
-def restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, R))
+def restrictOfZeroOnComplRange (he : IsInducing e) (g : C₀(Y, R))
     (hg : ∀ y ∉ range e, g y = 0) : C₀(X, R) where
   toFun x := g (e x)
   continuous_toFun := g.continuous.comp he.continuous
@@ -154,35 +154,35 @@ def restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, R))
       by_contra hye
       exact hy (by simpa only [mem_preimage, hg y hye] using hV0)
     exact mem_cocompact.mpr ⟨e ⁻¹' (g ⁻¹' V)ᶜ,
-      he.isInducing.isCompact_preimage' hC_compact hC_range,
+      he.isCompact_preimage' hC_compact hC_range,
       fun _ hx => not_not.mp hx⟩
 
-@[simp] theorem restrictOfZeroOnComplRange_apply (he : IsEmbedding e) (g : C₀(Y, R))
+@[simp] theorem restrictOfZeroOnComplRange_apply (he : IsInducing e) (g : C₀(Y, R))
     (hg : ∀ y ∉ range e, g y = 0) (x : X) :
     restrictOfZeroOnComplRange he g hg x = g (e x) := (rfl)
 
-@[simp] theorem restrictOfZeroOnComplRange_zero (he : IsEmbedding e) :
+@[simp] theorem restrictOfZeroOnComplRange_zero (he : IsInducing e) :
     restrictOfZeroOnComplRange he (0 : C₀(Y, R)) (fun _ _ => rfl) = 0 := ext fun _ => rfl
 
 @[simp]
 theorem restrictOfZeroOnComplRange_extendByZero [R1Space Y] (he : IsOpenEmbedding e)
     (f : C₀(X, R)) :
-    restrictOfZeroOnComplRange he.isEmbedding (extendByZero he f)
+    restrictOfZeroOnComplRange he.isInducing (extendByZero he f)
       (fun _ hy => extendByZero_apply_of_notMem he f hy) = f := ext (extendByZero_apply he f)
 
 @[simp] theorem extendByZero_restrictOfZeroOnComplRange [R1Space Y] (he : IsOpenEmbedding e)
     (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
-    extendByZero he (restrictOfZeroOnComplRange he.isEmbedding g hg) = g :=
+    extendByZero he (restrictOfZeroOnComplRange he.isInducing g hg) = g :=
   eq_of_apply_eq_of_zero_on_compl_range e (fun _ => by simp)
     (fun _ => extendByZero_apply_of_notMem he _) hg
 
 /-- Along an open embedding `e : X → Y` into an `R₁` space, the range of `extendByZero he` is
 the set of functions in `C₀(Y, R)` vanishing outside `Set.range e` (whose inverses are given by
-restriction along the embedding `he.isEmbedding`). -/
+restriction along `he.isInducing`). -/
 theorem range_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
     range (extendByZero (R := R) he) = {g : C₀(Y, R) | ∀ y ∉ range e, g y = 0} :=
   Set.ext fun g => ⟨fun ⟨f, hf⟩ _ hy => hf ▸ extendByZero_apply_of_notMem he f hy,
-    fun hg => ⟨restrictOfZeroOnComplRange he.isEmbedding g hg,
+    fun hg => ⟨restrictOfZeroOnComplRange he.isInducing g hg,
       extendByZero_restrictOfZeroOnComplRange he g hg⟩⟩
 
 end Restrict
@@ -192,27 +192,27 @@ section RestrictAlgebraic
 variable {e : X → Y}
 
 @[simp] theorem restrictOfZeroOnComplRange_add [AddZeroClass R] [ContinuousAdd R]
-    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (he : IsInducing e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
     (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
     restrictOfZeroOnComplRange he (g₁ + g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
       restrictOfZeroOnComplRange he g₁ hg₁ + restrictOfZeroOnComplRange he g₂ hg₂ :=
   ext fun _ => rfl
 
 @[simp] theorem restrictOfZeroOnComplRange_neg [AddGroup R] [IsTopologicalAddGroup R]
-    (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
+    (he : IsInducing e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
     restrictOfZeroOnComplRange he (-g) (fun y hy => by simp [hg y hy]) =
       -restrictOfZeroOnComplRange he g hg :=
   ext fun _ => rfl
 
 @[simp] theorem restrictOfZeroOnComplRange_sub [AddGroup R] [IsTopologicalAddGroup R]
-    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (he : IsInducing e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
     (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
     restrictOfZeroOnComplRange he (g₁ - g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
       restrictOfZeroOnComplRange he g₁ hg₁ - restrictOfZeroOnComplRange he g₂ hg₂ :=
   ext fun _ => rfl
 
 @[simp] theorem restrictOfZeroOnComplRange_mul [MulZeroClass R] [ContinuousMul R]
-    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (he : IsInducing e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
     (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
     restrictOfZeroOnComplRange he (g₁ * g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
       restrictOfZeroOnComplRange he g₁ hg₁ * restrictOfZeroOnComplRange he g₂ hg₂ :=
@@ -220,14 +220,14 @@ variable {e : X → Y}
 
 @[simp]
 theorem restrictOfZeroOnComplRange_smul {S : Type*} [Zero R] [SMulZeroClass S R]
-    [ContinuousConstSMul S R] (he : IsEmbedding e) (c : S) (g : C₀(Y, R))
+    [ContinuousConstSMul S R] (he : IsInducing e) (c : S) (g : C₀(Y, R))
     (hg : ∀ y ∉ range e, g y = 0) :
     restrictOfZeroOnComplRange he (c • g) (fun y hy => by simp [hg y hy]) =
       c • restrictOfZeroOnComplRange he g hg :=
   ext fun _ => rfl
 
 @[simp] theorem restrictOfZeroOnComplRange_star [AddMonoid R] [StarAddMonoid R] [ContinuousStar R]
-    (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
+    (he : IsInducing e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
     restrictOfZeroOnComplRange he (star g) (fun y hy => by simp [hg y hy]) =
       star (restrictOfZeroOnComplRange he g hg) :=
   ext fun _ => rfl
@@ -280,13 +280,13 @@ section PseudoMetric
 variable {X Y β : Type*} [TopologicalSpace X] [TopologicalSpace Y] [PseudoMetricSpace β] [Zero β]
   {e : X → Y}
 
-@[simp] theorem toBCF_restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, β))
+@[simp] theorem toBCF_restrictOfZeroOnComplRange (he : IsInducing e) (g : C₀(Y, β))
     (hg : ∀ y ∉ range e, g y = 0) :
     (restrictOfZeroOnComplRange he g hg).toBCF = g.toBCF.compContinuous ⟨e, he.continuous⟩ := (rfl)
 
-/-- Restricting two functions in `C₀(Y, β)` vanishing outside `Set.range e` along an embedding `e`
-does not increase the supremum distance. -/
-theorem dist_restrictOfZeroOnComplRange_le (he : IsEmbedding e) (g₁ g₂ : C₀(Y, β))
+/-- Restricting two functions in `C₀(Y, β)` vanishing outside `Set.range e` along an inducing map
+`e` does not increase the supremum distance. -/
+theorem dist_restrictOfZeroOnComplRange_le (he : IsInducing e) (g₁ g₂ : C₀(Y, β))
     (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
     dist (restrictOfZeroOnComplRange he g₁ hg₁) (restrictOfZeroOnComplRange he g₂ hg₂) ≤
       dist g₁ g₂ := by
@@ -295,9 +295,9 @@ theorem dist_restrictOfZeroOnComplRange_le (he : IsEmbedding e) (g₁ g₂ : C�
   simpa using (BoundedContinuousFunction.lipschitz_compContinuous ⟨e, he.continuous⟩).dist_le_mul
     g₁.toBCF g₂.toBCF
 
-/-- Restriction along a topological embedding `e : X → Y` on the subtype of functions in `C₀(Y, β)`
+/-- Restriction along an inducing map `e : X → Y` on the subtype of functions in `C₀(Y, β)`
 vanishing outside `Set.range e` preserves the supremum distance and is therefore an isometry. -/
-theorem isometry_restrictOfZeroOnComplRange (he : IsEmbedding e) :
+theorem isometry_restrictOfZeroOnComplRange (he : IsInducing e) :
     Isometry (fun g : {g : C₀(Y, β) | ∀ y ∉ range e, g y = 0} =>
       restrictOfZeroOnComplRange he g.val g.property) :=
   Isometry.of_dist_eq fun g₁ g₂ => le_antisymm
@@ -318,14 +318,14 @@ distance and is therefore an isometry `C₀(X, β) → C₀(Y, β)`. -/
 theorem isometry_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
     Isometry (extendByZero (R := β) he) :=
   Isometry.of_dist_eq fun f g => by
-    have h := (isometry_restrictOfZeroOnComplRange (β := β) he.isEmbedding).dist_eq
+    have h := (isometry_restrictOfZeroOnComplRange (β := β) he.isInducing).dist_eq
       ⟨extendByZero he f, fun _ => extendByZero_apply_of_notMem he f⟩
       ⟨extendByZero he g, fun _ => extendByZero_apply_of_notMem he g⟩
     simpa only [restrictOfZeroOnComplRange_extendByZero, Subtype.dist_eq] using h.symm
 
 /-- A continuous family `G : ι → C₀(Y, β)` vanishing outside `Set.range e` restricts continuously
-to `C₀(X, β)` along an embedding `e : X → Y`. -/
-theorem continuous_restrictOfZeroOnComplRange {ι : Type*} [TopologicalSpace ι] (he : IsEmbedding e)
+to `C₀(X, β)` along an inducing map `e : X → Y`. -/
+theorem continuous_restrictOfZeroOnComplRange {ι : Type*} [TopologicalSpace ι] (he : IsInducing e)
     {G : ι → C₀(Y, β)} (hG_cont : Continuous G) (hG : ∀ i y, y ∉ range e → G i y = 0) :
     Continuous fun i => restrictOfZeroOnComplRange he (G i) (hG i) :=
   (isometry_restrictOfZeroOnComplRange he).continuous.comp (hG_cont.subtype_mk hG)
@@ -343,11 +343,11 @@ supremum norm. -/
     ‖extendByZero he f‖ = ‖f‖ :=
   (isometry_extendByZero he).norm_map_of_map_zero (extendByZero_zero he) f
 
-/-- Restriction along a topological embedding `e : X → Y` of a function `g : C₀(Y, E)` vanishing
-outside `Set.range e` preserves the supremum norm (without requiring `e` to be open or `Y` to be
-`R₁`). -/
+/-- Restriction along an inducing map `e : X → Y` of a function `g : C₀(Y, E)` vanishing outside
+`Set.range e` preserves the supremum norm (without requiring `e` to be injective or open, or `Y`
+to be `R₁`). -/
 @[simp]
-theorem norm_restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, E))
+theorem norm_restrictOfZeroOnComplRange (he : IsInducing e) (g : C₀(Y, E))
     (hg : ∀ y ∉ range e, g y = 0) :
     ‖restrictOfZeroOnComplRange he g hg‖ = ‖g‖ := by
   rw [← dist_zero_right, ← restrictOfZeroOnComplRange_zero he]

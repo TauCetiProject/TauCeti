@@ -79,7 +79,7 @@ section Topological
 noncomputable def ofUnitIntervalMapOfZeroAtZero {A : Type*} [TopologicalSpace A] [Zero A]
     (g : C(I, A)) (hg0 : g 0 = 0) : CStarCone A :=
   ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange
-    (isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi).isEmbedding
+    (isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi).isInducing
     (ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty g) fun t ht => by
       obtain rfl : t = 0 := Subtype.ext ((notMem_range_inclusion_Ioc_Icc_iff t).mp ht)
       simpa using hg0
@@ -139,7 +139,7 @@ theorem continuous_ofUnitIntervalMapOfZeroAtZero {X A : Type*} [TopologicalSpace
     (hF0 : ∀ x, F x 0 = 0) :
     Continuous fun x => ofUnitIntervalMapOfZeroAtZero (F x) (hF0 x) :=
   ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange
-    (isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi).isEmbedding
+    (isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi).isInducing
     (ContinuousMap.isometry_liftZeroAtInfty.continuous.comp hF)
     fun x t ht => by
       obtain rfl : t = 0 := Subtype.ext ((notMem_range_inclusion_Ioc_Icc_iff t).mp ht)
@@ -295,9 +295,19 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
 theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
     toUnitIntervalMap.comp (map φ) =
       (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toUnitIntervalMap := by
-  ext f : 1
-  exact DFunLike.coe_injective <| eq_of_eq_at_left_endpoint_of_eq_on_Ioc
-    (fun t ht => by obtain rfl : t = 0 := Subtype.ext ht; simp) (by simp)
+  have hnat :=
+    ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_comp_extendByZeroNonUnitalStarAlgHom
+      (isOpenEmbedding_inclusion_Ioc_Icc (a := (0 : ℝ)) (b := 1) isOpen_Ioi)
+      φ (map_continuous φ)
+  have hlift :
+      (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp
+          (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm.toNonUnitalStarAlgHom =
+        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I B).symm.toNonUnitalStarAlgHom.comp
+          (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom I φ (map_continuous φ)) := by
+    ext f t; simp
+  rw [toUnitIntervalMap, map, NonUnitalStarAlgHom.comp_assoc, ← hnat,
+    ← NonUnitalStarAlgHom.comp_assoc, ← hlift, NonUnitalStarAlgHom.comp_assoc,
+    toUnitIntervalMap]
 
 end Basic
 
@@ -396,7 +406,7 @@ section Topological
 noncomputable def ofConeOfZeroAtOne {A : Type*} [TopologicalSpace A] [Zero A] (f : CStarCone A)
     (hf1 : f iocOne = 0) : CStarSuspension A :=
   ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange
-    (isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio).isEmbedding
+    (isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio).isInducing
     f fun t ht => by
       obtain rfl : t = iocOne := by ext; simpa using (notMem_range_inclusion_Ioo_Ioc_iff t).mp ht
       exact hf1
@@ -428,7 +438,7 @@ theorem continuous_ofConeOfZeroAtOne {X A : Type*} [TopologicalSpace X]
     (hF1 : ∀ x, F x iocOne = 0) :
     Continuous fun x => ofConeOfZeroAtOne (F x) (hF1 x) :=
   ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange
-    (isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio).isEmbedding hF fun x t ht => by
+    (isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio).isInducing hF fun x t ht => by
       obtain rfl : t = iocOne := by ext; simpa using (notMem_range_inclusion_Ioo_Ioc_iff t).mp ht
       exact hF1 x
 
@@ -644,10 +654,9 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
 
 /-- Naturality of the suspension inclusion `toCone : CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A`. -/
 theorem toCone_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
-    toCone.comp (map φ) = (CStarCone.map φ).comp toCone := by
-  ext f : 1
-  exact DFunLike.coe_injective <| eq_of_eq_at_right_endpoint_of_eq_on_Ioo
-    (fun t ht => by obtain rfl : t = iocOne := (by ext; simpa using ht); simp) (by simp)
+    toCone.comp (map φ) = (CStarCone.map φ).comp toCone :=
+  (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_comp_extendByZeroNonUnitalStarAlgHom
+    (isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio) φ (map_continuous φ)).symm
 
 /-- The suspension loop-space embedding `toLoopMap` commutes with postcomposition by a
 `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B`. -/
@@ -661,9 +670,17 @@ theorem toLoopMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
 /-- The inclusion `CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A` is null-homotopic (the suspension is
 subcontractible inside the cone). -/
 noncomputable def toConeContractionHomotopy :
-    NonUnitalStarAlgHom.Homotopy (toCone (A := A)) 0 := by
-  have h0 : (0 : CStarCone A →⋆ₙₐ[ℂ] CStarCone A).comp toCone = 0 := by ext; simp
-  simpa [h0] using (CStarCone.contractionHomotopy (A := A)).compRight toCone
+    NonUnitalStarAlgHom.Homotopy (toCone (A := A)) 0 where
+  toHom := (CStarCone.contractionHomotopy (A := A)).toHom.comp toCone
+  toHom_apply_zero _ := by simp
+  toHom_apply_one _ := by simp
+
+/-- Evaluating `toConeContractionHomotopy` at time `t` equals `CStarCone.contractionHomotopy.eval t`
+restricted along `toCone`. -/
+@[simp] theorem eval_toConeContractionHomotopy (t : I) :
+    (toConeContractionHomotopy (A := A)).eval t =
+      ((CStarCone.contractionHomotopy (A := A)).eval t).comp toCone := by
+  ext f; simp [toConeContractionHomotopy]
 
 /-- The canonical inclusion `toCone : CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A` is homotopic to zero
 (even though `CStarSuspension A` itself need not be contractible). -/
