@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The Hermite–Biehler property of the Dirac system
@@ -66,12 +67,7 @@ theorem norm_sub_I_mul_sq_sub_norm_add_I_mul_sq_diracFundamentalMatrix
       4 * z.im * ∫ s in (0 : ℝ)..t,
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
   rw [mul_assoc, ← im_conj_mul_diracFundamentalMatrix hq]
-  -- `|u - iv|² - |u + iv|² = 4 Im (conj u v)`.
-  generalize diracFundamentalMatrix q t z 0 j = u
-  generalize diracFundamentalMatrix q t z 1 j = v
-  simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, add_re, sub_im, add_im, mul_re, mul_im,
-    I_re, I_im, conj_re, conj_im]
-  ring
+  exact Complex.norm_sub_I_mul_sq_sub_norm_add_I_mul_sq _ _
 
 /-- **The reflection of `X₀ - iX₁` is `X₀ + iX₁`.** For a potential `q` locally integrable on
 `[0, ∞)` and `t ≥ 0`, the entries of the fundamental matrix are real entire functions

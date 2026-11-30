@@ -396,6 +396,15 @@ end TauCeti
 
 namespace Complex
 
+/-- The difference of the two squared moduli of `u ∓ I * v` is four times the
+imaginary part of `conj u * v`. -/
+theorem norm_sub_I_mul_sq_sub_norm_add_I_mul_sq (u v : ℂ) :
+    ‖u - I * v‖ ^ 2 - ‖u + I * v‖ ^ 2 = 4 * (conj u * v).im := by
+  simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, add_re, sub_im, add_im, mul_re, mul_im,
+    I_re, I_im, conj_re, conj_im]
+  ring
+
+
 open ComplexConjugate
 
 /-- The imaginary part of a quotient is the imaginary part of the conjugate product divided

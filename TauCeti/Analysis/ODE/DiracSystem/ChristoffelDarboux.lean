@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -32,6 +33,9 @@ and of the Dirichlet solution `Φ = (B, D)`:
 `Im (conj X₀(t, z) X₁(t, z)) = Im z ∫₀ᵗ |X(s, z)|² ds`
 (`TauCeti.im_conj_mul_diracFundamentalMatrix`), the identity behind the Hermite–Biehler property
 of `A - iC` and `B - iD`.
+
+The same flux identity holds for any fixed initial vector, by testing the operator identity
+against that vector.
 
 The proof differentiates `G(s) = M(s, λ)* Ω M(s, z)`. Writing `P_w(s) = -Ω(w - Q_q(s))` for the
 coefficient, at almost every `s` the derivative is `M(s, λ)* (P_λ(s)* Ω + Ω P_z(s)) M(s, z)`, and
@@ -127,6 +131,12 @@ theorem conjTranspose_diracFundamentalMatrix_mul_mul_ofReal (hq : IntegrableOn q
   rw [map_mul, map_mul, ← star_eq_conjTranspose, map_star]
   exact sub_eq_zero.1 h
 
+private theorem continuousOn_toEuclideanCLM_dirac (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ) :
+    ContinuousOn (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracFundamentalMatrix q r z))
+      (uIcc 0 t) := by
+  simp only [toEuclideanCLM_diracFundamentalMatrix]
+  exact continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z) left_mem_uIcc
+
 /-- **The Christoffel–Darboux identity, entrywise.** If `q` is integrable on `[0, t]` (or
 `[t, 0]`), then for all `λ, z ∈ ℂ` and indices `i, j`,
 `(M(t, λ)ᴴ Ω M(t, z))ᵢⱼ - Ωᵢⱼ = (z - conj λ) ∫₀ᵗ (M(s, λ)ᴴ M(s, z))ᵢⱼ ds`, with
@@ -137,10 +147,7 @@ theorem diracFundamentalMatrix_christoffelDarboux_apply (hq : IntegrableOn q (uI
           Matrix (Fin 2) (Fin 2) ℂ) i j - !![(0 : ℂ), 1; -1, 0] i j =
       (z - conj lam) * ∫ s in (0 : ℝ)..t,
         ((diracFundamentalMatrix q s lam)ᴴ * diracFundamentalMatrix q s z) i j := by
-  have hc (w : ℂ) : ContinuousOn
-      (fun s ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracFundamentalMatrix q s w)) (uIcc 0 t) := by
-    simp only [toEuclideanCLM_diracFundamentalMatrix]
-    exact continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq w) left_mem_uIcc
+  have hc := continuousOn_toEuclideanCLM_dirac hq
   -- The integrand of the operator identity is continuous, so the entry functional
   -- `X ↦ (X eⱼ)ᵢ` commutes with the integral.
   have hFc : ContinuousOn (fun s ↦
@@ -172,6 +179,71 @@ theorem diracFundamentalMatrix_mul_conj_sub_mul_conj (hq : IntegrableOn q (uIcc 
   simp only [Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply] at h
   fin_cases j <;> simp at h ⊢ <;> linear_combination -h
 
+section InitialVector
+
+open Complex
+open scoped InnerProductSpace
+
+local notation "V" => EuclideanSpace ℂ (Fin 2)
+
+private theorem im_inner_diracJ (v : V) :
+    (⟪v, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] v⟫_ℂ).im =
+      2 * (conj (v 0) * v 1).im := by
+  rw [EuclideanSpace.inner_eq_star_dotProduct]
+  simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, Complex.star_def,
+    toEuclideanCLM_apply_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    zero_mul, one_mul, neg_mul, zero_add, add_zero,
+    add_im, mul_im, neg_im, conj_re, conj_im]
+  ring
+
+/-- The symplectic flux increase for any solution with a fixed initial vector. -/
+theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
+    (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
+    (v : Fin 2 → ℂ) :
+    (conj ((diracFundamentalMatrix q t z *ᵥ v) 0) *
+        (diracFundamentalMatrix q t z *ᵥ v) 1).im - (conj (v 0) * v 1).im =
+      z.im * ∫ r in (0 : ℝ)..t, (‖(diracFundamentalMatrix q r z *ᵥ v) 0‖ ^ 2 +
+        ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖ ^ 2) := by
+  let e : V := WithLp.toLp 2 v
+  let M (r : ℝ) := toEuclideanCLM (𝕜 := ℂ) (diracFundamentalMatrix q r z)
+  let T := vectorFunctional (𝕜 := ℂ) e e
+  have hM : ContinuousOn M (uIcc 0 t) := continuousOn_toEuclideanCLM_dirac hq z
+  have hMM : ContinuousOn (fun r ↦ star (M r) * M r) (uIcc 0 t) :=
+    ((star_isometry (E := V →L[ℂ] V)).continuous.comp_continuousOn hM).mul hM
+  have hC := congrArg T (diracFundamentalMatrix_christoffelDarboux hq z z)
+  rw [map_sub, map_smul, ← T.intervalIntegral_comp_comm hMM.intervalIntegrable] at hC
+  have hFn : (∫ r in (0 : ℝ)..t, T (star (M r) * M r)) =
+      ((∫ r in (0 : ℝ)..t, ‖M r e‖ ^ 2 : ℝ) : ℂ) := by
+    rw [← intervalIntegral.integral_ofReal]
+    apply intervalIntegral.integral_congr
+    intro r _
+    simp only [T, vectorFunctional_apply, mul_apply_eq_comp,
+      ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
+      inner_self_eq_norm_sq_to_K]
+    exact (ofReal_pow _ _).symm
+  rw [hFn] at hC
+  simp only [T, vectorFunctional_apply, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
+    ContinuousLinearMap.adjoint_inner_right, smul_eq_mul] at hC
+  -- Fold the endpoint fundamental matrix into the local operator family.
+  change ⟪M t e, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] (M t e)⟫_ℂ -
+    ⟪e, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] e⟫_ℂ =
+      (z - conj z) * ((∫ r in (0 : ℝ)..t, ‖M r e‖ ^ 2 : ℝ) : ℂ) at hC
+  have hI := congrArg Complex.im hC
+  simp only [sub_im, mul_im, conj_im, sub_re, conj_re, sub_self, zero_mul, zero_add,
+    ofReal_re, im_inner_diracJ] at hI
+  have hcoord (r : ℝ) (i : Fin 2) :
+      M r e i = (diracFundamentalMatrix q r z *ᵥ v) i := by
+    exact congrFun (ofLp_toEuclideanCLM (diracFundamentalMatrix q r z) e) i
+  have hs (r : ℝ) : ‖M r e‖ ^ 2 = ‖(diracFundamentalMatrix q r z *ᵥ v) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q r z *ᵥ v) 1‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, hcoord, hcoord]
+  simp only [hs, hcoord] at hI
+  simp only [e] at hI
+  simp only [mul_im, conj_re, conj_im]
+  linear_combination (1 / 2) * hI
+
+end InitialVector
+
 /-- **The kernel identity on the diagonal.** If `q` is integrable on `[0, t]` (or `[t, 0]`), the
 `j`-th column `X = (X₀, X₁)` of the fundamental matrix satisfies
 `Im (conj X₀(t, z) X₁(t, z)) = Im z ∫₀ᵗ (|X₀(s, z)|² + |X₁(s, z)|²) ds`. -/
@@ -180,13 +252,7 @@ theorem im_conj_mul_diracFundamentalMatrix (hq : IntegrableOn q (uIcc 0 t)) (z :
     (conj (diracFundamentalMatrix q t z 0 j) * diracFundamentalMatrix q t z 1 j).im =
       z.im * ∫ s in (0 : ℝ)..t,
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
-  have h := diracFundamentalMatrix_mul_conj_sub_mul_conj hq z z j
-  simp only [Complex.conj_mul', ← Complex.ofReal_pow, ← Complex.ofReal_add,
-    intervalIntegral.integral_ofReal] at h
-  have := congrArg Complex.im h
-  simp only [Complex.sub_im, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.sub_re,
-    Complex.ofReal_re, Complex.ofReal_im] at this
-  rw [Complex.mul_im, Complex.conj_re, Complex.conj_im]
-  linarith
+  have h := im_conj_mul_diracFundamentalMatrix_mulVec_sub hq z (Pi.single j (1 : ℂ))
+  fin_cases j <;> simpa [Matrix.mulVec_single_one, Matrix.col_apply, Pi.single_apply] using h
 
 end TauCeti
