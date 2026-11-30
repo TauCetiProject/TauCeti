@@ -1234,6 +1234,19 @@ private theorem iteratedDeriv_adjoint_orthogonalRightInverse_apply_eq {m : ℕ}
       (ha.of_le (by exact_mod_cast Nat.sub_le n i)) (by omega) e
   rw [hadj i hi'.le, hTZ, comp_assoc, adjoint_comp, comp_apply, map_add]
 
+/-- The coercion of `-∑ᵢ Nᵢ • fᵢ` in `Lp`, for natural numbers `Nᵢ`, is almost everywhere
+`-∑ᵢ (Nᵢ : 𝕜) • fᵢ`. -/
+private theorem coeFn_neg_sum_nsmul_ae_eq {𝕜 α E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {_ : MeasurableSpace α} {ν : Measure α}
+    {p : ℝ≥0∞} {ι : Type*} (t : Finset ι) (N : ι → ℕ) (f : ι → Lp E p ν) :
+    ⇑(-∑ i ∈ t, N i • f i) =ᵐ[ν] fun z ↦ -∑ i ∈ t, (N i : 𝕜) • f i z := by
+  refine (Lp.coeFn_neg _).trans ((Lp.coeFn_finsetSum _ _).neg.trans ?_)
+  filter_upwards [(Filter.eventually_all_finset t).2 fun i _ ↦ Lp.coeFn_smul (N i : 𝕜) (f i)]
+    with z hz
+  simp only [Pi.neg_apply, Finset.sum_apply]
+  refine congrArg Neg.neg (Finset.sum_congr rfl fun i hi ↦ ?_)
+  rw [← Nat.cast_smul_eq_nsmul 𝕜, hz i hi, Pi.smul_apply]
+
 /-- Coordinates of `exp(c ρ) Fᵢ` in `H^s(ℂ)`, for `i` in a finite set, give coordinates of
 `exp(c ρ) (-∑ᵢ Nᵢ • Fᵢ)`, for `Fᵢ ∈ L²` and natural numbers `Nᵢ`. -/
 private theorem coeFn_inclusionLp_neg_sum_nsmul_ae_eq_exp_mul_smul {s c : ℝ} {hs : 0 ≤ s}
@@ -1243,22 +1256,12 @@ private theorem coeFn_inclusionLp_neg_sum_nsmul_ae_eq_exp_mul_smul {s c : ℝ} {
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F i z) j : ℂ)) :
     ⇑(inclusionLp hs (-∑ i ∈ t, N i • v i)) =ᵐ[volume]
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (-∑ i ∈ t, N i • F i) z) j : ℂ) := by
-  have hF : ⇑(-∑ i ∈ t, N i • F i) =ᵐ[volume] fun z ↦ -∑ i ∈ t, (N i : ℝ) • F i z := by
-    refine ((Lp.coeFn_neg _).trans ((Lp.coeFn_finsetSum _ _).neg.trans ?_)).filter_mono
-      (ae_mono (Measure.restrict_coe_opens_top _).ge)
-    filter_upwards [(Filter.eventually_all_finset t).2 fun i _ ↦
-      (Nat.cast_smul_eq_nsmul ℝ (N i) (F i)) ▸ Lp.coeFn_smul (N i : ℝ) (F i)] with z hz
-    simp only [Pi.neg_apply, Finset.sum_apply]
-    exact congrArg Neg.neg (Finset.sum_congr rfl fun i hi ↦ hz i hi)
+  have hF : ⇑(-∑ i ∈ t, N i • F i) =ᵐ[volume] fun z ↦ -∑ i ∈ t, (N i : ℝ) • F i z :=
+    (coeFn_neg_sum_nsmul_ae_eq t N F).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)
   have hv' : ⇑(inclusionLp hs (-∑ i ∈ t, N i • v i)) =ᵐ[volume]
       fun z ↦ -∑ i ∈ t, (N i : ℂ) • inclusionLp hs (v i) z := by
-    rw [map_neg, map_sum]
-    refine (Lp.coeFn_neg _).trans ((Lp.coeFn_finsetSum _ _).neg.trans ?_)
-    filter_upwards [(Filter.eventually_all_finset t).2 fun i _ ↦
-      (map_nsmul (inclusionLp hs) (N i) (v i)).symm ▸ (Nat.cast_smul_eq_nsmul ℂ (N i)
-        (inclusionLp hs (v i))) ▸ Lp.coeFn_smul (N i : ℂ) (inclusionLp hs (v i))] with z hz
-    simp only [Pi.neg_apply, Finset.sum_apply]
-    exact congrArg Neg.neg (Finset.sum_congr rfl fun i hi ↦ hz i hi)
+    simp only [map_neg, map_sum, map_nsmul]
+    exact coeFn_neg_sum_nsmul_ae_eq t N _
   filter_upwards [hF, hv', (Filter.eventually_all_finset t).2 hv] with z hz hz' hzv
   rw [hz', hz, smul_neg, Finset.smul_sum, PiLp.neg_apply, ofReal_neg, neg_inj, WithLp.ofLp_sum,
     Finset.sum_apply, ofReal_sum]

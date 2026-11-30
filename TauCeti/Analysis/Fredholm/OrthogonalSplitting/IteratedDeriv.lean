@@ -338,11 +338,9 @@ theorem IsFredholm.adjoint_comp_iteratedDeriv_orthogonalRightInverse_apply
   have := hT.finite_ker
   have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse hι hsurj
   have hπ := isOrthogonalKerProjection_orthogonalKerProjection hι (T t₀)
-  -- `(ι ∘ Q₀)†` vanishes on `ι k`.
-  have hA : adjoint (ι ∘L orthogonalRightInverse ι (T t₀)) (ι k) = 0 :=
-    ext_inner_right ℝ fun f ↦ by
-      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
-        hQ.inner_eq_zero f k hk]
+  -- `ι k` is orthogonal to the range of `ι ∘ Q₀`.
+  have hA (y : F) : ⟪ι k, ι (orthogonalRightInverse ι (T t₀) y)⟫_ℝ = 0 := by
+    rw [real_inner_comm, hQ.inner_eq_zero y k hk]
   refine ext_inner_right ℝ fun f ↦ ?_
   -- `ι (Qₙ f) = -ι (Q₀ (∑_{i<n} C(n,i) T_(n-i) (Qᵢ f))) + ι (π₀ (Qₙ f))`.
   have hsplit := congrArg ι
@@ -354,15 +352,11 @@ theorem IsFredholm.adjoint_comp_iteratedDeriv_orthogonalRightInverse_apply
   -- Pair the complement component with `h - ι k` and the kernel component with `ι k`.
   rw [adjoint_inner_left, comp_apply, hh,
     hT.inner_iteratedDeriv_orthogonalRightInverse_apply hι hsurj hd f hk, hsplit, inner_add_right,
-    h2, add_zero, inner_neg_right, ← comp_apply ι (orthogonalRightInverse ι (T t₀)),
-    ← adjoint_inner_left, map_sub, hA, sub_zero, inner_sum, inner_neg_left, sum_inner,
-    ← Finset.sum_neg_distrib, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib,
-    ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [← Nat.cast_smul_eq_nsmul ℝ, real_inner_smul_left, real_inner_smul_right, map_smul,
-    adjoint_inner_left, comp_apply, inner_add_left]
-  rw [real_inner_comm (ι (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection ι (T t)) t₀ k))]
-  ring
+    h2, add_zero, inner_neg_right, inner_sub_left, hA, sub_zero]
+  simp only [inner_neg_left, inner_sum, sum_inner, map_sum, ← Nat.cast_smul_eq_nsmul ℝ,
+    real_inner_smul_left, real_inner_smul_right, map_smul, adjoint_inner_left, comp_apply,
+    inner_add_left, smul_eq_mul, mul_add, Finset.sum_add_distrib, neg_add, add_right_inj, neg_inj]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm]
 
 end Adjoint
 
