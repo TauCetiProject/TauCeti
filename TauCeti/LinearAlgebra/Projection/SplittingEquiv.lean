@@ -53,6 +53,14 @@ section Ring
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
+/-- A decomposition into the two complementary summands determines the first projection. -/
+theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R E} (h : IsCompl p q)
+    {v s : E} (hs : s ∈ p) (hu : v - s ∈ q) : p.projection q h v = s := by
+  calc
+    _ = p.projection q h ((v - s) + s) := by rw [sub_add_cancel]
+    _ = s := by
+      rw [map_add, projection_apply_of_mem_right _ hu, projection_apply_of_mem_left _ hs, zero_add]
+
 /-- Two complements `p₁` and `p₂` of a common submodule `q` are linearly equivalent via `E ⧸ q`:
 the forward map projects onto `p₂` along `q`, and the inverse map projects onto `p₁` along `q`. -/
 noncomputable def equivOfIsCompl (p₁ p₂ q : Submodule R E) (h₁ : IsCompl p₁ q)
