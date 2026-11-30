@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Sites.Point.Basic
-public import Mathlib.CategoryTheory.Sites.Point.Category
 
 /-!
 # Germs and fibres of presheaves of types at a point of a site
@@ -77,16 +76,6 @@ theorem toSheafFiber_w {X Y : C} (f : X ⟶ Y) (x : Φ.fiber.obj X) (S : Sheaf J
 theorem toSheafFiber_naturality {S T : Sheaf J A} (b : S ⟶ T) (X : C) (x : Φ.fiber.obj X) :
     Φ.toSheafFiber X x S ≫ Φ.sheafFiber.map b = b.hom.app (op X) ≫ Φ.toSheafFiber X x T :=
   Φ.toPresheafFiber_naturality b.hom X x
-
-/-- The stalk map induced by a morphism of points `f : Φ₁ ⟶ Φ₂` takes the germ at a fibre element
-`x` of `Φ₂` to the germ at its image under `f`. Not a simp lemma: `Point.Hom.sheafFiber` is
-reducible, so simp unfolds the left side before this lemma can apply. -/
-@[reassoc]
-theorem Hom.toSheafFiber_sheafFiber_app {Φ₁ Φ₂ : Point.{w} J} (f : Φ₁ ⟶ Φ₂) (S : Sheaf J A)
-    (X : C) (x : Φ₂.fiber.obj X) :
-    Φ₂.toSheafFiber X x S ≫ (Hom.sheafFiber f).app S = Φ₁.toSheafFiber X (f.hom.app X x) S :=
-  Φ₂.toPresheafFiber_presheafFiberDesc (P := S.obj)
-    (fun X x ↦ Φ₁.toPresheafFiber X (f.hom.app X x) S.obj) (by intros; simp) X x
 
 end SheafFiber
 

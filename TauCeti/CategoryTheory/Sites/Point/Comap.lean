@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Sites.Point.Basic
 public import TauCeti.CategoryTheory.Sites.Point.Category
 
 /-!
-# Fibres and left exactness of pullback sheaves
+# Fibres of pullback and direct-image sheaves, and left exactness of pullback
 
 For a continuous functor `F : (C, J) ⥤ (D, K)` and points `Φ` of `(D, K)` and `Ψ` of `(C, J)` with
 `e : F ⋙ Φ.fiber ≅ Ψ.fiber`:
@@ -26,6 +26,16 @@ For a continuous functor `F : (C, J) ⥤ (D, K)` and points `Φ` of `(D, K)` and
 * When `F` is representably flat and cover-preserving, `Point.comapIsoOfFiberIso` yields
   `Φ.comap F hF ≅ Ψ` and `Point.sheafPullbackCompSheafFiberIso_eq_sheafFiberComapIso` compares
   with Mathlib's `sheafFiberComapIso`.
+* A fibre map `η : Ψ.fiber ⟶ F ⋙ Φ.fiber` induces `Point.sheafPushforwardCompSheafFiber`, a
+  natural map from the `Ψ`-stalk of the direct image `F_* S` to the `Φ`-stalk of `S`. It takes
+  the germ of a section over `U` to its germ over `F.obj U`
+  (`Point.toSheafFiber_sheafPushforwardCompSheafFiber_app`), is compatible with composition of
+  site functors, natural transformations of site functors and the identity site functor
+  (`Point.sheafPushforwardCompSheafFiber_comp_app`,
+  `Point.sheafPushforwardCompSheafFiber_precompose_app`,
+  `Point.sheafPushforwardCompSheafFiber_id_app`), and for `η = e.inv` it is the inverse of
+  `Point.sheafPullbackCompSheafFiberIso` followed by the stalk of the adjunction counit
+  (`Point.sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit`).
 * `Functor.preservesFiniteLimits_sheafPullback_of_jointlyReflectIsomorphisms` deduces left
   exactness of `F.sheafPullback A J K` in an `AB5` category from a conservative family of points.
 
