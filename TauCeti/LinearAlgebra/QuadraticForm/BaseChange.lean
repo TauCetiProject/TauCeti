@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
+public import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Stabilizer
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange

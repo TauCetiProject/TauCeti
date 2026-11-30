@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
@@ -36,8 +35,7 @@ summands of an orthogonal sum that are carried by trivial modules.
 For a quadratic form over a commutative ring, it also records the isometry associated to a
 direct-sum decomposition of the underlying module that is orthogonal for the polar form, and for an
 isometry `f : Q_W →qᵢ Q_V` out of a finite-dimensional nondegenerate quadratic space over a field of
-characteristic not two, the induced splitting `Q_W ⊥ Q_V|_{(range f)^⊥} ≃qᵢ Q_V` and stabilizer
-embedding `SO(Q_W) →* SO(Q_V)`.
+characteristic not two, the induced splitting `Q_W ⊥ Q_V|_{(range f)^⊥} ≃qᵢ Q_V`.
 
 Finally, it embeds the product of the orthogonal groups of two quadratic maps with a common
 codomain into the orthogonal group of their orthogonal sum, acting componentwise, and identifies
@@ -59,14 +57,16 @@ the two summands gives an orthogonal family of the orthogonal sum.
   `LinearEquiv.uniqueProd` and `LinearEquiv.prodUnique` are isometric.
 * `QuadraticMap.IsometryEquiv.consPi`: `Fin.consLinearEquiv` is isometric.
 * `QuadraticMap.IsometryEquiv.piCongrLeft`: `LinearEquiv.piCongrLeft` is isometric.
+* `QuadraticMap.IsometryEquiv.piCongr`, `QuadraticMap.IsometryEquiv.piCongr'`: transporting an
+  orthogonal sum along an equivalence of index types and summandwise isometries.
 * `QuadraticMap.IsometryEquiv.piSubtype`: deleting the summands of an orthogonal sum that are
   carried by trivial modules is isometric.
-* `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal`: an orthogonal direct sum is isometric to
-  the original form.
+* `QuadraticMap.IsometryEquiv.prodRestrictOfIsCompl`: a direct sum of two polar-orthogonal
+  complementary subspaces is isometric to the original form.
+* `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal`: the special case of a subspace and its
+  polar orthogonal complement.
 * `QuadraticMap.Isometry.prodOrthogonalEquiv`: the orthogonal splitting
   `Q_W ⊥ Q_V|_{(range f)^⊥} ≃qᵢ Q_V` induced by an isometry `f : Q_W →qᵢ Q_V`.
-* `QuadraticMap.Isometry.stabilizerHom`: the stabilizer embedding `SO(Q_W) →* SO(Q_V)` extending
-  by the identity on `(range f)^⊥`.
 * `QuadraticMap.orthogonalGroupProd`: the orthogonal sum `O(Q₁) × O(Q₂) →* O(Q₁.prod Q₂)`.
 * `QuadraticMap.specialOrthogonalGroupProd`: its restriction
   `SO(Q₁) × SO(Q₂) →* SO(Q₁.prod Q₂)`.
@@ -101,14 +101,8 @@ the two summands gives an orthogonal family of the orthogonal sum.
   the polar form of an orthogonal product or finite orthogonal sum, and identification of the
   orthogonal complement of the first summand.
 * `QuadraticMap.Isometry.isCompl_orthogonal_range`,
-  `QuadraticMap.Isometry.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal`,
-  `QuadraticMap.Isometry.ext_specialOrthogonalGroup`,
-  `QuadraticMap.Isometry.stabilizerHom_injective`,
-  `QuadraticMap.Isometry.mem_range_stabilizerHom_iff`,
-  `QuadraticMap.Isometry.specialOrthogonalGroupCongr_stabilizerHom`,
-  `QuadraticMap.Isometry.stabilizerHom_inl`: complementarity, extensionality, injectivity,
-  pointwise-fixer image, intertwining, and first-summand product formula for
-  `Isometry.stabilizerHom`.
+  `QuadraticMap.Isometry.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal`: complementarity and
+  extensionality on `range f` and `(range f)^⊥`.
 
 ## References
 
@@ -512,6 +506,126 @@ theorem IsometryEquiv.piCongrLeft_symm_apply {ι ι' : Type*} [Fintype ι] [Fint
   conv_rhs => rw [← (IsometryEquiv.piCongrLeft Q e).apply_symm_apply y]
   exact (IsometryEquiv.piCongrLeft_apply_apply Q e _ i').symm
 
+section PiCongr
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {M : ι → Type*} {N : κ → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+  [∀ k, AddCommMonoid (N k)] [∀ k, Module R (N k)]
+  {Q₁ : ∀ i, QuadraticMap R (M i) P} {Q₂ : ∀ k, QuadraticMap R (N k) P}
+
+/-- Transporting an orthogonal sum along an equivalence of finite index types and summandwise
+isometries: `e : ι ≃ κ` and `f i : Q₁ i ≅ Q₂ (e i)` induce an isometry
+`QuadraticMap.pi Q₁ ≅ QuadraticMap.pi Q₂` moving summand `i` to `e i` through `f i`, the
+quadratic-map counterpart of `Equiv.piCongr`. -/
+def IsometryEquiv.piCongr (e : ι ≃ κ) (f : ∀ i, (Q₁ i).IsometryEquiv (Q₂ (e i))) :
+    (QuadraticMap.pi Q₁).IsometryEquiv (QuadraticMap.pi Q₂) :=
+  (IsometryEquiv.pi f).trans (IsometryEquiv.piCongrLeft Q₂ e)
+
+/-- `QuadraticMap.IsometryEquiv.piCongr` places `f i (x i)` in coordinate `e i`. -/
+@[simp]
+theorem IsometryEquiv.piCongr_apply_apply (e : ι ≃ κ)
+    (f : ∀ i, (Q₁ i).IsometryEquiv (Q₂ (e i))) (x : ∀ i, M i) (i : ι) :
+    IsometryEquiv.piCongr e f x (e i) = f i (x i) := by
+  rw [piCongr, IsometryEquiv.trans_apply, IsometryEquiv.piCongrLeft_apply_apply]
+  exact LinearEquiv.piCongrRight_apply (fun j ↦ (f j : M j ≃ₗ[R] N (e j))) x i
+
+/-- The inverse of `QuadraticMap.IsometryEquiv.piCongr` reads coordinate `e i` through
+`(f i).symm`. -/
+@[simp]
+theorem IsometryEquiv.piCongr_symm_apply (e : ι ≃ κ)
+    (f : ∀ i, (Q₁ i).IsometryEquiv (Q₂ (e i))) (y : ∀ k, N k) (i : ι) :
+    (IsometryEquiv.piCongr e f).symm y i = (f i).symm (y (e i)) :=
+  (f i).eq_symm_apply.mpr <|
+    (piCongr_apply_apply e f ((IsometryEquiv.piCongr e f).symm y) i).symm.trans <|
+      congrFun (IsometryEquiv.apply_symm_apply (IsometryEquiv.piCongr e f) y) (e i)
+
+/-- `QuadraticMap.IsometryEquiv.piCongr` along the identity equivalence and identity summand
+isometries is the identity. -/
+@[simp]
+theorem IsometryEquiv.piCongr_refl :
+    IsometryEquiv.piCongr (Equiv.refl ι) (fun i ↦ IsometryEquiv.refl (Q₁ i)) =
+      IsometryEquiv.refl (QuadraticMap.pi Q₁) := by
+  refine DFunLike.ext _ _ fun x ↦ funext fun i ↦ ?_
+  exact piCongr_apply_apply (Equiv.refl ι) _ x i
+
+/-- Composing two `QuadraticMap.IsometryEquiv.piCongr` maps composes the index equivalences and
+summand isometries. -/
+@[simp]
+theorem IsometryEquiv.piCongr_trans {μ : Type*} [Fintype μ] {K : μ → Type*}
+    [∀ m, AddCommMonoid (K m)] [∀ m, Module R (K m)] {Q₃ : ∀ m, QuadraticMap R (K m) P}
+    (e : ι ≃ κ) (f : ∀ i, (Q₁ i).IsometryEquiv (Q₂ (e i))) (e' : κ ≃ μ)
+    (g : ∀ k, (Q₂ k).IsometryEquiv (Q₃ (e' k))) :
+    (IsometryEquiv.piCongr e f).trans (IsometryEquiv.piCongr e' g) =
+      IsometryEquiv.piCongr (e.trans e') fun i ↦ (f i).trans (g (e i)) := by
+  refine DFunLike.ext _ _ fun x ↦ funext fun m ↦ ?_
+  obtain ⟨k, rfl⟩ := e'.surjective m
+  obtain ⟨i, rfl⟩ := e.surjective k
+  exact (piCongr_apply_apply e' g (IsometryEquiv.piCongr e f x) (e i)).trans
+    ((congrArg (g (e i)) (piCongr_apply_apply e f x i)).trans
+      (piCongr_apply_apply (e.trans e') (fun j ↦ (f j).trans (g (e j))) x i).symm)
+
+/-- Transporting an orthogonal sum with summandwise isometries indexed by the target: given
+`e : ι ≃ κ` and `f k : Q₁ (e.symm k) ≅ Q₂ k`, this is the isometry
+`QuadraticMap.pi Q₁ ≅ QuadraticMap.pi Q₂` whose `k`-th coordinate is `f k (x (e.symm k))`, the
+quadratic-map counterpart of `Equiv.piCongr'`. -/
+def IsometryEquiv.piCongr' (e : ι ≃ κ) (f : ∀ k, (Q₁ (e.symm k)).IsometryEquiv (Q₂ k)) :
+    (QuadraticMap.pi Q₁).IsometryEquiv (QuadraticMap.pi Q₂) :=
+  (IsometryEquiv.piCongr e.symm fun k ↦ (f k).symm).symm
+
+/-- `QuadraticMap.IsometryEquiv.piCongr'` evaluates at coordinate `k` by applying `f k` to
+coordinate `e.symm k`. -/
+@[simp]
+theorem IsometryEquiv.piCongr'_apply (e : ι ≃ κ)
+    (f : ∀ k, (Q₁ (e.symm k)).IsometryEquiv (Q₂ k)) (x : ∀ i, M i) (k : κ) :
+    IsometryEquiv.piCongr' e f x k = f k (x (e.symm k)) :=
+  piCongr_symm_apply e.symm (fun j ↦ (f j).symm) x k
+
+/-- The inverse of `QuadraticMap.IsometryEquiv.piCongr'` is `piCongr` along `e.symm` with inverted
+summand isometries. -/
+theorem IsometryEquiv.piCongr'_symm (e : ι ≃ κ)
+    (f : ∀ k, (Q₁ (e.symm k)).IsometryEquiv (Q₂ k)) :
+    (IsometryEquiv.piCongr' e f).symm = IsometryEquiv.piCongr e.symm fun k ↦ (f k).symm :=
+  DFunLike.ext _ _ fun _ ↦ rfl
+
+/-- The inverse of `QuadraticMap.IsometryEquiv.piCongr'` evaluates at `e.symm k` by applying
+`(f k).symm` to coordinate `k`. -/
+@[simp]
+theorem IsometryEquiv.piCongr'_symm_apply_symm_apply (e : ι ≃ κ)
+    (f : ∀ k, (Q₁ (e.symm k)).IsometryEquiv (Q₂ k)) (y : ∀ k, N k) (k : κ) :
+    (IsometryEquiv.piCongr' e f).symm y (e.symm k) = (f k).symm (y k) := by
+  rw [piCongr'_symm, piCongr_apply_apply]
+
+/-- The inverse of `QuadraticMap.IsometryEquiv.piCongr` is `piCongr'` along `e.symm` with inverted
+summand isometries. -/
+theorem IsometryEquiv.piCongr_symm (e : ι ≃ κ) (f : ∀ i, (Q₁ i).IsometryEquiv (Q₂ (e i))) :
+    (IsometryEquiv.piCongr e f).symm = IsometryEquiv.piCongr' e.symm fun i ↦ (f i).symm :=
+  DFunLike.ext _ _ fun y ↦ funext fun i ↦
+    (piCongr_symm_apply e f y i).trans (piCongr'_apply e.symm (fun j ↦ (f j).symm) y i).symm
+
+/-- `QuadraticMap.IsometryEquiv.piCongr'` along the identity equivalence and identity summand
+isometries is the identity. -/
+@[simp]
+theorem IsometryEquiv.piCongr'_refl :
+    IsometryEquiv.piCongr' (Equiv.refl ι) (fun i ↦ IsometryEquiv.refl (Q₁ i)) =
+      IsometryEquiv.refl (QuadraticMap.pi Q₁) := by
+  unfold IsometryEquiv.piCongr'
+  exact congrArg IsometryEquiv.symm IsometryEquiv.piCongr_refl
+
+/-- Composing two `QuadraticMap.IsometryEquiv.piCongr'` maps composes the index equivalences and
+pulled-back summand isometries. -/
+@[simp]
+theorem IsometryEquiv.piCongr'_trans {μ : Type*} [Fintype μ] {K : μ → Type*}
+    [∀ m, AddCommMonoid (K m)] [∀ m, Module R (K m)] {Q₃ : ∀ m, QuadraticMap R (K m) P}
+    (e : ι ≃ κ) (f : ∀ k, (Q₁ (e.symm k)).IsometryEquiv (Q₂ k)) (e' : κ ≃ μ)
+    (g : ∀ m, (Q₂ (e'.symm m)).IsometryEquiv (Q₃ m)) :
+    (IsometryEquiv.piCongr' e f).trans (IsometryEquiv.piCongr' e' g) =
+      IsometryEquiv.piCongr' (e.trans e') fun m ↦ (f (e'.symm m)).trans (g m) := by
+  unfold IsometryEquiv.piCongr'
+  exact congrArg IsometryEquiv.symm
+    (IsometryEquiv.piCongr_trans e'.symm (fun m ↦ (g m).symm) e.symm (fun k ↦ (f k).symm))
+
+end PiCongr
+
 /-- Restriction to the summands indexed by `{i // S i}` is isometric when every other summand is
 carried by a trivial module: such summands may be deleted from an orthogonal sum. -/
 def IsometryEquiv.piSubtype {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
@@ -557,19 +671,34 @@ section OrthogonalDecomposition
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
+/-- A decomposition of a quadratic space into two complementary subspaces that are orthogonal for
+the polar form gives an isometry from the product of the two restricted forms to the original
+form. -/
+noncomputable def IsometryEquiv.prodRestrictOfIsCompl (Q : QuadraticForm R V)
+    {W W' : Submodule R V} (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0) :
+    ((Q.restrict W).prod (Q.restrict W')).IsometryEquiv Q where
+  toLinearEquiv := W.prodEquivOfIsCompl W' hWW'
+  map_app' x := by
+    -- Expose the complementary-subspace equivalence as addition of the two components.
+    change Q ((x.1 : V) + x.2) = Q x.1 + Q x.2
+    rw [QuadraticMap.map_add Q, horth _ x.1.property _ x.2.property, add_zero]
+
+/-- The polar-orthogonal splitting isometry sends a pair to the sum of its components. -/
+@[simp]
+theorem IsometryEquiv.prodRestrictOfIsCompl_apply (Q : QuadraticForm R V)
+    {W W' : Submodule R V} (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0)
+    (x : W × W') :
+    IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth x = (x.1 : V) + x.2 :=
+  Submodule.coe_prodEquivOfIsCompl' W W' hWW' x
+
 /-- An orthogonal direct-sum decomposition of a quadratic space, orthogonal for the polar form,
 gives an isometry from the product of the two restricted forms to the original form. -/
 noncomputable def IsometryEquiv.prodRestrictOrthogonal (Q : QuadraticForm R V)
     (W : Submodule R V) (hW : IsCompl W (LinearMap.BilinForm.orthogonal Q.polarBilin W)) :
     ((Q.restrict W).prod
-      (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W))).IsometryEquiv Q where
-  toLinearEquiv := W.prodEquivOfIsCompl (LinearMap.BilinForm.orthogonal Q.polarBilin W) hW
-  map_app' x := by
-    -- Expose the complementary-subspace equivalence as addition of the two components.
-    change Q ((x.1 : V) + x.2) = Q x.1 + Q x.2
-    rw [QuadraticMap.map_add Q, (isOrtho_polarBilin.mp
-        (x.2.property x.1 x.1.property)).polar_eq_zero,
-      add_zero]
+      (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W))).IsometryEquiv Q :=
+  IsometryEquiv.prodRestrictOfIsCompl Q hW fun a ha _ hc ↦
+    (isOrtho_polarBilin.mp (hc a ha)).polar_eq_zero
 
 /-- The orthogonal-decomposition isometry sends a pair to the sum of its components. -/
 @[simp]
@@ -1207,161 +1336,5 @@ theorem Isometry.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal
   simp [h1 w, h2 u u.property]
 
 end OrthogonalRangeSplitting
-
-section StabilizerHom
-
-open TauCeti.QuadraticMap (orthogonalGroup specialOrthogonalGroup
-  specialOrthogonalGroup_le_orthogonalGroup)
-
-variable {K W V : Type*} [Field K] [Invertible (2 : K)]
-  [AddCommGroup W] [Module K W] [FiniteDimensional K W]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  {Q_W : QuadraticForm K W} {Q_V : QuadraticForm K V}
-
-/-- The stabilizer embedding `SO(Q_W) →* SO(Q_V)` associated to an isometry `f : Q_W →qᵢ Q_V` out
-of a finite-dimensional nondegenerate quadratic space, extending by the identity on
-`(range f)^⊥`. -/
-noncomputable def Isometry.stabilizerHom (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) :
-    specialOrthogonalGroup Q_W →* specialOrthogonalGroup Q_V :=
-  ((f.prodOrthogonalEquiv hW).specialOrthogonalGroupCongr :
-      specialOrthogonalGroup (Q_W.prod (Q_V.restrict
-        (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)))) →*
-        specialOrthogonalGroup Q_V).comp
-    (specialOrthogonalGroupProdInl Q_W (Q_V.restrict
-      (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap))))
-
-/-- On the embedded subspace `range f`, `f.stabilizerHom hW g` acts via `g`. -/
-@[simp]
-theorem Isometry.stabilizerHom_apply_apply (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
-    (g : specialOrthogonalGroup Q_W) (w : W) :
-    (f.stabilizerHom hW g : V ≃ₗ[K] V) (f w) = f ((g : W ≃ₗ[K] W) w) := by
-  simp [Isometry.stabilizerHom, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-
-/-- On the orthogonal complement `(range f)^⊥`, `f.stabilizerHom hW g` acts as the identity. -/
-@[simp]
-theorem Isometry.stabilizerHom_apply_of_mem_orthogonal (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
-    (g : specialOrthogonalGroup Q_W) {v : V}
-    (hv : v ∈ LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)) :
-    (f.stabilizerHom hW g : V ≃ₗ[K] V) v = v := by
-  have hu : (f.prodOrthogonalEquiv hW).symm v = (0, ⟨v, hv⟩) :=
-    f.prodOrthogonalEquiv_symm_apply_orthogonal hW ⟨v, hv⟩
-  simp [Isometry.stabilizerHom, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply, hu]
-
-omit [FiniteDimensional K V] in
-/-- Two elements of `SO(Q_V)` agree when they agree on `range f` and on `(range f)^⊥`. -/
-theorem Isometry.ext_specialOrthogonalGroup
-    (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) {g₁ g₂ : specialOrthogonalGroup Q_V}
-    (h1 : ∀ w : W, (g₁ : V ≃ₗ[K] V) (f w) = (g₂ : V ≃ₗ[K] V) (f w))
-    (h2 : ∀ v ∈ LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap),
-      (g₁ : V ≃ₗ[K] V) v = (g₂ : V ≃ₗ[K] V) v) :
-    g₁ = g₂ :=
-  Subtype.ext <| LinearEquiv.toLinearMap_injective <|
-    f.linearMap_ext_of_eqOn_range_of_eqOn_orthogonal hW h1 h2
-
-/-- The stabilizer embedding `SO(Q_W) →* SO(Q_V)` is injective. -/
-theorem Isometry.stabilizerHom_injective (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) :
-    Function.Injective (f.stabilizerHom hW) :=
-  (f.prodOrthogonalEquiv hW).specialOrthogonalGroupCongr.injective.comp
-    (specialOrthogonalGroupProdInl_injective Q_W _)
-
-/-- **Image of the stabilizer embedding.** When `Q_V` is nondegenerate, an element of `SO(Q_V)`
-lies in the image of `f.stabilizerHom hW` if and only if it fixes `(range f)^⊥` pointwise. -/
-theorem Isometry.mem_range_stabilizerHom_iff (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
-    (hV : Q_V.Nondegenerate) {h : specialOrthogonalGroup Q_V} :
-    h ∈ (f.stabilizerHom hW).range ↔
-      ∀ v ∈ LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap),
-        (h : V ≃ₗ[K] V) v = v := by
-  constructor
-  · rintro ⟨g, rfl⟩ v hv
-    exact f.stabilizerHom_apply_of_mem_orthogonal hW g hv
-  · intro hfix
-    set O := LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)
-    set e := f.prodOrthogonalEquiv hW
-    set h' : specialOrthogonalGroup (Q_W.prod (Q_V.restrict O)) :=
-      e.specialOrthogonalGroupCongr.symm h
-    have hBnd : Q_V.polarBilin.Nondegenerate := nondegenerate_polar_iff.mpr hV
-    have hOO : LinearMap.BilinForm.orthogonal Q_V.polarBilin O =
-        LinearMap.range f.toLinearMap :=
-      LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl Q_V.polarBilin
-        Q_V.isSymm_polarBilin.isRefl hBnd.2 _ (f.isCompl_orthogonal_range hW)
-    have hrange : (LinearMap.range f.toLinearMap).map (h : V ≃ₗ[K] V).toLinearMap =
-        LinearMap.range f.toLinearMap :=
-      TauCeti.QuadraticMap.map_eq_of_eqOn_orthogonal_polarBilin
-        (specialOrthogonalGroup_le_orthogonalGroup Q_V h.property) hOO hfix
-    have hinvariant : ∀ w : W, ((h' : (W × O) ≃ₗ[K] W × O) (w, 0)).2 = 0 := by
-      intro w
-      have hw : (h : V ≃ₗ[K] V) (f w) ∈ LinearMap.range f.toLinearMap := by
-        rw [← hrange]
-        exact Submodule.mem_map_of_mem (LinearMap.mem_range_self _ w)
-      obtain ⟨w', hw'⟩ := hw
-      rw [Isometry.coe_toLinearMap] at hw'
-      have h'' : (h' : (W × O) ≃ₗ[K] W × O) (w, 0) = (w', 0) := by
-        simp [h', e, O, ← hw']
-      rw [h'']
-    have hfix' : ∀ u : O, (h' : (W × O) ≃ₗ[K] W × O) (0, u) = (0, u) := by
-      intro u
-      simp [h', e, O, hfix u u.property]
-    obtain ⟨g₁, hmain⟩ :=
-      exists_specialOrthogonalGroupProd_one_of_preserves_inl_of_fixes_inr Q_W _ h' hinvariant hfix'
-    refine ⟨g₁, ?_⟩
-    have hcongr := congrArg e.specialOrthogonalGroupCongr hmain
-    simpa [Isometry.stabilizerHom, specialOrthogonalGroupProdInl, h'] using hcongr
-
-/-- **Intertwining of stabilizer embeddings.** Any pair of isometric equivalences `(e_W, e_V)`
-intertwining two isometric embeddings `f` and `f'` intertwines their stabilizer embeddings
-`SO(Q_W) →* SO(Q_V)` and `SO(Q_W') →* SO(Q_V')`. -/
-theorem Isometry.specialOrthogonalGroupCongr_stabilizerHom
-    {W' V' : Type*} [AddCommGroup W'] [Module K W'] [FiniteDimensional K W']
-    [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
-    {Q_W' : QuadraticForm K W'} {Q_V' : QuadraticForm K V'}
-    (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
-    (f' : Q_W' →qᵢ Q_V') (hW' : Q_W'.Nondegenerate)
-    (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V')
-    (hcomm : e_V.toIsometry.comp f = f'.comp e_W.toIsometry)
-    (g : specialOrthogonalGroup Q_W) :
-    e_V.specialOrthogonalGroupCongr (f.stabilizerHom hW g) =
-      f'.stabilizerHom hW' (e_W.specialOrthogonalGroupCongr g) := by
-  have himg (w : W) : e_V (f w) = f' (e_W w) := DFunLike.congr_fun hcomm w
-  have horth_eq :
-      (LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap)).map
-          e_V.toLinearMap =
-        LinearMap.BilinForm.orthogonal Q_V'.polarBilin (LinearMap.range f'.toLinearMap) := by
-    have hcomp : e_V.toIsometry.comp (f.comp e_W.symm.toIsometry) = f' := by
-      ext w'
-      simp [himg]
-    exact (f.map_orthogonal_comp_isometryEquiv e_W e_V).trans (by rw [hcomp])
-  have horth {v' : V'}
-      (hv' : v' ∈ LinearMap.BilinForm.orthogonal Q_V'.polarBilin (LinearMap.range f'.toLinearMap)) :
-      e_V.symm v' ∈
-        LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range f.toLinearMap) := by
-    rwa [← horth_eq, Submodule.mem_map_equiv] at hv'
-  refine f'.ext_specialOrthogonalGroup hW' ?_ ?_
-  · intro w'
-    have hsymm : e_V.symm (f' w') = f (e_W.symm w') :=
-      e_V.symm_apply_eq.mpr (by simpa using (himg (e_W.symm w')).symm)
-    simp [hsymm, himg, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-  · intro v' hv'
-    simp [hv', f.stabilizerHom_apply_of_mem_orthogonal hW g (horth hv'),
-      IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-
-/-- For the first-summand embedding `Isometry.inl Q₁ Q₂`, `stabilizerHom` equals the product
-inclusion `(g, 1)`. -/
-@[simp]
-theorem Isometry.stabilizerHom_inl
-    (Q₁ : QuadraticForm K W) (Q₂ : QuadraticForm K V)
-    (h₁ : Q₁.Nondegenerate) (g : specialOrthogonalGroup Q₁) :
-    (Isometry.inl Q₁ Q₂).stabilizerHom h₁ g = specialOrthogonalGroupProd Q₁ Q₂ (g, 1) := by
-  refine (Isometry.inl Q₁ Q₂).ext_specialOrthogonalGroup h₁ ?_ ?_
-  · intro w
-    rw [(Isometry.inl Q₁ Q₂).stabilizerHom_apply_apply h₁ g w]
-    simp
-  · intro v hv
-    rw [(Isometry.inl Q₁ Q₂).stabilizerHom_apply_of_mem_orthogonal h₁ g hv]
-    have hv' : v ∈ LinearMap.range (Isometry.inr Q₁ Q₂).toLinearMap :=
-      (orthogonal_polarBilin_range_inl Q₁ Q₂ (nondegenerate_polar_iff.mpr h₁)) ▸ hv
-    obtain ⟨m₂, rfl⟩ := hv'
-    simp
-
-end StabilizerHom
 
 end QuadraticMap

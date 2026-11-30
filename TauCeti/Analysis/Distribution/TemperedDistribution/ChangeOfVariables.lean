@@ -131,13 +131,17 @@ theorem compCLM_compCLM_symm (hφ : (φ : E → E).HasTemperateGrowth)
     (by simpa using Function.HasTemperateGrowth.id (E := E))]
   simp only [Equiv.self_trans_symm, compCLM_refl, ContinuousLinearMap.id_apply]
 
-/-- The pullback of `g T` is `(g ∘ φ) φ^* T`. -/
+/-- The pullback of `g T` is `(g ∘ φ) φ^* T`. If `g` does not have temperate growth, then neither
+does `g ∘ φ`, and both sides are the junk value `0`. -/
 theorem compCLM_smulLeftCLM (hφ : (φ : E → E).HasTemperateGrowth)
-    (hψ : (φ.symm : E → E).HasTemperateGrowth) {g : E → ℂ} (hg : g.HasTemperateGrowth)
-    (T : 𝓢'(E, F)) :
+    (hψ : (φ.symm : E → E).HasTemperateGrowth) {g : E → ℂ} (T : 𝓢'(E, F)) :
     compCLM F φ hφ hψ (smulLeftCLM F g T) = smulLeftCLM F (g ∘ φ) (compCLM F φ hφ hψ T) := by
-  ext f
-  simp [SchwartzMap.pushforwardCLM_smulLeftCLM ℂ hφ hψ hg]
+  by_cases hg : g.HasTemperateGrowth
+  · ext f
+    simp [SchwartzMap.pushforwardCLM_smulLeftCLM ℂ hφ hψ hg]
+  have hgφ : ¬(g ∘ φ).HasTemperateGrowth := fun h ↦ hg <| by
+    simpa [Function.comp_def] using h.comp hψ
+  simp [hg, hgφ]
 
 variable {ι : Type*} [Fintype ι]
 
@@ -161,9 +165,7 @@ theorem compCLM_lineDerivOp (b : Module.Basis ι ℝ E) (hφ : (φ : E → E).Ha
   conv_lhs => rw [← compCLM_symm_compCLM hφ hψ hφ T]
   rw [lineDerivOp_compCLM b hψ hφ, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hc : (fun x ↦ ((b.repr (fderiv ℝ φ.symm x v) i : ℝ) : ℂ)).HasTemperateGrowth :=
-    hψ.basis_repr_fderiv_apply b v i
-  rw [compCLM_smulLeftCLM hφ hψ hc, compCLM_compCLM_symm, Function.comp_def]
+  rw [compCLM_smulLeftCLM hφ hψ, compCLM_compCLM_symm, Function.comp_def]
 
 end TVS
 

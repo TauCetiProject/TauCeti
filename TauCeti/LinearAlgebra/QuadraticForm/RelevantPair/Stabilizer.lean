@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Map
+public import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Stabilizer
 
 /-!
 # Stabilizer embeddings and intertwining for orthogonal relevant pairs
