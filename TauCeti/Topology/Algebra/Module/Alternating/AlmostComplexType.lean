@@ -896,25 +896,6 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
   exact (smul_eq_zero.1 h₂).resolve_left
     (sub_ne_zero.2 (hc _ _ (Finset.mem_antidiagonal.1 hpq)))
 
-omit [IsTopologicalAddGroup F] in
-/-- Moving the `0`-th update identity `ω (update u 0 (J (u 0))) = c • ω u` to any index `i` by a
-transposition. -/
-private theorem apply_update_eq_smul_of_zero {J : V →L[ℝ] V} {n : ℕ}
-    {ω : V [⋀^Fin (n + 1)]→L[ℝ] F} {c : ℂ}
-    (h0 : ∀ u : Fin (n + 1) → V, ω (update u 0 (J (u 0))) = c • ω u)
-    (v : Fin (n + 1) → V) (i : Fin (n + 1)) :
-    ω (update v i (J (v i))) = c • ω v := by
-  have := IsScalarTower.continuousConstSMul ℝ ℂ F
-  set σ := Equiv.swap 0 i
-  have hσ : update v i (J (v i)) ∘ σ = update (v ∘ σ) 0 (J ((v ∘ σ) 0)) := by
-    rw [update_comp_equiv]
-    simp [σ]
-  have h₁ : ω (update v i (J (v i)) ∘ σ) = Equiv.Perm.sign σ • ω (update v i (J (v i))) :=
-    ω.toAlternatingMap.map_perm _ σ
-  have h₂ : ω (v ∘ σ) = Equiv.Perm.sign σ • ω v := ω.toAlternatingMap.map_perm _ σ
-  rw [hσ, h0, h₂] at h₁
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₁, smul_comm]
-
 /-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `I`. -/
 theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
@@ -926,7 +907,7 @@ theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
   -- First the first argument: the interior product `ι_u ω + I • ι_{J u} ω` is an eigenvector
   -- of the derivation with eigenvalue `(n + 2) * I`, which is not a type eigenvalue on
   -- `n`-forms, so it vanishes.
-  refine apply_update_eq_smul_of_zero (fun u ↦ ?_) v i
+  refine ω.apply_update_eq_smul_of_forall_update (i₀ := 0) (fun u ↦ ?_) v i
   set γ := curryLeftTopological ω (u 0) + I • curryLeftTopological ω (J (u 0))
   have hγ : J.alternatingDerivation γ = (((n : ℂ) + 2) * I) • γ := by
     convert ContinuousLinearMap.alternatingDerivation_interior_add_of_eq_smul hJ
@@ -956,7 +937,7 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
   -- First the first argument: the interior product `ι_u ω - I • ι_{J u} ω` is an eigenvector
   -- of the derivation with eigenvalue `-(n + 2) * I`, which is not a type eigenvalue on
   -- `n`-forms, so it vanishes.
-  refine apply_update_eq_smul_of_zero (fun u ↦ ?_) v i
+  refine ω.apply_update_eq_smul_of_forall_update (i₀ := 0) (fun u ↦ ?_) v i
   set γ := curryLeftTopological ω (u 0) - I • curryLeftTopological ω (J (u 0))
   have hγ : J.alternatingDerivation γ = (-((n : ℂ) + 2) * I) • γ := by
     convert ContinuousLinearMap.alternatingDerivation_interior_sub_of_eq_smul hJ

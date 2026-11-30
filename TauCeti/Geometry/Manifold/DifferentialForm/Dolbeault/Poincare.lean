@@ -38,7 +38,7 @@ hypothesis on `M` is needed.
 ## References
 
 * P. Deligne, *Équations différentielles à points singuliers réguliers*, Lecture Notes in
-  Mathematics 163, Springer, 1970, Chapter I, §3.
+  Mathematics 163, Springer, 1970, Chapter I, 2.19 and 2.23 (printed pp. 13–17).
 * D. Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005, Section 2.6.
 -/
 
