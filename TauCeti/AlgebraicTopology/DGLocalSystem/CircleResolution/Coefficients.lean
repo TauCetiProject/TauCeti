@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Covering
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+public import TauCeti.LinearAlgebra.Prod.Swap
 
 /-!
 # The circle with coefficients in a DG local system concentrated in degree zero
@@ -443,88 +444,19 @@ private theorem eq_single_fibZero_add_single_fibHalf {R : Type*} [AddCommMonoid 
   obtain rfl | rfl : q = fibZero ∨ q = fibHalf := addCircleDoubleCover_fiber_eq_zero_or_eq_half q
   all_goals simp
 
-section Swap
+/-- A coefficient vector on the fibre is a pair of coefficients, at `0` and at `1 / 2`. -/
+private def fibPairEquiv {R : Type*} [CommRing R] : (R × R) ≃ₗ[R] (Fib →₀ R) where
+  toFun p := Finsupp.single fibZero p.1 + Finsupp.single fibHalf p.2
+  invFun w := (w fibZero, w fibHalf)
+  map_add' p q := by
+    simp only [Prod.fst_add, Prod.snd_add, Finsupp.single_add, add_add_add_comm]
+  map_smul' c p := by simp
+  left_inv p := by simp
+  right_inv w := (eq_single_fibZero_add_single_fibHalf w).symm
 
-/-! The coinvariants and invariants of the swap of the two coordinates of `R²`, read on a module
-`M` through a linear equivalence `e : R² ≃ M`. -/
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (e : (Fib →₀ R) ≃ₗ[R] M)
-  {T : M →ₗ[R] M}
-
-/-- The sum of the two coordinates. -/
-private def fibSum : M →ₗ[R] R :=
-  Finsupp.linearCombination R (fun _ : Fib ↦ (1 : R)) ∘ₗ e.symm.toLinearMap
-
-private theorem fibSum_apply (w : Fib →₀ R) : fibSum e (e w) = w fibZero + w fibHalf := by
-  conv_lhs => rw [eq_single_fibZero_add_single_fibHalf w]
-  simp [fibSum]
-
-private theorem surjective_fibSum : Function.Surjective (fibSum e) := fun r ↦
-  ⟨e (Finsupp.single fibZero r), by
-    simp [fibSum_apply]⟩
-
-/-- The diagonal. -/
-private def fibDiag : R →ₗ[R] M :=
-  e.toLinearMap ∘ₗ (Finsupp.lsingle fibZero + Finsupp.lsingle fibHalf)
-
-private theorem fibDiag_apply (r : R) :
-    fibDiag e r = e (Finsupp.single fibZero r + Finsupp.single fibHalf r) :=
-  (rfl)
-
-private theorem injective_fibDiag : Function.Injective (fibDiag e) := fun r s hrs ↦ by
-  have := congrArg (· fibZero)
-    (e.injective ((fibDiag_apply e r).symm.trans (hrs.trans (fibDiag_apply e s))))
-  simpa using this
-
-variable {e}
-
-/-- The coinvariants of the swap are the kernel of the sum of the coordinates. -/
-private theorem range_sub_one_eq_ker_fibSum
-    (hT : ∀ w : Fib →₀ R,
-      T (e w) = e (Finsupp.single fibHalf (w fibZero) + Finsupp.single fibZero (w fibHalf))) :
-    LinearMap.range (T - 1) = LinearMap.ker (fibSum e) := by
-  ext α
-  obtain ⟨w, rfl⟩ := e.surjective α
-  rw [LinearMap.mem_range, LinearMap.mem_ker, fibSum_apply]
-  constructor
-  · rintro ⟨β, hβ⟩
-    obtain ⟨v, rfl⟩ := e.surjective β
-    rw [LinearMap.sub_apply, one_apply_eq_self, hT, ← map_sub] at hβ
-    rw [← e.injective hβ]
-    simp only [Finsupp.sub_apply, Finsupp.add_apply, Finsupp.single_eq_same,
-      single_fibZero_apply_fibHalf, single_fibHalf_apply_fibZero, add_zero, zero_add]
-    abel
-  · intro hw
-    refine ⟨e (Finsupp.single fibZero (w fibHalf)), ?_⟩
-    rw [LinearMap.sub_apply, one_apply_eq_self, hT, ← map_sub]
-    congr 1
-    conv_rhs => rw [eq_single_fibZero_add_single_fibHalf w, eq_neg_of_add_eq_zero_left hw]
-    simp only [Finsupp.single_eq_same, single_fibZero_apply_fibHalf, Finsupp.single_zero,
-      add_zero, Finsupp.single_neg]
-    abel
-
-/-- The invariants of the swap are the diagonal. -/
-private theorem ker_sub_one_eq_range_fibDiag
-    (hT : ∀ w : Fib →₀ R,
-      T (e w) = e (Finsupp.single fibHalf (w fibZero) + Finsupp.single fibZero (w fibHalf))) :
-    LinearMap.ker (T - 1) = LinearMap.range (fibDiag e) := by
-  ext α
-  obtain ⟨w, rfl⟩ := e.surjective α
-  rw [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.sub_apply, one_apply_eq_self, hT,
-    sub_eq_zero]
-  constructor
-  · intro hw
-    have h₁ : w fibZero = w fibHalf := by
-      simpa using congrArg (· fibHalf) (e.injective hw)
-    refine ⟨w fibZero, ?_⟩
-    rw [fibDiag_apply]
-    conv_rhs => rw [eq_single_fibZero_add_single_fibHalf w, ← h₁]
-  · rintro ⟨r, hr⟩
-    rw [fibDiag_apply] at hr
-    rw [← e.injective hr]
-    simp [add_comm]
-
-end Swap
+private theorem fibPairEquiv_apply {R : Type*} [CommRing R] (a b : R) :
+    fibPairEquiv (a, b) = Finsupp.single fibZero a + Finsupp.single fibHalf b :=
+  rfl
 
 variable {R : Type} [CommRing R]
   (Φ : MooreLiftingFunction addCircleDoubleCover)
@@ -574,16 +506,17 @@ theorem nonempty_loopCellCocycle_homology_iso_addCircleDoubleCover
     have h : h𝓕.representation g (e (Finsupp.single fibZero r)) =
         e (Finsupp.single fibHalf r) := (hswap r).1
     rw [← h, hinv]
-  have hT (w : Fib →₀ R) : T (e w) =
-      e (Finsupp.single fibHalf (w fibZero) + Finsupp.single fibZero (w fibHalf)) := by
-    conv_lhs => rw [eq_single_fibZero_add_single_fibHalf w]
-    rw [map_add, map_add, hT₀, hT₁, map_add]
+  -- Read through `e' : R² ≃ 𝓕`, the point chain of `γ` exchanges the two coordinates.
+  set e' := fibPairEquiv.trans e
+  have hT (a b : R) : T (e' (a, b)) = e' (b, a) := by
+    simp [e', fibPairEquiv_apply, hT₀, hT₁, add_comm]
   exact ⟨⟨loopCellCocycleHomologyZeroIso h𝓕 γ ≪≫
-      ((Submodule.quotEquivOfEq _ _ (range_sub_one_eq_ker_fibSum hT)).trans
-        ((fibSum e).quotKerEquivOfSurjective (surjective_fibSum e))).toModuleIso⟩,
+      ((Submodule.quotEquivOfEq _ _ (LinearMap.range_sub_one_eq_ker_of_swap hT)).trans
+        (LinearMap.quotKerEquivOfSurjective _
+          e'.surjective_fst_add_snd_comp_symm)).toModuleIso⟩,
     ⟨loopCellCocycleHomologyNegOneIso h𝓕 γ ≪≫
-      ((LinearEquiv.ofEq _ _ (ker_sub_one_eq_range_fibDiag hT)).trans
-        (LinearEquiv.ofInjective (fibDiag e) (injective_fibDiag e)).symm).toModuleIso⟩⟩
+      ((LinearEquiv.ofEq _ _ (LinearMap.ker_sub_one_eq_range_of_swap hT)).trans
+        (LinearEquiv.ofInjective _ e'.injective_comp_id_prod_id).symm).toModuleIso⟩⟩
 
 end DoubleCover
 

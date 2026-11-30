@@ -79,6 +79,10 @@ weights.
   `Pi.single i x` gives the one-point family `Pi.single i (f x)`.
 * `LinearMap.map_single_one_one_eq_sub`: a linear map on `Fin 2 → K` takes `Pi.single 1 1` to
   the difference of its values at `1` and at `Pi.single 0 1`.
+* `LinearMap.eq_fintypeLinearCombination_single`,
+  `LinearMap.injective_iff_linearIndependent_single`: a linear map out of `ι → R`, for finite `ι`,
+  is the linear combination of its values at the standard basis vectors, and it is injective exactly
+  when those values are linearly independent.
 * `LinearMap.toMatrix_piMap`: in product bases, `LinearMap.piMap f` is block diagonal, including
   when its component maps have different source and target modules.
 * `LinearMap.det_piMap`: the determinant of a coordinatewise endomorphism `LinearMap.piMap f` of a
@@ -556,6 +560,26 @@ public theorem map_single_one_one_eq_sub {K V : Type*} [Semiring K] [AddCommGrou
   rw [eq_sub_iff_add_eq, ← map_add, add_comm]
   congr 1
   simpa [Fin.sum_univ_two] using Finset.univ_sum_single (1 : Fin 2 → K)
+
+section Columns
+
+variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
+
+/-- A linear map out of `ι → R`, for finite `ι`, is the linear combination of its values at the
+standard basis vectors `Pi.single i 1`. -/
+public theorem eq_fintypeLinearCombination_single [Fintype ι] (f : (ι → R) →ₗ[R] M) :
+    f = Fintype.linearCombination R fun i ↦ f (Pi.single i 1) :=
+  (Pi.basisFun R ι).ext fun i ↦ by simp
+
+/-- A linear map out of `ι → R`, for finite `ι`, is injective exactly when its values at the
+standard basis vectors `Pi.single i 1` are linearly independent. -/
+public theorem injective_iff_linearIndependent_single [Finite ι] (f : (ι → R) →ₗ[R] M) :
+    Function.Injective f ↔ LinearIndependent R fun i ↦ f (Pi.single i 1) := by
+  have := Fintype.ofFinite ι
+  rw [linearIndependent_iff_injective_fintypeLinearCombination,
+    ← eq_fintypeLinearCombination_single]
+
+end Columns
 
 end LinearMap
 
