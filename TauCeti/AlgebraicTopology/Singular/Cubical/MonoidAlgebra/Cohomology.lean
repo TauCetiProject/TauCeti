@@ -271,6 +271,8 @@ theorem op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv (g : G) (f :
         cubicalChainModuleLof Y G R n (NormalizedCubicalChain.map R f n c) := by
     rw [cubicalChainPoint_def, op_lof_smul_cubicalChainModuleLof,
       NormalizedCubicalChain.act_ofCube_point_right _ g f hf]
+    -- The left side is the inclusion in degree `n + 0`, which is `n` by definition (`Nat.add_zero`
+    -- is `rfl`), as in the statement of `act_ofCube_point_right` itself.
     rfl
   obtain ⟨z, rfl⟩ :=
     ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).moduleCat_homologyπ_surjective n x

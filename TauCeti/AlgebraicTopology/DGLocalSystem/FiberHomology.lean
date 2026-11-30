@@ -174,7 +174,7 @@ def fiberLocalSystemCohomologyEquiv (b : B) (n : ℕ) :
   (fiberLocalSystemObjIso Λ R n (FundamentalGroupoid.mk b)).toLinearEquiv ≪≫ₗ
     (HomologicalComplex.homologyMapIso ((normalizedCubicalChainComplex R).mapIso
       (TopCat.isoOfHomeo (X := p.fiber b) (Y := TopCat.of {e // p.hom e = b})
-        (p.hom.preimageSingletonHomeomorphSubtype b))) n).toLinearEquiv ≪≫ₗ
+        ((Homeomorph.refl E).subtype fun _ ↦ Iff.rfl))) n).toLinearEquiv ≪≫ₗ
     fibrationLocalSystemCohomologyEquiv R Λ.isHurewiczFibration b n
 
 /-- The identification `TauCeti.fiberLocalSystemCohomologyEquiv` is induced by the inclusion
@@ -185,14 +185,17 @@ theorem fiberLocalSystemCohomologyEquiv_apply (b : B) {n : ℕ}
     fiberLocalSystemCohomologyEquiv R Λ b n x =
       cubicalChainModuleCohomologyEquiv (Fiber p.hom b) (MooreLoopSpace B b) R n
         (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
-          (TopCat.ofHom ((fiberIncl p.hom b).comp
-            (p.hom.preimageSingletonHomeomorphSubtype b : C(p ⁻¹' {b}, {e // p e = b}))))) n
+          (TopCat.ofHom (preimageFiberIncl p.hom b))) n
           ((fiberLocalSystemObjIso Λ R n (FundamentalGroupoid.mk b)).hom x)) := by
-  rw [fiberLocalSystemCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
-    fibrationLocalSystemCohomologyEquiv_apply, HomologicalComplex.homologyMapIso_hom,
-    Functor.mapIso_hom, ← ConcreteCategory.comp_apply, ← HomologicalComplex.homologyMap_comp,
-    ← Functor.map_comp, TopCat.isoOfHomeo_hom, ← TopCat.ofHom_comp]
+  -- `preimageFiberIncl` is `fiberIncl` after the identity on points `p ⁻¹' {b} ≃ₜ {e // p e = b}`.
+  have h : TopCat.ofHom (preimageFiberIncl p.hom b) =
+      (TopCat.isoOfHomeo (X := p.fiber b) (Y := TopCat.of {e // p.hom e = b})
+        ((Homeomorph.refl E).subtype fun _ ↦ Iff.rfl)).hom ≫ TopCat.ofHom (fiberIncl p.hom b) :=
+    -- After `simp`, both sides are `incl p f`, up to the identity on the points of `f`.
+    TopCat.ext fun f ↦ Fiber.ext <| by simp; rfl
+  rw [h, Functor.map_comp, HomologicalComplex.homologyMap_comp, ConcreteCategory.comp_apply,
+    ← fibrationLocalSystemCohomologyEquiv_apply R Λ.isHurewiczFibration]
+  rfl
 
 /-- **The monodromy of the DG local system of a Hurewicz fibration is fibre transport.** Under the
 identification of the fibre homology `H_n(p⁻¹(b))` with the cohomology of degree `-n` of the DG
@@ -211,18 +214,19 @@ theorem fiberLocalSystemCohomologyEquiv_map (b : B) {n : ℕ} (g : FundamentalGr
   have hg : g = (MooreLoopSpace.fundamentalGroupHom b γ.toMooreLoop)⁻¹ := by
     rw [MooreLoopSpace.fundamentalGroupHom_toMooreLoop, inv_inv]
     exact congrArg FundamentalGroup.fromPath hγ.symm
-  set ι : C(p ⁻¹' {b}, Fiber p.hom b) := (fiberIncl p.hom b).comp
-    (p.hom.preimageSingletonHomeomorphSubtype b : C(p ⁻¹' {b}, {e // p e = b}))
   -- Including the fibre after transport along `γ` is homotopic to acting by `γ` after including
   -- it (`TauCeti.LiftingFunction.fiberActHomotopy`), so the two induce the same map on homology.
   have key : HomologicalComplex.homologyMap
         ((normalizedCubicalChainComplex R).map (fiberTransport Λ γ)) n ≫
-      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι)) n =
-      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι)) n ≫
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (preimageFiberIncl p.hom b))) n =
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (preimageFiberIncl p.hom b))) n ≫
         HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (Fiber.actLoop γ.toMooreLoop))) n := by
-    have h : (fiberTransport Λ γ ≫ TopCat.ofHom ι).hom.Homotopic
-        (TopCat.ofHom ι ≫ TopCat.ofHom (Fiber.actLoop γ.toMooreLoop)).hom := by
+    have h : (fiberTransport Λ γ ≫ TopCat.ofHom (preimageFiberIncl p.hom b)).hom.Homotopic
+        (TopCat.ofHom (preimageFiberIncl p.hom b) ≫
+          TopCat.ofHom (Fiber.actLoop γ.toMooreLoop)).hom := by
       rw [TopCat.hom_comp, TopCat.hom_comp, fiberTransport_hom, TopCat.hom_ofHom,
         TopCat.hom_ofHom]
       exact (Λ.actLoop_comp_fiberIncl_homotopic γ).symm
@@ -230,13 +234,22 @@ theorem fiberLocalSystemCohomologyEquiv_map (b : B) {n : ℕ} (g : FundamentalGr
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
       ← Functor.map_comp, ← Functor.map_comp]
     exact TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex (k := R) H n
+  -- The class `g` is the inverse of the class of the Moore loop of `γ`, whose point chain acts on
+  -- the homology of `C_*(F')` as the map induced by its action.
+  have hact (y : ((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p.hom b))).homology n) :
+      (fibrationLocalSystem R p.hom b).isDGRightModule.cohomologyRepresentation g
+          (cubicalChainModuleCohomologyEquiv (Fiber p.hom b) (MooreLoopSpace B b) R n y :
+            (fibrationLocalSystem R p.hom b).isDGRightModule.Cohomology) =
+        cubicalChainModuleCohomologyEquiv (Fiber p.hom b) (MooreLoopSpace B b) R n
+          (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+            (TopCat.ofHom (Fiber.actLoop γ.toMooreLoop))) n y) := by
+    rw [hg, IsDGRightModule.cohomologyRepresentation_fundamentalGroupHom_inv_apply,
+      op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv γ.toMooreLoop
+        (Fiber.actLoop γ.toMooreLoop) fun y ↦
+          (Fiber.actLoop_apply _ y).trans (Fiber.op_smul_eq_act y _).symm]
   rw [← hγ, fiberLocalSystem_map_mk, fiberLocalSystemCohomologyEquiv_apply,
     fiberLocalSystemCohomologyEquiv_apply, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, hg,
-    IsDGRightModule.cohomologyRepresentation_fundamentalGroupHom_inv_apply,
-    op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv γ.toMooreLoop
-      (Fiber.actLoop γ.toMooreLoop) fun y ↦
-        (Fiber.actLoop_apply _ y).trans (Fiber.op_smul_eq_act y _).symm]
+    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, hact]
   have hx := ConcreteCategory.congr_hom key ((fiberLocalSystemObjIso Λ R n _).hom x)
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hx
   rw [hx]
