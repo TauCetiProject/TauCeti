@@ -139,6 +139,7 @@ protected theorem transpose (h : A.IsGeneralizedCartan) : Aᵀ.IsGeneralizedCart
   offDiag_nonpos i j hij := h.offDiag_nonpos j i hij.symm
   zero_comm i j := h.zero_comm j i
 
+/-- A matrix is a generalized Cartan matrix if and only if its transpose is. -/
 @[simp]
 protected theorem transpose_iff : Aᵀ.IsGeneralizedCartan ↔ A.IsGeneralizedCartan :=
   ⟨fun h ↦ by simpa using h.transpose, IsGeneralizedCartan.transpose⟩

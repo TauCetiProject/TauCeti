@@ -254,7 +254,7 @@ theorem transpose (h : IsFiniteType A) : IsFiniteType A.transpose :=
   let ⟨_, _, hM⟩ := h
   ⟨_, _, hM.transpose⟩
 
-/-- **Finite type is invariant under transposition.** -/
+/-- `A.transpose` is of finite type if and only if `A` is. -/
 @[simp]
 theorem transpose_iff : IsFiniteType A.transpose ↔ IsFiniteType A :=
   ⟨fun h ↦ by simpa using h.transpose, IsFiniteType.transpose⟩
