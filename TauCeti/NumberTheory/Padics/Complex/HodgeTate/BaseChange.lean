@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -66,15 +66,18 @@ noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R
     hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u :=
   let hₛ : T →ₛₗ[algebraMap R R'] T' :=
     { toFun := h, map_add' := h.map_add, map_smul' := fun r x ↦ by simp [algebraMap_smul] }
+  letI : Module R' ℂ_[p] := Module.compHom ℂ_[p] γ'
+  letI : Module R ℂ_[p] := Module.compHom ℂ_[p] (algebraMap R R')
+  haveI : IsScalarTower R R' ℂ_[p] := IsScalarTower.of_compHom R R' ℂ_[p]
+  have hcompat : ∀ (r : R) (c : ℂ_[p]), r • c = γ r • c := fun r c ↦ by
+    simp only [MulAction.compHom_smul_def, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)]
   let liftMap (f : T →ₛₗ[γ] ℂ_[p]) : T' →ₛₗ[γ'] ℂ_[p] :=
-    let f' : T →ₛₗ[γ'.comp (algebraMap R R')] ℂ_[p] :=
-      (RingHomCompTriple.comp_eq (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)).symm ▸ f
-    f'.liftBaseChangeSemilinear.comp hbc.equiv.symm.toLinearMap
+    let F₀ : T' →ₗ[R'] ℂ_[p] := hbc.lift (f.toLinearMapOfCompHom hcompat)
+    { toFun := F₀, map_add' := F₀.map_add, map_smul' := F₀.map_smul }
   have hlift_apply (f : T →ₛₗ[γ] ℂ_[p]) (x : T) : liftMap f (h x) = f x := by
-    simp only [liftMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hbc.equiv_symm_apply,
-      LinearMap.liftBaseChangeSemilinear_tmul, map_one, one_smul]
-    cases RingHomCompTriple.comp_eq (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)
-    rfl
+    simpa only [liftMap, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_toLinearMapOfCompHom] using
+      hbc.lift_eq (f.toLinearMapOfCompHom hcompat) x
   let liftHT (f : hodgeTateMaps j ρ γ u) : hodgeTateMaps j ρ' γ' u :=
     ⟨liftMap f.val, by
       refine mem_hodgeTateMaps_of_span hbc.span_range_eq_top hγ' ?_

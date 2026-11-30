@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Basic lemmas about bases
@@ -81,6 +82,14 @@ vectors indexed by `ι`.
 * `Module.Basis.sum_coord_add_smul`: a vector whose coordinates in a basis `B` are those of `X`
   plus the matrix of a linear map `Z` applied to `v` is `X + Z (∑ j, v j • b j)`.
 * `Module.Basis.map_sum_smul`: a linear map applied to `∑ i, c i • b i`, expanded in `b`.
+* `Module.Basis.semilinearEquivFun`: evaluating `σ`-semilinear maps on a basis gives an
+  `S`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[S] (ι → M')`.
+
+## References
+
+* `Module.Basis.semilinearEquivFun` is adapted and generalized from `New.Period.evalOnBasis` in
+  `grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -390,6 +399,64 @@ theorem coe_constrSumInrEquiv_symm_apply (g : ι → N) :
   (rfl)
 
 end SumInr
+
+section SemilinearEquivFun
+
+variable {ι R S M M' : Type*} [Semiring R] [CommSemiring S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+  (b : Basis ι R M) (σ : R →+* S)
+
+/-- Evaluating a `σ`-semilinear map `M →ₛₗ[σ] M'` on an `R`-basis `b : Basis ι R M` gives an
+`S`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[S] (ι → M')`.
+
+Adapted and generalized from `New.Period.evalOnBasis` in
+`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+noncomputable def semilinearEquivFun : (M →ₛₗ[σ] M') ≃ₗ[S] (ι → M') :=
+  letI : Module R M' := Module.compHom M' σ
+  haveI : SMulCommClass R S M' := SMul.comp.smulCommClass σ
+  let toLinear : (M →ₛₗ[σ] M') ≃ₗ[S] (M →ₗ[R] M') :=
+    { toFun := fun f ↦ f.toLinearMapOfCompHom fun _ _ ↦ rfl
+      invFun := fun g ↦ { toFun := g, map_add' := g.map_add, map_smul' := g.map_smul }
+      left_inv := fun f ↦ LinearMap.ext fun x ↦ by
+        simp [LinearMap.coe_toLinearMapOfCompHom]
+      right_inv := fun g ↦ LinearMap.ext fun x ↦ by
+        simp [LinearMap.coe_toLinearMapOfCompHom]
+      map_add' := fun f₁ f₂ ↦ LinearMap.ext fun x ↦ by
+        simp [LinearMap.coe_toLinearMapOfCompHom]
+      map_smul' := fun c f ↦ LinearMap.ext fun x ↦ by
+        simp [LinearMap.coe_toLinearMapOfCompHom] }
+  toLinear.trans (b.constr S).symm
+
+/-- Forward evaluation of `Module.Basis.semilinearEquivFun` evaluates the semilinear map on the
+basis vectors. -/
+@[simp]
+theorem semilinearEquivFun_apply (f : M →ₛₗ[σ] M') (i : ι) :
+    b.semilinearEquivFun σ f i = f (b i) := by
+  let _ : Module R M' := Module.compHom M' σ
+  have _ : SMulCommClass R S M' := SMul.comp.smulCommClass σ
+  simp only [semilinearEquivFun, LinearEquiv.trans_apply, LinearEquiv.coe_mk,
+    LinearMap.coe_mk, AddHom.coe_mk, b.constr_symm_apply, LinearMap.coe_toLinearMapOfCompHom]
+
+/-- Applying the inverse of `Module.Basis.semilinearEquivFun` to a tuple `v` gives a semilinear
+map taking `b i` to `v i`. -/
+@[simp]
+theorem semilinearEquivFun_symm_apply_basis (v : ι → M') (i : ι) :
+    (b.semilinearEquivFun σ).symm v (b i) = v i := by
+  simpa only [semilinearEquivFun_apply] using
+    congrFun ((b.semilinearEquivFun σ).apply_symm_apply v) i
+
+/-- Coordinate formula for the inverse of `Module.Basis.semilinearEquivFun` at an arbitrary vector
+`x : M`. -/
+theorem semilinearEquivFun_symm_apply (v : ι → M') (x : M) :
+    (b.semilinearEquivFun σ).symm v x = (b.repr x).sum fun i r ↦ σ r • v i := by
+  let _ : Module R M' := Module.compHom M' σ
+  have _ : SMulCommClass R S M' := SMul.comp.smulCommClass σ
+  simpa only [semilinearEquivFun, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LinearEquiv.coe_symm_mk, LinearMap.coe_mk, AddHom.coe_mk] using
+    (b.constr_apply S v x).trans (Finsupp.sum_congr fun _ _ ↦ rfl)
+
+end SemilinearEquivFun
 
 section Algebra
 
