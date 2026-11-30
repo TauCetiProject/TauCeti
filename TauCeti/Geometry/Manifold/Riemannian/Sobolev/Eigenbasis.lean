@@ -120,6 +120,13 @@ theorem inner_eq_mul_inner_toLp_of_mem_weakEigenspace {μ : ℝ} {w : SobolevH1 
   rw [dirichletForm_apply] at h
   linear_combination h
 
+/-- `inner_eq_mul_inner_toLp_of_mem_weakEigenspace` in the `innerSL` form taken by the
+`IsCoercive` eigen-expansion lemmas. -/
+private theorem innerSL_apply_eq_of_mem_weakEigenspace {μ : ℝ} {w : SobolevH1 I M}
+    (hw : w ∈ weakEigenspace I M μ) (v : SobolevH1 I M) :
+    innerSL ℝ w v = (μ + 1) * ⟪toLp w, toLp v⟫_ℝ := by
+  rw [innerSL_apply_apply, inner_eq_mul_inner_toLp_of_mem_weakEigenspace hw]
+
 /-- The `H¹` norm of a weak `μ`-eigenfunction `w` is determined by its `L²` norm:
 `‖w‖²_{H¹} = (μ + 1) ‖w‖²_{L²}`. -/
 theorem norm_sq_eq_of_mem_weakEigenspace {μ : ℝ} {w : SobolevH1 I M}
@@ -154,7 +161,7 @@ theorem finite_setOf_le_of_orthonormal (hu : Orthonormal ℝ (toLp ∘ u))
     (κ := fun i ↦ μ i + 1)
     (fun i ↦ by linarith [nonneg_of_mem_weakEigenspace_of_toLp_ne_zero (hμ i) (hu.ne_zero i)])
     (fun _ ↦ rfl)
-    (fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)) (C + 1)
+    (fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)) (C + 1)
   simpa only [add_le_add_iff_right] using h
 
 /-- Only finitely many members of an orthonormal family of weak eigenfunctions have a given
@@ -229,7 +236,7 @@ theorem mem_range_toLp_iff_summable (hu : ∀ i, toLp (u i) = b i)
     f ∈ Set.range (toLp (I := I) (M := M)) ↔
       Summable fun i ↦ (μ i + 1) * ⟪b i, f⟫_ℝ ^ 2 :=
   isCoercive_innerSL.mem_range_iff_summable_mul_inner_sq
-    (fun v w ↦ real_inner_comm w v) hu fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)
+    (fun v w ↦ real_inner_comm w v) hu fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)
 
 /-- **`H¹(M)` is the domain of the diagonal operator `√(μᵢ + 1)`.** If a Hilbert basis `b` of
 `L²(M)` consists of the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`, then the values
@@ -238,7 +245,7 @@ theorem range_toLp_eq_diagonalPMap_sqrt_domain (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) :
     Set.range (toLp (I := I) (M := M)) = (b.diagonalPMap fun i ↦ √(μ i + 1)).domain :=
   isCoercive_innerSL.range_eq_diagonalPMap_sqrt_domain
-    (fun v w ↦ real_inner_comm w v) hu fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)
+    (fun v w ↦ real_inner_comm w v) hu fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)
 
 section C1
 
@@ -252,7 +259,7 @@ theorem hasSum_inner_toLp_smul (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) (w : SobolevH1 I M) :
     HasSum (fun i ↦ ⟪b i, toLp w⟫_ℝ • u i) w :=
   isCoercive_innerSL.hasSum_inner_smul (fun v w ↦ real_inner_comm w v) toLp_injective hu
-    (fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)) w
+    (fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)) w
 
 /-- **The `H¹` norm in an eigenbasis.** For a `C¹` metric, if a Hilbert basis `b` of `L²(M)`
 consists of the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`, then
@@ -261,7 +268,7 @@ theorem hasSum_norm_sq (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) (w : SobolevH1 I M) :
     HasSum (fun i ↦ (μ i + 1) * ⟪b i, toLp w⟫_ℝ ^ 2) (‖w‖ ^ 2) := by
   have h := isCoercive_innerSL.hasSum_mul_inner_sq (fun v w ↦ real_inner_comm w v)
-    toLp_injective hu (fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)) w
+    toLp_injective hu (fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)) w
   rwa [innerSL_apply_apply, real_inner_self_eq_norm_sq] at h
 
 /-- **The Dirichlet form in an eigenbasis.** For a `C¹` metric, if a Hilbert basis `b` of `L²(M)`
@@ -271,7 +278,7 @@ theorem hasSum_dirichletForm (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) (w v : SobolevH1 I M) :
     HasSum (fun i ↦ μ i * ⟪b i, toLp w⟫_ℝ * ⟪b i, toLp v⟫_ℝ) (dirichletForm w v) := by
   have h := (isCoercive_innerSL.hasSum_mul_inner_mul_inner (fun v w ↦ real_inner_comm w v)
-    toLp_injective hu (fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)) w v).sub
+    toLp_injective hu (fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)) w v).sub
     (b.hasSum_inner_mul_inner (toLp w) (toLp v))
   rw [innerSL_apply_apply, ← dirichletForm_apply] at h
   convert h using 2 with i
@@ -287,7 +294,7 @@ theorem norm_diagonalPMap_sqrt (hu : ∀ i, toLp (u i) = b i)
     (hw : toLp w ∈ (b.diagonalPMap fun i ↦ √(μ i + 1)).domain) :
     ‖b.diagonalPMap (fun i ↦ √(μ i + 1)) ⟨toLp w, hw⟩‖ = ‖w‖ := by
   have h := isCoercive_innerSL.norm_diagonalPMap_sqrt_sq (fun v w ↦ real_inner_comm w v)
-    toLp_injective hu (fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i)) w hw
+    toLp_injective hu (fun i ↦ innerSL_apply_eq_of_mem_weakEigenspace (hμ i)) w hw
   rw [innerSL_apply_apply, real_inner_self_eq_norm_sq] at h
   exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h
 
