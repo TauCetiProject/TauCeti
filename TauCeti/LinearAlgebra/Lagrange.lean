@@ -15,9 +15,11 @@ For a finite family of distinct nodes `x : ι → K`, the nodal polynomial
 `Lagrange.nodal Finset.univ x = ∏ j, (X - C (x j))` is the monic polynomial with simple roots
 `x j`. Its derivative at a node `x i` evaluates to `∏ j ∈ univ.erase i, (x i - x j)`.
 
-This file records the classical residue-sum identity over a field for rational functions
-`F / ((X - C c) * p)` with `deg F < deg p`, and the alternating signs of `p'(x i)` when the
-nodes are strictly monotone or antitone in a linearly ordered commutative ring. For the nodes
+This file records the classical residue-sum identities over a field for the rational functions
+`F / p` and `F / ((X - C c) * p)` with `deg F < deg p`. In a linearly ordered commutative ring it
+records the signs of `p` above and below all the nodes, bounds for `p` and `p'` from the distances
+to the nodes, and the alternating signs of `p'(x i)` when the nodes are strictly monotone or
+antitone. For the nodes
 `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the values that give the
 order of `GL_n` over a field with `Q` elements.
 
@@ -27,6 +29,14 @@ order of `GL_n` over a field with `Q` elements.
   and `c ∉ x '' s`,
   `∑ i ∈ s, F.eval (x i) / ((x i - c) * (derivative (nodal s x)).eval (x i)) =
   -(F.eval c / (nodal s x).eval c)`.
+* `Lagrange.sum_eval_div_eval_derivative_nodal`: for `x` injective on `s` and `deg F < #s`,
+  `∑ i ∈ s, F.eval (x i) / (derivative (nodal s x)).eval (x i) = F.coeff (#s - 1)`.
+* `Lagrange.eval_nodal_pos_of_forall_lt` and
+  `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
+  above and below all the nodes.
+* `Lagrange.one_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
+  `Lagrange.one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the distances to the
+  nodes.
 * `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti` and
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono`: positivity of
   `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` and
@@ -74,6 +84,16 @@ theorem sum_eval_div_sub_mul_eval_derivative_nodal (hx : Set.InjOn x s) {c : K}
     neg_mul, inv_neg, mul_inv]
   ring
 
+/-- For nodes `x : ι → K` injective on `s : Finset ι` and `F` with `F.degree < #s`, the sum of
+`F(x i) / p'(x i)` over `i ∈ s`, where `p = nodal s x`, is the coefficient of `X ^ (#s - 1)` in
+`F`: the sum of the residues of `F / p`. In particular it vanishes when `F.degree < #s - 1`. -/
+theorem sum_eval_div_eval_derivative_nodal (hx : Set.InjOn x s) (hdeg : F.degree < #s) :
+    ∑ i ∈ s, F.eval (x i) / (derivative (nodal s x)).eval (x i) = F.coeff (#s - 1) := by
+  classical
+  rw [coeff_eq_sum hx hdeg]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [eval_nodal_derivative_eval_node_eq hi, eval_nodal]
+
 end Residues
 
 section Signs
@@ -105,6 +125,42 @@ theorem neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hx : StrictMono
   rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal, hsplit]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
+
+variable {ι : Type*} {s : Finset ι} {v : ι → K} {c : K}
+
+/-- At a point `c` above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is positive. -/
+theorem eval_nodal_pos_of_forall_lt (hc : ∀ i ∈ s, v i < c) : 0 < (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_pos fun i hi ↦ sub_pos.2 (hc i hi)
+
+/-- At a point `c` below all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` has the sign
+`(-1) ^ #s`. -/
+theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < v i) :
+    0 < (-1 : K) ^ #s * (nodal s v).eval c := by
+  rw [eval_nodal, ← prod_const, ← prod_mul_distrib]
+  exact prod_pos fun i hi ↦ by linarith [hc i hi]
+
+/-- If every node is at distance at least `1` from `c`, the nodal polynomial has modulus at
+least `1` at `c`. -/
+theorem one_le_abs_eval_nodal (hc : ∀ i ∈ s, 1 ≤ |c - v i|) : 1 ≤ |(nodal s v).eval c| := by
+  rw [eval_nodal, abs_prod]
+  exact one_le_prod₀ hc
+
+/-- If every node is at distance at most `D` from `c`, the nodal polynomial has modulus at most
+`D ^ #s` at `c`. -/
+theorem abs_eval_nodal_le {D : K} (hc : ∀ i ∈ s, |c - v i| ≤ D) :
+    |(nodal s v).eval c| ≤ D ^ #s := by
+  rw [eval_nodal, abs_prod, ← prod_const]
+  exact prod_le_prod₀ (fun i _ ↦ abs_nonneg _) hc
+
+/-- If the other nodes are at distance at least `1` from the node `v i`, the derivative of the
+nodal polynomial has modulus at least `1` at `v i`. -/
+theorem one_le_abs_eval_derivative_nodal {i : ι} (hi : i ∈ s)
+    (hv : ∀ j ∈ s, j ≠ i → 1 ≤ |v i - v j|) :
+    1 ≤ |(derivative (nodal s v)).eval (v i)| := by
+  classical
+  rw [eval_nodal_derivative_eval_node_eq hi]
+  exact one_le_abs_eval_nodal fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
 
 end Signs
 
