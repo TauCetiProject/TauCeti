@@ -7,9 +7,10 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Character
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 public import TauCeti.RepresentationTheory.Irreducible
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
 # Examples: central idempotents of characters over a splitting field
@@ -18,6 +19,8 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 * `C₂ = ℤˣ` over `ℚ₂`: the characters `1` and `t ↦ -1` give `e_± = (1 ± t)/2`, which are
   orthogonal idempotents with sum `1` (both characters stay irreducible over an algebraic closure
   of `ℚ₂`), and neither lies in the image of `ℤ₂[C₂]`.
+* `C₃ = Multiplicative (ZMod 3)` over a field `K` containing a primitive cube root of unity `ζ`:
+  the characters `r ↦ ζ ^ j` give `e_j = (1/3)(1 + ζ^{-j} r + ζ^{-2j} r²)`, and `∑_j e_j = 1`.
 -/
 
 public section
@@ -55,10 +58,6 @@ example : ePlus.coeff (-1) = 1 / 2 ∧ eMinus.coeff (-1) = -1 / 2 ∧
     Nat.card_eq_fintype_card, Fintype.card_units_int]
   norm_num
 
-instance (χ : ℤˣ →* ℚ_[2]ˣ) :
-    ((Representation.ofLinearCharacter χ).baseChange (AlgebraicClosure ℚ_[2])).IsIrreducible :=
-  Representation.isIrreducible_of_finrank_eq_one _ (by simp)
-
 /-- The base changes of the trivial and sign characters to `ℚ₂^alg` are not isomorphic: their
 characters differ at `t = -1`. -/
 theorem isEmpty_equiv_baseChange :
@@ -85,13 +84,8 @@ example : ePlus + eMinus = 1 := by
   have hcard : Nat.card (ConjClasses ℤˣ) = 2 := by
     rw [Nat.card_congr ConjClasses.mkEquiv.symm]
     simp [Fintype.card_units_int]
-  have (i : Fin 2) : ((![Representation.ofLinearCharacter 1,
-      Representation.ofLinearCharacter signCharacter] i : Representation ℚ_[2] ℤˣ ℚ_[2]).baseChange
-        (AlgebraicClosure ℚ_[2])).IsIrreducible :=
-    Representation.isIrreducible_of_finrank_eq_one _ (by simp)
   have h := sum_primitiveCentralIdempotent_of_baseChange (AlgebraicClosure ℚ_[2])
-    (![Representation.ofLinearCharacter 1, Representation.ofLinearCharacter signCharacter] :
-      Fin 2 → Representation ℚ_[2] ℤˣ ℚ_[2])
+    (fun i : Fin 2 ↦ Representation.ofLinearCharacter (![1, signCharacter] i))
     (by
       intro i j hij
       fin_cases i <;> fin_cases j
@@ -118,5 +112,71 @@ example : ePlus ∉ Set.range (MonoidAlgebra.mapRingHom ℤˣ (algebraMap ℤ_[2
     simp only [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter,
       signCharacter, Nat.card_eq_fintype_card, Fintype.card_units_int] <;>
     norm_num
+
+section CyclicThree
+
+variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+
+/-- The character `r ↦ ζ ^ j` of `C₃ = Multiplicative (ZMod 3)`, for a primitive cube root of
+unity `ζ`, where `r = ofAdd 1`. -/
+noncomputable abbrev cubeCharacter (j : ℕ) : Multiplicative (ZMod 3) →* Kˣ :=
+  MulEquiv.zmodCoordChar (.refl _) (ζ := (hζ.isUnit (by norm_num)).unit ^ j) (by
+    rw [pow_right_comm, (hζ.isUnit_unit (by norm_num)).pow_eq_one, one_pow])
+
+/-- `|C₃| = 3` is invertible in a field containing a primitive cube root of unity. -/
+noncomputable abbrev invertibleNatCardCyclicThree :
+    Invertible (Nat.card (Multiplicative (ZMod 3)) : K) :=
+  have := hζ.neZero'
+  invertibleOfNonzero (by simpa using NeZero.ne ((3 : ℕ) : K))
+
+/-- `e_j = (1/3)(1 + ζ^{-j} r + ζ^{-2j} r²)` for the character `r ↦ ζ ^ j` of `C₃`. -/
+theorem primitiveCentralIdempotent_cubeCharacter (j : ℕ) :
+    primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) =
+      (3 : K)⁻¹ • (MonoidAlgebra.single 1 1 +
+        MonoidAlgebra.single (Multiplicative.ofAdd 1) (ζ ^ j)⁻¹ +
+        MonoidAlgebra.single (Multiplicative.ofAdd 2) (ζ ^ (2 * j))⁻¹) := by
+  ext g
+  obtain ⟨m, rfl⟩ : ∃ m : ZMod 3, Multiplicative.ofAdd m = g := ⟨g.toAdd, rfl⟩
+  obtain rfl | rfl | rfl : m = 0 ∨ m = 1 ∨ m = 2 := by revert m; decide
+  all_goals
+    simp +decide [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter, map_inv,
+      MonoidAlgebra.coeff_single, Nat.card_eq_fintype_card, ZMod.card, ZMod.val_one_eq_one_mod,
+      ZMod.val_two_eq_two_mod, ← pow_mul, mul_comm j 2]
+
+/-- For `i ≠ j` in `{0, 1, 2}` the characters `r ↦ ζ ^ i` and `r ↦ ζ ^ j` stay non-isomorphic over
+an algebraic closure: they differ at `r`. -/
+theorem isEmpty_equiv_baseChange_cubeCharacter {i j : ℕ} (hi : i < 3) (hj : j < 3) (hij : i ≠ j) :
+    IsEmpty (((Representation.ofLinearCharacter (cubeCharacter hζ i)).baseChange
+        (AlgebraicClosure K)).Equiv
+      ((Representation.ofLinearCharacter (cubeCharacter hζ j)).baseChange
+        (AlgebraicClosure K))) := by
+  refine ⟨fun φ ↦ hij (hζ.pow_inj hi hj ?_)⟩
+  have h := congrFun (Representation.char_iso φ) (Multiplicative.ofAdd 1)
+  simp only [Representation.character_baseChange, Representation.char_ofLinearCharacter,
+    MulEquiv.zmodCoordChar_apply] at h
+  simpa [ZMod.val_one_eq_one_mod] using (algebraMap K (AlgebraicClosure K)).injective h
+
+-- `e_i e_j = 0` for `i ≠ j` in `{0, 1, 2}`.
+example {i j : ℕ} (hi : i < 3) (hj : j < 3) (hij : i ≠ j) :
+    primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ i)) *
+      primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) = 0 :=
+  have := invertibleNatCardCyclicThree hζ
+  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange _ (AlgebraicClosure K) _
+    (isEmpty_equiv_baseChange_cubeCharacter hζ hi hj hij)
+
+-- `e_0 + e_1 + e_2 = 1`: the three characters are a complete list for `C₃`, which has three
+-- classes.
+example : ∑ j : Fin 3,
+    primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) = 1 := by
+  have := invertibleNatCardCyclicThree hζ
+  refine sum_primitiveCentralIdempotent_of_baseChange (AlgebraicClosure K)
+    (fun j : Fin 3 ↦ Representation.ofLinearCharacter (cubeCharacter hζ j))
+    (fun i j hij ↦
+      isEmpty_equiv_baseChange_cubeCharacter hζ i.isLt j.isLt (Fin.val_injective.ne hij))
+    ?_
+  rw [Nat.card_congr ConjClasses.mkEquiv.symm]
+  simp [Nat.card_eq_fintype_card, ZMod.card]
+
+end CyclicThree
 
 end TauCeti.Examples.SplitCentralIdempotent

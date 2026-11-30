@@ -188,6 +188,18 @@ theorem chartSobolevRealization_toLp (hP : P ∈ classicalPseudodifferentialOper
     chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ (by linarith),
     chartSobolevSpaceZeroEquivLp_toChartSobolevSpace]
 
+/-- **Smooth eigenfunctions are eigenvectors of the realization.** For a classical
+pseudodifferential operator `P` of order `m`, if a smooth function `u` satisfies `P u = z u`, then
+the realization of `P` sends the class of `u` in `L²` to `z` times that class. -/
+theorem chartSobolevRealization_toLp_of_eq_smul (hP : P ∈ classicalPseudodifferentialOperators m)
+    {u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {z : ℂ} (hPu : P u = z • u) :
+    chartSobolevRealization hμ hc ψ hψ P hm
+        ⟨ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)),
+          toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm u⟩ =
+      z • ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+  rw [chartSobolevRealization_toLp hμ hc ψ hψ P hm hP, hPu, ← ContMDiffMap.toL2_apply, map_smul,
+    ContMDiffMap.toL2_apply]
+
 /-- The domain `H^m(M)` of the realization is dense in `L²(M, μ)`: it contains the smooth
 functions. -/
 theorem dense_domain_chartSobolevRealization :
