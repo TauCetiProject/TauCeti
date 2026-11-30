@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.RingTheory.RootsOfUnity.Complex
+
+/-!
+# The solutions of `z ^ n = (−1) ^ c`
+
+For `n ≠ 0` and `c ∈ {0, 1}` the `n` complex solutions of `z ^ n = (−1) ^ c` are the twisted
+roots `e^{πic/n} ζ^j`, `j ∈ [0, n)`, for the primitive root `ζ = e^{2πi/n}`: the twist factor
+`e^{πic/n}` is one solution, and multiplying it by the `n`-th roots of unity gives all of them.
+For `c = 0` these are the `n`-th roots of unity, and for `c = 1` the `n`-th roots of `−1`.
+
+## Main definitions
+
+* `TauCeti.twistedRoot n c j`: the `j`-th solution `e^{πi(c + 2j)/n}` of `z^n = (−1)^c`.
+
+## Main statements
+
+* `TauCeti.exp_pi_mul_I_mul_div_pow`: `e^{πic/n}` solves `z^n = (−1)^c`.
+* `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`, `TauCeti.range_twistedRoot`: the
+  `twistedRoot n c j` are the `n` distinct solutions of `z^n = (−1)^c`.
+-/
+
+public section
+
+open Complex Real
+
+namespace TauCeti
+
+/-- The twist factor `e^{πic/n}` solves `z^n = (−1)^c`. -/
+theorem exp_pi_mul_I_mul_div_pow (c : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    exp (π * I * c / n) ^ n = (-1) ^ c := by
+  rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), mul_comm,
+    Complex.exp_natCast_mul, exp_pi_mul_I]
+
+/-- The `j`-th solution `e^{πic/n} ζ^j`, `ζ = e^{2πi/n}`, of `z^n = (−1)^c`. -/
+noncomputable def twistedRoot (n : ℕ) (c : Fin 2) (j : Fin n) : ℂ :=
+  exp (π * I * (c : ℕ) / n) * exp (2 * π * I / n) ^ (j : ℕ)
+
+theorem twistedRoot_def (n : ℕ) (c : Fin 2) (j : Fin n) :
+    twistedRoot n c j = exp (π * I * (c : ℕ) / n) * exp (2 * π * I / n) ^ (j : ℕ) :=
+  (rfl)
+
+/-- **`twistedRoot n c j` solves `z^n = (−1)^c`.** -/
+@[simp]
+theorem twistedRoot_pow {n : ℕ} (c : Fin 2) (j : Fin n) :
+    twistedRoot n c j ^ n = (-1) ^ (c : ℕ) := by
+  have hn := j.pos.ne'
+  rw [twistedRoot_def, mul_pow, exp_pi_mul_I_mul_div_pow _ hn, pow_right_comm,
+    (isPrimitiveRoot_exp n hn).pow_eq_one, one_pow, mul_one]
+
+/-- **The `n` twisted roots are distinct.** -/
+theorem twistedRoot_injective {n : ℕ} (c : Fin 2) :
+    Function.Injective (twistedRoot n c) := by
+  intro i j h
+  rw [twistedRoot_def, twistedRoot_def] at h
+  exact Fin.ext ((isPrimitiveRoot_exp n i.pos.ne').pow_inj i.isLt j.isLt
+    (mul_left_cancel₀ (exp_ne_zero _) h))
+
+/-- **The twisted roots are all the solutions of `z^n = (−1)^c`.** -/
+theorem range_twistedRoot {n : ℕ} [NeZero n] (c : Fin 2) :
+    Set.range (twistedRoot n c) = {z | z ^ n = (-1) ^ (c : ℕ)} := by
+  refine Set.Subset.antisymm (Set.range_subset_iff.2 (twistedRoot_pow c)) fun z hz => ?_
+  have hr := exp_pi_mul_I_mul_div_pow (c : ℕ) (NeZero.ne n)
+  obtain ⟨i, hi, h⟩ := (isPrimitiveRoot_exp n (NeZero.ne n)).eq_pow_of_pow_eq_one
+    (ξ := z / exp (π * I * (c : ℕ) / n))
+    (by rw [div_pow, show z ^ n = _ from hz, hr, div_self (pow_ne_zero _ (by norm_num))])
+  exact ⟨⟨i, hi⟩, by rw [twistedRoot_def, h, mul_div_cancel₀ _ (Complex.exp_ne_zero _)]⟩
+
+end TauCeti
