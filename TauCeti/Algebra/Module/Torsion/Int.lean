@@ -242,6 +242,11 @@ def torsionPoints (L : Submodule ℤ V) : Submodule ℤ V :=
       ext a
       simp [mem_nonZeroDivisors_iff_ne_zero, ← Submodule.Quotient.mk_smul])
 
+/-- `L.torsionPoints` is the preimage under `L.mkQ` of the torsion submodule of `V ⧸ L`. -/
+theorem torsionPoints_eq_comap (L : Submodule ℤ V) :
+    L.torsionPoints = (Submodule.torsion' ℤ (V ⧸ L) (nonZeroDivisors ℕ)).comap L.mkQ :=
+  Submodule.copy_eq _ _ _
+
 /-- A vector lies in `L.torsionPoints` if and only if some positive natural multiple lies in `L`. -/
 @[simp]
 theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :

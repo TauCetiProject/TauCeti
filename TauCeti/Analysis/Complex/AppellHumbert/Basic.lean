@@ -155,7 +155,7 @@ theorem riemannForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
   simp [riemannForm, div_eq_inv_mul]
 
 /-- Doubling both arguments of a continuous `(ℝ, ℂ)`-bilinear form multiplies its value by `4`. -/
-theorem apply_two_nsmul (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+theorem map_two_nsmul_two_nsmul (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B (2 • u) (2 • v) = 4 * B u v := by
   rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), nsmul_eq_mul, nsmul_eq_mul]
   ring
@@ -817,6 +817,26 @@ theorem semichar_ofCanonicalSemichar_eq_circleExp (l : L) :
 
 end CanonicalSemichar
 
+/-- When `D.semichar` has order dividing `n`, the automorphy factor of `(4 * n) • D` at `(l, z)`
+equals the `n`-th power of the automorphy factor of `D` at `(2 • l, 2 • z)`. -/
+private theorem factor_four_mul_nsmul {D : AppellHumbertData L} {n : ℕ}
+    (hχn : ∀ l : L, D.semichar l ^ n = 1) (l : L) (z : V) :
+    ((4 * n) • D).factor l z = D.factor (2 • l) ((2 : ℂ) • z) ^ n := by
+  have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
+    simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
+  have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
+    have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
+    simpa using congrArg ((↑) : Circle → ℂ) h4
+  have hexp : ((4 * n : ℕ) : ℂ) * (D.form l z + D.form l l / 2) =
+      (n : ℂ) * (D.form ((2 • l : L) : V) ((2 : ℂ) • z) +
+        D.form ((2 • l : L) : V) ((2 • l : L) : V) / 2) := by
+    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.map_two_nsmul_two_nsmul,
+      D.form.map_two_nsmul_two_nsmul]
+    push_cast
+    ring
+  rw [factor_nsmul]
+  simp only [factor_def, mul_pow, hχ2, hχ4, one_mul, ← exp_natCast_mul, hexp]
+
 /-- For an Appell–Humbert datum `D` whose semicharacter has order dividing `n`, the rescaled power
 `z ↦ g (2 • z) ^ n` of a theta function `g` of `D` is a theta function of `(4 * n) • D`. -/
 theorem comp_two_smul_pow_mem_thetaSpace {D : AppellHumbertData L} {g : V → ℂ} {n : ℕ}
@@ -827,20 +847,7 @@ theorem comp_two_smul_pow_mem_thetaSpace {D : AppellHumbertData L} {g : V → �
     exact (hdiff.comp (differentiable_id.const_smul (2 : ℂ))).pow n
   · have h2l : (2 : ℂ) • (l : V) = ((2 • l : L) : V) := by
       rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ]
-    have hmul : (2 : ℂ) • (z + l) = (2 : ℂ) • z + ((2 • l : L) : V) := by
-      rw [smul_add, h2l]
-    have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
-      simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
-    have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
-      have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
-      simpa using congrArg ((↑) : Circle → ℂ) h4
-    rw [hmul, apply_add_of_mem_thetaSpace hg (2 • l), factor_def, mul_pow, mul_pow, hχ2, one_mul,
-      factor_nsmul, factor_def, mul_pow, hχ4, one_mul, ← exp_natCast_mul, ← exp_natCast_mul]
-    congr 2
-    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.apply_two_nsmul,
-      D.form.apply_two_nsmul]
-    push_cast
-    ring
+    rw [smul_add, h2l, apply_add_of_mem_thetaSpace hg (2 • l), mul_pow, factor_four_mul_nsmul hχn]
 
 end AppellHumbertData
 

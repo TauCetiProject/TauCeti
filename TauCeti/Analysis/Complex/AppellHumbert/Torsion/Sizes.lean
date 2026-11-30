@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
-public import TauCeti.Analysis.Complex.AppellHumbert.TorsionTranslation
+public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 public import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 
@@ -340,8 +340,9 @@ theorem factorsThrough_mkQ_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0}
         rw [thetaSize_twistedTranslate, add_sub_cancel]
     _ = thetaSize L v D.form f y := by
         have htr : D.twistedTranslate ((x - y : L.torsionPoints) : V) f =
-            (D.semichar ⟨x - y, hxy⟩ : ℂ) • f :=
-          twistedTranslate_eq_smul_of_mem_thetaSpace hf ⟨x - y, hxy⟩
+            (D.semichar ⟨x - y, hxy⟩ : ℂ) • f := by
+          rw [Submodule.coe_sub]
+          exact twistedTranslate_eq_smul_of_mem_thetaSpace hf ⟨x - y, hxy⟩
         rw [htr, thetaSize_smul, hval, one_mul]
 
 /-- For sizes `φ`, `ψ` of degrees `B`, `B'` and a torsion point `w`, the function
@@ -418,7 +419,7 @@ private theorem thetaSize_nsmul_comp_two_smul (a : ℂ) (g : V → ℂ) (n : ℕ
       thetaSize L v B g (2 • y) ^ n * v a := by
   have h1 : thetaSize L v (4 • B) (fun z ↦ g ((2 : ℂ) • z)) y = thetaSize L v B g (2 • y) := by
     simp only [thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Nat.cast_ofNat,
-      AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, B.apply_two_nsmul]
+      AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, B.map_two_nsmul_two_nsmul]
   have h2 : thetaSize L v ((4 * n) • B) (fun z ↦ g ((2 : ℂ) • z) ^ n) y =
       thetaSize L v B g (2 • y) ^ n := by
     have hB : (4 * n) • B = n • (4 • B) := by
@@ -604,8 +605,9 @@ theorem HasShiftBound.of_hasPositiveRiemannForm_sub {D : AppellHumbertData L} (h
     let t : L.torsionPoints := s - x
     obtain ⟨u, hu⟩ := D.exists_torsionPoint_riemannForm_eq hD.isPositive.nondegenerate D' t
     have h_mem : D'.twistedTranslate (u - t : L.torsionPoints) f *
-        (D - D').twistedTranslate u g ∈ D.thetaSpace :=
-      twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace hf hg hu
+        (D - D').twistedTranslate u g ∈ D.thetaSpace := by
+      rw [Submodule.coe_sub]
+      exact twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace hf hg hu
     have h_size (y : L.torsionPoints) :
         thetaSize L v D.form (D'.twistedTranslate (u - t : L.torsionPoints) f *
           (D - D').twistedTranslate u g) y = φ (y + (u - t)) * σ (y + u) := by
