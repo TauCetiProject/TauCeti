@@ -89,13 +89,11 @@ theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ} (hy : y ∈ s
 
 section Orthogonal
 
-/-- The directional derivatives of a `C¹` function in `H¹(ℂ)` are square integrable. -/
-private theorem memLp_fderiv_apply_of_mem_realSobolevFunctions_one {f : ℂ → ℝ}
-    (hf : f ∈ realSobolevFunctions ℂ 1 2) (hf₁ : ContDiff ℝ 1 f) (v : ℂ) :
-    MemLp (fun z ↦ fderiv ℝ f z v) 2 :=
-  memLp_of_mem_realSobolevFunctions
-    (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hf₁
-      (by rwa [zero_add]) v)
+/-- A field whose coordinates are bounded is essentially bounded. -/
+theorem memLp_top_of_exists_norm_apply_le (hx : AEStronglyMeasurable x)
+    (hbound : ∀ i, ∃ C, ∀ z, ‖x z i‖ ≤ C) : MemLp x ⊤ :=
+  memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦ memLp_top_of_bound
+    ((EuclideanSpace.proj i).continuous.comp_aestronglyMeasurable hx) C (.of_forall hC)
 
 /-- **Gauge directions are square integrable.** At an essentially bounded field `x`, the
 infinitesimal gauge transformation `d₀ u` of a `C¹` phase `u ∈ H¹(ℂ)` is square integrable: its
@@ -104,12 +102,12 @@ theorem memLp_gaugeDirection (hx : MemLp x ⊤) (hu : u ∈ realSobolevFunctions
     (hu₁ : ContDiff ℝ 1 u) : MemLp (gaugeDirection x u) 2 := by
   have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu
   have hxi (i : Fin 4) : MemLp (fun z ↦ x z i) ⊤ := memLp_piLp_iff.1 hx i
+  have hd (v : ℂ) : MemLp (fun z ↦ fderiv ℝ u z v) 2 :=
+    memLp_fderiv_apply_of_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hu₁ hu v
   refine memLp_piLp_iff.2 fun i ↦ ?_
   fin_cases i
-  · simpa [Pi.neg_def] using
-      (memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ 1).neg
-  · simpa [Pi.neg_def] using
-      (memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ I).neg
+  · simpa [Pi.neg_def] using (hd 1).neg
+  · simpa [Pi.neg_def] using (hd I).neg
   · simpa [Pi.neg_def, Pi.mul_def] using (huL.mul (hxi 3)).neg
   · simpa [Pi.neg_def, Pi.mul_def] using huL.mul (hxi 2)
 
@@ -136,8 +134,10 @@ private theorem integrable_mul_and_integrable_fderiv_mul (hyS : y ∈ sobolevFie
   have hyS' : (fun w ↦ y w i) ∈ realSobolevFunctions ℂ 1 2 := mem_sobolevFields.1 hyS i
   have hyL : MemLp (fun w ↦ y w i) 2 := memLp_of_mem_realSobolevFunctions hyS'
   have huL : MemLp u 2 := memLp_of_mem_realSobolevFunctions hu
-  have hyL' := memLp_fderiv_apply_of_mem_realSobolevFunctions_one hyS' hyi v
-  have huL' := memLp_fderiv_apply_of_mem_realSobolevFunctions_one hu hu₁ v
+  have hyL' :=
+    memLp_fderiv_apply_of_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hyi hyS' v
+  have huL' :=
+    memLp_fderiv_apply_of_mem_realSobolevFunctions (by norm_num) (by norm_num) le_rfl hu₁ hu v
   refine ⟨huL.integrable_mul hyL, ?_⟩
   have h : (fun z ↦ fderiv ℝ (fun w ↦ u w * y w i) z v) =
       fun z ↦ u z * fderiv ℝ (fun w ↦ y w i) z v + fderiv ℝ u z v * y z i := by
@@ -259,9 +259,8 @@ theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : Co
     (hu₁c : ContDiff ℝ 1 u₁) (hu₂ : u₂ ∈ realSobolevFunctions ℂ 1 2) (hu₂c : ContDiff ℝ 1 u₂) :
     (weakGaugeFixedKernel x).starProjection
         ((memLp_add_gaugeDirection_add
-          (memLp_piLp_iff.2 fun i ↦ (hbound i 0).elim fun C hC ↦ memLp_top_of_bound
-            ((EuclideanSpace.proj i).continuous.comp hx.continuous).aestronglyMeasurable C
-            (.of_forall fun z ↦ by simpa using hC z))
+          (memLp_top_of_exists_norm_apply_le hx.continuous.aestronglyMeasurable fun i ↦
+            (hbound i 0).imp fun _ hC z ↦ (hC z).trans_eq' norm_iteratedFDeriv_zero)
           (memLp_of_mem_gaugeFixedKernel hy) hu₁ hu₁c hu₂ hu₂c).toLp _) =
       gaugeFixedKernelToLp x ⟨y, hy⟩ :=
   starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add_of_memLp hx hbound hy hu₁ hu₁c
