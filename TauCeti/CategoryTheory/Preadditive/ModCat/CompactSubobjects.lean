@@ -76,35 +76,24 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
   constructor
   · intro hS
     obtain ⟨n, Y, x, hx⟩ := S.isCompactElement_iff_exists_fin_iSup_eq.1 hS
-    let α (i : Fin n) : preadditiveYoneda.obj (Y i).unop ⟶ S.toModCat.obj :=
-      (preadditiveYonedaHomEquiv (F := S.toFunctor) (X := (Y i).unop)).symm (x i)
-    have hα (i : Fin n) : (α i).app (Y i) (𝟙 (Y i).unop) = x i :=
-      preadditiveYonedaHomEquiv_symm_app_id (F := S.toFunctor) (X := (Y i).unop) (x i)
-    let A : ModCat.{v} C := ⟨_, (additiveFunctor_iff _).2
-      (inferInstance : (∐ fun i ↦ preadditiveYoneda.obj (Y i).unop).Additive)⟩
-    let p : A ⟶ S.toModCat := ObjectProperty.homMk (Sigma.desc α)
-    have hgen (i : Fin n) : (Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j).unop) i ≫
-        (p ≫ S.ι).hom).app (op (Y i).unop) (𝟙 (Y i).unop) = (x i).val := by
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-        Sigma.ι_comp_desc_assoc, NatTrans.comp_app]
-      exact (CategoryTheory.comp_apply _ _ _).trans
-        ((S.ι_hom_app_apply _ _).trans (congrArg Subtype.val (hα i)))
-    have h : range (p ≫ S.ι) = S :=
-      (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p ≫ S.ι)).trans
-        ((iSup_congr fun i ↦ congrArg spanSingleton (hgen i)).trans hx)
-    have hp : Epi p := (S.range_comp_ι_eq_iff p).1 h
-    exact isFinitelyGeneratedFunctor_def.2
-      ⟨n, fun i ↦ (Y i).unop, p.hom,
-        ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi p).2 hp⟩
+    let p : (∐ fun i ↦ (ModCat.yoneda C).obj (Y i).unop) ⟶ S.toModCat :=
+      Sigma.desc fun i ↦ yonedaHomEquiv.symm (x i)
+    have h : range (p ≫ S.ι) = S := by
+      refine (range_sigma_yoneda _ _).trans ((iSup_congr fun i ↦ ?_).trans hx)
+      rw [Sigma.ι_comp_desc_assoc, yonedaHomEquiv_comp]
+      exact (congrArg (fun y ↦ spanSingleton (S.ι.hom.app _ y))
+        (yonedaHomEquiv.apply_symm_apply (x i))).trans
+          (congrArg spanSingleton (S.ι_hom_app_apply _ (x i)))
+    have : Epi p.hom := ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi p).2
+      ((S.range_comp_ι_eq_iff p).1 h)
+    let e := asIso (sigmaComparison (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
+      ((ModCat.yoneda C).obj ∘ fun i ↦ (Y i).unop))
+    exact isFinitelyGeneratedFunctor_def.2 ⟨n, fun i ↦ (Y i).unop, e.hom ≫ p.hom, epi_comp _ _⟩
   · intro hS
     obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hS
-    let A : ModCat.{v} C := ⟨_, (additiveFunctor_iff _).2
-      (inferInstance : (∐ fun i ↦ preadditiveYoneda.obj (Y i)).Additive)⟩
-    let q : A ⟶ S.toModCat := ObjectProperty.homMk p
-    have hq : Epi q := ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi q).1 hp
-    have h : range (q ≫ S.ι) = S := (S.range_comp_ι_eq_iff q).2 hq
-    rw [← h]
-    exact isCompactElement_range_sigma_preadditiveYoneda (q ≫ S.ι)
+    obtain ⟨q, hq⟩ := exists_epi_sigma_yoneda (M := S.toModCat) p
+    rw [← (S.range_comp_ι_eq_iff q).2 hq]
+    exact isCompactElement_range_sigma_yoneda Y (q ≫ S.ι)
 
 end
 
