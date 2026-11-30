@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hamming.Ball
+public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Set.Card
@@ -25,17 +26,19 @@ distinct codewords at distance more than `2 t`.
 
 ## Main definitions
 
-* `TauCeti.IsPerfect C t`: every word lies within Hamming distance `t` of a unique word of `C`.
+* `Set.IsPerfect C t`: every word lies within Hamming distance `t` of a unique word of `C`.
 
 ## Main results
 
-* `TauCeti.IsPerfect.lt_hammingDist`: distinct words of a perfect code of radius `t` lie at
+* `Set.IsPerfect.lt_hammingDist`: distinct words of a perfect code of radius `t` lie at
   Hamming distance more than `2 t`.
-* `TauCeti.natCard_mul_hammingBallVolume_le`, `TauCeti.card_mul_hammingBallVolume_le`: the
+* `Set.natCard_mul_hammingBallVolume_le`, `Finset.card_mul_hammingBallVolume_le`: the
   sphere-packing bound `|C| · V_q(n, t) ≤ q^n`.
-* `TauCeti.natCard_mul_hammingBallVolume_eq_iff`, `TauCeti.card_mul_hammingBallVolume_eq_iff`:
+* `Set.natCard_mul_hammingBallVolume_eq_iff`, `Finset.card_mul_hammingBallVolume_eq_iff`:
   equality in the sphere-packing bound characterizes perfect codes of radius `t`.
-* `TauCeti.isPerfect_univ_zero`: the whole word space is perfect of radius `0`.
+* `Set.IsPerfect.of_lt_hammingMinDist`: a code with `2 * t < C.hammingMinDist` attaining
+  equality in the sphere-packing bound is perfect of radius `t`.
+* `Set.isPerfect_univ_zero`: the whole word space is perfect of radius `0`.
 
 ## References
 
@@ -47,7 +50,7 @@ public section
 
 open Finset
 
-namespace TauCeti
+namespace Set
 
 section Perfect
 
@@ -126,6 +129,8 @@ theorem IsPerfect.lt_hammingDist {C : Set (∀ i, β i)} {t : ℕ} (hC : IsPerfe
 
 end Perfect
 
+end Set
+
 section SpherePacking
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq α]
@@ -150,8 +155,10 @@ private theorem card_biUnion_hammingBall [DecidableEq ι] [Fintype α]
     (C.biUnion fun x ↦ Finset.univ.filter fun y : ι → α ↦ hammingDist x y ≤ t).card =
       C.card * (Fintype.card α).hammingBallVolume (Fintype.card ι) t := by
   rw [Finset.card_biUnion (pairwise_disjoint_hammingBalls hC)]
-  simp_rw [card_hammingBall]
+  simp_rw [TauCeti.card_hammingBall]
   rw [Finset.sum_const, smul_eq_mul]
+
+namespace Finset
 
 /-- **The sphere-packing (Hamming) bound** for a finite code: if distinct words of `C` lie at
 Hamming distance more than `2 t`, then `#C · V_q(n, t) ≤ q^n`. -/
@@ -168,7 +175,7 @@ perfect of radius `t`. -/
 theorem card_mul_hammingBallVolume_eq_iff [Fintype α] (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
     #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
-        Fintype.card α ^ Fintype.card ι ↔ IsPerfect (C : Set (ι → α)) t := by
+        Fintype.card α ^ Fintype.card ι ↔ Set.IsPerfect (C : Set (ι → α)) t := by
   classical
   let B : Finset (ι → α) :=
     C.biUnion fun x ↦ Finset.univ.filter fun y : ι → α ↦ hammingDist x y ≤ t
@@ -193,12 +200,16 @@ theorem card_mul_hammingBallVolume_eq_iff [Fintype α] (C : Finset (ι → α)) 
     rw [Finset.mem_filter, hammingDist_comm]
     exact ⟨Finset.mem_univ y, hcy⟩
 
+end Finset
+
+namespace Set
+
 /-- A finite perfect code of radius `t` attains equality in the sphere-packing bound. -/
 theorem IsPerfect.card_mul_hammingBallVolume_eq [Fintype α] {C : Finset (ι → α)} {t : ℕ}
     (hC : IsPerfect (C : Set (ι → α)) t) :
     #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
       Fintype.card α ^ Fintype.card ι :=
-  (card_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
+  (Finset.card_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
     hC.lt_hammingDist hx hy hxy).mpr hC
 
 /-- **The sphere-packing (Hamming) bound** for a set of words: if distinct words of `C` lie at
@@ -209,7 +220,7 @@ theorem natCard_mul_hammingBallVolume_le [Finite α] (C : Set (ι → α)) (t : 
       Nat.card α ^ Fintype.card ι := by
   cases nonempty_fintype α
   simpa [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite, Nat.card_eq_fintype_card]
-    using card_mul_hammingBallVolume_le C.toFinite.toFinset t (by simpa using hC)
+    using Finset.card_mul_hammingBallVolume_le C.toFinite.toFinset t (by simpa using hC)
 
 /-- Equality holds in the sphere-packing bound for a set of words if and only if the code is
 perfect of radius `t`. -/
@@ -219,7 +230,25 @@ theorem natCard_mul_hammingBallVolume_eq_iff [Finite α] (C : Set (ι → α)) (
         Nat.card α ^ Fintype.card ι ↔ IsPerfect C t := by
   cases nonempty_fintype α
   simpa [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite, Nat.card_eq_fintype_card]
-    using card_mul_hammingBallVolume_eq_iff C.toFinite.toFinset t (by simpa using hC)
+    using Finset.card_mul_hammingBallVolume_eq_iff C.toFinite.toFinset t (by simpa using hC)
+
+/-- When the minimum distance exceeds `2 t`, equality in the sphere-packing bound characterizes
+perfect codes of radius `t`. -/
+theorem natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist [Finite α]
+    (C : Set (ι → α)) (t : ℕ) (hC : 2 * t < C.hammingMinDist) :
+    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
+        Nat.card α ^ Fintype.card ι ↔ IsPerfect C t :=
+  natCard_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
+    lt_hammingDist_of_lt_hammingMinDist hC hx hy hxy
+
+/-- A code with minimum distance greater than `2 t` that attains equality in the sphere-packing
+bound is perfect of radius `t`. -/
+theorem IsPerfect.of_lt_hammingMinDist [Finite α] {C : Set (ι → α)} {t : ℕ}
+    (hdist : 2 * t < C.hammingMinDist)
+    (heq : Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
+      Nat.card α ^ Fintype.card ι) :
+    IsPerfect C t :=
+  (natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist C t hdist).mp heq
 
 /-- A perfect code of radius `t` attains equality in the sphere-packing bound. -/
 theorem IsPerfect.natCard_mul_hammingBallVolume_eq [Finite α] {C : Set (ι → α)} {t : ℕ}
@@ -229,9 +258,13 @@ theorem IsPerfect.natCard_mul_hammingBallVolume_eq [Finite α] {C : Set (ι → 
   (natCard_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
     hC.lt_hammingDist hx hy hxy).mpr hC
 
+end Set
+
 end SpherePacking
 
 /-! ### Checks -/
+
+namespace TauCeti
 
 section Checks
 
@@ -258,24 +291,24 @@ private theorem pairwise_binaryRepetition (n : ℕ) :
   · exact absurd rfl hxy
 
 /-- The binary repetition code of length `3` is perfect of radius `1`: `2 · 4 = 8`. -/
-example : IsPerfect (binaryRepetition 3 : Set (Fin 3 → Bool)) 1 := by
-  rw [← card_mul_hammingBallVolume_eq_iff (binaryRepetition 3) 1 (fun x hx y hy hxy ↦ by
+example : Set.IsPerfect (binaryRepetition 3 : Set (Fin 3 → Bool)) 1 := by
+  rw [← (binaryRepetition 3).card_mul_hammingBallVolume_eq_iff 1 (fun x hx y hy hxy ↦ by
     have h := pairwise_binaryRepetition 3 x hx y hy hxy; omega),
     card_binaryRepetition (by decide)]
   simp only [Fintype.card_bool, Fintype.card_fin, Nat.hammingBallVolume_def]
   decide
 
 /-- The binary repetition code of length `5` is perfect of radius `2`: `2 · 16 = 32`. -/
-example : IsPerfect (binaryRepetition 5 : Set (Fin 5 → Bool)) 2 := by
-  rw [← card_mul_hammingBallVolume_eq_iff (binaryRepetition 5) 2 (fun x hx y hy hxy ↦ by
+example : Set.IsPerfect (binaryRepetition 5 : Set (Fin 5 → Bool)) 2 := by
+  rw [← (binaryRepetition 5).card_mul_hammingBallVolume_eq_iff 2 (fun x hx y hy hxy ↦ by
     have h := pairwise_binaryRepetition 5 x hx y hy hxy; omega),
     card_binaryRepetition (by decide)]
   simp only [Fintype.card_bool, Fintype.card_fin, Nat.hammingBallVolume_def]
   decide
 
 /-- The binary repetition code of length `4` is not perfect of radius `1`: `2 · 5 = 10 < 16`. -/
-example : ¬ IsPerfect (binaryRepetition 4 : Set (Fin 4 → Bool)) 1 := by
-  rw [← card_mul_hammingBallVolume_eq_iff (binaryRepetition 4) 1 (fun x hx y hy hxy ↦ by
+example : ¬ Set.IsPerfect (binaryRepetition 4 : Set (Fin 4 → Bool)) 1 := by
+  rw [← (binaryRepetition 4).card_mul_hammingBallVolume_eq_iff 1 (fun x hx y hy hxy ↦ by
     have h := pairwise_binaryRepetition 4 x hx y hy hxy; omega),
     card_binaryRepetition (by decide)]
   simp only [Fintype.card_bool, Fintype.card_fin, Nat.hammingBallVolume_def]
@@ -304,8 +337,8 @@ example :
   omega
 
 /-- Over an empty alphabet with positive length, the empty code is perfect of any radius. -/
-example : IsPerfect (∅ : Set (Fin 1 → Empty)) 1 := by
-  rw [isPerfect_empty_iff]
+example : Set.IsPerfect (∅ : Set (Fin 1 → Empty)) 1 := by
+  rw [Set.isPerfect_empty_iff]
   exact ⟨fun f ↦ (f 0).elim⟩
 
 end Checks

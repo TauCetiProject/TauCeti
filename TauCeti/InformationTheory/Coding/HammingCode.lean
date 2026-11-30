@@ -25,7 +25,7 @@ The `q`-ary *Hamming code* `TauCeti.hammingCode F r` is the linear code with coo
 word `x` belongs to `hammingCode F r` if and only if `∑ p, x p • (p : Fin r → F) = 0`.
 Because the points represent distinct lines through the origin, no nonzero codeword has weight `1`
 or `2`, and for `r ≥ 2` the code has minimum distance `3` and dimension `n - r`. Together with the
-sphere-packing bound (`TauCeti.natCard_mul_hammingBallVolume_eq_iff`), this shows that every
+sphere-packing bound (`Set.natCard_mul_hammingBallVolume_eq_iff`), this shows that every
 Hamming code is perfect of radius `1`.
 
 ## Main definitions
@@ -72,6 +72,10 @@ instance : FunLike (HammingPoint F r) (Fin r) F where
   coe p := p.toFun
   coe_injective p q h := by cases p; cases q; congr
 
+/-- Coercing a Hamming point to `Fin r → F` is its `toFun` field. -/
+@[simp]
+theorem toFun_eq_coe (p : HammingPoint F r) : p.toFun = ⇑p := (rfl)
+
 /-- Extensionality for Hamming points: equality holds iff all coordinates agree. -/
 @[ext]
 theorem ext {p q : HammingPoint F r} (h : ∀ i, p i = q i) : p = q :=
@@ -79,8 +83,8 @@ theorem ext {p q : HammingPoint F r} (h : ∀ i, p i = q i) : p = q :=
 
 /-- Coercing a constructed Hamming point to `Fin r → F` recovers its underlying vector. -/
 @[simp]
-theorem coe_mk (v : Fin r → F) (hv : ∃ i : Fin r, v i = 1 ∧ ∀ j : Fin r, j < i → v j = 0)
-    (i : Fin r) : (mk v hv : Fin r → F) i = v i := (rfl)
+theorem coe_mk (v : Fin r → F) (hv : ∃ i : Fin r, v i = 1 ∧ ∀ j : Fin r, j < i → v j = 0) :
+    ⇑(mk v hv) = v := (rfl)
 
 /-- Coercion of a Hamming point to `Fin r → F` is injective. -/
 theorem coe_injective : Function.Injective (fun p : HammingPoint F r ↦ (p : Fin r → F)) :=
@@ -117,8 +121,9 @@ nonzero scalars is cancellative. -/
 theorem eq_of_smul_eq_smul {F : Type*} [MulZeroOneClass F] [IsLeftCancelMulZero F]
     {p q : HammingPoint F r} {a b : F} (ha : a ≠ 0)
     (h : a • (p : Fin r → F) = b • (q : Fin r → F)) : p = q := by
-  obtain ⟨i, (hi1 : p i = 1), (hi0 : ∀ k, k < i → p k = 0)⟩ := p.exists_first_one
-  obtain ⟨j, (hj1 : q j = 1), (hj0 : ∀ k, k < j → q k = 0)⟩ := q.exists_first_one
+  obtain ⟨i, hi1, hi0⟩ := p.exists_first_one
+  obtain ⟨j, hj1, hj0⟩ := q.exists_first_one
+  simp only [toFun_eq_coe] at hi1 hi0 hj1 hj0
   have hb : b ≠ 0 := by
     intro hb0
     have hc := congrFun h i
@@ -198,13 +203,6 @@ private noncomputable def equivSigma (F : Type*) [Zero F] [One F] [NeZero (1 : F
     funext ⟨j, hj⟩
     simp [sigmaToFun, hj]
 
-private def finSubEquivSubtypeLt (r : ℕ) (i : Fin r) :
-    Fin (r - 1 - i.val) ≃ {j : Fin r // i < j} where
-  toFun k := ⟨⟨i.val + 1 + k.val, by omega⟩, by simp [Fin.lt_def]; omega⟩
-  invFun j := ⟨j.val.val - i.val - 1, by have := j.property; rw [Fin.lt_def] at this; omega⟩
-  left_inv k := by ext; simp; omega
-  right_inv j := by ext; have := j.property; rw [Fin.lt_def] at this; dsimp; omega
-
 /-- There are `1 + q + ⋯ + q^(r - 1)` Hamming points of dimension `r` over a finite field of
 size `q` (more generally whenever `1 ≠ 0` in a finite type). -/
 theorem natCard_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Finite F] (r : ℕ) :
@@ -215,7 +213,7 @@ theorem natCard_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Fini
   have hterm (i : Fin r) :
       Nat.card ({j : Fin r // i < j} → F) = Nat.card F ^ (r - 1 - i.val) := by
     rw [Nat.card_fun, Nat.card_eq_fintype_card (α := {j : Fin r // i < j}),
-      ← Fintype.card_congr (finSubEquivSubtypeLt r i), Fintype.card_fin]
+      Fintype.card_subtype, Finset.filter_lt_eq_Ioi, Fin.card_Ioi, Nat.sub_right_comm]
   simp_rw [hterm] at hcard
   rw [hcard, Fin.sum_univ_eq_sum_range (fun k ↦ Nat.card F ^ (r - 1 - k)) r]
   exact Finset.sum_range_reflect (fun k ↦ Nat.card F ^ k) r
@@ -381,24 +379,27 @@ theorem hammingMinDist_hammingCode [Finite F] [DecidableEq F] {r : ℕ} (hr : 2 
 /-- Every `q`-ary Hamming code is perfect of radius `1`, for every `r : ℕ`. -/
 @[simp]
 theorem isPerfect_hammingCode (F : Type*) [Field F] [Finite F] [DecidableEq F] (r : ℕ) :
-    IsPerfect (hammingCode F r : Set (HammingPoint F r → F)) 1 := by
-  have hsep : ∀ x ∈ (hammingCode F r : Set (HammingPoint F r → F)),
-      ∀ y ∈ (hammingCode F r : Set (HammingPoint F r → F)),
-        x ≠ y → 2 * 1 < hammingDist x y := by
-    intro x hx y hy hxy
-    have hdiff : y - x ∈ hammingCode F r := (hammingCode F r).sub_mem hy hx
-    have hne : y - x ≠ 0 := sub_ne_zero.mpr hxy.symm
-    have hwt := three_le_hammingNorm_of_mem_hammingCode hdiff hne
-    rw [hammingDist_eq_hammingNorm, neg_add_eq_sub]
-    omega
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 1 hsep]
+    Set.IsPerfect (hammingCode F r : Set (HammingPoint F r → F)) 1 := by
   have hvol : (Nat.card F).hammingBallVolume (Fintype.card (HammingPoint F r)) 1 =
       Nat.card F ^ r := by
     rw [Nat.hammingBallVolume_one, ← Nat.card_eq_fintype_card (α := HammingPoint F r),
       add_comm, mul_comm, HammingPoint.natCard_sub_one_mul_natCard_hammingPoint_add_one]
   have hdim := finrank_hammingCode_add (F := F) r
-  rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := F), hvol, ← pow_add, hdim,
-    Nat.card_eq_fintype_card (α := HammingPoint F r)]
+  have heq : Nat.card (hammingCode F r : Set (HammingPoint F r → F)) *
+      (Nat.card F).hammingBallVolume (Fintype.card (HammingPoint F r)) 1 =
+      Nat.card F ^ Fintype.card (HammingPoint F r) := by
+    rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := F), hvol, ← pow_add, hdim,
+      Nat.card_eq_fintype_card (α := HammingPoint F r)]
+  by_cases hr : 2 ≤ r
+  · exact Set.IsPerfect.of_lt_hammingMinDist
+      (by rw [hammingMinDist_hammingCode hr]; decide) heq
+  · -- For `r < 2`, `hammingCode F r = ⊥` has `hammingMinDist = 0`, so we derive separation
+    -- directly from `three_le_hammingNorm_of_mem_hammingCode` (vacuously).
+    refine (Set.natCard_mul_hammingBallVolume_eq_iff _ 1 fun x hx y hy hxy ↦ ?_).mp heq
+    have hdiff : y - x ∈ hammingCode F r := (hammingCode F r).sub_mem hy hx
+    have hwt := three_le_hammingNorm_of_mem_hammingCode hdiff (sub_ne_zero.mpr hxy.symm)
+    rw [hammingDist_eq_hammingNorm, neg_add_eq_sub]
+    omega
 
 end Code
 
@@ -413,7 +414,7 @@ example :
       Set.hammingMinDist (hammingCode (ZMod 2) 3 : Set (HammingPoint (ZMod 2) 3 → ZMod 2)) = 3 ∧
       Nat.card (hammingCode (ZMod 2) 3) *
           (Nat.card (ZMod 2)).hammingBallVolume (Fintype.card (HammingPoint (ZMod 2) 3)) 1 = 128 ∧
-      IsPerfect (hammingCode (ZMod 2) 3 : Set (HammingPoint (ZMod 2) 3 → ZMod 2)) 1 := by
+      Set.IsPerfect (hammingCode (ZMod 2) 3 : Set (HammingPoint (ZMod 2) 3 → ZMod 2)) 1 := by
   have hcard : Nat.card (HammingPoint (ZMod 2) 3) = 7 := by
     rw [HammingPoint.natCard_hammingPoint, Nat.card_zmod]
     decide
@@ -439,7 +440,7 @@ example :
       Set.hammingMinDist (tetracode : Set (Fin 4 → ZMod 3)) = 3 ∧
       Nat.card (hammingCode (ZMod 3) 2) *
           (Nat.card (ZMod 3)).hammingBallVolume (Fintype.card (HammingPoint (ZMod 3) 2)) 1 = 81 ∧
-      IsPerfect (hammingCode (ZMod 3) 2 : Set (HammingPoint (ZMod 3) 2 → ZMod 3)) 1 := by
+      Set.IsPerfect (hammingCode (ZMod 3) 2 : Set (HammingPoint (ZMod 3) 2 → ZMod 3)) 1 := by
   have hcard : Nat.card (HammingPoint (ZMod 3) 2) = 4 := by
     rw [HammingPoint.natCard_hammingPoint, Nat.card_zmod]
     decide
@@ -501,7 +502,7 @@ example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
     Nat.card (HammingPoint F 1) = 1 ∧
       Module.finrank F (hammingCode F 1) = 0 ∧
       Set.hammingMinDist (hammingCode F 1 : Set (HammingPoint F 1 → F)) = 0 ∧
-      IsPerfect (hammingCode F 1 : Set (HammingPoint F 1 → F)) 1 := by
+      Set.IsPerfect (hammingCode F 1 : Set (HammingPoint F 1 → F)) 1 := by
   have hcard : Nat.card (HammingPoint F 1) = 1 := by
     rw [HammingPoint.natCard_hammingPoint]
     simp
@@ -514,7 +515,7 @@ example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
 /-- For `r = 0`, there are no Hamming points and the code is perfect of radius `1`. -/
 example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
     IsEmpty (HammingPoint F 0) ∧
-      IsPerfect (hammingCode F 0 : Set (HammingPoint F 0 → F)) 1 :=
+      Set.IsPerfect (hammingCode F 0 : Set (HammingPoint F 0 → F)) 1 :=
   ⟨⟨fun p ↦ Fin.elim0 (Classical.choose p.exists_first_one)⟩, isPerfect_hammingCode F 0⟩
 
 end Checks

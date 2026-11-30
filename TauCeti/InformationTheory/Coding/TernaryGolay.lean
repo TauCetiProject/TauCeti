@@ -276,11 +276,9 @@ theorem hammingMinDist_punctureAt_code (i : Fin 12) :
 /-- Every punctured ternary Golay code of length eleven is perfect of radius two. -/
 @[simp]
 theorem isPerfect_punctureAt_code (i : Fin 12) :
-    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 2 (fun _ hx _ hy hxy ↦
-      Set.lt_hammingDist_of_lt_hammingMinDist
-        (by rw [hammingMinDist_punctureAt_code]; decide) hx hy hxy),
-    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
+  refine Set.IsPerfect.of_lt_hammingMinDist (by rw [hammingMinDist_punctureAt_code]; decide) ?_
+  rw [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
     Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide

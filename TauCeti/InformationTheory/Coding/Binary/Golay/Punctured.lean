@@ -82,11 +82,9 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
 /-- Every punctured binary Golay code of length twenty-three is perfect of radius three. -/
 @[simp]
 theorem isPerfect_punctureAt_code :
-    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 3 (fun _ hx _ hy hxy ↦
-      Set.lt_hammingDist_of_lt_hammingMinDist
-        (by rw [hammingMinDist_punctureAt_code]; decide) hx hy hxy),
-    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
+  refine Set.IsPerfect.of_lt_hammingMinDist (by rw [hammingMinDist_punctureAt_code]; decide) ?_
+  rw [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
     Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide
@@ -95,7 +93,7 @@ theorem isPerfect_punctureAt_code :
 
 /-- The extended binary Golay code of length `24` is not perfect of radius `3`:
 `4096 · V_2(24, 3) = 4096 · 2325 < 2^24`. -/
-example : ¬ IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
+example : ¬ Set.IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
   intro h
   have heq := h.natCard_mul_hammingBallVolume_eq
   rw [SetLike.coe_sort_coe, natCard_code, Fintype.card_fin, Nat.card_zmod] at heq
