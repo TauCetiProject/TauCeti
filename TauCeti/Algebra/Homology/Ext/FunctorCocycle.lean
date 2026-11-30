@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Preadditive.FunctorCocycle
 /-!
 # `Ext¹` extension classes of 1-cocycles of functors
 
-Given a 1-cocycle `D : CategoryTheory.FunctorCocycle F G` between functors `F, G : C ⥤ 𝒜` into an
+Given a 1-cocycle `D : TauCeti.FunctorCocycle F G` between functors `F, G : C ⥤ 𝒜` into an
 abelian category `𝒜` with `[HasExt (C ⥤ 𝒜)]`, its twisted short exact sequence `D.extension`
 defines classes `D.extClass ∈ Ext¹(F, G)` and `D.totalExtClass ∈ TotalExt F G`. This file
 establishes comparison with arbitrary short exact sequences via objectwise sections, naturality
@@ -21,13 +21,13 @@ under intertwining natural transformations, and compatibility with restriction a
 
 ## Main definitions and results
 
-* `CategoryTheory.FunctorCocycle.extClass`, `CategoryTheory.FunctorCocycle.totalExtClass`: the
+* `TauCeti.FunctorCocycle.extClass`, `TauCeti.FunctorCocycle.totalExtClass`: the
   extension class of a 1-cocycle in `Ext¹(F, G)` and in `TotalExt F G`.
-* `CategoryTheory.FunctorCocycle.extClass_comp_mk₀`: comparison with an arbitrary short exact
+* `TauCeti.FunctorCocycle.extClass_comp_mk₀`: comparison with an arbitrary short exact
   sequence `S` via an objectwise section whose failure of naturality is measured by `D`.
-* `CategoryTheory.FunctorCocycle.extClass_naturality`: naturality of `D.extClass` under natural
+* `TauCeti.FunctorCocycle.extClass_naturality`: naturality of `D.extClass` under natural
   transformations intertwining two 1-cocycles.
-* `CategoryTheory.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`: compatibility of
+* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`: compatibility of
   `D.extClass` with restriction along a functor `φ : C' ⥤ C`.
 
 ## Provenance
@@ -44,7 +44,7 @@ open CategoryTheory Limits Abelian
 
 universe w w' v₁ u₁ v₂ u₂ v₃ u₃
 
-namespace CategoryTheory.FunctorCocycle
+namespace TauCeti.FunctorCocycle
 
 variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂} 𝒜] [Abelian 𝒜]
   {F G : C ⥤ 𝒜} (D : FunctorCocycle F G) [HasExt.{w} (C ⥤ 𝒜)]
@@ -104,4 +104,4 @@ theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃
     (fun {c d} f ↦ by simpa using D.extensionInr_comp_map (φ.map f))
   simpa [extClass_def, Ext.mapExactFunctor_extClass] using h.symm
 
-end CategoryTheory.FunctorCocycle
+end TauCeti.FunctorCocycle

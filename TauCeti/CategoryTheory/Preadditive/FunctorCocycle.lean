@@ -13,7 +13,7 @@ import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 /-!
 # 1-cocycles of functors and their twisted extensions
 
-A 1-cocycle `D : CategoryTheory.FunctorCocycle F G` between functors `F, G : C ⥤ 𝒜` into a
+A 1-cocycle `D : TauCeti.FunctorCocycle F G` between functors `F, G : C ⥤ 𝒜` into a
 preadditive category attaches to each morphism `f : c ⟶ d` a morphism `D.component f : F.obj c ⟶
 G.obj d` satisfying `D(f ≫ g) = D(f) ≫ G(g) + F(f) ≫ D(g)`.
 
@@ -27,21 +27,21 @@ a functor `D.extensionFunctor : C ⥤ 𝒜` fitting into a short complex `D.exte
 
 ## Main definitions and results
 
-* `CategoryTheory.FunctorCocycle`, `CategoryTheory.FunctorCocycle.component_id`,
-  `CategoryTheory.FunctorCocycle.whiskerLeft`,
-  `CategoryTheory.FunctorCocycle.whiskerLeft_component`: 1-cocycles between functors, vanishing
+* `TauCeti.FunctorCocycle`, `TauCeti.FunctorCocycle.component_id`,
+  `TauCeti.FunctorCocycle.whiskerLeft`,
+  `TauCeti.FunctorCocycle.whiskerLeft_component`: 1-cocycles between functors, vanishing
   on identities, and restriction along `φ : C' ⥤ C`.
-* `CategoryTheory.FunctorCocycle.extensionFunctor`, `CategoryTheory.FunctorCocycle.extensionInl`,
-  `CategoryTheory.FunctorCocycle.extensionSnd`, `CategoryTheory.FunctorCocycle.extensionInr`,
-  `CategoryTheory.FunctorCocycle.extensionInl_comp_extensionSnd`,
-  `CategoryTheory.FunctorCocycle.extensionInr_comp_extensionSnd`,
-  `CategoryTheory.FunctorCocycle.extensionInr_comp_map`,
-  `CategoryTheory.FunctorCocycle.extensionDesc`,
-  `CategoryTheory.FunctorCocycle.extensionInl_comp_extensionDesc`,
-  `CategoryTheory.FunctorCocycle.extensionInr_comp_extensionDesc`,
-  `CategoryTheory.FunctorCocycle.extensionFunctor_hom_ext`: the twisted middle functor and its
+* `TauCeti.FunctorCocycle.extensionFunctor`, `TauCeti.FunctorCocycle.extensionInl`,
+  `TauCeti.FunctorCocycle.extensionSnd`, `TauCeti.FunctorCocycle.extensionInr`,
+  `TauCeti.FunctorCocycle.extensionInl_comp_extensionSnd`,
+  `TauCeti.FunctorCocycle.extensionInr_comp_extensionSnd`,
+  `TauCeti.FunctorCocycle.extensionInr_comp_map`,
+  `TauCeti.FunctorCocycle.extensionDesc`,
+  `TauCeti.FunctorCocycle.extensionInl_comp_extensionDesc`,
+  `TauCeti.FunctorCocycle.extensionInr_comp_extensionDesc`,
+  `TauCeti.FunctorCocycle.extensionFunctor_hom_ext`: the twisted middle functor and its
   characteristic API.
-* `CategoryTheory.FunctorCocycle.extension`, `CategoryTheory.FunctorCocycle.shortExact_extension`:
+* `TauCeti.FunctorCocycle.extension`, `TauCeti.FunctorCocycle.shortExact_extension`:
   the short complex `0 ⟶ G ⟶ D.extensionFunctor ⟶ F ⟶ 0` and its short exactness when `𝒜` has a
   zero object.
 
@@ -58,7 +58,7 @@ open CategoryTheory Limits
 
 universe v₁ u₁ v₂ u₂ v₃ u₃
 
-namespace CategoryTheory
+namespace TauCeti
 
 /-- A 1-cocycle from `F` to `G`: morphisms `component f : F.obj c ⟶ G.obj d` for `f : c ⟶ d`
 satisfying `component (f ≫ g) = component f ≫ G.map g + F.map f ≫ component g`. -/
@@ -142,7 +142,8 @@ theorem extensionInr_comp_extensionSnd (c : C) :
 theorem extensionInr_comp_map {c d : C} (f : c ⟶ d) :
     D.extensionInr c ≫ D.extensionFunctor.map f =
       D.component f ≫ D.extensionInl.app d + F.map f ≫ D.extensionInr d := by
-  simp [extensionInr, extensionInl, extensionFunctor]; rfl
+  dsimp only [extensionInr, extensionInl, extensionFunctor]
+  exact biprod.inr_desc _ _
 
 /-- Construct a natural transformation `D.extensionFunctor ⟶ H` from `u : G ⟶ H` and objectwise
 morphisms `σ c : F.obj c ⟶ H.obj c` whose failure of naturality matches `D`. -/
@@ -205,4 +206,4 @@ end Extension
 
 end FunctorCocycle
 
-end CategoryTheory
+end TauCeti
