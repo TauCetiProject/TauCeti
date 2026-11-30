@@ -31,8 +31,9 @@ every nonzero element is a unit multiple of `exteriorFlagVector k d b` for a bas
 
 ## Main results
 
-* `TauCeti.exteriorPower.mem_exteriorFlagCone_iff`: over a field, membership in
-  `exteriorFlagCone k M d` is equivalent to vanishing of all forms in `exteriorFlagForms k M d`.
+* `TauCeti.exteriorPower.mem_exteriorFlagCone_iff_forall_exteriorFlagForms`: over a field,
+  membership in `exteriorFlagCone k M d` is equivalent to vanishing of all forms in
+  `exteriorFlagForms k M d`.
 * `TauCeti.exteriorPower.exists_basis_of_mem_exteriorFlagCone_of_finrank_eq`: in degree
   `Module.finrank k M`, nonzero cone vectors arise from bases of `M`.
 
@@ -73,7 +74,7 @@ def exteriorFlagForms (d : ℕ) :
 variable {R M}
 
 /-- Characterization of membership in `exteriorFlagCone R M d`. -/
-theorem mem_exteriorFlagCone_iff_exists_smul {d : ℕ} {w : FlagSpace R M d} :
+theorem mem_exteriorFlagCone_iff {d : ℕ} {w : FlagSpace R M d} :
     w ∈ exteriorFlagCone R M d ↔
       ∃ (c : R) (v : Fin d → M), w = c • exteriorFlagVector R d v :=
   Iff.rfl
@@ -329,7 +330,7 @@ private theorem mem_exteriorFlagCone_succ_of_span_le {r : ℕ} {c₀ : k} {u : F
 a vector in `FlagSpace k M d` for a finite-dimensional `k`-vector space `M` lies in
 `exteriorFlagCone k M d` if and only if every quadratic form in `exteriorFlagForms k M d` vanishes
 at it. -/
-theorem mem_exteriorFlagCone_iff {d : ℕ} (w : FlagSpace k M d) :
+theorem mem_exteriorFlagCone_iff_forall_exteriorFlagForms {d : ℕ} (w : FlagSpace k M d) :
     w ∈ exteriorFlagCone k M d ↔
       ∀ s ∈ exteriorFlagForms k M d,
         _root_.SymmetricAlgebra.lift (Module.Dual.eval k (FlagSpace k M d) w) s = 0 := by

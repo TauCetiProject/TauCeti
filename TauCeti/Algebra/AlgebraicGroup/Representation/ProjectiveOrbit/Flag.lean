@@ -76,7 +76,7 @@ theorem projectiveOrbitMap_counit_mem_exteriorFlagZeroLocus_iff [Module.Finite k
   let _ : Comodule k H (exteriorPower.FlagSpace k M d) := exteriorFlag k H M d
   have : FiniteDimensional k M := inferInstance
   refine (ProjectiveSpectrum.mem_zeroLocus _ _ _).trans ?_
-  rw [exteriorPower.mem_exteriorFlagCone_iff]
+  rw [exteriorPower.mem_exteriorFlagCone_iff_forall_exteriorFlagForms]
   refine forall₂_congr fun s hs ↦ ?_
   exact mem_projectiveOrbitMap_counit_kernelPoint_iff (H := H) w hw
     (exteriorPower.mem_homogeneousSubmodule_of_mem_exteriorFlagForms hs)
