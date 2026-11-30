@@ -54,9 +54,9 @@ At `n = 0`, `U(K, 0) = 𝒪[K]ˣ` and `G_K^0 = inertiaSubgroup K`, recovering
   `Gal(M/K)^n` over all finite Galois subextensions `M` of `K^{ab}/K`.
 * `TauCeti.ClassFieldTheory.map_artinMap_unitFiltration_eq_upper`: in `G_K^ab`, the Artin image of
   `U(K, n)` equals the image of `localAbsoluteUpperRamificationGroup K n`.
-* `IntermediateField.map_restrictNormalHom_artinMap_unitFiltration_eq_iInf`: in any abelian
-  intermediate extension, the Artin image of `U(K, n)` is the intersection of the pullbacks
-  of the finite upper groups, by absolute reciprocity and
+* `IntermediateField.map_abelianizationRestrictNormal_map_artinMap_unitFiltration_eq_iInf`:
+  in any abelian intermediate extension, the Artin image of `U(K, n)` is the intersection of the
+  pullbacks of the finite upper groups, by absolute reciprocity and
   `map_restrictNormalHom_localAbsoluteUpperRamificationGroup_eq_iInf`.
 * `TauCeti.ClassFieldTheory.isClosed_map_artinMap_unitFiltration`: the Artin image of `U(K, n)` is a
   closed subgroup of `G_K^ab`.
@@ -326,7 +326,8 @@ variable {K} in
 /-- For an abelian intermediate extension `E/K`, possibly infinite, the Artin image of
 `U(K, n)` in `Gal(E/K)` is the intersection of the pullbacks of `Gal(M/K)^n` over all finite
 Galois subextensions `M/K` of `E/K` (Serre, *Local Fields*, Chapter XV, §2). -/
-theorem _root_.IntermediateField.map_restrictNormalHom_artinMap_unitFiltration_eq_iInf
+theorem
+    _root_.IntermediateField.map_abelianizationRestrictNormal_map_artinMap_unitFiltration_eq_iInf
     (E : IntermediateField K (AlgebraicClosure K)) [IsAbelianGalois K E] (n : ℕ) :
     ((unitFiltration K n).map (artinMap K)).map E.abelianizationRestrictNormal.toMonoidHom =
       ⨅ M : FiniteGaloisIntermediateField K E,
