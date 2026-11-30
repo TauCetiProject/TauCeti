@@ -26,7 +26,8 @@ functions of the mixed space `ℝ^{r₁} × ℂ^{r₂}`, read on `K_∞` through
 Through the mixed space, `∑_w Tr_{K_w/ℝ} (x_w y_w)` is the Euclidean pairing
 `mixedInner K x (T y)` for `T = TauCeti.NumberField.mixedEmbedding.traceToEuclidean K`, the
 identity at real places and `z ↦ 2 conj z` at complex places (`infiniteAdeleTrace_mul`). So the
-transform is `2 ^ r₂` times main's Euclidean transform `mixedFourier` composed with `-T`
+transform is `2 ^ r₂` times the Euclidean transform
+`TauCeti.NumberField.mixedEmbedding.mixedFourier` composed with `-T`
 (`mixedSchwartzFourier`), which is built from Mathlib's `SchwartzMap.fourierTransformCLM` on the
 Euclidean model of the mixed space. The map `T` is self-adjoint with `|det T| = 4 ^ r₂`, so the
 linear change of variables `ContinuousLinearEquiv.fourier_comp` and Mathlib's Fourier inversion

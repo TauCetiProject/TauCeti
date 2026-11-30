@@ -130,20 +130,9 @@ theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ �
         (finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)) =
       (Ideal.absNorm N : ENNReal)⁻¹ := by
   set I := FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩
-  let j : integralAdeles (𝓞 K) K →+ 𝔸f := (integralAdeles (𝓞 K) K).val.toRingHom.toAddMonoidHom
-  have hj : MeasurableEmbedding j :=
-    MeasurableEmbedding.subtypeVal (isOpen_integralAdeles (𝓞 K) K).measurableSet
-  have _ := Measure.IsAddLeftInvariant.comap (finiteAdeleHaar K) hj
-  let H := (completedIdeal K N).toAddSubgroup
-  have hindex : H.index = Ideal.absNorm N := by
-    rw [Ideal.absNorm_apply, ← cardQuot_completedIdeal (K := K) hN, Submodule.cardQuot_apply,
-      AddSubgroup.index_eq_card]
-    -- The quotient by a submodule is by definition the quotient by its additive subgroup.
-    rfl
-  have _ : H.FiniteIndex := ⟨by rw [hindex]; exact (Ideal.absNorm_eq_zero_iff.not).mpr hN⟩
-  have hH : MeasurableSet (H : Set (integralAdeles (𝓞 K) K)) :=
-    (isClosed_completedIdeal K N).measurableSet
-  have himage : j '' H = finiteAdelicIdeal I := by
+  have _ : Finite (𝓞 K ⧸ N) := Ring.HasFiniteQuotients.finiteQuotient hN
+  have himage : ((↑) : integralAdeles (𝓞 K) K → 𝔸f) ''
+      (completedIdeal K N : Set (integralAdeles (𝓞 K) K)) = finiteAdelicIdeal I := by
     ext x
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨y, hy, rfl⟩
@@ -154,10 +143,9 @@ theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ �
       have hxO : x ∈ integralAdeles (𝓞 K) K := by
         simpa [← mul_assoc] using mul_mem htO hxt
       exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
-  have h := AddSubgroup.index_mul_measure H hH ((finiteAdeleHaar K).comap j)
-  rw [hj.comap_apply, hj.comap_apply, Set.image_univ, hindex, himage] at h
-  have hrange : Set.range j = integralAdeles (𝓞 K) K := Subtype.range_coe
-  rw [hrange, finiteAdeleHaar_integralAdeles] at h
+  have h := natCard_mul_measure_image_completedIdeal (finiteAdeleHaar K) hN
+  rw [himage, finiteAdeleHaar_integralAdeles, ← Submodule.cardQuot_apply,
+    ← Ideal.absNorm_apply] at h
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm] at h)
 
 /-- **The volume of the adelic inverse different is the discriminant**: `μ_f(𝔇⁻¹ Ô) = |d_K|`.
