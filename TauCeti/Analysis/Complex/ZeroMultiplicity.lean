@@ -54,7 +54,8 @@ which they determine: the divisor of zeros of `f` (`TauCeti.IsZeroMultiplicity.e
 Then `f` is `exp L` times the product of the linear factors of its divisor, for a continuous `L`
 (`TauCeti.IsZeroMultiplicity.exists_continuous_eq_exp_mul_prod_pow`).
 When moreover `f(z) (z / |z|)⁻ᵐ → 1` at infinity, that divisor has `m` points
-(`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`).
+(`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`), so at most `m` distinct ones
+(`TauCeti.IsZeroMultiplicity.card_toFinset_le_of_tendsto_mul_inv_pow`).
 
 Divisibility of a holomorphic function `H` by `f` near `z` is measured by the analytic order of
 `H`: if `H = f u` near `z` with `u` continuous at `z`, then `H` vanishes to order at least `n z`
@@ -219,6 +220,14 @@ theorem card_eq_of_tendsto_mul_inv_pow {D : Multiset ℂ}
     finsum_eq_sum_of_support_subset _ (s := D.toFinset) fun z hz ↦ ?_,
     Multiset.toFinset_sum_count_eq]
   simpa [Multiset.count_eq_zero] using hz
+
+/-- If `f(z) (z / |z|)⁻ᵐ → 1` at infinity and the zero multiplicities of `f` are the counts of `D`,
+then `D` has at most `m` distinct points. -/
+theorem card_toFinset_le_of_tendsto_mul_inv_pow {D : Multiset ℂ}
+    (h : IsZeroMultiplicity f fun z ↦ D.count z) {m : ℕ}
+    (hm : Tendsto (fun z ↦ f z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
+    D.toFinset.card ≤ m :=
+  (Multiset.toFinset_card_le D).trans (h.card_eq_of_tendsto_mul_inv_pow hm).le
 
 /-- A holomorphic function divisible near `z` by `f`, with a quotient continuous at `z`, vanishes
 at `z` to order at least the zero multiplicity of `f` there. -/
