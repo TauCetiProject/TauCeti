@@ -743,8 +743,8 @@ private theorem IsDomainBetween.even_sum_mul_boundary (hD : H.IsDomainBetween x 
   simp only [Pi.neg_apply, neg_sq, neg_mul, sum_neg_distrib, mul_neg, neg_inj] at hB
   -- `∑ c(p)² ≡ ∑ c(p) = 0` modulo two.
   have hsum : ∑ p, c p = 0 := by
-    simp only [hc_def, ← hα, alphaArcBoundary_apply, sum_sub_distrib]
-    exact sub_eq_zero.mpr (Equiv.sum_comp _ _)
+    simp only [hc_def, ← hα, alphaArcBoundary_apply]
+    exact H.alphaNext.sum_comp_symm_sub_eq_zero A
   obtain ⟨s, hs⟩ : Even (∑ p, c p ^ 2) := by
     have := Finset.even_sum _ fun p (_ : p ∈ univ) => Int.even_mul_pred_self (c p)
     simpa [mul_sub, sq, sum_sub_distrib, hsum] using this
@@ -769,9 +769,8 @@ theorem IsDomainBetween.exists_maslovIndex_eq_intCast (χ : Region → ℤ)
   rw [maslovIndex_apply, eulerMeasure_eq_sub_sum_pointMeasure,
     generatorPointMeasure_eq_sum_generatorChain, generatorPointMeasure_eq_sum_generatorChain]
   have h := congrArg (fun m : ℤ => (m : ℚ) / 4) hk
-  simp only [Int.cast_sum, Int.cast_mul, Int.cast_sub, Int.cast_add, sum_div, sub_mul, one_mul,
-    sub_div, sum_sub_distrib, mul_div_assoc] at h
-  simp only [pointMeasure_apply, Int.cast_sum, Int.cast_mul, Int.cast_sub]
+  simp only [pointMeasure_apply]
+  push_cast [sub_mul, one_mul, sub_div, sum_sub_distrib, sum_div, mul_div_assoc] at h ⊢
   linarith
 
 end Integrality
