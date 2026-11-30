@@ -40,8 +40,7 @@ property (`TauCeti.hasHomotopyExtensionProperty_singleton`), so extending a homo
 `γ` at `d` yields a basepoint-preserving map `(D, d) → (Y, y)` realizing `φ` on the nose
 (`TauCeti.exists_mapOfEq`). Precomposing with an unbased homotopy equivalence `X ≃ₕ D` then extends
 pointed realization to any base point `x : X` of an arbitrary path-connected space `X` of CW type,
-with no cofibrancy or separation hypothesis on `X` (`TauCeti.exists_mapOfEq_of_cwType`, and
-`TauCeti.exists_mapOfEq_of_cwComplex` when `X` is a Hausdorff CW complex on `univ`).
+with no cofibrancy or separation hypothesis on `X` (`TauCeti.exists_mapOfEq_of_cwType`).
 
 When the source is a path-connected Hausdorff CW complex `C` (or `X` with `[T2Space X]` and
 `[CWComplex (univ : Set X)]`), combining pointed realization with pointed uniqueness
@@ -87,9 +86,8 @@ cellular model, `X'` and `Y` are lifted to a common universe with `ULift`; `X` i
 * `exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsingleton_homotopyGroup`: every
   homomorphism from `π₁(X, x)` to the fundamental group of a space with vanishing higher
   homotopy groups is induced by a map, up to a change of base point in the target.
-* `TauCeti.exists_mapOfEq`, `TauCeti.exists_mapOfEq_of_cwType`,
-  `TauCeti.exists_mapOfEq_of_cwComplex`: pointed realization of homomorphisms
-  `π₁(X, x₀) →* π₁(Y, y₀)` (Hatcher, Proposition 1B.9, existence).
+* `TauCeti.exists_mapOfEq` and `TauCeti.exists_mapOfEq_of_cwType`: pointed realization of
+  homomorphisms `π₁(X, x₀) →* π₁(Y, y₀)` (Hatcher, Proposition 1B.9, existence).
 * `TauCeti.fundamentalGroupFunctor_map_bijective_of_cwComplex`: in `PointedHomotopyCat`,
   `PointedHomotopyCat.fundamentalGroupFunctor.map` is bijective out of any path-connected Hausdorff
   CW complex into a based space with vanishing higher homotopy groups at its base point.
@@ -244,14 +242,6 @@ section CW
 variable {X : Type u} [TopologicalSpace X] [T2Space X]
 variable {Y : Type v} [TopologicalSpace Y]
 
-/-- **Pointed maps out of a path-connected Hausdorff space with a CW structure on `univ` realize
-every `π₁`-homomorphism (Hatcher, Proposition 1B.9, existence).** -/
-theorem exists_mapOfEq_of_cwComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
-    {x₀ : X} {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
-    (φ : FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :
-    ∃ (f : C(X, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ :=
-  exists_mapOfEq_of_cwType hY φ
-
 /-- **Pointed homotopy classification of maps out of a CW complex on `univ` (Hatcher, Proposition
 1B.9, pointed form).** -/
 def pointedHomotopyEquivMonoidHomOfCWComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
@@ -266,7 +256,7 @@ def pointedHomotopyEquivMonoidHomOfCWComplex [CWComplex (univ : Set X)] [PathCon
         (pointedHomotopySetoid_iff.2
           (homotopicRel_of_mapOfEq_eq_of_cwComplex hY f.property g.property hfg)),
       fun φ ↦ by
-        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwComplex hY φ
+        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwType hY φ
         exact ⟨⟦⟨f, hf⟩⟧, hfφ⟩⟩
 
 @[simp]
@@ -324,7 +314,7 @@ theorem fundamentalGroupFunctor_map_bijective_of_cwComplex
           exact h'))
   · let φ : FundamentalGroup X.carrier X.basepoint →* FundamentalGroup Y.carrier Y.basepoint :=
       ψ.hom
-    obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwComplex (x₀ := X.basepoint) hY φ
+    obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwType (x := X.basepoint) hY φ
     exact ⟨PointedHomotopyCat.quotient.map ⟨f, hf⟩, GrpCat.hom_ext <|
       (congrArg GrpCat.Hom.hom
         (PointedHomotopyCat.fundamentalGroupFunctor_map_quotient_map _)).trans
@@ -420,7 +410,7 @@ def homotopicQuotientEquivMonoidHomConjQuotientOfCWComplex [CWComplex (univ : Se
           ((monoidHomConjSetoid_unbasedInducedMonoidHom_iff_of_cwComplex x₀ hY f g).1
             (Quotient.exact h))),
       Quotient.ind fun ψ ↦ by
-        obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwComplex hY ψ
+        obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwType hY ψ
         refine ⟨Quotient.mk (homotopicSetoid X Y) f, Quotient.sound ?_⟩
         rcases hf with rfl
         have hψ :
