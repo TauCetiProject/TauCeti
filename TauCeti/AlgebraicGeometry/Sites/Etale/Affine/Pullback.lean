@@ -38,8 +38,6 @@ variable [(X.affineEtaleSource.ι.sheafPushforwardContinuous A X.affineEtaleSour
   X.smallEtaleTopology).IsEquivalence]
 variable [(Y.affineEtaleSource.ι.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
   Y.smallEtaleTopology).IsEquivalence]
-variable [(f.affineEtaleSourceBaseChange.sheafPushforwardContinuous A
-  Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).IsRightAdjoint]
 variable [(f.smallEtalePushforward A).IsRightAdjoint]
 
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
@@ -48,6 +46,9 @@ a natural isomorphism for an affine morphism. This is
 `affineEtaleSourceBaseChangeCompιIso`, so its characterization
 `CategoryTheory.Functor.IsDenseSubsite.homEquiv_restrictPullbackIso_hom_app` applies. -/
 noncomputable abbrev affineEtaleSourceRestrictPullbackIso :
+    haveI := Functor.IsDenseSubsite.isRightAdjoint_sheafPushforwardContinuous
+      f.affineEtaleSourceBaseChangeCompιIso A Y.affineEtaleSourceTopology Y.smallEtaleTopology
+      X.affineEtaleSourceTopology X.smallEtaleTopology
     Y.affineEtaleSource.ι.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
       Y.smallEtaleTopology ⋙
         f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology

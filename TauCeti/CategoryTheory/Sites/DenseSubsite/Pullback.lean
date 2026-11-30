@@ -31,6 +31,8 @@ then identifies the two ways of restricting and pulling back sheaves.
 
 * `Functor.IsDenseSubsite.extendPushforwardIso_hom_app_hom_app` and its inverse compute the
   direct-image comparison on sections over objects of `C₀`.
+* `Functor.IsDenseSubsite.isRightAdjoint_sheafPushforwardContinuous`: direct image along `F₀`
+  has a left adjoint whenever direct image along `F` does.
 * `Functor.IsDenseSubsite.homEquiv_restrictPullbackIso_hom_app` characterizes the inverse-image
   comparison as the mate of the unit of `pullbackRestrictAdjunction`.
 -/
@@ -97,11 +99,23 @@ theorem extendPushforwardIso_hom_app_hom_app (G : Sheaf K₀ A) (U : C₀) :
   rw [key]
   simp only [Functor.comp_obj, Functor.id_obj, ObjectProperty.FullSubcategory.comp_hom,
     NatTrans.comp_app, Functor.sheafPushforwardContinuous_map_hom_app, Functor.op_obj]
-  -- The remaining restriction is `𝟙 ≫ _ ≫ 𝟙` only after unfolding, out of reach of `simp`.
-  congr 2
-  refine (Category.comp_id _).trans ?_
-  refine (Category.id_comp _).trans ?_
-  exact Category.comp_id _
+  -- The goal identifies object types only up to unfolding, so compute the two remaining
+  -- factors at their own types and combine them by `congrArg`.
+  let := Functor.isContinuous_comp F₀ ι' J₀ K₀ K
+  have h₁ : ((Functor.sheafPushforwardContinuousComp' e.symm A J₀ J K ≪≫
+      (F₀.sheafPushforwardContinuousComp ι' A J₀ K₀ K).symm).inv.app
+        ((eD).functor.obj G)).hom.app (op U) = ((eD).functor.obj G).obj.map (e.inv.app U).op := by
+    simp only [Iso.trans_inv, Iso.symm_inv, Iso.symm_hom, NatTrans.comp_app,
+      ObjectProperty.FullSubcategory.comp_hom,
+      Functor.sheafPushforwardContinuousComp_hom_app_hom_app,
+      Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
+    -- The identity is stated over `op (ι'.obj (F₀.obj U))`, the restriction over
+    -- `op ((F₀ ⋙ ι').obj U)`; these agree by `Functor.comp_obj`.
+    exact Category.id_comp _
+  have h₂ : ((eC).inverse.map (𝟙 ((F.sheafPushforwardContinuous A J K).obj
+      ((eD).functor.obj G)))).hom.app (op U) = 𝟙 _ := by
+    simp
+  exact congrArg (_ ≫ _ ≫ ·) ((congrArg (_ ≫ ·) h₂).trans ((Category.comp_id _).trans h₁))
 
 /-- On sections over `ι.obj U`, the inverse of `extendPushforwardIso` is restriction along `e`,
 followed by the dense-subsite comparisons of `ι'` and `ι`. -/
@@ -134,8 +148,9 @@ theorem extendPushforwardIso_inv_app_hom_app (G : Sheaf K₀ A) (U : C₀) :
   exact (congrArg (· ≫ _) (extendPushforwardIso_hom_app_hom_app e A J₀ J K₀ K G U)).trans
     (cancel _ _ _ _ _ _ hC hD hm)
 
+section
+
 variable [(F₀.sheafPushforwardContinuous A J₀ K₀).IsRightAdjoint]
-variable [(F.sheafPushforwardContinuous A J K).IsRightAdjoint]
 
 /-- Restricting to `C₀` and then taking inverse image along `F₀` is left adjoint to direct image
 along `F₀` followed by extension from `C₀`, identified through `extendPushforwardIso` with
@@ -146,7 +161,6 @@ noncomputable def restrictPullbackAdjunction :
   ((eC).symm.toAdjunction.comp (F₀.sheafAdjunctionContinuous A J₀ K₀)).ofNatIsoRight
     (extendPushforwardIso e A J₀ J K₀ K)
 
-omit [(F.sheafPushforwardContinuous A J K).IsRightAdjoint] in
 /-- The unit of `restrictPullbackAdjunction` at a sheaf `P` on `C` is the inverse counit of the
 dense-subsite equivalence of `ι`, the extension of the unit of inverse image along `F₀`, and
 `extendPushforwardIso`. -/
@@ -164,7 +178,6 @@ theorem restrictPullbackAdjunction_unit_app (P : Sheaf J A) :
   -- Both sides now agree up to reducible unfolding of their implicit intermediate objects.
   with_reducible rfl
 
-omit [(F.sheafPushforwardContinuous A J K).IsRightAdjoint] in
 /-- The counit of `restrictPullbackAdjunction` at a sheaf `G` on `D₀` is inverse image along `F₀`
 of the inverse of `extendPushforwardIso` and of the inverse unit of the dense-subsite equivalence
 of `ι`, followed by the counit of inverse image along `F₀`. -/
@@ -180,6 +193,19 @@ theorem restrictPullbackAdjunction_counit_app (G : Sheaf K₀ A) :
     Equivalence.symm_counit, Equivalence.symm_functor, Functor.comp_obj]
   -- Both sides now agree up to reducible unfolding of their implicit intermediate objects.
   with_reducible rfl
+
+end
+
+variable [(F.sheafPushforwardContinuous A J K).IsRightAdjoint]
+
+include e J K in
+/-- Under the dense-subsite equivalences, direct image along `F₀` has a left adjoint whenever
+direct image along `F` does. -/
+theorem isRightAdjoint_sheafPushforwardContinuous : (q).IsRightAdjoint :=
+  Functor.isRightAdjoint_of_iso
+    (Functor.isoWhiskerRight (extendPushforwardIso e A J₀ J K₀ K).symm (eC).inverse ≪≫
+      Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (eC).unitIso.symm ≪≫
+        Functor.rightUnitor _)
 
 variable (ι' F) in
 /-- Inverse image along `F` followed by restriction to `D₀` is left adjoint to extension from
@@ -215,8 +241,10 @@ theorem pullbackRestrictAdjunction_counit_app (G : Sheaf K₀ A) :
 /-- Restriction to `C₀` followed by inverse image along `F₀` agrees with inverse image along `F`
 followed by restriction to `D₀`. -/
 noncomputable def restrictPullbackIso :
+    haveI := isRightAdjoint_sheafPushforwardContinuous e A J₀ J K₀ K
     ι.sheafPushforwardContinuous A J₀ J ⋙ F₀.sheafPullback A J₀ K₀ ≅
       F.sheafPullback A J K ⋙ ι'.sheafPushforwardContinuous A K₀ K :=
+  haveI := isRightAdjoint_sheafPushforwardContinuous e A J₀ J K₀ K
   (restrictPullbackAdjunction e A J₀ J K₀ K).leftAdjointUniq
     (pullbackRestrictAdjunction ι' F A J K₀ K)
 
@@ -224,9 +252,11 @@ noncomputable def restrictPullbackIso :
 `pullbackRestrictAdjunction`: the unit of inverse image along `F` followed by restriction
 to `D₀`. -/
 theorem homEquiv_restrictPullbackIso_hom_app (P : Sheaf J A) :
+    haveI := isRightAdjoint_sheafPushforwardContinuous e A J₀ J K₀ K
     (restrictPullbackAdjunction e A J₀ J K₀ K).homEquiv _ _
         ((restrictPullbackIso e A J₀ J K₀ K).hom.app P) =
       (pullbackRestrictAdjunction ι' F A J K₀ K).unit.app P :=
+  have := isRightAdjoint_sheafPushforwardContinuous e A J₀ J K₀ K
   Adjunction.homEquiv_leftAdjointUniq_hom_app _ _ P
 
 end CategoryTheory.Functor.IsDenseSubsite
