@@ -57,8 +57,9 @@ In the namespace `TauCeti.IsRealCauchyRiemannOperator`:
   element solves a weak Cauchy–Riemann inequality with an `Lᵖ_loc` bound.
 * `finite_setOf_toSection_eq_zero_of_perturbedSobolevL_eq_zero`: on a connected `X`, a nonzero
   kernel element on a line bundle has finitely many zeros.
-* `exists_zeroOrders_of_perturbedSobolevL_eq_zero`: the positive analytic orders of those zeros
-  are independent of the covering chart and sum to `c₁(L)[X]`.
+* `exists_sum_analyticOrderNatAt_eq_eval_lineFirstChernClass_of_perturbedSobolevL_eq_zero`:
+  the positive analytic orders of those zeros are independent of the covering chart and sum to
+  `c₁(L)[X]`.
 * `ncard_le_evalFundamentalClass_complexEulerClass_of_perturbedSobolevL_eq_zero`: a kernel
   element with finitely many zeros has at most `c₁(L)[X]` of them.
 * `eq_zero_of_evalFundamentalClass_complexEulerClass_lt_ncard_of_perturbedSobolevL_eq_zero` and
@@ -266,7 +267,7 @@ kernel of the realization of `D₀ + α` on a complex line bundle over a connect
 surface, the continuous representative has finitely many zeros. Each zero has a positive order
 equal to the order of the analytic factor in every covering chart. The sum of these orders is the
 evaluation of the first Chern class on the fundamental class. -/
-theorem exists_zeroOrders_of_perturbedSobolevL_eq_zero
+theorem exists_sum_analyticOrderNatAt_eq_eval_lineFirstChernClass_of_perturbedSobolevL_eq_zero
     [CompactSpace X] [ConnectedSpace X]
     (hξ : hD.perturbedSobolevL A hDs volume hp hqp α ξ = 0) (hne : ξ ≠ 0) :
     ∃ hZ : {z | ξ.toSection z = 0}.Finite, ∃ m : X → ℕ,
@@ -303,8 +304,9 @@ theorem exists_zeroOrders_of_perturbedSobolevL_eq_zero
       (by exact_mod_cast hp) (A.mem_image.2 ⟨z, hi, rfl⟩) (h i).2.1 (h i).1 (h i).2.2.1
       (h i).2.2.2 hz hiso
   refine ⟨hZ, fun z ↦ (idx z).toNat, fun z hz ↦ ⟨?_, ?_⟩, ?_⟩
-  · change 0 < (idx z).toNat
-    have := hpos z hz
+  · -- The chosen natural multiplicity is the positive signed section index coerced to `ℕ`.
+    change 0 < (idx z).toNat
+    have hz' := hpos z hz
     omega
   · intro i hi
     obtain ⟨v, σ, hv, hv₀, hσ, hfac⟩ := hfactor z i hi
