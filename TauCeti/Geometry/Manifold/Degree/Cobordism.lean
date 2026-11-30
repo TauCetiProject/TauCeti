@@ -115,11 +115,6 @@ theorem degreeAtRegularValue_boundaryOrientation_comp_subtypeVal_eq_zero
     hFp.comp_subtypeVal_boundary hy,
     degree_boundaryOrientation_comp_subtypeVal_eq_zero o o' hF hFp]
 
-local instance instCompactSpaceBoundaryOfCompact [CompactSpace W] :
-    CompactSpace ((𝓡∂ (n + 1)).boundary W) :=
-  isCompact_iff_compactSpace.mp
-    (((𝓡∂ (n + 1)).isClosed_boundary (by simp : (∞ : ℕ∞ω) ≠ 0)).isCompact)
-
 /-- A continuous map extending across a compact oriented manifold has continuous degree zero on
 its outward-oriented boundary. -/
 theorem continuousDegree_boundaryOrientation_comp_subtypeVal_eq_zero
@@ -129,7 +124,7 @@ theorem continuousDegree_boundaryOrientation_comp_subtypeVal_eq_zero
     continuousDegree (boundaryOrientation o) o'
       (F.comp (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary W))) = 0 := by
   obtain ⟨G, hG, hFG⟩ := F.exists_contMDiff_homotopic_of_isCompact_closure_range
-    (I := 𝓡∂ (n + 1)) (J := J) ⊤ ((isCompact_range F.continuous).closure_of_subset Subset.rfl)
+    (I := 𝓡∂ (n + 1)) (J := J) ⊤ (isCompact_range F.continuous).closure
   exact (continuousDegree_eq_degree_of_homotopic (boundaryOrientation o) o'
     hG.comp_subtypeVal_boundary (hFG.comp (.refl _))).trans
       (degree_boundaryOrientation_comp_subtypeVal_eq_zero o o' hG hG.continuous.isProperMap)

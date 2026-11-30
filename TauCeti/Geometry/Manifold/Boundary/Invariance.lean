@@ -230,6 +230,12 @@ instance ModelWithCorners.lindelofSpace_boundary [FiniteDimensional 𝕜 E] [Lin
     LindelofSpace (I.boundary M) :=
   (I.isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal.LindelofSpace
 
+/-- The boundary of a compact charted space modelled with corners on a finite-dimensional space
+is compact. -/
+instance ModelWithCorners.compactSpace_boundary [FiniteDimensional 𝕜 E] [CompactSpace M] :
+    CompactSpace (I.boundary M) :=
+  isCompact_iff_compactSpace.mp (I.isClosed_boundary_of_finiteDimensional M).isCompact
+
 end ChartIndependence
 
 namespace OpenPartialHomeomorph
