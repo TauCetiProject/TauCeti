@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.MeasureTheory.Integral.Pettis.Convex
+import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 
 /-!
 # Detecting convex constraints by set averages
@@ -20,7 +20,7 @@ detect values on a purely infinite part of the measure.
 
 The semifinite statement is the special case of the convex detection theorem for weak set
 averages, `TauCeti.ae_mem_of_weak_set_averages` in
-`TauCeti.MeasureTheory.Integral.Pettis.Convex`: a Bochner set average is a weak set average.
+`TauCeti.MeasureTheory.Integral.WeakIntegralConvex`: a Bochner set average is a weak set average.
 Localization to a sigma-finite support supplies the statement for arbitrary measures.
 
 ## References
