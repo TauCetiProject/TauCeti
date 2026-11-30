@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # Pointwise products of `Lᵖ` functions on a product measure
@@ -49,13 +50,6 @@ namespace MeasureTheory
 
 section Op
 
-/-- Passing to pointwise norms does not change the `Lᵖ` seminorm. Unlike Mathlib's `eLpNorm_norm`,
-this holds over seminormed groups. -/
-private theorem eLpNorm_norm' {E : Type*} [SeminormedAddGroup E] {f : α → E}
-    (hf : AEStronglyMeasurable f μ) : eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
-  eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
-    (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
-
 variable {E F G : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F] [SeminormedAddGroup G]
 
 /-- The `Lᵖ` seminorm of `(x, y) ↦ op (f x) (g y)` on a product measure is at most
@@ -78,8 +72,8 @@ theorem eLpNorm_op_fst_snd_le {op : E → F → G} (hop : Continuous op.uncurry)
     have hsmul : (fun x => (c : ℝ) * ‖f x‖) = (c : ℝ) • fun x => ‖f x‖ := by
       ext x
       rw [Pi.smul_apply, smul_eq_mul]
-    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm' hf, Real.eNorm_of_nonneg c.coe_nonneg,
-      ENNReal.ofReal_coe_nnreal]
+    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm_of_seminormedAddGroup _ hf,
+      Real.eNorm_of_nonneg c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   calc
     eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν)
         ≤ eLpNorm (fun z : α × β => ((c : ℝ) * ‖f z.1‖) • ‖g z.2‖) p (μ.prod ν) := by
@@ -88,7 +82,8 @@ theorem eLpNorm_op_fst_snd_le {op : E → F → G} (hop : Continuous op.uncurry)
       rw [eNorm_le_iff_norm_le, smul_eq_mul, Real.norm_eq_abs]
       exact (hop_norm _ _).trans (le_abs_self _)
     _ = c * eLpNorm f p μ * eLpNorm g p ν := by
-      rw [TauCeti.eLpNorm_prod_smul (hfn.const_mul _) hgn, hcf, eLpNorm_norm' hg]
+      rw [TauCeti.eLpNorm_prod_smul (hfn.const_mul _) hgn, hcf,
+        eLpNorm_norm_of_seminormedAddGroup _ hg]
 
 /-- The function `(x, y) ↦ op (f x) (g y)` is `Lᵖ` for the product measure `μ ⊗ ν` when `f` is
 `Lᵖ(μ)`, `g` is `Lᵖ(ν)`, and `op` is continuous with `‖op a b‖ ≤ C * ‖a‖ * ‖b‖` for some `C`,
