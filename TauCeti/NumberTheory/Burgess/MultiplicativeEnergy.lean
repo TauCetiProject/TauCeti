@@ -40,6 +40,11 @@ For a prime modulus `p`, every `a` with `0 < a ≤ A` is a unit modulo `p` once 
 
 ## Main results
 
+* `Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq`: the sum of `x gcd(a₁, a₂) / max(a₁, a₂) + 1`
+  over the ordered pairs of distinct primes `a₁, a₂ ≤ n` is
+  `2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`, with `π a - 1` in `ℕ`;
+  `Nat.card_primesLE_mul_add_sum_sum_filter_ne_gcd_div_max_eq` adds `#(primesLE n) x = π n x`,
+  which gives McGown's expression.
 * `TauCeti.burgessCount` and `TauCeti.burgessEnergy`: the count `v(x)` and the energy `V₂`.
 * `TauCeti.burgessCount_pos`: `0 < v(x)` exactly when `n ≡ a x (mod p)` for some `a ∈ 𝒜` and
   `n ∈ I`; `TauCeti.burgessEnergy_eq_zero`: `V₂ = 0` exactly when `v(x) = 0` for all `x`.
@@ -74,6 +79,48 @@ which is the usual one since `π(a) ≥ 1` for a prime `a`.
 public section
 
 open Finset
+
+namespace Nat
+
+/-- The sum over the ordered pairs of distinct primes `a₁, a₂ ≤ n` of
+`x gcd(a₁, a₂) / max(a₁, a₂) + 1`: distinct primes are coprime, and `π a - 1` of the primes up to
+`n` are below a prime `a ≤ n`, so it is `2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`, the sums over
+the primes `a ≤ n`. -/
+theorem sum_sum_primesLE_filter_ne_gcd_div_max_eq {K : Type*} [DivisionSemiring K] (n : ℕ)
+    (x : K) :
+    ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1) =
+      2 * x * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) / a +
+        2 * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) := by
+  -- Each term is `(π a - 1) (x / a + 1) = x (π a - 1) / a + (π a - 1)`; the natural number
+  -- `π a - 1` commutes with `x`.
+  have hterm (a : ℕ) : (primeCounting a - 1) • (x / a + 1) =
+      x * (((primeCounting a - 1 : ℕ) : K) / a) + ((primeCounting a - 1 : ℕ) : K) := by
+    rw [nsmul_eq_mul, mul_add, mul_one, ← mul_div_assoc, ← mul_div_assoc, Nat.cast_comm]
+  calc ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1)
+      = ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁,
+          (fun m : ℕ ↦ x / m + 1) (max a₁ a₂) := by
+        refine sum_congr rfl fun a₁ ha₁ ↦ sum_congr rfl fun a₂ ha₂ ↦ ?_
+        obtain ⟨ha₂, hne⟩ := mem_filter.mp ha₂
+        rw [(coprime_primes (prime_of_mem_primesLE ha₁) (prime_of_mem_primesLE ha₂)).mpr
+          hne.symm, cast_one, mul_one]
+    _ = 2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • (x / a + 1) :=
+        sum_sum_primesLE_filter_ne_max_eq n fun m : ℕ ↦ x / m + 1
+    _ = 2 * x * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) / a +
+          2 * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) := by
+        simp only [hterm, sum_add_distrib, ← mul_sum, nsmul_eq_mul, cast_ofNat, mul_add, mul_assoc]
+
+/-- McGown's expression for the primes up to `n`: `#(primesLE n) x` plus the sum over the ordered
+pairs of distinct primes `a₁, a₂ ≤ n` of `x gcd(a₁, a₂) / max(a₁, a₂) + 1` is
+`π n x + 2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`, the sums over the primes `a ≤ n`. -/
+theorem card_primesLE_mul_add_sum_sum_filter_ne_gcd_div_max_eq {K : Type*} [DivisionSemiring K]
+    (n : ℕ) (x : K) :
+    #(primesLE n) * x +
+        ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1) =
+      primeCounting n * x + 2 * x * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) / a +
+        2 * ∑ a ∈ primesLE n, ((primeCounting a - 1 : ℕ) : K) := by
+  rw [primesLE_card_eq_primeCounting, sum_sum_primesLE_filter_ne_gcd_div_max_eq, add_assoc]
+
+end Nat
 
 namespace TauCeti
 
