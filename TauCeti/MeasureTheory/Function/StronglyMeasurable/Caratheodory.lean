@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Measurability of Carathéodory compositions
@@ -115,9 +116,7 @@ theorem AEFinStronglyMeasurable.apply_of_forall_of_continuousAt [Zero X] [Zero G
     (hg_cont : ∀ᵐ t ∂μ, ContinuousAt (g t) (u t)) (hg_zero : ∀ᵐ t ∂μ, g t 0 = 0) :
     AEFinStronglyMeasurable (fun t ↦ g t (u t)) μ := by
   classical
-  have hu' : AEStronglyMeasurable u μ :=
-    ⟨hu.mk u, hu.finStronglyMeasurable_mk.stronglyMeasurable, hu.ae_eq_mk⟩
-  have hv := hu'.apply_of_forall_of_continuousAt hg hg_cont
+  have hv := hu.aestronglyMeasurable.apply_of_forall_of_continuousAt hg hg_cont
   have hgood : ∀ᵐ t ∂μ, u t = hu.mk u t ∧
       g t (u t) = hv.mk _ t ∧ ContinuousAt (g t) (u t) ∧ g t 0 = 0 := by
     filter_upwards [hu.ae_eq_mk, hv.ae_eq_mk, hg_cont, hg_zero] with t hu hv hc h0
