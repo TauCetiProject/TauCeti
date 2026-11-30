@@ -88,6 +88,20 @@ gluing constructions, with explicit radii.
   `2 C (ε + β)` below `min (δ / 2) (2 C L)⁻¹` (`TauCeti.two_mul_mul_add_lt_min`). This is how a
   small curvature perturbation `ρ`, added after the unforced correction has been constructed, is
   absorbed: its admissible size is fixed by the constants of the unforced problem alone.
+* **All small solutions, parametrized by the kernel.** When `D` is not injective, the solutions
+  outside the range of `Q` are described by their **kernel component** `x - Q (D x)`, which lies in
+  the kernel of `D` for additive `D`. Two solutions `x` and `y` in the closed ball of radius `δ`
+  satisfy `(1 - C L (‖x‖ + ‖y‖) / 2) ‖x - y‖ ≤ ‖(x - Q (D x)) - (y - Q (D y))‖`
+  (`TauCeti.one_sub_mul_norm_sub_le_norm_sub_sub_of_add_add_eq_zero`), so on a ball of radius
+  `r ≤ δ` with `C L r < 1` a solution is determined by its kernel component, Lipschitz in it.
+  Conversely, if `E` is complete, `N 0 = 0` and `D` is additive, every `k` in the kernel of `D`
+  with `‖k‖ ≤ κ` is the kernel component of a solution `x` with `‖x - k‖ ≤ ρ`, as soon as
+  `κ + ρ ≤ δ`, `2 C L (κ + ρ) ≤ 1` and `2 C ‖e‖ + C L κ² ≤ ρ`
+  (`TauCeti.exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq`): it is `k` plus the fixed point
+  of `z ↦ -Q (e + N (k + z))`. Together, the solutions near `0` form a Lipschitz graph over a ball
+  in the kernel of `D`, with radii depending only on `C`, `L`, `δ` and `‖e‖`. This is the local
+  surjectivity statement of a gluing construction: every solution close to the approximate one is
+  among those constructed, once its kernel component is fixed.
 
 No linearity of `D` and no completeness of `F` is needed; the fixed-point characterization needs
 no norms at all, and the estimates only need seminorms on `E` and `F`. The right inverse `Q` is
@@ -301,21 +315,65 @@ theorem norm_sub_le_two_mul_norm_apply_sub_apply {F' G' : Type*} [AddCommGroup F
   nlinarith [mul_le_mul_of_nonneg_right (one_half_le_one_sub_mul hr hx hy) (norm_nonneg (x - y))]
 
 omit hDQ in
+/-- **Solutions are determined by their kernel components.** Two solutions `x` and `y` of
+`e + D x + N x = 0` in the closed ball of radius `δ`, not necessarily in the range of `Q`, satisfy a
+weighted comparison estimate with their kernel components `x - Q (D x)` and `y - Q (D y)`: the
+distance, weighted by `1 - C L (‖x‖ + ‖y‖) / 2`, is at most the distance of the kernel
+components. When `Q` is a right inverse of an additive `D`, these components lie in the kernel of
+`D`. -/
+theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_add_add_eq_zero {x y : E}
+    (hx : x ∈ closedBall 0 δ) (hy : y ∈ closedBall 0 δ) (hxe : e + D x + N x = 0)
+    (hye : e + D y + N y = 0) :
+    (1 - C * (L / 2 * (‖x‖ + ‖y‖))) * ‖x - y‖ ≤ ‖(x - Q (D x)) - (y - Q (D y))‖ := by
+  -- The equations give `D x - D y = N y - N x`, so the difference of `x` and `y` is that of their
+  -- kernel components minus `Q (N x - N y)`.
+  have hDxy : D x - D y = -(N x - N y) := by
+    rw [eq_neg_of_add_eq_zero_left (by rw [← hxe]; abel : D x + (e + N x) = 0),
+      eq_neg_of_add_eq_zero_left (by rw [← hye]; abel : D y + (e + N y) = 0)]
+    abel
+  have hQxy : Q (D x) - Q (D y) = -Q (N x - N y) := by rw [← map_sub, hDxy, map_neg]
+  have hsub : x - y = ((x - Q (D x)) - (y - Q (D y))) - Q (N x - N y) := by
+    calc x - y = ((x - Q (D x)) - (y - Q (D y))) + (Q (D x) - Q (D y)) := by abel
+      _ = _ := by rw [hQxy]; abel
+  have hle : ‖x - y‖ ≤ ‖(x - Q (D x)) - (y - Q (D y))‖ + C * (L / 2 * (‖x‖ + ‖y‖)) * ‖x - y‖ := by
+    calc ‖x - y‖ ≤ ‖(x - Q (D x)) - (y - Q (D y))‖ + ‖Q (N x - N y)‖ := by
+          rw [hsub]
+          exact norm_sub_le _ _
+      _ ≤ ‖(x - Q (D x)) - (y - Q (D y))‖ + C * (L / 2 * (‖x‖ + ‖y‖) * ‖x - y‖) := by
+          gcongr
+          exact (hQ _).trans (by gcongr; exact hN x hx y hy)
+      _ = _ := by ring
+  linarith
+
+omit hDQ in
+/-- On the closed ball of radius `R` around `0`, the map `z ↦ Q (e + N (k + z))` is Lipschitz with
+constant `C L (κ + R)`, for a centre `k` with `‖k‖ ≤ κ` and `κ + R ≤ δ`. -/
+theorem lipschitzOnWith_apply_add_apply_add {k : E} {κ R : ℝ} (hk : ‖k‖ ≤ κ) (hκR : κ + R ≤ δ) :
+    LipschitzOnWith (C * L * (κ + R)).toNNReal (fun z ↦ Q (e + N (k + z))) (closedBall 0 R) := by
+  refine LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦ ?_
+  have hz' : ‖k + z‖ ≤ κ + R :=
+    (norm_add_le k z).trans (add_le_add hk (mem_closedBall_zero_iff.1 hz))
+  have hw' : ‖k + w‖ ≤ κ + R :=
+    (norm_add_le k w).trans (add_le_add hk (mem_closedBall_zero_iff.1 hw))
+  have hκR0 : 0 ≤ κ + R := (norm_nonneg _).trans hz'
+  rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_eq_norm]
+  calc ‖Q (e + N (k + z)) - Q (e + N (k + w))‖ = ‖Q (N (k + z) - N (k + w))‖ := by
+        rw [← map_sub, add_sub_add_left_eq_sub]
+    _ ≤ C * (L / 2 * (‖k + z‖ + ‖k + w‖) * ‖(k + z) - (k + w)‖) := by
+        grw [hQ, hN _ (mem_closedBall_zero_iff.2 (hz'.trans hκR)) _
+          (mem_closedBall_zero_iff.2 (hw'.trans hκR))]
+    _ ≤ C * (L / 2 * ((κ + R) + (κ + R)) * ‖z - w‖) := by
+        rw [add_sub_add_left_eq_sub]
+        gcongr
+    _ = C * L * (κ + R) * ‖z - w‖ := by ring
+
+omit hDQ in
 /-- On the closed ball of radius `R ≤ δ`, the map `z ↦ Q (e + N z)` is Lipschitz with
 constant `C L R`. -/
 theorem lipschitzOnWith_apply_add_apply {R : ℝ} (hRδ : R ≤ δ) :
     LipschitzOnWith (C * L * R).toNNReal (fun z ↦ Q (e + N z)) (closedBall 0 R) := by
-  refine LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦ ?_
-  have hz' := mem_closedBall_zero_iff.1 hz
-  have hw' := mem_closedBall_zero_iff.1 hw
-  have hR : 0 ≤ R := (norm_nonneg _).trans hz'
-  rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_eq_norm]
-  calc ‖Q (e + N z) - Q (e + N w)‖ = ‖Q (N z - N w)‖ := by
-        rw [← map_sub, add_sub_add_left_eq_sub]
-    _ ≤ C * (L / 2 * (‖z‖ + ‖w‖) * ‖z - w‖) := by
-        grw [hQ, hN z (closedBall_subset_closedBall hRδ hz) w (closedBall_subset_closedBall hRδ hw)]
-    _ ≤ C * (L / 2 * (R + R) * ‖z - w‖) := by gcongr
-    _ = C * L * R * ‖z - w‖ := by ring
+  simpa using lipschitzOnWith_apply_add_apply_add (e := e) hQ hN (k := 0) (κ := 0) (by simp)
+    (by simpa using hRδ)
 
 end Seminormed
 
@@ -407,6 +465,55 @@ theorem exists_mem_range_norm_le_add_add_eq_zero [CompleteSpace E] (hN0 : N 0 = 
     (mem_closedBall_self hR0) (edist_ne_top _ _)
   obtain ⟨hxQ, hxe⟩ := (mem_range_and_add_add_eq_zero_iff hDQ).2 hfix.symm
   exact ⟨x, hxQ, mem_closedBall_zero_iff.1 hxs, hxe⟩
+
+/-- **Existence with a prescribed kernel component.** Let `E` be complete, `N 0 = 0` and `D`
+additive, and let `k` lie in the kernel of `D` with `‖k‖ ≤ κ`. If `κ + ρ ≤ δ`,
+`2 C L (κ + ρ) ≤ 1` and `2 C ‖e‖ + C L κ² ≤ ρ`, the equation `e + D x + N x = 0` has a solution `x`
+with `‖x - k‖ ≤ ρ` whose kernel component `x - Q (D x)` is `k`. It is `k` plus the fixed point of
+the contraction `z ↦ -Q (e + N (k + z))` of the closed ball of radius `ρ`. -/
+theorem exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq [CompleteSpace E] (hN0 : N 0 = 0)
+    (hD : ∀ x y, D (x + y) = D x + D y) {k : E} (hk : D k = 0) {κ ρ : ℝ} (hkκ : ‖k‖ ≤ κ)
+    (hδ : κ + ρ ≤ δ) (hκρ : 2 * C * L * (κ + ρ) ≤ 1) (hρ : 2 * C * ‖e‖ + C * L * κ ^ 2 ≤ ρ) :
+    ∃ x, ‖x - k‖ ≤ ρ ∧ e + D x + N x = 0 ∧ x - Q (D x) = k := by
+  have hκ : 0 ≤ κ := (norm_nonneg k).trans hkκ
+  have hρ0 : 0 ≤ ρ := le_trans (by positivity) hρ
+  set T : E → E := fun z ↦ -Q (e + N (k + z)) with hT
+  -- On the ball of radius `ρ`, `T` is Lipschitz with constant `C L (κ + ρ) ≤ 1 / 2`.
+  have hlip : LipschitzOnWith (C * L * (κ + ρ)).toNNReal T (closedBall 0 ρ) :=
+    LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦ by
+      simp only [hT]
+      rw [dist_eq_norm, neg_sub_neg, norm_sub_rev, ← dist_eq_norm]
+      exact (lipschitzOnWith_apply_add_apply_add (e := e) hQ hN hkκ hδ).dist_le_mul z hz w hw
+  -- The centre is moved by `T` by at most `C (‖e‖ + L κ² / 2)`, since `N` is quadratic at `0`.
+  have hT0 : ‖T 0‖ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
+    have hNk := hN k (mem_closedBall_zero_iff.2 (hkκ.trans ((le_add_of_nonneg_right hρ0).trans
+      hδ))) 0 (mem_closedBall_self ((add_nonneg hκ hρ0).trans hδ))
+    rw [hN0, sub_zero, norm_zero, add_zero, sub_zero, mul_assoc] at hNk
+    calc ‖T 0‖ ≤ C * ‖e + N k‖ := by simpa only [hT, add_zero, norm_neg] using hQ (e + N k)
+      _ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
+          grw [norm_add_le, hNk, ← sq, hkκ]
+  have hmaps : MapsTo T (closedBall 0 ρ) (closedBall 0 ρ) := by
+    intro z hz
+    have h := hlip.dist_le_mul z hz 0 (mem_closedBall_self hρ0)
+    rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_zero_right] at h
+    rw [mem_closedBall_zero_iff] at hz ⊢
+    calc ‖T z‖ ≤ ‖T z - T 0‖ + ‖T 0‖ := norm_le_norm_sub_add _ _
+      _ ≤ C * L * (κ + ρ) * ρ + C * (‖e‖ + L / 2 * κ ^ 2) := by grw [h, hz, hT0]
+      _ ≤ ρ := by nlinarith [mul_le_mul_of_nonneg_right hκρ hρ0]
+  have hK : ContractingWith (Real.toNNReal (C * L * (κ + ρ))) (hmaps.restrict T _ _) :=
+    ⟨Real.toNNReal_lt_one.2 (by linarith), hlip.mapsToRestrict hmaps⟩
+  obtain ⟨z, hzs, hfix, -⟩ := hK.exists_fixedPoint' isClosed_closedBall.isComplete hmaps
+    (mem_closedBall_self hρ0) (edist_ne_top _ _)
+  -- `x = k + z` solves the equation, and `Q (D x) = z`.
+  have hz : z = Q (-(e + N (k + z))) := by rw [map_neg]; exact hfix.symm
+  have hDz : D z = -(e + N (k + z)) := by
+    conv_lhs => rw [hz]
+    exact hDQ _
+  have hDx : D (k + z) = -(e + N (k + z)) := by rw [hD, hk, zero_add, hDz]
+  refine ⟨k + z, by rwa [add_sub_cancel_left, ← mem_closedBall_zero_iff], ?_, ?_⟩
+  · rw [hDx]
+    abel
+  · rw [hDx, ← hz, add_sub_cancel_right]
 
 end Normed
 
