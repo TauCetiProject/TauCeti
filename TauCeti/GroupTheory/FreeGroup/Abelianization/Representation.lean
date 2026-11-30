@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.GroupTheory.Automorphism.Outer
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
-public import TauCeti.GroupTheory.FreeGroup.Nielsen
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
@@ -190,7 +190,8 @@ theorem toMatrix_abelianizationMap (γ : MulAut (_root_.FreeGroup ι)) :
 
 /-- `autToGL` of the automorphism inverting `g_i` is the diagonal matrix with `-1` at `i` and `1`
 elsewhere. -/
-theorem autToGL_invAt (i : ι) : autToGL (invAt i) = diagGL (Function.update 1 i (-1)) := by
+theorem autToGL_invertAut (i : ι) :
+    autToGL (invertAut i) = diagGL (Function.update 1 i (-1)) := by
   ext a b
   by_cases hb : b = i
   · subst hb
@@ -226,11 +227,12 @@ theorem autToGL_surjective : Function.Surjective (autToGL (ι := ι)) := by
       rw [not_nonempty_iff] at hne
       simp [Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply] at h
     obtain ⟨i⟩ := this
-    have hT : Matrix.GeneralLinearGroup.det (autToGL (invAt i)) = -1 := by
-      simp [autToGL_invAt, Finset.prod_update_of_mem]
-    obtain ⟨γ, hγ⟩ := hE (x := autToGL (invAt i) * M) (by simp [hT, h])
-    refine ⟨invAt i * γ, ?_⟩
-    rw [_root_.map_mul, hγ, ← mul_assoc, ← _root_.map_mul, invAt_mul_self, _root_.map_one, one_mul]
+    have hT : Matrix.GeneralLinearGroup.det (autToGL (invertAut i)) = -1 := by
+      simp [autToGL_invertAut, Finset.prod_update_of_mem]
+    obtain ⟨γ, hγ⟩ := hE (x := autToGL (invertAut i) * M) (by simp [hT, h])
+    refine ⟨invertAut i * γ, ?_⟩
+    rw [_root_.map_mul, hγ, ← mul_assoc, ← _root_.map_mul, invertAut_mul_self, _root_.map_one,
+      one_mul]
 
 /-! ### The kernel `IA` and the outer automorphism group -/
 

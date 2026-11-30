@@ -34,7 +34,8 @@ killed by the differential to degree `c.next i` is killed by every differential 
 `K.X n` killed by the differential is a cycle, `HomologicalComplex.moduleCatCyclesMk`.  This
 constructor directly returns an element of `K.cycles n` for modules over a ring in any universe,
 whereas Mathlib's `HomologicalComplex.cyclesMk` returns an element of
-`(forget₂ C Ab).obj (K.cycles n)`.
+`(forget₂ C Ab).obj (K.cycles n)`. In degree zero of a chain complex, every element is a cycle
+through `ChainComplex.cycles₀Iso` (`ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply`).
 A chain map that is a monomorphism in degree `j` reflects the vanishing of the differential into
 degree `j` (`HomologicalComplex.d_apply_eq_zero_of_d_f_apply_eq_zero`).
 A linear map into `K.X n` whose values are cycles induces a class map into the homology,
@@ -1039,6 +1040,17 @@ lemma homologyEquivOfDEqZero_homologyπ (hij : K.d i j = 0) (hjk : K.d j k = 0)
 end HomologyOfDEqZero
 
 end HomologicalComplex
+
+namespace ChainComplex
+
+/-- The identification `cycles₀Iso` of the degree-zero cycles of a chain complex of modules with
+its degree-zero term is inverse to the inclusion of the cycles, on elements. -/
+@[simp]
+lemma moduleCat_iCycles_cycles₀Iso_inv_apply {R : Type*} [Ring R]
+    (K : ChainComplex (ModuleCat R) ℕ) (a : K.X 0) : (K.iCycles 0).hom (K.cycles₀Iso.inv a) = a :=
+  ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) a
+
+end ChainComplex
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
