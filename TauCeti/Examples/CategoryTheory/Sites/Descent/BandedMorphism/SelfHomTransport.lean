@@ -17,6 +17,14 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomTranspo
   isomorphisms.
 * The functor on the core of the fibre sends `x` to the fibre morphism sheaf functor at `x`.
 * The self transport is the endpoint transport along the same isomorphism at both endpoints.
+* If the sections of `H_x(X)` over a slice object are empty, so are those of `H_{x'}(X)`.
+
+For groupoid fibres:
+
+* Transport around any automorphism of `x` is the identity.
+* Two isomorphisms `x ≅ x'` induce equal transport isomorphisms, with equal inverses.
+* Two distinct parallel arrows of the core have the same image, so the functor on the core is not
+  faithful as soon as the fibre has an object with a nontrivial automorphism.
 -/
 
 public section
@@ -74,5 +82,34 @@ example (x : Core (F.obj (.mk (op U)))) :
 example (X : HomCategory b b) (e : x ≅ x') :
     (selfHomSheafTransportIso X e).inv = (fiberHomEndpointTransportIso X e e).inv := by
   rw [fiberHomEndpointTransportIso_self]
+
+/-- No section is created by transport: empty sections over a slice object stay empty. -/
+example (X : HomCategory b b) (e : x ≅ x') (T : (Over U)ᵒᵖ)
+    (h : IsEmpty (((fiberHomSheafFunctor b b J U x x).obj X).obj.obj T)) :
+    IsEmpty (((fiberHomSheafFunctor b b J U x' x').obj X).obj.obj T) :=
+  ⟨fun q ↦ h.false ((selfHomSheafTransportIso X e).inv.hom.app T q)⟩
+
+variable [∀ V : C, IsGroupoid (F.obj (.mk (op V)))]
+
+/-- Transport around an automorphism of `x` is the identity. -/
+example (X : HomCategory b b) (e : x ≅ x) : selfHomSheafTransport X e = 𝟙 _ :=
+  selfHomSheafTransport_self X e
+
+/-- Two isomorphisms `x ≅ x'` induce the same transport isomorphism, including its inverse. -/
+example (X : HomCategory b b) (e f : x ≅ x') :
+    (selfHomSheafTransportIso X e).inv = (selfHomSheafTransportIso X f).inv := by
+  rw [selfHomSheafTransportIso_independent X e f]
+
+/-- Two parallel arrows of the core have the same image under the functor on the core. -/
+example {y z : Core (F.obj (.mk (op U)))} (e f : y ⟶ z) :
+    (selfHomSheafObjectFunctor (J := J) b U).map e = (selfHomSheafObjectFunctor b U).map f :=
+  selfHomSheafObjectFunctor_map_eq e f
+
+/-- Hence the functor on the core is not faithful when some object has an automorphism other than
+the identity. -/
+example {y : Core (F.obj (.mk (op U)))} (e : y ⟶ y) (he : e ≠ 𝟙 y) :
+    ¬ (selfHomSheafObjectFunctor (J := J) b U).Faithful := fun _ ↦
+  he (Functor.map_injective (selfHomSheafObjectFunctor (J := J) b U)
+    (selfHomSheafObjectFunctor_map_eq e (𝟙 y)))
 
 end TauCeti.Examples.SelfHomTransport
