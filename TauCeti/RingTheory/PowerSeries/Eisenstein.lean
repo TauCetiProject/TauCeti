@@ -305,8 +305,9 @@ theorem exists_eq_X_mul_aeval_of_linear_const {K : Type*} [Field K] {g : K⟦X�
   exact h0
 
 /-- Bilu–Borichev tail-series reduction: if `P ∈ K[X][Y]` annihilates `f ∈ K⟦X⟧` and `P_Y(f) ≠ 0`,
-then splitting `f = b + X ^ N * (C g₀ + u)` at `N = order (P_Y(f)) + 1` satisfies
-`u = X * R(X, u)` for a bivariate polynomial `R ∈ K[X][Y]`. -/
+then for some `N ≥ 1`, `g₀ ∈ K`, and `u ∈ K⟦X⟧` with `coeff 0 u = 0`, splitting
+`f = (trunc N f : K⟦X⟧) + X ^ N * (C g₀ + u)` gives `u = X * R(X, u)` for a bivariate polynomial
+`R ∈ K[X][Y]`. -/
 theorem exists_tail_eq_X_mul_aeval_of_aeval_eq_zero {K : Type*} [Field K] {f : K⟦X⟧}
     {P : K[X][X]} (hf : Polynomial.aeval f P = 0) (hfd : Polynomial.aeval f P.derivative ≠ 0) :
     ∃ (N : ℕ) (g₀ : K) (u : K⟦X⟧) (R : K[X][X]),
