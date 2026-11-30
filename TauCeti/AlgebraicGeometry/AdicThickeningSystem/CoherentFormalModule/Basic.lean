@@ -488,6 +488,29 @@ theorem pullbackCongr_inv_app_app {f g : 𝔛 ⟶ 𝔜} (h : f = g) (M : Coheren
     Scheme.Modules.pullbackCongr]
   rfl
 
+/-- `pullbackCongr` on a reflexive equality is the identity natural isomorphism. -/
+@[simp]
+theorem pullbackCongr_refl {f : 𝔛 ⟶ 𝔜} (h : f = f) :
+    pullbackCongr h = Iso.refl (pullback f) := by
+  simp [pullbackCongr]
+
+/-- Vertical composition of `pullbackCongr` natural isomorphisms agrees with transitivity of
+equalities. -/
+theorem pullbackCongr_trans {f₁ f₂ f₃ : 𝔛 ⟶ 𝔜} (p : f₁ = f₂) (q : f₂ = f₃) :
+    pullbackCongr p ≪≫ pullbackCongr q = pullbackCongr (p.trans q) := by
+  subst p q
+  simp [pullbackCongr]
+
+/-- Componentwise composition of `pullbackCongr` isomorphisms agrees with transitivity of
+equalities. -/
+@[reassoc (attr := simp)]
+theorem pullbackCongr_hom_app_trans {f₁ f₂ f₃ : 𝔛 ⟶ 𝔜} (p : f₁ = f₂) (q : f₂ = f₃)
+    (M : CoherentFormalModule 𝔜) :
+    (pullbackCongr p).hom.app M ≫ (pullbackCongr q).hom.app M =
+      (pullbackCongr (p.trans q)).hom.app M := by
+  subst p q
+  simp [pullbackCongr]
+
 /-- Pulling coherent formal modules back along the identity morphism of an adic thickening system
 is naturally isomorphic to the identity functor. -/
 def pullbackId (𝔛 : AdicThickeningSystem.{u}) :
@@ -1009,9 +1032,7 @@ instance completionFunctorBotInv_additive : (completionFunctorBotInv X).Additive
 
 private noncomputable def botCompletionLevelIso (N : CoherentFormalModule (X.formalCompletion ⊥)) :
     ∀ n, ((completionFunctor X ⊥).obj ((completionFunctorBotInv X).obj N)).obj n ≅ N.obj n
-  | 0 => (Modules.pullbackComp (toScheme X ⊥ 0) (inv (toScheme X ⊥ 0)) ≪≫
-      Modules.pullbackCongr (IsIso.hom_inv_id (toScheme X ⊥ 0)) ≪≫
-      Modules.pullbackId _).app (N.obj 0)
+  | 0 => (Modules.pullbackCompIsoId (IsIso.hom_inv_id (toScheme X ⊥ 0))).app (N.obj 0)
   | n + 1 =>
     (Functor.FullyFaithful.ofFullyFaithful
       (Modules.pullback ((X.formalCompletion ⊥).ι n))).preimageIso
@@ -1025,9 +1046,7 @@ private lemma botCompletionLevelIso_naturality
       (botCompletionLevelIso X M n).hom ≫ φ.app n := by
   induction n with
   | zero =>
-    exact (Modules.pullbackComp (toScheme X ⊥ 0) (inv (toScheme X ⊥ 0)) ≪≫
-      Modules.pullbackCongr (IsIso.hom_inv_id (toScheme X ⊥ 0)) ≪≫
-      Modules.pullbackId _).hom.naturality (φ.app 0)
+    exact (Modules.pullbackCompIsoId (IsIso.hom_inv_id (toScheme X ⊥ 0))).hom.naturality (φ.app 0)
   | succ n ih =>
     refine (Modules.pullback ((X.formalCompletion ⊥).ι n)).map_injective ?_
     have hpre (P : CoherentFormalModule (X.formalCompletion ⊥)) :
@@ -1062,24 +1081,18 @@ noncomputable def botCompletionCounitIso :
 
 /-- At level `0`, `botCompletionCounitIso X` is the pullback cancellation isomorphism for
 `toScheme X ⊥ 0`. -/
-@[simp]
 theorem botCompletionCounitIso_hom_app_app_zero
     (N : CoherentFormalModule (X.formalCompletion ⊥)) :
     ((botCompletionCounitIso X).hom.app N).app 0 =
-      (Modules.pullbackComp (toScheme X ⊥ 0) (inv (toScheme X ⊥ 0))).hom.app (N.obj 0) ≫
-        (Modules.pullbackCongr (IsIso.hom_inv_id (toScheme X ⊥ 0))).hom.app (N.obj 0) ≫
-          (Modules.pullbackId ((X.formalCompletion ⊥).X 0)).hom.app (N.obj 0) :=
+      (Modules.pullbackCompIsoId (IsIso.hom_inv_id (toScheme X ⊥ 0))).hom.app (N.obj 0) :=
   (rfl)
 
 /-- At level `0`, the inverse of `botCompletionCounitIso X` is the inverse pullback cancellation
 isomorphism for `toScheme X ⊥ 0`. -/
-@[simp]
 theorem botCompletionCounitIso_inv_app_app_zero
     (N : CoherentFormalModule (X.formalCompletion ⊥)) :
     ((botCompletionCounitIso X).inv.app N).app 0 =
-      (Modules.pullbackId ((X.formalCompletion ⊥).X 0)).inv.app (N.obj 0) ≫
-        (Modules.pullbackCongr (IsIso.hom_inv_id (toScheme X ⊥ 0))).inv.app (N.obj 0) ≫
-          (Modules.pullbackComp (toScheme X ⊥ 0) (inv (toScheme X ⊥ 0))).inv.app (N.obj 0) :=
+      (Modules.pullbackCompIsoId (IsIso.hom_inv_id (toScheme X ⊥ 0))).inv.app (N.obj 0) :=
   (rfl)
 
 instance essSurj_completionFunctor_bot : (completionFunctor X ⊥).EssSurj where

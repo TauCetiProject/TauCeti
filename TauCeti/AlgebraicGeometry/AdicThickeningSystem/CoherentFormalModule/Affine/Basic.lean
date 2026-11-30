@@ -23,8 +23,7 @@ Transporting the section-tower functors along `specIso J` yields:
   `R ⧸ J ^ (n + 1)` is Noetherian (`isEquivalence_specFiniteSectionsTower`,
   `isEquivalence_specFiniteSectionsTower_iff`) — in particular when `J` is finitely generated and
   `R ⧸ J` is Noetherian (`isEquivalence_specFiniteSectionsTower_of_fg`), or when `R` is
-  Noetherian — and fails to be essentially surjective without Noetherianity even for `J = ⊥`
-  (`not_essSurj_specFiniteSectionsTower_mvPolynomial`).
+  Noetherian.
 * `coherentFormalModuleEquivSpecSelf`: when `R` is Noetherian and `J`-adically complete, coherent
   formal modules on `(Spec R)/V(J)` are equivalent to finite `R`-modules (`FGModuleCat R`), with
   inverse functor `specFiniteSectionsLim J` taking the inverse limit of levelwise global sections.
@@ -185,30 +184,23 @@ instance isEquivalence_specFiniteSectionsTower (J : Ideal R)
 finite `J`-adic systems if and only if every quotient `R ⧸ J ^ (n + 1)` is Noetherian. -/
 theorem isEquivalence_specFiniteSectionsTower_iff (J : Ideal R) :
     (specFiniteSectionsTower J).IsEquivalence ↔ ∀ n, IsNoetherianRing (R ⧸ J ^ (n + 1)) := by
-  refine ⟨fun h ↦ (CoherentFormalModule.essSurj_finiteSectionsTower_iff J).1 ⟨fun F ↦ ?_⟩,
+  refine ⟨fun h ↦ (CoherentFormalModule.isEquivalence_finiteSectionsTower_iff J).1 ?_,
     fun h ↦ @isEquivalence_specFiniteSectionsTower _ _ J h⟩
-  have := h
-  obtain ⟨M, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage (F := specFiniteSectionsTower J) F
-  exact ⟨(CoherentFormalModule.pullback (specIso J).inv).obj M, ⟨e⟩⟩
+  have : (CoherentFormalModule.pullback (specIso J).inv ⋙
+      CoherentFormalModule.finiteSectionsTower J).IsEquivalence := h
+  exact Functor.isEquivalence_of_comp_left
+    (CoherentFormalModule.pullback (specIso J).inv)
+    (CoherentFormalModule.finiteSectionsTower J)
 
 /-- When `J` is finitely generated and `R ⧸ J` is Noetherian, taking levelwise global sections
 identifies coherent formal modules on `(Spec R)/V(J)` with finite `J`-adic systems, without any
 `J`-adic completeness or global Noetherianity assumption on `R`. -/
 theorem isEquivalence_specFiniteSectionsTower_of_fg (J : Ideal R) (fg : J.FG)
     [IsNoetherianRing (R ⧸ J)] :
-    (specFiniteSectionsTower J).IsEquivalence :=
-  have : ∀ n, IsNoetherianRing (R ⧸ J ^ (n + 1)) := fun n ↦
-    Ideal.isNoetherianRing_quotient_pow_of_fg J fg (n + 1)
-  inferInstance
-
-/-- **Essential surjectivity of `specFiniteSectionsTower` fails without Noetherianity.** Over
-`MvPolynomial ℕ k` (`k` nontrivial), `specFiniteSectionsTower ⊥` is not essentially surjective. -/
-theorem not_essSurj_specFiniteSectionsTower_mvPolynomial (k : Type u) [CommRing k] [Nontrivial k] :
-    ¬ (specFiniteSectionsTower (⊥ : Ideal (MvPolynomial ℕ k))).EssSurj := by
-  intro hEss
-  refine CoherentFormalModule.not_essSurj_finiteSectionsTower_mvPolynomial k ⟨fun F ↦ ?_⟩
-  obtain ⟨M, ⟨e⟩⟩ := hEss.mem_essImage F
-  exact ⟨(CoherentFormalModule.pullback (specIso (⊥ : Ideal (MvPolynomial ℕ k))).inv).obj M, ⟨e⟩⟩
+    (specFiniteSectionsTower J).IsEquivalence := by
+  have := CoherentFormalModule.isEquivalence_finiteSectionsTower_of_fg J fg
+  exact inferInstanceAs (CoherentFormalModule.pullback (specIso J).inv ⋙
+    CoherentFormalModule.finiteSectionsTower J).IsEquivalence
 
 /-- The inverse limit of levelwise global sections of a coherent formal module on
 `(Spec R)/V(J)`. -/

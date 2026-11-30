@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Exact
 
 /-!
@@ -31,7 +32,10 @@ surjective transitions, the resulting sequence `0 → lim A → ∏ₙ Aₙ → 
 * `TauCeti.ModuleTower.productπ`: the projections `∏ₖ Aₖ → Aₙ`, related to the shift by
   `TauCeti.ModuleTower.shiftNatTrans_comp_productπ`.
 * `TauCeti.ModuleTower.limFunctor`: the limit functor `A ↦ lim A` on towers, with the inclusion
-  `TauCeti.ModuleTower.limι : lim A → ∏ₙ Aₙ`.
+  `TauCeti.ModuleTower.limι : lim A → ∏ₙ Aₙ` and comparison `TauCeti.ModuleTower.limFunctorIsoLim`
+  with Mathlib's `CategoryTheory.Limits.lim`.
+* `TauCeti.ModuleTower.limRestrictScalarsNatIso`: natural isomorphism commuting `limFunctor` with
+  `ModuleCat.restrictScalars`.
 * `TauCeti.ModuleTower.shortExact_limι_shiftNatTrans`: for a tower with vanishing `lim¹`,
   `0 → lim A → ∏ₙ Aₙ → ∏ₙ Aₙ → 0` is short exact.
 -/
@@ -156,6 +160,93 @@ theorem shortExact_limι_shiftNatTrans {F : ModuleTower.{v} R} (hF : Subsingleto
     (exact_lim_subtype_shift F)
   mono_f := (ModuleCat.mono_iff_injective _).2 F.lim.injective_subtype
   epi_g := (ModuleCat.epi_iff_surjective _).2 (F.subsingleton_limOne_iff.1 hF)
+
+section RestrictScalars
+
+universe u₁ u₂
+
+/-- `limFunctor R` is naturally isomorphic to Mathlib's `CategoryTheory.Limits.lim`. -/
+def limFunctorIsoLim (R : Type u) [Ring R] :
+    limFunctor.{v} R ≅ Limits.lim :=
+  NatIso.ofComponents
+    (fun F ↦ Limits.IsLimit.conePointUniqueUpToIso F.isLimitLimCone (Limits.limit.isLimit F))
+    fun {F G} f ↦ by
+      refine Limits.limit.hom_ext fun j ↦ ?_
+      have hG : (Limits.IsLimit.conePointUniqueUpToIso G.isLimitLimCone
+          (Limits.limit.isLimit G)).hom ≫ Limits.limit.π G j = G.limCone.π.app j :=
+        Limits.IsLimit.conePointUniqueUpToIso_hom_comp _ _ j
+      have hF : (Limits.IsLimit.conePointUniqueUpToIso F.isLimitLimCone
+          (Limits.limit.isLimit F)).hom ≫ Limits.limit.π F j = F.limCone.π.app j :=
+        Limits.IsLimit.conePointUniqueUpToIso_hom_comp _ _ j
+      have hπ : ((limFunctor R).map f : F.limCone.pt ⟶ G.limCone.pt) ≫ G.limCone.π.app j =
+          F.limCone.π.app j ≫ f.app j := by
+        ext x
+        exact LinearMap.congr_fun (limπ_comp_limMap f j.unop) x
+      exact (Category.assoc _ _ _).trans
+        ((congrArg (_ ≫ ·) hG).trans
+          (hπ.trans
+            ((congrArg (· ≫ f.app j) hF.symm).trans
+              ((Category.assoc _ _ _).trans
+                ((congrArg (_ ≫ ·) (Limits.limMap_π f j).symm).trans
+                  (Category.assoc _ _ _).symm)))))
+
+variable {R} in
+@[simp]
+theorem limFunctorIsoLim_hom_app_π (F : ModuleTower.{v} R) (j : ℕᵒᵖ) :
+    (limFunctorIsoLim.{v} R).hom.app F ≫ Limits.limit.π F j = F.limCone.π.app j :=
+  Limits.IsLimit.conePointUniqueUpToIso_hom_comp F.isLimitLimCone (Limits.limit.isLimit F) j
+
+variable {R} in
+@[simp]
+theorem limFunctorIsoLim_inv_app_π (F : ModuleTower.{v} R) (j : ℕᵒᵖ) :
+    (limFunctorIsoLim.{v} R).inv.app F ≫ F.limCone.π.app j = Limits.limit.π F j :=
+  Limits.IsLimit.conePointUniqueUpToIso_inv_comp F.isLimitLimCone (Limits.limit.isLimit F) j
+
+/-- Taking `limFunctor` commutes naturally with `ModuleCat.restrictScalars` via Mathlib's
+`CategoryTheory.preservesLimitNatIso`. -/
+def limRestrictScalarsNatIso {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (φ : R →+* S) :
+    limFunctor.{v} S ⋙ ModuleCat.restrictScalars φ ≅
+      (Functor.whiskeringRight ℕᵒᵖ (ModuleCat.{v} S) (ModuleCat.{v} R)).obj
+          (ModuleCat.restrictScalars φ) ⋙
+        limFunctor.{v} R :=
+  letI : Limits.PreservesLimitsOfShape ℕᵒᵖ (ModuleCat.restrictScalars.{v} φ) :=
+    ⟨fun {_} ↦ inferInstance⟩
+  Functor.isoWhiskerRight (limFunctorIsoLim.{v} S) (ModuleCat.restrictScalars φ) ≪≫
+    preservesLimitNatIso (ModuleCat.restrictScalars.{v} φ) ≪≫
+    Functor.isoWhiskerLeft _ (limFunctorIsoLim.{v} R).symm
+
+/-- On each tower `F`, `limRestrictScalarsNatIso φ` restricts to `limRestrictScalarsIso φ F`. -/
+theorem limRestrictScalarsNatIso_app {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
+    (φ : R →+* S) (F : ModuleTower.{v} S) :
+    (limRestrictScalarsNatIso.{v} φ).app F = limRestrictScalarsIso φ F := by
+  let : Limits.PreservesLimitsOfShape ℕᵒᵖ (ModuleCat.restrictScalars.{v} φ) :=
+    ⟨fun {_} ↦ inferInstance⟩
+  ext1
+  refine (isLimitLimCone (F ⋙ ModuleCat.restrictScalars φ)).hom_ext fun j ↦ ?_
+  have h1 : (limFunctorIsoLim.{v} R).inv.app (F ⋙ ModuleCat.restrictScalars φ) ≫
+      (limCone (F ⋙ ModuleCat.restrictScalars φ)).π.app j =
+      Limits.limit.π (F ⋙ ModuleCat.restrictScalars φ) j :=
+    limFunctorIsoLim_inv_app_π (F ⋙ ModuleCat.restrictScalars φ) j
+  have h2 : (preservesLimitNatIso (ModuleCat.restrictScalars.{v} φ)).hom.app F ≫
+      Limits.limit.π (F ⋙ ModuleCat.restrictScalars φ) j =
+      (ModuleCat.restrictScalars φ).map (Limits.limit.π F j) :=
+    preservesLimitIso_hom_π (ModuleCat.restrictScalars.{v} φ) F j
+  have h3 : (ModuleCat.restrictScalars φ).map ((limFunctorIsoLim.{v} S).hom.app F) ≫
+      (ModuleCat.restrictScalars φ).map (Limits.limit.π F j) =
+      (ModuleCat.restrictScalars φ).map (F.limCone.π.app j) := by
+    rw [← Functor.map_comp, limFunctorIsoLim_hom_app_π]
+    rfl
+  have hcomp : ((limRestrictScalarsNatIso.{v} φ).hom.app F) ≫
+      (limCone (F ⋙ ModuleCat.restrictScalars φ)).π.app j =
+      (ModuleCat.restrictScalars φ).map (F.limCone.π.app j) :=
+    (Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+        ((congrArg (_ ≫ ·) h1).trans h2))).trans h3)
+  refine hcomp.trans ?_
+  ext x
+  exact (limπ_limRestrictScalarsIso_hom φ F j.unop x).symm
+
+end RestrictScalars
 
 end ModuleTower
 

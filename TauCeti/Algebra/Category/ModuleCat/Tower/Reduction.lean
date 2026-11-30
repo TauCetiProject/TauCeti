@@ -95,9 +95,6 @@ noncomputable abbrev reduction : ModuleTower.{v} A :=
 noncomputable abbrev reductionπ (n : ℕ) : M →ₗ[A] (reduction I M).obj (op n) :=
   quotientsπ _ (I.pow_succ_smul_top_antitone M) n
 
-instance [Module.Finite A M] (n : ℕ) : Module.Finite A ((reduction I M).obj (op n)) :=
-  .of_surjective _ (quotientsπ_surjective _ (I.pow_succ_smul_top_antitone M) n)
-
 /-- **The reduction of a module is an `I`-adic system.** -/
 theorem isAdicSystem_reduction : (reduction I M).IsAdicSystem I where
   transition_surjective := transition_quotients_surjective _ _

@@ -386,7 +386,7 @@ theorem essSurj_finiteSectionsTower_iff (I : Ideal R) :
   let S := R ⧸ I ^ (n + 1)
   let φ : R →+* S := Ideal.Quotient.mk (I ^ (n + 1))
   let M : ModuleCat.{u} R := (ModuleCat.restrictScalars φ).obj (ModuleCat.of S (S ⧸ J))
-  have : Module.Finite S (S ⧸ J) := .of_surjective J.mkQ (Submodule.mkQ_surjective J)
+  have : Module.Finite S (S ⧸ J) := Module.Finite.quotient S J
   have : Module.Finite R M :=
     (φ.finite_restrictScalars_iff Ideal.Quotient.mk_surjective (ModuleCat.of S (S ⧸ J))).2
       inferInstance

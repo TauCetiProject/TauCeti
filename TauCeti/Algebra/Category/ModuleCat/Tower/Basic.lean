@@ -661,40 +661,11 @@ theorem limπ_limRestrictScalarsIso_inv {R : Type u₁} {S : Type u₂} [Ring R]
     (x : ModuleTower.lim (F ⋙ ModuleCat.restrictScalars φ)) :
     dsimp% only [CategoryTheory.Functor.comp_obj]
       (F.limπ n ((limRestrictScalarsIso φ F).inv x)) =
-      limπ (F ⋙ ModuleCat.restrictScalars φ) n x := by
-  have h1 := limπ_limRestrictScalarsIso_hom φ F n ((limRestrictScalarsIso φ F).inv x)
-  have h2 : (limRestrictScalarsIso φ F).hom ((limRestrictScalarsIso φ F).inv x) = x := by
-    rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply]
-  rw [h2] at h1
-  exact h1.symm
-
-/-- `limRestrictScalarsIso` is natural in the tower: restricting scalars commutes with the map
-induced on inverse limits by a morphism of towers. -/
-@[reassoc]
-theorem limRestrictScalarsIso_hom_naturality {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
-    (φ : R →+* S) {F G : ModuleTower.{v} S} (f : F ⟶ G) :
-    (ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (limMap f)) ≫
-        (limRestrictScalarsIso φ G).hom =
-      (limRestrictScalarsIso φ F).hom ≫
-        ModuleCat.ofHom (limMap (Functor.whiskerRight f (ModuleCat.restrictScalars φ))) := by
-  refine (isLimitLimCone (G ⋙ ModuleCat.restrictScalars φ)).hom_ext fun j ↦ ?_
-  have hcG : (limRestrictScalarsIso φ G).hom ≫
-      (limCone (G ⋙ ModuleCat.restrictScalars φ)).π.app j =
-      (ModuleCat.restrictScalars φ).map (G.limCone.π.app j) :=
-    Limits.IsLimit.conePointUniqueUpToIso_hom_comp _ _ j
-  have hcF : (limRestrictScalarsIso φ F).hom ≫
-      (limCone (F ⋙ ModuleCat.restrictScalars φ)).π.app j =
-      (ModuleCat.restrictScalars φ).map (F.limCone.π.app j) :=
-    Limits.IsLimit.conePointUniqueUpToIso_hom_comp _ _ j
-  ext x
-  have h1 := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hcG)
-    ((ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (limMap f)) x)
-  have h2 := LinearMap.congr_fun (limπ_comp_limMap f j.unop) x
-  have h3 := LinearMap.congr_fun
-    (limπ_comp_limMap (Functor.whiskerRight f (ModuleCat.restrictScalars φ)) j.unop)
-    ((limRestrictScalarsIso φ F).hom x)
-  have h4 := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hcF) x
-  exact h1.trans (h2.trans ((congrArg (f.app j).hom h4.symm).trans h3.symm))
+      limπ (F ⋙ ModuleCat.restrictScalars φ) n x :=
+  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (Limits.IsLimit.conePointUniqueUpToIso_inv_comp
+      (Limits.isLimitOfPreserves (ModuleCat.restrictScalars φ) F.isLimitLimCone)
+      (isLimitLimCone (F ⋙ ModuleCat.restrictScalars φ)) (op n))) x
 
 end RestrictScalars
 
