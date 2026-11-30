@@ -57,10 +57,13 @@ the data read at the moved target point `y + d(z)`, with `K_t` corrected by the 
 the realization along `u + d(μ, ·)` is that along `u` of the moved data at `μ`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`). They are the original
 data where `d(μ, ·)` vanishes near the domain point
-(`TauCeti.SymplecticForm.moved_eq_of_eventuallyEq_zero`), so that there a solution of the Floer
-equation of the original data solves that of the moved data
-(`TauCeti.SymplecticForm.isComplexLinearMap_moved`), and they are as regular as the original data
-when `d` is (`TauCeti.SymplecticForm.contDiffAt_movedTimeHamiltonian`).
+(`TauCeti.SymplecticForm.movedAlmostComplex_eq_of_eq_zero`,
+`TauCeti.SymplecticForm.movedHamiltonian_eq_of_eq_zero`,
+`TauCeti.SymplecticForm.movedTimeHamiltonian_eq_of_eventuallyEq_zero`), so that there a solution
+of the Floer equation of the original data solves that of the moved data
+(`TauCeti.SymplecticForm.isComplexLinearMap_movedAlmostComplex_of_eq`). They are `C^n` when the
+original data and `d` are, except that the moved `dt`-Hamiltonians need `d` to be `C^{n+1}`
+(`TauCeti.SymplecticForm.contDiffAt_movedTimeHamiltonian`).
 
 An estimate of the weighted energy of test sections by `∫ ‖D_u ξ‖²` and an `L²` norm on a compact
 set gives the estimate of Peetre's argument
@@ -603,31 +606,42 @@ theorem floerConformalSobolevOperator_fun_add_eq_moved (ω : SymplecticForm V)
   ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right hU _ _ _ hu hd hKt
 
 omit [FiniteDimensional ℝ V] in
-/-- Where a family `d` of maps and its derivative along the domain vanish at `p`, the moved data at
-`p` are the original data. -/
-theorem moved_eq_of_eq_zero_of_fderiv_eq_zero (ω : SymplecticForm V)
-    (J : P × (ℝ × ℝ) → V → AlmostComplexStructure V) (Ks Kt : P × (ℝ × ℝ) → V → ℝ)
-    {d : P × (ℝ × ℝ) → V} {p : P × (ℝ × ℝ)} (h₀ : d p = 0)
-    (h₁ : fderiv ℝ (fun w ↦ d (p.1, w)) p.2 = 0) :
-    movedAlmostComplex J d p = J p ∧ movedHamiltonian Ks d p = Ks p ∧
-      ω.movedTimeHamiltonian Kt d p = Kt p := by
-  refine ⟨funext fun y ↦ ?_, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
-    simp [movedAlmostComplex, movedHamiltonian, movedTimeHamiltonian, h₀, h₁]
+/-- Where a family `d` of maps vanishes at `p`, the moved almost complex structures at `p` are the
+original ones. -/
+theorem movedAlmostComplex_eq_of_eq_zero (J : X → V → AlmostComplexStructure V) {d : X → V}
+    {p : X} (h : d p = 0) :
+    movedAlmostComplex J d p = J p :=
+  funext fun y ↦ by simp [h]
+
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- Where a family `d` of maps vanishes at `p`, the moved Hamiltonians at `p` are the original
+ones. -/
+theorem movedHamiltonian_eq_of_eq_zero (K : X → V → ℝ) {d : X → V} {p : X} (h : d p = 0) :
+    movedHamiltonian K d p = K p :=
+  funext fun y ↦ by simp [h]
 
 omit [FiniteDimensional ℝ V] in
-/-- Where a family `d` of maps vanishes near `w` at the parameter `μ`, the moved data at `(μ, w)`
-are the original data. -/
-theorem moved_eq_of_eventuallyEq_zero (ω : SymplecticForm V)
-    (J : P × (ℝ × ℝ) → V → AlmostComplexStructure V) (Ks Kt : P × (ℝ × ℝ) → V → ℝ)
-    {d : P × (ℝ × ℝ) → V} {μ : P} {w : ℝ × ℝ} (hd : (fun w' ↦ d (μ, w')) =ᶠ[𝓝 w] 0) :
-    movedAlmostComplex J d (μ, w) = J (μ, w) ∧ movedHamiltonian Ks d (μ, w) = Ks (μ, w) ∧
-      ω.movedTimeHamiltonian Kt d (μ, w) = Kt (μ, w) :=
-  moved_eq_of_eq_zero_of_fderiv_eq_zero ω J Ks Kt hd.eq_of_nhds
+/-- Where a family `d` of maps and its derivative along the domain vanish at `p`, the moved
+`dt`-Hamiltonians at `p` are the original ones. -/
+theorem movedTimeHamiltonian_eq_of_eq_zero_of_fderiv_eq_zero (ω : SymplecticForm V)
+    (K : P × (ℝ × ℝ) → V → ℝ) {d : P × (ℝ × ℝ) → V} {p : P × (ℝ × ℝ)} (h₀ : d p = 0)
+    (h₁ : fderiv ℝ (fun w ↦ d (p.1, w)) p.2 = 0) :
+    ω.movedTimeHamiltonian K d p = K p :=
+  funext fun y ↦ by simp [h₀, h₁]
+
+omit [FiniteDimensional ℝ V] in
+/-- Where a family `d` of maps vanishes near `w` at the parameter `μ`, the moved `dt`-Hamiltonians
+at `(μ, w)` are the original ones. -/
+theorem movedTimeHamiltonian_eq_of_eventuallyEq_zero (ω : SymplecticForm V)
+    (K : P × (ℝ × ℝ) → V → ℝ) {d : P × (ℝ × ℝ) → V} {μ : P} {w : ℝ × ℝ}
+    (hd : (fun w' ↦ d (μ, w')) =ᶠ[𝓝 w] 0) :
+    ω.movedTimeHamiltonian K d (μ, w) = K (μ, w) :=
+  ω.movedTimeHamiltonian_eq_of_eq_zero_of_fderiv_eq_zero K hd.eq_of_nhds
     (hd.fderiv_eq.trans (by rw [Pi.zero_def, fderiv_const_apply]))
 
 /-- Where the moved data at `(μ, w)` are the original data, a map `u` solving the Floer equation of
 the original data at `w` solves that of the moved data. -/
-theorem isComplexLinearMap_moved {ω : SymplecticForm V}
+theorem isComplexLinearMap_movedAlmostComplex_of_eq {ω : SymplecticForm V}
     {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : P × (ℝ × ℝ) → V → ℝ}
     {u : ℝ × ℝ → V} {d : P × (ℝ × ℝ) → V} {μ : P} {w : ℝ × ℝ}
     (hdata : movedAlmostComplex J d (μ, w) = J (μ, w) ∧

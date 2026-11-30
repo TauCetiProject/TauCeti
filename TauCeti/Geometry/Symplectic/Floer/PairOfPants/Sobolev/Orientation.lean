@@ -413,7 +413,8 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
     obtain ⟨hd₂, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
       (d := fun w ↦ d (μ, w)) (q := q) (hd₀ μ hμ) hz
       (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
-    exact moved_eq_of_eq_zero_of_fderiv_eq_zero ω J Ks Kt hd₂ hd₁
+    exact ⟨movedAlmostComplex_eq_of_eq_zero J hd₂, movedHamiltonian_eq_of_eq_zero Ks hd₂,
+      ω.movedTimeHamiltonian_eq_of_eq_zero_of_fderiv_eq_zero Kt hd₂ hd₁⟩
   refine ⟨hdata, fun μ hμ q ζ hζ ↦ ?_, fun μ hμ q z hz hzR ↦ ?_, fun μ hμ z hz ↦ ?_,
     fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
   · have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
@@ -549,7 +550,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
     hX hx hnd hJe hJex hJeq₁' hJeq₂' hK₁' hK₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
     (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₁ p _)
     (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _) hc₁' hc₂' hu
-    (fun μ hμ q z hz hzR ↦ isComplexLinearMap_moved (hdata₁ μ hμ q z hz hzR)
+    (fun μ hμ q z hz hzR ↦ isComplexLinearMap_movedAlmostComplex_of_eq (hdata₁ μ hμ q z hz hzR)
       (hF₁ μ hμ q z hz ((le_max_left _ _).trans hzR))) hux hδ
     (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
     (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
