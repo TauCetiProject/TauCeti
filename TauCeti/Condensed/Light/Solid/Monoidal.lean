@@ -92,6 +92,15 @@ noncomputable instance isLightSolidMonoidalCategory :
     (LocalizedMonoidal (L := (IsLightSolid (R := R)).ι.leftAdjoint)
       (W := (IsLightSolid (R := R)).isLocal) (lightSolidUnitIso R)))
 
+/-- The localized monoidal structure takes the target of `lightSolidUnitIso` as its unit.
+The ambient tensor unit in that target is the discrete coefficient ring. -/
+private lemma lightSolid_tensorUnit_eq :
+    𝟙_ (IsLightSolid (R := R)).FullSubcategory =
+      ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
+        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := by
+  unfold isLightSolidMonoidalCategory
+  rfl
+
 /-- The symmetry of the solid tensor product is induced by the ambient symmetry. -/
 noncomputable instance isLightSolidSymmetricCategory :
     SymmetricCategory (IsLightSolid (R := R)).FullSubcategory :=
@@ -117,9 +126,8 @@ noncomputable instance isLightSolidLeftAdjointBraided :
 @[simp]
 lemma lightSolid_tensorUnit_obj :
     (𝟙_ (IsLightSolid (R := R)).FullSubcategory).obj =
-      (LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R) := by
-  unfold isLightSolidMonoidalCategory
-  rfl
+      (LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R) :=
+  congrArg (fun X ↦ X.obj) (lightSolid_tensorUnit_eq R)
 
 /-- Light solid modules are closed symmetric monoidal under their reflected tensor product. -/
 noncomputable instance isLightSolidMonoidalClosed :
@@ -145,7 +153,7 @@ noncomputable instance isLightSolidInclusionLaxMonoidal : (IsLightSolid (R := R)
   (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).rightAdjointLaxMonoidal
 
 /-- Internal Hom in solid modules agrees with the ambient internal Hom. -/
-instance isLightSolid_ι_isIso_ihomComparison
+instance isIso_lightSolid_ι_ihomComparison
     (X : (IsLightSolid (R := R)).FullSubcategory) :
     IsIso ((IsLightSolid (R := R)).ι.ihomComparison X) :=
   Monoidal.Reflective.isIso_ihomComparison
