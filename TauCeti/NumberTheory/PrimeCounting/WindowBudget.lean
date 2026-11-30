@@ -98,21 +98,21 @@ theorem exists_eventually_exp_neg_mul_log_div_add_exp_neg_mul_sqrt_log_le_mul_rp
 log U` and the refinement `M ≤ m * Y^A` give `C * log Y * max (log M) (log Y) ≤ log V` at every
 evaluation point `V ≥ √U`. -/
 theorem mul_log_mul_max_log_le_log {A C Y : ℝ} {m : ℕ} {M U V : ℝ} (hC : 0 ≤ C) (hY : 1 ≤ Y)
-    (hM : 1 < M) (hMY : M ≤ m * Y ^ A) (hU : 0 < U) (hV : √U ≤ V)
+    (hM : 0 < M) (hMY : M ≤ m * Y ^ A) (hU : 0 < U) (hV : √U ≤ V)
     (hsize : 2 * max 1 A * C * log Y * (log m + log Y) ≤ log U) :
     C * log Y * max (log M) (log Y) ≤ log V := by
   have hY₀ : 0 < Y := zero_lt_one.trans_le hY
   have hlogY : 0 ≤ log Y := log_nonneg hY
   have hm₀ : 0 ≤ log (m : ℝ) := log_natCast_nonneg m
   have hm₁ : 0 < (m : ℝ) :=
-    pos_of_mul_pos_left (zero_lt_one.trans (hM.trans_le hMY)) (rpow_nonneg hY₀.le A)
+    pos_of_mul_pos_left (hM.trans_le hMY) (rpow_nonneg hY₀.le A)
   have hscale : log U / 2 ≤ log V := by
     rw [← log_sqrt hU.le]
     exact log_le_log (sqrt_pos.mpr hU) hV
   have hL : max (log M) (log Y) ≤ max 1 A * (log m + log Y) := by
     refine max_le ?_ ?_
     · calc
-        log M ≤ log ((m : ℝ) * Y ^ A) := log_le_log (zero_lt_one.trans hM) hMY
+        log M ≤ log ((m : ℝ) * Y ^ A) := log_le_log hM hMY
         _ = log m + A * log Y := by rw [log_mul hm₁.ne' (rpow_pos_of_pos hY₀ A).ne', log_rpow hY₀]
         _ ≤ max 1 A * log m + max 1 A * log Y := by
           gcongr
@@ -141,7 +141,8 @@ theorem exists_eventually_exp_neg_mul_log_div_add_exp_neg_mul_sqrt_log_le_mul_rp
   refine ⟨2 * max 1 A * C, ?_, ?_⟩
   · nlinarith [le_max_left 1 A]
   filter_upwards [h, eventually_ge_atTop 1] with Y hY hY₁ m M U V hM hMY hU hV hsize
-  exact hY M V hM (mul_log_mul_max_log_le_log (zero_le_one.trans hC) hY₁ hM hMY hU hV hsize)
+  exact hY M V hM <|
+    mul_log_mul_max_log_le_log (zero_le_one.trans hC) hY₁ (zero_lt_one.trans hM) hMY hU hV hsize
 
 /-- A depleted lower bound of size `c * U / (m * φ(m) * log U)` for a prime window
 still implies a lower bound of `U^γ` for any fixed `γ < 1`, uniformly in the base level `m`. -/
@@ -207,7 +208,7 @@ theorem eventually_logIntegral_sqrt_div_totient_le {η : ℝ} (hη : 0 < η) (B 
     _ ≤ U := hpow
   have hsq : 2 ≤ √U := le_sqrt_of_sq_le (by norm_num; exact hU₄)
   have hli : TauCeti.Real.logIntegral (√U) ≤ √U / log 2 :=
-    (TauCeti.Real.logIntegral_le_sub_div_log_two hsq).trans
+    (TauCeti.Real.logIntegral_le_sub_div_log_two (one_lt_two.trans_le hsq)).trans
       (div_le_div_of_nonneg_right (sub_le_self _ (by norm_num)) hlog2.le)
   have hφ : 1 ≤ (m.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hm
   have hcoeff : (log 2)⁻¹ ≤ η * Y := by
