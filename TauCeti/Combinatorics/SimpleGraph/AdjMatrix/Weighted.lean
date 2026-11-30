@@ -12,6 +12,7 @@ import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Weighted adjacency matrices and coclique bounds
@@ -230,7 +231,7 @@ theorem indepNum_le_of_posSemidef [Finite V] (hB : G.IsWeightedAdjMatrix B) {c :
   -- Evaluate the form at the characteristic vector `χ` of a maximum coclique `s`.
   set χ : V → ℝ := (s : Set V).indicator 1
   have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
-  have hχ : χ ⬝ᵥ χ = #s := by simp [χ, dotProduct, Set.indicator_apply]
+  have hχ : χ ⬝ᵥ χ = #s := indicator_one_dotProduct_self s
   have hχJ : χ ⬝ᵥ (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = #s ^ 2 := by
     simp [χ, dotProduct, mulVec, Set.indicator_apply, sq]
   have hform := h.dotProduct_mulVec_nonneg χ
@@ -261,18 +262,16 @@ theorem indepNum_le_of_rowSum [Nonempty V] (hB : G.IsWeightedAdjMatrix B) {b : �
   set a : ℝ := (#s : ℝ) with ha_def
   have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   have ha : 0 < a := by
-    obtain ⟨v⟩ := ‹Nonempty V›
-    have := (show G.IsIndepSet ({v} : Finset V) by simp).card_le_indepNum
-    rw [ha_def, hs.card_eq]
-    exact_mod_cast this
+    rw [ha_def, hs.card_eq, ← cliqueNum_compl]
+    exact Nat.cast_pos.2 (Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite)
   -- The all-ones vector `𝟙` is an eigenvector of `B` and of its transpose, with eigenvalue `b`.
   have hB1 : B *ᵥ 1 = b • 1 := funext fun x => by simp [mulVec, dotProduct, hrow]
   have h1B : 1 ᵥ* B = b • 1 := by rw [← mulVec_transpose, hB.isHermitian.isSymm.eq, hB1]
   -- Project the characteristic vector `χ` of a maximum coclique `s` away from `𝟙`.
   set χ : V → ℝ := (s : Set V).indicator 1
   have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
-  have hχ : χ ⬝ᵥ χ = a := by simp [χ, a, dotProduct, Set.indicator_apply]
-  have hχ1 : χ ⬝ᵥ 1 = a := by simp [χ, a, dotProduct_one, Set.indicator_apply]
+  have hχ : χ ⬝ᵥ χ = a := indicator_one_dotProduct_self s
+  have hχ1 : χ ⬝ᵥ 1 = a := indicator_one_dotProduct_one s
   have h1χ : 1 ⬝ᵥ χ = a := by rw [dotProduct_comm, hχ1]
   have h11 : (1 : V → ℝ) ⬝ᵥ 1 = n := by simp [n, dotProduct_one]
   set y : V → ℝ := χ - (a / n) • 1
