@@ -29,6 +29,8 @@ families realizing a compact element.
   family meet in the supremum over the intersection of their index predicates.
 * `OrderIso.isCompactElement` and `OrderIso.isCompactElement_iff`: an order isomorphism of
   preorders preserves and reflects compactness of elements.
+* `OrderIso.isCompactlyGenerated`: an order isomorphism of preorders transfers compact
+  generation.
 * `IsCompactElement.exists_fin_iSup_eq_of_sSup_eq`: a compact element that is the supremum of a set
   is the supremum of an irredundant finite family of its members.
 -/
@@ -49,6 +51,16 @@ theorem OrderIso.isCompactElement {α β : Type*} [Preorder α] [Preorder β]
 theorem OrderIso.isCompactElement_iff {α β : Type*} [Preorder α] [Preorder β]
     (f : α ≃o β) {a : α} : IsCompactElement (f a) ↔ IsCompactElement a :=
   ⟨fun h ↦ by simpa using f.symm.isCompactElement h, f.isCompactElement⟩
+
+/-- An order isomorphism of preorders transfers compact generation. -/
+theorem OrderIso.isCompactlyGenerated {α β : Type*} [Preorder α] [Preorder β] (f : α ≃o β)
+    [IsCompactlyGenerated α] : IsCompactlyGenerated β where
+  exists_isLUB b := by
+    obtain ⟨s, hs, hlub⟩ := IsCompactlyGenerated.exists_isLUB (f.symm b)
+    refine ⟨f '' s, ?_, ?_⟩
+    · rintro _ ⟨a, ha, rfl⟩
+      exact f.isCompactElement (hs a ha)
+    · simpa only [f.apply_symm_apply] using f.isLUB_image'.2 hlub
 
 /-- An independent family whose supremum is a compact element has only finitely many nonzero
 members. -/
