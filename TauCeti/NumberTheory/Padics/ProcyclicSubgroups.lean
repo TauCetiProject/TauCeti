@@ -104,7 +104,8 @@ theorem exists_topologicalClosure_zpowers_eq_of_isCompact_of_ne_two
     obtain ⟨n, hn⟩ := hu_gen m a ha
     refine ⟨n, ?_⟩
     have hred := congrArg (ZMod.unitsMap (pow_dvd_pow p hkm)) hn
-    have hmu : PadicInt.unitsToZModPow k (u m) = PadicInt.unitsToZModPow k u₀ := hm
+    have hmu : PadicInt.unitsToZModPow k (u m) = PadicInt.unitsToZModPow k u₀ := by
+      simpa [W, Set.mem_preimage] using hm
     simpa [map_zpow, hmu] using hred
   choose n hn using happrox
   have htend : Filter.Tendsto (fun k ↦ (u₀ : ℤ_[p]ˣ) ^ n k) Filter.atTop (nhds a) :=

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.NumberTheory.Padics.ProcyclicSubgroups
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # Generators modulo the kernel of `ℓ`-adic characters of compact groups
@@ -116,17 +117,11 @@ theorem pow_sub_one_dvd {ℓ : ℕ} [Fact ℓ.Prime] {κ : Γ →* ℤ_[ℓ]ˣ} 
   let S : Subgroup Γ := ((Units.map (Ideal.Quotient.mk I).toMonoidHom).comp (κ ^ a)).ker
   have hmem_S (x : Γ) : x ∈ S ↔ (κ x ^ a : ℤ_[ℓ]) - 1 ∈ I := by
     simp [S, Units.ext_iff, ← Ideal.Quotient.eq]
-  have hI_closed : IsClosed (I : Set ℤ_[ℓ]) := by
-    have hset : (I : Set ℤ_[ℓ]) = (fun r : ℤ_[ℓ] ↦ r * d) '' Set.univ := by
-      ext y
-      simp only [SetLike.mem_coe, I, Ideal.mem_span_singleton, Set.mem_image, Set.mem_univ,
-        true_and, dvd_iff_exists_eq_mul_left, eq_comm]
-    rw [hset]
-    exact (isCompact_univ.image (continuous_mul_const d)).isClosed
   have hS_closed : IsClosed (S : Set Γ) := by
     rw [show (S : Set Γ) = (fun x ↦ (κ x ^ a : ℤ_[ℓ]) - 1) ⁻¹' (I : Set ℤ_[ℓ]) from
       Set.ext hmem_S]
-    exact hI_closed.preimage ((Units.continuous_val.comp (hκ.pow a)).sub continuous_const)
+    exact (Ideal.isClosed_span_singleton_of_compactSpace d).preimage
+      ((Units.continuous_val.comp (hκ.pow a)).sub continuous_const)
   have hker_le : κ.ker ≤ S := fun x hx ↦ by simp [hmem_S, MonoidHom.mem_ker.mp hx]
   have htop : S = ⊤ := hγ S hS_closed hker_le ((hmem_S γ).mpr (Ideal.mem_span_singleton_self d))
   exact Ideal.mem_span_singleton.mp ((hmem_S g).mp (htop.ge (mem_top g)))
