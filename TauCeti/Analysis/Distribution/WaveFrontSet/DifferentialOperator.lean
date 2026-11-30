@@ -17,6 +17,7 @@ import TauCeti.Analysis.Distribution.WaveFrontSet.LineDeriv
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.LineDeriv
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Differential operators on `C^∞(E)` and wave front sets
@@ -440,17 +441,7 @@ theorem IsMicrolocallySmoothAt.of_forall_mem_differentialOperators {ι : Type*} 
     rw [principalSymbol_multiIndexWord, h₃]
     push_cast
     ring
-  have hmat : (Matrix.of fun i j ↦ TauCeti.principalSymbol (multiIndicesLE _ m)
-      (fun α y ↦ 1 * (d i j α.2 y : ℂ)) (fun α ↦ b ∘ TauCeti.multiIndexWord α.2 ∘ Fin.rev) m x ξ) =
-        ((-1 : ℂ) ^ m) • (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) (x := x)
-          BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩
-            (innerSL ℝ ξ : E →L[ℝ] ℝ)).map (algebraMap ℝ ℂ) := by
-    ext i j
-    rw [Matrix.of_apply, hσ]
-    simp
-  rw [hmat, Matrix.det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ (by norm_num)))
-    ((map_ne_zero (algebraMap ℝ ℂ)).2 hξ)
+  exact Matrix.det_ne_zero_of_forall_eq_mul_ofReal (pow_ne_zero _ (by norm_num)) hσ hξ
 
 /-- **Microlocal elliptic regularity for systems of differential operators on `C^∞(E)`**: if
 `R j` is the transpose `φ ↦ ∑ i, S i (D i j φ)` of distributions `S i` on `Ω` by differential

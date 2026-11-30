@@ -328,6 +328,17 @@ theorem contMDiffWithinAt_sectionCoord_iff {n : ℕ∞ω} {s : Set N} {x : M} {t
     fun h ↦ h.2.congr_of_eventuallyEq heq heq₀⟩
 
 omit [ContMDiffVectorBundle 1 F V I] in
+/-- A section of class `C^n` at `t` into the total space has a coordinate reading of class `C^n`
+at `t` whenever the image point belongs to the trivialization base set. -/
+theorem contMDiffAt_sectionCoord {n : ℕ∞ω} {x : M} {t : N} [ContMDiffVectorBundle n F V I]
+    (h : ContMDiffAt J (I.prod 𝓘(𝕜, F)) n (fun r ↦ TotalSpace.mk' F (γ r) (W r)) t)
+    (hx : γ t ∈ (trivializationAt F V x).baseSet) :
+    ContMDiffAt J 𝓘(𝕜, F) n (sectionCoord 𝕜 (F := F) γ W x) t := by
+  rw [← contMDiffWithinAt_univ] at h ⊢
+  exact (contMDiffWithinAt_sectionCoord_iff γ W
+    ((Bundle.contMDiffAt_proj V).comp_contMDiffWithinAt t h) hx).2 h
+
+omit [ContMDiffVectorBundle 1 F V I] in
 /-- On a boundaryless source, a section along `γ` that is `C^n` into the total space at the
 point over `z`, with `γ` also `C^n` there, has a `C^n` coordinate reading at `z` when
 parametrized by the inverse chart at `p`, in any trivialization whose base set contains the image
