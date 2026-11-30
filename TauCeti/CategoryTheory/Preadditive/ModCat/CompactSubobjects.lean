@@ -91,9 +91,8 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
       ⟨_, isFiniteFree_coproduct_yoneda _, p, (S.range_comp_ι_eq_iff p).1 h⟩
   · intro hS
     obtain ⟨P, hP, p, hp⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hS
-    obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.1 hP
-    rw [← (S.range_comp_ι_eq_iff (e.inv ≫ p)).2 (epi_comp _ _)]
-    exact isCompactElement_range_sigma_yoneda Y _
+    rw [← (S.range_comp_ι_eq_iff p).2 hp]
+    exact isCompactElement_range_of_isFiniteFree hP (p ≫ S.ι)
 
 end
 

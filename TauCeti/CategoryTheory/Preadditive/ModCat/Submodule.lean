@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 
 /-!
@@ -513,15 +514,24 @@ namespace Submodule
 
 variable {M : ModCat.{v} C}
 
+/-- The range of a map from a finite free module is a compact submodule: up to isomorphism the
+source is a finite coproduct of representable modules (`isFiniteFree_def`). -/
+theorem isCompactElement_range_of_isFiniteFree {P : ModCat.{v} C} (hP : isFiniteFree C P)
+    (p : P ⟶ M) : IsCompactElement (range p) := by
+  obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.1 hP
+  have h : range (e.inv ≫ p) = range p :=
+    le_antisymm (range_comp_le _ _) (by simpa using range_comp_le e.hom (e.inv ≫ p))
+  rw [← h]
+  exact isCompactElement_range_sigma_yoneda Y _
+
 /-- **The whole module is compact** in the submodule lattice of a finitely generated module: a
 finitely generated module is a quotient of a finite coproduct of representable modules
 (`isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree`), so `⊤` is the range of a map from one. -/
 theorem isCompactElement_top (hM : IsFinitelyGeneratedFunctor M.obj) :
     IsCompactElement (⊤ : Submodule M) := by
   obtain ⟨P, hP, q, hq⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hM
-  obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.1 hP
-  rw [← (range_eq_top_iff (e.inv ≫ q)).2 (epi_comp _ _)]
-  exact isCompactElement_range_sigma_yoneda Y _
+  rw [← (range_eq_top_iff q).2 hq]
+  exact isCompactElement_range_of_isFiniteFree hP q
 
 end Submodule
 
