@@ -137,20 +137,20 @@ section Scaling
 variable {K L ΓK ΓL : Type*} [CommRing K] [Ring L] [Algebra K L]
   [LinearOrderedCommGroupWithZero ΓK] [LinearOrderedCommGroupWithZero ΓL]
 
-/-- Restricting `w.normalizedValuation` along `algebraMap K L` produces a valuation equivalent to
+/-- Restricting `w.discreteNormalization` along `algebraMap K L` produces a valuation equivalent to
 `v`. -/
-theorem isEquiv_comap_normalizedValuation (v : Valuation K ΓK)
+theorem isEquiv_comap_discreteNormalization (v : Valuation K ΓK)
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] [v.HasExtension w] :
-    (w.normalizedValuation.comap (algebraMap K L)).IsEquiv v :=
-  (w.isEquiv_normalizedValuation.comap (algebraMap K L)).trans
+    (w.discreteNormalization.comap (algebraMap K L)).IsEquiv v :=
+  (w.isEquiv_discreteNormalization.comap (algebraMap K L)).trans
     (HasExtension.val_isEquiv_comap (vR := v) (vA := w)).symm
 
-/-- Restricting `w.normalizedValuation` along `algebraMap K L` produces a rank-one discrete
+/-- Restricting `w.discreteNormalization` along `algebraMap K L` produces a rank-one discrete
 valuation. -/
-theorem isRankOneDiscrete_comap_normalizedValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
+theorem isRankOneDiscrete_comap_discreteNormalization (v : Valuation K ΓK) [v.IsRankOneDiscrete]
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] [v.HasExtension w] :
-    (w.normalizedValuation.comap (algebraMap K L)).IsRankOneDiscrete :=
-  .of_isEquiv (isEquiv_comap_normalizedValuation v w).symm
+    (w.discreteNormalization.comap (algebraMap K L)).IsRankOneDiscrete :=
+  .of_isEquiv (isEquiv_comap_discreteNormalization v w).symm
 
 /-- When both `w` and `w.comap (algebraMap K L)` are rank-one discrete, the generator of
 `(w.comap (algebraMap K L)).valueGroup` is `hw.generator ^ w.ramificationIdx K`. -/
@@ -179,42 +179,42 @@ theorem HasExtension.ramificationIdx_pos (v : Valuation K ΓK) [v.IsRankOneDiscr
 variable (v : Valuation K ΓK) [hv : v.IsRankOneDiscrete]
   (w : Valuation L ΓL) [hw : w.IsRankOneDiscrete] [v.HasExtension w]
 
-/-- On `algebraMap K L x`, `w.normalizedValuation` raises `v.normalizedValuation x` to the power
-`w.ramificationIdx K`. -/
-theorem normalizedValuation_algebraMap (x : K) :
-    w.normalizedValuation (algebraMap K L x) = v.normalizedValuation x ^ w.ramificationIdx K := by
+/-- On `algebraMap K L x`, `w.discreteNormalization` raises `v.discreteNormalization x` to the
+power `w.ramificationIdx K`. -/
+theorem discreteNormalization_algebraMap (x : K) :
+    w.discreteNormalization (algebraMap K L x) =
+      v.discreteNormalization x ^ w.ramificationIdx K := by
   have hequiv := HasExtension.val_isEquiv_comap (vR := v) (vA := w)
   have hu := isRankOneDiscrete_comap_of_hasExtension v w
   rcases eq_or_ne (v x) 0 with hx | hx
   · have hwx : w (algebraMap K L x) = 0 := by
       simpa only [comap_apply] using hequiv.eq_zero.mp hx
-    rw [w.normalizedValuation_eq_zero_iff.mpr hwx, v.normalizedValuation_eq_zero_iff.mpr hx,
+    rw [w.discreteNormalization_eq_zero_iff.mpr hwx, v.discreteNormalization_eq_zero_iff.mpr hx,
       zero_pow (HasExtension.ramificationIdx_pos v w).ne']
   · set u := w.comap (algebraMap K L)
-    set m := ord u.normalizedValuation x
+    set m := ord u.discreteNormalization x
     have hux_val : u x = (hu.generator : ΓL) ^ m :=
-      (u.ord_normalizedValuation_eq_iff (hequiv.eq_zero.ne.mp hx)).mp rfl
+      (u.ord_discreteNormalization_eq_iff (hequiv.eq_zero.ne.mp hx)).mp rfl
     have hwx_val : w (algebraMap K L x) = (hw.generator : ΓL) ^ (w.ramificationIdx K * m) := by
       rw [← comap_apply (algebraMap K L) w x, hux_val, generator_comap_eq_pow_ramificationIdx w,
         Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
-    rw [w.normalizedValuation_eq_exp_neg_iff.mpr hwx_val, hequiv.normalizedValuation_eq,
-      u.normalizedValuation_eq_exp_neg_iff.mpr hux_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
+    rw [w.discreteNormalization_eq_exp_neg_iff.mpr hwx_val, hequiv.discreteNormalization_eq,
+      u.discreteNormalization_eq_exp_neg_iff.mpr hux_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
       neg_mul_eq_mul_neg]
 
-/-- On `algebraMap K L x`, the order for `w.normalizedValuation` is `w.ramificationIdx K` times
-the order
-for `v.normalizedValuation`. -/
-theorem ord_normalizedValuation_algebraMap (x : K) :
-    ord w.normalizedValuation (algebraMap K L x) =
-      w.ramificationIdx K * ord v.normalizedValuation x := by
-  rw [ord_def, normalizedValuation_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
+/-- On `algebraMap K L x`, the order for `w.discreteNormalization` is `w.ramificationIdx K` times
+the order for `v.discreteNormalization`. -/
+theorem ord_discreteNormalization_algebraMap (x : K) :
+    ord w.discreteNormalization (algebraMap K L x) =
+      w.ramificationIdx K * ord v.discreteNormalization x := by
+  rw [ord_def, discreteNormalization_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
     mul_neg]
 
 /-- **Ramification scaling of `intAddVal`.** Restricting `w.intAddVal` along `algebraMap K L`
 multiplies `v.intAddVal` by `w.ramificationIdx K`. -/
 theorem intAddVal_algebraMap (x : K) :
     w.intAddVal (algebraMap K L x) = w.ramificationIdx K • v.intAddVal x := by
-  rw [intAddVal_apply, normalizedValuation_algebraMap v w x, ← map_pow, ← intAddVal_apply,
+  rw [intAddVal_apply, discreteNormalization_algebraMap v w x, ← map_pow, ← intAddVal_apply,
     AddValuation.map_pow]
 
 /-- **Ramification scaling of `realAddVal`.** Restricting `w.realAddVal` along `algebraMap K L`
@@ -240,9 +240,9 @@ theorem ramificationIdx_eq_iff_forall_intAddVal {e : ℕ} :
   obtain ⟨r, hr, s, hs, hrs⟩ :=
     (mem_valueGroup_iff_of_comm' (v : K →*₀ ΓK)).mp (IsRankOneDiscrete.generator_mem_valueGroup v)
   rw [coe_toMonoidWithZeroHom] at hr hs hrs
-  have hord : ord v.normalizedValuation s = ord v.normalizedValuation r + 1 := by
-    rw [v.ord_normalizedValuation_eq_iff hs, ← hrs, (v.ord_normalizedValuation_eq_iff hr).mp rfl,
-      zpow_add_one₀ (Units.ne_zero _)]
+  have hord : ord v.discreteNormalization s = ord v.discreteNormalization r + 1 := by
+    rw [v.ord_discreteNormalization_eq_iff hs, ← hrs,
+      (v.ord_discreteNormalization_eq_iff hr).mp rfl, zpow_add_one₀ (Units.ne_zero _)]
   have h1 := h r; have h2 := h s
   simp only [intAddVal_algebraMap v w, v.intAddVal_of_map_ne_zero hr, v.intAddVal_of_map_ne_zero hs,
     ← WithTop.coe_nsmul, WithTop.coe_inj, nsmul_eq_mul, hord] at h1 h2
@@ -258,33 +258,33 @@ variable {K L ΓK ΓL : Type*} [Field K] [DivisionRing L] [Algebra K L]
 
 /-- **Comparison with `Valuation.ordIndex`.** For a rank-one discrete valuation `w` on a division
 ring `L` over a field `K`,
-`w.ramificationIdx K = ordIndex (w.normalizedValuation.comap (algebraMap K L))`.
+`w.ramificationIdx K = ordIndex (w.discreteNormalization.comap (algebraMap K L))`.
 -/
 theorem ramificationIdx_eq_ordIndex :
-    w.ramificationIdx K = ordIndex (w.normalizedValuation.comap (algebraMap K L)) := by
+    w.ramificationIdx K = ordIndex (w.discreteNormalization.comap (algebraMap K L)) := by
   have htop :=
-    w.normalizedValuation.valueGroup_eq_top_of_surjective w.normalizedValuation_surjective
+    w.discreteNormalization.valueGroup_eq_top_of_surjective w.discreteNormalization_surjective
   have hg₀ :=
-    IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective w.normalizedValuation_surjective
+    IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective w.discreteNormalization_surjective
   have hzpow : Subgroup.zpowers (Units.mk0 (WithZero.exp (-1 : ℤ)) (by simp)) = ⊤ := by
     rw [← hg₀, IsRankOneDiscrete.generator_zpowers_eq_valueGroup, htop]
-  rw [w.isEquiv_normalizedValuation.symm.ramificationIdx_eq, ramificationIdx_def, htop,
+  rw [w.isEquiv_discreteNormalization.symm.ramificationIdx_eq, ramificationIdx_def, htop,
     Subgroup.relIndex_top_right, valueGroup_eq_zpowers_ordIndex,
     Subgroup.index_zpowers_zpow hzpow, orderOf_eq_zero
       (not_isOfFinOrder_of_isMulTorsionFree (hg₀ ▸ IsRankOneDiscrete.generator_ne_one _)),
     Nat.cast_zero, Int.gcd_zero_right, Int.natAbs_natCast]
 
-/-- Normalizing the restriction of `w.normalizedValuation` to `K` recovers
-`v.normalizedValuation`. -/
-theorem normalization_comap_normalizedValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
+/-- Normalizing the restriction of `w.discreteNormalization` to `K` recovers
+`v.discreteNormalization`. -/
+theorem normalization_comap_discreteNormalization (v : Valuation K ΓK) [v.IsRankOneDiscrete]
     [v.HasExtension w] :
-    normalization (w.normalizedValuation.comap (algebraMap K L)) = v.normalizedValuation := by
-  have := isRankOneDiscrete_comap_normalizedValuation v w
+    normalization (w.discreteNormalization.comap (algebraMap K L)) = v.discreteNormalization := by
+  have := isRankOneDiscrete_comap_discreteNormalization v w
   exact eq_of_isEquiv_of_surjective
     (normalization_surjective _ (ordIndex_ne_zero_of_isNontrivial _))
-    v.normalizedValuation_surjective
-    ((isEquiv_normalization _).trans ((isEquiv_comap_normalizedValuation v w).trans
-      v.isEquiv_normalizedValuation.symm))
+    v.discreteNormalization_surjective
+    ((isEquiv_normalization _).trans ((isEquiv_comap_discreteNormalization v w).trans
+      v.isEquiv_discreteNormalization.symm))
 
 end OrdIndex
 
@@ -308,9 +308,9 @@ theorem map_maximalIdeal_valuationSubring :
     Set.image_singleton, Ideal.span_singleton_eq_span_singleton]
   have hval : w ((algebraMap v.valuationSubring w.valuationSubring πK : L)) =
       w (((πL ^ w.ramificationIdx K : w.valuationSubring) : L)) := by
-    apply w.isEquiv_normalizedValuation.eq_iff.mp
-    rw [HasExtension.coe_algebraMap_valuationSubring_eq, normalizedValuation_algebraMap v w,
-      hπK.normalizedValuation_eq_exp_neg_one, ← hπL.normalizedValuation_eq_exp_neg_one,
+    apply w.isEquiv_discreteNormalization.eq_iff.mp
+    rw [HasExtension.coe_algebraMap_valuationSubring_eq, discreteNormalization_algebraMap v w,
+      hπK.discreteNormalization_eq_exp_neg_one, ← hπL.discreteNormalization_eq_exp_neg_one,
       SubmonoidClass.coe_pow,
       map_pow]
   exact associated_of_dvd_dvd
@@ -371,10 +371,10 @@ theorem extRealAddVal_eq_top_iff {y : L} : w.extRealAddVal K y = ⊤ ↔ w y = 0
   rw [extRealAddVal_apply, WithTop.map_eq_top_iff, intAddVal_eq_top_iff]
 
 /-- Outside the valuation support, `w.extRealAddVal K y` is
-`(ord w.normalizedValuation y : ℝ) / w.ramificationIdx K`. -/
+`(ord w.discreteNormalization y : ℝ) / w.ramificationIdx K`. -/
 theorem extRealAddVal_of_map_ne_zero {y : L} (hy : w y ≠ 0) :
     w.extRealAddVal K y =
-      (((ord w.normalizedValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) := by
+      (((ord w.discreteNormalization y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) := by
   rw [extRealAddVal_apply, w.intAddVal_of_map_ne_zero hy, WithTop.map_coe]
 
 /-- Multiplying `w.extRealAddVal K` by `w.ramificationIdx K` recovers `w.realAddVal` whenever the
@@ -449,17 +449,17 @@ variable {K L ΓL : Type*} [CommRing K] [DivisionRing L] [Algebra K L]
   (w : Valuation L ΓL) [w.IsRankOneDiscrete]
 
 /-- On a division ring `L`, `w.extRealAddVal K y` equals
-`(ord w.normalizedValuation y : ℝ) / w.ramificationIdx K` for every nonzero `y`. -/
+`(ord w.discreteNormalization y : ℝ) / w.ramificationIdx K` for every nonzero `y`. -/
 theorem extRealAddVal_of_ne_zero {y : L} (hy : y ≠ 0) :
     w.extRealAddVal K y =
-      (((ord w.normalizedValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) :=
+      (((ord w.discreteNormalization y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) :=
   w.extRealAddVal_of_map_ne_zero (w.ne_zero_iff.mpr hy)
 
 /-- Every nonzero element of `L` has `w.extRealAddVal K` of the form `n / w.ramificationIdx K` for
 an integer `n`. -/
 theorem exists_div_ramificationIdx_extRealAddVal {y : L} (hy : y ≠ 0) :
     ∃ n : ℤ, w.extRealAddVal K y = ((n / (w.ramificationIdx K : ℝ) : ℝ) : WithTop ℝ) :=
-  ⟨ord w.normalizedValuation y, w.extRealAddVal_of_ne_zero hy⟩
+  ⟨ord w.discreteNormalization y, w.extRealAddVal_of_ne_zero hy⟩
 
 /-- **Exact rational range of `w.extRealAddVal K`.** When `0 < w.ramificationIdx K`, a rational
 number `q` is attained by `w.extRealAddVal K` on `L` if and only if `q.den ∣ w.ramificationIdx K`.
@@ -554,7 +554,7 @@ theorem normalizedExtension_surjective : Function.Surjective (v.normalizedExtens
   exact HeightOneSpectrum.valuation_surjective E _
 
 /-- The normalized extension is rank-one discrete. -/
-theorem isRankOneDiscrete_normalizedExtension :
+instance isRankOneDiscrete_normalizedExtension :
     (v.normalizedExtension E hv).IsRankOneDiscrete :=
   .of_surjective (normalizedExtension_surjective v E hv)
 
@@ -585,7 +585,7 @@ theorem isEquiv_comap_normalizedExtension :
     rw [comap_apply, normalizedExtension_le_one_iff, isIntegral_algebraMap_iff_le_one]
 
 /-- The normalized extension extends `v` in the sense of `Valuation.HasExtension`. -/
-theorem hasExtension_normalizedExtension : v.HasExtension (v.normalizedExtension E hv) :=
+instance hasExtension_normalizedExtension : v.HasExtension (v.normalizedExtension E hv) :=
   ⟨(isEquiv_comap_normalizedExtension v E hv).symm⟩
 
 /-- **On `F`, the order function of the normalized extension is the ramification index times
@@ -595,11 +595,9 @@ theorem ord_normalizedExtension_algebraMap (a : F) :
     ord (v.normalizedExtension E hv) (algebraMap F E a) =
       (v.normalizedExtension E hv).ramificationIdx F * ord v a := by
   have := IsRankOneDiscrete.of_surjective hv
-  have := isRankOneDiscrete_normalizedExtension v E hv
-  have := hasExtension_normalizedExtension v E hv
-  simpa [normalizedValuation_eq_self_of_surjective hv,
-    normalizedValuation_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
-    ord_normalizedValuation_algebraMap v (v.normalizedExtension E hv) a
+  simpa [discreteNormalization_eq_self_of_surjective hv,
+    discreteNormalization_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
+    ord_discreteNormalization_algebraMap v (v.normalizedExtension E hv) a
 
 /-- **The ramification index of the normalized extension is positive.** -/
 theorem ramificationIdx_normalizedExtension_pos :
@@ -656,7 +654,7 @@ theorem isEquiv_comap_normalizedExtension_of_isScalarTower :
 
 /-- In a tower `F ⊆ K ⊆ E` of finite extensions, the normalized extension to `E` extends the
 normalized extension to `K` in the sense of `Valuation.HasExtension`. -/
-theorem hasExtension_normalizedExtension_of_isScalarTower :
+instance hasExtension_normalizedExtension_of_isScalarTower :
     (v.normalizedExtension K hv).HasExtension (v.normalizedExtension E hv) :=
   ⟨(isEquiv_comap_normalizedExtension_of_isScalarTower v K E hv).symm⟩
 
@@ -664,9 +662,8 @@ theorem hasExtension_normalizedExtension_of_isScalarTower :
 theorem ramificationIdx_normalizedExtension_eq_mul :
     (v.normalizedExtension E hv).ramificationIdx F =
       (v.normalizedExtension K hv).ramificationIdx F *
-        (v.normalizedExtension E hv).ramificationIdx K := by
-  have := hasExtension_normalizedExtension_of_isScalarTower v K E hv
-  exact ramificationIdx_tower F (v.normalizedExtension K hv) (v.normalizedExtension E hv)
+        (v.normalizedExtension E hv).ramificationIdx K :=
+  ramificationIdx_tower F (v.normalizedExtension K hv) (v.normalizedExtension E hv)
 
 end Tower
 

@@ -28,9 +28,9 @@ uniformizers have valuation `1` and units of `𝒪[K]` have valuation `0`.
 * `TauCeti.realAddVal_valuation_of_ne_zero`, `TauCeti.untop₀_realAddVal_valuation`,
   `TauCeti.realAddVal_valuation_zpow_of_ne_zero`, and `TauCeti.eq_realAddVal_valuation`: values on
   nonzero elements, `untop₀` decoding, integer powers, and uniqueness.
-* `TauCeti.realAddVal_valuation_irreducible`, `TauCeti.realAddVal_valuation_natCast`, and
-  `TauCeti.realAddVal_valuation_natCast_eq_nsmul`: values at uniformizers and natural-number
-  casts.
+* `TauCeti.realAddVal_valuation_irreducible`, `TauCeti.realAddVal_valuation_coe_integer`,
+  `TauCeti.realAddVal_valuation_natCast`, and `TauCeti.realAddVal_valuation_natCast_eq_nsmul`:
+  values at uniformizers, elements of `𝒪[K]`, and natural-number casts.
 * `TauCeti.realAddVal_valuation_algebraMap`, `AlgHom.realAddVal_valuation_apply`, and
   `AlgEquiv.realAddVal_valuation_apply`: ramification-index scaling along `algebraMap`,
   `K`-embeddings, and invariance under `K`-isomorphisms.
@@ -109,6 +109,13 @@ theorem realAddVal_valuation_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
   ((Valuation.integer.integers (valuation K)).isUniformizer_algebraMap_of_irreducible
     hπ).realAddVal_eq_one
 
+/-- On `𝒪[K]`, `(valuation K).realAddVal` is `IsDiscreteValuationRing.addVal 𝒪[K]` cast to `ℝ`. -/
+theorem realAddVal_valuation_coe_integer (a : 𝒪[K]) :
+    (valuation K).realAddVal (a : K) =
+      (IsDiscreteValuationRing.addVal 𝒪[K] a).map ((↑) : ℕ → ℝ) := by
+  rw [← Algebra.algebraMap_ofSubsemiring_apply]
+  exact (Valuation.integer.integers (valuation K)).realAddVal_algebraMap_eq_map_addVal a
+
 /-- An element of `𝒪[K]` is a unit if and only if its `(valuation K).realAddVal` is `0`. -/
 theorem isUnit_iff_realAddVal_valuation_eq_zero {a : 𝒪[K]} :
     IsUnit a ↔ (valuation K).realAddVal (a : K) = 0 :=
@@ -148,7 +155,7 @@ theorem mem_maximalIdeal_iff_one_le_realAddVal_valuation {a : 𝒪[K]} :
     a ∈ 𝓂[K] ↔ 1 ≤ (valuation K).realAddVal (a : K) := by
   have hmem : a ∈ 𝓂[K] ↔ 1 ≤ IsDiscreteValuationRing.addVal 𝒪[K] a := by
     simpa using IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal (x := a) (n := 1)
-  rw [hmem, (valuation K).realAddVal_coe_valuationSubring a]
+  rw [hmem, realAddVal_valuation_coe_integer a]
   cases IsDiscreteValuationRing.addVal 𝒪[K] a using ENat.recTopCoe with
   | top => simp
   | coe n => simp

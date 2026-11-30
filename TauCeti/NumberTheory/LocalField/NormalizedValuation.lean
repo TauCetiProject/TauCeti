@@ -133,25 +133,25 @@ def normalizedValuationWithZero : K →*₀ ℤᵐ⁰ :=
     ((valueGroupWithZeroIsoInt K).toMonoidWithZeroHom.comp
       (valuation K).toMonoidWithZeroHom)
 
-/-- On a nonarchimedean local field `K`, `(valuation K).normalizedValuation` is the pushforward of
-`valuation K` along `valueGroupWithZeroIsoInt K`. -/
-theorem normalizedValuation_valuation_eq_map :
-    (valuation K).normalizedValuation =
+/-- On a nonarchimedean local field `K`, `(valuation K).discreteNormalization` is the pushforward
+of `valuation K` along `valueGroupWithZeroIsoInt K`. -/
+theorem discreteNormalization_valuation_eq_map :
+    (valuation K).discreteNormalization =
       (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰) := by
-  refine Valuation.eq_of_isEquiv_of_surjective (valuation K).normalizedValuation_surjective ?_ ?_
+  refine Valuation.eq_of_isEquiv_of_surjective (valuation K).discreteNormalization_surjective ?_ ?_
   · intro z
     obtain ⟨x, hx⟩ := ValuativeRel.valuation_surjective ((valueGroupWithZeroIsoInt K).symm z)
     exact ⟨x, by simp [hx]⟩
-  · exact (valuation K).isEquiv_normalizedValuation.trans
+  · exact (valuation K).isEquiv_discreteNormalization.trans
       (Valuation.isEquiv_map_self_of_strictMono _
         (EquivLike.injective (valueGroupWithZeroIsoInt K))).symm
 
-private theorem normalizedValuation_eq_maximalIdeal_valuation :
-    (valuation K).normalizedValuation =
+private theorem discreteNormalization_eq_maximalIdeal_valuation :
+    (valuation K).discreteNormalization =
       (IsDiscreteValuationRing.maximalIdeal 𝒪[K]).valuation K := by
-  have hv : Function.Surjective (valuation K).normalizedValuation :=
-    (valuation K).normalizedValuation_surjective
-  have : IsDiscreteValuationRing ((valuation K).normalizedValuation).valuationSubring :=
+  have hv : Function.Surjective (valuation K).discreteNormalization :=
+    (valuation K).discreteNormalization_surjective
+  have : IsDiscreteValuationRing ((valuation K).discreteNormalization).valuationSubring :=
     Valuation.valuationSubring_isDiscreteValuationRing_of_surjective _ hv
   -- Both valuations are surjective and normalized, so it is enough to see that they have the
   -- same valuation subring, namely `𝒪[K]`.
@@ -159,10 +159,10 @@ private theorem normalizedValuation_eq_maximalIdeal_valuation :
     (IsDedekindDomain.HeightOneSpectrum.valuation_surjective K _)
     ((Valuation.isEquiv_iff_valuationSubring ..).mpr ?_)
   refine ValuationSubring.eq_of_le_of_ne_top
-    (A := ((valuation K).normalizedValuation).valuationSubring) ?_ ?_
+    (A := ((valuation K).discreteNormalization).valuationSubring) ?_ ?_
   · intro x hx
     have hx' : x ∈ 𝒪[K] :=
-      (SetLike.ext_iff.mp (Valuation.valuationSubring_normalizedValuation (valuation K)) x).mp hx
+      (SetLike.ext_iff.mp (Valuation.valuationSubring_discreteNormalization (valuation K)) x).mp hx
     exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one
       (IsDiscreteValuationRing.maximalIdeal 𝒪[K]) (K := K) (⟨x, hx'⟩ : 𝒪[K])
   · simp only [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]
@@ -186,8 +186,8 @@ on its fraction field. The `Ring.ordFrac` API therefore applies to `normalizedVa
 theorem normalizedValuationWithZero_eq_ordFrac :
     normalizedValuationWithZero K = Ring.ordFrac 𝒪[K] := by
   ext x
-  rw [Ring.ordFrac_eq_valuation_inv, ← normalizedValuation_eq_maximalIdeal_valuation,
-    normalizedValuation_valuation_eq_map]
+  rw [Ring.ordFrac_eq_valuation_inv, ← discreteNormalization_eq_maximalIdeal_valuation,
+    discreteNormalization_valuation_eq_map]
   simp [normalizedValuationWithZero, invMonoidWithZeroHom]
 
 /-- The zero-preserving normalized valuation is the inverse of any surjective `ℤᵐ⁰`-valued
@@ -197,11 +197,11 @@ theorem _root_.Valuation.normalizedValuationWithZero_eq_inv_of_surjective
     (v : Valuation K ℤᵐ⁰) [v.Compatible]
     (hv : Function.Surjective v) (x : K) :
     normalizedValuationWithZero K x = (v x)⁻¹ := by
-  have h : (valuation K).normalizedValuation x = v x :=
+  have h : (valuation K).discreteNormalization x = v x :=
     DFunLike.congr_fun
-      (Valuation.eq_of_isEquiv_of_surjective (valuation K).normalizedValuation_surjective hv
-        ((valuation K).isEquiv_normalizedValuation.trans (ValuativeRel.isEquiv _ _))) x
-  rw [← h, normalizedValuation_valuation_eq_map]
+      (Valuation.eq_of_isEquiv_of_surjective (valuation K).discreteNormalization_surjective hv
+        ((valuation K).isEquiv_discreteNormalization.trans (ValuativeRel.isEquiv _ _))) x
+  rw [← h, discreteNormalization_valuation_eq_map]
   simp [normalizedValuationWithZero, invMonoidWithZeroHom]
 
 /-- The translation between Mathlib's multiplicative valuation and the additive normalization:
@@ -213,12 +213,13 @@ theorem toAdd_normalizedValuation_eq_neg_log (x : Kˣ) :
   simp [normalizedValuation, ← WithZero.toAdd_unzero_eq_log]
 
 /-- On `Kˣ`, `(normalizedValuation K x).toAdd` equals
-`Valuation.ord (valuation K).normalizedValuation x`.
+`Valuation.ord (valuation K).discreteNormalization x`.
 -/
 theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
-    (normalizedValuation K x).toAdd = Valuation.ord (valuation K).normalizedValuation (x : K) := by
-  rw [toAdd_normalizedValuation_eq_neg_log, normalizedValuation_valuation_eq_map, Valuation.ord_def,
-    Valuation.map_apply, OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom]
+    (normalizedValuation K x).toAdd =
+      Valuation.ord (valuation K).discreteNormalization (x : K) := by
+  rw [toAdd_normalizedValuation_eq_neg_log, discreteNormalization_valuation_eq_map,
+    Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom]
 
 private theorem valueGroupWithZeroIsoInt_valuation_ne_zero (x : Kˣ) :
     valueGroupWithZeroIsoInt K (valuation K (x : K)) ≠ 0 := by
@@ -230,18 +231,18 @@ theorem valueGroupWithZeroIsoInt_valuation (x : Kˣ) :
     valueGroupWithZeroIsoInt K (valuation K (x : K))
       = WithZero.exp (-(normalizedValuation K x).toAdd) := by
   rw [toAdd_normalizedValuation_eq_ord]
-  simpa [normalizedValuation_valuation_eq_map] using
-    Valuation.valuation_eq_exp_neg_ord (valuation K).normalizedValuation
-      ((valuation K).normalizedValuation.ne_zero_iff.mpr x.ne_zero)
+  simpa [discreteNormalization_valuation_eq_map] using
+    Valuation.valuation_eq_exp_neg_ord (valuation K).discreteNormalization
+      ((valuation K).discreteNormalization.ne_zero_iff.mpr x.ne_zero)
 
 /-- The normalized valuation vanishes exactly on the elements of valuation `1`. -/
 @[simp]
 theorem normalizedValuation_eq_one_iff (x : Kˣ) :
     normalizedValuation K x = 1 ↔ valuation K (x : K) = 1 := by
   rw [← toAdd_eq_zero, toAdd_normalizedValuation_eq_ord,
-    Valuation.ord_eq_iff_valuation_eq_exp_neg (valuation K).normalizedValuation
-      ((valuation K).normalizedValuation.ne_zero_iff.mpr x.ne_zero),
-    normalizedValuation_valuation_eq_map]
+    Valuation.ord_eq_iff_valuation_eq_exp_neg (valuation K).discreteNormalization
+      ((valuation K).discreteNormalization.ne_zero_iff.mpr x.ne_zero),
+    discreteNormalization_valuation_eq_map]
   simp
 
 /-- The normalized valuation vanishes on every root of unity: `Multiplicative ℤ` is torsion
@@ -325,15 +326,15 @@ theorem toAdd_normalizedValuation_eq_iff_valuation_eq_zpow {ϖ : Kˣ}
 nonnegative. -/
 theorem mem_integer_iff_toAdd_normalizedValuation_nonneg (x : Kˣ) :
     (x : K) ∈ 𝒪[K] ↔ 0 ≤ (normalizedValuation K x).toAdd := by
-  rw [Valuation.mem_integer_iff, ← (valuation K).normalizedValuation_le_one_iff,
+  rw [Valuation.mem_integer_iff, ← (valuation K).discreteNormalization_le_one_iff,
     toAdd_normalizedValuation_eq_ord]
-  exact Valuation.mem_valuationSubring_iff_ord_nonneg (valuation K).normalizedValuation
+  exact Valuation.mem_valuationSubring_iff_ord_nonneg (valuation K).discreteNormalization
 
 /-- The normalized value group of a nonarchimedean local field is all of `ℤ`. -/
 theorem normalizedValuation_surjective : Function.Surjective (normalizedValuation K) := by
   intro n
-  obtain ⟨x, hx⟩ := Valuation.ord_surjective (valuation K).normalizedValuation
-    (valuation K).normalizedValuation_surjective n.toAdd
+  obtain ⟨x, hx⟩ := Valuation.ord_surjective (valuation K).discreteNormalization
+    (valuation K).discreteNormalization_surjective n.toAdd
   rcases eq_or_ne x 0 with rfl | hx0
   · have hn : n = 1 := by
       apply Multiplicative.toAdd.injective
@@ -485,11 +486,11 @@ variable (K) in
 For a nonzero element `x`, its value is `q ^ (-v_K(x))`, where
 `q = Nat.card 𝓀[K]` is the cardinality of the residue field. -/
 noncomputable def normalizedAbsoluteValue : AbsoluteValue K ℚ≥0 :=
-  (valuation K).normalizedValuation.toAbsoluteValue
+  (valuation K).discreteNormalization.toAbsoluteValue
     (WithZeroMulInt.toNNRat (one_lt_natCard_residueField (K := K)).ne_zero)
     (WithZeroMulInt.toNNRat_strictMono (one_lt_natCard_residueField (K := K))).monotone
     (fun _ ↦ map_eq_zero _)
-    (fun _ ↦ (valuation K).normalizedValuation.zero_iff)
+    (fun _ ↦ (valuation K).discreteNormalization.zero_iff)
 
 /-- The normalized absolute value is the rational power `q ^ (-v_K(x))` at every nonzero
 element, where `q` is the cardinality of the residue field. -/
@@ -554,7 +555,7 @@ theorem normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff (x y : K) :
       valuation K x ≤ valuation K y := by
   rw [normalizedAbsoluteValue, Valuation.toAbsoluteValue_apply, Valuation.toAbsoluteValue_apply,
     (WithZeroMulInt.toNNRat_strictMono (one_lt_natCard_residueField (K := K))).le_iff_le]
-  exact (valuation K).isEquiv_normalizedValuation x y
+  exact (valuation K).isEquiv_discreteNormalization x y
 
 /-- The normalized absolute value induces the strict order of Mathlib's valuation. -/
 @[simp]
@@ -577,9 +578,10 @@ theorem normalizedAbsoluteValue_eq_one_iff (x : K) :
     normalizedAbsoluteValue K x = 1 ↔ valuation K x = 1 := by
   rw [normalizedAbsoluteValue, Valuation.toAbsoluteValue_apply,
     WithZeroMulInt.toNNRat_eq_one_iff]
-  · simp only [le_antisymm_iff, ← map_one (valuation K).normalizedValuation,
+  · simp only [le_antisymm_iff, ← map_one (valuation K).discreteNormalization,
       ← map_one (valuation K),
-      (valuation K).isEquiv_normalizedValuation x 1, (valuation K).isEquiv_normalizedValuation 1 x]
+      (valuation K).isEquiv_discreteNormalization x 1,
+      (valuation K).isEquiv_discreteNormalization 1 x]
   · exact (one_lt_natCard_residueField (K := K)).ne'
 
 /-- The normalized absolute value takes its values in the powers of `q`, so it is less than
@@ -603,7 +605,7 @@ theorem mem_integer_iff_normalizedAbsoluteValue_le_one (x : K) :
     x ∈ 𝒪[K] ↔ normalizedAbsoluteValue K x ≤ 1 := by
   rw [Valuation.mem_integer_iff, normalizedAbsoluteValue, Valuation.toAbsoluteValue_apply,
     WithZeroMulInt.toNNRat_le_one_iff]
-  · simpa only [map_one] using ((valuation K).isEquiv_normalizedValuation x 1).symm
+  · simpa only [map_one] using ((valuation K).isEquiv_discreteNormalization x 1).symm
   · exact one_lt_natCard_residueField (K := K)
 
 /-- The ring of integers is `{0}` together with the shells `|x|_K = q ^ (-n)`, `n : ℕ`, where `q`

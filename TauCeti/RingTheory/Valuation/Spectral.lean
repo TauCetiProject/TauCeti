@@ -61,7 +61,7 @@ support.
 
 * `TauCeti.coe_spectralValuation`: the spectral valuation is the spectral norm.
 * `TauCeti.spectralValuation_algebraMap`, `TauCeti.comap_spectralValuation`, and
-  `TauCeti.spectralValuation_hasExtension`: it extends the norm of `K`.
+  `TauCeti.hasExtension_spectralValuation`: it extends the norm of `K`.
 * `Valuation.isEquiv_spectralValuation_iff`: a valuation on `L` is equivalent to the spectral
   valuation exactly when it compares elements of `K` by their norms.
 * `TauCeti.isContinuous_spectralValuation`: on a finite extension it is continuous for every
@@ -194,7 +194,7 @@ variable {K L}
 
 /-- The spectral valuation on an algebraic extension `L / K` extends `NormedField.valuation` on
 `K`. -/
-instance spectralValuation_hasExtension [Algebra.IsAlgebraic K L] :
+instance hasExtension_spectralValuation [Algebra.IsAlgebraic K L] :
     (NormedField.valuation (K := K)).HasExtension (spectralValuation K L) where
   val_isEquiv_comap := by
     rw [comap_spectralValuation]

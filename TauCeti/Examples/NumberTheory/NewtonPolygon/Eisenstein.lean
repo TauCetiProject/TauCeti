@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.NumberTheory.LocalField.DiscreteValuation
+public import TauCeti.NumberTheory.LocalField.Padic.DiscreteValuation
 public import TauCeti.NumberTheory.NewtonPolygon.Ramification
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.RingTheory.Valuation.Denominator
