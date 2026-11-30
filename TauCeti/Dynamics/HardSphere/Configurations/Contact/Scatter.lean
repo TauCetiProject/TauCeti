@@ -51,17 +51,22 @@ def contactScatter (d : ℕ) [FlatPositionSpace d X] (ε : ℝ)
   classical
   by_cases h : IsContactMatching ε Z <;> simp [contactScatter, h]
 
+/-- Scattering leaves the contact pairs unchanged. -/
 @[simp] theorem contactPairs_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
-    contactPairs ε (contactScatter d ε Z) = contactPairs ε Z := by
-  ext q
-  induction q using Sym2.ind with
-  | h i j => simp
+    contactPairs ε (contactScatter d ε Z) = contactPairs ε Z :=
+  contactPairs_congr_fst (contactScatter_fst ε Z)
 
+/-- Scattering preserves and reflects the contact-matching condition. -/
 @[simp] theorem isContactMatching_contactScatter (ε : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
-    IsContactMatching ε (contactScatter d ε Z) ↔ IsContactMatching ε Z := by
-  simp only [isContactMatching_iff]
-  rw [contactPairs_contactScatter]
+    IsContactMatching ε (contactScatter d ε Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr_fst (contactScatter_fst ε Z)
+
+/-- Scattering preserves and reflects membership in the closed hard-core set. -/
+theorem contactScatter_mem_hardCoreSet_iff (ε δ : ℝ)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N := by
+  simp only [mem_hardCoreSet_iff, contactScatter_fst]
 
 theorem contactScatter_eq_of_not_isContactMatching {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : ¬ IsContactMatching ε Z) :
@@ -104,9 +109,8 @@ private theorem scatter_contactNormal_scatter {ε : ℝ} {x y : X} (hdist : dist
     scatter (contactNormal d ε x y) (scatter (contactNormal d ε x y) p) = p := by
   by_cases h : 0 < ε ∧ ENNReal.ofReal ε < FlatPositionSpace.radius d X
   · exact scatter_scatter _ (norm_contactNormal h.1 h.2 hdist) _
-  · have hzero (q : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
-        scatter 0 q = q := scatter_eq_self_of_inner_sub_eq_zero 0 q (by simp)
-    rw [contactNormal_eq_zero_of_invalid hdist h, hzero, hzero]
+  · rw [contactNormal_eq_zero_of_invalid hdist h, scatter_zero, LinearMap.id_apply,
+      LinearMap.id_apply]
 
 /-- Simultaneous contact scattering is an involution at every diameter. -/
 theorem contactScatter_involutive (ε : ℝ) :
@@ -153,6 +157,22 @@ theorem reversal_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) 
 @[simp] theorem reversal_snd (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
     (reversal d ε Z i).snd = -(contactScatter d ε Z i).snd := by
   rw [reversal_def, negateVelocities_snd]
+
+/-- Time reversal leaves the contact pairs unchanged. -/
+@[simp] theorem contactPairs_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactPairs ε (reversal d ε Z) = contactPairs ε Z :=
+  contactPairs_congr_fst (reversal_fst ε Z)
+
+/-- Time reversal preserves and reflects the contact-matching condition. -/
+@[simp] theorem isContactMatching_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    IsContactMatching ε (reversal d ε Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr_fst (reversal_fst ε Z)
+
+/-- Time reversal preserves and reflects membership in the closed hard-core set. -/
+theorem reversal_mem_hardCoreSet_iff (ε δ : ℝ)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    reversal d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N := by
+  simp only [mem_hardCoreSet_iff, reversal_fst]
 
 /-- Simultaneous contact scattering commutes with negation of all velocities. -/
 theorem contactScatter_negateVelocities (ε : ℝ)
@@ -223,7 +243,7 @@ theorem mapsTo_contactScatter_signedContact {ε : ℝ} (sign : ℝ) (i j : Fin N
   have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ mem_singleton _
   rw [mem_signedContact_iff, contactPairs_contactScatter,
     normalVelocity_contactScatter (isContactMatching_of_mem_signedContact hz) hmem, neg_mul_neg]
-  exact ⟨by simpa only [mem_hardCoreSet_iff, contactScatter_fst] using hweak, hsingle, hsign⟩
+  exact ⟨(contactScatter_mem_hardCoreSet_iff ε ε Z).2 hweak, hsingle, hsign⟩
 
 /-- Time reversal preserves the sign of every signed single-contact piece. -/
 theorem mapsTo_reversal_signedContact {ε : ℝ} (sign : ℝ) (i j : Fin N) :
@@ -232,11 +252,9 @@ theorem mapsTo_reversal_signedContact {ε : ℝ} (sign : ℝ) (i j : Fin N) :
   intro Z hz
   obtain ⟨hweak, hsingle, hsign⟩ := mem_signedContact_iff.mp hz
   have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ mem_singleton _
-  have hp : contactPairs ε (reversal d ε Z) = contactPairs ε Z := by
-    rw [reversal_def, contactPairs_negateVelocities, contactPairs_contactScatter]
-  rw [mem_signedContact_iff, hp,
+  rw [mem_signedContact_iff, contactPairs_reversal,
     normalVelocity_reversal (isContactMatching_of_mem_signedContact hz) hmem]
-  exact ⟨by simpa only [mem_hardCoreSet_iff, reversal_fst] using hweak, hsingle, hsign⟩
+  exact ⟨(reversal_mem_hardCoreSet_iff ε ε Z).2 hweak, hsingle, hsign⟩
 
 /-- Scattering commutes with relabelling the particles. -/
 theorem contactScatter_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
@@ -322,8 +340,8 @@ theorem contactScatter_eq_of_invalid_diameter {ε : ℝ}
     by_cases hpart : ∃ j, s(i, j) ∈ contactPairs ε Z
     · obtain ⟨j, hj⟩ := hpart
       rw [contactScatter_snd_of_partner hm hj,
-        contactNormal_eq_zero_of_invalid (mk_mem_contactPairs.mp hj).2 h]
-      exact congrArg Prod.fst (scatter_eq_self_of_inner_sub_eq_zero 0 _ (by simp))
+        contactNormal_eq_zero_of_invalid (mk_mem_contactPairs.mp hj).2 h, scatter_zero,
+        LinearMap.id_apply]
     · exact contactScatter_snd_of_no_partner fun j hj ↦ hpart ⟨j, hj⟩
   · exact contactScatter_eq_of_not_isContactMatching hm
 

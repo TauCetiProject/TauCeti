@@ -82,19 +82,31 @@ theorem mk_mem_contactPairs_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Pe
   have he : Sym2.map (e.symm : Fin N → Fin N) s(e i, e j) = s(i, j) := by simp
   rw [contactPairs_comp, ← he, (Sym2.map.injective e.symm.injective).mem_set_image]
 
-/-- Contact pairs depend only on positions. -/
-@[simp]
-theorem contactPairs_negateVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
-    contactPairs ε (negateVelocities Z) = contactPairs ε Z := by
+/-- Contact pairs depend only on positions: phase points with the same positions, even with
+different velocity types, have the same contact pairs. -/
+theorem contactPairs_congr_fst {V' : Type*} {ε : ℝ} {Z : Fin N → X × V} {Z' : Fin N → X × V'}
+    (h : ∀ i, (Z' i).1 = (Z i).1) : contactPairs ε Z' = contactPairs ε Z := by
   ext q
   induction q using Sym2.ind with
-  | h i j => simp only [mk_mem_contactPairs, negateVelocities_fst]
+  | h i j => simp only [mk_mem_contactPairs, h]
+
+/-- The contact-matching condition depends only on positions. -/
+theorem isContactMatching_congr_fst {V' : Type*} {ε : ℝ} {Z : Fin N → X × V}
+    {Z' : Fin N → X × V'} (h : ∀ i, (Z' i).1 = (Z i).1) :
+    IsContactMatching ε Z' ↔ IsContactMatching ε Z := by
+  rw [isContactMatching_iff, isContactMatching_iff, contactPairs_congr_fst h]
+
+/-- Negating velocities leaves the contact pairs unchanged. -/
+@[simp]
+theorem contactPairs_negateVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    contactPairs ε (negateVelocities Z) = contactPairs ε Z :=
+  contactPairs_congr_fst (negateVelocities_fst Z)
 
 /-- Negating velocities preserves and reflects the contact-matching condition. -/
 @[simp]
 theorem isContactMatching_negateVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
-    IsContactMatching ε (negateVelocities Z) ↔ IsContactMatching ε Z := by
-  simp only [isContactMatching_iff, contactPairs_negateVelocities]
+    IsContactMatching ε (negateVelocities Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr_fst (negateVelocities_fst Z)
 
 /-- Translating all positions leaves the unordered contact pairs unchanged. -/
 theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
