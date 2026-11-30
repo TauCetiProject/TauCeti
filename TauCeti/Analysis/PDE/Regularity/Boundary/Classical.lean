@@ -51,9 +51,10 @@ Hölder, hence bounded, there.
 
 For the boundary values, a cutoff equal to one near `y₀` turns `u` into an element `v` of
 `H¹₀(Ω)` equal to `g` near `y₀`, whose gradient is bounded there. Points just below the hyperplane
-lie outside `closure Ω`, so `g` tends to `0` at the flat portion
-(`TauCeti.W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le`): the zero extension of `v` has a
-Lipschitz representative vanishing there, which agrees with `g` on the open half-ball.
+lie outside `closure Ω`, so the zero extension of `v` has a Lipschitz representative vanishing on
+the flat portion (`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). It agrees
+with `g` on the open half-ball, both being continuous there, so `g` tends to `0` at the flat
+portion (`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`).
 
 ## References
 
@@ -117,9 +118,9 @@ theorem tendsto_nhdsWithin_zero_of_inter_ball_eq {H Ω : Opens E} {ν : E} {c₀
   have hbz : ball z (ρ - dist z y₀) ⊆ ball y₀ ρ := ball_subset_ball' (by linarith)
   have hsub : (Ω : Set E) ∩ ball z (ρ - dist z y₀) ⊆ (Ω : Set E) ∩ ball y₀ ρ :=
     inter_subset_inter_right _ hbz
-  exact (W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le isClosed_closure subset_closure v hzF hρz
+  exact (W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn isClosed_closure subset_closure v hzF hρz
     (hg.mono hsub) (ae_restrict_of_ae_restrict_of_subset hsub hvg) (M := M)
-    fun x hx => hM x (hsub hx)).mono_left (nhdsWithin_mono z inter_subset_left)
+    fun x hx => hM x (hsub hx)).2.2.mono_left (nhdsWithin_mono z inter_subset_left)
 
 /-- The `C²` representative near a flat boundary portion, with `α`-Hölder second derivative. -/
 private theorem exists_contDiffOn_two_ae_eq_and_holderOnWith_fderiv_fderiv_of_inter_ball_eq

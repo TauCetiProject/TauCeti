@@ -365,4 +365,17 @@ theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
 
 end Map
 
+/-- Forgetting the action, the quotient map onto the equivariant relative chains is an
+epimorphism. -/
+instance epi_map_singularChainsRepπ :
+    Epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+      (P.singularChainsRepπ k G hP)) := by
+  have : Epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+      (P.singularChainsRepπ k G hP) ≫ (P.singularChainsRepForget₂Iso k G hP).hom) := by
+    have : Epi (P.singularChainComplexπ (ModuleCat.of k k)) :=
+      ((TopPair.toSSetPair.obj P).shortExact_chainComplexShortComplex (ModuleCat.of k k)).epi_g
+    rw [map_singularChainsRepπ_singularChainsRepForget₂Iso_hom]
+    exact epi_comp' inferInstance this
+  exact (epi_comp_iff_of_isIso _ _).1 this
+
 end TopPair
