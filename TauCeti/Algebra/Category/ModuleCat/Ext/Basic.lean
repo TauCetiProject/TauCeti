@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
-# Vanishing of `Ext` groups of modules
-
-A module with zero dual has vanishing `Ext` into a projective-injective module in every
-degree. This gives dimension shifting along a projective-injective embedding even in degree zero.
+# Annihilators and vanishing of `Ext` groups of modules
 
 For modules `N` and `M` over a commutative ring `R`, the `R`-module `Ext N M n` is killed both by
 the annihilator of `N` and by the annihilator of `M`, since multiplication by `r` on `Ext N M n`
@@ -24,6 +24,12 @@ finite module `M`. A map out of a finite free module with image in `I F`, for an
 `N`, is a combination of maps with coefficients in `I`, so it induces zero on `Ext N - n`; for
 `N` the residue field of a local ring this is the property of minimal free presentations used to
 compute depths.
+
+Over any ring `R`, a finitely generated projective module `P` is a retract of a finite power of
+`R`, so `Ext M P j` vanishes as soon as `Ext M R j` does.
+
+A module with zero dual has vanishing `Ext` into a projective-injective module in every
+degree. This gives dimension shifting along a projective-injective embedding even in degree zero.
 
 ## Main results
 
@@ -38,6 +44,8 @@ compute depths.
   the annihilators of `N` and `M` are comaximal.
 * `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top`: if `I` annihilates `N`, a map
   `K ⟶ F` from a finite free module with image in `I • ⊤` induces zero on `Ext N - n`.
+* `TauCeti.subsingleton_ext_of_subsingleton_ext_regular`: if `Ext M R j` vanishes, then so does
+  `Ext M P j` for every finitely generated projective module `P`.
 -/
 
 public section
@@ -143,3 +151,24 @@ theorem Ext.comp_mk₀_eq_zero_of_range_le_smul_top {K F : ModuleCat.{v} R} [Mod
   exact Finset.sum_eq_zero fun j _ ↦ key _ (hf ⟨b j, rfl⟩)
 
 end CategoryTheory.Abelian
+
+namespace TauCeti
+
+open CategoryTheory.Abelian CategoryTheory.Limits
+
+variable {R : Type u} [Ring R]
+
+/-- If `Ext^j(M, R)` vanishes, so does `Ext^j(M, P)` for a finitely generated
+projective module `P`. -/
+theorem subsingleton_ext_of_subsingleton_ext_regular {M P : ModuleCat.{u} R} {j : ℕ}
+    [Module.Finite R P] [Projective P] (h : Subsingleton (Ext M (ModuleCat.of R R) j)) :
+    Subsingleton (Ext M P j) := by
+  obtain ⟨k, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_projective P
+  let F := extFunctorObj M j
+  let e := ModuleCat.biproductIsoPi (fun _ : Fin k ↦ ModuleCat.of R R)
+  have hsum : Subsingleton (Ext M (⨁ fun _ : Fin k ↦ ModuleCat.of R R) j) :=
+    (Ext.addEquivBiproduct M (biproduct.isBilimit _) j).toEquiv.subsingleton
+  have hfree := (AddCommGrpCat.isZero_iff_subsingleton.mpr hsum).of_iso (F.mapIso e.symm)
+  exact AddCommGrpCat.isZero_iff_subsingleton.mp (IsZero.of_mono (r.map F).i hfree)
+
+end TauCeti

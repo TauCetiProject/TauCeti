@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # The torsion subgroup under a product decomposition
@@ -59,13 +60,9 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
   makes the `p`-primary component trivial.
 * `AddEquiv.primaryComponent_eq_bot_iff`: an additive equivalence preserves the triviality of
   the `p`-primary component.
-* `TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent`: a `p`-primary element killed
-  by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
-* `TauCeti.exists_mem_primaryComponent_apply_eq`: for prime `p`, a `p`-primary image of an element
-  of finite order is already the image of a `p`-primary element.
-* `IsAddPGroup.primaryComponent_eq_bot`: a `p`-primary torsion group has trivial `q`-primary
-  component for every prime `q ≠ p`.
+* `TauCeti.AddCommGroup.prime_dvd_natCard_torsion_iff`: a prime `p` divides the order of a finite
+  torsion subgroup exactly when some nonzero element is killed by `p`.
 -/
 
 public section
@@ -242,54 +239,30 @@ theorem _root_.AddEquiv.primaryComponent_eq_bot_iff {N : Type*} [AddCommGroup N]
   simp only [AddSubgroup.eq_bot_iff_forall, AddCommGroup.mem_primaryComponent, e.surjective.forall,
     ← map_nsmul, map_eq_zero_iff e e.injective]
 
-/-- A `p`-primary element killed by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
-Here `p` need not be prime. -/
-theorem AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent {N m : ℕ} (hm : p.Coprime m)
-    {x : M} (hA : (p ^ N * m) • x = 0) (hx : x ∈ AddCommGroup.primaryComponent M p) :
-    p ^ N • x = 0 := by
-  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hx
-  have hcop : (addOrderOf x).Coprime m :=
-    Nat.Coprime.coprime_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero hk) (hm.pow_left k)
-  exact addOrderOf_dvd_iff_nsmul_eq_zero.mp
-    (hcop.dvd_of_dvd_mul_right (addOrderOf_dvd_of_nsmul_eq_zero hA))
-
 /-- A `p`-primary torsion group is torsion, for `p ≠ 0`: the power of `p` killing an element is a
 positive natural number. The hypothesis is used, since `0 ^ k • m = 0` holds for `k = 1` and
 every `m`. -/
 theorem _root_.IsAddPGroup.isAddTorsion {M : Type*} [AddGroup M] (h : IsAddPGroup p M)
     (hp : p ≠ 0) : IsAddTorsion M := fun m ↦ h.isOfFinAddOrder hp m
 
-/-- **A `p`-primary image of an element of finite order has a `p`-primary preimage.** For prime
-`p`, a homomorphism `f` of additive commutative monoids and an element `m` of finite order with
-`f m` in the `p`-primary component, some element of the `p`-primary component has the same image. -/
-theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
-    {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
-    (f : F) (hp : p.Prime) {m : M} (hm : IsOfFinAddOrder m)
-    (hfm : f m ∈ AddCommMonoid.primaryComponent N p) :
-    ∃ m' ∈ AddCommMonoid.primaryComponent M p, f m' = f m := by
-  obtain ⟨k, hk⟩ := hfm
-  obtain ⟨b, c, hc, hord⟩ :=
-    Nat.exists_eq_pow_mul_and_not_dvd hm.addOrderOf_pos.ne' p hp.ne_one
-  have hcop : c.Coprime (addOrderOf (f m)) :=
-    (((hp.coprime_iff_not_dvd.2 hc).symm).pow_right k).of_dvd_right
-      (addOrderOf_dvd_of_nsmul_eq_zero hk)
-  obtain ⟨a, ha⟩ := exists_nsmul_eq_self_of_coprime hcop
-  refine ⟨a • c • m, ⟨b, ?_⟩, ?_⟩
-  · rw [smul_comm (p ^ b) a, smul_smul (p ^ b) c, ← hord, addOrderOf_nsmul_eq_zero, smul_zero]
-  · simpa only [map_nsmul] using ha
-
-/-- **A `p`-group has no `q`-primary elements** for a prime `q ≠ p`: an element killed by powers of
-both primes has order dividing two coprime numbers. -/
-theorem _root_.IsAddPGroup.primaryComponent_eq_bot {M : Type*} [AddCommGroup M]
-    (h : IsAddPGroup p M) {q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
-    AddCommGroup.primaryComponent M q = ⊥ := by
-  rw [AddSubgroup.eq_bot_iff_forall]
-  intro x hx
-  obtain ⟨k, hk⟩ := h x
-  obtain ⟨l, hl⟩ := AddCommGroup.mem_primaryComponent.mp hx
-  rw [← AddMonoid.addOrderOf_eq_one_iff]
-  exact Nat.eq_one_of_dvd_coprimes (Nat.coprime_pow_primes k l hp hq hpq)
-    (addOrderOf_dvd_of_nsmul_eq_zero hk) (addOrderOf_dvd_of_nsmul_eq_zero hl)
+/-- **Cauchy's theorem for the torsion subgroup.** For a prime `p` and an abelian group whose
+torsion subgroup is finite, `p` divides the order of the torsion subgroup exactly when some
+nonzero element is killed by `p`. -/
+theorem AddCommGroup.prime_dvd_natCard_torsion_iff [Finite (AddCommGroup.torsion M)]
+    (hp : p.Prime) : p ∣ Nat.card (AddCommGroup.torsion M) ↔ ∃ g : M, g ≠ 0 ∧ p • g = 0 := by
+  have := Fact.mk hp
+  refine ⟨fun hdvd ↦ ?_, fun ⟨g, hg0, hg⟩ ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p hdvd
+    rw [← AddSubgroup.addOrderOf_coe] at hx
+    refine ⟨x, fun hx0 ↦ ?_, hx ▸ addOrderOf_nsmul_eq_zero _⟩
+    rw [hx0, addOrderOf_zero] at hx
+    exact hp.one_lt.ne hx
+  · let x : AddCommGroup.torsion M := ⟨g, (AddCommGroup.mem_torsion g).mpr
+      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp.pos, hg⟩)⟩
+    have hx : addOrderOf x = p := by
+      rw [AddSubgroup.addOrderOf_mk]
+      exact addOrderOf_eq_prime hg hg0
+    exact hx ▸ addOrderOf_dvd_natCard x
 
 end TauCeti
 

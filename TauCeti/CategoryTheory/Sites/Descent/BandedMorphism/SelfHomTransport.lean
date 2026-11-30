@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Core
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomSheaf
-public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Basic
-public import TauCeti.CategoryTheory.Sites.Descent.PresheafHomMap
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomEndpointTransport
 
 /-!
 # Transport of the self-morphism sheaves along isomorphisms of objects
@@ -27,13 +25,17 @@ Together these make `x ↦ (X ↦ H_x(X))` a functor on the core of the fibre
 (`BandedMorphism.selfHomSheafObjectFunctor`) (Olsson, Remark 31.5; Groechenig, Wyss and Ziegler,
 §2.2.1).
 
+The self transport is the diagonal case `F = G`, `y = x`, `d = e` of the endpoint transport
+`BandedMorphism.fiberHomEndpointTransportIso`, and its properties are specializations of those
+of the endpoint transport.
+
 ## Main declarations
 
 In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
 
 * `selfHomSheafTransportIso X e` and `selfHomSheafTransport X e`, with
-  `selfHomSheafTransport_hom_app`, `selfHomSheafTransport_hom`,
-  `selfHomSheafTransportIso_inv`, `selfHomSheafTransportIso_refl`,
+  `fiberHomEndpointTransportIso_self`, `selfHomSheafTransport_hom_app`,
+  `selfHomSheafTransport_hom`, `selfHomSheafTransportIso_inv`, `selfHomSheafTransportIso_refl`,
   `selfHomSheafTransportIso_trans`, `selfHomSheafTransport_id`,
   `selfHomSheafTransport_comp` and `selfHomSheafTransport_equivariant`.
 * `selfHomSheafTransportNatIso e`, with `selfHomSheafTransportNatIso_app`,
@@ -64,11 +66,16 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 /-- **Transport of the self-morphism sheaf along an isomorphism of objects**: for `e : x ≅ x'`,
 the isomorphism `H_x(X) ≅ H_{x'}(X)` sending a section `p` over `t : T ⟶ U` to
-`t^* e⁻¹ ≫ p ≫ t^* (X_U e)`. -/
+`t^* e⁻¹ ≫ p ≫ t^* (X_U e)`; the endpoint transport along `e` at both endpoints. -/
 noncomputable def selfHomSheafTransportIso (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
     (e : x ≅ x') :
     (fiberHomSheafFunctor b b J U x x).obj X ≅ (fiberHomSheafFunctor b b J U x' x').obj X :=
-  F.sheafHomIso J e ((X.obj.app (.mk (op U))).toFunctor.mapIso e)
+  fiberHomEndpointTransportIso X e e
+
+/-- **On the diagonal**, endpoint transport is the self transport. -/
+theorem fiberHomEndpointTransportIso_self (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
+    (e : x ≅ x') : fiberHomEndpointTransportIso X e e = selfHomSheafTransportIso X e :=
+  (rfl)
 
 /-- The forward map of `selfHomSheafTransportIso X e`, the transport `T_e : H_x(X) ⟶ H_{x'}(X)`. -/
 noncomputable abbrev selfHomSheafTransport (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
@@ -81,7 +88,7 @@ theorem selfHomSheafTransport_hom (X : HomCategory b b) {x x' : F.obj (.mk (op U
     (e : x ≅ x') :
     (selfHomSheafTransport X e).hom =
       F.presheafHomMap e.inv ((X.obj.app (.mk (op U))).toFunctor.map e.hom) :=
-  F.sheafHomIso_hom_hom J _ _
+  fiberHomEndpointTransport_hom X e e
 
 /-- `T_e` sends a section `p` over `t` to `t^* e⁻¹ ≫ p ≫ t^* (X_U e)`. -/
 theorem selfHomSheafTransport_hom_app (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
@@ -90,42 +97,39 @@ theorem selfHomSheafTransport_hom_app (X : HomCategory b b) {x x' : F.obj (.mk (
     (selfHomSheafTransport X e).hom.app T p =
       (F.map T.unop.hom.op.toLoc).toFunctor.map e.inv ≫ p ≫
         (F.map T.unop.hom.op.toLoc).toFunctor.map
-          ((X.obj.app (.mk (op U))).toFunctor.map e.hom) := by
-  rw [selfHomSheafTransport_hom]
-  exact F.presheafHomMap_app_apply _ _ T p
+          ((X.obj.app (.mk (op U))).toFunctor.map e.hom) :=
+  fiberHomEndpointTransport_hom_app X e e T p
 
 /-- The inverse of the transport along `e` is the transport along `e⁻¹`. -/
 @[simp]
 theorem selfHomSheafTransportIso_inv (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
     (e : x ≅ x') : (selfHomSheafTransportIso X e).inv = selfHomSheafTransport X e.symm :=
-  congrArg Iso.hom (F.sheafHomIso_symm J e _)
+  fiberHomEndpointTransportIso_inv X e e
 
 /-- **Transport along the identity** is the identity isomorphism. -/
 @[simp]
 theorem selfHomSheafTransportIso_refl (X : HomCategory b b) (x : F.obj (.mk (op U))) :
-    selfHomSheafTransportIso X (Iso.refl x) = Iso.refl _ := by
-  rw [selfHomSheafTransportIso, Functor.mapIso_refl]
-  exact F.sheafHomIso_refl J _ _
+    selfHomSheafTransportIso X (Iso.refl x) = Iso.refl _ :=
+  fiberHomEndpointTransportIso_refl X x x
 
 /-- **Transport along a composite** is the composite of the transport isomorphisms. -/
 theorem selfHomSheafTransportIso_trans (X : HomCategory b b) {x x' x'' : F.obj (.mk (op U))}
     (e : x ≅ x') (f : x' ≅ x'') :
     selfHomSheafTransportIso X (e ≪≫ f) =
-      selfHomSheafTransportIso X e ≪≫ selfHomSheafTransportIso X f := by
-  rw [selfHomSheafTransportIso, Functor.mapIso_trans]
-  exact F.sheafHomIso_trans J _ _ _ _
+      selfHomSheafTransportIso X e ≪≫ selfHomSheafTransportIso X f :=
+  fiberHomEndpointTransportIso_trans X e f e f
 
 /-- **Transport along the identity** is the identity. -/
 @[simp]
 theorem selfHomSheafTransport_id (X : HomCategory b b) (x : F.obj (.mk (op U))) :
-    selfHomSheafTransport X (Iso.refl x) = 𝟙 _ := by
-  rw [selfHomSheafTransport, selfHomSheafTransportIso_refl, Iso.refl_hom]
+    selfHomSheafTransport X (Iso.refl x) = 𝟙 _ :=
+  fiberHomEndpointTransport_id X x x
 
 /-- **Transport along a composite** is the composite of the transports. -/
 theorem selfHomSheafTransport_comp (X : HomCategory b b) {x x' x'' : F.obj (.mk (op U))}
     (e : x ≅ x') (f : x' ≅ x'') :
-    selfHomSheafTransport X (e ≪≫ f) = selfHomSheafTransport X e ≫ selfHomSheafTransport X f := by
-  rw [selfHomSheafTransport, selfHomSheafTransportIso_trans, Iso.trans_hom]
+    selfHomSheafTransport X (e ≪≫ f) = selfHomSheafTransport X e ≫ selfHomSheafTransport X f :=
+  fiberHomEndpointTransport_comp X e f e f
 
 /-- **Transport commutes with the action of the band**: for a section `p` over `t : T ⟶ U`,
 transporting `p` acted on by `a ∈ A(T)` is acting by `a` on the transport of
@@ -136,17 +140,8 @@ theorem selfHomSheafTransport_equivariant (X : HomCategory b b) {x x' : F.obj (.
       (F.map T.unop.hom.op.toLoc).toFunctor.obj ((componentFunctor b b U x).obj X))
     (a : Multiplicative (A.obj.obj (op T.unop.left))) :
     (selfHomSheafTransport X e).hom.app T (b.homAct p a) =
-      b.homAct ((selfHomSheafTransport X e).hom.app T p) a := by
-  -- The band automorphism commutes with the pullback of `X_U e`, which is an isomorphism.
-  have h := b.homAct_comp_hom p ((F.map T.unop.hom.op.toLoc).toFunctor.mapIso
-    ((X.obj.app (.mk (op U))).toFunctor.mapIso e)) a
-  -- The steps are chained by unification rather than `rw`: the type of `p` mentions
-  -- `(componentFunctor b b U x).obj X`, which matches the section type
-  -- `(X.obj.app _).toFunctor.obj x` only after unfolding `componentFunctor`, so `rw` cannot
-  -- abstract the goal.
-  exact (selfHomSheafTransport_hom_app X e T _).trans <| (congrArg _ h).trans <|
-    (b.comp_homAct _ _ a).trans
-      (congrArg (b.homAct · a) (selfHomSheafTransport_hom_app X e T p).symm)
+      b.homAct ((selfHomSheafTransport X e).hom.app T p) a :=
+  fiberHomEndpointTransport_equivariant X e e T p a
 
 /-- **Transport is natural in the band-preserving transformation**: for a modification
 `m : X ⟶ Y`, acting by `m` and then transporting along `e` is transporting and then acting by
@@ -154,46 +149,32 @@ theorem selfHomSheafTransport_equivariant (X : HomCategory b b) {x x' : F.obj (.
 theorem selfHomSheafTransport_naturality {X Y : HomCategory b b} (m : X ⟶ Y)
     {x x' : F.obj (.mk (op U))} (e : x ≅ x') :
     (fiberHomSheafFunctor b b J U x x).map m ≫ selfHomSheafTransport Y e =
-      selfHomSheafTransport X e ≫ (fiberHomSheafFunctor b b J U x' x').map m := by
-  apply Sheaf.hom_ext
-  -- Both composites are single `presheafHomMap`s; the component of `m` is natural in `e`.
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    fiberHomSheafFunctor_map_hom, fiberHomSheafFunctor_map_hom, selfHomSheafTransport_hom,
-    selfHomSheafTransport_hom, ← presheafHomMap_id_left, ← presheafHomMap_id_left]
-  -- `rw [← presheafHomMap_comp]` fails here: the middle objects `(componentFunctor b b U x).obj X`
-  -- and `(X.obj.app _).toFunctor.obj x` agree only after unfolding `componentFunctor`, so both
-  -- composites are merged by unification with `presheafHomMap_comp` instead.
-  refine ((presheafHomMap_comp F _ _ _ _).symm.trans ?_).trans (presheafHomMap_comp F _ _ _ _)
-  rw [Category.comp_id, Category.id_comp, (m.hom.as.app (.mk (op U))).toNatTrans.naturality]
+      selfHomSheafTransport X e ≫ (fiberHomSheafFunctor b b J U x' x').map m :=
+  fiberHomEndpointTransport_modification m e e
 
 /-- **The transports form a natural isomorphism** `fiberHomSheafFunctor b b J U x x ≅
-fiberHomSheafFunctor b b J U x' x'` of functors of the band-preserving transformation. -/
+fiberHomSheafFunctor b b J U x' x'` of functors of the band-preserving transformation; the
+endpoint transport natural isomorphism along `e` at both endpoints. -/
 noncomputable def selfHomSheafTransportNatIso {x x' : F.obj (.mk (op U))} (e : x ≅ x') :
     fiberHomSheafFunctor b b J U x x ≅ fiberHomSheafFunctor b b J U x' x' :=
-  NatIso.ofComponents (fun X ↦ selfHomSheafTransportIso X e)
-    (fun m ↦ selfHomSheafTransport_naturality m e)
+  fiberHomEndpointTransportNatIso e e
 
 @[simp]
 theorem selfHomSheafTransportNatIso_app {x x' : F.obj (.mk (op U))} (e : x ≅ x')
     (X : HomCategory b b) :
     (selfHomSheafTransportNatIso e).app X = selfHomSheafTransportIso X e :=
-  NatIso.ofComponents.app _ _ X
+  fiberHomEndpointTransportNatIso_app e e X
 
 @[simp]
 theorem selfHomSheafTransportNatIso_refl (x : F.obj (.mk (op U))) :
-    selfHomSheafTransportNatIso (b := b) (J := J) (Iso.refl x) = Iso.refl _ := by
-  refine Iso.ext (NatTrans.ext (funext fun X ↦ ?_))
-  rw [← Iso.app_hom, selfHomSheafTransportNatIso_app, selfHomSheafTransportIso_refl, Iso.refl_hom,
-    Iso.refl_hom, NatTrans.id_app]
+    selfHomSheafTransportNatIso (b := b) (J := J) (Iso.refl x) = Iso.refl _ :=
+  fiberHomEndpointTransportNatIso_refl x x
 
 theorem selfHomSheafTransportNatIso_trans {x x' x'' : F.obj (.mk (op U))} (e : x ≅ x')
     (f : x' ≅ x'') :
     selfHomSheafTransportNatIso (b := b) (J := J) (e ≪≫ f) =
-      selfHomSheafTransportNatIso e ≪≫ selfHomSheafTransportNatIso f := by
-  refine Iso.ext (NatTrans.ext (funext fun X ↦ ?_))
-  rw [Iso.trans_hom, NatTrans.comp_app, ← Iso.app_hom, ← Iso.app_hom, ← Iso.app_hom,
-    selfHomSheafTransportNatIso_app, selfHomSheafTransportNatIso_app,
-    selfHomSheafTransportNatIso_app, selfHomSheafTransportIso_trans, Iso.trans_hom]
+      selfHomSheafTransportNatIso e ≪≫ selfHomSheafTransportNatIso f :=
+  fiberHomEndpointTransportNatIso_trans e f e f
 
 variable (b U) in
 /-- **The self-morphism sheaves as a functor of the object**: on the core of the fibre over `U`,

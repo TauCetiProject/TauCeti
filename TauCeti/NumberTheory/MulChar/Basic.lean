@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -40,7 +41,9 @@ its inverse carry the trivial character `1` and the trivial unit homomorphism `1
 (`MulChar.equivToUnitHom_one`, `MulChar.equivToUnitHom_symm_one`, `MulChar.toUnitHom_one`).
 
 Pushing a character along an injective ring homomorphism of the coefficients preserves its order
-(`MulChar.orderOf_ringHomComp`).
+(`MulChar.orderOf_ringHomComp`). The order of a character divides the exponent of `Mˣ`
+(`MulChar.orderOf_dvd_exponent`), with equality for a character that is injective on units
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -53,7 +56,9 @@ A character satisfies `χ ^ d = 1` if and only if it is trivial on the `d`-th po
 takes the value `χ⁻¹ v = χ v⁻¹` (`MulChar.inv_apply_coe`), and a finite product of characters
 takes the product of their values (`MulChar.prod_apply_coe`). With values in a domain, the sum of
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
-and zero otherwise (`MulChar.sum_eq_ite`).
+and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
+dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
+(`MulChar.sum_apply_add_eq_zero_of_ne_one`) of its argument.
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
 integer power of its value (`MulChar.zpow_apply_coe_eq_zpow`), the `ℤ`-exponent form of Mathlib's
@@ -152,6 +157,22 @@ theorem orderOf_ringHomComp {R R' R'' : Type*} [CommMonoid R] [CommRing R'] [Com
     orderOf (χ.ringHomComp f) = orderOf χ := by
   rw [← ringHomCompHom_apply, orderOf_injective _ (injective_ringHomComp hf)]
 
+/-- The order of a character divides the exponent of `Mˣ`. -/
+theorem orderOf_dvd_exponent {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
+    (χ : MulChar M R) : orderOf χ ∣ Monoid.exponent Mˣ :=
+  orderOf_dvd_of_pow_eq_one <| eq_one_iff.2 fun u ↦ by
+    rw [pow_apply_coe, ← map_pow, ← Units.val_pow_eq_pow_val, Monoid.pow_exponent_eq_one,
+      Units.val_one, map_one]
+
+/-- A character that is injective on units has the exponent of `Mˣ` as its order. -/
+theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
+    [CommMonoidWithZero R] {ω : MulChar M R} (hω : Function.Injective ω.toUnitHom) :
+    orderOf ω = Monoid.exponent Mˣ := by
+  refine Nat.dvd_antisymm ω.orderOf_dvd_exponent
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun u ↦ hω <| Units.ext ?_)
+  rw [map_pow, map_one, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
+    pow_orderOf_eq_one, one_apply_coe, Units.val_one]
+
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]
     {χ : MulChar M R} (hχ : χ.IsQuadratic) {a : M} (ha : IsUnit a) : χ a = 1 ∨ χ a = -1 := by
@@ -223,6 +244,22 @@ theorem sum_eq_ite {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R] [IsDoma
   split_ifs with hχ
   · rw [hχ, sum_one_eq_card_units, Nat.card_eq_fintype_card]
   · exact sum_eq_zero_of_ne_one hχ
+
+/-- A nontrivial character with values in a domain sums to zero against any dilation:
+`∑ᵤ χ(a u) = 0`. For a unit `a` this reindexes Mathlib's `MulChar.sum_eq_zero_of_ne_one`; for a
+nonunit `a` every term vanishes. -/
+theorem sum_apply_mul_eq_zero_of_ne_one {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R]
+    [IsDomain R] {χ : MulChar M R} (hχ : χ ≠ 1) (a : M) : ∑ u, χ (a * u) = 0 := by
+  by_cases ha : IsUnit a
+  · obtain ⟨b, rfl⟩ := ha
+    rw [b.mulLeft_bijective.sum_comp χ, sum_eq_zero_of_ne_one hχ]
+  · exact Finset.sum_eq_zero fun u _ ↦ χ.map_nonunit fun h ↦ ha (isUnit_of_mul_isUnit_left h)
+
+/-- A nontrivial character of a finite ring with values in a domain sums to zero against any
+translation: `∑ᵤ χ(u + a) = 0`. -/
+theorem sum_apply_add_eq_zero_of_ne_one {R R' : Type*} [CommRing R] [Fintype R] [CommRing R']
+    [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1) (a : R) : ∑ u, χ (u + a) = 0 :=
+  (Equiv.sum_comp (Equiv.addRight a) χ).trans (sum_eq_zero_of_ne_one hχ)
 
 /-- With values in a commutative group with zero, an integer power of a character takes the
 integer power of its value at a unit: `(χ ^ n) a = χ a ^ n`. Mathlib's `MulChar.zpow_apply_coe`
