@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-public import TauCeti.Geometry.Manifold.Density.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -27,11 +26,12 @@ Because the frame of `|Λ|` is the density of the chart, these readings transfor
 on the overlap of two preferred charts, `T_β = κ^* T_α` for the chart transition `κ = c_α ∘ c_β⁻¹`,
 where `κ^*` is the pullback of distributions along a change of variables
 (`Distribution.compCLMOfOpenPartialHomeomorph`), with no Jacobian factor
-(`TauCeti.BundleDistribution.restrictCLM_chartReading`). The Jacobian is absorbed by the test
-densities: a test density read in the chart `c_β` as `φ` is read in `c_α` as the pushforward
-`κ_* φ = |det Dκ⁻¹| φ ∘ κ⁻¹` (`TauCeti.chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM`),
-since the density frames of two charts differ by the absolute determinant of the transition
-(`TauCeti.DensityBundle.trivializationAt_apply_eq_abs_det_mul`).
+(`TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`).
+The Jacobian is absorbed by the test densities: a test density read in the chart `c_β` as `φ` is
+read in `c_α` as the pushforward `κ_* φ = |det Dκ⁻¹| φ ∘ κ⁻¹`
+(`TauCeti.chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM`), since the density frames of two
+charts differ by the absolute determinant of the transition
+(`TauCeti.coordChangeL_scalarDensity_apply`).
 
 Conversely, this is how Hörmander defines distributions on a manifold (Hörmander I, §6.3): a
 family of real distributions `S_α` on open subsets `W_α` of the preferred chart targets, with
@@ -64,8 +64,8 @@ where the cutoffs are `1`.
   `TauCeti.exists_chartDensityCLM_eq` (test densities supported in a chart come from the chart).
 * `TauCeti.BundleDistribution.chartReading`: the reading of a scalar distribution in the preferred
   chart at a point.
-* `TauCeti.BundleDistribution.restrictCLM_chartReading`: the readings transform by pullback along
-  the chart transitions, so they form a compatible family
+* `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
+  readings transform by pullback along the chart transitions, so they form a compatible family
   (`TauCeti.BundleDistribution.IsCompatibleChartFamily`).
 * `TauCeti.BundleDistribution.ext_restrictCLM_chartReading`: a scalar distribution is determined by
   its readings near each point.
@@ -93,44 +93,7 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-/-! ### The preferred frames of the scalar dual densities -/
-
 variable [IsManifold I ∞ M]
-
-/-- In the preferred frame at `α`, a scalar dual density `L : ℝ →L |Λ|` at a point of the chart
-domain is read through its value `L 1`, read in the preferred frame of the density line. -/
-theorem trivializationAt_scalarDensity_apply_one {α x : M} (hα : x ∈ (extChartAt I α).source)
-    (L : Trivial M ℝ x →L[ℝ] DensityBundle I M x) :
-    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α
-      ⟨x, L⟩).2 1 = (trivializationAt ℝ (DensityBundle I M) α ⟨x, L 1⟩).2 := by
-  classical
-  -- The paired densities in a chart only see the value of the section at the point.
-  let φ : (y : M) → Trivial M ℝ y →L[ℝ] DensityBundle I M y := Pi.single x L
-  have h := RoughDensity.inChartAt_pairing (G := ℝ) (W := Trivial M ℝ) φ (fun _ ↦ (1 : ℝ)) α
-    ((extChartAt I α).map_source hα) (by simp)
-  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α ((extChartAt I α).map_source hα),
-    (extChartAt I α).left_inv hα] at h
-  simpa [φ] using h.symm
-
-/-- The preferred frames of the scalar dual densities at `α` and `β` differ by the absolute
-determinant of the derivative of the chart transition `ext_β ∘ ext_α⁻¹`. -/
-theorem coordChangeL_scalarDensity_apply {α β x : M}
-    (hα : x ∈ (extChartAt I α).source) (hβ : x ∈ (extChartAt I β).source) (w : ℝ →L[ℝ] ℝ) :
-    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL
-      ℝ (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α) x w =
-      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
-        (extChartAt I α x)).det| • w := by
-  have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
-      (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-    exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
-  ext
-  rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
-    trivializationAt_scalarDensity_apply_one hα,
-    DensityBundle.trivializationAt_apply_eq_abs_det_mul hα hβ,
-    ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
-  simp
 
 /-! ### The change of chart for test densities -/
 
@@ -159,7 +122,7 @@ private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
         (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α)
         (c'.symm y) (.id ℝ ℝ) = .id ℝ ℝ := by
   obtain ⟨hyt, hyc⟩ : y ∈ c'.target ∧ c'.symm y ∈ c.source := by simpa using hy
-  have hκy : (c'.symm.trans c) y = c (c'.symm y) := rfl
+  have hκy : (c'.symm.trans c) y = c (c'.symm y) := c'.symm.trans_apply c
   have hxα : c'.symm y ∈ (extChartAt I α).source := by
     rw [extChartAt_source]
     exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c hct hyc).1
@@ -178,10 +141,10 @@ private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
     simp only [OpenPartialHomeomorph.coe_trans_symm, OpenPartialHomeomorph.symm_symm,
       Function.comp_apply]
     rw [hcβ _ hz.2, symm_eq_extChartAt_symm (G := ℝ) (W := Trivial M ℝ) c hct hcα hz.1]
+  have hne := (c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hy
   rw [coordChangeL_scalarDensity_apply hxα hxβ, hD,
-    (c'.symm.trans c).det_fderiv_symm_apply_of_contDiffOn he he' (by simp) hy, abs_inv, smul_smul,
-    mul_inv_cancel₀ (abs_ne_zero.2
-      ((c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hy)), one_smul]
+    (c'.symm.trans c).det_fderiv_symm_apply_of_contDiffOn he he' (by simp) hy, abs_inv]
+  exact smul_inv_smul₀ (abs_ne_zero.2 hne) _
 
 include hcα hcβ in
 /-- **The change of chart for test densities.** Let `c` and `c'` be smooth charts agreeing with the
@@ -284,6 +247,7 @@ theorem chartDensityCLM_apply_of_mem
     TestFunction.coe_monoCLM_of_le le_rfl hW]
 
 /-- Off the source of the preferred chart `c_α`, the test density `φ |dc_α|` vanishes. -/
+@[simp]
 theorem chartDensityCLM_apply_of_notMem (φ : 𝓓(W, ℝ)) {x : M}
     (hx : x ∉ (scalarDensityChart I α).source) : chartDensityCLM I W α φ x = 0 := by
   rw [chartDensityCLM_apply, Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
@@ -311,9 +275,7 @@ theorem tsupport_chartDensityCLM
   rw [ContMDiffSection.tsupport_def] at h
   rw [chartDensityCLM_apply, Trivialization.coe_chartTestCLM, h, tsupport, tsupport]
   have hid : ContinuousLinearMap.id ℝ ℝ ≠ 0 := fun h ↦ by simpa using congr($h 1)
-  congr 2
-  ext y
-  simp [TestFunction.coe_monoCLM_of_le le_rfl hW, hid]
+  simp [TestFunction.coe_monoCLM_of_le le_rfl hW, hid, Function.support]
 
 /-- The test density `φ |dc_α|` is supported in the part of the chart domain that `c_α` maps into
 `W`. -/
@@ -327,6 +289,18 @@ theorem tsupport_chartDensityCLM_subset
   have hzα := hW (φ.tsupport_subset hz)
   exact ⟨(scalarDensityChart I α).map_target hzα, by
     rw [mem_preimage, (scalarDensityChart I α).right_inv hzα]; exact φ.tsupport_subset hz⟩
+
+/-- Extending a test function on `B` by zero to a larger open subset `W` of the chart target does
+not change its test density. -/
+theorem chartDensityCLM_monoCLM
+    (hW : W ≤ ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩)
+    {B : Opens E} (hBW : B ≤ W) (φ : 𝓓(B, ℝ)) :
+    chartDensityCLM I W α (TestFunction.monoCLM ℝ φ) = chartDensityCLM I B α φ := by
+  rw [chartDensityCLM_apply, chartDensityCLM_apply]
+  congr 2
+  ext y
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hW, TestFunction.coe_monoCLM_of_le le_rfl hBW,
+    TestFunction.coe_monoCLM_of_le le_rfl (hBW.trans hW)]
 
 /-- **Change of chart for test densities.** On an open set `B` of the source of the chart
 transition `κ = c_α ∘ c_β⁻¹`, the test density of `φ` in the chart at `β` is the test density of
@@ -346,10 +320,8 @@ theorem chartDensityCLM_eq_chartDensityCLM_pushforwardCLM {α β : M} {B : Opens
     (eqOn_baseSetChart_extChartAt _ β) (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
     (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 (contMDiffOn_baseSetChart _ α)
     (contMDiffOn_baseSetChart _ β) hB ((mapsTo_scalarDensityChart_symm_trans α β).mono_left hB)]
-  congr 2
-  ext y
-  rw [TestFunction.coe_monoCLM_of_le le_rfl hW, TestFunction.coe_pushforwardCLM,
-    TestFunction.coe_pushforwardCLM]
+  rw [TestFunction.monoCLM_pushforwardCLM le_rfl hW, TestFunction.monoCLM_eq_id,
+    ContinuousLinearMap.id_apply]
 
 /-- **Test densities supported in a preferred chart.** For a compact set `K` in the part of the
 source of the preferred chart `c_α` that the chart maps into `W`, there are an open neighbourhood
@@ -397,6 +369,7 @@ def chartReading (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
     (.id ℝ ℝ)
 
 /-- The reading of `T` pairs a test function `φ` with `T` at the test density `φ |dc_α|`. -/
+@[simp]
 theorem chartReading_apply (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M)
     (φ : 𝓓(⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩, ℝ)) :
     T.chartReading α φ = (T ((trivializationAt (ℝ →L[ℝ] ℝ)
@@ -415,8 +388,8 @@ theorem mapCLM_conj_chartReading (T : BundleDistribution I M ℝ (Trivial M ℝ)
 /-- **The readings of a scalar distribution transform like functions**: on an open set `B` of the
 overlap of the preferred charts at `α` and `β`, the reading at `β` is the pullback of the reading at
 `α` along the chart transition `κ = c_α ∘ c_β⁻¹`, `T_β = κ^* T_α`, with no Jacobian factor. -/
-theorem restrictCLM_chartReading (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α β : M)
-    {B : Opens E}
+theorem restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph
+    (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α β : M) {B : Opens E}
     (hB : (B : Set E) ⊆ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source) :
     (Distribution.restrictCLM (T.chartReading β) : 𝓓'(B, ℂ)) =
       compCLMOfOpenPartialHomeomorph ((scalarDensityChart I β).symm.trans (scalarDensityChart I α))
@@ -460,7 +433,7 @@ def IsCompatibleChartFamily (W : M → Opens E) (S : ∀ α, 𝓓'(W α, ℂ)) :
 theorem isCompatibleChartFamily_chartReading (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
     IsCompatibleChartFamily I (fun α ↦ ⟨(scalarDensityChart I α).target,
       (scalarDensityChart I α).open_target⟩) T.chartReading := fun α β _ hB _ _ ↦
-  restrictCLM_chartReading T α β hB
+  restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph T α β hB
 
 section Gluing
 
@@ -496,12 +469,8 @@ private theorem apply_eq_apply_of_chartDensityCLM_eq
       (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
       (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 hBκ hBα φB = φ := by
     refine chartDensityCLM_injective (hW α) ?_
-    rw [← chartDensityCLM_eq_chartDensityCLM_pushforwardCLM hBκ (hW α), h, chartDensityCLM_apply,
-      chartDensityCLM_apply]
-    congr 2
-    ext y
-    rw [TestFunction.coe_monoCLM_of_le le_rfl ((hBβ).trans (hW β)),
-      TestFunction.coe_monoCLM_of_le le_rfl (hW β), TestFunction.coe_monoCLM_of_le le_rfl hBβ]
+    rw [← chartDensityCLM_eq_chartDensityCLM_pushforwardCLM hBκ (hW α), h,
+      chartDensityCLM_monoCLM (hW β) hBβ]
   rw [← hpush, ← compCLMOfOpenPartialHomeomorph_apply, ← hS α β B hBκ hBβ hBα,
     Distribution.restrictCLM_apply]
 
