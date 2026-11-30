@@ -95,9 +95,8 @@ theorem toFrame_stabilize_inl (s : SpinCStructure F E n) (x : X) (p : s.P x) :
     (s.stabilize hT₁ hTι hF' hT hι).toFrame
         ⟨x, PrincipalBundle.Extend.inl (realCliffordSpinCFirstInclusion n)
           (continuous_realCliffordSpinCFirstInclusion n) p⟩ =
-      OrthonormalFrameBundle.stabilize hT₁ hTι hF' (s.toFrame ⟨x, p⟩) := by
-  unfold stabilize
-  exact OrthonormalFrameLift.toFrame_extendSpinC_inl (OrthonormalFrameLift.stabilize hT₁ hTι hF' _
+      OrthonormalFrameBundle.stabilize hT₁ hTι hF' (s.toFrame ⟨x, p⟩) :=
+  OrthonormalFrameLift.toFrame_extendSpinC_inl (OrthonormalFrameLift.stabilize hT₁ hTι hF' _
     hT hι s) (realCliffordSpinCFirstInclusion n) (continuous_realCliffordSpinCFirstInclusion n) rfl
     x p
 
@@ -117,10 +116,12 @@ namespace OrthonormalFrameLift
 /-- **The stabilization of an equivalence of `Spinᶜ` structures**: an equivalence `s ≃ t` induces
 an equivalence of their stabilizations, sending `[p, h]` to `[φ p, h]`. -/
 noncomputable def Equiv.stabilizeSpinC {s t : SpinCStructure F E n} (φ : s.Equiv t) :
-    (s.stabilize hT₁ hTι hF' hT hι).Equiv (t.stabilize hT₁ hTι hF' hT hι) := by
-  unfold SpinCStructure.stabilize
-  exact (φ.stabilize hT₁ hTι hF' _ hT hι).extend (realCliffordSpinCFirstInclusion n)
-    (continuous_realCliffordSpinCFirstInclusion n) rfl _ _
+    (s.stabilize hT₁ hTι hF' hT hι).Equiv (t.stabilize hT₁ hTι hF' hT hι) :=
+  (φ.stabilize hT₁ hTι hF' _ hT hι).extend (realCliffordSpinCFirstInclusion n)
+    (continuous_realCliffordSpinCFirstInclusion n)
+    (ρ' := (QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0)).subtype.comp
+      (spinCGroup.toSpecialOrthogonal (realCliffordForm (n + 1) 0) _)) rfl
+    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
 
 @[simp]
 theorem Equiv.stabilizeSpinC_toEquiv_inl {s t : SpinCStructure F E n} (φ : s.Equiv t) (x : X)
@@ -129,38 +130,31 @@ theorem Equiv.stabilizeSpinC_toEquiv_inl {s t : SpinCStructure F E n} (φ : s.Eq
         (PrincipalBundle.Extend.inl (realCliffordSpinCFirstInclusion n)
           (continuous_realCliffordSpinCFirstInclusion n) p) =
       PrincipalBundle.Extend.inl (realCliffordSpinCFirstInclusion n)
-        (continuous_realCliffordSpinCFirstInclusion n) (φ.toEquiv x p) := by
-  unfold stabilizeSpinC SpinCStructure.stabilize
-  refine ((φ.stabilize hT₁ hTι hF' _ hT hι).extend_toEquiv_inl (realCliffordSpinCFirstInclusion n)
-    (continuous_realCliffordSpinCFirstInclusion n) rfl _ _ x p).trans ?_
-  -- The two sides agree up to unfolding the principal bundle of the stabilized lift
-  -- (`TauCeti.OrthonormalFrameLift.stabilize_P`).
-  rw [Equiv.stabilize_toEquiv]
-  rfl
+        (continuous_realCliffordSpinCFirstInclusion n) (φ.toEquiv x p) :=
+  ((φ.stabilize hT₁ hTι hF' _ hT hι).extend_toEquiv_inl _ _ _ _ _ x p).trans
+    (congrArg (PrincipalBundle.Extend.inl _ _)
+      (DFunLike.congr_fun (φ.stabilize_toEquiv _ _ _ _ _ _ x) p))
 
 @[simp]
 theorem Equiv.stabilizeSpinC_refl (s : SpinCStructure F E n) :
     (Equiv.refl s).stabilizeSpinC hT₁ hTι hF' hT hι =
-      Equiv.refl (s.stabilize hT₁ hTι hF' hT hι) := by
-  unfold stabilizeSpinC
-  rw [Equiv.stabilize_refl]
-  exact Equiv.extend_refl _ _ _ _ _ _
+      Equiv.refl (s.stabilize hT₁ hTι hF' hT hι) :=
+  (congrArg (Equiv.extend _ _ _ _ _) (Equiv.stabilize_refl hT₁ hTι hF' _ hT hι s)).trans
+    (Equiv.extend_refl _ _ _ _ _ _)
 
 @[simp]
 theorem Equiv.stabilizeSpinC_symm {s t : SpinCStructure F E n} (φ : s.Equiv t) :
-    φ.symm.stabilizeSpinC hT₁ hTι hF' hT hι = (φ.stabilizeSpinC hT₁ hTι hF' hT hι).symm := by
-  unfold stabilizeSpinC
-  rw [Equiv.stabilize_symm]
-  exact Equiv.extend_symm _ _ _ _ _ _
+    φ.symm.stabilizeSpinC hT₁ hTι hF' hT hι = (φ.stabilizeSpinC hT₁ hTι hF' hT hι).symm :=
+  (congrArg (Equiv.extend _ _ _ _ _) (φ.stabilize_symm hT₁ hTι hF' _ hT hι)).trans
+    (Equiv.extend_symm _ _ _ _ _ _)
 
 @[simp]
 theorem Equiv.stabilizeSpinC_trans {s t u : SpinCStructure F E n} (φ : s.Equiv t)
     (ψ : t.Equiv u) :
     (φ.trans ψ).stabilizeSpinC hT₁ hTι hF' hT hι =
-      (φ.stabilizeSpinC hT₁ hTι hF' hT hι).trans (ψ.stabilizeSpinC hT₁ hTι hF' hT hι) := by
-  unfold stabilizeSpinC
-  rw [Equiv.stabilize_trans]
-  exact Equiv.extend_trans _ _ _ _ _ _ _
+      (φ.stabilizeSpinC hT₁ hTι hF' hT hι).trans (ψ.stabilizeSpinC hT₁ hTι hF' hT hι) :=
+  (congrArg (Equiv.extend _ _ _ _ _) (φ.stabilize_trans hT₁ hTι hF' _ hT hι ψ)).trans
+    (Equiv.extend_trans _ _ _ _ _ _ _)
 
 end OrthonormalFrameLift
 

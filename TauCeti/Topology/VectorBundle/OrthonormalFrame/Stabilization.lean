@@ -236,6 +236,7 @@ theorem Equiv.stabilize_refl (s : OrthonormalFrameLift F E n G ρ) :
 @[simp]
 theorem Equiv.stabilize_symm {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) :
     φ.symm.stabilize hT₁ hTι hF' hρ hT hι = (φ.stabilize hT₁ hTι hF' hρ hT hι).symm :=
+  -- Both sides agree up to unfolding `stabilize_P`.
   Equiv.ext fun x _ ↦ by simp only [stabilize_toEquiv, symm_toEquiv]; rfl
 
 @[simp]
@@ -243,6 +244,7 @@ theorem Equiv.stabilize_trans {s t u : OrthonormalFrameLift F E n G ρ} (φ : s.
     (ψ : t.Equiv u) :
     (φ.trans ψ).stabilize hT₁ hTι hF' hρ hT hι =
       (φ.stabilize hT₁ hTι hF' hρ hT hι).trans (ψ.stabilize hT₁ hTι hF' hρ hT hι) :=
+  -- Both sides agree up to unfolding `stabilize_P`.
   Equiv.ext fun x _ ↦ by simp only [stabilize_toEquiv, trans_toEquiv]; rfl
 
 end OrthonormalFrameLift
