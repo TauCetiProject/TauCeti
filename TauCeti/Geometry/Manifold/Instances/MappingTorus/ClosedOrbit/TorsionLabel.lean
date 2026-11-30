@@ -259,6 +259,11 @@ theorem closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero (hφ : ⇑φ 
   rw [Matrix.torsionLabel_coe_pi _ d hd _ hv, fiberCokernelHom_mk,
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero_of_mulVec_eq hφ hv]
 
+/-- The fixed point `0` of `x ↦ A • x` is a periodic point of every period. -/
+theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (k : ℕ) :
+    Function.IsPeriodicPt φ k 0 :=
+  hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A k
+
 /-- **Closed orbits with the same torsion label.** Two points of period `d` of `x ↦ A • x` have
 closed orbits of the same integral class in `H₁(Y_φ; ℤ)` exactly when they have the same torsion
 label. -/
@@ -270,17 +275,11 @@ theorem closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff (hφ : ⇑φ = 
           ⟨x, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx)⟩ =
         Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
           ⟨x', AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx')⟩ := by
-  have h0 : Function.IsPeriodicPt φ d 0 :=
-    hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A d
+  have h0 := isPeriodicPt_zero_of_coe_eq_smul hφ d
   rw [← sub_left_inj (a := closedOrbitHomologyClass h0),
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx h0,
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx' h0, neg_inj,
     (fiberCokernelHom_injective hφ).eq_iff]
-
-/-- The fixed point `0` of `x ↦ A • x` is a periodic point of every period. -/
-theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (k : ℕ) :
-    Function.IsPeriodicPt φ k 0 :=
-  hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A k
 
 end TauCeti.SmoothMappingTorus
 
