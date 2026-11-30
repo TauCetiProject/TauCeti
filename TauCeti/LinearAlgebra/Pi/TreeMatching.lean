@@ -30,7 +30,7 @@ and the families that agree at every node form its kernel.
 
 **Surjectivity.** If the relation "`j` is the parent of `i`" is well founded, as it is when the
 components form a finite tree, and every `evRoot i` is surjective, then the matching map is
-surjective (`TauCeti.surjective_treeMatching`): given the prescribed jumps `f i`, the components
+surjective (`TauCeti.treeMatching_surjective`): given the prescribed jumps `f i`, the components
 are chosen one after another away from the root, each one so that it has the jump `f i` relative
 to its already chosen parent. For a tree of curves with components `C a` and a holomorphic bundle
 `V`, take `X a = H⁰(C a, V)` with the evaluations at the nodes. The matching map is then the
@@ -63,7 +63,7 @@ which the dimension count above applies.
 
 ## Main results
 
-* `TauCeti.surjective_treeMatching`: on a well-founded tree with surjective evaluations at the
+* `TauCeti.treeMatching_surjective`: on a well-founded tree with surjective evaluations at the
   nodes, the matching map is surjective.
 * `TauCeti.finrank_ker_treeMatching_add_sum_finrank`: the dimension count of the matched
   families.
@@ -129,7 +129,7 @@ theorem mem_ker_treeMatching {ξ : ∀ a, X a} :
 finite tree, and the evaluation `evRoot i` of every non-root component at its node is surjective,
 then every family of jumps at the nodes is attained: the components can be chosen one after
 another away from the root so that each has the prescribed jump relative to its parent. -/
-theorem surjective_treeMatching (hwf : WellFounded fun j i : ι ↦ parent i = some j)
+theorem treeMatching_surjective (hwf : WellFounded fun j i : ι ↦ parent i = some j)
     (hroot : ∀ i, Surjective (evRoot i)) : Surjective (treeMatching parent evRoot evNode) := by
   intro f
   -- Choose the component `some i` after its parent, with jump `f i` relative to it.
@@ -163,7 +163,7 @@ theorem finrank_ker_treeMatching_add_sum_finrank [Fintype ι] [∀ a, FiniteDime
       ∑ a, finrank R (X a) := by
   rw [← Module.finrank_pi_fintype, ← Module.finrank_pi_fintype,
     ← (treeMatching parent evRoot evNode).finrank_range_add_finrank_ker,
-    range_eq_top.2 (surjective_treeMatching hwf hroot), finrank_top, add_comm]
+    range_eq_top.2 (treeMatching_surjective hwf hroot), finrank_top, add_comm]
 
 end DivisionRing
 
@@ -185,7 +185,7 @@ theorem exists_treeMatching_eq_zero_and_apply_eq (D : ∀ a, X a →ₗ[R] Y a)
     ∃ ξ : ∀ a, X a, treeMatching parent evRoot evNode ξ = 0 ∧ ∀ a, D a (ξ a) = y a := by
   -- Solve the equations componentwise, then remove the jumps at the nodes with kernel elements.
   let η : ∀ a, X a := fun a ↦ surjInv (hD a) (y a)
-  obtain ⟨κ, hκ⟩ := surjective_treeMatching (X := fun a ↦ ker (D a))
+  obtain ⟨κ, hκ⟩ := treeMatching_surjective (X := fun a ↦ ker (D a))
     (evRoot := fun i ↦ (evRoot i).domRestrict _) (evNode := fun i ↦ (evNode i).domRestrict _) hwf
     hroot (treeMatching parent evRoot evNode η)
   refine ⟨fun a ↦ η a - κ a, funext fun i ↦ ?_, fun a ↦ ?_⟩
