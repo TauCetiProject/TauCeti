@@ -150,4 +150,36 @@ theorem coe_toSimpleGraphDeleteVertsIso_symm_apply (G : Graph α β) (X : Set α
   simpa using G.coe_toSimpleGraphDeleteVertsIso_apply X
     ((G.toSimpleGraphDeleteVertsIso X).symm v)
 
+/-- Successive vertex deletions delete the union of the two vertex sets. -/
+@[simp]
+theorem deleteVerts_deleteVerts (G : Graph α β) (X Y : Set α) :
+    (G.deleteVerts X).deleteVerts Y = G.deleteVerts (X ∪ Y) := by
+  refine Graph.ext (by simp [Set.sdiff_sdiff]) fun e x y ↦ ?_
+  simp only [deleteVerts_isLink, Set.mem_union, not_or]
+  aesop
+
+/-- Deleting vertices outside the actual vertex set has no effect. -/
+@[simp]
+theorem deleteVerts_inter_vertexSet (G : Graph α β) (X : Set α) :
+    G.deleteVerts (X ∩ V(G)) = G.deleteVerts X := by
+  refine Graph.ext (by ext x; simp) fun e x y ↦ ?_
+  simp only [deleteVerts_isLink, Set.mem_inter_iff]
+  constructor
+  · rintro ⟨h, hx, hy⟩
+    exact ⟨h, fun hxX ↦ hx ⟨hxX, h.left_mem⟩, fun hyX ↦ hy ⟨hyX, h.right_mem⟩⟩
+  · rintro ⟨h, hx, hy⟩
+    exact ⟨h, fun hxi ↦ hx hxi.1, fun hyi ↦ hy hyi.1⟩
+
+/-- Deleting edges outside the actual edge set has no effect. -/
+@[simp]
+theorem deleteEdges_inter_edgeSet (G : Graph α β) (F : Set β) :
+    G.deleteEdges (F ∩ E(G)) = G.deleteEdges F := by
+  refine Graph.ext (by ext e; simp) fun e x y ↦ ?_
+  simp only [deleteEdges_isLink, Set.mem_inter_iff]
+  constructor
+  · rintro ⟨h, he⟩
+    exact ⟨h, fun heF ↦ he ⟨heF, h.edge_mem⟩⟩
+  · rintro ⟨h, he⟩
+    exact ⟨h, fun hei ↦ he hei.1⟩
+
 end Graph
