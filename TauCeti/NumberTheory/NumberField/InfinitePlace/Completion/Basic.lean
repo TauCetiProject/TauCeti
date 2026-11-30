@@ -18,6 +18,9 @@ places. For a number field, its restriction agrees with the normalization in
 `NumberField.prod_abs_eq_one`; these completion-side maps supply the archimedean factors of the
 idele norm.
 
+`NumberField.InfinitePlace.Completion.norm_extensionEmbedding` and
+`NumberField.InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal` say that the embeddings of
+the completion into `ℂ` and, at a real place, into `ℝ` preserve norms.
 `NumberField.InfinitePlace.Completion.norm_algebraMap` compares the completion norm with the place
 absolute value on the dense base field, and
 `NumberField.InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap` the real embedding of
@@ -55,6 +58,20 @@ instance Completion.instNontriviallyNormedField (v : InfinitePlace K) :
     rw [← (Completion.isometry_extensionEmbedding v).norm_map_of_map_zero
       (map_zero _), map_ofNat]
     norm_num
+
+/-- The embedding of the completion at an infinite place into `ℂ` preserves norms. -/
+@[simp]
+theorem Completion.norm_extensionEmbedding (w : InfinitePlace K) (x : w.Completion) :
+    ‖Completion.extensionEmbedding w x‖ = ‖x‖ :=
+  (Completion.isometry_extensionEmbedding w).norm_map_of_map_zero (map_zero _) x
+
+/-- The embedding of the completion at a real place into `ℝ` preserves norms: the absolute value
+of the image of `x` is `‖x‖`. -/
+@[simp]
+theorem Completion.abs_extensionEmbeddingOfIsReal {w : InfinitePlace K} (hw : w.IsReal)
+    (x : w.Completion) : |Completion.extensionEmbeddingOfIsReal hw x| = ‖x‖ :=
+  (Real.norm_eq_abs _).symm.trans
+    ((Completion.isometry_extensionEmbeddingOfIsReal hw).norm_map_of_map_zero (map_zero _) x)
 
 /-- An archimedean completion has characteristic zero. -/
 instance Completion.instCharZero (w : InfinitePlace K) : CharZero w.Completion :=
