@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Dirac
-public import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
+public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Operator
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -98,9 +97,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
 
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
-local instance finiteDimensional_of_finrank_four [Fact (finrank ℝ V = 4)] :
-    FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] finiteDimensional_of_finrank_four
 
 variable [Fact (finrank ℝ V = 4)]
 
