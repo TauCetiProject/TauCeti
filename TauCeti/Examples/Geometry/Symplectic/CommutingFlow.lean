@@ -10,13 +10,16 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -143,15 +146,12 @@ theorem eval₂_expCoverForm (x : ℂ × ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ 
 /-- The canonical form of the cotangent bundle of the universal cover is symplectic. -/
 theorem isSymplectic_expCoverForm : expCoverForm.IsSymplectic := by
   have h₀ := SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := ℂ))
+  -- `IsNondegenerate` is not exposed, so pass through its characterisation by kernels.
   refine ⟨h₀.isClosed.mpullback _ _,
-    SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x v hv ↦ ?_⟩
-  -- The invertible differential of the covering map carries a vector annihilating the pulled-back
-  -- form to a vector annihilating `ω₀`, which is zero.
-  refine (bijective_mfderiv_expCover x).1 ((SmoothTwoForm.isNondegenerate_iff_separatingLeft.1
-    h₀.isNondegenerate (expCover x) _ fun u ↦ ?_).trans (map_zero _).symm)
-  obtain ⟨w, rfl⟩ := (bijective_mfderiv_expCover x).2 u
-  rw [← SmoothForm.eval₂_mpullback]
-  exact hv w
+    SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦ ?_⟩
+  exact (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot _ x).1
+    ((SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff _ _ (bijective_mfderiv_expCover x)).2
+      (h₀.isNondegenerate.nondegenerate_bilinFormAt (expCover x)))
 
 /-! ### The momenta -/
 
@@ -173,8 +173,7 @@ theorem hamiltonianVectorField_expCoverForm_inner_snd (c : ℂ) (x : ℂ × ℂ)
   refine (bijective_mfderiv_expCover x).1 (h.trans ?_)
   symm
   refine (mfderiv_expCover_apply x _).trans (Prod.ext ?_ rfl)
-  dsimp only
-  rw [mul_left_comm, ← exp_add, add_neg_cancel, exp_zero, mul_one]
+  simp [mul_left_comm (exp _), ← exp_add]
 
 /-- **Momenta Poisson-commute.** Any two momenta `⟪c, p⟫` and `⟪d, p⟫` Poisson-commute. -/
 theorem isFirstIntegral_expCoverForm_inner_snd (c d : ℂ) :
@@ -184,8 +183,8 @@ theorem isFirstIntegral_expCoverForm_inner_snd (c d : ℂ) :
     hamiltonianVectorField_expCoverForm_inner_snd, hamiltonianVectorField_expCoverForm_inner_snd]
   simp
 
-/-- The Hamiltonian vector field of a momentum is smooth, so its flow is the maximal flow of a
-smooth vector field. -/
+/-- The Hamiltonian vector field of a momentum is `C¹`, the regularity under which its flow is the
+maximal flow with unique integral curves. -/
 theorem contMDiff_hamiltonianVectorField_expCoverForm_inner_snd (c : ℂ) :
     ContMDiff 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ).tangent 1 fun y ↦
       (⟨y, expCoverForm.hamiltonianVectorField (fun y ↦ ⟪c, y.2⟫_ℝ) y⟩ :
@@ -202,29 +201,14 @@ theorem expCover_flowOf (c : ℂ) {t : ℝ} {x : ℂ × ℂ}
     (ht : (t, x) ∈ flowDomain (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ)) :
     expCover (flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) t x) =
       (exp x.1 + t * c, x.2) := by
-  set X := expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ
-  set J : Set ℝ := {s | (s, x) ∈ flowDomain X}
-  have hJ : J = maximalIntegralCurveInterval X x := Set.ext fun _ ↦ mem_flowDomain
-  have hJo : IsOpen J := hJ ▸ isOpen_maximalIntegralCurveInterval
-  have hJc : IsPreconnected J := hJ ▸ isPreconnected_maximalIntegralCurveInterval
-  -- The flow line solves `γ' = X(γ)`, so its image `expCover ∘ γ` has velocity `(c, 0)`.
-  have hγ := TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn.1
-    (isMIntegralCurveOn_flowOf (contMDiff_hamiltonianVectorField_expCoverForm_inner_snd c) x)
-  have hderiv (s : ℝ) (hs : s ∈ J) :
-      HasDerivAt (fun r ↦ expCover (flowOf X r x)) ((c, 0) : ℂ × ℂ) s := by
-    refine ((hasFDerivAt_expCover _).comp_hasDerivAt s
-      ((hγ s hs).hasDerivAt (hJo.mem_nhds hs))).congr_deriv ?_
-    simp only [hamiltonianVectorField_expCoverForm_inner_snd]
-    simp [mul_left_comm (exp _), ← exp_add]
-  have hline (s : ℝ) :
-      HasDerivAt (fun r : ℝ ↦ ((exp x.1 + r * c, x.2) : ℂ × ℂ)) ((c, 0) : ℂ × ℂ) s :=
-    ((((hasDerivAt_id s).ofReal_comp.mul_const c).const_add _).prodMk
-      (hasDerivAt_const _ _)).congr_deriv (by simp)
-  have h0 : (0 : ℝ) ∈ J := mem_flowDomain_zero_of_mem ht
-  refine hJo.eqOn_of_deriv_eq hJc (fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt)
-    (fun s _ ↦ (hline s).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ (hderiv s hs).deriv.trans (hline s).deriv.symm) h0 ?_ ht
-  simp
+  -- The covering map relates the Hamiltonian field to the constant field `(c, 0)`, whose flow is
+  -- translation.
+  rw [(contMDiff_expCover.mdifferentiable (by simp)).apply_flowOf
+    (Y := fun _ ↦ ((c, 0) : ℂ × ℂ)) (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const)
+    (fun y ↦ ?_) ht, flowOf_const]
+  · simp
+  · rw [mfderiv_expCover_apply, hamiltonianVectorField_expCoverForm_inner_snd]
+    exact Prod.ext (by simp [mul_left_comm (exp _), ← exp_add]) rfl
 
 /-- Along the flow of `⟪c, p⟫` the base point `exp ζ` moves on the line `exp ζ + t c`. -/
 theorem exp_fst_flowOf (c : ℂ) {t : ℝ} {x : ℂ × ℂ}
@@ -255,12 +239,14 @@ theorem notMem_flowDomain_of_exp_add_mul_eq_zero (c : ℂ) {s t : ℝ} {x : ℂ 
 /-- **An explicit flow line of a momentum.** If multiplying by `a` moves the segment `z + s c`,
 `s` between `0` and `t`, into the slit plane, where `log` is holomorphic, then the flow of `⟪c, p⟫`
 through a point `(ζ, p)` over `z = exp ζ` is defined at time `t`, and lifts that segment by the
-corresponding branch of `log`: at time `t` it is `(ζ + log (a (z + t c)) - log (a z), p)`. -/
+corresponding branch of `log`: at time `t` it is `(ζ + log (a (z + t c)) - log (a z), p)`, which
+lies over `z + t c`. -/
 theorem flowOf_expCoverForm_inner_snd {a c z ζ : ℂ} (hζ : exp ζ = z) (p : ℂ) (t : ℝ)
     (ha : ∀ s ∈ uIcc 0 t, a * (z + s * c) ∈ slitPlane) :
     (t, (ζ, p)) ∈ flowDomain (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) ∧
       flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) t (ζ, p) =
-        (ζ + (log (a * (z + t * c)) - log (a * z)), p) := by
+        (ζ + (log (a * (z + t * c)) - log (a * z)), p) ∧
+      exp (ζ + (log (a * (z + t * c)) - log (a * z))) = z + t * c := by
   set γ : ℝ → ℂ × ℂ := fun s ↦ (ζ + (log (a * (z + s * c)) - log (a * z)), p)
   have hγ0 : γ 0 = (ζ, p) := by simp [γ]
   -- The times at which the line stays in the slit plane form an open set containing `[[0, t]]`.
@@ -290,19 +276,21 @@ theorem flowOf_expCoverForm_inner_snd {a c z ζ : ℂ} (hζ : exp ζ = z) (p : �
     simp only [γ, hamiltonianVectorField_expCoverForm_inner_snd, hexp, Prod.mk.injEq, and_true]
     field_simp
   have ht : t ∈ Ioo u v := huv right_mem_uIcc
-  refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve (contMDiff_hamiltonianVectorField_expCoverForm_inner_snd c)
-    h0 hγ0 ht
+  have hdom := mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht)
+  have hflow : flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) t (ζ, p) = γ t := by
+    rw [flowOf_apply]
+    exact hγ.eqOn_maximalIntegralCurve (contMDiff_hamiltonianVectorField_expCoverForm_inner_snd c)
+      h0 hγ0 ht
+  have hexp := exp_fst_flowOf c hdom
+  rw [hflow, hζ] at hexp
+  exact ⟨hdom, hflow, hexp⟩
 
 /-! ### The square around the puncture -/
 
-/-- `log (-1 - I) = log (1 + I) - π I`: the arguments of opposite points of the upper and lower
-half-planes differ by `π`. -/
+/-- `log (-1 - I) = log (1 + I) - π I`, the case `z = 1 + I` of `Complex.log_neg_of_im_pos`. -/
 private theorem log_neg_one_sub_I : log (-1 - I) = log (1 + I) - π * I := by
-  have h : (-1 - I : ℂ) = -(1 + I) := by ring
-  rw [h, Complex.ext_iff, log_re, log_im, norm_neg, arg_neg_eq_arg_sub_pi_of_im_pos (by simp)]
-  simp [log_re, log_im]
+  rw [show (-1 - I : ℂ) = -(1 + I) by ring]
+  exact log_neg_of_im_pos (by simp)
 
 /-- **Moving by `2` in `q₁`, then by `2` in `q₂`.** From a point `(ζ, p)` over the corner `-1 - I`,
 the flow of `p₁ = ⟪1, p⟫` for time `2` and then the flow of `p₂ = ⟪I, p⟫` for time `2` are defined,
@@ -315,21 +303,15 @@ theorem flowOf_I_flowOf_one {ζ : ℂ} (hζ : exp ζ = -1 - I) (p : ℂ) :
           (flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪1, y.2⟫_ℝ) 2 (ζ, p)) =
         (ζ + π * I, p) := by
   -- Both sides lie in the slit plane: the lower side has `im = -1`, the right side `re = 1`.
-  obtain ⟨h₁, h₁'⟩ := flowOf_expCoverForm_inner_snd (a := 1) (c := 1) hζ p 2
+  obtain ⟨h₁, h₁', hζ₁⟩ := flowOf_expCoverForm_inner_snd (a := 1) (c := 1) hζ p 2
     fun s _ ↦ by simp [mem_slitPlane_iff]
-  have hζ₁ : exp (ζ + (log (1 * (-1 - I + (2 : ℝ) * 1)) - log (1 * (-1 - I)))) = 1 - I := by
-    have := exp_fst_flowOf 1 h₁
-    rw [h₁', hζ] at this
-    rw [this]
-    push_cast
-    ring
-  obtain ⟨h₂, h₂'⟩ := flowOf_expCoverForm_inner_snd (a := 1) (c := I) hζ₁ p 2
+  obtain ⟨h₂, h₂', -⟩ := flowOf_expCoverForm_inner_snd (a := 1) (c := I) hζ₁ p 2
     fun s _ ↦ by simp [mem_slitPlane_iff]
   refine ⟨h₁, h₁' ▸ h₂, ?_⟩
   rw [h₁', h₂']
   have e₁ : (1 : ℂ) * (-1 - I + (2 : ℝ) * 1) = 1 - I := by push_cast; ring
-  have e₂ : (1 : ℂ) * (1 - I + (2 : ℝ) * I) = 1 + I := by push_cast; ring
-  rw [e₁, e₂, one_mul, one_mul, log_neg_one_sub_I, Prod.mk.injEq]
+  have e₂ : (1 : ℂ) * (-1 - I + (2 : ℝ) * 1 + (2 : ℝ) * I) = 1 + I := by push_cast; ring
+  rw [e₁, e₂, one_mul, log_neg_one_sub_I, Prod.mk.injEq]
   exact ⟨by ring, rfl⟩
 
 /-- **Moving by `2` in `q₂`, then by `2` in `q₁`.** From a point `(ζ, p)` over the corner `-1 - I`,
@@ -344,28 +326,21 @@ theorem flowOf_one_flowOf_I {ζ : ℂ} (hζ : exp ζ = -1 - I) (p : ℂ) :
         (ζ - π * I, p) := by
   -- Rotated by `-1`, both sides lie in the slit plane: the left side has `re = -1` and the upper
   -- side `im = 1`.
-  obtain ⟨h₁, h₁'⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := I) hζ p 2
+  obtain ⟨h₁, h₁', hζ₁⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := I) hζ p 2
     fun s _ ↦ by simp [mem_slitPlane_iff]
-  have hζ₁ : exp (ζ + (log (-1 * (-1 - I + (2 : ℝ) * I)) - log (-1 * (-1 - I)))) = -1 + I := by
-    have := exp_fst_flowOf I h₁
-    rw [h₁', hζ] at this
-    rw [this]
-    push_cast
-    ring
-  obtain ⟨h₂, h₂'⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := 1) hζ₁ p 2
-    fun s _ ↦ by simp [mem_slitPlane_iff]
+  obtain ⟨h₂, h₂', -⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := 1) hζ₁ p 2
+    fun s _ ↦ by norm_num [mem_slitPlane_iff]
   refine ⟨h₁, h₁' ▸ h₂, ?_⟩
   rw [h₁', h₂']
   have e₀ : (-1 : ℂ) * (-1 - I) = 1 + I := by ring
   have e₁ : (-1 : ℂ) * (-1 - I + (2 : ℝ) * I) = 1 - I := by push_cast; ring
-  have e₂ : (-1 : ℂ) * (-1 + I) = 1 - I := by ring
-  have e₃ : (-1 : ℂ) * (-1 + I + (2 : ℝ) * 1) = -1 - I := by push_cast; ring
-  rw [e₀, e₁, e₂, e₃, log_neg_one_sub_I, Prod.mk.injEq]
+  have e₂ : (-1 : ℂ) * (-1 - I + (2 : ℝ) * I + (2 : ℝ) * 1) = -1 - I := by push_cast; ring
+  rw [e₀, e₁, e₂, log_neg_one_sub_I, Prod.mk.injEq]
   exact ⟨by ring, rfl⟩
 
-/-- **The two composites differ.** From a point over `-1 - I`, flowing by `2` in `q₁` and then in
-`q₂`, and flowing in the opposite order, are both defined and end at two different lifts of
-`1 + I`, which differ by `2π I`. -/
+/-- **The two composites differ.** From a point over `-1 - I`, the first components of the
+composites of flowing by `2` in `q₁` and then in `q₂`, and of flowing in the opposite order, differ
+by `2π I`. Their definedness and endpoints are `flowOf_I_flowOf_one` and `flowOf_one_flowOf_I`. -/
 theorem fst_flowOf_I_flowOf_one_sub_fst_flowOf_one_flowOf_I {ζ : ℂ} (hζ : exp ζ = -1 - I) (p : ℂ) :
     (flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪I, y.2⟫_ℝ) 2
           (flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪1, y.2⟫_ℝ) 2 (ζ, p))).1 -
@@ -381,7 +356,7 @@ puncture at time `1`. -/
 theorem notMem_flowDomain_one_flowOf_I {ζ : ℂ} (hζ : exp ζ = -1 - I) (p : ℂ) :
     (2, flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪I, y.2⟫_ℝ) 1 (ζ, p)) ∉
       flowDomain (expCoverForm.hamiltonianVectorField fun y ↦ ⟪1, y.2⟫_ℝ) := by
-  obtain ⟨h₁, -⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := I) hζ p 1
+  obtain ⟨h₁, -, -⟩ := flowOf_expCoverForm_inner_snd (a := -1) (c := I) hζ p 1
     fun s _ ↦ by simp [mem_slitPlane_iff]
   refine notMem_flowDomain_of_exp_add_mul_eq_zero 1 (s := 1) (by simp) ?_
   rw [exp_fst_flowOf I h₁, hζ]
