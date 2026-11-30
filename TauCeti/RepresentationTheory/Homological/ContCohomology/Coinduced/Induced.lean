@@ -17,11 +17,12 @@ algebraic coinduction, and hence with locally constant topological coinduction. 
 this comparison allows continuous Shapiro's lemma to be stated on genuine induced coefficients.
 
 The underlying carrier is Mathlib's `Representation.IndV`, and the representation is exactly
-`Representation.ind`. The construction transports continuity through Amelia Livingston's
-`Rep.indCoindIso` in `Mathlib.RepresentationTheory.FiniteIndex`; it does not introduce another
-algebraic induction model. The coefficient universe contains both the group and ring universes,
-as required by the pinned finite-index comparison. The group and ring universes remain
-independent, while the coefficient carrier may lie in any larger universe.
+`Representation.ind`. The construction transports continuity through
+`Representation.indCoindEquiv`, which packages Amelia Livingston's comparison maps
+`Rep.indToCoind` and `Rep.coindToInd` from `Mathlib.RepresentationTheory.FiniteIndex`; it does
+not introduce another algebraic induction model. The coefficient universe contains both the group
+and ring universes, as required by the pinned finite-index comparison. The group and ring
+universes remain independent, while the coefficient carrier may lie in any larger universe.
 -/
 
 public section
@@ -55,7 +56,7 @@ noncomputable abbrev algebraicIndDiscreteRep : DiscreteRep.{v, u, max u v w} R G
   letI : SMulCommClass G R (Rep.coind U.toSubgroup.subtype B) := C.smulCommClass
   letI : ContinuousSMul R (Rep.coind U.toSubgroup.subtype B) := C.continuousSMulRing
   letI : ContinuousSMul G (Rep.coind U.toSubgroup.subtype B) := C.continuousSMul
-  let eRep := Representation.equivOfIso (Rep.indCoindIso.{max u w, v, u} B)
+  let eRep := Representation.indCoindEquiv B.ρ
   let e := eRep.toLinearEquiv
   let V := Representation.IndV U.toSubgroup.subtype B.ρ
   letI : TopologicalSpace V := ⊥
@@ -92,18 +93,19 @@ noncomputable abbrev algebraicIndAsSmooth : SmoothDiscreteTopRep.{v, u, max u v 
 private noncomputable def discreteIndCoindIso :
     algebraicIndDiscreteRep.{u, v, w} R G U A ≅ algebraicCoindDiscreteRep R G U A := by
   let B := Rep.of (Representation.ofDistribMulAction R U.toSubgroup A.obj.V)
-  let e := Representation.equivOfIso (Rep.indCoindIso.{max u w, v, u} B)
+  let e := Representation.indCoindEquiv B.ρ
   refine
     { hom := { toLinearMap := Rep.indToCoind B, isIntertwining' := ?_ }
       inv := { toLinearMap := Rep.coindToInd B, isIntertwining' := ?_ }
       hom_inv_id := Representation.IntertwiningMap.ext (Rep.indToCoind_coindToInd B)
       inv_hom_id := Representation.IntertwiningMap.ext (Rep.coindToInd_indToCoind B) }
   · intro g
-    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ]
-    rw [← Rep.indCoindIso_hom_hom_toLinearMap.{max u w, v, u} B]
+    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ,
+      ← LinearMap.ext (Representation.indCoindEquiv_apply B.ρ)]
     exact e.toIntertwiningMap.isIntertwining' g
   · intro g
-    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ]
+    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ,
+      ← LinearMap.ext (Representation.indCoindEquiv_symm_apply B.ρ)]
     exact e.symm.toIntertwiningMap.isIntertwining' g
 
 /-- Smooth discrete induction and algebraic coinduction agree for an open subgroup, through
