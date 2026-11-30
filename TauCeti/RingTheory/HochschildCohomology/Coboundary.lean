@@ -52,6 +52,16 @@ the cochains with coefficients in the dual bimodule, see
   for the coface formulas, from the associativity and commutation laws of the actions; they give
   both the algebraic cosimplicial identities here and the bounded ones of
   `ContinuousLinearMap.hochschildBimoduleCoface_hochschildBimoduleCoface`.
+* `TauCeti.hochschildBimoduleCofaceFun_castSucc_insertNth_succ`,
+  `TauCeti.hochschildBimoduleCofaceFun_succ_insertNth_castSucc`,
+  `TauCeti.hochschildBimoduleCofaceFun_castSucc_of_apply_eq_one` and
+  `TauCeti.hochschildBimoduleCofaceFun_succ_of_apply_eq_one`: the coface formulas commute with
+  inserting an entry away from the entries they act on, and on a tuple with a unit entry the two
+  cofaces next to it remove that entry. These are the identities between cofaces and
+  codegeneracies, and transposed, between faces and degeneracies of the Hochschild chains of
+  `TauCeti.RingTheory.HochschildHomology.Basic`.
+* `TauCeti.comp_hochschildBimoduleCofaceFun`: the coface formulas commute with maps intertwining
+  the actions.
 * `TauCeti.hochschildBimoduleCoface_hochschildBimoduleCoface`: the cosimplicial identities
   `∂_{j+1} ∘ ∂ᵢ = ∂ᵢ ∘ ∂_j` for `i ≤ j`.
 * `TauCeti.hochschildBimoduleCoface_castSucc_apply_eq_succ_apply_of_apply_eq_one`: on a tuple
@@ -208,7 +218,98 @@ theorem hochschildBimoduleCofaceFun_hochschildBimoduleCofaceFun
             simp only [Fin.succ_castSucc, hochschildFace_castSucc] at h
             rw [h]
 
+/-- Composing with a map that intertwines the actions commutes with the coface formulas. -/
+theorem comp_hochschildBimoduleCofaceFun {N : Type*} {l r : A → M → M} {l' r' : A → N → N}
+    (φ : M → N) (hl : ∀ a x, φ (l a x) = l' a (φ x)) (hr : ∀ a x, φ (r a x) = r' a (φ x))
+    (f : (Fin n → A) → M) (i : Fin (n + 2)) :
+    φ ∘ hochschildBimoduleCofaceFun l r f i = hochschildBimoduleCofaceFun l' r' (φ ∘ f) i := by
+  funext a
+  induction i using Fin.cases with
+  | zero => simp [hl]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last => simp [Fin.succ_last, hr]
+    | cast j => simp
+
+variable {l r} in
+/-- Inserting an entry after the entries that the coface `∂ᵢ` acts on commutes with `∂ᵢ`. This is
+the identity `∂ᵢ ∘ σ_j = σ_j ∘ ∂ᵢ` for `i ≤ j` between cofaces and codegeneracies, the codegeneracy
+`σ_j` precomposing with the insertion of `x` at position `j`. -/
+theorem hochschildBimoduleCofaceFun_castSucc_insertNth_succ (f : (Fin (n + 1) → A) → M) (x : A)
+    {i : Fin (n + 2)} {j : Fin (n + 1)} (hij : i ≤ j.castSucc) (a : Fin (n + 1) → A) :
+    hochschildBimoduleCofaceFun l r f i.castSucc (j.succ.insertNth x a) =
+      hochschildBimoduleCofaceFun l r (fun b ↦ f (j.insertNth x b)) i a := by
+  induction i using Fin.cases with
+  | zero =>
+    simp only [Fin.castSucc_zero, hochschildBimoduleCofaceFun_zero,
+      Fin.insertNth_apply_zero_of_ne_zero (Fin.succ_ne_zero j), Fin.tail_insertNth_succ]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      exact absurd hij (not_le.2 (by rw [Fin.succ_last]; exact Fin.castSucc_lt_last j))
+    | cast k =>
+      rw [← Fin.succ_castSucc, hochschildBimoduleCofaceFun_castSucc_succ,
+        hochschildBimoduleCofaceFun_castSucc_succ,
+        Fin.contractNth_castSucc_castSucc_insertNth_succ _ (Fin.lt_def.2 (by
+          simpa [Fin.le_def, Nat.succ_le_iff] using hij))]
+
+variable {l r} in
+/-- Inserting an entry before the entries that the coface `∂ᵢ` acts on commutes with `∂ᵢ`, up to
+the shift of `i`. This is the identity `∂ᵢ₊₁ ∘ σ_j = σ_j ∘ ∂ᵢ` for `j < i` between cofaces and
+codegeneracies, the codegeneracy `σ_j` precomposing with the insertion of `x` at position `j`. -/
+theorem hochschildBimoduleCofaceFun_succ_insertNth_castSucc (f : (Fin (n + 1) → A) → M) (x : A)
+    {i : Fin (n + 2)} {j : Fin (n + 1)} (hji : j.castSucc < i) (a : Fin (n + 1) → A) :
+    hochschildBimoduleCofaceFun l r f i.succ (j.castSucc.insertNth x a) =
+      hochschildBimoduleCofaceFun l r (fun b ↦ f (j.insertNth x b)) i a := by
+  induction i using Fin.cases with
+  | zero => exact absurd hji (Fin.not_lt_zero _)
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      simp only [Fin.succ_last, hochschildBimoduleCofaceFun_last,
+        Fin.insertNth_apply_last_of_ne_last (Fin.castSucc_lt_last j).ne,
+        Fin.init_insertNth_castSucc]
+    | cast k =>
+      rw [hochschildBimoduleCofaceFun_castSucc_succ, Fin.succ_castSucc,
+        hochschildBimoduleCofaceFun_castSucc_succ,
+        Fin.contractNth_succ_castSucc_insertNth_castSucc _ (Fin.le_def.2 (by
+          simpa [Fin.lt_def, Nat.lt_succ_iff] using hji))]
+
 end Tuple
+
+section TupleUnit
+
+variable {A M : Type*} [Monoid A] {n : ℕ} {l r : A → M → M} (f : (Fin n → A) → M)
+
+/-- If the left action of `1` is trivial, then on a tuple with `aⱼ = 1` the coface `∂ⱼ` evaluates
+`f` on the tuple with `aⱼ` removed. -/
+theorem hochschildBimoduleCofaceFun_castSucc_of_apply_eq_one (hl : ∀ x, l 1 x = x)
+    {a : Fin (n + 1) → A} {j : Fin (n + 1)} (hj : a j = 1) :
+    hochschildBimoduleCofaceFun l r f j.castSucc a = f (Fin.removeNth j a) := by
+  induction j using Fin.cases with
+  | zero => rw [Fin.castSucc_zero, hochschildBimoduleCofaceFun_zero, hj, hl, Fin.removeNth_zero]
+  | succ k =>
+    cases n with
+    | zero => exact k.elim0
+    | succ n =>
+      rw [← Fin.succ_castSucc, hochschildBimoduleCofaceFun_castSucc_succ,
+        Fin.contractNth_castSucc_eq_removeNth_succ_of_apply_succ_eq_one hj]
+
+/-- If the right action of `1` is trivial, then on a tuple with `aⱼ = 1` the coface `∂ⱼ₊₁`
+evaluates `f` on the tuple with `aⱼ` removed. -/
+theorem hochschildBimoduleCofaceFun_succ_of_apply_eq_one (hr : ∀ x, r 1 x = x)
+    {a : Fin (n + 1) → A} {j : Fin (n + 1)} (hj : a j = 1) :
+    hochschildBimoduleCofaceFun l r f j.succ a = f (Fin.removeNth j a) := by
+  induction j using Fin.lastCases with
+  | last => rw [Fin.succ_last, hochschildBimoduleCofaceFun_last, hj, hr, Fin.removeNth_last]
+  | cast k =>
+    cases n with
+    | zero => exact k.elim0
+    | succ n =>
+      rw [hochschildBimoduleCofaceFun_castSucc_succ,
+        Fin.contractNth_castSucc_eq_removeNth_castSucc_of_apply_castSucc_eq_one hj]
+
+end TupleUnit
 
 section Coface
 
@@ -279,38 +380,6 @@ theorem hochschildBimoduleCoface_succ_castSucc_apply (j : Fin n)
       ψ (Fin.contractNth j.castSucc (· * ·) a) := by
   rw [← Fin.succ_castSucc, hochschildBimoduleCoface_castSucc_succ_apply]
 
-/-- On a tuple with `aⱼ = 1`, the cofaces `∂ⱼ` and `∂ⱼ₊₁` agree: both evaluate the cochain on the
-tuple with `aⱼ` removed. -/
-theorem hochschildBimoduleCoface_castSucc_apply_eq_succ_apply_of_apply_eq_one
-    (ψ : (Fin n → A) →ₘₗ[R] M) {a : Fin (n + 1) → A} {j : Fin (n + 1)} (hj : a j = 1) :
-    hochschildBimoduleCoface R A M j.castSucc ψ a = hochschildBimoduleCoface R A M j.succ ψ a := by
-  cases n with
-  | zero =>
-    obtain rfl := Fin.fin_one_eq_zero j
-    conv_rhs => rw [← Fin.last_zero, Fin.succ_last, hochschildBimoduleCoface_last_apply,
-      Fin.last_zero, hj, op_one, one_smul]
-    rw [Fin.castSucc_zero, hochschildBimoduleCoface_zero_apply, hj, one_smul]
-    exact congrArg ψ (Subsingleton.elim _ _)
-  | succ n =>
-    induction j using Fin.cases with
-    | zero =>
-      rw [Fin.castSucc_zero, hochschildBimoduleCoface_zero_apply, hj, one_smul,
-        ← Fin.castSucc_zero (n := n + 1), hochschildBimoduleCoface_castSucc_succ_apply,
-        Fin.contractNth_castSucc_eq_removeNth_castSucc_of_apply_castSucc_eq_one
-          (by rwa [Fin.castSucc_zero]), Fin.castSucc_zero, Fin.removeNth_zero]
-    | succ k =>
-      rw [← Fin.succ_castSucc, hochschildBimoduleCoface_castSucc_succ_apply,
-        Fin.contractNth_castSucc_eq_removeNth_succ_of_apply_succ_eq_one hj]
-      induction k using Fin.lastCases with
-      | last =>
-        rw [Fin.succ_last] at hj ⊢
-        rw [Fin.succ_last, hochschildBimoduleCoface_last_apply, hj, op_one, one_smul,
-          Fin.removeNth_last]
-      | cast l =>
-        rw [Fin.succ_castSucc] at hj ⊢
-        rw [hochschildBimoduleCoface_castSucc_succ_apply,
-          Fin.contractNth_castSucc_eq_removeNth_castSucc_of_apply_castSucc_eq_one hj]
-
 /-- The cofaces evaluate by the coface formulas `TauCeti.hochschildBimoduleCofaceFun`. -/
 private theorem coe_hochschildBimoduleCoface (i : Fin (n + 2))
     (ψ : ((Fin n → A) →ₘₗ[R] M)) :
@@ -325,6 +394,15 @@ private theorem coe_hochschildBimoduleCoface (i : Fin (n + 2))
       rw [Fin.succ_last, hochschildBimoduleCoface_last_apply, hochschildBimoduleCofaceFun_last]
     | cast j =>
       rw [hochschildBimoduleCoface_castSucc_succ_apply, hochschildBimoduleCofaceFun_castSucc_succ]
+
+/-- On a tuple with `aⱼ = 1`, the cofaces `∂ⱼ` and `∂ⱼ₊₁` agree: both evaluate the cochain on the
+tuple with `aⱼ` removed. -/
+theorem hochschildBimoduleCoface_castSucc_apply_eq_succ_apply_of_apply_eq_one
+    (ψ : (Fin n → A) →ₘₗ[R] M) {a : Fin (n + 1) → A} {j : Fin (n + 1)} (hj : a j = 1) :
+    hochschildBimoduleCoface R A M j.castSucc ψ a = hochschildBimoduleCoface R A M j.succ ψ a := by
+  rw [coe_hochschildBimoduleCoface, coe_hochschildBimoduleCoface,
+    hochschildBimoduleCofaceFun_castSucc_of_apply_eq_one _ (one_smul A) hj,
+    hochschildBimoduleCofaceFun_succ_of_apply_eq_one _ (fun m ↦ by rw [op_one, one_smul]) hj]
 
 /-- The cosimplicial identity `∂_{j+1} ∘ ∂ᵢ = ∂ᵢ ∘ ∂_j` for `i ≤ j`. -/
 theorem hochschildBimoduleCoface_hochschildBimoduleCoface [SMulCommClass A Aᵐᵒᵖ M]

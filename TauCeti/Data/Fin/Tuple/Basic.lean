@@ -26,6 +26,10 @@ insertions there. It also shows how `Fin.snoc` interacts with reindexing along a
 send the last position to the last position. The image of an initial segment under `Fin.cons`
 is obtained by inserting the first entry into the corresponding image for the tail.
 Dropping the first entries of a tuple corresponds to `List.drop` on its list of entries.
+Inserting an entry commutes with dropping the first or last entry away from the insertion
+(`Fin.tail_insertNth_succ`, `Fin.init_insertNth_castSucc`) and with contracting two adjacent
+entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
+`Fin.contractNth_succ_castSucc_insertNth_castSucc`).
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
 the left, ends on the right and never steps from right to left steps from left to right exactly
 once. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
@@ -771,5 +775,67 @@ theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : 
   · have hk : p.val < k.val := h
     rw [Fin.insertNth_apply_above h, Nat.insertNat_apply_above hk]
     simp
+
+section InsertNth
+
+variable {α : Type*} {n : ℕ}
+
+/-- Inserting an entry after the first commutes with dropping the first entry. -/
+theorem tail_insertNth_succ (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → α) :
+    tail (j.succ.insertNth (α := fun _ ↦ α) x a) = j.insertNth x (tail a) := by
+  conv_lhs => rw [← cons_self_tail a, insertNth_succ_cons, tail_cons]
+
+/-- Inserting an entry before the last commutes with dropping the last entry. -/
+theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → α) :
+    init (j.castSucc.insertNth (α := fun _ ↦ α) x a) = j.insertNth x (init a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  funext i
+  exact (insertNth_comp_val_apply j.castSucc i.castSucc x g).trans
+    (insertNth_comp_val_apply j i x g).symm
+
+variable (op : α → α → α)
+
+/-- Inserting an entry after a contracted pair of adjacent entries commutes with the
+contraction. -/
+theorem contractNth_castSucc_castSucc_insertNth_succ {j : Fin (n + 1)} {k : Fin n}
+    (hkj : k.castSucc < j) (x : α) (a : Fin (n + 1) → α) :
+    contractNth k.castSucc.castSucc op (j.succ.insertNth (α := fun _ ↦ α) x a) =
+      j.insertNth x (contractNth k.castSucc op a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  -- Write both tuples as restrictions of sequences indexed by `ℕ`, and compare entries by
+  -- the arithmetic of their indices.
+  set G : ℕ → α := fun t ↦ if t < k then g t else if t = k then op (g t) (g (t + 1))
+    else g (t + 1) with hG
+  have hc : contractNth k.castSucc op (g ∘ val) = fun t : Fin n ↦ G t := by
+    funext t
+    simp [hG, contractNth]
+  funext i
+  rw [hc, insertNth_comp_val_apply]
+  simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,
+    Nat.insertNat_def, hG]
+  rw [lt_def, val_castSucc] at hkj
+  split_ifs <;> first | omega | rfl | (congr 1; omega)
+
+/-- Inserting an entry before a contracted pair of adjacent entries commutes with the
+contraction. -/
+theorem contractNth_succ_castSucc_insertNth_castSucc {j : Fin (n + 1)} {k : Fin n}
+    (hjk : j ≤ k.castSucc) (x : α) (a : Fin (n + 1) → α) :
+    contractNth k.succ.castSucc op (j.castSucc.insertNth (α := fun _ ↦ α) x a) =
+      j.insertNth x (contractNth k.castSucc op a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  -- As in `contractNth_castSucc_castSucc_insertNth_succ`, compare entries through `ℕ`.
+  set G : ℕ → α := fun t ↦ if t < k then g t else if t = k then op (g t) (g (t + 1))
+    else g (t + 1) with hG
+  have hc : contractNth k.castSucc op (g ∘ val) = fun t : Fin n ↦ G t := by
+    funext t
+    simp [hG, contractNth]
+  funext i
+  rw [hc, insertNth_comp_val_apply]
+  simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,
+    Nat.insertNat_def, hG]
+  rw [le_def, val_castSucc] at hjk
+  split_ifs <;> first | omega | rfl | (congr 1; omega) | (congr 2; omega)
+
+end InsertNth
 
 end Fin
