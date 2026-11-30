@@ -56,7 +56,7 @@ commutes with `T_{w,j}`.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
   `Representation.splitHeckeOperator_apply_eq_finsum`: `T_{w,j}` on spherical vectors.
-* `Representation.map_splitHeckeOperator_apply`,
+* `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
 
 ## References
@@ -302,13 +302,20 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
 
+/-- Elements of `G_f` trivial at `w` and `w.conjPlace` commute with the action of
+`ofSplitPlace E (Fin n) w hw x`. -/
+theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
+    (hg : g ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (x : GL (Fin n) (w.adicCompletion E)) (y : W) :
+    ρ g (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ (ofSplitPlace E (Fin n) w hw x) (ρ g y) := by
+  rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
+    mul_apply_eq_comp]
+
 /-- **Elements trivial at `w` and `conj w` commute with `T_{w,j}`.** -/
 theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
     (hg : g ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
     (j : ℕ) (v : W) :
     ρ g (ρ.splitHeckeOperator w hw j v) = ρ.splitHeckeOperator w hw j (ρ g v) :=
-  map_splitHeckeOperator_apply hw (ρ g) (fun x y ↦ by
-    rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
-      mul_apply_eq_comp]) j v
+  map_splitHeckeOperator_apply hw (ρ g) (apply_ofSplitPlace_comm hw hg) j v
 
 end Representation
