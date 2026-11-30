@@ -72,11 +72,11 @@ theorem rectangularLeadingMinorProd_eq_prod (e : Fin (min m n) → ℕ) :
 /-- A product of rectangular leading minors has value `1` on the rectangular identity, since each
 leading minor of the rectangular identity is the determinant of an identity matrix. -/
 @[simp]
-theorem aeval_rectangularLeadingMinorProd_rectangularIdentity (e : Fin (min m n) → ℕ) :
-    aeval (fun ij : Fin m × Fin n ↦ rectangularIdentity m n R ij.1 ij.2)
+theorem eval_rectangularLeadingMinorProd_rectangularIdentity (e : Fin (min m n) → ℕ) :
+    eval (fun ij : Fin m × Fin n ↦ rectangularIdentity m n R ij.1 ij.2)
       (rectangularLeadingMinorProd R e) = 1 := by
   classical
-  rw [rectangularLeadingMinorProd_eq_prod, map_prod]
+  rw [← aeval_eq_eval, rectangularLeadingMinorProd_eq_prod, map_prod]
   refine prod_eq_one fun a _ ↦ ?_
   rw [map_pow, aeval_mvPolynomialMinor, rectangularIdentity_submatrix_eq_one
     (f := fun j : {j // j ≤ a} ↦ Fin.castLE (min_le_left m n) j.val)

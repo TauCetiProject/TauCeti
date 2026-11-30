@@ -120,7 +120,8 @@ public def rectangularIdentity : Matrix (Fin m) (Fin n) R :=
 
 variable {m n R}
 
-@[simp]
+-- Not `@[simp]`, like `Matrix.one_apply`: unfolding would hide the named point in statements
+-- such as `TauCeti.eval_rectangularLeadingMinorProd_rectangularIdentity`.
 public theorem rectangularIdentity_apply (i : Fin m) (j : Fin n) :
     rectangularIdentity m n R i j = if i.val = j.val then 1 else 0 :=
   (rfl)
@@ -130,7 +131,7 @@ public theorem submatrix_one_castLE_eq_rectangularIdentity {k : ℕ} (hm : m ≤
     (1 : Matrix (Fin k) (Fin k) R).submatrix (Fin.castLE hm) (Fin.castLE hn) =
       rectangularIdentity m n R := by
   ext i j
-  simp [Matrix.one_apply, Fin.ext_iff]
+  simp [rectangularIdentity_apply, Matrix.one_apply, Fin.ext_iff]
 
 /-- The square block of the rectangular identity on rows `f` and columns `g` is the identity
 matrix when `f` is injective and `f i`, `g i` have the same value for every `i`. -/

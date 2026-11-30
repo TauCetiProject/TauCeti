@@ -79,6 +79,6 @@ theorem mem_span_rectangularLeadingMinorProd_iff [Field K] [Infinite K]
     -- the rectangular identity.
     simp only [← aeval_eq_eval, map_smul]
     rw [← heval, ← heval, hminor, h]
-    simp [ev, smul_eq_mul, mul_comm, -rectangularIdentity_apply]
+    simp [ev, smul_eq_mul, mul_comm]
 
 end TauCeti
