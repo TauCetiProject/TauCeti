@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-public import TauCeti.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
 
 /-!
 # Topological invariance of the boundary of a manifold
