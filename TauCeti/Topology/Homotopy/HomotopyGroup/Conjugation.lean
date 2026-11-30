@@ -283,7 +283,9 @@ section Trans
 
 variable {z : X}
 
-/-- The real function underlying `Path.conjTransReparam`. -/
+/-- The reparametrization of `[0, 1]` taking `(p ⬝ q)⁻¹ ⬝ (ℓ ⬝ (p ⬝ q))` to
+`q⁻¹ ⬝ ((p⁻¹ ⬝ (ℓ ⬝ p)) ⬝ q)`, as a real function: it is affine on each of the five pieces
+`q⁻¹`, `p⁻¹`, `ℓ`, `p`, `q`. -/
 private noncomputable def conjTransReparamAux (t : I) : ℝ :=
   if (t : ℝ) ≤ 1 / 2 then t / 2 else if (t : ℝ) ≤ 5 / 8 then 2 * t - 3 / 4
   else if (t : ℝ) ≤ 11 / 16 then 4 * t - 2 else if (t : ℝ) ≤ 3 / 4 then 2 * t - 5 / 8
@@ -296,34 +298,22 @@ private theorem continuous_conjTransReparamAux : Continuous conjTransReparamAux 
   exact (continuous_if_le (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)
     (by grind)).continuousOn
 
-/-- The reparametrization of `[0, 1]` taking `(p ⬝ q)⁻¹ ⬝ (ℓ ⬝ (p ⬝ q))` to
-`q⁻¹ ⬝ ((p⁻¹ ⬝ (ℓ ⬝ p)) ⬝ q)`: it is affine on each of the five pieces `q⁻¹`, `p⁻¹`, `ℓ`, `p`,
-`q` (`Path.coe_conjTransReparam`). -/
-noncomputable def conjTransReparam (t : I) : I :=
+/-- The reparametrization `Path.conjTransReparamAux` as a map of the unit interval. -/
+private noncomputable def conjTransReparam (t : I) : I :=
   ⟨conjTransReparamAux t, by
     unfold conjTransReparamAux
     split_ifs <;> constructor <;> linarith [unitInterval.le_one t, unitInterval.nonneg t]⟩
 
-/-- The values of the reparametrization `Path.conjTransReparam`, piece by piece. -/
-theorem coe_conjTransReparam (t : I) :
-    (conjTransReparam t : ℝ) =
-      if (t : ℝ) ≤ 1 / 2 then (t : ℝ) / 2 else if (t : ℝ) ≤ 5 / 8 then 2 * (t : ℝ) - 3 / 4
-      else if (t : ℝ) ≤ 11 / 16 then 4 * (t : ℝ) - 2
-      else if (t : ℝ) ≤ 3 / 4 then 2 * (t : ℝ) - 5 / 8 else (t : ℝ) / 2 + 1 / 2 :=
-  (rfl)
-
-theorem continuous_conjTransReparam : Continuous conjTransReparam :=
+private theorem continuous_conjTransReparam : Continuous conjTransReparam :=
   continuous_conjTransReparamAux.subtype_mk _
 
-@[simp]
-theorem conjTransReparam_zero : conjTransReparam 0 = 0 := by
+private theorem conjTransReparam_zero : conjTransReparam 0 = 0 := by
   ext
-  norm_num [coe_conjTransReparam]
+  norm_num [conjTransReparam, conjTransReparamAux]
 
-@[simp]
-theorem conjTransReparam_one : conjTransReparam 1 = 1 := by
+private theorem conjTransReparam_one : conjTransReparam 1 = 1 := by
   ext
-  norm_num [coe_conjTransReparam]
+  norm_num [conjTransReparam, conjTransReparamAux]
 
 /-- Conjugating by `p` and then by `q` reparametrizes conjugation by `p ⬝ q`. -/
 private theorem conjLoop_conjLoop_eq_reparam (p : Path x y) (q : Path y z) (ℓ : Ω X x) :
@@ -331,7 +321,7 @@ private theorem conjLoop_conjLoop_eq_reparam (p : Path x y) (q : Path y z) (ℓ 
       continuous_conjTransReparam conjTransReparam_zero conjTransReparam_one := by
   ext t
   simp only [conjLoop_apply, coe_reparam, Function.comp_apply, trans_apply, symm_apply,
-    coe_conjTransReparam]
+    conjTransReparam, conjTransReparamAux]
   grind
 
 /-- The homotopy from conjugation by `p ⬝ q` to conjugation by `p` followed by conjugation by `q`,
@@ -353,11 +343,16 @@ noncomputable def conjLoopTransPath (p : Path x y) (q : Path y z) (ℓ : Ω X x)
   (conjLoopTransHomotopy p q).evalAt ℓ
 
 /-- The values of `Path.conjLoopTransPath`: at time `s` it runs through the conjugate of `ℓ` by
-`p ⬝ q` at the convex combination of `t` and its reparametrization `Path.conjTransReparam t`. -/
+`p ⬝ q` at the convex combination of `t` and its reparametrization, the map of `[0, 1]` that is
+affine on each of the five pieces `q⁻¹`, `p⁻¹`, `ℓ`, `p`, `q` of the iterated conjugate. -/
 theorem conjLoopTransPath_apply (p : Path x y) (q : Path y z) (ℓ : Ω X x) (s t : I) :
     conjLoopTransPath p q ℓ s t =
-      ((p.trans q).conjLoop ℓ).extend (σ s * t + s * conjTransReparam t) := by
-  simp [conjLoopTransPath, conjLoopTransHomotopy, Homotopy.reparam_apply]
+      ((p.trans q).conjLoop ℓ).extend (σ s * t + s *
+        if (t : ℝ) ≤ 1 / 2 then (t : ℝ) / 2 else if (t : ℝ) ≤ 5 / 8 then 2 * (t : ℝ) - 3 / 4
+        else if (t : ℝ) ≤ 11 / 16 then 4 * (t : ℝ) - 2
+        else if (t : ℝ) ≤ 3 / 4 then 2 * (t : ℝ) - 5 / 8 else (t : ℝ) / 2 + 1 / 2) := by
+  simp [conjLoopTransPath, conjLoopTransHomotopy, Homotopy.reparam_apply, conjTransReparam,
+    conjTransReparamAux]
 
 /-- **Naturality of the comparison of conjugations**: in the fundamental groupoid of `Ω X z`,
 following `Path.conjLoopTransPath p q ℓ` and then the image of a path class `D` under conjugation
@@ -481,9 +476,11 @@ theorem mk_conjLoopTransPath_comp_map_comp_mk_conjLoopContraction (p : Path x y)
           FundamentalGroupoid.fromPath (Homotopic.Quotient.mk q.conjLoopContraction) =
       FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (p.trans q).conjLoopContraction) := by
   rw [FundamentalGroupoid.map_map, ← Homotopic.Quotient.mk_map]
-  -- composition in the fundamental groupoid is concatenation of path classes, which on classes
-  -- of paths is the class of the concatenation (`Path.Homotopic.Quotient.mk_trans`) by definition
-  exact Homotopic.Quotient.eq.2 (homotopic_conjLoopTransPath_trans p q)
+  have h := Homotopic.Quotient.eq.2 (homotopic_conjLoopTransPath_trans p q)
+  rw [Homotopic.Quotient.mk_trans, Homotopic.Quotient.mk_trans] at h
+  -- composition in the fundamental groupoid is the concatenation of path classes
+  exact (FundamentalGroupoid.comp_eq _ _ _ _ _).trans
+    ((congrArg (Homotopic.Quotient.trans _) (FundamentalGroupoid.comp_eq _ _ _ _ _)).trans h)
 
 end Trans
 
