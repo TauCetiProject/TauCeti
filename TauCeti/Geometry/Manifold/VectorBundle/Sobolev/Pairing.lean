@@ -544,8 +544,9 @@ theorem sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEq
     sectionChartSobolevPairing μ he ψ t ρ hρ b v 0 x =
       ⟪ContMDiffSection.toL2 μ v, sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ
         hρψ x⟫_ℂ := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := hE
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
   rw [sectionChartSobolevPairing_eq hμ hψ hρψ (innerSL ℂ (ContMDiffSection.toL2 μ v) ∘L
       (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ :
         sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ V E 2 μ))

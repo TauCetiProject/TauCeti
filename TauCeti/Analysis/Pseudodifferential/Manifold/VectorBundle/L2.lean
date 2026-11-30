@@ -360,8 +360,9 @@ private theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
       innerSL ℂ (ContMDiffSection.toL2 μ (P v)) ∘L
         (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
           sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := hE
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   rw [ContinuousLinearMap.comp_apply,
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hφ hχφ le_rfl,
@@ -394,8 +395,9 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_f
     (n := ∞) (c i)
   set t : Fin N → Trivialization V (π V E) := fun i ↦ trivializationAt V E (c i)
   set b := Module.finBasis ℂ V
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := hE
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
   set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
   set J₀' := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
   -- `Q` maps `f ∈ H⁰(M; F)` to `g ∈ H⁰(M; E)`, read in `H^{-m}(M; E)`: both have the pairing
