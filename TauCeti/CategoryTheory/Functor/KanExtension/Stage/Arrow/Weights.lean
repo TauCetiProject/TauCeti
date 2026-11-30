@@ -98,7 +98,10 @@ theorem stageArrowWeightMap_app_apply {a b : Arrow I} (g : a ⟶ b)
   unfold stageArrowWeightMap
   rfl
 
-private lemma stageArrowSquareIso_id_app (a : Arrow I) (X : F.obj (.mk (D.obj a.left))) :
+/-- Over an identity square, the square comparison followed by the source unit comparison
+is the target unit comparison. -/
+@[reassoc]
+lemma stageArrowSquareIso_id_app (a : Arrow I) (X : F.obj (.mk (D.obj a.left))) :
     (F.stageArrowSquareIso D (𝟙 a)).hom.app X ≫
       (F.stageFunctor D a.hom).map ((F.stageFunctorId D a.left).hom.app X) =
       (F.stageFunctorId D a.right).hom.app ((F.stageFunctor D a.hom).obj X) :=
@@ -106,7 +109,10 @@ private lemma stageArrowSquareIso_id_app (a : Arrow I) (X : F.obj (.mk (D.obj a.
     (congrArg Quiver.Hom.toLoc (D.map_id a.left))
     (congrArg Quiver.Hom.toLoc (D.map_id a.right)) X
 
-private lemma stageArrowSquareIso_comp_app {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c)
+/-- The square comparison of a composite square, followed by the source composition
+comparison, is the target composition comparison followed by the two square comparisons. -/
+@[reassoc]
+lemma stageArrowSquareIso_comp_app {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c)
     (X : F.obj (.mk (D.obj a.left))) :
     (F.stageArrowSquareIso D (f ≫ g)).hom.app X ≫
       (F.stageFunctor D c.hom).map ((F.stageFunctorComp D f.left g.left).hom.app X) =
@@ -312,6 +318,10 @@ theorem ι_identityArrowWeightColimitIso_hom
       Q.map (x.unop.val ≫ (F.stageFunctorId D i).hom.app x.unop.obj).op := by
   unfold identityArrowWeightColimitIso
   rw [colimit.comp_coconePointUniqueUpToIso_hom]
+  -- Mathlib has no computation lemma for the maps out of
+  -- `Elements.isInitialOfCorepresentableBy`: its map to `x` is by definition
+  -- `h.homEquiv.symm x.unop.val`, and for the corepresentation through the unit comparison
+  -- this inverse equivalence postcomposes with the unit comparison at `x.unop.obj`.
   rfl
 
 /-- The identity-arrow colimit has the chosen object as its distinguished
@@ -360,6 +370,9 @@ theorem identityArrowWeightColimitIso_inv :
   -- out of the diagram object at the distinguished generator; these objects agree only after
   -- unfolding `identityArrowWeightElement`.
   erw [h, Category.id_comp]
+  -- Rewriting with `identityArrowWeightElement_def` fails with a motive error, because the
+  -- generator's object occurs in the type of the evaluated map; unfolding exposes its value as
+  -- the inverse unit comparison at the chosen object.
   unfold identityArrowWeightElement
   change 𝟙 _ = Q.map (((F.stageFunctorId D i).inv.app (U i)) ≫
     (F.stageFunctorId D i).hom.app (U i)).op
