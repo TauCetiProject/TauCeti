@@ -70,7 +70,7 @@ cyclic of order prime to `p` and dividing `#k - 1` when finite, and `G_0` acts t
   `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: structure of a finite `G_0 / G_1`
   under separable residue extension.
 * `TauCeti.IsLocalRing.mem_ramificationGroup_one_of_charZero`,
-  `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`, and
+  `TauCeti.IsLocalRing.ker_tameCharacter_eq_bot_of_charZero`, and
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_charZero`: residue characteristic zero
   injectivity and cyclicity of finite inertia `G_0`.
 * `ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField`
@@ -476,7 +476,7 @@ theorem mem_ramificationGroup_one_of_charZero [CharZero (ResidueField S)]
 variable (G S) in
 /-- **In residue characteristic zero, the tame character is injective** whenever `G` acts faithfully
 on `S` and `G_0` is finite, with no base ring or separability assumption. -/
-theorem ker_tameCharacter_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
+theorem ker_tameCharacter_eq_bot_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
     [Finite (ramificationGroup G S 0)] :
     (tameCharacter G S).ker = ⊥ := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
@@ -499,7 +499,7 @@ theorem isCyclic_ramificationGroup_zero_of_charZero [CharZero (ResidueField S)] 
   isCyclic_of_injective_ringHom
     ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
     (Units.val_injective.comp
-      ((MonoidHom.ker_eq_bot_iff _).mp (ker_tameCharacter_of_charZero G S)))
+      ((MonoidHom.ker_eq_bot_iff _).mp (ker_tameCharacter_eq_bot_of_charZero G S)))
 
 /-! ### The positive-depth graded embeddings -/
 
