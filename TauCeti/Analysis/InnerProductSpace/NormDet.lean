@@ -643,8 +643,10 @@ theorem normDet_sq_mul_det_compression_range
   by_cases hu : Function.Injective u
   · let e : U ≃ₗ[𝕜] u.range := .ofInjective u.toLinearMap hu
     let S := T.compression u.range.subtypeL
-    have h_apply (z : u.range) : u (e.symm z) = z :=
-      congrArg Subtype.val (e.apply_symm_apply z)
+    have h_image (y : U) : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
+    have h_apply (z : u.range) : u (e.symm z) = z := by
+      rw [← h_image (e.symm z)]
+      exact congrArg Subtype.val (e.apply_symm_apply z)
     have h_comp : (T.compression u : U →ₗ[𝕜] U) =
         (u.adjoint ∘L u : U →ₗ[𝕜] U) ∘ₗ
           (e.symm.toLinearMap ∘ₗ S.toLinearMap ∘ₗ e.symm.symm.toLinearMap) := by
@@ -653,9 +655,8 @@ theorem normDet_sq_mul_det_compression_range
       simp only [LinearMap.comp_apply, coe_coe, comp_apply, LinearEquiv.coe_coe]
       rw [adjoint_inner_right, h_apply, LinearEquiv.symm_symm]
       let xRange : u.range := ⟨u x, x, rfl⟩
-      have h_image : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
       have h_range := T.inner_compression_apply u.range.subtypeL xRange (e y)
-      rw [Submodule.subtypeL_apply, Submodule.subtypeL_apply, h_image] at h_range
+      rw [Submodule.subtypeL_apply, Submodule.subtypeL_apply, h_image y] at h_range
       exact ((u.range.coe_inner xRange (S (e y))).symm.trans h_range).symm
     rw [u.normDet_sq]
     simp only [ContinuousLinearMap.det, h_comp, LinearMap.det_comp, LinearMap.det_conj]
