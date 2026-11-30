@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Semiclassical.Mixed
-public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Basic
 public import TauCeti.Analysis.Sobolev.Trace.IteratedFDeriv
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
