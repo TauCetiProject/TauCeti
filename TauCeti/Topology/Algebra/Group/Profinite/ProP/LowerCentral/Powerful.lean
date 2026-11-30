@@ -54,6 +54,7 @@ Then `z = 1` in a torsion-free group.
 * `TauCeti.IsPowerful.gradedPow_add_zero`,
   `TauCeti.IsPowerful.gradedPow_gradedBracket_zero_zero`: in a powerful group `π` is additive in
   degree zero and `π [x, y] = [π x, y]` for degree-zero classes, for every prime `p`.
+* `TauCeti.IsPowerful.gradedPowIter_add`: in a powerful group `π^j` is additive.
 * `TauCeti.IsPowerful.gradedPow_surjective`, `TauCeti.IsPowerful.gradedPowIter_surjective`: `π`
   maps `gr_k(G)` onto `gr_{k+1}(G)`, and `π^k` maps `gr_0(G)` onto `gr_k(G)`.
 * `TauCeti.IsPowerful.pLowerCentralSeries_eq_closedPowerSubgroup`: `λ_k = G^{p^k}`.
@@ -108,6 +109,20 @@ theorem IsPowerful.gradedPow_add_zero (hp : p.Prime) (hG : IsPowerful p G)
   rcases hp.eq_two_or_odd' with rfl | hodd
   · rw [gradedPow_add_zero_of_two rfl, hG.gradedBracket_zero_zero_eq_zero_of_two, add_zero]
   · exact gradedPow_add_zero_of_odd hodd x y
+
+/-- **In a powerful group the iterated `p`-power operator `π^j` is additive**, for a prime `p`:
+`π` is additive in degree zero by `TauCeti.IsPowerful.gradedPow_add_zero`, and above degree zero
+by `TauCeti.gradedPow_add_of_one_le`. -/
+theorem IsPowerful.gradedPowIter_add (hp : p.Prime) (hG : IsPowerful p G) (j : ℕ)
+    (x y : gradedPiece p G 0) :
+    gradedPowIter p G j (x + y) = gradedPowIter p G j x + gradedPowIter p G j y := by
+  induction j with
+  | zero => simp only [gradedPowIter_zero]
+  | succ j ih =>
+    rw [gradedPowIter_succ, gradedPowIter_succ, gradedPowIter_succ, ih]
+    cases j with
+    | zero => exact hG.gradedPow_add_zero hp _ _
+    | succ j => exact gradedPow_add_of_one_le (Nat.le_add_left 1 j) _ _
 
 /-- **In a powerful group `π` commutes with the bracket of two degree-zero classes**, for a prime
 `p`: `π [x, y] = [π x, y]` in `gr_2(G)`. -/
