@@ -139,8 +139,13 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
   zero divisors.
 * `Matrix.SpecialLinearGroup.card_center_le_two`: the centre of `SL₂` has order at most two.
+* `Matrix.SpecialLinearGroup.card_center_eq_two` and
+  `Matrix.SpecialLinearGroup.card_center_eq_two_of_neZero`: it has order exactly two when
+  `-I ≠ I`, equivalently when `(2 : R) ≠ 0`.
 * `Matrix.SpecialLinearGroup.center_le_iff_neg_one_mem`: a subgroup of `SL₂` contains the centre
   exactly when it contains `-I`.
+* `Matrix.SpecialLinearGroup.center_le_range_map_intCast`: the centre of `SL₂(R)` lies in the
+  image of `SL₂(ℤ)`.
 * `Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem` and
   `Matrix.SpecialLinearGroup.relIndex_withCenter_eq_two_of_neg_one_notMem`: when `-I ∉ Γ`,
   `[SL₂(R) : Γ] = 2 · [SL₂(R) : ±Γ]`.
@@ -580,6 +585,12 @@ theorem card_center_eq_two [NoZeroDivisors R]
   rw [h, Nat.card_coe_set_eq]
   exact Set.ncard_pair (Ne.symm hne)
 
+/-- **The centre of `SL₂` has exactly two elements** when `(2 : R) ≠ 0`, the typeclass form of
+`card_center_eq_two`'s hypothesis `-I ≠ I`. -/
+theorem card_center_eq_two_of_neZero [NoZeroDivisors R] [NeZero (2 : R)] :
+    Nat.card (Subgroup.center (SpecialLinearGroup (Fin 2) R)) = 2 :=
+  card_center_eq_two neg_one_ne_one_of_neZero_two
+
 -- the count is between one and two, and the name says both halves: the identity is always
 -- there, and the inclusion of `Γ ⊓ {±I}` into `{±I}` caps it by `card_center_le_two`
 private theorem card_center_subgroupOf_pos_and_le_two [NoZeroDivisors R]
@@ -659,6 +670,12 @@ theorem center_le_iff_neg_one_mem [NoZeroDivisors R]
   rcases mem_center_iff_eq_one_or_eq_neg_one.mp hg with rfl | rfl
   · exact Γ.one_mem
   · exact h
+
+/-- The centre `{±I}` of `SL₂(R)` lies in the image of `SL₂(ℤ)`, for `R` without zero divisors. -/
+theorem center_le_range_map_intCast [NoZeroDivisors R] :
+    Subgroup.center (SpecialLinearGroup (Fin 2) R) ≤
+      (map (Int.castRingHom R) : SL(2, ℤ) →* SpecialLinearGroup (Fin 2) R).range :=
+  center_le_iff_neg_one_mem.mpr ⟨-1, by simp⟩
 
 /-- **The `±Γ` factor of two, index form**: when `-I ∉ Γ`, the index of `Γ` in `SL₂(R)` is
 twice the index of `±Γ`, the centre being `{±I}` by `mem_center_iff_eq_one_or_eq_neg_one`.

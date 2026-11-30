@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
@@ -57,6 +58,9 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `⟨x⟩ ^ s` by at most the factor `c ^ |s|`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le`: the same for the scalar multiple `c • x`,
   `⟨c • x⟩ ^ s ≤ c ^ |s| ⟨x⟩ ^ s`.
+* `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul`,
+  `TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow`: the sharp form for every
+  `c ≠ 0`, `min 1 (|c| ^ s) ⟨x⟩ ^ s ≤ ⟨c • x⟩ ^ s ≤ max 1 (|c| ^ s) ⟨x⟩ ^ s`.
 * `TauCeti.one_add_norm_sq_rpow_le_mul_of_norm_le_mul`: if only `‖x‖ ≤ c ‖y‖`, then
   `⟨x⟩ ^ s ≤ (1 + c ^ 2) ^ (s / 2) ⟨y⟩ ^ s` for `s ≥ 0`; this compares `⟨A y⟩` with `⟨y⟩` for a
   continuous linear map `A`.
@@ -282,23 +286,52 @@ theorem one_add_norm_smul_sq_rpow_le [SeminormedAddCommGroup E] [NormedSpace ℝ
     (by rw [norm_smul, Real.norm_of_nonneg (zero_le_one.trans hc)])
 
 omit [SeminormedAddGroup E] in
+/-- **Sharp scaling of the Japanese bracket weight, upper bound.** Rescaling the argument by
+`c ≠ 0` multiplies the weight by at most `max 1 (|c| ^ s)`:
+`(1 + ‖c • x‖ ^ 2) ^ (s / 2) ≤ max 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2)` for every real `s`. The
+factor is attained at `x = 0` when it is `1`, and approached as `‖x‖ → ∞` when it is `|c| ^ s`. -/
+theorem one_add_norm_smul_sq_rpow_le_max_mul [SeminormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
+    (hc : c ≠ 0) (s : ℝ) (x : E) :
+    (1 + ‖c • x‖ ^ 2) ^ (s / 2) ≤ max 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2) := by
+  have hb : 0 < |c| := abs_pos.2 hc
+  have hpow : (|c| ^ 2) ^ (s / 2) = |c| ^ s := by
+    rw [← Real.rpow_natCast |c| 2, ← Real.rpow_mul hb.le]
+    congr 1
+    push_cast
+    ring
+  rw [norm_smul, Real.norm_eq_abs, mul_pow]
+  -- The bracket `1 + |c|² a` lies between `min 1 |c|²` and `max 1 |c|²` times `1 + a`.
+  refine (Real.rpow_le_max_mul_rpow (a := min 1 (|c| ^ 2)) (b := max 1 (|c| ^ 2))
+    (y := 1 + ‖x‖ ^ 2) (lt_min one_pos (by positivity)) (by positivity) ?_ ?_ (s / 2)).trans_eq ?_
+  · nlinarith [min_le_left 1 (|c| ^ 2), min_le_right 1 (|c| ^ 2), sq_nonneg ‖x‖]
+  · nlinarith [le_max_left 1 (|c| ^ 2), le_max_right 1 (|c| ^ 2), sq_nonneg ‖x‖]
+  · rcases le_total 1 (|c| ^ 2) with h | h
+    · rw [min_eq_left h, max_eq_right h, Real.one_rpow, hpow]
+    · rw [min_eq_right h, max_eq_left h, Real.one_rpow, hpow, max_comm]
+
+omit [SeminormedAddGroup E] in
+/-- **Sharp scaling of the Japanese bracket weight, lower bound.** Rescaling the argument by
+`c ≠ 0` multiplies the weight by at least `min 1 (|c| ^ s)`:
+`min 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2)` for every real `s`. -/
+theorem min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {c : ℝ} (hc : c ≠ 0) (s : ℝ) (x : E) :
+    min 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by
+  have h := one_add_norm_smul_sq_rpow_le_max_mul (inv_ne_zero hc) s (c • x)
+  rw [inv_smul_smul₀ hc, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
+  have hb : 0 < |c| ^ s := Real.rpow_pos_of_pos (abs_pos.2 hc) s
+  calc min 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2)
+      ≤ min 1 (|c| ^ s) * (max 1 (|c| ^ s)⁻¹ * (1 + ‖c • x‖ ^ 2) ^ (s / 2)) := by
+        gcongr
+    _ = (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by rw [← mul_assoc, min_one_mul_max_one_inv hb, one_mul]
+
+omit [SeminormedAddGroup E] in
 /-- Rescaling the argument by `c ≠ 0` changes `(1 + ‖x‖ ^ 2) ^ r` by at most a constant factor. -/
 theorem exists_one_add_norm_smul_sq_rpow_le [SeminormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
     (hc : c ≠ 0) (r : ℝ) :
-    ∃ C, ∀ x : E, (1 + ‖c • x‖ ^ 2) ^ r ≤ C * (1 + ‖x‖ ^ 2) ^ r := by
-  have hc0 : 0 < |c| := abs_pos.2 hc
-  refine ⟨max 1 (max |c| |c|⁻¹) ^ |2 * r|, fun x ↦ ?_⟩
-  have h := one_add_norm_sq_rpow_le_of_norm_le_mul (le_max_left 1 (max |c| |c|⁻¹)) (2 * r)
-    (x := c • x) (y := x) ?_ ?_
-  · rwa [mul_div_cancel_left₀ r two_ne_zero] at h
-  · rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    exact (le_max_left _ _).trans (le_max_right _ _)
-  · calc ‖x‖ = |c|⁻¹ * ‖c • x‖ := by
-          rw [norm_smul, Real.norm_eq_abs, inv_mul_cancel_left₀ hc0.ne']
-      _ ≤ max 1 (max |c| |c|⁻¹) * ‖c • x‖ := by
-          gcongr
-          exact (le_max_right _ _).trans (le_max_right _ _)
+    ∃ C, ∀ x : E, (1 + ‖c • x‖ ^ 2) ^ r ≤ C * (1 + ‖x‖ ^ 2) ^ r :=
+  ⟨max 1 (|c| ^ (2 * r)), fun x ↦ by
+    simpa only [mul_div_cancel_left₀ r two_ne_zero] using
+      one_add_norm_smul_sq_rpow_le_max_mul hc (2 * r) x⟩
 
 omit [SeminormedAddGroup E] in
 /-- Peetre's inequality for the shift `ξ + c • θ` by a multiple of `θ` with `c ≥ 1`:
