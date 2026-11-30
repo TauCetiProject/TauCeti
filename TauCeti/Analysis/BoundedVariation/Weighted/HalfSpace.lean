@@ -146,14 +146,13 @@ theorem gaussianPerimeter_setOf_inner_lt_of_ne_zero (hν : ν ≠ 0) (c : ℝ) :
 theorem setLIntegral_exp_neg_gaussianWeight_setOf_inner_eq_lt_top (hν : ν ≠ 0) (c : ℝ) :
     (∫⁻ z in {z : E | ⟪z, ν⟫ = c}, ENNReal.ofReal (Real.exp (-gaussianWeight E z))
       ∂μHE[finrank ℝ E - 1]) < ∞ := by
-  let v := ‖ν‖⁻¹ • ν
-  have hv : ‖v‖ = 1 := norm_smul_inv_norm hν
-  have hH : {z : E | ⟪z, ν⟫ = c} = {z : E | ⟪z, v⟫ = c / ‖ν‖} := by
-    ext z
-    simp only [mem_ofPred_eq, v, real_inner_smul_right, inv_mul_eq_div]
-    exact (div_left_inj₀ (norm_ne_zero_iff.2 hν)).symm
-  rw [hH, ← univ_inter {z : E | ⟪z, v⟫ = c / ‖ν‖}, ← Opens.coe_top]
-  rw [← weightedPerimeter_setOf_inner_lt contDiff_gaussianWeight hv,
+  have hv : ‖‖ν‖⁻¹ • ν‖ = 1 := norm_smul_inv_norm hν
+  -- After rescaling `ν` to a unit vector, the integral is the Gaussian perimeter of the
+  -- half-space `{z | ⟪z, ‖ν‖⁻¹ • ν⟫ < c / ‖ν‖}` (read backwards through
+  -- `weightedPerimeter_setOf_inner_lt` on the whole space), which is the finite value `φ(c / ‖ν‖)`.
+  rw [setOf_inner_eq_eq_smul_inv_norm hν, ← univ_inter {z : E | ⟪z, ‖ν‖⁻¹ • ν⟫ = c / ‖ν‖},
+    ← Opens.coe_top,
+    ← weightedPerimeter_setOf_inner_lt contDiff_gaussianWeight hv,
     ← gaussianPerimeter_def, gaussianPerimeter_setOf_inner_lt hv]
   exact ENNReal.ofReal_lt_top
 

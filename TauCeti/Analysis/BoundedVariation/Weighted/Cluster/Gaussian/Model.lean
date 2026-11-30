@@ -120,10 +120,8 @@ theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : F
     Convex ℝ (translatedModelCell x i) := by
   rw [translatedModelCell_eq_iInter]
   refine convex_iInter fun j ↦ ?_
-  simpa only [ContinuousLinearMap.coe_coe, innerSL_apply_apply,
-    real_inner_comm (modelCellNormal i j.val)]
-    using convex_halfSpace_lt (innerSL ℝ (modelCellNormal i j.val)).toLinearMap.isLinear
-      ⟪x, modelCellNormal i j.val⟫
+  exact convex_halfSpace_lt (f := fun z ↦ ⟪z, modelCellNormal i j.val⟫)
+    ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
 
 private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) :
     Pairwise fun i j : Fin q ↦ Disjoint (translatedModelCell x i) (translatedModelCell x j) := by
@@ -158,6 +156,8 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
 theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     (x : simplexTangent (Fin q)) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
   classical
+  -- The frontier bound `weightedPerimeter_le_setLIntegral_frontier_inter` needs ambient dimension
+  -- at least `2`; for `q = 2` the tangent space is a line and the cell is a single half-space.
   by_cases h2 : q = 2
   · subst q
     let j : Fin 2 := i.succAbove 0
