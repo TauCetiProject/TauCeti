@@ -91,11 +91,10 @@ theorem zeroCount_support_finite
 theorem divisorCount_eq_zeroCount
     (hnonneg : ∀ z ∈ R, 0 ≤ MeromorphicOn.divisor f U z) :
     divisorCount f U R = (zeroCount f U R : ℤ) := by
-  have hcast := (Nat.castAddMonoidHom ℤ).map_finsum_of_injective
-    Nat.cast_injective (fun z ↦ ∑ᶠ _ : z ∈ R, (MeromorphicOn.divisor f U z).toNat)
-  simp only [AddMonoidHom.map_finsum_Prop, Nat.coe_castAddMonoidHom] at hcast
-  rw [divisorCount_def, zeroCount_def, hcast]
-  exact finsum_congr fun z ↦ finsum_congr fun hz ↦ (Int.toNat_of_nonneg (hnonneg z hz)).symm
+  rw [divisorCount_def, zeroCount_eq_finsum_posPart (M := ℤ)]
+  exact finsum_congr fun z ↦ finsum_congr fun hz ↦ by
+    simp only [Int.cast_id, Function.locallyFinsuppWithin.posPart_apply,
+      posPart_of_nonneg (hnonneg z hz)]
 
 /-- Counting over the whole domain of the divisor sums every divisor value, since the divisor is
 supported in its domain. -/
