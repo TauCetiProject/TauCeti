@@ -159,24 +159,6 @@ theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless]
     exact (hB _ ⟨z, hz, rfl⟩ _).trans
       (mul_le_mul_of_nonneg_left (norm_wordAction_le_wordSeminorm b hw v) hB0)
 
-private theorem wordSeminorm_subfamily_le [Fintype ι] {κ : Type*} [Fintype κ]
-    (X : ι → LeftInvariantDerivation I G) (Y : κ → LeftInvariantDerivation I G)
-    (a : κ → ι) (ha : ∀ j, Y j = X (a j)) (m : ℕ) (v : lieSmoothVectors I π) :
-    wordSeminorm I π Y m v ≤
-      (Fintype.card (BoundedWord κ m) : ℝ) * wordSeminorm I π X m v := by
-  have he (w : List κ) : wordAction I π Y w = wordAction I π X (w.map a) := by
-    induction w with
-    | nil => simp only [wordAction_nil, List.map_nil]
-    | cons j w ih => simp only [List.map_cons, wordAction_cons, ha j, ih]
-  rw [wordSeminorm_apply]
-  calc
-    _ ≤ ∑ _ : BoundedWord κ m, wordSeminorm I π X m v := by
-      apply Finset.sum_le_sum
-      intro w _
-      rw [he]
-      exact norm_wordAction_le_wordSeminorm X (by simpa using Nat.le_of_lt_succ w.1.isLt) v
-    _ = _ := by simp [nsmul_eq_mul]
-
 /-- On compact chart sets the distance between two orbit derivatives is bounded by a
 word seminorm of the difference. Any finite spanning family can be used. -/
 theorem exists_dist_iteratedFDerivWithin_orbit_le [I.Boundaryless] [Fintype ι]

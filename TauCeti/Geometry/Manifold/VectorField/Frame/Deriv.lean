@@ -119,6 +119,27 @@ theorem _root_.ContMDiffOn.frameDerivWord {V : ι → Π x : M, TangentSpace I x
   | nil => exact hf
   | cons j w ih => exact ih.frameDeriv hs hV j
 
+/-- Differentiating along a word of length `k` preserves `C^n` regularity on an open set
+when the function and the vector fields are `C^(n + k)` there. -/
+theorem _root_.ContMDiffOn.frameDerivWord_finite
+    {W : ι → Π z : M, TangentSpace I z} {S : Set M} (hS : IsOpen S)
+    (w : List ι) (n : ℕ)
+    (hW : ∀ j, ContMDiffOn I I.tangent (n + w.length : ℕ)
+      (fun z ↦ (W j z : TangentBundle I M)) S)
+    {f : M → F} (hf : ContMDiffOn I 𝓘(𝕜, F) (n + w.length : ℕ) f S) :
+    ContMDiffOn I 𝓘(𝕜, F) n (frameDerivWord I W w f) S := by
+  induction w generalizing n with
+  | nil => simpa only [frameDerivWord_nil, List.length_nil, add_zero] using hf
+  | cons j w ih =>
+    have hn : n + (j :: w).length = n + 1 + w.length := by simp; omega
+    have hin := ih (n + 1) (fun k ↦ hn ▸ hW k) (hn ▸ hf)
+    have hfield : ContMDiffOn I I.tangent n
+        (fun z ↦ (W j z : TangentBundle I M)) _ :=
+      (hW j).of_le (by exact_mod_cast Nat.le_add_right n (j :: w).length)
+    simpa only [frameDerivWord_cons] using
+      (hin.contMDiffOn_mvfderiv_apply hS hfield (by simp)).congr
+        (fun z _ ↦ frameDeriv_apply W j (frameDerivWord I W w f) z)
+
 /-- **Frame derivatives in a chart.** On a boundaryless manifold, in the chart `ψ = extChartAt I x`
 the derivative of `f ∘ ψ⁻¹` at `y` along the inverse-chart pullback of `V j` is the frame
 derivative `L_j f (ψ⁻¹ y)`. -/

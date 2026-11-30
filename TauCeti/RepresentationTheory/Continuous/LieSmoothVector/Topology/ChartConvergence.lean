@@ -146,6 +146,8 @@ public theorem tendsto_nhds_iff_tendsto_orbitMap
       (Set.image_subset_iff.2 fun z _ ↦ z.property)
     have hh := (ht.comp (Subtype.val : (extChartAt I x).target → E)).mono
       (fun z hz ↦ mem_image_of_mem _ hz)
+    -- The compact-open convergence criterion coerces the bundled chart jets to functions
+    -- on the chart target. Expose pointwise evaluation to apply the chart jet formula.
     change TendstoUniformlyOn
       (fun a z ↦ ContMDiffMap.chartIteratedFDeriv (orbitMap I π X (u a)) x m hm z)
       (fun z ↦ ContMDiffMap.chartIteratedFDeriv (orbitMap I π X v) x m hm z) l K

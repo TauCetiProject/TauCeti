@@ -16,10 +16,10 @@ through order `n + w.length` to zero implies convergence to zero at order `n` af
 differentiating along the word `w` of vector fields. The function and fields need
 only the indicated finite regularity on the chart source.
 
-The proof uses `fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv`, the smooth
-multiplier convergence theorem `ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp`
-and its underlying estimate `norm_iteratedFDerivWithin_clm_apply`, and the
-identity `norm_iteratedFDerivWithin_fderivWithin`.
+The comparison transfers convergence of coordinate jets to convergence of iterated frame
+derivatives. For a Lie-group orbit, evaluating these derivatives at the identity recovers the
+derived word operators, so convergence of the chart jets recovers convergence in the word
+seminorm topology.
 -/
 
 open Filter Set Topology
@@ -59,11 +59,12 @@ private theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
     exact hpre.mono fun z hz ↦ ⟨hT.interior_eq.symm ▸ hz, hmaps hz⟩
   have hL : ContDiffOn 𝕜 n L T := by
     let A : E →L[𝕜] ((E →L[𝕜] F) →L[𝕜] F) := ContinuousLinearMap.apply 𝕜 F
+    -- The coefficient map sends a vector to evaluation at that vector, so `L = A ∘ Z`.
     change ContDiffOn 𝕜 n (A ∘ Z) T
     exact (ContinuousLinearMap.contDiff (F := (E →L[𝕜] F) →L[𝕜] F) A).comp_contDiffOn hZ
+  have horder : ((n + 1 : ℕ) : ℕ∞ω) ≤ ∞ := by simp
   have hg (a : A) : ContDiffOn 𝕜 (n + 1 : ℕ) (g a) T :=
-    ((hf a).comp ((contMDiffOn_extChartAt_symm x).of_le
-      (show ((n + 1 : ℕ) : ℕ∞ω) ≤ ∞ by simp)) hmaps).contDiffOn
+    ((hf a).comp ((contMDiffOn_extChartAt_symm x).of_le horder) hmaps).contDiffOn
   have hφ₀ (k : ℕ) (hk : k ≤ n) :
       TendstoUniformlyOn (fun a z ↦ iteratedFDerivWithin 𝕜 k (fderivWithin 𝕜 (g a) T) T (id z))
         (fun _ ↦ 0) l ({y} : Set E) := by
@@ -78,6 +79,7 @@ private theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
   have he (a : A) : EqOn (frameDeriv I W j (f a) ∘ ψ.symm)
       (fun z ↦ L z (fderivWithin 𝕜 (g a) T z)) T := by
     intro z hz
+    -- Unbundle the continuous linear evaluation `L z` and compose with `ψ.symm`.
     change frameDeriv I W j (f a) (ψ.symm z) = fderivWithin 𝕜 (g a) T z (Z z)
     rw [fderivWithin_of_isOpen hT hz]
     have hfa := (hf a).contMDiffAt ((isOpen_extChartAt_source x).mem_nhds (hmaps hz))
@@ -87,29 +89,11 @@ private theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
   have heq (a : A) : iteratedFDerivWithin 𝕜 n (frameDeriv I W j (f a) ∘ ψ.symm) T y =
       iteratedFDerivWithin 𝕜 n (fun z ↦ L z (fderivWithin 𝕜 (g a) T z)) T y :=
     iteratedFDerivWithin_congr (he a) hy n
-  change Tendsto (fun a ↦ ‖iteratedFDerivWithin 𝕜 n (frameDeriv I W j (f a) ∘ ψ.symm) T y‖) l _
-  simp_rw [heq]
-  simpa only [id_eq, norm_zero] using hn
-
-omit [I.Boundaryless] in
-private theorem contMDiffOn_frameDerivWord_finite
-    {W : ι → Π z : M, TangentSpace I z} {S : Set M} (hS : IsOpen S)
-    (w : List ι) (n : ℕ)
-    (hW : ∀ j, ContMDiffOn I I.tangent (n + w.length : ℕ)
-      (fun z ↦ (W j z : TangentBundle I M)) S)
-    {f : M → F} (hf : ContMDiffOn I 𝓘(𝕜, F) (n + w.length : ℕ) f S) :
-    ContMDiffOn I 𝓘(𝕜, F) n (frameDerivWord I W w f) S := by
-  induction w generalizing n with
-  | nil => simpa only [frameDerivWord_nil, List.length_nil, add_zero] using hf
-  | cons j w ih =>
-    have hn : n + (j :: w).length = n + 1 + w.length := by simp; omega
-    have hin := ih (n + 1) (fun k ↦ hn ▸ hW k) (hn ▸ hf)
-    have hfield : ContMDiffOn I I.tangent n
-        (fun z ↦ (W j z : TangentBundle I M)) _ :=
-      (hW j).of_le (by exact_mod_cast Nat.le_add_right n (j :: w).length)
-    simpa only [frameDerivWord_cons] using
-      (hin.contMDiffOn_mvfderiv_apply hS hfield (by simp)).congr
-        (fun z _ ↦ frameDeriv_apply W j (frameDerivWord I W w f) z)
+  have ht : Tendsto (fun a ↦ ‖iteratedFDerivWithin 𝕜 n
+      (frameDeriv I W j (f a) ∘ ψ.symm) T y‖) l (𝓝 0) := by
+    simp_rw [heq]
+    simpa only [id_eq, norm_zero] using hn
+  exact ht
 
 /-- At one point of a chart target, the norm of the order-`n` chart derivative tends to zero
 after differentiating along `w` if the input derivatives through order `n + w.length` do. -/
@@ -129,12 +113,13 @@ public theorem tendsto_norm_iteratedFDerivWithin_frameDerivWord_zero
   | cons j w ih =>
     have hn : n + (j :: w).length = n + 1 + w.length := by simp; omega
     rw [hn] at hW hf h
+    have horder : n ≤ n + 1 + w.length := by omega
     have hfield : ContMDiffOn I I.tangent n
         (fun z ↦ (W j z : TangentBundle I M)) _ :=
-      (hW j).of_le (by exact_mod_cast show n ≤ n + 1 + w.length by omega)
+      (hW j).of_le (by exact_mod_cast horder)
     simp only [frameDerivWord_cons]
     refine tendsto_norm_iteratedFDerivWithin_frameDeriv_zero j n hfield
-      (fun a ↦ contMDiffOn_frameDerivWord_finite (isOpen_extChartAt_source x) w (n + 1) hW (hf a))
+      (fun a ↦ (hf a).frameDerivWord_finite (isOpen_extChartAt_source x) w (n + 1) hW)
       hy (fun k hk ↦ ?_)
     have hk' : k + w.length ≤ n + 1 + w.length := by omega
     exact ih k (fun a ↦ (hW a).of_le (by exact_mod_cast hk'))

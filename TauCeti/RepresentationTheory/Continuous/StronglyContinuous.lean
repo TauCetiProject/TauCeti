@@ -125,7 +125,10 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
   have hL (g : G) (v : V) : L g v = π g v := by simp [L]
   let A (n : ℕ) := {g : G | ∀ v, ‖π g v‖ ≤ n * ‖v‖}
   have hclosed (n : ℕ) : IsClosed (A n) := by
-    rw [show A n = ⋂ v, {g : G | ‖π g v‖ ≤ n * ‖v‖} by ext; simp [A]]
+    have hA : A n = ⋂ v, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
+      ext g
+      simp [A]
+    rw [hA]
     exact isClosed_iInter fun v ↦ isClosed_le (hπ v).norm continuous_const
   have hcover : ⋃ n, A n = univ := by
     refine eq_univ_of_forall fun g ↦ ?_
