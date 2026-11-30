@@ -29,6 +29,7 @@ variable {R A : Type*} [Ring R] [CharP R 2] [AddCommGroup A] [Module R A]
 
 /-- Over a ring of characteristic two, every ground-ring sign `(-1) ^ e` acts trivially on its
 modules. -/
+@[simp]
 theorem negOnePowCast_smul_eq_self_of_charTwo (e : ℤ) (a : A) : negOnePowCast R e • a = a := by
   rw [← negOnePow_smul_eq_negOnePowCast_smul,
     negOnePow_smul_eq_self_of_neg_one_eq_one (CharTwo.neg_eq (1 : R))]

@@ -57,8 +57,6 @@ the differential and the right multiplication.
 
 ## Main results
 
-* `TauCeti.IsNonUnitalDGAlgebra.mem_toAInfinityAlgebra_grading_piece`: the homogeneous elements
-  for the `A∞` algebra of a DG algebra are those of the DG algebra.
 * `TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`: the terms in which the
   operations of a DG algebra collapse a block of inputs are the differential and product terms.
 * `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
@@ -118,12 +116,6 @@ namespace IsNonUnitalDGAlgebra
 variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
   {d : A →ₗ[R] A} (h : IsNonUnitalDGAlgebra 𝒜 d) {V : Type*} [AddCommGroup V] [Module R V]
   (g : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) V)
-
-/-- The homogeneous elements of degree `p` for the grading of the `A∞` algebra of a DG algebra are
-the elements of `𝒜 p`. -/
-theorem mem_toAInfinityAlgebra_grading_piece {p : ℤ} {a : A} :
-    a ∈ h.toAInfinityAlgebra.grading.piece p ↔ a ∈ 𝒜 p := by
-  rw [toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece]
 
 /-- A family indexed by its number of inputs only depends on the arity through its value. -/
 private theorem evalNat_congr_arity {k k' : ℕ} (hk : k = k') (b : ℕ → A) :
@@ -244,19 +236,13 @@ theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) 
   congr 1
   · -- The composite terms agree on the nose.
     rw [ungradedStasheffComp_def]
-    simp only [evalNat_def, ungradedAct_apply]
-    exact (Fin.sum_univ_eq_sum_range (fun k => MM.m (n - k + 1) (MM.m (k + 1) x fun l => b l)
-      fun l => b (k + l)) (n + 1)).symm
+    simp only [ungradedAct_apply]
+    exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => MM.m (j + 1))
+      (fun k => MM.m (k + 1) x) n b).symm
   · -- The terms collapsing a block are the differential terms and the product terms.
     rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => MM.m (k + 1) x) n b,
-      ungradedStasheffDiff_apply, ungradedStasheffDiff_def]
-    congr 1
-    · simp only [ungradedAct_apply]
-    · cases n with
-      | zero => simp
-      | succ n =>
-        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
-        simp only [ungradedAct_apply]
+      ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x,
+      ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x]
 
 /-! ### The ungraded module -/
 

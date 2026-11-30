@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Multilinear.Basic
-import Mathlib.Algebra.Module.Submodule.EqLocus
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 
 /-!
 # Values of a multilinear map on spans
@@ -33,8 +33,6 @@ cancellation is available.
   `Set.univ.pi s`.
 * `MultilinearMap.map_mem_span_image_pi`: for a finite index type, if `m i ∈ span R (s i)` for
   every `i`, then `f m` lies in the span of the values of `f` on `Set.univ.pi s`.
-* `MultilinearMap.ext_on`: two multilinear maps in finitely many arguments agreeing on families
-  drawn from spanning sets are equal.
 * `MultilinearMap.ext_of_decomposition`: two multilinear maps in finitely many arguments with
   decomposed argument modules agreeing on homogeneous arguments are equal.
 * `AlternatingMap.map_eq_zero_of_mem_span`: an alternating map vanishes when more than `k` of
@@ -81,31 +79,26 @@ theorem map_mem_span_image_pi [Finite ι] (f : (Π i, M i) →ₘₛₗ[σ] N)
   exact f.map_mem_span_image_pi_of_finset s Finset.univ (fun i _ ↦ hm i) fun i hi ↦
     absurd (Finset.mem_univ i) hi
 
-/-- **Multilinear maps agreeing on spanning sets are equal.** If the sets `s i` span the arguments
-of index `i`, two `σ`-multisemilinear maps in finitely many arguments that agree on the families
-drawn from the sets `s i` are equal. This is the multilinear analogue of `LinearMap.ext_on`. -/
-theorem ext_on [Finite ι] {s : ∀ i, Set (M i)} (hs : ∀ i, Submodule.span R (s i) = ⊤)
-    {f g : (Π i, M i) →ₘₛₗ[σ] N} (h : Set.EqOn f g (Set.univ.pi s)) : f = g := by
-  ext m
-  -- The pair `(f m, g m)` lies in the span of the pairs on generators, all on the diagonal.
-  have hm := (f.prod g).map_mem_span_image_pi s (m := m) fun i ↦ (hs i).symm ▸ Submodule.mem_top
-  refine Submodule.span_le (p := LinearMap.eqLocus (LinearMap.fst S N N) (LinearMap.snd S N N))
-    |>.2 ?_ hm
-  rintro _ ⟨m', hm', rfl⟩
-  exact h hm'
+end MultilinearMap
+
+namespace MultilinearMap
+
+variable {R ι N : Type*} {M : ι → Type*} [CommSemiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)] [AddCommMonoid N] [Module R N]
 
 /-- **Multilinear maps on decomposed modules are determined by their homogeneous values.** Two
-`σ`-multisemilinear maps in finitely many arguments, each argument module carrying a direct sum
-decomposition, are equal when they agree on the families of homogeneous arguments. -/
+multilinear maps in finitely many arguments, each argument module carrying a direct sum
+decomposition, are equal when they agree on the families of homogeneous arguments: homogeneous
+elements span, so this is `MultilinearMap.ext_of_span_eq_top`. -/
 theorem ext_of_decomposition [Finite ι] {κ : Type*} [DecidableEq κ]
     {𝒜 : ∀ i, κ → Submodule R (M i)} [∀ i, DirectSum.Decomposition (𝒜 i)]
-    {f g : (Π i, M i) →ₘₛₗ[σ] N} (h : ∀ m : Π i, M i, (∀ i, ∃ p, m i ∈ 𝒜 i p) → f m = g m) :
+    {f g : (Π i, M i) →ₘₗ[R] N} (h : ∀ m : Π i, M i, (∀ i, ∃ p, m i ∈ 𝒜 i p) → f m = g m) :
     f = g :=
-  ext_on (s := fun i ↦ ⋃ p, (𝒜 i p : Set (M i)))
+  ext_of_span_eq_top (γ := fun i ↦ ⋃ p, (𝒜 i p : Set (M i))) (g := fun _ x ↦ x.val)
     (fun i ↦ by
-      rw [← Submodule.iSup_eq_span,
+      rw [Subtype.range_coe, ← Submodule.iSup_eq_span,
         (DirectSum.Decomposition.isInternal (𝒜 i)).submodule_iSup_eq_top])
-    fun m hm ↦ h m fun i ↦ by simpa using hm i (Set.mem_univ i)
+    fun j ↦ h _ fun i ↦ Set.mem_iUnion.1 (j i).property
 
 end MultilinearMap
 

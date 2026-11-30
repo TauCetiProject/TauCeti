@@ -122,30 +122,19 @@ private theorem ungradedRelation_of_mem [CharP R 2] (f : AInfinityRightModuleHom
   have hsrc : ∑ k : Fin (n + 1), f.ungradedMap (n - k) (fun l => b (k + l))
       (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) = ∑ k ∈ range (n + 1),
         evalNat (f.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j) := by
-    simp only [evalNat_def, ungradedMap_apply,
-      AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact Fin.sum_univ_eq_sum_range (fun k => f.component (n - k) (MM.m (k + 1) x fun l => b l)
-      fun l => b (k + l)) (n + 1)
+    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => f.component j)
+      (fun k => MM.m (k + 1) x) n b
   have htgt : ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
       (fun l => b (k + l)) (f.ungradedMap k (fun l => b l) x) = ∑ k ∈ range (n + 1),
         evalNat (NN.m (n - k + 1) (evalNat (f.component k x) b)) fun j => b (k + j) := by
-    simp only [evalNat_def, ungradedMap_apply,
-      AInfinityRightModule.toUngradedAInfinityRightModule_act]
-    exact Fin.sum_univ_eq_sum_range (fun k => NN.m (n - k + 1) (f.component k x fun l => b l)
-      fun l => b (k + l)) (n + 1)
+    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => NN.m (j + 1))
+      (fun k => f.component k x) n b
   -- The terms collapsing a block are the differential terms and the product terms.
-  have hdiff : ungradedStasheffDiff f.ungradedMap d n (fun i : Fin n => b i) x =
-      ungradedStasheffDiff (fun k => f.component k x) d n fun i : Fin n => b i := by
-    rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_def]
-    simp only [ungradedMap_apply]
-  have hmul : ungradedStasheffMul f.ungradedMap n (fun i : Fin n => b i) x =
-      ungradedStasheffMul (fun k => f.component k x) n fun i : Fin n => b i := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
-      simp only [ungradedMap_apply]
-  rw [hsrc, htgt, hdiff, hmul, hE]
+  rw [hsrc, htgt,
+    ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => f.ungradedMap_apply k a x,
+    ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => f.ungradedMap_apply k a x, hE]
   -- Each remaining term appears twice.
   set S := ∑ k ∈ range (n + 1),
     evalNat (f.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j)
@@ -258,9 +247,9 @@ theorem toUngradedAInfinityRightModuleHom_comp [CharP R 2] (g : AInfinityRightMo
   rw [evalNat_def, _root_.sub_apply, LinearMap.sub_apply, sub_eq_zero,
     toUngradedAInfinityRightModuleHom_map, UngradedAInfinityRightModuleHom.comp_map_apply,
     ← evalNat_def, evalNat_component_comp_of_mem g f n hx deg b hb]
-  simp only [evalNat_def, toUngradedAInfinityRightModuleHom_map]
-  exact (Fin.sum_univ_eq_sum_range (fun k => g.component (n - k) (f.component k x fun l => b l)
-    fun l => b (k + l)) (n + 1)).symm
+  simp only [toUngradedAInfinityRightModuleHom_map]
+  exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => g.component j)
+    (fun k => f.component k x) n b).symm
 
 end AInfinityRightModuleHom
 
