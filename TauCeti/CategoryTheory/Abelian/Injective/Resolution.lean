@@ -319,6 +319,15 @@ lemma ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero :
       φ.τ₁ ≫ (Q.ofShortExact hT).ι.f 0 :=
   R.ofShortExact_ι₀_comp_ofShortExactMap_f_zero hS hT φ Q
 
+/-- The augmentations `ι` of the extended resolutions intertwine `R.ofShortExactMap hS hT φ Q` and
+`φ.τ₁`, as `desc_commutes` does for `desc`. -/
+@[reassoc (attr := simp)]
+lemma ofShortExact_ι_comp_ofShortExactMap :
+    (R.ofShortExact hS).ι ≫ R.ofShortExactMap hS hT φ Q =
+      (single₀ C).map φ.τ₁ ≫ (Q.ofShortExact hT).ι := by
+  ext
+  simpa using R.ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero hS hT φ Q
+
 end ShortExact
 
 section Desc
