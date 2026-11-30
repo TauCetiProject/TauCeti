@@ -10,8 +10,10 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 /-!
 # Degree bounds for division polynomials
 
-`WeierstrassCurve.natDegree_ΨSq_lt` gives a strict bound for a nonzero multiplier using
-`WeierstrassCurve.natDegree_ΨSq_le`.
+`WeierstrassCurve.natDegree_ΨSq_lt` sharpens `WeierstrassCurve.natDegree_ΨSq_le` for a
+nonzero multiplier. It makes the degree-`n.natAbs ^ 2` coefficient of the denominator
+`ΨSq n` vanish, so subtracting a scalar multiple of the denominator does not change the
+leading term of the numerator `Φ n`.
 -/
 
 namespace WeierstrassCurve

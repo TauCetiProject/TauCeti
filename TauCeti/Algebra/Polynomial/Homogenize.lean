@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.Polynomial.Expand
-public import Mathlib.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Polynomial.IntegralNormalization
@@ -73,11 +73,9 @@ roots of `F(X, 1)` multiplied by `a`.
 * `Polynomial.bijOn_eval_homogenize_integralNormalization`: over a domain, `(x, y) ↦ (a x, y)` is
   a bijection from the solutions of `F(x, y) = m` onto those of `G(x', y) = a ^ (d - 1) m` with
   `a ∣ x'`.
-* `Polynomial.aeval_homogenize_eq_sum`, `Polynomial.aeval_homogenize`: the value of the
-  homogenization of degree `n` at `(a, b)`, as a sum of terms and, for `b ≠ 0` in a semifield
-  algebra and `natDegree p ≤ n`, as `p(a / b) b ^ n`.
-* `Polynomial.aeval_homogenize_of_eq_zero`, `Polynomial.aeval_homogenize_reflect`: the value
-  at `(a, 0)` is `p_n a ^ n`, and reflecting `p` at `n` exchanges the two coordinates.
+* `Polynomial.aeval_homogenize`: for `b ≠ 0` in a semifield algebra and `natDegree p ≤ n`,
+  the homogenization of degree `n` takes the value `p(a / b) b ^ n` at `(a, b)`.
+* `Polynomial.aeval_homogenize_reflect`: reflecting `p` at `n` exchanges the two coordinates.
 * `Polynomial.coeff_aeval_homogenize_X_one`: dehomogenizing the homogenization of degree `n`
   recovers the coefficients of index at most `n`.
 * `Polynomial.homogenize_mul_of_degree_lt`: homogenizing a product with a strict degree bound on
@@ -337,14 +335,6 @@ section Evaluation
 
 variable {S : Type*} [CommSemiring S]
 
-/-- The value of the homogenization of degree `n` of `p` at `(a, b)` is the sum of the terms
-`p_k a ^ k b ^ l` over `k + l = n`. -/
-theorem aeval_homogenize_eq_sum {A : Type*} [CommSemiring A] [Algebra S A] (p : S[X]) (n : ℕ)
-    (a b : A) :
-    MvPolynomial.aeval ![a, b] (p.homogenize n) =
-      ∑ kl ∈ Finset.antidiagonal n, algebraMap S A (p.coeff kl.1) * (a ^ kl.1 * b ^ kl.2) := by
-  simp [homogenize, MvPolynomial.aeval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two]
-
 /-- Dehomogenizing the homogenization of degree `n` of `p` recovers the coefficients of `p` of
 index at most `n`. Unlike `Polynomial.aeval_homogenize_X_one`, this needs no bound on
 `natDegree p`. -/
@@ -362,23 +352,6 @@ theorem aeval_homogenize {K : Type*} [Semifield K] [Algebra S K] {p : S[X]} {n :
     MvPolynomial.aeval x (p.homogenize n) = aeval (x 0 / x 1) p * x 1 ^ n := by
   rw [MvPolynomial.aeval_def, ← MvPolynomial.eval_map, ← homogenize_map,
     eval_homogenize (natDegree_map_le.trans hn) x hx, eval_map_algebraMap]
-
-/-- At a point whose second coordinate vanishes, the homogenization of degree `n` of `p` takes
-the value `p_n (x 0) ^ n`: only the monomial `X₀ ^ n` survives. -/
-theorem aeval_homogenize_of_eq_zero {A : Type*} [CommSemiring A] [Algebra S A] (p : S[X])
-    (n : ℕ) (x : Fin 2 → A) (hx : x 1 = 0) :
-    MvPolynomial.aeval x (p.homogenize n) = algebraMap S A (p.coeff n) * x 0 ^ n := by
-  have hx' : x = ![x 0, 0] := by
-    ext i
-    fin_cases i <;> simp [hx]
-  rw [hx', aeval_homogenize_eq_sum, Finset.sum_eq_single (n, 0)]
-  · simp
-  · rintro ⟨k, l⟩ hkl hne
-    have hl : l ≠ 0 := by
-      rintro rfl
-      exact hne (by simpa using hkl)
-    simp [hl]
-  · simp
 
 /-- Reflecting `p` at `n` exchanges the two variables of its homogenization of degree `n`: the
 homogenization of `p.reflect n` takes at `(a, b)` the value that the homogenization of `p`

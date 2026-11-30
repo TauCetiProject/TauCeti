@@ -7,13 +7,15 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.RingTheory.Polynomial.Resultant.BinaryForm
 import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Coprimality
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
-# Resultant of the doubling polynomials
+# Resultants of division polynomials
 
 `WeierstrassCurve.resultant_Φ_two_ΨSq_two` computes the resultant of the numerator and
 denominator of the doubling map on the x-coordinate. This supplies the unit-resultant condition
@@ -27,6 +29,14 @@ resultant via `Polynomial.resultant_add_mul_left` to
 `WeierstrassCurve.twoTorsionPolynomial_discr` and `Polynomial.resultant_deriv`.
 `WeierstrassCurve.map_specialize` transports the universal calculations to any commutative ring
 because the resultant at fixed formal degrees commutes with base change.
+
+For the homogeneous lift, `WeierstrassCurve.isUnit_binaryResultant_Φ_ΨSq` uses
+`WeierstrassCurve.isCoprime_Φ_ΨSq` and `Polynomial.binaryResultant_homogenize` to rule out
+common projective zeros over fields when the discriminant is a unit.
+`WeierstrassCurve.binaryResultant_Φ_two_ΨSq_two` computes the binary resultant of
+the doubling lift as `Δ ^ 2` using `WeierstrassCurve.resultant_Φ_two_ΨSq_two`.
+For the interpretation of the homogeneous lift as a Lattès map, see
+[J. Milnor, *On Lattès maps*](https://arxiv.org/abs/math/0402147v2), §2.
 
 For the multiplication-polynomial resultant formula, see H. Schmidt,
 *Resultants and discriminants of multiplication polynomials for elliptic curves*,
@@ -105,5 +115,41 @@ public theorem resultant_Φ_two_ΨSq_two {R : Type*} [CommRing R] (W : Weierstra
   have hdeg : (W.ΨSq 2).natDegree ≤ 3 := W.natDegree_ΨSq_le 2
   rw [resultant_add_right_deg _ _ _ _ 1 hdeg, hcoeff, one_pow, one_mul, ΨSq_two,
     W.resultant_Φ_two_Ψ₂Sq]
+
+/-- If the discriminant is a unit, the degree-`n.natAbs ^ 2` homogenizations of `Φ n` and
+`ΨSq n` have unit binary resultant. This certifies that the multiplication Lattès lift for
+`n ≠ 0` has no common projective zero after base change to any field. -/
+public theorem isUnit_binaryResultant_Φ_ΨSq {R : Type*} [CommRing R] (W : WeierstrassCurve R)
+    (n : ℤ) (hΔ : IsUnit W.Δ) :
+    IsUnit (MvPolynomial.binaryResultant ((W.Φ n).homogenize (n.natAbs ^ 2))
+      ((W.ΨSq n).homogenize (n.natAbs ^ 2)) (n.natAbs ^ 2) (n.natAbs ^ 2)) := by
+  rw [binaryResultant_homogenize]
+  -- A nonunit resultant would vanish over some residue field.
+  by_contra hres
+  obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits hres
+  let : Field (R ⧸ m) := Ideal.Quotient.field m
+  let φ := Ideal.Quotient.mk m
+  have hzero : φ ((W.Φ n).resultant (W.ΨSq n) (n.natAbs ^ 2) (n.natAbs ^ 2)) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+  have hΔm : (W.map φ).Δ ≠ 0 := by
+    rw [map_Δ]
+    exact (hΔ.map φ).ne_zero
+  have hcop := (W.map φ).isCoprime_Φ_ΨSq n hΔm
+  have hmonic : ((W.map φ).Φ n).Monic := Monic.def.mpr ((W.map φ).leadingCoeff_Φ n)
+  have hdeg : ((W.map φ).ΨSq n).natDegree ≤ n.natAbs ^ 2 :=
+    ((W.map φ).natDegree_ΨSq_le n).trans (Nat.sub_le _ _)
+  have hzero' : ((W.map φ).Φ n).resultant ((W.map φ).ΨSq n) = 0 := by
+    rw [← hmonic.resultant_of_le hdeg, natDegree_Φ]
+    rw [map_Φ, map_ΨSq]
+    simpa only [resultant_map_map] using hzero
+  exact (resultant_ne_zero _ _ hcop) hzero'
+
+/-- The binary resultant of the degree-four homogenizations for Weierstrass doubling is
+`Δ ^ 2` over any commutative ring, including in characteristic two. -/
+@[simp↓]
+public theorem binaryResultant_Φ_two_ΨSq_two {R : Type*} [CommRing R] (W : WeierstrassCurve R) :
+    MvPolynomial.binaryResultant ((W.Φ 2).homogenize 4) ((W.ΨSq 2).homogenize 4) 4 4 =
+      W.Δ ^ 2 := by
+  rw [binaryResultant_homogenize, W.resultant_Φ_two_ΨSq_two]
 
 end WeierstrassCurve
