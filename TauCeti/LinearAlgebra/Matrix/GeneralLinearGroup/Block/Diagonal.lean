@@ -85,6 +85,15 @@ theorem coe_blockDiagonal'GL (g : ∀ i, GL (m' i) R) :
       blockDiagonal' fun i => (g i : Matrix (m' i) (m' i) R) :=
   (rfl)
 
+/-- The inverse of a block-diagonal element is block diagonal with the inverse blocks. The high
+`simp` priority makes this fire before `Matrix.coe_units_inv` turns the left side into the inverse
+of a block-diagonal matrix. -/
+@[simp high]
+theorem coe_blockDiagonal'GL_inv (g : ∀ i, GL (m' i) R) :
+    ((blockDiagonal'GL R m' g)⁻¹ : GL (Σ i, m' i) R) =
+      (blockDiagonal' fun i => ((g i)⁻¹ : GL (m' i) R) : Matrix (Σ i, m' i) (Σ i, m' i) R) := by
+  rw [← map_inv, coe_blockDiagonal'GL, Pi.inv_def]
+
 end Sigma
 
 end TauCeti
