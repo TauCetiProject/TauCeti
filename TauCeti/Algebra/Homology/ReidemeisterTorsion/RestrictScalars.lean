@@ -93,31 +93,6 @@ open scoped ModuleCat.Algebra
 
 namespace HomologicalComplex
 
-section Matrix
-
-variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {m : ℕ} {β : Basis (Fin m) A B}
-  {ι : Type*} {cs : ComplexShape ι} {C : HomologicalComplex (ModuleCat B) cs} {n : ι → ℕ}
-  {c : ∀ i, Basis (Fin (n i)) B (C.X i)} {D : HomologicalComplex (ModuleCat A) cs}
-  {e : ∀ i, Basis (Fin (n i * m)) A (D.X i)}
-
-/-- If the block form of the matrices holds for the differentials allowed by the shape, it holds
-for all pairs of degrees, both differentials vanishing otherwise. -/
-private theorem toMatrix_d_eq_leftMulMatrix
-    (hd : ∀ i j, cs.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
-      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
-        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))))
-    (i j : ι) :
-    LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
-      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
-        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))) := by
-  by_cases hij : cs.Rel i j
-  · exact hd i j hij
-  · rw [D.shape i j hij, C.shape i j hij]
-    ext x y
-    simp [Matrix.comp_apply]
-
-end Matrix
-
 section Field
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] {m : ℕ} (β : Basis (Fin m) F L)

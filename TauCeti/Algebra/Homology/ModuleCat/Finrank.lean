@@ -55,7 +55,9 @@ complex of vector spaces over `L` with bases `c i`, and let `D` be a complex of 
 `F` with bases `e i` in which the matrix of each differential is the block matrix obtained from the
 matrix of the corresponding differential of `C` by replacing each entry `x` with
 `Algebra.leftMulMatrix β x`; that is, `(D, e)` is the restriction of scalars of `(C, c)` to `F`,
-based by the vectors `β a • c i k`. Then the boundaries of `D` have `m` times the dimension of
+based by the vectors `β a • c i k`. It suffices to ask this for the differentials allowed by the
+shape, since the others vanish (`HomologicalComplex.toMatrix_d_eq_leftMulMatrix`, which holds over
+any commutative rings). Then the boundaries of `D` have `m` times the dimension of
 those of `C` (`HomologicalComplex.finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix`), and `D`
 is acyclic exactly when `C` is (`HomologicalComplex.acyclic_iff_of_toMatrix_eq_leftMulMatrix`).
 -/
@@ -200,6 +202,32 @@ theorem acyclic_iff_of_toMatrix_eq
 
 end RingHom
 
+section BlockMatrix
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {m : ℕ} {β : Basis (Fin m) A B}
+  {C : HomologicalComplex (ModuleCat B) s} {D : HomologicalComplex (ModuleCat A) s} {n : ι → ℕ}
+  {c : ∀ i, Basis (Fin (n i)) B (C.X i)} {e : ∀ i, Basis (Fin (n i * m)) A (D.X i)}
+
+/-- If the matrix of each differential of `D` allowed by the shape is obtained from the matrix of
+the corresponding differential of `C` by replacing each entry `x` with the matrix
+`Algebra.leftMulMatrix β x` of multiplication by `x`, then the same holds for all pairs of
+degrees, both differentials vanishing otherwise. -/
+theorem toMatrix_d_eq_leftMulMatrix
+    (hd : ∀ i j, s.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
+        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))))
+    (i j : ι) :
+    LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
+        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))) := by
+  by_cases hij : s.Rel i j
+  · exact hd i j hij
+  · rw [D.shape i j hij, C.shape i j hij]
+    ext x y
+    simp [Matrix.comp_apply]
+
+end BlockMatrix
+
 section RestrictScalars
 
 open scoped ModuleCat.Algebra
@@ -240,11 +268,8 @@ theorem acyclic_iff_of_toMatrix_eq_leftMulMatrix
     D.Acyclic ↔ C.Acyclic := by
   have hm : m ≠ 0 := (Fin.pos_iff_nonempty.2 β.index_nonempty).ne'
   have hrk (i j : ι) : finrank F (LinearMap.range (D.d i j).hom) =
-      finrank L (LinearMap.range (C.d i j).hom) * m := by
-    by_cases hij : s.Rel i j
-    · exact finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix β (hd i j hij)
-    · rw [D.shape i j hij, C.shape i j hij, ModuleCat.hom_zero, ModuleCat.hom_zero,
-        LinearMap.range_zero, LinearMap.range_zero, finrank_bot, finrank_bot, zero_mul]
+      finrank L (LinearMap.range (C.d i j).hom) * m :=
+    finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix β (toMatrix_d_eq_leftMulMatrix hd i j)
   refine forall_congr' fun j ↦ ?_
   have : Module.Finite F (D.X j) := .of_basis (e j)
   have : Module.Finite L (C.X j) := .of_basis (c j)
