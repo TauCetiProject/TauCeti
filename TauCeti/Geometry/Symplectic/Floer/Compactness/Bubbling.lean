@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 public import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -770,7 +769,8 @@ the bubbling points of a compactness theorem, and the Hamiltonian vector fields 
 `K_{t,p}` read in the chart at every point of `M` are `C²` on `W` times the chart target. Each
 `uₙ` is smooth and `pₙ ∈ C`, so the energy density of `uₙ` is continuous on `S`; with the eventual
 local bounds, the energy densities are then uniformly bounded on every compact subset of `S`
-(`IsCompact.exists_forall_le_of_eventually_nhds`), and this is the last part of the conclusion. -/
+(`TauCeti.SmoothTwoForm.forall_isCompact_exists_forall_floerEnergyDensity_le_parametric`), and
+this is the last part of the conclusion. -/
 theorem
     contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
@@ -804,19 +804,9 @@ theorem
         ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A := by
   -- The energy densities are continuous, so their eventual bounds are bounds along the whole
   -- sequence.
-  have hmem (n : ℕ) (x : M) : MapsTo (fun q : (ℝ × ℝ) × E ↦ ((p n, q.1), q.2))
-      (S ×ˢ (extChartAt I x).target) (W ×ˢ (extChartAt I x).target) :=
-    fun q hq ↦ ⟨hCW ⟨hpC n, hq.1⟩, hq.2⟩
-  have hbd' (L : Set (ℝ × ℝ)) (hL : IsCompact L) (hLS : L ⊆ S) :
-      ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A :=
-    hL.exists_forall_le_of_eventually_nhds (fun n ↦
-      (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS
-        ((hu n).of_le (by norm_cast))
-        (fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs x).continuousOn
-          (hmem n x))
-        fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt x).continuousOn
-          (hmem n x)).mono hLS)
-      fun y hy ↦ hbd y (hLS hy)
+  have hbd' := ω.forall_isCompact_exists_forall_floerEnergyDensity_le_parametric hS hCW
+    (fun x ↦ (hXs x).continuousOn) (fun x ↦ (hXt x).continuousOn) hpC
+    (fun n ↦ (hu n).of_le (by norm_cast)) hbd
   obtain ⟨hvC1, hdconv, hvfl⟩ :=
     hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric hW hS hK
       (fun x hx ↦ (hJ x hx).of_le one_le_two) (fun x _ ↦ (hXs x).of_le one_le_two)
