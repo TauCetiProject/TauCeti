@@ -82,6 +82,12 @@ bijective.
 * `TauCeti.intervalBaseTimeCoordinate_intervalBaseFlow`, `TauCeti.strictMonoOn_intervalBaseFlow`,
   `TauCeti.tendsto_intervalBaseFlow_atTop` and `TauCeti.tendsto_intervalBaseFlow_atBot`: its
   action on the time coordinate, its monotonicity and its limits.
+* `TauCeti.contDiff_intervalBaseFlow_of_mul_nonneg`,
+  `TauCeti.hasDerivAt_intervalBaseFlow_of_mul_nonneg`,
+  `TauCeti.mul_one_sub_sq_mul_deriv_intervalBaseFlow`, `TauCeti.le_intervalBaseFlow` and
+  `TauCeti.intervalBaseFlow_le_intervalBaseFlow`: for `C s ≥ 0` the time-`s` map is smooth on the
+  line with an explicit derivative, carries the field to itself, and moves the points of `[0, 1]`
+  up, increasingly with `s`.
 * `TauCeti.intervalBaseFlow_mem_Ioo`, `TauCeti.tendsto_intervalBaseFlow_atTop_sign` and
   `TauCeti.tendsto_intervalBaseFlow_atBot_ite`: invariance of `(-1, 1)` and the limits of the flow
   from every point of `[-1, 1]`.
@@ -994,6 +1000,86 @@ theorem intervalBaseFlow_mem_Ioo (C s : ℝ) {t : ℝ} (ht : t ∈ Ioo (-1) 1) :
   constructor
   · simpa using h ⟨le_rfl, by norm_num⟩ ht' ht.1
   · simpa using h ht' ⟨by norm_num, le_rfl⟩ ht.2
+
+/-! ### The time maps of the flow forwards in time -/
+
+section Forward
+
+variable {s : ℝ}
+
+/-- For `C s ≥ 0` the denominator of the flow is at least `e^{-2 C s}`, at every point. -/
+private theorem exp_le_intervalBaseFlow_denom (hCs : 0 ≤ C * s) (t : ℝ) :
+    Real.exp (-(2 * C * s)) ≤ t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) := by
+  have he : Real.exp (-(2 * C * s)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  nlinarith [mul_nonneg (sq_nonneg t) (sub_nonneg.2 he)]
+
+private theorem intervalBaseFlow_denom_pos_of_mul_nonneg (hCs : 0 ≤ C * s) (t : ℝ) :
+    0 < t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) :=
+  (Real.exp_pos _).trans_le (exp_le_intervalBaseFlow_denom hCs t)
+
+/-- **The forward time maps are smooth on the line.** For `C s ≥ 0` the time-`s` map of the flow is
+given by its formula at every point, and is smooth. -/
+theorem contDiff_intervalBaseFlow_of_mul_nonneg (hCs : 0 ≤ C * s) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (intervalBaseFlow C s) := by
+  have hpos := intervalBaseFlow_denom_pos_of_mul_nonneg hCs
+  rw [funext (intervalBaseFlow_apply C s)]
+  have hd : ContDiff ℝ n fun t : ℝ ↦ t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) := by fun_prop
+  exact contDiff_id.div (hd.sqrt fun t ↦ (hpos t).ne') fun t ↦ (Real.sqrt_pos.2 (hpos t)).ne'
+
+/-- **The derivative of a forward time map.** For `C s ≥ 0` the time-`s` map of the flow has, at
+every point `t`, the derivative `e^{-2 C s} / D^{3/2}`, where `D = t² + (1 - t²) e^{-2 C s}` is the
+square of the denominator of the flow. -/
+theorem hasDerivAt_intervalBaseFlow_of_mul_nonneg (hCs : 0 ≤ C * s) (t : ℝ) :
+    HasDerivAt (intervalBaseFlow C s)
+      (Real.exp (-(2 * C * s)) / ((t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s))) *
+        √(t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s))))) t := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  rw [funext (intervalBaseFlow_apply C s)]
+  generalize Real.exp (-(2 * C * s)) = e at hD ⊢
+  have hd : HasDerivAt (fun t : ℝ ↦ t ^ 2 + (1 - t ^ 2) * e) (2 * t * (1 - e)) t := by
+    convert (hasDerivAt_pow 2 t).add (((hasDerivAt_pow 2 t).const_sub 1).mul_const e) using 1
+    push_cast
+    ring
+  have hs : √(t ^ 2 + (1 - t ^ 2) * e) ^ 2 = t ^ 2 + (1 - t ^ 2) * e := Real.sq_sqrt hD.le
+  refine ((hasDerivAt_id t).div (hd.sqrt hD.ne') (Real.sqrt_pos.2 hD).ne').congr_deriv ?_
+  simp only [id_eq, hs]
+  field_simp
+  linear_combination hs
+
+/-- **The forward time maps carry the field to itself.** For `C s ≥ 0`, the derivative of the
+time-`s` map `Φ_s` of the flow transports the field `t (1 - t²)` of the interval base to itself:
+`t (1 - t²) Φ_s'(t) = Φ_s(t) (1 - Φ_s(t)²)` at every point `t`. -/
+theorem mul_one_sub_sq_mul_deriv_intervalBaseFlow (hCs : 0 ≤ C * s) (t : ℝ) :
+    t * (1 - t ^ 2) * deriv (intervalBaseFlow C s) t =
+      intervalBaseFlow C s t * (1 - intervalBaseFlow C s t ^ 2) := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  rw [(hasDerivAt_intervalBaseFlow_of_mul_nonneg hCs t).deriv, intervalBaseFlow_apply]
+  generalize Real.exp (-(2 * C * s)) = e at hD ⊢
+  have hs : √(t ^ 2 + (1 - t ^ 2) * e) ^ 2 = t ^ 2 + (1 - t ^ 2) * e := Real.sq_sqrt hD.le
+  field_simp
+  linear_combination -t ^ 3 * hs
+
+/-- **The forward time maps move `[0, 1]` up.** For `C s ≥ 0`, the flow for the time `s` does not
+decrease a point of `[0, 1]`. -/
+theorem le_intervalBaseFlow (hCs : 0 ≤ C * s) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    t ≤ intervalBaseFlow C s t := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  have he : Real.exp (-(2 * C * s)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  have ht2 : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+  have hle : t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) ≤ 1 := by
+    nlinarith [mul_nonneg ht2 (sub_nonneg.2 he)]
+  rw [intervalBaseFlow_apply, le_div_iff₀ (Real.sqrt_pos.2 hD)]
+  nlinarith [ht.1, Real.sqrt_le_one.2 hle]
+
+/-- **The flow is monotone in time on `[0, 1]`.** For `C ≥ 0` and `s ≤ s'`, the flow for the time
+`s'` moves a point of `[0, 1]` at least as far up as the flow for the time `s`. -/
+theorem intervalBaseFlow_le_intervalBaseFlow (hC : 0 ≤ C) {s' : ℝ} (hss' : s ≤ s') {t : ℝ}
+    (ht : t ∈ Icc 0 1) : intervalBaseFlow C s t ≤ intervalBaseFlow C s' t := by
+  rw [show s' = s' - s + s by ring, intervalBaseFlow_add C _ _ ⟨by linarith [ht.1], ht.2⟩]
+  exact le_intervalBaseFlow (mul_nonneg hC (sub_nonneg.2 hss'))
+    (intervalBaseFlow_mem_Icc_zero_one C s ht)
+
+end Forward
 
 /-- **The flow lines through `(0, 1)` lie on one orbit**: the flow line through `t ∈ (0, 1)` is the
 unit-rate reference trajectory `intervalBaseOrbit 1` evaluated at time

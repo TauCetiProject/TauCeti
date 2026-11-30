@@ -56,6 +56,11 @@ An estimate of the weighted energy of test sections by `∫ ‖D_u ξ‖²` and 
 set gives the estimate of Peetre's argument
 (`exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_integral_le`).
 
+For an `ω`-compatible complex structure `J₀`, an element `(√ρ ξ, ξ_s, ξ_t)` of `W^{1,2}_0(U, V)`
+with `ξ_s + J₀ ξ_t = 0` has `ξ_s = ξ_t = 0`
+(`TauCeti.SymplecticForm.ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero`): its symplectic area
+`∫_U ω(ξ_s, ξ_t)`, which vanishes on `W^{1,2}_0`, is then the energy `∫_U ω(ξ_t, J₀ ξ_t)`.
+
 The coefficient field is continuous where the data are regular along `u`
 (`continuousOn_floerConformalJetCoeff`), and for a family of data `(J_μ, K_{s,μ}, K_{t,μ})` along
 a family of maps `u_μ` that are regular jointly in the parameter it is continuous jointly in the
@@ -80,7 +85,9 @@ the norm of the latter
 For a constant structure `J₀` and the zero perturbation the zeroth-order part vanishes, so along
 every map the coefficient field is that of the Cauchy–Riemann operator `∂s + J₀ ∂t`
 (`TauCeti.SymplecticForm.floerConformalJetCoeff_const`), and the realization does not depend on the
-map (`TauCeti.SymplecticForm.floerConformalSobolevOperator_const_eq`).
+map (`TauCeti.SymplecticForm.floerConformalSobolevOperator_const_eq`): it acts on an `L²` jet
+`(a, b, c) ∈ W^{1,2}_0(U, V)` as `b + J₀ c`
+(`TauCeti.SymplecticForm.coeFn_floerConformalSobolevOperator_const`).
 
 The `L²` norm of `D_u ξ` for the Lebesgue measure of the coordinates is the `L²` norm of the
 `(0, 1)`-form `(dξ + …)^(0,1)` for the conformal metric, since the conformal factors of a
@@ -546,6 +553,23 @@ theorem floerConformalSobolevOperator_toLp_jet_ae_eq (ω : SymplecticForm V) (h�
   rw [floerConformalSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     h, floerConformalJetCoeff_jet ω J Ks Kt u ξ (hρ.pos z hz)]
 
+/-- **The operator of constant data.** For a constant structure `J₀` and the zero perturbation,
+the conformal Sobolev realization of the linearized Floer operator is the Cauchy–Riemann operator
+`∂s + J₀ ∂t`: along every map `u`, it acts on an `L²` jet `(a, b, c) ∈ H1` as `b + J₀ c`. -/
+theorem coeFn_floerConformalSobolevOperator_const (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
+    (u : ℝ × ℝ → V) (x : H1 V U ρ) :
+    ω.floerConformalSobolevOperator U ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u x
+      =ᵐ[volume.restrict U] fun z ↦
+        ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.1 +
+          J₀ ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.2 := by
+  have hMl : MemLp (ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) ∞
+      (volume.restrict U) := by
+    rw [floerConformalJetCoeff_const]
+    exact memLp_top_const _
+  filter_upwards [ω.coeFn_floerConformalSobolevOperator hMl x] with z hz
+  rw [hz, floerConformalJetCoeff_const, firstOrderJetCoeff_apply]
+  simp
+
 /-- On the jet `x ∈ H1` of a test section `ξ`, the squared norm of the conformal Sobolev realization
 of the linearized Floer operator is `∫ ‖D_u ξ‖²`, when the coefficient field on conformal jets is
 essentially bounded on `U`. -/
@@ -710,5 +734,38 @@ theorem exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_inte
     _ ≤ √(k * (‖D x‖ + ‖R x‖) ^ 2) := Real.sqrt_le_sqrt hx2
     _ = √k * (‖D x‖ + ‖R x‖) := by
       rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+
+/-- **A `J₀`-holomorphic element of `W^{1,2}_0` has vanishing derivatives.** Let `J₀` be an
+`ω`-compatible complex structure, and let the derivative components of an `L²` jet
+`(√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)` satisfy the Cauchy–Riemann equation `ξ_s + J₀ ξ_t = 0`. Then
+`ξ_s = ξ_t = 0`: the symplectic area `∫_U ω(ξ_s, ξ_t)` of an element of `W^{1,2}_0` vanishes
+(`TauCeti.ConformalSobolev.integral_bilinForm_eq_zero_of_mem_H1`), and here it is the energy
+`∫_U ω(ξ_t, J₀ ξ_t)` of `ξ_t` for the metric `ω(·, J₀ ·)`. -/
+theorem ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero (ω : SymplecticForm V)
+    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} (hx : x ∈ H1 V U ρ)
+    (hD : ∀ᵐ z ∂(volume.restrict U), (x z).2.1 + J₀ (x z).2.2 = 0) :
+    ∀ᵐ z ∂(volume.restrict U), (x z).2 = 0 := by
+  have harea := integral_bilinForm_eq_zero_of_mem_H1 ω.isAlt hx
+  -- Along the Cauchy–Riemann equation, `ω(ξ_s, ξ_t) = ω(ξ_t, J₀ ξ_t)`.
+  have hg : (fun z ↦ ω.toBilinForm (x z).2.1 (x z).2.2) =ᵐ[volume.restrict U]
+      fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2 := by
+    filter_upwards [hD] with z hz
+    rw [eq_neg_of_add_eq_zero_left hz, map_neg, LinearMap.neg_apply, ω.isAlt.neg_eq,
+      associatedBilinForm_apply]
+  rw [integral_congr_ae hg] at harea
+  have hc : MemLp (fun z ↦ (x z).2.2) 2 (volume.restrict U) :=
+    (memLp_congr_ae (((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL x)).1 (Lp.memLp _)
+  have hint : Integrable (fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2)
+      (volume.restrict U) := by
+    have := ((ω.associatedBilinForm J₀).toContinuousBilinearMap).memLp_of_bilin 1 hc hc
+    simpa [LinearMap.toContinuousBilinearMap_apply, memLp_one_iff_integrable] using this
+  -- The energy of `ξ_t` vanishes, so `ξ_t = 0`, and then `ξ_s = -J₀ ξ_t = 0`.
+  filter_upwards [(integral_eq_zero_iff_of_nonneg
+    (fun z ↦ by simpa using h₀.positive.nonneg (x z).2.2) hint).1 harea, hD] with z hz hz'
+  have hc0 : (x z).2.2 = 0 := h₀.positive.anisotropic _ (by simpa using hz)
+  rw [hc0, map_zero, add_zero] at hz'
+  exact Prod.ext hz' hc0
 
 end TauCeti.SymplecticForm
