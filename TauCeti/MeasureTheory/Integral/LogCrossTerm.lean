@@ -39,8 +39,8 @@ private theorem logDefect_nonneg {z : R} (hz : ‖z‖ < 1) : 0 ≤ logDefect(z)
 
 /-- The logarithmic cross term for functions of norm less than one is integrable when their
 logarithmic defects are integrable. -/
-theorem integrable_log_norm_one_add_mul [MeasurableSpace R] [OpensMeasurableSpace R]
-    [MeasurableAdd R] [MeasurableMul₂ R] (hma : AEMeasurable a μ) (hmb : AEMeasurable b μ)
+theorem integrable_log_norm_one_add_mul
+    (hab : AEStronglyMeasurable (fun x ↦ a x * b x) μ)
     (ha : ∀ᵐ x ∂μ, ‖a x‖ < 1) (hb : ∀ᵐ x ∂μ, ‖b x‖ < 1)
     (hLa : Integrable (fun x ↦ logDefect(a x)) μ)
     (hLb : Integrable (fun x ↦ logDefect(b x)) μ) :
@@ -50,17 +50,15 @@ theorem integrable_log_norm_one_add_mul [MeasurableSpace R] [OpensMeasurableSpac
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
     abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
-  have hm : AEMeasurable (fun x ↦ ‖1 + a x * b x‖) μ :=
-    continuous_norm.measurable.comp_aemeasurable
-      ((measurable_const_add (1 : R)).comp_aemeasurable (hma.mul hmb))
   have hmeas : AEStronglyMeasurable (fun x ↦ Real.log ‖1 + a x * b x‖) μ :=
-    (Real.measurable_log.comp_aemeasurable hm).aestronglyMeasurable
+    (Real.measurable_log.comp_aemeasurable
+      (hab.const_add 1).norm.aemeasurable).aestronglyMeasurable
   exact hdom.mono' hmeas (by simpa only [Real.norm_eq_abs, Pi.mul_apply] using hbound)
 
 /-- The integral of the absolute logarithmic cross term is at most the geometric mean of the
 integrals of the two logarithmic defects. -/
-theorem integral_abs_log_norm_one_add_mul_le [MeasurableSpace R] [OpensMeasurableSpace R]
-    [MeasurableAdd R] [MeasurableMul₂ R] (hma : AEMeasurable a μ) (hmb : AEMeasurable b μ)
+theorem integral_abs_log_norm_one_add_mul_le
+    (hab : AEStronglyMeasurable (fun x ↦ a x * b x) μ)
     (ha : ∀ᵐ x ∂μ, ‖a x‖ < 1) (hb : ∀ᵐ x ∂μ, ‖b x‖ < 1)
     (hLa : Integrable (fun x ↦ logDefect(a x)) μ)
     (hLb : Integrable (fun x ↦ logDefect(b x)) μ) :
@@ -75,7 +73,7 @@ theorem integral_abs_log_norm_one_add_mul_le [MeasurableSpace R] [OpensMeasurabl
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
     abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
-  have hi := integrable_log_norm_one_add_mul hma hmb ha hb hLa hLb
+  have hi := integrable_log_norm_one_add_mul hab ha hb hLa hLb
   refine (integral_mono_ae hi.abs hdom hbound).trans ?_
   have h := hMa.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hMb
   simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _), Pi.mul_apply, hNa, hNb] using h
