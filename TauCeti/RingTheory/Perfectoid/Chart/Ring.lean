@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.WittVector.Domain
 
@@ -23,15 +22,15 @@ This file establishes the basic algebraic properties of `S` and `c.seriesMap : �
 * For any chart, `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every element of `S` decomposes as a constant
   in `Λ` plus `z` times an element of `S`.
 * When `(p : A) ≠ 0`, the chart equation `θ(z) ^ e θ(A(z)) = -p` forces `ϖ♭ ≠ 0` and `z ≠ 0`.
-* When `A♭` is a local domain (for instance `A = O_C`, whose tilt `O_C♭` is a valuation ring) and
+* When `A♭` is a domain (for instance `A = O_C`, whose tilt `O_C♭` is a valuation ring) and
   `(p : A) ≠ 0`, the map `c.seriesMap : Λ⟦X⟧ →+* A_inf` is injective and therefore induces a ring
   isomorphism `Λ⟦X⟧ ≃+* S`. The proof factors a nonzero power series as `X ^ n * G` with nonzero
-  constant term and reduces modulo the maximal ideal of `A♭`: reduction kills `z = [ϖ♭]` because
-  `ϖ♭` is a nonunit, while it is injective on the finite field `𝔽_{p^f}` and hence on `Λ`.
+  constant term and reduces modulo a maximal ideal `M ⊆ A♭` containing the nonunit `ϖ♭`: reduction
+  kills `z = [ϖ♭]`, while it is injective on the finite field `𝔽_{p^f}` and hence on `Λ`.
 
 ## Main definitions
 
-* `TauCeti.Perfectoid.Chart.seriesEquiv`: when `A♭` is a local domain and `(p : A) ≠ 0`, the ring
+* `TauCeti.Perfectoid.Chart.seriesEquiv`: when `A♭` is a domain and `(p : A) ≠ 0`, the ring
   isomorphism `Λ⟦X⟧ ≃+* c.S` induced by `c.seriesMap`.
 
 ## Main results
@@ -41,10 +40,11 @@ This file establishes the basic algebraic properties of `S` and `c.seriesMap : �
 * `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t` (`t ∈ S`).
-* `TauCeti.Perfectoid.Chart.seriesMap_injective`: when `A♭` is a local domain and `(p : A) ≠ 0`,
+* `TauCeti.Perfectoid.Chart.seriesMap_injective`: when `A♭` is a domain and `(p : A) ≠ 0`,
   `c.seriesMap : Λ⟦X⟧ →+* A_inf` is injective.
 * `TauCeti.Perfectoid.Chart.coe_seriesEquiv_apply`, `TauCeti.Perfectoid.Chart.seriesEquiv_X`,
-  `TauCeti.Perfectoid.Chart.seriesEquiv_symm_z`: evaluation of `seriesEquiv` on series and `X`.
+  `TauCeti.Perfectoid.Chart.seriesEquiv_symm_seriesMap`,
+  `TauCeti.Perfectoid.Chart.seriesEquiv_symm_z`: evaluation of `seriesEquiv` and its inverse.
 
 ## References
 
@@ -57,7 +57,7 @@ This file establishes the basic algebraic properties of `S` and `c.seriesMap : �
   `New.Lift.Chart.exists_eq_const_add_z_mul` in `src/Lib/PadicHodge/Kisin/Charts.lean` of
   grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
   generalized from `O_C` to a `p`-adically complete ring `A` with `¬IsUnit (p : A)` (and, for
-  injectivity, with `PreTilt A p` a local domain and `(p : A) ≠ 0`).
+  injectivity, with `PreTilt A p` a domain and `(p : A) ≠ 0`).
 -/
 
 public section
@@ -106,19 +106,19 @@ theorem exists_eq_const_add_z_mul {s : WittVector p (PreTilt A p)} (hs : s ∈ c
   conv_lhs => rw [F.eq_X_mul_shift_add_const]
   rw [map_add, map_mul, c.seriesMap_X_eq_z, c.seriesMap_C, add_comm]
 
-section LocalDomain
+section Domain
 
-variable [IsDomain (PreTilt A p)] [IsLocalRing (PreTilt A p)]
+variable [IsDomain (PreTilt A p)]
 
-/-- **Injectivity of the chart map `Λ⟦X⟧ → A_inf`.** When `A♭` is a local domain and `(p : A) ≠ 0`,
+/-- **Injectivity of the chart map `Λ⟦X⟧ → A_inf`.** When `A♭` is a domain and `(p : A) ≠ 0`,
 `c.seriesMap` is injective. -/
 theorem seriesMap_injective (hp : (p : A) ≠ 0) : Function.Injective c.seriesMap := by
-  let res : PreTilt A p →+* IsLocalRing.ResidueField (PreTilt A p) :=
-    IsLocalRing.residue (PreTilt A p)
+  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal (span {c.uniformizer})
+    (by rw [ne_eq, span_singleton_eq_top]; exact c.not_isUnit_uniformizer)
+  let res : PreTilt A p →+* PreTilt A p ⧸ M := Ideal.Quotient.mk M
   have hres_z : WittVector.map res c.z = 0 := by
     rw [c.z_def, map_teichmuller,
-      (IsLocalRing.residue_eq_zero_iff c.uniformizer).mpr c.not_isUnit_uniformizer,
-      teichmuller_zero]
+      Ideal.Quotient.eq_zero_iff_mem.mpr (hle (mem_span_singleton_self _)), teichmuller_zero]
   have hres_const : Function.Injective
       (WittVector.map (p := p) (res.comp (frobeniusFixedSubring (PreTilt A p) p f).subtype)) := by
     let : Field (frobeniusFixedSubring (PreTilt A p) p f) :=
@@ -139,7 +139,7 @@ theorem seriesMap_injective (hp : (p : A) ≠ 0) : Function.Injective c.seriesMa
   exact constantCoeff_divXPowOrder_eq_zero_iff.mp
     (hres_const (hconst.trans (map_zero _).symm))
 
-/-- When `A♭` is a local domain and `(p : A) ≠ 0`, the ring isomorphism `Λ⟦X⟧ ≃+* S` induced by
+/-- When `A♭` is a domain and `(p : A) ≠ 0`, the ring isomorphism `Λ⟦X⟧ ≃+* S` induced by
 `c.seriesMap`. -/
 noncomputable def seriesEquiv (hp : (p : A) ≠ 0) :
     (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ ≃+* c.S :=
@@ -160,12 +160,21 @@ theorem seriesEquiv_X (hp : (p : A) ≠ 0) :
     c.seriesEquiv hp X = ⟨c.z, c.z_mem_S⟩ :=
   Subtype.ext (by rw [coe_seriesEquiv_apply, c.seriesMap_X_eq_z])
 
+/-- The inverse of `c.seriesEquiv hp` sends `⟨c.seriesMap F, c.seriesMap_mem_S F⟩` back to `F`. -/
+@[simp]
+theorem seriesEquiv_symm_seriesMap (hp : (p : A) ≠ 0)
+    (F : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧) :
+    (c.seriesEquiv hp).symm ⟨c.seriesMap F, c.seriesMap_mem_S F⟩ = F :=
+  (RingEquiv.symm_apply_eq _).mpr (Subtype.ext (c.coe_seriesEquiv_apply hp F).symm)
+
 /-- The inverse of `c.seriesEquiv hp` sends `⟨c.z, c.z_mem_S⟩` to `X`. -/
 @[simp]
 theorem seriesEquiv_symm_z (hp : (p : A) ≠ 0) :
     (c.seriesEquiv hp).symm ⟨c.z, c.z_mem_S⟩ = X := by
-  rw [← c.seriesEquiv_X hp, RingEquiv.symm_apply_apply]
+  rw [← c.seriesEquiv_symm_seriesMap hp X]
+  congr 1
+  exact Subtype.ext c.seriesMap_X_eq_z.symm
 
-end LocalDomain
+end Domain
 
 end TauCeti.Perfectoid.Chart
