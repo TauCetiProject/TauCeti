@@ -56,6 +56,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
   multiplier.
+* `LinearMap.mem_skewAdjointAddSubgroup_iff_basis`: skew-adjointness can be checked on a basis.
 
 For a bilinear form `B : LinearMap.BilinForm R M`, the module
 `TauCeti.LinearAlgebra.BilinearForm.Isometry` develops an API for `B.isometryGroup` specific to
@@ -250,5 +251,15 @@ variable {B} in
 @[simp]
 theorem mem_skewAdjointAddSubgroup_iff {X : M →ₗ[R] M} :
     X ∈ B.skewAdjointAddSubgroup ↔ ∀ x y, B (X x) y = -B x (X y) := Iff.rfl
+
+variable {B} in
+/-- An endomorphism is skew-adjoint exactly when it is so on a basis. -/
+theorem mem_skewAdjointAddSubgroup_iff_basis {ι : Type*} (b : Module.Basis ι R M)
+    {X : M →ₗ[R] M} :
+    X ∈ B.skewAdjointAddSubgroup ↔ ∀ i j, B (X (b i)) (b j) = -B (b i) (X (b j)) := by
+  refine ⟨fun h i j ↦ h _ _, fun h x y ↦ ?_⟩
+  have : B.comp X = -B.compl₂ X := Module.Basis.ext b fun i ↦ Module.Basis.ext b fun j ↦ by
+    simpa using h i j
+  simpa using LinearMap.congr_fun₂ this x y
 
 end LinearMap
