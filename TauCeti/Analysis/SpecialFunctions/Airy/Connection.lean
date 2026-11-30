@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
@@ -93,7 +94,8 @@ theorem airyAi_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
   rw [mul_comm, airyAi_mul_of_pow_three_eq_one exp_neg_two_pi_mul_I_div_three_pow_three,
     exp_neg_two_pi_mul_I_div_three, exp_neg_pi_mul_I_div_three]
   field_simp
-  linear_combination (I ^ 2 * airyBi z) * ofReal_sqrt_ofNat_sq 3 + 3 * airyBi z * I_sq
+  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+  linear_combination (I ^ 2 * airyBi z) * h3 + 3 * airyBi z * I_sq
 
 /-- `Ai(z e^{2πi/3}) = ½ e^{πi/3} (Ai(z) − i Bi(z))` (DLMF 9.2.11, lower signs). -/
 theorem airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
@@ -102,7 +104,8 @@ theorem airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
   rw [mul_comm, airyAi_mul_of_pow_three_eq_one exp_two_pi_mul_I_div_three_pow_three,
     exp_two_pi_mul_I_div_three, exp_pi_mul_I_div_three]
   field_simp
-  linear_combination (I ^ 2 * airyBi z) * ofReal_sqrt_ofNat_sq 3 + 3 * airyBi z * I_sq
+  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+  linear_combination (I ^ 2 * airyBi z) * h3 + 3 * airyBi z * I_sq
 
 /-- **Connection formula** `Bi(z) = e^{−πi/6} Ai(z e^{−2πi/3}) + e^{πi/6} Ai(z e^{2πi/3})`
 (DLMF 9.2.10). -/
@@ -112,7 +115,8 @@ theorem airyBi_eq_airyAi_rotations (z : ℂ) :
   rw [airyAi_mul_exp_neg_two_pi_mul_I_div_three, airyAi_mul_exp_two_pi_mul_I_div_three,
     exp_neg_pi_mul_I_div_six, exp_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three,
     exp_pi_mul_I_div_three]
-  linear_combination (I ^ 2 * airyBi z / 4) * ofReal_sqrt_ofNat_sq 3 +
+  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+  linear_combination (I ^ 2 * airyBi z / 4) * h3 +
     (airyBi z - √3 * airyAi z / 4) * I_sq
 
 /-- `Ai(z) + e^{−2πi/3} Ai(z e^{−2πi/3}) + e^{2πi/3} Ai(z e^{2πi/3}) = 0` (DLMF 9.2.12). -/
@@ -122,7 +126,8 @@ theorem airyAi_add_rotations_eq_zero (z : ℂ) :
   rw [airyAi_mul_exp_neg_two_pi_mul_I_div_three, airyAi_mul_exp_two_pi_mul_I_div_three,
     exp_neg_two_pi_mul_I_div_three, exp_two_pi_mul_I_div_three, exp_neg_pi_mul_I_div_three,
     exp_pi_mul_I_div_three]
-  linear_combination (I ^ 2 * airyAi z / 4) * ofReal_sqrt_ofNat_sq 3 + 3 * airyAi z / 4 * I_sq
+  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+  linear_combination (I ^ 2 * airyAi z / 4) * h3 + 3 * airyAi z / 4 * I_sq
 
 /-- `Bi(z) + e^{−2πi/3} Bi(z e^{−2πi/3}) + e^{2πi/3} Bi(z e^{2πi/3}) = 0` (DLMF 9.2.13). -/
 theorem airyBi_add_rotations_eq_zero (z : ℂ) :
@@ -132,7 +137,8 @@ theorem airyBi_add_rotations_eq_zero (z : ℂ) :
     airyBi_mul_of_pow_three_eq_one exp_neg_two_pi_mul_I_div_three_pow_three,
     airyBi_mul_of_pow_three_eq_one exp_two_pi_mul_I_div_three_pow_three,
     exp_neg_two_pi_mul_I_div_three, exp_two_pi_mul_I_div_three]
-  linear_combination (I ^ 2 * (airyBi z - √3 * airyAi z) / 4) * ofReal_sqrt_ofNat_sq 3 +
+  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+  linear_combination (I ^ 2 * (airyBi z - √3 * airyAi z) / 4) * h3 +
     3 * (airyBi z - √3 * airyAi z) / 4 * I_sq
 
 /-- `−z e^{−2πi/3} = z e^{πi/3}`: the rotations of `−z` by `ω^{∓1}` are the rotations of `z`
