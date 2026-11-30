@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.Normed.Order.OrderUnit.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Cone.PositiveDual
 import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
@@ -145,13 +146,23 @@ theorem toWeakDual_inv_smul_mem_stateSpace {g : StrongDual ℝ E} (hg : Monotone
 theorem continuous_eval_stateSpace (a : E) : Continuous (fun φ : stateSpace e => φ.val a) :=
   (eval_continuous a).comp continuous_subtypeVal
 
+private noncomputable def statePullbackLinear {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] (T : E →L[ℝ] F) : WeakDual ℝ F →ₗ[ℝ] WeakDual ℝ E where
+  toFun φ := StrongDual.toWeakDual ((toStrongDual φ).comp T)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
 /-- Pullback of states `φ ↦ φ ∘ T` along a unital monotone continuous linear map `T : E →L[ℝ] F`.
 -/
 noncomputable def statePullback {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
     [Preorder F] {f : F} (T : E →L[ℝ] F) (hT : Monotone T) (hTe : T e = f)
     (φ : stateSpace f) : stateSpace e :=
-  ⟨StrongDual.toWeakDual ((toStrongDual φ.val).comp T),
-    toWeakDual_comp_mem_stateSpace hT hTe φ.property⟩
+  ⟨statePullbackLinear T φ.val, toWeakDual_comp_mem_stateSpace hT hTe φ.property⟩
+
+private theorem statePullback_val {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    [Preorder F] {f : F} (T : E →L[ℝ] F) (hT : Monotone T) (hTe : T e = f)
+    (φ : stateSpace f) : (statePullback T hT hTe φ).val = statePullbackLinear T φ.val :=
+  rfl
 
 @[simp]
 theorem statePullback_apply {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
@@ -189,8 +200,8 @@ theorem statePullback_smul_add_smul {F : Type*} [AddCommGroup F] [Module ℝ F] 
     [Preorder F] {f : F} (T : E →L[ℝ] F) (hT : Monotone T) (hTe : T e = f)
     {φ ψ : stateSpace f} {s t : ℝ} (h : s • φ.val + t • ψ.val ∈ stateSpace f) :
     (statePullback T hT hTe ⟨s • φ.val + t • ψ.val, h⟩).val =
-      s • (statePullback T hT hTe φ).val + t • (statePullback T hT hTe ψ).val :=
-  DFunLike.ext _ _ fun _ => by simp [statePullback_apply]
+      s • (statePullback T hT hTe φ).val + t • (statePullback T hT hTe ψ).val := by
+  simp [statePullback_val]
 
 /-- Pulling back states preserves finite barycentric (and in particular convex) combinations
 that remain in `stateSpace f`. -/
@@ -199,9 +210,8 @@ theorem statePullback_centerMass {ι F : Type*} [AddCommGroup F] [Module ℝ F] 
     (w : ι → ℝ) (φ : ι → stateSpace f)
     (h : t.centerMass w (fun i => (φ i).val) ∈ stateSpace f) :
     (statePullback T hT hTe ⟨t.centerMass w (fun i => (φ i).val), h⟩).val =
-      t.centerMass w (fun i => (statePullback T hT hTe (φ i)).val) :=
-  DFunLike.ext _ _ fun _ => by
-    simp [Finset.centerMass, statePullback_apply, sum_apply, smul_apply]
+      t.centerMass w (fun i => (statePullback T hT hTe (φ i)).val) := by
+  simp [statePullback_val, LinearMap.map_centerMass]
 
 end Preorder
 

@@ -99,6 +99,17 @@ theorem Set.EqOn.image_convexHull {f : E → F} {g : E →ᵃ[𝕜] F} {s : Set 
 
 end EqOnAffine
 
+section LinearMap
+
+/-- A linear map over a field commutes with `Finset.centerMass`. -/
+theorem LinearMap.map_centerMass {𝕜 E F ι : Type*} [Field 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+    (L : E →ₗ[𝕜] F) (t : Finset ι) (w : ι → 𝕜) (z : ι → E) :
+    L (t.centerMass w z) = t.centerMass w (fun i => L (z i)) := by
+  simp [Finset.centerMass, map_sum]
+
+end LinearMap
+
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 

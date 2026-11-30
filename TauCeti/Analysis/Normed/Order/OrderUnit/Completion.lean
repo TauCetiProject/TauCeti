@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Normed.Order.OrderUnit.Basic
 public import TauCeti.Analysis.Normed.Order.OrderUnit.StateSpace
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
@@ -469,12 +470,22 @@ private theorem stateRestrict_apply (he : IsOrderUnitNorm e)
     (stateRestrict he φ).val a = φ.val (coe he a) :=
   OrderUnit.statePullback_apply _ _ _ φ a
 
+private def stateExtendLinear (he : IsOrderUnitNorm e) :
+    WeakDual ℝ E →ₗ[ℝ] WeakDual ℝ (OrderUnitCompletion he) where
+  toFun φ := StrongDual.toWeakDual (extend he (WeakDual.toStrongDual φ))
+  map_add' φ ψ := by
+    apply WeakDual.toStrongDual.injective
+    simp [StrongDual.toStrongDual_toWeakDual]
+  map_smul' r φ := by
+    apply WeakDual.toStrongDual.injective
+    simp [StrongDual.toStrongDual_toWeakDual]
+
 private def stateExtend (he : IsOrderUnitNorm e) (φ : OrderUnit.stateSpace e) :
     OrderUnit.stateSpace (coe he e) :=
-  ⟨StrongDual.toWeakDual (extend he (WeakDual.toStrongDual φ.val)),
+  ⟨stateExtendLinear he φ.val,
     OrderUnit.mem_stateSpace_iff.2
       ⟨monotone_extend (OrderUnit.monotone_of_mem_stateSpace φ.property),
-        by simp [OrderUnit.apply_eq_one_of_mem_stateSpace φ.property]⟩⟩
+        by simp [stateExtendLinear, OrderUnit.apply_eq_one_of_mem_stateSpace φ.property]⟩⟩
 
 private theorem stateExtend_apply_coe (he : IsOrderUnitNorm e) (φ : OrderUnit.stateSpace e)
     (a : E) : (stateExtend he φ).val (coe he a) = φ.val a :=
@@ -485,8 +496,7 @@ private theorem stateExtend_stateRestrict (he : IsOrderUnitNorm e) :
   intro φ
   apply Subtype.ext
   apply WeakDual.toStrongDual.injective
-  dsimp only [stateExtend]
-  rw [StrongDual.toStrongDual_toWeakDual]
+  dsimp [stateExtend, stateExtendLinear]
   exact (extend_unique _ (S := WeakDual.toStrongDual φ.val) fun a =>
     (stateRestrict_apply he φ a).symm).symm
 
@@ -585,6 +595,11 @@ theorem stateHomeomorph_centerMass {ι : Type*} (he : IsOrderUnitNorm e) (t : Fi
       t.centerMass w (fun i => (stateHomeomorph he (φ i)).val) :=
   OrderUnit.statePullback_centerMass (coe he).toContinuousLinearMap (monotone_coe he) rfl t w φ h
 
+private theorem stateHomeomorph_symm_val (he : IsOrderUnitNorm e)
+    (φ : OrderUnit.stateSpace e) :
+    ((stateHomeomorph he).symm φ).val = stateExtendLinear he φ.val :=
+  rfl
+
 /-- `(stateHomeomorph he).symm` preserves real linear combinations (and in particular convex
 combinations) that remain in `OrderUnit.stateSpace e`. -/
 theorem stateHomeomorph_symm_smul_add_smul (he : IsOrderUnitNorm e)
@@ -592,10 +607,7 @@ theorem stateHomeomorph_symm_smul_add_smul (he : IsOrderUnitNorm e)
     (h : s • φ.val + t • ψ.val ∈ OrderUnit.stateSpace e) :
     ((stateHomeomorph he).symm ⟨s • φ.val + t • ψ.val, h⟩).val =
       s • ((stateHomeomorph he).symm φ).val + t • ((stateHomeomorph he).symm ψ).val := by
-  refine WeakDual.toStrongDual.injective ?_
-  rw [toStrongDual_stateHomeomorph_symm]
-  refine (extend_unique _ fun a => ?_).symm
-  simp
+  simp [stateHomeomorph_symm_val]
 
 /-- `(stateHomeomorph he).symm` preserves finite barycentric (and in particular convex)
 combinations that remain in `OrderUnit.stateSpace e`. -/
@@ -604,10 +616,7 @@ theorem stateHomeomorph_symm_centerMass {ι : Type*} (he : IsOrderUnitNorm e) (t
     (h : t.centerMass w (fun i => (φ i).val) ∈ OrderUnit.stateSpace e) :
     ((stateHomeomorph he).symm ⟨t.centerMass w (fun i => (φ i).val), h⟩).val =
       t.centerMass w (fun i => ((stateHomeomorph he).symm (φ i)).val) := by
-  refine WeakDual.toStrongDual.injective ?_
-  rw [toStrongDual_stateHomeomorph_symm]
-  refine (extend_unique _ fun a => ?_).symm
-  simp [Finset.centerMass, sum_apply, smul_apply]
+  simp [stateHomeomorph_symm_val, LinearMap.map_centerMass]
 
 end OrderUnitCompletion
 

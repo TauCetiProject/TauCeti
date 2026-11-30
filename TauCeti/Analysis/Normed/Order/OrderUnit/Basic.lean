@@ -392,9 +392,10 @@ theorem map_le_map_iff_of_linearIsometry {F : Type*} [SeminormedAddCommGroup F] 
     [PartialOrder F] [IsOrderedAddMonoid F] {f : F} (he : IsOrderUnitNorm e)
     (hf : IsOrderUnitNorm f) (i : E →ₗᵢ[ℝ] F) (hunit : i e = f) (a b : E) :
     i a ≤ i b ↔ a ≤ b := by
-  rw [← sub_nonneg (b := i a), ← map_sub, hf.nonneg_iff_norm_smul_sub_le,
-    ← sub_nonneg (b := a), he.nonneg_iff_norm_smul_sub_le, ← hunit, ← map_smul, ← map_sub,
-    i.norm_map, i.norm_map]
+  have hnonneg (c : E) : 0 ≤ i c ↔ 0 ≤ c := by
+    rw [hf.nonneg_iff_norm_smul_sub_le, he.nonneg_iff_norm_smul_sub_le, ← hunit]
+    simp only [← map_smul, ← map_sub, i.norm_map]
+  simpa only [map_sub, sub_nonneg] using hnonneg (b - a)
 
 /-- A unital linear isometry between order-unit spaces is monotone. -/
 theorem monotone_of_linearIsometry {F : Type*} [SeminormedAddCommGroup F] [Module ℝ F]
