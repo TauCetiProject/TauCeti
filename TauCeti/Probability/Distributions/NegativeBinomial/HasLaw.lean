@@ -116,8 +116,8 @@ theorem integral_sq_map_cast_negativeBinomialMeasure {X : Ω → ℝ} {r p : ℝ
   rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
     TauCeti.Probability.integral_sq_map_cast_negativeBinomialMeasure hr hp hp1]
 
-/-- The moment-generating function of a real random variable with a valid negative-binomial law,
-on the positive-shape domain. -/
+/-- The moment-generating function of a real random variable with negative-binomial parameters
+`0 ≤ r` and `0 < p ≤ 1`, below the pole `(1 - p) * exp t < 1`. -/
 theorem mgf_id_map_cast_negativeBinomialMeasure {X : Ω → ℝ} {r p : ℝ}
     (hX : HasLaw X ((negativeBinomialMeasure r p).map (Nat.cast : ℕ → ℝ)) P)
     (hr : 0 ≤ r) (hp : 0 < p) (hp1 : p ≤ 1) {t : ℝ}
@@ -126,8 +126,8 @@ theorem mgf_id_map_cast_negativeBinomialMeasure {X : Ω → ℝ} {r p : ℝ}
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
     TauCeti.Probability.mgf_id_map_cast_negativeBinomialMeasure hr hp hp1 ht]
 
-/-- The cumulant-generating function of a real random variable with a valid negative-binomial law,
-on the positive-shape domain. -/
+/-- The cumulant-generating function of a real random variable with negative-binomial parameters
+`0 ≤ r` and `0 < p ≤ 1`, below the pole `(1 - p) * exp t < 1`. -/
 theorem cgf_id_map_cast_negativeBinomialMeasure {X : Ω → ℝ} {r p : ℝ}
     (hX : HasLaw X ((negativeBinomialMeasure r p).map (Nat.cast : ℕ → ℝ)) P)
     (hr : 0 ≤ r) (hp : 0 < p) (hp1 : p ≤ 1) {t : ℝ}
