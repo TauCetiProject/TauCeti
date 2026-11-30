@@ -113,18 +113,10 @@ theorem coroot_lieMap_iff (hf : Function.Bijective (lieMap f)) (hT' : IsClosed (
             B' (X : LeftInvariantDerivation I' G') (lieSubalgebraOfSubgroupComapEquiv f hf hT' c) =
               0) ↔
       α c = 2 ∧ ∀ X : (lieSubalgebraOfSubgroup (I := I) (T'.comap f.toMonoidHom)).toSubmodule,
-        α X = 0 → B (X : LeftInvariantDerivation I G) c = 0 := by
-  set e := lieSubalgebraOfSubgroupComapEquiv f hf hT'
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
-  refine and_congr_right fun _ ↦ ⟨fun hc X hX ↦ ?_, fun hc X hX ↦ ?_⟩
-  · have hX' := hc (e X) (by rwa [LinearEquiv.symm_apply_apply])
-    rwa [coe_lieSubalgebraOfSubgroupComapEquiv_apply, coe_lieSubalgebraOfSubgroupComapEquiv_apply,
-      hB] at hX'
-  · obtain ⟨X, rfl⟩ := e.surjective X
-    rw [LinearEquiv.symm_apply_apply] at hX
+        α X = 0 → B (X : LeftInvariantDerivation I G) c = 0 :=
+  coroot_map_iff _ (fun X Y ↦ by
     rw [coe_lieSubalgebraOfSubgroupComapEquiv_apply, coe_lieSubalgebraOfSubgroupComapEquiv_apply,
-      hB]
-    exact hc X hX
+      hB]) α c
 
 /-- **Integral functionals pull back along a homomorphism with bijective differential.** If a
 functional `ℓ` on the Lie algebra of `T'` takes values in `2πℤ` on the kernel of the exponential,
@@ -180,17 +172,10 @@ theorem rootCharacter_map_lieMap_apply (hf : Function.Bijective (lieMap f))
     (x : T'.comap f.toMonoidHom) :
     (h.map_lieMap hf hT' hB).rootCharacter hT' hconn'
         (mt Submodule.map_eq_bot_iff.1 hV) ⟨f x, x.property⟩ =
-      h.rootCharacter (hT'.preimage f.contMDiff_toFun.continuous) hconn hV x := by
-  have hT := hT'.preimage f.contMDiff_toFun.continuous
-  -- Both sides are determined by their values on exponentials.
-  have key := (h.eq_rootCharacter_iff hT hconn hV
-    (ψ := fun x ↦ (h.map_lieMap hf hT' hB).rootCharacter hT' hconn'
-      (mt Submodule.map_eq_bot_iff.1 hV) ⟨f x, x.property⟩)).2 fun X ↦ by
-    rw [(h.map_lieMap hf hT' hB).rootCharacter_apply_of_lieExp_eq hT' hconn'
-      (mt Submodule.map_eq_bot_iff.1 hV) _ (lieSubalgebraOfSubgroupComapEquiv f hf hT' X),
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
-    rw [lieExp_lieSubalgebraOfSubgroupComapEquiv]
-  exact congrFun key x
+      h.rootCharacter (hT'.preimage f.contMDiff_toFun.continuous) hconn hV x :=
+  h.rootCharacter_map_apply _ hconn hV _ (h.map_lieMap hf hT' hB) hT' hconn' _
+    (fun x ↦ ⟨f x, x.property⟩)
+    (fun X x hX ↦ by rw [lieExp_lieSubalgebraOfSubgroupComapEquiv, hX]) x
 
 end TauCeti.IsRootPlane
 
@@ -242,24 +227,13 @@ theorem comp (hf : Function.Bijective (lieMap f)) (hT' : IsClosed (T' : Set G'))
     (hB : ∀ X Y, B' (lieMap f X) (lieMap f Y) = B X Y) :
     IsRankOneMorphism B' (lieSubalgebraOfSubgroup (I := I') T').toSubmodule
       (α ∘ₗ (lieSubalgebraOfSubgroupComapEquiv f hf hT').symm.toLinearMap) (lieMap f u)
-      (lieMap f w) (f.comp φ) := by
-  set e := lieSubalgebraOfSubgroupComapEquiv f hf hT'
+      (lieMap f w) (f.comp φ) :=
   -- The differential of the composite is `df ∘ dφ`.
-  have hL (X) : lieMap (f.comp φ) X = lieMap f (lieMap φ X) := by
-    rw [lieMap_comp, LieHom.comp_apply]
-  have hψt : lieMap (f.comp φ) SU2.torusGenerator = e ⟨_, hφ.torusGenerator_mem⟩ := by
-    rw [hL, coe_lieSubalgebraOfSubgroupComapEquiv_apply]
-  have hmem := hψt ▸ (e ⟨_, hφ.torusGenerator_mem⟩).property
-  have hc : (⟨_, hmem⟩ : (lieSubalgebraOfSubgroup (I := I') T').toSubmodule) =
-      e ⟨_, hφ.torusGenerator_mem⟩ :=
-    Subtype.ext hψt
-  obtain ⟨h₂, hB'⟩ := (coroot_lieMap_iff hf hT' hB α ⟨_, hφ.torusGenerator_mem⟩).2
-    ⟨hφ.apply_torusGenerator, hφ.orthogonal_torusGenerator⟩
-  obtain ⟨c, hc₀, h₀, h₁⟩ := hφ.exists_pos_smul
-  refine ⟨fun X Y hXY ↦ hφ.injective_lieMap (hf.1 (by simpa only [hL] using hXY)),
-    hmem, hc ▸ h₂, fun H hH ↦ hψt ▸ hB' H hH, c, hc₀, ?_, ?_⟩
-  · rw [hL, h₀, map_smul]
-  · rw [hL, h₁, map_smul]
+  hφ.map (f.comp φ) (lieMap f).toLinearMap hf.1
+    (fun X ↦ by rw [lieMap_comp, LieHom.comp_apply, LieHom.coe_toLinearMap]) _
+    (coe_lieSubalgebraOfSubgroupComapEquiv_apply f hf hT') fun X Y ↦ by
+      rw [coe_lieSubalgebraOfSubgroupComapEquiv_apply,
+        coe_lieSubalgebraOfSubgroupComapEquiv_apply, hB]
 
 end TauCeti.IsRankOneMorphism
 

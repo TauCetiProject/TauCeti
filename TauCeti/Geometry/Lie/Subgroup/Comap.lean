@@ -100,4 +100,16 @@ theorem coe_lieSubalgebraOfSubgroupComapEquiv_apply (f : ContMDiffMonoidMorphism
       lieMap f X :=
   (rfl)
 
+/-- The inverse of `lieSubalgebraOfSubgroupComapEquiv f hf hK'` acts as the inverse of the Lie map
+of `f`. -/
+@[simp]
+theorem coe_lieSubalgebraOfSubgroupComapEquiv_symm_apply (f : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hf : Function.Bijective (lieMap f)) {K' : Subgroup G'} (hK' : IsClosed (K' : Set G'))
+    (Y : (lieSubalgebraOfSubgroup (I := I') K').toSubmodule) :
+    ((lieSubalgebraOfSubgroupComapEquiv f hf hK').symm Y : LeftInvariantDerivation I G) =
+      (LieEquiv.ofBijective (lieMap f) hf).symm Y :=
+  ((LieEquiv.ofBijective (lieMap f) hf).symm_apply_apply _).symm.trans <|
+    congrArg (LieEquiv.ofBijective (lieMap f) hf).symm <|
+      congrArg Subtype.val ((lieSubalgebraOfSubgroupComapEquiv f hf hK').apply_symm_apply Y)
+
 end TauCeti.Lie
