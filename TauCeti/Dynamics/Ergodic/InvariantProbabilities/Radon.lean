@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
-public import TauCeti.MeasureTheory.Measure.RadonProbability
+public import TauCeti.MeasureTheory.Measure.RadonProbability.Basic
 
 /-!
 # Invariant Radon probabilities and invariant probability measures
