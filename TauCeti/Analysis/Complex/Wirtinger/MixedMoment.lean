@@ -12,11 +12,11 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 /-!
 # The remainder of the equation of the Newton coefficients in `Lᵖ`
 
-Let `μ_z` be a family of signed measures on the fibres of a complex line over a base, with moments
-`M_k(z) = ∫ Wᵏ dμ_z` and mixed moments `Q_ℓ(z) = ∫ W^ℓ \bar W dμ_z`, and let `b_j` be the Newton
-coefficients of the moments, the coefficients of the monic polynomial `P_z` whose roots `R_z`
-have power sums `M_1, …, M_m`. For a real Cauchy–Riemann operator `\bar∂ + ν W + μ \bar W`, the
-`b_j` satisfy
+Let `σ_z - τ_z` be a family of signed measures on the fibres of a complex line over a base, with
+moments `M_k(z) = ∫ Wᵏ d(σ_z - τ_z)` and mixed moments `Q_ℓ(z) = ∫ W^ℓ \bar W d(σ_z - τ_z)`, and let
+`b_j` be the Newton coefficients of the moments, the coefficients of the monic polynomial `P_z`
+whose roots `R_z` have power sums `M_1, …, M_m`. For a real Cauchy–Riemann operator
+`\bar∂ + ν W + μ \bar W`, the `b_j` satisfy
 
 `\bar∂ b_j + j ν b_j + μ ∑_{V ∈ R} \bar V e_{j-1}(R ∖ V) = A_j - μ r_j`,
 
@@ -36,13 +36,13 @@ This file bounds that remainder in `Lᵖ` by `A_j` and the mixed-moment errors.
 * When the fibre measures are carried by a fixed disc and have mass `m`, the coefficients are
   bounded in terms of the disc alone, and the compact moment lemma
   (`TauCeti.exists_forall_norm_integral_sub_sum_roots_le`) makes the mixed-moment errors uniformly
-  small once the negative parts and the Newton variances `∫ |P_z|² dμ_z⁺` are. So for every
+  small once the negative parts `τ_z` and the Newton variances `∫ |P_z|² dσ_z` are. So for every
   `ε > 0` there is `δ > 0` such that, when they are at most `δ` on `K`, the `Lᵖ(K)` norm of the
   remainder is at most that of `A_j` plus `ε |K|^(1/p)`
   (`TauCeti.exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_le`).
 
 In Taubes's analysis of Seiberg–Witten solutions concentrating along a pseudoholomorphic curve,
-`μ_z` is the normalized curvature density on the normal discs, its negative part and Newton
+`σ_z - τ_z` is the normalized curvature density on the normal discs, its negative part and Newton
 variance tend to zero with the scale, and the coupled estimate bounds `A_j` in `L^{p_m}`; the
 second statement then bounds the remainder in `L^{p_m}`. The recursion of the Newton coefficients
 used here is `TauCeti.mul_newtonCoeff_eq_sum_Icc`, and their roots are those of
@@ -165,9 +165,9 @@ a signed measure on `ℂ` given by finite measures carried by the closed disc of
 the Newton polynomial of degree `m` of its moments. Let `M_k` and `Q_ℓ` be functions equal on `K`
 to the moments `∫ Wᵏ d(σ_x - τ_x)` and the mixed moments `∫ W^ℓ \bar W d(σ_x - τ_x)`, with
 `M_1, …, M_j` real differentiable at the points of `K`, let `b_i` be the Newton coefficients of
-the `M_k` and `R_x` the roots of `P_x`, and let `ν`, `μ` be `(0,1)`-forms with `‖μ‖ ≤ Λ` on `K`.
-Then for `p ≥ 1` the remainder `\bar∂ b_j + j ν b_j + μ ∑_{V ∈ R} \bar V e_{j-1}(R ∖ V)`, if it is
-almost everywhere strongly measurable on `K`, satisfies
+the `M_k` and `Z_x` the roots of `P_x`, and let `ν`, `μ` be `(0,1)`-forms with `‖μ‖ ≤ Λ` on `K`.
+Then for `p ≥ 1` the remainder `\bar∂ b_j + j ν b_j + μ ∑_{V ∈ Z_x} \bar V e_{j-1}(Z_x ∖ V)`, if
+it is almost everywhere strongly measurable on `K`, satisfies
 
 `‖remainder‖_{Lᵖ(K)} ≤ ‖A_j‖_{Lᵖ(K)} + ε |K|^(1/p)`,
 
