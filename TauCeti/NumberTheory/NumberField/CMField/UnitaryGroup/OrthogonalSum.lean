@@ -229,9 +229,8 @@ theorem sum_smul (g : adelicUnitaryGroup E s) (g' : adelicUnitaryGroup E s') :
 when its components on `ι` and on `κ` lie in `Λ_V` and in `Λ_{V′}`. -/
 theorem mem_lattice_sum_iff {y : ι ⊕ κ → E} :
     y ∈ (V.sum V').lattice ↔ y ∘ Sum.inl ∈ V.lattice ∧ y ∘ Sum.inr ∈ V'.lattice := by
-  simp only [mem_lattice_iff, frame_sum, ← map_inv, Prod.inv_mk, coe_fromBlocksGL,
-    fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, Sum.forall, Sum.elim_inl, Sum.elim_inr,
-    Function.comp_assoc]
+  simp only [mem_lattice_iff, frame_sum, inv_fromBlocksGL_mulVec, Sum.forall, Sum.elim_inl,
+    Sum.elim_inr, Function.comp_assoc]
 
 /-- **Block-diagonal rational points of an orthogonal sum**: if `δ ∈ U(diag(J, J′))` is the
 block-diagonal matrix `diag(γ, γ′)` of `γ ∈ U(J)` and `γ′ ∈ U(J′)`, its rational embedding in

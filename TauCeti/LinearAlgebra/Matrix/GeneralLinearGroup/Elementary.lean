@@ -283,6 +283,14 @@ theorem coe_fromBlocksGL (u : GL m A × GL k A) :
     (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks u.1 0 0 u.2 :=
   (rfl)
 
+/-- The inverse of a block diagonal invertible matrix acts on each block separately. -/
+theorem inv_fromBlocksGL_mulVec (u : GL m A × GL k A) (x : m ⊕ k → A) :
+    (↑(fromBlocksGL u)⁻¹ : Matrix (m ⊕ k) (m ⊕ k) A) *ᵥ x =
+      Sum.elim ((↑u.1⁻¹ : Matrix m m A) *ᵥ (x ∘ Sum.inl))
+        ((↑u.2⁻¹ : Matrix k k A) *ᵥ (x ∘ Sum.inr)) := by
+  simp only [← map_inv, coe_fromBlocksGL, Prod.fst_inv, Prod.snd_inv, fromBlocks_mulVec,
+    zero_mulVec, add_zero, zero_add]
+
 /-- The block diagonal homomorphism is injective. -/
 theorem fromBlocksGL_injective :
     Function.Injective (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A) := by

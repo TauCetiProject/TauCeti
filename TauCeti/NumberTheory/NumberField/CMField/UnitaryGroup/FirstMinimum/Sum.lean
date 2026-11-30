@@ -31,16 +31,18 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {s : ι → ℤˣ} {t : κ → ℤˣ} (V : FramedHermitianSpace E s) (W : FramedHermitianSpace E t)
 
 /-- An archimedean coordinate in the first block is computed in the first frame. -/
+@[simp high]
 theorem archCoords_sum_inl (y : ι ⊕ κ → E) (i : ι) (w : InfinitePlace E) :
     (V.sum W).archCoords y (Sum.inl i, w) = V.archCoords (y ∘ Sum.inl) (i, w) := by
-  simp only [archCoords_apply, frame_sum, ← map_inv, Prod.inv_mk, coe_fromBlocksGL,
-    fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, Sum.elim_inl, Function.comp_assoc]
+  simp only [archCoords_apply, frame_sum, inv_fromBlocksGL_mulVec, Sum.elim_inl,
+    Function.comp_assoc]
 
 /-- An archimedean coordinate in the second block is computed in the second frame. -/
+@[simp high]
 theorem archCoords_sum_inr (y : ι ⊕ κ → E) (j : κ) (w : InfinitePlace E) :
     (V.sum W).archCoords y (Sum.inr j, w) = W.archCoords (y ∘ Sum.inr) (j, w) := by
-  simp only [archCoords_apply, frame_sum, ← map_inv, Prod.inv_mk, coe_fromBlocksGL,
-    fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, Sum.elim_inr, Function.comp_assoc]
+  simp only [archCoords_apply, frame_sum, inv_fromBlocksGL_mulVec, Sum.elim_inr,
+    Function.comp_assoc]
 
 /-- The squared archimedean length in an orthogonal sum is the sum of the two squared lengths. -/
 theorem sq_vectorLength_sum (y : ι ⊕ κ → E) :
@@ -58,7 +60,11 @@ This includes rank zero, for which the first minimum is one. -/
       (W.le_firstMinimum_iff.mpr ⟨(V.sum W).firstMinimum_le_one, ?_⟩)
     · intro y hy hy₀
       let z := Sum.elim y (0 : κ → E)
-      have hz₀ : z ≠ 0 := fun h ↦ hy₀ (congrArg (· ∘ Sum.inl) h)
+      have hz₀ : z ≠ 0 := by
+        intro h
+        dsimp only [z] at h
+        rw [← Sum.elim_zero_zero, Sum.elim_eq_iff] at h
+        exact hy₀ h.1
       have hz : z ∈ (V.sum W).lattice := by
         simpa only [z, mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
           Submodule.zero_mem, and_true] using hy
@@ -68,7 +74,11 @@ This includes rank zero, for which the first minimum is one. -/
       exact hlen ▸ (V.sum W).firstMinimum_le_vectorLength hz hz₀
     · intro y hy hy₀
       let z := Sum.elim (0 : ι → E) y
-      have hz₀ : z ≠ 0 := fun h ↦ hy₀ (congrArg (· ∘ Sum.inr) h)
+      have hz₀ : z ≠ 0 := by
+        intro h
+        dsimp only [z] at h
+        rw [← Sum.elim_zero_zero, Sum.elim_eq_iff] at h
+        exact hy₀ h.2
       have hz : z ∈ (V.sum W).lattice := by
         simpa only [z, mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
           Submodule.zero_mem, true_and] using hy
@@ -82,9 +92,11 @@ This includes rank zero, for which the first minimum is one. -/
     obtain ⟨hyL, hyR⟩ := (V.mem_lattice_sum_iff W).mp hy
     have hsq := V.sq_vectorLength_sum W y
     by_cases hL : y ∘ Sum.inl = 0
-    · have hR : y ∘ Sum.inr ≠ 0 := fun hR ↦ hy₀ <|
-        (Sum.elim_comp_inl_inr y).symm.trans <|
-          (congrArg₂ Sum.elim hL hR).trans (Sum.elim_comp_inl_inr (0 : ι ⊕ κ → E))
+    · have hR : y ∘ Sum.inr ≠ 0 := by
+        intro hR
+        apply hy₀
+        rw [← Sum.elim_comp_inl_inr y, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
+        exact ⟨hL, hR⟩
       refine (min_le_right ..).trans ((W.firstMinimum_le_vectorLength hyR hR).trans ?_)
       exact (sq_le_sq₀ (W.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _)).mp
         (hsq ▸ le_add_of_nonneg_left (sq_nonneg _))
