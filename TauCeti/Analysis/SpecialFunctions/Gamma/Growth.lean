@@ -78,8 +78,8 @@ theorem Gamma_le_exp_mul_log_add {a x : ℝ} (ha : 0 < a) (hax : a ≤ x) :
       linarith [add_one_le_exp ((a * (a + 1))⁻¹)]
     _ = _ := (exp_add _ _).symm
 
-/-- A scaled Gamma moment has logarithmic-exponential growth in its nonnegative exponent. The
-base `c` can be any real number, since `c ^ y ≤ |c| ^ y = exp (y log c)` for `c ≠ 0`. -/
+/-- A scaled Gamma moment has logarithmic-exponential growth in its nonnegative exponent, for any
+real base `c`. -/
 theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 < α) :
     ∃ C > 0, ∀ R ≥ 0,
       c ^ (-(R + 1) / α) * Gamma ((R + 1) / α) / α ≤
