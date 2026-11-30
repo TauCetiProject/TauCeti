@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Complex
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -149,12 +150,9 @@ variable [I.Boundaryless]
 
 /-- **The initial Laplacian is symmetric**, by Green's formula. -/
 theorem isFormalAdjoint_initialNegLaplacian :
-    (initialNegLaplacian I M).IsFormalAdjoint (initialNegLaplacian I M) := by
-  rintro ⟨x, hx⟩ ⟨y, hy⟩
-  obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hx
-  obtain ⟨v, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hy
-  rw [initialNegLaplacian_toL2, initialNegLaplacian_toL2, LieTestFunction.inner_toL2,
-    LieTestFunction.inner_toL2, coe_testNegLaplacian, coe_testNegLaplacian]
+    (initialNegLaplacian I M).IsFormalAdjoint (initialNegLaplacian I M) :=
+  LinearMap.isFormalAdjoint_domainOperator_iff.2 fun u v ↦ by
+  simp only [LinearMap.comp_apply, LieTestFunction.inner_toL2, coe_testNegLaplacian]
   exact (integral_conj_mul_complexNegLaplacian_right_eq_left I
     (v.contMDiff_natCast 2) (u.contMDiff_natCast 2) (.inl u.hasCompactSupport)).symm
 
