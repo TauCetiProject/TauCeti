@@ -36,10 +36,18 @@ positivity hypothesis is used; the result depends purely on `PoleBoundary`. We a
 vanishing of the regularised integral whenever `F` agrees on `Re s > a` with the model pole, even
 when `F` is redefined at the pole so that the raw remainder `R` is discontinuous at `a`.
 
+## Main definitions
+
+* `TauCeti.HigherPoleTauberian.regularizedRemainder`: Delange's regularised remainder `H`.
+
 ## Main results
 
 * `TauCeti.HigherPoleTauberian.regularizedBoundaryL1`: compact `L¹` boundary convergence of `H`
   as `ε → 0⁺` from `PoleBoundary F a k A`.
+* `TauCeti.HigherPoleTauberian.regularizedRemainder_congr`: the regularised remainder at `s` with
+  `a ≤ s.re` only depends on the values of `F` on `Re s > a`.
+* `TauCeti.HigherPoleTauberian.regularizedRemainder_div_sub_pow_eq_zero`: the regularised
+  remainder of the exact model pole `s ↦ A / (s - a) ^ (k + 1)` vanishes identically.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_eq_zero_of_eq_on_re_gt`: if `F` agrees with
   `A / (s - a) ^ (k + 1)` on `Re s > a`, then the regularised integral vanishes at every `s` with
   `a ≤ s.re`.
@@ -59,7 +67,7 @@ open scoped Topology
 
 namespace TauCeti.HigherPoleTauberian
 
-/-! ### Private analytic and integral helpers -/
+/-! ### The regularised remainder -/
 
 /-- The raw (unregularised) model-subtracted remainder `R(s) = F(s) - A / (s - a) ^ (k + 1)`. -/
 private noncomputable def poleSubtractedRemainder (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) :
@@ -76,18 +84,24 @@ private theorem poleSubtractedRemainder_apply (F : ℂ → ℂ) (a : ℝ) (k : �
     poleSubtractedRemainder F a k A s = F s - (A : ℂ) / (s - a) ^ (k + 1) :=
   (rfl)
 
-/-- Delange's regularised remainder integral
-`H(s) = -∫ u in (0 : ℝ)..1, deriv R (s + u) * (u ^ k / k!)`, where
-`R = poleSubtractedRemainder F a k A`. -/
-private noncomputable def regularizedRemainder (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) : ℂ :=
+/-- **Delange's regularised remainder.** For `F : ℂ → ℂ`, `a A : ℝ` and `k : ℕ`, this is
+`H(s) = -∫ u in (0 : ℝ)..1, R'(s + u) * (u ^ k / k!)`, where
+`R(s) = F(s) - A / (s - a) ^ (k + 1)` is the model-subtracted remainder. Use
+`regularizedRemainder_apply` to unfold it. -/
+noncomputable def regularizedRemainder (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) : ℂ :=
   -∫ u : ℝ in (0 : ℝ)..1,
     deriv (poleSubtractedRemainder F a k A) (s + u) * ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ)
 
-/-- Evaluation of `regularizedRemainder`. -/
-private theorem regularizedRemainder_apply (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) :
+/-- Evaluation of `regularizedRemainder`:
+`H(s) = -∫ u in (0 : ℝ)..1, R'(s + u) * (u ^ k / k!)` with `R(s) = F(s) - A / (s - a) ^ (k + 1)`.
+-/
+theorem regularizedRemainder_apply (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) :
     regularizedRemainder F a k A s = -∫ u : ℝ in (0 : ℝ)..1,
-      deriv (poleSubtractedRemainder F a k A) (s + u) * ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ) :=
+      deriv (fun w : ℂ ↦ F w - (A : ℂ) / (w - a) ^ (k + 1)) (s + u) *
+        ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ) :=
   (rfl)
+
+/-! ### Private analytic and integral helpers -/
 
 /-- On the open right half-plane `Re s > a`, `poleSubtractedRemainder F a k A` is analytic, so its
 derivative is also analytic (hence continuous) there. -/
@@ -133,10 +147,9 @@ private theorem mem_closedBall_shift {a ε y u y₀ r : ℝ} (h0 : 0 ≤ ε + u)
 private theorem norm_mul_pow_div_factorial_le {z : ℂ} {B u : ℝ} {k : ℕ} (hz : ‖z‖ ≤ B)
     (hB : 0 ≤ B) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     ‖z * (((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ B := by
-  have hfac : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
   have hwt : ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg (div_nonneg (pow_nonneg hu0 k) (by positivity))]
-    exact div_le_one_of_le₀ ((pow_le_one₀ hu0 hu1).trans hfac) (by positivity)
+    exact (div_nat_le_self_of_nonneg (pow_nonneg hu0 k) k.factorial).trans (pow_le_one₀ hu0 hu1)
   rw [norm_mul]
   simpa using mul_le_mul hz hwt (norm_nonneg _) hB
 
@@ -171,7 +184,7 @@ private theorem continuous_regularized_of_pos {F : ℂ → ℂ} {a A : ℝ} {k :
           (((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ)) :=
     (continuous_parametric_intervalIntegral_of_continuous' h_uncurry 0 1).neg
   refine h_param.congr fun y ↦ ?_
-  rw [regularizedRemainder_apply]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def]
   refine congrArg Neg.neg (integral_congr fun u hu ↦ ?_)
   rw [uIcc_of_le zero_le_one] at hu
   simp [φ, max_eq_left hu.1]
@@ -268,7 +281,7 @@ private theorem tendsto_regularized_of_ne_zero {F : ℂ → ℂ} {a A : ℝ} {k 
         hinner rfl).mul continuousAt_const).continuousWithinAt
   have h_neg : ContinuousWithinAt
       (fun ε : ℝ ↦ regularizedRemainder F a k A ((a : ℂ) + ε + y₀ * I)) (Ici 0) 0 := by
-    simp_rw [regularizedRemainder_apply]
+    simp_rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def]
     exact h_cwa.neg
   simpa only [ofReal_zero, add_zero] using
     h_neg.tendsto.mono_left (nhdsWithin_mono 0 Ioi_subset_Ici_self)
@@ -299,7 +312,7 @@ private theorem exists_away_compact_bound {F : ℂ → ℂ} {a A : ℝ} {k : ℕ
     fun ε hε y hyL hyδ ↦ ?_⟩
   rcases mem_iUnion₂.mp (ht_cov ⟨hyL, hyδ⟩) with ⟨y₀, hy₀t, hy_ball⟩
   have hε_Icc : ε ∈ Icc (0 : ℝ) (ρ y₀) := ⟨hε.1.le, hε.2.le.trans (hε_le y₀ hy₀t)⟩
-  rw [regularizedRemainder_apply, norm_neg]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def, norm_neg]
   exact (norm_intervalIntegral_mul_weight_le le_rfl zero_le_one (hB0 y₀)
     (hB y₀ ε hε_Icc y hy_ball)).trans (Finset.single_le_sum (f := B) (fun z _ ↦ hB0 z) hy₀t)
 
@@ -358,9 +371,8 @@ private theorem norm_laurent_term_mul_weight_le {j k : ℕ} (hj : j + 1 ≤ k) {
     ‖c * (-((j + 1 : ℕ) : ℂ) / w ^ (j + 2))‖ * ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤
       ‖c‖ * ((j + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (j + 2) * (u + |y|)⁻¹ := by
   have hnorm_w : ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ u ^ k := by
-    have hfac : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
     rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    exact div_le_self (pow_nonneg hu0.le k) hfac
+    exact div_nat_le_self_of_nonneg (pow_nonneg hu0.le k) k.factorial
   have hu_pow : u ^ k ≤ (u + |y|) ^ (j + 1) :=
     (pow_le_pow_of_le_one hu0.le hu1 hj).trans
       (pow_le_pow_left₀ hu0.le (le_add_of_nonneg_right (abs_nonneg y)) _)
@@ -499,9 +511,10 @@ private theorem exists_near_pole_log_bound {F : ℂ → ℂ} {a A : ℝ} {k : �
   have hφ_cont : ContinuousOn φ (Icc 0 1) :=
     (hR_cont.comp (by fun_prop) fun u hu ↦ mem_re_gt_of_add_pos (by linarith [hε.1, hu.1])).mul
       (by fun_prop)
-  rw [regularizedRemainder_apply, norm_neg, ← integral_add_adjacent_intervals
-    ((hφ_cont.mono (Icc_subset_Icc_right hδ1)).intervalIntegrable_of_Icc hδ.le)
-    ((hφ_cont.mono (Icc_subset_Icc_left hδ.le)).intervalIntegrable_of_Icc hδ1)]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def, norm_neg,
+    ← integral_add_adjacent_intervals
+      ((hφ_cont.mono (Icc_subset_Icc_right hδ1)).intervalIntegrable_of_Icc hδ.le)
+      ((hφ_cont.mono (Icc_subset_Icc_left hδ.le)).intervalIntegrable_of_Icc hδ1)]
   have htail_le : ‖∫ u : ℝ in δ..1, φ u‖ ≤ B_tail :=
     norm_intervalIntegral_mul_weight_le hδ.le hδ1 hBt0 fun u hu ↦
       hBt ε ⟨hε.1.le, hε.2.le⟩ y (abs_le.mp hyδ) u ⟨hu.1.le, hu.2⟩
@@ -536,22 +549,16 @@ private theorem exists_compact_majorant {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
 /-! ### Main theorems -/
 
 /-- **Locally integrable boundary values of Delange's regularised remainder.**
-With `R(s) = F(s) - A / (s - a) ^ (k + 1)` and `H(s) = -∫₀¹ R'(s + u) u ^ k / k! du`, there exists
-a boundary function `b : ℝ → ℂ` such that on every compact interval `[-L, L]` (`0 < L`), `b` is
-integrable and `y ↦ H(a + ε + i y)` converges to `b` in `L¹([-L, L])` as `ε → 0⁺`. -/
+With `R(s) = F(s) - A / (s - a) ^ (k + 1)` and `H(s) = -∫₀¹ R'(s + u) u ^ k / k! du`, the function
+`regularizedRemainder F a k A`, there exists a boundary function `b : ℝ → ℂ` such that on every
+compact interval `[-L, L]` (`0 < L`), `b` is integrable and `y ↦ H(a + ε + i y)` converges to `b`
+in `L¹([-L, L])` as `ε → 0⁺`. -/
 theorem regularizedBoundaryL1 {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleBoundary F a k A) :
-    let R := fun s : ℂ ↦ F s - (A : ℂ) / (s - a) ^ (k + 1)
-    let H := fun s : ℂ ↦ -∫ u : ℝ in (0 : ℝ)..1,
-      deriv R (s + u) * ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ)
     ∃ b : ℝ → ℂ, ∀ L : ℝ, 0 < L →
       IntegrableOn b (Icc (-L) L) ∧
-      Tendsto (fun ε : ℝ ↦ ∫ y in Icc (-L) L, ‖H ((a : ℂ) + ε + y * Complex.I) - b y‖)
+      Tendsto (fun ε : ℝ ↦
+          ∫ y in Icc (-L) L, ‖regularizedRemainder F a k A ((a : ℂ) + ε + y * I) - b y‖)
         (𝓝[>] 0) (𝓝 0) := by
-  intro R H
-  have hH : H = regularizedRemainder F a k A := by
-    ext s
-    rw [regularizedRemainder_apply, poleSubtractedRemainder_def]
-  rw [hH]
   let b : ℝ → ℂ := fun y ↦
     if y = 0 then 0 else regularizedRemainder F a k A ((a : ℂ) + y * I)
   have h_ptwise : ∀ y : ℝ, y ≠ 0 →
@@ -595,25 +602,37 @@ theorem regularizedBoundaryL1 {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleB
       (by filter_upwards [hae_ne] with y hy
           simpa using ((h_ptwise y hy.2).sub_const (b y)).norm)
 
+/-- **Half-plane congruence of the regularised remainder.** If `F` and `G` agree on the open right
+half-plane `Re s > a`, then their regularised remainders agree at every `s` with `a ≤ s.re`
+(including on the boundary line `Re s = a`), whatever their values on `Re s ≤ a`. -/
+theorem regularizedRemainder_congr {F G : ℂ → ℂ} {a A : ℝ} {k : ℕ}
+    (hFG : ∀ s : ℂ, a < s.re → F s = G s) {s : ℂ} (hs : a ≤ s.re) :
+    regularizedRemainder F a k A s = regularizedRemainder G a k A s := by
+  rw [regularizedRemainder_apply, regularizedRemainder_apply]
+  refine congrArg Neg.neg (integral_congr_ae (.of_forall fun u hu ↦ ?_))
+  rw [uIoc_of_le zero_le_one] at hu
+  have hre : a < (s + u).re := by
+    simp only [add_re, ofReal_re]
+    linarith [hu.1]
+  have hev : (fun z : ℂ ↦ F z - (A : ℂ) / (z - a) ^ (k + 1)) =ᶠ[𝓝 (s + u)]
+      fun z : ℂ ↦ G z - (A : ℂ) / (z - a) ^ (k + 1) :=
+    eventuallyEq_of_mem ((isOpen_re_gt a).mem_nhds hre) fun z hz ↦ by rw [hFG z hz]
+  rw [hev.deriv_eq]
+
+/-- The regularised remainder of the exact model pole `s ↦ A / (s - a) ^ (k + 1)` vanishes at
+every `s`: its pole-subtracted remainder is identically zero. -/
+@[simp]
+theorem regularizedRemainder_div_sub_pow_eq_zero (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) :
+    regularizedRemainder (fun z : ℂ ↦ (A : ℂ) / (z - a) ^ (k + 1)) a k A s = 0 := by
+  simp [regularizedRemainder_apply]
+
 /-- If `F` agrees on the open right half-plane `Re s > a` with the model pole
 `s ↦ A / (s - a) ^ (k + 1)`, then its regularised remainder integral vanishes at every `s` with
 `a ≤ s.re` (including on the boundary line `Re s = a`). -/
 theorem regularizedRemainder_eq_zero_of_eq_on_re_gt {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
     (hF : ∀ s : ℂ, a < s.re → F s = (A : ℂ) / (s - a) ^ (k + 1)) {s : ℂ} (hs : a ≤ s.re) :
-    -∫ u : ℝ in (0 : ℝ)..1,
-      deriv (fun z : ℂ ↦ F z - (A : ℂ) / (z - a) ^ (k + 1)) (s + u) *
-        ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ) = 0 := by
-  rw [neg_eq_zero]
-  have hzero : ∫ _ : ℝ in (0 : ℝ)..1, (0 : ℂ) = 0 := intervalIntegral.integral_zero
-  rw [← hzero]
-  refine integral_congr_ae (.of_forall fun u hu ↦ ?_)
-  rw [uIoc_of_le zero_le_one] at hu
-  have hre : a < (s + u).re := by
-    simp only [add_re, ofReal_re]
-    linarith [hu.1]
-  have hev : (fun z : ℂ ↦ F z - (A : ℂ) / (z - a) ^ (k + 1)) =ᶠ[𝓝 (s + u)] 0 :=
-    eventuallyEq_of_mem ((isOpen_re_gt a).mem_nhds hre) fun z hz ↦ sub_eq_zero.mpr (hF z hz)
-  simp [hev.deriv_eq]
+    regularizedRemainder F a k A s = 0 := by
+  rw [regularizedRemainder_congr hF hs, regularizedRemainder_div_sub_pow_eq_zero]
 
 /-- Updating the model pole `s ↦ A / (s - a) ^ (k + 1)` at `a` to any nonzero value `w` makes the
 raw remainder `s ↦ F s - A / (s - a) ^ (k + 1)` discontinuous at `a` (it equals `w` at `a` and
