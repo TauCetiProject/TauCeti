@@ -66,10 +66,8 @@ namespace TauCeti
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
 
 variable (μ p) in
-/-- Separability of a Bochner space `Lᵖ(μ; E)` forces separability of `E`, as soon as the scalar
-space `Lᵖ(μ; ℝ)` is nonzero. For finite `p` some measurable set `s` then has finite positive
-measure, and `c ↦ [𝟙_s c]` multiplies distances by `μ(s) ^ (1 / p)`; for `p = ∞` the measure is
-nonzero, and `c ↦ [c]` is an isometry. -/
+/-- For `1 ≤ p ≤ ∞`, separability of a Bochner space `Lᵖ(μ; E)` forces separability of `E`, as
+soon as the scalar space `Lᵖ(μ; ℝ)` is nonzero. -/
 theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp E p μ)]
     [Nontrivial (Lp ℝ p μ)] : SeparableSpace E := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
@@ -93,9 +91,8 @@ theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp
     rw [dist_indicatorConstLp_eq_dist_mul hp0 hs hμs hμs0, Real.coe_toNNReal _ hC.le, mul_comm]
 
 variable (E p) in
-/-- Separability of a Bochner space `Lᵖ(μ; E)` with nonzero `E` forces separability of the
-measure `μ`: for `x ≠ 0` and measurable sets `s`, `t` of finite measure, the distance between
-`[𝟙_s x]` and `[𝟙_t x]` controls `μ(s ∆ t)`. -/
+/-- For `1 ≤ p ≤ ∞`, separability of a Bochner space `Lᵖ(μ; E)` with nonzero `E` forces
+separability of the measure `μ`. -/
 theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
     [SeparableSpace (Lp E p μ)] : IsSeparable μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
@@ -108,16 +105,12 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
     (show SurjOn F univ D from fun d hd ↦ by simpa using hDF hd).exists_subset_injOn_image_eq
   refine isSeparable_iff_separableSpace_measuredSets_measure_ne_top.2
     ⟨U, (mapsTo_image F U).countable_of_injOn hUi (hUD ▸ hDc), fun s ↦ ?_⟩
-  refine EMetric.mem_closure_iff.2 fun ε hε ↦ ?_
-  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-  obtain ⟨δ, hδ, hδr⟩ := exists_measure_symmDiff_lt_of_dist_indicatorConstLp_lt (μ := μ) hp0 hx
-    (ENNReal.ofReal_pos.1 hr0)
+  refine mem_closure_iff_measure_symmDiff_lt.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hδε⟩ := exists_measure_symmDiff_lt_of_dist_indicatorConstLp_lt (μ := μ) hp0 hx hε
   obtain ⟨d, hdD, hd⟩ := Metric.mem_closure_iff.1 (hFD ⟨s, rfl⟩) δ hδ
   rw [← hUD] at hdD
   obtain ⟨t, htU, rfl⟩ := hdD
-  refine ⟨t, htU, ?_⟩
-  rw [Subtype.edist_eq, MeasuredSets.edist_def]
-  exact (hδr _ _ _ _ hd).trans hrε
+  exact ⟨t, htU, hδε _ _ _ _ hd⟩
 
 /-- **Separability of Bochner spaces.** For `1 ≤ p < ∞`, a nonzero Bochner space `Lᵖ(μ; E)` is
 separable exactly when `E` is separable and the measure `μ` is separable. -/

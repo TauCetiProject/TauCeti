@@ -21,6 +21,8 @@ itself, not about its metric quotient, which identifies sets that are equal almo
 
 ## Main results
 
+* `TauCeti.mem_closure_iff_measure_symmDiff_lt`: closure in the finite-measure sets is
+  approximation in the measure of the symmetric difference.
 * `TauCeti.isSeparable_iff_separableSpace_measuredSets_measure_ne_top`: `μ` is separable exactly
   when the measurable sets of finite measure, with the pseudo-distance `μ(s ∆ t)`, form a
   separable space.
@@ -34,11 +36,24 @@ itself, not about its metric quotient, which identifies sets that are equal almo
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal symmDiff
 
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- In the measurable sets of finite measure with the pseudo-distance `μ(s ∆ t)`, a set `s` lies
+in the closure of a family `D` exactly when every `ε > 0` admits some `t ∈ D` with
+`μ(s ∆ t) < ε`. -/
+theorem mem_closure_iff_measure_symmDiff_lt {s : {s : MeasuredSets μ // μ s ≠ ∞}}
+    {D : Set {s : MeasuredSets μ // μ s ≠ ∞}} :
+    s ∈ closure D ↔ ∀ ε : ℝ, 0 < ε →
+      ∃ t ∈ D, μ (((s : MeasuredSets μ) : Set α) ∆ (t : MeasuredSets μ)) < ENNReal.ofReal ε := by
+  simp only [EMetric.mem_closure_iff, Subtype.edist_eq, MeasuredSets.edist_def]
+  refine ⟨fun h ε hε ↦ h _ (ENNReal.ofReal_pos.2 hε), fun h ε hε ↦ ?_⟩
+  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+  obtain ⟨t, htD, hst⟩ := h r (ENNReal.ofReal_pos.1 hr0)
+  exact ⟨t, htD, hst.trans hrε⟩
 
 /-- A measure `μ` is separable exactly when the measurable sets of finite measure, with the
 pseudo-distance `μ(s ∆ t)` of `MeasureTheory.MeasuredSets`, form a separable space. -/
@@ -49,22 +64,16 @@ theorem isSeparable_iff_separableSpace_measuredSets_measure_ne_top :
     obtain ⟨𝒜, h𝒜c, h𝒜⟩ := exists_countable_measureDense μ
     refine ⟨{s | ((s : MeasuredSets μ) : Set α) ∈ 𝒜}, ?_, ?_⟩
     · exact h𝒜c.preimage (SetLike.coe_injective.comp Subtype.val_injective)
-    · refine fun s ↦ EMetric.mem_closure_iff.2 fun ε hε ↦ ?_
-      obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-      obtain ⟨t, ht𝒜, hμt, hst⟩ := h𝒜.fin_meas_approx s.val.property s.property r
-        (ENNReal.ofReal_pos.1 hr0)
-      refine ⟨⟨⟨t, h𝒜.measurable t ht𝒜⟩, hμt⟩, ht𝒜, ?_⟩
-      rw [Subtype.edist_eq, MeasuredSets.edist_def]
-      exact hst.trans hrε
+    · refine fun s ↦ mem_closure_iff_measure_symmDiff_lt.2 fun ε hε ↦ ?_
+      obtain ⟨t, ht𝒜, hμt, hst⟩ := h𝒜.fin_meas_approx s.val.property s.property ε hε
+      exact ⟨⟨⟨t, h𝒜.measurable t ht𝒜⟩, hμt⟩, ht𝒜, hst⟩
   · rintro ⟨D, hDc, hD⟩
     refine ⟨⟨(fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦ (s.val : Set α)) '' D, hDc.image _, ?_,
       ?_⟩⟩
     · rintro - ⟨s, -, rfl⟩
       exact s.val.property
     · intro s hs hμs ε hε
-      obtain ⟨t, htD, hst⟩ := EMetric.mem_closure_iff.1 (hD ⟨⟨s, hs⟩, hμs⟩) _
-        (ENNReal.ofReal_pos.2 hε)
-      rw [Subtype.edist_eq, MeasuredSets.edist_def] at hst
+      obtain ⟨t, htD, hst⟩ := mem_closure_iff_measure_symmDiff_lt.1 (hD ⟨⟨s, hs⟩, hμs⟩) ε hε
       exact ⟨_, ⟨t, htD, rfl⟩, hst⟩
 
 end TauCeti
