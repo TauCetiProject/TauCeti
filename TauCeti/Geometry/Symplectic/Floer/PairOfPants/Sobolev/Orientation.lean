@@ -445,10 +445,7 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       ((hd μ hμ z hz).of_le (by norm_num))
   · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs μ hμ z hz)
       ((hd μ hμ z hz).of_le (by norm_num))
-  · exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt μ hμ z hz)
-      ((hd μ hμ z hz).of_le (by norm_num))).sub
-      (ω.contDiffAt_apply_clm_apply stdComplexLineImag (u z)
-        ((hd μ hμ z hz).fderiv_slice (m := 2) (by norm_num)))
+  · exact ω.contDiffAt_uncurry_comp_add_sub_fderiv (hKt μ hμ z hz) (hd μ hμ z hz) (by norm_num)
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
       (Kt := fun z ↦ Kt (μ, z)) (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
@@ -599,18 +596,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
     (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hFr₁ μ hμ)
     (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
   -- Transport along each path of maps is transport along its moved path of data.
-  funext o
-  have h₂ := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn heq₂ hT₂ hFr₂
-    (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
-    (Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta, hda])) o)
-  have h₁ := congrFun key (Module.Ray.map
-    (LinearMap.detLineCongrOfEq (congrArg _ (heq₁ a left_mem_uIcc))) o)
-  rw [Function.comp_apply, Function.comp_apply,
-    detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn heq₁ hT₁ hFr₁] at h₁
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at h₁ h₂
-  rw [h₂] at h₁
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (heq₂ b right_mem_uIcc)))).injective
-  simp only [Function.comp_apply, h₁, LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
+  exact detLineOrientationTransport_comp_map_eq_of_eqOn heq₁ heq₂ hT₁ hFr₁ hT₂ hFr₂ _ _ key
 
 /-- **Orientation transport around a loop of pair-of-pants data and maps is trivial.** Under the
 hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`
