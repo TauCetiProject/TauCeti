@@ -64,6 +64,8 @@ complex subalgebra, and `-B(x, ω y)` is bilinear rather than Hermitian.
   `TauCeti.IsLieConjugation.killingHermitianForm_lie_left`: `H_τ(⁅z, x⁆, y) = -H_τ(x, ⁅τ z, y⁆)`.
 * `TauCeti.IsLieConjugation.killingHermitianForm_comp_apply_left`: for conjugations `σ` and `τ`,
   `στ` is self-adjoint for `H_τ`.
+* `TauCeti.IsLieConjugation.comp_map_lie`: for conjugations `σ` and `τ`, `στ` preserves
+  brackets.
 * `TauCeti.IsLieConjugation.killingForm_realForm`: the Killing form of the real form is the
   restriction of the Killing form of `L`.
 * `TauCeti.IsCompactConjugation.killingForm_realForm_neg`: `B(X, τ X) < 0` for `X ≠ 0` with `X`
@@ -304,6 +306,12 @@ theorem IsLieConjugation.killingHermitianForm_comp_apply_left {σ : L →ₛₗ[
   rw [hτ.apply_apply] at h2
   rw [LinearMap.killingHermitianForm_def, LinearMap.killingHermitianForm_def, h1, h2, star_star]
 
+/-- The composite `στ` of two conjugations preserves brackets. -/
+theorem IsLieConjugation.comp_map_lie {σ : L →ₛₗ[starRingEnd ℂ] L} (hσ : IsLieConjugation σ)
+    (hτ : IsLieConjugation τ) (x y : L) :
+    (σ ∘ₛₗ τ : L →ₗ[ℂ] L) ⁅x, y⁆ = ⁅(σ ∘ₛₗ τ : L →ₗ[ℂ] L) x, (σ ∘ₛₗ τ : L →ₗ[ℂ] L) y⁆ := by
+  simp only [LinearMap.comp_apply, hσ.map_lie, hτ.map_lie]
+
 /-- A conjugation is compact exactly when its Hermitian Killing form is positive definite. -/
 theorem isCompactConjugation_iff :
     IsCompactConjugation τ ↔
@@ -426,9 +434,9 @@ noncomputable def complexificationRealFormEquiv :
     simp only [AddMemClass.coe_add, map_add]
   map_smul' r x := Subtype.ext <| by
     simp only [SetLike.val_smul, map_smul, RingHom.id_apply]
-    -- the two sides use the real action on `ℂ ⊗[ℝ] L₀` of the tensor product and the restriction
-    -- of its complex action to `ℝ`, which agree definitionally
-    rfl
+    -- the two sides use the restriction to `ℝ` of the complex action on `ℂ ⊗[ℝ] L₀` and the real
+    -- action of the tensor product; the scalar tower `ℝ ℂ (ℂ ⊗[ℝ] L₀)` identifies them
+    rw [← Complex.coe_smul, ← Complex.coe_algebraMap, algebraMap_smul]
   map_lie' {x y} := Subtype.ext <| by
     simp only [LieSubalgebra.coe_bracket, coe_complexificationRealPointsEquiv_apply,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one]

@@ -110,9 +110,8 @@ theorem sqrtAbsLieEquiv_symm_apply (x : L) :
     (b.sqrtAbsLieEquiv ν hb hN hν).symm x = b.scale ν (fun t ↦ (√|t|)⁻¹) x := by
   have h : ((b.sqrtAbsLieEquiv ν hb hN hν).symm.toLinearEquiv : L →ₗ[ℂ] L) =
       b.scale ν fun t ↦ (√|t|)⁻¹ := b.ext fun i ↦ by
-    rw [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_eq, scale_apply_basis,
-      map_smul, sqrtAbsLieEquiv_apply, scale_apply_basis, smul_smul, ← map_mul,
-      inv_mul_cancel₀ (Real.sqrt_pos.mpr (abs_pos.mpr (hν i))).ne', map_one, one_smul]
+    rw [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_eq]
+    simp [-Complex.coe_smul, smul_smul, (Real.sqrt_pos.mpr (abs_pos.mpr (hν i))).ne']
   exact LinearMap.congr_fun h x
 
 /-- `sqrtAbsLieEquiv` scales an eigenvector of eigenvalue `μ` by `√|μ|`. -/

@@ -31,7 +31,7 @@ for the positive definite Hermitian Killing form `H_τ(x, y) = -B(x, τ y)`
 a basis of eigenvectors of `N` with real eigenvalues, all nonzero since `N` is invertible. Scaling
 each eigenvector of eigenvalue `ν` by `√|ν|` is then an automorphism `φ` of `L`
 (`Module.Basis.sqrtAbsLieEquiv`; it is `P^{1/4}` for the positive automorphism `P = N²`), and this
-is the automorphism of `TauCeti.IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv`.
+is the automorphism of `TauCeti.IsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute`.
 Both `σ` and `τ` map eigenvectors of eigenvalue `ν` to eigenvectors of eigenvalue `ν⁻¹`, from
 `τ N τ = N⁻¹ = σ N σ`. On an eigenvector `v` of eigenvalue `ν` this gives
 `φ τ φ⁻¹ v = |ν|⁻¹ τ v`, so `σ φ τ φ⁻¹ v = |ν|⁻¹ ν v` and
@@ -42,8 +42,9 @@ Both `σ` and `τ` map eigenvectors of eigenvalue `ν` to eigenvectors of eigenv
 
 * `TauCeti.IsCompactConjugation.exists_eigenbasis_comp`: `στ` has an eigenbasis with nonzero real
   eigenvalues.
-* `TauCeti.IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv`: the explicit automorphism
-  `Module.Basis.sqrtAbsLieEquiv` (`P^{1/4}`) conjugates `τ` to commute with `σ`.
+* `TauCeti.IsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute`: for an eigenbasis of `στ`
+  with nonzero real eigenvalues, the explicit automorphism `Module.Basis.sqrtAbsLieEquiv`
+  (`P^{1/4}`) conjugates `τ` to commute with `σ`.
 * `TauCeti.IsCompactConjugation.exists_lieEquiv_commute` and
   `TauCeti.IsCompactConjugation.exists_isCompactConjugation_commute`: a compact conjugation can be
   conjugated by an automorphism to commute with a given conjugation.
@@ -120,23 +121,16 @@ private theorem apply_apply_left_eq_of_apply_apply_eq (hσ : IsLieConjugation σ
   rw [apply_eq_of_apply_apply_eq hσ hμ hv, LinearMap.map_ofReal_smul, hτ.apply_apply,
     LinearMap.map_ofReal_smul, apply_eq_of_apply_apply_eq hσ hμ hv]
 
-/-- The composite `στ` of two conjugations preserves brackets. -/
-theorem IsLieConjugation.comp_map_lie (hσ : IsLieConjugation σ) (hτ : IsLieConjugation τ)
-    (x y : L) :
-    (σ ∘ₛₗ τ : L →ₗ[ℂ] L) ⁅x, y⁆ = ⁅(σ ∘ₛₗ τ : L →ₗ[ℂ] L) x, (σ ∘ₛₗ τ : L →ₗ[ℂ] L) y⁆ := by
-  simp only [LinearMap.comp_apply, hσ.map_lie, hτ.map_lie]
-
-/-- **The automorphism `P^{1/4}` conjugates a compact conjugation to commute with a conjugation.**
-For an eigenbasis `b` of `στ` with nonzero real eigenvalues `ν`, the Lie automorphism
-`b.sqrtAbsLieEquiv ν` scaling each eigenvector of eigenvalue `ν` by `√|ν|` conjugates `τ` to a
-conjugation commuting with `σ`. -/
-theorem IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv (hτ : IsCompactConjugation τ)
+/-- **The automorphism `P^{1/4}` conjugates a conjugation to commute with another.**
+For conjugations `σ` and `τ` and an eigenbasis `b` of `στ` with nonzero real eigenvalues `ν`, the
+Lie automorphism `b.sqrtAbsLieEquiv ν` scaling each eigenvector of eigenvalue `ν` by `√|ν|`
+conjugates `τ` to a conjugation commuting with `σ`. -/
+theorem IsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute (hτ : IsLieConjugation τ)
     (hσ : IsLieConjugation σ) {ι : Type*} (b : Module.Basis ι ℂ L) (ν : ι → ℝ)
     (hb : ∀ i, (σ ∘ₛₗ τ : L →ₗ[ℂ] L) (b i) = (ν i : ℂ) • b i) (hν : ∀ i, ν i ≠ 0) (x : L) :
-    σ ((b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ.toIsLieConjugation) hν).conjSemilinear τ x) =
-      (b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ.toIsLieConjugation) hν).conjSemilinear τ
-        (σ x) := by
-  let φ := b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ.toIsLieConjugation) hν
+    σ ((b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ) hν).conjSemilinear τ x) =
+      (b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ) hν).conjSemilinear τ (σ x) := by
+  let φ := b.sqrtAbsLieEquiv ν hb (hσ.comp_map_lie hτ) hν
   have hb' (i : ι) : σ (τ (b i)) = (ν i : ℂ) • b i := hb i
   have hφ {v : L} {μ : ℝ} (hv : σ (τ v) = (μ : ℂ) • v) : φ v = ((√|μ| : ℝ) : ℂ) • v :=
     b.sqrtAbsLieEquiv_apply_of_eigenvector ν hb _ hν hv
@@ -145,9 +139,9 @@ theorem IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv (hτ : IsCompa
     b.sqrtAbsLieEquiv_symm_apply_of_eigenvector ν hb _ hν hv
   have hσv {v : L} {μ : ℝ} := apply_eq_of_apply_apply_eq (τ := τ) hσ (v := v) (μ := μ)
   have hτeig {v : L} {μ : ℝ} :=
-    apply_apply_right_eq_of_apply_apply_eq hσ hτ.toIsLieConjugation (v := v) (μ := μ)
+    apply_apply_right_eq_of_apply_apply_eq hσ hτ (v := v) (μ := μ)
   have hσeig {v : L} {μ : ℝ} :=
-    apply_apply_left_eq_of_apply_apply_eq hσ hτ.toIsLieConjugation (v := v) (μ := μ)
+    apply_apply_left_eq_of_apply_apply_eq hσ hτ (v := v) (μ := μ)
   -- `φ τ φ⁻¹` on an eigenvector of eigenvalue `μ` is `|μ|⁻¹ τ`
   have hconj {v : L} {μ : ℝ} (hμ : μ ≠ 0) (hv : σ (τ v) = (μ : ℂ) • v) :
       φ.conjSemilinear τ v = ((|μ|⁻¹ : ℝ) : ℂ) • τ v := by
@@ -158,10 +152,10 @@ theorem IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv (hτ : IsCompa
   have heig (i : ι) :
       (σ ∘ₛₗ φ.conjSemilinear τ : L →ₗ[ℂ] L) (b i) = (φ.conjSemilinear τ ∘ₛₗ σ) (b i) := by
     have hμ := hν i
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hconj hμ (hb' i), LinearMap.map_ofReal_smul,
-      hb' i, hconj (inv_ne_zero hμ) (hσeig hμ (hb' i)), hσv hμ (hb' i),
-      LinearMap.map_ofReal_smul, hτ.apply_apply]
-    simp only [smul_smul, ← Complex.ofReal_mul, abs_inv, inv_inv]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hconj hμ (hb' i),
+      hconj (inv_ne_zero hμ) (hσeig hμ (hb' i)), hσv hμ (hb' i)]
+    simp only [LinearMap.map_ofReal_smul, hb', hτ.apply_apply, smul_smul, ← Complex.ofReal_mul,
+      abs_inv, inv_inv]
     -- both coefficients are the sign of `ν i`: `|μ|⁻¹ μ = |μ| μ⁻¹`
     congr 2
     field_simp
@@ -170,12 +164,12 @@ theorem IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv (hτ : IsCompa
 
 /-- **A compact conjugation can be conjugated by a Lie automorphism to commute with a given
 conjugation.** The automorphism is `b.sqrtAbsLieEquiv ν` for an eigenbasis `b` of `στ`
-(`TauCeti.IsCompactConjugation.apply_conjSemilinear_sqrtAbsLieEquiv`). -/
+(`TauCeti.IsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute`). -/
 theorem IsCompactConjugation.exists_lieEquiv_commute (hτ : IsCompactConjugation τ)
     (hσ : IsLieConjugation σ) :
     ∃ φ : L ≃ₗ⁅ℂ⁆ L, ∀ x, σ (φ.conjSemilinear τ x) = φ.conjSemilinear τ (σ x) := by
   obtain ⟨n, b, ν, hν, hb⟩ := hτ.exists_eigenbasis_comp hσ
-  exact ⟨_, hτ.apply_conjSemilinear_sqrtAbsLieEquiv hσ b ν hb hν⟩
+  exact ⟨_, hτ.toIsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute hσ b ν hb hν⟩
 
 /-- **Every compact conjugation can be conjugated to commute with a given conjugation**: there is
 a compact conjugation `τ'`, conjugate to `τ` by a Lie automorphism, with `στ' = τ'σ`. -/
