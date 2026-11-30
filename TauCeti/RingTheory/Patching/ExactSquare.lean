@@ -38,7 +38,9 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 ## Main results
 
-* `TauCeti.exactSquare_self`: the identity square of a ring is exact.
+* `TauCeti.exactSquare_self`, `TauCeti.ExactSquare.of_subsingleton_right`,
+  `TauCeti.ExactSquare.symm`, `TauCeti.ExactSquare.congr`: identity, degenerate right-branch,
+  symmetry, and transport constructors for exact squares.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
@@ -177,6 +179,53 @@ theorem exactSquare_self : ExactSquare R R R R where
     obtain ⟨a, b⟩ := x
     simp [sub_eq_zero, Prod.ext_iff, eq_comm]
   surjective y := ⟨(y, 0), by simp⟩
+
+/-- Swapping `R₁` and `R₂` in an exact square preserves exactness. -/
+theorem ExactSquare.symm (h : ExactSquare R R₁ R₂ L) : ExactSquare R R₂ R₁ L where
+  injective _ _ heq := h.injective (Prod.ext (congrArg Prod.snd heq) (congrArg Prod.fst heq))
+  exact x := by
+    rw [sub_eq_zero, eq_comm, ← sub_eq_zero, h.exact (x.2, x.1)]
+    exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩,
+      fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩⟩
+  surjective y := let ⟨⟨a, b⟩, hab⟩ := h.surjective (-y)
+    ⟨(b, a), by dsimp only at hab ⊢; rw [← neg_sub, hab, neg_neg]⟩
+
+/-- Transport an `ExactSquare` across `R`-algebra equivalences on `R₁`, `R₂` and a ring
+equivalence on `L`. -/
+theorem ExactSquare.congr {R₁' R₂' L' : Type*} [CommRing R₁'] [CommRing R₂'] [CommRing L']
+    [Algebra R R₁'] [Algebra R R₂'] [Algebra R₁' L'] [Algebra R₂' L']
+    (h : ExactSquare R R₁ R₂ L) (e₁ : R₁ ≃ₐ[R] R₁') (e₂ : R₂ ≃ₐ[R] R₂') (e₁₂ : L ≃+* L')
+    (hcomp₁ : ∀ x : R₁, e₁₂ (algebraMap R₁ L x) = algebraMap R₁' L' (e₁ x))
+    (hcomp₂ : ∀ x : R₂, e₁₂ (algebraMap R₂ L x) = algebraMap R₂' L' (e₂ x)) :
+    ExactSquare R R₁' R₂' L' where
+  injective _ _ heq := h.injective <| Prod.ext
+    (e₁.injective (by simpa only [AlgEquiv.commutes] using congrArg Prod.fst heq))
+    (e₂.injective (by simpa only [AlgEquiv.commutes] using congrArg Prod.snd heq))
+  exact := (Function.Exact.iff_of_ladder_addEquiv (AddEquiv.refl R)
+    (e₁.toAddEquiv.prodCongr e₂.toAddEquiv) e₁₂.toAddEquiv
+    (f₁₂ := ((algebraMap R R₁).prod (algebraMap R R₂)).toAddMonoidHom)
+    (f₂₃ := (algebraMap R₁ L).toAddMonoidHom.comp (AddMonoidHom.fst R₁ R₂) -
+      (algebraMap R₂ L).toAddMonoidHom.comp (AddMonoidHom.snd R₁ R₂))
+    (g₁₂ := ((algebraMap R R₁').prod (algebraMap R R₂')).toAddMonoidHom)
+    (g₂₃ := (algebraMap R₁' L').toAddMonoidHom.comp (AddMonoidHom.fst R₁' R₂') -
+      (algebraMap R₂' L').toAddMonoidHom.comp (AddMonoidHom.snd R₁' R₂'))
+    (AddMonoidHom.ext fun r ↦ Prod.ext (e₁.commutes r).symm (e₂.commutes r).symm)
+    (AddMonoidHom.ext fun ⟨_, _⟩ ↦ by
+      simp [AddMonoidHom.sub_apply, AddEquiv.prodCongr, hcomp₁, hcomp₂])).mpr h.exact
+  surjective y := by
+    obtain ⟨⟨a, b⟩, hab⟩ := h.surjective (e₁₂.symm y)
+    refine ⟨(e₁ a, e₂ b), ?_⟩
+    dsimp only at hab ⊢
+    rw [← hcomp₁, ← hcomp₂, ← map_sub, hab, e₁₂.apply_symm_apply]
+
+/-- A degenerate square `R → R, R₂ → L` with subsingleton `R₂` and `L` is exact. -/
+theorem ExactSquare.of_subsingleton_right {R R₂ L : Type*} [CommRing R] [CommRing R₂]
+    [CommRing L] [Algebra R R₂] [Algebra R L] [Algebra R₂ L] [Subsingleton R₂] [Subsingleton L] :
+    ExactSquare R R R₂ L where
+  injective _ _ h := congrArg Prod.fst h
+  exact := fun ⟨r, _⟩ ↦
+    ⟨fun _ ↦ ⟨r, Prod.ext rfl (Subsingleton.elim _ _)⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  surjective _ := ⟨(0, 0), Subsingleton.elim _ _⟩
 
 section Zariski
 

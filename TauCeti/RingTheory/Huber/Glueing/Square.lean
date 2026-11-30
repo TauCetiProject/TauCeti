@@ -125,15 +125,9 @@ theorem GlueingSquare.isOpenQuotientMap_sub [ContinuousAdd R₁] [ContinuousAdd 
 `algebraMap R₁ R₁₂` also has dense range. -/
 theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R₂ R₁₂)
     (hd₁ : DenseRange (algebraMap R₁ R₁₂)) : GlueingSquare R R₂ R₁ R₁₂ where
+  toExactSquare := h.toExactSquare.symm
   continuous_algebraMap₁₁₂ := h.continuous_algebraMap₂₁₂
   continuous_algebraMap₂₁₂ := h.continuous_algebraMap₁₁₂
-  injective _ _ heq := h.injective (Prod.ext (congrArg Prod.snd heq) (congrArg Prod.fst heq))
-  exact x := by
-    rw [sub_eq_zero, eq_comm, ← sub_eq_zero, h.exact (x.2, x.1)]
-    exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩,
-      fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩⟩
-  surjective y := let ⟨⟨a, b⟩, hab⟩ := h.surjective (-y)
-    ⟨(b, a), by dsimp only at hab ⊢; rw [← neg_sub, hab, neg_neg]⟩
   isInducing := (Homeomorph.prodComm R₁ R₂).isInducing.comp h.isInducing
   isStrictMap_sub := by
     have hcomp : (fun x : R₂ × R₁ ↦ algebraMap R₂ R₁₂ x.1 - algebraMap R₁ R₁₂ x.2) =
@@ -171,22 +165,9 @@ theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRin
   have hmap₂ : (algebraMap R₂ R₁₂ : R₂ → R₁₂) = H₁₂ ∘ algebraMap L₂ L₁₂ ∘ H₂.symm := by
     ext; simp [H₂, H₁₂, hcomp₂]
   exact {
+    toExactSquare := h.toExactSquare.congr e₁ e₂ e₁₂ hcomp₁ hcomp₂
     continuous_algebraMap₁₁₂ := hmap₁ ▸ he₁₂.comp (h.continuous_algebraMap₁₁₂.comp he₁_symm)
     continuous_algebraMap₂₁₂ := hmap₂ ▸ he₁₂.comp (h.continuous_algebraMap₂₁₂.comp he₂_symm)
-    injective := hι ▸ (H₁.prodCongr H₂).injective.comp h.injective
-    exact := (Function.Exact.iff_of_ladder_addEquiv (AddEquiv.refl R)
-      (e₁.toAddEquiv.prodCongr e₂.toAddEquiv) e₁₂.toAddEquiv
-      (f₁₂ := ((algebraMap R L₁).prod (algebraMap R L₂)).toAddMonoidHom)
-      (f₂₃ := (algebraMap L₁ L₁₂).toAddMonoidHom.comp (AddMonoidHom.fst L₁ L₂) -
-        (algebraMap L₂ L₁₂).toAddMonoidHom.comp (AddMonoidHom.snd L₁ L₂))
-      (g₁₂ := ((algebraMap R R₁).prod (algebraMap R R₂)).toAddMonoidHom)
-      (g₂₃ := (algebraMap R₁ R₁₂).toAddMonoidHom.comp (AddMonoidHom.fst R₁ R₂) -
-        (algebraMap R₂ R₁₂).toAddMonoidHom.comp (AddMonoidHom.snd R₁ R₂))
-      (AddMonoidHom.ext fun r ↦ Prod.ext (e₁.commutes r).symm (e₂.commutes r).symm)
-      (AddMonoidHom.ext fun ⟨_, _⟩ ↦ by
-        simp [AddMonoidHom.sub_apply, AddEquiv.prodCongr, hcomp₁, hcomp₂])).mpr h.exact
-    surjective :=
-      hδ ▸ H₁₂.surjective.comp (h.surjective.comp (H₁.prodCongr H₂).symm.surjective)
     isInducing := hι ▸ (H₁.prodCongr H₂).isInducing.comp h.isInducing
     isStrictMap_sub := by
       rw [hδ, Homeomorph.comp_isStrictMap_iff, Homeomorph.isStrictMap_comp_iff]
@@ -207,8 +188,7 @@ variable {R R₁ R₂ R₁₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R�
   [IsHuberRing R₁] [CompleteSpace R₁] [T0Space R₁] [UniformSpace R₂] [IsUniformAddGroup R₂]
   [IsTopologicalRing R₂] [IsHuberRing R₂] [CompleteSpace R₂] [T0Space R₂]
   [UniformSpace R₁₂] [IsUniformAddGroup R₁₂] [IsTopologicalRing R₁₂] [IsHuberRing R₁₂]
-  [CompleteSpace R₁₂] [T0Space R₁₂] [Algebra R R₁] [Algebra R R₂] [Algebra R₁ R₁₂]
-  [Algebra R₂ R₁₂] [Algebra R R₁₂] [IsScalarTower R R₁ R₁₂] [IsScalarTower R R₂ R₁₂]
+  [CompleteSpace R₁₂] [T0Space R₁₂] [Algebra R R₁] [Algebra R R₂] [Algebra R₁ R₁₂] [Algebra R₂ R₁₂]
 
 /-- Smart constructor for `GlueingSquare`: over a complete Tate ring `R` with complete Hausdorff
 Huber rings `R₁`, `R₂`, `R₁₂`, `isInducing` and `isStrictMap_sub` follow from Henkel's open
@@ -219,6 +199,10 @@ theorem GlueingSquare.of_exact (hc₁ : Continuous (algebraMap R R₁))
     (hdense : DenseRange (algebraMap R₂ R₁₂))
     (hprime : ∀ m : Ideal R, m.IsMaximal → ∃ p : Ideal (R₁ × R₂), p.IsPrime ∧
       p.comap ((algebraMap R R₁).prod (algebraMap R R₂)) = m) : GlueingSquare R R₁ R₂ R₁₂ := by
+  let _ : Algebra R R₁₂ := ((algebraMap R₁ R₁₂).comp (algebraMap R R₁)).toAlgebra
+  have : IsScalarTower R R₁ R₁₂ := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R R₂ R₁₂ := IsScalarTower.of_algebraMap_eq fun r ↦ by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, h.algebraMap_eq]
   have := continuousSMul_of_algebraMap R R₁ hc₁; have := continuousSMul_of_algebraMap R R₂ hc₂
   have := continuousSMul_of_algebraMap R R₁₂
     ((hc₁₁₂.comp hc₁).congr fun r ↦ (IsScalarTower.algebraMap_apply R R₁ R₁₂ r).symm)
@@ -263,12 +247,9 @@ theorem GlueingSquare.of_subsingleton_right {R R₂ R₁₂ : Type*} [CommRing R
     [CommRing R₁₂] [TopologicalSpace R] [TopologicalSpace R₂] [TopologicalSpace R₁₂]
     [Algebra R R₂] [Algebra R R₁₂] [Algebra R₂ R₁₂] [Subsingleton R₂] [Subsingleton R₁₂] :
     GlueingSquare R R R₂ R₁₂ where
+  toExactSquare := ExactSquare.of_subsingleton_right
   continuous_algebraMap₁₁₂ := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
   continuous_algebraMap₂₁₂ := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
-  injective _ _ h := congrArg Prod.fst h
-  exact := fun ⟨r, _⟩ ↦
-    ⟨fun _ ↦ ⟨r, Prod.ext rfl (Subsingleton.elim _ _)⟩, fun _ ↦ Subsingleton.elim _ _⟩
-  surjective _ := ⟨(0, 0), Subsingleton.elim _ _⟩
   isInducing := Topology.IsInducing.of_comp
     (continuous_id.prodMk (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _))
     continuous_fst Topology.IsInducing.id

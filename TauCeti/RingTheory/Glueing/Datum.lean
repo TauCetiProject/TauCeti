@@ -459,14 +459,55 @@ noncomputable def GlueingDatum.sectionsOfModuleEquivPatchedModule :
       (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
       (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
   (GlueingDatum.sectionsEquivPatchedModule R _).trans e
+
+@[simp] theorem GlueingDatum.fst_sectionsOfModuleEquivPatchedModule_apply
+    (x : (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R) :
+    (GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N x).fst =
+      (BalancedExtension.tensorProductEquiv R R₁ N).symm x.val.1 := by
+  simp [sectionsOfModuleEquivPatchedModule]
+
+@[simp] theorem GlueingDatum.snd_sectionsOfModuleEquivPatchedModule_apply
+    (x : (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R) :
+    (GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N x).snd =
+      (BalancedExtension.tensorProductEquiv R R₂ N).symm x.val.2 := by
+  simp [sectionsOfModuleEquivPatchedModule]
+
+@[simp] theorem GlueingDatum.coe_sectionsOfModuleEquivPatchedModule_symm
+    (x : PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂)
+      (BalancedExtension.commSqEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂) N).toLinearMap) :
+    (((GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N).symm x :
+      (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R) : (R₁ ⊗[R] N) × (R₂ ⊗[R] N)) =
+      (BalancedExtension.tensorProductEquiv R R₁ N x.fst,
+        BalancedExtension.tensorProductEquiv R R₂ N x.snd) := by
+  simp [sectionsOfModuleEquivPatchedModule]
+
+/-- The inverse of `GlueingDatum.sectionsOfModuleEquivPatchedModule` intertwines first
+projections. -/
+theorem GlueingDatum.fst_sectionsOfModuleEquivPatchedModule_symm
+    (x : PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂)
+      (BalancedExtension.commSqEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂) N).toLinearMap) :
+    (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).fst R
+        ((GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N).symm x) =
+      BalancedExtension.tensorProductEquiv R R₁ N x.fst := by
+  simp [sectionsOfModuleEquivPatchedModule]
+
+/-- The inverse of `GlueingDatum.sectionsOfModuleEquivPatchedModule` intertwines second
+projections. -/
+theorem GlueingDatum.snd_sectionsOfModuleEquivPatchedModule_symm
+    (x : PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂)
+      (BalancedExtension.commSqEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂) N).toLinearMap) :
+    (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).snd R
+        ((GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N).symm x) =
+      BalancedExtension.tensorProductEquiv R R₂ N x.snd := by
+  simp [sectionsOfModuleEquivPatchedModule]
+
 /-- `GlueingDatum.sectionsOfModuleEquivPatchedModule` intertwines
 `GlueingDatum.toSectionsOfModule` with `TauCeti.toPatchedModule`. -/
 @[simp] theorem GlueingDatum.sectionsOfModuleEquivPatchedModule_toSectionsOfModule (n : N) :
     GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N
         (GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n) =
       toPatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) N n :=
-  PatchedModule.ext (by simp [sectionsOfModuleEquivPatchedModule])
-    (by simp [sectionsOfModuleEquivPatchedModule])
+  PatchedModule.ext (by simp) (by simp)
 
 private theorem ofModule_cocycle_eq_rTensor (z : (R₁ ⊗[R] N) × (R₂ ⊗[R] N)) :
     LinearMap.rTensor N
