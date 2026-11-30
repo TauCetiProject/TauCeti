@@ -552,7 +552,7 @@ theorem indFDRepMap_injective {k : Type u} {G : Type v} [Field k] [Group G] {S :
     Function.Injective (indFDRepMap : (A ⟶ B) → _) := by
   intro f g h
   apply (forget₂ (FDRep k S) (Rep k S)).map_injective
-  apply _root_.Rep.indMap_injective (S := S)
+  apply _root_.Rep.indMap_injective S.subtype_injective
   apply Rep.hom_ext
   refine Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)
   have hx := congrArg (fun m : indFDRep A ⟶ indFDRep B ↦ indFDRepForgetEquiv B

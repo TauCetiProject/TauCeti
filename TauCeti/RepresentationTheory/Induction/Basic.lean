@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Induced
-import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # General facts about induced representations
@@ -31,8 +30,8 @@ on the groups or on the representations.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
-* `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective for a
-  subgroup.
+* `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
+  injective homomorphism.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
   coincides with the original action of `g`.
 * `Representation.IndV.lift_mk` and `Representation.IndV.lift_comp_ind`: evaluation on generators
@@ -43,7 +42,8 @@ on the groups or on the representations.
   coefficient into the induced action of `h⁻¹ φ(g) h`, and `Representation.indV_mk_comp_conjNormal`
   is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
   conjugation `n ↦ s n s⁻¹`.
-* `Rep.indMap_injective` and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
+* `Rep.indMap_injective`: induction along an injective homomorphism is injective on intertwining
+  spaces, and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
   of intertwining maps is functorial.
 
@@ -114,24 +114,35 @@ end Rep
 
 namespace Representation
 
-/-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of a subgroup `S` into the carrier
-`(k[G] ⊗ A)_S` of its induced representation is injective. -/
-theorem IndV.mk_one_injective {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G)
-    {A : Type w} [AddCommGroup A] [Module k A] (ρ : Representation k S A) :
-    Function.Injective (IndV.mk S.subtype ρ 1) := by
-  classical
-  -- Mathlib's induction-to-coinduction map, evaluated at `1`, is a left inverse.
-  have key (x : A) : (Rep.indToCoind (Rep.of ρ) (IndV.mk S.subtype ρ 1 x)).val 1 = x :=
-    congrFun (TauCeti.indToCoind_mk (A := Rep.of ρ) 1 x) 1 |>.trans
-      (Rep.indToCoindAux_self (A := Rep.of ρ) 1 x)
-  intro a b h
-  rw [← key a, ← key b, h]
-
 section Ind
 
 variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] (φ : G →* H)
   [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
   {ρ : Representation k G A} {σ : Representation k G B}
+
+/-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
+`(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
+injective. -/
+theorem IndV.mk_one_injective {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) : Function.Injective (IndV.mk φ ρ 1) := by
+  classical
+  -- A left inverse sends `⟦φ x ⊗ a⟧` to `x⁻¹ • a`, and `⟦h ⊗ a⟧` to `0` for `h ∉ φ.range`.
+  let F : H → A →ₗ[k] A := Function.extend φ (fun g ↦ ρ g⁻¹) 0
+  have hFφ (x : G) : F (φ x) = ρ x⁻¹ := hφ.extend_apply _ _ x
+  have hF (g : G) (h : H) : F (φ g * h) ∘ₗ ρ g = F h := by
+    by_cases hh : ∃ x, φ x = h
+    · obtain ⟨x, rfl⟩ := hh
+      rw [← map_mul, hFφ, hFφ, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_rev,
+        inv_mul_cancel_right]
+    · have hh' : ¬∃ x, φ x = φ g * h := fun ⟨x, hx⟩ ↦ hh ⟨g⁻¹ * x, by simp [hx]⟩
+      simp [F, Function.extend_apply' _ _ _ hh, Function.extend_apply' _ _ _ hh']
+  let r : IndV φ ρ →ₗ[k] A := Coinvariants.lift _
+    (TensorProduct.lift <| (Finsupp.lift _ _ _ F) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
+      ext h a
+      simpa [ofMulAction_single] using LinearMap.congr_fun (hF g h) a
+  refine Function.LeftInverse.injective (g := r) fun a ↦ ?_
+  simpa [r] using LinearMap.congr_fun (hFφ 1) a
 
 /-- On the canonical generator `IndV.mk φ ρ 1 a`, the induced action of `φ g` coincides with the
 original action of `g`. -/
@@ -257,20 +268,20 @@ end Representation
 
 namespace Rep
 
-/-- Induction from a subgroup is injective on intertwining spaces. -/
-theorem indMap_injective {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subgroup G}
-    {V W : Rep.{w'} k S} : Function.Injective (indMap S.subtype : (V ⟶ W) → _) := by
+/-- Induction along an injective homomorphism of groups is injective on intertwining spaces. -/
+theorem indMap_injective {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
+    {φ : G →* H} (hφ : Function.Injective φ) {V W : Rep.{w'} k G} :
+    Function.Injective (indMap φ : (V ⟶ W) → _) := by
   intro f g h
   apply hom_ext
   ext x
-  apply IndV.mk_one_injective S W.ρ
-  simpa using congrArg (fun m : ind S.subtype V ⟶ ind S.subtype W ↦
-    m.hom (IndV.mk S.subtype V.ρ 1 x)) h
+  apply IndV.mk_one_injective hφ W.ρ
+  simpa using congrArg (fun m : ind φ V ⟶ ind φ W ↦ m.hom (IndV.mk φ V.ρ 1 x)) h
 
 /-- Induction from a subgroup is a faithful functor, the functorial form of
 `Rep.indMap_injective`. -/
 instance indFunctor_faithful {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) :
     (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).Faithful where
-  map_injective h := indMap_injective h
+  map_injective h := indMap_injective S.subtype_injective h
 
 end Rep
