@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 import Mathlib.Algebra.Module.ULift
+import Mathlib.Data.Fintype.Perm
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Derivation
 
@@ -19,7 +21,8 @@ For a commutative algebra the map `a₀ ⊗ ⋯ ⊗ aₙ ↦ a₀ • (da₁ ∧
 normalized Hochschild chains and vanishes on boundaries. The derivation sends the unit to
 zero, so the map kills degenerate tensors. On each interior face, the Leibniz rule gives
 terms that cancel with the neighbouring faces. This gives a chain map to forms with zero
-differential and a linear map on Hochschild homology.
+differential and a linear map on Hochschild homology. On antisymmetrized chains the
+projection is multiplication by `n!`: `π_n ∘ ε_n = n! • id`.
 
 ## References
 
@@ -233,5 +236,29 @@ theorem hkrHomologyProjection_homologyπ (n : ℕ) (z : (chainComplex R A).cycle
     ShortComplex.π_descHomology _ _ _
   exact congrArg (fun w ↦ ((hkrTargetComplexXIso R A n).hom w).down)
     (ConcreteCategory.congr_hom h z)
+
+/-- The HKR projection of an antisymmetrized chain is `n!` times the corresponding form:
+`π_n (ε_n (a₀ da₁ ∧ ⋯ ∧ daₙ)) = n! • a₀ da₁ ∧ ⋯ ∧ daₙ`. -/
+theorem hkrProjection_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    hkrProjection R A n (antisymmetrizedChain R A n a₀ a) =
+      n.factorial • (a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i))) := by
+  have hterm (σ : Equiv.Perm (Fin n)) :
+      hkrProjection R A n (σ.sign • tensor R A n (Fin.cons a₀ (a ∘ σ))) =
+        a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
+    rw [Units.smul_def, map_zsmul, hkrProjection_tensor]
+    simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
+    rw [show (fun i ↦ KaehlerDifferential.D R A (a (σ i))) =
+        (fun i ↦ KaehlerDifferential.D R A (a i)) ∘ σ from rfl,
+      AlternatingMap.map_perm, smul_comm, ← Units.smul_def, smul_smul, Int.units_mul_self,
+      one_smul]
+  rw [antisymmetrizedChain_apply, map_sum, Finset.sum_congr rfl fun σ _ ↦ hterm σ,
+    Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
+
+/-- On homology the HKR projection of an antisymmetrized class is `n!` times the form. -/
+theorem hkrHomologyProjection_antisymmetrizedClass (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    hkrHomologyProjection R A n (antisymmetrizedClass R A n a₀ a) =
+      n.factorial • (a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i))) := by
+  rw [antisymmetrizedClass_apply, hkrHomologyProjection_homologyπ,
+    iCycles_antisymmetrizedCycle, hkrProjection_antisymmetrizedChain]
 
 end TauCeti.normalizedHochschildChains
