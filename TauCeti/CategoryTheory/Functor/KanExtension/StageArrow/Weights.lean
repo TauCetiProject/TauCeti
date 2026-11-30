@@ -93,11 +93,13 @@ def stageArrowWeightMap {a b : Arrow I} (g : a ⟶ b) :
   naturality X Y f := by
     apply ConcreteCategory.hom_ext
     intro s
+    -- The two actions of a Hom weight are postcomposition by the corresponding stage maps.
     change μ g.right ≫ (F.stageFunctor D g.right).map (s ≫ (F.stageFunctor D a.hom).map f) ≫
         (stageArrowSquareIso F D g).hom.app Y =
       (μ g.right ≫ (F.stageFunctor D g.right).map s ≫ (stageArrowSquareIso F D g).hom.app X) ≫
         (F.stageFunctor D b.hom).map ((F.stageFunctor D g.left).map f)
     have h := (stageArrowSquareIso F D g).hom.naturality f
+    -- Expand the two composite functors in the square comparison’s naturality.
     change (F.stageFunctor D g.right).map ((F.stageFunctor D a.hom).map f) ≫
         (stageArrowSquareIso F D g).hom.app Y =
       (stageArrowSquareIso F D g).hom.app X ≫
@@ -153,13 +155,16 @@ lemma stageArrowWeightMap_id (a : Arrow I) :
   funext X
   apply ConcreteCategory.hom_ext
   intro s
+  -- Evaluate the composite of natural transformations on the Hom element.
   change (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) (𝟙 a)).app X s ≫
       (F.stageFunctor D a.hom).map ((F.stageFunctorId D a.left).hom.app X) = s
   rw [F.stageArrowWeightMap_app_apply]
+  -- The right projection of an identity arrow square is the stage identity.
   change (μ (𝟙 a.right) ≫ (F.stageFunctor D (𝟙 a.right)).map s ≫
       (F.stageArrowSquareIso D (𝟙 a)).hom.app X) ≫
         (F.stageFunctor D a.hom).map ((F.stageFunctorId D a.left).hom.app X) = s
   have hn := (F.stageFunctorId D a.right).hom.naturality s
+  -- The identity functor sends the underlying Hom element to itself.
   change (F.stageFunctor D (𝟙 a.right)).map s ≫
       (F.stageFunctorId D a.right).hom.app ((F.stageFunctor D a.hom).obj X) =
     (F.stageFunctorId D a.right).hom.app (U a.right) ≫ s at hn
@@ -178,12 +183,14 @@ lemma stageArrowWeightMap_comp {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c) :
   funext X
   apply ConcreteCategory.hom_ext
   intro s
+  -- The outer whiskerings evaluate as the two pointwise weight transitions.
   change (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) (f ≫ g)).app X s ≫
       (F.stageFunctor D c.hom).map ((F.stageFunctorComp D f.left g.left).hom.app X) =
     (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g).app ((F.stageFunctor D f.left).obj X)
       ((F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) f).app X s)
   rw [F.stageArrowWeightMap_app_apply, F.stageArrowWeightMap_app_apply,
     F.stageArrowWeightMap_app_apply]
+  -- The right projection of an arrow composite is the composite of the right projections.
   change (μ (f.right ≫ g.right) ≫ (F.stageFunctor D (f.right ≫ g.right)).map s ≫
       (F.stageArrowSquareIso D (f ≫ g)).hom.app X) ≫
         (F.stageFunctor D c.hom).map ((F.stageFunctorComp D f.left g.left).hom.app X) =
@@ -191,6 +198,7 @@ lemma stageArrowWeightMap_comp {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c) :
         (F.stageFunctor D f.right).map s ≫ (F.stageArrowSquareIso D f).hom.app X) ≫
       (F.stageArrowSquareIso D g).hom.app ((F.stageFunctor D f.left).obj X)
   have hn := (F.stageFunctorComp D f.right g.right).hom.naturality s
+  -- Write the composite-functor action on the right side of the naturality square.
   change (F.stageFunctor D (f.right ≫ g.right)).map s ≫
       (F.stageFunctorComp D f.right g.right).hom.app ((F.stageFunctor D a.hom).obj X) =
     (F.stageFunctorComp D f.right g.right).hom.app (U a.right) ≫
@@ -243,6 +251,7 @@ theorem stageArrowSquareIso_sourceRow {i : I} {a b : Under i} (f : a ⟶ b)
       (congrArg Quiver.Hom.toLoc (D.map_id i)) (D.map b.hom).toLoc
       (congrArg Quiver.Hom.toLoc ((D.map_comp (𝟙 i) b.hom).symm.trans
         (congrArg D.map (Category.id_comp b.hom)))) V
+  -- The source-row square has identity left component.
   change (F.stageArrowSquareIso D q).hom.app V ≫
       (F.stageFunctor D b.hom).map ((F.stageFunctorId D i).hom.app V) = R.inv.app V
   rw [h, Category.assoc, hId, Category.comp_id]
@@ -256,7 +265,6 @@ variable [∀ a : Arrow I, HasColimit ((Elements.π (F.stageArrowWeight D U a)).
 
 /-- Evaluate the presheaves at the chosen stage objects, using the coherent
 comparison of objects and of presheaves for each transition. -/
-@[expose]
 def stageSectionDiagram
     (pId : ∀ i, p (𝟙 i) = whiskerRight (NatTrans.op (F.stageFunctorId D i).hom) (P i))
     (pComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
@@ -267,6 +275,7 @@ def stageSectionDiagram
   map {i j} f := (p f).app (op (U i)) ≫ (P j).map (μ f).op
   map_id i := by
     rw [pId]
+    -- The opposite unit comparison acts by applying the presheaf to its opposite morphism.
     change (P i).map ((F.stageFunctorId D i).hom.app (U i)).op ≫ (P i).map (μ (𝟙 i)).op = _
     rw [← Functor.map_comp, ← op_comp, μId, op_id]
     exact (P i).map_id _
@@ -277,6 +286,7 @@ def stageSectionDiagram
     rw [← Functor.map_comp, ← op_comp, μComp]
     simp only [op_comp, Functor.map_comp]
     have hn := (p g).naturality (μ f).op
+    -- On opposite morphisms the transition pullback maps by the opposite stage morphism.
     change (P j).map (μ f).op ≫ (p g).app (op (U j)) =
       (p g).app (op ((F.stageFunctor D f).obj (U i))) ≫
         (P k).map ((F.stageFunctor D g).map (μ f)).op at hn
@@ -284,7 +294,6 @@ def stageSectionDiagram
 
 /-- The stage section diagram assigns to a stage arrow the colimit of its Hom
 weight with coefficients in the sheaf at the source stage. -/
-@[expose]
 def stageArrowWeightedDiagram
     (pId : ∀ i, p (𝟙 i) = whiskerRight (NatTrans.op (F.stageFunctorId D i).hom) (P i))
     (pComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
@@ -303,6 +312,10 @@ def stageArrowWeightedDiagram
     (fun {_ _ _} f g ↦ F.stageArrowWeightMap_comp D U (fun {_ _} h ↦ μ h) μComp f g)
     (fun {_ _ _} f g ↦ pComp f.left g.left)
 
+section IdentityArrow
+variable (i : I) (Q : (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ A)
+variable [HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ Q)]
+
 private def identityArrowWeightCorepresentableBy (i : I) :
     (F.stageArrowWeight D U (.mk (𝟙 i))).CorepresentableBy (U i) :=
   Functor.corepresentableByEquiv.symm
@@ -310,9 +323,9 @@ private def identityArrowWeightCorepresentableBy (i : I) :
 
 /-- The weighted colimit at an identity arrow is evaluation at the chosen
 object of its stage. -/
-def identityArrowWeightColimitIso (i : I) :
-    colimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ P (Arrow.mk (𝟙 i)).left) ≅
-      (P i).obj (op (U i)) := by
+def identityArrowWeightColimitIso :
+    colimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ Q) ≅
+      Q.obj (op (U i)) := by
   let h := Elements.isInitialOfCorepresentableBy (F.identityArrowWeightCorepresentableBy D U i)
   exact (colimit.isColimit _).coconePointUniqueUpToIso
     (colimitOfDiagramTerminal h.op _)
@@ -320,41 +333,69 @@ def identityArrowWeightColimitIso (i : I) :
 /-- On a colimit leg the identity-arrow comparison evaluates the morphism
 classified by the given element of the Hom weight. -/
 @[reassoc]
-theorem ι_identityArrowWeightColimitIso_hom (i : I)
+theorem ι_identityArrowWeightColimitIso_hom
     (x : (F.stageArrowWeight D U (.mk (𝟙 i))).Elementsᵒᵖ) :
     colimit.ι ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
-        P (Arrow.mk (𝟙 i)).left) x ≫
-      (F.identityArrowWeightColimitIso D U P i).hom =
-      (P i).map (x.unop.val ≫ (F.stageFunctorId D i).hom.app x.unop.obj).op := by
+        Q) x ≫
+      (F.identityArrowWeightColimitIso D U i Q).hom =
+      Q.map (x.unop.val ≫ (F.stageFunctorId D i).hom.app x.unop.obj).op := by
   unfold identityArrowWeightColimitIso
   rw [colimit.comp_coconePointUniqueUpToIso_hom]
   rfl
 
 /-- The identity-arrow colimit has the chosen object as its distinguished
 generator, given by the inverse unit comparison. -/
-@[expose]
 def identityArrowWeightElement (i : I) :
     (F.stageArrowWeight D U (.mk (𝟙 i))).Elementsᵒᵖ :=
   op ((F.stageArrowWeight D U (.mk (𝟙 i))).elementsMk (U i)
     ((F.stageFunctorId D i).inv.app (U i)))
 
+/-- The distinguished identity-arrow generator is indexed by the chosen stage object. -/
+@[simp]
+theorem identityArrowWeightElement_unop_obj (i : I) :
+    (F.identityArrowWeightElement D U i).unop.obj = U i := by
+  unfold identityArrowWeightElement
+  rfl
+
+/-- The distinguished generator is represented by the chosen object and inverse unit. -/
+theorem identityArrowWeightElement_def (i : I) :
+    F.identityArrowWeightElement D U i =
+      op ((F.stageArrowWeight D U (.mk (𝟙 i))).elementsMk (U i)
+        ((F.stageFunctorId D i).inv.app (U i))) := by
+  unfold identityArrowWeightElement
+  rfl
+
+omit [HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ Q)] in
+/-- The coefficient object at the distinguished generator is stage evaluation. -/
+theorem identityArrowWeightElement_diagram_obj :
+    (((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ Q).obj
+        (F.identityArrowWeightElement D U i)) = Q.obj (op (U i)) := by
+  rw [identityArrowWeightElement_def]
+  rfl
+
 /-- The inverse evaluation comparison is the inclusion of the distinguished generator. -/
 @[simp, reassoc]
-theorem identityArrowWeightColimitIso_inv (i : I) :
-    (F.identityArrowWeightColimitIso D U P i).inv =
-      colimit.ι ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
-        P (Arrow.mk (𝟙 i)).left) (F.identityArrowWeightElement D U i) := by
-  apply (cancel_mono (F.identityArrowWeightColimitIso D U P i).hom).mp
-  rw [Iso.inv_hom_id]
-  erw [F.ι_identityArrowWeightColimitIso_hom D U P i (F.identityArrowWeightElement D U i)]
-  change 𝟙 _ = (P i).map (((F.stageFunctorId D i).inv.app (U i)) ≫
+theorem identityArrowWeightColimitIso_inv :
+    (F.identityArrowWeightColimitIso D U i Q).inv =
+      eqToHom (F.identityArrowWeightElement_diagram_obj D U i Q).symm ≫
+        colimit.ι ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ Q)
+          (F.identityArrowWeightElement D U i) := by
+  apply (cancel_mono (F.identityArrowWeightColimitIso D U i Q).hom).mp
+  rw [Iso.inv_hom_id, Category.assoc, F.ι_identityArrowWeightColimitIso_hom]
+  -- Evaluating the inverse unit and then the unit gives the identity on the chosen object.
+  have h : eqToHom (F.identityArrowWeightElement_diagram_obj D U i Q).symm = 𝟙 _ := by
+    exact eqToHom_refl (Q.obj (op (U i))) _
+  erw [h, Category.id_comp]
+  unfold identityArrowWeightElement
+  change 𝟙 _ = Q.map (((F.stageFunctorId D i).inv.app (U i)) ≫
     (F.stageFunctorId D i).hom.app (U i)).op
   rw [Iso.inv_hom_id_app, op_id]
-  exact ((P i).map_id _).symm
+  exact (Q.map_id _).symm
+
+end IdentityArrow
 
 /-- Restriction of the arrow diagram to identity arrows recovers the ordinary
 diagram of sections. -/
-@[expose]
 def stageArrowWeightedDiagramDiagonalIso
     (pId : ∀ i, p (𝟙 i) = whiskerRight (NatTrans.op (F.stageFunctorId D i).hom) (P i))
     (pComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
@@ -369,50 +410,124 @@ def stageArrowWeightedDiagramDiagonalIso
       μId μComp P (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
     let K (i : I) := Arrow.mk (𝟙 i)
     let e (i : I) := eqToIso (TauCeti.identityArrow_obj i)
+    letI (i : I) : HasColimit
+        ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ P i) :=
+      inferInstanceAs (HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
+        P (Arrow.mk (𝟙 i)).left))
     refine Functor.isoWhiskerRight (TauCeti.identityArrow.isoCopyObj K e) H ≪≫
-      NatIso.ofComponents (fun i ↦ F.identityArrowWeightColimitIso D U P i) ?_
+      NatIso.ofComponents (fun i ↦ F.identityArrowWeightColimitIso D U i (P i)) ?_
     intro i j f
     let g : Arrow.mk (𝟙 i) ⟶ Arrow.mk (𝟙 j) := Arrow.homMk f f (by simp)
-    change H.map _ ≫ (F.identityArrowWeightColimitIso D U P j).hom =
-      (F.identityArrowWeightColimitIso D U P i).hom ≫ _
+    -- The copied identity-arrow functor has the chosen identity arrows as objects.
+    change H.map _ ≫ (F.identityArrowWeightColimitIso D U j (P j)).hom =
+      (F.identityArrowWeightColimitIso D U i (P i)).hom ≫ _
     have hf : (TauCeti.identityArrow.copyObj K e).map f = g :=
       TauCeti.identityArrow_map_transported f
     rw [hf]
-    let _ : HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ P i) :=
-      inferInstanceAs (HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
-        P (Arrow.mk (𝟙 i)).left))
-    let _ : HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 j)))).op ⋙ P j) :=
-      inferInstanceAs (HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 j)))).op ⋙
-        P (Arrow.mk (𝟙 j)).left))
+    -- Evaluate the weighted diagram and the section diagram on the transported square.
     change Elements.mapWeightedColimit (F.stageFunctor D f)
         (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g) (p f) ≫
-        (F.identityArrowWeightColimitIso D U P j).hom =
-      (F.identityArrowWeightColimitIso D U P i).hom ≫
+        (F.identityArrowWeightColimitIso D U j (P j)).hom =
+      (F.identityArrowWeightColimitIso D U i (P i)).hom ≫
         (p f).app (op (U i)) ≫ (P j).map (μ f).op
     apply colimit.hom_ext
     intro x
     rw [Elements.ι_mapWeightedColimit_assoc]
     erw [
-      F.ι_identityArrowWeightColimitIso_hom D U P j,
-      F.ι_identityArrowWeightColimitIso_hom_assoc D U P i]
+      F.ι_identityArrowWeightColimitIso_hom D U j (P j),
+      F.ι_identityArrowWeightColimitIso_hom_assoc D U i (P i)]
     let s := x.unop.val ≫ (F.stageFunctorId D i).hom.app x.unop.obj
     have h := (p f).naturality s.op
+    -- The presheaf pulled back along a transition acts by the opposite of that transition map.
     change (P i).map s.op ≫ (p f).app (op (U i)) =
       (p f).app (op x.unop.obj) ≫ (P j).map ((F.stageFunctor D f).map s).op at h
     rw [reassoc_of% h]
     apply congrArg ((p f).app (op x.unop.obj) ≫ ·)
     rw [← Functor.map_comp, ← op_comp]
     apply congrArg (fun t : U j ⟶ (F.stageFunctor D f).obj x.unop.obj ↦ (P j).map t.op)
+    -- The elements map transports the Hom element by the square comparison.
     change (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g).app x.unop.obj x.unop.val ≫
       (F.stageFunctorId D j).hom.app ((F.stageFunctor D f).obj x.unop.obj) =
       μ f ≫ (F.stageFunctor D f).map s
     have hSquare := F.stageArrowSquareIso_diagonal D f x.unop.obj
+    -- The diagonal square is the arrow with both components equal to the transition.
     change (F.stageArrowSquareIso D g).hom.app x.unop.obj ≫
       (F.stageFunctorId D j).hom.app ((F.stageFunctor D f).obj x.unop.obj) =
       (F.stageFunctor D f).map ((F.stageFunctorId D i).hom.app x.unop.obj) at hSquare
     simp only [stageArrowWeightMap_app_apply, Category.assoc, s, Functor.map_comp]
     erw [hSquare]
     rfl
+
+
+section DiagramFormulas
+
+variable (pId : ∀ i, p (𝟙 i) = whiskerRight (NatTrans.op (F.stageFunctorId D i).hom) (P i))
+variable (pComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
+  p (f ≫ g) = (p f ≫ whiskerLeft (F.stageFunctor D f).op (p g)) ≫
+    whiskerRight (NatTrans.op (F.stageFunctorComp D f g).hom) (P k))
+
+local notation "S" => stageSectionDiagram F D U (fun {_ _} f ↦ μ f) μId μComp P
+  (fun {_ _} f ↦ p f) pId (fun {_ _ _} f g ↦ pComp f g)
+local notation "W" => stageArrowWeightedDiagram F D U (fun {_ _} f ↦ μ f) μId μComp P
+  (fun {_ _} f ↦ p f) pId (fun {_ _ _} f g ↦ pComp f g)
+local notation "dIso" => stageArrowWeightedDiagramDiagonalIso F D U (fun {_ _} f ↦ μ f)
+  μId μComp P (fun {_ _} f ↦ p f) pId (fun {_ _ _} f g ↦ pComp f g)
+
+omit [∀ a : Arrow I, HasColimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left)] in
+/-- The section diagram evaluates the presheaf at the chosen object of each stage. -/
+theorem stageSectionDiagram_obj (i : I) :
+    (S).obj i = (P i).obj (op (U i)) := by
+  unfold stageSectionDiagram
+  rfl
+
+omit [∀ a : Arrow I, HasColimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left)] in
+/-- The section diagram maps a transition using the presheaf comparison and restriction. -/
+theorem stageSectionDiagram_map {i j : I} (f : i ⟶ j) :
+    (S).map f =
+      eqToHom (F.stageSectionDiagram_obj D U (fun {_ _} h ↦ μ h) μId μComp P
+        (fun {_ _} h ↦ p h) pId (fun {_ _ _} a b ↦ pComp a b) i) ≫
+      (p f).app (op (U i)) ≫ (P j).map (μ f).op ≫
+      eqToHom (F.stageSectionDiagram_obj D U (fun {_ _} h ↦ μ h) μId μComp P
+        (fun {_ _} h ↦ p h) pId (fun {_ _ _} a b ↦ pComp a b) j).symm := by
+  unfold stageSectionDiagram
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+
+/-- Each arrow gives the weighted colimit in its source stage. -/
+theorem stageArrowWeightedDiagram_obj (a : Arrow I) :
+    (W).obj a = colimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left) := by
+  unfold stageArrowWeightedDiagram TauCeti.weightedColimitDiagram
+  rfl
+
+local notation "wObj" => stageArrowWeightedDiagram_obj F D U (fun {_ _} f ↦ μ f) μId μComp P
+  (fun {_ _} f ↦ p f) pId (fun {_ _ _} f g ↦ pComp f g)
+local notation "sObj" => stageSectionDiagram_obj F D U (fun {_ _} f ↦ μ f) μId μComp P
+  (fun {_ _} f ↦ p f) pId (fun {_ _ _} f g ↦ pComp f g)
+
+/-- A square of arrows acts on the diagram by the weighted-colimit map. -/
+theorem stageArrowWeightedDiagram_map {a b : Arrow I} (q : a ⟶ b) :
+    (W).map q = eqToHom (wObj a) ≫
+      Elements.mapWeightedColimit (F.stageFunctor D q.left)
+        (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q) (p q.left) ≫
+      eqToHom (wObj b).symm := by
+  unfold stageArrowWeightedDiagram TauCeti.weightedColimitDiagram
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+
+/-- At each stage the diagonal comparison is the identity-arrow evaluation. -/
+theorem stageArrowWeightedDiagramDiagonalIso_hom_app (i : I) :
+    letI : HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ P i) :=
+      inferInstanceAs (HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
+        P (Arrow.mk (𝟙 i)).left))
+    (dIso).hom.app i =
+      eqToHom ((congrArg (W).obj (TauCeti.identityArrow_obj i)).trans (wObj (.mk (𝟙 i)))) ≫
+        (F.identityArrowWeightColimitIso D U i (P i)).hom ≫ eqToHom (sObj i).symm := by
+  dsimp only [stageArrowWeightedDiagramDiagonalIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoCopyObj,
+    NatIso.ofComponents, eqToIso.hom]
+  erw [eqToHom_map]
+  erw [eqToHom_refl, Category.comp_id]
+  rfl
+
+end DiagramFormulas
 
 end WeightedDiagram
 

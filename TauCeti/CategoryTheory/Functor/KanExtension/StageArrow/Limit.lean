@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Limits.StageArrow.Weights
+public import TauCeti.CategoryTheory.Functor.KanExtension.StageArrow.Weights
 public import TauCeti.CategoryTheory.Elements.CostructuredArrow
-public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Pseudofunctor
 
 /-!
 # Comparing stage arrow weights to the limit
@@ -127,9 +126,11 @@ def stageArrowLimitWeightComparison (a : Arrow I) :
   naturality V W f := by
     ext g
     have h := (F.stageLimitFunctorIso c a.hom).hom.naturality f
+    -- Expand the action of the composite stage functor in the naturality equation.
     change (F.stageLimitFunctor c a.right).map ((F.stageFunctor D a.hom).map f) ≫
         (F.stageLimitFunctorIso c a.hom).hom.app W =
       (F.stageLimitFunctorIso c a.hom).hom.app V ≫ (F.stageLimitFunctor c a.left).map f at h
+    -- Evaluate the two Hom weights by postcomposition on the represented morphism.
     change δ a.right ≫ (F.stageLimitFunctor c a.right).map
         (g ≫ (F.stageFunctor D a.hom).map f) ≫ (F.stageLimitFunctorIso c a.hom).hom.app W =
       (δ a.right ≫ (F.stageLimitFunctor c a.right).map g ≫
@@ -151,6 +152,17 @@ def stageLimitWeightTransition {i j : I} (a : i ⟶ j) :
     F.stageLimitWeight c X i ⟶ F.stageFunctor D a ⋙ F.stageLimitWeight c X j :=
   Functor.whiskerRight (F.stageLimitFunctorIso c a).inv (coyoneda.obj (op X))
 
+/-- The transition acts by postcomposition with inverse base change. -/
+@[simp]
+theorem stageLimitWeightTransition_app_apply {i j : I} (a : i ⟶ j)
+    (V : F.obj (.mk (D.obj i))) (g : X ⟶ (F.stageLimitFunctor c i).obj V) :
+    (show (X ⟶ (F.stageLimitFunctor c i).obj V) ⟶
+        (X ⟶ (F.stageLimitFunctor c j).obj ((F.stageFunctor D a).obj V)) from
+      (F.stageLimitWeightTransition c X a).app V) g =
+        g ≫ (F.stageLimitFunctorIso c a).inv.app V := by
+  unfold stageLimitWeightTransition
+  rfl
+
 /-- The comparison to the limit respects arrow squares when the chosen limit
 identifications commute with transitions. -/
 theorem stageArrowLimitWeightComparison_naturality
@@ -166,6 +178,7 @@ theorem stageArrowLimitWeightComparison_naturality
   funext V
   apply ConcreteCategory.hom_ext
   intro g
+  -- Evaluate both transformations on a weight element to compare their base changes.
   change δ b.right ≫ (F.stageLimitFunctor c b.right).map
       ((F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q).app V g) ≫
       (F.stageLimitFunctorIso c b.hom).hom.app ((F.stageFunctor D q.left).obj V) =
@@ -174,6 +187,7 @@ theorem stageArrowLimitWeightComparison_naturality
       (F.stageLimitFunctorIso c q.left).inv.app V
   apply (cancel_mono ((F.stageLimitFunctorIso c q.left).hom.app V)).mp
   have hn := (F.stageLimitFunctorIso c q.right).hom.naturality g
+  -- Expand the composite functor in the base-change naturality equation.
   change (F.stageLimitFunctor c b.right).map ((F.stageFunctor D q.right).map g) ≫
       (F.stageLimitFunctorIso c q.right).hom.app ((F.stageFunctor D a.hom).obj V) =
     (F.stageLimitFunctorIso c q.right).hom.app (U a.right) ≫
@@ -186,30 +200,30 @@ theorem stageArrowLimitWeightComparison_naturality
 section KanComparison
 
 variable {A : Type*} [Category* A]
-variable (P : ∀ i, (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ A)
-variable (E : ∀ i, LeftExtension (F.stageLimitFunctor c i).op (P i))
-variable (hE : ∀ i, (E i).IsPointwiseLeftKanExtensionAt (op X))
-variable [∀ a : Arrow I, HasColimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left)]
-variable [∀ i, HasColimit ((Elements.π (F.stageLimitWeight c X i)).op ⋙ P i)]
-variable [∀ i, HasColimit (CostructuredArrow.proj (F.stageLimitFunctor c i).op (op X) ⋙ P i)]
+variable (a : Arrow I) (P : (F.obj (.mk (D.obj a.left)))ᵒᵖ ⥤ A)
+variable (E : LeftExtension (F.stageLimitFunctor c a.left).op P)
+variable (hE : E.IsPointwiseLeftKanExtensionAt (op X))
+variable [HasColimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P)]
+variable [HasColimit ((Elements.π (F.stageLimitWeight c X a.left)).op ⋙ P)]
+variable [HasColimit (CostructuredArrow.proj (F.stageLimitFunctor c a.left).op (op X) ⋙ P)]
 
 /-- Map the weighted colimit at an arrow to the value at the limit object
 of the left Kan extension from the source stage. -/
-def stageArrowKanComparison (a : Arrow I) :
-    colimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left) ⟶
-      (E a.left).right.obj (op X) :=
+def stageArrowKanComparison :
+    colimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P) ⟶
+      E.right.obj (op X) :=
   Elements.mapWeightedColimit (𝟭 _)
     (F.stageArrowLimitWeightComparison c U X δ a ≫ (F.stageLimitWeight c X a.left).leftUnitor.inv)
-    (P a.left).leftUnitor.inv ≫
-      (hE a.left).isoColimitHomElements.inv
+    (P).leftUnitor.inv ≫
+      hE.isoColimitHomElements.inv
 
 /-- The arrow-to-limit Kan comparison sends each generator to its pointwise
 Kan structure map indexed by the base-changed morphism. -/
 @[reassoc]
-theorem ι_stageArrowKanComparison (a : Arrow I) (x : (F.stageArrowWeight D U a).Elementsᵒᵖ) :
-    colimit.ι ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left) x ≫
-      F.stageArrowKanComparison c U X δ P E hE a =
-    (E a.left).hom.app (op x.unop.obj) ≫ (E a.left).right.map
+theorem ι_stageArrowKanComparison (x : (F.stageArrowWeight D U a).Elementsᵒᵖ) :
+    colimit.ι ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P) x ≫
+      F.stageArrowKanComparison c U X δ a P E hE =
+    E.hom.app (op x.unop.obj) ≫ E.right.map
       ((F.stageArrowLimitWeightComparison c U X δ a).app x.unop.obj x.unop.val).op := by
   unfold stageArrowKanComparison
   rw [Elements.ι_mapWeightedColimit_assoc]
@@ -218,44 +232,61 @@ theorem ι_stageArrowKanComparison (a : Arrow I) (x : (F.stageArrowWeight D U a)
   erw [Category.id_comp]
   rfl
 
+end KanComparison
+
+variable {A : Type*} [Category* A]
+
 /-- The stage-arrow comparison intertwines maps of weights and presheaves with
 the maps of their pointwise Kan extensions. -/
 theorem stageArrowKanComparison_naturality
     (μ : ∀ ⦃i j : I⦄ (a : i ⟶ j), U j ⟶ (F.stageFunctor D a).obj (U i))
     {a b : Arrow I} (q : a ⟶ b)
-    (p : P a.left ⟶ (F.stageFunctor D q.left).op ⋙ P b.left)
-    (θ : (E a.left).right ⟶ (E b.left).right)
-    (hθ : ∀ V : F.obj (.mk (D.obj a.left)), (E a.left).hom.app (op V) ≫
+    (P₁ : (F.obj (.mk (D.obj a.left)))ᵒᵖ ⥤ A)
+    (P₂ : (F.obj (.mk (D.obj b.left)))ᵒᵖ ⥤ A)
+    (E₁ : LeftExtension (F.stageLimitFunctor c a.left).op P₁)
+    (E₂ : LeftExtension (F.stageLimitFunctor c b.left).op P₂)
+    (hE₁ : E₁.IsPointwiseLeftKanExtensionAt (op X))
+    (hE₂ : E₂.IsPointwiseLeftKanExtensionAt (op X))
+    [HasColimit ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P₁)]
+    [HasColimit ((Elements.π (F.stageArrowWeight D U b)).op ⋙ P₂)]
+    [HasColimit ((Elements.π (F.stageLimitWeight c X a.left)).op ⋙ P₁)]
+    [HasColimit ((Elements.π (F.stageLimitWeight c X b.left)).op ⋙ P₂)]
+    [HasColimit (CostructuredArrow.proj (F.stageLimitFunctor c a.left).op (op X) ⋙ P₁)]
+    [HasColimit (CostructuredArrow.proj (F.stageLimitFunctor c b.left).op (op X) ⋙ P₂)]
+    (p : P₁ ⟶ (F.stageFunctor D q.left).op ⋙ P₂)
+    (θ : E₁.right ⟶ E₂.right)
+    (hθ : ∀ V : F.obj (.mk (D.obj a.left)), E₁.hom.app (op V) ≫
         θ.app (op ((F.stageLimitFunctor c a.left).obj V)) =
-      p.app (op V) ≫ (E b.left).hom.app (op ((F.stageFunctor D q.left).obj V)) ≫
-        (E b.left).right.map ((F.stageLimitFunctorIso c q.left).inv.app V).op)
+      p.app (op V) ≫ E₂.hom.app (op ((F.stageFunctor D q.left).obj V)) ≫
+        E₂.right.map ((F.stageLimitFunctorIso c q.left).inv.app V).op)
     (hWeight : F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q ≫
         whiskerLeft (F.stageFunctor D q.left) (F.stageArrowLimitWeightComparison c U X δ b) =
       F.stageArrowLimitWeightComparison c U X δ a ≫ F.stageLimitWeightTransition c X q.left) :
     Elements.mapWeightedColimit (F.stageFunctor D q.left)
         (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q) p ≫
-      F.stageArrowKanComparison c U X δ P E hE b =
-    F.stageArrowKanComparison c U X δ P E hE a ≫ θ.app (op X) := by
+      F.stageArrowKanComparison c U X δ b P₂ E₂ hE₂ =
+    F.stageArrowKanComparison c U X δ a P₁ E₁ hE₁ ≫ θ.app (op X) := by
   apply colimit.hom_ext
   intro x
   let V := x.unop.obj
   let f := (F.stageArrowLimitWeightComparison c U X δ a).app V x.unop.val
   have hw := ConcreteCategory.congr_hom (NatTrans.congr_app hWeight V) x.unop.val
+  -- The two transformations act on the weight element by their pointwise composites.
   change (F.stageArrowLimitWeightComparison c U X δ b).app
       ((F.stageFunctor D q.left).obj V)
       ((F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q).app V x.unop.val) =
     f ≫ (F.stageLimitFunctorIso c q.left).inv.app V at hw
   rw [Elements.ι_mapWeightedColimit_assoc, F.ι_stageArrowKanComparison,
     F.ι_stageArrowKanComparison_assoc]
-  change p.app (op V) ≫ (E b.left).hom.app (op ((F.stageFunctor D q.left).obj V)) ≫
-      (E b.left).right.map ((F.stageArrowLimitWeightComparison c U X δ b).app
+  -- The elements projection evaluates the transformed generator at the transported object.
+  change p.app (op V) ≫ E₂.hom.app (op ((F.stageFunctor D q.left).obj V)) ≫
+      E₂.right.map ((F.stageArrowLimitWeightComparison c U X δ b).app
         ((F.stageFunctor D q.left).obj V)
         ((F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) q).app V x.unop.val)).op =
-    (E a.left).hom.app (op V) ≫ (E a.left).right.map f.op ≫ θ.app (op X)
+    E₁.hom.app (op V) ≫ E₁.right.map f.op ≫ θ.app (op X)
   rw [hw, op_comp, Functor.map_comp, θ.naturality f.op,
-    ← Category.assoc ((E a.left).hom.app (op V)), hθ, Category.assoc, Category.assoc]
+    ← Category.assoc (E₁.hom.app (op V)), hθ, Category.assoc, Category.assoc]
 
-end KanComparison
 
 section KanDiagramComparison
 
@@ -268,10 +299,7 @@ variable [∀ a : Arrow I, HasColimit ((Elements.π (F.stageArrowWeight D U a)).
 variable [∀ i, HasColimit ((Elements.π (F.stageLimitWeight c X i)).op ⋙ P i)]
 variable [∀ i, HasColimit (CostructuredArrow.proj (F.stageLimitFunctor c i).op (op X) ⋙ P i)]
 
-/-- The comparison along arrow weights is natural into the evaluation of the
-stage Kan extension diagram at the chosen limit object. -/
-@[expose]
-def stageArrowKanDiagramComparison
+variable
     (μ : ∀ ⦃i j : I⦄ (a : i ⟶ j), U j ⟶ (F.stageFunctor D a).obj (U i))
     (μId : ∀ i, μ (𝟙 i) ≫ (F.stageFunctorId D i).hom.app (U i) = 𝟙 (U i))
     (μComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
@@ -288,17 +316,49 @@ def stageArrowKanDiagramComparison
     (hG : ∀ ⦃i j : I⦄ (f : i ⟶ j) (V : F.obj (.mk (D.obj i))),
       (η i).app (op V) ≫ (G.map f).app (op ((F.stageLimitFunctor c i).obj V)) =
         (p f).app (op V) ≫ (η j).app (op ((F.stageFunctor D f).obj V)) ≫
-          (G.obj j).map ((F.stageLimitFunctorIso c f).inv.app V).op) :
+          (G.obj j).map ((F.stageLimitFunctorIso c f).inv.app V).op)
+
+local notation "Wobj" => stageArrowWeightedDiagram_obj F D U (fun {_ _} h ↦ μ h)
+  μId μComp P (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+
+/-- The comparison along arrow weights is natural into the evaluation of the
+stage Kan extension diagram at the chosen limit object. -/
+def stageArrowKanDiagramComparison :
     F.stageArrowWeightedDiagram D U (fun {_ _} h ↦ μ h) μId μComp P
         (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g) ⟶
       Arrow.leftFunc ⋙ G ⋙ (evaluation _ _).obj (op X) where
-  app a := F.stageArrowKanComparison c U X δ P _
-    hE a
-  naturality _ _ q :=
-    F.stageArrowKanComparison_naturality c U X δ P _ hE (fun {_ _} h ↦ μ h)
-      q (p q.left) (G.map q.left) (hG q.left)
+  app a := eqToHom (Wobj a) ≫ F.stageArrowKanComparison c U X δ a (P a.left) _ (hE a.left)
+  naturality a b q := by
+    rw [F.stageArrowWeightedDiagram_map]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    rw [F.stageArrowKanComparison_naturality c U X δ (fun {_ _} h ↦ μ h)
+      q (P a.left) (P b.left) _ _ (hE a.left) (hE b.left) (p q.left) (G.map q.left) (hG q.left)
       (F.stageArrowLimitWeightComparison_naturality c U X δ (fun {_ _} h ↦ μ h)
-        (fun {_ _} f ↦ hδ f) q)
+        (fun {_ _} f ↦ hδ f) q)]
+    rfl
+
+local notation "kanComp" => stageArrowKanDiagramComparison F c U X δ P G η hE
+  (fun {_ _} h ↦ μ h) μId μComp (fun {_ _} f ↦ hδ f)
+  (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g) (fun {_ _} f ↦ hG f)
+
+/-- On an arrow, the diagram comparison is the comparison for that arrow's source extension. -/
+theorem stageArrowKanDiagramComparison_app (a : Arrow I) :
+    (kanComp).app a = eqToHom (Wobj a) ≫ F.stageArrowKanComparison c U X δ a
+      (P a.left) (LeftExtension.mk (G.obj a.left) (η a.left)) (hE a.left) := by
+  unfold stageArrowKanDiagramComparison
+  rfl
+
+/-- A generator of the arrow weight maps to the corresponding pointwise Kan leg. -/
+@[reassoc]
+theorem ι_stageArrowKanDiagramComparison_app (a : Arrow I)
+    (x : (F.stageArrowWeight D U a).Elementsᵒᵖ) :
+    colimit.ι ((Elements.π (F.stageArrowWeight D U a)).op ⋙ P a.left) x ≫
+      eqToHom (Wobj a).symm ≫ (kanComp).app a =
+    (η a.left).app (op x.unop.obj) ≫ (G.obj a.left).map
+      ((F.stageArrowLimitWeightComparison c U X δ a).app x.unop.obj x.unop.val).op := by
+  rw [stageArrowKanDiagramComparison_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact F.ι_stageArrowKanComparison c U X δ a (P a.left)
+    (LeftExtension.mk (G.obj a.left) (η a.left)) (hE a.left) x
 
 end KanDiagramComparison
 
