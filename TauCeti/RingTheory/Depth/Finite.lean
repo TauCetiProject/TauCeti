@@ -167,10 +167,9 @@ theorem depth_eq_depth_of_finite_algebra {R : Type u} {S : Type v} {N : Type w}
   exact (depth_eq_iInf_localization_maximal (R := R) (S := S) (N := N)).trans
     (depth_eq_iInf_localization_maximal (R := S) (S := S) (N := N)).symm
 
-/-- Let `S` be a local `R`-algebra over a Noetherian local ring `R`. If the compatible
-`S`-module `M` is finite over `R`, its depths over `R` and `S` are equal; `S` need not be
-finite over `R`. For nonzero `M`, `IsLocalRing.depth_eq_depth_of_surjective_of_isNoetherianRing`
-identifies the depths over `S` and `S ⧸ Module.annihilator S M`. -/
+/-- Let `S` be a local `R`-algebra over a Noetherian local ring `R`. An `S`-module `M`
+that is finite over `R` by restriction of scalars has equal depths over `R` and `S`,
+without assuming that `S` is finite over `R`. -/
 theorem depth_eq_depth_of_restrictScalars_finite {R : Type u} {S : Type v} {M : Type w}
     [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
     [IsNoetherianRing R] [Small.{w} R] [Small.{w} S]
@@ -196,6 +195,6 @@ theorem depth_eq_depth_of_restrictScalars_finite {R : Type u} {S : Type v} {M : 
   have : IsNoetherianRing B := IsNoetherianRing.of_finite R B
   calc
     depth (ModuleCat.of R M) = depth (ModuleCat.of B M) := depth_eq_depth_of_finite_algebra
-    _ = depth (ModuleCat.of S M) := (depth_eq_depth_of_surjective_of_isNoetherianRing hSurj).symm
+    _ = depth (ModuleCat.of S M) := (depth_eq_depth_of_surjective hSurj).symm
 
 end TauCeti

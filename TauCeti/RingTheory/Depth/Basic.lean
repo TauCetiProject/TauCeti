@@ -34,8 +34,9 @@ ring, with the supremum of the lengths of `M`-regular sequences in `𝔪`. This 
 to dimension, quotients by regular sequences, short exact sequences and modules of linear maps,
 and, after localization, to associated primes. The short exact sequence bounds hold for
 `Ideal.depth I` over any commutative ring. Invariance under ring isomorphisms and localization
-presentations needs no finiteness hypotheses; the dimension and regular-sequence results are for
-Noetherian local rings or, after localization, Noetherian rings.
+presentations needs no finiteness hypotheses. The depth formulas for quotients by regular
+elements and regular sequences need neither finiteness nor Noetherian hypotheses. The dimension
+bounds still use a finite module over a Noetherian local ring.
 The regular-sequence transfer lemmas for linear maps live in
 `TauCeti.RingTheory.Regular.LinearMap`.
 
@@ -65,8 +66,8 @@ The regular-sequence transfer lemmas for linear maps live in
   ring with `Supp N ⊆ V(I)`, `I.depth M ≤ N.depth M`.
 * `IsLocalRing.depth_prod` and `IsLocalRing.depth_eq_depth_self_of_free`: the depth of a product
   is the minimum of the depths, so a nonzero finite free module has the depth of the ring.
-* `IsLocalRing.depth_add_one_le_depth_ker`: for a free presentation `0 → K → F → M → 0` with
-  `K` finite free and `K ⊆ 𝔪 F`, `depth M + 1 ≤ depth K`.
+* `IsLocalRing.depth_add_one_le_depth_ker`: for a short exact sequence `0 → K → F → M → 0`
+  with `K` finite free and `K ⊆ 𝔪 F`, `depth M + 1 ≤ depth K`.
 * `IsLocalRing.depth_quotSMulTop_succ_eq_depth`: dividing a module by an `M`-regular element
   of the maximal ideal lowers the depth by exactly one.
 * `IsLocalRing.depth_quotSMulTop_eq_of_surjective` and
@@ -75,9 +76,9 @@ The regular-sequence transfer lemmas for linear maps live in
 * `IsLocalRing.depth_add_length_eq_depth_of_isRegular`: dividing a module by an `M`-regular
   sequence `r₁, …, rₙ` lowers the depth by exactly `n`.
 * `IsLocalRing.depth_eq_depth_of_surjective`: along a surjective homomorphism of local rings
-  `R → T`, a finite `T`-module has the same depth over `R` as over `T`;
-  `ModuleCat.depth_restrictScalars_of_surjective` is the same statement for
-  `ModuleCat.restrictScalars` along a surjective ring homomorphism.
+  `R → T` with `T` Noetherian, a finite `T`-module has the same depth over `R` as over `T`;
+  `ModuleCat.depth_restrictScalars_of_surjective` states this using
+  `ModuleCat.restrictScalars`.
 * `IsLocalRing.depth_eq_depth_of_bijective`: restriction along an isomorphism of local rings
   preserves depth, without finiteness or Noetherian hypotheses.
 * `RingEquiv.depth_self_eq`: isomorphic local rings have the same depth over
@@ -311,6 +312,12 @@ theorem depth_min_fst_trd_le_snd_of_exact (first : M →ₗ[R] N) (second : N �
 
 end Exact
 
+/-- The maximal ideal annihilates the shrunk residue field used to compute depth via `Ext`. -/
+private theorem maximalIdeal_le_annihilator_shrink_residueField {R : Type u} [CommRing R]
+    [IsLocalRing R] [Small.{v} R] :
+    maximalIdeal R ≤ Module.annihilator R (Shrink.{v} (R ⧸ maximalIdeal R)) := by
+  rw [(Shrink.linearEquiv R _).annihilator_eq, Ideal.annihilator_quotient]
+
 section Free
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [Small.{v} R]
@@ -344,21 +351,20 @@ theorem depth_eq_depth_self_of_free (M : Type v) [AddCommGroup M] [Module R M] [
     (LinearEquiv.funCongrLeft R R (Fintype.equivFin _).symm)), key _ Fintype.card_pos]
 
 open CategoryTheory Abelian in
-/-- If `0 → K → F → M → 0` is a free presentation with `K` finite free and `K ⊆ 𝔪 F`, then
-`depth M + 1 ≤ depth K`. -/
+/-- If `g : F →ₗ[R] M` is surjective and its kernel `K` is finite free and contained in
+`𝔪 F`, then `depth M + 1 ≤ depth K`. -/
 theorem depth_add_one_le_depth_ker {F M : Type v} [AddCommGroup F] [Module R F]
     [AddCommGroup M] [Module R M] {g : F →ₗ[R] M} (hg : Function.Surjective g)
     [Module.Free R (LinearMap.ker g)] [Module.Finite R (LinearMap.ker g)]
     (hker : LinearMap.ker g ≤ maximalIdeal R • ⊤) :
     depth (ModuleCat.of R M) + 1 ≤ depth (ModuleCat.of R (LinearMap.ker g)) := by
-  have hI : maximalIdeal R ≤ Module.annihilator R (Shrink.{v} (R ⧸ maximalIdeal R)) := by
-    rw [(Shrink.linearEquiv R _).annihilator_eq, Ideal.annihilator_quotient]
   have hrange : LinearMap.range (LinearMap.ker g).subtype ≤ maximalIdeal R • ⊤ := by
     rwa [Submodule.range_subtype]
   have key (n : ℕ) (x : Ext (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R)))
       (ModuleCat.of R (LinearMap.ker g)) n) :
       x.comp (Ext.mk₀ (ModuleCat.ofHom (LinearMap.ker g).subtype)) (add_zero n) = 0 :=
-    Ext.comp_mk₀_eq_zero_of_range_le_smul_top hI _ hrange x
+    Ext.comp_mk₀_eq_zero_of_range_le_smul_top
+      maximalIdeal_le_annihilator_shrink_residueField _ hrange x
   have h := ModuleCat.depth_trd_add_one_le_fst_of_comp_mk₀_eq_zero
     (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) (LinearMap.shortExact_shortComplexKer hg) key
   unfold IsLocalRing.depth Ideal.depth
@@ -456,13 +462,12 @@ theorem depth_quotSMulTop_succ_eq_depth {x : R} (reg : IsSMulRegular M x)
     (hx : x ∈ maximalIdeal R) :
     depth (ModuleCat.of R (QuotSMulTop x M)) + 1 = depth (ModuleCat.of R M) := by
   refine le_antisymm ?_ (depth_le_depth_quotSMulTop_succ reg)
-  have hI : maximalIdeal R ≤ Module.annihilator R (Shrink.{v} (R ⧸ maximalIdeal R)) := by
-    rw [(Shrink.linearEquiv R _).annihilator_eq, Ideal.annihilator_quotient]
   have key (n : ℕ) (e : Ext (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R)))
       (ModuleCat.of R M) n) : e.comp (Ext.mk₀ ((ModuleCat.of R M).smulShortComplex x).f)
         (add_zero n) = 0 := by
     rw [ModuleCat.smulShortComplex_f_eq_smul_id, ← Ext.smul_eq_comp_mk₀]
-    exact Ext.smul_eq_zero_of_mem_annihilator_left (hI hx) e
+    exact Ext.smul_eq_zero_of_mem_annihilator_left
+      (maximalIdeal_le_annihilator_shrink_residueField hx) e
   exact ModuleCat.depth_trd_add_one_le_fst_of_comp_mk₀_eq_zero _
     (IsSMulRegular.smulShortComplex_shortExact (M := ModuleCat.of R M) reg) key
 
@@ -568,7 +573,9 @@ theorem depth_hom_ge {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing
     exact le_sSup ⟨scalars.take (predecessor + 1), homRegular, prefixMembership,
       by simp [List.length_take, Nat.min_eq_left length]⟩
 
-private theorem depth_eq_zero_iff_exists_smul_eq_zero :
+/-- A module over a local ring has depth zero if and only if it has a nonzero element
+annihilated by the maximal ideal. -/
+theorem depth_eq_zero_iff_exists_smul_eq_zero :
     depth (ModuleCat.of R M) = 0 ↔ ∃ m : M, m ≠ 0 ∧ ∀ r ∈ maximalIdeal R, r • m = 0 := by
   rw [depth_eq_zero_iff_nontrivial_linearMap, nontrivial_iff_exists_ne 0]
   constructor
@@ -582,8 +589,10 @@ private theorem depth_eq_zero_iff_exists_smul_eq_zero :
       have ha : Submodule.Quotient.mk a = a • (Submodule.Quotient.mk 1 : R ⧸ maximalIdeal R) := by
         rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
       rw [ha, map_smul, hm, smul_zero, LinearMap.zero_apply]
-    · rw [← map_smul, ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
-        (Submodule.Quotient.mk_eq_zero (maximalIdeal R)).2 hr, map_zero]
+    · have hsmul : r • (Submodule.Quotient.mk 1 : R ⧸ maximalIdeal R) = 0 := by
+        rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
+        exact (Submodule.Quotient.mk_eq_zero (maximalIdeal R)).2 hr
+      rw [← map_smul, hsmul, map_zero]
   · rintro ⟨m, hm, hann⟩
     let f : R ⧸ maximalIdeal R →ₗ[R] M := (maximalIdeal R).liftQ
       (LinearMap.toSpanSingleton R M m) fun r hr ↦ by
@@ -595,19 +604,14 @@ private theorem depth_eq_zero_iff_exists_smul_eq_zero :
 
 /-- Restricting a finite module along a surjective homomorphism of local rings preserves depth
 when the target is Noetherian, even if the source is not. -/
-theorem depth_eq_depth_of_surjective_of_isNoetherianRing {T : Type*} [CommRing T] [IsLocalRing T]
+theorem depth_eq_depth_of_surjective {T : Type*} [CommRing T] [IsLocalRing T]
     [IsNoetherianRing T] [Algebra R T] [Small.{v} T] [Module T M] [IsScalarTower R T M]
     [Module.Finite T M] (hsurj : Function.Surjective (algebraMap R T)) :
     depth (ModuleCat.of R M) = depth (ModuleCat.of T M) := by
   have : IsLocalHom (algebraMap R T) := .of_surjective _ hsurj
   have hmem (x : R) : algebraMap R T x ∈ maximalIdeal T ↔ x ∈ maximalIdeal R := by
     rw [← Ideal.mem_comap, maximalIdeal_comap]
-  apply eq_of_forall_le_iff
-  suffices h : ∀ n : ℕ,
-      (n : ℕ∞) ≤ depth (ModuleCat.of R M) ↔ (n : ℕ∞) ≤ depth (ModuleCat.of T M) by
-    intro n
-    refine ⟨fun hr ↦ ENat.forall_natCast_le_iff_le.1 fun k hk ↦ (h k).1 (hk.trans hr),
-      fun ht ↦ ENat.forall_natCast_le_iff_le.1 fun k hk ↦ (h k).2 (hk.trans ht)⟩
+  apply ENat.eq_of_forall_natCast_le_iff
   intro n
   induction n generalizing M with
   | zero => simp
@@ -639,48 +643,10 @@ theorem depth_eq_depth_of_surjective_of_isNoetherianRing {T : Type*} [CommRing T
       ENat.add_le_add_iff_right ENat.one_ne_top, ENat.add_le_add_iff_right ENat.one_ne_top]
     exact ih
 
-/-- Depth is unchanged under restriction of scalars along a surjective homomorphism of local rings
-`R → T`: a finite `T`-module `M` has the same depth over `R` as over `T`. The `M`-regular
-sequences in the maximal ideal of `T` are exactly the images of those in the maximal ideal of
-`R`. -/
-theorem depth_eq_depth_of_surjective [IsNoetherianRing R] {T : Type*} [CommRing T]
-    [IsLocalRing T] [Algebra R T] [Small.{v} T] [Module T M] [IsScalarTower R T M]
-    [Module.Finite T M] (hsurj : Function.Surjective (algebraMap R T)) :
-    depth (ModuleCat.of R M) = depth (ModuleCat.of T M) := by
-  have : IsLocalHom (algebraMap R T) := .of_surjective _ hsurj
-  have : IsNoetherianRing T := isNoetherianRing_of_surjective R T (algebraMap R T) hsurj
-  have : Module.Finite R T := .of_surjective (Algebra.linearMap R T) hsurj
-  have : Module.Finite R M := .trans T M
-  cases subsingleton_or_nontrivial M
-  · rw [depth_eq_top_of_subsingleton, depth_eq_top_of_subsingleton]
-  -- A sequence in `R` is `M`-regular in `𝔪_R` exactly when its image is `M`-regular in `𝔪_T`.
-  have key (rs : List R) : (IsRegular M (rs.map (algebraMap R T)) ∧
-      ∀ t ∈ rs.map (algebraMap R T), t ∈ maximalIdeal T) ↔
-      (IsRegular M rs ∧ ∀ r ∈ rs, r ∈ maximalIdeal R) := by
-    have hmem : (∀ t ∈ rs.map (algebraMap R T), t ∈ maximalIdeal T) ↔
-        ∀ r ∈ rs, r ∈ maximalIdeal R := by
-      simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-      exact forall₂_congr fun r _ ↦ by rw [← Ideal.mem_comap, maximalIdeal_comap]
-    rw [hmem, and_congr_left_iff]
-    intro hm
-    rw [isRegular_iff_isWeaklyRegular_of_subset_maximalIdeal hm,
-      isRegular_iff_isWeaklyRegular_of_subset_maximalIdeal (hmem.2 hm),
-      isWeaklyRegular_map_algebraMap_iff]
-  rw [depth_eq_sSup_length_isRegular, depth_eq_sSup_length_isRegular]
-  congr 1
-  ext n
-  refine ⟨fun ⟨rs, h, hm, hn⟩ ↦ ?_, fun ⟨ts, h, hm, hn⟩ ↦ ?_⟩
-  · obtain ⟨h, hm⟩ := (key rs).2 ⟨h, hm⟩
-    exact ⟨_, h, hm, by rw [List.length_map, hn]⟩
-  · obtain ⟨rs, rfl⟩ : ∃ rs : List R, rs.map (algebraMap R T) = ts :=
-      ⟨ts.map (Function.surjInv hsurj), by simp⟩
-    obtain ⟨h, hm⟩ := (key rs).1 ⟨h, hm⟩
-    exact ⟨rs, h, hm, by rw [← hn, List.length_map]⟩
-
-/-- Restricting scalars along a surjective homomorphism of local rings `S → T`, with `S`
-Noetherian, preserves the depth of a finitely generated `T`-module. -/
+/-- Restricting scalars along a surjective homomorphism of local rings `S → T` preserves
+the depth of a finite `T`-module when `T` is Noetherian. -/
 theorem _root_.ModuleCat.depth_restrictScalars_of_surjective {S T : Type*} [CommRing S]
-    [CommRing T] [IsLocalRing S] [IsNoetherianRing S] [IsLocalRing T] [Small.{v} S] [Small.{v} T]
+    [CommRing T] [IsLocalRing S] [IsLocalRing T] [IsNoetherianRing T] [Small.{v} S] [Small.{v} T]
     (f : S →+* T) (hf : Function.Surjective f) (N : ModuleCat.{v} T) [Module.Finite T N] :
     depth ((ModuleCat.restrictScalars f).obj N) = depth N := by
   -- The restricted module is `N` with the `S`-action through `f`.
