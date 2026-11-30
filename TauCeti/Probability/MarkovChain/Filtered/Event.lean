@@ -61,8 +61,9 @@ theorem isMarkovChain_iff_condExp_indicator (hX : Adapted ℱ X) :
       (integrable_condExp.congr hc)
     exact isMarkovChain_of_map_restrict_add_one hX fun n A hA =>
       Measure.ext fun B hB =>
-        μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
-          hX.measurable.aemeasurable hA hB (measure_ne_top _ _)
+        μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hA hB
+          hX.measurable.aemeasurable hX.measurable.aemeasurable
+          (hX.measurable hB).nullMeasurableSet (measure_ne_top _ _)
           (.of_forall fun _ => measure_ne_top _ _) (h n hB)
 
 /-- For an adapted process with countably many measurable states and a finite sample measure,
@@ -75,8 +76,9 @@ theorem isMarkovChain_iff_condExp_indicator_singleton [Countable S]
   refine ⟨fun h n y => (isMarkovChain_iff_condExp_indicator hX).mp h n (measurableSet_singleton y),
     fun h => isMarkovChain_of_map_restrict_add_one hX fun n A hA => ?_⟩
   exact Measure.ext_of_singleton fun y =>
-    μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
-      hX.measurable.aemeasurable hA (measurableSet_singleton y) (measure_ne_top _ _)
+    μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hA (measurableSet_singleton y)
+      hX.measurable.aemeasurable hX.measurable.aemeasurable
+      (hX.measurable (measurableSet_singleton y)).nullMeasurableSet (measure_ne_top _ _)
       (.of_forall fun _ => measure_ne_top _ _) (h n y)
 
 end TauCeti.Probability

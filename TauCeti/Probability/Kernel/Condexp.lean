@@ -27,31 +27,33 @@ namespace MeasureTheory.Measure
 
 /-- If `κ (X ω)` gives the conditional probability that `Y ω` lies in `B` given `m`, then
 on each `m`-measurable event `A`, the law of `Y` under `μ.restrict A` agrees on `B` with
-the composition of `κ` and the law of `X` under the same restriction. The event `Y ⁻¹' B`
-must have finite mass, and `κ (X ω) B` must be finite almost everywhere on `A`. -/
+the composition of `κ` and the law of `X` under the same restriction. Both maps need only be
+almost everywhere measurable under `μ.restrict A`. The event `Y ⁻¹' B` must be null measurable
+and have finite mass under `μ`, and `κ (X ω) B` must be finite almost everywhere on `A`. -/
 theorem map_restrict_apply_eq_comp_of_condExp_indicator
     {Ω α β : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure Ω) {κ : Kernel α β} {X : Ω → α} {Y : Ω → β}
-    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
     {A : Set Ω} (hA : MeasurableSet[m] A) {B : Set β} (hB : MeasurableSet B)
-    (hYB : μ (Y ⁻¹' B) ≠ ∞) (hκB : ∀ᵐ ω ∂μ.restrict A, κ (X ω) B ≠ ∞)
+    (hX : AEMeasurable X (μ.restrict A)) (hY : AEMeasurable Y (μ.restrict A))
+    (hYB : NullMeasurableSet (Y ⁻¹' B) μ) (hμYB : μ (Y ⁻¹' B) ≠ ∞)
+    (hκB : ∀ᵐ ω ∂μ.restrict A, κ (X ω) B ≠ ∞)
     (h : μ[(Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) | m] =ᵐ[μ] fun ω => (κ (X ω)).real B) :
     (μ.restrict A).map Y B = (κ ∘ₘ (μ.restrict A).map X) B := by
   have hi : Integrable ((Y ⁻¹' B).indicator (fun _ => (1 : ℝ))) μ :=
-    (integrable_indicator_iff₀ (hY.nullMeasurableSet_preimage hB)).2 (integrableOn_const hYB)
+    (integrable_indicator_iff₀ hYB).2 (integrableOn_const hμYB)
   have hκi : Integrable (fun ω => (κ (X ω)).real B) (μ.restrict A) :=
     integrable_condExp.integrableOn.congr (ae_restrict_of_ae h)
   calc
     _ = ENNReal.ofReal (∫ ω in A, (Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) ω ∂μ) := by
-      rw [map_apply_of_aemeasurable hY.restrict hB,
-        integral_indicator₀ (hY.restrict.nullMeasurableSet_preimage hB),
-        setIntegral_one_eq_measureReal, ofReal_measureReal (ne_top_of_le_ne_top hYB
+      rw [map_apply_of_aemeasurable hY hB, integral_indicator₀ (hY.nullMeasurableSet_preimage hB),
+        setIntegral_one_eq_measureReal, ofReal_measureReal (ne_top_of_le_ne_top hμYB
           (restrict_le_self _))]
     _ = ENNReal.ofReal (∫ ω in A, (κ (X ω)).real B ∂μ) := by
       rw [← setIntegral_condExp (μ := μ) hm hi hA, integral_congr_ae (ae_restrict_of_ae h)]
     _ = _ := by
       rw [bind_apply hB κ.aemeasurable,
-        lintegral_map' (κ.measurable_coe hB).aemeasurable hX.restrict,
+        lintegral_map' (κ.measurable_coe hB).aemeasurable hX,
         ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)]
       exact lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
 
