@@ -34,7 +34,8 @@ almost no point lies on the reduced boundaries of three cells
   (`TauCeti.Cluster.weightedPerimeter_biUnion_cell_eq_sum_interfaceArea`);
 * `P_μ(Ω_i) = Σ_{j ≠ i} A_ij` (`TauCeti.Cluster.weightedPerimeter_cell_eq_sum_interfaceArea`);
 * the total perimeter is `P_μ(Ω) = Σ_{i < j} A_ij`
-  (`TauCeti.Cluster.perimeter_eq_sum_interfaceArea`);
+  (`TauCeti.Cluster.perimeter_eq_sum_interfaceArea`), so each `A_ij`, `i ≠ j`, is at most `P_μ(Ω)`
+  and finite (`TauCeti.Cluster.interfaceArea_le_perimeter`, `TauCeti.Cluster.interfaceArea_ne_top`);
 * grouping cells by a map `f : Fin q → Fin p` (`TauCeti.Cluster.coarsen`) leaves the interfaces
   between cells sent to different indices, so the grouped cluster has total perimeter
   `Σ_{i < j, f i ≠ f j} A_ij` (`TauCeti.Cluster.perimeter_coarsen_eq_sum_interfaceArea`), that is
@@ -284,6 +285,11 @@ theorem interfaceArea_le_perimeter (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank �
         Finset.single_le_sum (f := fun i => ∑ j ∈ Finset.Ioi i, Ω.interfaceArea i j)
           (fun _ _ => zero_le) (Finset.mem_univ i)
 
+/-- For a `C¹` weight, in dimension `n ≥ 2`, an interface area `A_ij` with `i ≠ j` is finite. -/
+theorem interfaceArea_ne_top (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ E) (Ω : Cluster W q)
+    {i j : Fin q} (hij : i ≠ j) : Ω.interfaceArea i j ≠ ∞ :=
+  ((Ω.interfaceArea_le_perimeter hW hn hij).trans_lt Ω.perimeter_lt_top).ne
+
 /-- **The perimeter of a grouped cluster.** For a `C¹` weight, in dimension `n ≥ 2`, and a map
 `f : Fin q → Fin p`, the total perimeter of the cluster whose `k`-th cell is `⋃_{f i = k} Ω_i` is
 the sum of the interface areas `A_ij`, `i < j`, between cells sent to different indices. -/
@@ -375,8 +381,7 @@ theorem perimeter_coarsen_eq_sub_interfaceArea (hW : ContDiff ℝ 1 W) (hn : 2 �
     {p : ℕ} (Ω : Cluster W q) {f : Fin q → Fin p} {i j : Fin q} (hij : i ≠ j)
     (hf : ∀ a b, a ≠ b → (f a = f b ↔ s(a, b) = s(i, j))) :
     (Ω.coarsen hW f).perimeter = Ω.perimeter - Ω.interfaceArea i j :=
-  ENNReal.eq_sub_of_add_eq
-    ((Ω.interfaceArea_le_perimeter hW hn hij).trans_lt Ω.perimeter_lt_top).ne
+  ENNReal.eq_sub_of_add_eq (Ω.interfaceArea_ne_top hW hn hij)
     (Ω.perimeter_coarsen_add_interfaceArea hW hn hij hf)
 
 end Cluster

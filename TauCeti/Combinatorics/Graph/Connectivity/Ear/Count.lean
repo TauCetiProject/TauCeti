@@ -1,26 +1,27 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Codex
 -/
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Ear.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# Counting ears by kind
+# Counting ears in a multigraph ear decomposition
 
-An ear decomposition records at every step whether the added ear is open or closed. This file
-counts the steps of either kind and relates those counts to the total length of the decomposition.
-The two counts partition the steps, and adjoining an ear increments exactly the count matching its
-kind. In particular, an open ear decomposition has no closed ears.
+This file counts the open and closed ears displayed by a multigraph ear decomposition. The two
+counts partition the length of the decomposition and behave predictably under copying and adjoining
+an ear. In particular, an open ear decomposition has no displayed closed ears.
+
+The definitions follow the ear-decomposition conventions of R. Diestel, *Graph Theory*,
+Chapter 3, adapted to multigraphs by retaining edge identities.
 -/
 
 public section
-
-open scoped BigOperators
 
 universe u v
 
@@ -28,113 +29,123 @@ namespace Graph.EarDecomposition
 
 variable {α : Type u} {β : Type v} {G H : Graph α β}
 
-/-- The number of ears of kind `k` in an ear decomposition. -/
-def kindCount (d : G.EarDecomposition H) (k : Graph.EarKind) : ℕ :=
-  ∑ i, if d.kindAt i = k then 1 else 0
+/-- The number of displayed ears of a given kind in an ear decomposition. -/
+def kindCount (d : G.EarDecomposition H) (kind : Graph.EarKind) : ℕ :=
+  (Finset.univ.filter fun i => d.kindAt i = kind).card
 
-/-- The number of open ears in an ear decomposition. -/
-abbrev openEarCount (d : G.EarDecomposition H) : ℕ :=
-  d.kindCount .open
+/-- The number of displayed ears of a given kind is the cardinality of the corresponding filter. -/
+theorem kindCount_def (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    d.kindCount kind = (Finset.univ.filter fun i => d.kindAt i = kind).card :=
+  (rfl)
 
-/-- The number of closed ears in an ear decomposition. -/
-abbrev closedEarCount (d : G.EarDecomposition H) : ℕ :=
-  d.kindCount .closed
+/-- The number of displayed ears of one kind is at most the length of the decomposition. -/
+theorem kindCount_le_length (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    d.kindCount kind ≤ d.length := by
+  simpa [kindCount] using Finset.card_filter_le (Finset.univ : Finset (Fin d.length))
+    (fun i ↦ d.kindAt i = kind)
 
-/-- Counting ears of a fixed kind is the cardinality of the corresponding set of step indices. -/
-theorem kindCount_eq_card_filter (d : G.EarDecomposition H) (k : Graph.EarKind) :
-    d.kindCount k = (Finset.univ.filter fun i : Fin d.length ↦ d.kindAt i = k).card := by
+/-- A kind occurs as many times as the length of the decomposition exactly when every displayed
+ear has that kind. -/
+@[simp]
+theorem kindCount_eq_length_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    d.kindCount kind = d.length ↔ ∀ i, d.kindAt i = kind := by
+  unfold kindCount
+  constructor
+  · intro h
+    have h' := (Finset.card_filter_eq_iff
+      (s := (Finset.univ : Finset (Fin d.length)))).mp (by simpa using h)
+    exact fun i ↦ by simpa only [kindAt_eq] using h' i (Finset.mem_univ i)
+  · intro h
+    have h' := (Finset.card_filter_eq_iff
+      (s := (Finset.univ : Finset (Fin d.length)))).mpr (fun i _ ↦ h i)
+    simpa using h'
+
+/-- A kind occurs zero times exactly when no displayed ear has that kind. -/
+@[simp]
+theorem kindCount_eq_zero_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    d.kindCount kind = 0 ↔ ∀ i, d.kindAt i ≠ kind := by
   simp [kindCount]
 
-/-- The open and closed ear counts partition all steps of a decomposition. -/
-theorem openEarCount_add_closedEarCount (d : G.EarDecomposition H) :
-    d.openEarCount + d.closedEarCount = d.length := by
-  simp only [openEarCount, closedEarCount]
-  rw [kindCount_eq_card_filter, kindCount_eq_card_filter]
-  have hfilter : (Finset.univ.filter fun i : Fin d.length ↦ d.kindAt i = .closed) =
-      Finset.univ.filter fun i ↦ ¬ d.kindAt i = .open := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    cases d.kindAt i <;> simp
-  rw [hfilter, Finset.card_filter_add_card_filter_not]
-  simp
-
-/-- The number of ears of either kind is at most the total number of ears. -/
-theorem kindCount_le_length (d : G.EarDecomposition H) (k : Graph.EarKind) :
-    d.kindCount k ≤ d.length := by
-  cases k
-  · exact (Nat.le_add_right _ _).trans_eq d.openEarCount_add_closedEarCount
-  · exact (Nat.le_add_left _ _).trans_eq d.openEarCount_add_closedEarCount
-
-/-- No ear has kind `k` exactly when every step has a different kind. -/
-theorem kindCount_eq_zero_iff (d : G.EarDecomposition H) (k : Graph.EarKind) :
-    d.kindCount k = 0 ↔ ∀ i, d.kindAt i ≠ k := by
-  simp [kindCount]
-
-/-- There is an ear of kind `k` exactly when its count is positive. -/
-theorem kindCount_pos_iff (d : G.EarDecomposition H) (k : Graph.EarKind) :
-    0 < d.kindCount k ↔ ∃ i, d.kindAt i = k := by
+/-- A kind occurs in the decomposition exactly when its count is positive. -/
+theorem kindCount_pos_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    0 < d.kindCount kind ↔ ∃ i, d.kindAt i = kind := by
   rw [Nat.pos_iff_ne_zero, ne_eq, kindCount_eq_zero_iff]
   simp
 
-/-- The count of `k` is the total length exactly when every added ear has kind `k`. -/
-theorem kindCount_eq_length_iff (d : G.EarDecomposition H) (k : Graph.EarKind) :
-    d.kindCount k = d.length ↔ ∀ i, d.kindAt i = k := by
-  rw [kindCount_eq_card_filter]
-  simpa using
-    (Finset.card_filter_eq_iff
-      (s := (Finset.univ : Finset (Fin d.length))) (p := fun i ↦ d.kindAt i = k))
-
-/-- An open ear decomposition has as many open ears as steps. -/
+/-- A decomposition consisting only of one vertex has no displayed ears. -/
 @[simp]
-theorem IsOpen.openEarCount_eq_length {d : G.EarDecomposition H} (hd : d.IsOpen) :
-    d.openEarCount = d.length :=
-  (d.kindCount_eq_length_iff .open).mpr hd.kindAt_eq_open
-
-/-- An open ear decomposition has no closed ears. -/
-@[simp]
-theorem IsOpen.closedEarCount_eq_zero {d : G.EarDecomposition H} (hd : d.IsOpen) :
-    d.closedEarCount = 0 :=
-  (d.kindCount_eq_zero_iff .closed).mpr fun i ↦ by
-    rw [hd.kindAt_eq_open i]
-    simp
-
-/-- A decomposition consisting only of its initial vertex has no ears of either kind. -/
-@[simp]
-theorem kindCount_vertex (v : V(G)) (k : Graph.EarKind) :
-    (vertex v).kindCount k = 0 := by
+theorem kindCount_vertex (v : V(G)) (kind : Graph.EarKind) :
+    (vertex v).kindCount kind = 0 := by
   simp [kindCount]
 
-/-- A decomposition consisting only of its initial cycle has no ears of either kind. -/
+/-- A decomposition consisting only of one cycle has no displayed ears. -/
 @[simp]
-theorem kindCount_cycle {s : α} (walk : G.Walk s s) (hwalk : walk.IsCycle)
-    (k : Graph.EarKind) : (cycle walk hwalk).kindCount k = 0 := by
+theorem kindCount_cycle {s : α} (walk : G.Walk s s) (isCycle : walk.IsCycle)
+    (kind : Graph.EarKind) : (cycle walk isCycle).kindCount kind = 0 := by
   simp [kindCount]
 
-/-- A one-ear decomposition contributes one exactly to the count of that ear's kind. -/
+/-- A single-ear decomposition contains one ear exactly when its kind is the specified kind. -/
 @[simp]
-theorem kindCount_ofEar {s : α} (ear : G.Ear (Graph.noEdge {s} β)) (k : Graph.EarKind) :
-    (ofEar ear).kindCount k = if ear.kind = k then 1 else 0 := by
-  rw [kindCount]
+theorem kindCount_ofEar {s : α} (ear : G.Ear (Graph.noEdge {s} β))
+    (kind : Graph.EarKind) :
+    (ofEar ear).kindCount kind = if ear.kind = kind then 1 else 0 := by
+  rw [kindCount_def]
   simp_rw [kindAt_ofEar]
-  simp
+  by_cases h : ear.kind = kind <;> simp [h]
 
-/-- Reindexing the final graph does not change the number of ears of either kind. -/
+/-- Copying an ear decomposition does not change the number of ears of either kind. -/
 @[simp]
 theorem kindCount_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H')
-    (k : Graph.EarKind) : (d.copy h).kindCount k = d.kindCount k := by
-  subst h
-  rw [copy_rfl]
+    (kind : Graph.EarKind) : (d.copy h).kindCount kind = d.kindCount kind := by
+  subst H'
+  simp
 
-/-- Adjoining an ear increments exactly the count matching the new ear's kind. -/
+/-- Adjoining an ear increases the count of its kind by one and leaves the other count fixed. -/
 @[simp]
-theorem kindCount_snoc (d : G.EarDecomposition H) (ear : G.Ear H) (k : Graph.EarKind) :
-    (d.snoc ear).kindCount k = d.kindCount k + if ear.kind = k then 1 else 0 := by
-  unfold kindCount
-  rw [← Fin.sum_congr' _ (length_snoc d ear).symm, Fin.sum_univ_castSucc]
-  congr 1
-  · apply Finset.sum_congr rfl
-    intro i _
-    rw [kindAt_snoc_castSucc]
-  · rw [kindAt_snoc_last]
+theorem kindCount_snoc (d : G.EarDecomposition H) (ear : G.Ear H)
+    (kind : Graph.EarKind) :
+    (d.snoc ear).kindCount kind =
+      d.kindCount kind + if ear.kind = kind then 1 else 0 := by
+  rw [kindCount, kindCount]
+  calc
+    _ = ∑ i, if (d.snoc ear).kindAt i = kind then 1 else 0 := by simp
+    _ = ∑ i : Fin (d.length + 1),
+        if (d.snoc ear).kindAt (Fin.cast (length_snoc d ear).symm i) = kind then 1 else 0 := by
+      simpa only [finCongr_apply, Fin.cast_cast, Fin.cast_eq_self] using
+        (finCongr (length_snoc d ear)).sum_comp
+        (fun i : Fin (d.length + 1) ↦
+          if (d.snoc ear).kindAt (Fin.cast (length_snoc d ear).symm i) = kind then 1 else 0)
+    _ = (∑ i, if d.kindAt i = kind then 1 else 0) +
+        if ear.kind = kind then 1 else 0 := by
+      rw [Fin.sum_univ_castSucc]
+      simp only [kindAt_snoc_castSucc, kindAt_snoc_last]
+    _ = _ := by simp
+
+/-- The open-ear and closed-ear counts add to the total number of displayed ears. -/
+theorem kindCount_open_add_kindCount_closed (d : G.EarDecomposition H) :
+    d.kindCount .open + d.kindCount .closed = d.length := by
+  rw [kindCount, kindCount]
+  have h := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+    (fun i : Fin d.length ↦ d.kindAt i = .open)
+  have hkind : ∀ i : Fin d.length, (¬d.kindAt i = .open) ↔ d.kindAt i = .closed := by
+    intro i
+    cases d.kindAt i <;> simp
+  simpa only [hkind, Finset.card_univ, Fintype.card_fin] using h
+
+/-- Every displayed ear in an open ear decomposition is counted as open. -/
+@[simp]
+theorem IsOpen.kindCount_open {d : G.EarDecomposition H} (hd : d.IsOpen) :
+    d.kindCount .open = d.length := by
+  rw [kindCount_eq_length_iff]
+  exact hd.kindAt_eq_open
+
+/-- An open ear decomposition has no closed displayed ears. -/
+@[simp]
+theorem IsOpen.kindCount_closed {d : G.EarDecomposition H} (hd : d.IsOpen) :
+    d.kindCount .closed = 0 := by
+  rw [kindCount_eq_zero_iff]
+  intro i
+  rw [hd.kindAt_eq_open]
+  exact Graph.EarKind.noConfusion
 
 end Graph.EarDecomposition
