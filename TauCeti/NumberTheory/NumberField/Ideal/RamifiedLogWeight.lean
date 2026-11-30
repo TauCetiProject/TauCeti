@@ -17,6 +17,14 @@ Above a rational prime `p`, the local weights `e(v/p) log(N v) / [K : ℚ]` add 
 Thus a finite sum of local gains that depend only on the prime below the place can be computed
 as a sum over rational primes, even when the heights or colengths defining the gains come from
 an auxiliary number field. No Galois assumption on that field is needed.
+
+## References
+
+* The application to the ledger of local gains, grouping a sum over places by the rational prime
+  below each place, follows L. Alpöge's `Formalism.L2.GlobalTheoryTheory.Loss.unitRule_at` in
+  `Formalism/LocalToGlobal/GlobalTheory/PowFourLtCeilThresholdPrime.lean`, from his Lean
+  formalization of the Riemann hypothesis for Dirichlet L-functions
+  (<https://github.com/leanprover-community/riemann-hypothesis>).
 -/
 
 public section
@@ -29,7 +37,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The ramification-weighted logarithmic norms of the primes above `p`, divided by the
 field degree, sum to `log p`. -/
-theorem finsum_ramificationIdx_mul_log_absNorm_of_rationalPrimeBelow {p : ℕ} (hp : p.Prime) :
+theorem finsum_ramificationIdx_mul_log_absNorm_div_finrank_eq_log {p : ℕ} (hp : p.Prime) :
     (∑ᶠ v ∈ {v : HeightOneSpectrum (𝓞 K) | rationalPrimeBelow v = p},
       (v.asIdeal.ramificationIdx ℤ : ℝ) * Real.log v.asIdeal.absNorm / Module.finrank ℚ K) =
       Real.log p := by
@@ -60,7 +68,9 @@ theorem finsum_ramificationIdx_mul_log_absNorm_of_rationalPrimeBelow {p : ℕ} (
       (v.val.asIdeal.ramificationIdx ℤ : ℝ) * v.val.asIdeal.inertiaDeg ℤ) =
       Module.finrank ℚ K := by
     rw [← hdeg]
-    exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
+    refine Fintype.sum_equiv e _ _ fun v ↦ ?_
+    have he : (e v).val = v.val.asIdeal := HeightOneSpectrum.equivPrimesOver_apply _ hP0 _
+    rw [he]
   rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype, ← sum_div]
   calc
     _ = ((∑ v : {v : HeightOneSpectrum (𝓞 K) // rationalPrimeBelow v = p},
@@ -77,7 +87,7 @@ theorem finsum_ramificationIdx_mul_log_absNorm_of_rationalPrimeBelow {p : ℕ} (
 
 /-- Reindex a finite sum of ramification-weighted logarithmic norms with a coefficient depending
 only on the prime below the place. The sum uses every prime of `𝓞 K` lying over `S`. -/
-theorem finsum_ramificationIdx_mul_log_absNorm_over_rationalPrimes
+theorem finsum_ramificationIdx_mul_log_absNorm_div_finrank_mul_comp_rationalPrimeBelow_eq_sum
     (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (g : ℕ → ℝ) :
     (∑ᶠ v ∈ {v : HeightOneSpectrum (𝓞 K) | rationalPrimeBelow v ∈ S},
       (v.asIdeal.ramificationIdx ℤ : ℝ) * Real.log v.asIdeal.absNorm / Module.finrank ℚ K *
@@ -91,12 +101,16 @@ theorem finsum_ramificationIdx_mul_log_absNorm_over_rationalPrimes
     have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hprime.ne_zero
     refine (primesDividing K (p : ℤ) hp0).finite_toSet.subset ?_
     intro v hv
-    have heq : rationalPrimeBelow v = p := hv
+    have heq : rationalPrimeBelow v = p := (Set.mem_preimage.trans Set.mem_singleton_iff).mp hv
     rw [Finset.mem_coe, mem_primesDividing, heq]
   calc
     _ = ∑ᶠ v ∈ ⋃ p ∈ (S : Set ℕ), b ⁻¹' {p}, f v * g (b v) := by
-      rw [Set.biUnion_preimage_singleton]
-      rfl
+      have hset : {v : HeightOneSpectrum (𝓞 K) | rationalPrimeBelow v ∈ S} =
+          ⋃ p ∈ (S : Set ℕ), b ⁻¹' {p} := by
+        rw [Set.biUnion_preimage_singleton]
+        ext v
+        simp only [Set.mem_ofPred_eq, Set.mem_preimage, Finset.mem_coe, b]
+      simp only [hset, b, f]
     _ = ∑ p ∈ S, ∑ᶠ v ∈ b ⁻¹' {p}, f v * g (b v) := by
       rw [finsum_mem_biUnion (Set.pairwiseDisjoint_fiber b _) S.finite_toSet hfinite,
         finsum_mem_coe_finset]
@@ -105,7 +119,7 @@ theorem finsum_ramificationIdx_mul_log_absNorm_over_rationalPrimes
       rw [finsum_mem_congr rfl (fun v hv ↦ congrArg (fun t ↦ f v * g t)
         (Set.mem_singleton_iff.mp hv)), ← finsum_mem_mul']
       · exact congrArg (· * g p) <|
-          finsum_ramificationIdx_mul_log_absNorm_of_rationalPrimeBelow (K := K) (hS p hp)
+          finsum_ramificationIdx_mul_log_absNorm_div_finrank_eq_log (K := K) (hS p hp)
       · exact hfinite p hp
 
 end TauCeti
