@@ -234,12 +234,13 @@ character of an idele on `𝔸_K` is the product of the Haar characters of its i
 `K_∞` and of its finite part on `𝔸_{K,f}`. -/
 theorem distribHaarChar_adeleRing_eq_mul (x : IdeleGroup (𝓞 K) K) :
     distribHaarChar (AdeleRing (𝓞 K) K) x =
-      distribHaarChar (InfiniteAdeleRing K) (Units.map (RingHom.fst _ _).toMonoidHom x) *
-        distribHaarChar (FiniteAdeleRing (𝓞 K) K) (Units.map (RingHom.snd _ _).toMonoidHom x) := by
+      distribHaarChar (InfiniteAdeleRing K)
+          (Units.map (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) x) *
+        distribHaarChar (FiniteAdeleRing (𝓞 K) K) (IdeleGroup.toFiniteIdele (𝓞 K) K x) := by
   let fi : IdeleGroup (𝓞 K) K →* (InfiniteAdeleRing K)ˣ :=
-    Units.map (RingHom.fst _ _).toMonoidHom
+    Units.map (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K))
   let ff : IdeleGroup (𝓞 K) K →* (FiniteAdeleRing (𝓞 K) K)ˣ :=
-    Units.map (RingHom.snd _ _).toMonoidHom
+    Units.map (MonoidHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K))
   let : DistribMulAction (IdeleGroup (𝓞 K) K) (InfiniteAdeleRing K) :=
     DistribMulAction.compHom _ fi
   let : DistribMulAction (IdeleGroup (𝓞 K) K) (FiniteAdeleRing (𝓞 K) K) :=
@@ -252,7 +253,9 @@ theorem distribHaarChar_adeleRing_eq_mul (x : IdeleGroup (𝓞 K) K) :
       distribHaarChar (InfiniteAdeleRing K) x *
         distribHaarChar (FiniteAdeleRing (𝓞 K) K) x :=
     distribHaarChar_prod (A := InfiniteAdeleRing K) (B := FiniteAdeleRing (𝓞 K) K) x
-  rw [h, distribHaarChar_compHom fi, distribHaarChar_compHom ff]
+  have hf : IdeleGroup.toFiniteIdele (𝓞 K) K x = ff x :=
+    Units.ext (IdeleGroup.coe_toFiniteIdele (𝓞 K) K x)
+  rw [h, distribHaarChar_compHom fi, distribHaarChar_compHom ff, hf]
 
 /-- **The idele norm is the Haar character of the adeles.** Multiplication by an idele `x`
 scales additive Haar measure on `𝔸_K` by the idele norm `‖x‖`: `μ (x • s) = ‖x‖ * μ s` for
@@ -267,11 +270,9 @@ theorem distribHaarChar_adeleRing (x : IdeleGroup (𝓞 K) K) :
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
     simp [InfinitePlace.completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord]
-    rfl
   · refine ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective _).trans
       (finprod_congr fun v ↦ ?_)
     simp [HeightOneSpectrum.coe_ideleFiniteCoord]
-    rfl
 
 /-- **Pushforward of the adelic Haar measure.** Multiplication by an idele `x` pushes `adeleHaar`
 forward to `‖x‖⁻¹ • adeleHaar`. -/

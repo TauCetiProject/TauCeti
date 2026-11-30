@@ -78,11 +78,11 @@ noncomputable abbrev twoIdele : IdeleGroup (𝓞 ℚ) ℚ :=
 
 /-- The real part of the principal idele `2`, a unit of `ℚ_∞`. -/
 noncomputable abbrev twoIdeleInfinite : (InfiniteAdeleRing ℚ)ˣ :=
-  Units.map (RingHom.fst _ _).toMonoidHom twoIdele
+  Units.map (MonoidHom.fst (InfiniteAdeleRing ℚ) (FiniteAdeleRing (𝓞 ℚ) ℚ)) twoIdele
 
 /-- The finite part of the principal idele `2`, a finite idele of `ℚ`. -/
 noncomputable abbrev twoIdeleFinite : (FiniteAdeleRing (𝓞 ℚ) ℚ)ˣ :=
-  Units.map (RingHom.snd _ _).toMonoidHom twoIdele
+  IdeleGroup.toFiniteIdele (𝓞 ℚ) ℚ twoIdele
 
 /-- **The principal idele `2` has Haar character `1`** on `𝔸_ℚ`. -/
 theorem distribHaarChar_twoIdele : distribHaarChar (AdeleRing (𝓞 ℚ) ℚ) twoIdele = 1 := by
