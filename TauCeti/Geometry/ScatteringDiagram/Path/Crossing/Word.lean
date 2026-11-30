@@ -226,7 +226,7 @@ theorem crossingLetter_smul (ν : C.walls → V →ₗ[ℝ] ℝ) (r : C.walls �
 /-- Inverting a negatively rescaled generator recovers the original letter when the scale
 and the difference of the normal's endpoint evaluations are nonzero. -/
 @[simp]
-theorem lift_crossingLetter_smul_coorientation (ν : C.walls → V →ₗ[ℝ] ℝ)
+theorem lift_crossingLetter_smul_ite_inv (ν : C.walls → V →ₗ[ℝ] ℝ)
     (r : C.walls → ℝ) (P : C.walls) (hν : ν P y.val - ν P x.val ≠ 0) (hr : r P ≠ 0) :
     FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
         (C.crossingLetter (fun Q => r Q • ν Q) x y P) = C.crossingLetter ν x y P := by
@@ -306,7 +306,7 @@ theorem segmentCrossingWord_smul (ν : C.walls → V →ₗ[ℝ] ℝ) (r : C.wal
 /-- Inverting the negatively rescaled generators recovers the original segment word
 when all scales are nonzero and the normal kernels lie in their wall directions. -/
 @[simp]
-theorem lift_segmentCrossingWord_smul_coorientation (ν : C.walls → V →ₗ[ℝ] ℝ)
+theorem lift_segmentCrossingWord_smul_ite_inv (ν : C.walls → V →ₗ[ℝ] ℝ)
     (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
     (r : C.walls → ℝ) (hr : ∀ P, r P ≠ 0) (e : x ⟶ y) :
     FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
@@ -314,7 +314,7 @@ theorem lift_segmentCrossingWord_smul_coorientation (ν : C.walls → V →ₗ[�
   simp only [segmentCrossingWord_def, map_list_prod, List.map_map, Function.comp_def]
   congr 1
   refine List.map_congr_left fun a ha =>
-    C.lift_crossingLetter_smul_coorientation ν r a.1 ?_ (hr a.1)
+    C.lift_crossingLetter_smul_ite_inv ν r a.1 ?_ (hr a.1)
   simpa only [map_sub] using e.down.apply_sub_ne_zero_of_mem_crossings
     ((C.mem_orderedCrossings e a).mp (List.mem_reverse.mp ha)) (hν a.1)
 
@@ -527,7 +527,7 @@ theorem crossingWord_smul (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[
 /-- Inverting the negatively rescaled generators recovers the original path word
 when all scales are nonzero and the normal kernels lie in their wall directions. -/
 @[simp]
-theorem lift_crossingWord_smul_coorientation (p : AdmissiblePLPath x y)
+theorem lift_crossingWord_smul_ite_inv (p : AdmissiblePLPath x y)
     (ν : C.walls → V →ₗ[ℝ] ℝ)
     (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
     (r : C.walls → ℝ) (hr : ∀ P, r P ≠ 0) :
@@ -537,7 +537,7 @@ theorem lift_crossingWord_smul_coorientation (p : AdmissiblePLPath x y)
   | nil => simp only [crossingWord_nil, map_one]
   | cons p e ih =>
     simp only [crossingWord_cons, map_mul, ih,
-      C.lift_segmentCrossingWord_smul_coorientation ν hν r hr]
+      C.lift_segmentCrossingWord_smul_ite_inv ν hν r hr]
 
 /-- Subdividing a path by allowed interior vertices preserves its crossing word. -/
 theorem IsSubdivision.crossingWord_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q)

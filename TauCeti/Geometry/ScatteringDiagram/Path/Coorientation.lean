@@ -30,7 +30,7 @@ variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 include hcomm in
 /-- Inverting any subset of the labels preserves commutation for walls with equal affine spans. -/
-theorem commute_coorientationLabels (r : ι → ℝ) (i j : ι)
+theorem commute_ite_inv (r : ι → ℝ) (i j : ι)
     (h : affineSpan ℝ (W i) = affineSpan ℝ (W j)) :
     Commute (if 0 < r i then label i else (label i)⁻¹)
       (if 0 < r j then label j else (label j)⁻¹) := by
@@ -48,15 +48,15 @@ variable {x y : WallComplement W}
 negatively rescaled walls are inverted and each normal's kernel lies in its wall's affine-span
 direction. -/
 @[simp]
-theorem crossingEventProduct_smul_coorientation
+theorem crossingEventProduct_smul_ite_inv
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (r : ι → ℝ) (hr : ∀ i, r i ≠ 0) (e : x ⟶ y) (t : ℝ) :
     crossingEventProduct (fun i => r i • ν i) (fun i => if 0 < r i then label i else (label i)⁻¹)
-        (commute_coorientationLabels label hcomm r) e t =
+        (commute_ite_inv label hcomm r) e t =
       crossingEventProduct ν label hcomm e t := by
   rw [crossingEventProduct_eq_crossingWalls
     (fun i => r i • ν i) (fun i => if 0 < r i then label i else (label i)⁻¹)
-    (commute_coorientationLabels label hcomm r) e t,
+    (commute_ite_inv label hcomm r) e t,
     crossingEventProduct_eq_crossingWalls ν label hcomm e t]
   refine Finset.noncommProd_congr rfl (fun i hi => ?_) _
   have hv := e.down.apply_sub_ne_zero_of_mem_crossings
@@ -66,15 +66,15 @@ theorem crossingEventProduct_smul_coorientation
 /-- Independent nonzero rescalings preserve segment transport when each negatively rescaled wall
 carries the inverse label and each normal's kernel lies in its wall's affine-span direction. -/
 @[simp]
-theorem segmentPathProduct_smul_coorientation
+theorem segmentPathProduct_smul_ite_inv
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (r : ι → ℝ) (hr : ∀ i, r i ≠ 0) (e : x ⟶ y) :
     segmentPathProduct (fun i => r i • ν i) (fun i => if 0 < r i then label i else (label i)⁻¹)
-        (commute_coorientationLabels label hcomm r) e =
+        (commute_ite_inv label hcomm r) e =
       segmentPathProduct ν label hcomm e := by
   simp only [segmentPathProduct_def]
   congr 1
-  exact List.map_congr_left fun t _ => crossingEventProduct_smul_coorientation ν label hcomm
+  exact List.map_congr_left fun t _ => crossingEventProduct_smul_ite_inv ν label hcomm
     hν r hr e t
 
 end TauCeti.WallComplement
@@ -93,15 +93,15 @@ variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι]
 /-- Independent nonzero rescalings preserve polygonal transport when the labels of negatively
 rescaled walls are inverted and each normal's kernel lies in its wall's affine-span direction. -/
 @[simp]
-theorem wallPathProduct_smul_coorientation
+theorem wallPathProduct_smul_ite_inv
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (r : ι → ℝ) (hr : ∀ i, r i ≠ 0) (p : AdmissiblePLPath x y) :
     p.wallPathProduct (fun i => r i • ν i) (fun i => if 0 < r i then label i else (label i)⁻¹)
-        (commute_coorientationLabels label hcomm r) =
+        (commute_ite_inv label hcomm r) =
       p.wallPathProduct ν label hcomm := by
   induction p with
   | nil => simp
   | cons p e ih => simp only [wallPathProduct_cons, ih,
-      segmentPathProduct_smul_coorientation ν label hcomm hν r hr]
+      segmentPathProduct_smul_ite_inv ν label hcomm hν r hr]
 
 end Quiver.Path

@@ -111,7 +111,7 @@ theorem crossingEventProduct_eq_crossingWalls (e : x ⟶ y) (t : ℝ) :
 
 /-- Positive rescalings of the normals preserve the simultaneous event product. -/
 @[simp]
-theorem crossingEventProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i)
+theorem crossingEventProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i)
     (e : x ⟶ y) (t : ℝ) :
     crossingEventProduct (fun i => r i • ν i) label hcomm e t =
       crossingEventProduct ν label hcomm e t := by
@@ -228,12 +228,12 @@ theorem segmentPathProduct_def (e : x ⟶ y) :
 
 /-- Positive rescalings of the normals preserve segment transport. -/
 @[simp]
-theorem segmentPathProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x ⟶ y) :
+theorem segmentPathProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x ⟶ y) :
     segmentPathProduct (fun i => r i • ν i) label hcomm e =
       segmentPathProduct ν label hcomm e := by
   simp only [segmentPathProduct_def]
   congr 1
-  exact List.map_congr_left fun t _ => crossingEventProduct_smul_pos ν label hcomm r hr e t
+  exact List.map_congr_left fun t _ => crossingEventProduct_smul ν label hcomm r hr e t
 
 /-- Any strictly increasing list containing every crossing time computes the
 segment product. Additional times contribute identity factors. -/
@@ -452,7 +452,7 @@ theorem wallPathProduct_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y) 
 /-- Positive rescaling of the individual normal representatives leaves polygonal wall
 transport unchanged. -/
 @[simp]
-theorem wallPathProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i) (p : AdmissiblePLPath x y) :
+theorem wallPathProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (p : AdmissiblePLPath x y) :
     p.wallPathProduct (fun i => r i • ν i) label hcomm = p.wallPathProduct ν label hcomm := by
   rw [wallPathProduct_eq_prod_signedCrossingEvents, wallPathProduct_eq_prod_signedCrossingEvents,
     signedCrossingEvents_smul _ _ hr]
