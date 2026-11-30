@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
 import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
+import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 
 /-!
 # The first differential of the critical-value spectral sequence of the Bott complex
@@ -34,12 +35,24 @@ the trajectories between the components of adjacent bands. When the bands are th
 negative-normal rank, so that adjacent bands differ in rank by one, these are the correspondences
 `F_CD` with `λ_C - λ_D = 1`, which preserve the chain degree.
 
+**Zero boundary.** In the finite Bott models whose chains on a component are its homology, the
+internal boundaries vanish. A band of a single value then has zero differential
+(`TauCeti.BottChainData.complexOn_d_eq_zero`), so its homology is its module of chains
+(`HomologicalComplex.XIsoHomologyOfDEqZero`), and so is the first page
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`). Under these identifications the first
+differential sends a chain of the upper band to the part of its Bott differential on the lower band
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_page_two_d`).
+
 ## Main results
 
 * `TauCeti.BottChainData.spectralSequence_first_page_d_eq_δ`: the first differential of the
   critical-value spectral sequence is the connecting map of adjacent bands.
 * `TauCeti.BottChainData.spectralSequence_first_page_d_homologyπ`: the first differential sends the
   class of a cycle of a band to the class of its correspondences to the band below.
+* `TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`,
+  `TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_page_two_d`: for zero boundary, the
+  first page is the module of chains of the bands, and the first differential is the part of the
+  Bott differential between adjacent bands.
 
 ## References
 
@@ -244,6 +257,139 @@ theorem spectralSequence_first_page_d_homologyπ (p q k : ℤ) (hn : p + (q + 1)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
   rw [h]
   exact B.chainComplexOnShortComplex_δ_homologyπ _ _ _ _ _ _ _ _ _ _ k z z' hz'
+
+/-! ### Bott data with zero boundary -/
+
+section ZeroBoundary
+
+variable (hB : ∀ C, B.boundary C = 0)
+
+include hB in
+/-- **A band of a single value of Bott data with zero boundary has zero differential.** There are
+no trajectories between components of the same value, and the internal boundaries vanish. -/
+theorem complexOn_d_eq_zero (s : Set ℝ) [s.OrdConnected] [DecidablePred (· ∈ s)]
+    (hs : ∀ C D, v C ∈ s → v D ∈ s → v C = v D) (i j : ℤ) :
+    (B.complexOn v hv hboundary hpushforward s).d i j = 0 := by
+  by_cases hij : (ComplexShape.down ℤ).Rel i j
+  · obtain rfl : i = j + 1 := hij.symm
+    ext x : 2
+    refine Subtype.ext ((B.chainComplexOn_d_apply _ _ hboundary hpushforward j x).trans
+      (funext fun D ↦ ?_))
+    rw [B.restrict_differential_apply_of_value_eq v hv s hs, hB, LinearMap.zero_apply, smul_zero,
+      ModuleCat.hom_zero, LinearMap.zero_apply]
+    -- the right side is the value at `D` of the zero element of the total-degree submodule
+    exact congrFun (ZeroMemClass.coe_zero ((B.restrict (fun C ↦ v C ∈ s) _).totalDegree
+      (restrictGrading (fun C ↦ v C ∈ s) S) j)).symm D
+  · exact (B.complexOn v hv hboundary hpushforward s).shape i j hij
+
+/-- **The first page of the critical-value spectral sequence of Bott data with zero boundary.** If
+the band `Ioc (a q) (a (q + 1))` contains a single critical value, the object at `(p, q)` on the
+first page, with `p + q = -n`, is the module of chains of total degree `n` on the components of the
+band. -/
+noncomputable def spectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n)
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D) :
+    ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq ≅
+      (B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).X n :=
+  B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn ≪≫
+    ((B.complexOn v hv hboundary hpushforward _).XIsoHomologyOfDEqZero n
+      (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
+      (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)).symm
+
+/-- The first differential of Bott data with zero boundary, between the positions `(p, q + 1)` and
+`(p + 2, q)`. -/
+private theorem spectralSequenceFirstPageXIsoX_hom_page_two_d_aux (p q k : ℤ)
+    (hn : p + (q + 1) = -(k + 1))
+    (hband₀ : ∀ C D, v C ∈ Ioc (a q) (a (q + 1)) → v D ∈ Ioc (a q) (a (q + 1)) → v C = v D)
+    (hband₁ : ∀ C D, v C ∈ Ioc (a (q + 1)) (a (q + 1 + 1)) →
+      v D ∈ Ioc (a (q + 1)) (a (q + 1 + 1)) → v C = v D)
+    (x : (B.complexOn v hv hboundary hpushforward (Ioc (a (q + 1)) (a (q + 1 + 1)))).X (k + 1)) :
+    ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB (p + 2, q) k
+        (by dsimp; lia) hband₀).hom.hom
+      (((B.spectralSequence v hv hboundary hpushforward ha).page 2).d (p, q + 1) (p + 2, q)
+        ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB (p, q + 1) (k + 1)
+          hn hband₁).inv.hom x)) :
+        (B.restrict (fun C ↦ v C ∈ Ioc (a q) (a (q + 1)))
+          (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
+            (restrictGrading (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) S) k).val =
+      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) := by
+  -- the cycle `z` of the upper band with underlying chain `x`
+  set z := ((B.complexOn v hv hboundary hpushforward
+    (Ioc (a (q + 1)) (a (q + 1 + 1)))).iCyclesIso (k + 1) _ rfl
+      (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband₁ _ _)).inv.hom x
+  have hz : ((B.complexOn v hv hboundary hpushforward
+      (Ioc (a (q + 1)) (a (q + 1 + 1)))).iCycles (k + 1)).hom z = x := by
+    simp only [z, ← ModuleCat.comp_apply, iCyclesIso_inv_hom_id, ModuleCat.id_apply]
+  -- the part of the Bott differential of `x` on the lower band, as a chain of the lower band
+  obtain ⟨y, hy⟩ : ∃ y : (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).X k,
+      y.val =
+      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) := by
+    have hx := B.differential_mem_totalDegree hboundary hpushforward
+      (B.restrict_totalDegree_le_totalDegree _ _ (k + 1) x.property)
+    refine ⟨⟨_, (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
+      (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial⟩, rfl⟩
+    rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
+    simpa using (mem_totalDegree_iff _ _).1 hx C
+  -- the cycle `z'` of the lower band with underlying chain `y`
+  set z' := ((B.complexOn v hv hboundary hpushforward
+    (Ioc (a q) (a (q + 1)))).iCyclesIso k _ rfl
+      (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband₀ _ _)).inv.hom y
+  have hz' : ((B.complexOn v hv hboundary hpushforward
+      (Ioc (a q) (a (q + 1)))).iCycles k).hom z' = y := by
+    simp only [z', ← ModuleCat.comp_apply, iCyclesIso_inv_hom_id, ModuleCat.id_apply]
+  have hd := B.spectralSequence_first_page_d_homologyπ v hv hboundary hpushforward ha p q k hn z z'
+    (by rw [hz', hz, hy])
+  -- under the identifications of the first page with the chains, `x` is the class of `z`, and the
+  -- class of `z'` is its underlying chain `y`
+  simp only [spectralSequenceFirstPageXIsoX, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom,
+    Iso.symm_inv, XIsoHomologyOfDEqZero_hom, XIsoHomologyOfDEqZero_inv, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  rw [hd, ← ModuleCat.comp_apply _ (Iso.inv _), isoHomologyπ_hom_inv_id, ModuleCat.id_apply, hz',
+    hy]
+
+/-- **The first differential of the critical-value spectral sequence of Bott data with zero
+boundary.** If the bands `Ioc (a q) (a (q + 1))` and `Ioc (a (q + 1)) (a (q + 2))` each contain a
+single critical value, then under the identifications of the first page with the chains of the bands
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`), the differential from `(p, q + 1)` to
+`(p + 2, q)` sends the class of a chain `x` of the upper band to the part on the lower band of its
+Bott differential, the chain `∑_C F_CD (x C)` on the components `D` of the lower band. -/
+theorem spectralSequenceFirstPageXIsoX_hom_page_two_d {pq pq' : ℤ × ℤ} {n n' : ℤ}
+    (hp : pq'.1 = pq.1 + 2) (hq : pq.2 = pq'.2 + 1) (hn : pq.1 + pq.2 = -n)
+    (hn' : pq'.1 + pq'.2 = -n')
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D)
+    (hband' : ∀ C D, v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)) → v D ∈ Ioc (a pq'.2) (a (pq'.2 + 1)) →
+      v C = v D)
+    (x : ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq) :
+    ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq' n' hn'
+        hband').hom.hom
+      (((B.spectralSequence v hv hboundary hpushforward ha).page 2).d pq pq' x) :
+        (B.restrict (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)))
+          (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
+            (restrictGrading (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1))) S) n').val =
+      restrictProj R (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)))
+        (B.differential ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n
+          hn hband).hom.hom x :
+            (B.restrict (fun C ↦ v C ∈ Ioc (a pq.2) (a (pq.2 + 1)))
+              (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
+                (restrictGrading (fun C ↦ v C ∈ Ioc (a pq.2) (a (pq.2 + 1))) S) n).val) := by
+  obtain ⟨p, q⟩ := pq'
+  obtain ⟨p₀, q₀⟩ := pq
+  dsimp only at hp hq hn hn' hband hband' x ⊢
+  subst hp hq
+  obtain rfl : n = n' + 1 := by lia
+  -- write `x` as the class of the chain `y` of the upper band
+  set e := B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB (p₀, q + 1)
+    (n' + 1) hn hband
+  obtain ⟨y, rfl⟩ : ∃ y, e.inv.hom y = x :=
+    ⟨_, by rw [← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]⟩
+  have hy : e.hom.hom (e.inv.hom y) = y := by
+    rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply]
+  rw [hy]
+  exact B.spectralSequenceFirstPageXIsoX_hom_page_two_d_aux v hv hboundary hpushforward ha hB
+    p₀ q n' hn hband' hband y
+
+end ZeroBoundary
 
 end BottChainData
 

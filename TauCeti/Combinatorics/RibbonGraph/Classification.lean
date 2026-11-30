@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.RibbonGraph.Action
 public import TauCeti.Combinatorics.RibbonGraph.OfPermutationTriple
 public import TauCeti.Combinatorics.RibbonGraph.ToPermutationTriple
 
@@ -27,6 +28,8 @@ permutation triples, automorphisms included.
   `TauCeti.PermutationTriple.nonempty_iso_ribbonGraph_iff` is the same statement read on triples.
 * `TauCeti.BipartiteRibbonGraph.isoClassEquiv`: the resulting bijection between isomorphism
   classes of ribbon graphs with `n` edges and `TauCeti.PermutationTriple.IsoClass n`.
+* `TauCeti.BipartiteRibbonGraph.isoClassEquiv_eq_iff`: two graphs have the same class under
+  `isoClassEquiv` exactly when their edge actions are isomorphic.
 * `TauCeti.BipartiteRibbonGraph.autEquivAutomorphismGroup`: the automorphism group of a numbered
   graph is the automorphism group of its triple.
 
@@ -180,6 +183,12 @@ theorem isoClassEquiv_symm_mk (t : PermutationTriple n) :
     (isoClassEquiv.{u} n).symm (PermutationTriple.IsoClass.mk t) =
       ⟦⟨t.ribbonGraph.ulift, t.ribbonGraph.card_E_ulift.trans t.card_E_ribbonGraph⟩⟧ :=
   PermutationTriple.IsoClass.lift_mk _ _ t
+
+/-- Two ribbon graphs with `n` edges have the same class under `isoClassEquiv` exactly when their
+edge actions are isomorphic. -/
+theorem isoClassEquiv_eq_iff {Γ Δ : {Γ : BipartiteRibbonGraph.{u} // Fintype.card Γ.E = n}} :
+    isoClassEquiv n ⟦Γ⟧ = isoClassEquiv n ⟦Δ⟧ ↔ Nonempty (Γ.val.edges ≅ Δ.val.edges) := by
+  rw [(isoClassEquiv n).apply_eq_iff_eq, Quotient.eq, isoSetoid_r, nonempty_iso_iff_edges]
 
 /-! ### Automorphisms -/
 
