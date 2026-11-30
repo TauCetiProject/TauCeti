@@ -19,9 +19,10 @@ A representation is topologically irreducible when its carrier is nonzero and ea
 invariant subspace is either zero or the whole space. Algebraic irreducibility tests every
 invariant subspace. The definition applies to monoid actions by continuous linear maps.
 
-Every nonzero vector is cyclic precisely when a representation on a nonzero space is
-topologically irreducible. Algebraic irreducibility implies topological irreducibility; the
-converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed field.
+On a nonzero space, a representation is topologically irreducible precisely when every nonzero
+vector has dense scalar orbit span. Algebraic irreducibility implies topological irreducibility.
+The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
+field.
 
 ## References
 
@@ -105,53 +106,54 @@ theorem Equiv.isTopologicallyIrreducible (e : π.Equiv ρ) (h : π.IsTopological
       LinearEquiv.range]
     exact Subrepresentation.toSubmodule_top.symm
 
+/-- Continuously equivalent representations are topologically irreducible simultaneously. -/
+theorem Equiv.isTopologicallyIrreducible_iff (e : π.Equiv ρ) :
+    π.IsTopologicallyIrreducible ↔ ρ.IsTopologicallyIrreducible :=
+  ⟨e.isTopologicallyIrreducible, e.symm.isTopologicallyIrreducible⟩
+
 end Basic
 
 section Orbit
 
-variable {R G V : Type*} [CommRing R] [TopologicalSpace R] [Monoid G]
+variable {R G V : Type*} [Ring R] [Monoid G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
-  [ContinuousSMul R V] {π : ContRepresentation R G V}
+  [ContinuousConstSMul R V] {π : ContRepresentation R G V}
 
 /-- Topological irreducibility means that the carrier is nonzero and the scalar span of every
 nonzero vector's orbit is dense. The explicit nonzero-carrier clause excludes the zero space. -/
 theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V) :
     π.IsTopologicallyIrreducible ↔ Nontrivial V ∧ ∀ v : V, v ≠ 0 →
       Dense (Submodule.span R (Set.range fun g ↦ π g v) : Set V) := by
-  have orbitSpan (v : V) :
-      (π.toRepresentation.cyclicSubrepresentation v).toSubmodule =
-        Submodule.span R (Set.range fun g ↦ π g v) := by
-    simp only [Representation.toSubmodule_cyclicSubrepresentation, toRepresentation_apply]
-  simp only [← orbitSpan, isTopologicallyIrreducible_iff,
+  simp only [isTopologicallyIrreducible_iff_forall_closed_invariant,
     Submodule.dense_iff_topologicalClosure_eq_top]
-  refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ ?_, fun h S hS ↦ ?_⟩
-  · let C := π.toRepresentation.cyclicSubrepresentation v
-    let S : Subrepresentation π.toRepresentation :=
-      ⟨C.toSubmodule.topologicalClosure, fun g ↦
-        Submodule.topologicalClosure_mem_invtSubmodule (f := π g) (C.apply_mem_toSubmodule g)⟩
-    have hC : v ∈ C.toSubmodule := Subrepresentation.mem_toSubmodule.mpr
-      (π.toRepresentation.mem_cyclicSubrepresentation_self v)
-    have hmem : v ∈ S :=
-      Subrepresentation.mem_toSubmodule.mp (C.toSubmodule.le_topologicalClosure hC)
-    rcases h S C.toSubmodule.isClosed_topologicalClosure with hbot | htop
-    · exact (hv (by simpa only [hbot, Subrepresentation.mem_bot] using hmem)).elim
-    · simpa only [Subrepresentation.toSubmodule_top] using
-        congrArg Subrepresentation.toSubmodule htop
+  refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ ?_, fun h S hS hinv ↦ ?_⟩
+  · let orbit := Set.range fun g ↦ π g v
+    let C := Submodule.span R orbit
+    have hC (g : G) : Set.MapsTo (π g) (C : Set V) C := by
+      apply Set.mapsTo_iff_image_subset.mpr
+      refine (Submodule.image_span_subset (π g).toLinearMap orbit C).2 ?_
+      rintro _ ⟨k, rfl⟩
+      exact Submodule.subset_span ⟨g * k, by
+        simp only [map_mul, mul_apply_eq_comp, ContinuousLinearMap.coe_coe]⟩
+    have hclosure (g : G) : Set.MapsTo (π g) (C.topologicalClosure : Set V)
+        C.topologicalClosure := by
+      simpa only [Submodule.topologicalClosure_coe] using (hC g).closure (π g).continuous
+    have hvC : v ∈ C := Submodule.subset_span ⟨1, by simp only [map_one, one_apply_eq_self]⟩
+    rcases h C.topologicalClosure C.isClosed_topologicalClosure hclosure with hbot | htop
+    · have hmem := C.le_topologicalClosure hvC
+      exact (hv (by simpa only [hbot, Submodule.mem_bot] using hmem)).elim
+    · exact htop
   · by_cases hbot : S = ⊥
     · exact Or.inl hbot
-    · have hne : S.toSubmodule ≠ ⊥ := fun hb ↦
-        hbot (Subrepresentation.toSubmodule_injective
-          (hb.trans Subrepresentation.toSubmodule_bot.symm))
-      obtain ⟨v, hv, hv0⟩ := S.toSubmodule.ne_bot_iff.mp hne
-      have hle := π.toRepresentation.cyclicSubrepresentation_le_iff.mpr
-        (Subrepresentation.mem_toSubmodule.mp hv)
-      have hclosure := Submodule.topologicalClosure_minimal _
-        (Subrepresentation.toSubmodule_le_toSubmodule.mpr hle) hS
+    · obtain ⟨v, hv, hv0⟩ := S.ne_bot_iff.mp hbot
+      have hle : Submodule.span R (Set.range fun g ↦ π g v) ≤ S :=
+        Submodule.span_le.mpr (by rintro _ ⟨g, rfl⟩; exact hinv g v hv)
+      have hclosure := Submodule.topologicalClosure_minimal _ hle hS
       rw [h v hv0] at hclosure
-      exact Or.inr (Subrepresentation.toSubmodule_injective
-        ((top_le_iff.mp hclosure).trans Subrepresentation.toSubmodule_top.symm))
+      exact Or.inr (top_le_iff.mp hclosure)
 
-/-- Every nonzero vector of a topologically irreducible representation is cyclic. -/
+/-- Every nonzero vector of a topologically irreducible representation has dense scalar orbit
+span. -/
 theorem IsTopologicallyIrreducible.dense_span (h : π.IsTopologicallyIrreducible)
     {v : V} (hv : v ≠ 0) : Dense (Submodule.span R (Set.range fun g ↦ π g v) : Set V) :=
   (π.isTopologicallyIrreducible_iff_dense_span.mp h).2 v hv
