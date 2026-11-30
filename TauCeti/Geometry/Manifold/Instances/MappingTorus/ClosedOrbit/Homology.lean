@@ -147,6 +147,14 @@ theorem closedOrbitHomologyClass_const_mul (hx : Function.IsPeriodicPt φ d x)
       (by simp [Nat.cast_mul])]
   rw [map_zsmul, closedOrbitHomologyClass_def, natCast_zsmul]
 
+/-- The integral closed-orbit class depends only on the period, not on the proof that `x` is
+periodic with that period, so equal periods give equal classes. -/
+theorem closedOrbitHomologyClass_congr {d' : ℕ} (hx : Function.IsPeriodicPt φ d x)
+    (hx' : Function.IsPeriodicPt φ d' x) (h : d = d') :
+    closedOrbitHomologyClass hx = closedOrbitHomologyClass hx' := by
+  subst h
+  rfl
+
 /-- Repeated traversal multiplies the integral orbit-torus class. For `k > 0` the orbit
 tori have the same image, while their parametrized classes retain the factor `k`. -/
 theorem orbitTorusHomologyClass_const_mul (hx : Function.IsPeriodicPt φ d x)
