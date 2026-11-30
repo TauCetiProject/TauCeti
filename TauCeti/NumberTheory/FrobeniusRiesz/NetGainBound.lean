@@ -122,7 +122,6 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le (L : ℝ) {δ : ℝ} (h�
     (fun i hi ↦ hM i.1 (mem_product.mp hi).1 i.2 (mem_product.mp hi).2) gain
     (fun p hp hn ↦ hgain p hp fun hm ↦ hn (mem_filter.mp (mem_filter.mp hm).1).2)
   simp only [sum_product, Nat.cast_pow] at hpair
-  rw [hpair]
   have hodd (p : ℕ) (hp : p ∈ inert) (k : ℕ) (hk : Odd k) : q (g p ^ k) ≠ 1 := by
     have hn := (mem_filter.mp hp).2.2
     have he := (q.apply_eq_one_or_eq_neg_one_of_mul_self_eq_one hq (g p)).resolve_left hn
@@ -138,9 +137,8 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le (L : ℝ) {δ : ℝ} (h�
       _ = ∑ p ∈ inert.filter (fun p : ℕ ↦ X < (p : ℝ)), ∑ j ∈ J, ∑ t ∈ T,
             (2 * Real.log p) * ramp p j t := by
         refine sum_congr rfl fun p hp ↦ ?_
-        have hp' := mem_filter.mp hp
-        simp only [hgain p (mem_filter.mp hp'.1).1 (fun h ↦ hp'.2.not_ge (mem_filter.mp h).2),
-          sub_zero, mul_sum]
+        simp only [hgain p (mem_filter.mp (mem_filter.mp hp).1).1
+          (fun h ↦ (mem_filter.mp hp).2.not_ge (mem_filter.mp h).2), sub_zero, mul_sum]
       _ = ∑ j ∈ J, ∑ t ∈ T, ∑ p ∈ inert.filter (fun p : ℕ ↦ X < (p : ℝ)),
             (2 * Real.log p) * ramp p j t := by
         rw [sum_comm (t := J)]
@@ -148,8 +146,7 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le (L : ℝ) {δ : ℝ} (h�
       _ ≤ ∑ _j ∈ J, ∑ _t ∈ T, b := by
         refine sum_le_sum fun j hj ↦ sum_le_sum fun t ht ↦ ?_
         have hS : (Nat.primesLE M).filter (fun p : ℕ ↦ p ∈ inert ∧ X < (p : ℝ)) =
-            inert.filter (fun p : ℕ ↦ X < (p : ℝ)) := by
-          ext p; simp [inert, and_assoc, and_left_comm]
+            inert.filter (fun p : ℕ ↦ X < (p : ℝ)) := by ext; simp [inert, and_assoc, and_left_comm]
         simpa only [hS, ramp, Nat.cast_pow, one_mul] using
           htail inert M (fun p k ↦ w j t (g p ^ k)) hX hlog hb
             ((ha t ht).trans_eq (by field_simp [ne_of_gt (by linarith : 0 < x)]))
@@ -161,7 +158,7 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le (L : ℝ) {δ : ℝ} (h�
       split_ifs with he
       · simpa only [map_mul, he, one_mul] using hσ
       · exact he)).le)
-  rw [← sum_filter_add_sum_filter_not inert (fun p : ℕ ↦ (p : ℝ) ≤ X)]
+  rw [hpair, ← sum_filter_add_sum_filter_not inert (fun p : ℕ ↦ (p : ℝ) ≤ X)]
   simp only [not_le]
   linarith only [hbelow, hhigh, hexception]
 
