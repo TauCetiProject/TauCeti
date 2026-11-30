@@ -149,15 +149,16 @@ include p in
 perfectoid with `p` not a unit and its tilt `A♭` is a valuation domain, then `A` is a domain. -/
 theorem isDomain_of_valuationRing_preTilt : IsDomain A := by
   have : Nontrivial A := ⟨⟨(p : A), 1, fun h ↦ (Fact.out : ¬IsUnit (p : A)) (h ▸ isUnit_one)⟩⟩
-  have : NoZeroDivisors A := ⟨fun {a c} hac ↦ ?_⟩
-  · exact NoZeroDivisors.to_isDomain A
-  obtain ⟨b, hb⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) a
-  obtain ⟨d, hd⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) c
-  have hbd : (b * d).untilt = 0 := by
-    rw [map_mul, ← (hb.mul_mul hd).eq_zero_iff, hac]
-  rcases mul_eq_zero.mp (untilt_eq_zero_iff.mp hbd) with rfl | rfl
-  · exact Or.inl (hb.eq_zero_iff.mpr PreTilt.untilt_zero)
-  · exact Or.inr (hd.eq_zero_iff.mpr PreTilt.untilt_zero)
+  have : NoZeroDivisors A := by
+    refine ⟨fun {a c} hac ↦ ?_⟩
+    obtain ⟨b, hb⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) a
+    obtain ⟨d, hd⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) c
+    have hbd : (b * d).untilt = 0 := by
+      rw [map_mul, ← (hb.mul_mul hd).eq_zero_iff, hac]
+    rcases mul_eq_zero.mp (untilt_eq_zero_iff.mp hbd) with rfl | rfl
+    · exact Or.inl (hb.eq_zero_iff.mpr PreTilt.untilt_zero)
+    · exact Or.inr (hd.eq_zero_iff.mpr PreTilt.untilt_zero)
+  exact NoZeroDivisors.to_isDomain A
 
 end Domain
 
