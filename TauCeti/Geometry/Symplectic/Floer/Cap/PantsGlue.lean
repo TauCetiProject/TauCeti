@@ -84,7 +84,9 @@ the first input by `F` conjugated along `p₁` and read backwards,
 caps along the composite is lifting caps along `F` and then gluing along `(p₁, p₂, P)`
 (`TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_left`), because transport along a
 concatenation of seams is transport along each in turn up to a reparametrization
-(`TauCeti.Floer.SphericalCapClass.transport_transportAlong`). Hence class addition under sewing:
+(`TauCeti.Floer.SphericalCapClass.transport_trans`), so transport after lifting along `F` is
+transport along the extended seam (`TauCeti.Floer.SphericalCapClass.transport_transportAlong`).
+Hence class addition under sewing:
 the class of the composite is the class of `(p₁, p₂, P)` plus the class of the cylinder, whatever
 the cap of the intermediate orbit `x₁`
 (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_trans_left`). The same holds at the second
