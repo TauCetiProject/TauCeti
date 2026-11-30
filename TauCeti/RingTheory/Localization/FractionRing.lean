@@ -8,19 +8,28 @@ module
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# A fraction ring of a localization is a fraction ring of the base
+# Fraction rings of a localization and of the base ring
 
-Let `S` be the localization of a ring `R` at a submonoid `M` of non-zero-divisors. A total ring
-of fractions `T` of `S` is then a total ring of fractions of `R`
-(`TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`). Mathlib proves the converse
-direction, from a fraction ring of `R` to one of `S`, as
-`IsFractionRing.isFractionRing_of_isLocalization`, but only for commutative rings;
-`Submonoid.isFractionRing_of_isLocalization` proves it for commutative semirings,
-where the non-zero-divisor hypothesis is not needed.
-This lets a statement about the fraction field of a localization of a domain be reduced to the
-fraction field of the domain itself. The non-zero-divisor hypothesis holds whenever a domain is
-localized to a nontrivial ring (`TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial`, in
-`TauCeti.RingTheory.Localization.Defs`).
+Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
+from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
+of `S`, one direction per theorem.
+
+## Main results
+
+* `TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`: for commutative rings and
+  `M ≤ nonZeroDivisors R`, a total ring of fractions of `S` is one of `R`. The bound on `M` is a
+  hypothesis here. The proof uses that `R → S` is injective, which needs commutative rings: in a
+  commutative semiring a non-zero-divisor need not be cancellative, so localizing at
+  non-zero-divisors need not be injective. This reduces a statement about the fraction field of a
+  localization of a domain to the fraction field of the domain itself; the bound on `M` holds
+  whenever a domain is localized to a nontrivial ring
+  (`TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial`, in
+  `TauCeti.RingTheory.Localization.Defs`).
+* `Submonoid.isFractionRing_of_isLocalization`: for commutative semirings and any `M`, a total
+  ring of fractions of `R` is one of `S`. It needs no bound on `M`: `M ≤ nonZeroDivisors R`
+  follows from the other hypotheses, since the elements of `M` become units in `T`. It
+  generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
+  commutative rings and takes that bound as a hypothesis.
 -/
 
 public section
