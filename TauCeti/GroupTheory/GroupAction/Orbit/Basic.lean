@@ -54,6 +54,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
 * `MulAction.mem_orbit_zpowers_iff`: membership in the orbit under `Subgroup.zpowers g`.
+* `Function.Surjective.orbit_eq` (and `Function.Surjective.addOrbit_eq`): orbits of two actions on
+  the same space agree along a surjection between the acting types.
 -/
 
 public section
@@ -165,3 +167,18 @@ theorem mem_orbit_zpowers_iff {G α : Type*} [Group G] [MulAction G α] {g : G} 
   simp only [mem_orbit_iff, Subgroup.exists_zpowers, Subgroup.smul_def]
 
 end MulAction
+
+namespace Function.Surjective
+
+/-- Orbits of a `Q`-action coinciding with a `P`-action at `x` along a surjection `f : P → Q`
+coincide with the `P`-orbits at `x`. -/
+@[to_additive addOrbit_eq
+  /-- Orbits of an additive `Q`-action coinciding with an additive `P`-action at `x` along a
+  surjection `f : P → Q` coincide with the `P`-orbits at `x`. -/]
+theorem orbit_eq {P Q X : Type*} [SMul P X] [SMul Q X] {f : P → Q}
+    (hf : Function.Surjective f) (x : X) (hsmul : ∀ p : P, f p • x = p • x) :
+    MulAction.orbit Q x = MulAction.orbit P x := by
+  have h : (fun q : Q ↦ q • x) ∘ f = fun p : P ↦ p • x := funext hsmul
+  exact (hf.range_comp (fun q : Q ↦ q • x)).symm.trans (congrArg Set.range h)
+
+end Function.Surjective

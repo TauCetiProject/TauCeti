@@ -5,23 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.Bialgebra.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Maps between centralizers of Lie algebra elements
 
 A homomorphism of affine groups carries the centralizer of `x` into the centralizer of its
-image under the differential. If the differential is injective, the source centralizer is
-exactly the scheme-theoretic inverse image of the target centralizer. Over a field,
-injectivity survives tensoring with every coefficient algebra, including nonreduced ones.
-Thus this is an equality of defining Hopf ideals, not only an equality on rational points.
+image under the differential, assuming both source and target coordinate Hopf algebras have
+finite-dimensional cotangent space (`[Module.Finite k (Bialgebra.CotangentSpace k _)]`, for
+which `Algebra.FiniteType k _` suffices). If the differential is injective, the source centralizer
+is exactly the scheme-theoretic inverse image of the target centralizer. Over a field, injectivity
+survives tensoring with every coefficient algebra, including nonreduced ones. Thus this is an
+equality of defining Hopf ideals, not only an equality on rational points.
 
 The coordinate arrow `φ : H →ₐc[k] K` represents `Spec K → Spec H`. The induced map on
 centralizer coordinate rings has the same contravariant direction. Its computation rule
-records compatibility with the ambient group homomorphism.
+records compatibility with the ambient group homomorphism. For base-change properties such as
+faithful flatness of `BialgHom.centralizerMap`, see
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.BaseChange`; for the
+scheme-theoretic kernel of quotient maps such as `CommHopfAlgCat.ofHom (φ.centralizerMap x)`, see
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic`.
 
 ## References
 
@@ -106,6 +112,17 @@ noncomputable def centralizerMap (φ : H →ₐc[k] K)
     (K := _root_.CommHopfAlgCat.of k K) _ _ (_root_.CommHopfAlgCat.ofHom φ)
     (φ.map_centralizerHopfIdeal_le x)).hom
 
+/-- The bundled coordinate arrow of `BialgHom.centralizerMap` is `CommHopfAlgCat.quotientMap`. -/
+theorem _root_.CommHopfAlgCat.ofHom_centralizerMap (φ : H →ₐc[k] K)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
+    _root_.CommHopfAlgCat.ofHom (φ.centralizerMap x) =
+      _root_.CommHopfAlgCat.quotientMap (H := _root_.CommHopfAlgCat.of k H)
+        (K := _root_.CommHopfAlgCat.of k K)
+        (centralizerHopfIdeal H (dualCotangentMap φ x)) (centralizerHopfIdeal K x)
+        (_root_.CommHopfAlgCat.ofHom φ) (φ.map_centralizerHopfIdeal_le x) := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  rfl
+
 /-- The centralizer coordinate map is induced by the ambient coordinate map. -/
 @[simp]
 theorem centralizerMap_mk (φ : H →ₐc[k] K)
@@ -126,3 +143,19 @@ theorem centralizerMap_comp_mkBialgHom (φ : H →ₐc[k] K)
   exact φ.centralizerMap_mk x a
 
 end BialgHom
+
+namespace TauCeti.FiniteTypeCommHopfAlgCat
+
+/-- The finite-type bundled coordinate arrow of `BialgHom.centralizerMap` is
+`FiniteTypeCommHopfAlgCat.quotientMap`. -/
+theorem ofHom_centralizerMap {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
+    ofHom ((toBialgHom f).centralizerMap x) =
+      quotientMap (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x))
+        (centralizerHopfIdeal K x) f ((toBialgHom f).map_centralizerHopfIdeal_le x) := by
+  apply CategoryTheory.ObjectProperty.hom_ext
+  rw [hom_quotientMap]
+  exact _root_.CommHopfAlgCat.ofHom_centralizerMap (toBialgHom f) x
+
+end TauCeti.FiniteTypeCommHopfAlgCat
