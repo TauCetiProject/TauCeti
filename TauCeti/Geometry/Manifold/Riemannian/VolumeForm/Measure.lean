@@ -81,19 +81,8 @@ private theorem inChartAt_riemannianVolumeForm (o : Manifold.Orientation I M (Fi
       riemannianVolumeForm o ((extChartAt I α).symm y)
         (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i)
           ((extChartAt I α).symm y)) := by
-  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
-  -- The derivative of the inverse chart sends the model basis to the coordinate frame.
-  have hframe : (fun i ↦ mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
-      ((finBasis ℝ E).reindex σ i)) =
-      fun i ↦
-        Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
-    funext i
-    rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
-      (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
-    -- The two sides differ only in the base point named in the type of the tangent space.
-    rfl
-  rw [RoughForm.inChartAt_apply, hframe]
+  rw [RoughForm.inChartAt_apply,
+    funext (mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)]
 
 /-- **The volume form in a chart.** In the chart at `α` and the reindexed standard model basis,
 the coefficient of the Riemannian volume form is `±√(det g)`: its absolute value is the chart

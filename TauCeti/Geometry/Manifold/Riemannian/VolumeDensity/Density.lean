@@ -37,6 +37,8 @@ measure (`TauCeti.integral_riemannianVolume_eq_integralDensity`):
   `√(det ⟪vᵢ, vⱼ⟫)`, which is `1` on orthonormal bases.
 * `TauCeti.toDensity_riemannianVolumeForm`: `ρ_g` is the density of the volume form of any
   orientation.
+* `TauCeti.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the derivative of
+  the inverse chart sends the reindexed standard model basis to the coordinate frame.
 * `TauCeti.inChartAt_riemannianDensity`: in a chart, the coefficient of `ρ_g` is `√(det g)`.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
   compactly supported `f`.
@@ -61,29 +63,23 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {m : ℕ} [Fact (finrank ℝ E = m)]
 
-omit [RiemannianBundle fun x : M ↦ TangentSpace I x] in
-/-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
-private theorem fact_finrank_tangentSpace (x : M) :
-    Fact (finrank ℝ (TangentSpace I x) = m) :=
-  ⟨(finrank_tangentSpace x).trans Fact.out⟩
-
 variable (I M m) in
 /-- The Riemannian density: at each point, the volume density `v ↦ √(det ⟪vᵢ, vⱼ⟫)` of the tangent
 space, which takes the value `1` on every orthonormal basis. -/
 def riemannianDensity : RoughDensity I M m := fun x ↦
-  haveI := fact_finrank_tangentSpace (I := I) (m := m) x
+  haveI := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   volumeDensity (TangentSpace I x) m
 
 /-- The Riemannian density of `v` is the square root of the Gram determinant of `v`. -/
 theorem riemannianDensity_apply (x : M) (v : Fin m → TangentSpace I x) :
     riemannianDensity I M m x v = √(Matrix.gram ℝ v).det :=
-  have := fact_finrank_tangentSpace (I := I) (m := m) x
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   volumeDensity_apply v
 
 /-- The Riemannian density is nonnegative. -/
 theorem riemannianDensity_apply_nonneg (x : M) (v : Fin m → TangentSpace I x) :
     0 ≤ riemannianDensity I M m x v :=
-  have := fact_finrank_tangentSpace (I := I) (m := m) x
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   volumeDensity_apply_nonneg v
 
 /-- The Riemannian density takes the value `1` on every orthonormal basis of a tangent space. -/
@@ -91,17 +87,31 @@ theorem riemannianDensity_apply_nonneg (x : M) (v : Fin m → TangentSpace I x) 
 theorem riemannianDensity_apply_orthonormal (x : M)
     (b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x)) :
     riemannianDensity I M m x b = 1 :=
-  have := fact_finrank_tangentSpace (I := I) (m := m) x
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   volumeDensity_apply_orthonormal b
 
 variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
+
+omit [RiemannianBundle fun x : M ↦ TangentSpace I x] in
+/-- In the chart at `α`, the derivative of the inverse chart sends the reindexed standard model
+basis to the coordinate frame. -/
+theorem mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame {ι : Type*}
+    (σ : Fin (finrank ℝ E) ≃ ι) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) (i : ι) :
+    mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y ((finBasis ℝ E).reindex σ i) =
+      Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
+  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
+    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
+  rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
+    (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
+  -- The two sides differ only in the base point named in the type of the tangent space.
+  rfl
 
 /-- The Riemannian density is the absolute value of the Riemannian volume form of any
 orientation. -/
 theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
     (o : Manifold.Orientation I M (Fin m)) (x : M) (v : Fin m → TangentSpace I x) :
     riemannianDensity I M m x v = |riemannianVolumeForm o x v| := by
-  have := fact_finrank_tangentSpace (I := I) (m := m) x
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   rw [riemannianVolumeForm_apply]
   exact volumeDensity_apply_eq_abs_volumeForm _ v
 
@@ -111,7 +121,7 @@ form. -/
 theorem toDensity_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) :
     (riemannianVolumeForm o).toDensity o = riemannianDensity I M m := by
   funext x
-  have := fact_finrank_tangentSpace (I := I) (m := m) x
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   -- At `x` this is `toDensity_volumeForm` for the tangent orientation, compared on a basis.
   refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).density_ext ?_
   rw [RoughForm.toDensity_apply_basis, riemannianVolumeForm_apply,
@@ -128,16 +138,7 @@ theorem inChartAt_riemannianDensity (σ : Fin (finrank ℝ E) ≃ Fin m) (α : M
     simpa only [extChartAt_source] using (extChartAt I α).map_target hy
   have hx' : (extChartAt I α).symm y ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet]
-  -- The derivative of the inverse chart sends the model basis to the coordinate frame.
-  have hframe : (fun i ↦ mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
-      ((finBasis ℝ E).reindex σ i)) =
-      fun i ↦
-        Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
-    funext i
-    rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
-      (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
-    -- The two sides differ only in the base point named in the type of the tangent space.
-    rfl
+  have hframe := funext (mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)
   have hbasis : (fun i ↦
         Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y)) =
       (trivializationAt E (TangentSpace I) α).basisAt ((finBasis ℝ E).reindex σ) hx' :=
