@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Projectivization.Action
+public import TauCeti.Algebra.Group.TypeTags.Hom
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -31,8 +32,9 @@ to `H¹`; `TauCeti.Bianchi.cuspidalH1_eq_iInf_ker` recovers the kernel descripti
 Two reductions make the condition checkable. Since `Γ_{γ c} = γ Γ_c γ⁻¹` and a character into a
 commutative group is invariant under conjugation, it suffices to test one cusp in each `Γ`-orbit.
 And a character into a torsion-free group vanishes on a group once it vanishes on a subgroup of
-finite index, so each `Γ_c` may be replaced by any finite-index subgroup, such as its translation
-subgroup in the arithmetic case.
+finite index, so each `Γ_c` may be replaced by any finite-index subgroup. For instance, for
+`Γ ≤ GL₂(𝓞_K)` with `K` imaginary quadratic, whose unit group is finite, the translation subgroup of
+each `Γ_c` has finite index (this is not proved here).
 
 ## Main definitions
 
@@ -87,6 +89,7 @@ def cuspidalHom : Submodule R (Additive Γ →+ A) where
 variable {K Γ R A}
 
 /-- A character is cuspidal iff it vanishes on the stabiliser of every cusp. -/
+@[simp]
 theorem mem_cuspidalHom_iff {φ : Additive Γ →+ A} :
     φ ∈ cuspidalHom K Γ R A ↔
       ∀ c : ℙ K (Fin 2 → K), ∀ γ ∈ stabilizer Γ c, φ (Additive.ofMul γ) = 0 :=
@@ -100,12 +103,11 @@ theorem mem_cuspidalHom_iff_of_forall_exists_smul_mem {s : Set (ℙ K (Fin 2 →
   refine ⟨fun h c _ ↦ h c, fun h c δ hδ ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := hs c
   -- `γ δ γ⁻¹` fixes `γ • c`, and a character into a commutative monoid is invariant under
-  -- conjugation: `φ (γ δ γ⁻¹) = φ δ + φ (γ γ⁻¹) = φ δ`
+  -- conjugation
   have hmem : γ * δ * γ⁻¹ ∈ stabilizer Γ (γ • c) := by
     rw [mem_stabilizer_iff] at hδ ⊢
     simp [mul_smul, hδ]
-  rw [← h _ hγ _ hmem, ofMul_mul, ofMul_mul, map_add, map_add, add_right_comm, ← map_add,
-    ← ofMul_mul, mul_inv_cancel, ofMul_one, map_zero, zero_add]
+  rw [← h _ hγ _ hmem, φ.map_ofMul_conj]
 
 /-- A character is cuspidal iff it vanishes on the stabiliser of a chosen representative of each
 `Γ`-orbit of cusps. -/
@@ -122,7 +124,8 @@ theorem mem_cuspidalHom_iff_forall_out {φ : Additive Γ →+ A} :
 
 /-- **Finite-index subgroups of the cusp stabilisers suffice.** If `T c ≤ Γ_c` has finite index
 for every cusp `c` and `A` is torsion-free, a character is cuspidal iff it vanishes on every
-`T c`. In the arithmetic case `T c` is the translation subgroup of `Γ_c`. -/
+`T c`. For instance, for `Γ ≤ GL₂(𝓞_K)` with `K` imaginary quadratic (finite unit group), `T c`
+may be taken to be the translation subgroup of `Γ_c`. -/
 theorem mem_cuspidalHom_iff_of_relIndex_ne_zero [IsAddTorsionFree A]
     {T : ℙ K (Fin 2 → K) → Subgroup Γ} (hT : ∀ c, T c ≤ stabilizer Γ c)
     (hT' : ∀ c, (T c).relIndex (stabilizer Γ c) ≠ 0) {φ : Additive Γ →+ A} :
@@ -195,9 +198,16 @@ noncomputable def cuspidalH1Equiv : cuspidalH1 K A ≃ₗ[k] cuspidalHom K Γ k 
   (H1IsoOfIsTrivial A).toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective (H1IsoOfIsTrivial A).toLinearEquiv.surjective _)
 
+/-- `cuspidalH1Equiv` sends a cuspidal class to its character. -/
 @[simp]
 theorem coe_cuspidalH1Equiv_apply (x : cuspidalH1 K A) :
     (cuspidalH1Equiv K A x : Additive Γ →+ A) = (H1IsoOfIsTrivial A).hom x :=
+  (rfl)
+
+/-- The inverse of `cuspidalH1Equiv` sends a cuspidal character to its class in `H¹(Γ, A)`. -/
+@[simp]
+theorem coe_cuspidalH1Equiv_symm_apply (φ : cuspidalHom K Γ k A) :
+    ((cuspidalH1Equiv K A).symm φ : H1 A) = (H1IsoOfIsTrivial A).inv φ :=
   (rfl)
 
 end H1

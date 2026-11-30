@@ -208,8 +208,8 @@ theorem H1IsoOfIsTrivial_hom_map {H : Type u} [Group H] (f : G →* H) (A : Rep 
   | h y =>
     refine AddMonoidHom.ext fun g ↦ ?_
     rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, AddMonoidHom.comp_apply,
-      H1IsoOfIsTrivial_H1π_apply_apply]
-    exact mapCocycles₁_apply f _ y g.toMul
+      H1IsoOfIsTrivial_H1π_apply_apply, mapCocycles₁_apply]
+    simp
 
 /-- For a trivial representation `A` of `H`, a class in `H¹(H, A)` maps to zero in
 `H¹(G, Res(f)(A))` along `f : G →* H` iff its character vanishes on the image of `f`. -/
