@@ -636,22 +636,20 @@ theorem sectionChartSobolevReading_toSectionChartSobolevSpace
   obtain ⟨C, hC⟩ :=
     exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum
       id_mem_sectionClassicalPseudodifferentialOperators hc θ t₀ ρ₀ hρ₀ ℓ he ψ hψ t ρ hρ hρψ b s
+  -- `H^{s - 0}` is `H^s` up to the inclusion, which does not increase norms.
+  obtain ⟨C', hC'⟩ := PiLp.exists_norm_le_mul_norm_of_sum_norm_le
+    (f := fun v ↦ WithLp.toLp 2 fun _ : Unit ↦ SchwartzMap.toBesselPotentialSpaceCLM s 2
+      (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ v)))
+    (g := sectionChartReading he ψ t ρ hρ b s) fun v ↦ by
+      rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
+      simpa [sectionChartReading_apply, Fintype.sum_prod_type] using
+        (BesselPotentialSpace.norm_inclusion_apply_le (sub_zero s).ge _).trans (hC v)
   have hle (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
           (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ v))‖ ≤
-        |C| * Real.sqrt (Fintype.card (κ × ι)) *
-          ‖toSectionChartSobolevSpace he ψ t ρ hρ b s v‖ := by
-    rw [LinearMap.norm_toRangeClosure, mul_assoc]
-    -- `H^{s - 0}` is `H^s` up to the inclusion, which does not increase norms.
-    rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
-    calc _ ≤ _ := BesselPotentialSpace.norm_inclusion_apply_le (sub_zero s).ge _
-      _ ≤ C * ∑ p, ‖sectionChartReading he ψ t ρ hρ b s v p‖ := by
-          simpa [sectionChartReading_apply, Fintype.sum_prod_type] using hC v
-      _ ≤ |C| * (Real.sqrt (Fintype.card (κ × ι)) *
-            ‖sectionChartReading he ψ t ρ hρ b s v‖) := by
-          gcongr
-          · exact le_abs_self C
-          · exact PiLp.sum_norm_le_sqrt_card_mul_norm _
+        C' * ‖toSectionChartSobolevSpace he ψ t ρ hρ b s v‖ := by
+    rw [LinearMap.norm_toRangeClosure]
+    exact (PiLp.norm_apply_le _ ()).trans (hC' v)
   exact LinearMap.extendOfNorm_eq (e := toSectionChartSobolevSpace he ψ t ρ hρ b s)
     (f := (SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap ∘ₗ
       c.cutoffPushforwardSchwartz hc θ ∘ₗ t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ)
