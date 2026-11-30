@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
 public import TauCeti.LinearAlgebra.Projectivization.MarkedLine
+public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Orientation.Prod
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
-# The evaluation of marked lines is transverse to `H × {p} × {q}`
+# The evaluation of marked lines is transverse to `H × {p} × {q}`, with sign `+1`
 
 A line of `ℙⁿ = ℙ 𝕜 (Fin (n + 1) → 𝕜)` with three marked points is given in homogeneous
 coordinates by a linear map `A : 𝕜² → 𝕜ⁿ⁺¹`, marked at the images of `0 = [0 : 1]`, `1 = [1 : 1]`
@@ -40,21 +42,53 @@ at the image point, and:
   projective spaces. The intended consequence is that on the space of marked lines, where `A` is
   taken up to a nonzero scalar, the evaluation meets `H × {p} × {q}` transversally in the single
   point `[A₀]`; that quotient space and the evaluation on it are not formalized here.
+* **The intersection isomorphism**: the derivative kills `A₀` (`TauCeti.markedPointsMFDeriv_self`),
+  so it descends to the quotient `Hom(𝕜², 𝕜ⁿ⁺¹) ⧸ 𝕜 A₀`, the model of the tangent space at `[A₀]`
+  of the space of marked lines. Together with the inclusion of `T_h H`, it gives the intersection
+  map `([A], y) ↦ D A + (y, 0, 0)` (`TauCeti.markedLineIntersectionMap`), and the two statements
+  above say that it is bijective (`TauCeti.bijective_markedLineIntersectionMap`). This is the
+  linear form of a transverse intersection in a single point. As a linear equivalence it is
+  `TauCeti.markedLineIntersectionEquiv`.
+* **The sign `+1`**: over `ℂ` the intersection isomorphism is complex linear. So it carries the
+  product of the complex orientations of `Hom(ℂ², ℂⁿ⁺¹) ⧸ ℂ A₀` and `T_h H` to the product of the
+  complex orientations of the three tangent spaces of `ℂℙⁿ`
+  (`TauCeti.map_markedLineIntersectionEquiv_prod_complexOrientation`). This is the statement
+  that the intersection point counts with sign `+1` when every space carries its complex
+  orientation. All real dimensions are even, so exchanging two factors would not change this sign
+  (`TauCeti.map_prodComm_prod_complexOrientation`).
 
-Both reduce, through the kernel and the range of the derivative of the projection
-(`Projectivization.ker_mfderivMk`, `Projectivization.surjective_mfderivMk`), to the linear
-incidence conditions of `TauCeti.markedLineIncidence`. Over `ℂ` these linear statements are
+The first two statements reduce, through the kernel and the range of the derivative of the
+projection (`Projectivization.ker_mfderivMk`, `Projectivization.surjective_mfderivMk`), to the
+linear incidence conditions of `TauCeti.markedLineIncidence`. Over `ℂ` these linear statements are
 intended to give the transversality of the evaluation map of the three-pointed lines of `ℂℙⁿ` at
 the line through two points marked at its point on a hyperplane, behind the three-point count
 `⟨x, xⁿ, xⁿ⟩_L = 1` of a hyperplane class and two point classes in the class `L` of a line; that
-evaluation map is not formalized here. The orientation sign of this intersection point is not
-treated here either.
+evaluation map is not formalized here. Nor is the comparison of the orientation of the space of
+three-pointed lines used to define Gromov–Witten invariants with the complex orientation, which
+the sign statement presupposes.
+
+## Main definitions
+
+* `TauCeti.markedPointsMFDeriv`: the derivative of the evaluation at the marked points.
+* `TauCeti.markedLineIntersectionMap`, `TauCeti.markedLineIntersectionEquiv`: the intersection
+  map `([A], y) ↦ D A + (y, 0, 0)` at the marked line, and the linear equivalence it is.
+
+## Main results
+
+* `TauCeti.range_markedPointsMFDeriv_markedLine_sup_eq_top`: transversality.
+* `TauCeti.comap_markedPointsMFDeriv_markedLine`: the preimage of `T_h H × 0 × 0` is `𝕜 A₀`.
+* `TauCeti.bijective_markedLineIntersectionMap`: the intersection map is bijective.
+* `TauCeti.map_markedLineIntersectionEquiv_prod_complexOrientation`: over `ℂ` the intersection
+  point has sign `+1` for the complex orientations.
 
 ## References
 
 * W. Fulton and R. Pandharipande, *Notes on stable maps and quantum cohomology*,
   arXiv:alg-geom/9608011, §10, for the count of lines through two points meeting a hyperplane in
   the quantum cohomology of `ℙⁿ`.
+* P. Griffiths and J. Harris, *Principles of Algebraic Geometry*, Wiley, 1978, Chapter 0,
+  Section 4, for the positivity of transverse intersections of complex submanifolds in their
+  complex orientations.
 -/
 
 public section
@@ -208,5 +242,121 @@ theorem comap_markedPointsMFDeriv_markedLine (hvw : LinearIndependent 𝕜 ![v, 
   rw [← ker_markedLineIncidence hv, mem_ker_markedLineIncidence_iff]
   simp only [mem_comap, markedPointsMFDeriv_apply, mem_prod, mem_bot, Prod.mk_eq_zero]
   exact and_congr (h₀ _) (and_congr (h₁ _) (h₂ _))
+
+/-- The derivative of the evaluation kills the homogeneous coordinates at which it is taken: the
+rescalings of `A₀` do not move the marked points. -/
+theorem markedPointsMFDeriv_self (A₀ : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) :
+    markedPointsMFDeriv A₀ A₀ = 0 := by
+  simp
+
+/-! ### The intersection isomorphism and its sign -/
+
+/-- **The intersection map at the marked line.** Let `A₀ = TauCeti.markedLine φ v w` and let
+`T_h H` be the image of `ker φ` under the derivative of the projection at `A₀ [0 : 1]`. On the
+quotient of `Hom(𝕜², 𝕜ⁿ⁺¹)` by the line `𝕜 A₀`, which models the tangent space at `[A₀]` of the
+space of marked lines, times `T_h H`, this is the map `([A], y) ↦ D A + (y, 0, 0)` to
+`T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ`, where `D = TauCeti.markedPointsMFDeriv A₀` is the derivative of the
+evaluation; it is well defined since `D` kills `A₀` (`TauCeti.markedPointsMFDeriv_self`). Its
+bijectivity is the transversality of the evaluation to `H × {p} × {q}` at an isolated
+intersection point (`TauCeti.bijective_markedLineIntersectionMap`). -/
+noncomputable def markedLineIntersectionMap (φ : Dual 𝕜 (Fin (n + 1) → 𝕜))
+    (v w : Fin (n + 1) → 𝕜) :
+    ((((Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) ⧸ 𝕜 ∙ markedLine φ v w) ×
+        (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) →ₗ[𝕜]
+      (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜) :=
+  ((𝕜 ∙ markedLine φ v w).liftQ (markedPointsMFDeriv (markedLine φ v w))
+      ((span_singleton_le_iff_mem _ _).2 (LinearMap.mem_ker.2 (markedPointsMFDeriv_self _)))).coprod
+    (LinearMap.inl 𝕜 _ _ ∘ₗ Submodule.subtype _)
+
+@[simp]
+theorem markedLineIntersectionMap_mk (A : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (y : (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) :
+    markedLineIntersectionMap φ v w (Submodule.Quotient.mk A, y) =
+      markedPointsMFDeriv (markedLine φ v w) A + ((y : Fin n → 𝕜), 0, 0) :=
+  (rfl)
+
+/-- **The evaluation of marked lines meets `H × {p} × {q}` transversally in one point.** At the
+line through `[v]` and `[w]` marked at its point on `ker φ`, for `v` and `w` linearly independent
+and off `ker φ`, the intersection map `([A], y) ↦ D A + (y, 0, 0)` is bijective. Surjectivity is
+`TauCeti.range_markedPointsMFDeriv_markedLine_sup_eq_top`, and injectivity is
+`TauCeti.comap_markedPointsMFDeriv_markedLine`: a variation sent into `T_h H × 0 × 0` is a multiple
+of the marked line, which vanishes in the quotient. -/
+theorem bijective_markedLineIntersectionMap (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
+    (hw : φ w ≠ 0) : Bijective (markedLineIntersectionMap φ v w) := by
+  refine ⟨?_, fun z ↦ ?_⟩
+  · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
+    rintro ⟨A, y⟩ h
+    obtain ⟨A, rfl⟩ := Submodule.Quotient.mk_surjective _ A
+    rw [LinearMap.mem_ker, markedLineIntersectionMap_mk] at h
+    -- The variation `A` is sent to `-(y, 0, 0)`, so it is a multiple of the marked line.
+    have hA : A ∈ 𝕜 ∙ markedLine φ v w := by
+      rw [← comap_markedPointsMFDeriv_markedLine hvw hv hw, mem_comap,
+        eq_neg_of_add_eq_zero_left h]
+      exact neg_mem (mem_prod.2 ⟨y.property, zero_mem _⟩)
+    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hA
+    rw [map_smul, markedPointsMFDeriv_self, smul_zero, zero_add] at h
+    have hy : (y : Fin n → 𝕜) = 0 := congrArg Prod.fst h
+    simp [(Submodule.Quotient.mk_eq_zero _).2 hA, ZeroMemClass.coe_eq_zero.1 hy]
+  · obtain ⟨_, ⟨A, rfl⟩, y, hy, rfl⟩ :=
+      mem_sup.1 (range_markedPointsMFDeriv_markedLine_sup_eq_top hvw hv hw ▸ mem_top (x := z))
+    obtain ⟨hy₁, hy₂⟩ := mem_prod.1 hy
+    refine ⟨(Submodule.Quotient.mk A, ⟨y.1, hy₁⟩), ?_⟩
+    rw [markedLineIntersectionMap_mk]
+    exact congrArg _ (Prod.ext rfl ((mem_bot 𝕜).1 hy₂).symm)
+
+/-- **The intersection isomorphism at the marked line**: the intersection map
+`TauCeti.markedLineIntersectionMap` as a linear equivalence, from the tangent space at `[A₀]` of
+the space of marked lines times `T_h H` onto `T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ`. -/
+noncomputable def markedLineIntersectionEquiv (hvw : LinearIndependent 𝕜 ![v, w])
+    (hv : φ v ≠ 0) (hw : φ w ≠ 0) :
+    ((((Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) ⧸ 𝕜 ∙ markedLine φ v w) ×
+        (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ≃ₗ[𝕜]
+      (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜) :=
+  LinearEquiv.ofBijective _ (bijective_markedLineIntersectionMap hvw hv hw)
+
+@[simp]
+theorem coe_markedLineIntersectionEquiv (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
+    (hw : φ w ≠ 0) :
+    ⇑(markedLineIntersectionEquiv hvw hv hw) = markedLineIntersectionMap φ v w :=
+  (rfl)
+
+section Complex
+
+variable {φ : Dual ℂ (Fin (n + 1) → ℂ)} {v w : Fin (n + 1) → ℂ}
+
+/-- **The marked line counts with sign `+1`.** Over `ℂ`, orient the tangent space of the space of
+marked lines at `[A₀]`, the tangent space `T_h H` of the hyperplane and each tangent space of
+`ℙⁿ` by their complex orientations (`TauCeti.complexOrientation`). The intersection isomorphism
+`(Hom(ℂ², ℂⁿ⁺¹) ⧸ ℂ A₀) × T_h H ≃ T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ` carries the product orientation of its
+source, the marked lines before the hyperplane, to the product orientation of its target. So the
+transverse intersection point of the evaluation with `H × {p} × {q}` is positive for the complex
+orientations: the isomorphism is complex linear (`LinearEquiv.map_complexOrientation`), and the
+product of complex orientations is the complex orientation of the product
+(`TauCeti.prod_complexOrientation`). -/
+theorem map_markedLineIntersectionEquiv_prod_complexOrientation
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0) :
+    Orientation.map _ ((markedLineIntersectionEquiv hvw hv hw).restrictScalars ℝ)
+        ((complexOrientation
+            (((Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ) ⧸ ℂ ∙ markedLine φ v w)).prod
+          (complexOrientation
+            ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap))
+          finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex) =
+      Orientation.reindex ℝ _ (finCongr (by
+          have := (markedLineIntersectionEquiv hvw hv hw).finrank_eq
+          simp only [finrank_prod] at this
+          omega))
+        ((complexOrientation (Fin n → ℂ)).prod
+          ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [prod_complexOrientation (E := _ ⧸ _), Orientation.map_reindex,
+    LinearEquiv.map_complexOrientation, ← Orientation.reindex_trans,
+    prod_complexOrientation (E := Fin n → ℂ) (F := Fin n → ℂ),
+    Orientation.prod_reindex_finCongr_right, prod_complexOrientation, ← Orientation.reindex_trans,
+    ← Orientation.reindex_trans]
+  congr 1
+
+end Complex
 
 end TauCeti
