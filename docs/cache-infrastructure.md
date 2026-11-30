@@ -79,7 +79,7 @@ anonymous reads and an exact trusted publication succeeded.
 | Account | `tauceti` (accessible to `kim@lean-fro.org`) |
 | Account ID | `ec2169bdf033f56b009956d4b64ba8ef` |
 | Dashboard | https://dash.cloudflare.com/ec2169bdf033f56b009956d4b64ba8ef |
-| R2 bucket | `tauceti-cache` |
+| R2 buckets | `tauceti-cache` (shared channel, `cache.taucetiproject.org`); `tauceti-trusted-cache` (trusted channel, `trusted-cache.taucetiproject.org`) |
 | Registrar | `taucetiproject.org`, bought through Cloudflare Registrar in this same account |
 
 The account ID is not a secret: it is the subdomain of the S3 endpoint below. If the dashboard
@@ -106,6 +106,24 @@ Lake appends the scope.
 
 ## Publisher credential
 
+Last reconciled against the live services on 2026-11-30. Any pull request that
+adds, removes or re-scopes a cache credential updates this section in the same
+pull request.
+
+| Dashboard name | Type and scope | Stored as | Used by |
+|---|---|---|---|
+| **TauCeti Lake cache R2 publisher** | `tauceti` account R2 token; object read/write/list on `tauceti-cache` only | secret `LAKE_CACHE_KEY` | `publish-lake-cache` job of TauCetiTools' reusable `publish-lake-cache.yml` |
+| `tauceti-trusted-cache-publisher` | `tauceti` account R2 token; object read/write/list on `tauceti-trusted-cache` only (scope unverified) | secret `LAKE_CACHE_TRUSTED_KEY` (set 2026-11-28) | no workflow on `main` reads it yet; it is reserved for the trusted-channel publisher |
+| `tauceti-cache-rules` | user token on `kim@lean-fro.org`; Zone Cache Rules Edit on `taucetiproject.org` (scope unverified) | not stored; operator use only | editing the [edge Cache Rule](#edge-cache) |
+
+The four `LAKE_CACHE_TRUSTED_*` repository variables (artifact and revision
+endpoints, S3 and public) were set on the same day as `LAKE_CACHE_TRUSTED_KEY`.
+
+Each key secret holds `<ACCESS_KEY_ID>:<SECRET_ACCESS_KEY>`, derived from the
+parent R2 token: the Access Key ID is the token's ID, and the Secret Access Key
+is the lowercase hex SHA-256 digest of the token value. Cloudflare shows both
+when the token is created; the secret is not shown again.
+
 The GitHub Actions secret `LAKE_CACHE_KEY` contains the S3 access-key pair for
 the non-expiring Cloudflare token named **TauCeti Lake cache R2 publisher**.
 The token belongs to the `tauceti` account and is restricted to object
@@ -115,7 +133,9 @@ Worker, DNS, Registrar, or billing authority.
 When rotating it, create the replacement in the `tauceti` account, install the
 new `<ACCESS_KEY_ID>:<SECRET_ACCESS_KEY>` pair as `LAKE_CACHE_KEY`, and let an
 isolated `publish-lake-cache` job publish an exact revision before revoking the
-old token. Do not put the token value in a repository variable or expose it to
+old token. Rotate `tauceti-trusted-cache-publisher` the same way into
+`LAKE_CACHE_TRUSTED_KEY`; the two tokens must never be swapped or merged,
+because the shared channel's key must not be able to write the trusted bucket. Do not put the token value in a repository variable or expose it to
 the build job.
 
 ## Contributors
