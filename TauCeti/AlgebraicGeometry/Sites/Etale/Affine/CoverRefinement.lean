@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.StageCovers
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Presentation
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LimitCover
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.FiniteHypercovers
 
-import Mathlib.CategoryTheory.Sites.Equivalence
 import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
@@ -29,82 +27,12 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.Bicat
 
 universe u
 
-private theorem ofArrows_cover_of_iso_family {C : Type*} [Category* C]
-    (J : GrothendieckTopology C) {X Y : C} {ι : Type*} {U V : ι → C}
-    (f : ∀ l, U l ⟶ X) (g : ∀ l, V l ⟶ Y) (e : Y ≅ X) (eV : ∀ l, V l ≅ U l)
-    (h : ∀ l, g l ≫ e.hom = (eV l).hom ≫ f l)
-    (cover : Sieve.ofArrows _ f ∈ J X) :
-    Sieve.ofArrows _ g ∈ J Y := by
-  rw [Sieve.ofArrows_eq_pullback_of_isPullback f
-    (p₂ := fun l ↦ (eV l).hom) (fun l ↦ IsPullback.of_vert_isIso ⟨h l⟩)]
-  exact J.pullback_stable e.hom cover
-
-namespace AlgebraicGeometry.Scheme
-
-/-- A covering sieve on an affine-source étale object contains a finite covering family. -/
-theorem exists_finite_cover_affineEtaleSourceTopology (X : Scheme.{u})
-    {U : X.AffineEtaleSource} (R : Sieve U) (hR : R ∈ X.affineEtaleSourceTopology U) :
-    ∃ (E : PreZeroHypercover.{u} U), Finite E.I₀ ∧
-      E.sieve₀ ∈ X.affineEtaleSourceTopology U ∧ E.sieve₀ ≤ R := by
-  let L := X.affineEtaleSourceSpec
-  let e := L.asEquivalence
-  let V := e.inverse.obj U
-  let p : L.obj V ≅ U := e.counitIso.app U
-  let R' := (R.pullback p.hom).functorPullback L
-  have : e.symm.inverse.IsDenseSubsite (AffineEtale.topology X) X.affineEtaleSourceTopology :=
-    inferInstanceAs (X.affineEtaleSourceSpec.IsDenseSubsite _ _)
-  have : e.inverse.IsDenseSubsite X.affineEtaleSourceTopology (AffineEtale.topology X) :=
-    inferInstanceAs (e.symm.functor.IsDenseSubsite _ _)
-  have hR' : R' ∈ AffineEtale.topology X V := by
-    have h := (Functor.IsDenseSubsite.coverPreserving X.affineEtaleSourceTopology
-      (AffineEtale.topology X) e.inverse).cover_preserve hR
-    rwa [Sieve.functorPushforward_inverse R e] at h
-  obtain ⟨H, hH, hle⟩ := GrothendieckTopology.OneHypercoverFamily.IsGenerating.le
-    (H := AffineEtale.finiteOneHypercoverFamily X) R' hR'
-  let H₀ := H.toPreOneHypercover.toPreZeroHypercover
-  let E : PreZeroHypercover.{u} U := (H₀.map L).pushforward p.hom
-  refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩
-  · unfold E
-    rw [PreZeroHypercover.sieve₀_pushforward_hom, PreZeroHypercover.sieve₀_map]
-    exact X.affineEtaleSourceTopology.pullback_stable p.inv
-      ((L.functorPushforward_mem_iff (AffineEtale.topology X)
-        X.affineEtaleSourceTopology).mpr H.mem₀)
-  · rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff,
-      Presieve.ofArrows_le_iff]
-    intro l
-    exact hle _ (Sieve.ofArrows_mk _ _ l)
-
-end AlgebraicGeometry.Scheme
-
 namespace TauCeti.AlgebraicGeometry.Scheme
-
-private theorem ofArrows_affineEtale_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
-    {V : Y.obj.AffineEtaleSource} {ι : Type*} {W : ι → Y.obj.AffineEtaleSource}
-    (g : ∀ l, W l ⟶ V) :
-    Sieve.ofArrows _ (fun l ↦ (affineEtalePseudofunctor.map f.op.toLoc).toFunctor.map (g l)) ∈
-      X.obj.affineEtaleSourceTopology
-        ((affineEtalePseudofunctor.map f.op.toLoc).toFunctor.obj V) ↔
-    Sieve.ofArrows _ (fun l ↦ (AffineScheme.forgetToScheme.map f).smallEtaleBaseChange.map
-        (Y.obj.affineEtaleSource.ι.map (g l))) ∈
-      X.obj.smallEtaleTopology
-        ((AffineScheme.forgetToScheme.map f).smallEtaleBaseChange.obj
-          (Y.obj.affineEtaleSource.ι.obj V)) := by
-  let Q := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor
-  let ιX := X.obj.affineEtaleSource.ι
-  have hpush := (ιX.functorPushforward_mem_iff X.obj.affineEtaleSourceTopology
-    X.obj.smallEtaleTopology (S := Sieve.ofArrows _ (fun l ↦ Q.map (g l)))).symm
-  erw [Sieve.functorPushforward_ofArrows] at hpush
-  refine hpush.trans ?_
-  let e := Cat.Hom.toNatIso (affineEtalePseudofunctorInclusion.naturality f.op.toLoc)
-  constructor
-  · exact ofArrows_cover_of_iso_family _ _ _ (e.symm.app V) (fun l ↦ e.symm.app (W l))
-      (fun l ↦ (e.inv.naturality (g l)))
-  · exact ofArrows_cover_of_iso_family _ _ _ (e.app V) (fun l ↦ e.app (W l))
-      (fun l ↦ (e.hom.naturality (g l)))
 
 /-- Every affine-source covering sieve at the limit is refined by the base change of a
 finite covering family at a stage over any prescribed original stage. -/
-theorem exists_affineEtaleStageCover {I : Type u} [SmallCategory I] [IsCofiltered I]
+theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
     (D : I ⥤ AffineScheme.{u}) {c : Cone D} (hc : IsLimit c) (i : I)
     {X : c.pt.obj.AffineEtaleSource} (R : Sieve X)
     (hR : R ∈ c.pt.obj.affineEtaleSourceTopology X) :
@@ -113,11 +41,11 @@ theorem exists_affineEtaleStageCover {I : Type u} [SmallCategory I] [IsCofiltere
       Finite E.I₀ ∧ E.sieve₀ ∈ (D.obj a.left).obj.affineEtaleSourceTopology V ∧
         (E.map (affineEtaleConeStage D c a.left)).sieve₀ ≤ R.pullback e.hom := by
   obtain ⟨E, hfinite, hCover, hsub⟩ :=
-    AlgebraicGeometry.Scheme.exists_finite_cover_affineEtaleSourceTopology c.pt.obj R hR
+    c.pt.obj.exists_finite_preZeroHypercover_le_of_mem_affineEtaleSourceTopology R hR
   obtain ⟨a, V, W, g, e, eW, he⟩ := exists_affineEtaleStageFamily D hc i E.f
   let L := affineEtaleConeStage D c a.left
   have hL : Sieve.ofArrows _ (fun l ↦ L.map (g l)) ∈ c.pt.obj.affineEtaleSourceTopology (L.obj V) :=
-    ofArrows_cover_of_iso_family _ E.f _ e eW he hCover
+    GrothendieckTopology.ofArrows_cover_of_iso_family _ E.f _ e eW he hCover
   let D₀ := D ⋙ AffineScheme.forgetToScheme
   let c₀ := AffineScheme.forgetToScheme.mapCone c
   let S := (D.obj a.left).obj
@@ -128,9 +56,12 @@ theorem exists_affineEtaleStageCover {I : Type u} [SmallCategory I] [IsCofiltere
   let V₀ := S.affineEtaleSource.ι.obj V
   have : IsAffine V₀.left := V.property
   have hFull := (ofArrows_affineEtale_map_mem_iff p g).mp hL
-  obtain ⟨j, q, hq⟩ := @AlgebraicGeometry.Scheme.exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
-    I _ _ D₀ _ c₀ hc₀ a.left V₀ (inferInstance : CompactSpace V₀.left) _ _
-    (fun l ↦ S.affineEtaleSource.ι.map (g l)) hFull
+  -- Forgetting the affine structure sends the cone projections to their scheme morphisms.
+  have hFull' : Sieve.ofArrows _ (fun l ↦ (c₀.π.app a.left).smallEtaleBaseChange.map
+      (S.affineEtaleSource.ι.map (g l))) ∈ c₀.pt.smallEtaleTopology
+      ((c₀.π.app a.left).smallEtaleBaseChange.obj V₀) := hFull
+  obtain ⟨j, q, hq⟩ := AlgebraicGeometry.Scheme.exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
+    (hc := hc₀) (V := V₀) (f := fun l ↦ S.affineEtaleSource.ι.map (g l)) hFull'
   let Q := (affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor
   let eo := affineEtaleConeStageCompIso D q (c := c)
   let e' := eo.app V ≪≫ e
@@ -138,16 +69,20 @@ theorem exists_affineEtaleStageCover {I : Type u} [SmallCategory I] [IsCofiltere
   let E' := E₀.map Q
   refine ⟨Over.mk (q ≫ a.hom), Q.obj V, e', E', hfinite,
     (ofArrows_affineEtale_map_mem_iff (D.map q) g).mpr hq, ?_⟩
-  rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+  rw [PreZeroHypercover.sieve₀_le_iff]
   intro l
   have hl := hsub _ (Sieve.ofArrows_mk E.X E.f l)
+  have hnat : (affineEtaleConeStage D c j).map (Q.map (g l)) ≫ (eo.app V).hom ≫ e.hom =
+      (eo.app (W l)).hom ≫ L.map (g l) ≫ e.hom :=
+    eo.hom.naturality_assoc (g l) e.hom
   have hEq : (affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom =
       (eo.app (W l) ≪≫ eW l).hom ≫ E.f l := by
-    dsimp only [e', Iso.trans_hom, Iso.app_hom]
-    exact (eo.hom.naturality_assoc (g l) e.hom).trans <|
-      (congrArg ((eo.hom.app (W l)) ≫ ·) (he l)).trans (Category.assoc _ _ _).symm
-  have hmem : R ((affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom) :=
-    (congrArg (fun k ↦ R.arrows k) hEq).mpr (R.downward_closed hl (eo.app (W l) ≪≫ eW l).hom)
-  exact hmem
+    have htransport : L.map (g l) ≫ e.hom = (eW l).hom ≫ E.f l := he l
+    simp only [e', Iso.trans_hom, Category.assoc]
+    rw [hnat, htransport]
+  -- Membership in the pulled-back sieve tests the stage arrow after postcomposition.
+  change R ((affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom)
+  rw [hEq]
+  exact R.downward_closed hl _
 
 end TauCeti.AlgebraicGeometry.Scheme
