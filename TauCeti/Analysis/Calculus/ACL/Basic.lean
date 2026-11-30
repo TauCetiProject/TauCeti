@@ -46,7 +46,9 @@ normed space. Openness of `Ω` is assumed only for the `C¹` result.
   the `i`-th direction. A box has volume `∏ⱼ ENNReal.ofReal (bⱼ - aⱼ)`
   (`TauCeti.volume_coordinateBox`), so it is null if `bⱼ ≤ aⱼ` for some `j`
   (`TauCeti.volume_coordinateBox_eq_zero`). An open set is covered by the boxes with rational
-  vertices and nonempty interior that it contains (`IsOpen.subset_iUnion_coordinateBox_rat`).
+  vertices and nonempty interior that it contains (`IsOpen.subset_iUnion_coordinateBox_rat`), and
+  each of its points lies in the interior of a box that it contains
+  (`IsOpen.exists_coordinateBox_subset`).
   A point of `ℝⁿ⁺¹` lies in a box iff its `i`-th coordinate lies in `[aᵢ, bᵢ]` and its other
   coordinates lie in the face `Π_{j ≠ i} [a_j, b_j]`
   (`TauCeti.toLp_insertNth_mem_coordinateBox_iff`).
@@ -284,6 +286,25 @@ theorem _root_.IsOpen.subset_iUnion_coordinateBox_rat {Ω : Set (EuclideanSpace 
     simp only [mem_Icc] at this
     simp only [E, PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
     constructor <;> linarith [ha₁ j, hb₂ j, this.1, this.2]
+  simpa using hball hyE
+
+/-- Every point of an open set of `ℝⁿ` lies in the interior of a closed coordinate box contained in
+the set: its coordinates lie in the open sides `(aⱼ, bⱼ)`. -/
+theorem _root_.IsOpen.exists_coordinateBox_subset {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (hΩ : IsOpen Ω) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ Ω) :
+    ∃ a b : Fin n → ℝ, (∀ j, x j ∈ Ioo (a j) (b j)) ∧ coordinateBox a b ⊆ Ω := by
+  let E := EuclideanSpace.equiv (Fin n) ℝ
+  have hΩ' : IsOpen (E.symm ⁻¹' Ω) := hΩ.preimage E.symm.continuous
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ' (E x) (by simpa using hx)
+  refine ⟨fun j ↦ x j - ε / 2, fun j ↦ x j + ε / 2, fun j ↦ ⟨by linarith, by linarith⟩,
+    fun y hy ↦ ?_⟩
+  have hyE : E y ∈ ball (E x) ε := by
+    rw [mem_ball, dist_pi_lt_iff hε]
+    intro j
+    have := mem_coordinateBox.1 hy j
+    simp only [mem_Icc] at this
+    simp only [E, PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
+    constructor <;> linarith [this.1, this.2]
   simpa using hball hyE
 
 /-- The **line function** of `u` through `x` in the `i`-th coordinate direction,
