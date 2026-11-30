@@ -212,10 +212,8 @@ theorem measurableSet_orbitSigma_iff {F : Finset M} {ξ : X → A} {s : Set X} :
 
 /-- The orbit σ-algebra is the join of the σ-algebras of the labels `ξ (g • ·)`, `g ∈ F`. -/
 theorem orbitSigma_eq_iSup (F : Finset M) (ξ : X → A) :
-    orbitSigma F ξ = ⨆ g : F, MeasurableSpace.comap (fun x ↦ ξ ((g : M) • x)) inferInstance := by
-  rw [orbitSigma_def, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-  simp only [MeasurableSpace.comap_comp]
-  exact iSup_congr fun g ↦ congrArg (MeasurableSpace.comap · _) (funext fun x ↦ by simp)
+    orbitSigma F ξ = ⨆ g : F, MeasurableSpace.comap (fun x ↦ ξ ((g : M) • x)) inferInstance :=
+  MeasurableSpace.comap_process_pi fun (g : F) x ↦ ξ ((g : M) • x)
 
 /-- The orbit σ-algebra grows with the window. -/
 theorem orbitSigma_mono {F G : Finset M} (hFG : F ⊆ G) (ξ : X → A) :

@@ -141,7 +141,7 @@ theorem IsOrbitCoverOf.image [SMul M Y] {π : X → Y} (hπ : ∀ (g : M) (x : X
     IsOrbitCoverOf F (π '' K) V (π '' s) := by
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨y, hy, hxy⟩ := h hx
-  exact ⟨π y, Set.mem_image_of_mem π hy, mapsTo_orbitEntourage hπ F hUV hxy⟩
+  exact ⟨π y, Set.mem_image_of_mem π hy, mapsTo_orbitEntourage hπ F (fun p hp ↦ hUV p.1 p.2 hp) hxy⟩
 
 end SMul
 

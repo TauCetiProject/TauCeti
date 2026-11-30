@@ -13,15 +13,15 @@ public import TauCeti.Dynamics.OrbitWindow
 An equivariant map `π : X → Y` (`π (g • x) = g • π x`) intertwines orbit labels, window sums,
 orbit σ-algebras and orbit entourages: observing `η ∘ π` along `F` is observing `η` along `F` at
 `π x`. For the diagonal action on `X × Y`, orbit labels and window sums of observables of the two
-coordinates split coordinatewise, and orbit entourages of the coordinate entourages are the
-intersections of the pulled-back orbit entourages.
+coordinates split coordinatewise, and the orbit entourage of a product entourage is the product of
+the orbit entourages.
 
 ## Main results
 
 * `TauCeti.orbitLabel_comp`, `TauCeti.windowSum_comp`, `TauCeti.orbitSigma_comp`,
   `TauCeti.orbitEntourage_preimage`, `TauCeti.mapsTo_orbitEntourage`: factor compatibility.
-* `TauCeti.orbitLabel_prod`, `TauCeti.windowSum_fst_add_snd`, `TauCeti.orbitEntourage_prod`:
-  product compatibility.
+* `TauCeti.orbitLabel_prod`, `TauCeti.windowSum_fst_add_snd`,
+  `TauCeti.orbitEntourage_entourageProd`: product compatibility.
 -/
 public section
 
@@ -63,9 +63,9 @@ theorem orbitEntourage_preimage (hπ : ∀ (g : M) (x : X), π (g • x) = g •
 /-- An equivariant map sending `U`-close pairs to `V`-close pairs sends pairs whose orbits stay
 `U`-close along a window to pairs whose orbits stay `V`-close along it. -/
 theorem mapsTo_orbitEntourage (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) (F : Finset M)
-    {U : SetRel X X} {V : SetRel Y Y} (hUV : ∀ x y, (x, y) ∈ U → (π x, π y) ∈ V) {x y : X}
-    (hxy : (x, y) ∈ orbitEntourage F U) : (π x, π y) ∈ orbitEntourage F V :=
-  mem_orbitEntourage.2 fun g hg ↦ by simpa [hπ] using hUV _ _ (mem_orbitEntourage.1 hxy g hg)
+    {U : SetRel X X} {V : SetRel Y Y} (hUV : Set.MapsTo (Prod.map π π) U V) :
+    Set.MapsTo (Prod.map π π) (orbitEntourage F U) (orbitEntourage F V) := fun _ hxy ↦
+  mem_orbitEntourage.2 fun g hg ↦ by simpa [hπ] using hUV (mem_orbitEntourage.1 hxy g hg)
 
 /-! ### Products -/
 
@@ -82,14 +82,13 @@ theorem windowSum_fst_add_snd [AddCommMonoid E] (F : Finset M) (f : X → E) (h 
     windowSum F (fun q : X × Y ↦ f q.1 + h q.2) p = windowSum F f p.1 + windowSum F h p.2 := by
   simp [windowSum_def, sum_add_distrib]
 
-/-- For the diagonal action, the orbit entourage of the product of two entourages is the product
-of their orbit entourages. -/
-theorem orbitEntourage_prod (F : Finset M) (U : SetRel X X) (V : SetRel Y Y) :
-    orbitEntourage F (Prod.map Prod.fst Prod.fst ⁻¹' U ∩ Prod.map Prod.snd Prod.snd ⁻¹' V) =
-      Prod.map Prod.fst Prod.fst ⁻¹' orbitEntourage F U ∩
-        Prod.map Prod.snd Prod.snd ⁻¹' orbitEntourage F V := by
-  rw [orbitEntourage_inter, orbitEntourage_preimage (fun _ _ ↦ rfl),
-    orbitEntourage_preimage (fun _ _ ↦ rfl)]
+/-- For the diagonal action, the orbit entourage of the product entourage `entourageProd U V` is
+the product of their orbit entourages. -/
+theorem orbitEntourage_entourageProd (F : Finset M) (U : SetRel X X) (V : SetRel Y Y) :
+    orbitEntourage F (entourageProd U V) =
+      entourageProd (orbitEntourage F U) (orbitEntourage F V) := by
+  ext ⟨⟨x, y⟩, x', y'⟩
+  simp [mem_entourageProd, mem_orbitEntourage, forall_and]
 
 /-! ### The σ-algebra of an orbit label -/
 
