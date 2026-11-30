@@ -30,8 +30,8 @@ similarly `Op(b(r)) (u - r Op(p) u) = u + Op(ρ(r)) u + r Op(T(r)) u` with `ρ` 
 parameter-dependent of frequency order `-K` and `T(r)` of order `d - K`. When `V` is a Hilbert
 space and `ψ` is a smooth function of compact support in the position, the remainder operators
 `Op(ψ T(r)) : H^s → H^{s + N - d}` have norms bounded uniformly in `r ∈ R`
-(`TauCeti.Symbol.exists_norm_quantizeSobolev_smulLeft_le`): the error of the truncated parametrix
-is `O(‖r‖) = O(‖λ‖⁻¹)`, with a gain of `N - d` Sobolev orders.
+(`TauCeti.Symbol.exists_norm_quantizeSobolev_smulLeft_le`): the localized error `r Op(ψ T(r))` of
+the truncated parametrix is `O(‖r‖) = O(‖λ‖⁻¹)` as an operator `H^s → H^{s + N - d}`.
 
 Two expansions enter. The composition `Op(Bₙ(r)) Op(p) = Op(Bₙ(r) # p)` is expanded to `N` terms
 with the remainder `R_N(Bₙ(r), p)` of order `d - N`. Its seminorms are bounded by products of
@@ -85,21 +85,6 @@ private theorem exists_coefficient_eq_one_sub_smul (r : ℂ) :
     ∃ a : Symbol n V V (max 0 d), a.coefficient = fun q ↦ 1 - r • p.coefficient q :=
   ⟨Symbol.inclusion (le_max_left 0 d) (Symbol.const 1) - r • Symbol.inclusion (le_max_right 0 d) p,
     funext fun q ↦ by simp [Symbol.coefficient_const]⟩
-
-omit [CompleteSpace V] in
-/-- If two families of symbols have uniformly bounded seminorms, so does their difference, taken
-at the order of the first. -/
-private theorem bddAbove_seminorm_sub_inclusion {ι : Type*} {μ ν : ℝ} (h : μ ≤ ν)
-    {f : ι → Symbol n V V ν} {g : ι → Symbol n V V μ} {K : Compacts (CoordinateSpace n)}
-    {α β : List (Fin n)} (hf : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i)))
-    (hg : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (g i))) :
-    BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i - Symbol.inclusion h (g i))) := by
-  obtain ⟨M, hM⟩ := hf
-  obtain ⟨M', hM'⟩ := hg
-  refine ⟨M + M', ?_⟩
-  rintro _ ⟨i, rfl⟩
-  exact (map_sub_le_add _ _ _).trans (add_le_add (hM ⟨i, rfl⟩)
-    ((Symbol.seminorm_inclusion_le _ _ _ _ _).trans (hM' ⟨i, rfl⟩)))
 
 /-- The operator identity behind both parametrices. Let `c` be weakly parameter-dependent, and
 suppose that at `r ∈ R` the first `N` composition terms of `c(r)` with `1 - r p` add up to the
@@ -179,7 +164,7 @@ theorem exists_quantizeSchwartzValue_leftNormalizedResolventParametrix_eq_add
   have hrem : (0 : ℝ) + d - N ≤ d - N := by simp
   refine ⟨fun r ↦ σ'.toSymbol r.property -
     Symbol.inclusion hrem ((B.toSymbol r.property).sharpRemainder p hpc N),
-    fun K α β ↦ bddAbove_seminorm_sub_inclusion hrem (σ'.bddAbove_seminorm_toSymbol K α β)
+    fun K α β ↦ Symbol.bddAbove_seminorm_sub_inclusion hrem (σ'.bddAbove_seminorm_toSymbol K α β)
       (B.bddAbove_seminorm_sharpRemainder_toSymbol hpc N K α β), fun ⟨r, hr⟩ u x ↦ ?_⟩
   obtain ⟨a, ha⟩ := exists_coefficient_eq_one_sub_smul (p := p) r
   rw [quantizeSchwartzValue_sub_smul_eq_add B hpc N hr (r • σ'.toSymbol hr) fun q ↦ by
@@ -215,7 +200,7 @@ theorem exists_quantizeSchwartzValue_eq_add_of_isAsymptoticSum_leftNormalizedRes
   refine ⟨ρ, fun r ↦
     σ.toSymbol r.property -
       Symbol.inclusion hrem ((b.toSymbol r.property).sharpRemainder p hpc K),
-    fun L α β ↦ bddAbove_seminorm_sub_inclusion hrem (σ.bddAbove_seminorm_toSymbol L α β)
+    fun L α β ↦ Symbol.bddAbove_seminorm_sub_inclusion hrem (σ.bddAbove_seminorm_toSymbol L α β)
       (b.bddAbove_seminorm_sharpRemainder_toSymbol hpc K L α β), fun ⟨r, hr⟩ u x ↦ ?_⟩
   obtain ⟨a, ha⟩ := exists_coefficient_eq_one_sub_smul (p := p) r
   -- `ρ(r) + r σ(r)`, at a common order.
