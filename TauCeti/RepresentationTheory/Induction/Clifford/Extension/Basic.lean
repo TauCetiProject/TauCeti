@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Inertia
 public import Mathlib.GroupTheory.GroupExtension.Defs
-import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The canonical Clifford extension
@@ -76,19 +76,18 @@ theorem projection_apply (p : implementers A) : projection A p = p.val.1 := (rfl
 
 /-- The diagonal copy of `N`, pairing each element with its given action. -/
 noncomputable def diagonal : N →* implementers A :=
-  let r : N →* (A ≃ₗ[k] A) :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp A.ρ.toHomUnits
-  (Subgroup.inclusion (le_inertia A)).prod r |>.codRestrict (implementers A)
-    (fun n => by
+  (Subgroup.inclusion (le_inertia A)).prod (Representation.toLinearEquivHom A.ρ)
+    |>.codRestrict (implementers A) (fun n => by
       intro m x
-      exact Representation.apply_conjNormal_coe A.ρ n m x)
+      simpa using Representation.apply_conjNormal_coe A.ρ n m x)
 
 @[simp]
 theorem diagonal_fst (n : N) : (diagonal A n).val.1 = Subgroup.inclusion (le_inertia A) n :=
   (rfl)
 
 @[simp]
-theorem diagonal_snd_apply (n : N) (x : A) : (diagonal A n).val.2 x = A.ρ n x := (rfl)
+theorem diagonal_snd_apply (n : N) (x : A) : (diagonal A n).val.2 x = A.ρ n x :=
+  Representation.toLinearEquivHom_apply A.ρ n x
 
 /-- The diagonal is faithful even if the original representation is not. -/
 theorem diagonal_injective : Function.Injective (diagonal A) := by

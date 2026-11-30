@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.ProjectiveExtension
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
+public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The canonical projective extension to the inertia group
@@ -53,66 +54,71 @@ open scoped MatrixGroups
 
 universe u v
 
+/-- Operators intertwining a representation `A` with only scalar equivariant endomorphisms with
+the same representation `σ` on its carrier have the same class in `PGL`. -/
+theorem mk_toGL_eq_of_intertwines {k : Type u} {H : Type v} [Field k] [Monoid H]
+    {A : FDRep k H} [Nontrivial A] (hScalar : ∀ f : A ⟶ A, ∃ c : k, c • 𝟙 A = f)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k A)
+    {σ : Representation k H A} {T T' : A ≃ₗ[k] A}
+    (hT : ∀ n x, T (A.ρ n x) = σ n (T x)) (hT' : ∀ n x, T' (A.ρ n x) = σ n (T' x)) :
+    Matrix.ProjGenLinGroup.mk (b.toGL T) = Matrix.ProjGenLinGroup.mk (b.toGL T') := by
+  obtain ⟨c, hc⟩ := A.exists_unit_smul_of_intertwines hScalar T T' hT hT'
+  have hTc : T = LinearEquiv.smulOfUnit c * T' := LinearEquiv.ext fun x ↦ by
+    simp [hc, LinearEquiv.smulOfUnit_apply]
+  rw [hTc]
+  simp only [map_mul, Module.Basis.toGL_smulOfUnit, Matrix.ProjGenLinGroup.mk_scalar, one_mul]
+
 variable {k : Type u} {G : Type v} [Field k] [Group G]
   {N : Subgroup G} [N.Normal] (A : FDRep k N) [Nontrivial A]
   (hScalar : ∀ f : A ⟶ A, ∃ c : k, c • 𝟙 A = f)
   {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k A)
 
-omit [N.Normal] [Nontrivial A] in
-/-- The linear automorphism of `A` by which an element of `N` acts. -/
-noncomputable def fdRepAut (n : N) : A ≃ₗ[k] A :=
-  LinearMap.GeneralLinearGroup.generalLinearEquiv k A (A.ρ.toHomUnits n)
+/-- The lift of `A` to its inertia group chosen by `exists_isProjectiveRep_inertia_restrict_eq`. -/
+private noncomputable def inertiaLift : inertia A → A ≃ₗ[k] A :=
+  Classical.choose (exists_isProjectiveRep_inertia_restrict_eq A hScalar)
 
-omit [N.Normal] [Nontrivial A] in
-@[simp]
-theorem fdRepAut_apply (n : N) (x : A) : fdRepAut A n x = A.ρ n x := by
-  simp [fdRepAut]
+private theorem exists_isProjectiveRep_inertiaLift :
+    ∃ α : inertia A → inertia A → kˣ, IsProjectiveRep (inertiaLift A hScalar) α :=
+  ⟨_, (Classical.choose_spec (Classical.choose_spec
+    (exists_isProjectiveRep_inertia_restrict_eq A hScalar))).1⟩
+
+private theorem inertiaLift_apply_apply (g : inertia A) (n : N) (x : A) :
+    inertiaLift A hScalar g (A.ρ n x) =
+      A.ρ (MulAut.conjNormal (g : G) n) (inertiaLift A hScalar g x) :=
+  (Classical.choose_spec (Classical.choose_spec
+    (exists_isProjectiveRep_inertia_restrict_eq A hScalar))).2.2 g n x
 
 /-- **The canonical projective extension** of `A` to its inertia group: `g` goes to the class of
 an operator implementing conjugation by `g` on the action of `N`. -/
 noncomputable def inertiaToPGL : inertia A →* PGL(ι, k) :=
-  (Classical.choose_spec (Classical.choose_spec
-    (exists_isProjectiveRep_inertia_restrict_eq A hScalar))).1.toPGL b
-
-include hScalar in
-/-- Operators implementing the same conjugation have the same class in `PGL`. -/
-theorem mk_toGL_eq_of_intertwines {g : G} {T T' : A ≃ₗ[k] A}
-    (hT : ∀ n x, T (A.ρ n x) = A.ρ (MulAut.conjNormal g n) (T x))
-    (hT' : ∀ n x, T' (A.ρ n x) = A.ρ (MulAut.conjNormal g n) (T' x)) :
-    Matrix.ProjGenLinGroup.mk (b.toGL T) = Matrix.ProjGenLinGroup.mk (b.toGL T') := by
-  obtain ⟨c, hc⟩ := A.exists_unit_smul_of_intertwines hScalar
-    (σ := A.ρ.comp (MulAut.conjNormal g).toMonoidHom) T T' hT hT'
-  have hTc : T = LinearEquiv.smulOfUnit c * T' := LinearEquiv.ext fun x ↦ by
-    simp [hc, LinearEquiv.smulOfUnit_apply]
-  rw [hTc, map_mul, map_mul, Module.Basis.toGL_smulOfUnit, Matrix.ProjGenLinGroup.mk_scalar,
-    one_mul]
+  (exists_isProjectiveRep_inertiaLift A hScalar).choose_spec.toPGL b
 
 /-- The value of the canonical projective extension at `g` is the class of any operator
 implementing conjugation by `g`. -/
 theorem inertiaToPGL_apply_of_intertwines (g : inertia A) (T : A ≃ₗ[k] A)
     (hT : ∀ n x, T (A.ρ n x) = A.ρ (MulAut.conjNormal (g : G) n) (T x)) :
     inertiaToPGL A hScalar b g = Matrix.ProjGenLinGroup.mk (b.toGL T) := by
-  have h := Classical.choose_spec (Classical.choose_spec
-    (exists_isProjectiveRep_inertia_restrict_eq A hScalar))
   rw [inertiaToPGL, IsProjectiveRep.toPGL_apply]
-  exact mk_toGL_eq_of_intertwines A hScalar b (h.2.2 g) hT
+  exact mk_toGL_eq_of_intertwines hScalar b (σ := A.ρ.comp (MulAut.conjNormal (g : G)).toMonoidHom)
+    (inertiaLift_apply_apply A hScalar g) hT
 
 /-- On `N` the canonical projective extension is the class of the action of `N`. -/
+@[simp]
 theorem inertiaToPGL_apply_coe (n : N) :
     inertiaToPGL A hScalar b ⟨n, le_inertia A n.property⟩ =
-      Matrix.ProjGenLinGroup.mk (b.toGL (fdRepAut A n)) :=
+      Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ n)) :=
   inertiaToPGL_apply_of_intertwines A hScalar b _ _ fun m x ↦ by
     simpa using Representation.apply_conjNormal_coe A.ρ n m x
 
 /-- The canonical projective extension implements the conjugation action of the inertia group
 on the classes of the operators of `N`. -/
 theorem inertiaToPGL_mul_mul_inv (g : inertia A) (n : N) :
-    inertiaToPGL A hScalar b g * Matrix.ProjGenLinGroup.mk (b.toGL (fdRepAut A n)) *
+    inertiaToPGL A hScalar b g * Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ n)) *
         (inertiaToPGL A hScalar b g)⁻¹ =
-      Matrix.ProjGenLinGroup.mk (b.toGL (fdRepAut A (MulAut.conjNormal (g : G) n))) := by
+      Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ (MulAut.conjNormal (g : G) n))) := by
   obtain ⟨T, hT⟩ := mem_inertia_iff_exists_linearEquiv.mp g.property
-  rw [inertiaToPGL_apply_of_intertwines A hScalar b g T hT, ← map_inv, ← map_mul, ← map_mul,
-    ← map_inv, ← map_mul, ← map_mul]
+  rw [inertiaToPGL_apply_of_intertwines A hScalar b g T hT]
+  simp only [← map_inv, ← map_mul]
   congr 2
   refine LinearEquiv.ext fun x ↦ ?_
   have := hT n (T.symm x)

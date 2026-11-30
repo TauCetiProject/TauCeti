@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # The representation of a homomorphism into `GL_n(A)`
@@ -21,6 +22,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `ρ : Γ →* GL_n(A)`.
 * `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
   invertible matrices and back recovers the action.
+* `Representation.toLinearEquivHom ρ`: conversely, a representation of a group as a homomorphism
+  into the linear automorphisms of its carrier.
 -/
 
 public section
@@ -55,5 +58,21 @@ theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
   exact congrArg Units.val
     ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
       (ρ.asGroupHom g))
+
+section ToLinearEquivHom
+
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
+
+/-- A representation of a group `G` on `V`, as a homomorphism from `G` to the linear
+automorphisms of `V`. -/
+def toLinearEquivHom (ρ : Representation k G V) : G →* (V ≃ₗ[k] V) :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).toMonoidHom.comp ρ.asGroupHom
+
+@[simp]
+theorem toLinearEquivHom_apply (ρ : Representation k G V) (g : G) (x : V) :
+    ρ.toLinearEquivHom g x = ρ g x :=
+  (rfl)
+
+end ToLinearEquivHom
 
 end Representation
