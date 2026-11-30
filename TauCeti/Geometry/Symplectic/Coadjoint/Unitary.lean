@@ -98,6 +98,18 @@ theorem coe_unitaryRootVector_apply (j k : ι) (z : ℂ) :
     (unitaryRootVector j k z : Matrix ι ι ℂ) = single j k z - single k j (conj z) :=
   (rfl)
 
+/-- The entries of the root vector `z E_(j k) - conj z E_(k j)`. -/
+theorem coe_unitaryRootVector_apply_apply (j k a b : ι) (z : ℂ) :
+    (unitaryRootVector j k z : Matrix ι ι ℂ) a b =
+      (if j = a ∧ k = b then z else 0) - if k = a ∧ j = b then conj z else 0 := by
+  simp [single]
+
+/-- The root vectors of a pair `j ≠ k` are injective in `z`: the entry `(j, k)` recovers `z`. -/
+theorem unitaryRootVector_injective {j k : ι} (hjk : j ≠ k) :
+    Function.Injective (unitaryRootVector j k) := fun z w h ↦ by
+  have := congrArg (fun X : unitaryLieAlgebra ι ↦ (X : Matrix ι ι ℂ) j k) h
+  simpa [coe_unitaryRootVector_apply_apply, hjk] using this
+
 /-- For pairs `(j, k)` and `(a, b)` on which `s` decreases, the root vector of `(j, k)` has entry
 `z` at `(j, k)` and vanishes at every other such pair. -/
 theorem unitaryRootVector_apply_of_lt (s : ι → ℝ) {j k a b : ι} (hjk : s k < s j)

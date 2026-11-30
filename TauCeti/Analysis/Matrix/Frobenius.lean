@@ -69,7 +69,8 @@ and the inner product together.
   absolute value by the square root of the trace of its Gram matrix `L * Lᵀ`.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
-  form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`).
+  form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
+  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
 
 ## The skew-Hermitian trace metric
 
@@ -435,6 +436,13 @@ theorem reTraceForm_eq_frobenius_real_inner (X Y : Matrix m n 𝕜) :
     reTraceForm 𝕜 m n X Y = ⟪X, Y⟫_ℝ := by
   rw [reTraceForm_apply, real_inner_comm, frobenius_real_inner_eq_re_inner,
     frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm]
+
+/-- `Re tr(X Yᴴ)` in matrix entries: `∑ i, ∑ j, Re (conj (X i j) * Y i j)`. -/
+theorem reTraceForm_eq_sum (X Y : Matrix m n 𝕜) :
+    reTraceForm 𝕜 m n X Y = ∑ i, ∑ j, RCLike.re (conj (X i j) * Y i j) := by
+  rw [reTraceForm_eq_frobenius_real_inner, frobenius_real_inner_eq_re_inner,
+    frobenius_inner_eq_sum_conj_mul]
+  simp only [map_sum]
 
 variable (𝕜 m n) in
 /-- `Re tr(X Yᴴ)` is symmetric in `X` and `Y`. -/
