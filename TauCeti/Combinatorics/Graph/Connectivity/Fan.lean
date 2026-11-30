@@ -33,7 +33,8 @@ variable {α : Type u} {β : Type v} {G : Graph α β} {x : V(G)} {U : Finset V(
 actual vertices, an actual vertex `x` outside a set `U` of at least `k` actual vertices is joined to
 `U` in the simplification by `k` paths that pairwise meet only at `x`. Each path has no vertex of
 `U` other than its endpoint. -/
-theorem IsVertexConnected.exists_fan [Finite V(G)] {k : ℕ} (h : G.IsVertexConnected k)
+theorem IsVertexConnected.exists_fan_toSimpleGraph [Finite V(G)] {k : ℕ}
+    (h : G.IsVertexConnected k)
     (hx : x ∉ U) (hU : k ≤ #U) :
     ∃ (u : Fin k → V(G)) (P : ∀ i, G.toSimpleGraph.Walk x (u i)), Function.Injective u ∧
       (∀ i, u i ∈ U) ∧ (∀ i, (P i).IsPath) ∧
@@ -42,4 +43,3 @@ theorem IsVertexConnected.exists_fan [Finite V(G)] {k : ℕ} (h : G.IsVertexConn
   SimpleGraph.IsVertexConnected.exists_fan h hx hU
 
 end Graph
-

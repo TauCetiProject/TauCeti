@@ -32,7 +32,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 /-- **Dirac's theorem for multigraphs.** For `2 ≤ k`, every set of at most `k` actual vertices
 of a `k`-vertex-connected multigraph with finitely many actual vertices lies on a common cycle of
 the simplification. -/
-theorem IsVertexConnected.exists_isCycle_forall_mem_support [Finite V(G)] {k : ℕ}
+theorem IsVertexConnected.exists_isCycle_toSimpleGraph_forall_mem_support [Finite V(G)] {k : ℕ}
     (hk : 2 ≤ k) (h : G.IsVertexConnected k) {S : Finset V(G)} (hS : #S ≤ k) :
     ∃ (u : V(G)) (c : G.toSimpleGraph.Walk u u), c.IsCycle ∧ ∀ x ∈ S, x ∈ c.support :=
   SimpleGraph.IsVertexConnected.exists_isCycle_forall_mem_support hk h hS
