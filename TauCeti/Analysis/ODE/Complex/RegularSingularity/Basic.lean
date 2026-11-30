@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
@@ -13,6 +14,7 @@ public import TauCeti.Analysis.ODE.Complex.RegularSingularity.Defs
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.PowerSeries.BranchCut
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.ODE.Complex.RegularSingularity.Primary
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 
@@ -23,8 +25,10 @@ For `f, g` around `z₀` with `(z - z₀) f(z) = ∑ f_s (z - z₀)^s` and
 `(z - z₀)² g(z) = ∑ g_s (z - z₀)^s` on `0 < ‖z - z₀‖ < r`, let
 `Q(α) = TauCeti.indicialPoly (fs 0) (gs 0) α = (α - α₁)(α - α₂)` (`Re α₂ ≤ Re α₁`). On the slit
 punctured disc `TauCeti.regularSingularSlitDisc z₀ r`
-(`{z | z - z₀ ∈ Complex.slitPlane ∧ ‖z - z₀‖ < r}`, via
-`TauCeti.Analysis.Complex.PowerSeries.BranchCut`):
+(`{z | z - z₀ ∈ Complex.slitPlane ∧ ‖z - z₀‖ < r}`, which is preconnected via
+`TauCeti.isPreconnected_regularSingularSlitDisc`, simply connected for `0 < r` via
+`TauCeti.isSimplyConnected_regularSingularSlitDisc`, and monotone/functorial in `r` via
+`TauCeti.regularSingularSlitDisc_mono` and `TauCeti.restrict_regularSingularEquation`):
 * For a non-resonant root `ρ` of `Q` (`Q(ρ + s) ≠ 0` for `s ≥ 1`), the canonical series
   `TauCeti.regularSingularSolution` (`TauCeti.regularSingularSolution_eq`) satisfies
   `TauCeti.regularSingularCoeff_solution` (via `TauCeti.regularSingular_solution` from
@@ -81,6 +85,31 @@ theorem regularSingularSlitDisc_subset_ball_diff (z₀ : ℂ) (r : ℝ) :
   fun _ hz => ⟨by simpa [Metric.mem_ball, dist_eq_norm] using hz.2,
     sub_ne_zero.mp (Complex.slitPlane_ne_zero hz.1)⟩
 
+/-- Monotonicity of `regularSingularSlitDisc` in the radius. -/
+theorem regularSingularSlitDisc_mono {z₀ : ℂ} {r₁ r₂ : ℝ} (h : r₁ ≤ r₂) :
+    regularSingularSlitDisc z₀ r₁ ≤ regularSingularSlitDisc z₀ r₂ :=
+  fun _ hz => ⟨hz.1, hz.2.trans_le h⟩
+
+/-- The slit punctured open disc `regularSingularSlitDisc z₀ r` is preconnected for every radius
+`r : ℝ`. -/
+theorem isPreconnected_regularSingularSlitDisc (z₀ : ℂ) (r : ℝ) :
+    IsPreconnected (regularSingularSlitDisc z₀ r : Set ℂ) :=
+  isPreconnected_setOf_sub_mem_slitPlane_and_norm_sub_lt z₀ r
+
+/-- For `0 < r`, the slit punctured open disc `regularSingularSlitDisc z₀ r` is simply connected,
+connecting it to the global analytic continuation API in
+`TauCeti.Analysis.ODE.Complex.Continuation`. -/
+theorem isSimplyConnected_regularSingularSlitDisc (z₀ : ℂ) {r : ℝ} (hr : 0 < r) :
+    IsSimplyConnected (regularSingularSlitDisc z₀ r : Set ℂ) := by
+  have hstar : StarConvex ℝ (z₀ + ((r / 2 : ℝ) : ℂ)) (regularSingularSlitDisc z₀ r : Set ℂ) := by
+    have h0 : StarConvex ℝ ((z₀ + ((r / 2 : ℝ) : ℂ)) + (-z₀)) (slitPlane ∩ Metric.ball 0 r) := by
+      simpa [add_assoc] using starConvex_ofReal_slitPlane_inter_ball (half_pos hr) (half_lt_self hr)
+    convert h0.preimage_add_left using 1
+    ext z
+    simp [sub_eq_add_neg, Metric.mem_ball, dist_eq_norm]
+  exact hstar.isSimplyConnected
+    ⟨z₀ + ((r / 2 : ℝ) : ℂ), add_ofReal_mem_slitDisc (half_pos hr) (half_lt_self hr)⟩
+
 /-- Construct the second-order `LinearEquation (regularSingularSlitDisc z₀ r) 2` associated with
 `w'' + f w' + g w = 0` from regular-singularity series expansions of `(z - z₀) f(z)` and
 `(z - z₀)² g(z)` on `0 < ‖z - z₀‖ < r`. -/
@@ -96,6 +125,20 @@ def regularSingularEquation {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : 
         (regularSingularSlitDisc_subset_ball_diff z₀ r))
     ((FormalMultilinearSeries.analyticOnNhd_of_hasSum_ofScalars_of_norm_sub_lt z₀
       (k := 2) hg).differentiableOn.mono (regularSingularSlitDisc_subset_ball_diff z₀ r))
+
+/-- Restricting `regularSingularEquation hf hg` along `r' ≤ r` gives `regularSingularEquation` for
+the restricted series expansions on `0 < ‖z - z₀‖ < r'`. -/
+@[simp]
+theorem restrict_regularSingularEquation {z₀ : ℂ} {r r' : ℝ} (h : r' ≤ r) {f g : ℂ → ℂ}
+    {fs gs : ℕ → ℂ}
+    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
+    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z)) :
+    (regularSingularEquation hf hg).restrict (regularSingularSlitDisc_mono h) =
+      regularSingularEquation (fun z hz0 hzr => hf z hz0 (hzr.trans_le h))
+        (fun z hz0 hzr => hg z hz0 (hzr.trans_le h)) := by
+  simp only [regularSingularEquation, LinearEquation.restrict_ofTwo]
 
 /-- The order-zero coefficient of `regularSingularEquation hf hg` evaluates to `g` on
 `regularSingularSlitDisc z₀ r`. -/

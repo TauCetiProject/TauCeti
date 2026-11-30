@@ -68,7 +68,9 @@ in a complete normed algebra yields a `HasFPowerSeriesOnBall` expansion around `
 convergence radius is positive (`TauCeti.hasFPowerSeriesOnBall_ofScalarsSum_sub`); in
 particular the scalar sum `∑ cₙ zⁿ` has its series as power series on every disc about the origin
 of positive radius at most the radius of convergence
-(`TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow`). Over `ℝ` or `ℂ`, dividing the coefficients by
+(`TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow`), and directly from punctured-disc summability
+(`TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub`). Over `ℝ` or `ℂ`, dividing the
+coefficients by
 their index does not decrease the radius (`TauCeti.radius_le_radius_ofScalars_div_natCast`), so the
 termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
 (`TauCeti.hasFPowerSeriesOnBall_tsum_div_mul_pow_succ`), with derivative `(∑ cₙ zⁿ - c₀) / z` at
@@ -523,6 +525,17 @@ theorem hasFPowerSeriesOnBall_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedFie
   simpa [FormalMultilinearSeries.ofScalars_sum_eq] using
     (hasFPowerSeriesOnBall_ofScalarsSum_sub c (0 : 𝕜) (hr.trans_le hc)).mono hr hc
 
+/-- Over a complete densely normed field, if `∑ cₙ (z - z₀)ⁿ` converges on the punctured disc
+`0 < ‖z - z₀‖ < r` (`0 < r`), then `fun z ↦ ∑' n, c n * z ^ n` has formal power series
+`FormalMultilinearSeries.ofScalars 𝕜 c` on `Metric.eball 0 (ENNReal.ofReal r)`. -/
+theorem hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub {𝕜 : Type*} [DenselyNormedField 𝕜]
+    [CompleteSpace 𝕜] (c : ℕ → 𝕜) {z₀ : 𝕜} {r : ℝ} (hr : 0 < r)
+    (hc : ∀ z : 𝕜, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r → Summable fun n : ℕ ↦ c n * (z - z₀) ^ n) :
+    HasFPowerSeriesOnBall (fun z ↦ ∑' n, c n * z ^ n)
+      (FormalMultilinearSeries.ofScalars 𝕜 c) 0 (ENNReal.ofReal r) :=
+  hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
+    (le_radius_ofScalars_of_summable_sub c hc)
+
 /-- Over a complete densely normed field, if `(z - z₀) ^ k * f z` equals the sum of the scalar
 power series `∑ c n * (z - z₀) ^ n` on the punctured disc `0 < ‖z - z₀‖ < r`, then `f` is
 analytic on `Metric.ball z₀ r \ {z₀}`. -/
@@ -535,9 +548,8 @@ theorem _root_.FormalMultilinearSeries.analyticOnNhd_of_hasSum_ofScalars_of_norm
   by_cases hr : 0 < r
   · have han : AnalyticOnNhd 𝕜 (fun u : 𝕜 ↦ ∑' n : ℕ, c n * u ^ n) (Metric.ball 0 r) :=
       Metric.eball_ofReal (x := (0 : 𝕜)) (ε := r) ▸
-        (hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
-          (le_radius_ofScalars_of_summable_sub c fun z hz0 hzr ↦
-            (hf z hz0 hzr).summable)).analyticOnNhd
+        (hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub c hr fun z hz0 hzr ↦
+          (hf z hz0 hzr).summable).analyticOnNhd
     have hq : AnalyticOnNhd 𝕜 (fun w : 𝕜 ↦ ((w - z₀) ^ k)⁻¹ * ∑' n : ℕ, c n * (w - z₀) ^ n)
         (Metric.ball z₀ r \ {z₀}) := fun w hw ↦ by
       have hsub : AnalyticAt 𝕜 (fun u : 𝕜 ↦ u - z₀) w := analyticAt_id.sub analyticAt_const

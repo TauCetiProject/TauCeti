@@ -50,8 +50,7 @@ theorem hasDerivAt_cpow_mul_tsum {z₀ σ : ℂ} {r : ℝ} {c : ℕ → ℂ}
         (z - z₀) * deriv (fun u ↦ ∑' s, c s * u ^ s) (z - z₀))) z := by
   have hr : 0 < r := (norm_nonneg _).trans_lt hzb
   have hu0 : z - z₀ ≠ 0 := Complex.slitPlane_ne_zero hzs
-  have hp := hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
-    (le_radius_ofScalars_of_summable_sub c fun z _ hz ↦ hc z hz)
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub c hr fun z _ hz ↦ hc z hz
   have hA_diff := (hp.analyticOnNhd (z - z₀) (by
     simpa [Metric.mem_eball, edist_zero_right] using eNorm_lt_ofReal_iff.mpr hzb)).differentiableAt
   have hpow := ((hasDerivAt_id z).sub_const z₀).cpow_const (c := σ) hzs
@@ -68,9 +67,8 @@ theorem eq_zero_of_cpow_mul_tsum_eq_zero {z₀ α : ℂ} {d : ℕ → ℂ} {r : 
     (hzero : ∀ z : ℂ, z - z₀ ∈ slitPlane → ‖z - z₀‖ < r →
       (z - z₀) ^ α * (∑' s, d s * (z - z₀) ^ s) = 0) :
     ∀ s : ℕ, d s = 0 := by
-  have hp := hasFPowerSeriesOnBall_tsum_mul_pow d (ENNReal.ofReal_pos.mpr hr)
-    (FormalMultilinearSeries.le_radius_ofScalars_of_summable d fun u hu0 hur ↦
-      hd u hu0 (eNorm_lt_ofReal_iff.mp hur))
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub d (z₀ := 0) hr fun u hu0 hur ↦
+    by simpa only [sub_zero] using hd u (by simpa using hu0) (by simpa using hur)
   set u₀ : ℂ := ((r / 2 : ℝ) : ℂ)
   have hu₀_ball : u₀ ∈ ball (0 : ℂ) r := by simp [u₀, abs_of_pos hr, half_lt_self hr]
   have hev : (fun u : ℂ ↦ ∑' s, d s * u ^ s) =ᶠ[𝓝 u₀] 0 := by

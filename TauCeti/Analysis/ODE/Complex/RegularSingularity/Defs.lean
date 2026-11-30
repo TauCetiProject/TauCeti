@@ -127,24 +127,95 @@ theorem indicialPoly_add_nat_ne_zero_of_ne {f₀ g₀ α₂ : ℂ} {N s : ℕ}
 
 /-! ### Recursive coefficient sequences -/
 
+private def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e : ℕ → ℂ)
+    (p : ℕ → Prop) [DecidablePred p] (v : ℕ → ℂ) (s : ℕ) : ℂ :=
+  if p s then v s
+  else -(q s)⁻¹ *
+    ((∑ k ∈ (range s).attach, K s k.val * triangularSolve q K e p v k.val) + e s)
+termination_by s
+decreasing_by exact mem_range.mp k.property
+
+private theorem triangularSolve_of_mem {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
+    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : p s) :
+    triangularSolve q K e p v s = v s := by
+  rw [triangularSolve]; simp [hs]
+
+private theorem triangularSolve_of_notMem {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
+    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : ¬ p s) :
+    triangularSolve q K e p v s =
+      -(q s)⁻¹ * ((∑ k ∈ range s, K s k * triangularSolve q K e p v k) + e s) := by
+  conv_lhs => rw [triangularSolve]
+  simp only [hs, ↓reduceIte]
+  rw [Finset.sum_attach (range s) fun k => K s k * triangularSolve q K e p v k]
+
+private theorem triangularSolve_spec {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
+    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : ¬ p s) (hq : q s ≠ 0) :
+    q s * triangularSolve q K e p v s =
+      -(∑ k ∈ range s, K s k * triangularSolve q K e p v k) - e s := by
+  rw [triangularSolve_of_notMem hs]; field_simp [hq]; ring
+
+private theorem triangularSolve_congr_lt {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ}
+    {e₁ e₂ : ℕ → ℂ} {p₁ p₂ : ℕ → Prop} [DecidablePred p₁] [DecidablePred p₂]
+    {v₁ v₂ : ℕ → ℂ} {M : ℕ}
+    (hp : ∀ s < M, p₁ s ↔ p₂ s)
+    (hv : ∀ s < M, p₁ s → v₁ s = v₂ s)
+    (he : ∀ s < M, ¬ p₁ s → e₁ s = e₂ s)
+    {s : ℕ} (hs : s < M) :
+    triangularSolve q K e₁ p₁ v₁ s = triangularSolve q K e₂ p₂ v₂ s := by
+  induction s using Nat.strong_induction_on with
+  | ind s ih =>
+    by_cases hs1 : p₁ s
+    · have hs2 : p₂ s := (hp s hs).mp hs1
+      rw [triangularSolve_of_mem hs1, triangularSolve_of_mem hs2, hv s hs hs1]
+    · have hs2 : ¬ p₂ s := fun h => hs1 ((hp s hs).mpr h)
+      rw [triangularSolve_of_notMem hs1, triangularSolve_of_notMem hs2, he s hs hs1]
+      congr 2
+      exact sum_congr rfl fun k hk => by
+        rw [ih k (mem_range.mp hk) ((mem_range.mp hk).trans hs)]
+
+private theorem eq_of_triangular_lt {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
+    {p : ℕ → Prop} [DecidablePred p] {v a : ℕ → ℂ} {M : ℕ}
+    (hq : ∀ s < M, ¬ p s → q s ≠ 0)
+    (ha_mem : ∀ s < M, p s → a s = v s)
+    (ha_notMem : ∀ s < M, ¬ p s → q s * a s + ∑ k ∈ range s, K s k * a k + e s = 0)
+    {s : ℕ} (hs : s < M) :
+    a s = triangularSolve q K e p v s := by
+  induction s using Nat.strong_induction_on with
+  | ind s ih =>
+    by_cases hps : p s
+    · rw [ha_mem s hs hps, triangularSolve_of_mem hps]
+    · have hqs : q s ≠ 0 := hq s hs hps
+      refine mul_left_cancel₀ hqs ?_
+      rw [triangularSolve_spec hps hqs]
+      have hsum : (∑ k ∈ range s, K s k * a k) =
+          ∑ k ∈ range s, K s k * triangularSolve q K e p v k :=
+        sum_congr rfl fun k hk => by rw [ih k (mem_range.mp hk) ((mem_range.mp hk).trans hs)]
+      have heq := ha_notMem s hs hps
+      rw [hsum] at heq
+      linear_combination heq
+
+private theorem eq_of_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
+    {p : ℕ → Prop} [DecidablePred p] {v a : ℕ → ℂ}
+    (hq : ∀ s, ¬ p s → q s ≠ 0)
+    (ha_mem : ∀ s, p s → a s = v s)
+    (ha_notMem : ∀ s, ¬ p s → q s * a s + ∑ k ∈ range s, K s k * a k + e s = 0) :
+    a = triangularSolve q K e p v :=
+  funext fun s => eq_of_triangular_lt (M := s + 1)
+    (fun t _ => hq t) (fun t _ => ha_mem t) (fun t _ => ha_notMem t) (Nat.lt_succ_self s)
+
 /-- The normalized series coefficients `a_s` attached to an indicial exponent `ρ`, defined by
 `a₀ = 1` and, for `s ≥ 1`,
 `a_s = -Q(ρ + s)⁻¹ ∑_{k < s} ((ρ + k) f_{s - k} + g_{s - k}) a_k`. Whenever `s ≥ 1` and
 `Q(ρ + s) ≠ 0`, this solves `Q(ρ + s) a_s = -∑_{k < s} ((ρ + k) f_{s - k} + g_{s - k}) a_k`
-(DLMF 2.7.5); at any resonant index `s ≥ 1` with `Q(ρ + s) = 0`, Lean's totalized inverse sets
-`a_s = 0` without enforcing the recurrence. -/
+(DLMF 2.7.5), and evaluates to `0` at any resonant index `s ≥ 1` with `Q(ρ + s) = 0`. -/
 def regularSingularCoeff (fs gs : ℕ → ℂ) (ρ : ℂ) (s : ℕ) : ℂ :=
-  if s = 0 then 1
-  else -(indicialPoly (fs 0) (gs 0) (ρ + s))⁻¹ *
-    ∑ k ∈ (range s).attach,
-      ((ρ + k.val) * fs (s - k.val) + gs (s - k.val)) * regularSingularCoeff fs gs ρ k.val
-termination_by s
-decreasing_by exact mem_range.mp k.property
+  triangularSolve (fun j => indicialPoly (fs 0) (gs 0) (ρ + j))
+    (fun j k => (ρ + k) * fs (j - k) + gs (j - k)) (fun _ => 0) (· = 0) (fun _ => 1) s
 
 @[simp]
 theorem regularSingularCoeff_zero (fs gs : ℕ → ℂ) (ρ : ℂ) :
-    regularSingularCoeff fs gs ρ 0 = 1 := by
-  rw [regularSingularCoeff]; simp
+    regularSingularCoeff fs gs ρ 0 = 1 :=
+  triangularSolve_of_mem rfl
 
 /-- Unfolding formula for `regularSingularCoeff` at positive indices. -/
 theorem regularSingularCoeff_of_ne_zero (fs gs : ℕ → ℂ) (ρ : ℂ) {s : ℕ} (hs : s ≠ 0) :
@@ -152,10 +223,9 @@ theorem regularSingularCoeff_of_ne_zero (fs gs : ℕ → ℂ) (ρ : ℂ) {s : �
       -(indicialPoly (fs 0) (gs 0) (ρ + s))⁻¹ *
         ∑ k ∈ range s,
           ((ρ + k) * fs (s - k) + gs (s - k)) * regularSingularCoeff fs gs ρ k := by
-  conv_lhs => rw [regularSingularCoeff]
-  simp only [hs, ↓reduceIte]
-  rw [Finset.sum_attach (range s) fun k =>
-    ((ρ + (k : ℂ)) * fs (s - k) + gs (s - k)) * regularSingularCoeff fs gs ρ k]
+  rw [regularSingularCoeff, triangularSolve_of_notMem (p := (· = 0)) hs]
+  simp only [add_zero]
+  rfl
 
 /-- At any positive resonant index `s ≠ 0` where `Q(ρ + s) = 0`, `regularSingularCoeff` evaluates
 to `0` via Lean's totalized inverse. -/
@@ -180,16 +250,11 @@ theorem eq_regularSingularCoeff_of_rec {fs gs a : ℕ → ℂ} {ρ : ℂ}
     (ha0 : a 0 = 1)
     (ha : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (ρ + s) * a s =
       -∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k) :
-    a = regularSingularCoeff fs gs ρ := by
-  ext s
-  induction s using Nat.strong_induction_on with
-  | ind s ih =>
-    rcases eq_or_ne s 0 with rfl | hs
-    · simp [ha0]
-    · have hs1 := Nat.pos_of_ne_zero hs; have hQ := hres s hs1
-      refine mul_left_cancel₀ hQ ?_
-      rw [ha s hs1, indicialPoly_mul_regularSingularCoeff hs1 hQ]
-      exact congrArg (- ·) <| sum_congr rfl fun k hk => by rw [ih k (mem_range.mp hk)]
+    a = regularSingularCoeff fs gs ρ :=
+  eq_of_triangular
+    (fun s hs => hres s (Nat.pos_of_ne_zero hs))
+    (by rintro s rfl; exact ha0)
+    fun s hs => by have hs' := ha s (Nat.pos_of_ne_zero hs); linear_combination hs'
 
 /-- The logarithmic multiplier `c` in the second solution
 `(z - z₀)^{α₂} ∑_{s ≠ N} b_s (z - z₀)^s + c w₁(z) log(z - z₀)` when `α₁ - α₂ = N ∈ ℕ`
@@ -239,6 +304,7 @@ theorem regularSingularLogForcing_of_le (fs a : ℕ → ℂ) (α₂ : ℂ) {N s 
   simp [regularSingularLogForcing, not_lt_of_ge hs]
 
 /-- Boundary value of `regularSingularLogForcing` at the resonant index `s = N`. -/
+@[simp low]
 theorem regularSingularLogForcing_self (fs a : ℕ → ℂ) (α₂ : ℂ) (N : ℕ) :
     regularSingularLogForcing fs a α₂ N N = (2 * (α₂ + N) + fs 0 - 1) * a 0 := by
   simp [regularSingularLogForcing]
@@ -264,43 +330,32 @@ theorem regularSingularLogForcing_regularSingularCoeff_self {fs gs : ℕ → ℂ
 coefficients `a` and logarithmic multiplier `c`, normalized by `b_N = 0` and `b₀ = 1` when
 `N ≥ 1`. -/
 def regularSingularLogCoeff (fs gs a : ℕ → ℂ) (α₂ c : ℂ) (N s : ℕ) : ℂ :=
-  if s = N then 0
-  else if s = 0 then 1
-  else
-    -(indicialPoly (fs 0) (gs 0) (α₂ + s))⁻¹ *
-      ((∑ k ∈ (range s).attach,
-          ((α₂ + k.val) * fs (s - k.val) + gs (s - k.val)) *
-            regularSingularLogCoeff fs gs a α₂ c N k.val) +
-        c * regularSingularLogForcing fs a α₂ N s)
-termination_by s
-decreasing_by exact mem_range.mp k.property
+  triangularSolve (fun j => indicialPoly (fs 0) (gs 0) (α₂ + j))
+    (fun j k => (α₂ + k) * fs (j - k) + gs (j - k))
+    (fun j => c * regularSingularLogForcing fs a α₂ N j)
+    (fun j => j = N ∨ j = 0) (fun j => if j = N then 0 else 1) s
 
 @[simp]
 theorem regularSingularLogCoeff_self (fs gs a : ℕ → ℂ) (α₂ c : ℂ) (N : ℕ) :
     regularSingularLogCoeff fs gs a α₂ c N N = 0 := by
-  rw [regularSingularLogCoeff]; simp
+  rw [regularSingularLogCoeff, triangularSolve_of_mem (Or.inl rfl)]
+  simp
 
 @[simp]
 theorem regularSingularLogCoeff_zero_of_pos (fs gs a : ℕ → ℂ) (α₂ c : ℂ) {N : ℕ} (hN : 0 < N) :
     regularSingularLogCoeff fs gs a α₂ c N 0 = 1 := by
-  rw [regularSingularLogCoeff]; simp [hN.ne]
+  rw [regularSingularLogCoeff, triangularSolve_of_mem (Or.inr rfl)]
+  simp [hN.ne]
 
 /-- Below the resonant index `N`, `regularSingularLogCoeff` agrees with `regularSingularCoeff`. -/
 theorem regularSingularLogCoeff_eq_regularSingularCoeff_of_lt (fs gs a : ℕ → ℂ) (α₂ c : ℂ)
     {N s : ℕ} (hs : s < N) :
-    regularSingularLogCoeff fs gs a α₂ c N s = regularSingularCoeff fs gs α₂ s := by
-  induction s using Nat.strong_induction_on with
-  | ind s ih =>
-    rcases eq_or_ne s 0 with rfl | hs0
-    · simp [regularSingularLogCoeff_zero_of_pos fs gs a α₂ c hs]
-    · conv_lhs => rw [regularSingularLogCoeff]
-      simp only [hs.ne, hs0, regularSingularLogForcing_of_lt _ _ _ hs, mul_zero, add_zero,
-        ↓reduceIte]
-      rw [Finset.sum_attach (range s) fun k =>
-        ((α₂ + (k : ℂ)) * fs (s - k) + gs (s - k)) * regularSingularLogCoeff fs gs a α₂ c N k,
-        regularSingularCoeff_of_ne_zero fs gs α₂ hs0]
-      exact congrArg _ <| sum_congr rfl fun k hk => by
-        rw [ih k (mem_range.mp hk) ((mem_range.mp hk).trans hs)]
+    regularSingularLogCoeff fs gs a α₂ c N s = regularSingularCoeff fs gs α₂ s :=
+  triangularSolve_congr_lt
+    (fun j hj => by simp [hj.ne])
+    (fun j hj _ => by simp [hj.ne])
+    (fun j hj _ => by simp [regularSingularLogForcing_of_lt _ _ _ hj])
+    hs
 
 /-- Recursion for `regularSingularLogCoeff` at indices `1 ≤ s < N` when `Q(α₂ + s) ≠ 0`. -/
 theorem indicialPoly_mul_regularSingularLogCoeff_of_lt {fs gs a : ℕ → ℂ} {α₂ c : ℂ} {N s : ℕ}
@@ -321,11 +376,8 @@ theorem regularSingularLogCoeff_of_gt (fs gs a : ℕ → ℂ) (α₂ c : ℂ) {N
         ((∑ k ∈ range s,
             ((α₂ + k) * fs (s - k) + gs (s - k)) * regularSingularLogCoeff fs gs a α₂ c N k) +
           c * regularSingularLogForcing fs a α₂ N s) := by
-  conv_lhs => rw [regularSingularLogCoeff]
-  have hs0 : s ≠ 0 := by omega
-  simp only [hsN.ne', hs0, ↓reduceIte]
-  rw [Finset.sum_attach (range s) fun k =>
-    ((α₂ + (k : ℂ)) * fs (s - k) + gs (s - k)) * regularSingularLogCoeff fs gs a α₂ c N k]
+  rw [regularSingularLogCoeff]
+  exact triangularSolve_of_notMem (p := fun j => j = N ∨ j = 0) (by omega)
 
 /-- Recursion for `regularSingularLogCoeff` above the resonant index `N < s` when
 `Q(α₂ + s) ≠ 0`. -/
@@ -387,40 +439,39 @@ theorem eq_regularSingularLogCoeff_of_rec {fs gs a b' : ℕ → ℂ} {α₂ c c'
         ∑ k ∈ range s, ((α₂ + k) * fs (s - k) + gs (s - k)) * b' k) +
       c' * regularSingularLogForcing fs a α₂ N s = 0) :
     b' = regularSingularLogCoeff fs gs a α₂ c N ∧ c' = c := by
-  set b := regularSingularLogCoeff fs gs a α₂ c N
-  have hsum_congr : ∀ m, (∀ k < m, b' k = b k) →
-      (∑ k ∈ range m, ((α₂ + k) * fs (m - k) + gs (m - k)) * b' k) =
-        ∑ k ∈ range m, ((α₂ + k) * fs (m - k) + gs (m - k)) * b k := fun m h =>
-    sum_congr rfl fun k hk => by rw [h k (mem_range.mp hk)]
-  have hstep : ∀ s, s ≠ 0 → s ≠ N → (∀ k < s, b' k = b k) →
-      c' * regularSingularLogForcing fs a α₂ N s =
-        c * regularSingularLogForcing fs a α₂ N s →
-      b' s = b s := by
-    intro s hs0 hsN hk_eq hF
-    have hdiff := sub_eq_zero.mpr ((hrec s).trans (regularSingularLogCoeff_rec hfact hc s).symm)
-    rw [hsum_congr s hk_eq, hF] at hdiff
-    exact mul_left_cancel₀ (indicialPoly_add_nat_ne_zero_of_ne hfact hs0 hsN)
-      (by linear_combination hdiff)
-  have hb'_lt : ∀ s < N, b' s = b s := by
-    intro s hs; induction s using Nat.strong_induction_on with | ind s ih =>
-      rcases eq_or_ne s 0 with rfl | hs0
-      · simp [b, hb'0 hs, hs]
-      · refine hstep s hs0 hs.ne (fun k hk => ih k hk (hk.trans hs)) ?_
-        simp [regularSingularLogForcing_of_lt _ _ _ hs]
+  have hb'_lt : ∀ s < N, b' s = regularSingularLogCoeff fs gs a α₂ c N s := fun s hs =>
+    eq_of_triangular_lt
+      (fun j hj hjp => indicialPoly_add_nat_ne_zero_of_ne hfact (by tauto) (by tauto))
+      (fun j hj hjp => by
+        rcases hjp with rfl | rfl
+        · exact absurd hj (lt_irrefl _)
+        · simp [hj.ne, hb'0 hj])
+      (fun j hj _ => by
+        simpa [regularSingularLogForcing_of_lt _ _ _ hj] using hrec j)
+      hs
   have hc'_eq : c' = c := by
     rcases eq_or_ne N 0 with rfl | hN0
     · exact hc'0 rfl
     · have hN_eq := (hrec N).trans (regularSingularLogCoeff_rec hfact hc N).symm
-      rw [hb'N, regularSingularLogCoeff_self, mul_zero, zero_add,
-        hsum_congr N hb'_lt, regularSingularLogForcing_self_eq hfact] at hN_eq
+      have hsum_congr : (∑ k ∈ range N, ((α₂ + k) * fs (N - k) + gs (N - k)) * b' k) =
+          ∑ k ∈ range N, ((α₂ + k) * fs (N - k) + gs (N - k)) *
+            regularSingularLogCoeff fs gs a α₂ c N k :=
+        sum_congr rfl fun k hk => by rw [hb'_lt k (mem_range.mp hk)]
+      rw [hb'N, regularSingularLogCoeff_self, mul_zero, zero_add, hsum_congr,
+        regularSingularLogForcing_self_eq hfact] at hN_eq
       exact mul_right_cancel₀ (mul_ne_zero (Nat.cast_ne_zero.mpr hN0) ha₀)
         (by linear_combination hN_eq)
   refine ⟨?_, hc'_eq⟩
-  ext s; induction s using Nat.strong_induction_on with | ind s ih =>
-    rcases lt_trichotomy s N with hsN | rfl | hsN
-    · exact hb'_lt s hsN
-    · simp [b, hb'N]
-    · exact hstep s (by omega) hsN.ne' ih (by rw [hc'_eq])
+  subst hc'_eq
+  exact eq_of_triangular
+    (fun s hs => indicialPoly_add_nat_ne_zero_of_ne hfact (by tauto) (by tauto))
+    (fun s hs => by
+      rcases hs with rfl | rfl
+      · simp [hb'N]
+      · by_cases hN : N = 0
+        · subst hN; simp [hb'N]
+        · simp [Ne.symm hN, hb'0 (Nat.pos_of_ne_zero hN)])
+    (fun s _ => hrec s)
 
 /-- Equivalence between the unified resonant indicial recursion for `(b, c)` at all `s : ℕ`
 and the split form below and from the resonant index `N` (DLMF 2.7.6). -/

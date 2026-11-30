@@ -580,10 +580,8 @@ private theorem wronskian_eq_of_regularSingular_of_tsum {z₀ α₁ α₂ c : �
   -- the two series as functions on the disc of radius `r` about the origin
   set S : ℂ → ℂ := fun y ↦ ∑' s, a s * y ^ s
   set T : ℂ → ℂ := fun y ↦ ∑' s, b s * y ^ s
-  have hS := hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.2 hr)
-    (le_radius_ofScalars_of_summable_sub a fun u _ hu ↦ hsa u hu)
-  have hT := hasFPowerSeriesOnBall_tsum_mul_pow b (ENNReal.ofReal_pos.2 hr)
-    (le_radius_ofScalars_of_summable_sub b fun u _ hu ↦ hsb u hu)
+  have hS := hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub a hr fun u _ hu ↦ hsa u hu
+  have hT := hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub b hr fun u _ hu ↦ hsb u hu
   have hcS := hS.analyticAt.continuousAt
   have hcT := hT.analyticAt.continuousAt
   have hcS' := hS.analyticAt.deriv.continuousAt

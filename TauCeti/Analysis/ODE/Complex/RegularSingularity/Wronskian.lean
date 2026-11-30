@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.ODE.Complex.RegularSingularity.Basic
 
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.ODE.Complex.RegularSingularity.Defs
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 
@@ -16,15 +17,11 @@ import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 
 For `w''(z) + f(z) w'(z) + g(z) w(z) = 0` at a regular singularity `z₀` where
 `(z - z₀) f(z) = ∑ f_s (z - z₀)^s` and `(z - z₀)² g(z) = ∑ g_s (z - z₀)^s` on `0 < ‖z - z₀‖ < r`:
-* `TauCeti.wronskian_regularSingular_eq` and `TauCeti.wronskian_regularSingular_ne_zero`:
-  Abel–Liouville Wronskian formula and nonvanishing for the canonical non-resonant Frobenius pair
-  `TauCeti.regularSingularSolution`.
-* `TauCeti.wronskian_regularSingular_second_eq` and
-  `TauCeti.wronskian_regularSingular_second_ne_zero`: Abel–Liouville Wronskian formula and
-  nonvanishing for `TauCeti.regularSingularSolution` and `TauCeti.regularSingularSecondSolution`
-  when `α₁ - α₂ = N ∈ ℕ`.
 * `TauCeti.exists_regularSingular_fundamental_pair`: unconditional fundamental pair of
-  `TauCeti.LinearEquation.IsSolution` solutions on `TauCeti.regularSingularSlitDisc z₀ r`.
+  `TauCeti.LinearEquation.IsSolution` solutions on `TauCeti.regularSingularSlitDisc z₀ r` for
+  `0 < r`, via `TauCeti.regularSingular_wronskian_ne_zero` and
+  `TauCeti.regularSingular_log_wronskian_ne_zero` from
+  `TauCeti.Analysis.ODE.Complex.RegularSingularPoint`.
 * `TauCeti.eulerCauchy_two_neg_one_example`: worked Euler–Cauchy example `w'' - 2 z⁻² w = 0`
   computing the indicial roots `2` and `-1`, canonical coefficients, zero log multiplier,
   solutions `z²` and `z⁻¹`, and constant Wronskian `-3`.
@@ -40,140 +37,11 @@ open Complex Finset
 
 namespace TauCeti
 
-/-- **Abel–Liouville Wronskian formula** for two canonical Frobenius solutions
-`regularSingularSolution fs gs z₀ α₁` and `regularSingularSolution fs gs z₀ α₂` attached to
-indicial roots `α₁`, `α₂` satisfying the non-resonance conditions `Q(α₁ + s) ≠ 0` and
-`Q(α₂ + s) ≠ 0` for all `s ≥ 1`: on `{z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}`,
-`w₁ z * deriv w₂ z - deriv w₁ z * w₂ z` equals
-`(α₂ - α₁) * (z - z₀)^{-fs 0} * cexp (-∑' s, fs (s + 1) / (s + 1) * (z - z₀)^{s + 1})`. -/
-theorem wronskian_regularSingular_eq {z₀ α₁ α₂ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : ℕ → ℂ}
-    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
-    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
-    (hfact : ∀ α, indicialPoly (fs 0) (gs 0) α = (α - α₁) * (α - α₂))
-    (hres₁ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₁ + s) ≠ 0)
-    (hres₂ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₂ + s) ≠ 0)
-    {z : ℂ} (hzs : z - z₀ ∈ slitPlane) (hzb : ‖z - z₀‖ < r) :
-    regularSingularSolution fs gs z₀ α₁ z * deriv (regularSingularSolution fs gs z₀ α₂) z -
-        deriv (regularSingularSolution fs gs z₀ α₁) z * regularSingularSolution fs gs z₀ α₂ z =
-      (α₂ - α₁) * (z - z₀) ^ (-fs 0) *
-        cexp (-∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)) := by
-  have hw := regularSingular_wronskian hf hg hfact
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₁ s hs))
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₂ s hs))
-    (regularSingularSolution_eq fs gs z₀ α₁) (regularSingularSolution_eq fs gs z₀ α₂) hzs hzb
-  simpa using hw
-
-/-- For two distinct non-resonant indicial roots `α₁ ≠ α₂` (`Q(αᵢ + s) ≠ 0` for all `s ≥ 1`), the
-canonical Frobenius solutions `regularSingularSolution fs gs z₀ α₁` and
-`regularSingularSolution fs gs z₀ α₂` have nowhere-vanishing Wronskian on
-`{z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}`. -/
-theorem wronskian_regularSingular_ne_zero {z₀ α₁ α₂ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : ℕ → ℂ}
-    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
-    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
-    (hfact : ∀ α, indicialPoly (fs 0) (gs 0) α = (α - α₁) * (α - α₂))
-    (hres₁ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₁ + s) ≠ 0)
-    (hres₂ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₂ + s) ≠ 0)
-    (hne : α₁ ≠ α₂) {z : ℂ} (hzs : z - z₀ ∈ slitPlane) (hzb : ‖z - z₀‖ < r) :
-    regularSingularSolution fs gs z₀ α₁ z * deriv (regularSingularSolution fs gs z₀ α₂) z -
-        deriv (regularSingularSolution fs gs z₀ α₁) z * regularSingularSolution fs gs z₀ α₂ z ≠
-      0 := by
-  exact regularSingular_wronskian_ne_zero hf hg hfact hne
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₁ s hs))
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₂ s hs))
-    (by simp) (by simp) (regularSingularSolution_eq ..) (regularSingularSolution_eq ..) hzs hzb
-
-/-- **Abel–Liouville Wronskian formula** in the resonant/logarithmic case `α₁ - α₂ = N ∈ ℕ`:
-for `w₁ = regularSingularSolution fs gs z₀ α₁` and
-`w₂ = regularSingularSecondSolution fs gs z₀ α₂ N`, `w₁ z * deriv w₂ z - deriv w₁ z * w₂ z` equals
-`(if N = 0 then 1 else -(N : ℂ)) * (z - z₀)^{-fs 0} *`
-`cexp (-∑' s, fs (s + 1) / (s + 1) * (z - z₀)^{s + 1})` on
-`{z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}`. -/
-theorem wronskian_regularSingular_second_eq {z₀ α₁ α₂ : ℂ} {N : ℕ} {r : ℝ} {f g : ℂ → ℂ}
-    {fs gs : ℕ → ℂ}
-    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
-    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
-    (hfact : ∀ α, indicialPoly (fs 0) (gs 0) α = (α - α₁) * (α - α₂))
-    (hdiff : α₁ - α₂ = N)
-    {z : ℂ} (hzs : z - z₀ ∈ slitPlane) (hzb : ‖z - z₀‖ < r) :
-    regularSingularSolution fs gs z₀ α₁ z *
-          deriv (regularSingularSecondSolution fs gs z₀ α₂ N) z -
-        deriv (regularSingularSolution fs gs z₀ α₁) z *
-          regularSingularSecondSolution fs gs z₀ α₂ N z =
-      (if N = 0 then (1 : ℂ) else -(N : ℂ)) * (z - z₀) ^ (-fs 0) *
-        cexp (-∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)) := by
-  have hα₁ : α₁ = α₂ + N := by linear_combination hdiff
-  subst hα₁
-  obtain ⟨hb, hc⟩ := (forall_regularSingularLogForcing_rec_iff rfl).mp
-    (regularSingularSecondCoeff_rec hfact)
-  have hw := regularSingular_log_wronskian
-    (a := regularSingularCoeff fs gs (α₂ + N))
-    (b := regularSingularSecondCoeff fs gs α₂ N)
-    (c := regularSingularLogMultiplier fs gs α₂ N)
-    (w₁ := regularSingularSolution fs gs z₀ (α₂ + N))
-    (w₂ := regularSingularSecondSolution fs gs z₀ α₂ N)
-    hf hg hfact rfl
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs
-      (indicialPoly_add_nat_ne_zero_of_re_le hfact (by simp) hs))
-    hb hc
-    (regularSingularSolution_eq fs gs z₀ (α₂ + N))
-    (by
-      funext w
-      simp only [regularSingularSecondSolution_apply, regularSingularSolution_apply, mul_assoc])
-    hzs hzb
-  rw [hw, regularSingularCoeff_zero]
-  rcases eq_or_ne N 0 with rfl | hN0
-  · simp [regularSingularLogMultiplier_zero]
-  · simp [hN0, zero_pow hN0,
-      regularSingularSecondCoeff_zero_of_pos fs gs α₂ (Nat.pos_of_ne_zero hN0)]
-
-/-- When `α₁ - α₂ = N ∈ ℕ`, the canonical primary solution `regularSingularSolution fs gs z₀ α₁`
-and second solution `regularSingularSecondSolution fs gs z₀ α₂ N` have nowhere-vanishing Wronskian
-on `{z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}`. -/
-theorem wronskian_regularSingular_second_ne_zero {z₀ α₁ α₂ : ℂ} {N : ℕ} {r : ℝ} {f g : ℂ → ℂ}
-    {fs gs : ℕ → ℂ}
-    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
-    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
-      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
-    (hfact : ∀ α, indicialPoly (fs 0) (gs 0) α = (α - α₁) * (α - α₂))
-    (hdiff : α₁ - α₂ = N)
-    {z : ℂ} (hzs : z - z₀ ∈ slitPlane) (hzb : ‖z - z₀‖ < r) :
-    regularSingularSolution fs gs z₀ α₁ z *
-          deriv (regularSingularSecondSolution fs gs z₀ α₂ N) z -
-        deriv (regularSingularSolution fs gs z₀ α₁) z *
-          regularSingularSecondSolution fs gs z₀ α₂ N z ≠
-      0 := by
-  have hα₁ : α₁ = α₂ + N := by linear_combination hdiff
-  subst hα₁
-  obtain ⟨hb, hc⟩ := (forall_regularSingularLogForcing_rec_iff rfl).mp
-    (regularSingularSecondCoeff_rec hfact)
-  exact regularSingular_log_wronskian_ne_zero
-    (a := regularSingularCoeff fs gs (α₂ + N))
-    (b := regularSingularSecondCoeff fs gs α₂ N)
-    (c := regularSingularLogMultiplier fs gs α₂ N)
-    hf hg hfact rfl
-    (fun s hs => indicialPoly_mul_regularSingularCoeff hs
-      (indicialPoly_add_nat_ne_zero_of_re_le hfact (by simp) hs))
-    hb hc
-    (by simp [regularSingularCoeff_zero])
-    (fun hN0 => by simp [hN0, regularSingularLogMultiplier_zero])
-    (fun hN0 => by simp [regularSingularSecondCoeff_zero_of_pos _ _ _ (Nat.pos_of_ne_zero hN0)])
-    (regularSingularSolution_eq fs gs z₀ (α₂ + N))
-    (by
-      funext w
-      simp only [regularSingularSecondSolution_apply, regularSingularSolution_apply, mul_assoc])
-    hzs hzb
-
 /-- **Existence of a fundamental pair of `LinearEquation` solutions at every regular singularity**:
-on `regularSingularSlitDisc z₀ r`, `regularSingularEquation hf hg` always possesses two solutions
-with nowhere-vanishing Wronskian. -/
-theorem exists_regularSingular_fundamental_pair {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ}
+for `0 < r`, `regularSingularEquation hf hg` on `regularSingularSlitDisc z₀ r` possesses two
+solutions with nowhere-vanishing Wronskian (and in particular nonvanishing at a point of the slit
+disc). -/
+theorem exists_regularSingular_fundamental_pair {z₀ : ℂ} {r : ℝ} (hr : 0 < r) {f g : ℂ → ℂ}
     {fs gs : ℕ → ℂ}
     (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
       HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
@@ -182,25 +50,60 @@ theorem exists_regularSingular_fundamental_pair {z₀ : ℂ} {r : ℝ} {f g : �
     ∃ w₁ w₂ : ℂ → ℂ,
       (regularSingularEquation hf hg).IsSolution w₁ ∧
       (regularSingularEquation hf hg).IsSolution w₂ ∧
+      (∃ z ∈ regularSingularSlitDisc z₀ r, w₁ z * deriv w₂ z - deriv w₁ z * w₂ z ≠ 0) ∧
       ∀ z ∈ regularSingularSlitDisc z₀ r,
         w₁ z * deriv w₂ z - deriv w₁ z * w₂ z ≠ 0 := by
   obtain ⟨α₁, α₂, hre, hfact⟩ := exists_indicialPoly_roots (fs 0) (gs 0)
   have hres₁ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₁ + s) ≠ 0 :=
     fun _ hs => indicialPoly_add_nat_ne_zero_of_re_le hfact hre hs
   have hw₁ := (regularSingularCoeff_solution hf hg (by simp [hfact]) hres₁).2
+  have hz₀ : z₀ + ((r / 2 : ℝ) : ℂ) ∈ regularSingularSlitDisc z₀ r :=
+    mem_regularSingularSlitDisc.mpr (add_ofReal_mem_slitDisc (half_pos hr) (half_lt_self hr))
   by_cases hnat : ∃ N : ℕ, α₁ - α₂ = N
   · obtain ⟨N, hN⟩ := hnat
-    refine ⟨_, _, hw₁, (regularSingular_second_solution hf hg hfact hN).2, fun z hz => ?_⟩
-    obtain ⟨hzs, hzb⟩ := mem_regularSingularSlitDisc.mp hz
-    exact wronskian_regularSingular_second_ne_zero hf hg hfact hN hzs hzb
+    have hα₁ : α₁ = α₂ + N := by linear_combination hN
+    subst hα₁
+    obtain ⟨hb, hc⟩ := (forall_regularSingularLogForcing_rec_iff rfl).mp
+      (regularSingularSecondCoeff_rec hfact)
+    have hW : ∀ z ∈ regularSingularSlitDisc z₀ r,
+        regularSingularSolution fs gs z₀ (α₂ + N) z *
+            deriv (regularSingularSecondSolution fs gs z₀ α₂ N) z -
+          deriv (regularSingularSolution fs gs z₀ (α₂ + N)) z *
+            regularSingularSecondSolution fs gs z₀ α₂ N z ≠ 0 := fun z hz => by
+      obtain ⟨hzs, hzb⟩ := mem_regularSingularSlitDisc.mp hz
+      exact regularSingular_log_wronskian_ne_zero
+        (a := regularSingularCoeff fs gs (α₂ + N))
+        (b := regularSingularSecondCoeff fs gs α₂ N)
+        (c := regularSingularLogMultiplier fs gs α₂ N)
+        hf hg hfact rfl
+        (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₁ s hs))
+        hb hc
+        (by simp [regularSingularCoeff_zero])
+        (fun hN0 => by simp [hN0, regularSingularLogMultiplier_zero])
+        (fun hN0 => by simp [regularSingularSecondCoeff_zero_of_pos _ _ _ (Nat.pos_of_ne_zero hN0)])
+        (regularSingularSolution_eq fs gs z₀ (α₂ + N))
+        (by
+          funext w
+          simp only [regularSingularSecondSolution_apply, regularSingularSolution_apply, mul_assoc])
+        hzs hzb
+    exact ⟨_, _, hw₁, (regularSingular_second_solution hf hg hfact hN).2,
+      ⟨_, hz₀, hW _ hz₀⟩, hW⟩
   · have hnat' := not_exists.mp hnat
     have hres₂ : ∀ s : ℕ, 1 ≤ s → indicialPoly (fs 0) (gs 0) (α₂ + s) ≠ 0 := fun s hs =>
       (indicialPoly_add_nat_ne_zero_iff hfact).mpr ⟨by omega, hnat' s⟩
-    refine ⟨_, _, hw₁, (regularSingularCoeff_solution hf hg (by simp [hfact]) hres₂).2,
-      fun z hz => ?_⟩
-    obtain ⟨hzs, hzb⟩ := mem_regularSingularSlitDisc.mp hz
-    exact wronskian_regularSingular_ne_zero hf hg hfact hres₁ hres₂
-      (fun h0 => hnat' 0 (by simp [h0])) hzs hzb
+    have hW : ∀ z ∈ regularSingularSlitDisc z₀ r,
+        regularSingularSolution fs gs z₀ α₁ z * deriv (regularSingularSolution fs gs z₀ α₂) z -
+          deriv (regularSingularSolution fs gs z₀ α₁) z * regularSingularSolution fs gs z₀ α₂ z ≠
+          0 := fun z hz => by
+      obtain ⟨hzs, hzb⟩ := mem_regularSingularSlitDisc.mp hz
+      exact regularSingular_wronskian_ne_zero hf hg hfact
+        (fun h0 => hnat' 0 (by simp [h0]))
+        (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₁ s hs))
+        (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₂ s hs))
+        (by simp) (by simp) (regularSingularSolution_eq ..) (regularSingularSolution_eq ..)
+        hzs hzb
+    exact ⟨_, _, hw₁, (regularSingularCoeff_solution hf hg (by simp [hfact]) hres₂).2,
+      ⟨_, hz₀, hW _ hz₀⟩, hW⟩
 
 /-- **Worked Euler–Cauchy example**: for `w'' - 2 z⁻² w = 0` at `z₀ = 0` (`fs = 0`,
 `gs = Pi.single 0 (-2)`), the indicial polynomial factors as `(α - 2)(α + 1)` (`α₁ = 2`,
@@ -291,9 +194,28 @@ theorem eulerCauchy_two_neg_one_example :
     simpa only [hw₂, Pi.zero_apply] using
       hsol.2 z (mem_regularSingularSlitDisc.mpr ⟨by simpa using hz, by simp⟩)
   · obtain ⟨hf, hg⟩ := hode (‖z‖ + 1)
-    have hW := wronskian_regularSingular_second_eq hf hg hfact
-      (by norm_num : (2 : ℂ) - (-1) = (3 : ℕ)) (by simpa using hz) (by simp)
-    rw [hw₁, hw₂] at hW
+    have hN2 : (2 : ℂ) = -1 + (3 : ℕ) := by norm_num
+    obtain ⟨hb, hc⟩ := (forall_regularSingularLogForcing_rec_iff rfl).mp
+      (regularSingularSecondCoeff_rec (fs := (0 : ℕ → ℂ)) (gs := Pi.single 0 (-2 : ℂ))
+        (α₂ := -1) (N := 3) fun α => by rw [hfact]; ring)
+    have hW := regularSingular_log_wronskian
+      (a := regularSingularCoeff 0 (Pi.single 0 (-2 : ℂ)) (-1 + (3 : ℕ)))
+      (b := regularSingularSecondCoeff 0 (Pi.single 0 (-2 : ℂ)) (-1) 3)
+      (c := regularSingularLogMultiplier 0 (Pi.single 0 (-2 : ℂ)) (-1) 3)
+      (w₁ := regularSingularSolution 0 (Pi.single 0 (-2 : ℂ)) 0 (-1 + (3 : ℕ)))
+      (w₂ := regularSingularSecondSolution 0 (Pi.single 0 (-2 : ℂ)) 0 (-1) 3)
+      hf hg (fun α => by rw [hfact]; ring) rfl
+      (fun s hs => indicialPoly_mul_regularSingularCoeff hs
+        (indicialPoly_add_nat_ne_zero_of_re_le (α₁ := -1 + (3 : ℕ)) (α₂ := -1)
+          (fun α => by rw [hfact]; ring) (by norm_num) hs))
+      hb hc
+      (regularSingularSolution_eq 0 (Pi.single 0 (-2 : ℂ)) 0 (-1 + (3 : ℕ)))
+      (by
+        funext w
+        simp only [regularSingularSecondSolution_apply, regularSingularSolution_apply, mul_assoc])
+      (by simpa using hz) (by simp)
+    rw [← hN2, hw₁, hw₂, regularSingularCoeff_zero,
+      regularSingularSecondCoeff_zero_of_pos _ _ _ (by omega)] at hW
     norm_num at hW
     simpa using hW
 

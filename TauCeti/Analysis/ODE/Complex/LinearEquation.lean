@@ -667,37 +667,51 @@ theorem isSolution_iff_deriv_deriv {E : LinearEquation U 2} {y : ℂ → ℂ} :
 /-- Construct a second-order monic linear differential equation `y'' + f y' + g y = 0` on `U` from
 holomorphic coefficients `f` and `g`. -/
 def ofTwo {U : Opens ℂ} (f g : ℂ → ℂ) (hf : DifferentiableOn ℂ f U)
-    (hg : DifferentiableOn ℂ g U) : LinearEquation U 2 where
-  order_pos := by omega
-  coeff := ![HolomorphicFunctions.of U g hg, HolomorphicFunctions.of U f hf]
+    (hg : DifferentiableOn ℂ g U) : LinearEquation U 2 :=
+  ofLeadingNeZero (m := 2) (by omega) ![g, f, 1]
+    (fun i ↦ by fin_cases i <;> [exact hg; exact hf; exact differentiableOn_const 1])
+    (fun _ _ ↦ one_ne_zero)
 
 /-- The zero-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `g` on `U`. -/
 @[simp]
 theorem ofTwo_coeff_zero_apply {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
     (hg : DifferentiableOn ℂ g U) (z : U) :
     ((ofTwo f g hf hg).coeff 0).val z = g z := by
-  simp [ofTwo]
+  simpa [ofTwo] using ofLeadingNeZero_coeff_apply (U := U) (m := 2) (by omega) ![g, f, 1]
+    (fun i ↦ by fin_cases i <;> [exact hg; exact hf; exact differentiableOn_const 1])
+    (fun _ _ ↦ one_ne_zero) 0 z
 
 /-- The first-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `f` on `U`. -/
 @[simp]
 theorem ofTwo_coeff_one_apply {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
     (hg : DifferentiableOn ℂ g U) (z : U) :
     ((ofTwo f g hf hg).coeff 1).val z = f z := by
-  simp [ofTwo]
+  simpa [ofTwo] using ofLeadingNeZero_coeff_apply (U := U) (m := 2) (by omega) ![g, f, 1]
+    (fun i ↦ by fin_cases i <;> [exact hg; exact hf; exact differentiableOn_const 1])
+    (fun _ _ ↦ one_ne_zero) 1 z
+
+/-- Restricting `LinearEquation.ofTwo f g hf hg` along `h : V ≤ U` gives `LinearEquation.ofTwo`
+with restricted differentiability hypotheses. -/
+@[simp]
+theorem restrict_ofTwo {U V : Opens ℂ} (h : V ≤ U) (f g : ℂ → ℂ)
+    (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U) :
+    (ofTwo f g hf hg).restrict h = ofTwo f g (hf.mono h) (hg.mono h) := by
+  ext j z
+  fin_cases j <;> simp
 
 /-- The zero-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `g` on `U`. -/
 @[simp]
 theorem extend_ofTwo_coeff_zero {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
     (hg : DifferentiableOn ℂ g U) {z : ℂ} (hz : z ∈ U) :
     HolomorphicFunctions.extend ((ofTwo f g hf hg).coeff 0) z = g z := by
-  simp [ofTwo, HolomorphicFunctions.extend_apply _ ⟨z, hz⟩]
+  rw [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩, ofTwo_coeff_zero_apply]
 
 /-- The first-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `f` on `U`. -/
 @[simp]
 theorem extend_ofTwo_coeff_one {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
     (hg : DifferentiableOn ℂ g U) {z : ℂ} (hz : z ∈ U) :
     HolomorphicFunctions.extend ((ofTwo f g hf hg).coeff 1) z = f z := by
-  simp [ofTwo, HolomorphicFunctions.extend_apply _ ⟨z, hz⟩]
+  rw [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩, ofTwo_coeff_one_apply]
 
 /-- Ambient solutions of `LinearEquation.ofTwo f g hf hg` are precisely complex-differentiable
 functions on `U` satisfying `deriv (deriv y) z + f z * deriv y z + g z * y z = 0` on `U`. -/
