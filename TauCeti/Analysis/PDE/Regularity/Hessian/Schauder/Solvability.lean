@@ -13,6 +13,7 @@ import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Kellogg
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -34,22 +35,22 @@ Theorem 6.8 for this setting.
   `‖u‖_{C^{2,α}(Ω)} ≤ C ‖L u‖_{C^{0,α}(Ω)}` for every `u ∈ X`
   (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`).
 * **The method of continuity.** `L` maps `X` onto `C^{0,α}(Ω)` if and only if the Laplacian does
-  (`TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`), and then `L` is
-  an isomorphism of Banach spaces from `X` onto `C^{0,α}(Ω)`
+  (`TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`). The Laplacian
+  does by Kellogg's theorem (`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`), so `L`
+  is an isomorphism of Banach spaces from `X` onto `C^{0,α}(Ω)`
   (`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL`). More generally,
   for two such operators `L₀` and `L₁` the Dirichlet problem `L₀ u = f`, `u ∈ X`, is solvable for
   every `f ∈ C^{0,α}(Ω)` if and only if the one for `L₁` is
   (`TauCeti.CkHolderSpaceOn.forall_exists_nonDivergenceOperatorL_eq_iff`), with the case `L₀ = Δ`
   stated as `TauCeti.CkHolderSpaceOn.forall_exists_nonDivergenceOperatorL_eq_iff_laplacianL`.
-* **Boundary values.** In that case, for every `f ∈ C^{0,α}(Ω)` and every `φ ∈ C^{2,α}(Ω)` the
+* **Boundary values.** For every `f ∈ C^{0,α}(Ω)` and every `φ ∈ C^{2,α}(Ω)` the
   Dirichlet problem `L u = f` in `Ω`, `u = φ` on `∂Ω`, has exactly one solution `u ∈ C^{2,α}(Ω)`
   (`existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq`, in the
   `TauCeti.CkHolderSpaceOn` namespace). The boundary condition is `u - φ ∈ X`: since elements of
   `C^{2,α}(Ω)` are functions on `Ω`, `u - φ` tends to `0` at every frontier point.
 
-The solvability of the Dirichlet problem for the Laplacian on `X` is Kellogg's theorem
-(Gilbarg–Trudinger, Theorem 6.14 for `L = Δ`). With it the last two statements give the unique
-solvability of the Dirichlet problem for `L` in `C^{2,α}(Ω)`.
+Together these are Gilbarg–Trudinger's Theorem 6.14: the unique solvability of the Dirichlet problem
+for `L` in `C^{2,α}(Ω)` with boundary values in `C^{2,α}(Ω)`.
 
 ## The argument
 
@@ -79,7 +80,8 @@ solvability of the Dirichlet problem for `L` in `C^{2,α}(Ω)`.
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Theorem 5.2 (the method of continuity), Theorem 6.6 (the global Schauder estimate) and
-  Theorem 6.8 (solvability for `L` from solvability for `Δ`).
+  Theorem 6.8 (solvability for `L` from solvability for `Δ`) and Theorem 6.14 (the Dirichlet
+  problem in `C^{2,α}`).
 -/
 
 public section
@@ -278,25 +280,27 @@ theorem surjective_nonDivergenceOperatorL_comp_subtypeL_iff (hα₀ : 0 < α)
   obtain ⟨C, hC⟩ := exists_forall_norm_le_lineMap hΩ hb hα₁ hα₀ hbdry (b := b) hlam ha hc
   exact (ContinuousLinearMap.surjective_iff_of_forall_norm_le_lineMap hC).symm
 
-/-- **The Dirichlet problem for `L` is well posed when it is for the Laplacian.** Under the
-hypotheses of `TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`, if the
-Laplacian maps the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto `C^{0,α}(Ω)`, then `L` is an
-isomorphism of Banach spaces from these elements onto `C^{0,α}(Ω)`. -/
+/-- **The Dirichlet problem for `L` is well posed** (Gilbarg–Trudinger, Theorem 6.14). Under the
+hypotheses of `TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`, `L` is
+an isomorphism of Banach spaces from the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto
+`C^{0,α}(Ω)`. The Laplacian is onto by Kellogg's theorem
+(`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`), and the method of continuity
+carries this to `L`. -/
 theorem isInvertible_nonDivergenceOperatorL_comp_subtypeL (hα₀ : 0 < α)
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α)
     {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
     {c : HolderSpace α Ω ℝ} {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
-    (hc : ∀ x, c x ≤ 0)
-    (hΔ : Function.Surjective
-      (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL)) :
+    (hc : ∀ x, c x ≤ 0) :
     (nonDivergenceOperatorL hΩ hb hα₁.le a b c ∘L
       (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL).IsInvertible := by
   obtain ⟨C, hC⟩ := exists_forall_norm_le_lineMap hΩ hb hα₁ hα₀ hbdry (b := b) hlam ha hc
   have h := isPreconnected_Icc.isInvertible_of_forall_norm_le
     AffineMap.lineMap_continuous.continuousOn hC (left_mem_Icc.2 zero_le_one)
-    (right_mem_Icc.2 zero_le_one) (by rwa [AffineMap.lineMap_apply_zero])
+    (right_mem_Icc.2 zero_le_one) (by
+      rw [AffineMap.lineMap_apply_zero]
+      exact surjective_laplacianL_comp_subtypeL hα₀ hα₁ hbdry hb)
   rwa [AffineMap.lineMap_apply_one] at h
 
 /-- **The Dirichlet problem with boundary values in `C^{2,α}(Ω)`.** Under the hypotheses of
@@ -311,13 +315,12 @@ theorem existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOpera
     (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
     (hc : ∀ x, c x ≤ 0)
-    (hΔ : Function.Surjective
-      (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL))
     (f : HolderSpace α Ω ℝ) (φ : CkHolderSpaceOn 2 α Ω ℝ) :
     ∃! u : CkHolderSpaceOn 2 α Ω ℝ, u - φ ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
       nonDivergenceOperatorL hΩ hb hα₁.le a b c u = f := by
   obtain ⟨v, hv⟩ := (surjective_nonDivergenceOperatorL_comp_subtypeL_iff hΩ hb hα₁ hα₀ hbdry hlam ha
-    hc).2 hΔ (f - nonDivergenceOperatorL hΩ hb hα₁.le a b c φ)
+    hc).2 (surjective_laplacianL_comp_subtypeL hα₀ hα₁ hbdry hb)
+      (f - nonDivergenceOperatorL hΩ hb hα₁.le a b c φ)
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hv
   refine ⟨v + φ, ⟨by rw [add_sub_cancel_right]; exact v.property,
     by rw [map_add, hv, sub_add_cancel]⟩,
