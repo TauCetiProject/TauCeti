@@ -23,6 +23,15 @@ alternating and multilinear over the coefficient algebra in the derivations.
 * `TauCeti.detCochainAlternating` is the alternating map in the tuple of derivations.
 * `TauCeti.normalizedDetCocycle` is the corresponding cycle in the normalized complex.
 
+## Main results
+
+* `TauCeti.detCochain_mem_cocycles`: the determinant cochain is a Hochschild cocycle with
+  coefficients in `A`.
+* `TauCeti.detCochain_mem_normalized`: the determinant cochain is normalized, i.e. it vanishes
+  whenever one of its arguments is `1`.
+* `TauCeti.normalizedDetCocycle_apply`: the underlying cochain of the normalized determinant
+  cycle evaluates to the determinant of the derivation evaluations.
+
 ## References
 
 * V. Ginzburg, *Lectures on noncommutative geometry*, arXiv:math/0506603, §9.2.
@@ -36,7 +45,9 @@ open CategoryTheory
 
 namespace TauCeti
 
-variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {n : ℕ}
+section Cochain
+
+variable {k A : Type*} [CommSemiring k] [CommRing A] [Algebra k A] {n : ℕ}
 
 /-- The determinant Hochschild cochain of a tuple of derivations. -/
 noncomputable def detCochain (D : Fin n → Derivation k A A) : (Fin n → A) →ₘₗ[k] A :=
@@ -45,7 +56,9 @@ noncomputable def detCochain (D : Fin n → Derivation k A A) : (Fin n → A) �
 
 @[simp] lemma detCochain_apply (D : Fin n → Derivation k A A) (a : Fin n → A) :
     detCochain D a = (Matrix.of (fun i j ↦ D j (a i))).det := by
-  unfold detCochain
+  simp only [detCochain, MultilinearMap.compLinearMap_apply, MultilinearMap.coe_restrictScalars,
+    AlternatingMap.coe_multilinearMap, Matrix.det.eq_1]
+  -- `Matrix.of` is the identity on the underlying function of rows.
   rfl
 
 /-- The determinant cochain obeys the Leibniz rule in each argument. -/
@@ -53,20 +66,18 @@ lemma detCochain_update_mul (D : Fin n → Derivation k A A) (a : Fin n → A)
     (i : Fin n) (x y : A) :
     detCochain D (Function.update a i (x * y)) =
       x * detCochain D (Function.update a i y) + y * detCochain D (Function.update a i x) := by
-  let det := Matrix.detRowAlternating (R := A) (n := Fin n)
-  let m : Fin n → Fin n → A := fun i j ↦ D j (a i)
   have h (z : A) : detCochain D (Function.update a i z) =
-      det (Function.update m i (fun j ↦ D j z)) := by
+      ((Matrix.of fun i j ↦ D j (a i)).updateRow i fun j ↦ D j z).det := by
     rw [detCochain_apply]
     congr 1
     ext l j
-    by_cases hl : l = i <;> simp [hl, m]
+    by_cases hl : l = i <;> simp [hl, Matrix.updateRow_apply]
   have hmul : (fun j ↦ D j (x * y)) =
       x • (fun j ↦ D j y) + y • (fun j ↦ D j x) := by
     ext j
     exact (D j).leibniz x y
-  rw [h, h, h, hmul, det.map_update_add, det.map_update_smul, det.map_update_smul]
-  rfl
+  rw [h, h, h, hmul, Matrix.det_updateRow_add, Matrix.det_updateRow_smul,
+    Matrix.det_updateRow_smul]
 
 private noncomputable def derivationRows (a : Fin n → A) :
     Derivation k A A →ₗ[A] (Fin n → A) :=
@@ -107,6 +118,16 @@ noncomputable def detCochainAlternating (n : ℕ) :
     exact (Matrix.detRowAlternating.compLinearMap (derivationRows (k := k) a)).map_eq_zero_of_eq
       D h hij
 
+@[simp] lemma detCochainAlternating_apply (D : Fin n → Derivation k A A) :
+    detCochainAlternating n D = detCochain D := by
+  unfold detCochainAlternating
+  rfl
+
+lemma detCochain_zero_apply (D : Fin 0 → Derivation k A A) (a : Fin 0 → A) :
+    detCochain D a = 1 := by
+  rw [detCochain_apply]
+  exact Matrix.det_isEmpty
+
 /-- The determinant cochain is normalized because derivations annihilate the unit. -/
 lemma detCochain_mem_normalized (D : Fin n → Derivation k A A) :
     detCochain D ∈ hochschildBimoduleNormalizedCochains k A A n := by
@@ -115,11 +136,18 @@ lemma detCochain_mem_normalized (D : Fin n → Derivation k A A) :
   rw [detCochain_apply]
   exact Matrix.det_eq_zero_of_row_eq_zero i (fun j ↦ by simp [hi])
 
-/-- The determinant cochain is a Hochschild cocycle by the Leibniz rule in every argument. -/
+/-- The determinant cochain of a tuple of derivations is a Hochschild cocycle with coefficients
+in `A`. -/
 lemma detCochain_mem_cocycles (D : Fin n → Derivation k A A) :
     detCochain D ∈ hochschildBimoduleCocycles k A A n :=
   mem_hochschildBimoduleCocycles_iff.mpr <|
     hochschildBimoduleCoboundary_eq_zero_of_update_mul (detCochain D) (detCochain_update_mul D)
+
+end Cochain
+
+section Normalized
+
+variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {n : ℕ}
 
 /-- The determinant cochain regarded as an element of the normalized Hochschild cochain complex. -/
 noncomputable def normalizedDetCochain (D : Fin n → Derivation k A A) :
@@ -139,21 +167,6 @@ noncomputable def normalizedDetCochain (D : Fin n → Derivation k A A) :
     Iso.inv_hom_id_apply, Submodule.coe_mk]
   exact detCochain_mem_cocycles D
 
-@[simp] lemma detCochainAlternating_apply (D : Fin n → Derivation k A A) :
-    detCochainAlternating n D = detCochain D := by
-  unfold detCochainAlternating
-  rfl
-
-lemma detCochain_zero_apply (D : Fin 0 → Derivation k A A) (a : Fin 0 → A) :
-    detCochain D a = 1 := by
-    rw [detCochain_apply]
-    exact Matrix.det_isEmpty
-
-lemma detCochain_one_apply (D : Fin 1 → Derivation k A A) (a : Fin 1 → A) :
-    detCochain D a = D 0 (a 0) := by
-    rw [detCochain_apply]
-    exact Matrix.det_fin_one (Matrix.of _)
-
 /-- The determinant cochain regarded as a cycle of the normalized Hochschild cochain complex. -/
 noncomputable def normalizedDetCocycle (D : Fin n → Derivation k A A) :
     (hochschildBimoduleNormalizedCochainComplex k A A).cycles n :=
@@ -171,8 +184,8 @@ lemma normalizedDetCocycle_apply (D : Fin n → Derivation k A A) (a : Fin n →
     ((hochschildBimoduleNormalizedCochainComplexXIso k A A n).hom
       ((hochschildBimoduleNormalizedCochainComplex k A A).iCycles n (normalizedDetCocycle D)) :
         (Fin n → A) →ₘₗ[k] A) a = (Matrix.of (fun i j ↦ D j (a i))).det := by
-  rw [iCycles_normalizedDetCocycle D]
-  exact (congrArg (fun (g : (Fin n → A) →ₘₗ[k] A) ↦ g a)
-    (normalizedDetCochain_coe D)).trans (detCochain_apply D a)
+  rw [iCycles_normalizedDetCocycle, normalizedDetCochain_coe, detCochain_apply]
+
+end Normalized
 
 end TauCeti

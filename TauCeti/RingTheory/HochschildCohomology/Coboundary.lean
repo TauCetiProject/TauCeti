@@ -66,6 +66,8 @@ the cochains with coefficients in the dual bimodule, see
 * `TauCeti.BimoduleDerivation.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero`: a
   `TauCeti.BimoduleDerivation` is a degree-one cocycle.
 * `TauCeti.hochschildBimoduleCoboundary_two_apply`: the explicit formula for `δ` in degree two.
+* `TauCeti.hochschildBimoduleCoboundary_eq_zero_of_update_mul`: with coefficients in a symmetric
+  bimodule, a cochain satisfying the Leibniz rule in each argument is a cocycle.
 
 ## References
 
@@ -521,8 +523,8 @@ lemma hochschildBimoduleCoboundary_eq_zero_of_update_mul
         rw [Fin.removeNth_apply, Fin.succAbove_succ_self]
       rw [Fin.contractNth_castSucc_eq_update_removeNth_succ, hψ,
         Fin.update_removeNth_succ_eq_removeNth_castSucc, Function.update_eq_self_iff.2 hs.symm]
-      simp only [b, Fin.val_succ, Fin.val_castSucc, smul_add, sub_eq_add_neg]
-      rw [pow_succ, mul_neg_one, neg_smul, add_comm]
+      simp only [b, Fin.val_succ, Fin.val_castSucc, pow_succ, mul_neg_one, neg_smul, smul_add]
+      abel
   simp only [hinner, IsCentralScalar.op_smul_eq_smul]
   have hfirst : a 0 • ψ (Fin.tail a) = b 0 := by simp [b]
   have hlast : (-1 : ℤ) ^ (n + 1) • (a (Fin.last n) • ψ (Fin.init a)) = -b (Fin.last n) := by
