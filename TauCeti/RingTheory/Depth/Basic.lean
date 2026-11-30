@@ -97,6 +97,8 @@ The regular-sequence transfer lemmas for linear maps live in
   `IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes`: the depth vanishes exactly
   when the residue field maps nontrivially to the module, that is, when the maximal ideal is an
   associated prime.
+* `IsLocalRing.exists_isSMulRegular_of_depth_ne_zero`: over a Noetherian local ring, a finite
+  module of nonzero depth has a regular element in the maximal ideal.
 * `Ideal.depth_localizedModule_self`: the module localization `LocalizedModule p.primeCompl R`
   has the depth of the local ring `R_p`.
 * `TauCeti.depth_localizedModule_eq_zero_iff`: `M_p` has depth zero exactly when `p` is an
@@ -535,6 +537,15 @@ theorem depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes [IsNoetherianRing R]
   · exact (f - g).injective_or_eq_zero.resolve_right (sub_ne_zero.2 hfg)
   · exact zero_ne_one (hf (by simp [h]) : (0 : R ⧸ maximalIdeal R) = 1)
 
+/-- Over a Noetherian local ring, a finite module of nonzero depth has a regular element in the
+maximal ideal. -/
+theorem exists_isSMulRegular_of_depth_ne_zero [IsNoetherianRing R] [Module.Finite R M]
+    (h : depth (ModuleCat.of R M) ≠ 0) : ∃ a ∈ maximalIdeal R, IsSMulRegular M a := by
+  refine (maximalIdeal R).exists_mem_isSMulRegular_iff.2 fun p hp hle ↦ h ?_
+  rw [depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes,
+    (maximalIdeal.isMaximal R).eq_of_le hp.isPrime.ne_top hle]
+  exact hp
+
 /-- Over a Noetherian local ring, depth at least `n ≤ 2` passes from a finite target module
 to the module of linear maps from a finite module. Stacks, Lemma 15.24.10 (0AV5). -/
 @[stacks 0AV5]
@@ -626,9 +637,7 @@ theorem depth_eq_depth_of_surjective {T : Type*} [CommRing T] [IsLocalRing T]
         simpa only [algebraMap_smul] using h _ ((hmem x).2 hx)
     by_cases hz : depth (ModuleCat.of T M) = 0
     · simp [hz, hzero.2 hz]
-    obtain ⟨y, hy, regT⟩ := ((maximalIdeal T).exists_mem_isSMulRegular_iff (M := M)).2
-      fun p hp hle ↦ hz <| depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 <|
-        le_antisymm (le_maximalIdeal hp.isPrime.ne_top) hle ▸ hp
+    obtain ⟨y, hy, regT⟩ := exists_isSMulRegular_of_depth_ne_zero hz
     obtain ⟨x, rfl⟩ := hsurj y
     have regR : IsSMulRegular M x := fun a b hab ↦ regT (by simpa only [algebraMap_smul] using hab)
     have hquot : x • (⊤ : Submodule R M) =
