@@ -33,7 +33,7 @@ the `(n * t)`-Bowen ball of `ϕ` is contained in the `n`-step Bowen ball of `ϕ 
 control of `ϕ` over `[0, t]` yields the reverse inclusion for `n > 0` (automatically holding on any
 compact space by uniform equicontinuity on `[0, t]`). Finally, `Flow.twoSidedBowenSet` defines
 the two-sided `ε`-close orbit set of a flow, proves that it is closed (and compact when `X` is
-compact), and relates it to `TauCeti.twoSidedBowenSet` of the time-`t` homeomorphism.
+compact), and relates it to `Equiv.Perm.twoSidedBowenSet` of the time-`t` homeomorphism.
 
 ## Main definitions
 
@@ -174,7 +174,7 @@ theorem dynDist_eq_zero_iff {X : Type*} [MetricSpace X] (ϕ : Flow ℝ X) {t : �
 
 /-- The `n`-step dynamical distance of the time-`t` map `ϕ t` is bounded above by the
 continuous-time dynamical distance over `[0, n * t]`. -/
-theorem dynDist_apply_le_dynDist (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (n : ℕ) (x y : X) :
+theorem dynDist_apply_le_dynDist_mul (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (n : ℕ) (x y : X) :
     TauCeti.dynDist (ϕ t) n x y ≤ ϕ.dynDist (n * t) x y := by
   rw [TauCeti.dynDist_le_iff (ϕ.dynDist_nonneg _ _ _)]
   have h := ϕ.flowBowenEntourage_subset_dynEntourage {p | dist p.1 p.2 ≤ ϕ.dynDist (n * t) x y} ht n
@@ -332,8 +332,8 @@ theorem isClosed_closedBowenBall (ϕ : Flow ℝ X) (t : ℝ) (x : X) (ε : ℝ) 
     ext y
     simp
   rw [hset]
-  exact isClosed_biInter fun s _ ↦
-    isClosed_le (continuous_const.dist (ϕ.continuous_toFun s)) continuous_const
+  exact isClosed_biInter fun s _ ↦ isClosed_le
+    (continuous_const.dist (ϕ.continuous continuous_const continuous_id)) continuous_const
 
 /-- Closed `(t, ε)`-Bowen balls of a continuous flow on a compact space are compact. -/
 theorem isCompact_closedBowenBall [CompactSpace X] (ϕ : Flow ℝ X) (t : ℝ) (x : X) (ε : ℝ) :
@@ -423,6 +423,11 @@ theorem twoSidedBowenSet_mono_radius (ϕ : Flow ℝ X) (x : X) {ε₁ ε₂ : �
     ϕ.twoSidedBowenSet x ε₁ ⊆ ϕ.twoSidedBowenSet x ε₂ :=
   fun _ h t ↦ (h t).trans hε
 
+/-- Every two-sided set is contained in every forward closed Bowen ball of the same radius. -/
+theorem twoSidedBowenSet_subset_closedBowenBall (ϕ : Flow ℝ X) (x : X) (ε : ℝ) (t : ℝ) :
+    ϕ.twoSidedBowenSet x ε ⊆ ϕ.closedBowenBall t x ε :=
+  fun _ hy s _ ↦ hy s
+
 /-- `ϕ.twoSidedBowenSet x ε` is the intersection over `n : ℕ` of the preimages under
 `ϕ (-(n : ℝ))` of `ϕ.closedBowenBall (2 * n) (ϕ (-(n : ℝ)) x) ε`. -/
 theorem twoSidedBowenSet_eq_iInter_preimage_closedBowenBall (ϕ : Flow ℝ X) (x : X) (ε : ℝ) :
@@ -462,8 +467,8 @@ theorem isClosed_twoSidedBowenSet (ϕ : Flow ℝ X) (x : X) (ε : ℝ) :
     ext y
     simp
   rw [hset]
-  exact isClosed_iInter fun t ↦
-    isClosed_le (continuous_const.dist (ϕ.continuous_toFun t)) continuous_const
+  exact isClosed_iInter fun t ↦ isClosed_le
+    (continuous_const.dist (ϕ.continuous continuous_const continuous_id)) continuous_const
 
 /-- Two-sided sets of a continuous flow on a compact space are compact. -/
 theorem isCompact_twoSidedBowenSet [CompactSpace X] (ϕ : Flow ℝ X) (x : X) (ε : ℝ) :
@@ -474,9 +479,9 @@ theorem isCompact_twoSidedBowenSet [CompactSpace X] (ϕ : Flow ℝ X) (x : X) (�
 `ϕ.toHomeomorph t`. -/
 theorem twoSidedBowenSet_subset_twoSidedBowenSet_toHomeomorph (ϕ : Flow ℝ X) (t : ℝ) (x : X)
     (ε : ℝ) :
-    ϕ.twoSidedBowenSet x ε ⊆ TauCeti.twoSidedBowenSet (ϕ.toHomeomorph t).toEquiv x ε := by
+    ϕ.twoSidedBowenSet x ε ⊆ Equiv.Perm.twoSidedBowenSet (ϕ.toHomeomorph t).toEquiv x ε := by
   intro y hy
-  rw [TauCeti.mem_twoSidedBowenSet_iff]
+  rw [Equiv.Perm.mem_twoSidedBowenSet_iff]
   intro k
   rw [← Homeomorph.coe_zpow, ϕ.toHomeomorph_zpow, ϕ.coe_toHomeomorph]
   exact hy _

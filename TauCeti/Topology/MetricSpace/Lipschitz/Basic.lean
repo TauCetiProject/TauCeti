@@ -33,6 +33,8 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   map `α × β → γ` with `1 ≤ K`.
 * `LipschitzWith.ofReal_le_ofReal_add_mul_edist`: the extended Lipschitz bound for the positive
   part of a real Lipschitz function.
+* `Function.Semiconj.dist_iterate_le_of_lipschitzWith`: a `LipschitzWith L` semiconjugacy bounds
+  the distance between `k`-th iterates by `L` times the source distance.
 
 ## References
 
@@ -119,3 +121,17 @@ theorem ofReal_le_ofReal_add_mul_edist {α : Type*} [PseudoMetricSpace α] {K : 
       exact ENNReal.ofReal_add_le
 
 end LipschitzWith
+
+namespace Function.Semiconj
+
+/-- A `LipschitzWith L` semiconjugacy bounds the distance between `k`-th iterates by `L` times
+the source distance. -/
+theorem dist_iterate_le_of_lipschitzWith {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {S : X → X} {T : Y → Y} {h : X → Y} (hconj : Function.Semiconj h S T)
+    {L : ℝ≥0} (hLip : LipschitzWith L h) (k : ℕ) (x y : X) :
+    dist (T^[k] (h x)) (T^[k] (h y)) ≤ L * dist (S^[k] x) (S^[k] y) := by
+  rw [← (hconj.iterate_right k).eq, ← (hconj.iterate_right k).eq]
+  exact hLip.dist_le_mul _ _
+
+end Function.Semiconj
+

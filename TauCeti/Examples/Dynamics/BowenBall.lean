@@ -13,8 +13,7 @@ public import TauCeti.Analysis.Normed.Group.AddCircle
 public import TauCeti.Dynamics.BowenBall.Basic
 public import TauCeti.Dynamics.BowenBall.Flow
 public import TauCeti.Topology.Instances.AddCircle.Flow
-import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Topology.Instances.Rat
+import Mathlib.Topology.Instances.RatLemmas
 
 /-!
 # Checks: dynamical distances, Bowen balls, and two-sided sets
@@ -221,7 +220,7 @@ the point `negOneBump` (equal to `true` only at `-1`):
 4. lies in every set of the reversed-sign intersection. -/
 theorem fullShift_twoSided_check :
     (∀ n : ℕ, negOneBump ∈ TauCeti.closedBowenBall boolShiftEquiv n zeroSeq (1 / 2)) ∧
-      negOneBump ∉ TauCeti.twoSidedBowenSet boolShiftEquiv zeroSeq (1 / 2) ∧
+      negOneBump ∉ boolShiftEquiv.twoSidedBowenSet zeroSeq (1 / 2) ∧
       negOneBump ∉ (boolShiftEquiv ^ (1 : ℤ)) ''
         TauCeti.closedBowenBall boolShiftEquiv (2 * 1 + 1)
           ((boolShiftEquiv ^ (-(1 : ℤ))) zeroSeq) (1 / 2) ∧
@@ -235,7 +234,7 @@ theorem fullShift_twoSided_check :
     rw [Equiv.Perm.iterate_eq_pow, ← zpow_natCast]
     exact dist_zeroSeq_shift_negOneBump k (Nat.cast_nonneg k)
   · intro h
-    rw [TauCeti.mem_twoSidedBowenSet_iff] at h
+    rw [Equiv.Perm.mem_twoSidedBowenSet_iff] at h
     have h1 := h (-1)
     rw [dist_negOneShift_eq_one] at h1
     norm_num at h1
@@ -261,43 +260,32 @@ end FullShift
 
 /-! ### 5. Closedness vs compactness of `twoSidedBowenSet` on `ℚ` vs `ℝ` -/
 
-/-- **Check 5.** On `ℚ`, `twoSidedBowenSet 1 0 1` is closed (`Icc (-1 : ℚ) 1`) but not compact,
-contrasting with `ℝ` where `twoSidedBowenSet 1 0 1` is compact. -/
+/-- **Check 5.** On `ℚ`, `(1 : Equiv.Perm ℚ).twoSidedBowenSet 0 1` is closed (`Icc (-1 : ℚ) 1`)
+but not compact, contrasting with `ℝ` where `(1 : Equiv.Perm ℝ).twoSidedBowenSet 0 1` is compact.
+-/
 theorem twoSidedBowenSet_rat_closed_not_compact :
-    IsClosed (TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℚ) 0 1) ∧
-      ¬ IsCompact (TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℚ) 0 1) ∧
-      IsCompact (TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℝ) 0 1) := by
-  have hq : TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℚ) 0 1 = Icc (-1 : ℚ) 1 := by
+    IsClosed ((1 : Equiv.Perm ℚ).twoSidedBowenSet 0 1) ∧
+      ¬ IsCompact ((1 : Equiv.Perm ℚ).twoSidedBowenSet 0 1) ∧
+      IsCompact ((1 : Equiv.Perm ℝ).twoSidedBowenSet 0 1) := by
+  have hq : (1 : Equiv.Perm ℚ).twoSidedBowenSet 0 1 = Icc (-1 : ℚ) 1 := by
     ext y
-    simp only [TauCeti.mem_twoSidedBowenSet_iff, one_zpow, Equiv.Perm.one_apply,
+    simp only [Equiv.Perm.mem_twoSidedBowenSet_iff, one_zpow, Equiv.Perm.one_apply,
       Rat.dist_eq, Rat.cast_zero, zero_sub, abs_neg, abs_le, mem_Icc]
     exact ⟨fun h ↦ ⟨by exact_mod_cast (h 0).1, by exact_mod_cast (h 0).2⟩,
       fun ⟨h1, h2⟩ _ ↦ ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩⟩
-  have hr : TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℝ) 0 1 = Icc (-1 : ℝ) 1 := by
+  have hr : (1 : Equiv.Perm ℝ).twoSidedBowenSet 0 1 = Icc (-1 : ℝ) 1 := by
     ext y; simp [abs_le]
   have hcont : Continuous ⇑(1 : Equiv.Perm ℚ) := by
     simpa only [Equiv.Perm.coe_one] using continuous_id
   have hcont' : Continuous ⇑((1 : Equiv.Perm ℚ).symm) := by
     simpa [Equiv.Perm.one_def] using continuous_id
-  refine ⟨TauCeti.isClosed_twoSidedBowenSet hcont hcont' 0 1, ?_, ?_⟩
+  refine ⟨Equiv.Perm.isClosed_twoSidedBowenSet hcont hcont' 0 1, ?_, ?_⟩
   · intro hc
     rw [hq] at hc
-    have him := (hc.image Rat.continuous_coe_real).isClosed
-    have hsqrt1 : 1 < √2 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
-    have hsqrt2 : √2 < 2 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
-    have hz_mem : √2 - 1 ∈ closure ((Rat.cast : ℚ → ℝ) '' Icc (-1 : ℚ) 1) := by
-      rw [Metric.mem_closure_iff]
-      intro ε hε
-      obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show max (0 : ℝ) (√2 - 1 - ε / 2) <
-        min (1 : ℝ) (√2 - 1 + ε / 2) by simp only [lt_min_iff, max_lt_iff]; constructor <;>
-        constructor <;> linarith)
-      refine ⟨(q : ℝ), ⟨q, ⟨by exact_mod_cast (by linarith [(le_max_left _ _).trans hq1.le] :
-        (-1 : ℝ) ≤ q), by exact_mod_cast hq2.le.trans (min_le_left _ _)⟩, rfl⟩, ?_⟩
-      rw [Real.dist_eq, abs_lt]
-      exact ⟨by linarith [hq2.trans_le (min_le_right _ _)],
-        by linarith [(le_max_right _ _).trans_lt hq1]⟩
-    obtain ⟨q, _, hqz⟩ := him.closure_eq ▸ hz_mem
-    exact irrational_sqrt_two.ne_rat (q + 1) (by push_cast; linarith)
+    have h0 : (0 : ℚ) ∈ interior (Icc (-1 : ℚ) 1) :=
+      interior_maximal Ioo_subset_Icc_self isOpen_Ioo ⟨by norm_num, by norm_num⟩
+    rw [Rat.interior_compact_eq_empty hc] at h0
+    exact h0
   · rw [hr]
     exact isCompact_Icc
 
