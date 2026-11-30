@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.L2.Product
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
 # `L²` of a product measure is the completed Hilbert tensor product
@@ -443,26 +444,14 @@ theorem denseRange_tensorProdTmul [SigmaFinite μ] [SigmaFinite ν] [FiniteDimen
 
 variable [SigmaFinite μ] [SigmaFinite ν] [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W]
 
-/-- The extension of `tensorProdTmulₗᵢ` to the completion is onto: its range is complete, hence
-closed, and contains the dense range of `tensorProdTmul`. -/
-private theorem surjective_fromCompletion_tensorProdTmulₗᵢ :
-    Function.Surjective (tensorProdTmulₗᵢ.fromCompletion :
-      Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν) →ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν)) := by
-  set f := (tensorProdTmulₗᵢ :
-    Lp V 2 μ ⊗[𝕜] Lp W 2 ν →ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν)).fromCompletion
-  have hclosed : IsClosed (Set.range f) := f.isometry.isUniformInducing.isComplete_range.isClosed
-  intro h
-  refine closure_minimal ?_ hclosed (denseRange_tensorProdTmul h)
-  rintro _ ⟨x, rfl⟩
-  exact ⟨x, tensorProdTmulₗᵢ.fromCompletion_apply_coe x⟩
-
 /-- **Vector-valued `L²` of a product measure is the completed Hilbert tensor product.** For
 σ-finite `μ` and `ν` and finite-dimensional inner product spaces `V` and `W`, the unitary from the
 completion of `L²(μ; V) ⊗[𝕜] L²(ν; W)` onto `L²(μ ⊗ ν; V ⊗ W)` sending `f ⊗ g` to the pointwise
 tensor product `(x, y) ↦ f x ⊗ g y`. -/
 noncomputable def completedTensorProdTmulEquiv :
     Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν) ≃ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν) :=
-  LinearIsometryEquiv.ofSurjective _ surjective_fromCompletion_tensorProdTmulₗᵢ
+  LinearIsometryEquiv.ofSurjective _ <| tensorProdTmulₗᵢ.fromCompletion_surjective_of_denseRange
+    denseRange_tensorProdTmul
 
 /-- On the algebraic tensor product, `completedTensorProdTmulEquiv` is `tensorProdTmul`. -/
 @[simp]
