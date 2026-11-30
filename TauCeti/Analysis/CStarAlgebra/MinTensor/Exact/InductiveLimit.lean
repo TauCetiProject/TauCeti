@@ -63,41 +63,6 @@ section Directed
 variable {ι : Type*} {A : ι → Type*} [∀ i, NonUnitalCStarAlgebra (A i)] {L : Type*}
   [NonUnitalCStarAlgebra L] {B : Type*} [NonUnitalCStarAlgebra B]
 
-/-- If the ranges of the maps `A i ⊗min B → L ⊗min B` induced by `φ i : A i → L` are directed and
-the ranges of the `φ i` have dense union, then the ranges of the induced maps have dense union. -/
-private theorem dense_iUnion_range_map_of_directed [Nonempty ι] (φ : ∀ i, A i →⋆ₙₐ[ℂ] L)
-    (hdir : Directed (· ≤ ·)
-      fun i ↦ (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range)
-    (hd : Dense (⋃ i, Set.range (φ i))) :
-    Dense (⋃ i, Set.range (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B))) := by
-  set S := fun i ↦ (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range
-  have hU : (⋃ i, Set.range (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B))) =
-      ((⨆ i, S i : NonUnitalStarSubalgebra ℂ _) : Set _) := by
-    rw [NonUnitalStarSubalgebra.coe_iSup_of_directed hdir]
-    simp [S, NonUnitalStarAlgHom.coe_range]
-  rw [hU]
-  set U := (⨆ i, S i : NonUnitalStarSubalgebra ℂ _)
-  have htmul (a : L) (b : B) :
-      CStarTensorProduct.of (minCStarTensorNorm _ B) (a ⊗ₜ[ℂ] b) ∈ closure (U : Set _) := by
-    let g : L →+ MinTensorProduct L B :=
-      (CStarTensorProduct.of (minCStarTensorNorm L B) : L ⊗[ℂ] B →+ MinTensorProduct L B).comp
-        ((TensorProduct.mk ℂ L B).flip b).toAddMonoidHom
-    have hg : Continuous g := AddMonoidHomClass.continuous_of_bound g ‖b‖ fun a ↦ by
-      simp [g, mul_comm]
-    refine map_mem_closure (f := ⇑g) hg (hd a) ?_
-    rintro _ ⟨_, ⟨i, rfl⟩, a, rfl⟩
-    refine le_iSup S i ⟨CStarTensorProduct.of _ (a ⊗ₜ b), ?_⟩
-    exact MinTensorProduct.map_of_tmul _ _ a b
-  have hrange : Set.range (CStarTensorProduct.of (minCStarTensorNorm L B)) ⊆
-      closure (U : Set _) := by
-    rintro _ ⟨x, rfl⟩
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => exact htmul a b
-    | add x y hx hy =>
-      rw [map_add]
-      exact U.topologicalClosure.add_mem hx hy
-  exact fun u ↦ closure_minimal hrange isClosed_closure (CStarTensorProduct.denseRange_of u)
-
 open TwoSidedIdeal.Quotient in
 /-- **Exactness of a dense directed union of exact C*-algebras**: if `φ i : A i → L` are injective,
 their ranges are directed with dense union, and every `A i` is exact, then `L` is exact. -/

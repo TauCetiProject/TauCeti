@@ -61,6 +61,9 @@ every star homomorphism of C*-algebras, and dense.
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
+* `TauCeti.MinTensorProduct.dense_iUnion_range_map_of_directed`: maps `φ i : C i → A` whose
+  ranges have dense union induce maps `C i ⊗min B → A ⊗min B` whose directed ranges have dense
+  union.
 
 ## References
 
@@ -284,6 +287,40 @@ theorem map_surjective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B
   exact extend_surjective _ _ <| by
     rw [DenseRange, NonUnitalStarAlgHom.coe_comp, h.range_comp]
     exact denseRange_of
+
+/-- If the ranges of `φ i : C i → A` have dense union and the ranges of the induced maps
+`map (φ i) id : C i ⊗min B → A ⊗min B` are directed, then the ranges of the induced maps have
+dense union in `A ⊗min B`. -/
+theorem dense_iUnion_range_map_of_directed {ι : Type*} [Nonempty ι] {C : ι → Type*}
+    [∀ i, NonUnitalCStarAlgebra (C i)] (φ : ∀ i, C i →⋆ₙₐ[ℂ] A)
+    (hdir : Directed (· ≤ ·) fun i ↦ (map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range)
+    (hd : Dense (⋃ i, Set.range (φ i))) :
+    Dense (⋃ i, Set.range (map (φ i) (NonUnitalStarAlgHom.id ℂ B))) := by
+  set S := fun i ↦ (map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range
+  have hU : (⋃ i, Set.range (map (φ i) (NonUnitalStarAlgHom.id ℂ B))) =
+      ((⨆ i, S i : NonUnitalStarSubalgebra ℂ _) : Set _) := by
+    rw [NonUnitalStarSubalgebra.coe_iSup_of_directed hdir]
+    simp [S, NonUnitalStarAlgHom.coe_range]
+  rw [hU]
+  set U := (⨆ i, S i : NonUnitalStarSubalgebra ℂ _)
+  have htmul (a : A) (b : B) :
+      of (minCStarTensorNorm A B) (a ⊗ₜ[ℂ] b) ∈ closure (U : Set _) := by
+    let g : A →+ MinTensorProduct A B :=
+      (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →+ MinTensorProduct A B).comp
+        ((TensorProduct.mk ℂ A B).flip b).toAddMonoidHom
+    have hg : Continuous g := AddMonoidHomClass.continuous_of_bound g ‖b‖ fun a ↦ by
+      simp [g, mul_comm]
+    refine map_mem_closure (f := ⇑g) hg (hd a) ?_
+    rintro _ ⟨_, ⟨i, rfl⟩, a, rfl⟩
+    exact le_iSup S i ⟨of _ (a ⊗ₜ b), map_of_tmul _ _ a b⟩
+  have hrange : Set.range (of (minCStarTensorNorm A B)) ⊆ closure (U : Set _) := by
+    rintro _ ⟨x, rfl⟩
+    induction x using TensorProduct.inductionOn with
+    | tmul a b => exact htmul a b
+    | add x y hx hy =>
+      rw [map_add]
+      exact U.topologicalClosure.add_mem hx hy
+  exact fun u ↦ closure_minimal hrange isClosed_closure (denseRange_of u)
 
 end Map
 
