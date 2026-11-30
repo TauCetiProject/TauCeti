@@ -57,6 +57,9 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
+* `CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`: a morphism of sheaves intertwined, under a
+  morphism restricting to an epimorphism over `U`, with a morphism vanishing on all objects over
+  `U` also vanishes on all objects over `U`.
 
 ## References
 
@@ -423,5 +426,23 @@ lemma overIsoRestrict_inv_hom_app {F F' : Sheaf J A} {Y V : C} (e : F.over Y ≅
     Sheaf.pushforwardOverMapIso_inv_hom_app, Sheaf.pushforwardOverMapIso_hom_hom_app]
   -- As in `overIsoRestrict_hom_hom_app`, the identities only match up to unfolding `Over.map`.
   exact (Category.comp_id _).trans (Category.id_comp _)
+
+open Limits in
+/-- Let `π₁ : G₁ ⟶ Z₁` be a morphism of sheaves valued in a category with zero morphisms whose
+restriction to the over site `J.over U` is an epimorphism, for instance an epimorphism when that
+restriction preserves epimorphisms. If `π₁ ≫ ζ = φ ≫ π₂`, where `φ : G₁ ⟶ G₂` vanishes on every
+object admitting a morphism to `U`, then `ζ : Z₁ ⟶ Z₂` also vanishes on every such object. -/
+theorem app_eq_zero_of_epi_comp [HasZeroMorphisms A] {G₁ G₂ Z₁ Z₂ : Sheaf J A}
+    (π₁ : G₁ ⟶ Z₁) (π₂ : G₂ ⟶ Z₂) (φ : G₁ ⟶ G₂) (ζ : Z₁ ⟶ Z₂)
+    (hcomm : π₁ ≫ ζ = φ ≫ π₂) {U : C} (hπ₁ : Epi ((J.overPullback A U).map π₁))
+    (hφ : ∀ ⦃V : C⦄, (V ⟶ U) → φ.hom.app (op V) = 0) ⦃V : C⦄ (f : V ⟶ U) :
+    ζ.hom.app (op V) = 0 := by
+  let P := J.overPullback A U
+  have hPφ : P.map φ = 0 := by
+    ext W
+    exact hφ W.unop.hom
+  have hPζ : P.map ζ = 0 := by
+    rw [← cancel_epi (P.map π₁), ← P.map_comp, hcomm, P.map_comp, hPφ, zero_comp, comp_zero]
+  exact congrArg (fun α : P.obj Z₁ ⟶ P.obj Z₂ ↦ α.hom.app (op (Over.mk f))) hPζ
 
 end CategoryTheory.Sheaf
