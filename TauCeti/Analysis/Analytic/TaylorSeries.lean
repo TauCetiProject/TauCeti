@@ -49,14 +49,26 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `TauCeti.taylorSeries_inj`: two functions analytic at `a` have the same Taylor series at `a`
   exactly when they agree near `a`.
 * `AnalyticAt.factorial_smul_coeff_taylorSeries`,
+  `AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv`,
   `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`: `n! • aₙ` is the `n`-th iterated
-  derivative, and in characteristic zero `aₙ = iteratedDeriv n f a / n!`.
+  derivative, and in characteristic zero `aₙ = (n!)⁻¹ • iteratedDeriv n f a` (or
+  `iteratedDeriv n f a / n!` into a normed field).
 * `TauCeti.derivative_taylorSeries`: formal differentiation of `taylorSeries f a` gives
   `taylorSeries (deriv f) a`.
 * `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`: the Taylor series of a
   composition `F ∘ φ` of scalar analytic functions is the formal substitution of the Taylor series
-  of `φ - φ a` into that of `F`, specializing to `PowerSeries.rescale` for left multiplication at
-  zero.
+  of `φ - φ a` into that of `F`, specializing to `PowerSeries.rescale` for left multiplication.
+
+## Provenance
+
+The Taylor-algebra, divided-coefficient, formal-derivative, and left-rescaling lemmas
+(`TauCeti.taylorSeries_prod`, `AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv`,
+`AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`, `AnalyticAt.taylorSeries_eval`,
+`TauCeti.derivative_taylorSeries`, `TauCeti.taylorSeries_comp_mul_left`) are adapted from
+`grh/src/Lib/CM/Sigma/Basic.lean` (`New.taylorAtZero`) and
+`grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), refactored onto
+`TauCeti.taylorSeries` over arbitrary `[NontriviallyNormedField 𝕜]` and centers `a : 𝕜`.
 
 ## References
 
@@ -322,18 +334,32 @@ theorem AnalyticAt.factorial_smul_coeff_taylorSeries [CompleteSpace A] (hf : Ana
   rw [hp.hasFPowerSeriesAt.coeff_taylorSeries, iteratedDeriv_eq_iteratedFDeriv,
     ← hp.factorial_smul, p.apply_eq_pow_smul_coeff, one_pow, one_smul]
 
+/-- In characteristic zero, the `n`-th coefficient of `TauCeti.taylorSeries f a` for an analytic
+function `f : 𝕜 → A` into a complete normed `𝕜`-algebra `A` is
+`(n! : 𝕜)⁻¹ • iteratedDeriv n f a`. -/
+theorem AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv [CompleteSpace A]
+    [CharZero 𝕜] (hf : AnalyticAt 𝕜 f a) (n : ℕ) :
+    PowerSeries.coeff n (TauCeti.taylorSeries f a) =
+      (n.factorial : 𝕜)⁻¹ • iteratedDeriv n f a := by
+  have h := hf.factorial_smul_coeff_taylorSeries n
+  have hfac : (n.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  rw [← h, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hfac]
+
 /-- For an analytic function `f : 𝕜 → L` into a complete characteristic-zero normed field `L` over
 `𝕜`, the `n`-th coefficient of `TauCeti.taylorSeries f a` is `iteratedDeriv n f a / n!`. -/
 theorem AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div {L : Type*} [NormedField L]
     [NormedAlgebra 𝕜 L] [CompleteSpace L] [CharZero L] {f : 𝕜 → L} (hf : AnalyticAt 𝕜 f a)
     (n : ℕ) :
     PowerSeries.coeff n (TauCeti.taylorSeries f a) = iteratedDeriv n f a / (n.factorial : L) := by
-  have h := hf.factorial_smul_coeff_taylorSeries n
-  rw [nsmul_eq_mul] at h
-  exact eq_div_of_mul_eq (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) (by rw [mul_comm, h])
+  have : CharZero 𝕜 :=
+    ⟨fun _ _ h ↦ Nat.cast_injective (R := L)
+      (by simpa only [map_natCast] using congrArg (algebraMap 𝕜 L) h)⟩
+  rw [hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv n, Algebra.smul_def, map_inv₀,
+    map_natCast, div_eq_inv_mul]
 
 /-- Evaluating a polynomial `P : Polynomial B` on a function `f : 𝕜 → B` analytic at `a`
 corresponds to evaluating `P` on `TauCeti.taylorSeries f a` in `PowerSeries B`. -/
+@[simp]
 theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgebra 𝕜 B]
     {f : 𝕜 → B} (hf : AnalyticAt 𝕜 f a) (P : Polynomial B) :
     TauCeti.taylorSeries (fun z ↦ P.eval (f z)) a =
@@ -346,8 +372,9 @@ theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgeb
     exact TauCeti.taylorSeries_add (h_ana p) (h_ana q)
   | monomial n c =>
     simp only [Polynomial.eval_monomial, Polynomial.aeval_monomial, PowerSeries.algebraMap_eq]
-    rw [show (fun z ↦ c * f z ^ n) = (fun _ ↦ c) * f ^ n from rfl,
-      TauCeti.taylorSeries_mul analyticAt_const (hf.pow n),
+    have hfun : (fun z ↦ c * f z ^ n) = (fun _ ↦ c) * f ^ n :=
+      funext fun z ↦ by simp [Pi.mul_apply, Pi.pow_apply]
+    rw [hfun, TauCeti.taylorSeries_mul analyticAt_const (hf.pow n),
       TauCeti.taylorSeries_const, TauCeti.taylorSeries_pow hf]
 
 namespace TauCeti
@@ -359,17 +386,13 @@ theorem derivative_taylorSeries {B : Type*} [NormedCommRing B] [NormedAlgebra �
     [CompleteSpace B] [CharZero 𝕜] {f : 𝕜 → B} (hf : AnalyticAt 𝕜 f a) :
     PowerSeries.derivative (taylorSeries f a) = taylorSeries (deriv f) a := by
   ext n
-  have h1 := hf.deriv.factorial_smul_coeff_taylorSeries n
-  have h2 := hf.factorial_smul_coeff_taylorSeries (n + 1)
-  rw [← iteratedDeriv_succ'] at h1
-  have hfac : (n.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hsmul : (n.factorial : 𝕜) • PowerSeries.coeff n (PowerSeries.derivative (taylorSeries f a)) =
-      (n.factorial : 𝕜) • PowerSeries.coeff n (taylorSeries (deriv f) a) := by
-    rw [PowerSeries.coeff_derivative, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, h1, ← h2,
-      Nat.factorial_succ, mul_comm (n + 1), mul_smul]
-    simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-    ring
-  exact smul_right_injective B hfac hsmul
+  rw [PowerSeries.coeff_derivative,
+    hf.deriv.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv,
+    hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, ← iteratedDeriv_succ',
+    mul_comm, ← Nat.cast_add_one, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
+  congr 1
+  have hsucc : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+  rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ hsucc]
 
 /-- **Taylor series of a composition.** If `φ` is analytic at `a` and `F` is analytic at `φ a`,
 the Taylor series of `F ∘ φ` at `a` is obtained by substituting the Taylor series of `φ - φ a` at
@@ -420,18 +443,18 @@ theorem taylorSeries_comp {F φ : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F (φ a))
     exact add_comm _ _
   rw [hL, hR, map_add, map_add, hcoeff, hcoeff]
 
-/-- Left rescaling of a scalar analytic function at zero corresponds to `PowerSeries.rescale` on
-its Taylor series. -/
-theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜 f 0) (c : 𝕜) :
-    taylorSeries (fun z ↦ f (c * z)) 0 = PowerSeries.rescale c (taylorSeries f 0) := by
-  have hφ : AnalyticAt 𝕜 (fun z : 𝕜 ↦ c * z) 0 := analyticAt_const.mul analyticAt_id
-  have hF : AnalyticAt 𝕜 f (c * 0) := by simpa using hf
-  have h := taylorSeries_comp hF hφ
-  have hmul : taylorSeries (fun z : 𝕜 ↦ c * z) 0 = c • PowerSeries.X := by
-    rw [show (fun z : 𝕜 ↦ c * z) = (fun _ ↦ c) * (fun z ↦ z) from rfl,
-      taylorSeries_mul analyticAt_const analyticAt_id, taylorSeries_const, taylorSeries_id,
-      ← PowerSeries.algebraMap_eq, ← Algebra.smul_def]
-  simpa only [Function.comp_def, mul_zero, map_zero, sub_zero, hmul,
-    PowerSeries.rescale_eq_subst] using h
+/-- Left rescaling of a scalar analytic function corresponds to `PowerSeries.rescale` on its Taylor
+series. -/
+theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : AnalyticAt 𝕜 f (c * a)) :
+    taylorSeries (fun z ↦ f (c * z)) a = PowerSeries.rescale c (taylorSeries f (c * a)) := by
+  have hφ : AnalyticAt 𝕜 (fun z : 𝕜 ↦ c * z) a := analyticAt_const.mul analyticAt_id
+  have h := taylorSeries_comp hf hφ
+  have hsub : taylorSeries (fun z : 𝕜 ↦ c * z) a - PowerSeries.C (c * a) = c • PowerSeries.X := by
+    have hfun : (fun z : 𝕜 ↦ c * z) - (fun _ ↦ c * a) = (fun _ ↦ c) * (fun z ↦ z - a) :=
+      funext fun z ↦ by simp [Pi.sub_apply, Pi.mul_apply, mul_sub]
+    rw [← taylorSeries_const (a := a), ← taylorSeries_sub hφ analyticAt_const, hfun,
+      taylorSeries_mul analyticAt_const (analyticAt_id.sub analyticAt_const), taylorSeries_const,
+      taylorSeries_sub_const, ← PowerSeries.algebraMap_eq, ← Algebra.smul_def]
+  simpa only [Function.comp_def, hsub, PowerSeries.rescale_eq_subst] using h
 
 end TauCeti

@@ -19,7 +19,10 @@ throughout that open extended disc. Packaging this with term decay on every smal
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
 boundary or a finite radius. We also record uniqueness of entire functions from their formal Taylor
-series at a point (`Differentiable.eq_of_taylorSeries_eq`).
+series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
+`grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
+https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
