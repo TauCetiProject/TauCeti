@@ -16,7 +16,8 @@ Let `E` and `F` be finite-dimensional real normed spaces of dimensions `m` and `
 subset `A` of `E` has null image under a map `f : E → F` if `f` has a uniform little-o modulus of
 order `r` on `A`, that is `‖f y - f x‖ = o(‖y - x‖ ^ r)` uniformly for `x, y ∈ A`, and `m ≤ r * d`.
 The proof partitions a containing ball into small Borel pieces, applies
-`HolderOnWith.hausdorffMeasure_image_le` on each, and lets the Hölder constant tend to zero. The
+`HolderOnWith.hausdorffMeasure_image_le` on each
+(`TauCeti.hausdorffMeasure_image_le_of_norm_sub_le`), and lets the Hölder constant tend to zero. The
 Hausdorff measures `μH[m]` on `E` and `μH[d]` on `F` are additive Haar measures, which is where the
 dimensions enter. Neither the set nor its image needs to be measurable.
 
@@ -37,6 +38,58 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F]
   [MeasurableSpace F] [BorelSpace F]
+
+omit [FiniteDimensional ℝ F] [Nontrivial F] in
+/-- **The image under a small local Hölder modulus.** Let `r > 0` and let `f : E → F` satisfy
+`‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r` for all `x, y ∈ A` closer than `δ`. For every measurable `B ⊇ A`,
+the `d`-dimensional Hausdorff measure of `f '' A`, where `d = finrank ℝ F`, is at most `ε ^ d`
+times the `r * d`-dimensional Hausdorff measure of `B`. The proof cuts `B` into Borel pieces of
+diameter less than `δ` and applies `HolderOnWith.hausdorffMeasure_image_le` on each. -/
+theorem hausdorffMeasure_image_le_of_norm_sub_le [MeasurableSpace E] [BorelSpace E] {r : ℕ}
+    (hr0 : 0 < r) {A B : Set E} (hAB : A ⊆ B) (hB : MeasurableSet B) {f : E → F} {ε : ℝ≥0}
+    {δ : ℝ} (hδ : 0 < δ)
+    (hd : ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
+    μH[finrank ℝ F] (f '' A) ≤
+      (ε : ℝ≥0∞) ^ finrank ℝ F * μH[((r : ℝ≥0) : ℝ) * finrank ℝ F] B := by
+  set μ : Measure E := μH[((r : ℝ≥0) : ℝ) * finrank ℝ F]
+  obtain ⟨c, hc⟩ := TopologicalSpace.exists_dense_seq E
+  let T : ℕ → Set E := disjointed fun j ↦ Metric.ball (c j) (δ / 2)
+  have hTsub : ∀ j, T j ⊆ Metric.ball (c j) (δ / 2) := disjointed_subset _
+  have hTunion : ⋃ j, T j = univ := by
+    rw [iUnion_disjointed, eq_univ_iff_forall]
+    intro y
+    obtain ⟨j, hj⟩ := Metric.denseRange_iff.1 hc y (δ / 2) (by linarith)
+    exact mem_iUnion.2 ⟨j, hj⟩
+  have hhol (j : ℕ) : HolderOnWith ε (r : ℝ≥0) f (A ∩ T j) := by
+    intro x hx y hy
+    have hdist : dist y x < δ := by
+      have h1 := hTsub j hx.2
+      have h2 := hTsub j hy.2
+      calc dist y x ≤ dist y (c j) + dist x (c j) := dist_triangle_right _ _ _
+        _ < δ / 2 + δ / 2 := add_lt_add h2 h1
+        _ = δ := by ring
+    have hreal : dist (f x) (f y) ≤ (ε : ℝ) * dist x y ^ r := by
+      simpa [dist_eq_norm, norm_sub_rev] using
+        hd x hx.1 y hy.1 (by simpa [dist_eq_norm] using hdist)
+    simpa only [edist_dist, ENNReal.ofReal_mul ε.coe_nonneg,
+      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow dist_nonneg,
+      NNReal.coe_natCast, ENNReal.rpow_natCast] using ENNReal.ofReal_le_ofReal hreal
+  calc μH[finrank ℝ F] (f '' A)
+      ≤ μH[finrank ℝ F] (⋃ j, f '' (A ∩ T j)) := by
+        apply measure_mono
+        rw [← image_iUnion, ← inter_iUnion, hTunion, inter_univ]
+    _ ≤ ∑' j, μH[finrank ℝ F] (f '' (A ∩ T j)) := measure_iUnion_le _
+    _ ≤ ∑' j, (ε : ℝ≥0∞) ^ finrank ℝ F * μ (B ∩ T j) := tsum_le_tsum fun j ↦ by
+        have hh := (hhol j).hausdorffMeasure_image_le (by exact_mod_cast hr0)
+          (Nat.cast_nonneg (finrank ℝ F))
+        rw [ENNReal.rpow_natCast] at hh
+        exact hh.trans (by gcongr)
+    _ = (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
+        rw [ENNReal.tsum_mul_left, ← measure_iUnion
+          (fun i j hij ↦ (disjoint_disjointed _ hij).mono inter_subset_right inter_subset_right)
+          (fun j ↦ hB.inter
+            (MeasurableSet.disjointed (fun _ ↦ measurableSet_ball) j)),
+          ← inter_iUnion, hTunion, inter_univ]
 
 /-- A bounded subset of a finite-dimensional real normed space `E`, on which `f` has a uniform
 little-o modulus of order `r`, has null image in a nontrivial finite-dimensional space `F` as soon
@@ -67,44 +120,7 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
   have key (ε : ℝ≥0) (hε : 0 < ε) :
       μH[finrank ℝ F] (f '' A) ≤ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
     obtain ⟨δ, hδ, hd⟩ := hosc ε hε
-    obtain ⟨c, hc⟩ := TopologicalSpace.exists_dense_seq E
-    let T : ℕ → Set E := disjointed fun j ↦ Metric.ball (c j) (δ / 2)
-    have hTsub : ∀ j, T j ⊆ Metric.ball (c j) (δ / 2) := disjointed_subset _
-    have hTunion : ⋃ j, T j = univ := by
-      rw [iUnion_disjointed, eq_univ_iff_forall]
-      intro y
-      obtain ⟨j, hj⟩ := Metric.denseRange_iff.1 hc y (δ / 2) (by linarith)
-      exact mem_iUnion.2 ⟨j, hj⟩
-    have hhol (j : ℕ) : HolderOnWith ε (r : ℝ≥0) f (A ∩ T j) := by
-      intro x hx y hy
-      have hdist : dist y x < δ := by
-        have h1 := hTsub j hx.2
-        have h2 := hTsub j hy.2
-        calc dist y x ≤ dist y (c j) + dist x (c j) := dist_triangle_right _ _ _
-          _ < δ / 2 + δ / 2 := add_lt_add h2 h1
-          _ = δ := by ring
-      have hreal : dist (f x) (f y) ≤ (ε : ℝ) * dist x y ^ r := by
-        simpa [dist_eq_norm, norm_sub_rev] using
-          hd x hx.1 y hy.1 (by simpa [dist_eq_norm] using hdist)
-      simpa only [edist_dist, ENNReal.ofReal_mul ε.coe_nonneg,
-        ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow dist_nonneg,
-        NNReal.coe_natCast, ENNReal.rpow_natCast] using ENNReal.ofReal_le_ofReal hreal
-    calc μH[finrank ℝ F] (f '' A)
-        ≤ μH[finrank ℝ F] (⋃ j, f '' (A ∩ T j)) := by
-          apply measure_mono
-          rw [← image_iUnion, ← inter_iUnion, hTunion, inter_univ]
-      _ ≤ ∑' j, μH[finrank ℝ F] (f '' (A ∩ T j)) := measure_iUnion_le _
-      _ ≤ ∑' j, (ε : ℝ≥0∞) ^ finrank ℝ F * μ (B ∩ T j) := tsum_le_tsum fun j ↦ by
-          have hh := (hhol j).hausdorffMeasure_image_le (by exact_mod_cast hr0)
-            (Nat.cast_nonneg (finrank ℝ F))
-          rw [ENNReal.rpow_natCast] at hh
-          exact hh.trans (by gcongr)
-      _ = (ε : ℝ≥0∞) ^ finrank ℝ F * μ B := by
-          rw [ENNReal.tsum_mul_left, ← measure_iUnion
-            (fun i j hij ↦ (disjoint_disjointed _ hij).mono inter_subset_right inter_subset_right)
-            (fun j ↦ measurableSet_closedBall.inter
-              (MeasurableSet.disjointed (fun _ ↦ measurableSet_ball) j)),
-            ← inter_iUnion, hTunion, inter_univ]
+    exact hausdorffMeasure_image_le_of_norm_sub_le hr0 hAB measurableSet_closedBall hδ hd
   -- The ball has finite measure, so arbitrarily small Hölder constants force nullity.
   have htend : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F * μ B) (𝓝[>] 0) (𝓝 0) := by
     have h0 : Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞) ^ finrank ℝ F) (𝓝 0) (𝓝 0) := by
