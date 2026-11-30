@@ -57,15 +57,15 @@ theorem extendCoordChange_source_subset_extend_target (I : ModelWithCorners 𝕜
 
 /-- A point in `(I.extendCoordChange e e').source` maps under `(e.extend I).symm` into
 `e'.source`. -/
-theorem extend_symm_mem_of_mem_extendCoordChange_source {e e' : OpenPartialHomeomorph M H}
-    {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
+theorem extend_symm_mem_source_right_of_mem_extendCoordChange_source
+    {e e' : OpenPartialHomeomorph M H} {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     (e.extend I).symm y ∈ e'.source :=
   (I.mem_extendCoordChange_source_iff.1 hy).2
 
 /-- A point in `(I.extendCoordChange e e').source` maps under `(e.extend I).symm` into
 `e.source`. -/
-theorem extend_symm_mem_source_of_mem_extendCoordChange_source {e e' : OpenPartialHomeomorph M H}
-    {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
+theorem extend_symm_mem_source_left_of_mem_extendCoordChange_source
+    {e e' : OpenPartialHomeomorph M H} {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     (e.extend I).symm y ∈ e.source :=
   e.extend_source (I := I) ▸
     (e.extend I).map_target (I.extendCoordChange_source_subset_extend_target _ _ hy)
@@ -102,7 +102,7 @@ theorem extend_symm_extendCoordChange {e e' : OpenPartialHomeomorph M H}
     {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     (e'.extend I).symm (I.extendCoordChange e e' y) = (e.extend I).symm y := by
   rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply]
-  exact e'.extend_left_inv (I.extend_symm_mem_of_mem_extendCoordChange_source hy)
+  exact e'.extend_left_inv (I.extend_symm_mem_source_right_of_mem_extendCoordChange_source hy)
 
 /-- On the source of `I.extendCoordChange e e'`, composing `I.extendCoordChange e e'` with
 `I.extendCoordChange e' e''` agrees with `I.extendCoordChange e e''`. -/

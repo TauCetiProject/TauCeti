@@ -56,7 +56,7 @@ This file extends `TauCeti.IsPositiveDensityMeasure` (defined in
 * `TauCeti.IsPositiveDensityMeasure.chartWeight_changeChart`,
   `TauCeti.IsPositiveDensityMeasure.chartWeight_changeChart_modelWithCornersSelf`: Jacobian
   transformation rule for chart weights across overlapping charts of the `C¹` maximal atlas.
-* `TauCeti.IsPositiveDensityMeasure.measure_eq_zero_iff_extend_image_of_subset`:
+* `TauCeti.IsPositiveDensityMeasure.measure_eq_zero_iff_image_extend_of_subset`:
   maximal-atlas chartwise null-set characterization.
 -/
 
@@ -96,9 +96,11 @@ private theorem atlasPullbackWeight_eq {μ : Measure M} {ν : Measure E} [ν.IsA
       |(fderivWithin ℝ (I.extendCoordChange e (φ j)) (range I) y).det| *
         w j (I.extendCoordChange e (φ j) y) := by
   set x := (e.extend I).symm y
-  have hxe : x ∈ e.source := I.extend_symm_mem_source_of_mem_extendCoordChange_source hyi
-  have hxi : x ∈ (φ i).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyi
-  have hxj : x ∈ (φ j).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyj
+  have hxe : x ∈ e.source := I.extend_symm_mem_source_left_of_mem_extendCoordChange_source hyi
+  have hxi : x ∈ (φ i).source :=
+    I.extend_symm_mem_source_right_of_mem_extendCoordChange_source hyi
+  have hxj : x ∈ (φ j).source :=
+    I.extend_symm_mem_source_right_of_mem_extendCoordChange_source hyj
   have hyx : e.extend I x = y :=
     (e.extend I).right_inv (I.extendCoordChange_source_subset_extend_target _ _ hyi)
   have hzy : I.extendCoordChange e (φ i) y = (φ i).extend I x := by
@@ -436,7 +438,7 @@ theorem IsPositiveDensityMeasure.chartWeight_changeChart_modelWithCornersSelf
 
 /-- On the source of any chart of the `C¹` maximal atlas, an arbitrary (not necessarily
 measurable) subset has `μ`-measure zero iff its coordinate image has additive Haar measure zero. -/
-theorem IsPositiveDensityMeasure.measure_eq_zero_iff_extend_image_of_subset
+theorem IsPositiveDensityMeasure.measure_eq_zero_iff_image_extend_of_subset
     {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure]
     {s : Set M} (hsub : s ⊆ e.source) :

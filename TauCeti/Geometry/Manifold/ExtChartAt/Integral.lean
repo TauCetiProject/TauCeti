@@ -513,7 +513,7 @@ theorem OpenPartialHomeomorph.map_restrict_extend_apply_of_subset_extendCoordCha
           w' (I.extendCoordChange e e' y)) ∂ν := by
   have hse' : e.extend I ⁻¹' A ∩ e.source ⊆ e'.source := fun x ⟨hxA, hxe⟩ ↦ by
     have hmem : (e.extend I).symm (e.extend I x) ∈ e'.source :=
-      I.extend_symm_mem_of_mem_extendCoordChange_source (hAsub hxA)
+      I.extend_symm_mem_source_right_of_mem_extendCoordChange_source (hAsub hxA)
     rwa [e.extend_left_inv hxe] at hmem
   have hμ' : μ.restrict e'.source =
       e'.localChartMeasure I ν (fun y ↦ ENNReal.ofReal (w' y)) :=
