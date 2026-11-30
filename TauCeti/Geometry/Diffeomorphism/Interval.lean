@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Instances.Icc
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
@@ -160,15 +160,9 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     (hasDerivAt_id y).add ((hd.differentiable hn y).hasDerivAt)
   have hdiff' (y : ℝ) : HasDerivAt (fun y ↦ y + d' y) (1 + deriv d' y) y :=
     (hasDerivAt_id y).add ((hd'.differentiable hn y).hasDerivAt)
-  -- So the differential of `y ↦ y + d y` has a left inverse and does not send `1` to `0`.
-  have hne (y : ℝ) : 1 + deriv d y ≠ 0 := by
-    intro h0
-    have hinj := mfderiv_injective_of_leftInverse (I := 𝓘(ℝ)) (J := 𝓘(ℝ))
-      (hdiff' _).differentiableAt.mdifferentiableAt (hdiff y).differentiableAt.mdifferentiableAt
-      hinv
-    have h := hinj (a₁ := (NormedSpace.fromTangentSpace y).symm 1) (a₂ := 0) (by
-      simp [mfderiv_eq_fderiv, (hdiff y).deriv, h0])
-    exact one_ne_zero (α := ℝ) (by simpa using congrArg (NormedSpace.fromTangentSpace y) h)
+  -- So `y ↦ y + d y` has a differentiable left inverse, and its derivative never vanishes.
+  have hne (y : ℝ) : 1 + deriv d y ≠ 0 :=
+    (hdiff y).ne_zero_of_leftInverse (hdiff' _).differentiableAt hinv
   -- It is `1` to the left of `[a, b]`, hence positive everywhere by the intermediate value theorem.
   have hone : 1 + deriv d (a - 1) = 1 := by
     have ha : a - 1 < a + ε := by linarith

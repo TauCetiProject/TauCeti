@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
@@ -19,7 +20,6 @@ import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Rectangle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -216,15 +216,11 @@ private theorem one_add_deriv_rectDisplacement_pos (hn : n ≠ 0)
       fun x ↦ x + rectDisplacement f (x, y) :=
     fun x ↦ rectDisplacement_inv_add hf (x, y)
   have hderiv := hasDerivAt_add_comp_prodMk hn hd y x
-  -- The differential has a left inverse, so it does not send `1` to `0`.
-  have hne : 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x ≠ 0 := by
-    intro h0
-    have hinj := mfderiv_injective_of_leftInverse (I := 𝓘(ℝ)) (J := 𝓘(ℝ))
-      (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y
-        _).differentiableAt.mdifferentiableAt hderiv.differentiableAt.mdifferentiableAt hinv
-    have h := hinj (a₁ := (NormedSpace.fromTangentSpace x).symm 1) (a₂ := 0) (by
-      simp [mfderiv_eq_fderiv, hderiv.deriv, h0])
-    exact one_ne_zero (α := ℝ) (by simpa using congrArg (NormedSpace.fromTangentSpace x) h)
+  -- The map has a differentiable left inverse, so its derivative does not vanish.
+  have hne : 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x ≠ 0 :=
+    hderiv.ne_zero_of_leftInverse
+      (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y _).differentiableAt
+      hinv
   have hcont : Continuous fun x ↦ x + rectDisplacement f (x, y) :=
     continuous_id.add (hd.continuous.comp (continuous_id.prodMk continuous_const))
   have hfix (x : ℝ) (hx : x < a) : x + rectDisplacement f (x, y) = x := by

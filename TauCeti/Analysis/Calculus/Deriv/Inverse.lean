@@ -19,6 +19,9 @@ derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
 (`StrictMonoOn.image_mem_nhds`), so the inverse
 `invFunOn f s` is continuous at `f x` and has derivative `f'⁻¹` there
 (`StrictMonoOn.hasDerivAt_invFunOn`).
+
+Conversely, a function with a left inverse differentiable at its value has nonzero derivative, by
+the chain rule (`HasDerivAt.ne_zero_of_leftInverse`).
 -/
 
 public section
@@ -40,3 +43,13 @@ theorem StrictMonoOn.hasDerivAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' x :
   · filter_upwards [hnhds]
     rintro _ ⟨y, hy, rfl⟩
     rw [hinv hy]
+
+/-- A function `f` with a left inverse `g` differentiable at `f x` has nonzero derivative at `x`:
+by the chain rule, `g ∘ f = id` has derivative `g' (f x) * f'` at `x`, which must be `1`. -/
+theorem HasDerivAt.ne_zero_of_leftInverse {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {f g : 𝕜 → 𝕜} {f' x : 𝕜} (hf : HasDerivAt f f' x) (hg : DifferentiableAt 𝕜 g (f x))
+    (hgf : LeftInverse g f) : f' ≠ 0 := by
+  intro h0
+  have h := hg.hasDerivAt.comp x hf
+  rw [h0, mul_zero, hgf.comp_eq_id] at h
+  exact zero_ne_one (h.unique (hasDerivAt_id x))
