@@ -17,7 +17,7 @@ import TauCeti.Analysis.Normed.Operator.SpectralPower
 
 Let `A` be an integer matrix all of whose complex eigenvalues have modulus `> 1` (so `det A ≠ 0`).
 Then the toral endomorphism `TauCeti.toralEndomorphism A` of `UnitAddTorus ι = (ℝ / ℤ)^ι`, with
-its sup metric, is positively expansive (`TauCeti.isPositivelyExpansive_toralEndomorphism`).
+its sup metric, is positively expansive (`TauCeti.exists_isPositivelyExpansive_toralEndomorphism`).
 
 By `LinearMap.exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots`, some power `B = A^N` of the
 real matrix at least doubles every sup norm. Choose `δ > 0` with `‖B‖ δ < 1/2`. If two points
@@ -28,8 +28,8 @@ of `Bᵏ⁺¹ v` is the torus norm of its image `Tᴺ⁽ᵏ⁺¹⁾ d`, which is
 
 ## Main results
 
-* `TauCeti.isPositivelyExpansive_toralEndomorphism`: expanding toral endomorphisms are positively
-  expansive.
+* `TauCeti.exists_isPositivelyExpansive_toralEndomorphism`: expanding toral endomorphisms are
+  positively expansive.
 -/
 
 public section
@@ -86,7 +86,7 @@ private theorem eq_zero_of_forall_norm_toralEndomorphism_iterate_le (A : Matrix 
 /-- **Expanding toral endomorphisms are positively expansive.** If every complex eigenvalue of the
 integer matrix `A` has modulus `> 1`, then the toral endomorphism of `A` is positively expansive
 for the sup metric of `(ℝ / ℤ)^ι`. -/
-theorem isPositivelyExpansive_toralEndomorphism (A : Matrix ι ι ℤ)
+theorem exists_isPositivelyExpansive_toralEndomorphism (A : Matrix ι ι ℤ)
     (hA : ∀ z ∈ (A.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ, 1 < ‖z‖) :
     ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism A) δ := by
   obtain ⟨N, -, hdouble⟩ :=

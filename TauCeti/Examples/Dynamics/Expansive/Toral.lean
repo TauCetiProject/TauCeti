@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Expansive.Toral
 # Worked example: `!![2, 0; 0, 2]` is positively expansive but not injective
 
 The toral endomorphism of `!![2, 0; 0, 2]` has both eigenvalues `2`, so it is positively expansive
-(`TauCeti.isPositivelyExpansive_toralEndomorphism`), although it is not injective: it sends
+(`TauCeti.exists_isPositivelyExpansive_toralEndomorphism`), although it is not injective: it sends
 `([1/2], 0)` and `0` to `0`. Positive expansiveness does not need injectivity.
 -/
 
@@ -32,7 +32,7 @@ theorem eq_two_of_mem_aroots {z : ℂ}
 
 /-- **Check.** The toral endomorphism of `!![2, 0; 0, 2]` is positively expansive. -/
 example : ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism !![(2 : ℤ), 0; 0, 2]) δ :=
-  isPositivelyExpansive_toralEndomorphism _ fun z hz ↦ by
+  exists_isPositivelyExpansive_toralEndomorphism _ fun z hz ↦ by
     rw [eq_two_of_mem_aroots hz]
     norm_num
 
