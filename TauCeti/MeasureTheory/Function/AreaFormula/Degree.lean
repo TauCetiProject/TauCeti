@@ -29,7 +29,7 @@ values or by de Rham cohomology.
 
 The proof has two halves. The first is the signed area formula with multiplicity
 (`TauCeti.integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`), valid for any
-map, any strongly measurable `g`, and integrable `det Df • g ∘ f`:
+map, any almost everywhere strongly measurable `g`, and integrable `det Df • g ∘ f`:
 
 `∫ det Df(x) • g (f x) dx = ∫ (N⁺(y) - N⁻(y)) • g(y) dy`,
 
@@ -53,9 +53,10 @@ compactly supported in `V`:
 where `deg f` is the degree of `f` for the orientations of `U` and `V` restricted from that of `E`
 (`TauCeti.HomologicalOrientation.integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral`).
 For a proper `C¹` self-map `θ` of an open disc `D` in the plane this is `∫_D θ^* β = deg θ ∫_D β`
-for compactly supported two-forms `β` on `D`. The proof is the same, applied to the parts of `U`
-where the Jacobian is positive and negative, with the degree of `f` identified with the signed count
-of a regular fibre by `TauCeti.HomologicalOrientation.degree_comap_eq_ncard_sub_ncard`.
+for compactly supported two-forms `β` on `D`. The proof applies the signed area formula on `U`
+(`TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`), with the degree of
+`f` identified with the signed fibre count of `U` over a regular value by
+`TauCeti.HomologicalOrientation.degree_comap_eq_ncard_sub_ncard`.
 
 ## Main results
 
@@ -89,15 +90,15 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDime
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ}
 
 /-- **The degree formula for integrals.** Let `o` be an orientation of the finite-dimensional real
-inner product space `E`, and let `f : E → E` be a proper differentiable map. For every strongly
-measurable `g : E → F` such that `det Df(x) • g (f x)` is integrable,
+inner product space `E`, and let `f : E → E` be a proper differentiable map. For every almost
+everywhere strongly measurable `g : E → F` such that `det Df(x) • g (f x)` is integrable,
 
 `∫ det Df(x) • g (f x) dx = deg f • ∫ g(y) dy`,
 
 where `deg f` is the degree of `f` for the orientation `o` on both source and target. -/
 theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral (o : HomologicalOrientation E E n)
     (hE : finrank ℝ E = n) {f : C(E, E)} (hd : Differentiable ℝ f) (hp : IsProperMap f)
-    {g : E → F} (hg : StronglyMeasurable g)
+    {g : E → F} (hg : AEStronglyMeasurable g volume)
     (hint : Integrable fun x ↦ (fderiv ℝ f x).det • g (f x)) :
     ∫ x, (fderiv ℝ f x).det • g (f x) = o.degree o hE f • ∫ y, g y := by
   -- By Sard's theorem almost every point is a regular value.
@@ -130,7 +131,7 @@ theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral_of_hasCompactSuppo
       (closure_minimal (by rw [support_comp_eq_preimage]; exact preimage_mono (subset_tsupport g))
         ((isClosed_tsupport g).preimage f.continuous))
   exact o.integral_det_fderiv_smul_comp_eq_degree_smul_integral hE (hf.differentiable one_ne_zero)
-    hp hg.stronglyMeasurable
+    hp hg.aestronglyMeasurable
     (((ContinuousLinearMap.continuous_det.comp (hf.continuous_fderiv one_ne_zero)).smul
       (hg.comp f.continuous)).integrable_of_hasCompactSupport hgf.smul_left)
 
@@ -168,90 +169,32 @@ theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
   have hCs : Subtype.val '' (f ⁻¹' (Subtype.val ⁻¹' tsupport g)) ⊆ U := by
     rintro _ ⟨z, -, rfl⟩
     exact z.property
-  have hint' : ∀ c : E → ℝ, ContinuousOn c U → IntegrableOn (fun x ↦ c x • g (φ x)) U :=
-    fun c hc ↦ (((hc.smul (hg.comp_continuousOn hφd.continuousOn)).mono hCs).integrableOn_compact'
+  have hint : IntegrableOn (fun x ↦ (fderiv ℝ φ x).det • g (φ x)) U :=
+    (((hJ.smul (hg.comp_continuousOn hφd.continuousOn)).mono hCs).integrableOn_compact'
       hC hC.measurableSet).of_forall_sdiff_eq_zero hs.measurableSet fun x hx ↦ by
         by_cases hgx : g (φ x) = 0
         · simp [hgx]
         · refine absurd ⟨⟨x, hx.1⟩, ?_, rfl⟩ hx.2
           rw [mem_preimage, mem_preimage, ← hφ]
           exact subset_tsupport g hgx
-  have hint := hint' _ hJ
-  -- Split `U` into the open sets where the Jacobian is positive and negative.
-  have hP : IsOpen ((U : Set E) ∩ {x | 0 < (fderiv ℝ φ x).det}) :=
-    hJ.isOpen_inter_preimage hs isOpen_Ioi
-  have hN : IsOpen ((U : Set E) ∩ {x | (fderiv ℝ φ x).det < 0}) :=
-    hJ.isOpen_inter_preimage hs isOpen_Iio
-  have hsplit : ∫ x in U, (fderiv ℝ φ x).det • g (φ x) =
-      (∫ x in (U : Set E) ∩ {x | 0 < (fderiv ℝ φ x).det}, |(fderiv ℝ φ x).det| • g (φ x)) -
-        ∫ x in (U : Set E) ∩ {x | (fderiv ℝ φ x).det < 0}, |(fderiv ℝ φ x).det| • g (φ x) := by
-    have hdisj : Disjoint ((U : Set E) ∩ {x | 0 < (fderiv ℝ φ x).det})
-        ((U : Set E) ∩ {x | (fderiv ℝ φ x).det < 0}) :=
-      disjoint_left.2 fun x hxP hxN ↦ lt_asymm (a := 0) (b := (fderiv ℝ φ x).det) hxP.2 hxN.2
-    rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hs.measurableSet
-        (union_subset inter_subset_left inter_subset_left) fun x hx ↦ ?_,
-      setIntegral_union hdisj hN.measurableSet
-        (hint.mono_set inter_subset_left) (hint.mono_set inter_subset_left),
-      sub_eq_add_neg, ← integral_neg]
-    · congr 1
-      · exact setIntegral_congr_fun hP.measurableSet fun x hx ↦ by
-          simp only [abs_of_pos (a := (fderiv ℝ φ x).det) hx.2]
-      · exact setIntegral_congr_fun hN.measurableSet fun x hx ↦ by
-          simp only [abs_of_neg (a := (fderiv ℝ φ x).det) hx.2, neg_smul, neg_neg]
-    · rcases lt_trichotomy (fderiv ℝ φ x).det 0 with h | h | h
-      · exact absurd (Or.inr ⟨hx.1, h⟩) hx.2
-      · simp [h]
-      · exact absurd (Or.inl ⟨hx.1, h⟩) hx.2
-  -- By Sard's theorem almost every point is a regular value of `φ` on `U`, and the fibres over
-  -- regular values are finite.
+  -- By Sard's theorem almost every point is a regular value of `φ` on `U`.
   have hsard : ∀ᵐ y, ∀ x ∈ (U : Set E), φ x = y → (fderiv ℝ φ x).det ≠ 0 := by
     have h0 := addHaar_image_eq_zero_of_det_fderivWithin_eq_zero (μ := volume) (f := φ)
       (s := (U : Set E) ∩ {x | (fderiv ℝ φ x).det = 0})
       (fun x hx ↦ (hd x hx.1).hasFDerivWithinAt) fun x hx ↦ hx.2
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hxy hJx
     exact hy ⟨x, ⟨hx, hJx⟩, hxy⟩
-  have hfib : ∀ y, (U : Set E) ∩ φ ⁻¹' {y} = Subtype.val '' (Subtype.val ∘ f ⁻¹' {y}) := by
-    intro y
-    ext w
-    constructor
-    · rintro ⟨hwU, hw⟩
-      exact ⟨⟨w, hwU⟩, (hφ ⟨w, hwU⟩).symm.trans hw, rfl⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨z.property, (hφ z).trans hz⟩
-  have hfin : ∀ᵐ y, ((U : Set E) ∩ φ ⁻¹' {y}).Finite := hsard.mono fun y hy ↦ by
-    refine (IsCompact.finite_inter_preimage_of_hasFDerivAt ?_ (fun x hx ↦ hd x hx.1) fun x hx ↦
-      ⟨_, ((fderiv ℝ φ x).toContinuousLinearEquivOfDetNeZero
-        (hy x hx.1 hx.2)).antilipschitzWith⟩)
-    rw [hfib, preimage_comp]
-    exact (hp.isCompact_preimage (Subtype.isCompact_iff.2
-      ((finite_singleton y).subset (image_preimage_subset _ _)).isCompact)).image
-        continuous_subtypeVal
-  -- The area formula with multiplicity on an open subset of `U` where the Jacobian does not
-  -- vanish.
-  have harea : ∀ S : Set E, IsOpen S → S ⊆ U → (∀ x ∈ S, (fderiv ℝ φ x).det ≠ 0) →
-      (∫ x in S, |(fderiv ℝ φ x).det| • g (φ x)) =
-        ∫ y, ((S ∩ φ ⁻¹' {y}).ncard : ℝ) • g y ∧
-      Integrable fun y ↦ ((S ∩ φ ⁻¹' {y}).ncard : ℝ) • g y := by
-    intro S hSo hSU hSJ
-    have hdS : ∀ x ∈ S, DifferentiableAt ℝ φ x := fun x hx ↦ (hd x (hSU hx)).differentiableAt
-    have hfinS : ∀ᵐ y, (S ∩ φ ⁻¹' {y}).Finite :=
-      hfin.mono fun y hy ↦ hy.subset (inter_subset_inter_left _ hSU)
-    exact ⟨setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul hSo.measurableSet hdS hSJ
-        hfinS hg.stronglyMeasurable,
-      integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul hSo.measurableSet hdS hSJ hfinS
-        hg.stronglyMeasurable ((hint' _ (continuous_abs.comp_continuousOn hJ)).mono_set hSU)⟩
-  obtain ⟨hPe, hPi⟩ := harea _ hP inter_subset_left fun x hx ↦ (hx.2 : 0 < (fderiv ℝ φ x).det).ne'
-  obtain ⟨hNe, hNi⟩ := harea _ hN inter_subset_left fun x hx ↦ (hx.2 : (fderiv ℝ φ x).det < 0).ne
-  rw [hsplit, hPe, hNe, ← integral_sub hPi hNi, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
-  -- At a regular value in `V`, the signed count of the fibre is the degree.
+  rw [setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs.measurableSet
+    hg.aestronglyMeasurable hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
+  -- At a regular value in `V`, the signed fibre count of `U` is the degree.
   refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
   by_cases hgy : g y = 0
   · simp [hgy]
   have hyV : y ∈ (V : Set E) := hgV (subset_tsupport g hgy)
-  rw [o.degree_comap_eq_ncard_sub_ncard hE hp hφ (f' := fderiv ℝ φ) (y := ⟨y, hyV⟩)
-    (fun x _ ↦ hd x x.property) fun x hx ↦ hy x x.property ((hφ x).trans (congrArg Subtype.val hx))]
-  push_cast
-  rw [sub_smul]
+  dsimp only
+  rw [signedFiberCount_def, o.degree_comap_eq_ncard_sub_ncard hE hp hφ (f' := fderiv ℝ φ)
+    (y := ⟨y, hyV⟩) (fun x _ ↦ hd x x.property)
+      fun x hx ↦ hy x x.property ((hφ x).trans (congrArg Subtype.val hx))]
 
 end HomologicalOrientation
 

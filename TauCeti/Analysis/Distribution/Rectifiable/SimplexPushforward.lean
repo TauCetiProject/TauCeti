@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Analysis.Distribution.Rectifiable.CubicalGrid
 import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
-import Mathlib.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Integral.FullSimplex
 
 /-!
 # Integer rectifiability of top-dimensional Lipschitz simplex currents
@@ -35,12 +35,6 @@ variable {p : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin p))}
 
 local notation "E" => EuclideanSpace ℝ (Fin p)
 
-/-- The points of the standard simplex outside its interior form a null set. -/
-private theorem volume_fullSimplex_diff_interior :
-    volume (fullSimplex p \ interior (fullSimplex p)) = 0 := by
-  rw [← (isClosed_fullSimplex p).frontier_eq]
-  exact Convex.addHaar_frontier volume (convex_fullSimplex p)
-
 /-- The frame-current formula of
 `Distribution.lipschitzPushforward_simplexCurrent_top_eq_frameCurrent` for a globally Lipschitz
 map. -/
@@ -55,7 +49,8 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
   let b := EuclideanSpace.basisFun (Fin p) ℝ
   have hθ : LocallyIntegrableOn (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ)) Ω μHE[p] := by
     rw [hμp]
-    exact (hf.integrable_signedFiberCount hs hvol).locallyIntegrable.locallyIntegrableOn _
+    exact (hf.lipschitzOnWith.integrable_signedFiberCount hs hvol
+      ).locallyIntegrable.locallyIntegrableOn _
   ext ω
   let g : E → ℝ := fun y ↦ ω y b
   have hg : Continuous g := ω.continuous.eval continuous_const
@@ -76,8 +71,8 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
     rwa [ContinuousAlternatingMap.compContinuousLinearMap_apply, OrthonormalBasis.coe_toBasis,
       ← smul_eq_mul] at h
   simp_rw [heq]
-  exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs hg.stronglyMeasurable
-    (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne
+  exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs
+    hg.aestronglyMeasurable (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne
       (hg.comp hf.continuous).aestronglyMeasurable (ae_of_all _ fun x ↦ hB (f x)))
 
 /-- **Signed multiplicity of a top-dimensional Lipschitz simplex.** For a map in equal Euclidean
@@ -96,13 +91,14 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
   have hb := (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal
   -- The signed fibre counts of `f` and of its Lipschitz extension `g` agree almost everywhere.
-  have hae := hf.signedFiberCount_ae_eq_of_eqOn volume_fullSimplex_diff_interior hfg
+  have hae := hf.signedFiberCount_ae_eq_of_eqOn (volume_fullSimplex_diff_interior p) hfg
+  have hgi := hg.lipschitzOnWith.integrable_signedFiberCount hs hvol
   rw [lipschitzPushforward_congr (hfg.mono (dsupport_simplexCurrent_subset _)),
     lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipschitzWith hg]
   refine frameCurrent_eq_of_ae ?_ measurable_const (fun _ _ ↦ hb) ?_ measurable_const
     (fun _ _ ↦ hb) ?_ <;> rw [hμp]
-  · exact (hg.integrable_signedFiberCount hs hvol).locallyIntegrable.locallyIntegrableOn _
-  · exact (hf.integrable_signedFiberCount hs hvol volume_fullSimplex_diff_interior
+  · exact hgi.locallyIntegrable.locallyIntegrableOn _
+  · exact (hgi.congr (hae.mono fun _ hy ↦ congrArg (Int.cast : ℤ → ℝ) hy.symm)
       ).locallyIntegrable.locallyIntegrableOn _
   · exact hae.mono fun y hy _ _ ↦ by rw [hy]
 
@@ -118,7 +114,7 @@ theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
     (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 (measurable_signedFiberCount hs)
       ((EuclideanSpace.euclideanHausdorffMeasure_eq_volume p).symm ▸
         (hf.integrable_signedFiberCount hs (isCompact_fullSimplex p).measure_lt_top
-          volume_fullSimplex_diff_interior).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
+          ).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
   rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
   exact Submodule.mem_top
 
@@ -175,14 +171,15 @@ theorem isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent_
     IsCompactlySupportedIntegralCurrent
       (lipschitzPushforward (simplexCurrent 1 ⊤) u :
         𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  -- The support lies in the image of the simplex, bounded through a Lipschitz extension `g`.
   obtain ⟨g, hg, hgu⟩ := hu.extend_finite_dimension
-  rw [lipschitzPushforward_congr (hgu.mono (dsupport_simplexCurrent_subset _))]
   have hsub := (dsupport_lipschitzPushforward_subset (Ω' := Ω')
     (isNormal_simplexCurrent 1 ⊤) (isCompact_dsupport_simplexCurrent 1)
     (by simp) hg.lipschitzOnWith univ_mem).trans
       (image_mono (dsupport_simplexCurrent_subset _))
+  rw [← lipschitzPushforward_congr (hgu.mono (dsupport_simplexCurrent_subset _))] at hsub
   refine (isLocallyIntegral_lipschitzPushforward_simplexCurrent_one
-    (Ω' := Ω') hg.lipschitzOnWith).isCompactlySupportedIntegralCurrent ?_ ?_
+    (Ω' := Ω') hu).isCompactlySupportedIntegralCurrent ?_ ?_
   · exact IsCompact.of_isClosed_subset
       ((isCompact_fullSimplex 1).image_of_continuousOn hg.continuous.continuousOn)
       isClosed_dsupport hsub
