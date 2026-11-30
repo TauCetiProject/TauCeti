@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.RealSmooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -16,9 +17,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 # Dividing forms that vanish near a positive point twist
 
 On the complement of the twisting point the canonical section of the positive point twist
-identifies the twisted and original coefficient fibres. A smooth twisted form that vanishes
+identifies the twisted and original coefficient fibres. A `C^n` twisted form that vanishes
 near the point can be divided by that canonical section, extending the quotient by zero.
-The unique smooth quotient preserves type `(0,1)` and has the same closed support.
+The unique `C^n` quotient preserves type `(0,1)` and has the same closed support.
 -/
 
 public noncomputable section
@@ -65,10 +66,12 @@ theorem pointTwistDivForm_self (x : X)
   apply ContinuousLinearMap.ext
   intro v
   simp only [pointTwistDivForm_apply, pointTwistDiv_self, zero_apply]
-  rfl
+  -- The complex-linear division and real-linear form use the same zero in the fibre `E x`.
+  exact Eq.refl (0 : E x)
 
 /-- Canonical multiplication recovers a twisted form whose value is zero if the point is the
 centre of the twist. -/
+@[simp↓]
 theorem pointTwistMul_pointTwistDivForm_apply {x z : X}
     {η : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z}
     (hη : z = x → η = 0) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
@@ -76,7 +79,8 @@ theorem pointTwistMul_pointTwistDivForm_apply {x z : X}
   by_cases hz : z = x
   · subst z
     simp only [pointTwistMul_self, zero_apply, hη rfl]
-    rfl
+    -- Both maps take their zero value in the model fibre of the twist core at `x`.
+    exact Eq.refl (0 : (pointTwistCore F E x).Fiber x)
   · rw [pointTwistDivForm_apply]
     exact pointTwistMul_pointTwistDiv (F := F) (E := E) hz (η v)
 
@@ -85,10 +89,8 @@ variable [IsManifold 𝓘(ℝ, ℂ) ∞ X] in
 theorem isZeroOneForm_pointTwistDivForm {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) X}
     {x z : X} {η : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z}
     (hη : j.IsZeroOneForm η) : j.IsZeroOneForm (pointTwistDivForm F E x η) := by
-  refine isZeroOneForm_iff.2 fun v ↦ ?_
-  rw [pointTwistDivForm_apply, isZeroOneForm_iff.1 hη v, pointTwistDivForm_apply]
-  exact ((pointTwistDiv F E x z).map_neg _).trans
-    (congrArg Neg.neg ((pointTwistDiv F E x z).map_smul Complex.I (η v)))
+  unfold pointTwistDivForm
+  exact hη.restrictScalars_comp (W := E) (pointTwistDiv F E x z)
 
 section SmoothForms
 
@@ -110,12 +112,12 @@ local instance instContinuousSMulPointTwistFormDivision (x : X) :
     ∀ z, ContinuousSMul ℝ ((pointTwistCore F E x).Fiber z) :=
   VectorBundle.continuousSMul ℝ F _
 
-variable [ContMDiffVectorBundle ∞ F E 𝓘(ℝ, ℂ)]
+variable {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F E 𝓘(ℝ, ℂ)]
 
 private theorem contMDiffAt_pointTwistDivForm_of_ne {x y : X} (hy : y ≠ x)
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯) :
-    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞
+    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
       (fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] F) z (pointTwistDivForm F E x (η z))) y := by
   let e := trivializationAt (ℂ →L[ℝ] F)
     (fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z) y
@@ -144,44 +146,46 @@ private theorem contMDiffAt_pointTwistDivForm_of_ne {x y : X} (hy : y ≠ x)
     signedPointTwistCore_trivializationAt_of_ne hy]
   exact trivializationAt_pointTwistDiv (F := F) (E := E) (s := true) hz _
 
-/-- A smooth twisted form vanishing near the centre has a smooth canonical quotient. -/
+/-- A `C^n` twisted form vanishing near the centre has a `C^n` canonical quotient. -/
 def pointTwistDivSmoothForm {x : X}
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) :
-    Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z⟯ where
+    Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z⟯ where
   toFun z := pointTwistDivForm F E x (η z)
   contMDiff_toFun := by
     intro y
     by_cases hy : y = x
     · subst y
-      have hzero := Bundle.contMDiff_zeroSection (IB := 𝓘(ℝ, ℂ)) (n := ∞)
+      have hzero := Bundle.contMDiff_zeroSection (IB := 𝓘(ℝ, ℂ)) (n := n)
         (F := ℂ →L[ℝ] F) ℝ (fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z) x
       refine hzero.congr_of_eventuallyEq ?_
       filter_upwards [hη] with z hz
       rw [hz, pointTwistDivForm_zero]
-      rfl
+      simp only [Bundle.zeroSection]
     · exact contMDiffAt_pointTwistDivForm_of_ne F E hy η
 
 @[simp]
 theorem pointTwistDivSmoothForm_apply {x : X}
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) (z : X) :
     pointTwistDivSmoothForm F E η hη z = pointTwistDivForm F E x (η z) :=
   (rfl)
 
-/-- The canonical multiplier recovers the input from its smooth quotient at every point. -/
+/-- The canonical multiplier recovers the input from its quotient at every point. -/
+@[simp↓]
 theorem pointTwistMul_pointTwistDivSmoothForm_apply {x : X}
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) (z : X) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
     pointTwistMul F E x z (pointTwistDivSmoothForm F E η hη z v) = η z v :=
   pointTwistMul_pointTwistDivForm_apply F E (fun h ↦ h ▸ hη.self_of_nhds) v
 
-/-- The smooth quotient preserves the closed support of the input form exactly. -/
+/-- The quotient preserves the closed support of the input form exactly. -/
+@[simp]
 theorem pointTwistDivSmoothForm_tsupport {x : X}
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) :
     (pointTwistDivSmoothForm F E η hη).tsupport = η.tsupport := by
@@ -196,13 +200,13 @@ theorem pointTwistDivSmoothForm_tsupport {x : X}
   have hzv : pointTwistDivForm F E x (η z) v = 0 := by rw [hz, zero_apply]
   exact hm.symm.trans ((congrArg (pointTwistMul F E x z) hzv).trans (map_zero _))
 
-/-- A smooth twisted form vanishing near the twisting point has a unique smooth form which
+/-- A `C^n` twisted form vanishing near the twisting point has a unique `C^n` form which
 multiplies by the canonical section to the input at every point. -/
 theorem existsUnique_pointTwistMulForm_of_eventually_eq_zero {x : X}
-    (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+    (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) :
-    ∃! q : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z⟯,
+    ∃! q : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] E z⟯,
       ∀ z v, pointTwistMul F E x z (q z v) = η z v := by
   refine ⟨pointTwistDivSmoothForm F E η hη, pointTwistMul_pointTwistDivSmoothForm_apply F E η hη,
     fun q hq ↦ ?_⟩
