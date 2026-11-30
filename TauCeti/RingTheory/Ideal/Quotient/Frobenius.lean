@@ -213,12 +213,13 @@ theorem frobeniusModPow_injective {B : Type*} [CommRing B] [Algebra A B]
     (IsIntegrallyClosedIn.pow_dvd_pow_iff (NeZero.ne p) hϖ).mp
 
 /-- Surjectivity of Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` passes to the localization `S` of `A` at a
-prime `𝔮` containing `ϖ`. If `x ≡ a ^ p` and `s ≡ b ^ p` modulo `ϖ ^ p` with `s ∉ 𝔮`, then
-`b ∉ 𝔮` and `x / s ≡ (a / b) ^ p`. -/
+prime `𝔮` containing `ϖ`. -/
 theorem frobeniusModPow_surjective_of_isLocalization_atPrime
     (hsurj : Function.Surjective (frobeniusModPow p h)) {q : Ideal A} [q.IsPrime] (hq : ϖ ∈ q)
     {S : Type*} [CommRing S] [Algebra A S] [IsLocalization.AtPrime S q]
     (h' : algebraMap A S ϖ ^ p ∣ (p : S)) : Function.Surjective (frobeniusModPow p h') := by
+  -- If `x ≡ a ^ p` and `s ≡ b ^ p` modulo `ϖ ^ p` with `s ∉ 𝔮`, then `b ∉ 𝔮` and
+  -- `x / s ≡ (a / b) ^ p`.
   have hp := (Fact.out : p.Prime)
   have hA := (frobeniusModPow_surjective_iff h).mp hsurj
   refine (frobeniusModPow_surjective_iff h').mpr fun z ↦ ?_

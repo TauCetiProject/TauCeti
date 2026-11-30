@@ -32,9 +32,10 @@ domain `V_𝔮`, and relative Frobenius `V_𝔮 ⧸ π → V_𝔮 ⧸ π ^ p` is
 Bhatt–Morrow–Scholze's criterion (`IsIntegralPerfectoid.of_bijective_frobeniusModPow`) concludes.
 
 The zero prime must be excluded when `p ≠ 0`: then `V_0` is the fraction field of `V`, in which `p`
-is a unit, and a nonzero ring in which `p` is a unit is not `p`-adically separated. In a valuation
-ring of mixed characteristic the nonzero primes are those containing `p`, and the smallest of them,
-`√(pV)`, gives the rank-one localization of `V`.
+is a unit, and a nonzero ring in which `p` is a unit is not `p`-adically separated. In an integral
+perfectoid valuation ring `V` with `p ≠ 0`, which is `π`-adically separated with `π ^ p ∣ p`, the
+nonzero primes are those containing `p`, and the smallest of them, `√(pV)`, gives the rank-one
+localization of `V`.
 
 ## Main results
 

@@ -129,8 +129,8 @@ theorem IsLocalization.isAdicComplete_of_forall_dvd {T : Submonoid R} (hT : T �
     obtain ⟨t, ht⟩ := ha m m.property
     -- `a = m * t`, so `a * x = t * (x * m) = t * y`.
     refine ⟨c * t * y, ?_⟩
-    rw [Algebra.linearMap_apply, Algebra.smul_def, ht, map_mul, map_mul, map_mul, map_mul, ← hy]
-    ring
+    simp only [Algebra.linearMap_apply, Algebra.smul_def, ht, map_mul]
+    linear_combination -(algebraMap R S c * algebraMap R S t) * hy
   have := (Algebra.linearMap R S).isAdicComplete_of_injective_of_pow_smul_top_le_range
     (IsLocalization.injective S hT) hk
   rw [← Set.image_singleton, ← Ideal.map_span]

@@ -42,10 +42,10 @@ theorem IsLocalization.perfectRing {R : Type*} [CommRing R] (p : ℕ) [ExpChar R
     rwa [sub_pow_expChar, mul_pow, mul_pow, ← SubmonoidClass.coe_pow, ← SubmonoidClass.coe_pow]
   · -- `x / s = x s ^ (p - 1) / s ^ p` is the `p`-th power of `(x s ^ (p - 1)) ^ (1 / p) / s`.
     obtain ⟨x, s, rfl⟩ := IsLocalization.exists_mk'_eq M z
+    have hs : (s : R) * (x * s ^ (p - 1)) = s ^ p * x := by
+      rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel (expChar_pos R p), mul_comm]
     refine ⟨IsLocalization.mk' S ((frobeniusEquiv R p).symm (x * s ^ (p - 1))) s, ?_⟩
+    -- `PerfectRing` states bijectivity of `fun x ↦ x ^ p`; `beta_reduce` applies it to the witness.
     beta_reduce
     rw [← IsLocalization.mk'_pow, frobeniusEquiv_symm_pow_p, IsLocalization.mk'_eq_iff_eq,
-      SubmonoidClass.coe_pow]
-    congr 1
-    conv_rhs => rw [← Nat.sub_add_cancel (expChar_pos R p), pow_succ]
-    ring
+      SubmonoidClass.coe_pow, hs]
