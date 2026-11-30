@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Analysis.Convex.FeasibleDirection
+import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
