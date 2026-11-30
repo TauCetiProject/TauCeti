@@ -48,7 +48,8 @@ counterparts of the whole-end theorems for half-cylinders in
 
 The proof is the one for a vector-space target: the Floer equation and the energy pull back along
 the end lift
-(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive` and
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive`,
+`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_realChart_positive` and
 `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_realChart_positive_le`), the manifold
 half-cylinder theorem applies on the positive plane, and on the negative plane the orbit of
 `-H(-t)` is run backwards
@@ -135,10 +136,11 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive (ω : Smooth
     (mdifferentiableAt_perturbation_target hH hHs _ _ Complex.I)
     (isComplexLinearMap_fderiv_realChart (positive.hasDerivAt_cylindricalEndLift _)) hfloer
 
-/-- From `s = 2` on, where `u` is differentiable at the image of `(s, t)` under the end lift `φ`
-of the positive plane, the energy density of `u ∘ φ` at `(s, t)` for the cylindrical datum
-`H(t) dt` is the Jacobian of `φ` times the energy density of `u` for the datum of the plane. -/
-private theorem floerEnergyDensity_comp_realChart_positive (ω : SmoothTwoForm I M)
+/-- **The energy density on the end of the positive plane in a manifold.** From `s = 2` on, where
+`u` is differentiable at the image of `(s, t)` under the end lift `φ` of the positive plane, the
+energy density of `u ∘ φ` at `(s, t)` for the cylindrical datum `H(t) dt` is the Jacobian of `φ`
+times the energy density of `u` for the datum of the plane. -/
+theorem floerEnergyDensity_comp_realChart_positive (ω : SmoothTwoForm I M)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {z : ℝ × ℝ}
     (hz : 2 ≤ z.1)
     (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart positive.cylindricalEndLift z)) :
