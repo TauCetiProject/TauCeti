@@ -34,8 +34,8 @@ finiteness or positivity hypothesis on `x`. This is the case `s = t` of geometri
 `t ^ p s ^ (1 - p)`, such as the distortion coefficient `τ_{K,N}^{(t)}(θ)` with `p = 1 / N`.
 At `x = 0` the product `0 ^ α * 0 ^ (1 - α)` vanishes for every real `α`, since one exponent is
 positive. A real power distributes over a product `c * r` whose factor `r` is neither `0` nor `∞`,
-and `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for such `q`; these handle the integrand
-`p ^ α q ^ (1 - α)` of Hellinger integrals.
+and `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for such `q` and `α ≠ 0`; these handle
+the integrand `p ^ α q ^ (1 - α)` of Hellinger integrals.
 Rescaling the factors of a weighted geometric mean `a ^ p * b ^ q` by finite `F⁻¹` and `G⁻¹`
 rescales it by `(F ^ p * G ^ q)⁻¹`; this normalizes suprema to one in Prékopa–Leindler.
 For distinct `x` and `y` such a weighted geometric mean `x ^ (1 - p) * y ^ p` still dominates
