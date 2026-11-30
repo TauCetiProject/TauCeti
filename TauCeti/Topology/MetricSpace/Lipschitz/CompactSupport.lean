@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+public import Mathlib.Topology.Algebra.Support
+public import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
 # Locally Lipschitz functions with compact support
@@ -21,7 +22,7 @@ open scoped NNReal Topology
 
 /-- A locally Lipschitz function with compact support is Lipschitz. -/
 theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
-    {X E : Type*} [PseudoMetricSpace X] [SeminormedAddCommGroup E] {f : X → E}
+    {X E : Type*} [PseudoMetricSpace X] [PseudoMetricSpace E] [Zero E] {f : X → E}
     (hf : LocallyLipschitz f) (hs : HasCompactSupport f) : ∃ K, LipschitzWith K f := by
   classical
   have hlocal (x : X) : ∃ r > 0, ∃ K, LipschitzOnWith K f (ball x r) := by
@@ -36,8 +37,8 @@ theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
   obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric
     (c := fun i : {x // x ∈ s} ↦ ball (i : X) (r i))
     hs.isCompact (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using hscover)
-  obtain ⟨C, hC⟩ := hs.exists_bound_of_continuous hf.continuous
-  let L : ℝ≥0 := s.sup K + (2 * C / δ).toNNReal
+  obtain ⟨C, hC⟩ := isBounded_range_iff.mp (hs.isCompact_range hf.continuous).isBounded
+  let L : ℝ≥0 := s.sup K + (C / δ).toNNReal
   have hclose (x y : X) (hx : x ∈ tsupport f) (hxy : dist x y < δ) :
       dist (f x) (f y) ≤ L * dist x y := by
     obtain ⟨i, hi⟩ := hball x hx
@@ -55,12 +56,10 @@ theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
       · rw [image_eq_zero_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hy, dist_self]
         positivity
   · calc
-      dist (f x) (f y) ≤ 2 * C := by
-        rw [dist_eq_norm]
-        linarith [norm_sub_le (f x) (f y), hC x, hC y]
-      _ = (2 * C / δ) * δ := by field_simp
+      dist (f x) (f y) ≤ C := hC x y
+      _ = (C / δ) * δ := by field_simp
       _ ≤ L * dist x y := by
-        have hle : 2 * C / δ ≤ (L : ℝ) :=
+        have hle : C / δ ≤ (L : ℝ) :=
           (Real.le_coe_toNNReal _).trans (by simp [L])
         gcongr
         exact le_of_not_gt hxy
