@@ -77,16 +77,13 @@ theorem integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convol
       (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] w) y = (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] u) y := by
     intro y hy
     obtain ⟨y₀, hy₀, hdist⟩ := Metric.mem_thickening_iff.1 hy
-    refine convolution_indicator_eq_of_forall_sub_mem (lsmul ℝ ℝ) fun t ht => ?_
-    have ht_neg : -t ∈ Metric.closedBall (0 : E) ρ.rOut := by
-      have ht_ball : t ∈ Metric.ball (0 : E) ρ.rOut := ρ.support_normed_eq.subset ht
-      rw [mem_closedBall_zero_iff, norm_neg]
-      exact (mem_ball_zero_iff.1 ht_ball).le
-    have hy₀t : y₀ - t ∈ K₀ := by
-      rw [sub_eq_neg_add]
-      exact Set.add_mem_add ht_neg hy₀
-    refine Metric.mem_cthickening_of_dist_le _ (y₀ - t) δ _ hy₀t ?_
-    simpa only [dist_sub_right] using hdist.le
+    refine ρ.normed_convolution_eq_of_eqOn fun x hx => Set.indicator_of_mem ?_ u
+    have hxy : x - y ∈ Metric.closedBall (0 : E) ρ.rOut := by
+      rw [mem_closedBall_zero_iff, ← dist_eq_norm x y]
+      exact (Metric.mem_ball.1 hx).le
+    refine Metric.mem_cthickening_of_dist_le _ ((x - y) + y₀) δ _ (Set.add_mem_add hxy hy₀) ?_
+    rw [dist_eq_norm, show x - ((x - y) + y₀) = y - y₀ by abel, ← dist_eq_norm]
+    exact hdist.le
   have hrhs_eq : (∫ y, fderiv ℝ (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] u) y (φ y) ∂mu) =
       ∫ y, fderiv ℝ (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] w) y (φ y) ∂mu := by
     refine integral_congr_ae (.of_forall fun y => ?_)
@@ -113,9 +110,7 @@ theorem integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convol
   rw [hlhs_eq, hrhs_eq]
   -- Integrate by parts on the smooth mollification `wρ = ρ ⋆ w`, then swap integrals via Fubini.
   set wρ := ρ.normed mu ⋆[lsmul ℝ ℝ, mu] w
-  have hwρ_cd : ContDiff ℝ 1 wρ :=
-    ((ρ.hasCompactSupport_normed (μ := mu)).contDiff_convolution_left _
-      (ρ.contDiff_normed (n := ⊤)) hw.locallyIntegrable).of_le (by simp)
+  have hwρ_cd : ContDiff ℝ 1 wρ := ρ.contDiff_normed_convolution hw.locallyIntegrable
   have hweak : HasWeakFDerivOn mu Omega wρ (fderiv ℝ wρ) :=
     hwρ_cd.contDiffOn.hasWeakFDerivOn_fderiv
   have hibp : -∫ y, fderiv ℝ wρ y (φ y) ∂mu = ∫ y, TestFunction.divergenceCLM φ y • wρ y ∂mu :=

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Perimeter
+public import TauCeti.Analysis.BoundedVariation.Slicing.Excess
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
-import TauCeti.Analysis.BoundedVariation.Slicing.Excess
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Divergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -25,16 +25,17 @@ orthogonal hyperplane `(ℝ ∙ e)ᗮ` and `D = {y | 0 < volume {t | y + t • e
 positive-section set defined by the extended measure `|{t | y + t • e ∈ s}|`.
 
 **Exact transverse variational formula for Steiner perimeter.** The perimeter `P(S_e s)` in `ℝ≥0∞`
-equals the `ℝ≥0∞`-supremum of
-`2 ∫⁻_{y ∈ D} ENNReal.ofReal √(1 - ‖φ y‖²) + ENNReal.ofReal (∫ div φ (y) L(y) dy)` over
-transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying `‖φ‖ ≤ 1`
-(`TauCeti.perimeter_steinerSymmetrization_eq_iSup`), with no finiteness assumption on `P(s)` or
-`P(S_e s)`.
+equals `TauCeti.slicingSup e s`, the `ℝ≥0∞`-supremum of
+`TauCeti.slicingFunctional e s φ = 2 ∫⁻_{y ∈ D} ENNReal.ofReal √(1 - ‖φ y‖²) +`
+`ENNReal.ofReal (∫ div φ (y) L(y) dy)`
+over transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying `‖φ‖ ≤ 1`
+(`TauCeti.perimeter_steinerSymmetrization_eq_slicingSup`), with no finiteness assumption on
+`P(s)` or `P(S_e s)`.
 
 ## Proof strategy
 
-The lower bound `≥` in `TauCeti.perimeter_steinerSymmetrization_eq_iSup` is immediate from
-`TauCeti.iSup_two_mul_setLIntegral_add_ofReal_integral_le_perimeter`, which supplies both the exact
+The lower bound `≥` in `TauCeti.perimeter_steinerSymmetrization_eq_slicingSup` is immediate from
+`TauCeti.slicingSup_le_perimeter`, which supplies both the exact
 variational functional and the lower bound when applied to `S_e s`. For the upper bound `≤`, if
 `|D| = ∞` then `φ = 0` already makes the supremum `∞`. When `|D| < ∞`, we test `S_e s` against an
 arbitrary `ψ₀ ∈ 𝓓(⊤, E)` with `‖ψ₀‖ ≤ 1`, write
@@ -88,9 +89,7 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
           ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y)) +
         ∫ z : (ℝ ∙ e)ᗮ, divergenceCLM φ z * L z := by
   set L_ρ := ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L
-  have hLρ_s : ContDiff ℝ ∞ L_ρ :=
-    (ρ.hasCompactSupport_normed (μ := volume)).contDiff_convolution_left _ ρ.contDiff_normed
-      hLi.locallyIntegrable
+  have hLρ_s : ContDiff ℝ ∞ L_ρ := ρ.contDiff_normed_convolution hLi.locallyIntegrable
   set B := slabHorizAvg e he ψ₀ hLρ_s with hB_def
   set φ := B.mollify volume ρ (subset_univ _) with hφ_def
   set d : (ℝ ∙ e)ᗮ → ℝ := fun y => slabVerticalHalfDiff e ψ₀ y (L_ρ y)
@@ -218,9 +217,7 @@ private theorem intervalIntegral_approx_sub_le (e : E) (he : ‖e‖ = 1)
   set L : (ℝ ∙ e)ᗮ → ℝ := fun y => volume.real {t : ℝ | (y : E) + t • e ∈ s}
   have hLi : Integrable L volume := integrable_measureReal_lineSection e he hs hfin
   set L_ρ := ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L
-  have hLρ_s : ContDiff ℝ 1 L_ρ :=
-    (ρ.hasCompactSupport_normed (μ := volume)).contDiff_convolution_left _
-      (ρ.contDiff_normed (n := 1)) hLi.locallyIntegrable
+  have hLρ_s : ContDiff ℝ 1 L_ρ := ρ.contDiff_normed_convolution hLi.locallyIntegrable
   have hsec := ae_volume_lineSection_lt_top e he hs hfin
   have hdiv_i : IntegrableOn (divergenceCLM ψ₀) (steinerSymmetrization e he s) volume :=
     ((divergenceCLM ψ₀).continuous.integrable_of_hasCompactSupport
@@ -253,17 +250,13 @@ private theorem intervalIntegral_approx_sub_le (e : E) (he : ‖e‖ = 1)
     (norm_integral_le_of_norm_le herr_i (.of_forall hpt)))
 
 /-- When `volume D ≠ ⊤`, testing `S_e s` against any `ψ₀ ∈ 𝓓(⊤, E)` with `‖ψ₀‖ ≤ 1` is bounded by
-the transverse variational supremum. -/
-private theorem ofReal_setIntegral_steinerSymmetrization_le_iSup
+`TauCeti.slicingSup e s`. -/
+private theorem ofReal_setIntegral_steinerSymmetrization_le_slicingSup
     (e : E) (he : ‖e‖ = 1) {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤)
     (hDfin : volume {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}} ≠ ⊤)
     (ψ₀ : 𝓓(⊤, E)) (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) :
     ENNReal.ofReal (∫ x in steinerSymmetrization e he s, divergenceCLM ψ₀ x) ≤
-      ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1),
-        2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
-          ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
-        ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
-          volume.real {t : ℝ | (y : E) + t • e ∈ s}) := by
+      slicingSup e s := by
   -- Set up shrinking bumps `ρ k` and uniform derivative/divergence bounds for `ψ₀`.
   let ρ : ℕ → ContDiffBump (0 : (ℝ ∙ e)ᗮ) := ContDiffBump.shrinking one_pos
   have hρ_lim : Tendsto (fun k => (ρ k).rOut) atTop (𝓝 0) :=
@@ -297,32 +290,24 @@ private theorem ofReal_setIntegral_steinerSymmetrization_le_iSup
         ENNReal.ofReal √(1 - ‖φ y‖ ^ 2) := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
       ofReal_integral_eq_lintegral_ofReal hwi (.of_forall fun _ => Real.sqrt_nonneg _)]
+  rw [slicingSup_def]
   refine le_trans ?_ (le_iSup₂_of_le φ hφ1 le_rfl)
-  rw [← hD_eq]
+  rw [slicingFunctional_def, ← hD_eq]
   refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
   linarith
 
 /-- **Variational formula for the perimeter of a Steiner symmetral.** For any null-measurable set
-`s` of finite volume and any unit vector `e`, writing `L(y) = volume.real {t | y + t • e ∈ s}` for
-the real-valued section lengths on `(ℝ ∙ e)ᗮ` and `D = {y | 0 < volume {t | y + t • e ∈ s}}` for
-the positive-section set defined by the extended measure `|{t | y + t • e ∈ s}|`, the perimeter
-`P(S_e s)` in `ℝ≥0∞` equals the `ℝ≥0∞`-supremum of
-`2 ∫⁻_{y ∈ D} ENNReal.ofReal √(1 - ‖φ y‖²) + ENNReal.ofReal (∫ div φ · L)` over transverse test
-vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying `‖φ‖ ≤ 1`, with no finiteness assumption on `P(s)`
-or `P(S_e s)`. -/
-theorem perimeter_steinerSymmetrization_eq_iSup (e : E) (he : ‖e‖ = 1) {s : Set E}
+`s` of finite volume and any unit vector `e`, the perimeter `P(S_e s)` in `ℝ≥0∞` equals
+`TauCeti.slicingSup e s`, with no finiteness assumption on `P(s)` or `P(S_e s)`. -/
+theorem perimeter_steinerSymmetrization_eq_slicingSup (e : E) (he : ‖e‖ = 1) {s : Set E}
     (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤) :
-    perimeter volume ⊤ (steinerSymmetrization e he s) =
-      ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1),
-        2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
-          ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
-        ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
-          volume.real {t : ℝ | (y : E) + t • e ∈ s}) := by
+    perimeter volume ⊤ (steinerSymmetrization e he s) = slicingSup e s := by
   refine le_antisymm ?_ ?_
   · set D : Set (ℝ ∙ e)ᗮ := {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}}
     rcases eq_or_ne (volume D) ⊤ with hDtop | hDfin
-    · refine le_top.trans
-        (le_iSup₂_of_le (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (by simp) ?_)
+    · rw [slicingSup_def]
+      refine le_top.trans (le_iSup₂_of_le (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ))
+        (fun y => by simp [zero_apply]) ?_)
       have h0 : 2 * (∫⁻ y in D,
           ENNReal.ofReal √(1 - ‖(0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) y‖ ^ 2)) = ⊤ := by
         have h1 : (fun y : (ℝ ∙ e)ᗮ =>
@@ -330,15 +315,17 @@ theorem perimeter_steinerSymmetrization_eq_iSup (e : E) (he : ‖e‖ = 1) {s : 
             fun _ => 1 := by
           ext y; simp only [FunLike.coe_zero, Pi.zero_apply, norm_zero]; norm_num
         rw [h1, setLIntegral_one, hDtop, ENNReal.mul_top (by norm_num)]
-      rw [h0, top_add]
+      rw [slicingFunctional_def, h0, top_add]
     · rw [perimeter_eq_iSup (nullMeasurableSet_steinerSymmetrization e he hs)]
       exact iSup₂_le fun ψ₀ hψ1 =>
-        ofReal_setIntegral_steinerSymmetrization_le_iSup e he hs hfin hDfin ψ₀ hψ1
+        ofReal_setIntegral_steinerSymmetrization_le_slicingSup e he hs hfin hDfin ψ₀ hψ1
   · have hfinS : volume (steinerSymmetrization e he s) ≠ ⊤ := by
       rwa [volume_steinerSymmetrization e he hs]
-    simpa only [measureReal_def, volume_lineSection_steinerSymmetrization] using
-      iSup_two_mul_setLIntegral_add_ofReal_integral_le_perimeter
-        (nullMeasurableSet_steinerSymmetrization e he hs) hfinS e he
+    have hslic : slicingSup e (steinerSymmetrization e he s) = slicingSup e s := by
+      simp only [slicingSup_def, slicingFunctional_def, measureReal_def,
+        volume_lineSection_steinerSymmetrization]
+    exact hslic ▸ slicingSup_le_perimeter (nullMeasurableSet_steinerSymmetrization e he hs)
+      hfinS e he
 
 end SmoothSymmetricSlab
 

@@ -490,48 +490,48 @@ theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_l
     hM.mono fun y hy => Real.le_sqrt_of_sq_le (by linarith [hy, sq_nonneg ‖f₂ y‖])
   have hf₂ : ∀ᵐ y ∂μ, ‖f₂ y‖ ≤ √M :=
     hM.mono fun y hy => Real.le_sqrt_of_sq_le (by linarith [hy, sq_nonneg ‖f₁ y‖])
-  by_cases hc₁ : CompleteSpace F₁
-  · by_cases hc₂ : CompleteSpace F₂
-    · by_cases hi₁ : ConvolutionExistsAt (ρ.normed μ) f₁ x (lsmul ℝ ℝ) μ
-      · by_cases hi₂ : ConvolutionExistsAt (ρ.normed μ) f₂ x (lsmul ℝ ℝ) μ
-        · let f : G → WithLp 2 (F₁ × F₂) := fun y => WithLp.toLp 2 (f₁ y, f₂ y)
-          have hf_ex : ConvolutionExistsAt (ρ.normed μ) f x (lsmul ℝ ℝ) μ := by
-            rw [ConvolutionExistsAt]
-            simpa only [lsmul_apply, map_smul, ← Prod.smul_mk, ContinuousLinearEquiv.coe_coe,
-              WithLp.prodContinuousLinearEquiv_symm_apply] using
-              ((WithLp.prodContinuousLinearEquiv 2 ℝ F₁ F₂).symm.toContinuousLinearMap
-                |>.integrable_comp (hi₁.prodMk hi₂))
-          have hf1_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x =
-              WithLp.fstL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
-            simpa [f] using (WithLp.fstL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
-          have hf2_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x =
-              WithLp.sndL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
-            simpa [f] using (WithLp.sndL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
-          have hfM : ∀ᵐ y ∂μ, ‖f y‖ ≤ √M := hM.mono fun y hy => Real.le_sqrt_of_sq_le <| by
-            simpa only [f, WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd] using hy
-          calc ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 +
-                ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2
-              = ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x‖ ^ 2 := by
-                rw [hf1_eq, hf2_eq]
-                exact (WithLp.prod_norm_sq_eq_of_L2 _).symm
-            _ ≤ (√M) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hfM x) 2
-            _ = M := Real.sq_sqrt hM0
-        · rw [convolution_eq_zero_of_not_convolutionExistsAt hi₂, norm_zero, zero_pow two_ne_zero,
-            add_zero]
-          exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₁ x) 2).trans_eq
-            (Real.sq_sqrt hM0)
-      · rw [convolution_eq_zero_of_not_convolutionExistsAt hi₁, norm_zero, zero_pow two_ne_zero,
-          zero_add]
-        exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₂ x) 2).trans_eq
-          (Real.sq_sqrt hM0)
-    · rw [convolution_eq_zero_of_not_completeSpace hc₂, Pi.zero_apply, norm_zero,
-        zero_pow two_ne_zero, add_zero]
-      exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₁ x) 2).trans_eq
-        (Real.sq_sqrt hM0)
-  · rw [convolution_eq_zero_of_not_completeSpace hc₁, Pi.zero_apply, norm_zero,
-      zero_pow two_ne_zero, zero_add]
-    exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₂ x) 2).trans_eq
+  have h1_le : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 ≤ M :=
+    (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₁ x) 2).trans_eq
       (Real.sq_sqrt hM0)
+  have h2_le : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2 ≤ M :=
+    (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₂ x) 2).trans_eq
+      (Real.sq_sqrt hM0)
+  by_cases h₁ : CompleteSpace F₁ ∧ ConvolutionExistsAt (ρ.normed μ) f₁ x (lsmul ℝ ℝ) μ
+  swap
+  · rw [show (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x = 0 from
+        (not_and_or.1 h₁).elim integral_of_not_completeSpace integral_undef,
+      norm_zero, zero_pow two_ne_zero, zero_add]
+    exact h2_le
+  by_cases h₂ : CompleteSpace F₂ ∧ ConvolutionExistsAt (ρ.normed μ) f₂ x (lsmul ℝ ℝ) μ
+  swap
+  · rw [show (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x = 0 from
+        (not_and_or.1 h₂).elim integral_of_not_completeSpace integral_undef,
+      norm_zero, zero_pow two_ne_zero, add_zero]
+    exact h1_le
+  rcases h₁ with ⟨_, hi₁⟩
+  rcases h₂ with ⟨_, hi₂⟩
+  let f : G → WithLp 2 (F₁ × F₂) := fun y => WithLp.toLp 2 (f₁ y, f₂ y)
+  have hf_ex : ConvolutionExistsAt (ρ.normed μ) f x (lsmul ℝ ℝ) μ := by
+    rw [ConvolutionExistsAt]
+    simpa only [lsmul_apply, map_smul, ← Prod.smul_mk, ContinuousLinearEquiv.coe_coe,
+      WithLp.prodContinuousLinearEquiv_symm_apply] using
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ F₁ F₂).symm.toContinuousLinearMap
+        |>.integrable_comp (hi₁.prodMk hi₂))
+  have hf1_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x =
+      WithLp.fstL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
+    simpa [f] using (WithLp.fstL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
+  have hf2_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x =
+      WithLp.sndL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
+    simpa [f] using (WithLp.sndL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
+  have hfM : ∀ᵐ y ∂μ, ‖f y‖ ≤ √M := hM.mono fun y hy => Real.le_sqrt_of_sq_le <| by
+    simpa only [f, WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd] using hy
+  calc ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 +
+        ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2
+      = ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x‖ ^ 2 := by
+        rw [hf1_eq, hf2_eq]
+        exact (WithLp.prod_norm_sq_eq_of_L2 _).symm
+    _ ≤ (√M) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hfM x) 2
+    _ = M := Real.sq_sqrt hM0
 
 /-- Convolution with a nonnegative normalized bump preserves the Lipschitz constant,
 including for Banach-valued functions. -/

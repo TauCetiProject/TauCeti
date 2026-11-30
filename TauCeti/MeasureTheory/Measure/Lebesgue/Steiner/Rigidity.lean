@@ -17,7 +17,7 @@ Let `E` be a finite-dimensional real inner product space, `e` a unit vector, and
 null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymmetrization e he s`.
 
 1. **Scaled perimeter bound and Pythagorean noninterval excess.** Combining the exact transverse
-   variational formula for `P(S_e s)` (`TauCeti.perimeter_steinerSymmetrization_eq_iSup` in
+   variational formula for `P(S_e s)` (`TauCeti.perimeter_steinerSymmetrization_eq_slicingSup` in
    `TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Variational`) with the localized
    noninterval-excess slicing inequality of `TauCeti.Analysis.BoundedVariation.Slicing.Excess` at
    rescaled test fields `(1 - δ) • φ` for `δ ∈ [0, 1]` shows that every family `A ⊆ (ℝ ∙ e)ᗮ` of
@@ -25,9 +25,9 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
    (`OrdConnected` set) satisfies
    `(1 - δ) P(S_e s) + 2 √(2 δ - δ²) |A| ≤ P(s)`
    (`TauCeti.one_sub_mul_perimeter_steinerSymmetrization_add_two_mul_sqrt_mul_volume_le_perimeter`).
-   Rewriting `MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq` via
-   `TauCeti.perimeter_steinerSymmetrization_eq_iSup` gives the parameter-free Pythagorean excess
-   inequality `P(S_e s)² + 4 |A|² ≤ P(s)²`
+   Rewriting `MeasureTheory.NullMeasurableSet.slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq`
+   via `TauCeti.perimeter_steinerSymmetrization_eq_slicingSup` gives the parameter-free Pythagorean
+   excess inequality `P(S_e s)² + 4 |A|² ≤ P(s)²`
    (`TauCeti.perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le`), which holds in
    particular for the full family of noninterval sections up to null sets
    (`TauCeti.perimeter_steinerSymmetrization_sq_add_four_mul_volume_noninterval_sq_le`).
@@ -36,8 +36,8 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
    every line section `{t | y + t • e ∈ s}` agrees almost everywhere with an order-connected set (an
    interval, possibly empty;
    `TauCeti.ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrization_eq`),
-   following directly from `TauCeti.ae_lineSection_ordConnected_of_perimeter_le_iSup` and
-   `TauCeti.perimeter_steinerSymmetrization_eq_iSup`. Finiteness of `P(s)` is essential: both
+   following directly from `TauCeti.ae_lineSection_ordConnected_of_perimeter_le_slicingSup` and
+   `TauCeti.perimeter_steinerSymmetrization_eq_slicingSup`. Finiteness of `P(s)` is essential: both
    `P(s)` and `P(S_e s)` can be `∞` even when noninterval sections have positive transverse measure.
 
 ## References
@@ -75,8 +75,8 @@ theorem one_sub_mul_perimeter_steinerSymmetrization_add_two_mul_sqrt_mul_volume_
     ENNReal.ofReal (1 - δ) * perimeter volume ⊤ (steinerSymmetrization e he s) +
         2 * ENNReal.ofReal √(2 * δ - δ ^ 2) * volume A ≤
       perimeter volume ⊤ s := by
-  rw [perimeter_steinerSymmetrization_eq_iSup e he hs hfin]
-  exact hs.one_sub_mul_iSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad hδ0 hδ1
+  rw [perimeter_steinerSymmetrization_eq_slicingSup e he hs hfin]
+  exact hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad hδ0 hδ1
 
 /-- **Pythagorean noninterval excess in Steiner's perimeter inequality.** For any null-measurable
 set `s` of finite volume, a unit vector `e`, and any family `A ⊆ (ℝ ∙ e)ᗮ` of line sections of `s`
@@ -90,8 +90,8 @@ theorem perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le
       ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I) :
     perimeter volume ⊤ (steinerSymmetrization e he s) ^ 2 + 4 * volume A ^ 2 ≤
       perimeter volume ⊤ s ^ 2 := by
-  rw [perimeter_steinerSymmetrization_eq_iSup e he hs hfin]
-  exact hs.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq hfin e he hbad
+  rw [perimeter_steinerSymmetrization_eq_slicingSup e he hs hfin]
+  exact hs.slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq hfin e he hbad
 
 /-- **Pythagorean noninterval excess for the full family of noninterval sections.** For any
 null-measurable set `s` of finite volume and any unit vector `e`,
@@ -114,8 +114,8 @@ theorem ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrizat
     (heq : perimeter volume ⊤ (steinerSymmetrization e he s) = perimeter volume ⊤ s) :
     ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, ∃ I : Set ℝ, I.OrdConnected ∧
       {t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I := by
-  refine ae_lineSection_ordConnected_of_perimeter_le_iSup hs hfin hPfin e he ?_
-  rw [← perimeter_steinerSymmetrization_eq_iSup e he hs hfin, heq]
+  refine ae_lineSection_ordConnected_of_perimeter_le_slicingSup hs hfin hPfin e he ?_
+  rw [← perimeter_steinerSymmetrization_eq_slicingSup e he hs hfin, heq]
 
 end SteinerEqualityRigidity
 

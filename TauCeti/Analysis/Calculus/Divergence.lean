@@ -19,7 +19,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Topology.Algebra.Module.Trace
 
@@ -40,8 +39,6 @@ dependency.
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
   `div (e^{−W} φ) = (div φ − DW φ) e^{−W}`.
-* `TauCeti.trace_fderiv_smul_comp_mul`: pointwise Leibniz-and-chain-rule identity for the
-  divergence of a rescaled family `z ↦ a z • A z (a z * u)`.
 * `TauCeti.trace_fderiv_orthogonalLine_eq`: decomposes the divergence `tr (Df)` in orthogonal line
   coordinates along a unit vector `e` into the hyperplane divergence of the transverse projection
   `(ℝ ∙ e)ᗮ.orthogonalProjectionOnto ∘ f` plus the longitudinal derivative `d/ds ⟪e, f (y + s • e)⟫`
@@ -94,43 +91,6 @@ theorem trace_fderiv_exp_neg_smul {W : E → ℝ} {X : E → E} {x : E}
   have hW' : DifferentiableAt ℝ (fun y => -W y) x := hW.neg
   rw [trace_fderiv_smul hW'.exp hX, fderiv_exp hW', fderiv_fun_neg]
   simp only [smul_apply, neg_apply, smul_eq_mul]
-  ring
-
-/-- Pointwise Leibniz-and-chain-rule identity for the divergence of a field rescaled along a
-scalar function `a`: `z ↦ a z • A z (a z * u)`. -/
-theorem trace_fderiv_smul_comp_mul {A : E → ℝ → E} {a : E → ℝ} {u : ℝ} {y : E}
-    (hA : DifferentiableAt ℝ (Function.uncurry A) (y, a y * u))
-    (ha : DifferentiableAt ℝ a y) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun z : E => a z • A z (a z * u)) y : E →ₗ[ℝ] E) =
-      a y * LinearMap.trace ℝ E (fderiv ℝ (fun z : E => A z (a y * u)) y : E →ₗ[ℝ] E) +
-        deriv (fun s : ℝ => fderiv ℝ a y (s • A y (a y * s))) u := by
-  have hmul : HasFDerivAt (fun z : E => a z * u) (u • fderiv ℝ a y) y := by
-    simpa only [mul_comm] using (ha.hasFDerivAt.const_mul u).congr_of_eventuallyEq
-      (.of_forall fun z => mul_comm (a z) u)
-  have hAd : DifferentiableAt ℝ (A y) (a y * u) :=
-    hA.comp (a y * u) (differentiableAt_const y |>.prodMk differentiableAt_id)
-  have hcomp_diff : DifferentiableAt ℝ (fun z : E => A z (a z * u)) y :=
-    hA.fun_comp' y (differentiableAt_id.prodMk hmul.differentiableAt)
-  have hcomp_eq : fderiv ℝ (fun z : E => A z (a z * u)) y =
-      fderiv ℝ (fun z : E => A z (a y * u)) y +
-        (u • fderiv ℝ a y).smulRight (deriv (A y) (a y * u)) := by
-    ext v
-    have hg := fderiv_comp_graph_apply (f := Function.uncurry A) hmul.differentiableAt hA v
-    have hleft := congrArg (fun L => L v) (fderiv_slice_left hA)
-    simp only [Function.uncurry, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
-      at hg hleft
-    rw [hg, ← hleft, hmul.fderiv, hAd.hasDerivAt.hasFDerivAt.fderiv]
-    simp [ContinuousLinearMap.smulRight_apply]
-  have hlin : HasDerivAt (fun s : ℝ => a y * s) (a y) u := by
-    simpa using (hasDerivAt_id u).const_mul (a y)
-  have hsm := (hasDerivAt_id u).smul (hAd.hasDerivAt.scomp u hlin)
-  have hΦd : HasDerivAt (fun s : ℝ => fderiv ℝ a y (s • A y (a y * s)))
-      (fderiv ℝ a y (u • (a y • deriv (A y) (a y * u)) + (1 : ℝ) • A y (a y * u))) u :=
-    (fderiv ℝ a y).hasFDerivAt.comp_hasDerivAt u hsm
-  rw [trace_fderiv_smul ha hcomp_diff, hcomp_eq, ContinuousLinearMap.toLinearMap_add, map_add,
-    ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight, hΦd.deriv]
-  simp only [smul_apply, ContinuousLinearMap.coe_coe, smul_eq_mul,
-    map_add, map_smul, one_smul]
   ring
 
 end TraceFDeriv

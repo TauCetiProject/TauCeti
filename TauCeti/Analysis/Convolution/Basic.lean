@@ -79,9 +79,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
   along scalar multiplication) and the increment bound of the
   convolution of an `L^∞` function with an integrable kernel.
-* `MeasureTheory.convolution_eq_zero_of_not_completeSpace` and
-  `MeasureTheory.convolution_eq_zero_of_not_convolutionExistsAt`: a convolution vanishes without
-  completeness of the target, or pointwise where `ConvolutionExistsAt` fails.
+* `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: a convolution vanishes without
+  completeness of the target.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
@@ -147,13 +146,6 @@ convolution valued in `F` is the zero function. -/
 theorem convolution_eq_zero_of_not_completeSpace (hF : ¬ CompleteSpace F) :
     f ⋆[L, μ] g = 0 :=
   funext fun x => by simp [convolution_def, integral_of_not_completeSpace hF]
-
-/-- If `f` and `g` are not convolvable at `x`, then `(f ⋆[L, μ] g) x = 0` by Bochner-integral
-convention. -/
-theorem convolution_eq_zero_of_not_convolutionExistsAt {x : G}
-    (hx : ¬ ConvolutionExistsAt f g x L μ) :
-    (f ⋆[L, μ] g) x = 0 := by
-  simpa only [convolution_def] using integral_undef hx
 
 end NotCompleteSpace
 
@@ -478,6 +470,29 @@ end Indicator
 
 end Support
 
+section Reflection
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G]
+  [MeasurableNeg G] {μ : Measure G} [μ.IsNegInvariant] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- Convolving `g` with the reflection `t ↦ f (-t)` and evaluating at `0` gives the pairing
+`∫ L (f t) (g t)`. -/
+theorem convolution_comp_neg_apply_zero (L : E →L[𝕜] E' →L[𝕜] F) (f : G → E) (g : G → E') :
+    ((fun t ↦ f (-t)) ⋆[L, μ] g) 0 = ∫ t, L (f t) (g t) ∂μ := by
+  rw [convolution_def]
+  simp_rw [zero_sub]
+  exact integral_neg_eq_self (fun t ↦ L (f t) (g t)) μ
+
+/-- Convolving `g` with the reflection `t ↦ f (-t)` of a scalar kernel and evaluating at `0`
+gives the pairing `∫ f • g`. -/
+theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
+    ((fun t ↦ f (-t)) ⋆[lsmul 𝕜 𝕜, μ] g) 0 = ∫ t, f t • g t ∂μ :=
+  convolution_comp_neg_apply_zero _ f g
+
+end Reflection
+
 section Fubini
 
 variable {G : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G]
@@ -541,37 +556,30 @@ theorem integral_smul_convolution_eq_integral_convolution_comp_neg_smul
     ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ =
       ∫ z, ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) z • w z ∂μ := by
   by_cases hF : CompleteSpace F
-  · let L := (lsmul ℝ ℝ (E := F)).flip
+  · have : μ.IsAddLeftInvariant :=
+      ⟨fun g ↦ by simpa only [add_comm] using map_add_right_eq_self μ g⟩
+    let L := (lsmul ℝ ℝ (E := F)).flip
     have hL : ∀ (x : F) (y z : ℝ), L (L x y) z = L x (ContinuousLinearMap.mul ℝ ℝ y z) :=
       fun x y z ↦ by simp [L, mul_smul]
     obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
     have hassoc := congrArg (· (0 : G)) <|
       convolution_assoc_of_integrable_of_ae_norm_le L L L (ContinuousLinearMap.mul ℝ ℝ) hL
         hw hρ (hψ.comp continuous_neg).aestronglyMeasurable (.of_forall fun x ↦ hC (-x))
-    have hwρ (y : G) : (w ⋆[L, μ] ρ) y = (ρ ⋆[lsmul ℝ ℝ, μ] w) y := by
-      rw [convolution_def, convolution_def, ← integral_add_right_eq_self _ y,
-        ← integral_neg_eq_self _ μ]
-      refine integral_congr_ae (.of_forall fun t ↦ ?_)
-      have h1 : y - (-t + y) = t := by abel
-      have h2 : -t + y = y - t := by abel
-      dsimp only [L, ContinuousLinearMap.flip_apply, lsmul_apply]
-      rw [h1, h2]
+    have hwρ : w ⋆[L, μ] ρ = ρ ⋆[lsmul ℝ ℝ, μ] w := convolution_flip (lsmul ℝ ℝ)
     have hlhs : ((w ⋆[L, μ] ρ) ⋆[L, μ] fun t ↦ ψ (-t)) 0 =
         ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ := by
-      rw [convolution_def]
-      refine integral_congr_ae (.of_forall fun y ↦ ?_)
-      simp [L, hwρ]
+      rw [hwρ, convolution_flip (lsmul ℝ ℝ), convolution_lsmul_comp_neg_apply_zero]
     have hrhs : (w ⋆[L, μ] (ρ ⋆[ContinuousLinearMap.mul ℝ ℝ, μ] fun t ↦ ψ (-t))) 0 =
         ∫ z, ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) z • w z ∂μ := by
-      rw [convolution_def]
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      dsimp only [L, ContinuousLinearMap.flip_apply, lsmul_apply]
-      congr 1
-      rw [convolution_def, convolution_def, ← integral_neg_eq_self _ μ]
-      refine integral_congr_ae (.of_forall fun t ↦ ?_)
-      have h1 : -(-z - -t) = z - t := by abel
-      dsimp only
-      rw [zero_sub, h1, ContinuousLinearMap.mul_apply', lsmul_apply, smul_eq_mul]
+      rw [convolution_flip (lsmul ℝ ℝ)]
+      have heq : (ρ ⋆[ContinuousLinearMap.mul ℝ ℝ, μ] fun t ↦ ψ (-t)) =
+          fun z ↦ ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) (-z) := by
+        ext z
+        rw [convolution_def, convolution_def, ← integral_neg_eq_self _ μ]
+        refine integral_congr_ae (.of_forall fun t ↦ ?_)
+        have h1 : -(z - -t) = -z - t := by abel
+        simp only [ContinuousLinearMap.mul_apply', lsmul_apply, smul_eq_mul, h1]
+      rw [heq, convolution_lsmul_comp_neg_apply_zero]
     exact hlhs.symm.trans (hassoc.trans hrhs)
   · simp only [integral_of_not_completeSpace hF]
 
@@ -779,28 +787,5 @@ theorem Integrable.integral_le_setIntegral_sqrt_add_err_of_convolution
       hK0 hd hg he he0 hg0 hde
     simpa only [hK1, one_mul, Pi.sub_apply] using h
   linarith
-
-section Reflection
-
-variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G]
-  [MeasurableNeg G] {μ : Measure G} [μ.IsNegInvariant] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [NormedSpace ℝ F]
-
-/-- Convolving `g` with the reflection `t ↦ f (-t)` and evaluating at `0` gives the pairing
-`∫ L (f t) (g t)`. -/
-theorem convolution_comp_neg_apply_zero (L : E →L[𝕜] E' →L[𝕜] F) (f : G → E) (g : G → E') :
-    ((fun t ↦ f (-t)) ⋆[L, μ] g) 0 = ∫ t, L (f t) (g t) ∂μ := by
-  rw [convolution_def]
-  simp_rw [zero_sub]
-  exact integral_neg_eq_self (fun t ↦ L (f t) (g t)) μ
-
-/-- Convolving `g` with the reflection `t ↦ f (-t)` of a scalar kernel and evaluating at `0`
-gives the pairing `∫ f • g`. -/
-theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
-    ((fun t ↦ f (-t)) ⋆[lsmul 𝕜 𝕜, μ] g) 0 = ∫ t, f t • g t ∂μ :=
-  convolution_comp_neg_apply_zero _ f g
-
-end Reflection
 
 end MeasureTheory
