@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GradientLp
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.PDE.DirichletProblem.Approximation
+import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Boundary.VariableCoefficientDecay
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
-import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
@@ -96,16 +97,6 @@ namespace PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- The pairing of an `L²` field with a weak gradient is the integral of the pointwise inner
-product. -/
-private theorem inner_toLp_gradient_eq_setIntegral {U : Opens E} {G : E → E}
-    (hG : MemLp (fun x => G x - 0) 2 (volume.restrict (U : Set E))) (v : W1p volume U 2) :
-    ⟪hG.toLp, W1p.gradient v⟫_ℝ = ∫ x in U, ⟪G x, W1p.gradient v x⟫_ℝ := by
-  rw [MeasureTheory.L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hG.coeFn_toLp] with x hx
-  rw [hx, sub_zero]
 
 /-- **Hölder coefficients and data give a bounded gradient up to a flat boundary.** Let
 `w ∈ H¹(B(y₀, R))` vanish off `H = {x | c₀ < ⟪x, ν⟫}` and solve `-∂ᵢ(bⁱʲ ∂ⱼw) = -div K` weakly in
@@ -216,7 +207,7 @@ private theorem forall_energyFormH1_restrictL_restrictL_eq_setIntegral {H : Open
     (memLp_energyIntegrand_zero_zero_of_norm_le hellb.upper_nonneg hbm.restrict
       fun x _ => hellb.opNorm_matrixBilinearForm_le (mem_univ x)) hw hKc v,
     inner_toLp_gradient_eq_setIntegral]
-  rfl
+  simp only [Opens.coe_inf]
 
 /-- **Halving the radius in the estimate.** The right-hand side of the half-ball estimate on
 `B(y₀, R/2)` is at most `2^d` times that on `B(y₀, R)`, `d` the dimension, for `2 ≤ p`. -/
@@ -244,65 +235,6 @@ private theorem mul_add_mul_ball_half_inter_le {p : ℝ≥0∞} (hp2 : 2 ≤ p.t
     _ = _ := by
         push_cast
         ring
-
-/-- **The coefficient frozen off a set.** A coefficient field within `δ < λ` of an elliptic matrix
-`A` on a measurable set `s`, replaced by `A` off `s`, is measurable, within `δ` of `A` everywhere,
-and uniformly elliptic with the constants `λ - δ` and `Λ + δ`. -/
-private theorem exists_eqOn_and_uniformlyEllipticOn_of_norm_sub_le {s : Set E}
-    (hs : MeasurableSet s) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ham : AEStronglyMeasurable a (volume.restrict s)) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {lam Lam δ : ℝ} (hA : UniformlyEllipticOn univ (fun _ : E => A) lam Lam) (hδ : 0 ≤ δ)
-    (hδlam : δ < lam) (ha : ∀ x ∈ s, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) :
-    ∃ a' : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ, AEStronglyMeasurable a' volume ∧
-      UniformlyEllipticOn univ a' (lam - δ) (Lam + δ) ∧
-      (∀ x, ‖matrixBilinearForm (a' x) - matrixBilinearForm A‖ ≤ δ) ∧ EqOn a' a s := by
-  classical
-  have ha'A (x : E) : ‖matrixBilinearForm (s.piecewise a (fun _ => A) x) -
-      matrixBilinearForm A‖ ≤ δ := by
-    by_cases hx : x ∈ s
-    · rw [piecewise_eq_of_mem _ _ _ hx]
-      exact ha x hx
-    · rw [piecewise_eq_of_notMem _ _ _ hx]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ hδ fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
-  exact ⟨_, ham.piecewise hs.nullMeasurableSet aestronglyMeasurable_const,
-    hA.of_norm_matrixBilinearForm_sub_le hδ hδlam fun x _ => ha'A x, ha'A,
-    fun x hx => piecewise_eq_of_mem _ _ _ hx⟩
-
-/-- **Mollified data on a subset of a ball.** A field `G ∈ Lᵖ(D)`, `2 ≤ p < ∞`, on an open set `D`
-inside a ball, cut off outside `D` and mollified, gives fields `Gₖ`, Hölder on the ball, with
-`‖Gₖ‖_{Lᵖ(D)} ≤ ‖G‖_{Lᵖ(D)}` and `Gₖ → G` in `L²(D)`. -/
-private theorem exists_holderOnWith_eLpNorm_le_tendsto_toLp {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 2 ≤ p) (hp_top : p ≠ ⊤) {D : Opens E} {y₀ : E} {R : ℝ}
-    (hD : (D : Set E) ⊆ ball y₀ R) {G : E → E} (hG : MemLp G p (volume.restrict (D : Set E)))
-    (hG0 : MemLp (fun x => G x - 0) 2 (volume.restrict (D : Set E))) :
-    ∃ Gk : ℕ → E → E, (∀ k, ∃ K, HolderOnWith K 2⁻¹ (Gk k) (ball y₀ R)) ∧
-      (∀ k, eLpNorm (Gk k) p (volume.restrict (D : Set E)) ≤
-        eLpNorm G p (volume.restrict (D : Set E))) ∧
-      ∃ hGk0 : ∀ k, MemLp (fun x => Gk k x - 0) 2 (volume.restrict (D : Set E)),
-        Tendsto (fun k => (hGk0 k).toLp) atTop (𝓝 hG0.toLp) := by
-  have hDm := D.isOpen.measurableSet
-  have hrestr : (volume.restrict (ball y₀ R)).restrict (D : Set E) =
-      volume.restrict (D : Set E) := by
-    rw [Measure.restrict_restrict hDm, inter_eq_left.2 hD]
-  have hG' : MemLp ((D : Set E).indicator G) p (volume.restrict (ball y₀ R)) := by
-    rwa [memLp_indicator_iff_restrict hDm.nullMeasurableSet, hrestr]
-  have hG'norm : eLpNorm ((D : Set E).indicator G) p (volume.restrict (ball y₀ R)) =
-      eLpNorm G p (volume.restrict (D : Set E)) := by
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict hDm.nullMeasurableSet, hrestr]
-  obtain ⟨Gk, hGkc, hGkp, hGk2, hGlim⟩ :=
-    exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub hp hp_top hG'
-  have hGk0 (k : ℕ) : MemLp (fun x => Gk k x - 0) 2 (volume.restrict (D : Set E)) := by
-    simpa only [sub_zero] using (hGk2 k).restrict (D : Set E)
-  refine ⟨Gk, hGkc, fun k => (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-    ((hGkp k).trans_eq hG'norm), hGk0, ?_⟩
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hGlim (fun _ => zero_le)
-    fun k => (eLpNorm_congr_ae ?_).trans_le (eLpNorm_mono_measure _
-      (Measure.restrict_mono hD le_rfl))
-  filter_upwards [(hGk0 k).coeFn_toLp, hG0.coeFn_toLp, ae_restrict_mem hDm] with x h₁ h₂ hx
-  rw [Pi.sub_apply, Pi.sub_apply, h₁, h₂, sub_zero, sub_zero, indicator_of_mem hx]
 
 /-- **The half-ball estimate for Hölder coefficients and data.** For coefficients `b` and data `K`
 that are Hölder on `B(y₀, R)`, the half-ball estimate
@@ -507,7 +439,7 @@ private theorem exists_memLp_gradient_ball_inter_and_eLpNorm_le {p : ℝ≥0∞}
         fun k => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos k).le)
       (hDc ▸ inter_subset_left) hF fun v => by
         rw [energyFormH1_congr_ae ha'D .rfl .rfl, hweq v, inner_toLp_gradient_eq_setIntegral]
-        rfl
+        simp only [Opens.coe_inf]
   choose W hW0 hWu using fun k => exists_restrictL_eq_of_sub_mem_w1p0Submodule hw0 subset_rfl
     inf_le_left ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1
       ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 (hsub k))))
@@ -570,7 +502,6 @@ private theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_o
   obtain ⟨hmem, hle⟩ := h hν hH hy₀ hR ham hA ha w G hw0 hweq hGp
   rw [eLpNorm_congr_ae hwg, eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset hθR hwg)] at hle
   exact ⟨hmem.ae_eq (ae_restrict_of_ae_restrict_of_subset hθR hwg), hle⟩
-
 
 /-- **`W^{1,p}` regularity near a flat boundary portion.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There
 are constants `C`, `δ > 0` and `0 < θ ≤ 1`, depending only on `n`, `p`, `λ` and `Λ`, with the

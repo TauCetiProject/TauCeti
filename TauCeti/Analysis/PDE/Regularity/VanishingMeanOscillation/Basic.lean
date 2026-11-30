@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
@@ -1006,16 +1007,10 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_norm_sub_le {p : ℝ≥0�
   have : IsFiniteMeasure (volume.restrict (ball x₀ ρ)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- The coefficient equal to `a` on the ball and to `A` elsewhere is within `min δ 1` of `A`.
-  set a' := (ball x₀ ρ).piecewise a (fun _ => A) with ha'def
+  set a' := (ball x₀ ρ).piecewise a (fun _ => A)
   have ha'A (y : EuclideanSpace ℝ (Fin (n + 1))) :
-      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ 1 := by
-    by_cases hy : y ∈ ball x₀ ρ
-    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
-      exact haA y hy
-    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ hm fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ 1 :=
+    norm_matrixBilinearForm_piecewise_sub_le hm haA y
   have ha'm : AEStronglyMeasurable a' volume :=
     ham.piecewise measurableSet_ball.nullMeasurableSet aestronglyMeasurable_const
   -- The restriction of `u` to the ball solves the equation with `a'`.

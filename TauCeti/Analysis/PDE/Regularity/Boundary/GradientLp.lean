@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Antisymmetric
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 import TauCeti.Analysis.PDE.Ellipticity.ConormalShear
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
@@ -139,14 +140,8 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   classical
   -- Replace `a` by `A` off `s ∩ H`, where `∇u` vanishes.
   set b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := (s ∩ H).piecewise a (fun _ => A) with hbdef
-  have hbA (y : E) : ‖matrixBilinearForm (b y) - matrixBilinearForm A‖ ≤ min δ 1 := by
-    by_cases hy : y ∈ s ∩ H
-    · rw [hbdef, piecewise_eq_of_mem _ _ _ hy]
-      exact hsA y hy.1 hy.2
-    · rw [hbdef, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ hm fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+  have hbA (y : E) : ‖matrixBilinearForm (b y) - matrixBilinearForm A‖ ≤ min δ 1 :=
+    norm_matrixBilinearForm_piecewise_sub_le (s := s ∩ H) hm (fun y hy => hsA y hy.1 hy.2) y
   -- `u` solves the equation with `b`, which agrees with `a` where `∇u` does not vanish.
   have hub (v : W1p0 volume H 2) :
       energyFormH1 b 0 0 (W1p.restrictL (le_top : H ≤ ⊤) u) (v : W1p volume H 2) =
@@ -513,14 +508,9 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0
   -- The coefficient `a` on `B ∩ H` and `A` elsewhere, and its reflection.
   set a' := ((B : Set E) ∩ H).piecewise a (fun _ => A) with ha'def
   have ha'A (y : E) (_ : c₀ ≤ ⟪y, ν⟫_ℝ) :
-      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ₀ 1 := by
-    by_cases hy : y ∈ (B : Set E) ∩ H
-    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
-      exact ha y hy.1 hy.2
-    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ (lt_min hδ₀ one_pos).le fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ₀ 1 :=
+    norm_matrixBilinearForm_piecewise_sub_le (s := (B : Set E) ∩ H) (lt_min hδ₀ one_pos).le
+      (fun y hy => ha y hy.1 hy.2) y
   have hãA := norm_matrixBilinearForm_reflectPrincipal_sub_le hν hAinv ha'A
   have hãbd (x : E) : ‖matrixBilinearForm (reflectPrincipal ν c₀ a' x)‖ ≤ Lam + 1 :=
     hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hãA x).trans (min_le_right _ _))
