@@ -83,8 +83,8 @@ theorem eventuallyEq_of_stalkPullbackAt_eq_on_coordinates {ι : Type*} (b : Modu
         (e.holomorphicLinearCoordinateGerm he y (LinearMap.toContinuousLinearMap (b.coord i)) hy)) :
     f₁ =ᶠ[𝓝 x] f₂ := by
   have := Module.Finite.finite_basis b
-  have hmem₁ := eventually_mem_of_eventually_contMDiffAt hf₁ hfx₁ (e.open_source.mem_nhds hy)
-  have hmem₂ := eventually_mem_of_eventually_contMDiffAt hf₂ hfx₂ (e.open_source.mem_nhds hy)
+  have hmem₁ := hf₁.self_of_nhds.continuousAt.preimage_mem_nhds (hfx₁ ▸ e.open_source.mem_nhds hy)
+  have hmem₂ := hf₂.self_of_nhds.continuousAt.preimage_mem_nhds (hfx₂ ▸ e.open_source.mem_nhds hy)
   have hall : ∀ᶠ w in 𝓝 x, ∀ i : ι, b.coord i (e (f₁ w) - e y) = b.coord i (e (f₂ w) - e y) :=
     eventually_all.2 fun i ↦ by
       have hi := congrArg (toFilterGerm I X x (𝓝 x) le_rfl) (hcoord i)
@@ -121,8 +121,8 @@ theorem exists_stalkPullbackAt_eq {x : X} {y : Y} (hy : y ∈ e.source)
     refine contMDiffAt_const.add (ContMDiffAt.sum fun i _ ↦ ?_)
     exact ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (b i)).contDiff
       (n := ω)).contMDiff.contMDiffAt.comp w (hw i)
-  have hg_mem := eventually_mem_of_eventually_contMDiffAt hg_cm hgx
-    (e.open_target.mem_nhds (e.map_source hy))
+  have hg_mem := hg_cm.self_of_nhds.continuousAt.preimage_mem_nhds
+    (hgx ▸ e.open_target.mem_nhds (e.map_source hy))
   let f : X → Y := e.symm ∘ g
   have hfx : f x = y := by simp [f, hgx, e.left_inv hy]
   have hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I 𝓘(ℂ, E') ω f w := by
@@ -182,10 +182,12 @@ theorem stalkPullbackAt_eq_iff_eventuallyEq {x : X} {y : Y} {f₁ f₂ : X → Y
     (contDiffGroupoid ω 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ)).id_mem_maximalAtlas
     (Pi.basisFun ℂ (Fin (Module.finrank ℂ E'))) (Set.mem_univ _) _ _ _ _
     fun i ↦ AlgHom.congr_fun hcomp _
-  have hmem₁ := eventually_mem_of_eventually_contMDiffAt hf₁ hfx₁
-    (extChartAt_source_mem_nhds (I := J) y)
-  have hmem₂ := eventually_mem_of_eventually_contMDiffAt hf₂ hfx₂
-    (extChartAt_source_mem_nhds (I := J) y)
+  have hmem₁ := hf₁.self_of_nhds.continuousAt.preimage_mem_nhds
+    (show (extChartAt J y).source ∈ 𝓝 (f₁ x) by
+      rw [hfx₁]; exact extChartAt_source_mem_nhds (I := J) y)
+  have hmem₂ := hf₂.self_of_nhds.continuousAt.preimage_mem_nhds
+    (show (extChartAt J y).source ∈ 𝓝 (f₂ x) by
+      rw [hfx₂]; exact extChartAt_source_mem_nhds (I := J) y)
   filter_upwards [hevV, hmem₁, hmem₂] with w hw hw₁ hw₂
   exact (extChartAt J y).injOn hw₁ hw₂ ((Module.finBasis ℂ E').equivFunL.injective hw)
 
@@ -291,13 +293,6 @@ theorem analyticMapGermEquivStalkAlgHom_symm_stalkPullbackGerm (F : AnalyticMapG
     (analyticMapGermEquivStalkAlgHom x y).symm (stalkPullbackGerm F) = F :=
   (analyticMapGermEquivStalkAlgHom x y).symm_apply_apply F
 
-/-- `analyticMapGermEquivStalkAlgHom` on `AnalyticMapGerm.mk f hf hfx` equals
-`stalkPullbackAt hf hfx`. -/
-theorem analyticMapGermEquivStalkAlgHom_mk (f : X → Y)
-    (hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω f w) (hfx : f x = y) :
-    analyticMapGermEquivStalkAlgHom x y (AnalyticMapGerm.mk f hf hfx) = stalkPullbackAt hf hfx :=
-  stalkPullbackGerm_mk f hf hfx
-
 /-- `(analyticMapGermEquivStalkAlgHom x y).symm` of `stalkPullbackAt hf hfx` recovers
 `AnalyticMapGerm.mk f hf hfx`. -/
 @[simp]
@@ -322,14 +317,6 @@ variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E''] [FiniteDim
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''} [K.Boundaryless]
   {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z] [IsManifold K 1 Z] {z : Z}
 
-/-- `analyticMapGermEquivStalkAlgHom` sends composition of analytic map germs to reverse
-composition of `ℂ`-algebra homomorphisms. -/
-theorem analyticMapGermEquivStalkAlgHom_comp
-    (G : AnalyticMapGerm J K y z) (F : AnalyticMapGerm I J x y) :
-    analyticMapGermEquivStalkAlgHom x z (G.comp F) =
-      (analyticMapGermEquivStalkAlgHom x y F).comp (analyticMapGermEquivStalkAlgHom y z G) :=
-  stalkPullbackGerm_comp G F
-
 /-- `analyticMapGermEquivStalkAlgHom.symm` sends composition of `ℂ`-algebra homomorphisms to
 reverse composition of analytic map germs. -/
 @[simp]
@@ -347,21 +334,13 @@ end Comp
 
 end EquivSimp
 
-/-- `analyticMapGermEquivStalkAlgHom` sends the identity analytic map germ to `AlgHom.id`. -/
-theorem analyticMapGermEquivStalkAlgHom_id [FiniteDimensional ℂ E] [I.Boundaryless]
-    [IsManifold I 1 X] (x : X) :
-    analyticMapGermEquivStalkAlgHom (I := I) (J := I) x x (AnalyticMapGerm.id I x) =
-      AlgHom.id ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
-  stalkPullbackGerm_id x
-
 /-- `(analyticMapGermEquivStalkAlgHom x x).symm` sends `AlgHom.id` to `AnalyticMapGerm.id`. -/
 @[simp]
 theorem analyticMapGermEquivStalkAlgHom_symm_id [FiniteDimensional ℂ E] [I.Boundaryless]
     [IsManifold I 1 X] (x : X) :
     (analyticMapGermEquivStalkAlgHom (I := I) (J := I) x x).symm (AlgHom.id ℂ _) =
       AnalyticMapGerm.id I x :=
-  (analyticMapGermEquivStalkAlgHom (I := I) (J := I) x x).symm_apply_eq.2
-    (analyticMapGermEquivStalkAlgHom_id x).symm
+  (analyticMapGermEquivStalkAlgHom (I := I) (J := I) x x).symm_apply_eq.2 (by simp)
 
 end GermEquivalence
 

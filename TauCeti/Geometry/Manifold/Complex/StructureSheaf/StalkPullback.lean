@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 public import TauCeti.Geometry.Manifold.ContMDiff.Defs
 public import TauCeti.Geometry.Manifold.ContMDiff.Germ.Map
 public import TauCeti.Order.Filter.Germ
+public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 
 /-!
 # Pullback of holomorphic stalks by local analytic maps
@@ -29,9 +30,10 @@ It is in particular bijective (`stalkPullback_bijective`), as is pullback along 
 linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a charted-space stalk
 with a stalk on a continuously linearly equivalent model space using any analytic chart, and
-`OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
-`stalkEquivModelSpace` specializes this ring equivalence to the preferred chart, which identifies
-the stalk at `x` of a finite-dimensional manifold with a stalk of a model space in `Type`
+`stalkEquivModelSpace` specializes `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` to the
+preferred chart. In finite dimensions, `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes
+`OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` to `Fin d → ℂ` for a `C¹` chart, which
+identifies the stalk at `x` of a finite-dimensional manifold with a stalk of a model space in `Type`
 (`exists_ringEquiv_stalk_modelSpace`). Together with isolated-point evaluation in dimension zero,
 this gives an induction principle on the complex dimension (`stalk_induction`) for
 isomorphism-invariant ring properties of holomorphic stalks on finite-dimensional boundaryless
@@ -237,19 +239,6 @@ theorem stalkPullback_comp {g : Y → Z} (hg : ∀ᶠ y in 𝓝 (f a), ContMDiff
   exact Germ.inductionOn
     (toFilterGerm K Z (g (f a)) (𝓝 (g (f a))) le_rfl s) fun _ ↦ rfl
 
-/-- Pullback along a composite bundled analytic map `g.comp f` is the composite of the pullbacks
-in reverse order, independently of the local analyticity proof term. -/
-@[simp↓]
-theorem stalkPullback_contMDiffMap_comp (g : C^ω⟮J, Y; K, Z⟯) (f : C^ω⟮I, X; J, Y⟯)
-    (a : X) (hgf : ∀ᶠ w in 𝓝 a, ContMDiffAt I K ω (g.comp f) w)
-    (s : (holomorphicStructureSheaf K Z).presheaf.stalk ((g.comp f) a)) :
-    stalkPullback hgf s =
-      stalkPullback (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt)
-        (stalkPullback (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt) s) :=
-  stalkPullback_comp (f := f) (g := g)
-    (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt)
-    (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt) s
-
 /-- Pullback along a composite of locally analytic maps is the reverse composite of their
 `ℂ`-algebra stalk pullbacks. -/
 theorem stalkPullbackAlgHom_comp {g : Y → Z} {f : X → Y} {x : X}
@@ -257,18 +246,6 @@ theorem stalkPullbackAlgHom_comp {g : Y → Z} {f : X → Y} {x : X}
     stalkPullbackAlgHom (eventually_contMDiffAt_comp hg hf rfl) =
       (stalkPullbackAlgHom hf).comp (stalkPullbackAlgHom hg) :=
   AlgHom.ext (stalkPullback_comp hf hg)
-
-/-- Pullback along a composite bundled analytic map `g.comp f` is the reverse composite of the
-`ℂ`-algebra stalk pullbacks, independently of the local analyticity proof term. -/
-@[simp]
-theorem stalkPullbackAlgHom_contMDiffMap_comp (g : C^ω⟮J, Y; K, Z⟯) (f : C^ω⟮I, X; J, Y⟯)
-    (x : X) (hgf : ∀ᶠ w in 𝓝 x, ContMDiffAt I K ω (g.comp f) w) :
-    stalkPullbackAlgHom hgf =
-      (stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt)).comp
-        (stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt)) :=
-  stalkPullbackAlgHom_comp (f := f) (g := g)
-    (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt)
-    (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt)
 
 /-- Pullback along a composite of locally analytic maps with explicit base points is the reverse
 composite of their `ℂ`-algebra stalk pullbacks. -/
@@ -278,20 +255,6 @@ theorem stalkPullbackAt_comp {g : Y → Z} {f : X → Y} {x : X} {y : Y} {z : Z}
     stalkPullbackAt (eventually_contMDiffAt_comp hg hf hfx) ((congrArg g hfx).trans hgy) =
       (stalkPullbackAt hf hfx).comp (stalkPullbackAt hg hgy) := by
   subst hfx hgy; exact stalkPullbackAlgHom_comp hg hf
-
-/-- Pullback along a composite bundled analytic map `g.comp f` with explicit target base point
-is the reverse composite of the `ℂ`-algebra stalk pullbacks, independently of the proof terms. -/
-@[simp]
-theorem stalkPullbackAt_contMDiffMap_comp (g : C^ω⟮J, Y; K, Z⟯) (f : C^ω⟮I, X; J, Y⟯)
-    {x : X} {z : Z} (hgf : ∀ᶠ w in 𝓝 x, ContMDiffAt I K ω (g.comp f) w)
-    (hgfx : (g.comp f) x = z) :
-    stalkPullbackAt hgf hgfx =
-      (stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt)).comp
-        (stalkPullbackAt (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt) hgfx) := by
-  rw [← stalkPullbackAt_rfl]
-  exact stalkPullbackAt_comp (J := J)
-    (Eventually.of_forall fun _ ↦ g.contMDiff.contMDiffAt) hgfx
-    (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt) rfl
 
 /-! ### Pullback along analytic map germs -/
 
@@ -436,44 +399,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
   {X : Type} [TopologicalSpace X] [ChartedSpace H X]
   {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
-omit [I.Boundaryless] in
-/-- For a chart `c ∈ maximalAtlas I ω X` at `x` and a continuous linear equivalence
-`e : E ≃L[ℂ] V`, the composition `e ∘ c.extend I` is `C^ω` on a neighbourhood of `x`. -/
-theorem eventually_contMDiffAt_comp_extend (c : OpenPartialHomeomorph X H)
-    (hc : c ∈ IsManifold.maximalAtlas I ω X) {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
-    ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℂ, V) ω (e ∘ c.extend I) y :=
-  (c.open_source.eventually_mem hx).mono fun y hy ↦
-    e.contDiff.contMDiff.contMDiffAt.comp y (c.contMDiffAt_extend hc hy)
-
-omit [ChartedSpace H X] in
-private theorem eventually_symm_mem_extend_target (c : OpenPartialHomeomorph X H)
-    {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
-    ∀ᶠ z in 𝓝 (e (c.extend I x)), e.symm z ∈ (c.extend I).target := by
-  have h := e.symm.continuous.tendsto (e (c.extend I x))
-  rw [e.symm_apply_apply] at h
-  exact h.eventually (c.isOpen_extend_target.mem_nhds
-    ((c.extend I).map_source (by simpa only [c.extend_source] using hx)))
-
-/-- For a boundaryless model, a chart `c ∈ maximalAtlas I ω X` at `x`, and a continuous linear
-equivalence `e : E ≃L[ℂ] V`, the inverse map `(c.extend I).symm ∘ e.symm` is `C^ω` on a
-neighbourhood of `e (c.extend I x)`. -/
-theorem eventually_contMDiffAt_extend_symm_comp_symm (c : OpenPartialHomeomorph X H)
-    (hc : c ∈ IsManifold.maximalAtlas I ω X) {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
-    ∀ᶠ z in 𝓝 (e (c.extend I x)), ContMDiffAt 𝓘(ℂ, V) I ω ((c.extend I).symm ∘ e.symm) z := by
-  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
-  exact ((contMDiffOn_extend_symm hc).contMDiffAt (by
-    rw [← c.extend_target']
-    exact c.isOpen_extend_target.mem_nhds hz)).comp z
-      e.symm.contDiff.contMDiff.contMDiffAt
-
-omit [ChartedSpace H X] in
-/-- Near `e (c.extend I x)`, `(c.extend I).symm ∘ e.symm` is a right inverse to `e ∘ c.extend I`. -/
-theorem eventually_comp_extend_symm_comp_symm (c : OpenPartialHomeomorph X H)
-    {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
-    ∀ᶠ z in 𝓝 (e (c.extend I x)), (e ∘ c.extend I) (((c.extend I).symm ∘ e.symm) z) = z := by
-  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
-  simp only [Function.comp_apply, (c.extend I).right_inv hz, e.apply_symm_apply]
 
 /-- For a boundaryless model, an analytic chart identifies a holomorphic stalk with a stalk on a
 continuously linearly equivalent model space `V : Type`. No global manifold instance is required. -/

@@ -171,15 +171,6 @@ theorem map_apply {U V : (Opens (TopCat.of X))ᵒᵖ} (h : U ⟶ V)
 theorem algebraMap_apply (U : (Opens (TopCat.of X))ᵒᵖ) (c : ℂ) (x : ↥(unop U)) :
     algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj U) c x = c := (rfl)
 
-/-- Restriction along open inclusions in `holomorphicStructureSheaf` preserves complex scalar
-sections. -/
-@[simp]
-theorem presheaf_map_algebraMap {U V : Opens X} (h : U ⟶ V) (c : ℂ) :
-    ((holomorphicStructureSheaf I X).presheaf.map h.op).hom
-      (algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op V)) c) =
-      algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op U)) c :=
-  ext fun _ ↦ by simp
-
 variable (I) in
 /-- Restriction of holomorphic sections along an inclusion `V ≤ U` of open subsets, bundled as a
 `ℂ`-algebra homomorphism. -/
@@ -210,6 +201,18 @@ theorem coe_restrictAlgHom_ringHom {U V : Opens X} (h : V ≤ U) :
       (β := no_index ((holomorphicStructureSheaf I X).obj.obj (op V)))
       (restrictAlgHom I h) =
       ((holomorphicStructureSheaf I X).obj.map (op (homOfLE h))).hom := (rfl)
+
+/-- Restriction along open inclusions in `holomorphicStructureSheaf` preserves complex scalar
+sections. -/
+@[simp]
+theorem presheaf_map_algebraMap {U V : Opens X} (h : U ⟶ V) (c : ℂ) :
+    ((holomorphicStructureSheaf I X).presheaf.map h.op).hom
+      (algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op V)) c) =
+      algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op U)) c := by
+  rw [Subsingleton.elim h (homOfLE (leOfHom h))]
+  change (((holomorphicStructureSheaf I X).obj.map (op (homOfLE (leOfHom h)))).hom) _ = _
+  rw [← coe_restrictAlgHom_ringHom I (leOfHom h)]
+  exact (restrictAlgHom I (leOfHom h)).commutes c
 
 /-- Taking the stalk germ at `x ∈ V` after `restrictAlgHom` recovers the germ of the original
 section on `U`. -/
@@ -504,15 +507,6 @@ theorem stalkPrecomp_id (x : X) : stalkPrecomp I X id contMDiff_id x = RingHom.i
   ext s
   obtain ⟨U, hx, g, rfl⟩ := (holomorphicStructureSheaf I X).presheaf.exists_germ_eq s
   exact stalkPrecomp_germ I X id contMDiff_id x U hx g
-
-/-- Precomposition on stalks along a globally analytic map fixes `ℂ`-scalars. -/
-@[simp]
-theorem stalkPrecomp_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (x : X) (c : ℂ) :
-    stalkPrecomp I X f hf x (algebraMap ℂ _ c) = algebraMap ℂ _ c := by
-  have hxY : f x ∈ (⊤ : Opens Y) := trivial
-  have hxX : x ∈ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj ⊤ := hxY
-  rw [← germ_algebraMap J Y ⊤ (f x) hxY c, stalkPrecomp_germ, precomp_algebraMap]
-  exact germ_algebraMap I X _ x hxX c
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}

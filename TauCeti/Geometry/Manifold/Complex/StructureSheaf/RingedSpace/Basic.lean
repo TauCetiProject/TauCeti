@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.RingedSpace.Defs
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Maps and open restrictions of holomorphic locally ringed spaces
@@ -206,15 +207,6 @@ theorem locallyRingedSpaceMap_comp {f : X → Y} (hf : ContMDiff I J ω f)
           (PresheafedSpace.comp_c_app_apply (locallyRingedSpaceMap f hf).toHom
             (locallyRingedSpaceMap g hg).toHom (op U) s).symm))
 
-/-- `locallyRingedSpaceMap` sends a composite bundled analytic map `g.comp f` to the composite
-morphism, independently of the analyticity proof term. -/
-@[simp]
-theorem locallyRingedSpaceMap_contMDiffMap_comp (g : C^ω⟮J, Y; K, Z⟯) (f : C^ω⟮I, X; J, Y⟯)
-    (hgf : ContMDiff I K ω (g.comp f)) :
-    locallyRingedSpaceMap (g.comp f) hgf =
-      locallyRingedSpaceMap f f.contMDiff ≫ locallyRingedSpaceMap g g.contMDiff :=
-  locallyRingedSpaceMap_comp f.contMDiff g.contMDiff
-
 /-- Inclusion of an open subset induces an open immersion of holomorphic locally ringed spaces. -/
 instance instIsOpenImmersionLocallyRingedSpaceMapSubtypeVal (U : Opens X) :
     LocallyRingedSpace.IsOpenImmersion
@@ -327,12 +319,10 @@ theorem restrictLocallyRingedSpaceIso_inv_appLE (U : Opens X) (V W : Opens U)
     (PresheafedSpace.Hom.appLE_def ((locallyRingedSpace I X).ofRestrict e).toHom
       (e.isOpenMap.functor.obj V) V he₁).trans <|
       (congrArg (· ≫ ((locallyRingedSpace I X).restrict e).presheaf.map (homOfLE he₁).op)
-        ((PresheafedSpace.ofRestrict_c_app (locallyRingedSpace I X).toPresheafedSpace e
-          (op (e.isOpenMap.functor.obj V))).trans (Category.id_comp _).symm)).trans <|
+        (PresheafedSpace.ofRestrict_c_app (locallyRingedSpace I X).toPresheafedSpace e
+          (op (e.isOpenMap.functor.obj V)))).trans <|
         ((holomorphicStructureSheaf I X).presheaf.map_comp _ _).symm.trans <|
-          (congrArg (holomorphicStructureSheaf I X).presheaf.map
-            (Subsingleton.elim _ (𝟙 (op (e.isOpenMap.functor.obj V))))).trans
-            ((holomorphicStructureSheaf I X).presheaf.map_id _)
+          TopCat.Presheaf.map_eq_id (holomorphicStructureSheaf I X).presheaf _
   exact (Category.id_comp
       ((restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV)).symm.trans <|
     (congrArg (· ≫ (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV) hof.symm).trans
@@ -399,6 +389,75 @@ theorem restrictLocallyRingedSpaceIso_hom_appLE_apply (U : Opens X) (V W : Opens
         (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE W W hWW_inv).hom s) = _
     rw [← hfac, Category.assoc, hid, Category.comp_id]
   rw [← hinv, hcomp, map_apply]
+
+private theorem stalkSpecializes_of_eq {T : TopCat} {P : TopCat.Presheaf CommRingCat T}
+    {x y : T} (h : x = y) :
+    P.stalkSpecializes (specializes_of_eq h) = eqToHom (congrArg P.stalk h.symm) := by
+  subst h; simp
+
+/-- On stalks at `x : U`, `(restrictLocallyRingedSpaceIso I X U).inv.stalkMap x` factors through
+`LocallyRingedSpace.restrictStalkIso` and the open-inclusion stalk map. -/
+theorem restrictLocallyRingedSpaceIso_inv_stalkMap (U : Opens X) (x : U) :
+    (restrictLocallyRingedSpaceIso I X U).inv.stalkMap x =
+      ((locallyRingedSpace I X).restrictStalkIso (Opens.isOpenEmbedding (X := TopCat.of X) U)
+          ((restrictLocallyRingedSpaceIso I X U).inv.base x)).hom ≫
+        eqToHom (congrArg (locallyRingedSpace I X).presheaf.stalk
+          (by rw [restrictLocallyRingedSpaceIso_inv_base]; rfl)) ≫
+        (locallyRingedSpaceMap (I := I) (J := I)
+          (Subtype.val : U → X) contMDiff_subtypeVal).stalkMap x := by
+  let e := Opens.isOpenEmbedding (X := TopCat.of X) U
+  let r := (locallyRingedSpace I X).restrictStalkIso e
+    ((restrictLocallyRingedSpaceIso I X U).inv.base x)
+  refine (Iso.inv_comp_eq r).1 ?_
+  have h1 : r.inv = ((locallyRingedSpace I X).ofRestrict e).stalkMap
+      ((restrictLocallyRingedSpaceIso I X U).inv.base x) :=
+    LocallyRingedSpace.restrictStalkIso_inv_eq_ofRestrict (locallyRingedSpace I X) e _
+  have h2 := LocallyRingedSpace.stalkMap_comp (restrictLocallyRingedSpaceIso I X U).inv
+    ((locallyRingedSpace I X).ofRestrict e) x
+  have h3 := LocallyRingedSpace.stalkMap_congr_hom _ _
+    (restrictLocallyRingedSpaceIso_inv_comp_ofRestrict (I := I) (X := X) U) x
+  have h4 := stalkSpecializes_of_eq (P := (locallyRingedSpace I X).presheaf)
+    (by rw [LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply,
+          restrictLocallyRingedSpaceIso_inv_base]; rfl :
+      ((restrictLocallyRingedSpaceIso I X U).inv ≫
+        (locallyRingedSpace I X).ofRestrict e).base x =
+        (locallyRingedSpaceMap (I := I) (J := I)
+          (Subtype.val : U → X) contMDiff_subtypeVal).base x)
+  exact (congrArg (fun k ↦ CategoryStruct.comp k
+    ((restrictLocallyRingedSpaceIso I X U).inv.stalkMap x)) h1).trans <|
+    h2.symm.trans <| h3.trans (congrArg (fun k ↦ CategoryStruct.comp k _) h4)
+
+/-- On stalks at `x : U`, `(restrictLocallyRingedSpaceIso I X U).hom.stalkMap x` factors through
+the inverse open-inclusion stalk map and `LocallyRingedSpace.restrictStalkIso`. -/
+theorem restrictLocallyRingedSpaceIso_hom_stalkMap (U : Opens X) (x : U) :
+    (restrictLocallyRingedSpaceIso I X U).hom.stalkMap x =
+      inv ((locallyRingedSpaceMap (I := I) (J := I)
+          (Subtype.val : U → X) contMDiff_subtypeVal).stalkMap
+          ((restrictLocallyRingedSpaceIso I X U).hom.base x)) ≫
+        eqToHom (congrArg (locallyRingedSpace I X).presheaf.stalk
+          (by rw [restrictLocallyRingedSpaceIso_hom_base]; rfl)) ≫
+        ((locallyRingedSpace I X).restrictStalkIso
+          (Opens.isOpenEmbedding (X := TopCat.of X) U) x).inv := by
+  let e := Opens.isOpenEmbedding (X := TopCat.of X) U
+  let ι := locallyRingedSpaceMap (I := I) (J := I) (Subtype.val : U → X) contMDiff_subtypeVal
+  refine (IsIso.eq_inv_comp (ι.stalkMap
+    ((restrictLocallyRingedSpaceIso I X U).hom.base x))).2 ?_
+  have h1 := LocallyRingedSpace.stalkMap_comp (restrictLocallyRingedSpaceIso I X U).hom ι
+    (x : (locallyRingedSpace I X).restrict e)
+  have h2 := LocallyRingedSpace.stalkMap_congr_hom _ _
+    (restrictLocallyRingedSpaceIso_hom_comp_locallyRingedSpaceMap (I := I) (X := X) U)
+    (x : (locallyRingedSpace I X).restrict e)
+  have h3 := stalkSpecializes_of_eq (P := (locallyRingedSpace I X).presheaf)
+    (ConcreteCategory.congr_hom (congrArg
+      (fun k : (locallyRingedSpace I X).restrict e ⟶ locallyRingedSpace I X ↦ k.base)
+      (restrictLocallyRingedSpaceIso_hom_comp_locallyRingedSpaceMap (I := I) (X := X) U))
+      (x : (locallyRingedSpace I X).restrict e))
+  have h4 : ((locallyRingedSpace I X).ofRestrict e).stalkMap x =
+      ((locallyRingedSpace I X).restrictStalkIso e x).inv :=
+    (LocallyRingedSpace.restrictStalkIso_inv_eq_ofRestrict (locallyRingedSpace I X) e x).symm
+  exact h1.symm.trans <| h2.trans <|
+    (congrArg (fun k ↦ CategoryStruct.comp k _) h3).trans
+      (congrArg (fun k ↦ CategoryStruct.comp _ k) h4)
 
 end LocallyRingedSpace
 

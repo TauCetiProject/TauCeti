@@ -17,7 +17,8 @@ sections `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` are all monomorphisms is an epimorphism
 presheafed-space criterion `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`.
 We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`), lifting a sheaf isomorphism over a
-fixed base (`isoOfSheafIso`, `isoOfSheafIso_hom_c_app`, `isoOfSheafIso_inv_c_app`), and stalk
+fixed base (`isoOfSheafIso`, `isoOfSheafIso_hom_c_app`, `isoOfSheafIso_inv_c_app`,
+`isoOfSheafIso_hom_stalkMap`, `isoOfSheafIso_inv_stalkMap`), and stalk
 locality inherited from a factorization (`isLocalHom_stalkMap_of_comp_eq`). Descent along quotient
 maps is in `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
@@ -109,6 +110,34 @@ theorem isoOfSheafIso_inv_c_app {T : TopCat} {P Q : TopCat.Sheaf CommRingCat T}
     (PresheafedSpace.Hom.iso_inv_appLE_eq
       ((forgetToSheafedSpace ⋙ SheafedSpace.forgetToPresheafedSpace).mapIso e)
       U U le_rfl le_rfl hf hg)
+
+/-- On stalks at `x`, `(isoOfSheafIso hP hQ θ).hom` acts by the stalk functor applied to
+`θ.inv.hom`. -/
+@[simp]
+theorem isoOfSheafIso_hom_stalkMap {T : TopCat} {P Q : TopCat.Sheaf CommRingCat T}
+    (hP : ∀ x : T, IsLocalRing (P.presheaf.stalk x))
+    (hQ : ∀ x : T, IsLocalRing (Q.presheaf.stalk x))
+    (θ : P ≅ Q) (x : T) :
+    (isoOfSheafIso hP hQ θ).hom.stalkMap x =
+      (TopCat.Presheaf.stalkFunctor CommRingCat x).map θ.inv.hom := by
+  refine TopCat.Presheaf.stalk_hom_ext Q.presheaf fun U hx ↦ ?_
+  have h1 := LocallyRingedSpace.stalkMap_germ (isoOfSheafIso hP hQ θ).hom U x hx
+  rw [isoOfSheafIso_hom_c_app] at h1
+  exact h1.trans (TopCat.Presheaf.stalkFunctor_map_germ U x hx θ.inv.hom).symm
+
+/-- On stalks at `x`, `(isoOfSheafIso hP hQ θ).inv` acts by the stalk functor applied to
+`θ.hom.hom`. -/
+@[simp]
+theorem isoOfSheafIso_inv_stalkMap {T : TopCat} {P Q : TopCat.Sheaf CommRingCat T}
+    (hP : ∀ x : T, IsLocalRing (P.presheaf.stalk x))
+    (hQ : ∀ x : T, IsLocalRing (Q.presheaf.stalk x))
+    (θ : P ≅ Q) (x : T) :
+    (isoOfSheafIso hP hQ θ).inv.stalkMap x =
+      (TopCat.Presheaf.stalkFunctor CommRingCat x).map θ.hom.hom := by
+  refine TopCat.Presheaf.stalk_hom_ext P.presheaf fun U hx ↦ ?_
+  have h1 := LocallyRingedSpace.stalkMap_germ (isoOfSheafIso hP hQ θ).inv U x hx
+  rw [isoOfSheafIso_inv_c_app] at h1
+  exact h1.trans (TopCat.Presheaf.stalkFunctor_map_germ U x hx θ.hom.hom).symm
 
 /-- If `c : X ⟶ Y` and `g : Y.toPresheafedSpace ⟶ Z.toPresheafedSpace` compose to the underlying
 morphism of `f : X ⟶ Z` and `c.base x' = x`, then the stalk map of `g` at `x` is local. -/

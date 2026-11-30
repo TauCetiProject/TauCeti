@@ -125,19 +125,28 @@ end
 
 /-! ### Hadamard's lemma for holomorphic germs -/
 
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+  (e : OpenPartialHomeomorph X H) (he : e ∈ maximalAtlas I ω X) {x : X}
+
+include he in
+/-- Every representative of a holomorphic germ at `x` is analytic at `e.extend I x` when read in
+the extended chart `e.extend I`. -/
+theorem analyticAt_comp_symm_of_toFilterGerm_eq (hx : x ∈ e.source)
+    {s : (holomorphicStructureSheaf I X).presheaf.stalk x} {φ : X → ℂ}
+    (hφ : toFilterGerm I X x (𝓝 x) le_rfl s = φ) :
+    AnalyticAt ℂ (φ ∘ (e.extend I).symm) (e.extend I x) := by
+  simpa only [OpenPartialHomeomorph.extend_coe, Function.comp_apply] using
+    ((exists_toFilterGerm_nhds_eq_iff.1 ⟨s, hφ⟩).self_of_nhds.analyticAt_comp_extend_symm he hx)
+
+end
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {X : Type} [TopologicalSpace X] [ChartedSpace E X]
   (e : OpenPartialHomeomorph X E) (he : e ∈ maximalAtlas 𝓘(ℂ, E) ω X) {x : X}
-
-include he in
-/-- Every representative of a holomorphic germ at `x` is analytic at `e x` when read in the
-chart `e`. -/
-theorem analyticAt_comp_symm_of_toFilterGerm_eq (hx : x ∈ e.source)
-    {s : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x} {φ : X → ℂ}
-    (hφ : toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl s = φ) :
-    AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
-  simpa using ((exists_toFilterGerm_nhds_eq_iff.1 ⟨s, hφ⟩).self_of_nhds).analyticAt_comp_extend_symm
-    he hx
 
 include he in
 /-- Every representative of a germ in the square of the ideal of germs vanishing at `x` has
@@ -160,9 +169,11 @@ private theorem hasFDerivAt_comp_symm_of_mem_ker_eval_sq (hx : x ∈ e.source)
     have hγ0 : γ x = 0 := (eval_eq_of_toFilterGerm_eq (hγ _ _)).symm.trans hc
     have hev : φ =ᶠ[𝓝 x] α * γ := by
       rw [← Germ.coe_eq, ← hφ, map_mul, hα, hγ, Germ.coe_mul]
-    have hprod := (analyticAt_comp_symm_of_toFilterGerm_eq e he hx (hα _ _)).differentiableAt
-      |>.hasFDerivAt.mul
-        (analyticAt_comp_symm_of_toFilterGerm_eq e he hx (hγ _ _)).differentiableAt.hasFDerivAt
+    have hprod :=
+      (AnalyticAt.differentiableAt (by
+        simpa using analyticAt_comp_symm_of_toFilterGerm_eq e he hx (hα _ _))).hasFDerivAt.mul
+        (AnalyticAt.differentiableAt (by
+          simpa using analyticAt_comp_symm_of_toFilterGerm_eq e he hx (hγ _ _))).hasFDerivAt
     refine (hprod.congr_fderiv ?_).congr_of_eventuallyEq (hsymm.eventually hev)
     ext v
     simp [e.left_inv hx, hα0, hγ0]
@@ -187,8 +198,8 @@ theorem exists_eq_sum_holomorphicLinearCoordinateGerm_mul [Fintype ι] (hx : x �
         (LinearMap.toContinuousLinearMap (b.coord i)) hx * q i ∧
       ∀ i, eval 𝓘(ℂ, E) X x (q i) = fderiv ℂ (φ ∘ e.symm) (e x) (b i) := by
   have hφx : φ x = 0 := (eval_eq_of_toFilterGerm_eq hφ).symm.trans hs
-  obtain ⟨G, hG, hGx, hGeq⟩ :=
-    (analyticAt_comp_symm_of_toFilterGerm_eq e he hx hφ).exists_analyticAt_eventually_sub_eq
+  obtain ⟨G, hG, hGx, hGeq⟩ := AnalyticAt.exists_analyticAt_eventually_sub_eq
+    (by simpa using analyticAt_comp_symm_of_toFilterGerm_eq e he hx hφ)
   -- The coefficient `G (e y) (b i)` has a holomorphic germ `q i` at `x`.
   have hq (i : ι) : ∃ q : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x,
       toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl q = (fun y ↦ G (e y) (b i) : X → ℂ) := by

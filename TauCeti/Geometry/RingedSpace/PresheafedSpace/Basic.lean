@@ -186,7 +186,7 @@ theorem iso_hom_appLE_comp_inv_appLE {X Y : PresheafedSpace.{v, u, w} C} (e : X 
     e.hom.appLE U V hUV ≫ e.inv.appLE V U hVU = 𝟙 (Y.presheaf.obj (op U)) := by
   have h := appLE_comp_appLE e.inv e.hom U V U hUV hVU
   rw [h, congr_appLE e.inv_hom_id _ (by simp), id_appLE]
-  exact (congrArg Y.presheaf.map (Subsingleton.elim _ (𝟙 (op U)))).trans (Y.presheaf.map_id (op U))
+  exact TopCat.Presheaf.map_eq_id Y.presheaf _
 
 /-- If `e : X ≅ Y` is an isomorphism of presheafed spaces with `e.hom.appLE U V hUV = f` and
 `g ≫ f = 𝟙 (X.presheaf.obj (op V))`, then `e.inv.appLE V U hVU = g`. -/

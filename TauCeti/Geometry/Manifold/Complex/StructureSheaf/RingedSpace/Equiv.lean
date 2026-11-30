@@ -408,17 +408,6 @@ theorem ofContMDiff_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ
     ofContMDiff (g ∘ f) (hg.comp hf) = (ofContMDiff g hg).comp (ofContMDiff f hf) :=
   Subtype.ext (locallyRingedSpaceMap_comp hf hg)
 
-/-- `LocallyRingedSpaceCLinearHom.ofContMDiff` sends a composite bundled analytic map `g.comp f`
-to the composite `ℂ`-linear morphism, independently of the analyticity proof term. -/
-@[simp]
-theorem ofContMDiff_contMDiffMap_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
-    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
-    {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
-    (g : C^ω⟮J, Y; K, Z⟯) (f : C^ω⟮I, X; J, Y⟯) (hgf : ContMDiff I K ω (g.comp f)) :
-    ofContMDiff (g.comp f) hgf =
-      (ofContMDiff g g.contMDiff).comp (ofContMDiff f f.contMDiff) :=
-  ofContMDiff_comp f.contMDiff g.contMDiff
-
 /-- The `ℂ`-algebra homomorphism induced on holomorphic sections over `U : Opens Y` by a
 `ℂ`-linear morphism `φ : LocallyRingedSpaceCLinearHom I X J Y`. -/
 def sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y) :
@@ -440,6 +429,27 @@ theorem toRingHom_sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U :
 theorem sectionAlgHom_apply (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y)
     (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
     φ.sectionAlgHom U s = (φ.val.c.app (op U)).hom s := (rfl)
+
+/-- `sectionAlgHom` commutes with `restrictAlgHom` on open subsets. -/
+theorem sectionAlgHom_comp_restrictAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y)
+    {U V : Opens Y} (h : V ≤ U) :
+    (φ.sectionAlgHom V).comp (restrictAlgHom J h) =
+      (restrictAlgHom I ((Opens.map φ.val.base).monotone h)).comp (φ.sectionAlgHom U) := by
+  refine AlgHom.ext fun s ↦ ?_
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, sectionAlgHom_apply, sectionAlgHom_apply,
+    ← RingHom.coe_coe (restrictAlgHom J h), coe_restrictAlgHom_ringHom,
+    ← RingHom.coe_coe (restrictAlgHom I _), coe_restrictAlgHom_ringHom]
+  have hnat := congrArg (fun k ↦ CommRingCat.Hom.hom k s) (φ.val.c.naturality (homOfLE h).op)
+  rw [CommRingCat.hom_comp, CommRingCat.hom_comp, RingHom.comp_apply, RingHom.comp_apply] at hnat
+  exact hnat
+
+/-- `sectionAlgHom` applied to a restricted section agrees with restricting the pulled-back
+section. -/
+theorem sectionAlgHom_restrictAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y)
+    {U V : Opens Y} (h : V ≤ U) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    φ.sectionAlgHom V (restrictAlgHom J h s) =
+      restrictAlgHom I ((Opens.map φ.val.base).monotone h) (φ.sectionAlgHom U s) :=
+  AlgHom.congr_fun (φ.sectionAlgHom_comp_restrictAlgHom h) s
 
 /-- The `ℂ`-algebra section map of `LocallyRingedSpaceCLinearHom.id I X` is `AlgHom.id`. -/
 @[simp]
@@ -482,6 +492,15 @@ theorem toRingHom_stalkAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X
 theorem stalkAlgHom_apply (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X)
     (s : (holomorphicStructureSheaf J Y).presheaf.stalk (φ.val.base x)) :
     φ.stalkAlgHom x s = (φ.val.stalkMap x).hom s := (rfl)
+
+/-- `φ.stalkAlgHom x` sends the germ of a section `s` on `U` to the germ of
+`φ.sectionAlgHom U s`. -/
+theorem stalkAlgHom_germ (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X) (U : Opens Y)
+    (hx : φ.val.base x ∈ U) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    φ.stalkAlgHom x ((holomorphicStructureSheaf J Y).presheaf.germ U (φ.val.base x) hx s) =
+      (holomorphicStructureSheaf I X).presheaf.germ
+        ((Opens.map φ.val.base).obj U) x hx (φ.sectionAlgHom U s) :=
+  LocallyRingedSpace.stalkMap_germ_apply φ.val U x hx s
 
 /-- The `ℂ`-algebra stalk map of `LocallyRingedSpaceCLinearHom.id I X` is `AlgHom.id`. -/
 @[simp]
