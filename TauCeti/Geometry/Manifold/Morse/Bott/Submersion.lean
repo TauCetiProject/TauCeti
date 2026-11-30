@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Bott.Count
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Submersion
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
@@ -50,6 +51,8 @@ the connected components of the critical set.
   nondegenerate critical point of `f` is a Morse–Bott critical submanifold of `f ∘ π`.
 * `TauCeti.IsMorse.isMorseBottFamily_comp`: the fibres of a submersion over the critical points of
   a Morse function, when nonempty and connected, exhibit `f ∘ π` as a Morse–Bott function.
+* `TauCeti.IsMorse.index_isMorseBottFamily_comp`: the fibre over a critical point `p` has the
+  Morse index of `f` at `p`.
 
 ## References
 
@@ -213,5 +216,22 @@ theorem IsMorse.isMorseBottFamily_comp (hf : IsMorse I f) (hπ : ContMDiff I' I 
       ((hreg z).mem_criticalPoints_comp_iff ((hπ z).mdifferentiableAt (by simp))
         ((hf.contMDiff (π z)).mdifferentiableAt (by simp))).1 hz
     exact mem_iUnion.2 ⟨⟨π z, hπz⟩, ⟨z, rfl⟩, by rw [SmoothEmbedding.coe_ofIsSmoothEmbedding]⟩
+
+/-- **The index of a fibre is the Morse index of its base point.** In the Morse–Bott family
+`TauCeti.IsMorse.isMorseBottFamily_comp` of the pullback `f ∘ π`, the fibre over a critical point
+`p` of `f` has index the Morse index of `f` at `p`. -/
+theorem IsMorse.index_isMorseBottFamily_comp (hf : IsMorse I f) (hπ : ContMDiff I' I ∞ π)
+    (hreg : ∀ z, IsRegularPoint I' I π z)
+    (hconn : ∀ p ∈ criticalPoints I f, IsConnected {z | π z = p}) (p : criticalPoints I f) :
+    letI (p : criticalPoints I f) := regularFiberChartedSpace (by simp) hπ
+      BoundarylessManifold.isInteriorPoint (isRegularValue_iff.2 fun z _ ↦ hreg z) (c := p.val)
+    (hf.isMorseBottFamily_comp hπ hreg hconn).index p = manifoldMorseIndex I f p := by
+  let (p : criticalPoints I f) := regularFiberChartedSpace (by simp) hπ
+    BoundarylessManifold.isInteriorPoint (isRegularValue_iff.2 fun z _ ↦ hreg z) (c := p.val)
+  set h := hf.isMorseBottFamily_comp hπ hreg hconn
+  have hz : π (h.nonempty p).some = p := (h.nonempty p).some.property
+  rw [h.index_def, SmoothEmbedding.ofIsSmoothEmbedding_apply,
+    (hreg _).manifoldMorseIndex_comp ((hf.contMDiff _).of_le (by simp)) ((hπ _).of_le (by simp))
+      (hz.symm ▸ p.property), hz]
 
 end TauCeti
