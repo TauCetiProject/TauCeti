@@ -206,52 +206,36 @@ theorem lcomp_of_surjective {R T M₁ M₂ M₃ : Type*} (Q : Type*) [Ring R] [S
     simp
   · rw [← hy, LinearMap.comp_assoc, exac.linearMap_comp_eq_zero, LinearMap.comp_zero y]
 
-/-- If `M₁ --f--> M₂ --g--> M₃` is exact and a linear map `φ : M₂ →ₗ[R] E` satisfies
-`φ ∘ₗ f = 0`, then `φ` takes equal values on elements with the same image under `g`. -/
-theorem apply_eq_of_comp_eq_zero {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
-    [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
-    [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
-    (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) {x₁ x₂ : M₂} (h : g x₁ = g x₂) :
-    φ x₁ = φ x₂ :=
-  sub_eq_zero.mp <| by
-    obtain ⟨z, hz⟩ := (hex (x₁ - x₂)).mp (by simp [h])
-    rw [← map_sub, ← hz]
-    exact LinearMap.congr_fun hφ z
-
 /-- Given an exact pair `M₁ --f--> M₂ --g--> M₃` and a linear map `φ : M₂ →ₗ[R] E` satisfying
 `φ ∘ₗ f = 0`, factor `φ` through `LinearMap.range g`. -/
-noncomputable def liftRange {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+noncomputable def liftRange {R M₁ M₂ M₃ E : Type*} [Ring R] [AddCommMonoid M₁] [Module R M₁]
     [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
     [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) :
-    LinearMap.range g →ₗ[R] E where
-  toFun y := φ (LinearMap.mem_range.mp y.property).choose
-  map_add' y₁ y₂ := by
-    rw [← map_add]
-    exact hex.apply_eq_of_comp_eq_zero φ hφ <| by
-      rw [(LinearMap.mem_range.mp (y₁ + y₂).property).choose_spec, map_add,
-        (LinearMap.mem_range.mp y₁.property).choose_spec,
-        (LinearMap.mem_range.mp y₂.property).choose_spec, Submodule.coe_add]
-  map_smul' r y := by
-    rw [← map_smul]
-    exact hex.apply_eq_of_comp_eq_zero φ hφ <| by
-      rw [(LinearMap.mem_range.mp (r • y).property).choose_spec, map_smul,
-        (LinearMap.mem_range.mp y.property).choose_spec, SetLike.val_smul, RingHom.id_apply]
+    LinearMap.range g →ₗ[R] E :=
+  (LinearMap.range f).liftQ φ (LinearMap.range_le_ker_iff.mpr hφ) ∘ₗ
+    (Submodule.quotEquivOfEq _ _ hex.linearMap_ker_eq.symm ≪≫ₗ
+      g.quotKerEquivRange).symm.toLinearMap
 
 /-- Evaluating `hex.liftRange φ hφ` at `⟨g x, x, rfl⟩` recovers `φ x`. -/
 @[simp]
-theorem liftRange_apply {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+theorem liftRange_apply {R M₁ M₂ M₃ E : Type*} [Ring R] [AddCommMonoid M₁] [Module R M₁]
     [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
     [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) (x : M₂) :
     hex.liftRange φ hφ ⟨g x, x, rfl⟩ = φ x := by
-  dsimp only [liftRange, LinearMap.coe_mk, AddHom.coe_mk]
-  exact hex.apply_eq_of_comp_eq_zero φ hφ
-    ((LinearMap.mem_range.mp (⟨g x, x, rfl⟩ : LinearMap.range g).property).choose_spec)
+  have h1 : g.quotKerEquivRange.symm ⟨g x, x, rfl⟩ = Submodule.Quotient.mk x :=
+    LinearMap.quotKerEquivRange_symm_apply_image g x ⟨x, rfl⟩
+  have h2 : (Submodule.quotEquivOfEq _ _ hex.linearMap_ker_eq.symm).symm
+      (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
+    (LinearEquiv.symm_apply_eq _).mpr rfl
+  dsimp only [liftRange]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    h1, h2, Submodule.liftQ_apply]
 
 /-- Precomposing `hex.liftRange φ hφ` with `g.rangeRestrict` recovers `φ`. -/
 @[simp]
-theorem liftRange_comp_rangeRestrict {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
+theorem liftRange_comp_rangeRestrict {R M₁ M₂ M₃ E : Type*} [Ring R] [AddCommMonoid M₁]
     [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
     [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) :
