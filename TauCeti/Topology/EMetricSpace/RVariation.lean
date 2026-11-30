@@ -25,21 +25,27 @@ exponent `r : ℝ≥0∞`, the `r`-variation `rEVariationOn r f s` of `f` on a s
   itself, so even a constant function can have infinite `0`-variation.
 
 It takes values in `ℝ≥0∞`, so that it is defined for every function. At `r = 1` it is Mathlib's
-total variation `eVariationOn`. This is the `p`-variation of rough path theory
-(Lyons–Caruana–Lévy, *Differential Equations Driven by Rough Paths*, Definition 1.5, p. 4).
+total variation `eVariationOn`. The definition generalizes the `p`-variation of rough path
+theory (Lyons–Caruana–Lévy, *Differential Equations Driven by Rough Paths*, Definition 1.5, p. 4),
+which is given there for `1 ≤ p < ∞` and paths on an interval, to every exponent `r : ℝ≥0∞`,
+every linear order `α` and every `EDist` on `E`.
 
 ## Main definitions and results
 
 * `TauCeti.rEVariationOn r f s`: the `r`-variation of `f` on `s`.
 * `TauCeti.rEVariationOn_zero`, `TauCeti.rEVariationOn_top`,
   `TauCeti.rEVariationOn_of_ne_zero_of_ne_top`: the three cases of the definition.
-* `TauCeti.rEVariationOn.sum_le`: each `ℓ^r` sum of increments along a monotone sequence in `s`
-  is bounded by the `r`-variation; `TauCeti.rEVariationOn_le_iff` is the converse bound.
+* `TauCeti.rEVariationOn.sum_le`: for `0 < r < ∞`, the powered sum
+  `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹` of the first `n` increments along a
+  monotone sequence `u` in `s` is bounded by the `r`-variation; `TauCeti.rEVariationOn_le_iff`
+  is the converse bound.
 * `TauCeti.rEVariationOn.mono`: the `r`-variation is monotone in the set.
 * `TauCeti.rEVariationOn_one`: the `1`-variation is `eVariationOn`.
-* `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`
-  (Lyons–Caruana–Lévy, Lemma 1.6, pp. 4–5), and so
-  `TauCeti.rEVariationOn_le_eVariationOn`: for `1 ≤ r` it is at most the total variation.
+* `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`; this
+  generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, stated there for `1 ≤ r` and paths on
+  an interval.
+* `TauCeti.rEVariationOn_le_eVariationOn`: for every `1 ≤ r`, including the oscillation case
+  `r = ∞`, the `r`-variation is at most the total variation.
 
 ## Implementation notes
 
@@ -84,7 +90,8 @@ theorem rEVariationOn_top (f : α → E) (s : Set α) :
   simp [rEVariationOn]
 
 /-- For `0 < r < ∞`, the `r`-variation is the supremum over finite monotone sequences `u` in `s`
-of the `ℓ^r` norm of the increments of `f` along `u`. -/
+of the powered sum `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹` of the first `n`
+increments of `f` along `u`. -/
 theorem rEVariationOn_of_ne_zero_of_ne_top {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     (s : Set α) :
     rEVariationOn r f s = ⨆ p : ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s },
@@ -92,8 +99,9 @@ theorem rEVariationOn_of_ne_zero_of_ne_top {r : ℝ≥0∞} (hr : r ≠ 0) (hr' 
         r.toReal⁻¹ := by
   simp [rEVariationOn, hr, hr']
 
-/-- For `0 < r < ∞`, the `ℓ^r` norm of the increments of `f` along a monotone sequence in `s`
-is at most the `r`-variation of `f` on `s`. -/
+/-- For `0 < r < ∞`, the powered sum `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹` of
+the first `n` increments of `f` along a monotone sequence `u` in `s` is at most the
+`r`-variation of `f` on `s`. -/
 theorem rEVariationOn.sum_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E) {s : Set α}
     (n : ℕ) {u : ℕ → α} (hu : Monotone u) (us : ∀ i, u i ∈ s) :
     (∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ r.toReal) ^ r.toReal⁻¹ ≤
@@ -101,8 +109,9 @@ theorem rEVariationOn.sum_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (
   rw [rEVariationOn_of_ne_zero_of_ne_top hr hr']
   exact le_iSup_of_le (n, ⟨u, hu, us⟩) le_rfl
 
-/-- For `0 < r < ∞`, the `r`-variation of `f` on `s` is at most `C` if and only if the `ℓ^r`
-norm of the increments of `f` along every finite monotone sequence in `s` is at most `C`. -/
+/-- For `0 < r < ∞`, the `r`-variation of `f` on `s` is at most `C` if and only if the powered
+sum `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹` of the first `n` increments of `f`
+along every monotone sequence `u` in `s` is at most `C`, for every `n`. -/
 theorem rEVariationOn_le_iff {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {f : α → E} {s : Set α}
     {C : ℝ≥0∞} :
     rEVariationOn r f s ≤ C ↔ ∀ (n : ℕ) (u : ℕ → α), Monotone u → (∀ i, u i ∈ s) →
@@ -123,14 +132,15 @@ theorem rEVariationOn.mono (r : ℝ≥0∞) (f : α → E) {s t : Set α} (hst :
       le_iSup_of_le (p.1, ⟨p.2.val, p.2.property.1, fun i ↦ hst (p.2.property.2 i)⟩) le_rfl
 
 /-- **Monotonicity in the exponent.** For `0 < r ≤ r' < ∞`, the `r'`-variation is at most the
-`r`-variation (Lyons–Caruana–Lévy, Lemma 1.6, pp. 4–5). -/
+`r`-variation. This generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, which is stated
+for `1 ≤ r` and paths on an interval. -/
 theorem rEVariationOn_anti {r r' : ℝ≥0∞} (hr : r ≠ 0) (hrr' : r ≤ r') (hr' : r' ≠ ⊤)
     (f : α → E) (s : Set α) : rEVariationOn r' f s ≤ rEVariationOn r f s := by
   have hr'0 : r' ≠ 0 := (pos_iff_ne_zero.2 hr |>.trans_le hrr').ne'
   have hrtop : r ≠ ⊤ := ne_top_of_le_ne_top hr' hrr'
   rw [rEVariationOn_le_iff hr'0 hr']
   intro n u hu us
-  -- The `ℓ^r` norm of a finite family is antitone in `r > 0`.
+  -- The powered sum `(∑ i, a i ^ r) ^ r⁻¹` of a finite family is antitone in `r > 0`.
   have h := ENNReal.rpow_sum_rpow_le (Finset.range n)
     (fun i ↦ edist (f (u (i + 1))) (f (u i))) (ENNReal.toReal_pos hr hrtop)
     (ENNReal.toReal_mono hr' hrr')
