@@ -58,8 +58,10 @@ For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)`
 `(D, v) ↦ (A ↦ B(A ∘ D, v))` that treats `A` as a separate factor
 (`ContinuousLinearMap.compPrecompL_apply`).
 
-Composing a bilinear map `f` with linear maps `g` and `h` gives a bilinear map of norm at most
-`‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`), and the bilinear map
+Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
+(`ContinuousLinearMap.norm_compL_apply_le`). Composing a bilinear map `f` with linear maps `g` and
+`h` gives a bilinear map of norm at most `‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`),
+and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
 (`ContinuousLinearMap.norm_smulRightL_flip_comp_le`).
 
@@ -118,6 +120,11 @@ theorem eq_apply_one_one_smul_mul (H : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜) :
 theorem opNorm_apply_apply_le (v : V) : ‖apply 𝕜 G v‖ ≤ ‖v‖ :=
   opNorm_le_bound _ (norm_nonneg v) fun L ↦ by
     simpa only [apply_apply, mul_comm] using L.le_opNorm v
+
+/-- Postcomposition `b ↦ a ∘ b` with a continuous linear map `a` has operator norm at most
+`‖a‖`. -/
+theorem norm_compL_apply_le (a : W →L[𝕜] G) : ‖compL 𝕜 V W G a‖ ≤ ‖a‖ :=
+  (le_of_opNorm_le _ (norm_compL_le 𝕜 V W G) a).trans (by rw [one_mul])
 
 /-- A family of continuous bilinear maps is a continuous bilinear map into the product. -/
 def piBilin {ι : Type*} {G : ι → Type*}

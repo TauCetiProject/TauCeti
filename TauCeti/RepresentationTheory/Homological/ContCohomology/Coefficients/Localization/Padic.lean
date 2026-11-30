@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.Padics.ContinuousMapLattice
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Basic
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Kernel
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -39,6 +40,11 @@ divisors of `ℤ_p`, once its three hypotheses are checked for `ι`:
 * `TauCeti.ContinuousCohomology.rationalizationEquiv`: the resulting `ℤ_p`-linear isomorphism
   `ℚ_p ⊗[ℤ_p] Hⁿ(G, T) ≃ Hⁿ(G, V)`, with `rationalizationEquiv_one_tmul` identifying it with the
   map induced by `ι` on `1 ⊗ x`.
+* `TauCeti.ContinuousCohomology.isLocalizedModule_powers_coeffMap_of_bijective`: the map is also a
+  localization at the powers of `p`, so `Hⁿ(G, V)` is the colimit of `Hⁿ(G, T)` under
+  multiplication by `p`; elementwise, `exists_pow_smul_eq_coeffMap` and `coeffMap_eq_zero_iff`.
+* `TauCeti.ContinuousCohomology.ker_coeffMap_eq_torsion`: the kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is
+  the torsion submodule of `Hⁿ(G, T)`.
 
 ## References
 
@@ -168,5 +174,34 @@ theorem rationalizationEquiv_one_tmul (n : ℕ) (x : continuousCohomology n T) :
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   IsLocalizedModule.linearEquiv_apply (nonZeroDivisors ℤ_[p])
     (TensorProduct.mk ℤ_[p] ℚ_[p] (continuousCohomology n T) 1) _ x
+
+/-- **Rationalisation is localization at the powers of `p`.** The map `Hⁿ(G, T) → Hⁿ(G, V)` is a
+localization at the powers of `p`, so `Hⁿ(G, V)` is the colimit of
+`Hⁿ(G, T) →p Hⁿ(G, T) →p ⋯`. -/
+theorem isLocalizedModule_powers_coeffMap_of_bijective (n : ℕ) :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) (coeffMap ι n).hom.toLinearMap :=
+  haveI := isLocalizedModule_coeffMap_of_bijective hι n
+  isLocalizedModule_powers_of_nonZeroDivisors_padicInt _
+
+/-- Every class in `Hⁿ(G, V)` becomes the image of a class in `Hⁿ(G, T)` after multiplication by a
+power of `p`. -/
+theorem exists_pow_smul_eq_coeffMap (n : ℕ) (y : continuousCohomology n V) :
+    ∃ (k : ℕ) (x : continuousCohomology n T), (p : ℤ_[p]) ^ k • y = (coeffMap ι n).hom x :=
+  haveI := isLocalizedModule_powers_coeffMap_of_bijective hι n
+  IsLocalizedModule.Away.surj (coeffMap ι n).hom.toLinearMap (p : ℤ_[p]) y
+
+/-- A class in `Hⁿ(G, T)` maps to zero in `Hⁿ(G, V)` exactly when a power of `p` kills it. -/
+theorem coeffMap_eq_zero_iff (n : ℕ) (x : continuousCohomology n T) :
+    (coeffMap ι n).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 :=
+  haveI := isLocalizedModule_powers_coeffMap_of_bijective hι n
+  IsLocalizedModule.Away.eq_zero_iff (coeffMap ι n).hom.toLinearMap
+
+/-- **The kernel of rationalisation is the torsion.** The kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is the
+torsion submodule of `Hⁿ(G, T)`. -/
+theorem ker_coeffMap_eq_torsion (n : ℕ) :
+    LinearMap.ker (coeffMap ι n).hom.toLinearMap =
+      Submodule.torsion ℤ_[p] (continuousCohomology n T) :=
+  haveI := isLocalizedModule_coeffMap_of_bijective hι n
+  IsLocalizedModule.ker_eq_torsion' (nonZeroDivisors ℤ_[p]) _
 
 end TauCeti.ContinuousCohomology

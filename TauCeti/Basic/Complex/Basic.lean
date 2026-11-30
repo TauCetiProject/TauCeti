@@ -30,6 +30,9 @@ the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (ev
 For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
 (`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
 
+For a complex-valued function `u` and `c : ℂ`, the real and imaginary parts of `c • u` are real
+linear combinations of those of `u` (`Complex.re_comp_smul`, `Complex.im_comp_smul`).
+
 Every real number cast to `ℂ` is self-adjoint, registered as the instance
 `TauCeti.instFactIsSelfAdjointComplexOfReal : Fact (IsSelfAdjoint (r : ℂ))`. It supplies the
 self-adjointness hypotheses of star structures with a real parameter.
@@ -89,6 +92,18 @@ theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :
       exact eq_comm
     rw [hpre]
     exact Set.subsingleton_singleton.preimage ((mul_left_injective₀ hz).comp ofReal_injective)
+
+/-- The real part of a complex multiple `c • u` of a complex function is the real combination
+`Re c • Re u + (−Im c) • Im u`. -/
+theorem re_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
+    (fun y ↦ ((c • u) y).re) = c.re • (fun y ↦ (u y).re) + (-c.im) • fun y ↦ (u y).im := by
+  funext y; simp [sub_eq_add_neg]
+
+/-- The imaginary part of a complex multiple `c • u` of a complex function is the real
+combination `Re c • Im u + Im c • Re u`. -/
+theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
+    (fun y ↦ ((c • u) y).im) = c.re • (fun y ↦ (u y).im) + c.im • fun y ↦ (u y).re := by
+  funext y; simp
 
 end Complex
 
