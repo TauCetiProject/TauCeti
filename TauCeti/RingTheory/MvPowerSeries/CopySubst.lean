@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
@@ -22,7 +23,9 @@ For a finite type `K` and coefficients `a : K → R`, the substitution
 `copySubst a : F ↦ F (∑ k, a k • z_k)` replaces each variable `z_x` of a power series `F` by the
 same linear combination `∑ k, a k • z_(x, k)` of `K` copies of it. The copy `k` of the variable
 `x` is the variable `(x, k)` of `MvPowerSeries (σ × K) R`. The set `σ` of variables may be
-infinite; only the chain rule takes it finite. A coefficient of `F (∑ a_k z_k)` only involves the
+infinite: the substitution, the multinomial theorem for copies, the coefficient formula and the
+norm bound allow any `σ`, and of the public results only the chain rule `pderiv_copySubst` takes
+`σ` finite. A coefficient of `F (∑ a_k z_k)` only involves the
 finitely many variables with a copy in its exponent: setting the other variables to zero commutes
 with the substitution (`killCompl_prodMap_copySubst`), which reduces the coefficient formula and
 the norm bound to finitely many variables.
@@ -49,10 +52,14 @@ which the formula above expresses through a coefficient of `G_c`.
 * `MvPowerSeries.pderiv_copySubst`: the chain rule, for finitely many variables.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`,
-  `MvPowerSeries.copySubst_rename`: compatibility with scaling, ring maps and renaming along an
-  embedding.
+  `MvPowerSeries.copySubst_rename`: compatibility with scaling, ring maps and renaming along a
+  map with finite fibers.
+* `Filter.TendstoCofinite.prodMap`: a product of maps with finite fibers has finite fibers, so
+  `Prod.map e id` can rename the copies.
 * `MvPowerSeries.killCompl_prodMap_copySubst`: setting the variables outside the range of an
   embedding to zero commutes with the substitution of copies.
+* `MvPowerSeries.coeff_prod_sum_smul_X_pow`: the multinomial theorem for copies, over every
+  commutative semiring and for any set of variables.
 * `MvPowerSeries.coeff_copySubst`: the coefficients, by the multinomial theorem, for any set of
   variables.
 * `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric seminormed commutative ring, for any
@@ -74,9 +81,9 @@ which the formula above expresses through a coefficient of `G_c`.
   `ℂ_[p]`. Here the substitution allows any set of variables, the formula holds over every
   commutative ring, proved by the multinomial theorem, and the bound holds over every ultrametric
   seminormed commutative ring and any set of variables. The intermediate steps
-  `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
-  and `killCompl_prodMap_copySubst` are new, and so is the form of `coeff_copySubst` for any set of
-  variables.
+  `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`,
+  `Filter.TendstoCofinite.prodMap` and `killCompl_prodMap_copySubst` are new, and so is the form
+  of `coeff_copySubst` for any set of variables.
 -/
 
 public section
@@ -177,11 +184,25 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
   · symm
     rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
 
-/-- Renaming the variables along an embedding commutes with the substitution of copies:
-`(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to `(e t, k)`. -/
-theorem copySubst_rename {τ : Type*} (e : τ ↪ σ) (a : K → R) (G : MvPowerSeries τ R) :
-    copySubst a (rename e G) =
-      rename (e.prodMap (Function.Embedding.refl K)) (copySubst a G) := by
+/-- A product of maps with finite fibers has finite fibers: the fiber over `(x, y)` is the product
+of the fibers over `x` and over `y`. -/
+instance _root_.Filter.TendstoCofinite.prodMap {α β γ δ : Type*} (f : α → β) (g : γ → δ)
+    [Filter.TendstoCofinite f] [Filter.TendstoCofinite g] :
+    Filter.TendstoCofinite (Prod.map f g) := by
+  refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).2 fun y ↦ ?_
+  have h : Prod.map f g ⁻¹' {y} = (f ⁻¹' {y.1}) ×ˢ (g ⁻¹' {y.2}) := by
+    ext t
+    simp [Prod.ext_iff]
+  rw [h]
+  exact (Filter.TendstoCofinite.finite_preimage_singleton f y.1).prod
+    (Filter.TendstoCofinite.finite_preimage_singleton g y.2)
+
+/-- Renaming the variables along a map with finite fibers commutes with the substitution of
+copies: `(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to
+`(e t, k)`. -/
+theorem copySubst_rename {τ : Type*} (e : τ → σ) [Filter.TendstoCofinite e] (a : K → R)
+    (G : MvPowerSeries τ R) :
+    copySubst a (rename e G) = rename (Prod.map e (id : K → K)) (copySubst a G) := by
   rw [copySubst_apply, copySubst_apply, subst_rename e G (hasSubst_sum_smul_X a),
     rename_subst _ G (hasSubst_sum_smul_X a)]
   congr 1
@@ -241,20 +262,19 @@ theorem killCompl_prodMap_copySubst {τ : Type*} (e : τ ↪ σ) (a : K → R) (
       y.1 ∈ Set.range e := by
     simp only [Finsupp.support_embDomain, mem_map]
     rintro _ ⟨y, -, rfl⟩
-    exact ⟨y.1, rfl⟩
-  rw [coeff_killCompl, ← coeff_copySubst_rename_killCompl e a F hγ, copySubst_rename,
-    coeff_embDomain_rename]
+    simp [Function.Embedding.coe_prodMap]
+  rw [coeff_killCompl, ← coeff_copySubst_rename_killCompl e a F hγ, copySubst_rename]
+  simpa [Function.Embedding.coe_prodMap, Function.Embedding.coe_refl] using
+    coeff_embDomain_rename (e.prodMap (Function.Embedding.refl K)) (copySubst a (killCompl e F)) γ'
 
 section Fintype
 
 variable [Fintype σ]
 
-/-- **The multinomial theorem for copies**, for finitely many variables and coefficients in a
-commutative semiring. The coefficient of `z ^ γ` in the product of the
-powers `(∑ k, a k • z_(x, k)) ^ d x` is `a ^ γ` times the product of the multinomial coefficients
-of the exponents `γ (x, k)`, `k : K`, if the copies of each variable `x` in `γ` add up to `d x`,
-and zero otherwise. -/
-theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] (a : K → S)
+/-- The multinomial theorem for copies `coeff_prod_sum_smul_X_pow` for finitely many variables,
+with the products over all variables and copies. -/
+private theorem coeff_prod_sum_smul_X_pow_of_fintype {S : Type*} [CommSemiring S] [DecidableEq σ]
+    (a : K → S)
     (d : σ →₀ ℕ) (γ : σ × K →₀ ℕ) :
     coeff γ (∏ x : σ, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x) =
       if γ.mapDomain Prod.fst = d then
@@ -292,70 +312,101 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
   · rw [prod_mul_distrib, mul_comm, Fintype.prod_prod_type]
   · rfl
 
-/-- The coefficient formula `coeff_copySubst` for finitely many variables, with the products over
-all variables and copies. -/
-private theorem coeff_copySubst_of_fintype (a : K → R) (F : MvPowerSeries σ R) (γ : σ × K →₀ ℕ) :
-    coeff γ (copySubst a F) = (∏ y : σ × K, a y.2 ^ γ y) *
-      (∏ x : σ, (Nat.multinomial univ fun k : K ↦ γ (x, k) : R)) *
-        coeff (γ.mapDomain Prod.fst) F := by
-  classical
-  rw [copySubst_apply, coeff_subst (hasSubst_sum_smul_X a),
-    finsum_eq_single _ (γ.mapDomain Prod.fst)]
-  · rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    simp only [coeff_prod_sum_smul_X_pow, ↓reduceIte, smul_eq_mul, mul_comm]
-  · intro d hd
-    rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    simp [coeff_prod_sum_smul_X_pow, Ne.symm hd]
-
 end Fintype
+
+omit [Fintype K] in
+/-- If the copies of each variable in `γ` add up to `d`, then every copy `(x, k)` in `γ` has
+`x ∈ d.support`. -/
+private theorem mem_range_embDomain_of_mapDomain_fst_eq {d : σ →₀ ℕ} {γ : σ × K →₀ ℕ}
+    (h : γ.mapDomain Prod.fst = d) : γ ∈ Set.range (Finsupp.embDomain
+      ((Function.Embedding.subtype (· ∈ d.support)).prodMap (Function.Embedding.refl K))) := by
+  rw [Finsupp.mem_range_embDomain_iff, Function.Embedding.coe_prodMap, Set.range_prodMap,
+    Function.Embedding.coe_refl, Set.range_id]
+  classical
+  refine fun y hy ↦ ⟨⟨⟨y.1, ?_⟩, by simp⟩, Set.mem_univ _⟩
+  rw [← h, Finsupp.mapDomain_support_of_subsingletonAddUnits]
+  exact mem_image_of_mem _ hy
+
+/-- **The multinomial theorem for copies**, for any set of variables and coefficients in a
+commutative semiring. The coefficient of `z ^ γ` in the product over `x ∈ d.support` of the
+powers `(∑ k, a k • z_(x, k)) ^ d x` vanishes unless the copies of each variable `x` in `γ` add
+up to `d x`. If they do, it is `∏ a_k ^ γ (x, k)` over the copies `(x, k)` in `γ`, times the
+product over the variables `x` with a copy in `γ` of the multinomial coefficients of the
+exponents `γ (x, k)`, `k : K`. -/
+theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] (a : K → S)
+    (d : σ →₀ ℕ) (γ : σ × K →₀ ℕ) :
+    coeff γ (∏ x ∈ d.support, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x) =
+      if γ.mapDomain Prod.fst = d then
+        (∏ y ∈ γ.support, a y.2 ^ γ y) *
+          ∏ x ∈ (γ.mapDomain Prod.fst).support, (Nat.multinomial univ fun k : K ↦ γ (x, k) : S)
+      else 0 := by
+  classical
+  -- Rename the finite product from the variables in `d.support` into all variables.
+  let e : d.support ↪ σ := Function.Embedding.subtype _
+  let e₂ : d.support × K ↪ σ × K := e.prodMap (Function.Embedding.refl K)
+  have h_e₂ (x : d.support) (k : K) : e₂ (x, k) = ((x : σ), k) := by
+    simp [e₂, e, Function.Embedding.coe_prodMap]
+  have h_comm : Prod.fst ∘ e₂ = e ∘ Prod.fst := funext fun y ↦ by
+    simp [e₂, Function.Embedding.coe_prodMap]
+  have hd : Finsupp.embDomain e (d.subtypeDomain (· ∈ d.support)) = d := by
+    rw [Finsupp.embDomain_eq_mapDomain, Function.Embedding.coe_subtype]
+    exact Finsupp.mapDomain_subtypeDomain_subtype subset_rfl
+  have h_prod : ∏ x ∈ d.support, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x =
+      rename e₂ (∏ x : d.support,
+        (∑ k : K, a k • (X (x, k) : MvPowerSeries (d.support × K) S)) ^ d x) := by
+    rw [map_prod, ← prod_coe_sort]
+    refine prod_congr rfl fun x _ ↦ ?_
+    simp [map_sum, map_smul, rename_X, h_e₂]
+  rw [h_prod]
+  by_cases hγ : γ ∈ Set.range (Finsupp.embDomain e₂)
+  · obtain ⟨γ', rfl⟩ := hγ
+    have h_apply (x : d.support) (k : K) : Finsupp.embDomain e₂ γ' ((x : σ), k) = γ' (x, k) := by
+      rw [← h_e₂, Finsupp.embDomain_apply_self]
+    have h_fst : (Finsupp.embDomain e₂ γ').mapDomain Prod.fst =
+        Finsupp.embDomain e (γ'.mapDomain Prod.fst) := by
+      simp only [Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp, h_comm]
+    simp_rw [← Finsupp.subtypeDomain_apply (p := (· ∈ d.support)) (v := d)]
+    rw [coeff_embDomain_rename, coeff_prod_sum_smul_X_pow_of_fintype]
+    by_cases h : γ'.mapDomain Prod.fst = d.subtypeDomain (· ∈ d.support)
+    · have h₂ : (Finsupp.embDomain e₂ γ').mapDomain Prod.fst = d := by rw [h_fst, h, hd]
+      simp only [h, h₂, ↓reduceIte]
+      -- Transport both products from the variables in `d.support` to all variables.
+      congr 1
+      · rw [Finsupp.support_embDomain, prod_map]
+        rw [← prod_subset (subset_univ γ'.support) fun y _ hy ↦ by
+          rw [Finsupp.notMem_support_iff.1 hy, pow_zero]]
+        exact prod_congr rfl fun y _ ↦ by
+          rw [Finsupp.embDomain_apply_self]
+          simp [e₂, Function.Embedding.coe_prodMap]
+      · rw [← prod_coe_sort d.support
+          (fun x ↦ (Nat.multinomial univ fun k ↦ Finsupp.embDomain e₂ γ' (x, k) : S))]
+        simp_rw [h_apply]
+    · have h₂ : (Finsupp.embDomain e₂ γ').mapDomain Prod.fst ≠ d := fun h₂ ↦
+        h (Finsupp.embDomain_injective e (by rw [← h_fst, h₂, hd]))
+      simp only [h, h₂, ↓reduceIte]
+  · -- A copy of a variable outside `d.support` occurs in `γ`, so both sides vanish.
+    have h₂ : γ.mapDomain Prod.fst ≠ d := fun h₂ ↦ hγ (mem_range_embDomain_of_mapDomain_fst_eq h₂)
+    rw [coeff_rename_eq_zero]
+    · simp only [h₂, ↓reduceIte]
+    · exact fun ⟨γ', hγ'⟩ ↦ hγ ⟨γ', by rw [Finsupp.embDomain_eq_mapDomain, hγ']⟩
 
 /-- **The coefficients of a substitution of copies**, for any set of variables. The coefficient
 of `z ^ γ` in `F (∑ a_k z_k)` is `∏ a_k ^ γ (x, k)` over the copies `(x, k)` in `γ`, times the
 product over the variables `x` with a copy in `γ` (the support of `γ.mapDomain Prod.fst`) of the
-multinomial coefficients of the exponents
-`γ (x, k)`, `k : K`, times the coefficient of `F` at `γ.mapDomain Prod.fst`, which adds up the
-copies of each variable in `γ`. -/
+multinomial coefficients of the exponents `γ (x, k)`, `k : K`, times the coefficient of `F` at
+`γ.mapDomain Prod.fst`, which adds up the copies of each variable in `γ`. -/
 theorem coeff_copySubst (a : K → R) (F : MvPowerSeries σ R) (γ : σ × K →₀ ℕ) :
     coeff γ (copySubst a F) = (∏ y ∈ γ.support, a y.2 ^ γ y) *
       (∏ x ∈ (γ.mapDomain Prod.fst).support, (Nat.multinomial univ fun k : K ↦ γ (x, k) : R)) *
         coeff (γ.mapDomain Prod.fst) F := by
   classical
-  -- Only the finitely many variables `x` with a copy in `γ` matter.
-  let s : Finset σ := γ.support.image Prod.fst
-  let e : s ↪ σ := Function.Embedding.subtype _
-  obtain ⟨γ', hγ'⟩ : γ ∈ Set.range (Finsupp.embDomain (e.prodMap (Function.Embedding.refl K))) := by
-    rw [Finsupp.mem_range_embDomain_iff, Function.Embedding.coe_prodMap, Set.range_prodMap]
-    exact fun y hy ↦ ⟨⟨⟨y.1, mem_image_of_mem _ hy⟩, rfl⟩, by simp⟩
-  have h_comm : Prod.fst ∘ (e.prodMap (Function.Embedding.refl K)) = e ∘ Prod.fst := by
-    funext y
-    simp [Function.Embedding.coe_prodMap]
-  have h_apply (x : s) (k : K) : γ' (x, k) = γ (x, k) := by
-    rw [← hγ', ← Finsupp.embDomain_apply_self (e.prodMap (Function.Embedding.refl K))]
-    rfl
-  -- The two coefficients are coefficients over the finitely many variables in `s`.
-  have h_left : coeff γ (copySubst a F) = coeff γ' (copySubst a (killCompl e F)) := by
-    rw [← killCompl_prodMap_copySubst, coeff_killCompl, hγ']
-  have h_right :
-      coeff (γ.mapDomain Prod.fst) F = coeff (γ'.mapDomain Prod.fst) (killCompl e F) := by
-    rw [coeff_killCompl]
-    congr 1
-    rw [Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp, ← h_comm,
-      Finsupp.mapDomain_comp, ← Finsupp.embDomain_eq_mapDomain, hγ']
-  have h_pow : ∏ y ∈ γ.support, a y.2 ^ γ y = ∏ y : s × K, a y.2 ^ γ' y := by
-    rw [← prod_subset (subset_univ γ'.support) fun y _ hy ↦ by
-      rw [Finsupp.notMem_support_iff.1 hy, pow_zero]]
-    rw [← hγ', Finsupp.support_embDomain, prod_map]
-    exact prod_congr rfl fun y _ ↦ by rw [Finsupp.embDomain_apply_self]; rfl
-  have h_mult :
-      ∏ x ∈ (γ.mapDomain Prod.fst).support, (Nat.multinomial univ fun k : K ↦ γ (x, k) : R) =
-        ∏ x : s, (Nat.multinomial univ fun k : K ↦ γ' (x, k) : R) := by
-    simp_rw [h_apply]
-    rw [prod_coe_sort s fun x ↦ (Nat.multinomial univ fun k : K ↦ γ (x, k) : R)]
-    -- A variable with no copy in `γ` contributes the multinomial coefficient `1`.
-    refine prod_subset Finsupp.mapDomain_support fun x _ hx ↦ ?_
-    rw [Finsupp.notMem_support_iff, Finsupp.mapDomain_fst_apply, sum_eq_zero_iff] at hx
-    simp [hx, Nat.multinomial]
-  rw [h_left, h_right, h_pow, h_mult, coeff_copySubst_of_fintype]
+  rw [copySubst_apply, coeff_subst (hasSubst_sum_smul_X a),
+    finsum_eq_single _ (γ.mapDomain Prod.fst)]
+  · rw [Finsupp.prod]
+    simp only [coeff_prod_sum_smul_X_pow, ↓reduceIte, smul_eq_mul, mul_comm]
+  · intro d hd
+    rw [Finsupp.prod]
+    simp [coeff_prod_sum_smul_X_pow, Ne.symm hd]
 
 /-- **Copies with small coefficients do not enlarge coefficients.** Over an ultrametric
 seminormed commutative ring, for any set of variables, if the coefficients `a k` have norm at most
