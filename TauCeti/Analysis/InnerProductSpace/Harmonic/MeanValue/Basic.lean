@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The mean-value property and the sub-mean-value inequality
@@ -175,8 +176,8 @@ private lemma exists_integral_smul_laplacian_eq_two_smul_integral_deriv_smul [No
         (2 * deriv ψ s) • ∫ θ : sphere (0 : E) 1, u (s • (θ : E)) ∂μ.toSphere := by
     intro s hs
     have hs : 0 < s := hs
-    have hnorm : ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun θ ↦ by
-      rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hs.le]
+    have hnorm : ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun θ ↦
+      norm_smul_of_mem_sphere hs.le θ
     simp_rw [hΔ, hnorm]
     rw [MeasureTheory.integral_smul, smul_smul, pow_mul_add_eq_two_mul_deriv
       Module.finrank_pos.ne' (hσ.differentiable (by simp) (s ^ 2)) hψρ hs]
