@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
+import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
@@ -28,6 +29,12 @@ intrinsic normal bundle a smooth symplectic vector bundle, and that they are nat
   `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalRepresentative`. This is the symplectic
   counterpart of the induced Riemannian metric on the normal bundle
   (`TauCeti.SmoothEmbedding.normalContMDiffRiemannianMetric`).
+* **Compatible complex structures.** For a smooth embedding of a σ-compact Hausdorff manifold,
+  the normal bundle carries a smooth complex structure compatible with the normal symplectic forms
+  (`TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalForm_contMDiff`): the polar
+  normalization of the normal symplectic forms for a smooth normal metric
+  (`TauCeti.Bundle.exists_compatible_contMDiff`). It is the complex structure of the symplectic
+  vector bundle that models a neighbourhood of the submanifold.
 * **Naturality.** Let `v : N → N'` carry `σ` to a nondegenerate form `τ` at `f x`, and let it
   restrict near `x` to a map `u` between symplectic submanifolds, `v ∘ f = g ∘ u`, whose
   differential at `x` is surjective. Then `dv` carries symplectic representatives to symplectic
@@ -58,6 +65,8 @@ normal maps preserving their normal symplectic forms. No compactness of `M` and 
   form.
 * `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`: it is a `C^m` section of the bundle
   of bilinear forms on the intrinsic normal bundle.
+* `TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalForm_contMDiff`: the normal bundle
+  carries a smooth complex structure compatible with the normal symplectic forms.
 * `TauCeti.SmoothEmbedding.symplecticNormalRepresentative_normalMap`: a symplectic map restricting
   to a map of symplectic submanifolds with surjective differential carries symplectic
   representatives to symplectic representatives.
@@ -67,7 +76,8 @@ normal maps preserving their normal symplectic forms. No compactness of `M` and 
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, third edition, Oxford
-  University Press, 2017, Section 3.4 (the symplectic normal bundle).
+  University Press, 2017, Section 2.6 (compatible complex structures on symplectic vector
+  bundles) and Section 3.4 (the symplectic normal bundle).
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
 -/
 
@@ -159,6 +169,30 @@ theorem contMDiff_symplecticNormalFlat (f : SmoothEmbedding I J n M N)
     rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
     simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+
+/-- **The symplectic normal bundle carries a smooth compatible complex structure.** For a smooth
+embedding of a σ-compact Hausdorff symplectic submanifold, there is a complex
+structure on every normal space, compatible with the normal symplectic form, which is a smooth
+section of the endomorphism bundle of the intrinsic normal bundle. -/
+theorem exists_compatible_symplecticNormalForm_contMDiff [T2Space M] [SigmaCompactSpace M]
+    (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0)
+    (hn' : ∞ ≤ n) (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∃ Jν : Π x, AlmostComplexStructure (f.isImmersion.NormalSpace x hn),
+      (∀ x, (f.symplecticNormalForm h x hn).Compatible (Jν x)) ∧
+      ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) ∞ (fun x ↦ TotalSpace.mk' (P →L[ℝ] P)
+        (E := fun x ↦ f.isImmersion.NormalSpace x hn →L[ℝ] f.isImmersion.NormalSpace x hn) x
+          (LinearMap.toContinuousLinearMap (Jν x).toLinearMap)) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
+  have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
+  exact Bundle.exists_compatible_contMDiff
+    (f.contMDiff_symplecticNormalFlat h hn hm (by simp) hdim) (f.symplecticNormalForm h · hn)
+    (f.symplecticNormalFlat_apply h · hn)
 
 end Smooth
 
