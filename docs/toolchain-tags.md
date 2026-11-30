@@ -42,8 +42,9 @@ accepts no other TauCeti pin:
 `main` itself is not audited; never depend on an untagged commit. A `main-YYYY-MM-DD` tag names
 a commit that meets both conditions:
 
-- **Nightly-verified.** The nightly run of `nightly-verify-schedule.yml` created on that UTC
-  date built the commit, then `main`'s head, from source with no cached TauCeti output, passed
+- **Nightly-verified.** A run of `nightly-verify-schedule.yml` on `main` (the scheduled nightly,
+  or a manual dispatch without `tag`) created on that UTC date built the commit, then `main`'s
+  head, from source with no cached TauCeti output, passed
   its build audits, and published that build to the trusted channel
   ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)). Its
   `snapshot-candidate` job records this; a failed nightly makes no candidate.
@@ -54,7 +55,9 @@ The security-audit pool in TauCetiWorker pushes the tag, as the security-audit G
 when it sees the candidate and again after each cursor advance, re-reading the cursor and `main`
 just before the push. If the audit lags, the tag arrives late but keeps the nightly's date; a nightly the audit has not reached within 30 days is never tagged. The
 nightly is scheduled for 15:25 UTC, which is the next morning in Australia, so a tag's date is
-the day before the Australian date. A day with no candidate, or whose candidate is already tagged, gets no tag. Tags are annotated;
+the day before the Australian date. If one UTC date has several candidates, the tag names the newest-created one that the audit
+covers and that is new. A candidate is new unless it is already tagged or is not after the commit
+of an earlier date's tag, so a day with no new verified commit gets no tag. Tags are annotated;
 the message names the nightly run and the cursor commit it was checked against. A tag is never
 moved or deleted, and each date gets at most one. Repository rulesets enforce this: only the
 security-audit App may create a `main-*` tag, and nobody may update or delete one. No `main-*`
