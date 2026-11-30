@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Topological properties of convex sets and segment unions
@@ -64,7 +65,7 @@ private lemma interior_closure_eq_interior_normed {F : Type*} [NormedAddCommGrou
   · refine subset_antisymm (fun x hx ↦ False.elim (hne ?_)) (interior_mono subset_closure)
     rw [ht.interior_nonempty_iff_affineSpan_eq_top, ← top_le_iff,
       ← ht.closure.interior_nonempty_iff_affineSpan_eq_top.1 ⟨x, hx⟩, affineSpan_le]
-    exact closure_minimal (subset_affineSpan ℝ t) (affineSpan ℝ t).isClosed_of_finiteDimensional
+    exact TauCeti.closure_subset_affineSpan t
 
 /-- In a Hausdorff finite-dimensional real topological vector space, the interior of the closure of
 a convex set equals its interior (Rockafellar, *Convex Analysis*, Theorem 6.3). Both hypotheses on
