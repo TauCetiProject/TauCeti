@@ -191,13 +191,13 @@ theorem im_inner_weightedEllipsoidToSphere_one_one (hε : 0 < ε) (v w : ℂ × 
   have hL (u : ℂ × ℂ) :
       weightedEllipsoidToSphere 1 1 ε u = (√(2 * ε))⁻¹ • WithLp.toLp 2 ![u.1, u.2] := by
     rw [← sqrt_smul_weightedEllipsoidToSphere_one_one hε, inv_smul_smul₀ hs]
-  rw [hL, hL, ← Complex.coe_smul, ← Complex.coe_smul, inner_smul_left, inner_smul_right,
-    Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul, Complex.im_ofReal_mul,
-    ← mul_inv, Real.mul_self_sqrt (by positivity)]
-  congr 1
+  have hc : (√(2 * ε))⁻¹ * (√(2 * ε))⁻¹ = (2 * ε)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
+  rw [← hc]
+  generalize (√(2 * ε))⁻¹ = c at hL
   -- `Im ⟪v, w⟫_ℂ` of `ℂ²` is the sum of the area forms `Im (conj vᵢ wᵢ)` of the two factors.
-  simp only [SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul, PiLp.inner_apply,
-    Fin.sum_univ_two, RCLike.inner_apply]
+  simp only [hL, SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul,
+    PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply]
   simp [Complex.mul_im]
   ring
 
@@ -228,9 +228,7 @@ theorem mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph (hε : 0 < ε)
         contMDiff_coe_weightedEllipsoid
         (stdComplexSymplecticForm.prod stdComplexSymplecticForm).constSmooth := by
   set Φ := weightedEllipsoidSphereDiffeomorph one_pos one_pos hε
-  refine Subtype.ext (funext fun z ↦ ?_)
-  ext v
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  refine SmoothBundleForm.ext_eval₂ fun z v w ↦ ?_
   have hΦ : MDifferentiableAt 𝓘(ℝ, Fin 3 → ℝ) (𝓡 3) Φ z :=
     (Φ.contMDiff z).mdifferentiableAt (by simp)
   have hι : MDifferentiableAt 𝓘(ℝ, Fin 3 → ℝ) 𝓘(ℝ, ℂ × ℂ)
@@ -247,16 +245,10 @@ theorem mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph (hε : 0 < ε)
       one_ne_zero) hΦ, hcomp]
     exact (weightedEllipsoidToSphere 1 1 ε).mvfderiv_comp_apply hι u
   have hh := (contMDiff_hopfMap (Φ z)).mdifferentiableAt (n := ∞) (by simp)
-  rw [hv, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
-    SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
+  rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     SymplecticForm.eval₂_constSmooth_mfderiv_eq, mfderiv_comp_apply z hh hΦ,
-    mfderiv_comp_apply z hh hΦ]
-  have hσ (p : S²) (a b : TangentSpace (𝓡 2) p) :
-      SmoothBundleForm.eval₂ ((ε / 2) • sphereAreaForm) p a b =
-        ε / 2 * SmoothBundleForm.eval₂ sphereAreaForm p a b := by
-    simp [SmoothBundleForm.eval₂_apply]
-  rw [Function.comp_apply, hσ, eval₂_sphereAreaForm_mfderiv_hopfMap, hd, hd,
-    im_inner_weightedEllipsoidToSphere_one_one hε]
+    mfderiv_comp_apply z hh hΦ, Function.comp_apply, SmoothForm.eval₂_smul, smul_eq_mul,
+    eval₂_sphereAreaForm_mfderiv_hopfMap, hd, hd, im_inner_weightedEllipsoidToSphere_one_one hε]
   field_simp
   ring
 
@@ -434,9 +426,7 @@ private theorem mpullback_hopfMap_comp_of_contDiffOn (hε : 0 < ε) {U : Topolog
       (contMDiff_hopfMap.comp (Φ.contMDiff.of_le le_top)))
   simp only [LinearMap.comp_apply] at hcomp
   rw [mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph hε] at hcomp
-  refine hcomp.trans (Subtype.ext (funext fun w ↦ ?_))
-  ext v
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  refine hcomp.trans (SmoothBundleForm.ext_eval₂ fun w v v' ↦ ?_)
   have hd (u : TangentSpace 𝓘(ℝ, ℂ) w) :
       mvfderiv 𝓘(ℝ, Fin 3 → ℝ) ((↑) : weightedEllipsoid 1 1 ε → ℂ × ℂ) ⟨s w, hsE w⟩
           (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 3 → ℝ) (fun w : U ↦ (⟨s w, hsE w⟩ : weightedEllipsoid 1 1 ε))
@@ -448,8 +438,7 @@ private theorem mpullback_hopfMap_comp_of_contDiffOn (hε : 0 < ε) {U : Topolog
     exact mvfderiv_comp_apply_of_differentiableAt
       ((hs.contDiffAt (U.isOpen.mem_nhds w.property)).differentiableAt (by simp))
       ((contMDiff_subtypeVal (n := 1) w).mdifferentiableAt one_ne_zero) u
-  rw [hv, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
-    SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
+  rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     SmoothForm.eval₂_mpullback, SymplecticForm.eval₂_constSmooth_mfderiv_eq,
     SymplecticForm.eval₂_constSmooth_mfderiv_eq, hd, hd]
   exact hω _ w.property _ _
@@ -457,8 +446,7 @@ private theorem mpullback_hopfMap_comp_of_contDiffOn (hε : 0 < ε) {U : Topolog
 /-- The slice chart over `z₁ ≠ 0`, read in `S²`, is the Hopf map after the slice. -/
 private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq (hε : 0 < ε) :
     (fun w : weightedSliceDisc 1 ε ↦
-        weightedEllipsoidHopfHomeomorph hε
-        (weightedSliceChartFst 1 1 ε ⟨w, mem_weightedSliceDisc.1 w.property⟩)) =
+        weightedEllipsoidHopfHomeomorph hε (weightedSliceChartFst 1 1 ε w)) =
       fun w : weightedSliceDisc 1 ε ↦ hopfMap (weightedEllipsoidSphereDiffeomorph one_pos one_pos
         hε ⟨weightedSliceFst 1 1 ε w, weightedSliceFst_mem_weightedEllipsoid one_pos
           (mem_weightedSliceDisc.1 w.property).le⟩) :=
@@ -469,8 +457,7 @@ private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq (hε : 
 /-- The slice chart over `z₂ ≠ 0`, read in `S²`, is the Hopf map after the slice. -/
 private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd_eq (hε : 0 < ε) :
     (fun u : weightedSliceDisc 1 ε ↦
-        weightedEllipsoidHopfHomeomorph hε
-        (weightedSliceChartSnd 1 1 ε ⟨u, mem_weightedSliceDisc.1 u.property⟩)) =
+        weightedEllipsoidHopfHomeomorph hε (weightedSliceChartSnd 1 1 ε u)) =
       fun u : weightedSliceDisc 1 ε ↦ hopfMap (weightedEllipsoidSphereDiffeomorph one_pos one_pos
         hε ⟨weightedSliceSnd 1 1 ε u, weightedSliceSnd_mem_weightedEllipsoid one_pos
           (mem_weightedSliceDisc.1 u.property).le⟩) :=
@@ -483,8 +470,7 @@ chart over `z₁ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|²
 identification with `S²`, is a smooth map from the open disc `|w|² < 2 ε` to `S²`. -/
 theorem contMDiff_weightedEllipsoidHopfHomeomorph_weightedSliceChartFst (hε : 0 < ε) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓡 2) ∞ fun w : weightedSliceDisc 1 ε ↦
-      weightedEllipsoidHopfHomeomorph hε
-        (weightedSliceChartFst 1 1 ε ⟨w, mem_weightedSliceDisc.1 w.property⟩) := by
+      weightedEllipsoidHopfHomeomorph hε (weightedSliceChartFst 1 1 ε w) := by
   rw [weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq]
   exact contMDiff_hopfMap_comp_of_contDiffOn hε (contDiffOn_weightedSliceFst one_pos) _
 
@@ -493,8 +479,7 @@ chart over `z₂ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|²
 identification with `S²`, is a smooth map from the open disc `|u|² < 2 ε` to `S²`. -/
 theorem contMDiff_weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd (hε : 0 < ε) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓡 2) ∞ fun u : weightedSliceDisc 1 ε ↦
-      weightedEllipsoidHopfHomeomorph hε
-        (weightedSliceChartSnd 1 1 ε ⟨u, mem_weightedSliceDisc.1 u.property⟩) := by
+      weightedEllipsoidHopfHomeomorph hε (weightedSliceChartSnd 1 1 ε u) := by
   rw [weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd_eq]
   exact contMDiff_hopfMap_comp_of_contDiffOn hε (contDiffOn_weightedSliceSnd one_pos) _
 
