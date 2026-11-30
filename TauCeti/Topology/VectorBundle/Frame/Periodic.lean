@@ -70,19 +70,19 @@ open scoped unitInterval
 
 namespace TauCeti
 
-variable {B : Type*} [TopologicalSpace B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type*} [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
-  {γ : C(I, B)}
+variable {B : Type*} [TopologicalSpace B] {γ : C(I, B)}
 
 section Monodromy
 
-variable (hγ : γ 0 = γ 1) (φ : ∀ t : I, F ≃L[ℝ] E (γ t))
+variable {𝕜 : Type*} [Semiring 𝕜]
+  {F : Type*} [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
+  {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+  (hγ : γ 0 = γ 1) (φ : ∀ t : I, F ≃L[𝕜] E (γ t))
 
 /-- The **monodromy of a frame along a loop**: the automorphism `(φ 0)⁻¹ ∘ φ 1` of the model
 fibre by which the frame `φ` along the loop `γ` comes back to itself, reading the fibre over `γ 1`
 as the fibre over the equal point `γ 0`. -/
-def frameMonodromy : F ≃L[ℝ] F :=
+def frameMonodromy : F ≃L[𝕜] F :=
   ((φ 1).trans (fiberCast hγ.symm)).trans (φ 0).symm
 
 /-- The frame at the start, applied to the monodromy, is the frame at the end, as maps to the total
@@ -94,7 +94,7 @@ theorem mk'_frameMonodromy (v : F) :
 
 /-- The monodromy is the unique automorphism `M` of the model fibre with `φ 0 ∘ M = φ 1` as maps
 to the total space. -/
-theorem frameMonodromy_eq_iff {M : F ≃L[ℝ] F} :
+theorem frameMonodromy_eq_iff {M : F ≃L[𝕜] F} :
     frameMonodromy hγ φ = M ↔
       ∀ v, TotalSpace.mk' F (γ 0) (φ 0 (M v)) = TotalSpace.mk' F (γ 1) (φ 1 v) :=
   ⟨fun h v ↦ h ▸ mk'_frameMonodromy hγ φ v,
@@ -103,27 +103,15 @@ theorem frameMonodromy_eq_iff {M : F ≃L[ℝ] F} :
 /-- A frame has trivial monodromy exactly when it is periodic, that is, when it takes the same
 values in the total space at the two ends of the loop. -/
 theorem frameMonodromy_eq_refl_iff :
-    frameMonodromy hγ φ = ContinuousLinearEquiv.refl ℝ F ↔
+    frameMonodromy hγ φ = ContinuousLinearEquiv.refl 𝕜 F ↔
       ∀ v, TotalSpace.mk' F (γ 0) (φ 0 v) = TotalSpace.mk' F (γ 1) (φ 1 v) :=
   frameMonodromy_eq_iff hγ φ
 
 end Monodromy
 
-variable [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-
-/-- Transport of orientations along a path from `γ 0` ending at a point equal to `γ 1` is
-transport along `γ` followed by the identification of the fibres over the two endpoints. -/
-private theorem orientationTransport_mk_eq_map_fiberCast {ι : Type*} [Fintype ι]
-    (hι : Fintype.card ι = finrank ℝ F) {b : B} (h : γ 1 = b) (o : Orientation ℝ (E (γ 0)) ι) :
-    VectorBundleOrientationCover.orientationTransport E hι ⟨γ, rfl, h⟩ o =
-      Orientation.map ι (fiberCast h).toLinearEquiv
-        (VectorBundleOrientationCover.orientationTransport E hι ⟨γ, rfl, rfl⟩ o) := by
-  subst h
-  rw [fiberCast_rfl]
-  -- The identity of the fibre over `γ 1` acts trivially on its orientations.
-  exact (DFunLike.congr_fun (Orientation.map_refl (R := ℝ) (M := E (γ 1)) ι) _).symm
-
-variable [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {E : B → Type*} [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 section Orientation
 
@@ -139,7 +127,9 @@ theorem orientationTransport_loop_eq_map_frameMonodromy (o : Orientation ℝ (E 
     VectorBundleOrientationCover.orientationTransport E hι ⟨γ, rfl, hγ.symm⟩ o =
       Orientation.map ι ((φ 0).symm.trans ((frameMonodromy hγ φ).trans (φ 0))).toLinearEquiv
         o := by
-  rw [orientationTransport_mk_eq_map_fiberCast hι hγ.symm,
+  -- The loop is `γ` as a path to `γ 1`, with its endpoint recast to the equal point `γ 0`.
+  rw [show (⟨γ, rfl, hγ.symm⟩ : Path (γ 0) (γ 0)) = (⟨γ, rfl, rfl⟩ : Path (γ 0) (γ 1)).cast rfl hγ
+      from rfl, VectorBundleOrientationCover.orientationTransport_eq_map_fiberCast hι _ hγ.symm,
     orientationTransport_eq_map_frameTransport hι γ hφ, ← Orientation.map_trans]
   congr 2
   ext v
