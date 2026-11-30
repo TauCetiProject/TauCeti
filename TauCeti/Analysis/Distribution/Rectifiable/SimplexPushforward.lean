@@ -14,13 +14,32 @@ import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
 import TauCeti.MeasureTheory.Integral.FullSimplex
 
 /-!
-# Integer rectifiability of top-dimensional Lipschitz simplex currents
+# Integrality of Lipschitz simplex currents in low and top dimension
 
 For a Lipschitz map in equal Euclidean dimensions, the signed area formula identifies
 the simplex current with a frame current in the fixed oriented orthonormal basis.
 The integer weight counts the positive regular preimages minus the negative regular
 preimages. This is the equal-dimensional case of the pushforward construction of
 Federer and Fleming, *Normal and integral currents*.
+
+In degree zero the pushforward is the point current at the image of the parameter point, and on
+the Euclidean line an edge together with its two point faces is integral.
+
+## Main results
+
+* `Distribution.lipschitzPushforward_simplexCurrent_top_eq_frameCurrent`: the pushforward of the
+  top-dimensional parameter simplex along a map Lipschitz on it is the frame current of its signed
+  fibre count.
+* `Distribution.isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top`: such a pushforward
+  is integer rectifiable.
+* `Distribution.lipschitzPushforward_simplexCurrent_zero_eq_coordBoxCurrent`: a degree-zero
+  pushforward is the point current at the image point.
+* `Distribution.isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero`: it is integer
+  rectifiable.
+* `Distribution.isLocallyIntegral_lipschitzPushforward_simplexCurrent_one`: a Lipschitz edge in a
+  Euclidean line is locally integral.
+* `Distribution.isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent_one`: such
+  an edge is a compactly supported integral current when its image lies in the target open set.
 -/
 
 public noncomputable section

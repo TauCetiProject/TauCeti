@@ -13,8 +13,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 # The degree formula for integrals
 
 Let `E` be a finite-dimensional real inner product space and `f : E → E` a proper differentiable
-map. For every strongly measurable `g : E → F` with values in a real normed space such that
-`det Df(x) • g (f x)` is integrable,
+map. For every almost everywhere strongly measurable `g : E → F` with values in a real normed
+space such that `det Df(x) • g (f x)` is integrable,
 
 `∫ det Df(x) • g (f x) dx = deg f • ∫ g(y) dy`,
 
