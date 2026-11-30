@@ -20,9 +20,8 @@ category its `ℤ`-action `[M] ↦ [M{1}]`.
 Requiring the inverse to be conflation-exact is not automatic from requiring it of the functor.
 An autoequivalence can enlarge the class of conflations strictly, in which case its inverse does
 not induce the canonical inverse map on `K₀`.  The theorem
-`TauCeti.ExactStructure.isConflationExact_inverse_iff_reflectsConflations`, proved alongside the
-transport of exact structures, identifies the extra hypothesis with reflection of conflations,
-which is the form in which it is usually checked.
+`TauCeti.ExactStructure.isConflationExact_inverse_iff_reflectsConflations` identifies the extra
+hypothesis with reflection of conflations by the forward functor.
 
 ## Main definitions
 
@@ -35,10 +34,9 @@ which is the form in which it is usually checked.
   functor together with a chosen commutation isomorphism with the two grading shifts.
 * `TauCeti.GradedConflationExact.abelian`: an exact functor between abelian categories commuting
   with their grading shifts is graded conflation-exact.
-* `TauCeti.GradedExactEquiv`: a graded exact equivalence, namely an equivalence whose functor and
-  whose inverse are conflation-exact, carrying such a commutation isomorphism. Its underlying
-  `TauCeti.ExactEquiv` supplies the ungraded parts of identity, inverse and composition.
-  The shift commutations use the vertical operations on Mathlib's `CategoryTheory.CatCommSq`.
+* `TauCeti.GradedExactEquiv`: an exact equivalence whose forward functor commutes with the
+  grading shifts via a chosen isomorphism. `GradedExactEquiv.refl`, `GradedExactEquiv.symm`
+  and `GradedExactEquiv.trans` provide identity, inverse and composite graded exact equivalences.
 
 ## Main results
 
@@ -337,8 +335,7 @@ protected def symm (h : GradedExactEquiv E E') : GradedExactEquiv E' E where
 
 /-- Forgetting the grading commutes with taking the inverse exact equivalence. -/
 @[simp]
-theorem symm_toExactEquiv (h : GradedExactEquiv E E') :
-    h.symm.toExactEquiv = h.toExactEquiv.symm :=
+theorem symm_toExactEquiv (h : GradedExactEquiv E E') : h.symm.toExactEquiv = h.toExactEquiv.symm :=
   (rfl)
 
 /-- The shift commutation of the inverse equivalence is the inverse of the original commutation,

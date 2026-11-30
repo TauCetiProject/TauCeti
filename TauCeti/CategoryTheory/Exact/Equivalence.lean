@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Exact.Functor
 
 An additive equivalence transports a Quillen exact structure to its target. A short complex in
 the target is distinguished precisely when its image under the inverse equivalence is
-distinguished. This file verifies all six exact-category axioms for that transported class and
-shows that both functors of the equivalence preserve and reflect conflations.
+distinguished. The transported class satisfies the exact-category axioms, and both functors of
+the equivalence preserve and reflect conflations.
 
 ## Main definitions and results
 
@@ -31,13 +31,13 @@ shows that both functors of the equivalence preserve and reflect conflations.
   between two *given* exact structures, conflation-exactness of the inverse is the same
   condition as reflection of conflations by the forward functor.
 * `TauCeti.ExactEquiv`: an equivalence preserving conflations in both directions.
-  `ExactEquiv.refl`, `ExactEquiv.symm` and `ExactEquiv.trans` use Mathlib's equivalence
-  operations and the identity and composition laws for `ExactStructure.IsConflationExact`.
+  `ExactEquiv.refl`, `ExactEquiv.symm` and `ExactEquiv.trans` provide identity,
+  inverse and composite exact equivalences.
   `CategoryTheory.Equivalence.exactEquivOfReflects` constructs one from an equivalence that
   preserves and reflects conflations, and `ExactStructure.exactEquivTransport` packages transport
   as an exact equivalence.
   `ExactEquiv.transport_eq` identifies the target of any exact equivalence with the transported
-  structure. The bundle and its `refl`, `symm` and `trans` API follow `TauCeti.GradedExactEquiv`.
+  structure.
 
 ## References
 
