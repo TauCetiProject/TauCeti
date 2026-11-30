@@ -39,10 +39,7 @@ Positselski's uniform countable-coproduct hypothesis `(*)`). Given any curved ri
    with coacyclic cone.
 
 Combining full faithfulness with this replacement yields the triangulated equivalence
-`(gradedInjective R h).FullSubcategory ≌ CoderivedCategory R h`. When every graded right `A`-module
-has finite injective dimension (for instance when the graded right global dimension is finite),
-`HasFiniteInjectiveDimensionOfCountableCoproductsOfInjective` holds immediately, and
-`Graded.Injective.Model` also proves the equivalence directly without coproduct totalization.
+`(gradedInjective R h).FullSubcategory ≌ CoderivedCategory R h`.
 
 ## Main definitions
 
@@ -56,21 +53,27 @@ has finite injective dimension (for instance when the graded right global dimens
 
 ## Main results
 
+* `hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_of_forall` (in
+  `TauCeti.CurvedDGRightModuleCat`): Positselski's uniform countable-coproduct condition `(*)`
+  implies `HasFiniteInjectiveDimensionOfCountableCoproductsOfInjective`.
 * `TauCeti.CurvedDGRightModuleCat.exists_gradedInjective_coacyclic_cone`: when countable
   coproducts of injective graded right `A`-modules have finite injective dimension, every curved
   right module admits a closed morphism into a graded-injective curved right module with coacyclic
   mapping cone.
-* `isEquivalence_ι_comp_Q_of_hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective` and
-  `isEquivalence_ι_comp_Q_of_hasInjectiveDimensionLE_coproduct` (in `CoderivedCategory`):
-  Positselski's Theorem 7.9(a), asserting that `(gradedInjective R h).ι ⋙ Q` is an equivalence
-  when countable coproducts of injective graded right `A`-modules have finite injective dimension.
+* `isEquivalence_ι_comp_Q_of_hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective` (in
+  `CoderivedCategory`): Positselski's Theorem 7.9(a), asserting that `(gradedInjective R h).ι ⋙ Q`
+  is an equivalence when countable coproducts of injective graded right `A`-modules have finite
+  injective dimension.
 
 ## References
 
 * L. Positselski, *Two kinds of derived categories, Koszul duality, and comodule-contramodule
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Section 3.6.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
-  Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
+  Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
+* The Tau Ceti contributors,
+  `TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Projective.Countable`, for the dual
+  graded-projective model theorem template.
 -/
 
 public section
@@ -173,18 +176,6 @@ theorem isEquivalence_ι_comp_Q_of_hasFiniteInjectiveDimensionOfCountableCoprodu
   refine ⟨DGHomotopyCategory.of R I, (dgClosedToHomotopy R).map f,
     (gradedInjective_iff _).2 hI, ?_⟩
   exact (trW_dgClosedToHomotopy_map_iff _ f).2 hf
-
-variable (R h) in
-/-- **Positselski's graded-injective model under condition `(*)` (Theorem 7.9(a)).**
-If a single bound `e` controls the injective dimension of every countable coproduct of injective
-graded right `A`-modules, then `(gradedInjective R h).ι ⋙ Q R h` is an equivalence. -/
-theorem isEquivalence_ι_comp_Q_of_hasInjectiveDimensionLE_coproduct (e : ℕ)
-    (he : ∀ (ι : Type u) [Countable ι]
-      (J : ι → GradedModuleCat.{u} (InternalGrading.ofDecomposition 𝒜).opposite.piece),
-      (∀ i, Injective (J i)) → HasInjectiveDimensionLE (∐ J) e) :
-    ((gradedInjective R h).ι ⋙ Q R h).IsEquivalence :=
-  isEquivalence_ι_comp_Q_of_hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective R h
-    (hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_of_forall he)
 
 variable (R h) in
 /-- Under `HasFiniteInjectiveDimensionOfCountableCoproductsOfInjective`, the triangulated full

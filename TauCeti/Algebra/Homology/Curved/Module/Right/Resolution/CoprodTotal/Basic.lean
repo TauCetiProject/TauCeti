@@ -45,7 +45,9 @@ Coacyclicity of the mapping cone of `M ⟶ Tot^∐(r)` is proved in
 * L. Positselski, *Two kinds of derived categories, Koszul duality, and comodule-contramodule
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Section 3.6.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
-  Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
+  Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
+* The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.ProdTotal`,
+  for the dual product-totalization construction.
 -/
 
 public section
@@ -67,6 +69,18 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
 local instance : SetLike.GradedMonoid (InternalGrading.ofDecomposition 𝒜).piece := by
   rw [InternalGrading.ofDecomposition_piece]
   infer_instance
+
+/-- Every element of a `ULift ℕ`-indexed direct sum has vanishing coordinates from some index
+onward. -/
+theorem exists_directSum_apply_eq_zero_of_le {β : ULift.{u} ℕ → Type*}
+    [∀ i, AddCommMonoid (β i)] (x : DirectSum (ULift.{u} ℕ) β) :
+    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → x ⟨n⟩ = 0 := by
+  classical
+  refine ⟨x.support.sup ULift.down + 1, fun n hn ↦ ?_⟩
+  by_contra hne
+  have hmem : (⟨n⟩ : ULift.{u} ℕ) ∈ x.support := DFinsupp.mem_support_iff.2 hne
+  have hle : n ≤ x.support.sup ULift.down := Finset.le_sup (f := ULift.down) hmem
+  omega
 
 namespace RightResolution
 
@@ -123,6 +137,57 @@ private theorem coprodTotalHorizontalDiff_isHomogeneous :
       rw [InternalGrading.ofDecomposition_piece, shift_grading]
       exact closedHom_mem_sub_nat_succ (r.diff n.down) hx⟩
 
+private theorem coprodTotal_sq_eq_of (n : ℕ) (x : r.term n) :
+    let B := directSum fun k : ULift.{u} ℕ ↦ (r.term k.down).shift (-(k.down : ℤ))
+    (B.differential + r.coprodTotalHorizontalDiff.restrictScalars R)
+      ((B.differential + r.coprodTotalHorizontalDiff.restrictScalars R)
+        (DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
+          ⟨n⟩ x)) =
+      op w •
+        DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
+          ⟨n⟩ x := by
+  intro B
+  let mkOf (k : ℕ) (z : r.term k) : B :=
+    DirectSum.of (fun j : ULift.{u} ℕ ↦ ((r.term j.down).shift (-(j.down : ℤ))).carrier) ⟨k⟩ z
+  -- Expand `B.differential` on summands `n` and `n + 1`; the cross-terms cancel and `δ ∘ δ = 0`.
+  have hsq := B.isCurvedDGRightModule.sq_eq (mkOf n x)
+  have hbd : B.differential (mkOf n x) =
+      mkOf n ((-(n : ℤ)).negOnePow • (r.term n).differential x) := by
+    simpa only [B, mkOf, shift_differential_apply] using directSum_differential_of
+      (fun k : ULift.{u} ℕ ↦ (r.term k.down).shift (-(k.down : ℤ))) ⟨n⟩ x
+  have hbd1 : B.differential (mkOf (n + 1) (closedHom (r.diff n) x)) =
+      mkOf (n + 1) ((-((n + 1 : ℕ) : ℤ)).negOnePow •
+        (r.term (n + 1)).differential (closedHom (r.diff n) x)) := by
+    simpa only [B, mkOf, shift_differential_apply] using directSum_differential_of
+      (fun k : ULift.{u} ℕ ↦ (r.term k.down).shift (-(k.down : ℤ))) ⟨n + 1⟩
+      (closedHom (r.diff n) x)
+  have hcancel :
+      (-(n + 1 : ℕ) : ℤ).negOnePow • (r.term (n + 1)).differential (closedHom (r.diff n) x) +
+        closedHom (r.diff n) ((-(n : ℤ)).negOnePow • (r.term n).differential x) = 0 := by
+    simp only [Units.smul_def, Nat.cast_add, Nat.cast_one, neg_add_rev, Int.negOnePow_add,
+      Int.negOnePow_neg, Int.negOnePow_one, neg_one_mul, Units.val_neg,
+      neg_zsmul, map_zsmul, differential_closedHom, neg_add_cancel]
+  have hcancel_of :
+      mkOf (n + 1) ((-(n + 1 : ℕ) : ℤ).negOnePow •
+          (r.term (n + 1)).differential (closedHom (r.diff n) x)) +
+        mkOf (n + 1) (closedHom (r.diff n) ((-(n : ℤ)).negOnePow • (r.term n).differential x)) =
+        0 := by
+    dsimp only [mkOf]
+    rw [← map_add, hcancel, map_zero]
+  have hdd :
+      (mkOf (n + 1 + 1) (closedHom (r.diff (n + 1)) (closedHom (r.diff n) x)) :
+        DirectSum (ULift.{u} ℕ) fun k ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier) = 0 := by
+    dsimp only [mkOf]
+    rw [r.closedHom_diff_diff_apply, map_zero]
+  dsimp only [mkOf] at hsq hbd hbd1 hcancel_of hdd ⊢
+  simp only [LinearMap.add_apply, LinearMap.restrictScalars_apply, map_add, hsq,
+    r.coprodTotalHorizontalDiff_of]
+  rw [hbd, r.coprodTotalHorizontalDiff_of, hbd1, hdd, add_zero, add_assoc]
+  conv_lhs =>
+    rhs
+    rw [add_comm, hcancel_of]
+  exact add_zero _
+
 private theorem coprodTotal_sq_eq
     (y : directSum fun n : ULift.{u} ℕ ↦ (r.term n.down).shift (-(n.down : ℤ))) :
     let B := directSum fun n : ULift.{u} ℕ ↦ (r.term n.down).shift (-(n.down : ℤ))
@@ -131,55 +196,8 @@ private theorem coprodTotal_sq_eq
   intro B
   induction y using DirectSum.induction_on with
   | zero => simp
-  | @of n x =>
-    rcases n with ⟨n⟩
-    have hsq := B.isCurvedDGRightModule.sq_eq
-      (DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-        ⟨n⟩ x)
-    have hbd : B.differential
-        (DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-          ⟨n⟩ x) =
-        DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-          ⟨n⟩ ((-(n : ℤ)).negOnePow • (r.term n).differential x) := by
-      simpa only [B, shift_differential_apply] using directSum_differential_of
-        (fun k : ULift.{u} ℕ ↦ (r.term k.down).shift (-(k.down : ℤ))) ⟨n⟩ x
-    have hbd1 : B.differential
-        (DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-          ⟨n + 1⟩ (closedHom (r.diff n) x)) =
-        DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-          ⟨n + 1⟩ ((-((n + 1 : ℕ) : ℤ)).negOnePow •
-            (r.term (n + 1)).differential (closedHom (r.diff n) x)) := by
-      simpa only [B, shift_differential_apply] using directSum_differential_of
-        (fun k : ULift.{u} ℕ ↦ (r.term k.down).shift (-(k.down : ℤ))) ⟨n + 1⟩
-        (closedHom (r.diff n) x)
-    have hcancel :
-        (-(n + 1 : ℕ) : ℤ).negOnePow • (r.term (n + 1)).differential (closedHom (r.diff n) x) +
-          closedHom (r.diff n) ((-(n : ℤ)).negOnePow • (r.term n).differential x) = 0 := by
-      simp only [Units.smul_def, Nat.cast_add, Nat.cast_one, neg_add_rev, Int.negOnePow_add,
-        Int.negOnePow_neg, Int.negOnePow_one, neg_one_mul, Units.val_neg,
-        neg_zsmul, map_zsmul, differential_closedHom, neg_add_cancel]
-    have hcancel_of :
-        DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-            ⟨n + 1⟩ ((-(n + 1 : ℕ) : ℤ).negOnePow •
-              (r.term (n + 1)).differential (closedHom (r.diff n) x)) +
-          DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-            ⟨n + 1⟩ (closedHom (r.diff n) ((-(n : ℤ)).negOnePow • (r.term n).differential x)) =
-          0 := by
-      rw [← map_add, hcancel, map_zero]
-    have hdd :
-        (DirectSum.of (fun k : ULift.{u} ℕ ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier)
-          ⟨n + 1 + 1⟩ (closedHom (r.diff (n + 1)) (closedHom (r.diff n) x)) :
-          DirectSum (ULift.{u} ℕ) fun k ↦ ((r.term k.down).shift (-(k.down : ℤ))).carrier) = 0 := by
-      rw [r.closedHom_diff_diff_apply, map_zero]
-    simp only [LinearMap.add_apply, LinearMap.restrictScalars_apply, map_add, hsq,
-      r.coprodTotalHorizontalDiff_of]
-    rw [hbd, r.coprodTotalHorizontalDiff_of, hbd1, hdd, add_zero, add_assoc]
-    conv_lhs =>
-      rhs
-      rw [add_comm, hcancel_of]
-    exact add_zero _
-  | @add u v hu hv =>
-    rw [map_add, map_add, hu, hv, smul_add]
+  | @of n x => exact r.coprodTotal_sq_eq_of n.down x
+  | @add u v hu hv => rw [map_add, map_add, hu, hv, smul_add]
 
 /-- The **coproduct totalization** `Tot^∐(r)` of a right resolution `r`: carried by the degreewise
 direct sum `⨁ₙ I_n[-n]` with differential
@@ -266,14 +284,8 @@ theorem coprodTotal_ext {x y : r.coprodTotal}
 /-- Every element of `r.coprodTotal` has vanishing coordinates from some index onward. -/
 theorem exists_coprodTotalProj_eq_zero_of_le (y : r.coprodTotal) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → r.coprodTotalProj n y = 0 := by
-  classical
-  let yDS := r.coprodTotalEquiv y
-  refine ⟨yDS.support.sup ULift.down + 1, fun n hn ↦ ?_⟩
-  rw [r.coprodTotalProj_eq_apply]
-  by_contra hne
-  have hmem : (⟨n⟩ : ULift.{u} ℕ) ∈ yDS.support := DFinsupp.mem_support_iff.2 hne
-  have hle : n ≤ yDS.support.sup ULift.down := Finset.le_sup (f := ULift.down) hmem
-  omega
+  obtain ⟨N, hN⟩ := exists_directSum_apply_eq_zero_of_le (r.coprodTotalEquiv y)
+  exact ⟨N, fun n hn ↦ (r.coprodTotalProj_eq_apply n y).trans (hN n hn)⟩
 
 /-- Homogeneity in `r.coprodTotal` is checked componentwise in each shifted term `(r.term n)[-n]`.
 -/

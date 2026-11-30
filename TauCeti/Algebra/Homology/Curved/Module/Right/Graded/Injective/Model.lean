@@ -17,9 +17,10 @@ the coderived category (Theorem 7.9(a)) says that, under a bound on the injectiv
 countable direct sums of injective graded modules, the curved modules whose underlying graded module
 is injective compute the coderived category. Its proof has two steps: a coproduct totalization of
 a graded-injective resolution replaces an arbitrary curved module by one whose underlying graded
-module has finite injective dimension, and a finite resolution then replaces the latter by a
-graded-injective module. This file proves the second step, and the resulting model theorem when
-every graded right module has finite injective dimension.
+module has finite injective dimension (`Graded.Injective.Countable`), and a finite resolution then
+replaces the latter by a graded-injective module. This file proves the second step, together with
+the unconditional full faithfulness of the coderived localization functor on graded-injective
+modules.
 
 **Finite injective dimension.** If the underlying graded module of `X` has injective dimension
 `< n`, there is a morphism `s : X ⟶ I` in the curved homotopy category with `I` graded-injective
@@ -30,23 +31,14 @@ homotopy category, the totalization of `X ⟶ Q ⟶ C` provides a morphism `X[1]
 absolutely acyclic cone (`exists_absolutelyAcyclic_trW_of_shortExact_of_isZero`). Replacing `C` by
 induction and shifting by `-1` gives `s`.
 
-**The model theorem.** Graded-injective modules are right orthogonal to the coacyclic ones, so the
+**Full faithfulness.** Graded-injective modules are right orthogonal to the coacyclic ones, so the
 localization `Q_co` to the coderived category is fully faithful on them, with no hypothesis on `A`.
-When every graded right module has finite injective dimension, every curved module has a
-graded-injective replacement, so `Q_co` restricts to an equivalence from the full subcategory of
-graded-injective modules of the curved homotopy category onto the coderived category
-(`CoderivedCategory.gradedInjectiveEquivalence`). No coproduct totalization is needed in this case.
-Under Positselski's condition `(*)` alone, a curved module need not have finite graded injective
-dimension, and the first step is still required.
 
 ## Main results
 
 * `TauCeti.CurvedDGRightModuleCat.exists_gradedInjective_absolutelyAcyclic_trW`: a curved module
   whose underlying graded module has finite injective dimension admits a morphism with absolutely
   acyclic cone into a graded-injective module.
-* `TauCeti.CurvedDGRightModuleCat.CoderivedCategory.isEquivalence_ι_comp_Q`: if every graded
-  right module has finite injective dimension, graded-injective modules compute the coderived
-  category.
 
 ## References
 
@@ -54,6 +46,8 @@ dimension, and the first step is still required.
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Section 3.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
   Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
+* The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Projective.Model`,
+  for the dual graded-projective replacement and orthogonal-localization pattern.
 -/
 
 public section
@@ -124,7 +118,7 @@ theorem exists_gradedInjective_absolutelyAcyclic_trW (n : ℕ)
   exact ⟨I, eqToHom (DGHomotopyCategory.of_underlying R X).symm ≫ s, hI,
     MorphismProperty.comp_mem _ _ _ (ObjectProperty.trW_of_isIso _ _) hs⟩
 
-/-! ### The graded-injective model of the coderived category -/
+/-! ### Full faithfulness on graded-injective modules -/
 
 namespace CoderivedCategory
 
@@ -137,40 +131,6 @@ instance : ((gradedInjective R h).ι ⋙ Q R h).Full :=
 instance : ((gradedInjective R h).ι ⋙ Q R h).Faithful :=
   ObjectProperty.faithful_ι_comp_of_le_rightOrthogonal _
     (gradedInjective_le_rightOrthogonal_coacyclic R h)
-
-section FiniteInjectiveDimension
-
-variable
-  (hn : ∀ V : GradedModuleCat.{u} (InternalGrading.ofDecomposition 𝒜).opposite.piece,
-    ∃ n, HasInjectiveDimensionLT V n)
-include hn
-
-/-- **The graded-injective model in finite injective dimension.** If every graded right module
-has finite injective dimension, the localization to the coderived category restricts to an
-equivalence on the full subcategory of graded-injective curved modules. -/
-theorem isEquivalence_ι_comp_Q : ((gradedInjective R h).ι ⋙ Q R h).IsEquivalence :=
-  ObjectProperty.isEquivalence_ι_comp_of_le_rightOrthogonal _
-    (gradedInjective_le_rightOrthogonal_coacyclic R h) fun X ↦
-      have ⟨n, _⟩ := hn (toGradedModuleCat X.underlying)
-      have ⟨I, s, hI, hs⟩ := exists_gradedInjective_absolutelyAcyclic_trW n X
-      ⟨I, s, hI, ObjectProperty.trW_monotone (absolutelyAcyclic_le_coacyclic R h) _ hs⟩
-
-variable (R h) in
-/-- If every graded right module has finite injective dimension, the full subcategory of the
-curved homotopy category on graded-injective modules is equivalent to the coderived category, by
-the localization functor. -/
-noncomputable def gradedInjectiveEquivalence :
-    (gradedInjective R h).FullSubcategory ≌ CoderivedCategory R h :=
-  have := isEquivalence_ι_comp_Q (R := R) (h := h) hn
-  ((gradedInjective R h).ι ⋙ Q R h).asEquivalence
-
-/-- The functor of `gradedInjectiveEquivalence` is the localization functor. -/
-@[simp]
-theorem gradedInjectiveEquivalence_functor :
-    (gradedInjectiveEquivalence R h hn).functor = (gradedInjective R h).ι ⋙ Q R h :=
-  (rfl)
-
-end FiniteInjectiveDimension
 
 end CoderivedCategory
 

@@ -11,21 +11,50 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Injective
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Cone.Exact
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Cone.Triangulated
 public import TauCeti.Algebra.Homology.Curved.Module.Right.SecondKind
-public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
 # Graded-injective curved modules and coacyclic objects
 
-A curved module is graded-injective if its underlying graded right module is injective.
+A curved module is **graded-injective** if its underlying graded right module is injective.
+Graded-injective curved modules are closed under shifts and mapping cones, so they form a
+triangulated subcategory `gradedInjective R h` of the curved homotopy category
+(`instIsTriangulatedGradedInjective`).
+
 Every map from a coacyclic curved module into a graded-injective curved module is zero in
-the homotopy category. Thus localization to the coderived category is fully faithful on maps
-into graded-injective modules. No finiteness hypothesis on injective dimensions is needed for
-this orthogonality statement; such hypotheses enter the existence of injective replacements.
+the homotopy category (`coacyclic_le_leftOrthogonal_gradedInjective`), so graded-injective
+modules are right orthogonal to the coacyclic ones (`gradedInjective_le_rightOrthogonal_coacyclic`)
+and localization to the coderived category is fully faithful on maps into graded-injective
+modules (`CoderivedCategory.map_bijective_of_gradedInjective`). No finiteness hypothesis on
+injective dimensions is needed for this orthogonality statement; such hypotheses enter the
+existence of injective replacements in `Graded.Injective.Model` and `Graded.Injective.Countable`.
 
 For a short exact sequence `K → L → M`, a map from its totalization to a graded-injective
 module is contracted by extending its `K` component to `L` and descending the remaining
 correction to `M`. The Hom differential squares to zero because the curvatures agree.
 Closure under triangles and coproducts then gives the result for all coacyclic objects.
+
+## Main definitions
+
+* `TauCeti.CurvedDGRightModuleCat.gradedInjective`: the curved right modules whose underlying
+  graded right module is injective.
+
+## Main results
+
+* `TauCeti.CurvedDGRightModuleCat.injective_toGradedModuleCat_shift` and
+  `TauCeti.CurvedDGRightModuleCat.injective_toGradedModuleCat_cone`: graded injectivity is
+  preserved by shifts and mapping cones.
+* `TauCeti.CurvedDGRightModuleCat.instIsTriangulatedGradedInjective`: `gradedInjective R h` is a
+  triangulated subcategory of the curved homotopy category (via `ContainsZero`,
+  `IsStableUnderShift ℤ`, and `IsTriangulatedClosed₃`).
+* `TauCeti.CurvedDGRightModuleCat.totalizations_le_leftOrthogonal_gradedInjective` and
+  `TauCeti.CurvedDGRightModuleCat.coacyclic_le_leftOrthogonal_gradedInjective`: totalizations and
+  coacyclic objects are left orthogonal to graded-injective modules.
+* `TauCeti.CurvedDGRightModuleCat.gradedInjective_le_rightOrthogonal_coacyclic`: graded-injective
+  modules are right orthogonal to coacyclic objects.
+* `TauCeti.CurvedDGRightModuleCat.isZero_of_coacyclic_of_gradedInjective`: any coacyclic
+  graded-injective curved right module is zero in the homotopy category.
+* `TauCeti.CurvedDGRightModuleCat.CoderivedCategory.map_bijective_of_gradedInjective`:
+  localization to the coderived category is bijective on morphisms into graded-injective modules.
 
 ## References
 

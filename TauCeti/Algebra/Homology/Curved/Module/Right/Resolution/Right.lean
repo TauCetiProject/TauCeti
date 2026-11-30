@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Curved.Module.Right.Abelian
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Coinduced
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Injective.Basic
 
@@ -43,7 +44,9 @@ graded-injective right resolution `RightResolution.ofGradedInjective M`.
 * L. Positselski, *Two kinds of derived categories, Koszul duality, and comodule-contramodule
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Section 3.6.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
-  Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
+  Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
+* The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.Basic`,
+  for the dual left-resolution API.
 -/
 
 public section
@@ -93,21 +96,6 @@ structure RightResolution (M : CurvedDGRightModuleCat.{u, u, u} h) where
 namespace RightResolution
 
 section Canonical
-
-/-- For a monomorphism `f` in the closed category of curved right modules, the short complex
-`M ⟶ N ⟶ cokernelObj f` is short exact. -/
-private theorem shortExact_cokernelπ {M N : CurvedDGRightModuleCat.{u, u, u} h}
-    (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N) [Mono f] :
-    (ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)).ShortExact := by
-  let e : CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f) ≅ cokernelCocone f :=
-    Cofork.ext (eqToIso (cokernelCocone_pt f).symm)
-      (by simp only [Cofork.ofπ_pt, Cofork.π_ofπ, eqToIso.hom]
-          rw [← cokernelCocone_π f, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id])
-  have hcolim : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) :=
-    (IsColimit.equivIsoColimit e).symm (cokernelIsColimit f)
-  have : Epi (cokernelπ f) := epi_of_isColimit_cofork hcolim
-  exact { exact := ShortComplex.exact_of_g_is_cokernel _ hcolim }
 
 /-- One chosen contractible graded-injective monomorphism out of a curved module, used to build a
 canonical graded-injective right resolution recursively. -/

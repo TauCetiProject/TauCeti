@@ -31,7 +31,9 @@ has contractible cokernel `cone(𝟙 (K_{k+1}[-(k+1)]))`, so every `F_k` is coac
 * L. Positselski, *Two kinds of derived categories, Koszul duality, and comodule-contramodule
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Section 3.6.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
-  Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
+  Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
+* The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.ProdTotal`,
+  for the dualized partial-totalization and truncation construction.
 -/
 
 public section
@@ -62,6 +64,20 @@ variable {M : CurvedDGRightModuleCat.{u, u, u} h} (r : RightResolution M)
 
 section Telescope
 
+private theorem shift_zero_differential_apply (N : CurvedDGRightModuleCat.{u, u, u} h)
+    (x : N) : (N.shift 0).differential x = N.differential x := by
+  rw [shift_differential_apply, Int.negOnePow_zero, one_smul]
+
+private theorem shift_one_differential_apply (N : CurvedDGRightModuleCat.{u, u, u} h)
+    (x : N) : (N.shift 1).differential x = -N.differential x := by
+  rw [shift_differential_apply, Int.negOnePow_one, Units.smul_def, Units.val_neg,
+    Units.val_one, neg_one_zsmul]
+
+private theorem shift_neg_one_differential_apply (N : CurvedDGRightModuleCat.{u, u, u} h)
+    (x : N) : (N.shift (-1)).differential x = -N.differential x := by
+  rw [shift_differential_apply, Int.negOnePow_neg, Int.negOnePow_one, Units.smul_def,
+    Units.val_neg, Units.val_one, neg_one_zsmul]
+
 private noncomputable def partialMapZero :
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (((r.cosyzygy 0).shift 1).shift (-1)) ⟶
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ)
@@ -70,11 +86,12 @@ private noncomputable def partialMapZero :
     (N := (r.cosyzygy 0).shift (-(0 : ℕ) : ℤ)) (LinearEquiv.refl Aᵐᵒᵖ (r.cosyzygy 0))
     (fun p x ↦ by
       simp only [shift_grading, Nat.cast_zero, neg_zero, add_zero, neg_add_cancel_right]
+      -- `shift` preserves the underlying carrier and `LinearEquiv.refl` is the identity.
       rfl)
     (fun x ↦ by
-      simp only [shift_differential_apply, Units.smul_def, Int.negOnePow_one,
-        Int.negOnePow_neg, Nat.cast_zero, neg_zero,
-        Int.negOnePow_zero, one_smul, Units.val_neg, Units.val_one, neg_one_zsmul, neg_neg]
+      rw [Nat.cast_zero, neg_zero, shift_zero_differential_apply,
+        shift_neg_one_differential_apply, shift_one_differential_apply, neg_neg]
+      -- `LinearEquiv.refl` is the identity on the shared carrier of `shift`.
       rfl)).hom
 
 private theorem partialMapZero_isIso : IsIso r.partialMapZero := by
@@ -100,6 +117,13 @@ private noncomputable def partialMapSuccLin (k : ℕ) (G : CurvedDGRightModuleCa
   (closedHom (r.π k) : (r.term k).carrier →ₗ[Aᵐᵒᵖ] (r.cosyzygy (k + 1)).carrier).comp
     (LinearMap.snd Aᵐᵒᵖ (G.shift (-1)) ((r.term k).shift (-(k : ℤ))))
 
+private theorem partialMapSuccLin_apply (k : ℕ) (G : CurvedDGRightModuleCat.{u, u, u} h)
+    (q : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (G.shift (-1)) ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) ((r.cosyzygy k).shift (-(k : ℤ))))
+    (x : (cone (q ≫ r.shiftedι k)).shift (-1)) :
+    r.partialMapSuccLin k G q x = closedHom (r.π k) x.2 :=
+  rfl
+
 private theorem partialMapSuccLin_mem (k : ℕ) (G : CurvedDGRightModuleCat.{u, u, u} h)
     (q : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (G.shift (-1)) ⟶
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) ((r.cosyzygy k).shift (-(k : ℤ))))
@@ -120,20 +144,16 @@ private theorem partialMapSuccLin_differential (k : ℕ) (G : CurvedDGRightModul
         (r.partialMapSuccLin k G q x) =
       r.partialMapSuccLin k G q
         (((cone (q ≫ r.shiftedι k)).shift (-1)).differential x) := by
-  -- `x : (cone _).shift (-1)` has carrier `Prod`; `hsnd` exposes `.2` without `LinearMap.snd`.
-  have hsnd (u : (cone (q ≫ r.shiftedι k)).shift (-1)) :
-      r.partialMapSuccLin k G q u = closedHom (r.π k) u.2 := rfl
-  simp only [hsnd]
-  rw [shift_differential_apply, shift_differential_apply, cone_differential_apply,
-    Int.negOnePow_neg 1, Int.negOnePow_one]
+  simp only [r.partialMapSuccLin_apply]
+  rw [shift_differential_apply, shift_neg_one_differential_apply, cone_differential_apply]
   -- Negation on `cone` acts componentwise by `rfl`, unlike `Prod.instNeg`.
   have hsnd_neg (u : cone (q ≫ r.shiftedι k)) :
       ((-u : cone (q ≫ r.shiftedι k)).2 : ((r.term k).shift (-(k : ℤ)))) = -u.2 := rfl
-  simp only [Units.smul_def, Units.val_neg, Units.val_one, hsnd_neg, map_neg,
-    map_add, shift_differential_apply, closedHom_comp, LinearMap.comp_apply,
-    closedHom_closedShiftFunctor_map, r.closedHom_π_ι_apply, Nat.cast_add,
-    Nat.cast_one, neg_add_rev, Int.negOnePow_add, Int.negOnePow_neg, Int.negOnePow_one,
-    neg_one_mul, neg_zsmul, one_smul, map_zsmul, differential_closedHom, neg_zero, add_zero]
+  simp only [hsnd_neg, map_neg, map_add, shift_differential_apply, closedHom_comp,
+    LinearMap.comp_apply, closedHom_closedShiftFunctor_map, r.closedHom_π_ι_apply,
+    Nat.cast_add, Nat.cast_one, neg_add_rev, Int.negOnePow_add, Int.negOnePow_neg,
+    Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_mul,
+    neg_zsmul, one_smul, map_zsmul, differential_closedHom, neg_zero, add_zero]
 
 private noncomputable def partialMapSucc (k : ℕ) (G : CurvedDGRightModuleCat.{u, u, u} h)
     (q : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (G.shift (-1)) ⟶
@@ -233,6 +253,7 @@ private theorem mem_partialObj_succ_grading_iff (k : ℕ) (p : ℤ) (a : r.parti
   change a' ∈ (cone (r.partialStep k)).grading p ↔ _
   rw [cone_grading, Submodule.mem_prod, shift_grading, shift_grading]
   simp only [add_neg_cancel_right]
+  -- `partialFst k` and `partialSnd k` are `Prod.fst` and `Prod.snd` on the `cone` carrier.
   rfl
 
 private theorem partialFst_differential (k : ℕ) (a : r.partialObj (k + 1)) :
@@ -240,8 +261,7 @@ private theorem partialFst_differential (k : ℕ) (a : r.partialObj (k + 1)) :
       (r.partialObj k).differential (r.partialFst k a) := by
   let a' : cone (r.partialStep k) := a
   have h1 := congrArg Prod.fst (cone_differential_apply (f := r.partialStep k) a')
-  rw [shift_differential_apply, Int.negOnePow_neg, Int.negOnePow_one,
-    Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul, neg_neg] at h1
+  rw [shift_neg_one_differential_apply, neg_neg] at h1
   exact h1
 
 private theorem partialSnd_differential (k : ℕ) (a : r.partialObj (k + 1)) :
@@ -262,7 +282,8 @@ private theorem closedHom_partialMap_succ (k : ℕ) (a : r.partialObj (k + 1)) :
   change closedHom (r.partialMapSucc k (r.partialObj k) (r.partialMap k)) a' =
     closedHom (r.π k) (r.partialSnd k a)
   dsimp only [partialMapSucc]
-  rw [closedHom_closedHomOf]
+  rw [closedHom_closedHomOf, r.partialMapSuccLin_apply]
+  -- `partialSnd k a` is `a'.2` on the `cone` product carrier.
   rfl
 
 /-- The `k`-th finite truncation `F_k = cone(q_k)` in the direct-sum telescope of
@@ -285,6 +306,7 @@ private theorem truncTransitionLin_apply (k : ℕ) (x : r.truncObj k) :
       (r.partialMk k x.1 (closedHom (r.ι k) x.2), (0 : r.cosyzygy (k + 1))) := by
   dsimp only [truncTransitionLin]
   simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.inl_apply, ← r.partialMk_eq_add]
+  -- `LinearMap.fst`/`snd` on `truncObj k = cone (r.partialMap k)` reduce to `x.1`/`x.2`.
   rfl
 
 /-- The closed transition morphism `t_k : F_k ⟶ F_{k+1}`, sending `(g, w_k)` to
@@ -303,14 +325,14 @@ private noncomputable def truncTransition (k : ℕ) :
     (fun x ↦ by
       rw [r.truncTransitionLin_apply, r.truncTransitionLin_apply, cone_differential_apply,
         cone_differential_apply]
-      simp only [shift_differential_apply, Int.negOnePow_neg, Int.negOnePow_one,
-        Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul, neg_neg,
-        r.closedHom_partialMap_succ, r.partialSnd_partialMk, r.closedHom_π_ι_apply,
-        map_zero, add_zero, map_add, map_zsmul]
+      simp only [shift_neg_one_differential_apply, neg_neg]
+      simp only [shift_differential_apply, r.closedHom_partialMap_succ, r.partialSnd_partialMk,
+        r.closedHom_π_ι_apply, map_zero, add_zero, map_add]
       refine Prod.ext (r.partial_ext k ?_ ?_) rfl
       · rw [r.partialFst_differential, r.partialFst_partialMk, r.partialFst_partialMk]
       · rw [r.partialSnd_differential, r.partialFst_partialMk, r.partialSnd_partialMk,
-          r.partialSnd_partialMk, differential_closedHom, Units.smul_def, Int.negOnePow_neg])
+          r.partialSnd_partialMk, differential_closedHom, Units.smul_def, Int.negOnePow_neg,
+          Units.smul_def, map_zsmul])
 
 private theorem closedHom_truncTransition_apply (k : ℕ) (g : r.partialObj k)
     (w : r.cosyzygy k) :
@@ -345,6 +367,7 @@ private theorem truncTransition_comp_truncCokernelMap (k : ℕ) :
   rw [closedHom_comp, LinearMap.comp_apply, closedHom_zero, LinearMap.zero_apply,
     r.closedHom_truncTransition_apply, r.closedHom_truncCokernelMap_apply,
     r.partialSnd_partialMk, r.closedHom_π_ι_apply]
+  -- Zero in `cone (𝟙 _)` is `(0, 0)` on the `Prod` carrier.
   rfl
 
 /-- Each transition `t_k : F_k ⟶ F_{k+1}` has contractible cokernel
@@ -466,8 +489,7 @@ private theorem partialObj_zero_differential (z : r.partialObj 0) :
   -- Unfold `partialObj 0` to `(r.cosyzygy 0).shift 1` via `z'`.
   let z' : r.cosyzygy 0 := z
   change ((r.cosyzygy 0).shift 1).differential z' = -(r.cosyzygy 0).differential z'
-  rw [shift_differential_apply (M := r.cosyzygy 0) (n := 1), Int.negOnePow_one,
-    Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul]
+  exact shift_one_differential_apply (r.cosyzygy 0) z'
 
 private theorem partialIncl_differential :
     ∀ (k : ℕ) (g : r.partialObj k),
@@ -509,6 +531,14 @@ private theorem partialIncl_proj_ge :
       r.coprodTotalProj_coprodTotalIncl_ne (n := j) (m := k) (by omega) (r.partialSnd k a)
     rw [map_add, h1, h2, add_zero]
 
+private theorem coprodTotalProj_coneCoprodSnd_partialIncl_add (k : ℕ) (g : r.partialObj k)
+    (y : r.term k) :
+    r.coprodTotalProj k
+        (r.coneCoprodSnd (r.partialIncl k g + r.coneCoprodMk 0 (r.coprodTotalIncl k y))) =
+      y := by
+  rw [map_add, map_add, r.partialIncl_proj_ge k _ le_rfl, zero_add,
+    r.coneCoprodSnd_coneCoprodMk, coprodTotalProj_coprodTotalIncl_same]
+
 private theorem partialIncl_injective : ∀ k : ℕ, Function.Injective (r.partialIncl k)
   | 0, z₁, z₂, hz => by
     rw [partialIncl_zero_apply, partialIncl_zero_apply] at hz
@@ -516,10 +546,9 @@ private theorem partialIncl_injective : ∀ k : ℕ, Function.Injective (r.parti
   | k + 1, a₁, a₂, hz => by
     have hproj :=
       congrArg (fun u : cone r.coprodTotalAugZero ↦ r.coprodTotalProj k (r.coneCoprodSnd u)) hz
-    rw [partialIncl_succ_apply, partialIncl_succ_apply, map_add, map_add, map_add, map_add,
-      r.partialIncl_proj_ge k _ le_rfl, r.partialIncl_proj_ge k _ le_rfl, zero_add, zero_add,
-      r.coneCoprodSnd_coneCoprodMk, r.coneCoprodSnd_coneCoprodMk,
-      coprodTotalProj_coprodTotalIncl_same, coprodTotalProj_coprodTotalIncl_same] at hproj
+    rw [partialIncl_succ_apply, partialIncl_succ_apply,
+      r.coprodTotalProj_coneCoprodSnd_partialIncl_add,
+      r.coprodTotalProj_coneCoprodSnd_partialIncl_add] at hproj
     rw [partialIncl_succ_apply, partialIncl_succ_apply, hproj] at hz
     exact r.partial_ext k (partialIncl_injective k (add_right_cancel hz)) hproj
 
@@ -533,6 +562,7 @@ private theorem exists_partialIncl_eq :
     let z0 : r.partialObj 0 := z
     refine ⟨z0, ?_⟩
     rw [partialIncl_zero_apply, hy0]
+    -- `coneCoprodMk z0 0` is `(z, 0)` on the `cone` product carrier.
     rfl
   | k + 1, (z, y), hy => by
     let y' : r.coprodTotal := y - r.coprodTotalIncl k (r.coprodTotalProj k y)
@@ -577,6 +607,7 @@ private noncomputable def truncIncl (k : ℕ) :
                 ((r.cosyzygy k).shift (-(k : ℤ))))) u =
             r.partialIncl k u.1 +
               r.coneCoprodMk 0 (r.coprodTotalIncl k (closedHom (r.ι k) u.2)) :=
+        -- `LinearMap.fst`/`snd` and `coneCoprodInr` evaluate componentwise on `truncObj k`.
         rfl
       rw [happ x, happ ((r.truncObj k).differential x), map_add]
       conv_lhs =>
@@ -585,15 +616,16 @@ private noncomputable def truncIncl (k : ℕ) :
       rw [r.cone_differential_coneCoprodMk_zero, cone_differential_apply,
         add_assoc, r.coneCoprodMk_add, add_zero, r.coprodTotal_differential_coprodTotalIncl]
       dsimp only
-      simp only [shift_differential_apply, Int.negOnePow_neg, Int.negOnePow_one,
-        Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul, neg_neg,
-        r.closedHom_diff_ι_apply, map_zero, add_zero, map_add, map_zsmul, differential_closedHom])
+      simp only [shift_neg_one_differential_apply, neg_neg]
+      simp only [shift_differential_apply, r.closedHom_diff_ι_apply, map_zero, add_zero, map_add,
+        Units.smul_def, map_zsmul, differential_closedHom])
 
 private theorem closedHom_truncIncl_apply (k : ℕ) (g : r.partialObj k) (w : r.cosyzygy k) :
     closedHom (r.truncIncl k) ((g, w) : r.truncObj k) =
       r.partialIncl k g + r.coneCoprodMk 0 (r.coprodTotalIncl k (closedHom (r.ι k) w)) := by
   dsimp only [truncIncl]
   rw [closedHom_closedHomOf]
+  -- `LinearMap.fst`/`snd` and `coneCoprodInr` evaluate componentwise on `cone (r.partialMap k)`.
   rfl
 
 private theorem closedHom_truncIncl_injective (k : ℕ) :
@@ -601,10 +633,9 @@ private theorem closedHom_truncIncl_injective (k : ℕ) :
   rintro ⟨g₁, w₁⟩ ⟨g₂, w₂⟩ hz
   have hproj :=
     congrArg (fun u : cone r.coprodTotalAugZero ↦ r.coprodTotalProj k (r.coneCoprodSnd u)) hz
-  rw [r.closedHom_truncIncl_apply, r.closedHom_truncIncl_apply, map_add, map_add, map_add, map_add,
-    r.partialIncl_proj_ge k _ le_rfl, r.partialIncl_proj_ge k _ le_rfl, zero_add, zero_add,
-    r.coneCoprodSnd_coneCoprodMk, r.coneCoprodSnd_coneCoprodMk,
-    coprodTotalProj_coprodTotalIncl_same, coprodTotalProj_coprodTotalIncl_same] at hproj
+  rw [r.closedHom_truncIncl_apply, r.closedHom_truncIncl_apply,
+    r.coprodTotalProj_coneCoprodSnd_partialIncl_add,
+    r.coprodTotalProj_coneCoprodSnd_partialIncl_add] at hproj
   have hw := r.closedHom_ι_injective k hproj
   rw [r.closedHom_truncIncl_apply, r.closedHom_truncIncl_apply, hw] at hz
   exact Prod.ext (r.partialIncl_injective k (add_right_cancel hz)) hw
@@ -763,42 +794,42 @@ private theorem closedHom_truncIncl_telescopePreimage (b : r.truncSum) (k : ℕ)
       rw [← LinearMap.comp_apply, ← closedHom_comp, r.truncTransition_comp_truncIncl]
     rw [add_comm]
 
+private theorem telescopeProj_eq_sum_range (b : r.truncSum) (N : ℕ)
+    (hbN : ∀ j : ℕ, N ≤ j → r.truncSumEval j b = 0) :
+    ∑ j ∈ Finset.range (N + 1), closedHom (r.truncIncl j) (r.truncSumEval j b) =
+      closedHom r.telescopeProj b := by
+  have hb_sum :
+      b = ∑ j ∈ Finset.range (N + 1),
+        DirectSum.of (fun i : ULift.{u} ℕ ↦ (r.truncObj i.down).carrier)
+          ⟨j⟩ (r.truncSumEval j b) :=
+    r.truncSum_ext fun j ↦
+      (r.truncSumEval_sum_range N (fun j ↦ r.truncSumEval j b)
+        (fun k hk ↦ hbN k (Nat.le_of_lt hk)) j).symm
+  conv_rhs => rw [hb_sum]
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ (r.closedHom_telescopeProj_of j _).symm
+
+private theorem telescopePreimage_eq_zero_of_le (b : r.truncSum) (N : ℕ)
+    (hb : closedHom r.telescopeProj b = 0)
+    (hbN : ∀ j : ℕ, N ≤ j → r.truncSumEval j b = 0) :
+    ∀ k : ℕ, N ≤ k → r.telescopePreimage b k = 0 := by
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base =>
+    apply r.closedHom_truncIncl_injective N
+    rw [r.closedHom_truncIncl_telescopePreimage b N, r.telescopeProj_eq_sum_range b N hbN,
+      hb, map_zero]
+  | succ k hk ih =>
+    rw [telescopePreimage, hbN (k + 1) (by omega), ih, map_zero, add_zero]
+
 private theorem exact_telescopeDiff_telescopeProj :
     Function.Exact (closedHom r.telescopeDiff) (closedHom r.telescopeProj) := by
-  classical
   intro b
   constructor
   · intro hb
-    let bDS : DirectSum (ULift.{u} ℕ) fun k ↦ (r.truncObj k.down).carrier := b
-    let N : ℕ := bDS.support.sup ULift.down
-    have hbN : ∀ j : ℕ, N < j → r.truncSumEval j b = 0 := by
-      intro j hj
-      have heval : r.truncSumEval j b = bDS ⟨j⟩ := rfl
-      rw [heval]
-      by_contra hne
-      have hmem : (⟨j⟩ : ULift.{u} ℕ) ∈ bDS.support := DFinsupp.mem_support_iff.2 hne
-      have hle : j ≤ N := Finset.le_sup (f := ULift.down) hmem
-      omega
-    have hProjN :
-        ∑ j ∈ Finset.range (N + 1), closedHom (r.truncIncl j) (r.truncSumEval j b) =
-          closedHom r.telescopeProj b := by
-      have hb_sum :
-          b = ∑ j ∈ Finset.range (N + 1),
-            DirectSum.of (fun i : ULift.{u} ℕ ↦ (r.truncObj i.down).carrier)
-              ⟨j⟩ (r.truncSumEval j b) :=
-        r.truncSum_ext fun j ↦
-          (r.truncSumEval_sum_range N (fun j ↦ r.truncSumEval j b) hbN j).symm
-      conv_rhs => rw [hb_sum]
-      rw [map_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ (r.closedHom_telescopeProj_of j _).symm
-    have haSeq_zero : ∀ k : ℕ, N ≤ k → r.telescopePreimage b k = 0 := by
-      intro k hk
-      induction k, hk using Nat.le_induction with
-      | base =>
-        apply r.closedHom_truncIncl_injective N
-        rw [r.closedHom_truncIncl_telescopePreimage b N, hProjN, hb, map_zero]
-      | succ k hk ih =>
-        rw [telescopePreimage, hbN (k + 1) (by omega), ih, map_zero, add_zero]
+    -- Since `b` has finite support, its coordinates and telescope preimage vanish past `N`.
+    obtain ⟨N, hbN⟩ := exists_directSum_apply_eq_zero_of_le (b : r.truncSum)
+    have haSeq_zero := r.telescopePreimage_eq_zero_of_le b N hb hbN
     let a : r.truncSum :=
       ∑ k ∈ Finset.range (N + 1),
         DirectSum.of (fun j : ULift.{u} ℕ ↦ (r.truncObj j.down).carrier)
@@ -806,11 +837,11 @@ private theorem exact_telescopeDiff_telescopeProj :
     have ha_eval (k : ℕ) : r.truncSumEval k a = r.telescopePreimage b k :=
       r.truncSumEval_sum_range N (r.telescopePreimage b)
         (fun j hj ↦ haSeq_zero j (Nat.le_of_lt hj)) k
+    -- Verify `(1 - shift) a = b` coordinatewise.
     refine ⟨a, r.truncSum_ext fun k ↦ ?_⟩
     cases k with
     | zero =>
-      rw [r.truncSumEval_telescopeDiff_zero, ha_eval 0]
-      rfl
+      rw [r.truncSumEval_telescopeDiff_zero, ha_eval 0, telescopePreimage]
     | succ k =>
       rw [r.truncSumEval_telescopeDiff_succ, ha_eval (k + 1), ha_eval k, telescopePreimage]
       exact add_sub_cancel_right _ _
