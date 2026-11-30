@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Data.Finset.Max
 

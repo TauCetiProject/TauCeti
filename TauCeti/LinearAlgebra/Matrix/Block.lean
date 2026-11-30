@@ -8,9 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Block matrix identities
@@ -461,18 +459,5 @@ public theorem eq_diagonal_of_blockTriangular {m α R : Type*} [DecidableEq m] [
     rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
     · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
     · exact hD hgt
-
-/-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
-minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
-public theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {m α R : Type*} [CommRing R]
-    [Fintype m] [DecidableEq m] [LinearOrder α] {o : m → α} {D : Matrix m m R}
-    (ho : Function.Injective o) (hD : D.BlockTriangular o) (k : m) :
-    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
-      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
-  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
-    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
-    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ D j j) k]
 
 end Matrix
