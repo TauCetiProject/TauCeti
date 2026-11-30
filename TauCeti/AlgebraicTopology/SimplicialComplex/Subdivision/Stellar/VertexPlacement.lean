@@ -102,14 +102,30 @@ def stellarSubdivisionOption (hσ : σ ∈ K) (hgt : 1 < σ.card) :
             simpa [σopt] using h1
           exact absurd hle (by omega) }
 
+/-- The underlying precomplex of `stellarSubdivisionOption` is the stellar subdivision of the
+`some`-embedded precomplex at `σ.map Function.Embedding.some` and `none`. -/
 @[simp]
-private theorem stellarSubdivisionOption_toPreAbstractSimplicialComplex
+theorem stellarSubdivisionOption_toPreAbstractSimplicialComplex
     (hσ : σ ∈ K) (hgt : 1 < σ.card) :
     (K.stellarSubdivisionOption hσ hgt).toPreAbstractSimplicialComplex =
       PreAbstractSimplicialComplex.stellarSubdivision
         (K.toPreAbstractSimplicialComplex.map Function.Embedding.some)
         (σ.map Function.Embedding.some) none :=
   (rfl)
+
+/-- Face-membership characterization of `stellarSubdivisionOption`, inherited from
+`PreAbstractSimplicialComplex.mem_stellarSubdivision_iff`. -/
+theorem mem_stellarSubdivisionOption_iff (hσ : σ ∈ K) (hgt : 1 < σ.card)
+    {τ : Finset (Option ι)} :
+    τ ∈ K.stellarSubdivisionOption hσ hgt ↔
+      ((none : Option ι) ∉ τ ∧
+        τ ∈ K.toPreAbstractSimplicialComplex.map Function.Embedding.some ∧
+        ¬ σ.map Function.Embedding.some ⊆ τ) ∨
+      ((none : Option ι) ∈ τ ∧
+        ¬ σ.map Function.Embedding.some ⊆ τ.erase none ∧
+        τ.erase none ∪ σ.map Function.Embedding.some ∈
+          K.toPreAbstractSimplicialComplex.map Function.Embedding.some) :=
+  PreAbstractSimplicialComplex.mem_stellarSubdivision_iff
 
 /-- Starring a face with `1 < σ.card` at `none : Option ι` preserves combinatorial manifold
 dimension. -/

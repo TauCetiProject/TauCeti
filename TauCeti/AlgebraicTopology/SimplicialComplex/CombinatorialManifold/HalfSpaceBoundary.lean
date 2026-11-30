@@ -74,15 +74,7 @@ private theorem link_restrictToVerticesRealizationHomeomorph_support_mem_manifol
         (Function.Embedding.subtype _) := by
     conv_lhs => rw [← map_val_restrictToVertices (link K.toPreAbstractSimplicialComplex {v})]
     exact (map_manifoldBoundary _ Subtype.val_injective).symm
-  rw [hmb, mem_map_iff]
-  constructor
-  · rintro ⟨σ, hσ, heq⟩
-    have hinj : Function.Injective (Finset.image (Subtype.val :
-        {w : ι // ({w} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v}} → ι)) :=
-      Finset.image_injective Subtype.val_injective
-    rwa [← hinj heq]
-  · intro hz
-    exact ⟨z.val.support, hz, rfl⟩
+  rw [hmb, Function.Embedding.coe_subtype, image_mem_map_iff Subtype.val_injective]
 
 private theorem mem_manifoldBoundary_of_openStar_lt_one {K : AbstractSimplicialComplex ι}
     {n : ℕ} (h : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n) {v : ι}
