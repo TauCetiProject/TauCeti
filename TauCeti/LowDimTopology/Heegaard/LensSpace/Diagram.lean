@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import TauCeti.Data.ZMod.IntCast
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -92,16 +93,6 @@ is a multiple `m Σ` of the whole surface, of Maslov index `2 m ≠ 1`. So the c
 -/
 
 public section
-
-/-- Weighting each point `j` by `j ∈ ℤ/p`, the weighted sum of `f (j - d) - f j` is `d` times
-the total of `f`. -/
-theorem ZMod.sum_intCast_sub_mul {p : ℕ} [NeZero p] (d : ZMod p) (f : ZMod p → ℤ) :
-    ∑ j, ((f (j - d) : ZMod p) - f j) * j = d * ∑ j, (f j : ZMod p) := by
-  have h : ∑ j, (f (j - d) : ZMod p) * j = ∑ j, (f j : ZMod p) * (j + d) :=
-    Fintype.sum_equiv (Equiv.subRight d) _ _ fun j ↦ by simp
-  simp only [sub_mul, Finset.sum_sub_distrib, h, mul_add, Finset.sum_add_distrib,
-    add_sub_cancel_left, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
 namespace TauCeti
 

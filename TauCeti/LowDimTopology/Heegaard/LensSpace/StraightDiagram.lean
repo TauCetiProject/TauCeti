@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import Mathlib.Data.ZMod.Units
+public import TauCeti.Data.ZMod.IntCast
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -96,12 +97,6 @@ variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p} {m : ℤ}
 
 /-! ### Generators and arcs -/
 
-omit [NeZero p] in
-/-- An integer `m` lifting a unit `q` of `ℤ/p` is coprime to `p`: the straight circle `β` of
-direction `(m, p)` is then a simple closed curve. -/
-theorem isCoprime_of_intCast_eq_unit (hm : (m : ZMod p) = q) : IsCoprime m p :=
-  ((ZMod.isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm
-
 /-- **The generators of the lens space diagram are the intersection points.** For an integer `m`
 lifting the unit `q` of `ℤ/p`, the generator of `lensSpace p q r` at the point `j` corresponds to
 the intersection point `x_j = [(j / p, 0)]` of the straight circles of directions `(1, 0)` and
@@ -109,13 +104,13 @@ the intersection point `x_j = [(j / p, 0)]` of the straight circles of direction
 def lensSpaceStraightGeneratorEquiv (hm : (m : ZMod p) = q) :
     (lensSpace p q r).Generator ≃ straightDiagramGenerators ![1, 0] ![m, (p : ℤ)] :=
   (Equiv.ofBijective _ (lensSpaceGenerator_bijective (p := p) (q := q) (r := r))).symm.trans
-    (lensSpaceTorusPointEquiv p (isCoprime_of_intCast_eq_unit hm)).toEquiv
+    (lensSpaceTorusPointEquiv p (ZMod.isCoprime_of_intCast_eq_unit hm)).toEquiv
 
 @[simp]
 theorem lensSpaceStraightGeneratorEquiv_lensSpaceGenerator (hm : (m : ZMod p) = q)
     (a : ZMod p) :
     lensSpaceStraightGeneratorEquiv hm (lensSpaceGenerator p q r a) =
-      lensSpaceTorusPointEquiv p (isCoprime_of_intCast_eq_unit hm) a := by
+      lensSpaceTorusPointEquiv p (ZMod.isCoprime_of_intCast_eq_unit hm) a := by
   simp [lensSpaceStraightGeneratorEquiv, Equiv.ofBijective_symm_apply_apply]
 
 theorem coe_lensSpaceStraightGeneratorEquiv_apply (hm : (m : ZMod p) = q)
@@ -273,8 +268,8 @@ private theorem lensQuotientEquiv_lensSpaceStraightClassHom (hm : (m : ZMod p) =
       ((-q⁻¹ : (ZMod p)ˣ) : ZMod p) * lensSpaceCurveHomologyEquiv p q r ξ := by
   obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective _ ξ
   rw [lensSpaceStraightClassHom_mk, lensQuotientEquiv_mk, lensSpaceArcClass_apply_one,
-    lensSpaceCurveHomologyEquiv_mk, Units.val_neg, neg_mul_neg, ← mul_assoc, Units.inv_mul,
-    one_mul, Int.cast_sum]
+    lensSpaceCurveHomologyEquiv_mk]
+  simp [← mul_assoc]
 
 variable (r) in
 /-- **`CurveHomology` is `H₁(T²) / ⟨[α], [β]⟩`.** For an integer `m` lifting the
@@ -322,7 +317,7 @@ theorem lensSpaceCurveHomologyStraightEquiv_epsilon (hm : (m : ZMod p) = q)
     (x y : (lensSpace p q r).Generator) :
     lensSpaceCurveHomologyStraightEquiv r hm ((lensSpace p q r).epsilon x y) =
       straightDiagramEpsilon (by simp [isCoprime_one_left])
-        (by simpa using isCoprime_of_intCast_eq_unit hm)
+        (by simpa using ZMod.isCoprime_of_intCast_eq_unit hm)
         (by simp [NeZero.ne p]) (lensSpaceStraightGeneratorEquiv hm x)
         (lensSpaceStraightGeneratorEquiv hm y) := by
   obtain ⟨a, rfl⟩ := lensSpaceGenerator_bijective.2 x
