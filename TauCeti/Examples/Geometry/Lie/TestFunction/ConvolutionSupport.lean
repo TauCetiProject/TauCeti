@@ -63,11 +63,8 @@ def unitBump : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ) where
   toFun g := bump g.toAdd
   contMDiff' := (Complex.ofRealCLM.contDiff.comp bump.contDiff).contMDiff.comp
     (Multiplicative.contMDiff_toAdd (I := 𝓘(ℝ)))
-  hasCompactSupport' := by
-    refine HasCompactSupport.intro ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).image continuous_ofAdd)
-      fun g hg ↦ ?_
-    rw [not_ne_iff.mp (mt bump_ne_zero_iff.mp fun h ↦ hg ⟨g.toAdd, Ioo_subset_Icc_self h, rfl⟩),
-      Complex.ofReal_zero]
+  hasCompactSupport' :=
+    (bump.hasCompactSupport.comp_left Complex.ofReal_zero).comp_homeomorph Homeomorph.ofAdd.symm
 
 /-- The test function `unitBump` is `ψ` read through `toAdd`. -/
 theorem unitBump_apply (g : Multiplicative ℝ) : unitBump g = bump g.toAdd :=
@@ -81,9 +78,8 @@ theorem support_unitBump : support unitBump = Multiplicative.toAdd ⁻¹' Ioo 0 
 
 /-- The support closure of `ψ` is `[0, 1]`. -/
 theorem tsupport_unitBump : tsupport unitBump = Multiplicative.toAdd ⁻¹' Icc 0 1 := by
-  rw [tsupport, support_unitBump]
-  have : closure (Ioo (0 : ℝ) 1) = Icc 0 1 := closure_Ioo zero_ne_one
-  exact this
+  rw [tsupport, support_unitBump, ← closure_Ioo zero_ne_one]
+  exact (Homeomorph.ofAdd.symm.preimage_closure _).symm
 
 /-- **`ψ * ψ` is nonzero exactly on `(0, 2)`**, for Lebesgue measure. -/
 theorem support_convolution_unitBump :
@@ -105,10 +101,7 @@ theorem support_convolution_unitBump :
       (x := Multiplicative.ofAdd (g.toAdd / 2)) ?_ ?_ (fun x ↦ ?_) ?_).ne'
     · have := bump.continuous
       fun_prop
-    · refine HasCompactSupport.intro ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).image
-        continuous_ofAdd) fun x hx ↦ ?_
-      rw [not_ne_iff.mp (mt bump_ne_zero_iff.mp fun h ↦ hx ⟨x.toAdd, Ioo_subset_Icc_self h, rfl⟩),
-        zero_mul]
+    · exact (bump.hasCompactSupport.comp_homeomorph Homeomorph.ofAdd.symm).mul_right
     · exact mul_nonneg bump.nonneg bump.nonneg
     · refine mul_ne_zero (bump_ne_zero_iff.mpr ?_) (bump_ne_zero_iff.mpr ?_) <;>
         simp only [toAdd_ofAdd, mem_Ioo] <;> constructor <;> linarith [hg.1, hg.2]
@@ -119,8 +112,10 @@ theorem tsupport_convolution_unitBump :
     tsupport (LieTestFunction.convolution lebesgue unitBump unitBump) =
       tsupport unitBump * tsupport unitBump := by
   rw [tsupport, support_convolution_unitBump, tsupport_unitBump]
-  have hcl : closure (Multiplicative.toAdd ⁻¹' Ioo (0 : ℝ) 2) = Multiplicative.toAdd ⁻¹' Icc 0 2 :=
-    (closure_Ioo two_ne_zero.symm : closure (Ioo (0 : ℝ) 2) = Icc 0 2)
+  have hcl : closure (Multiplicative.toAdd ⁻¹' Ioo (0 : ℝ) 2) =
+      Multiplicative.toAdd ⁻¹' Icc 0 2 := by
+    rw [← closure_Ioo two_ne_zero.symm]
+    exact (Homeomorph.ofAdd.symm.preimage_closure _).symm
   rw [hcl]
   ext g
   simp only [mem_preimage, mem_mul, mem_Icc]
