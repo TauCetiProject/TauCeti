@@ -590,6 +590,13 @@ theorem hasDerivAt_intervalBaseOrbit (C s : ℝ) :
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]
   exact hasDerivAt_intervalBaseFlow C s inv_sqrt_two_mem_Icc
 
+/-- For `C > 0`, the trajectory `q` is strictly increasing. -/
+theorem strictMono_intervalBaseOrbit (hC : 0 < C) : StrictMono (intervalBaseOrbit C) :=
+  strictMono_of_deriv_pos fun s ↦ by
+    have ho := intervalBaseOrbit_mem_Ioo C s
+    rw [(hasDerivAt_intervalBaseOrbit C s).deriv]
+    exact mul_pos (mul_pos hC ho.1) (by nlinarith [ho.1, ho.2])
+
 theorem tendsto_intervalBaseOrbit_atBot (hC : 0 < C) :
     Tendsto (intervalBaseOrbit C) atBot (𝓝 0) := by
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]

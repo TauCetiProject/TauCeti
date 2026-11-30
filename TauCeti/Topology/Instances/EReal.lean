@@ -21,6 +21,8 @@ semicontinuity lemmas for `EReal`-valued families:
   to `1` preserves its `limsup`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
   `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
+* `EReal.eq_add_of_tendsto_coe_sub`, `EReal.eq_neg_of_tendsto_coe_sub`: extended-real limits of
+  differences of real families add, whenever the sum is defined, and change sign under exchange.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
 -/
@@ -87,6 +89,25 @@ theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → 
       have hneg : b * (-u) = -(u * b) := by ext n; simp [mul_neg, mul_comm]
       rwa [hb.limsup_eq, one_mul, hneg, EReal.liminf_neg, EReal.liminf_neg,
         EReal.neg_le_neg_iff] at h2
+
+/-- **Limits of differences add** in `EReal`, whenever the sum of the limits is defined: if
+`x - y → a`, `y - z → b` and `x - z → c` in `EReal`, then `c = a + b`. -/
+theorem eq_add_of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {x y z : α → ℝ}
+    {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
+    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (h : a ≠ ⊤ ∨ b ≠ ⊥)
+    (h' : a ≠ ⊥ ∨ b ≠ ⊤) : c = a + b := by
+  refine tendsto_nhds_unique hc <|
+    ((continuousAt_add (p := (a, b)) h h').tendsto.comp (ha.prodMk_nhds hb)).congr fun n ↦ ?_
+  simp only [Function.comp_apply, ← coe_add, sub_add_sub_cancel]
+
+/-- **Limits of opposite differences are opposite** in `EReal`: if `x - y → a` and `y - x → b`,
+then `b = -a`. -/
+theorem eq_neg_of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {x y : α → ℝ}
+    {a b : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ ((y n - x n : ℝ) : EReal)) l (𝓝 b)) : b = -a := by
+  refine tendsto_nhds_unique hb (((continuous_neg.tendsto a).comp ha).congr fun n ↦ ?_)
+  rw [Function.comp_apply, ← coe_neg, _root_.neg_sub]
 
 end EReal
 
