@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 import TauCeti.Analysis.Fourier.Dilation
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # Fourier inversion for the self-dual measure on the adeles
@@ -93,6 +94,12 @@ for the normalized measure (`adeleSelfDualFourier_eq_smul`). -/
 def adeleSelfDualFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleSelfDualHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
 
+theorem adeleSelfDualFourier_eq_fourierIntegral (f : 𝔸[K] → ℂ) :
+    adeleSelfDualFourier K f =
+      VectorFourier.fourierIntegral (adeleAddChar K) (adeleSelfDualHaar K)
+        (LinearMap.mul 𝔸[K] 𝔸[K]) f :=
+  (rfl)
+
 theorem adeleSelfDualFourier_apply (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleSelfDualFourier K f y = ∫ x, adeleAddChar K (-(x * y)) • f x ∂adeleSelfDualHaar K :=
   (rfl)
@@ -102,7 +109,8 @@ theorem adeleSelfDualFourier_eq_smul (f : 𝔸[K] → ℂ) :
     adeleSelfDualFourier K f = (√|(discr K : ℝ)|)⁻¹ • adeleFourier K f := by
   have h : (((NNReal.sqrt ‖discr K‖₊)⁻¹ : ℝ≥0) : ℝ) = (√|(discr K : ℝ)|)⁻¹ := by
     rw [NNReal.coe_inv, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
-  rw [adeleSelfDualFourier, adeleFourier_eq_fourierIntegral, adeleSelfDualHaar_eq_smul,
+  rw [adeleSelfDualFourier_eq_fourierIntegral, adeleFourier_eq_fourierIntegral,
+    adeleSelfDualHaar_eq_smul,
     VectorFourier.fourierIntegral_smul_nnreal_measure, h]
 
 /-- Pointwise form of `adeleSelfDualFourier_eq_smul`. -/
@@ -110,15 +118,11 @@ theorem adeleSelfDualFourier_apply_eq_smul (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleSelfDualFourier K f y = (√|(discr K : ℝ)|)⁻¹ • adeleFourier K f y := by
   rw [adeleSelfDualFourier_eq_smul, Pi.smul_apply]
 
-/-- `√|d_K|` is nonzero. -/
-private theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
-  Real.sqrt_ne_zero'.mpr (abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K)))
-
-/-- The self-dual transform is additive on integrable functions. -/
-theorem adeleSelfDualFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleHaar K))
-    (hg : Integrable g (adeleHaar K)) :
-    adeleSelfDualFourier K (f + g) = adeleSelfDualFourier K f + adeleSelfDualFourier K g := by
-  simp only [adeleSelfDualFourier_eq_smul, adeleFourier_add hf hg, smul_add]
+/-- The self-dual transform is additive on functions integrable for the self-dual measure. -/
+theorem adeleSelfDualFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleSelfDualHaar K))
+    (hg : Integrable g (adeleSelfDualHaar K)) :
+    adeleSelfDualFourier K (f + g) = adeleSelfDualFourier K f + adeleSelfDualFourier K g :=
+  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul hf hg
 
 /-- The self-dual transform is `ℂ`-homogeneous. -/
 theorem adeleSelfDualFourier_smul (c : ℂ) (f : 𝔸[K] → ℂ) :
@@ -150,10 +154,11 @@ theorem adeleSelfDualFourier_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ}
 /-- **Fourier inversion for the self-dual measure.** For an adelic Schwartz–Bruhat function `f`,
 `𝓕_sd (𝓕_sd f) (x) = f (-x)`: the self-dual measure is the normalization for which inversion holds
 with constant one. -/
+@[simp]
 theorem adeleSelfDualFourier_adeleSelfDualFourier {f : 𝔸[K] → ℂ}
     (hf : f ∈ adeleSchwartzBruhat K) (x : 𝔸[K]) :
     adeleSelfDualFourier K (adeleSelfDualFourier K f) x = f (-x) := by
-  have hs := sqrt_abs_discr_ne_zero (K := K)
+  have hs := (sqrt_abs_cast_discr_pos K).ne'
   have hsq : (√|(discr K : ℝ)|)⁻¹ * (√|(discr K : ℝ)|)⁻¹ * |(discr K : ℝ)| = 1 := by
     rw [← mul_inv, Real.mul_self_sqrt (abs_nonneg _), inv_mul_cancel₀ (by simpa using hs)]
   rw [adeleSelfDualFourier_apply_eq_smul, adeleSelfDualFourier_eq_smul,
@@ -199,31 +204,30 @@ theorem coe_adeleSchwartzBruhatSelfDualFourier (f : adeleSchwartzBruhat K) :
   rw [adeleSchwartzBruhatSelfDualFourier, LinearEquiv.coe_ofLinearMap,
     coe_adeleSchwartzBruhatSelfDualFourierₗ]
 
-/-- On `S(𝔸_K)` the square of the self-dual transform is `f ↦ (x ↦ f (-x))`. -/
-@[simp]
+/-- On `S(𝔸_K)` the square of the self-dual transform is `f ↦ (x ↦ f (-x))`. Not `@[simp]`:
+`coe_adeleSchwartzBruhatSelfDualFourier` rewrites the left side first, after which
+`adeleSelfDualFourier_adeleSelfDualFourier` applies. -/
 theorem adeleSchwartzBruhatSelfDualFourier_apply_apply (f : adeleSchwartzBruhat K) (x : 𝔸[K]) :
     (adeleSchwartzBruhatSelfDualFourier K (adeleSchwartzBruhatSelfDualFourier K f) : 𝔸[K] → ℂ) x =
       (f : 𝔸[K] → ℂ) (-x) := by
-  simp only [coe_adeleSchwartzBruhatSelfDualFourier,
-    adeleSelfDualFourier_adeleSelfDualFourier f.property]
+  simp
 
 /-- The inverse of the self-dual transform on `S(𝔸_K)` is `f ↦ (x ↦ 𝓕_sd f (-x))`. -/
 @[simp]
 theorem adeleSchwartzBruhatSelfDualFourier_symm_apply (f : adeleSchwartzBruhat K) (x : 𝔸[K]) :
     ((adeleSchwartzBruhatSelfDualFourier K).symm f : 𝔸[K] → ℂ) x =
       adeleSelfDualFourier K f (-x) := by
-  rw [adeleSchwartzBruhatSelfDualFourier, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    LinearMap.comp_apply, LinearMap.comp_apply, coe_adeleSchwartzBruhatSelfDualFourierₗ,
-    coe_adeleSchwartzBruhatSelfDualFourierₗ, coe_adeleSchwartzBruhatSelfDualFourierₗ,
+  simp [adeleSchwartzBruhatSelfDualFourier,
     adeleSelfDualFourier_adeleSelfDualFourier (adeleSelfDualFourier_mem_adeleSchwartzBruhat
       f.property)]
 
 /-- **The self-dual transform has order dividing four on `S(𝔸_K)`.** -/
 theorem adeleSchwartzBruhatSelfDualFourier_pow_four :
     adeleSchwartzBruhatSelfDualFourier K ^ 4 = 1 :=
-  LinearEquiv.ext fun f ↦ by
-    simp only [pow_succ, pow_zero, one_mul, mul_apply_eq_comp]
-    exact adeleSchwartzBruhatSelfDualFourierₗ_four f
+  LinearEquiv.ext fun f ↦ Subtype.ext (funext fun x ↦ by
+    have h2 := adeleSelfDualFourier_mem_adeleSchwartzBruhat
+      (adeleSelfDualFourier_mem_adeleSchwartzBruhat f.property)
+    simp [pow_succ, adeleSelfDualFourier_adeleSelfDualFourier h2])
 
 /-! ### Other Haar measures -/
 
@@ -242,7 +246,7 @@ theorem fourierIntegral_fourierIntegral_adeleAddChar (μ : Measure 𝔸[K])
       VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K]) g =
         ((c : ℝ) : ℂ) • adeleSelfDualFourier K g := by
     rw [hμ, VectorFourier.fourierIntegral_smul_nnreal_measure, Complex.coe_smul,
-      adeleSelfDualFourier]
+      adeleSelfDualFourier_eq_fourierIntegral]
   rw [key, key, adeleSelfDualFourier_smul, Pi.smul_apply, Pi.smul_apply,
     adeleSelfDualFourier_adeleSelfDualFourier hf, smul_smul, ← Complex.ofReal_mul, Complex.coe_smul,
     ← sq, ENNReal.coe_toNNReal_eq_toReal]
