@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
 /-!
@@ -90,12 +88,10 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   polynomial, and Weyl's character formula in the cross-multiplied form: the character times the
   alternant `det (x_a ^ (N - 1 - b))` is the alternant `det (x_a ^ (μ.rowLen b + N - 1 - b))`.
 * `TauCeti.DualWeylModule.trace_schurMatrix_eq_of_mul_eq_mul`: the character is a class function.
-* `TauCeti.DualWeylModule.trace_schurMatrix_eq_eval_of_isRoot_charpoly`,
-  `TauCeti.DualWeylModule.trace_schurMatrix_mul_det_of_isRoot_charpoly` and
-  `TauCeti.DualWeylModule.trace_schurRep_mul_det_of_isRoot_charpoly`: over a field, the character
-  at a matrix with distinct eigenvalues `x_a` is the Schur polynomial at `x`, and Weyl's character
-  formula holds there, also for the representation twisted by `det ^ e`, with the exponents
-  `e + μ.rowLen b + N - 1 - b` in the second alternant.
+* `TauCeti.DualWeylModule.trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal` and
+  `TauCeti.DualWeylModule.trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal`: the same two formulas
+  at a conjugate `P * diagonal x * P⁻¹` of a diagonal matrix, the second for `μ` with at most `N`
+  rows.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
@@ -116,10 +112,6 @@ its properties from that uniqueness, follow the method of grh-lean
 `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur`, `New.schur_map`, `New.schur_mul_left`,
 `New.schur_diagonal`, `New.weyl_character`), where it is set up for the semi-invariants of a Borel
 subgroup and a basis that is not identified with the semistandard tableaux.
-The passage from diagonal matrices to matrices with distinct eigenvalues by conjugation, and the
-twist by a power of the determinant, follow `New.Variety.trace_weylRep` in
-`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of the same repository, where it is
-stated for products of general linear groups.
 -/
 
 public section
@@ -362,10 +354,9 @@ matrices of `A` and `B` have the same trace. -/
 theorem trace_schurMatrix_eq_of_mul_eq_mul {A B : Matrix (Fin N) (Fin N) R} {P : GL (Fin N) R}
     (h : A * P = P * B) : trace (schurMatrix μ A) = trace (schurMatrix μ B) := by
   classical
-  have hB : B = ((P⁻¹ : GL (Fin N) R) : Matrix (Fin N) (Fin N) R) * A * P := by
-    rw [mul_assoc, h, ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
-  rw [hB, schurMatrix_mul, schurMatrix_mul, trace_mul_comm, ← mul_assoc, ← schurMatrix_mul,
-    ← Units.val_mul, mul_inv_cancel, Units.val_one, schurMatrix_one, one_mul]
+  have hc := trace_units_conj' (Units.map (schurMatrixHom μ) P) (schurMatrix μ A)
+  rw [Units.coe_map_inv, Units.coe_map, schurMatrixHom_apply, schurMatrixHom_apply] at hc
+  rw [(Units.eq_inv_mul_iff_mul_eq P).2 h.symm, ← mul_assoc, schurMatrix_mul, schurMatrix_mul, hc]
 
 /-- **The character at a conjugate of a diagonal matrix.** If `A * P = P * diagonal x` for an
 invertible `P`, the trace of the Schur matrix of `A` is the Schur polynomial of `μ` evaluated at
@@ -386,80 +377,6 @@ theorem trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal (hμ : μ.colLen 0 ≤ 
   rw [trace_schurMatrix_eq_of_mul_eq_mul μ h, trace_schurMatrix_diagonal_mul_det μ hμ]
 
 end SchurMatrix
-
-/-! ### Weyl's character formula at matrices with distinct eigenvalues -/
-
-section DistinctEigenvalues
-
-variable {K : Type*} [Field K] {N : ℕ} (μ : YoungDiagram)
-
-/-- **The character at a matrix with distinct eigenvalues.** If the `x a` are distinct roots of
-the characteristic polynomial of `A`, the trace of the Schur matrix of `A` is the Schur polynomial
-of `μ` evaluated at `x`. -/
-theorem trace_schurMatrix_eq_eval_of_isRoot_charpoly {A : Matrix (Fin N) (Fin N) K}
-    {x : Fin N → K} (hx : Function.Injective x) (hA : ∀ a, A.charpoly.IsRoot (x a)) :
-    trace (schurMatrix μ A) = eval x (diagramSchurPoly N K μ) := by
-  obtain ⟨P, hP⟩ := A.exists_mul_eq_mul_diagonal_of_isRoot_charpoly hx hA
-  exact trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal μ hP
-
-/-- **Weyl's character formula at the eigenvalues of a matrix.** If every `x a` is a root of the
-characteristic polynomial of `A` and `μ` has at most `N` rows, the trace of the Schur matrix of `A`
-times the alternant `det (x a ^ (N - 1 - b))` is the alternant
-`det (x a ^ (μ.rowLen b + N - 1 - b))`. When the `x a` are distinct this is the character formula
-at a matrix with distinct eigenvalues; otherwise both alternants vanish. -/
-theorem trace_schurMatrix_mul_det_of_isRoot_charpoly (hμ : μ.colLen 0 ≤ N)
-    {A : Matrix (Fin N) (Fin N) K} {x : Fin N → K} (hA : ∀ a, A.charpoly.IsRoot (x a)) :
-    trace (schurMatrix μ A) * det (of fun a b : Fin N => x a ^ (N - 1 - (b : ℕ))) =
-      det (of fun a b : Fin N => x a ^ (μ.rowLen b + (N - 1 - b))) := by
-  by_cases hx : Function.Injective x
-  · obtain ⟨P, hP⟩ := A.exists_mul_eq_mul_diagonal_of_isRoot_charpoly hx hA
-    exact trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal μ hμ hP
-  · -- two equal `x a` give two equal rows in both alternants
-    obtain ⟨a, a', h, hne⟩ := Function.not_injective_iff.1 hx
-    have hz (f : K → Fin N → K) : det (of fun a b => f (x a) b) = 0 :=
-      det_zero_of_row_eq hne (funext fun b => by simp [h])
-    rw [hz fun y b => y ^ (N - 1 - (b : ℕ)), hz fun y b => y ^ (μ.rowLen b + (N - 1 - b)),
-      mul_zero]
-
-/-- **Weyl's character formula for the representation of weight `(μ, e)`.** Let every `x a` be an
-eigenvalue of `g ∈ GL_N(K)`, and let `μ` have at most `N` rows. The trace of
-`det g ^ e • schurMatrix μ g` times the alternant `det (x a ^ (N - 1 - b))` is the alternant
-`det (x a ^ (e + μ.rowLen b + N - 1 - b))` with integer exponents. When the `x a` are distinct
-this is the character formula at an element with distinct eigenvalues; otherwise both alternants
-vanish. -/
-theorem trace_schurRep_mul_det_of_isRoot_charpoly [DecidableEq (BoundedSSYT N μ)]
-    (hμ : μ.colLen 0 ≤ N) (e : ℤ) {g : GL (Fin N) K} {x : Fin N → K}
-    (hg : ∀ a, (g : Matrix (Fin N) (Fin N) K).charpoly.IsRoot (x a)) :
-    trace (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K) *
-        det (of fun a b : Fin N => x a ^ (N - 1 - (b : ℕ))) =
-      det (of fun a b : Fin N => x a ^ (e + ((μ.rowLen b + (N - 1 - b) : ℕ) : ℤ))) := by
-  by_cases hx : Function.Injective x
-  swap
-  · -- two equal `x a` give two equal rows in both alternants
-    obtain ⟨a, a', h, hne⟩ := Function.not_injective_iff.1 hx
-    have hz (f : K → Fin N → K) : det (of fun a b => f (x a) b) = 0 :=
-      det_zero_of_row_eq hne (funext fun b => by simp [h])
-    rw [hz fun y b => y ^ (N - 1 - (b : ℕ)),
-      hz fun y b => y ^ (e + ((μ.rowLen b + (N - 1 - b) : ℕ) : ℤ)), mul_zero]
-  obtain ⟨P, hP⟩ := (g : Matrix (Fin N) (Fin N) K).exists_mul_eq_mul_diagonal_of_isRoot_charpoly
-    hx hg
-  -- `det g` is the product of the eigenvalues, which are nonzero
-  have hdet : det (g : Matrix (Fin N) (Fin N) K) = ∏ a, x a := by
-    have h := congrArg det hP
-    rw [det_mul, det_mul, det_diagonal, mul_comm] at h
-    exact mul_left_cancel₀ (isUnit_iff_ne_zero.1 ((isUnit_iff_isUnit_det _).1 P.isUnit)) h
-  have hx₀ (a : Fin N) : x a ≠ 0 :=
-    (isUnit_of_mul_eq_mul_diagonal g.isUnit hP a).ne_zero
-  -- the twist `det g ^ e` is the factor `x a ^ e` of each row of the second alternant
-  have hcol := det_mul_column (fun a => x a ^ e)
-    (of fun a b : Fin N => x a ^ (μ.rowLen b + (N - 1 - b)))
-  simp only [of_apply] at hcol
-  simp_rw [zpow_add₀ (hx₀ _), zpow_natCast]
-  rw [hcol, ← trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal μ hμ hP,
-    coe_schurRep_apply, trace_smul, smul_eq_mul, mul_assoc, Units.val_zpow_eq_zpow_val,
-    GeneralLinearGroup.val_det_apply, hdet, Finset.prod_zpow]
-
-end DistinctEigenvalues
 
 /-! ### Full columns -/
 
