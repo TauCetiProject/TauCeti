@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
-import TauCeti.CategoryTheory.Adjunction.Mates
-import TauCeti.CategoryTheory.Sites.Mates
-
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
+import Mathlib.CategoryTheory.Adjunction.Mates
+import TauCeti.CategoryTheory.Adjunction.Unique
 
 /-!
 # The base-change map for direct image on the small étale site
@@ -19,7 +18,14 @@ For a commutative square of schemes, the two composites of inverse images agree.
 Taking the mate with respect to the two direct-image adjunctions gives the
 natural base-change map on sheaves.
 
-See [Stacks Project, Section 7.45](https://stacks.math.columbia.edu/tag/06UM).
+For a Cartesian square whose base change arrow is étale, inverse image along the étale arrows is
+restriction along postcomposition, and the base-change map is that restriction applied to the
+site-level comparison `smallEtaleBaseChangeCompMapIso`
+(`smallEtalePushforwardBaseChangeMap_eq_of_isPullback`). In particular it is an isomorphism
+(`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
+
+See [Stacks Project, Section 7.45](https://stacks.math.columbia.edu/tag/06UM) and
+[Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP).
 -/
 
 public noncomputable section
@@ -35,43 +41,6 @@ variable (f : X ⟶ Y) (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
 variable (A : Type*) [Category* A]
 variable [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint]
 variable [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
-
-/-- The conjugate of the inverse-image square comparison is the corresponding composite
-of direct-image comparison maps. -/
-theorem conjugateEquiv_smallEtalePullbackSquareIso_hom (h : f' ≫ g = g' ≫ f) :
-    conjugateEquiv ((f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A))
-        ((g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A))
-        (f.smallEtalePullbackSquareIso g f' g' A h).hom =
-      (g'.smallEtalePushforwardComp f A).inv ≫
-        (smallEtalePushforwardCongr h.symm A).hom ≫ (f'.smallEtalePushforwardComp g A).hom := by
-  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
-  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
-  let adjF := (f' ≫ g).smallEtaleAdjunction A
-  let adjG := (g' ≫ f).smallEtaleAdjunction A
-  let adjF' := (g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A)
-  let adjG' := (f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A)
-  have h₁ : conjugateEquiv adjF' adjF (f'.smallEtalePullbackComp g A).hom =
-      (f'.smallEtalePushforwardComp g A).inv :=
-    Functor.conjugateEquiv_sheafPullbackComp'_inv
-      (smallEtaleBaseChangeComp f' g).symm A _ _ _
-  have h₂ : conjugateEquiv adjG adjF (smallEtalePullbackCongr h A).hom =
-      (smallEtalePushforwardCongr h.symm A).hom := by
-    rw [smallEtalePushforwardCongr, smallEtaleBaseChangeCongr_symm]
-    exact Functor.conjugateEquiv_sheafPullbackIso_hom (smallEtaleBaseChangeCongr h) A _ _
-  have h₃ : conjugateEquiv adjG' adjG (g'.smallEtalePullbackComp f A).hom =
-      (g'.smallEtalePushforwardComp f A).inv :=
-    Functor.conjugateEquiv_sheafPullbackComp'_inv
-      (smallEtaleBaseChangeComp g' f).symm A _ _ _
-  have hinv := conjugateEquiv_comm adjF' adjF ((f'.smallEtalePullbackComp g A).inv_hom_id)
-  rw [h₁] at hinv
-  have h₁' := (Iso.hom_comp_eq_id (f'.smallEtalePushforwardComp g A).symm).mp hinv
-  rw [smallEtalePullbackSquareIso_def]
-  change conjugateEquiv adjG' adjF'
-    ((f'.smallEtalePullbackComp g A).inv ≫ (smallEtalePullbackCongr h A).hom ≫
-      (g'.smallEtalePullbackComp f A).hom) = _
-  rw [← conjugateEquiv_comp _ adjF _, ← conjugateEquiv_comp _ adjG _, h₁', h₂, h₃, Category.assoc]
-  exact congrArg (fun k ↦ (g'.smallEtalePushforwardComp f A).inv ≫
-    (smallEtalePushforwardCongr h.symm A).hom ≫ k) (Iso.symm_inv _)
 
 /-- The base-change map from inverse image after direct image to direct image
 after inverse image on the small étale sites. -/
@@ -103,170 +72,137 @@ theorem mateEquiv_smallEtalePushforwardBaseChangeMap (h : f' ≫ g = g' ≫ f) :
   rw [smallEtalePushforwardBaseChangeMap, iterated_mateEquiv_conjugateEquiv]
   exact f.conjugateEquiv_smallEtalePullbackSquareIso_hom g f' g' A h
 
+/-- The second mate of the direct-image base-change map is the pushforward of sheaves along the
+site-level comparison `smallEtaleBaseChangeCommSq h` between the two iterated base changes. -/
+theorem mateEquiv_smallEtalePushforwardBaseChangeMap_eq_commSq (h : f' ≫ g = g' ≫ f) :
+    letI := Functor.isContinuous_comp f.smallEtaleBaseChange g'.smallEtaleBaseChange
+      (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology X')
+    letI := Functor.isContinuous_comp g.smallEtaleBaseChange f'.smallEtaleBaseChange
+      (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology X')
+    mateEquiv (g'.smallEtaleAdjunction A) (g.smallEtaleAdjunction A)
+        (f.smallEtalePushforwardBaseChangeMap g f' g' A h) =
+      (Functor.sheafPushforwardContinuousComp f.smallEtaleBaseChange g'.smallEtaleBaseChange A
+          (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology X')).hom ≫
+        Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCommSq h).hom A
+          (smallEtaleTopology Y) (smallEtaleTopology X') ≫
+        (Functor.sheafPushforwardContinuousComp g.smallEtaleBaseChange f'.smallEtaleBaseChange A
+          (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology X')).inv := by
+  have := Functor.isContinuous_comp f.smallEtaleBaseChange g'.smallEtaleBaseChange
+    (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology X')
+  have := Functor.isContinuous_comp g.smallEtaleBaseChange f'.smallEtaleBaseChange
+    (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology X')
+  -- Both sides are the pushforward of the three factors of `smallEtaleBaseChangeCommSq h`.
+  have hCongr : (smallEtaleBaseChangeCongr h.symm).inv = (smallEtaleBaseChangeCongr h).hom := by
+    rw [smallEtaleBaseChangeCongr_symm, Iso.symm_inv]
+  rw [mateEquiv_smallEtalePushforwardBaseChangeMap, smallEtaleBaseChangeCommSq_def, Iso.trans_hom,
+    Iso.trans_hom, Iso.symm_hom, Functor.sheafPushforwardContinuousNatTrans_comp,
+    Functor.sheafPushforwardContinuousNatTrans_comp]
+  simp only [smallEtalePushforwardComp, smallEtalePushforwardCongr, Iso.symm_inv, Iso.symm_hom,
+    Functor.sheafPushforwardContinuousComp', Iso.trans_hom, Iso.trans_inv,
+    Functor.sheafPushforwardContinuousIso_hom, Functor.sheafPushforwardContinuousIso_inv,
+    hCongr, Category.assoc]
+
 open Limits
 
 section Etale
 
-variable {Y' Y X : Scheme.{u}} (j : Y' ⟶ Y) [Etale j] (p : X ⟶ Y)
+variable {X' X Y' Y : Scheme.{u}} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {j : Y' ⟶ Y} {p : X ⟶ Y}
 
-/-- An étale object can be composed with the horizontal arrow before or after
-pullback in the chosen pullback square. -/
-def smallEtaleBaseChangeCompMapIso :
-    (pullback.fst j p).smallEtaleBaseChange ⋙ (pullback.snd j p).smallEtaleMap ≅
-      j.smallEtaleMap ⋙ p.smallEtaleBaseChange :=
-  NatIso.ofComponents (fun V ↦ MorphismProperty.Over.isoMk
-    (pullbackRightPullbackFstIso j p V.hom) (pullbackRightPullbackFstIso_hom_snd j p V.hom))
-    (fun {V W} t ↦ by
-      apply MorphismProperty.Over.Hom.ext
-      change (pullback.map V.hom (pullback.fst j p) W.hom (pullback.fst j p)
-          t.left (𝟙 _) (𝟙 _)
-          (by simp only [Category.comp_id, MorphismProperty.Over.w t])
-          (by simp)) ≫ (pullbackRightPullbackFstIso j p W.hom).hom =
-        (pullbackRightPullbackFstIso j p V.hom).hom ≫
-          pullback.map (V.hom ≫ j) p (W.hom ≫ j) p t.left (𝟙 _) (𝟙 _)
-            (by
-              rw [Category.comp_id]
-              have h : t.left ≫ W.hom = V.hom := MorphismProperty.Over.w t
-              simpa only [Category.assoc] using congrArg (· ≫ j) h.symm)
-            (by simp)
-      apply pullback.hom_ext <;> simp)
-
-/-- The base-change and postcomposition comparison is the mate of the
-comparison between two iterated base changes on the small étale sites. -/
-theorem mateEquiv_smallEtaleBaseChangeCompMapIso_hom :
-    mateEquiv j.smallEtaleMapBaseChangeAdj (pullback.snd j p).smallEtaleMapBaseChangeAdj
-        (smallEtaleBaseChangeCompMapIso j p).hom =
-      (smallEtaleBaseChangeCommSq (pullback.condition (f := j) (g := p))).hom := by
-  apply NatTrans.ext
-  funext V
-  apply (((pullback.snd j p).smallEtaleMapBaseChangeAdj.homEquiv _ _).symm).injective
-  simp only [Adjunction.homEquiv_counit, mateEquiv_counit]
-  apply MorphismProperty.Over.Hom.ext
-  let j' := pullback.snd j p
-  let W := j.smallEtaleBaseChange.obj V
-  let t := j.smallEtaleMapBaseChangeAdj.counit.app V
-  let β := (smallEtaleBaseChangeCommSq (pullback.condition (f := j) (g := p))).hom.app V
-  have comp_left {T : Scheme.{u}} {U V W : T.Etale} (a : U ⟶ V) (b : V ⟶ W) :
-      (a ≫ b).left = a.left ≫ b.left := rfl
-  rw [comp_left, comp_left]
-  rw [smallEtaleMap_map_left, smallEtaleMapBaseChangeAdj_counit_app_left]
-  change (pullbackRightPullbackFstIso j p W.hom).hom ≫ (p.smallEtaleBaseChange.map t).left =
-    β.left ≫ pullback.fst (pullback.snd V.hom p) j'
-  let e := (pullbackRightPullbackFstIso j p W.hom).hom
-  let m := (p.smallEtaleBaseChange.map t).left
-  have ht : t.left = pullback.fst V.hom j := j.smallEtaleMapBaseChangeAdj_counit_app_left V
-  apply pullback.hom_ext (f := V.hom) (g := p)
-  · have h₁ := (Category.assoc e m (pullback.fst V.hom p)).trans
-        (congrArg (e ≫ ·) (p.smallEtaleBaseChange_map_left_fst t))
-    have h₂ : e ≫ pullback.fst (W.hom ≫ j) p ≫ t.left =
-        pullback.fst W.hom (pullback.fst j p) ≫ pullback.fst V.hom j := by
-      rw [ht]
-      exact pullbackRightPullbackFstIso_hom_fst_assoc j p _ _
-    have h₃ := (smallEtaleBaseChangeCommSq_hom_app_left_fst_fst
-      (pullback.condition (f := j) (g := p)) V).symm
-    exact h₁.trans (h₂.trans (h₃.trans
-      (Category.assoc β.left (pullback.fst (pullback.snd V.hom p) j')
-        (pullback.fst V.hom p)).symm))
-  · have h₁ := (Category.assoc e m (pullback.snd V.hom p)).trans
-        (congrArg (e ≫ ·) (p.smallEtaleBaseChange_map_left_snd t))
-    have h₂ := pullbackRightPullbackFstIso_hom_snd j p W.hom
-    have h₃ := (smallEtaleBaseChangeCommSq_hom_app_left_fst_snd
-      (pullback.condition (f := j) (g := p)) V).symm
-    exact h₁.trans (h₂.trans (h₃.trans
-      (Category.assoc β.left (pullback.fst (pullback.snd V.hom p) j')
-        (pullback.snd V.hom p)).symm))
-
-/-- For an étale base change of any scheme morphism, the canonical small étale
-direct-image base-change map is an isomorphism. -/
-theorem isIso_smallEtalePushforwardBaseChangeMap_of_etale
-    (A : Type*) [Category* A]
-    [(p.smallEtalePushforward A).IsRightAdjoint]
-    [((pullback.fst j p).smallEtalePushforward A).IsRightAdjoint] :
-    IsIso (p.smallEtalePushforwardBaseChangeMap j (pullback.fst j p) (pullback.snd j p)
-      A pullback.condition) := by
-  let f' := pullback.fst j p
-  let j' := pullback.snd j p
-  have hJ : Etale j' := inferInstanceAs (Etale (pullback.snd j p))
-  have hc₁ := Functor.isContinuous_comp f'.smallEtaleBaseChange j'.smallEtaleMap
-    (smallEtaleTopology Y') (smallEtaleTopology (pullback j p)) (smallEtaleTopology X)
-  have hc₂ := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+/-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` and `g'` étale, inverse image along `j`
+and `g'` is restriction along postcomposition (`smallEtalePullbackIsoMapPushforward`). Under these
+identifications the base-change map is restriction along the site-level comparison
+`smallEtaleBaseChangeCompMapIso sq`. -/
+theorem smallEtalePushforwardBaseChangeMap_eq_of_isPullback (sq : IsPullback f' g' j p)
+    [Etale j] [Etale g'] (A : Type*) [Category* A]
+    [(p.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    letI := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+      (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+    letI := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+      (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+    p.smallEtalePushforwardBaseChangeMap j f' g' A sq.w =
+      TwoSquare.whiskerRight
+        (TwoSquare.whiskerLeft
+          ((Functor.sheafPushforwardContinuousComp j.smallEtaleMap p.smallEtaleBaseChange A
+              (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)).hom ≫
+            Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
+              (smallEtaleTopology Y') (smallEtaleTopology X) ≫
+            (Functor.sheafPushforwardContinuousComp f'.smallEtaleBaseChange g'.smallEtaleMap A
+              (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)).inv)
+          (g'.smallEtalePullbackIsoMapPushforward A).inv)
+        (j.smallEtalePullbackIsoMapPushforward A).hom := by
+  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
     (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
-  have hc₃ := Functor.isContinuous_comp j.smallEtaleBaseChange f'.smallEtaleBaseChange
-    (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology (pullback j p))
-  have hc₄ := Functor.isContinuous_comp p.smallEtaleBaseChange j'.smallEtaleBaseChange
-    (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology (pullback j p))
-  let e := smallEtaleBaseChangeCompMapIso j p
-  let η := Functor.sheafPushforwardContinuousIso e.symm A
-    (smallEtaleTopology Y') (smallEtaleTopology X)
-  let e₁ := j'.smallEtalePullbackIsoMapPushforward A
-  let e₂ := j.smallEtalePullbackIsoMapPushforward A
-  let α : p.smallEtalePushforward A ⋙
-        j.smallEtaleMap.sheafPushforwardContinuous A
-          (smallEtaleTopology Y') (smallEtaleTopology Y) ⟶
-      j'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology (pullback j p))
+  have := Functor.isContinuous_comp j.smallEtaleBaseChange f'.smallEtaleBaseChange
+    (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology X')
+  have := Functor.isContinuous_comp p.smallEtaleBaseChange g'.smallEtaleBaseChange
+    (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology X')
+  let α : p.smallEtalePushforward A ⋙ j.smallEtaleMap.sheafPushforwardContinuous A
+        (smallEtaleTopology Y') (smallEtaleTopology Y) ⟶
+      g'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X')
         (smallEtaleTopology X) ⋙ f'.smallEtalePushforward A :=
-    Functor.sheafPushforwardContinuousNatTrans e.hom A
+    Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
       (smallEtaleTopology Y') (smallEtaleTopology X)
-  let comparison := TwoSquare.whiskerRight (TwoSquare.whiskerLeft α e₁.inv) e₂.hom
-  have hComparison :
-      comparison = p.smallEtalePushforwardBaseChangeMap j f' j' A pullback.condition := by
-    apply (mateEquiv (j'.smallEtaleAdjunction A) (j.smallEtaleAdjunction A)).injective
-    rw [mateEquiv_smallEtalePushforwardBaseChangeMap]
-    let β : j'.smallEtalePushforward A ⋙ p.smallEtalePushforward A ⟶
-        f'.smallEtalePushforward A ⋙ j.smallEtalePushforward A :=
-      Functor.sheafPushforwardContinuousNatTrans
-        (smallEtaleBaseChangeCommSq (pullback.condition (f := j) (g := p))).hom A
-        (smallEtaleTopology Y) (smallEtaleTopology (pullback j p))
-    refine Eq.trans (b := β) ?_ ?_
-    · dsimp only [β]
-      rw [← mateEquiv_smallEtaleBaseChangeCompMapIso_hom j p,
-        ← Functor.mateEquiv_sheafPushforwardContinuousNatTrans]
-      have h := Adjunction.mateEquiv_leftAdjointUniq (j'.smallEtaleAdjunction A)
-        (j'.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous
-          (smallEtaleTopology (pullback j p)) (smallEtaleTopology X))
-        (j.smallEtaleAdjunction A)
-        (j.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous
-          (smallEtaleTopology Y') (smallEtaleTopology Y)) α
-      simpa only [comparison, e₁, e₂, smallEtalePullbackIsoMapPushforward,
-        Adjunction.sheafPullbackIso_eq_leftAdjointUniq] using h
-    · have hCongr := congrArg Iso.inv
-        (smallEtaleBaseChangeCongr_symm (pullback.condition (f := j) (g := p)))
-      apply NatTrans.ext
-      funext P
-      apply Sheaf.hom_ext
-      apply NatTrans.ext
-      funext V
-      simp only [β, smallEtaleBaseChangeCommSq_def, smallEtalePushforwardComp,
-        smallEtalePushforwardCongr, Iso.trans_hom, Iso.symm_hom, Iso.symm_inv,
-        NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
-        Functor.sheafPushforwardContinuousIso_hom,
-        Functor.sheafPushforwardContinuousNatTrans_app_hom,
-        Functor.whiskerRight_app, NatTrans.op_app, hCongr]
-      have h₁ := Functor.sheafPushforwardContinuousComp'_hom_app_hom_app
-        (smallEtaleBaseChangeComp j' p).symm A (smallEtaleTopology Y)
-        (smallEtaleTopology X) (smallEtaleTopology (pullback j p)) P V
-      have h₃ := Functor.sheafPushforwardContinuousComp'_inv_app_hom_app
-        (smallEtaleBaseChangeComp f' j).symm A (smallEtaleTopology Y)
-        (smallEtaleTopology Y') (smallEtaleTopology (pullback j p)) P V
-      rw [h₁]
-      let eFin := Functor.sheafPushforwardContinuousComp'
-        (smallEtaleBaseChangeComp f' j).symm A (smallEtaleTopology Y)
-        (smallEtaleTopology Y') (smallEtaleTopology (pullback j p))
-      let compCongr := Functor.whiskerRight
-        (NatTrans.op (smallEtaleBaseChangeCongr (pullback.condition (f := j) (g := p))).hom) P.obj
-      have hh := NatTrans.comp_app compCongr (eFin.inv.app P).hom V
-      change P.obj.map _ = P.obj.map _ ≫ (compCongr ≫ (eFin.inv.app P).hom).app V
-      rw [hh, h₃]
-      simp only [compCongr, Functor.whiskerRight_app, NatTrans.op_app, Iso.symm_hom,
-        Iso.symm_inv, Functor.map_comp, op_comp, Category.assoc]
-      rfl
-  rw [← hComparison]
-  have hα : IsIso α := by
-    have h : η.hom = α := by
-      simp only [η, α, Functor.sheafPushforwardContinuousIso_hom, Iso.symm_inv]
-    rw [← h]
-    exact η.isIso_hom
-  dsimp only [comparison, TwoSquare.whiskerLeft, TwoSquare.whiskerRight]
+  -- The two composition isomorphisms of sheaf pushforwards are identities.
+  have hα : (Functor.sheafPushforwardContinuousComp j.smallEtaleMap p.smallEtaleBaseChange A
+        (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)).hom ≫
+      Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
+        (smallEtaleTopology Y') (smallEtaleTopology X) ≫
+      (Functor.sheafPushforwardContinuousComp f'.smallEtaleBaseChange g'.smallEtaleMap A
+        (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)).inv = α :=
+    (Category.id_comp _).trans (Category.comp_id _)
+  rw [hα]
+  let β : g'.smallEtalePushforward A ⋙ p.smallEtalePushforward A ⟶
+      f'.smallEtalePushforward A ⋙ j.smallEtalePushforward A :=
+    Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCommSq sq.w).hom A
+      (smallEtaleTopology Y) (smallEtaleTopology X')
+  have hβ : (Functor.sheafPushforwardContinuousComp p.smallEtaleBaseChange g'.smallEtaleBaseChange A
+        (smallEtaleTopology Y) (smallEtaleTopology X) (smallEtaleTopology X')).hom ≫
+      Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCommSq sq.w).hom A
+        (smallEtaleTopology Y) (smallEtaleTopology X') ≫
+      (Functor.sheafPushforwardContinuousComp j.smallEtaleBaseChange f'.smallEtaleBaseChange A
+        (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology X')).inv = β :=
+    (Category.id_comp _).trans (Category.comp_id _)
+  apply (mateEquiv (g'.smallEtaleAdjunction A) (j.smallEtaleAdjunction A)).injective
+  rw [mateEquiv_smallEtalePushforwardBaseChangeMap_eq_commSq, hβ]
+  -- Pass from the site-level mate to the sheaf-level mate, then replace the étale inverse
+  -- images by restriction using uniqueness of left adjoints.
+  dsimp only [β]
+  rw [← mateEquiv_smallEtaleBaseChangeCompMapIso_hom sq,
+    ← Adjunction.mateEquiv_sheafPushforwardContinuousNatTrans]
+  simpa only [smallEtalePullbackIsoMapPushforward,
+    Adjunction.sheafPullbackIso_eq_leftAdjointUniq] using
+    (Adjunction.mateEquiv_leftAdjointUniq (g'.smallEtaleAdjunction A)
+      (g'.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous
+        (smallEtaleTopology X') (smallEtaleTopology X))
+      (j.smallEtaleAdjunction A)
+      (j.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous
+        (smallEtaleTopology Y') (smallEtaleTopology Y)) α).symm
+
+/-- For an étale base change `j` of any morphism of schemes `p`, the canonical small étale
+direct-image base-change map of a Cartesian square is an isomorphism. The direct images along `p`
+and along its base change `f'` must admit left adjoints for sheaves valued in `A`, so that the
+inverse images defining the map exist.
+
+This supplies the restriction-to-affine-opens step in the proof of integral base change; see
+[Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP). -/
+theorem isIso_smallEtalePushforwardBaseChangeMap_of_etale (sq : IsPullback f' g' j p) [Etale j]
+    (A : Type*) [Category* A]
+    [(p.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    haveI : Etale g' := MorphismProperty.of_isPullback sq ‹_›
+    IsIso (p.smallEtalePushforwardBaseChangeMap j f' g' A sq.w) := by
+  have : Etale g' := MorphismProperty.of_isPullback sq ‹_›
+  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+    (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+  rw [smallEtalePushforwardBaseChangeMap_eq_of_isPullback sq A]
+  have : IsIso (Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom
+      A (smallEtaleTopology Y') (smallEtaleTopology X)) :=
+    (Functor.sheafPushforwardContinuousIso (smallEtaleBaseChangeCompMapIso sq).symm A
+      (smallEtaleTopology Y') (smallEtaleTopology X)).isIso_hom
+  dsimp only [TwoSquare.whiskerLeft, TwoSquare.whiskerRight]
   infer_instance
 
 end Etale
