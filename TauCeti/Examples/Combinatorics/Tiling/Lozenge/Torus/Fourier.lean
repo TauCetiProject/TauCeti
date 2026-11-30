@@ -16,10 +16,12 @@ import Mathlib.Tactic.LinearCombination
 For type weights `(w₁, w₂, w₃)` (the Lean `w 0`, `w 1`, `w 2`):
 
 * `n₁ = n₂ = 1`: the single twisted root of `z^1 = (−1)^c` is `(−1)^c`, so the product formula
-  gives `det K_{ab} = w₃ + (−1)^a w₂ + (−1)^b w₁`, the entry of the `1 × 1` matrix.
+  gives `det K_{ab} = w₃ + (−1)^a w₂ + (−1)^b w₁`, the entry of the `1 × 1` matrix, and the
+  inverse formula gives `K_{ab}⁻¹ = (w₃ + (−1)^a w₂ + (−1)^b w₁)⁻¹` when this is nonzero.
 * `n₁ = n₂ = 2`, unit weights, `a = b = 0`: the roots are `±1`, the eigenvalues `3, 1, 1, −1`,
   and their product is `det K₀₀ = −3`; for `a = 1`, `b = 0` the roots of `z² = −1` are `±i` and
-  `(2 + i)(2 − i) · i · (−i) = 5 = det K₁₀`.
+  `(2 + i)(2 − i) · i · (−i) = 5 = det K₁₀`. The inverse formula gives
+  `K₀₀⁻¹(B(0), W(0)) = (1/3 + 1 + 1 − 1)/4 = 1/3`, the average of the reciprocal eigenvalues.
 * `n₁ = n₂ = 3`, unit weights, `a = b = 0`: at `z₁ = z₂ = e^{2πi/3}` the eigenvalue
   `1 + e^{2πi/3} + e^{−2πi/3}` vanishes, so `det K₀₀ = 0` although the torus has tilings.
 -/

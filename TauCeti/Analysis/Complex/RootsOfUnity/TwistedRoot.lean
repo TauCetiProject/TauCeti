@@ -105,10 +105,9 @@ theorem sum_twistedRoot_pow_mul_inv_pow {n : ℕ} (c : Fin 2) (u v : Fin n) :
     rw [zpow_sub₀ (hζ.ne_zero hn), zpow_natCast, zpow_natCast, twistedRoot_def]
     simp only [mul_pow, div_pow, mul_inv, ← pow_mul]
     ring
-  have hdvd : (n : ℤ) ∣ (u : ℤ) - v ↔ u = v := by
-    refine ⟨fun h ↦ Fin.ext ?_, fun h ↦ by simp [h]⟩
-    have habs : |(u : ℤ) - v| < (n : ℤ) := abs_sub_lt_iff.2 ⟨by omega, by omega⟩
-    exact_mod_cast sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd h habs)
+  have hdvd : (n : ℤ) ∣ (u : ℤ) - v ↔ u = v :=
+    ⟨fun h ↦ Fin.ext ((Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt u.isLt v.isLt),
+      fun h ↦ by simp [h]⟩
   simp_rw [hterm, ← Finset.mul_sum, hζ.sum_zpow_pow_eq, hdvd]
   split_ifs with huv
   · simp [huv]
