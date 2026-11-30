@@ -37,8 +37,6 @@ reversed flow.
   `TauCeti.MorseBottChart.negativeCoord`. The stable subspace of a Morse chart, where the
   coordinates of negative weight vanish, is `TauCeti.MorseBottChart.stableSubspace`, of dimension
   `n - k`.
-* `TauCeti.MorseChart.mfderiv_toChart_apply_of_mem_stableSubspace`: at a point in the stable
-  subspace of a chart where `X` is linear, the chart derivative of `X` is `-φ.toChart y`.
 * `TauCeti.MorseChart.exp_neg_smul_coord_symm_linearFlow`: the linear flow, rescaled by `e^{-s}`,
   is the projection onto the coordinates of negative weight plus `e^{-2s}` times its complement.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet_flow`: the slice charts of `W^s(x)`
@@ -78,20 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace MorseChart
 
 variable (φ : MorseChart E f x)
-
-/-- If a vector field `X` is linear in a Morse chart `φ`, then at any point of the chart domain
-whose image lies in the stable subspace, the chart derivative of `X` is `-φ.toChart y`. -/
-theorem mfderiv_toChart_apply_of_mem_stableSubspace
-    (hφ : ∀ y ∈ φ.toChart.source,
-      φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-        fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {y : M} (hy : y ∈ φ.toChart.source) (hs : φ.toChart y ∈ φ.stableSubspace) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y) = -φ.toChart y := by
-  refine φ.coord.injective (funext fun i ↦ ?_)
-  rw [congrFun (hφ y hy) i, map_neg, Pi.neg_apply]
-  rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
-  · simp [φ.mem_stableSubspace.1 hs i (by rw [hi]; norm_num)]
-  · rw [hi, one_mul]
 
 /-- The space of coordinates of negative weight of a Morse chart has the dimension of the Morse
 index. -/
@@ -192,6 +176,14 @@ theorem linearFlow_coord_negativeExtend (t : ℝ) (c : {i // φ.weight i < 0} �
   · rw [φ.linearFlow_of_weight_eq_neg_one hi]
   · rw [MorseBottChart.linearFlow_apply,
       φ.coord_negativeExtend_of_not_weight_neg c (by rw [hi]; norm_num), mul_zero, mul_zero]
+
+/-- The linear flow multiplies vectors of the stable subspace by `e^{-t}` at time `t`. -/
+theorem linearFlow_coord_of_mem_stableSubspace (t : ℝ) {u : E} (hu : u ∈ φ.stableSubspace) :
+    φ.linearFlow t (φ.coord u) = Real.exp (-t) • φ.coord u := by
+  funext i
+  rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
+  · simp [φ.mem_stableSubspace.1 hu i (by rw [hi]; norm_num)]
+  · rw [φ.linearFlow_of_weight_eq_one hi, Pi.smul_apply, smul_eq_mul]
 
 /-- **The rescaled linear flow.** Read in the coordinates of a Morse chart, the linear flow for the
 time `s`, multiplied by `e^{-s}`, keeps the coordinates of negative weight and multiplies those of

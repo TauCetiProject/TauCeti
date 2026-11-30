@@ -246,12 +246,11 @@ theorem signedTrajectoryCount_projectiveMomentFunction_real_eq_zero_of_manifoldM
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) m + 1) :
     hX.signedTrajectoryCount φq φm oq om hqm = 0 := by
   have hmcrit := (φm.mfderiv_eq_zero_iff φm.mem_source).2 rfl
-  exact hX.signedTrajectoryCount_eq_zero_of_mem_stableSet (φ := φq) (φq := φm) (op := oq)
-    (oq := om) (hpq := hqm) hφq (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) (by omega)
-    fun _ ↦ (hX.isMorseSmale_projectiveMomentFunction_real hw).mem_stableSet_of_unique_index_zero
-      (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) (by omega) fun y hy hy0 ↦
-      subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
-        ⟨hy, hy0⟩ ⟨hmcrit, hm0⟩
+  exact (hX.isMorseSmale_projectiveMomentFunction_real hw
+    ).signedTrajectoryCount_eq_zero_of_unique_index_zero
+    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) hφq oq om hm0 hqm fun y hy hy0 ↦
+    subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
+      ⟨hy, hy0⟩ ⟨hmcrit, hm0⟩
 
 namespace IsMorseSmale
 

@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Analysis.Normed.Module.Orientation
 import TauCeti.Data.Set.Card
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Ray
@@ -103,8 +102,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   map depends continuously on the point of `W^u(p) ∩ W^s(q)`.
 * `eventually_trajectorySign_eq`: so the sign is locally constant on `W^u(p) ∩ W^s(q)` where the
   comparison map is an isomorphism.
-* `trajectorySign_neg_left`, `trajectorySign_neg_right`, `trajectorySign_eq_neg_of_map_eq_neg`:
-  reversing an orientation or reversing the induced comparison orientation reverses the signs.
+* `trajectorySign_neg_left`, `trajectorySign_neg_right`: reversing either orientation reverses
+  every sign.
 * `signBasis_mul_trajectorySign`: changing the orientation at the target to that of a basis
   multiplies the sign by their relative sign.
 * `exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg`,
@@ -112,8 +111,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: opposite-signed
   trajectories give slice points of signs `+1` and `-1`, on a two-point slice their signed count
   vanishes, and conversely a two-point slice with zero signed count has signs `+1` and `-1`.
-* `unstableFrameEquiv_symm_trans_trajectoryComparison_apply`: reading the comparison map from a
-  top-index critical point in local chart coordinates at the target critical point.
 * `intCast_signedTrajectoryCount`,
   `IsMorseSmale.morseBoundaryCoeff_eq_intCast_signedTrajectoryCount`: the signed count reduces
   modulo two to the number of trajectories, the coefficient of the mod-two Morse boundary.
@@ -370,21 +367,6 @@ theorem signedTrajectoryCount_neg_right :
     hX.signedTrajectoryCount φp φq op (-oq) hpq = -hX.signedTrajectoryCount φp φq op oq hpq := by
   simp only [signedTrajectoryCount_def, trajectorySign_neg_right, finsum_neg_distrib]
 
-/-- If the comparison maps at `y₁` and `y₂` are bijective and transport `op` to opposite
-orientations, then `y₁` and `y₂` carry opposite trajectory signs. -/
-theorem trajectorySign_eq_neg_of_map_eq_neg {y₁ y₂ : M}
-    (hC₁ : Bijective (hX.trajectoryComparison φp φq y₁))
-    (hC₂ : Bijective (hX.trajectoryComparison φp φq y₂))
-    (hneg : Orientation.map _
-        (LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y₂).toLinearMap hC₂) op =
-      -Orientation.map _
-        (LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y₁).toLinearMap hC₁) op) :
-    hX.trajectorySign φp φq op oq hpq y₂ = -hX.trajectorySign φp φq op oq hpq y₁ := by
-  rw [trajectorySign_of_bijective hC₁, trajectorySign_of_bijective hC₂, hneg]
-  exact Orientation.ite_neg_eq_eq_neg_ite (by
-    rw [Fintype.card_fin, Module.finrank_prod, Module.finrank_self,
-      φq.finrank_negativeWeight_fun]; omega)
-
 /-- If the trajectory slice from `p` to `q` has two points carrying signs `+1` and `-1`, then the
 signed trajectory count vanishes. -/
 theorem signedTrajectoryCount_eq_zero_of_exists_trajectorySign
@@ -397,8 +379,7 @@ theorem signedTrajectoryCount_eq_zero_of_exists_trajectorySign
   have hslice : hX.morseTrajectorySlice p q = {y₁, y₂} :=
     (Set.eq_of_subset_of_ncard_le (pair_subset hy₁ hy₂)
       (by rw [hncard, ncard_pair hyne]) (finite_of_ncard_pos (by omega))).symm
-  rw [signedTrajectoryCount_def, hslice, finsum_mem_insert _ hyne (finite_singleton y₂),
-    finsum_mem_singleton, hs₁, hs₂]
+  rw [signedTrajectoryCount_def, hslice, finsum_mem_pair hyne, hs₁, hs₂]
   ring
 
 variable (hφp : ∀ y ∈ φp.toChart.source,
@@ -679,30 +660,6 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg
       hf hz₁ with h₁ | h₁
   · exact ⟨w₁, hw₁, w₂, hw₂, hsw₁.trans h₁, hsw₂.trans (hsign.trans (by rw [h₁]))⟩
   · exact ⟨w₂, hw₂, w₁, hw₁, hsw₂.trans (hsign.trans (by rw [h₁]; ring)), hsw₁.trans h₁⟩
-
-/-- At a point `z ∈ W^u(p)` where `0 ∈ hX.linearForwardTimes φq z` and `D` represents the chart
-derivative `mfderiv φq.toChart z`, reading the comparison map from a top-index critical point `p`
-through `(hX.unstableFrameEquiv ...).trans D.toLinearEquiv` sends `w ∈ E` to
-`(df_z (D⁻¹ w), φq.negativeCoord w)`. -/
-theorem unstableFrameEquiv_symm_trans_trajectoryComparison_apply
-    (hf : IsMorse 𝓘(ℝ, E) f) (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = Module.finrank ℝ E)
-    {z : M} (hz : z ∈ hX.flow.unstableSet p)
-    (h0 : 0 ∈ hX.linearForwardTimes φq z) (D : TangentSpace 𝓘(ℝ, E) z ≃L[ℝ] E)
-    (hD : ∀ v, D v = mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart z v)
-    (hC : Bijective (hX.trajectoryComparison φp φq z)) (w : E) :
-    (((hX.unstableFrameEquiv hφp hf hp hz).trans D.toLinearEquiv).symm.trans
-      (LinearEquiv.ofBijective (hX.trajectoryComparison φp φq z).toLinearMap hC)) w =
-    (mvfderiv 𝓘(ℝ, E) f z (D.symm w), φq.negativeCoord w) := by
-  set v := ((hX.unstableFrameEquiv hφp hf hp hz).trans D.toLinearEquiv).symm w
-  have hv : D (hX.unstableFrame φp z v) = w := by
-    simpa only [v, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      unstableFrameEquiv_apply] using
-      ((hX.unstableFrameEquiv hφp hf hp hz).trans D.toLinearEquiv).apply_symm_apply w
-  have hsn := hX.stableNormal_apply_of_zero_mem hφq h0 (hX.unstableFrame φp z v)
-  rw [← hD _, hv] at hsn
-  rw [LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe,
-    trajectoryComparison_apply]
-  exact Prod.ext (congrArg (mvfderiv 𝓘(ℝ, E) f z) (D.eq_symm_apply.2 hv)) hsn
 
 omit hφp hφq in
 /-- **The mod-two Morse boundary is the reduction of the signed counts.** For critical points of

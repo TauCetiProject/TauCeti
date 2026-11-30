@@ -244,8 +244,10 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_stableSet [Orientable �
     ⟨p, mem_criticalPoints_iff_mfderiv_eq_zero.2 ((φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl)⟩
   let qc : criticalPoints 𝓘(ℝ, E) f :=
     ⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hqcrit⟩
-  have hmul := hMS.fundamentalSign_mul_trajectorySign_eq_neg hf 𝔬 oM (q := qc)
-    (show manifoldMorseIndex 𝓘(ℝ, E) f qc + 1 = finrank ℝ E by dsimp [qc]; omega)
+  have hqc : manifoldMorseIndex 𝓘(ℝ, E) f qc + 1 = finrank ℝ E := by
+    simp only [qc]
+    omega
+  have hmul := hMS.fundamentalSign_mul_trajectorySign_eq_neg hf 𝔬 oM (q := qc) hqc
     (a := fun _ ↦ pc) (w := ![y₁, y₂])
     (fun i ↦ by
       fin_cases i
@@ -259,11 +261,10 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_stableSet [Orientable �
     rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM) (p := pc) hp with
       hf1 | hf1
     · simpa [hf1] using hmul
-    · have := by simpa [hf1] using hmul
+    · rw [hf1] at hmul
       linarith
-  rcases trajectorySign_eq_one_or_eq_neg_one hφp hφq hMS hf ⟨hy₁m.1, hy₁m.2.1⟩ with h1 | h1
-  · exact ⟨y₁, hy₁, y₂, hy₂, h1, hfsign.trans (by rw [h1])⟩
-  · exact ⟨y₂, hy₂, y₁, hy₁, hfsign.trans (by rw [h1]; ring), h1⟩
+  exact hX.exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg hφp hφq hMS hf
+    ⟨hy₁m.1, hy₁m.2.1⟩ ⟨hy₂m.1, hy₂m.2.1⟩ hfsign
 
 /-- **Vanishing of the signed trajectory count from a top-index critical point.** On an orientable
 compact manifold `M` of dimension `n`, if `p` has index `n`, `q` has index `n - 1`, and every point
@@ -289,6 +290,26 @@ theorem signedTrajectoryCount_eq_zero_of_stableSet [Orientable 𝓘(ℝ, E) M]
     (hX.ncard_morseTrajectorySlice_eq_two_of_stableSet
       ((φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl) (by omega) hW)
     (exists_trajectorySign_eq_one_and_eq_neg_one_of_stableSet hφp hφq hMS hf op oq hp hpq hW)
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+private theorem unique_max_or_unique_min_of_finrank_eq_two
+    (hE : finrank ℝ E = 2)
+    (hmax : {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f x = 2}.Subsingleton)
+    (hmin : {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f x = 0}.Subsingleton)
+    {p q : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
+    (manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E ∧
+      ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = finrank ℝ E →
+        y = p) ∨
+    (manifoldMorseIndex 𝓘(ℝ, E) f q = 0 ∧
+      ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = q) := by
+  have hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
+  rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f p = 2 ∨
+      manifoldMorseIndex 𝓘(ℝ, E) f q = 0) with hp2 | hq0
+  · exact Or.inl ⟨hE ▸ hp2, fun y hy hy2 ↦ hmax ⟨hy, hE ▸ hy2⟩ ⟨hp, hp2⟩⟩
+  · exact Or.inr ⟨hq0, fun y hy hy0 ↦ hmin ⟨hy, hy0⟩ ⟨hq, hq0⟩⟩
 
 namespace IsMorseSmale
 
@@ -343,17 +364,12 @@ theorem signedMorseBoundary_eq_zero_of_finrank_eq_two [Orientable 𝓘(ℝ, E) M
     (R : Type*) [Ring R] : hX.signedMorseBoundary 𝔬 hf R = 0 := by
   have hcoeff (p q : criticalPoints 𝓘(ℝ, E) f) : hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
     by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-    · have hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ finrank ℝ E :=
-        manifoldMorseIndex_le_finrank
-      have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property
-      have hq := mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property
-      -- On a surface, the indices of `p` and `q` are `2` and `1`, or `1` and `0`.
-      rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f p = 2 ∨
-          manifoldMorseIndex 𝓘(ℝ, E) f q = 0) with hp2 | hq0
-      · exact h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_finrank hf 𝔬 (hE ▸ hp2)
-          (fun y hy hy2 ↦ hmax ⟨hy, hE ▸ hy2⟩ ⟨hp, hp2⟩) q
-      · exact h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero hf 𝔬
-          (fun y hy hy0 ↦ hmin ⟨hy, hy0⟩ ⟨hq, hq0⟩) p
+    · rcases unique_max_or_unique_min_of_finrank_eq_two hE hmax hmin
+          (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+          (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property) hind with
+        ⟨hp2, huniq⟩ | ⟨-, huniq⟩
+      · exact h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_finrank hf 𝔬 hp2 huniq q
+      · exact h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero hf 𝔬 huniq p
     · exact signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hind
   ext p q
   simp [hcoeff]
@@ -467,15 +483,13 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_finrank_eq_two [Orientabl
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
     ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
       hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
-  have hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
-  have hpcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := (φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl
-  have hqcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 := (φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl
-  rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f p = 2 ∨
-      manifoldMorseIndex 𝓘(ℝ, E) f q = 0) with hp2 | hq0
+  rcases unique_max_or_unique_min_of_finrank_eq_two hE hmax hmin
+      ((φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl)
+      ((φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl) hpq with ⟨hp2, huniq⟩ | ⟨hq0, huniq⟩
   · exact h.exists_trajectorySign_eq_one_and_eq_neg_one_of_unique_index_finrank hf hφp hφq op oq
-      (hE ▸ hp2) hpq fun y hy hy2 ↦ hmax ⟨hy, hE ▸ hy2⟩ ⟨hpcrit, hp2⟩
+      hp2 hpq huniq
   · exact h.exists_trajectorySign_eq_one_and_eq_neg_one_of_unique_index_zero hf hφp hφq op oq
-      hq0 hpq fun y hy hy0 ↦ hmin ⟨hy, hy0⟩ ⟨hqcrit, hq0⟩
+      hq0 hpq huniq
 
 /-- **Signed trajectory counts vanish on an orientable surface with at most one maximum and one
 minimum.** On an orientable compact surface, if `f` has at most one critical point of index `2` and
@@ -499,15 +513,15 @@ theorem signedTrajectoryCount_eq_zero_of_finrank_eq_two [Orientable 𝓘(ℝ, E)
     (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
     hX.signedTrajectoryCount φp φq op oq hpq = 0 := by
-  have hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
-  have hpcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := (φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl
-  have hqcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 := (φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl
-  rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f p = 2 ∨
-      manifoldMorseIndex 𝓘(ℝ, E) f q = 0) with hp2 | hq0
-  · exact h.signedTrajectoryCount_eq_zero_of_unique_index_finrank hf hφp hφq op oq (hE ▸ hp2) hpq
-      fun y hy hy2 ↦ hmax ⟨hy, hE ▸ hy2⟩ ⟨hpcrit, hp2⟩
-  · exact h.signedTrajectoryCount_eq_zero_of_unique_index_zero hf hφp op oq hq0 hpq
-      fun y hy hy0 ↦ hmin ⟨hy, hy0⟩ ⟨hqcrit, hq0⟩
+  obtain ⟨𝔬, -, hcoeff⟩ := hX.exists_morseOrientation_trajectorySign_eq hφp hφq op oq hpq
+  have hb := congrArg (fun L ↦ L (Finsupp.single
+      ⟨p, mem_criticalPoints_iff_mfderiv_eq_zero.2 ((φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl)⟩
+      (1 : ℤ))
+      ⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 ((φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl)⟩)
+    (h.signedMorseBoundary_eq_zero_of_finrank_eq_two hf 𝔬 hE hmax hmin ℤ)
+  rw [signedMorseBoundary_single_apply, one_mul, Int.cast_id, LinearMap.zero_apply,
+    Finsupp.coe_zero, Pi.zero_apply] at hb
+  exact hcoeff.trans hb
 
 end IsMorseSmale
 
