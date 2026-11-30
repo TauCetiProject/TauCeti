@@ -219,6 +219,9 @@ symplectic form. It is alternating since `J` turns every vector by a right angle
 noncomputable def kahlerSymplecticForm (J : AlmostComplexStructure V)
     (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) : SymplecticForm V :=
   SymplecticForm.ofTames ((innerₗ V).compl₁₂ J.toLinearMap LinearMap.id) (J := J)
+    -- The ascription keeps the type of this proof `IsAlt`, as `ofTames` states it, rather than
+    -- its unfolding: otherwise the evaluation lemma `SymplecticForm.ofTames_toBilinForm` does not
+    -- match this term.
     (show LinearMap.BilinForm.IsAlt _ from fun v ↦ by simpa using J.inner_apply_self hJ v)
     fun v hv ↦ by simpa [hJ] using real_inner_self_pos.2 hv
 
