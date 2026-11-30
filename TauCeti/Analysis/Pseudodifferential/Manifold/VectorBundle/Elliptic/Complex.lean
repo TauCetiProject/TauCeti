@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composit
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Analysis.InnerProductSpace.HodgeLaplacian
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Laplacians of elliptic complexes of pseudodifferential operators
@@ -110,15 +111,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {d₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
   {δ₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-variable (V E) in
-include V in
-omit [T2Space M] [VectorBundle ℝ V E] [MeasurableSpace M] [OpensMeasurableSpace M] in
-/-- The fibres of a complex vector bundle of finite rank are finite-dimensional real vector
-spaces. -/
-private theorem finiteDimensional_real_fiber (x : M) : FiniteDimensional ℝ (E x) :=
-  have := VectorBundle.finiteDimensional ℂ V E x
-  Module.Finite.trans ℂ (E x)
-
 /-! ### The Laplacian and its principal symbol -/
 
 section Symbol
@@ -195,9 +187,9 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_of_exact (x : M)
         (sectionClassicalPrincipalSymbol m d₁ x ξ)) :
     IsSectionClassicalEllipticAt (2 * m) (d₀ ∘ₗ δ₀ + δ₁ ∘ₗ d₁) x := by
   refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
-  have := finiteDimensional_real_fiber V E x
-  have := finiteDimensional_real_fiber W F x
-  have := finiteDimensional_real_fiber U G x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ V E ℝ x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ W F ℝ x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ U G ℝ x
   -- The Laplacian of an exact sequence of finite-dimensional spaces is injective, hence
   -- bijective.
   have hinj := ContinuousLinearMap.injective_hodgeLaplacian
@@ -234,9 +226,9 @@ theorem isSectionClassicalEllipticAt_comp_add_comp_iff
           (sectionClassicalPrincipalSymbol m d₁ x ξ) := by
   rw [isSectionClassicalEllipticAt_iff]
   refine forall₂_congr fun ξ _ ↦ ?_
-  have := finiteDimensional_real_fiber V E x
-  have := finiteDimensional_real_fiber W F x
-  have := finiteDimensional_real_fiber U G x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ V E ℝ x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ W F ℝ x
+  have := VectorBundle.finiteDimensional_restrictScalars ℂ U G ℝ x
   -- The principal symbols of `d₀` and `d₁` as real operators between the fibres; those of `δ₀`
   -- and `δ₁` are their adjoints.
   set A : E x →L[ℝ] F x :=
