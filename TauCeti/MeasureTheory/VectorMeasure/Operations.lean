@@ -22,7 +22,9 @@ regarded as a measure in a separable space.
 * `MeasureTheory.VectorMeasure.mapRangeL_apply`: `mapRangeL f v s = f (v s)`.
 * `MeasureTheory.VectorMeasure.restrict_idem`: `(v.restrict s).restrict s = v.restrict s`.
 * `MeasureTheory.VectorMeasure.codRestrict`: a vector measure with values in a submodule `p`,
-  regarded as a `p`-valued vector measure.
+  regarded as a `p`-valued vector measure, with the elimination lemma
+  `MeasureTheory.VectorMeasure.mapRange_codRestrict` and
+  `MeasureTheory.VectorMeasure.codRestrict_eq_zero_iff`.
 -/
 
 public section
@@ -62,8 +64,7 @@ variable {α M R : Type*} [MeasurableSpace α] [Semiring R] [TopologicalSpace M]
   [Module R M]
 
 /-- A vector measure all of whose values lie in the submodule `p`, regarded as a vector measure
-with values in `p`. Countable additivity transfers because the inclusion of `p` is an inducing
-additive map. -/
+with values in `p`. -/
 def codRestrict (v : VectorMeasure α M) (p : Submodule R M) (h : ∀ s, v s ∈ p) :
     VectorMeasure α p where
   measureOf' s := ⟨v s, h s⟩
@@ -76,6 +77,25 @@ def codRestrict (v : VectorMeasure α M) (p : Submodule R M) (h : ∀ s, v s ∈
 theorem coe_codRestrict_apply (v : VectorMeasure α M) (p : Submodule R M) (h : ∀ s, v s ∈ p)
     (s : Set α) : (v.codRestrict p h s : M) = v s :=
   (rfl)
+
+/-- Composing `codRestrict` with the inclusion of `p` recovers the original vector measure. -/
+@[simp]
+theorem mapRange_codRestrict (v : VectorMeasure α M) (p : Submodule R M) (h : ∀ s, v s ∈ p) :
+    (v.codRestrict p h).mapRange p.subtype.toAddMonoidHom
+      (show Continuous p.subtype.toAddMonoidHom from continuous_subtypeVal) = v := by
+  ext s -
+  rfl
+
+/-- A vector measure regarded as a measure in a submodule containing its values is zero exactly
+when the original measure is zero. -/
+@[simp]
+theorem codRestrict_eq_zero_iff {v : VectorMeasure α M} {p : Submodule R M} {h : ∀ s, v s ∈ p} :
+    v.codRestrict p h = 0 ↔ v = 0 := by
+  refine ⟨fun h0 => ?_, fun h0 => ?_⟩
+  · rw [← mapRange_codRestrict v p h, h0]
+    exact mapRange_zero _
+  · ext s -
+    simp [h0]
 
 end CodRestrict
 
