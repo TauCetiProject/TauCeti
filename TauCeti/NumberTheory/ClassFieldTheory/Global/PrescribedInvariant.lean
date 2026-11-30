@@ -272,10 +272,7 @@ private theorem exists_comp_absoluteGaloisGroupMap_eq_comp_restrictNormalHom
   have hτζ : τ ζ ^ Nat.card 𝓀[v.adicCompletion K] ^ n = τ ζ := by
     rw [← map_pow, ← Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), pow_succ,
       hζ.pow_eq_one, one_mul]
-  have hmem : τ ζ ∈ E := hE <| rootSet_subset_unramifiedExtension _ _ n <| by
-    rw [Polynomial.mem_rootSet]
-    refine ⟨Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hn Finite.one_lt_card), ?_⟩
-    simp [hτζ]
+  have hmem : τ ζ ∈ E := hE (mem_unramifiedExtension_of_pow_natCard_pow_eq_self hn hτζ)
   let ζv : E := ⟨τ ζ, hmem⟩
   have hζv : IsPrimitiveRoot ζv (Nat.card 𝓀[v.adicCompletion K] ^ n - 1) :=
     IsPrimitiveRoot.of_map_of_injective (f := E.val) (hζ.map_of_injective τ.injective)

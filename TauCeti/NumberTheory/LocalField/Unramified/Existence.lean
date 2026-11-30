@@ -502,10 +502,15 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   have hxM_pow : (⟨ι x, hxM⟩ : M) ^ Nat.card 𝓀[K] ^ f = ⟨ι x, hxM⟩ :=
     Subtype.ext (by rw [M.coe_pow, ← map_pow, hx])
   have h1 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (σ x) := by
+    have harg : algebraMap (L.map ι) M (eL ⟨x, hxL⟩) = ⟨ι x, hxM⟩ := by
+      apply Subtype.ext
+      rw [RingHom.algebraMap_toAlgebra]
+      rfl
     have hval := congrArg Subtype.val (AlgHom.liftNormal_commutes φ M (eL ⟨x, hxL⟩))
-    change (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) =
-      (eL (σ.restrictNormal L (eL.symm (eL ⟨x, hxL⟩))) : AlgebraicClosure Ω) at hval
-    rw [hval, eL.symm_apply_apply]
+    rw [harg, ← AlgEquiv.ofBijective_apply (f := φ.liftNormal M)
+      (hf := AlgHom.normal_bijective K M M _)] at hval
+    rw [hval]
+    simp only [φ, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply, inc]
     exact congrArg ι (AlgEquiv.restrictNormal_commutes σ L ⟨x, hxL⟩)
   have h2 : (τ ⟨ι x, hxM⟩ : AlgebraicClosure Ω) = ι (x ^ Nat.card 𝓀[K] ^ j) := by
     have hval := congrArg Subtype.val ((AlgEquiv.ext_iff.mp hτ ⟨ι x, hxM⟩).trans
