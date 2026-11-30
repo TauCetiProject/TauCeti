@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
+
+/-!
+# Mapping 2-isomorphisms with identity and composite prelax functors
+
+These formulas lift Mathlib's identity and composition formulas for `map₂` to
+`PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
+the hom functor or its isomorphism construction.
+-/
+
+public section
+
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+
+namespace CategoryTheory.PrelaxFunctor
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+  {D : Type u₃} [Bicategory.{w₃, v₃} D]
+
+/-- The identity prelax functor fixes every 2-isomorphism. -/
+@[simp]
+theorem id_map₂Iso {a b : B} {f g : a ⟶ b} (η : f ≅ g) :
+    (id B).map₂Iso η = η := by
+  apply Iso.ext
+  rw [map₂Iso_hom]
+  exact PrelaxFunctorStruct.id_map₂ B η.hom
+
+/-- A composite prelax functor maps a 2-isomorphism by mapping it successively. -/
+@[simp]
+theorem comp_map₂Iso (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
+    {a b : B} {f g : a ⟶ b} (η : f ≅ g) :
+    (F.comp G).map₂Iso η = G.map₂Iso (F.map₂Iso η) := by
+  apply Iso.ext
+  simp only [map₂Iso_hom]
+  exact PrelaxFunctorStruct.comp_map₂ F.toPrelaxFunctorStruct G.toPrelaxFunctorStruct η.hom
+
+end CategoryTheory.PrelaxFunctor
