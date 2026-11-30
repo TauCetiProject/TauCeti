@@ -19,7 +19,10 @@ more tops than the binomial cutoff. The sum of these terms is at most a constant
 with the indicated density and window cutoffs, uniformly in the orbit length.
 
 The three-term decomposition and the logarithmic tile cutoff are from L. Alpöge's
-`Formalism.MainNotions.G.TopChoiceBounds.good_orbit_failure_prob_le`.
+`Formalism.MainNotions.G.TopChoiceBounds.good_orbit_failure_prob_le`. The calibration of the
+three terms against `x⁻²` follows his `Formalism.MainNotions.G.TopChoiceBounds.tops_choice_holds`
+and its use in `Formalism.MainNotions.J.tops_exist_of`
+(<https://github.com/leanprover-community/riemann-hypothesis>).
 -/
 
 public section
@@ -29,8 +32,11 @@ open scoped Topology
 
 namespace TauCeti.FrobeniusRiesz
 
-/-- The lower bound for the mass of a marked tile with `3 * r` occupied cells, `3 * r + 1`
-empty cells, and cell width `⌈1 / δ⌉`. The selection rates lie between `ω * δ` and `δ`. -/
+/-- The explicit product
+`(1 - δ) ^ (u * (3 * r + 1)) * (⌊u / 2⌋ * ω * δ * (1 - δ) ^ (u - 1)) ^ (3 * r)`
+with cell width `u = ⌈δ⁻¹⌉₊`. It is intended as a lower bound for the mass of a marked tile with
+`3 * r` occupied cells and `3 * r + 1` empty cells when the selection rates lie in `[ω * δ, δ]`;
+that comparison with the actual tile probability is not proved here. -/
 noncomputable def markedTileMassBound (r : ℕ) (δ ω : ℝ) : ℝ :=
   let u := ⌈δ⁻¹⌉₊
   (1 - δ) ^ (u * (3 * r + 1)) * (((u / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (u - 1)) ^ (3 * r)
@@ -43,10 +49,9 @@ theorem markedTileMassBound_def (r : ℕ) (δ ω : ℝ) :
 
 private theorem markedTileCellBounds {δ ω : ℝ} (hδ : 0 < δ)
     (hsmall : δ ≤ 1 / 10) (hω : ω ∈ Icc (3 / 4) 1) :
-    let u := ⌈δ⁻¹⌉₊
-    (1 - δ) ^ u ∈ Icc (1 / 4) 1 ∧
-      ((u / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (u - 1) ∈ Icc (1 / 16) 1 := by
-  let u := ⌈δ⁻¹⌉₊
+    (1 - δ) ^ ⌈δ⁻¹⌉₊ ∈ Icc (1 / 4) 1 ∧
+      ((⌈δ⁻¹⌉₊ / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (⌈δ⁻¹⌉₊ - 1) ∈ Icc (1 / 16) 1 := by
+  set u := ⌈δ⁻¹⌉₊
   have hu₁ : 1 ≤ (u : ℝ) * δ := (inv_le_iff_one_le_mul₀ hδ).mp (Nat.le_ceil _)
   have hu₂ : (u : ℝ) * δ ≤ 1 + δ := by
     simpa [add_mul, inv_mul_cancel₀ hδ.ne'] using
@@ -117,6 +122,12 @@ theorem markedTileMassBound_mem_Icc (r : ℕ) {δ ω : ℝ} (hδ : 0 < δ)
       mul_le_mul (pow_le_one₀ he₀ he.2) (pow_le_one₀ ho₀ ho.2) (pow_nonneg ho₀ _)
         (zero_le_one (α := ℝ))
 
+/-- An exponential power `exp (-a) ^ k` is at most `x ^ (-c)` once `c * log x ≤ k * a`. -/
+private theorem exp_neg_pow_le_rpow {a c x : ℝ} {k : ℕ} (hx : 0 < x)
+    (h : c * log x ≤ k * a) : exp (-a) ^ k ≤ x ^ (-c) := by
+  rw [← exp_natCast_mul, rpow_def_of_pos hx]
+  exact exp_le_exp.mpr (by linarith)
+
 /-- A run of `M` tiles with a marking probability bounded below by `10⁻⁽⁶ʳ⁺¹⁾` has a
 no-mark probability bound of at most `x^(-c)` once `M ≥ 10^(6*r+1) * c * log x`. -/
 private theorem markedTileGap_le_rpow {r M : ℕ} {q c x : ℝ}
@@ -134,22 +145,35 @@ private theorem markedTileGap_le_rpow {r M : ℕ} {q c x : ℝ}
       _ ≤ _ := mul_le_mul hM hq.1 (by positivity) (Nat.cast_nonneg _)
   calc
     _ ≤ exp (-q) ^ M := pow_le_pow_left₀ (sub_nonneg.mpr hq.2) (one_sub_le_exp_neg q) _
-    _ ≤ x ^ (-c) := by
-      rw [← exp_natCast_mul, rpow_def_of_pos hx]
-      exact exp_le_exp.mpr (by linarith)
+    _ ≤ x ^ (-c) := exp_neg_pow_le_rpow hx hMq
 
-/-- Numerical bad-orbit budget for the short window, marked-tile gap and long window terms.
-Here `d` controls the decay of the selection density, `h` the orbit length, `L` the short
-window length, `M` the number of tiles tested, and `G, k` the binomial window size and cutoff. -/
+/-- The three-term bad-orbit budget on an orbit of length `n` at selection density `δ`: the
+short-window term `n * L.choose (r - 1) * δ ^ (r - 1)` for windows of length `L` with `r` tops,
+the marked-tile gap term `n * (1 - markedTileMassBound r δ ω) ^ M` for a run of `M` tiles, and the
+long-window term `n * P(Bin(G, δ) ≥ k)` for binomial windows of size `G` and cutoff `k`. -/
+noncomputable def badOrbitProbabilityBound (n L r M G k : ℕ) (δ : unitInterval) (ω : ℝ) : ℝ :=
+  (n : ℝ) * (L.choose (r - 1) : ℝ) * (δ : ℝ) ^ (r - 1) +
+    n * (1 - markedTileMassBound r δ ω) ^ M + n * (binomial G δ).real (Ici k)
+
+/-- The bad-orbit budget as the sum of its short-window, gap and long-window terms. -/
+theorem badOrbitProbabilityBound_def (n L r M G k : ℕ) (δ : unitInterval) (ω : ℝ) :
+    badOrbitProbabilityBound n L r M G k δ ω =
+      (n : ℝ) * (L.choose (r - 1) : ℝ) * (δ : ℝ) ^ (r - 1) +
+        n * (1 - markedTileMassBound r δ ω) ^ M + n * (binomial G δ).real (Ici k) := (rfl)
+
+/-- The bad-orbit budget is at most `(2 * L ^ (r - 1) + 4) * x⁻²`. Here `n` is the orbit length,
+with `n ≤ 2 * x ^ h`, so `h` is the orbit-length exponent; the selection density satisfies
+`δ ≤ x ^ (-d)`; `r` is the number of tops in a short window of length `L` that counts as bad,
+large enough that `h + 2 ≤ d * (r - 1)`; `M` is the number of tiles tested; and `G, k` are the
+binomial window size and cutoff. -/
 theorem badOrbitProbabilityBound_le {x d h ω : ℝ} {n L r M G k : ℕ} (δ : unitInterval)
     (hx : 1 ≤ x) (hδ : 0 < (δ : ℝ)) (hsmall : (δ : ℝ) ≤ 1 / 10)
     (hd : (δ : ℝ) ≤ x ^ (-d)) (hω : ω ∈ Icc (3 / 4) 1)
     (hn : (n : ℝ) ≤ 2 * x ^ h) (hr : h + 2 ≤ d * (r - 1 : ℕ))
     (hM : (10 : ℝ) ^ (6 * r + 1) * (h + 3) * log x ≤ M)
     (hk : 6 * (G : ℝ) * (δ : ℝ) ≤ k) (hklog : (h + 3) * log x ≤ log 2 * k) :
-    (n : ℝ) * (L.choose (r - 1) : ℝ) * (δ : ℝ) ^ (r - 1) +
-      n * (1 - markedTileMassBound r δ ω) ^ M + n * (binomial G δ).real (Ici k) ≤
-      (2 * (L : ℝ) ^ (r - 1) + 4) * x ^ (-2 : ℝ) := by
+    badOrbitProbabilityBound n L r M G k δ ω ≤ (2 * (L : ℝ) ^ (r - 1) + 4) * x ^ (-2 : ℝ) := by
+  rw [badOrbitProbabilityBound_def]
   have hx₀ : 0 < x := by positivity
   have hshort : (δ : ℝ) ^ (r - 1) ≤ x ^ (-(h + 2)) := by
     calc
@@ -159,11 +183,11 @@ theorem badOrbitProbabilityBound_le {x d h ω : ℝ} {n L r M G k : ℕ} (δ : u
   have htile := markedTileMassBound_mem_Icc r hδ hsmall hω
   have hgap := markedTileGap_le_rpow hx₀ htile hM
   have hlong : (binomial G δ).real (Ici k) ≤ x ^ (-(h + 3)) := by
-    refine (TauCeti.Probability.measureReal_binomial_Ici_le_half_pow δ hk).trans ?_
+    refine (TauCeti.Probability.binomial_real_Ici_le_half_pow δ hk).trans ?_
     have hhalf : (1 / 2 : ℝ) = exp (-log 2) := by
       rw [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div]
-    rw [hhalf, ← exp_natCast_mul, rpow_def_of_pos hx₀]
-    exact exp_le_exp.mpr (by linarith)
+    rw [hhalf]
+    exact exp_neg_pow_le_rpow hx₀ (by linarith)
   have hchoose : (L.choose (r - 1) : ℝ) ≤ (L : ℝ) ^ (r - 1) := by
     exact_mod_cast Nat.choose_le_pow L (r - 1)
   calc
@@ -193,9 +217,7 @@ theorem eventually_badOrbitProbabilityBound_le {d h : ℝ} {r : ℕ} (L₀ : ℕ
         ω ∈ Icc (3 / 4) 1 → (n : ℝ) ≤ 2 * x ^ h → L ≤ L₀ →
         (10 : ℝ) ^ (6 * r + 1) * (h + 3) * log x ≤ M →
         6 * (G : ℝ) * (δ : ℝ) ≤ k → (h + 3) * log x ≤ log 2 * k →
-        (n : ℝ) * (L.choose (r - 1) : ℝ) * (δ : ℝ) ^ (r - 1) +
-          n * (1 - markedTileMassBound r δ ω) ^ M + n * (binomial G δ).real (Ici k) ≤
-          (2 * (L₀ : ℝ) ^ (r - 1) + 4) * x ^ (-2 : ℝ) := by
+        badOrbitProbabilityBound n L r M G k δ ω ≤ (2 * (L₀ : ℝ) ^ (r - 1) + 4) * x ^ (-2 : ℝ) := by
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     (tendsto_rpow_neg_atTop hd).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 10))]
     with x hx hsmall

@@ -23,19 +23,27 @@ open MeasureTheory ProbabilityTheory Set Real
 namespace TauCeti.Probability
 
 /-- The binomial upper tail at `k` has mass at most `2⁻ᵏ` if the mean is at most `k / 6`. -/
-theorem measureReal_binomial_Ici_le_half_pow {n k : ℕ} (p : unitInterval)
+theorem binomial_real_Ici_le_half_pow {n k : ℕ} (p : unitInterval)
     (hk : 6 * (n : ℝ) * (p : ℝ) ≤ k) :
     (binomial n p).real (Ici k) ≤ (1 / 2 : ℝ) ^ k := by
   have ht : 0 ≤ log 4 := log_nonneg (by norm_num)
   have hInt := integrable_map_cast_binomial (n := n) (p := p)
     (fun x : ℝ ↦ exp (log 4 * id x))
   have hbound := measure_ge_le_exp_mul_mgf (μ := Bin(ℝ, n, p)) (X := id) (k : ℝ) ht hInt
+  -- Identify the Chernoff event with the binomial upper tail at `k`.
+  have hset : {x : ℝ | (k : ℝ) ≤ id x} = Ici (k : ℝ) := by
+    ext x
+    simp
   have hpre : (fun j : ℕ ↦ (j : ℝ)) ⁻¹' Ici (k : ℝ) = Ici k := by
     ext j
     simp
-  rw [show {x : ℝ | (k : ℝ) ≤ id x} = Ici (k : ℝ) from rfl,
-    Measure.real, Measure.map_apply (by fun_prop) measurableSet_Ici, hpre,
-    mgf_id_map_cast_binomial, exp_log (by norm_num : (0 : ℝ) < 4)] at hbound
+  have htail : Bin(ℝ, n, p).real {x : ℝ | (k : ℝ) ≤ id x} = (binomial n p).real (Ici k) := by
+    simp only [Measure.real]
+    rw [hset, Measure.map_apply (by fun_prop) measurableSet_Ici, hpre]
+  -- Evaluate the moment generating function at `log 4`.
+  have hmgf : mgf id Bin(ℝ, n, p) (log 4) = (1 - (p : ℝ) + (p : ℝ) * 4) ^ n := by
+    rw [mgf_id_map_cast_binomial, exp_log (by norm_num : (0 : ℝ) < 4)]
+  rw [htail, hmgf] at hbound
   have hbase : 1 - (p : ℝ) + (p : ℝ) * 4 ≤ exp (3 * (p : ℝ)) := by
     simpa only [show 1 - (p : ℝ) + (p : ℝ) * 4 = 3 * (p : ℝ) + 1 by ring]
       using add_one_le_exp (3 * (p : ℝ))
