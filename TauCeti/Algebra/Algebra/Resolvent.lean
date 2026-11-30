@@ -55,6 +55,7 @@ theorem resolvent_sub_resolvent_eq_smul_mul {S : Type*} [CommRing S] [Algebra S 
 
 /-- The resolvent of a conjugate `u a u⁻¹` by a unit `u` is the conjugate of the resolvent:
 `(r1 - u a u⁻¹)⁻¹ = u (r1 - a)⁻¹ u⁻¹`, also on the spectrum, where both sides are `0`. -/
+@[simp]
 theorem resolvent_units_conjugate (a : A) (u : Aˣ) (r : R) :
     resolvent (↑u * a * ↑u⁻¹) r = ↑u * resolvent a r * ↑u⁻¹ := by
   have hconj : algebraMap R A r - ↑u * a * ↑u⁻¹ = ↑u * (algebraMap R A r - a) * ↑u⁻¹ := by

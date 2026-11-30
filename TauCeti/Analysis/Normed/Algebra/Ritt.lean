@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
+public import TauCeti.Analysis.Normed.Operator.PowerBounded
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
+import TauCeti.Analysis.Normed.Operator.Restrict
 
 /-!
 # The Ritt resolvent condition and power boundedness
@@ -43,9 +45,9 @@ They also pass to closed invariant subspaces of a bounded operator `T` on a comp
 If the powers of `T` are bounded, then for `|z| > 1` the resolvent of `T` is the sum of the Neumann
 series `∑ z⁻⁽ⁿ⁺¹⁾ Tⁿ` (`spectrum.hasSum_resolvent_of_norm_pow_le`), so it maps every closed
 `T`-invariant subspace `F` into itself, `z` lies in the resolvent set of the restriction `T|_F`
-(`TauCeti.mem_resolventSet_restrict_of_norm_pow_le`), and the resolvent of `T|_F` is the
-restriction of the resolvent of `T` (`TauCeti.resolvent_restrict_of_norm_pow_le`). By the
-Tadmor–Ritt theorem this applies to every `T` satisfying the Ritt condition, and then `T|_F`
+(`ContinuousLinearMap.mem_resolventSet_restrict_of_norm_pow_le`), and the resolvent of `T|_F` is
+the restriction of the resolvent of `T` (`ContinuousLinearMap.resolvent_restrict_of_norm_pow_le`).
+By the Tadmor–Ritt theorem this applies to every `T` satisfying the Ritt condition, and then `T|_F`
 satisfies the Ritt condition with the same constant
 (`TauCeti.norm_resolvent_restrict_le_of_norm_resolvent_le`); its powers are bounded by `3 C²`
 (`TauCeti.norm_pow_restrict_le_of_norm_resolvent_le`).
@@ -209,67 +211,6 @@ theorem norm_pow_units_conjugate_le_of_norm_resolvent_le (u : Aˣ)
         exact norm_pow_le_of_norm_resolvent_le hσ hres n
     _ = 3 * C ^ 2 * ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ := by ring
 
-section Restriction
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [CompleteSpace E] {T : E →L[𝕜] E} {F : Submodule 𝕜 E} {M : ℝ}
-
-/-- If the powers of a bounded operator `T` are bounded, then for `‖z‖ > 1` its resolvent
-`(z - T)⁻¹` maps every closed `T`-invariant subspace `F` into itself: it is the sum of the Neumann
-series `∑ z⁻⁽ⁿ⁺¹⁾ Tⁿ`, each of whose partial sums preserves `F`. -/
-theorem resolvent_apply_mem_of_norm_pow_le (hF : IsClosed (F : Set E)) (hT : ∀ x ∈ F, T x ∈ F)
-    (hM : ∀ n : ℕ, ‖T ^ n‖ ≤ M) {z : 𝕜} (hz : 1 < ‖z‖) {x : E} (hx : x ∈ F) :
-    resolvent T z x ∈ F := by
-  have hpow : ∀ n : ℕ, (T ^ n) x ∈ F := fun n ↦ by
-    induction n with
-    | zero => simpa using hx
-    | succ n ih => simpa [pow_succ'] using hT _ ih
-  have hs := (spectrum.hasSum_resolvent_of_norm_pow_le hM hz).mapL
-    (ContinuousLinearMap.apply 𝕜 E x)
-  refine hF.mem_of_tendsto hs.tendsto_sum_nat (Filter.Eventually.of_forall fun N ↦
-    F.sum_mem fun n _ ↦ ?_)
-  simpa using F.smul_mem (z⁻¹ ^ (n + 1)) (hpow n)
-
-/-- If the powers of a bounded operator `T` are bounded, `F` is a closed `T`-invariant subspace
-and `‖z‖ > 1`, then `z - T|_F` is a unit whose inverse is the restriction of the resolvent of
-`T`. -/
-private theorem exists_units_restrict_of_norm_pow_le (hF : IsClosed (F : Set E))
-    (hT : ∀ x ∈ F, T x ∈ F) (hM : ∀ n : ℕ, ‖T ^ n‖ ≤ M) {z : 𝕜} (hz : 1 < ‖z‖) :
-    ∃ u : (F →L[𝕜] F)ˣ, (u : F →L[𝕜] F) = algebraMap 𝕜 (F →L[𝕜] F) z - T.restrict hT ∧
-      ((u⁻¹ : (F →L[𝕜] F)ˣ) : F →L[𝕜] F) =
-        (resolvent T z).restrict fun _ hx ↦ resolvent_apply_mem_of_norm_pow_le hF hT hM hz hx := by
-  have hu : IsUnit (algebraMap 𝕜 (E →L[𝕜] E) z - T) :=
-    spectrum.mem_resolventSet_iff.mp (spectrum.mem_resolventSet_of_norm_pow_le hM hz)
-  have h₁ := Ring.mul_inverse_cancel _ hu
-  have h₂ := Ring.inverse_mul_cancel _ hu
-  refine ⟨⟨algebraMap 𝕜 (F →L[𝕜] F) z - T.restrict hT,
-    (resolvent T z).restrict fun _ hx ↦ resolvent_apply_mem_of_norm_pow_le hF hT hM hz hx,
-    ?_, ?_⟩, rfl, rfl⟩
-  · ext x
-    simpa [resolvent] using congr($h₁ x)
-  · ext x
-    simpa [resolvent] using congr($h₂ x)
-
-/-- If the powers of a bounded operator `T` are bounded and `F` is a closed `T`-invariant
-subspace, then every `‖z‖ > 1` lies in the resolvent set of the restriction of `T` to `F`. -/
-theorem mem_resolventSet_restrict_of_norm_pow_le (hF : IsClosed (F : Set E))
-    (hT : ∀ x ∈ F, T x ∈ F) (hM : ∀ n : ℕ, ‖T ^ n‖ ≤ M) {z : 𝕜} (hz : 1 < ‖z‖) :
-    z ∈ resolventSet 𝕜 (T.restrict hT) := by
-  obtain ⟨u, hu, -⟩ := exists_units_restrict_of_norm_pow_le hF hT hM hz
-  exact spectrum.mem_resolventSet_iff.mpr (hu ▸ u.isUnit)
-
-/-- If the powers of a bounded operator `T` are bounded and `F` is a closed `T`-invariant
-subspace, then for `‖z‖ > 1` the resolvent of the restriction of `T` to `F` is the restriction of
-the resolvent of `T`. -/
-theorem resolvent_restrict_of_norm_pow_le (hF : IsClosed (F : Set E)) (hT : ∀ x ∈ F, T x ∈ F)
-    (hM : ∀ n : ℕ, ‖T ^ n‖ ≤ M) {z : 𝕜} (hz : 1 < ‖z‖) :
-    resolvent (T.restrict hT) z =
-      (resolvent T z).restrict fun _ hx ↦ resolvent_apply_mem_of_norm_pow_le hF hT hM hz hx := by
-  obtain ⟨u, hu, hu'⟩ := exists_units_restrict_of_norm_pow_le hF hT hM hz
-  rw [resolvent, ← hu, Ring.inverse_unit, hu']
-
-end Restriction
-
 section RittRestriction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E}
@@ -285,7 +226,8 @@ theorem spectrum_restrict_subset_closedBall_of_norm_resolvent_le (hF : IsClosed 
   by_contra h
   rw [mem_closedBall_zero_iff, not_le] at h
   exact spectrum.notMem_iff.mpr
-    (mem_resolventSet_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) h) hz
+    (T.mem_resolventSet_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) h)
+    hz
 
 /-- **The Ritt condition passes to closed invariant subspaces.** If a bounded operator `T` on a
 complex Banach space satisfies the Ritt resolvent condition with constant `C` and `F` is a closed
@@ -295,11 +237,8 @@ theorem norm_resolvent_restrict_le_of_norm_resolvent_le (hF : IsClosed (F : Set 
     (hT : ∀ x ∈ F, T x ∈ F) (hσ : spectrum ℂ T ⊆ closedBall 0 1)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) (z : ℂ) (hz : 1 < ‖z‖) :
     ‖resolvent (T.restrict hT) z‖ ≤ C / ‖z - 1‖ := by
-  rw [resolvent_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) hz]
-  refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (resolvent T z)) fun x ↦ ?_).trans
-    (hres z hz)
-  rw [← Submodule.norm_coe, ContinuousLinearMap.coe_restrict_apply]
-  exact (resolvent T z).le_opNorm x
+  rw [T.resolvent_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) hz]
+  exact ((resolvent T z).opNorm_restrict_le _).trans (hres z hz)
 
 /-- **The Tadmor–Ritt bound on invariant subspaces.** If a bounded operator `T` on a complex Banach
 space satisfies the Ritt resolvent condition with constant `C`, then the powers of its restriction
@@ -308,14 +247,8 @@ theorem norm_pow_restrict_le_of_norm_resolvent_le (hT : ∀ x ∈ F, T x ∈ F)
     (hσ : spectrum ℂ T ⊆ closedBall 0 1)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) (n : ℕ) :
     ‖T.restrict hT ^ n‖ ≤ 3 * C ^ 2 := by
-  have hpow : ∀ x : F, (((T.restrict hT) ^ n) x : E) = (T ^ n) x := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [pow_succ, ih]
-  refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (T ^ n)) fun x ↦ ?_).trans
-    (norm_pow_le_of_norm_resolvent_le hσ hres n)
-  rw [← Submodule.norm_coe, hpow]
-  exact (T ^ n).le_opNorm x
+  rw [T.pow_restrict n hT]
+  exact ((T ^ n).opNorm_restrict_le _).trans (norm_pow_le_of_norm_resolvent_le hσ hres n)
 
 end RittRestriction
 
