@@ -280,9 +280,7 @@ theorem bddAbove_seminorm_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h
 theorem bddAbove_seminorm_toSymbol (a : ParameterSymbol n Λ V W m) (h : m ≤ 0)
     (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
     BddAbove (range fun z : Λ => Symbol.seminorm K α β (a.toSymbol z)) := by
-  simpa only [show ∀ b : Symbol n V W m, Symbol.inclusion le_rfl b = b from
-    fun _ => Symbol.ext (Symbol.coefficient_inclusion _ _)] using
-    a.bddAbove_seminorm_inclusion_toSymbol le_rfl h K α β
+  simpa only [Symbol.inclusion_self] using a.bddAbove_seminorm_inclusion_toSymbol le_rfl h K α β
 
 /-! ### Continuity in the spectral parameter -/
 
