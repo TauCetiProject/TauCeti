@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.Analysis.SpecialFunctions.Ramp
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -31,10 +32,10 @@ supersolution*, `L u ≤ 0`, when
 `∫ ((a u' + b u) w' - (c u' + d u) w) ≥ 0` for every `w ∈ W^{1,2}_0(x₀, x₁)` with `w ≥ 0`.
 
 The coefficients are only assumed to satisfy `λ ≤ a ≤ Λ` with `λ > 0` and `|b| ≤ β` almost
-everywhere, `a` and `b` measurable, and `c` and `d` integrable, so in particular `c, d ∈ L^q` for
-any `q ≥ 1`. For `c ∉ L²` the product `c u'` of an `L²` function with `u' ∈ L²` need not be
-integrable; the definition of a weak supersolution asks for the integrability of the pairing, and
-nothing more is assumed about `c u'`. **Hopf's lemma**
+everywhere, `a` and `b` measurable, and `c` and `d` integrable, so in particular any
+`c, d ∈ L^q` with `q ≥ 1` are allowed. For `c ∉ L²` the product `c u'` of an integrable `c` with
+`u' ∈ L²` need not be integrable; the definition of a weak supersolution asks for the
+integrability of the pairing, and nothing more is assumed about `c u'`. **Hopf's lemma**
 (`TauCeti.PDE.IsIntervalWeakSupersolution.exists_pos_mul_le_intervalRepresentativeL`) says that
 if the continuous representative of such a `u` vanishes at `x₀` and is positive on `(x₀, x₁)`,
 then it leaves `x₀` at a positive linear rate: `ε h ≤ u (x₀ + h)` for some `ε > 0` and all small
@@ -518,12 +519,6 @@ private theorem memLp_deriv_integratingFactor_mul (hx : x₀ < x₁) (hq : Integ
   filter_upwards [deriv_integratingFactor_mul_ae hx hq hφ] with y hy
   rw [hy, Pi.add_apply, mul_assoc]
 
-/-- The truncations of `t` to `[-n, n]` equal `t` once `n ≥ |t|`. -/
-private theorem tendsto_max_neg_min (t : ℝ) :
-    Tendsto (fun n : ℕ ↦ max (-(n : ℝ)) (min (n : ℝ) t)) atTop (𝓝 t) :=
-  tendsto_const_nhds.congr' <| (eventually_ge_atTop ⌈|t|⌉₊).mono fun _ hn ↦
-    (max_neg_min_eq_self_of_abs_le ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))).symm
-
 /-- The integrating factor of `q'` with `|q'| ≤ |q|` is at most `exp (∫ |q|)`. -/
 private theorem integratingFactor_le_of_abs_le (hq : Integrable q) {q' : ℝ → ℝ}
     (hq' : Integrable q') (h : ∀ y, |q' y| ≤ |q y|) (t : ℝ) :
@@ -689,13 +684,14 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
         b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) * deriv φ y := by
   set Q : ℕ → ℝ → ℝ := fun n y ↦ max (-(n : ℝ)) (min (n : ℝ) (q y))
   have hQ_abs (n : ℕ) (y : ℝ) : |Q n y| ≤ |q y| := abs_max_min_le_abs n.cast_nonneg _
+  have hQ_lim (y : ℝ) : Tendsto (Q · y) atTop (𝓝 (q y)) := tendsto_const_nhds.congr'
+    ((Real.eventually_max_neg_min_eq (q y)).mono fun n h ↦ by simp only [Q, min_comm, h])
   have hQm (n : ℕ) : AEStronglyMeasurable (Q n) volume :=
     (continuous_const.max (continuous_const.min continuous_id)).comp_aestronglyMeasurable
       hq.aestronglyMeasurable
   have hQi (n : ℕ) : Integrable (Q n) := hq.norm.mono' (hQm n) (.of_forall (hQ_abs n))
   have hmQ (n : ℕ) := integratingFactor_le_of_abs_le (x₀ := x₀) hq (hQi n) (hQ_abs n)
-  have hm_lim := tendsto_integratingFactor (x₀ := x₀) hq hQm hQ_abs fun y ↦
-    tendsto_max_neg_min (q y)
+  have hm_lim := tendsto_integratingFactor (x₀ := x₀) hq hQm hQ_abs hQ_lim
   have hstep (n : ℕ) := integrable_and_integral_mul_le_integral_mul_deriv hx hsuper (hQi n)
     (MemLp.of_bound (hQm n).restrict n
       (.of_forall fun _ ↦ (abs_max_min_le _ _).trans_eq (Nat.abs_cast n))) hF hφ hdφ hφ₀ hφ₁ hφnn
@@ -703,8 +699,7 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
   have hvφ := memLp_top_intervalRepresentativeL_mul hx u hφ
   set v : ℝ → ℝ := fun y ↦ W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)
   -- Dominated convergence on both sides.
-  have hR := tendsto_setIntegral_integratingFactor_mul (x₀ := x₀) hq hQm hQ_abs
-    (fun y ↦ tendsto_max_neg_min (q y))
+  have hR := tendsto_setIntegral_integratingFactor_mul (x₀ := x₀) hq hQm hQ_abs hQ_lim
     (f := fun y ↦ (a y * W1p.gradient u y + b y * v y) * deriv φ y) (hF.integrable_mul hdφ)
   simp only [← mul_assoc] at hR
   have hL : Tendsto (fun n ↦ ∫ y in Ioo x₀ x₁, integratingFactor x₀ (Q n) y *
@@ -716,8 +711,8 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
       (fun n ↦ (hstep n).1.aestronglyMeasurable)
       ((((hd.abs.add hqb.abs).mul_of_top_left hvφ.abs).add (hcgφ.abs.const_mul 2)).const_mul _)
       (fun n ↦ ?_) (.of_forall fun y ↦ (hm_lim y).mul
-        (((tendsto_const_nhds.sub ((tendsto_max_neg_min (q y)).mul_const _)).mul_const _).add
-          ((tendsto_const_nhds.sub ((tendsto_max_neg_min (q y)).mul_const _)).mul_const _)))
+        (((tendsto_const_nhds.sub ((hQ_lim y).mul_const _)).mul_const _).add
+          ((tendsto_const_nhds.sub ((hQ_lim y).mul_const _)).mul_const _)))
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
     refine abs_mul_add_mul_le (integratingFactor_pos y).le (hmQ n y) ?_ ?_
     · rw [abs_mul, abs_mul]
