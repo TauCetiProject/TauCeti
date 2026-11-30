@@ -51,6 +51,16 @@ noncomputable def projectionIn
     (x : Λ) : E →L[ℝ] E :=
   (e.continuousLinearMapAt ℝ x).comp ((projection V W hcompl x).comp (e.symmL ℝ x))
 
+omit [RiemannianBundle (TangentSpace I : M → Type _)] in
+/-- A coordinate projection evaluates by changing to the fibre, projecting, and changing back. -/
+theorem projectionIn_apply
+    (e : Trivialization E (π E (TangentSpace I : M → Type _))) [e.IsLinear ℝ]
+    (x : Λ) (v : E) :
+    projectionIn V W hcompl e x v = e.continuousLinearMapAt ℝ x
+      ((V x).projection (W x) (hcompl x) (e.symmL ℝ x v)) := by
+  unfold projectionIn
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, projection_apply V W hcompl]
+
 omit [FiniteDimensional ℝ E] [RiemannianBundle (TangentSpace I : M → Type _)] in
 private theorem continuous_lift_symmL
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [e.IsLinear ℝ]
