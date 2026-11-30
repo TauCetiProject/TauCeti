@@ -88,41 +88,6 @@ open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The path of data between two families of data `(J_i(μ), K_{s,i}(μ), K_{t,i}(μ))`, read as a
-family in the parameter `(σ, μ)`, is `C¹` (with `C²` Hamiltonians) wherever both families are. -/
-private theorem contDiffAt_path {J₀ : AlmostComplexStructure V} {ω : SymplecticForm V}
-    (h₀ : ω.Compatible J₀) {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
-    (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
-    {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {p : ℝ × ℝ} {z : ℝ × ℝ} {y : V}
-    (hJ₁ : ContDiffAt ℝ 1
-      (fun r : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
-    (hJ₂ : ContDiffAt ℝ 1
-      (fun r : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
-    (hKs₁ : ContDiffAt ℝ 2 (uncurry Ks₁) ((p.2, z), y))
-    (hKs₂ : ContDiffAt ℝ 2 (uncurry Ks₂) ((p.2, z), y))
-    (hKt₁ : ContDiffAt ℝ 2 (uncurry Kt₁) ((p.2, z), y))
-    (hKt₂ : ContDiffAt ℝ 2 (uncurry Kt₂) ((p.2, z), y)) :
-    ContDiffAt ℝ 1 (fun r : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦ (pathAlmostComplex h₀ hJt₁ hJt₂
-      (r.1.1.1, (r.1.1.2, r.1.2)) r.2).toLinearMap.toContinuousLinearMap) ((p, z), y) ∧
-    ContDiffAt ℝ 2 (uncurry fun r : (ℝ × ℝ) × (ℝ × ℝ) ↦
-      pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) ∧
-    ContDiffAt ℝ 2 (uncurry fun r : (ℝ × ℝ) × (ℝ × ℝ) ↦
-      pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) := by
-  -- Each is the corresponding path, a function of `((σ, (μ, z)), y)`, after reassociation. The
-  -- empty ascriptions `(e :)` elaborate each composite `F ∘ g`, with `g` the map of `hg`, on its
-  -- own first; the result then matches the stated reassociated map because `Function.comp`
-  -- unfolds definitionally.
-  have hg : ContDiffAt ℝ ⊤ (fun r : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦
-      ((r.1.1.1, (r.1.1.2, r.1.2)), r.2)) ((p, z), y) :=
-    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
-      contDiff_snd).contDiffAt
-  exact ⟨((contDiffAt_pathAlmostComplex h₀ hJt₁ hJt₂ (p := (p.1, (p.2, z))) hJ₁ hJ₂).comp
-      ((p, z), y) (hg.of_le le_top) :),
-    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKs₁ hKs₂).comp ((p, z), y)
-      (hg.of_le le_top) :),
-    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKt₁ hKt₂).comp ((p, z), y)
-      (hg.of_le le_top) :)⟩
-
 /-- **Orientation transport for the pair-of-pants operator depends only on the endpoints of the
 path of data.** Let `H_q` be jointly `C²` period-one Hamiltonians on the three ends of
 `S = ℂ ∖ {0, 1}`, on a finite-dimensional symplectic inner product space `(V, ω)`, and `J_q(t)` a
@@ -224,9 +189,12 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
     pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData ω h₀ (ι := fun w ↦ (p.2, w)) hJt₁
       hJt₂ (Ks := Ks₁) (Kt := Kt₁) (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂ hR (hJeq₁ p.2 hp)
       (hJeq₂ p.2 hp) (hK₁ p.2 hp) (hK₂ p.2 hp) (hF₁ p.2 hp) p.1
-  have hreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    contDiffAt_path h₀ hJt₁ hJt₂ (p := p) (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz) (hKs₁ p.2 hp z hz)
-      (hKs₂ p.2 hp z hz) (hKt₁ p.2 hp z hz) (hKt₂ p.2 hp z hz)
+  have hJreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathAlmostComplex_family h₀ hJt₁ hJt₂ (p := p) (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz)
+  have hKsreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKs₁ p.2 hp z hz) (hKs₂ p.2 hp z hz)
+  have hKtreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKt₁ p.2 hp z hz) (hKt₂ p.2 hp z hz)
   refine detLineOrientationTransport_eq_of_homotopy_of_eq (s₀ := 0) (s₁ := 1)
     (H := fun p ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦
@@ -241,19 +209,19 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
       (Ks := fun r ↦ pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2)))
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
       (fun p hp ↦ (hdata p hp.2).1) (fun p hp ↦ (hdata p hp.2).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).1) (fun p hp z hz ↦ (hreg p hp.2 z hz).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hdata p hp.2).2.2) hux hδ
+      (fun p hp z hz ↦ hJreg p hp.2 z hz) (fun p hp z hz ↦ hKsreg p hp.2 z hz)
+      (fun p hp z hz ↦ hKtreg p hp.2 z hz) hu (fun p hp ↦ (hdata p hp.2).2.2) hux hδ
   -- Each member differs from the data of the first path at `μ` only over the core of `S`.
   · exact fun p hp ↦ (isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data ω hH hHs hX
       hx hnd hJe hJex (J := fun z ↦ J₁ (p.2, z))
       (J' := fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (p.1, (p.2, z))) (hJeq₁ p.2 hp.2)
       (hdata p hp.2).1 (hK₁ p.2 hp.2) (hdata p hp.2).2.1
       (fun z hz ↦ (hJ₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).1.comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hJreg p hp.2 z hz).comp_prodMap_prodMk_right)
       (fun z hz ↦ (hKs₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
       (fun z hz ↦ (hKt₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).2.1.comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).2.2.comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKsreg p hp.2 z hz).comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKtreg p hp.2 z hz).comp_prodMap_prodMk_right)
       (fun _ y ↦ hJt₁ _ y) (fun _ y ↦ tames_pathAlmostComplex h₀ _ y) (hc₁ p.2 hp.2)
       (fun z hz ↦ compatible_pathAlmostComplex h₀ (hc₁ p.2 hp.2 z hz) (hc₂ p.2 hp.2 z hz)) hu
       (hF₁ p.2 hp.2) hux hδ).1 (hFr₁ p.2 hp.2)

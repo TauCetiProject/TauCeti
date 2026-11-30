@@ -34,7 +34,10 @@ their common value where the two sets of data agree (`TauCeti.Floer.pathAlmostCo
 compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
-(`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`).
+(`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`), also
+as a family in a further parameter when the two sets of data are families
+(`TauCeti.Floer.contDiffAt_pathAlmostComplex_family`,
+`TauCeti.Floer.contDiffAt_pathHamiltonian_family`).
 Deforming the data along this path is how the Fredholm index of a linearized Floer operator is shown
 not to depend on the data away from the ends.
 
@@ -199,6 +202,21 @@ theorem contDiff_pathHamiltonian {n : ℕ∞} {K K' : Z → V → ℝ} (hK : Con
     (hK' : ContDiff ℝ n (uncurry K')) : ContDiff ℝ n (uncurry (pathHamiltonian K K')) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_pathHamiltonian hK.contDiffAt hK'.contDiffAt
 
+/-- The path of Hamiltonians between two families `K_i(p)`, `i = 1, 2`, indexed by a parameter
+`p`, read as a family in the parameter `(σ, p)`, is `Cⁿ` wherever both families are. -/
+theorem contDiffAt_pathHamiltonian_family {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : ℕ∞} {K₁ K₂ : P × Z → V → ℝ} {p : ℝ × P} {z : Z} {y : V}
+    (hK₁ : ContDiffAt ℝ n (uncurry K₁) ((p.2, z), y))
+    (hK₂ : ContDiffAt ℝ n (uncurry K₂) ((p.2, z), y)) :
+    ContDiffAt ℝ n (uncurry fun r : (ℝ × P) × Z ↦
+      pathHamiltonian K₁ K₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) :=
+  -- This is the path of Hamiltonians, a function of `((σ, (p, z)), y)`, after the reassociation
+  -- `((σ, p), z) ↦ (σ, (p, z))`. The empty ascription elaborates the composite on its own first;
+  -- it then matches the stated map because `Function.comp` unfolds definitionally.
+  ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hK₁ hK₂).comp ((p, z), y)
+    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
+      contDiff_snd).contDiffAt :)
+
 variable [FiniteDimensional ℝ V] {ω : SymplecticForm V} {J₀ : AlmostComplexStructure V}
   {J J' : Z → V → AlmostComplexStructure V}
 
@@ -237,6 +255,24 @@ theorem contDiff_pathAlmostComplex {n : ℕ∞} (h₀ : ω.Compatible J₀)
       (pathAlmostComplex h₀ hJt hJ't q.1 q.2).toLinearMap.toContinuousLinearMap :=
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_pathAlmostComplex h₀ hJt hJ't hJ.contDiffAt hJ'.contDiffAt
+
+/-- The path of almost complex structures between two families `J_i(p)`, `i = 1, 2`, indexed by a
+parameter `p`, read as a family in the parameter `(σ, p)`, is `Cⁿ` wherever both families are. -/
+theorem contDiffAt_pathAlmostComplex_family {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : ℕ∞} (h₀ : ω.Compatible J₀) {J₁ J₂ : P × Z → V → AlmostComplexStructure V}
+    (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y)) {p : ℝ × P} {z : Z} {y : V}
+    (hJ₁ : ContDiffAt ℝ n
+      (fun r : (P × Z) × V ↦ (J₁ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
+    (hJ₂ : ContDiffAt ℝ n
+      (fun r : (P × Z) × V ↦ (J₂ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y)) :
+    ContDiffAt ℝ n (fun r : ((ℝ × P) × Z) × V ↦ (pathAlmostComplex h₀ hJt₁ hJt₂
+      (r.1.1.1, (r.1.1.2, r.1.2)) r.2).toLinearMap.toContinuousLinearMap) ((p, z), y) :=
+  -- This is the path of structures, a function of `((σ, (p, z)), y)`, after the reassociation
+  -- `((σ, p), z) ↦ (σ, (p, z))`. The empty ascription elaborates the composite on its own first;
+  -- it then matches the stated map because `Function.comp` unfolds definitionally.
+  ((contDiffAt_pathAlmostComplex h₀ hJt₁ hJt₂ (p := (p.1, (p.2, z))) hJ₁ hJ₂).comp ((p, z), y)
+    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
+      contDiff_snd).contDiffAt :)
 
 end Smooth
 
