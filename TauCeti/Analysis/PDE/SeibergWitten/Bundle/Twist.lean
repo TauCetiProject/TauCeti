@@ -34,9 +34,6 @@ on a symplectic four-manifold:
   (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`), with components
   continuous on total spaces, so a positive spinor of the twist is `u₀ ⊗ α + β` with `α ∈ E_x`
   and `β ∈ K⁻¹_x ⊗ E_x`;
-* `L(s_ω ⊗ E)_x ≃ K⁻¹_x ⊗ (E_x ⊗ E_x)`
-  (`TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineTwistEquiv`), continuous on total
-  spaces;
 * `P_α = (1 + C(ω) / 2) / 2` of the twist is the projection onto the summand `E`, so the
   `-2i`-eigenbundle of `c₂(ω)` on `W⁺(s_ω ⊗ E)` is `u₀ ⊗ E`
   (`OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd_cliffordProjection_kahlerForm`);
@@ -44,20 +41,19 @@ on a symplectic four-manifold:
   (`quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_tmul`).
 
 The twist keeps the line `E` itself, not only its first Chern class: no square root of a
-determinant line is taken, and two-torsion labels are kept. The class identities `l = -κ + 2e`
-and `d = e² - κe` are not treated here.
+determinant line is taken, and two-torsion labels are kept. The determinant line
+`L(s_ω ⊗ E)_x ≃ K⁻¹_x ⊗ (E_x ⊗ E_x)` of the twist
+(`TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineTwistEquiv`) uses no Clifford algebra
+and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The class identities
+`l = -κ + 2e` and `d = e² - κe` are not treated here.
 
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`: the splitting
   `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`.
-* `TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineTwistEquiv`:
-  `L(s_ω ⊗ E)_x ≃ K⁻¹_x ⊗ (E_x ⊗ E_x)`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.vectorFrame_twist_inl`: the vector frame of `[(p, q), 1]` is that of
-  `p`.
 * `TauCeti.SpinCStructure.cliffordRestriction_twist_halfSpinorBundleTwistEquiv_symm_tmul`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_cliffordRestriction`: the Clifford map of
   the twist is `C_x(α) ⊗ id`.
@@ -68,9 +64,8 @@ and `d = e² - κe` are not treated here.
   `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd_mk`: the twisted splitting
   on pure tensors and in frames.
 * `TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorTwistEquivProd`,
-  `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`,
-  `TauCeti.OrthonormalFrameBundle.continuous_canonicalDeterminantLineTwistEquiv`: continuity on
-  total spaces.
+  `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`: continuity
+  on total spaces.
 * `TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply_eq_self_iff`: a
   positive spinor of the twist lies on its canonical line exactly when its `K⁻¹ ⊗ E`-component
   vanishes.
@@ -80,7 +75,7 @@ and `d = e² - κe` are not treated here.
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, §1(c)–(d).
 * C. Okonek and A. Teleman, *Seiberg–Witten invariants and the Van de Ven conjecture*, 1995, §5
-  (`W⁺ = E ⊕ K⁻¹E` and `L = K⁻¹E²` for the twisted canonical structure).
+  (`W⁺ = E ⊕ K⁻¹E` for the twisted canonical structure).
 * J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
   four-manifolds*, Mathematical Notes 44, Princeton University Press, 1996, §3.1.
 -/
@@ -118,16 +113,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector frame of `[(p, q), 1]`** in the twist of a `Spinᶜ` structure by `L` is the
-vector frame of `p`. -/
-@[simp]
-theorem vectorFrame_twist_inl (s : SpinCStructure F E 4) {x : X} (p : s.P x) (q : L x) :
-    (s.twist L).vectorFrame b (Extend.inl μ hμ (FiberProd.mk p q)) = s.vectorFrame b p := by
-  have h := ((s.twist L).toFrame_mk (Extend.inl μ hμ (FiberProd.mk p q))).symm.trans
-    ((OrthonormalFrameLift.toFrame_twist_inl s (Q := L) _ _ _ _ _ x p q).trans (s.toFrame_mk p))
-  exact vectorFrame_eq_of_frameAt_eq (OrthonormalFrameBundle.mk_eq_mk_iff.1 h)
 
 /-- The comparison `W⁺(s.twist L)_x ≃ W⁺(s)_x ⊗ E_x`, abbreviated in this file. -/
 local notation "τ" s:max x:max =>
@@ -390,75 +375,6 @@ theorem continuous_snd_canonicalHalfSpinorTwistEquivProd :
     (congrArg Prod.snd (canonicalHalfSpinorTwistEquivProd_mk (G := G) hJc hrank hω hu₀ L ..)).symm
 
 end Continuity
-
-/-! ### The determinant line of the twisted canonical structure -/
-
-/-- The comparison `L(s_ω.twist L)_x ≃ L(s_ω)_x ⊗ (E_x ⊗ E_x)`, abbreviated in this file. -/
-local notation "τL" x:max => SpinCStructure.determinantLineTwistEquiv L (𝔰) x
-
-variable (hJ hJ₂ hJ₀ hF e h₀ h₂) in
-/-- **The determinant line of the twisted canonical `Spinᶜ` structure** `s_ω ⊗ E` is
-`K⁻¹ ⊗ E²`: the comparison `L(s_ω ⊗ E)_x ≃ L(s_ω)_x ⊗ (E_x ⊗ E_x)`
-(`TauCeti.SpinCStructure.determinantLineTwistEquiv`), followed by the identification
-`L(s_ω)_x ≃ K⁻¹_x = Λ²_ℂ (E x, J x)`
-(`TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineEquivDetBundle`) on the first factor. Its
-forward map is continuous on total spaces
-(`TauCeti.OrthonormalFrameBundle.continuous_canonicalDeterminantLineTwistEquiv`). -/
-def canonicalDeterminantLineTwistEquiv (x : X) :
-    ((𝔰).twist L).determinantLine x ≃L[ℂ]
-      DetBundle ℂ G Jc.Fiber x ⊗[ℂ]
-        (AssociatedBundle Circle L ℂ x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
-  (τL x).trans (TensorProduct.congr
-    (canonicalDeterminantLineEquivDetBundle (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc x).toLinearEquiv
-    (LinearEquiv.refl ℂ _)).toContinuousLinearEquivOfIsModuleTopology
-
-/-- The determinant line comparison of the twist, abbreviated in this file. -/
-local notation "δ" x:max =>
-  canonicalDeterminantLineTwistEquiv (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc L x
-
-/-- **The determinant line of the twist on pure tensors**: `w ⊗ t ↦ w' ⊗ t`, where `w'` is the
-image of `w` in `K⁻¹_x`. -/
-@[simp]
-theorem canonicalDeterminantLineTwistEquiv_determinantLineTwistEquiv_symm_tmul (x : X)
-    (w : (𝔰).determinantLine x)
-    (t : AssociatedBundle Circle L ℂ x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :
-    (δ x) ((τL x).symm (w ⊗ₜ[ℂ] t)) =
-      canonicalDeterminantLineEquivDetBundle (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc x w ⊗ₜ[ℂ] t := by
-  simp [canonicalDeterminantLineTwistEquiv]
-
-/-- **The determinant line of the twist in a frame**:
-`[[(p, q), h], w] ↦ w' ⊗ ([q, 1] ⊗ [q, 1])`, where `w'` is the image of `[p, h w]` in `K⁻¹_x`. -/
-theorem canonicalDeterminantLineTwistEquiv_mk {x : X} (p : (𝔰).P x) (q : L x) (h : SpinC)
-    (w : SpinCStructure.DeterminantModel 4) :
-    (δ x) (AssociatedBundle.mk (P := Extend (FiberProd (𝔰).P L) μ hμ) SpinC
-        (Extend.mk μ hμ (FiberProd.mk p q) h) w) =
-      canonicalDeterminantLineEquivDetBundle (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc x
-          (AssociatedBundle.mk SpinC p (h • w)) ⊗ₜ[ℂ]
-        (AssociatedBundle.mk Circle q (1 : ℂ) ⊗ₜ[ℂ] AssociatedBundle.mk Circle q (1 : ℂ)) :=
-  (congrArg (δ x) ((τL x).symm_apply_eq.2
-    (SpinCStructure.determinantLineTwistEquiv_mk L (𝔰) p q h w).symm)).symm.trans
-    (canonicalDeterminantLineTwistEquiv_determinantLineTwistEquiv_symm_tmul hJc L x _ _)
-
-/-- **The determinant line comparison of the twist is continuous** on total spaces. -/
-theorem continuous_canonicalDeterminantLineTwistEquiv :
-    Continuous fun v : TotalSpace (SpinCStructure.DeterminantModel 4)
-        ((𝔰).twist L).determinantLine ↦
-      TotalSpace.mk' (ProjectiveTensor ℂ ℂ (ProjectiveTensor ℂ ℂ ℂ))
-        (E := fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ]
-          (AssociatedBundle Circle L ℂ x ⊗[ℂ] AssociatedBundle Circle L ℂ x))
-        v.proj ((δ v.proj) v.snd) := by
-  refine (SpinCStructure.continuous_twist_associatedBundle_iff L (𝔰)).2 ?_
-  -- On `((P ×_X L) × Spinᶜ(4)) × Λ`, the comparison is
-  -- `(((p, q), h), w) ↦ w' ⊗ ([q, 1] ⊗ [q, 1])`.
-  have hc := ((continuous_canonicalDeterminantLineEquivDetBundle (G := G) h₀ h₂ hJc).comp
-    (SpinCStructure.continuous_twist_associatedBundleMk_fst_smul
-      (M := SpinCStructure.DeterminantModel 4) L (𝔰))).tmul_section (𝕜 := ℂ)
-    ((SpinCStructure.continuous_twist_associatedBundleMk_snd_one
-      (M := SpinCStructure.DeterminantModel 4) L (𝔰)).tmul_section (𝕜 := ℂ)
-      (SpinCStructure.continuous_twist_associatedBundleMk_snd_one
-        (M := SpinCStructure.DeterminantModel 4) L (𝔰)))
-  exact hc.congr fun y ↦ congrArg (TotalSpace.mk _)
-    (canonicalDeterminantLineTwistEquiv_mk (G := G) hJc L ..).symm
 
 /-! ### Taubes's projections on the twisted canonical structure -/
 
