@@ -185,10 +185,7 @@ private lemma overPullback_map_surjective_puncturedHypersurface
     (Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I).toLinearEquiv
   have hΓ := TauCeti.AlgebraicGeometry.isIso_appTop_pullback_fst_ι_of_isWeaklyRegular
     (B ⧸ J) (puncturedSpectrum A₀) hab
-    (by simpa [Spec.algebraMap, Algebra.algebraMap_self] using
-      basicOpen_le_preimage_puncturedSpectrum A₀ (B := A₀) ha₀)
-    (by simpa [Spec.algebraMap, Algebra.algebraMap_self] using
-      basicOpen_le_preimage_puncturedSpectrum A₀ (B := A₀) hb₀)
+    (basicOpen_le_puncturedSpectrum A₀ ha₀) (basicOpen_le_puncturedSpectrum A₀ hb₀)
   have : Etale ((Spec.algebraMap A C) ∣_ puncturedSpectrum A) := by
     apply (MorphismProperty.cancel_left_of_respectsIso @Etale
       (pullbackRestrictIsoRestrict (Spec.algebraMap A C) (puncturedSpectrum A)).hom _).mp
@@ -233,7 +230,8 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   have : Etale (pullback.snd (Spec.algebraMap A C) j) := by
     have : IsIso eC.hom.left := inferInstanceAs (IsIso ((Over.forget _).map eC.hom))
     have : Etale eC.hom.left := inferInstance
-    have h : eC.hom.left ≫ V.obj.hom = pullback.snd (Spec.algebraMap A C) j := Over.w eC.hom
+    have h : eC.hom.left ≫ V.obj.hom = pullback.snd (Spec.algebraMap A C) j := by
+      exact (Over.w eC.hom).trans (Over.pullback_obj_hom j Z)
     rw [← h]
     exact Etale.etale_comp eC.hom.left V.obj.hom
   have hcomm : r ≫ j = j₀ ≫ q := Scheme.Hom.resLE_comp_ι _ _
@@ -258,10 +256,7 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   have hgv : (Over.pullback r).map
       ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom) = α₀ := by
     simp only [Functor.map_comp, hg']
-    simp only [Functor.comp_map, ← Category.assoc, ← Functor.map_comp,
-      Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
-    rw [Category.assoc, ← (Over.pullback r).map_comp, Iso.inv_hom_id,
-      CategoryTheory.Functor.map_id, Category.comp_id]
+    simp [Functor.comp_map, Category.assoc, ← Functor.map_comp, ← Functor.map_comp_assoc]
   refine ⟨gV, ObjectProperty.hom_ext _ ?_⟩
   rw [FiniteEtaleScheme.pullback_map_hom]
   exact hgv

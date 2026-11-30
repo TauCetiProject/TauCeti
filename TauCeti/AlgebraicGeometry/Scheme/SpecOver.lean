@@ -358,7 +358,9 @@ theorem _root_.Ideal.overPullback_map_surjective_quotient {A B C : Type u}
   let H := TauCeti.AlgebraicGeometry.isPullback_SpecMap_quotient A B I
   let e : Over.mk p₀ ≅ (Over.pullback q).obj Y := Over.isoMk H.isoPullback H.isoPullback_hom_snd
   let Z₀ := (Over.pullback q).obj Z
-  have : IsAffineHom Z₀.hom := inferInstanceAs (IsAffineHom (pullback.snd (Spec.algebraMap A C) q))
+  have : IsAffineHom Z₀.hom := by
+    exact (congrArg IsAffineHom (Over.pullback_obj_hom q Z)).mpr
+      (inferInstanceAs (IsAffineHom (pullback.snd (Spec.algebraMap A C) q)))
   have : IsAffine Z₀.left := isAffine_of_isAffineHom Z₀.hom
   obtain ⟨φ, hφ⟩ := (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIso_appTop j
     (Y := Over.mk p₀) (Y' := Z₀) hΓ).surjective ((Over.pullback j).map e.hom ≫ α)
@@ -371,15 +373,16 @@ theorem _root_.Ideal.overPullback_map_surjective_quotient {A B C : Type u}
   obtain ⟨g, hg⟩ := hlift m
   let g' : Y ⟶ Z := (algSpec (.of A)).map (CommAlgCat.ofHom g).op
   let k : Y₀ ⟶ Y := (algSpec (.of A)).map (CommAlgCat.ofHom (Ideal.Quotient.mkₐ A J)).op
-  have hgJ : (Ideal.Quotient.mkₐ A J).comp g = m := hg
   have hcomp : k ≫ g' = ψ := by
-    simp only [k, g', algSpec_map_quotient_comp, hgJ]
+    simp only [k, g', algSpec_map_quotient_comp, J, hg]
     exact algSpec_map_algSpecHomEquivAlgHom ψ
   have hmap : e.hom ≫ (Over.pullback q).map g' = φ := by
     apply Over.OverMorphism.ext
     apply pullback.hom_ext
     · have hfst : ((Over.pullback q).map g').left ≫ pullback.fst Z.hom q =
-          pullback.fst Y.hom q ≫ g'.left := pullback.lift_fst _ _ _
+          pullback.fst Y.hom q ≫ g'.left := by
+        simpa only [pullback.lift_fst] using
+          congrArg (· ≫ pullback.fst Z.hom q) (Over.pullback_map_left q Y (k := g'))
       have he : e.hom.left ≫ pullback.fst Y.hom q =
           Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) := H.isoPullback_hom_fst
       have hk : ((algSpec (.of A)).map (CommAlgCat.ofHom (Ideal.Quotient.mkₐ A J)).op).left =

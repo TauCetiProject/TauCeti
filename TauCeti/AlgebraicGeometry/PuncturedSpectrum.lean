@@ -27,7 +27,9 @@ by finitely many basic opens, so that covers can be described and glued chart by
 * `TauCeti.IsLocalRing.mem_preimage_puncturedSpectrum_iff`: the primes of an `R`-algebra `B` in
   the preimage of the punctured spectrum are those not lying over `𝔪`.
 * `TauCeti.IsLocalRing.basicOpen_le_preimage_puncturedSpectrum`: a basic open defined by a
-  maximal-ideal element lies over the puncture in every algebra.
+  maximal-ideal element lies over the punctured spectrum in every algebra.
+* `TauCeti.IsLocalRing.basicOpen_le_puncturedSpectrum`: a basic open defined by a maximal-ideal
+  element lies in the punctured spectrum.
 * `TauCeti.IsLocalRing.nonempty_puncturedSpectrum_iff`: the punctured spectrum is nonempty if and
   only if `0 < ringKrullDim R`.
 * `TauCeti.IsLocalRing.puncturedSpectrum_eq_iSup_basicOpen`: if some set `s` generates an ideal
@@ -107,6 +109,12 @@ theorem basicOpen_le_preimage_puncturedSpectrum {B : Type u} [CommRing B] [Algeb
   refine (mem_preimage_puncturedSpectrum_iff R x).mpr fun he ↦ hx ?_
   have hm : t ∈ x.asIdeal.under R := he.symm ▸ ht
   exact (Ideal.mem_comap (f := algebraMap R B)).mp hm
+
+/-- A basic open defined by an element of the maximal ideal lies in the punctured spectrum. -/
+theorem basicOpen_le_puncturedSpectrum {t : R} (ht : t ∈ IsLocalRing.maximalIdeal R) :
+    PrimeSpectrum.basicOpen t ≤ puncturedSpectrum R := by
+  simpa [Spec.algebraMap, Algebra.algebraMap_self] using
+    basicOpen_le_preimage_puncturedSpectrum R (B := R) ht
 
 /-- The deleted closed point lies outside the punctured spectrum. -/
 theorem closedPoint_notMem_puncturedSpectrum :
