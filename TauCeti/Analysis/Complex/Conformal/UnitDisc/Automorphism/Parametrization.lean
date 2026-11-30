@@ -39,7 +39,8 @@ on `Complex.UnitDisc`, which is `TauCeti.instFaithfulSMulCircleUnitDisc` in
   are unique, and `TauCeti.existsUnique_eq_unitDiscStandardAutomorphismEquiv` records the
   classification and this uniqueness together as an `∃!`.
 * `TauCeti.unitDiscAutEquivProd` — the resulting bijection `Aut(𝔻) ≃ Circle × 𝔻`, with
-  `TauCeti.unitDiscAutEquivProd_apply_snd` naming the centre coordinate as `e⁻¹ 0`.
+  `TauCeti.unitDiscAutEquivProd_apply_snd` naming the centre coordinate as `e⁻¹ 0`, and
+  `TauCeti.unitDiscAutEquivProd_symm_smul_snd` sending it back to `0`.
 * `TauCeti.eq_one_of_mem_unitDiscAut_of_isFixedPt` — a holomorphic automorphism of the disc with
   two distinct fixed points is the identity.  This is the rigidity statement uniqueness is usually
   wanted for: it is what forces a normalisation at two points to determine a conformal map.
@@ -176,6 +177,13 @@ theorem unitDiscAutEquivProd_eq_iff {e : unitDiscAut} {p : Circle × Complex.Uni
     unitDiscAutEquivProd e = p ↔
       (e : Equiv.Perm Complex.UnitDisc) = unitDiscStandardAutomorphismEquiv p.1 p.2 := by
   rw [← Equiv.eq_symm_apply, Subtype.ext_iff, coe_unitDiscAutEquivProd_symm_apply]
+
+/-- The automorphism with parameters `p = (u, a)` sends its centre `a` to the origin. -/
+@[simp]
+theorem unitDiscAutEquivProd_symm_smul_snd (p : Circle × Complex.UnitDisc) :
+    unitDiscAutEquivProd.symm p • p.2 = 0 := by
+  rw [Subgroup.smul_def, Equiv.Perm.smul_def, coe_unitDiscAutEquivProd_symm_apply,
+    unitDiscStandardAutomorphismEquiv_self]
 
 /-! ### Rigidity: two fixed points force the identity -/
 

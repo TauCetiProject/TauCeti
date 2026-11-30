@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Parametrization
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
@@ -72,23 +73,13 @@ namespace TauCeti
 
 /-! ### Boundary values of the standard automorphisms -/
 
-/-- On the unit circle, the standard disc-automorphism formula `ζ ↦ u (ζ - a) / (1 - conj a ζ)`
-takes values on the unit circle. -/
-theorem norm_unitDiscStandardAutomorphismFormula_of_norm_eq_one (u : Circle)
-    (a : Complex.UnitDisc) {ζ : ℂ} (hζ : ‖ζ‖ = 1) :
-    ‖(u : ℂ) * ((ζ - a) / (1 - conj (a : ℂ) * ζ))‖ = 1 := by
-  have hne : ζ - a ≠ 0 :=
-    (sub_ne_zero_and_one_sub_conj_mul_ne_zero_of_norm_lt_one_of_norm_eq_one a.norm_lt_one hζ).1
-  rw [norm_mul, Circle.norm_coe, one_mul, norm_div, norm_one_sub_conj_mul_comm,
-    norm_one_sub_conj_mul hζ, norm_sub_rev (a : ℂ), div_self (norm_ne_zero_iff.2 hne)]
-
 /-- The boundary value at a point `ζ` of the unit circle of the standard disc automorphism
 `z ↦ u (z - a) / (1 - conj a z)`: the point `u (ζ - a) / (1 - conj a ζ)` of the unit circle. -/
 noncomputable def unitDiscStandardAutomorphismBoundary (u : Circle) (a : Complex.UnitDisc)
     (ζ : Circle) : Circle :=
-  ⟨(u : ℂ) * ((ζ - a) / (1 - conj (a : ℂ) * ζ)),
-    mem_sphere_zero_iff_norm.2 (norm_unitDiscStandardAutomorphismFormula_of_norm_eq_one u a
-      ζ.norm_coe)⟩
+  ⟨(u : ℂ) * ((ζ - a) / (1 - conj (a : ℂ) * ζ)), mem_sphere_zero_iff_norm.2 <| by
+    rw [norm_mul, Circle.norm_coe, one_mul, ← blaschkeFactor_of_norm_lt_one a.norm_lt_one]
+    exact norm_blaschkeFactor_eq_one a.norm_lt_one.le ζ.norm_coe⟩
 
 @[simp, norm_cast]
 theorem coe_unitDiscStandardAutomorphismBoundary (u : Circle) (a : Complex.UnitDisc)
@@ -245,13 +236,6 @@ theorem fixingSubgroup_unitDiscAut_inf_fixingSubgroup_eq_bot {P : Set Complex.Un
 
 /-! ### The unstable marked discs -/
 
-/-- The rotations of the disc fix its centre. -/
-private theorem unitDiscAutEquivProd_symm_smul_zero (v : Circle) :
-    unitDiscAutEquivProd.symm (v, 0) • (0 : Complex.UnitDisc) = 0 := by
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def, coe_unitDiscAutEquivProd_symm_apply,
-    unitDiscStandardAutomorphismEquiv_zero]
-  exact Complex.UnitDisc.circle_smul_zero v
-
 /-- **A disc with one interior mark has infinitely many automorphisms**: the rotations about the
 mark. -/
 theorem infinite_fixingSubgroup_unitDiscAut_singleton (p : Complex.UnitDisc) :
@@ -262,7 +246,7 @@ theorem infinite_fixingSubgroup_unitDiscAut_singleton (p : Complex.UnitDisc) :
   refine Infinite.of_injective (fun v ↦ ⟨g * r v * g⁻¹, ?_⟩) fun v w hvw ↦ ?_
   · rw [mem_fixingSubgroup_iff]
     rintro _ rfl
-    rw [← hg, mul_smul, mul_smul, inv_smul_smul, unitDiscAutEquivProd_symm_smul_zero]
+    rw [← hg, mul_smul, mul_smul, inv_smul_smul, unitDiscAutEquivProd_symm_smul_snd]
   · have h := mul_right_cancel (mul_left_cancel (congrArg Subtype.val hvw))
     exact congrArg Prod.fst (unitDiscAutEquivProd.symm.injective h)
 
@@ -278,9 +262,8 @@ distinct points `x`, `y` of the unit circle, for `t > 0`, lies in the unit disc.
 private theorem norm_sub_one_div_conj_mul_sub_lt_one {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : ‖((t : ℂ) - 1) / conj ((t : ℂ) * x - y)‖ < 1 := by
   have hd := abs_sub_one_lt_norm_ofReal_mul_sub hx hy hxy ht
-  rw [norm_div, norm_conj, div_lt_one ((abs_nonneg _).trans_lt hd), ← ofReal_one, ← ofReal_sub,
-    norm_real, Real.norm_eq_abs]
-  exact hd
+  rw [norm_div, norm_conj, div_lt_one ((abs_nonneg _).trans_lt hd)]
+  exact_mod_cast hd
 
 /-- The hyperbolic automorphism `w ↦ u (w - a) / (1 - conj a w)` with `u = (x - t y) / (t x - y)`
 and `a = (t - 1) / conj (t x - y)` fixes the two distinct points `x`, `y` of the unit circle. -/
@@ -328,7 +311,10 @@ private theorem infinite_fixingSubgroup_unitDiscAut_pair_of_ne {ζ₁ ζ₂ : Ci
   · rw [mem_fixingSubgroup_iff]
     intro w hw
     rw [unitDiscAutEquivProd_symm_smul_circle]
-    refine Circle.ext (hyperbolicFormula_eq_self ζ₁.norm_coe ζ₂.norm_coe hne t.property ?_)
+    refine Circle.ext ?_
+    rw [coe_unitDiscStandardAutomorphismBoundary]
+    simp only [u, a, Complex.UnitDisc.coe_mk]
+    refine hyperbolicFormula_eq_self ζ₁.norm_coe ζ₂.norm_coe hne t.property ?_
     rcases hw with rfl | rfl <;> simp
   · -- The centres `(t - 1) / conj (t ζ₁ - ζ₂)` determine `t`.
     have ha := congrArg (fun p : Circle × Complex.UnitDisc ↦ ((p.snd : ℂ)))
@@ -403,12 +389,12 @@ theorem existsUnique_smul_eq_zero_and_smul_circle_eq_one (p : Complex.UnitDisc) 
   -- Move `p` to `0` by `g`, then rotate `g • ζ` to `1`.
   let r : unitDiscAut := unitDiscAutEquivProd.symm ((g • ζ)⁻¹, 0)
   have hrζ : r • (g • ζ) = 1 := Circle.ext <| by simp [r]
-  refine ⟨r * g, ⟨by rw [mul_smul, hg, unitDiscAutEquivProd_symm_smul_zero],
+  refine ⟨r * g, ⟨by rw [mul_smul, hg, unitDiscAutEquivProd_symm_smul_snd],
     by rw [mul_smul, hrζ]⟩, ?_⟩
   rintro e ⟨hp, hζ⟩
   -- `(r * g)⁻¹ * e` fixes `p` and `ζ`, so it is the identity.
   refine (inv_mul_eq_one.1 (eq_one_of_smul_eq_of_smul_circle_eq (p := p) (ζ := ζ) ?_ ?_)).symm
-  · rw [mul_smul, hp, inv_smul_eq_iff, mul_smul, hg, unitDiscAutEquivProd_symm_smul_zero]
+  · rw [mul_smul, hp, inv_smul_eq_iff, mul_smul, hg, unitDiscAutEquivProd_symm_smul_snd]
   · rw [mul_smul, hζ, inv_smul_eq_iff, mul_smul, hrζ]
 
 end TauCeti

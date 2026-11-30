@@ -514,8 +514,10 @@ theorem re_mul_conj_lt_one {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
 theorem abs_sub_one_lt_norm_ofReal_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : |t - 1| < ‖(t : ℂ) * x - y‖ := by
   refine abs_lt_of_sq_lt_sq ?_ (norm_nonneg _)
-  rw [← normSq_eq_norm_sq, normSq_sub, normSq_mul, normSq_ofReal, normSq_eq_norm_sq x,
-    normSq_eq_norm_sq y, hx, hy, mul_assoc (t : ℂ), re_ofReal_mul]
+  have hx' : normSq x = 1 := by simp [normSq_eq_norm_sq, hx]
+  have hy' : normSq y = 1 := by simp [normSq_eq_norm_sq, hy]
+  simp only [Complex.sq_norm, normSq_sub, normSq_mul, normSq_ofReal, hx', hy', mul_assoc,
+    re_ofReal_mul]
   nlinarith [re_mul_conj_lt_one hx.le hy.le hxy]
 
 /-- For distinct points `x ≠ y` of the unit circle and real `t > 0`, `t x - y ≠ 0`. -/
@@ -526,10 +528,11 @@ theorem ofReal_mul_sub_ne_zero {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
 /-- For points `x`, `y` of the unit circle and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
 theorem norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (t : ℝ) : ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
+  have hx' : normSq x = 1 := by simp [normSq_eq_norm_sq, hx]
+  have hy' : normSq y = 1 := by simp [normSq_eq_norm_sq, hy]
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_sub, normSq_sub, normSq_mul, normSq_mul,
-    normSq_ofReal, normSq_eq_norm_sq x, normSq_eq_norm_sq y, hx, hy, map_mul, conj_ofReal,
-    mul_left_comm, re_ofReal_mul, mul_assoc (t : ℂ), re_ofReal_mul]
+  simp only [Complex.sq_norm, normSq_sub, normSq_ofReal, hx', hy', map_mul, conj_ofReal,
+    mul_left_comm _ (t : ℂ), mul_assoc (t : ℂ), re_ofReal_mul]
   ring
 
 /-- **Three-point inequality in the unit disc.** For `a`, `b`, `c` in the closed unit disc,
