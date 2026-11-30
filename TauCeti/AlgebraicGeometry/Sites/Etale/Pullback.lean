@@ -46,7 +46,7 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   `pointSmallEtaleFiberMapOfLift`, sending each lift of `t` to an étale neighbourhood to its
   pullback. It is compatible with `smallEtaleBaseChangeComp` (`pointSmallEtaleFiberMapOfLift_comp`),
   `smallEtaleBaseChangeCongr` (`pointSmallEtaleFiberMapOfLift_congr`) and
-  `smallEtaleBaseChangeCommSq` (`pointSmallEtaleFiberMapOfLift_square`), as in the proof of
+  `smallEtaleBaseChangeCommSq` (`pointSmallEtaleFiberMapOfLift_commSq`), as in the proof of
   Stacks Lemma 59.55.3.
 
 ## References
@@ -697,7 +697,7 @@ theorem pointSmallEtaleFiberMapOfLift_congr
 /-- Pulling a geometric lift back along either path in a commutative square agrees under the
 canonical comparison of the two iterated small étale pullbacks. These are the geometric component
 equations in the proof of [Stacks, Tag 0959](https://stacks.math.columbia.edu/tag/0959). -/
-theorem pointSmallEtaleFiberMapOfLift_square
+theorem pointSmallEtaleFiberMapOfLift_commSq
     {X' Y' : Scheme.{u}} (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
     (w : f' ≫ g = g' ≫ f) (x' : Spec (.of Ω) ⟶ X') :
     (g.pointSmallEtaleFiberMapOfLift (x' ≫ f') (x' ≫ f' ≫ g) (Category.assoc _ _ _) ≫
