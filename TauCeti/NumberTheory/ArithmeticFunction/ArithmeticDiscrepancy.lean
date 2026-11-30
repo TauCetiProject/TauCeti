@@ -53,7 +53,7 @@ Barban–Davenport–Halberstam theorems bound.
   `ArithmeticFunction.arithmeticDiscrepancy_emod`: congruent residues give the
   same discrepancy.
 * `ArithmeticFunction.arithmeticDiscrepancy_one_modulus`,
-  `ArithmeticFunction.arithmeticDiscrepancy_of_lt_one`: the discrepancy vanishes
+  `ArithmeticFunction.arithmeticDiscrepancy_eq_zero_of_lt_one`: the discrepancy vanishes
   at the modulus `1` and for `x < 1`.
 * `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero_of_totient_ne_zero`,
   `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero`: when `φ(q) ≠ 0` in `R`, in particular
@@ -173,7 +173,7 @@ theorem arithmeticDiscrepancy_one_modulus (f : ArithmeticFunction R) (x : ℝ) (
 
 /-- For `x < 1` the sums are empty and the discrepancy is `0`. -/
 @[simp]
-theorem arithmeticDiscrepancy_of_lt_one (f : ArithmeticFunction R) (hx : x < 1) (q : ℕ)
+theorem arithmeticDiscrepancy_eq_zero_of_lt_one (f : ArithmeticFunction R) (hx : x < 1) (q : ℕ)
     (a : ℤ) : arithmeticDiscrepancy f x q a = 0 := by
   rcases eq_or_ne q 0 with rfl | hq
   · simp
@@ -296,7 +296,7 @@ example : arithmeticDiscrepancy (1 : ArithmeticFunction ℂ) 1 3 1 = 1 / 2 ∧
 
 /-- At `x = 1 / 2` the positive-index sums are empty and every discrepancy is `0`. -/
 example (f : ArithmeticFunction R) (q : ℕ) (a : ℤ) : arithmeticDiscrepancy f (1 / 2) q a = 0 :=
-  arithmeticDiscrepancy_of_lt_one f (by norm_num) q a
+  arithmeticDiscrepancy_eq_zero_of_lt_one f (by norm_num) q a
 
 /-- Linearity at a fixed modulus: `D_{2 f - g} = 2 D_f - D_g`. -/
 example (f g : ArithmeticFunction R) (x : ℝ) (q : ℕ) (a : ℤ) :
