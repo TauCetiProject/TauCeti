@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.PathLaw.Basic
+public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
@@ -22,6 +23,11 @@ beyond the altered prefix the reindexing agrees with a fixed shift iterate. That
 set-theoretic statement — it assumes no measurability — and it is what lets a block argument move
 an invariant event through a reindexing; the complementary fact, that a contractable law is
 preserved by such a reindexing, needs strict monotonicity and lives with `ContractableLaw`.
+
+Hitting times of the coordinate process commute with the shift up to a delay of one step:
+entrance after time `m + 1` is entrance after time `m` by the shifted path, plus one
+(`hittingAfter_coord_succ`). This is the pathwise identity behind first-step analysis of Markov
+chains.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -190,6 +196,29 @@ theorem comp_reindex_apply_eq_of_comp_shift_eq_of_eventually_add {m C : ℕ} {φ
     rfl
   simpa using hx
 
+omit [MeasurableSpace α] in
+/-- Entrance into `s` after time `m + 1` by a path is entrance after time `m` by the path shifted
+by one step, delayed by one step. Both sides are `⊤` when the path never enters `s` after time
+`m + 1`. -/
+theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
+    hittingAfter (fun n (x : ℕ → α) => x n) s (m + 1) x =
+      hittingAfter (fun n (x : ℕ → α) => x n) s m (shift α x) + 1 := by
+  refine eq_of_forall_ge_iff fun c => ?_
+  induction c using WithTop.recTopCoe with
+  | top => simp
+  | coe i =>
+    rw [hittingAfter_le_iff]
+    cases i with
+    | zero =>
+      simp only [Set.mem_Icc, nonpos_iff_eq_zero]
+      refine ⟨fun ⟨_, hj, _⟩ => absurd (hj.1.trans_eq hj.2) m.not_succ_le_zero,
+        fun h => absurd h (not_le.2 (lt_of_lt_of_le (by simp) le_add_self))⟩
+    | succ i =>
+      rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_le_add_iff_right WithTop.one_ne_top,
+        hittingAfter_le_iff]
+      refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
+        fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
+      rwa [shift_apply, Nat.sub_add_cancel (by grind)]
 
 end Probability
 
