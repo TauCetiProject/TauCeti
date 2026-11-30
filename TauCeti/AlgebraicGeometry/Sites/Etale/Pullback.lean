@@ -15,6 +15,9 @@ public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
 
+import Mathlib.CategoryTheory.Sites.LocalProperties
+import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
+
 /-!
 # Direct and inverse image of sheaves on the small étale site
 
@@ -26,7 +29,9 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
   `smallEtalePullbackSquareIso`,
   `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`, and
-  `yonedaCompSmallEtalePullbackIso`.
+  `yonedaCompSmallEtalePullbackIso`. Under the direct-image adjunctions, the conjugate of
+  `smallEtalePullbackSquareIso` is the matching composite of direct-image comparisons
+  (`conjugateEquiv_smallEtalePullbackSquareIso_hom`).
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
   yields `isRightAdjoint_smallEtalePushforward_of_etale`, `smallEtalePullbackIsoMapPushforward`,
   `smallEtalePullbackCompSectionsIso`, `yonedaCompSmallEtaleMapPushforwardIso`, and
@@ -307,6 +312,42 @@ theorem smallEtalePullbackSquareIso_def (h : f' ≫ g = g' ≫ f) :
   unfold smallEtalePullbackSquareIso
   rfl
 
+/-- The conjugate of the inverse-image square comparison is the corresponding composite
+of direct-image comparison maps. -/
+@[simp]
+theorem conjugateEquiv_smallEtalePullbackSquareIso_hom (h : f' ≫ g = g' ≫ f) :
+    conjugateEquiv ((f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A))
+        ((g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A))
+        (f.smallEtalePullbackSquareIso g f' g' A h).hom =
+      (g'.smallEtalePushforwardComp f A).inv ≫
+        (smallEtalePushforwardCongr h.symm A).hom ≫ (f'.smallEtalePushforwardComp g A).hom := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  let adjF := (f' ≫ g).smallEtaleAdjunction A
+  let adjG := (g' ≫ f).smallEtaleAdjunction A
+  let adjF' := (g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A)
+  let adjG' := (f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A)
+  have h₁ : conjugateEquiv adjF' adjF (f'.smallEtalePullbackComp g A).hom =
+      (f'.smallEtalePushforwardComp g A).inv :=
+    Functor.conjugateEquiv_sheafPullbackComp'_inv
+      (smallEtaleBaseChangeComp f' g).symm A _ _ _
+  have h₁' : conjugateEquiv adjF adjF' (f'.smallEtalePullbackComp g A).inv =
+      (f'.smallEtalePushforwardComp g A).hom :=
+    congrArg Iso.inv (Iso.ext h₁ :
+      conjugateIsoEquiv adjF' adjF (f'.smallEtalePullbackComp g A) =
+        (f'.smallEtalePushforwardComp g A).symm)
+  have h₂ : conjugateEquiv adjG adjF (smallEtalePullbackCongr h A).hom =
+      (smallEtalePushforwardCongr h.symm A).hom := by
+    rw [smallEtalePushforwardCongr, smallEtaleBaseChangeCongr_symm]
+    exact Functor.conjugateEquiv_sheafPullbackIso_hom (smallEtaleBaseChangeCongr h) A _ _
+  have h₃ : conjugateEquiv adjG' adjG (g'.smallEtalePullbackComp f A).hom =
+      (g'.smallEtalePushforwardComp f A).inv :=
+    Functor.conjugateEquiv_sheafPullbackComp'_inv
+      (smallEtaleBaseChangeComp g' f).symm A _ _ _
+  rw [smallEtalePullbackSquareIso_def]
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← conjugateEquiv_comp _ adjF _,
+    ← conjugateEquiv_comp _ adjG _, h₁', h₂, h₃, Category.assoc]
+
 end CommSq
 
 /-- Pulling back a constant sheaf along any morphism of schemes `f : X ⟶ Y` recovers the constant
@@ -471,6 +512,22 @@ instance isLeftAdjoint_overPullback :
       Functor.isoWhiskerLeft _ (U.overSheafEquiv A).unitIso.symm ≪≫ Functor.rightUnitor _)
 
 end Etale
+
+/-- Inverse image along a covering family on the small étale site jointly detects
+isomorphisms of sheaves. -/
+theorem jointlyReflectIsomorphisms_smallEtalePullback {S : Scheme.{u}} {ι : Type*}
+    (U : ι → S.Etale) (hU : (smallEtaleTopology S).CoversTop U) (A : Type*) [Category* A] :
+    JointlyReflectIsomorphisms (C := Sheaf (smallEtaleTopology S) A)
+      (D := fun i ↦ Sheaf (smallEtaleTopology (U i).left) A)
+      (fun i ↦ Hom.smallEtalePullback (X := (U i).left) (Y := S) (U i).hom A) where
+  isIso f hf := by
+    apply (Sheaf.isIso_iff_of_coversTop hU f).2
+    intro i
+    let e := (U i).smallEtalePullbackIsoOver A
+    have : IsIso (((smallEtaleTopology S).overPullback A (U i) ⋙
+        ((U i).overSheafEquiv A).functor).map f) :=
+      (NatIso.isIso_map_iff e f).1 (hf i)
+    exact (isIso_iff_of_reflects_iso _ ((U i).overSheafEquiv A).functor).1 this
 
 namespace Hom
 

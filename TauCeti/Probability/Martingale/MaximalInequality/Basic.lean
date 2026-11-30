@@ -31,7 +31,7 @@ Under the same right-continuity hypothesis the running maximum `sup_{t ≤ T} f_
 everywhere measurable (`MeasureTheory.aemeasurable_iSup_le_ofReal`).
 
 A weak-type bound of this kind controls the running maximum in every `Lᵖ` with `p < 1`. The file
-records the case `p = 1 / 2`, `E[sup_{t ≤ T} √f_t] ≤ μ(Ω) + 4 E[f_T]`, as a bound on the extended
+records the case `p = 1 / 2`, `E[sup_{t ≤ T} √f_t] ≤ μ(Ω) + 2 E[f_T]`, as a bound on the extended
 integral that is informative for a finite measure. Applied to `f = g²` over a probability space, it
 bounds the expected running maximum of a nonnegative process `g` whose square is a submartingale;
 this is how the running maximum of an exponential martingale is shown to be integrable.
@@ -60,7 +60,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
 * `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le_integral_posPart`: the maximal
   inequalities over all times `t ≤ T`, for right-continuous paths.
-* `MeasureTheory.Submartingale.lintegral_iSup_sqrt_le`: the bound on `E[sup_{t ≤ T} √f_t]`.
+* `MeasureTheory.Submartingale.lintegral_iSup_sqrt_le`,
+  `MeasureTheory.Submartingale.lintegral_iSup_sqrt_le_integral_posPart`: the bound on
+  `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
@@ -344,7 +346,7 @@ theorem mul_measure_exists_le_lt_le_integral_posPart [IsFiniteMeasure μ]
 
 /-- **The running maximum of the square root of a submartingale, in `L¹`.** For a nonnegative
 submartingale `f` whose paths are almost surely right-continuous before `T`, the extended integral
-satisfies `∫⁻ sup_{t ≤ T} √f_t ≤ μ(Ω) + 4 E[f_T]`. For a finite measure the right-hand side is
+satisfies `∫⁻ sup_{t ≤ T} √f_t ≤ μ(Ω) + 2 E[f_T]`. For a finite measure the right-hand side is
 finite, so the running maximum is integrable; for an infinite measure it is `∞` and the bound is
 vacuous. The integrand is almost everywhere measurable by
 `MeasureTheory.aemeasurable_iSup_le_ofReal`. -/
@@ -352,7 +354,7 @@ theorem lintegral_iSup_sqrt_le (hf : Submartingale f ℱ μ)
     (hnonneg : 0 ≤ f) {T : ι}
     (hcont : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (fun u ↦ f u ω) (Ioi t) t) :
     ∫⁻ ω, ⨆ t ≤ T, ENNReal.ofReal √(f t ω) ∂μ ≤
-      μ univ + 4 * ENNReal.ofReal (∫ ω, f T ω ∂μ) := by
+      μ univ + 2 * ENNReal.ofReal (∫ ω, f T ω ∂μ) := by
   -- for an infinite measure the right-hand side is `∞`
   by_cases hμ : μ univ = ∞
   · simp [hμ]
@@ -360,7 +362,7 @@ theorem lintegral_iSup_sqrt_le (hf : Submartingale f ℱ μ)
   set Y : Ω → ℝ≥0∞ := fun ω ↦ ⨆ t ≤ T, ENNReal.ofReal √(f t ω)
   set E := ENNReal.ofReal (∫ ω, f T ω ∂μ)
   -- The level sets `{2^k < Y} = {∃ t ≤ T, 4^k < f_t}` have measure at most `E / 4^k`.
-  have hlevel : ∀ k : ℕ, (2 : ℝ≥0∞) ^ (k + 1) * μ {ω | 2 ^ k < Y ω} ≤ 2 * 2⁻¹ ^ k * E := by
+  have hlevel : ∀ k : ℕ, (2 : ℝ≥0∞) ^ k * μ {ω | 2 ^ k < Y ω} ≤ 2⁻¹ ^ k * E := by
     intro k
     -- `2^k = √(4^k)`, read in `ℝ≥0∞`.
     have hsqrt : (2 : ℝ≥0∞) ^ k = ENNReal.ofReal √((4 ^ k : ℝ≥0) : ℝ) := by
@@ -375,39 +377,53 @@ theorem lintegral_iSup_sqrt_le (hf : Submartingale f ℱ μ)
         Real.sqrt_lt_sqrt_iff (NNReal.coe_nonneg _)]
     have hmax := hf.mul_measure_exists_le_lt_le hnonneg hcont (4 ^ k)
     rw [← hset] at hmax
-    -- `2^(k+1) = 2 · 2⁻ᵏ · 4^k`, since `2⁻ᵏ · 2ᵏ = 1` and `4^k = 2^k · 2^k`.
+    -- `2^k = 2⁻ᵏ · 4^k`, since `2⁻ᵏ · 2ᵏ = 1` and `4^k = 2^k · 2^k`.
     have hinv : (2 : ℝ≥0∞)⁻¹ ^ k * 2 ^ k = 1 := by
       rw [← mul_pow, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_pow]
     have h4 : ((4 ^ k : ℝ≥0) : ℝ≥0∞) = 2 ^ k * 2 ^ k := by
       push_cast
       rw [← mul_pow]
       norm_num
-    have hpow : (2 : ℝ≥0∞) ^ (k + 1) = 2 * 2⁻¹ ^ k * ((4 ^ k : ℝ≥0) : ℝ≥0∞) :=
-      calc (2 : ℝ≥0∞) ^ (k + 1) = 2 * (2⁻¹ ^ k * 2 ^ k) * 2 ^ k := by rw [hinv]; ring
-        _ = 2 * 2⁻¹ ^ k * ((4 ^ k : ℝ≥0) : ℝ≥0∞) := by rw [h4]; ring
-    rw [hpow, mul_assoc]
+    have hpow : (2 : ℝ≥0∞) ^ k = 2⁻¹ ^ k * ((4 ^ k : ℝ≥0) : ℝ≥0∞) := by
+      rw [h4, ← mul_assoc, hinv, one_mul]
+    nth_rw 1 [hpow]
+    rw [mul_assoc]
     gcongr
   -- Replace the level sets by measurable supersets of the same measure.
   set B : ℕ → Set Ω := fun k ↦ toMeasurable μ {ω | 2 ^ k < Y ω}
   calc ∫⁻ ω, Y ω ∂μ
-      ≤ ∫⁻ ω, 1 + ∑' k : ℕ, (B k).indicator (fun _ ↦ (2 : ℝ≥0∞) ^ (k + 1)) ω ∂μ := by
+      ≤ ∫⁻ ω, 1 + ∑' k : ℕ, (B k).indicator (fun _ ↦ (2 : ℝ≥0∞) ^ k) ω ∂μ := by
         refine lintegral_mono fun ω ↦ (ENNReal.le_one_add_tsum_pow_indicator (Y ω)).trans ?_
         gcongr with k
         split_ifs with h
         · rw [indicator_of_mem (subset_toMeasurable μ _ h)]
-          exact pow_le_pow_right₀ one_le_two k.le_succ
         · exact bot_le
-    _ = μ univ + ∑' k : ℕ, 2 ^ (k + 1) * μ {ω | 2 ^ k < Y ω} := by
+    _ = μ univ + ∑' k : ℕ, 2 ^ k * μ {ω | 2 ^ k < Y ω} := by
         rw [lintegral_add_left measurable_const, lintegral_const, one_mul,
           lintegral_tsum fun k ↦ (measurable_const.indicator
             (measurableSet_toMeasurable _ _)).aemeasurable]
         simp_rw [lintegral_indicator_const (measurableSet_toMeasurable _ _),
           measure_toMeasurable]
-    _ ≤ μ univ + ∑' k : ℕ, 2 * 2⁻¹ ^ k * E := add_le_add le_rfl (tsum_le_tsum hlevel)
-    _ = μ univ + 4 * E := by
-        rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
-          ENNReal.one_sub_inv_two, inv_inv]
-        norm_num
+    _ ≤ μ univ + ∑' k : ℕ, 2⁻¹ ^ k * E := add_le_add le_rfl (tsum_le_tsum hlevel)
+    _ = μ univ + 2 * E := by
+        rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+
+/-- **The running maximum of the square root of a real submartingale, in `L¹`.** For a
+submartingale `f` whose paths are almost surely right-continuous before `T`, the extended integral
+satisfies `∫⁻ sup_{t ≤ T} √f_t ≤ μ(Ω) + 2 E[f_T⁺]`, where `√x = 0` for `x ≤ 0`. -/
+theorem lintegral_iSup_sqrt_le_integral_posPart (hf : Submartingale f ℱ μ) {T : ι}
+    (hcont : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (fun u ↦ f u ω) (Ioi t) t) :
+    ∫⁻ ω, ⨆ t ≤ T, ENNReal.ofReal √(f t ω) ∂μ ≤
+      μ univ + 2 * ENNReal.ofReal (∫ ω, (f⁺) T ω ∂μ) := by
+  -- `√` vanishes on nonpositive reals, so it does not see the negative part.
+  have hsqrt (t : ι) (ω : Ω) : √((f⁺) t ω) = √(f t ω) := by
+    simp only [Pi.posPart_apply]
+    rcases le_total 0 (f t ω) with h | h
+    · rw [posPart_eq_self.2 h]
+    · rw [posPart_eq_zero.2 h, Real.sqrt_zero, Real.sqrt_eq_zero_of_nonpos h]
+  simpa only [hsqrt] using hf.pos.lintegral_iSup_sqrt_le (fun _ _ ↦ posPart_nonneg _)
+    (hcont.mono fun _ hω t ht ↦ by
+      simpa only [Pi.posPart_apply, posPart_def] using (hω t ht).sup continuousWithinAt_const)
 
 end ContinuousTime
 
