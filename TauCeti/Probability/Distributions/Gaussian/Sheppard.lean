@@ -19,9 +19,10 @@ Let `u` and `v` be unit vectors of a finite-dimensional real inner product space
 `θ = arccos ⟪u, v⟫`, and let `g` be a standard Gaussian vector of `E`. The hyperplane `g^⊥`
 separates `u` and `v`, in the sense that `⟪g, u⟫` and `⟪g, v⟫` have different signs, with
 probability `θ / π`; and `⟪g, u⟫ < 0 ≤ ⟪g, v⟫` holds with probability `θ / (2π)`. Equivalently, two
-standard normal variables with correlation `ρ` have different signs with probability
-`arccos ρ / π` (Sheppard's formula). This is the probability with which the hyperplane rounding
-of Goemans and Williamson cuts the pair of vertices carrying the vectors `u` and `v`.
+jointly Gaussian (bivariate normal) standard normal variables with correlation `ρ` have different
+signs with probability `arccos ρ / π` (Sheppard's formula). This is the probability with which the
+hyperplane rounding of Goemans and Williamson cuts the pair of vertices carrying the vectors `u`
+and `v`.
 
 The inner products only depend on the coordinates of `g` along the orthonormal pair `u`,
 `w = (v - ⟪u, v⟫ u) / sin θ`, which are independent standard Gaussians
