@@ -6,29 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
-public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 
 /-!
 # Functorial isomorphism on group cohomology of multiplicative group actions
 
 Given action-intertwining group equivalences `eM : M' ≃* M` and `eG : G ≃* G'` between abelian
 groups `M` and `M'` with `MulDistribMulAction`s of `G` and `G'`, Mathlib's
-`groupCohomology.mapIso` applied to `MulEquiv.ofMulDistribMulActionLinearEquiv` produces an
-isomorphism `MulEquiv.relabelCohomologyIso : Hⁿ(G, M) ≅ Hⁿ(G', M')`.
-
-Its forward and inverse morphisms are given in terms of `groupCohomology.map` by
-`MulEquiv.relabelCohomologyIso_hom` and `MulEquiv.relabelCohomologyIso_inv`.
+`groupCohomology.mapIso` applied to `(MulEquiv.toAdditive eM.symm).toIntLinearEquiv` (transported
+across `Rep.toAdditive`) produces an isomorphism
+`MulEquiv.relabelCohomologyIso : Hⁿ(G, M) ≅ Hⁿ(G', M')`.
 
 ## Main definitions
 
 * `MulEquiv.relabelCohomologyIso`: the isomorphism `Hⁿ(G, M) ≅ Hⁿ(G', M')`
   induced by action-intertwining equivalences `eM : M' ≃* M` and `eG : G ≃* G'`.
-
-## Main results
-
-* `MulEquiv.relabelCohomologyIso_hom`,
-  `MulEquiv.relabelCohomologyIso_inv`: the forward and inverse maps of
-  `relabelCohomologyIso` in terms of `groupCohomology.map`.
 -/
 
 public section
@@ -43,37 +34,44 @@ variable {G M G' M' : Type} [Group G] [CommGroup M] [MulDistribMulAction G M]
 /-- **Isomorphism on group cohomology induced by relabelling coefficients and acting group.**
 Equivalences `eM : M' ≃* M` and `eG : G ≃* G'` intertwining the actions induce an isomorphism
 `Hⁿ(G, M) ≅ Hⁿ(G', M')` in every degree `n`. -/
-noncomputable def relabelCohomologyIso (eM : M' ≃* M) (eG : G ≃* G')
+@[expose] noncomputable def relabelCohomologyIso (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
     groupCohomology (Rep.ofMulDistribMulAction G M) n ≅
       groupCohomology (Rep.ofMulDistribMulAction G' M') n :=
-  groupCohomology.mapIso eG (eM.ofMulDistribMulActionLinearEquiv G G')
-    (eM.ofMulDistribMulActionLinearEquiv_isIntertwining eG hsmul) n
-
-/-- The forward map of `relabelCohomologyIso` is `groupCohomology.map` along `eG.symm` and
-`MulEquiv.ofMulDistribMulActionResHom`. -/
-theorem relabelCohomologyIso_hom (eM : M' ≃* M) (eG : G ≃* G')
-    (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
-    (eM.relabelCohomologyIso eG hsmul n).hom =
-      groupCohomology.map eG.symm.toMonoidHom
-        (eM.ofMulDistribMulActionResHom eG hsmul) n := by
-  rw [relabelCohomologyIso, groupCohomology.mapIso_hom]
-  refine congrArg (fun φ ↦ groupCohomology.map eG.symm.toMonoidHom φ n)
-    (Rep.hom_ext <| Representation.IntertwiningMap.ext ?_)
-  exact (eM.ofMulDistribMulActionResHom_hom_toLinearMap eG hsmul).symm
-
-/-- The inverse map of `relabelCohomologyIso` is `groupCohomology.map` along `eG` and
-`MulEquiv.ofMulDistribMulActionResHom` for the inverse equivalences. -/
-theorem relabelCohomologyIso_inv (eM : M' ≃* M) (eG : G ≃* G')
-    (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
-    (eM.relabelCohomologyIso eG hsmul n).inv =
-      groupCohomology.map eG.toMonoidHom
-        (eM.symm.ofMulDistribMulActionResHom eG.symm fun g' m ↦ by
-          simpa using (congrArg eM.symm (hsmul (eG.symm g') (eM.symm m))).symm) n := by
-  rw [relabelCohomologyIso, groupCohomology.mapIso_inv]
-  refine congrArg (fun φ ↦ groupCohomology.map eG.toMonoidHom φ n)
-    (Rep.hom_ext <| Representation.IntertwiningMap.ext ?_)
-  exact (congrArg LinearEquiv.toLinearMap (eM.ofMulDistribMulActionLinearEquiv_symm G G')).trans
-    (eM.symm.ofMulDistribMulActionResHom_hom_toLinearMap eG.symm _).symm
+  groupCohomology.mapIso eG
+    -- Keep `Rep.toAdditive` conjugation so `e'` carries `(Rep.ofMulDistribMulAction ..).hV2`
+    -- rather than `Additive.intModule`, keeping `groupCohomology.mapIso_hom` well-typed under `rw`.
+    ((Rep.toAdditive (M := G) (G := M)).trans
+      ((MulEquiv.toAdditive eM.symm).trans
+        (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv
+    (fun g ↦ LinearMap.ext fun x ↦ (Rep.toAdditive (M := G') (G := M')).injective <| by
+      have h1 : Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ g x) =
+          Additive.ofMul (g • (Rep.toAdditive (M := G) (G := M) x).toMul) :=
+        (Rep.toAdditive_apply _).trans <|
+          (congrArg ((Rep.ofMulDistribMulAction G M).ρ g) (Rep.toAdditive_apply x).symm).trans <|
+            (Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)).trans
+              (Rep.toAdditive_apply _).symm
+      have h2 : Rep.toAdditive (M := G') (G := M')
+          ((Rep.ofMulDistribMulAction G' M').ρ (eG g)
+            ((Rep.toAdditive (M := G') (G := M')).symm
+              (Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul)))) =
+          Additive.ofMul (eG g • eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) := by
+        have hsymm : (Rep.toAdditive (M := G') (G := M')).symm
+            (Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul)) =
+            Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) :=
+          (Rep.toAdditive_apply _).symm.trans
+            ((Rep.toAdditive (M := G') (G := M')).apply_symm_apply _)
+        refine (Rep.toAdditive_apply _).trans ?_
+        refine (congrArg ((Rep.ofMulDistribMulAction G' M').ρ (eG g)) hsymm).trans ?_
+        refine (Rep.ofMulDistribMulAction_ρ_apply_apply (M := G') (eG g) _).trans ?_
+        rw [toMul_ofMul]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv,
+        AddEquiv.trans_apply, AddEquiv.apply_symm_apply, MulEquiv.toAdditive_apply_apply,
+        h1, h2, toMul_ofMul]
+      exact congrArg Additive.ofMul (by
+        have h := congrArg eM.symm (hsmul g (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul))
+        rw [MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply] at h
+        exact h.symm))
+    n
 
 end MulEquiv

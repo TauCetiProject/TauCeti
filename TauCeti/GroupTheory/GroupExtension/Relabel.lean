@@ -55,17 +55,20 @@ theorem relabelCohomologyIso_cohomologyClass_factorSet {E : Type*} [Group E]
   subst hS
   have hσr : (σ.relabel eM eG) 1 = 1 := (σ.relabel_one_eq_one_iff eM eG).2 hσ
   rw [← cohomologyClass_factorSet_eq (σ.relabel eM eG) σ' hσr hσ' hact',
-    FactorSet.cohomologyClass_def, FactorSet.cohomologyClass_def,
-    eM.relabelCohomologyIso_hom, H2π_comp_map_apply]
+    FactorSet.cohomologyClass_def, FactorSet.cohomologyClass_def]
+  unfold relabelCohomologyIso
+  rw [groupCohomology.mapIso_hom, H2π_comp_map_apply]
   refine congrArg (H2π (Rep.ofMulDistribMulAction G' M')) (cocycles₂_ext fun g₁' g₂' ↦ ?_)
-  rw [TauCeti.groupCohomology.mapCocycles₂_apply, FactorSet.coe_toCocycles₂,
-    FactorSet.coe_toCocycles₂, coe_factorSet, coe_factorSet]
+  rw [TauCeti.groupCohomology.mapCocycles₂_apply]
   refine (Rep.toAdditive (M := G') (G := M')).injective ?_
-  refine (eM.toAdditive_ofMulDistribMulActionResHom_hom eG hsmul _).trans ?_
-  refine .trans ?_ (Rep.toAdditive_apply (M := G') (G := M') _).symm
-  refine (congrArg (fun z ↦ Additive.ofMul (eM.symm (Additive.toMul z)))
-    (Rep.toAdditive_apply (M := G) (G := M) _)).trans ?_
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_ofHom]
   dsimp only
+  rw [LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    AddEquiv.trans_apply, AddEquiv.apply_symm_apply, MulEquiv.toAdditive_apply_apply]
+  rw [FactorSet.coe_toCocycles₂, FactorSet.coe_toCocycles₂, coe_factorSet, coe_factorSet]
+  refine (congrArg (fun z ↦ Additive.ofMul (eM.symm (Additive.toMul z)))
+    (Rep.toAdditive_apply _)).trans ?_
+  refine .trans ?_ (Rep.toAdditive_apply _).symm
   rw [toMul_ofMul]
   exact congrArg Additive.ofMul (σ.factorSetFun_relabel eM eG g₁' g₂').symm
 
