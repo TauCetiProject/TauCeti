@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Analysis.Normed.Module.Basic
@@ -62,6 +63,8 @@ for set and probability integrals.
 * `Multiset.integrable_sum_map_dirac` and `Multiset.integral_sum_map_dirac`: every function is
   integrable against the counting measure `∑_{x ∈ s} δₓ` of a multiset `s`, with integral the sum
   of its values over `s`. Its measure-level facts are in `TauCeti.MeasureTheory.Measure.Dirac`.
+* `Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem`: a function vanishing on `s` has
+  integral zero against that counting measure, with no measurability assumption on singletons.
 
 ## Measures carried by the roots of a polynomial
 
@@ -301,7 +304,23 @@ end MeasureTheory
 
 namespace Multiset
 
-variable {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [NormedAddCommGroup E]
+variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+
+/-- A function vanishing at every point of a multiset `s` has integral zero against the counting
+measure `∑_{x ∈ s} δₓ`. Neither singletons nor the function need be measurable. -/
+theorem integral_sum_map_dirac_eq_zero_of_forall_mem [NormedSpace ℝ E] {s : Multiset X}
+    {g : X → E} (hg : ∀ x ∈ s, g x = 0) : ∫ x, g x ∂(s.map Measure.dirac).sum = 0 := by
+  by_cases hint : Integrable g (s.map Measure.dirac).sum
+  swap
+  · exact integral_undef hint
+  -- Pass to a strongly measurable representative `h`. It agrees with `g` at each point of `s`,
+  -- as each point is an atom of the measure, so it vanishes off a measurable null set.
+  obtain ⟨h, hhm, hgh⟩ := hint.aestronglyMeasurable
+  exact integral_eq_zero_of_ae (hgh.trans (ae_iff.2 (sum_map_dirac_apply_eq_zero
+    (hhm.measurableSet_eq_fun stronglyMeasurable_const).compl fun x hx hne ↦
+      hne ((Filter.eventually_pure.1 (pure_le_ae_sum_map_dirac hx hgh)).symm.trans (hg x hx)))))
+
+variable [MeasurableSingletonClass X]
 
 /-- Every function is integrable against the counting measure `∑_{x ∈ s} δₓ` of a multiset. -/
 theorem integrable_sum_map_dirac (s : Multiset X) (g : X → E) :
@@ -1262,35 +1281,9 @@ open Polynomial in
 measurable structure on the coefficients. -/
 theorem _root_.Polynomial.integral_norm_eval_sq_sum_roots_eq_zero {R : Type*} [NormedCommRing R]
     [IsDomain R] [MeasurableSpace R] (p : R[X]) :
-    ∫ w, ‖p.eval w‖ ^ 2 ∂(p.roots.map Measure.dirac).sum = 0 := by
-  by_cases hint : Integrable (fun w ↦ ‖p.eval w‖ ^ 2) (p.roots.map Measure.dirac).sum
-  swap
-  · exact integral_undef hint
-  -- Singletons need not be measurable, so pass to a strongly measurable representative `g`. It
-  -- agrees with `‖p.eval‖ ^ 2` at each root, as each root is an atom of the measure.
-  obtain ⟨g, hgm, hg⟩ := hint.aestronglyMeasurable
-  have hroot : ∀ r ∈ p.roots, g r = 0 := fun r hr ↦ by
-    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem hr
-    have hr' : ∀ᵐ w ∂Measure.dirac r, ‖p.eval w‖ ^ 2 = g w := by
-      have := hg
-      rw [ht, Multiset.map_cons, Multiset.sum_cons] at this
-      exact (ae_add_measure_iff.1 this).1
-    have hmem : r ∉ {w | ¬‖p.eval w‖ ^ 2 = g w} := fun hmem ↦ by
-      have h1 := Measure.le_dirac_apply (s := {w | ¬‖p.eval w‖ ^ 2 = g w}) (a := r)
-      rw [Set.indicator_of_mem hmem, ae_iff.1 hr'] at h1
-      exact one_ne_zero (nonpos_iff_eq_zero.1 h1)
-    simpa [(mem_roots'.1 hr).2.eq_zero, eq_comm] using hmem
-  have hmeas : MeasurableSet {w | g w = 0} := hgm.measurable (measurableSet_singleton 0)
-  have hzero : ∀ s : Multiset R, (∀ r ∈ s, g r = 0) →
-      ∀ᵐ w ∂(s.map Measure.dirac).sum, g w = 0 := by
-    intro s
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      intro h
-      simp only [Multiset.map_cons, Multiset.sum_cons, ae_add_measure_iff, ae_dirac_iff hmeas]
-      exact ⟨h a (Multiset.mem_cons_self a s), ih fun r hr ↦ h r (Multiset.mem_cons_of_mem hr)⟩
-  exact integral_eq_zero_of_ae (hg.trans (hzero _ hroot))
+    ∫ w, ‖p.eval w‖ ^ 2 ∂(p.roots.map Measure.dirac).sum = 0 :=
+  Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem fun r hr ↦ by
+    simp [(mem_roots'.1 hr).2.eq_zero]
 
 /-- **Chebyshev's inequality for truncations.** For `k < l`, the level set `{l < g}` in a
 set `s` has measure at most `∫_s ((g - k)⁺)² / (l - k)²`, when `((g - k)⁺)²` is
