@@ -136,8 +136,7 @@ theorem Rat.log_abs_discr_le (K L : Type*) [Field K] [NumberField K] [Field L] [
     rw [← discr_eq_discr_of_ringEquiv ℚ e]
     simp
   let : NeZero N := ⟨hN⟩
-  have hpos : 0 < |(NumberField.discr K : ℝ)| :=
-    abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
+  have hpos : 0 < |(NumberField.discr K : ℝ)| := NumberField.abs_cast_discr_pos K
   have hdeg : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
   have hlog := Real.log_le_log (x := rootDiscr K) (y := (N : ℝ))
     (by rw [rootDiscr_def, Int.cast_abs]; exact Real.rpow_pos_of_pos hpos _)

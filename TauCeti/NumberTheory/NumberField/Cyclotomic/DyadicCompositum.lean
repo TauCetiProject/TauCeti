@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Embedding
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # Degrees and discriminants of composita with dyadic cyclotomic layers
@@ -87,11 +88,11 @@ theorem exists_finrank_sup_adjoin_add_inv_two_pow_mem_Icc (M : IntermediateField
   simpa only [one_mul] using
     mul_le_mul_of_nonneg_right hc₁ (by positivity : (0 : ℝ) ≤ 2 ^ (k + j + 1))
 
-open Module NumberField
+open Module _root_.NumberField
 
 /-- The full dyadic layer over `M`, with two rational square roots adjoined, has degree at most
 `8 * 2^n * [M : ℚ]`. This bound does not require disjointness of any of the factors. -/
-theorem finrank_fullDyadicLayer_le (M : IntermediateField ℚ L) (n : ℕ)
+theorem finrank_sup_field_sup_adjoin_sup_adjoin_le (M : IntermediateField ℚ L) (n : ℕ)
     {a b : ℚ} {x y : L} (hx : x ^ 2 = algebraMap ℚ L a) (hy : y ^ 2 = algebraMap ℚ L b) :
     finrank ℚ ↥(M ⊔ T.field ℚ (2 ^ (n + 2)) ⊔ ℚ⟮x⟯ ⊔ ℚ⟮y⟯) ≤
       8 * 2 ^ n * finrank ℚ M := by
@@ -112,7 +113,7 @@ theorem finrank_fullDyadicLayer_le (M : IntermediateField ℚ L) (n : ℕ)
 /-- The full dyadic layer with square roots of two integers adjoined lies in the cyclotomic
 field of level `N` when `N` is a multiple of the dyadic level and of four times each absolute
 radicand, and that field already contains the base. -/
-theorem fullDyadicLayer_le_field {M : IntermediateField ℚ L} {N : ℕ} [NeZero N]
+theorem sup_field_sup_adjoin_sup_adjoin_le_field {M : IntermediateField ℚ L} {N : ℕ} [NeZero N]
     (hM : M ≤ T.field ℚ N) {n : ℕ} {a b : ℤ} (hn : 2 ^ (n + 2) ∣ N) (ha : 4 * a.natAbs ∣ N)
     (hb : 4 * b.natAbs ∣ N) {x y : L} (hx : x ^ 2 = (a : L)) (hy : y ^ 2 = (b : L)) :
     M ⊔ T.field ℚ (2 ^ (n + 2)) ⊔ ℚ⟮x⟯ ⊔ ℚ⟮y⟯ ≤ T.field ℚ N := by
@@ -124,7 +125,8 @@ theorem fullDyadicLayer_le_field {M : IntermediateField ℚ L} {N : ℕ} [NeZero
 
 /-- At height `n`, the logarithmic absolute discriminant of the full dyadic layer is at most
 its degree times the logarithm of the ambient cyclotomic level. -/
-theorem log_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {f : ℕ} [NeZero f]
+theorem log_abs_discr_sup_field_sup_adjoin_sup_adjoin_le
+    {M : IntermediateField ℚ L} {f : ℕ} [NeZero f]
     (hM : M ≤ T.field ℚ f) (n : ℕ) {q r : ℕ} [NeZero q] [NeZero r] {x y : L}
     (hx : x ^ 2 = -(q : L)) (hy : y ^ 2 = -(r : L))
     [NumberField ↥(M ⊔ T.field ℚ (2 ^ (n + 2)) ⊔ ℚ⟮x⟯ ⊔ ℚ⟮y⟯)] :
@@ -136,7 +138,7 @@ theorem log_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {f : ℕ}
   let E := T.field ℚ N
   have hN : N = 4 * 2 ^ n * f * q * r := by dsimp [N]; rw [pow_add]; ring
   have hFE : F ≤ E := by
-    apply T.fullDyadicLayer_le_field (a := -(q : ℤ)) (b := -(r : ℤ)) _ _ _ _
+    apply T.sup_field_sup_adjoin_sup_adjoin_le_field (a := -(q : ℤ)) (b := -(r : ℤ)) _ _ _ _
       (by simpa using hx) (by simpa using hy)
     · exact hM.trans (T.field_le ℚ ((dvd_mul_left ..).trans
         ((dvd_mul_right ..).trans (dvd_mul_right ..))))
@@ -152,7 +154,8 @@ theorem log_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {f : ℕ}
 /-- At any height `n ≤ j`, the discriminant term `log (2 * |d|)` of a full dyadic layer has
 an affine upper bound in `log q + log r` with coefficients depending only on `j`, the base
 cyclotomic level `f` and the degree of the base field. -/
-theorem log_two_mul_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {f : ℕ} [NeZero f]
+theorem log_two_mul_abs_discr_sup_field_sup_adjoin_sup_adjoin_le
+    {M : IntermediateField ℚ L} {f : ℕ} [NeZero f]
     (hM : M ≤ T.field ℚ f) {n j : ℕ} (hn : n ≤ j) {q r : ℕ} [NeZero q] [NeZero r]
     {x y : L} (hx : x ^ 2 = -(q : L)) (hy : y ^ 2 = -(r : L))
     [NumberField ↥(M ⊔ T.field ℚ (2 ^ (n + 2)) ⊔ ℚ⟮x⟯ ⊔ ℚ⟮y⟯)] :
@@ -164,12 +167,12 @@ theorem log_two_mul_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {
   have hx' : x ^ 2 = algebraMap ℚ L (-(q : ℚ)) := by simpa using hx
   have hy' : y ^ 2 = algebraMap ℚ L (-(r : ℚ)) := by simpa using hy
   have hdeg : (finrank ℚ F : ℝ) ≤ 8 * 2 ^ j * (finrank ℚ M : ℝ) := by
-    exact_mod_cast (T.finrank_fullDyadicLayer_le M n hx' hy').trans
+    exact_mod_cast (T.finrank_sup_field_sup_adjoin_sup_adjoin_le M n hx' hy').trans
       (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hn)))
   have hf₀ : (0 : ℝ) < f := Nat.cast_pos.mpr (NeZero.pos f)
   have hq₀ : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
   have hr₀ : (0 : ℝ) < r := Nat.cast_pos.mpr (NeZero.pos r)
-  have hd : |(discr F : ℝ)| ≠ 0 := abs_ne_zero.mpr (Int.cast_ne_zero.mpr (discr_ne_zero F))
+  have hd : |(discr F : ℝ)| ≠ 0 := (abs_cast_discr_pos F).ne'
   have hlog : 0 ≤ Real.log ((2 : ℝ) ^ (n + 2) * f * q * r) := by
     apply Real.log_nonneg
     have hN : 1 ≤ 2 ^ (n + 2) * f * q * r := Nat.one_le_iff_ne_zero.mpr (by simp [NeZero.ne])
@@ -177,8 +180,8 @@ theorem log_two_mul_abs_discr_fullDyadicLayer_le {M : IntermediateField ℚ L} {
   dsimp only
   rw [Real.log_mul two_ne_zero hd]
   apply add_le_add_right
-  refine (T.log_abs_discr_fullDyadicLayer_le hM n hx hy).trans ((mul_le_mul_of_nonneg_right
-    hdeg hlog).trans (mul_le_mul_of_nonneg_left ?_ (by positivity)))
+  refine (T.log_abs_discr_sup_field_sup_adjoin_sup_adjoin_le hM n hx hy).trans
+    ((mul_le_mul_of_nonneg_right hdeg hlog).trans (mul_le_mul_of_nonneg_left ?_ (by positivity)))
   rw [Real.log_mul (by positivity) hr₀.ne', Real.log_mul (by positivity) hq₀.ne',
     Real.log_mul (by positivity) hf₀.ne', Real.log_pow, Nat.cast_add, Nat.cast_ofNat]
   gcongr
