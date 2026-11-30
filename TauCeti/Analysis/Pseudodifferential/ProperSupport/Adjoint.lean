@@ -46,7 +46,8 @@ The adjoint symbol is determined by its defining identity
 (`TauCeti.Symbol.eq_properAdjoint_iff`). Consequently it does not depend on the radius `R`, it is
 again properly supported, with kernel within every distance larger than `R` of the diagonal
 (`TauCeti.Symbol.HasNearDiagonalKernel.properAdjoint`), taking adjoint symbols is an involution
-(`TauCeti.Symbol.properAdjoint_properAdjoint`), and for a symbol that also has compact spatial
+(`TauCeti.Symbol.properAdjoint_properAdjoint`), the adjoint of a smoothing symbol is smoothing
+(`TauCeti.Symbol.IsSmoothing.properAdjoint`), and for a symbol that also has compact spatial
 support it is the adjoint symbol `TauCeti.Symbol.adjoint` given by Fourier transforms of the
 position slices (`TauCeti.Symbol.properAdjoint_eq_adjoint`).
 
@@ -300,6 +301,18 @@ theorem properAdjoint_congr {R' : ℝ} (ha : a.HasNearDiagonalKernel R)
     funext fun x ↦ by
       rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
         adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply]
+
+/-- **The adjoint of a smoothing symbol is smoothing**: if the formal adjoint of `Op(a)` is the
+quantization of the adjoint symbol `a*`, and `a` has every order, then so does `a*`. -/
+theorem IsSmoothing.properAdjoint (ha : a.HasNearDiagonalKernel R) (has : a.IsSmoothing) :
+    (properAdjoint a ha).IsSmoothing := isSmoothing_iff.2 fun m' ↦ by
+  obtain ⟨b, hb⟩ := isSmoothing_iff.1 has m'
+  have hbR : b.HasNearDiagonalKernel R :=
+    hasNearDiagonalKernel_iff.2 fun u x hu ↦ by rw [hb]; exact hasNearDiagonalKernel_iff.1 ha u x hu
+  refine ⟨b.properAdjoint hbR, coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq
+    fun φ ↦ funext fun x ↦ ?_⟩
+  rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
+    adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply, hb]
 
 /-- **The formula for the adjoint symbol.** For a smooth compactly supported cutoff `χ` equal to
 `1` near the closed ball of radius `R`, the adjoint symbol `a*` is the left symbol of the amplitude
