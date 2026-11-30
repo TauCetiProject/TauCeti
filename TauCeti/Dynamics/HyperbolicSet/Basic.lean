@@ -15,11 +15,11 @@ import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 Let `f` be a `C¹` diffeomorphism of a manifold `M` whose tangent spaces carry the norms of a
 Riemannian metric, registered through `Bundle.RiemannianBundle`. A *hyperbolic splitting* of `f`
-over a set `Λ` (`TauCeti.HyperbolicSplitting`) consists of constants `C > 0` and `0 < λ < 1`
-and, at every `x ∈ Λ`, complementary subspaces `E^s_x` and `E^u_x` of `T_xM` carried by `Df_x`
-onto `E^s_(fx)` and `E^u_(fx)`, such that `|D(fⁿ)_x v| ≤ Cλⁿ|v|` on `E^s_x` and
-`|D(f⁻ⁿ)_x v| ≤ Cλⁿ|v|` on `E^u_x` for all `n ≥ 0`. The splitting is not required to be
-continuous in `x`.
+over a set `Λ` mapped into itself by `f` (`TauCeti.HyperbolicSplitting`) consists of constants
+`C > 0` and `0 < λ < 1` and, at every `x ∈ Λ`, complementary subspaces `E^s_x` and `E^u_x` of
+`T_xM` carried by `Df_x` onto `E^s_(fx)` and `E^u_(fx)`, such that `|D(fⁿ)_x v| ≤ Cλⁿ|v|` on
+`E^s_x` and `|D(f⁻ⁿ)_x v| ≤ Cλⁿ|v|` on `E^u_x` for all `n ≥ 0`. The splitting is not required to
+be continuous in `x`.
 
 A compact set `Λ` with `f(Λ) = Λ` is a *hyperbolic set* of `f` (`TauCeti.IsHyperbolicSet`) when
 the metric varies continuously (`IsContinuousRiemannianBundle`) and `f` has a hyperbolic splitting
@@ -69,30 +69,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
-/-- A hyperbolic splitting of a `C¹` diffeomorphism `f` over a set `Λ`: constants `C > 0` and
-`0 < λ < 1` and, at every `x ∈ Λ`, complementary subspaces `E^s_x`, `E^u_x` of `T_xM` with
-`Df_x(E^s_x) = E^s_(fx)` and `Df_x(E^u_x) = E^u_(fx)`, such that `|D(fⁿ)_x v| ≤ Cλⁿ|v|` for
-`v ∈ E^s_x` and `|D(f⁻ⁿ)_x v| ≤ Cλⁿ|v|` for `v ∈ E^u_x`, for all `n ≥ 0`. The norms are those
-of the Riemannian metric on the tangent bundle; `TauCeti.IsHyperbolicSet` adds the continuity of
-the metric. The subspaces at points outside `Λ` play no role. -/
+/-- A hyperbolic splitting of a `C¹` diffeomorphism `f` over a set `Λ` with `f(Λ) ⊆ Λ`: constants
+`C > 0` and `0 < λ < 1` and, at every `x ∈ Λ`, complementary subspaces `E^s_x`, `E^u_x` of
+`T_xM` with `Df_x(E^s_x) = E^s_(fx)` and `Df_x(E^u_x) = E^u_(fx)`, such that
+`|D(fⁿ)_x v| ≤ Cλⁿ|v|` for `v ∈ E^s_x` and `|D(f⁻ⁿ)_x v| ≤ Cλⁿ|v|` for `v ∈ E^u_x`, for all
+`n ≥ 0`. The norms are those of the Riemannian metric on the tangent bundle;
+`TauCeti.IsHyperbolicSet` adds the continuity of the metric. The subspaces are indexed by the
+points of `Λ` only. -/
+@[ext]
 structure HyperbolicSplitting (f : M ≃ₘ^1⟮I, I⟯ M) (Λ : Set M) where
   /-- The multiplicative constant `C` of the hyperbolicity estimates. -/
   C : ℝ
   /-- The contraction rate `λ` of the hyperbolicity estimates. -/
   rate : ℝ
   /-- The stable subspace `E^s_x` of `T_xM`. -/
-  stable : ∀ x : M, Submodule ℝ (TangentSpace I x)
+  stable : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))
   /-- The unstable subspace `E^u_x` of `T_xM`. -/
-  unstable : ∀ x : M, Submodule ℝ (TangentSpace I x)
+  unstable : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))
+  mapsTo : MapsTo f Λ Λ
   C_pos : 0 < C
   rate_pos : 0 < rate
   rate_lt_one : rate < 1
-  isCompl : ∀ x ∈ Λ, IsCompl (stable x) (unstable x)
-  map_stable : ∀ x ∈ Λ, (stable x).map (mfderiv I I f x).toLinearMap = stable (f x)
-  map_unstable : ∀ x ∈ Λ, (unstable x).map (mfderiv I I f x).toLinearMap = unstable (f x)
-  norm_stable_le : ∀ x ∈ Λ, ∀ n : ℕ, ∀ v ∈ stable x,
+  isCompl : ∀ x : Λ, IsCompl (stable x) (unstable x)
+  map_stable : ∀ x : Λ,
+    (stable x).map (mfderiv I I f x).toLinearMap = stable ⟨f x, mapsTo x.property⟩
+  map_unstable : ∀ x : Λ,
+    (unstable x).map (mfderiv I I f x).toLinearMap = unstable ⟨f x, mapsTo x.property⟩
+  norm_stable_le : ∀ x : Λ, ∀ n : ℕ, ∀ v ∈ stable x,
     ‖mfderiv I I (⇑f)^[n] x v‖ ≤ C * rate ^ n * ‖v‖
-  norm_unstable_le : ∀ x ∈ Λ, ∀ n : ℕ, ∀ v ∈ unstable x,
+  norm_unstable_le : ∀ x : Λ, ∀ n : ℕ, ∀ v ∈ unstable x,
     ‖mfderiv I I (⇑f.symm)^[n] x v‖ ≤ C * rate ^ n * ‖v‖
 
 /-- A compact set `Λ` with `f(Λ) = Λ` is a hyperbolic set of a `C¹` diffeomorphism `f`, for the
@@ -113,22 +118,24 @@ namespace HyperbolicSplitting
 
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
 
-/-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'`, with the same
-subspaces and constants. -/
+/-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'` mapped into itself by
+`f`, with the same subspaces and constants. -/
 @[expose, simps]
-def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) : HyperbolicSplitting I f Λ' where
+def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) (hf : MapsTo f Λ' Λ') :
+    HyperbolicSplitting I f Λ' where
   C := S.C
   rate := S.rate
-  stable := S.stable
-  unstable := S.unstable
+  stable x := S.stable (inclusion h x)
+  unstable x := S.unstable (inclusion h x)
+  mapsTo := hf
   C_pos := S.C_pos
   rate_pos := S.rate_pos
   rate_lt_one := S.rate_lt_one
-  isCompl x hx := S.isCompl x (h hx)
-  map_stable x hx := S.map_stable x (h hx)
-  map_unstable x hx := S.map_unstable x (h hx)
-  norm_stable_le x hx := S.norm_stable_le x (h hx)
-  norm_unstable_le x hx := S.norm_unstable_le x (h hx)
+  isCompl x := S.isCompl (inclusion h x)
+  map_stable x := S.map_stable (inclusion h x)
+  map_unstable x := S.map_unstable (inclusion h x)
+  norm_stable_le x := S.norm_stable_le (inclusion h x)
+  norm_unstable_le x := S.norm_unstable_le (inclusion h x)
 
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and
@@ -139,14 +146,15 @@ def empty : HyperbolicSplitting I f ∅ where
   rate := 1 / 2
   stable _ := ⊥
   unstable _ := ⊥
+  mapsTo := mapsTo_empty _ _
   C_pos := one_pos
   rate_pos := by norm_num
   rate_lt_one := by norm_num
-  isCompl _ hx := hx.elim
-  map_stable _ hx := hx.elim
-  map_unstable _ hx := hx.elim
-  norm_stable_le _ hx := hx.elim
-  norm_unstable_le _ hx := hx.elim
+  isCompl x := x.property.elim
+  map_stable x := x.property.elim
+  map_unstable x := x.property.elim
+  norm_stable_le x := x.property.elim
+  norm_unstable_le x := x.property.elim
 
 end HyperbolicSplitting
 
@@ -184,7 +192,7 @@ theorem IsHyperbolicSet.subset (h : IsHyperbolicSet I f Λ) (hcl : IsClosed Λ')
     (himage : ⇑f '' Λ' = Λ') : IsHyperbolicSet I f Λ' :=
   have := h.isContinuousRiemannianBundle
   .mk (h.isCompact.of_isClosed_subset hcl hsub) himage
-    (h.nonempty_hyperbolicSplitting.some.mono hsub)
+    (h.nonempty_hyperbolicSplitting.some.mono hsub (mapsTo_iff_image_subset.2 himage.subset))
 
 theorem isAnosov_iff : IsAnosov I f ↔ CompactSpace M ∧ IsHyperbolicSet I f univ :=
   Iff.rfl
@@ -239,11 +247,11 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
         S.C).mul_const ‖v‖
     refine le_antisymm (ge_of_tendsto' hlim fun n ↦ ?_) (norm_nonneg v)
     simpa only [norm_mfderiv_iterate_refl] using hp n v hv
-  have hs := hzero (S.stable x) fun n ↦ S.norm_stable_le x hx n
-  have hu := hzero (S.unstable x) fun n v hv ↦ by
-    have := S.norm_unstable_le x hx n v hv
+  have hs := hzero (S.stable ⟨x, hx⟩) fun n ↦ S.norm_stable_le ⟨x, hx⟩ n
+  have hu := hzero (S.unstable ⟨x, hx⟩) fun n v hv ↦ by
+    have := S.norm_unstable_le ⟨x, hx⟩ n v hv
     rwa [Diffeomorph.symm_refl] at this
-  have hcompl := S.isCompl x hx
+  have hcompl := S.isCompl ⟨x, hx⟩
   have htop := hcompl.sup_eq_top
   rw [hs, hu, bot_sup_eq] at htop
   have : Nontrivial (TangentSpace I x) := inferInstanceAs (Nontrivial E)
