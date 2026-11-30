@@ -162,7 +162,7 @@ theorem exists_holderWith_comp_coords [NormedAddCommGroup E] [NormedAddCommGroup
       dist (f (p.space - z.1, p.time - z.2)) (f (q.space - z.1, q.time - z.2)) ≤
         C * dist p q := by
     by_cases hd : dist p q ≤ 1
-    · have ht := abs_time_sub_le_dist_of_dist_le_one p q hd
+    · have ht := (abs_time_sub_le_dist_sq p q).trans (pow_le_of_le_one dist_nonneg hd two_ne_zero)
       calc
         _ ≤ K * dist (p.space - z.1, p.time - z.2) (q.space - z.1, q.time - z.2) :=
           hf.dist_le_mul _ _
