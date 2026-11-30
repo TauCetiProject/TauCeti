@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GraphOfGroups.BassSerre.Tree
 public import TauCeti.GroupTheory.GraphOfGroups.FreeProduct
 public import TauCeti.GroupTheory.GTree.Restrict
+import TauCeti.GroupTheory.Coprod.Basic
 
 /-!
 # The Bass–Serre tree of a free product
@@ -92,6 +93,10 @@ noncomputable def freeProductTree.vertex (i : ι) : (freeProductTree M X).V :=
 
 variable {M X}
 
+-- The proofs below use that `freeProductTree M X` is, by definition, the Bass–Serre tree
+-- restricted along `toπ₁ M X`, so its vertices and darts are those of the Bass–Serre tree, and
+-- that `freeProductTree.vertex M X i` is `bassSerreVertex (spokePath M X i)`.
+
 private theorem toπ₁_bijective : Function.Bijective (toπ₁ M X) :=
   (π₁Equiv (freeProduct M X) (starRose.center ι X) (starRoseTree ι X)).symm.bijective.comp
     (freeProductHom_bijective M X)
@@ -159,7 +164,7 @@ noncomputable def freeProductTree.quotientIso :
     (bassSerreQuotientIso _ _ ((starRose ι X).connected_iff.1 (starRose_connected ι X)).2)
 
 /-- The orbit of `vertex i` is the vertex `tip i` of the star of a rose. -/
-@[simp] theorem freeProductTree.quotientIso_vertex (i : ι) :
+@[simp] theorem freeProductTree.quotientIso_equivV_quotientMap_vertex (i : ι) :
     (freeProductTree.quotientIso M X).equivV
       ((freeProductTree M X).quotientMap.mapV (freeProductTree.vertex M X i)) =
         starRose.tip X i := by
@@ -173,22 +178,18 @@ variable (M) in
 /-- **The tree of a free product.** The free product `∗ᵢ Mᵢ` acts without inversions on a tree
 with trivial dart stabilizers, with a vertex `t i` for each `i` whose stabilizer is the factor
 `Mᵢ`, such that every vertex with nontrivial stabilizer is a translate of some `t i`, and no
-translate of `t i` is `t i'` for `i ≠ i'`. The tree is `freeProductTree M PEmpty`, restricted
-along `Monoid.Coprod.inl`. -/
+translate of `t i` is `t i'` for `i ≠ i'`. Such a tree is `freeProductTree M PEmpty`, on which
+`∗ᵢ Mᵢ` acts through `Monoid.Coprod.inl`. -/
 theorem exists_gTree_coprodI :
     ∃ (T : GTree.{max u w, max u w} (CoprodI M)) (t : ι → T.V),
       (∀ e : T.E, stabilizer (CoprodI M) e = ⊥) ∧
       (∀ i, stabilizer (CoprodI M) (t i) = (CoprodI.of (M := M) (i := i)).range) ∧
       (∀ y : T.V, stabilizer (CoprodI M) y = ⊥ ∨ ∃ i, ∃ g : CoprodI M, g • t i = y) ∧
       (∀ i i' (g : CoprodI M), g • t i = t i' → i = i') := by
-  -- With no free generators, `inl` is bijective: composed with `toπ₁` it is `coprodIEquivπ₁`.
+  -- With no free generators, `inl` is bijective.
   have hinl : Function.Bijective
-      (Coprod.inl : CoprodI M →* Coprod (CoprodI M) (FreeGroup PEmpty.{1})) := by
-    have : (toπ₁ M PEmpty.{1}).comp Coprod.inl = (coprodIEquivπ₁ M).toMonoidHom :=
-      CoprodI.ext_hom _ _ fun i ↦ MonoidHom.ext fun m ↦
-        (toπ₁_inl_of (X := PEmpty) m).trans (coprodIEquivπ₁_of M m).symm
-    rw [← toπ₁_bijective.of_comp_iff', ← MonoidHom.coe_comp, this]
-    exact (coprodIEquivπ₁ M).bijective
+      (Coprod.inl : CoprodI M →* Coprod (CoprodI M) (FreeGroup PEmpty.{1})) :=
+    Coprod.inl_bijective
   refine ⟨(freeProductTree M PEmpty.{1}).comap Coprod.inl, freeProductTree.vertex M PEmpty,
     fun e ↦ ?_, fun i ↦ ?_, fun y ↦ ?_, fun i i' g h ↦ freeProductTree.eq_of_smul_vertex_eq
       ((GTree.comap_smul_vertex _ _ g _).symm.trans h)⟩
