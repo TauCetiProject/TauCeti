@@ -21,18 +21,24 @@ Because `CompactlyGenerated.{u, w}` is braided and monoidal closed, both `tensor
 `tensorRight X` preserve all colimits, so by `TauCeti.CategoryTheory.Monoidal.SiftedColimits` the
 forgetful functors from `Mon CompactlyGenerated.{u, w}`, `CommMon CompactlyGenerated.{u, w}`,
 `Grp CompactlyGenerated.{u, w}`, and `CommGrp CompactlyGenerated.{u, w}` create all sifted colimits
-(in particular filtered and sequential colimits). Conversely, a group object `X` whose ordinary
-Cartesian square `X × X` is `u`-compactly generated yields a `Group` and `IsTopologicalGroup`
-structure on `X`.
+(in particular filtered and sequential colimits). Conversely, any monoid or group object `X` in
+`CompactlyGenerated.{u, w}` carries a `Monoid` or `Group` structure (`monoidOfMonObj`,
+`groupOfGrpObj`), every monoid-object morphism induces a `MonoidHom` (`monoidHomOfIsMonHom`), and
+when the ordinary Cartesian square `X × X` is `u`-compactly generated, `X` is an
+`IsTopologicalGroup` (`isTopologicalGroup_of_grpObj`).
 
 ## Main declarations
 
 * `CompactlyGenerated.instMonObjOf`, `CompactlyGenerated.instIsCommMonObjOf`,
-  `CompactlyGenerated.instGrpObjOf`, `CompactlyGenerated.instIsMonHomOfHom`: topological monoids
-  and groups of `u`-compactly generated spaces as monoid and group objects.
-* `CompactlyGenerated.groupOfGrpObj`, `CompactlyGenerated.isTopologicalGroup_of_grpObj`,
-  `CompactlyGenerated.monoidHomOfIsMonHom`: extracting a `Group` and `IsTopologicalGroup` from a
-  `GrpObj` whose Cartesian square is compactly generated.
+  `CompactlyGenerated.instGrpObjOf`, `CompactlyGenerated.instIsMonHomOfHom`: topological monoids,
+  groups, and continuous monoid homomorphisms of `u`-compactly generated spaces as monoid/group
+  objects and their morphisms.
+* `CompactlyGenerated.monoidOfMonObj`, `CompactlyGenerated.groupOfGrpObj`: extracting a `Monoid`
+  or `Group` structure on the underlying type of any `MonObj` or `GrpObj`.
+* `CompactlyGenerated.isTopologicalGroup_of_grpObj`: extracting `IsTopologicalGroup` on a `GrpObj`
+  whose ordinary Cartesian square `X × X` is `u`-compactly generated.
+* `CompactlyGenerated.monoidHomOfIsMonHom`: turning an `IsMonHom` morphism between `MonObj`s into
+  a `MonoidHom` (with respect to `monoidOfMonObj`).
 -/
 
 public section
