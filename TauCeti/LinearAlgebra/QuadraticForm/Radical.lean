@@ -240,12 +240,7 @@ theorem orthogonal_polarBilin_eq_radical_of_isCompl [Invertible (2 : R)]
     (Q : QuadraticForm R M) {C : Submodule R M} (hC : IsCompl Q.radical C) :
     LinearMap.BilinForm.orthogonal Q.polarBilin C = Q.radical := by
   rw [radical_eq_ker_polarBilin] at hC ⊢
-  calc
-    LinearMap.BilinForm.orthogonal Q.polarBilin C =
-        LinearMap.BilinForm.orthogonal Q.polarBilin (C ⊔ Q.polarBilin.ker) :=
-      (Submodule.orthogonalBilin_sup_ker Q.polarBilin C).symm
-    _ = LinearMap.BilinForm.orthogonal Q.polarBilin ⊤ := by rw [hC.symm.sup_eq_top]
-    _ = Q.polarBilin.ker := LinearMap.BilinForm.orthogonal_top_eq_ker Q.isSymm_polarBilin.isRefl
+  exact Q.isSymm_polarBilin.isRefl.orthogonal_eq_ker_of_sup_eq_top hC.symm.sup_eq_top
 
 /-- Restricting a quadratic form to a complement of its radical gives a nondegenerate form. -/
 theorem nondegenerate_restrict_of_isCompl_radical [Invertible (2 : R)]
