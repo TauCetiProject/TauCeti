@@ -47,8 +47,9 @@ reverse inclusion, that a compactly supported symplectic isotopy with zero compa
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
 here.
 
-Vanishing of the ordinary flux is a weaker condition: on the cylinder, compactly supported shears
-with zero ordinary flux do not lie in `Ham_c` (`TauCeti.Geometry.Symplectic.Flux.Cylinder`).
+Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
+along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
+(`TauCeti.Geometry.Symplectic.Flux.Cylinder`).
 
 ## Main definitions
 
