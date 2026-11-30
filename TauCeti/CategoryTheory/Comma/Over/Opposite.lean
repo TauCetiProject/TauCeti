@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
-public import Mathlib.CategoryTheory.Opposites
 
 /-!
 # Under-objects as opposite over-objects
@@ -17,34 +16,44 @@ Mathlib's `Over.opEquivOpUnder` composed with the double-opposite equivalence, s
 
 ## Main declarations
 
-* `CategoryTheory.Under.equivOpOverOp`: the equivalence `Under i ≌ (Over (op i))ᵒᵖ`.
+* `TauCeti.underEquivOpOverOp`: the equivalence `Under i ≌ (Over (op i))ᵒᵖ`.
 * `CategoryTheory.Functor.map_under_w_unop`: the compatibility of a morphism under an object,
   after an opposite-valued functor and `unop`.
 -/
 
 @[expose] public section
 
-namespace CategoryTheory.Under
+namespace TauCeti
 
-open Opposite
+open CategoryTheory Opposite
 
 variable {I : Type*} [Category* I]
 
 /-- Reverse the structure arrows of the category under an object. -/
-def equivOpOverOp (i : I) : Under i ≌ (Over (op i))ᵒᵖ :=
+def underEquivOpOverOp (i : I) : Under i ≌ (Over (op i))ᵒᵖ :=
   (opOpEquivalence (Under i)).symm.trans (Over.opEquivOpUnder i).symm.op
 
 /-- The structure map of the corresponding over-object is the opposite arrow. -/
 @[simp]
-lemma equivOpOverOp_functor_obj_unop_hom (i : I) (a : Under i) :
-    (((equivOpOverOp i).functor.obj a).unop).hom = a.hom.op := rfl
+lemma underEquivOpOverOp_functor_obj_unop_hom (i : I) (a : Under i) :
+    (((underEquivOpOverOp i).functor.obj a).unop).hom = a.hom.op := rfl
 
 /-- The corresponding map of over-objects reverses the right component. -/
 @[simp]
-lemma equivOpOverOp_functor_map_unop_left (i : I) {a b : Under i} (f : a ⟶ b) :
-    (((equivOpOverOp i).functor.map f).unop).left = f.right.op := rfl
+lemma underEquivOpOverOp_functor_map_unop_left (i : I) {a b : Under i} (f : a ⟶ b) :
+    (((underEquivOpOverOp i).functor.map f).unop).left = f.right.op := rfl
 
-end CategoryTheory.Under
+/-- The structure map of the corresponding under-object is the opposite arrow. -/
+@[simp]
+lemma underEquivOpOverOp_inverse_obj_hom (i : I) (a : (Over (op i))ᵒᵖ) :
+    ((underEquivOpOverOp i).inverse.obj a).hom = a.unop.hom.unop := rfl
+
+/-- The corresponding map of under-objects reverses the left component. -/
+@[simp]
+lemma underEquivOpOverOp_inverse_map_right (i : I) {a b : (Over (op i))ᵒᵖ} (f : a ⟶ b) :
+    ((underEquivOpOverOp i).inverse.map f).right = f.unop.left.unop := rfl
+
+end TauCeti
 
 namespace CategoryTheory.Functor
 
