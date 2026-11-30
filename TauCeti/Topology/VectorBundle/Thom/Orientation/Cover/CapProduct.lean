@@ -164,38 +164,6 @@ local instance coverThomPairSndContinuousConstSMul : ContinuousConstSMul ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
   thomPairSndMulAction_continuousConstSMul
 
-omit [FiniteDimensional ℝ F] in
-/-- For a pair `P`, the inverse of the comparison of relative chains twisted by the constant system
-with relative singular chains sends the class of a simplex `τ` with coefficient `a` to the class
-of the twisted summand of `τ`: both complexes are quotients of the chains of `P.fst`, through the
-same comparison. -/
-private theorem twistedChainComplexConstantIso_inv_f_singularChainComplexπ_simplexChain
-    (P : TopPair.{w}) (m : ℕ) (τ : (TopCat.toSSet.obj P.fst) _⦋m⦌) (a : k) :
-    ((P.twistedChainComplexConstantIso (ModuleCat.of k k)).inv.f m).hom
-        ((P.singularChainComplexπ (ModuleCat.of k k)).f m (simplexChain τ a)) =
-      ((P.twistedChainComplexπ ((constantFunctor _).obj (ModuleCat.of k k))).f m).hom
-        ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) m τ).hom a) := by
-  have hc := congrArg (fun f ↦ (f.f m).hom
-      ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) m τ).hom a))
-    (P.twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom (ModuleCat.of k k))
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at hc
-  have hsum := congrArg (fun g ↦ (g ≫ (P.singularChainComplexπ (ModuleCat.of k k)).f m).hom a)
-    (ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f _ (ModuleCat.of k k) m τ)
-  -- the class of `τ` in the singular chains is the comparison of its twisted class
-  have hτ : (P.singularChainComplexπ (ModuleCat.of k k)).f m (simplexChain τ a) =
-      ((P.twistedChainComplexConstantIso (ModuleCat.of k k)).hom.f m).hom
-        (((P.twistedChainComplexπ ((constantFunctor _).obj (ModuleCat.of k k))).f m).hom
-          ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) m τ).hom a)) :=
-    hsum.symm.trans hc.symm
-  rw [hτ]
-  have hid := congrArg (fun g ↦ (g.f m).hom
-      (((P.twistedChainComplexπ ((constantFunctor _).obj (ModuleCat.of k k))).f m).hom
-        ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) m τ).hom a)))
-    (P.twistedChainComplexConstantIso (ModuleCat.of k k)).hom_inv_id
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f, ModuleCat.hom_comp,
-    ModuleCat.hom_id, LinearMap.comp_apply, LinearMap.id_apply] at hid
-  exact hid
-
 /-- The identification of the coinvariant relative chains of `(E', E'₀)` with the relative chains of
 `(E, E₀)` sends the class of `1 ⊗ σ`, for a simplex `σ` of `E'`, to the image of `q ∘ σ` in the
 relative chains of `(E, E₀)` with coefficients in the local system of the trivial representation. -/
@@ -216,8 +184,10 @@ private theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_singularC
           ((isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift
             |>.associatedLocalSystemTrivialIso k k).inv).f m).hom
         ((((thomPair F E).twistedChainComplexConstantIso (ModuleCat.of k k)).inv.f m).hom
-          (((thomPair F E).singularChainComplexπ (ModuleCat.of k k)).f m
-            (simplexChain ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ)
+          ((((thomPair F E).singularChainComplexπ (ModuleCat.of k k)).f m).hom
+            (((TopPair.toSSetPair.obj (thomPair F E)).right.ιChainComplex
+              (R := ModuleCat.of k k)
+              ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ)).hom
               1))) := by
   -- the relative identification is the absolute one read through the quotient maps
   have h := congrArg (fun f ↦ (f.f m).hom (Rep.coinvariantsTensorMk
@@ -234,7 +204,12 @@ private theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_singularC
   refine (Eq.trans ?_ h).trans ?_
   · -- the tensor-coinvariants functor acts on the class of `1 ⊗ σ` through the second factor
     exact congrArg _ (Rep.coinvariantsTensor_obj_map_coinvariantsTensorMk _ _ _ _).symm
-  · rw [twistedChainComplexConstantIso_inv_f_singularChainComplexπ_simplexChain]
+  · have hc := congrArg (fun g ↦ g.hom (1 : k))
+      ((thomPair F E).ιChainComplex_singularChainComplexπ_f_twistedChainComplexConstantIso_inv_f
+        (ModuleCat.of k k) m
+        ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ))
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hc
+    rw [hc]
     have hπ := congrArg (fun g ↦ g.hom
         ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) m
                 ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ)).hom
@@ -243,37 +218,14 @@ private theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_singularC
         ((isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift
             |>.associatedLocalSystemTrivialIso k k).inv m)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hπ
-    rw [hπ]
+    -- the right side is the left side of `hπ` once the composite is applied
+    refine Eq.trans ?_ hπ.symm
     -- `erw`: the coefficient `1` lies in `k`, which is only definitionally the fibre of the
     -- constant system at the initial vertex of `q ∘ σ`
     erw [twistedChainComplexCoefficientMap_f_ι_apply]
     congr 2
     exact (IsQuotientCoveringMap.associatedLocalSystemTrivialIso_inv_app_apply _ k k
       (initialSheet σ) 1).symm
-
-omit [FiniteDimensional ℝ F] [Fintype ι] in
-/-- Pushing the image of a simplex `σ` of `E'` in the relative chains of `(E', E'₀)` forward to
-`(E, E₀)` gives the image of `q ∘ σ`. -/
-private theorem singularChainComplexMap_coverThomPairMap_f_singularChainComplexπ (s : ℕ)
-    (σ : (TopCat.toSSet.obj
-      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst)
-        _⦋s + finrank ℝ F⦌) :
-    ((TopPair.singularChainComplexMap (coverThomPairMap F E ι) (ModuleCat.of k k)).f
-      (s + finrank ℝ F)).hom ((((thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B))
-        *ᵖ E)).singularChainComplexπ (ModuleCat.of k k)).f (s + finrank ℝ F)).hom
-          (simplexChain σ 1)) =
-      (((thomPair F E).singularChainComplexπ (ModuleCat.of k k)).f (s + finrank ℝ F)).hom
-        (simplexChain ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ)
-          1) := by
-  have hQ := congrArg (fun f ↦ (f.f (s + finrank ℝ F)).hom (simplexChain σ (1 : k)))
-    (TopPair.singularChainComplexπ_pair_naturality (coverThomPairMap F E ι) (ModuleCat.of k k))
-  simp only [HomologicalComplex.comp_f] at hQ
-  have h1 : ((SSet.chainComplexMap (TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι)))
-      (ModuleCat.of k k)).f (s + finrank ℝ F)).hom (simplexChain σ 1) =
-        simplexChain ((TopCat.toSSet.map (TopPair.Hom.fst (coverThomPairMap F E ι))).app _ σ) 1 :=
-    singularChains_map_f_simplexChain _ σ 1
-  exact hQ.symm.trans (congrArg (((thomPair F E).singularChainComplexπ (ModuleCat.of k k)).f
-      (s + finrank ℝ F)).hom h1)
 
 omit [FiniteDimensional ℝ F] [Fintype ι] in
 /-- Forgetting the action, the equivariant cap product with `φ` on the image of a simplex `σ` of
@@ -382,10 +334,11 @@ theorem singularChainComplexMap_comp_thomPairTwistedChainMap
       |>.singularChainComplexπ (ModuleCat.of k k)).f (s + finrank ℝ F))]
   refine SSet.chainComplex_hom_ext fun σ ↦ ModuleCat.hom_ext (LinearMap.ext_ring ?_)
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  -- `erw`: after `SSet.chainComplex_hom_ext` the simplex appears as `ιChainComplex σ 1`, which is
-  -- `simplexChain σ 1` by definition
-  erw [singularChainComplexMap_coverThomPairMap_f_singularChainComplexπ (F := F) (E := E) k s σ]
-  rw [thomPairTwistedChainMap_def]
+  have hq := congrArg (fun g ↦ g.hom (1 : k))
+    (TopPair.ιChainComplex_singularChainComplexπ_f_singularChainComplexMap_f
+      (coverThomPairMap F E ι) (ModuleCat.of k k) σ)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hq
+  rw [hq, thomPairTwistedChainMap_def]
   -- `erw`: the implicit arguments of `coinvariantsTwistedChainMap` in the unfolded
   -- `thomPairTwistedChainMap` agree with those of the lemma only up to unfolding instances
   erw [TopPair.coinvariantsTwistedChainMap_def]
