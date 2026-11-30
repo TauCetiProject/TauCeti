@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -35,11 +34,6 @@ theorem continuous_log_sub_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) :
 end TauCeti
 
 namespace Real
-
-/-- The regularized logarithmic kernel is measurable at every height. -/
-theorem measurable_half_log_add_sq (t : ℝ) :
-    Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2) :=
-  (Real.measurable_log.comp (by fun_prop)).div_const 2
 
 /-- The vertical derivative of the regularized logarithmic kernel away from its pole. -/
 theorem hasDerivAt_half_log_add_sq (x : ℝ) {η : ℝ} (h : x ^ 2 + η ^ 2 ≠ 0) :

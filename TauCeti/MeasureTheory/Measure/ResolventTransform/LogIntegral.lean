@@ -23,7 +23,7 @@ logarithmic moment at infinity.
 public section
 
 open Filter Set
-open Real (hasDerivAt_half_log_add_sq measurable_half_log_add_sq)
+open Real (hasDerivAt_half_log_add_sq)
 open scoped Topology
 
 namespace MeasureTheory
@@ -45,7 +45,8 @@ theorem hasDerivAt_integral_half_log_add_sq
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun t x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)
     (F' := fun t x : ℝ ↦ t / (x ^ 2 + t ^ 2)) (bound := fun _ ↦ (|η| / 2)⁻¹)
-    hlocal (Eventually.of_forall (fun t ↦ (measurable_half_log_add_sq t).aestronglyMeasurable))
+    hlocal (Eventually.of_forall fun t ↦
+      (by fun_prop : Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)).aestronglyMeasurable)
     (integrable_half_log_add_sq hlog hη)
     ((by fun_prop : Measurable (fun x : ℝ ↦ η / (x ^ 2 + η ^ 2))).aestronglyMeasurable)
     ?_ (integrable_const _) ?_).2
@@ -131,7 +132,7 @@ theorem integrable_log_and_tendsto_integral_half_log_add_sq
       simpa [F, Real.log_norm_mul_I_sub, Real.log_abs] using
         Real.tendsto_log_norm_add_mul_I_sub 0 x hx
   have hmeas (t : ℝ) : AEStronglyMeasurable (F t) μ :=
-    (measurable_half_log_add_sq t).aestronglyMeasurable
+    (by fun_prop : Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)).aestronglyMeasurable
   have hlog' : Integrable Real.log μ := by
     obtain ⟨M, hM⟩ := exists_eventually_integrable_and_integral_norm_half_log_add_sq_le hlog h
     refine (integrable_norm_iff Real.measurable_log.aestronglyMeasurable).mp
