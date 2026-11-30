@@ -112,36 +112,46 @@ theorem integralCurrentChainComplex_d_apply (k : ℕ)
     ((integralCurrentChainComplex Ω K).d (k + 1) k).hom T =
       integralCurrentsSupportedBoundary Ω K k T := by
   rw [integralCurrentChainComplex_d]
-  rfl
+  exact LinearMap.congr_fun (ModuleCat.hom_ofHom _) T
+
+/-- Degreewise integer-linear inclusion of currents supported in a smaller set. -/
+def integralCurrentsSupportedInclusion (hAK : A ⊆ K) (k : ℕ) :
+    integralCurrentsSupported Ω A k →ₗ[ℤ] integralCurrentsSupported Ω K k :=
+  (AddSubgroup.inclusion (integralCurrentsSupported_mono Ω A K hAK)).toIntLinearMap
+
+/-- The degreewise supported inclusion leaves the underlying current unchanged. -/
+@[simp]
+theorem integralCurrentsSupportedInclusion_apply_coe (hAK : A ⊆ K) (k : ℕ)
+    (T : integralCurrentsSupported Ω A k) :
+    (integralCurrentsSupportedInclusion Ω A K hAK k T).val = T.val := by
+  simp [integralCurrentsSupportedInclusion]
+
+/-- The degreewise supported inclusion is injective. -/
+theorem integralCurrentsSupportedInclusion_injective (hAK : A ⊆ K) (k : ℕ) :
+    Function.Injective (integralCurrentsSupportedInclusion Ω A K hAK k) := by
+  unfold integralCurrentsSupportedInclusion
+  exact AddSubgroup.inclusion_injective (integralCurrentsSupported_mono Ω A K hAK)
 
 /-- Inclusion of integral currents supported in a smaller set. -/
 def integralCurrentChainInclusion (hAK : A ⊆ K) :
     integralCurrentChainComplex Ω A ⟶ integralCurrentChainComplex Ω K :=
   ChainComplex.ofHom
-    (fun k ↦ ModuleCat.ofHom (Submodule.inclusion (AddSubgroup.toIntSubmodule.monotone
-      (integralCurrentsSupported_mono Ω A K (k := k) hAK))))
+    (fun k ↦ ModuleCat.ofHom (integralCurrentsSupportedInclusion Ω A K hAK k))
     (fun k ↦ by
       rw [integralCurrentChainComplex_d, integralCurrentChainComplex_d]
-      apply ModuleCat.hom_ext
-      refine LinearMap.ext fun (T : integralCurrentsSupported Ω A (k + 1)) ↦ ?_
-      apply Subtype.ext
-      -- Both paths compute the same boundary after forgetting the support witness.
-      let h (i : ℕ) := AddSubgroup.toIntSubmodule.monotone
-        (integralCurrentsSupported_mono Ω A K (k := i) hAK)
-      change
-        (integralCurrentsSupportedBoundary Ω K k (Submodule.inclusion (h (k + 1)) T)).val =
-          (Submodule.inclusion (h k) (integralCurrentsSupportedBoundary Ω A k T)).val
-      calc
-        _ = T.val ∘L extDerivCLM :=
-          (integralCurrentsSupportedBoundary_apply_coe Ω K k _).trans
-            (congrArg (fun U ↦ U ∘L extDerivCLM) (Submodule.coe_inclusion (h (k + 1)) T))
-        _ = _ := ((Submodule.coe_inclusion (h k) _).trans
-          (integralCurrentsSupportedBoundary_apply_coe Ω A k T)).symm)
+      -- The objects of `ChainComplex.of` are only definitionally `ModuleCat.of`, so
+      -- `ModuleCat.ofHom_comp` cannot rewrite the square; restate it as one `ofHom` per side.
+      change ModuleCat.ofHom (integralCurrentsSupportedBoundary Ω K k ∘ₗ
+          integralCurrentsSupportedInclusion Ω A K hAK (k + 1)) =
+        ModuleCat.ofHom (integralCurrentsSupportedInclusion Ω A K hAK k ∘ₗ
+          integralCurrentsSupportedBoundary Ω A k)
+      refine congrArg ModuleCat.ofHom (LinearMap.ext fun T ↦ Subtype.ext ?_)
+      simp)
 
 /-- A supported inclusion leaves the underlying current unchanged in each degree. -/
 @[simp]
 theorem integralCurrentChainInclusion_f_apply (hAK : A ⊆ K) (k : ℕ)
-    (T : integralCurrentsSupported Ω A k) :
+    (T : (integralCurrentChainComplex Ω A).X k) :
     (((integralCurrentChainInclusion Ω A K hAK).f k).hom T).val = T.val := by
   unfold integralCurrentChainInclusion
   rfl
@@ -150,28 +160,18 @@ theorem integralCurrentChainInclusion_f_apply (hAK : A ⊆ K) (k : ℕ)
 @[simp]
 theorem integralCurrentChainInclusion_refl :
     integralCurrentChainInclusion Ω K K subset_rfl = 𝟙 (integralCurrentChainComplex Ω K) := by
-  apply HomologicalComplex.hom_ext
-  intro k
-  apply ModuleCat.hom_ext
-  ext T : 1
+  ext k T : 3
   apply Subtype.ext
-  simpa only [HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_coe, id_eq] using
-    integralCurrentChainInclusion_f_apply Ω K K subset_rfl k T
+  simp
 
 /-- Successive inclusions of supports compose as the inclusion of the composite subset. -/
 @[reassoc (attr := simp)]
 theorem integralCurrentChainInclusion_comp {L : Set V} (hAK : A ⊆ K) (hKL : K ⊆ L) :
     integralCurrentChainInclusion Ω A K hAK ≫ integralCurrentChainInclusion Ω K L hKL =
       integralCurrentChainInclusion Ω A L (hAK.trans hKL) := by
-  apply HomologicalComplex.hom_ext
-  intro k
-  apply ModuleCat.hom_ext
-  ext T : 1
+  ext k T : 3
   apply Subtype.ext
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  exact (integralCurrentChainInclusion_f_apply Ω K L hKL k _).trans
-    ((integralCurrentChainInclusion_f_apply Ω A K hAK k T).trans
-      (integralCurrentChainInclusion_f_apply Ω A L (hAK.trans hKL) k T).symm)
+  simp
 
 /-- The inclusion of supported current chains is degreewise injective. -/
 instance mono_integralCurrentChainInclusion (hAK : A ⊆ K) :
@@ -179,8 +179,7 @@ instance mono_integralCurrentChainInclusion (hAK : A ⊆ K) :
   apply HomologicalComplex.mono_of_mono_f
   intro k
   apply (ModuleCat.mono_iff_injective _).2
-  exact Submodule.inclusion_injective (AddSubgroup.toIntSubmodule.monotone
-    (integralCurrentsSupported_mono Ω A K (k := k) hAK))
+  exact integralCurrentsSupportedInclusion_injective Ω A K hAK k
 
 /-- The quotient of currents supported in `K` by currents supported in `A`. -/
 abbrev relativeIntegralCurrentChainComplex (hAK : A ⊆ K) :
