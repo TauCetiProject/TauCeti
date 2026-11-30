@@ -241,10 +241,10 @@ onto its model class on `W`. -/
 @[simp]
 theorem image_relabel_modelsOf {W : Type w'} (e : V ≃ W) (φ : L.SentenceInf ι) :
     relabel e '' modelsOf (V := V) φ = modelsOf (V := W) φ := by
-  simpa only [modelsOf, SentenceInf.realize_def, FormulaInf.realize_def,
-    Subsingleton.elim (e ∘ Empty.elim) Empty.elim,
-    Subsingleton.elim (e ∘ default) default] using
-    image_relabel_setOf_realize e φ Empty.elim default
+  rw [(relabel e).image_eq_preimage_symm, relabel_symm]
+  ext c
+  rw [Set.mem_preimage, mem_modelsOf, mem_modelsOf]
+  exact realize_sentenceInf_relabel e.symm c φ
 
 /-! ### Borelness and invariance -/
 
