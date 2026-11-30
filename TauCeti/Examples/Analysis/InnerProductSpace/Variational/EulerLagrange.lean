@@ -17,8 +17,9 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 * **Non-examples of compact form pairs.** The identity of `ℓ²(ℕ, 𝕜)` is not compact
   (`TauCeti.EulerLagrangeExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
   does not have dense range (`TauCeti.EulerLagrangeExamples.not_denseRange_zero`), and neither
-  does the inclusion `a ↦ a e₀` of the first coordinate line into `ℓ²`
-  (`TauCeti.EulerLagrangeExamples.not_denseRange_lineInclusion`).
+  does the inclusion `a ↦ a e₀` of the first coordinate line into `ℓ²`, which is
+  `ContinuousLinearMap.toSpanSingleton 𝕜 e₀`
+  (`TauCeti.EulerLagrangeExamples.not_denseRange_toSpanSingleton_single`).
 * **The pair `(id, diag(1, 2))` on `𝕜²`**, with energy `q(u) = |u₀|² + 2 |u₁|²`. On the unit sphere
   `S_H` the minimum `1` is attained at `e₀`
   (`TauCeti.EulerLagrangeExamples.isMinOn_energy_e_zero`), which satisfies the
@@ -62,28 +63,22 @@ theorem not_denseRange_zero {V H : Type*} [NormedAddCommGroup V] [NormedSpace �
   rw [hrange, closure_singleton] at hx'
   exact hx hx'
 
-/-- The inclusion `a ↦ a e₀` of the first coordinate line into `ℓ²(ℕ, 𝕜)`. -/
-def lineInclusion : 𝕜 →L[𝕜] ℓ^2(ℕ, 𝕜) :=
-  (ContinuousLinearMap.id 𝕜 𝕜).smulRight (lp.single 2 0 1)
-
-@[simp]
-theorem lineInclusion_apply (a : 𝕜) : lineInclusion a = a • lp.single 2 0 (1 : 𝕜) := (rfl)
-
-/-- The inclusion of the first coordinate line into `ℓ²` does not have dense range: its range is
-a closed line missing `e₁`. -/
-theorem not_denseRange_lineInclusion : ¬ DenseRange (lineInclusion (𝕜 := 𝕜)) := by
+/-- The inclusion `a ↦ a e₀ = toSpanSingleton 𝕜 e₀ a` of the first coordinate line into `ℓ²` does
+not have dense range: its range is a closed line missing `e₁`. -/
+theorem not_denseRange_toSpanSingleton_single :
+    ¬ DenseRange (ContinuousLinearMap.toSpanSingleton 𝕜 (lp.single 2 0 (1 : 𝕜) : ℓ^2(ℕ, 𝕜))) := by
   intro h
-  have hclosed : IsClosed (LinearMap.range (lineInclusion (𝕜 := 𝕜) : 𝕜 →ₗ[𝕜] ℓ^2(ℕ, 𝕜)) :
-      Set ℓ^2(ℕ, 𝕜)) :=
+  set f := ContinuousLinearMap.toSpanSingleton 𝕜 (lp.single 2 0 (1 : 𝕜) : ℓ^2(ℕ, 𝕜))
+  have hclosed : IsClosed (LinearMap.range (f : 𝕜 →ₗ[𝕜] ℓ^2(ℕ, 𝕜)) : Set ℓ^2(ℕ, 𝕜)) :=
     Submodule.isClosed_of_finiteDimensional _
-  have hmem : lp.single 2 1 (1 : 𝕜) ∈ closure (LinearMap.range
-      (lineInclusion (𝕜 := 𝕜) : 𝕜 →ₗ[𝕜] ℓ^2(ℕ, 𝕜)) : Set ℓ^2(ℕ, 𝕜)) := by
+  have hmem : lp.single 2 1 (1 : 𝕜) ∈
+      closure (LinearMap.range (f : 𝕜 →ₗ[𝕜] ℓ^2(ℕ, 𝕜)) : Set ℓ^2(ℕ, 𝕜)) := by
     rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe]
     exact h _
   rw [hclosed.closure_eq] at hmem
   obtain ⟨a, ha⟩ := hmem
-  have h1 := congrArg (fun f : ℓ^2(ℕ, 𝕜) ↦ f 1) ha
-  simp at h1
+  have h1 := congrArg (fun g : ℓ^2(ℕ, 𝕜) ↦ g 1) ha
+  simp [f] at h1
 
 /-! ### The pair `(id, diag(1, 2))` on `𝕜²` -/
 
