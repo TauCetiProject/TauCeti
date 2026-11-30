@@ -428,10 +428,7 @@ private theorem tendsto_comp_sum_rankOne_of_tendsto
         (tendsto_iff_norm_sub_tendsto_zero.mp (hf u)).mul_const ‖v‖)
     rw [comp_rankOne, comp_rankOne, ← rankOne_sub_left]
     exact norm_rankOne_le (f i u - T u) v
-  have hcomp (S : AdjointableMap A E F) :
-      S.comp (∑ j, rankOne A (x j) (y j)) = ∑ j, S.comp (rankOne A (x j) (y j)) := by
-    ext z; simp
-  simp_rw [hcomp]
+  simp_rw [← compL_apply, map_sum, compL_apply]
   exact tendsto_finsetSum Finset.univ fun j _ ↦ hrank (x j) (y j)
 
 /-- Along any norm-bounded filter of adjointable operators converging strongly on `E`,
@@ -443,28 +440,25 @@ theorem tendsto_comp_compactOperator_of_eventually_norm_le
     (hf : ∀ x : E, Tendsto (fun i ↦ f i x) l (𝓝 (T x)))
     {k : AdjointableMap A G E} (hk : k ∈ compactOperator A G E) :
     Tendsto (fun i ↦ (f i).comp k) l (𝓝 (T.comp k)) := by
-  let D : Set (compactOperator A G E) :=
-    {s | ∃ (n : ℕ) (x : Fin n → E) (y : Fin n → G),
-      (s : AdjointableMap A G E) = ∑ j, rankOne A (x j) (y j)}
-  have hD : Dense D := Metric.dense_iff.mpr fun s ε hε ↦ by
-    obtain ⟨n, x, y, hxy⟩ := mem_compactOperator_iff_forall_exists_sum.mp s.property ε hε
-    refine ⟨⟨∑ j, rankOne A (x j) (y j),
-      Submodule.sum_mem _ fun j _ ↦ rankOne_mem_compactOperator _ _⟩, ?_, ⟨n, x, y, rfl⟩⟩
-    simpa [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, norm_sub_rev] using hxy
-  simpa only [ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
+  have hD : Dense (Set.range (Set.inclusion (Submodule.le_topologicalClosure
+      (Submodule.span ℂ {T | ∃ (x : E) (y : G), rankOne A x y = T}))) :
+      Set (compactOperator A G E)) :=
+    (denseRange_inclusion_iff _).mpr (Submodule.topologicalClosure_coe _).subset
+  simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     compL_apply] using ContinuousLinearMap.tendsto_apply_of_dense hD
     (f := fun i ↦ (compL (f i)).comp (compactOperator A G E).subtypeL)
     (g := (compL T).comp (compactOperator A G E).subtypeL)
     (hbound := by
       filter_upwards [hC] with i hi
       exact (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (f i)) fun s ↦ by
-        simpa only [ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL,
-          Submodule.coe_subtype, compL_apply, Submodule.norm_coe] using
+        simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+          compL_apply, Submodule.norm_coe] using
           opNorm_comp_le (f i) s.val).trans hi)
     (htendsto := by
-      rintro s ⟨n, x, y, hs⟩
-      simpa only [ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
-        compL_apply, hs] using tendsto_comp_sum_rankOne_of_tendsto hf x y)
+      rintro _ ⟨s, rfl⟩
+      obtain ⟨n, x, y, hs⟩ := mem_span_rankOne_iff.mp s.property
+      simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+        Set.coe_inclusion, compL_apply, ← hs] using tendsto_comp_sum_rankOne_of_tendsto hf x y)
     ⟨k, hk⟩
 
 /-- Along any norm-bounded filter of adjointable operators whose adjoints converge strongly on

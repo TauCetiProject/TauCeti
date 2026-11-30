@@ -431,14 +431,6 @@ theorem comp_add (S : AdjointableMap A F G) (T₁ T₂ : AdjointableMap A E F) :
     S.comp (T₁ + T₂) = S.comp T₁ + S.comp T₂ :=
   ext fun _ ↦ map_add S _ _
 
-theorem neg_comp (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
-    (-S).comp T = -(S.comp T) :=
-  ext fun _ ↦ rfl
-
-theorem comp_neg (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
-    S.comp (-T) = -(S.comp T) :=
-  ext fun _ ↦ map_neg S _
-
 theorem sub_comp (S₁ S₂ : AdjointableMap A F G) (T : AdjointableMap A E F) :
     (S₁ - S₂).comp T = S₁.comp T - S₂.comp T :=
   ext fun _ ↦ rfl

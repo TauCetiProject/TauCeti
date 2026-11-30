@@ -205,7 +205,7 @@ for any complete Hilbert C⋆-module `E` over `A`, `L_A(E) = AdjointableMap A E 
 `K_A(E) = (compactOperatorIdeal A E).toNonUnitalStarSubalgebra`. Under this isomorphism,
 `T : L_A(E)` corresponds to the double centralizer `(k ↦ T * k, k ↦ k * T)`, and the canonical
 inclusion `K_A(E) → 𝓜(ℂ, K_A(E))` corresponds to `K_A(E) ↪ L_A(E)`.
-It is isometric (`norm_multiplierStarAlgEquiv`). -/
+It is isometric (`StarAlgEquiv.norm_map`). -/
 noncomputable def multiplierStarAlgEquiv :
     AdjointableMap A E E ≃⋆ₐ[ℂ]
       𝓜(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) :=
@@ -362,12 +362,6 @@ theorem tendsto_compactOperatorIdeal_mul_apply_of_isApproximateUnit
       (𝓝 (T x)) := by
   refine (tendsto_compactOperatorIdeal_apply_of_isApproximateUnit hl (T x)).congr fun e ↦ ?_
   simp [mul_apply_eq_comp]
-
-/-- `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))` is isometric. -/
-@[simp]
-theorem norm_multiplierStarAlgEquiv (T : AdjointableMap A E E) :
-    ‖multiplierStarAlgEquiv A E T‖ = ‖T‖ :=
-  StarAlgEquiv.norm_map (multiplierStarAlgEquiv A E) T
 
 /-- Under `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`, the module-compact operators `K_A(E)`
 correspond to the canonical image of `K_A(E)` in its multiplier algebra. -/
@@ -588,70 +582,6 @@ theorem induced_multiplierStrictStarAlgEquiv_eq_induced_pointwiseConvergenceCLM_
     PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
   exact tendsto_multiplierStrictStarAlgEquiv_iff_of_eventually_norm_le
     (Eventually.of_forall fun T ↦ hC' T)
-
-/-- The module-compact operators `K_A(E)` are strictly dense in `L_A(E)` (via
-`multiplierStrictStarAlgEquiv A E`). -/
-theorem denseRange_multiplierStrictStarAlgEquiv_coe :
-    DenseRange (fun k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↦
-      multiplierStrictStarAlgEquiv A E (k : AdjointableMap A E E)) := by
-  simpa only [multiplierStrictStarAlgEquiv_coe] using
-    DoubleCentralizerStrict.denseRange_coe
-      (A := (compactOperatorIdeal A E).toNonUnitalStarSubalgebra)
-
-/-- Every closed operator-norm ball of radius `R` in `L_A(E)` is the strict closure of the closed
-norm ball of radius `R` in `K_A(E)`. -/
-theorem closure_multiplierStrictStarAlgEquiv_image_closedBall (R : ℝ) :
-    closure ((fun k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↦
-        multiplierStrictStarAlgEquiv A E (k : AdjointableMap A E E)) '' Metric.closedBall 0 R) =
-      {m : 𝓜ₛ(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) |
-        ‖(multiplierStrictStarAlgEquiv A E).symm m‖ ≤ R} := by
-  have himg : (fun k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↦
-        multiplierStrictStarAlgEquiv A E (k : AdjointableMap A E E)) '' Metric.closedBall 0 R =
-      (DoubleCentralizerStrict.coe ℂ :
-          (compactOperatorIdeal A E).toNonUnitalStarSubalgebra →
-            𝓜ₛ(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra)) ''
-        Metric.closedBall 0 R := by
-    ext m
-    simp only [Set.mem_image, multiplierStrictStarAlgEquiv_coe]
-  have hset :
-      {m : 𝓜ₛ(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) |
-        ‖m.toDoubleCentralizer‖ ≤ R} =
-      {m : 𝓜ₛ(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) |
-        ‖(multiplierStrictStarAlgEquiv A E).symm m‖ ≤ R} := by
-    ext m
-    simp only [Set.mem_ofPred_eq]
-    rw [← norm_multiplierStarAlgEquiv, ← toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-      StarAlgEquiv.apply_symm_apply]
-  rw [himg, ← hset]
-  exact DoubleCentralizerStrict.closure_image_closedBall R
-
-/-- Along any approximate unit `l` of `K_A(E)`, `T * e → T` strictly for every `T : L_A(E)`. -/
-theorem tendsto_multiplierStrictStarAlgEquiv_mul_coe_of_isApproximateUnit
-    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit)
-    (T : AdjointableMap A E E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦
-        multiplierStrictStarAlgEquiv A E (T * (e : AdjointableMap A E E))) l
-      (𝓝 (multiplierStrictStarAlgEquiv A E T)) := by
-  refine ((DoubleCentralizerStrict.tendsto_coe_fst_of_isApproximateUnit
-    ((compactOperatorIdeal A E).isApproximateUnit_map_toNonUnitalStarSubalgebraEquiv hl)
-    (multiplierStrictStarAlgEquiv A E T)).comp tendsto_map).congr fun e ↦ ?_
-  rw [Function.comp_apply, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-    ← multiplierStrictStarAlgEquiv_coe, coe_multiplierStarAlgEquiv_fst,
-    TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply]
-
-/-- Along any approximate unit `l` of `K_A(E)`, `e * T → T` strictly for every `T : L_A(E)`. -/
-theorem tendsto_multiplierStrictStarAlgEquiv_coe_mul_of_isApproximateUnit
-    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit)
-    (T : AdjointableMap A E E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦
-        multiplierStrictStarAlgEquiv A E ((e : AdjointableMap A E E) * T)) l
-      (𝓝 (multiplierStrictStarAlgEquiv A E T)) := by
-  refine ((DoubleCentralizerStrict.tendsto_coe_snd_of_isApproximateUnit
-    ((compactOperatorIdeal A E).isApproximateUnit_map_toNonUnitalStarSubalgebraEquiv hl)
-    (multiplierStrictStarAlgEquiv A E T)).comp tendsto_map).congr fun e ↦ ?_
-  rw [Function.comp_apply, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-    ← multiplierStrictStarAlgEquiv_coe, coe_multiplierStarAlgEquiv_snd,
-    TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply]
 
 end Complete
 
