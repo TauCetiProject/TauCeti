@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Tensor
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.FiberProd
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
 
 /-!
@@ -22,12 +21,11 @@ product `Q ⊗ Q'` (`TauCeti.PrincipalBundle.Tensor`)
 `[([(p, q), a], q'), b]` corresponds to `[(p, [(q, q'), 1]), μ (a, 1) b]`, and in particular
 `[([(p, q), 1], q'), 1]` to `[(p, [(q, q'), 1]), 1]`.
 
-The equivalence is assembled from three pieces: extension commutes with fibre products
-(`TauCeti.OrthonormalFrameLift.extendFiberProdEquiv`), so the iterated twist is the extension
-along `μ` of the extension of `(P ×_X Q) ×_X Q'` along `μ × id`; iterated extensions are
-extensions along the composite (`TauCeti.OrthonormalFrameLift.extendCompEquiv`); and the
-universal property of the extension (`TauCeti.OrthonormalFrameLift.extendEquivOfEquivariant`)
-applied to `((p, q), q') ↦ [(p, [(q, q'), 1]), 1]`.
+The equivalence is the comparison of the iterated twist, the extension of `(P ×_X Q) ×_X Q'`
+along `μ ∘ (μ × id)`, with a lift receiving an equivariant map from `(P ×_X Q) ×_X Q'`
+(`TauCeti.OrthonormalFrameLift.twistTwistEquivOfEquivariant`), applied to
+`((p, q), q') ↦ [(p, [(q, q'), 1]), 1]`, where `[(q, q'), 1]` is
+`TauCeti.PrincipalBundle.Tensor.mk`.
 
 For a `Spinᶜ` structure and principal `U(1)`-bundles `L` and `L'` this is
 `(s ⊗ L) ⊗ L' ≃ s ⊗ (L ⊗ L')` (`TauCeti.SpinCStructure.twistTwistTensorEquiv`), the compatibility of
@@ -39,6 +37,8 @@ the twisting action of complex line bundles with their tensor product.
 
 ## Main results
 
+* `TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_mk`: the equivalence sends
+  `[([(p, q), a], q'), b]` to `[(p, [(q, q'), 1]), μ (a, 1) b]`.
 * `TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_inl`: the equivalence sends
   `[([(p, q), 1], q'), 1]` to `[(p, [(q, q'), 1]), 1]`.
 -/
@@ -68,61 +68,24 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [No
   (hρc : ∀ v, Continuous fun g ↦ ρ g v)
   (hμμ : ∀ g h h', μ (μ (g, h), h') = μ (g, h * h'))
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-include hρμ in
-/-- `μ × id` lifts the double first projection along the vector action. -/
-private theorem comp_fst_comp_prodMap_eq :
-    (ρ.comp (MonoidHom.fst G H)).comp (μ.prodMap (MonoidHom.id H)) =
-      (ρ.comp (MonoidHom.fst G H)).comp (MonoidHom.fst (G × H) H) :=
-  MonoidHom.ext fun g ↦ DFunLike.congr_fun hρμ g.1
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-include hρμ in
-/-- The composite `μ ∘ (μ × id)` lifts the double first projection along the vector action. -/
-private theorem comp_comp_prodMap_eq :
-    ρ.comp (μ.comp (μ.prodMap (MonoidHom.id H))) =
-      (ρ.comp (MonoidHom.fst G H)).comp (MonoidHom.fst (G × H) H) :=
-  MonoidHom.ext fun g ↦
-    (DFunLike.congr_fun hρμ (μ.prodMap (MonoidHom.id H) g)).trans (DFunLike.congr_fun hρμ g.1)
-
 /-- The map `((p, q), q') ↦ [(p, [(q, q'), 1]), 1]` from `(P ×_X Q) ×_X Q'` to the principal
 bundle of the twist by `Q ⊗ Q'`. -/
 private noncomputable def tensorMap (x : X) (z : ((s.fiberProd H Q).fiberProd H Q').P x) :
     (s.twist (Tensor H Q Q') μ hμ hρμ hρn hρc).P x :=
   Extend.inl μ hμ (P := (s.fiberProd H (Tensor H Q Q')).P)
-    (FiberProd.mk z.fst.fst (Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-      (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-      (FiberProd.mk z.fst.snd z.snd)))
+    (FiberProd.mk z.fst.fst (Tensor.mk H z.fst.snd z.snd))
 
 include hμμ in
+/-- `tensorMap` is equivariant along `μ ∘ (μ × id)`, by the action law `hμμ`. -/
 private theorem tensorMap_smul (x : X) (z : ((s.fiberProd H Q).fiberProd H Q').P x)
     (g : (G × H) × H) :
     tensorMap s Q Q' μ hμ hρμ hρn hρc x (op g • z) =
       op (μ.comp (μ.prodMap (MonoidHom.id H)) g) • tensorMap s Q Q' μ hμ hρμ hρn hρc x z := by
   obtain ⟨⟨a, h⟩, h'⟩ := g
-  have hq : Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-      (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-      (FiberProd.mk (op h • z.fst.snd) (op h' • z.snd)) =
-      op (h * h') • Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-        (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-        (FiberProd.mk z.fst.snd z.snd) := by
-    rw [← FiberProd.op_smul_mk, Extend.inl_smul]
-    rfl
-  have hp : FiberProd.mk (Q := Tensor H Q Q') (op a • z.fst.fst)
-      (op (h * h') • Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-        (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-        (FiberProd.mk z.fst.snd z.snd)) =
-      op (a, h * h') • FiberProd.mk (Q := Tensor H Q Q') z.fst.fst
-        (Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-          (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-          (FiberProd.mk z.fst.snd z.snd)) :=
-    (FiberProd.op_smul_mk _ _ _ _).symm
-  change Extend.inl μ hμ (P := (s.fiberProd H (Tensor H Q Q')).P)
-      (FiberProd.mk (op a • z.fst.fst) (Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-        (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-        (FiberProd.mk (op h • z.fst.snd) (op h' • z.snd)))) =
-    op (μ (μ (a, h), h')) • tensorMap s Q Q' μ hμ hρμ hρn hρc x z
-  rw [hq, hp, hμμ]
+  have hg : μ.comp (μ.prodMap (MonoidHom.id H)) ((a, h), h') = μ (a, h * h') := hμμ a h h'
+  simp only [tensorMap, fiberProd_fst_smul, fiberProd_snd_smul, unop_op, Tensor.mk_smul, hg]
+  rw [← FiberProd.op_smul_mk]
+  -- `rw [Extend.inl_smul]` cannot see `Extend.inl` through the fibre of the twist.
   exact Extend.inl_smul μ hμ (P := (s.fiberProd H (Tensor H Q Q')).P) _ (a, h * h')
 
 private theorem continuous_tensorMap :
@@ -132,32 +95,33 @@ private theorem continuous_tensorMap :
   (Extend.continuous_inl (s.fiberProd H (Tensor H Q Q')).P μ hμ).comp
     ((FiberProd.continuous_totalSpaceMk_fst.comp
       FiberProd.continuous_totalSpaceMk_fst).totalSpaceMk_fiberProdMk
-      ((Extend.continuous_inl (FiberProd Q Q') (ContinuousMonoidHom.mul H : H × H →* H)
-        (map_continuous (ContinuousMonoidHom.mul H))).comp
-        ((FiberProd.continuous_totalSpaceMk_snd.comp
-          FiberProd.continuous_totalSpaceMk_fst).totalSpaceMk_fiberProdMk
-          FiberProd.continuous_totalSpaceMk_snd)))
+      ((FiberProd.continuous_totalSpaceMk_snd.comp
+        FiberProd.continuous_totalSpaceMk_fst).totalSpaceMk_tensorMk
+        FiberProd.continuous_totalSpaceMk_snd))
 
 /-- **Twisting twice is twisting by the tensor product**: for a commutative topological group `H`
 acting through `μ` (`μ (μ (g, h), h') = μ (g, h h')`) and principal `H`-bundles `Q` and `Q'`,
-`(s.twist Q).twist Q' ≃ s.twist (Q ⊗ Q')`, by `[([(p, q), 1], q'), 1] ↦ [(p, [(q, q'), 1]), 1]`
-(`TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_inl`). -/
+`(s.twist Q).twist Q' ≃ s.twist (Q ⊗ Q')`, by
+`[([(p, q), a], q'), b] ↦ [(p, [(q, q'), 1]), μ (a, 1) b]`
+(`TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_mk`). -/
 noncomputable def twistTwistTensorEquiv :
     ((s.twist Q μ hμ hρμ hρn hρc).twist Q' μ hμ hρμ hρn hρc).Equiv
       (s.twist (Tensor H Q Q') μ hμ hρμ hρn hρc) :=
-  (((s.fiberProd H Q).extendFiberProdEquiv Q' μ hμ hρμ hρn hρc).symm.extend μ hμ hρμ hρn
-    hρc).trans <|
-  (((s.fiberProd H Q).fiberProd H Q').extendCompEquiv
-    (ρ' := ρ.comp (MonoidHom.fst G H))
-    (μ.prodMap (MonoidHom.id H)) (hμ.prodMap continuous_id)
-    (comp_fst_comp_prodMap_eq μ hρμ) (fun k v ↦ hρn k.1 v) (fun v ↦ (hρc v).comp continuous_fst)
-    μ hμ hρμ hρn hρc).symm.trans <|
-  ((s.fiberProd H Q).fiberProd H Q').extendEquivOfEquivariant
-    (μ.comp (μ.prodMap (MonoidHom.id H))) (hμ.comp (hμ.prodMap continuous_id))
-    (comp_comp_prodMap_eq μ hρμ) hρn hρc (s.twist (Tensor H Q Q') μ hμ hρμ hρn hρc)
+  s.twistTwistEquivOfEquivariant μ hμ hρμ hρn hρc (s.twist (Tensor H Q Q') μ hμ hρμ hρn hρc)
     (tensorMap s Q Q' μ hμ hρμ hρn hρc) (tensorMap_smul s Q Q' μ hμ hρμ hρn hρc hμμ)
     (continuous_tensorMap s Q Q' μ hμ hρμ hρn hρc)
     (fun x _ ↦ toFrame_twist_inl s μ hμ hρμ hρn hρc x _ _)
+
+/-- The equivalence `(s.twist Q).twist Q' ≃ s.twist (Q ⊗ Q')` sends `[([(p, q), a], q'), b]` to
+`[(p, [(q, q'), 1]), μ (a, 1) b]`. -/
+@[simp]
+theorem twistTwistTensorEquiv_toEquiv_mk (x : X) (p : s.P x) (q : Q x) (q' : Q' x) (a b : G) :
+    (s.twistTwistTensorEquiv Q Q' μ hμ hρμ hρn hρc hμμ).toEquiv x
+        (Extend.mk μ hμ (P := ((s.twist Q μ hμ hρμ hρn hρc).fiberProd H Q').P)
+          (FiberProd.mk (Extend.mk μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q) a) q') b) =
+      Extend.mk μ hμ (P := (s.fiberProd H (Tensor H Q Q')).P)
+        (FiberProd.mk p (Tensor.mk H q q')) (μ (a, 1) * b) :=
+  (twistTwistEquivOfEquivariant_toEquiv_mk ..).trans (Extend.smul_inl μ hμ _ _)
 
 /-- The equivalence `(s.twist Q).twist Q' ≃ s.twist (Q ⊗ Q')` sends `[([(p, q), 1], q'), 1]` to
 `[(p, [(q, q'), 1]), 1]`. -/
@@ -167,20 +131,8 @@ theorem twistTwistTensorEquiv_toEquiv_inl (x : X) (p : s.P x) (q : Q x) (q' : Q'
         (Extend.inl μ hμ (P := ((s.twist Q μ hμ hρμ hρn hρc).fiberProd H Q').P)
           (FiberProd.mk (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) q')) =
       Extend.inl μ hμ (P := (s.fiberProd H (Tensor H Q Q')).P)
-        (FiberProd.mk p (Extend.inl (ContinuousMonoidHom.mul H : H × H →* H)
-          (map_continuous (ContinuousMonoidHom.mul H)) (P := FiberProd Q Q')
-          (FiberProd.mk q q'))) := by
-  -- `rw` and `simp` cannot see through the fibres of the iterated twist, so the values of the
-  -- three equivalences composed in `twistTwistTensorEquiv` are computed one at a time.
-  unfold twistTwistTensorEquiv
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact (Equiv.extend_toEquiv_inl _ _ _ _ _ _ x _).trans
-      (congrArg _ (Equiv.symm_toEquiv_apply_of_eq _
-        ((s.fiberProd H Q).extendFiberProdEquiv_toEquiv_inl Q' μ hμ hρμ hρn hρc x
-          (FiberProd.mk p q) q')))
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact Equiv.symm_toEquiv_apply_of_eq _ (extendCompEquiv_toEquiv_inl ..)
-  · exact extendEquivOfEquivariant_toEquiv_inl ..
+        (FiberProd.mk p (Tensor.mk H q q')) :=
+  twistTwistEquivOfEquivariant_toEquiv_inl ..
 
 end OrthonormalFrameLift
 
