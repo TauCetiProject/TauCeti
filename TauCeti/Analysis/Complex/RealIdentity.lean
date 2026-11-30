@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Holomorphic functions and their values on the real line
@@ -27,7 +28,11 @@ complex time. On the complex slit plane, agreement on the positive real axis lik
 holomorphic function uniquely (`AnalyticOnNhd.eqOn_slitPlane_of_ofReal_pos_eq`), on the reflected
 slit plane `{z : ℂ | -z ∈ Complex.slitPlane}`, agreement on the cut unit ball
 `{z : ℂ | ‖z‖ < 1 ∧ -z ∈ Complex.slitPlane}` determines a holomorphic function uniquely
-(`AnalyticOnNhd.eqOn_neg_slitPlane_of_eqOn_cut_ball`), and on the complement of the nonpositive
+(`AnalyticOnNhd.eqOn_neg_slitPlane_of_eqOn_cut_ball`), on the cut plane
+`{z : ℂ | 1 - z ∈ Complex.slitPlane}`, agreement on any nonempty open set—in particular on the open
+unit disk—determines a holomorphic function uniquely
+(`AnalyticOnNhd.eqOn_one_sub_slitPlane_of_eqOn_open`,
+`DifferentiableOn.eqOn_one_sub_slitPlane_of_eqOn_open`), and on the complement of the nonpositive
 integers `{w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)}`, agreement on the open right half-plane `0 < w.re`
 determines a holomorphic function uniquely (`AnalyticOnNhd.eqOn_forall_ne_neg_natCast_of_re_pos`).
 
@@ -132,6 +137,65 @@ theorem AnalyticOnNhd.eqOn_neg_slitPlane_of_eqOn_cut_ball {f g : ℂ → E}
     simpa using Complex.ofReal_mem_slitPlane.2 (by norm_num : (0 : ℝ) < 1 / 2)
   exact hf.eqOn_of_preconnected_of_eventuallyEq hg hpre hz₀.2
     (Filter.eventually_of_mem (hopen.mem_nhds hz₀) hEq)
+
+/-- Two holomorphic functions on the principal cut plane `{z : ℂ | 1 - z ∈ Complex.slitPlane}`
+that agree on a nonempty open set `U` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
+theorem AnalyticOnNhd.eqOn_one_sub_slitPlane_of_eqOn_open {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hg : AnalyticOnNhd ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    {U : Set ℂ} (hUopen : IsOpen U) (hUne : U.Nonempty) (hEq : Set.EqOn f g U) :
+    Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} := by
+  obtain ⟨w, hw⟩ := hUne
+  have hmeet : ∃ z₀ ∈ U, 1 - z₀ ∈ Complex.slitPlane := by
+    by_cases hwΩ : 1 - w ∈ Complex.slitPlane
+    · exact ⟨w, hw, hwΩ⟩
+    · obtain ⟨r, hr0, hr⟩ := Metric.isOpen_iff.mp hUopen w hw
+      refine ⟨w + (r / 2) * Complex.I, hr ?_, Or.inr ?_⟩
+      · simp [Metric.mem_ball, dist_eq_norm, abs_of_pos hr0, half_lt_self hr0]
+      · have hwim := Complex.im_eq_zero_of_notMem_slitPlane hwΩ
+        simp only [Complex.sub_im, Complex.one_im, zero_sub, neg_eq_zero] at hwim
+        simp [hwim, hr0.ne']
+  obtain ⟨z₀, hz₀U, hz₀Ω⟩ := hmeet
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg
+    Complex.isPreconnected_setOf_one_sub_mem_slitPlane hz₀Ω
+    (Filter.eventually_of_mem (hUopen.mem_nhds hz₀U) hEq)
+
+/-- Two holomorphic functions on the principal cut plane `{z : ℂ | 1 - z ∈ Complex.slitPlane}`
+that agree on the open unit disk `Metric.ball 0 1` agree throughout
+`{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
+theorem AnalyticOnNhd.eqOn_one_sub_slitPlane_of_eqOn_ball {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hg : AnalyticOnNhd ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hEq : Set.EqOn f g (Metric.ball 0 1)) :
+    Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
+  hf.eqOn_one_sub_slitPlane_of_eqOn_open hg Metric.isOpen_ball
+    ⟨0, Metric.mem_ball_self one_pos⟩ hEq
+
+/-- Two complex-differentiable functions on `{z : ℂ | 1 - z ∈ Complex.slitPlane}` that agree on
+a nonempty open set `U` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
+theorem DifferentiableOn.eqOn_one_sub_slitPlane_of_eqOn_open {f g : ℂ → E}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    {U : Set ℂ} (hUopen : IsOpen U) (hUne : U.Nonempty) (hEq : Set.EqOn f g U) :
+    Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} := by
+  let ι : E →ₗᵢ[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
+  have hΩ := Complex.isOpen_setOf_one_sub_mem_slitPlane
+  have hιfg : Set.EqOn (ι ∘ f) (ι ∘ g) {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
+    ((ι.toContinuousLinearMap.differentiable.comp_differentiableOn hf).analyticOnNhd
+      hΩ).eqOn_one_sub_slitPlane_of_eqOn_open
+      ((ι.toContinuousLinearMap.differentiable.comp_differentiableOn hg).analyticOnNhd hΩ)
+      hUopen hUne (fun _ hz => congrArg ι (hEq hz))
+  exact fun z hz => ι.injective (hιfg hz)
+
+/-- Two complex-differentiable functions on `{z : ℂ | 1 - z ∈ Complex.slitPlane}` that agree on
+`Metric.ball 0 1` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
+theorem DifferentiableOn.eqOn_one_sub_slitPlane_of_eqOn_ball {f g : ℂ → E}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
+    (hEq : Set.EqOn f g (Metric.ball 0 1)) :
+    Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
+  hf.eqOn_one_sub_slitPlane_of_eqOn_open hg Metric.isOpen_ball
+    ⟨0, Metric.mem_ball_self one_pos⟩ hEq
 
 /-- Two holomorphic functions on `ℂ \ (-ℕ)` (`{w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)}`) that agree on
 the open right half-plane `{w : ℂ | 0 < w.re}` agree throughout `ℂ \ (-ℕ)`. -/
