@@ -74,10 +74,10 @@ theorem residue_riemannZetaPerronIntegrand_of_ne_zero (x : ℝ) {s : ℂ}
     (m := -1) (by simp)
 
 /-- At the simple trivial zero `-2(j + 1)`, the Perron residue is `(x⁻²)^(j + 1) / (2(j + 1))`. -/
-@[simp] theorem residue_riemannZetaPerronIntegrand_neg_two_mul (x : ℝ) (j : ℕ) :
+@[simp] theorem residue_riemannZetaPerronIntegrand_neg_two_mul_nat_add_one (x : ℝ) (j : ℕ) :
     residue (riemannZetaPerronIntegrand x) (-(2 * (j + 1))) =
-      (((x : ℂ) ^ 2) ^ (j + 1))⁻¹ / (2 * (j + 1)) := by
-  rw [← neg_mul, ← inv_pow, ← inv_pow]
+      ((x : ℂ)⁻¹ ^ 2) ^ (j + 1) / (2 * (j + 1)) := by
+  rw [← neg_mul]
   have hnonzero : (-2 * (j + 1) : ℂ) ≠ 0 :=
     ne_of_apply_ne re (by simpa using (re_neg_two_mul_nat_add_one_lt_zero j).ne)
   have hm : meromorphicOrderAt riemannZeta (-2 * (j + 1)) = (1 : WithTop ℤ) := by
@@ -86,10 +86,12 @@ theorem residue_riemannZetaPerronIntegrand_of_ne_zero (x : ℝ) {s : ℂ}
       (meromorphicOrderAt_Gammaℝ_eq_neg_one_iff _).2 ⟨j + 1, by push_cast; ring⟩]
     norm_num
   rw [residue_riemannZetaPerronIntegrand_of_ne_zero x hnonzero (m := 1) (by simpa using hm)]
-  have hexp : (-2 * (j + 1) : ℂ) = -((2 * (j + 1) : ℕ) : ℂ) := by push_cast; ring
   have hpow : ((x : ℂ) ^ (-2 * (j + 1) : ℂ)) = ((x : ℂ)⁻¹ ^ 2) ^ (j + 1) := by
-    rw [hexp, cpow_neg, cpow_natCast, pow_mul, inv_pow, inv_pow]
-  rw [hpow, Int.cast_one, neg_one_mul, neg_mul, div_neg, neg_neg]
+    have h := cpow_mul_nat (x : ℂ) (-2) (j + 1)
+    push_cast at h
+    simpa [cpow_neg, inv_pow] using h
+  rw [hpow]
+  simp [div_neg]
 
 /-- At a point of the open critical strip the Perron residue uses the multiplicity in the
 completed zeta function, with a minus sign. -/
@@ -97,23 +99,16 @@ theorem residue_riemannZetaPerronIntegrand_of_re_mem_Ioo (x : ℝ) {s : ℂ}
     (hs : s.re ∈ Ioo 0 1) :
     residue (riemannZetaPerronIntegrand x) s =
       -(zetaZeroMult s : ℂ) * ((x : ℂ) ^ s / s) := by
-  have hm : meromorphicOrderAt riemannZeta s = meromorphicOrderAt completedRiemannZeta s := by
-    rw [meromorphicOrderAt_riemannZeta_eq_sub,
-      (meromorphicOrderAt_Gammaℝ_eq_zero_iff _).2 (Gammaℝ_ne_zero_of_re_pos hs.1), sub_zero]
-  have horder := meromorphicOrderAt_completedRiemannZeta_ne_top s
+  have h₀ := ne_zero_of_re_pos hs.1
   have h₁ : s ≠ 1 := ne_of_apply_ne re (by simpa using hs.2.ne)
-  have h₀ : s ≠ 0 := ne_of_apply_ne re (by simpa using hs.1.ne')
-  have hnonneg : 0 ≤ (meromorphicOrderAt completedRiemannZeta s).untop₀ := by
-    rw [← hm]
-    exact WithTop.untop₀_nonneg.mpr (analyticOn_riemannZeta s h₁).meromorphicOrderAt_nonneg
-  rw [zetaZeroMult_def, meromorphic_completedRiemannZeta.meromorphicOn.divisor_apply (mem_univ s)]
-  have hcast := WithTop.coe_untop₀_of_ne_top horder
-  rw [← Int.cast_natCast, Int.toNat_of_nonneg hnonneg]
-  exact residue_riemannZetaPerronIntegrand_of_ne_zero x h₀ (hm.trans hcast.symm)
+  have hΓ := (meromorphicOrderAt_Gammaℝ_eq_zero_iff s).2 (Gammaℝ_ne_zero_of_re_pos hs.1)
+  simpa using residue_riemannZetaPerronIntegrand_of_ne_zero x h₀ (m := zetaZeroMult s) (by
+    rw [meromorphicOrderAt_riemannZeta_eq_sub]
+    simp [hΓ, meromorphicOrderAt_completedRiemannZeta_eq_zetaZeroMult h₀ h₁])
 
 /-- For `|x| > 1`, the series of trivial zero residues converges to the logarithmic term in the
 sharp explicit formula. -/
-theorem hasSum_residue_riemannZetaPerronIntegrand_neg_two_mul {x : ℝ} (hx : 1 < |x|) :
+theorem hasSum_residue_riemannZetaPerronIntegrand_neg_two_mul_nat_add_one {x : ℝ} (hx : 1 < |x|) :
     HasSum (fun j : ℕ ↦ residue (riemannZetaPerronIntegrand x) (-2 * (j + 1)))
       (-(1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ)) := by
   have hr : x⁻¹ ^ 2 < 1 := by
@@ -121,17 +116,22 @@ theorem hasSum_residue_riemannZetaPerronIntegrand_neg_two_mul {x : ℝ} (hx : 1 
     simpa only [one_pow] using pow_lt_pow_left₀ (inv_lt_one_of_one_lt₀ hx)
       (by positivity : 0 ≤ |x|⁻¹) (by decide : (2 : ℕ) ≠ 0)
   have hz : ‖(x : ℂ)⁻¹ ^ 2‖ < 1 := by
-    rwa [norm_pow, norm_inv, norm_real, Real.norm_eq_abs, ← abs_inv, sq_abs]
+    simpa [norm_pow, ← abs_inv, sq_abs] using hr
   have hlog : Complex.log (1 - (x : ℂ)⁻¹ ^ 2) = (Real.log (1 - x⁻¹ ^ 2) : ℂ) := by
-    rw [← ofReal_inv, ← ofReal_pow, ← ofReal_one, ← ofReal_sub, ofReal_log (sub_nonneg.mpr hr.le)]
+    symm
+    push_cast [ofReal_log (sub_nonneg.mpr hr.le)]
+    rfl
   have hs := (hasSum_taylorSeries_neg_log' hz).mul_left (1 / 2 : ℂ)
-  rw [hlog, mul_neg, ← neg_mul] at hs
+  rw [hlog] at hs
+  simp only [mul_neg, ← neg_mul] at hs
   refine hs.congr_fun fun j ↦ ?_
-  rw [neg_mul, residue_riemannZetaPerronIntegrand_neg_two_mul x, ← inv_pow, ← inv_pow]
-  simp only [div_eq_mul_inv, mul_inv_rev]
+  simp only [neg_mul, residue_riemannZetaPerronIntegrand_neg_two_mul_nat_add_one,
+    div_eq_mul_inv, mul_inv_rev]
   ring
 
 private noncomputable def perronLeft (M : ℕ) : ℝ := -(2 * M + 1 / 2)
+
+private lemma perronLeft_def (M : ℕ) : perronLeft M = -(2 * M + 1 / 2 : ℝ) := rfl
 
 private def trivialZero (j : ℕ) : ℂ := -2 * (j + 1)
 
@@ -199,7 +199,7 @@ private lemma sum_residue_perronPoles {x T : ℝ} (hx : x ≠ 0) (M : ℕ) :
     ∑ z ∈ perronPoles M T, residue (riemannZetaPerronIntegrand x) z =
       (x : ℂ) - (Real.log (2 * π) : ℂ) -
         (∑ z ∈ zetaZerosWithinHeight T, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) +
-        ∑ j ∈ Finset.range M, residue (riemannZetaPerronIntegrand x) (trivialZero j) := by
+        ∑ j ∈ Finset.range M, ((x : ℂ)⁻¹ ^ 2) ^ (j + 1) / (2 * (j + 1)) := by
   have hneg (z) (hz : z ∈ (Finset.range M).image trivialZero) : z.re < 0 := by
     obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hz
     exact re_neg_two_mul_nat_add_one_lt_zero j
@@ -228,14 +228,16 @@ private lemma sum_residue_perronPoles {x T : ℝ} (hx : x ≠ 0) (M : ℕ) :
   rw [perronPoles, Finset.sum_insert h₀, Finset.sum_insert h₁, Finset.sum_union hdisj,
     Finset.sum_image trivialZero_injective.injOn, hsum, residue_riemannZetaPerronIntegrand_zero hx,
     residue_riemannZetaPerronIntegrand_one x]
+  simp only [trivialZero, neg_mul, residue_riemannZetaPerronIntegrand_neg_two_mul_nat_add_one]
   ring
 
 /-- Shift the truncated zeta Perron integral from `c > 1` to `d = -(2M + 1/2)` at a positive
 height `T` which is not the absolute ordinate of a nontrivial zero. The residue at `1` contributes
 `x`, the one at `0` contributes `-log (2π)`, and all zeros inside the rectangle are counted with
 their multiplicities. Both horizontal connectors and the shifted vertical integral are retained. -/
-theorem intervalIntegral_riemannZetaPerronIntegrand_eq {x c T : ℝ} (hx : x ≠ 0)
-    (hc : 1 < c) (hT : 0 < T) (hclear : ∀ z ∈ zetaZerosWithinHeight T, |z.im| < T) (M : ℕ) :
+theorem intervalIntegral_riemannZetaPerronIntegrand_eq_uShaped_add_two_pi_mul_sum_residue
+    {x c T : ℝ} (hx : x ≠ 0) (hc : 1 < c) (hT : 0 < T)
+    (hclear : ∀ z ∈ zetaZerosWithinHeight T, |z.im| < T) (M : ℕ) :
     (∫ t in (-T)..T, riemannZetaPerronIntegrand x (c + t * I)) =
       (∫ t in (-T)..T, riemannZetaPerronIntegrand x (↑(-(2 * M + 1 / 2 : ℝ)) + t * I)) +
       ((∫ u in (-(2 * M + 1 / 2 : ℝ))..c, riemannZetaPerronIntegrand x (u + T * I)) -
@@ -259,8 +261,7 @@ theorem intervalIntegral_riemannZetaPerronIntegrand_eq {x c T : ℝ} (hx : x ≠
       exact ((meromorphic_riemannZeta z).logDeriv.neg).mul
         ((analyticAt_id.const_cpow (.inl (ofReal_ne_zero.mpr hx))).meromorphicAt.div
           analyticAt_id.meromorphicAt))
-  rw [sum_residue_perronPoles hx] at hA
-  simpa only [trivialZero, neg_mul, residue_riemannZetaPerronIntegrand_neg_two_mul x, inv_pow,
-    perronLeft] using hA
+  rw [sum_residue_perronPoles hx, perronLeft_def] at hA
+  exact hA
 
 end TauCeti
