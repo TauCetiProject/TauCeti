@@ -132,10 +132,13 @@ theorem ringChoose_neg_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
   have hc := congrArg (Nat.cast : ℕ → ℤ) (add_sub_one_choose_mul_mul_pFreeFactorial hp n m)
   push_cast at hc
   have hsign : (-1 : ℤ) ^ (m * p) = (-1) ^ (m * (p - 1)) * (-1) ^ m := by
-    rw [← pow_add, ← Nat.mul_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel hp0]
-  rw [Ring.choose_neg, Ring.choose_neg, e1, e2, Ring.choose_natCast, Ring.choose_natCast,
-    Units.smul_def, Units.smul_def, Int.coe_negOnePow_natCast, Int.coe_negOnePow_natCast,
-    smul_eq_mul, smul_eq_mul, hsign]
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
+    have hexp : m * (q + 1) = m * (q + 1 - 1) + m :=
+      calc m * (q + 1) = m * q + m := by ring
+        _ = m * (q + 1 - 1) + m := by rw [Nat.add_sub_cancel]
+    rw [hexp, pow_add]
+  simp only [Ring.choose_neg, Units.smul_def, Int.coe_negOnePow_natCast, smul_eq_mul]
+  rw [e1, e2, Ring.choose_natCast, Ring.choose_natCast, hsign]
   linear_combination (-1) ^ (m * (p - 1)) * (-1) ^ m * hc
 
 /-! ### Examples -/
@@ -159,8 +162,9 @@ example : Ring.choose (-2 : ℤ) 2 = 3 := by
   have hf2 : pFreeFactorial 2 2 = 1 := by
     rw [pFreeFactorial_self]
     decide
-  have hf4 : pFreeFactorial 2 (3 + 1) = 3 := by
-    rw [pFreeFactorial_succ_of_dvd (by decide), pFreeFactorial_succ_of_not_dvd (by decide), hf2]
+  have hf4 : pFreeFactorial 2 4 = 3 := by
+    rw [show (4 : ℕ) = 3 + 1 from rfl, pFreeFactorial_succ_of_dvd (by decide),
+      pFreeFactorial_succ_of_not_dvd (by decide), hf2]
   simpa [hf2, hf4] using h
 
 end Nat
