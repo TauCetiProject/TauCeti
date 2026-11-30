@@ -8,9 +8,8 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Algebra.Ring.Real
-import Mathlib.Topology.Order.Real
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -40,7 +39,8 @@ null vector only if both indices are positive; over `ℝ` the converse holds for
 * `LinearMap.BilinForm.isTimelike_smul_iff` and its companions: over a linearly ordered field the
   causal character of a vector is that of every nonzero multiple.
 * `LinearMap.BilinForm.isTimelike_neg_iff` and its companions: negating the form exchanges
-  timelike and nonzero spacelike vectors and keeps null vectors.
+  timelike and nonzero spacelike vectors and keeps null vectors, for any order on the ring
+  compatible with addition.
 * `LinearMap.BilinForm.exists_isTimelike_iff` and
   `LinearMap.BilinForm.exists_isSpacelike_ne_zero_iff`: existence of timelike and nonzero
   spacelike vectors in terms of the indices of inertia.
@@ -51,7 +51,16 @@ null vector only if both indices are positive; over `ℝ` the converse holds for
 * `LinearMap.BilinForm.exists_isNull_of_isTimelike_of_isSpacelike` and
   `LinearMap.BilinForm.exists_isNull_iff_of_isSymm_of_nondegenerate`: over `ℝ`, a form with a
   timelike and a nonzero spacelike vector has a null vector; so a nondegenerate symmetric real form
-  on a finite-dimensional space has a null vector exactly when both indices are positive.
+  on a finite-dimensional space has a null vector exactly when both indices are positive. Both
+  follow from the classification of anisotropic real forms,
+  `QuadraticForm.anisotropic_iff_posDef_or_negDef` and
+  `QuadraticForm.anisotropic_iff_sigNeg_eq_zero_or_sigPos_eq_zero`.
+
+## References
+
+* E. Minguzzi, *Lorentzian causality theory*, Living Rev. Relativ. 22 (2019), 3, Section 1.3.
+* B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
+  Chapter 2.
 -/
 
 public section
@@ -137,7 +146,8 @@ theorem not_isCausal_zero : ¬b.IsCausal 0 := fun h ↦ h.ne_zero rfl
 the vector: timelike vectors. -/
 @[simp]
 theorem isTimelike_restrict {W : Submodule R M} {w : W} :
-    (b.restrict W).IsTimelike w ↔ b.IsTimelike w := Iff.rfl
+    (b.restrict W).IsTimelike w ↔ b.IsTimelike w := by
+  simp [IsTimelike]
 
 omit [PartialOrder R] in
 /-- Null character of a vector of a submodule, for the restricted form. -/
@@ -159,9 +169,41 @@ theorem isSpacelike_restrict {W : Submodule R M} {w : W} :
   simp [IsSpacelike]
 
 /-- Timelike vectors are read off the associated quadratic form. -/
-theorem isTimelike_iff_toQuadraticMap : b.IsTimelike v ↔ b.toQuadraticMap v < 0 := Iff.rfl
+theorem isTimelike_iff_toQuadraticMap : b.IsTimelike v ↔ b.toQuadraticMap v < 0 := by
+  rw [BilinMap.toQuadraticMap_apply, IsTimelike]
+
+omit [PartialOrder R] in
+/-- Negating the form keeps the null vectors. -/
+@[simp]
+theorem isNull_neg_iff : (-b).IsNull v ↔ b.IsNull v := by
+  simp [IsNull]
 
 end Defs
+
+section OrderedAddMonoid
+
+variable {R M : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [AddCommGroup M]
+  [Module R M] {b : LinearMap.BilinForm R M} {v : M}
+
+/-- Negating the form makes the timelike vectors the nonzero spacelike ones. -/
+@[simp]
+theorem isTimelike_neg_iff : (-b).IsTimelike v ↔ b.IsSpacelike v ∧ v ≠ 0 := by
+  simp only [IsTimelike, IsSpacelike, LinearMap.neg_apply, neg_lt_zero]
+  refine ⟨fun h ↦ ⟨Or.inl h, ?_⟩, fun ⟨h, hv⟩ ↦ h.resolve_right hv⟩
+  rintro rfl
+  simp at h
+
+/-- Negating the form exchanges timelike vectors and nonzero spacelike vectors. -/
+@[simp]
+theorem isSpacelike_neg_iff : (-b).IsSpacelike v ↔ b.IsTimelike v ∨ v = 0 := by
+  simp [IsSpacelike, IsTimelike]
+
+/-- Negating the form makes the causal vectors the nonzero spacelike and the null ones. -/
+@[simp]
+theorem isCausal_neg_iff : (-b).IsCausal v ↔ b.IsSpacelike v ∧ v ≠ 0 ∨ b.IsNull v := by
+  rw [IsCausal, isTimelike_neg_iff, isNull_neg_iff]
+
+end OrderedAddMonoid
 
 section LinearOrder
 
@@ -177,7 +219,7 @@ theorem isCausal_iff : b.IsCausal v ↔ b v v ≤ 0 ∧ v ≠ 0 := by
 
 /-- A vector is spacelike iff it is not causal. -/
 theorem isSpacelike_iff_not_isCausal : b.IsSpacelike v ↔ ¬b.IsCausal v := by
-  rw [isCausal_iff, IsSpacelike, not_and_or, not_le, not_not]
+  grind [isCausal_iff, IsSpacelike]
 
 /-- Every vector is causal or spacelike. -/
 theorem isCausal_or_isSpacelike (b : LinearMap.BilinForm R M) (v : M) :
@@ -188,24 +230,6 @@ theorem isCausal_or_isSpacelike (b : LinearMap.BilinForm R M) (v : M) :
 /-- No vector is both causal and spacelike. -/
 theorem IsCausal.not_isSpacelike (h : b.IsCausal v) : ¬b.IsSpacelike v :=
   fun hs ↦ isSpacelike_iff_not_isCausal.mp hs h
-
-variable [IsOrderedRing R]
-
-/-- Negating the form makes the timelike vectors those of positive square. -/
-@[simp]
-theorem isTimelike_neg_iff : (-b).IsTimelike v ↔ 0 < b v v := by
-  simp [IsTimelike]
-
-omit [LinearOrder R] [IsOrderedRing R] in
-/-- Negating the form keeps the null vectors. -/
-@[simp]
-theorem isNull_neg_iff : (-b).IsNull v ↔ b.IsNull v := by
-  simp [IsNull]
-
-/-- Negating the form exchanges timelike vectors and nonzero spacelike vectors. -/
-@[simp]
-theorem isSpacelike_neg_iff : (-b).IsSpacelike v ↔ b.IsTimelike v ∨ v = 0 := by
-  simp [IsSpacelike, IsTimelike]
 
 end LinearOrder
 
@@ -269,14 +293,17 @@ theorem exists_isTimelike_and_isSpacelike_of_isNull (hb : b.IsSymm) (hv : b.IsNu
   have hminus : b (v - x) (v - x) = -(2 * b v w) := by
     simp only [map_sub, LinearMap.sub_apply, hv.1, hvx, hxv, hxx]
     ring
-  have ne_zero_of {u : M} (hu : b u u ≠ 0) : u ≠ 0 := by
+  -- A vector `p` of positive square and a vector `n` of negative square give both conclusions.
+  have of_pos_of_neg {p n : M} (hp : 0 < b p p) (hn : b n n < 0) :
+      (∃ u, b.IsTimelike u) ∧ ∃ u, b.IsSpacelike u ∧ u ≠ 0 := by
+    refine ⟨⟨n, hn⟩, p, Or.inl hp, ?_⟩
     rintro rfl
-    simp at hu
+    simp at hp
   rcases hw.lt_or_gt with h | h
-  · refine ⟨⟨v + x, ?_⟩, v - x, Or.inl ?_, ne_zero_of ?_⟩ <;>
-      simp only [IsTimelike, hplus, hminus] <;> [linarith; linarith; (intro; linarith)]
-  · refine ⟨⟨v - x, ?_⟩, v + x, Or.inl ?_, ne_zero_of ?_⟩ <;>
-      simp only [IsTimelike, hplus, hminus] <;> [linarith; linarith; (intro; linarith)]
+  · exact of_pos_of_neg (p := v - x) (n := v + x) (by rw [hminus]; linarith)
+      (by rw [hplus]; linarith)
+  · exact of_pos_of_neg (p := v + x) (n := v - x) (by rw [hplus]; linarith)
+      (by rw [hminus]; linarith)
 
 /-- **Null vectors force both indices.** A nondegenerate symmetric form with a null vector has
 positive negative and positive indices of inertia. -/
@@ -294,46 +321,31 @@ section Real
 
 variable {M : Type*} [AddCommGroup M] [Module ℝ M] {b : LinearMap.BilinForm ℝ M}
 
-/-- Over `ℝ`, a form with a timelike vector `u` and a nonzero spacelike vector `w` has a null
-vector, on the segment from `u` to `w`. -/
+/-- Over `ℝ`, a form with a timelike vector and a nonzero spacelike vector has a null vector: an
+anisotropic real form is definite. -/
 theorem exists_isNull_of_isTimelike_of_isSpacelike {u w : M} (hu : b.IsTimelike u)
     (hw : b.IsSpacelike w) (hw0 : w ≠ 0) : ∃ v, b.IsNull v := by
-  have hw' : 0 < b w w := hw.resolve_right hw0
-  set γ : ℝ → M := fun t ↦ (1 - t) • u + t • w
-  have hγ (t : ℝ) : b (γ t) (γ t) =
-      (1 - t) ^ 2 * b u u + (1 - t) * t * (b u w + b w u) + t ^ 2 * b w w := by
-    simp only [γ, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-    ring
-  have hcont : ContinuousOn (fun t ↦ b (γ t) (γ t)) (Set.Icc 0 1) := by
-    simp only [hγ]
-    fun_prop
-  obtain ⟨t, ht, hzero⟩ := intermediate_value_Icc (zero_le_one' ℝ) hcont
-    (by simp only [hγ]; norm_num [hu.le, hw'.le] : (0 : ℝ) ∈ Set.Icc _ _)
-  refine ⟨γ t, hzero, fun h0 ↦ ?_⟩
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    simp only [sub_zero, one_smul, zero_smul, add_zero, γ] at hzero
-    exact hu.ne hzero
-  have hwu : w = (-(1 - t) / t) • u := by
-    rw [div_eq_inv_mul, mul_smul, neg_smul, eq_inv_smul_iff₀ ht0, eq_neg_iff_add_eq_zero,
-      add_comm]
-    exact h0
-  have : b w w ≤ 0 := by
-    rw [hwu]
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc]
-    exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg _) hu.le
-  linarith
+  by_contra! h
+  have hani : b.toQuadraticMap.Anisotropic :=
+    b.anisotropic_toQuadraticMap_iff.mpr fun x hx ↦ not_not.mp fun hx0 ↦ h x ⟨hx, hx0⟩
+  rcases (QuadraticForm.anisotropic_iff_posDef_or_negDef _).mp hani with hpos | hneg
+  · exact (hpos.nonneg u).not_gt hu
+  · exact (hneg.nonneg w).not_gt (neg_lt_zero.mpr (hw.resolve_right hw0))
 
 variable [FiniteDimensional ℝ M]
 
 /-- A nondegenerate symmetric real form on a finite-dimensional space has a null vector exactly
-when both its indices of inertia are positive. -/
+when both its indices of inertia are positive: such a form is isotropic exactly when it is
+indefinite. -/
 theorem exists_isNull_iff_of_isSymm_of_nondegenerate (hb : b.IsSymm) (hnd : b.Nondegenerate) :
     (∃ v, b.IsNull v) ↔ 0 < sigNeg b.toQuadraticMap ∧ 0 < sigPos b.toQuadraticMap := by
-  refine ⟨fun ⟨v, hv⟩ ↦ hv.sigNeg_pos_and_sigPos_pos hb hnd, fun ⟨hn, hp⟩ ↦ ?_⟩
-  obtain ⟨u, hu⟩ := (exists_isTimelike_iff b).mpr hn
-  obtain ⟨w, hw, hw0⟩ := (exists_isSpacelike_ne_zero_iff b).mpr hp
-  exact exists_isNull_of_isTimelike_of_isSpacelike hu hw hw0
+  have hrad : b.toQuadraticMap.radical = ⊥ := by
+    rw [radical_eq_ker_associated, associated_left_inverse ℝ fun x y ↦ hb.eq x y,
+      ← LinearMap.separatingLeft_iff_ker_eq_bot]
+    exact hnd.1
+  have h := QuadraticForm.anisotropic_iff_sigNeg_eq_zero_or_sigPos_eq_zero hrad
+  rw [anisotropic_toQuadraticMap_iff] at h
+  simp only [IsNull, Nat.pos_iff_ne_zero, ← not_or, ← h, not_forall, exists_prop]
 
 end Real
 
