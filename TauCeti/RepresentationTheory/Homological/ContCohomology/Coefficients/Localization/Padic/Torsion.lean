@@ -87,10 +87,7 @@ theorem torsion_eq_bot_iff_surjective (n : ℕ) :
     Submodule.torsion ℤ_[p] (continuousCohomology (n + 1) S.X₁) = ⊥ ↔
       Function.Surjective (coeffMap S.g n).hom := by
   rw [← range_delta_eq_torsion hS hι n, LinearMap.range_eq_bot]
-  refine ⟨fun h y ↦ (hS.longExact_exact₃ n y).1 (by simp [h]), fun h ↦ ?_⟩
-  ext y
-  obtain ⟨x, rfl⟩ := h y
-  exact (hS.longExact_exact₃ n).apply_apply_eq_zero x
+  exact (LinearMap.surjective_iff_eq_zero_of_exact (hS.longExact_exact₃ n)).symm
 
 include hS in
 /-- **Lattice cohomology is torsion-free above a vanishing degree of `W`.** If `Hⁿ(G, W) = 0`
