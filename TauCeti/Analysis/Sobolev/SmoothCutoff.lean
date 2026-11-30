@@ -183,14 +183,16 @@ theorem memLp_iteratedFDeriv_smul_of_bounded
 
 /-- A `Cᵐ` function with `Lᵖ` classical derivatives through order `k ≤ m` admits `Cᵐ`
 compactly supported approximations converging in the `Lᵖ` seminorm of every such derivative.
-The same approximation sequence works for all orders through `k`. -/
-theorem exists_contDiff_hasCompactSupport_approximation
+The same approximation sequence works for all orders through `k` and is
+pointwise bounded in norm by the original function. -/
+theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
     {m : ℕ∞} {f : E → F} (hf : ContDiff ℝ m f) (k : ℕ) (hk : (k : ℕ∞) ≤ m)
     (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p μ) :
     ∃ g : ℕ → E → F,
       (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
+      (∀ n x, ‖g n x‖ ≤ ‖f x‖) ∧
       (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
       ∀ i ≤ k, Tendsto (fun n ↦
         eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
@@ -210,10 +212,13 @@ theorem exists_contDiff_hasCompactSupport_approximation
     simpa only [one_mul] using mul_le_mul hpow (hB i _) (norm_nonneg _) zero_le_one
   have hfk (i : ℕ) (hi : i ≤ k) : ContDiff ℝ i f :=
     hf.of_le (by exact_mod_cast (Nat.cast_le.2 hi).trans hk)
-  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_⟩
+  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_⟩
   · intro n
     exact ⟨(χ.contDiff.comp (contDiff_const_smul _)).smul hf,
       (χ.hasCompactSupport.comp_smul (by positivity : ((n : ℝ) + 1)⁻¹ ≠ 0)).smul_right⟩
+  · intro n x
+    rw [norm_smul, Real.norm_of_nonneg χ.nonneg]
+    exact mul_le_of_le_one_left (norm_nonneg _) χ.le_one
   · intro n i hi
     exact memLp_iteratedFDeriv_smul_of_bounded
       ((χ.contDiff.comp (contDiff_const_smul _)).of_le (mod_cast le_top))
@@ -226,6 +231,22 @@ theorem exists_contDiff_hasCompactSupport_approximation
       (χ.contDiff.of_le (mod_cast le_top)) χ.eventuallyEq_one
       (fun j _ x ↦ hB j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
+
+/-- Smooth functions with integrable derivatives admit compactly supported approximations
+converging in the `Lᵖ` seminorm of every derivative through order `k`. -/
+theorem exists_contDiff_hasCompactSupport_approximation
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
+    {m : ℕ∞} {f : E → F} (hf : ContDiff ℝ m f) (k : ℕ) (hk : (k : ℕ∞) ≤ m)
+    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p μ) :
+    ∃ g : ℕ → E → F,
+      (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
+      (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
+      ∀ i ≤ k, Tendsto (fun n ↦
+        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
+  obtain ⟨g, hs, -, hLp, hlim⟩ :=
+    exists_contDiff_hasCompactSupport_approximation_norm_le hp hf k hk hmem
+  exact ⟨g, hs, hLp, hlim⟩
 
 /-- A `Cᵐ` function `f`, `1 ≤ m`, such that `f` and its derivative lie in `Lᵖ` admits `Cᵐ`
 compactly supported approximations `g n` with `g n → f` and `fderiv ℝ (g n) → fderiv ℝ f` in the
