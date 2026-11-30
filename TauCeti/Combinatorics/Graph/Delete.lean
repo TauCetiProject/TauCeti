@@ -181,14 +181,14 @@ theorem deleteVerts_anti_right (G : Graph α β) {X Y : Set α} (h : X ⊆ Y) :
 /-- Deleting vertices outside the actual vertex set has no effect. -/
 @[simp]
 theorem deleteVerts_inter_vertexSet (G : Graph α β) (X : Set α) :
-    G.deleteVerts (X ∩ V(G)) = G.deleteVerts X := by
-  rw [deleteVerts_eq_induce, deleteVerts_eq_induce, sdiff_inter_self_eq_sdiff]
+    G.deleteVerts (V(G) ∩ X) = G.deleteVerts X := by
+  rw [inter_comm, deleteVerts_eq_induce, deleteVerts_eq_induce, sdiff_inter_self_eq_sdiff]
 
 /-- Deleting edges outside the actual edge set has no effect. -/
 @[simp]
 theorem deleteEdges_inter_edgeSet (G : Graph α β) (F : Set β) :
-    G.deleteEdges (F ∩ E(G)) = G.deleteEdges F := by
-  rw [← restrict_edgeSet_sdiff_eq_deleteEdges, ← restrict_edgeSet_sdiff_eq_deleteEdges,
+    G.deleteEdges (E(G) ∩ F) = G.deleteEdges F := by
+  rw [inter_comm, ← restrict_edgeSet_sdiff_eq_deleteEdges, ← restrict_edgeSet_sdiff_eq_deleteEdges,
     sdiff_inter_self_eq_sdiff]
 
 end Graph

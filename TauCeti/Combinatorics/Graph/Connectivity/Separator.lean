@@ -325,39 +325,39 @@ end IsEdgeSeparator
 /-- A vertex separator between actual terminals can be restricted to the actual vertex set. -/
 @[simp]
 theorem isVertexSeparator_inter_vertexSet_iff (hs : s ∈ V(G)) (ht : t ∈ V(G)) :
-    G.IsVertexSeparator (X ∩ V(G)) s t ↔ G.IsVertexSeparator X s t := by
+    G.IsVertexSeparator (V(G) ∩ X) s t ↔ G.IsVertexSeparator X s t := by
   simp only [isVertexSeparator_def, deleteVerts_inter_vertexSet]
   constructor
   · rintro ⟨hsX, htX, h⟩
-    exact ⟨fun hX ↦ hsX ⟨hX, hs⟩, fun hX ↦ htX ⟨hX, ht⟩, h⟩
+    exact ⟨fun hX ↦ hsX ⟨hs, hX⟩, fun hX ↦ htX ⟨ht, hX⟩, h⟩
   · rintro ⟨hsX, htX, h⟩
-    exact ⟨fun hX ↦ hsX hX.1, fun hX ↦ htX hX.1, h⟩
+    exact ⟨fun hX ↦ hsX hX.2, fun hX ↦ htX hX.2, h⟩
 
 /-- An edge separator can be restricted to the actual edge set. -/
 @[simp]
 theorem isEdgeSeparator_inter_edgeSet_iff :
-    G.IsEdgeSeparator (F ∩ E(G)) s t ↔ G.IsEdgeSeparator F s t := by
+    G.IsEdgeSeparator (E(G) ∩ F) s t ↔ G.IsEdgeSeparator F s t := by
   simp only [isEdgeSeparator_def, deleteEdges_inter_edgeSet]
 
 /-- A vertex set-to-set separator can be restricted to the actual vertex set. -/
 @[simp]
 theorem isVertexSetSeparator_inter_vertexSet_iff :
-    G.IsVertexSetSeparator (X ∩ V(G)) A B ↔ G.IsVertexSetSeparator X A B := by
+    G.IsVertexSetSeparator (V(G) ∩ X) A B ↔ G.IsVertexSetSeparator X A B := by
   simp only [isVertexSetSeparator_def, deleteVerts_inter_vertexSet]
 
 /-- An edge set-to-set separator can be restricted to the actual edge set. -/
 @[simp]
 theorem isEdgeSetSeparator_inter_edgeSet_iff :
-    G.IsEdgeSetSeparator (F ∩ E(G)) A B ↔ G.IsEdgeSetSeparator F A B := by
+    G.IsEdgeSetSeparator (E(G) ∩ F) A B ↔ G.IsEdgeSetSeparator F A B := by
   simp only [isEdgeSetSeparator_def, deleteEdges_inter_edgeSet]
 
 namespace IsVertexSeparator
 
 /-- Intersect a separator with the actual vertices of a subgraph. -/
 theorem inter_vertexSet_of_le (h : G.IsVertexSeparator X s t) (hHG : H ≤ G) :
-    H.IsVertexSeparator (X ∩ V(H)) s t := by
+    H.IsVertexSeparator (V(H) ∩ X) s t := by
   have h' := h.of_le hHG
-  refine ⟨fun hsX ↦ h'.left_notMem hsX.1, fun htX ↦ h'.right_notMem htX.1, ?_⟩
+  refine ⟨fun hsX ↦ h'.left_notMem hsX.2, fun htX ↦ h'.right_notMem htX.2, ?_⟩
   simpa only [deleteVerts_inter_vertexSet] using h'.not_reachable
 
 end IsVertexSeparator
@@ -366,7 +366,7 @@ namespace IsEdgeSeparator
 
 /-- Intersect a separator with the actual edges of a subgraph. -/
 theorem inter_edgeSet_of_le (h : G.IsEdgeSeparator F s t) (hHG : H ≤ G) :
-    H.IsEdgeSeparator (F ∩ E(H)) s t :=
+    H.IsEdgeSeparator (E(H) ∩ F) s t :=
   isEdgeSeparator_inter_edgeSet_iff.mpr (h.of_le hHG)
 
 end IsEdgeSeparator
@@ -375,7 +375,7 @@ namespace IsVertexSetSeparator
 
 /-- Intersect a set-to-set separator with the actual vertices of a subgraph. -/
 theorem inter_vertexSet_of_le (h : G.IsVertexSetSeparator X A B) (hHG : H ≤ G) :
-    H.IsVertexSetSeparator (X ∩ V(H)) A B :=
+    H.IsVertexSetSeparator (V(H) ∩ X) A B :=
   isVertexSetSeparator_inter_vertexSet_iff.mpr (h.of_le hHG)
 
 end IsVertexSetSeparator
@@ -384,7 +384,7 @@ namespace IsEdgeSetSeparator
 
 /-- Intersect a set-to-set separator with the actual edges of a subgraph. -/
 theorem inter_edgeSet_of_le (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
-    H.IsEdgeSetSeparator (F ∩ E(H)) A B :=
+    H.IsEdgeSetSeparator (E(H) ∩ F) A B :=
   isEdgeSetSeparator_inter_edgeSet_iff.mpr (h.of_le hHG)
 
 end IsEdgeSetSeparator
