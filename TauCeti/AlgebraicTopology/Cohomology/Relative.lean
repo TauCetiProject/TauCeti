@@ -265,7 +265,7 @@ lemma singularCohomologyMap_comp {P P' P'' : TopPair.{w}} (f : P ⟶ P') (g : P'
 
 /-- Changing cochain coefficients by `f` commutes with pullback along any map of pairs `g`. -/
 @[reassoc]
-lemma singularCohomologyCoefficientMap_naturality {P P' : TopPair.{w}} (g : P ⟶ P')
+lemma singularCohomologyMap_comp_homologyMap_linearYonedaObjMap {P P' : TopPair.{w}} (g : P ⟶ P')
     {N : C} (f : M ⟶ N) (n : ℕ) :
     TopPair.singularCohomologyMap (R := R) (k := k) (M := M) g n ≫
         HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k f) n =

@@ -155,7 +155,7 @@ def compactSupportCohomologyMapOfNatTrans :
 
 /-- The map of colimits acts on each compact stage by the corresponding component. -/
 @[reassoc (attr := simp)]
-lemma compactSupportCohomologyι_mapOfNatTrans : ∀ K : Compacts X,
+lemma compactSupportCohomologyι_compactSupportCohomologyMapOfNatTrans : ∀ K : Compacts X,
     compactSupportCohomologyι n K ≫ compactSupportCohomologyMapOfNatTrans f =
       f.app K ≫ compactSupportCohomologyι m K :=
   ι_colimMap f
@@ -197,7 +197,7 @@ def compactSupportCohomologyDiagramCoefficientMap {M N : C} (f : M ⟶ N) (n : �
     X.compactSupportCohomologyDiagram R k M n ⟶ X.compactSupportCohomologyDiagram R k N n where
   app K := HomologicalComplex.homologyMap
     (((TopPair.ofSubset (K : Set X)ᶜ).singularChainComplex R).linearYonedaObjMap k f) n
-  naturality _ _ i := TopPair.singularCohomologyCoefficientMap_naturality
+  naturality _ _ i := TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap
     (TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_compl_compacts i.le)) f n
 
 /-- The component of the coefficient transformation is the map on relative cohomology. -/
@@ -481,7 +481,7 @@ lemma compactSupportCohomologyCoefficientMap_naturality {N : C}
     compactSupportCohomologyι_compactSupportCohomologyCoefficientMap_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap,
     compactSupportCohomologyι_compactSupportCohomologyCoefficientMap]
-  exact TopPair.singularCohomologyCoefficientMap_naturality_assoc
+  exact TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc
     (TopPair.ofSubsetMap g (mapsTo_compl_compacts_comap g hg K)) f n _
 
 end TopCat

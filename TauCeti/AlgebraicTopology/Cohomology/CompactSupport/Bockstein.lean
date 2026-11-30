@@ -79,7 +79,7 @@ lemma compactSupportCohomologyι_compactSupportCohomologyBockstein
         X.compactSupportCohomologyBockstein R k hS n m h =
       (TopPair.ofSubset (K : Set X)ᶜ).singularCohomologyBockstein R k hS n m h ≫
         compactSupportCohomologyι (M := S.X₁) m K :=
-  compactSupportCohomologyι_mapOfNatTrans
+  compactSupportCohomologyι_compactSupportCohomologyMapOfNatTrans
     (X.compactSupportCohomologyDiagramBockstein R k hS n m h) K
 
 /-- A morphism `φ : S ⟶ S'` of short exact coefficient sequences commutes with their
@@ -92,19 +92,13 @@ lemma compactSupportCohomologyBockstein_naturality_coefficients {S' : ShortCompl
         X.compactSupportCohomologyCoefficientMap R k φ.τ₁ m =
       X.compactSupportCohomologyCoefficientMap R k φ.τ₃ n ≫
         X.compactSupportCohomologyBockstein R k hS' n m h := by
-  have hs : X.compactSupportCohomologyDiagramBockstein R k hS n m h ≫
-        X.compactSupportCohomologyDiagramCoefficientMap R k φ.τ₁ m =
-      X.compactSupportCohomologyDiagramCoefficientMap R k φ.τ₃ n ≫
-        X.compactSupportCohomologyDiagramBockstein R k hS' n m h := by
-    refine NatTrans.ext (funext fun K ↦ ?_)
-    simp only [NatTrans.comp_app, compactSupportCohomologyDiagramCoefficientMap_app,
-      compactSupportCohomologyDiagramBockstein_app]
-    exact (TopPair.ofSubset (K : Set X)ᶜ).singularCohomologyBockstein_naturality_coefficients
-      R k hS hS' φ n m h
-  simpa only [compactSupportCohomologyMapOfNatTrans_comp,
-    compactSupportCohomologyMapOfNatTrans_bockstein,
-    compactSupportCohomologyMapOfNatTrans_coefficient] using
-    congrArg compactSupportCohomologyMapOfNatTrans hs
+  refine compactSupportCohomology_hom_ext fun K ↦ ?_
+  simp only [compactSupportCohomologyι_compactSupportCohomologyBockstein_assoc,
+    compactSupportCohomologyι_compactSupportCohomologyCoefficientMap_assoc,
+    compactSupportCohomologyι_compactSupportCohomologyBockstein,
+    compactSupportCohomologyι_compactSupportCohomologyCoefficientMap]
+  exact (TopPair.ofSubset (K : Set X)ᶜ).singularCohomologyBockstein_naturality_coefficients_assoc
+    R k hS hS' φ n m h _
 
 /-- The compact-support Bockstein commutes with pullback along a proper map `f`. -/
 @[reassoc]
