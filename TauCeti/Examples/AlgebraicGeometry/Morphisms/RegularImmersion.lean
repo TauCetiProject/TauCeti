@@ -106,10 +106,10 @@ noncomputable abbrev complementOrigin : (Spec (.of K[X])).Opens :=
 theorem isRegularImmersion_complementOrigin_ι : (complementOrigin K).ι.IsRegularImmersion 0 :=
   Scheme.Hom.isRegularImmersion_zero_of_isOpenImmersion _
 
-/-- **`𝔾_m ⟶ 𝔸¹_K` is not a closed immersion**: its range `D(t)` would be open and closed in the
-irreducible `Spec K[t]`, hence empty or everything, but it contains the generic point `(0)` and not
-the origin `(t)`. -/
+/-- **`𝔾_m ⟶ 𝔸¹_K` is not a closed immersion.** -/
 theorem not_isClosedImmersion_complementOrigin_ι : ¬ IsClosedImmersion (complementOrigin K).ι := by
+  -- The range `D(t)` would be open and closed in the irreducible `Spec K[t]`, hence empty or
+  -- everything, but it contains the generic point `(0)` and not the origin `(t)`.
   intro h
   have hc : IsClopen (complementOrigin K : Set (Spec (.of K[X]))) := by
     refine ⟨?_, (complementOrigin K).isOpen⟩

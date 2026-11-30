@@ -88,12 +88,12 @@ theorem isRegularImmersion_of_isEmpty (i : X ⟶ Y) [IsImmersion i] [IsEmpty X] 
 /-- **A regular immersion may be tested in any open in which the source is closed** (Stacks, Tag
 063J). If `i = j ≫ o` for a closed immersion `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, then
 `i` is a regular immersion of codimension `d` exactly when the ideal sheaf of `j` is regular of
-codimension `d`: `V` is an open of `i.coborderRange`, `ker j` is the restriction of the ideal
-sheaf of `i.liftCoborder` to it, and regularity can be checked on any open containing the support
-(`IdealSheafData.isLocallyRegular_comap_iff_of_isOpenImmersion`). -/
+codimension `d`. -/
 theorem isRegularImmersion_iff_of_comp_eq {V : Scheme.{u}} (i : X ⟶ Y) [IsImmersion i]
     (j : X ⟶ V) [IsClosedImmersion j] (o : V ⟶ Y) [IsOpenImmersion o] (h : j ≫ o = i) {d : ℕ} :
     i.IsRegularImmersion d ↔ j.ker.IsLocallyRegular d := by
+  -- `V` is an open of `i.coborderRange`, `ker j` is the restriction of the ideal sheaf of
+  -- `i.liftCoborder` to it, and regularity can be checked on any open containing the support.
   subst h
   let p := IsOpenImmersion.lift (j ≫ o).coborderRange.ι o (by
     rw [Scheme.Opens.range_ι]
@@ -131,10 +131,10 @@ theorem isRegularImmersion_comp_iff {V : Scheme.{u}} (j : X ⟶ V) [IsImmersion 
     (by rw [← Category.assoc, liftCoborder_ι])).trans isRegularImmersion_iff.symm
 
 /-- **An open immersion is a regular immersion of codimension zero**, although it need not be
-closed: it is the identity of `X`, a closed immersion with zero ideal sheaf, followed by an open
-immersion. -/
+closed. -/
 theorem isRegularImmersion_zero_of_isOpenImmersion (i : X ⟶ Y) [IsOpenImmersion i] :
     i.IsRegularImmersion 0 := by
+  -- `i` is the identity of `X`, a closed immersion with zero ideal sheaf, followed by `i`.
   rw [isRegularImmersion_iff_of_comp_eq i (𝟙 X) i (Category.id_comp i), ker_eq_bot_of_isIso]
   exact IdealSheafData.isLocallyRegular_bot
 
