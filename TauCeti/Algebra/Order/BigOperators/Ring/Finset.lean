@@ -208,6 +208,7 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
       rw [mul_zero, sub_zero]
       exact mul_le_mul_of_nonpos_left hle (hneg k hk hp)
   refine (Finset.sum_le_sum hterm).trans_eq ?_
-  simp [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum]
+  simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
+    zero_mul, zero_sub]
 
 end TauCeti

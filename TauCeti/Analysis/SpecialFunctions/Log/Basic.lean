@@ -20,6 +20,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.mul_log_sub_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
+* `Real.log_sub_two_mul_le_log_sub`: for `1 ≤ y` and `0 ≤ η ≤ 2⁻¹`, `log y - 2 * η ≤ log (y - η)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -62,6 +63,16 @@ theorem mul_log_sub_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ c
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+/-- Elementary logarithm bound: for `1 ≤ y` and `0 ≤ η ≤ 2⁻¹`, `log y - 2 * η ≤ log (y - η)`. -/
+theorem log_sub_two_mul_le_log_sub {y η : ℝ} (hy : 1 ≤ y) (hη : 0 ≤ η) (hη' : η ≤ 2⁻¹) :
+    log y - 2 * η ≤ log (y - η) := by
+  have hy_sub_pos : 0 < y - η := by linarith
+  have h1 : log (y / (y - η)) ≤ 2 * η :=
+    (log_le_sub_one_of_pos (div_pos (by linarith) hy_sub_pos)).trans
+      (by rw [div_sub_one hy_sub_pos.ne', div_le_iff₀ hy_sub_pos]; nlinarith)
+  rw [log_div (by linarith) hy_sub_pos.ne'] at h1
+  linarith
 
 end Real
 

@@ -289,22 +289,24 @@ section CharacterDecay
 
 variable {n α : Type*} [Fintype n] [LinearOrder α]
 
-/-- Elementary logarithm bound: for `1 ≤ y` and `0 ≤ η ≤ 2⁻¹`, `log y - 2 * η ≤ log (y - η)`. -/
-private theorem log_sub_two_mul_le_log_sub {y η : ℝ} (hy : 1 ≤ y) (hη : 0 ≤ η) (hη' : η ≤ 2⁻¹) :
-    Real.log y - 2 * η ≤ Real.log (y - η) := by
-  have hy_sub_pos : 0 < y - η := by linarith
-  have h1 : Real.log (y / (y - η)) ≤ 2 * η :=
-    (Real.log_le_sub_one_of_pos (div_pos (by linarith) hy_sub_pos)).trans
-      (by rw [div_sub_one hy_sub_pos.ne', div_le_iff₀ hy_sub_pos]; nlinarith)
-  rw [Real.log_div (by linarith) hy_sub_pos.ne'] at h1
-  linarith
-
 /-- From `0 ≤ (s : ℝ) * x` for a sign `s : ℤˣ`, extract `0 ≤ x` when `s = 1` and `x ≤ 0` when
 `s ≠ 1`. -/
 private theorem nonneg_and_nonpos_of_unit_mul_nonneg {s : ℤˣ} {x : ℝ} (h : 0 ≤ (s : ℝ) * x) :
     (s = 1 → 0 ≤ x) ∧ (s ≠ 1 → x ≤ 0) :=
   ⟨fun hs ↦ by simpa [hs] using h,
     fun hs ↦ by simpa [Int.units_ne_iff_eq_neg.mp hs] using h⟩
+
+/-- For a sign-coherent zero-sum family (`0 ≤ (s k : ℝ) * x k` and `∑ x = 0`), the `L¹` sum equals
+twice the sum over the `+1` indices. -/
+private theorem sum_abs_eq_two_mul_sum_filter_eq_one {s : n → ℤˣ} {x : n → ℝ}
+    (hx_sign : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (hsum : ∑ k : n, x k = 0) :
+    ∑ k : n, |x k| = 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k := by
+  have hterm (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
+    have hs := nonneg_and_nonpos_of_unit_mul_nonneg (hx_sign k)
+    split_ifs with hk
+    · rw [abs_of_nonneg (hs.1 hk)]; ring
+    · rw [abs_of_nonpos (hs.2 hk)]; ring
+  simp only [hterm, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_filter, hsum, sub_zero]
 
 /-- The `τ ≤ 0` branch of `log_character_bound_of_sign_weight`, using
 `TauCeti.sum_mul_le_of_bipartition_gap`. -/
@@ -333,13 +335,9 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
     (hy_sub_le : y - η ≤ 1) :
     (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
-    have hterm (k : n) : |L k| = L k - 2 * if s k = 1 then L k else 0 := by
-      have hs := nonneg_and_nonpos_of_unit_mul_nonneg (x := -L k) (by linarith [hsign k])
-      split_ifs with hk
-      · rw [abs_of_nonpos (neg_nonneg.mp (hs.1 hk))]; ring
-      · rw [abs_of_nonneg (neg_nonpos.mp (hs.2 hk))]; ring
-    simp only [hterm, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_filter, hsum_all,
-      zero_sub]
+    have h := sum_abs_eq_two_mul_sum_filter_eq_one (s := s) (x := fun k ↦ -L k)
+      (fun k ↦ by linarith [hsign k]) (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
+    simpa only [abs_neg, Finset.sum_neg_distrib, mul_neg] using h
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
     calc ∑ k : n, L k * u k ≤ |∑ k : n, L k * u k| := le_abs_self _
@@ -389,7 +387,8 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
     simpa only [L, hpos_eq, mul_zero, sub_zero, Real.log_one] using
       sum_sub_sum_filter_le_filter_lt (fun r : ℝ ↦ Real.log (1 - τ * r)) ho_inj x
         (Finset.univ.filter fun k ↦ s k = 1) hT
-  have hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η) := log_sub_two_mul_le_log_sub hy hη hη'
+  have hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η) :=
+    Real.log_sub_two_mul_le_log_sub hy hη hη'
   -- Split on the sign of `τ`: `τ ≤ 0` uses the bipartition gap; `0 ≤ τ` uses the `L¹` bound.
   rcases le_total τ 0 with hτ | hτ
   · have hsign (k : n) : 0 ≤ (s k : ℝ) * L k :=
@@ -463,12 +462,12 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   have hsum_x : ∑ k : n, x k = 0 :=
     sum_mul_norm_sq_eq_zero_of_isotropic (by simpa [d] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
-    have hsq (k : n) : ‖v k‖ ^ 2 = 2 * (if s k = 1 then x k else 0) - x k := by
-      split_ifs with hk
-      · simp only [hk, x, d, Units.val_one, Int.cast_one, one_mul]; ring
-      · simp only [Int.units_ne_iff_eq_neg.mp hk, x, d, Units.val_neg, Units.val_one, Int.cast_neg,
-          Int.cast_one, neg_mul, one_mul]; ring
-    simp only [hsq, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_filter, hsum_x, sub_zero]
+    have habs_x (k : n) : |x k| = ‖v k‖ ^ 2 := by
+      have hs_abs : |(s k : ℝ)| = 1 := by
+        rcases Int.units_eq_one_or (s k) with h | h <;> simp [h]
+      rw [abs_mul, hs_abs, one_mul, abs_of_nonneg (sq_nonneg _)]
+    rw [← sum_abs_eq_two_mul_sum_filter_eq_one hx_sign hsum_x]
+    exact Finset.sum_congr rfl fun k _ ↦ habs_x k
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith
   have hp_lt (k : n) :
