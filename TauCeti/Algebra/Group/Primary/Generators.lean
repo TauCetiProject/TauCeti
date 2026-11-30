@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Generators
 public import TauCeti.Algebra.Group.Primary.Decomposition
 public import TauCeti.GroupTheory.Rank
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Group.Primary.Card
 
 /-!
@@ -15,23 +16,23 @@ import TauCeti.Algebra.Group.Primary.Card
 
 The least number of generators of a finite abelian group, Nikulin's length `l(A)`, is the maximum
 of the least numbers for its prime-primary components. We use the canonical primary decomposition
-and state the result both for Mathlib's `Submodule.spanFinrank` over `ℤ`
-(`TauCeti.AddCommGroup.spanFinrank_eq_sup_primaryComponents`) and `AddGroup.rank`
-(`TauCeti.AddCommGroup.rank_eq_sup_primaryComponents`), which agree by
-`AddGroup.rank_eq_spanFinrank`.
-The maximum is taken over the prime divisors of the group order; for the trivial group
-this set is empty and the maximum is zero.
+and state the result both for Mathlib's `Submodule.spanFinrank` over `ℤ` and for Mathlib's
+`AddGroup.rank`, which agree by `AddGroup.rank_eq_spanFinrank`. For any `n : ℕ` (not necessarily
+prime), the `n`-primary component `A[n^∞]` is a retract of `A` because its order is coprime to
+its index, so its `AddGroup.rank` is at most that of `A`. The generator rank of a `p`-primary
+component is additive on binary products (`AddGroup.rank_primaryComponent_prod`).
+The maximum is taken over the prime divisors of the group order; for the trivial group the
+prime-divisor set is empty and the maximum is zero.
 
-For any `n : ℕ` (not necessarily prime), the `n`-primary component `A[n^∞]` is a retract of `A`
-because its order is coprime to its index, so its `AddGroup.rank` is at most that of `A`.
-
-## Main results
+## Main statements
 
 * `TauCeti.AddCommGroup.spanFinrank_eq_sup_primaryComponents`: the generator number of `A` is the
   supremum over its prime-primary components.
-* `TauCeti.AddCommGroup.rank_eq_sup_primaryComponents`: the same statement for `AddGroup.rank`.
-* `TauCeti.AddCommGroup.rank_primaryComponent_le`: the `n`-primary component has `AddGroup.rank`
-  at most `AddGroup.rank A`.
+* `AddGroup.rank_eq_sup_primaryComponents`: the same statement for `AddGroup.rank`.
+* `AddGroup.rank_primaryComponent_le`: the `n`-primary component has `AddGroup.rank` at most
+  `AddGroup.rank A`.
+* `AddGroup.rank_primaryComponent_prod`: the generator rank of a `p`-primary component is additive
+  on binary products.
 
 ## References
 
@@ -64,23 +65,31 @@ theorem spanFinrank_eq_sup_primaryComponents (A : Type*) [AddCommGroup A] [Finit
   rw [Submodule.map_top, LinearEquiv.range] at he
   exact he.trans (spanFinrank_pi_eq_sup_of_coprime_card M hcop)
 
+end TauCeti.AddCommGroup
+
+namespace AddGroup
+
 /-- **Nikulin's length is local.** The least number of generators `AddGroup.rank A` of a finite
 abelian group, Nikulin's `l(A)`, is the maximum of the least numbers of generators of its
-prime-primary components. -/
+prime-primary components over the prime divisors of `|A|`. -/
 theorem rank_eq_sup_primaryComponents (A : Type*) [AddCommGroup A] [Finite A] :
-    AddGroup.rank A = Finset.univ.sup (fun p : (Nat.card A).primeFactors ↦
-      AddGroup.rank (_root_.AddCommGroup.primaryComponent A p.val)) := by
-  simpa only [AddGroup.rank_eq_spanFinrank] using spanFinrank_eq_sup_primaryComponents A
+    AddGroup.rank A =
+      (Nat.card A).primeFactors.sup (fun p ↦
+        AddGroup.rank (AddCommGroup.primaryComponent A p)) := by
+  have h := TauCeti.AddCommGroup.spanFinrank_eq_sup_primaryComponents A
+  simp only [← AddGroup.rank_eq_spanFinrank, Finset.univ_eq_attach] at h
+  exact h.trans (Finset.sup_attach (Nat.card A).primeFactors
+    (fun p ↦ AddGroup.rank (AddCommGroup.primaryComponent A p)))
 
 /-- For any natural number `n`, the `n`-primary component of a finite abelian group `A` has
 `AddGroup.rank` at most `AddGroup.rank A`. -/
 theorem rank_primaryComponent_le (A : Type*) [AddCommGroup A] [Finite A] (n : ℕ) :
-    AddGroup.rank (_root_.AddCommGroup.primaryComponent A n) ≤ AddGroup.rank A := by
-  set P := _root_.AddCommGroup.primaryComponent A n
+    AddGroup.rank (AddCommGroup.primaryComponent A n) ≤ AddGroup.rank A := by
+  set P := AddCommGroup.primaryComponent A n
   have hcop : (Nat.card P).Coprime P.index :=
     Nat.coprime_of_dvd fun p hp hpP hpI ↦ hp.not_dvd_one <|
-      (coprime_index_primaryComponent (A := A) n).gcd_eq_one ▸
-        Nat.dvd_gcd hpI (dvd_of_prime_dvd_natCard_primaryComponent hp hpP)
+      (TauCeti.AddCommGroup.coprime_index_primaryComponent (A := A) n).gcd_eq_one ▸
+        Nat.dvd_gcd hpI (TauCeti.AddCommGroup.dvd_of_prime_dvd_natCard_primaryComponent hp hpP)
   let π : A →+ P :=
     { toFun := fun x ↦ ⟨P.index • x, P.nsmul_index_mem x⟩
       map_zero' := Subtype.ext (nsmul_zero P.index)
@@ -90,4 +99,15 @@ theorem rank_primaryComponent_le (A : Type*) [AddCommGroup A] [Finite A] (n : �
     exact ⟨z, rfl⟩
   exact AddGroup.rank_le_of_surjective π hsurj
 
-end TauCeti.AddCommGroup
+/-- On any binary product of finite abelian groups, the generator rank of the `p`-primary component
+is additive for prime `p`. -/
+theorem rank_primaryComponent_prod (A B : Type*) [AddCommGroup A] [AddCommGroup B]
+    [Finite A] [Finite B] {p : ℕ} (hp : p.Prime) :
+    AddGroup.rank (AddCommGroup.primaryComponent (A × B) p) =
+      AddGroup.rank (AddCommGroup.primaryComponent A p) +
+        AddGroup.rank (AddCommGroup.primaryComponent B p) := by
+  rw [AddGroup.rank_congr (AddCommGroup.primaryComponentProdAddEquiv A B p),
+    (AddCommGroup.primaryComponent.isAddPGroup A p).rank_prod hp
+      (AddCommGroup.primaryComponent.isAddPGroup B p)]
+
+end AddGroup

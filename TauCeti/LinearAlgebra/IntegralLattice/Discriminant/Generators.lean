@@ -47,7 +47,7 @@ theorem spanFinrank_discriminantGroup_le_finrank (L : IntegralLattice V) [L.IsNo
 theorem rank_primaryComponent_discriminantGroup_le_finrank (L : IntegralLattice V)
     [L.IsNondegenerate] (n : ℕ) :
     AddGroup.rank (AddCommGroup.primaryComponent L.DiscriminantGroup n) ≤ Module.finrank ℤ L := by
-  refine (AddCommGroup.rank_primaryComponent_le L.DiscriminantGroup n).trans ?_
+  refine (AddGroup.rank_primaryComponent_le L.DiscriminantGroup n).trans ?_
   rw [AddGroup.rank_eq_spanFinrank]
   exact L.spanFinrank_discriminantGroup_le_finrank
 

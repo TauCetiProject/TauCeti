@@ -37,7 +37,7 @@ variable (A : FiniteQuadraticModule)
 
 private def piPrimaryComponentsIsometry :
     Isometry
-      (pi fun p : (Nat.card A).primeFactors ↦ A.restrict (primaryComponent A p.val))
+      (pi fun p : (Nat.card A).primeFactors ↦ A.restrict (AddCommGroup.primaryComponent A p.val))
       A.primaryComponents where
   toLinearEquiv :=
     { toFun := fun x p ↦ ⟨(x p).val, (x p).property⟩
@@ -49,25 +49,28 @@ private def piPrimaryComponentsIsometry :
   map_app' x :=
     (A.primaryComponents_quadratic (fun p ↦ ⟨(x p).val, (x p).property⟩)).trans <|
       (Finset.sum_congr rfl fun p _ ↦
-        (A.restrict_quadratic (primaryComponent A p.val) ⟨(x p).val, (x p).property⟩).symm).trans
+        (A.restrict_quadratic (AddCommGroup.primaryComponent A p.val)
+          ⟨(x p).val, (x p).property⟩).symm).trans
         (pi_quadratic _ x).symm
 
 /-- The Gauss-sum invariant of `A.primaryComponents` is the sum of the Gauss-sum invariants of the
 prime-primary restrictions of `A`. -/
 theorem gaussSign_primaryComponents (hA : A.IsNondegenerate) :
     A.primaryComponents.gaussSign =
-      ∑ p : (Nat.card A).primeFactors, (A.restrict (primaryComponent A p.val)).gaussSign := by
+      ∑ p : (Nat.card A).primeFactors,
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).gaussSign := by
   classical
   rw [← (piPrimaryComponentsIsometry A).gaussSign_eq]
   exact gaussSign_pi _ fun p ↦
-    A.isNondegenerate_restrict_primaryComponent hA (Nat.prime_of_mem_primeFactors p.property)
+    A.isNondegenerate_primaryComponent hA (Nat.prime_of_mem_primeFactors p.property)
 
 /-- **Primary decomposition of `gaussSign`.** The Gauss-sum invariant of a nondegenerate finite
 quadratic module is the sum of the Gauss-sum invariants of its prime-primary components over the
 prime factors of its order. -/
 theorem gaussSign_eq_sum_primaryComponents (hA : A.IsNondegenerate) :
     A.gaussSign =
-      ∑ p : (Nat.card A).primeFactors, (A.restrict (primaryComponent A p.val)).gaussSign := by
+      ∑ p : (Nat.card A).primeFactors,
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).gaussSign := by
   rw [← A.primaryDecomposition.gaussSign_eq, A.gaussSign_primaryComponents hA]
 
 /-- **Primary decomposition of `gaussSign` over any prime superset.** The Gauss-sum invariant of a
@@ -76,19 +79,19 @@ components over any finite set of primes `S` containing `(Nat.card A).primeFacto
 not dividing `Nat.card A` have trivial `p`-primary component and contribute `0`. -/
 theorem gaussSign_eq_sum_primaryComponent (hA : A.IsNondegenerate) (S : Finset ℕ)
     (hS_prime : ∀ p ∈ S, p.Prime) (hS_factors : (Nat.card A).primeFactors ⊆ S) :
-    A.gaussSign = ∑ p ∈ S, (A.restrict (primaryComponent A p)).gaussSign := by
+    A.gaussSign = ∑ p ∈ S, (A.restrict (AddCommGroup.primaryComponent A p)).gaussSign := by
   classical
   rw [A.gaussSign_eq_sum_primaryComponents hA, Finset.univ_eq_attach,
     Finset.sum_attach (Nat.card A).primeFactors
-      (fun p ↦ (A.restrict (primaryComponent A p)).gaussSign)]
+      (fun p ↦ (A.restrict (AddCommGroup.primaryComponent A p)).gaussSign)]
   refine Finset.sum_subset hS_factors fun p hpS hnp ↦ ?_
   have hp : p.Prime := hS_prime p hpS
   have hfact : (Nat.card A).factorization p = 0 :=
     Nat.factorization_eq_zero_of_not_dvd fun hdvd ↦
       hnp (Nat.mem_primeFactors.mpr ⟨hp, hdvd, Nat.card_pos.ne'⟩)
-  have hcard : Nat.card (A.restrict (primaryComponent A p)) = 1 := by
+  have hcard : Nat.card (A.restrict (AddCommGroup.primaryComponent A p)) = 1 := by
     rw [A.natCard_restrict, TauCeti.AddCommGroup.natCard_primaryComponent _ hp, hfact, pow_zero]
-  have : Subsingleton (A.restrict (primaryComponent A p)) :=
+  have : Subsingleton (A.restrict (AddCommGroup.primaryComponent A p)) :=
     (Nat.card_eq_one_iff_unique.mp hcard).1
   exact gaussSign_eq_zero_of_subsingleton _
 

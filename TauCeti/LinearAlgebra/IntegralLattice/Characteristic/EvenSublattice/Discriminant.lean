@@ -102,7 +102,7 @@ theorem isLagrangian_evenSublattice_primaryComponent_two [L.IsNondegenerate]
             x.val hx y.val hy
   exact FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq A₂.toFiniteBilinearModule
     hH2_iso
-    (A.isNondegenerate_restrict_primaryComponent
+    (A.isNondegenerate_primaryComponent
       (N.isNondegenerate_discriminantQuadraticModule L.isEven_evenSublattice) Nat.prime_two)
     (by
       rw [hcard_H2, ← L.natCard_primaryComponent_two_evenSublattice hodd]

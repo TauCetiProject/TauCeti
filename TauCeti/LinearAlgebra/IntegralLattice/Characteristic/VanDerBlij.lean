@@ -94,7 +94,7 @@ theorem gaussSign_primaryComponent_two_evenSublattice [L.IsNondegenerate]
     a₂ hH2_lag ha_const
   have hsq : Nat.card H₂ ^ 2 = Nat.card A₂ :=
     FiniteBilinearModule.IsLagrangian.card_sq A₂.toFiniteBilinearModule hH2_lag
-      (A.isNondegenerate_restrict_primaryComponent
+      (A.isNondegenerate_primaryComponent
         (N.isNondegenerate_discriminantQuadraticModule L.isEven_evenSublattice) Nat.prime_two)
   refine FiniteQuadraticModule.gaussSign_eq_of_gaussSum_eq A₂ ?_
   rw [hG, hqa, ← hsq, Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg _), Complex.ofReal_natCast]

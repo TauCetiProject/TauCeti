@@ -108,6 +108,19 @@ def expand (F : StrictDoubleFunctor D₁ D₂) : ImplicitDoubleFunctor D₁.expa
   hMap_toPath _ := rfl
   vMap_toPath _ := rfl
 
+/-- Expansion commutes with exchanging horizontal and vertical directions. -/
+@[simp]
+theorem expand_transpose (F : StrictDoubleFunctor D₁ D₂) :
+    F.transpose.expand = F.expand.transpose := by
+  apply ImplicitDoubleFunctor.ext
+  apply hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b p; rfl
+  · intro a b c d p q l r α
+    dsimp only [expand, ImplicitDoubleFunctor.transpose, transpose]
+    exact (Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm
+
 @[simp]
 theorem expand_obj (F : StrictDoubleFunctor D₁ D₂) (a : O₁) : F.expand.obj a = F.obj a :=
   rfl
