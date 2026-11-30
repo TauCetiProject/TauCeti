@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.RegularFiber
 
+import TauCeti.Topology.Connected.LevelSet
+
 /-!
 # The flow action on a compact component of a level
 
@@ -37,9 +39,11 @@ transitive, the stabilizer `Λ` of a point of `L` does not depend on the point a
 full lattice of rank `|ι|`, and the orbit map `[v] ↦ v • y` descends to a Lagrangian embedding of
 the torus `(ι → ℝ) / Λ` with range `L`. It is therefore a diffeomorphism of `(ι → ℝ) / Λ` onto
 `L`, with its structure of an open submanifold of the regular fibre over `F x` of the restriction
-of `F` to an open set of regular points containing `L` (`TauCeti.regularFiberComponent`). This
-identifies the lattice of `exists_diffeomorph_regularFiberComponent_of_isCompact` as the period
-lattice of the flow action on `L`.
+of `F` to an open set of regular points containing `L` (`TauCeti.regularFiberComponent`). Taking
+`Λ` to be this stabilizer gives the existential forms of these statements: `L` is the range of a
+Lagrangian embedding of a torus `(ι → ℝ) / Λ` for some discrete full lattice `Λ`
+(`IsSymplectic.exists_isLagrangianEmbedding_of_isCompact`), and is diffeomorphic to such a torus
+(`IsSymplectic.exists_diffeomorph_regularFiberComponent_of_isCompact`).
 
 ## Main definitions
 
@@ -66,8 +70,13 @@ In the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
   same stabilizer.
 * `isZLattice_componentFlowStabilizer`, `finrank_componentFlowStabilizer`: the stabilizer is a full
   lattice of rank `|ι|`.
-* `isLagrangianEmbedding_ofQuotientComponentFlowStabilizer`: the descended orbit map is a
-  Lagrangian embedding with range the component.
+* `isLagrangianEmbedding_ofQuotientComponentFlowStabilizer`,
+  `range_ofQuotientComponentFlowStabilizer`: the descended orbit map is a Lagrangian embedding,
+  with range the component.
+* `exists_isLagrangianEmbedding_of_isCompact`: a compact regular component is the range of a
+  Lagrangian embedding of a torus `(ι → ℝ) / Λ` for a discrete full lattice `Λ`.
+* `exists_diffeomorph_regularFiberComponent_of_isCompact`: a compact regular component is
+  diffeomorphic to a torus `(ι → ℝ) / Λ` for a discrete full lattice `Λ`.
 
 ## References
 
@@ -98,16 +107,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0) {x : M}
   (hK : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x))
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [BoundarylessManifold I M] [Fintype ι] in
-/-- Every point of the connected component of `x` in its level has this component as its own
-component in its level. -/
-private theorem connectedComponentIn_preimage_singleton_eq {y : M}
-    (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) :
-    connectedComponentIn (F ⁻¹' {F y}) y = connectedComponentIn (F ⁻¹' {F x}) x := by
-  rw [(connectedComponentIn_subset _ _ hy : F y = F x)]
-  exact (connectedComponentIn_eq hy).symm
-
 include hσ in
 /-- On an open set `W` containing the connected component `L` of `x` in its level, on which the
 restricted Hamiltonian vector fields are complete, the flow action of the restricted family keeps
@@ -121,18 +120,16 @@ private theorem coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn
     (v : ι → ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) (hyW : y ∈ W) :
     (((hσ.mpullback_subtype_val W).hamiltonianFlowAction hF' hcomm' hc' v).toMul ⟨y, hyW⟩ : M) ∈
       connectedComponentIn (F ⁻¹' {F x}) x := by
-  have hσW := hσ.mpullback_subtype_val W
-  -- The orbit of `y` in `W`, read in `M`, is a preconnected subset of the level of `y` through
-  -- `y`, so it lies in the component of `y` in that level, which is `L`.
-  have hlev : range (fun w : ι → ℝ ↦ ((hσW.hamiltonianFlowAction hF' hcomm' hc' w).toMul
-      ⟨y, hyW⟩ : M)) ⊆ F ⁻¹' {F x} := by
-    rintro _ ⟨w, rfl⟩
-    exact (hσW.apply_hamiltonianFlowAction hF' hcomm' hc' w ⟨y, hyW⟩).trans
-      (connectedComponentIn_subset _ _ hy)
-  rw [connectedComponentIn_eq hy]
-  exact IsPreconnected.subset_connectedComponentIn (isPreconnected_range (continuous_subtypeVal.comp
-    (hσW.continuous_hamiltonianFlowAction_apply hF' hcomm' hc' ⟨y, hyW⟩))) ⟨0, by simp⟩ hlev
-    (mem_range_self v)
+  -- The point lies in the component of `y` in its level in `W`; the inclusion of `W` carries that
+  -- component into the component of `y` in its level in `M`, which is `L`.
+  have h := (hσ.mpullback_subtype_val W).hamiltonianFlowAction_apply_mem_connectedComponentIn hF'
+    hcomm' hc' ⟨y, hyW⟩ v
+  rw [← connectedComponentIn_preimage_singleton_eq hy]
+  refine connectedComponentIn_mono _ ?_
+    (continuous_subtypeVal.continuousOn.image_connectedComponentIn_subset (mem_preimage.2 rfl)
+      (mem_image_of_mem _ h))
+  rintro _ ⟨z, hz, rfl⟩
+  exact hz
 
 include hσ hF hcomm hK
 
@@ -493,7 +490,8 @@ private theorem isLagrangianEmbedding_of_eq {Λ Λ' : AddSubgroup (ι → ℝ)} 
 /-- **Compact regular components are Lagrangian tori `ℝⁿ / Λ` for the flow action on them.** On a
 manifold of dimension `2 · |ι|`, if the compact component `L` of `x` in its level consists of
 regular points of `F`, the map `[v] ↦ v • y` from the quotient of `ι → ℝ` by the stabilizer `Λ`
-of a point `y` of `L` is a Lagrangian embedding with range `L`. The stabilizer is discrete
+of a point `y` of `L` is a Lagrangian embedding; its range is `L`
+(`range_ofQuotientComponentFlowStabilizer`). The stabilizer is discrete
 (`discreteTopology_componentFlowStabilizer`) and a full lattice
 (`isZLattice_componentFlowStabilizer`), so `(ι → ℝ) / Λ` is a torus. -/
 theorem isLagrangianEmbedding_ofQuotientComponentFlowStabilizer
@@ -562,6 +560,25 @@ theorem finrank_componentFlowStabilizer (hdim : 2 * Fintype.card ι = finrank �
   have := hσ.isZLattice_componentFlowStabilizer hF hcomm hK hdim hreg y
   rw [ZLattice.rank ℝ, finrank_fintype_fun_eq_card]
 
+/-- **Compact regular components are Lagrangian tori `ℝⁿ / Λ`** (the smooth part of the
+Liouville–Arnold theorem). Let `F` be a family of `n` Poisson-commuting functions on a
+`2n`-dimensional symplectic manifold, whose Hamiltonian vector fields need not be complete. If the
+connected component `L` of `x` in its level `F⁻¹(F x)` is compact and consists of regular points of
+`F`, then there are a discrete full lattice `Λ ⊆ ι → ℝ` and a Lagrangian embedding of the torus
+`(ι → ℝ) / Λ` into `M` with range `L`: the stabilizer of `x` for the flow action on `L` and the
+descended orbit map. -/
+theorem exists_isLagrangianEmbedding_of_isCompact (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y) :
+    ∃ (Λ : AddSubgroup (ι → ℝ)) (_ : DiscreteTopology Λ)
+      (f : AddAction.orbitRel.Quotient Λ.toIntSubmodule (ι → ℝ) → M),
+      IsZLattice ℝ Λ.toIntSubmodule ∧ hσ.isNondegenerate.IsLagrangianEmbedding 𝓘(ℝ, ι → ℝ) f ∧
+        range f = connectedComponentIn (F ⁻¹' {F x}) x := by
+  let y : connectedComponentIn (F ⁻¹' {F x}) x := ⟨x, mem_connectedComponentIn rfl⟩
+  have := hσ.discreteTopology_componentFlowStabilizer hF hcomm hK (hreg y y.property)
+  exact ⟨_, this, _, hσ.isZLattice_componentFlowStabilizer hF hcomm hK hdim hreg y,
+    hσ.isLagrangianEmbedding_ofQuotientComponentFlowStabilizer hF hcomm hK hdim hreg y,
+    hσ.range_ofQuotientComponentFlowStabilizer hF hcomm hK hdim hreg y⟩
+
 /-! ### The diffeomorphism with the regular fibre -/
 
 variable {U : Opens M} (hU : ∀ y : U, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
@@ -619,6 +636,34 @@ theorem ofQuotientComponentFlowStabilizer_quotientComponentFlowStabilizerDiffeom
         ((hσ.quotientComponentFlowStabilizerDiffeomorph hF hcomm hK hU hdim hLU y).symm z) =
       (((z : {z : U // F z = F x}) : U) : M) :=
   Manifold.IsSmoothEmbedding.apply_regularFiberComponentDiffeomorph_symm_apply _ hF _ hU hLU _ _ z
+
+/-- **Compact regular components of a level are tori `ℝⁿ / Λ`** (the smooth part of the
+Liouville–Arnold theorem). Let `F` be a family of `n` Poisson-commuting functions on a
+`2n`-dimensional symplectic manifold, whose Hamiltonian vector fields need not be complete. If the
+connected component `L` of `x` in its level `F⁻¹(F x)` is compact and lies in an open set `U` of
+regular points of `F`, then there are a discrete full lattice `Λ ⊆ ι → ℝ` and a diffeomorphism of
+the torus `(ι → ℝ) / Λ` onto `L`, with its structure of an open submanifold of the regular fibre
+over `F x` of the restriction of `F` to `U` (`TauCeti.regularFiberComponent`), whose composite with
+the inclusion of `L` in `M` is a Lagrangian embedding: the stabilizer of `x` for the flow action on
+`L` and `quotientComponentFlowStabilizerDiffeomorph`. -/
+theorem exists_diffeomorph_regularFiberComponent_of_isCompact
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hLU : connectedComponentIn (F ⁻¹' {F x}) x ⊆ U) :
+    letI := regularFiberComponentChartedSpace (x := x) (by simp) hF
+      BoundarylessManifold.isInteriorPoint hU
+    ∃ (Λ : AddSubgroup (ι → ℝ)) (_ : DiscreteTopology Λ)
+      (e : AddAction.orbitRel.Quotient Λ.toIntSubmodule (ι → ℝ) ≃ₘ⟮𝓘(ℝ, ι → ℝ), 𝓘(ℝ, Fib)⟯
+        regularFiberComponent (by simp) hF BoundarylessManifold.isInteriorPoint hU hLU),
+      IsZLattice ℝ Λ.toIntSubmodule ∧
+        hσ.isNondegenerate.IsLagrangianEmbedding 𝓘(ℝ, ι → ℝ)
+          fun p ↦ (((e p : {y : U // F y = F x}) : U) : M) := by
+  have hreg : ∀ z ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F z :=
+    fun z hz ↦ hU ⟨z, hLU hz⟩
+  let y : connectedComponentIn (F ⁻¹' {F x}) x := ⟨x, mem_connectedComponentIn rfl⟩
+  have := hσ.discreteTopology_componentFlowStabilizer hF hcomm hK (hreg y y.property)
+  refine ⟨_, this, hσ.quotientComponentFlowStabilizerDiffeomorph hF hcomm hK hU hdim hLU y,
+    hσ.isZLattice_componentFlowStabilizer hF hcomm hK hdim hreg y, ?_⟩
+  simpa using hσ.isLagrangianEmbedding_ofQuotientComponentFlowStabilizer hF hcomm hK hdim hreg y
+
 
 end IsSymplectic
 

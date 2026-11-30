@@ -824,8 +824,7 @@ include hF in
 of `M` on which the restrictions of the `Fᵢ` have complete Hamiltonian vector fields for the
 restriction of `σ`. The Hamiltonian vector fields of the `Fᵢ` need not be complete on `M`, but for
 `v : ι → ℝ` the maximal flow of the Hamiltonian vector field of `v ⬝ᵥ F` moves each point `y` of
-`V` in time `t` to `(t • v) • y`, for the flow action of the restricted family on `V`. In
-particular this maximal flow is defined at all times through the points of `V`. -/
+`V` in time `t` to `(t • v) • y`, for the flow action of the restricted family on `V`. -/
 theorem flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
     {V : TopologicalSpace.Opens M}
     (hF' : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : V → ι → ℝ))
