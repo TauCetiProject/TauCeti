@@ -82,7 +82,8 @@ be added or removed.
   complex of `P` for `U` is exact if and only if the one for `V` is.
 * `TauCeti.CategoryTheory.isIso_cechComplexMap`: a morphism of families that is the identity on
   indices induces an isomorphism of Čech complexes when `P` inverts the induced maps of products.
-* `TauCeti.CategoryTheory.cechAugmentation_naturality`: the augmentation is natural in `P`.
+* `TauCeti.CategoryTheory.cechAugmentation_naturality`,
+  `TauCeti.CategoryTheory.cechAugmentationNatTrans`: the augmentation is natural in `P`.
 * `TauCeti.CategoryTheory.cechComplexMap_naturality`: the map induced by a morphism of families is
   natural in `P`.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_iff_of_iso`: acyclicity of a family is
@@ -303,6 +304,15 @@ instance : (cechComplexFunctor U : (Cᵒᵖ ⥤ A) ⥤ CochainComplex A ℕ).Add
       (congrArg _ (NatTrans.app_add _ α β)).trans <| (Preadditive.comp_add _ _ _ _ _ _).trans <|
         (congrArg₂ (· + ·) (cechComplexFunctor_map_f_π U P α n a).symm
           (cechComplexFunctor_map_f_π U P β n a).symm).trans (Preadditive.add_comp _ _ _ _ _ _).symm
+
+/-- An empty family has zero Čech complex, without requiring any value of the presheaf to
+vanish. -/
+lemma isZero_cechComplexFunctor_obj [IsEmpty ι] :
+    IsZero ((cechComplexFunctor U).obj P) := by
+  refine (IsZero.iff_id_eq_zero _).2 ?_
+  apply HomologicalComplex.hom_ext
+  intro p
+  exact Pi.hom_ext _ _ fun a ↦ isEmptyElim (a 0)
 
 /-! ### Maps of families
 
@@ -803,56 +813,91 @@ theorem cechAugmentation_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
         ((by simp : _ = ((CochainComplex.single₀ A).map (α.app (op T)) ≫
           cechAugmentation U hT Q).f 0) =≫ _)
 
+/-- The augmentation `P(T) ⟶ Č(U, P)` of the Čech complex for `U`, as a natural transformation in
+the presheaf `P` (`TauCeti.CategoryTheory.cechAugmentation_naturality`). -/
+def cechAugmentationNatTrans :
+    (evaluation Cᵒᵖ A).obj (op T) ⋙ CochainComplex.single₀ A ⟶ cechComplexFunctor (A := A) U where
+  app Q := cechAugmentation U hT Q
+  naturality _ _ α := (cechAugmentation_naturality U hT _ α).symm
+
+/-- The component of `cechAugmentationNatTrans` at `Q` is the augmentation of the Čech complex
+of `Q`. -/
+@[simp]
+theorem cechAugmentationNatTrans_app (Q : Cᵒᵖ ⥤ A) :
+    (cechAugmentationNatTrans U hT).app Q = cechAugmentation U hT Q :=
+  (rfl)
+
 /-! ### The augmentation in degree `0`
 
-The degree `0` component `augmentation₀ : P(T) ⟶ Č⁰(U, P)` of the augmentation restricts along
+The degree `0` component `cechAugmentation₀ : P(T) ⟶ Č⁰(U, P)` restricts along
 the maps to `T`. Since any family of sections over the `U i` defines a `0`-cochain (`lift₀`),
 which is killed by the Čech differential exactly when the family is compatible,
-`comp_d_eq_zero_iff` shows that `augmentation₀` is a kernel of the Čech differential exactly when
+`comp_d_eq_zero_iff` identifies `cechAugmentation₀` as a kernel of the differential exactly when
 `P` satisfies the sheaf condition for the family `U i ⟶ T`
 (`isLimit_kernelFork_iff_isSheafFor`). -/
 
-private def augmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
+/-- The map from sections at the terminal object to degree-zero Čech cochains. -/
+def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
+/-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
 @[reassoc]
-private lemma augmentation₀_comp_restrict (a : Fin 1 → ι) :
-    augmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
+theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).map α).f 0 =
+      α.app (op T) ≫ cechAugmentation₀ U hT Q := by
+  simpa [cechAugmentation₀] using
+    congrArg (fun f ↦ f.f 0) (cechAugmentation_naturality U hT P α)
+
+/-- Projecting the degree-zero augmentation to a Čech factor is restriction to that factor. -/
+@[reassoc]
+lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ Pi.π _ a =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op :=
+  (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
+    (Category.id_comp _)
+
+@[reassoc]
+private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
   -- `singleObjXSelf _ 0 _` and `cechXIso` are identities
   (Category.assoc _ _ _).trans <| (Category.id_comp _).trans <| (_ ≫= Category.id_comp _).trans <|
     (Category.assoc _ _ _).symm.trans <| (cechAugmentation_f_zero_comp_π U hT P a =≫ _).trans <|
       (P.map_comp _ _).symm.trans <| P.congr_map (congrArg Quiver.Hom.op (hT.hom_ext _ _))
 
-private lemma augmentation₀_comp_d :
-    augmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
+/-- A global section restricts to a degree-zero Čech cocycle. -/
+lemma cechAugmentation₀_comp_d :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
   (Category.assoc _ _ _).trans <| (_ ≫= (cechAugmentation U hT P).comm 0 1).trans <| by
     simp only [HomologicalComplex.single_obj_d, zero_comp]
     exact comp_zero
 
-private lemma comp_augmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
-    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ augmentation₀ U hT P = y ↔
+private lemma comp_cechAugmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
+    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ cechAugmentation₀ U hT P = y ↔
       ∀ i, t ≫ P.map (hT.from (U i)).op = y ≫ restrict U P fun _ ↦ i :=
-  ⟨fun h i ↦ by simp [← h, augmentation₀_comp_restrict], fun h ↦
-    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [augmentation₀_comp_restrict, h]⟩
+  ⟨fun h i ↦ by simp [← h, cechAugmentation₀_comp_restrict], fun h ↦
+    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [cechAugmentation₀_comp_restrict, h]⟩
 
 private lemma isLimit_kernelFork_iff_isSheafFor :
-    Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) ↔
+    Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) ↔
       ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) := by
   simp only [op_surjective.forall, Presieve.isSheafFor_arrows_iff,
     Presieve.Arrows.compatible_iff_of_isTerminal hT, Functor.comp_map, Functor.flip_obj_map,
     yoneda_map_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
   refine ⟨fun ⟨hl⟩ W x hx ↦ ?_, fun h ↦ ⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩⟩
-  · simpa [comp_augmentation₀_eq_iff, lift₀_comp_restrict] using
+  · simpa [comp_cechAugmentation₀_eq_iff, lift₀_comp_restrict] using
       Fork.IsLimit.existsUnique hl (lift₀ U P x) <| by
         simpa [comp_d_eq_zero_iff, lift₀_comp_restrict_assoc] using hx
-  · simpa [comp_augmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
+  · simpa [comp_cechAugmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
       simpa using (comp_d_eq_zero_iff U P _).1 (KernelFork.condition s)
 
 variable [CategoryWithHomology A]
 
-private lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
+/-- The degree-zero augmentation computes cohomology exactly when it is a kernel. -/
+lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
     QuasiIsoAt (cechAugmentation U hT P) 0 ↔
-      Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) := by
+      Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) := by
   rw [CochainComplex.quasiIsoAt₀_iff]
   refine (ShortComplex.quasiIso_iff_isIso_liftCycles _ rfl rfl rfl).trans <|
     ((ShortComplex.cyclesIsKernel _).nonempty_isLimit_iff_isIso_lift
@@ -931,11 +976,58 @@ theorem quasiIso_cechAugmentation_iff_of_iso {Q : Cᵒᵖ ⥤ A} (e : P ≅ Q) :
 Čech complex of `Q` for `U` is exact, then so is the one of `P`: by naturality, the augmentation of
 `P` is a retract of the augmentation of `Q`. -/
 theorem quasiIso_cechAugmentation_of_retract {Q : Cᵒᵖ ⥤ A} (h : Retract P Q)
-    (_hQ : QuasiIso (cechAugmentation U hT Q)) : QuasiIso (cechAugmentation U hT P) :=
+    (hQ : QuasiIso (cechAugmentation U hT Q)) : QuasiIso (cechAugmentation U hT P) :=
   -- the augmentation is natural in the presheaf, so retracts of presheaves give retracts of arrows
-  quasiIso_of_retractArrow (NatTrans.retractArrowApp
-    (F := (evaluation Cᵒᵖ A).obj (op T) ⋙ CochainComplex.single₀ A) (G := cechComplexFunctor U)
-    { app R := cechAugmentation U hT R
-      naturality _ _ α := (cechAugmentation_naturality U hT _ α).symm } h)
+  have : QuasiIso ((cechAugmentationNatTrans U hT).app Q) := by
+    rwa [cechAugmentationNatTrans_app]
+  quasiIso_of_retractArrow (NatTrans.retractArrowApp (cechAugmentationNatTrans U hT) h)
 
 end TauCeti.CategoryTheory
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
+  {A : Type u'} [Category.{v'} A] [Preadditive A] [HasProducts.{w} A]
+  {ι : Type w} (P : Cᵒᵖ ⥤ A)
+
+open TauCeti.CategoryTheory
+
+/-- Transport of a family equality preserves the native tuple projection, including the
+restriction along the equality of its product objects. -/
+@[reassoc]
+theorem cechComplexFunctor_eqToIso_hom_app_f_π (V W : ι → C) (q : V = W)
+    (n : ℕ) (a : Fin (n + 1) → ι) :
+    ((eqToIso (congrArg (fun V ↦ cechComplexFunctor (A := A) V) q)).hom.app P).f n ≫
+        (cechXIso W P n).hom ≫ Pi.π _ a =
+      (cechXIso V P n).hom ≫ Pi.π _ a ≫
+        P.map (eqToHom (congrArg (fun V ↦ ∏ᶜ fun j ↦ V (a j)) q.symm)).op := by
+  subst W
+  simp
+
+/-- Changing the family by equality preserves its augmentation from the supplied terminal
+object; no choice of a different terminal object is involved. -/
+@[reassoc]
+theorem cechAugmentation_comp_cechComplexFunctor_eqToIso_hom_app [HasZeroObject A]
+    (V W : ι → C) (q : V = W) {T : C} (hT : IsTerminal T) :
+    cechAugmentation V hT P ≫
+        (eqToIso (congrArg (cechComplexFunctor (A := A)) q)).hom.app P =
+      cechAugmentation W hT P := by
+  subst W
+  exact Category.comp_id _
+
+/-- A coefficient morphism followed by transport of the cover family has the corresponding
+coefficient component and product-equality restriction on every native tuple. -/
+@[reassoc]
+theorem cechComplexFunctor_map_comp_eqToIso_hom_app_f_π {Q : Cᵒᵖ ⥤ A}
+    (φ : P ⟶ Q) (V W : ι → C) (q : V = W) (n : ℕ) (a : Fin (n + 1) → ι) :
+    (((cechComplexFunctor V).map φ ≫
+        (eqToIso (congrArg (cechComplexFunctor (A := A)) q)).hom.app Q).f n) ≫
+        (cechXIso W Q n).hom ≫ Pi.π _ a =
+      (cechXIso V P n).hom ≫ Pi.π _ a ≫ φ.app (op (∏ᶜ fun j ↦ V (a j))) ≫
+        Q.map (eqToHom (congrArg (fun V ↦ ∏ᶜ fun j ↦ V (a j)) q.symm)).op := by
+  subst W
+  simpa only [eqToIso_refl, Iso.refl_hom, NatTrans.id_app, Category.comp_id,
+    eqToHom_refl, op_id, Functor.map_id] using
+    (cechComplexFunctor_map_f_comp_cechXIso_hom_π V φ n a)
+
+end CategoryTheory.Functor

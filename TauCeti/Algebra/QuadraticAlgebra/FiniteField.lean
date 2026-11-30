@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 
@@ -41,7 +42,7 @@ In the inert case (`¬IsSquare r`), the `Q`-th power map is an involution (`(z ^
 turns Mathlib's `algebraMap_trace_eq_add_star` and `algebraMap_norm_eq_mul_star` into
 `trace z = z + z ^ Q` and `norm z = z * z ^ Q`, has fixed points exactly `F`, and is the unique
 nontrivial `F`-algebra endomorphism of `F(√r)`
-(`QuadraticAlgebra.algHom_eq_id_or_eq_starAlgEquiv`, in `TauCeti.Algebra.QuadraticAlgebra.Star`).
+(`AlgHom.eq_id_or_eq_starAlgEquiv`, in `TauCeti.Algebra.QuadraticAlgebra.Star`).
 Its iterates alternate between the identity (`QuadraticAlgebra.pow_card_pow_eq_self_of_even`) and
 conjugation (`QuadraticAlgebra.pow_card_pow_eq_star_of_odd`). When `r` is a square, the `Q`-th
 power map is idempotent instead (`QuadraticAlgebra.pow_card_pow_card_eq_pow_card`), so every
@@ -244,30 +245,31 @@ theorem forall_pow_card_eq_self_iff :
 
 /-! ### Iterated Frobenius -/
 
-/-- When `r` is a square in `F`, the `Q`-th power map on `QuadraticAlgebra F r 0` is idempotent:
-it is the identity when `Q` is odd and `r ≠ 0`, and lands in `F` (which it fixes) when `r = 0` or
-`Q` is even. -/
+omit [Finite F] in
+/-- When `r` is a square in `F`, the `Q`-th power map on `QuadraticAlgebra F r 0` is idempotent.
+For finite `F` it is the identity when `Q` is odd and `r ≠ 0`, and lands in `F` (which it fixes)
+when `r = 0` or `Q` is even. For infinite `F`, `Q = Nat.card F = 0` and the map is constant `1`. -/
 @[simp] theorem pow_card_pow_card_eq_pow_card (hr : IsSquare r) (z : QuadraticAlgebra F r 0) :
     (z ^ Nat.card F) ^ Nat.card F = z ^ Nat.card F := by
-  have := Fintype.ofFinite F
+  rcases (finite_or_infinite F).symm with _ | _
+  · simp [Nat.card_eq_zero_of_infinite]
   have hfix (x : F) :
       (algebraMap F (QuadraticAlgebra F r 0) x) ^ Nat.card F = algebraMap F _ x := by
-    rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
+    rw [← map_pow, TauCeti.pow_natCard]
   rcases eq_or_ne r 0 with rfl | hr0
   · rw [pow_card_eq_algebraMap_re z, hfix]
   rcases Nat.even_or_odd (Nat.card F) with heven | hodd
   · rw [pow_card_eq_algebraMap_of_even_card heven z, hfix]
   · rw [pow_card_eq_self_of_square hodd hr hr0]
 
+omit [Finite F] in
 /-- When `r` is a square in `F`, every positive iterate of the `Q`-th power map equals the first:
 `z ^ (Q ^ n) = z ^ Q` for `n ≠ 0`. -/
 theorem pow_card_pow_eq_pow_card (hr : IsSquare r) {n : ℕ} (hn : n ≠ 0)
     (z : QuadraticAlgebra F r 0) : z ^ Nat.card F ^ n = z ^ Nat.card F := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  clear hn
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, pow_mul, ih, pow_card_pow_card_eq_pow_card hr]
+  rw [← congrFun (pow_iterate _ _) z, Function.iterate_succ_apply]
+  exact Function.iterate_fixed (pow_card_pow_card_eq_pow_card hr z) k
 
 /-- In the inert case, an even iterate of the `Q`-th power map is the identity:
 `z ^ (Q ^ n) = z` for even `n`. -/

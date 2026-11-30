@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
 # Vector fields read in the charts of a manifold modelled on its own model space
@@ -96,26 +96,8 @@ theorem contMDiffOn_mpullback (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) �
 
 end Pullback
 
-section ConstField
-
+section ChartConstField
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M]
-
-/-- The constant vector field with value `v` on the model space. -/
-noncomputable def constVectorField (v : E) : (z : E) → TangentSpace 𝓘(ℝ, E) z := fun _ ↦ v
-
-omit [FiniteDimensional ℝ E] in
-/-- The constant vector field takes the value `v` at every point, under the canonical
-identification `NormedSpace.fromTangentSpace` of each tangent space of `E` with `E`. -/
-theorem constVectorField_apply (v z : E) :
-    constVectorField v z = (NormedSpace.fromTangentSpace z).symm v :=
-  (rfl)
-
-omit [FiniteDimensional ℝ E] in
-/-- The constant vector field is smooth. -/
-theorem contMDiff_constVectorField (v : E) {n : WithTop ℕ∞} :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent n
-      (fun z ↦ (⟨z, constVectorField v z⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
-  contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
 
 variable (E) in
 /-- The constant vector field with value `v` in the preferred chart at `p`, pulled back to the
@@ -128,14 +110,16 @@ omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 theorem mfderiv_chartConstField_apply [IsManifold 𝓘(ℝ, E) 1 M] {p y : M} (v : E)
     (hy : y ∈ (chartAt E p).source) :
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p) y (chartConstField E p v y) = v :=
-  mfderiv_mpullback_apply (IsManifold.chart_mem_maximalAtlas p) (constVectorField v) hy
+  (mfderiv_mpullback_apply (IsManifold.chart_mem_maximalAtlas p) (constVectorField v) hy).trans
+    (congrFun (constVectorField_eq v) _)
 
 omit [FiniteDimensional ℝ E] in
 /-- A constant field in a chart is smooth on the source of the chart. -/
 theorem contMDiffOn_chartConstField [FiniteDimensional ℝ E] (p : M) (v : E) :
     ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
       (fun y ↦ (⟨y, chartConstField E p v y⟩ : TangentBundle 𝓘(ℝ, E) M)) (chartAt E p).source :=
-  contMDiffOn_mpullback (IsManifold.chart_mem_maximalAtlas p) contDiffOn_const
+  contMDiffOn_mpullback (IsManifold.chart_mem_maximalAtlas p)
+    (contDiff_constVectorField v).contDiffOn
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- On the source of the preferred chart at `y₀`, the derivative of `f` along a constant
@@ -144,7 +128,8 @@ theorem mvfderiv_chartConstField_apply [IsManifold 𝓘(ℝ, E) 1 M] {y₀ y : M
     (hy : y ∈ (chartAt E y₀).source) :
     mvfderiv 𝓘(ℝ, E) f y (chartConstField E y₀ v y) =
       fderiv ℝ (f ∘ (chartAt E y₀).symm) (chartAt E y₀ y) v :=
-  mvfderiv_mpullback_apply (IsManifold.chart_mem_maximalAtlas y₀) (eqOn_comp_chartAt_symm y₀) _ hy
+  (mvfderiv_mpullback_apply (IsManifold.chart_mem_maximalAtlas y₀) (eqOn_comp_chartAt_symm y₀) _
+    hy).trans (by rw [constVectorField_eq])
 
 omit [FiniteDimensional ℝ E] in
 /-- Near a regular point of `f`, some constant field in the preferred chart is a direction of
@@ -207,7 +192,7 @@ theorem exists_mem_nhds_contMDiffOn_mvfderiv_eq_neg_one (hf : ContMDiff 𝓘(ℝ
     fun y hy ↦ ?_⟩
   rw [map_smul, hdf y (hUc hy), smul_eq_mul, neg_mul, inv_mul_cancel₀ (hne y hy)]
 
-end ConstField
+end ChartConstField
 
 section Glue
 

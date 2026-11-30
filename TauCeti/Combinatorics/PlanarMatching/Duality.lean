@@ -647,7 +647,7 @@ theorem id_tensor_nestedCap_comp_nestedCap (n m : ℕ) :
   refine h2.trans ?_
   ext : 1
   · simp only [matching_cast, matching_tensor, matching_id, matching_nestedCap,
-      PlanarMatching.insertBlock_nested_nested, PlanarMatching.cast_cast]
+      PlanarMatching.nested_insertBlock, PlanarMatching.cast_cast]
   · simp
 
 /-- Nesting `nestedCup m` inside `nestedCup n` gives `nestedCup (n + m)`. -/

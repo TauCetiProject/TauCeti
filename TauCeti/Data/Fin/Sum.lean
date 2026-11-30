@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Embedding.Basic
@@ -13,7 +14,9 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 /-!
 # Finite sums and finite types
@@ -28,6 +31,10 @@ More generally, an embedding of a type `α` into a finite type `β` identifies `
 type along the range of an embedding. Likewise, a dependent sum of blocks `Fin (m i)` over a
 finite index type is equivalent to `Fin n` as soon as the block sizes add up to `n`.
 
+Two copies of a type `ι` are the pairs `(i, 0)` and `(i, 1)` of `ι × Fin 2`. For `ι = Fin n`,
+listing these pairs consecutively through `finProdFinEquiv` interleaves the two copies of `Fin n`
+into `Fin (n + n)`: the first copy goes to the even positions and the second to the odd ones.
+
 The two `Unit`-sum equivalences are Mathlib's own compositions — `finOneEquiv` on each summand,
 then `finSumFinEquiv` — given a name and their evaluation lemmas, so that call sites reindexing a
 two- or three-variable object can rewrite rather than unfold them.
@@ -38,6 +45,13 @@ two- or three-variable object can rewrite rather than unfold them.
   summand to `0` and the right to `1`.
 * `TauCeti.unitSumUnitSumUnitEquivFinThree`: the equivalence `Unit ⊕ Unit ⊕ Unit ≃ Fin 3`,
   sending the outer left summand to `0` and the two inner ones to `1` and `2`.
+* `TauCeti.sumEquivProdFinTwo`: the equivalence `ι ⊕ ι ≃ ι × Fin 2`, sending `Sum.inl i` to
+  `(i, 0)` and `Sum.inr i` to `(i, 1)`.
+* `TauCeti.finSumFinEquivInterleave`: the equivalence `Fin n ⊕ Fin n ≃ Fin (n + n)` sending
+  `Sum.inl i` to `2 i` and `Sum.inr i` to `2 i + 1`.
+* `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
+  summand to the first `n` indices and the right summand to the last `n`, with its evaluation
+  lemmas in both directions.
 * `Function.Embedding.exists_equiv_sum_fin`: an embedding into a finite type extends to an
   equivalence from the sum with a finite complement.
 * `TauCeti.nonempty_sigmaFinEquiv`: blocks `Fin (m i)` whose sizes add up to `n` together form a
@@ -49,14 +63,18 @@ two- or three-variable object can rewrite rather than unfold them.
   `TauCeti.finRotate_finSumFinInterleaveEquiv_inl` and
   `TauCeti.finRotate_finSumFinInterleaveEquiv_inr`: one step of `finRotate (2 * k)` moves from
   `2 * t` to `2 * t + 1`, and from `2 * t + 1` to the even position of `finRotate k t`.
+* `TauCeti.finSumFinSumFinComm`: the four-block equivalence
+  `Fin ((a + b) + (c + d)) ≃ Fin ((a + c) + (b + d))` exchanging the middle two blocks, with its
+  coordinate-injection evaluation lemmas and inverse `finSumFinSumFinComm_symm`.
 
 ## Implementation notes
 
-The constructions are implementation details: `Mathlib.Data.Fintype.BigOperators`,
-`Mathlib.Data.Fintype.EquivFin` and `Mathlib.Logic.Equiv.Fin.Basic` are imported privately rather
-than re-exported, as is `TauCeti.Data.Fin.Basic`, which supplies the value formula for
-`finRotate`. Only the finite sum, finiteness, equivalence, rotation and embedding interfaces needed
-by the declaration types are public.
+The constructions are implementation details: `Mathlib.Data.Fintype.BigOperators` and
+`Mathlib.Data.Fintype.EquivFin` are imported privately rather than re-exported, as is
+`TauCeti.Data.Fin.Basic`, which supplies the value formula for `finRotate`. Only the finite sum,
+finiteness, equivalence, rotation and embedding interfaces needed by the declaration types are
+public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is re-exported through
+`Mathlib.Logic.Equiv.Fin.Rotate`.
 -/
 
 public section
@@ -130,6 +148,52 @@ theorem unitSumUnitSumUnitEquivFinThree_symm_one :
 theorem unitSumUnitSumUnitEquivFinThree_symm_two :
     unitSumUnitSumUnitEquivFinThree.symm 2 = Sum.inr (Sum.inr ()) := by decide
 
+/-- The equivalence `ι ⊕ ι ≃ ι × Fin 2` identifying the left and right copies of `i` with the
+pairs `(i, 0)` and `(i, 1)`. -/
+def sumEquivProdFinTwo (ι : Type*) : ι ⊕ ι ≃ ι × Fin 2 where
+  toFun := Sum.elim (·, 0) (·, 1)
+  invFun p := if p.2 = 0 then .inl p.1 else .inr p.1
+  left_inv := by rintro (i | i) <;> simp
+  right_inv := by
+    rintro ⟨i, j⟩
+    fin_cases j <;> simp
+
+variable {ι : Type*}
+
+@[simp]
+theorem sumEquivProdFinTwo_inl (i : ι) : sumEquivProdFinTwo ι (.inl i) = (i, 0) := by
+  simp [sumEquivProdFinTwo]
+
+@[simp]
+theorem sumEquivProdFinTwo_inr (i : ι) : sumEquivProdFinTwo ι (.inr i) = (i, 1) := by
+  simp [sumEquivProdFinTwo]
+
+@[simp]
+theorem sumEquivProdFinTwo_symm_zero (i : ι) : (sumEquivProdFinTwo ι).symm (i, 0) = .inl i := by
+  simp [sumEquivProdFinTwo]
+
+@[simp]
+theorem sumEquivProdFinTwo_symm_one (i : ι) : (sumEquivProdFinTwo ι).symm (i, 1) = .inr i := by
+  simp [sumEquivProdFinTwo]
+
+/-- The interleaving of two copies of `Fin n` into `Fin (n + n)`: the first copy goes to the even
+positions and the second copy to the odd positions, `Sum.inl i ↦ 2 i` and `Sum.inr i ↦ 2 i + 1`
+(`TauCeti.val_finSumFinEquivInterleave_inl`, `TauCeti.val_finSumFinEquivInterleave_inr`). It is
+`TauCeti.sumEquivProdFinTwo` followed by `finProdFinEquiv`, which lists the pairs `(i, 0)` and
+`(i, 1)` consecutively. -/
+def finSumFinEquivInterleave (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
+  (sumEquivProdFinTwo (Fin n)).trans (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))
+
+@[simp]
+theorem val_finSumFinEquivInterleave_inl {n : ℕ} (i : Fin n) :
+    (finSumFinEquivInterleave n (.inl i) : ℕ) = 2 * i := by
+  simp [finSumFinEquivInterleave]
+
+@[simp]
+theorem val_finSumFinEquivInterleave_inr {n : ℕ} (i : Fin n) :
+    (finSumFinEquivInterleave n (.inr i) : ℕ) = 2 * i + 1 := by
+  simp [finSumFinEquivInterleave, Nat.add_comm]
+
 /-- A sigma type of finite sets whose cardinalities add up to `n` is equivalent to `Fin n`. -/
 theorem nonempty_sigmaFinEquiv {ι : Type*} [Fintype ι] {m : ι → ℕ} {n : ℕ}
     (hn : ∑ i, m i = n) : Nonempty ((Σ i, Fin (m i)) ≃ Fin n) :=
@@ -194,4 +258,130 @@ theorem finRotate_finSumFinInterleaveEquiv_inr {k : ℕ} (t : Fin k) :
   simp only [val_finSumFinInterleaveEquiv_inr]
   split_ifs <;> omega
 
+/-- The four-block equivalence `Fin ((a + b) + (c + d)) ≃ Fin ((a + c) + (b + d))` exchanging the
+middle two blocks of sizes `b` and `c`. -/
+def finSumFinSumFinComm (a b c d : ℕ) :
+    Fin ((a + b) + (c + d)) ≃ Fin ((a + c) + (b + d)) :=
+  (finSumFinEquiv.symm.trans (Equiv.sumCongr finSumFinEquiv.symm finSumFinEquiv.symm)).trans <|
+    (Equiv.sumSumSumComm (Fin a) (Fin b) (Fin c) (Fin d)).trans <|
+      (Equiv.sumCongr finSumFinEquiv finSumFinEquiv).trans finSumFinEquiv
+
+/-- Evaluating `finSumFinSumFinComm a b c d` on the first block (`Fin a`). -/
+@[simp]
+theorem finSumFinSumFinComm_castAdd_castAdd (a b c d : ℕ) (i : Fin a) :
+    finSumFinSumFinComm a b c d (Fin.castAdd (c + d) (Fin.castAdd b i)) =
+      Fin.castAdd (b + d) (Fin.castAdd c i) := by
+  simp [finSumFinSumFinComm]
+
+/-- Evaluating `finSumFinSumFinComm a b c d` on the second block (`Fin b`). -/
+@[simp]
+theorem finSumFinSumFinComm_castAdd_natAdd (a b c d : ℕ) (j : Fin b) :
+    finSumFinSumFinComm a b c d (Fin.castAdd (c + d) (Fin.natAdd a j)) =
+      Fin.natAdd (a + c) (Fin.castAdd d j) := by
+  simp [finSumFinSumFinComm]
+
+/-- Evaluating `finSumFinSumFinComm a b c d` on the third block (`Fin c`). -/
+@[simp]
+theorem finSumFinSumFinComm_natAdd_castAdd (a b c d : ℕ) (k : Fin c) :
+    finSumFinSumFinComm a b c d (Fin.natAdd (a + b) (Fin.castAdd d k)) =
+      Fin.castAdd (b + d) (Fin.natAdd a k) := by
+  simp [finSumFinSumFinComm]
+
+/-- Evaluating `finSumFinSumFinComm a b c d` on the fourth block (`Fin d`). -/
+@[simp]
+theorem finSumFinSumFinComm_natAdd_natAdd (a b c d : ℕ) (l : Fin d) :
+    finSumFinSumFinComm a b c d (Fin.natAdd (a + b) (Fin.natAdd c l)) =
+      Fin.natAdd (a + c) (Fin.natAdd b l) := by
+  simp [finSumFinSumFinComm]
+
+/-- The inverse of `finSumFinSumFinComm a b c d` is `finSumFinSumFinComm a c b d`. -/
+@[simp]
+theorem finSumFinSumFinComm_symm (a b c d : ℕ) :
+    (finSumFinSumFinComm a b c d).symm = finSumFinSumFinComm a c b d := by
+  refine Equiv.ext fun i ↦ (finSumFinSumFinComm a b c d).symm_apply_eq.mpr ?_
+  refine Fin.addCases (Fin.addCases ?_ ?_) (Fin.addCases ?_ ?_) i <;> simp
+
+/-- The equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)`: `finSumFinEquiv` followed by the cast
+`Fin (n + n) ≃ Fin (2 * n)`. The left summand goes to the first `n` indices and the right summand
+to the last `n`. -/
+def finSumFinEquivTwoMul (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (2 * n) :=
+  finSumFinEquiv.trans (finCongr (Nat.two_mul n).symm)
+
+/-- `TauCeti.finSumFinEquivTwoMul` is `finSumFinEquiv` followed by the cast to `Fin (2 * n)`. -/
+theorem finSumFinEquivTwoMul_eq (n : ℕ) :
+    finSumFinEquivTwoMul n = finSumFinEquiv.trans (finCongr (Nat.two_mul n).symm) :=
+  (rfl)
+
+/-- The left summand of `Fin n ⊕ Fin n` goes to the first `n` indices of `Fin (2 * n)`. -/
+@[simp]
+theorem finSumFinEquivTwoMul_inl {n : ℕ} (i : Fin n) :
+    finSumFinEquivTwoMul n (.inl i) = ⟨i, by omega⟩ :=
+  (rfl)
+
+/-- The right summand of `Fin n ⊕ Fin n` goes to the last `n` indices of `Fin (2 * n)`. -/
+@[simp]
+theorem finSumFinEquivTwoMul_inr {n : ℕ} (i : Fin n) :
+    finSumFinEquivTwoMul n (.inr i) = ⟨n + i, by omega⟩ :=
+  (rfl)
+
+/-- The first `n` indices of `Fin (2 * n)` come from the left summand. -/
+@[simp]
+theorem finSumFinEquivTwoMul_symm_apply_of_lt {n : ℕ} (i : Fin (2 * n)) (h : (i : ℕ) < n) :
+    (finSumFinEquivTwoMul n).symm i = .inl ⟨i, h⟩ := by
+  rw [Equiv.symm_apply_eq, finSumFinEquivTwoMul_inl]
+
+/-- The last `n` indices of `Fin (2 * n)` come from the right summand. -/
+@[simp]
+theorem finSumFinEquivTwoMul_symm_apply_of_le {n : ℕ} (i : Fin (2 * n)) (h : n ≤ (i : ℕ)) :
+    (finSumFinEquivTwoMul n).symm i = .inr ⟨i - n, by omega⟩ := by
+  rw [Equiv.symm_apply_eq, finSumFinEquivTwoMul_inr, Fin.ext_iff]
+  exact (Nat.add_sub_cancel' h).symm
+
+/-- An upper-block and a lower-block index have distinct images under `finSumFinEquiv`. -/
+theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n) :
+    finSumFinEquiv (Sum.inl i) ≠ finSumFinEquiv (Sum.inr j) :=
+  finSumFinEquiv.injective.ne Sum.inl_ne_inr
+
+/-- A lower-block and an upper-block index have distinct images under `finSumFinEquiv`. -/
+theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m) :
+    finSumFinEquiv (Sum.inr i) ≠ finSumFinEquiv (Sum.inl j) :=
+  finSumFinEquiv.injective.ne Sum.inr_ne_inl
+
 end TauCeti
+
+namespace Fin
+
+/-- Split a signed finite sum into the two terms at adjacent indices and the sum over their
+complement, with a zero inserted at the deleted position. The first adjacent term has positive
+sign and the second has negative sign. -/
+theorem sum_zsmul_neg_one_pow_add_split_adjacent {M : Type*} [AddCommGroup M] {n : ℕ}
+    (p : Fin (n + 2)) (f : Fin (n + 3) → M) :
+    (∑ i : Fin (n + 3), (-1 : ℤ) ^ (p.val + i.val) • f i) =
+      f p.castSucc - f p.succ +
+        ∑ j : Fin (n + 2), if p = j then 0 else
+          (-1 : ℤ) ^ (p.val + (p.succ.succAbove j).val) • f (p.succ.succAbove j) := by
+  let d (i : Fin (n + 3)) : M := (-1 : ℤ) ^ (p.val + i.val) • f i
+  have h₀ : (-1 : ℤ) ^ (p.val + p.val) = 1 := by
+    rw [← two_mul, pow_mul]
+    norm_num
+  have h₁ : (-1 : ℤ) ^ (p.val + (p.val + 1)) = -1 := by
+    rw [← Nat.add_assoc, pow_succ, h₀, one_mul]
+  have hsum :
+      (∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)) =
+        ∑ q : Fin (n + 1), d (p.succ.succAbove (p.succAbove q)) := by
+    rw [Fin.sum_univ_succAbove _ p]
+    refine Eq.trans ?_ (zero_add _)
+    congr 1
+    · simp
+    · exact Finset.sum_congr rfl fun q _ ↦ ite_eq_right (Fin.succAbove_ne p q).symm
+  -- Isolate the two adjacent multiplication faces, then reinsert a zero in their complement.
+  change (∑ i, d i) = f p.castSucc - f p.succ +
+    ∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)
+  rw [hsum, Fin.sum_univ_succAbove d p.succ,
+    Fin.sum_univ_succAbove (fun j ↦ d (p.succ.succAbove j)) p,
+    Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ (i := p))]
+  dsimp only [d]
+  simp only [Fin.val_succ, Fin.val_castSucc, h₀, h₁, one_zsmul, neg_one_zsmul]
+  abel
+
+end Fin

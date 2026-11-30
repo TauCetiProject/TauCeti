@@ -149,15 +149,10 @@ theorem diagram_rightUnitor_inv_tensorHom_rightUnitor_hom
     (a : 𝟙_ TLDiagCat ⟶ 𝟙_ TLDiagCat) (f : X ⟶ Y) :
     ((ρ_ X).inv ≫ (f ⊗ₘ a) ≫ (ρ_ Y).hom).diagram =
       ⟨f.diagram.matching, f.diagram.circles + a.diagram.circles⟩ := by
-  have hm : a.diagram.matching = (TLDiagram.id 0).matching :=
-    PlanarMatching.ext fun i => i.elim0
-  have ht := congrArg TLDiagram.matching (TLDiagram.tensor_id_zero f.diagram)
-  rw [TLDiagram.matching_tensor] at ht
   rw [rightUnitor_inv, rightUnitor_hom, diagram_eqToHom_comp, diagram_comp_eqToHom,
     diagram_tensorHom, TLDiagram.cast_cast]
   ext : 1
-  · simp only [TLDiagram.matching_cast, TLDiagram.matching_tensor, hm]
-    simpa [PlanarMatching.cast_cast] using ht
+  · simp [TLDiagram.matching_tensor]
   · simp
 
 /-- Tensoring a morphism `f : X ⟶ Y` on the left with a scalar `a : 𝟙_ TLDiagCat ⟶ 𝟙_ TLDiagCat`,
