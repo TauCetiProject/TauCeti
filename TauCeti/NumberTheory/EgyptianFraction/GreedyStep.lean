@@ -43,7 +43,10 @@ ordered field with a floor function; the statements about `m` and `n` are for ra
 ## References
 
 * J. H. Chun, *Egyptian fractions, Sylvester's sequence, and the Erdős–Straus conjecture*,
-  §1.4.1.
+  §1.4.1, for the decrease of the numerator.
+* E. Errthum, *A division algorithm approach to p-adic Sylvester expansions*, arXiv:1508.01503,
+  §3, Theorem 3.1, for the division step `n = m c - m'` with `0 ≤ m' < m`
+  (`Rat.num_mul_natCeil_inv_sub_den_mem_Ico`, `Rat.num_mul_natCeil_inv_sub_den_eq_emod`).
 -/
 
 public section
