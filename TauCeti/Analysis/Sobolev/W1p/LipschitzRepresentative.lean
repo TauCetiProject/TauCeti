@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Holder.Normed
 public import TauCeti.Analysis.Sobolev.W1p.Convex
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -47,6 +48,9 @@ extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
   `W^{1,p}_0(Ω)` with essentially bounded gradient near a point `x` that is a limit of points
   outside a closed set `F ⊇ Ω` has a representative that is Lipschitz near `x` and vanishes at
   `x`.
+* `TauCeti.W1p0.norm_le_and_tendsto_nhdsWithin_zero_of_norm_fderiv_le`: a `C¹` representative
+  with bounded derivative of a function of `W^{1,p}_0(Ω)` near a point `x` that is a limit of
+  points outside `closure Ω` is bounded by `M ρ` on `Ω ∩ B(x, ρ)` and tends to `0` at `x`.
 
 ## References
 
@@ -244,5 +248,43 @@ theorem W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le {p : ℝ≥0∞
     exact hzero.of_subset_closure
       (hL.continuousOn.mono (insert_subset (Metric.mem_ball_self hρ) inter_subset_left))
       continuousOn_const (subset_insert _ _) (insert_subset hxO subset_closure) (mem_insert _ _)
+
+
+omit hΩ in
+open scoped Gradient in
+/-- **Boundary values of a `C¹` representative.** Let `x` be a limit of points outside
+`closure Ω`, and let `u ∈ W^{1,p}_0(Ω)` agree almost everywhere on `Ω ∩ B(x, ρ)` with a function
+`g` that is `C¹` there with derivative bounded by `M`. Then `|g| ≤ M ρ` on `Ω ∩ B(x, ρ)`, and `g`
+tends to `0` at `x` within `Ω ∩ B(x, ρ)`. -/
+theorem W1p0.norm_le_and_tendsto_nhdsWithin_zero_of_norm_fderiv_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : W1p0 μ Ω p) {x : E} (hx : x ∈ closure (closure (Ω : Set E))ᶜ) {ρ : ℝ} (hρ : 0 < ρ)
+    {g : E → ℝ} (hg : ContDiffOn ℝ 1 g ((Ω : Set E) ∩ Metric.ball x ρ))
+    (hug : W1p.value (u : W1p μ Ω p) =ᵐ[μ.restrict ((Ω : Set E) ∩ Metric.ball x ρ)] g)
+    {M : ℝ≥0} (hM : ∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖fderiv ℝ g y‖ ≤ M) :
+    (∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖g y‖ ≤ M * ρ) ∧
+      Tendsto g (𝓝[(Ω : Set E) ∩ Metric.ball x ρ] x) (𝓝 0) := by
+  -- The weak gradient of `u` is `∇g` on `T = Ω ∩ B(x, ρ)`, so it is bounded by `M` there.
+  set T : Opens E := Ω ⊓ ⟨Metric.ball x ρ, Metric.isOpen_ball⟩
+  have hTΩ : T ≤ Ω := inf_le_left
+  have hgrad : ∀ᵐ y ∂μ, y ∈ (T : Set E) → W1p.gradient (u : W1p μ Ω p) y = ∇ g y :=
+    (ae_restrict_iff' T.isOpen.measurableSet).1 ((W1p.gradient_restrictL_ae hTΩ _).symm.trans
+      (W1p.gradient_ae_eq_of_contDiffOn _ hg ((W1p.value_restrictL_ae hTΩ _).trans hug)))
+  obtain ⟨u', hu', hL, hu'x⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
+    isClosed_closure subset_closure u hx hρ (M := M) (by
+      filter_upwards [hgrad] with y hy hyT
+      rw [hy hyT, norm_gradient_eq_norm_fderiv]
+      exact hM y hyT)
+  -- The Lipschitz representative vanishing at `x` is `g` on `Ω ∩ B(x, ρ)`.
+  have hu'T : W1p.value (u : W1p μ Ω p) =ᵐ[μ.restrict ((Ω : Set E) ∩ Metric.ball x ρ)] u' :=
+    ae_restrict_of_ae_restrict_of_subset inter_subset_left hu'
+  have heq : EqOn u' g ((Ω : Set E) ∩ Metric.ball x ρ) :=
+    Measure.eqOn_open_of_ae_eq (μ := μ) (hu'T.symm.trans hug) (Ω.isOpen.inter Metric.isOpen_ball)
+      (hL.continuousOn.mono inter_subset_right) hg.continuousOn
+  refine ⟨fun y hy => ?_, ?_⟩
+  · rw [← heq hy, ← sub_zero (u' y), ← hu'x]
+    exact (hL.norm_sub_le hy.2 (Metric.mem_ball_self hρ)).trans
+      (mul_le_mul_of_nonneg_left (mem_ball_iff_norm.1 hy.2).le M.coe_nonneg)
+  exact (((hL.continuousOn.continuousAt (Metric.ball_mem_nhds x hρ)).tendsto.mono_left
+    nhdsWithin_le_nhds).congr' (eventually_nhdsWithin_of_forall heq)).trans (by rw [hu'x])
 
 end TauCeti
