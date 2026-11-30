@@ -12,9 +12,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 # Families of iterated weak partial derivatives
 
 A family indexed by multi-indices `α : Fin n → ℕ` lists the iterated weak partial derivatives of
-a function on `EuclideanSpace ℝ (Fin n)` through a prescribed total order. Such a family is
-unique almost everywhere, and it is compatible with lowering the order and with multiplication
-by a constant.
+a function on `EuclideanSpace ℝ (Fin n)` through a prescribed total order `k`. Its entries of
+total order at most `k` are unique almost everywhere; entries of higher order are unconstrained.
+Such families are compatible with lowering the order and with multiplication by a constant.
 -/
 
 public section
@@ -115,9 +115,10 @@ theorem IsWeakDerivFamily.ae_eq {h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin
     have hβ : ∑ j, β j < k := by omega
     have hab := hg.ae_eq hh β hβ.le
     have hab' : g β =ᵐ[volume.restrict (⊤ : Opens (EuclideanSpace ℝ (Fin n)))] h β := by
-      simpa using hab
-    rw [hsplit]
-    simpa using ((hg.2 β i hβ).congr_ae hab').ae_eq (hh.2 β i hβ)
+      rwa [Opens.coe_top, Measure.restrict_univ]
+    have hd := ((hg.2 β i hβ).congr_ae hab').ae_eq (hh.2 β i hβ)
+    rw [Opens.coe_top, Measure.restrict_univ] at hd
+    rwa [hsplit]
 termination_by ∑ i, α i
 decreasing_by
   -- `change` restates the `termination_by` measure of the recursive call at `β`, so that

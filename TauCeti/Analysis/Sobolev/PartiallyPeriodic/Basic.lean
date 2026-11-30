@@ -194,38 +194,45 @@ end Membership
 
 section Continuity
 
-variable {V : Type*} [AddCommGroup V] {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {I : Set ℝ}
-  {base : V} {U : ℝ × EuclideanSpace ℝ (Fin n) → V}
+variable {V : Type*} [NormedAddCommGroup V] {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
+  {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {I : Set ℝ} {base : V}
+  {U : ℝ × EuclideanSpace ℝ (Fin n) → V}
 
-variable (ν I base U) in
-/-- Continuity in time of the field `U` on `I`, measured by the functional `ν` relative to the
-constant state `base`: for every `t ∈ I` the value `ν (U t - base)` is finite, and
-`ν (U t' - U t)` tends to `0` as `t'` tends to `t` within `I`. The intended `ν` is a squared mixed
-Sobolev norm such as `sobolevNormSq F k`. Periodicity and Sobolev membership of `U t - base` are
-not part of this condition. -/
+variable (Λ ν I base U) in
+/-- Continuity in time of the field `U` on `I` with values in the mixed Sobolev space, relative to
+the constant state `base`: for every `t ∈ I` the field `U t - base` satisfies
+`MemSobolev Λ ν`, and `ν (U t' - U t)` tends to `0` as `t'` tends to `t` within `I`. The intended
+`ν` is a squared mixed Sobolev norm such as `sobolevNormSq F k` for a fundamental domain `F`
+of `Λ`. -/
 def IsContinuousIn : Prop :=
-  (∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤) ∧
+  (∀ t ∈ I, MemSobolev Λ ν (fun x ↦ U (t, x) - base)) ∧
     ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0)
 
 /-- Unfolds `IsContinuousIn` into its two conditions. -/
 theorem isContinuousIn_iff :
-    IsContinuousIn ν I base U ↔ (∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤) ∧
+    IsContinuousIn Λ ν I base U ↔ (∀ t ∈ I, MemSobolev Λ ν (fun x ↦ U (t, x) - base)) ∧
       ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0) :=
   Iff.rfl
 
-/-- Build time continuity from finiteness relative to `base` and convergence of differences. -/
-theorem IsContinuousIn.intro (hfin : ∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤)
+/-- Build time continuity from Sobolev membership relative to `base` and convergence of
+differences. -/
+theorem IsContinuousIn.intro (hmem : ∀ t ∈ I, MemSobolev Λ ν (fun x ↦ U (t, x) - base))
     (hlim : ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0)) :
-    IsContinuousIn ν I base U :=
-  ⟨hfin, hlim⟩
+    IsContinuousIn Λ ν I base U :=
+  ⟨hmem, hlim⟩
 
-/-- On `I`, a continuous field has finite `ν`-distance from the base state. -/
-theorem IsContinuousIn.lt_top (h : IsContinuousIn ν I base U) {t : ℝ} (ht : t ∈ I) :
-    ν (fun x ↦ U (t, x) - base) < ⊤ :=
+/-- On `I`, a continuous field differs from the base state by a mixed Sobolev field. -/
+theorem IsContinuousIn.memSobolev (h : IsContinuousIn Λ ν I base U) {t : ℝ} (ht : t ∈ I) :
+    MemSobolev Λ ν (fun x ↦ U (t, x) - base) :=
   h.1 t ht
 
+/-- On `I`, a continuous field has finite `ν`-distance from the base state. -/
+theorem IsContinuousIn.lt_top (h : IsContinuousIn Λ ν I base U) {t : ℝ} (ht : t ∈ I) :
+    ν (fun x ↦ U (t, x) - base) < ⊤ :=
+  (h.memSobolev ht).lt_top
+
 /-- On `I`, the `ν`-distance between nearby times tends to `0`. -/
-theorem IsContinuousIn.tendsto (h : IsContinuousIn ν I base U) {t : ℝ} (ht : t ∈ I) :
+theorem IsContinuousIn.tendsto (h : IsContinuousIn Λ ν I base U) {t : ℝ} (ht : t ∈ I) :
     Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0) :=
   h.2 t ht
 
