@@ -29,7 +29,7 @@ values or by de Rham cohomology.
 
 The proof has two halves. The first is the signed area formula with multiplicity
 (`TauCeti.integral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul`), valid for any
-differentiable map with almost every fibre finite, any strongly measurable `g`, and integrable
+measurable map with almost every fibre finite, any strongly measurable `g`, and integrable
 `det Df • g ∘ f`:
 
 `∫ det Df(x) • g (f x) dx = ∫ (N⁺(y) - N⁻(y)) • g(y) dy`,
@@ -113,8 +113,8 @@ theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral (o : HomologicalOr
     (hp.isCompact_preimage isCompact_singleton).finite_of_hasFDerivAt
       (fun x _ ↦ (hd x).hasFDerivAt) fun x hx ↦
         ⟨_, ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hy x hx)).antilipschitzWith⟩
-  rw [integral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul hd hfin hg hint,
-    ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
+  rw [integral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul f.continuous.measurable hfin
+      hg hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
   refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
   simp [o.degree_eq_ncard_sub_ncard hE hp (fun x _ ↦ (hd x).hasFDerivAt) hy]
 

@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.Distribution.Rectifiable.CubicalGrid
 import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
 
@@ -35,93 +33,23 @@ variable {p : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin p))}
 
 local notation "E" => EuclideanSpace ℝ (Fin p)
 
-private theorem integrableOn_det_fderiv_smul_of_bound (hf : LipschitzWith K f)
-    {g : E → ℝ} (hg : Measurable g) {B : ℝ} (hB : ∀ x, ‖g x‖ ≤ B) :
-    IntegrableOn (fun x ↦ (fderiv ℝ f x).det • g (f x)) (fullSimplex p) := by
-  have hC : IntegrableOn (fun _ : E ↦ (K : ℝ) ^ p * |B|) (fullSimplex p) :=
-    integrableOn_const (isCompact_fullSimplex p).measure_ne_top
-  refine Integrable.mono hC (((measurable_det_fderiv ℝ f).smul
-    (hg.comp hf.continuous.measurable)).aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
-  simp only [norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (mul_nonneg (pow_nonneg K.coe_nonneg _) (abs_nonneg _))]
-  have hdet : |(fderiv ℝ f x).det| ≤ (K : ℝ) ^ p := by
-    rw [ContinuousLinearMap.det, ← LinearMap.normDet_eq_abs_det]
-    exact (fderiv ℝ f x).normDet_le_norm_pow.trans
-      (by simpa using pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hf) p)
-  exact mul_le_mul hdet ((hB _).trans (le_abs_self _)) (abs_nonneg _) (by positivity)
-
-/-- For a Lipschitz map in equal Euclidean dimensions, the signed fibre multiplicity of the
-parameter simplex, counting positive regular preimages minus negative regular preimages, is
-measurable and integrable. -/
-theorem measurable_integrable_signedSimplexMultiplicity (hf : LipschitzWith K f) :
-    let s := fullSimplex p
-    let P := s ∩ {x | DifferentiableAt ℝ f x ∧ 0 < (fderiv ℝ f x).det}
-    let N := s ∩ {x | DifferentiableAt ℝ f x ∧ (fderiv ℝ f x).det < 0}
-    let θ : E → ℤ := fun y ↦ ((P ∩ f ⁻¹' {y}).ncard : ℤ) - (N ∩ f ⁻¹' {y}).ncard
-    Measurable θ ∧ Integrable (fun y ↦ (θ y : ℝ)) := by
-  intro s P N θ
-  have hs := (isCompact_fullSimplex p).measurableSet
-  have hJ := measurable_det_fderiv ℝ f
-  have hD := measurableSet_of_differentiableAt ℝ f
-  have hP : MeasurableSet P := hs.inter (hD.inter (measurableSet_lt measurable_const hJ))
-  have hN : MeasurableSet N := hs.inter (hD.inter (measurableSet_lt hJ measurable_const))
-  have hdP (x : E) (hx : x ∈ P) := hx.2.1
-  have hdN (x : E) (hx : x ∈ N) := hx.2.1
-  have hpos (x : E) (hx : x ∈ P) := hx.2.2
-  have hneg (x : E) (hx : x ∈ N) := hx.2.2
-  have hnP (x : E) (hx : x ∈ P) := ne_of_gt (hpos x hx)
-  have hnN (x : E) (hx : x ∈ N) := ne_of_lt (hneg x hx)
-  have hθm : Measurable θ :=
-    (measurable_from_top.comp (measurable_ncard_inter_preimage_singleton hP hdP hnP)).sub
-      (measurable_from_top.comp (measurable_ncard_inter_preimage_singleton hN hdN hnN))
-  have hfin := hf.ae_finite_inter_preimage_singleton hs.nullMeasurableSet
-    (isCompact_fullSimplex p).measure_lt_top
-  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at hfin
-  have hfinP : ∀ᵐ y, (P ∩ f ⁻¹' {y}).Finite :=
-    hfin.mono fun _ hy ↦ hy.subset (inter_subset_inter_left _ inter_subset_left)
-  have hfinN : ∀ᵐ y, (N ∩ f ⁻¹' {y}).Finite :=
-    hfin.mono fun _ hy ↦ hy.subset (inter_subset_inter_left _ inter_subset_left)
-  have hi : IntegrableOn (fun x ↦ (fderiv ℝ f x).det • (1 : ℝ)) s :=
-    integrableOn_det_fderiv_smul_of_bound hf measurable_const (B := 1) (fun _ ↦ by norm_num)
-  have hPs : P ⊆ s := inter_subset_left
-  have hNs : N ⊆ s := inter_subset_left
-  have hiP : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • (1 : ℝ)) P :=
-    (hi.mono_set hPs).congr_fun (fun x hx ↦ by rw [abs_of_pos (hpos x hx)]) hP
-  have hiN : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • (1 : ℝ)) N :=
-    (hi.mono_set hNs).neg.congr_fun
-      (fun x hx ↦ by simp only [abs_of_neg (hneg x hx), neg_smul, Pi.neg_apply]) hN
-  have hPint := integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul hP
-    hf.continuous.measurable hdP hnP hfinP stronglyMeasurable_const hiP
-  have hNint := integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul hN
-    hf.continuous.measurable hdN hnN hfinN stronglyMeasurable_const hiN
-  have hθ : Integrable (fun y ↦ (θ y : ℝ)) := by
-    convert hPint.sub hNint using 1
-    funext y
-    simp [θ, smul_eq_mul]
-  exact ⟨hθm, hθ⟩
-
 /-- **Signed multiplicity of a top-dimensional Lipschitz simplex.** For a Lipschitz map in equal
 Euclidean dimensions, the pushforward of the oriented parameter simplex is the frame current, in the
-standard oriented orthonormal basis, of the signed fibre multiplicity: the number of positive
-regular preimages in the simplex minus the number of negative regular preimages. -/
+standard oriented orthonormal basis, of the signed fibre count of the simplex: the number of
+positive regular preimages in the simplex minus the number of negative regular preimages. -/
 theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent (hf : LipschitzWith K f) :
-    let s := fullSimplex p
-    let P := s ∩ {x | DifferentiableAt ℝ f x ∧ 0 < (fderiv ℝ f x).det}
-    let N := s ∩ {x | DifferentiableAt ℝ f x ∧ (fderiv ℝ f x).det < 0}
-    let θ : E → ℤ := fun y ↦ ((P ∩ f ⁻¹' {y}).ncard : ℤ) - (N ∩ f ⁻¹' {y}).ncard
     (lipschitzPushforward (simplexCurrent p ⊤) f : 𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      frameCurrent (fun y ↦ (θ y : ℝ)) (fun _ ↦ EuclideanSpace.basisFun (Fin p) ℝ) := by
-  intro s P N θ
+      frameCurrent (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ))
+        (fun _ ↦ EuclideanSpace.basisFun (Fin p) ℝ) := by
   have hs := (isCompact_fullSimplex p).measurableSet
+  have hvol := (isCompact_fullSimplex p).measure_lt_top (μ := volume)
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
-  have hfin := hf.ae_finite_inter_preimage_singleton hs.nullMeasurableSet
-    (isCompact_fullSimplex p).measure_lt_top
+  have hfin := hf.ae_finite_inter_preimage_singleton hs.nullMeasurableSet hvol
   rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at hfin
-  have hθ : Integrable (fun y ↦ (θ y : ℝ)) := (measurable_integrable_signedSimplexMultiplicity hf).2
   let b := EuclideanSpace.basisFun (Fin p) ℝ
-  have hθ' : LocallyIntegrableOn (fun y ↦ (θ y : ℝ)) Ω μHE[p] := by
+  have hθ : LocallyIntegrableOn (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ)) Ω μHE[p] := by
     rw [hμp]
-    exact hθ.locallyIntegrable.locallyIntegrableOn _
+    exact (hf.integrable_signedFiberCount hs hvol).locallyIntegrable.locallyIntegrableOn _
   ext ω
   let g : E → ℝ := fun y ↦ ω y b
   have hg : Continuous g := ω.continuous.eval continuous_const
@@ -131,15 +59,20 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent (hf : LipschitzW
       (fun i ↦ (b.orthonormal.norm_eq_one i).le)).trans (by
         rw [Finset.prod_const_one, mul_one]
         exact ωb.norm_coe_le_norm x)
-  rw [lipschitzPushforward_simplexCurrent_apply hf, frameCurrent_apply hθ' measurable_const
+  rw [lipschitzPushforward_simplexCurrent_apply hf, frameCurrent_apply hθ measurable_const
     (fun _ _ ↦ b.orthonormal), hμp]
+  -- Evaluating a top-degree form on the image of a basis multiplies by the determinant;
+  -- `ContinuousLinearMap.det` abbreviates the determinant of the underlying linear map.
   have heq (x : E) : ω (f x) (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin p) ℝ) =
-      (fderiv ℝ f x).det • g (f x) :=
-    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis (ω (f x)) b.toBasis (fderiv ℝ f x)
+      (fderiv ℝ f x).det • g (f x) := by
+    have h := ContinuousAlternatingMap.compContinuousLinearMap_apply_basis (ω (f x)) b.toBasis
+      (fderiv ℝ f x)
+    rwa [ContinuousAlternatingMap.compContinuousLinearMap_apply, OrthonormalBasis.coe_toBasis,
+      ← smul_eq_mul] at h
   simp_rw [heq]
-  simpa only [θ, g, Int.cast_sub, Int.cast_natCast, smul_eq_mul] using
-    setIntegral_det_fderiv_smul_comp_eq_integral_ncard_sub_ncard_smul hf.continuous.measurable hs
-      hfin hg.stronglyMeasurable (integrableOn_det_fderiv_smul_of_bound hf hg.measurable hB)
+  exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
+    hf.continuous.measurable hs hfin hg.stronglyMeasurable
+    (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne hg.stronglyMeasurable hB)
 
 /-- A top-dimensional Lipschitz simplex in Euclidean space defines an integer-rectifiable
 current by pushing forward the current of the oriented parameter simplex. -/
@@ -149,12 +82,13 @@ theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
       𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   obtain ⟨g, hg, hfg⟩ := hf.extend_finite_dimension
   rw [lipschitzPushforward_congr (hfg.mono (dsupport_simplexCurrent_subset _))]
-  obtain ⟨hθm, hθ⟩ := measurable_integrable_signedSimplexMultiplicity hg
+  have hs := (isCompact_fullSimplex p).measurableSet
   rw [lipschitzPushforward_simplexCurrent_top_eq_frameCurrent hg]
   refine isIntegerRectifiable_frameCurrent_of_sub_mem_span
-    (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 hθm
+    (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 (measurable_signedFiberCount hs)
       ((EuclideanSpace.euclideanHausdorffMeasure_eq_volume p).symm ▸
-        hθ.locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
+        (hg.integrable_signedFiberCount hs (isCompact_fullSimplex p).measure_lt_top
+          ).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
   rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
   exact Submodule.mem_top
 
@@ -190,13 +124,12 @@ theorem isLocallyIntegral_lipschitzPushforward_simplexCurrent_one
         𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   rw [isLocallyIntegral_succ_iff]
   refine ⟨isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top hu, ?_⟩
-  rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hu]
-  simp only [Nat.reduceAdd, Fin.sum_univ_two, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod,
-    pow_zero, Fin.succAbove_zero, one_smul, Nat.mod_succ, pow_one]
-  convert (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero _).add
-    (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero
-      (u ∘ simplexMapAmbient (1 : Fin 2).succAbove)).neg using 2
-  exact neg_one_smul ℝ (M := 𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] ℝ) _
+  -- The boundary is the first vertex minus the second.
+  rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hu, Fin.sum_univ_two, Fin.val_zero,
+    Fin.val_one, pow_zero, pow_one, one_smul,
+    neg_one_smul ℝ (M := 𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] ℝ)]
+  exact (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero _).add
+    (isIntegerRectifiable_lipschitzPushforward_simplexCurrent_zero _).neg
 
 /-- A Lipschitz edge in a Euclidean line has compact integral pushforward when its image is
 contained in the target open set. -/
