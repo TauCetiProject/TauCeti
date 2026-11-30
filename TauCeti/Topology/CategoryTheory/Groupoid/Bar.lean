@@ -42,7 +42,7 @@ variable {M N P : Type u} [Monoid M] [Monoid N] [Monoid P]
   [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
 
 /-- The map on the topological bar bases induced by a continuous monoid homomorphism. -/
-def classifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (SingleObj M) ⟶
+def thinClassifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (SingleObj M) ⟶
     TauCeti.thinClassifyingSpace (SingleObj N) :=
   TauCeti.thinClassifyingSpaceMap f.toMonoidHom.toFunctor (by
     apply (TauCeti.OneObjectGroupoid.arrowHomeomorph N).isInducing.continuous_iff.mpr
@@ -51,31 +51,22 @@ def classifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (Single
         simp [TauCeti.OneObjectGroupoid.arrowHomeomorph_apply,
           Prefunctor.mapTotal]))
 
-@[simp] theorem classifyingSpaceMap_ι (f : M →ₜ* N) (n : ℕ)
+@[simp] theorem thinClassifyingSpaceMap_ι (f : M →ₜ* N) (n : ℕ)
     (F : ComposableArrows (SingleObj M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
-    f.classifyingSpaceMap
+    f.thinClassifyingSpaceMap
       (geometricRealization.ι (TauCeti.topologicalNerve (SingleObj M)) n (F, t)) =
       geometricRealization.ι (TauCeti.topologicalNerve (SingleObj N)) n
         ((f.toMonoidHom.toFunctor.mapComposableArrows n).obj F, t) :=
   TauCeti.thinClassifyingSpaceMap_ι _ _ n F t
 
-@[simp] theorem classifyingSpaceMap_id :
-    (ContinuousMonoidHom.id M).classifyingSpaceMap =
-      𝟙 (TauCeti.thinClassifyingSpace (SingleObj M)) := by
-  apply TauCeti.thinClassifyingSpace.hom_ext
-  intro n F t
-  rw [classifyingSpaceMap_ι]
-  rfl
+@[simp] theorem thinClassifyingSpaceMap_id :
+    (ContinuousMonoidHom.id M).thinClassifyingSpaceMap =
+      𝟙 (TauCeti.thinClassifyingSpace (SingleObj M)) :=
+  TauCeti.thinClassifyingSpaceMap_id (SingleObj M)
 
-theorem classifyingSpaceMap_comp (f : M →ₜ* N) (g : N →ₜ* P) :
-    (g.comp f).classifyingSpaceMap = f.classifyingSpaceMap ≫ g.classifyingSpaceMap := by
-  apply TauCeti.thinClassifyingSpace.hom_ext
-  intro n F t
-  have h := (congrArg (fun x ↦ g.classifyingSpaceMap x)
-    (classifyingSpaceMap_ι f n F t)).trans
-      (classifyingSpaceMap_ι g n ((f.toMonoidHom.toFunctor.mapComposableArrows n).obj F) t)
-  exact (classifyingSpaceMap_ι (g.comp f) n F t).trans
-    (h.symm.trans (TopCat.comp_app f.classifyingSpaceMap g.classifyingSpaceMap _).symm)
+theorem thinClassifyingSpaceMap_comp (f : M →ₜ* N) (g : N →ₜ* P) :
+    (g.comp f).thinClassifyingSpaceMap = f.thinClassifyingSpaceMap ≫ g.thinClassifyingSpaceMap :=
+  TauCeti.thinClassifyingSpaceMap_comp f.toMonoidHom.toFunctor g.toMonoidHom.toFunctor _ _
 
 end ContinuousMonoidHom
 
@@ -128,7 +119,8 @@ theorem projection_naturality (f : G →* H) :
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- The homogeneous bar projection retains the topology of the group. -/
+/-- The bar projection is continuous on total arrows, where it sends an arrow
+from `x` to `y` to `y⁻¹ * x`. -/
 theorem continuous_projection : Continuous (projection G).toPrefunctor.mapTotal := by
   apply (OneObjectGroupoid.arrowHomeomorph G).isInducing.continuous_iff.mpr
   exact ((continuous_fst.comp (PairGroupoid.arrowHomeomorph G).continuous).inv.mul
@@ -234,34 +226,33 @@ theorem isQuotientMap_realizationProjection :
       (topologicalNerve (Codiscrete G))).continuous
     (realizationProjection G).hom.continuous
     (by
-      have heq : (fun p : Σ n : ℕ, (topologicalNerve (Codiscrete G)) _⦋n⦌ ×
-          SimplexCategory.toTop.{u}.obj ⦋n⦌ ↦
-          realizationProjection G (geometricRealization.ι
-            (topologicalNerve (Codiscrete G)) p.1 p.2)) =
-          (fun p ↦ geometricRealization.ι
-            (topologicalNerve (SingleObj G)) (q p).1 (q p).2) := by
+      have heq : (⇑(realizationProjection G) ∘
+          (fun p : Σ n : ℕ, (topologicalNerve (Codiscrete G)) _⦋n⦌ ×
+            SimplexCategory.toTop.{u}.obj ⦋n⦌ ↦
+              geometricRealization.ι (topologicalNerve (Codiscrete G)) p.1 p.2)) =
+          (fun p ↦ geometricRealization.ι (topologicalNerve (SingleObj G)) p.1 p.2) ∘ q := by
         funext p
         exact realizationProjection_ι G p.1 p.2.1 p.2.2
-      exact Eq.mpr (congrArg (fun f ↦ IsQuotientMap f) heq) hcomp)
+      exact heq.symm ▸ hcomp)
 
 variable [TopologicalSpace H] [IsTopologicalGroup H]
 
 /-- Continuous group homomorphisms commute with the actual realized bar projection. -/
 @[reassoc] theorem realizationProjection_naturality (f : G →ₜ* H) :
-    realizationProjection G ≫ f.classifyingSpaceMap =
-      f.toContinuousMap.pairClassifyingSpaceMap ≫ realizationProjection H := by
+    realizationProjection G ≫ f.thinClassifyingSpaceMap =
+      f.toContinuousMap.pairThinClassifyingSpaceMap ≫ realizationProjection H := by
   apply thinClassifyingSpace.hom_ext
   intro n F t
-  have hleft := (TopCat.comp_app (realizationProjection G) f.classifyingSpaceMap
+  have hleft := (TopCat.comp_app (realizationProjection G) f.thinClassifyingSpaceMap
     (geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t))).trans <|
-      (congrArg (fun x ↦ f.classifyingSpaceMap x) (realizationProjection_ι G n F t)).trans
-        (ContinuousMonoidHom.classifyingSpaceMap_ι f n
+      (congrArg (fun x ↦ f.thinClassifyingSpaceMap x) (realizationProjection_ι G n F t)).trans
+        (ContinuousMonoidHom.thinClassifyingSpaceMap_ι f n
           (((projection G).mapComposableArrows n).obj F) t)
-  have hright := (TopCat.comp_app f.toContinuousMap.pairClassifyingSpaceMap
+  have hright := (TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap
     (realizationProjection H)
     (geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t))).trans <|
       (congrArg (fun x ↦ realizationProjection H x)
-        (ContinuousMap.pairClassifyingSpaceMap_ι f.toContinuousMap n F t)).trans
+        (ContinuousMap.pairThinClassifyingSpaceMap_ι f.toContinuousMap n F t)).trans
           (realizationProjection_ι H n
             (((Codiscrete.functorOfFun f).mapComposableArrows n).obj F) t)
   have hmiddle := congrArg
