@@ -225,6 +225,19 @@ theorem coordChangeL_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
     exact ⟨⟨hb.1, mem_baseSet_trivializationAt G P b⟩, hb.2⟩
   · simpa only [baseSet_trivializationAt] using hb
 
+/-- **The class `[p, v]` in a preferred chart.** Over a point `b` of the base set of the preferred
+chart at `b'`, the class `[p, v]` is the inverse of that chart applied to `(e p).2 • v`, where
+`e = trivializationAt G P b'`. -/
+theorem mk_eq_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (p : P b) (v : F) :
+    mk G p v = (trivializationAt F (AssociatedBundle G P F) b').symmL 𝕜 b
+      ((trivializationAt G P b' ⟨b, p⟩).2 • v) := by
+  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [← trivializationAt_mk_snd hb,
+    ← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb',
+    Trivialization.symmL_continuousLinearMapAt _ hb']
+
 /-! ### Descent of structure on the model -/
 
 variable (G P) in
