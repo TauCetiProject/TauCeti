@@ -9,6 +9,8 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Differential
 
@@ -43,7 +45,9 @@ linear left inverse induces a `C^r` left inverse near its image.
 
 A linear map `G : 𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹` which is not injective still induces the map `[v] ↦ [G v]` on the
 open set where `G` does not vanish, and it is `C^r` there
-(`Projectivization.contMDiffOn_linearProjection`).
+(`Projectivization.contMDiffOn_linearProjection`). Read through the derivative of the projection
+`𝕜ᵐ⁺¹ ∖ 0 → ℙᵐ`, its derivative at `[v]` sends `mfderivMk v w` to `mfderivMk (G v) (G w)`
+(`Projectivization.mfderiv_linearProjection_mfderivMk`).
 
 ## Main declarations
 
@@ -53,6 +57,8 @@ open set where `G` does not vanish, and it is `C^r` there
   `r`.
 * `Projectivization.contMDiffOn_linearProjection`: the map induced by a linear map is `C^r` where
   the linear map does not vanish.
+* `Projectivization.mfderiv_linearProjection_mfderivMk`: the derivative of the map
+  `[w] ↦ [G w]` induced by a linear map `G`, read through the projection.
 * `Projectivization.isSmoothEmbedding_map`: over `ℝ` or `ℂ`, the map induced by an injective
   linear map is a `C^r` embedding for every `r ≥ 1`.
 * `Projectivization.mapDiffeomorph`: the `C^r` diffeomorphism induced by a linear equivalence.
@@ -156,6 +162,52 @@ theorem contMDiffOn_linearProjection (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fi
       Fin (n + 1) → 𝕜).contDiff.contDiffOn
     (fun _ hv h ↦ (mk_mem_linearProjectionDomain_iff G hv).1 h)
     fun _ hv _ ↦ linearProjection_mk G hv _
+
+/-- The map `[w] ↦ [G w]` induced by a linear map `G` is differentiable at every point where `G`
+does not vanish. -/
+theorem mdifferentiableAt_linearProjection (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    {x : ℙ 𝕜 (Fin (m + 1) → 𝕜)} (hx : x ∈ linearProjectionDomain G) :
+    MDifferentiableAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) x :=
+  ((contMDiffOn_linearProjection G 1).contMDiffAt
+    ((isOpen_linearProjectionDomain (LinearMap.continuous_on_pi G)).mem_nhds hx)).mdifferentiableAt
+      one_ne_zero
+
+/-- **The derivative of a linear projection.** For a linear map `G` and `v ≠ 0` with `G v ≠ 0`,
+the derivative at `[v]` of the map `[w] ↦ [G w]` induced by `G`, applied to the image of a vector
+`w` under the derivative of the projection at `v`, is the image of `G w` under the derivative of the
+projection at `G v`. -/
+theorem mfderiv_linearProjection_mfderivMk (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    {v : Fin (m + 1) → 𝕜} (hv : v ≠ 0) (hGv : G v ≠ 0) (w : Fin (m + 1) → 𝕜) :
+    mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)
+        (mfderivMk v w) =
+      mfderivMk (G v) (G w) := by
+  have hG : Continuous G := LinearMap.continuous_on_pi G
+  set G' : (Fin (m + 1) → 𝕜) →L[𝕜] Fin (n + 1) → 𝕜 := ⟨G, hG⟩
+  have hG' (y : Fin (m + 1) → 𝕜) : G' y = G y := rfl
+  -- The projection `w ↦ [w]`, with some value at `0`, has derivative `mfderivMk v` at `v`.
+  obtain ⟨g, hg, hgv, hgy⟩ : ∃ g : (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (m + 1) → 𝕜),
+      HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) g v (mfderivMk v) ∧
+        g v = mk 𝕜 v hv ∧ ∀ y (hy : y ≠ 0), g y = mk 𝕜 y hy :=
+    ⟨_, hasMFDerivAt_mk hv, by simp [hv], fun y hy ↦ by simp [hy]⟩
+  have hLP : HasMFDerivAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (g v)
+      (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)) :=
+    hgv ▸ (mdifferentiableAt_linearProjection G
+      ((mk_mem_linearProjectionDomain_iff G hv).2 hGv)).hasMFDerivAt
+  -- Near `v`, the composite of the projection and `[w] ↦ [G w]` is `w ↦ [G w]`.
+  have hcomp : HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G ∘ g) v
+      ((mfderivMk (G' v)).comp G') := by
+    refine hasMFDerivAt_of_eventually_eq_mk G'.hasMFDerivAt ?_
+    filter_upwards [isOpen_ne.mem_nhds hv,
+      (isOpen_ne_fun hG continuous_const).mem_nhds hGv] with y hy hGy
+    rw [hG']
+    exact ⟨hGy, by rw [Function.comp_apply, hgy y hy, linearProjection_mk G hy hGy]⟩
+  have h := (hLP.comp v hg).mfderiv.symm.trans hcomp.mfderiv
+  rw [← hG' v, ← hG' w]
+  -- Evaluate both composites at `w`, as in `ContinuousLinearMap.comp_apply` (which holds by `rfl`).
+  -- It cannot be rewritten with here: the composite on the left goes through the tangent space at
+  -- `(linearProjection G ∘ g) v`, whose module structure is that of the model space only
+  -- definitionally.
+  exact DFunLike.congr_fun h w
 
 /-! ### Diffeomorphisms induced by linear equivalences -/
 

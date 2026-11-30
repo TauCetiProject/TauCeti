@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
@@ -53,6 +54,8 @@ in `N`.
 * `Subgroup.IsMinimalNormal.prime_exponent`: a finite solvable minimal normal subgroup has prime
   exponent.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
+* `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
+  nontrivial `p`-subgroup of itself.
 
 ## References
 
@@ -233,3 +236,23 @@ theorem prime_exponent [Finite N] [Group.IsSolvable N] (hN : N.IsMinimalNormal) 
   exact (hp.eq_one_or_self_of_dvd _ hdvd).resolve_left (Monoid.one_lt_exponent).ne' ▸ hp
 
 end Subgroup.IsMinimalNormal
+
+namespace Subgroup
+
+/-- A nontrivial finite solvable subgroup `H` contains a nontrivial `p`-subgroup, for some prime
+`p`, that it normalizes. -/
+theorem exists_isPGroup_le_le_normalizer {H : Subgroup G} [Finite H] [Group.IsSolvable H]
+    (hH : H ≠ ⊥) : ∃ p : ℕ, p.Prime ∧ ∃ Q : Subgroup G, IsPGroup p Q ∧ Q ≠ ⊥ ∧ Q ≤ H ∧
+      H ≤ normalizer (Q : Set G) := by
+  -- A minimal normal subgroup of `H` is elementary abelian, hence a `p`-group.
+  have : Nontrivial H := (nontrivial_iff_ne_bot H).mpr hH
+  obtain ⟨Q, hQ, -⟩ := exists_isMinimalNormal_le (M := (⊤ : Subgroup H)) top_ne_bot
+  have := hQ.normal
+  refine ⟨_, hQ.prime_exponent, Q.map H.subtype,
+    (IsPGroup.of_exponent_dvd_pow (n := 1) (by rw [pow_one])).map _,
+    (map_eq_bot_iff_of_injective _ H.subtype_injective).not.mpr hQ.ne_bot, map_subtype_le Q, ?_⟩
+  have : ((Q.map H.subtype).subgroupOf H).Normal := by
+    rwa [← comap_subtype, comap_map_eq_self_of_injective H.subtype_injective]
+  exact le_normalizer_of_normal_subgroupOf (map_subtype_le Q)
+
+end Subgroup
