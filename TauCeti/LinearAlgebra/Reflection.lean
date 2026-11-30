@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Module reflections
@@ -174,11 +175,6 @@ open Polynomial.Chebyshev
 
 variable {x y : M} {f g : Dual R M} (hf : f x = 2) (hg : g y = 2)
 
-private theorem mul_sq_eq_one_iff_commute {G : Type*} [Group G] {a b : G}
-    (ha : a⁻¹ = a) (hb : b⁻¹ = b) : (a * b) ^ 2 = 1 ↔ Commute a b := by
-  rw [sq, mul_eq_one_iff_eq_inv, mul_inv_rev, ha, hb]
-  rfl
-
 /-- **Two reflections commute when each fixes the other's defining vector**: if `f y = 0` and
 `g x = 0`, then `reflection hf` and `reflection hg` commute. -/
 theorem commute_reflection (hfy : f y = 0) (hgx : g x = 0) :
@@ -192,7 +188,7 @@ theorem commute_reflection (hfy : f y = 0) (hgx : g x = 0) :
 involution: if `f y = 0` and `g x = 0`, then `(r₁ r₂)² = 1`. -/
 theorem reflection_mul_reflection_pow_two_eq_one (hfy : f y = 0) (hgx : g x = 0) :
     (reflection hf * reflection hg) ^ 2 = 1 :=
-  (mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr
+  (TauCeti.mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr
     (commute_reflection hf hg hfy hgx)
 
 /-- **The braid relation at Cartan product `1`**: if `f y * g x = 1`, then `(r₁ r₂)³ = 1`, the
@@ -307,13 +303,11 @@ theorem orderOf_reflection_mul_reflection_eq_three (h : f y * g x = 1) (h3 : (3 
 commutative ring (including characteristic `2`). -/
 theorem orderOf_reflection_mul_reflection_eq_four_of_not_commute (h : f y * g x = 2)
     (hcomm : ¬Commute (reflection hf) (reflection hg)) :
-    orderOf (reflection hf * reflection hg) = 4 := by
-  refine orderOf_eq_of_pow_and_pow_div_prime
-    (reflection_mul_reflection_pow_four_eq_one hf hg h) fun p hp hpd ↦ ?_
-  obtain rfl : p = 2 :=
-    (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow (n := 2) hpd)
-  intro h2
-  exact hcomm ((mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mp h2)
+    orderOf (reflection hf * reflection hg) = 4 :=
+  orderOf_eq_prime_pow (p := 2) (n := 1)
+    (fun h2 ↦ hcomm ((TauCeti.mul_sq_eq_one_iff_commute
+      (reflection_inv hf) (reflection_inv hg)).mp (by simpa using h2)))
+    (by simpa using reflection_mul_reflection_pow_four_eq_one hf hg h)
 
 /-- **At Cartan product `2` the product of two reflections has order exactly `4`**, provided
 `4 ≠ 0`. -/
@@ -321,7 +315,7 @@ theorem orderOf_reflection_mul_reflection_eq_four (h : f y * g x = 2) (h4 : (4 :
     orderOf (reflection hf * reflection hg) = 4 := by
   refine orderOf_reflection_mul_reflection_eq_four_of_not_commute h fun hcomm ↦ h4 ?_
   have h2 : (reflection hf * reflection hg) ^ 2 = 1 :=
-    (mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr hcomm
+    (TauCeti.mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr hcomm
   -- The `f`-coordinate of `(r₁ r₂)² x` is `2 (S₂(0) + S₁(0)) = -2`, not `2`.
   have := two_mul_S_eval_add_S_eval_sub_eq_two (n := 2) h2 0 (by rw [h]; ring)
   norm_num [h, S_one, S_two] at this

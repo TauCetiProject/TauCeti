@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coxeter.Basic
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Elementary facts about Coxeter words and systems
@@ -246,8 +247,9 @@ theorem subsingleton_of_isEmpty [IsEmpty B] : Subsingleton W :=
 
 /-- Two simple reflections commute when their entry of the Coxeter matrix is `2`. -/
 theorem commute_simple_of_eq_two {i i' : B} (h : M i i' = 2) :
-    Commute (cs.simple i) (cs.simple i') := by
-  simpa [h, pow_two, ← eq_inv_iff_mul_eq_one, commute_iff_eq] using cs.simple_mul_simple_pow i i'
+    Commute (cs.simple i) (cs.simple i') :=
+  (TauCeti.mul_sq_eq_one_iff_commute (cs.inv_simple i) (cs.inv_simple i')).mp
+    (h ▸ cs.simple_mul_simple_pow i i')
 
 /-- **Rotating a word conjugates the element it spells**: `l₁ ++ l₂` and `l₂ ++ l₁` spell
 conjugate elements. -/

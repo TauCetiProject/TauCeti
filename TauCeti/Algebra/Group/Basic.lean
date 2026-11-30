@@ -16,6 +16,8 @@ public import Mathlib.Algebra.Group.Commute.Defs
 * `TauCeti.inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv`: in a group, `b⁻¹ * a = d⁻¹ * c` if and only
   if `a * c⁻¹ = b * d⁻¹`. In a commutative group, Mathlib's
   `inv_mul_eq_inv_mul_iff_mul_eq_mul` gives the equivalent `a * d = c * b`.
+* `TauCeti.mul_sq_eq_one_iff_commute` and `TauCeti.two_nsmul_add_eq_zero_iff_addCommute`: for two
+  involutions `a` and `b`, `(a * b) ^ 2 = 1` if and only if `a` and `b` commute.
 * `TauCeti.apply_iterate_eq_pow_mul`: a monoid-valued function that scales by `a` along a self-map
   `φ` scales by `a ^ n` along `φ^[n]`.
 * `TauCeti.ite_inv_of_mul_self` and `TauCeti.ite_neg_of_add_self`: inverting `if p then t else 1`
@@ -45,6 +47,16 @@ variable {G : Type*} [Group G] {a b c d : G}
 differences `a + -c` and `b + -d` are. -/]
 theorem inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv : b⁻¹ * a = d⁻¹ * c ↔ a * c⁻¹ = b * d⁻¹ := by
   rw [inv_mul_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, mul_assoc]
+
+/-- For two involutions `a` and `b` in a group (`a⁻¹ = a` and `b⁻¹ = b`), `(a * b) ^ 2 = 1` if and
+only if `a` and `b` commute. -/
+@[to_additive two_nsmul_add_eq_zero_iff_addCommute
+/-- For two additive involutions `a` and `b` in an additive group (`-a = a` and `-b = b`),
+`2 • (a + b) = 0` if and only if `a` and `b` commute. -/]
+theorem mul_sq_eq_one_iff_commute (ha : a⁻¹ = a) (hb : b⁻¹ = b) :
+    (a * b) ^ 2 = 1 ↔ Commute a b := by
+  rw [sq, mul_eq_one_iff_eq_inv, mul_inv_rev, ha, hb]
+  rfl
 
 end
 

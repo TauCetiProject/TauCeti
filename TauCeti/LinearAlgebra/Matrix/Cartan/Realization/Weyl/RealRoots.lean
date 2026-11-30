@@ -86,13 +86,15 @@ theorem conj_weylSimple_apply (w : R.weylGroup hA) (i : I) (φ : Dual K H) :
     ((w * R.weylSimple hA i * w⁻¹ : R.weylGroup hA) : Dual K H ≃ₗ[K] Dual K H) φ =
       φ - φ (R.ambientAction hA w (R.coroot i)) •
         ((w : Dual K H ≃ₗ[K] Dual K H) (R.root i)) := by
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp, coe_weylSimple,
-    simpleReflection_apply, map_sub, map_smul]
-  have hval : ((w : Dual K H ≃ₗ[K] Dual K H)⁻¹ φ) (R.coroot i) =
-      φ (R.ambientAction hA w (R.coroot i)) := by
-    rw [← Subgroup.coe_inv, R.weylGroup_apply_apply hA w⁻¹ φ (R.coroot i), inv_inv]
-  rw [hval, ← mul_apply_eq_comp, mul_inv_cancel]
-  simp
+  have h := R.smul_sub_mul_weylSimple_smul hA w i (w⁻¹ • φ)
+  rw [smul_inv_smul, ← mul_smul] at h
+  have hval : (w⁻¹ • φ) (R.coroot i) = φ (R.ambientAction hA w (R.coroot i)) := by
+    rw [Subgroup.smul_def, LinearEquiv.smul_def, R.weylGroup_apply_apply hA w⁻¹ φ (R.coroot i),
+      inv_inv]
+  rw [hval] at h
+  rw [← LinearEquiv.smul_def, ← Subgroup.smul_def,
+    ← sub_sub_self φ ((w * R.weylSimple hA i * w⁻¹) • φ), h, Subgroup.smul_def,
+    LinearEquiv.smul_def]
 
 /-- The **real roots** `Φ^re = W · {αᵢ}` of the realization. -/
 noncomputable def realRoots : Set (Dual K H) :=
@@ -188,8 +190,9 @@ private theorem conj_weylSimple_eq_of_apply_root_eq (hdiag : ∀ i, A i i = 2)
   let u := w₁⁻¹ * w₂
   have huj : (u : Dual K H ≃ₗ[K] Dual K H) (R.root j) = R.root i := by
     simp [u, mul_apply_eq_comp, ← hw]
-  have huinv_i : (u⁻¹ : Dual K H ≃ₗ[K] Dual K H) (R.root i) = R.root j := by
-    rw [← huj, ← mul_apply_eq_comp, inv_mul_cancel, one_apply_eq_self]
+  have huinv_i : ((u⁻¹ : R.weylGroup (diag_map_intCast hdiag)) : Dual K H ≃ₗ[K] Dual K H)
+      (R.root i) = R.root j := by
+    rw [← huj, Subgroup.coe_inv, LinearEquiv.coe_inv, LinearEquiv.symm_apply_apply]
   have hnd_uj : ¬ cs.IsRightDescent u j :=
     (R.not_isRightDescent_weylCoxeterSystem_iff hdiag hoff hzero u j).mpr
       (huj ▸ R.root_mem_posRootCone i)
@@ -327,20 +330,24 @@ theorem realCoroot_neg (hdiag : ∀ i, A i i = 2)
   obtain ⟨w, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hmem
   rw [R.realCoroot_eq_ambientAction_coroot hdiag hoff hzero w i,
     R.realCoroot_eq_of_apply_root hdiag hoff hzero hα
-      (R.mul_weylSimple_apply_root (diag_map_intCast hdiag) w i),
-    map_mul, mul_apply_eq_comp, ambientAction_weylSimple, simpleCoreflection_coroot_self, map_neg]
+      (R.mul_weylSimple_apply_root (diag_map_intCast hdiag) w i)]
+  simp [mul_apply_eq_comp]
 
-/-- Existence of a presentation-independent real reflection for `α`. -/
-private theorem exists_realReflection (hdiag : ∀ i, A i i = 2)
+private theorem reflection_realCoroot_mem_weylGroup (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
     {α : Dual K H} (hα : α ∈ R.realRoots (diag_map_intCast hdiag)) :
-    ∃ s : R.weylGroup (diag_map_intCast hdiag),
-      ∀ (w : R.weylGroup (diag_map_intCast hdiag)) (i : I),
-        (w : Dual K H ≃ₗ[K] Dual K H) (R.root i) = α →
-        s = w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹ := by
-  obtain ⟨w₀, i₀, hw₀⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
-  exact ⟨w₀ * R.weylSimple (diag_map_intCast hdiag) i₀ * w₀⁻¹, fun w i hw ↦
-    R.conj_weylSimple_eq_of_apply_root_eq hdiag hoff hzero (hw₀.trans hw.symm)⟩
+    Module.reflection (show Dual.eval K H (R.realCoroot hdiag hoff hzero hα) α = 2 from
+        R.apply_realCoroot_self hdiag hoff hzero hα) ∈
+      R.weylGroup (diag_map_intCast hdiag) := by
+  obtain ⟨w, i, hw⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
+  have heq : Module.reflection (show Dual.eval K H (R.realCoroot hdiag hoff hzero hα) α = 2 from
+        R.apply_realCoroot_self hdiag hoff hzero hα) =
+      ((w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹ :
+        R.weylGroup (diag_map_intCast hdiag)) : Dual K H ≃ₗ[K] Dual K H) := by
+    ext φ
+    rw [Module.reflection_apply, Dual.eval_apply, R.conj_weylSimple_apply,
+      R.realCoroot_eq_of_apply_root hdiag hoff hzero hα hw, hw]
+  exact heq ▸ (w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹).property
 
 /-- **The reflection `s_α ∈ R.weylGroup (diag_map_intCast hdiag)` attached to a real root
 `α ∈ R.realRoots (diag_map_intCast hdiag)`** (not defined for imaginary roots) of a generalized
@@ -351,7 +358,18 @@ noncomputable def realReflection (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
     {α : Dual K H} (hα : α ∈ R.realRoots (diag_map_intCast hdiag)) :
     R.weylGroup (diag_map_intCast hdiag) :=
-  (R.exists_realReflection hdiag hoff hzero hα).choose
+  ⟨Module.reflection (show Dual.eval K H (R.realCoroot hdiag hoff hzero hα) α = 2 from
+      R.apply_realCoroot_self hdiag hoff hzero hα),
+    R.reflection_realCoroot_mem_weylGroup hdiag hoff hzero hα⟩
+
+/-- `s_α` acts on `Dual K H` by the reflection formula `φ ↦ φ - φ(α^∨) • α`. -/
+theorem realReflection_apply (hdiag : ∀ i, A i i = 2)
+    (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
+    {α : Dual K H} (hα : α ∈ R.realRoots (diag_map_intCast hdiag)) (φ : Dual K H) :
+    ((R.realReflection hdiag hoff hzero hα : R.weylGroup (diag_map_intCast hdiag)) :
+        Dual K H ≃ₗ[K] Dual K H) φ =
+      φ - φ (R.realCoroot hdiag hoff hzero hα) • α :=
+  Module.reflection_apply φ (R.apply_realCoroot_self hdiag hoff hzero hα)
 
 /-- `R.realReflection` equals `w sᵢ w⁻¹` for every presentation `α = w(αᵢ)`. -/
 theorem realReflection_eq_of_apply_root (hdiag : ∀ i, A i i = 2)
@@ -360,8 +378,10 @@ theorem realReflection_eq_of_apply_root (hdiag : ∀ i, A i i = 2)
     {w : R.weylGroup (diag_map_intCast hdiag)} {i : I}
     (hw : (w : Dual K H ≃ₗ[K] Dual K H) (R.root i) = α) :
     R.realReflection hdiag hoff hzero hα =
-      w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹ :=
-  (R.exists_realReflection hdiag hoff hzero hα).choose_spec w i hw
+      w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹ := by
+  refine Subtype.ext (LinearEquiv.ext fun φ ↦ ?_)
+  rw [R.realReflection_apply, R.conj_weylSimple_apply,
+    R.realCoroot_eq_of_apply_root hdiag hoff hzero hα hw, hw]
 
 /-- The reflection attached to `w(αᵢ)` equals `w sᵢ w⁻¹`, independently of the presentation of the
 real root. -/
@@ -374,18 +394,6 @@ theorem realReflection_eq_conj_weylSimple (hdiag : ∀ i, A i i = 2)
     R.realReflection hdiag hoff hzero hα =
       w * R.weylSimple (diag_map_intCast hdiag) i * w⁻¹ :=
   R.realReflection_eq_of_apply_root hdiag hoff hzero hα rfl
-
-/-- `s_α` acts on `Dual K H` by the reflection formula `φ ↦ φ - φ(α^∨) • α`. -/
-theorem realReflection_apply (hdiag : ∀ i, A i i = 2)
-    (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
-    {α : Dual K H} (hα : α ∈ R.realRoots (diag_map_intCast hdiag)) (φ : Dual K H) :
-    ((R.realReflection hdiag hoff hzero hα : R.weylGroup (diag_map_intCast hdiag)) :
-        Dual K H ≃ₗ[K] Dual K H) φ =
-      φ - φ (R.realCoroot hdiag hoff hzero hα) • α := by
-  obtain ⟨w, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
-  rw [R.realReflection_eq_conj_weylSimple hdiag hoff hzero w i,
-    R.realCoroot_eq_ambientAction_coroot hdiag hoff hzero w i,
-    R.conj_weylSimple_apply (diag_map_intCast hdiag)]
 
 /-- The real reflection `s_α` negates `α`: `s_α(α) = -α`. -/
 @[simp]
