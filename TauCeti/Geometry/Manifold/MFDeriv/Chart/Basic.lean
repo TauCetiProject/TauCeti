@@ -84,6 +84,7 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm`,
     `TauCeti.mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm`,
     `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero`,
+    `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero`,
     `TauCeti.mvfderiv_comp_tangentSpaceCastModel_symm`,
     `TauCeti.mvfderiv_apply_eq_fderiv_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm`, and
@@ -114,9 +115,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `HasMFDerivAt.hasFDerivWithinAt_of_mem_source`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff`, and
-    `MDifferentiableAt.differentiableWithinAt_and_fderivWithin_extChartAt_comp_eq_zero`:
-    coordinate derivatives within `range I` and zero-differential transfer for maps between `C¹`
-    manifolds.
+    `MDifferentiableAt.differentiableWithinAt_and_fderivWithin_extChartAt_comp_eq_zero`: coordinate
+    derivatives within `range I` and zero-differential transfer for maps between `C¹` manifolds.
   - `ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm`,
     `TauCeti.contDiffAt_ext_coord_change`, `TauCeti.contDiffAt_ext_coord_change_extChartAt`, and
     `TauCeti.isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt`: `C^n` regularity of maps,
@@ -231,12 +231,9 @@ theorem mfderiv_eq_of_chartAt_eq {c c' : ChartedSpace H M} (f : M → M') (x : M
     simp only [writtenInExtChartAt, extChartAt, chartAt, h]
     -- The tangent-space implementation casts are independent of the chosen atlas.
     rfl
-  · have hleft : (letI := c; mfderiv I I' f x) = 0 :=
-      mfderiv_zero_of_not_mdifferentiableAt hf
+  · have hleft : (letI := c; mfderiv I I' f x) = 0 := mfderiv_zero_of_not_mdifferentiableAt hf
     let _ : ChartedSpace H M := c'
-    have hright : (letI := c'; mfderiv I I' f x) = 0 :=
-      mfderiv_zero_of_not_mdifferentiableAt (hd.not.mp hf)
-    exact hleft.trans hright.symm
+    exact hleft.trans (mfderiv_zero_of_not_mdifferentiableAt (hd.not.mp hf)).symm
 
 /-- **Manifold derivatives from derivatives on the chart target.** If the expression of `f` in the
 extended charts at `x` and `f x` agrees on the chart target with a map `φ` between the model
@@ -273,9 +270,8 @@ theorem mfderiv_extChartAt_eq_id (x : M) :
     mfderiv I 𝓘(𝕜, E) (extChartAt I x) x = ContinuousLinearMap.id 𝕜 E :=
   (hasMFDerivAt_extChartAt_self x).mfderiv
 
-/-- At the centre `x`, the derivative of the coordinate expression `extChartAt I' (f x) ∘ f` of a
-map `f` differentiable at `x` is `mfderiv I I' f x`, since the chart at `f x` has the identity as
-derivative at its centre. -/
+/-- At the centre `x`, the coordinate expression `extChartAt I' (f x) ∘ f` of a map `f`
+differentiable at `x` has derivative `mfderiv I I' f x`: the chart at `f x` has derivative `id`. -/
 theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
     (hf : MDifferentiableAt I I' f x) (v : TangentSpace I x) :
     mvfderiv I (extChartAt I' (f x) ∘ f) x v = mfderiv I I' f x v := by
@@ -532,6 +528,16 @@ theorem mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
   -- `TangentSpace 𝓘(𝕜, E) _` unfolds to `E`.
   exact ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff _ L
 
+/-- On a boundaryless `C¹` manifold, the differential of a map into a normed space vanishes at a
+point `y` of the source of the preferred extended chart at `x` exactly when the derivative of the
+coordinate expression in that chart vanishes at the chart image of `y`. -/
+theorem mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero [IsManifold I 1 M] {y : M}
+    (hy : y ∈ (extChartAt I x).source) :
+    mvfderiv I f y = 0 ↔ fderiv 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y) = 0 :=
+  -- `extChartAt I x` is by definition `(chartAt H x).extend I`.
+  mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero (IsManifold.chart_mem_maximalAtlas x)
+    (by rwa [extChartAt_source] at hy)
+
 end TauCeti
 
 /-- On a boundaryless manifold, a map into a normed space which is `C^n` at `x` has a `C^n`
@@ -548,8 +554,7 @@ theorem ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target {n : WithTop �
     [IsManifold I n M] {w : E} (hf : ContMDiffAt I 𝓘(𝕜, F) n f ((extChartAt I x).symm w))
     (hw : w ∈ (extChartAt I x).target) :
     ContDiffAt 𝕜 n (f ∘ (extChartAt I x).symm) w := by
-  have hsrc := (extChartAt I x).map_target hw
-  rw [extChartAt_source] at hsrc
+  have hsrc := extChartAt_source I x ▸ (extChartAt I x).map_target hw
   have h := (TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm
     (IsManifold.chart_mem_maximalAtlas x) hsrc).1 hf
   rwa [← extChartAt, (extChartAt I x).right_inv hw] at h
@@ -582,8 +587,7 @@ theorem mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm :
     MDifferentiableAt I 𝓘(𝕜, F) f x ↔
       DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
   refine ⟨MDifferentiableAt.differentiableAt_comp_extChartAt_symm, fun h ↦ ?_⟩
-  rw [mdifferentiableAt_iff]
-  refine ⟨?_, ?_⟩
+  refine (mdifferentiableAt_iff _ _).2 ⟨?_, ?_⟩
   · -- Near `x`, the map is its coordinate expression composed with the chart.
     exact (h.continuousAt.comp (continuousAt_extChartAt x)).congr
       (comp_extChartAt_symm_comp_extChartAt_eventuallyEq f x)
@@ -600,9 +604,8 @@ theorem mvfderiv_eq_fderiv_comp_extChartAt_symm :
   · rw [hf.mvfderiv, ModelWithCorners.Boundaryless.range_eq_univ, fderivWithin_univ,
       writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
       Function.id_comp]
-  · have hd : ¬ DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x x) :=
-      mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.mpr hf
-    rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hd]
+  · rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt
+      (mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.mpr hf)]
     rfl
 
 /-- On a boundaryless manifold, the differential of a map into a normed space vanishes at `x` if
@@ -678,9 +681,8 @@ theorem hasFDerivWithinAt_extChartAt_coordChange (α β : M) {s : Set M}
         (fderivWithin 𝕜 (extChartAt I β ∘ (extChartAt I α).symm) (Set.range I) y)
         ((extChartAt I α) '' s) y := by
   rintro _ ⟨x, hx, rfl⟩
-  exact (hasFDerivWithinAt_tangentCoordChange (I := I) (hsub hx)).mono fun y hy ↦ by
-    obtain ⟨z, -, rfl⟩ := hy
-    exact mem_range_self _
+  exact (hasFDerivWithinAt_tangentCoordChange (I := I) (hsub hx)).mono
+    fun _ ⟨_, _, hz⟩ ↦ hz ▸ mem_range_self _
 
 /-- On a subset of the chart target, at a point where it has unique derivatives, the derivative of
 the inverse chart within the subset is its derivative within the model range. -/
@@ -859,10 +861,9 @@ theorem fderivWithin_comp_extChartAt_symm {f : M → F} {x : M} (α : M)
       (mdifferentiableWithinAt_extChartAt_symm ht)
       (I.uniqueDiffOn.uniqueDiffWithinAt (extChartAt_target_subset_range α ht)
         |>.uniqueMDiffWithinAt)
-    rw [(extChartAt I α).left_inv hx, ← TangentBundle.symmL_trivializationAt hx',
-      TangentBundle.symmL_trivializationAt_eq_core hx', mfderivWithin_eq_fderivWithin] at h
     -- The tangent spaces `TangentSpace 𝓘(𝕜, E) _` and `TangentSpace 𝓘(𝕜, F) _` unfold to `E` / `F`.
-    exact h
+    rwa [(extChartAt I α).left_inv hx, ← TangentBundle.symmL_trivializationAt hx',
+      TangentBundle.symmL_trivializationAt_eq_core hx', mfderivWithin_eq_fderivWithin] at h
   · -- Off the differentiable locus both sides are `0`.
     have hiff : MDifferentiableAt I 𝓘(𝕜, F) f x ↔ DifferentiableWithinAt 𝕜
         (f ∘ (extChartAt I α).symm) (range I) (extChartAt I α x) :=
@@ -938,8 +939,7 @@ theorem ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm {f : M → F} {x : M
     -- `NormedSpace.fromTangentSpace` is the identity on vectors, and `tangentCoordChange` is an
     -- abbreviation of the core coordinate change.
     rfl
-  rw [hv]
-  exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hB _ hyL)
+  exact hv ▸ (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hB _ hyL)
 
 /-- In a preferred chart, a manifold derivative from a normed source gives the ordinary
 coordinate derivative by composing with the tangent chart. -/
@@ -969,9 +969,8 @@ theorem ContinuousAt.fderiv_extChartAt_comp_apply {Q : F → M} {z : F} {α : M}
   have hz' : Q z ∈ (chartAt H α).source := by rwa [← extChartAt_source I]
   by_cases hQ : MDifferentiableAt 𝓘(𝕜, F) I Q z
   · have h := congr($(mfderiv_comp z (mdifferentiableAt_extChartAt hz') hQ) v)
-    rw [mfderiv_eq_fderiv] at h
     -- `mfderiv_eq_fderiv` only inserts the identifications of tangent spaces of `F` and `E`.
-    exact h
+    rwa [mfderiv_eq_fderiv] at h
   · have hd : ¬ DifferentiableAt 𝕜 (extChartAt I α ∘ Q) z := fun hd ↦ hQ
       ((mdifferentiableAt_iff_target_of_mem_source hz').2 ⟨hQc, hd.mdifferentiableAt⟩)
     rw [mfderiv_zero_of_not_mdifferentiableAt hQ, fderiv_zero_of_not_differentiableAt hd]
