@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Automo
 public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Cyclic
 public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Quaternion
 public import TauCeti.Examples.RepresentationTheory.CharacterTable.Automorphism
+public import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Checks for invariant irreducible characters
@@ -132,22 +133,13 @@ example : Nat.card (invariantIrreducibleCharacters ℂ quaternionCycleGroup
     (quaternionClassData 2).natCard_fixedBy_conjClasses_eq_card]
   decide
 
-open Automorphism in
-/-- An element of `Q₈` is fixed by `C₃` exactly when it is fixed by the generator
-`quaternionCycle`. -/
-theorem mem_fixedPoints_quaternionCycleGroup_iff (g : QuaternionGroup 2) :
-    g ∈ FixedPoints.subgroup quaternionCycleGroup (QuaternionGroup 2) ↔ quaternionCycle g = g := by
-  refine ⟨fun h => h ⟨quaternionCycle, Subgroup.mem_zpowers _⟩, fun h s => ?_⟩
-  have hle : quaternionCycleGroup ≤ stabilizer (MulAut (QuaternionGroup 2)) g :=
-    Subgroup.zpowers_le.2 h
-  exact hle s.property
-
 open QuaternionGroup in
 /-- **The fixed-point subgroup `C_{Q₈}(C₃)` is `{±1}`**: `1` and `-1 = a 2` are the only
 elements fixed by `quaternionCycle`. -/
 example (g : QuaternionGroup 2) :
     g ∈ FixedPoints.subgroup quaternionCycleGroup (QuaternionGroup 2) ↔ g = 1 ∨ g = a 2 := by
-  rw [mem_fixedPoints_quaternionCycleGroup_iff]
+  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
+    MulAut.smul_def]
   revert g
   decide
 
@@ -155,7 +147,8 @@ example (g : QuaternionGroup 2) :
 example : FixedPoints.subgroup quaternionCycleGroup (QuaternionGroup 2) =
     Subgroup.center (QuaternionGroup 2) := by
   ext g
-  rw [mem_fixedPoints_quaternionCycleGroup_iff, Subgroup.mem_center_iff]
+  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
+    MulAut.smul_def, Subgroup.mem_center_iff]
   revert g
   decide
 
