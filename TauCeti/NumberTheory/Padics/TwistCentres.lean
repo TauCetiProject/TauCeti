@@ -16,8 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Length.Determinant
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Centres for the cokernel lengths of cyclotomic twists
@@ -46,7 +46,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- For a scalar `z`, the norm of `u^(e * p^j) * z - 1` bounds the distance of `e` from
 one `p`-adic centre, scaled by the distance of `u` from `1` and by `p⁻ʲ`. -/
-private theorem exists_scalar_twist_centre {u : ℚ_[p]} (hu : ‖u - 1‖ < amiceRadius p 0)
+private theorem exists_scalar_twist_center {u : ℚ_[p]} (hu : ‖u - 1‖ < amiceRadius p 0)
     (j : ℕ) (z : ℂ_[p]) : ∃ s : ℤ_[p], ∀ e : ℕ,
       ‖(p : ℤ_[p]) ^ j‖ * ‖(e : ℤ_[p]) - s‖ * ‖u - 1‖ ≤
         ‖(algebraMap ℚ_[p] ℂ_[p] u) ^ (e * p ^ j) * z - 1‖ := by
@@ -99,7 +99,7 @@ private theorem exists_scalar_twist_centre {u : ℚ_[p]} (hu : ‖u - 1‖ < ami
 
 /-- One centre per row of a `p`-adic integral matrix bounds the determinant of every cyclotomic
 twist at level `j`, in divisibility form. The same centres work for all natural exponents. -/
-theorem _root_.Matrix.exists_twist_centres_det_dvd {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem _root_.Matrix.exists_twist_centers_det_dvd {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℤ_[p]) {u : ℤ_[p]} (hu : ‖u - 1‖ < amiceRadius p 0) (j : ℕ) :
     ∃ s : ι → ℤ_[p], ∀ e : ℕ, ((u ^ (e * p ^ j)) • A ^ (p ^ j) - 1).det ∣
       ∏ i, ((p : ℤ_[p]) ^ j * ((e : ℤ_[p]) - s i) * (u - 1)) := by
@@ -115,7 +115,7 @@ theorem _root_.Matrix.exists_twist_centres_det_dvd {ι : Type*} [Fintype ι] [De
   let z : ι → ℂ_[p] := fun i ↦ l[ix i]
   have hnorm : ‖(u : ℚ_[p]) - 1‖ = ‖u - 1‖ := by
     rw [← PadicInt.norm_coe (u - 1), PadicInt.coe_sub, PadicInt.coe_one]
-  choose s hs using fun i ↦ exists_scalar_twist_centre (hnorm.trans_lt hu) j (z i ^ (p ^ j))
+  choose s hs using fun i ↦ exists_scalar_twist_center (hnorm.trans_lt hu) j (z i ^ (p ^ j))
   refine ⟨s, fun e ↦ PadicInt.dvd_of_norm_le ?_⟩
   let w := φ u ^ (e * p ^ j)
   let q : (ℂ_[p])[X] := C w * X ^ (p ^ j) - 1
@@ -139,7 +139,7 @@ theorem _root_.Matrix.exists_twist_centres_det_dvd {ι : Type*} [Fintype ι] [De
 the cokernel of `u^(e * p^j) • g^(p^j) - 1` simultaneously for all natural exponents `e`.
 The valuations are extended natural numbers, so a centre equal to `e` gives an infinite bound.
 The disc condition holds if `vₚ(u - 1) ≥ 1` at an odd prime or `v₂(u - 1) ≥ 2` at `p = 2`. -/
-theorem _root_.LinearMap.exists_twist_centres_length_quotient_range_le {ι M : Type*} [Fintype ι]
+theorem _root_.LinearMap.exists_twist_centers_length_quotient_range_le {ι M : Type*} [Fintype ι]
     [AddCommGroup M] [Module ℤ_[p] M] (g : Module.End ℤ_[p] M)
     (π : (ι → ℤ_[p]) →ₗ[ℤ_[p]] M) (hπ : Function.Surjective π)
     {u : ℤ_[p]} (hu : ‖u - 1‖ < amiceRadius p 0) (j : ℕ) :
@@ -150,7 +150,7 @@ theorem _root_.LinearMap.exists_twist_centres_length_quotient_range_le {ι M : T
   classical
   obtain ⟨G, hG⟩ := Module.projective_lifting_property π (g.comp π) hπ
   let A := Matrix.toLinAlgEquiv'.symm G
-  obtain ⟨s, hs⟩ := A.exists_twist_centres_det_dvd hu j
+  obtain ⟨s, hs⟩ := A.exists_twist_centers_det_dvd hu j
   refine ⟨s, fun e ↦ ?_⟩
   let B := (u ^ (e * p ^ j)) • A ^ (p ^ j) - 1
   let f := (u ^ (e * p ^ j)) • g ^ (p ^ j) - 1
@@ -173,16 +173,8 @@ theorem _root_.LinearMap.exists_twist_centres_length_quotient_range_le {ι M : T
     rw [← Matrix.length_quotient_range_mulVecLin_eq_ord_det B hdet]
     exact Module.length_le_of_surjective _ (Submodule.mapQ_surjective _ _ π hsub hπ)
   refine hlen.trans ((Ring.ord_le_ord_of_dvd (hs e)).trans_eq ?_)
-  let v := IsDiscreteValuationRing.addVal ℤ_[p]
-  let ψ : ℤ_[p] →* Multiplicative ℕ∞ :=
-    { toFun := fun x ↦ Multiplicative.ofAdd (v x)
-      map_one' := congrArg Multiplicative.ofAdd v.map_one
-      map_mul' := fun x y ↦ congrArg Multiplicative.ofAdd (v.map_mul x y) }
-  have hsum (a : ι → ℤ_[p]) : v (∏ i, a i) = ∑ i, v (a i) := by
-    simpa only [toAdd_prod, ψ, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
-      using congrArg Multiplicative.toAdd (map_prod ψ a Finset.univ)
-  rw [Ring.ord_eq_addVal, hsum]
-  simp only [v, AddValuation.map_mul, AddValuation.map_pow,
+  rw [Ring.ord_eq_addVal, AddValuation.map_prod]
+  simp only [AddValuation.map_mul, AddValuation.map_pow,
     IsDiscreteValuationRing.addVal_uniformizer PadicInt.irreducible_p, nsmul_one, add_right_comm]
 
 end TauCeti
