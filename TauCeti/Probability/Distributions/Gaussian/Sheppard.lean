@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -121,41 +122,11 @@ private theorem stdGaussian_euclideanSpace_fin_two_cone {θ : ℝ} (h₀ : 0 ≤
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- For unit vectors `u` and `v` with `⟪u, v⟫ ≠ ±1`, the vector `w = (v - ⟪u, v⟫ u) / sin θ`,
-where `θ = arccos ⟪u, v⟫`, completes `u` to an orthonormal pair with `v = cos θ u + sin θ w`. -/
-private theorem exists_orthonormal_eq_smul_add_sin_arccos_smul {u v : E} (hu : ‖u‖ = 1)
-    (hv : ‖v‖ = 1) (h₁ : ⟪u, v⟫ ≠ 1) (h₂ : ⟪u, v⟫ ≠ -1) :
-    ∃ w : E, Orthonormal ℝ ![u, w] ∧ v = ⟪u, v⟫ • u + sin (arccos ⟪u, v⟫) • w := by
-  set c := ⟪u, v⟫ with hc_def
-  have hc : |c| ≤ 1 := (abs_real_inner_le_norm u v).trans (by simp [hu, hv])
-  have hc₁ : -1 ≤ c := (abs_le.1 hc).1
-  have hc₂ : c ≤ 1 := (abs_le.1 hc).2
-  have hsin : sin (arccos c) = √(1 - c ^ 2) := sin_arccos c
-  set s := sin (arccos c)
-  have hs : 0 < s := by
-    rw [hsin]
-    exact sqrt_pos.2 (by nlinarith [lt_of_le_of_ne hc₁ h₂.symm, lt_of_le_of_ne hc₂ h₁])
-  set w := s⁻¹ • (v - c • u)
-  have huw : ⟪u, w⟫ = 0 := by
-    simp [w, inner_sub_right, real_inner_smul_right, ← hc_def, hu]
-  have hw : ‖w‖ = 1 := by
-    have hs2 : s ^ 2 = 1 - c ^ 2 := by rw [hsin, sq_sqrt (by nlinarith)]
-    have hnorm : ‖v - c • u‖ ^ 2 = s ^ 2 := by
-      rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, hu, hv, real_inner_comm, ← hc_def,
-        hs2, mul_one, norm_eq_abs, sq_abs]
-      ring
-    rw [norm_smul, norm_inv, norm_eq_abs, abs_of_pos hs,
-      (sq_eq_sq₀ (norm_nonneg _) hs.le).1 hnorm, inv_mul_cancel₀ hs.ne']
-  refine ⟨w, orthonormal_iff_ite.2 fun i j ↦ ?_, by simp [w, smul_smul, hs.ne']⟩
-  fin_cases i <;> fin_cases j <;> simp [hu, hw, huw, real_inner_comm u w]
-
 /-- **One side of a random hyperplane.** For unit vectors `u` and `v`, a standard Gaussian vector
 `g` satisfies `⟪g, u⟫ < 0 ≤ ⟪g, v⟫` with probability `arccos ⟪u, v⟫ / (2π)`. -/
 theorem stdGaussian_inner_neg_and_inner_nonneg {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
     stdGaussian E {g | ⟪g, u⟫ < 0 ∧ 0 ≤ ⟪g, v⟫} = ENNReal.ofReal (arccos ⟪u, v⟫ / (2 * π)) := by
   set c := ⟪u, v⟫
-  have hc : |c| ≤ 1 := (abs_real_inner_le_norm u v).trans (by simp [hu, hv])
   -- The case `v = u`: the event is empty.
   rcases eq_or_ne c 1 with h₁ | h₁
   · obtain rfl : u = v := (inner_eq_one_iff_of_norm_eq_one hu hv).1 h₁
@@ -170,13 +141,14 @@ theorem stdGaussian_inner_neg_and_inner_nonneg {u v : E} (hu : ‖u‖ = 1) (hv 
       simpa [inner_neg_right] using fun h : 0 < ⟪g, v⟫ ↦ h.le
     rw [h₂, arccos_neg_one, hset, ← Measure.map_apply (by fun_prop) measurableSet_Iio,
       map_inner_stdGaussian_of_norm_eq_one (by rwa [norm_neg]),
-      gaussianReal_zero_Iio_zero one_ne_zero,
-      div_mul_cancel_right₀ pi_pos.ne', ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+      gaussianReal_zero_Iio_zero one_ne_zero, show π / (2 * π) = 2⁻¹ by field_simp]
+    simp
   -- The general case: `v = c u + sin θ w` for a unit vector `w` orthogonal to `u`.
-  have hc₁ : -1 ≤ c := (abs_le.1 hc).1
-  have hc₂ : c ≤ 1 := (abs_le.1 hc).2
-  obtain ⟨w, hon, hvw⟩ := exists_orthonormal_eq_smul_add_sin_arccos_smul hu hv h₁ h₂
+  obtain ⟨w, hon, hvw⟩ := TauCeti.exists_orthonormal_pair_eq_inner_smul_add_sqrt_smul hu hv h₁ h₂
+  rw [← sin_arccos] at hvw
   set s := sin (arccos c)
+  have hcos : cos (arccos c) = c := cos_arccos (neg_one_le_real_inner_of_norm_eq_one hu hv)
+    (real_inner_le_one_of_norm_eq_one hu hv)
   have hgv (g : E) : ⟪g, v⟫ = c * ⟪g, u⟫ + s * ⟪g, w⟫ := by
     conv_lhs => rw [hvw]
     rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
@@ -186,7 +158,7 @@ theorem stdGaussian_inner_neg_and_inner_nonneg {u v : E} (hu : ‖u‖ = 1) (hv 
   have hset : {g : E | ⟪g, u⟫ < 0 ∧ 0 ≤ ⟪g, v⟫} =
       (fun g ↦ WithLp.toLp 2 fun i ↦ ⟪g, ![u, w] i⟫) ⁻¹' S := by
     ext g
-    simp [S, hgv, cos_arccos hc₁ hc₂]
+    simp [S, hgv, hcos]
   rw [hset, ← Measure.map_apply (by fun_prop) hS, hon.map_inner_stdGaussian,
     stdGaussian_euclideanSpace_fin_two_cone (arccos_nonneg c) (arccos_le_pi c)]
 
