@@ -84,9 +84,7 @@ theorem puncturePerm_finalHomeomorph (hP : P.Finite) (hloc : HasConnectedPunctur
     rw [restrictComplHomeomorphEquiv_apply, coe_restrictComplHomeomorph_apply]
     simpa only [e, AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hΨ 1 y
   rw [← he, puncturePerm_restrictComplHomeomorphEquiv]
-  ext y
-  rw [coe_markedSetPerm_apply]
-  exact hpoint y y.property
+  exact (markedSetPerm_eq_one_iff e).2 hpoint
 
 /-- The permutation of the punctures descends to ambient isotopy classes. -/
 noncomputable def punctureMappingClassPerm (hP : P.Finite)
@@ -167,23 +165,14 @@ theorem restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
   rw [← MulEquiv.coe_toMonoidHom, restrictComplAmbientMappingClassEquiv_toMonoidHom,
     restrictComplAmbientMappingClassHom_mk]
 
-/-- The puncture permutation of a restricted mapping-class representative is its marked-set
-permutation. -/
-theorem punctureMappingClassPerm_restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
-    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
-    punctureMappingClassPerm hP hloc (restrictComplAmbientMappingClassEquiv hP hloc
-      (QuotientGroup.mk e)) = markedSetPerm P e := by
-  rw [restrictComplAmbientMappingClassEquiv_mk, punctureMappingClassPerm_mk,
-    puncturePerm_restrictComplHomeomorph]
-
 /-- The restriction of a compact representative is in the puncture kernel exactly when the
 representative fixes every marked point. -/
 theorem restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff (hP : P.Finite)
     (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
     restrictComplAmbientMappingClassEquiv hP hloc (QuotientGroup.mk e) ∈
       (punctureMappingClassPerm hP hloc).ker ↔ ∀ x ∈ P, e.val x = x := by
-  rw [MonoidHom.mem_ker, punctureMappingClassPerm_restrictComplAmbientMappingClassEquiv_mk,
-    markedSetPerm_eq_one_iff]
+  rw [MonoidHom.mem_ker, restrictComplAmbientMappingClassEquiv_mk, punctureMappingClassPerm_mk,
+    puncturePerm_restrictComplHomeomorph, markedSetPerm_eq_one_iff]
 
 /-- The puncture kernel consists exactly of the classes with a compact representative fixing
 every marked point. -/
