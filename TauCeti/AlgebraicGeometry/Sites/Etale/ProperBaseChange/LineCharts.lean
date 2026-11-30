@@ -16,7 +16,6 @@ import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Data.Int.Interval
 import Mathlib.RingTheory.Adjoin.FG
-import Mathlib.RingTheory.Ideal.Prod
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
@@ -34,10 +33,10 @@ import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 # Mayer–Vietoris descent and Kummer surjectivity for two charts of a line
 
 For commutative rings `A → B, C → D` with `D = B[1 / t] = C[1 / s]`, `t * s = 1` in `D`, and `D`
-integral over `A[t, s]`, together with an ideal `I` of `A` such that every element of an extension
-`I.map ψ` is divisible by `ψ i` for some `i ∈ I` (and, for clopen descent, such that `A` surjects
-onto the fibre product `B ×_D C`), this file proves the commutative algebra behind Mayer–Vietoris
-exactness of locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
+integral over `A[t, s]`, together with an ideal `I` of `A` satisfying an extension-divisibility
+condition along `algebraMap A D` (and, for clopen descent, such that `A` surjects onto the fibre
+product `B ×_D C`), this file proves the commutative algebra behind Mayer–Vietoris exactness of
+locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
 
 * `TauCeti.exists_eq_basicOpen_of_isClopen_of_preimage_eq`: when `A` surjects onto `B ×_D C`,
   `D` is integral over `A[t, s]` with `t * s = 1`, and `I` satisfies the extension-divisibility
@@ -71,12 +70,12 @@ namespace TauCeti
 
 section LineCharts
 
-variable {A B C D : Type u} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
+variable {A B C D : Type*} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
   [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D] [Algebra C D]
   [IsScalarTower A B D] [IsScalarTower A C D] (I : Ideal A) (t : B) (s : C)
   [IsLocalization.Away t D] [IsLocalization.Away s D]
 
-private theorem quotient_mk_map_eq_zero {E' : Type u} [CommRing E'] (ψ : A →+* E') {i : A}
+private theorem quotient_mk_map_eq_zero {E' : Type*} [CommRing E'] (ψ : A →+* E') {i : A}
     (hi : i ∈ I) : Ideal.Quotient.mk (I.map ψ) (ψ i) = 0 :=
   Ideal.Quotient.eq_zero_iff_mem.mpr (I.mem_map_of_mem ψ hi)
 
@@ -285,15 +284,17 @@ private theorem exists_common_lift_of_isIdempotentElem
          quotient_mk_map_eq_zero I _ hϖ]⟩
 
 /-- Clopen descent for two charts of a line modulo `I`: assuming `t * s = 1` in `D`, `D` is
-integral over `A[t, s]`, `A` surjects onto the fibre product `B ×_D C`, and every element of
-`I.map ψ` is divisible by `ψ i` for some `i ∈ I`, any pair of compatible clopens of `Spec (B / J)`
-and `Spec (C / L)` descends to a basic open of a single element `k : A`. -/
+integral over `A[t, s]`, `A` surjects onto the fibre product `B ×_D C`, and any two elements of
+`I.map (algebraMap A D)` are simultaneously divisible by `algebraMap A D i` for some `i ∈ I`, any
+pair of compatible clopens of `Spec (B / J)` and `Spec (C / L)` descends to a basic open of a
+single element `k : A`. -/
 theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
     (hA_onto : ∀ (x : B) (y : C), algebraMap B D x = algebraMap C D y →
       (x, y) ∈ range (algebraMap A (B × C)))
-    (hI : ∀ {E : Type u} [CommRing E] (ψ : A →+* E), ∀ x ∈ I.map ψ, ∃ i ∈ I, ψ i ∣ x)
+    (hI : ∀ x ∈ I.map (algebraMap A D), ∀ y ∈ I.map (algebraMap A D),
+      ∃ i ∈ I, algebraMap A D i ∣ x ∧ algebraMap A D i ∣ y)
     {J : Ideal B} {L : Ideal C} {K : Ideal D} (hJ : I.map (algebraMap A B) = J)
     (hL : I.map (algebraMap A C) = L) (hK : I.map (algebraMap A D) = K)
     (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
@@ -332,16 +333,8 @@ theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul, map_sub, map_one, huv,
         h_idem.mul_one_sub_self]
   subst hJ hL hK
-  have h_mem : (algebraMap B D u * (1 - algebraMap C D v),
-      algebraMap C D v * (1 - algebraMap B D u)) ∈
-      I.map ((algebraMap A D).prod (algebraMap A D)) := by
-    apply (Ideal.ideal_prod_eq _).ge
-    rw [Ideal.mem_prod, I.map_map, I.map_map, RingHom.fst_comp_prod, RingHom.snd_comp_prod]
-    exact h_cross
-  obtain ⟨ϖ, hϖ, ⟨α, β⟩, h_div⟩ := hI _ _ h_mem
-  obtain ⟨hα, hβ⟩ : algebraMap B D u * (1 - algebraMap C D v) = ϖ • α ∧
-      algebraMap C D v * (1 - algebraMap B D u) = ϖ • β := by
-    simpa [Algebra.smul_def] using h_div
+  obtain ⟨ϖ, hϖ, ⟨α, hα⟩, ⟨β, hβ⟩⟩ := hI _ h_cross.1 _ h_cross.2
+  rw [← Algebra.smul_def (r := ϖ)] at hα hβ
   obtain ⟨k, hku, hkv⟩ :=
     exists_common_lift_of_isIdempotentElem I t s hts hD hA_onto he hf hϖ hα hβ
   exact ⟨k, by rw [hku], by rw [hkv]⟩
@@ -608,11 +601,12 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [C
 
 /-- Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a domain,
 `A`, `B`, and `C` are absolutely integrally closed, `ℓ` is invertible in `A`, `t * s = 1`
-in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
-`i ∈ I`, and either `A` is local or some `a : A` satisfies `a * (1 - t) = 1` in `B`,
-`(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either `a * (a - 1) ∈ I` or every `r ∈ I`
-admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant `ZMod ℓ`-valued function on
-`Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`. -/
+in `D` with `D` integral over `A[t, s]`, every element of `I.map (algebraMap A D)` is divisible by
+`algebraMap A D i` for some `i ∈ I`, and either `A` is local or some `a : A` satisfies
+`a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either
+`a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant
+`ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
+`Spec (C / L)`. -/
 theorem exists_locallyConstant_eq_comap_sub_comap
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
@@ -623,7 +617,7 @@ theorem exists_locallyConstant_eq_comap_sub_comap
         IsLocalization.Away a B ∧
         (a * (a - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : A, ε + r * ε ^ 2 = 1)) ∨
       IsLocalRing A)
-    (hI : ∀ {E : Type u} [CommRing E] (ψ : A →+* E), ∀ x ∈ I.map ψ, ∃ i ∈ I, ψ i ∣ x)
+    (hI : ∀ x ∈ I.map (algebraMap A D), ∃ i ∈ I, algebraMap A D i ∣ x)
     {J : Ideal B} {L : Ideal C} {K : Ideal D} (hJ : I.map (algebraMap A B) = J)
     (hL : I.map (algebraMap A C) = L) (hK : I.map (algebraMap A D) = K)
     (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
@@ -656,7 +650,7 @@ theorem exists_locallyConstant_eq_comap_sub_comap
       Ideal.Quotient.mk (I.map (algebraMap A D)) 1 := by
     rw [map_pow, map_one]; exact hw
   obtain ⟨ϖ, hϖ : ϖ ∈ I, G, hG : w ^ ℓ - 1 = algebraMap A D ϖ * G⟩ :=
-    hI _ _ (Ideal.Quotient.eq.mp hw_eq)
+    hI _ (Ideal.Quotient.eq.mp hw_eq)
   obtain ⟨a, ha, ha_sub, h_away, h_case⟩ | h_local := h_cases
   · obtain ⟨e, f, h_pow_eq⟩ := exists_pow_eq_mul_of_away I t s ha ha_sub h_case h_unit hϖ hG
     exact ⟨1 + ϖ • e, 1 + ϖ • f, w, h_pow_eq,

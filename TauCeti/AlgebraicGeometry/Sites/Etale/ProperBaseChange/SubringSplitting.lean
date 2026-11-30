@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Group.Submonoid.Defs
 public import TauCeti.CategoryTheory.Preorder.MayerVietoris
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
+import Mathlib.RingTheory.Ideal.Prod
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
@@ -687,7 +688,20 @@ private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
     fun c ↦ by
       obtain ⟨k, hk₁, hk₂⟩ := exists_eq_basicOpen_of_isClopen_of_preimage_eq
         (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
-        h_onto (absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B)
+        h_onto
+        (fun x hx y hy ↦ by
+          have hxy' : (x, y) ∈ (absolutelyIntegrallyClosedSubrings.extendedIdeal J B).map
+              ((algebraMap B.val B₃.val).prod (algebraMap B.val B₃.val)) := by
+            apply (Ideal.ideal_prod_eq _).ge
+            rw [Ideal.mem_prod,
+              (absolutelyIntegrallyClosedSubrings.extendedIdeal J B).map_map,
+              (absolutelyIntegrallyClosedSubrings.extendedIdeal J B).map_map,
+              RingHom.fst_comp_prod, RingHom.snd_comp_prod]
+            exact ⟨hx, hy⟩
+          obtain ⟨i, hi, ⟨α, β⟩, hdiv⟩ :=
+            absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B _ hxy'
+          obtain ⟨hα, hβ⟩ := Prod.mk.inj hdiv
+          exact ⟨i, hi, ⟨α, hα⟩, ⟨β, hβ⟩⟩)
         (h_map₁ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
         (h_map₂ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
         (h_map₃ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
@@ -870,7 +884,8 @@ private theorem isMayerVietorisExact_adjoinChart [IsAlgClosed K] [PreValuationRi
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
       (by simpa using hℓ.map (absolutelyIntegrallyClosedSubrings.toRingHom B))
       (lineChart_cases_of_dichotomy J B ht ht_inv t₁ rfl t₂ rfl h_case)
-      (absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B)
+      (fun _ hx ↦
+        absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B _ hx)
       (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
       (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
       (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J

@@ -231,9 +231,6 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
 theorem eval_map_comp {R S σ : Type*} [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (x : σ → R) (p : MvPolynomial σ R) :
     MvPolynomial.eval (f ∘ x) (MvPolynomial.map f p) = f (MvPolynomial.eval x p) := by
-  rw [MvPolynomial.eval_map]
-  have h := MvPolynomial.hom_eval₂ p (RingHom.id R) f x
-  rw [RingHom.comp_id] at h
-  exact h.symm
+  rw [MvPolynomial.eval_map, MvPolynomial.eval₂_comp]
 
 end MvPolynomial

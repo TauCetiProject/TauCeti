@@ -75,10 +75,7 @@ namespace TauCeti.HenselianLocalRing
 
 open Algebra _root_.IsLocalRing MvPolynomial
 
-/-- **Multivariate Hensel's lemma for a Henselian local ring.** If every coefficient of
-`p i : MvPolynomial ι A` lies in `IsLocalRing.maximalIdeal A`, then the system
-`x i = MvPolynomial.aeval x (p i)` has a solution `x : ι → A`. -/
-theorem exists_aeval_eq.{u} {A : Type u} [CommRing A] [HenselianLocalRing A]
+private theorem exists_aeval_eq_univ.{u} {A : Type u} [CommRing A] [HenselianLocalRing A]
     {ι : Type u} [Finite ι] {p : ι → MvPolynomial ι A}
     (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
     ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
@@ -126,5 +123,25 @@ theorem exists_aeval_eq.{u} {A : Type u} [CommRing A] [HenselianLocalRing A]
     have h_rel : MvPolynomial.aeval Z.val (MvPolynomial.X i - p i) = 0 := Z.aeval_val_relation i
     rwa [map_sub, MvPolynomial.aeval_X, sub_eq_zero] at h_rel
   rw [← MvPolynomial.comp_aeval_apply, ← h_val]
+
+/-- **Multivariate Hensel's lemma for a Henselian local ring.** If every coefficient of
+`p i : MvPolynomial ι A` lies in `IsLocalRing.maximalIdeal A`, then the system
+`x i = MvPolynomial.aeval x (p i)` has a solution `x : ι → A`. -/
+theorem exists_aeval_eq.{u, v} {A : Type u} [CommRing A] [HenselianLocalRing A]
+    {ι : Type v} [Finite ι] {p : ι → MvPolynomial ι A}
+    (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
+    ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  let e' : ULift.{u} (Fin n) ≃ ι := Equiv.ulift.trans e.symm
+  obtain ⟨x, hx⟩ := exists_aeval_eq_univ (p := fun i ↦ MvPolynomial.rename e'.symm (p (e' i)))
+    fun i m ↦ by
+      have hm : Finsupp.mapDomain e'.symm (Finsupp.mapDomain e' m) = m := by
+        rw [← Finsupp.mapDomain_comp, e'.symm_comp_self, Finsupp.mapDomain_id]
+      rw [← hm, MvPolynomial.coeff_rename_mapDomain _ e'.symm.injective]
+      exact hp (e' i) (Finsupp.mapDomain e' m)
+  refine ⟨fun i ↦ x (e'.symm i), fun i ↦ ?_⟩
+  have hi := hx (e'.symm i)
+  rw [e'.apply_symm_apply, MvPolynomial.aeval_rename] at hi
+  exact hi
 
 end TauCeti.HenselianLocalRing
