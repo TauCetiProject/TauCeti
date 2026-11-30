@@ -139,6 +139,13 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 def placeWeight (D : AdmissibleData P vacuumBound x) (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
   if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁
 
+/-- The cap weight is `D.b` on the sparse set and `x * D.b / D.x₁` elsewhere.
+Use this equation to apply bounds stated for the explicit conditional. -/
+theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    D.placeWeight σ = if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ := by
+  rw [placeWeight]
+
 /-- At a sparse place, the cap weight is `D.b`. -/
 @[simp] theorem placeWeight_of_mem (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : σ ∈ D.bPlaces) :
@@ -162,13 +169,13 @@ theorem x₁_dvd_mul_b (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b
 /-- Every place weight lies between `x * b / x₁` and `b`. -/
 theorem placeWeight_mem_Icc (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : D.placeWeight σ ∈ Icc (x * D.b / D.x₁) D.b := by
-  rw [placeWeight]
+  rw [D.placeWeight_def]
   exact (dvd_and_cutoffWeight_mem_Icc (σ ∈ D.bPlaces) D.x_le_x₁ D.order_mul_dvd_b).2
 
 /-- Scaling any place weight by `x₁` gives at least `x * b`. -/
 theorem mul_b_le_x₁_mul_placeWeight (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : x * D.b ≤ D.x₁ * D.placeWeight σ := by
-  rw [placeWeight]
+  rw [D.placeWeight_def]
   exact mul_le_mul_cutoffWeight (σ ∈ D.bPlaces) D.x_le_x₁ D.x₁_dvd_mul_b
 
 end AdmissibleData
