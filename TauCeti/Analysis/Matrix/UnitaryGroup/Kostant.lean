@@ -127,6 +127,12 @@ theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
   ext k
   apply Complex.ext <;> simp
 
+/-- The Lie algebra of the diagonal torus is abelian. -/
+@[simp]
+theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
+    ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
+  Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
+
 /-! ### Restriction of covectors to the torus -/
 
 variable (ι) in

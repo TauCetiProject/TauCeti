@@ -92,12 +92,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### The trace form on the torus and on the root vectors -/
 
-/-- The entries of the root vector `z E_(j k) - conj z E_(k j)`. -/
-theorem coe_unitaryRootVector_apply_apply (j k a b : ι) (z : ℂ) :
-    (unitaryRootVector j k z : Matrix ι ι ℂ) a b =
-      (if j = a ∧ k = b then z else 0) - if k = a ∧ j = b then conj z else 0 := by
-  simp [single]
-
 /-- **The trace form identifies `i diag(s)` with the covector `⟨diag(s), ·⟩`**: for the trace
 pairing `⟨H, X⟩ = -i tr(H X)` of `𝔲(n)*` with the Hermitian matrices, `Re tr(i diag(s) Xᴴ)` is
 `⟨diag(s), X⟩`. -/
@@ -117,12 +111,6 @@ theorem reTraceForm_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
       θ ⬝ᵥ φ := by
   simp [reTraceForm_unitaryTorusLieMap, unitaryTorusDualInclusion_apply_apply, dotProduct]
 
-/-- The Lie algebra of the diagonal torus is abelian. -/
-@[simp]
-theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
-    ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
-  Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
-
 /-- **The diagonal torus rotates the root vectors**: `⁅i diag(θ), z E_(j k) - conj z E_(k j)⁆` is
 `θ_j - θ_k` times the root vector of `i z`. -/
 @[simp]
@@ -137,12 +125,6 @@ theorem lie_unitaryTorusLieMap_unitaryRootVector (θ : ι → ℝ) (j k : ι) (z
     (map_sub (singleAddMonoidHom a b) c d).symm
   rw [sub_sub_sub_comm, hsub, hsub]
   congr 2 <;> simp only [Complex.real_smul, ofReal_sub, map_mul, conj_I] <;> ring
-
-/-- The root vectors of a pair `j ≠ k` are injective in `z`: the entry `(j, k)` recovers `z`. -/
-theorem unitaryRootVector_injective {j k : ι} (hjk : j ≠ k) :
-    Function.Injective (unitaryRootVector j k) := fun z w h ↦ by
-  have := congrArg (fun X : unitaryLieAlgebra ι ↦ (X : Matrix ι ι ℂ) j k) h
-  simpa [coe_unitaryRootVector_apply_apply, hjk] using this
 
 /-- The root plane of a pair `j ≠ k` is two-dimensional. -/
 theorem finrank_range_unitaryRootVector {j k : ι} (hjk : j ≠ k) :
