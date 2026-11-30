@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.HomotopyKSheaf
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Retract
-import TauCeti.Data.Fintype.BigOperators
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The partial virtual complexes are homotopy K-sheaves

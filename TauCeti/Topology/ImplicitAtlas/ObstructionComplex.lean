@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.InvariantChains
-public import TauCeti.Data.Fintype.BigOperators
+public import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
 
 /-!
