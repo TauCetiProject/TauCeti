@@ -415,85 +415,6 @@ private theorem exists_pow_eq_mul_of_away {a : A} (ha : algebraMap A B a * (1 - 
             (algebraMap A D c * V)))) := by
         linear_combination -(algebraMap A D ϖ * algebraMap A D ε * algebraMap A D j) * h_sum
 
-/-- Kummer surjectivity from multiplicative factorization: if every `ℓ`-th root of unity in `D / K`
-lifts to an `ℓ`-th power product of `1`-congruent elements from `B` and `C`, then every locally
-constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks. -/
-private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain D] {ℓ : ℕ}
-    [NeZero ℓ] (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A]
-    [IsAbsolutelyIntegrallyClosed B] [IsAbsolutelyIntegrallyClosed C]
-    {J : Ideal B} {L : Ideal C} {K : Ideal D}
-    (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
-    (h_factor : ∀ w : D ⧸ K, w ^ ℓ = 1 → ∃ (a : B) (b : C) (W : D),
-      W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
-        Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧ w = Ideal.Quotient.mk K W)
-    (v : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
-    ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
-      (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
-      v = a.comap ⟨PrimeSpectrum.comap (J.quotientMap K (algebraMap B D) hJK),
-          PrimeSpectrum.continuous_comap _⟩ -
-        b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
-          PrimeSpectrum.continuous_comap _⟩ := by
-  -- Phase 1: choose a root `ζ ∈ A` of `Φ_ℓ` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
-  have : Nontrivial A := (algebraMap A D).domain_nontrivial
-  obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
-    IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
-      (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
-  have : NeZero (ℓ : D) := ⟨by simpa using (hℓ.map (algebraMap A D)).ne_zero⟩
-  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (algebraMap A D)
-  have hζ_pow : algebraMap A (D ⧸ K) ζ ^ ℓ = 1 := by
-    rw [IsScalarTower.algebraMap_apply A D (D ⧸ K), ← map_pow, hζD.pow_eq_one, map_one]
-  let z : D ⧸ K := ∑ c : ZMod ℓ,
-    algebraMap A (D ⧸ K) ζ ^ c.val * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c
-  have h_root : z ^ ℓ = 1 := by
-    have h_orth := PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-      (s := Finset.univ) (by simp)
-    have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
-      rw [← pow_mul, mul_comm c.val ℓ, pow_mul, hζ_pow, one_pow]
-    have hpow := h_orth.sum_mul_pow
-      (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
-    simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
-  -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
-  obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
-  obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
-  obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (NeZero.pos ℓ)
-  obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (NeZero.pos ℓ)
-    (u := algebraMap B D x * algebraMap C D y) (by simpa [mul_pow, map_pow] using hW)
-  -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
-  obtain ⟨ex, hex⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
-    (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
-  obtain ⟨ey, hey⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
-    (y := Ideal.Quotient.mk L y) (by rwa [← map_pow])
-  -- Phase 4: compare exponents mod `ℓ` in the residue field at each prime `p ∈ Spec (D / K)`.
-  refine ⟨ex.map fun m : ℕ ↦ (i : ZMod ℓ) + m, -ey.map fun m : ℕ ↦ (m : ZMod ℓ),
-    LocallyConstant.ext fun p ↦ ?_⟩
-  let ρ : D ⧸ K →+* p.asIdeal.ResidueField := algebraMap (D ⧸ K) p.asIdeal.ResidueField
-  let η : p.asIdeal.ResidueField := ρ (algebraMap A (D ⧸ K) ζ)
-  let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
-  let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
-  have : NeZero (ℓ : p.asIdeal.ResidueField) :=
-    ⟨by simpa using (hℓ.map (ρ.comp (algebraMap A (D ⧸ K)))).ne_zero⟩
-  have hη : IsPrimitiveRoot η ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (ρ.comp (algebraMap A (D ⧸ K)))
-  have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB :=
-    PrimeSpectrum.algebraMap_residueField_eq_pow_of_sub_mem hJK (hex pB)
-  have hy : ρ (algebraMap C (D ⧸ K) y) = η ^ ey pC :=
-    PrimeSpectrum.algebraMap_residueField_eq_pow_of_sub_mem hLK (hey pC)
-  have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
-    have hW_eq : ρ (Ideal.Quotient.mk K
-        (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
-    rw [PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent] at hW_eq
-    simp only [map_mul, map_pow, ← Ideal.Quotient.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply] at hW_eq
-    rwa [hx, hy, ← mul_assoc, ← pow_add, ← pow_add] at hW_eq
-  have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
-    have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
-    rwa [← hη.eq_orderOf] at h1
-  have h_sum : (i : ZMod ℓ) + ex pB + ey pC = v p := by
-    simpa [Nat.cast_add, ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
-  simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
-    LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
-
 /-- Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a domain,
 `A`, `B`, and `C` are absolutely integrally closed, `ℓ ≠ 0` is invertible in `A`, `t * s = 1`
 in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
@@ -526,7 +447,7 @@ theorem exists_eq_locallyConstant_sub_of_lineChart
       W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
         Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧
         Ideal.Quotient.mk K w = Ideal.Quotient.mk K W from
-    exists_locallyConstant_eq_sub_of_pow_eq_mul hℓ hJK hLK
+    PrimeSpectrum.exists_locallyConstant_eq_sub_of_pow_eq_mul hℓ hJK hLK
       (Ideal.Quotient.mk_surjective.forall.mpr h_factor) u
   subst hJ hL hK
   intro w hw

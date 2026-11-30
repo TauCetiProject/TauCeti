@@ -158,6 +158,7 @@ abbrev extendedIdeal (J : Ideal D) (B : absolutelyIntegrallyClosedSubrings γ) :
   J.map (toRingHom B)
 
 /-- Extending `J B` along the inclusion `B ≤ B'` produces `J B'`. -/
+@[simp]
 theorem map_extendedIdeal (J : Ideal D) {B B' : absolutelyIntegrallyClosedSubrings γ}
     (hle : B ≤ B') :
     (extendedIdeal J B).map (Subring.inclusion hle) = extendedIdeal J B' :=
@@ -180,27 +181,6 @@ theorem exists_mem_extendedIdeal_dvd [PreValuationRing D] (J : Ideal D)
     fun a _ b _ ↦ (ValuationRing.dvd_total a b).imp (map_dvd _) (map_dvd _)).mp
       ((J.map_map (toRingHom B) ψ).le hx)
   exact ⟨toRingHom B d, Ideal.mem_map_of_mem _ hd, hdx⟩
-
-/-- If `ℓ : ℕ` is a unit in `D`, then it is a unit in every
-`B ∈ absolutelyIntegrallyClosedSubrings γ`. -/
-theorem isUnit_natCast_of_isUnit {ℓ : ℕ} (hℓ : IsUnit (ℓ : D))
-    (B : absolutelyIntegrallyClosedSubrings γ) :
-    IsUnit (ℓ : B.val) := by
-  simpa using hℓ.map (toRingHom B)
-
-/-- Pulling back a basic open `D(mk k)` along `Ideal.quotientMap` of an inclusion `B ≤ B'` gives
-`D(mk (inclusion hle k))`. -/
-theorem preimage_comap_quotientMap_basicOpen (J : Ideal D)
-    {B B' : absolutelyIntegrallyClosedSubrings γ} (hle : B ≤ B')
-    (k : B.val) :
-    PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B') (Subring.inclusion hle)
-        (extendedIdeal_le_comap J hle)) ⁻¹'
-      (PrimeSpectrum.basicOpen (Ideal.Quotient.mk (extendedIdeal J B) k) : Set _) =
-      (PrimeSpectrum.basicOpen
-        (Ideal.Quotient.mk (extendedIdeal J B') (Subring.inclusion hle k)) : Set _) := by
-  ext p
-  simp only [Set.mem_preimage, SetLike.mem_coe, PrimeSpectrum.mem_basicOpen,
-    PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, Ideal.quotientMap_mk]
 
 /-- The functor `B ↦ B / J B` on `absolutelyIntegrallyClosedSubrings γ`, ordered by inclusion. -/
 def quotientFunctor (J : Ideal D) (γ : D →+* K) :
@@ -359,6 +339,25 @@ theorem adjoinChart_val [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings 
     (adjoinChart B s).val = (_root_.integralClosure (Algebra.adjoin B.val {s}) K).toSubring :=
   (rfl)
 
+/-- The canonical generator `s` as an element of `adjoinChart B s`. -/
+def adjoinChartGen [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K) :
+    (adjoinChart B s).val :=
+  ⟨s, (_root_.integralClosure (Algebra.adjoin B.val {s}) K).algebraMap_mem
+    ⟨s, Algebra.subset_adjoin rfl⟩⟩
+
+/-- The value of `adjoinChartGen B s` in `K` is `s`. -/
+@[simp]
+theorem coe_adjoinChartGen [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K) :
+    (adjoinChartGen B s : K) = s :=
+  (rfl)
+
+/-- An integrally closed subring `U` of `K` contains `adjoinChart B s` if and only if it contains
+`B` and `s`. -/
+theorem adjoinChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K)
+    {U : Subring K} [IsIntegrallyClosedIn U K] :
+    (adjoinChart B s).val ≤ U ↔ B.val ≤ U ∧ s ∈ U :=
+  Subring.integralClosure_adjoin_toSubring_le_iff
+
 /-- The overlap chart `integralClosure (Algebra.adjoin B.val {t, t⁻¹}) K` as an element of
 `absolutelyIntegrallyClosedSubrings γ`, for `t ≠ 0`. -/
 def overlapChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht : t ≠ 0) :
@@ -475,6 +474,14 @@ theorem overlapChart_val_eq_sup [IsAlgClosed K]
         (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val)
       ((_root_.integralClosure _ K).algebraMap_mem
         (⟨t⁻¹, Algebra.self_mem_adjoin_singleton B.val t⁻¹⟩ : Algebra.adjoin B.val {t⁻¹}))) n)
+
+/-- An integrally closed subring `U` of `K` contains `overlapChart B ht` if and only if it
+contains `B`, `t`, and `t⁻¹`. -/
+theorem overlapChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ)
+    {t : K} (ht : t ≠ 0) {U : Subring K} [IsIntegrallyClosedIn U K] :
+    (overlapChart B ht).val ≤ U ↔ B.val ≤ U ∧ t ∈ U ∧ t⁻¹ ∈ U := by
+  rw [overlapChart_val_eq_sup B ht, sup_le_iff, adjoinChart_val_le_iff, adjoinChart_val_le_iff]
+  tauto
 
 /-- Given `B ∈ absolutelyIntegrallyClosedSubrings γ` and `t ∈ K` with `t ∉ B` and `t⁻¹ ∉ B`,
 the constructed reciprocal
@@ -717,9 +724,23 @@ private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
       refine ⟨(PrimeSpectrum.basicOpen
           (Ideal.Quotient.mk (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) k) :
           Set _), (PrimeSpectrum.basicOpen _).isOpen, ?_, ?_⟩
-      · rw [absolutelyIntegrallyClosedSubrings.preimage_comap_quotientMap_basicOpen, ← h_map₁]
+      · have hpre := congrArg SetLike.coe (PrimeSpectrum.comap_basicOpen
+          (Ideal.quotientMap (absolutelyIntegrallyClosedSubrings.extendedIdeal J B₁)
+            (Subring.inclusion h_split.lt_left.le)
+            (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.lt_left.le))
+          (Ideal.Quotient.mk (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) k))
+        simp only [TopologicalSpace.Opens.coe_comap, ContinuousMap.coe_mk,
+          Ideal.quotientMap_mk] at hpre
+        rw [hpre, ← h_map₁]
         exact hk₁
-      · rw [absolutelyIntegrallyClosedSubrings.preimage_comap_quotientMap_basicOpen, ← h_map₂]
+      · have hpre := congrArg SetLike.coe (PrimeSpectrum.comap_basicOpen
+          (Ideal.quotientMap (absolutelyIntegrallyClosedSubrings.extendedIdeal J B₂)
+            (Subring.inclusion h_split.lt_right.le)
+            (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.lt_right.le))
+          (Ideal.Quotient.mk (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) k))
+        simp only [TopologicalSpace.Opens.coe_comap, ContinuousMap.coe_mk,
+          Ideal.quotientMap_mk] at hpre
+        rw [hpre, ← h_map₂]
         exact hk₂
   exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
 
@@ -814,7 +835,7 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
       rfl rfl rfl rfl rfl t₁ t₂ hts hD x y hxy,
     fun z ↦ exists_eq_locallyConstant_sub_of_lineChart
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
-      (absolutelyIntegrallyClosedSubrings.isUnit_natCast_of_isUnit hℓ B)
+      (by simpa using hℓ.map (absolutelyIntegrallyClosedSubrings.toRingHom B))
       (lineChart_cases_of_dichotomy J B ht ht_inv t₁ ht₁_val t₂ ht₂_val h_case)
       (absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B)
       (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
