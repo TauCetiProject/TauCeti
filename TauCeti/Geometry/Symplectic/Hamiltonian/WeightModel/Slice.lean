@@ -73,7 +73,10 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   convexity chart of `f` (`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`). Here `a`
   is read through `ContinuousLinearMap.kerPrecompEquivOfLeftInverse`, and the coordinates
   `zₖ`, `k ∈ s`, are `TauCeti.finsetCoord s`, in which `μ_β` composed with a linear map is again a
-  weight model moment map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`).
+  weight model moment map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`). The vectors
+  supported in a set `s` of coordinates form the subspace `TauCeti.coordSubmodule s`, a complement
+  of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`) and symplectically
+  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -255,6 +258,81 @@ theorem weightMomentMap_comp_eq {𝔥 : Type*} [NormedAddCommGroup 𝔥] [Normed
     Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hs k hk]]
 
 end Coordinates
+
+/-! ### Coordinate subspaces -/
+
+section CoordSubmodule
+
+omit [Fintype ι] in
+/-- The coordinate subspace `ℂ^s` of `ℂ^ι = ℝ^ι × ℝ^ι`: the vectors whose coordinates
+`zₖ = (qₖ, pₖ)` vanish outside `s`. -/
+def coordSubmodule (s : Set ι) : Submodule ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) where
+  carrier := {c | ∀ k ∉ s, c.1 k = 0 ∧ c.2 k = 0}
+  add_mem' ha hb k hk := by simp [(ha k hk).1, (hb k hk).1, (ha k hk).2, (hb k hk).2]
+  zero_mem' k _ := by simp
+  smul_mem' a c hc k hk := by simp [(hc k hk).1, (hc k hk).2]
+
+omit [Fintype ι] in
+@[simp]
+theorem mem_coordSubmodule {s : Set ι} {c : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
+    c ∈ coordSubmodule s ↔ ∀ k ∉ s, c.1 k = 0 ∧ c.2 k = 0 :=
+  Iff.rfl
+
+omit [Fintype ι] in
+/-- **Complementary coordinate subspaces.** `ℂ^ι` is the direct sum of the vectors supported in
+`s` and the vectors supported in its complement. -/
+theorem isCompl_coordSubmodule (s : Set ι) : IsCompl (coordSubmodule s) (coordSubmodule sᶜ) := by
+  classical
+  refine ⟨Submodule.disjoint_def.2 fun c hs hsc ↦ ?_, codisjoint_iff_le_sup.2 fun v _ ↦ ?_⟩
+  · rw [mem_coordSubmodule] at hs hsc
+    refine Prod.ext (PiLp.ext fun k ↦ ?_) (PiLp.ext fun k ↦ ?_) <;> by_cases hk : k ∈ s
+    · exact (hsc k (by simpa using hk)).1
+    · exact (hs k hk).1
+    · exact (hsc k (by simpa using hk)).2
+    · exact (hs k hk).2
+  · -- Split `v` into its coordinates in `s` and the rest.
+    let c : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+      (WithLp.toLp 2 fun k ↦ if k ∈ s then v.1 k else 0,
+        WithLp.toLp 2 fun k ↦ if k ∈ s then v.2 k else 0)
+    refine Submodule.mem_sup.2 ⟨c, mem_coordSubmodule.2 fun k hk ↦ by simp [c, hk], v - c,
+      mem_coordSubmodule.2 fun k hk ↦ by simp [c, show k ∈ s by simpa using hk],
+      add_sub_cancel _ _⟩
+
+/-- **Vectors with disjoint supports are symplectically orthogonal.** A vector of `ℂ^ι` supported
+in `s` and one supported in the complement of `s` pair to zero under the standard symplectic
+form. -/
+theorem stdSymplecticForm_eq_zero_of_mem_coordSubmodule {s : Set ι}
+    {u w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hu : u ∈ coordSubmodule s)
+    (hw : w ∈ coordSubmodule sᶜ) : stdSymplecticForm u w = 0 := by
+  rw [mem_coordSubmodule] at hu hw
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+  -- Each coordinate plane pairs to zero: the coordinates of `u` or those of `w` vanish.
+  rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
+    by_cases hk : k ∈ s
+  all_goals first
+    | simp [(hw k (by simpa using hk)).1, (hw k (by simpa using hk)).2]
+    | simp [(hu k hk).1, (hu k hk).2]
+
+/-- **Zeros of the weight model moment map along a vector of weight one.** If `η ∈ 𝔱` has
+`αₖ(η) = 1` for every nonzero weight `αₖ`, then a point `w` of `ℂ^ι` with `μ_α(w)(η) = 0` has no
+coordinates of nonzero weight. -/
+theorem mem_coordSubmodule_of_weightMomentMap_apply_eq_zero {η : 𝔱}
+    (hη : ∀ k, α k ≠ 0 → α k η = 1) {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hw : weightMomentMap α w η = 0) : w ∈ coordSubmodule {k | α k ≠ 0}ᶜ := by
+  refine mem_coordSubmodule.2 fun k hk ↦ ?_
+  simp only [mem_compl_iff, mem_ofPred_eq, not_not] at hk
+  rw [weightMomentMap_apply] at hw
+  have hnn (i : ι) : 0 ≤ α i η * (w.1 i ^ 2 + w.2 i ^ 2) := by
+    by_cases hi : α i = 0
+    · simp [hi]
+    · rw [hη i hi, one_mul]
+      positivity
+  have hsum : ∑ i, α i η * (w.1 i ^ 2 + w.2 i ^ 2) = 0 := by linarith
+  have hk' := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn i).1 hsum k (Finset.mem_univ k)
+  rw [hη k hk, one_mul] at hk'
+  constructor <;> nlinarith [sq_nonneg (w.1 k), sq_nonneg (w.2 k)]
+
+end CoordSubmodule
 
 variable [FiniteDimensional ℝ 𝔱]
 
