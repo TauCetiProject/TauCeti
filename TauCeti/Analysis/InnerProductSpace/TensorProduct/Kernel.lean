@@ -150,11 +150,10 @@ the completed tensor product: its kernel is the range of `Π ⊗ 1` for the proj
 `ker f = 0`. -/
 theorem rTensorCompletion_injective {f : E →L[𝕜] E'} (hf : Function.Injective f) :
     Function.Injective (f.rTensorCompletion F) := by
-  -- The projection onto `ker f = 0` vanishes.
-  have h0 : f.ker.starProjection = 0 := ext fun x ↦
-    hf ((LinearMap.mem_ker.1 (f.ker.starProjection_apply_mem x)).trans (map_zero f).symm)
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-  rw [rTensorCompletion_apply_eq_zero_iff_eq, h0, rTensorCompletion_zero] at hw
+  rw [rTensorCompletion_apply_eq_zero_iff_eq] at hw
+  simp only [LinearMap.ker_eq_bot_of_injective hf, Submodule.starProjection_bot,
+    rTensorCompletion_zero, zero_apply] at hw
   exact hw.symm
 
 end rTensor
@@ -191,11 +190,10 @@ theorem lTensorCompletion_apply_eq_zero_iff_eq (g : F →L[𝕜] F') (w : Comple
 the completed tensor product. -/
 theorem lTensorCompletion_injective {g : F →L[𝕜] F'} (hg : Function.Injective g) :
     Function.Injective (g.lTensorCompletion E) := by
-  -- The projection onto `ker g = 0` vanishes.
-  have h0 : g.ker.starProjection = 0 := ext fun x ↦
-    hg ((LinearMap.mem_ker.1 (g.ker.starProjection_apply_mem x)).trans (map_zero g).symm)
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-  rw [lTensorCompletion_apply_eq_zero_iff_eq, h0, lTensorCompletion_zero] at hw
+  rw [lTensorCompletion_apply_eq_zero_iff_eq] at hw
+  simp only [LinearMap.ker_eq_bot_of_injective hg, Submodule.starProjection_bot,
+    lTensorCompletion_zero, zero_apply] at hw
   exact hw.symm
 
 end lTensor

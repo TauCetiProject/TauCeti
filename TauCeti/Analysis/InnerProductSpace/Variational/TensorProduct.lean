@@ -17,31 +17,33 @@ Let `J : V →L[ℝ] H` be a continuous linear map between real inner product sp
 has a Hilbert basis `b` of images `b i = J (u i)` of vectors `u i : V` that are variational
 eigenvectors of the inner product of `V`,
 
-`⟪u i, v⟫_V = κ i ⟪J (u i), J v⟫_H` for every `v : V`.
+`⟪u i, v⟫_V = k i ⟪J (u i), J v⟫_H` for every `v : V`.
 
 The model is the inclusion `J : H¹(M) → L²(M)` of a closed Riemannian manifold, with `u i`
-eigenfunctions of the Laplacian `Δ⁺ = -div grad` with eigenvalues `μ i` and `κ i = μ i + 1`. By
+eigenfunctions of the Laplacian `Δ⁺ = -div grad` with eigenvalues `μ i` and `k i = μ i + 1`. By
 `IsCoercive.mem_range_iff_summable_mul_inner_sq`, the range of `J` is then the set of `h : H` whose
-coordinates satisfy `∑ κ i ⟪b i, h⟫² < ∞`.
+coordinates satisfy `∑ k i ⟪b i, h⟫² < ∞`.
 
 This file shows that the amplification `J ⊗ 1 : V ⊗̂ W → H ⊗̂ W` to completed Hilbert tensor
 products (`ContinuousLinearMap.rTensorCompletion`) has the same description in the product basis
 `b i ⊗ c j` of `H ⊗̂ W`, for any Hilbert basis `c` of `W`: the pure tensors `u i ⊗ y` are again
-variational eigenvectors, `⟪u i ⊗ y, w⟫ = κ i ⟪b i ⊗ y, (J ⊗ 1) w⟫`
+variational eigenvectors, `⟪u i ⊗ y, w⟫ = k i ⟪b i ⊗ y, (J ⊗ 1) w⟫`
 (`ContinuousLinearMap.inner_coe_tmul_eq_mul_inner_rTensorCompletion`), so
 
-`h ∈ range (J ⊗ 1) ↔ ∑ κ i ⟪b i ⊗ c j, h⟫² < ∞`
+`h ∈ range (J ⊗ 1) ↔ ∑ k i ⟪b i ⊗ c j, h⟫² < ∞`
 
 (`ContinuousLinearMap.mem_range_rTensorCompletion_iff_summable`), and for injective `J` the norm of
-`V ⊗̂ W` is `‖w‖² = ∑ κ i ⟪b i ⊗ c j, (J ⊗ 1) w⟫²`
-(`ContinuousLinearMap.hasSum_mul_inner_sq_rTensorCompletion`). The same holds for `1 ⊗ J`, with the
-weights `κ j` on the second index (`ContinuousLinearMap.mem_range_lTensorCompletion_iff_summable`,
+`V ⊗̂ W` is `‖w‖² = ∑ k i ⟪b i ⊗ c j, (J ⊗ 1) w⟫²`
+(`ContinuousLinearMap.hasSum_mul_inner_sq_rTensorCompletion`). The same holds for `1 ⊗ J`, in the
+product basis `c j ⊗ b i` of `W ⊗̂ H`, with the weights `k i` on the index `i` of the second factor
+(`ContinuousLinearMap.mem_range_lTensorCompletion_iff_summable`,
 `ContinuousLinearMap.hasSum_mul_inner_sq_lTensorCompletion`).
 
 For `J : H¹(M) → L²(M)` this describes `H¹(M) ⊗̂ L²(N)` inside `L²(M) ⊗̂ L²(N) = L²(M × N)`, the
 functions with one derivative in the `M`-direction. Intersecting with `L²(M) ⊗̂ H¹(N)` gives
-`H¹(M × N)`, with `‖w‖²_{H¹} + ‖w‖²_{L²} = ‖x‖² + ‖y‖²` for its two representatives `x` and `y`
-(`TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`).
+`H¹(M × N)` (`TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`), with
+`‖w‖²_{H¹} + ‖w‖²_{L²} = ‖x‖² + ‖y‖²` for its two representatives `x` and `y`
+(`TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`).
 
 ## Main results
 
