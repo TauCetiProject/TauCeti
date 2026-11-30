@@ -147,7 +147,7 @@ noncomputable def normalizedDetCochain (D : Fin n → Derivation k A A) :
 lemma detCochain_zero_apply (D : Fin 0 → Derivation k A A) (a : Fin 0 → A) :
     detCochain D a = 1 := by
     rw [detCochain_apply]
-    exact show (Matrix.of (fun i j ↦ D j (a i))).det = 1 from Matrix.det_isEmpty
+    exact Matrix.det_isEmpty
 
 lemma detCochain_one_apply (D : Fin 1 → Derivation k A A) (a : Fin 1 → A) :
     detCochain D a = D 0 (a 0) := by
