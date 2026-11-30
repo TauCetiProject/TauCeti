@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.ConfinedLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.Rescaling.Compactness
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.BlowUp
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -245,10 +246,7 @@ theorem tendsto_norm_of_eventually_ne_zero_rescale [MeasurableSpace V] [BorelSpa
         · simpa [hA] using (hA₁ (ψ n) z hz).trans (le_max_left _ _)
         · simpa [hA] using (hA₂ (ψ n) z hz).trans (le_max_right _ _)
   -- The blown-up fields in radial gauge converge locally uniformly to the limit.
-  have hG := (continuousMultilinearCurryFin0 ℝ V (Fin 2 → ℂ)).isometry.uniformContinuous
-    |>.comp_tendstoLocallyUniformly (hconvα 0)
-  simp only [iteratedFDeriv_zero_eq_comp, Function.comp_def, LinearIsometryEquiv.apply_symm_apply]
-    at hG
+  have hG := tendstoLocallyUniformly_iteratedFDeriv_zero_iff.1 (hconvα 0)
   refine ⟨φ, tendsto_norm_of_tendstoLocallyUniformly_mul hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ v₀ hh hrh
     hr (fun n ↦ (hα n).continuous) (fun n ↦ (hβ n).continuous) hα₁ hβ₁ hσ₀ hbound hZ
     (hψ.comp hφ.tendsto_atTop) (fun n ↦ norm_radialGauge 0 _)
