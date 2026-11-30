@@ -252,34 +252,17 @@ theorem coe_realSpinThreeEquivQuaternionUnitary_symm_apply (q : unitary ℍ[ℝ]
       simpa only [CliffordAlgebra.coe_evenUnitaryGroupEvenPart,
         CliffordAlgebra.coe_spinGroupToEvenUnitary_apply] using h
 
-private theorem weightedSumSquares_one_three_eq :
-    weightedSumSquares ℝ (1 : Fin 3 → ℝ) = weightedSumSquares ℝ ![(1 : ℝ), 1, 1] := by
-  congr 1
-  funext i
-  fin_cases i <;> rfl
-
-private def weightedSumSquaresOneThreeIsometry :
-    (weightedSumSquares ℝ (1 : Fin 3 → ℝ)).IsometryEquiv
-      (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) where
-  __ := LinearEquiv.refl ℝ (Fin 3 → ℝ)
-  map_app' v := congrArg (fun Q : QuadraticForm ℝ (Fin 3 → ℝ) ↦ Q v)
-    weightedSumSquares_one_three_eq.symm
-
-private theorem weightedSumSquaresOneThreeIsometry_apply (v : Fin 3 → ℝ) :
-    weightedSumSquaresOneThreeIsometry v = v :=
-  -- Definitional: `weightedSumSquaresOneThreeIsometry` wraps `LinearEquiv.refl ℝ (Fin 3 → ℝ)`.
-  rfl
-
 private noncomputable def realThreeToWeightedSumSquaresOne :
     (realCliffordForm 3 0).IsometryEquiv (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) :=
   (realCliffordFormZeroIsometryWeightedSumSquares 3).trans
-    weightedSumSquaresOneThreeIsometry
+    (_root_.QuadraticForm.weightedSumSquaresCongr <| by
+      rw [Matrix.vec_single_eq_const, Matrix.vecCons_const, Matrix.vecCons_const]
+      rfl)
 
 private theorem realThreeToWeightedSumSquaresOne_apply (v : Fin 3 → ℝ) :
     realThreeToWeightedSumSquaresOne v = v := by
-  rw [realThreeToWeightedSumSquaresOne, QuadraticMap.IsometryEquiv.trans_apply,
-    realCliffordFormZeroIsometryWeightedSumSquares_apply,
-    weightedSumSquaresOneThreeIsometry_apply]
+  simp [realThreeToWeightedSumSquaresOne, QuadraticForm.weightedSumSquaresCongr]
+  rfl
 
 private noncomputable def realThreeTransportedEvenEquiv :
     CliffordAlgebra.even (realCliffordForm 3 0) ≃ₐ[ℝ] ℍ[ℝ] :=

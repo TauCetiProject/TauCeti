@@ -257,22 +257,23 @@ theorem coe_realCliffordSpecialOrthogonalLieEquivSo_Ad (n : ℕ)
         ((realCliffordSpecialOrthogonalLieEquivSo n W :
           LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
         ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
-  rw [coe_realCliffordSpecialOrthogonalLieEquivSo_apply,
-    TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
-    ContMDiffMonoidMorphism.lieMap_Ad,
+  have h := congrArg (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin n) (Fin n) ℝ))
+    (ContMDiffMonoidMorphism.lieMap_Ad
+      (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).subtypeVal u W)
+  rw [← TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
+    unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_realCliffordSpecialOrthogonalLieEquivSo,
+    TauCeti.Lie.unitsLieAlgebraLieEquiv_apply,
     TauCeti.Lie.EmbeddedLieSubgroupData.subtypeVal_apply,
-    TauCeti.Lie.unitsLieAlgebraLieEquiv_apply, TauCeti.Lie.unitsLieAlgebraEquiv_Ad,
+    TauCeti.Lie.unitsLieAlgebraEquiv_Ad,
     ← TauCeti.Lie.unitsLieAlgebraLieEquiv_apply,
     ← TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
-    ← coe_realCliffordSpecialOrthogonalLieEquivSo_apply]
+    unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_realCliffordSpecialOrthogonalLieEquivSo] at h
   have hu : ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) ∈
       Matrix.specialOrthogonalGroup (Fin n) ℝ :=
     (QuadraticMap.mem_range_specialOrthogonalToGeneralLinear_realCliffordForm_iff n
       (u : GL (Fin n) ℝ)).mp u.property
-  rw [Matrix.coe_units_inv, Matrix.inv_eq_right_inv hu.1.2]
-  -- `GL (Fin n) ℝ` is definitionally `(Matrix (Fin n) (Fin n) ℝ)ˣ` and `u.val` is
-  -- `(u : GL (Fin n) ℝ)`.
-  rfl
+  rw [h, Matrix.coe_units_inv, Matrix.inv_eq_right_inv hu.1.2, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_eq_transpose_of_trivial]
 
 /-- The continuous projection between the closed real Spin and special-orthogonal carriers,
 regarded as a smooth homomorphism by automatic smoothness. -/

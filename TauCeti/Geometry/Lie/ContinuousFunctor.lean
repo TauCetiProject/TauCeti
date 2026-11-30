@@ -27,7 +27,9 @@ the smooth Lie functor.
 * `ContinuousMonoidHom.lieMap_apply_eq_of_lieExp`: a real-linear map `φ` with
   `exp ∘ φ = f ∘ exp` is the Lie map of `f`.
 * `ContinuousMulEquiv.lieEquiv` is the Lie-algebra equivalence induced by a continuous
-  multiplicative equivalence.
+  multiplicative equivalence, with identity, composition, and inverse laws
+  `ContinuousMulEquiv.lieEquiv_refl`, `ContinuousMulEquiv.lieEquiv_trans`, and
+  `ContinuousMulEquiv.lieEquiv_symm`.
 -/
 
 public section
@@ -81,8 +83,8 @@ theorem lieMap_one :
     lieMap (I := I) (I' := I') (1 : G →ₜ* G') = 0 := by
   have h : (1 : G →ₜ* G').toContMDiffMonoidMorphism I I' = 1 := by
     apply DFunLike.coe_injective
-    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-    rfl
+    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism,
+      ContinuousMonoidHom.coe_one, ContMDiffMonoidMorphism.coe_one, Pi.one_def]
   rw [lieMap, h, _root_.lieMap_one]
 
 /-- The Lie map of a composite of continuous homomorphisms is the composite of their Lie maps. -/
@@ -230,5 +232,40 @@ theorem lieEquiv_symm_apply (e : G ≃ₜ* G') (Y : LeftInvariantDerivation I' G
     (lieEquiv (I := I) (I' := I') e).symm Y =
       ContinuousMonoidHom.lieMap (I := I') (I' := I) (e.symm : G' →ₜ* G) Y :=
   (rfl)
+
+/-- The Lie-algebra equivalence induced by the identity continuous multiplicative equivalence is
+the identity. -/
+@[simp]
+theorem lieEquiv_refl :
+    lieEquiv (I := I) (I' := I) (ContinuousMulEquiv.refl G) = LieEquiv.refl := by
+  ext X
+  have hid : (ContinuousMulEquiv.refl G : G →ₜ* G) = ContinuousMonoidHom.id G :=
+    ContinuousMonoidHom.ext fun x ↦ ContinuousMulEquiv.refl_apply G x
+  rw [lieEquiv_apply, hid, ContinuousMonoidHom.lieMap_id, one_apply_eq_self, LieEquiv.refl_apply]
+
+/-- The Lie-algebra equivalence induced by a composition of continuous multiplicative equivalences
+is the composition of their Lie-algebra equivalences. -/
+theorem lieEquiv_trans
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G'']
+    [FiniteDimensional ℝ E''] [LieGroup I'' ∞ G'']
+    (e₁ : G ≃ₜ* G') (e₂ : G' ≃ₜ* G'') :
+    lieEquiv (I := I) (I' := I'') (e₁.trans e₂) =
+      (lieEquiv (I := I) (I' := I') e₁).trans (lieEquiv (I := I') (I' := I'') e₂) := by
+  ext X
+  have hcomp : ((e₁.trans e₂ : G ≃ₜ* G'') : G →ₜ* G'') =
+      (e₂ : G' →ₜ* G'').comp (e₁ : G →ₜ* G') :=
+    ContinuousMonoidHom.ext fun x ↦ ContinuousMulEquiv.trans_apply _ _ x
+  rw [lieEquiv_apply, hcomp, ContinuousMonoidHom.lieMap_comp_apply (I := I) (I' := I') (I'' := I''),
+    LieEquiv.trans_apply, lieEquiv_apply, lieEquiv_apply]
+
+/-- The Lie-algebra equivalence induced by the inverse continuous multiplicative equivalence is the
+inverse Lie-algebra equivalence. -/
+@[simp]
+theorem lieEquiv_symm (e : G ≃ₜ* G') :
+    lieEquiv (I := I') (I' := I) e.symm = (lieEquiv (I := I) (I' := I') e).symm := by
+  ext Y
+  rw [lieEquiv_apply, lieEquiv_symm_apply]
 
 end ContinuousMulEquiv

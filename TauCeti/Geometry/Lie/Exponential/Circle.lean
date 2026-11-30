@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Abelian
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Lie.Exponential.Classification
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
@@ -25,6 +26,8 @@ generator to `1`; under that identification, the abstract Lie-group exponential 
 * `circleExpGenerator`: the unique left-invariant infinitesimal generator of
   `Circle.expContinuousMonoidHom`.
 * `circleLieAlgebraEquiv`: the identification `Lie(Circle) ≃ₗ[ℝ] ℝ` normalized by that generator.
+* `circleLieEquivAbelian`: the normalized Lie-algebra equivalence
+  `Lie(Circle) ≃ₗ⁅ℝ⁆ TauCeti.AbelianLieAlgebra ℝ`.
 * `circleLieAlgebraEquiv_smul_circleExpGenerator`: the Lie algebra of the circle is the real line
   spanned by that generator.
 * `lieExp_circle`: under this identification, the abstract exponential is `Circle.exp`.
@@ -123,3 +126,32 @@ exponential is exactly Mathlib's `Circle.exp`. -/
 theorem lieExp_circle (t : ℝ) : lieExp (circleLieAlgebraEquiv.symm t) = Circle.exp t := by
   rw [← lieExp_circleExpGenerator, ← circleLieAlgebraEquiv_symm_one, ← map_smul, smul_eq_mul,
     mul_one]
+
+/-- The canonical Lie-algebra equivalence `Lie(Circle) ≃ₗ⁅ℝ⁆ TauCeti.AbelianLieAlgebra ℝ`
+lifting `circleLieAlgebraEquiv`, using triviality of both Lie brackets. -/
+noncomputable def circleLieEquivAbelian :
+    LeftInvariantDerivation (𝓡 1) Circle ≃ₗ⁅ℝ⁆ TauCeti.AbelianLieAlgebra ℝ where
+  __ := circleLieAlgebraEquiv.trans (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ).symm
+  map_lie' {X Y} := by
+    rw [← circleLieAlgebraEquiv_smul_circleExpGenerator X,
+      ← circleLieAlgebraEquiv_smul_circleExpGenerator Y,
+      smul_lie, lie_smul, lie_self, smul_zero, smul_zero]
+    simp
+
+/-- `circleLieEquivAbelian` applies `circleLieAlgebraEquiv` and wraps the result in
+`TauCeti.AbelianLieAlgebra ℝ`. -/
+@[simp]
+theorem circleLieEquivAbelian_apply (X : LeftInvariantDerivation (𝓡 1) Circle) :
+    circleLieEquivAbelian X =
+      (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ).symm (circleLieAlgebraEquiv X) := by
+  rw [circleLieEquivAbelian]
+  rfl
+
+/-- The inverse of `circleLieEquivAbelian` unwraps `TauCeti.AbelianLieAlgebra ℝ` and applies
+`circleLieAlgebraEquiv.symm`. -/
+@[simp]
+theorem circleLieEquivAbelian_symm_apply (a : TauCeti.AbelianLieAlgebra ℝ) :
+    circleLieEquivAbelian.symm a =
+      circleLieAlgebraEquiv.symm (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ a) := by
+  rw [circleLieEquivAbelian]
+  rfl

@@ -150,14 +150,6 @@ theorem lieWeight_detContinuousMonoidHom_lieMap_ofSpinContinuousMonoidHom (X : �
 local notation "δ" =>
   ContinuousMonoidHom.lieMap (I := IC) (I' := 𝓡 1) (detContinuousMonoidHom _ hQ)
 
-private theorem toSubmodule_ker_detLieMap :
-    (δ).ker.toLieSubalgebra.toSubmodule = LinearMap.ker d := by
-  have hd : d = circleLieAlgebraEquiv.toLinearMap ∘ₗ (δ).toLinearMap :=
-    LinearMap.ext (ContinuousMonoidHom.lieWeight_apply _)
-  rw [LieIdeal.toLieSubalgebra_toSubmodule, LieHom.ker_toSubmodule, hd]
-  exact (LinearMap.ker_comp_of_ker_eq_bot (δ).toLinearMap
-    (LinearEquiv.ker circleLieAlgebraEquiv)).symm
-
 /-- **Exactness at `Lie(Spinᶜ(n))`**: the image of `ofSpin_*` is precisely the kernel of the
 determinant Lie differential. -/
 @[simp]
@@ -189,7 +181,7 @@ theorem range_lieMap_ofSpinContinuousMonoidHom :
 theorem range_lieMap_ofSpinContinuousMonoidHom_toLinearMap :
     LinearMap.range (ιS).toLinearMap = LinearMap.ker d :=
   (congrArg LieSubalgebra.toSubmodule (range_lieMap_ofSpinContinuousMonoidHom n hQ)).trans
-    (toSubmodule_ker_detLieMap n hQ)
+    (ContinuousMonoidHom.toSubmodule_ker_lieMap (I := IC) (detContinuousMonoidHom _ hQ))
 
 /-- The Spin inclusion identifies `Lie(Spin(n))` as a Lie algebra with the kernel of the
 determinant differential. -/
@@ -219,7 +211,8 @@ the second factor via `realDetLieLift`. -/
 def realSpinProdDetLinearEquiv : (𝔰 × ℝ) ≃ₗ[ℝ] 𝔤 :=
   (LinearEquiv.prodCongr
     ((realSpinLieEquivDetKer n hQ).toLinearEquiv.trans
-      (LinearEquiv.ofEq _ (LinearMap.ker d) (toSubmodule_ker_detLieMap n hQ)))
+      (LinearEquiv.ofEq _ (LinearMap.ker d)
+        (ContinuousMonoidHom.toSubmodule_ker_lieMap (I := IC) (detContinuousMonoidHom _ hQ))))
     (LinearEquiv.refl ℝ ℝ)).trans (realDetLieLinearEquiv n hQ)
 
 /-- Reconstruction adds the Spin Lie-algebra image to the half-speed central determinant lift. -/
@@ -319,8 +312,9 @@ theorem Ad_mk_lieMap_ofSpinContinuousMonoidHom
     Lie.Ad (I := IC) (mk _ hQ (s, z)) (ιS X)
         = Lie.Ad (I := IC) (ofSpin _ hQ s * ofCircle _ hQ z) (ιS X) := by
           rw [ofSpin_mul_ofCircle]
-    _ = Lie.Ad (I := IC) (ofSpin _ hQ s) (ιS X) :=
-          Lie.Ad_mul_right_of_mem_center (ofSpin _ hQ s) (ofCircle_mem_center _ hQ z) (ιS X)
+    _ = Lie.Ad (I := IC) (ofSpin _ hQ s) (ιS X) := by
+          rw [Lie.Ad_mul, LieEquiv.trans_apply,
+            Lie.Ad_apply_eq_self_of_mem_center (ofCircle_mem_center _ hQ z)]
     _ = Lie.Ad (I := IC) (ofSpinContinuousMonoidHom _ hQ s) (ιS X) := by
           simp only [ofSpinContinuousMonoidHom_apply]
     _ = ιS (Lie.Ad (I := IS) s X) :=

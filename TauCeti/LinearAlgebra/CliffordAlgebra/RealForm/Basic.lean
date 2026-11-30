@@ -188,10 +188,8 @@ theorem realCliffordForm_zero_eq_weightedSumSquares_one (n : ℕ) :
 /-- The identity linear equivalence as an isometry from `realCliffordForm n 0` to the standard
 sum-of-squares form. -/
 def realCliffordFormZeroIsometryWeightedSumSquares (n : ℕ) :
-    (realCliffordForm n 0).IsometryEquiv (QuadraticMap.weightedSumSquares ℝ (1 : Fin n → ℝ)) where
-  __ := LinearEquiv.refl ℝ (Fin n → ℝ)
-  map_app' v := congrArg (fun Q : QuadraticForm ℝ (Fin n → ℝ) ↦ Q v)
-    (realCliffordForm_zero_eq_weightedSumSquares_one n).symm
+    (realCliffordForm n 0).IsometryEquiv (QuadraticMap.weightedSumSquares ℝ (1 : Fin n → ℝ)) :=
+  _root_.QuadraticForm.weightedSumSquaresCongr (funext fun i ↦ realCliffordWeight_of_lt (by omega))
 
 /-- `realCliffordFormZeroIsometryWeightedSumSquares` acts as the identity on vectors. -/
 @[simp]

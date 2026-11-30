@@ -276,6 +276,15 @@ theorem lieWeight_apply (χ : G →ₜ* Circle) (X : LeftInvariantDerivation I G
     lieWeight χ X = circleLieAlgebraEquiv (lieMap (I := I) (I' := 𝓡 1) χ X) :=
   (rfl)
 
+/-- The kernel Lie ideal of the Lie map of a continuous circle character has underlying submodule
+equal to the linear kernel of its real weight. -/
+theorem toSubmodule_ker_lieMap (χ : G →ₜ* Circle) :
+    (lieMap (I := I) (I' := 𝓡 1) χ).ker.toLieSubalgebra.toSubmodule =
+      LinearMap.ker (lieWeight (I := I) χ) := by
+  rw [LieIdeal.toLieSubalgebra_toSubmodule, LieHom.ker_toSubmodule, lieWeight]
+  exact (LinearMap.ker_comp_of_ker_eq_bot (lieMap (I := I) (I' := 𝓡 1) χ).toLinearMap
+    (LinearEquiv.ker circleLieAlgebraEquiv)).symm
+
 /-- The weight of a circle character vanishes on Lie brackets. -/
 @[simp]
 theorem lieWeight_lie (χ : G →ₜ* Circle) (X Y : LeftInvariantDerivation I G) :
