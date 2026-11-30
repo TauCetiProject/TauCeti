@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Measurable
 public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 import TauCeti.Dynamics.HardSphere.Configurations.Measure
 public import TauCeti.Dynamics.HardSphere.Scattering
