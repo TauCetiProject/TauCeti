@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Henselian
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.RingTheory.Henselian.Etale
 import TauCeti.RingTheory.Henselian.Section
 
@@ -22,6 +23,8 @@ morphism `f : U ⟶ X` which has a point `u` over `x` with `κ(x) ≅ κ(u)`.
 * `AlgebraicGeometry.Scheme.Hom.exists_lift_of_isIso_residueFieldMap`: morphisms from the
   spectrum of a henselian local ring lift along étale morphisms through a point with unchanged
   residue field.
+* `CommRingCat.exists_comp_eq_localClosedPoint_of_isIso_residueFieldMap`: a point over the
+  closed point with unchanged residue field gives a residue-field point over the closed point.
 * `CommRingCat.existsUnique_lift_localClosedPoint`: unique sections through a given
   residue-field point of an étale morphism over a henselian local ring.
 
@@ -106,7 +109,7 @@ noncomputable def localClosedPoint : Spec (.of (ResidueField R)) ⟶ Spec R :=
   Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
 
 /-- The closed-point morphism is the spectrum map induced by the residue map. -/
-theorem localClosedPoint_eq_spec_map_algebraMap :
+theorem localClosedPoint_eq_SpecMap_algebraMap :
     localClosedPoint R = Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))) := by
   rw [localClosedPoint, ResidueField.algebraMap_eq]
 
@@ -115,6 +118,23 @@ theorem localClosedPoint_eq_spec_map_algebraMap :
 theorem localClosedPoint_apply :
     localClosedPoint R default = closedPoint R :=
   PrimeSpectrum.comap_residue _ _
+
+/-- A point over the closed point with the same residue field gives a residue-field point
+lying over `localClosedPoint R`. -/
+theorem exists_comp_eq_localClosedPoint_of_isIso_residueFieldMap {X : Scheme.{u}}
+    (f : X ⟶ Spec R) {x : X} (hx : f x = closedPoint R) [IsIso (f.residueFieldMap x)] :
+    ∃ s : Spec (.of (ResidueField R)) ⟶ X, s ≫ f = localClosedPoint R := by
+  have key : Spec.map (inv (f.residueFieldMap x)) ≫ X.fromSpecResidueField x ≫ f =
+      (Spec R).fromSpecResidueField (f x) := by
+    rw [← f.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc,
+      IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
+  refine ⟨(TauCeti.specLocalResidueFieldIso R).hom ≫
+    Spec.map ((Spec R).residueFieldCongr hx).hom ≫ Spec.map (inv (f.residueFieldMap x)) ≫
+      X.fromSpecResidueField x, ?_⟩
+  simp only [Category.assoc, key]
+  rw [Scheme.residueFieldCongr_fromSpecResidueField hx,
+    TauCeti.specLocalResidueFieldIso_hom_fromSpecResidueField,
+    localClosedPoint_eq_SpecMap_algebraMap]
 
 end ClosedPoint
 

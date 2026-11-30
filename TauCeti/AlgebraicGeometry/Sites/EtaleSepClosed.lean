@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-public import Mathlib.CategoryTheory.Sites.LocalSite
-public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
-public import TauCeti.Algebra.Category.Grp.Projective
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite
 
 /-!
 # Étale sheaves on a separably closed field
@@ -23,7 +20,8 @@ object is the maximal one. This file deduces that étale sheaves on `Spec Ω` ar
 sections. For a coefficient category `A` such as `ModuleCat Λ`, `AddCommGrpCat` or `Type u`, the
 constant sheaf functor and the global sections functor are inverse equivalences between `A` and
 the sheaves on the small étale site of `Spec Ω` with values in `A`. In particular a geometric
-point has no étale cohomology in positive degrees.
+point has no étale cohomology in positive degrees, by the local-site instance
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.
 
 The global sections functor is identified with the stalk functor at the geometric point
 `𝟙 (Spec Ω)`, and that point alone is a conservative family of points by Mathlib's
@@ -44,8 +42,6 @@ from Mathlib's theory of local sites.
 * `AlgebraicGeometry.Scheme.isEquivalence_constantSheaf`,
   `AlgebraicGeometry.Scheme.isEquivalence_Γ`: étale sheaves on `Spec Ω` are equivalent to the
   coefficient category, through constant sheaves and global sections.
-* `AlgebraicGeometry.Scheme.subsingleton_H_succ_of_isSepClosed`: abelian sheaves on the small étale
-  site of `Spec Ω` have no cohomology in positive degrees.
 
 ## References
 
@@ -266,24 +262,5 @@ instance isEquivalence_Γ : (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) A).Is
   (constantSheafΓAdj _ A).isEquivalence_right_of_isEquivalence_left
 
 end SepClosed
-
-section Cohomology
-
-variable (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-
-/-- **A geometric point has no higher étale cohomology**: every abelian sheaf on the small étale
-site of a separably closed field has vanishing cohomology in positive degrees. -/
-instance subsingleton_H_succ_of_isSepClosed
-    [HasExt.{w} (Sheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u})]
-    (F : Sheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u}) (n : ℕ) :
-    Subsingleton (F.H (n + 1)) :=
-  -- The constant sheaf on `ℤ` is projective, being the image of a projective object under a
-  -- left adjoint whose right adjoint `Γ` is an equivalence.
-  have : Projective ((constantSheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u}).obj
-      (AddCommGrpCat.of (ULift ℤ))) :=
-    (constantSheafΓAdj _ _).map_projective _ inferInstance
-  Abelian.Ext.subsingleton_of_projective _ F n
-
-end Cohomology
 
 end AlgebraicGeometry.Scheme

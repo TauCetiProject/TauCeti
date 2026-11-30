@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Henselian
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic
 
 import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
-import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 
 /-!
 # The small Nisnevich site of a henselian local spectrum
@@ -34,30 +33,17 @@ namespace CommRingCat
 
 variable (R : CommRingCat.{u}) [HenselianLocalRing R]
 
-private theorem eq_top_of_mem_id_cover
+/-- The only covering sieve on the identity neighbourhood of a henselian local spectrum
+is the maximal sieve. -/
+theorem eq_top_of_mem_smallNisnevichTopology
     {T : Sieve (Scheme.Etale.mk (𝟙 (Spec R)))}
     (hT : T ∈ (Spec R).smallNisnevichTopology (Scheme.Etale.mk (𝟙 (Spec R)))) :
     T = ⊤ := by
   obtain ⟨I, U, a, ha, hle⟩ := Scheme.mem_smallNisnevichTopology_iff.mp hT
   obtain ⟨i, x, hx, hi⟩ := ha.exists_isIso (closedPoint R)
   let f : (U i).left ⟶ Spec R := (a i).left
-  have hx' : f x = closedPoint R := hx
   have : IsIso (f.residueFieldMap x) := hi
-  let e : (Spec R).residueField (closedPoint R) ≅ (U i).left.residueField x :=
-    ((Spec R).residueFieldCongr hx').symm ≪≫ asIso (f.residueFieldMap x)
-  let s := (TauCeti.specLocalResidueFieldIso R).hom ≫ Spec.map e.inv ≫
-    (U i).left.fromSpecResidueField x
-  have hs : s ≫ f = localClosedPoint R := by
-    dsimp only [s]
-    rw [Category.assoc, Category.assoc, ← f.SpecMap_residueFieldMap_fromSpecResidueField x,
-      ← Spec.map_comp_assoc]
-    have he : f.residueFieldMap x ≫ e.inv =
-        ((Spec R).residueFieldCongr hx').hom := by
-      simp [e]
-    rw [he, localClosedPoint_eq_spec_map_algebraMap]
-    exact (congrArg ((TauCeti.specLocalResidueFieldIso R).hom ≫ ·)
-      (Scheme.residueFieldCongr_fromSpecResidueField hx')).trans
-        (TauCeti.specLocalResidueFieldIso_hom_fromSpecResidueField R)
+  obtain ⟨s, hs⟩ := R.exists_comp_eq_localClosedPoint_of_isIso_residueFieldMap f hx
   have : Etale f := ha.etale i
   obtain ⟨g, hg, _⟩ := R.existsUnique_lift_localClosedPoint f s hs
   have hw : f ≫ 𝟙 (Spec R) = (U i).hom := MorphismProperty.Over.w (a i)
@@ -76,18 +62,9 @@ instance isLocalSite_smallNisnevichTopology :
   refine { eq_top_of_mem := fun T hT ↦ ?_ }
   let e := h.uniqueUpToIso terminalIsTerminal
   have he : (T.pullback e.hom) = ⊤ :=
-    R.eq_top_of_mem_id_cover ((Spec R).smallNisnevichTopology.pullback_stable e.hom hT)
+    R.eq_top_of_mem_smallNisnevichTopology
+      ((Spec R).smallNisnevichTopology.pullback_stable e.hom hT)
   have hm := (T.mem_iff_pullback_eq_top e.hom).mpr he
-  exact Sieve.id_mem_iff_eq_top.mp (by simpa using T.downward_closed hm e.inv)
-
-/-- The only covering sieve on the identity neighbourhood of a henselian local spectrum
-is the maximal sieve. -/
-theorem eq_top_of_mem_smallNisnevichTopology
-    {T : Sieve (Scheme.Etale.mk (𝟙 (Spec R)))}
-    (hT : T ∈ (Spec R).smallNisnevichTopology (Scheme.Etale.mk (𝟙 (Spec R)))) :
-    T = ⊤ := by
-  let e := terminalIsTerminal.uniqueUpToIso (Scheme.Etale.mkIdTerminal (Spec R))
-  have hm := GrothendieckTopology.IsLocalSite.from_terminal_mem_of_mem _ e.hom hT
   exact Sieve.id_mem_iff_eq_top.mp (by simpa using T.downward_closed hm e.inv)
 
 end CommRingCat

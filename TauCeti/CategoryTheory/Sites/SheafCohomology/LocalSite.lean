@@ -5,41 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Sites.LocalSite
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
-
-import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
+public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
+public import TauCeti.Algebra.Category.Grp.Projective
 
 /-!
 # Positive-degree cohomology on local sites
 
-Local effacement kills a positive-degree class when its equalizer sieve covers the terminal
-object. On a local site that sieve is maximal, so the class is zero.
+On a local site the global sections functor is a left adjoint, so it preserves epimorphisms.
+Its left adjoint, the constant sheaf functor, therefore sends the projective group `ℤ` to a
+projective sheaf. Sheaf cohomology is `Ext` out of that constant sheaf, so it vanishes in
+positive degrees.
 -/
 
 public section
 
-open CategoryTheory.Limits Opposite
+open CategoryTheory.Limits
 
-universe u v
+universe w u v
 
 namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [J.IsLocalSite] [HasSheafify J AddCommGrpCat.{v}]
-  [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-  [EnoughInjectives (Sheaf J AddCommGrpCat.{v})]
+  [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
 /-- All positive-degree cohomology of an abelian sheaf on a local site vanishes. -/
-theorem subsingleton_H_succ_of_isLocalSite (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
-    Subsingleton (H F (n + 1)) := by
-  let q := F.cohomologyPresheaf (n + 1)
-  have h : Subsingleton (q.obj (op (⊤_ C))) := by
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    have hT := GrothendieckTopology.IsLocalSite.eq_top_of_mem _
-      ((injectiveResolution F).cohomologyPresheaf_equalizerSieve_zero_mem n x)
-    exact (Presheaf.equalizerSieve_eq_top_iff (F := q) x 0).mp hT
-  let e := (F.cohomologyPresheafObjIsoH (n + 1) terminalIsTerminal).addCommGroupIsoToAddEquiv
-  exact ⟨fun x y ↦ e.symm.injective (h.elim _ _)⟩
+instance subsingleton_H_succ_of_isLocalSite (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
+    Subsingleton (H F (n + 1)) :=
+  have : Projective ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) :=
+    (constantSheafΓAdj J _).map_projective _ inferInstance
+  Abelian.Ext.subsingleton_of_projective _ F n
 
 end CategoryTheory.Sheaf

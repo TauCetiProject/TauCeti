@@ -31,9 +31,9 @@ namespace CommRingCat
 
 /-- Every abelian sheaf on the small Nisnevich site of a henselian local spectrum has zero
 cohomology in each positive degree. -/
-theorem subsingleton_smallNisnevich_H_succ (R : CommRingCat.{u}) [HenselianLocalRing R]
+theorem subsingleton_H_succ_smallNisnevichTopology (R : CommRingCat.{u}) [HenselianLocalRing R]
     (F : Sheaf (Spec R).smallNisnevichTopology AddCommGrpCat.{u}) (n : ℕ) :
     Subsingleton (Sheaf.H F (n + 1)) :=
-  F.subsingleton_H_succ_of_isLocalSite n
+  inferInstance
 
 end CommRingCat
