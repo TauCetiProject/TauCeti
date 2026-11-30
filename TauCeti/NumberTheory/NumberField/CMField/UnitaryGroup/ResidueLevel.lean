@@ -137,21 +137,6 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
 
 /-! ### Surjectivity of the reduction at split places -/
 
-/-- At a split place `w`, the reduction at `w` of `ι_w(k)` for `k ∈ GL_n(𝒪_w)` is the reduction of
-`k`. -/
-theorem residueProj_ofSplitPlace_self {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (k : GL ι (w.adicCompletionIntegers E)) :
-    residueProj E ι w ⟨_, ofSplitPlace_map_subtype_mem_integralAdelicUnitaryGroup hw k⟩ =
-      GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) k := by
-  rw [residueProj_apply, integralProj_eq_iff.2 (proj_ofSplitPlace_self hw _)]
-
-/-- At a split place `w`, `ι_w(k)` reduces to `1` at every place other than `w` and `conj w`. -/
-theorem residueProj_ofSplitPlace_of_ne {w u : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (hu : u ≠ w) (hu' : u ≠ w.conjPlace) (k : GL ι (w.adicCompletionIntegers E)) :
-    residueProj E ι u ⟨_, ofSplitPlace_map_subtype_mem_integralAdelicUnitaryGroup hw k⟩ = 1 := by
-  rw [residueProj_apply, integralProj_eq_iff.2 ((proj_ofSplitPlace_of_ne hw hu hu' _).trans
-    (map_one _).symm), map_one]
-
 /-- **The reduction at places pairwise distinct and non-conjugate is surjective**, already on the
 elements of `K₀` supported on the places `wᵢ` and their conjugates. Here `w` is an arbitrary family
 of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so every `wᵢ` is
