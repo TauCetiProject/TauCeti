@@ -86,9 +86,6 @@ larger exponent outgrows every constant multiple of a smaller one. Symmetrically
 `t ^ a ≤ C t ^ b` for every `t ∈ (0, T]`, `T > 0`, then `b ≤ a`: near zero a power with a smaller
 exponent dominates every constant multiple of a larger one.
 
-For `0 ≤ X`, a lower bound `X ^ (1 / J) ≤ x` gives `X ^ (s / J) ≤ x ^ s` for every `s ≥ 0`
-(`TauCeti.rpow_div_le_rpow_of_rpow_one_div_le`).
-
 ## Logarithmic comparisons
 
 At positive infinity, `(1 + r) log (2 + r)` is `o(r ^ p)` for every `p > 1`, and any negative real
@@ -496,14 +493,6 @@ theorem eventually_rpow_mul_log_add_exp_le_exp_rpow {β δ : ℝ} (hδ : 0 < δ)
     _ = exp (log C + log x * (κ + 1) + max D 0 * x ^ β) := by
       rw [exp_add, exp_add, exp_log (by linarith), ← rpow_def_of_pos hx0]
     _ ≤ exp (x ^ δ) := exp_le_exp.mpr (by linarith [hlogsum, hsmall, hpow])
-
-/-- A lower bound by a root transfers to nonnegative powers: if `0 ≤ X` and
-`X ^ (1 / J) ≤ x`, then `X ^ (s / J) ≤ x ^ s` for every `s ≥ 0`. -/
-theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 0 ≤ X)
-    (hx : X ^ (1 / J) ≤ x) (hs : 0 ≤ s) : X ^ (s / J) ≤ x ^ s :=
-  calc
-    X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX, one_div_mul_eq_div]
-    _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX _) hx hs
 
 end TauCeti
 

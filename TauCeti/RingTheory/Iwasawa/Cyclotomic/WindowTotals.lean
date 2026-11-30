@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Summing twisted lengths on cyclotomic windows
