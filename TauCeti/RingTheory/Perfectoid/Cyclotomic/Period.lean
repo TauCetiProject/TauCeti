@@ -260,7 +260,8 @@ theorem fontaineThetaShifted_one_xiTilde (ε : PreTilt A p) :
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply,
     TauCeti.WittVector.fontaineThetaShifted_one_frobenius]
 
-/-- Primitivity makes `xiTilde` lie in the shifted Fontaine kernel. -/
+/-- Over a domain `A`, when the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity,
+`xiTilde p ε` lies in the kernel of `θ_1`. -/
 @[simp high]
 theorem fontaineThetaShifted_one_xiTilde_eq_zero [IsDomain A] (ε : PreTilt A p)
     (hε : IsPrimitiveRoot
@@ -378,8 +379,8 @@ theorem ker_fontaineTheta_eq_span_iff_associated_xi (ε : PreTilt (𝒪[C]) p)
     RingHom.ker (fontaineTheta (𝒪[C]) p) = Ideal.span {y} ↔ Associated y (xi p ε) := by
   rw [ker_fontaineTheta_eq_span_xi ε hε, eq_comm, Ideal.span_singleton_eq_span_singleton]
 
-/-- On the valuation ring of a complete perfectoid nonarchimedean field,
-`xiTilde` generates the shifted Fontaine kernel. -/
+/-- On the valuation ring of a complete perfectoid nonarchimedean field, when the sharp of
+`ε ^ (1 / p)` is a primitive `p`-th root of unity, `xiTilde p ε` generates `ker θ_1`. -/
 theorem ker_fontaineThetaShifted_one_eq_span_xiTilde (ε : PreTilt (𝒪[C]) p)
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :

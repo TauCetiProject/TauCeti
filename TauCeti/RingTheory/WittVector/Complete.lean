@@ -247,7 +247,8 @@ theorem eq_span_singleton_of_coeff_zero_dvd (c : 𝕎 R) {I : Ideal (𝕎 R)} (h
   obtain ⟨b, hb⟩ := surjective_of_mkQ_comp_surjective hsurj ⟨x, hx⟩
   exact mem_span_singleton'.mpr ⟨b, congrArg Subtype.val hb⟩
 
-/-- A `p`-saturated ideal of `W(R)` whose elements all have zeroth Witt coordinate `0` is `⊥`. -/
+/-- Over a perfect ring `R` of characteristic `p`, a `p`-saturated ideal of `W(R)` whose
+elements all have zeroth Witt coordinate `0` is `⊥`. -/
 theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
     (hsat : ∀ x, (p : 𝕎 R) * x ∈ I → x ∈ I) (hzero : ∀ x ∈ I, x.coeff 0 = 0) :
     I = ⊥ := by

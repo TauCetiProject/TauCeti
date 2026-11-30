@@ -63,7 +63,8 @@ Breuil–Kisin charts and Kisin modules.
   `TauCeti.WittVector.ker_fontaineThetaShifted_one_eq_span_frobenius`,
   `TauCeti.WittVector.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_iff`,
   `TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero`:
-  `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, and `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`.
+  `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, and when `ker θ = (ξ)`,
+  `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`.
 * `TauCeti.WittVector.coeff_zero_eq_zero_of_forall_fontaineThetaShifted_eq_zero`,
   `TauCeti.WittVector.mem_iInf_ker_fontaineThetaShifted_of_natCast_mul`,
   `TauCeti.WittVector.iInf_ker_fontaineThetaShifted_eq_bot`,
@@ -77,7 +78,9 @@ Breuil–Kisin charts and Kisin modules.
 * Adapted from `New.Lift.thetaPhiInv`, `New.Lift.mk_thetaPhiInv_eq_coeff`, `New.Lift.frobE_dvd_iff`
   and `New.Lift.eq_zero_of_forall_thetaPhiInv_eq_zero` in `src/Lib/PadicHodge/Kisin/Charts.lean` of
   grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
-  generalized from `O_C` to any `p`-adically complete ring `A` in which `p` is not a unit.
+  with `θ_n` and the modulo-`p` coordinate formula generalized to any `p`-adically complete ring
+  `A` in which `p` is not a unit, the divisibility criterion to any such `A` with `ker θ = (ξ)`,
+  and the vanishing criterion to any such `A` with `p ∈ nonZeroDivisors A`.
 -/
 
 public section
