@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
+import TauCeti.Geometry.Manifold.Riemannian.OneForm.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge.Disconnected
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 
 /-!
 # Bochner vanishing in degree one
@@ -66,8 +67,8 @@ theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactS
         exact hx (mem_univ y)
       exact pow_le_pow_left₀ (norm_nonneg _) hyx 2
     have hs : ContMDiff I 𝓘(ℝ) ∞ s := by
-      have : IsManifold I ((∞ : ℕ∞ω) + 1) M := ‹IsManifold I ∞ M›
-      exact Manifold.contMDiff_norm_sq_mgradient (n := ∞) g.contMDiff
+      have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+      exact Manifold.contMDiff_norm_sq_mgradient (n := ∞) (g.contMDiff.of_le (by simp))
     have hle := Manifold.laplaceBeltrami_nonpos_of_isLocalMax
       ((hs.of_le (by simp)).contMDiffAt) BoundarylessManifold.isInteriorPoint hmax
     have hΔ' : Manifold.laplaceBeltrami I g =ᶠ[𝓝 x] (0 : M → ℝ) :=
@@ -140,11 +141,13 @@ theorem subsingleton_deRhamCohomology_one_of_ricciTensor_pos
   let coverMetric := g.pullback proj hproj fun x ↦ (hinv x).injective
   let : RiemannianBundle (fun x : OrientationCover I M ↦ TangentSpace I x) :=
     ⟨coverMetric.toRiemannianMetric⟩
-  have hIso : IsLocalRiemannianIsometry I I proj := by
-    refine ⟨hproj.of_le le_self_add, hinv, fun x v w ↦ ?_⟩
-    rw [ContMDiffRiemannianMetric.inner_riemannianBundle coverMetric]
-    exact ((g.pullback_inner proj hproj _ x v w).trans
-      (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner _ _ _)).symm
+  have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun x : M ↦ TangentSpace I x)) =
+      ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
+    congrArg RiemannianBundle.mk
+      (ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle
+        (IB := I) (n := ∞) (F := E))
+  have hIso : IsLocalRiemannianIsometry I I proj :=
+    hg ▸ g.isLocalRiemannianIsometry_pullback_of_isInvertible hproj hinv
   have hRic' (x : OrientationCover I M) (v : TangentSpace I x) (hv : v ≠ 0) :
       0 < (CovariantDerivative.leviCivitaConnection I
         (OrientationCover I M)).ricciTensor x v v := by
