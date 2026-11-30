@@ -143,8 +143,8 @@ theorem typeAWeylGroupEquiv_ofIdx_typeASimpleIndex (i : Fin n) :
         (weylGroup.ofIdx (typeASimplyConnectedRootDatum n) (typeASimpleIndex n i)) =
       Equiv.swap i.castSucc i.succ := by
   rw [← (typeAIndexEquiv n).apply_symm_apply (typeASimpleIndex n i),
-    typeAWeylGroupEquiv_ofIdx_typeAIndexEquiv, typeAIndexEquiv_symm_typeASimpleIndex]
-  rfl
+    typeAWeylGroupEquiv_ofIdx_typeAIndexEquiv, typeAIndexEquiv_symm_typeASimpleIndex,
+    typeASimplePair_val]
 
 /-- The Weyl group of the pinned integral type-`Aₙ` datum has order `(n + 1)!`. -/
 theorem card_weylGroup_typeASimplyConnectedRootDatum :
@@ -186,9 +186,8 @@ private theorem typeAWeylGroupEquivOf_ofIdx_typeASimpleIndex (i : Fin n) :
     typeAWeylGroupEquivOf n Q hQ hinj (weylGroup.ofIdx Q (typeASimpleIndex n i)) =
       Equiv.swap i.castSucc i.succ := by
   rw [← (typeAIndexEquiv n).apply_symm_apply (typeASimpleIndex n i),
-    typeAWeylGroupEquivOf_ofIdx_typeAIndexEquiv, typeAIndexEquiv_symm_typeASimpleIndex]
-  -- The entries of the explicit pair are `i.castSucc` and `i.succ` by definition of `Fin`.
-  rfl
+    typeAWeylGroupEquivOf_ofIdx_typeAIndexEquiv, typeAIndexEquiv_symm_typeASimpleIndex,
+    typeASimplePair_val]
 
 end Realization
 

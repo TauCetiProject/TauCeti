@@ -80,10 +80,12 @@ hypotheses this simply connected datum does not carry.
 ## Main definitions
 
 * `TauCeti.DynkinType.typeASimplyConnectedRootDatum`: the pinned root datum of type `Aₙ`.
-* `TauCeti.DynkinType.TypeAIndex` and `TauCeti.DynkinType.typeAIndexEquiv`: the ordered pairs
-  `(a, b)` of distinct classical indices, and their pinned enumeration as root indices.
-* `TauCeti.DynkinType.typeASimpleIndex`: the first `n` root indices, the Bourbaki-numbered simple
-  roots.
+* `TauCeti.DynkinType.TypeAIndex`, `TauCeti.DynkinType.typeASimplePair`, and
+  `TauCeti.DynkinType.typeAIndexEquiv`: the ordered pairs `(a, b)` of distinct classical indices,
+  the consecutive simple pairs `(i, i + 1)`, and their pinned enumeration as root indices.
+* `TauCeti.DynkinType.typeASimpleIndex` and `TauCeti.DynkinType.typeASimpleEquiv`: the first `n`
+  root indices, the Bourbaki-numbered simple roots, and their equivalence with
+  `(typeASimplyConnectedBase n).support`.
 * `TauCeti.DynkinType.typeASimplyConnectedBase`: the base they form.
 * `TauCeti.DynkinType.typeAGraphAut`: the graph automorphism of the pinned datum.
 
@@ -174,6 +176,18 @@ private lemma typeAWeight_dotProduct_typeACoweight {a c : ℕ} (ha : a ≤ n) (h
 /-- The ordered pairs of distinct elements of `Fin (n + 1)`, indexing the roots `e_a - e_b` of type
 `Aₙ` before they are enumerated by `Fin (n * (n + 1))`. -/
 abbrev TypeAIndex (n : ℕ) := {p : Fin (n + 1) × Fin (n + 1) // p.1 ≠ p.2}
+
+/-- The `i`-th consecutive pair `(i, i + 1)` indexing the `i`-th Bourbaki simple root. -/
+def typeASimplePair (n : ℕ) (i : Fin n) : TypeAIndex n :=
+  ⟨(i.castSucc, i.succ), Fin.castSucc_lt_succ.ne⟩
+
+/-- Unfolding equation for the underlying pair of `typeASimplePair`. -/
+@[simp] theorem typeASimplePair_val (n : ℕ) (i : Fin n) :
+    (typeASimplePair n i).val = (i.castSucc, i.succ) := (rfl)
+
+/-- `typeASimplePair n` is injective. -/
+theorem typeASimplePair_injective (n : ℕ) : Injective (typeASimplePair n) :=
+  fun _ _ h ↦ Fin.castSucc_injective n (congrArg (fun p : TypeAIndex n ↦ p.val.1) h)
 
 /-- The root `e_a - e_b` in fundamental-weight coordinates. -/
 private def typeAPairRoot (p : TypeAIndex n) : Fin n → ℤ :=
@@ -394,14 +408,14 @@ def typeASimpleIndex (n : ℕ) (i : Fin n) : Fin (n * (n + 1)) :=
 lemma typeASimpleIndex_injective : Injective (typeASimpleIndex n) :=
   Fin.castLE_injective (Nat.le_mul_of_pos_right n n.succ_pos)
 
-/-- The Bourbaki simple index corresponds to the consecutive pair of matrix indices. -/
+/-- The Bourbaki simple index corresponds to the consecutive pair `typeASimplePair n i`. -/
 @[simp] lemma typeAIndexEquiv_symm_typeASimpleIndex (i : Fin n) :
-    (typeAIndexEquiv n).symm (typeASimpleIndex n i) =
-      ⟨(⟨i, by omega⟩, ⟨(i : ℕ) + 1, by omega⟩), by simp [Fin.ext_iff]⟩ := by
+    (typeAIndexEquiv n).symm (typeASimpleIndex n i) = typeASimplePair n i := by
   have hlt : (i : ℕ) < n + 1 := by omega
   have hlt' : (i : ℕ) + 1 < n + 1 := by omega
   refine Subtype.ext ?_
-  rw [typeAIndexEquiv, Equiv.symm_trans_apply, finDistinctPairsEquiv_symm_apply_coe]
+  rw [typeAIndexEquiv, Equiv.symm_trans_apply, finDistinctPairsEquiv_symm_apply_coe,
+    typeASimplePair_val]
   refine Prod.ext ?_ ?_ <;>
     · apply Fin.ext
       simp [finProdFinEquiv, Fin.divNat, Fin.modNat, typeASimpleIndex, Nat.div_eq_of_lt hlt,
@@ -552,6 +566,17 @@ def typeASimplyConnectedBase (n : ℕ) : (typeASimplyConnectedRootDatum n).Base 
 @[simp] theorem mem_typeASimplyConnectedBase_support {k : Fin (n * (n + 1))} :
     k ∈ (typeASimplyConnectedBase n).support ↔ (k : ℕ) < n :=
   mem_typeASimpleSupport
+
+/-- Bourbaki node equivalence `Fin n ≃ (typeASimplyConnectedBase n).support`. -/
+def typeASimpleEquiv (n : ℕ) : Fin n ≃ (typeASimplyConnectedBase n).support where
+  toFun i := ⟨typeASimpleIndex n i, by simp⟩
+  invFun j := ⟨j, mem_typeASimplyConnectedBase_support.mp j.property⟩
+  left_inv _ := Fin.ext (by simp)
+  right_inv _ := Subtype.ext (Fin.ext (by simp))
+
+/-- Coercing `typeASimpleEquiv n i` gives `typeASimpleIndex n i`. -/
+@[simp] theorem coe_typeASimpleEquiv (n : ℕ) (i : Fin n) :
+    (typeASimpleEquiv n i : Fin (n * (n + 1))) = typeASimpleIndex n i := (rfl)
 
 private lemma pairing_typeASimpleIndex (i j : Fin n) :
     (typeASimplyConnectedRootDatum n).pairing (typeASimpleIndex n i) (typeASimpleIndex n j) =
@@ -707,7 +732,8 @@ the simple roots in Bourbaki order, the induced permutation is `Fin.revPerm`, wh
     typeAIndexEquiv_symm_typeAGraphIndexPerm, typeAIndexEquiv_symm_typeASimpleIndex,
     typeAIndexEquiv_symm_typeASimpleIndex]
   refine Subtype.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_)) <;>
-    simp only [finDistinctPairsRevSwap_apply_val, Fin.val_rev] <;> omega
+    simp only [typeASimplePair_val, finDistinctPairsRevSwap_apply_val, Fin.val_castSucc,
+      Fin.val_succ, Fin.val_rev] <;> omega
 
 /-- **The type `Aₙ` graph automorphism is an involution.** It is the automorphism attached to the
 order-two symmetry of the `Aₙ` diagram, so a Steinberg endomorphism of the `²Aₙ` family built from

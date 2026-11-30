@@ -52,7 +52,7 @@ private theorem typeA2HighestRootIndex_ne_simple (i : Fin 2) :
   have h' := congrArg (typeAIndexEquiv 2).symm h
   simp only [typeA2HighestRootIndex, Equiv.symm_apply_apply,
     typeAIndexEquiv_symm_typeASimpleIndex] at h'
-  fin_cases i <;> simp [Fin.ext_iff] at h'
+  fin_cases i <;> simp [Subtype.ext_iff, typeASimplePair_val, Fin.ext_iff] at h'
 
 private theorem typeASimpleIndex_two_ne : typeASimpleIndex 2 0 ≠ typeASimpleIndex 2 1 := by
   intro h

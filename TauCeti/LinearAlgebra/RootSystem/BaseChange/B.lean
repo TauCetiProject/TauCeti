@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Pi
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.Datum
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CartanType
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 
@@ -16,7 +18,9 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 This file extends `typeBSimplyConnectedRootDatum n` and `typeBSimplyConnectedBase n` entrywise to
 an arbitrary characteristic-zero field `K` via `TauCeti.rootPairingBaseChange`, producing the
 reduced crystallographic root system `typeBBaseChangeRootSystem K n` on `Fin n → K`, its Bourbaki
-base `typeBBaseChangeBase K n` of Cartan type `B n`, and simple-coroot evaluation rules.
+base `typeBBaseChangeBase K n` of Cartan type `B n`, simple-coroot evaluation rules, and the
+change of coordinates `typeBFundamentalCoordEquiv` between orthogonal-basis and fundamental-weight
+coordinates.
 
 ## References
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plate II.
@@ -52,9 +56,11 @@ instance instIsReducedTypeBBaseChangeRootSystem (n : ℕ) :
 span `Fin n → K`. -/
 instance instIsRootSystemTypeBBaseChangeRootSystem (n : ℕ) :
     (typeBBaseChangeRootSystem K n).IsRootSystem :=
-  (hasCartanType_typeBSimplyConnectedRootDatum n).isRootSystem_rootPairingBaseChange K _
-    (by rw [DynkinType.rank_B, Fintype.card_fin])
-    (corootSpan_typeBSimplyConnectedRootDatum_eq_top n)
+  have hcor : (typeBBaseChangeRootSystem K n).corootSpan K = ⊤ :=
+    span_range_coroot_rootPairingBaseChange_eq_top K _ _
+      (corootSpan_typeBSimplyConnectedRootDatum_eq_top n)
+  { span_root_eq_top := (RootPairing.rootSpan_eq_top_iff _).mpr hcor
+    span_coroot_eq_top := hcor }
 
 /-- `typeBBaseChangeBase K n` has Cartan type `B n`. -/
 theorem hasCartanType_typeBBaseChangeBase (n : ℕ) :
@@ -97,5 +103,38 @@ theorem piAlgebraMap_mem_range_root_typeBBaseChangeRootSystem_iff (n : ℕ) (x :
 theorem coroot'_typeBBaseChangeRootSystem_simpleIndex (n : ℕ) (k : Fin n) (y : Fin n → K) :
     (typeBBaseChangeRootSystem K n).coroot' (typeBSimpleIndex n k) y = y k := by
   simp [RootPairing.coroot']
+
+private def typeBFundamentalCoordMap (n : ℕ) : (Fin n → K) →ₗ[K] (Fin n → K) where
+  toFun y k := if h : (k : ℕ) + 1 < n then y k - y ⟨(k : ℕ) + 1, h⟩ else 2 * y k
+  map_add' _ _ := funext fun _ ↦ by simp; split_ifs <;> ring
+  map_smul' _ _ := funext fun _ ↦ by simp; split_ifs <;> ring
+
+private lemma typeBFundamentalCoordMap_injective :
+    ∀ n, Function.Injective (typeBFundamentalCoordMap K n)
+  | 0 => fun _ _ _ ↦ Subsingleton.elim _ _
+  | m + 1 => (injective_iff_map_eq_zero _).mpr fun y hy ↦ funext <| Fin.reverseInduction
+      (by have h := congrFun hy (Fin.last m)
+          dsimp [typeBFundamentalCoordMap] at h
+          rw [dite_eq_right (by simp)] at h
+          exact (mul_eq_zero.mp h).resolve_left two_ne_zero)
+      fun k ih ↦ by
+        have h := congrFun hy k.castSucc
+        dsimp [typeBFundamentalCoordMap] at h
+        rw [dite_eq_left (by simp)] at h
+        exact (sub_eq_zero.mp h).trans ih
+
+/-- Linear equivalence on `Fin n → K` converting orthogonal-basis coordinates `y` to
+fundamental-weight coordinates `(y k - y (k + 1))` for `k + 1 < n` and `2 * y (n - 1)` at
+the short simple root. -/
+noncomputable def typeBFundamentalCoordEquiv (n : ℕ) : (Fin n → K) ≃ₗ[K] (Fin n → K) :=
+  LinearEquiv.ofBijective (typeBFundamentalCoordMap K n)
+    ⟨typeBFundamentalCoordMap_injective K n,
+      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp
+        (typeBFundamentalCoordMap_injective K n)⟩
+
+/-- Coordinate formula for `typeBFundamentalCoordEquiv K n`. -/
+@[simp] theorem typeBFundamentalCoordEquiv_apply (n : ℕ) (y : Fin n → K) (k : Fin n) :
+    typeBFundamentalCoordEquiv K n y k =
+      if h : (k : ℕ) + 1 < n then y k - y ⟨(k : ℕ) + 1, h⟩ else 2 * y k := (rfl)
 
 end TauCeti.DynkinType

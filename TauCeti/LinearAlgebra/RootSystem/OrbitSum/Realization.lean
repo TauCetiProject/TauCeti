@@ -352,8 +352,8 @@ theorem coroot_orbitSum_of_pairing_eq_neg_one {r : ι}
       F.coe_root]
     dsimp only [u]
     rw [← ht, ← weightMap_orbitSum w hcomm t]
-    simp only [w, Equiv.mul_eq_comp, Equiv.toHom_comp, Hom.comp_weightMap_apply,
-      Equiv.reflection_weightMap_apply]
+    change w • P.orbitSum σ t = _
+    simp only [w, mul_smul, Equiv.reflection_smul]
     rw [P.reflection_reflection_reflection_of_pairing_eq_neg_one hneg hneg' _,
       P.coroot'_indexEquiv_of_mem_fixedSubmodule σ r (P.orbitSum_mem_fixedSubmodule σ t),
       ← two_mul, smul_eq_mul, add_comm (P.root (σ.indexEquiv r)),
@@ -429,7 +429,10 @@ theorem reflectionPerm_orbitSum_of_pairing_eq_neg_one {r : ι}
   F.reflectionPerm_orbitSum_of_aut (u := Equiv.reflection P r *
       Equiv.reflection P (σ.indexEquiv r) * Equiv.reflection P r)
     (σ.indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one hinv hneg) rfl fun x ↦ by
-      simp [F.coe_reflection_orbitSum_of_pairing_eq_neg_one hinv hneg x]
+      change _ = (Equiv.reflection P r * Equiv.reflection P (σ.indexEquiv r) *
+        Equiv.reflection P r) • (x : M)
+      simp only [F.coe_reflection_orbitSum_of_pairing_eq_neg_one hinv hneg x, mul_smul,
+        Equiv.reflection_smul]
 
 end Adjacent
 

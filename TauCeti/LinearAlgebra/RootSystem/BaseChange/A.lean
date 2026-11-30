@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Pi
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
+import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CartanType
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
@@ -54,9 +55,11 @@ instance instIsReducedTypeABaseChangeRootSystem (m : ℕ) :
 span `Fin m → K`. -/
 instance instIsRootSystemTypeABaseChangeRootSystem (m : ℕ) :
     (typeABaseChangeRootSystem K m).IsRootSystem :=
-  (hasCartanType_typeASimplyConnectedRootDatum m).isRootSystem_rootPairingBaseChange K _
-    (by rw [DynkinType.rank_A, Fintype.card_fin])
-    (corootSpan_typeASimplyConnectedRootDatum_eq_top m)
+  have hcor : (typeABaseChangeRootSystem K m).corootSpan K = ⊤ :=
+    span_range_coroot_rootPairingBaseChange_eq_top K _ _
+      (corootSpan_typeASimplyConnectedRootDatum_eq_top m)
+  { span_root_eq_top := (RootPairing.rootSpan_eq_top_iff _).mpr hcor
+    span_coroot_eq_top := hcor }
 
 /-- `typeABaseChangeBase K m` has Cartan type `A m`. -/
 theorem hasCartanType_typeABaseChangeBase (m : ℕ) :
@@ -90,6 +93,12 @@ theorem hasCartanType_typeABaseChangeBase (m : ℕ) :
 @[simp] theorem mem_support_typeABaseChangeBase_iff (m : ℕ) (k : Fin (m * (m + 1))) :
     k ∈ (typeABaseChangeBase K m).support ↔ (k : ℕ) < m := by
   rw [typeABaseChangeBase, support_rootPairingBaseChangeBase, mem_typeASimplyConnectedBase_support]
+
+/-- `k` is positive for `typeABaseChangeBase K m` iff it is positive for
+`typeASimplyConnectedBase m`. -/
+@[simp] theorem isPos_typeABaseChangeBase_iff (m : ℕ) (k : Fin (m * (m + 1))) :
+    (typeABaseChangeBase K m).IsPos k ↔ (typeASimplyConnectedBase m).IsPos k :=
+  isPos_rootPairingBaseChangeBase_iff K (typeASimplyConnectedRootDatum m) _ _ k
 
 /-- The graph automorphism of `typeABaseChangeRootSystem K m`, reversing `Fin m → K`. -/
 noncomputable def typeABaseChangeGraphAut (m : ℕ) :

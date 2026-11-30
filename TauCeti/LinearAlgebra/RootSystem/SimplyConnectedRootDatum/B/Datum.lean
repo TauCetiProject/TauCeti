@@ -49,9 +49,11 @@ below, not by unfolding.
 
 ## Main results
 
-* `TauCeti.DynkinType.root_typeBSimpleIndex` and `TauCeti.DynkinType.coroot_typeBSimpleIndex`: the
-  `i`-th simple root is the `i`-th row of `CartanMatrix.B n` and the `i`-th simple coroot is
-  `Pi.single i 1`, which is what pins the two lattices as the weight and coroot lattices.
+* `TauCeti.DynkinType.root_typeBSimpleIndex_eq`, `TauCeti.DynkinType.root_typeBSimpleIndex`, and
+  `TauCeti.DynkinType.coroot_typeBSimpleIndex`: the `i`-th simple root is
+  `TypeB.weight n i - TypeB.weight n (i + 1)` (the `i`-th row of `CartanMatrix.B n`) and the
+  `i`-th simple coroot is `Pi.single i 1`, which is what pins the two lattices as the weight and
+  coroot lattices.
 * `TauCeti.DynkinType.hasCartanType_typeBSimplyConnectedRootDatum`: the pinned base has Cartan
   type `B n`.
 * `TauCeti.DynkinType.corootSpan_typeBSimplyConnectedRootDatum_eq_top`: the coroots span the
@@ -430,6 +432,13 @@ private lemma rootIdx_typeBSimplePair (i : Fin n) :
       show n + (i : ℕ) + 1 - n = (i : ℕ) + 1 by omega]
     abel
 
+/-- The `i`-th simple root of type `Bₙ` in fundamental-weight coordinates is
+`TypeB.weight n i - TypeB.weight n (i + 1)` (the second term vanishing at the last node). -/
+theorem root_typeBSimpleIndex_eq (i : Fin n) :
+    (typeBSimplyConnectedRootDatum n).root (typeBSimpleIndex n i) =
+      weight n (i : ℕ) - weight n ((i : ℕ) + 1) := by
+  rw [root_typeBSimplyConnectedRootDatum, typeBEnum_symm_typeBSimpleIndex, rootIdx_typeBSimplePair]
+
 /-- **The simple roots are the rows of the Cartan matrix.** In the fundamental-weight basis the
 `i`-th simple root of the pinned type `Bₙ` datum is the `i`-th row of `CartanMatrix.B n`, which is
 what pins the character lattice as the weight lattice. -/
@@ -437,8 +446,7 @@ what pins the character lattice as the weight lattice. -/
     (typeBSimplyConnectedRootDatum n).root (typeBSimpleIndex n i) =
       fun k => CartanMatrix.B n i k := by
   have hi := i.isLt
-  rw [root_typeBSimplyConnectedRootDatum, typeBEnum_symm_typeBSimpleIndex,
-    rootIdx_typeBSimplePair]
+  rw [root_typeBSimpleIndex_eq]
   funext k
   have hk := k.isLt
   simp only [weight_apply, Pi.sub_apply, CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]

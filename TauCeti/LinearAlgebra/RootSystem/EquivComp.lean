@@ -47,9 +47,7 @@ permutations of products and powers of automorphisms is recorded.
   the index permutation of a conjugated automorphism are the conjugates of the originals.
 * `RootPairing.Equiv.smul_index_eq_indexEquiv`: an automorphism acts on root indices through its
   index permutation.
-* `RootPairing.Equiv.indexEquiv_mul_apply`, `RootPairing.Equiv.weightMap_mul_apply`, and
-  `RootPairing.Equiv.reflection_weightMap_apply`: index-permutation and weight-map evaluation on
-  products and reflections of automorphisms.
+* `RootPairing.Equiv.weightMap_mul_apply`: weight-map evaluation on products of automorphisms.
 * `RootPairing.Equiv.indexEquiv_reflection_comm_of_indexEquiv_eq`,
   `RootPairing.Equiv.pairing_indexEquiv_comm_of_apply_apply`,
   `RootPairing.Equiv.indexEquiv_reflection_mul_comm_of_pairing_eq_zero`, and
@@ -129,21 +127,6 @@ theorem smul_index_eq_indexEquiv (g : Aut P) (i : ι) :
     g • i = g.indexEquiv i :=
   (rfl)
 
-/-- The index permutation of a product of automorphisms is the composition of their index
-permutations.
-
-Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp`, `RootPairing.Equiv.toHom_comp`, and
-`RootPairing.Hom.comp_indexEquiv_apply` already simplify its left-hand side. -/
-theorem indexEquiv_mul_apply (f g : Aut P) (i : ι) :
-    (f * g).indexEquiv i = f.indexEquiv (g.indexEquiv i) :=
-  (rfl)
-
-/-- The weight-space map of `RootPairing.Equiv.reflection P i` is `P.reflection i`. -/
-@[simp]
-theorem reflection_weightMap_apply (P : RootPairing ι R M N) (i : ι) (x : M) :
-    (reflection P i).weightMap x = P.reflection i x :=
-  (rfl)
-
 /-- On root indices, reflection in a `σ`-fixed root `j` commutes with `σ`. -/
 theorem indexEquiv_reflection_comm_of_indexEquiv_eq (σ : Aut P) {j : ι}
     (hfix : σ.indexEquiv j = j) (r : ι) :
@@ -167,7 +150,8 @@ theorem indexEquiv_reflection_mul_comm_of_pairing_eq_zero (σ : Aut P) {j : ι}
       σ.indexEquiv ((reflection P j * reflection P (σ.indexEquiv j)).indexEquiv r) := by
   have h0' : P.pairing j (σ.indexEquiv j) = 0 :=
     (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans h0
-  simp only [indexEquiv_mul_apply, reflection_indexEquiv, σ.toHom.indexEquiv_reflectionPerm, hinv]
+  simp only [mul_eq_comp, toHom_comp, Hom.comp_indexEquiv_apply, reflection_indexEquiv,
+    σ.toHom.indexEquiv_reflectionPerm, hinv]
   exact P.reflectionPerm_comm_of_isOrthogonal ⟨h0', h0⟩ (σ.indexEquiv r)
 
 /-- On root indices, the braid product `s_j * s_{σ j} * s_j` commutes with `σ` when `σ² j = j` and
@@ -180,7 +164,8 @@ theorem indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one (σ : Aut P) {j :
         reflection P j).indexEquiv r) := by
   have hneg' : P.pairing j (σ.indexEquiv j) = -1 :=
     (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hneg
-  simp only [indexEquiv_mul_apply, reflection_indexEquiv, σ.toHom.indexEquiv_reflectionPerm, hinv]
+  simp only [mul_eq_comp, toHom_comp, Hom.comp_indexEquiv_apply, reflection_indexEquiv,
+    σ.toHom.indexEquiv_reflectionPerm, hinv]
   exact P.reflectionPerm_braid_of_pairing_eq_neg_one hneg' hneg (σ.indexEquiv r)
 
 noncomputable section Conjugation

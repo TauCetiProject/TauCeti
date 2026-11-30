@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Map
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
 
 /-!
 # The classical sum-zero root system of type `Aₘ`
@@ -85,17 +86,6 @@ theorem singleParityCheckCodeBasis_repr_typeAZeroSumVec (a b : Fin (m + 1)) (i :
     (singleParityCheckCodeBasis R m).repr (typeAZeroSumVec R a b) i =
       (if a ≤ i.castSucc then 1 else 0) - (if b ≤ i.castSucc then 1 else 0) := by
   rw [singleParityCheckCodeBasis_repr_apply, coe_typeAZeroSumVec]; simp [Pi.single_apply]
-
-private lemma singleParityCheckCodeBasis_repr_typeAZeroSumVec_of_lt {a b : Fin (m + 1)}
-    (hlt : a < b) (i : Fin m) :
-    (singleParityCheckCodeBasis R m).repr (typeAZeroSumVec R a b) i =
-      ((if a ≤ i.castSucc ∧ i.castSucc < b then 1 else 0 : ℕ) : R) := by
-  rw [singleParityCheckCodeBasis_repr_typeAZeroSumVec]
-  by_cases ha : a ≤ i.castSucc <;> by_cases hb : i.castSucc < b
-  · simp [ha, hb, not_le.mpr hb]
-  · simp [ha, hb, not_lt.mp hb]
-  · simp [ha, hb]
-  · exact absurd (lt_of_lt_of_le hlt (not_lt.mp hb)) (lt_asymm (not_le.mp ha))
 
 /-- The reversal linear involution `(θ x) a = -x (rev a)` on the sum-zero hyperplane. -/
 def typeAZeroSumNegRevEquiv (m : ℕ) :
@@ -311,36 +301,16 @@ theorem reflectionPerm_typeAZeroSumRootPairing_val (m : ℕ) (p q : TypeAIndex m
   rw [typeABaseChangeEquivZeroSum, RootPairing.coweightMap_equivMap_apply,
     zeroSumCoweightEquiv_symm_apply]
 
-/-- The `i`-th consecutive pair `(i, i + 1)` indexing the `i`-th Bourbaki simple root. -/
-def typeAZeroSumSimplePair (m : ℕ) (i : Fin m) : TypeAIndex m :=
-  ⟨(i.castSucc, i.succ), Fin.castSucc_lt_succ.ne⟩
-
-/-- Unfolding equation for the underlying pair of `typeAZeroSumSimplePair`. -/
-@[simp] theorem typeAZeroSumSimplePair_val (m : ℕ) (i : Fin m) :
-    (typeAZeroSumSimplePair m i).val = (i.castSucc, i.succ) := (rfl)
-
-/-- `typeAZeroSumSimplePair m` is injective. -/
-theorem typeAZeroSumSimplePair_injective (m : ℕ) : Injective (typeAZeroSumSimplePair m) :=
-  fun _ _ h ↦ Fin.castSucc_injective m (congrArg (fun p : TypeAIndex m ↦ p.val.1) h)
-
-/-- `(typeAIndexEquiv m).symm` maps `typeASimpleIndex m i` to `typeAZeroSumSimplePair m i`. -/
-theorem typeAIndexEquiv_symm_typeASimpleIndex_eq_typeAZeroSumSimplePair (m : ℕ) (i : Fin m) :
-    (typeAIndexEquiv m).symm (typeASimpleIndex m i) = typeAZeroSumSimplePair m i := by
-  refine Subtype.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_)) <;>
-    simp [typeAIndexEquiv_symm_typeASimpleIndex]
-
 /-- The support of `typeAZeroSumBase K m` consists of the consecutive pairs `(i, i + 1)`. -/
 theorem mem_support_typeAZeroSumBase_iff {m : ℕ} {p : TypeAIndex m} :
-    p ∈ (typeAZeroSumBase K m).support ↔ ∃ i : Fin m, p = typeAZeroSumSimplePair m i := by
+    p ∈ (typeAZeroSumBase K m).support ↔ ∃ i : Fin m, p = typeASimplePair m i := by
   classical
   rw [typeAZeroSumBase, RootPairing.Base.support_map_eq, mem_image]
   refine ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, (mem_support_typeABaseChangeBase_iff K m _).mp hk⟩, ?_⟩,
     fun ⟨i, hi⟩ ↦ ⟨typeASimpleIndex m i,
       (mem_support_typeABaseChangeBase_iff K m _).mpr ((typeASimpleIndex_val i).symm ▸ i.isLt),
-      by rw [hi, indexEquiv_typeABaseChangeEquivZeroSum,
-        typeAIndexEquiv_symm_typeASimpleIndex_eq_typeAZeroSumSimplePair]⟩⟩
-  rw [← h, indexEquiv_typeABaseChangeEquivZeroSum,
-    ← typeAIndexEquiv_symm_typeASimpleIndex_eq_typeAZeroSumSimplePair]
+      by rw [hi, indexEquiv_typeABaseChangeEquivZeroSum, typeAIndexEquiv_symm_typeASimpleIndex]⟩⟩
+  rw [← h, indexEquiv_typeABaseChangeEquivZeroSum, ← typeAIndexEquiv_symm_typeASimpleIndex]
   exact congrArg _ (Fin.ext (by simp))
 
 /-- `typeAZeroSumBase K m` has Cartan type `A m`. -/
@@ -350,14 +320,16 @@ theorem hasCartanType_typeAZeroSumBase (m : ℕ) :
 
 /-- Bourbaki node equivalence `Fin m ≃ (typeAZeroSumBase K m).support`. -/
 noncomputable def typeAZeroSumSimpleEquiv (m : ℕ) : Fin m ≃ (typeAZeroSumBase K m).support :=
-  Equiv.ofBijective
-    (fun i ↦ ⟨typeAZeroSumSimplePair m i, (mem_support_typeAZeroSumBase_iff K).mpr ⟨i, rfl⟩⟩)
-    ⟨fun _ _ h ↦ typeAZeroSumSimplePair_injective m (congrArg Subtype.val h), fun ⟨_, hp⟩ ↦
-      let ⟨i, hi⟩ := (mem_support_typeAZeroSumBase_iff K).mp hp; ⟨i, Subtype.ext hi.symm⟩⟩
+  (((typeASimpleEquiv m).trans
+    (Equiv.subtypeEquivRight fun k ↦ by
+      rw [mem_typeASimplyConnectedBase_support, mem_support_typeABaseChangeBase_iff])).trans
+    ((typeABaseChangeBase K m).supportMapEquiv (typeABaseChangeEquivZeroSum K m))).trans
+    (Equiv.subtypeEquivRight fun _ ↦ by rw [map_typeABaseChangeBase_typeABaseChangeEquivZeroSum])
 
-/-- Coercing `typeAZeroSumSimpleEquiv K m i` gives `typeAZeroSumSimplePair m i`. -/
+/-- Coercing `typeAZeroSumSimpleEquiv K m i` gives `typeASimplePair m i`. -/
 @[simp] theorem coe_typeAZeroSumSimpleEquiv (m : ℕ) (i : Fin m) :
-    (typeAZeroSumSimpleEquiv K m i : TypeAIndex m) = typeAZeroSumSimplePair m i := (rfl)
+    (typeAZeroSumSimpleEquiv K m i : TypeAIndex m) = typeASimplePair m i := by
+  simp [typeAZeroSumSimpleEquiv, Equiv.subtypeEquivRight_apply]
 
 /-- The Cartan matrix of `typeAZeroSumBase K m` along `typeAZeroSumSimpleEquiv` is `A m`. -/
 @[simp] theorem cartanMatrix_typeAZeroSumBase (m : ℕ) (i j : Fin m) :
@@ -368,7 +340,7 @@ noncomputable def typeAZeroSumSimpleEquiv (m : ℕ) : Fin m ≃ (typeAZeroSumBas
     RootPairing.algebraMap_pairingIn, ← RootPairing.root_coroot'_eq_pairing,
     coe_typeAZeroSumSimpleEquiv, coe_typeAZeroSumSimpleEquiv, coroot'_typeAZeroSumRootPairing,
     root_typeAZeroSumRootPairing]
-  simp only [typeAZeroSumSimplePair_val, typeAZeroSumVec_apply, CartanMatrix.A, Matrix.of_apply,
+  simp only [typeASimplePair_val, typeAZeroSumVec_apply, CartanMatrix.A, Matrix.of_apply,
     Fin.ext_iff, Fin.val_castSucc, Fin.val_succ, apply_ite (algebraMap ℤ K), map_ofNat, map_neg,
     map_one, map_zero]
   split_ifs <;> first | (norm_num; done) | (exfalso; omega)
@@ -376,24 +348,11 @@ noncomputable def typeAZeroSumSimpleEquiv (m : ℕ) : Fin m ≃ (typeAZeroSumBas
 /-- A root pair `p = (a, b)` is positive for `typeAZeroSumBase K m` if and only if `a < b`. -/
 theorem isPos_typeAZeroSumBase_iff {m : ℕ} {p : TypeAIndex m} :
     (typeAZeroSumBase K m).IsPos p ↔ p.val.1 < p.val.2 := by
-  have hbij : Set.BijOn (typeAZeroSumSimplePair m) Set.univ
-      ((typeAZeroSumBase K m).support : Set (TypeAIndex m)) :=
-    ⟨fun i _ ↦ (mem_support_typeAZeroSumBase_iff K).mpr ⟨i, rfl⟩,
-      fun _ _ _ _ h ↦ typeAZeroSumSimplePair_injective m h,
-      fun _ hr ↦ let ⟨i, hi⟩ := (mem_support_typeAZeroSumBase_iff K).mp hr; ⟨i, trivial, hi.symm⟩⟩
-  have hfwd (q : TypeAIndex m) (hlt : q.val.1 < q.val.2) : (typeAZeroSumBase K m).IsPos q := by
-    rw [← mem_posRoots, mem_posRoots_iff_root_mem_posRootCone,
-      mem_posRootCone_iff_exists_nat_of_bijOn _ _ hbij]
-    refine ⟨fun i ↦ if q.val.1 ≤ i.castSucc ∧ i.castSucc < q.val.2 then 1 else 0, ?_⟩
-    rw [root_typeAZeroSumRootPairing,
-      ← (singleParityCheckCodeBasis K m).sum_repr (typeAZeroSumVec K q.val.1 q.val.2)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [singleParityCheckCodeBasis_repr_typeAZeroSumVec_of_lt K hlt i, Nat.cast_smul_eq_nsmul,
-      root_typeAZeroSumRootPairing, typeAZeroSumSimplePair_val,
-      singleParityCheckCodeBasis_eq_typeAZeroSumVec]
-  refine ⟨fun hpos ↦ (lt_or_gt_of_ne p.property).resolve_right fun hgt ↦ ?_, hfwd p⟩
-  exact reflectionPerm_self_notMem_posRoots _ _ ((mem_posRoots _ _ _).mpr hpos) <| by
-    rw [reflectionPerm_self_typeAZeroSumRootPairing]; exact (mem_posRoots _ _ _).mpr (hfwd _ hgt)
+  have hp : p = (typeABaseChangeEquivZeroSum K m).indexEquiv (typeAIndexEquiv m p) := by
+    simp [indexEquiv_typeABaseChangeEquivZeroSum]
+  conv_lhs => rw [hp]
+  rw [typeAZeroSumBase, (typeABaseChangeBase K m).isPos_map_iff,
+    isPos_typeABaseChangeBase_iff, isPos_typeAIndexEquiv_iff]
 
 /-- **The diagram-reversal automorphism of `typeAZeroSumRootPairing K m`.** -/
 noncomputable def typeAZeroSumRevAut (m : ℕ) : RootPairing.Aut (typeAZeroSumRootPairing K m) :=
@@ -418,18 +377,18 @@ theorem orbitIndices_typeAZeroSumRevAut (m : ℕ) (p : TypeAIndex m) :
     rw [indexEquiv_typeAZeroSumRevAut]; exact finDistinctPairsRevSwap_finDistinctPairsRevSwap p)
 
 /-- `typeAZeroSumRevAut K m` reverses the Bourbaki-numbered simple pairs. -/
-theorem indexEquiv_typeAZeroSumRevAut_typeAZeroSumSimplePair (m : ℕ) (i : Fin m) :
-    (typeAZeroSumRevAut K m).indexEquiv (typeAZeroSumSimplePair m i) =
-      typeAZeroSumSimplePair m i.rev := Subtype.ext <| by
+theorem indexEquiv_typeAZeroSumRevAut_typeASimplePair (m : ℕ) (i : Fin m) :
+    (typeAZeroSumRevAut K m).indexEquiv (typeASimplePair m i) =
+      typeASimplePair m i.rev := Subtype.ext <| by
   rw [indexEquiv_typeAZeroSumRevAut, finDistinctPairsRevSwap_apply_val,
-    typeAZeroSumSimplePair_val, typeAZeroSumSimplePair_val, Fin.rev_succ, Fin.rev_castSucc]
+    typeASimplePair_val, typeASimplePair_val, Fin.rev_succ, Fin.rev_castSucc]
 
 /-- `typeAZeroSumRevAut K m` preserves the support of `typeAZeroSumBase K m`. -/
 theorem indexEquiv_typeAZeroSumRevAut_mem_support {m : ℕ} {p : TypeAIndex m}
     (hp : p ∈ (typeAZeroSumBase K m).support) :
     (typeAZeroSumRevAut K m).indexEquiv p ∈ (typeAZeroSumBase K m).support := by
   obtain ⟨i, rfl⟩ := (mem_support_typeAZeroSumBase_iff K).mp hp
-  exact indexEquiv_typeAZeroSumRevAut_typeAZeroSumSimplePair K m i ▸
+  exact indexEquiv_typeAZeroSumRevAut_typeASimplePair K m i ▸
     (mem_support_typeAZeroSumBase_iff K).mpr ⟨i.rev, rfl⟩
 
 /-- Conjugating `typeABaseChangeGraphAut` to zero-sum coordinates gives `typeAZeroSumRevAut`. -/

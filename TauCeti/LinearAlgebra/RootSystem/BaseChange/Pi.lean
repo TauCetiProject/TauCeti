@@ -273,29 +273,24 @@ def supportEquivRootPairingBaseChangeBase :
         (supportEquivRootPairingBaseChangeBase S P hP b j) :=
   pairingIn_rootPairingBaseChange S P hP i j
 
+/-- Base change preserves the height of a root relative to a base. -/
+@[simp] theorem height_rootPairingBaseChangeBase [CharZero R] [CharZero S] (i : ι) :
+    (rootPairingBaseChangeBase S P hP b).height i = b.height i := by
+  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
+  have h : (rootPairingBaseChange S P hP).root i =
+      ∑ j ∈ (rootPairingBaseChangeBase S P hP b).support,
+        f j • (rootPairingBaseChange S P hP).root j := by
+    have hcast := congrArg (Pi.algebraMap κ R S) hf
+    simp only [map_sum, map_zsmul] at hcast
+    simpa [support_rootPairingBaseChangeBase] using hcast
+  rw [RootPairing.Base.height_eq_sum h, b.height_eq_sum hf, support_rootPairingBaseChangeBase]
+
+/-- Base change preserves and reflects positivity relative to a base. -/
+@[simp] theorem isPos_rootPairingBaseChangeBase_iff [CharZero R] [CharZero S] (i : ι) :
+    (rootPairingBaseChangeBase S P hP b).IsPos i ↔ b.IsPos i := by
+  simp [RootPairing.Base.IsPos]
+
 end Base
-
-section BaseRootSystem
-
-/-- Base change into a field produces a root system when the original pairing has a base whose
-support size equals `Fintype.card κ` and whose coroots span the cocharacter lattice. -/
-theorem isRootSystem_rootPairingBaseChange_of_card_support {ι κ R : Type*} (S : Type*)
-    [Fintype κ] [CommRing R] [Field S] [Algebra R S] [FaithfulSMul R S]
-    (P : RootPairing ι R (κ → R) (κ → R)) (hP : ∀ x y, P.toLinearMap x y = x ⬝ᵥ y)
-    (b : P.Base) (hcard : b.support.card = Fintype.card κ)
-    (hcor : span R (range P.coroot) = ⊤) :
-    (rootPairingBaseChange S P hP).IsRootSystem where
-  span_root_eq_top := top_le_iff.mp <| by
-    have hcard' : Fintype.card (rootPairingBaseChangeBase S P hP b).support =
-        Module.finrank S (κ → S) := by
-      rw [Fintype.card_coe, Module.finrank_fintype_fun_eq_card,
-        support_rootPairingBaseChangeBase, hcard]
-    rw [← (rootPairingBaseChangeBase S P hP b).linearIndepOn_root.span_eq_top_of_card_eq_finrank'
-      hcard']
-    exact Submodule.span_mono fun _ ⟨i, hi⟩ ↦ hi ▸ mem_range_self (i : ι)
-  span_coroot_eq_top := span_range_coroot_rootPairingBaseChange_eq_top S P hP hcor
-
-end BaseRootSystem
 
 /-! ## Root strings -/
 

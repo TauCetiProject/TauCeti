@@ -48,13 +48,6 @@ variable (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂) (g
 @[simp] theorem reflectionPerm_map (i j : ι₂) :
     (P.map e f g).reflectionPerm i j = e (P.reflectionPerm (e.symm i) (e.symm j)) := (rfl)
 
--- Not `@[simp]`: `RootPairing.coroot'` is an `abbrev` for `toLinearMap.flip ∘ coroot`, so
--- `simp` already unfolds and proves this via `LinearMap.flip_apply`, `coroot_map`, and
--- `toLinearMap_map` (`simpNF`).
-/-- Coroot functionals of `P.map e f g` pull back along `e.symm` and `f.symm`. -/
-theorem coroot'_map (i : ι₂) (x : M₂) :
-    (P.map e f g).coroot' i x = P.coroot' (e.symm i) (f.symm x) := by simp [coroot']
-
 /-- The canonical equivalence `P.Equiv (P.map e f g)` carrying roots along `f`, coroots
 contravariantly along `g.symm`, and indices along `e`. -/
 def equivMap : P.Equiv (P.map e f g) where
@@ -129,6 +122,9 @@ theorem mapDual_toLinearMap_apply (x : M₂) (φ : Module.Dual R M₂) :
   ext x; simp [mapDual, RootPairing.map, coroot']
 theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
     (P.mapDual e f).coroot i x = P.coroot' (e.symm i) (f.symm x) := by simp
+/-- Reflections of `P.mapDual e f` conjugate the reflection permutations of `P` by `e`. -/
+@[simp] theorem mapDual_reflectionPerm (i j : ι₂) :
+    (P.mapDual e f).reflectionPerm i j = e (P.reflectionPerm (e.symm i) (e.symm j)) := (rfl)
 
 /-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
 noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=

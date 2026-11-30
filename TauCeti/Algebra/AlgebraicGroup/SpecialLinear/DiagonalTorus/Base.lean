@@ -67,11 +67,12 @@ noncomputable def diagonalRootBase (r : ℕ) : (diagonalRootDatum.{u} r).Base :=
     calc
       _ = (typeAIndexEquiv r).symm (typeASimpleIndex r ⟨k, hk⟩) := by
         rw [typeAIndexEquiv_symm_typeASimpleIndex]
-        rfl
+        exact Subtype.ext (by simp [diagonalSimpleRootIndex])
       _ = (typeAIndexEquiv r).symm k := congrArg _ he.symm
   · rintro ⟨i, rfl⟩
     exact ⟨typeASimpleIndex r i, by simp, by
-      rw [typeAIndexEquiv_symm_typeASimpleIndex]; rfl⟩
+      rw [typeAIndexEquiv_symm_typeASimpleIndex]
+      exact Subtype.ext (by simp [diagonalSimpleRootIndex])⟩
 
 /-- The support is the image of the Bourbaki simple-root indexing. -/
 theorem diagonalRootBase_support (r : ℕ) :

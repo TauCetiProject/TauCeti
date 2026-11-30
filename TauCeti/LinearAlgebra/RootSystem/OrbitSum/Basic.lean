@@ -470,15 +470,22 @@ theorem mem_foldedIndices_weightMap (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P�
   obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.property
   exact mem_foldedIndices.mpr ⟨φ.indexEquiv i, hi ▸ (φ.weightMap_orbitSum_of_autCongr hφ i).symm⟩
 
+/-- An intertwining equivalence preserves and reflects membership in `foldedIndices`. -/
+theorem mem_foldedIndices_weightMap_iff (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P₂.Aut}
+    (hφ : φ.autCongr σ = σ₂) (v : M) :
+    φ.weightMap v ∈ P₂.foldedIndices σ₂ ↔ v ∈ P.foldedIndices σ := by
+  refine ⟨?_, fun h ↦ φ.mem_foldedIndices_weightMap hφ ⟨v, h⟩⟩
+  rintro ⟨j, hj⟩
+  refine ⟨φ.indexEquiv.symm j, φ.weightEquiv.injective ?_⟩
+  rw [Equiv.weightEquiv_apply, Equiv.weightEquiv_apply, φ.weightMap_orbitSum_of_autCongr hφ,
+    _root_.Equiv.apply_symm_apply, hj]
+
 /-- An intertwining equivalence `φ : P.Equiv P₂` carries `P.foldedIndices σ` onto
 `P₂.foldedIndices σ₂`. -/
 noncomputable def foldedIndicesCongr (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P₂.Aut}
-    (hφ : φ.autCongr σ = σ₂) : P.foldedIndices σ ≃ P₂.foldedIndices σ₂ where
-  toFun v := ⟨φ.weightMap (v : M), φ.mem_foldedIndices_weightMap hφ v⟩
-  invFun w := ⟨(symm P P₂ φ).weightMap (w : M₂), (symm P P₂ φ).mem_foldedIndices_weightMap
-    (by rw [← hφ]; ext x <;> simp [autCongr_apply]) w⟩
-  left_inv _ := Subtype.ext (by simp)
-  right_inv _ := Subtype.ext (by simp)
+    (hφ : φ.autCongr σ = σ₂) : P.foldedIndices σ ≃ P₂.foldedIndices σ₂ :=
+  _root_.Equiv.subtypeEquiv φ.weightEquiv.toEquiv fun v ↦ by
+    simpa [Equiv.weightEquiv_apply] using (φ.mem_foldedIndices_weightMap_iff hφ v).symm
 
 /-- Coercing `φ.foldedIndicesCongr hφ v` applies `φ.weightMap` to `(v : M)`. -/
 @[simp] theorem coe_foldedIndicesCongr_apply (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P₂.Aut}
@@ -490,13 +497,6 @@ noncomputable def foldedIndicesCongr (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P
     (hφ : φ.autCongr σ = σ₂) (w : P₂.foldedIndices σ₂) :
     (((φ.foldedIndicesCongr hφ).symm w : P.foldedIndices σ) : M) =
       φ.weightEquiv.symm (w : M₂) := (rfl)
-
-/-- An intertwining equivalence preserves and reflects membership in `foldedIndices`. -/
-theorem mem_foldedIndices_weightMap_iff (φ : P.Equiv P₂) {σ : P.Aut} {σ₂ : P₂.Aut}
-    (hφ : φ.autCongr σ = σ₂) (v : M) :
-    φ.weightMap v ∈ P₂.foldedIndices σ₂ ↔ v ∈ P.foldedIndices σ :=
-  ⟨fun h ↦ by simpa [foldedIndicesCongr] using ((φ.foldedIndicesCongr hφ).symm ⟨_, h⟩).property,
-    fun h ↦ φ.mem_foldedIndices_weightMap hφ ⟨v, h⟩⟩
 
 end FoldedIndicesCongr
 
