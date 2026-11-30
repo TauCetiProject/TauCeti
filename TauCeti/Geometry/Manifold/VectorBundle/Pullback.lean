@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -156,6 +157,7 @@ theorem contMDiff_lift (f : K) (hf : ContMDiff I' I n f) :
       (Pullback.lift f : TotalSpace F ((f : B' → B) *ᵖ E) → TotalSpace F E) :=
   fun p ↦ contMDiffAt_lift f (hf p.proj)
 
+open TauCeti.ManifoldTotalSpace in
 /-- Pulling back is natural: if a family `φ` of fibrewise maps from `E` to `E'` induces a `C^n` map
 of total spaces, then so does the family `x ↦ φ (f x)` pulled back along a `C^n` map `f`, from
 `f *ᵖ E` to `f *ᵖ E'`. The fibrewise maps need not be linear. -/
@@ -167,8 +169,18 @@ theorem contMDiff_fiberwise {F' : Type*} [NormedAddCommGroup F'] [NormedSpace �
     (f : K) (hf : ContMDiff I' I n f) :
     ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, F')) n
       fun p : TotalSpace F ((f : B' → B) *ᵖ E) ↦
-        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) :=
-  (contMDiff_iff f hf).2 ⟨contMDiff_proj _, hφ.comp (contMDiff_lift f hf)⟩
+        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) := by
+  have hφ' : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
+      (fiberwiseMap (F := F) (F' := F') φ) := by
+    simpa only [fiberwiseMap_eq, Function.comp_def] using
+      (contMDiff_homeomorph n F' E' I).comp
+        (hφ.comp (contMDiff_homeomorph_symm n F E I))
+  have h := contMDiff_fiberwiseMap_pullback f hf hφ'
+  refine ((contMDiff_homeomorph_symm n F' ((f : B' → B) *ᵖ E') I').comp
+    (h.comp (contMDiff_homeomorph n F ((f : B' → B) *ᵖ E) I'))).congr fun p ↦ ?_
+  -- The fibrewise map uses the original fibres through the pullback type alias.
+  erw [Function.comp_apply, Function.comp_apply, fiberwiseMap_homeomorph,
+    Homeomorph.symm_apply_apply]
 
 variable (E) in
 /-- The pullback of a bundle along the identity is the bundle itself: the canonical map
