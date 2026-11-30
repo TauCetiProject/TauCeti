@@ -61,7 +61,8 @@ an a priori estimate in the chart-reading norms (`TauCeti.chartSobolevExtension`
 * **Charts.** A single chart `c` with a cutoff `χ` localizes in both directions: the reading
   `u ↦ χ · (u ∘ c⁻¹)` extends to `H^s(M) → H^s(ℝⁿ)` for a chart partition
   (`TauCeti.chartSobolevReading`), and the pullback `u ↦ (χ u) ∘ c` of Schwartz functions extends
-  to `H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevPullback`). Through them an operator on `H^s(M)` is
+  to `H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevPullback`), compatibly with the inclusions
+  (`TauCeti.chartSobolevInclusion_chartSobolevPullback`). Through them an operator on `H^s(M)` is
   compared with its chart compressions on `ℝⁿ`.
 
 Such families of cutoffs exist on every compact manifold
@@ -435,6 +436,16 @@ theorem chartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ) (u : 𝓢(Coord
     ⟨C, fun v ↦ ?_⟩ u
   rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
   exact hC v
+
+/-- The pullback from a chart commutes with the inclusions: for `r ≤ s`, pulling back
+`v ∈ H^s(ℝⁿ)` into `H^s(M)` and including the result in `H^r(M)` is pulling back `v`, included
+in `H^r(ℝⁿ)`, into `H^r(M)`. -/
+theorem chartSobolevInclusion_chartSobolevPullback (h : r ≤ s) (v : H^{s}(CoordinateSpace n)) :
+    chartSobolevInclusion he ψ h (chartSobolevPullback he ψ hc χ s v) =
+      chartSobolevPullback he ψ hc χ r (BesselPotentialSpace.inclusion h v) := by
+  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s
+    ENNReal.ofNat_ne_top).induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp
 
 end Chart
 
