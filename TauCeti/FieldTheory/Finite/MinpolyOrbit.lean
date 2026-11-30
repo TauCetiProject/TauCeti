@@ -55,7 +55,7 @@ polynomial be irreducible.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
 * `TauCeti.FiniteField.aroots_map_algHom`, `TauCeti.FiniteField.aroots_map_pow_card`: a
-  `k`-algebra endomorphism of a field `K`, in particular the `q`-th power map, permutes the roots
+  `k`-algebra endomorphism of a domain `K`, in particular the `q`-th power map, permutes the roots
   in `K` of every `p : k[X]`, with multiplicity.
 * `TauCeti.FiniteField.exists_algHom_units_eq`: a nonzero root in `K` of an irreducible `P` over
   `k` is the image of a unit of a finite field of degree `deg P` over `k` under a `k`-algebra map.
@@ -193,34 +193,33 @@ end IrreducibleRoots
 
 /-! ### Algebra endomorphisms permute roots
 
-A `k`-algebra endomorphism `σ` of a field `K` sends roots of `p : k[X]` to roots, injectively, so it
-permutes the roots in `K` with multiplicity. For finite `k` this applies to the `q`-th power map.
-A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
+A `k`-algebra endomorphism `σ` of a domain `K` sends the roots of `p : k[X]` in `K`, with
+multiplicity, into the roots of `σ p = p`, so it permutes them. For finite `k` this applies to the
+`q`-th power map. A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
 
 section MapRoots
 
-variable {K : Type*} [Field K]
+variable {K : Type*} [CommRing K]
 
-section
-
-variable {k : Type*} [Field k] [Algebra k K]
-
-/-- A `k`-algebra endomorphism `σ` of a field `K` permutes the roots in `K` of every `p : k[X]`,
+/-- A `k`-algebra endomorphism `σ` of a domain `K` permutes the roots in `K` of every `p : k[X]`,
 with multiplicity. -/
-theorem aroots_map_algHom (σ : K →ₐ[k] K) (p : k[X]) : (p.aroots K).map σ = p.aroots K := by
+theorem aroots_map_algHom [IsDomain K] {k : Type*} [CommRing k] [Algebra k K] (σ : K →ₐ[k] K)
+    (p : k[X]) : (p.aroots K).map σ = p.aroots K := by
+  by_cases hp : p.map (algebraMap k K) = 0
+  · simp [aroots_def, hp]
   -- The roots of `p` map into the roots of `σ p = p`, and there are as many of them.
   have h_le : (p.aroots K).map σ ≤ p.aroots K := by
-    have h := map_roots_le_of_injective (p.map (algebraMap k K)) (σ : K →+* K).injective
+    have h := map_roots_le (p := p.map (algebraMap k K)) (f := (σ : K →+* K))
+      (by rwa [Polynomial.map_map, AlgHom.comp_algebraMap])
     rwa [Polynomial.map_map, AlgHom.comp_algebraMap] at h
   exact Multiset.eq_of_le_of_card_le h_le (by simp)
 
 /-- For `k` finite with `q` elements, the `q`-th power map permutes the roots in `K` of every
 `p : k[X]`, with multiplicity. -/
-theorem aroots_map_pow_card [Fintype k] (p : k[X]) :
+theorem aroots_map_pow_card [IsDomain K] {k : Type*} [Field k] [Fintype k] [Algebra k K]
+    (p : k[X]) :
     (p.aroots K).map (· ^ Fintype.card k) = p.aroots K := by
   rw [← _root_.FiniteField.coe_frobeniusAlgHom, aroots_map_algHom]
-
-end
 
 /-- A nonzero root `x ∈ K` of an irreducible `P` over a finite field `k` is the image of a unit `a`
 of a finite field `L ⊇ k` of degree `deg P` (namely `L = k[X]/(P)`) under a `k`-algebra map
