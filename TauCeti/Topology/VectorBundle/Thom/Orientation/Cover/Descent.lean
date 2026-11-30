@@ -178,29 +178,11 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
   [VectorBundle ℝ F E] {ι : Type} [Fintype ι] (hι : Fintype.card ι = finrank ℝ F)
   (k : Type w) [CommRing k]
 
-/-- The action of `ℤˣ` on the total space of the Thom pair of the orientation cover, lifted from the
-deck involution (`TauCeti.VectorBundleOrientationCover.thomPairFstMulAction`). -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairSndMulAction`). -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction
-
-/-- The units act continuously on the total space of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairFstMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
-
-/-- The units act continuously on the nonzero vectors of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairSndMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction_continuousConstSMul
+-- The actions of `ℤˣ` on the Thom pair of the orientation cover, lifted from the deck involution,
+-- and their continuity: the instances through which `isQuotientCoveringMap_coverThomPairMap_fst`
+-- and `isQuotientCoveringMap_coverThomPairMap_snd` are stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIntThomPairSnd
+  instContinuousConstSMulUnitsIntThomPairFst instContinuousConstSMulUnitsIntThomPairSnd
 
 /-! ### Descent of the equivariant Thom isomorphism -/
 

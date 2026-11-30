@@ -528,6 +528,10 @@ theorem associatedLocalSystemTrivialIso_twistedChainComplex_inv_naturality_over
   rw [IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom] at h
   rw [Iso.eq_inv_comp, ← h]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, ← Functor.map_comp, Iso.hom_inv_id]
+  rw [CategoryTheory.Functor.map_id, Category.comp_id]
+  -- The identities of `Rep.res (MonoidHom.id G) (Rep.trivial k G M)` and of `Rep.trivial k G M`
+  -- agree by definition (`Rep.res_id`); `rw` cannot use that lemma, as the morphism's type
+  -- depends on the object.
   rfl
 
 end Naturality

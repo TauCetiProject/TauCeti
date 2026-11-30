@@ -87,37 +87,11 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
   (hφ : Continuous fun v : TotalSpace F E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
   (k : Type w) [CommRing k]
 
-/-- The action of `ℤˣ` on the total space of the Thom pair of the orientation cover. -/
-local instance instMulActionUnitsIntThomPairFstOfFiberwise {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] :
-    MulAction ℤˣ
-      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the orientation cover. -/
-local instance instMulActionUnitsIntThomPairSndOfFiberwise {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] :
-    MulAction ℤˣ
-      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction
-
-/-- The units act continuously on the total space of the Thom pair of the orientation cover. -/
-local instance instContinuousConstSMulUnitsIntThomPairFstOfFiberwise {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] :
-    ContinuousConstSMul ℤˣ
-      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
-
-/-- The units act continuously on the nonzero vectors of the Thom pair of the orientation cover. -/
-local instance instContinuousConstSMulUnitsIntThomPairSndOfFiberwise {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] :
-    ContinuousConstSMul ℤˣ
-      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction_continuousConstSMul
+-- The actions of `ℤˣ` on the Thom pairs of the orientation covers, and their continuity: the
+-- instances through which `isQuotientCoveringMap_coverThomPairMap_fst` and
+-- `thomPairTwistedChainMap` are stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIntThomPairSnd
+  instContinuousConstSMulUnitsIntThomPairFst instContinuousConstSMulUnitsIntThomPairSnd
 
 omit [FiniteDimensional ℝ F] in
 /-- The lift of `φ` to the Thom pairs of the orientation covers lies over the map of orientation
@@ -198,11 +172,10 @@ private theorem associatedTwistedChainMap_comp_twistedChainComplexCoefficientIso
   refine Eq.trans ?_ ((IsQuotientCoveringMap.associatedLocalSystemMap_comp_mapOver_assoc
     (isQuotientCoveringMap_proj (F := F) (E := E') hι).ulift k
     (isQuotientCoveringMap_proj hι).ulift y hy (𝟙 _) hz _ _ _).symm.trans h)
-  -- Both sides are now the same composite up to `Rep.resMap (MonoidHom.id _) β = β ≫ 𝟙 _` and the
-  -- two spellings `TopCat.Hom.hom (𝟙 B)` and `ContinuousMap.id B` of the identity, which agree by
-  -- definition.
-  rw [Category.assoc, Category.assoc]
-  congr 2
+  simp only [Category.assoc, TopCat.hom_id, Rep.resMap_id]
+  -- The two sides differ only by a final `≫ 𝟙 (Rep.res (MonoidHom.id _) X)`, an identity of `X`
+  -- by definition (`Rep.res_id`); `Category.comp_id` does not match it syntactically.
+  rfl
 
 /-- **Naturality of the chain-level twisted Thom map along fibrewise isomorphisms.** Let
 `φ b : E'_b ≃ E_b` be a fibrewise isomorphism of real vector bundles over `B` with model fibre `F`
@@ -274,9 +247,9 @@ theorem thomPairTwistedChainMap_naturality_of_fiberwise
       (congrArg TopPair.Hom.fst
         (coverThomPairMapOfFiberwise_comp_coverThomPairMap (g := ContinuousMap.id B) hι hφ)).symm]
   simp only [Category.assoc]
-  -- `erw`: the actions of `ℤˣ` on the Thom pairs of the covers enter `hnat` through the local
-  -- instances of this file and `thomPairTwistedChainMap_def` through those of its own file, which
-  -- agree only after unfolding them.
+  -- `erw`: after the rewrites above, the composite in the goal is type-correct only up to
+  -- unfolding semireducible definitions, so `rw` does not find the left-hand side of `hnat` in it.
+  -- The actions of `ℤˣ` on both sides are the same instances.
   erw [← reassoc_of% hnat]
   rw [ComplexShape.Embedding.extendFunctor_map, ComplexShape.Embedding.extendFunctor_map,
     ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp,

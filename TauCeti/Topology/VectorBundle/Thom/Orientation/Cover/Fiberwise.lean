@@ -201,11 +201,10 @@ theorem deckThomPairMap_comp_coverThomPairMapOfFiberwise :
 
 section UnitsAction
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
-of a bundle to its orientation cover. -/
-local instance instMulActionUnitsIntCoverThomPairFst : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
+-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
+-- of a bundle to its orientation cover, through which `isQuotientCoveringMap_coverThomPairMap_fst`
+-- is stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst
 
 /-- The lift of `φ` is equivariant for the actions `thomPairFstMulAction` of `ℤˣ` on the total
 spaces of the Thom pairs of the pull-backs, in which `-1` acts by the lifted deck involution. -/
