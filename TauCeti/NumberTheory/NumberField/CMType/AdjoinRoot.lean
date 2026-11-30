@@ -25,7 +25,7 @@ namespace TauCeti.CMType
 variable {E : Type*} [Field E] {P : E[X]} [Fact (Irreducible P)]
 
 /-- Embeddings over the chosen CM type sending the adjoined root to distinct roots give distinct
-infinite places. The proof uses injectivity of places on the induced CM type. -/
+infinite places. -/
 theorem infinitePlace_mk_lift_injective {ι : Type*} (Φ : TauCeti.CMType E)
     {r : InfinitePlace E → ι → ℂ} (hr : ∀ w i, P.eval₂ (Φ.embedding w) (r w i) = 0)
     (hinj : ∀ w, Function.Injective (r w)) :

@@ -228,8 +228,7 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
     rwa [Units.coe_map, Units.coe_map]
 
 /-- Prescribe signs along a finite family of embeddings inducing distinct infinite places,
-with a finite idele whose norm cancels the resulting principal idele. Unspecified places receive
-sign `1`. -/
+with a finite idele whose norm cancels the resulting principal idele. -/
 theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
     {ι : Type*} [Fintype ι] (ψ : ι → L →+* ℂ)
     (hinj : Function.Injective fun i ↦ InfinitePlace.mk (ψ i)) {η : ι → SignType}

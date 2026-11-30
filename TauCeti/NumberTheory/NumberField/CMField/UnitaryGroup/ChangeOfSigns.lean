@@ -67,7 +67,7 @@ open scoped NumberField.AdeleRing ComplexOrder
 namespace Polynomial
 
 variable {n : Type*} [Fintype n]
-  {E : Type*} [Field E] [NumberField E] [IsCMField E] {P : E[X]}
+  {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- **The polynomials of the change of signs.** Let `P` be an irreducible polynomial over the CM
 field `E` of degree `#n` such that `E[X]/(P)` is CM, `Φ` a CM type and `η w i` signs at the
@@ -76,8 +76,8 @@ polynomials `δ` and `c` over `E` and `g` over the finite adeles `𝔸_f` of `E`
 `η w i * δ^{Φ_w}(r_{w,i}) > 0` at the `i`-th root `r_{w,i}`, `X * c ≡ ν'` modulo `P` for every
 `ν'` with `conj r * r = ν'` at all complex roots `r` of `P`, and `(conj g)(c) * g ≡ δ` modulo `P`
 over `𝔸_f`. -/
-theorem exists_sign_mul_eval_pos_and_dvd [Fact (Irreducible P)] [IsCMField (AdjoinRoot P)]
-    (hdeg : P.natDegree = Fintype.card n) (Φ : TauCeti.CMType E)
+theorem exists_sign_mul_eval_pos_and_dvd (P : E[X]) [Fact (Irreducible P)]
+    [IsCMField (AdjoinRoot P)] (hdeg : P.natDegree = Fintype.card n) (Φ : TauCeti.CMType E)
     {η : InfinitePlace E → n → SignType} (hη : ∏ w, ∏ i, η w i = 1) :
     ∃ (δ c : E[X]) (g : 𝔸ᶠ[E][X]),
       (∀ w i, 0 < (η w i : ℂ) * (δ.map (Φ.embedding w)).eval
@@ -171,7 +171,7 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute (P : E[X])
   have : Fact (Irreducible P) := ⟨hirr⟩
   have : IsCMField (AdjoinRoot P) :=
     AdjoinRoot.isCMField (a := (ν : E)) (by simpa only [map_ratCast] using hν)
-  obtain ⟨δ, c, g, hδ, hc, hg⟩ := Polynomial.exists_sign_mul_eval_pos_and_dvd hdeg Φ hη
+  obtain ⟨δ, c, g, hδ, hc, hg⟩ := P.exists_sign_mul_eval_pos_and_dvd hdeg Φ hη
   refine ⟨g, fun y hy ↦ ?_⟩
   subst hy
   let w : InfinitePlace E := .mk (Classical.choice inferInstance)

@@ -68,8 +68,6 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
-  The continuous map `a ↦ star (ext (star a))` extends the diagonal inclusion, so it equals `ext`
-  by density. The singly conjugated maps restrict to the inclusion composed with conjugation.
 * `RingEquiv.finiteAdeleEquiv_star`: transport of finite adeles along an
   isomorphism of CM fields commutes with conjugation.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set

@@ -121,7 +121,11 @@ theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
   let τ : Gal(K/ℚ) := (RingEquiv.ofRingHom σ σ hσσ hσσ).toRatAlgEquiv
   have hτ (φ : K →+* ℂ) : IsConj φ τ := by
     ext x
-    exact (ComplexEmbedding.conjugate_coe_eq φ x).trans (hf x φ).symm
+    -- `τ` is `σ` (whose underlying function is `f`) wrapped via `RingEquiv.ofRingHom` and
+    -- `RingEquiv.toRatAlgEquiv`.
+    have hτx : (τ : K →+* K) x = f x := rfl
+    rw [ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, hτx]
+    exact (hf x φ).symm
   refine isCMField_of_forall_isConj ((isConj_ne_one_iff (hτ φ₀)).2 ?_) hτ
   exact isComplex_mk_iff.mp (IsTotallyComplex.isComplex (InfinitePlace.mk φ₀))
 

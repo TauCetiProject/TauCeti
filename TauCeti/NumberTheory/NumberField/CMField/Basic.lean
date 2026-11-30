@@ -119,8 +119,8 @@ variable {K} in
 embedding `φ`, `star (φ x) * φ x = φ a`. -/
 theorem star_apply_mul_apply_eq_apply_iff {φ : K →+* ℂ} {x a : K} :
     star (φ x) * φ x = φ a ↔ star x * x = a := by
-  rw [← φ.injective.eq_iff, map_mul, star_eq_complexConj, complexEmbedding_complexConj]
-  rfl
+  rw [← φ.injective.eq_iff, map_mul, star_eq_complexConj, complexEmbedding_complexConj,
+    starRingEnd_apply]
 
 /-- Complex conjugation of a CM field, as a ring automorphism, is an involution. -/
 @[simp]

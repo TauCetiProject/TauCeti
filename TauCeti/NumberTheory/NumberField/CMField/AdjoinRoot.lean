@@ -53,8 +53,8 @@ theorem isCMField [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {a : E}
     RingHom.ext fun a ↦ complexEmbedding_complexConj E (φ.comp (algebraMap E (AdjoinRoot P))) a
   have hroot : φ (algebraMap E (AdjoinRoot P) a / root P) = conj (φ (root P)) := by
     rw [map_div₀, starRingEnd_apply, TauCeti.star_eq_div_of_star_mul_self_eq (ha _ _
-      (apply_root_mem_roots_map φ (Polynomial.map_ne_zero (Fact.out : Irreducible P).ne_zero)))]
-    rfl
+      (apply_root_mem_roots_map φ (Polynomial.map_ne_zero (Fact.out : Irreducible P).ne_zero))),
+      RingHom.comp_apply, AdjoinRoot.algebraMap_eq]
   rw [← aeval_eq]
   simp only [aeval_def, hom_eval₂, eval₂_map, hroot, ← RingHom.comp_assoc, hE]
 
