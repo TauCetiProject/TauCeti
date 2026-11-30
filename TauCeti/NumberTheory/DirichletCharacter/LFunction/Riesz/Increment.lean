@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
@@ -34,28 +35,6 @@ open scoped ArithmeticFunction
 
 namespace TauCeti.DirichletCharacter
 
--- The logarithm from integrating on the shifted vertical edge costs one factor of `log Q`.
-private theorem exists_box_contour_log_bound {d : ℝ} (hd : 0 < d) :
-    ∃ B : ℝ, 0 < B ∧ ∀ Q : ℝ, 2 ≤ Q →
-      log (1 + Q / 2 / d) ≤ B * log Q := by
-  let m := 1 / 2 + 1 / (2 * d)
-  have hm : 0 < m := by dsimp [m]; positivity
-  refine ⟨1 + |log m| / log 2, by positivity, fun Q hQ ↦ ?_⟩
-  have hQ₀ : 0 < Q := by linarith
-  have hlog₂ : 0 < log 2 := log_pos (by norm_num)
-  have hlog := log_le_log (by norm_num : (0 : ℝ) < 2) hQ
-  calc
-    log (1 + Q / 2 / d) ≤ log (Q * m) := by
-      apply log_le_log (by positivity)
-      have heq : Q * m = Q / 2 + Q / 2 / d := by dsimp [m]; ring
-      rw [heq]
-      nlinarith
-    _ = log Q + log m := log_mul hQ₀.ne' hm.ne'
-    _ ≤ (1 + |log m| / log 2) * log Q := by
-      have h := mul_le_mul_of_nonneg_left hlog (by positivity : 0 ≤ |log m| / log 2)
-      rw [div_mul_cancel₀ _ hlog₂.ne'] at h
-      linarith [le_abs_self (log m)]
-
 /-- In a zero-free box of width `δ₀` and height `Q`, the residue-corrected increment of the
 first Riesz sum is bounded uniformly in the nonprincipal character. The smaller width
 `δ₀ - δ` is the distance from the shifted contour to the line `Re s = 1`. -/
@@ -69,7 +48,12 @@ theorem exists_norm_rieszSum_sub_add_mul_logDeriv_le_of_zeroFree_box {δ₀ δ :
             (z * η : ℝ) * logDeriv χ.LFunction 1‖ ≤
             K * log Q * (η * z ^ (1 - δ₀ + δ) * log Q + z ^ 2 / Q) := by
   obtain ⟨C, hC, hbound⟩ := exists_norm_logDeriv_LFunction_le_of_zeroFree_box
-  obtain ⟨B, hB, hlogbound⟩ := exists_box_contour_log_bound (sub_pos.mpr hδδ₀)
+  -- The logarithm from integrating on the shifted vertical edge costs one factor of `log Q`.
+  let B := 1 + log (1 + 1 / (2 * (δ₀ - δ))) / log 2
+  have hB : 0 < B := by
+    have : 0 ≤ log (1 + 1 / (2 * (δ₀ - δ))) :=
+      log_nonneg (by have := sub_pos.mpr hδδ₀; simp only [le_add_iff_nonneg_right]; positivity)
+    dsimp [B]; positivity
   let A := C * (1 + 1 / δ ^ 2)
   let D := |(logDeriv riemannZeta 2).re|
   let M := max (4 * A * B) (2 * (20 * A + 10 * D / log 2))
@@ -94,7 +78,9 @@ theorem exists_norm_rieszSum_sub_add_mul_logDeriv_le_of_zeroFree_box {δ₀ δ :
       ((abs_le.mpr hs.2).trans (by linarith)))
     (fun s hs ↦ hbound χ hχ hq (by linarith) hδ hbox hs.1.1 (abs_le.mpr hs.2))
   have hgap : 1 - σ = δ₀ - δ := by dsimp [σ]; ring
-  have hL : log (1 + Q / 2 / (1 - σ)) ≤ B * log Q := hgap ▸ hlogbound Q hQ
+  have hL : log (1 + Q / 2 / (1 - σ)) ≤ B * log Q := by
+    rw [hgap, show Q / 2 / (δ₀ - δ) = 1 / (2 * (δ₀ - δ)) * Q by field_simp]
+    exact log_one_add_mul_le_mul_log (by have := sub_pos.mpr hδδ₀; positivity) hQ
   have hcoeff : 20 * (A * log Q) - 10 * (logDeriv riemannZeta 2).re ≤
       (20 * A + 10 * D / log 2) * log Q := by
     calc

@@ -25,6 +25,8 @@ terms for `r ≥ 0`, since `log (2 + r) ≥ log 2 ≥ 1/2`.
   `p log t ≤ p log (1 + t) + |p| log 2`.
 * `Real.mul_add_two_mul_log_le`: for `c ≥ 0` and `r ≥ 1`,
   `(c r + 2) log (c r + 2) ≤ (c + 2) (2 log (c + 2) + 1) r log (1 + r)`.
+* `Real.log_one_add_mul_le_mul_log`: for `a ≥ 0` and `x ≥ 2`,
+  `log (1 + a x) ≤ (1 + log (1 + a) / log 2) log x`.
 -/
 
 public section
@@ -112,5 +114,23 @@ theorem mul_add_two_mul_log_le {c r : ℝ} (hc : 0 ≤ c) (hr : 1 ≤ r) :
     dsimp [D]
     nlinarith [h]
   exact hprod
+
+/-- For a nonnegative slope `a` and `x ≥ 2`, the logarithm of the affine scale `1 + a x` is at
+most a constant depending only on `a` times `log x`. -/
+theorem log_one_add_mul_le_mul_log {a x : ℝ} (ha : 0 ≤ a) (hx : 2 ≤ x) :
+    log (1 + a * x) ≤ (1 + log (1 + a) / log 2) * log x := by
+  have hx₀ : 0 < x := by linarith
+  have hlog₂ : 0 < log 2 := log_pos (by norm_num)
+  have hlog : log 2 ≤ log x := log_le_log (by norm_num) hx
+  have ha₁ : 0 ≤ log (1 + a) := log_nonneg (by linarith)
+  calc
+    log (1 + a * x) ≤ log ((1 + a) * x) :=
+      log_le_log (by positivity) (by nlinarith)
+    _ = log (1 + a) + log x := log_mul (by positivity) hx₀.ne'
+    _ ≤ log (1 + a) / log 2 * log x + log x := by
+      gcongr
+      rw [div_mul_eq_mul_div, le_div_iff₀ hlog₂]
+      exact mul_le_mul_of_nonneg_left hlog ha₁
+    _ = (1 + log (1 + a) / log 2) * log x := by ring
 
 end Real
