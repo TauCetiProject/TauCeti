@@ -18,10 +18,9 @@ On the Euclidean product `WithLp 2 (E × D)` of finite-dimensional real inner pr
 partial Fourier transforms `Real.partialFourierSnd` and `Real.partialFourierFst` (the Fourier
 transform in one of the two variables) preserve Schwartz space. This file packages them as linear
 maps `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` of
-`𝓢(WithLp 2 (E × D), F)` and records, for Schwartz functions, the properties of
-AnalyticNumberTheoryPartII §5.3g at the real places: either composite of the two partial
-transforms is the Fourier transform, so they commute; and each applied twice reflects its own
-variable, so it is bijective.
+`𝓢(WithLp 2 (E × D), F)` and records, for Schwartz functions, that either composite of the two
+partial transforms is the Fourier transform, so they commute, and that each applied twice reflects
+its own variable, so it is bijective.
 
 Both are instances of one construction, the transform in the `D`-variable on a
 finite-dimensional space `V` split as `E × D` by a continuous linear equivalence `e`, for any
@@ -44,7 +43,7 @@ smoothness and the decay of every derivative.
   the second variable followed by that in the first, and
   `SchwartzMap.partialFourierFst_partialFourierSnd_comm`: the two commute.
 * `SchwartzMap.partialFourierSnd_partialFourierSnd`: applied twice, the partial transform in the
-  second variable is `f ↦ f (x, -y)`; `SchwartzMap.bijective_partialFourierSnd`.
+  second variable is `f ↦ f (x, -y)`; `SchwartzMap.partialFourierSnd_bijective`.
 
 ## References
 
@@ -75,8 +74,7 @@ private def pf (f : E × D → F) (p : E × D) : F :=
 its slice at `x`, evaluated at `η`. -/
 private theorem pf_eq_fourier_slice (f : 𝓢(E × D, F)) (p : E × D) :
     pf f p = 𝓕 (sliceRightCLM ℂ p.1 f) p.2 := by
-  rw [fourier_coe, coe_sliceRightCLM]
-  rfl
+  rw [pf, fourier_coe, coe_sliceRightCLM]
 
 private theorem pf_add (f g : 𝓢(E × D, F)) : pf ⇑(f + g) = pf f + pf g := by
   ext p
@@ -124,26 +122,6 @@ private theorem norm_pow_mul_pf_le (f : 𝓢(E × D, F)) (k : ℕ) :
   calc ‖p‖ ^ k * ‖𝓕 g p.2‖ ≤ (‖p.1‖ ^ k + ‖p.2‖ ^ k) * ‖𝓕 g p.2‖ := by gcongr
     _ ≤ _ := by rw [add_mul]; exact add_le_add h₁ h₂
 
-omit [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
-/-- A Schwartz function on `E × D` is bounded by an integrable function of the second variable,
-uniformly in the first. -/
-private theorem exists_norm_le_one_add_norm_snd {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (g : 𝓢(E × D, G)) :
-    ∃ C, ∀ x y, ‖g (x, y)‖ ≤ C * (1 + ‖y‖) ^ (-((Module.finrank ℝ D + 1 : ℕ) : ℝ)) := by
-  set N := Module.finrank ℝ D + 1
-  refine ⟨2 ^ N * (Finset.Iic (N, 0)).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) g,
-    fun x y ↦ ?_⟩
-  have h := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, 0)) le_rfl le_rfl g (x, y)
-  rw [norm_iteratedFDeriv_zero] at h
-  have hy : (1 + ‖y‖) ^ N ≤ (1 + ‖(x, y)‖) ^ N := by
-    gcongr
-    exact norm_snd_le (x, y)
-  rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
-    le_div_iff₀ (by positivity)]
-  calc ‖g (x, y)‖ * (1 + ‖y‖) ^ N ≤ (1 + ‖(x, y)‖) ^ N * ‖g (x, y)‖ := by
-        rw [mul_comm]; gcongr
-    _ ≤ _ := h
-
 /-! ### The partial transform along a splitting `V ≃ E × D`
 
 The derivatives are taken on a space `V` identified with `E × D` by `e`, rather than on `E × D`
@@ -161,12 +139,20 @@ omit [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
 private theorem slice_eq (f : 𝓢(V, F)) (x : E) :
     ⇑(sliceRightCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ e.symm f)) =
       fun y ↦ f (e.symm (x, y)) := by
-  rw [coe_sliceRightCLM]
-  rfl
+  ext y
+  rw [sliceRightCLM_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply]
+
+/-- The slices `y ↦ g (e⁻¹ (x, y))` of a Schwartz function are integrable. -/
+private theorem integrable_slice {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : 𝓢(V, G)) (x : E) : Integrable fun y : D ↦ g (e.symm (x, y)) := by
+  have := (sliceRightCLM ℝ x (compCLMOfContinuousLinearEquiv ℝ e.symm g)).integrable
+    (μ := (volume : Measure D))
+  simpa only [coe_sliceRightCLM, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply]
+    using this
 
 private theorem pfe_eq_pf (f : 𝓢(V, F)) (v : V) :
-    pfe e f v = pf (compCLMOfContinuousLinearEquiv ℂ e.symm f) (e v) :=
-  rfl
+    pfe e f v = pf (compCLMOfContinuousLinearEquiv ℂ e.symm f) (e v) := by
+  simp only [pfe, pf, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply]
 
 private theorem pfe_add (f g : 𝓢(V, F)) : pfe e ⇑(f + g) = pfe e f + pfe e g := by
   ext v
@@ -233,43 +219,29 @@ private theorem hasFDerivAt_integrand (f : 𝓢(V, F)) (y : D) (v : V) :
   · ext q
     simp [Circle.smul_def, innerSL_apply_apply ℝ]
   · refine ContinuousLinearMap.ext fun w ↦ ?_
-    simp only [Circle.smul_def, smul_apply, pfeDeriv_apply_apply,
-      ContinuousLinearEquiv.apply_symm_apply, neg_smul, smul_add, smul_neg, innerSL_apply_apply ℝ,
-      smul_eq_mul, mul_one, Function.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.coe_snd', projFst,
-      ContinuousLinearMap.smul_comp, add_apply, ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.inl_apply, ContinuousLinearMap.smulRight_apply,
-      VectorFourier.fourierSMulRight_apply, Complex.real_smul, neg_mul, mul_neg, add_right_inj,
-      neg_inj]
-    rw [← Complex.coe_smul, smul_smul, smul_smul, mul_assoc]
+    simp [Circle.smul_def, pfeDeriv_apply_apply, projFst, innerSL_apply_apply ℝ,
+      VectorFourier.fourierSMulRight_apply, ← Complex.coe_smul, smul_smul, mul_assoc]
 
 /-- The partial transform is differentiable, with derivative the partial transform of
 `pfeDeriv e f`. -/
 private theorem hasFDerivAt_pfe (f : 𝓢(V, F)) (v : V) :
     HasFDerivAt (pfe e f) (pfe e (pfeDeriv e f) v) v := by
-  obtain ⟨C, hC⟩ := exists_norm_le_one_add_norm_snd
-    (compCLMOfContinuousLinearEquiv ℝ e.symm (pfeDeriv e f))
+  obtain ⟨C, hC⟩ := exists_norm_le_mul_one_add_norm_snd_rpow_neg
+    (compCLMOfContinuousLinearEquiv ℝ e.symm (pfeDeriv e f)) (Module.finrank ℝ D + 1)
   have hchar (q : V) : Continuous fun y : D ↦ 𝐞 (-⟪y, (e q).2⟫) :=
     continuous_fourierChar.comp (by fun_prop)
-  have hint : Integrable fun y ↦ pfeDeriv e f (e.symm ((e v).1, y)) := by
-    have := (sliceRightCLM ℝ (e v).1
-      (compCLMOfContinuousLinearEquiv ℝ e.symm (pfeDeriv e f))).integrable
-      (μ := (volume : Measure D))
-    rwa [coe_sliceRightCLM] at this
   rw [show pfe e f = fun q ↦ ∫ y, 𝐞 (-⟪y, (e q).2⟫) • f (e.symm ((e q).1, y)) from
     funext fun q ↦ fourier_eq _ _, pfe, fourier_eq]
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le
     (bound := fun y ↦ C * (1 + ‖y‖) ^ (-((Module.finrank ℝ D + 1 : ℕ) : ℝ))) Filter.univ_mem
     (Filter.Eventually.of_forall fun q ↦
       ((hchar q).smul (f.continuous.comp (by fun_prop))).aestronglyMeasurable) ?_
-    ((fourierIntegral_convergent_iff (e v).2).mpr hint).aestronglyMeasurable
+    ((fourierIntegral_convergent_iff (e v).2).mpr
+      (integrable_slice e (pfeDeriv e f) (e v).1)).aestronglyMeasurable
     (ae_of_all _ fun y q _ ↦ by simpa [Circle.smul_def, norm_smul] using hC (e q).1 y)
     ((integrable_one_add_norm (by push_cast; linarith)).const_mul C)
     (ae_of_all _ fun y q _ ↦ hasFDerivAt_integrand e f y q)
-  have := (sliceRightCLM ℂ (e v).1 (compCLMOfContinuousLinearEquiv ℂ e.symm f)).integrable
-    (μ := (volume : Measure D))
-  rw [slice_eq] at this
-  exact (fourierIntegral_convergent_iff (e v).2).mpr this
+  exact (fourierIntegral_convergent_iff (e v).2).mpr (integrable_slice e f (e v).1)
 
 variable [FiniteDimensional ℝ V]
 
@@ -292,14 +264,10 @@ private theorem fderiv_pfe (f : 𝓢(V, F)) :
   ext1 v
   rw [(hasFDerivAt_pfe e f v).fderiv]
   refine ContinuousLinearMap.ext fun w ↦ ?_
-  have hint := (sliceRightCLM ℝ (e v).1
-    (compCLMOfContinuousLinearEquiv ℝ e.symm (pfeDeriv e f))).integrable
-    (μ := (volume : Measure D))
-  rw [coe_sliceRightCLM] at hint
   set b := Module.finBasis ℝ V
   have hb (i) : pfe e (pfeDerivBasis e f i) v = pfe e (pfeDeriv e f) v (b i) := by
     simp only [pfe, pfeDerivBasis, evalCLM_apply_apply]
-    exact (fourier_continuousLinearMap_apply hint).symm
+    exact (fourier_continuousLinearMap_apply (integrable_slice e (pfeDeriv e f) (e v).1)).symm
   rw [sum_apply]
   conv_lhs => rw [← b.sum_repr w]
   rw [map_sum]
@@ -359,6 +327,9 @@ private def pfeLinear : 𝓢(V, F) →ₗ[ℂ] 𝓢(V, F) where
   map_add' f g := ext fun v ↦ congrFun (pfe_add e f g) v
   map_smul' c f := ext fun v ↦ congrFun (pfe_smul e c f) v
 
+private theorem pfeLinear_apply (f : 𝓢(V, F)) (v : V) : pfeLinear e f v = pfe e f v :=
+  rfl
+
 end Core
 
 section Partial
@@ -383,15 +354,21 @@ omit [MeasurableSpace E] [BorelSpace E] in
 @[simp]
 theorem coe_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F)) :
     ⇑(partialFourierSnd f) = Real.partialFourierSnd ⇑f := by
-  ext
-  rfl
+  ext p
+  rw [partialFourierSnd, pfeLinear_apply, pfe, Real.partialFourierSnd_apply]
+  simp only [prodContinuousLinearEquiv_apply, prodContinuousLinearEquiv_symm_apply, ofLp_fst,
+    ofLp_snd]
 
 omit [MeasurableSpace D] [BorelSpace D] in
 @[simp]
 theorem coe_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F)) :
     ⇑(partialFourierFst f) = Real.partialFourierFst ⇑f := by
-  ext
-  rfl
+  ext p
+  rw [partialFourierFst, pfeLinear_apply, pfe, Real.partialFourierFst_apply]
+  simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply,
+    prodContinuousLinearEquiv_apply, prodContinuousLinearEquiv_symm_apply,
+    ContinuousLinearEquiv.prodComm_apply, ContinuousLinearEquiv.prodComm_symm, Prod.swap_prod_mk,
+    Prod.fst_swap, Prod.snd_swap, ofLp_fst, ofLp_snd]
 
 /-- The Fourier transform of a Schwartz function on `WithLp 2 (E × D)` is its partial transform
 in the second variable followed by the partial transform in the first. -/
@@ -439,13 +416,12 @@ theorem partialFourierSnd_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F))
     (p : WithLp 2 (E × D)) :
     partialFourierSnd (partialFourierSnd f) p = f (WithLp.toLp 2 (p.fst, -p.snd)) := by
   rw [coe_partialFourierSnd, coe_partialFourierSnd]
-  refine Real.partialFourierSnd_partialFourierSnd f.continuous (fun x ↦ ?_) (fun x ↦ ?_) p
-  all_goals
-    obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_snd f x
-    rw [← hg]
+  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_snd f p.fst
+  refine Real.partialFourierSnd_partialFourierSnd ?_ ?_ ?_ <;> rw [← hg]
   · exact g.integrable (μ := volume)
   · rw [← fourier_coe]
     exact (𝓕 g).integrable (μ := volume)
+  · exact g.continuous.continuousAt
 
 omit [MeasurableSpace D] [BorelSpace D] in
 /-- **Fourier inversion for the partial transform in the first variable**: on Schwartz space,
@@ -454,13 +430,12 @@ theorem partialFourierFst_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F))
     (p : WithLp 2 (E × D)) :
     partialFourierFst (partialFourierFst f) p = f (WithLp.toLp 2 (-p.fst, p.snd)) := by
   rw [coe_partialFourierFst, coe_partialFourierFst]
-  refine Real.partialFourierFst_partialFourierFst f.continuous (fun y ↦ ?_) (fun y ↦ ?_) p
-  all_goals
-    obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_fst f y
-    rw [← hg]
+  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_fst f p.snd
+  refine Real.partialFourierFst_partialFourierFst ?_ ?_ ?_ <;> rw [← hg]
   · exact g.integrable (μ := volume)
   · rw [← fourier_coe]
     exact (𝓕 g).integrable (μ := volume)
+  · exact g.continuous.continuousAt
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The partial Fourier transform in the second variable has order four on Schwartz space. -/
@@ -468,8 +443,8 @@ theorem partialFourierSnd_four (f : 𝓢(WithLp 2 (E × D), F)) :
     partialFourierSnd (partialFourierSnd (partialFourierSnd (partialFourierSnd f))) = f := by
   ext p
   rw [partialFourierSnd_partialFourierSnd, partialFourierSnd_partialFourierSnd]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, neg_neg]
-  rfl
+  simp only [toLp_fst, toLp_snd, neg_neg]
+  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
 
 omit [MeasurableSpace D] [BorelSpace D] in
 /-- The partial Fourier transform in the first variable has order four on Schwartz space. -/
@@ -477,12 +452,12 @@ theorem partialFourierFst_four (f : 𝓢(WithLp 2 (E × D), F)) :
     partialFourierFst (partialFourierFst (partialFourierFst (partialFourierFst f))) = f := by
   ext p
   rw [partialFourierFst_partialFourierFst, partialFourierFst_partialFourierFst]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, neg_neg]
-  rfl
+  simp only [toLp_fst, toLp_snd, neg_neg]
+  rw [← ofLp_fst, ← ofLp_snd, Prod.mk.eta, toLp_ofLp]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The partial Fourier transform in the second variable is a bijection of Schwartz space. -/
-theorem bijective_partialFourierSnd :
+theorem partialFourierSnd_bijective :
     Function.Bijective (partialFourierSnd : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
   Function.bijective_iff_has_inverse.mpr
     ⟨fun f ↦ partialFourierSnd (partialFourierSnd (partialFourierSnd f)),
@@ -490,7 +465,7 @@ theorem bijective_partialFourierSnd :
 
 omit [MeasurableSpace D] [BorelSpace D] in
 /-- The partial Fourier transform in the first variable is a bijection of Schwartz space. -/
-theorem bijective_partialFourierFst :
+theorem partialFourierFst_bijective :
     Function.Bijective (partialFourierFst : 𝓢(WithLp 2 (E × D), F) → 𝓢(WithLp 2 (E × D), F)) :=
   Function.bijective_iff_has_inverse.mpr
     ⟨fun f ↦ partialFourierFst (partialFourierFst (partialFourierFst f)),
