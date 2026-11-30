@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -60,9 +59,6 @@ polynomial be irreducible.
   monic irreducible, exactly one `i < deg S` has `x = y ^ q ^ i` if `P = S`, and none otherwise.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
-* `TauCeti.FiniteField.map_aroots_pow_card`: the `q`-th power map, a `k`-algebra endomorphism of
-  a domain `K`, permutes the roots in `K` of every `p : k[X]`, with multiplicity
-  (an instance of `Polynomial.map_aroots_algHom`).
 * `TauCeti.FiniteField.exists_algHom_units_eq`: a nonzero root in `K` of an irreducible `P` over
   `k` is the image of a unit of a finite field of degree `deg P` over `k` under a `k`-algebra map.
 
@@ -238,22 +234,13 @@ theorem card_filter_eq_pow_card_pow {P S : k[X]} (hP : Irreducible P) (hPm : P.M
 
 end FrobeniusConjugates
 
-/-! ### Algebra endomorphisms permute roots
+/-! ### Roots as images of units
 
-A `k`-algebra endomorphism of a domain `K` permutes the roots in `K` of every `p : k[X]`, with
-multiplicity (`Polynomial.map_aroots_algHom`). For finite `k` this applies to the `q`-th power
-map. A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
+A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
 
-section MapRoots
+section UnitsRoots
 
 variable {K : Type*} [CommRing K]
-
-/-- For `k` finite with `q` elements, the `q`-th power map permutes the roots in `K` of every
-`p : k[X]`, with multiplicity. -/
-theorem map_aroots_pow_card [IsDomain K] {k : Type*} [Field k] [Fintype k] [Algebra k K]
-    (p : k[X]) :
-    (p.aroots K).map (· ^ Fintype.card k) = p.aroots K := by
-  rw [← _root_.FiniteField.coe_frobeniusAlgHom, Polynomial.map_aroots_algHom]
 
 /-- A nonzero root `x ∈ K` of an irreducible `P` over a finite field `k` is the image of a unit `a`
 of a finite field `L ⊇ k` of degree `deg P` (namely `L = k[X]/(P)`) under a `k`-algebra map
@@ -271,7 +258,7 @@ theorem exists_algHom_units_eq {k : Type u} [Field k] [Finite k] [Algebra k K] {
     Units.mk0 (AdjoinRoot.root P) fun h ↦ hx0 ?_, hφ, (AdjoinRoot.powerBasis hP.ne_zero).finrank⟩
   rw [← hφ, h, map_zero]
 
-end MapRoots
+end UnitsRoots
 
 section Algebraic
 
