@@ -25,9 +25,9 @@ support inside that open set
 For two local `C^{n,α}` maps, `ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂`
 gives a common positive ball on which their bilinear product is `C^n` and its top derivative is
 `α`-Hölder, deriving the required lower-jet bounds locally.
-In particular, the product of a `C²` function with a function that is `C¹` with `β`-Hölder
-derivative on an open set is `C¹` with `β`-Hölder derivative on small balls around each point of
-that set (`ContDiff.eventually_holderOnWith_fderiv_smul`).
+In particular, if a `C²` function multiplies a function that is `C¹` with `β`-Hölder derivative on
+an open set, then every small enough ball around a point of that set lies in the set, and the
+derivative of the product is `β`-Hölder on it (`ContDiff.eventually_holderOnWith_fderiv_smul`).
 -/
 
 public section
@@ -354,8 +354,9 @@ theorem exists_holderOnWith_iteratedFDeriv_comp₂
 end ContinuousLinearMap
 
 /-- **Leibniz rule for `C^{1,β}` functions.** The product of a `C²` function `ρ` with a function
-`g` that is `C¹` on an open set `U` with `β`-Hölder derivative there, `β ≤ 1`, is `C¹` on all small
-balls around a point `x₀ ∈ U`, with `β`-Hölder derivative on them. -/
+`g` that is `C¹` on an open set `U` with `β`-Hölder derivative there, `β ≤ 1`, has `β`-Hölder
+derivative near each point `x₀ ∈ U`: every small enough ball around `x₀` lies in `U`, and the
+derivative of `ρ • g` is `β`-Hölder on it. -/
 theorem ContDiff.eventually_holderOnWith_fderiv_smul {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ρ : E → ℝ}
     (hρ : ContDiff ℝ 2 ρ) {β : ℝ≥0} (hβ : β ≤ 1) {U : Set E} (hU : IsOpen U) {x₀ : E}

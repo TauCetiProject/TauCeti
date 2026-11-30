@@ -18,7 +18,8 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Higher
 
 Functions of class Cᵏ on a closed half-space admit Cᵏ extensions by finite reflection.
 The `K`-term operator preserves Cⁿ regularity whenever `n < K`.
-Local versions extend near a boundary point; slab versions give Cⁿ regularity of the reflection
+Local versions extend near a boundary point, after cutting the function off near it
+(`exists_contDiffOn_upperHalfSpace_eqOn_ball`); slab versions give Cⁿ regularity of the reflection
 on `Ioo (-T) T ×ˢ A`.
 For `1 < K` the derivative of the reflection of a C¹ map is explicit: the derivative within the
 half-space above the hyperplane (`fderiv_halfSpaceReflection_of_nonneg`), and the weighted sum
@@ -348,6 +349,34 @@ theorem exists_contDiff_extension_halfSpace (k : ℕ) (f : ℝ × E → F)
     contDiff_halfSpaceReflection (Nat.lt_succ_self k) f hf,
     halfSpaceReflection_eqOn_upperHalfSpace (k + 1) f⟩
 
+/-- **Cutting off near a point.** A function that is `Cⁿ` on the part of an open set `W` in the
+closed upper half-space agrees, on a small ball `B(p, ε) ⊆ W` around a point `p ∈ W`, with a
+function that is `Cⁿ` on the whole closed upper half-space: multiply by a bump function supported
+in `W` and equal to one on `B(p, ε)`. -/
+theorem exists_contDiffOn_upperHalfSpace_eqOn_ball [HasContDiffBump (ℝ × E)]
+    {n : ℕ∞} {f : ℝ × E → F} {W : Set (ℝ × E)} (hW : IsOpen W)
+    (hf : ContDiffOn ℝ n f (upperHalfSpace E ∩ W)) {p : ℝ × E} (hpW : p ∈ W) :
+    ∃ ε > 0, Metric.ball p ε ⊆ W ∧ ∃ H : ℝ × E → F,
+      ContDiffOn ℝ n H (upperHalfSpace E) ∧ EqOn H f (Metric.ball p ε) := by
+  obtain ⟨δ, hδ, hδW⟩ := Metric.mem_nhds_iff.mp (hW.mem_nhds hpW)
+  let b : ContDiffBump p :=
+    { rIn := δ / 4
+      rOut := δ / 2
+      rIn_pos := by positivity
+      rIn_lt_rOut := by linarith }
+  have hbW : tsupport b ⊆ W := by
+    rw [b.tsupport_eq]
+    exact fun z hz => hδW (lt_of_le_of_lt (Metric.mem_closedBall.mp hz) (by dsimp [b]; linarith))
+  refine ⟨δ / 4, by positivity, (Metric.ball_subset_ball (by linarith)).trans hδW,
+    fun z => b z • f z, fun z hz => ?_, fun z hz => ?_⟩
+  · by_cases hzb : z ∈ tsupport b
+    · exact b.contDiffAt.contDiffWithinAt.smul
+        ((contDiffWithinAt_inter (hW.mem_nhds (hbW hzb))).mp (hf z ⟨hz, hbW hzb⟩))
+    · refine ((contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_).contDiffWithinAt
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hzb] with y hy
+      simp only [hy, Pi.zero_apply, zero_smul]
+  · simp only [b.one_of_mem_closedBall (Metric.ball_subset_closedBall hz), one_smul]
+
 /-- A Cᵏ function near a boundary point on the closed upper half-space has a global Cᵏ extension
 agreeing locally on that side. -/
 theorem exists_local_contDiff_extension_halfSpace [HasContDiffBump (ℝ × E)]
@@ -355,35 +384,11 @@ theorem exists_local_contDiff_extension_halfSpace [HasContDiffBump (ℝ × E)]
     (hf : ContDiffOn ℝ k f (upperHalfSpace E ∩ V)) (p : E) (hp : (0, p) ∈ V) :
     ∃ g : ℝ × E → F, ContDiff ℝ k g ∧
       ∀ᶠ z in 𝓝 ((0 : ℝ), p), 0 ≤ z.1 → g z = f z := by
-  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (hV.mem_nhds hp)
-  let β : ContDiffBump ((0 : ℝ), p) :=
-    { rIn := δ / 4
-      rOut := δ / 2
-      rIn_pos := by positivity
-      rIn_lt_rOut := by linarith }
-  have hβV : tsupport β ⊆ V := by
-    rw [β.tsupport_eq]
-    intro z hz
-    apply hsub
-    exact lt_of_le_of_lt (Metric.mem_closedBall.mp hz) (by dsimp [β]; linarith)
-  let H : ℝ × E → F := fun z ↦ β z • f z
-  have hH : ContDiffOn ℝ k H (upperHalfSpace E) := by
-    intro z hz
-    by_cases hzβ : z ∈ tsupport β
-    · have hlocal : ContDiffWithinAt ℝ k f (upperHalfSpace E) z :=
-        (contDiffWithinAt_inter (hV.mem_nhds (hβV hzβ))).mp (hf z ⟨hz, hβV hzβ⟩)
-      exact β.contDiffAt.contDiffWithinAt.smul hlocal
-    · have hzero : ContDiffAt ℝ k H z := by
-        apply (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq
-        filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hzβ] with y hy
-        simp only [H, hy, Pi.zero_apply, zero_smul]
-      exact hzero.contDiffWithinAt
+  obtain ⟨ε, hε, -, H, hH, hHf⟩ := exists_contDiffOn_upperHalfSpace_eqOn_ball hV hf hp
   obtain ⟨g, hg, hgeq⟩ := exists_contDiff_extension_halfSpace k H hH
   refine ⟨g, hg, ?_⟩
-  filter_upwards [Metric.ball_mem_nhds ((0 : ℝ), p) β.rIn_pos] with z hz htime
-  rw [hgeq (mem_upperHalfSpace.mpr htime)]
-  dsimp only [H]
-  rw [β.one_of_mem_closedBall (Metric.ball_subset_closedBall hz), one_smul]
+  filter_upwards [Metric.ball_mem_nhds ((0 : ℝ), p) hε] with z hz htime
+  rw [hgeq (mem_upperHalfSpace.mpr htime), hHf hz]
 
 /-- Reflection preserves local equality on the upper side near the time-zero boundary. -/
 theorem halfSpaceReflection_eventuallyEq_nhds_boundary {K : ℕ} {f g : ℝ × E → F} {p : E}

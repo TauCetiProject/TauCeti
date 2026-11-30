@@ -114,35 +114,16 @@ theorem exists_local_contDiff_holderOnWith_extension_halfSpace [HasContDiffBump 
     ∃ δ > 0, ∃ g : ℝ × E → F, ContDiff ℝ 1 g ∧
       (∃ K, HolderOnWith K β (fderiv ℝ g) (Metric.ball p δ)) ∧
       EqOn g f (upperHalfSpace E ∩ Metric.ball p δ) := by
-  obtain ⟨δ, hδ, hδW⟩ := Metric.mem_nhds_iff.mp (hW.mem_nhds hpW)
-  -- Cut `f` off near `p` with a bump equal to one on `B(p, ε)`, `ε = min (δ / 4) r`.
-  let b : ContDiffBump p :=
-    { rIn := min (δ / 4) r
-      rOut := δ / 2
-      rIn_pos := lt_min (by positivity) hr
-      rIn_lt_rOut := (min_le_left _ _).trans_lt (by linarith) }
-  have hbW : tsupport b ⊆ W := by
-    rw [b.tsupport_eq]
-    exact fun z hz => hδW (lt_of_le_of_lt (Metric.mem_closedBall.mp hz) (by dsimp [b]; linarith))
-  set ε := min (δ / 4) r
-  have hε : 0 < ε := b.rIn_pos
-  have hb1 : ∀ y ∈ Metric.ball p ε, b y = 1 := fun y hy =>
-    b.one_of_mem_closedBall (Metric.ball_subset_closedBall hy)
-  set H : ℝ × E → F := fun y => b y • f y
-  have hHc : ContDiffOn ℝ 1 H (upperHalfSpace E) := by
-    intro y hy
-    by_cases hyb : y ∈ tsupport b
-    · exact b.contDiffAt.contDiffWithinAt.smul
-        ((contDiffWithinAt_inter (hW.mem_nhds (hbW hyb))).mp (hf y ⟨hy, hbW hyb⟩))
-    · refine ((contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_).contDiffWithinAt
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hyb] with z hz
-      simp only [H, hz, Pi.zero_apply, zero_smul]
-  have hHf : EqOn H f (Metric.ball p ε) := fun y hy => by simp only [H, hb1 y hy, one_smul]
-  have hεδ : Metric.ball p ε ⊆ W :=
-    (Metric.ball_subset_ball ((min_le_left _ _).trans (by linarith))).trans hδW
+  -- Cut `f` off near `p`, keeping it unchanged on a ball `B(p, ε)` with `ε ≤ r`.
+  obtain ⟨ε₀, hε₀, hε₀W, H, hHc, hHf₀⟩ := exists_contDiffOn_upperHalfSpace_eqOn_ball hW hf hpW
+  set ε := min ε₀ r
+  have hε : 0 < ε := lt_min hε₀ hr
+  have hεε₀ : Metric.ball p ε ⊆ Metric.ball p ε₀ := Metric.ball_subset_ball (min_le_left _ _)
+  have hHf : EqOn H f (Metric.ball p ε) := hHf₀.mono hεε₀
+  have hεW : Metric.ball p ε ⊆ W := hεε₀.trans hε₀W
   -- Near `p`, `H = f`, so it has the derivative `f'` there, and the two-term reflection applies.
   obtain ⟨K, hK⟩ := exists_holderOnWith_fderiv_halfSpaceReflection_two hHc hp
-    (fun y hy => (hf' y ⟨hy.1, hεδ hy.2⟩).congr_of_eventuallyEq
+    (fun y hy => (hf' y ⟨hy.1, hεW hy.2⟩).congr_of_eventuallyEq
       (eventually_nhdsWithin_of_eventually_nhds (Filter.eventually_of_mem
         (Metric.isOpen_ball.mem_nhds hy.2) hHf)) (hHf hy.2))
     (hH.mono (inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))))
