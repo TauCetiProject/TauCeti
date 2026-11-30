@@ -171,37 +171,22 @@ private theorem disjoint_ker_dualRestrict_span {κ : Type*} {ι : 𝔥 →L[ℝ]
     ContinuousLinearMap.comp_assoc, hP, ContinuousLinearMap.comp_id] at hν
   simp [dualRestrict_apply, hν]
 
-/-- For `P ∘ ι = id`, the projection `ξ ↦ ξ - ι (P ξ)` of `𝔱` onto the kernel of `P`, along the
-image of `ι`. -/
-private noncomputable def kerProj {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥} (hP : P.comp ι = .id ℝ 𝔥) :
-    𝔱 →L[ℝ] P.ker :=
-  (ContinuousLinearMap.id ℝ 𝔱 - ι.comp P).codRestrict _ fun ξ ↦ by
-    have h : P (ι (P ξ)) = P ξ := congr($hP (P ξ))
-    simp [h]
-
-private theorem coe_kerProj_apply {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥} (hP : P.comp ι = .id ℝ 𝔥)
-    (ξ : 𝔱) : (kerProj hP ξ : 𝔱) = ξ - ι (P ξ) :=
-  (rfl)
-
-private theorem kerProj_comp {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥} (hP : P.comp ι = .id ℝ 𝔥) :
-    (kerProj hP).comp ι = 0 := by
-  ext η
-  have h : P (ι η) = η := congr($hP η)
-  simp [coe_kerProj_apply, h]
-
 /-- For `P ∘ ι = id`, the covectors vanishing on the image of `ι` are the covectors of the kernel
-of `P`, extended along the projection `kerProj`. -/
+of `P`, extended along the projection `ContinuousLinearMap.projKerOfRightInverse`. -/
 private noncomputable def kerDualHomeomorph {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥}
     (hP : P.comp ι = .id ℝ 𝔥) : StrongDual ℝ P.ker ≃ₜ (dualRestrict ι).ker :=
   (ContinuousLinearEquiv.ofContinuousLinearMap
-    ((dualRestrict (kerProj hP)).codRestrict _ fun l ↦ by
+    ((dualRestrict (P.projKerOfRightInverse ι fun η ↦ congr($hP η))).codRestrict _ fun l ↦ by
+      have h : (P.projKerOfRightInverse ι fun η ↦ congr($hP η)).comp ι = 0 := by
+        ext η
+        simp
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, dualRestrict_apply, dualRestrict_apply,
-        ContinuousLinearMap.comp_assoc, kerProj_comp, ContinuousLinearMap.comp_zero])
+        ContinuousLinearMap.comp_assoc, h, ContinuousLinearMap.comp_zero])
     ((dualRestrict P.ker.subtypeL).comp (Submodule.subtypeL _))
     (by
       ext ν ξ
       have hν : (ν : StrongDual ℝ 𝔱).comp ι = 0 := ν.property
-      simpa [dualRestrict_apply, coe_kerProj_apply] using congr($hν (P ξ)))
+      simpa [dualRestrict_apply] using congr($hν (P ξ)))
     (by
       ext l ⟨m, hm⟩
       have hm' : P m = 0 := hm
@@ -210,14 +195,14 @@ private noncomputable def kerDualHomeomorph {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱
         ContinuousLinearMap.id_apply]
       congr 1
       ext
-      simp [coe_kerProj_apply, hm'])).toHomeomorph
+      simp [hm'])).toHomeomorph
 
 private theorem coe_kerDualHomeomorph_dualRestrict {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥}
     (hP : P.comp ι = .id ℝ 𝔥) (ν : StrongDual ℝ 𝔱) :
     (kerDualHomeomorph hP (dualRestrict P.ker.subtypeL ν) : StrongDual ℝ 𝔱) =
       ν - (ν.comp ι).comp P := by
   ext ξ
-  simp [kerDualHomeomorph, dualRestrict_apply, coe_kerProj_apply]
+  simp [kerDualHomeomorph, dualRestrict_apply]
 
 variable {n : ℕ}
 
@@ -302,41 +287,6 @@ private theorem exists_isConvexChart_of_comp_eq_weightMomentMap [FiniteDimension
 
 end Model
 
-/-! ### Weight charts at points with nontrivial isotropy -/
-
-section Rotation
-
-open Real
-
-variable {n : ℕ} {K F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {χ : Fin n → K → Circle} {β : Fin n → StrongDual ℝ F} {exp : F → K}
-
-/-- A vector fixed by the rotations `zⱼ ↦ χⱼ(h) zⱼ` of a family of characters `χⱼ`, with real
-weights `βⱼ` in the sense that `χⱼ (exp η) = e^{i βⱼ(η)}`, has zero coordinates of nonzero
-weight. -/
-private theorem coord_eq_zero_of_forall_weightRotation_eq
-    (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η))
-    {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hz : ∀ h, weightRotation (fun j ↦ Complex.arg (χ j h)) z = z) {k : Fin n} (hk : β k ≠ 0) :
-    z.1 k = 0 ∧ z.2 k = 0 := by
-  obtain ⟨η, hη⟩ : ∃ η, β k η ≠ 0 := by
-    by_contra! h
-    exact hk (ContinuousLinearMap.ext h)
-  -- The rotation by the angle `π / 2` in the plane `k` fixes only `0`.
-  have harg : Complex.arg (χ k (exp ((π / 2 / β k η) • η))) = π / 2 := by
-    rw [hβ, map_smul, smul_eq_mul, div_mul_cancel₀ _ hη]
-    exact Circle.arg_exp (by linarith [pi_pos]) (by linarith [pi_pos])
-  have hfix := (weightRotation_apply_eq_self_iff_apply _ z k).1
-    ⟨congr($(hz (exp ((π / 2 / β k η) • η))).1 k), congr($(hz (exp ((π / 2 / β k η) • η))).2 k)⟩
-  by_contra hne
-  obtain ⟨m, hm⟩ := hfix (not_and_or.1 hne)
-  rw [harg] at hm
-  have h4 : ((4 * m - 1 : ℤ) : ℝ) * π = 0 := by push_cast; linarith
-  have : 4 * m - 1 = 0 := by exact_mod_cast (mul_eq_zero.1 h4).resolve_right pi_ne_zero
-  omega
-
-end Rotation
-
 namespace SmoothTwoForm.IsMomentMap
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -381,8 +331,11 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
     have hc : Continuous fun g : G ↦ g • x := continuous_id.smul continuous_const
     filter_upwards [hc.continuousAt.preimage_mem_nhds
       (chart.open_source.mem_nhds (by rwa [one_smul]))] with g hg
-    have h0 := coord_eq_zero_of_forall_weightRotation_eq hβ (fun h ↦ by
-      rw [← hequiv h _ hg, hfix]) hk
+    have hz (h : K) : weightRotation (fun j ↦ Complex.arg (χ j h)) (chart (g • x)) =
+        chart (g • x) := by
+      rw [← hequiv h _ hg, hfix]
+    have h0 := (forall_weightRotation_apply_eq_self_iff β _).1 (fun η ↦ by
+      simpa only [hβ, weightRotation_arg_circleExp] using hz (exp η)) k hk
     simp [L, h0.1, h0.2]
   have hcomp := mfderiv_comp_apply_of_eq (1 : G) (chart.mdifferentiableAt (by simp) hx)
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
