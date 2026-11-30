@@ -94,5 +94,26 @@ theorem mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow {x β a : ℝ} (hx :
       simpa only [pow_one] using le_integral_inv_log_pow 1 hβx hle
     _ ≤ _ := sub_le_sub_left (mul_le_of_le_one_left (logIntegral_nonneg h₂) ha) _
 
+/-- The logarithmic-integral main term with exceptional coefficient `a ≤ 1` is bounded below by
+`x / (2 log x)` times the depletion factor, which is `min 1 ((1 - β) * log x)` when `a > 0` and `1`
+when `a ≤ 0`, as soon as `x ≥ 4`, `x^β ≥ 2` and the factor is nonnegative. -/
+theorem ite_mul_div_le_logIntegral_sub_mul_logIntegral_rpow {x β a : ℝ} (hx : 4 ≤ x)
+    (h₂ : 2 ≤ x ^ β) (ha : a ≤ 1) (hμ : 0 ≤ if 0 < a then min 1 ((1 - β) * log x) else 1) :
+    (if 0 < a then min 1 ((1 - β) * log x) else 1) * x / (2 * log x) ≤
+      logIntegral x - a * logIntegral (x ^ β) := by
+  have hx₁ : 1 < x := by linarith
+  have hlog := log_pos hx₁
+  split_ifs at hμ ⊢ with ha₀
+  · have hβ : β ≤ 1 := sub_nonneg.mp (nonneg_of_mul_nonneg_left (le_min_iff.mp hμ).2 hlog)
+    convert mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hx₁ hβ h₂ ha using 1
+    ring
+  · calc
+      _ ≤ (x - 2) / log x := by
+        rw [one_mul, ← div_div]
+        exact div_le_div_of_nonneg_right (by linarith) hlog.le
+      _ ≤ logIntegral x := le_logIntegral (by linarith)
+      _ ≤ _ := by
+        linarith [mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt ha₀) (logIntegral_nonneg h₂)]
+
 end Real
 end TauCeti
