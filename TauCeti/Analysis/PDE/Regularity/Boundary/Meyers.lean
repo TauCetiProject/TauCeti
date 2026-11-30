@@ -106,6 +106,8 @@ This density argument holds for any such estimate on square integrable data and 
   place of the `L²` norm of `F`.
 * `TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence`: the global estimate below
   `2`, for weak solutions in `W^{1,p}_0(Ω)`.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq`: the duality step, an
+  adjoint solution `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` tested against every `u ∈ W^{1,p}_0(Ω)`.
 * `TauCeti.PDE.exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence`: existence
   of a weak solution in `W^{1,p}_0(Ω)` below `2`, unique among the solutions tested against every
   `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`.
@@ -315,7 +317,7 @@ private theorem innerLpCLM_flux_comp_gradientL_apply {p q : ℝ≥0∞} [Fact (1
 `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` with `g ∈ L^q(Ω)`, and suppose `∇v ∈ L^q(Ω)`. Then its equation also holds
 against every `u ∈ W^{1,p}_0(Ω)`, `p` the conjugate exponent of `q`: both sides are continuous on
 `W^{1,p}(Ω)` and agree on the test functions. -/
-private theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq
+theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] {Omega : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
