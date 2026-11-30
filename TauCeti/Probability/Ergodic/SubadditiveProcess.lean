@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Dynamics.BirkhoffSum.Integrable
+import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Subadditive
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 
@@ -17,8 +18,8 @@ import TauCeti.Dynamics.BirkhoffSum.Integrable
 # Subadditive processes
 
 This file defines subadditive processes over a transformation `T : Ω → Ω` and proves their basic
-closure properties, Birkhoff-sum upper bound, and expectation growth theorem via Fekete's lemma
-in `EReal`.
+closure properties, characterizing bounds for `subadditiveRate`, Birkhoff-sum upper bounds, and
+the expectation growth theorem via Fekete's lemma in `EReal`.
 
 ## Main definitions
 
@@ -28,11 +29,16 @@ in `EReal`.
 
 ## Main results
 
+* `TauCeti.subadditiveRate_le_div`, `TauCeti.le_subadditiveRate_iff`,
+  `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`, and
+  `TauCeti.coe_toReal_subadditiveRate`: basic order and finiteness characterization of
+  `subadditiveRate`.
 * `TauCeti.isSubadditiveProcess_birkhoffSum`: Birkhoff sums form a subadditive process.
 * `TauCeti.IsSubadditiveProcess.add` and `TauCeti.IsSubadditiveProcess.max_const_mul`: closure of
   subadditive processes under addition and lower truncation `max (f n) (c * n)`.
-* `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum`: `f n ≤ birkhoffSum T (f 1) n` almost
-  everywhere.
+* `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum` and
+  `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum_max`: `f n ≤ birkhoffSum T (f 1) n` and
+  `f n ≤ birkhoffSum T (max (f 1 ·) 0) n` almost everywhere.
 * `TauCeti.IsSubadditiveProcess.tendsto_integral_div`: `(∫ f n) / n → subadditiveRate μ f` in
   `EReal`.
 -/
@@ -61,6 +67,31 @@ structure IsSubadditiveProcess (μ : Measure Ω) (T : Ω → Ω) (f : ℕ → Ω
 def subadditiveRate (μ : Measure Ω) (f : ℕ → Ω → ℝ) : EReal :=
   ⨅ (n : ℕ) (_ : 0 < n), (((∫ x, f n x ∂μ) / n : ℝ) : EReal)
 
+/-- For every `n > 0`, `subadditiveRate μ f` is at most `(∫ x, f n x ∂μ) / n`. -/
+theorem subadditiveRate_le_div {f : ℕ → Ω → ℝ} {n : ℕ} (hn : 0 < n) :
+    subadditiveRate μ f ≤ (((∫ x, f n x ∂μ) / n : ℝ) : EReal) :=
+  iInf₂_le (f := fun k _ ↦ (((∫ x, f k x ∂μ) / k : ℝ) : EReal)) n hn
+
+/-- `a ≤ subadditiveRate μ f` holds iff `a` is bounded above by every normalized expectation
+`(∫ x, f n x ∂μ) / n` for `n > 0`. -/
+theorem le_subadditiveRate_iff {f : ℕ → Ω → ℝ} {a : EReal} :
+    a ≤ subadditiveRate μ f ↔ ∀ n, 0 < n → a ≤ (((∫ x, f n x ∂μ) / n : ℝ) : EReal) :=
+  le_iInf₂_iff
+
+/-- `subadditiveRate μ f` is never `⊤`. -/
+theorem subadditiveRate_lt_top (μ : Measure Ω) (f : ℕ → Ω → ℝ) : subadditiveRate μ f < ⊤ :=
+  (subadditiveRate_le_div one_pos).trans_lt (EReal.coe_lt_top _)
+
+/-- `subadditiveRate μ f` is not equal to `⊤`. -/
+theorem subadditiveRate_ne_top (μ : Measure Ω) (f : ℕ → Ω → ℝ) : subadditiveRate μ f ≠ ⊤ :=
+  (subadditiveRate_lt_top μ f).ne
+
+/-- When `⊥ < subadditiveRate μ f`, `subadditiveRate μ f` is the coercion of its `.toReal`
+value. -/
+theorem coe_toReal_subadditiveRate {f : ℕ → Ω → ℝ} (hγ : ⊥ < subadditiveRate μ f) :
+    ((subadditiveRate μ f).toReal : EReal) = subadditiveRate μ f :=
+  EReal.coe_toReal (subadditiveRate_ne_top μ f) hγ.ne'
+
 /-- Birkhoff sums form a subadditive (indeed additive) process. -/
 theorem isSubadditiveProcess_birkhoffSum (hT : QuasiMeasurePreserving T μ μ) {φ : Ω → ℝ}
     (hφ : AEStronglyMeasurable φ μ) : IsSubadditiveProcess μ T (fun n ↦ birkhoffSum T φ n) where
@@ -88,25 +119,26 @@ theorem IsSubadditiveProcess.max_const_mul {f : ℕ → Ω → ℝ} (hf : IsSuba
 
 /-- Every term `f n` (`n ≥ 1`) of a subadditive process is almost everywhere bounded above by the
 `n`-th Birkhoff sum of `f 1`. -/
-theorem IsSubadditiveProcess.ae_le_birkhoffSum (hT : QuasiMeasurePreserving T μ μ)
-    {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) {n : ℕ} (hn : 0 < n) :
+theorem IsSubadditiveProcess.ae_le_birkhoffSum {f : ℕ → Ω → ℝ}
+    (hf : IsSubadditiveProcess μ T f) {n : ℕ} (hn : 0 < n) :
     ∀ᵐ x ∂μ, f n x ≤ birkhoffSum T (f 1) n x := by
   induction n with
   | zero => exact (hn.ne rfl).elim
   | succ n ih =>
     rcases eq_or_ne n 0 with rfl | hn0
     · simp [birkhoffSum_one_apply]
-    · have ih' := hT.ae (ih (Nat.pos_of_ne_zero hn0))
-      filter_upwards [hf.ae_le 1 n one_pos (Nat.pos_of_ne_zero hn0), ih'] with x h1 h2
-      rw [birkhoffSum_succ_apply', Nat.add_comm n 1]
-      exact h1.trans (add_le_add le_rfl h2)
+    · filter_upwards [hf.ae_le n 1 (Nat.pos_of_ne_zero hn0) one_pos,
+        ih (Nat.pos_of_ne_zero hn0)] with x h1 h2
+      rw [birkhoffSum_add_right_apply, birkhoffSum_one_apply]
+      exact h1.trans (add_le_add h2 le_rfl)
 
-private lemma integral_comp_iterate (hT : MeasurePreserving T μ μ) {φ : Ω → ℝ}
-    (hφ : AEStronglyMeasurable φ μ) (m : ℕ) : ∫ x, φ (T^[m] x) ∂μ = ∫ x, φ x ∂μ := by
-  have hm := hT.iterate m
-  calc ∫ x, φ (T^[m] x) ∂μ = ∫ y, φ y ∂(μ.map T^[m]) :=
-        (integral_map hm.aemeasurable (hm.map_eq.symm ▸ hφ)).symm
-    _ = ∫ x, φ x ∂μ := by rw [hm.map_eq]
+/-- Every term `f n` (`n ≥ 1`) of a subadditive process is almost everywhere bounded above by the
+`n`-th Birkhoff sum of `max (f 1 ·) 0`. -/
+theorem IsSubadditiveProcess.ae_le_birkhoffSum_max {f : ℕ → Ω → ℝ}
+    (hf : IsSubadditiveProcess μ T f) {n : ℕ} (hn : 0 < n) :
+    ∀ᵐ x ∂μ, f n x ≤ birkhoffSum T (fun y ↦ max (f 1 y) 0) n x :=
+  (hf.ae_le_birkhoffSum hn).mono fun _ hx ↦
+    hx.trans (Finset.sum_le_sum fun _ _ ↦ le_max_left _ _)
 
 /-- The expectations of an integrable subadditive process grow at the rate `subadditiveRate μ f`. -/
 theorem IsSubadditiveProcess.tendsto_integral_div (hT : MeasurePreserving T μ μ)
@@ -122,11 +154,11 @@ theorem IsSubadditiveProcess.tendsto_integral_div (hT : MeasurePreserving T μ �
     have hcomp := (hT.iterate m).integrable_comp_of_integrable (hint n hn0)
     have hle := integral_mono_ae (hint (m + n) (by omega)) ((hint m hm0).add hcomp)
       (hf.ae_le m n hm0 hn0)
-    have hadd : ∫ x, (f m + f n ∘ T^[m]) x ∂μ = ∫ x, f m x ∂μ + ∫ x, f n (T^[m] x) ∂μ :=
+    have hadd : ∫ x, (f m + f n ∘ T^[m]) x ∂μ = ∫ x, f m x ∂μ + ∫ x, (f n ∘ T^[m]) x ∂μ :=
       integral_add (hint m hm0) hcomp
-    rw [hadd, integral_comp_iterate hT (hint n hn0).aestronglyMeasurable m] at hle
+    rw [hadd, (hT.iterate m).hasLaw.integral_comp (hint n hn0).aestronglyMeasurable] at hle
     simpa [u, hm, hn, Nat.add_eq_zero_iff] using hle
-  have ht := tendsto_div_ereal_of_subadditive hu
+  have ht := hu.tendsto_div_ereal
   have hrate : (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)) = subadditiveRate μ f :=
     iInf_congr fun n ↦ iInf_congr fun hn ↦ by simp [u, hn.ne']
   rw [hrate] at ht

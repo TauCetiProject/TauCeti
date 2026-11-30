@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # Fekete's lemma without a lower bound and with an error term
@@ -25,7 +26,7 @@ This file provides two extensions of Mathlib's Fekete lemma (`Subadditive.tendst
 
 ## Main results
 
-* `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` without a lower bound.
+* `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
 * `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
   bound.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
@@ -286,25 +287,6 @@ theorem tendsto_div_atTop_of_superadditive_error (hf : Monotone f)
 
 end ErrorTerm
 
-private lemma tendsto_div_mul_atTop_nhds_one (m : ℕ) (hm : 0 < m) :
-    Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) * m / n) atTop (𝓝 1) := by
-  have h1 : ∀ᶠ n : ℕ in atTop, (1 : ℝ) - (m : ℝ) / n ≤ ((n / m : ℕ) : ℝ) * m / n := by
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-    have hmod : ((n % m : ℕ) : ℝ) < m := Nat.cast_lt.mpr (Nat.mod_lt n hm)
-    have hdiv : ((n / m : ℕ) : ℝ) * m + (n % m : ℕ) = n := by
-      exact_mod_cast Nat.div_add_mod' n m
-    rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ hn0, one_mul]
-    linarith
-  have h2 : ∀ᶠ n : ℕ in atTop, ((n / m : ℕ) : ℝ) * m / n ≤ 1 := by
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    rw [div_le_one (Nat.cast_pos.mpr hn)]
-    exact_mod_cast Nat.div_mul_le_self n m
-  have ht : Tendsto (fun n : ℕ ↦ (1 : ℝ) - (m : ℝ) / n) atTop (𝓝 (1 - 0)) :=
-    tendsto_const_nhds.sub (tendsto_const_div_atTop_nhds_zero_nat (m : ℝ))
-  rw [sub_zero] at ht
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' ht tendsto_const_nhds h1 h2
-
 private lemma tendsto_div_ereal_bot_of_subadditive {u : ℕ → ℝ} (hu : Subadditive u)
     (hunb : ∀ M : ℝ, ∃ m : ℕ, 0 < m ∧ u m / m < M) :
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop (𝓝 ⊥) := by
@@ -315,10 +297,13 @@ private lemma tendsto_div_ereal_bot_of_subadditive {u : ℕ → ℝ} (hu : Subad
   have hC : ∀ r < m, u r ≤ C := fun r hr ↦ (le_abs_self (u r)).trans
     (Finset.single_le_sum (f := fun r ↦ |u r|) (fun _ _ ↦ abs_nonneg _)
       (Finset.mem_range.mpr hr))
+  have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
+  have hmul : Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) * m / n) atTop (𝓝 1) := by
+    simpa [div_mul_eq_mul_div, inv_mul_cancel₀ hm0] using
+      (tendsto_natDiv_div_atTop m).mul_const (m : ℝ)
   have hrhs : Tendsto (fun n : ℕ ↦ (((n / m : ℕ) : ℝ) * m / n) * (u m / m) + C / n) atTop
       (𝓝 (1 * (u m / m) + 0)) :=
-    ((tendsto_div_mul_atTop_nhds_one m hm).mul_const _).add
-      (tendsto_const_div_atTop_nhds_zero_nat C)
+    (hmul.mul_const _).add (tendsto_const_div_atTop_nhds_zero_nat C)
   rw [one_mul, add_zero] at hrhs
   filter_upwards [eventually_gt_atTop 0, hrhs.eventually (gt_mem_nhds hmm)] with n hn hlt
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr hn
@@ -336,31 +321,30 @@ private lemma tendsto_div_ereal_bot_of_subadditive {u : ℕ → ℝ} (hu : Subad
 /-- **Fekete's lemma** without a lower bound: for a subadditive real sequence `u`, `u n / n`
 converges in `EReal` to the infimum `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
 be `⊥`. -/
-theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ} (hu : Subadditive u) :
+theorem _root_.Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
-  let L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)
-  change Tendsto _ _ (𝓝 L)
+  set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) with hL
   by_cases hbdd : BddBelow (Set.range fun n : ℕ ↦ u n / n)
   · have hlim : Tendsto (fun n ↦ ((u n / n : ℝ) : EReal)) atTop (𝓝 (hu.lim : EReal)) :=
       EReal.tendsto_coe.mpr (hu.tendsto_lim hbdd)
-    have hle : (hu.lim : EReal) ≤ L := le_iInf₂ fun n hn ↦
+    have hle : (hu.lim : EReal) ≤ L := hL ▸ le_iInf₂ fun n hn ↦
       EReal.coe_le_coe_iff.mpr (hu.lim_le_div hbdd hn.ne')
     have hge : L ≤ (hu.lim : EReal) := ge_of_tendsto hlim <|
       (eventually_gt_atTop 0).mono fun n hn ↦
-        iInf₂_le (f := fun n _ ↦ ((u n / n : ℝ) : EReal)) n hn
+        hL ▸ iInf₂_le (f := fun n _ ↦ ((u n / n : ℝ) : EReal)) n hn
     exact (le_antisymm hle hge) ▸ hlim
   · have hex : ∀ M : ℝ, ∃ m : ℕ, 0 < m ∧ u m / m < M := by
       intro M
       obtain ⟨_, ⟨m, rfl⟩, hm⟩ := not_bddBelow_iff.mp hbdd (min M 0)
       refine ⟨m, Nat.pos_of_ne_zero fun h0 ↦ ?_, hm.trans_le (min_le_left _ _)⟩
       simp [h0] at hm
-    have hL : L = ⊥ := by
+    have hLbot : L = ⊥ := by
       by_contra! hbot
       obtain ⟨M, -, hML⟩ := EReal.exists_rat_btwn_of_lt (bot_lt_iff_ne_bot.mpr hbot)
       obtain ⟨m, hm, hmm⟩ := hex M
-      exact ((iInf₂_le m hm).trans (EReal.coe_le_coe_iff.mpr hmm.le)).not_gt hML
-    rw [hL]
+      exact ((hL ▸ iInf₂_le m hm).trans (EReal.coe_le_coe_iff.mpr hmm.le)).not_gt hML
+    rw [hLbot]
     exact tendsto_div_ereal_bot_of_subadditive hu hex
 
 /-- **Fekete's lemma** without an upper bound: for a superadditive real sequence `u`, `u n / n`
@@ -370,7 +354,7 @@ theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ} (hu : ∀ m n, u m 
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
   have hsub : Subadditive (fun n ↦ -u n) := fun m n ↦ (neg_le_neg (hu m n)).trans_eq (neg_add _ _)
-  have ht := (continuous_neg.tendsto _).comp (tendsto_div_ereal_of_subadditive hsub)
+  have ht := (continuous_neg.tendsto _).comp hsub.tendsto_div_ereal
   have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
       ⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) := by
     refine le_antisymm ?_ ?_

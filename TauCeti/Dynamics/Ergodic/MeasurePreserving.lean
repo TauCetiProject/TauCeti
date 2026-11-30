@@ -27,6 +27,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
+* `MeasureTheory.MeasurePreserving.ae_eq_comp_of_ae_le_comp` — an a.e.-measurable extended-real
+  function satisfying `h ≤ᵐ[μ] h ∘ T` on a finite measure space is a.e. `T`-invariant.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -77,6 +79,40 @@ theorem preimage_ae_eq_preimage_iff (hf : MeasurePreserving f μ ν) {s t : Set 
     f ⁻¹' s =ᵐ[μ] f ⁻¹' t ↔ s =ᵐ[ν] t := by
   rw [ae_eq_set, ae_eq_set, ← Set.preimage_sdiff, ← Set.preimage_sdiff,
     hf.measure_preimage (hs.diff ht), hf.measure_preimage (ht.diff hs)]
+
+section Invariance
+
+open Filter
+
+/-- An a.e.-measurable extended-real function `h` satisfying `h ≤ᵐ[μ] h ∘ T` under a
+measure-preserving map `T` on a finite measure space is almost everywhere `T`-invariant. -/
+theorem ae_eq_comp_of_ae_le_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} {T : α → α}
+    [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ) {h : α → EReal}
+    (hm : AEMeasurable h μ) (hle : h ≤ᵐ[μ] h ∘ T) : h ∘ T =ᵐ[μ] h := by
+  let g := hm.mk h
+  have hgle := hm.ae_eq_mk.symm.le.trans (hle.trans (hT.quasiMeasurePreserving.ae hm.ae_eq_mk.le))
+  have hq : ∀ q : ℚ, ∀ᵐ x ∂μ, ((q : ℝ) : EReal) < g (T x) → ((q : ℝ) : EReal) < g x := fun q ↦ by
+    let s : Set α := g ⁻¹' Set.Ioi ((q : ℝ) : EReal)
+    have hs : MeasurableSet s := hm.measurable_mk measurableSet_Ioi
+    have hnull1 : μ (s \ T ⁻¹' s) = 0 := measure_mono_null (t := {x | ¬ g x ≤ g (T x)})
+      (fun _ hx hle' ↦ hx.2 (lt_of_lt_of_le hx.1 hle')) (ae_iff.mp hgle)
+    have heq : μ (s ∩ T ⁻¹' s) + μ (s \ T ⁻¹' s) = μ (T ⁻¹' s ∩ s) + μ (T ⁻¹' s \ s) := by
+      rw [measure_inter_add_sdiff s (hT.measurable hs),
+        measure_inter_add_sdiff (T ⁻¹' s) hs, hT.measure_preimage hs.nullMeasurableSet]
+    rw [hnull1, add_zero, Set.inter_comm s (T ⁻¹' s)] at heq
+    filter_upwards [compl_mem_ae_iff.mpr ((ENNReal.add_right_inj (measure_ne_top μ _)).mp
+      (heq.symm.trans (add_zero _).symm))] with x hx hTx
+    by_contra h'
+    exact hx ⟨hTx, h'⟩
+  have hge : g ∘ T ≤ᵐ[μ] g := by
+    filter_upwards [ae_all_iff.mpr hq] with x hx
+    by_contra! hlt
+    obtain ⟨q, hq1, hq2⟩ := EReal.exists_rat_btwn_of_lt hlt
+    exact hq1.not_ge (hx q hq2).le
+  exact (hT.quasiMeasurePreserving.ae_eq_comp hm.ae_eq_mk).trans
+    ((EventuallyLE.antisymm hge hgle).trans hm.ae_eq_mk.symm)
+
+end Invariance
 
 section StrictMono
 
