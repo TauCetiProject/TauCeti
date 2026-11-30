@@ -42,7 +42,8 @@ is `∑ S, Π_S(x) * Π_S(y)`; expanding each `Π_S` in the standard basis gives
 (`TauCeti.DualWeylModule.gramMatrix R N μ`), `ev_x` the values of the standard bideterminants at
 `x` (`TauCeti.DualWeylModule.evalVector`). Over an infinite integral domain, `ℤ` for instance,
 `G` is the only matrix with this property. It is symmetric, positive definite over `ℤ`, `ℚ`, `ℝ`
-and `ℂ` (indeed over every star-ordered ring with a proper star), and it makes `g` and its
+and `ℂ` (indeed over every ordered star ring in which `star x * x > 0` for `x ≠ 0`), and it makes
+`g` and its
 transpose adjoint: `G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
 
 ## Main definitions
@@ -62,6 +63,8 @@ transpose adjoint: `G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
 * `TauCeti.DualWeylModule.bideterminant_filling_eq_sum` and
   `TauCeti.DualWeylModule.tensorEmbedding_eq_iff`: the expansion that defines the tensor
   embedding, and its uniqueness.
+* `TauCeti.DualWeylModule.span_range_bideterminant_filling`: the bideterminants of column-strict
+  fillings span the dual Weyl module.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
 * `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT` and
   `TauCeti.DualWeylModule.mulVec_injective_tensorEmbedding`: the rows of the semistandard
@@ -170,6 +173,16 @@ theorem eval_bideterminant_filling (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFi
       (x.submatrix (ofFinEmbEquiv.symm (S j))
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
   simp [bideterminant_filling, ← coe_aeval_eq_eval]
+
+/-- **The bideterminants of column-strict fillings span the dual Weyl module**: the standard
+bideterminant `b_U` of a semistandard tableau `U` is the bideterminant of its column sets. -/
+theorem span_range_bideterminant_filling (hμ : μ.colLen 0 ≤ n) :
+    Submodule.span R (Set.range fun S : ColumnStrictFilling N μ ↦ bideterminant R μ hμ S.filling) =
+      dualWeylModule R N fun s : Fin n ↦ μ.rowLen s :=
+  le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun S ↦
+      bideterminant_mem_dualWeylModule R μ hμ S.filling))
+    ((span_bideterminant_ssytFilling_eq R N hμ).symm.le.trans (Submodule.span_mono
+      (Set.range_subset_iff.mpr fun U ↦ ⟨ofBoundedSSYT U, congrArg _ (filling_ofBoundedSSYT U)⟩)))
 
 /-! ### The tensor embedding -/
 
@@ -423,17 +436,29 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
   simp only [hx', hy', toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
   rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
 
-/-- **The Gram matrix is positive definite** over every ordered star ring whose nonzero elements
-`x` have `star x * x ≠ 0`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`: it is `ιᵀ * ι` for an injective
-`ι` with integer entries, so that `ιᵀ = ιᴴ`. -/
-theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] :
-    (gramMatrix R N μ).PosDef := by
-  have h : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
+/-- **The Gram matrix is positive definite** over every star ring with a translation-invariant
+partial order in which `star x * x` is positive for every nonzero `x`: over `ℤ`, `ℚ` and `ℝ`
+(`mul_self_pos`), over `ℂ` and every star-ordered ring with a proper star
+(`star_mul_self_pos_iff`), and over ordered rings that are not star-ordered, such as `ℤ[X]` ordered
+by the sign of the leading coefficient. It is `ιᵀ * ι` for an injective `ι` with integer entries,
+so that `star v ⬝ᵥ (G *ᵥ v)` is the sum over the column-strict fillings `S` of
+`star (ι *ᵥ v) S * (ι *ᵥ v) S`. -/
+theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
+  have hι : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
     rw [← tensorEmbedding_map (Int.castRingHom R)]
     ext S U
     simp
-  rw [gramMatrix_def, ← h]
-  exact PosDef.conjTranspose_mul_self _ mulVec_injective_tensorEmbedding
+  rw [gramMatrix_def, ← hι]
+  refine PosDef.of_dotProduct_mulVec_pos (isHermitian_conjTranspose_mul_self _) fun v hv ↦ ?_
+  obtain ⟨S, hS⟩ := Function.ne_iff.mp
+    ((mulVec_injective_tensorEmbedding (R := R) (N := N) (μ := μ)).ne hv)
+  rw [mulVec_zero] at hS
+  rw [← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
+  refine Finset.sum_pos' (fun T _ ↦ ?_) ⟨S, Finset.mem_univ S, h _ hS⟩
+  obtain hT | hT := eq_or_ne ((tensorEmbedding R N μ *ᵥ v) T) 0
+  · simp [hT]
+  · exact (h _ hT).le
 
 /-- **The Gram form makes a matrix and its transpose adjoint**: `G * S(g) = S(gᵀ)ᵀ * G` for every
 rectangular matrix `g`. -/
