@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!
 # The joint kernel of positive real characters
@@ -74,14 +73,6 @@ theorem mem_positiveCharacterKernel {g : G} :
     g ∈ positiveCharacterKernel G ↔ ∀ χ : G →* Multiplicative ℝ, Continuous χ → χ g = 1 :=
   Iff.rfl
 
-/-- Membership in `⁰G`, phrased in terms of continuity of `x ↦ Multiplicative.toAdd (χ x)` as a
-real-valued function. -/
-theorem mem_positiveCharacterKernel_iff_toAdd {g : G} :
-    g ∈ positiveCharacterKernel G ↔
-      ∀ χ : G →* Multiplicative ℝ, Continuous (fun x ↦ Multiplicative.toAdd (χ x)) → χ g = 1 := by
-  refine forall₂_congr fun χ _ ↦ ?_
-  rfl
-
 /-- An element lies in `⁰G` iff every continuous function `f : G → ℝ` satisfying
 `f (x * y) = f x + f y` vanishes at `g`. -/
 theorem mem_positiveCharacterKernel_iff_forall_mul_add {g : G} :
@@ -130,26 +121,16 @@ trivial. -/
 theorem le_positiveCharacterKernel_of_isCompact {K : Subgroup G} (hK : IsCompact (K : Set G)) :
     K ≤ positiveCharacterKernel G := by
   intro k hk χ hχ
-  by_contra hne
-  let f : G → ℝ := fun x ↦ Multiplicative.toAdd (χ x)
-  have hfcont : Continuous f := continuous_toAdd.comp hχ
-  have hne0 : f k ≠ 0 := fun h ↦ hne (toAdd_eq_zero.mp h)
-  -- Choose `x ∈ K` (`k` or `k⁻¹`) with `f x > 0`.
-  obtain ⟨x, hxK, hxpos⟩ : ∃ x ∈ K, 0 < f x := by
-    rcases ne_iff_lt_or_gt.mp hne0 with hlt | hgt
-    · refine ⟨k⁻¹, K.inv_mem hk, ?_⟩
-      simpa [f, map_inv, toAdd_inv] using neg_pos.mpr hlt
-    · exact ⟨k, hk, hgt⟩
-  -- Then `(n : ℝ) * f x = f (x ^ n)` lies in the compact set `f '' K`, contradicting boundedness.
-  obtain ⟨B, hB⟩ := (hK.image hfcont).bddAbove
-  obtain ⟨n, hn⟩ := exists_nat_gt (B / f x)
-  have hmem : f (x ^ n) ∈ f '' (K : Set G) := ⟨x ^ n, K.pow_mem hxK n, rfl⟩
-  have hfn : f (x ^ n) = (n : ℝ) * f x := by
-    simp [f, map_pow, toAdd_pow, nsmul_eq_mul]
-  have hlt : B < f (x ^ n) := by
-    rw [hfn]
-    exact (div_lt_iff₀ hxpos).mp hn
-  exact not_le_of_gt hlt (hB hmem)
+  have hIm : IsCompact (Subgroup.toAddSubgroup' (K.map χ) : Set ℝ) := by
+    have hset : (Subgroup.toAddSubgroup' (K.map χ) : Set ℝ) =
+        Multiplicative.toAdd '' (χ '' (K : Set G)) := by
+      ext a
+      simp
+    rw [hset]
+    exact (hK.image hχ).image continuous_toAdd
+  have hmem : Multiplicative.toAdd (χ k) ∈ Subgroup.toAddSubgroup' (K.map χ) :=
+    (Subgroup.mem_toAddSubgroup' _ _).mpr (Subgroup.mem_map_of_mem χ hk)
+  rwa [AddSubgroup.eq_bot_of_isCompact hIm, AddSubgroup.mem_bot, toAdd_eq_zero] at hmem
 
 /-- A continuous group homomorphism maps `⁰G` into `⁰H`. -/
 theorem map_positiveCharacterKernel_le {H : Type*} [Group H] [TopologicalSpace H]
@@ -174,17 +155,6 @@ theorem ambientPositiveCharacterKernel_le (H : Subgroup G) :
     H.ambientPositiveCharacterKernel ≤ H :=
   Subgroup.map_subtype_le _
 
-/-- Elementwise characterization of `⁰H` inside the ambient group `G`. -/
-theorem mem_ambientPositiveCharacterKernel_iff {H : Subgroup G} {g : G} :
-    g ∈ H.ambientPositiveCharacterKernel ↔
-      ∃ hg : g ∈ H, ∀ χ : H →* Multiplicative ℝ,
-        Continuous (fun x ↦ Multiplicative.toAdd (χ x)) → χ ⟨g, hg⟩ = 1 := by
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x.property, fun χ hχ ↦ (mem_positiveCharacterKernel_iff_toAdd.1 hx) χ hχ⟩
-  · rintro ⟨hg, h⟩
-    exact ⟨⟨g, hg⟩, mem_positiveCharacterKernel_iff_toAdd.2 h, rfl⟩
-
 /-- If `H` is closed in `G`, then `⁰H` is closed in `G`. -/
 theorem isClosed_ambientPositiveCharacterKernel {H : Subgroup G}
     (hH : IsClosed (H : Set G)) : IsClosed (H.ambientPositiveCharacterKernel : Set G) := by
@@ -193,7 +163,7 @@ theorem isClosed_ambientPositiveCharacterKernel {H : Subgroup G}
     isClosed_positiveCharacterKernel
 
 /-- `⁰H` is normal in `H`. -/
-instance normal_positiveCharacterKernel_subgroupOf (H : Subgroup G) :
+instance normal_ambientPositiveCharacterKernel_subgroupOf (H : Subgroup G) :
     (H.ambientPositiveCharacterKernel.subgroupOf H).Normal := by
   have heq : H.ambientPositiveCharacterKernel.subgroupOf H = positiveCharacterKernel H := by
     ext x

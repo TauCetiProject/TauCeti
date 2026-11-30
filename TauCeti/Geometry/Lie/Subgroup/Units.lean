@@ -36,8 +36,9 @@ translates `g · 𝔤 = 𝔤 · g`.
 
 * `Subgroup.linearLieAlgebra`: the exponential-line set for a complete real normed algebra.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
-* `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
-  the carrier equation for closed subgroups.
+* `Subgroup.mem_linearLieSubalgebra_iff`, `Subgroup.coe_linearLieSubalgebra`, and
+  `Subgroup.expUnit_mem_of_mem_linearLieSubalgebra`: membership, the carrier equation, and
+  containment of unit exponentials for closed subgroups.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
@@ -210,6 +211,11 @@ carrier. -/
 theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :
     (G.linearLieSubalgebra : Set R) = G.linearLieAlgebra :=
   Set.ext fun _ => mem_linearLieSubalgebra_iff hG
+
+/-- For a closed subgroup `G` of `Rˣ`, `expUnit x` lies in `G` for every `x` in its Lie algebra. -/
+theorem expUnit_mem_of_mem_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ))
+    (hx : x ∈ G.linearLieSubalgebra) : TauCeti.expUnit x ∈ G := by
+  simpa only [one_smul] using mem_linearLieAlgebra_iff.1 ((mem_linearLieSubalgebra_iff hG).1 hx) 1
 
 /-- Addition preserves the linear Lie algebra of a closed subgroup. -/
 theorem add_mem_linearLieAlgebra (hG : IsClosed (G : Set Rˣ))

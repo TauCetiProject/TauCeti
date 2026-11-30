@@ -6,10 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -66,6 +68,8 @@ and the inner product together.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`).
+  Its restriction to any submodule is nondegenerate (`TauCeti.nondegenerate_reTraceForm_restrict`),
+  splitting the space (`TauCeti.isCompl_reTraceForm_orthogonal`).
 
 ## The skew-Hermitian trace metric
 
@@ -434,5 +438,20 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
   exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
+
+/-- The restriction of `TauCeti.reTraceForm` to any real submodule of matrices is
+nondegenerate. -/
+theorem nondegenerate_reTraceForm_restrict (S : Submodule ℝ (Matrix m n 𝕜)) :
+    ((reTraceForm 𝕜 m n).restrict S).Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_of_anisotropic _
+    ((reTraceForm 𝕜 m n).anisotropic_toQuadraticMap_restrict
+      (posDef_reTraceForm 𝕜 m n).anisotropic S)
+
+/-- Every real submodule of matrices is complemented by its `TauCeti.reTraceForm`-orthogonal
+complement. -/
+theorem isCompl_reTraceForm_orthogonal (S : Submodule ℝ (Matrix m n 𝕜)) :
+    IsCompl S ((reTraceForm 𝕜 m n).orthogonal S) :=
+  (reTraceForm 𝕜 m n).isCompl_orthogonal_of_restrict_nondegenerate
+    (isSymm_reTraceForm 𝕜 m n).isRefl (nondegenerate_reTraceForm_restrict S)
 
 end TauCeti

@@ -84,7 +84,11 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   same image in `GL n 𝕜` as `Subgroup.unitaryPart H`
   (`Subgroup.map_subtype_unitarySubgroup_subgroupOf`).
 * `Matrix.GeneralLinearGroup.centralizerSpectralChar`: the continuous character on the units of
-  the centralizer of a Hermitian matrix `Z` whose value at `exp M` is `exp (Re tr(Z * M))`.
+  the centralizer of a Hermitian matrix `Z` whose value at `exp M` (for `M` commuting with `Z`)
+  is `Multiplicative.ofAdd (Re tr(Z * M))`.
+* `Subgroup.IsSelfAdjointLinearGroup`: closed subgroup of `GL n 𝕜` stable under `star` with
+  finitely many connected components, characterized over `ℝ` via the transpose by
+  `Subgroup.isSelfAdjointLinearGroup_iff_transpose`.
 
 ## References
 
@@ -184,7 +188,7 @@ private theorem continuousOn_charFun :
 /-- The continuous character `g ↦ ∏ c, ‖det (P_c * g + 1 - P_c)‖ ^ c` (packaged into
 `Multiplicative ℝ` via `log`) on the units of the centralizer of a Hermitian matrix `Z`, where
 `P_c` are the spectral projections of `Z`. At `exp M` (for `M` commuting with `Z`) it evaluates
-to `Re tr(Z * M)`. -/
+to `Multiplicative.ofAdd (Re tr(Z * M))`. -/
 def centralizerSpectralChar :
     ContinuousMonoidHom (Submonoid.centralizer {Z}).units (Multiplicative ℝ) where
   toFun g := Multiplicative.ofAdd (charFun hZ (g : GL n 𝕜))
@@ -204,8 +208,8 @@ theorem toAdd_centralizerSpectralChar_expUnit {M : Matrix n n 𝕜} (hM : Commut
       ⟨TauCeti.expUnit M, Submonoid.mem_units_centralizer_singleton_iff.2
         (by rw [TauCeti.expUnit_coe]; exact hM.exp_left)⟩) =
       RCLike.re (Z * M).trace := by
-  change charFun hZ (TauCeti.expUnit M : Matrix n n 𝕜) = RCLike.re (Z * M).trace
-  rw [TauCeti.expUnit_coe]
+  simp only [centralizerSpectralChar, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, toAdd_ofAdd, TauCeti.expUnit_coe]
   exact charFun_exp hZ hM
 
 /-- The kernel of the character `charFun` on the centralizer of `Z`, as a subgroup of
@@ -613,5 +617,33 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf_of_isClosed
       ((unitarySubgroup (GL n 𝕜)).subgroupOf H) :=
   maximal_isCompact_unitarySubgroup_subgroupOf
     (fun _ hg ↦ toUnits_polarUnitary_mem_of_isClosed hH hstar hfin hg) hH
+
+omit [RCLike 𝕜] [Fintype n] [DecidableEq n] in
+/-- A **self-adjoint closed linear group**: a closed subgroup `H` of `GL n 𝕜` (for `𝕜 = ℝ` or
+`ℂ`) that is stable under the conjugate transpose `g ↦ gᴴ` (`star`) and has finitely many
+connected components. -/
+@[mk_iff]
+structure IsSelfAdjointLinearGroup (H : Subgroup (GL n 𝕜)) : Prop where
+  isClosed : IsClosed (H : Set (GL n 𝕜))
+  star_mem : ∀ g ∈ H, star g ∈ H
+  finite_connectedComponents : Finite (ConnectedComponents H)
+
+/-- Over `ℝ`, a subgroup of `GL n ℝ` is a self-adjoint closed linear group iff it is closed,
+stable under matrix transpose, and has finitely many connected components. -/
+theorem isSelfAdjointLinearGroup_iff_transpose {H : Subgroup (GL n ℝ)} :
+    H.IsSelfAdjointLinearGroup ↔
+      IsClosed (H : Set (GL n ℝ)) ∧
+        (∀ g ∈ H, ∃ h ∈ H, (h : Matrix n n ℝ) = (g : Matrix n n ℝ)ᵀ) ∧
+        Finite (ConnectedComponents H) := by
+  rw [isSelfAdjointLinearGroup_iff]
+  refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ forall₂_congr fun g _ ↦ ?_
+  constructor
+  · intro hstar
+    exact ⟨star g, hstar, by
+      rw [Units.coe_star, Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]⟩
+  · rintro ⟨h, hh, hcoe⟩
+    have hEq : star g = h := Units.ext <| by
+      rw [Units.coe_star, Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hcoe]
+    rwa [hEq]
 
 end Subgroup

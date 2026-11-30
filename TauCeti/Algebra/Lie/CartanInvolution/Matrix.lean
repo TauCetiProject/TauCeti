@@ -66,12 +66,9 @@ The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` a
   transpose.
 * `LieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose`: `X ↦ -Xᴴ` is a reductive
   Cartan involution of any real Lie subalgebra of `𝔤𝔩_n(𝕜)` closed under conjugate transpose,
-  making `L` reductive (`LieSubalgebra.hasCentralRadical_of_conjTranspose_mem`), with orthogonal
-  decomposition `L = Z(L) ⊕ [L, L]`
-  (`LieSubalgebra.isCompl_center_derivedSeries_of_conjTranspose_mem`,
-  `LieSubalgebra.reTraceForm_center_derivedSeries_eq_zero`), semisimple derived ideal
-  (`LieSubalgebra.isSemisimple_derivedSeries_of_conjTranspose_mem`), and diagonalizable `ad X`
-  for Hermitian `X ∈ L` (`LieSubalgebra.iSup_eigenspace_ad_eq_top_of_isSelfAdjoint`).
+  with orthogonal centre/derived decomposition
+  (`LieSubalgebra.reTraceForm_center_derivedSeries_eq_zero`,
+  `LieSubalgebra.exists_center_add_derived_of_isSelfAdjoint`).
 * `LieSubalgebra.exists_twistedKillingForm_eq_mul_reTraceForm`: on a minimal nonzero ideal of
   such a Lie subalgebra, `B_θ(X, Y) = c Re tr(X Yᴴ)` for some `c > 0`.
 
@@ -300,8 +297,6 @@ private noncomputable def reTraceFormOrthogonal (hL : ∀ X ∈ L, Xᴴ ∈ L) (
     LieIdeal ℝ L where
   toSubmodule := L.reTraceForm.orthogonal I.toSubmodule
   lie_mem := fun {x y} hy ↦ by
-    change ∀ z ∈ I, L.reTraceForm z y = 0 at hy
-    change ∀ z ∈ I, L.reTraceForm z ⁅x, y⁆ = 0
     intro z hz
     have hx : (x : Matrix n n 𝕜)ᴴ ∈ L := hL _ x.property
     have hy' := hy ⁅⟨(x : Matrix n n 𝕜)ᴴ, hx⟩, z⁆ (I.lie_mem hz)
@@ -312,14 +307,11 @@ private noncomputable def reTraceFormOrthogonal (hL : ∀ X ∈ L, Xᴴ ∈ L) (
 
 private theorem isCompl_reTraceFormOrthogonal (hL : ∀ X ∈ L, Xᴴ ∈ L) (I : LieIdeal ℝ L) :
     IsCompl I (reTraceFormOrthogonal L hL I) := by
-  have hrestrict : (L.reTraceForm.restrict I.toSubmodule).Nondegenerate := by
-    rw [LinearMap.BilinForm.restrict_eq_compl₁₂]
-    exact LinearMap.BilinForm.nondegenerate_of_anisotropic _
-      (L.reTraceForm.anisotropic_toQuadraticMap_compl₁₂ L.posDef_reTraceForm.anisotropic
-        I.toSubmodule.subtype I.toSubmodule.injective_subtype)
   rw [← LieSubmodule.isCompl_toSubmodule]
   exact L.reTraceForm.isCompl_orthogonal_of_restrict_nondegenerate L.isSymm_reTraceForm.isRefl
-    hrestrict
+    (LinearMap.BilinForm.nondegenerate_of_anisotropic _
+      (L.reTraceForm.anisotropic_toQuadraticMap_restrict L.posDef_reTraceForm.anisotropic
+        I.toSubmodule))
 
 /-- Every abelian ideal of a conjugate-transpose-stable real matrix Lie subalgebra lies in its
 centre. -/
@@ -356,12 +348,9 @@ private theorem hasTrivialRadical_reTraceFormOrthogonal_center (hL : ∀ X ∈ L
         have hx : x ∈ (center ℝ L ⊔ S : LieIdeal ℝ L) := by rw [hcompl.sup_eq_top]; trivial
         obtain ⟨z, hz, s, hs, hx_eq⟩ := Submodule.mem_sup.1 hx
         refine Submodule.mem_map.2 ⟨⁅⟨s, hs⟩, a⁆, A.lie_mem ha, ?_⟩
-        have hz_zero : ⁅z, S.incl a⁆ = 0 := by
+        have hz_zero : ⁅z, S.incl.toLinearMap a⁆ = 0 := by
           rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ L L z).1 hz _, neg_zero]
-        apply Subtype.ext
-        rw [← hx_eq, add_lie]
-        change (S.incl ⁅(⟨s, hs⟩ : S), a⁆ : Matrix n n 𝕜) = (⁅z, S.incl a⁆ + ⁅s, S.incl a⁆ : L)
-        rw [hz_zero, zero_add]
+        rw [← hx_eq, add_lie, hz_zero, zero_add]
         rfl }
   have hA'_abel : IsLieAbelian A' :=
     ⟨fun ⟨_, a, ha, rfl⟩ ⟨_, b, hb, rfl⟩ ↦ Subtype.ext <| by
@@ -380,8 +369,6 @@ private theorem derivedSeries_one_eq_reTraceFormOrthogonal_center (hL : ∀ X �
   set S := reTraceFormOrthogonal L hL (center ℝ L)
   have hcompl : IsCompl (center ℝ L) S := isCompl_reTraceFormOrthogonal L hL (center ℝ L)
   have _ : HasTrivialRadical ℝ S := hasTrivialRadical_reTraceFormOrthogonal_center L hL
-  have _ : FiniteDimensional ℝ S := inferInstance
-  have _ : IsKilling ℝ S := inferInstance
   have hperf : derivedSeries ℝ S 1 = ⊤ := TauCeti.derivedSeries_one_eq_top_of_isKilling ℝ S
   apply le_antisymm
   · rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero,
@@ -405,53 +392,25 @@ theorem isReductiveCartanInvolution_restrictNegConjTranspose (hL : ∀ X ∈ L, 
   refine ⟨L.restrictNegConjTranspose_involutive hL, ?_⟩
   have htrivS := hasTrivialRadical_reTraceFormOrthogonal_center L hL
   have hSD := derivedSeries_one_eq_reTraceFormOrthogonal_center L hL
-  let eSD : reTraceFormOrthogonal L hL (center ℝ L) ≃ₗ⁅ℝ⁆ derivedSeries ℝ L 1 :=
-    { toFun x := ⟨x.val, by rw [hSD]; exact x.property⟩
-      invFun x := ⟨x.val, by rw [← hSD]; exact x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      map_lie' := fun {_ _} ↦ Subtype.ext rfl }
-  have _ : HasTrivialRadical ℝ (derivedSeries ℝ L 1) :=
-    LieAlgebra.hasTrivialRadical_of_equiv eSD
+  have _ : HasTrivialRadical ℝ (derivedSeries ℝ L 1) := hSD.symm ▸ htrivS
   let f : derivedSeries ℝ L 1 →ₗ⁅ℝ⁆ Matrix n n 𝕜 := L.incl.comp (derivedSeries ℝ L 1).incl
-  have hf : Function.Injective f := fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg id h))
+  have hf : Function.Injective f := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
   let e : derivedSeries ℝ L 1 ≃ₗ⁅ℝ⁆ f.range := LieEquiv.ofInjective f hf
   have hD : ∀ X ∈ f.range, Xᴴ ∈ f.range := by
     rintro _ ⟨x, rfl⟩
     refine ⟨-(L.restrictNegConjTranspose hL).derivedSeriesCongr 1 x, ?_⟩
-    change -(((L.restrictNegConjTranspose hL).derivedSeriesCongr 1 x : L) : Matrix n n 𝕜) =
-      ((x : L) : Matrix n n 𝕜)ᴴ
-    rw [LieEquiv.coe_derivedSeriesCongr, coe_restrictNegConjTranspose_apply, neg_neg]
+    have h1 := congrArg (fun u : L ↦ (u : Matrix n n 𝕜))
+      (LieEquiv.coe_derivedSeriesCongr (L.restrictNegConjTranspose hL) 1 x)
+    simp only [coe_restrictNegConjTranspose_apply] at h1
+    rw [map_neg]
+    exact (congrArg (-·) h1).trans (neg_neg _)
   have _ : HasTrivialRadical ℝ f.range := LieAlgebra.hasTrivialRadical_of_equiv e
   have hcart := f.range.isCartanInvolution_restrictNegConjTranspose hD
   refine (LieEquiv.isCartanInvolution_iff_of_intertwine e
     (θ := (L.restrictNegConjTranspose hL).derivedSeriesCongr 1)
     (θ' := f.range.restrictNegConjTranspose hD) fun x ↦ ?_).mp hcart
   apply Subtype.ext
-  change ((f.range.restrictNegConjTranspose hD (e x) : f.range) : Matrix n n 𝕜) =
-    f ((L.restrictNegConjTranspose hL).derivedSeriesCongr 1 x)
   simp [e, f, LieEquiv.coe_derivedSeriesCongr]
-
-/-- A real Lie subalgebra of `𝔤𝔩_n(𝕜)` closed under conjugate transpose is reductive
-(`HasCentralRadical ℝ L`). -/
-theorem hasCentralRadical_of_conjTranspose_mem (hL : ∀ X ∈ L, Xᴴ ∈ L) :
-    HasCentralRadical ℝ L :=
-  (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).hasCentralRadical
-
-/-- A real Lie subalgebra of `𝔤𝔩_n(𝕜)` closed under conjugate transpose splits as
-`L = Z(L) ⊕ [L, L]`. -/
-theorem isCompl_center_derivedSeries_of_conjTranspose_mem (hL : ∀ X ∈ L, Xᴴ ∈ L) :
-    IsCompl (center ℝ L) (derivedSeries ℝ L 1) :=
-  (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).isCompl_center_derivedSeries
-
-/-- The derived ideal of a real Lie subalgebra of `𝔤𝔩_n(𝕜)` closed under conjugate transpose is
-semisimple. -/
-theorem isSemisimple_derivedSeries_of_conjTranspose_mem (hL : ∀ X ∈ L, Xᴴ ∈ L) :
-    IsSemisimple ℝ (derivedSeries ℝ L 1) :=
-  (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).isSemisimple_derivedSeries
 
 /-- In a real Lie subalgebra of `𝔤𝔩_n(𝕜)` closed under conjugate transpose, the centre and the
 derived ideal are orthogonal for `TauCeti.reTraceForm`. -/
@@ -461,23 +420,38 @@ theorem reTraceForm_center_derivedSeries_eq_zero (hL : ∀ X ∈ L, Xᴴ ∈ L) 
   rw [derivedSeries_one_eq_reTraceFormOrthogonal_center L hL] at hy
   exact hy x hx
 
-/-- For a Hermitian matrix `X` in a conjugate-transpose-stable real Lie subalgebra `L` of
-`𝔤𝔩_n(𝕜)`, `ad X` is diagonalizable over `ℝ`. -/
-theorem iSup_eigenspace_ad_eq_top_of_isSelfAdjoint (hL : ∀ X ∈ L, Xᴴ ∈ L) {X : L}
-    (hX : (X : Matrix n n 𝕜)ᴴ = (X : Matrix n n 𝕜)) :
-    ⨆ μ : ℝ, Module.End.eigenspace (ad ℝ L X) μ = ⊤ := by
-  have hθX : L.restrictNegConjTranspose hL X + X ∈ center ℝ L := by
-    have h0 : L.restrictNegConjTranspose hL X + X = 0 := Subtype.ext (by simp [hX])
-    rw [h0]
-    exact zero_mem _
-  exact (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).iSup_eigenspace_ad_eq_top hθX
-
-/-- For a Hermitian matrix `X` in a conjugate-transpose-stable real Lie subalgebra `L` of
-`𝔤𝔩_n(𝕜)`, `ad X` is a semisimple endomorphism. -/
-theorem isSemisimple_ad_of_isSelfAdjoint (hL : ∀ X ∈ L, Xᴴ ∈ L) {X : L}
-    (hX : (X : Matrix n n 𝕜)ᴴ = (X : Matrix n n 𝕜)) :
-    (ad ℝ L X).IsSemisimple :=
-  TauCeti.isSemisimple_of_iSup_eigenspace_eq_top
-    (L.iSup_eigenspace_ad_eq_top_of_isSelfAdjoint hL hX)
+/-- A self-adjoint (Hermitian) matrix in a conjugate-transpose-stable real matrix Lie subalgebra
+`L` splits as `z + d` with `z ∈ Z(L)` self-adjoint and `d ∈ [L, L]`. -/
+theorem exists_center_add_derived_of_isSelfAdjoint (hL : ∀ X ∈ L, Xᴴ ∈ L) {X : L}
+    (hX : IsSelfAdjoint (X : Matrix n n 𝕜)) :
+    ∃ z ∈ center ℝ L, ∃ d ∈ derivedSeries ℝ L 1,
+      X = z + d ∧ IsSelfAdjoint (z : Matrix n n 𝕜) := by
+  have hcompl :=
+    (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).isCompl_center_derivedSeries
+  have hmemSup : X ∈ (center ℝ L).toSubmodule ⊔ (derivedSeries ℝ L 1).toSubmodule := by
+    rw [(LieSubmodule.isCompl_toSubmodule.mpr hcompl).sup_eq_top]
+    trivial
+  obtain ⟨z, hz, d, hd, hzd⟩ := Submodule.mem_sup.1 hmemSup
+  let θ := L.restrictNegConjTranspose hL
+  have hθX : θ X = -X := Subtype.ext <| by simp [θ, hX.isHermitian.eq]
+  have hθz_mem : θ z ∈ center ℝ L := θ.apply_mem_center_iff.2 hz
+  have hθd_mem : θ d ∈ derivedSeries ℝ L 1 := (θ.apply_mem_derivedSeries_iff 1).2 hd
+  have hθsum : θ z + θ d = -z + -d := by
+    rw [← map_add, hzd, hθX, ← hzd, neg_add]
+  have hdiff : θ z - -z = -d - θ d :=
+    eq_sub_of_add_eq (by rw [sub_neg_eq_add, add_right_comm, hθsum]; abel)
+  have hmemZ : θ z - -z ∈ center ℝ L := (center ℝ L).sub_mem hθz_mem (neg_mem hz)
+  have hmemD : θ z - -z ∈ derivedSeries ℝ L 1 := by
+    rw [hdiff]
+    exact (derivedSeries ℝ L 1).sub_mem (neg_mem hd) hθd_mem
+  have hz_eq_neg : θ z = -z :=
+    sub_eq_zero.1
+      ((Submodule.disjoint_def.1 (LieSubmodule.disjoint_toSubmodule.mpr hcompl.disjoint))
+        _ hmemZ hmemD)
+  have hz_sa : IsSelfAdjoint (z : Matrix n n 𝕜) := by
+    have h1 := congrArg (fun u : L ↦ (u : Matrix n n 𝕜)) hz_eq_neg
+    simp only [θ, coe_restrictNegConjTranspose_apply, NegMemClass.coe_neg, neg_inj] at h1
+    exact h1
+  exact ⟨z, hz, d, hd, hzd.symm, hz_sa⟩
 
 end LieSubalgebra
