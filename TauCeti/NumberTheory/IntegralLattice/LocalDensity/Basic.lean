@@ -684,6 +684,7 @@ theorem localDensity_eq_of_isUnit_det (hp : p ≠ 2) {A : Matrix n n ℤ_[p]} (h
 and nondegenerate, this is the order of the orthogonal group of `Ā`. -/
 theorem localDensityCount_one (A : Matrix n n ℤ_[p]) :
     A.localDensityCount 1 = Nat.card (isometryMatrices (A.map PadicInt.toZMod)) := by
+  -- Transport the count along the level-one ring equivalence, then compose the entry maps.
   rw [localDensityCount_def,
     ← natCard_isometryMatrices_map_ringEquiv (ZMod.ringEquivCongr (pow_one p)),
     Matrix.map_map, ← RingEquiv.coe_toRingHom, ← RingHom.coe_comp,

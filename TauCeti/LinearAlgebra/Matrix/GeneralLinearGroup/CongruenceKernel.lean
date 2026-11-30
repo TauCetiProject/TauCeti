@@ -130,7 +130,7 @@ theorem domRestrict_map_injective {ℓ k : ℕ} (hℓ : ℓ.Prime) (hk : 3 ≤ �
     (hφ : RingHom.ker φ ≤ Ideal.span {((ℓ : R) ^ k)}) (G : Subgroup (GL n R))
     (hG : IsMulTorsion G) : Function.Injective ((map φ).domRestrict G) :=
   have := isMulTorsionFree_ker_map (n := n) hℓ hk hreg hsep φ hφ
-  (map φ).injective_domRestrict_of_isMulTorsion hG
+  (map φ).domRestrict_injective_of_isMulTorsion hG
 
 /-- Under the hypotheses of `Matrix.GeneralLinearGroup.isMulTorsionFree_ker_map`, if `GL n S`
 is finite, its cardinality bounds `Nat.card G` for every subgroup `G` of `GL n R`, and hence
@@ -160,7 +160,7 @@ theorem domRestrict_map_toZModPow_injective {k : ℕ} (hk : 3 ≤ p ^ k)
     (G : Subgroup (GL n ℤ_[p])) (hG : IsMulTorsion G) :
     Function.Injective ((map (PadicInt.toZModPow k)).domRestrict G) :=
   have := isMulTorsionFree_ker_map_toZModPow (n := n) hk
-  (map _).injective_domRestrict_of_isMulTorsion hG
+  (map _).domRestrict_injective_of_isMulTorsion hG
 
 /-- **The first congruence subgroup of `GL n ℤ_[p]` is torsion-free** for an odd prime `p`: the
 kernel of reduction `GL n ℤ_[p] → GL n (ZMod p)` has no nontrivial element of finite order. -/
@@ -179,7 +179,7 @@ theorem domRestrict_map_toZMod_injective (hp : Odd p) (G : Subgroup (GL n ℤ_[p
     (hG : IsMulTorsion G) :
     Function.Injective ((map (PadicInt.toZMod : ℤ_[p] →+* ZMod p)).domRestrict G) :=
   have := isMulTorsionFree_ker_map_toZMod (n := n) hp
-  (map _).injective_domRestrict_of_isMulTorsion hG
+  (map _).domRestrict_injective_of_isMulTorsion hG
 
 end Padic
 
@@ -210,7 +210,7 @@ theorem domRestrict_map_intCast_injective {m : ℕ} (hm : 3 ≤ m)
     (G : Subgroup (GL n ℤ)) (hG : IsMulTorsion G) :
     Function.Injective ((map (Int.castRingHom (ZMod m))).domRestrict G) :=
   have := isMulTorsionFree_ker_map_intCast (n := n) hm
-  (map _).injective_domRestrict_of_isMulTorsion hG
+  (map _).domRestrict_injective_of_isMulTorsion hG
 
 /-- For `m ≥ 3`, the cardinality of `GL n (ZMod m)` bounds `Nat.card G` for every subgroup
 `G` of `GL n ℤ`. For finite `G` this bounds its size, since reduction embeds it into
