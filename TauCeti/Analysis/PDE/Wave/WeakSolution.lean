@@ -1003,15 +1003,13 @@ private theorem tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution {ι : Typ
     Tendsto (fun i ↦ ∫ t in Set.Icc a b,
         ϑ t * ⟪χ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) l
       (𝓝 (∫ t in Set.Icc a b, ϑ t * ∫ x, ⟪χ x, U t x⟫)) := by
-  have hcont (i : ι) : ContinuousOn
-      (fun t ↦ ⟪χ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) (Set.Icc a b) :=
-    continuousOn_const.inner
-      (continuousOn_waveDuhamelSolution_of_integrableOn (f i) (g i) ha hb (hG i))
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
     hϑ.continuousOn
-  exact SchwartzMap.tendsto_integral_mul_inner_toLp_of_tendsto hq hae hlim χ
+  exact tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim (χ.coeFn_toLp 2)
+    (χ.memLp _)
     (MemLp.of_bound hϑ.aestronglyMeasurable M (ae_restrict_of_forall_mem measurableSet_Icc hM))
-    (fun i ↦ (hcont i).aestronglyMeasurable measurableSet_Icc)
+    (fun i ↦ (continuousOn_waveDuhamelSolution_of_integrableOn (f i) (g i) ha hb
+      (hG i)).aestronglyMeasurable measurableSet_Icc)
     fun i ↦ integrableOn_mul_inner_waveDuhamelSolution _ _ ha hb (hG i) hϑ.continuousOn _
 
 /-- On `[a, b] ∋ 0`, the pairings of solutions with forcings integrable on `[a, b]` against

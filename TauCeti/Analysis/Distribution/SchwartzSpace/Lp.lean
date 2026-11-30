@@ -13,9 +13,7 @@ import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
@@ -38,10 +36,7 @@ by a smooth bump and taking a support-preserving smooth approximation produces a
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
 In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the inner product of
-`h` with the class of `χ` (`SchwartzMap.integral_inner_eq_inner_toLp`). Through Hölder's inequality
-in both variables, these pairings, weighted in a second variable `b`, pass to limits of functions
-`b ↦ uᵢ(b) ∈ L²` in a mixed norm `L^q_b L^r_x`, whose limits need not lie in `L²`
-(`SchwartzMap.tendsto_integral_mul_inner_toLp_of_tendsto`).
+`h` with the class of `χ` (`SchwartzMap.integral_inner_eq_inner_toLp`).
 
 ## Main declarations
 
@@ -55,9 +50,6 @@ in both variables, these pairings, weighted in a second variable `b`, pass to li
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
-* `SchwartzMap.tendsto_integral_mul_inner_toLp_of_tendsto`: against `ϑ(b) χ(x)` with `χ` Schwartz,
-  the `L²` pairings of functions `uᵢ : β → L²` converge to those of their mixed-norm limit in
-  `L^q_b L^r_x`.
 
 ## References
 
@@ -209,29 +201,5 @@ product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
     ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
   (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
-
-/-- **Pairings with a Schwartz function under mixed-norm convergence.** Let `uᵢ : β → L²(μ)` and
-`U : β → L^r(μ)`, `1 ≤ r`, with `uᵢ(b) → U(b)` in `L^r(μ)` for `ρ`-almost every `b` and `uᵢ → U` in
-the mixed norm `L^q_b L^r_x`, `1 ≤ q`, along a countably generated filter. Then, against `ϑ(b) χ(x)`
-with `ϑ ∈ L^{q'}(ρ)` and `χ` a Schwartz function, the `L²` pairings
-`∫ ϑ(b) ⟪χ, uᵢ(b)⟫ dρ` converge to `∫ ϑ(b) ∫ ⟪χ(x), U(b)(x)⟫ dμ dρ`. -/
-theorem tendsto_integral_mul_inner_toLp_of_tendsto {β ι : Type*} {mβ : MeasurableSpace β}
-    {ρ : Measure β} {l : Filter ι} [l.IsCountablyGenerated] {q r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (hq : 1 ≤ q) {u : ι → β → Lp F 2 μ} {U : β → Lp F r μ}
-    (hae : ∀ᵐ b ∂ρ, Tendsto (fun i ↦ eLpNorm (⇑(U b) - ⇑(u i b)) r μ) l (𝓝 0))
-    (hlim : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U b) - ⇑(u i b)) r μ) q ρ) l (𝓝 0))
-    (χ : 𝓢(E, F)) {ϑ : β → ℂ} (hϑ : MemLp ϑ q.conjExponent ρ)
-    (hm : ∀ i, AEStronglyMeasurable (fun b ↦ ⟪χ.toLp 2 μ, u i b⟫) ρ)
-    (hi : ∀ i, Integrable (fun b ↦ ϑ b * ⟪χ.toLp 2 μ, u i b⟫) ρ) :
-    Tendsto (fun i ↦ ∫ b, ϑ b * ⟪χ.toLp 2 μ, u i b⟫ ∂ρ) l
-      (𝓝 (∫ b, ϑ b * ∫ x, ⟪χ x, U b x⟫ ∂μ ∂ρ)) := by
-  have := (ENNReal.HolderConjugate.conjExponent hq).symm
-  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ℝ≥0∞) ≤ r)).symm
-  simp_rw [← integral_inner_eq_inner_toLp χ] at hm hi ⊢
-  exact TauCeti.tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub
-    (p := q.conjExponent) (r := r.conjExponent) hϑ (χ.memLp _ μ)
-    (ae_of_all _ fun b ↦ Lp.memLp (U b))
-    (ae_of_all _ fun b i ↦ MemLp.integrable_inner_of_holderConjugate (q := 2) (q' := 2)
-      (χ.memLp 2 μ) (Lp.memLp _)) hm hi hae hlim
 
 end SchwartzMap
